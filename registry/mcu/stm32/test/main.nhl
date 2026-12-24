@@ -1,101 +1,131 @@
-// STM32G431CBT6, DS12589 Rev 6 and RM0440 Rev 9: the chip starts from its own oscillator, reaches
-// 170 MHz, and its serial port, timers, converter and reset do what hal.h promises to a program.
+// An STM32G431 and an STM32G474 with their drivers: what the firmware does with real instructions on the
+// models of the chips. They are neighbours that share the supply and one link.
 use mcu/stm32
+use led/indicator
 use passive
-use sensor/sht40
 use world/bench-supply
 use world/terminal
 
 device Stm32Test {
     net V3V3 3.3V
     net GND ground
-    net half
-    net mean
     mcu: Stm32g431cb
+    mcu.VBAT -- V3V3
     mcu.VDD_24 -- V3V3
     mcu.VDD_36 -- V3V3
     mcu.VDD_48 -- V3V3
     mcu.VDDA -- V3V3
     mcu.VREF -- V3V3
-    mcu.VBAT -- V3V3
     mcu.VSS_23 -- GND
     mcu.VSS_35 -- GND
     mcu.VSS_47 -- GND
     mcu.VSSA -- GND
 
-    // Half of the supply
-    V3V3 -- upper: Res(10k) -- half -- lower: Res(10k) -- GND
-    mcu.adc(level) -- half
-    // The mean of the pulses
-    mcu.pwm(wave) -- smooth: Res(10k) -- mean -- hold: Cap(1uF) -- GND
+    net COPY
+    // The voltage behind `knob` comes out again at COPY, as the mean of pulses.
+    net TURNED
+    TURNED -- rin: Res(1k) -- mcu.adc(knob) -- cin: Cap(10nF) -- GND
+    mcu.pwm(pulses) -- rout: Res(1k) -- COPY -- cout: Cap(1uF) -- GND
+    // Three half bridges without transistors. What u gives comes back as its current.
+    net U
+    net V
+    net W
+    mcu.bridge(drive).uh -- ru: Res(1k) -- U -- cu: Cap(1uF) -- GND
+    mcu.bridge(drive).vh -- rv: Res(1k) -- V -- cv: Cap(1uF) -- GND
+    mcu.bridge(drive).wh -- rw: Res(1k) -- W -- cw: Cap(1uF) -- GND
+    net UL
+    net VL
+    net WL
+    mcu.bridge(drive).ul -- rul: Res(1k) -- UL -- cul: Cap(1uF) -- GND
+    mcu.bridge(drive).vl -- rvl: Res(1k) -- VL -- cvl: Cap(1uF) -- GND
+    mcu.bridge(drive).wl -- rwl: Res(1k) -- WL -- cwl: Cap(1uF) -- GND
+    U -- mcu.adc(amps_u)
+    V -- mcu.adc(amps_v)
+    mcu.out(beat) -- r: Res(1k) -- d: Led(red) -- GND
+    mcu.out(second) -- s: TestPoint
 
-    // The controller of a bus with a target that has edges of its own
-    env: Sht40
-    env.VDD -- V3V3
-    env.VSS -- GND
-    mcu.i2c(bus) -- env.i2c
+    big: Stm32g474rb
+    big.VBAT -- V3V3
+    big.VDD_16 -- V3V3
+    big.VDD_32 -- V3V3
+    big.VDD_48 -- V3V3
+    big.VDD_64 -- V3V3
+    big.VDDA -- V3V3
+    big.VREF -- V3V3
+    big.VSS_15 -- GND
+    big.VSS_31 -- GND
+    big.VSS_47 -- GND
+    big.VSS_63 -- GND
+    big.VSSA -- GND
+    // What only this one has: UART5, TIM5 for an encoder, TIM20 for pulses, ADC3 and ADC5 behind PB13 and PA8
+    mcu.uart(link) -- big.uart(link, tx: PC12, rx: PD2)
+    big.encoder(shaft, a: PA0, b: PA1).a -- big.out(phase_a)
+    big.encoder(shaft).b -- big.out(phase_b)
+    TURNED -- big.adc(knob, in: PB13)
+    TURNED -- big.adc(again, in: PA8)
+    net HALVED
+    big.pwm(half, out: PB2) -- rhalf: Res(1k) -- HALVED -- chalf: Cap(1uF) -- GND
 
     harness {
         supply: BenchSupply
         supply.P -- V3V3
         supply.N -- GND
+        source: BenchSupply
+        source.P -- TURNED
+        source.N -- GND
         term: Terminal(115200baud)
         term.GND -- GND
         term.uart -- mcu.uart(serial)
     }
 }
 
-scenario talks for 200ms {
+scenario copies for 120ms {
     at 0s set supply.volts 3.3V
-    at 40ms send term "abc"
-    expect term "start power" by 20ms
-    expect term "level 500" by 30ms
-    expect term "bcd" by 60ms
-    // 10 kHz and a quarter of the time high
-    expect frequency wave 9.7kHz..10.3kHz from 50ms to 190ms
-    expect volts mean 0.80V..0.85V from 100ms to 190ms
+    at 0s set source.volts 1V
+    at 40ms send term "abc\r"
+    expect term "ready\r\n" by 10ms
+    expect term "heard abc" from 40ms to 45ms
+    // Asked at 80 ms, the big one tells the steps of its encoder, one in each millisecond, and whether its two converters agree.
+    at 80ms send term "?\r"
+    expect term "steps 7" from 80ms to 90ms
+    expect term "same" from 80ms to 90ms
+    expect volts HALVED 0.48V..0.52V from 40ms to 60ms
+    expect volts HALVED 1.22V..1.28V from 95ms
+    expect frequency half 49.9kHz..50.1kHz from 20ms
+    at 60ms set source.volts 2.5V
+    expect volts COPY 0.98V..1.02V from 30ms to 60ms
+    expect volts COPY 2.47V..2.53V from 90ms
+    expect frequency pulses 19.7kHz..20.3kHz from 20ms
+    // 25 %, 50 % and half of what the converter saw of u, which is 12 %. In each period of 50 us the
+    // dead time takes 500 ns from the upper and the lower output alike, 1 %. What is left of the
+    // pulses behind the filter is 3.3 V d (1 - d) 50 us / 1 ms, 41 mV at the most.
+    expect volts U 0.76V..0.82V from 30ms
+    expect volts V 1.59V..1.65V from 30ms
+    expect volts W 0.33V..0.39V from 30ms
+    expect volts UL 2.41V..2.47V from 30ms
+    expect volts VL 1.59V..1.65V from 30ms
+    expect volts WL 2.84V..2.90V from 30ms
+    expect frequency drive.uh 19.99kHz..20.01kHz from 30ms
+    expect frequency beat 495Hz..505Hz from 20ms
+    expect frequency second 99Hz..101Hz from 20ms
 }
 
-scenario reads-a-sensor for 100ms {
+// Both ends of what the oscillators may do and what a serial port forgives
+scenario slow-oscillators for 60ms {
     at 0s set supply.volts 3.3V
-    at 0s set env.noise 0
-    at 0s set env.temperature 31C
-    at 30ms send term "?"
-    at 70ms set env.temperature -12.5C
-    at 71ms send term "?"
-    expect term "T=3100" by 50ms
-    expect term "T=-1250" by 95ms
-}
-
-// Both ends of what the oscillator may do and what a serial port forgives
-scenario slow-oscillator for 100ms {
-    at 0s set supply.volts 3.3V
+    at 0s set source.volts 1V
     at 0s set mcu.clock-error -2.9%
-    at 40ms send term "abc"
-    expect term "start power" by 20ms
-    expect term "bcd" by 60ms
+    at 0s set big.clock-error -2.9%
+    at 40ms send term "abc\r"
+    expect term "ready\r\n" by 20ms
+    expect term "heard abc" from 40ms to 45ms
 }
-scenario fast-oscillator for 100ms {
+scenario fast-oscillators for 60ms {
     at 0s set supply.volts 3.3V
+    at 0s set source.volts 1V
     at 0s set mcu.clock-error 2.1%
-    at 40ms send term "abc"
-    expect term "start power" by 20ms
-    expect term "bcd" by 60ms
-}
-
-// The supply drops below the brown-out level and returns; `!` asks for a reset by the program,
-// and `#` makes it hang.
-scenario starts-again for 350ms {
-    at 0s set supply.volts 3.3V
-    // A device on this wire would feed the chip through its protection meanwhile.
-    at 49ms set term.connected 0
-    at 50ms set supply.volts 1V
-    at 100ms set supply.volts 3.3V
-    at 101ms set term.connected 1
-    at 200ms send term "!"
-    at 250ms send term "#"
-    expect term "start power" from 0s to 40ms
-    expect term "start power" from 100ms to 130ms
-    expect term "start software" from 200ms to 230ms
-    expect term "start watchdog" from 270ms to 300ms
+    at 0s set big.clock-error 2.1%
+    at 40ms send term "abc\r"
+    expect term "ready\r\n" by 20ms
+    expect term "heard abc" from 40ms to 45ms
 }

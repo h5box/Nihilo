@@ -3,8 +3,9 @@
  * Clock: 80 MHz from the PLL, which follows the 40 MHz crystal of the module. The core could run
  * at 160 MHz, but the maker's software raises its voltage for that, by values from the eFuses.
  *
- * The program is executed out of the serial flash through a cache of 16 KiB. The first time a
- * piece of it is needed it takes some microseconds.
+ * The program is executed out of the serial flash through a cache of 16 KiB. For every 32 bytes that it does not
+ * hold the core waits 14 us. The drivers and their interrupts run in RAM; a function of the program does if
+ * HAL_IN_RAM stands before it. What it calls, and constants that it reads, may still be in flash.
  *
  * Starting: the program in the ROM needs some milliseconds before main() runs, and tells
  * something about itself on IO21 (U0TXD) and on the USB port. IO9 has to be high then, otherwise
@@ -22,6 +23,19 @@
  * I2C: any two pins, driven by software, never faster than asked for: some 345 kHz for 400. The last
  * hal_i2c_init() sets the clock for every bus.
  *
+ * Pulses: on every output that can do PWM, one train at a time, with periods from 800 ns to 100 ms. Pulses and
+ * the pauses behind them last 150 ns at least, or nothing. Times are right to 7 ns, or to 1/32000 of the period
+ * if that is more. An interrupt may take 170 periods, which is 220 us with WS2812B lamps. Other outputs notice
+ * nothing. Must not be called by interrupt handlers.
+ *
+ * hal_can.h: classic frames only, so a second rate is HAL_ERANGE; frames of CAN FD on the bus are errors for
+ * this chip, and it disturbs them. 196 bit/s to 1 Mbit/s, 16 filters, 8 frames wait to be sent and one more is
+ * being sent.
+ *
+ * hal_spi.h: one bus on any pins, from 78.2 kHz to 40 MHz, which is 80 MHz divided by a product of 2 to
+ * 64 and 1 to 16. How fast it may be depends on how late the answers come, and no document says how
+ * much of that is lost in the chip. After 64 bytes the clock rests for some 10 us.
+ *
  * PWM: six outputs on any pins, from 10 Hz to 5 MHz. 0 and 4 share a timer, so do 1 and 5. The duty
  * is right to 1/4096 up to 9.7 kHz and to frequency / 80 MHz above. A new duty begins with a
  * period; if another frequency comes with it, one period may have the old duty at the new one.
@@ -30,6 +44,12 @@
  * hal_adc_mv() says it like that. Above, up to some 2700 mV, nothing is promised. There is no way to
  * measure the supply: hal_supply_mv() is missing, and hal_adc_read() takes the supply for 3300 mV
  * sharp. A module that the factory has not calibrated gives HAL_ERANGE, or 0.
+ *
+ * hal_timer.h: the beat is made from 16 MHz. Every other interrupt goes before it, so a tick may start
+ * some microseconds late, but the next one is on time again. hal_cycles() stands still in hal_idle().
+ *
+ * hal_store.h: in the last 8 KiB of the flash, which stay as they are when esptool writes a new program. 100 000
+ * erasures of each half. Usually a write takes 0.1 s; interrupts wait 70 ms of it in one piece.
  *
  * hal_usb.h: the serial port that the chip has by itself; it stays there while the program is reset by the
  * computer. hal_usb_connected() may take 1.1 ms, for it waits for the next frame.
@@ -43,7 +63,10 @@
 #ifndef HAL_MCU_H
 #define HAL_MCU_H
 
+#include <stdbool.h>
 #include <stdint.h>
+
+#define HAL_IN_RAM __attribute__((section(".ramcode"), noinline))
 
 #define HAL_UART_BUFFER 256
 
@@ -78,9 +101,23 @@ typedef struct {
     uint8_t unit;
 } hal_uart;
 /* One pin that is both, or with a transceiver between two */
-#define HAL_HAS_HALF 1
+#define HAL_HAS_HALF
 typedef hal_uart hal_half;
-#define HAL_HAS_USB 1
+#define HAL_HAS_USB
+#define HAL_HAS_TIMER
+#define HAL_HAS_PULSES
+#define HAL_HAS_CAN
+#define HAL_CAN_BUFFER 32
+typedef struct {
+    hal_pin tx, rx;
+} hal_can;
+#define HAL_HAS_STORE
+#define HAL_STORE_BYTES 2040
+#define HAL_STORE_MS 700 /* DS table 5-10, the longest: 500 for a sector and 5 for each of 32 pieces; and checksums */
+#define HAL_HAS_SPI
+typedef struct {
+    hal_pin sck, mosi, miso;
+} hal_spi;
 typedef struct {
     hal_pin dp, dm;
 } hal_usb;
@@ -101,12 +138,17 @@ void hal_pin_watch(hal_pin pin, hal_edge edge, void (*handler)(void));
 
 /* Millivolts, or HAL_ERANGE. Takes some 20 us, in which interrupts have to wait. */
 int hal_adc_mv(hal_adc in);
+/* startup.c has made the flash fast, and read it right after that. If not, the program runs as slowly as the ROM left
+ * it. */
+bool hal_flash_is_fast(void);
 
 #define HAL_PIN(pin) ((hal_pin)HAL_##pin)
 #define HAL_I2C(sda, scl, unit) ((hal_i2c){HAL_##sda, HAL_##scl})
 #define HAL_UART(tx, rx, unit) ((hal_uart){HAL_##tx, HAL_##rx, HAL_##unit})
 #define HAL_PWM(pin, timer, channel, complementary) ((hal_pwm){HAL_##pin, HAL_##timer, channel})
 #define HAL_USBFS(dp, dm, unit) ((hal_usb){HAL_##dp, HAL_##dm})
+#define HAL_CAN(tx, rx, unit) ((hal_can){HAL_##tx, HAL_##rx})
+#define HAL_SPI(sck, mosi, miso, unit) ((hal_spi){HAL_##sck, HAL_##mosi, HAL_##miso})
 #define HAL_ADC(pin, channel) ((hal_adc){HAL_##pin, channel})
 #define HAL_HALF(data, unit) ((hal_half){HAL_##data, HAL_##data, HAL_##unit})
 #define HAL_HALF_OF(port) (port)

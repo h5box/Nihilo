@@ -1,0 +1,93 @@
+// The numbers of the data sheet: 44 ohm for 45 behind the switch and what is at the socket, as in its tables.
+use protection/tpd2s701
+use world/bench-supply
+use world/bench-source
+
+device Guarded {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net SOCKET
+    net OTHER
+    net CHIP
+    net FAULT
+    esd: Tpd2s701
+    esd.VPWR -- V5
+    esd.VREF -- V3V3
+    esd.GND -- GND
+    esd.EN -- GND
+    esd.MODE -- GND
+    esd.VDP -- SOCKET
+    esd.VDM -- OTHER
+    esd.DP -- CHIP
+    CHIP -- rload1: Res(220ohm) -- GND
+    CHIP -- rload2: Res(220ohm) -- GND
+    CHIP -- rload3: Res(220ohm) -- GND
+    CHIP -- rload4: Res(220ohm) -- GND
+    CHIP -- rload5: Res(220ohm) -- GND
+    esd.DM -- rother: Res(10k) -- GND
+    V5 -- rfault: Res(10k) -- FAULT
+    esd.FLT -- FAULT
+    V5 -- c5: Cap(1uF) -- GND
+    V3V3 -- c3: Cap(1uF) -- GND
+    harness {
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        three: BenchSupply
+        three.P -- V3V3
+        three.N -- GND
+        line: BenchSource(1ohm)
+        line.P -- SOCKET
+        line.N -- GND
+        quiet: BenchSource(1ohm)
+        quiet.P -- OTHER
+        quiet.N -- GND
+    }
+    board { test-points none }
+}
+
+// Table 6.7: 4 ohm. It takes 0.5 ms to begin.
+scenario through for 10ms {
+    at 0s set five.volts 5V
+    at 0s set three.volts 3.3V
+    at 0s set line.volts 1V
+    expect volts CHIP ..0.01V to 400us
+    expect volts CHIP 0.88V..0.92V from 2ms
+    expect volts FAULT 4.9V.. from 1ms
+}
+
+// A short to VBUS: off within 2 us, on again after 32 ms, and FLT 18 ms after the beginning.
+scenario five-volts for 200ms {
+    at 0s set five.volts 5V
+    at 0s set three.volts 3.3V
+    at 0s set line.volts 3.3V
+    at 50ms set line.volts 5V
+    expect volts CHIP 2.8V..3.3V from 40ms to 49ms
+    expect volts CHIP ..0.5V from 50.002ms to 129ms
+    expect volts FAULT 4.9V.. from 50ms to 67ms
+    expect volts FAULT ..0.4V from 69ms to 99ms
+    at 100ms set line.volts 3.3V
+    expect volts CHIP 2.8V..3.3V from 133ms to 200ms
+    expect volts FAULT 4.9V.. from 133ms
+}
+
+// 1.19 to 1.31 times VREF is where it may switch: 3.93 to 4.32 V.
+scenario threshold for 200ms {
+    at 0s set five.volts 5V
+    at 0s set three.volts 3.3V
+    at 0s set line.volts 3.3V
+    at 20ms set line.volts 3.95V
+    expect volts CHIP 3.2V.. from 21ms to 100ms
+    at 100ms set line.volts 4.8V
+    expect volts CHIP ..0.5V from 100.01ms
+}
+
+// Without a supply nothing goes through, whatever is at the socket.
+scenario off for 20ms {
+    at 0s set five.volts 0V
+    at 0s set three.volts 0V
+    at 1ms set line.volts 5V
+    expect volts CHIP ..0.05V
+    expect volts V3V3 ..0.05V
+}

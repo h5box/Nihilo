@@ -1,0 +1,8 @@
+# USBLC6-2, Doc ID 11265 Rev 5, page 1, figure 1, seen from above
+pad,name,kind
+1,I/O1,passive
+2,GND,ground
+3,I/O2,passive
+4,I/O2,passive
+5,VBUS,passive
+6,I/O1,passive

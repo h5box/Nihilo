@@ -15,11 +15,9 @@
 
 #include "nh_cortex.h"
 
-#define JOIN_(a, b) a##b
-#define JOIN(a, b) JOIN_(a, b)
 #define TEXT_(a) #a
 #define TEXT(a) TEXT_(a)
-SOC_DECLARED;
+SOC_DECLARE();
 
 #define BIT(n) (1u << (n))
 /* For blocks that not every chip has */
@@ -41,10 +39,11 @@ enum { IRQ_LIST(IRQ_NUMBER) };
 
 /* A pad is port * 16 + bit. */
 enum { PORTS = 7, PADS = 16 * PORTS, NO_PAD = 0xff, NO_PIN = 0xff };
+/* The program for layouts finds another one for such a list each time. */
 /* clang-format off */
 #define PORT_PADS(P, port) \
-    P(port, 0) P(port, 1) P(port, 2) P(port, 3) P(port, 4) P(port, 5) P(port, 6) P(port, 7) P(port, 8) \
-    P(port, 9) P(port, 10) P(port, 11) P(port, 12) P(port, 13) P(port, 14) P(port, 15)
+    P(port, 0) P(port, 1) P(port, 2) P(port, 3) P(port, 4) P(port, 5) P(port, 6) P(port, 7) \
+    P(port, 8) P(port, 9) P(port, 10) P(port, 11) P(port, 12) P(port, 13) P(port, 14) P(port, 15)
 /* clang-format on */
 #define PAD_LIST(P)                                                                                                    \
     PORT_PADS(P, A) PORT_PADS(P, B) PORT_PADS(P, C) PORT_PADS(P, D) PORT_PADS(P, E) PORT_PADS(P, F) PORT_PADS(P, G)
@@ -106,6 +105,13 @@ enum {
     B_I2S,
     B_I2S2,
     B_I2S3,
+#ifdef CHIP_IS_BIG
+    B_COMP5,
+    B_COMP6,
+    B_COMP7,
+    B_FMC,
+    B_QUADSPI1,
+#endif
     BLOCKS,
 };
 
@@ -113,7 +119,7 @@ enum {
  * the second at a moment. */
 #define MOTOR_CLOCKED(W)                                                                                               \
     W(SWITCH, switch_due, 0)                                                                                           \
-    CHIP_TIMERS(W) CHIP_ADCS(W) W(DMA1, dma_due, 0) W(DMA2, dma_due, 1)
+    CHIP_TIMERS(W) CHIP_ADCS(W) W(DMA1, dma_due, 0) W(DMA2, dma_due, 1) W(CORDIC, cordic_due, 0)
 #define MOTOR_TIMED(W)                                                                                                 \
     W(START, start_due, 0)                                                                                             \
     W(RELEASE, release_due, 0)                                                                                         \
@@ -124,7 +130,9 @@ enum {
     W(LSI, oscillator_due, 4)                                                                                          \
     W(LSE, oscillator_due, 5)                                                                                          \
     W(VOLTAGE, voltage_due, 0)                                                                                         \
-    W(RESET, reset_due, 0)
+    W(RESET, reset_due, 0)                                                                                             \
+    W(FLASH, flash_due, 0)                                                                                             \
+    W(COMP, comp_due, 0)
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum {
     MOTOR_CLOCKED(WAIT_NUMBER) COMMS_CLOCKED(WAIT_NUMBER) CLOCKED,
@@ -167,6 +175,10 @@ typedef struct timer {
     uint8_t captured[4], divided; /* edges since the last that counted */
     uint8_t breaking;             /* the break input that is active, 1 or 2 */
     bool clocked, down, trigger, told_cen;
+    /* Outputs that are told as pulse trains, see trains_follow(): bit i for channel i, bit 4 + i for its
+     * complement. In cycles, how long each is high, and the period; when it began, in fs of a cycle. */
+    uint8_t trains, middles; /* middles: the pulse is in the middle of the period, else at its ends */
+    uint64_t period, high[8], since, cycle_fs;
 } timer;
 
 typedef struct adc {
@@ -183,6 +195,26 @@ typedef struct adc {
     uint64_t calibrated_at, begun, halves, half; /* cycles, halves of a clock, their length in fs */
 } adc;
 
+/* DAC1 and DAC3, then DAC2 and DAC4 */
+typedef struct dac {
+    uint32_t cr, mcr;
+    uint16_t dhr[2], dor[2];
+    nh_time ready[2];
+    bool late[2]; /* a request for DMA came before the last one was served */
+} dac;
+
+typedef struct comparator {
+    uint32_t csr;
+    bool wants, high, told; /* what the inputs say; what the stage puts out; and after blanking and polarity */
+    nh_time ready, scaled;  /* when it works, and its inner reference */
+    nh_time follows;        /* when `high` becomes `wants` */
+    nh_time looked;
+    double above; /* V, at that time */
+} comparator;
+
+/* RM 3.3.5 and 5.3.4: the cache for instructions, and the reads of 64 bits that fill one of its lines */
+enum { CACHE_LINES = 32, CACHE_READS = 4 };
+
 struct chip {
     nh_cortex core; /* has to be first */
     uint8_t ram[RAM_BYTES];
@@ -195,22 +227,24 @@ struct chip {
 
     uint8_t pin_of[PADS], pad_of[256];
     uint16_t raw[PORTS]; /* levels at the input cells */
-    uint8_t drive[PADS]; /* what the pads do now, as nh_out */
+    uint8_t drive[PADS]; /* what the pads do now, as nh_out, or PULSES */
+    uint8_t heard[PADS]; /* whether pulse trains are: 0 unknown, 1 no, 2 yes */
     uint8_t pull[PADS];
     uint8_t wired[24][4]; /* what the runtime knows about the ports for messages, see talk.c */
     uint32_t reset_flags, reset_wanted;
-    bool powered;          /* the core has started once since the supply came */
-    bool held;             /* the chip is in reset */
-    uint32_t pwr_cr5;      /* only a loss of the supply resets it, RM 6.4.22 */
-    uint64_t clocked_with; /* what the core has been told: the period of HCLK and the wait states */
-    uint32_t waits_with;
+    bool powered;            /* the core has started once since the supply came */
+    bool held;               /* the chip is in reset */
+    bool dac_shown[DACS][2]; /* the pad is connected to the converter's source */
+    uint32_t pwr_cr5;        /* only a loss of the supply resets it, RM 6.4.22 */
+    uint64_t clocked_with;   /* what the core has been told: the period of HCLK and the wait states */
+    uint32_t waits_with, fills_with;
     double amps;
 
     /* Everything from here on returns to its initial value on a reset. */
     uint64_t due[WAITS];
 
     struct {
-        uint32_t cr, icscr, cfgr, pllcfgr, cier, cifr, ccipr, bdcr, csr, crrcr;
+        uint32_t cr, icscr, cfgr, pllcfgr, cier, cifr, ccipr, ccipr2, bdcr, csr, crrcr;
         uint32_t reset[BUSES], on[BUSES], in_sleep[BUSES];
         uint64_t sysclk, hclk, pclk[2]; /* periods in femtoseconds, 0 while they stand still */
         uint64_t period[6];             /* of the oscillators and of the VCO, see clock.c */
@@ -221,8 +255,14 @@ struct chip {
     } pwr;
     struct {
         uint32_t acr, sr, cr;
-        uint8_t key_step;
+        uint8_t keys;             /* right ones so far */
+        bool jammed;              /* a wrong one came: locked until the next reset */
+        bool half;                /* the first word of two has been written */
+        uint32_t at, word[2];     /* the double word */
+        nh_time busy;             /* until then */
+        uint32_t erases, erasing; /* bytes from where, and how many; 0 while it programs */
     } flash;
+    NH_CACHE(CACHE_LINES) cache;
     uint32_t open[(BLOCKS + 31) / 32]; /* blocks that take accesses, bit = number of the block */
 
     port port[PORTS];
@@ -244,7 +284,17 @@ struct chip {
         bool moves, bad;             /* it is on the bus; and has met no answer */
     } dma;
     adc adc[ADCS];
-    uint32_t adc_ccr;
+    dac dac[DACS];
+    comparator comp[COMPARATORS];
+    uint32_t adc_ccr[2]; /* of ADC1 and ADC2, and of the others */
+    struct {
+        uint32_t csr, with; /* as written, and for the calculation under way or done */
+        uint32_t arg[2], result[2];
+        uint64_t done;       /* cycle */
+        uint8_t got, unread; /* arguments of the next, results of the last */
+        bool runs, pending;  /* one is calculated; the next waits for it */
+        bool given, stale;   /* the second argument was written; and for another function */
+    } cordic;
 
     comms comms;
 };
@@ -273,8 +323,8 @@ static void refuse(nh_part *p, const char *what);              /* "... is not mo
 static void no_register(nh_part *p, const char *unit, uint32_t reg);
 static uint32_t merged(uint32_t word, uint32_t value, uint32_t at, int bytes);
 static uint32_t lanes(int bytes);
-extern const nh_cortex_chip JOIN(SOC, _arm);
-#define arm JOIN(SOC, _arm)
+extern const nh_cortex_chip SOC_(_arm);
+#define arm SOC_(_arm)
 
 /* clock.c */
 static void clocks_update(nh_part *p, chip *c);
@@ -297,13 +347,33 @@ static void dma_forget(chip *c, int request);
 static void timer_due(nh_part *p, chip *c, int n);
 static void timer_sync(nh_part *p, chip *c, int n);
 static void timer_plan(nh_part *p, chip *c, int n);
+/* Whether a signal of timer n is told as a pulse train; the pads of some may have changed. */
+static bool timer_pulses(const chip *c, int n, int signal);
+static void timers_rewired(nh_part *p, chip *c);
+static const block_kind timer_kind;
+/* The output of a comparator, by number from 0, has changed. */
+static void timers_hear_comp(nh_part *p, chip *c, int comp);
 
 /* adc.c: a timer tells something, see there; which of it somebody waits for; a line of EXTI; the DMA
  * has made the last transfer for a request. */
 static void adc_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges);
 static uint32_t adc_listens(const chip *c, int timer);
 static void adc_line(nh_part *p, chip *c, int line);
+static void dac_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges);
+static uint32_t dac_listens(const chip *c, int timer);
+static void dac_line(nh_part *p, chip *c, int line);
+/* comp.c: a converter to analog has moved; the channels of timer n that blank a comparator, as bits; one of
+ * them has changed. */
+static void comp_moved(nh_part *p, chip *c);
+static uint32_t comp_blanks(const chip *c, int n);
+static void comp_tells(nh_part *p, chip *c);
 static void adc_moved(nh_part *p, chip *c, int request);
+
+/* usb.c and crs.c: whether USB has this pad, a new level at one of its pads, and the part by which HSI48 is
+ * trimmed */
+static bool usb_has(const chip *c, int pad);
+static void usb_line(nh_part *p, chip *c);
+static double crs_trim(const chip *c);
 
 /* power.c */
 static void ask_reset(nh_part *p, chip *c, uint32_t cause);
@@ -311,7 +381,12 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause);
 static void nrst_edge(nh_part *p, chip *c, bool high);
 static void supply_current(nh_part *p, chip *c);
 
+/* flash.c: a program writes there. */
+static void flash_store(nh_part *p, chip *c, uint32_t at, uint32_t value, int bytes);
+
 /* pins.c */
+/* What a pad does while somebody hears of its pulses as a whole */
+#define PULSES ((nh_out)0x55)
 static void pads_refresh(nh_part *p, chip *c);
 static void pad_level(nh_part *p, chip *c, int pad, bool high);
 /* A block does something else with one of its signals. */

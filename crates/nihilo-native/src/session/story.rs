@@ -240,7 +240,10 @@ impl Outcome {
                 (self.held, self.seen(&e.check) + &if self.held { String::new() } else { format!(" {when}") })
             }
             _ if self.state == State::Waiting || length == 0.0 => (false, "not reached".into()),
-            Expectation::Volts { range: r, .. } => range(r, self.a, self.b, Unit::Volt),
+            Expectation::Volts { range: r, .. } => {
+                let room = Range::new(r.min - ROUNDING_VOLTS, r.max + ROUNDING_VOLTS);
+                (room.contains(self.a) && room.contains(self.b), show(r, self.a, self.b, Unit::Volt))
+            }
             Expectation::Amps { range: r, .. } => range(r, self.a / length, self.a / length, Unit::Ampere),
             Expectation::Frequency { range: r, .. } => {
                 let hertz = (self.a + self.b) / 2.0 / length;
@@ -266,6 +269,10 @@ impl Outcome {
 fn pixels(fewest: f64, most: f64) -> String {
     if fewest < most { format!("{fewest}..{most} pixels") } else { format!("{most} pixels") }
 }
+
+/// A net at 0 V comes out some hundred picovolts beside it, and no firmware can change that. The voltages
+/// themselves are far less exact, see `rt/analog.md`.
+const ROUNDING_VOLTS: f64 = 1e-6;
 
 /// To the microsecond: `1.020345s`, `30.25ms`, `7us`.
 fn moment(seconds: f64) -> String {
@@ -318,6 +325,24 @@ mod tests {
         assert_eq!(show(&limits, 3.300_01, 3.399_99, Unit::Volt), "3.3V..3.4V");
         // Rounding would put these two on the other side.
         assert_eq!(show(&limits, 3.199_99, 3.400_01, Unit::Volt), "3.19999V..3.40001V");
+    }
+
+    #[test]
+    fn a_limit_of_zero_volts() {
+        let e = |low, high| {
+            let e = Expect {
+                text: String::new(),
+                node: None,
+                check: Expectation::Volts { net: 0, range: Range::new(low, high), from: 0.0, to: 1.0 },
+                origin: None,
+            };
+            move |a, b| {
+                Outcome { source: 0, state: State::Decided, held: false, from: 0, at: 1_000_000, a, b }.verdict(&e, 0, 0, 1_000_000).passed
+            }
+        };
+        let (low, high) = (e(0.0, 1.0), e(-1.0, 0.0));
+        assert!(low(-308.6e-12, 0.5) && low(0.0, 1.0) && high(-0.5, 308.6e-12));
+        assert!(!low(-2e-6, 0.5) && !low(0.0, 1.000_002) && !high(-0.5, 2e-6));
     }
 
     #[test]

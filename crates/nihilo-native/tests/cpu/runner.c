@@ -99,11 +99,41 @@ void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill) {
     p->s->cpu.cache = (uint32_t)((const uint8_t *)cache - (const uint8_t *)p->s);
     p->s->cpu.fill = fill;
 }
+void nh_core_data_cache(nh_part *p, void *cache, size_t size, uint32_t fill, uint32_t wait) {
+    if (size != nh_image.data_cache)
+        abort();
+    p->s->cpu.data_cache = (uint32_t)((const uint8_t *)cache - (const uint8_t *)p->s);
+    p->s->cpu.data_fill = fill;
+    p->s->cpu.data_wait = wait;
+}
 void nh_core_resume(nh_part *p, nh_time delay) {
     nh_time reached = core_time(&p->s->cpu), now = nh_now(p);
     p->s->cpu.asleep = 0;
     restart(p, (reached > now ? reached : now) + delay);
 }
+
+static void await_flash(nh_part *p) {
+    nh_cpu *c = &p->s->cpu;
+    if (c->flash_until > core_time(c))
+        restart(p, c->flash_until);
+    c->flash_until = 0;
+}
+void nh_core_awaits_flash(nh_part *p) {
+    await_flash(p);
+}
+void nh_flash_waits(nh_part *p, nh_time until) {
+    p->s->cpu.flash_until = until;
+    if (p->running && !p->s->cpu.in_ram)
+        await_flash(p);
+}
+#ifdef PAGES
+void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes) {
+    const char *wrong = nh_flash_put(&nh_image, p->s->pages, address - FLASH_BASE, from, bytes);
+    if (wrong)
+        nh_fault(p, "%s", wrong);
+    p->s->cpu.own = (const uint8_t *)p->s->pages - (const uint8_t *)p->s;
+}
+#endif
 
 void nh_core_steady(nh_part *p, uint64_t cycles) {
     p->s->cpu.stays = cycles;

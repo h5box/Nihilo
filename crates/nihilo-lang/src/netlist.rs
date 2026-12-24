@@ -245,7 +245,10 @@ pub fn resolve_parts(e: &mut Elab, g: &Groups) -> Vec<Option<Resolved>> {
         e.parts[i].minimums = minimums;
         let p = &e.parts[i];
         match resolved {
-            Ok(r) => out.push(Some(r)),
+            Ok(r) => {
+                e.parts[i].template = e.parts[i].template.as_row(r.row);
+                out.push(Some(r));
+            }
             Err(d) => {
                 let d = d.about(p.path.clone());
                 e.diags.push(d);
@@ -276,7 +279,8 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
     for &old in &order {
         let p = &e.parts[old];
         let def = &p.template.def;
-        let d = defs.iter().position(|x| x.name == def.name && x.package == def.package).unwrap_or_else(|| {
+        let one = |x: &PartDef| x.name == def.name && x.package == def.package && (p.template.variants.is_empty() || x == def);
+        let d = defs.iter().position(one).unwrap_or_else(|| {
             defs.push(def.clone());
             defs.len() - 1
         });

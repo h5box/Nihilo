@@ -24,7 +24,7 @@
 #define HOT static inline __attribute__((always_inline))
 
 /* What one pin is told by its part; the circuit forgets it with the supply. */
-enum { OUT = 3, PULL = 3 << 2, LOADED = 1 << 4 };
+enum { OUT = 3, PULL = 3 << 2, LOADED = 1 << 4, HELD = 1 << 5, RAISED = 1 << 6 };
 
 /* A wake-up of a part, or the hold time of SDA at one of its ports. */
 typedef struct alarm_info {
@@ -53,7 +53,8 @@ typedef struct ear {
     size_t self, state, wire; /* where part and target lie in a device */
     void (*edge)(nh_part *, void *, int, bool);
     const char *path;
-    int port; /* of the target */
+    int port;  /* of the target */
+    int words; /* nh_talk_words() */
 } ear;
 
 static uint8_t *blocks; /* of all devices */
@@ -115,6 +116,7 @@ static ear ear_of(int pin) {
     const nh_part_info *info = &nh_parts[part];
     ear e = {.kind = ELSE, .part = part, .pin = pin - info->first_pin, .core = info->core, .path = info->path};
     e.edge = info->model ? info->model->edge : NULL;
+    e.words = e.edge ? nh_talk_words(part, pin) : -1;
     e.self = nh_at.parts + (size_t)part * sizeof(nh_part);
     e.state = nh_at.states[part];
     if (nh_witness) {
@@ -144,6 +146,7 @@ void nh_lay_out(void) {
     take(&end, 1, sizeof(nh_device));
     nh_at.parts = take(&end, (size_t)nh_board.parts, sizeof(nh_part));
     nh_at.cores = take(&end, (size_t)nh_board.cores, sizeof(nh_core));
+    nh_at.tellings = take(&end, (size_t)nh_board.parts, sizeof(nh_telling));
     nh_at.knobs = take(&end, (size_t)nh_board.knobs, sizeof(nh_knob));
     nh_at.buses = take(&end, (size_t)nh_board.ports, sizeof(nh_bus));
     nh_at.alarms = take(&end, (size_t)nh_at.alarm_count, sizeof(nh_time));
@@ -171,6 +174,11 @@ void nh_lay_out(void) {
         nh_at.cpus[core] = nh_at.states[nh_chips[core]];
     }
     places = need(calloc((size_t)nh_board.cores + 1, sizeof *places));
+    nh_at.pages = need(calloc((size_t)nh_board.cores + 1, sizeof(size_t)));
+    for (int core = 0; core < nh_board.cores; core++) {
+        const nh_firmware *f = nh_programs[core].firmware;
+        nh_at.pages[core] = take(&end, f ? f->pages : 0, sizeof(nh_page));
+    }
     nh_at.size = take(&end, 0, 0);
 }
 
@@ -306,7 +314,9 @@ static nh_due earliest(nh_device *d) {
 /* What a part has told its pins is gone with its supply. */
 static void forget_part(nh_device *d, int part) {
     const nh_part_info *info = &nh_parts[part];
-    memset(outs_of(d) + info->first_pin, 0, (size_t)info->pins);
+    for (int i = info->first_pin; i < info->first_pin + info->pins; i++) {
+        outs_of(d)[i] &= HELD | RAISED;
+    }
     for (int i = info->first_port; i < info->first_port + info->ports; i++) {
         memset(nh_bus_at(d, i), 0, sizeof(nh_bus));
         nh_bus_alarm(d, i, NH_NEVER);
@@ -444,6 +454,9 @@ static inline nh_part *part_of(nh_device *d, const ear *who) {
 
 /* Calls edge(). False if the chip wants it again when the core is there. */
 static inline bool told(nh_device *d, const ear *who, bool high) {
+    if (who->words >= 0 && nh_talk_twice(d, who->words)) {
+        return true;
+    }
     nh_here.path = who->path;
     nh_here.what = "edge()";
     nh_here.count++;
@@ -542,6 +555,17 @@ void nh_type(nh_device *d, int part, const uint8_t *bytes, size_t count) {
     }
 }
 
+void nh_radio_comes(nh_device *d, int part, const uint8_t *bytes, size_t length) {
+    const nh_model *m = nh_parts[part].model;
+    if (!m || !m->radio || !nh_part_at(d, part)->on) {
+        return;
+    }
+    nh_saw_it(d, NH_STORY, NH_SAW_RADIO, part, (int)length);
+    nh_enter(part, "radio()");
+    m->radio(nh_part_at(d, part), nh_state_at(d, part), bytes, length);
+    nh_core_settle(d, part);
+}
+
 /* What the circuit does by itself when a supply goes. */
 static void let_go(nh_device *d, int pin) {
     nh_circuit *c = nh_circuit_at(d);
@@ -560,20 +584,16 @@ static void let_go(nh_device *d, int pin) {
     }
 }
 
-static void hold_one(nh_device *d, int core, bool hold) {
-    int part = nh_chips[core];
+static void let_go_of_all(nh_device *d, int part) {
     const nh_part_info *info = &nh_parts[part];
-    if (nh_core_at(d, core)->held == hold) {
-        return;
-    }
-    nh_core_at(d, core)->held = hold;
-    if (!nh_part_at(d, part)->on) {
-        return;
-    }
     for (int pin = info->first_pin; pin < info->first_pin + info->pins; pin++) {
         let_go(d, pin);
     }
-    power(d, part, false);
+}
+
+/* With a supply that has been there for long: the inputs that are high are told. */
+static void begin_anew(nh_device *d, int part) {
+    const nh_part_info *info = &nh_parts[part];
     power(d, part, true);
     for (int pin = info->first_pin; pin < info->first_pin + info->pins; pin++) {
         if (nh_pins[pin].input && nh_circuit_level(nh_circuit_at(d), pin)) {
@@ -582,11 +602,109 @@ static void hold_one(nh_device *d, int core, bool hold) {
     }
 }
 
+static void hold_one(nh_device *d, int core, bool hold) {
+    int part = nh_chips[core];
+    if (nh_core_at(d, core)->held == hold) {
+        return;
+    }
+    nh_core_at(d, core)->held = hold;
+    if (!nh_part_at(d, part)->on) {
+        return;
+    }
+    let_go_of_all(d, part);
+    power(d, part, false);
+    begin_anew(d, part);
+}
+
 /* As if the supply had gone and come back, for the chips alone. */
 void nh_hold(nh_device *d, bool hold) {
     for (int core = 0; core < nh_board.cores; core++) {
         hold_one(d, core, hold);
     }
+}
+
+/* ------------------------------------------------------------- what breaks */
+
+static void stand_still(nh_device *d, int part) {
+    const nh_part_info *info = &nh_parts[part];
+    for (int pin = info->first_pin; pin < info->first_pin + info->pins; pin++) {
+        nh_out now;
+        if (nh_talk_level(d, pin, &now)) {
+            nh_train_ends(d, pin);
+            nh_put(d, pin, now);
+        }
+    }
+    nh_talk_power(d, part);
+    for (int i = info->first_port; i < info->first_port + info->ports; i++) {
+        nh_bus_alarm(d, i, NH_NEVER);
+    }
+    set_alarm(d, nh_at.alarm_of[part], NH_NEVER);
+    nh_core_power(d, info->core);
+    nh_part_at(d, part)->on = false;
+}
+
+static void mend(nh_device *d, int part) {
+    nh_part *p = nh_part_at(d, part);
+    int core = nh_parts[part].core;
+    if (core >= 0) {
+        nh_core_goes_on(d, core);
+    }
+    if (p->ails == NH_SOUND) {
+        return;
+    }
+    if (p->ails == NH_STANDS_STILL) {
+        let_go_of_all(d, part);
+        power(d, part, false);
+    }
+    p->ails = NH_SOUND;
+    if (p->fed) {
+        begin_anew(d, part);
+    }
+}
+
+bool nh_break(nh_device *d, int part, nh_ailment how, const char **why) {
+    nh_part *p = nh_part_at(d, part);
+    int core = nh_parts[part].core;
+    if (!nh_parts[part].model) {
+        *why = "it has no model, so there is nothing that could stop";
+        return false;
+    }
+    if (core < 0 && (how == NH_HANGS || how == NH_STANDS_STILL)) {
+        *why = "it is no microcontroller";
+        return false;
+    }
+    if (!p->fed && (how == NH_HANGS || how == NH_STANDS_STILL)) {
+        *why = "it has no supply at this moment";
+        return false;
+    }
+    if (p->ails == how && how != NH_SOUND) {
+        return true;
+    }
+    mend(d, part);
+    if (how == NH_HANGS) {
+        nh_core_at(d, core)->hung = true;
+    } else if (how == NH_STANDS_STILL) {
+        stand_still(d, part);
+        p->ails = NH_STANDS_STILL;
+    } else if (how == NH_IS_OFF) {
+        if (p->on) {
+            let_go_of_all(d, part);
+            power(d, part, false);
+        }
+        p->ails = NH_IS_OFF;
+    }
+    return true;
+}
+
+/* The circuit says that a supply has come or gone. */
+static void feed(nh_device *d, int part, bool on) {
+    nh_part *p = nh_part_at(d, part);
+    p->fed = on;
+    if (p->ails == NH_IS_OFF) {
+        return;
+    }
+    p->ails = NH_SOUND;
+    power(d, part, on);
 }
 
 /* ---------------------------------------------------------------- the loop */
@@ -617,7 +735,7 @@ static __attribute__((noinline)) outcome whatever(nh_device *d, const nh_event *
     if (e->kind == NH_EV_EDGE) {
         what = edge(d, e->index, e->high);
     } else {
-        power(d, part, e->high);
+        feed(d, part, e->high);
     }
     nh_enter(-1, at_circuit);
     return what;
@@ -808,7 +926,7 @@ static inline int next_core(const nh_device *d) {
     nh_time least = NH_NEVER;
     for (int core = 0; core < nh_board.cores; core++) {
         const nh_core *k = nh_core_at(d, core);
-        if (k->awake && places[core] == HERE && k->reach < least) {
+        if (k->awake && !k->hung && places[core] == HERE && k->reach < least) {
             first = core;
             least = k->reach;
         }
@@ -1044,11 +1162,24 @@ void nh_wake_at(nh_part *p, nh_time t) {
     }
 }
 
-/* Remembers what a pin was told; false when it is told the same again. */
+/* Remembers what a pin was told, and that it has held its net; false when it is told the same again. */
 static bool tell(nh_device *d, int pin, int mask, int bits) {
     uint8_t *told = &outs_of(d)[pin], was = *told;
-    *told = (uint8_t)((was & ~mask) | bits);
-    return *told != was;
+    *told = (uint8_t)((was & ~mask) | bits | ((bits & (OUT | PULL)) != 0 ? HELD : 0));
+    if (mask == OUT && bits == NH_HIGH) {
+        *told |= RAISED;
+    }
+    return ((*told ^ was) & mask) != 0;
+}
+
+bool nh_has_held(nh_device *d, int pin) {
+    return (outs_of(d)[pin] & HELD) != 0;
+}
+bool nh_has_raised(nh_device *d, int pin) {
+    return (outs_of(d)[pin] & RAISED) != 0;
+}
+void nh_raises(nh_device *d, int pin) {
+    outs_of(d)[pin] |= HELD | RAISED;
 }
 
 HOT void put(nh_device *d, int pin, nh_out out) {
@@ -1150,6 +1281,26 @@ double nh_ambient(nh_part *p) {
     return nh_circuit_ambient_now(nh_circuit_at(d), nh_time_of(d));
 }
 
+void nh_tell(nh_part *p, nh_quantity what, double value) {
+    nh_device *d = nh_acting(p, "nh_tell");
+    if (what != NH_TEMPERATURE) {
+        nh_die("`%s`: nh_tell() of a quantity %d that there is not", nh_parts[p->index].path, (int)what);
+    }
+    nh_telling *t = nh_telling_at(d, p->index);
+    finite(p, "nh_tell", value);
+    t->low = t->told && t->low < value ? t->low : value;
+    t->high = t->told && t->high > value ? t->high : value;
+    t->now = value;
+    t->told = true;
+}
+
+void nh_reset_tellings(nh_device *d) {
+    for (int part = 0; part < nh_board.parts; part++) {
+        nh_telling *t = nh_telling_at(d, part);
+        t->low = t->high = t->now;
+    }
+}
+
 int nh_node(const nh_part *p) {
     return device_of((nh_part *)(uintptr_t)p)->node;
 }
@@ -1163,6 +1314,26 @@ void nh_console(nh_part *p, uint8_t byte) {
         nh_post(next, nh_time_of(d) + NH_LINK_DELAY, p->index, byte);
         nh_story_next(next);
     }
+}
+
+void nh_radio(nh_part *p, const void *bytes, size_t length) {
+    nh_device *d = nh_acting(p, "nh_radio");
+    if (length > NH_RADIO_BYTES) {
+        nh_die("`%s`: a packet of %zu bytes through the air, %d fit", nh_parts[p->index].path, length, NH_RADIO_BYTES);
+    }
+    nh_tape *air = nh_tape_at(d, NH_AIR);
+    nh_wave w = {nh_time_of(d) + NH_LINK_DELAY, p->index, (uint32_t)length};
+    /* A chip may be ahead of the others. */
+    size_t place = 0;
+    for (nh_wave other; place < air->length; place += sizeof other + other.length) {
+        memcpy(&other, air->bytes + place, sizeof other);
+        if (other.at > w.at) {
+            break;
+        }
+    }
+    nh_insert(air, place, &w, sizeof w);
+    nh_insert(air, place + sizeof w, bytes, length);
+    nh_story_next(d);
 }
 
 static void say(nh_part *p, bool fault, const char *format, va_list list) {

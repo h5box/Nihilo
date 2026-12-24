@@ -1,0 +1,51 @@
+// A chip that is written over two wires, SWDIO and SWCLK.
+
+use passive
+use mcu/stm32
+use connector/header
+use world/bench-supply
+use world/terminal
+
+device Arm {
+    brief "Says how high a voltage is"
+
+    net V3V3 3.3V
+    net GND ground
+    net half
+
+    plug: Header4
+    plug.P1 -- GND
+    plug.P2 -- V3V3
+
+    mcu: Stm32g431cb
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VREF -- V3V3
+    mcu.VBAT -- V3V3
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSSA -- GND
+    V3V3 -- upper: Res(10k) -- half -- lower: Res(10k) -- GND
+    mcu.adc(level) -- half
+
+    harness {
+        bench: BenchSupply
+        bench.P -- V3V3
+        bench.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        mcu.uart(serial).tx -- term.RX
+        mcu.uart(serial).rx -- term.TX
+    }
+
+    board { size 40mm x 35mm }
+}
+
+scenario speaks for 60ms {
+    at 0s set bench.volts 3.3V
+    expect term "arm 1.0.0" by 40ms
+    expect term "level 50" by 50ms
+}

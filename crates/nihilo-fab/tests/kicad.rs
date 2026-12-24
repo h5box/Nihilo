@@ -7,12 +7,12 @@ mod board;
 #[path = "kicad/referee.rs"]
 mod referee;
 
-use board::{Random, both_sides, finished, finished_at, sentinel};
+use board::{Random, both_sides, compiled, finished, finished_at, sentinel};
 use nihilo_geom::surface::{Mark, printed};
 use nihilo_geom::{Point, Shape, area, copper, edges, grow, place, subtract, union};
 use nihilo_ir::*;
 use referee::{Scratch, cli, installed, script};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::sync::OnceLock;
 
 /// Seam by which an area may differ: KiCad and we draw arcs with corners.
@@ -28,8 +28,11 @@ fn boards() -> &'static [(Design, Layout)] {
     BOARDS.get_or_init(|| {
         let (one, two) = (sentinel(), both_sides());
         let (a, b) = (finished(&one, 1), finished_at(&two, 1, &[0.0, 37.0, 122.5, 211.0, 270.0]));
+        // Pads below cases, with paste windows and holes.
+        let three = compiled(include_str!("cooled.nhl").replace("PLACE", "place q bottom"));
+        let c = finished(&three, 1);
         let (four, six) = (board::pressed(&one, &a, 4), board::pressed(&two, &b, 6));
-        vec![(one, a), (two, b), four, six, board::ring(), board::angle()]
+        vec![(one, a), (two, b), (three, c), four, six, board::ring(), board::angle()]
     })
 }
 
@@ -176,7 +179,14 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
     assert!(close(point(&x["at"]), (p.x_mm, p.y_mm)), "{who} is at {}", x["at"]);
     assert_eq!(x["side"], format!("{:?}", p.face), "{who}");
     let pads = x["pads"].as_array().unwrap();
-    assert_eq!(pads.len(), fp.pads.len(), "{who}");
+    let (windows, pads): (Vec<&Value>, Vec<&Value>) =
+        pads.iter().partition(|x| x["copper"].as_object().unwrap().is_empty() && x["hole"].is_null());
+    assert_eq!((windows.len(), pads.len()), (fp.windows.len(), fp.pads.len()), "{who}");
+    for (ours, theirs) in fp.windows.iter().zip(windows) {
+        assert_eq!((&theirs["num"], &theirs["net"], &theirs["mask"]), (&json!(""), &json!(""), &json!([])), "{who}");
+        assert_eq!(theirs["paste"], json!([format!("{:?}", p.face)]), "{who}");
+        assert!(is(&place::rect(p, &ours.area), &theirs["shape"]), "{who}");
+    }
     for (ours, theirs) in fp.pads.iter().zip(pads) {
         let who = format!("{who} pad {}", ours.num);
         assert_eq!(theirs["num"], ours.num.as_str());
@@ -192,7 +202,11 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
         for layer in on {
             assert!(is(&place::pad(p, ours), &copper[&called(&d.board, layer)]), "{who}");
         }
-        let open = if ours.kind == PadKind::Smd { sides(&[p.face]) } else { sides(&Face::ALL) };
+        let open = match ours.kind {
+            PadKind::Smd => sides(&[p.face]),
+            PadKind::Via => Vec::new(),
+            PadKind::Tht | PadKind::Npth => sides(&Face::ALL),
+        };
         assert_eq!(list(&theirs["mask"]), open, "{who}");
         assert_eq!(list(&theirs["paste"]), if ours.paste { sides(&[p.face]) } else { Vec::new() }, "{who}");
         let margin = if ours.kind == PadKind::Npth { 0.1 } else { d.board.rules.mask_margin_mm };
@@ -207,7 +221,7 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
     let room = |x: &Pad| Polygon::from(place::pad(p, x).grown(place::EXCESS_MM).polygon(1e-5));
     let yard = Polygon::from(place::rect(p, &fp.courtyard).polygon(1e-5));
     let own = union(&fp.pads.iter().map(room).collect::<Vec<_>>(), &[yard]);
-    let other = union(&fp.pads.iter().filter(|x| x.kind != PadKind::Smd).map(room).collect::<Vec<_>>(), &[]);
+    let other = union(&fp.pads.iter().filter(|x| matches!(x.kind, PadKind::Tht | PadKind::Npth)).map(room).collect::<Vec<_>>(), &[]);
     for (layer, ours) in [(p.face, own), (p.face.other(), other)] {
         let off = seam(&ours, &polygons(&x["yard"][format!("{layer:?}")]));
         assert!(off < SEAM_MM, "{who}: the courtyard is off by a seam of {off}");

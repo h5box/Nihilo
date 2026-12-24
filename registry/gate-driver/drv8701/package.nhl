@@ -57,18 +57,18 @@ part Drv8701e {
         capacitor low_store vgls GND farads 1nF
         resistor low_bleed vgls GND ohms 100k
         supply pump VCP VM volts 0V ohms 50ohm
-        load h1_up VCP GH1 amps 0
-        load h1_down GH1 SH1 amps 0
-        load l1_up vgls GL1 amps 0
-        load l1_down GL1 GND amps 0
+        load h1_up VCP GH1 amps 0 volts_min 0.1V
+        load h1_down GH1 SH1 amps 0 volts_min 0.1V
+        load l1_up vgls GL1 amps 0 volts_min 0.1V
+        load l1_down GL1 GND amps 0 volts_min 0.1V
         resistor h1_off GH1 SH1 ohms 200k
         resistor l1_off GL1 GND ohms 150k
         diode h1_clamp SH1 GH1 is 1e-14A rs 0.5ohm bv 11.7V
         diode l1_clamp GND GL1 is 1e-14A rs 0.5ohm bv 11.7V
-        load h2_up VCP GH2 amps 0
-        load h2_down GH2 SH2 amps 0
-        load l2_up vgls GL2 amps 0
-        load l2_down GL2 GND amps 0
+        load h2_up VCP GH2 amps 0 volts_min 0.1V
+        load h2_down GH2 SH2 amps 0 volts_min 0.1V
+        load l2_up vgls GL2 amps 0 volts_min 0.1V
+        load l2_down GL2 GND amps 0 volts_min 0.1V
         resistor h2_off GH2 SH2 ohms 200k
         resistor l2_off GL2 GND ohms 150k
         diode h2_clamp SH2 GH2 is 1e-14A rs 0.5ohm bv 11.7V

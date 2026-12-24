@@ -5,7 +5,7 @@ use crate::elab::{Elab, TypeDef};
 use crate::parser::{Arg, Node as Syntax, StmtKind, parse};
 use crate::partdef::{Param, ParamValue};
 use crate::project::Project;
-use nihilo_ir::{Diags, NetKind, PartDef, Sourcing, Span, Unit, format_si};
+use nihilo_ir::{Diags, Element, NetKind, PartDef, Quantity, Sourcing, Span, Unit, format_si};
 use serde::Serialize;
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -32,6 +32,27 @@ pub struct PartInfo {
     /// The same for every row of the catalog, with its line in the file.
     #[serde(skip)]
     pub rows: Vec<(usize, Sourcing)>,
+    /// The products of a family, each with the numbers that are its own; `def` is the first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub products: Vec<String>,
+    /// The parts of a family in the order of `rows`; empty if they differ in nothing.
+    #[serde(skip)]
+    pub variants: Vec<PartDef>,
+    /// What else the rows say, in the order of `rows`.
+    #[serde(skip)]
+    pub numbers: Vec<RowInfo>,
+    /// The circuit inside: that of every row, or the only one.
+    #[serde(skip)]
+    pub elements: Vec<Vec<Element>>,
+}
+
+/// A row of a catalog without what says how to order it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct RowInfo {
+    pub footprint: Option<String>,
+    pub numbers: Vec<(String, Quantity)>,
+    /// `X7R`, ..
+    pub texts: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -107,6 +128,10 @@ pub fn describe(project: &Project, path: &str) -> Result<PackageInfo, Diags> {
                     values: t.values().iter().map(|v| format_si(*v, unit)).collect(),
                     source: t.source.clone(),
                     rows: t.row_sources(),
+                    products: t.products(),
+                    variants: t.variants.to_vec(),
+                    numbers: t.row_infos(),
+                    elements: t.circuits(),
                 });
             }
             TypeDef::Module(m) => {

@@ -618,11 +618,7 @@ static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
 
 /* -------------------------------------------------------------- callbacks */
 
-static void pwm(nh_part *p, void *state, int pin, double hertz, double duty) {
-    chip *c = state;
-    (void)duty;
-    if (pin != PIN_OSC1)
-        return;
+static void clock_runs(nh_part *p, chip *c, double hertz) {
     bool ran = c->runs;
     c->hertz = hertz;
     c->fed = true;
@@ -639,6 +635,13 @@ static void pwm(nh_part *p, void *state, int pin, double hertz, double duty) {
     }
 }
 
+static bool pwm(nh_part *p, void *state, int pin, const nh_pulses *pulses) {
+    if (pin != PIN_OSC1)
+        return false;
+    clock_runs(p, state, pulses->hertz);
+    return true;
+}
+
 /* A clock that comes edge by edge counts once two periods in a row are the same. */
 static void tick(nh_part *p, chip *c) {
     nh_time now = nh_now(p), before = c->period;
@@ -646,7 +649,7 @@ static void tick(nh_part *p, chip *c) {
     c->rose = now;
     double hertz = c->period ? (double)NH_S / (double)c->period : 0;
     if (before && fabs((double)before * hertz / (double)NH_S - 1) < 0.01 && fabs(hertz - c->hertz) > 0.01 * hertz)
-        pwm(p, c, PIN_OSC1, hertz, 0.5);
+        clock_runs(p, c, hertz);
 }
 
 static void edge(nh_part *p, void *state, int pin, bool high) {

@@ -1,0 +1,5 @@
+[device]
+name = "arm-driver"
+version = "0.1.0"
+hardware = "hw/main.nhl"
+firmware = ["fw/main.c", "fw/guard.c"]

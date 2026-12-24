@@ -150,6 +150,24 @@ fn wires_that_are_not_crossed() {
     assert!(said(&r, "x").len() <= 1, "{:?}", said(&r, "x"));
 }
 
+/// What lies erased behind two images is not written as C; the names in both are still different.
+#[test]
+fn two_large_flashes() {
+    let mut p = board("cores-large", "Ch32v003", CROSSED);
+    let mut package = p.registry.get("mcu/ch32v003").unwrap().clone();
+    let text = package.text("package.nhl").unwrap();
+    let large = text.replace("flash 16KiB", "flash 1024KiB");
+    assert_ne!(text, large);
+    package.files.insert("package.nhl".into(), large.into_bytes().into());
+    p.registry.insert(package);
+    let (d, image) = made(&p);
+    let r = fake::run(&image, &d, "talk");
+    let (d, image) = made(&board("cores-small", "Ch32v003", CROSSED));
+    let small = fake::run(&image, &d, "talk");
+    assert!(said(&r, "x").len() > 80);
+    assert_eq!([said(&r, "x"), said(&r, "y")], [said(&small, "x"), said(&small, "y")]);
+}
+
 /// Firmware that was built for another design must not be left out in silence.
 #[test]
 fn firmware_for_what_is_no_controller() {

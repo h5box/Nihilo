@@ -4,7 +4,8 @@ use super::Heard;
 use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
-    Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Wave,
+    Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartClass, PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse,
+    Warmth, Wave,
 };
 use std::ops::Range;
 
@@ -59,12 +60,16 @@ impl Layout<'_> {
         for _ in &self.d.parts {
             n.parts.push(part(r, mean)?);
         }
-        n.pins = self.pins(r)?;
+        (n.pins, n.nowhere) = self.pins(r)?;
         for net in 0..self.numbers.net_count() {
             let stress = net_stress(r, span, origin)?;
             if net < self.d.nets.len() {
                 n.nets.push(stress);
             }
+        }
+        n.pins.iter_mut().for_each(|s| self.above_own_ground(s, &n.nets));
+        while r.u32()? == 1 {
+            n.warmth.push(Warmth { part: r.u32()? as usize, now_c: r.f64()?, min_c: r.f64()?, max_c: r.f64()? });
         }
         while r.u32()? == 1 {
             n.firmware.push(firmware(r, mean)?);
@@ -77,6 +82,19 @@ impl Layout<'_> {
             n.waves.push(wave(r, step, seconds)?);
         }
         Some((n, seen(Reader(r.text()?))?))
+    }
+
+    /// Datasheets count from the ground of the part, which need not be that of the device: a chip that
+    /// guards a cell stands on the cell's minus. What both nets went through does not say what was
+    /// between them at one time, only what has been between them at least; no pin is blamed for more.
+    fn above_own_ground(&self, s: &mut PinStress, nets: &[NetStress]) {
+        let part = &self.d.parts[s.pin.part];
+        let grounds = self.d.def(s.pin.part).pins.iter().zip(&part.pins).filter(|(p, _)| p.kind == PinKind::Ground);
+        let own = grounds.filter_map(|(_, net)| *net).next().filter(|net| *net != self.d.ground);
+        if let Some(own) = own.and_then(|net| nets.get(net)) {
+            let (a, b) = (s.min_volts - own.min_volts, s.max_volts - own.max_volts);
+            (s.min_volts, s.max_volts) = (a.min(b), a.max(b));
+        }
     }
 
     /// See [`super::Heard`].
@@ -109,21 +127,28 @@ impl Layout<'_> {
         Some(lines)
     }
 
-    /// Every digital, analog and supply pin of real parts that is on a net.
-    fn pins(&self, r: &mut Reader) -> Option<Vec<PinStress>> {
-        let mut all = Vec::new();
+    /// Every digital, analog and supply pin of real parts that is on a net, and `NodeReport::nowhere`.
+    fn pins(&self, r: &mut Reader) -> Option<(Vec<PinStress>, Vec<PinRef>)> {
+        let count = self.d.parts.iter().map(|p| p.pins.len()).sum();
+        let told: Vec<u32> = (0..count).map(|_| r.u32()).collect::<Option<_>>()?;
+        let mut told = told.into_iter();
+        let (mut all, mut nowhere) = (Vec::new(), Vec::new());
         for (id, part) in self.d.parts.iter().enumerate() {
             let def = self.d.def(id);
             for (pin, net) in part.pins.iter().enumerate() {
                 let kind = def.pins[pin].kind;
-                let stress = pin_stress(r, PinRef { part: id, pin })?;
+                let (at, told) = (PinRef { part: id, pin }, told.next()?);
+                let stress = PinStress { held: told & 1 != 0, ..pin_stress(r, at)? };
+                if told & 2 != 0 && def.class == PartClass::Mcu && net.is_none_or(|n| self.d.nets[n].pins.len() < 2) {
+                    nowhere.push(at);
+                }
                 let counts = kind.is_digital() || matches!(kind, PinKind::Analog | PinKind::PowerIn | PinKind::PowerOut);
                 if net.is_some() && counts && !def.is_virtual() {
                     all.push(stress);
                 }
             }
         }
-        Some(all)
+        Some((all, nowhere))
     }
 }
 
@@ -143,6 +168,7 @@ fn pin_stress(r: &mut Reader, pin: PinRef) -> Option<PinStress> {
         clamp_sustained_amps: r.f64()?,
         clamp_coulombs: r.f64()?,
         doubtful: r.f64()? as u64,
+        held: false,
     })
 }
 
@@ -175,11 +201,12 @@ fn net_stress(r: &mut Reader, span: f64, origin: u64) -> Option<NetStress> {
 fn firmware(r: &mut Reader, mean: impl Fn(f64) -> f64) -> Option<FirmwareUse> {
     let chip = r.u32()? as usize;
     let (busy, instructions) = (mean(r.u64()? as f64 / PICOSECOND), r.u64()?);
-    let (lowest, flash_bytes, flash_total) = (r.u32()?, r.u32()?, r.u32()?);
+    let (lowest, watched) = (r.u32()?, r.u32()? != 0);
+    let (flash_bytes, flash_total) = (r.u32()?, r.u32()?);
     let (ram_base, ram_total, stack_limit) = (r.u32()?, r.u32()?, r.u32()?);
     let stack_bytes = if lowest == u32::MAX { 0 } else { (ram_base.wrapping_add(ram_total)).wrapping_sub(lowest) };
     let ram_bytes = stack_limit.wrapping_sub(ram_base).wrapping_add(stack_bytes);
-    Some(FirmwareUse { chip, busy, instructions, flash_bytes, flash_total, ram_bytes, ram_total, stack_bytes })
+    Some(FirmwareUse { chip, busy, instructions, flash_bytes, flash_total, ram_bytes, ram_total, stack_bytes, watched })
 }
 
 fn frame(r: &mut Reader, seconds: impl Fn(u64) -> f64) -> Option<Frame> {

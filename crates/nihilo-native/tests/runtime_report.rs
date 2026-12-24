@@ -113,6 +113,7 @@ fn every_number_in_its_place() {
             clamp_sustained_amps: at(6),
             clamp_coulombs: at(7),
             doubtful: at(8) as u64,
+            held: p.held,
         };
         assert_eq!(*p, expected);
     }

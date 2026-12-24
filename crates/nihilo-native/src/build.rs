@@ -20,6 +20,8 @@ pub const FILES: &[(&str, &str)] = &[
     ("bus.c", include_str!("../rt/bus.c")),
     ("talk.c", include_str!("../rt/talk.c")),
     ("shaft.c", include_str!("../rt/shaft.c")),
+    // For the bodies of a machine, and for models that have some of their own.
+    ("nh_bodies.c", include_str!("../rt/nh_bodies.c")),
     // Of the circuit too, which is another one in some tests.
     ("nh_math.h", include_str!("../rt/nh_math.h")),
     ("nh_math.c", include_str!("../rt/nh_math.c")),
@@ -156,8 +158,8 @@ pub fn units(p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Un
     let own = cc.directory([("board.c", board::source(d)?), ("wires.c", pieces.circuit.clone())])?;
     units.extend(["board.c", "wires.c"].map(|name| (own.join(name), flags.clone())));
     if let Some(tables) = &pieces.bodies {
-        // Beside the runtime, whose objects are the same without them.
-        let mut files: Vec<(&str, &str)> = body::files().collect();
+        // Beside the runtime, whose objects are the same without them and hold the engine already.
+        let mut files: Vec<(&str, &str)> = body::files().filter(|(name, _)| !FILES.iter().any(|(there, _)| there == name)).collect();
         files.push(("tables.c", tables));
         let dir = cc.directory(files.iter().copied())?;
         let here: Vec<String> = flags.iter().cloned().chain([format!("-I{}", dir.display())]).collect();
@@ -184,9 +186,10 @@ pub fn units(p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Un
 }
 
 /// Names of what makes up an image, the functions in it left aside; see `rt/interp.h`.
-const IMAGE: &str = "copied_base copied_entries copied_map copied_size csr entries flash load look map more movable movable_count \
-                     poll pure run size store undo wait words others others_count pieces pieces_count \
-                     elsewhere fill code";
+fn names_in_images() -> BTreeSet<&'static str> {
+    let words = aot::FILES.iter().flat_map(|(_, text)| text.split(|c: char| !c.is_ascii_alphanumeric() && c != '_'));
+    words.filter_map(|w| w.strip_prefix("nh_image_")).filter(|name| !name.ends_with('_')).collect()
+}
 
 /// The same file for the second image and those after it, with names that differ from those of the
 /// others.
@@ -194,7 +197,7 @@ fn numbered(text: &str, number: usize) -> String {
     if number == 0 {
         return text.to_string();
     }
-    let names = IMAGE.split_whitespace().map(|name| format!("#define nh_image_{name} nh_image{number}_{name}\n"));
+    let names = names_in_images().into_iter().map(|name| format!("#define nh_image_{name} nh_image{number}_{name}\n"));
     let names: String = names.chain([format!("#define nh_image nh_image{number}\n")]).collect();
     names + &text.replace("nh_image_code_", &format!("nh_image{number}_code_"))
 }
@@ -246,12 +249,11 @@ mod tests {
     /// Two images in one program must have no name in common.
     #[test]
     fn every_name_of_an_image_is_known() {
-        let known: BTreeSet<&str> = IMAGE.split_whitespace().chain(["code_"]).collect();
-        let texts = aot::FILES.iter().map(|(_, text)| *text).chain([include_str!("aot.rs"), include_str!("aot/code.rs")]);
-        for text in texts {
+        let known = names_in_images();
+        for text in [include_str!("aot.rs"), include_str!("aot/code.rs")] {
             for rest in text.split("nh_image_").skip(1) {
                 let name: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
-                assert!(known.contains(name.as_str()), "nh_image_{name} is missing in IMAGE");
+                assert!(name == "code_" || known.contains(name.as_str()), "nh_image_{name} would be the same in all images");
             }
         }
     }
