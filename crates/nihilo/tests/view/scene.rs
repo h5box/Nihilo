@@ -567,8 +567,10 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
             tightest: Some((at, worst_volts)),
             amps_per_mm: 0.046,
             dense_amps: 0.0184,
+            dense_at: None,
             second_per_mm: 0.0,
             second_amps: 0.0,
+            second_at: None,
             paths: Paths::Fed,
         })
     });
