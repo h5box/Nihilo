@@ -60,6 +60,11 @@ static double stands_after(const piece *p) {
     return -p->inertia * p->speed / p->pull * ratio;
 }
 
+/* Within a piece the speed only grows or only falls, so its ends are enough. */
+static void note_speed(nh_shaft *s, double speed) {
+    s->fastest = fabs(speed) > s->fastest ? fabs(speed) : s->fastest;
+}
+
 /* Moves it by at most `left` seconds, in one direction. Returns what is left. */
 static double move(nh_shaft *s, double left) {
     double way = s->speed > 0 ? 1 : s->speed < 0 ? -1 : 0;
@@ -84,12 +89,14 @@ static double move(nh_shaft *s, double left) {
                 low = half;
             }
         }
+        note_speed(s, speed_after(&p, high));
         s->angle = stop;
         s->speed = 0;
         return left - high;
     }
     s->angle = to;
     s->speed = end == stand ? 0 : speed_after(&p, end);
+    note_speed(s, s->speed);
     return left - end;
 }
 
@@ -143,6 +150,8 @@ static void add_up(nh_device *d, int net) {
 #define SPIN_EXACT (20 * NH_US)
 void nh_shaft_lend(nh_device *d, int net, double angle, double speed, double inertia, double torque) {
     nh_shaft *s = shaft_at(d, net);
+    s->fastest = nh_shaft_look(d, net).fastest;
+    note_speed(s, speed);
     s->at = nh_time_of(d);
     s->angle = angle;
     s->speed = speed;
@@ -159,6 +168,14 @@ void nh_shaft_start(nh_device *d) {
     /* Not at 0, when parts have not said yet what they weigh. */
     d->due[NH_SPIN] = nh_board.motors ? SPIN_EXACT : NH_NEVER;
     nh_others_next(d);
+}
+
+void nh_shaft_reset_stats(nh_device *d) {
+    for (int net = 0; net < nh_board.nets; net++) {
+        nh_shaft *s = shaft_at(d, net);
+        *s = nh_shaft_look(d, net);
+        s->fastest = fabs(s->speed);
+    }
 }
 
 void nh_shaft_power(nh_device *d, int part) {
