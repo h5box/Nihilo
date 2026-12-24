@@ -1,0 +1,7 @@
+# TI SLVS165J, page 1
+pad,name,kind
+1,RESET,output
+2,GND,ground
+3,MR,input
+4,WDI,input
+5,VDD,power-in

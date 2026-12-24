@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "Load switch with a current limit set by a resistor, SOT-23-5"
+use passive
+
+// Silergy SY6280, pages 1 to 7. Typical values. The limit is 6800 V over the resistor at ISET, from
+// 0.4 to 2 A, a quarter more or less from one piece to the next, and half of it into a short. The
+// chip here reads the resistor by a current of its own, 10 uA. Nothing flows back through it.
+// Left out: the shutdown at 150 C; the simulation says instead when the chip becomes too hot.
+part Sy6280 {
+    class other
+    brief "SY6280AAC, 5.5 V, 0.4 to 2 A, 80 mohm, SOT-23-5"
+    pin 1 OUT power-out operating 0V..5.5V absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 ISET analog required
+    pin 4 EN input vih 2V vil 0.8V absolute -0.3V..6V required
+    pin 5 IN power-in operating 2.4V..5.5V absolute -0.3V..6V
+    need decoupling IN 10uF within 4mm
+    stimulus share 1 0.75..1.25 "how this piece keeps the limit that the resistor asks for"
+    model {
+        supply on RUN GND volts 0V ohms 1kohm
+        ldo pass IN OUT GND RUN volts 6V dropout_ohms 80mohm limit 1uA iq 25uA en_volts 1V out_ohms 1mohm line 0 soft_start 120us
+        load probe IN ISET amps 10uA volts_min 0.5V
+        switch discharge OUT GND ron 150ohm roff 1Gohm
+    }
+    behavior "limited.c" { symbol limited_switch; supply IN on 2.4V off 2.3V }
+    rating { amps 2A; watts 0.6W; theta-ja 200C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Silergy"; mpn "SY6280AAC"; lcsc "C55136"
+        cpl 180deg
+        price 0.0868USD from 5; price 0.0684USD from 50; price 0.0589USD from 150
+        price 0.0511USD from 500; price 0.0484USD from 3000; price 0.0465USD from 6000
+        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C55136.pdf"
+    }
+    // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-23-5" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

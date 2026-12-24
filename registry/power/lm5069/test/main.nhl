@@ -1,0 +1,112 @@
+use passive
+use power/lm5069
+use bench/fet
+use bench/supply
+use world/bench-load
+
+// 55 mV at 0.56 ohm: 98 mA. 100 kohm at PWR: 1.4 W in the transistor. 100 nF at TIMER: 73 ms before
+// the first start, 4.7 ms of limiting. On from 20.8 V to 27.5 V.
+device Lm5069Test {
+    net GND ground
+    // No nominal voltage: the rule C009 takes an input that is to stay low for a mistake.
+    net VIN
+    net DRAIN
+    net VOUT
+    net GATE
+    net UV
+    net OV
+    net CLOCK
+    net MOST
+    net GOOD
+    c: Lm5069
+    c.VIN -- VIN
+    c.SENSE -- DRAIN
+    c.OUT -- VOUT
+    c.GND -- GND
+    c.GATE -- GATE
+    c.UVLO -- UV
+    c.OVLO -- OV
+    c.TIMER -- CLOCK
+    c.PWR -- MOST
+    c.PGD -- GOOD
+    VIN -- sense: PowerRes(0.56) -- DRAIN
+    VIN -- uv_top: Res(47k) -- UV -- uv_low: Res(6.8k) -- GND
+    VIN -- ov_top: Res(47k) -- OV -- ov_low: Res(4.7k) -- GND
+    CLOCK -- time: Cap(100nF) -- GND
+    MOST -- most: Res(100k) -- GND
+    GOOD -- pull: Res(100k) -- VOUT
+    VOUT -- held: Cap(10uF, volts: 50V) -- GND
+
+    harness {
+        bench: TurnedSupply
+        bench.P -- VIN
+        bench.N -- GND
+        pass: BenchFet
+        pass.G -- GATE
+        pass.S -- VOUT
+        pass.D -- DRAIN
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+}
+
+// The capacitor is charged with 1.4 W: 2.9 mJ in 2.1 ms at least.
+scenario loaded for 120ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 2ms
+    at 100ms set load.amps 50mA
+    expect volts VOUT -10mV..0.1V to 70ms
+    expect volts VOUT 23.9V..24.1V from 90ms to 100ms
+    expect volts VOUT 23.9V..24V from 102ms
+    expect volts GOOD 23.5V..24.1V from 90ms
+}
+
+// The output shorted while it runs: the gate is shut after 4.7 ms and tried again 0.8 s later. Until then 1.4 W are left:
+// 59 mA, 5.9 mV at the 0.1 ohm of the short.
+scenario shorted for 160ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 2ms
+    at 100ms set load.shorted 1
+    expect volts VOUT 5.6mV..6.2mV from 101.5ms to 104ms
+    expect volts VOUT -10mV..20mV from 102ms
+    expect volts DRAIN 23.99V..24.05V from 110ms
+    expect volts GOOD -10mV..0.4V from 102ms
+}
+
+// A fifth more current than is allowed: 55 mV stay at the resistor while the output
+// falls, and 5 mV at the 50 mohm of the bench.
+scenario overload for 115ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 2ms
+    at 100ms set load.amps 120mA
+    expect volts DRAIN 23.938V..23.942V from 100.1ms to 100.4ms
+    expect volts VOUT -10mV..20mV from 110ms
+}
+
+scenario slow-rise for 160ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 100ms
+    expect volts VOUT -10mV..0.1V to 85ms
+    expect volts VOUT 23.9V..24.1V from 130ms
+}
+
+// Half of the supply is kept from the load.
+scenario sag for 130ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 2ms
+    set load.amps 20mA
+    at 100ms set bench.volts 12V over 100us
+    at 115ms set bench.volts 24V over 100us
+    expect volts VOUT -20mV..0.3V from 113ms to 115ms
+    expect volts VOUT 23.9V..24.1V from 125ms
+}
+
+scenario too-much for 120ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 2ms
+    set load.amps 20mA
+    at 100ms set bench.volts 35V over 1ms
+    expect volts VOUT -20mV..28.5V
+    expect volts VOUT -20mV..0.3V from 117ms
+}

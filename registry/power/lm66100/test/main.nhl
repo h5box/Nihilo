@@ -1,0 +1,70 @@
+use passive
+use power/lm66100
+use world/bench-supply
+use world/bench-load
+
+// Two supplies feed one load, each through a diode of its own whose CE lies at the output.
+device Lm66100Test {
+    net MAIN 5V
+    net SPARE 3.3V
+    net VOUT
+    net STATE
+    net GND ground
+
+    a: Lm66100
+    a.VIN -- MAIN
+    a.GND -- GND
+    a.CE -- VOUT
+    a.VOUT -- VOUT
+    a.ST -- STATE
+    b: Lm66100
+    b.VIN -- SPARE
+    b.GND -- GND
+    b.CE -- VOUT
+    b.VOUT -- VOUT
+    MAIN -- up: Res(10k) -- STATE
+    VOUT -- held: Cap(10uF, volts: 16V) -- GND
+
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        spare: BenchSupply
+        spare.P -- SPARE
+        spare.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+}
+
+// 79 mohm instead of half a volt, and 50 of the bench.
+scenario loaded for 10ms {
+    set main.volts 0V
+    set spare.volts 0V
+    at 0ms set main.volts 5V over 1ms
+    at 4ms set load.amps 1A
+    expect volts VOUT 4.865V..4.875V from 6ms
+    expect volts STATE 4.85V..5V from 6ms
+}
+
+// The main supply goes within 0.1 ms: the spare one takes over and nothing flows back into the dead one.
+scenario takeover for 20ms {
+    set main.volts 0V
+    set spare.volts 0V
+    at 0ms set main.volts 5V over 1ms
+    at 0ms set spare.volts 3.3V over 1ms
+    at 5ms set load.amps 0.5A
+    at 10ms set main.volts 0V over 100us
+    expect volts VOUT 4.93V..4.94V from 7ms to 10ms
+    expect volts VOUT 2.6V..5V from 10ms to 11ms
+    expect volts VOUT 3.22V..3.24V from 12ms
+    expect volts MAIN -10mV..10mV from 12ms
+}
+
+scenario slow-rise for 20ms {
+    set main.volts 0V
+    set spare.volts 0V
+    at 1ms set main.volts 5V over 10ms
+    expect volts VOUT 4.95V..5.001V from 15ms
+}
