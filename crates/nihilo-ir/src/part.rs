@@ -525,7 +525,16 @@ pub struct Behavior {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum BehaviorKind {
     Device,
-    Mcu(McuInfo),
+    Mcu(Box<McuInfo>),
+}
+
+/// A part of flash or RAM that a processor sees a second time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemoryWindow {
+    pub base: u32,
+    pub bytes: u32,
+    /// The address in `flash` or `ram` of its first byte.
+    pub of: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -536,6 +545,9 @@ pub struct McuInfo {
     pub flash_bytes: u32,
     pub ram_base: u32,
     pub ram_bytes: u32,
+    /// Other addresses at which the same bytes are seen.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub windows: Vec<MemoryWindow>,
     /// Files compiled into every firmware for this chip.
     pub startup: Vec<String>,
     pub linker_script: String,

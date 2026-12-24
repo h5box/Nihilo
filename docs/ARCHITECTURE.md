@@ -310,7 +310,8 @@ For a Cortex-M the target is `thumbv6m-none-eabi`, or `thumbv7em-none-eabihf` wi
 values that Arm's run-time ABI asks for. What starts such a chip is the same for all of them:
 `fw/cortex.c` from reset to `main()`, `fw/cortex.ld` with the sections, `fw/cortex.h` for the
 vectors, the interrupt controller and code in fast memory. A package adds its memories and
-its interrupts. `tests/arm_firmware.rs` starts such firmware on machines that QEMU plays, and compares the simulator with them.
+its interrupts. `tests/arm_firmware.rs` starts such firmware on machines that QEMU plays, and compares the simulator with them. `tests/thumb/storm.c` is firmware
+that lets exceptions nest, wait, chain and fail in random order; the core has to do what QEMU's does.
 
 The same bytes are flashed in the factory and translated for the simulator:
 `aot.rs` finds the code and emits C that counts cycles by the
@@ -327,6 +328,13 @@ compared with what stands in RAM before it runs, and what has changed is interpr
 instruction that stands anywhere in the image, that has an entry already. For RISC-V
 `interp_rv32.h` decodes what does not; on other processors code that is made at run time is a fault
 that is told.
+
+A chip has one flash and one RAM; `McuInfo.windows` names the other addresses at which parts of them
+are seen: tightly coupled RAM, flash that is mapped twice. `aot/memory.rs` turns an address into a place
+in one of the two, for the translator, and `place_at()` does it in `interp.c`. A constant address in a
+window costs nothing, one that is computed goes the slow way behind the comparison with the RAM itself.
+A model is not asked about addresses in windows. Of the flash only the image has entries in the
+tables; what is erased behind it is one directive for the assembler, so that 4 MiB cost no time.
 
 ### Cores by Arm
 

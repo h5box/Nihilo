@@ -259,6 +259,9 @@ pub enum Class {
     FloatChain,
     /// And roots.
     FloatDivide,
+    /// So many, where the decoder knows better than a table: they depend on the instruction behind
+    /// this one.
+    Cycles(u8),
 }
 
 /// Targets behind a jump that reads a table: `base + 2 * entry`, one after the other from `base` on.
@@ -332,6 +335,7 @@ impl Costs {
             Class::FloatMultiply => self.float_multiply,
             Class::FloatChain => self.float_chain,
             Class::FloatDivide => self.float_divide,
+            Class::Cycles(n) => u32::from(n),
         }
     }
 }
