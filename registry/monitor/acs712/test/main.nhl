@@ -1,0 +1,85 @@
+// The current of a load on 24 V, measured by a chip on 5 V.
+use passive
+use monitor/acs712
+use bench
+use world/bench-load
+
+device Acs712Test {
+    net BUS 24V
+    net LOAD 24V
+    net V5 5V
+    net OUT
+    net FILTER
+    net PUSH 30V
+    net GND ground
+    u: Acs712x20
+    u.VCC -- V5 -- c1: Cap(100nF) -- GND
+    u.GND -- GND
+    u.IP_P -- BUS
+    u.IP_N -- LOAD
+    u.FILTER -- FILTER -- c2: Cap(1nF, volts: 50V) -- GND
+    u.VIOUT -- OUT -- r1: Res(10k) -- GND
+    harness {
+        main: BenchSource
+        main.P -- BUS
+        main.N -- GND
+        logic: BenchSource
+        logic.P -- V5
+        logic.N -- GND
+        load: BenchLoad
+        load.P -- LOAD
+        load.N -- GND
+        motor: BenchLoad
+        motor.P -- PUSH
+        motor.N -- LOAD
+        push: BenchSource
+        push.P -- PUSH
+        push.N -- GND
+    }
+}
+
+// 2.5 V and 0.1 V for an ampere. 80 kHz: a step needs 4.4 us from 10 to 90 %.
+scenario both-ways for 12ms {
+    set main.volts 24V
+    set push.volts 30V
+    set logic.volts 5V
+    expect volts OUT 2.495V..2.505V from 1ms to 2ms
+    at 2ms set load.amps 10A
+    expect volts OUT 2.75V..3.4V from 2.002ms to 2.004ms
+    expect volts OUT 3.49V..3.51V from 2.02ms to 4ms
+    expect volts LOAD 23.78V..23.8V from 2.1ms to 4ms
+    at 4ms set load.amps 0A
+    at 4ms set motor.amps 10A
+    expect volts OUT 1.49V..1.51V from 4.1ms to 6ms
+    at 6ms set motor.amps 0A
+    at 6ms set u.offset 20mV
+    at 6ms set u.strength 1.04
+    expect volts OUT 2.515V..2.525V from 6.5ms to 8ms
+    at 8ms set load.amps 10A
+    expect volts OUT 3.55V..3.57V from 8.1ms to 10ms
+}
+
+// 4.5 V instead of 5 V: middle and sensitivity follow. And no answer without a supply.
+scenario supply for 60ms {
+    set main.volts 24V
+    set push.volts 24V
+    set logic.volts 0V
+    set load.amps 10A
+    at 0ms set logic.volts 5V over 10ms
+    expect volts OUT 3.49V..3.51V from 11ms to 20ms
+    at 20ms set logic.volts 4.5V over 1ms
+    expect volts OUT 3.14V..3.16V from 22ms to 30ms
+    at 30ms set logic.volts 0V over 5ms
+    expect volts OUT ..0.1V from 36ms
+}
+
+// A short circuit of the load: the output stands at its end and comes back.
+scenario shorted for 6ms {
+    set main.volts 5V
+    set push.volts 5V
+    set logic.volts 5V
+    set load.amps 1A
+    at 2ms pulse load.shorted 1 for 1ms
+    expect volts OUT 4.8V.. from 2.1ms to 2.9ms
+    expect volts OUT 2.59V..2.61V from 3.1ms
+}

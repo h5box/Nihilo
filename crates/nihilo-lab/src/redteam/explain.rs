@@ -5,7 +5,7 @@ use super::acts::What;
 use super::attack::{Attack, Cause, During, Move, volts};
 use super::device::Spared;
 use super::harm::{self, HEAT_SECONDS};
-use super::lists::{Facts, shown};
+use super::lists::{Clamp, Facts, shown};
 use super::proof::Proof;
 use super::stand::Seen;
 use nihilo_ir::*;
@@ -265,14 +265,23 @@ fn steadier(a: &Attack) -> String {
     }
 }
 
+/// A cable that swings at a supply of 5 V stays below 10 V, for some microseconds. No datasheet says
+/// what that does, and boards for 5 V are built without anything against it: worth a warning, no
+/// proof of damage.
+pub fn is_low_swing(facts: &Facts, a: &Attack) -> bool {
+    const LOW_VOLTS: f64 = 5.5;
+    let Cause::Supply { feed } = &a.cause else { return false };
+    a.rewires && facts.surface.feeds.iter().any(|f| f.name == *feed && f.volts <= LOW_VOLTS)
+}
+
 /// Something was driven beyond what its datasheet allows.
 pub fn damage(facts: &Facts, a: &Attack, o: &Overload) -> Diag {
     let d = facts.d;
     let code = if harm::is_strike(o) { "R002" } else { "R003" };
     let from = source(d, o, a.hottest.unwrap_or(d.limits.ambient_c.max));
     let text = format!("{}: {} of {}, the limit is {} ({from})", o.subject, o.what, harm::amount(o, o.value), harm::amount(o, o.limit));
-    Diag::error(code, text)
-        .at_opt(d.parts[o.part].origin.as_ref())
+    let said = if is_low_swing(facts, a) { Diag::warning(code, text) } else { Diag::error(code, text) };
+    said.at_opt(d.parts[o.part].origin.as_ref())
         .about(&o.subject)
         .help(cure(facts, a, o))
         .data(json!({ "cause": a.cause.to_string(), "what": o.what, "value": o.value, "limit": o.limit }))
@@ -340,16 +349,26 @@ fn cure(facts: &Facts, a: &Attack, o: &Overload) -> String {
 
 /// What to put between a net and ground against too much voltage.
 fn clamp(facts: &Facts, net: NetId) -> String {
-    // Those on stock block 5 V, and begin to conduct a little above that.
-    const CLAMP_VOLTS: f64 = 5.5;
+    // Signals are of 5 V at most.
+    const SIGNAL_VOLTS: f64 = 5.0;
+    // A supply is not always at its nominal voltage: a clamp begins to conduct above this much of it.
+    const ROOM: f64 = 1.1;
+    // Among those that begin at nearly the same voltage the current decides.
+    const ALIKE: f64 = 1.25;
     let fed = || facts.surface.feeds.iter().find(|f| f.net == net).map(|f| f.volts);
     let supply = facts.d.nets[net].volts.filter(|v| *v > 0.0).or_else(fed);
+    let v = supply.unwrap_or(SIGNAL_VOLTS);
+    let quiet = || facts.clamps.iter().filter(|c| c.volts >= v * ROOM);
+    let lowest = quiet().map(|c| c.volts).fold(f64::INFINITY, f64::min);
+    let mut fitting = quiet().filter(|c| c.volts <= lowest * ALIKE);
     // On a signal a large one would be a large capacitor.
-    let package = if supply.is_some() { facts.clamps.last() } else { facts.clamps.first() };
-    match (supply, package) {
-        (Some(v), _) if v > CLAMP_VOLTS => format!("a TVS diode for {}", volts(v)),
-        (_, Some(package)) => format!("a TVS diode (`{package}`)"),
-        (_, None) => "a TVS diode".into(),
+    let one = if supply.is_some() { fitting.next_back() } else { fitting.next() };
+    // One that conducts far above the supply protects nothing.
+    match one.filter(|c| c.volts <= 2.0 * v) {
+        Some(Clamp { package, mpn: Some(mpn), .. }) => format!("a TVS diode (`{package}`, {mpn})"),
+        Some(Clamp { package, .. }) => format!("a TVS diode (`{package}`)"),
+        None if supply.is_some() => format!("a TVS diode for {}", volts(v)),
+        None => "a TVS diode".into(),
     }
 }
 
@@ -468,7 +487,9 @@ mod tests {
             events: Vec::new(),
             commands: Vec::new(),
             resistors: Vec::new(),
-            clamps: ["diode/small", "diode/large"].map(String::from).to_vec(),
+            clamps: [("small", None, 6.7, 5.0), ("bus", None, 28.0, 7.0), ("large", None, 7.0, 22.0), ("larger", Some("L14"), 14.0, 30.0)]
+                .map(|(name, mpn, volts, amps)| Clamp { package: format!("diode/{name}"), mpn: mpn.map(String::from), volts, amps })
+                .to_vec(),
             pressed: Vec::new(),
             seed: 1,
         }
@@ -497,7 +518,7 @@ mod tests {
         assert_eq!(advice(CLAMP, resistor), "choose a part that stands this, or limit what reaches it");
     }
 
-    /// A large clamp is a large capacitor, and one for 5 V burns at 12 V.
+    /// A large clamp is a large capacitor, one for 5 V burns at 12 V, and one for 24 V does nothing at 5 V.
     #[test]
     fn a_clamp_suits_its_net() {
         let mut d = healthy(&[]);
@@ -505,19 +526,27 @@ mod tests {
         assert_eq!(clamp(&facts(&d), signal), "a TVS diode (`diode/small`)");
         assert_eq!(clamp(&facts(&d), supply), "a TVS diode (`diode/large`)");
         d.nets[supply].volts = Some(12.0);
-        assert_eq!(clamp(&facts(&d), supply), "a TVS diode for 12V");
+        assert_eq!(clamp(&facts(&d), supply), "a TVS diode (`diode/larger`, L14)");
+        d.nets[supply].volts = Some(20.0);
+        assert_eq!(clamp(&facts(&d), supply), "a TVS diode (`diode/bus`)");
+        // Above that there is none, and one for far more would do nothing.
+        d.nets[supply].volts = Some(48.0);
+        assert_eq!(clamp(&facts(&d), supply), "a TVS diode for 48V");
     }
 
     #[test]
     fn packages_that_are_advised_exist() {
         let p = Project::detached();
         let named = include_str!("explain.rs").split('`').filter(|w| w.starts_with("diode/") || w.starts_with("transistor/"));
-        let named: Vec<&str> = named.filter(|w| !["diode/small", "diode/large"].contains(w)).collect();
+        let named: Vec<&str> =
+            named.filter(|w| !["small", "large", "larger", "bus"].contains(&&w[6..]) || !w.starts_with("diode/")).collect();
         assert!(named.len() >= 2, "{named:?}");
         for package in named {
             assert!(describe(&p, package).is_ok(), "{package}");
         }
         let clamps = super::super::clamps(&p);
-        assert_eq!(clamps.last().map(String::as_str), Some("diode/smf5v0a"), "{clamps:?}");
+        let strongest = |least: f64| clamps.iter().rev().find(|c| c.volts > least && c.volts < 1.25 * least).map(|c| c.mpn.as_deref());
+        assert_eq!(strongest(5.5), Some(Some("SMAJ5.0A")), "{clamps:?}");
+        assert_eq!(strongest(26.4), Some(Some("SMBJ24A")), "{clamps:?}");
     }
 }

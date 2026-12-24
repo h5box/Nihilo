@@ -21,8 +21,8 @@ device Wrong {
     ic.DIR -- GND
     ic.BRA -- GND
     ic.BRB -- GND
-    ic.CPO -- c1: Cap(100nF) -- ic.CPI
-    ic.VCP -- c2: Cap(100nF) -- V24
+    ic.CPO -- c1: Cap(100nF) { near ic.CPO within 5mm } -- ic.CPI
+    ic.VCP -- c2: Cap(100nF) { near ic.VCP within 5mm } -- V24
     V24 -- c3: Cap(100nF, volts: 50V) -- GND
     V33 -- c4: Cap(100nF, volts: 50V) -- GND
     ic."5VOUT" -- c5: Cap(4.7uF) -- GND

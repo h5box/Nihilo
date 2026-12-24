@@ -2,6 +2,7 @@
 //! cylinders, cones, spheres and tori with exact edges, its mass, centre and inertia, and the
 //! files for whoever makes it.
 
+mod assembly;
 mod build;
 mod fem;
 pub mod gear;
@@ -13,6 +14,7 @@ mod screws;
 mod sheet;
 mod strength;
 
+pub use assembly::{Assembled, Done, assemble};
 pub use build::{Mass, Mesh, Solid, build};
 pub use making::judge;
 pub use screws::{ScrewsHold, Weakest};

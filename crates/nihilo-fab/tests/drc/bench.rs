@@ -34,6 +34,7 @@ pub fn bench() -> Bench {
     let comb = Footprint {
         name: "Comb".into(),
         pads,
+        windows: Vec::new(),
         courtyard: RectMm { x0: -1.0, y0: -1.0, x1: 1.0, y1: 13.0 },
         silk: Vec::new(),
         pin1_mark: None,

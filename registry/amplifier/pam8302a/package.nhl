@@ -10,12 +10,12 @@ part Pam8302a {
     // The loudspeaker hangs between the outputs, never at ground: they switch 250 000 times in a
     // second, so keep its wires below 20 cm or put a ferrite bead into each (page 8).
     // Low: off, below 1 uA. Let it go high 10 ms after the supply has come (page 8).
-    pin 1 SD input supply VDD vih 1.2V vil 0.4V over-supply 0.3V required
+    pin 1 SD input supply VDD vih 1.2V vil 0.4V absolute -0.3V.. over-supply 0.3V required
     pin 2 NC no-connect
-    pin 3 INP analog supply VDD over-supply 0.3V
-    pin 4 INN analog supply VDD over-supply 0.3V
+    pin 3 INP analog supply VDD absolute -0.3V.. over-supply 0.3V
+    pin 4 INN analog supply VDD absolute -0.3V.. over-supply 0.3V
     pin 5 VOP power-out
-    pin 6 VDD power-in operating 2V..5.5V absolute 0V..6V
+    pin 6 VDD power-in operating 2V..5.5V absolute ..6V
     pin 7 GND ground
     pin 8 VON power-out
     need decoupling VDD 1uF within 4mm
@@ -34,7 +34,7 @@ part Pam8302a {
     }
     // It stops at 2.1 V; that it starts again at 2.2 V is an estimate.
     behavior "pam8302a.c" { symbol pam8302a; supply VDD on 2.2V off 2.1V }
-    rating { theta-ja 180C/W; junction -40C..150C; ambient -40C..85C }
+    rating { theta-ja 180C/W; junction ..150C; ambient -40C..85C }
     source {
         maker "Diodes"; mpn "PAM8302AASCR"; lcsc "C113367"
         cpl 0deg

@@ -38,6 +38,12 @@ pub enum Change {
         until: f64,
     },
     Inject(NetId, Injected),
+    /// How the shaft of the motor that this parameter belongs to turns from now on, rad and rad/s.
+    Turn {
+        param: usize,
+        angle: f64,
+        speed: f64,
+    },
 }
 
 /// Changes at given times, and what parts do when their supply comes or goes.
@@ -130,6 +136,7 @@ fn words(change: &Change) -> String {
         Change::Load(pin, amps) => format!("load {pin} {amps:?}"),
         Change::Param { param, value, until, tuned } => format!("param {param} {value:?} {} {}", ps(until), tuned as u8),
         Change::Ambient { celsius, until } => format!("ambient {celsius:?} {}", ps(until)),
+        Change::Turn { param, angle, speed } => format!("turn {param} {angle:?} {speed:?}"),
         Change::Inject(net, what) => match what {
             Injected::None => format!("inject {net} none"),
             Injected::Source { volts, ohms } => format!("inject {net} source {volts:?} {ohms:?}"),

@@ -254,7 +254,7 @@ impl<'a> Chunk<'a> {
         let _ = writeln!(out, "    goto enter;\ngo:\n    NH_FIND({number})\nenter:\n    switch (where & 0xffff) {{");
         out.push_str(&body);
         out.push_str("    default:\n        goto leave;\n    }\n");
-        let undoes = uses(&["NH_FRAME(", "NH_WHOLE(", "NH_UNIT(", "NH_ALONE(", "NH_APART("]);
+        let undoes = uses(&["NH_FRAME(", "NH_WHOLE(", "NH_UNIT(", "NH_DIVISOR(", "NH_ALONE(", "NH_APART("]);
         let misses = uses(&["NH_LINE("]);
         let calls = uses(&["NH_LOAD(", "NH_POLL(", "NH_STORE(", "NH_CSR(", "NH_OUT_"]);
         if undoes {
@@ -370,18 +370,18 @@ impl<'a> Chunk<'a> {
             let more = cost(inst, true).minus(cost(inst, false));
             let all = if guarded { rest[i].plus(more) } else { rest[i] };
             let place = |c: Cost| format!("NH_PLACE({at:#x}u, {}, {}, {})", count - i, c.cycles, c.waits);
-            // Nobody has looked at its guard when it is fetched.
+            // Nobody has looked at its guard yet when it is fetched, and when its frames are compared.
             let (fetching, place) = (place(rest[i]), place(all));
             let mut lines: Vec<String> = Vec::new();
             let mut told = BTreeSet::new();
             for f in frames[i].iter().flatten().filter(|f| f.first == i && told.insert(f.base)) {
                 let base = plus(&text(known.resolve(Value::Reg(f.base))), f.low);
-                lines.push(format!("NH_FRAME(f{}, {base}, {}, {place})", u8::from(f.base != self.from.about.roles.stack), f.span));
+                lines.push(format!("NH_FRAME(f{}, {base}, {}, {fetching})", u8::from(f.base != self.from.about.roles.stack), f.span));
                 if b.copied.is_some() {
                     // Frames lie in the RAM itself, the block may be seen elsewhere.
                     let start = self.from.about.mcu.ram_base + self.from.about.memory.ram(b.start, 2).unwrap_or(0);
                     let end = start.wrapping_add(b.end().wrapping_sub(b.start));
-                    lines.push(format!("NH_APART({base}, {}, {start:#x}u, {end:#x}u, {place})", f.span));
+                    lines.push(format!("NH_APART({base}, {}, {start:#x}u, {end:#x}u, {fetching})", f.span));
                 }
             }
             if b.copied.is_none() {
@@ -400,7 +400,7 @@ impl<'a> Chunk<'a> {
             let alone = |(op, f): (&Op, &Option<Frame>)| matches!(op, Op::Store { .. }) && f.is_none();
             if b.copied.is_some() && !last && inst.ops.iter().zip(&frames[i]).any(alone) {
                 // It may change what comes next, which the interpreter reads anew each time.
-                lines.push(format!("NH_ALONE({place})"));
+                lines.push(format!("NH_ALONE({fetching})"));
             }
             let mut here = known;
             let (mut follows, mut open) = (false, 0);
@@ -409,7 +409,7 @@ impl<'a> Chunk<'a> {
             let unit = unit(inst).filter(|_| !ready);
             for (n, op) in inst.ops.iter().enumerate() {
                 if unit == Some(n) {
-                    lines.push(format!("NH_UNIT({place})"));
+                    lines.push(format!("NH_UNIT({})", if open == 0 { &fetching } else { &place }));
                 }
                 if checks == Some(n)
                     && let Some((to, _)) = inst.jump()
@@ -485,12 +485,24 @@ impl<'a> Chunk<'a> {
         }
     }
 
+    /// What it costs to read these bytes of the image, as C.
+    fn reads(&self, at: &Address, bytes: u32, known: &Known) -> String {
+        let memory = &self.from.about.memory;
+        let Some((address, from)) = self.address(at, known).and_then(|a| Some((a, memory.flash(a, bytes)?))) else { return String::new() };
+        // Whole words do not reach into a second line.
+        memory.data_lines(address, bytes).map(|n| format!("NH_READ({n}u, {from}u, {bytes}) ")).collect()
+    }
+
     fn address(&self, at: &Address, known: &Known) -> Option<u32> {
         known.of(at.base).map(|a| a.wrapping_add_signed(at.plus))
     }
 
     /// The image never changes, so what is read from it is known.
     fn in_image(&self, address: u32, bytes: u32, signed: bool) -> Option<u32> {
+        // Code in RAM may read it while the flash is busy, and has to wait then.
+        if self.from.about.mcu.rewritable > 0 && self.blocks.iter().any(|b| b.copied.is_some()) {
+            return None;
+        }
         let at = self.from.about.memory.flash(address, bytes).filter(|_| address.is_multiple_of(bytes))? as usize;
         let part = self.from.image.get(at..at + bytes as usize)?;
         let value = part.iter().rev().fold(0, |v, b| v << 8 | u32::from(*b));
@@ -563,7 +575,8 @@ impl<'a> Chunk<'a> {
         // Half an address does not count as a stack pointer.
         let depth = !matches!(op, Op::Set { from: Value::Const(_), .. });
         if let (Some(v), Some(to)) = (self.result(op, known), op.result()) {
-            return self.set(to, &format!("{v:#x}u"), depth);
+            let set = self.set(to, &format!("{v:#x}u"), depth);
+            return if let Op::Load { at, bytes, .. } = op { self.reads(at, *bytes, known) + &set } else { set };
         }
         match *op {
             Op::Set { to, from } => self.set(to, &value(from), depth),
@@ -621,6 +634,10 @@ impl<'a> Chunk<'a> {
                 let stack = to.map_or_else(String::new, |to| self.stack(to));
                 format!("NH_CSR({into}, {number:#x}, {name_of}, {}, {write}, {place}){stack}", value(from))
             }
+            Op::Divisor(by) => match known.of(by) {
+                Some(1..) => String::new(),
+                _ => format!("NH_DIVISOR({}, {place})", value(by)),
+            },
             Op::When(_) | Op::Event { .. } => unreachable!("guards stand elsewhere, and events belong to no block"),
         }
     }

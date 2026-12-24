@@ -1,0 +1,14 @@
+# Hubei Kento, "0603-0.6 emerald green", A.0, 2022-06-06, and "0603-0.6 red", A.0, 2018-12-06. Pulses: 1/10 duty, 0.1 ms.
+part,what,pin,low,high,page
+KT-0603G,amps,,,20mA,3
+KT-0603G,peak-amps,,,60mA,3
+# Not made for reverse operation: 5 V is only what its leakage is measured at.
+KT-0603G,volts,,,-,3
+KT-0603G,watts,,,70mW,3
+KT-0603G,ambient,,-40C,85C,3
+# 25 mA in the document; the package allows both colours the same.
+KT-0603R,amps,,,-,3
+KT-0603R,peak-amps,,,60mA,3
+KT-0603R,volts,,,5V,3
+KT-0603R,watts,,,40mW,3
+KT-0603R,ambient,,-40C,85C,3

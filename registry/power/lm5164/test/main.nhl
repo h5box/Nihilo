@@ -1,0 +1,153 @@
+use passive
+use power/lm5164
+use bench
+use world/bench-supply
+use world/bench-load
+
+// Figure 12 of the maker: 12 V at 300 kHz, with the ripple of the coil led to FB. A ceramic of 22 uF keeps some 4 uF at
+// 12 V; the rest of the 47 uF is ideal.
+device Lm5164Test {
+    net MAIN 24V
+    net VOUT 12V
+    net SW
+    net FB
+    net BST
+    net GOOD
+    net RAMP
+    net RT
+    net GND ground
+
+    u: Lm5164
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.EP -- GND
+    u.SW -- SW
+    u.FB -- FB
+    u.EN -- MAIN
+    u.BST -- BST
+    VOUT -- up: Res(100k) -- GOOD -- down: Res(47k) -- GND
+    u.PGOOD -- GOOD
+    u.RON -- RT -- ron: Res(100k) -- GND
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(68uH, ohms: 100mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(453k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(49.9k)
+        lower.A -- FB
+        lower.B -- GND
+        more: BenchFarads(43uF)
+        more.A -- VOUT
+        more.B -- GND
+        cbst: BenchFarads(2.2nF)
+        cbst.A -- BST
+        cbst.B -- SW
+        ra: BenchOhms(453k)
+        ra.A -- SW
+        ra.B -- RAMP
+        ca: BenchFarads(3.3nF)
+        ca.A -- RAMP
+        ca.B -- VOUT
+        cb: BenchFarads(56pF)
+        cb.A -- RAMP
+        cb.B -- FB
+        main: BenchBus
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+// Figure 16 shows 0.1 V down and up.
+scenario stepped for 12ms {
+    set main.volts 0V
+    at 0ms set main.volts 24V over 1ms
+    at 6ms set load.amps 0.25A
+    at 8ms set load.amps 1A over 8us
+    at 10ms set load.amps 0.25A over 8us
+    expect volts VOUT 12.03V..12.17V from 7ms to 8ms
+    expect volts VOUT 11.88V..12.17V from 8ms to 10ms
+    expect volts VOUT 12.03V..12.17V from 9ms to 10ms
+    expect volts VOUT 11.98V..12.32V from 10ms
+    expect volts VOUT 12.03V..12.17V from 11ms
+}
+
+// Figure 14: 94.7 % at 0.4 A and 92.3 % at 1 A from 24 V, 91.5 % and 91.2 % from 48 V.
+scenario efficient for 26ms {
+    set main.volts 0V
+    at 0ms set main.volts 24V over 1ms
+    at 6ms set load.amps 0.4A
+    at 11ms set load.amps 1A
+    at 16ms set main.volts 48V over 1ms
+    at 16ms set load.amps 0.5A
+    at 21ms set load.amps 1A
+    expect current u 207mA..219mA from 9ms to 11ms
+    expect current u 530mA..563mA from 14ms to 16ms
+    expect current u 134mA..142mA from 19ms to 21ms
+    expect current u 268mA..285mA from 24ms to 26ms
+}
+
+// 10 mA are deep in the range of pulses.
+scenario little for 14ms {
+    set main.volts 0V
+    at 0ms set main.volts 24V over 1ms
+    at 6ms set load.amps 10mA
+    expect volts VOUT 11.95V..12.29V from 7ms
+    expect current u ..6mA from 7ms
+}
+
+// No rest: it goes on with some 1.3 A until the short is gone.
+scenario shorted for 40ms {
+    set main.volts 0V
+    at 0ms set main.volts 24V over 1ms
+    set load.amps 0.5A
+    at 8ms set load.shorted 1
+    at 20ms set load.shorted 0
+    expect volts GOOD 3.7V..4V from 6ms to 8ms
+    expect volts GOOD -20mV..0.1V from 8.5ms to 20ms
+    expect volts VOUT -20mV..0.2V from 8.5ms to 20ms
+    expect volts VOUT 12.03V..12.17V from 30ms
+}
+
+// It begins between 5 and 6 V, and follows the input until that is above the output.
+scenario slow-rise for 40ms {
+    set main.volts 0V
+    at 0ms set main.volts 24V over 30ms
+    set load.amps 0.2A
+    expect volts VOUT -20mV..20mV to 6.8ms
+    expect volts VOUT 10V..12V from 14.5ms to 15ms
+    expect volts VOUT 12.03V..12.17V from 20ms
+}
+
+// At 12 V the high side stays closed for all but 50 ns: what is left is the input less the drops.
+scenario sag for 30ms {
+    set main.volts 0V
+    at 0ms set main.volts 24V over 1ms
+    set load.amps 0.5A
+    at 10ms set main.volts 12V over 100us
+    at 18ms set main.volts 24V over 100us
+    expect volts VOUT 11V..11.8V from 13ms to 18ms
+    expect volts VOUT 11V..12.6V from 10ms
+    expect volts VOUT 12.03V..12.17V from 24ms
+}
+
+// Energy that comes back lifts the output; nothing takes it.
+scenario fed-back for 30ms {
+    set main.volts 0V
+    at 0ms set main.volts 24V over 1ms
+    at 8ms set motor.amps 0.1A
+    at 10ms set motor.amps 0A
+    at 10ms set load.amps 0.1A
+    expect volts VOUT 11.9V..20V from 6ms
+    expect volts VOUT 11.95V..12.29V from 25ms
+}

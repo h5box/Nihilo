@@ -1,0 +1,6 @@
+# HS96L03W2C03, Hansheng. Table p7 and drawing p6. Seen from the display side with the pin row at the upper edge: 1 is leftmost, 4 rightmost. The document calls SDA "serial data input", but p8 describes SDAOUT and SDAIN joined: bidir (open-drain is not said; pull-ups are demanded). The schematic p8 numbers the connector the other way round, see notes.txt.
+pad,name,kind
+1,GND,ground
+2,VCC,power-in
+3,SCL,input
+4,SDA,open-drain

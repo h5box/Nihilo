@@ -1,0 +1,27 @@
+package "1.0.0"
+brief "Schottky diode for supplies: 0.3 V at 100 mA"
+
+part B5819w {
+    class diode
+    brief "B5819W, 40 V, 1 A, Schottky, SOD-123"
+    pin 2 A passive
+    pin 1 K passive
+    through A K
+    // Fitted to the curve for 25 C: 0.31 V at 0.1 A, 0.48 V at 1 A, 0.82 V at 3 A, within 0.07 V. Turned
+    // round it lets 1.6 uA through where the curve has 5 uA to 30 uA, and 100 times that at 100 C.
+    model { diode d A K is 1.6e-6A n 1.05 rs 0.12ohm cj 180pF bv 40V rbv 1ohm tc_v -1.1mV }
+    rating { amps 1A; peak-amps 9A; volts 40V; watts 500mW; theta-ja 200C/W; junction -55C..125C; ambient -55C..125C }
+    source {
+        maker "Changjing Electronics (JSCJ)"; mpn "B5819W SL"; lcsc "C8598"
+        cpl 0deg alike; basic
+        price 0.0239USD from 20; price 0.0179USD from 200; price 0.0153USD from 600
+        price 0.0132USD from 3000; price 0.0125USD from 9000; price 0.0119USD from 21000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4ac2c059be7c462694ab0715ce987a85.pdf"
+    }
+    footprint "SOD-123" {
+        pad 1 rect 0.9mm x 0.95mm at -1.575mm 0mm
+        pad 2 rect 0.9mm x 0.95mm at 1.575mm 0mm
+        pin1 -2.4mm 0mm
+    }
+    body 2.7mm x 1.6mm x 1.15mm color "#202020"
+}

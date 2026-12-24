@@ -1,0 +1,18 @@
+# Alpha & Omega Semiconductor, AO3400A, rev 3.1, July 2023
+part,what,pin,low,high,page
+# Between gate and source, not to ground: the model watches it.
+# not in the package: Ao3400a,absolute,G,-12V,12V,1
+Ao3400a,absolute,D,-,30V,1
+# TA=25C; 4.7 A at 70C.
+Ao3400a,amps,,,5.7A,1
+# Repetitive, pulse width limited by TJ (note C).
+Ao3400a,peak-amps,,,30A,1
+Ao3400a,volts,,,30V,1
+# TA=25C, based on the t<=10s thermal resistance (note B p2); 0.9 W at 70C.
+Ao3400a,watts,,,1.4W,1
+# Steady state, typical, 1 in2 of 2 oz copper; max 125; t<=10s: 90 max, 70 typ.
+Ao3400a,theta-ja,,,100C/W,1
+Ao3400a,junction,,-55C,150C,1
+Ao3400a,ambient,,,,-
+Ao3400a,esd-hbm,,,,-
+Ao3400a,esd-contact,,,,-

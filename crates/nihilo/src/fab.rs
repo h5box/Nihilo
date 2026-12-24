@@ -2,11 +2,11 @@
 
 use crate::known::{Known, printed, take};
 use crate::package::{DIR, Package, Source, changed, source_state};
-use crate::stages::{Sound, attacked, sound};
+use crate::stages::{Sound, attacked, covered, planned, sound};
 use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
-use nihilo_lab::{RedteamOptions, Watch, coverage, sheet, test_plan};
+use nihilo_lab::{RedteamOptions, Watch, sheet};
 use nihilo_lang::Found;
 use nihilo_mech::{Enclosure, Solid, jig};
 use nihilo_native::Firmware;
@@ -84,6 +84,10 @@ impl Fab {
         (self.effort, self.seed) == (effort(), seed())
     }
 
+    pub fn layout(&self) -> LayoutOptions {
+        LayoutOptions { seed: self.seed, effort: self.effort }
+    }
+
     pub fn run(&self, ctx: &mut Context) -> Done {
         if let Found::Machine(m) = Found::load(&ctx.dir)? {
             return whole::fab(self, &m, ctx);
@@ -92,7 +96,7 @@ impl Fab {
             Ok(s) => s,
             Err(outcome) => return Ok(outcome),
         };
-        let options = LayoutOptions { seed: self.seed, effort: self.effort };
+        let options = self.layout();
         if self.draft {
             return Ok(draft(s, &options, &mut ctx.watch()));
         }
@@ -161,7 +165,8 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
         return None;
     }
     let firmware = &k.firmware[..];
-    let mut plan = take(test_plan(&s.project, d, layout, firmware, w), &mut k.found)?;
+    let image = k.image.as_ref()?;
+    let mut plan = take(planned(s, image, layout, firmware, w), &mut k.found)?;
     plan.notes.iter().for_each(|n| k.found.push(n.clone()));
     for step in &mut plan.steps {
         if let TestAction::Flash { image, sha256, .. } = &mut step.action
@@ -176,7 +181,7 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
         why.0.into_iter().for_each(|x| k.found.push(Diag { severity: Severity::Warning, ..x }));
         Vec::new()
     });
-    k.coverage = Some(take(coverage(&s.project, d, layout, plan, firmware, w), &mut k.found)?);
+    k.coverage = Some(take(covered(s, image, layout, plan, firmware, w), &mut k.found)?);
     Some(())
 }
 
@@ -219,7 +224,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     );
     text.push_str(&report::size_and_cost(&s.design, cost, k.enclosure.is_some()));
     let images = pictures(&s.design, l, true);
-    if let Some(paths) = take(crate::stages::write_all(&s.project, "draft", &images), &mut k.found) {
+    if let Some(paths) = take(crate::stages::write_all(&s.project.build_dir(), "draft", &images), &mut k.found) {
         let paths: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
         let _ = writeln!(text, "{}", paths.join("  "));
     }
@@ -286,6 +291,9 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         for (name, bytes) in solids::files(solid)? {
             p.add(&format!("mechanics/solids/{name}"), &what, bytes);
         }
+    }
+    for a in &s.assembled {
+        p.add(&format!("mechanics/solids/{}.md", a.name), "how it is put together, and of what", solids::sheet(a).into_bytes());
     }
     for f in &r.firmware {
         let name = firmware_name(d, f.chip);

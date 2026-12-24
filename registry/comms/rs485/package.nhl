@@ -2,9 +2,10 @@ package "1.0.0"
 brief "RS-485 transceivers for half duplex, SO-8, for 3.3 V and 5 V"
 use passive
 
-// Which one? Sp3485 is the cheap one for 3.3 V, Sp485e for 5 V. A bus with 120 ohm at its ends that nobody
-// drives has 0 V between its wires: Thvd1450 and Sn65hvd75 take that as a line at rest; the others see
-// anything unless resistors hold A above B, for instance 560 ohm to the supply and to ground.
+// Which one? Sp3485 is the cheap one for 3.3 V, Sp485e for 5 V. Where the wires may touch a supply of 24 V:
+// Thvd2450. A bus with 120 ohm at its ends that nobody drives has 0 V between its wires: Thvd1450, Thvd2450 and
+// Sn65hvd75 take that as a line at rest; the others see anything unless resistors hold A above B, for instance
+// 560 ohm to the supply and to ground.
 //
 // Delays and currents are the typical ones of the datasheets. The switches in `model` are the driver;
 // their resistance makes the typical output at 54 ohm where one is given, and lies within the
@@ -56,6 +57,56 @@ part Thvd1450 {
         price 1.4633USD from 1; price 1.2843USD from 10; price 1.1168USD from 30
         price 0.9903USD from 100; price 0.9394USD from 500; price 0.9131USD from 1000
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/thvd1450.pdf"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// TI SLLSF20B (2021), section 6. A bus at rest is told by a second threshold, -40 mV to 40 mV, after 10 us; here
+// `rises` lies there at once. The bus may stand between -25 V and 25 V while it works. Driving into a wrong supply, the
+// real one limits the current to 250 mA and switches off when hot; the simulated one does neither.
+part Thvd2450 {
+    class logic
+    brief "THVD2450, up to 50 Mbit/s, 3 V to 5.5 V, wires that bear 70 V, sure of an idle bus, SO-8"
+    param send time 10ns
+    param receive time 40ns
+    param on time 8ns
+    param off time 11ns
+    param awake time 1.5us
+    param rises voltage -0.04V
+    param falls voltage -0.125V
+    param amps_both current 3.5mA
+    param amps_driver current 2.5mA
+    param amps_receiver current 1.8mA
+    param amps_off current 0.1uA
+    param pulls number 1
+    cell in { supply VCC; vih 0 2V; vil 0 0.8V; absolute -0.3V..5.7V; capacitance 5pF }
+    pin 1 R output supply VCC drive 25ohm max 8mA
+    pin 2 RE input cell in pull 2Mohm
+    pin 3 DE input cell in pull 2Mohm
+    pin 4 D input cell in required
+    pin 5 GND ground
+    pin 6 A analog max 60mA absolute -70V..70V capacitance 50pF
+    pin 7 B analog max 60mA absolute -70V..70V capacitance 50pF
+    pin 8 VCC power-in operating 3V..5.5V absolute -0.5V..7V
+    need decoupling VCC 100nF within 5mm
+    port line uart { tx D; rx R }
+    port bus rs485 { a A; b B }
+    model {
+        switch high_a VCC A ron 15.5ohm
+        switch low_a A GND ron 15.5ohm
+        switch high_b VCC B ron 15.5ohm
+        switch low_b B GND ron 15.5ohm
+        resistor in_a A GND ohms 160kohm
+        resistor in_b B GND ohms 160kohm
+    }
+    behavior "rs485.c" { symbol rs485_transceiver; supply VCC on 2.7V off 2.5V }
+    rating { theta-ja 115.9C/W; junction ..150C; ambient -40C..125C; esd-hbm 8kV }
+    source {
+        maker "Texas Instruments"; mpn "THVD2450DR"; lcsc "C2672621"; cpl 270deg
+        price 1.0741USD from 1; price 0.8774USD from 10; price 0.7799USD from 30
+        price 0.6825USD from 100; price 0.623USD from 500; price 0.5932USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/thvd2450.pdf"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"

@@ -1,0 +1,9 @@
+# RUILON, SMD1210 series
+part,what,pin,low,high,page
+Ptc1210,amps,,,0.5A,2
+Ptc1210,peak-amps,,,30A,2
+Ptc1210,volts,,,13.2V,2
+Ptc1210,watts,,,,-
+Ptc1210,theta-ja,,,,-
+Ptc1210,ambient,,-40C,85C,1
+Ptc1210,esd-hbm,,,,-

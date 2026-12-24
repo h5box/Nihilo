@@ -3,7 +3,9 @@
 
 mod cpu;
 
-use cpu::{INTERPRETED, MIXED, count, directory, firmware, firmware_for, for_qemu, known, mcu, random, referee, simulator, simulator_for};
+use cpu::{
+    C3, INTERPRETED, MIXED, ODD, count, directory, firmware, firmware_for, for_qemu, known, mcu, random, referee, simulator, simulator_for,
+};
 use nihilo_ir::{McuInfo, MemoryCache};
 use nihilo_native::Firmware;
 use std::path::Path;
@@ -38,8 +40,9 @@ fn compare_on(who: &Referees, mcu: &McuInfo, f: &Firmware, dir: &Path, name: &st
     let theirs = Command::new(&who.qemu).arg(for_qemu(&mcu.isa, f)).output().unwrap();
     assert_eq!(theirs.status.code(), Some(42), "{name} under QEMU: {}", String::from_utf8_lossy(&theirs.stderr));
     let log = dir.join(format!("{name}.log"));
-    let traced =
-        Command::new(&who.qemu).args(["-one-insn-per-tb", "-d", "exec,nochain", "-D"]).arg(&log).arg(for_qemu(&mcu.isa, f)).output();
+    // What goes through a cache depends on where the loads lead.
+    let what = if mcu.cache.is_some() { "exec,nochain,cpu" } else { "exec,nochain" };
+    let traced = Command::new(&who.qemu).args(["-one-insn-per-tb", "-d", what, "-D"]).arg(&log).arg(for_qemu(&mcu.isa, f)).output();
     assert_eq!(traced.unwrap().status.code(), Some(42));
     let trace = count::trace(&std::fs::read_to_string(&log).unwrap());
     let _ = std::fs::remove_file(&log);
@@ -61,8 +64,8 @@ fn compare_on(who: &Referees, mcu: &McuInfo, f: &Firmware, dir: &Path, name: &st
             let text = std::fs::read_to_string(&events).unwrap();
             let times: Vec<u128> =
                 text.lines().filter(|l| l.contains(" call ")).map(|l| l.split(' ').next().unwrap().parse().unwrap()).collect();
-            let cache = mcu.cache.map(|shape| count::Cache { shape, fill });
-            let counted = count::cycles(&listing, &trace, wait, cache.as_ref());
+            let caches = mcu.cache.map(|all| count::Caches { all, data: mcu.data_cache, fill });
+            let counted = count::cycles(&listing, &trace, wait, caches.as_ref(), &mcu.cycles.unwrap_or_default());
             let counted: Vec<u128> = counted.iter().map(|c| u128::from(*c) * CYCLE / 1000).collect();
             assert!(times == counted, "{name} {how} with {wait} wait states: {times:?} instead of {counted:?}");
             // Calls count as exceptions, not as completed instructions.
@@ -116,18 +119,35 @@ fn random_programs() {
     }
 }
 
-/// Cycles for the lines of a cache: one like that of the STM32G4, a small one with sets, and one that
-/// hardly holds a loop, where every place is taken again and again.
+/// Cycles for the lines of a cache: those of the STM32G4, one for instructions and one for data, a small
+/// one for both with sets, and one that hardly holds a loop, where every place is taken again and again.
 #[test]
 fn through_a_cache() {
     let Some(who) = referees() else { return };
     let dir = directory("aot-cache");
     let programs = firmware("rv32imc", "-O2", &[("programs.c", include_str!("cpu/programs.c"))]);
     let random = firmware("rv32ec", "-Os", &[("random.s", &random::program(3, "rv32ec", 8, false))]);
-    for (bytes, line, ways) in [(1024, 32, 32), (512, 16, 2), (96, 8, 3)] {
+    let cache = |bytes, line, ways| Some(MemoryCache { bytes, line, ways });
+    let all = [(cache(1024, 32, 32), cache(256, 32, 8)), (cache(512, 16, 2), None), (cache(96, 8, 3), cache(16, 8, 1))];
+    for (cache, data_cache) in all {
         for f in [("rv32imc", &programs), ("rv32ec", &random)] {
-            let chip = McuInfo { cache: Some(MemoryCache { bytes, line, ways }), ..mcu(f.0) };
-            compare_on(&who, &chip, f.1, &dir, &format!("{} through {bytes} bytes", f.0));
+            let chip = McuInfo { cache, data_cache, ..mcu(f.0) };
+            compare_on(&who, &chip, f.1, &dir, &format!("{} through {} bytes", f.0, cache.map_or(0, |c| c.bytes)));
+        }
+    }
+}
+
+/// A core whose package says what it takes: the ESP32-C3, and one where every number is another.
+#[test]
+fn cycles_of_the_package() {
+    let Some(who) = referees() else { return };
+    let dir = directory("aot-cycles");
+    let programs = firmware("rv32imc", "-O2", &[("programs.c", include_str!("cpu/programs.c"))]);
+    let random = firmware("rv32imc", "-Os", &[("random.s", &random::program(5, "rv32imc", 8, false))]);
+    let small = firmware("rv32ec", "-Os", &[("random.s", &random::program(6, "rv32ec", 8, false))]);
+    for (what, cycles) in [("c3", C3), ("odd", ODD)] {
+        for (name, isa, f) in [("programs", "rv32imc", &programs), ("random", "rv32imc", &random), ("small", "rv32ec", &small)] {
+            compare_on(&who, &McuInfo { cycles: Some(cycles), ..mcu(isa) }, f, &dir, &format!("{name}-{what}"));
         }
     }
 }

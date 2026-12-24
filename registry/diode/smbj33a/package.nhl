@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Surge clamp for supplies of 24 V to 33 V"
+
+// MDD, SMBJ5.0(C)A to SMBJ440(C)A, 2025A7, pages 1 to 3 and 5.
+part Smbj33a {
+    class diode
+    brief "SMBJ33A, unidirectional TVS, 33 V stand-off, 600 W 10/1000 us"
+    pin 2 A passive
+    pin 1 K passive
+    // Written from the protected line to ground: `VBUS -- tvs: Smbj33a -- GND`.
+    through K A
+    // Reverse: the highest breakdown of the table, 40.6 V, and the slope that meets the guaranteed 53.3 V at
+    // 11.3 A; the lowest breakdown is 36.7 V. Forward: 3.5 V at 25 A is a figure of the same type by another maker.
+    // Capacitance read from figure 4 at 0 V.
+    model { diode d A K is 1.74e-11A n 1.36 rs 0.1ohm cj 700pF bv 40.6V rbv 1.124ohm }
+    rating { peak-amps 11.3A; watts 1.25W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "MDD"; mpn "SMBJ33A"; lcsc "C173526"
+        cpl 0deg; look-for "the band, which is the cathode, at the end with the dot"
+        price 0.0581USD from 10; price 0.0482USD from 100; price 0.0433USD from 300
+        price 0.0293USD from 3000; price 0.0264USD from 6000; price 0.0249USD from 9000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/2fdb55289569ebfc0bc21eab3853afe6.pdf"
+    }
+    // The maker's pads: 7 mm over all, 2.2 mm between them.
+    footprint "SMB" {
+        pad 1 rect 2.4mm x 2.8mm at -2.3mm 0mm
+        pad 2 rect 2.4mm x 2.8mm at 2.3mm 0mm
+        pin1 -4mm 0mm
+    }
+    body 4.55mm x 3.62mm x 2.4mm color "#202020"
+}

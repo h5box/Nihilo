@@ -315,7 +315,7 @@ fn takes_text(d: &Design, part: PartId, arg: &Arg) -> Result<(), Diag> {
     }
 }
 
-fn setting(a: &mut Args, def: &StimulusDef) -> Result<f64, Diag> {
+pub(crate) fn setting(a: &mut Args, def: &StimulusDef) -> Result<f64, Diag> {
     let arg = a.next("a value")?;
     let v = quantity(arg, def.default.unit)?;
     match def.range {
@@ -324,7 +324,7 @@ fn setting(a: &mut Args, def: &StimulusDef) -> Result<f64, Diag> {
     }
 }
 
-fn stimulus<'d>(arg: &Arg, d: &'d Design) -> Result<(PartId, &'d StimulusDef), Diag> {
+pub(crate) fn stimulus<'d>(arg: &Arg, d: &'d Design) -> Result<(PartId, &'d StimulusDef), Diag> {
     let path = match &arg.value {
         Value::Path(p) => p.dotted(),
         _ => None,

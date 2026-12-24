@@ -1,0 +1,7 @@
+# No pad numbers. SMBJ14A, R+O: the band is the cathode, that it is pad 1 is a convention. SMBJ24CA, Littelfuse: both ways alike, only
+# parts for one direction have a cathode band.
+part,pad,name,kind
+Smbj14a,1,K,passive
+Smbj14a,2,A,passive
+Smbj24ca,1,A,passive
+Smbj24ca,2,K,passive

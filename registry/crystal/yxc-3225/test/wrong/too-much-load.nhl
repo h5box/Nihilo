@@ -1,0 +1,23 @@
+// C061
+// Each of the two is as large as the load of the crystal, and more: together they are half, but too much still.
+use passive
+use crystal/yxc-3225
+use world/bench-supply
+
+device Slow {
+    net XIN
+    net XOUT
+    net GND ground
+    y: Crystal3225(8MHz)
+    y.GND -- GND
+    y.X1 -- XIN
+    y.X2 -- XOUT
+    XIN -- c1: Cap(33pF) -- GND
+    XOUT -- c2: Cap(33pF) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- XIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

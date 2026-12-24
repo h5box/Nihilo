@@ -1,0 +1,130 @@
+// The module on the USB cable that feeds it: the serial port that the chip has by itself.
+
+use mcu/esp32c3
+use led/indicator
+use power/usb-c-3v3
+use protection/tpd2s701
+use world/computer
+use world/usb-host
+
+device Esp32c3Usb {
+    brief "ESP32-C3-MINI-1 as the serial port of a computer"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    mcu.EN -- cen: Cap(1uF) -- GND
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    mcu.out(lamp) -- rled: Res(1k) -- dled: Led(green) -- GND
+    mcu.out(beat) -- tbeat: TestPoint
+
+    // Between the socket and the chip: 5 V at a data line would feed the board through the chip, and what the clamp
+    // of a socket leaves of a spark is still too much for it.
+    esd: Tpd2s701
+    esd.VPWR -- VBUS
+    esd.VREF -- V3V3
+    esd.GND -- GND
+    esd.EN -- GND
+    esd.MODE -- GND
+    VBUS -- cpwr: Cap(1uF, volts: 25V) -- GND
+    V3V3 -- cref: Cap(1uF) -- GND
+    esd.VDP -- usb.j.DP1 -- usb.j.DP2
+    esd.VDM -- usb.j.DN1 -- usb.j.DN2
+    // 22 or 33 ohm close to the chip, says Espressif (ESP32-C3 hardware design guidelines, "USB").
+    mcu.usbfs(host).dp -- rdp: Res(22ohm) -- esd.DP
+    mcu.usbfs(host).dm -- rdm: Res(22ohm) -- esd.DM
+
+    board {
+        size 34mm x 45mm
+        rules { edge 0.3mm }
+        place mcu edge top at 17mm
+        place usb.j edge bottom at 17mm
+        place tboot bottom
+        place tbeat bottom
+    }
+
+    harness {
+        source: UsbHost
+        source.cable -- usb.cable
+        pc: Computer
+        pc.GND -- GND
+        pc.DP -- usb.j.DP1
+        pc.DM -- usb.j.DN1
+    }
+}
+
+// 100 ms until the computer believes in the plug, 50 ms of reset, then questions.
+scenario appears for 1s {
+    expect pc "hello, reset 0" by 500ms
+    expect pc "tick 5" by 900ms
+}
+
+scenario echoes for 1s {
+    at 500ms send pc "the quick brown fox jumps over the lazy dog, and then it does the same once more\n"
+    expect pc "the quick brown fox jumps over the lazy dog, and then it does the same once more" by 520ms
+}
+
+// Whole packets of 64 bytes, and as many as it takes.
+scenario much for 1s {
+    at 500ms send pc "#"
+    expect pc "begin 0123456789" by 502ms
+    expect pc "end of 4096 bytes" from 530ms to 550ms // two packets a millisecond, which took 32.5 ms with a real one
+}
+
+// Nobody reads the port. The program goes on, and says so when somebody does.
+scenario closed for 2s {
+    set pc.open 0
+    at 1s set pc.open 1
+    expect pc "tick 12" by 1.4s
+    expect pc "not fetched" by 1.2s
+    expect frequency lamp 4.9Hz..5.1Hz from 500ms
+}
+
+// 10000 ticks a second, each of which changes the pin. One that takes 350 us costs three others and
+// moves none, and a change of the pin is served while the tick still runs.
+scenario beats for 1s {
+    expect frequency beat 4.995kHz..5.005kHz from 250ms to 480ms
+    at 500ms send pc "*"
+    expect pc "96 beats in 9950 us, all watched" by 520ms
+    expect pc "no 3 MHz" by 520ms
+}
+
+// The cable is a charger's: no data.
+scenario charger for 1s {
+    set pc.connected 0
+    expect pc never "tick"
+    expect frequency lamp 4.9Hz..5.1Hz from 500ms
+}
+
+scenario replugged for 2s {
+    at 700ms set pc.connected 0
+    at 1s set pc.connected 1
+    expect pc "tick 13" by 1.6s
+}
+
+// After the watchdog the computer has to find the device anew, and that takes it half a second.
+scenario hangs for 2s {
+    at 700ms send pc "!"
+    expect pc never "hello, reset 2" to 1.3s
+    expect pc "hello, reset 2" by 1.6s
+}
+
+// What programs that load firmware do at their end. RTS stands for longer than the chip takes: it is the
+// edge that counts, and there is one reset only.
+scenario restarted for 2s {
+    at 700ms set pc.restart 1
+    at 1s set pc.restart 0
+    expect pc "hello, reset 1" by 730ms
+    expect pc "tick 12" by 2s
+}

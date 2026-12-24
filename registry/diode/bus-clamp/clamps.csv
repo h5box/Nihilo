@@ -1,0 +1,4 @@
+mpn,lcsc,maker,up,down,rup,rdown,cj,ipp,contact,hbm,junction,usd,datasheet,basic
+PESD2CAN,C2687131,UMW,28V,28V,2.4ohm,2.4ohm,50pF,5A,30kV,,-55C..125C,20:0.037 200:0.0276 600:0.0235 3000:0.0203 9000:0.0191 21000:0.0182,https://datasheet.lcsc.com/datasheet/pdf/05976713ad279d3daf52f1339f3e737e.pdf,0
+NUP2105LT1G,C14486,onsemi,29.1V,29.1V,1.7ohm,1.7ohm,60pF,8A,30kV,16kV,-55C..150C,10:0.0699 100:0.0574 300:0.051 3000:0.034 6000:0.0322 9000:0.0309,https://datasheet.lcsc.com/datasheet/pdf/56f16c73e40041cf92a35c6bb132cc50.pdf,0
+SM712,C7420375,Zhuhai Hongjiacheng,8.3V,14.6V,1.1ohm,0.825ohm,90pF,12A,15kV,,-55C..125C,10:0.0724 100:0.0627 300:0.0577 3000:0.039 6000:0.0376 9000:0.0366,https://datasheet.lcsc.com/datasheet/pdf/c1da80f3ef4cf6181c6f1028a407d2e8.pdf,1

@@ -14,6 +14,12 @@
 #ifdef BOARD_LIS2DW12_ADDRESS
 #include "lis2dw12_drv.h"
 #endif
+#if !defined BOARD_ICM42688_ADDRESS && !defined BOARD_LSM6DS3_ADDRESS && !defined BOARD_QMI8658_ADDRESS
+typedef struct imu_sample {
+    int16_t milli_g[3];
+    int32_t milli_dps[3];
+} imu_sample;
+#endif
 
 static void number(int32_t value) {
     char text[16];

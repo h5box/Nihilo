@@ -1,5 +1,6 @@
 # Read from the datasheets by a second reader who did not see the package.
 #
+# Mt6701qt: MT6701, version 1.9, 2024.05 (MagnTek, Chinese); QFN-16
 # As5047p: AS5047P, v2-00, 2021-Jul-22 (ams)
 # Mt6701: MT6701, version 1.6, 2022.05 (MagnTek); SOP-8 names
 # Mt6816: MT6816, version 2.1, 2022.12 (MagnTek)
@@ -29,10 +30,6 @@ Mt6701,ambient,,-40C,125C,6
 Mt6701,esd-hbm,,,6.0kV,6
 Mt6816,absolute,VDD,-0.5V,6.5V,6
 Mt6816,absolute,HVPP,-0.5V,8V,6
-Mt6816,absolute,A/U,-0.5V,,6
-Mt6816,absolute,B/V,-0.5V,,6
-Mt6816,absolute,Z/W,-0.5V,,6
-Mt6816,absolute,OUT,-0.5V,,6
 # Mt6816: A, B, Z, OUT input voltage high is VDD.
 Mt6816,operating,VDD,3.0V,5.5V,6
 Mt6816,operating,HVPP,7.0V,7.2V,6
@@ -46,10 +43,6 @@ Mt6816,esd-hbm,,,2.0kV,6
 As5600,absolute,VDD5V,-0.3V,6.1V,4
 As5600,absolute,VDD3V3,-0.3V,4.0V,4
 # not in the package (end): As5600,absolute,OUT,-0.3V,,4
-As5600,absolute,PGO,-0.3V,,4
-As5600,absolute,SDA,-0.3V,,4
-As5600,absolute,SCL,-0.3V,,4
-As5600,absolute,DIR,-0.3V,,4
 # As5600: all digital or analog pins high VDD + 0.3 V.
 # not in the package (two): As5600,operating,VDD5V,4.5V,5.5V,5
 As5600,operating,VDD3V3,3.0V,3.6V,5
@@ -59,19 +52,6 @@ As5600,watts,,,50mW,4
 As5600,ambient,,-40C,125C,5
 As5600,esd-hbm,,,2kV,4
 Mt6835,absolute,VDD,-0.5V,6.5V,5
-Mt6835,absolute,A,-0.5V,,5
-Mt6835,absolute,B,-0.5V,,5
-Mt6835,absolute,Z,-0.5V,,5
-Mt6835,absolute,U,-0.5V,,5
-Mt6835,absolute,V,-0.5V,,5
-Mt6835,absolute,W,-0.5V,,5
-Mt6835,absolute,MISO,-0.5V,,5
-Mt6835,absolute,MOSI,-0.5V,,5
-Mt6835,absolute,SCK,-0.5V,,5
-Mt6835,absolute,CSN,-0.5V,,5
-Mt6835,absolute,TEST_EN,-0.5V,,5
-Mt6835,absolute,OUT,-0.5V,,5
-Mt6835,absolute,CAL_EN,-0.5V,,5
 # not in the package (end): Mt6835,absolute,TEST,-0.5V,,5
 # Mt6835: input voltage of these pins high is VDD.
 Mt6835,operating,VDD,3.0V,5.5V,5
@@ -92,3 +72,53 @@ Mt6835,esd-hbm,,,8.0kV,5
 # Kth7812: two operating ranges, one table for 3.3 V supply (page 12) and one for 5 V (page 13); page 12 also says "3.3~5V compatible".
 Kth7812,ambient,,-40C,125C,31
 Kth7812,esd-hbm,,,5kV,12
+Mt6701qt,absolute,VDD,-0.5V,7V,6
+# Mt6701qt: no absolute maximum for any other pin, no current limits
+Mt6701qt,operating,VDD,3V,5.5V,7
+# Mt6701qt: pages 1 and 4 call the supply 3.3 to 5.0 V; page 7 gives 3.0 to 5.5 V. Writing the EEPROM needs more than 4.5 V
+# Mt6701qt: test currents only, not limits: digital outputs 2 mA (page 8), OUT 1 mA (page 7); load of OUT at least 10 kOhm and at most 1 nF, page 7
+Mt6701qt,ambient,,-40C,125C,6
+# Mt6701qt: "working temperature" of the table of limits
+Mt6701qt,esd-hbm,,,6000V,6
+# Mt6701qt: no thermal resistance and no junction limit in the document
+# Read later, by another reader who did not see the package either.
+# As5047p: I_Out: current on digital output (ABI; UVW); electrical characteristics
+# As5047p: 5 V mode; 3.0 to 3.6 V is stated for pin VDD3V3 only
+# As5047p: rating is "input pin voltage"; outputs are not named separately
+As5047p,junction,,,,-
+As5047p,max,A B I U V W/PWM,,1mA,6
+As5047p,max,MISO,,4mA,6
+# As5047p: 4.5 V to 5.5 V, or 3.0 V to 3.6 V in the 3.3 V operation; the package spans both
+As5047p,operating,VDD,3.0V,5.5V,6
+As5047p,over-supply,A B CLK CSn I MISO MOSI U V W/PWM,,0.3V,5
+As5047p,theta-ja,,,,-
+# Mt6701: only operating temperature -40 to 125 C and storage -55 to 150 C stated
+# Mt6701: current at which VOH/VOL is guaranteed (push-pull); no absolute maximum output current
+# Mt6701: the absolute maximum table rates only VDD; ESD and temperatures
+Mt6701,junction,,,,-
+Mt6701,max,A B PUSH Z,,2mA,8
+Mt6701,over-supply,A B MODE PUSH Z,,,-
+# Mt6701qt: only operating temperature -40 to 125 C and storage -55 to 150 C stated
+# Mt6701qt: current at which VOH/VOL is guaranteed (push-pull); no absolute maximum output current
+# Mt6701qt: the absolute maximum table rates only VDD; ESD and temperatures
+Mt6701qt,junction,,,,-
+Mt6701qt,max,A B PUSH U V W Z,,2mA,8
+Mt6701qt,over-supply,A B MODE PUSH U V W Z,,,-
+# Mt6816: absolute maximum pin output current -20 to 20 mA; "ABZ; OUT pins"
+# Mt6816: pin input voltage -0.5 V to VDD (no excess); "ABZ; OUT pins"
+# Mt6816: CSN is not named in the absolute maximum table
+Mt6816,junction,,,,-
+# Mt6816: read as Mt6816,max,A/U B/V OUT Z/W,,20mA,6
+# Mt6816: that is what the pins survive; the package has the 2 mA for which the levels are guaranteed, page 8
+Mt6816,max,A/U B/V OUT Z/W,,,-
+Mt6816,over-supply,A/U B/V OUT Z/W,,0V,6
+Mt6816,over-supply,CSN,,,-
+# As5600: IOL min 20 mA at VOL = 0.4 V (guaranteed level); the VOL row names 3 mA sink current
+As5600,max,SDA,,20mA,11
+# As5600: 4.5 V to 5.5 V, or 3.0 V to 3.6 V tied to VDD3V3, page 9; the package spans both
+As5600,operating,VDD5V,3.0V,5.5V,5
+As5600,over-supply,DIR PGO SCL SDA,,0.3V,4
+# Kth7812: two ranges: 3.0 to 3.6 V (p12) and 4.5 to 5.5 V (p13)
+Kth7812,operating,VDD,3.0V,5.5V,12
+# Mt6835: pin input voltage -0.5 V to VDD (no excess)
+Mt6835,over-supply,A B CAL_EN CSN MISO MOSI OUT SCK TEST_EN U V W Z,,0V,5

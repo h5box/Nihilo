@@ -225,6 +225,16 @@ class Item:
 # The largest overmould of a USB-C cable, and how close to the socket it may come.
 OVERMOULD = (12.35, 6.5)
 CLOSEST = 0.15
+# What a hand needs around it, and how much of an opening's height a case may give up on each side.
+AIR = 0.2
+TRIM = 0.1
+
+
+def grip(opening):
+    """The plug that an opening is for. That of USB-C is known, all others fill it but for the air."""
+    if tuple(opening) == (13, 7.2):
+        return OVERMOULD
+    return opening[0] - 2 * AIR, opening[1] - 2 * (AIR + TRIM)
 
 
 def plugs(d, items, printed, wrong):
@@ -238,8 +248,8 @@ def plugs(d, items, printed, wrong):
                 continue
             x, y, z = o["at"]
             across = (-way[1], way[0])
-            wide, high = min(OVERMOULD[0], o["size"][0]), min(OVERMOULD[1], o["size"][1])
-            for air, name in ((0.0, "a plug"), (0.2, "the air around a plug")):
+            wide, high = grip(o["size"])
+            for air, name in ((0.0, "a plug"), (AIR, "the air around a plug")):
                 a, b = wide / 2 + air, CLOSEST
                 corners = [(x + way[0] * s + across[0] * u, y + way[1] * s + across[1] * u) for s, u in ((b, -a), (40, -a), (40, a), (b, a))]
                 low, high_ = sorted((i.z(z - high / 2 - air), i.z(z + high / 2 + air)))

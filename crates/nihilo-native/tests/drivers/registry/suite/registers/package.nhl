@@ -1,0 +1,15 @@
+package "1.0.0"
+brief "A memory on I2C, for the suite of driver tests"
+
+// The first byte of a write is the place, those after it go there and behind it; a read goes on
+// where the last transfer stopped. Places from 0x80 on refuse to be written.
+part Registers {
+    class harness
+    brief "128 bytes to read and write, 128 to read only"
+    param volts voltage 3.3V
+    pin 1 SDA open-drain vih 2.31V vil 0.99V drive 50ohm
+    pin 2 SCL input vih 2.31V vil 0.99V
+    pin 3 GND ground
+    port i2c I2C { sda SDA; scl SCL; address 0x51; max 400kHz }
+    behavior "registers.c" { symbol registers }
+}

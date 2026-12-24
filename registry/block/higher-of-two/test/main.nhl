@@ -1,0 +1,90 @@
+// Two sources behind 50 mohm each, a load, and 10 uF before it.
+use block/higher-of-two
+use passive
+use world/bench-load
+use world/bench-touch
+
+device HigherOfTwoTest {
+    net IN_A 24V
+    net IN_B 24V
+    net GND ground
+    net VOUT
+    x: HigherOfTwo
+    x.in_a -- IN_A
+    x.in_b -- IN_B
+    x.gnd -- GND
+    x.vout -- VOUT
+    VOUT -- hold: Cap(10uF, volts: 50V) -- GND
+    harness {
+        a: Source(50mohm)
+        a.P -- IN_A
+        a.N -- GND
+        b: Source(50mohm)
+        b.P -- IN_B
+        b.N -- GND
+        short_a: BenchLoad
+        short_a.P -- IN_A
+        short_a.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+// Both ends of 9 V to 28 V at 5 A; the lower one gives nothing. 5 A over 15 mohm and the 51 mohm of the source.
+scenario feeds for 60ms {
+    at 0s { set a.volts 0V; set b.volts 0V }
+    at 1ms { set a.volts 28V over 5ms; set b.volts 9V over 5ms }
+    at 10ms set load.amps 5A over 100us
+    expect volts VOUT 27.6V..27.7V from 12ms to 20ms
+    // Now the other one is higher.
+    at 20ms { set a.volts 9V over 1ms; set b.volts 28V over 1ms }
+    expect volts VOUT 27.6V..27.7V from 23ms to 30ms
+    at 30ms set b.volts 7V over 1ms
+    expect volts VOUT 8.6V..8.7V from 34ms to 40ms
+}
+
+// One is pulled out under load, comes back, and is shorted with 0.1 ohm at its terminals.
+scenario hand-over for 60ms {
+    at 0s { set a.volts 0V; set b.volts 0V }
+    at 1ms { set a.volts 25V over 5ms; set b.volts 24V over 5ms }
+    at 10ms set load.amps 5A over 100us
+    at 20ms set a.plugged 0
+    at 30ms set a.plugged 1
+    at 40ms set short_a.shorted 1
+    at 50ms set short_a.shorted 0
+    expect volts VOUT 22.4V..25V from 9ms to 29.9ms
+    expect volts IN_B 23.5V..24.1V from 9ms to 29.9ms
+    // The plug closes within nanoseconds here, and 25 V so fast push through the transistor's own capacitance.
+    expect volts VOUT 23.5V..26V from 29.9ms to 39.9ms
+    expect volts IN_B 23.5V..24.1V from 30.01ms to 39.9ms
+    expect volts VOUT 24.6V..24.75V from 30.01ms to 39.9ms
+    // The short pulls until the transistor has shut, half a microsecond later, and then the other feeds.
+    expect volts VOUT 19V..26.5V from 39.9ms
+    expect volts VOUT 22.8V..24V from 40.01ms to 49.9ms
+    // The other path is wide open 4 us after the plug has gone, which takes a full pump.
+    expect volts VOUT 23.6V..23.75V from 20.004ms to 29.9ms
+    expect volts VOUT 23.6V..23.7V from 41ms to 50ms
+}
+
+// 1.5 times 28 V the wrong way at one input while the other feeds 28 V: 70 V between them, and then the other.
+scenario reversed for 60ms {
+    at 0s { set a.volts 0V; set b.volts 0V }
+    at 1ms { set a.volts 28V over 5ms; set b.volts -42V over 5ms }
+    at 10ms set load.amps 5A over 100us
+    expect volts VOUT 27.6V..27.7V from 12ms to 20ms
+    at 20ms { set load.amps 0A; set a.volts -42V over 5ms }
+    at 30ms set b.volts 28V over 5ms
+    at 40ms set load.amps 5A over 100us
+    expect volts VOUT 27.6V..27.7V from 42ms to 60ms
+    expect volts VOUT -0.1V..28.5V
+}
+
+// 1.5 times 28 V for as long as somebody holds it.
+scenario too-high for 40ms {
+    at 0s { set a.volts 0V; set b.volts 0V }
+    at 1ms { set a.volts 42V over 5ms; set b.volts 24V over 5ms }
+    at 10ms set load.amps 5A over 100us
+    expect volts VOUT 41.6V..41.7V from 12ms
+}

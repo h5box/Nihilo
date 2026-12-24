@@ -95,8 +95,19 @@ fn lamp_amps(ohms: f64, l: Lamp) -> f64 {
     low
 }
 
-const RESISTORS: [f64; 19] =
-    [22.0, 47.0, 100.0, 220.0, 330.0, 470.0, 680.0, 1e3, 1.5e3, 2.2e3, 3.3e3, 4.7e3, 5.1e3, 6.8e3, 10e3, 22e3, 47e3, 100e3, 1e6];
+/// What the registry has on its reels, in ohms: it gets more, and then others are the best.
+fn resistors() -> Vec<f64> {
+    let table = include_str!("../../../registry/passive/resistors.csv");
+    let ohms = |line: &str| {
+        let value = line.split(',').next().unwrap();
+        let (number, scale) = match value.strip_suffix('k') {
+            Some(n) => (n, 1e3),
+            None => value.strip_suffix('M').map_or((value, 1.0), |n| (n, 1e6)),
+        };
+        number.parse::<f64>().unwrap() * scale
+    };
+    table.lines().skip(1).map(ohms).collect()
+}
 
 /// The least current that is still bright enough, for any idea of bright enough.
 #[test]
@@ -104,7 +115,7 @@ fn a_lamp_as_dim_as_allowed() {
     for least in [0.1e-3, 0.3e-3, 0.5e-3, 1e-3, 2e-3, 4e-3, 6e-3] {
         // A resistor may have one percent more, and lamps differ.
         let enough = |r: &&f64| lamp_amps(**r * 1.01, LAZY) >= least && lamp_amps(**r * 0.99, EAGER) <= 20e-3;
-        let paper = *RESISTORS.iter().filter(enough).max_by(|a, b| a.total_cmp(b)).unwrap();
+        let paper = *resistors().iter().filter(enough).max_by(|a, b| a.total_cmp(b)).unwrap();
         let text = LED.replace("1mA..20mA", &format!("{least:e}A..20mA"));
         let e = found(&project("led", &text), 1, 100);
         let [best] = &e.report.front[..] else { panic!("{least}: {:?}", e.report.front) };
@@ -134,7 +145,7 @@ fn a_pull_up_as_weak_as_allowed() {
         let slowest = |r: f64| rise(r * 1.01) * 1.215 / 1.015;
         // And the button has to pull the line below 0.6 V against it.
         let enough = |r: &&f64| slowest(**r) <= longest && 5.0 * 101.1 / (**r * 0.99 + 101.1) <= 0.6;
-        let paper = *RESISTORS.iter().filter(enough).max_by(|a, b| a.total_cmp(b)).unwrap();
+        let paper = *resistors().iter().filter(enough).max_by(|a, b| a.total_cmp(b)).unwrap();
         let e = found(&project("pullup", &text.replace("..10us", &format!("..{longest:e}s"))), 1, 100);
         let [best] = &e.report.front[..] else { panic!("{longest}: {:?}", e.report.front) };
         assert_eq!(values(best), [paper], "at most {longest} s");
@@ -151,7 +162,7 @@ fn a_divider_under_load() {
         5.0 * low / (t + low + 0.05)
     };
     let amps = |t: f64, b: f64| 5.0 / (t + 1.0 / (1.0 / b + 1e-5));
-    let stocked: Vec<f64> = RESISTORS.into_iter().filter(|r| *r >= 100.0).collect();
+    let stocked: Vec<f64> = resistors().into_iter().filter(|r| *r >= 100.0).collect();
     let mut holds = Vec::new();
     for &t in &stocked {
         for &b in &stocked {
@@ -441,7 +452,7 @@ fn the_front_of_a_whole_space() {
     let filter = some(&some(FILTER, "c in 1nF..22uF", "c in 1uF..22uF"), "[330ohm, 470ohm, 680ohm, 1k, 1.5k, 2.2k]", "[330ohm, 1k, 2.2k]");
     let pullup = some(&some(PULLUP, "in 100ohm..1M", "in 1k..47k"), "[100pF, 1nF, 10nF, 100nF]", "[100pF, 1nF, 10nF]");
     let lamps = some(&some(LAMPS, "in 100ohm..1M", "in 330ohm..5.1k"), "left: Lamp\n", "left: Lamp(1k)\n");
-    let within = |low: f64, high: f64| RESISTORS.into_iter().filter(|r| (low..=high).contains(r)).collect::<Vec<f64>>();
+    let within = |low: f64, high: f64| resistors().into_iter().filter(|r| (low..=high).contains(r)).collect::<Vec<f64>>();
     let (kilo, dim) = (within(1e3, 47e3), within(330.0, 5.1e3));
     let spaces = [
         Space::new("divider", &divider, &[("top", &kilo, Ohm), ("bottom", &kilo, Ohm)]),
@@ -508,7 +519,7 @@ fn volume(s: &Space, all: &[&Truth], front: &[&[f64]]) -> f64 {
 #[ignore = "takes a minute of processor time"]
 fn a_tenth_of_the_simulations() {
     use Unit::{Farad, Ohm};
-    let ohms: Vec<f64> = RESISTORS.into_iter().filter(|r| *r >= 100.0).collect();
+    let ohms: Vec<f64> = resistors().into_iter().filter(|r| *r >= 100.0).collect();
     let farads = [1e-9, 1e-8, 1e-7, 1e-6, 2.2e-6, 4.7e-6, 1e-5, 2.2e-5];
     let lamps = some(LAMPS, "left: Lamp\n", "left: Lamp(1k)\n");
     let mut spaces = [

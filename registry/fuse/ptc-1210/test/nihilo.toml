@@ -1,0 +1,3 @@
+[device]
+name = "ptc"
+hardware = "main.nhl"

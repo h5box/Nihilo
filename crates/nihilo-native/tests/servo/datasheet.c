@@ -257,6 +257,40 @@ static void the_middle_can_be_anywhere(void) {
     CHECK(get(&c, STS_POSITION) == 1948);
 }
 
+/* [M]: behind the open lock the registers in front of 40 outlast a loss of supply, the others never do. */
+static void keeps_its_settings(void) {
+    bench b = fresh(0);
+    put(&b, STS_P, 1, 16);
+    put(&b, STS_LOCK, 1, 0);
+    put(&b, STS_MAX_ANGLE, 2, 2500);
+    put(&b, STS_ID, 1, 9);
+    put(&b, STS_TORQUE, 1, 1);
+    b.s.m.angle = 0.5;
+    sts_wakes(&b.s, b.k);
+    CHECK(b.s.reg[STS_ID] == 9 && get(&b, STS_MAX_ANGLE) == 2500);
+    CHECK(b.s.reg[STS_P] == 32 && b.s.reg[STS_TORQUE] == 0 && b.s.reg[STS_LOCK] == 1);
+    CHECK(get(&b, STS_POSITION) == 2048 + 326); /* 0.5 rad; and it stays there */
+    run(&b, 100);
+    CHECK(get(&b, STS_POSITION) == 2048 + 326);
+}
+
+/* BAM read 0, 50 and 1 in the registers 41, 85 and 86 of servos as they come: 7.67 rad/s2. */
+static void starts_as_gently_as_the_factory_wants(void) {
+    bench b = fresh(0);
+    put(&b, STS_GOAL, 2, 4000);
+    put(&b, STS_TORQUE, 1, 1);
+    const double from = b.s.m.angle;
+    run(&b, 400);
+    const double slow = b.s.m.angle - from;
+    NEAR(slow, 7.67 * 0.4 * 0.4 / 2, 0.12); /* the shaft lags behind the inner goal */
+    b = fresh(0);
+    put(&b, STS_MAX_ACCELERATION, 1, 254);
+    put(&b, STS_GOAL, 2, 4000);
+    put(&b, STS_TORQUE, 1, 1);
+    run(&b, 400);
+    CHECK(b.s.m.angle - from > 2 * slow);
+}
+
 static void stays_within_its_limits(void) {
     bench b = fresh(0);
     put(&b, STS_MAX_ANGLE, 2, 2500);
@@ -321,7 +355,7 @@ static void moves_by_steps(void) {
     put(&b, STS_MODE, 1, MODE_STEP);
     for (int i = 0; i < 3; i++) {
         put(&b, STS_GOAL, 2, 2000);
-        run(&b, 1200);
+        run(&b, 1500); /* 1.26 s at the 5000 steps/s2 that the factory allows */
     }
     NEAR(b.s.m.angle / STS_RADIANS, 6000, 6);
 }
@@ -331,6 +365,7 @@ static void moves_by_steps(void) {
 /* "blocked at more than 80 % for 2 s"; then a fifth of the torque, until a new goal comes. */
 static void gives_in_when_blocked(void) {
     bench b = fresh(0);
+    put(&b, STS_MAX_ACCELERATION, 1, 254); /* it wants the whole torque at once */
     b.load.high = 0.1;
     put(&b, STS_GOAL, 2, 3000);
     run(&b, 1900);
@@ -348,6 +383,7 @@ static void gives_in_when_blocked(void) {
 
 static void goes_soft_at_too_much_current(void) {
     bench b = fresh(0);
+    put(&b, STS_MAX_ACCELERATION, 1, 254);
     b.load.high = 0.1;
     put(&b, STS_PROTECT_AMPS, 2, 300); /* 1.95 A */
     put(&b, STS_OVERLOAD, 1, 254);
@@ -393,6 +429,8 @@ int main(void) {
     answers_in_its_turn();
     another_number_counts_after_the_answer();
     the_middle_can_be_anywhere();
+    keeps_its_settings();
+    starts_as_gently_as_the_factory_wants();
     stays_within_its_limits();
     counts_turns_when_told();
     torque_switch();

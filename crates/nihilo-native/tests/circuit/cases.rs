@@ -8,7 +8,7 @@ use nihilo_ir::{PartClass, PinDef, PinKind, PinRef, Range, Threshold};
 use std::path::Path;
 
 /// Parameters of parts from the registry.
-const AO3400A: &[(&str, f64)] = &[
+pub const AO3400A: &[(&str, f64)] = &[
     ("vto", 1.45),
     ("kp", 140.0),
     ("lambda", 0.073),
@@ -20,7 +20,7 @@ const AO3400A: &[(&str, f64)] = &[
     ("body_n", 1.204),
     ("body_rs", 12.5e-3),
 ];
-const AO3401A: &[(&str, f64)] = &[
+pub const AO3401A: &[(&str, f64)] = &[
     ("vto", 1.263),
     ("kp", 37.4),
     ("lambda", 0.048),

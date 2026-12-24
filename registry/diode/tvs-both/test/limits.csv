@@ -1,0 +1,11 @@
+# Zhuhai Hongjiacheng, SMAJ series Rev 2.2, SMBJ series Rev 1.1
+part,what,pin,low,high,page
+TvsBoth40,amps,,,,-
+TvsBoth40,peak-amps,,,9.3A,3
+TvsBoth40,volts,,,,-
+TvsBoth40,watts,,,,-
+TvsBoth40,theta-ja,,,100C/W,1
+TvsBoth40,junction,,-55C,150C,1
+TvsBoth40,ambient,,,,-
+TvsBoth40,esd-contact,,,30kV,1
+TvsBoth40,esd-hbm,,,,-

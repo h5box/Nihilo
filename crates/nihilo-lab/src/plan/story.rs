@@ -120,7 +120,7 @@ pub fn written(d: &Design, action: &Action) -> String {
 /// The jig stands in for the parts of the harness.
 fn of_the_world(d: &Design, action: &Action) -> bool {
     match action {
-        Action::Set { part, .. } | Action::Pulse { part, .. } => d.def(*part).is_virtual(),
+        Action::Set { part, .. } | Action::Pulse { part, .. } => !d.def(*part).on_board(),
         Action::Ambient { .. } => true,
         Action::Send { .. } => false,
     }

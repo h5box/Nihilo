@@ -301,7 +301,7 @@ pub fn row(l: &Listed, class: PartClass) -> Row {
 pub fn new(library: &Library, drawing: Drawing, l: &Listed, class: PartClass, fitted: bool, series: bool) -> Type {
     let name = type_name(library, l, class, fitted, series, &drawing.footprint);
     let mut pins: Vec<PinDef> = Vec::new();
-    for p in drawing.footprint.pads.iter().filter(|p| p.kind != PadKind::Npth) {
+    for p in drawing.footprint.pads.iter().filter(|p| p.kind.is_land()) {
         if pins.iter().any(|pin| pin.pads[0] == p.num) {
             continue;
         }
@@ -309,7 +309,7 @@ pub fn new(library: &Library, drawing: Drawing, l: &Listed, class: PartClass, fi
         let name = wanted.unwrap_or_else(|| format!("P{}", p.num));
         pins.push(pin(name, p.num.clone()));
     }
-    let two = pins.len() == 2 && drawing.footprint.pads.iter().filter(|p| p.kind != PadKind::Npth).count() == 2;
+    let two = pins.len() == 2 && drawing.footprint.pads.iter().filter(|p| p.kind.is_land()).count() == 2;
     let plated = drawing.footprint.pads.iter().any(|p| p.kind == PadKind::Tht);
     let r = drawing.footprint.courtyard;
     let size = ((r.x1 - r.x0 - 0.2).max(0.4), (r.y1 - r.y0 - 0.2).max(0.4), 1.0);
@@ -333,6 +333,8 @@ pub fn new(library: &Library, drawing: Drawing, l: &Listed, class: PartClass, fi
         through: (two && class != PartClass::Connector).then_some((0, 1)),
         drivers: Vec::new(),
         accessories: Vec::new(),
+        off_board: false,
+        mass_g: None,
         span: None,
         pins,
         name,
@@ -430,7 +432,7 @@ fn type_name(library: &Library, l: &Listed, class: PartClass, fitted: bool, seri
     };
     let base = match base.chars().next() {
         None if class == PartClass::TestPoint => kind.to_string(),
-        None => format!("{kind}{}", f.pads.iter().filter(|p| p.kind != PadKind::Npth).count()),
+        None => format!("{kind}{}", f.pads.iter().filter(|p| p.kind.is_land()).count()),
         Some(c) if c.is_ascii_digit() => format!("{kind}{base}"),
         Some(_) => base,
     };

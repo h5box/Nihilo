@@ -2,6 +2,7 @@
 //! unplugged, wired wrong and wired right again while it runs.
 
 use super::attack::Move;
+use crate::plan::faults::extra_def;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -46,7 +47,9 @@ struct Lead {
 /// connected crosswise. With `henries` each closed switch bridges a coil.
 fn cut(d: &Design, path: &str, leads: &[Lead], more: &[(usize, usize)], henries: Option<f64>) -> Design {
     let mut design = d.clone();
-    let Some(model) = d.parts.iter().find(|p| d.defs[p.def].is_virtual()).filter(|_| !leads.is_empty()) else { return design };
+    if leads.is_empty() {
+        return design;
+    }
     let (part, def) = (d.parts.len(), d.defs.len());
     let end = |i: usize| PinRef { part, pin: i };
     let mut pins = Vec::new();
@@ -80,11 +83,7 @@ fn cut(d: &Design, path: &str, leads: &[Lead], more: &[(usize, usize)], henries:
     let switches = straight.chain(crossed).map(|(a, b)| switch(between(&leads[a].name, &leads[b].name), 2 * a, 2 * b + 1, a == b));
     let coils = henries.into_iter().flat_map(|h| (0..leads.len()).map(move |i| coil(format!("l{i}"), 2 * i, 2 * i + 1, h)));
     let elements = switches.chain(coils).collect();
-    let mut cable = PartDef { name: "Cable".into(), pins: ends(leads.len()), behavior: None, through: None, ..d.defs[model.def].clone() };
-    cable.ports.clear();
-    cable.stimuli.clear();
-    cable.needs.clear();
-    design.defs.push(cable);
+    design.defs.push(extra_def("Cable", ends(leads.len())));
     design.parts.push(Part {
         path: path.into(),
         refdes: path.into(),
@@ -97,7 +96,8 @@ fn cut(d: &Design, path: &str, leads: &[Lead], more: &[(usize, usize)], henries:
         origin: None,
         inferred: None,
         value: None,
-        ..model.clone()
+        source: Sourcing::default(),
+        footprint: 0,
     });
     design
 }
@@ -203,7 +203,7 @@ fn plugged_into(d: &Design, connector: PartId, net: NetId) -> Vec<PinRef> {
         let mut said = d.plugged(*r).peekable();
         if said.peek().is_none() { first == Some(connector) } else { said.any(|real| real.part == connector) }
     };
-    d.pins_on(net).map(|(r, _)| r).filter(|r| d.def(r.part).is_virtual()).filter(here).collect()
+    d.pins_on(net).map(|(r, _)| r).filter(|r| !d.def(r.part).on_board()).filter(here).collect()
 }
 
 /// Whether a net is not one of the device but the other end of a cable.

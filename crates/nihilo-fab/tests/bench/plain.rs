@@ -89,9 +89,9 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
             name: (*net).into(),
             kind: kind_of(net),
             volts: None,
+            class: NetClass::default(),
             pins: pins.clone(),
             origin: None,
-            class: Default::default(),
         });
     }
     let grounds = (0..d.nets.len()).filter(|n| d.nets[*n].kind == NetKind::Ground);
@@ -114,6 +114,8 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
             params: Vec::new(),
             behavior: None,
             through: None,
+            off_board: false,
+            mass_g: None,
             drivers: Vec::new(),
             accessories: Vec::new(),
             span: None,

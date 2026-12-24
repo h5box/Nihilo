@@ -26,18 +26,19 @@ part Tps3839g33 {
     rating { theta-ja 216.1C/W; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TPS3839G33DQNR"; lcsc "C128421"
-        cpl 270deg
+        cpl 0deg
         price 0.699USD; price 0.6031USD from 10; price 0.5354USD from 30
         price 0.4809USD from 100; price 0.4627USD from 500; price 0.4528USD from 1000
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps3839.pdf"
     }
     // The maker's land pattern has a square standing on its corner in the middle and cuts a corner
-    // off each lead. Here they are a circle within that square, and rectangles of the same area.
+    // off each lead. Here they are a circle within that square, and rectangles of the same area, 0.02 mm
+    // longer to the outside: the factory asks for as much copper as 0.25 mm x 0.25 mm have.
     footprint "X2SON-4" {
-        pad 1 rect 0.28mm x 0.21mm at -0.47mm 0.325mm
-        pad 2 rect 0.28mm x 0.21mm at -0.47mm -0.325mm
-        pad 3 rect 0.28mm x 0.21mm at 0.47mm -0.325mm
-        pad 4 rect 0.28mm x 0.21mm at 0.47mm 0.325mm
+        pad 1 rect 0.3mm x 0.21mm at -0.48mm 0.325mm
+        pad 2 rect 0.3mm x 0.21mm at -0.48mm -0.325mm
+        pad 3 rect 0.3mm x 0.21mm at 0.48mm -0.325mm
+        pad 4 rect 0.3mm x 0.21mm at 0.48mm 0.325mm
         pad 5 circle 0.48mm x 0.48mm at 0mm 0mm
         pin1 -0.8mm 0.6mm
     }

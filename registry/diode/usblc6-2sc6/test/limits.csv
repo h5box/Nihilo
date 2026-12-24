@@ -1,0 +1,11 @@
+# STMicroelectronics, USBLC6-2, Doc ID 11265 Rev 5, October 2011
+part,what,pin,low,high,page
+Usblc6,amps,,,,-
+Usblc6,peak-amps,,,,-
+Usblc6,volts,,,,-
+Usblc6,watts,,,,-
+Usblc6,theta-ja,,,,-
+Usblc6,junction,,-40C,125C,2
+Usblc6,ambient,,,,-
+Usblc6,esd-contact,,,15kV,2
+Usblc6,esd-hbm,,,25kV,2

@@ -23,7 +23,7 @@ static const charger_kind KIND = {
     .hot = {{140, 1}, {150, 0}},
 };
 #define CHARGING_AMPS 150e-6
-#define STANDBY_AMPS 55e-6
+#define REST_AMPS 55e-6 /* as the element `rest` has it */
 #define COLD 0.8
 #define HOT 0.45
 #define UNUSED 0.05 /* of VCC: TEMP is grounded; an estimate */
@@ -42,7 +42,7 @@ static void wake(nh_part *p, void *state) {
     charger_step(p, c, &KIND, fit && nh_level(p, PIN_CE));
     nh_drive(p, PIN_CHRG, c->mode == CHARGER_ON ? NH_LOW : NH_Z);
     nh_drive(p, PIN_STDBY, c->mode == CHARGER_DONE ? NH_LOW : NH_Z);
-    nh_load(p, PIN_VCC, c->mode == CHARGER_ON ? CHARGING_AMPS : STANDBY_AMPS);
+    nh_load(p, PIN_VCC, c->mode == CHARGER_ON ? CHARGING_AMPS - REST_AMPS : 0);
     nh_wake_at(p, nh_now(p) + CHARGER_POLL);
 }
 
