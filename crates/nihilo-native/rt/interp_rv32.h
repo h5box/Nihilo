@@ -131,6 +131,7 @@ static fetched fetch_rv32(nh_cpu *c) {
         return f;
     f.length = length;
     f.raw = get(from, (int)length);
+    f.later = !m.ram && !through_cache(c, (uint32_t)(from - nh_image_flash), length);
     f.word = length == 2 ? expand(f.raw) : (f.raw & 3) == 3 ? f.raw : 0;
     return f;
 }
@@ -195,6 +196,8 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
         f.waits = false;
         return event(p, c, f, NH_CPU_BAD_FETCH, c->pc);
     }
+    if (f.later)
+        return STAY;
     uint32_t w = f.word, opcode = w & 0x7f, function = bits(w, 14, 12, 0), upper = bits(w, 31, 25, 0);
     uint32_t rd = bits(w, 11, 7, 0), rs1 = bits(w, 19, 15, 0), rs2 = bits(w, 24, 20, 0);
     uint32_t imm = extend(w >> 20, 12), next = c->pc + f.length, value = 0;

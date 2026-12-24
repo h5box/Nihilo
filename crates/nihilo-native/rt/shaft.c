@@ -93,7 +93,7 @@ static double move(nh_shaft *s, double left) {
     return left - end;
 }
 
-static nh_shaft shaft_now(const nh_device *d, int net) {
+nh_shaft nh_shaft_look(const nh_device *d, int net) {
     nh_shaft s = *shaft_at(d, net);
     nh_time now = nh_time_of(d);
     double left = (double)(now - s.at) / NH_S;
@@ -111,9 +111,8 @@ static nh_shaft shaft_now(const nh_device *d, int net) {
 /* --------------------------------------------------------- what the parts say */
 
 static void add_up(nh_device *d, int net) {
-    nh_shaft s = shaft_now(d, net);
-    s.torque = s.lent ? s.lent_torque : 0;
-    s.inertia = s.dry = s.viscous = 0;
+    nh_shaft s = nh_shaft_look(d, net);
+    s.torque = s.rotor = s.dry = s.viscous = 0;
     s.lowest = -INFINITY;
     s.highest = INFINITY;
     for (int pin = 0; pin < nh_board.pins; pin++) {
@@ -122,16 +121,14 @@ static void add_up(nh_device *d, int net) {
             continue;
         }
         s.torque += t->torque + t->drive;
-        if (s.lent) {
-            continue;
-        }
-        s.inertia += t->inertia;
+        s.rotor += t->inertia;
         s.dry += t->dry;
         s.viscous += t->viscous;
         s.lowest = t->stops && t->lowest > s.lowest ? t->lowest : s.lowest;
         s.highest = t->stops && t->highest < s.highest ? t->highest : s.highest;
     }
-    s.inertia = s.lent ? s.lent_inertia : s.inertia;
+    s.inertia = s.lent ? s.lent_inertia : s.rotor;
+    s.torque += s.lent ? s.lent_torque : 0;
     /* A stop that is put where the shaft has been turns it back. */
     if (s.angle > s.highest || s.angle < s.lowest) {
         s.angle = s.angle > s.highest ? s.highest : s.lowest;
@@ -144,6 +141,16 @@ static void add_up(nh_device *d, int net) {
  * smallest motors is 0.1 ms, and speeds take much longer. */
 #define SPIN_FAST (50 * NH_US)
 #define SPIN_EXACT (20 * NH_US)
+void nh_shaft_lend(nh_device *d, int net, double angle, double speed, double inertia, double torque) {
+    nh_shaft *s = shaft_at(d, net);
+    s->at = nh_time_of(d);
+    s->angle = angle;
+    s->speed = speed;
+    s->lent = true;
+    s->lent_inertia = inertia;
+    s->lent_torque = torque;
+    add_up(d, net);
+}
 
 void nh_shaft_start(nh_device *d) {
     for (int net = 0; net < nh_board.nets; net++) {
@@ -205,21 +212,6 @@ void nh_shaft_due(nh_device *d) {
     nh_others_next(d);
 }
 
-void nh_shaft_lend(nh_device *d, int net, double angle, double speed, double inertia, double torque) {
-    nh_shaft *s = shaft_at(d, net);
-    *s = (nh_shaft){.at = nh_time_of(d),
-                    .angle = angle,
-                    .speed = speed,
-                    .lent = true,
-                    .lent_torque = torque,
-                    .lent_inertia = inertia};
-    add_up(d, net);
-}
-
-double nh_shaft_speed(const nh_device *d, int net) {
-    return shaft_now(d, net).speed;
-}
-
 /* ------------------------------------------------------------------ services */
 
 static int pin_of(const nh_part *p, const char *service, int pin) {
@@ -241,11 +233,11 @@ static const nh_device *seen_by(const nh_part *p) {
 }
 
 double nh_angle(nh_part *p, int pin) {
-    return shaft_now(seen_by(p), nh_pins[pin_of(p, "nh_angle", pin)].net).angle;
+    return nh_shaft_look(seen_by(p), nh_pins[pin_of(p, "nh_angle", pin)].net).angle;
 }
 
 double nh_speed(nh_part *p, int pin) {
-    return shaft_now(seen_by(p), nh_pins[pin_of(p, "nh_speed", pin)].net).speed;
+    return nh_shaft_look(seen_by(p), nh_pins[pin_of(p, "nh_speed", pin)].net).speed;
 }
 
 void nh_torque(nh_part *p, int pin, double newton_metres) {

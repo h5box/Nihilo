@@ -64,7 +64,9 @@ fn play(board: &str, harness: &str, story: &str) -> BTreeMap<String, Vec<String>
         on_board += &format!("{from} -- {part} -- {to}\n");
     }
     let (d, image) = build(&on_board, &around, story);
-    notes(&fake::run(&image, &d, "it"))
+    let r = fake::run(&image, &d, "it");
+    assert!(r.checks.iter().all(|c| c.passed), "{:?}", r.checks);
+    notes(&r)
 }
 
 fn notes(r: &SimReport) -> BTreeMap<String, Vec<String>> {
@@ -307,10 +309,13 @@ fn frames_have_the_lengths_of_the_standard() {
 
 /// Masters `a` and `b`, listener `c` on a pair of RS-485; `de` says whose driver is on.
 fn pair(de: [bool; 3], bus: &str, story: &str) -> BTreeMap<String, Vec<String>> {
+    pair_of("PairDriver", de, bus, story)
+}
+fn pair_of(driver: &str, de: [bool; 3], bus: &str, story: &str) -> BTreeMap<String, Vec<String>> {
     let (mut board, mut harness) = (String::new(), String::new());
     for (n, on) in ["a", "b", "c"].iter().zip(de) {
         let level = if on { "VDD" } else { "GND" };
-        board += &format!("t{n}: PairDriver\nt{n}.VCC -- VDD\nt{n}.GND -- GND\nt{n}.NRE -- GND\nt{n}.DE -- {level}\n");
+        board += &format!("t{n}: {driver}\nt{n}.VCC -- VDD\nt{n}.GND -- GND\nt{n}.NRE -- GND\nt{n}.DE -- {level}\n");
         harness += &format!("{n}: Serial(1000000baud)\n{n}.GND -- GND\n{n}.TX -- t{n}.D\n{n}.RX -- t{n}.R\n");
     }
     play(&format!("{board}\n{bus}"), &harness, story)
@@ -336,6 +341,30 @@ fn a_pair_carries_characters() {
     let heard = pair([true, false, false], &swapped, story);
     assert_eq!(of(&heard, "c"), ["heard 41"]);
     assert_ne!(of(&heard, "b"), ["heard 41"], "{heard:?}");
+}
+
+/// A driver whose own switches hold the pair at rest does not stand in the way of its characters, those of
+/// another one do.
+#[test]
+fn a_pair_that_has_its_voltage() {
+    let line = "net LA\nnet LB\nta.A -- LA\ntb.A -- LA\ntc.A -- LA\nta.B -- LB\ntb.B -- LB\ntc.B -- LB\nLA -- r1: Res(100ohm) -- LB\nLA -- r2: Res(100ohm) -- LB\n";
+    // 5 V over 18, 50 and 18 ohm; the driver is on from the start.
+    let story =
+        "at 1ms send a \"A~\"\nexpect volts LA 3.93V..3.98V from 500us to 900us\nexpect volts LB 1.02V..1.07V from 500us to 900us\n";
+    let heard = pair_of("StagedDriver", [true, false, false], line, story);
+    for n in ["a", "b", "c"] {
+        assert_eq!(of(&heard, n), ["heard 41", "heard 7e"], "{n}: {heard:?}");
+    }
+    let fight = pair_of("StagedDriver", [true, true, false], line, "at 1ms send a \"A\"");
+    assert_ne!(of(&fight, "c"), ["heard 41"], "{fight:?}");
+}
+
+/// What a part keeps in a flash is there when its supply comes back.
+#[test]
+fn a_part_that_keeps_something() {
+    let story = "at 10ms set power.volts 0V\nat 100ms set power.volts 5V\nat 200ms set power.volts 0V\nat 300ms set power.volts 5V";
+    let heard = play("", "x: Diary\nx.VCC -- VDD\nx.GND -- GND\n", story);
+    assert_eq!(heard["x"], ["on 1 1", "on 2 1", "on 3 1"]);
 }
 
 fn spi(host: &str, part: &str, wires: &str, text: &str) -> BTreeMap<String, Vec<String>> {

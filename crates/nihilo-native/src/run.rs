@@ -1,5 +1,6 @@
 //! Whole scenarios.
 
+use crate::body::Moves;
 use crate::session::{RunOptions, Session};
 use nihilo_ir::{Design, Diag, NodeReport, Scenario, SimReport};
 
@@ -116,7 +117,11 @@ impl Seconds {
 
 /// `begin`, `run_until` its end, `finish`.
 pub fn run_scenario(s: &mut Session, d: &Design, sc: &Scenario, o: &RunOptions) -> Result<SimReport, Diag> {
-    s.begin(d, sc, o)?;
+    run_moving(s, d, sc, o, &Moves::default())
+}
+
+pub(crate) fn run_moving(s: &mut Session, d: &Design, sc: &Scenario, o: &RunOptions, moves: &Moves) -> Result<SimReport, Diag> {
+    s.begin_moving(d, sc, o, moves)?;
     let mut seconds = Seconds::default();
     let start = s.now();
     seconds.run_until(s, start, sc.duration)?;

@@ -34,6 +34,21 @@ fn the_hub_hears_the_tip() {
     }
 }
 
+/// It leans, falls on its stop and stays there; until then as a pendulum of the same inertia does by itself.
+#[test]
+fn the_lever_falls() {
+    let p = LEVER.play(&LEVER.with("falls", &[]), Fidelity::Fast, &[]);
+    println!("{} s for 3 s", p.report.host_seconds);
+    let (at, angle) = (&p.motion.at, &p.motion.links[LEVER.stand.moving.joints[0]].angle);
+    assert_eq!((at[0], *at.last().unwrap(), at.len()), (0.0, 3.0, 6001));
+    assert_eq!(p.motion.unsolved, 0);
+    assert!((angle[0].to_degrees() - 10.0).abs() < 1e-9);
+    for (t, a) in at.iter().zip(angle).step_by(200) {
+        println!("{t} {}", a.to_degrees());
+    }
+    assert!((angle[6000].to_degrees() - 60.0).abs() < 0.1, "{}", angle[6000].to_degrees());
+}
+
 /// In the order of the source: supply, signal, ground.
 #[test]
 fn a_wire_that_is_cut() {

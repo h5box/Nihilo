@@ -90,6 +90,40 @@ part PairDriver {
     body 3mm x 3mm x 1mm
 }
 
+part StagedDriver {
+    class logic
+    brief "The same with an output stage that holds the pair while the line rests"
+    pin 1 D input supply VCC vih 2V vil 0.8V
+    pin 2 R output supply VCC drive 50ohm
+    pin 3 DE input supply VCC vih 2V vil 0.8V
+    pin 4 NRE input supply VCC vih 2V vil 0.8V
+    pin 5 VCC power-in operating 3V..5.5V
+    pin 6 GND ground
+    pin 7 A analog
+    pin 8 B analog
+    port uart UART { tx D; rx R }
+    port bus rs485 { a A; b B }
+    model {
+        switch ah VCC A ron 18ohm closed 0
+        switch bl B GND ron 18ohm closed 0
+    }
+    behavior "talk.c" { symbol pairdriver; supply VCC on 2.8V off 2.5V }
+    source {
+        maker "None"; mpn "STAGE"; by-hand
+        price 1USD; as-of "2026-12-24"; datasheet "https://example.com/pair.pdf"
+    }
+    footprint "PAIR" { dual 8 pitch 1mm span 4mm pad 1mm x 0.6mm }
+    body 3mm x 3mm x 1mm
+}
+
+part Diary {
+    class harness
+    brief "Counts how often it was switched on, in a flash and in a RAM"
+    pin 1 VCC power-in operating 3V..5.5V
+    pin 2 GND ground
+    behavior "talk.c" { symbol diary_model; supply VCC on 2.8V off 2.5V }
+}
+
 part UsbEnd {
     class harness
     brief "Says packets of USB; each character fills one"

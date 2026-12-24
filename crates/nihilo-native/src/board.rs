@@ -285,7 +285,7 @@ impl<'a> Tables<'a> {
             match joint(e.kind) {
                 Some(kind) => {
                     let at: Vec<String> = (0..3).map(|i| nodes.get(i).map_or("-1".into(), |n| n.to_string())).collect();
-                    self.joints.push(format!("{{{kind}, {{{}}}, {param}, {params}}}", at.join(", ")));
+                    self.joints.push(format!("{{{kind}, {id}, {{{}}}, {param}, {params}}}", at.join(", ")));
                 }
                 None => self.loaded.extend(nodes),
             }

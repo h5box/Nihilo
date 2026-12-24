@@ -7,6 +7,7 @@
  * socket is the end of the process. */
 #define _XOPEN_SOURCE 700
 #include "core.h"
+#include "nh_acts.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -19,7 +20,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#define PROTOCOL 1
+#define PROTOCOL 2
 
 enum {
     START,
@@ -38,6 +39,7 @@ enum {
     WORKED,
     COUNTS,
     HEAR,
+    MOTION,
     REQUESTS
 };
 enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
@@ -641,6 +643,54 @@ static bool get_traced(reader *r) {
     return true;
 }
 
+/* Where joints begin, then what pushes and holds them. */
+static bool get_moves(reader *r, nh_time origin) {
+    uint32_t poses = get_u32(r);
+    if (poses && !nh_moves) {
+        return refuse("there are no bodies");
+    }
+    for (; poses; poses--) {
+        int link = get_i32(r);
+        double angle = get_f64(r);
+        for (int i = 0; i < nh_nodes; i++) {
+            if (r->bad || !isfinite(angle) || !nh_moves->place(nh_device_at(i), link, angle)) {
+                return refuse("there is no joint %d that could be put to %g", link, angle);
+            }
+        }
+    }
+    uint32_t acts = get_u32(r);
+    if (acts && !nh_moves) {
+        return refuse("there are no bodies");
+    }
+    nh_time before = 0;
+    for (; acts; acts--) {
+        nh_act a = {0};
+        nh_time from = get_u64(r), until = get_u64(r);
+        a.deed = get_u8(r);
+        a.link = get_i32(r);
+        a.torque = get_f64(r);
+        for (int i = 0; i < 3; i++) {
+            a.force[i] = get_f64(r);
+        }
+        for (int i = 0; i < 3; i++) {
+            a.point[i] = get_f64(r);
+        }
+        if (r->bad || a.deed > NH_PUSH || !nh_moves->has(a.link)) {
+            return refuse("something is done to a joint that there is not");
+        }
+        if (from < before || !thinkable(from) || (until != NH_NEVER && !thinkable(until))) {
+            return *refusal ? false : refuse("what is done to the bodies is not in the order of time");
+        }
+        before = from;
+        a.from = origin + from;
+        a.until = until == NH_NEVER ? NH_NEVER : origin + until;
+        for (int i = 0; i < nh_nodes; i++) {
+            nh_add(nh_tape_at(nh_device_at(i), NH_ACTS), &a, sizeof a);
+        }
+    }
+    return true;
+}
+
 static bool begin(reader *r) {
     nh_time length = get_u64(r), origin = nh_device_at(0)->now;
     double ambient = get_f64(r);
@@ -651,7 +701,7 @@ static bool begin(reader *r) {
     for (int i = 0; i < nh_nodes; i++) {
         nh_clear_story(nh_device_at(i));
     }
-    bool good = get_traced(r) && get_steps(r, origin) && get_checks(r, origin) && complete(r);
+    bool good = get_traced(r) && get_steps(r, origin) && get_checks(r, origin) && get_moves(r, origin) && complete(r);
     for (int i = 0; i < nh_nodes; i++) {
         nh_device *d = nh_device_at(i);
         if (!good) {
@@ -835,6 +885,21 @@ static bool hear(reader *r) {
     return true;
 }
 
+/* Moments, each with angle, speed and torque of every link. */
+static bool motion(reader *r) {
+    if (!complete(r) || !nh_moves) {
+        return *refusal ? false : refuse("there are no bodies");
+    }
+    for (int i = 0; i < nh_nodes; i++) {
+        nh_device *d = nh_device_at(i);
+        const nh_tape *t = nh_tape_at(d, NH_MOTION);
+        put_u64(d->origin);
+        put_u32(nh_moves->unsolved(d));
+        put_text(t->bytes, t->length);
+    }
+    return true;
+}
+
 /* -------------------------------------------------------------------- main */
 
 /* Who is speaking: protocol, design, sizes, and what each part can do. */
@@ -859,10 +924,10 @@ static void greet(void) {
 
 static void serve(void) {
     static bool (*const handlers[REQUESTS])(reader *) = {
-        [START] = start,       [RUN] = run,         [BEGIN] = begin,   [FINISH] = finish,
-        [ACT] = act,           [INJECT] = inject,   [HOLD] = hold,     [VOLTS] = volts,
-        [SNAPSHOT] = snapshot, [RESTORE] = restore, [REPORT] = report, [FORGET] = forget,
-        [ALLOW] = allow,       [WORKED] = worked,   [COUNTS] = counts, [HEAR] = hear,
+        [START] = start,   [RUN] = run,       [BEGIN] = begin, [FINISH] = finish,     [ACT] = act,
+        [INJECT] = inject, [HOLD] = hold,     [VOLTS] = volts, [SNAPSHOT] = snapshot, [RESTORE] = restore,
+        [REPORT] = report, [FORGET] = forget, [ALLOW] = allow, [WORKED] = worked,     [COUNTS] = counts,
+        [HEAR] = hear,     [MOTION] = motion,
     };
     uint32_t length;
     receive((uint8_t *)&length, sizeof length);

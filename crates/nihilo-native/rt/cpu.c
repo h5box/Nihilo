@@ -146,10 +146,26 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
     stop_anew(x);
 }
 
+void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill) {
+    nh_cpu *c = ready_chip(p, "nh_core_cache").cpu;
+    const nh_firmware *f = nh_firmware_of(p);
+    size_t at = (size_t)((const uint8_t *)cache - (const uint8_t *)c), room = nh_parts[p->index].model->state_size;
+    if ((f && f->cache != size) || size > room || at > room - size || fill > NH_FILL_MAX) {
+        nh_die("`%s`: nh_core_cache() with %zu bytes and %u cycles for a line; its package asks for %zu bytes",
+               nh_parts[p->index].path, size, fill, f ? f->cache : 0);
+    }
+    c->cache = (uint32_t)at;
+    c->fill = fill;
+}
+
 void nh_core_resume(nh_part *p, nh_time delay) {
     chip x = ready_chip(p, "nh_core_resume");
     nh_cpu *c = x.cpu;
     nh_core *k = nh_core_at(x.d, x.core);
+    const nh_firmware *f = nh_firmware_of(p);
+    if (f && f->cache && !c->cache) {
+        nh_die("`%s`: nh_core_resume() before nh_core_cache()", nh_parts[p->index].path);
+    }
     if (!c->period_fs) {
         nh_die("`%s`: nh_core_resume() before nh_core_clock()", nh_parts[p->index].path);
     }

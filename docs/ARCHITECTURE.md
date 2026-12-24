@@ -239,6 +239,7 @@ those of one board do. Each unit's firmware is built in its own project, from th
     let mut s = stand.start(Fidelity::Fast)?;                 // a Session of stand.whole.design
     let played = stand.play(&mut s, &machine.scenarios[0], &RunOptions::default())?;
     played.checks[i]                                          // of expects[i]; None: about joints or heat
+    played.motion.links[stand.moving.joints[j]].angle         // of joint j at the times motion.at
 
 `Whole::part` and `Whole::net` lead from a unit to that design; `Whole::scenario` is the scenario without what is about
 joints. The grounds of all units are one node. A supply wire has the resistance of copper with that of the ground wires
@@ -246,10 +247,17 @@ added, and the inductance of two wires side by side; the resistance in parallel 
 current when the wire is cut. A signal wire has its resistance only. Each has a contact that the stimulus `wire<n>` of the
 cable opens. When the last ground wire between two units is cut, all wires between them open, since no current comes back.
 
+`rt/body.c` joins the bodies to the scheduler, in images of machines only: `NH_BODIES` is due every 0.5 ms and when an act begins or
+ends. Until then `nh_shaft_lend` has given each motor's shaft to the circuit with the inertia and the torque of all that hangs on
+it, and `shaft.c` moves it on whenever a part changes its torque. Then the bodies take the step with the mean of what the parts
+did. Friction and stops that parts state themselves act within the step; the inertia they state goes to the rotor. State
+of the bodies is in the block of the device, acts and motion on its tapes, so a snapshot holds them. `Moves` is what a scenario does
+to bodies, `Session::begin_moving` takes it.
+
 ### Bodies
 
-`rt/nh_bodies.c` moves a tree of links on hinges, slides and fixed joints, or free in space. It is not yet
-joined to the scheduler: whoever steps it says with which torque each motor turns, and reads angle and
+`rt/nh_bodies.c` moves a tree of links on hinges, slides and fixed joints, or free in space. Whoever steps it, in a machine
+`rt/body.c`, says with which torque each motor turns, and reads angle and
 speed (`nh_bodies.h` is the contract). The machine is a constant table that
 `nihilo_motion::Bodies::table` writes as C; what changes is one block without pointers, as everywhere.
 
@@ -417,6 +425,15 @@ in one of the two, for the translator, and `place_at()` does it in `interp.c`. A
 window costs nothing, one that is computed goes the slow way behind the comparison with the RAM itself.
 A model is not asked about addresses in windows. Of the flash only the image has entries in the
 tables; what is erased behind it is one directive for the assembler, so that 4 MiB cost no time.
+
+With `McuInfo.cache` each line of flash from which code is fetched goes through a cache that replaces the
+line used least recently, translated and interpreted alike: `NH_LINE` stands in a block where a line
+begins, `through_cache()` in front of an interpreted instruction. A line that is not there costs what
+the model has said; a run may end there, or the core would get further ahead than 64 cycles. Loops
+that only wait are left out only while all their lines are there. The cycles are compared with a count
+of our own over QEMU's list of executed instructions (`tests/aot_qemu.rs`, `tests/cpu/count.rs`).
+Compiler and library decide where a loop crosses a line, so times change with every build as they do in
+the chip.
 
 ### Cores by Arm
 

@@ -520,15 +520,20 @@ fn a_processor_that_breaks_down() {
     };
     let clock = "the simulation died: `chip`: nh_core_clock() with a period of 0 fs and 0 wait states";
     assert_eq!(words(fake::program("blink", &[("CYCLE", 0)])), clock);
-    let mut code = fake::program("idle", &[]);
     let text = r#"
         #include "nh_cpu.h"
         static const uint8_t flash[4];
         static void run(nh_part *p, void *state) { (void)p, (void)state; }
         const nh_firmware nh_image = {.flash = flash, .flash_base = 0x40, .ram_size = 4, .run = run};
     "#;
-    code.files.last_mut().unwrap().1 = text.into();
-    assert_eq!(words(code), "the simulation died: `chip`: the translated firmware stands still at 0x00000040");
+    let with = |text: String| {
+        let mut code = fake::program("idle", &[]);
+        code.files.last_mut().unwrap().1 = text;
+        words(code)
+    };
+    assert_eq!(with(text.into()), "the simulation died: `chip`: the translated firmware stands still at 0x00000040");
+    let cached = text.replace(".run = run", ".run = run, .cache = 64");
+    assert_eq!(with(cached), "the simulation died: `chip`: nh_core_resume() before nh_core_cache()");
 }
 
 #[test]

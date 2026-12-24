@@ -131,8 +131,8 @@ void nh_bodies_motor(nh_bodies *b, int link, double newton_metres); /* at the sh
 /* What turns with the shaft, if that is known only now: in place of `rotor` in the table. Behind an elastic
  * gear more than 0. */
 void nh_bodies_rotor(nh_bodies *b, int link, double kgm2);
-/* Something jams the joint until so much acts on it, NH_FAST: whatever does; 0 frees it. */
-#define NH_FAST 1e9
+/* Something jams the joint until so much acts on it, NH_JAMMED: whatever does; 0 frees it. */
+#define NH_JAMMED 1e9
 void nh_bodies_block(nh_bodies *b, int link, double newton_metres);
 void nh_bodies_push(nh_bodies *b, int link, const double force[3], const double point[3], const double moment[3]);
 /* A hand that turns the link about the axis of its joint, or pulls it along a slide; what carries the link

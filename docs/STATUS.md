@@ -56,8 +56,8 @@ DTR and RTS. One device at a time.
 ## Machines
 
 Machines are read and checked. `nihilo check` takes them, and their scenarios are read with every name and unit
-looked up. The simulator runs the devices of a machine with their firmware and the cables between them, so far only for
-programs (`nihilo_native::Stand`) and not for `nihilo sim`, and the bodies do not move. All other commands work on one of
+looked up. The simulator runs the devices of a machine with their firmware, the cables between them and the bodies that
+their motors move, so far only for programs (`nihilo_native::Stand`) and not for `nihilo sim`. All other commands work on one of
 its devices.
 
 In that simulation the grounds of all units are one point. What the ground wires of a cable lose is taken
@@ -65,6 +65,11 @@ from its supply wires, so a unit sees the right voltage, but nothing sees that o
 right for one supply per cable, or for wires in parallel that share the current evenly. When some of several ground wires are cut, the
 others do not get more resistance. Copper is at 20 °C, contacts have no resistance of their own, and the inductance is that of two
 wires in 0.4 mm of plastic side by side. The `supply-current` of a device is not checked in a machine.
+
+Bodies take steps of half a millisecond, shorter ones only where a scenario begins or ends to act. What a
+joint does within a step is not recorded. The shaft of a motor turns with the circuit in between, but what
+hangs on it pulls evenly for that time. Bodies pass through each other. The angles before 0 s are those of `pose`, whatever
+the parts on a shaft say about where they are.
 
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
 bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of
@@ -150,6 +155,10 @@ rest and in motion.
 cycle, one more for an access to memory, two more for a jump, and the wait states of the
 flash. A delay made of counted instructions will differ on the real chip, so let a timer
 decide wherever time matters. Firmware that rewrites its own flash is not supported.
+A cache for instructions is computed line by line if the package of the chip names one. A line that is
+missing costs the time for all of it, although a core goes on with the first word it gets, and
+prefetching counts for nothing: both make the simulated chip slower than the real one. Constants
+that are read from flash cost no wait states, which makes it faster.
 
 **Cores by Arm.** The decoder, what each instruction does, and the model of the core exist and are
 tested by themselves, firmware for them is translated; no package of a chip uses them yet. Left out:

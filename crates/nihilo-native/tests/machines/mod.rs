@@ -49,6 +49,7 @@ impl Made {
     }
 }
 
+#[allow(dead_code)]
 pub fn cut(cable: usize, wire: Option<usize>, hold: Option<f64>) -> MachineAction {
     MachineAction::Cut { cable, wire, hold }
 }
