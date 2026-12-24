@@ -73,8 +73,8 @@ nihilo fab
 monitor 0.1.0: 7 scenarios passed, 22 promises kept
 attacks   286 survived
           judged by scenario `boot`, 2.5 s long, unless a finding names another
-heat      usb.ldo at 62 C inside, with 50 C around the device
-test      finds 67 % of 222 assembly mistakes
+heat      usb.ldo at 61 C inside, with 50 C around the device
+test      finds 67 % of 225 assembly mistakes
           a board passes even without buzzer.dfly, drx, dtx, sw, usb.tvs
 outside   54.8 x 42.8 x 14.9 mm, and 1.0 mm stand out of the lid, no lower because of oled; link stands 0.3 mm out of its window; oled lies 3.2 mm deep in its window; dled lies 7.6 mm deep in a hole of 2 mm: out of sight from 7 degrees aside
 cost      5.73 USD per device at 100 pieces, shipping and taxes not included
