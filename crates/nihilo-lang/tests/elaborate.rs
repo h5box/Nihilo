@@ -125,7 +125,7 @@ fn windows_to_memory() {
     project.overlay.insert("hw/main.nhl".into(), "use chip/tiny\ndevice T { net GND ground; mcu: Tiny }".into());
     let c = compile(&project);
     let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
-    let BehaviorKind::Mcu(mcu) = &d.def(d.mcu().unwrap()).behavior.as_ref().unwrap().kind else { panic!("it is a processor") };
+    let BehaviorKind::Mcu(mcu) = &d.def(d.mcus().next().unwrap()).behavior.as_ref().unwrap().kind else { panic!("it is a processor") };
     let window = |base, bytes, of| MemoryWindow { base, bytes, of };
     assert_eq!(mcu.windows, [window(0x1000_0000, 0x400, 0x2000_0400), window(0x800_0000, 0x4000, 0)]);
 }
@@ -1316,6 +1316,7 @@ fn firmware_of_the_only_controller() {
         ["C050 nihilo.toml has firmware for `mcu` twice"]
     );
     assert_eq!(errors(of("firmware = [\"a.c\"]", "V3 -- r: Res(1k) -- GND")), ["C050 there is firmware but no microcontroller to run it"]);
+}
 
 /// Signals that choose their pins one by one, and those for which any pin will do.
 #[test]

@@ -194,3 +194,21 @@ fn model_unit(p: &Project, d: &Design, cc: &Cc, m: &Model, flags: &[String]) -> 
     flags.extend(["-include".to_string(), names.display().to_string()]);
     Ok((dir.join(&package.path).join(file), flags))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Two images in one program must have no name in common.
+    #[test]
+    fn every_name_of_an_image_is_known() {
+        let known: BTreeSet<&str> = IMAGE.split_whitespace().chain(["code_"]).collect();
+        let texts = aot::FILES.iter().map(|(_, text)| *text).chain([include_str!("aot.rs"), include_str!("aot/code.rs")]);
+        for text in texts {
+            for rest in text.split("nh_image_").skip(1) {
+                let name: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+                assert!(known.contains(name.as_str()), "nh_image_{name} is missing in IMAGE");
+            }
+        }
+    }
+}

@@ -212,6 +212,24 @@ nothing.
 `Fidelity` sets the tolerances, not the equations: `Fast` for everyday runs and
 searching, `Exact` for attacks and the final word. Both are checked against ngspice.
 
+### Machines
+
+`nihilo_native::Whole` makes one `Design` of a machine: the parts and nets of all units, with the name of the unit
+in front (`elbow/q3`), and a part of its own for each cable. It is compiled and run like any other device, so
+snapshots, reports, waves and tapes are those of a `Session`, all units have one clock, and their controllers take turns as
+those of one board do. Each unit's firmware is built in its own project, from the device alone.
+
+    let stand = Stand::build(&machine, root, &projects)?;     // projects: of machine.designs
+    let mut s = stand.start(Fidelity::Fast)?;                 // a Session of stand.whole.design
+    let played = stand.play(&mut s, &machine.scenarios[0], &RunOptions::default())?;
+    played.checks[i]                                          // of expects[i]; None: about joints or heat
+
+`Whole::part` and `Whole::net` lead from a unit to that design; `Whole::scenario` is the scenario without what is about
+joints. The grounds of all units are one node. A supply wire has the resistance of copper with that of the ground wires
+added, and the inductance of two wires side by side; the resistance in parallel to it, the wave impedance, takes the
+current when the wire is cut. A signal wire has its resistance only. Each has a contact that the stimulus `wire<n>` of the
+cable opens. When the last ground wire between two units is cut, all wires between them open, since no current comes back.
+
 ### Bodies
 
 `rt/nh_bodies.c` moves a tree of links on hinges, slides and fixed joints, or free in space. It is not yet
