@@ -97,6 +97,7 @@ fn unconnected(f: &Facts, out: &mut Diags) {
         silent(f, id, out);
     }
     for n in &f.d.nets {
+        outside_only(f, n, out);
         let ([only], NetKind::Signal) = (n.pins.as_slice(), n.kind) else { continue };
         let def = f.d.def(only.part);
         // The last in a row of modules has an output to spare.
@@ -110,6 +111,24 @@ fn unconnected(f: &Facts, out: &mut Diags) {
             );
         }
     }
+}
+
+/// A cable that ends at a contact with nothing behind it: the simulated world is wired to it and the
+/// board is not. A whole interface may bring lines that this device has no use for.
+fn outside_only(f: &Facts, n: &Net, out: &mut Diags) {
+    let (outside, own): (Vec<PinRef>, Vec<PinRef>) = n.pins.iter().partition(|r| f.d.def(r.part).is_virtual());
+    let ([contact], [first, ..]) = (own.as_slice(), outside.as_slice()) else { return };
+    let def = f.d.def(contact.part);
+    if def.class != PartClass::Connector || def.ports.iter().any(|p| p.roles.iter().any(|(_, pin)| *pin == contact.pin)) {
+        return;
+    }
+    let (name, theirs) = (f.d.pin_path(*contact), f.d.pin_path(*first));
+    out.push(
+        Diag::warning("C002", format!("{theirs} is wired to {name}, and on the board nothing is"))
+            .at_opt(n.origin.as_ref())
+            .about(&name)
+            .help(format!("wire {name} on the board, or take the wire out of the harness")),
+    );
 }
 
 /// What the one regulator of a net promises to keep it at.
@@ -201,6 +220,9 @@ fn decoupled(f: &Facts, out: &mut Diags) {
             let Some(net) = p.pins[pin] else { continue };
             let is_end = |n: NetId| to.map_or(f.d.nets[n].kind == NetKind::Ground, |to| p.pins[to] == Some(n));
             let (name, show) = (f.d.pin_path(PinRef { part: id, pin }), |x| format_si(x, Unit::Farad));
+            if let Some(to) = to {
+                astray(f, (id, pin, to), farads, out);
+            }
             let all: Vec<(PartId, f64)> = capacitors(f, net, is_end).collect();
             let sum: f64 = all.iter().map(|c| c.1).sum();
             if let Some(most) = at_most
@@ -236,6 +258,33 @@ fn decoupled(f: &Facts, out: &mut Diags) {
                 out.push(f.about(Diag::error("C015", text), c).about(name).help(help));
             }
         }
+    }
+}
+
+/// A capacitor of a bootstrap or a charge pump that hangs with its other end somewhere else. The compiler
+/// adds the right one all the same, and the wrong one is charged anew at every edge.
+fn astray(f: &Facts, (id, pin, to): (PartId, usize, usize), farads: f64, out: &mut Diags) {
+    let p = &f.d.parts[id];
+    let (Some(net), Some(right)) = (p.pins[pin], p.pins[to]) else { return };
+    // Behind a supply anybody may have a capacitor.
+    if f.d.nets[net].kind != NetKind::Signal {
+        return;
+    }
+    let between = |a: usize, b: Option<usize>, x: NetId| {
+        p.pins[a] == Some(net) && b.map_or(f.d.nets[x].kind == NetKind::Ground, |b| p.pins[b] == Some(x))
+            || b.is_some_and(|b| p.pins[b] == Some(net) && p.pins[a] == Some(x))
+    };
+    let asked = |x: NetId| f.d.def(id).needs.iter().any(|n| matches!(n, Need::Decoupling { pin, to, .. } if between(*pin, *to, x)));
+    for (c, there) in capacitors(f, net, |n| n != net && n != right && !asked(n)) {
+        // Small ones are snubbers and filters.
+        if there < 0.5 * farads {
+            continue;
+        }
+        let Some(other) = f.d.parts[c].pins.iter().flatten().find(|n| **n != net) else { continue };
+        let (name, wanted) = (f.d.pin_path(PinRef { part: id, pin }), f.d.pin_path(PinRef { part: id, pin: to }));
+        let text = format!("{} leads from {name} to {}, but {name} asks for its capacitor to {wanted}", f.path(c), f.d.nets[*other].name);
+        let help = format!("wire the other end to {wanted}, or leave it out: the compiler adds what the datasheet asks for");
+        out.push(f.about(Diag::error("C015", text), c).about(name).help(help));
     }
 }
 

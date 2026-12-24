@@ -315,8 +315,8 @@ mod tests {
         };
         assert_eq!(
             (of(""), of("Odd"), of("C_0603_1608Metric"), of("1608_C")),
-            ("0603 0805".into(), "0603 0805".into(), "0603".into(), "0603".into())
+            ("0603 0805 1206".into(), "0603 0805 1206".into(), "0603".into(), "0603".into())
         );
-        assert_eq!((of("C_0402_1005Metric"), of("C1206")), (String::new(), String::new()));
+        assert_eq!((of("C_0402_1005Metric"), of("C1210"), of("C1206")), (String::new(), String::new(), "1206".into()));
     }
 }

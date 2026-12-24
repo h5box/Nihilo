@@ -295,7 +295,8 @@ A pin that its package calls `optional` may stay open.
 ### C002 - A net or part leads nowhere
 
 One pin alone on a net, or a part without wires; a chip with power whose signals are all
-left open, or an interface of which only a part is wired. Harmless on its own, but nearly
+left open, an interface of which only a part is wired, or a plug to which the `harness` is wired
+and nothing on the board. Harmless on its own, but nearly
 always a wire that was forgotten or misspelt.
 
 ### C003 - Supply outside the operating range
@@ -378,6 +379,9 @@ The capacitor at a supply pin holds the voltage while the chip draws its current
 bursts, and keeps a regulator from swinging. Another `value`, or a search, gave it less
 than half of what the datasheet of the chip names. The simulated chip may run all the same,
 the real one resets now and then.
+
+The capacitor of a bootstrap or a charge pump lies between two pins. With its other end on ground
+it holds nothing up and is charged anew at every edge.
 
 The datasheet may also name a largest value, which holds for everything between the two pins
 together, and a range for the series resistance. Outside of them a regulator swings, or a charge

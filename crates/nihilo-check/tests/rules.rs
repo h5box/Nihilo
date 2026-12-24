@@ -189,6 +189,13 @@ fn capacitors_are_of_the_kind_that_the_datasheet_names() {
 
     // Of its own it counts if it lies there; and everything on the net counts together.
     assert_eq!(with(&format!("{picky}V3 -- a: Cap(10uF) -- GND")), ["C015"]);
+    // With the other end on ground it is none of the pump, and small ones may hang there.
+    assert_eq!(with(&format!("{picky}p.CP -- c: Cap(100nF) -- GND")), ["C015"]);
+    let mut small = design(&format!("use checked\ndevice T {{ {BASE}\n{picky}p.CP -- c: Cap(100nF) -- GND\n}}"));
+    assert_eq!(said(&small), ["c leads from p.CP to GND, but p.CP asks for its capacitor to p.CN"]);
+    let c = small.part_by_path("c").unwrap();
+    small.parts[c].value.as_mut().unwrap().value = 1e-9;
+    assert_eq!(said(&small), [""; 0]);
     let own = format!("{picky}p.CP -- c: Cap(100nF) -- p.CN\n");
     assert_eq!(with(&format!("{own}board {{ place c near p.CP }}")), [""; 0]);
     let d = design(&format!("use checked\ndevice T {{ {BASE}\n{own}board {{ place c near p.CP }}\n}}"));
@@ -921,6 +928,15 @@ fn a_sensor_behind_a_filter() {
 #[test]
 fn a_ground_pin_on_a_supply() {
     assert_eq!(with("x: Thrifty\nx.VCC -- V3\nx.GND -- V3"), ["C001"]);
+}
+
+/// The simulated cable is no part of the board.
+#[test]
+fn a_cable_to_an_empty_contact() {
+    let more = "j2: Jack\nj2.N -- GND\nboard { place j2 edge right }\n";
+    let cable = |wires: &str| with(&format!("{HELD}\n{more}{wires}\nharness {{ m: Mains; m.P -- j2.P; m.N -- j2.N }}"));
+    assert_eq!(cable(""), ["C002"]);
+    assert!(!cable("net V12 12V\nj2.P -- V12\nV12 -- r: Res(10k) -- GND").contains(&"C002".to_string()));
 }
 
 #[test]
