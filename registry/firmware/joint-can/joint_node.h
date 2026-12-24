@@ -1,0 +1,51 @@
+/* joint_node.h - a joint as a node on the bus: takes frames, gives frames, and keeps what has to
+ * survive without a supply. It knows neither the controller nor the flash of a chip; the main
+ * loop of a board does:
+ *
+ *     while a frame has come:  hold off the interrupt of joint_step();
+ *                              answer = joint_node_hear(&node, &in, &out);
+ *                              let it come again;  send `out` if there is an answer
+ *     joint_node_speaks():     the same way, some hundred times a second
+ *     if (node.save):          write joint_node_store() to flash, then node.save = false */
+#ifndef JOINT_NODE_H
+#define JOINT_NODE_H
+
+#include "../foc/joint.h"
+#include "joint_can.h"
+#include <stddef.h>
+
+/* What is kept in flash. Whole words, so that it can be written as it is. */
+typedef struct {
+    uint32_t mark;
+    uint32_t used; /* of the settings */
+    uint32_t settings[32];
+    uint32_t zero_turn;
+    joint_calibration motor;
+    uint32_t check;
+} joint_stored;
+
+typedef struct {
+    joint *joint;
+    joint_config made;  /* what the firmware was built with */
+    uint32_t number;    /* of the node, 1..127 */
+    uint32_t zero_turn; /* what the encoder says where the joint is at 0 */
+    /* The gear hides which turn the rotor is in. A joint that always wakes up in the same place
+     * can be told so once: with `wakes_at_rest` it takes `rest` as its reference. */
+    uint32_t wakes_at_rest;
+    float rest;
+    bool save; /* somebody wants joint_node_store() in flash */
+    uint8_t counter;
+    bool heard, refused, told, rested, calibrating;
+} joint_node;
+
+/* Sets up the joint as well. `stored` may be anything that lies in flash: it is taken if it is whole
+ * and its values make sense with this firmware; otherwise the joint is as it was built, without
+ * calibration. Says which. */
+bool joint_node_init(joint_node *n, joint *j, const joint_config *config, uint8_t number, const joint_stored *stored);
+/* True if `out` is to be sent. */
+bool joint_node_hear(joint_node *n, const joint_can_frame *in, joint_can_frame *out);
+/* What has to be said unasked: a new fault, once. Also takes the reference after waking up. */
+bool joint_node_speaks(joint_node *n, joint_can_frame *out);
+void joint_node_store(const joint_node *n, joint_stored *out);
+
+#endif

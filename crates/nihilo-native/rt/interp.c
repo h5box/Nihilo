@@ -245,6 +245,9 @@ static uint32_t control(nh_part *p, nh_cpu *c, int csr, nh_csr_op op, uint32_t v
 
 /* ------------------------------------------------- on behalf of translated code */
 
+/* The bytes of `how`. */
+#define NH_BYTES(how) ((int)((how) & 7))
+
 /* From c->budget to what a translated function counts with, and back. */
 static int64_t hand_out(nh_cpu *c) {
     int64_t left = (c->budget - 1) * NH_CYCLE;
@@ -270,13 +273,13 @@ NH_RARE int64_t nh_image_undo(nh_cpu *c, int64_t left, uint64_t place) {
     return NH_THERE(place);
 }
 
-/* Brings c->budget up to date for a call. False if it is used up, or if the
- * instruction cannot do what it wants to. */
-static bool begin(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, bool possible) {
+/* Brings c->budget up to date for a call. False if it is used up and no other call of the same
+ * instruction came before, or if the instruction cannot do what it wants to. */
+static bool begin(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, bool possible, bool follows) {
     take_back(c, left);
     if (possible && c->budget <= 0)
         nh_core_more(p, 0, false);
-    if (possible && c->budget > 0)
+    if (possible && (c->budget > 0 || follows))
         return true;
     c->pc = (uint32_t)place;
     c->retired -= instructions(place);
@@ -288,31 +291,34 @@ static nh_got done(nh_cpu *c, uint64_t value) {
 
 /* The functions that follow are in two parts: what happens most often calls nothing, or only once,
  * so that few registers have to be kept. */
-static NH_RARE nh_got load_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes) {
+static NH_RARE nh_got load_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how) {
     uint32_t value;
+    int bytes = NH_BYTES(how);
     bool now = !NH_ASK && NH_LEFT(left);
     if (now && known_in(c, nh_cycle(c, left), address, bytes, &value))
         return (nh_got){left, value};
-    if (!begin(p, c, left, place, aligned(address, bytes)))
+    if (!begin(p, c, left, place, aligned(address, bytes), how & NH_FOLLOWS))
         return done(c, NH_REFUSED);
     /* What lies in RAM or flash does not get here, and nobody had a turn since the model was found to
      * have said nothing. */
     return done(c, now ? ask_anew(p, c, address, bytes) : ask(p, c, address, bytes));
 }
 
-NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, int bytes) {
-    if (aligned(address, bytes) && in_flash(address))
+NH_RARE nh_got nh_image_load(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how) {
+    int bytes = NH_BYTES(how);
+    if (in_flash(address) &&
+        (aligned(address, bytes) || (how & NH_ANYWHERE && in_flash(address + (uint32_t)bytes - 1))))
         return (nh_got){left, nh_peek(nh_image_flash + (address - NH_FLASH_BASE), (uint32_t)bytes)};
     const struct nh_shown *shown = nh_shown(c, nh_access(address, bytes));
     if (!NH_ASK && NH_LEFT(left) && shown)
         return (nh_got){left, nh_show(c, shown)};
-    return load_out(p, c, left, place, address, bytes);
+    return load_out(p, c, left, place, address, how);
 }
 
 /* What a store does at c->budget, and what others have to do then. */
 static inline void put_out(nh_part *p, nh_cpu *c, uint32_t address, uint32_t how, uint32_t value) {
     c->steady = 0;
-    NH_CALL(write)(p, c, address, value, (int)(how & 0xff));
+    NH_CALL(write)(p, c, address, value, NH_BYTES(how));
     if (c->budget > 0 || how >> 8 == 0)
         return;
     uint64_t calm = (how >> 8 & 0xff) + (uint64_t)(how >> 16) * c->wait;
@@ -323,7 +329,7 @@ static inline void put_out(nh_part *p, nh_cpu *c, uint32_t address, uint32_t how
 }
 static NH_RARE nh_got store_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how,
                                 uint32_t value) {
-    bool possible = begin(p, c, left, place, aligned(address, (int)(how & 0xff)));
+    bool possible = begin(p, c, left, place, aligned(address, NH_BYTES(how)), how & NH_FOLLOWS);
     if (possible)
         put_out(p, c, address, how, value);
     return done(c, possible ? 0 : NH_REFUSED);
@@ -331,7 +337,7 @@ static NH_RARE nh_got store_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t pl
 
 NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how,
                               uint32_t value) {
-    if (!NH_LEFT(left) || !aligned(address, (int)(how & 0xff)))
+    if (!NH_LEFT(left) || !aligned(address, NH_BYTES(how)))
         return store_out(p, c, left, place, address, how, value);
     take_back(c, left);
     put_out(p, c, address, how, value);
@@ -340,7 +346,7 @@ NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t plac
 
 NH_RARE nh_got nh_image_csr(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, int csr, nh_csr_op op, uint32_t value,
                             bool write) {
-    if (!begin(p, c, left, place, true))
+    if (!begin(p, c, left, place, true, false))
         return done(c, NH_REFUSED);
     return done(c, control(p, c, csr, op, value, write));
 }

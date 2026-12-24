@@ -2,7 +2,7 @@ mod common;
 
 use common::{Dir, describe, device, devices_with, follow, placed, scatter, sentinel, write};
 use nihilo_geom::exact::{circle, intersect, rounded_rect, subtract};
-use nihilo_ir::{Design, Diags, Layer, Layout, PadKind, PartClass, Probe, TestPlan};
+use nihilo_ir::{Design, Diags, Face, Layout, PadKind, PartClass, Probe, TestPlan};
 use nihilo_mech::jig;
 use std::path::PathBuf;
 
@@ -12,7 +12,7 @@ fn plan(d: &Design, l: &Layout) -> TestPlan {
     let mut plan = TestPlan::default();
     for p in &l.placements {
         let round = |q: &&nihilo_ir::Pad| q.kind == PadKind::Tht && q.drill.is_some_and(|(a, b)| a == b);
-        let below = p.layer == Layer::Bottom;
+        let below = p.face == Face::Bottom;
         let mut add = |at_mm, from_below| {
             let name = format!("P{}", plan.probes.len() + 1);
             plan.probes.push(Probe { name, net: 0, at_mm, from_below });

@@ -1,0 +1,276 @@
+//! The engine and the reader of MJCF against MuJoCo.
+
+mod common;
+
+use common::*;
+use nihilo_motion::*;
+use serde_json::json;
+
+const ZOO: &str = include_str!("zoo.xml");
+
+/// Without its servos: they would add torques of their own.
+fn bare(xml: &str) -> String {
+    match xml.split_once("<actuator>") {
+        Some((before, _)) => format!("{before}</mujoco>"),
+        None => xml.into(),
+    }
+}
+
+/// Largest difference as a share of the largest value.
+fn apart(ours: &[f64], theirs: &[f64]) -> f64 {
+    assert_eq!(ours.len(), theirs.len());
+    let largest = theirs.iter().fold(1e-3f64, |m, x| m.max(x.abs()));
+    ours.iter().zip(theirs).fold(0.0, |m: f64, (a, b)| m.max((a - b).abs())) / largest
+}
+
+/// Accelerations of random states: positions, speeds, torques. The worst for each robot.
+fn accelerations(robots: &[(String, u64)], count: usize) -> Option<Vec<f64>> {
+    let of = |(xml, seed): &(String, u64)| {
+        let b = read(xml);
+        let mut r = Random(*seed);
+        let states: Vec<State> = (0..count).map(|_| random_state(&b, &mut r, 5.0)).collect();
+        let ask = |s: &State| json!({"what": "acceleration", "qpos": s.qpos, "qvel": s.qvel, "qfrc_applied": s.torque});
+        let ask: Vec<_> = states.iter().map(ask).collect();
+        let script: String = states.iter().map(|s| format!("{}acceleration\n", s.script)).collect();
+        (b, script, (bare(xml), json!(ask)))
+    };
+    let (ours, asked): (Vec<_>, Vec<_>) = robots.iter().map(of).map(|(b, script, ask)| ((b, script), ask)).unzip();
+    let theirs = referees(&asked)?;
+    let one = |((b, script), theirs): (&(Bodies, String), &Vec<_>)| {
+        let ours = Engine::new(b).play(script);
+        ours.iter().zip(theirs).fold(0.0, |m: f64, (a, b)| m.max(apart(a, &floats(b))))
+    };
+    Some(ours.iter().zip(&theirs).map(one).collect())
+}
+
+#[test]
+fn accelerations_of_the_so101() {
+    let Some(worst) = accelerations(&[(SO101.into(), 1)], 300) else { return };
+    let worst = worst[0];
+    println!("300 states of the SO-101: {worst:.1e}");
+    assert!(worst < 1e-9, "{worst:e}");
+}
+
+#[test]
+fn accelerations_of_everything_the_reader_knows() {
+    let Some(worst) = accelerations(&[(ZOO.into(), 2)], 300) else { return };
+    let worst = worst[0];
+    println!("300 states of the zoo: {worst:.1e}");
+    assert!(worst < 1e-9, "{worst:e}");
+}
+
+/// Trees put together at random, with 1 to 14 joints.
+fn random_tree(r: &mut Random) -> String {
+    fn body(r: &mut Random, left: &mut usize, depth: usize) -> String {
+        *left -= 1;
+        let number = *left;
+        let three = |v: [f64; 3]| format!("{} {} {}", v[0], v[1], v[2]);
+        let (at, turn) = (three(r.three(0.3)), r.turn().0.map(|x| x.to_string()).join(" "));
+        let mut out = format!("<body name=\"b{number}\" pos=\"{at}\" quat=\"{turn}\">");
+        let joints = if depth == 0 && r.pick(3) == 0 {
+            out += "<freejoint/>";
+            0
+        } else {
+            1 + r.pick(5) / 4
+        };
+        for i in 0..joints {
+            let kind = if r.pick(4) == 0 { "slide" } else { "hinge" };
+            let (axis, pos) = (three(r.three(1.0)), three(r.three(0.05)));
+            let [damping, armature, reference] = [r.range(0.0, 0.5), r.range(0.0, 0.05), r.range(-0.2, 0.2)];
+            out += &format!(
+                "<joint name=\"j{number}_{i}\" type=\"{kind}\" axis=\"{axis}\" pos=\"{pos}\" damping=\"{damping}\" armature=\"{armature}\" ref=\"{reference}\"/>"
+            );
+        }
+        let (size, at, turn) = (r.three(0.1).map(|x| (x.abs() + 0.02).to_string()).join(" "), three(r.three(0.1)), r.turn().0);
+        out += &format!("<geom type=\"box\" size=\"{size}\" pos=\"{at}\" quat=\"{}\"/>", turn.map(|x| x.to_string()).join(" "));
+        while *left > 0 && r.pick(4) > 0 {
+            out += &body(r, left, depth + 1);
+        }
+        out + "</body>"
+    }
+    let mut left = 1 + r.pick(10);
+    let mut out = String::from("<mujoco><compiler angle=\"radian\"/><worldbody>");
+    while left > 0 {
+        out += &body(r, &mut left, 0);
+    }
+    out + "</worldbody></mujoco>"
+}
+
+/// `NIHILO_SEEDS` is how many trees.
+#[test]
+fn accelerations_of_random_trees() {
+    let count: u64 = std::env::var("NIHILO_SEEDS").ok().and_then(|s| s.parse().ok()).unwrap_or(24);
+    let trees: Vec<(String, u64)> = (0..count).map(|seed| (random_tree(&mut Random(seed)), seed)).collect();
+    let Some(off) = accelerations(&trees, 20) else { return };
+    for ((xml, seed), off) in trees.iter().zip(&off) {
+        assert!(*off < 1e-9, "seed {seed}: {off:e}\n{xml}");
+    }
+    let worst = off.iter().copied().fold(0.0, f64::max);
+    println!("{count} trees: {worst:.1e}");
+}
+
+/// Positions and directions of all bodies, and of the sites.
+#[test]
+fn poses() {
+    for xml in [SO101, ZOO] {
+        let b = read(xml);
+        let states: Vec<State> = (0..50).map(|i| random_state(&b, &mut Random(100 + i), 1.0)).collect();
+        let Some(theirs) = referee(xml, json!(states.iter().map(|s| json!({"what": "poses", "qpos": s.qpos})).collect::<Vec<_>>())) else {
+            return;
+        };
+        let script: String = states.iter().map(|s| format!("{}poses\n", s.script)).collect();
+        let ours = Engine::new(&b).play(&script);
+        // Links that stand for the bodies of the file, not for one of several joints.
+        let bodies: Vec<usize> = (0..b.links.len()).filter(|&i| !b.links[i].name.contains('/')).collect();
+        for ((o, t), s) in ours.iter().zip(&theirs).zip(&states) {
+            let pose =
+                |i: usize| Pose { at: [o[7 * i], o[7 * i + 1], o[7 * i + 2]], turn: Turn(std::array::from_fn(|k| o[7 * i + 3 + k])) };
+            for (n, &i) in bodies.iter().enumerate() {
+                let origin = b.frames.iter().find(|f| f.name == format!("{}/origin", b.links[i].name)).map_or([0.0; 3], |f| f.pose.at);
+                assert!(apart(&pose(i).apply(origin), &floats(&t["at"][n])) < 1e-12);
+                // q and -q are the same direction.
+                let (a, b) = (pose(i).turn.0, floats(&t["turn"][n]));
+                let cos: f64 = a.iter().zip(&b).map(|(a, b)| a * b).sum();
+                assert!((cos.abs() - 1.0).abs() < 1e-12);
+            }
+            let sites: Vec<&Frame> = b.frames.iter().filter(|f| !f.name.ends_with("/origin")).collect();
+            for (n, f) in sites.iter().enumerate() {
+                assert!(apart(&pose(f.link.unwrap()).apply(f.pose.at), &floats(&t["sites"][n])) < 1e-12);
+            }
+            // The same in Rust, but for what flies.
+            if !b.links.iter().any(|l| l.joint == Joint::Free) {
+                let mut q = s.qpos.iter();
+                let angles: Vec<f64> = b.links.iter().map(|l| l.joint.axis().map_or(0.0, |_| *q.next().unwrap())).collect();
+                for (i, p) in b.poses(&angles).iter().enumerate() {
+                    assert!(apart(&p.at, &pose(i).at) < 1e-12);
+                }
+            }
+        }
+    }
+}
+
+/// Forces on a body and a mass hung on it.
+#[test]
+fn pushed_and_loaded() {
+    let b = read(SO101);
+    let hand = b.link("gripper").unwrap();
+    let mut r = Random(7);
+    let mut s = random_state(&b, &mut r, 3.0);
+    let (force, moment) = (r.three(5.0), r.three(1.0));
+    let list = |v: &[f64]| v.iter().map(f64::to_string).collect::<Vec<_>>().join(" ");
+    let push = [force, moment].concat();
+    let ask = json!([{"what": "acceleration", "qpos": s.qpos, "qvel": s.qvel, "qfrc_applied": s.torque, "push": {"gripper": push}}]);
+    let Some(theirs) = referee(&bare(SO101), ask) else { return };
+    // MuJoCo pushes at the centre of mass.
+    let centre = b.links[hand].mass.centre;
+    s.script += &format!("push {hand} {} {} {}\nacceleration\n", list(&force), list(&centre), list(&moment));
+    let ours = Engine::new(&b).play(&s.script);
+    assert!(apart(&ours[0], &floats(&theirs[0])) < 1e-9);
+
+    let hung = SO101.replace(
+        "<body name=\"moving_jaw_so101_v1\"",
+        "<body name=\"load\" pos=\"0.01 0.02 -0.09\"><inertial pos=\"0 0 0\" mass=\"0.4\" diaginertia=\"1e-15 1e-15 1e-15\"/></body><body name=\"moving_jaw_so101_v1\"",
+    );
+    let s = random_state(&b, &mut r, 3.0);
+    let ask = json!([{"what": "acceleration", "qpos": s.qpos, "qvel": s.qvel, "qfrc_applied": s.torque}]);
+    let theirs = referee(&bare(&hung), ask).unwrap();
+    let ours = Engine::new(&b).play(&format!("{}load {hand} 0.4 0.01 0.02 -0.09\nacceleration\n", s.script));
+    assert!(apart(&ours[0], &floats(&theirs[0])) < 1e-9);
+}
+
+/// Without friction and stops a step is the same as MuJoCo's own semi-implicit one.
+#[test]
+fn a_step_is_the_step_of_mujoco() {
+    // MuJoCo takes a spring at the beginning of the step, the engine at its end.
+    let xml = ZOO.replace("<option ", "<option integrator=\"Euler\" ").replace("range=\"-90 90\"", "").replace("stiffness=\"1.5\"", "");
+    let mut b = read(&xml);
+    for l in &mut b.links {
+        if let Some(a) = l.joint.axis_mut() {
+            // In MuJoCo a servo is no part of the torques applied.
+            a.motor.iter_mut().for_each(|m| m.servo = None);
+        }
+    }
+    let s = random_state(&b, &mut Random(3), 2.0);
+    let ask = json!([{"what": "path", "qpos": s.qpos, "qvel": s.qvel, "qfrc_applied": s.torque, "step": 1e-3, "every": 100, "points": 2}]);
+    let Some(theirs) = referee(&bare(&xml), ask) else { return };
+    let ours = Engine::new(&b).play(&format!("{}step 100 1e-3\nangles\nstep 100 1e-3\nangles\nunsolved\n", s.script));
+    for (o, t) in ours.iter().zip(theirs[0].as_array().unwrap()) {
+        let mut q = floats(t).into_iter();
+        for (l, angle) in b.links.iter().zip(o) {
+            match l.joint {
+                Joint::Fixed => {}
+                Joint::Free => q.by_ref().take(7).for_each(drop),
+                _ => {
+                    let t = q.next().unwrap();
+                    assert!((t - angle).abs() < 1e-7, "{} {t} {angle}", l.name);
+                }
+            }
+        }
+    }
+    assert_eq!(ours[2], [0.0]);
+}
+
+/// The whole arm for a second: servos of limited torque swing it, dry friction brakes it, two joints
+/// run into their stops.
+#[test]
+fn a_second_of_the_so101_with_friction_and_stops() {
+    let b = read(SO101);
+    let mut script = String::new();
+    let mut cases = Vec::new();
+    let mut r = Random(11);
+    let axes: Vec<(usize, Axis)> = b.axes().map(|(i, a)| (i, a.clone())).collect();
+    for case in 0..6 {
+        let mut qpos = Vec::new();
+        let mut ctrl = Vec::new();
+        script += "start\n";
+        for (n, (i, a)) in axes.iter().enumerate() {
+            let (low, high) = a.range.unwrap();
+            let q = r.range(low, high);
+            // MuJoCo keeps the command within the range; the first two are thrown at the stops.
+            let to = if case % 2 == 1 && n < 2 { q } else { r.range(low, high) };
+            let speed = if case % 2 == 1 && n < 2 { 6.0 } else { 0.0 };
+            script += &format!("place {i} {q} {speed}\nservo {i} 998.22 2.731 {to} 2.94\n");
+            qpos.push(q);
+            ctrl.push((to, speed));
+        }
+        let (to, speed): (Vec<f64>, Vec<f64>) = ctrl.into_iter().unzip();
+        cases.push(json!({"what": "path", "qpos": qpos, "qvel": speed, "ctrl": to, "step": 2e-5, "every": 2500, "points": 20, "stops": [0.00005, 6.0]}));
+        script += &"step 2500 2e-5\nangles\n".repeat(20);
+        script += "unsolved\n";
+    }
+    let Some(theirs) = referee(SO101, json!(cases)) else { return };
+    let ours = Engine::new(&b).play(&script);
+    let mut worst = 0f64;
+    for (o, t) in ours.chunks(21).zip(&theirs) {
+        assert_eq!(o[20], [0.0]);
+        for (at, (o, t)) in o.iter().zip(t.as_array().unwrap()).enumerate() {
+            for ((i, a), t) in axes.iter().zip(floats(t)) {
+                let off = (o[*i] - t).abs() / DEGREE;
+                worst = worst.max(off);
+                assert!(off < 0.1, "{} after {} ms: {} and {t}", a.name, 50 * (at + 1), o[*i]);
+            }
+        }
+    }
+    println!("6 seconds of the SO-101: {worst:.4} degrees");
+}
+
+/// Falls against its stops without any motor: friction and stops alone.
+#[test]
+fn a_second_of_falling() {
+    let b = read(SO101);
+    let s: Vec<f64> = vec![0.5, -0.4, 0.7, 0.2, -0.3, 0.6];
+    let axes: Vec<usize> = b.axes().map(|(i, _)| i).collect();
+    // Friction of the original would hold it.
+    let weak = |xml: &str| xml.replace("damping=\"0.60\" frictionloss=\"0.052\"", "damping=\"0.02\" frictionloss=\"0.02\"");
+    let ask = json!([{"what": "path", "qpos": s, "step": 2e-5, "every": 2500, "points": 20, "stops": [0.0002, 6.0]}]);
+    let Some(theirs) = referee(&bare(&weak(SO101)), ask) else { return };
+    let mut script: String = axes.iter().zip(&s).map(|(i, q)| format!("place {i} {q} 0\n")).collect();
+    script += &"step 500 1e-4\nangles\n".repeat(20);
+    let ours = Engine::new(&read(&weak(SO101))).play(&script);
+    let mut worst = 0f64;
+    for (o, t) in ours.iter().zip(theirs[0].as_array().unwrap()) {
+        worst = axes.iter().zip(floats(t)).fold(worst, |w, (i, t)| w.max((o[*i] - t).abs() / DEGREE));
+    }
+    println!("a second of falling: {worst:.4} degrees");
+    assert!(worst < 0.1, "{worst}");
+}

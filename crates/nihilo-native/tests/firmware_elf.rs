@@ -91,6 +91,6 @@ fn refuses_other_files() {
     assert_eq!(changed(1, b'e'), "this is no ELF file");
     // 64 bits; most significant byte first; x86-64; an object
     for (at, value) in [(4, 2), (5, 2), (18, 62), (16, 1)] {
-        assert_eq!(changed(at, value), "this is no program for RV32");
+        assert_eq!(changed(at, value), "this is no program for RV32 or Arm");
     }
 }

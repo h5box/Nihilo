@@ -340,8 +340,10 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
                     continue;
                 }
                 for (k, port) in d.ports.iter().enumerate() {
-                    let all_on = port.roles.iter().all(|(_, pin)| p.pins[*pin].is_some_and(|n| on.iter().any(|(_, m)| *m == n)));
-                    if port.interface == r.interface && all_on {
+                    // A line that the function does not have, such as the one that selects, is no part of the bus.
+                    let shared = || port.roles.iter().filter(|(role, _)| on.iter().any(|(r, _)| r == role));
+                    let all_on = shared().all(|(_, pin)| p.pins[*pin].is_some_and(|n| on.iter().any(|(_, m)| *m == n)));
+                    if port.interface == r.interface && shared().next().is_some() && all_on {
                         members.push((id, k));
                     }
                 }

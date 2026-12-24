@@ -31,7 +31,7 @@ pub use project::{
     Project, replace_file,
 };
 pub use read::{closest, distance};
-pub use registry::{Package, Registry, read_file};
+pub use registry::{Package, Registry, TESTS, read_file};
 
 use nihilo_ir::{Design, Diag, Diags};
 use std::collections::BTreeMap;

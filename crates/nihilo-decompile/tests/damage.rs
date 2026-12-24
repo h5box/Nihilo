@@ -9,7 +9,7 @@ use common::devices::{design, source};
 use common::factory::{Labels, PLAIN, Style, files};
 use common::layout::{Dice, Wish, lay_out};
 use nihilo_decompile::{Recovered, decompile};
-use nihilo_ir::{Design, Diags, Layer, Layout, Track};
+use nihilo_ir::{Copper, Design, Diags, Face, Layout, Track};
 use nihilo_lang::Registry;
 use std::time::Duration;
 
@@ -70,9 +70,9 @@ fn a_missing_track() {
 #[test]
 fn a_short() {
     let (old, mut layout) = board(1);
-    let ends: Vec<_> = common::layout::contacts(&old, &layout).into_iter().filter(|c| c.layer != Some(Layer::Bottom)).collect();
+    let ends: Vec<_> = common::layout::contacts(&old, &layout).into_iter().filter(|c| c.layer != Some(Face::Bottom)).collect();
     let (a, b) = (&ends[0], ends.iter().find(|c| c.net != ends[0].net && c.net.is_some()).unwrap());
-    layout.tracks.push(Track { net: a.net.unwrap(), layer: Layer::Top, width_mm: 0.15, from: a.at, to: b.at });
+    layout.tracks.push(Track { net: a.net.unwrap(), layer: Copper(0), width_mm: 0.15, from: a.at, to: b.at });
     let found = read(&files(&old, &layout, &PLAIN)).unwrap();
     assert!(codes(&found.notes).contains(&"D009"), "{:?}", found.notes);
     assert!(changed(&old, &layout, &found).is_some());
