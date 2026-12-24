@@ -847,7 +847,7 @@ fn what_an_instrument_is_never_told() {
     let r = attack(&p, &d, &["stimulus load.amps at 5mA"]);
     assert_eq!(r.attacks.len(), 1);
     let r = attack(&p, &d, &["stimulus"]);
-    let notes: Vec<&Diag> = r.attacks.iter().flat_map(|a| &a.findings).filter(|f| f.code == "R015").collect();
+    let notes: Vec<&Diag> = r.attacks.iter().flat_map(|a| &a.findings).filter(|f| f.code == "R018").collect();
     assert_eq!(notes.len(), 1);
     assert_eq!(notes[0].data["stimuli"], serde_json::json!(["load.shorted"]));
     let options = RedteamOptions { seed: 1, only: vec!["short".into()] };

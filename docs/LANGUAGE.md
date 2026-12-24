@@ -1103,7 +1103,7 @@ end of a cable, or holds a button there. Afterwards the device has to work again
 
 `instrument` is what an instrument of the harness is told, such as the current of an electronic load. How
 far it goes says nothing about the world: the red team turns it between the values that the scenarios
-set, and where none sets it `R015` names it.
+set, and where none sets it `R018` names it.
 
 `bench` is what there is where finished boards are tested, for somebody may hold a light sensor
 into the dark at home, but in a factory it lies under a lamp:

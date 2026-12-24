@@ -1,7 +1,7 @@
 //! `nihilo solids`: the parts of the source that carry load.
 
 use crate::check::checked;
-use crate::stages::laid_out;
+use crate::stages::{currents_of, laid_out};
 use crate::{Context, Done, Outcome, pieces};
 use nihilo_fab::{LayoutOptions, OwnSolid};
 use nihilo_ir::assembly::{AssemblySpec, Step};
@@ -391,7 +391,7 @@ impl Solids {
         let mut reach = Vec::new();
         if let Some(d) = compiled.design.as_ref().filter(|_| pieces::has_device(&compiled.assemblies) && !diags.has_errors()) {
             // As `fab` lays it out unless it is told otherwise.
-            match laid_out(&project, d, &LayoutOptions::default(), &mut ctx.watch()) {
+            match laid_out(&project, d, &currents_of(&project).unwrap_or_default(), &LayoutOptions::default(), &mut ctx.watch()) {
                 Ok(layout) => {
                     let enclosure = pieces::enclosure(d, &layout, &mut diags);
                     let there = pieces::Placed { design: d, layout: &layout, enclosure: enclosure.as_ref() };

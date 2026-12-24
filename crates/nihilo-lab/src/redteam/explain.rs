@@ -125,7 +125,7 @@ pub fn unasked(surface: &Surface) -> Option<Diag> {
     let names = &surface.unasked;
     let text = format!("not turned, because no scenario does: {}", names.join(", "));
     let help = "set it in a scenario if the device has to live with it: it is then turned as far as scenarios turn it";
-    (!names.is_empty()).then(|| Diag::note("R015", text).help(help).data(json!({ "stimuli": names })))
+    (!names.is_empty()).then(|| Diag::note("R018", text).help(help).data(json!({ "stimuli": names })))
 }
 
 /// Findings about the work of the device.

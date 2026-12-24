@@ -1857,6 +1857,13 @@ All wires of a cable were open for 10 ms, as a plug is that somebody hits, and w
 from 100 ms later on does not come true. A device that lost its supply has to start again by itself, one that lost its
 partner has to listen again, and whoever commands them has to notice that they begin anew.
 
+### R018 - What no scenario asks for
+
+An instrument of the harness, such as `BenchLoad`, can do more than anybody wants of the device: draw
+100 A, short its output. The attacks turn a stimulus that its package calls `instrument` only as far as
+the scenarios of the source do, and one that no scenario sets not at all. It is named here. If the
+device has to live with it, a short circuit of its output for instance, say so in a scenario.
+
 ## Records of real devices
 
 `nihilo replay FILE` plays what the black box of a device has written (`firmware/black-box`) to the
@@ -1959,13 +1966,6 @@ gives, `rating { theta-ja 60C/W }`.
 A motor, a servo or a part that tells its temperature is in the device, and nothing says what must
 hold even when a part of it is broken. It is a note: not every motor can hurt somebody. One line of
 `safety { .. }` answers it.
-
-### R015 - What no scenario asks for
-
-An instrument of the harness, such as `BenchLoad`, can do more than anybody wants of the device: draw
-100 A, short its output. The attacks turn a stimulus that its package calls `instrument` only as far as
-the scenarios of the source do, and one that no scenario sets not at all. It is named here. If the
-device has to live with it, a short circuit of its output for instance, say so in a scenario.
 
 ## Production test
 
