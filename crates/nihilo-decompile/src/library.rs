@@ -226,11 +226,16 @@ impl Library {
             let size = values::size_code(&l.footprint);
             let fits_size = |r: &Row| size.is_none() || values::size_code(r.get("footprint")).is_none_or(|s| Some(s) == size);
             for (i, r) in t.rows.iter().enumerate().filter(|(_, r)| fits_size(r)) {
+                // What holds for all rows stands beside the table.
+                let volts = cell(r, "volts").or(t.def.ratings.volts);
+                let fits = |have: Option<f64>, want: Option<f64>, enough: fn(f64, f64) -> bool| match (want, have) {
+                    (Some(want), Some(have)) => enough(have, want),
+                    _ => true,
+                };
                 let value = values::loose(r.get("value")).zip(wanted.value).is_some_and(|(a, b)| values::equal(a, b));
                 if value
-                    // Where all pieces bear the same, the part says it and not each line.
-                    && wanted.volts.zip(cell(r, "volts").or(t.def.ratings.volts)).is_none_or(|(want, have)| have >= want)
-                    && wanted.tolerance.zip(cell(r, "tolerance")).is_none_or(|(want, have)| have <= want)
+                    && fits(volts, wanted.volts, |have, want| have >= want)
+                    && fits(cell(r, "tolerance"), wanted.tolerance, |have, want| have <= want)
                 {
                     out.push(Candidate { ty, row: Some(i), certain: false });
                 }

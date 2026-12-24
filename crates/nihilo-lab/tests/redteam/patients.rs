@@ -45,6 +45,13 @@ const PATIENTS: &[Patient] = &[
         about: "T=23.0",
     },
     Patient {
+        weakness: "hangs when it gets hot after somebody has pressed its button, and neither alone does it",
+        attack: "second-blow sw pressed, then 50C for a while",
+        case: firmware(&["TELLS_OF_ONE_TROUBLE"]),
+        code: "R004",
+        about: "T=23.0",
+    },
+    Patient {
         weakness: "no clamp at the connector",
         attack: "esd +8kV on link.P3 at rest",
         case: hardware(&[("link.P3 -- trx: Smf5v0a -- GND", "")]),

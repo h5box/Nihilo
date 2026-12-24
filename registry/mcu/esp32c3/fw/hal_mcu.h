@@ -62,8 +62,8 @@
  * Let a program wait until the computer has said something, and not for a time.
  *
  * Variables in the section `.noinit` keep what they hold over a reset, but not over a loss of the supply. The
- * linker keeps them below 0x3fcde400: on a real chip of revision 0.4 the program in the ROM used what is above. A
- * second loader, which there is none of here, would take what is above 0x3fccae00.
+ * linker keeps them below 0x3fccae00: what is above belongs to the program in the ROM when it loads over a cable. On
+ * a real chip of revision 0.4 that started from its flash it used what is above 0x3fcde400.
  *
  * Reset: the pin EN switches the chip off and on, so hal_reset_reason() calls that
  * HAL_RESET_POWER. HAL_RESET_PIN means that a computer has asked for it through the USB port.

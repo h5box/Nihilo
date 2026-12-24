@@ -1,0 +1,14 @@
+// C004 C006
+// A bus of 24 V at an input that bears 18 V.
+use passive
+use power/ams1117-umw
+
+device Wrong {
+    net BUS 24V
+    net OUT 1.8V
+    net GND ground
+    u: UmwAms1117_18
+    u.VIN -- BUS
+    u.GROUND -- GND
+    u.VOUT -- OUT -- r: Res(1k) -- GND
+}

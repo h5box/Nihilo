@@ -1,0 +1,51 @@
+package "1.0.0"
+brief "What the module is tried with"
+
+// Values that no catalog here has.
+part BenchOhms {
+    class harness
+    brief "Resistor"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param ohms resistance
+    model { resistor r A B ohms ohms }
+}
+
+part BenchFarads {
+    class harness
+    brief "Capacitor without losses"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param farads capacitance
+    model { capacitor c A B farads farads }
+}
+
+part BenchMotor {
+    class harness
+    brief "Pushes current into the output"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    stimulus amps 0A 0A..5A "current out of P"
+    model {
+        supply volts INNER N volts 40V ohms 1mohm
+        load push INNER P amps amps volts_min 0.1V
+    }
+}
+
+// What lies between A and B, wherever both of them float, stands at OUT against GND.
+part BenchMeter {
+    class harness
+    brief "Voltmeter"
+    pin 1 A passive
+    pin 2 B passive
+    pin 3 OUT passive
+    pin 4 GND ground
+    model {
+        supply above TOP GND volts 100V ohms 1mohm
+        supply below LOW GND volts -100V ohms 1mohm
+        sense meter A B OUT GND TOP LOW gain 1 gbw 100kHz
+    }
+}

@@ -1,0 +1,56 @@
+// What a small processor writes, and what a person reads.
+use mcu/ch32v003
+use display/oled-096
+use power/usb-c-3v3
+use world/usb-host
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    oled: Oled096
+    oled.VCC -- V3
+    oled.GND -- GND
+    mcu.i2c(bus) -- oled.i2c
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+    }
+    board {
+        size 40mm x 50mm
+        place usb.j edge bottom
+    }
+    limits { quantity 100 }
+}
+
+scenario weighs for 1600ms {
+    expect oled "500 g" by 450ms
+    expect oled "net  21.5°C {ok}" by 450ms
+    expect oled "M@~8" by 450ms
+    expect oled "502 g" by 800ms
+    expect oled never "500 g" from 750ms
+    // Off from 800 ms on, and lit again 100 ms after it was told to.
+    expect oled never "g" from 950ms
+    // The edge cuts off one empty pixel of the 2.
+    expect oled "Jar 7/2" from 1400ms to 1500ms
+    expect oled never "M" from 950ms
+}
+
+// Whenever one begins to look.
+scenario goes_on for 4s {
+    expect oled "500 g" by 3.8s
+    expect oled "502 g" by 3.8s
+    expect oled "Jar 7/2" by 3.8s
+    expect oled never "501"
+}

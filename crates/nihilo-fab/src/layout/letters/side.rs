@@ -1,7 +1,7 @@
 //! One side of the board as somebody sees it who looks for room for a text.
 
 use nihilo_geom::place::{self, outline};
-use nihilo_geom::surface::{INK_GAP_MM, ink, openings};
+use nihilo_geom::surface::{INK_GAP_MM, ink, unprintable};
 use nihilo_geom::{Point, Rect, Shape};
 use nihilo_ir::*;
 
@@ -100,7 +100,8 @@ impl Names<'_> {
 
 pub struct Side {
     inside: Shape,
-    /// Openings of the mask, dots and lines of parts: nothing is printed there.
+    /// Openings of the mask, what is missing of the board, dots and lines of parts: nothing is
+    /// printed there.
     taken: Vec<Thing>,
     screws: Vec<Thing>,
     vias: Vec<Thing>,
@@ -111,7 +112,7 @@ pub struct Side {
 impl Side {
     pub fn new(d: &Design, l: &Layout, layer: Face) -> Side {
         let bare = Layout { texts: Vec::new(), ..l.clone() };
-        let open = openings(d, l, layer).into_iter().map(|o| Thing::new(o.shape));
+        let open = unprintable(d, l, layer).into_iter().map(|o| Thing::new(o.shape));
         let marks = ink(d, &bare, layer).into_iter().map(|i| Thing::new(i.shape()));
         let seen = l.placements.iter().filter(|p| p.face == layer).map(|p| Seen::new(d, p)).collect();
         let screws = d.board.holes.iter().map(|h| Thing::new(Shape::disc((h.x_mm, h.y_mm), h.keepout_mm)));

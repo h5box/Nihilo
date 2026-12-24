@@ -1,0 +1,68 @@
+package "1.0.0"
+brief "Current into a base, and at the collector either a voltage or a current"
+
+part NpnTester {
+    class harness
+    brief "For a transistor whose emitter is at ground"
+    pin 1 V passive
+    pin 2 GND ground
+    pin 3 B passive
+    pin 4 C passive
+    stimulus base 0A 0A..1A "into the base"
+    stimulus amps 0A 0A..2A "into the collector"
+    stimulus volts 0V 0V..20V "at the collector instead"
+    stimulus held 0 0..1 "1: the volts and not the amps"
+    model {
+        load into_base V B amps base
+        load into_collector V C amps amps
+        supply level m GND volts volts ohms 0.001
+        switch hold m C closed held ron 0.001
+    }
+}
+
+part PnpTester {
+    class harness
+    brief "For a transistor whose emitter is at E, 10 V above ground whatever flows"
+    pin 1 E passive
+    pin 2 GND ground
+    pin 3 B passive
+    pin 4 C passive
+    stimulus base 0A 0A..1A "out of the base"
+    stimulus amps 0A 0A..2A "out of the collector"
+    stimulus volts 0V 0V..20V "below the emitter at the collector instead"
+    stimulus held 0 0..1 "1: the volts and not the amps"
+    model {
+        supply own E GND volts 10V ohms 0.00001
+        load from_base B GND amps base
+        load from_collector C GND amps amps
+        supply level E m volts volts ohms 0.001
+        switch hold m C closed held ron 0.001
+    }
+}
+
+part Ammeter {
+    class harness
+    brief "What flows through it"
+    pin 1 P passive
+    pin 2 M passive
+    model { resistor r P M ohms 1mohm }
+}
+
+part Lamp {
+    class harness
+    brief "100 mA at 12 V"
+    pin 1 P passive
+    pin 2 M passive
+    model { resistor r P M ohms 120ohm }
+}
+
+part Coil {
+    class harness
+    brief "A relay for 12 V and 50 mA"
+    pin 1 P passive
+    pin 2 M passive
+    model {
+        resistor winding P m ohms 240ohm
+        inductor coil m M henries 200mH
+    }
+}

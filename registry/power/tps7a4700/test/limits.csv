@@ -1,0 +1,24 @@
+# TI TPS7A4700, SBVS204F, September 2014
+part,what,pin,low,high,page
+Tps7a4700,absolute,OUT_A,-0.4V,36V,5
+Tps7a4700,absolute,SENSE,-0.4V,36V,5
+Tps7a4700,absolute,P6V4_2,-0.4V,36V,5
+Tps7a4700,absolute,P6V4_1,-0.4V,36V,5
+Tps7a4700,absolute,P3V2,-0.4V,36V,5
+Tps7a4700,absolute,P1V6,-0.4V,36V,5
+Tps7a4700,absolute,P0V8,-0.4V,36V,5
+Tps7a4700,absolute,P0V4,-0.4V,36V,5
+Tps7a4700,absolute,P0V2,-0.4V,36V,5
+Tps7a4700,absolute,P0V1,-0.4V,36V,5
+Tps7a4700,absolute,EN,-0.4V,36V,5
+Tps7a4700,absolute,NR,-0.4V,36V,5
+Tps7a4700,absolute,IN_A,-0.4V,36V,5
+Tps7a4700,absolute,IN_B,-0.4V,36V,5
+Tps7a4700,absolute,OUT_B,-0.4V,36V,5
+Tps7a4700,over-supply,EN,,0.4V,5
+Tps7a4700,operating,IN_A,3V,35V,6
+Tps7a4700,operating,IN_B,3V,35V,6
+Tps7a4700,amps,,,1A,6
+Tps7a4700,theta-ja,,,32.5C/W,6
+Tps7a4700,junction,,-40C,125C,5
+Tps7a4700,esd-hbm,,,1kV,6

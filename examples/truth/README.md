@@ -31,6 +31,7 @@ unplug it and plug it in again.
 | `cost`, `cost-more` | what short sequences of instructions take | `cost-*` |
 | `fifth` | when a UART begins to listen: a start bit that is already there, an answer that follows at once | `fifth-*` |
 | `asleep` | what the computer does with the port while it has the device disabled or sleeps, and whether the driver takes that for giving up | - |
+| `box` | the black box of `firmware/black-box`: pressed twice, hung until the watchdog bites, read out. `nihilo replay FILE` in its directory plays what stands from `@box` to `@end` | `box-*` |
 | `store` | what the controller of the flash does while a sector is erased or a page written | `store-*` |
 | `store-many` | whether 80 blocks written one after the other are all kept | `store-*` |
 | `speed` | every way to read the flash, and how fast it is. **The simulation refuses most of them**: it knows those that our own start-up code uses | `flash-reading-*` |

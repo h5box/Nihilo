@@ -1,0 +1,109 @@
+package "1.0.0"
+brief "What the board of the KRC actuator needs beyond the registry"
+
+// The board carries the DRV8323RS: this chip and a buck converter. drv8323.c is that of the registry; the test
+// puts it here. All three gates may charge with 1 A at once.
+part Drv8323s {
+    class harness
+    brief "TI DRV8323S, set over SPI, three shunt amplifiers"
+
+    // 100 kohm to ground inside: 7.5.
+    cell logic { vih 1.5V; vil 0.8V; absolute -0.3V..5.75V }
+    pin 1 CPL passive required
+    pin 2 CPH passive required
+    pin 3 VCP power-out operating 4V..80V required
+    pin 4 VM power-in operating 6V..60V absolute -0.3V..65V
+    pin 5 VDRAIN analog absolute -0.3V..65V required
+    pin 6 GHA passive absolute -5V..80V max 25mA
+    pin 7 SHA analog absolute -5V..70V
+    pin 8 GLA passive absolute -0.5V..13.5V max 25mA
+    pin 9 SPA analog absolute -1V..1V required
+    pin 10 SNA analog absolute -1V..1V required
+    pin 11 SNB analog absolute -1V..1V required
+    pin 12 SPB analog absolute -1V..1V required
+    pin 13 GLB passive absolute -0.5V..13.5V max 25mA
+    pin 14 SHB analog absolute -5V..70V
+    pin 15 GHB passive absolute -5V..80V max 25mA
+    pin 16 GHC passive absolute -5V..80V max 25mA
+    pin 17 SHC analog absolute -5V..70V
+    pin 18 GLC passive absolute -0.5V..13.5V max 25mA
+    pin 19 SPC analog absolute -1V..1V required
+    pin 20 SNC analog absolute -1V..1V required
+    pin 21 SOC analog max 5mA
+    pin 22 SOB analog max 5mA
+    pin 23 SOA analog max 5mA
+    pin 24 VREF power-in operating 3V..5.5V absolute -0.3V..5.75V
+    pin 25 nFAULT open-drain supply DVDD drive 20ohm absolute -0.3V..5.75V operating 0V..5.5V max 5mA
+    pin 26 SDO open-drain supply DVDD drive 20ohm absolute -0.3V..5.75V
+    pin 27 SDI input cell logic
+    pin 28 SCLK input cell logic
+    pin 29 NSCS input cell logic
+    pin 30 ENABLE input cell logic required operating 0V..5.5V
+    pin 31 CAL input cell logic operating 0V..5.5V
+    pin 32 AGND ground
+    pin 33 DVDD power-out operating 3V..3.6V max 30mA absolute -0.3V..3.8V
+    pin 34 INHA input cell logic operating 0V..5.5V
+    pin 35 INLA input cell logic operating 0V..5.5V
+    pin 36 INHB input cell logic operating 0V..5.5V
+    pin 37 INLB input cell logic operating 0V..5.5V
+    pin 38 INHC input cell logic operating 0V..5.5V
+    pin 39 INLC input cell logic operating 0V..5.5V
+    pin 40 PGND ground
+    pin PAD EP ground
+    port spi SPI { sck SCLK; mosi SDI; miso SDO; cs NSCS; max 10MHz }
+
+    model {
+        supply on enabled AGND volts 0V ohms 1k
+        ldo logic_rail VM DVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 60mA en_volts 2V out_ohms 0.5ohm soft_start 100us
+        ldo low_rail VM vgls PGND enabled volts 11V dropout_ohms 0.5ohm limit 4A dropout_volts 1V en_volts 2V soft_start 100us
+        supply pump VCP VM volts 0V ohms 100ohm
+        load ha_up VCP GHA amps 0 volts_min 0.1V
+        load ha_down GHA SHA amps 0 volts_min 0.1V
+        load la_up vgls GLA amps 0 volts_min 0.1V
+        load la_down GLA PGND amps 0 volts_min 0.1V
+        resistor ha_off GHA SHA ohms 480k
+        resistor la_off GLA PGND ohms 150k
+        diode ha_clamp SHA GHA is 1e-14A rs 0.5ohm bv 16.5V
+        supply so_a SOA AGND volts 0V ohms 10ohm
+        load hb_up VCP GHB amps 0 volts_min 0.1V
+        load hb_down GHB SHB amps 0 volts_min 0.1V
+        load lb_up vgls GLB amps 0 volts_min 0.1V
+        load lb_down GLB PGND amps 0 volts_min 0.1V
+        resistor hb_off GHB SHB ohms 480k
+        resistor lb_off GLB PGND ohms 150k
+        diode hb_clamp SHB GHB is 1e-14A rs 0.5ohm bv 16.5V
+        supply so_b SOB AGND volts 0V ohms 10ohm
+        load hc_up VCP GHC amps 0 volts_min 0.1V
+        load hc_down GHC SHC amps 0 volts_min 0.1V
+        load lc_up vgls GLC amps 0 volts_min 0.1V
+        load lc_down GLC PGND amps 0 volts_min 0.1V
+        resistor hc_off GHC SHC ohms 480k
+        resistor lc_off GLC PGND ohms 150k
+        diode hc_clamp SHC GHC is 1e-14A rs 0.5ohm bv 16.5V
+        supply so_c SOC AGND volts 0V ohms 10ohm
+    }
+    behavior "drv8323.c" { symbol drv8323; supply VM on 4V off 3.5V }
+}
+
+// A machine tool that holds the shaft, or turns it, however hard the motor pushes.
+part Brake {
+    class harness
+    brief "Holds a shaft and measures the torque"
+    pin 1 SHAFT passive
+    pin 2 TORQUE passive
+    pin 3 GND ground
+    port shaft SHAFT { shaft SHAFT }
+    stimulus drives 0 0..1 "held; otherwise free"
+    // 1 V is 0.1 Nm that the motor pushes with.
+    model { supply torque TORQUE GND volts 0V ohms 1ohm }
+    behavior "brake.c" { symbol brake_model }
+}
+
+part Shunt {
+    class harness
+    through A B
+    brief "1 mohm"
+    pin 1 A passive
+    pin 2 B passive
+    model { resistor r A B ohms 1mohm }
+}

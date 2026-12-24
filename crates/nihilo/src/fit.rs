@@ -5,7 +5,8 @@ use nihilo_ir::{Diag, Diags};
 use nihilo_motion::identify::{Known, REPLAY, Record, Shown, identify};
 use nihilo_motion::reduced::REDUCED;
 use nihilo_motion::{Bodies, ENGINE, MATH, mjcf, urdf};
-use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
+use nihilo_native::Host;
+use nihilo_native::cc::{Cc, Key};
 use serde_json::json;
 use std::fmt::Write as _;
 use std::io::{Read as _, Write as _};
@@ -79,10 +80,11 @@ fn program(b: &Bodies, cache: &Path) -> Result<PathBuf, Diags> {
     let cc = Cc::new(cache)?;
     let files = ENGINE.iter().chain(MATH).chain(REDUCED).chain([&REPLAY]).map(|(name, text)| (*name, text.to_string()));
     let at = cc.directory(files.chain([("machine.c", b.table("machine"))]))?;
-    let flags: Vec<&str> = HOST_FLAGS.to_vec();
+    let host = Host::here();
+    let flags = host.flags(&cc)?;
     let units = ["nh_bodies.c", "nh_math.c", "nh_reduced.c", "replay.c", "machine.c"].map(|f| (at.join(f), flags.clone()));
     let objects: Vec<PathBuf> = cc.objects(&units, Key::Path)?.into_iter().map(|b| b.path).collect();
-    cc.link(&objects, &["-O2", "-fuse-ld=lld", "-lm"], "exe")
+    host.link(&cc, &objects)
 }
 
 /// `None` if it failed or nobody waits any more.
@@ -131,6 +133,7 @@ fn table(joints: &[Shown]) -> String {
             line("resistance", show(r, 1.0), "ohm");
             line("constant", show(k, 1.0), "Nm/A at the joint");
         }
+        line("gear loses", j.loss.map_or("nothing that is seen".into(), |k| show(k, 100.0)), if j.loss.is_some() { "%" } else { "" });
         for (what, limit, unit) in
             [("speed", j.rate, "rad/s"), ("acceleration", j.change, "rad/s2"), ("torque", j.most, "Nm of the loop at rest")]
         {

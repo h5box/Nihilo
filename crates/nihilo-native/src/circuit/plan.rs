@@ -61,7 +61,16 @@ pub struct Cluster {
     /// Several voltages that have one together: those of its nets, and those inside its
     /// capacitors if these have series resistance. 0 for every other cluster.
     pub states: usize,
+    /// It is solved, and has come to rest, when no voltage in it moves by more, V.
+    pub still: f64,
 }
+
+/// `NH_STILL` in `rt/circuit_tables.h`.
+pub const STILL: f64 = 10e-6;
+/// Less than this share of what a pin tells apart, and never less than so much, V: of a net at 10 V
+/// a number has 15 digits.
+const UNTOLD: f64 = 0.1;
+const FINEST: f64 = 1e-9;
 
 impl Cluster {
     pub fn positions(&self) -> usize {
@@ -296,6 +305,10 @@ impl<'d> Plan<'d> {
         self.home[n]
     }
     /// Supply nodes: the free nodes of cluster 0.
+    /// Of a node that is not held: that of ground is none.
+    pub fn home_of(&self, n: NodeId) -> Option<usize> {
+        self.home[n].map(|(k, _)| k)
+    }
     pub fn is_supply(&self, n: NodeId) -> bool {
         matches!(self.home[n], Some((0, _)))
     }
@@ -957,6 +970,17 @@ impl<'d> Plan<'d> {
         for k in 0..self.clusters.len() {
             self.clusters[k].simple = self.is_simple(k);
             self.clusters[k].states = if self.is_straight(k) { self.states(k) } else { 0 };
+            self.clusters[k].still = STILL;
+        }
+        // Whoever reads microvolts must not be told that a net has stopped ten of them too early.
+        for (part, p) in self.design.parts.iter().enumerate() {
+            for (pin, net) in p.pins.iter().enumerate() {
+                let Some((net, fine)) = net.zip(self.design.def(part).pins[pin].resolution) else { continue };
+                if let Some((k, _)) = self.home[net] {
+                    let c = &mut self.clusters[k];
+                    c.still = c.still.min((UNTOLD * fine).max(FINEST));
+                }
+            }
         }
     }
 
@@ -1149,6 +1173,11 @@ fn ground_net(d: &Design, numbers: &Numbers, part: PartId) -> NodeId {
     wired.or_else(|| grounds().next()).map_or(d.ground, |pin| numbers.net(PinRef { part, pin }))
 }
 
+/// Whether a pin is the input of a comparator: its low level lies no lower than what it is supplied with.
+pub fn compares(pin: &PinDef) -> bool {
+    pin.vil.is_some_and(|low| low.ratio >= 1.0)
+}
+
 /// Pins that see levels in between without anybody's fault: the acknowledge on a bus
 /// makes some, and whoever measures a voltage expects any. So does a comparator: no output on its
 /// supply gives the level of an input that is still low at that supply.
@@ -1159,7 +1188,6 @@ fn lenient_pins(d: &Design) -> BTreeSet<PinRef> {
     });
     let functions = d.functions.iter().filter(|f| matches!(f.interface, Interface::I2c | Interface::Adc));
     let of_functions = functions.flat_map(|f| f.pins.iter().map(|(_, pin)| PinRef { part: f.part, pin: *pin }));
-    let compares = |pin: &PinDef| pin.vil.is_some_and(|low| low.ratio >= 1.0);
     let of_comparators = (0..d.parts.len()).flat_map(|part| {
         let pins = d.def(part).pins.iter().enumerate().filter(|(_, pin)| compares(pin));
         pins.map(move |(pin, _)| PinRef { part, pin })
