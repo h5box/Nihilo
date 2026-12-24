@@ -160,6 +160,53 @@ fn copper_to_holes() {
     b.is_right();
 }
 
+/// A board of four layers with ground inside, away from everything but what a test adds.
+fn four(b: &mut Bench) {
+    b.d.board.layers = 4;
+}
+
+/// Inside, the factory wants 0.3 mm to the hole of a pad and 0.2 mm to that of a via.
+#[test]
+fn copper_inside_to_plated_holes() {
+    for (hole, must) in [(true, 0.3), (false, 0.2)] {
+        let put = |layer: u8, gap: f64| {
+            let mut b = bench();
+            four(&mut b);
+            // Pads wide enough on the surface, but so narrow that the hole counts.
+            if hole {
+                b.comb(0).pads.push(pad("9", PadKind::Tht, (10.0, 6.0), (0.62, 0.62), Some((0.6, 0.6))));
+            } else {
+                let v = b.via(G, 20.0, V + 6.0);
+                (v.drill_mm, v.diameter_mm) = (0.6, 0.62);
+            }
+            b.d.board.rules.clearance_mm = 0.1;
+            let y = V + 6.0 + 0.3 + 0.1 + gap;
+            b.l.tracks.push(Track { net: b.net(S), layer: Copper(layer), width_mm: 0.2, from: (17.0, y), to: (23.0, y) });
+            b.codes().iter().filter(|c| *c == "F011").count()
+        };
+        for layer in [1, 2] {
+            assert_eq!([must, must - JUST_INSIDE, must - JUST_OUTSIDE].map(|gap| put(layer, gap)), [0, 0, 1], "{hole} on {layer}");
+        }
+        assert_eq!([0.2, 0.2 - JUST_OUTSIDE].map(|gap| put(3, gap)), [0, 1], "outside");
+    }
+}
+
+/// Where a footprint wants no copper at all there is none inside either; what it keeps off
+/// its surface alone may run there.
+#[test]
+fn keepouts_reach_inside() {
+    let found = |all: bool, layer: u8| {
+        let mut b = bench();
+        four(&mut b);
+        b.keepout((18.0, V + 4.5, 22.0, V + 7.5), true, all, true);
+        b.l.tracks.push(Track { net: b.net(S), layer: Copper(layer), width_mm: 0.2, from: (17.0, V + 6.0), to: (23.0, V + 6.0) });
+        let found = b.found();
+        found.0.iter().filter(|x| x.code == "F017").map(|x| x.data["layer"].as_str().unwrap().to_string()).collect::<Vec<_>>()
+    };
+    assert_eq!([0, 1, 2, 3].map(|layer| found(true, layer)), [vec!["top"], vec!["in1"], vec!["in2"], vec![]]);
+    assert_eq!([0, 1, 2, 3].map(|layer| found(false, layer)), [vec!["top"], vec![], vec![], vec![]]);
+}
+
 #[test]
 fn copper_to_the_edge() {
     limit("F012", 0.5, |b, gap| b.detour(T, 30.0 - gap - 0.1));

@@ -106,6 +106,26 @@ static void takes_an_interrupt(void) {
     }
 }
 
+/* B1.5.6: EPSR.IT travels in bits 26, 25 and 15 to 10 of the frame. */
+static void leaves_an_it_block(void) {
+    start(NH_CORTEX_M4F);
+    set(ISER, 8);
+    PC = CODE + 0x20;
+    it.core.cpu.within = 0xa7;
+    line(3, true);
+    EQUAL(it.core.ipsr, IRQ(3));
+    EQUAL(it.core.cpu.within, 0);
+    EQUAL(ram(X[13] + 28) & 0x0600fc00, 0x0600a400);
+    work(20);
+    line(3, false);
+    bx_lr();
+    EQUAL(PC, CODE + 0x20);
+    EQUAL(it.core.cpu.within, 0xa7);
+    start(NH_CORTEX_M4F);
+    EQUAL(it.core.cpu.within, 0);
+    EQUAL(faults(), 0);
+}
+
 static void nests_by_priority(void) {
     start(NH_CORTEX_M4F);
     set(ISER, 0xff);
@@ -206,6 +226,12 @@ static void masks(void) {
     csr(NH_CORTEX_FAULTMASK, NH_CSR_CLEAR, 1);
     EQUAL(it.core.ipsr, IRQ(1));
     EQUAL(faults(), 0);
+
+    /* A HardFault cannot set it: nothing comes before that but an NMI. */
+    event(NH_CPU_ILLEGAL, 0);
+    EQUAL(it.core.ipsr, NH_CORTEX_HARDFAULT);
+    csr(NH_CORTEX_FAULTMASK, NH_CSR_SET, 1);
+    EQUAL(it.core.faultmask, 0);
 }
 
 /* The way every RTOS begins its first task, and goes from one to the next. */
@@ -503,6 +529,7 @@ static void keeps_users_out(void) {
 int main(void) {
     resets_as_told();
     takes_an_interrupt();
+    leaves_an_it_block();
     nests_by_priority();
     arrives_late();
     masks();

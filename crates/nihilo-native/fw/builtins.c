@@ -200,6 +200,17 @@ int64_t __moddi3(int64_t n, int64_t d) {
     return (int64_t)(n < 0 ? -r : r);
 }
 
+/* Both at once, for __aeabi_uldivmod() and __aeabi_ldivmod() */
+uint64_t __udivmoddi4(uint64_t n, uint64_t d, uint64_t *rest) {
+    return divide64(n, d, rest);
+}
+
+int64_t __divmoddi4(int64_t n, int64_t d, int64_t *rest) {
+    int64_t q = __divdi3(n, d);
+    *rest = (int64_t)((uint64_t)n - (uint64_t)q * (uint64_t)d);
+    return q;
+}
+
 /* ----------------------------------------------------------- counting bits */
 
 int __clzsi2(uint32_t v) {
