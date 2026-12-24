@@ -33,9 +33,10 @@ static const int8_t pairs[12][2] = {{0, 1}, {0, 2}, {0, 3},  {1, 2},  {1, 3},  {
                                     {1, 0}, {3, 2}, {0, -1}, {1, -1}, {2, -1}, {3, -1}};
 
 typedef struct chip {
-    nh_time due;   /* the conversion that runs ends then, or NH_NEVER */
-    nh_time began; /* the first clock of a command */
-    double hertz;  /* at CLK, or 0 */
+    nh_time due;          /* the conversion that runs ends then, or NH_NEVER */
+    nh_time began;        /* the first clock of a command */
+    double hertz;         /* at CLK, or 0 */
+    nh_time rose, period; /* of that clock, when it comes edge by edge */
     int32_t data;
     uint8_t reg[4];
     uint8_t out[4], at, length; /* bytes on their way out */
@@ -397,8 +398,33 @@ static void clock(nh_part *p, chip *c, bool high) {
     take(p, c, c->in);
 }
 
+static void pwm(nh_part *p, void *state, int pin, double hertz_there, double duty) {
+    chip *c = state;
+    (void)duty;
+    if (pin != PIN_CLK)
+        return;
+    c->hertz = hertz_there;
+    if (hertz_there > 0 && (hertz_there < 0.5e6 || hertz_there > 4.5e6))
+        nh_fault(p, "CLK has %.3f MHz: 0.5 MHz to 4.5 MHz are allowed", hertz_there / 1e6);
+}
+
+/* A clock that comes edge by edge counts once two periods in a row are the same. */
+static void tick(nh_part *p, chip *c) {
+    nh_time now = nh_now(p), before = c->period;
+    c->period = c->rose ? now - c->rose : 0;
+    c->rose = now;
+    double hertz = c->period ? (double)NH_S / (double)c->period : 0;
+    if (before && fabs((double)before * hertz / (double)NH_S - 1) < 0.01 && fabs(hertz - c->hertz) > 0.01 * hertz)
+        pwm(p, c, PIN_CLK, hertz, 0.5);
+}
+
 static void edge(nh_part *p, void *state, int pin, bool high) {
     chip *c = state;
+    if (pin == PIN_CLK) {
+        if (high)
+            tick(p, c);
+        return;
+    }
     if (pin == PIN_CS) {
         if (!high)
             select(p, c);
@@ -408,20 +434,7 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         }
     } else if (pin == PIN_SCLK && !nh_level(p, PIN_CS)) {
         clock(p, c, high);
-    } else if (pin == PIN_CLK && high && !c->told_clock) {
-        c->told_clock = true;
-        nh_fault(p, "CLK is moved edge by edge: only a clock that comes as a pulse train is followed");
     }
-}
-
-static void pwm(nh_part *p, void *state, int pin, double hertz_there, double duty) {
-    chip *c = state;
-    (void)duty;
-    if (pin != PIN_CLK)
-        return;
-    c->hertz = hertz_there;
-    if (hertz_there > 0 && (hertz_there < 0.5e6 || hertz_there > 4.5e6))
-        nh_fault(p, "CLK has %.3f MHz: 0.5 MHz to 4.5 MHz are allowed", hertz_there / 1e6);
 }
 
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {

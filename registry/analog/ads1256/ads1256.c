@@ -62,10 +62,11 @@ static const int out_of[9] = {ELEM_OUT_AIN0_AMPS, ELEM_OUT_AIN1_AMPS, ELEM_OUT_A
 static const int ios[4] = {PIN_D0, PIN_D1, PIN_D2, PIN_D3};
 
 typedef struct chip {
-    nh_time due;  /* what the converter does ends then, or NH_NEVER */
-    nh_time last; /* the last edge of SCLK */
-    double hertz; /* at XTAL1, or 0 */
-    double value; /* the last, as a share of the full scale */
+    nh_time due;          /* what the converter does ends then, or NH_NEVER */
+    nh_time last;         /* the last edge of SCLK */
+    double hertz;         /* at XTAL1, or 0 */
+    nh_time rose, period; /* of that clock, when it comes edge by edge */
+    double value;         /* the last, as a share of the full scale */
     int32_t data;
     uint8_t reg[REGISTERS];
     uint8_t doing, calibrates; /* the command */
@@ -453,8 +454,34 @@ static void clock(nh_part *p, chip *c, bool high) {
         nh_drive(p, PIN_DOUT, NH_Z);
 }
 
+static void pwm(nh_part *p, void *state, int pin, double hertz, double duty) {
+    chip *c = state;
+    (void)duty;
+    if (pin != PIN_XTAL1)
+        return;
+    c->hertz = hertz;
+    if (hertz > 0 && (hertz < 0.1e6 || hertz > 10e6))
+        nh_fault(p, "XTAL1 has %.3f MHz: 0.1 MHz to 10 MHz are allowed", hertz / 1e6);
+    ports(p, c);
+}
+
+/* A clock that comes edge by edge counts once two periods in a row are the same. */
+static void tick(nh_part *p, chip *c) {
+    nh_time now = nh_now(p), before = c->period;
+    c->period = c->rose ? now - c->rose : 0;
+    c->rose = now;
+    double hertz = c->period ? (double)NH_S / (double)c->period : 0;
+    if (before && fabs((double)before * hertz / (double)NH_S - 1) < 0.01 && fabs(hertz - c->hertz) > 0.01 * hertz)
+        pwm(p, c, PIN_XTAL1, hertz, 0.5);
+}
+
 static void edge(nh_part *p, void *state, int pin, bool high) {
     chip *c = state;
+    if (pin == PIN_XTAL1) {
+        if (high)
+            tick(p, c);
+        return;
+    }
     if (pin == PIN_RESET) {
         if (high)
             reset(p, c, true);
@@ -478,17 +505,6 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     } else if (pin == PIN_SCLK && !nh_level(p, PIN_CS) && nh_level(p, PIN_SYNC)) {
         clock(p, c, high);
     }
-}
-
-static void pwm(nh_part *p, void *state, int pin, double hertz, double duty) {
-    chip *c = state;
-    (void)duty;
-    if (pin != PIN_XTAL1)
-        return;
-    c->hertz = hertz;
-    if (hertz > 0 && (hertz < 0.1e6 || hertz > 10e6))
-        nh_fault(p, "XTAL1 has %.3f MHz: 0.1 MHz to 10 MHz are allowed", hertz / 1e6);
-    ports(p, c);
 }
 
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {

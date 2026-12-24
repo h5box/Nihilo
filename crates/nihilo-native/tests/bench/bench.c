@@ -118,6 +118,12 @@ void bench_stimulus(bench *b, int index, double value) {
     settle(b);
 }
 
+void bench_pwm(bench *b, int pin, double hertz, double duty) {
+    bench_check(b->on && b->m->pwm, "the model hears pulses", __FILE__, __LINE__);
+    b->m->pwm(&b->part, moved(b), pin, hertz, duty);
+    settle(b);
+}
+
 void bench_power(bench *b, bool on) {
     if (on == b->on)
         return;

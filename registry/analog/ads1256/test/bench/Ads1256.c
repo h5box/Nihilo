@@ -176,6 +176,15 @@ int main(void) {
     bench_wire(b, PIN_RESET, NH_HIGH);
     CHECK_NEAR(wait(), 596, 2);
     CHECK(get(2) == 0x20);
+    /* Another clock, edge by edge. */
+    for (int i = 0; i < 4; i++) {
+        bench_wire(b, PIN_XTAL1, NH_HIGH);
+        later(125 * NH_NS);
+        bench_wire(b, PIN_XTAL1, NH_LOW);
+        later(125 * NH_NS);
+    }
+    CHECK_NEAR(bench_hertz(b, PIN_D0, &duty), 4e6, 1);
+    bench_pwm(b, PIN_XTAL1, 0, 0);
     /* With the buffer 3 V are the end; an answer that is fetched at once is not there yet. */
     put(0, 0x02);
     inputs(4, 0);

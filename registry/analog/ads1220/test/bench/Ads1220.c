@@ -137,6 +137,17 @@ int main(void) {
     bench_wire(b, PIN_CS, NH_LOW);
     swap(0x20);
     CHECK(swap(0) == 0x01);
+    /* A clock of 2 MHz, edge by edge: 4242 of its cycles, and no oscillator that has to start. */
+    for (int i = 0; i < 4; i++) {
+        bench_wire(b, PIN_CLK, NH_HIGH);
+        later(250 * NH_NS);
+        bench_wire(b, PIN_CLK, NH_LOW);
+        later(250 * NH_NS);
+    }
+    set(0x01, 0xc0, 0, 0);
+    swap(0x08);
+    us = wait();
+    CHECK_NEAR(us, 2121, 1);
     bench_free(b);
     return 0;
 }
