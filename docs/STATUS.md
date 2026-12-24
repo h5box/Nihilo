@@ -67,8 +67,9 @@ before you run it, like any other program. `check` runs nothing of it.
   even one beside it in the same device: the sensor sees what its stimulus says, and a scenario
   has to change that by itself. Heat and sound of the device reach no sensor either.
 - Capacitors do not age. How a ceramic one shrinks under voltage comes from typical curves.
-- `sim` uses nominal values. Tolerances are varied by `evolve` and `redteam`, but not those of
-  diodes, light-emitting diodes and transistors, which are as typical as their package says.
+- `sim` uses nominal values. Tolerances are varied by `evolve`, which gives every part the
+  spread of the production test, and by `redteam`, but there not those of diodes,
+  light-emitting diodes and transistors, which are as typical as their package says.
 
 **Processor.** WCH does not publish how long an instruction takes. The simulator counts one
 cycle, one more for an access to memory, two more for a jump, and the wait states of the
