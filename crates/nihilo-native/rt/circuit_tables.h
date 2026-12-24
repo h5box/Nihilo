@@ -50,8 +50,8 @@ typedef struct nh_step {
 /* Newton's rounds, 0 when they did not get anywhere. */
 typedef int nh_solver(const nh_step *s);
 
-/* Of these the ones that go half their way bring little. The gauge for sixteen cells with everything around it takes
- * more than 20 in its first step (registry/battery/bq76952/test). */
+/* A junction that starts with too much voltage loses 25.7 mV of it with each: from 0.6 V that takes
+ * 23, and more with the halves of NH_PATIENCE (registry/battery/bq76952/test). */
 #define NH_ROUNDS 40
 /* Every so many rounds one goes half its way: two points on both sides of a bend could send it to
  * each other for ever. Few steps take that long. */
@@ -148,6 +148,7 @@ typedef struct nh_ldo {
 } nh_ldo;
 typedef struct nh_store {
     double farads, per_half, esr; /* per_half is 0 for a constant capacitance */
+    double floor;                 /* share of `farads` that is left at any voltage */
 } nh_store;
 typedef struct nh_coil {
     double henries, dcr;
@@ -168,6 +169,21 @@ typedef struct nh_leg {
     double per_high, per_low;
     nh_junction body_high, body_low;
 } nh_leg;
+/* Two transistors that a bridge stands for, whose own diodes and channels are beside it. First the
+ * upper one, then the lower one. A gate takes `begins` until its transistor starts to conduct and
+ * `ends` until it stops; the root of the current times `slow` is the charge between that
+ * and the voltage at which it carries the current. */
+typedef struct nh_duo {
+    double even;       /* 0: their gates say what they do */
+    double high;       /* share of a period in which the upper gate is driven */
+    double hertz, gap; /* s that neither is, at each edge */
+    double ohms[2], shunt;
+    double swing;                         /* half of the ripple for each volt, A */
+    double plate;                         /* F that follow the middle */
+    double begins[2], ends[2], slow[2];   /* s, s, C / A^0.5 */
+    double miller[2], gives[2], takes[2]; /* F; A into the gate and out of it while the middle moves */
+    nh_junction body[2];
+} nh_duo;
 typedef struct nh_cell {
     double volts[6]; /* empty to full */
     double charge, coulombs;
@@ -432,6 +448,139 @@ static inline nh_twin nh_switch(const nh_leg *l, double high, double middle, nh_
     return t;
 }
 
+/* One of the two edges in a period of such a pair: `side` closes after the other one has opened. */
+typedef struct nh_edge {
+    double moves;         /* s from when the gate of `side` is driven until the middle has moved */
+    double closes, opens; /* J in `side` and in the other one */
+    double diode, charge; /* s for which one conducts, and what it carries then, C */
+} nh_edge;
+/* `amps` flow the way in which `side` conducts. Then the diode of the other one conducts until
+ * `side` has taken over the current under the whole voltage. That grows with the square of the
+ * voltage of the gate, so a third of the time counts; while the voltage falls, half of it. What is
+ * stored between the terminals of both ends as heat. With a current the other way the coil moves
+ * the middle by itself as soon as the other one lets it, if it has the time.
+ *
+ * At 0 A both ways give the same. The root and the share of the diode start there in a straight line
+ * instead of upright, which below some 10 mA changes the middle by less than a millivolt: Newton's
+ * method goes to and fro around a point where a curve is upright. */
+static inline nh_edge nh_hand_over(const nh_duo *l, double high, double amps, int side) {
+    nh_edge e = {0};
+    int other = 1 - side;
+    double size = fabs(amps), root = size / sqrt(size + 0.01);
+    double falls = l->miller[side] * high / l->gives[side], also = l->plate * l->gives[side] / l->miller[side];
+    if (amps > 0) {
+        /* To move the terminals as well it has to carry more than the coil. */
+        double takes = l->slow[side] * root / l->gives[side];
+        double more = l->slow[side] * (sqrt(size + also) - root) / l->gives[side];
+        double open = l->gap + l->begins[side] + takes - l->ends[other];
+        e.moves = l->begins[side] + takes + falls / 2 + more;
+        /* First the terminals have to follow by about 1 V. */
+        e.diode = open > 0 ? open * size / (size + l->plate / open) : 0;
+        e.charge = size * (e.diode > takes / 3 ? e.diode - takes / 3 : 0);
+        e.closes = high * size * (takes / 3 + falls / 2 + more) + l->plate * high * high / 2;
+        return e;
+    }
+    double fades = l->slow[other] * root / l->takes[other], rises = l->miller[other] * high / l->takes[other];
+    double from = l->ends[other] - fades, room = l->gap + l->begins[side] - from, charge = l->plate * high;
+    double carried = size * rises - charge; /* by the channel, beside what the terminals take */
+    double time = carried > 0 ? rises : size > 0 ? charge / size : 1e30;
+    e.opens = high * (size * fades / 3 + (carried > 0 ? carried / 2 : 0));
+    if (time < room) {
+        e.moves = from + time / 2 - l->gap;
+        e.diode = room - time;
+    } else {
+        /* The rest of the way it goes with the gate. */
+        double left = 1 - room / time;
+        e.moves = from + room * (1 + left) / 2 - l->gap;
+        e.moves += left * (falls * left / 2 + l->slow[side] * sqrt(also * left) / l->gives[side]);
+        e.closes = l->plate * high * left * high * left / 2;
+    }
+    e.charge = size * e.diode;
+    return e;
+}
+
+/* The mean over a period with `amps` out of the middle. */
+typedef struct nh_mean {
+    double share;            /* of `high` at the middle */
+    double middle;           /* V above `low` */
+    double lost;             /* W more than the mean current through the mean of the resistances takes */
+    double high, low, shunt; /* W in each */
+    /* The most that flows in each, from drain to source, and the most volts across it beyond the
+     * mean voltage. */
+    double high_amps, low_amps, high_volts, low_volts;
+} nh_mean;
+static inline nh_mean nh_weigh(const nh_duo *l, double high, double amps) {
+    double half = high > 0 ? high * l->swing : 0, square = amps * amps + half * half / 3;
+    nh_mean m = {.share = l->high};
+    double volts = 0, extra[2] = {0, 0};
+    if (l->hertz > 0 && high > 0) {
+        /* The lowest current flows when the upper one closes, the highest when it opens. */
+        double at[2] = {amps - half, -amps - half};
+        nh_edge e[2] = {nh_hand_over(l, high, at[0], 0), nh_hand_over(l, high, at[1], 1)};
+        m.share += l->hertz * (l->gap + e[1].moves - e[0].moves);
+        for (int side = 0; side < 2; side++) {
+            /* Of the transistor whose diode conducts at this edge. */
+            int of = at[side] > 0 ? 1 - side : side;
+            double i = fabs(at[side]), above = nh_rise(&l->body[of], i) - l->ohms[of] * i;
+            extra[side] += l->hertz * e[side].closes;
+            extra[1 - side] += l->hertz * e[side].opens;
+            extra[of] += l->hertz * e[side].charge * above;
+            volts += l->hertz * e[side].diode * (of ? -above : above);
+        }
+    }
+    m.share = m.share < 0 ? 0 : m.share > 1 ? 1 : m.share;
+    double between = l->shunt * m.share * (1 - m.share);
+    double ohms = m.share * l->ohms[0] + (1 - m.share) * l->ohms[1] + between;
+    m.middle = m.share * high - ohms * amps + volts;
+    m.high = m.share * l->ohms[0] * square + extra[0];
+    m.low = (1 - m.share) * l->ohms[1] * square + extra[1];
+    /* What the mean current through that resistor does not show. */
+    m.shunt = between * amps * amps + (1 - m.share) * l->shunt * half * half / 3;
+    m.lost = m.high + m.low + m.shunt - ohms * amps * amps + volts * amps;
+    double most = amps < 0 ? amps - half : amps + half;
+    if (m.share > 0) {
+        m.high_amps = most;
+        m.low_volts = high - m.middle;
+    }
+    if (m.share < 1) {
+        m.low_amps = -most;
+        m.high_volts = m.middle;
+    }
+    return m;
+}
+
+/* Steepest is the mean where the current is zero at one of the edges, and least steep in the
+ * middle between them. A round goes no further than there, see nh_next_tread(). */
+static inline double nh_next_bend(double from, double to, double half) {
+    const double bends[] = {-half, 0, half};
+    double way = to > from ? 1 : -1, least = way * (to - from);
+    for (int i = 0; i < 3; i++) {
+        double far = way * (bends[i] - from) + 1e-9;
+        if (far > 1e-9 && far < least)
+            least = far;
+    }
+    return from + way * least;
+}
+
+static inline nh_twin nh_pair(const nh_duo *l, double high, double middle, nh_tread *at) {
+    if (l->even == 0)
+        return (nh_twin){{0, 0, 0}, {0, 0, 0}};
+    double amps = nh_trod(at, high, middle), half = high > 0 ? high * l->swing : 0;
+    if (at->zone >= 0)
+        amps = nh_next_bend(at->amps, amps, half);
+    double wide = 1e-3 * (1 + fabs(amps));
+    nh_mean m = nh_weigh(l, high, amps);
+    /* So close to the last round the slope is still the same. */
+    double g = at->zone == 0 && fabs(amps - at->amps) < wide
+                   ? -at->mean.g2
+                   : wide / (m.middle - nh_weigh(l, high, amps + wide).middle);
+    double lost = high > NH_NEAR ? m.lost / high : 0;
+    nh_plane i = {g * m.share, -g, amps + g * (m.middle - m.share * high)};
+    *at = (nh_tread){amps, i, 0};
+    return (nh_twin){.high = {m.share * i.g1, m.share * i.g2, m.share * i.k + lost},
+                     .low = {(1 - m.share) * i.g1, (1 - m.share) * i.g2, (1 - m.share) * i.k - lost}};
+}
+
 /* Share of its current that a load draws at v: all of it from 1 / per_volt on, nothing up to
  * half of that. No chip conducts at the 0.2 V of a meter. */
 static inline double nh_awake(double per_volt, double v) {
@@ -593,7 +742,13 @@ static inline nh_charge nh_fill(const nh_store *c, double from, double v) {
     } else {
         angle = nh_atan(a) - nh_atan(b);
     }
-    return (nh_charge){c->farads / c->per_half * angle, c->farads / (1 + a * a)};
+    double fades = c->farads * (1 - c->floor), stays = c->farads * c->floor;
+    return (nh_charge){stays * (v - from) + fades / c->per_half * angle, stays + fades / (1 + a * a)};
+}
+/* Where the next round looks at a capacitor. From far away an arc tangent sends Newton's method to
+ * the other side and further, for ever. From 0, where it bends the other way, it does not. */
+static inline double nh_look(double was, double to) {
+    return was * to < 0 ? 0 : to;
 }
 
 /* ----------------------------------------------------------------- tables */
@@ -632,10 +787,20 @@ typedef struct nh_element_def {
     int choke;   /* of a bridge: element that keeps its current flowing, of that: one of its
                   * bridges, or -1 */
     int mate;    /* of a bridge: the next one with the same choke, round in a ring */
+    int pair;    /* of a bridge that is in no design: the transistors it stands for; of these too; or -1 */
     /* For clusters in closed form: meters for its current, the voltage across it
      * and its heat, or -1. */
     int amps, volts, heat;
 } nh_element_def;
+
+/* Two transistors between a supply and something with a coil or a motor at their middle. First the
+ * upper one, then the lower one. */
+typedef struct nh_pair_def {
+    int bridge, fet[2]; /* elements */
+    int pin[2];         /* of the driver */
+    int resistor[2];    /* element between that and the gate, or -1 */
+    int shunt;          /* element between the lower one and ground, or -1 */
+} nh_pair_def;
 
 /* What is measured in a cluster. The meters of a cluster stand in this order; the
  * first seven kinds are added up over time. */
@@ -765,9 +930,10 @@ typedef struct nh_tap_def {
 
 typedef struct nh_circuit_def {
     int positions, clusters, elements, cards, stores, meters, gauges, ties, watches, pins, loads, nets, parts, taps;
-    int params, regulators, legs, motors, batteries, modals, terms;
+    int params, regulators, legs, pairs, motors, batteries, modals, terms;
     const nh_cluster_def *cluster;
     const nh_element_def *element;
+    const nh_pair_def *pair;
     const nh_meter_def *meter;
     const nh_gauge_def *gauge;
     const nh_tie_def *tie;

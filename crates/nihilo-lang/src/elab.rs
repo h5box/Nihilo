@@ -161,6 +161,8 @@ pub struct Elab<'p> {
     /// Statements of the `device` block that need the finished netlist.
     pub deferred: Vec<Syntax>,
     pub scenarios: Vec<Syntax>,
+    /// Waits for the scenarios, which it names.
+    pub safety: Option<Syntax>,
     solids: Vec<Syntax>,
     gears: Vec<Syntax>,
     assemblies: Vec<Syntax>,
@@ -187,7 +189,7 @@ pub struct Elab<'p> {
 /// the memory otherwise.
 const MOST_INSTANCES: usize = 10_000;
 
-const DEVICE_WORDS: &[&str] = &["brief", "net", "pair", "sense", "value", "harness", "board", "enclosure", "limits", "evolve"];
+const DEVICE_WORDS: &[&str] = &["brief", "net", "pair", "sense", "value", "harness", "board", "enclosure", "limits", "safety", "evolve"];
 const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "pair", "sense", "value", "harness", "layout"];
 
 impl<'p> Elab<'p> {
@@ -209,6 +211,7 @@ impl<'p> Elab<'p> {
             requests: Vec::new(),
             deferred: Vec::new(),
             scenarios: Vec::new(),
+            safety: None,
             solids: Vec::new(),
             gears: Vec::new(),
             assemblies: Vec::new(),
@@ -872,6 +875,11 @@ impl<'p> Elab<'p> {
                     }
                 }
             }
+            "safety" if device && self.safety.is_some() => {
+                let e = Diag::error("E041", "a device has one `safety` block").at(&n.head.span);
+                return Err(e.help("write everything into the first one"));
+            }
+            "safety" if device => self.safety = Some(n.clone()),
             "enclosure" | "limits" | "evolve" if device => self.deferred.push(n.clone()),
             _ => {
                 let (place, words) = if device { ("a device", DEVICE_WORDS) } else { ("a module", MODULE_WORDS) };

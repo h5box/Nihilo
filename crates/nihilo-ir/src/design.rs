@@ -48,6 +48,9 @@ pub struct Design {
     pub libraries: Vec<Library>,
     pub scenarios: Vec<Scenario>,
     pub search: SearchSpace,
+    /// What holds even when a part is broken, if the source says so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub safety: Option<crate::Safety>,
     /// What inference added or decided, with reasons (`I` codes).
     pub notes: Vec<Diag>,
 }
@@ -520,8 +523,8 @@ impl ElementKind {
             // `tc` is the temperature coefficient per °C around 25 °C.
             Self::Resistor => &[("ohms", None), ("tc", Some(0.0))],
             // Ceramics lose capacitance under voltage: at `v_half` volts, half of
-            // it is left. 0 means constant.
-            Self::Capacitor => &[("farads", None), ("esr", Some(0.0)), ("v_half", Some(0.0))],
+            // what can go has gone. 0 means constant. The share `floor` stays at any voltage.
+            Self::Capacitor => &[("farads", None), ("esr", Some(0.0)), ("v_half", Some(0.0)), ("floor", Some(0.0))],
             Self::Inductor => &[("henries", None), ("dcr", Some(0.0))],
             // Shockley diode with series resistance and constant junction
             // capacitance; `bv` 0 means no breakdown. `tc_v` shifts the forward
@@ -652,7 +655,7 @@ impl ElementKind {
             "tc" | "tc_v" | "volts" | "volts_min" | "vos" | "ib" => (!value.is_finite()).then_some("a number"),
             // Some N-channel transistors conduct until their gate is negative.
             "vto" if self == Self::Nmos => (!value.is_finite()).then_some("a number"),
-            "duty" | "charge" => (!(0.0..=1.0).contains(&value)).then_some("between 0 and 1"),
+            "duty" | "charge" | "floor" => (!(0.0..=1.0).contains(&value)).then_some("between 0 and 1"),
             "poles" => (!(value >= 2.0 && value % 2.0 == 0.0 && value.is_finite())).then_some("an even number: twice the pairs of poles"),
             "ohms" | "farads" | "henries" | "is" | "kp" | "limit" | "roff" | "bf" | "br" | "gain" | "gbw" | "hertz" | "kt" | "coulombs" => {
                 (!(value > 0.0 && value.is_finite())).then_some("greater than zero")

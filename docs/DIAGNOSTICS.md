@@ -22,6 +22,7 @@ you.
 | `M` | enclosure and jig |
 | `P` | heat, copper, edges, emissions |
 | `R` | red team |
+| `H` | hazards: what happens when one part breaks, `nihilo faults` |
 | `Q` | production test |
 | `D` | decompiling |
 | `B` | bodies and joints |
@@ -1759,6 +1760,34 @@ damps takes work and is no finding. J020 and J021 prove the same from the circui
 All wires of a cable were open for 10 ms, as a plug is that somebody hits, and what the scenario promises for the time
 from 100 ms later on does not come true. A device that lost its supply has to start again by itself, one that lost its
 partner has to listen again, and whoever commands them has to notice that they begin anew.
+
+## Hazards: one part breaks
+
+### H001 - Nothing says what has to hold when a part breaks
+
+`safety { .. }` is there, or a `when` in it, but without a promise. One line that fits this device is
+enough: `temperature any ..150C`, or `when press stop { current motor ..50mA within 100ms }`.
+`nihilo explain language` has all of them under "When a part breaks".
+
+### H005 - There is no such fault
+
+An exclusion or the command names a fault that this device cannot have. `nihilo faults` lists all it
+can, in the words that `exclude` takes: a part and what it does, `q always-on`, or two pins that
+touch, `u.P1 to u.P2`. The path of a part alone means all of its faults. A harness part does not
+break by itself unless its package says how: `fails stuck at 1 "its contacts weld"`.
+
+### H007 - Nobody knows this temperature
+
+A promise about the temperature of a part needs somebody who knows it. The model of a harness part
+tells it with `nh_tell(p, NH_TEMPERATURE, celsius)`, and `tells temperature` in its package says that
+it does. Of a real part it is computed from its heat and the thermal resistance that its datasheet
+gives, `rating { theta-ja 60C/W }`.
+
+### H013 - A device that heats or moves something has no `safety`
+
+A motor, a servo or a part that tells its temperature is in the device, and nothing says what must
+hold even when a part of it is broken. It is a note: not every motor can hurt somebody. One line of
+`safety { .. }` answers it.
 
 ## Production test
 

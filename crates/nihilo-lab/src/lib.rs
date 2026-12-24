@@ -5,6 +5,7 @@
 mod assault;
 mod crew;
 mod evolve;
+pub mod faults;
 pub mod kept;
 pub mod plan;
 mod redteam;
