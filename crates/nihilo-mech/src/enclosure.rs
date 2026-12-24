@@ -4,6 +4,7 @@
 //! board onto the posts and the base onto the board, and drive in the screws.
 
 mod buttons;
+mod ears;
 mod openings;
 mod plugs;
 mod screws;
@@ -79,7 +80,8 @@ pub fn enclosure(d: &Design, l: &Layout) -> Result<Option<Enclosure>, Diags> {
     case.plugs();
     let holes = case.openings();
     let plungers = case.plungers(&holes);
-    case.break_edges();
+    let ears = case.ears();
+    case.break_edges(&ears);
     if !case.found.has_errors() {
         case.inspect(&plungers);
     }
@@ -100,6 +102,12 @@ fn wrong_sizes(d: &Design, s: &EnclosureSpec) -> Vec<Trouble> {
         }
     };
     let other = Reason::Other;
+    if let Some(e) = &s.ears {
+        let small = format!("a hole of {} mm in the ears is too small for a screw", e.hole_mm);
+        need(e.hole_mm >= 2.0, other, small, "ears", 3.4);
+        let large = format!("a hole of {} mm in the ears is too large for a printed case", e.hole_mm);
+        need(e.hole_mm <= 8.5, other, large, "ears", 8.5);
+    }
     need(s.wall_mm >= WALL_MM, other, format!("a wall of {} mm is thinner than a printer makes it", s.wall_mm), "wall", 2.0);
     let stuck = format!("with a gap of {} mm the board gets stuck: its edge may be off by {AIR_MM} mm", s.gap_mm);
     need(s.gap_mm >= AIR_MM, other, stuck, "gap", 0.4);
@@ -151,6 +159,8 @@ struct Case<'a> {
     lid: Half,
     /// Cross-section of the walls, before anything is cut out.
     ring: Vec<Area>,
+    /// Where the plugs go in.
+    ways: Vec<device::Way>,
     /// The same around every screw.
     well: Well,
     found: Diags,
@@ -182,6 +192,7 @@ impl<'a> Case<'a> {
             base: half("base", true),
             lid: half("lid", false),
             ring: Vec::new(),
+            ways: Vec::new(),
             found: Diags::default(),
         };
         let wrong = wrong_sizes(d, spec);
@@ -232,7 +243,8 @@ impl<'a> Case<'a> {
 
     /// Takes the edge off both faces that lie on the printer: the first layer
     /// spreads there, and it is pleasant to the hand. Two steps of a layer each.
-    fn break_edges(&mut self) {
+    /// Not where an ear goes on.
+    fn break_edges(&mut self, ears: &[Area]) {
         let steps = [1.0, 2.0].map(|k| k * print::STEP_MM);
         // Across a sharp corner the steps would be too wide, and an opening may lie
         // right at the inside of a wall that has nothing to give away.
@@ -245,6 +257,7 @@ impl<'a> Case<'a> {
             let (low, high) = half.span(half.outside - WALL_MM - steps[1], half.outside);
             let layers = half.solid.layers().iter().filter(|l| l.from < high - 1e-6 && l.to > low + 1e-6);
             let whole = layers.map(|l| l.area.clone()).reduce(|a, b| exact::intersect(&a, &b)).unwrap_or_default();
+            let whole = if half.below { exact::subtract(&whole, ears) } else { whole };
             for (rim, up_to) in rims.iter().zip([steps[0], 0.0]) {
                 half.cut(half.outside - up_to - print::STEP_MM, half.outside - up_to, &exact::intersect(rim, &whole));
             }

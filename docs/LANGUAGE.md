@@ -203,6 +203,9 @@ PART`, `rise-time NET`, `ripple NET`. `maximize` asks for as much as possible of
 Without `limits` a device is made 5 times and used at 0 to 40 C, and nothing else is
 limited. The values of `enclosure` above are the defaults; without the block there is none.
 
+`ears 4.5mm [left right top bottom]` puts ears on the floor with holes of that size, to screw the case onto
+something: on the left and the right unless sides are named, two on each side or, where that is short, one.
+
 An enclosure needs at least two screws in the board. `gap` is the air between the board's
 edge and the wall, `below` the room under the board, `above` the air over the tallest
 part.
