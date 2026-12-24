@@ -8,6 +8,13 @@ use serde_json::json;
 
 const ZOO: &str = include_str!("zoo.xml");
 
+/// Written out again: MuJoCo has to take it.
+fn written(b: &Bodies) -> String {
+    let (xml, said) = mjcf::write(b);
+    assert!(said.0.is_empty(), "{said:?}");
+    xml
+}
+
 /// Without its servos: they would add torques of their own.
 fn bare(xml: &str) -> String {
     match xml.split_once("<actuator>") {
@@ -107,6 +114,139 @@ fn accelerations_of_random_trees() {
     }
     let worst = off.iter().copied().fold(0.0, f64::max);
     println!("{count} trees: {worst:.1e}");
+}
+
+/// What we write MuJoCo accelerates like the file it came from, and it reads back as the same robot.
+#[test]
+fn written_robots_accelerate_alike() {
+    let mut robots = vec![SO101.to_string(), ZOO.to_string()];
+    robots.extend((0..16).map(|seed| random_tree(&mut Random(500 + seed))));
+    let mut asked = Vec::new();
+    for (n, xml) in robots.iter().enumerate() {
+        let b = read(xml);
+        let new = written(&b);
+        let again = read(&new);
+        let names = |b: &Bodies| b.axes().map(|(_, a)| a.name.clone()).chain(b.frames.iter().map(|f| f.name.clone())).collect::<Vec<_>>();
+        assert_eq!(names(&again).len(), names(&b).len(), "{new}");
+        written(&again);
+        let mut r = Random(n as u64);
+        let ask: Vec<_> = (0..20).map(|_| random_state(&b, &mut r, 5.0)).collect();
+        let ask = json!(
+            ask.iter()
+                .map(|s| json!({"what": "acceleration", "qpos": s.qpos, "qvel": s.qvel, "qfrc_applied": s.torque}))
+                .collect::<Vec<_>>()
+        );
+        asked.push((bare(xml), ask.clone()));
+        asked.push((bare(&new), ask));
+    }
+    let Some(theirs) = referees(&asked) else { return };
+    let mut worst = 0f64;
+    for (both, asked) in theirs.chunks(2).zip(asked.chunks(2)) {
+        for (old, new) in both[0].iter().zip(&both[1]) {
+            let off = apart(&floats(new), &floats(old));
+            assert!(off < 1e-9, "{off:e}\n{}", asked[1].0);
+            worst = worst.max(off);
+        }
+    }
+    println!("{} robots written: {worst:.1e}", robots.len());
+}
+
+/// A written arm, its elbow behind a gear that gives way and has play, moves in MuJoCo as in the
+/// engine. MuJoCo uses the file as it is, but for contacts.
+#[test]
+fn a_written_robot_moves_alike() {
+    let mut b = read(SO101);
+    let elbow = b.joint("elbow_flex").unwrap();
+    let m = b.links[elbow].joint.axis_mut().unwrap().motor.as_mut().unwrap();
+    // 50:1, one degree of play
+    let gear = Gear { stiffness: 300.0, damping: 0.3, backlash: 0.0175, friction: 0.02, rotor_damping: 0.1 };
+    *m = Motor {
+        ratio: 50.0,
+        rotor: 0.01 / 2500.0,
+        torque: Some(0.06),
+        gear: Some(gear),
+        servo: Some(Servo { kp: 200.0, kd: 2.0 }),
+        ..m.clone()
+    };
+    let mut qpos = Vec::new();
+    let mut ctrl = Vec::new();
+    let mut script = String::new();
+    let start = [0.3, -0.5, 0.4, 0.2, -0.3, 0.6];
+    let goal = [-0.5, 0.3, -0.6, 0.9, 0.7, 0.1];
+    for (((i, a), q), to) in b.axes().zip(start).zip(goal) {
+        let m = a.motor.as_ref().unwrap();
+        let s = m.servo.unwrap();
+        script += &format!("place {i} {q} 0\nservo {i} {} {} {to} {}\n", s.kp, s.kd, m.torque.unwrap() * m.ratio);
+        qpos.extend(m.gear.map(|_| q));
+        qpos.push(q);
+        ctrl.push(to * m.ratio);
+    }
+    let ask = json!([{"what": "path", "qpos": qpos, "ctrl": ctrl, "step": 1e-4, "every": 500, "points": 20}]);
+    let Some(theirs) = referee(&written(&b), ask) else { return };
+    script += &"step 500 1e-4\nangles\n".repeat(20);
+    let ours = Engine::new(&b).play(&script);
+    let mut worst = 0f64;
+    for (o, t) in ours.iter().zip(theirs[0].as_array().unwrap()) {
+        let mut t = floats(t).into_iter();
+        for (i, a) in b.axes() {
+            if a.motor.as_ref().unwrap().gear.is_some() {
+                t.next();
+            }
+            let t = t.next().unwrap();
+            worst = worst.max((o[i] - t).abs() / DEGREE);
+        }
+    }
+    println!("a second of a written arm: {worst:.3} degrees");
+    assert!(worst < 0.1, "{worst}");
+}
+
+/// Robots written as URDF: MuJoCo reads the same out of them as our reader, and all but rotors and
+/// springs is still there.
+#[test]
+fn urdf_in_both_directions() {
+    let mut robots = vec![read(SO101), read(ZOO)];
+    robots.extend((0..16).map(|seed| read(&random_tree(&mut Random(700 + seed)))));
+    let mut asked = Vec::new();
+    let mut scripts = Vec::new();
+    for (n, b) in robots.iter_mut().enumerate() {
+        for l in &mut b.links {
+            let Some(a) = l.joint.axis_mut() else { continue };
+            a.spring = 0.0;
+            // Without a rotor links without mass would have nothing.
+            a.motor = Some(Motor { torque: Some(2.0), ..Default::default() });
+        }
+        b.gravity = [0.0, 0.0, -9.81];
+        let (xml, _) = urdf::write(b);
+        let (again, said) = urdf::read("robot.urdf", &xml);
+        let again = again.unwrap_or_else(|| panic!("{said:#?}\n{xml}"));
+        let names = |b: &Bodies| b.axes().map(|(_, a)| a.name.clone()).collect::<Vec<_>>();
+        assert_eq!(names(&again), names(b));
+        // Angles from the same state, so numbers of links do not matter.
+        let states = |b: &Bodies| (0..20).map(|i| random_state(b, &mut Random((100 * n + i) as u64), 5.0)).collect::<Vec<_>>();
+        let play = |b: &Bodies| {
+            let script: String = states(b).iter().map(|s| format!("{}acceleration\n", s.script)).collect();
+            Engine::new(b).play(&script)
+        };
+        let ask = states(&again);
+        let ask: Vec<_> =
+            ask.iter().map(|s| json!({"what": "acceleration", "qpos": s.qpos, "qvel": s.qvel, "qfrc_applied": s.torque})).collect();
+        asked.push((xml, json!(ask)));
+        scripts.push((play(b), play(&again)));
+    }
+    let theirs = referees(&asked);
+    // Twelve digits and a thousandth of a milligram for links without mass stand between the two.
+    let (mut kept, mut read_alike) = (0f64, 0f64);
+    for (n, (old, new)) in scripts.iter().enumerate() {
+        for i in 0..20 {
+            kept = kept.max(apart(&new[i], &old[i]));
+            assert!(kept < 1e-8, "{kept:e}\n{}", asked[n].0);
+            if let Some(theirs) = &theirs {
+                read_alike = read_alike.max(apart(&new[i], &floats(&theirs[n][i])));
+                assert!(read_alike < 1e-9, "{read_alike:e}\n{}", asked[n].0);
+            }
+        }
+    }
+    println!("{} robots as URDF: {kept:.1e} from the original, {read_alike:.1e} from MuJoCo", robots.len());
 }
 
 /// Positions and directions of all bodies, and of the sites.

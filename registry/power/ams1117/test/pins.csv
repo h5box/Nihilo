@@ -1,0 +1,18 @@
+# AMS, AMS1117 datasheet, page 2; the 1.8 V part after the same table
+part,pad,name,kind
+Ams1117_33,1,Ground,ground
+Ams1117_33,2,VOUT,power-out
+Ams1117_33,3,VIN,power-in
+Ams1117_33,4,VOUT,power-out
+Ams1117_50,1,Ground,ground
+Ams1117_50,2,VOUT,power-out
+Ams1117_50,3,VIN,power-in
+Ams1117_50,4,VOUT,power-out
+Ams1117_18,1,Ground,ground
+Ams1117_18,2,VOUT,power-out
+Ams1117_18,3,VIN,power-in
+Ams1117_18,4,VOUT,power-out
+Ams1117Adj,1,ADJ/GND,analog
+Ams1117Adj,2,VOUT,power-out
+Ams1117Adj,3,VIN,power-in
+Ams1117Adj,4,VOUT,power-out

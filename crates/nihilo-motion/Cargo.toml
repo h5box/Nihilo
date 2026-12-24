@@ -12,7 +12,8 @@ workspace = true
 [dependencies]
 nihilo-ir.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
+nihilo-lang.workspace = true
 nihilo-native.workspace = true
-serde_json.workspace = true

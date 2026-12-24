@@ -3,7 +3,8 @@
 
 mod cpu;
 
-use cpu::{INTERPRETED, MIXED, count, directory, firmware, firmware_for, for_qemu, known, mcu, random, referee, simulator};
+use cpu::{INTERPRETED, MIXED, count, directory, firmware, firmware_for, for_qemu, known, mcu, random, referee, simulator, simulator_for};
+use nihilo_ir::{McuInfo, MemoryCache};
 use nihilo_native::Firmware;
 use std::path::Path;
 use std::process::{Command, Output};
@@ -31,10 +32,14 @@ fn numbers(out: &Output) -> String {
 /// Runs an image under QEMU and in all ways we have, and compares what it says,
 /// when it says it, and what it takes.
 fn compare(who: &Referees, isa: &str, f: &Firmware, dir: &Path, name: &str) {
-    let theirs = Command::new(&who.qemu).arg(for_qemu(isa, f)).output().unwrap();
+    compare_on(who, &mcu(isa), f, dir, name);
+}
+fn compare_on(who: &Referees, mcu: &McuInfo, f: &Firmware, dir: &Path, name: &str) {
+    let theirs = Command::new(&who.qemu).arg(for_qemu(&mcu.isa, f)).output().unwrap();
     assert_eq!(theirs.status.code(), Some(42), "{name} under QEMU: {}", String::from_utf8_lossy(&theirs.stderr));
     let log = dir.join(format!("{name}.log"));
-    let traced = Command::new(&who.qemu).args(["-one-insn-per-tb", "-d", "exec,nochain", "-D"]).arg(&log).arg(for_qemu(isa, f)).output();
+    let traced =
+        Command::new(&who.qemu).args(["-one-insn-per-tb", "-d", "exec,nochain", "-D"]).arg(&log).arg(for_qemu(&mcu.isa, f)).output();
     assert_eq!(traced.unwrap().status.code(), Some(42));
     let trace = count::trace(&std::fs::read_to_string(&log).unwrap());
     let _ = std::fs::remove_file(&log);
@@ -42,16 +47,23 @@ fn compare(who: &Referees, isa: &str, f: &Firmware, dir: &Path, name: &str) {
 
     let mut before = String::new();
     for (how, define) in [("translated", "NH_AS_USUAL"), ("interpreted", INTERPRETED), ("mixed", MIXED)] {
-        let exe = simulator(isa, f, &[define]);
-        for wait in [1, 0, 3] {
+        let exe = simulator_for(mcu, f, &[define]);
+        // Of the flash, and for a line of the cache.
+        for (wait, fill) in [(1, 20), (0, 16), (3, 0)] {
             let events = dir.join(format!("{name}.trace"));
-            let ours = Command::new(&exe).args(["--wait", &wait.to_string(), "--trace"]).arg(&events).output().unwrap();
+            let ours = Command::new(&exe)
+                .args(["--wait", &wait.to_string(), "--fill", &fill.to_string(), "--trace"])
+                .arg(&events)
+                .output()
+                .unwrap();
             assert!(numbers(&ours).starts_with("code 42 "), "{name} {how}: {}", String::from_utf8_lossy(&ours.stderr));
             assert!(ours.stdout == theirs.stdout, "{name} {how}: output differs");
             let text = std::fs::read_to_string(&events).unwrap();
             let times: Vec<u128> =
                 text.lines().filter(|l| l.contains(" call ")).map(|l| l.split(' ').next().unwrap().parse().unwrap()).collect();
-            let counted: Vec<u128> = count::cycles(&listing, &trace, wait).iter().map(|c| u128::from(*c) * CYCLE / 1000).collect();
+            let cache = mcu.cache.map(|shape| count::Cache { shape, fill });
+            let counted = count::cycles(&listing, &trace, wait, cache.as_ref());
+            let counted: Vec<u128> = counted.iter().map(|c| u128::from(*c) * CYCLE / 1000).collect();
             assert!(times == counted, "{name} {how} with {wait} wait states: {times:?} instead of {counted:?}");
             // Calls count as exceptions, not as completed instructions.
             let retired = format!(" retired {} ", trace.len() - counted.len());
@@ -101,6 +113,22 @@ fn random_programs() {
     for (seed, isa) in [(1, "rv32ec"), (2, "rv32imc")] {
         let f = firmware(isa, "-Os", &[("random.s", &random::program(seed, isa, 8, false))]);
         compare(&who, isa, &f, &dir, &format!("{isa}-{seed}"));
+    }
+}
+
+/// Cycles for the lines of a cache: one like that of the STM32G4, a small one with sets, and one that
+/// hardly holds a loop, where every place is taken again and again.
+#[test]
+fn through_a_cache() {
+    let Some(who) = referees() else { return };
+    let dir = directory("aot-cache");
+    let programs = firmware("rv32imc", "-O2", &[("programs.c", include_str!("cpu/programs.c"))]);
+    let random = firmware("rv32ec", "-Os", &[("random.s", &random::program(3, "rv32ec", 8, false))]);
+    for (bytes, line, ways) in [(1024, 32, 32), (512, 16, 2), (96, 8, 3)] {
+        for f in [("rv32imc", &programs), ("rv32ec", &random)] {
+            let chip = McuInfo { cache: Some(MemoryCache { bytes, line, ways }), ..mcu(f.0) };
+            compare_on(&who, &chip, f.1, &dir, &format!("{} through {bytes} bytes", f.0));
+        }
     }
 }
 

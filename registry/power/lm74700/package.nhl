@@ -1,0 +1,53 @@
+package "1.0.0"
+brief "Controller that makes an ideal diode of an N-channel transistor, 60 V, SOT-23-6"
+use passive
+
+// Texas Instruments ZHCSHV4G (LM74700-Q1), pages 3 to 7 and 12 to 15. Typical values. The source of
+// the transistor lies at ANODE. The gate opens when ANODE is 50 mV above CATHODE; that takes 1.4 us.
+// A pump charges the capacitor at VCAP with 300 uA to 12.5 V above ANODE; below 6.6 V nothing opens.
+// The chip throttles the gate at small currents to keep 20 mV between the two, and shuts it when
+// CATHODE is 11 mV above ANODE. Here the gate is open or shut, and it shuts as soon as nothing flows
+// forward any more, so that a supply that falls slowly draws nothing back, as with the chip. What
+// that costs: at a small load up to 50 mV are lost between the two instead of 20.
+// Left out: that the pump is switched on and off between 12.1 and 13 V.
+// The maker asks for 22 nF at ANODE at least; the catalog has 100 nF.
+part Lm74700 {
+    class other
+    brief "LM74700QDBVRQ1, 4 to 60 V, SOT-23-6"
+    // Up to 15 V above ANODE, wherever that is.
+    pin 1 VCAP analog absolute -65V..80V
+    pin 2 GND ground
+    pin 3 EN input vih 2V vil 0.9V absolute -65V..65V required
+    pin 4 CATHODE input supply ANODE vih 1 vil 1 -50mV absolute -5V..75V required
+    pin 5 GATE output supply ANODE absolute -65V..80V
+    pin 6 ANODE power-in operating 4V..60V absolute -65V..65V
+    need decoupling ANODE 100nF within 6mm
+    model {
+        supply pump top ANODE volts 13V ohms 100ohm
+        load charge top VCAP amps 0A volts_min 0.5V
+        // 11 mA with 5 V at the gate.
+        switch open VCAP GATE ron 680ohm roff 1Gohm
+        switch shut GATE ANODE ron 0.4ohm roff 1Gohm closed 1
+        load self ANODE GND amps 1uA volts_min 1V
+    }
+    behavior "diode.c" { symbol diode_controller; supply ANODE on 3.5V off 2.8V }
+    rating { theta-ja 189.8C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "LM74700QDBVRQ1"; lcsc "C2941042"
+        cpl 180deg
+        price 2.1752USD; price 1.8644USD from 10; price 1.6688USD from 30
+        price 1.4074USD from 100; price 1.3186USD from 500; price 1.2791USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lm74700-q1.pdf"
+    }
+    // Six leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-23-6" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0mm
+        pad 6 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

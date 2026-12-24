@@ -1,0 +1,8 @@
+# Texas Instruments SBVS032K, page 3
+part,pad,name,kind
+Ref3030,1,IN,power-in
+Ref3030,2,OUT,power-out
+Ref3030,3,GND,ground
+Ref3033,1,IN,power-in
+Ref3033,2,OUT,power-out
+Ref3033,3,GND,ground

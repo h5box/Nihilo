@@ -369,7 +369,7 @@ pub fn run(d: &Design, sc: &Scenario) -> SimReport {
 }
 
 fn thinks(d: &Design) -> bool {
-    d.real_parts().any(|(id, _)| d.def(id).class == PartClass::Mcu)
+    d.mcus().next().is_some()
 }
 
 fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
@@ -379,15 +379,19 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
         parts: vec![PartStress::default(); d.parts.len()],
         nets: vec![NetStress::default(); d.nets.len()],
         supply: SupplyUse { avg_amps: 0.018_43 + 0.002 * sc.duration, peak_amps: 0.0871, joules: 0.0921 * end, ..SupplyUse::default() },
-        firmware: thinks(d).then_some(FirmwareUse {
-            busy: 0.183,
-            instructions: 21_000_000,
-            flash_bytes: 9_416,
-            flash_total: 16_384,
-            ram_bytes: 1_376,
-            ram_total: 2_048,
-            stack_bytes: 212,
-        }),
+        firmware: d
+            .mcus()
+            .map(|chip| FirmwareUse {
+                chip,
+                busy: 0.183,
+                instructions: 21_000_000,
+                flash_bytes: 9_416,
+                flash_total: 16_384,
+                ram_bytes: 1_376,
+                ram_total: 2_048,
+                stack_bytes: 212,
+            })
+            .collect(),
         ..NodeReport::default()
     };
     let mut wave = |net: Option<NetId>, points: Points| {
@@ -549,6 +553,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
     let thermal = ThermalReport {
         ambient_c: d.limits.ambient_c.max,
         inside_c: inside,
+        copper_watts: 0.0,
+        sinks: Vec::new(),
         cell_mm,
         columns,
         rows,
@@ -571,6 +577,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
             second_per_mm: 0.0,
             second_amps: 0.0,
             second_at: None,
+            via: None,
+            second_via: None,
             paths: Paths::Fed,
         })
     });
@@ -612,6 +620,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         lasting: None,
         rails: rails.collect(),
         shunts: Vec::new(),
+        hot_loops: Vec::new(),
+        spacings: Vec::new(),
         edges: edges.into_iter().flatten().collect(),
         emissions: emissions.into_iter().flatten().collect(),
     }

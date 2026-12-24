@@ -1,0 +1,11 @@
+package "1.0.0"
+brief "A small lamp with two wires"
+
+part Load {
+    class harness
+    brief "17 ohm"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 17ohm }
+}
