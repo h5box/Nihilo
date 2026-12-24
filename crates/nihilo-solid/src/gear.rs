@@ -211,7 +211,7 @@ pub fn load(g: &Cycloid, disc: &Material, torque_nm: f64) -> Load {
     if let Some(friction) = g.friction {
         let useful = torque / f64::from(g.lobes);
         let balls = BALLS * mean(pushed[0] + pushed[1]) * g.bearing_mm[0] / 2.0 * rolls;
-        worst.efficiency = Some(useful / (useful + friction * mean(rubbed) + balls));
+        worst.efficiency = Some(useful / (useful + friction * mean(rubbed) + balls + 1000.0 * g.drag_nm));
     }
     if let Some(rated) = g.bearing_n {
         let equal = mean(cubed[0].max(cubed[1])).cbrt();
@@ -246,6 +246,7 @@ mod tests {
             play_mm: 0.1,
             torque_nm: None,
             friction: None,
+            drag_nm: 0.0,
             span: None,
         }
     }
@@ -324,6 +325,17 @@ mod tests {
         let rollers = 0.1 * 10e3 * work / torque;
         assert!((rubs / (pins + rollers) - 1.0).abs() < 0.03, "{rubs} {pins} {rollers}");
         assert!(balls > 0.0 && balls < 0.02 * 10e3 / 15.0, "{balls}");
+    }
+
+    /// What seals take is the same at every torque: at a tenth of it they cost ten times the share.
+    #[test]
+    fn seals_cost_most_when_little_is_asked() {
+        let at =
+            |torque: f64, drag_nm: f64| load(&Cycloid { friction: Some(0.1), drag_nm, ..reducer() }, &pa12(), torque).efficiency.unwrap();
+        for torque in [1.0, 10.0] {
+            let more = 1.0 / at(torque, 0.05) - 1.0 / at(torque, 0.0);
+            assert!((more - 0.05 * 15.0 / torque).abs() < 1e-9, "{torque}: {more}");
+        }
     }
 
     /// Twice the torque is an eighth of the life, near enough, when all contacts carry.

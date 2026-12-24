@@ -339,7 +339,7 @@ gear Reducer {
     screws 4 x 3.4mm across 16mm      // hold the crank together
     play 0.05mm                       // by which a disc is smaller all around
     torque 10Nm                       // that the output has to hold
-    friction 0.1                      // of the discs on rollers and output pins
+    friction 0.1 drag 0.02Nm          // of the discs on rollers and output pins
 }
 solid Disc { material "PA12"; gear cam disc of Reducer }
 solid Crank {
@@ -369,7 +369,8 @@ they do a bought one. Numbers with which the gear cannot turn are refused as
 M004. `check` tells the backlash, and with `torque` how far the output gives way and
 how many times that torque the discs hold; below twice it warns. `play` decides both: a smaller one brings more
 rollers to bear, and how small a printer can keep it only a test print tells. With `friction` it says how much of the
-work at the crank comes out, and with the bearing's basic dynamic load rating, `rated 4300N`, how many turns of the output nine of ten
+work at the crank comes out at this torque, a half, a quarter and an eighth of it; `drag` behind it is what turns the crank without a load, for seals and
+grease, and with the bearing's basic dynamic load rating, `rated 4300N`, how many turns of the output nine of ten
 bearings outlive at that torque.
 
 ## Scenarios

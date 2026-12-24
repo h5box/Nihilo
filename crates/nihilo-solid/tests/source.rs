@@ -224,6 +224,9 @@ fn mistakes_in_a_gear_are_answered() {
             "{wrong}"
         );
     }
+    let drags = play("1.5mm", "").replace("play", "friction 0.1 drag 0.02Nm\nplay");
+    assert_eq!((compiled(&drags).gears[0].friction, compiled(&drags).gears[0].drag_nm), (Some(0.1), 0.02));
+    assert!(first(drags.replace("0.02Nm", "0.02N")).starts_with("E021"));
     let rated = |by: &str| play("1.5mm", "").replace("x 7mm", &format!("x 7mm rated {by}"));
     assert!(first(rated("4300mm")).starts_with("E021"));
     assert_eq!(compiled(&rated("4300N")).gears[0].bearing_n, Some(4300.0));

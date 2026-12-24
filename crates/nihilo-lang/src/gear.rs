@@ -39,6 +39,7 @@ pub(crate) fn gear(n: &Node, diags: &mut Diags) -> Option<Cycloid> {
         play_mm: 0.0,
         torque_nm: None,
         friction: None,
+        drag_nm: 0.0,
         span: Some(n.head.span.clone()),
     };
     let mut said = Vec::new();
@@ -91,6 +92,9 @@ pub(crate) fn gear(n: &Node, diags: &mut Diags) -> Option<Cycloid> {
                         .ok_or_else(|| wrong(at, "a coefficient of friction from 0 to 1").help("greased steel on nylon has about 0.1"))?
                         .value,
                 );
+                if a.eat("drag") {
+                    g.drag_nm = a.positive(Unit::NewtonMetre)?;
+                }
             }
             _ => return Ok(false),
         }

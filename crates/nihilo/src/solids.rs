@@ -140,6 +140,9 @@ pub fn numbers(all: &[Made]) -> Value {
 /// Below this the material of a disc is asked for too much, and below 1 it gives way.
 const SAFE: f64 = 2.0;
 
+/// Of its torque, where a gear tells how much it loses.
+const PARTS: [f64; 4] = [1.0, 0.5, 0.25, 0.125];
+
 /// What the gears of the source do: lines, numbers, and what is wrong.
 pub fn gears(gears: &[Cycloid], solids: &[SolidSpec]) -> (String, Value, Diags) {
     let (mut text, mut all, mut diags) = (String::new(), Vec::new(), Diags::default());
@@ -156,11 +159,16 @@ pub fn gears(gears: &[Cycloid], solids: &[SolidSpec]) -> (String, Value, Diags) 
             }
         }
         let load = load.map(|(_, _, l)| l);
-        if let Some(e) = load.and_then(|l| l.efficiency) {
-            let _ = write!(text, "\n    {:.0} % of the work at the crank comes out", e * 100.0);
+        let mut works = Vec::new();
+        if let Some((torque, m)) = g.torque_nm.zip(material).filter(|_| g.friction.is_some()) {
+            for part in PARTS {
+                works.extend(gear::load(g, &m, torque * part).efficiency.map(|e| (torque * part, e)));
+            }
+            let told: Vec<String> = works.iter().map(|(t, e)| format!("{:.0} % at {t} Nm", e * 100.0)).collect();
+            let _ = write!(text, "\n    of the work at the crank comes out {}", told.join(", "));
         }
-        if let Some(turns) = load.and_then(|l| l.turns) {
-            let _ = write!(text, "\n    its bearings last {:.1} million turns of the output at that torque", turns / 1e6);
+        if let Some((turns, torque)) = load.and_then(|l| l.turns).zip(g.torque_nm) {
+            let _ = write!(text, "\n    its bearings last {:.1} million turns of the output at {torque} Nm", turns / 1e6);
         }
         text.push('\n');
         all.push(json!({
@@ -170,6 +178,8 @@ pub fn gears(gears: &[Cycloid], solids: &[SolidSpec]) -> (String, Value, Diags) 
                 "roller_n": l.roller_n, "pin_n": l.pin_n, "bearing_n": l.bearing_n, "pressure_mpa": l.pressure_mpa,
                 "safety": l.safety, "twist_deg": l.twist_deg, "efficiency": l.efficiency, "bearing_turns": l.turns,
             })),
+            "efficiency_at": works.iter().map(|(t, e)| json!({ "torque_nm": t, "efficiency": e })).collect::<Vec<_>>(),
+            "drag_nm": g.drag_nm,
         }));
     }
     (text, all.into(), diags)

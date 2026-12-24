@@ -204,7 +204,7 @@ that out: see on the first boards by how much.
   the errors of a printer add to the backlash, which is that of the `play` alone.
 - The efficiency of a `gear` is the mean over a turn at its torque, from the coefficient of friction that the source gives; for the motor that
   drives, not for a load that turns it back. The friction is not fed back into the forces, that of grease and seals is
-  not in it, and with a small torque, where these count most, less comes out. The life of the bearings is the basic one of
+  the one number `drag`, whatever the speed and the cold; the bearings that carry the output are not counted. The life of the bearings is the basic one of
   ISO 281, without heat, dirt or the weight of the discs. Neither has been held against a measured gear.
 - The drive `gear/cycloid-mj5208` is a drawing that fits together. Nobody has built it. How deep the threads in the
   rotor of its motor are, and the holes for threaded inserts, are assumed.
