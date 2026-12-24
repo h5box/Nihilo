@@ -188,11 +188,32 @@ impl Search {
     /// A cheap way and its price. Every node remembers only the best way to it,
     /// so bends are not always counted right.
     pub fn quick(&mut self, r: &Raster, extra: &[u16], prices: &Prices, e: &Errand) -> Option<(Path, u32)> {
-        self.run(&Walk::<false>::new(r, extra, prices, e), e.limit)
+        self.spaced(r, e, |search, e| search.any(r, extra, prices, e))
     }
 
     /// The cheapest way and its price.
     pub fn exact(&mut self, r: &Raster, extra: &[u16], prices: &Prices, e: &Errand) -> Option<(Path, u32)> {
+        self.spaced(r, e, |search, e| search.cheapest(r, extra, prices, e))
+    }
+
+    /// A search knows the vias that are there, but not those of the way that it follows. If two of
+    /// these are too close to each other, it goes again, and keeps away from the second.
+    fn spaced(&mut self, r: &Raster, e: &Errand, find: impl Fn(&mut Search, &Errand) -> Option<(Path, u32)>) -> Option<(Path, u32)> {
+        let mut vias = e.vias.to_vec();
+        loop {
+            let found = find(self, &Errand { vias: &vias, ..*e })?;
+            match crowded(r, &found.0) {
+                Some(via) => vias.push(via),
+                None => return Some(found),
+            }
+        }
+    }
+
+    fn any(&mut self, r: &Raster, extra: &[u16], prices: &Prices, e: &Errand) -> Option<(Path, u32)> {
+        self.run(&Walk::<false>::new(r, extra, prices, e), e.limit)
+    }
+
+    fn cheapest(&mut self, r: &Raster, extra: &[u16], prices: &Prices, e: &Errand) -> Option<(Path, u32)> {
         let w = Walk::<true>::new(r, extra, prices, e);
         self.seen = Field::EMPTY;
         // The survey does not count bends, so the first margins can be too small.
@@ -433,6 +454,15 @@ impl Search {
             self.heap.push(Reverse((price + ahead, ahead, i as u32)));
         }
     }
+}
+
+/// The later of two vias of a way whose holes are too close to each other.
+fn crowded(r: &Raster, path: &Path) -> Option<u32> {
+    let side = r.side() as u32;
+    let mut vias: Vec<u32> = path.nodes.windows(2).filter(|w| w[0] % side == w[1] % side).map(|w| w[0] % side).collect();
+    vias.dedup();
+    let close = |i: &usize| vias[..*i].iter().any(|v| *v != vias[*i] && r.too_close(*v as usize, vias[*i] as usize));
+    (1..vias.len()).find(close).map(|i| vias[i])
 }
 
 /// One search: what a step costs and where it leads.
@@ -811,7 +841,7 @@ mod tests {
             };
             let mut search = Search::new(&r, u64::MAX);
             let least = least(&r, &extra, &prices, &e);
-            let exact = search.exact(&r, &extra, &prices, &e);
+            let exact = search.cheapest(&r, &extra, &prices, &e);
             assert_eq!(exact.as_ref().map(|x| x.1), least, "round {round}");
             let Some((path, price)) = exact else { continue };
             // The way leads from one end to another and costs what it says.
@@ -820,15 +850,52 @@ mod tests {
             let again = search.again(&r, &extra, &prices, &e, &path.nodes).expect("the way exists");
             assert_eq!(again, (path, price));
             // The quick search finds a way as well, and hardly a dearer one.
-            let (path, price) = search.quick(&r, &extra, &prices, &e).expect("there is a way");
+            let (path, price) = search.any(&r, &extra, &prices, &e).expect("there is a way");
             let real = search.again(&r, &extra, &prices, &e, &path.nodes).expect("the way exists").1;
             assert!(real >= least.unwrap() && f64::from(real) < 2.0 * f64::from(price) + 100.0, "{real} {price} {least:?}");
             found += 1;
             same += usize::from(real == least.unwrap());
             // Nothing is found below the least price.
             let tight = Errand { limit: price.min(least.unwrap()), ..e };
-            assert!(search.exact(&r, &extra, &prices, &tight).is_none());
+            assert!(search.cheapest(&r, &extra, &prices, &tight).is_none());
         }
         assert!(found > 100 && same * 2 > found, "{found} {same}");
+    }
+
+    /// Two vias of one way need as much board between their holes as any others.
+    #[test]
+    fn vias_of_a_way_keep_apart() {
+        let mut rng = Random(11);
+        let prices = Prices { step: [[[10, 14]; MOST_LAYERS]; 2], via: [5, 5], bend: [8, 40], thin: [30, 300], tight: 20 };
+        let (mut changed, mut found) = (0, 0);
+        for _ in 0..300 {
+            let r = random(&mut rng, 2);
+            let extra: Vec<u16> = (0..r.nodes()).map(|_| if rng.below(3) == 0 { 60 } else { 0 }).collect();
+            let open: Vec<u32> = (0..r.nodes() as u32).filter(|k| r.may_pass(*k as usize, ME)).collect();
+            let mut end = || [End { node: open[rng.below(open.len())], ways: 0xff }];
+            let (from, to) = (end(), end());
+            let e = Errand {
+                owner: ME,
+                supply: false,
+                from: &from,
+                to: &to,
+                aim: 1,
+                to_plane: None,
+                near_pads: &[],
+                vias: &[],
+                pressure: 25,
+                limit: u32::MAX,
+            };
+            let mut search = Search::new(&r, u64::MAX);
+            changed += usize::from(search.cheapest(&r, &extra, &prices, &e).is_some_and(|(path, _)| crowded(&r, &path).is_some()));
+            for (path, _) in [search.exact(&r, &extra, &prices, &e), search.quick(&r, &extra, &prices, &e)].into_iter().flatten() {
+                let vias: Vec<u32> =
+                    path.nodes.windows(2).filter(|w| w[0].abs_diff(w[1]) == r.side() as u32).map(|w| w[0].min(w[1])).collect();
+                let close = |i: usize, j: usize| r.too_close(vias[i] as usize, vias[j] as usize);
+                assert!((0..vias.len()).all(|i| (0..i).all(|j| !close(i, j))), "{path:?}");
+                found += 1;
+            }
+        }
+        assert!(changed > 10 && found > 300, "{changed} {found}");
     }
 }

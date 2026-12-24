@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = GATE is an open drain output, and so nobody who can pull the gate down; the test of the same package has 12 V at OUT

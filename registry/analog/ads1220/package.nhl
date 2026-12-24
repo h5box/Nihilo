@@ -17,12 +17,12 @@ part Ads1220 {
     pin 2 CS input cell in required
     pin 3 CLK input cell in required
     pin 4 5 GND ground
-    pin 6 AIN3 analog cell ana
-    pin 7 AIN2 analog cell ana
+    pin 6 AIN3 analog cell ana resolution 2nV
+    pin 7 AIN2 analog cell ana resolution 2nV
     pin 8 REFN0 analog cell ana
     pin 9 REFP0 analog cell ana
-    pin 10 AIN1 analog cell ana
-    pin 11 AIN0 analog cell ana
+    pin 10 AIN1 analog cell ana resolution 2nV
+    pin 11 AIN0 analog cell ana resolution 2nV
     pin 12 AVDD power-in operating 2.3V..5.5V absolute -0.3V..7V
     pin 13 DVDD power-in operating 2.3V..5.5V absolute -0.3V..7V
     pin 14 DRDY output cell out

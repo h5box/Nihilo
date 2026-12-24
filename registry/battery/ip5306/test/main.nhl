@@ -1,0 +1,198 @@
+use passive
+use battery/ip5306
+use led/indicator
+use switch/ts1187a
+use bench
+use world/bench-supply
+use world/bench-load
+use world/battery-pack
+
+// The circuit of page 9 without the flashlight.
+device Ip5306Test {
+    net VIN 5V
+    net BAT 3.7V
+    net CELL 3.7V
+    net VOUT 5V
+    net SW
+    net KEY
+    net PRESSED
+    net L1
+    net L2
+    net L3
+    net GND ground
+
+    u: Ip5306
+    u.VIN -- VIN
+    u.BAT -- BAT
+    u.SW -- SW
+    u.VOUT -- VOUT
+    u.GND -- GND
+    u.KEY -- KEY -- r1: Res(10k) -- PRESSED
+    s1: Button
+    s1.A -- PRESSED
+    s1.B -- GND
+    u.LED1 -- L1
+    u.LED2 -- L2
+    u.LED3 -- L3
+    d1: Led(red)
+    d1.A -- L1
+    d1.K -- L3
+    d2: Led(red)
+    d2.A -- L3
+    d2.K -- L1
+    d3: Led(red)
+    d3.A -- L2
+    d3.K -- L3
+    d4: Led(red)
+    d4.A -- L3
+    d4.K -- L2
+    VOUT -- c4: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c5: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(1uH, ohms: 10mohm)
+        coil.A -- BAT
+        coil.B -- SW
+        cell: LithiumPack(1, amp_hours: 5, lead: 0.05m)
+        // A small cell with its protection and the plug.
+        plug: BenchOhms(40mohm)
+        cell.P -- CELL
+        CELL -- plug.A
+        plug.B -- BAT
+        cell.N -- GND
+        flat: BenchCell
+        // Keeps the ripple of the coil out of the reading.
+        flat.P -- still.A
+        still: BenchCoil(10uH, ohms: 0.5ohm)
+        still.B -- CELL
+        flat.N -- GND
+        port: BenchSupply
+        port.P -- VIN
+        port.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+// What the button does in 20 ms is nothing.
+scenario switched for 0.15s {
+    set port.volts 0V
+    set cell.charge 0.6
+    at 20ms pulse s1.pressed 1 for 20ms
+    at 60ms pulse s1.pressed 1 for 60ms
+    expect volts VOUT -20mV..20mV to 0.115s
+    expect volts VOUT 5.0V..5.25V from 0.14s
+    expect current cell ..100uA from 10ms to 55ms
+}
+
+// 2 s of the button end what would have gone on without VIN, and letting go of it then does nothing. The cell is full
+// until VIN goes: a coil that works takes a computer a minute for each second.
+scenario held for 2.4s {
+    set port.volts 5V
+    set cell.charge 0.99999
+    set load.amps 0.1A
+    at 0.3s pulse s1.pressed 1 for 2.05s
+    at 2.27s set port.volts 0V over 1ms
+    expect volts VOUT 4.9V..5V from 0.2s to 2.26s
+    expect volts VOUT 5.0V..5.2V from 2.28s to 2.299s
+    expect volts VOUT -20mV..20mV from 2.32s
+}
+
+// 0.1 to 2 A and back.
+scenario stepped for 85ms {
+    set port.volts 0V
+    set cell.charge 0.6
+    set s1.bounce 0ms
+    at 2ms pulse s1.pressed 1 for 55ms
+    at 66ms set load.amps 0.1A
+    at 70ms set load.amps 2A over 5us
+    at 78ms set load.amps 0.1A over 5us
+    expect volts VOUT 5.0V..5.2V from 68ms to 70ms
+    expect volts VOUT 4.7V..5.4V from 70ms
+    expect volts VOUT 5.0V..5.2V from 72ms to 78ms
+    // 5.1 V and 2 A with 95 %, a cell of 3.82 V, and 40 mohm in its way.
+    expect current cell 2.8A..3.1A from 74ms to 78ms
+}
+
+// Less than 0.5 V are left of a short, and after 150 us it gives up. The button brings it back.
+scenario shorted for 0.17s {
+    set port.volts 0V
+    set cell.charge 0.6
+    set s1.bounce 0ms
+    set load.amps 0.5A
+    at 2ms pulse s1.pressed 1 for 55ms
+    at 70ms set load.shorted 1
+    at 75ms set load.shorted 0
+    at 0.1s pulse s1.pressed 1 for 55ms
+    expect volts VOUT 5.0V..5.2V from 65ms to 70ms
+    expect volts VOUT -20mV..0.1V from 71ms to 0.154s
+    expect volts VOUT 5.0V..5.2V from 0.165s
+}
+
+// 4 A are too much, for the same time.
+scenario heavy for 75ms {
+    set port.volts 0V
+    set cell.charge 0.6
+    set s1.bounce 0ms
+    set load.amps 0.5A
+    at 2ms pulse s1.pressed 1 for 55ms
+    at 70ms set load.amps 4A
+    expect volts VOUT 5.0V..5.2V from 65ms to 70ms
+    expect volts VOUT -20mV..0.1V from 71ms
+}
+
+// 2.1 A into the cell while 0.5 A go out; without VIN it goes on from the cell.
+scenario charged for 28ms {
+    set port.volts 0V
+    set cell.charge 0.6
+    at 1ms set port.volts 5V over 1ms
+    at 10ms set load.amps 0.5A
+    at 15ms set port.volts 0V over 1ms
+    expect current cell 2.05A..2.15A from 8ms to 14.9ms
+    expect volts VOUT 4.7V..5V from 8ms to 14.9ms
+    expect volts VOUT 4V..5.3V from 8ms
+    expect volts VOUT 5.0V..5.2V from 22ms
+}
+
+// Nearly full: the voltage stays at 4.2 V and the current fades until it ends; all four are lit then.
+scenario full for 50ms {
+    set port.volts 5V
+    set cell.charge 0.9999
+    // With the ripple of the coil.
+    expect volts BAT 4.17V..4.24V from 15ms
+    expect current cell ..20mA from 45ms
+}
+
+// 0.1 A into a cell that has been emptied too far.
+scenario trickle for 14ms {
+    set port.volts 5V
+    set cell.connected 0
+    set flat.connected 1
+    expect current flat 90mA..110mA from 10ms
+}
+
+// A port that cannot give 2.1 A: it is asked for less.
+scenario weak-port for 25ms {
+    set port.volts 0V
+    set cell.charge 0.6
+    at 1ms set port.volts 4.7V over 5ms
+    expect volts VIN 4.55V..4.75V from 18ms
+    expect current cell 0.5A..2A from 18ms
+}
+
+// The motor's current goes into the capacitors at VOUT, and the step-up waits.
+scenario fed-back for 80ms {
+    set port.volts 0V
+    set cell.charge 0.6
+    set s1.bounce 0ms
+    set load.amps 0.1A
+    at 2ms pulse s1.pressed 1 for 55ms
+    at 70ms set motor.amps 40mA
+    at 71ms set motor.amps 0A
+    expect volts VOUT 5.0V..6V from 65ms
+    expect volts VOUT 5.0V..5.2V from 76ms
+}

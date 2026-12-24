@@ -1,0 +1,28 @@
+cout open
+cout short
+plug.P1 open
+plug.P2 open
+plug.P3 open
+plug.P4 open
+plug unplugged
+plug.P1 to plug.P2
+plug.P2 to plug.P3 = cout short
+plug.P3 to plug.P4 = cout short
+reg.reg off
+reg.reg through
+reg.reg low
+reg.reg high
+reg.lead open
+reg.lead short
+reg.lead half
+reg.lead double
+reg.c_vin open
+reg.c_vin short = plug.P1 to plug.P2
+rlower open
+rlower short
+rlower half
+rlower double
+rupper open
+rupper short
+rupper half
+rupper double

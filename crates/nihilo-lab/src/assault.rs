@@ -1,0 +1,418 @@
+//! Attacks on a whole machine: cables that break or come loose, joints that something holds, and stops in the
+//! middle of a motion. What a single device has to bear is [`redteam`](crate::redteam())'s.
+
+use crate::Watch;
+use crate::crew::{Clock, interrupted};
+use crate::redteam::RedteamOptions;
+use nihilo_ir::machine::{
+    CableId, JointId, JointKind, Machine, MachineAction, MachineExpect, MachineExpectation, MachineScenario, MachineStep, StopId,
+};
+use nihilo_ir::{AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, RedteamReport, SimReport, Unit, Verdict, format_si};
+use nihilo_lang::closest;
+use nihilo_motion::machine::rotor;
+use nihilo_native::{Motion, Overload, Played, RunOptions, Stand, overloads};
+use serde_json::json;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
+
+/// How long a cable is loose. A plug that is hit is open for some milliseconds; a choice of ours.
+const LOOSE: f64 = 0.01;
+/// After that a machine has so long until its promises count again. A choice of ours.
+const RECOVERY: f64 = 0.1;
+/// Every scenario goes on for so long after an attack, or nobody would see what comes of it: how a joint runs away
+/// shows soon, but currents that heat are averages over a second.
+const AFTER: f64 = 0.3;
+const AFTER_BLOCK: f64 = 1.1;
+/// A joint is at its fastest from this share of its highest speed on: it creeps up to the last bit of it.
+const FAST: f64 = 0.99;
+/// A limit of a joint counts as exceeded if it is by more than this, for so long. Shorter is a jolt of bodies that do not give.
+const SLACK: f64 = 1.02;
+const LASTING: f64 = 0.01;
+/// A part that is overloaded anyway does not count, unless it is by so much worse.
+const WORSE: f64 = 1.1;
+/// Of what a drive may give, it may do so much work after a stop, as an angle: 1 degree.
+const LEFT: f64 = 0.0175;
+
+const CATEGORIES: [&str; 5] = ["cable", "wire", "loose", "block", "stop"];
+
+#[derive(Clone, Copy)]
+enum What {
+    Cable(CableId, Option<usize>),
+    Loose(CableId),
+    Block(JointId),
+    Stop(StopId),
+}
+
+struct Attack {
+    name: String,
+    category: &'static str,
+    scenario: usize,
+    at: f64,
+    what: What,
+}
+
+/// Plays every scenario undisturbed, and then again with everything that can happen to it.
+pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
+    let started = Instant::now();
+    let m = &stand.whole.machine;
+    w.say(format!("watching the undisturbed machine in {} scenarios", m.scenarios.len()));
+    let cancel = w.cancel;
+    let calm = w.each(&m.scenarios, |sc| play(stand, sc, cancel), |_, _| None)?.into_iter().collect::<Result<Vec<_>, _>>()?;
+    let broken: Vec<Diag> = m.scenarios.iter().zip(&calm).filter_map(|(sc, p)| unfit(sc, p)).collect();
+    if !broken.is_empty() {
+        return Err(Diags(broken));
+    }
+    let attacks = select(list(stand, &calm), &o.only)?;
+    let total = attacks.len();
+    w.say(format!("{total} attacks"));
+    let mut clock = Clock::new(total);
+    let news = |done: usize, r: &Result<(AttackResult, f64), Diag>| {
+        let (r, _) = r.as_ref().ok()?;
+        let bad = r.verdict > r.tolerated;
+        (clock.strikes(done, 10) || bad).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done), r.name))
+    };
+    let results = w.each(&attacks, |a| judge(stand, &calm[a.scenario], a, cancel), news)?;
+    let undisturbed = calm.iter().map(|p| p.report.seconds).sum();
+    let mut report = RedteamReport {
+        attacks: Vec::new(),
+        seconds: undisturbed,
+        host_seconds: 0.0,
+        judged_by: None,
+        judged_seconds: 0.0,
+        passed_over: Vec::new(),
+    };
+    for r in results {
+        let (result, seconds) = r?;
+        report.attacks.push(result);
+        report.seconds += seconds;
+    }
+    if let Some(first) = report.attacks.first_mut() {
+        for (sc, p) in m.scenarios.iter().zip(&calm) {
+            let own = joints(stand).flat_map(|(j, link)| beyond(m, j, link, &p.motion, None));
+            first.findings.extend(own.map(|d| Diag {
+                code: "R013".into(),
+                message: format!("without any attack, in `{}`: {}", sc.name, d.message),
+                ..d
+            }));
+        }
+    }
+    report.host_seconds = started.elapsed().as_secs_f64();
+    Ok(report)
+}
+
+fn play(stand: &Stand, sc: &MachineScenario, cancel: &AtomicBool) -> Result<Played, Diag> {
+    let at = |_: f64| if cancel.load(Ordering::Relaxed) { Err(interrupted()) } else { Ok(()) };
+    let run = stand.start(Fidelity::Fast).and_then(|mut s| stand.play_while(&mut s, sc, &RunOptions::default(), &at));
+    run.map_err(|e| Diag { message: format!("scenario `{}`: {}", sc.name, e.message), ..e })
+}
+
+/// What fails without any attack says nothing about one.
+fn unfit(sc: &MachineScenario, p: &Played) -> Option<Diag> {
+    let missed: Vec<&CheckResult> = p.checks.iter().flatten().filter(|c| !c.passed).collect();
+    let first = missed.first()?;
+    let text = format!("`{}` fails without any attack: `{}`, seen: {}", sc.name, first.text, first.measured);
+    Some(Diag::error("R012", text).at_opt(first.span.as_ref()).help(format!("mend it first; `nihilo sim {}` shows it", sc.name)))
+}
+
+/// The joints that move, each with its link of the bodies.
+fn joints(stand: &Stand) -> impl Iterator<Item = (JointId, usize)> {
+    let m = &stand.whole.machine;
+    stand.moving.joints.iter().copied().enumerate().filter(|(j, _)| m.joints[*j].kind != JointKind::Fixed)
+}
+
+/// When a joint gets to its highest speed, and how fast that is.
+fn fastest(motion: &Motion, link: usize) -> (f64, f64) {
+    let speed = &motion.links[link].speed;
+    let most = speed.iter().fold(0.0, |a: f64, v| a.max(v.abs()));
+    let first = speed.iter().position(|v| v.abs() >= most * FAST);
+    (first.map_or(0.0, |i| motion.at[i]), most)
+}
+
+/// 1 mrad/s, or 1 mm/s: less counts as standing still.
+const MOVES: f64 = nihilo_ir::machine::REST_SPEED;
+
+fn list(stand: &Stand, calm: &[Played]) -> Vec<Attack> {
+    let m = &stand.whole.machine;
+    let mut out = Vec::new();
+    for (scenario, (sc, p)) in m.scenarios.iter().zip(calm).enumerate() {
+        let mut add = |category, what, name: String, at| {
+            out.push(Attack { name: format!("{category} {name} in {}", sc.name), category, scenario, at, what });
+        };
+        let peaks: Vec<(JointId, f64, f64)> =
+            joints(stand).map(|(j, link)| (j, fastest(&p.motion, link))).map(|(j, (t, v))| (j, t, v)).collect();
+        // Speeds of hinges and slides have no common measure but their own limits.
+        let share = |(j, _, v): &(JointId, f64, f64)| v / m.joints[*j].max_speed.unwrap_or(1.0);
+        let busiest = peaks.iter().filter(|p| p.2 > MOVES).max_by(|a, b| share(a).total_cmp(&share(b)));
+        // Where nothing moves, right when something is done.
+        let last = sc.steps.iter().map(|s| s.at).filter(|at| *at < sc.duration).fold(0.0, f64::max);
+        let worst = busiest.map_or(last, |p| p.1);
+        for (c, cable) in m.cables.iter().enumerate() {
+            add("cable", What::Cable(c, None), cable.name.clone(), worst);
+            for (i, wire) in cable.wires.iter().enumerate() {
+                let (unit, part) = cable.from;
+                let contact = &m.design(unit).def(part).pins[wire.from].name;
+                add("wire", What::Cable(c, Some(i)), format!("{}.{contact}", cable.name), worst);
+            }
+            add("loose", What::Loose(c), cable.name.clone(), worst);
+        }
+        for (j, at, _) in peaks.iter().filter(|p| p.2 > MOVES) {
+            add("block", What::Block(*j), m.joints[*j].name.clone(), *at);
+        }
+        for (s, stop) in m.stops.iter().enumerate() {
+            add("stop", What::Stop(s), stop.name.clone(), worst);
+        }
+    }
+    out
+}
+
+fn select(mut all: Vec<Attack>, only: &[String]) -> Result<Vec<Attack>, Diags> {
+    for wanted in only {
+        if CATEGORIES.contains(&wanted.as_str()) || all.iter().any(|a| a.name == *wanted) {
+            continue;
+        }
+        let names = CATEGORIES.into_iter().chain(all.iter().map(|a| a.name.as_str()));
+        let help = closest(wanted, names).map_or("`nihilo redteam` lists them".to_string(), |c| format!("did you mean `{c}`?"));
+        return Err(Diag::error("E040", format!("there is no attack `{wanted}` on this machine")).help(help).into());
+    }
+    all.retain(|a| only.is_empty() || only.iter().any(|o| *o == a.name || o == a.category));
+    Ok(all)
+}
+
+/// The scenario with the attack in it. After a loose cable only what is promised for later counts, and that a little later;
+/// after a stop what the source says that it cuts.
+fn attacked(m: &Machine, a: &Attack) -> MachineScenario {
+    let mut sc = m.scenarios[a.scenario].clone();
+    let action = match a.what {
+        What::Cable(cable, wire) => MachineAction::Cut { cable, wire, hold: None },
+        What::Loose(cable) => MachineAction::Cut { cable, wire: None, hold: Some(LOOSE) },
+        What::Block(joint) => MachineAction::Block { joint, hold: None },
+        What::Stop(stop) => MachineAction::Stop { stop },
+    };
+    // Whatever else the scenario does at that moment comes first.
+    let place = sc.steps.partition_point(|s| s.at <= a.at);
+    sc.steps.insert(place, MachineStep { at: a.at, action });
+    sc.duration = sc.duration.max(a.at + if matches!(a.what, What::Block(_)) { AFTER_BLOCK } else { AFTER });
+    match a.what {
+        What::Loose(_) => {
+            sc.duration += LOOSE + RECOVERY;
+            sc.expects.retain_mut(|e| later(&mut e.check, a.at));
+        }
+        What::Stop(stop) => {
+            let stop = &m.stops[stop];
+            sc.expects = Vec::new();
+            for cut in &stop.cuts {
+                let check = Expectation::Volts { net: cut.net, range: cut.range, from: a.at + stop.within, to: sc.duration };
+                let check = MachineExpectation::Unit { unit: cut.unit, check };
+                sc.expects.push(MachineExpect { check, text: m.net_name(cut.unit, cut.net), origin: stop.origin.clone() });
+            }
+        }
+        _ => {}
+    }
+    sc
+}
+
+/// Whether an expectation says something about the time after a loose cable, and then only about that.
+fn later(e: &mut MachineExpectation, at: f64) -> bool {
+    let sound = at + LOOSE + RECOVERY;
+    let window = |from: &mut f64, to: f64| {
+        *from = from.max(sound);
+        *from < to
+    };
+    let deadline = |by: &mut f64| {
+        let after = *by > at;
+        *by += LOOSE + RECOVERY;
+        after
+    };
+    match e {
+        MachineExpectation::Unit { check, .. } => match check {
+            Expectation::Received { by, .. } => deadline(by),
+            Expectation::Lit { by, .. } | Expectation::Color { by, .. } => by.as_mut().is_none_or(deadline),
+            other => other.window_mut().is_some_and(|(from, to)| window(from, *to)),
+        },
+        MachineExpectation::Motion { from, to, .. } => window(from, *to),
+        MachineExpectation::MotionBy { by, .. } | MachineExpectation::Rest { by, .. } => deadline(by),
+        MachineExpectation::Temperature { .. } => false,
+    }
+}
+
+fn judge(stand: &Stand, calm: &Played, a: &Attack, cancel: &AtomicBool) -> Result<(AttackResult, f64), Diag> {
+    let m = &stand.whole.machine;
+    let mut out = AttackResult {
+        name: a.name.clone(),
+        category: a.category.into(),
+        verdict: Verdict::Unharmed,
+        // Whoever cuts a cable for good has to bring a new one. All others go on, or stand still as they should.
+        tolerated: if matches!(a.what, What::Loose(_)) { Verdict::Recovered } else { Verdict::Stuck },
+        findings: Vec::new(),
+        reproduce: format!("nihilo redteam '{}'", a.name),
+        waves: Vec::new(),
+    };
+    let sc = attacked(m, a);
+    let p = match play(stand, &sc, cancel) {
+        Ok(p) => p,
+        Err(e) if e.code == "T011" => return Err(e),
+        Err(e) => {
+            out.verdict = Verdict::Unknown;
+            out.tolerated = Verdict::Recovered;
+            out.findings.push(Diag::error("R007", e.message));
+            return Ok((out, 0.0));
+        }
+    };
+    let mut harm = loads(stand, &calm.report, &p.report);
+    for (j, link) in joints(stand) {
+        harm.extend(beyond(m, j, link, &p.motion, Some(&calm.motion)));
+    }
+    let missed: Vec<&CheckResult> = p.checks.iter().flatten().filter(|c| !c.passed).collect();
+    match a.what {
+        What::Stop(s) => {
+            let stop = &m.stops[s];
+            harm.extend(missed.iter().map(|c| {
+                let text = format!("{} is not cut within {}: seen {}", c.text, short(stop.within, Unit::Second), c.measured);
+                Diag::error("R016", text).at_opt(stop.origin.as_ref()).about(&c.text)
+            }));
+            harm.extend(joints(stand).filter_map(|(j, link)| pushes_on(m, s, j, link, &p.motion, a.at)));
+        }
+        What::Loose(cable) => {
+            out.findings.extend(missed.iter().map(|c| not_back(m, cable, a.at, c)));
+            if !missed.is_empty() {
+                out.verdict = Verdict::Stuck;
+            } else if sc.expects.is_empty() {
+                // Nothing is promised for the time after it.
+                (out.verdict, out.tolerated) = (Verdict::Unknown, Verdict::Unknown);
+            }
+        }
+        _ if !missed.is_empty() => out.verdict = Verdict::Stuck,
+        _ => {}
+    }
+    if harm.iter().any(Diag::is_error) {
+        out.verdict = Verdict::Damaged;
+    }
+    out.findings.extend(harm);
+    Ok((out, p.report.seconds))
+}
+
+fn short(v: f64, unit: Unit) -> String {
+    format_si(format!("{v:.3e}").parse().unwrap_or(v), unit)
+}
+
+fn not_back(m: &Machine, cable: CableId, at: f64, c: &CheckResult) -> Diag {
+    let name = &m.cables[cable].name;
+    let text = format!(
+        "`{name}` was loose for {} at {}, and the machine does not go on: expected {}; seen: {}",
+        short(LOOSE, Unit::Second),
+        short(at, Unit::Second),
+        c.text.strip_prefix("expect ").unwrap_or(&c.text),
+        c.measured
+    );
+    let help = "a device that lost its supply or its partner has to begin again by itself, and to be asked again";
+    Diag::error("R017", text).at_opt(c.span.as_ref()).about(name).help(help)
+}
+
+/// What goes beyond the ratings of parts, and does not do so anyway.
+fn loads(stand: &Stand, calm: &SimReport, hit: &SimReport) -> Vec<Diag> {
+    let d = &stand.whole.design;
+    let of = |r: &SimReport| r.nodes.iter().flat_map(|n| overloads(d, n)).collect::<Vec<Overload>>();
+    let before = of(calm);
+    let known = |o: &Overload| before.iter().any(|b| (&b.subject, b.what) == (&o.subject, o.what) && o.value.abs() < b.value.abs() * WORSE);
+    let told = |o: Overload| {
+        let data = json!({ "what": o.what, "value": o.value, "limit": o.limit });
+        Diag::error("R003", o.message()).at_opt(d.parts[o.part].origin.as_ref()).about(&o.subject).data(data)
+    };
+    of(hit).into_iter().filter(|o| !known(o)).map(told).collect()
+}
+
+/// Where a value is beyond its limit for long enough: from when until when, and the most it was.
+fn lasting(at: &[f64], values: &[f64], limit: Option<f64>) -> Option<(f64, f64, f64)> {
+    let limit = limit? * SLACK;
+    let mut worst: Option<(f64, f64, f64)> = None;
+    let mut now: Option<(f64, f64, f64)> = None;
+    for (t, v) in at.iter().zip(values).map(|(t, v)| (*t, v.abs())) {
+        now = (v > limit).then(|| now.map_or((t, t, v), |(from, _, most)| (from, t, v.max(most))));
+        if let Some(n) = now.filter(|n| n.1 - n.0 >= LASTING)
+            && worst.is_none_or(|w| n.2 > w.2)
+        {
+            worst = now;
+        }
+    }
+    worst
+}
+
+/// Work that a gear does to its joint in this time, J: at every moment, counted from the first.
+fn work(motion: &Motion, link: usize, from: f64, to: f64) -> impl Iterator<Item = f64> {
+    let t = &motion.links[link];
+    let moments = (1..motion.at.len()).filter(move |i| motion.at[i - 1] >= from && motion.at[*i] <= to);
+    // The torque is that of the step that ends here.
+    let steps = moments.map(|i| t.torque[i] * (t.speed[i] + t.speed[i - 1]) / 2.0 * (motion.at[i] - motion.at[i - 1]));
+    steps.scan(0.0, |sum, w| {
+        *sum += w;
+        Some(*sum)
+    })
+}
+
+/// A joint that is faster than it may be, or whose gear gives more than it may. `calm`: that motion is not told again.
+fn beyond(m: &Machine, joint: JointId, link: usize, motion: &Motion, calm: Option<&Motion>) -> Vec<Diag> {
+    let j = &m.joints[joint];
+    let slides = j.kind == JointKind::Slide;
+    let speed = |v: f64| match slides {
+        true => format!("{:.0} mm/s", v * 1e3),
+        false => format!("{:.0} deg/s", v.to_degrees()),
+    };
+    let push = |v: f64| short(v, if slides { Unit::Newton } else { Unit::NewtonMetre });
+    let told = |severity: fn(&str, String) -> Diag, text: String, value: f64, limit: f64, help: &str| {
+        let data = json!({ "value": value, "limit": limit, "what": "joint" });
+        severity("R015", text).at_opt(j.origin.as_ref()).about(&j.name).data(data).help(help)
+    };
+    let mut out = Vec::new();
+    let track = &motion.links[link];
+    let again = |values: fn(&nihilo_native::Track) -> &Vec<f64>, limit| {
+        calm.is_some_and(|c| lasting(&c.at, values(&c.links[link]), limit).is_some())
+    };
+    if let (Some((from, to, most)), Some(limit)) = (lasting(&motion.at, &track.speed, j.max_speed), j.max_speed)
+        && !again(|t| &t.speed, j.max_speed)
+    {
+        let gave = work(motion, link, from, to).last().unwrap_or(0.0);
+        let text = format!("{} reaches {}, it may {}", j.name, speed(most), speed(limit));
+        out.push(if j.drive.is_some() && gave > 0.0 {
+            let help = "its own drive pushes it: the firmware has to notice that nobody commands it, or that it runs away";
+            told(Diag::error, format!("{text}, and its drive still pushes"), most, limit, help)
+        } else {
+            let help = "nothing drives it, it falls or is moved: a brake, a drive that damps, or a counterweight keeps it slower";
+            told(Diag::warning, text, most, limit, help)
+        });
+    }
+    if let (Some((_, _, most)), Some(limit)) = (lasting(&motion.at, &track.torque, j.max_torque), j.max_torque)
+        && !again(|t| &t.torque, j.max_torque)
+    {
+        let text =
+            format!("the drive of {} gives {} for more than {}, it may {}", j.name, push(most), short(LASTING, Unit::Second), push(limit));
+        out.push(told(Diag::error, text, most, limit, "limit the current or the torque in the firmware, not only the position"));
+    }
+    out
+}
+
+/// A drive that a stop cuts may give back what its rotor holds, and nothing more.
+fn pushes_on(m: &Machine, stop: StopId, joint: JointId, link: usize, motion: &Motion, at: f64) -> Option<Diag> {
+    let (stop, j) = (&m.stops[stop], &m.joints[joint]);
+    let drive = j.drive.as_ref().filter(|d| stop.cuts.iter().any(|c| c.unit == d.unit))?;
+    let from = at + stop.within;
+    let speed = motion.read_at(&motion.links[link].speed, from);
+    let stored = rotor(m, drive).unwrap_or(0.0) * (drive.ratio * speed).powi(2) / 2.0;
+    let gave = work(motion, link, from, f64::INFINITY).fold(0.0, f64::max);
+    let torque = j.max_torque.unwrap_or_else(|| motion.links[link].torque.iter().fold(0.0, |a: f64, t| a.max(t.abs())));
+    (gave > stored + torque * LEFT).then(|| {
+        let text = format!(
+            "the drive of {} works on after `{}`: {} since {}, its rotor held {}",
+            j.name,
+            stop.name,
+            joules(gave),
+            short(from, Unit::Second),
+            joules(stored)
+        );
+        let help = "what the stop cuts has to take the current from this drive";
+        Diag::error("R016", text).at_opt(stop.origin.as_ref()).about(&j.name).help(help)
+    })
+}
+
+fn joules(v: f64) -> String {
+    if v < 1.0 { format!("{:.3} J", v) } else { format!("{v:.1} J") }
+}

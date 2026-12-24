@@ -1,0 +1,41 @@
+// C004
+use passive
+use mcu/ch32v003
+use power/fusb302b
+use world/bench-supply
+
+// VBUS on the pin beside, which has to be VDD: a charger with 9 V destroys the chip.
+device Wrong {
+    board { size 30mm x 20mm }
+    net VBUS 9V
+    net V3 3.3V
+    net CC1
+    net CC2
+    net TERM
+    net SCL
+    net SDA
+    net ROLE
+    net GND ground
+    u: Fusb302b
+    u.VDD -- VBUS
+    u.VBUS -- VBUS
+    u.GND -- GND
+    u.CC1 -- CC1
+    u.CC2 -- CC2
+    u.SCL -- SCL
+    u.SDA -- SDA
+    V3 -- r1: Res(4.7k) -- SCL
+    V3 -- r2: Res(4.7k) -- SDA
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- c3: Cap(100nF) -- GND
+    harness {
+        line: BenchSupply
+        line.P -- VBUS
+        line.N -- GND
+        logic: BenchSupply
+        logic.P -- V3
+        logic.N -- GND
+    }
+}

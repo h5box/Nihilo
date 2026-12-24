@@ -158,6 +158,7 @@ jobs:
         if: ${{ !cancelled() && matrix.part != 'what it touched' }}
         shell: bash
         run: |
-          if grep -aE '^skipped: |(is|are) not installed' tests.log | sort | uniq -c; then
-            echo "::warning::${{ matrix.part }}: tests went without what they compare with"
+          if grep -aE '^(skipped|not tried): |(is|are) not installed' tests.log | sort | uniq -c; then
+            echo "::error::${{ matrix.part }}: tests went without what they compare with"
+            exit 1
           fi

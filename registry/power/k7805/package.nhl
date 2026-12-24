@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "Step-down module 8 to 36 V to 5 V, 1 A, three pins like a 7805"
+use passive
+use model/converter
+
+// YLPTEC K78xx-1000R3, V1.00 06/2013, pages 1 to 3. The module has its coil and capacitors inside, of which the maker says
+// nothing: 15 uH, 22 uF and 2.2 uF are estimates, as are the limit of 2.5 A in the coil, the start from 6.5 V and its
+// 2 ms. The resistances and the 36 ns that the edges take of input voltage and current are those that give 93 % from
+// 8 V and 85 % from 36 V at 1 A. The loop answers a quarter of the load with 50 mV within 0.1 ms, as the page has it.
+// Left out: heat, for which the maker gives no resistance; above 71 C ambient it wants less than 1 A.
+part K7805 {
+    class regulator
+    brief "K7805-1000R3, 5 V, 1 A"
+    // The document has no absolute rating: the end of the range stands for it. It forbids a reversed input. Those of the output are an estimate.
+    pin 1 VIN power-in operating 8V..36V absolute -0.3V..36V
+    pin 2 GND ground
+    pin 3 VOUT power-out absolute -0.3V..6V
+    model {
+        bridge stage VIN HALF GND hertz 500kHz ron_high 100mohm ron_low 100mohm vf 0.8V on 0
+        // Part of both switches: what flows through it is the current of the coil.
+        resistor sense HALF COIL ohms 5mohm
+        capacitor node COIL GND farads 100pF esr 200ohm
+        inductor coil COIL VOUT henries 15uH dcr 127mohm
+        capacitor output VOUT GND farads 22uF esr 5mohm
+        capacitor input VIN GND farads 2.2uF esr 10mohm
+        load self VIN GND amps 1uA volts_min 1V
+    }
+    behavior "buck.c" { symbol buck; supply VIN on 6.5V off 6V }
+    rating { amps 1A; ambient -40C..85C }
+    source {
+        maker "YLPTEC"; mpn "K7805-1000R3"; lcsc "C2992391"
+        cpl 0deg; look-for "the round mark on its face must lie at the square hole"
+        price 2.3804USD; price 2.0429USD from 10; price 1.8825USD from 44
+        price 1.6658USD from 88; price 1.5649USD from 484; price 1.5252USD from 880
+        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C2992391.pdf"
+    }
+    // Pins of 0.7 by 0.25 mm, 2.54 mm apart, 2 mm behind the face with the letters.
+    footprint "K78-1000R3" {
+        pad 1 tht rect 1.8mm x 1.8mm at -2.54mm 0mm drill 1mm
+        pad 2 tht circle 1.8mm x 1.8mm at 0mm 0mm drill 1mm
+        pad 3 tht circle 1.8mm x 1.8mm at 2.54mm 0mm drill 1mm
+        pin1 -4mm -0.7mm
+    }
+    body 11.5mm x 7.55mm x 10.2mm at 0mm 1.775mm 0mm leads 4mm color "#202020"
+}

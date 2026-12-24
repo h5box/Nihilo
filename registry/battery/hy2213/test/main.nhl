@@ -1,0 +1,84 @@
+// The circuit of page 8 for two cells in series: a transistor and 110 ohm across each.
+use passive
+use battery/hy2213
+use transistor/ao3400a
+use bench
+
+device TestHy2213 {
+    net TOP 8.4V
+    net MID 4.2V
+    net GND ground
+    net V1 4.2V
+    net V2
+    net G1
+    net G2
+    net D1
+    net D2
+    a: Hy2213
+    b: Hy2213
+    qa: Ao3400a
+    qb: Ao3400a
+    MID -- ra: Res(100) -- V1 -- a.VDD
+    a.VSS -- GND
+    a.OUT -- G1 -- qa.G
+    qa.S -- GND
+    MID -- la1: Res(220) -- D1 -- qa.D
+    MID -- la2: Res(220) -- D1
+    TOP -- rb: Res(100) -- V2 -- b.VDD
+    b.VSS -- MID
+    b.OUT -- G2 -- qb.G
+    qb.S -- MID
+    TOP -- lb1: Res(220) -- D2 -- qb.D
+    TOP -- lb2: Res(220) -- D2
+    harness {
+        low: BenchCell
+        low.P -- MID
+        low.N -- GND
+        high: BenchCell
+        high.P -- pick: BenchOhms(1mohm) -- TOP
+        high.N -- MID
+    }
+}
+
+// The upper cell is full first: 250 ms later 38 mA go around it. Below 4.19 V they stop at once.
+scenario uneven for 1s {
+    set low.volts 4.1V
+    set high.volts 4.18V
+    at 100ms set high.volts 4.215V
+    at 600ms set high.volts 4.196V
+    at 700ms set high.volts 4.18V
+    expect volts G2 4.09V..4.11V from 1ms to 340ms
+    expect volts G2 8.2V..8.32V from 360ms to 700ms
+    expect volts G2 4.09V..4.11V from 710ms
+    expect volts G1 -20mV..20mV from 1ms
+    expect current pick 36mA..40mA from 360ms to 600ms
+    expect current pick ..50uA from 710ms
+}
+
+// Not every peak is a full cell: 200 ms are too short.
+scenario peak for 600ms {
+    set low.volts 4.15V
+    set high.volts 4.15V
+    at 100ms set low.volts 4.25V
+    at 290ms set low.volts 4.15V
+    expect volts G1 -20mV..20mV from 1ms
+}
+
+// The highest and the lowest that one piece may have.
+scenario spread for 800ms {
+    set low.volts 4.21V
+    set high.volts 4.21V
+    set a.deviation 1
+    set b.deviation -1
+    expect volts G1 -20mV..20mV from 1ms
+    expect volts G2 8.3V..8.43V from 260ms
+}
+
+// Two microamperes, and at most half of one below 2.7 V.
+scenario empty for 200ms {
+    set low.volts 3.6V
+    set high.volts 3.6V
+    at 100ms set high.volts 2.5V
+    expect current pick 1.9uA..2.6uA from 50ms to 100ms
+    expect current pick 0.4uA..1uA from 160ms
+}

@@ -309,13 +309,14 @@ impl Books<'_> {
         let value = |name: &str| self.world.params[self.device.numbers.param(&self.device.design, id, &e.name, name).unwrap()].at(t);
         let [from, to, other_from, other_to] = match e.kind {
             ElementKind::Capacitor => {
-                let (farads, esr, half) = (value("farads"), value("esr"), value("v_half"));
+                let (farads, esr, half, floor) = (value("farads"), value("esr"), value("v_half"), value("floor"));
                 let was = self.inner[id];
-                let charge = |v: f64| if half > 0.0 { farads * half * (v / half).atan() } else { farads * v };
+                let charge = |v: f64| if half > 0.0 { farads * (floor * v + (1.0 - floor) * half * (v / half).atan()) } else { farads * v };
                 let (mut now, mut heat) = (last, 0.0);
                 if esr > 0.0 {
                     // Across the resistance there are lags + jumps e^(-t / tau).
-                    let tau = esr.max(1e-9) * if half > 0.0 { farads / (1.0 + (was / half).powi(2)) } else { farads };
+                    let tau =
+                        esr.max(1e-9) * if half > 0.0 { farads * (floor + (1.0 - floor) / (1.0 + (was / half).powi(2))) } else { farads };
                     let lags = (last - first) / h * tau;
                     let (jumps, gone) = (first - was - lags, -(-h / tau).exp_m1());
                     now = last - lags - jumps * (1.0 - gone);

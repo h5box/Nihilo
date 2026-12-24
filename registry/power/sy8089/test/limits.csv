@@ -1,0 +1,13 @@
+# SY8089A, AN_SY8089/A Rev. 0.9A, no date printed
+# EN and FB: up to 0.6 V above the input, which bears 6 V. LX has no rating.
+part,what,pin,low,high,page
+Sy8089a,absolute,IN,-0.3V,6.0V,2
+Sy8089a,absolute,EN FB,-0.3V,6.6V,2
+Sy8089a,over-supply,EN FB,,0.6V,2
+Sy8089a,operating,IN,2.7V,5.5V,2
+Sy8089a,amps,,,2A,1
+Sy8089a,peak-amps,,,3A,1
+Sy8089a,watts,,,0.6W,2
+Sy8089a,theta-ja,,,170C/W,2
+Sy8089a,junction,,-40C,150C,2
+Sy8089a,ambient,,-40C,85C,2

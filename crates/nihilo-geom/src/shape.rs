@@ -104,7 +104,7 @@ impl Shape {
         // Two convex cores apart are closest at a corner of one of them.
         let from = self.core.iter().flat_map(|p| other.edges().map(|e| (*p, foot(*p, e))));
         let to = other.core.iter().flat_map(|q| self.edges().map(|e| (foot(*q, e), *q)));
-        let length = |(p, q): &(Point, Point)| (q.0 - p.0).hypot(q.1 - p.1);
+        let length = |(p, q): &(Point, Point)| crate::length((q.0 - p.0, q.1 - p.1));
         let line = from.chain(to).min_by(|a, b| length(a).total_cmp(&length(b)))?;
         let ((p, q), whole) = (line, length(&line));
         let at = |t: f64| (p.0 + t / whole * (q.0 - p.0), p.1 + t / whole * (q.1 - p.1));
@@ -123,7 +123,7 @@ impl Shape {
         for i in 0..n {
             let (a, b, c) = (self.core[i], self.core[(i + 1) % n], self.core[(i + 2) % n]);
             let beside = |a: Point, b: Point, p: Point| {
-                let (way, length) = (sub(b, a), (b.0 - a.0).hypot(b.1 - a.1));
+                let (way, length) = (sub(b, a), crate::length((b.0 - a.0, b.1 - a.1)));
                 (p.0 + r * way.1 / length, p.1 - r * way.0 / length)
             };
             let to = beside(a, b, b);
@@ -178,7 +178,7 @@ impl Bow {
     pub fn middle(&self) -> Option<Point> {
         let m = self.centre?;
         let ((x, y), (u, v)) = (sub(self.from, m), sub(self.to, m));
-        let r = x.hypot(y);
+        let r = crate::length((x, y));
         // Half of the angle, counted from where it begins.
         let half = cross((x, y), (u, v)).atan2(x * u + y * v).rem_euclid(TAU) / 2.0;
         let angle = y.atan2(x) + half;
@@ -238,7 +238,7 @@ mod tests {
             let mut points = Vec::new();
             for (i, bow) in ring.iter().enumerate() {
                 let next = ring[(i + 1) % ring.len()].from;
-                assert!((bow.to.0 - next.0).hypot(bow.to.1 - next.1) < 1e-9, "{ring:?}");
+                assert!(crate::length((bow.to.0 - next.0, bow.to.1 - next.1)) < 1e-9, "{ring:?}");
                 points.push(bow.from);
                 points.extend(bow.middle());
             }
@@ -305,7 +305,7 @@ mod tests {
                 continue;
             };
             apart += 1;
-            let length = (q.0 - p.0).hypot(q.1 - p.1);
+            let length = crate::length((q.0 - p.0, q.1 - p.1));
             assert!((length - a.distance(&b)).abs() < 1e-9, "{a:?} {b:?}");
             assert!(a.distance_to(p) < 1e-9 && b.distance_to(q) < 1e-9);
             assert!((a.distance_to(q) - length).abs() < 1e-9 && (b.distance_to(p) - length).abs() < 1e-9);
