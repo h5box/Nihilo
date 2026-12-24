@@ -2,7 +2,7 @@
 //! at other addresses.
 
 use super::refused;
-use nihilo_ir::{Diag, McuInfo};
+use nihilo_ir::{Diag, McuInfo, MemoryCache};
 
 /// So many bytes from the start of one of the two.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -21,12 +21,14 @@ pub struct Memory {
     flash: (u32, u32),
     ram: (u32, u32),
     windows: Vec<Window>,
+    cache: Option<MemoryCache>,
 }
 
 impl Memory {
     /// What is wrong with the memories of a chip otherwise.
     pub fn of(mcu: &McuInfo) -> Result<Memory, Diag> {
-        let mut memory = Memory { flash: (mcu.flash_base, mcu.flash_bytes), ram: (mcu.ram_base, mcu.ram_bytes), windows: Vec::new() };
+        let mut memory =
+            Memory { flash: (mcu.flash_base, mcu.flash_bytes), ram: (mcu.ram_base, mcu.ram_bytes), windows: Vec::new(), cache: mcu.cache };
         let windows = mcu.windows.iter().map(|w| ("a window", w.base, w.bytes));
         let all: Vec<_> =
             [("flash", mcu.flash_base, mcu.flash_bytes), ("RAM", mcu.ram_base, mcu.ram_bytes)].into_iter().chain(windows).collect();
@@ -41,6 +43,13 @@ impl Memory {
             if let Some(other) = all[..i].iter().find(overlaps) {
                 let at = if name == "RAM" { String::new() } else { format!(" at {base:#x}") };
                 return Err(refused(format!("{} and {name} overlap{at}", other.0)));
+            }
+        }
+        if let Some(MemoryCache { bytes, line, ways }) = mcu.cache {
+            let whole = line.is_power_of_two() && (4..=256).contains(&line) && ways > 0;
+            let lines = if whole && bytes % line == 0 { bytes / line } else { 0 };
+            if !(1..=4096).contains(&lines) || !lines.is_multiple_of(ways) {
+                return Err(refused(format!("no cache has {bytes} bytes in lines of {line} and {ways} places for each")));
             }
         }
         for w in &mcu.windows {
@@ -73,6 +82,14 @@ impl Memory {
     }
     pub fn flash(&self, address: u32, bytes: u32) -> Option<u32> {
         if let Some(Place::Flash(at)) = self.place(address, bytes) { Some(at) } else { None }
+    }
+
+    /// The lines of the cache, if there is one, through which so many bytes of the flash come.
+    pub fn lines(&self, address: u32, bytes: u32) -> std::ops::Range<u32> {
+        match (self.cache, self.flash(address, bytes)) {
+            (Some(cache), Some(at)) => at / cache.line..(at + bytes - 1) / cache.line + 1,
+            _ => 0..0,
+        }
     }
 
     /// The windows as `nh_window` of `rt/interp.h`.
