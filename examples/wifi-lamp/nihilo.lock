@@ -30,7 +30,7 @@ sha256 = "7cd989a2787806a7b29b383c6061e52863c9b1e4e1765567ba7022620e52549b"
 
 [packages."radio/esp-at"]
 version = "1.0.0"
-sha256 = "756d9ca60f2e851a6cd051199672288f28400f39d5319b12bfb918046a46d311"
+sha256 = "76ec0fe77ba3cffb00b681571a24b0da5dc84c6d9fa0ddabe6eed17011f0e482"
 
 [packages."world/usb-host"]
 version = "1.0.0"

@@ -198,7 +198,8 @@ is enabled are a fault and stay as they were, as the manual has it (RM 8.3.4). W
 SoftUART does just that, so here it sends only its first byte; whether the chip takes it is open.
 
 **ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a chip. The
-radio is not there for a program on the chip itself. The model has the core at 80 MHz or less, interrupts, both UARTs, the system timer,
+radio is not there for a program on the chip itself. The maker no longer recommends the module, ESP32-C3-MINI-1-N4, for
+new designs; its successor N4X has a later revision of the chip, and has not been looked at. The model has the core at 80 MHz or less, interrupts, both UARTs, the system timer,
 watchdogs, pins, the PWM, single conversions of ADC1, SPI2 as a controller that exchanges whole bytes,
 CAN, pulses for lamps from the RMT, erasing and programming the flash, the USB serial port and resets; every other unit and register it
 refuses with a message: 160 MHz, the I2C unit, the select lines, commands and wide modes of SPI, DMA,

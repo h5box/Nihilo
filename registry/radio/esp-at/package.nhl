@@ -60,6 +60,8 @@ part EspAtC3Mini1 {
     behavior "esp_at.c" { symbol esp_at; supply 3V3 on 2.8V off 2.7V }
     driver "esp_at_drv.c" "esp_at_drv.h"
     source {
+        // Page 3 of the datasheet: not recommended for new designs. Its successor ESP32-C3-MINI-1-N4X has the same
+        // pins, pads and limits, with revision 1.1 of the chip, which nothing here has been compared with.
         maker "Espressif Systems"; mpn "ESP32-C3-MINI-1-N4"; lcsc "C2838502"
         cpl 0deg
         price 3.11USD; price 2.75USD from 10; price 2.2USD from 100
