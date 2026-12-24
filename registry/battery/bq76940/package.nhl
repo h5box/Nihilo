@@ -10,6 +10,10 @@ use battery/bq76920
 // Every five cells have a supply of their own; one below 3.6 V sends the chip to sleep until all were
 // off. Voltages of the upper sets count from VC5X and VC10X: what the pins say here is the sum against VSS,
 // and the model complains about more than 36 V over a set or 9 V over a cell.
+// VC5X, VC10X and BAT MUST each have an ordinary diode, not a Schottky one, from the top input of
+// their set, VC5 and so on, to the pin (section 9.1.3): a plug whose contacts close in an unlucky order would lift
+// a cell input above its supply. No check asks for them; the device in test/ shows where they go. They have to
+// bear the surge when the cells are plugged in, there some 3.5 A.
 // The piece of the model has the gain and the offset of the datasheet's example, 380 uV and 30 mV.
 // Left out: heat of the chip itself, and how far the clocks of real pieces lie apart. The thermistors'
 // pull-ups stay on between two measurements. The resistance behind SDA and ALERT is an estimate; for

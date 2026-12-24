@@ -25,6 +25,7 @@ typedef struct charger_kind {
     double above, above_off;         /* V that the input has to be above the cell */
     double amp_ohms, prog_volts;     /* the current is the first over the resistance */
     double most_ohms;                /* more is an open pin */
+    double least_ohms;               /* less sets more than the part may give */
     double out_ohms;                 /* the voltage falls with the current */
     double theta;                    /* C/W */
     double hot[7][2];                /* share of the current over the temperature of the die, C */
@@ -88,9 +89,12 @@ static void charger_step(nh_part *p, charger *c, const charger_kind *k, bool all
     double cell = nh_volts(p, CHARGER_OUT), drop = nh_volts(p, CHARGER_IN) - cell, at = nh_volts(p, PIN_PROG);
     double rest = c->source - at;
     c->ohms = rest > 1e-6 ? CHARGER_OHMS * at / rest : 1e9;
+    c->ohms = c->ohms > 1 ? c->ohms : 1; /* PROG on ground */
+    if (c->ohms < k->least_ohms)
+        nh_fault(p, "%.0f ohm at PROG: below %.0f ohm it sets more than the chip may give", c->ohms, k->least_ohms);
     c->above = drop > (c->above ? k->above_off : k->above);
     bool open = c->ohms > k->most_ohms;
-    double set = k->amp_ohms / (c->ohms > 1 ? c->ohms : 1);
+    double set = k->amp_ohms / c->ohms;
     if (!allowed || open || !c->above) {
         if (c->mode != CHARGER_OFF)
             charger_go(p, c, CHARGER_OFF);

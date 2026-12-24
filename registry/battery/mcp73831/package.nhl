@@ -3,20 +3,22 @@ brief "Linear charger for one lithium cell, 4.2 V, 15 to 500 mA set by a resisto
 use passive
 use model/charger
 
-// Microchip DS20001984G, pages 1 to 14 and 22. Typical values. 1000 V over the resistor at PROG is the
+// Microchip DS20001984H, pages 1 to 14 and 24. Typical values. 1000 V over the resistor at PROG is the
 // current. The options AC: a cell below 2.8 V gets 10 % of it, the charge ends at 7.5 % and begins
 // anew below 4.05 V. From 80 C of the die on it gives less, after figure 4-2; at 5 V, with the 230 C/W
 // of its case on the standard board, it gives a cell of 3.7 V some 260 mA. The maker measured 450 mA at
 // 1.2 V (figure 6-3), on a board with more copper: 130 C/W or better, says the note.
+// STAT, VBAT and PROG may lie 0.3 V beyond VSS and VDD; 7.3 V below is that at the highest VDD.
 // STAT is low while it charges, high when the cell is full and open without a cell.
 part Mcp73831 {
     class other
     brief "MCP73831T-2ACI/OT, 4.2 V, 500 mA, SOT-23-5"
-    pin 1 STAT output supply VDD drive 100ohm max 25mA
+    pin 1 STAT output supply VDD drive 100ohm max 25mA absolute -0.3V..7.3V
     pin 2 VSS ground
-    pin 3 VBAT power-out operating 0V..4.232V
+    pin 3 VBAT power-out operating 0V..4.232V absolute -0.3V..7.3V
     pin 4 VDD power-in operating 3.75V..6V absolute -0.3V..7V
-    pin 5 PROG analog required
+    // 2 to 67 kohm.
+    pin 5 PROG analog absolute -0.3V..7.3V required
     need decoupling VDD 4.7uF within 10mm
     need decoupling VBAT 4.7uF within 10mm
     model {
@@ -32,16 +34,16 @@ part Mcp73831 {
         cpl 180deg
         price 0.767USD; price 0.6454USD from 10; price 0.5601USD from 30
         price 0.4878USD from 100; price 0.4615USD from 500; price 0.4484USD from 1000
-        as-of "2026-12-24"; datasheet "https://ww1.microchip.com/downloads/en/DeviceDoc/20001984g.pdf"
+        as-of "2026-12-24"; datasheet "https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/MCP73831-Family-Data-Sheet-DS20001984H.pdf"
     }
-    // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    // The maker's land pattern C04-2091-OT: 0.95 mm apart, 1.7 mm between the rows.
     footprint "SOT-23-5" {
-        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
-        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
-        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
-        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
-        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
-        pin1 -1.6mm 1.6mm
+        pad 1 rect 1.1mm x 0.6mm at -1.4mm 0.95mm
+        pad 2 rect 1.1mm x 0.6mm at -1.4mm 0mm
+        pad 3 rect 1.1mm x 0.6mm at -1.4mm -0.95mm
+        pad 4 rect 1.1mm x 0.6mm at 1.4mm -0.95mm
+        pad 5 rect 1.1mm x 0.6mm at 1.4mm 0.95mm
+        pin1 -2.2mm 1.4mm
     }
     body 1.6mm x 2.9mm x 1.45mm color "#202020"
 }

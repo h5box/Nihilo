@@ -1,0 +1,18 @@
+// C004 C006
+// 8.8V at an input that bears 8 V.
+use passive
+use battery/tp4056
+
+device WrongTp4056 {
+    net VIN 8.8V
+    net BAT
+    net GND ground
+    u: Tp4056
+    u.VCC -- VIN -- c1: Cap(10uF) -- GND
+    u.GND -- GND
+    u.EP -- GND
+    u.CE -- VIN
+    u.TEMP -- GND
+    u.BAT -- BAT -- c2: Cap(10uF) -- GND
+    u.PROG -- r1: Res(2.2k) -- GND
+}

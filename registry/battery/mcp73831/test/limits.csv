@@ -1,13 +1,13 @@
-# MCP73831/2, DS20001984G, 2005-2014
+# MCP73831/2, DS20001984H, 2005-2020
 # VDD is printed as 7.0V only, without a low limit. "All Inputs and Outputs w.r.t. VSS -0.3 to (VDD+0.3)V" is written out for STAT, VBAT and PROG.
 # Absolute maximum junction is "Internally Limited"; the junction row is the operating range of the temperature table.
 # Theta-JA is the minimum copper value; note 2 says 130 C/W typical with large copper.
-# Limits that hang on another pin, or that the package has no word for:
-# Mcp73831 absolute STAT: -0.3V to VDD+0.3V, page 3
-# Mcp73831 absolute VBAT: -0.3V to VDD+0.3V, page 3
-# Mcp73831 absolute PROG: -0.3V to VDD+0.3V, page 3
+# The package writes VDD+0.3 V as 7.3 V, that at the highest VDD.
 part,what,pin,low,high,page
 Mcp73831,absolute,VDD,,7.0V,3
+Mcp73831,absolute,STAT,-0.3V,7.3V,3
+Mcp73831,absolute,VBAT,-0.3V,7.3V,3
+Mcp73831,absolute,PROG,-0.3V,7.3V,3
 Mcp73831,operating,VDD,3.75V,6V,3
 Mcp73831,amps,,,500mA,1
 Mcp73831,theta-ja,,,230C/W,5

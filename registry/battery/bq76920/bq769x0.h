@@ -18,6 +18,8 @@
 #define BOOT_ROUNDS 3 /* so 2 ms, after which every piece starts, have passed for sure */
 #define BOOT_VOLTS 1.0
 #define SET_SHUT 3.6
+#define CAP_LOOK (10 * NH_US) /* 1 uF behind 20 ohm is at 1.3 V then, nothing at 3.3 V */
+#define CAP_MISSING 2.6
 #define TEMPERATURE_ROUNDS 8 /* 2 s */
 
 #define GAIN 380   /* uV: the piece in the datasheet's example */
@@ -51,6 +53,7 @@ typedef struct chip {
     nh_time ready;    /* when the bus answers */
     nh_time compared; /* the next round of the comparators */
     nh_time slotted;  /* and the next slot */
+    nh_time looked;   /* and the look at the capacitors of CAP1 to 3 */
     int slot[SETS];   /* of each set; less than 0 before its first */
     unsigned round[SETS];
     uint8_t boots;
@@ -73,7 +76,7 @@ static nh_time least(nh_time a, nh_time b) {
     return a < b ? a : b;
 }
 static void plan(nh_part *p, const chip *c) {
-    nh_wake_at(p, least(c->compared, c->slotted));
+    nh_wake_at(p, least(c->looked, least(c->compared, c->slotted)));
 }
 
 /* ---------------------------------------------------------------- the outside */
@@ -109,6 +112,22 @@ static double cell_volts(nh_part *p, int cell) {
 #endif
     };
     return nh_volts(p, HIGH[cell]) - nh_volts(p, cell % 5 ? HIGH[cell - 1] : BOTTOM[cell / 5]);
+}
+
+/* The capacitors that hold the thermistors' supplies: 1 uF, which the part cannot do without. */
+static void look_at_caps(nh_part *p) {
+    static const uint8_t CAP[][2] = {
+        {PIN_CAP1, PIN_VSS},
+#if SETS > 1
+        {PIN_CAP2, PIN_VC5X},
+#endif
+#if SETS > 2
+        {PIN_CAP3, PIN_VC10X},
+#endif
+    };
+    for (int set = 0; set < SETS; set++)
+        if (nh_volts(p, CAP[set][0]) - nh_volts(p, CAP[set][1]) > CAP_MISSING)
+            nh_fault(p, "CAP%d has no capacitor of 1 uF to the lower end of its five cells", set + 1);
 }
 
 static double thermistor_volts(nh_part *p, int set) {
@@ -352,7 +371,7 @@ static void ship(nh_part *p, chip *c) {
     drive_gates(p, c);
     show_alert(p, c);
     draw(p, c);
-    c->compared = NH_NEVER;
+    c->compared = c->looked = NH_NEVER;
     c->slotted = nh_now(p) + BOOT_POLL;
 }
 
@@ -376,6 +395,7 @@ static void boot(nh_part *p, chip *c) {
     nh_tune(p, ELEM_RUN_VOLTS, 3);
     bias(p, true, false);
     draw(p, c);
+    c->looked = nh_now(p) + CAP_LOOK;
     c->compared = nh_now(p) + ALL_READY;
     c->slotted = nh_now(p) + ALL_READY;
 }
@@ -399,6 +419,10 @@ static void wake(nh_part *p, void *state) {
             boot(p, c);
         plan(p, c);
         return;
+    }
+    if (now >= c->looked) {
+        look_at_caps(p);
+        c->looked = NH_NEVER;
     }
     if (now >= c->compared) {
         for (int set = 0; SETS > 1 && set < SETS; set++) {
