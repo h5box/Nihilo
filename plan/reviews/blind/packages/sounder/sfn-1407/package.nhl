@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "Piezo sounder without driver, 14 mm, 4 kHz"
+
+// Kunshan Haixu (S&S) SFN-1407PA7.6: at least 85 dB at 10 cm with 5 V peak to peak at 4 kHz, 93 dB
+// in the typical curve; up to 30 V peak to peak; 12 nF +-30 %.
+part Sfn1407 {
+    class sounder
+    brief "S&S SFN-1407PA7.6, piezo disc in a case, 4 kHz, 85 dB at 10 cm with 5 Vpp"
+
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+
+    // Spread of the datasheet. Its resonance as a circuit is left out: the current that is
+    // computed is the one that charges the disc.
+    stimulus capacitance 12nF 8.4nF..15.6nF bench 8.4nF..15.6nF "of the piezo disc"
+    model { capacitor disc A B farads capacitance esr 50ohm }
+
+    // 30 V peak to peak is 15 V to either side.
+    rating { volts 15V; ambient -40C..105C }
+
+    source { maker "S&S"; mpn "SFN-1407PA7.6"; lcsc "C360603"; cpl 0deg
+             look-for "it has no polarity, both ways round are right"
+             price 0.0742USD; price 0.0591USD from 100; price 0.0548USD from 300
+             as-of "2026-12-24"
+             datasheet "https://datasheet.lcsc.com/datasheet/pdf/4b6cd311700849711aac0cf69de09f3f.pdf" }
+    // It leads the sound to the hole in the lid; without it most of it stays in the case. The price
+    // is an estimate, nobody has quoted it.
+    accessory 1 "ring of closed-cell foam, 14 mm outside, 10 mm inside, 8 mm high, one side adhesive" {
+        maker "any"; mpn "EVA ring 14x10x8"; price 0.03USD; as-of "2026-12-24"
+    }
+
+    footprint "PIEZO-14" {
+        pad 1 tht circle 2mm x 2mm at 0mm 3.8mm drill 1.1mm
+        pad 2 tht circle 2mm x 2mm at 0mm -3.8mm drill 1.1mm
+        courtyard 14mm x 14mm
+    }
+    body 14mm x 14mm x 7mm leads 3.5mm color "#1a1a1a"
+    opening sound 10mm x 10mm at 0mm 0mm 7mm
+}
