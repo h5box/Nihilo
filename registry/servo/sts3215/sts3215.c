@@ -6,9 +6,18 @@
 
 enum { START_BIT = 0, STOP_BIT = 9 };
 
+/* Where its electronics start and stop. The datasheet only says 4 V to 14 V; the lower one is an
+ * estimate. */
+#define ON_VOLTS 4.0
+#define OFF_VOLTS 3.5
+
 typedef struct servo {
     sts s;
     nh_time tick;
+    bool alive;     /* it has a supply */
+    double from;    /* the angle at the start, rad: there the shaft counts from 0 */
+    double inertia; /* what the shaft was told last, kg m2 */
+    double lowest, highest;
 
     bool receiving;
     uint8_t rx_bit, rx_byte;
@@ -84,11 +93,49 @@ static shaft_load load_of(nh_part *p) {
     };
 }
 
+/* The electronics start and stop with the supply. The motor and its gears are there without it. */
+static void look_at_supply(nh_part *p, servo *v, const sts_kind *k, double volts) {
+    if (v->alive ? volts >= OFF_VOLTS : volts < ON_VOLTS)
+        return;
+    v->alive = !v->alive;
+    v->receiving = v->sending = false;
+    if (v->alive)
+        sts_wakes(&v->s, k);
+    else
+        nh_drive(p, PIN_SIGNAL, NH_Z);
+}
+
+/* What this servo and the bench add to the shaft beside torque. */
+static void tell_shaft(nh_part *p, servo *v, const shaft_load *l, double own) {
+    if (v->inertia != own + l->inertia)
+        nh_inertia(p, PIN_OUT, v->inertia = own + l->inertia);
+    if (v->lowest != l->low || v->highest != l->high) {
+        v->lowest = l->low, v->highest = l->high;
+        nh_stops(p, PIN_OUT, l->low - v->from, l->high - v->from);
+    }
+}
+
+/* motor.h finds the speed that the shaft will have in a millisecond with all that hangs on it, with
+ * the losses of the gears that depend on that; the torque that takes it there is told to the shaft. */
 static void tick(nh_part *p, servo *v) {
     sts_kind k = kind_of(p);
     shaft_load l = load_of(p);
+    double volts = nh_volts(p, PIN_VCC), air = nh_stimulus(p, STIM_TEMPERATURE), amps = 0;
+    motor *m = &v->s.m;
+    tell_shaft(p, v, &l, k.motor.inertia);
+    nh_shaft_load others = nh_on_shaft(p, PIN_OUT);
+    l.torque += others.torque;
+    l.inertia += others.inertia;
+    m->angle = v->from + nh_angle(p, PIN_OUT);
+    double speed = m->speed = nh_speed(p, PIN_OUT);
+    look_at_supply(p, v, &k, volts);
     uint8_t before = v->s.reg[STS_STATUS];
-    nh_load(p, PIN_VCC, sts_tick(&v->s, &k, nh_volts(p, PIN_VCC), &l, nh_stimulus(p, STIM_TEMPERATURE)));
+    if (v->alive)
+        amps = sts_tick(&v->s, &k, volts, &l, air);
+    else
+        motor_step(&k.motor, m, &l, BRIDGE_OPEN, 0, air, TICK_SECONDS);
+    nh_load(p, PIN_VCC, amps);
+    nh_torque(p, PIN_OUT, (k.motor.inertia + l.inertia) * (m->speed - speed) / TICK_SECONDS - others.torque);
     uint8_t new = v->s.reg[STS_STATUS] & ~before;
     if (new)
         nh_note(p, "servo %u reports%s%s%s%s", v->s.reg[STS_ID], new &STS_BAD_VOLTS ? " a wrong voltage" : "",
@@ -149,10 +196,13 @@ static void power(nh_part *p, void *state, bool on) {
     if (!on)
         return;
     sts_kind k = kind_of(p);
-    v->s.m.angle = nh_param(p, PARAM_ANGLE) * STS_RADIANS * STS_STEPS / 360;
+    shaft_load l = load_of(p);
+    v->from = v->s.m.angle = nh_param(p, PARAM_ANGLE) * STS_RADIANS * STS_STEPS / 360;
     sts_start(&v->s, &k, nh_stimulus(p, STIM_TEMPERATURE));
-    v->s.reg[STS_ID] = (uint8_t)nh_param(p, PARAM_ID);
-    nh_load(p, PIN_VCC, k.idle_amps);
+    v->s.reg[STS_ID] = v->s.kept[STS_ID] = (uint8_t)nh_param(p, PARAM_ID);
+    v->alive = nh_volts(p, PIN_VCC) >= ON_VOLTS;
+    nh_load(p, PIN_VCC, v->alive ? k.idle_amps : 0);
+    tell_shaft(p, v, &l, k.motor.inertia);
     v->tick = nh_now(p) + NH_MS;
     plan(p, v);
 }
@@ -172,7 +222,7 @@ static void wake(nh_part *p, void *state) {
 static void edge(nh_part *p, void *state, int pin, bool high) {
     servo *v = state;
     bool speaks = v->sending && (v->tx_byte || v->tx_bit);
-    if (pin != PIN_SIGNAL || high || v->receiving || speaks)
+    if (pin != PIN_SIGNAL || high || v->receiving || speaks || !v->alive)
         return;
     v->receiving = true;
     v->rx_bit = START_BIT;

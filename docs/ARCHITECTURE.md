@@ -170,7 +170,8 @@ otherwise makes edges on the wire.
 
 What turns together is a net of `shaft` ports. `rt/shaft.c` adds up torques, moments of inertia,
 friction and stops, and has the angle and the speed between two changes in closed form, so a shaft
-costs nothing while nobody asks for it.
+costs nothing while nobody asks for it. `nh_on_shaft` tells a part what the others have said, for a
+gear or a servo whose losses depend on it.
 
 [analog.md](../crates/nihilo-native/rt/analog.md) has the equations, how the
 circuit is cut into clusters, and what is measured. A signal net with linear
@@ -219,7 +220,8 @@ full one.
 A circuit takes many steps within one of the bodies. `nh_bodies_feel` tells it what the shaft of each motor
 feels meanwhile, an inertia and an acceleration, with everything that hangs on it, rubs or stands at a
 stop; the mean of the torques then goes to `nh_bodies_motor`, and after the step the shaft has the speed
-that the circuit expects.
+that the circuit expects. The arm of `registry/world/so101` does that in a device: its six joints are shafts, on which
+servos hang, and the engine is asked every millisecond.
 
 `nihilo_motion::mjcf` and `urdf` read robots and write them. MJCF takes everything but the losses of
 gears: a gear that gives way becomes a rotor of its own and a tendon with a dead band. URDF has no word

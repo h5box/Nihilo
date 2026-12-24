@@ -34,15 +34,20 @@ part Sts3215C018 {
     // small controller at 3.3 V, estimated.
     pin 3 SIGNAL bidir vih 2V vil 0.45V drive 50ohm
     port bus HALF { data SIGNAL }
+    pin 4 OUT passive // the shaft; one turn of the arm is one turn of it
+    port out SHAFT { shaft OUT }
 
-    // What hangs on the shaft: counted at the output, positive the way the steps count.
+    // On a bench, beside what is on `out`: counted at the output, positive the way the steps count.
     stimulus torque 0 -10..10 "torque that the load puts on the shaft, in Nm"
     stimulus inertia 0 0..1 "inertia of the load, in kg m2"
     stimulus low -36000 -36000..36000 "where the shaft runs against a stop, in degrees"
     stimulus high 36000 -36000..36000 "where it runs against the other stop, in degrees"
     stimulus temperature 25C -20C..100C "air around the servo"
 
-    behavior "sts3215.c" { symbol sts3215; supply VCC on 4V off 3.5V }
+    // Behind the plug. Not published: 10 uF, estimated.
+    model { capacitor input VCC GND farads 10uF }
+    // Motor and gears are there without a supply, too: the model itself knows when the electronics run.
+    behavior "sts3215.c" { symbol sts3215 }
     driver "firmware/sts-servo/sts_servo.c" "firmware/sts-servo/sts_servo.h"
 }
 
@@ -69,14 +74,19 @@ part Sts3215C001 {
     // small controller at 3.3 V, estimated.
     pin 3 SIGNAL bidir vih 2V vil 0.45V drive 50ohm
     port bus HALF { data SIGNAL }
+    pin 4 OUT passive // the shaft; one turn of the arm is one turn of it
+    port out SHAFT { shaft OUT }
 
-    // What hangs on the shaft: counted at the output, positive the way the steps count.
+    // On a bench, beside what is on `out`: counted at the output, positive the way the steps count.
     stimulus torque 0 -10..10 "torque that the load puts on the shaft, in Nm"
     stimulus inertia 0 0..1 "inertia of the load, in kg m2"
     stimulus low -36000 -36000..36000 "where the shaft runs against a stop, in degrees"
     stimulus high 36000 -36000..36000 "where it runs against the other stop, in degrees"
     stimulus temperature 25C -20C..100C "air around the servo"
 
-    behavior "sts3215.c" { symbol sts3215; supply VCC on 4V off 3.5V }
+    // Behind the plug. Not published: 10 uF, estimated.
+    model { capacitor input VCC GND farads 10uF }
+    // Motor and gears are there without a supply, too: the model itself knows when the electronics run.
+    behavior "sts3215.c" { symbol sts3215 }
     driver "firmware/sts-servo/sts_servo.c" "firmware/sts-servo/sts_servo.h"
 }

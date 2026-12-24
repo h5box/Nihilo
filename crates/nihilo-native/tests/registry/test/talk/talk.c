@@ -276,8 +276,10 @@ static void turned(nh_part *p, void *state, int index, double value) {
     } else if (index == STIM_STOP) {
         nh_stops(p, PIN_SHAFT, -value, value);
     } else {
-        nh_note(p, "angle %.12g speed %.12g amps %.9g %.9g %.9g", nh_angle(p, PIN_SHAFT), nh_speed(p, PIN_SHAFT),
-                nh_amps(p, ELEMENT_R), nh_amps(p, ELEMENT_L), nh_amps(p, ELEMENT_D));
+        nh_shaft_load others = nh_on_shaft(p, PIN_SHAFT);
+        nh_note(p, "angle %.12g speed %.12g amps %.9g %.9g %.9g others %g %g", nh_angle(p, PIN_SHAFT),
+                nh_speed(p, PIN_SHAFT), nh_amps(p, ELEMENT_R), nh_amps(p, ELEMENT_L), nh_amps(p, ELEMENT_D),
+                others.torque, others.inertia);
     }
 }
 const nh_model motor = {.name = "motor", .power = power, .stimulus = turned};

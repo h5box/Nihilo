@@ -75,6 +75,7 @@ fn only_what_changed_is_compiled() {
                 "wires.c",
                 "talk.c",
                 "shaft.c",
+                "nh_bodies.c",
                 "nh_math.c",
             ];
             let of_parts = ["chip.c", "terminal.c", "program.c", "? firmware.c", "firmware.c", "link"];

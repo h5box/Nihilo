@@ -90,12 +90,14 @@ static void says_what_it_leaves_out(void) {
     bench_free(b);
 }
 
-static void forgets_all_without_supply(void) {
+static void falls_silent_without_supply(void) {
     bench *b = servo();
-    ask(b, "\xff\xff\x03\x02\x01\xf9", 6, 1);
-    bench_power(b, false);
+    nh_time end = ask(b, "\xff\xff\x03\x02\x01\xf9", 6, 1);
+    bench_run(b, end + 505 * NH_US);
+    CHECK(bench_drives(b, PIN_SIGNAL) != NH_Z); /* in the middle of its answer */
+    bench_volts(b, PIN_VCC, 3);
     bench_run(b, bench_now(b) + NH_MS);
-    CHECK(bench_drives(b, PIN_SIGNAL) == NH_Z);
+    CHECK(bench_drives(b, PIN_SIGNAL) == NH_Z && bench_load(b, PIN_VCC) == 0);
     bench_free(b);
 }
 
@@ -106,6 +108,6 @@ int main(void) {
     answers_after_its_delay(1.12, false); /* another speed of the wire */
     moves_and_draws_current();
     says_what_it_leaves_out();
-    forgets_all_without_supply();
+    falls_silent_without_supply();
     return 0;
 }

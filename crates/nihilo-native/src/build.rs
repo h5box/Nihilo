@@ -18,6 +18,9 @@ pub const FILES: &[(&str, &str)] = &[
     ("bus.c", include_str!("../rt/bus.c")),
     ("talk.c", include_str!("../rt/talk.c")),
     ("shaft.c", include_str!("../rt/shaft.c")),
+    // For models of machines.
+    ("nh_bodies.h", include_str!("../rt/nh_bodies.h")),
+    ("nh_bodies.c", include_str!("../rt/nh_bodies.c")),
     // Of the circuit too, which is another one in some tests.
     ("nh_math.h", include_str!("../rt/nh_math.h")),
     ("nh_math.c", include_str!("../rt/nh_math.c")),
