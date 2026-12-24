@@ -1,0 +1,21 @@
+//! hal_i2c_init, hal_i2c_write, hal_i2c_read, hal_i2c_write_read
+use suite/registers
+device I2c {
+    @chip
+    harness {
+        memory: Registers
+        memory.GND -- GND
+        memory.i2c -- mcu.i2c(bus)
+    }
+}
+scenario it for 100ms {
+    @on
+    expect term "fresh 0 ef ee ed\n"
+    expect term "write 0\n"
+    expect term "again 0 11 22 33 ec\n"
+    expect term "on 0 eb ea\n"
+    expect term "nobody -1 -1 -1\n"
+    expect term "refused -1\n"
+    expect term "after 0 11\n"
+    expect term "done"
+}

@@ -291,6 +291,13 @@ The drivers in `fw/` reach registers through `stm32_io.h` only. The tests of `ni
 another file of that name in front of it and so run the same drivers on this computer against the
 model, with nested interrupts as the core takes them (`tests/stm32/program.h`).
 
+`crates/nihilo-native/tests/drivers` is one suite for the drivers of every chip. Each `NAME.nhl` is a
+device with a gap for the chip and scenarios that say what has to happen on its wires, and `NAME.c` its
+program, which knows `hal.h` and no chip. A new chip is one entry in `CHIPS` of `drivers.rs`: its package
+and how it gets its supplies. What a chip lacks its `hal_mcu.h` does not define as `HAL_HAS_..`; the
+suite then leaves the case out and says so. A second test compares the headers with the cases, so that no
+function is without one unnoticed. `NIHILO_DRIVERS=uart,stm32g431` runs only what is named.
+
 ### Rust interface
 
 ```rust

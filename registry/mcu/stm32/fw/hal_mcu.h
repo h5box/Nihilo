@@ -24,6 +24,8 @@
  *
  * SPI: 664 kHz to 42.5 MHz, each step twice the one before.
  *
+ * Watchdog: 30 s at the most, and up to 16 % later than asked for. It counts on while hal_idle() sleeps.
+ *
  * PWM: changes take effect when the running period ends, without a broken pulse in between. The
  * inactive level is low, also for complementary outputs. From 1 Hz to 85 MHz.
  *

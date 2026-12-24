@@ -129,19 +129,21 @@ instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` r
 
 **STM32.** Pins, supplies and footprints of three chips are there. For one of them, the STM32G431,
 firmware is compiled and runs in the simulation, on models of clocks, power scales, flash with wait
-states, pins, external interrupts, DMA, all timers but LPTIM1, ADC1 and ADC2, the serial ports, SPI
-and FDCAN1, written from RM0440. For the STM32G474 and the STM32G031 there is neither, and a device
+states, pins, external interrupts, DMA, all timers but LPTIM1, ADC1 and ADC2, the serial ports, SPI,
+I2C, FDCAN1 and both watchdogs, written from RM0440. For the STM32G474 and the STM32G031 there is neither, and a device
 with one of them says so. Most tests of the drivers run on the computer that tests them, where their
 accesses to registers reach the model; that shows whether they do what `hal.h` promises, not how long
-they take. `hse: 8MHz` tells the chip of a crystal, and nobody checks that one is on the board.
+they take. `hse: 8MHz` tells the chip of a crystal, and nobody checks that one is on the board. Its
+pins, PF0 and PF1, stay free for it only if the source wires them; a program that puts something out
+there all the same is told so by the simulation.
 
 What the G431 model lacks it refuses with a message, among it: Stop and Standby, MCO, writing flash,
 two converters that work together, oversampling, retriggerable pulses, dithering, the index of
 an encoder, comparators as break inputs, bursts of a timer's DMA. Its amplifiers, comparators,
-converters to analog, CORDIC and FMAC, USB, watchdogs and clock calendar are missing
-altogether; firmware that touches them is told so. A source too weak for the sampling time of the
-converter goes unnoticed. A break takes effect after the time of its filter; what its path through
-the chip takes beside that is left out.
+converters to analog, CORDIC and FMAC, USB and clock calendar are missing altogether; firmware that
+touches them is told so. A source too weak for the sampling time of the converter goes unnoticed. A
+break takes effect after the time of its filter; what its path through the chip takes beside that is
+left out.
 
 Its serial ports, SPI and CAN send and hear whole characters, words and frames, never edges. So a
 serial port has a character when its stop bit is over, half a bit later than the chip; the flags for
@@ -150,11 +152,12 @@ for a character under way are never set; and lines that rest at low are refused.
 the last bit of the word before. On CAN, a frame that has been handed over cannot be called back or
 overtaken any more, and which kind of error the chip reports is a guess: that something was wrong
 is all the wire tells. I2C has its edges and is a controller only: being a target, addresses of 10
-bits, SMBus and its timeouts are refused. Its filter for spikes always takes 70 ns. Of CAN, time stamps, the timeout
-counter, internal loop-back and the restricted mode are refused, and the delay of the transceiver is missing from what TDCV shows.
+bits, SMBus and its timeouts are refused. Its filter for spikes always takes 70 ns. Of CAN, time
+stamps, the timeout counter, internal loop-back and the restricted mode are refused, and the delay of
+the transceiver is missing from what TDCV shows.
 
 `hal_motor.h`, `hal_encoder.h` and `hal_timer.h` are there for the G4, and `hal.h` without
-pulses for lamps and watchdog, and with them `hal_spi.h`, `hal_half.h` and `hal_can.h`. CAN needs a
+pulses for lamps, and with them `hal_spi.h`, `hal_half.h` and `hal_can.h`. CAN needs a
 crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE without one.
 Of the driver for motors this is measured on the model: pulses with one middle for
 1.4 to 100 kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind the middle

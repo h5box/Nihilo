@@ -90,6 +90,9 @@ TEST(without_a_cache) {
     set(FLASH_ACR, BIT(9) | 2);
     CHECK(rig_wait() == 0);
     set(FLASH_ACR, 4);
+    CHECK(rig_wait() == 4);
+    no_fault();
+    set(FLASH_ACR, 5);
     expect_fault("without the instruction cache");
 }
 

@@ -83,8 +83,9 @@ scenario fast-oscillator for 100ms {
     expect term "bcd" by 60ms
 }
 
-// The supply drops below the brown-out level and returns; `!` asks for a reset by the program.
-scenario starts-again for 300ms {
+// The supply drops below the brown-out level and returns; `!` asks for a reset by the program,
+// and `#` makes it hang.
+scenario starts-again for 350ms {
     at 0s set supply.volts 3.3V
     // A device on this wire would feed the chip through its protection meanwhile.
     at 49ms set term.connected 0
@@ -92,7 +93,9 @@ scenario starts-again for 300ms {
     at 100ms set supply.volts 3.3V
     at 101ms set term.connected 1
     at 200ms send term "!"
+    at 250ms send term "#"
     expect term "start power" from 0s to 40ms
     expect term "start power" from 100ms to 130ms
     expect term "start software" from 200ms to 230ms
+    expect term "start watchdog" from 270ms to 300ms
 }

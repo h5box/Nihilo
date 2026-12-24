@@ -111,8 +111,14 @@ static void pad_drives(nh_part *p, chip *c, int pad, nh_out drive) {
 static nh_out pad_wants(nh_part *p, chip *c, int pad) {
     const port *port = &c->port[pad >> 4];
     uint32_t mode = pad_mode(c, pad), bit = BIT(pad & 15);
-    if (pad_taken(c, pad))
-        return pad == NRST && c->due[WAIT_RELEASE] != NEVER ? NH_LOW : NH_Z;
+    if (pad == NRST)
+        return c->due[WAIT_RELEASE] != NEVER ? NH_LOW : NH_Z;
+    if (pad_taken(c, pad)) {
+        if (mode == MODE_OUT || mode == MODE_ALTERNATE)
+            nh_fault(p, PAD_FORMAT " belongs to an oscillator that runs and puts nothing out (RM 9.3.13)",
+                     PAD_NAME(pad));
+        return NH_Z;
+    }
     nh_out drive = NH_Z;
     if (mode == MODE_OUT)
         drive = port->odr & bit ? NH_HIGH : NH_LOW;

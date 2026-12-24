@@ -43,6 +43,11 @@ int main(void) {
         int c = hal_uart_get(BOARD_SERIAL);
         if (c == '!')
             *(volatile uint32_t *)0xe000ed0c = 0x05fa0004; /* AIRCR: SYSRESETREQ */
+        if (c == '#') {
+            hal_watchdog_start(20);
+            for (;;) {
+            }
+        }
         if (c == '?') {
             measure();
         } else if (c >= 0) {

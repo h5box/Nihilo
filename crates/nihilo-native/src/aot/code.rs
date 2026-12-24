@@ -545,6 +545,12 @@ impl<'a> Chunk<'a> {
         if let (Some(v), Some(to)) = (self.result(op, known), op.result()) {
             return self.set(to, &format!("{v:#x}u"), depth);
         }
+        if let Op::Load { at, bytes, .. } | Op::Store { at, bytes, .. } = op
+            && let Some(a) = self.address(at, known).filter(|a| self.in_ram(*a, *bytes))
+        {
+            let offset = self.from.about.memory.ram(a, *bytes).unwrap_or(0);
+            return self.plain(op, &format!("ram + {offset}"), known);
+        }
         match *op {
             Op::Set { to, from } => self.set(to, &value(from), depth),
             Op::Math { to, math, a, b } => {
@@ -571,12 +577,6 @@ impl<'a> Chunk<'a> {
             Op::Pure { to, name, of: [a, b, c] } => self.set(to, &format!("{name}({}, {}, {})", value(a), value(b), value(c)), true),
             Op::Jump { to: Value::Const(to), .. } => format!("{}{}", self.ahead(here.at), self.go(to)),
             Op::Jump { to, .. } => format!("pc = {}; goto go;", value(to)),
-            Op::Load { ref at, bytes, .. } | Op::Store { ref at, bytes, .. }
-                if let Some(a) = self.address(at, known).filter(|a| self.in_ram(*a, bytes)) =>
-            {
-                let offset = self.from.about.memory.ram(a, bytes).unwrap_or(0);
-                self.plain(op, &format!("ram + {offset}"), known)
-            }
             Op::Load { to, bytes, signed, ref at, aligned } => {
                 let kind = if signed { format!("int{}_t", 8 * bytes) } else { "uint32_t".into() };
                 let awaited = self.awaited.contains(&asked(at));
