@@ -28,6 +28,8 @@
 #define STRAY_SIEMENS 1e-12
 /* A net to which nothing is connected keeps its voltage for a while, too. */
 #define LEAST_FARADS 1e-15
+/* So often a step is solved again because a protection has started or a load has changed its piece. */
+#define TRIES 20
 #define LEAST_OHMS 1e-5
 /* Of a bipolar transistor. Its other junction resistances are left out. */
 #define LEAST_BASE_OHMS 0.1
@@ -5011,7 +5013,7 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, rails from, con
                     .after = after,
                     .mutual = from == AS_TRIED && d->rails > 1 ? mutual : 0};
     bool moved = true;
-    for (int i = 0; moved && i < NH_PASSES; i++) {
+    for (int i = 0; moved && i < TRIES; i++) {
         if (k == 0 && c->joined && !ask_members(c, end, euler))
             return false;
         for (int j = 0; j < d->nodes; j++) {
@@ -5024,11 +5026,11 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, rails from, con
         count_solve(c, k);
         if (!d->solve(&step))
             return false;
-        moved = d->guarded && settle_guards(c, k, y_of(c), i < NH_PASSES / 2 ? LATE : 1e-6);
+        moved = d->guarded && settle_guards(c, k, y_of(c), i < TRIES / 2 ? LATE : 1e-6);
         /* As long as the current is not there yet it does not bend the way to the corner. */
         s->turn = moved ? smaller(s->turn, first_turn(c, k)) : s->turn;
         moved |= settle_loads(c, k);
-        moved |= k == 0 && c->joined && surprises_members(c, i < NH_PASSES / 2 ? TOGETHER : NH_STILL);
+        moved |= k == 0 && c->joined && surprises_members(c, i < TRIES / 2 ? TOGETHER : NH_STILL);
     }
     double sum = 0;
     for (int i = 0; i < unknown; i++)

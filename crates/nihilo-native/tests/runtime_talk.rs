@@ -147,7 +147,8 @@ fn a_receiver_at_another_rate_hears_something_else() {
     // 0x55 is a square wave, and at twice the rate each bit is two: 0 0110 0110 and then, where the
     // stop bit should be, a 0.
     let twice = at("200000baud");
-    assert_eq!(twice[0], "heard 66 bad", "{twice:?}");
+    // The runtime says what no receiver knows, so that a model can put it into words.
+    assert_eq!(twice[..2], ["heard 66 bad", "it was sent with 100000 baud"], "{twice:?}");
 }
 
 #[test]
@@ -470,6 +471,19 @@ fn words_are_not_heard_twice() {
     assert_eq!(heard["t"], ["FAULT is selected, but its model takes neither words over SPI nor the edges of the clock"]);
 }
 
+/// A controller that pulls cs low and begins in the same moment: the part is selected a little later.
+#[test]
+fn a_word_begins_together_with_cs() {
+    let parts = "h: SpiHost(1MHz, lead: 0)\nh.GND -- GND\nt: SpiPart\nt.GND -- GND\nh.MISO -- LOW\n";
+    let (d, image) = build("net LOW\nLOW -- low: Res(1k) -- GND", &format!("{parts}{FOUR}"), "at 1ms send h \"a\"");
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+        let heard = notes(&run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap());
+        assert_eq!(heard["t"][0], "word 61 at 1008.000 us", "{fidelity:?}: {heard:?}");
+        assert_eq!(of(&heard, "h"), ["got a5"], "{fidelity:?}: {heard:?}");
+    }
+}
+
 #[test]
 fn spi_with_faults() {
     let swapped = "h.SCK -- t.SCK\nh.MOSI -- t.MISO\nh.MISO -- t.MOSI\nh.CS -- t.CS\n";
@@ -637,6 +651,31 @@ fn a_shaft_turns_as_the_formulas_say() {
     close(l[0][0], 20.0 * 0.005 * 0.005 / 2.0, 1e-9);
     assert_eq!((l[1][0], l[1][1]), (0.001, 0.0));
     close(l[2][0], 0.001 - 20.0 * 0.005 * 0.005 / 2.0, 1e-9);
+}
+
+/// The highest speed of a run, also where nobody looks: 20 rad/s2 from stop to stop, 2 mrad, make sqrt(2 a s).
+#[test]
+fn the_fastest_a_shaft_has_been() {
+    let story = "at 0.5ms set m.stop 0.001\nat 1ms set m.torque 0.02\nat 31ms set m.torque -0.02";
+    let (d, image) = build("", "m: Motor\nm.GND -- GND\nm.SHAFT -- AXLE\nnet AXLE\n", story);
+    let fastest = |s: &mut Session| {
+        let nets = &s.report().unwrap()[0].nets;
+        let turning: Vec<f64> = nets.iter().map(|n| n.fastest).filter(|w| *w != 0.0).collect();
+        assert!(turning.len() < 2, "{turning:?}");
+        turning.first().copied().unwrap_or(0.0)
+    };
+    let mut s = Session::start(&image, &d, &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None }).unwrap();
+    s.begin(&d, &d.scenarios[0], &RunOptions::default()).unwrap();
+    s.run_until(6e-3).unwrap();
+    close(fastest(&mut s), 0.1, 1e-9);
+    s.run_until(30e-3).unwrap();
+    close(fastest(&mut s), (2.0 * 20.0 * 0.001_f64).sqrt(), 1e-9);
+    s.run_until(60e-3).unwrap();
+    close(fastest(&mut s), (2.0 * 20.0 * 0.002_f64).sqrt(), 1e-9);
+    // It stands, and what was before no longer counts.
+    s.reset_stats().unwrap();
+    s.run_until(70e-3).unwrap();
+    assert_eq!(fastest(&mut s), 0.0);
 }
 
 /// Two motors on one shaft are one with the sum of both.

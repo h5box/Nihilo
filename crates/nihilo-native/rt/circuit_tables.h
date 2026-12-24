@@ -50,11 +50,9 @@ typedef struct nh_step {
 /* Newton's rounds, 0 when they did not get anywhere. */
 typedef int nh_solver(const nh_step *s);
 
-/* Of these the ones that go half their way bring little. The gauge for sixteen cells with everything
- * around it takes more than 20 in its first step (registry/battery/bq76952/test). */
+/* A junction that starts with too much voltage loses 25.7 mV of it with each: from 0.6 V that takes
+ * 23, and more with the halves of NH_PATIENCE (registry/battery/bq76952/test). */
 #define NH_ROUNDS 40
-/* How often all of a cluster is solved again because a guard, or who steps along, has changed. */
-#define NH_PASSES 20
 /* Every so many rounds one goes half its way: two points on both sides of a bend could send it to
  * each other for ever. Few steps take that long. */
 #define NH_PATIENCE 6
