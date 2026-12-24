@@ -19,7 +19,12 @@ way there:
 
 - One microcontroller per device, and one type of it: the CH32V003. No FPGA, no logic of one's
   own, no radio, no mains voltage.
-- Two copper layers on a flat board. No tracks within the enclosure.
+- Two copper layers on a flat board. No tracks within the enclosure. The router and the areas can
+  do four and six, but a source cannot ask for them yet.
+- Chips with a fine pitch. Boards of 140 to 400 pads around one such chip, places from our own
+  placer, tracks and gaps of 0.15 mm, four layers: with LQFP-48, LQFP-64 and LQFP-100 all nine
+  came out complete, with QFN-56 (0.4 mm) one of two, with QFN-32 none of three, there 3 to 5
+  connections are missing. On two layers it is worse. `crates/nihilo-fab/tests/dense.rs` makes them.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
 - No field solver: heat, edges and emissions are estimates with their basis, see below.

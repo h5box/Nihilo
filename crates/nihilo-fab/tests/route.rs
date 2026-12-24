@@ -9,9 +9,9 @@ mod boards;
 mod paper;
 
 use boards::{Turns, Wanted, generated, placed, sentinel, tangled};
-use nihilo_fab::route;
+use nihilo_fab::{drc, route};
 use nihilo_geom::{Shape, grow, subtract};
-use nihilo_ir::{BoardHole, Design, Face, Layout, NetKind, PadKind, Placement, Track, Unrouted, Via};
+use nihilo_ir::{BoardHole, Design, Face, Layout, NetKind, PadKind, Placement, Severity, Track, Unrouted, Via};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -103,6 +103,9 @@ fn more_layers() {
         (4, Wanted { seed: 27, fill: 0.45, aspect: 1.0, below: 0.3, turns: Turns::Quarter }),
         (4, Wanted { seed: 148, fill: 0.45, aspect: 1.4, below: 0.3, turns: Turns::Any }),
         (6, Wanted { seed: 141, fill: 0.40, aspect: 5.0, below: 0.7, turns: Turns::Eighth }),
+        // Vias of the ground beside a pad with a hole; passages between two supplies.
+        (4, wanted(53)),
+        (4, wanted(311)),
     ];
     for (layers, w) in boards {
         let (mut d, p) = grown(w);
@@ -110,6 +113,8 @@ fn more_layers() {
         let name = format!("layers{layers}-{}", w.seed);
         let l = routed(&name, &d, p, w.seed);
         assert!(l.unrouted.is_empty(), "{name}: {:?}", l.unrouted);
+        let found: Vec<_> = drc(&d, &l).0.into_iter().filter(|x| x.severity == Severity::Error).map(|x| x.message).collect();
+        assert!(found.is_empty(), "{name}: {found:#?}");
         let on = |layer: u8| l.pours.iter().filter(move |p| p.layer.0 == layer);
         let (ground, supplies) = (1, if layers == 4 { 2 } else { 3 });
         assert!(on(ground).all(|p| p.net == d.ground && p.polygons.len() == 1) && on(ground).count() == 1, "{name}");

@@ -205,7 +205,14 @@ Beyond the tables:
 - `power-track` is what supply tracks get from 1 mm beyond a pad on. Whether that
   suffices is decided by the computed voltage drop and current density.
 
-**Pours.** Ground fills what is left on both layers. A pour keeps `clearance`,
+**Layers.** On two layers tracks run on both, and ground fills both. On four the second belongs
+to ground and carries no track, the third to the supplies; signals run on the outer two and
+cross the third only where that saves a long way. On six the layers are signals, ground, signals,
+supplies, ground, signals. Vias go through the whole board.
+
+**Pours.** Ground fills what is left on every layer that is not for supplies. There every supply
+with more than one pad has an area, those with the fewest pads first: it reaches up to 2.5 mm
+from the copper of its net, and the last one gets the rest. A pour keeps `clearance`,
 `hole-clearance` and `edge`. From the free area only what is more than `track` + 0.02 mm
 wide remains: the area shrunk by half of that, pieces without a pad or via of the net
 dropped, grown again and cut with the free area. Surface pads and vias
@@ -214,7 +221,8 @@ of `clearance`: solid copper on both sides takes the heat away from the iron. `d
 measures along the middle of the gap. Copper of the area may cover six times
 `power-track` there, as a spoke covers one and a half times its width at a corner. Where a
 track leads from the pad into the area already and would leave less than 0.12 mm beside a
-spoke, there is none. Curves become polygons that err by at most 0.005 mm, away from other
+spoke, there is none; a via of the net less than 0.12 mm beside such a pad gets a spoke of its
+own. Curves become polygons that err by at most 0.005 mm, away from other
 copper.
 
 **Tracks** end in the middle of pads. None runs between two surface pads of a part that are
