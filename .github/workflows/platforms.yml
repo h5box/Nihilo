@@ -5,6 +5,8 @@ on:
   push:
     branches: ["claude/nihilo-solids"]
   workflow_dispatch:
+  # By release.yml
+  workflow_call:
 
 permissions:
   contents: read

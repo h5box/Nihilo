@@ -634,6 +634,7 @@ that out: see on the first boards by how much.
   what a threaded insert holds, and what pushes on a plate from its edge is not computed. Not computed: buckling, fatigue, creep of plastics,
   impact, what screws and bearings press on their holes (a force spreads evenly over a whole side), the solid's own
   weight, and prints that are hollow inside. The loads are those that you write; none comes from a scenario yet.
+- A `solid` has no place in the device. Nobody looks whether it goes through a board, the case or a solid that no `assembly` puts beside it.
 - Sheet metal: the size of the flat sheet is that of the usual tables for where the neutral layer lies, and the maker corrects it.
   Whether the tool of the press gets between two flanges, how large a sheet the press takes, and that a bend springs back
   or hardens the metal is not looked at. Flanges begin at straight edges of a flat box; there are no hems, louvres or welds.

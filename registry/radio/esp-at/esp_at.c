@@ -284,11 +284,11 @@ static args split(char *s) {
 }
 
 /* A number within bounds, or `otherwise` where nothing stands; -1 for everything else. */
-static long whole(const args *a, int i, long low, long high, long otherwise) {
+static long long whole(const args *a, int i, long long low, long long high, long long otherwise) {
     if (i >= a->count || (!a->quoted[i] && !a->text[i][0]))
         return otherwise;
     char *end;
-    long v = strtol(a->text[i], &end, 10);
+    long long v = strtoll(a->text[i], &end, 10);
     return a->quoted[i] || *end || v < low || v > high ? -1 : v;
 }
 
@@ -313,7 +313,7 @@ static void show_address(nh_part *p, modem *m, const char *what, uint32_t a) {
 
 static bool restart(nh_part *p, modem *m, args *a) {
     if (a->count) {
-        long mode = whole(a, 0, 0, 1, -1);
+        long long mode = whole(a, 0, 0, 1, -1);
         if (mode < 0)
             return false;
         if (mode == 1)
@@ -327,11 +327,11 @@ static bool restart(nh_part *p, modem *m, args *a) {
 }
 
 static bool mode(nh_part *p, modem *m, args *a) {
-    long wanted = whole(a, 0, 0, 3, -1);
+    long long wanted = whole(a, 0, 0, 3, -1);
     if (wanted < 0 || whole(a, 1, 0, 1, 1) < 0)
         return false;
     if (wanted > 1) {
-        nh_fault(p, "AT+CWMODE=%ld: this model is a station only, no access point", wanted);
+        nh_fault(p, "AT+CWMODE=%lld: this model is a station only, no access point", wanted);
         return false;
     }
     bool leaves = m->mode && !wanted;
@@ -351,7 +351,7 @@ static bool join(nh_part *p, modem *m, args *a) {
     if (!m->mode)
         return false;
     if (a->count) {
-        long again = whole(a, 4, 0, 7200, 1);
+        long long again = whole(a, 4, 0, 7200, 1);
         if (!is_text(a, 0, 32) || !a->text[0][0] || (a->count > 1 && !is_text(a, 1, 64)) || again < 0)
             return false;
         strcpy(m->name, a->text[0]);
@@ -374,7 +374,7 @@ static bool join(nh_part *p, modem *m, args *a) {
 }
 
 static bool open_connection(nh_part *p, modem *m, args *a) {
-    long port = whole(a, 2, 1, 65535, -1), patience = whole(a, 5, 0, 60000, 0);
+    long long port = whole(a, 2, 1, 65535, -1), patience = whole(a, 5, 0, 60000, 0);
     if (!is_text(a, 0, 6) || !is_text(a, 1, 64) || port < 0 || patience < 0)
         return false;
     if (strcmp(a->text[0], "TCP") != 0) {
@@ -399,7 +399,7 @@ static bool send_bytes(nh_part *p, modem *m, args *a) {
         nh_fault(p, "AT+CIPSEND without a length: this model has no passthrough mode");
         return false;
     }
-    long count = whole(a, 0, 1, SENDING, -1);
+    long long count = whole(a, 0, 1, SENDING, -1);
     if (count < 0 || !m->open)
         return false;
     m->doing = COLLECTING;
@@ -423,7 +423,7 @@ static bool close_connection(nh_part *p, modem *m) {
 }
 
 static bool read_bytes(nh_part *p, modem *m, args *a) {
-    long most = whole(a, 0, 1, 0x7fffffff, -1);
+    long long most = whole(a, 0, 1, 0x7fffffff, -1);
     if (most < 0 || !m->passive || !m->got)
         return false;
     uint16_t count = most < m->got ? (uint16_t)most : m->got;
@@ -441,7 +441,7 @@ static bool read_bytes(nh_part *p, modem *m, args *a) {
 }
 
 static bool receive_type(nh_part *p, modem *m, args *a) {
-    long type = whole(a, 0, 0, 1, -1);
+    long long type = whole(a, 0, 0, 1, -1);
     if (type < 0 || whole(a, 1, 0, 1, 0) < 0)
         return false;
     m->passive = type;
@@ -451,7 +451,7 @@ static bool receive_type(nh_part *p, modem *m, args *a) {
 }
 
 static bool uart(nh_part *p, modem *m, args *a) {
-    long baud = whole(a, 0, 80, 5000000, -1);
+    long long baud = whole(a, 0, 80, 5000000, -1);
     if (baud < 0 || a->count != 5)
         return false;
     if (whole(a, 1, 8, 8, -1) < 0 || whole(a, 2, 1, 1, -1) < 0 || whole(a, 3, 0, 0, -1) < 0 ||
@@ -472,8 +472,8 @@ static void version(nh_part *p, modem *m) {
 }
 
 /* 0, 1 or a list of settings that hold on until the next start. False: ERROR. */
-static bool setting(nh_part *p, modem *m, args *a, uint8_t *what, long most) {
-    long v = whole(a, 0, 0, most, -1);
+static bool setting(nh_part *p, modem *m, args *a, uint8_t *what, long long most) {
+    long long v = whole(a, 0, 0, most, -1);
     if (v < 0 || a->count != 1)
         return false;
     *what = (uint8_t)v;

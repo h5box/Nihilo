@@ -34,7 +34,7 @@ pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
     let (compiled, found) = checked(&project);
     let (mut diags, sources) = (compiled.diags, compiled.sources);
     diags.extend(found);
-    let (solids, unmade) = solids::made(&compiled.solids);
+    let (solids, unmade) = solids::made(&compiled.solids, &project);
     diags.extend(unmade);
     diags.extend(solids::gears(&compiled.gears, &compiled.solids).2);
     let (assembled, wrong) = solids::assembled(&compiled.assemblies, &solids);

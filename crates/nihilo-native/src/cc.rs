@@ -455,6 +455,8 @@ impl Cc {
         match fs::rename(new, goal) {
             // Somebody else was faster, with the same content.
             Err(_) if goal.is_dir() => fs::remove_dir_all(new).map_err(|e| failed(new, e)),
+            // Windows does not let go of a program that runs, and of nothing that somebody reads.
+            Err(_) if cfg!(windows) && goal.is_file() => fs::remove_file(new).map_err(|e| failed(new, e)),
             r => r.map_err(|e| given_up(new, goal, e)),
         }
     }
