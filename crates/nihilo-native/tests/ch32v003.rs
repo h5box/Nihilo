@@ -164,6 +164,21 @@ hal! {
     hal_start [PLAIN]
 }
 
+/// RM 6.5.2 and QK 3.1 ask for a `fence.i` after interrupts have been masked, or one may still be
+/// taken behind the mask. The model takes none there, so the image itself has to show it.
+#[test]
+fn masks_are_fenced() {
+    let elf = LAB.firmware(&LAB.chip.startup, "tests/puppet.c", &[], PLAIN);
+    let image = Firmware::read(&elf, &LAB.chip).unwrap_or_else(|e| panic!("{e:#?}")).image;
+    let word = |at: usize| image.get(at..at + 4).map(|b| u32::from_le_bytes(b.try_into().unwrap()));
+    // csrrci rd, mstatus, 8 and what stands behind it
+    let masks: Vec<usize> = (0..image.len()).step_by(2).filter(|&at| word(at).is_some_and(|w| w & !0xf80 == 0x3004_7073)).collect();
+    assert!(!masks.is_empty());
+    for at in masks {
+        assert_eq!(word(at + 4), Some(0x0000_100f), "no fence.i behind the mask at {at:#x}");
+    }
+}
+
 /// What polls.c has seen, by line. The bytes of the state come last.
 fn seen(exe: &Path, arguments: &[&str]) -> Vec<String> {
     let out = Command::new(exe).args(arguments).output().unwrap();
