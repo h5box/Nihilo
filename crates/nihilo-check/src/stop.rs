@@ -525,9 +525,16 @@ fn dead_before(m: &Machine, s: &Stop, out: &mut Diags) -> bool {
             let net = m.net_name(cut.unit, cut.net);
             let text = format!("{net} has no more before {} than after it", s.name);
             dead = true;
-            out.push(told(m, s, Diag::warning("J022", text)).about(net).help(
-                "whatever firmware does, it stays within what `cuts` allows, so the stop takes nothing from it: is another net meant?",
-            ));
+            let volts = m.design(cut.unit).nets[cut.net].volts.filter(|v| *v > cut.range.max || *v < cut.range.min);
+            let unseen = volts.map_or(String::new(), |v| {
+                format!(
+                    "; it is drawn with {}, so either its supply is missing or nobody sees here how it gets there, and nothing is proved",
+                    format_si(v, Unit::Volt)
+                )
+            });
+            out.push(told(m, s, Diag::warning("J022", text)).about(net).help(format!(
+                "whatever firmware does, it stays within what `cuts` allows, so the stop takes nothing from it: is another net meant?{unseen}"
+            )));
         }
     }
     dead
@@ -571,6 +578,39 @@ fn faults(m: &Machine, circuits: &BTreeMap<UnitId, (Circuit, Settled)>) -> Vec<(
 fn is_capacitor(m: &Machine, unit: UnitId, part: PartId) -> bool {
     let elements = &m.design(unit).parts[part].elements;
     !elements.is_empty() && elements.iter().all(|e| e.kind == ElementKind::Capacitor)
+}
+
+/// Elements of a source of the world outside that hang together by nodes inside of it and come out at nothing but outputs of
+/// power and ground. Its program opens and closes what it likes in there. Seen from outside it is a supply that is there or not.
+struct Sealed {
+    elements: BTreeSet<usize>,
+    outputs: BTreeSet<usize>,
+    ground: Option<usize>,
+}
+
+fn sealed(def: &PartDef, elements: &[Element]) -> Vec<Sealed> {
+    let inside = |i: usize| elements[i].nodes.iter().filter_map(|n| if let Node::Internal(x) = n { Some(x.as_str()) } else { None });
+    let mut left: BTreeSet<usize> = (0..elements.len()).collect();
+    let mut groups = Vec::new();
+    while let Some(first) = left.pop_first() {
+        let mut group = BTreeSet::from([first]);
+        let mut nodes: BTreeSet<&str> = inside(first).collect();
+        while let Some(next) = left.iter().copied().find(|i| inside(*i).any(|x| nodes.contains(x))) {
+            left.remove(&next);
+            group.insert(next);
+            nodes.extend(inside(next));
+        }
+        let pins: BTreeSet<usize> =
+            group.iter().flat_map(|i| &elements[*i].nodes).filter_map(|n| if let Node::Pin(i) = n { Some(*i) } else { None }).collect();
+        let outputs: BTreeSet<usize> = pins.iter().copied().filter(|i| def.pins[*i].kind == PinKind::PowerOut).collect();
+        let ground = pins.iter().copied().find(|i| def.pins[*i].kind == PinKind::Ground);
+        let source = group.iter().any(|i| matches!(elements[*i].kind, ElementKind::Supply | ElementKind::Battery));
+        let hidden = !nodes.is_empty() && pins.iter().all(|i| matches!(def.pins[*i].kind, PinKind::PowerOut | PinKind::Ground));
+        if source && hidden && !outputs.is_empty() {
+            groups.push(Sealed { elements: group, outputs, ground });
+        }
+    }
+    groups
 }
 
 /// Whether a part can fail in a way that is looked at: a resistor breaks, a diode or a capacitor shorts.
@@ -1549,7 +1589,24 @@ impl Circuit {
         let hands =
             def.stimuli.iter().filter(|s| s.range.is_some_and(|r| (r.min, r.max) == (0.0, 1.0)) && s.default.unit == Unit::One).count();
         let mut touched = BTreeSet::new();
-        for e in &p.elements {
+        let sealed = if def.class == PartClass::Harness { sealed(def, &p.elements) } else { Vec::new() };
+        for source in &sealed {
+            let battery = source.elements.iter().any(|i| p.elements[*i].kind == ElementKind::Battery);
+            for pin in &source.outputs {
+                touched.insert(*pin);
+                let volts = p.pins[*pin].and_then(|n| d.nets[n].volts).or(def.pins[*pin].operating.map(|r| r.max));
+                let most = volts.map_or(ANY_VOLTS, |v| v * if battery { FULL } else { RAIL });
+                if volts.is_some() {
+                    let text = format!("{} gives no more than {}", m.part_name(unit, part), format_si(most, Unit::Volt));
+                    self.assumed.insert(text);
+                }
+                let below = source.ground.map_or(ground, |i| pins[i]);
+                let least = if volts.is_some() { most.min(0.0) } else { -ANY_VOLTS };
+                self.supply(m, [pins[*pin], below], (least, most.max(0.0)), id, &[], true);
+            }
+        }
+        let sealed: BTreeSet<usize> = sealed.into_iter().flat_map(|source| source.elements).collect();
+        for e in p.elements.iter().enumerate().filter(|(i, _)| !sealed.contains(i)).map(|(_, e)| e) {
             let ends: Vec<usize> = (e.nodes.iter())
                 .map(|n| match n {
                     Node::Pin(i) => {
@@ -1957,20 +2014,7 @@ impl Circuit {
                     }
                     _ => (0.0, e.params.iter().filter(|(k, _)| k.starts_with('v')).map(|(_, v)| *v).fold(0.0, f64::max)),
                 };
-                // One that is switched off or not plugged in gives nothing.
-                for (from, to, add) in [(ends[1], ends[0], most.max(0.0)), (ends[0], ends[1], -least.min(0.0))] {
-                    self.ways[0].push(Way { from, to, add, part: id, diode: None, valves: Vec::new(), fed: fed.to_vec() });
-                }
-                if fed.is_empty() && most > ASLEEP && ends[0] != GROUND {
-                    self.sure.insert(ends[0]);
-                }
-                if fed.is_empty() && least < most {
-                    let name = m.part_name(id.0, id.1);
-                    self.set.extend(ends.iter().filter(|k| **k != GROUND).map(|k| (*k, name.clone())));
-                }
-                if fed.is_empty() && value("ohms") <= IN_LINE_OHMS {
-                    self.rails.push([ends[0], ends[1]]);
-                }
+                self.supply(m, [ends[0], ends[1]], (least, most), id, fed, value("ohms") <= IN_LINE_OHMS);
                 // The program of a chip sets some of them, a converter to analog for example: up to its supply.
                 if !fed.is_empty() && def.behavior.is_some() {
                     let pin = PinRef { part: id.1, pin: at_pin(e) };
@@ -2013,6 +2057,23 @@ impl Circuit {
                     self.coils.push(([ends[*a], ends[*b]], PinRef { part: id.1, pin: at_pin(e) }, id.0));
                 }
             }
+        }
+    }
+
+    /// One that is switched off or not plugged in gives nothing.
+    fn supply(&mut self, m: &Machine, ends: [usize; 2], (least, most): (f64, f64), id: (UnitId, PartId), fed: &[usize], strong: bool) {
+        for (from, to, add) in [(ends[1], ends[0], most.max(0.0)), (ends[0], ends[1], -least.min(0.0))] {
+            self.ways[0].push(Way { from, to, add, part: id, diode: None, valves: Vec::new(), fed: fed.to_vec() });
+        }
+        if fed.is_empty() && most > ASLEEP && ends[0] != GROUND {
+            self.sure.insert(ends[0]);
+        }
+        if fed.is_empty() && least < most {
+            let name = m.part_name(id.0, id.1);
+            self.set.extend(ends.iter().filter(|k| **k != GROUND).map(|k| (*k, name.clone())));
+        }
+        if fed.is_empty() && strong {
+            self.rails.push(ends);
         }
     }
 

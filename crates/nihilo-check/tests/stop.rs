@@ -512,6 +512,7 @@ fn a_net_that_was_dead_before() {
     let button = "net LINE\nstop: Nc\nstop.A -- V3\nstop.B -- LINE\nLINE -- r: Res(10k) -- GND\n";
     let dead = alone("dead", &format!("{button}OUT -- d: Res(1k) -- GND"));
     assert!(dead.starts_with("J022 b/OUT has no more before halt than after it"), "{dead}");
+    assert!(dead.contains("it is drawn with 12V, so either its supply is missing or nobody sees here how it gets there"), "{dead}");
     let alive = alone("alive", &format!("{button}LINE -- d: Res(1k) -- OUT\nOUT -- e: Res(10k) -- GND"));
     assert!(alive.starts_with("J021"), "{alive}");
 }
@@ -886,4 +887,59 @@ fn a_shunt_burns_before_it_has_volts() {
     let good = shunt("Thin");
     assert!(good.starts_with("J021") && good.contains("no more than 353.6mV ever stand across b/s, 100 times the power"), "{good}");
     assert!(shunt("Res(100)").starts_with("J020"));
+}
+
+/// Whatever feeds a board from outside, a stop is judged as behind a plain supply: the right one is proved, and for each that
+/// stops nothing it is said why. Every source of the world has to be here.
+#[test]
+fn every_source_of_the_world() {
+    let world = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../registry/world");
+    let mut sources: Vec<String> = std::fs::read_dir(world)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| std::fs::read_to_string(p.join("package.nhl")).is_ok_and(|text| text.contains(" power-out")))
+        .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+        .collect();
+    sources.sort();
+    let known = [
+        ("aaa-cells", "AaaCells", "P N", "4.5V"),
+        ("adapter", "Adapter(12V, 3A)", "P N", "12V"),
+        ("battery-pack", "LithiumPack", "P N", "14.8V"),
+        ("bench-source", "BenchSource(1ohm)", "P N", "12V"),
+        ("bench-supply", "BenchSupply", "P N", "12V"),
+        ("bench-touch", "Source", "P N", "24V"),
+        ("pd-charger", "PdCharger(65W)", "VBUS GND", "20V"),
+        ("usb-host", "UsbHost(1.5A)", "VBUS GND", "5V"),
+    ];
+    assert_eq!(sources, known.map(|k| k.0), "give the new source of the world a line here");
+    let mut wrong = Vec::new();
+    for (package, part, pins, volts) in known {
+        let (plus, minus) = pins.split_once(' ').unwrap();
+        let mut judge = |what: &str, code: &str, contact: &str, pull: &str, load: &str, more: &str| {
+            let circuit = format!(
+                "net FEED {volts}\nharness {{ high: {part}\nhigh.{plus} -- FEED\nhigh.{minus} -- GND }}\nq1: Pfet\n{load}\n{pull}\n\
+                 q2: Nfet\nq2.D -- q1.G\nq2.S -- GND\nstop: Nc\n{contact}\nr2.B -- q2.G\nOUT -- load: Res(2.2k) -- GND\n{more}"
+            );
+            let said =
+                said_with(&format!("{package}-{}", what.replace(' ', "-")), &format!("use world/{package}"), &circuit, "b/stop", "", "1V");
+            if !code.contains(&said[..4]) {
+                wrong.push(format!("{package}, {what}: {said}"));
+            }
+        };
+        let contact = "V3 -- stop.A\nstop.B -- r2: Res(1k)";
+        let pull = "FEED -- r1: Res(10k) -- q1.G";
+        let load = "q1.S -- FEED\nq1.D -- OUT";
+        let down = "q2.G -- r3: Res(100k) -- GND\n";
+        judge("right", "J021", contact, pull, load, down);
+        let beside = "V3 -- r2: Res(1k)\nstop.A -- V3\nstop.B -- r9: Res(1k) -- GND";
+        judge("wired to nothing", "J020", beside, pull, load, down);
+        let in_pull = "FEED -- r1: Res(10k) -- stop.A\nstop.B -- q1.G";
+        judge("in the pull-up", "J020", "V3 -- r2: Res(1k)", in_pull, load, down);
+        let second = format!("{down}q5: Pfet\nq5.S -- FEED\nq5.D -- OUT\nq5.G -- r8: Res(1k) -- GND");
+        judge("a second transistor", "J020", contact, pull, load, &second);
+        judge("nothing pulls back", "J020 J024", contact, "", load, "");
+        judge("across the contact", "J020", contact, pull, load, &format!("{down}V3 -- r8: Res(10k) -- r2.A"));
+        judge("drain and source", "J020", contact, pull, "q1.D -- FEED\nq1.S -- OUT", down);
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
