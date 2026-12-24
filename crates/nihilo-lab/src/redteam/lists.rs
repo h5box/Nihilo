@@ -3,7 +3,7 @@
 use super::acts::What;
 use super::attack::{Attack, CONNECTED, Cause, During, Move, Start, time, volts};
 use super::cable::{exchange, pairs};
-use super::device::{Button, Contact, Feed, Serial, Surface, rails};
+use super::device::{Button, Contact, Feed, Serial, Surface, is_usb, rails};
 use super::moments::Moment;
 use super::random::Random;
 use super::stop::Cut;
@@ -181,7 +181,12 @@ impl Facts<'_> {
         // A short of the supply itself is a loss of power, and has its own attacks.
         for c in self.surface.contacts.iter().filter(|c| !fed(c.net)) {
             let mut targets = vec![(self.d.nets[self.d.ground].name.as_str(), 0.0)];
-            targets.extend(rails(self.d).filter(|(net, ..)| *net != c.net).map(|(_, name, v)| (name, v)));
+            for (_, name, v) in rails(self.d).filter(|(net, ..)| *net != c.net) {
+                // A wire has a voltage and no name.
+                if targets.iter().all(|(_, t)| *t != v) {
+                    targets.push((name, v));
+                }
+            }
             for (name, v) in targets {
                 let to = if v == 0.0 { name.to_string() } else { format!("{name} ({})", volts(v)) };
                 for (how, seconds) in [("for 1s", 1.0), ("for good", self.for_good())] {
@@ -476,7 +481,12 @@ impl Facts<'_> {
             let is_plug = self.d.def(k.part).class == PartClass::Harness && k.stimulus == CONNECTED;
             let owed = match self.d.def(k.part).class {
                 _ if is_plug => During::Nothing,
-                PartClass::Sensor => During::Calm,
+                // Either way round.
+                PartClass::Harness if is_usb(self.d, k.part) => During::Everything,
+                // A load may be told to take more than anybody promised.
+                PartClass::Harness if matches!(k.unit, Unit::Ampere | Unit::Volt | Unit::Ohm | Unit::Watt) => During::Nothing,
+                // What the device is told by the world, it need not hold against.
+                PartClass::Sensor | PartClass::Harness | PartClass::Switch => During::Calm,
                 _ => During::Everything,
             };
             // How a piece differs from others is so from its first moment to its last.

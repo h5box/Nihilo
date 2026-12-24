@@ -55,7 +55,7 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
     w.say("building the device");
     let firmware = build_firmware(p, d)?;
     let surface = Surface::of(d);
-    let wired = with_plugs(d, surface.feeds.iter().map(|f| f.net));
+    let wired = with_plugs(d, surface.feeds.iter().map(|f| f.pin));
     let image = build_with(p, &wired, firmware.as_ref())?;
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
     let crew = Crew::gather(p, &wired, surface, &bench, firmware.as_ref(), o.seed, w)?;
@@ -271,6 +271,9 @@ impl<'a> Crew<'a> {
             self.learn_more(bench, w)?;
         }
         self.main.learn_calm(attacks.iter().filter_map(Attack::turns).collect(), w)?;
+        if attacks.iter().any(Attack::is_other_supply) {
+            self.main.learn_supply(w)?;
+        }
         let starts: Vec<Start> = attacks.iter().map(|a| a.start).collect();
         self.main.add_moments(&starts)?;
         // A fine run through the whole history costs too much to repeat it for one attack.

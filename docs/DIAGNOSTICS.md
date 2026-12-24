@@ -1265,6 +1265,11 @@ the device said something else instead. A thermostat that says `ALARM` at 125 C 
 `OK` is right, one that says `sensor broken` is not, and no scenario tells which it is. A note:
 no harm is counted. Write a scenario for this end of the range if it matters.
 
+The same is said when the supply is another one than in the scenario and a number changed with it:
+a device that measures its battery is right to say `4.2 V` when that is what it gets. One whose
+converter takes the supply for its reference is not, and may say the wrong pressure for the same
+reason. Look which of the two it is.
+
 ## Production test
 
 `nihilo fab` works the test out and tries it on simulated boards: good ones that differ as

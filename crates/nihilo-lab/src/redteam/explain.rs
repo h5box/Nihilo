@@ -108,14 +108,19 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
         let text = format!("the device has to work all the time here: `{scenario}` {trouble}{state}");
         out.push(Diag::error("R005", text).help(steadier(a)).data(data));
     }
-    if let (Some((expected, said)), Cause::Knob { name, .. }) = (seen.otherwise.first(), &a.cause) {
+    if let Some((expected, said)) = seen.otherwise.first() {
+        let knob = if let Cause::Knob { name, .. } = &a.cause { Some(name) } else { None };
+        let help = match knob {
+            Some(name) => format!("write a scenario that sets `{name}` so far and promises what the device does then"),
+            None => "if the text is about the supply all is well: write a scenario with another supply, and what it promises then".into(),
+        };
         out.push(
             Diag::note(
                 "R014",
                 format!("`{scenario}` misses {expected}, and the device says `{said}`: nobody has told whether that is right"),
             )
-            .about(name)
-            .help(format!("write a scenario that sets `{name}` so far and promises what the device does then"))
+            .about(knob.unwrap_or(&a.name))
+            .help(help)
             .data(json!({ "scenario": scenario, "missed": seen.otherwise.iter().map(|o| &o.0).collect::<Vec<_>>(), "said": said })),
         );
     }

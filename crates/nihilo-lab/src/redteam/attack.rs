@@ -192,6 +192,11 @@ impl Attack {
         if self.during == During::Nothing { Verdict::Recovered } else { Verdict::Unharmed }
     }
 
+    /// Whether the device has to keep its promises while its supply is another one.
+    pub fn is_other_supply(&self) -> bool {
+        self.during == During::Everything && matches!(self.cause, Cause::Supply { .. } | Cause::Pieces)
+    }
+
     pub fn is_spark(&self) -> bool {
         matches!(self.cause, Cause::Spark { .. })
     }
