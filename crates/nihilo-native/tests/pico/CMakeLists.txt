@@ -19,6 +19,8 @@ target_link_libraries(sdk hardware_adc hardware_pwm hardware_watchdog hardware_c
 program(pio pio.c)
 pico_generate_pio_header(pio ${CMAKE_CURRENT_SOURCE_DIR}/blocks.pio)
 target_link_libraries(pio hardware_pio hardware_dma)
+program(redundancy redundancy.c)
+target_link_libraries(redundancy hardware_rcp hardware_exception hardware_watchdog)
 program(numbers numbers.c)
 target_compile_definitions(numbers PRIVATE NUMBERS=${NUMBERS})
 target_link_libraries(numbers m)

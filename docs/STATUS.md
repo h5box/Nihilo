@@ -333,7 +333,7 @@ the clocks with their limits and the frequency counter, the ticks, both timers, 
 overrides and interrupts, SIO without its interpolators, both UARTs, both units of SPI and of I2C as
 controllers, all slices of PWM, the converter, DMA, the twelve state machines of PIO and USB as a device. Everything
 else is refused with a message: the second core, USB as a host, HSTX,
-the direct mode and the address translation of the flash interface, OTP, the random numbers, SHA-256, the coprocessor for redundancy, the RISC-V cores, the states of low
+the direct mode and the address translation of the flash interface, OTP, the random numbers, SHA-256, the RISC-V cores, the states of low
 power, and an image that the ROM would have to copy or that is not for the Arm cores. The ROM itself does not run: the model looks for the
 block that it looks for, says so when there is none, and starts the program after 3 ms. That time, the lock time
 of the PLLs, the current of a core that sleeps and how the regulator regulates are estimates; its ripple is left
@@ -351,6 +351,8 @@ the way its FIFO is joined, is reported and does nothing. The manual leaves open
 when a forced instruction that stalls is tried again (with the ticks of the divider), whether a stalled
 instruction asserts its side-set again (no), and whether a PULL takes a word when the OSR is partly empty and autopull is on (yes). Programs of the maker's assembler, with
 the driver of its SDK, write and read a register over SPI, talk to each other at 3 Mbaud and set a lamp.
+The coprocessor for redundancy has the same salt after each start, where a chip has one by chance. What it stands for is checked with every macro of the
+SDK; an assertion that fails is a fault of the scenario, the NMI comes, and the next such instruction stops the core.
 DMA has its sixteen channels with chains, rings, pacing timers and the sniffer, whose checksums are compared with published ones. It moves an item in
 each cycle and does not slow the core down; that the first one takes four cycles is an estimate, and those that wait for nothing
 arrive up to 32 at a time. Its memory protection unit and channels that are not secure are refused.

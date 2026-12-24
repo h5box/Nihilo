@@ -287,6 +287,10 @@ typedef struct pio_registers {
     uint32_t inte[2], intf[2];
 } pio_registers;
 
+/* The numbers of the coprocessors. DS 3.6.2: 5 is the unit of the state that is not secure, for one who saves
+ * its registers. */
+enum { PINS_PORT = 0, DOUBLES_PORT = 4, OTHER_DOUBLES_PORT = 5, REDUNDANCY_PORT = 7 };
+
 /* The coprocessor for doubles, see coprocessor.c */
 typedef struct unpacked {
     uint64_t mantissa; /* Q62 */
@@ -460,6 +464,12 @@ struct chip {
     } pio;
     usb usb;
     doubler doubler[2];
+    struct {
+        uint64_t salt;   /* its lower 40 bits */
+        uint32_t random; /* what has become of the others */
+        uint8_t count;
+        bool failed;
+    } rcp;
 };
 
 /* soc.c */
@@ -533,6 +543,10 @@ static void usb_store(nh_part *p, chip *c, uint32_t addr, uint32_t value, int by
 static void flash_boots(nh_part *p, chip *c);
 static void flash_breaks(nh_part *p, chip *c, bool supply);
 static void flash_maintains(nh_part *p, chip *c, uint32_t addr); /* a write to that space of XIP */
+
+/* redundancy.c */
+static void redundancy_reset(chip *c);
+static bool redundancy_does(nh_part *p, chip *c, uint32_t w);
 
 /* rom.c */
 /* ESTIMATE: what a call takes, for a walk through a table and for little else */

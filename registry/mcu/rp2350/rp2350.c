@@ -106,6 +106,7 @@ static uint32_t assemble(const uint8_t *from, int bytes) {
 #include "soc/power.c"
 #include "soc/flash.c"
 #include "soc/coprocessor.c"
+#include "soc/redundancy.c"
 #include "soc/usb.c"
 /* clang-format on */
 
@@ -341,7 +342,7 @@ const nh_cortex_chip rp2350_arm = {
     .write = bus_write,
     .reset = core_resets,
     .sleep = core_sleeps,
-    .coprocessors = BIT(PINS_PORT) | BIT(DOUBLES_PORT) | BIT(OTHER_DOUBLES_PORT),
+    .coprocessors = BIT(PINS_PORT) | BIT(DOUBLES_PORT) | BIT(OTHER_DOUBLES_PORT) | BIT(REDUNDANCY_PORT),
     .coprocessor = coprocessor_does,
 };
 

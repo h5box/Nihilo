@@ -129,6 +129,15 @@ fn pio() {
     passes("pio", Some(PIO));
 }
 
+/// The coprocessor for redundancy: what is true passes; what is not raises the NMI and stops the core.
+#[test]
+fn redundancy() {
+    let says = says("status a500a500, canaries 11\r\ndelays right\r\nNMIs 1, went on 0\r\nstatus a500a500, canaries 11\r\n", "50ms");
+    let Some(report) = run("redundancy", Some(&says)) else { return };
+    let faults = fake::faults(&report.nodes[0]);
+    assert!(faults.len() == 1 && faults[0].contains("rcp_iequal: the two differ"), "{faults:?}");
+}
+
 /// A serial port over USB by the driver of TinyUSB, on the board and at the computer of our own driver's test
 #[test]
 fn usb() {

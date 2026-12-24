@@ -156,6 +156,7 @@ static void rom_leaves(nh_part *p, chip *c) {
     blocks_hold(p, c, c->held_blocks & ~ROM_FREES);
     clocks_update(p, c);
     flash_boots(p, c);
+    redundancy_reset(c);
 }
 
 /* The causes that restart the whole chip, not only what follows the machine PSM: DS table 560 */
@@ -366,6 +367,7 @@ static void start_due(nh_part *p, chip *c, int n) {
         nh_cortex_reset(p, &rp2350_arm, c, 0);
     else
         nh_cortex_power(p, &rp2350_arm, c, 0);
+    c->core.cpacr = 3u << 2 * REDUNDANCY_PORT; /* the ROM uses it, and leaves it on */
     c->powered = true;
     supply_current(p, c);
 }
