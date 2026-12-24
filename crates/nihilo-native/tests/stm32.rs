@@ -106,5 +106,5 @@ macro_rules! model {
         }
     };
 }
-model!(stm32g431 G431: adc can clock cordic dma flash hal hal_buses hal_i2c hal_motor hal_store hal_usb i2c pins spi timer usart usb watchdog);
-model!(stm32g474 G474: adc can clock cordic dma flash g474 hal hal_buses hal_i2c hal_motor hal_store hal_usb i2c pins spi timer usart usb watchdog);
+model!(stm32g431 G431: adc can clock cordic dma flash hal hal_buses hal_i2c hal_motor hal_pulses hal_store hal_usb i2c pins spi timer usart usb watchdog);
+model!(stm32g474 G474: adc can clock cordic dma flash g474 hal hal_buses hal_i2c hal_motor hal_pulses hal_store hal_usb i2c pins spi timer usart usb watchdog);

@@ -267,8 +267,8 @@ computer are refused. The manual contradicts itself on a request that comes to a
 ready for it: the model leaves it without an answer. The manual does not say how long the transceiver
 takes to start; the driver gives it 1 us. A step of the oscillator's trim is the typical one, 0.11 %.
 
-`hal_motor.h`, `hal_encoder.h`, `hal_timer.h` and `hal_store.h` are there for the G4, and `hal.h`
-without pulses for lamps, and with them `hal_spi.h`, `hal_half.h`, `hal_can.h` and `hal_usb.h`.
+`hal_motor.h`, `hal_encoder.h`, `hal_timer.h` and `hal_store.h` are there for the G4, and all of
+`hal.h`, and with them `hal_spi.h`, `hal_half.h`, `hal_can.h` and `hal_usb.h`.
 CAN needs a crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE
 without one. Of the driver for motors this is measured on the model: pulses with one middle for 1.4
 to 100 kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind the middle of

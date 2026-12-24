@@ -122,15 +122,6 @@ part Stm32g431cb {
     function usbfs dp dm {
         map PA12 PA11 USB
     }
-    function bridge uh ul vh vl wh wl {
-        map TIM1 { uh PA8; ul PB13 PA11 PA7; vh PA9; vl PA12 PB14 PB0; wh PA10; wl PF0 PB1 PB15 PB9 }
-    }
-    function encoder a b {
-        map TIM2 { a PA0 PA15 PA5; b PB3 PA1 }
-        map TIM1 { a PA8; b PA9 }
-        map TIM3 { a PA6 PB4; b PA4 PB5 PA7 }
-        map TIM4 { a PB6 PA11; b PA12 PB7 }
-    }
     function pwm out {
         map TIM1 channel 1 { out PA8 }
         map TIM1 channel 1 { out PB13 PA11 PA7; attr complementary 1 }
@@ -242,7 +233,7 @@ part Stm32g431cb {
         // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
         window 10KiB at 0x10000000 of 0x20005800
         window 128KiB at 0x0 of 0x08000000
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
         linker-script "fw/g431xb.ld"
         include "fw"
         cflags "-Os" "-DSTM32G431"
@@ -451,18 +442,6 @@ part Stm32g474rb {
     function usbfs dp dm {
         map PA12 PA11 USB
     }
-    function bridge uh ul vh vl wh wl {
-        map TIM1 { uh PC0 PA8; ul PA11 PA7 PB13; vh PC1 PA9; vl PA12 PB0 PB14; wh PC2 PA10; wl PF0 PB9 PB1 PB15 }
-        map TIM8 { uh PC6 PB6 PA15; ul PC10 PB3 PA7; vh PC7; vl PC11 PB4 PB0; wh PC8 PB9; wl PC12 PB5 PB1 }
-    }
-    function encoder a b {
-        map TIM2 { a PA0 PA5 PA15; b PB3 PA1 }
-        map TIM5 { a PA0 PB2; b PC12 PA1 }
-        map TIM1 { a PC0 PA8; b PC1 PA9 }
-        map TIM3 { a PC6 PA6 PB4; b PC7 PA4 PB5 PA7 }
-        map TIM4 { a PB6 PA11; b PA12 PB7 }
-        map TIM8 { a PC6 PB6 PA15; b PC7 }
-    }
     function pwm out {
         map TIM1 channel 1 { out PC0 PA8 }
         map TIM1 channel 1 { out PA11 PA7 PB13; attr complementary 1 }
@@ -599,7 +578,7 @@ part Stm32g474rb {
         // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
         window 32KiB at 0x10000000 of 0x20018000
         window 64KiB at 0x0 of 0x08000000
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
         linker-script "fw/g474xb.ld"
         include "fw"
         cflags "-Os" "-DSTM32G474"
@@ -756,14 +735,6 @@ part Stm32g031g8 {
     function spi sck mosi miso cs {
         map SPI1 { sck PA5 PB3 PA1; mosi PA12 PB5 PA2 PA7; miso PB4 PA6 PA11; cs any }
         map SPI2 { sck PA0 PB8; mosi PA4 PB7; miso PA3 PB6; cs any }
-    }
-    function bridge uh ul vh vl wh wl {
-        map TIM1 { uh PA8; ul PA7; vh PB3; vl PB0; wh PB6; wl PB1 }
-    }
-    function encoder a b {
-        map TIM2 { a PA0 PA5 PA15; b PB3 PA1 }
-        map TIM1 { a PA8; b PB3 }
-        map TIM3 { a PB4 PC6 PA6; b PB5 PA7 }
     }
     function pwm out {
         map TIM1 channel 1 { out PA8 }

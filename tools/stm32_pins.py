@@ -6,8 +6,7 @@
 ST's data are under the BSD 3-clause licence, whose text and notice go to registry/mcu/stm32/NOTICE.
 What comes out: the lines between `// pins of NAME` and `// end of pins` in package.nhl, and the
 headers fw/af_*.h with the numbers of the alternate functions, for the drivers, and soc/pads_*.h, for the
-models. What ST's data do not say, which kind
-of input and output a pin has, stands below and comes from the datasheets.
+models. What ST's data do not say, which kind of input and output a pin has, stands below and comes from the datasheets.
 """
 
 import pathlib
@@ -175,9 +174,9 @@ def package_text(chip, pins, functions):
         lines.extend("    " + m for m in maps)
         lines.append("}")
 
-    def together(kind, pattern, roles, fixed="", among=lambda names: names, first=()):
+    def together(kind, pattern, roles, fixed="", among=lambda names: names):
         maps = []
-        for unit in sorted(among(units(pattern)), key=lambda u: u not in first):
+        for unit in among(units(pattern)):
             ways = {role: on(f"{unit}_{signal}") for role, signal in roles.items()}
             if all(ways.values()):
                 inside = "; ".join(f"{role} {' '.join(p)}" for role, p in ways.items())
@@ -195,11 +194,6 @@ def package_text(chip, pins, functions):
     pair = [n for signal in ("USB_DP", "USB_DM") for n in on_analog(signal)]
     if pair:
         block("usbfs", ["dp", "dm"], [f"map {' '.join(pair)} USB"])
-    # Timers with three complementary outputs, a dead time and a break.
-    phases = {f"{phase}{side}": f"CH{i}{n}" for i, phase in enumerate("uvw", 1) for side, n in (("h", ""), ("l", "N"))}
-    together("bridge", r"(TIM[18])_CH", phases)
-    # TIM2 and TIM5 first: they count to 2^32, the others to 65536.
-    together("encoder", r"(TIM[123458])_CH", {"a": "CH1", "b": "CH2"}, first=["TIM2", "TIM5"])
 
     maps = []
     for unit in units(r"(TIM\d+)_CH"):

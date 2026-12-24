@@ -35,6 +35,10 @@
  * PWM: changes take effect when the running period ends, without a broken pulse in between. The
  * inactive level is low, also for complementary outputs. From 1 Hz to 85 MHz.
  *
+ * Pulses: on every output that can do PWM, with periods from 800 ns to 100 ms and pulses from nothing to
+ * a whole period. Times are right to 6 ns if the period is not longer than 385 us, otherwise to
+ * 1/65535 of the period. An interrupt may take as long as 100 pulses. Channel 6 of DMA2 belongs to it.
+ *
  * ADC: 12 bits. The pin is connected for 1.1 us, for which it needs a source below some 10 kOhm, or
  * a capacitor beside it. hal_adc_read() is for main(), not for callbacks.
  *
@@ -80,6 +84,7 @@
 #define HAL_HAS_MOTOR
 #define HAL_HAS_ENCODER
 #define HAL_HAS_TIMER
+#define HAL_HAS_PULSES
 #if defined STM32G431 || defined STM32G474
 #define HAL_HAS_STORE
 #define HAL_STORE_BYTES 2040
