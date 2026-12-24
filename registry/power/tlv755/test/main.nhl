@@ -1,0 +1,72 @@
+use passive
+use power/tlv755
+use world/bench-supply
+use world/bench-load
+
+device TTlv755Test {
+    net GND ground
+
+    net IN_A 4V
+    net OUT_A 3.3V
+    a: Tlv75533
+    a.IN -- IN_A
+    a.EN -- IN_A
+    a.GND -- GND
+    a.OUT -- OUT_A
+
+    net VSW 5V
+    net VEN
+    net OUT_SW 3.3V
+    sw: Tlv75533
+    sw.IN -- VSW
+    sw.EN -- VEN
+    sw.GND -- GND
+    sw.OUT -- OUT_SW
+    OUT_SW -- held: Cap(10uF, volts: 10V) -- GND
+
+    harness {
+        bench_a: BenchSupply
+        bench_a.P -- IN_A
+        bench_a.N -- GND
+        load_a: BenchLoad
+        load_a.P -- OUT_A
+        load_a.N -- GND
+        bench_sw: BenchSupply
+        bench_sw.P -- VSW
+        bench_sw.N -- GND
+        enable: BenchSupply
+        enable.P -- VEN
+        enable.N -- GND
+    }
+}
+
+// Full load: the output stays within what the maker allows.
+scenario loaded for 30ms {
+    set bench_a.volts 4V
+    at 15ms set load_a.amps 0.5A
+    expect volts OUT_A 3.25V..3.35V from 14ms
+}
+
+// Too little at the input: the output follows it, less the dropout.
+scenario dropout for 30ms {
+    set bench_a.volts 3.3V
+    at 5ms set load_a.amps 0.5A
+    expect volts OUT_A 3.1V..3.2V from 20ms
+}
+
+// Into 0.1 ohm: the current limit, and back to work after it.
+scenario shorted for 60ms {
+    set bench_a.volts 4V
+    at 15ms pulse load_a.shorted 1 for 5ms
+    expect volts OUT_A 34.5mV..37mV from 18ms to 19ms
+    expect volts OUT_A 3.25V..3.35V from 50ms
+}
+
+// Off below 0.3 V: 120 ohm empty about 10 uF in a few milliseconds.
+scenario switched-off for 30ms {
+    set bench_sw.volts 5V
+    set enable.volts 1.2V
+    at 10ms set enable.volts 0V
+    expect volts OUT_SW 3.25V..3.35V from 5ms to 10ms
+    expect volts OUT_SW 0V..100mV from 20ms
+}

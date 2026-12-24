@@ -1,7 +1,9 @@
 //! The elaborated device: a flat list of parts and nets plus every constraint
 //! the source put on it. This is what all back ends compile from.
 
-use crate::{Body, Diag, Interface, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, Scenario, Side, Sourcing, Span};
+use crate::{
+    Body, Diag, Face, Interface, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, RectMm, Scenario, Side, Sourcing, Span,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -32,7 +34,8 @@ pub struct Design {
     pub stated: BTreeMap<String, Span>,
     pub enclosure: Option<EnclosureSpec>,
     pub limits: Limits,
-    pub firmware: FirmwareSpec,
+    /// One for every controller that has any, in the order of the parts.
+    pub firmware: Vec<FirmwareSpec>,
     pub scenarios: Vec<Scenario>,
     pub search: SearchSpace,
     /// What inference added or decided, with reasons (`I` codes).
@@ -57,11 +60,10 @@ impl Design {
         self.parts[part].pins[self.def(part).pin(pin)?]
     }
     /// The net that a person means: by its name (`V3V3`), by the label of a function
-    /// (`led`, `bus.sda`) or by a pin (`mcu.VDD`).
+    /// (`led`, `bus.sda`, of several controllers `radio.led`) or by a pin (`mcu.VDD`). A label
+    /// that two controllers use for different nets means none of them.
     pub fn net_called(&self, name: &str) -> Option<NetId> {
-        let by_label = || {
-            let (label, role) = name.split_once('.').map_or((name, None), |(l, r)| (l, Some(r)));
-            let f = self.functions.iter().find(|f| f.label == label)?;
+        let wire = |f: &PinFunction, role: Option<&str>| {
             let (_, pin) = match role {
                 Some(r) => f.pins.iter().find(|(x, _)| x == r)?,
                 None if f.pins.len() == 1 => &f.pins[0],
@@ -69,11 +71,25 @@ impl Design {
             };
             self.parts[f.part].pins[*pin]
         };
+        let by_label = || {
+            let (label, role) = name.split_once('.').map_or((name, None), |(l, r)| (l, Some(r)));
+            let found: BTreeSet<Option<NetId>> = self.functions.iter().filter(|f| f.label == label).map(|f| wire(f, role)).collect();
+            if found.len() == 1 { found.into_iter().next()? } else { None }
+        };
+        let by_chip = || {
+            self.functions.iter().find_map(|f| {
+                let rest = name.strip_prefix(&self.parts[f.part].path)?.strip_prefix('.')?;
+                match rest.strip_prefix(f.label.as_str())? {
+                    "" => wire(f, None),
+                    role => wire(f, Some(role.strip_prefix('.')?)),
+                }
+            })
+        };
         let by_pin = || {
             let (part, pin) = name.rsplit_once('.')?;
             self.net_of(self.part_by_path(part)?, pin)
         };
-        self.net_by_name(name).or_else(by_label).or_else(by_pin)
+        self.net_by_name(name).or_else(by_label).or_else(by_pin).or_else(by_chip)
     }
     /// Land pattern of a real part; parts of the harness have none.
     pub fn footprint(&self, part: PartId) -> &crate::Footprint {
@@ -168,8 +184,15 @@ impl Design {
     pub fn real_parts(&self) -> impl Iterator<Item = (PartId, &Part)> {
         self.parts.iter().enumerate().filter(|(id, _)| !self.def(*id).is_virtual())
     }
-    pub fn mcu(&self) -> Option<PartId> {
-        (0..self.parts.len()).find(|&p| self.def(p).class == PartClass::Mcu)
+    /// The controllers, in the order of the parts.
+    pub fn mcus(&self) -> impl Iterator<Item = PartId> {
+        (0..self.parts.len()).filter(|&p| self.is_mcu(p))
+    }
+    pub fn is_mcu(&self, part: PartId) -> bool {
+        self.def(part).class == PartClass::Mcu
+    }
+    pub fn firmware_of(&self, chip: PartId) -> Option<&FirmwareSpec> {
+        self.firmware.iter().find(|f| f.chip == chip)
     }
     pub fn pins_on(&self, net: NetId) -> impl Iterator<Item = (PinRef, &PinDef)> {
         self.nets[net].pins.iter().map(|r| (*r, &self.def(r.part).pins[r.pin]))
@@ -504,19 +527,22 @@ pub struct PinFunction {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Bus {
     pub interface: Interface,
-    /// Label of the MCU function that owns the bus.
+    /// The controller whose function owns the bus.
+    pub chip: PartId,
+    /// Label of that function.
     pub name: String,
     pub nets: Vec<(String, NetId)>,
-    /// `(part, port index)` of every member other than the MCU.
+    /// `(part, port index)` of every member other than this controller.
     pub members: Vec<(PartId, usize)>,
     /// Clock of an I2C bus: what its slowest member and its pull-ups allow.
     pub hertz: Option<f64>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+/// What one controller of a device is flashed with.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FirmwareSpec {
-    /// C sources relative to the project root, or a finished image. Empty for a
-    /// device without firmware.
+    pub chip: PartId,
+    /// C sources relative to the project root, or a finished image. Never empty.
     pub sources: Vec<String>,
     pub defines: BTreeMap<String, String>,
 }
@@ -560,6 +586,8 @@ pub struct BoardSpec {
     pub color: String,
     pub finish: Finish,
     pub rules: DesignRules,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub heatsinks: Vec<HeatSink>,
 }
 
 /// A finger reaches a button that lies no deeper than this in its hole; for others the
@@ -604,6 +632,7 @@ impl Default for BoardSpec {
             color: "green".into(),
             finish: Finish::default(),
             rules: DesignRules::default(),
+            heatsinks: Vec::new(),
         }
     }
 }
@@ -691,6 +720,32 @@ impl Cutout {
 
     pub fn is_round(&self) -> bool {
         self.w_mm == self.h_mm && self.corner_mm >= self.w_mm / 2.0
+    }
+}
+
+/// What takes heat out of one side of the board through a pad: fins, a housing, the structure
+/// of a machine. It has one temperature.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct HeatSink {
+    pub side: Face,
+    /// Middle and size of the area that touches the board.
+    pub x_mm: f64,
+    pub y_mm: f64,
+    pub width_mm: f64,
+    pub height_mm: f64,
+    /// From it to the air around the device, °C/W.
+    pub to_air: f64,
+    /// Of the pad between it and the board, all of its area taken together, °C/W.
+    pub through: f64,
+    /// Heat that others give it, a motor in the same housing for example.
+    pub watts: f64,
+}
+
+impl HeatSink {
+    /// The area that it touches.
+    pub fn area(&self) -> RectMm {
+        let (w, h) = (self.width_mm / 2.0, self.height_mm / 2.0);
+        RectMm { x0: self.x_mm - w, y0: self.y_mm - h, x1: self.x_mm + w, y1: self.y_mm + h }
     }
 }
 

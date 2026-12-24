@@ -273,11 +273,23 @@ impl Shaped {
 
     /// Corners and triangles, no farther than `error` from the solid, closed and turned outward.
     pub fn mesh(&self, error: f64) -> Made<Mesh> {
+        self.faceted(error).map(|(mesh, _)| mesh)
+    }
+
+    pub fn faceted(&self, error: f64) -> Made<(Mesh, Vec<(usize, usize)>)> {
         let Some(body) = self.body else { return Err(Refusal::Empty) };
         let mesh = tessellate(&self.model, body, error, &RUN).map_err(|e| Refusal::Other(e.to_string()))?;
         if !mesh.is_closed() {
             return Err(Refusal::Other("the triangles do not close".into()));
         }
-        Ok(Mesh { corners: mesh.positions().to_vec(), triangles: mesh.triangles().to_vec() })
+        let (mut triangles, mut owners) = (Vec::new(), Vec::new());
+        for (i, face) in mesh.faces().iter().enumerate() {
+            let mine = mesh.face_triangles(face.face).unwrap_or_default();
+            // Of two that share a face the later one shaped it last.
+            let feature = self.tags.get(&face.face).and_then(|t| t.last()).map_or(0, |t| t.feature);
+            triangles.extend_from_slice(mine);
+            owners.extend(mine.iter().map(|_| (i, feature)));
+        }
+        Ok((Mesh { corners: mesh.positions().to_vec(), triangles }, owners))
     }
 }

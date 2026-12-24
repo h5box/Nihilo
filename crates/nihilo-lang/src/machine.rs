@@ -1,0 +1,1197 @@
+//! `machine` blocks: devices on bodies, with joints, cables and stops.
+
+use crate::parser::{Arg, Instance, Node as Syntax, Seg, StmtKind, Value, Word, parse};
+use crate::project::{MachineProject, Project, stays_inside};
+use crate::read::{Args, Words, closest, each_node, once, quantity, range, unknown, wrong};
+use crate::scenario::{device_expects, device_step, find_net, find_part, moment, source_text};
+use crate::{Compiled, compile};
+use nihilo_ir::machine::*;
+use nihilo_ir::solid::{Form, Pose};
+use nihilo_ir::{Design, Diag, Diags, PartId, Range, Span, Unit as Measure};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// A device that a machine uses, compiled as if it were alone.
+pub struct Used {
+    /// Its directory in the project of the machine.
+    pub place: String,
+    pub project: Project,
+    pub compiled: Compiled,
+}
+
+pub struct CompiledMachine {
+    /// Present when neither it nor one of its devices has an error.
+    pub machine: Option<Machine>,
+    /// Of the machine alone; those of its devices are in [`Used::compiled`].
+    pub diags: Diags,
+    pub sources: BTreeMap<String, String>,
+    /// In the order of [`Machine::designs`].
+    pub devices: Vec<Used>,
+}
+
+/// Compiles a machine and every device it uses.
+pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
+    let file = project.manifest.hardware.clone();
+    let mut diags = Diags::default();
+    let mut sources = BTreeMap::new();
+    let mut devices = Vec::new();
+    let text = match project.source(&file) {
+        Ok(t) => t,
+        Err(d) => return CompiledMachine { machine: None, diags: Diags(vec![d]), sources, devices },
+    };
+    let stmts = parse(&file, &text, &mut diags);
+    sources.insert(file.clone(), text);
+    if diags.has_errors() {
+        return CompiledMachine { machine: None, diags, sources, devices };
+    }
+    let (mut machine, mut scenarios) = (None, Vec::new());
+    for s in stmts {
+        let StmtKind::Node(n) = s.kind else {
+            diags.push(Diag::error("E020", "units belong inside `machine { .. }`").at(&s.span));
+            continue;
+        };
+        match n.head.text.as_str() {
+            "use" => {
+                for (place, at) in n.package_paths(|a| diags.push(wrong(a, "the directory of a device, such as boards/joint"))) {
+                    use_device(project, &place, &at, &mut devices, &mut diags);
+                }
+            }
+            "scenario" => scenarios.push(n),
+            "machine" if machine.is_some() => diags.push(Diag::error("E041", "a project has exactly one `machine`").at(&n.head.span)),
+            "machine" => machine = Some(n),
+            _ => diags.push(unknown(&n.head, &file, &["use", "machine", "scenario"])),
+        }
+    }
+    let broken = devices.iter().any(|u: &Used| u.compiled.design.is_none());
+    let machine = match machine {
+        None => {
+            diags.push(Diag::error("E022", format!("{file} has no `machine {{ .. }}` block")));
+            None
+        }
+        // Whatever is said of units without a device would be a false alarm.
+        Some(_) if broken || diags.has_errors() => None,
+        Some(n) => {
+            let mut b = Builder { m: empty(project, &devices), types: types(&devices), diags: &mut diags };
+            b.machine(&n);
+            // Names that do not exist because of an earlier mistake are no mistakes.
+            if !b.diags.has_errors() {
+                for n in &scenarios {
+                    b.scenario(n, |s| source_text(&sources, s));
+                }
+            }
+            Some(b.m)
+        }
+    };
+    let machine = machine.filter(|_| !diags.has_errors());
+    CompiledMachine { machine, diags, sources, devices }
+}
+
+fn use_device(project: &MachineProject, place: &str, at: &Span, devices: &mut Vec<Used>, diags: &mut Diags) {
+    if devices.iter().any(|u| u.place == place) {
+        return diags.push(Diag::error("E041", format!("`use {place}` stands here twice")).at(at));
+    }
+    let dir = project.root.join(place);
+    if !stays_inside(place) || !dir.join(crate::MANIFEST_FILE).is_file() {
+        let e = Diag::error("E010", format!("there is no device in {place}")).at(at);
+        return diags.push(e.help(format!("a machine uses projects below its own directory: {place}/{}", crate::MANIFEST_FILE)));
+    }
+    match Project::load(&dir) {
+        Ok(p) => {
+            let compiled = compile(&p);
+            devices.push(Used { place: place.into(), project: p, compiled });
+        }
+        Err(e) => e.0.into_iter().for_each(|mut d| {
+            d.message = format!("{place}: {}", d.message);
+            diags.push(d);
+        }),
+    }
+}
+
+impl Used {
+    /// What is wrong with the device, told from the directory of the machine.
+    pub fn told(&self, diags: &Diags) -> Diags {
+        let one = |d: &Diag| {
+            let mut d = d.clone();
+            match d.span.as_mut().filter(|s| self.owns(&s.file)) {
+                Some(s) => s.file = format!("{}/{}", self.place, s.file),
+                None => d.message = format!("{}: {}", self.place, d.message),
+            }
+            d
+        };
+        Diags(diags.0.iter().map(one).collect())
+    }
+
+    fn owns(&self, file: &str) -> bool {
+        *file == self.project.manifest.device.hardware || self.project.owns(package(file))
+    }
+
+    /// The files that those places name. The machine has a `hw/main.nhl` too.
+    pub fn sources(&self) -> impl Iterator<Item = (String, String)> {
+        let own = self.compiled.sources.iter().filter(|(file, _)| self.owns(file));
+        own.map(|(file, text)| (format!("{}/{file}", self.place), text.clone()))
+    }
+}
+
+/// `sensor/x/package.nhl`: the path of the package a file belongs to.
+fn package(file: &str) -> &str {
+    file.rsplit_once('/').map_or(file, |(dir, _)| dir)
+}
+
+/// The name of each device in its own source.
+fn types(devices: &[Used]) -> Vec<String> {
+    devices.iter().map(|u| u.compiled.device.clone().unwrap_or_default()).collect()
+}
+
+fn empty(p: &MachineProject, devices: &[Used]) -> Machine {
+    Machine {
+        name: p.manifest.name.clone(),
+        version: p.manifest.version.clone(),
+        brief: String::new(),
+        designs: devices.iter().filter_map(|u| u.compiled.design.clone()).collect(),
+        places: devices.iter().map(|u| u.place.clone()).collect(),
+        units: Vec::new(),
+        links: Vec::new(),
+        joints: Vec::new(),
+        cables: Vec::new(),
+        stops: Vec::new(),
+        scenarios: Vec::new(),
+        limits: MachineLimits::default(),
+    }
+}
+
+struct Builder<'a> {
+    m: Machine,
+    types: Vec<String>,
+    diags: &'a mut Diags,
+}
+
+const WORDS: &[&str] = &["brief", "link", "joint", "cable", "stop", "limits"];
+
+const AXES: &Words<[f64; 3]> = &[("x", [1.0, 0.0, 0.0]), ("y", [0.0, 1.0, 0.0]), ("z", [0.0, 0.0, 1.0])];
+
+/// `z`, or `0 0.6 0.8` of any length.
+fn direction(a: &mut Args) -> Result<[f64; 3], Diag> {
+    const WANTED: &str = "a direction: x, y, z or three numbers";
+    let first = a.next(WANTED)?;
+    if first.num().is_none() {
+        return crate::read::one_of(first, WANTED, AXES);
+    }
+    let v = [quantity(first, Measure::One)?, a.quantity(Measure::One)?, a.quantity(Measure::One)?];
+    let length = v.iter().map(|x| x * x).sum::<f64>().sqrt();
+    if length == 0.0 || !length.is_finite() {
+        return Err(wrong(first, WANTED).help("`0 0 0` points nowhere"));
+    }
+    Ok(v.map(|x| x / length))
+}
+
+fn point(a: &mut Args) -> Result<[f64; 3], Diag> {
+    Ok([a.mm()?, a.mm()?, a.mm()?])
+}
+
+/// `at 0mm 0mm 80mm turn y 90deg turn z 45deg`, both only if they are there. One turn after the
+/// other, about axes of what it stands on.
+fn pose(a: &mut Args) -> Result<Pose, Diag> {
+    let mut p = Pose::default();
+    if a.eat("at") {
+        p.at_mm = point(a)?;
+    }
+    while a.eat("turn") {
+        let axis = direction(a)?;
+        p = p.turned(axis, a.quantity(Measure::Degree)?);
+    }
+    Ok(p)
+}
+
+/// A name that something in a machine is given or called by.
+fn place(all: &[&str], arg: &Arg, what: &str) -> Result<usize, Diag> {
+    let name = arg.word().ok_or_else(|| wrong(arg, what))?;
+    all.iter().position(|n| *n == name).ok_or_else(|| {
+        let e = Diag::error("E040", format!("there is no {} `{name}`", what.split_once(' ').map_or(what, |(_, w)| w))).at(&arg.span);
+        match closest(name, all.iter().copied()) {
+            Some(c) => e.help(format!("did you mean `{c}`?")),
+            None if all.is_empty() => e.help("the machine has none"),
+            None => e.help(format!("it has {}", all.join(", "))),
+        }
+    })
+}
+
+/// Milliseconds or none: `for 200ms`.
+fn hold(a: &mut Args) -> Result<Option<f64>, Diag> {
+    if a.eat("for") { a.positive(Measure::Second).map(Some) } else { Ok(None) }
+}
+
+fn not_negative(a: &mut Args, unit: Measure) -> Result<f64, Diag> {
+    let arg = a.next(unit.noun())?;
+    match quantity(arg, unit)? {
+        v if v >= 0.0 => Ok(v),
+        _ => Err(wrong(arg, &format!("{} that is not negative", unit.noun()))),
+    }
+}
+
+/// More than nothing and at most all.
+fn share(a: &mut Args) -> Result<f64, Diag> {
+    let arg = a.next(Measure::Percent.noun())?;
+    match quantity(arg, Measure::Percent)? {
+        v if v > 0.0 && v <= 1.0 => Ok(v),
+        _ => Err(wrong(arg, "a percentage above 0% and up to 100%")),
+    }
+}
+
+fn radians(r: Range) -> Range {
+    Range::new(r.min.to_radians(), r.max.to_radians())
+}
+
+fn missing(at: &Span, text: String, help: &str) -> Diag {
+    Diag::error("E022", text).at(at).help(help)
+}
+
+impl Builder<'_> {
+    fn machine(&mut self, n: &Syntax) {
+        for (i, name) in self.types.iter().enumerate() {
+            if self.types[..i].contains(name) {
+                let text = format!("{} and {} both hold a device {name}", self.places(name)[0], self.m.places[i]);
+                self.diags.push(Diag::error("E041", text).help("rename one of them in its source"));
+            }
+        }
+        let mut a = Args::new(n);
+        if let Err(e) = a.word("the name of the machine").map(|_| ()).and_then(|()| a.done()) {
+            self.diags.push(e);
+        }
+        let block = n.block.as_deref().unwrap_or(&[]);
+        once(block, &["brief", "limits"], self.diags);
+        // Things may be used before the line that brings them in.
+        for word in ["link", "unit", "joint", "cable", "stop", "rest"] {
+            for s in block {
+                let done = match &s.kind {
+                    StmtKind::Instance(i) if word == "unit" => self.unit(i),
+                    StmtKind::Node(n) if n.head.text == word => match word {
+                        "link" => self.link(n),
+                        "joint" => self.joint(n),
+                        "cable" => self.cable(n),
+                        "stop" => self.stop(n),
+                        _ => Err(unknown(&n.head, "a machine", WORDS)),
+                    },
+                    StmtKind::Node(n) if word == "rest" => match n.head.text.as_str() {
+                        "brief" => self.brief(n),
+                        "limits" => self.limits(n),
+                        known if WORDS.contains(&known) => Ok(()),
+                        _ => Err(unknown(&n.head, "a machine", WORDS)),
+                    },
+                    StmtKind::Chain(_) if word == "rest" => Err(Diag::error("E020", "units are not wired to each other pin by pin")
+                        .at(&s.span)
+                        .help("a cable joins two connectors: `cable bus from hub/j1 to elbow/j1 { length 300mm; section 0.25mm2 }`")),
+                    _ => Ok(()),
+                };
+                if let Err(e) = done {
+                    self.diags.push(e);
+                }
+            }
+            // Without its links nobody can tell what is wrong with a joint.
+            if self.diags.has_errors() {
+                return;
+            }
+        }
+        self.tree(n);
+    }
+
+    fn places(&self, name: &str) -> Vec<&str> {
+        self.types.iter().zip(&self.m.places).filter(|(t, _)| *t == name).map(|(_, p)| p.as_str()).collect()
+    }
+
+    fn brief(&mut self, n: &Syntax) -> Result<(), Diag> {
+        let mut a = Args::new(n);
+        self.m.brief = a.string("a sentence in quotes")?.into();
+        a.done()
+    }
+
+    fn limits(&mut self, n: &Syntax) -> Result<(), Diag> {
+        const KNOWN: &[&str] = &["ambient", "cable-drop", "quantity", "mass"];
+        let l = &mut self.m.limits;
+        let block = n.block.as_deref().unwrap_or(&[]);
+        once(block, KNOWN, self.diags);
+        each_node(block, "the limits of a machine", KNOWN, self.diags, |x, _, _| {
+            let mut a = Args::new(x);
+            match x.head.text.as_str() {
+                "ambient" => l.ambient = a.range(Measure::Celsius)?,
+                "cable-drop" => l.cable_drop = share(&mut a)?,
+                "quantity" => l.quantity = a.some("a number of machines")?,
+                "mass" => l.mass_kg = Some(a.positive(Measure::Gram)? * 1e-3),
+                _ => return Ok(false),
+            }
+            a.done().map(|()| true)
+        });
+        Args::new(n).done()
+    }
+
+    /// The name that a statement begins with, if nothing of its kind has it.
+    fn name(&self, word: &Word, taken: impl Iterator<Item = (String, Option<Span>)>) -> Result<String, Diag> {
+        for (name, _) in taken {
+            if name == word.text {
+                return Err(Diag::error("E041", format!("`{name}` is defined twice")).at(&word.span).help("rename one of them"));
+            }
+        }
+        Ok(word.text.clone())
+    }
+
+    fn named(&self, a: &mut Args, what: &str, taken: Vec<String>) -> Result<String, Diag> {
+        let arg = a.next(what)?;
+        let text = arg.word().ok_or_else(|| wrong(arg, what))?;
+        self.name(&Word { text: text.into(), span: arg.span.clone() }, taken.into_iter().map(|t| (t, None)))
+    }
+
+    fn links(&self) -> Vec<&str> {
+        self.m.links.iter().map(|l| l.name.as_str()).collect()
+    }
+    fn joints(&self) -> Vec<&str> {
+        self.m.joints.iter().map(|l| l.name.as_str()).collect()
+    }
+    fn cables(&self) -> Vec<&str> {
+        self.m.cables.iter().map(|l| l.name.as_str()).collect()
+    }
+    fn stops(&self) -> Vec<&str> {
+        self.m.stops.iter().map(|l| l.name.as_str()).collect()
+    }
+    fn units(&self) -> Vec<&str> {
+        self.m.units.iter().map(|l| l.name.as_str()).collect()
+    }
+
+    /// `elbow/` of `elbow/motor.shaft`; what comes after it is the next argument.
+    fn of_unit(&self, a: &mut Args, what: &str) -> Result<UnitId, Diag> {
+        let arg = a.next(what)?;
+        let unit = place(&self.units(), arg, "a unit")?;
+        match a.peek().map(|x| &x.value) {
+            Some(Value::Sym("/")) => {
+                a.next("`/`")?;
+                Ok(unit)
+            }
+            _ => Err(wrong(arg, what).help(format!("the unit comes first: `{}/..`", self.m.units[unit].name))),
+        }
+    }
+
+    fn part(&self, a: &mut Args, what: &str) -> Result<(UnitId, PartId), Diag> {
+        let unit = self.of_unit(a, what)?;
+        Ok((unit, find_part(self.m.design(unit), a.next(what)?)?))
+    }
+
+    /// elbow: Joint24(NODE: 3) { on forearm at 0mm 0mm 20mm; mass 180g; without bench }
+    fn unit(&mut self, i: &Instance) -> Result<(), Diag> {
+        let name = self.name(&i.name, self.m.units.iter().map(|u| (u.name.clone(), None)))?;
+        let Some(design) = self.types.iter().position(|t| *t == i.ty.text) else {
+            let e = Diag::error("E030", format!("unknown device `{}`", i.ty.text)).at(&i.ty.span);
+            return Err(match closest(&i.ty.text, self.types.iter().map(String::as_str)) {
+                Some(c) => e.help(format!("did you mean `{c}`?")),
+                None if self.types.is_empty() => e.help("bring it in with `use boards/joint`, the directory of its project"),
+                None => e.help(format!("the devices in use are {}", self.types.join(", "))),
+            });
+        };
+        let mut defines = BTreeMap::new();
+        for a in &i.args {
+            let Some(name) = &a.name else {
+                let e = wrong(a, "a macro with its value");
+                return Err(e.help(format!("for the firmware of this unit alone: `{}(NODE: 3)`", i.ty.text)));
+            };
+            let value = match &a.value {
+                Value::Num(q) if q.unit == Measure::One => a.digits.clone().unwrap_or_else(|| q.value.to_string()),
+                Value::Str(s) => s.clone(),
+                Value::Path(p) if p.word().is_some() => p.word().unwrap_or_default().into(),
+                _ => return Err(wrong(a, "a plain number, a word or a text").help("the firmware has no units: write `SPEED_RPM: 300`")),
+            };
+            if name.text.contains('-') || defines.insert(name.text.clone(), value).is_some() {
+                let e = Diag::error("E031", format!("`{}` cannot be a macro here", name.text)).at(&name.span);
+                return Err(e.help("it is a name of C, and given once"));
+            }
+        }
+        if let (Some(a), true) = (i.args.first(), self.m.designs[design].firmware.is_empty()) {
+            let e = Diag::error("E031", format!("`{}` has no firmware that macros could be for", i.ty.text)).at(&a.span);
+            return Err(e.help("take them out, or list its C files in its nihilo.toml"));
+        }
+        let mut u = Unit { name, design, defines, mount: None, mass_kg: None, replaced: Vec::new(), origin: Some(i.name.span.clone()) };
+        const KNOWN: &[&str] = &["on", "mass", "without"];
+        let links = self.links();
+        let d = &self.m.designs[design];
+        let block = i.block.as_deref().unwrap_or(&[]);
+        let mut found = Diags::default();
+        once(block, &["on", "mass"], &mut found);
+        each_node(block, "a unit", KNOWN, &mut found, |x, _, _| {
+            let mut a = Args::new(x);
+            match x.head.text.as_str() {
+                "on" => u.mount = Some((place(&links, a.next("a link")?, "a link")?, pose(&mut a)?)),
+                "mass" => u.mass_kg = Some(a.positive(Measure::Gram)? * 1e-3),
+                "without" => {
+                    while a.peek().is_some() {
+                        let arg = a.next("a part of its harness")?;
+                        let part = find_part(d, arg)?;
+                        if !d.def(part).is_virtual() {
+                            let e = wrong(arg, "a part of its `harness` block");
+                            return Err(e.help("what is soldered to the board is there in every machine"));
+                        }
+                        if !u.replaced.contains(&part) {
+                            u.replaced.push(part);
+                        }
+                    }
+                }
+                _ => return Ok(false),
+            }
+            a.done().map(|()| true)
+        });
+        u.replaced.sort_unstable();
+        self.diags.extend(found);
+        self.m.units.push(u);
+        Ok(())
+    }
+
+    /// link upper { box 40mm x 30mm x 200mm; material aluminium }
+    fn link(&mut self, n: &Syntax) -> Result<(), Diag> {
+        const KNOWN: &[&str] = &["box", "cylinder", "material", "mass", "centre", "inertia"];
+        let mut a = Args::new(n);
+        let name = self.named(&mut a, "a name for the link", self.links().into_iter().map(String::from).collect())?;
+        finished(&a)?;
+        let (mut forms, mut made_of, mut kg, mut centre, mut inertia) = (Vec::new(), None, None, None, None);
+        let block = n.block.as_deref().unwrap_or(&[]);
+        let mut found = Diags::default();
+        once(block, &KNOWN[2..], &mut found);
+        each_node(block, "a link", KNOWN, &mut found, |x, _, _| {
+            let mut a = Args::new(x);
+            match x.head.text.as_str() {
+                // Both stand on their place: in the middle of x and y, and from there up along z.
+                "box" => {
+                    let (w, d) = a.size2()?;
+                    a.eat("x");
+                    let h = a.size()?;
+                    forms.push((Form::Box { low: [-0.5 * w, -0.5 * d, 0.0], high: [0.5 * w, 0.5 * d, h] }, pose(&mut a)?));
+                }
+                "cylinder" => {
+                    let (d, h) = a.size2()?;
+                    forms.push((Form::Cylinder { radius: 0.5 * d, height: h }, pose(&mut a)?));
+                }
+                "material" => {
+                    let arg = a.next("a material")?;
+                    made_of = Some(arg.called().and_then(material).ok_or_else(|| {
+                        let known = METALS.iter().map(|m| m.0).chain(nihilo_ir::PLASTICS.iter().map(|p| p.name));
+                        wrong(arg, "a material")
+                            .help(format!("one of {}; or give the link its `mass`", known.collect::<Vec<_>>().join(", ")))
+                    })?);
+                }
+                "mass" => kg = Some(a.positive(Measure::Gram)? * 1e-3),
+                "centre" => centre = Some(point(&mut a)?),
+                "inertia" => {
+                    let one = Measure::KilogramSquareMetre;
+                    let mut j = [a.positive(one)?, a.positive(one)?, a.positive(one)?, 0.0, 0.0, 0.0];
+                    if a.peek().is_some() {
+                        for v in &mut j[3..] {
+                            *v = a.quantity(one)?;
+                        }
+                    }
+                    if !possible(&j) {
+                        let e = Diag::error("E021", "no body has these moments of inertia").at(&x.head.span);
+                        return Err(e.help("no moment about an axis exceeds the sum of the other two; xx yy zz, then xy xz yz"));
+                    }
+                    inertia = Some(j);
+                }
+                _ => return Ok(false),
+            }
+            a.done().map(|()| true)
+        });
+        let (bad, at) = (found.has_errors(), &n.head.span);
+        self.diags.extend(found);
+        if bad {
+            return Ok(());
+        }
+        if forms.is_empty() && (kg.is_none() || inertia.is_none()) {
+            let text = format!("nobody knows what `{name}` weighs and how hard it is to turn");
+            return Err(missing(at, text, "give it a `box` or `cylinder` with a `material`, or its `mass`, `centre` and `inertia`"));
+        }
+        if !forms.is_empty() && made_of.is_none() && kg.is_none() {
+            return Err(missing(at, format!("nobody knows what `{name}` is made of"), "say `material aluminium`, or give its `mass`"));
+        }
+        // With a mass and no material the shapes are filled evenly.
+        let stuff = made_of.unwrap_or(Material { name: String::new(), density: 1.0 });
+        let mut shapes: Vec<Shape> = forms.into_iter().map(|(form, at)| Shape { form, at, material: stuff.clone() }).collect();
+        let weigh = |shapes: &[Shape]| shapes.iter().filter_map(Shape::mass).fold(Mass::default(), |a, b| a.with(&b));
+        let mut own = weigh(&shapes);
+        if let Some(kg) = kg {
+            if !shapes.is_empty() {
+                let more = kg / own.kg;
+                shapes.iter_mut().for_each(|s| s.material.density *= more);
+                own = weigh(&shapes);
+            }
+            own.kg = kg;
+        }
+        self.m.links.push(Link {
+            name,
+            shapes,
+            mass_kg: own.kg,
+            centre_mm: centre.unwrap_or(own.centre_mm),
+            inertia: inertia.unwrap_or(own.inertia),
+            origin: Some(at.clone()),
+        });
+        Ok(())
+    }
+
+    /// joint elbow from upper to forearm { hinge y; at 0mm 0mm 200mm; range 0deg..150deg }
+    fn joint(&mut self, n: &Syntax) -> Result<(), Diag> {
+        const KNOWN: &[&str] =
+            &["hinge", "slide", "fixed", "at", "range", "endless", "speed", "torque", "force", "friction", "damping", "drive", "safe"];
+        const SAFE: &Words<Safe> = &[("coast", Safe::Coast), ("damp", Safe::Damp), ("hold", Safe::Hold), ("brake", Safe::Brake)];
+        let at = n.head.span.clone();
+        let mut a = Args::new(n);
+        let name = self.named(&mut a, "a name for the joint", self.joints().into_iter().map(String::from).collect())?;
+        let links = self.links();
+        let mut end = |word: &str| {
+            if !a.eat(word) {
+                return Err(missing(
+                    &at,
+                    format!("`joint {name}` does not say what it joins"),
+                    "write `joint elbow from upper to forearm { .. }`",
+                ));
+            }
+            place(&links, a.next("a link")?, "a link")
+        };
+        let (parent, child) = (end("from")?, end("to")?);
+        finished(&a)?;
+        let block = n.block.as_deref().unwrap_or(&[]);
+        let mut found = Diags::default();
+        once(block, KNOWN, &mut found);
+        // What the numbers mean depends on the kind, wherever it stands.
+        let kinds: Vec<(JointKind, &Word)> = (block.iter())
+            .filter_map(|s| if let StmtKind::Node(n) = &s.kind { Some(&n.head) } else { None })
+            .filter_map(|h| {
+                let kind = match h.text.as_str() {
+                    "hinge" => JointKind::Hinge,
+                    "slide" => JointKind::Slide,
+                    "fixed" => JointKind::Fixed,
+                    _ => return None,
+                };
+                Some((kind, h))
+            })
+            .collect();
+        let kind = match kinds[..] {
+            [(kind, _)] => kind,
+            [] => {
+                self.diags.extend(found);
+                return Err(missing(&at, format!("`joint {name}` does not say how it moves"), "`hinge z`, `slide z` or `fixed`"));
+            }
+            [_, (_, second), ..] => {
+                self.diags.extend(found);
+                return Err(Diag::error("E041", format!("`joint {name}` moves in two ways"))
+                    .at(&second.span)
+                    .help("keep one of them; two joints need a link between them"));
+            }
+        };
+        let slides = kind == JointKind::Slide;
+        // The same words, in units of a turn or of a way.
+        let turn = |rotary: Measure, linear: Measure| if slides { linear } else { rotary };
+        let mut j = Joint {
+            name,
+            parent,
+            child,
+            at: Pose::default(),
+            axis: [0.0, 0.0, 1.0],
+            kind,
+            range: Range::new(f64::NEG_INFINITY, f64::INFINITY),
+            max_speed: None,
+            max_torque: None,
+            friction: 0.0,
+            damping: 0.0,
+            drive: None,
+            safe: Safe::Coast,
+            origin: Some(at.clone()),
+        };
+        let (mut limited, mut safe) = (false, None);
+        each_node(block, "a joint", KNOWN, &mut found, |x, _, _| {
+            let word = x.head.text.as_str();
+            let mut a = Args::new(x);
+            if kind == JointKind::Fixed && !["fixed", "at"].contains(&word) && KNOWN.contains(&word) {
+                return Err(Diag::error("E020", format!("`{word}` means nothing in a joint that does not move")).at(&x.head.span));
+            }
+            match word {
+                "hinge" | "slide" => j.axis = direction(&mut a)?,
+                "fixed" => {}
+                "at" => {
+                    j.at.at_mm = point(&mut a)?;
+                    let turned = pose(&mut a)?;
+                    j.at.quat = turned.quat;
+                }
+                "range" => {
+                    let arg = a.next("a range")?;
+                    let r = range(arg, turn(Measure::Degree, Measure::Metre))?;
+                    if !r.min.is_finite() || !r.max.is_finite() || r.min == r.max {
+                        return Err(wrong(arg, "a range with two ends")
+                            .help("a joint that turns on and on is `endless`; one that never moves is `fixed`"));
+                    }
+                    j.range = if slides { r } else { radians(r) };
+                    limited = true;
+                }
+                "endless" if slides => {
+                    return Err(Diag::error("E020", "a slide ends somewhere").at(&x.head.span).help("`range 0mm..200mm`"));
+                }
+                "endless" => limited = true,
+                "speed" => j.max_speed = Some(a.positive(turn(Measure::RadianPerSecond, Measure::MetrePerSecond))?),
+                "torque" if !slides => j.max_torque = Some(a.positive(Measure::NewtonMetre)?),
+                "force" if slides => j.max_torque = Some(a.positive(Measure::Newton)?),
+                "torque" => return Err(Diag::error("E020", "a slide has a force").at(&x.head.span).help("`force 200N`")),
+                "force" => return Err(Diag::error("E020", "a hinge has a torque").at(&x.head.span).help("`torque 20Nm`")),
+                "friction" => j.friction = not_negative(&mut a, turn(Measure::NewtonMetre, Measure::Newton))?,
+                "damping" => j.damping = not_negative(&mut a, turn(Measure::NewtonMetreSecond, Measure::NewtonSecondPerMetre))?,
+                "drive" => j.drive = Some(self.drive(&mut a, slides)?),
+                "safe" => safe = Some(a.one_of("what it does without orders", SAFE)?),
+                _ => return Ok(false),
+            }
+            a.done().map(|()| true)
+        });
+        let bad = found.has_errors();
+        self.diags.extend(found);
+        if bad {
+            return Ok(());
+        }
+        if kind != JointKind::Fixed && !limited {
+            let help = if slides { "`range 0mm..200mm`" } else { "`range -90deg..90deg`, or `endless` if nothing stops it" };
+            return Err(missing(&at, format!("`joint {}` does not say how far it goes", j.name), help));
+        }
+        j.safe = match safe {
+            Some(s) => s,
+            None if j.drive.is_none() => Safe::Coast,
+            None => {
+                let text = format!("`joint {}` does not say what it does when its drive gets no orders or no supply", j.name);
+                return Err(missing(
+                    &at,
+                    text,
+                    "`safe coast` turns freely, `safe damp` shorts the motor, `safe hold` needs supply, `safe brake` a brake",
+                ));
+            }
+        };
+        self.m.joints.push(j);
+        Ok(())
+    }
+
+    /// drive elbow/motor.shaft ratio 15 efficiency 85% stiffness 500Nm/rad backlash 0.2deg
+    fn drive(&self, a: &mut Args, slides: bool) -> Result<Drive, Diag> {
+        const WANTED: &str = "the shaft that drives it, such as elbow/motor.shaft";
+        let unit = self.of_unit(a, WANTED)?;
+        let arg = a.next(WANTED)?;
+        let (part, pin) = pin(self.m.design(unit), arg, WANTED)?;
+        let mut d = Drive { unit, part, pin, ratio: 1.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
+        let mut moves = false;
+        while let Some(arg) = a.peek() {
+            let word = a.word("a property of the gear")?;
+            match word {
+                "ratio" if !slides => {
+                    let arg = a.next("a number")?;
+                    d.ratio = quantity(arg, Measure::One)?;
+                    if d.ratio == 0.0 {
+                        return Err(wrong(arg, "a number that is not 0"));
+                    }
+                }
+                "lead" if slides => {
+                    let arg = a.next("a length")?;
+                    let lead = quantity(arg, Measure::Metre)?;
+                    if lead == 0.0 {
+                        return Err(wrong(arg, "a length that is not 0"));
+                    }
+                    d.ratio = std::f64::consts::TAU / lead;
+                    moves = true;
+                }
+                "efficiency" => d.efficiency = share(a)?,
+                "stiffness" => {
+                    d.stiffness = Some(a.positive(if slides { Measure::NewtonPerMetre } else { Measure::NewtonMetrePerRadian })?);
+                }
+                "backlash" if slides => d.backlash = not_negative(a, Measure::Metre)?,
+                "backlash" => d.backlash = not_negative(a, Measure::Degree)?.to_radians(),
+                _ => {
+                    let first = if slides { "lead" } else { "ratio" };
+                    let known = [first, "efficiency", "stiffness", "backlash"];
+                    return Err(unknown(&Word { text: word.into(), span: arg.span.clone() }, "a drive", &known));
+                }
+            }
+        }
+        if slides && !moves {
+            return Err(missing(&arg.span, "how far does one turn move this slide?".into(), "`lead 8mm` after the shaft"));
+        }
+        Ok(d)
+    }
+
+    /// cable bus from hub/j_out to elbow/j_in { length 300mm; section 0.25mm2; over shoulder }
+    fn cable(&mut self, n: &Syntax) -> Result<(), Diag> {
+        const KNOWN: &[&str] = &["length", "section", "gauge", "wire", "over"];
+        const EXAMPLE: &str = "write `cable bus from hub/j_out to elbow/j_in { length 300mm; section 0.25mm2 }`";
+        let at = n.head.span.clone();
+        let mut a = Args::new(n);
+        let name = self.named(&mut a, "a name for the cable", self.cables().into_iter().map(String::from).collect())?;
+        let mut end = |word: &str| {
+            if !a.eat(word) {
+                return Err(missing(&at, format!("`cable {name}` does not say what it joins"), EXAMPLE));
+            }
+            self.part(&mut a, "a connector of a unit, such as hub/j_out")
+        };
+        let (from, to) = (end("from")?, end("to")?);
+        finished(&a)?;
+        if from == to {
+            return Err(Diag::error("E042", format!("both ends of `cable {name}` are in {}", self.m.part_name(from.0, from.1))).at(&at));
+        }
+        let ends = [from, to].map(|(unit, part)| (self.m.design(unit), part));
+        let contact = |a: &mut Args, end: usize| {
+            let arg = a.next("a contact")?;
+            let (d, part) = ends[end];
+            let name = arg.called().ok_or_else(|| wrong(arg, "a contact"))?;
+            d.def(part).pin(name).ok_or_else(|| {
+                let has = d.def(part).pins.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");
+                Diag::error("E040", format!("{} has no contact `{name}`", d.parts[part].path)).at(&arg.span).help(format!("it has {has}"))
+            })
+        };
+        let joints = self.joints();
+        let (mut length, mut usual, mut wires, mut over) = (None, None, Vec::new(), Vec::new());
+        let block = n.block.as_deref().unwrap_or(&[]);
+        let mut found = Diags::default();
+        once(block, &["length", "section", "gauge", "over"], &mut found);
+        let copper = |a: &mut Args, word: &str| match word {
+            "gauge" => a.count("a number, AWG").map(|n| awg_mm2(n.into())),
+            _ => a.positive(Measure::SquareMetre).map(|m2| m2 * 1e6),
+        };
+        each_node(block, "a cable", KNOWN, &mut found, |x, _, _| {
+            let mut a = Args::new(x);
+            match x.head.text.as_str() {
+                "length" => length = Some(a.size()?),
+                word @ ("section" | "gauge") => usual = Some(copper(&mut a, word)?),
+                // wire VIN to 1 section 2mm2
+                "wire" => {
+                    let from = contact(&mut a, 0)?;
+                    a.eat("to");
+                    let to = contact(&mut a, 1)?;
+                    let own = ["section", "gauge"].into_iter().find(|w| a.eat(w)).map(|w| copper(&mut a, w)).transpose()?;
+                    wires.push((from, to, own));
+                }
+                "over" => {
+                    while a.peek().is_some() {
+                        let j = place(&joints, a.next("a joint")?, "a joint")?;
+                        if !over.contains(&j) {
+                            over.push(j);
+                        }
+                    }
+                }
+                _ => return Ok(false),
+            }
+            a.done().map(|()| true)
+        });
+        let bad = found.has_errors();
+        self.diags.extend(found);
+        if bad {
+            return Ok(());
+        }
+        let Some(length_mm) = length else {
+            return Err(missing(
+                &at,
+                format!("`cable {name}` has no `length`"),
+                "for example `length 300mm`: its resistance depends on it",
+            ));
+        };
+        if wires.is_empty() {
+            // Contact by contact, if both ends name them alike.
+            let [a, b] = ends.map(|(d, part)| d.def(part).pins.iter().map(|p| p.name.as_str()).collect::<Vec<_>>());
+            let same = a.len() == b.len() && a.iter().all(|n| b.contains(n));
+            if !same {
+                let text = format!("the ends of `cable {name}` do not have the same contacts");
+                return Err(missing(
+                    &at,
+                    text,
+                    &format!("one has {}, the other {}: say `wire A to B` for each wire", a.join(", "), b.join(", ")),
+                ));
+            }
+            wires = a.iter().enumerate().filter_map(|(i, n)| Some((i, b.iter().position(|m| m == n)?, None))).collect();
+        }
+        for (i, (from, to, _)) in wires.iter().enumerate() {
+            if wires[..i].iter().any(|(f, t, _)| (f, t) == (from, to)) {
+                return Err(Diag::error("E041", format!("`cable {name}` has the same wire twice")).at(&at));
+            }
+        }
+        let wires: Option<Vec<Wire>> =
+            wires.into_iter().map(|(from, to, own)| Some(Wire { from, to, section_mm2: own.or(usual)? })).collect();
+        let Some(wires) = wires else {
+            return Err(missing(
+                &at,
+                format!("nobody knows how thick the wires of `cable {name}` are"),
+                "`section 0.25mm2`, or `gauge 24` for AWG 24",
+            ));
+        };
+        self.m.cables.push(Cable { name, from, to, wires, length_mm, over, origin: Some(at) });
+        Ok(())
+    }
+
+    /// stop estop { press hub/estop; cuts power/VSERVO 0V..1V; within 50ms }
+    fn stop(&mut self, n: &Syntax) -> Result<(), Diag> {
+        const KNOWN: &[&str] = &["press", "cuts", "within"];
+        let at = n.head.span.clone();
+        let mut a = Args::new(n);
+        let name = self.named(&mut a, "a name for the stop", self.stops().into_iter().map(String::from).collect())?;
+        finished(&a)?;
+        let (mut input, mut cuts, mut within) = (None, Vec::new(), None);
+        let block = n.block.as_deref().unwrap_or(&[]);
+        let mut found = Diags::default();
+        once(block, &["press", "within"], &mut found);
+        each_node(block, "a stop", KNOWN, &mut found, |x, _, _| {
+            let mut a = Args::new(x);
+            match x.head.text.as_str() {
+                "press" => {
+                    let what = "a switch of a unit, such as hub/estop";
+                    let (unit, part) = self.part(&mut a, what)?;
+                    if !self.m.design(unit).def(part).stimuli.iter().any(|s| s.name == "pressed") {
+                        return Err(wrong(&x.args[x.args.len() - 1], "something that can be pressed"));
+                    }
+                    input = Some((unit, part));
+                }
+                "cuts" => {
+                    let unit = self.of_unit(&mut a, "a net of a unit, such as power/VSERVO")?;
+                    let net = find_net(self.m.design(unit), a.next("a net")?)?;
+                    cuts.push(Cut { unit, net, range: a.range(Measure::Volt)? });
+                }
+                "within" => within = Some(a.positive(Measure::Second)?),
+                _ => return Ok(false),
+            }
+            a.done().map(|()| true)
+        });
+        let bad = found.has_errors();
+        self.diags.extend(found);
+        if bad {
+            return Ok(());
+        }
+        const EXAMPLE: &str = "`stop estop { press hub/estop; cuts power/VSERVO 0V..1V; within 50ms }`";
+        let (Some((unit, part)), Some(within), false) = (input, within, cuts.is_empty()) else {
+            return Err(missing(&at, format!("`stop {name}` needs what is pressed, what that cuts and within what time"), EXAMPLE));
+        };
+        self.m.stops.push(Stop { name, unit, part, cuts, within, origin: Some(at) });
+        Ok(())
+    }
+
+    /// Every link hangs on one other, and all on one that stands still.
+    fn tree(&mut self, n: &Syntax) {
+        let m = &self.m;
+        let mut wrong = Vec::new();
+        for (i, j) in m.joints.iter().enumerate() {
+            if m.joints[..i].iter().any(|k| k.child == j.child) {
+                let text = format!("`{}` hangs on two joints", m.links[j.child].name);
+                wrong.push(Diag::error("E042", text).at_opt(j.origin.as_ref()).help("the links make a tree; closed chains are not known"));
+            }
+        }
+        if wrong.is_empty() {
+            for l in 0..m.links.len() {
+                let mut seen = BTreeSet::from([l]);
+                let mut at = l;
+                while let Some(j) = m.holds(at) {
+                    at = m.joints[j].parent;
+                    if !seen.insert(at) {
+                        break;
+                    }
+                }
+                // Each ring once, at its first link.
+                if m.holds(at).is_some() && seen.iter().min() == Some(&l) && at == l {
+                    let text = format!("`{}` hangs on itself", m.links[l].name);
+                    wrong.push(
+                        Diag::error("E042", text)
+                            .at_opt(m.links[l].origin.as_ref())
+                            .help("one link has to stand still: no joint goes `to` it"),
+                    );
+                }
+            }
+        }
+        let free: Vec<&Link> = (0..m.links.len()).filter(|l| m.holds(*l).is_none()).map(|l| &m.links[l]).collect();
+        if let (true, [base, others @ ..]) = (wrong.is_empty(), &free[..]) {
+            for l in others {
+                let text = format!("nothing holds `{}`", l.name);
+                let help = format!("join it: `joint x from {} to {} {{ fixed; at 0mm 0mm 0mm }}`", base.name, l.name);
+                wrong.push(Diag::error("E042", text).at_opt(l.origin.as_ref()).help(help));
+            }
+        }
+        if m.units.is_empty() && m.links.is_empty() {
+            wrong.push(missing(&n.head.span, "the machine is empty".into(), "it has units, such as `hub: Hub`, and links"));
+        }
+        wrong.into_iter().for_each(|d| self.diags.push(d));
+    }
+
+    fn scenario(&mut self, n: &Syntax, text: impl Fn(&Span) -> String) {
+        const KNOWN: &[&str] = &["ambient", "pose", "at", "expect"];
+        let mut a = Args::new(n);
+        let head = (|| {
+            let name = self.named(&mut a, "a name", self.m.scenarios.iter().map(|s| s.name.clone()).collect())?;
+            a.eat("for");
+            let duration = a.positive(Measure::Second)?;
+            finished(&a)?;
+            Ok((name, duration))
+        })();
+        let (name, duration) = match head {
+            Ok(x) => x,
+            Err(e) => return self.diags.push(e),
+        };
+        let mut s = MachineScenario {
+            name,
+            duration,
+            ambient_c: 25.0,
+            pose: BTreeMap::new(),
+            steps: Vec::new(),
+            expects: Vec::new(),
+            origin: Some(n.head.span.clone()),
+        };
+        let block = n.block.as_deref().unwrap_or(&[]);
+        let mut found = Diags::default();
+        once(block, &["ambient"], &mut found);
+        let known: Vec<&str> = KNOWN.iter().chain(ACTIONS).copied().filter(|w| *w != "ambient").chain(["ambient"]).collect();
+        each_node(block, "a scenario of a machine", &known, &mut found, |x, span, _| {
+            let mut a = Args::new(x);
+            match x.head.text.as_str() {
+                "ambient" => {
+                    s.ambient_c = a.quantity(Measure::Celsius)?;
+                    a.done()?;
+                }
+                // pose elbow 90deg
+                "pose" => {
+                    let joint = place(&self.joints(), a.next("a joint")?, "a joint")?;
+                    let j = &self.m.joints[joint];
+                    let arg = a.next("where it stands")?;
+                    let v = match j.kind {
+                        JointKind::Slide => quantity(arg, Measure::Metre)?,
+                        _ => quantity(arg, Measure::Degree)?.to_radians(),
+                    };
+                    if !j.range.contains(v) || j.kind == JointKind::Fixed {
+                        return Err(Diag::error("E070", format!("{} goes from {}", j.name, show_range(&j.range, j.kind))).at(&arg.span));
+                    }
+                    s.pose.insert(joint, v);
+                    a.done()?;
+                }
+                "at" => {
+                    let at = moment(&mut a, duration)?;
+                    match &x.block {
+                        Some(b) => {
+                            a.done()?;
+                            for stmt in b {
+                                let StmtKind::Node(m) = &stmt.kind else {
+                                    return Err(Diag::error("E020", "expected an action").at(&stmt.span));
+                                };
+                                s.steps.push(self.step(at, m)?);
+                            }
+                        }
+                        None => {
+                            let word = a.next("an action")?;
+                            let text = word.word().ok_or_else(|| wrong(word, "an action"))?.into();
+                            let m = Syntax { head: Word { text, span: word.span.clone() }, args: x.args[2..].to_vec(), block: None };
+                            s.steps.push(self.step(at, &m)?);
+                        }
+                    }
+                }
+                "expect" => {
+                    let check = self.expect(x, duration)?;
+                    s.expects.push(MachineExpect { check, text: text(span), origin: Some(span.clone()) });
+                }
+                word if ACTIONS.contains(&word) => s.steps.push(self.step(0.0, x)?),
+                _ => return Ok(false),
+            }
+            Ok(true)
+        });
+        self.diags.extend(found);
+        s.steps.sort_by(|a, b| a.at.total_cmp(&b.at));
+        self.m.scenarios.push(s);
+    }
+
+    fn step(&self, at: f64, n: &Syntax) -> Result<MachineStep, Diag> {
+        if let Some((unit, inner)) = self.inside(n)? {
+            let action = device_step(at, &inner, self.m.design(unit))?;
+            return Ok(MachineStep { at, action: MachineAction::Unit { unit, action } });
+        }
+        let mut a = Args::new(n);
+        let joint = |a: &mut Args| {
+            let arg = a.next("a joint")?;
+            let j = place(&self.joints(), arg, "a joint")?;
+            match self.m.joints[j].kind {
+                JointKind::Fixed => Err(Diag::error("E070", format!("{} does not move", self.m.joints[j].name)).at(&arg.span)),
+                kind => Ok((j, kind)),
+            }
+        };
+        let action = match n.head.text.as_str() {
+            "block" => MachineAction::Block { joint: joint(&mut a)?.0, hold: hold(&mut a)? },
+            "release" => MachineAction::Release { joint: joint(&mut a)?.0 },
+            // load elbow -2Nm for 300ms
+            "load" => {
+                let (joint, kind) = joint(&mut a)?;
+                let torque = a.quantity(Motion::Torque.measure(kind))?;
+                MachineAction::Load { joint, torque, hold: hold(&mut a)? }
+            }
+            // push hand 0N 0N -20N at 0mm 0mm 50mm for 300ms
+            "push" => {
+                let link = place(&self.links(), a.next("a link")?, "a link")?;
+                let newtons = [a.quantity(Measure::Newton)?, a.quantity(Measure::Newton)?, a.quantity(Measure::Newton)?];
+                let at_mm = if a.eat("at") { point(&mut a)? } else { self.m.mass(link).centre_mm };
+                MachineAction::Push { link, newtons, at_mm, hold: hold(&mut a)? }
+            }
+            // cut bus; cut bus.CANH for 20ms
+            "cut" => {
+                let (cable, wire) = self.wire(a.next("a cable, or one wire of it")?)?;
+                MachineAction::Cut { cable, wire, hold: hold(&mut a)? }
+            }
+            "stop" => MachineAction::Stop { stop: place(&self.stops(), a.next("a stop")?, "a stop")? },
+            "ambient" => {
+                let celsius = a.quantity(Measure::Celsius)?;
+                MachineAction::Ambient { celsius, over: if a.eat("over") { a.positive(Measure::Second)? } else { 0.0 } }
+            }
+            "set" | "pulse" | "press" | "send" => {
+                let arg = a.next("a part of a unit")?;
+                let e = wrong(arg, "a part of a unit");
+                return Err(e.help(format!("the unit comes first: `{} hub/..`", n.head.text)));
+            }
+            _ => return Err(unknown(&n.head, "an action", ACTIONS)),
+        };
+        a.done()?;
+        Ok(MachineStep { at, action })
+    }
+
+    /// `bus`, or `bus.CANH` by the contact at either end.
+    fn wire(&self, arg: &Arg) -> Result<(CableId, Option<usize>), Diag> {
+        let Value::Path(p) = &arg.value else { return Err(wrong(arg, "a cable")) };
+        let (first, rest) = p.segs.split_first().ok_or_else(|| wrong(arg, "a cable"))?;
+        let alone =
+            Arg { value: Value::Path(crate::parser::Path { segs: vec![first.clone()], span: first.name.span.clone() }), ..arg.clone() };
+        let cable = place(&self.cables(), &alone, "a cable")?;
+        let c = &self.m.cables[cable];
+        let pins = |w: &Wire| {
+            let name = |(unit, part): (UnitId, PartId), pin: usize| self.m.design(unit).def(part).pins[pin].name.as_str();
+            [name(c.from, w.from), name(c.to, w.to)]
+        };
+        match rest {
+            [] => Ok((cable, None)),
+            [Seg { name, call: None }] => match c.wires.iter().position(|w| pins(w).contains(&name.text.as_str())) {
+                Some(w) => Ok((cable, Some(w))),
+                None => {
+                    let has = c.wires.iter().map(|w| pins(w)[0]).collect::<Vec<_>>().join(", ");
+                    Err(Diag::error("E040", format!("{} has no wire `{}`", c.name, name.text)).at(&arg.span).help(format!("it has {has}")))
+                }
+            },
+            _ => Err(wrong(arg, "a cable, or one wire of it")),
+        }
+    }
+
+    /// `send hub/term "x"` is `send term "x"` of the unit `hub`.
+    fn inside(&self, n: &Syntax) -> Result<Option<(UnitId, Syntax)>, Diag> {
+        let Some(slash) = n.args.iter().position(|a| a.value == Value::Sym("/")) else { return Ok(None) };
+        let Some(before) = slash.checked_sub(1) else { return Err(wrong(&n.args[slash], "a unit in front of `/`")) };
+        let unit = place(&self.units(), &n.args[before], "a unit")?;
+        let mut inner = n.clone();
+        inner.args.drain(before..=slash);
+        Ok(Some((unit, inner)))
+    }
+
+    fn expect(&self, n: &Syntax, duration: f64) -> Result<MachineExpectation, Diag> {
+        let mut a = Args::new(n);
+        let first = a.next("what to expect")?;
+        let window = |a: &mut Args| -> Result<(f64, f64), Diag> {
+            let from = if a.eat("from") { moment(a, duration)? } else { 0.0 };
+            let to = if a.eat("to") { moment(a, duration)? } else { duration };
+            if from < to { Ok((from, to)) } else { Err(Diag::error("E070", "this window is empty").at(&n.head.span)) }
+        };
+        let what = match first.word().unwrap_or("") {
+            // expect temperature elbow/q3 ..90C
+            "temperature" => {
+                let (unit, part) = self.part(&mut a, "a part of a unit, such as elbow/q3")?;
+                let range = a.range(Measure::Celsius)?;
+                let (from, to) = window(&mut a)?;
+                a.done()?;
+                return Ok(MachineExpectation::Temperature { unit, part, range, from, to });
+            }
+            // expect rest by 1.2s; expect rest elbow by 1.2s
+            "rest" => {
+                let joint = match a.peek().filter(|x| x.word() != Some("by")) {
+                    Some(arg) => {
+                        a.next("a joint")?;
+                        Some(place(&self.joints(), arg, "a joint")?)
+                    }
+                    None => None,
+                };
+                if !a.eat("by") {
+                    return Err(missing(&first.span, "by when does it have to stand still?".into(), "`expect rest by 1.2s`"));
+                }
+                let by = moment(&mut a, duration)?;
+                a.done()?;
+                return Ok(MachineExpectation::Rest { joint, by });
+            }
+            "angle" => Motion::Angle,
+            "position" => Motion::Position,
+            "speed" => Motion::Speed,
+            "torque" | "force" => Motion::Torque,
+            _ => {
+                let Some((unit, inner)) = self.inside(n)? else {
+                    let known = ["angle", "position", "speed", "torque", "force", "temperature", "rest"];
+                    let e = wrong(first, "something that a machine shows");
+                    let near = first.word().and_then(|w| closest(w, known));
+                    return Err(e.help(near.map_or_else(
+                        || {
+                            format!(
+                                "one of {}; or what a unit shows, with its name in front: `expect hub/term \"ready\" by 1s`",
+                                known.join(", ")
+                            )
+                        },
+                        |k| format!("did you mean `{k}`?"),
+                    )));
+                };
+                return Ok(MachineExpectation::Unit { unit, check: device_expects(&inner, self.m.design(unit), duration)? });
+            }
+        };
+        let arg = a.next("a joint")?;
+        let joint = place(&self.joints(), arg, "a joint")?;
+        let j = &self.m.joints[joint];
+        let slides = j.kind == JointKind::Slide;
+        let word = first.word().unwrap_or("");
+        if j.kind == JointKind::Fixed || slides && ["angle", "torque"].contains(&word) || !slides && ["position", "force"].contains(&word) {
+            let has = match j.kind {
+                JointKind::Fixed => "does not move",
+                JointKind::Slide => "is a slide: it has `position`, `speed` and `force`",
+                JointKind::Hinge => "is a hinge: it has `angle`, `speed` and `torque`",
+            };
+            return Err(Diag::error("E070", format!("{} {has}", j.name)).at(&arg.span));
+        }
+        let read = a.range(what.measure(j.kind))?;
+        let range = if what == Motion::Angle { radians(read) } else { read };
+        let check = if a.eat("by") {
+            MachineExpectation::MotionBy { joint, what, range, by: moment(&mut a, duration)? }
+        } else {
+            let (from, to) = window(&mut a)?;
+            MachineExpectation::Motion { joint, what, range, from, to }
+        };
+        a.done()?;
+        Ok(check)
+    }
+}
+
+const ACTIONS: &[&str] = &["block", "release", "load", "push", "cut", "stop", "ambient", "set", "pulse", "press", "send"];
+
+/// No further argument; the block is read by the caller.
+fn finished(a: &Args) -> Result<(), Diag> {
+    match a.peek() {
+        Some(x) => Err(Diag::error("E021", "nothing more is expected here").at(&x.span).help("the rest belongs into its block `{ .. }`")),
+        None => Ok(()),
+    }
+}
+
+/// `motor.shaft`
+fn pin(d: &Design, arg: &Arg, wanted: &str) -> Result<(PartId, usize), Diag> {
+    let path = if let Value::Path(p) = &arg.value { p.dotted() } else { None }.ok_or_else(|| wrong(arg, wanted))?;
+    let (part, pin) = path.rsplit_once('.').ok_or_else(|| wrong(arg, wanted))?;
+    let id = d.part_by_path(part).ok_or_else(|| {
+        let e = Diag::error("E040", format!("there is no part `{part}`")).at(&arg.span);
+        match closest(part, d.parts.iter().map(|p| p.path.as_str())) {
+            Some(c) => e.help(format!("did you mean `{c}`?")),
+            None => e,
+        }
+    })?;
+    let pins = &d.def(id).pins;
+    let at = d.def(id).pin(pin).ok_or_else(|| {
+        let has = pins.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");
+        Diag::error("E040", format!("{part} has no pin `{pin}`")).at(&arg.span).help(format!("it has {has}"))
+    })?;
+    Ok((id, at))
+}
+
+/// Whether a body can have these: half the sum of the moments, less the matrix, has no negative
+/// direction, since that is the sum of m r r^T.
+fn possible(j: &[f64; 6]) -> bool {
+    let half = 0.5 * (j[0] + j[1] + j[2]);
+    let (a, b, c) = (half - j[0], half - j[1], half - j[2]);
+    let (d, e, f) = (-j[3], -j[4], -j[5]);
+    let slack = 1e-9 * half;
+    let two = |p: f64, q: f64, r: f64| p * q - r * r >= -slack * half;
+    let all = a * (b * c - f * f) - d * (d * c - f * e) + e * (d * f - b * e);
+    [a, b, c].iter().all(|v| *v >= -slack) && two(a, b, d) && two(a, c, e) && two(b, c, f) && all >= -slack * half * half
+}

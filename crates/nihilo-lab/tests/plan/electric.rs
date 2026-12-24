@@ -17,7 +17,7 @@ fn read(b: &mut Bench, action: TestAction) -> f64 {
 #[test]
 fn resistances_against_ngspice() {
     let (p, d) = device("sentinel");
-    let stand = Stand::new(&p, &d, None, None).unwrap();
+    let stand = Stand::new(&p, &d, None, &[]).unwrap();
     let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
     let dir = scratch("ngspice");
     for name in ["VBUS", "V3V3"] {
@@ -56,7 +56,7 @@ fn a_pull_up_ends_at_the_adapter() {
     let net = |name| d.net_by_name(name).unwrap();
     let serial = SerialPort { tx: net("SERIAL_TX"), rx: Some(net("SERIAL_RX")), baud: 115200 };
     let ohms = |serial| {
-        let stand = Stand::new(&p, &d, serial, None).unwrap();
+        let stand = Stand::new(&p, &d, serial, &[]).unwrap();
         let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
         read(&mut b, TestAction::MeasureOhms { from: net("V3V3"), to: d.ground, min: 0.0, max: OPEN_OHMS })
     };
@@ -74,7 +74,7 @@ fn the_supply_spares_a_board_with_a_short() {
     let net = d.net_by_name("VIN").unwrap();
     let pin = |name| PinRef { part: d.part_by_path("cin").unwrap(), pin: name };
     let short = damaged(&d, Fault::Bridge { a: pin(0), b: pin(1) });
-    let stand = Stand::new(&p, &short, None, None).unwrap();
+    let stand = Stand::new(&p, &short, None, &[]).unwrap();
     let blob = stand.design.parts.iter().position(|p| p.path.starts_with("~bridge")).unwrap();
     for (ohms, most_watts) in [(0.05, 0.2e-3), (5.0 / LIMIT / 2.0, 0.126)] {
         let mut board = stand.design.clone();
@@ -107,7 +107,7 @@ fn a_short_behind_the_button_is_an_overload() {
     };
     let power = TestAction::Power { net: d.net_by_name("VIN").unwrap(), volts: 5.0, limit_amps: 0.05 };
     let act = |board: &Design| {
-        let stand = Stand::new(&p, board, None, None).unwrap();
+        let stand = Stand::new(&p, board, None, &[]).unwrap();
         let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
         assert_eq!(b.step(&power), Reading::Done);
         b.step(&press)
@@ -135,7 +135,7 @@ fn a_problem_at_the_end_of_the_line() {
         let f = nihilo_native::build_firmware(&p, &d).unwrap();
         let net = |name| d.net_by_name(name).unwrap();
         let serial = SerialPort { tx: net("SERIAL_TX"), rx: Some(net("SERIAL_RX")), baud: 115200 };
-        let stand = Stand::new(&p, &d, Some(serial), f.as_ref()).unwrap();
+        let stand = Stand::new(&p, &d, Some(serial), &f).unwrap();
         let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
         b.step(&TestAction::Power { net: net("V3V3"), volts: 3.3, limit_amps: 0.2 });
         b.step(&TestAction::Flash { net: net("mcu.PD1"), image: String::new(), sha256: String::new() });

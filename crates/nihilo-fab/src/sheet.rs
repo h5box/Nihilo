@@ -576,7 +576,11 @@ impl<'a> Sheet<'a> {
         if !self.own_parts().is_empty() {
             todo.push("Solder [what is left to you](#what-you-buy-and-solder-yourself).".into());
         }
-        let load = if d.mcu().is_some() { "Load the program from `firmware/` and test" } else { "Test" };
+        let load = match d.mcus().count() {
+            0 => "Test",
+            1 => "Load the program from `firmware/` and test",
+            _ => "Load the programs from `firmware/`, each into its own chip, and test",
+        };
         let before = if d.enclosure.is_some() { ", before you close the enclosure" } else { "" };
         todo.push(format!(
             "{load} every board{before}: `python3 test/test.py` leads through it and keeps the list. With `--practise` it shows how, without \

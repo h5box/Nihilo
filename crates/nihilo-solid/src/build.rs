@@ -245,6 +245,12 @@ impl Solid {
         self.shape.step(&self.name, rgb).map_err(|e| broken(&self.name, &e))
     }
 
+    /// The same, with a number for the face that each triangle lies on and the feature that the
+    /// face is from.
+    pub(crate) fn faceted(&self, error_mm: f64) -> Result<(Mesh, Vec<(usize, usize)>), Diag> {
+        self.shape.faceted(error_mm).map_err(|e| broken(&self.name, &e))
+    }
+
     /// Triangles that lie no farther than `error_mm` from it.
     pub fn mesh(&self, error_mm: f64) -> Result<Mesh, Diag> {
         self.shape.mesh(error_mm).map_err(|e| broken(&self.name, &e))

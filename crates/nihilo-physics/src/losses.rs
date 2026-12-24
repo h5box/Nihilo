@@ -13,7 +13,7 @@ const MOBILITY: f64 = 1.5;
 const KELVIN: f64 = 273.15;
 const ROOM_C: f64 = 25.0;
 /// Thermal voltage at 25 C.
-const VT: f64 = 25.69e-3;
+pub(crate) const VT: f64 = 25.69e-3;
 /// How softly a transistor turns on around its threshold, as in the simulator.
 const SOFT: f64 = 39e-3;
 
@@ -131,7 +131,7 @@ impl Fet {
     }
 
     /// Current from drain to source by the equations of the simulator, `vd` not negative.
-    fn channel(&self, vg: f64, vd: f64) -> f64 {
+    pub(crate) fn channel(&self, vg: f64, vd: f64) -> f64 {
         let u = (vg - self.vto) / (2.0 * SOFT);
         let over = 2.0 * SOFT * (u.max(0.0) + (-u.abs()).exp().ln_1p());
         let bent = 1.0 + self.lambda * vd;
@@ -285,8 +285,8 @@ impl Leg {
 /// Points of a turn of the field.
 const STEPS: u32 = 48;
 /// An edge is followed in steps in which no voltage moves by more than this share.
-const MOST_MOVE: f64 = 0.01;
-const MOST_STEPS: usize = 100_000;
+pub(crate) const MOST_MOVE: f64 = 0.01;
+pub(crate) const MOST_STEPS: usize = 100_000;
 
 /// Gate and drain a step later, by a method of second order that does not ring where the
 /// drain follows at once (Alexander's SDIRK2). None where the equations do not close.
@@ -299,7 +299,7 @@ fn advance(farads: &[f64; 3], flows: &impl Fn([f64; 2]) -> [f64; 2], at: [f64; 2
 }
 
 /// The voltages `x` with `C (x - base) = step flows(x)`.
-fn settle(
+pub(crate) fn settle(
     [cgs, cgd, cds]: &[f64; 3],
     flows: &impl Fn([f64; 2]) -> [f64; 2],
     base: [f64; 2],

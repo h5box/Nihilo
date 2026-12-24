@@ -22,6 +22,7 @@ const BOARD_WORDS: &[&str] = &[
     "outline",
     "hole",
     "cutout",
+    "heatsink",
     "rules",
     "place",
     "text",
@@ -194,6 +195,23 @@ pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut St
             a.eat("at");
             b.holes.push(BoardHole { x_mm: a.size()?, y_mm: a.size()?, ..hole });
         }
+        // heatsink bottom 30mm x 30mm at 25mm 20mm 4C/W through 0.5C/W with 8W
+        "heatsink" => {
+            let side = a.one_of("the side that it lies on", &[("top", Face::Top), ("bottom", Face::Bottom)])?;
+            let (width_mm, height_mm) = a.size2()?;
+            a.eat("at");
+            let (x_mm, y_mm) = (a.size()?, a.size()?);
+            let to_air = a.positive(Unit::CelsiusPerWatt)?;
+            if !a.eat("through") {
+                return Err(Diag::error("E021", "a heat sink says what lies between it and the board")
+                    .at(&n.head.span)
+                    .help("add the pad's thickness divided by its conductivity and area: `through 0.5C/W`"));
+            }
+            let through = a.positive(Unit::CelsiusPerWatt)?;
+            let watts = if a.eat("with") { a.positive(Unit::Watt)? } else { 0.0 };
+            stated.insert(sink_name(b.heatsinks.len()), at.clone());
+            b.heatsinks.push(HeatSink { side, x_mm, y_mm, width_mm, height_mm, to_air, through, watts });
+        }
         "rules" => {
             const WORDS: &[&str] = &[
                 "track",
@@ -257,6 +275,10 @@ fn hole_name(i: usize) -> String {
     format!("hole {i}")
 }
 
+fn sink_name(i: usize) -> String {
+    format!("heatsink {i}")
+}
+
 const SMALLEST_MM: f64 = 5.0;
 /// Shorter and longer side of the largest board that a machine puts parts on, see
 /// docs/FAB.md.
@@ -277,7 +299,6 @@ fn check_build(b: &mut BoardSpec, stated: &Stated, diags: &mut Diags) {
         wrong("stackup", format!("{name} is no build of {layers} layers"), help);
     }
     let Some(build) = b.pressed() else { return };
-    let what = format!("heat, voltage drop and emissions are calculated without the copper of the {} layers inside", layers - 2);
     if (b.thickness_mm - build.board_mm).abs() > 1e-6 {
         let text = format!("of a board with {layers} layers and {} mm nobody here knows how far its layers are apart", b.thickness_mm);
         wrong("thickness", text, format!("write `thickness {}mm`", build.board_mm));
@@ -292,8 +313,6 @@ fn check_build(b: &mut BoardSpec, stated: &Stated, diags: &mut Diags) {
         wrong("finish", format!("no factory puts tin on boards with {layers} layers"), "write `finish enig`, which is gold".into());
         b.finish = Finish::Enig;
     }
-    let at = stated.get("layers").or_else(|| stated.get("board"));
-    diags.push(Diag::note("C061", what).at_opt(at).help("nothing to do: with it the board is better than calculated"));
 }
 
 /// Turns corner-relative holes into board coordinates and checks the outline.
@@ -331,6 +350,31 @@ pub fn finish_board(b: &mut BoardSpec, stated: &Stated, diags: &mut Diags) {
     const ROUNDING_MM: f64 = 1e-6;
     let short = |mm: f64| (mm * 100.0).round() / 100.0;
     let spot = |h: &BoardHole| format!("{}, {} mm", short(h.x_mm), short(h.y_mm));
+    for (i, s) in b.heatsinks.iter().enumerate() {
+        let (at, area) = (stated.get(&sink_name(i)), s.area());
+        if area.x0 < -ROUNDING_MM || area.y0 < -ROUNDING_MM || area.x1 > b.width_mm + ROUNDING_MM || area.y1 > b.height_mm + ROUNDING_MM {
+            let text = format!("the area of the heat sink at {}, {} mm goes beyond the board", short(s.x_mm), short(s.y_mm));
+            let help = "state the area that touches the board; the heat sink itself may be larger";
+            diags.push(Diag::error("C030", text).at_opt(at).help(help));
+        }
+        let shared = |o: &&HeatSink| {
+            let (o, on) = (o.area(), o.side == s.side);
+            on && o.x0 < area.x1 - ROUNDING_MM
+                && area.x0 < o.x1 - ROUNDING_MM
+                && o.y0 < area.y1 - ROUNDING_MM
+                && area.y0 < o.y1 - ROUNDING_MM
+        };
+        if let Some(other) = b.heatsinks[..i].iter().find(shared) {
+            let text = format!(
+                "the heat sinks at {}, {} mm and {}, {} mm overlap",
+                short(other.x_mm),
+                short(other.y_mm),
+                short(s.x_mm),
+                short(s.y_mm)
+            );
+            diags.push(Diag::error("C030", text).at_opt(at).help("move one of them, or put it on the other side"));
+        }
+    }
     let rim = b.rules.edge_mm.max(BoardSpec::HOLE_TO_EDGE_MM);
     let web = b.rules.hole_to_hole_mm.max(b.finest().hole_to_hole_mm);
     for (i, h) in b.holes.iter().enumerate() {

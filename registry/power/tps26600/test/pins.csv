@@ -1,0 +1,19 @@
+# TI SLVSDG2G, page 4. RTN and POWERPAD: the reader wrote ground; a device has one ground, and they must not be tied to it, hence analog
+pad,name,kind
+1,IN,power-in
+2,IN,power-in
+3,UVLO,input
+4,NC,no-connect
+5,OVP,input
+6,MODE,analog
+7,SHDN,input
+8,RTN,analog
+9,GND,ground
+10,IMON,analog
+11,ILIM,analog
+12,DVDT,analog
+13,NC,no-connect
+14,FLT,open-drain
+15,OUT,power-out
+16,OUT,power-out
+17,POWERPAD,analog
