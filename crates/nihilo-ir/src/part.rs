@@ -533,6 +533,16 @@ pub enum BehaviorKind {
     Mcu(Box<McuInfo>),
 }
 
+/// A cache for instructions that replaces the line used least recently.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemoryCache {
+    pub bytes: u32,
+    /// Bytes of a line.
+    pub line: u32,
+    /// In how many places a line can stand.
+    pub ways: u32,
+}
+
 /// A part of flash or RAM that a processor sees a second time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MemoryWindow {
@@ -553,6 +563,9 @@ pub struct McuInfo {
     /// Other addresses at which the same bytes are seen.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub windows: Vec<MemoryWindow>,
+    /// Between the flash and the core, for instructions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache: Option<MemoryCache>,
     /// Files compiled into every firmware for this chip.
     pub startup: Vec<String>,
     pub linker_script: String,

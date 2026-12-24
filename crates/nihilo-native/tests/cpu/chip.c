@@ -65,6 +65,9 @@ static void start(nh_part *p, chip *s) {
         s->cpu.pc ^= 1;
     }
     nh_core_clock(p, FULL_SPEED_FS, chip_wait);
+#ifdef CACHE_LINES
+    nh_core_cache(p, &s->cache, sizeof s->cache, chip_fill);
+#endif
     nh_core_resume(p, 0);
     trace(p, "start", starts, 0, 0);
 }

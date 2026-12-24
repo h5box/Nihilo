@@ -179,7 +179,8 @@ pub fn units(p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Un
 
 /// Names of what makes up an image, the functions in it left aside; see `rt/interp.h`.
 const IMAGE: &str = "copied_base copied_entries copied_map copied_size csr entries flash load look map more movable movable_count \
-                     poll pure run size store undo wait words others others_count pieces pieces_count code";
+                     poll pure run size store undo wait words others others_count pieces pieces_count \
+                     elsewhere fill code";
 
 /// The same file for the second image and those after it, with names that differ from those of the
 /// others.
