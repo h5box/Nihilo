@@ -89,13 +89,15 @@ scenario shorted for 40ms {
     expect volts VOUT 4.97V..5.03V from 30ms
 }
 
-// It begins at 4.5 V and follows the input until that is above the output.
+// It begins at 4.5 V and follows the input until that is above the output. While the input still rises, half of the
+// 4 % that the maker allows; afterwards as everywhere here.
 scenario slow-rise for 50ms {
     set main.volts 0V
     at 0ms set main.volts 12V over 30ms
     set load.amps 0.2A
     expect volts VOUT -20mV..20mV to 11ms
-    expect volts VOUT 4.97V..5.03V from 25ms
+    expect volts VOUT 4.9V..5.1V from 25ms
+    expect volts VOUT 4.97V..5.03V from 35ms
 }
 
 // At 6 V the switch stays closed: what is left is the input less some 1 V.

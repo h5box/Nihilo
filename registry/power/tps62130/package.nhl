@@ -1,0 +1,81 @@
+package "1.0.0"
+brief "Synchronous step-down converter 3 to 17 V, 3 A, 2.5 MHz, output 0.9 to 6 V, QFN-16"
+use passive
+use model/converter
+
+// Texas Instruments SLVSAG7C (TPS62130), pages 3 to 22 and 35 to 37. Typical values. Below 0.5 V at VOS the limit is
+// 1.6 A, and it goes on trying. FB follows 0.64 of the voltage at SS until its 0.8 V are reached; without a capacitor
+// there it is quickest, here 25 us with 50 pF of its own, an estimate, as is that 2 kohm empty the capacitor while the
+// chip is off. The period is constant, where the chip's own varies with the voltages (figure 24): it looks at FB and the
+// coil once in a period, and a step from 0.5 to 3 A costs 0.24 V, where figure 32 has 0.18 V. The edges cost
+// 10 ns times input voltage and current and 0.5 nC in each period, from figure 16 with 21 mohm in the coil.
+// Left out: the thermal shutdown, the 50 us from EN to the first pulse, that VOS holds the output at 7.4 V when FB
+// comes off, that FSW must be low at the start.
+part Tps62130 {
+    class regulator
+    brief "TPS62130RGTR, 3 A, 2.5 MHz, QFN-16"
+    // The table says -0.3 V as well, which no such chip keeps to while both switches are open.
+    pin 1 2 3 SW power-out absolute ..20V over-supply 0.3V supply PVIN required
+    // High impedance while the chip is off.
+    pin 4 PG open-drain vih 0.9V vil 0.3V drive 35ohm max 10mA absolute -0.3V..7V
+    pin 5 FB analog absolute -0.3V..7V required
+    pin 6 AGND ground
+    // High for 1.25 MHz; to the output or to PG, never to an input of more than 7 V.
+    pin 7 FSW input vih 0.9V vil 0.3V absolute -0.3V..7V
+    // High for five per cent more at the output.
+    pin 8 DEF input vih 0.9V vil 0.3V absolute -0.3V..7V
+    pin 9 SS analog absolute -0.3V..20V over-supply 0.3V supply AVIN
+    pin 10 AVIN power-in operating 3V..17V absolute -0.3V..20V
+    pin 11 12 PVIN power-in operating 3V..17V absolute -0.3V..20V
+    pin 13 EN input vih 0.9V vil 0.3V absolute -0.3V..20V over-supply 0.3V supply AVIN
+    pin 14 VOS analog absolute -0.3V..7V required
+    pin 15 16 17 PGND ground
+    need decoupling PVIN 10uF within 4mm
+    need decoupling AVIN 100nF within 4mm
+    model {
+        bridge stage PVIN HALF PGND hertz 2.5MHz ron_high 85mohm ron_low 35mohm vf 0.8V on 0
+        // Part of both switches: what flows through it is the current of the coil.
+        resistor sense HALF SW ohms 5mohm
+        // Of both switches, an estimate.
+        capacitor node SW PGND farads 100pF esr 100ohm
+        load self AVIN AGND amps 1.5uA volts_min 1V
+        load slow AVIN SS amps 0A volts_min 1V
+        resistor slow_drain SS AGND ohms 2kohm
+        capacitor slow_own SS AGND farads 50pF
+        // Gone while the pin is high.
+        resistor pull_en EN AGND ohms 400kohm
+        resistor pull_def DEF AGND ohms 400kohm
+        resistor pull_fsw FSW AGND ohms 400kohm
+    }
+    behavior "buck.c" { symbol buck; supply AVIN on 2.9V off 2.7V }
+    rating { amps 3A; theta-ja 29.1C/W; theta-jb 3.5C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS62130RGTR"; lcsc "C43590"
+        cpl 90deg
+        price 1.0622USD; price 0.9241USD from 10; price 0.7958USD from 30
+        price 0.6988USD from 100; price 0.6594USD from 500; price 0.6396USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps62130.pdf"
+    }
+    // The maker's land pattern, drawing 4208050-3/L.
+    footprint "QFN-16" {
+        pad 1 rect 0.85mm x 0.28mm at -1.475mm 0.75mm
+        pad 2 rect 0.85mm x 0.28mm at -1.475mm 0.25mm
+        pad 3 rect 0.85mm x 0.28mm at -1.475mm -0.25mm
+        pad 4 rect 0.85mm x 0.28mm at -1.475mm -0.75mm
+        pad 5 rect 0.28mm x 0.85mm at -0.75mm -1.475mm
+        pad 6 rect 0.28mm x 0.85mm at -0.25mm -1.475mm
+        pad 7 rect 0.28mm x 0.85mm at 0.25mm -1.475mm
+        pad 8 rect 0.28mm x 0.85mm at 0.75mm -1.475mm
+        pad 9 rect 0.85mm x 0.28mm at 1.475mm -0.75mm
+        pad 10 rect 0.85mm x 0.28mm at 1.475mm -0.25mm
+        pad 11 rect 0.85mm x 0.28mm at 1.475mm 0.25mm
+        pad 12 rect 0.85mm x 0.28mm at 1.475mm 0.75mm
+        pad 13 rect 0.28mm x 0.85mm at 0.75mm 1.475mm
+        pad 14 rect 0.28mm x 0.85mm at 0.25mm 1.475mm
+        pad 15 rect 0.28mm x 0.85mm at -0.25mm 1.475mm
+        pad 16 rect 0.28mm x 0.85mm at -0.75mm 1.475mm
+        pad 17 rect 1.7mm x 1.7mm at 0mm 0mm
+        pin1 -2.1mm 1.4mm
+    }
+    body 3mm x 3mm x 1mm color "#202020"
+}
