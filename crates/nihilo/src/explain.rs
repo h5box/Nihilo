@@ -200,7 +200,7 @@ fn code(code: &str) -> Option<&'static str> {
     let start = DIAGNOSTICS.find(&format!("\n### {code} "))? + 1;
     let rest = &DIAGNOSTICS[start..];
     let end = rest[4..].find("\n#").map_or(rest.len(), |e| e + 4);
-    Some(rest[..end].trim_end())
+    Some(&rest[..end])
 }
 
 /// The package that defines a type.
