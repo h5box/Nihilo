@@ -8,7 +8,7 @@ Linux, and between it and the joints a board of one's own.
 | CAN FD bus `left` | SPI0, GPIO8 to 11, interrupt GPIO25 | 1 and 5 Mbit/s; the 120 ohm of this end are on the board |
 | CAN FD bus `right` | SPI1, GPIO18 to 21, interrupt GPIO24 | the same |
 | Inertial sensor LSM6DSV16X | SPI3, GPIO4 to 7, interrupt GPIO22 | up to 10 MHz |
-| Supply | - | 24 V at `input`; it works from 15 to 33 V, bears a reversed plug, and makes 5 V, 3 A |
+| Supply | - | 24 V at `input`, a fuse of 5 A; it works from 15 to 33 V, opens at some 35 V, bears a reversed plug, and makes 5 V, 3 A |
 | Stop | GPIO23 reads the line, GPIO27 high pulls it down | the button in `halt` opens it without the module |
 | Console | GPIO14 and 15 | 3.3 V, 115200 baud |
 | USB 2.0 | USB_P, USB_N | for writing the module, and as a device of a computer beside it |
@@ -18,18 +18,37 @@ The module takes 0.9 A at 5 V when it works, 2.5 A at most. The converter gives 
 
 The cables to the joints are those of `examples/joint24`: CANH, CANL, stop, ground.
 
+**One source for the stop.** The line of the emergency stop is fed either by this board or by the hub of an arm
+(`examples/arm6/hub`), never by both on one cable: with two sources one button is not enough. If the hub does it, `halt` stays
+empty here. The same goes for the 120 ohm at the end of the bus.
+
+## First switch-on
+
+1. Without a module: 24 V at `input`, from a supply that is limited to 0.3 A. Measure against a pad GND: 24 V at VIN24 and V24,
+   5.0 V at V5, nothing yet at V3V3, for that comes from the module. If it draws more than 0.1 A switch it off.
+2. Switch off, press the module into both sockets, screw its cooler on.
+3. To write the module: hold `boot`, switch 24 V on, let go, and connect `usb` to a computer on which `rpiboot` runs. Then
+   its memory shows up as a drive.
+4. Switch off and on. 3.3 V are at V3V3, `lact` blinks, and the console says at 115200 baud what the module does.
+5. With the button at `halt` closed there are some 3 V between STOP and ground at both plugs, with it open none.
+6. The two buses, with the lines below and a joint at the far end. `power` wakes the module after `poweroff`.
+
 ## Nothing of ours runs on it
 
 Linux has a driver for every part. In `/boot/firmware/config.txt`, with the overlays that Raspberry Pi
 [documents](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm/boot/dts/overlays/README):
 
-    dtparam=spi=on
+    dtparam=uart0_console
+    dtoverlay=spi0-1cs
     dtoverlay=spi1-1cs
     dtoverlay=spi3-1cs-pi5
     dtoverlay=mcp251xfd,spi0-0,oscillator=40000000,interrupt=25
     dtoverlay=mcp251xfd,spi1-0,oscillator=40000000,interrupt=24
 
-and then, once for each bus:
+`spi0-1cs` instead of `spi=on`: with two selects SPI0 would take GPIO7, which is the clock of SPI3 here, and the kernel
+would refuse one of the two.
+
+And then, once for each bus:
 
     ip link set can0 up type can bitrate 1000000 dbitrate 5000000 fd on
 
@@ -56,7 +75,7 @@ The fine simulation of the converter is slow: `nihilo fab` takes an hour or more
 - How warm the module gets with its cooler is an estimate, since the maker gives no thermal resistance: 82 C of 85 C
   allowed, in a room of 40 C and at 0.9 A. That is a margin of 3 C. When it works harder or the room is
   warmer Linux slows it down; plan for moving air then.
-- What a long cable does when it is plugged in under voltage. The switch and the clamp behind the plug are there for it.
+- What a long cable does when it is plugged in under voltage. The fuse, the clamp and the switch behind the plug are there for it.
 - The test of the factory finds 18 % of the mistakes that assembly makes, for no program of ours runs on the board. Put a
   module on each one and let Linux speak to both buses and the sensor before it goes into a robot.
 - No joint listens to the stop of this board in a simulation: that takes the whole machine.
