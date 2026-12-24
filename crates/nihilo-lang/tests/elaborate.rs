@@ -561,6 +561,8 @@ fn scenarios_stay_within_their_limits() {
         ("at 3s set e.temperature 80C", "E070"),
         ("expect volts V3 3V..4V from 2s to 1s", "E070"),
         ("at 1s set e.temperature 200C", "E021"),
+        ("ambient -300C", "E021"),
+        ("at 1s ambient -274C over 1s", "E021"),
         ("at 1s set e.warmth 20C", "E040"),
         ("at 1s node 1 set e.temperature 20C", "E070"),
         ("expect frequency V3 1Hz..", "E070"),
