@@ -2,11 +2,14 @@
 //! directory under the hash of everything that went into it.
 
 use nihilo_ir::{Diag, Diags, Severity, Span};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime};
 use std::{env, fs, io, path, thread};
@@ -19,6 +22,8 @@ pub struct Cc {
     clang: String,
     version: String,
     cache: PathBuf,
+    /// Where clang has headers of its own, once somebody asks.
+    resources: OnceLock<PathBuf>,
 }
 
 /// Something clang made, and what it had to say about it.
@@ -35,6 +40,19 @@ pub struct Preprocessed {
     text: String,
     /// What clang said meanwhile.
     pub said: String,
+    /// Included files that do not lie in the cache.
+    outside: Vec<String>,
+    /// Whether it may have text for the assembler.
+    pub assembles: bool,
+}
+
+/// What clang made, and what it said then.
+#[derive(Serialize, Deserialize)]
+struct Log {
+    /// Hash of the file, because a disk that was full or a crash may have left
+    /// something else.
+    made: String,
+    said: Diags,
 }
 
 /// What decides whether an object can be used again.
@@ -70,7 +88,7 @@ impl Cc {
         if Path::new(&clang).components().count() > 1 {
             clang = path::absolute(&clang).map_err(|e| failed(Path::new(&clang), e))?.to_string_lossy().into_owned();
         }
-        let mut cc = Cc { clang, version: String::new(), cache };
+        let mut cc = Cc { clang, version: String::new(), cache, resources: OnceLock::new() };
         cc.version = cc.known_version()?;
         Ok(cc)
     }
@@ -79,12 +97,11 @@ impl Cc {
     fn known_version(&self) -> Result<String, Diag> {
         let Some(identity) = identity(&self.clang) else { return self.ask_version() };
         let note = self.cache.join(format!("{}.version", hash([identity.as_bytes()])));
-        if let Ok(version) = fs::read_to_string(&note) {
-            used(&note);
+        if let Some(version) = self.noted(&note) {
             return Ok(version);
         }
         let version = self.ask_version()?;
-        self.write(&note, version.as_bytes())?;
+        self.note(&note, &version)?;
         Ok(version)
     }
 
@@ -106,12 +123,17 @@ impl Cc {
         let files: Vec<(P, B)> = files.into_iter().collect();
         let key = hash(files.iter().flat_map(|(p, b)| [p.as_ref().as_os_str().as_encoded_bytes(), b.as_ref()]));
         let dir = self.cache.join(&key[..16]);
-        if !dir.is_dir() {
+        if !holds(&dir, &files) {
             let new = self.scratch(&key);
             for (path, bytes) in &files {
                 let path = new.join(path);
                 let made = path.parent().map_or(Ok(()), fs::create_dir_all).and_then(|()| fs::write(&path, bytes.as_ref()));
                 made.map_err(|e| failed(&path, e))?;
+            }
+            if dir.is_dir() {
+                // Somebody has changed it.
+                let old = self.scratch(&key);
+                let _ = fs::rename(&dir, &old).and_then(|()| fs::remove_dir_all(&old));
             }
             self.keep(&new, &dir)?;
         }
@@ -121,6 +143,16 @@ impl Cc {
 
     /// Compiles one C file.
     pub fn object<S: AsRef<OsStr>>(&self, file: &Path, flags: &[S], key: Key) -> Result<Built, Diags> {
+        self.compile(file, flags, key, ("-c", "o"))
+    }
+
+    /// The same as text, just before clang turns to the assembler.
+    pub fn listing<S: AsRef<OsStr>>(&self, file: &Path, flags: &[S], key: Key) -> Result<Built, Diags> {
+        let flags: Vec<&OsStr> = flags.iter().map(AsRef::as_ref).chain(["-emit-llvm".as_ref()]).collect();
+        self.compile(file, &flags, key, ("-S", "ll"))
+    }
+
+    fn compile<S: AsRef<OsStr>>(&self, file: &Path, flags: &[S], key: Key, (to, extension): (&str, &str)) -> Result<Built, Diags> {
         let key = match key {
             Key::Path => self.key(file, flags),
             Key::Text => {
@@ -131,8 +163,8 @@ impl Cc {
                 hash([self.version.as_bytes(), name, text.as_bytes()].into_iter().chain(flags))
             }
         };
-        let goal = self.cache.join(format!("{key}.o"));
-        self.make(&goal, file, with(flags, &["-c".as_ref(), file.as_os_str()]))
+        let goal = self.cache.join(format!("{key}.{extension}"));
+        self.make(&goal, file, with(flags, &[to.as_ref(), file.as_os_str()]))
     }
 
     /// Runs the preprocessor alone. Never twice where all the file can include lies
@@ -141,19 +173,57 @@ impl Cc {
         let directories = flags.iter().filter_map(|f| f.as_ref().to_str()?.strip_prefix("-I"));
         let fixed = directories.map(Path::new).chain([file]).all(|p| p.starts_with(&self.cache));
         let note = self.cache.join(format!("{}.text", self.key(file, flags)));
-        if fixed && let Some(known) = fs::read(&note).ok().and_then(|text| serde_json::from_slice(&text).ok()) {
-            used(&note);
+        if fixed && let Some(known) = self.noted(&note) {
             return Ok(known);
         }
-        let out = self.run(&with(flags, &["-E".as_ref(), "-P".as_ref(), file.as_os_str()]))?;
+        // -H: names each file that is included.
+        let mut out = self.run(&with(flags, &["-H".as_ref(), "-E".as_ref(), "-P".as_ref(), file.as_os_str()]))?;
+        let said = String::from_utf8_lossy(&out.stderr).into_owned();
+        let (opened, said): (Vec<&str>, Vec<&str>) = said.lines().partition(|l| included(l).is_some());
+        let said: String = said.iter().flat_map(|l| [l, "\n"]).collect();
         if !out.status.success() {
-            return Err(self.complaints(&out.stderr, file));
+            out.stderr = said.into_bytes();
+            return Err(self.failure(&out, file));
         }
-        let made = Preprocessed { text: hash([&out.stdout[..]]), said: String::from_utf8_lossy(&out.stderr).into_owned() };
+        let real = |path: &String| Path::new(path).canonicalize().unwrap_or(path.into());
+        let outside: BTreeSet<String> =
+            opened.into_iter().filter_map(included).filter(|path| !real(path).starts_with(&self.cache)).collect();
+        let outside = outside.into_iter().collect();
+        let assembles = out.stdout.windows(3).any(|w| w == b"asm");
+        let made = Preprocessed { text: hash([&out.stdout[..]]), said, outside, assembles };
         if fixed {
-            self.write(&note, &serde_json::to_vec(&made).expect("text can be written"))?;
+            self.note(&note, &made)?;
         }
         Ok(made)
+    }
+
+    /// Files a text includes that neither lie in a [`Cc::directory`] nor belong to clang.
+    pub fn foreign(&self, text: &Preprocessed) -> Result<Vec<String>, Diag> {
+        if text.outside.is_empty() {
+            return Ok(Vec::new());
+        }
+        let own = self.resources()?;
+        let real = |path: &String| Path::new(path).canonicalize().unwrap_or(path.into());
+        Ok(text.outside.iter().filter(|path| !real(path).starts_with(own)).cloned().collect())
+    }
+
+    fn resources(&self) -> Result<&Path, Diag> {
+        if self.resources.get().is_none() {
+            let note = identity(&self.clang).map(|i| self.cache.join(format!("{}.resources", hash([i.as_bytes()]))));
+            let known = note.as_ref().and_then(|note| self.noted(note));
+            let dir = match known {
+                Some(dir) => dir,
+                None => {
+                    let out = self.run(&["-print-resource-dir".as_ref()])?;
+                    let dir = PathBuf::from(String::from_utf8_lossy(&out.stdout).trim());
+                    let dir = dir.canonicalize().map_err(|e| failed(&dir, e))?;
+                    note.map_or(Ok(()), |note| self.note(&note, &dir))?;
+                    dir
+                }
+            };
+            let _ = self.resources.set(dir);
+        }
+        Ok(self.resources.get().expect("it is there now"))
     }
 
     /// Path and flags.
@@ -203,25 +273,37 @@ impl Cc {
 
     /// Runs clang with an output file, unless that is there already.
     fn make(&self, goal: &Path, about: &Path, args: Vec<&OsStr>) -> Result<Built, Diags> {
-        let log = goal.with_extension("log");
-        if goal.is_file() && log.is_file() {
+        let log = log_of(goal);
+        let sum = |file: &Path| fs::read(file).map(|bytes| hash([&bytes[..]]));
+        if let Some(known) = self.noted::<Log>(&log)
+            && sum(goal).is_ok_and(|s| s == known.made)
+        {
             used(goal);
-            used(&log);
-        } else {
-            let new = self.scratch(&goal.file_name().unwrap_or_default().to_string_lossy());
-            let out = self.run(&with(&args, &["-o".as_ref(), new.file_name().unwrap_or_default()]))?;
-            let said = self.complaints(&out.stderr, about);
-            if !out.status.success() {
-                let _ = fs::remove_file(&new);
-                return Err(said);
-            }
-            // The log first: whoever sees the object can rely on it.
-            self.write(&log, &serde_json::to_vec(&said).expect("diagnostics can be written"))?;
-            self.keep(&new, goal)?;
+            return Ok(Built { path: goal.to_path_buf(), warnings: known.said });
         }
-        let said = fs::read(&log).map_err(|e| failed(&log, e))?;
-        let warnings = serde_json::from_slice(&said).map_err(|e| failed(&log, e.into()))?;
-        Ok(Built { path: goal.to_path_buf(), warnings })
+        let new = self.scratch(&goal.file_name().unwrap_or_default().to_string_lossy());
+        let out = self.run(&with(&args, &["-o".as_ref(), new.file_name().unwrap_or_default()]))?;
+        if !out.status.success() {
+            let _ = fs::remove_file(&new);
+            return Err(self.failure(&out, about));
+        }
+        let said = self.complaints(&out.stderr, about);
+        let made = sum(&new).map_err(|e| failed(&new, e))?;
+        // The log first: whoever sees the object can rely on it.
+        self.note(&log, &Log { made, said: said.clone() })?;
+        self.keep(&new, goal)?;
+        Ok(Built { path: goal.to_path_buf(), warnings: said })
+    }
+
+    /// Why there is no result. That is an error even if clang had no time to say one.
+    fn failure(&self, out: &Output, about: &Path) -> Diags {
+        let mut said = self.complaints(&out.stderr, about);
+        if !said.has_errors() {
+            let name = self.own_name(&about.to_string_lossy());
+            let help = "try again; if the memory of this machine is full, end other programs first or make the file smaller";
+            said.push(Diag::error("S010", format!("{name}: `{}` ends without a result: {}", self.clang, out.status)).help(help));
+        }
+        said
     }
 
     /// In the cache, because lld puts other letters in place of every % in the path of
@@ -277,6 +359,17 @@ impl Cc {
     fn scratch(&self, name: &str) -> PathBuf {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         self.cache.join(format!("new-{}-{}-{name}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)))
+    }
+
+    /// Keeps something in a way that shows when it was damaged.
+    fn note(&self, path: &Path, what: &impl Serialize) -> Result<(), Diag> {
+        self.write(path, &sealed(serde_json::to_vec(what).expect("plain data can be written")))
+    }
+
+    fn noted<T: DeserializeOwned>(&self, path: &Path) -> Option<T> {
+        let found = serde_json::from_slice(unsealed(&fs::read(path).ok()?)?).ok()?;
+        used(path);
+        Some(found)
     }
 
     fn write(&self, goal: &Path, bytes: &[u8]) -> Result<(), Diag> {
@@ -339,6 +432,46 @@ fn failed(path: &Path, e: io::Error) -> Diag {
     Diag::error("T001", format!("{}: {e}", path.display()))
 }
 
+/// Whether a directory holds exactly these files.
+fn holds<P: AsRef<Path>, B: AsRef<[u8]>>(dir: &Path, files: &[(P, B)]) -> bool {
+    let names: BTreeSet<&Path> = files.iter().map(|(path, _)| path.as_ref()).collect();
+    count(dir) == Some(names.len()) && files.iter().all(|(path, b)| fs::read(dir.join(path)).is_ok_and(|found| found == b.as_ref()))
+}
+
+fn count(dir: &Path) -> Option<usize> {
+    let mut sum = 0;
+    for e in fs::read_dir(dir).ok()? {
+        let e = e.ok()?;
+        sum += if e.file_type().ok()?.is_dir() { count(&e.path())? } else { 1 };
+    }
+    Some(sum)
+}
+
+fn log_of(goal: &Path) -> PathBuf {
+    let mut name = goal.as_os_str().to_owned();
+    name.push(".log");
+    name.into()
+}
+
+/// The file in a line of `-H`: `.. /usr/lib/clang/18/include/stdint.h`
+fn included(line: &str) -> Option<String> {
+    let (depth, path) = line.split_once(' ')?;
+    // clang writes the path as it would stand in a string.
+    let plain = || path.replace("\\\"", "\"").replace("\\\\", "\\");
+    (!depth.is_empty() && depth.bytes().all(|b| b == b'.')).then(plain)
+}
+
+/// Bytes with their hash in front.
+pub fn sealed(bytes: Vec<u8>) -> Vec<u8> {
+    [hash([&bytes[..]]).as_bytes(), b"\n", &bytes].concat()
+}
+
+/// None if they are not what [`sealed`] made.
+pub fn unsealed(bytes: &[u8]) -> Option<&[u8]> {
+    let (sum, rest) = bytes.split_at_checked(65)?;
+    (sum[64] == b'\n' && sum[..64] == *hash([rest]).as_bytes()).then_some(rest)
+}
+
 /// SHA-256 over all parts, in such a way that moving a byte from one part to the
 /// next changes it.
 pub fn hash<'a>(parts: impl IntoIterator<Item = &'a [u8]>) -> String {
@@ -389,7 +522,7 @@ mod tests {
         let object = cc.object(&kept.join("kept.c"), &["-O2"], super::Key::Path).unwrap().path;
         let gone = cc.directory([("gone.c", "int gone;\n")]).unwrap();
         fs::write(dir.join("notes.txt"), "mine").unwrap();
-        for path in [&kept, &object, &object.with_extension("log"), &gone, &dir.join("notes.txt")] {
+        for path in [&kept, &object, &super::log_of(&object), &gone, &dir.join("notes.txt")] {
             aged(path, long);
         }
         // Used once more after all this time.
@@ -397,7 +530,7 @@ mod tests {
         cc.object(&kept.join("kept.c"), &["-O2"], super::Key::Path).unwrap();
         assert!(age(&object).unwrap() < DAY);
         cc.tidy();
-        assert_eq!([&kept, &object, &object.with_extension("log"), &gone].map(|p| p.exists()), [true, true, true, false]);
+        assert_eq!([&kept, &object, &super::log_of(&object), &gone].map(|p| p.exists()), [true, true, true, false]);
         assert!(dir.join("notes.txt").exists());
 
         // The next look comes a day later.

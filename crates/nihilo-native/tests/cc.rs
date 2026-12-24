@@ -93,3 +93,74 @@ fn many_at_a_time_in_order() {
     assert_eq!(parallel(&items, |i| i * i), items.iter().map(|i| i * i).collect::<Vec<_>>());
     assert!(parallel(&[0; 0], |i: &i32| *i).is_empty());
 }
+
+/// A disk that was full, a crash, a curious person: whatever stands in the cache is
+/// made again unless it is what clang wrote.
+#[test]
+fn damage_heals() {
+    let dir = cache("cc-damage");
+    let source = [("m.c", "#include \"m.h\"\nint main(void) { int unused; return CODE; }\n"), ("m.h", "#define CODE 7\n")];
+    let build = |key| {
+        let cc = Cc::new(&dir).unwrap();
+        let src = cc.directory(source).unwrap();
+        let o = cc.object(&src.join("m.c"), &[HOST_FLAGS, &["-I", src.to_str().unwrap()]].concat(), key).unwrap();
+        assert_eq!(o.warnings.0.len(), 1);
+        let exe = cc.link(&[o.path], &["-O2"], "exe").unwrap();
+        assert_eq!(Command::new(&exe).status().unwrap().code(), Some(7));
+    };
+    let files = |dir: &Path| -> Vec<PathBuf> { std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).collect() };
+    let changes: [fn(&mut Vec<u8>); 4] = [
+        |b| b.clear(),
+        |b| b.truncate(b.len() / 2),
+        |b| b.push(b'\n'),
+        |b| {
+            if let Some(digit) = b.iter_mut().rev().find(|b| b.is_ascii_digit()) {
+                *digit = b'0' + (*digit - b'0' + 1) % 10;
+            }
+        },
+    ];
+    for key in [Key::Path, Key::Text] {
+        build(key);
+        let all: Vec<PathBuf> = files(&dir).into_iter().flat_map(|p| if p.is_dir() { files(&p) } else { vec![p] }).collect();
+        for path in all {
+            for change in changes {
+                let mut bytes = std::fs::read(&path).unwrap();
+                change(&mut bytes);
+                std::fs::write(&path, bytes).unwrap();
+                build(key);
+            }
+            std::fs::remove_file(&path).unwrap();
+            build(key);
+        }
+    }
+    // A file too many can be in the way of another one.
+    let src = Cc::new(&dir).unwrap().directory(source).unwrap();
+    std::fs::write(src.join("stdint.h"), "#error\n").unwrap();
+    build(Key::Path);
+    assert!(!src.join("stdint.h").exists());
+}
+
+/// The system ends clang when the memory is full. It has no time to say why, and its
+/// file must not be missing without a word.
+#[cfg(unix)]
+#[test]
+fn a_clang_that_is_killed() {
+    use std::os::unix::fs::PermissionsExt;
+    let test = "a_clang_that_is_killed";
+    if std::env::var_os("NIHILO_CLANG").is_none() {
+        let dir = cache("cc-killed");
+        std::fs::create_dir_all(&dir).unwrap();
+        let fake = dir.join("clang");
+        std::fs::write(&fake, "#!/bin/sh\ncase \"$*\" in *b.c*) kill -9 $$;; esac\nexec clang \"$@\"\n").unwrap();
+        std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let again = Command::new(std::env::current_exe().unwrap()).args([test, "--exact"]).env("NIHILO_CLANG", &fake).output().unwrap();
+        assert!(again.status.success(), "{}", String::from_utf8_lossy(&again.stdout));
+        return;
+    }
+    let cc = Cc::new(&cache("cc-killed-cache")).unwrap();
+    let src = cc.directory([("a.c", "int a;\n"), ("b.c", "int b;\n")]).unwrap();
+    for key in [Key::Path, Key::Text] {
+        let d = cc.objects(&["a.c", "b.c"].map(|f| (src.join(f), HOST_FLAGS.to_vec())), key).unwrap_err();
+        assert!(d.has_errors() && d.0[0].message.contains("b.c") && d.0[0].message.contains("signal"), "{d:?}");
+    }
+}

@@ -169,9 +169,24 @@ impl Collector<'_> {
 pub fn hidden_file(file: &str, text: &str) -> Option<Diag> {
     let line = text.lines().position(|l| l.contains(".incbin"))? as u32 + 1;
     let here = Span { file: file.into(), line, col: 1, end_line: line, end_col: 1 };
-    Some(
-        Diag::error("S010", "`.incbin` is not supported").at(&here).help("write the bytes into an array: `const uint8_t font[] = { .. };`"),
-    )
+    Some(not_supported(".incbin").at(&here))
+}
+
+pub fn not_supported(directive: &str) -> Diag {
+    let help = match directive {
+        ".incbin" => "write the bytes into an array: `const uint8_t font[] = { .. };`",
+        _ => "write what the file holds into the source",
+    };
+    Diag::error("S010", format!("`{directive}` is not supported")).help(help)
+}
+
+/// The same in what clang makes of a source, where neither a macro of C nor a way to
+/// write a string can hide it.
+pub fn reads_a_file(listing: &str) -> Option<&'static str> {
+    // Constants begin with @. They may talk about such things.
+    let assembler = listing.lines().filter(|l| l.contains("asm ") && !l.starts_with('@'));
+    let lines: Vec<String> = assembler.map(str::to_lowercase).collect();
+    [".incbin", ".include"].into_iter().find(|d| lines.iter().any(|l| l.contains(d)))
 }
 
 /// A path relative to the project, from one relative to `dir`. None if it leads

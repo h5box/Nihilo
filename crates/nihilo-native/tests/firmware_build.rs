@@ -668,6 +668,39 @@ fn unusual_ways_to_include() {
     );
 }
 
+/// What does not lie in the project may change without anybody noticing.
+#[test]
+fn files_from_elsewhere() {
+    let outside = Path::new(env!("CARGO_TARGET_TMPDIR")).join("firmware-outside.h");
+    std::fs::write(&outside, "#define ANSWER 42\n").unwrap();
+    let o = outside.display();
+    for first in [
+        format!("#include <{o}>"),
+        format!("#define F \"{o}\"\n#include F"),
+        format!("#inc\\\nlude \"{o}\""),
+        format!("%:include \"{o}\""),
+        format!("#include_next \"{o}\""),
+    ] {
+        let p = project("firmware-elsewhere", &[("fw/main.c", &format!("{first}\nint main(void) {{ return ANSWER; }}\n"))]);
+        // Also when the preprocessor has been there before.
+        for _ in 0..2 {
+            let found = complaints(&p);
+            assert_eq!(found, [format!("S010 fw/main.c includes `{o}`, which does not lie in the project [copy it into the project]")]);
+        }
+    }
+    for (first, directive) in [
+        (format!("__asm__(\".include \\\"{o}\\\"\");"), ".include"),
+        (format!("__asm__(\".inc\" \"bin \\\"{o}\\\"\");"), ".incbin"),
+        (format!("__asm__(\"nop; .\\x49NCBIN \\\"{o}\\\"\");"), ".incbin"),
+    ] {
+        let p = project("firmware-elsewhere", &[("fw/main.c", &format!("{first}\n{MAIN}"))]);
+        let found = complaints(&p);
+        assert!(found.len() == 1 && found[0].contains(&format!("`{directive}` is not supported")), "{found:?}");
+    }
+    let talk = "const char *talk(void) { __asm__(\"nop\"); return \".include and .inc\" \"bin\"; }\n";
+    built(&project("firmware-elsewhere", &[("fw/main.c", &format!("#include <stdint.h>\n{talk}{MAIN}"))]));
+}
+
 /// The parts whose value a source depends on, by their paths.
 #[test]
 fn values_in_use() {

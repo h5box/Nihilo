@@ -3,7 +3,7 @@
 
 use nihilo_ir::Design;
 use nihilo_lang::Project;
-use nihilo_native::cc::hash;
+use nihilo_native::cc::{hash, sealed, unsealed};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -35,7 +35,7 @@ impl Kept {
 
     pub fn get<T: DeserializeOwned>(&self, name: &str) -> Option<T> {
         let path = self.dir.as_ref()?.join(name);
-        let found = serde_json::from_slice(&fs::read(&path).ok()?).ok()?;
+        let found = serde_json::from_slice(unsealed(&fs::read(&path).ok()?)?).ok()?;
         // What is of use stays longest.
         let _ = fs::File::open(&path).and_then(|f| f.set_modified(SystemTime::now()));
         Some(found)
@@ -47,7 +47,7 @@ impl Kept {
         let Ok(text) = serde_json::to_vec(result) else { return };
         // Whole files only, whoever else is writing.
         let beside = dir.join(format!("{name}.{}", std::process::id()));
-        if fs::write(&beside, text).and_then(|()| fs::rename(&beside, dir.join(name))).is_err() {
+        if fs::write(&beside, sealed(text)).and_then(|()| fs::rename(&beside, dir.join(name))).is_err() {
             let _ = fs::remove_file(&beside);
         }
         make_room(dir, MOST_BYTES);
@@ -115,7 +115,10 @@ mod tests {
         assert_eq!(k.get::<Vec<f64>>("a"), None);
         k.put("a", &numbers);
         assert_eq!(k.get("a"), Some(numbers));
-        // Half a file, and something else than was expected.
+        // One digit is another, half a file, and something else than was expected.
+        let text = String::from_utf8(fs::read(dir.join("a")).unwrap()).unwrap();
+        fs::write(dir.join("a"), text.replacen("0.333", "0.332", 1)).unwrap();
+        assert_eq!(k.get::<Vec<f64>>("a"), None);
         fs::write(dir.join("a"), "[0.3000").unwrap();
         assert_eq!(k.get::<Vec<f64>>("a"), None);
         fs::write(dir.join("a"), "{}").unwrap();
@@ -141,7 +144,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("nihilo-room-{}", std::process::id()));
         let k = Kept { dir: Some(dir.clone()) };
         for (i, name) in ["a", "b", "c", "d"].iter().enumerate() {
-            k.put(name, &"x".repeat(98));
+            k.put(name, &"x".repeat(33));
             let when = SystemTime::now() - Duration::from_secs(100 - i as u64);
             fs::File::open(dir.join(name)).unwrap().set_modified(when).unwrap();
         }
