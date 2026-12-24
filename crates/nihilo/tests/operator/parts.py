@@ -30,6 +30,7 @@ class Line:
     """The serial line of a board that says each piece at its time, in seconds."""
 
     practice = False
+    around = []
 
     def __init__(self, *pieces):
         self.start = time.monotonic()
@@ -103,6 +104,38 @@ class Parts(unittest.TestCase):
         why, line = self.listen((0, "\x00\xff\x1b[2JT=22.5 V=3.30\x00\r\n"))
         self.assertIsNone(why)
         self.assertTrue(line.isprintable(), repr(line))
+
+    # ------------------------------------------------------------ beside the jig
+
+    def test_what_people_type_for_the_air(self):
+        def one(unit, symbol, scale, low, high, usual):
+            ask = {"what": "warmth", "what_zh": "气温", "within": 0.02 * high}
+            return {"name": symbol, "unit": unit, "usual": usual, "range": {"min": low, "max": high}, "ask": ask, "symbol": symbol, "scale": scale}
+
+        warmth, damp = one("celsius", "°C", 1.0, 15.0, 35.0, 25.0), one("percent", "%", 100.0, 0.1, 0.95, 0.45)
+        bench = script.Bench(self.plan, self.station())
+        for a, answers, wanted in (
+            (warmth, ["23.5"], 23.5), (warmth, ["23,5 °C"], 23.5), (warmth, ["23.5C"], 23.5), (warmth, ["２３．５℃"], 23.5),
+            (damp, ["45"], 0.45), (damp, ["45 %"], 0.45), (damp, ["45％"], 0.45),
+            # Outside of what the test holds for, among them degrees of Fahrenheit and a share.
+            (warmth, ["75", "OL", "-5", "24"], 24.0), (damp, ["0.45", "?", "wet", "45"], 0.45),
+            (warmth, [""], None),
+        ):
+            with self.typing(*answers):
+                self.assertEqual(bench.measure_around(a, None), wanted, answers)
+        with self.typing(""):
+            self.assertEqual(bench.measure_around(warmth, 22.0), 22.0)
+
+    def test_a_number_that_depends_on_two_things(self):
+        self.plan.around = [{"usual": 25.0}, {"usual": 0.5}]
+        self.plan.compared = {(0, 0): {"range": {"min": 1.0, "max": 2.0}, "slopes": [0.1, 10.0]}, (0, 1): {"range": {"min": 1.0, "max": 2.0}, "slopes": [0.0, 1.0]}}
+        near, on = self.plan.near(0, 0, [35.0, 0.6])
+        self.assertAlmostEqual(near["min"], 3.0)
+        self.assertAlmostEqual(near["max"], 4.0)
+        self.assertEqual(on, [0, 1])
+        # Without one of the two nobody can tell; the other number does not need it.
+        self.assertIsNone(self.plan.near(0, 0, [None, 0.6]))
+        self.assertEqual(self.plan.near(0, 1, [None, 0.5]), ({"min": 1.0, "max": 2.0}, [1]))
 
     # ------------------------------------------------------------ once more
 
@@ -216,7 +249,7 @@ class Parts(unittest.TestCase):
     # ------------------------------------------------------------ the list
 
     def done(self):
-        test = script.Test(self.plan, None, "1")
+        test = script.Test(self.plan, Line(), "1")
         test.readings = {0: "T=22.5 V=3.30"}
         return test
 

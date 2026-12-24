@@ -1,6 +1,7 @@
 //! The production test: what it does, and which mistakes it finds. "Production
 //! test" in docs/ARCHITECTURE.md says how the numbers in it come about.
 
+mod around;
 mod bad;
 pub mod bench;
 mod choose;
@@ -27,8 +28,9 @@ use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::Firmware;
 
+pub use around::agrees;
 pub use limits::passes;
-pub use sheet::{serial_volts, sheet, tool};
+pub use sheet::{serial_volts, sheet, to_people, tool};
 
 /// Works out the test of a finished board.
 pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &mut Watch) -> Result<TestPlan, Diags> {
@@ -40,7 +42,9 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
     let mut all = candidates(d, &good, &wires, f, relay, &mut notes)?;
     let factors = spread::factors(d);
     notes.extend(spread::taken_for_granted(d));
-    let mut ranges = good::ranges(&good, &factors, &mut all, &mut notes, w)?;
+    let around = around::Surroundings::new(spread::around(&good.design), &factors);
+    let mut found = good::ranges(&good, &around, &mut all, &mut notes, w)?;
+    let ranges = &found.0;
 
     let faults = faults::faults(d, l);
     let cases = cases(d, &faults);
@@ -48,27 +52,35 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
     let mut shop = Shop { p, f, serial: wires.serial, all: &all, faults: &faults, cases, readings };
     let budget = choose::BUDGET - station::time::LOAD - station::time::UNLOAD;
     let quick = good::quick(&all);
-    shop.test(quick, &ranges, &vec![true; shop.cases.len()], w)?;
-    let known = shop.verdicts(quick, &ranges).1;
+    shop.test(quick, ranges, &vec![true; shop.cases.len()], w)?;
+    let known = shop.verdicts(quick, ranges).1;
     let boards: Vec<Vec<usize>> = shop.cases.iter().map(|c| c.faults.clone()).collect();
     let mut choice = choose::in_rounds(&all, known, budget, &boards, |boards| {
-        shop.test(all.len(), &ranges, boards, w)?;
-        Ok::<_, Diags>(shop.verdicts(all.len(), &ranges).1)
+        shop.test(all.len(), ranges, boards, w)?;
+        Ok::<_, Diags>(shop.verdicts(all.len(), ranges).1)
     })?;
 
-    good::extremes(&good, &factors, &all, &mut choice.steps, &mut ranges, &mut notes, w)?;
+    good::extremes(&good, &all, &mut choice.steps, &around, &mut found, &mut notes, w)?;
+    let (ranges, near) = found;
     let (steps, _) = shop.verdicts(all.len(), &ranges);
     for (step, only) in &choice.dropped {
         let text = format!("no time for `{}`, which would find {only} more", all[*step].step.name);
         notes.push(Diag::note("Q006", text));
     }
     let seconds = station::time::LOAD + station::time::UNLOAD + choice.steps.iter().map(|s| all[*s].seconds).sum::<f64>();
-    let mut steps = joined(d, &all, &steps, &choice.steps);
+    let mut compared = Vec::new();
+    let mut steps = joined(d, &all, &steps, &choice.steps, |chosen, place, varies| {
+        let numbers = shop.near(chosen, &near[chosen]).into_iter().zip(&near[chosen]).zip(varies).filter(|(_, varies)| **varies);
+        for (number, ((range, near), _)) in numbers.enumerate() {
+            compared.extend(range.zip(near.as_ref()).map(|(range, near)| around.compared(near, range, place, number)));
+        }
+    });
+    let (around, compared) = around::used(around.all, compared);
     draft::spare(&good, &mut steps)?;
     let used = nets_of(&steps, &wires);
     let probes = probes::some(d, l, &wires.nets, &used, &wires.first);
     notes.extend(probes::both_sides(d, l, &probes));
-    Ok(TestPlan { probes, serial: wires.serial, steps, seconds, notes })
+    Ok(TestPlan { probes, serial: wires.serial, steps, seconds, notes, around, compared })
 }
 
 /// Runs the plan against boards with one fault each.
@@ -76,6 +88,15 @@ pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<
     let good = readings(&Stand::new(p, d, plan.serial, f)?, plan)?;
     if let Some((step, r)) = failure(plan, &good) {
         let text = format!("a good board fails at `{}`: {}", plan.steps[step].name, r.show(&plan.steps[step].action));
+        return Err(Diag::error("Q007", text).into());
+    }
+    let usual: Vec<f64> = plan.around.iter().map(|a| a.usual).collect();
+    if let Some(step) = (0..good.len()).find(|step| !agrees(plan, *step, &good[*step], &usual)) {
+        let text = format!(
+            "a good board does not agree with what is around it at `{}`: {}",
+            plan.steps[step].name,
+            good[step].show(&plan.steps[step].action)
+        );
         return Err(Diag::error("Q007", text).into());
     }
     let faults = faults::faults(d, l);
@@ -141,8 +162,16 @@ fn failure<'r>(plan: &TestPlan, readings: &'r [Reading]) -> Option<(usize, &'r R
     (!passes(&plan.steps[step].action, &readings[step])).then_some((step, &readings[step]))
 }
 
-/// The chosen steps; what can be looked at together is asked in one question.
-fn joined(d: &Design, all: &[Candidate], steps: &[TestAction], chosen: &[usize]) -> Vec<TestStep> {
+/// The chosen steps; what can be looked at together is asked in one question. `line` hears
+/// of each that waits for a line: which one, its place in the plan, and which of the numbers
+/// vary.
+fn joined(
+    d: &Design,
+    all: &[Candidate],
+    steps: &[TestAction],
+    chosen: &[usize],
+    mut line: impl FnMut(usize, usize, &[bool]),
+) -> Vec<TestStep> {
     let mut plan: Vec<TestStep> = Vec::new();
     let mut before: Option<usize> = None;
     for &i in chosen {
@@ -151,6 +180,7 @@ fn joined(d: &Design, all: &[Candidate], steps: &[TestAction], chosen: &[usize])
         let mut step = TestStep { name: all[i].step.name.clone(), action: steps[i].clone() };
         if let (Some(c), TestAction::Expect { text, numbers, .. }) = (&all[i].line, &mut step.action) {
             let varies: Vec<bool> = numbers.iter().map(|r| r.min < r.max).collect();
+            line(i, plan.len(), &varies);
             *text = c.pattern(|k| varies[k]);
             *numbers = numbers.iter().filter(|r| r.min < r.max).copied().collect();
             step.name = format!("says `{text}`");

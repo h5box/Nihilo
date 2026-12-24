@@ -7,6 +7,15 @@ use serde_json::{Value, json};
 /// Version of the format. The script refuses any other.
 const FORMAT: u32 = 1;
 
+/// How people write a unit, and how many of theirs one of ours is.
+pub fn to_people(unit: Unit) -> (&'static str, f64) {
+    match unit {
+        Unit::Celsius => ("°C", 1.0),
+        Unit::Percent => ("%", 100.0),
+        unit => (unit.symbol(), 1.0),
+    }
+}
+
 /// What goes into `test/plan.json`: the plan and everything about the board that
 /// a person at the jig asks for.
 pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage) -> Value {
@@ -24,6 +33,12 @@ pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage) -> Value {
     });
     if let (Value::Object(sheet), Value::Object(plan)) = (&mut sheet, json!(plan)) {
         sheet.extend(plan);
+    }
+    // As people write and read it.
+    for (shown, a) in sheet["around"].as_array_mut().into_iter().flatten().zip(&plan.around) {
+        let (symbol, scale) = to_people(a.unit);
+        shown["symbol"] = json!(symbol);
+        shown["scale"] = json!(scale);
     }
     sheet
 }

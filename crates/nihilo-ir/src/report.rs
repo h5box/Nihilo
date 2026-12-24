@@ -2,7 +2,7 @@
 //! agents read it as JSON. Part, pin and net references are indices into the
 //! [`Design`](crate::Design) the report was made from.
 
-use crate::{Action, Diag, Expectation, NetId, PartId, PinRef, Quantity, Range, Severity, Sourcing, Span};
+use crate::{Action, Ask, Diag, Expectation, NetId, PartId, PinRef, Quantity, Range, Severity, Sourcing, Span, Unit};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -383,6 +383,46 @@ pub struct TestPlan {
     /// What this board does not let the jig do, and what that costs (`Q` codes).
     #[serde(default)]
     pub notes: Vec<Diag>,
+    /// What somebody measures beside the jig before the first board.
+    #[serde(default)]
+    pub around: Vec<Around>,
+    /// Numbers that have to agree with it.
+    #[serde(default)]
+    pub compared: Vec<Compared>,
+}
+
+/// Something about the place where boards are tested that changes what they say.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Around {
+    /// Of the stimulus that stands for it.
+    pub name: String,
+    pub unit: Unit,
+    /// What the test was worked out for, if nobody knows better.
+    pub usual: f64,
+    /// Within this good boards pass.
+    pub range: Range,
+    pub ask: Ask,
+}
+
+/// A number in the text of an `Expect` step that follows what is around the board. Its
+/// range there allows for everything that may be around.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Compared {
+    pub step: usize,
+    /// Index in the `numbers` of that step.
+    pub number: usize,
+    /// Where it has to lie if everything around is as usual.
+    pub range: Range,
+    /// By how much it grows with each of [`TestPlan::around`].
+    pub slopes: Vec<f64>,
+}
+
+impl Compared {
+    /// Where it has to lie with these values around the board.
+    pub fn with(&self, around: &[Around], values: &[f64]) -> Range {
+        let shift: f64 = self.slopes.iter().zip(around).zip(values).map(|((slope, a), v)| slope * (v - a.usual)).sum();
+        Range::new(self.range.min + shift, self.range.max + shift)
+    }
 }
 
 /// Where the jig listens to and talks to the firmware, from `Power` on.

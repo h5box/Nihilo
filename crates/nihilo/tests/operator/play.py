@@ -120,6 +120,8 @@ class Station:
             with open(os.path.join(self.test, "station.json"), "w") as f:
                 json.dump({"instruments": "meters.py"}, f)
         self.process = None
+        # What the operator measures beside the jig; without it a test answers by itself.
+        self.around = ["%g" % (a["usual"] * a["scale"]) for a in self.plan.get("around", [])]
         self.start()
 
     def meters_say(self, *answers):
@@ -180,6 +182,15 @@ class Station:
         shutil.rmtree(self.top)
 
     def read(self, board=None):
+        """The same as `until_it_waits`, past the questions about the air."""
+        text = self.until_it_waits(board)
+        for a, answer in zip(self.plan.get("around", []), self.around or []):
+            if a["ask"]["what" if "en" in self.options else "what_zh"] in text.splitlines()[-1]:
+                self.type(answer)
+                text += self.until_it_waits(board)
+        return text
+
+    def until_it_waits(self, board=None):
         """What the script writes until it waits for an answer or ends. Meanwhile
         `board` hears and speaks."""
         end = time.time() + PATIENCE
@@ -332,7 +343,7 @@ def verdict(text, data, serial, station):
         check("Step %d," % (data["step"] + 1) in text, "%s: it fails at another step" % data["name"], text)
     row = station.rows()[-1]
     check(row[0] == serial and row[2] == ("PASS" if good else "FAIL"), "%s: the list says %s" % (data["name"], row[:4]))
-    readings = [c for c in row[6:] if c != ""]
+    readings = [c for c in row[6 + len(station.plan.get("around", [])):] if c != ""]
     talk = sum(1 for s in station.steps[: len(data["readings"])] if s["action"]["do"] == "send")
     silent = sum(1 for r in data["readings"] if "line" in r and not r["line"])
     check(len(readings) == len(data["readings"]) - talk - silent, "%s: readings are missing in the list: %s" % (data["name"], row))
@@ -397,6 +408,86 @@ def said(folder, boards):
     verdict(follow(station, once, "S2"), once, "S2", station)
     fine = {"name": "says it twice", "step": None, "readings": good[: last + 1] + good[last:]}
     verdict(follow(station, fine, "S3"), fine, "S3", station)
+    station.close()
+
+
+def beside_the_jig(folder, boards):
+    """A sensor is held against a thermometer, if there is one."""
+    good = boards[0]["readings"]
+    with open(os.path.join(folder, "plan.json"), encoding="utf-8") as f:
+        plan = json.load(f)
+    if not plan.get("compared"):
+        return
+    c = plan["compared"][0]
+    step, k = c["step"], next(i for i, slope in enumerate(c["slopes"]) if slope)
+    a = plan["around"][k]
+    line = good[step]["line"]
+
+    def says(value):
+        """The first number of the line is the one that is compared."""
+        check(c["number"] == 0, "the test does not know this plan")
+        return {"line": re.sub(r"-?[0-9]+([.][0-9]+)?", "%d" % value, line, count=1)}
+
+    def board(value, step=None):
+        rest = [says(value) if i == c["step"] else r for i, r in enumerate(good)]
+        return {"name": "says %g" % value, "step": step, "readings": rest if step is None else rest[: step + 1]}
+
+    usual = a["usual"] * a["scale"]
+    what = a["ask"]["what"]
+    for lang, words in (("en", ("not a number", "holds for")), ("zh", ("看不懂", "只适用于"))):
+        station = Station(folder, lang=lang)
+        station.around = None
+        intro = station.read()
+        check(a["ask"]["what" if lang == "en" else "what_zh"] in intro.splitlines()[-1], "nobody is asked", intro)
+        for trash, answer in (("warm", words[0]), ("-300", words[1]), ("999 %s" % a["symbol"], words[1])):
+            station.type(trash)
+            text = station.read()
+            check(answer in text and not NEXT_BOARD.search(text), "it takes `%s`" % trash, text)
+        station.type("%g%s" % (usual, a["symbol"]))
+        check(NEXT_BOARD.search(station.read()), "it does not take the right one", station.screen)
+        station.close()
+
+    station = Station(folder)
+    station.around = None
+    station.read()
+    station.type("%g" % usual)
+    station.read()
+    at = station.plan["around"].index(a) + 5
+    verdict(follow(station, board(usual), "R1"), board(usual), "R1", station)
+    check(station.rows()[0][at] == a["name"] + " around", "the list does not name it: %s" % station.rows()[0])
+    check(station.rows()[-1][at].startswith("%g" % usual), "the list does not tell it: %s" % station.rows()[-1])
+    asked = []
+
+    def answer(text):
+        def meddle(now, screen):
+            if now != step or what not in screen.splitlines()[-1]:
+                return None
+            asked.append(screen)
+            return text
+        return meddle
+
+    # Far off, and the room is as it was.
+    for serial, far in (("R2", 5), ("R3", -5)):
+        text = follow(station, board(usual + far, step), serial, meddle=answer(""))
+        verdict(text, board(usual + far, step), serial, station)
+        check("beside the jig good is" in text, "it does not say why", text)
+    # Not the board has changed but the weather.
+    text = follow(station, board(usual + 5), "R4", meddle=answer("%g" % (usual + 5)))
+    verdict(text, board(usual + 5), "R4", station)
+    check(len(asked) == 3, "it asks %d times" % len(asked))
+    verdict(follow(station, board(usual + 5), "R5"), board(usual + 5), "R5", station)
+    check(station.rows()[-1][at].startswith("%g" % (usual + 5)), "the list has the old one: %s" % station.rows()[-1])
+    station.close()
+
+    # Nobody has a thermometer.
+    station = Station(folder)
+    station.around = None
+    station.read()
+    station.type("")
+    text = station.read()
+    check("Not compared" in text, "it does not say what that means", text)
+    verdict(follow(station, board(usual + 5), "N1"), board(usual + 5), "N1", station)
+    check(station.rows()[-1][at] == "not compared", "the list hides it: %s" % station.rows()[-1])
     station.close()
 
 
@@ -777,7 +868,7 @@ def main():
     good = [b for b in boards if b["step"] is None]
     check(good, "there is no good board")
     tests = [
-        every_board, limits, said, after_the_act, one_way, instruments, words, in_chinese, nonsense, cable, tool, image, restart,
+        every_board, limits, said, beside_the_jig, after_the_act, one_way, instruments, words, in_chinese, nonsense, cable, tool, image, restart,
         once_more, practice, practice_with_any_number,
     ]
     wanted = sys.argv[2:]

@@ -48,6 +48,22 @@ pub fn board(d: &Design, seed: u64, asleep: bool) -> (Design, Room) {
     (board, Room { celsius: random.between(15.0, 35.0), supply: random.between(0.98, 1.02) })
 }
 
+/// What somebody reads who measures what is around this board: thermometers are off by up
+/// to 1 K and what stands beside them has another warmth, together 2 K, and the hygrometers
+/// people have in a room by 5 %, 8 with the warmth.
+pub fn measured(plan: &TestPlan, d: &Design, board: &Design, room: &Room, seed: u64) -> Vec<f64> {
+    let mut random = Random(seed ^ 0x5eed);
+    let mut one = |a: &Around| match a.name.as_str() {
+        "temperature" => room.celsius + random.between(-2.0, 2.0),
+        "humidity" => {
+            let there = d.real_parts().find_map(|(id, _)| board.def(id).stimuli.iter().find(|s| s.name == a.name));
+            there.unwrap().default.value + random.between(-0.08, 0.08)
+        }
+        other => panic!("nobody has written down how people measure `{other}`"),
+    };
+    plan.around.iter().map(&mut one).collect()
+}
+
 /// This value on one piece of many.
 fn piece(d: &Design, part: PartId, e: &Element, param: &str, value: f64, asleep: bool, random: &mut Random) -> f64 {
     // Voltage at which the same current flows, higher or lower by so much.

@@ -1,5 +1,6 @@
 //! Good boards: what they read at each step.
 
+use super::around::{Near, Surroundings};
 use super::bad::resolution;
 use super::bench::{Bench, Reading, Room, Stand};
 use super::draft::Candidate;
@@ -53,22 +54,45 @@ fn unhurried(good: &Stand, all: &[Candidate]) -> Result<Vec<Vec<Reading>>, Diag>
     Ok(read)
 }
 
-/// What good boards read at each candidate, one spread for each number. Steps that
-/// a good board may fail go.
+/// What to do with a good board.
+enum Board {
+    Unhurried,
+    /// A run of the matrix.
+    Run(usize),
+    /// Somewhere in [`Surroundings::places`].
+    Placed(Vec<f64>),
+}
+
+/// For each step and number.
+type Ranges = (Vec<Vec<Spread>>, Vec<Vec<Option<Near>>>);
+
+/// What good boards read at each candidate, one spread for each number, and how it follows
+/// what is around them. Steps that a good board may fail go.
 pub fn ranges(
     good: &Stand,
-    factors: &[Factor],
+    around: &Surroundings,
     all: &mut Vec<Candidate>,
     notes: &mut Vec<Diag>,
     w: &mut Watch,
-) -> Result<Vec<Vec<Spread>>, Diags> {
+) -> Result<Ranges, Diags> {
+    let factors = around.factors;
     let runs = spread::runs(factors.len());
     let steps: Vec<TestAction> = all.iter().map(|c| c.step.action.clone()).collect();
     let quick = quick(all);
     // The slow one takes longest, so it starts first.
-    let boards: Vec<Option<usize>> = std::iter::once(None).chain((0..runs).map(Some)).collect();
-    let one = |board: &Option<usize>| {
-        let Some(board) = *board else { return unhurried(good, all) };
+    let places = around.places();
+    let placed = places.len();
+    let boards: Vec<Board> =
+        std::iter::once(Board::Unhurried).chain(places.into_iter().map(Board::Placed)).chain((0..runs).map(Board::Run)).collect();
+    let one = |board: &Board| {
+        let board = match board {
+            Board::Unhurried => return unhurried(good, all),
+            Board::Placed(place) => {
+                let readings = around.run(good, &steps, place)?;
+                return Ok(readings.into_iter().map(|r| vec![r]).collect());
+            }
+            Board::Run(board) => *board,
+        };
         let edge = |f: usize| if spread::at_high_edge(board, f) { 1.0 } else { 0.0 };
         let readings = run(good, factors, if spread::one_of_few(board, runs) { &steps } else { &steps[..quick] }, edge)?;
         Ok(readings.into_iter().map(|r| vec![r]).collect())
@@ -76,8 +100,11 @@ pub fn ranges(
     let done = w.each(&boards, one, |n, _| (n % 16 == 0).then(|| format!("test plan: {n} of {runs} good boards")))?;
     let mut done = done.into_iter().collect::<Result<Vec<_>, _>>()?.into_iter();
     let slow = done.next().unwrap_or_default();
-    let readings: Vec<Vec<Reading>> = done.map(|board| board.into_iter().flatten().collect()).collect();
+    let mut readings = done.map(|board| board.into_iter().flatten().collect::<Vec<Reading>>());
+    let placed: Vec<Vec<Reading>> = readings.by_ref().take(placed).collect();
+    let readings: Vec<Vec<Reading>> = readings.collect();
     let mut ranges = Vec::new();
+    let mut near = Vec::new();
     let mut kept = Vec::new();
     for (i, c) in all.iter().enumerate() {
         // What comes after a step that goes, goes too.
@@ -119,9 +146,10 @@ pub fn ranges(
         let column = |k: usize, rows: &[Vec<f64>]| rows.iter().map(|x| x[k]).collect::<Vec<_>>();
         let factors = if i < quick { factors.len() } else { 0 };
         let digits = resolution(c);
+        let digit = |k: usize| digits.get(k).copied().unwrap_or(0.0);
         let one = |k: usize| {
             let now = limits::asleep(&good.design, action, limits::spread(action, &column(k, &numbers), factors));
-            limits::at_any_moment(action, now, &column(k, &later), digits.get(k).copied().unwrap_or(0.0))
+            limits::at_any_moment(action, now, &column(k, &later), digit(k))
         };
         let spreads: Vec<Spread> = (0..count).map(one).collect();
         if c.signs.iter().zip(&spreads).any(|((_, sign), s)| !sign.holds(s.low, s.high)) {
@@ -132,11 +160,24 @@ pub fn ranges(
             });
             continue;
         }
+        // What they say in other places, if they say it everywhere.
+        let elsewhere: Option<Vec<Vec<f64>>> =
+            placed.iter().map(|b| limits::numbers(&b[i]).filter(|n| passes(action, &b[i]) && n.len() == count)).collect();
+        let follows = |k: usize| {
+            let elsewhere = elsewhere.as_ref().filter(|_| matches!(action, TestAction::Expect { .. }))?;
+            let edges = |run: &usize| around.values(|f| spread::at_high_edge(*run, f));
+            let boards: Vec<(f64, Vec<f64>)> = column(k, &numbers).into_iter().zip(tried.iter().map(edges)).collect();
+            let near = around.near(&column(k, elsewhere), &boards, digit(k), |v| {
+                limits::at_any_moment(action, limits::spread(action, v, factors), &column(k, &later), digit(k))
+            })?;
+            (near.spread.low.is_finite() && near.spread.high.is_finite()).then_some(near)
+        };
+        near.push((0..count).map(follows).collect());
         ranges.push(spreads);
         kept.push(i);
     }
     *all = only(all, &kept);
-    Ok(ranges)
+    Ok((ranges, near))
 }
 
 /// The first step that somebody has to do something for. From there on the
@@ -171,16 +212,17 @@ fn only(all: &[Candidate], kept: &[usize]) -> Vec<Candidate> {
 /// Steps that one of them fails go, and those that need them.
 pub fn extremes(
     good: &Stand,
-    factors: &[Factor],
     all: &[Candidate],
     chosen: &mut Vec<usize>,
-    ranges: &mut [Vec<Spread>],
+    around: &Surroundings,
+    (ranges, near): &mut Ranges,
     notes: &mut Vec<Diag>,
     w: &mut Watch,
 ) -> Result<(), Diags> {
     let mut boards: Vec<Vec<bool>> = Vec::new();
     let mut add = |step: &usize| {
-        for top in ranges[*step].iter().map(|r| &r.top).filter(|top| !top.is_empty()) {
+        let compared = near[*step].iter().flatten().map(|n| &n.spread);
+        for top in ranges[*step].iter().chain(compared).map(|r| &r.top).filter(|top| !top.is_empty()) {
             let bottom = top.iter().map(|edge| !edge).collect();
             for board in [top.clone(), bottom] {
                 if !boards.contains(&board) {
@@ -200,14 +242,22 @@ pub fn extremes(
     let jobs: Vec<usize> = (0..boards.len()).collect();
     let one = |board: &usize| {
         let edge = |f: usize| if boards[*board][f] { 1.0 } else { 0.0 };
-        run(good, factors, if *board < whole { &actions } else { &actions[..quick] }, edge)
+        run(good, around.factors, if *board < whole { &actions } else { &actions[..quick] }, edge)
     };
     let news = |n: usize, _: &_| n.is_multiple_of(8).then(|| format!("test plan: {n} of {} extreme boards", boards.len()));
     let mut failed: Vec<(usize, Reading)> = Vec::new();
-    for readings in w.each(&jobs, one, news)? {
+    for (board, readings) in w.each(&jobs, one, news)?.into_iter().enumerate() {
+        let values = around.values(|f| boards[board][f]);
         for ((step, action), r) in chosen.iter().zip(&actions).zip(readings?) {
             match limits::numbers(&r).filter(|n| passes(action, &r) && n.len() == ranges[*step].len()) {
-                Some(numbers) => ranges[*step].iter_mut().zip(numbers).for_each(|(range, v)| range.include(v)),
+                Some(numbers) => {
+                    for (n, v) in near[*step].iter_mut().zip(&numbers) {
+                        if let Some(n) = n {
+                            n.spread.include(around.as_usual(n, *v, &values));
+                        }
+                    }
+                    ranges[*step].iter_mut().zip(numbers).for_each(|(range, v)| range.include(v));
+                }
                 None if failed.iter().any(|(known, _)| known == step) => {}
                 None => failed.push((*step, r)),
             }

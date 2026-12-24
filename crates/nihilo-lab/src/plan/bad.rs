@@ -1,5 +1,6 @@
 //! Boards with one mistake each: what they read at each step.
 
+use super::around::Near;
 use super::bench::{Bench, Reading, Room, Stand};
 use super::draft::Candidate;
 use super::faults::{absent, damaged, wiring};
@@ -74,6 +75,16 @@ impl Shop<'_> {
             self.readings[case] = r.unwrap_or_else(|e| vec![Reading::Lost(e.message)]);
         }
         Ok(())
+    }
+
+    /// Limits of the numbers of a step that follow what is around the board, for a place
+    /// where that is as usual.
+    pub fn near(&self, s: usize, near: &[Option<Near>]) -> Vec<Option<Range>> {
+        let others: Vec<Vec<f64>> = self.readings.iter().filter_map(|b| b.get(s)).filter_map(limits::numbers).collect();
+        let good: Vec<Spread> = near.iter().map(|n| n.as_ref().map_or_else(Spread::default, |n| n.spread.clone())).collect();
+        let action = limits::limited(&self.all[s].step.action, &good, &resolution(&self.all[s]), &others);
+        let TestAction::Expect { numbers, .. } = action else { return Vec::new() };
+        numbers.into_iter().zip(near).map(|(range, n)| n.as_ref().map(|_| range)).collect()
     }
 
     /// The first `count` steps with limits between good and faulty boards, and for

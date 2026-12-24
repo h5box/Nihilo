@@ -19,7 +19,7 @@ mod spice;
 use chance::Random;
 use common::*;
 use nihilo_ir::*;
-use nihilo_lab::plan::{bench, passes};
+use nihilo_lab::plan::{agrees, bench, passes};
 use nihilo_lab::{Watch, coverage, sheet, test_plan};
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, build_firmware};
@@ -300,18 +300,56 @@ impl Tested {
                 let mut b = bench::Bench::new(&stand, &board, room).unwrap();
                 steps.iter().map(|s| b.step(&s.action)).collect::<Vec<_>>()
             };
-            [run(still, true), run(live, false)].concat()
+            let (board, room) = chance::board(&stand.design, *seed, false);
+            let around = chance::measured(&self.plan, &self.d, &board, &room, *seed);
+            ([run(still, true), run(live, false)].concat(), around)
         };
         let mut wrong = Vec::new();
-        for (seed, readings) in jobs.iter().zip(watched(|w| w.each(&jobs, one, |_, _| None)).unwrap()) {
-            for (step, r) in self.plan.steps.iter().zip(readings) {
-                if !passes(&step.action, &r) {
+        for (seed, (readings, around)) in jobs.iter().zip(watched(|w| w.each(&jobs, one, |_, _| None)).unwrap()) {
+            for (i, (step, r)) in self.plan.steps.iter().zip(readings).enumerate() {
+                if !passes(&step.action, &r) || !agrees(&self.plan, i, &r, &around) {
                     wrong.push(format!("board {seed} at `{}`: {}", step.name, r.show(&step.action)));
                 }
             }
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
         println!("{boards} good boards pass");
+    }
+
+    /// Whoever measures what is around the board finds a sensor that is as far off as solder
+    /// flux makes it, wherever in the range of the test he works. By itself such a board
+    /// passes, or it would not take a thermometer.
+    fn sensors_tell_the_truth(&self, wanted: &[(&str, f64)]) {
+        let asked: Vec<&str> = self.plan.around.iter().map(|a| a.name.as_str()).collect();
+        assert_eq!(asked, wanted.iter().map(|w| w.0).collect::<Vec<_>>());
+        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, self.f.as_ref()).unwrap();
+        // What a board says while it is `off` by so much, and what somebody measures there.
+        let judge = |at: &[f64], off: &[f64]| {
+            let (mut board, mut room) = (stand.design.clone(), bench::Room::USUAL);
+            for ((a, at), off) in self.plan.around.iter().zip(at).zip(off) {
+                if a.unit == Unit::Celsius {
+                    room.celsius = at + off;
+                    continue;
+                }
+                let own = board.defs.iter_mut().flat_map(|def| &mut def.stimuli).filter(|s| s.name == a.name);
+                own.for_each(|s| s.default.value = at + off);
+            }
+            let mut b = bench::Bench::new(&stand, &board, room).unwrap();
+            let steps = self.plan.steps.iter().enumerate();
+            steps.map(|(i, s)| (b.step(&s.action), i)).filter(|(r, i)| !agrees(&self.plan, *i, r, at)).count()
+        };
+        let none = vec![0.0; wanted.len()];
+        for share in [0.3, 0.5, 0.7] {
+            let at: Vec<f64> = self.plan.around.iter().map(|a| a.range.min + (a.range.max - a.range.min) * share).collect();
+            assert_eq!(judge(&at, &none), 0, "a good board at {at:?}");
+            for (k, (name, far)) in wanted.iter().enumerate() {
+                for off in [-far, *far] {
+                    let mut wrong = none.clone();
+                    wrong[k] = off;
+                    assert!(judge(&at, &wrong) > 0, "at {at:?} nobody notices that `{name}` is {off} off");
+                }
+            }
+        }
     }
 }
 
@@ -351,6 +389,7 @@ fn parts_on_both_sides() {
     t.only_these_escape(&[&filter, &unheard, &spare, &hidden, &beside_the_adapter]);
     t.second_opinion(30);
     t.no_false_alarms(20);
+    t.sensors_tell_the_truth(&[("temperature", 5.0)]);
 }
 
 #[test]
@@ -429,6 +468,13 @@ fn all_tolerances_to_one_side() {
     }
     let left_out = |n: &Diag| n.code == "Q005" && n.message.contains("`says `half ..``") && n.message.contains("too much");
     assert!(t.plan.notes.iter().any(left_out), "{:?}", t.plan.notes);
+}
+
+#[test]
+#[ignore = "takes a minute"]
+fn sentinel_tells_the_truth() {
+    let t = tested("sentinel");
+    t.sensors_tell_the_truth(&[("temperature", 5.0), ("humidity", 0.2)]);
 }
 
 /// The example, as a campaign: `KEEP=<directory> cargo test --release -- --ignored

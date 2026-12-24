@@ -143,6 +143,7 @@ fn sentences_fit_a_small_device() {
         range: None,
         bench: None,
         brief: "light on it, in lux".into(),
+        ask: None,
     };
     let def = open.design.parts[source].def;
     open.design.defs[def].stimuli.push(glow);

@@ -339,8 +339,8 @@ part Sht40 {
     need decoupling VDD 100nF within 3mm
 
     rating { ambient -40C..125C; esd-hbm 2kV }
-    stimulus temperature 25C -40C..125C "air temperature at the sensor"
-    stimulus humidity 45% 0%..100% bench 10%..95% "relative humidity"
+    stimulus temperature 25C -40C..125C "air temperature at the sensor" ask "temperature of the air beside the jig" "治具旁的气温" within 2C
+    stimulus humidity 45% 0%..100% bench 10%..95% "relative humidity" ask "relative humidity of the air beside the jig" "治具旁空气的相对湿度" within 8%
     behavior "sht40.c" { symbol sht40; supply VDD on 1V off 0.9V }   // `off` is not above `on`
     driver "sht40_drv.c" "sht40_drv.h"
 
@@ -459,7 +459,7 @@ model {
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] "what it means"`** is what the world does to the
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] "what it means" [ask "what" "the same in Chinese" within ERROR]`** is what the world does to the
 part, or how one piece differs from the next. Scenarios set it, and the red team turns it to both
 ends of the range. `bench` is what there is where finished boards are tested, for somebody may
 hold a light sensor into the dark at home, but in a factory it lies under a lamp:
@@ -467,6 +467,15 @@ hold a light sensor into the dark at home, but in a factory it lies under a lamp
 anywhere within it. For what one piece differs from the next in that is all that its maker still
 calls good. Without `bench` it is the whole range, or, if a scenario changes the stimulus, only its
 start value (`Q010`).
+
+`ask` is for what is the same for every board on the bench and what a person there can measure:
+the warmth of the air, not the error of one sensor. `test.py` asks for it once, in these words and
+in the unit of the start value, and holds every number that follows it against the answer. Without
+it a thermometer that is 10 K off passes, for some room is that warm. `within` is how far the
+answer may be from what the part gets, for the instruments people have and for what differs
+between them and the jig: more of it saves good boards, less finds sensors that are a little off.
+All parts of a device that ask for the same name share one answer, and all that ask in degrees
+share the warmth of the room.
 
 **`behavior "file.c"`** adds what circuit elements cannot express, written in C
 against `nh_model.h`. **`driver`** lists the C files compiled into every firmware that has
