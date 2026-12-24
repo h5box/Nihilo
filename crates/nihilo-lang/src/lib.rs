@@ -24,7 +24,7 @@ mod scenario;
 mod solid;
 
 pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, brief, describe};
-pub use project::{DeviceSection, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, Manifest, Project, replace_file};
+pub use project::{DeviceSection, FirmwareSection, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, Manifest, Project, replace_file};
 pub use read::{closest, distance};
 pub use registry::{Package, Registry, TESTS, read_file};
 
@@ -32,7 +32,7 @@ use nihilo_ir::{Design, Diag, Diags};
 use std::collections::BTreeMap;
 
 pub struct Compiled {
-    /// Present when elaboration found no error.
+    /// Present when nothing is wrong but the assignment of firmware (C050).
     pub design: Option<Design>,
     /// The parts that carry load, as the source describes them. `nihilo-solid` makes them.
     pub solids: Vec<nihilo_ir::solid::SolidSpec>,
@@ -96,6 +96,9 @@ pub fn compile(project: &Project) -> Compiled {
     }
     if e.diags.has_errors() {
         design = None;
+    }
+    if let Some(d) = &mut design {
+        d.firmware = netlist::firmware(&project.manifest, d, &mut e.diags);
     }
     let mut lock = Lock { packages: e.locked.clone(), pins: BTreeMap::new() };
     if let Some(d) = &design {

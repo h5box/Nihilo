@@ -117,10 +117,11 @@ impl Sim {
     fn node(&self, d: &Design, r: &SimReport, node: usize, n: &NodeReport, out: &mut String) {
         let amps = |a: f64| format_si(rounded(a), Unit::Ampere);
         let _ = writeln!(out, "  supply    {} on average, {} at most", amps(n.supply.avg_amps), amps(n.supply.peak_amps));
-        if let Some(f) = &n.firmware {
+        for f in &n.firmware {
+            let whose = if n.firmware.len() > 1 { format!("{}: ", d.parts[f.chip].path) } else { String::new() };
             let _ = writeln!(
                 out,
-                "  firmware  {} of {} bytes flash, {} of {} bytes RAM ({} of them stack), core busy {:.1} % of the time",
+                "  firmware  {whose}{} of {} bytes flash, {} of {} bytes RAM ({} of them stack), core busy {:.1} % of the time",
                 f.flash_bytes,
                 f.flash_total,
                 f.ram_bytes,

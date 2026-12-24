@@ -527,10 +527,15 @@ usually a different part is needed.
 
 ### C050 - Firmware and microcontroller do not match
 
-A microcontroller without firmware, firmware without a microcontroller, or more than
-one microcontroller in a device. Split the latter into devices and simulate them
-together with `nodes`. An empty microcontroller is a warning until `nihilo fab` is to make a
-package of it, which it refuses.
+A microcontroller without firmware, or firmware without a microcontroller. An empty
+microcontroller is a warning until `nihilo fab` is to make a package of it, which it refuses.
+
+With several controllers `firmware` below `[device]` does not say whose it is: give each its
+own `sources` below `[firmware.<path of the part>]` in `nihilo.toml`. The path must be that of a
+microcontroller, and nobody gets firmware from both places.
+
+The simulator runs one controller per device so far. `check` takes a device with more, but
+`sim` and what needs it (`evolve`, `redteam`, `fab`) refuse it with this code. Until then test each half as a device of its own.
 
 ## Firmware and simulation
 

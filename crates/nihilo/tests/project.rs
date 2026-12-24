@@ -386,6 +386,46 @@ fn no_package_with_an_empty_chip() {
     assert!(!dir.0.join("build/fab").exists());
 }
 
+/// Two controllers, two programs: compiled, checked and explained, but not simulated.
+#[test]
+fn a_program_for_each_controller() {
+    let dir = Dir::new("two-controllers");
+    let chip = |name: &str| {
+        format!(
+            "{name}: Ch32v003\nV3 -- {name}.VDD\nGND -- {name}.VSS\n{name}.PD1 -- tp_{name}: TestPoint\n\
+             {name}.out(lamp) -- r_{name}: Res(1k) -- d_{name}: Led(green) -- GND\n"
+        )
+    };
+    let hardware = format!(
+        "use mcu/ch32v003\nuse passive\nuse led/indicator\nuse connector/header\ndevice Pair {{\nnet V3 3.3V\nnet GND ground\nin: Header4\nin.P1 -- V3\nin.P4 -- GND\n{}{}hub.uart(link) -- radio.uart(host)\n}}\nscenario quiet for 10ms {{ }}\n",
+        chip("hub"),
+        chip("radio")
+    );
+    let program = |name: &str| {
+        format!(
+            "#include \"board.h\"\n#include \"hal.h\"\nstatic const hal_uart line = {name};\nint main(void) {{ hal_pin_write(BOARD_LAMP, RATE); (void)line; }}\n"
+        )
+    };
+    std::fs::create_dir_all(dir.0.join("fw")).unwrap();
+    std::fs::create_dir_all(dir.0.join("hw")).unwrap();
+    let manifest = "[device]\nname = \"pair\"\ndefines = { RATE = \"1\" }\n[firmware.hub]\nsources = [\"fw/hub.c\"]\n\
+                    [firmware.radio]\nsources = [\"fw/radio.c\"]\n";
+    for (file, text) in [
+        ("nihilo.toml", manifest.into()),
+        ("hw/main.nhl", hardware),
+        ("fw/hub.c", program("BOARD_LINK")),
+        ("fw/radio.c", program("BOARD_HOST")),
+    ] {
+        std::fs::write(dir.0.join(file), text).unwrap();
+    }
+    let v = nihilo(&dir.0, &["check"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    let v = nihilo(&dir.0, &["explain", "board.h"]);
+    let text = v["result"]["text"].as_str().unwrap_or_else(|| panic!("{v:#}"));
+    assert!(text.contains("BOARD_LINK") && text.contains("BOARD_HOST") && text.contains("radio"), "{text}");
+    assert_eq!(codes(&nihilo(&dir.0, &["sim"])), ["C050"]);
+}
+
 /// A project whose hardware is this text.
 fn with_hardware(dir: &Dir, text: &str) -> Value {
     std::fs::create_dir_all(dir.0.join("hw")).unwrap();

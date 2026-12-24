@@ -17,8 +17,11 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- One microcontroller per device, and one type of it: the CH32V003. No FPGA, no logic of one's
-  own, no radio, no mains voltage.
+- One type of microcontroller, the CH32V003. A device may have several, each with firmware of its
+  own: `check` takes it and the compiler builds an image for each, but the simulator still runs
+  one per device, so nothing that needs a run (`sim`, `evolve`, `redteam`, `fab`) takes such a
+  device. The steps of its production test are there and have not been played. No FPGA, no
+  logic of one's own, no radio, no mains voltage.
 - Two copper layers on a flat board. No tracks within the enclosure.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.

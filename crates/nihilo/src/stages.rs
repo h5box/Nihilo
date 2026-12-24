@@ -90,12 +90,12 @@ impl Sound {
 }
 
 /// Firmware and simulator. What the compiler warns of goes to `found`.
-pub fn built(s: &Sound, found: &mut Diags) -> Result<(Option<Firmware>, Image), Diags> {
+pub fn built(s: &Sound, found: &mut Diags) -> Result<(Vec<Firmware>, Image), Diags> {
     let firmware = build_firmware(&s.project, &s.design)?;
-    if let Some(f) = &firmware {
+    for f in &firmware {
         found.extend(f.warnings.clone());
     }
-    let image = build_with(&s.project, &s.design, firmware.as_ref())?;
+    let image = build_with(&s.project, &s.design, &firmware)?;
     Ok((firmware, image))
 }
 
@@ -182,7 +182,7 @@ pub fn laid_out(s: &Sound, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, D
         scenarios: Vec::new(),
         notes: Vec::new(),
         search: SearchSpace::default(),
-        firmware: FirmwareSpec::default(),
+        firmware: Vec::new(),
         limits: Limits::default(),
         ..s.design.clone()
     };

@@ -52,7 +52,9 @@ pub fn mcu(d: &Design) -> Result<Option<PartId>, Diag> {
     let mut all = (0..d.parts.len()).filter(is_mcu);
     let first = all.next();
     match all.next() {
-        Some(second) => Err(Diag::error("C050", "only one microcontroller per device is supported").about(&d.parts[second].path)),
+        Some(second) => Err(Diag::error("C050", "the simulator runs one microcontroller per device")
+            .about(&d.parts[second].path)
+            .help("`nihilo check` takes all of them; to simulate, make each half a device of its own")),
         None => Ok(first),
     }
 }
