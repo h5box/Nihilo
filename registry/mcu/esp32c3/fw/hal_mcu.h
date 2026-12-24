@@ -19,6 +19,21 @@
  * hal_half.h: the same two units. While a message goes out they hear nothing, so its echo is
  * never received.
  *
+ * I2C: any two pins, driven by software, never faster than asked for: some 345 kHz for 400. The last
+ * hal_i2c_init() sets the clock for every bus.
+ *
+ * PWM: six outputs on any pins, from 10 Hz to 5 MHz. 0 and 4 share a timer, so do 1 and 5. The duty
+ * is right to 1/4096 up to 9.7 kHz and to frequency / 80 MHz above. A new duty begins with a
+ * period; if another frequency comes with it, one period may have the old duty at the new one.
+ *
+ * Analog inputs: IO0 to IO4, from 0 to 2500 mV and within 35 mV, against the reference in the chip;
+ * hal_adc_mv() says it like that. Above, up to some 2700 mV, nothing is promised. There is no way to
+ * measure the supply: hal_supply_mv() is missing, and hal_adc_read() takes the supply for 3300 mV
+ * sharp. A module that the factory has not calibrated gives HAL_ERANGE, or 0.
+ *
+ * hal_usb.h: the serial port that the chip has by itself; it stays there while the program is reset by the
+ * computer. hal_usb_connected() may take 1.1 ms, for it waits for the next frame.
+ *
  * Reset: the pin EN switches the chip off and on, so hal_reset_reason() calls that
  * HAL_RESET_POWER. HAL_RESET_PIN means that a computer has asked for it through the USB port.
  *
@@ -53,6 +68,7 @@ enum {
     HAL_NO_PIN = 255,
 };
 enum { HAL_UART0, HAL_UART1 };
+enum { HAL_LEDC0, HAL_LEDC1, HAL_LEDC2, HAL_LEDC3 }; /* timers of the PWM */
 
 typedef struct {
     hal_pin sda, scl;
@@ -64,6 +80,10 @@ typedef struct {
 /* One pin that is both, or with a transceiver between two */
 #define HAL_HAS_HALF 1
 typedef hal_uart hal_half;
+#define HAL_HAS_USB 1
+typedef struct {
+    hal_pin dp, dm;
+} hal_usb;
 typedef struct {
     hal_pin pin;
     uint8_t timer, channel;
@@ -73,9 +93,21 @@ typedef struct {
     uint8_t channel;
 } hal_adc;
 
+/* Only here, for hal.h has nothing like it: `handler` is called from an interrupt when the level of
+ * the pin changes that way, until HAL_EDGE_NONE. Changes that follow each other faster than the
+ * handler returns are one. */
+typedef enum { HAL_EDGE_NONE, HAL_EDGE_RISING, HAL_EDGE_FALLING, HAL_EDGE_BOTH } hal_edge;
+void hal_pin_watch(hal_pin pin, hal_edge edge, void (*handler)(void));
+
+/* Millivolts, or HAL_ERANGE. Takes some 20 us, in which interrupts have to wait. */
+int hal_adc_mv(hal_adc in);
+
 #define HAL_PIN(pin) ((hal_pin)HAL_##pin)
 #define HAL_I2C(sda, scl, unit) ((hal_i2c){HAL_##sda, HAL_##scl})
 #define HAL_UART(tx, rx, unit) ((hal_uart){HAL_##tx, HAL_##rx, HAL_##unit})
+#define HAL_PWM(pin, timer, channel, complementary) ((hal_pwm){HAL_##pin, HAL_##timer, channel})
+#define HAL_USBFS(dp, dm, unit) ((hal_usb){HAL_##dp, HAL_##dm})
+#define HAL_ADC(pin, channel) ((hal_adc){HAL_##pin, channel})
 #define HAL_HALF(data, unit) ((hal_half){HAL_##data, HAL_##data, HAL_##unit})
 #define HAL_HALF_OF(port) (port)
 

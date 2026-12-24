@@ -48,6 +48,7 @@ static void clocks_changed(nh_part *p, chip *c) {
     set_clock(p, c, cpu_period(c));
     uart_clock(p, c, 0);
     uart_clock(p, c, 1);
+    ledc_clock(p, c);
     watchdogs_plan(c);
 }
 
@@ -147,6 +148,7 @@ static const char *cause_name(uint32_t cause) {
         [RESET_RWDT] = "RTCWDT_RTC_RST",
         [RESET_MWDT1_CPU] = "TG1WDT_CPU_RST",
         [RESET_SWD] = "SUPER_WDT_RST",
+        [RESET_USB_UART] = "USB_UART_CHIP_RESET",
     };
     return names[cause];
 }
@@ -199,6 +201,8 @@ static void enter_flash(nh_part *p, chip *c) {
 }
 
 static void start_due(nh_part *p, chip *c) {
+    if (c->port.held)
+        return; /* when the computer lets go there is another reset */
     if (c->boot == ROM_BEGINS) {
         /* TRM 7.1: only a chip reset reads the strapping pins. DS table 3-2 wants them to hold
          * their level for 3 ms after EN has risen, so they are read at the end of that. */

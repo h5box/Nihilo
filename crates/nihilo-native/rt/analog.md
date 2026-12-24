@@ -57,7 +57,7 @@ body diode runs from drain to source.
 ```
 target = ramp · (volts + line (vin - volts))
 io     = max(0, min((target - vout)/out_ohms, (vin - dropout_volts - vout)/dropout_ohms, most))
-iin    = io + iq · clamp(vin / 0.5 V, 0, 1)
+iin    = io + iq · clamp(2 vin / 1 V - 1, 0, 1)
 most   = limit                                                  short = 0
        = short + (limit - short) · clamp(vout / volts, 0, 1)    otherwise
 ```
@@ -65,7 +65,8 @@ most   = limit                                                  short = 0
 `short` is the current into a shorted output of a regulator that folds back.
 
 `ramp` rises linearly from 0 to 1 in `soft_start` seconds while enabled and is 0
-otherwise. Enabled means `en_volts = 0` or `ven > en_volts`, with 10 % hysteresis.
+otherwise. Enabled means `ven > en_volts` or, where that is 0, `vin > 1 V`, with 10 %
+hysteresis. Up to 0.5 V no chip conducts, so the 0.2 V of a meter see none.
 Corners are rounded by at most 1 mA; `io` is below 1 µA at `vout ≥ target`. The
 loop itself is ideal: no load-step undershoot beyond `out_ohms`, no thermal
 shutdown.
@@ -74,7 +75,85 @@ shutdown.
 
 **supply** `i = (volts - (vp - vm)) / ohms`, sourcing or sinking.
 
-**load** `i = amps · clamp((vp - vm) / volts_min, 0, 1)`.
+**load** `i = amps · clamp(2 (vp - vm) / volts_min - 1, 0, 1)`: nothing up to half of `volts_min`.
+
+**battery** `i = (u(share) - w - (vp - vm)) / ohms` out of `plus`, with
+
+```
+share = charge - used / coulombs      d used/dt = i
+c1 dw/dt = i - w / r1
+```
+
+`u` goes in straight lines through `v0` to `v100`, and from `v0` at a share of 0 to nothing at
+-0.01. With `charging < 0.5` no current flows into it. While its cluster rests the charge goes on
+falling with the last current, and after 0.1 mV the cluster takes a step again.
+
+**opamp**, **sense** An inner voltage `x` above vee, and behind it the resistance of the output:
+
+```
+dx/dt = 2 pi gbw · (vp - vm + vos) + 2 pi gbw / gain · (r - x)     at most slew either way
+low <= x <= (vcc - vee) - high
+iout  = (x - (vout - vee)) / ohms                                   at most amps either way
+```
+
+`r` is `vref - vee` for a `sense` and half of the supply for an `opamp`. What leaves the output comes
+from vcc, what enters it goes to vee. `iq`, and `ib` into each input, fade out below 1 V as for a load.
+Between two rounds the iteration stops at the first bend on its way.
+
+**npn** Transport model of Gummel and Poon without high injection, over the inner base voltage `u`:
+
+```
+f  = is · (exp((u - ve) / Vt) - 1)          r = is · (exp((u - vc) / Vt) - 1)
+ic = (f - r) · (1 - (u - vc) / vaf) - r/br  ib = f/bf + r/br    u = vb - rb · ib
+```
+
+`ib` is one exponential of `u`, so the omega function solves it in closed form. `rb` is at least
+0.1 ohm. `cbe` and `cbc` go from the outer base. **pnp** is the mirror image.
+
+**bridge** Each switch is its resistance, with a diode beside it that has `vf` at 1 A and the
+resistance of the switch in series. With `on < 0.5` only the diodes are left. The high side is closed for
+the share `duty` around the middle of each period, periods are counted from time 0, and whoever
+closes waits `dead` longer than the other needs to open. New values count from the next period.
+
+In `Fast` a bridge from whose middle a coil or a motor leads on, directly or through resistors,
+does not switch. With `D = duty`, `d = dead · hertz`, current `i` out of the middle and `x`
+between high and low:
+
+```
+high = max(0, D - d)    low = max(0, 1 - D - d)    open = 1 - high - low
+vm   = high · x - (high · ron_high + low · ron_low) · i + open/2 · (e(i - r) + e(i + r))
+e(i) = -rise(i)             i ≥ s · z            the lower diode conducts
+     = x + rise(-i)         i ≤ -s · (1 - z)     the upper one does
+       and straight lines from both to e(0) = z · x
+s    = change of the current within `dead` for the voltage x
+```
+
+`r` is half of the ripple: both switches are open once at its lowest and once at its highest
+point. If the diode takes the current to zero before the next switch closes, the middle floats
+where the coil has no voltage, at the share `z`. The current of the supply follows from the energy: what
+the middle gets and what the resistances lose, `r²/3` for the ripple included.
+
+Bridges on one coil or motor take ripple from each other. They are the arms of a star with `n`
+arms (a coil has two, each with half of it):
+`r = x / (L · hertz) · (g(D,D) - Σ g(D,Dj) / n)` with `g(a,b) = min(a,b)/2 - a·b/2`.
+What the motor induces is left out of that. All of them are taken to have the same `hertz`.
+
+Within a round the current goes no further than to the next bend of `vm(i)`, which falls
+everywhere. Without that two rounds can send each other from one side of a steep piece to the other.
+
+**pmsm** From each terminal to a star point without a connection:
+
+```
+L di/dt = v - v_star - R · i - e        e_n = -(kt / 1.5) · w · sin(poles/2 · angle - n · 120°)
+torque  = -(kt / 1.5) · Σ i_n · sin(poles/2 · angle - n · 120°)
+```
+
+At angle 0 the magnets lie along phase u. Current across them, of amplitude `I`, gives `kt · I`.
+
+**dcmotor** `L di/dt = v - R · i - kt · w`, `torque = kt · i`.
+
+A shaft stands still at 0 until `nh_circuit_turn` says how it goes on. While a motor turns, its
+cluster never rests, and a step is at most 1/16 of an electrical turn.
 
 ## Pins
 
@@ -85,7 +164,7 @@ shutdown.
 - Every digital pin has a conductance `leakage_amps / Vn` to ground, `Vn` being the
   nominal voltage of its supply net, 3.3 V without one. A constant current would pull
   a floating net to kilovolts.
-- `nh_load` is a `load` with `volts_min` 0.5 V between the supply pin and the
+- `nh_load` is a `load` with `volts_min` 1 V between the supply pin and the
   part's ground pin.
 - Protection, of every digital and analog pin of a real part. Pins whose `absolute`
   minimum is below -1 V, such as the gate of a transistor, have none. From below: 2 Ω
@@ -177,7 +256,10 @@ there is an exchange. In a rest
   `band` times the current,
 - a current out of the supplies counts for their peaks when it has lasted 3 µs. What a
   shorter pulse adds may be missing, which is less than what moves the supplies by `band`,
-- a question for the voltage of a supply is answered with what is drawn at that moment.
+- a question for the voltage of a supply is answered with what is drawn at that moment, times
+  what each tap pulls the supplies down. That is found again whenever it tells of another swing
+  than the ends of the windows: a regulator that blocks, or is at its limit, pulls very
+  differently. In no case is the answer further away than the windows allow.
 
 Supplies whose loads come and go so often that they never stand still rest under the same
 condition. Those with inductors, or with protection that conducts between them, do not.
@@ -191,7 +273,7 @@ cause an exchange.
 
 Second-order backward differences with variable step (BDF2). The first step after
 a discontinuity - an output switched, a parameter changed at once - is 1 ps of
-backward Euler and accepted without the error test. Ramps and sines are evaluated
+backward Euler and accepted without the error test, the second at most 10 ps. Ramps and sines are evaluated
 at the end of each step; only where they start and end are discontinuities.
 
 The step follows the error that the formula makes in it. The formula takes the course for
@@ -202,7 +284,8 @@ last three points misses the new one tells how wrong that is. The errors may add
 (`Fast`). Within a step the current of a diode or a transistor may differ from a straight
 line by 2 % (`Exact`) or 4 % (`Fast`), because it can follow a voltage exponentially that
 goes in a straight line itself. Steps are whole picoseconds, and the test never asks for
-less than one.
+less than one. Where one is still too long the step is taken with backward Euler: something that
+is over within less than a picosecond then arrives and does not swing to the other side.
 
 A step ends early where a voltage crosses an input threshold, so that edges are reported
 within 20 ns of the truth or 1 % of the transition time, whichever is larger; and with the
@@ -211,7 +294,8 @@ One of more than 10 ns also ends where protection starts or stops to conduct, be
 no parabola goes round such a corner. The rule for diodes and transistors, too, is for
 steps of more than 10 ns.
 
-Newton iterates until every node moves by less than 10 µV; a step that does not
+Newton iterates until every node moves by less than 10 µV, and every sixth time goes half the
+way, so that no two points can send it to each other for ever; a step that does not
 converge in 20 iterations is halved. If it still fails at 1 ps the run stops with
 a diagnostic that names the net. Results are never silently wrong.
 
@@ -234,7 +318,8 @@ within 1 %; a test checks that.
 sees them, i.e. the first pin for which `PinKind::has_input()` holds. `rise` and `fall`:
 the slowest complete transition between 30 and 70 % of `Vn` of that pin. `lowest_high`
 and `highest_low`: extremes of the voltage at the moment a level ends, i.e. just before
-the net starts to leave it. These four count only while the supply of that pin has at
+the net starts to leave it. A net that turns back before it has gone a quarter of the way
+between `vil` and `vih` has not come to another level. These four count only while the supply of that pin has at
 least 90 % of its nominal voltage: on its way up or down a supply takes its signals along.
 For supply nets `settled_*`: extremes since the net first stayed within 5 % of its nominal
 voltage for 1 ms.
@@ -258,9 +343,32 @@ what flows, may be missing or be too much. Power is heat: what elements, output 
 pulls, protection and loads of the part dissipate, not what they store or pass on.
 
 **Supply.** Sum over all `supply` elements of harness parts and every injected `Source`,
-counted positive when they deliver.
+counted positive when they deliver. `peak_at` is the end of the step in which the last peak
+showed that was more than 0.1 % higher than the one before.
 
 Peak currents and powers, `clamp_amps` excepted, are taken after a first-order
 low-pass of 1 µs: no rating is about the picosecond in which a contact discharges a
 few picofarads. A peak may be told up to 0.2 % too low: what cannot exceed the last one by
 more than that is not looked at.
+
+## Known limits
+
+All of these were seen in circuits put together at random, whose values no device has.
+`NIHILO_SEEDS=a..b` runs them in `tests/circuit_rules.rs` and `tests/circuit_referee.rs`.
+
+- After a jump a voltage whose time constant is 1 ps or less may go about 2 % too far: 5 V
+  through 1 mΩ into 200 pF shows 5.13 V. Nothing in the circuit is that fast, only its first
+  step (seed 3066).
+- When a supply net falls by volts within 1 ps, a signal is compared with a supply that has
+  already gone. The voltage above the supply and the current through the protection come out
+  too high (seeds 5306 and 5309).
+- `Fast` may be off by a tenth and more in the charge through an inductor where that is only
+  nanocoulombs (seeds 77, 1032 and 5695).
+- A load of 95 A on a supply that cannot deliver it may end the run with the diagnostic that
+  there is no solution (seed 8268).
+- What may be missing from a supply net is reckoned by all its capacitance, also by that
+  behind a series resistance. A net with nothing but such a capacitor, tied by nanofarads to a
+  signal that is pulled hard, stays where it was for a nanosecond and then falls by volts at
+  once (seed 5823, `Exact`). With a ceramic capacitor at the net this does not happen.
+- Seed 5627 takes minutes in `Exact`, and in `Fast` its supply settles elsewhere than that of
+  the referee.

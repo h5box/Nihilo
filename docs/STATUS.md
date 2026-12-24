@@ -86,6 +86,20 @@ base that moves cannot be said.
 
 **Circuit.** The equations are in `crates/nihilo-native/rt/analog.md`.
 
+- A `battery` neither warms nor ages, and its voltage does not depend on which way it was charged. An
+  `opamp` or `sense` has one pole, no noise and no limit to its input voltage; without a supply its
+  output is held at vee by its resistance. An `npn` or `pnp` has constant capacitances, no storage
+  time and the same currents at every temperature.
+- No resistance is below 10 µΩ, and none before the base of a transistor below 0.1 Ω: smaller values
+  count as these.
+- A `bridge` has no switching losses: none from its edges, from the charge of its transistors or
+  from the recovery of its diodes. Without `--exact` a bridge with a coil or a motor behind it does
+  not switch at all but has the mean voltage and heat of a period; then the coil and the motor
+  lack the heat of the ripple, and nothing shows its peaks. A converter and a servo
+  drive agree with switches in ngspice within 2 % in current and 5 % in heat; without a load the
+  heat of the converter, 36 mW, comes out a tenth too high.
+- A `pmsm` induces sines, has the same inductance in every direction and does not saturate; no
+  motor has cogging, friction or losses in its iron. Nothing turns its shaft yet: it stands still.
 - Tracks are ideal while the device runs: no resistance, no inductance, no reflections, no
   coupling from one to the next. Each pin adds 2 pF for its share of the trace.
 - A cable has resistance but no inductance. The moment of plugging in shows as several
@@ -163,9 +177,20 @@ SoftUART does just that, so here it sends only its first byte; whether the chip 
 
 **ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a
 chip. The radio is not there. The model has the core at 80 MHz or less, interrupts, both UARTs, the
-system timer, watchdogs, pins and resets; every other unit and register it refuses with a message:
-160 MHz, ADC, PWM, I2C, SPI, DMA, RMT, CAN, USB, sleep modes, the timers of the timer groups, code in
-the RAM, writing flash, user mode, drive strengths of the outputs, a reset of the core alone. That
+system timer, watchdogs, pins, the PWM, single conversions of ADC1, the USB serial port and resets; every
+other unit and register it refuses with a message: 160 MHz, the I2C unit, SPI, DMA, RMT, CAN, JTAG and
+downloads over USB, the greeting of the ROM there, sleep modes, the
+timers of the timer groups, code in the RAM, writing flash, user mode, drive strengths of the outputs, a
+reset of the core alone; of the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of
+the ADC its second converter, series of conversions, thresholds and attenuations other than 12 dB. The
+calibration of the ADC is not in the manual: places in the eFuses, analog registers and the curve are
+those of Espressif's ESP-IDF, and model and driver share them, so a misreading of that source would not
+show. A source too weak for the sampling time is not noticed. The chip cannot measure its supply, so
+`hal_supply_mv()` is missing and `hal_adc_read()` takes it for 3.3 V. The USB port has been tried with
+`world/computer` alone, which is written after the standard but is ours too; what the chip says about itself is
+compared with a listing from a real one. The computer knows no hubs and no suspend, and leaves a device alone
+after three attempts, until it is plugged in again. A board that leads the wires straight to a socket does not
+pass `fab`: they need a spark clamp of low capacitance, and there is no package of one yet. That
 `hal_half_write()` lets go of the wire within 2 us holds as long as no interrupt comes in between. The
 times are more approximate than those of other chips: Espressif publishes no table of instructions,
 and what it costs to fill the cache from the flash is left out, so the program is slower at its first
@@ -173,8 +198,8 @@ pass on the real chip. The device starts by direct boot, which the manual descri
 no update over the air, no encrypted flash. The brown-out detector is not set up; below 2.7 V the model
 is off, the true chip may do anything between 3.0 V and there.
 
-**HAL.** On the CH32V003 I2C is made in software and runs at 271 to 289 kHz where 400 are asked for, and at 80 to
-87 kHz for 100. The times of the bus are kept. Pulses for addressable lamps are timed by timer
+**HAL.** I2C is made in software. On the CH32V003 it runs at 271 to 289 kHz where 400 are asked for, and at
+80 to 87 kHz for 100; on the ESP32-C3 at some 345 kHz for 400. The times of the bus are kept. Pulses for addressable lamps are timed by timer
 and DMA. That interrupts of up to 52 us do not spoil a frame rests on the assumed cost of
 instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` returns
 `HAL_ELATE`. No lamp has been driven by a real chip.
@@ -246,7 +271,8 @@ What it does not do:
   no attacks yet.
 - One thing at a time, to a device with nominal values. Devices at the edges of their
   tolerance have to work, but nobody strikes them as well.
-- Cables have resistance and no inductance. What rings when a live cable is plugged in has to be
+- Cables have resistance and no inductance. The peak of the supply current, when a cable is
+  plugged in, is higher than in life. What rings when a live cable is plugged in has to be
   taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice. With 5.5 V
   and capacitors at the unlucky ends of their tolerance its regulator may still see 6.7 V for a
   moment, 0.2 V more than it stands. What pulses its damping resistor stands is not verified.
@@ -364,7 +390,7 @@ end of the document about the joint in the repository of Nihilo.
 - It has been opened in Chromium only, in windows as small as a phone's too. No one has tried
   Firefox, Safari or a real phone.
 - The light of a lamp is estimated from its voltage at that moment. The current out of the supply
-  is told as an average and a peak, not over time.
+  is told as an average and a peak with its time, not over time.
 
 ## Numbers nobody has published
 
@@ -374,7 +400,7 @@ the package.
 | part | assumed |
 |---|---|
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
-| ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
+| ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
 | SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |

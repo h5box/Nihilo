@@ -127,14 +127,21 @@ fn scenarios(d: &Design, r: &Results, s: &mut String) {
             let _ = writeln!(s, "| {} | `{text}` | {seen} |", run.scenario);
         }
     }
-    let supply = r.runs.iter().flat_map(|r| &r.nodes).map(|n| n.supply);
-    let (average, peak) = supply.fold((0.0f64, 0.0f64), |(a, p), x| (a.max(x.avg_amps), p.max(x.peak_amps)));
-    let _ = writeln!(
-        s,
-        "\nSupply current: {} on average in the hungriest scenario, {} at most.",
-        si(average, Unit::Ampere),
-        si(peak, Unit::Ampere)
-    );
+    let supply = || r.runs.iter().flat_map(|r| r.nodes.iter().map(|n| (r.scenario.as_str(), n.supply)));
+    let average = supply().map(|(_, x)| x.avg_amps).fold(0.0, f64::max);
+    // Of several the first.
+    let most = supply().reduce(|a, b| if b.1.peak_amps > a.1.peak_amps { b } else { a });
+    if let Some((scenario, x)) = most {
+        let _ = writeln!(
+            s,
+            "\nSupply current: {} on average in the hungriest scenario, {} at most, over 1us, at {} of `{scenario}`. \
+             Such a peak when a supply comes on charges the capacitors. The inductance of a real cable is not counted \
+             and keeps it lower.",
+            si(average, Unit::Ampere),
+            si(x.peak_amps, Unit::Ampere),
+            si(x.peak_at, Unit::Second)
+        );
+    }
     for chip in d.mcus() {
         let used = r.runs.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.firmware).filter(|f| f.chip == chip);
         let Some(f) = used.max_by_key(|f| f.ram_bytes) else { continue };
@@ -370,7 +377,7 @@ mod tests {
         let said = |at| LogLine { at, part: "host".into(), text: "VBUS is at 2.0 V before the source switches on".into(), fault: false };
         let node = NodeReport {
             log: vec![said(0.155), said(1.7)],
-            supply: SupplyUse { avg_amps: 0.0213, peak_amps: 0.18, joules: 0.27, ..SupplyUse::default() },
+            supply: SupplyUse { avg_amps: 0.0213, peak_amps: 0.18, peak_at: 0.155, joules: 0.27, ..SupplyUse::default() },
             firmware: vec![FirmwareUse { flash_bytes: 9123, flash_total: 16384, ram_bytes: 811, ram_total: 2048, ..Default::default() }],
             ..NodeReport::default()
         };
@@ -517,6 +524,7 @@ mod tests {
             "| boot | `volts V3V3 3.2V..3.4V from 400ms` | 3.297V..3.303V |",
             "| boot | `term \"T \\| RH\"` | after 1.2s |",
             "- host: VBUS is at 2.0 V before the source switches on (boot, too-hot)\n",
+            "\nSupply current: 21.3mA on average in the hungriest scenario, 180mA at most, over 1us, at 155ms of `boot`. Such",
             "| esd | 1 | recovered | recovered |",
             "Steady state with 50 C around the device: 54 C air inside, 58 C at the hottest spot of the board.",
             "| usb.ldo | 43mW | 55 C | 69 C | 125 C |",

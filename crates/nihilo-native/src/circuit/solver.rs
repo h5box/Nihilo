@@ -2,7 +2,7 @@
 //! out element by element in the order of elimination, so nothing is looked up
 //! and nothing that is zero is computed.
 
-use super::plan::{Cluster, MeterKind, NodeId, PlacedElement, Plan, TieKind, WatchKind};
+use super::plan::{Cluster, MeterKind, NodeId, PlacedElement, Plan, TieKind, WatchKind, currents};
 use nihilo_ir::ElementKind;
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -16,6 +16,11 @@ pub fn card_size(kind: ElementKind) -> usize {
         Capacitor => 3,
         Diode | Ldo => 10,
         Nmos | Pmos => 12,
+        Bridge => 20,
+        Dcmotor => 3,
+        Pmsm => 5,
+        Opamp | Sense | Battery => 12,
+        Npn | Pnp => 7,
     }
 }
 
@@ -220,7 +225,7 @@ impl Writer<'_, '_> {
             self.element(i, e, card, store, coil);
             card += card_size(e.kind);
             store += (e.kind == ElementKind::Capacitor) as usize;
-            coil += (e.kind == ElementKind::Inductor) as usize;
+            coil += currents(e.kind);
         }
         for (i, t) in plan.ties[c.ties.clone()].iter().enumerate() {
             let (a, b) = (self.end(t.from), self.end(t.to));
@@ -355,6 +360,93 @@ impl Writer<'_, '_> {
                 self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * d{i}"));
             }
             Nmos | Pmos => self.transistor(i, e, &ends, &typed("fet")),
+            Bridge => {
+                self.out += &typed("leg");
+                let low = ends[2];
+                let guess = self.choke_amps(e);
+                let _ = writeln!(self.declare, "nh_twin p{i};\nnh_tread z{i} = {{{guess}, {{0, 0, 0}}, -1}};");
+                let _ = writeln!(self.evaluate, "p{i} = nh_switch(e{i}, {}, {}, &z{i});", across(a, low), across(b, low));
+                self.pieces.push(format!("nh_leg_zone(e{i}, {}, {}, &z{i}) == z{i}.zone", across(a, low), across(b, low)));
+                self.bent.plane(a, b, (a, b, low), &format!("p{i}.high"));
+                self.bent.plane(low, b, (a, b, low), &format!("p{i}.low"));
+                let _ = write!(
+                    self.finish,
+                    "const double d{i} = {};\nconst double o{i} = {};\n\
+                     const double i{i} = p{i}.high.g1 * d{i} + p{i}.high.g2 * o{i} + p{i}.high.k;\n\
+                     const double j{i} = p{i}.low.g1 * d{i} + p{i}.low.g2 * o{i} + p{i}.low.k;\n",
+                    across(a, low),
+                    across(b, low)
+                );
+                self.flow(e, 0, 1, &format!("i{i}"));
+                self.flow(e, 2, 1, &format!("j{i}"));
+                self.stress(i, e, &format!("(i{i} + j{i})"), &format!("d{i}"));
+                self.measure(MeterKind::Heat(e.part), true, &format!("(i{i} * (d{i} - o{i}) - j{i} * o{i})"));
+            }
+            Dcmotor => {
+                self.out += &typed("rotor");
+                let _ = writeln!(self.out, "const double g{i} = 1 / (e{i}->henries * s->rate + e{i}->ohms);");
+                let _ = writeln!(self.out, "const double k{i} = g{i} * (e{i}->henries * s->past[{coil}] - e{i}->volts);");
+                self.straight.line(a, b, &format!("g{i}"), Some(&format!("k{i}")));
+                let _ = write!(self.finish, "const double d{i} = {};\nconst double i{i} = g{i} * d{i} + k{i};\n", across(a, b));
+                let _ = writeln!(self.finish, "s->y[{coil}] = i{i};");
+                self.flow(e, 0, 1, &format!("i{i}"));
+                self.stress(i, e, &format!("i{i}"), &format!("d{i}"));
+                self.measure(MeterKind::Heat(e.part), true, &format!("e{i}->ohms * i{i} * i{i}"));
+            }
+            Pmsm => {
+                // The star point lies at the mean of the terminals, because neither the currents
+                // nor what turning induces have a sum. So each pair of terminals sees a third.
+                self.out += &typed("star");
+                let _ = writeln!(self.out, "const double g{i} = 1 / (e{i}->henries * s->rate + e{i}->ohms);");
+                let _ = writeln!(self.out, "const double t{i} = g{i} / 3;");
+                for (n, x) in ends.iter().enumerate() {
+                    let _ =
+                        writeln!(self.out, "const double k{i}_{n} = g{i} * (e{i}->henries * s->past[{}] - e{i}->volts[{n}]);", coil + n);
+                    self.straight.constant(*x, true, &format!("k{i}_{n}"));
+                    self.straight.line(*x, ends[(n + 1) % 3], &format!("t{i}"), None);
+                }
+                let _ = writeln!(self.finish, "const double n{i} = ({} + {} + {}) / 3;", volts(ends[0]), volts(ends[1]), volts(ends[2]));
+                for (n, x) in ends.iter().enumerate() {
+                    let _ = writeln!(self.finish, "const double i{i}_{n} = g{i} * ({} - n{i}) + k{i}_{n};", volts(*x));
+                    let _ = writeln!(self.finish, "s->y[{}] = i{i}_{n};", coil + n);
+                    let amps = format!("i{i}_{n}");
+                    self.measure(MeterKind::Draw(e.nodes[n]), true, &amps);
+                    if self.plan.is_supply_terminal(e, n) {
+                        self.measure(MeterKind::Amps(e.part), true, &amps);
+                    }
+                }
+                let _ = writeln!(self.finish, "const double q{i} = i{i}_0 * i{i}_0 + i{i}_1 * i{i}_1 + i{i}_2 * i{i}_2;");
+                self.stress(i, e, &format!("sqrt(q{i} * 2 / 3)"), &format!("({})", across(a, b)));
+                self.measure(MeterKind::Heat(e.part), true, &format!("e{i}->ohms * q{i}"));
+            }
+            Battery => {
+                self.out += &typed("cell");
+                let (slow, used) = (coil, coil + 1);
+                let _ = write!(
+                    self.out,
+                    "const nh_line h{i} = nh_hold(e{i}, s->y[{used}]);\n\
+                     const double z{i} = e{i}->r1 / (1 + e{i}->r1 * e{i}->c1 * s->rate);\n\
+                     const double g{i} = 1 / (e{i}->ohms + z{i} + h{i}.g / s->rate);\n\
+                     const nh_line n{i} = {{g{i}, g{i} * (z{i} * e{i}->c1 * s->past[{slow}] + h{i}.g * s->past[{used}] / s->rate - h{i}.k)}};\n"
+                );
+                let _ = writeln!(self.declare, "nh_line l{i};\nint x{i};");
+                let _ = writeln!(self.evaluate, "x{i} = nh_blocks(e{i}, n{i}, {});\nl{i} = x{i} ? (nh_line){{0, 0}} : n{i};", across(a, b));
+                self.pieces.push(format!("nh_blocks(e{i}, n{i}, {}) == x{i}", across(a, b)));
+                self.bent.line(a, b, &format!("l{i}.g"), Some(&format!("l{i}.k")));
+                let _ = write!(
+                    self.finish,
+                    "const double d{i} = {};\nconst double i{i} = l{i}.g * d{i} + l{i}.k;\n\
+                     const double w{i} = z{i} * (e{i}->c1 * s->past[{slow}] - i{i});\n\
+                     s->y[{slow}] = w{i};\ns->y[{used}] = (s->past[{used}] - i{i}) / s->rate;\n",
+                    across(a, b)
+                );
+                self.flow(e, 0, 1, &format!("i{i}"));
+                self.stress(i, e, &format!("i{i}"), &format!("d{i}"));
+                let heat = format!("(e{i}->ohms * i{i} * i{i} + (e{i}->r1 > 0 ? w{i} * w{i} / e{i}->r1 : 0))");
+                self.measure(MeterKind::Heat(e.part), true, &heat);
+            }
+            Opamp | Sense => self.amplifier(i, e, &ends, coil, &typed("amp")),
+            Npn | Pnp => self.bipolar(i, e, &ends, &typed("bjt")),
             Ldo => {
                 self.out += &typed("ldo");
                 let gnd = ends[2];
@@ -378,6 +470,72 @@ impl Writer<'_, '_> {
                 self.stress(i, e, &format!("i{i}"), &format!("(d{i} - o{i})"));
                 self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * (d{i} - o{i}) + j{i} * d{i}"));
             }
+        }
+    }
+
+    fn amplifier(&mut self, i: usize, e: &PlacedElement, ends: &[End], coil: usize, typed: &str) {
+        self.out += typed;
+        let (plus, minus, out) = (ends[0], ends[1], ends[2]);
+        let supply = ends.len() - 2;
+        let (vcc, vee) = (ends[supply], ends[supply + 1]);
+        let refers = if e.kind == ElementKind::Sense { ends[3] } else { vee };
+        let v = |s: &str| format!("(const double[4]){{{s}}}");
+        let here = v(&format!("{}, {}, {}, {}", across(plus, minus), across(vcc, vee), across(out, vee), across(refers, vee)));
+        let _ = write!(self.declare, "nh_push p{i};\nnh_stand z{i} = {{.zone = -1}};\n");
+        let _ = writeln!(self.evaluate, "p{i} = nh_push_on(e{i}, s->rate, s->past[{coil}], {here}, &z{i});");
+        self.pieces.push(format!("nh_amp_zone(e{i}, s->rate, s->past[{coil}], {here}) == z{i}.zone"));
+        for (rail, name) in [(vcc, "up"), (vee, "down")] {
+            for (row, leaves) in [(rail, true), (out, false)] {
+                let g = |n: usize| format!("p{i}.{name}.g[{n}]");
+                for (of, n) in [(plus, 0), (vcc, 1), (out, 2), (refers, 3)] {
+                    self.bent.depends(row, of, leaves, &g(n));
+                }
+                self.bent.depends(row, minus, !leaves, &g(0));
+                self.bent.depends(row, vee, !leaves, &format!("({} + {} + {})", g(1), g(2), g(3)));
+                self.bent.constant(row, leaves, &format!("p{i}.{name}.k"));
+            }
+        }
+        let _ = write!(
+            self.finish,
+            "const double *const a{i} = {here};\ns->y[{coil}] = nh_total(&p{i}.inner, a{i});\n\
+             const double i{i} = nh_total(&p{i}.up, a{i}), j{i} = nh_total(&p{i}.down, a{i});\n"
+        );
+        self.flow(e, supply, 2, &format!("i{i}"));
+        self.flow(e, supply + 1, 2, &format!("j{i}"));
+        self.stress(i, e, &format!("(i{i} + j{i})"), &format!("a{i}[2]"));
+        self.measure(MeterKind::Heat(e.part), true, &format!("(i{i} * (a{i}[1] - a{i}[2]) - j{i} * a{i}[2])"));
+        // What it takes for itself, and its inputs, as long as there is some voltage for that.
+        let quiet = [
+            ("iq", supply, supply + 1),
+            ("sinks", 0, supply + 1),
+            ("sinks", 1, supply + 1),
+            ("sources", supply, 0),
+            ("sources", supply, 1),
+        ];
+        for (n, (amps, from, to)) in quiet.into_iter().enumerate() {
+            let (x, y) = (ends[from], ends[to]);
+            let _ = write!(self.declare, "nh_line l{i}_{n};\nint y{i}_{n} = -1;\n");
+            let _ = writeln!(self.evaluate, "l{i}_{n} = nh_fade(e{i}->{amps}, 1 / NH_IQ_VOLTS, {}, &y{i}_{n});", across(x, y));
+            self.pieces.push(format!("nh_sink_zone(1 / NH_IQ_VOLTS, {}) == y{i}_{n}", across(x, y)));
+            self.bent.line(x, y, &format!("l{i}_{n}.g"), Some(&format!("l{i}_{n}.k")));
+            let _ = writeln!(self.finish, "const double i{i}_{n} = l{i}_{n}.g * {} + l{i}_{n}.k;", drop(x, y));
+            self.flow(e, from, to, &format!("i{i}_{n}"));
+            self.measure(MeterKind::Heat(e.part), true, &format!("i{i}_{n} * {}", drop(x, y)));
+        }
+    }
+
+    /// The forecast of the current that leaves the middle of a bridge through its coil or motor.
+    fn choke_amps(&self, e: &PlacedElement) -> String {
+        let c = self.this();
+        let Some(place) = e.choke.and_then(|x| c.coils.iter().position(|i| *i == x)) else { return "0".into() };
+        let first = c.nodes.len() + place;
+        let choke = &self.plan.elements[e.choke.unwrap()];
+        match (choke.kind, choke.nodes.iter().position(|n| *n == e.nodes[1])) {
+            (ElementKind::Pmsm, Some(phase)) => format!("s->y[{}]", first + phase),
+            (ElementKind::Inductor | ElementKind::Dcmotor, Some(0)) => format!("s->y[{first}]"),
+            (ElementKind::Inductor | ElementKind::Dcmotor, Some(1)) => format!("-s->y[{first}]"),
+            // Behind a resistor. The first round finds out.
+            _ => "0".into(),
         }
     }
 
@@ -418,6 +576,37 @@ impl Writer<'_, '_> {
         }
         self.stress(i, e, &through, &format!("d{i}"));
         self.measure(MeterKind::Heat(e.part), true, &format!("{through} * d{i}"));
+    }
+
+    fn bipolar(&mut self, i: usize, e: &PlacedElement, ends: &[End], typed: &str) {
+        let (c, b, m) = (ends[0], ends[1], ends[2]);
+        self.out += typed;
+        for (x, y, name) in [(b, m, "cbe"), (b, c, "cbc")] {
+            self.capacitance(x, y, &format!("{i}{}", &name[1..]), &format!("e{i}->{name}"));
+        }
+        let _ = writeln!(self.declare, "nh_two p{i};");
+        // A pnp transistor is the mirror image: its currents leave the emitter.
+        let n = e.kind == ElementKind::Npn;
+        let (base, collector) = if n { (across(b, m), across(c, m)) } else { (across(m, b), across(m, c)) };
+        let _ = writeln!(self.evaluate, "p{i} = nh_transport(e{i}, {base}, {collector});");
+        for (from, name) in [(c, "c"), (b, "b")] {
+            if n {
+                self.bent.plane(from, m, (b, c, m), &format!("p{i}.{name}"));
+            } else {
+                self.bent.mirrored_plane(m, from, (b, c, m), &format!("p{i}.{name}"));
+            }
+        }
+        let _ = write!(self.finish, "const double o{i} = {base};\nconst double d{i} = {collector};\n");
+        for (terminal, current, name) in [(0, "i", "c"), (1, "j", "b")] {
+            let _ = writeln!(self.finish, "const double {current}{i} = p{i}.{name}.g1 * o{i} + p{i}.{name}.g2 * d{i} + p{i}.{name}.k;");
+            let (from, to) = if n { (terminal, 2) } else { (2, terminal) };
+            self.flow(e, from, to, &format!("{current}{i}"));
+        }
+        for (x, y, name) in [(1, 2, "be"), (1, 0, "bc")] {
+            self.flow(e, x, y, &format!("(g{i}{name} * {} + k{i}{name})", drop(ends[x], ends[y])));
+        }
+        self.stress(i, e, &format!("i{i}"), &format!("d{i}"));
+        self.measure(MeterKind::Heat(e.part), true, &format!("(i{i} * d{i} + j{i} * o{i})"));
     }
 
     fn write(mut self) -> String {
@@ -518,8 +707,9 @@ impl Writer<'_, '_> {
         for i in linear + 1..n {
             let _ = writeln!(out, "moved = fabs(w{i} - v{i}) > moved ? fabs(w{i} - v{i}) : moved;");
         }
+        *out += "const double way = round % NH_PATIENCE ? 1 : 0.5;\n";
         for i in linear..n {
-            let _ = writeln!(out, "v{i} = w{i};");
+            let _ = writeln!(out, "v{i} = way == 1 ? w{i} : (v{i} + w{i}) / 2;");
         }
         let mut near = vec!["moved < NH_NEAR".to_string()];
         near.append(&mut self.pieces);
@@ -527,7 +717,7 @@ impl Writer<'_, '_> {
         if let Some(constant) = &self.constant {
             done.push(format!("({} && moved < 1e9)", constant.join(" && ")));
         }
-        let _ = write!(out, "if ({}) {{\n{answers}break;\n}}\n", done.join(" || "));
+        let _ = write!(out, "if (way == 1 && ({})) {{\n{answers}break;\n}}\n", done.join(" || "));
         *out += "if (round == NH_ROUNDS)\nreturn 0;\n";
         *out += &self.refine();
         *out += "}\n";

@@ -1,0 +1,5 @@
+[device]
+name = "esp32c3-usb"
+version = "0.1.0"
+hardware = "main.nhl"
+firmware = ["main.c"]

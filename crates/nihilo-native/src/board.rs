@@ -147,6 +147,7 @@ fn wire(i: Interface) -> Option<(&'static str, &'static [&'static str])> {
         "rs485" => ("NH_RS485", &["a", "b"]),
         "can" => ("NH_CAN", &["tx", "rx"]),
         "canbus" => ("NH_CANBUS", &["h", "l"]),
+        "usbfs" => ("NH_USBFS", &["dp", "dm"]),
         "spi" => ("NH_SPI", &["sck", "mosi", "miso", "cs"]),
         _ => return None,
     })

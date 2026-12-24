@@ -49,40 +49,56 @@ part Esp32c3Mini1 {
     // IO19). It is never assigned automatically, for an LED there would keep the device from starting.
     need access IO9
 
-    // The matrix leads both units to every pin; these are pairs that lie side by side.
+    // The matrix leads every signal to every pin. Pins with a duty at the start or an analog input
+    // come last, but the first serial port is where the ROM has its own.
+    function out pin { map { pin IO10 IO3 IO4 IO5 IO6 IO7 IO1 IO0 IO18 IO19 IO8 IO2 IO20 IO21 } }
+    function in pin { map { pin IO10 IO3 IO4 IO5 IO6 IO7 IO1 IO0 IO18 IO19 IO8 IO2 IO20 IO21 } }
     function uart tx rx {
-        map IO21 IO20 UART0
-        map IO7 IO6 UART0
-        map IO6 IO7 UART0
-        map IO4 IO5 UART0
-        map IO5 IO4 UART0
-        map IO10 IO3 UART0
-        map IO3 IO10 UART0
-        map IO1 IO0 UART0
-        map IO0 IO1 UART0
-        map IO21 IO20 UART1
-        map IO7 IO6 UART1
-        map IO6 IO7 UART1
-        map IO4 IO5 UART1
-        map IO5 IO4 UART1
-        map IO10 IO3 UART1
-        map IO3 IO10 UART1
-        map IO1 IO0 UART1
-        map IO0 IO1 UART1
+        map UART0 { tx IO21 IO7 IO6 IO5 IO4 IO10 IO3 IO1 IO0 IO18 IO19 IO20 IO8 IO2; rx IO20 IO6 IO7 IO4 IO5 IO3 IO10 IO0 IO1 IO19 IO18 IO21 IO8 IO2 }
+        map UART1 { tx any; rx any }
     }
-    // Those with a duty at the start or an analog input come last.
-    function out pin { map IO10; map IO3; map IO4; map IO5; map IO6; map IO7; map IO1; map IO0; map IO18; map IO19; map IO8; map IO2; map IO20; map IO21 }
-    function in pin { map IO10; map IO3; map IO4; map IO5; map IO6; map IO7; map IO1; map IO0; map IO18; map IO19; map IO8; map IO2; map IO20; map IO21 }
+    function half data {
+        map UART1 { data any }
+        map UART0 { data any }
+    }
+    // By software, on as many pairs of pins as there are.
+    function i2c sda scl {
+        map SOFT1 { sda any; scl any }
+        map SOFT2 { sda any; scl any }
+        map SOFT3 { sda any; scl any }
+    }
+    // ADC2 is not calibrated by the factory, so IO5 is no analog input here.
+    function adc in {
+        map IO0 ADC1 channel 0
+        map IO1 ADC1 channel 1
+        map IO2 ADC1 channel 2
+        map IO3 ADC1 channel 3
+        map IO4 ADC1 channel 4
+    }
+    function usbfs dp dm {
+        map IO19 IO18 USB
+    }
+    function pwm out {
+        map LEDC0 channel 0 { out any }
+        map LEDC1 channel 1 { out any }
+        map LEDC2 channel 2 { out any }
+        map LEDC3 channel 3 { out any }
+        map LEDC0 channel 4 { out any }
+        map LEDC1 channel 5 { out any }
+    }
 
     rating { ambient -40C..85C; esd-hbm 2kV }
     // The manual says 136 kHz and no more; the range is an estimate.
     stimulus slow-clock 136kHz 95kHz..177kHz bench 95kHz..177kHz "low-speed oscillator, which clocks the watchdog"
+    stimulus adc-error 0 -1..1 bench -1..1 "1: the analog inputs read 35 mV too much, the most that the datasheet allows"
+    // 1.425 to 1.575 kohm after USB 2.0, table 7-7; the port switches it on.
+    model { switch usb-pull 3V3 IO19 ron 1.5kohm roff 10M }
     behavior "soc.c" { symbol esp32c3; supply 3V3 on 2.8V off 2.7V }
     mcu {
         isa rv32imc
         flash 4096KiB at 0x42000000
         ram 384KiB at 0x3fc80000
-        startup "fw/startup.c" "fw/hal.c" "fw/uart.c" "fw/half.c"
+        startup "fw/startup.c" "fw/hal.c" "fw/uart.c" "fw/half.c" "fw/i2c.c" "fw/pwm.c" "fw/adc.c" "fw/usb.c"
         linker-script "fw/link.ld"
         include "fw"
         cflags "-Os"

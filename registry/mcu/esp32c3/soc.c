@@ -16,6 +16,10 @@ enum {
     U_TIMG0,
     U_TIMG1,
     U_USB,
+    U_LEDC,
+    U_ADC,
+    U_ANALOG,
+    U_EFUSE,
     U_SYSTEM,
     UNITS,
 };
@@ -27,9 +31,12 @@ static void watchdogs_silence(chip *c);
 /* Later parts use the names of register bits that earlier ones define. */
 /* clang-format off */
 #include "soc/core.c"
+#include "soc/usb.c"
 #include "soc/pins.c"
 #include "soc/uart.c"
 #include "soc/time.c"
+#include "soc/ledc.c"
+#include "soc/adc.c"
 #include "soc/power.c"
 /* clang-format on */
 
@@ -98,6 +105,26 @@ static void happens(nh_part *p, chip *c, int what) {
     case WAIT_CALIBRATION:
         calibration_due(c);
         break;
+    case WAIT_LEDC_TIMER:
+    case WAIT_LEDC_TIMER + 1:
+    case WAIT_LEDC_TIMER + 2:
+    case WAIT_LEDC_TIMER + 3:
+        ledc_timer_due(p, c, what - WAIT_LEDC_TIMER);
+        break;
+    case WAIT_LEDC_CHANNEL:
+    case WAIT_LEDC_CHANNEL + 1:
+    case WAIT_LEDC_CHANNEL + 2:
+    case WAIT_LEDC_CHANNEL + 3:
+    case WAIT_LEDC_CHANNEL + 4:
+    case WAIT_LEDC_CHANNEL + 5:
+        channel_plan(p, c, what - WAIT_LEDC_CHANNEL);
+        break;
+    case WAIT_ADC:
+        adc_due(c);
+        break;
+    case WAIT_USB:
+        usb_due(c);
+        break;
     case WAIT_START:
         start_due(p, c);
         break;
@@ -120,6 +147,10 @@ static const unit units[UNITS] = {
     [U_TIMG0] = UNIT(0x6001f000, timg_regs, timg[0], BIT(13), "timer group 0"),
     [U_TIMG1] = UNIT(0x60020000, timg_regs, timg[1], BIT(15), "timer group 1"),
     [U_USB] = UNIT(0x60043000, usb_regs, usb, BIT(23), "the USB port"),
+    [U_LEDC] = UNIT(0x60019000, ledc_regs, ledc.r, BIT(11), "the LEDC"),
+    [U_ADC] = UNIT(0x60040000, adc_regs, adc, BIT(28), "the ADC"),
+    [U_ANALOG] = UNIT(0x6000e000, analog_regs, analog, 0, "the bus to the analog registers"),
+    [U_EFUSE] = UNIT(0x60008800, efuse_regs, efuse, 0, "the eFuses"),
     [U_SYSTEM] = UNIT(0x600c0000, system_regs, system, 0, "SYSTEM"),
 };
 /* clang-format on */
@@ -167,21 +198,37 @@ static void unit_reset(nh_part *p, chip *c, int n) {
         timg_reset(c, n - U_TIMG0);
         break;
     case U_USB:
+        usb_reset(p, c);
         pads_changed(p, c);
+        break;
+    case U_LEDC:
+        ledc_reset(p, c);
+        break;
+    case U_ADC:
+        adc_reset(c);
+        break;
+    case U_ANALOG:
+        memset(c->sar, 0, sizeof c->sar);
+        break;
+    case U_EFUSE:
+        efuse_init(c);
         break;
     }
 }
 
-/* All but the RTC. The reset may cut a frame of a UART short, which is no fault. */
+/* All but the RTC. The reset may cut a frame of a UART short, which is no fault. One that comes over USB
+ * leaves the USB port as it is, or the computer would lose it. */
 static void units_reset(nh_part *p, chip *c) {
+    uint32_t stays = BIT(U_RTC) | BIT(U_SYSTEM) | (c->cause == RESET_USB_UART ? BIT(U_USB) : 0);
     memset(c->uarts, 0, sizeof c->uarts);
     unit_values(c, U_SYSTEM);
     for (int n = 0; n < UNITS; n++)
-        if (n != U_RTC && n != U_SYSTEM)
+        if (!(stays & BIT(n)))
             unit_values(c, n);
     for (int n = 0; n < UNITS; n++)
-        if (n != U_RTC && n != U_SYSTEM)
+        if (!(stays & BIT(n)))
             unit_reset(p, c, n);
+    usb_irqs(c);
 }
 
 static void system_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint32_t value) {
@@ -208,6 +255,12 @@ static uint32_t unit_shows(nh_part *p, chip *c, int n, uint32_t at) {
         return matrix_reads(c, at);
     case U_RTC:
         return rtc_reads(c, at);
+    case U_LEDC:
+        return ledc_reads(c, at);
+    case U_ADC:
+        return adc_reads(c);
+    case U_USB:
+        return usb_reads(p, c, at);
     default: /* the timer groups; the others have none of this kind */
         return c->timg[n - U_TIMG0][TG_INT_RAW] & c->timg[n - U_TIMG0][TG_INT_ENA];
     }
@@ -239,7 +292,18 @@ static void unit_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         timg_wrote(p, c, n - U_TIMG0, at, old, value);
         break;
     case U_USB:
-        pads_changed(p, c);
+        usb_wrote(p, c, at, value);
+        if (at == USB_CONF0)
+            pads_changed(p, c);
+        break;
+    case U_LEDC:
+        ledc_wrote(p, c, at, old, value);
+        break;
+    case U_ADC:
+        adc_wrote(p, c, at, old, value);
+        break;
+    case U_ANALOG:
+        analog_wrote(p, c, at, value);
         break;
     case U_SYSTEM:
         system_wrote(p, c, at, old, value);
@@ -252,7 +316,7 @@ static void unit_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
 static int unit_of(nh_part *p, chip *c, uint32_t addr, int bytes) {
     for (int n = 0; n < UNITS; n++) {
         const unit *u = &units[n];
-        if (addr >> 12 != u->base >> 12)
+        if (addr >> 11 != u->base >> 11) /* no unit here has more than 2 KiB of registers */
             continue;
         if (u->enable & ~c->system[SYS_CLK_EN0])
             nh_fault(p, "%s is used while its clock is off (SYSTEM_PERIP_CLK_EN0_REG)", u->name);
@@ -277,7 +341,7 @@ static const reg *reg_of(nh_part *p, int n, uint32_t at) {
 
 static uint32_t unit_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
     int n = unit_of(p, c, addr, bytes);
-    uint32_t at = (addr & 0xfff) / 4;
+    uint32_t at = (addr & 0x7ff) / 4;
     const reg *r = n < 0 ? NULL : reg_of(p, n, at);
     if (!r || r->kind == ACTS)
         return 0;
@@ -290,7 +354,7 @@ static uint32_t unit_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
 
 static void unit_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int bytes) {
     int n = unit_of(p, c, addr, bytes);
-    uint32_t at = (addr & 0xfff) / 4;
+    uint32_t at = (addr & 0x7ff) / 4;
     const reg *r = n < 0 ? NULL : reg_of(p, n, at);
     if (!r)
         return;
@@ -450,6 +514,14 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
     settle(p, c);
 }
 
+static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
+    chip *c = state;
+    (void)port;
+    begin(p, c);
+    usb_heard(p, c, m);
+    settle(p, c);
+}
+
 static void power(nh_part *p, void *state, bool on) {
     chip *c = state;
     if (!on)
@@ -470,4 +542,5 @@ const nh_model esp32c3 = {
     .wake = wake,
     .edge = edge,
     .stimulus = stimulus,
+    .heard = heard,
 };

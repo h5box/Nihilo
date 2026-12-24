@@ -2,8 +2,16 @@
 #include "board.h"
 #include "hal.h"
 #include "hal_half.h"
+#include "sht40_drv.h"
 
-static const hal_half bus = HAL_HALF(IO7, UART1);
+static const hal_half bus = BOARD_WIRE;
+static volatile bool touched;
+/* On the timer of the tone, where the build would put a fifth output; there is no pin left for one. */
+static const hal_pwm partner = {BOARD_PARTNER.pin, BOARD_TONE.timer, 4};
+
+static void on_button(void) {
+    touched = true;
+}
 
 static void number(uint32_t value) {
     char text[11];
@@ -52,9 +60,16 @@ int main(void) {
     hal_uart_puts(BOARD_SERIAL, "\r\n");
     if (hal_half_init(bus, 1000000, BOARD_DIRECTION))
         hal_uart_puts(BOARD_SERIAL, "no bus\r\n");
+    hal_pin_watch(BOARD_BUTTON, HAL_EDGE_FALLING, on_button);
+    hal_pwm_set(BOARD_TONE, 4000, 300);
+    hal_pwm_set(BOARD_SECOND, 50, 75);
+    hal_pwm_set(BOARD_THIRD, 100000, 500);
+    hal_pwm_set(partner, 10000, 100);
+    hal_i2c_init(BOARD_CLIMATE, 400000);
     hal_watchdog_start(500);
 
     bool stuck = false, was_down = false;
+    uint32_t raised = 0;
     for (uint32_t ticks = 0, next = hal_millis();; hal_idle()) {
         if (!stuck)
             hal_watchdog_feed();
@@ -66,8 +81,28 @@ int main(void) {
             number(ticks);
             hal_uart_puts(BOARD_SERIAL, "\r\n");
             ask(ticks);
+            if (raised && ticks == raised + 8) {
+                hal_pwm_set(partner, 10000, 100);
+                hal_pwm_set(BOARD_TONE, 10000, 300);
+                raised = 0;
+            }
+            if (ticks == 3 || (raised && ticks == raised + 4)) {
+                int mv = hal_adc_mv(BOARD_LEVEL);
+                bool right = raised ? mv > 2200 && mv < 2420 : mv > 285 && mv < 375;
+                number((uint32_t)mv);
+                hal_uart_puts(BOARD_SERIAL, raised ? " mV is high" : " mV is low");
+                hal_uart_puts(BOARD_SERIAL, right ? ", as it should be\r\n" : ", and wrong\r\n");
+            }
+            sht40_sample air;
+            if (ticks == 2 && !sht40_read(BOARD_CLIMATE, BOARD_AIR_ADDRESS, &air)) {
+                number((uint32_t)(air.centi_celsius + 50) / 100);
+                hal_uart_puts(BOARD_SERIAL, " C\r\n");
+            }
         }
         listen();
+        if (touched)
+            hal_uart_puts(BOARD_SERIAL, "touched\r\n");
+        touched = false;
         bool down = !hal_pin_read(BOARD_BUTTON);
         if (down && !was_down)
             hal_uart_puts(BOARD_SERIAL, "pressed\r\n");
@@ -75,6 +110,11 @@ int main(void) {
         for (int c; (c = hal_uart_get(BOARD_SERIAL)) >= 0;) {
             uint8_t byte = (uint8_t)c;
             stuck = stuck || byte == '!';
+            if (byte == '+' && !raised) {
+                hal_pwm_set(partner, 10000, 700);
+                hal_pwm_set(BOARD_TONE, 10000, 1000);
+                raised = ticks;
+            }
             hal_uart_write(BOARD_SERIAL, &byte, 1);
         }
     }

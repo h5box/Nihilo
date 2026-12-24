@@ -2,8 +2,10 @@
 
 use mcu/esp32c3
 use connector/header
+use diode/1n4148w
 use diode/esd5z5v0
 use led/indicator
+use sensor/sht40
 use switch/ts1187a
 use power/usb-c-3v3
 use world/terminal
@@ -34,6 +36,21 @@ device Esp32c3Test {
     mcu.in(button) -- sw: Button -- GND
     mcu.out(lamp) -- rled: Res(1k) -- dled: Led(green) -- GND
 
+    // Outputs of the PWM; the program puts the last one on the timer of the first.
+    mcu.pwm(tone) -- t1: TestPoint
+    mcu.pwm(second) -- t2: TestPoint
+    mcu.pwm(third) -- t3: TestPoint
+    net MEAN
+    mcu.pwm(partner) -- rmean: Res(10k) -- MEAN
+    MEAN -- cmean: Cap(1uF) -- GND
+    MEAN -- t5: TestPoint
+    mcu.adc(level) -- MEAN
+
+    air: Sht40
+    air.VDD -- V3V3
+    air.VSS -- GND
+    mcu.i2c(climate) -- air.i2c
+
     link: Header4
     link.P1 -- GND
     link.P4 -- GND
@@ -45,10 +62,11 @@ device Esp32c3Test {
     // One wire on which the chip and somebody else take turns, as bus servos want it.
     bus: Header4
     bus.P1 -- GND
-    bus.P4 -- rweak: Res(2.2k) -- bus.P2 // so that an answer from there gives way to the chip
-    mcu.IO7 -- rbus: Res(100ohm) -- bus.P2
-    V3V3 -- rrest: Res(10k) -- bus.P2
-    mcu.out(direction) -- bus.P3
+    // What is out there only pulls down, so it does not feed a board that is off through the wire.
+    bus.P2 -- donly: Diode4148 -- bus.P4
+    mcu.half(wire) -- rbus: Res(100ohm) -- bus.P2
+    V3V3 -- rrest: Res(2.2k) -- bus.P2
+    mcu.out(direction) -- rdir: Res(1k) -- bus.P3
     bus.P2 -- dbus: Esd5z5v0 -- GND
     bus.P3 -- ddir: Esd5z5v0 -- GND
 
@@ -67,8 +85,7 @@ device Esp32c3Test {
         term.GND -- GND
         term.RX -- link.P2
         term.TX -- link.P3
-        // A servo lets go of the wire when it has nothing to say; this one is only weak, and it
-        // hears everything, itself too.
+        // Like a servo it lets go of the wire when it has nothing to say. It hears everything, itself too.
         servo: Terminal(1000000baud)
         servo.GND -- GND
         servo.RX -- bus.P2
@@ -97,11 +114,42 @@ scenario button for 1s {
     expect term "pressed" by 600ms
 }
 
+// 80 MHz / 4096 / 1.953 is 10 kHz to 0.03 %, and so on.
+scenario pulses for 1s {
+    expect frequency tone 9.98kHz..10.02kHz from 300ms
+    expect frequency partner 9.98kHz..10.02kHz from 300ms
+    expect volts MEAN 0.32V..0.34V from 400ms // 10 % of 3.3 V
+    expect frequency second 49.9Hz..50.1Hz from 300ms
+    expect frequency third 99.8kHz..100.2kHz from 300ms
+}
+
+// The same voltage by the simulator's meter and by the chip, low and high. The
+// program allows for the 35 mV of the chip and the tolerance of the supply behind the PWM. The tone is
+// turned up to a duty of one, which is no pulse any more. After eight ticks all is as before.
+scenario level for 1500ms {
+    expect term "low, as it should be" by 500ms
+    at 600ms send term "+"
+    expect volts MEAN 2.24V..2.38V from 1s to 1.3s
+    expect frequency tone 0Hz..0Hz from 800ms to 1.3s
+    expect term "high, as it should be" by 1.2s
+}
+
+scenario weather for 1s {
+    set air.temperature 31C
+    expect term "31 C" by 500ms
+}
+
+// Shorter than the program looks at the pin: only an interrupt sees it.
+scenario bump for 1s {
+    at 500ms press sw for 200us
+    expect term "touched" by 505ms
+}
+
 // Every 100 ms the program asks on the wire. What it sent does not come back to it, the answer does,
 // and between messages the wire is free.
 scenario one-wire for 1s {
     at 450ms send servo "pong\n"
-    expect servo "ping 3" by 500ms
+    expect servo "ping" by 500ms
     expect term "heard pong" by 460ms
     expect term never "heard ping"
     expect term never "late"

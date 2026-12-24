@@ -370,6 +370,7 @@ static void timg_reset(chip *c, int n) {
 /* Sleep and everything that belongs to it is left out. */
 static const reg rtc_regs[] = {
     {RTC_OPTIONS0, 1, PLAIN, 0x1c00a000, SW_SYS_RST | SW_CPU_RST, "RTC_CNTL_OPTIONS0_REG"},
+    {0x34 / 4, 1, PLAIN, 0xc40000, BIT(22), "RTC_CNTL_ANA_CONF_REG"}, /* power of the bus to the ADC */
     {RTC_RESET_STATE, 1, SHOWN, 0, 0, "RTC_CNTL_RESET_STATE_REG"},
     {RTC_INT_ENA, 1, PLAIN, 0, RTC_INT_WDT, "RTC_CNTL_INT_ENA_RTC_REG"},
     {RTC_INT_RAW, 1, PLAIN, 0, 0, "RTC_CNTL_INT_RAW_RTC_REG"},

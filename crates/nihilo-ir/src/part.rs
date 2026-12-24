@@ -409,8 +409,9 @@ pub struct FunctionDef {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FunctionMap {
-    /// Pin index per role, parallel to [`FunctionDef::roles`].
-    pub pins: Vec<usize>,
+    /// For each role, parallel to [`FunctionDef::roles`], the pins it can have: indices,
+    /// the one to prefer first. The choice for one role does not bind another.
+    pub pins: Vec<Vec<usize>>,
     /// Peripheral instance, e.g. `TIM1`. Two functions may share a peripheral
     /// only when their `channel` differs.
     pub peripheral: String,
@@ -421,6 +422,14 @@ pub struct FunctionMap {
     /// What firmware has to know besides: `complementary` is 1 for the inverted
     /// output of a timer channel.
     pub attrs: BTreeMap<String, i64>,
+}
+
+impl FunctionMap {
+    /// `PA9|PB6/PA10`: the pins of each role, `between` one role and the next.
+    pub fn show_pins(&self, def: &PartDef, between: &str) -> String {
+        let role = |pins: &Vec<usize>| pins.iter().map(|&p| def.pins[p].name.as_str()).collect::<Vec<_>>().join("|");
+        self.pins.iter().map(role).collect::<Vec<_>>().join(between)
+    }
 }
 
 /// Something the part's datasheet requires around it. Inference satisfies
