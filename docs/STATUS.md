@@ -90,6 +90,16 @@ base that moves cannot be said.
 
 **Circuit.** The equations are in `crates/nihilo-native/rt/analog.md`.
 
+- The elements `npn`, `pnp`, `opamp`, `sense` and `battery` have names and parameters but no
+  equations yet: a device that uses one is refused (`S014`).
+- A `bridge` has no switching losses: none from its edges, from the charge of its transistors or
+  from the recovery of its diodes. Without `--exact` a bridge with a coil or a motor behind it does
+  not switch at all but has the mean voltage and heat of a period; then the coil and the motor
+  lack the heat of the ripple, and nothing shows its peaks. A converter and a servo
+  drive agree with switches in ngspice within 2 % in current and 5 % in heat; without a load the
+  heat of the converter, 36 mW, comes out a tenth too high.
+- A `pmsm` induces sines, has the same inductance in every direction and does not saturate; no
+  motor has cogging, friction or losses in its iron. Nothing turns its shaft yet: it stands still.
 - Tracks are ideal while the device runs: no resistance, no inductance, no reflections, no
   coupling from one to the next. Each pin adds 2 pF for its share of the trace.
 - A cable has resistance but no inductance. The moment of plugging in shows as several
@@ -255,7 +265,8 @@ What it does not do:
   no attacks yet.
 - One thing at a time, to a device with nominal values. Devices at the edges of their
   tolerance have to work, but nobody strikes them as well.
-- Cables have resistance and no inductance. What rings when a live cable is plugged in has to be
+- Cables have resistance and no inductance. The peak of the supply current, when a cable is
+  plugged in, is higher than in life. What rings when a live cable is plugged in has to be
   taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice. With 5.5 V
   and capacitors at the unlucky ends of their tolerance its regulator may still see 6.7 V for a
   moment, 0.2 V more than it stands. What pulses its damping resistor stands is not verified.
@@ -359,7 +370,7 @@ end of the document about the joint in the repository of Nihilo.
 - It has been opened in Chromium only, in windows as small as a phone's too. No one has tried
   Firefox, Safari or a real phone.
 - The light of a lamp is estimated from its voltage at that moment. The current out of the supply
-  is told as an average and a peak, not over time.
+  is told as an average and a peak with its time, not over time.
 
 ## Numbers nobody has published
 
