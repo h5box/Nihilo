@@ -20,7 +20,7 @@ const EXACT_MM: f64 = 0.0005;
 /// Per millimetre that is missing of the wished gap.
 pub const TIGHT: f64 = 1.0;
 /// The same between two of which one disturbs the other.
-const DISTURBED: f64 = 4.0;
+const DISTURBED: f64 = 8.0;
 /// Two small parts in line.
 const ROW: f64 = 0.8;
 /// How far neighbours may be off a common line to be worth something.

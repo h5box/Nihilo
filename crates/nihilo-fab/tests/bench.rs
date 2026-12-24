@@ -39,7 +39,7 @@ struct Task {
 /// The ways to a finished board, in the order of the table.
 const WAYS: [&str; 5] = ["designer", "given, Freerouting", "given, ours", "ours", "ours, Freerouting"];
 
-/// Boards of our own registry, from 30 parts to 300.
+/// Boards of our own registry, from 50 parts to 400.
 fn own() -> Vec<Task> {
     let r = Recipe::default;
     let of = |k: usize| Recipe { chips: k, sensors: k, lights: 2 * k, buttons: k, dividers: 2 * k, outputs: k, links: k, ..r() };
@@ -61,6 +61,7 @@ fn own() -> Vec<Task> {
         Recipe { name: "chips-3", density: 0.45, supply: Supply::Header, ..of(3) },
         Recipe { name: "chips-6", density: 0.42, supply: Supply::Header, ..of(6) },
         Recipe { name: "chips-10", density: 0.4, supply: Supply::Header, ..of(10) },
+        Recipe { name: "chips-14", density: 0.4, supply: Supply::Header, ..of(14) },
     ];
     all.iter().map(|r| Task { name: r.name.into(), design: r.design(), given: None, drawn: None }).collect()
 }
