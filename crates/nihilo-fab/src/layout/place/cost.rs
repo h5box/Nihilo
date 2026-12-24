@@ -221,7 +221,7 @@ impl<'m, 'd> Arrangement<'m, 'd> {
     fn take(&mut self, i: usize, sign: f64, p: Pose) {
         let item = &self.m.items[i];
         if item.part.is_some() {
-            let by = self.m.board.supports.taken_by(&item.stances[p.turn], &p);
+            let by = self.m.board.supports.taken_by(&item.stances[p.turn].shade, &p);
             self.trial.taken.iter_mut().zip(by).for_each(|(t, by)| *t += sign * by);
         }
     }
