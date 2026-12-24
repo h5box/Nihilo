@@ -60,7 +60,7 @@ fn touch(d: &Design, r: &mut Random) -> Touch {
                 Injection::Source { volts: r.below(100) as f64 / 10.0 - 2.0, ohms },
                 Injection::Sine { offset: 1.0, amplitude: 2.0, hertz, ohms },
             ];
-            Touch::Inject(net, r.pick(&what).clone())
+            Touch::Inject(net, *r.pick(&what))
         }
         10 => Touch::Hold(r.below(2) == 0),
         _ => Touch::Forget,
