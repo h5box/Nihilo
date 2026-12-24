@@ -66,6 +66,8 @@ pub struct ReplayReport {
     pub off: f64,
     pub scenario: Vec<Step>,
     pub parting: Option<Parting>,
+    /// The same for each channel that is compared.
+    pub each: Vec<(usize, Option<Parting>)>,
     /// It is there from the first moment, in a state of the program of whose making the box knows nothing any more.
     pub forgotten: bool,
     /// A device within the tolerances of its parts does that as well.
@@ -122,6 +124,7 @@ pub fn replay(p: &Project, d: &Design, text: &str, o: &ReplayOptions, w: &mut Wa
         off,
         scenario: script.steps(),
         parting: rules.part(&device, &simulated, end),
+        each: rules.each(&device, &simulated, end),
         forgotten: false,
         tolerated: false,
         deviations: Vec::new(),
