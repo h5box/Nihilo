@@ -19,6 +19,9 @@ use std::path::{Path, PathBuf};
 
 const FINE: &str = "rules { track 0.15mm; clearance 0.15mm; power-track 0.3mm; via 0.45mm drill 0.2mm }";
 
+/// What the hint of F002 names: as fine as the factory makes for its usual price.
+const FREE: &str = "rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }";
+
 /// With these a track out of a pin 0.5 mm from the next has 0.05 mm of room.
 const WIDE: &str = "rules { track 0.25mm; clearance 0.2mm; power-track 0.4mm; via 0.6mm drill 0.3mm }";
 
@@ -40,6 +43,7 @@ fn controllers_on_four_layers_are_complete() {
         ("lqfp48", LQFP48, FINE, 0, include_str!("dense/lqfp48.json")),
         ("qfn32", QFN32, FINE, 16, include_str!("dense/qfn32.json")),
         ("qfn56", QFN56, FINE, 9, include_str!("dense/qfn56.json")),
+        ("qfn56-free", QFN56, FREE, 9, include_str!("dense/qfn56-free.json")),
         ("lqfp48-wide", LQFP48, WIDE, 0, include_str!("dense/lqfp48-wide.json")),
     ];
     std::thread::scope(|s| {

@@ -34,9 +34,12 @@ way there:
   outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,
   see "Cost" in docs/FAB.md.
 - Chips with a fine pitch. Boards of 130 to 400 pads around one such chip, places from our own
-  placer, tracks and gaps of 0.15 mm, four layers, three boards each: with LQFP-48, LQFP-64,
-  LQFP-100 and QFN-56 (0.4 mm) all came out complete, with QFN-32 none, there 1 to 4
-  connections are missing. On two layers it is worse. `crates/nihilo-fab/tests/dense.rs` makes them.
+  placer, four layers, three boards each. With tracks and gaps of 0.15 mm and vias of 0.45 mm all came
+  out complete with QFN-32, QFN-56 (0.4 mm) and LQFP-100; so did QFN-56 and LQFP-100 with the rules that the
+  hint of F002 names, which cost no more. With the usual rules LQFP-100 was complete, and QFN-56
+  lacked 2 to 10 connections: a track there just fits between two pins. On two layers it is worse.
+  `crates/nihilo-fab/tests/dense.rs` makes them.
+
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
 - What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
