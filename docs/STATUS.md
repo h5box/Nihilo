@@ -99,11 +99,18 @@ instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` r
 of the datasheet: 2.94 Nm at 12 V. The measured motor alone would give 6 Nm, more than anybody
 promises; the difference is taken for losses in the gearbox. At the rated load it then draws some
 20 % more than the datasheet says. In a test the unmodified LeRobot 0.7.1 numbers, calibrates and
-moves six of them through a pseudo terminal, without a board so far. Left out: backlash (up to 0.5
+moves six of them through a pseudo terminal, without a board so far: once
+straight to the servos and once through the firmware of `examples/arm-driver`, which watches them. Left out: backlash (up to 0.5
 degrees), the integral and the differential part of the position loop, a coarser angle, another
 direction, the torque limit while braking. How it closes its loop in the speed mode is not
 published and only keeps the speed. What is written into its registers is gone when the supply is,
 also what the real one keeps. As a part it belongs to the harness so far: it is in no parts list.
+
+**Arm driver.** Of `examples/arm-driver` there is the part of the firmware that needs no chip: it passes on
+what a computer and the servos say to each other and stops the arm in steps when a servo is blocked, hot,
+silent or reports a fault, when the supply sags, when USB is pulled in motion and when the emergency stop
+opens. It runs on the host against simulated servos. The board itself is still missing. Whether the
+program on the computer still lives it cannot tell: an arm whose program has crashed holds its last goal.
 
 ## Attacks and production test
 

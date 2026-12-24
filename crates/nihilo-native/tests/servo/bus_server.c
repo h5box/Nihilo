@@ -11,7 +11,9 @@
  *     state <id>                  prints "<angle in degrees> <rad/s> <A> <C of the case>"
  *     cut                         takes the supply away, and `mend` brings it back
  *
- * and ends with it. The time of the servos is that of the wall; if the machine is late they catch
+ * With GUARDED the firmware of examples/arm-driver stands between terminal and servos.
+ *
+ * It ends with its standard input. The time of the servos is that of the wall; if the machine is late they catch
  * up. Question and answer take the time that they need on a wire at the speed of the servos. */
 #define _GNU_SOURCE
 #include <errno.h>
@@ -27,6 +29,9 @@
 #include "sts.h"
 
 #include "kinds.h" /* both servos of the package */
+#ifdef GUARDED
+#include "guard.h"
+#endif
 
 enum { SERVOS = 6 };
 
@@ -39,6 +44,7 @@ typedef struct line {
 
 static line servos[SERVOS];
 static bool powered = true;
+static int port;
 static uint64_t ticked; /* ps */
 
 static void die(const char *what) {
@@ -97,6 +103,40 @@ static uint64_t next_answer(int *who) {
     return due;
 }
 
+static void to_computer(const uint8_t *bytes, size_t n) {
+    if (write(port, bytes, n) != (ssize_t)n)
+        die("write");
+}
+
+#ifdef GUARDED
+static guard g;
+static double volts = 12;
+
+static uint32_t micros(void) {
+    return (uint32_t)(now() / 1000000);
+}
+void board_to_bus(const uint8_t *bytes, size_t n) {
+    uint64_t t = now();
+    tick_until(t);
+    hear(bytes, n, t);
+}
+void board_to_computer(const uint8_t *bytes, size_t n) {
+    to_computer(bytes, n);
+}
+void board_servo_supply(bool on) {
+    if (on)
+        switch_on();
+    powered = on;
+}
+void board_remember(guard_why why, uint8_t servo) {
+    fprintf(stderr, "stopped: why %d, servo %d\n", why, servo);
+}
+/* No question of the computer comes faster than this. */
+#define PAUSE 50000000ull
+#else
+#define PAUSE STS_TICK
+#endif
+
 static void obey(char *text) {
     int id;
     double a = 0, b = 0;
@@ -109,10 +149,17 @@ static void obey(char *text) {
         l->load.torque = a, l->load.inertia = b;
     else if (!strcmp(word, "stop"))
         l->load.low = a * STS_RADIANS * STS_STEPS / 360, l->load.high = b * STS_RADIANS * STS_STEPS / 360;
-    else if (!strcmp(word, "cut"))
+    else if (!strcmp(word, "cut")) {
         powered = false;
-    else if (!strcmp(word, "mend"))
+#ifdef GUARDED
+        volts = 0;
+#endif
+    } else if (!strcmp(word, "mend"))
+#ifdef GUARDED
+        volts = 12;
+#else
         switch_on(), powered = true;
+#endif
     else if (strcmp(word, "state"))
         fprintf(stderr, "bus_server: what is `%s`?\n", word);
     printf("%.6f %.6f %.6f %.3f\n", l->s.m.angle / STS_RADIANS * 360 / STS_STEPS, l->s.m.speed, l->s.m.amps,
@@ -121,7 +168,7 @@ static void obey(char *text) {
 
 int main(int count, char **args) {
     double seconds = count > 1 ? atof(args[1]) : 3600;
-    int port = posix_openpt(O_RDWR | O_NOCTTY);
+    port = posix_openpt(O_RDWR | O_NOCTTY);
     if (port < 0 || grantpt(port) || unlockpt(port))
         die("pseudo terminal");
     /* Held open here, so that a client may come and go. */
@@ -136,29 +183,55 @@ int main(int count, char **args) {
     for (int i = 0; i < SERVOS; i++)
         servos[i].load = (shaft_load){.low = -1e6, .high = 1e6};
     switch_on();
+#ifdef GUARDED
+    powered = false;
+    guard_start(&g, WHY_NOTHING, 0, micros());
+#endif
     printf("%s\n", ptsname(port));
     for (uint64_t t; (t = now()) < (uint64_t)(seconds * 1e12);) {
         tick_until(t);
+#ifdef GUARDED
+        double amps = 0;
+        for (int i = 0; i < SERVOS && powered; i++)
+            amps += servos[i].s.m.amps * servos[i].s.duty;
+        guard_supply(&g, (uint32_t)(volts * 1000), (int32_t)(amps * 1000), micros());
+        guard_step(&g, true, true, micros());
+#endif
         int who = 0;
         uint64_t due = next_answer(&who);
         if (due <= t) {
             sts_answer *a = &servos[who].answer;
-            if (write(port, a->bytes, a->length) != a->length)
-                die("write");
+#ifdef GUARDED
+            sts_answer copy = *a;
             a->length = 0;
+            for (int i = 0; i < copy.length; i++)
+                guard_from_bus(&g, copy.bytes[i], micros());
+#else
+            to_computer(a->bytes, a->length);
+            a->length = 0;
+#endif
             continue;
         }
-        uint64_t rest = due - t < STS_TICK ? due - t : STS_TICK;
+        uint64_t rest = due - t < PAUSE ? due - t : PAUSE;
         struct timespec wait = {0, (long)(rest / 1000)};
         struct pollfd in[] = {{port, POLLIN, 0}, {0, POLLIN, 0}};
         if (ppoll(in, 2, &wait, NULL) < 0 && errno != EINTR)
             die("poll");
         uint8_t bytes[4096];
-        ssize_t n = in[0].revents & POLLIN ? read(port, bytes, sizeof bytes) : 0;
+        size_t room = sizeof bytes;
+#ifdef GUARDED
+        room = GUARD_QUEUE - g.queued;
+#endif
+        ssize_t n = in[0].revents & POLLIN && room ? read(port, bytes, room) : 0;
         if (n > 0) {
             t = now();
             tick_until(t);
+#ifdef GUARDED
+            for (ssize_t i = 0; i < n; i++)
+                guard_from_computer(&g, bytes[i], micros());
+#else
             hear(bytes, (size_t)n, t);
+#endif
         }
         if (in[1].revents & (POLLIN | POLLHUP)) {
             char text[128];

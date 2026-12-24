@@ -78,6 +78,17 @@ impl Shop {
         files.push((name.into(), text.into()));
         self.build(&files, &["-Wno-unused-function"])
     }
+
+    /// `text` with the firmware of `examples/arm-driver` that needs no board.
+    fn guarded(&self, text: &str) -> PathBuf {
+        let mut files = self.own(&["sts.h", "motor.h"]);
+        let library = self.project.registry.get("firmware/sts-servo").unwrap();
+        files.extend(["sts_servo.h", "sts_servo.c"].map(|n| (n.to_string(), library.text(n).unwrap().to_string())));
+        files.push(("guard.h".into(), include_str!("../../../examples/arm-driver/fw/guard.h").into()));
+        files.push(("guard.c".into(), include_str!("../../../examples/arm-driver/fw/guard.c").into()));
+        files.push(("main.c".into(), text.into()));
+        self.build(&files, &["-Wno-unused-function", "-DGUARDED"])
+    }
 }
 
 fn run(program: &mut Command) -> String {
@@ -125,6 +136,13 @@ fn wire() {
     run(&mut Command::new(exe));
 }
 
+/// The firmware of `examples/arm-driver` between a computer and simulated servos, without its board.
+#[test]
+fn guard_of_the_arm() {
+    let shop = Shop::new();
+    println!("{}", run(&mut Command::new(shop.guarded(include_str!("servo/guard.c")))));
+}
+
 /// The same pendulum in both simulations.
 #[test]
 fn moves_like_the_servos_that_were_measured() {
@@ -141,5 +159,11 @@ fn moves_like_the_servos_that_were_measured() {
 #[test]
 fn lerobot_cannot_tell_it_from_a_real_arm() {
     let shop = Shop::new();
-    referee("lerobot_referee.py", "lerobot", &[&shop.program("bus_server.c", include_str!("servo/bus_server.c"))]);
+    let server = include_str!("servo/bus_server.c");
+    // Both at once: they wait most of the time.
+    std::thread::scope(|s| {
+        for program in [shop.program("bus_server.c", server), shop.guarded(server)] {
+            s.spawn(move || referee("lerobot_referee.py", "lerobot", &[&program]));
+        }
+    });
 }

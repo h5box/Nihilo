@@ -1,7 +1,7 @@
 """LeRobot (https://github.com/huggingface/lerobot, Apache-2.0) as it comes from its own package:
 its SO-101 arm finds, calibrates, reads and moves six simulated servos over a pseudo terminal.
 
-    lerobot_referee.py <program made of bus_server.c>
+    lerobot_referee.py <program made of bus_server.c, or of the same with GUARDED>
 """
 import math
 import os
@@ -33,6 +33,11 @@ class Server:
         pipe = subprocess.PIPE
         self.child = subprocess.Popen([program, "120"], stdin=pipe, stdout=pipe, text=True)
         self.port = self.child.stdout.readline().strip()
+        self.wait_for_the_supply()
+
+    def wait_for_the_supply(self):
+        """A board looks at its supply for 0.2 s before the servos get it."""
+        time.sleep(0.5)
 
     def do(self, *words):
         """Angle in degrees, speed in rad/s, current in A, temperature in C, all after it."""
@@ -123,6 +128,7 @@ def a_dead_bus_is_an_error(server, robot):
     else:
         raise AssertionError("LeRobot found servos without a supply")
     server.do("mend")
+    server.wait_for_the_supply()
 
 
 def gives_a_number(server):
