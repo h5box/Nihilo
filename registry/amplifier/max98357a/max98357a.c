@@ -15,6 +15,7 @@
 #define STARTS (7 * NH_MS)
 #define TRIPS 2.8
 #define AGAIN (100 * NH_US)
+#define NOTICES NH_US /* an estimate: how long after it switches on it looks at the current */
 #define SWITCHING 1.02
 #define UNHEARD 1e-3 /* V */
 #define THETA 48.0
@@ -28,8 +29,9 @@ typedef struct bridge {
     double mid, half; /* V, as the outputs have them */
     double constant;  /* the mean of the samples, which it takes away */
     double warmer;    /* K, than the air */
-    nh_time felt, last, begun, rests;
-    bool runs, closed, hot, told;
+    nh_time felt, begun, rests;
+    nh_time silent; /* when the next frame is missing */
+    bool runs, closed, hot, told, tries;
 } bridge;
 
 static double celsius(nh_part *p, bridge *c, double watts) {
@@ -75,6 +77,15 @@ static void rest(nh_part *p, bridge *c) {
     nh_wake_at(p, nh_now(p) + LOOKS);
 }
 
+static bool too_much(nh_part *p, bridge *c) {
+    if (fabs(nh_amps(p, ELEMENT_ONP)) <= TRIPS && fabs(nh_amps(p, ELEMENT_ONN)) <= TRIPS)
+        return false;
+    if (c->rests + NH_MS < nh_now(p))
+        nh_note(p, "more than %.1f A at an output: it switches off for a while", TRIPS);
+    c->rests = nh_now(p) + AGAIN;
+    return true;
+}
+
 static unsigned sound(nh_part *p, void *state, int port, const nh_msg *in, uint32_t out[2]) {
     bridge *c = state;
     (void)port, (void)out;
@@ -100,8 +111,8 @@ static unsigned sound(nh_part *p, void *state, int port, const nh_msg *in, uint3
         c->constant = 0;
         celsius(p, c, 0);
     }
-    c->last = nh_now(p);
-    nh_wake_at(p, nh_now(p) + 2 * (nh_time)(seconds * 1e12));
+    c->silent = nh_now(p) + 2 * (nh_time)(seconds * 1e12);
+    nh_wake_at(p, c->silent);
 
     double sample = (left * (int32_t)nh_sample(in, 0) + right * (int32_t)nh_sample(in, 1)) / 2147483648.0;
     c->constant += (sample - c->constant) * TURN * BLOCKED * seconds;
@@ -115,12 +126,12 @@ static unsigned sound(nh_part *p, void *state, int port, const nh_msg *in, uint3
     if (hot > TOO_HOT && !c->hot)
         nh_note(p, "the chip is hotter than %.0f C: it switches off until it has cooled", TOO_HOT);
     c->hot = hot > (c->hot ? COOL_ENOUGH : TOO_HOT);
-    if (fabs(ip) > TRIPS || fabs(im) > TRIPS) {
-        if (c->rests + NH_MS < nh_now(p))
-            nh_note(p, "more than %.1f A at an output: it switches off for a while", TRIPS);
-        c->rests = nh_now(p) + AGAIN;
-    }
+    too_much(p, c);
+    bool was = c->closed;
     bridge_on(p, c, !c->hot && nh_now(p) >= c->rests && nh_now(p) - c->begun >= STARTS);
+    c->tries = c->closed && !was;
+    if (c->tries)
+        nh_wake_at(p, nh_now(p) + NOTICES);
     if (fabs(mid - c->mid) + fabs(half - c->half) > UNHEARD) {
         nh_tune(p, ELEM_HALFP_VOLTS, mid + half);
         nh_tune(p, ELEM_HALFN_VOLTS, mid - half);
@@ -140,9 +151,17 @@ static void power(nh_part *p, void *state, bool on) {
     }
 }
 
-/* No frame has come for two, or nothing was going on. */
 static void wake(nh_part *p, void *state) {
-    rest(p, state);
+    bridge *c = state;
+    if (c->tries && nh_now(p) < c->silent) {
+        c->tries = false;
+        if (too_much(p, c))
+            bridge_on(p, c, false);
+        nh_wake_at(p, c->silent);
+        return;
+    }
+    /* No frame has come for two, or nothing was going on. */
+    rest(p, c);
 }
 
 const nh_model max98357a = {

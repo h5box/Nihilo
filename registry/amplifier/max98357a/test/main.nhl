@@ -3,6 +3,7 @@ use mcu/esp32c3
 use passive
 use amplifier/max98357a
 use connector/jst-ph
+use diode/esd5z5v0
 use power/usb-c-3v3
 use world/usb-host
 use world/speaker
@@ -38,6 +39,8 @@ device Test {
     j: PhSide2
     amp.OUTP -- j.P1
     amp.OUTN -- j.P2
+    j.P1 -- d1: Esd5z5v0 -- GND
+    j.P2 -- d2: Esd5z5v0 -- GND
 
     harness {
         host: UsbHost
@@ -52,6 +55,8 @@ device Test {
         place mcu edge top
         place usb.j edge bottom
         place j edge right
+        place d1 near j.P1 within 8mm
+        place d2 near j.P2 within 8mm
         place tboot bottom
     }
     limits { quantity 100 }

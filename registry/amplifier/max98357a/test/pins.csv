@@ -4,7 +4,7 @@
 # 2 GAIN_SLOT is read in five levels by resistor or direct connection (pages 7, 28)
 # EP: "not internally connected", "connect ... to a solid ground plane for thermal dissipation": ground by the board, not by the chip
 # VDD1/2, GND1/2/3, NC1..4 and PAD are names of the request; the sheet repeats VDD, GND, N.C. and says EP
-# GAIN_SLOT and SD_MODE compare a voltage with several thresholds: analog. OUTP and OUTN carry the power: power-out
+# GAIN_SLOT and SD_MODE compare a voltage with several thresholds: analog.
 part,pad,name,kind
 Max98357a,1,DIN,input
 Max98357a,2,GAIN_SLOT,analog
@@ -14,8 +14,8 @@ Max98357a,5,NC1,no-connect
 Max98357a,6,NC2,no-connect
 Max98357a,7,VDD1,power-in
 Max98357a,8,VDD2,power-in
-Max98357a,9,OUTP,power-out
-Max98357a,10,OUTN,power-out
+Max98357a,9,OUTP,output
+Max98357a,10,OUTN,output
 Max98357a,11,GND2,ground
 Max98357a,12,NC3,no-connect
 Max98357a,13,NC4,no-connect

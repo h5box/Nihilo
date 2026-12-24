@@ -137,15 +137,33 @@ static void starts_and_rests(void) {
     bench_free(b);
 }
 
-/* Page 28: off for 100 us, again and again */
+/* Page 28: off for 100 us, again and again. What it tries in between is over after a microsecond. */
 static void bears_a_short(void) {
     bench *b = supplied(5, 3.3, 0);
-    int on = 0;
+    int on = 0, tries = 0;
+    bool was = false;
+    uint32_t out[2];
     for (int i = 0; i < 1000; i++) {
-        frame(b, i % 2 ? 0.9 : -0.9, 0, 48000, 0.01);
-        on += bench_tuned(b, ELEM_ONP_CLOSED) == 1;
+        double i_out = amps(b, 0.01);
+        bench_amps(b, ELEMENT_ONP, i_out);
+        bench_amps(b, ELEMENT_ONN, -i_out);
+        uint32_t loud = i % 2 ? 0x73333333 : 0x8ccccccd;
+        CHECK(!bench_sound(b, PORT_SOUND, loud, 0, 32, 48000, out));
+        for (nh_time end = bench_now(b) + 20833 * NH_NS; bench_now(b) < end;) {
+            i_out = amps(b, 0.01);
+            bench_amps(b, ELEMENT_ONP, i_out);
+            bench_amps(b, ELEMENT_ONN, -i_out);
+            bench_run(b, bench_now(b) + NH_US / 2);
+            bool is = bench_tuned(b, ELEM_ONP_CLOSED) == 1;
+            on += i >= 500 && is;
+            tries += i >= 500 && is && !was;
+            was = is;
+        }
     }
-    CHECK(on > 50 && on < 200 && bench_faults(b) == 0 && strstr(bench_log(b), "more than 2.8 A"));
+    /* In 10.4 ms */
+    CHECK(tries >= 60 && tries <= 105);
+    CHECK(on <= 3 * tries);
+    CHECK(bench_faults(b) == 0 && strstr(bench_log(b), "more than 2.8 A"));
     bench_free(b);
 }
 

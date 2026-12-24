@@ -23,8 +23,9 @@ part Max98357a {
     pin 6 NC2 no-connect
     pin 7 VDD1 power-in operating 2.5V..5.5V absolute -0.3V..6V max 1.6A
     pin 8 VDD2 power-in operating 2.5V..5.5V absolute -0.3V..6V max 1.6A
-    pin 9 OUTP power-out cell own max 1.6A
-    pin 10 OUTN power-out cell own max 1.6A
+    // 1.6 A may flow into or out of an output for good (page 4): while the chip is off, through the diodes of its transistors.
+    pin 9 OUTP output cell own max 1.6A clamp-max 1.6A
+    pin 10 OUTN output cell own max 1.6A clamp-max 1.6A
     pin 11 GND2 ground max 1.6A
     pin 12 NC3 no-connect
     pin 13 NC4 no-connect
