@@ -475,6 +475,10 @@ plate that holds its housing to the arm fits the published drawing of the base; 
 while LeRobot calibrates it is a spring with limits that were chosen, not measured. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
 supply. Whether the program on the computer still lives it cannot tell: an arm whose program has crashed
 holds its last goal.
+When a stop is cleared while no program sends, the servos have their supply but no torque, and an arm that falls falls on.
+Told to hold at full speed a joint runs on for up to 40 degrees: the ramp inside the servo, as BAM describes it, does not stop sooner.
+The numbers for pressing with the gripper (40 % after a second, 20 % from 55 C on) were chosen so that the simulated servo stays below
+40 C for two minutes; how much a real grip needs nobody has measured.
 
 ## Bodies and joints
 

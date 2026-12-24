@@ -1,7 +1,8 @@
 """LeRobot (https://github.com/huggingface/lerobot, Apache-2.0) as it comes from its own package:
 its SO-101 arm finds, calibrates, reads and moves six simulated servos over a pseudo terminal.
 
-    lerobot_referee.py <program made of bus_server.c, or of the same with GUARDED>
+    lerobot_referee.py <program made of bus_server.c>
+    lerobot_referee.py <the same with GUARDED> <folder of the programs that come with the board>
 """
 import math
 import os
@@ -119,7 +120,13 @@ def lets_go(server, robot):
     again.disconnect()
 
 
-def a_dead_bus_is_an_error(server, robot):
+def tool(folder, name, port):
+    done = subprocess.run([sys.executable, folder / name, port], capture_output=True, text=True, timeout=30)
+    assert done.returncode == 0, done.stderr
+    return done.stdout
+
+
+def a_dead_bus_is_an_error(server, robot, tools):
     server.do("cut")
     try:
         SO101Follower(robot.config).connect(calibrate=False)
@@ -129,6 +136,11 @@ def a_dead_bus_is_an_error(server, robot):
         raise AssertionError("LeRobot found servos without a supply")
     server.do("mend")
     server.wait_for_the_supply()
+    if tools:
+        # Nothing moves before somebody has let it. What the board says about it, and how a program does it:
+        assert "holds the arm: the supply was too low, or gone" in tool(tools, "why.py", server.port)
+        assert "the computer lead\nlast stop: the supply was" in tool(tools, "go_on.py", server.port)
+        assert "holds the arm" not in tool(tools, "why.py", server.port)
 
 
 def gives_a_number(server):
@@ -144,14 +156,14 @@ def gives_a_number(server):
     old.disconnect(disable_torque=False)
 
 
-def main(program):
+def main(program, tools=None):
     server = Server(program)
     with tempfile.TemporaryDirectory() as calibration:
         robot = SO101Follower(SO101FollowerConfig(port=server.port, id="sim", calibration_dir=Path(calibration)))
         calibrates(server, robot)
         moves(server, robot)
         lets_go(server, robot)
-        a_dead_bus_is_an_error(server, robot)
+        a_dead_bus_is_an_error(server, robot, tools and Path(tools))
     gives_a_number(server)
     server.child.stdin.close()
     assert server.child.wait() == 0
