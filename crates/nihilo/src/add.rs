@@ -232,7 +232,7 @@ impl Plan<'_> {
         let def = &p.def;
         let in_port: BTreeSet<usize> = def.ports.iter().flat_map(|x| x.roles.iter().map(|r| r.1)).collect();
         for (i, pin) in def.pins.iter().enumerate() {
-            let at = format!("{}.{}", self.name, pin.name);
+            let (at, label) = (format!("{}.{}", self.name, written(&pin.name)), label(&pin.name));
             match pin.kind {
                 PinKind::Ground => {
                     let ground = self.ground();
@@ -247,11 +247,9 @@ impl Plan<'_> {
                 _ if in_port.contains(&i) => {}
                 // Microcontroller pins are handed out by function.
                 _ if def.class == PartClass::Mcu => {}
-                PinKind::Input => self.open.push(format!("mcu.out({}) -- {at}", pin.name.to_lowercase())),
-                PinKind::Output | PinKind::OpenDrain => {
-                    self.open.push(format!("mcu.in({}) -- {at}  (an output, may stay open)", pin.name.to_lowercase()))
-                }
-                PinKind::Analog => self.open.push(format!("mcu.adc({}) -- {at}", pin.name.to_lowercase())),
+                PinKind::Input => self.open.push(format!("mcu.out({label}) -- {at}")),
+                PinKind::Output | PinKind::OpenDrain => self.open.push(format!("mcu.in({label}) -- {at}  (an output, may stay open)")),
+                PinKind::Analog => self.open.push(format!("mcu.adc({label}) -- {at}")),
                 k => self.open.push(format!(".. -- {at}  ({})", card::kind(k))),
             }
         }
@@ -351,6 +349,27 @@ impl Plan<'_> {
         Diag::error("E061", format!("nothing in the device can power {ty}: {} takes {needs}, the supplies are {have}", pin.name))
             .help("add a package that makes this voltage, or choose another part")
     }
+}
+
+/// The name of a pin as it stands behind a dot.
+fn written(pin: &str) -> String {
+    let mut diags = Diags::default();
+    let stmts = parse("", &format!("x.{pin} -- y"), &mut diags);
+    let read = match &stmts[..] {
+        [Stmt { kind: StmtKind::Chain(elems), .. }] => match &elems[0] {
+            Elem::Path(p) => p.dotted(),
+            Elem::Instance(_) => None,
+        },
+        _ => None,
+    };
+    let plain = diags.0.is_empty() && read.is_some_and(|r| r.strip_prefix("x.") == Some(pin));
+    if plain { pin.into() } else { format!("\"{pin}\"") }
+}
+
+/// What to call the function of the microcontroller that a pin is wired to.
+fn label(pin: &str) -> String {
+    let plain: String = pin.to_lowercase().chars().filter(|c| c.is_alphanumeric() || *c == '_').collect();
+    if plain.starts_with(char::is_alphabetic) { plain } else { format!("p{plain}") }
 }
 
 /// Whether the language reads this as one name.

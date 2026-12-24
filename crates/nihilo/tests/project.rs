@@ -108,6 +108,32 @@ fn own_packages_change_without_a_word() {
     }
 }
 
+/// Pins may be called anything, and what `add` writes has to be read again.
+#[test]
+fn add_writes_odd_names_of_pins() {
+    let dir = Dir::new("odd");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let package = dir.0.join("packages/logic/odd/package.nhl");
+    std::fs::create_dir_all(package.parent().unwrap()).unwrap();
+    let text = "package \"1.0.0\"\npart Odd {\nclass logic\npin 1 \"V+\" power-in operating 3V..3.6V\npin 2 2G ground\n\
+                pin 3 1B input vih 2V vil 1V\npin 4 \"Q-\" output supply \"V+\"\n\
+                source { maker \"x\"; mpn \"y\" }\nfootprint \"F\" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm }\nbody 3mm x 3mm x 1mm\n}\n";
+    std::fs::write(package, text).unwrap();
+    let added = nihilo(&dir.0, &["add", "logic/odd", "--name", "odd"]);
+    assert_eq!(added["ok"], true, "{added:#}");
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    assert!(text.contains("V3V3 -- odd.\"V+\"") && text.contains("GND -- odd.2G"), "{text}");
+    let open: Vec<&str> = added["result"]["added"][0]["open"].as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect();
+    let wires: Vec<&str> = open.iter().map(|x| x.split("  (").next().unwrap()).collect();
+    assert_eq!(wires, ["mcu.out(p1b) -- odd.1B", "mcu.in(q) -- odd.\"Q-\""]);
+    let end = text.find("    board {").unwrap();
+    std::fs::write(&main, format!("{}{}\n{}", &text[..end], wires.join("\n"), &text[end..])).unwrap();
+    let found = nihilo(&dir.0, &["check"]);
+    let errors = found["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] == "error").count();
+    assert_eq!(errors, 0, "{found:#}");
+}
+
 #[test]
 fn add_inserts_lines_and_touches_nothing_else() {
     let dir = Dir::new("lines");

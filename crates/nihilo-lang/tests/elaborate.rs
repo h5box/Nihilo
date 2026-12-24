@@ -322,6 +322,54 @@ fn a_type_without_parameters_says_so() {
     }
 }
 
+/// Names of pins come from datasheets and look as they like, even like numbers.
+#[test]
+fn a_name_is_a_name() {
+    let part = |pin: &str| {
+        format!(
+            "part Buffer {{\nclass logic\n\
+             pin 01 {pin} input supply 3V3 vih 0.7 vil 0.3\npin 1B 4A output supply 3V3\npin 1k 3V3 power-in\npin 0x4 2G2 ground\n\
+             pin 5 \"D+\" bidir supply 3V3 vih 0.7 vil 0.3\n\
+             port i2c I2C {{ sda {pin}; scl 4A }}\nthrough {pin} 4A\nneed pull-up {pin} 10k\n\
+             model {{ resistor r {pin} 4A ohms 1k; resistor s \"D+\" 2G2 ohms 1k }}\n\
+             footprint \"F\" {{ pad 01 rect 1mm x 1mm at 0mm 0mm; pad 1B rect 1mm x 1mm at 2mm 0mm; pad 1k rect 1mm x 1mm at 4mm 0mm\n\
+             pad 0x4 rect 1mm x 1mm at 6mm 0mm; pad 5 rect 1mm x 1mm at 8mm 0mm }}\n}}\n"
+        )
+    };
+    let uses = |pin: &str| {
+        device(&format!("b: Buffer\nV3 -- b.3V3\nb.2G2 -- GND\nb.{pin} -- r: Res(1k) -- V3\nb.4A -- V3\nb.\"D+\" -- q: Res(1k) -- GND"))
+    };
+    for pin in ["1B", "2k", "3V", "4Y", "1kk", "1e", "5"] {
+        let d = design(&format!("{}{}", part(pin), uses(pin)));
+        let b = &d.parts[d.part_by_path("b").unwrap()];
+        let def = &d.defs[b.def];
+        let names: Vec<(&str, &str)> = def.pins.iter().map(|p| (p.pads[0].as_str(), p.name.as_str())).collect();
+        assert_eq!(names, [("01", pin), ("1B", "4A"), ("1k", "3V3"), ("0x4", "2G2"), ("5", "D+")]);
+        assert!(b.pins.iter().all(Option::is_some), "{pin}");
+        assert_eq!((def.through, def.ports[0].roles.len()), (Some((0, 1)), 2));
+    }
+    let fixed = "part Chip {\nclass mcu\npin 1 1B bidir vih 2V vil 1V\npin 2 3V3 bidir vih 2V vil 1V\n\
+                 function in pin { map 1B; map 3V3 }\nfootprint \"F\" { dual 2 pitch 1mm span 2mm pad 1mm x 1mm }\n}\n";
+    for pin in ["1B", "3V3"] {
+        let d = design(&format!("{fixed}{}", device(&format!("u: Chip\nu.in(key, pin: {pin}) -- r: Res(1k) -- V3"))));
+        assert_eq!(d.pin_path(PinRef { part: d.functions[0].part, pin: d.functions[0].pins[0].1 }), format!("u.{pin}"));
+    }
+    // Elsewhere it is a number, and a wrong one is a mistake.
+    let e = error(&device("V3 -- r: Res(1kk) -- GND"), "L003");
+    assert!(e.starts_with("`kk` is not a unit"), "{e}");
+}
+
+/// Everything that names a pin would complain about one that could not be read.
+#[test]
+fn a_mistake_in_a_pin_is_told_once() {
+    let part = "part Two {\nclass logic\npin 1 A sideways\npin 2 B ground\nport i2c I2C { sda A; scl B }\nthrough A B\n\
+                model { resistor r A B ohms 1k }\nneed access A\nfootprint \"F\" { dual 2 pitch 1mm span 2mm pad 1mm x 1mm }\n}\n";
+    let e = error(&format!("{part}{}", device("t: Two\nV3 -- t.A\nt.i2c.scl -- GND\nboard { place t.A near t }")), "E021");
+    assert!(e.starts_with("a pin needs a kind"), "{e}");
+    let dotted = "part Dot {\nclass logic\npin 1 \"A.B\" ground\nfootprint \"F\" { pad 1 rect 1mm x 1mm at 0mm 0mm }\n}\n";
+    assert!(error(&format!("{dotted}{}", device("t: Dot")), "E021").contains("cannot be called"));
+}
+
 #[test]
 fn module_parameters_reach_everywhere() {
     let d = design(&device("f: Lamp(\"glow\", reach: 7mm)\nGND -- f.gnd\nf.chip.VDD -- V3"));

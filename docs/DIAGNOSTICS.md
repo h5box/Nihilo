@@ -38,7 +38,8 @@ Known are `\n`, `\r`, `\t`, `\0`, `\"` and `\\`.
 ### L003 - Not a number
 
 A number starts with a digit and may end with a prefix and a unit: `10k`, `4.7uF`,
-`-20C`, `115200baud`, `0x44`. Names start with a letter.
+`-20C`, `115200baud`, `0x44`. Names start with a letter; only pins and pads may be called
+`1B` or `3V3`, behind a dot and in the definition of a part.
 
 ### L004 - Unexpected character
 

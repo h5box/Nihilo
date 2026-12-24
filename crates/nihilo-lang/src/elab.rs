@@ -512,6 +512,7 @@ impl<'p> Elab<'p> {
     fn instantiate(&mut self, i: &Instance, scope: &Scope, harness: bool) -> Result<Entity, Diag> {
         let path = format!("{}{}", scope.prefix, i.name.text);
         match self.find_type(&i.ty)? {
+            TypeDef::Part(t) if t.broken => Ok(Entity::Broken),
             TypeDef::Part(t) => {
                 let given = t.bind_args(&i.args, &i.ty.span)?;
                 if harness != t.def.is_virtual() {
@@ -1428,7 +1429,7 @@ fn substitute(args: &[Arg], params: &Row) -> Vec<Arg> {
                 (Value::List(items), None) => Value::List(substitute(items, params)),
                 (v, None) => v.clone(),
             };
-            Arg { value, ..a.clone() }
+            Arg { value, digits: None, ..a.clone() }
         })
         .collect()
 }

@@ -14,6 +14,8 @@ pub struct PartTemplate {
     pub catalog: Catalog,
     pub elements: Vec<ElementTemplate>,
     pub source: Sourcing,
+    /// There are complaints about its definition: what uses it adds none.
+    pub broken: bool,
 }
 
 pub type Row = BTreeMap<String, ParamValue>;
@@ -135,7 +137,9 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
         catalog: Catalog::default(),
         elements: Vec::new(),
         source: Sourcing::default(),
+        broken: false,
     };
+    let before = diags.0.len();
     let mut cells: BTreeMap<String, PinDef> = BTreeMap::new();
     let mut mcu: Option<McuInfo> = None;
     let mut catalog_at: Option<Span> = None;
@@ -170,6 +174,10 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
         }
         Ok(true)
     });
+
+    // Whatever names a pin that could not be read would complain about it once more.
+    let all_pins = diags.0[before..].iter().all(|d| !d.is_error());
+    let pins_done = diags.0.len();
 
     each_node(&others, "a part", PART_WORDS, diags, |n, _, diags| {
         let mut a = Args::new(n);
@@ -298,16 +306,25 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
         Ok(true)
     });
 
+    if !all_pins {
+        let late = diags.0.split_off(pins_done);
+        diags.0.extend(late.into_iter().filter(|d| d.code != "E040"));
+    }
+
     if let Some(info) = mcu {
         match &mut t.def.behavior {
             Some(b) => b.kind = BehaviorKind::Mcu(info),
             None => diags.push(Diag::error("E022", "`mcu` also needs a `behavior` with its peripheral model").at(&name.span)),
         }
     }
-    finish(&mut t, name, diags);
-    if let Some(at) = catalog_at {
-        t.check_catalog(&at, diags);
+    let wrong = |diags: &Diags| diags.0[before..].iter().any(Diag::is_error);
+    if !wrong(diags) {
+        finish(&mut t, name, diags);
+        if let Some(at) = catalog_at {
+            t.check_catalog(&at, diags);
+        }
     }
+    t.broken = wrong(diags);
     t
 }
 
@@ -539,13 +556,13 @@ fn pin(n: &Syntax, cells: &BTreeMap<String, PinDef>) -> Result<PinDef, Diag> {
             .at(&n.head.span)
             .help("for example `pin 3 VDD power-in`"));
     }
-    let text = |a: &Arg| match &a.value {
-        Value::Num(q) if q.unit == Unit::One => Ok(format!("{}", q.value)),
-        Value::Str(s) => Ok(s.clone()),
-        Value::Path(p) if p.word().is_some() => Ok(p.word().unwrap().to_string()),
-        _ => Err(wrong(a, "a pad number or name")),
-    };
+    let text = |a: &Arg| a.called().map(str::to_string).ok_or_else(|| wrong(a, "a pad number or name"));
     let name = text(&n.args[kind_at - 1])?;
+    if name.is_empty() || name.contains(|c: char| c == '.' || c == '"' || c.is_whitespace() || c.is_control()) {
+        return Err(Diag::error("E021", format!("a pin cannot be called \"{name}\""))
+            .at(&n.args[kind_at - 1].span)
+            .help("a path names it, so no dots, quotes and blanks"));
+    }
     let pads = n.args[..kind_at - 1].iter().map(text).collect::<Result<Vec<_>, _>>()?;
     let mut p = PinDef::new(&name, "", kind);
     let rest = Syntax { head: n.head.clone(), args: n.args[kind_at + 1..].to_vec(), block: None };
@@ -570,7 +587,10 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
             let cell = arg.word().and_then(|w| cells.get(w)).ok_or_else(|| wrong(arg, "the name of a `cell`"))?;
             *p = PinDef { name: p.name.clone(), pads: p.pads.clone(), kind: p.kind, ..cell.clone() };
         }
-        "supply" => p.supply = Some(a.word("a pin name")?.into()),
+        "supply" => {
+            let arg = a.next("a pin name")?;
+            p.supply = Some(arg.called().ok_or_else(|| wrong(arg, "a pin name"))?.into());
+        }
         "operating" => p.operating = Some(a.range(Unit::Volt)?),
         "absolute" => p.absolute = Some(a.range(Unit::Volt)?),
         "over-supply" => p.absolute_over_supply = Some(a.quantity(Unit::Volt)?),
@@ -605,14 +625,10 @@ fn threshold(a: &mut Args) -> Result<Threshold, Diag> {
 }
 
 pub fn pin_arg(arg: &Arg, pins: &[PinDef]) -> Result<usize, Diag> {
-    let name = match &arg.value {
-        Value::Path(p) if p.word().is_some() => p.word().unwrap().to_string(),
-        Value::Num(q) if q.unit == Unit::One => format!("{}", q.value),
-        _ => return Err(wrong(arg, "a pin name")),
-    };
+    let name = arg.called().ok_or_else(|| wrong(arg, "a pin name"))?;
     pins.iter().position(|p| p.name == name).ok_or_else(|| {
         let d = Diag::error("E040", format!("this part has no pin `{name}`")).at(&arg.span);
-        match closest(&name, pins.iter().map(|p| p.name.as_str())) {
+        match closest(name, pins.iter().map(|p| p.name.as_str())) {
             Some(c) => d.help(format!("did you mean `{c}`?")),
             None => d,
         }
@@ -898,14 +914,10 @@ fn element(n: &Syntax, def: &PartDef) -> Result<ElementTemplate, Diag> {
     let mut nodes = Vec::new();
     for _ in 0..kind.terminals() {
         let arg = a.next("a pin or node")?;
-        let node = match &arg.value {
-            Value::Path(p) if p.word().is_some() => p.word().unwrap().to_string(),
-            Value::Num(q) if q.unit == Unit::One => format!("{}", q.value),
-            _ => return Err(wrong(arg, "a pin or node name")),
-        };
-        nodes.push(match def.pin(&node) {
+        let node = arg.called().ok_or_else(|| wrong(arg, "a pin or node name"))?;
+        nodes.push(match def.pin(node) {
             Some(i) => Node::Pin(i),
-            None => Node::Internal(node),
+            None => Node::Internal(node.into()),
         });
     }
     let mut params = Vec::new();
@@ -1080,12 +1092,7 @@ fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
             // pad 1 smd roundrect 0.8mm x 0.95mm at -0.825mm 0mm [drill 1mm [x 1.6mm]] [no-paste]
             "pad" => {
                 let arg = a.next("a pad number")?;
-                let num = match &arg.value {
-                    Value::Num(q) if q.unit == Unit::One => format!("{}", q.value),
-                    Value::Str(s) => s.clone(),
-                    Value::Path(p) if p.word().is_some() => p.word().unwrap().into(),
-                    _ => return Err(wrong(arg, "a pad number")),
-                };
+                let num = arg.called().ok_or_else(|| wrong(arg, "a pad number"))?.to_string();
                 let kind = if a.eat("tht") {
                     PadKind::Tht
                 } else {

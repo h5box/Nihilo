@@ -43,7 +43,10 @@ declared.
 plain count, except that resistances may drop the unit: `Res(10k)`. A range is
 `3.2V..3.4V`, `..300ns` or `1mA..`. A list is `[330, 470, 1k]`.
 
-**Names** start with a letter and may contain letters, digits, `_` and `-`.
+**Names** start with a letter and may contain letters, digits, `_` and `-`. Pins and pads
+are called what their datasheet calls them, also `1B` or `3V3`: behind a dot and in the
+definition of a part that is a name and no number. One with other signs stands in quotes, as in
+`pin 5 "D+" passive` and `u."D+" -- DP`.
 
 ## A device
 
