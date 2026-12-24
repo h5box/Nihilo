@@ -14,23 +14,23 @@ part Drv8323h {
     pin 4 VM power-in operating 6V..60V absolute -0.3V..65V
     pin 5 VDRAIN analog absolute -0.3V..65V required
     pin 6 GHA passive absolute -5V..80V
-    pin 7 SHA passive absolute -5V..70V
+    pin 7 SHA analog absolute -5V..70V
     pin 8 GLA passive
-    pin 9 SPA passive required
-    pin 10 SNA passive required
-    pin 11 SNB passive required
-    pin 12 SPB passive required
+    pin 9 SPA analog absolute -1V..1V required
+    pin 10 SNA analog absolute -1V..1V required
+    pin 11 SNB analog absolute -1V..1V required
+    pin 12 SPB analog absolute -1V..1V required
     pin 13 GLB passive
-    pin 14 SHB passive absolute -5V..70V
+    pin 14 SHB analog absolute -5V..70V
     pin 15 GHB passive absolute -5V..80V
     pin 16 GHC passive absolute -5V..80V
-    pin 17 SHC passive absolute -5V..70V
+    pin 17 SHC analog absolute -5V..70V
     pin 18 GLC passive
-    pin 19 SPC passive required
-    pin 20 SNC passive required
-    pin 21 SOC passive max 5mA
-    pin 22 SOB passive max 5mA
-    pin 23 SOA passive max 5mA
+    pin 19 SPC analog absolute -1V..1V required
+    pin 20 SNC analog absolute -1V..1V required
+    pin 21 SOC analog max 5mA
+    pin 22 SOB analog max 5mA
+    pin 23 SOA analog max 5mA
     pin 24 VREF power-in operating 3V..5.5V absolute -0.3V..5.75V
     pin 25 nFAULT open-drain supply DVDD drive 20ohm absolute -0.3V..5.75V
     pin 26 MODE analog absolute -0.3V..5.75V
@@ -47,7 +47,8 @@ part Drv8323h {
     pin 37 INLB input cell logic
     pin 38 INHC input cell logic
     pin 39 INLC input cell logic
-    pin 40 PAD PGND ground
+    pin 40 PGND ground
+    pin PAD EP ground
     need decoupling DVDD 1uF within 4mm
     need decoupling VM 100nF within 4mm
     need decoupling VREF 100nF within 4mm

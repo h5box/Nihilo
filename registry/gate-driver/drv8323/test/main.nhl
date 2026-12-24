@@ -1,99 +1,107 @@
-// Three half-bridges on a coil in star, driven by a model of a controller's timer.
+// The power stage of `packages/rig` with a DRV8323H: datasheet TI SLVSDJ3D, 7.5 and 8.3.
 use passive
-use gate-driver/drv8323
-use transistor/fet
 use rig
-use world/bench-supply
 
-device Stage {
-    brief "Power stage of a motor"
+device Drv8323Stage {
     net VBUS 24V
     net V3V3 3.3V
     net GND ground
     net FAULT
-
-    u: Drv8323h
-    u.VM -- VBUS
-    u.VDRAIN -- VBUS
-    u.PGND -- GND
-    u.AGND -- GND
-    u.VREF -- V3V3
-    u.CPL -- cfly: Cap(100nF, volts: 50V) -- u.CPH
-    u.VCP -- cvcp: Cap(1uF, volts: 25V) -- VBUS
-    u.DVDD -- cdvdd: Cap(1uF) -- GND
-    VBUS -- cvm: Cap(100nF, volts: 50V) -- GND
-    V3V3 -- cref: Cap(100nF) -- GND
-    V3V3 -- rfault: Res(10k) -- FAULT -- u.nFAULT
-    u.MODE -- GND
-    u.CAL -- GND
-    VBUS -- cbus: Cap(10uF, volts: 25V) -- GND
-
-    qah: Bsc014n06ns
-    qal: Bsc014n06ns
-    qah.D -- VBUS
-    qah.G -- u.GHA
-    qah.S -- u.SHA
-    qal.D -- u.SHA
-    qal.G -- u.GLA
-    qal.S -- u.SPA
-    u.SPA -- rsa: Shunt -- GND
-    u.SNA -- GND
-
-    qbh: Bsc014n06ns
-    qbl: Bsc014n06ns
-    qbh.D -- VBUS
-    qbh.G -- u.GHB
-    qbh.S -- u.SHB
-    qbl.D -- u.SHB
-    qbl.G -- u.GLB
-    qbl.S -- u.SPB
-    u.SPB -- rsb: Shunt -- GND
-    u.SNB -- GND
-
-    qch: Bsc014n06ns
-    qcl: Bsc014n06ns
-    qch.D -- VBUS
-    qch.G -- u.GHC
-    qch.S -- u.SHC
-    qcl.D -- u.SHC
-    qcl.G -- u.GLC
-    qcl.S -- u.SPC
-    u.SPC -- rsc: Shunt -- GND
-    u.SNC -- GND
-
-    harness {
-        bench: BenchSupply
-        bench.P -- VBUS
-        bench.N -- GND
-        logic: BenchSupply
-        logic.P -- V3V3
-        logic.N -- GND
-        cmd: Commander
-        cmd.VCC -- V3V3
-        cmd.GND -- GND
-        motor: Coils
-        motor.U -- u.SHA
-        motor.V -- u.SHB
-        motor.W -- u.SHC
-        cmd.INHA -- u.INHA
-        cmd.INLA -- u.INLA
-        cmd.INHB -- u.INHB
-        cmd.INLB -- u.INLB
-        cmd.INHC -- u.INHC
-        cmd.INLC -- u.INLC
-        cmd.ENABLE -- u.ENABLE
-    }
-    board { size 60mm x 40mm }
+    stage: Stage
+    stage.vbus -- VBUS
+    stage.v3v3 -- V3V3
+    stage.gnd -- GND
+    stage.fault -- FAULT
+    // 60 mA up and 120 mA down
+    stage.idrive -- r1: Res(47k) -- r2: Res(22k) -- r3: Res(5.1k) -- GND
+    board { size 60mm x 40mm; test-points none }
 }
 
-scenario runs for 6ms {
-    set bench.volts 24V
-    set logic.volts 3.3V
-    set cmd.enable 1
-    at 2ms set cmd.run 1
-    at 2ms set cmd.duty-a 55%
-    at 2ms set cmd.duty-b 45%
-    expect volts FAULT 3V..3.4V from 2ms
-    expect volts u.DVDD 3.2V..3.4V from 1ms
-    expect current motor 1A..3A from 5ms
+// 10 % between two phases make 2.4 V across two coils of 0.5 ohm and two shunts, at most 2.4 A, less what
+// the transistors and the dead time take.
+scenario runs for 7ms {
+    set stage.bench.volts 24V
+    set stage.logic.volts 3.3V
+    set stage.cmd.enable 1
+    at 2ms set stage.cmd.run 1
+    at 2ms set stage.cmd.duty-a 55%
+    at 2ms set stage.cmd.duty-b 45%
+    expect volts FAULT 0V..0.1V from 100us to 900us    // awake after 1 ms
+    expect volts FAULT 3.2V..3.4V from 1.2ms
+    expect volts stage.u.DVDD 3V..3.6V from 1ms              // 7.5
+    expect volts stage.u.VCP 32.4V..36.5V from 1ms           // VM and 8.4 V to 12.5 V
+    expect frequency stage.u.SHA 19.9kHz..20.1kHz from 3ms
+    expect current stage.motor 1.5A..2.4A from 5.5ms
+}
+
+// The levels at the gates, and what the amplifiers say at rest: half of VREF.
+scenario holds for 3ms {
+    set stage.bench.volts 24V
+    set stage.logic.volts 3.3V
+    set stage.cmd.enable 1
+    set stage.cmd.duty-a 100%
+    set stage.cmd.duty-b 0%
+    set stage.cmd.duty-c 0%
+    at 1.5ms set stage.cmd.run 1
+    expect volts stage.u.GLB 8.4V..12.5V from 1.6ms to 1.7ms
+    expect volts stage.u.SOA 1.6V..1.7V from 1.2ms to 1.4ms
+    expect volts stage.u.GLA -0.1V..0.2V from 1.6ms to 1.7ms
+}
+
+// SO falls when current flows from SP to SN. 12 V drive 14.9 A through the supply (50 mohm),
+// one coil (0.5 ohm) and two others with their shunts side by side (0.25 ohm): 7.45 A in each,
+// 37 mV at a shunt and, twenty times that, 0.745 V below the middle.
+scenario measures for 5ms {
+    set stage.bench.volts 12V
+    set stage.logic.volts 3.3V
+    set stage.cmd.enable 1
+    set stage.cmd.duty-a 100%
+    set stage.cmd.duty-b 0%
+    set stage.cmd.duty-c 0%
+    at 1.5ms set stage.cmd.run 1
+    expect volts stage.u.SOB 0.89V..0.92V from 4.5ms
+    expect volts stage.u.SOA 1.64V..1.66V from 4.5ms
+}
+
+scenario short-to-ground for 12ms {
+    set stage.bench.volts 24V
+    set stage.logic.volts 3.3V
+    set stage.cmd.enable 1
+    at 2ms set stage.cmd.run 1
+    at 3ms set stage.short.closed 1
+    at 6ms set stage.short.closed 0
+    expect volts FAULT 0V..0.1V from 3.1ms to 6.9ms
+    expect volts FAULT 3.2V..3.4V from 11ms            // tries again every 4 ms
+    expect frequency stage.u.SHA 19.9kHz..20.1kHz from 11ms
+}
+
+scenario short-to-supply for 5ms {
+    set stage.bench.volts 24V
+    set stage.logic.volts 3.3V
+    set stage.cmd.enable 1
+    at 2ms set stage.cmd.run 1
+    at 3ms set stage.source.closed 1
+    expect volts FAULT 0V..0.1V from 3.1ms
+}
+
+// Off between 5.4 V and 5.8 V, on again between 5.6 V and 6 V.
+scenario supply-fails for 6ms {
+    set stage.bench.volts 24V
+    set stage.logic.volts 3.3V
+    set stage.cmd.enable 1
+    at 2ms set stage.bench.volts 5.9V over 100us
+    at 3ms set stage.bench.volts 5.3V over 100us
+    at 4ms set stage.bench.volts 6.1V over 100us
+    expect volts FAULT 3.2V..3.4V from 1.2ms to 3ms
+    expect volts FAULT 0V..0.1V from 3.2ms to 4ms
+    expect volts FAULT 3.2V..3.4V from 4.5ms
+}
+
+scenario sleeps for 5ms {
+    set stage.bench.volts 24V
+    set stage.logic.volts 3.3V
+    set stage.cmd.enable 1
+    at 2ms set stage.cmd.enable 0
+    expect current stage.u 10mA..14mA from 1.2ms to 2ms
+    expect current stage.u ..100uA from 4.5ms
 }

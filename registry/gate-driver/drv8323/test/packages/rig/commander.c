@@ -12,7 +12,7 @@ static void set(nh_part *p, commander *c) {
     static const int DUTY[3] = {STIM_DUTY_A, STIM_DUTY_B, STIM_DUTY_C};
     nh_time period = 50 * NH_US, at = nh_now(p) % period, next = period;
     bool on = nh_stimulus(p, STIM_ENABLE) >= 0.5;
-    bool run = on && nh_stimulus(p, STIM_RUN) >= 0.5;
+    bool run = nh_stimulus(p, STIM_RUN) >= 0.5;
     nh_drive(p, PIN_ENABLE, on ? NH_HIGH : NH_LOW);
     (void)c;
     for (int k = 0; k < 3; k++) {
