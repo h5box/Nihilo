@@ -1,0 +1,478 @@
+// Each chip feeds the three windings of a motor that stands still, so that the currents are the
+// voltages over the resistances. What the dead time takes away is taken off beforehand: while both
+// transistors are open the current flows on through a diode, and the phase stands on the wrong side
+// for that share of the period.
+use passive
+use motor-driver/three-phase
+use world/bench-supply
+use rig
+
+device ThreePhase {
+    net V24 24V
+    net V12 12V
+    net V33 3.3V
+    net VBK 3.3V
+    net VREF 3.3V
+    net GND ground
+
+    // One input and one enable for each phase; a shunt below all three, which the comparator watches.
+    old: Drv8313
+    old.VM -- V24
+    old.GND -- GND
+    old.PAD -- GND
+    old.CP1 -- co1: Cap(10nF) -- old.CP2
+    old.VCP -- co2: Cap(100nF) -- V24
+    V24 -- co3: Cap(10uF, volts: 35V) -- GND
+    old.V3P3OUT -- co4: Cap(1uF) -- GND
+    old.PGND1 -- old.PGND2
+    old.PGND1 -- old.PGND3
+    old.PGND1 -- old.COMPP
+    old.V3P3OUT -- ro1: Res(10k) -- old.COMPN -- ro2: Res(680ohm) -- GND
+    V33 -- ro3: Res(10k) -- old.nFAULT
+    V33 -- ro4: Res(10k) -- old.nCOMPO
+
+    // Over SPI. The regulator with a resistor in place of the coil.
+    big: Drv8316c
+    big.VM -- V24
+    big.AGND -- GND
+    big.PGND -- GND
+    big.GND_BK -- GND
+    big.PAD -- GND
+    big.CPL -- cb1: Cap(100nF, volts: 50V) -- big.CPH
+    big.CP -- cb2: Cap(1uF) -- V24
+    V24 -- cb3: Cap(100nF, volts: 50V) -- GND
+    big.AVDD -- cb4: Cap(1uF) -- GND
+    big."VREF/ILIM" -- VREF
+    VREF -- cb5: Cap(100nF) -- GND
+    big.SW_BK -- rb1: Res(22ohm) -- VBK
+    big.FB_BK -- VBK
+    VBK -- cb6: Cap(22uF) -- GND
+    VBK -- rb2: Res(220ohm) -- GND
+    V33 -- rb3: Res(5.1k) -- big.nFAULT
+    V33 -- rb4: Res(5.1k) -- big.SDO
+
+    // By its pins: 0.5 V for an ampere, 200 V/us, an input for each transistor.
+    small: Drv8317h
+    small.VM -- V12
+    small.VIN_AVDD -- V12
+    small.AGND -- GND
+    small.PGND -- GND
+    small.PAD -- GND
+    small.CPL -- cs1: Cap(100nF) -- small.CPH
+    small.CP -- cs2: Cap(1uF) -- V12
+    V12 -- cs3: Cap(100nF) -- GND
+    V12 -- cs4: Cap(100nF) -- GND
+    small.AVDD -- cs5: Cap(4.7uF) -- GND
+    small.AVDD -- small.CSAREF
+    small.AVDD -- cs6: Cap(100nF) -- GND
+    small.AVDD -- small.SLEW
+    small.GAIN -- rs1: Res(47k) -- GND
+    small.MODE -- GND
+    small.AVDD -- rs2: Res(5.1k) -- small.nFAULT
+
+    harness {
+        supply24: BenchSupply
+        supply24.P -- V24
+        supply24.N -- GND
+        supply12: BenchSupply
+        supply12.P -- V12
+        supply12.N -- GND
+        logic: BenchSupply
+        logic.P -- V33
+        logic.N -- GND
+        ref: BenchSupply
+        ref.P -- VREF
+        ref.N -- GND
+
+        po: Pulses
+        po.VCC -- V33
+        po.GND -- GND
+        po.HA -- old.IN1
+        po.LA -- old.EN1
+        po.HB -- old.IN2
+        po.LB -- old.EN2
+        po.HC -- old.IN3
+        po.LC -- old.EN3
+        mo: Star
+        mo.A -- old.OUT1
+        mo.B -- old.OUT2
+        mo.C -- old.OUT3
+        mo.GND -- GND
+        ro: Shunt
+        ro.A -- old.PGND1
+        ro.B -- GND
+        so: Shunt
+        so.A -- old.OUT1
+        so.B -- GND
+        reset: Line
+        reset.VCC -- V33
+        reset.GND -- GND
+        reset.X -- old.nRESET
+        sleep_o: Line
+        sleep_o.VCC -- V33
+        sleep_o.GND -- GND
+        sleep_o.X -- old.nSLEEP
+
+        pb: Pulses
+        pb.VCC -- V33
+        pb.GND -- GND
+        pb.HA -- big.INHA
+        pb.LA -- big.INLA
+        pb.HB -- big.INHB
+        pb.LB -- big.INLB
+        pb.HC -- big.INHC
+        pb.LC -- big.INLC
+        mb: Star
+        mb.A -- big.OUTA
+        mb.B -- big.OUTB
+        mb.C -- big.OUTC
+        mb.GND -- GND
+        sb: Shunt
+        sb.A -- big.OUTB
+        sb.B -- V24
+        hb: Sampler
+        hb.A -- big.SOA
+        hb.B -- big.SOB
+        hb.C -- big.SOC
+        hb.GND -- GND
+        off: Line
+        off.VCC -- V33
+        off.GND -- GND
+        off.X -- big.DRVOFF
+        sleep_b: Line
+        sleep_b.VCC -- V33
+        sleep_b.GND -- GND
+        sleep_b.X -- big.nSLEEP
+        spi: Asker
+        spi.VCC -- V33
+        spi.GND -- GND
+        spi.CS -- big.nSCS
+        spi.SCK -- big.SCLK
+        spi.MOSI -- big.SDI
+        spi.MISO -- big.SDO
+
+        ps: Pulses
+        ps.VCC -- V33
+        ps.GND -- GND
+        ps.HA -- small.INHA
+        ps.LA -- small.INLA
+        ps.HB -- small.INHB
+        ps.LB -- small.INLB
+        ps.HC -- small.INHC
+        ps.LC -- small.INLC
+        ms: Star
+        ms.A -- small.OUTA
+        ms.B -- small.OUTB
+        ms.C -- small.OUTC
+        ms.GND -- GND
+        ss: Shunt
+        ss.A -- small.OUTC
+        ss.B -- GND
+        hs: Sampler
+        hs.A -- small.SOA
+        hs.B -- small.SOB
+        hs.C -- small.SOC
+        hs.GND -- GND
+        sleep_s: Line
+        sleep_s.VCC -- V33
+        sleep_s.GND -- GND
+        sleep_s.X -- small.nSLEEP
+        vmo: Meter
+        vmo.A -- mo.AA
+        vmo.B -- mo.AB
+        vmo.C -- mo.AC
+        vmb: Meter
+        vmb.A -- mb.AA
+        vmb.B -- mb.AB
+        vmb.C -- mb.AC
+        vms: Meter
+        vms.A -- ms.AA
+        vms.B -- ms.AB
+        vms.C -- ms.AC
+        vhb: Meter
+        vhb.A -- hb.HA
+        vhb.B -- hb.HB
+        vhb.C -- hb.HC
+        vhs: Meter
+        vhs.A -- hs.HA
+        vhs.B -- hs.HB
+        vhs.C -- hs.HC
+    }
+    board {
+        test-points none
+        rules { clearance 0.17mm }
+    }
+}
+
+// 75, 50 and 25 % at 20 kHz: a quarter of the supply over a winding and a transistor, less the dead
+// time's share of the supply and a diode.
+// Old: (6 - 24.8 x 90 ns x 20 kHz) / 4.241 = 1.404 A.
+// Big: (6 - 24.8 x 1.8 us x 20 kHz) / 4.0475 = 1.262 A, at 200 V/us and 500 ns 1.421 A.
+// Small: (3 - 12.8 x 250 ns x 20 kHz) / 2.065 = 1.422 A.
+scenario three-currents for 14ms {
+    set supply24.volts 24V
+    set supply12.volts 12V
+    set logic.volts 3.3V
+    set ref.volts 3.3V
+    set ro.ohms 1mohm
+    set so.ohms 1M
+    set sb.ohms 1M
+    set ss.ohms 1M
+    set off.high 0
+    set ms.triple 6ohm
+    set ms.henries 3mH
+    set ps.six 1
+    set pb.six 1
+    set po.a 75%
+    set po.b 50%
+    set po.c 25%
+    set pb.a 75%
+    set pb.b 50%
+    set pb.c 25%
+    set ps.a 75%
+    set ps.b 50%
+    set ps.c 25%
+    expect volts mo.AA 1.383V..1.425V from 6ms
+    expect volts mo.AB -15mV..15mV from 6ms
+    expect volts mo.AC -1.425V..-1.383V from 6ms
+    expect volts ms.AA 1.4V..1.444V from 6ms
+    expect volts ms.AB -15mV..15mV from 6ms
+    expect volts ms.AC -1.444V..-1.4V from 6ms
+    // Half of 3.3 V and 0.5 V for an ampere out of the chip.
+    expect volts hs.HA 2.34V..2.385V from 6ms
+    expect volts hs.HB 1.625V..1.675V from 6ms
+    expect volts hs.HC 0.915V..0.96V from 6ms
+    expect volts mb.AA 1.235V..1.29V from 6ms to 8ms
+    expect volts mb.AC -1.29V..-1.235V from 6ms to 8ms
+    // 0.15 V/A.
+    expect volts hb.HA 1.82V..1.86V from 6ms to 8ms
+    expect volts hb.HC 1.44V..1.48V from 6ms to 8ms
+    // 200 V/us, then 0.6 V/A.
+    at 8ms set spi.write 1
+    at 8ms set spi.address 4
+    at 8ms set spi.data 120
+    at 8.1ms set spi.go 1
+    at 8.2ms set spi.go 0
+    at 8.2ms set spi.address 7
+    at 8.2ms set spi.data 2
+    at 8.3ms set spi.go 1
+    expect volts mb.AA 1.4V..1.442V from 12ms
+    expect volts mb.AC -1.442V..-1.4V from 12ms
+    expect volts hb.HA 2.475V..2.53V from 12ms
+    expect volts hb.HC 0.77V..0.825V from 12ms
+    expect volts small.AVDD 3.15V..3.45V from 5ms
+    expect volts big.AVDD 3.1V..3.465V from 5ms
+    expect volts old.V3P3OUT 3.1V..3.52V from 5ms
+    expect volts old.nFAULT 3V..3.4V from 5ms
+    expect volts big.nFAULT 3V..3.4V from 5ms
+    expect volts small.nFAULT 3V..3.4V from 5ms
+}
+
+// A phase wire to the wrong rail. The old chip shuts that phase until nRESET goes low, the small
+// one tries again every 5 ms, the big one waits for CLR_FLT.
+scenario shorted for 16ms {
+    set supply24.volts 24V
+    set supply12.volts 12V
+    set logic.volts 3.3V
+    set ref.volts 3.3V
+    set ro.ohms 1mohm
+    set so.ohms 1M
+    set sb.ohms 1M
+    set ss.ohms 1M
+    set off.high 0
+    set mo.triple 30ohm
+    set pb.six 1
+    set ps.six 1
+    set po.a 100%
+    set pb.a 100%
+    set ps.a 100%
+    at 2ms set so.ohms 50mohm
+    at 2ms set sb.ohms 50mohm
+    at 2ms set ps.c 100%
+    at 2ms set ss.ohms 50mohm
+    expect volts old.nFAULT 3V..3.4V from 1.5ms to 2ms
+    expect volts old.nFAULT 0V..0.1V from 2.1ms to 8ms
+    // Phases b and c go on.
+    at 4ms set po.b 100%
+    expect volts old.OUT2 23V..24.1V from 4.2ms to 8ms
+    expect volts old.OUT1 -0.6V..0.1V from 2.1ms to 6.9ms
+    at 7ms set so.ohms 1M
+    at 8ms set reset.high 0
+    at 8.1ms set reset.high 1
+    expect volts old.nFAULT 3V..3.4V from 8.1ms
+    expect volts old.OUT1 23V..24.1V from 8.3ms
+    expect pulses small.nFAULT 2 from 2ms to 13ms
+    expect volts big.nFAULT 0V..0.4V from 2.1ms to 8ms
+    at 7ms set sb.ohms 1M
+    at 5ms set spi.address 0
+    at 5ms set spi.data 0
+    at 5ms set spi.write 0
+    at 5ms set spi.odd 0
+    at 5.05ms set spi.go 1
+    at 5.1ms set spi.go 0
+    at 5.5ms set spi.address 1
+    at 5.5ms set spi.data 0
+    at 5.5ms set spi.write 0
+    at 5.5ms set spi.odd 0
+    at 5.55ms set spi.go 1
+    at 5.6ms set spi.go 0
+    at 8ms set spi.address 4
+    at 8ms set spi.data 97
+    at 8ms set spi.write 1
+    at 8ms set spi.odd 0
+    at 8.05ms set spi.go 1
+    at 8.1ms set spi.go 0
+    at 10ms set spi.address 0
+    at 10ms set spi.data 0
+    at 10ms set spi.write 0
+    at 10ms set spi.odd 0
+    at 10.05ms set spi.go 1
+    at 10.1ms set spi.go 0
+    // OCP and FAULT, the low side of phase B; after CLR_FLT only NPOR, "no reset since".
+    expect spi "00:11/11 01:04/11 " to 8ms
+    expect spi "04:60/11 00:08/08 "
+    expect volts big.nFAULT 3V..3.4V from 8.3ms
+}
+
+// Asleep they take microamperes, and the outputs are open. A short low pulse at nSLEEP forgets
+// faults and does not send them to sleep.
+scenario sleeps for 12ms {
+    set supply24.volts 24V
+    set supply12.volts 12V
+    set logic.volts 3.3V
+    set ref.volts 3.3V
+    set ro.ohms 1mohm
+    set so.ohms 1M
+    set sb.ohms 1M
+    set ss.ohms 1M
+    set off.high 0
+    set mo.triple 30ohm
+    set pb.six 1
+    set ps.six 1
+    set po.a 100%
+    set pb.a 100%
+    set ps.a 100%
+    expect volts small.nFAULT 0V..0.1V from 0.5ms to 0.9ms       // not ready before 1 ms
+    expect volts big.nFAULT 0V..0.4V from 0.5ms to 0.9ms
+    // 24 V over one winding and transistor and two of them side by side: 1.5 x 4.0475 ohm.
+    expect volts mb.AA 3.87V..3.97V from 5ms to 6ms
+    at 6ms set sleep_o.high 0
+    at 6ms set sleep_b.high 0
+    at 6ms set sleep_s.high 0
+    expect volts mo.AA -5mV..5mV from 11ms
+    expect volts mb.AA -5mV..5mV from 11ms
+    expect volts ms.AA -5mV..5mV from 11ms
+    expect volts old.V3P3OUT 3.1V..3.52V from 11ms
+    expect current big ..10uA from 11ms
+    expect current small ..10uA from 11ms
+}
+
+// The big one with one input for each phase and a limit: 24 V over 1.5 x (2 + 0.0475) ohm would be
+// 7.8 A. With 1.5 V at ILIM and 0.15 V/A it ends at 3 x (3.3 / 2 - 1.5) / 0.15 = 3 A, and at 3.2 A
+// with the 3.32 V that AVDD has here; until the next beat of 50 us it runs down by 0.15 A.
+// With DRVOFF all is off.
+scenario limits-the-current for 13ms {
+    set supply24.volts 24V
+    set supply12.volts 12V
+    set logic.volts 3.3V
+    set ref.volts 3.3V
+    set ro.ohms 1mohm
+    set so.ohms 1M
+    set sb.ohms 1M
+    set ss.ohms 1M
+    set off.high 0
+    set mo.triple 30ohm
+    set ref.volts 1.5V
+    set mb.triple 6ohm
+    set pb.phases 0
+    at 1.5ms set spi.address 4
+    at 1.5ms set spi.data 102
+    at 1.5ms set spi.write 1
+    at 1.5ms set spi.odd 0
+    at 1.55ms set spi.go 1
+    at 1.6ms set spi.go 0
+    at 2ms set pb.phases 7
+    at 2ms set pb.a 100%
+    expect volts mb.AA 2.9V..3.25V from 6ms to 8ms
+    expect volts mb.AB -1.625V..-1.45V from 6ms to 8ms
+    expect volts big.OUTA 23V..24.1V from 2.1ms to 2.3ms
+    at 8ms set off.high 1
+    expect volts mb.AA -5mV..5mV from 12.5ms
+    expect volts big.nFAULT 3V..3.4V from 2ms
+}
+
+// The regulator of the big one: 3.3 V, then 5 V, then none. The comparator of the old one:
+// 24 V over 1.5 x (7 + 0.24) ohm and the shunt are 2.2 A, 220 mV on 100 milliohms and 210 mV on the
+// divider.
+scenario regulates-and-compares for 30ms {
+    set supply24.volts 24V
+    set supply12.volts 12V
+    set logic.volts 3.3V
+    set ref.volts 3.3V
+    set ro.ohms 1mohm
+    set so.ohms 1M
+    set sb.ohms 1M
+    set ss.ohms 1M
+    set off.high 0
+    set mo.triple 30ohm
+    set ro.ohms 100mohm
+    set mo.triple 21ohm
+    set po.a 50%
+    expect volts old.nCOMPO 0V..0.1V from 1.2ms to 5ms
+    at 5ms set po.a 100%
+    expect volts old.COMPN 0.2V..0.22V from 5ms
+    expect volts old.nCOMPO 3V..3.4V from 9ms
+    expect volts VBK 3.1V..3.5V from 1.5ms to 5ms
+    at 5ms set spi.address 8
+    at 5ms set spi.data 2
+    at 5ms set spi.write 1
+    at 5ms set spi.odd 0
+    at 5.05ms set spi.go 1
+    at 5.1ms set spi.go 0
+    expect volts VBK 4.6V..5.4V from 6ms to 8ms
+    at 8ms set spi.address 8
+    at 8ms set spi.data 3
+    at 8ms set spi.write 1
+    at 8ms set spi.odd 0
+    at 8.05ms set spi.go 1
+    at 8.1ms set spi.go 0
+    expect volts VBK 0V..0.7V from 28ms
+    expect volts big.nFAULT 3V..3.4V from 1.2ms to 5ms
+}
+
+// Too much supply: 22 V for the small one, and for the big one if firmware says so. Both come back.
+scenario turns-off-above-22-volts for 16ms {
+    set supply24.volts 24V
+    set supply12.volts 12V
+    set logic.volts 3.3V
+    set ref.volts 3.3V
+    set ro.ohms 1mohm
+    set so.ohms 1M
+    set sb.ohms 1M
+    set ss.ohms 1M
+    set off.high 0
+    set mo.triple 30ohm
+    set ps.a 100%
+    set pb.a 100%
+    set ps.six 1
+    set pb.six 1
+    at 2ms set spi.address 5
+    at 2ms set spi.data 78
+    at 2ms set spi.write 1
+    at 2ms set spi.odd 0
+    at 2.05ms set spi.go 1
+    at 2.1ms set spi.go 0
+    expect volts big.OUTA 23V..24.1V from 1.5ms to 2ms
+    expect volts mb.AA -5mV..5mV from 7.5ms to 8ms
+    expect volts big.nFAULT 0V..0.4V from 2.2ms to 8ms
+    at 4ms set supply12.volts 23.5V
+    expect volts small.nFAULT 0V..0.1V from 4.5ms to 8ms
+    expect volts small.OUTA -1V..1V from 6ms to 8ms
+    at 8ms set supply12.volts 12V
+    at 8ms set supply24.volts 20V
+    expect volts small.nFAULT 0V..0.1V from 8ms to 12ms           // 5 ms more
+    expect volts small.nFAULT 3V..3.4V from 13.5ms
+    expect volts small.OUTA 11V..12.1V from 13.5ms
+    expect volts big.nFAULT 3V..3.4V from 8.5ms
+    expect volts big.OUTA 19V..20.1V from 8.5ms
+}
