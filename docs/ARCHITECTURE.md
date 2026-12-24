@@ -516,12 +516,21 @@ impl Solid {
 pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
 /// Steady state; `watts` per part.
 pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport;
+/// The same with the heat that currents make in copper, from `copper_heat`.
+pub fn heat_with(d: &Design, l: &Layout, watts: &[f64], copper: &[CopperHeat], ambient_c: f64) -> ThermalReport;
+pub fn copper_heat(d: &Design, l: &Layout, runs: &[SimReport], lasting: bool) -> Vec<CopperHeat>;
 /// Every supply net and ground, each in the scenario in which its copper loses most.
 pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop>;
 /// What copper adds to the voltage of every resistor through which a current is measured.
 pub fn shunts(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<ShuntReport>;
+/// The loop of every power stage in which current stops at once, and the volts that this makes.
+pub fn hot_loops(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<HotLoop>;
+/// Nets with more than 30 V between them that come close to each other.
+pub fn spacings(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<Spacing>;
 /// Heat of switching transistors, coils and cables by formulas: `Leg`, `Fet`, `copper_watts`.
 pub mod losses;
+/// Winding and housing of a motor, at rest and after seconds: `Motor`, `Load`, `Warm`.
+pub mod motor;
 /// Copper under a current that does not last: `Strip`.
 pub mod pulse;
 pub fn edges(d: &Design, runs: &[SimReport]) -> Vec<EdgeReport>;

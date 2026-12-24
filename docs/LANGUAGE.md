@@ -165,6 +165,7 @@ board {
     screws "M2.5" inset 3.5mm            // one hole in every corner; or "M2", "M3"
     hole "M2.5" at 25mm 3.5mm            // a single one
     layers 2;  thickness 1.6mm           // 0.4, 0.6, 0.8, 1, 1.2, 1.6 or 2mm; 4 and 6 layers: 1.6mm
+    heatsink bottom 30mm x 30mm at 25mm 20mm 4C/W through 0.5C/W   // see below
     copper 35um                          // 35 (1 oz), 70, 87.5, 122.5 or 157.5um
     color green;  finish hasl            // or leaded-hasl, enig
     test-points auto                     // or none
@@ -180,6 +181,13 @@ board {
     text "Sentinel" at 8mm 9mm rot 90deg // its centre, on the component side
 }
 ```
+
+**`heatsink`** is anything that takes heat out of a side of the board: fins, the housing, the
+structure of a machine. It states the area that touches the board and its middle, its resistance
+to the air around the device (also where the board sits in an `enclosure`), and behind `through`
+that of the pad between the two: thickness / (conductivity x area). `with 8W` adds what others heat
+it with, such as a motor in the same housing. Nothing may stand in this area on that side (P010).
+It counts for the heat only: order it and fix it yourself, with a pad that insulates.
 
 Coordinates are millimetres from the lower left corner, y up. Each `place` gives one hint,
 and several for one part add up. Everything not placed is placed by the compiler, a display
@@ -686,7 +694,8 @@ inverted output of a timer.
 within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`.
 
 **`rating`** holds what the part survives: `watts volts amps peak-amps`, `theta-ja 180C/W`,
-`junction -40C..125C`, `ambient -40C..85C`, `esd-hbm 2kV` (a charged person touches a pin of
+`theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
+theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `esd-hbm 2kV` (a charged person touches a pin of
 the bare part) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).
 
 **`source`** says where to buy it. `lifecycle` is `active`, `not-recommended` or `obsolete`.

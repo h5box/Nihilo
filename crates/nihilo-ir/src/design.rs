@@ -1,7 +1,9 @@
 //! The elaborated device: a flat list of parts and nets plus every constraint
 //! the source put on it. This is what all back ends compile from.
 
-use crate::{Body, Diag, Interface, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, Scenario, Side, Sourcing, Span};
+use crate::{
+    Body, Diag, Face, Interface, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, RectMm, Scenario, Side, Sourcing, Span,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -535,6 +537,8 @@ pub struct BoardSpec {
     pub color: String,
     pub finish: Finish,
     pub rules: DesignRules,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub heatsinks: Vec<HeatSink>,
 }
 
 /// A finger reaches a button that lies no deeper than this in its hole; for others the
@@ -577,6 +581,7 @@ impl Default for BoardSpec {
             color: "green".into(),
             finish: Finish::default(),
             rules: DesignRules::default(),
+            heatsinks: Vec::new(),
         }
     }
 }
@@ -629,6 +634,32 @@ pub enum TextPlace {
     At { x_mm: f64, y_mm: f64, rot_deg: f64 },
     /// As close to the part, or to a pad of it, as the silkscreen leaves room.
     Near { part: PartId, pin: Option<usize> },
+}
+
+/// What takes heat out of one side of the board through a pad: fins, a housing, the structure
+/// of a machine. It has one temperature.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct HeatSink {
+    pub side: Face,
+    /// Middle and size of the area that touches the board.
+    pub x_mm: f64,
+    pub y_mm: f64,
+    pub width_mm: f64,
+    pub height_mm: f64,
+    /// From it to the air around the device, °C/W.
+    pub to_air: f64,
+    /// Of the pad between it and the board, all of its area taken together, °C/W.
+    pub through: f64,
+    /// Heat that others give it, a motor in the same housing for example.
+    pub watts: f64,
+}
+
+impl HeatSink {
+    /// The area that it touches.
+    pub fn area(&self) -> RectMm {
+        let (w, h) = (self.width_mm / 2.0, self.height_mm / 2.0);
+        RectMm { x0: self.x_mm - w, y0: self.y_mm - h, x1: self.x_mm + w, y1: self.y_mm + h }
+    }
 }
 
 /// Unplated mounting hole.

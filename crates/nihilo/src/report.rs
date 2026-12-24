@@ -210,6 +210,19 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
             "\n## Heat\n\nSteady state with {:.0} C around the device: {:.0} C air inside, {hottest:.0} C at the hottest spot of the board.\n",
             t.ambient_c, t.inside_c
         );
+        if t.copper_watts > 0.0 {
+            let _ = writeln!(s, "Currents make {} of heat in the copper of the board.\n", si(t.copper_watts, Unit::Watt));
+        }
+        for (sink, h) in d.board.heatsinks.iter().zip(&t.sinks) {
+            let _ = writeln!(
+                s,
+                "The heat sink at {} mm {} mm takes {} out of the board and gets {:.0} C.\n",
+                sink.x_mm,
+                sink.y_mm,
+                si(h.watts, Unit::Watt),
+                h.sink_c
+            );
+        }
         s.push_str("| part | heat | board below | chip | limit |\n|---|---|---|---|---|\n");
         let mut parts: Vec<&PartHeat> = t.parts.iter().filter(|p| p.watts > 1e-6).collect();
         parts.sort_by(|a, b| b.junction_c.total_cmp(&a.junction_c));
@@ -232,6 +245,17 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
         for x in &p.shunts {
             let (amps, own, extra) = (si(x.amps, Unit::Ampere), si(x.amps * x.ohms, Unit::Volt), si(x.extra_volts, Unit::Volt));
             let _ = writeln!(s, "| {} | {amps} | {own} | {extra} | {:.1} % |", d.parts[x.shunt].path, 100.0 * x.error());
+        }
+    }
+    if !p.hot_loops.is_empty() {
+        s.push_str("\n## Switching loops\n\n| transistors | inductance | turned off | in | peak | limit |\n|---|---|---|---|---|---|\n");
+        for x in &p.hot_loops {
+            let (high, low) = (&d.parts[x.high].path, &d.parts[x.low].path);
+            let henries = x.henries.map_or("open".into(), |h| si(h, Unit::Henry));
+            let [seconds, peak, limit] = x.peak.map_or(["-".into(), "-".into(), "-".into()], |p| {
+                [si(p.seconds, Unit::Second), si(p.volts, Unit::Volt), si(p.limit_volts, Unit::Volt)]
+            });
+            let _ = writeln!(s, "| {high}, {low} | {henries} | {} | {seconds} | {peak} | {limit} |", si(x.amps, Unit::Ampere));
         }
     }
     if !p.edges.is_empty() {
@@ -381,6 +405,8 @@ mod tests {
                 thermal: Some(ThermalReport {
                     ambient_c: 50.0,
                     inside_c: 54.2,
+                    copper_watts: 0.0,
+                    sinks: Vec::new(),
                     cell_mm: 1.0,
                     columns: 2,
                     rows: 1,
@@ -401,9 +427,13 @@ mod tests {
                     second_per_mm: 0.0,
                     second_amps: 0.0,
                     second_at: None,
+                    via: None,
+                    second_via: None,
                     paths: Paths::Fed,
                 }],
                 shunts: Vec::new(),
+                hot_loops: Vec::new(),
+                spacings: Vec::new(),
                 edges: vec![EdgeReport {
                     net: sda,
                     rise_seconds: 210e-9,
