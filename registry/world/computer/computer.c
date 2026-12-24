@@ -2,6 +2,9 @@
  * and the class specification for abstract control models. It finds out what the device is, asks for
  * nothing that Linux does not ask for, and complains where Linux would give up.
  *
+ * How many packets it fetches in a frame, and how long a port stays away whose device was reset, are measured with one
+ * computer that runs Windows and a real ESP32-C3: 4096 bytes in 32.5 ms, and 0.5 to 0.6 s.
+ *
  * Simpler than a real one: no hubs, no suspend, and a device that has said nothing for 2 ms is asked once
  * in a frame and not all the time, so what it says then may come up to a millisecond later. */
 #include <string.h>
@@ -22,6 +25,9 @@
 /* The longest transaction has to be over before the next frame. */
 #define ROOM (80 * NH_US)
 #define REQUEST (500 * NH_MS) /* 9.2.6.4: longest pause within a request */
+/* From the first silence of a device in use until it is reset and asked again, which takes the rest of the 0.5 to 0.6 s
+ */
+#define GONE (450 * NH_MS)
 enum { TRIES = 3, ATTEMPTS = 3, TYPED = 4096 };
 
 typedef enum { ALONE, SETTLING, RESETTING, WAITING, ASKING, READY, GIVEN_UP } phase;
@@ -68,6 +74,7 @@ typedef struct host {
     uint16_t vendor, product;
     char name[64];
     int control, in, out, in_most, out_most; /* interface and endpoints */
+    int fetched;                             /* packets of data in this frame */
     bool toggle_in, toggle_out, in_rests;    /* in_rests: nothing more in this frame */
     int lines;                               /* that it was told */
 
@@ -126,6 +133,12 @@ static void reset_bus(nh_part *p, host *h) {
 
 /* It begins from the start, and after some attempts it leaves the device alone. */
 static void fails(nh_part *p, host *h, const char *why) {
+    if (h->phase == READY) {
+        nh_note(p, "the serial port is gone: the USB device %s", why);
+        to_phase(p, h, SETTLING, GONE);
+        h->waiting = 0;
+        return;
+    }
     if (++h->attempts < ATTEMPTS) {
         nh_note(p, "the USB device %s; it is reset", why);
         reset_bus(p, h);
@@ -332,6 +345,8 @@ static void data_came(nh_part *p, host *h, const nh_msg *m) {
             return;
         h->toggle_in = !h->toggle_in;
         h->spoke = nh_now(p);
+        double most = nh_param(p, PARAM_PACKETS);
+        h->in_rests = most > 0 && ++h->fetched >= most;
         for (int i = 0; i < m->length; i++)
             nh_console(p, m->data[i]);
         return;
@@ -388,7 +403,7 @@ static void stalled(nh_part *p, host *h) {
 static void silent(nh_part *p, host *h) {
     h->busy = QUIET;
     if (++h->tries >= TRIES)
-        fails(p, h, h->phase == READY ? "does not answer any more" : "does not answer");
+        fails(p, h, "does not answer");
 }
 
 /* -------------------------------------------------------------------- the day */
@@ -442,6 +457,7 @@ static void begin_frame(nh_part *p, host *h) {
     h->frames++;
     h->frame += FRAME;
     h->in_rests = false;
+    h->fetched = 0;
     h->again = nh_now(p) + ALONE_TAKES;
 }
 
