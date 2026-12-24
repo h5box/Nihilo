@@ -940,7 +940,8 @@ can account for (1 % of a voltage, 5 % of a current, 0.6 mA through a protection
   `esd_hbm_volts / 1500 ohm` through its protection, or by more charge than
   `esd_hbm_volts * 100 pF`, with 2 kV where the datasheet is silent; a pin without
   protection by a voltage beyond `absolute`; a part on the struck net that states
-  `esd_contact_volts` by a stronger strike than that. Nothing else counts.
+  `esd_contact_volts` by a stronger strike than that, which is then all that counts for its pins
+  there. Nothing else counts.
 - **Everything else**, and what follows a strike after 1 ms: `clamp_sustained_amps` above
   `clamp_max_amps` (5 mA where the datasheet is silent); a voltage above the `absolute`
   maximum, or below the minimum of a pin without protection; `drive_amps` above

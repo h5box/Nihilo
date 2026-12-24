@@ -306,6 +306,11 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 } else {
                     None
                 };
+                let passing = a.eat("passing");
+                if passing && def.class != PartClass::Harness {
+                    let text = "only what is done to a part of the harness can be `passing`: a device has to live with its own parts";
+                    return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
+                }
                 if a.peek().is_none() {
                     return Err(lacks("words that say what it means"));
                 }
@@ -327,7 +332,7 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                 } else {
                     None
                 };
-                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, brief, ask });
+                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, brief, ask });
             }
             "model" => {
                 for s in n.block.iter().flatten() {
@@ -1992,6 +1997,10 @@ mod tests {
         ] {
             assert_eq!(read(&format!("lux 0 0..65535 \"light on it\" {wrong}")).unwrap_err().code, "E021", "{wrong}");
         }
+        assert!(!light.passing);
+        assert_eq!(read(r#"lux 0 0..1 passing "a hand over it""#).unwrap_err().code, "E021");
+        let (host, _) = template(r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing "its program runs" }"#, &[]);
+        assert!(host.def.stimuli[0].passing);
         for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");
         }

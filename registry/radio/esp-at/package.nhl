@@ -5,6 +5,17 @@ package "1.0.0"
 // Connection", "ESP32-C3 Series", and "AT Command Set". The model is a station with one TCP connection; no
 // access point, no UDP, TLS, MQTT, HTTP and Bluetooth, no passthrough, none of the commands that put it to sleep.
 // Nothing of this has been compared with a module on a table.
+//
+// The firmware is not on a module that comes from the shop. Version 5.1.0.0 for the "ESP32-C3-MINI-1 Series" is had
+// from Espressif, for a production by a form; see "Released Firmware" of the guide. To write it, as "Downloading Guide" says:
+//   1. A serial adapter of 3.3 V, never 5 V: its TX to IO20, its RX to IO21, ground to ground. The board has its own supply.
+//   2. Hold IO9 at ground while the supply comes on; that makes the module wait for a program.
+//   3. In the directory of the firmware, with the port of the adapter:
+//      esptool --chip auto --port PORT --baud 115200 --before no-reset --after no-reset write-flash -z
+//      --flash-mode dio --flash-freq 40m --flash-size 4MB 0x0 factory/factory_MINI-1_unfilled.bin
+//      (the guide has default-reset and hard-reset there, for boards whose adapter also drives EN and IO9)
+//   4. Let go of IO9 and switch the supply off and on.
+// Nobody has done it on a board of Nihilo.
 brief "Module that joins a wireless network and opens TCP connections, by AT commands on a serial port"
 use passive
 
@@ -61,7 +72,8 @@ part EspAtC3Mini1 {
     driver "esp_at_drv.c" "esp_at_drv.h"
     source {
         // Page 3 of the datasheet: not recommended for new designs. Its successor ESP32-C3-MINI-1-N4X has the same
-        // pins, pads and limits, with revision 1.1 of the chip, which nothing here has been compared with.
+        // pins, pads and limits, with revision 1.1 of the chip, for which the firmware is made, too (user guide,
+        // "Released Firmware"). Nothing here has been compared with either.
         maker "Espressif Systems"; mpn "ESP32-C3-MINI-1-N4"; lcsc "C2838502"
         cpl 0deg
         price 3.11USD; price 2.75USD from 10; price 2.2USD from 100

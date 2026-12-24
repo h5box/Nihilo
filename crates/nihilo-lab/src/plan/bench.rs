@@ -626,7 +626,7 @@ mod tests {
     fn begins_with_what_there_is() {
         let start = |value: f64, bench: Option<Range>| {
             let default = Quantity::new(value, Unit::One);
-            let mut s = StimulusDef { name: "lux".into(), default, range: None, bench, brief: String::new(), ask: None };
+            let mut s = StimulusDef { name: "lux".into(), default, range: None, bench, passing: false, brief: String::new(), ask: None };
             on_the_bench(&mut s);
             s.default.value
         };

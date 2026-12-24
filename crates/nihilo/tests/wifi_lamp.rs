@@ -1,28 +1,30 @@
 //! `examples/wifi-lamp`: its scenarios on both fidelities, and what the driver of its module has to notice.
 
-use nihilo_ir::{Diag, Fidelity};
+use nihilo_ir::{Design, Diag, Fidelity};
 use nihilo_lang::{Project, compile};
 use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
 use std::path::Path;
 
-/// The errors of a run, with something in the driver replaced.
-fn errors(change: Option<(&str, &str)>, scenario: &str) -> Vec<String> {
+fn lamp() -> Project {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
     let mut project = Project::load(&root.join("examples/wifi-lamp")).unwrap();
     project.registry.add_dir(&root.join("registry"));
-    if let Some((old, new)) = change {
-        let mut package = project.registry.get("radio/esp-at").unwrap().clone();
-        let file = package.files.get_mut("esp_at_drv.c").unwrap();
-        let text = std::str::from_utf8(file).unwrap().to_string();
-        assert_eq!(text.matches(old).count(), 1, "{old}");
-        *file = text.replace(old, new).into_bytes().into();
-        project.registry.insert(package);
-    }
-    let compiled = compile(&project);
+    project
+}
+
+/// Something in a file of the project or of a package put in the place of something that stands there once.
+fn replaced(text: &str, old: &str, new: &str) -> String {
+    assert_eq!(text.matches(old).count(), 1, "{old}");
+    text.replace(old, new)
+}
+
+/// The errors of a run.
+fn errors(project: &Project, scenario: &str) -> Vec<String> {
+    let compiled = compile(project);
     assert!(!compiled.diags.0.iter().any(Diag::is_error), "{:?}", compiled.diags);
-    let d = compiled.design.unwrap();
-    let firmware = build_firmware(&project, &d).unwrap();
-    let image = build_with(&project, &d, firmware.as_ref()).unwrap();
+    let d: Design = compiled.design.unwrap();
+    let firmware = build_firmware(project, &d).unwrap();
+    let image = build_with(project, &d, firmware.as_ref()).unwrap();
     let sc = d.scenarios.iter().find(|s| s.name == scenario).unwrap();
     let played: Vec<_> = [Fidelity::Fast, Fidelity::Exact]
         .map(|fidelity| {
@@ -35,12 +37,32 @@ fn errors(change: Option<(&str, &str)>, scenario: &str) -> Vec<String> {
 
 #[test]
 fn it_does_what_its_source_says() {
-    assert_eq!(errors(None, "switched"), [""; 0]);
-    assert_eq!(errors(None, "gone-and-back"), [""; 0]);
+    assert_eq!(errors(&lamp(), "switched"), [""; 0]);
+    assert_eq!(errors(&lamp(), "gone-and-back"), [""; 0]);
+}
+
+/// The driver knows no controller: the same program on another kind of core with other units.
+#[test]
+fn another_controller() {
+    let mut project = lamp();
+    let source = std::fs::read_to_string(project.root.join("hw/main.nhl")).unwrap();
+    let source = replaced(&source, "use mcu/ch32v003", "use mcu/esp32c3");
+    let source = replaced(&source, "mcu: Ch32v003\n", "mcu: Esp32c3Mini1\n");
+    let source = replaced(&source, "mcu.VDD -- V3V3\n", "mcu.3V3 -- V3V3\n");
+    let wires = "mcu.GND -- GND\nV3V3 -- ren2: Res(10k) -- mcu.EN\nV3V3 -- r82: Res(10k) -- mcu.IO8\nmcu.IO9 -- tboot2: TestPoint\n";
+    let source = replaced(&source, "mcu.VSS -- GND\n", wires);
+    project.overlay.insert("hw/main.nhl".into(), source);
+    assert_eq!(errors(&project, "switched"), [""; 0]);
+    assert_eq!(errors(&project, "gone-and-back"), [""; 0]);
 }
 
 /// A driver that overhears that the connection has gone waits for the server for ever.
 #[test]
 fn a_driver_that_does_not_listen() {
-    assert!(!errors(Some((r#"begins(m, "CLOSED")"#, r#"begins(m, "nothing")"#)), "gone-and-back").is_empty());
+    let mut project = lamp();
+    let mut package = project.registry.get("radio/esp-at").unwrap().clone();
+    let file = package.files.get_mut("esp_at_drv.c").unwrap();
+    *file = replaced(std::str::from_utf8(file).unwrap(), r#"begins(m, "CLOSED")"#, r#"begins(m, "nothing")"#).into_bytes().into();
+    project.registry.insert(package);
+    assert!(!errors(&project, "gone-and-back").is_empty());
 }

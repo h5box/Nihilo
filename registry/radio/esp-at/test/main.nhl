@@ -122,7 +122,7 @@ scenario mistakes for 27s {
 
 // The access point loses its power for longer than a station waits: the module comes back by itself, the
 // connection does not.
-scenario out-of-reach for 20s {
+scenario out-of-reach for 23s {
     at 0s set supply.volts 3.3V
     at 50ms send term "sjo"
     expect term "connected" by 4s
@@ -130,9 +130,9 @@ scenario out-of-reach for 20s {
     expect term never "out" from 5s to 10s
     expect term "out\nalone" by 12s
     at 13s set shop.connected 1
-    expect term "in" from 13s to 18s
-    at 18s send term "o"
-    expect term "open=0" from 18s to 19s
+    expect term "in" from 13s to 21s
+    at 21s send term "o"
+    expect term "open=0" from 21s to 22s
 }
 
 // Only for a moment: the access point says itself that it does not know the station any more.

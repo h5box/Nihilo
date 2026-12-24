@@ -473,9 +473,11 @@ impl Facts<'_> {
                 let a = Attack::new("stimulus", format!("{} {what}", k.name), Cause::Knob { name: k.name.clone(), part: k.part });
                 a.uses(What::Turns(k.part, k.stimulus.clone()))
             };
-            let is_plug = self.d.def(k.part).class == PartClass::Harness && k.stimulus == CONNECTED;
-            let owed = match self.d.def(k.part).class {
-                _ if is_plug => During::Nothing,
+            let def = self.d.def(k.part);
+            let is_plug = def.class == PartClass::Harness && k.stimulus == CONNECTED;
+            let passes = is_plug || def.stimuli.iter().any(|s| s.name == k.stimulus && s.passing);
+            let owed = match def.class {
+                _ if passes => During::Nothing,
                 PartClass::Sensor => During::Calm,
                 _ => During::Everything,
             };

@@ -232,5 +232,5 @@ fn the_test_device_keeps_its_promises() {
 
 #[test]
 fn the_serial_port_over_usb_keeps_its_promises() {
-    keeps_its_promises("test-usb");
+    keeps_its_promises("test/usb");
 }

@@ -774,12 +774,14 @@ model {
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] "what it means" [ask "what" "the same in Chinese" within ERROR]`**
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing] "what it means" [ask "what" "the same in Chinese" within ERROR]`**
 is what the world does to the part, or how one piece differs from the next. Scenarios set it,
 and the red team turns it to both ends of the range. A sensor it turns back after a while. On any
 other part the value stays from the first moment to the last, and the device has to keep all its
 promises with it. One called `connected` on a part of the harness is a plug: that is pulled and
-put back in, and nothing is asked of the device in between.
+put back in, and nothing is asked of the device in between. So is every other one of the harness that is
+`passing`, which means that somebody does it now and then and undoes it: closes the program at the other
+end of a cable, or holds a button there. Afterwards the device has to work again.
 
 `bench` is what there is where finished boards are tested, for somebody may hold a light sensor
 into the dark at home, but in a factory it lies under a lamp:

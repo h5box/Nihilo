@@ -42,6 +42,11 @@ pub fn struck(d: &Design, n: &NodeReport, net: NetId, volts: f64) -> Vec<Overloa
                 out.push(Overload { part: s.pin.part, subject: d.pin_path(s.pin), what, value, limit, unit });
             }
         };
+        // Of a part that is made for the contact it counts what it bears there, see below.
+        let made_for_it = d.def(s.pin.part).ratings.esd_contact_volts.is_some() && d.parts[s.pin.part].pins[s.pin.pin] == Some(net);
+        if made_for_it {
+            continue;
+        }
         if is_protected(pin) {
             // One pin is one finding, by whichever limit is exceeded further.
             let (amps, coulombs) = spark_limits(d, s.pin.part);
@@ -221,6 +226,27 @@ mod tests {
         assert_eq!(what(2.7, 0.39e-6), [(pin(), SPARK_AMPS)]);
         assert_eq!(what(2.6, 0.41e-6), [(pin(), SPARK_COULOMBS)]);
         assert_eq!(what(9.6, 1.2e-6), [(pin(), SPARK_AMPS)], "the one that is exceeded further");
+    }
+
+    /// A part that is made for the contact is measured by what it bears there, and only there.
+    #[test]
+    fn a_part_for_the_contact_itself() {
+        let mut d = healthy(&[]);
+        let pin = |d: &Design| spark(d, "mcu.PD6", 5.0, 0.1e-6);
+        let (part, number) = (pin(&d).pin.part, pin(&d).pin.pin);
+        let at_the_pin = d.parts[part].pins[number].unwrap();
+        let elsewhere = d.net_by_name("GND").unwrap();
+        let def = d.parts[part].def;
+        d.defs[def].ratings.esd_contact_volts = Some(8e3);
+        d.defs[def].pins[number].kind = PinKind::Passive;
+        d.defs[def].pins[number].absolute = Some(nihilo_ir::Range::new(-0.3, 1.0));
+        let what = |net, volts| {
+            let n = report(&d, pin(&d), 0, PartStress::default());
+            struck(&d, &n, net, volts).into_iter().map(|o| o.what).collect::<Vec<_>>()
+        };
+        assert!(what(at_the_pin, 8e3).is_empty());
+        assert_eq!(what(at_the_pin, 15e3), [SPARK]);
+        assert!(what(elsewhere, 8e3).contains(&SPARK_VOLTS));
     }
 
     /// 1/8 W kills a resistor of 1/10 W, but not within a tenth of a second.

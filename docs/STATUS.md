@@ -220,8 +220,10 @@ The chip cannot measure its supply, so `hal_supply_mv()` is missing and `hal_adc
 V. The USB port has been tried with `world/computer` alone, which is written after the standard but is
 ours too; what the chip says about itself is compared with a listing from a real one. The computer knows
 no hubs and no suspend, and leaves a device alone after three attempts, until it is plugged in again. A
-board that leads the wires straight to a socket does not pass `fab`: they need a spark clamp of low
-capacitance, and there is no package of one yet. That `hal_half_write()` lets go of the wire within 2 us
+board that leads the wires straight to a socket does not pass `fab`: what a spark clamp leaves is still too much for
+the chip, and 5 V at a data line feed the board through it. `protection/tpd2s701` holds off both, as in the
+device beside the package, at 1.10 USD; whether the signal is still good behind it nobody has computed or measured. A
+program has to call `hal_usb_replug()` when no computer is there for some seconds. That `hal_half_write()` lets go of the wire within 2 us
 holds as long as no interrupt comes in between. The times are more approximate than those of other chips:
 Espressif publishes no table of instructions. Every 32 bytes of the program that the cache does not hold cost 288
 clocks of the flash at 20 MHz, 14.4 us: so the ROM leaves it, seen in Espressif's emulator, and nothing makes it
