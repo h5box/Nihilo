@@ -1,0 +1,66 @@
+// The function table of the 74HC138, by hand.
+use passive
+use logic/decoder
+use world/bench-supply
+
+device DecoderTest {
+    net VCC 5V
+    net GND ground
+    net A0
+    net A1
+    net A2
+    net E3
+    dec: Decoder138
+    dec.VCC -- VCC
+    dec.GND -- GND
+    dec.A0 -- A0
+    dec.A1 -- A1
+    dec.A2 -- A2
+    dec.E1 -- GND
+    dec.E2 -- GND
+    dec.E3 -- E3
+    net Y0
+    net Y3
+    net Y5
+    net Y7
+    dec.Y0 -- Y0 -- t0: TestPoint
+    dec.Y3 -- Y3 -- t3: TestPoint
+    dec.Y5 -- Y5 -- t5: TestPoint
+    dec.Y7 -- Y7 -- r7: Res(1k) -- VCC
+
+    harness {
+        supply: BenchSupply
+        supply.P -- VCC
+        supply.N -- GND
+        s0: BenchSupply
+        s0.P -- A0
+        s0.N -- GND
+        s1: BenchSupply
+        s1.P -- A1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- A2
+        s2.N -- GND
+        s3: BenchSupply
+        s3.P -- E3
+        s3.N -- GND
+    }
+}
+
+scenario one-of-eight for 6ms {
+    at 0s { set supply.volts 5V; set s0.volts 0V; set s1.volts 0V; set s2.volts 0V; set s3.volts 0V }
+    at 1ms set s3.volts 5V
+    at 2ms { set s0.volts 5V; set s1.volts 5V }
+    at 3ms { set s1.volts 0V; set s2.volts 5V }
+    at 4ms set s1.volts 5V
+    at 5ms set s3.volts 0V
+    expect volts Y0 4.9V.. from 0.1ms to 1ms
+    expect volts Y0 ..0.01V from 1.1ms to 2ms
+    expect volts Y3 4.9V.. from 0.1ms to 2ms
+    expect volts Y3 ..0.01V from 2.1ms to 3ms
+    expect volts Y5 ..0.01V from 3.1ms to 4ms
+    // 5 mA through the typical 37.5 ohm; the datasheet gives 0.15 V at 4 mA.
+    expect volts Y7 0.17V..0.2V from 4.1ms to 5ms
+    expect volts Y7 4.9V.. from 5.1ms
+    expect volts Y0 4.9V.. from 2.1ms
+}
