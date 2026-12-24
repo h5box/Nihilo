@@ -372,7 +372,8 @@ through diodes or a switch, or use only one.
 
 The current through it exceeds its rating, or a clamp conducts permanently: it breaks down
 at this voltage, or stands the wrong way round. Choose a larger series resistor or another
-diode.
+diode. A Zener may conduct as long as the voltage of its net drives no more through it than its
+rating allows.
 
 ### C021 - Too much for a pin
 

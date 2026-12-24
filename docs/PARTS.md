@@ -13,6 +13,7 @@ that can be trusted.
             main.nhl      a device whose scenarios show what the datasheet promises
             main.c        its firmware, if it has a controller
             pins.csv      the pin table, read by somebody who has not seen package.nhl
+            limits.csv    the limits, read by the same person
             wrong/*.nhl   devices with a mistake; the first line names the codes that find it
 
 ## Step by step
@@ -31,8 +32,8 @@ that can be trusted.
 5. **Write the model** if a circuit relies on what the part does, or if something goes wrong when
    it is used wrongly. What it leaves out is said in the package.
 6. **Say where to buy it**, with the price and the day on which it was read.
-7. **Have the pins read again** by somebody who gets the datasheet and nothing else. Their table is
-   `test/pins.csv`. If the two disagree, the drawing decides.
+7. **Have pins and limits read again** by somebody who gets the datasheet and nothing else. Their tables are
+   `test/pins.csv` and `test/limits.csv`. If the two disagree, the document decides, not the majority.
 8. **Write the tests**: an example that the datasheet works out, its limits, and one mistake that a
    beginner makes.
 
@@ -52,6 +53,7 @@ separated by commas; without it every package has its turn. The test
 - compiles every device in `test/wrong/`, and if nothing speaks against it plays it, too. Exactly
   the errors and warnings named in the first line have to be found, no more and no less;
 - compares `pins.csv` with the package: pads, names and kinds. A part with more than two pads needs one;
+- compares `limits.csv` with the package, number by number, if there is one;
 - refuses a part without maker, number, price, day or datasheet, numbers that nobody can order, and
   files with the mark of a library that may not be passed on.
 
@@ -110,6 +112,31 @@ The kinds are those of the language: `power-in power-out ground input output bid
 analog passive no-connect`. Names are compared without signs and case. A package with several parts
 has the column `part` in front: `part,pad,name,kind`. Lines that begin with `#` are comments; the
 first one names the document, its revision and the page.
+
+## The table of limits
+
+```
+# LP5907, SNVS798Q, July 2025
+part,what,pin,low,high,page
+Lp590733,absolute,VIN,-0.3V,6V,4
+Lp590733,operating,VIN,2.2V,5.5V,4
+Lp590733,amps,,,250mA,4
+Lp590733,theta-ja,,,193.4C/W,5
+Lp590733,watts,,,,-
+```
+
+A limit ten times too large passes every test of a device that is right. So the numbers are read
+twice, too, and compared. `what` is the word of the package. Of a pin: `absolute`, `over-supply`,
+`operating`, `max`. Of the whole part, with `pin` left empty: `amps peak-amps volts watts theta-ja
+junction ambient esd-hbm esd-contact`. An end that is empty has no limit. A line may name several
+pins, `PA0 PA1`, or all that begin alike, `PA*`.
+
+Each limit that the package states for the part needs its line. What the reader does not find in the
+document stands there with both ends empty: that is no mistake, for the package may have derived the
+number, but it has been looked for.
+
+`part` is the name of the part, or a number of its catalog. Limits that are columns of a catalog are told by
+number, of five products at least, or of all if there are fewer: the first, the last and some in between.
 
 ## Tools of the bench
 

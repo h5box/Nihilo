@@ -138,6 +138,12 @@ fn diode<'a>(f: &Facts, id: PartId, e: &'a Element, a: NetId, k: NetId, loads: &
     if let (true, Some(va), Some(vk)) = (bv > 0.0, f.d.nets[a].volts, f.d.nets[k].volts)
         && vk - va > bv
     {
+        // A Zener is made to conduct backwards. A part that says how much it blocks is not.
+        let r = &f.d.def(id).ratings;
+        let i = (vk - va - bv) / e.params["rbv"].max(1e-3);
+        if r.volts.is_none() && r.amps.is_some_and(|max| i <= max) {
+            return;
+        }
         out.push(f.about(
             Diag::error("C020", format!("{} breaks down permanently: {} across it, {} allowed", f.path(id), volts(vk - va), volts(bv))),
             id,

@@ -33,6 +33,9 @@ pub struct PartInfo {
     /// The products of a family, each with the numbers that are its own; `def` is the first.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub products: Vec<String>,
+    /// The parts of a family in the order of `rows`; empty if they differ in nothing.
+    #[serde(skip)]
+    pub variants: Vec<PartDef>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -104,6 +107,7 @@ pub fn describe(project: &Project, path: &str) -> Result<PackageInfo, Diags> {
                     source: t.source.clone(),
                     rows: t.row_sources(),
                     products: t.products(),
+                    variants: t.variants.to_vec(),
                 });
             }
             TypeDef::Module(m) => {
