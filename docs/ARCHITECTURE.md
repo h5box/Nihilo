@@ -506,11 +506,12 @@ plug in the next common voltages (5, 9, 12, 24 V) and exchange neighbouring wire
 ## Production test
 
 The jig holds the board on spring contacts, at test points and round plated holes, below if
-one side reaches all of them. Contacts of one side stand 2.4 mm apart. Where there is no room
-for all, ground comes first, then the supplies, the programming pin and the line on which the
-board sends (`Q008` names the net that goes without). `SerialPort::rx` is empty if no contact
-reaches the line on which the board listens: then the jig hears the firmware and does not talk
-to it.
+one side reaches all of them. Of the leads in such holes it takes the shortest: a long one is
+cut by hand, and what is left of it may not reach the contact. Contacts of one side stand
+2.4 mm apart. Where there is no room for all, ground comes first, then the supplies, the
+programming pin and the line on which the board sends (`Q008` names the net that goes
+without). `SerialPort::rx` is empty if no contact reaches the line on which the board listens:
+then the jig hears the firmware and does not talk to it.
 
 `TestPlan` says what happens, in the order that protects the board: resistances and
 capacitances while it is off, power with a current limit, voltages, supply current, firmware,
