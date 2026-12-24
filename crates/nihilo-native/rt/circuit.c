@@ -233,6 +233,11 @@ enum { BELOW = 1, ABOVE = 2 };
 /* The state of a pin has an output stage, a pull and both halves of its protection. */
 #define PATHS 4
 
+/* What is stored as a whole has no holes, in which would lie whatever was on the stack: the
+ * same input leaves the same bytes. So a field may be wider than it needs to be. */
+#define NO_HOLES(type, ints, wide)                                                                                     \
+    _Static_assert(sizeof(type) == (ints) * sizeof(int) + (wide) * sizeof(double), "a hole in " #type)
+
 /* A way on which current flows into the net of a pin: g (v(to) + volts - v(at)). */
 typedef struct path {
     double g;
@@ -241,8 +246,9 @@ typedef struct path {
     int tie;                     /* if that is a free node of the same cluster, or -1 */
     int heat, amps, draw, stage; /* meters: of the part, of its supply pin, of the supply node, or -1 */
     int guard;                   /* pin whose protection this is, or -1 */
-    int forward;                 /* the way its diode lets through: 1 into the net, -1 out of it */
+    double forward;              /* the way its diode lets through: 1 into the net, -1 out of it */
 } path;
+NO_HOLES(path, 8, 3);
 
 /* What a net in closed form does as long as nothing around it changes: a meter
  * shows shape0 + shape1 u + shape2 u^2 when the net is u above `goal`. The pins of a
@@ -279,7 +285,7 @@ typedef struct gain_state {
     int gauge, meter;
     double steady;
     double in1, in2, fast1, fast2;
-    bool pure;         /* the input comes to `steady` from one side, and without a turn */
+    uint64_t pure;     /* or 0: the input comes to `steady` from one side, and without a turn */
     double rise, drop; /* the low-pass goes up and down by no more than this through it, */
     double up, down;   /* and keeps no more than this of it while it forgets the rest. */
     double beyond;     /* Whatever is slower than the low-pass moves it by no more than this. */
@@ -289,15 +295,17 @@ typedef struct gain_state {
     double wait;         /* s from the start until then, */
     double change;       /* and by how much this may be wrong as the start has changed since then */
 } gain_state;
+NO_HOLES(gain_state, 2, 16);
 
 /* How a gauge changes when a net goes from one of its forms to another. */
 typedef struct shift_state {
     int gauge, meter;
-    int own;                             /* its gain_state in the new form, or -1 */
+    int64_t own;                         /* its gain_state in the new form, or -1 */
     double steady;                       /* more in the end, */
     double slow, left1, left2;           /* and in the low-pass, when that was left of the way before */
     double fast, up, down, beyond, stir; /* of its own gain_state */
 } shift_state;
+NO_HOLES(shift_state, 2, 10);
 
 /* What such a net takes from the supply behind one of its copies. */
 typedef struct rail_state {
