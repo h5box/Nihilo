@@ -658,6 +658,10 @@ what one has to buy for it. `isa` is `rv32i` or `rv32e` with extensions, `cortex
 `cortex.h`, and the linker script ends with `INCLUDE cortex.ld`; both say in their first lines what
 the package has to add.
 
+Where the processor sees a part of its flash or RAM at a second address, `window 10KiB at 0x10000000
+of 0x20005800` says so: 10 KiB from `0x10000000` on are those from `0x20005800` on. Code and data can
+be linked for either address.
+
 **`function`** lists what a microcontroller can do on which pins:
 
 ```

@@ -74,7 +74,7 @@ impl Cost {
 
 /// The core may run ahead by so many cycles, with so many wait states.
 const AHEAD: u32 = 64;
-const WAITS: u32 = 3;
+const WAITS: u32 = 4;
 
 /// Entries of a table of jumps that are looked at.
 const ENTRIES: u32 = 1024;

@@ -12,6 +12,8 @@
  *   NH_SOC                           symbol of the SoC model
  *   NH_FLASH_BASE, NH_FLASH_SIZE     memory of the chip
  *   NH_RAM_BASE, NH_RAM_SIZE
+ *   NH_WINDOWS                       how many windows there are to the same bytes at other addresses,
+ *   NH_WINDOW_LIST                   and if any, nh_window for each
  *   NH_MAP_SIZE                      bytes from the start of the flash that hold anything
  *   NH_STACK_REGISTER                number of the stack pointer
  *
@@ -61,8 +63,18 @@ enum {
      * function plus one, the others the number of the block in there. */
 };
 extern const uint32_t nh_image_map[NH_MAP_SIZE / 2];
-/* The same for the part of the RAM to which the program copies code. */
-extern const uint32_t nh_image_copied_map[], nh_image_copied_base, nh_image_copied_size;
+/* The same for the parts of the RAM to which the program copies code: those of all parts are one after
+ * the other, `first` is where those of a part begin. */
+typedef struct nh_piece {
+    uint32_t base, size, first;
+} nh_piece;
+extern const nh_piece nh_image_pieces[];
+extern const uint32_t nh_image_pieces_count, nh_image_copied_map[];
+/* A window through which a part of the flash or of the RAM is seen: `from` counts from its start. */
+typedef struct nh_window {
+    uint32_t base, size, from;
+    bool ram;
+} nh_window;
 /* Tests that want everything interpreted define it as NH_UNKNOWN. */
 #ifndef NH_START
 #define NH_START(function, block) (((function) + 1u) << 16 | (block))
@@ -157,13 +169,21 @@ void nh_image_run(nh_part *p, void *state);
  * up to date, and c->retired counts the rest of a block already. */
 void nh_core_more(nh_part *p, uint64_t quiet, bool looks);
 
+/* The number of the halfword at pc in the tables about code in RAM, UINT32_MAX if it is in none. */
+static inline uint32_t nh_copied(uint32_t pc) {
+    for (const nh_piece *s = nh_image_pieces, *end = s + nh_image_pieces_count; s < end; s++)
+        if (pc - s->base < s->size)
+            return s->first + (pc - s->base) / 2;
+    return UINT32_MAX;
+}
 static inline uint32_t nh_at(uint32_t pc) {
-    uint32_t at = pc - NH_FLASH_BASE, copied = pc - nh_image_copied_base;
+    uint32_t at = pc - NH_FLASH_BASE;
     if (pc % 2)
         return NH_UNKNOWN;
     if (NH_LIKELY(at < NH_MAP_SIZE))
         return nh_image_map[at / 2];
-    return copied < nh_image_copied_size ? nh_image_copied_map[copied / 2] : (uint32_t)NH_UNKNOWN;
+    uint32_t copied = nh_copied(pc);
+    return copied != UINT32_MAX ? nh_image_copied_map[copied] : (uint32_t)NH_UNKNOWN;
 }
 
 /* Where in a block an instruction stands: its address, how many instructions of
@@ -367,7 +387,8 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
         interpret = true;                                                                                              \
         NH_LEAVE(at)                                                                                                   \
     }
-#define NH_COPY8(at) (((nh_words *)(ram + ((at) - NH_RAM_BASE)))->v)
+/* What stands so far into the RAM */
+#define NH_COPY8(at) (((nh_words *)(ram + (at)))->v)
 /* One of its instructions that may change those behind it: also for the interpreter. */
 #define NH_ALONE(at)                                                                                                   \
     {                                                                                                                  \
@@ -378,8 +399,8 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
 #define NH_APART(address, span, start, end, at)                                                                        \
     if (__builtin_expect((address) - (start) + (span) - 1 < (end) - (start) + (span) - 1, 0))                          \
     NH_ALONE(at)
-#define NH_COPY2(at) (uint32_t) NH_RAM2(ram + ((at) - NH_RAM_BASE))
-#define NH_COPY4(at) NH_RAM4(ram + ((at) - NH_RAM_BASE))
+#define NH_COPY2(at) (uint32_t) NH_RAM2(ram + (at))
+#define NH_COPY4(at) NH_RAM4(ram + (at))
 
 /* The guard of an instruction holds, and it takes so much longer. */
 #define NH_TAKEN(cycles, waits) left -= NH_COST(0, cycles, waits);
