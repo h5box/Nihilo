@@ -193,7 +193,7 @@ fn key(a: &AttackResult, f: &Diag) -> String {
         "R010" => format!("{} {}", f.subject.join(" "), without_numbers(&f.message)),
         "R001" => a.category.clone(),
         // The same clamps help all of them.
-        "R017" => String::new(),
+        "R020" => String::new(),
         _ => without_numbers(&f.message),
     };
     format!("{} {same}", f.code)

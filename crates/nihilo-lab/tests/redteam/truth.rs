@@ -61,7 +61,7 @@ fn extremes(d: &Design, a: &AttackResult, net: &str, when: std::ops::Range<f64>)
 fn a_resistor_that_nobody_has_tested() {
     let told = |changes: &'static [(&'static str, &'static str)]| {
         let (_, a) = single(&Case { hardware: HEALTHY, changes, defines: &[] }, "esd +8kV on link.P3 at rest");
-        a.findings.into_iter().find(|f| f.code == "R017" && f.subject == ["rrx"])
+        a.findings.into_iter().find(|f| f.code == "R020" && f.subject == ["rrx"])
     };
     let f = told(&[("link.P3 -- trx: Smf5v0a -- GND", "")]).expect("nobody says it");
     assert_eq!(f.severity, Severity::Note);

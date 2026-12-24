@@ -222,7 +222,7 @@ fn empty(p: &MachineProject, devices: &[Used]) -> Machine {
 /// One action as a scenario of a machine writes it, such as `press hub/sw for 80ms`, for a machine that runs already.
 pub fn machine_action(text: &str, m: &Machine) -> Result<MachineAction, Diag> {
     let one = crate::scenario::alone(text)?;
-    let builder = Builder { m: m.clone(), types: Vec::new(), diags: &mut Diags::default() };
+    let builder = Builder { m: m.clone(), types: Vec::new(), bodies: Vec::new(), diags: &mut Diags::default() };
     Ok(builder.step(0.0, &one)?.action)
 }
 

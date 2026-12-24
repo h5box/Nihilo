@@ -1254,7 +1254,7 @@ fn a_board_that_cannot_be_made_is_attacked_a_little() {
     std::fs::write(&main, &dear).unwrap();
     let said = nihilo(&dir.0, &["fab"]);
     // Too dear, what no spark went into, and that nobody knows what the resistors of the socket make of one.
-    assert_eq!(codes(&said), ["F030", "R009", "R017"], "{said:#}");
+    assert_eq!(codes(&said), ["F030", "R009", "R020"], "{said:#}");
     let first = &said["result"]["attacked_first"];
     assert!(first["attacks"].as_u64().unwrap() >= 3 && first["harmful"] == 0, "{said:#}");
     // Nobody may take a few attacks for all of them.

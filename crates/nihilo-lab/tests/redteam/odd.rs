@@ -964,11 +964,11 @@ fn a_promise_that_is_too_tight() {
     let r = lamp(KEEPS).attacked(&["supply power at 5.25V", "supply power at 9V"]);
     let found = |name: &str| {
         let a = r.attacks.iter().find(|a| a.name == name).unwrap();
-        let f = a.findings.iter().find(|f| ["R004", "R016"].contains(&f.code.as_str())).unwrap_or_else(|| panic!("{}", tell(&[a])));
+        let f = a.findings.iter().find(|f| ["R004", "R019"].contains(&f.code.as_str())).unwrap_or_else(|| panic!("{}", tell(&[a])));
         (a.verdict, f.code.clone(), f.message.clone())
     };
     let (verdict, code, text) = found("supply power at 5.25V");
-    assert_eq!((verdict, code.as_str()), (Verdict::Shifted, "R016"), "{text}");
+    assert_eq!((verdict, code.as_str()), (Verdict::Shifted, "R019"), "{text}");
     assert!(verdict > Verdict::Recovered && text.contains("seen: 4.36") && text.contains("before 4."), "{text}");
     // Almost twice as much is no trifle. VIN lies behind a diode as well, and never had 5 V.
     let (_, code, text) = found("supply power at 9V");

@@ -2048,7 +2048,7 @@ An instrument of the harness, such as `BenchLoad`, can do more than anybody want
 the scenarios of the source do, and one that no scenario sets not at all. It is named here. If the
 device has to live with it, a short circuit of its output for instance, say so in a scenario.
 
-### R016 - The device works, but a little beside a promise
+### R019 - The device works, but a little beside a promise
 
 The attack is over, and more than 10 seconds later every promise of the scenario is kept but for voltages,
 currents or frequencies that lie outside their limits and at most 5 % from what they were before the attack.
@@ -2057,7 +2057,7 @@ the limits are narrower than the device needs, and `expect` should give them the
 something behind that should not stay. It counts as a failure until the source says which. A promise missed by
 more, or a text that does not come, is `R004`.
 
-### R017 - More volts across a resistor than anybody has tested
+### R020 - More volts across a resistor than anybody has tested
 
 A spark is over in some hundred nanoseconds, and while it lasts a resistor behind a contact has thousands of volts across
 it. Its datasheet gives a limit for good and, by IEC 60115-1, one of two and a half times that for some seconds; most say
