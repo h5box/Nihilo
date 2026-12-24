@@ -1,0 +1,25 @@
+// 15 A make 30 mV, and less than half a watt.
+use passive/shunt
+use world/bench-load
+use world/bench-supply
+
+device ShuntTest {
+    net TOP
+    net SENSE
+    net GND ground
+    SENSE -- r: Shunt2m -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- TOP
+        bench.N -- GND
+        load: BenchLoad
+        load.P -- TOP
+        load.N -- SENSE
+    }
+}
+
+scenario measures for 10ms {
+    at 0s set bench.volts 12V
+    at 2ms set load.amps 15A
+    expect volts SENSE 29.9mV..30.1mV from 5ms
+}

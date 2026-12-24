@@ -156,7 +156,7 @@ instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` r
 of the datasheet: 2.94 Nm at 12 V. The measured motor alone would give 6 Nm, more than anybody
 promises; the difference is taken for losses in the gearbox. At the rated load it then draws some
 20 % more than the datasheet says. In a test the unmodified LeRobot 0.7.1 numbers, calibrates and
-moves six of them through a pseudo terminal, without a board so far: once
+moves six of them through a pseudo terminal without a board: once
 straight to the servos and once through the firmware of `examples/arm-driver`, which watches them. Its shaft `out` turns
 what hangs on it, such as the arm `world/so101`, with a supply or without. Settings outlast a loss of supply when
 the lock was open while they were written, as the manual says. The capacitor behind its plug and the voltage at which it falls
@@ -165,11 +165,15 @@ degrees), the integral and the differential part of the position loop, a coarser
 direction, the torque limit while braking. How it closes its loop in the speed mode is not
 published and only keeps the speed. As a part it belongs to the harness so far: it is in no parts list.
 
-**Arm driver.** Of `examples/arm-driver` there is the part of the firmware that needs no chip: it passes on
-what a computer and the servos say to each other and stops the arm in steps when a servo is blocked, hot,
-silent or reports a fault, when the supply sags, when USB is pulled in motion and when the emergency stop
-opens. It runs on the host against simulated servos. The board itself is still missing. Whether the
-program on the computer still lives it cannot tell: an arm whose program has crashed holds its last goal.
+**Arm driver.** `examples/arm-driver` runs whole: its firmware on the ESP32-C3, USB, switch, current monitor, bus
+buffer, six servos and the bodies of an SO-101 on their shafts. In tests the unmodified LeRobot moves the
+arm through the board's USB port, and the way of every joint agrees with MuJoCo within 0.2 degrees. Its scenarios
+and tests hold for one and six blocked servos, a cut bus wire, two servos with one number, a supply that sags, is reversed or too high, a short
+circuit, a hot servo, the emergency stop and a pulled USB cable. There are no factory
+files yet: with the tracks of today's layout 17 A would heat the copper by 84 K; they need areas, and the board has no
+enclosure. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
+supply. Whether the program on the computer still lives it cannot tell: an arm whose program has crashed
+holds its last goal.
 
 ## Bodies and joints
 
@@ -326,4 +330,5 @@ the package.
 
 | AS5047P, MT6701, MT6816 | which way the error of an angle goes over a turn; the magnitude that the AS5047P keeps (4700) and its thermal resistance. Left out: burning settings, I2C of the MT6701 and what only it can set, U V W of both MagnTek chips, noise on A and B, the lag of the compensated angle while the speed changes, the temperature |
 | MOSFETs in `transistor/mosfet` | the curve just above the threshold: a level-1 model fitted to on-resistance carries up to six times the real current there. Lasting current of parts rated for a cooled case alone (HYG025N06, TPN19008QM), pulses of the 2N7002, share of solder paste on large pads and the land of HSOF-8 and TSON-8 are estimates of ours. Resistance and threshold do not follow the temperature |
+| B5819W, SMBJ14A, SMBJ24CA, 470 uF 25 V | the leakage of the Schottky diode when it is warm, 1 mA at 100 C, does not grow with the temperature; breakdown of the clamps is the highest of the datasheet, for a line that they protect the worst case, for their own heat the best |
 | DRV8323 | its gate monitors see a gate on above 2 V and off below 1 V; after a fault it switches off with 50 mA; output resistances of charge pump (100 ohm) and amplifiers (10 ohm); current of its logic supply beyond 30 mA. Left out: its own temperature, offset and settling of the amplifiers, a missing flying capacitor, the energy that the charge pump takes from VM |
