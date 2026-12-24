@@ -45,6 +45,47 @@ static void compose(nh_part *p, master *m) {
     m->low = m->high = 0;
 }
 
+/* The next byte of the message, if it is time for characters and there is one. */
+static void send_byte(nh_part *p, master *m) {
+    if (m->at >= m->bits)
+        return;
+    uint8_t byte = 0;
+    for (int i = 0; i < 8; i++)
+        byte |= (uint8_t)(m->line[m->at + 1 + i] << i);
+    m->at += 10;
+    nh_msg out = nh_character(byte, BIT);
+    nh_send(p, PORT_BUS, &out);
+}
+
+static void show(nh_part *p, const master *m) {
+    uint32_t value = 0;
+    for (int i = 3; i < 7; i++) {
+        uint64_t half = i < 4 ? m->low : m->high;
+        value = value << 8 | (uint32_t)(half >> (10 * (i % 4) + 1) & 0xff);
+    }
+    nh_tune(p, ELEM_SHOWS_VOLTS, (value >> (int)nh_stimulus(p, STIM_SHIFT) & 0xff) / 10.0);
+}
+
+static void sent(nh_part *p, void *state, int port, const nh_msg *message, bool good) {
+    (void)port, (void)message, (void)good;
+    send_byte(p, state);
+}
+
+static void heard(nh_part *p, void *state, int port, const nh_msg *message) {
+    master *m = state;
+    uint64_t byte = (uint64_t)(nh_value(message) & 0xff) << 1;
+    (void)port;
+    if (m->at < m->bits || m->heard >= 80)
+        return;
+    if (m->heard < 40)
+        m->low |= byte << m->heard;
+    else
+        m->high |= byte << (m->heard - 40);
+    m->heard += 10;
+    if (m->heard == 80)
+        show(p, m);
+}
+
 static void wake(nh_part *p, void *state) {
     master *m = state;
     nh_time now = nh_now(p);
@@ -71,12 +112,7 @@ static void wake(nh_part *p, void *state) {
             nh_wake_at(p, now + BIT);
             return;
         }
-        uint32_t value = 0;
-        for (int i = 3; i < 7; i++) {
-            uint64_t half = i < 4 ? m->low : m->high;
-            value = value << 8 | (uint32_t)(half >> (10 * (i % 4) + 1) & 0xff);
-        }
-        nh_tune(p, ELEM_SHOWS_VOLTS, (value >> (int)nh_stimulus(p, STIM_SHIFT) & 0xff) / 10.0);
+        show(p, m);
     }
 }
 
@@ -93,6 +129,10 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
         return;
     m->sent = (int)value;
     compose(p, m);
+    if (nh_stimulus(p, STIM_WHOLE) > 0.5) {
+        send_byte(p, m);
+        return;
+    }
     nh_wake_at(p, nh_now(p) + BIT);
 }
 
@@ -101,4 +141,12 @@ static void power(nh_part *p, void *state, bool on) {
 }
 
 const nh_model master_model = {
-    .name = "master", .state_size = sizeof(master), .power = power, .wake = wake, .edge = edge, .stimulus = stimulus};
+    .name = "master",
+    .state_size = sizeof(master),
+    .power = power,
+    .wake = wake,
+    .edge = edge,
+    .stimulus = stimulus,
+    .heard = heard,
+    .sent = sent,
+};

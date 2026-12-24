@@ -53,6 +53,8 @@ part Master {
     pin 2 GND ground
     pin 3 WIRE bidir supply VCC vih 0.7 vil 0.3 drive 50ohm
     pin 4 VALUE power-out
+    port bus HALF { data WIRE }
+    stimulus whole 0 0..1 "1: characters, as the port of a controller sends them, not edges"
     stimulus go 0 0..1000 "one message each time that this changes"
     stimulus address 0 0..255 "of the chip"
     stimulus reg 0 0..127 "register"

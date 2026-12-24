@@ -17,6 +17,7 @@ device Wrong {
     ic.CLK -- GND
     ic.PDN_UART -- GND
     ic.STEP -- GND
+    ic.DIR -- GND
     ic.BRA -- GND
     ic.BRB -- GND
     ic.CPO -- c1: Cap(100nF) -- ic.CPI

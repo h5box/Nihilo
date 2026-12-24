@@ -1,5 +1,6 @@
 /* Datagrams on one wire, as the TMC2208 and TMC2209 speak them (chapter 4 of their datasheets): the
- * first byte tells the rate, a CRC guards the rest, and an answer goes back on the same wire. */
+ * first byte tells the rate, a CRC guards the rest, and an answer goes back on the same wire. The serial port of a
+ * controller comes as whole characters, others as edges; who asked in one way gets the answer in the same. */
 #ifndef TMC_WIRE_H
 #define TMC_WIRE_H
 
@@ -13,6 +14,7 @@ typedef struct wire {
     nh_time next;        /* the next moment at which something is due */
     int address;         /* which this chip answers to */
     int wait;            /* bits between a question and its answer */
+    bool whole;          /* characters, not edges */
 } wire;
 
 /* The same bytes as swuart_calcCRC of the datasheet, chapter 4.2. */
@@ -77,41 +79,9 @@ static inline void wire_answer(nh_part *p, wire *w, void *chip) {
     w->next = nh_now(p) + (nh_time)w->wait * w->unit;
 }
 
-/* Does what is due and tells when to be called again. */
-static inline nh_time wire_step(nh_part *p, wire *w, int pin, void *chip) {
+/* A byte is there: the last of a message, or one more to wait for. */
+static inline nh_time wire_byte(nh_part *p, wire *w, bool high, void *chip) {
     nh_time now = nh_now(p);
-    if (w->state == IDLE || w->state == SYNC || w->state == GAP)
-        return NH_NEVER;
-    if (now < w->next)
-        return w->next;
-    if (w->state == DEAF) {
-        w->state = IDLE;
-        return NH_NEVER;
-    }
-    if (w->state == WAIT)
-        w->state = SEND;
-    if (w->state == SEND) {
-        if (w->count == 8) {
-            nh_drive(p, pin, NH_Z);
-            w->state = IDLE;
-            return NH_NEVER;
-        }
-        bool high = w->bit == 9 || (w->bit && w->bytes[w->count] >> (w->bit - 1) & 1);
-        nh_drive(p, pin, high ? NH_HIGH : NH_LOW);
-        w->next = now + w->unit;
-        if (++w->bit == 10) {
-            w->bit = 0;
-            if (++w->count == 8)
-                w->next += 4 * w->unit;
-        }
-        return w->next;
-    }
-    bool high = nh_level(p, pin);
-    if (w->bit < 8) {
-        w->bytes[w->count] |= (uint8_t)(high << w->bit);
-        w->bit++;
-        return w->next = w->start + w->unit * (nh_time)(2 * w->bit + 3) / 2;
-    }
     int whole = w->count >= 2 && w->bytes[1] != 0xff && !(w->bytes[2] & 0x80) ? 4 : 8;
     w->state = GAP;
     if (high && ++w->count < whole)
@@ -133,6 +103,75 @@ static inline nh_time wire_step(nh_part *p, wire *w, int pin, void *chip) {
         value = value << 8 | w->bytes[3 + i];
     wire_write(p, chip, w->bytes[2] & 0x7f, value);
     return NH_NEVER;
+}
+
+/* A character of a controller's port, which says how long its bits are. */
+static inline nh_time wire_heard(nh_part *p, wire *w, const nh_msg *m, void *chip) {
+    nh_time now = nh_now(p);
+    bool good = !(m->flags & (NH_BAD | NH_BREAK));
+    if (w->state == WAIT || w->state == SEND)
+        return w->next;
+    if (w->state == GAP && now - w->start > 73 * w->unit)
+        w->state = IDLE;
+    w->unit = m->bit_ps;
+    w->start = now;
+    w->whole = true;
+    if (w->state == DEAF)
+        return w->next = now + 12 * w->unit;
+    if (w->state != GAP) {
+        w->count = 0;
+        if (good && (nh_value(m) & 15) != 5) {
+            nh_note(p, "a message that does not begin with 0x5 is not taken");
+            w->state = DEAF;
+            return w->next = now + 12 * w->unit;
+        }
+    }
+    w->bytes[w->count] = (uint8_t)nh_value(m);
+    return wire_byte(p, w, good, chip);
+}
+
+/* Does what is due and tells when to be called again. */
+static inline nh_time wire_step(nh_part *p, wire *w, int pin, int port, void *chip) {
+    nh_time now = nh_now(p);
+    if (w->state == IDLE || w->state == SYNC || w->state == GAP)
+        return NH_NEVER;
+    if (now < w->next)
+        return w->next;
+    if (w->state == DEAF) {
+        w->state = IDLE;
+        return NH_NEVER;
+    }
+    if (w->state == WAIT)
+        w->state = SEND;
+    if (w->state == SEND) {
+        if (w->count == 8) {
+            nh_drive(p, pin, NH_Z);
+            w->state = IDLE;
+            w->whole = false;
+            return NH_NEVER;
+        }
+        if (w->whole) {
+            nh_msg m = nh_character(w->bytes[w->count++], (uint32_t)w->unit);
+            nh_send(p, port, &m);
+            return w->next = now + (w->count == 8 ? 14 : 10) * w->unit;
+        }
+        bool high = w->bit == 9 || (w->bit && w->bytes[w->count] >> (w->bit - 1) & 1);
+        nh_drive(p, pin, high ? NH_HIGH : NH_LOW);
+        w->next = now + w->unit;
+        if (++w->bit == 10) {
+            w->bit = 0;
+            if (++w->count == 8)
+                w->next += 4 * w->unit;
+        }
+        return w->next;
+    }
+    bool high = nh_level(p, pin);
+    if (w->bit < 8) {
+        w->bytes[w->count] |= (uint8_t)(high << w->bit);
+        w->bit++;
+        return w->next = w->start + w->unit * (nh_time)(2 * w->bit + 3) / 2;
+    }
+    return wire_byte(p, w, high, chip);
 }
 
 #endif
