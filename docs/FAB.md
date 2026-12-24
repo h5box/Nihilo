@@ -16,7 +16,8 @@ build/fab/
   manifest.json         every file with size and SHA-256, and the state of the source
   electronics/          <name>-gerber.zip, the same files unpacked in gerber/,
                         <name>-bom.csv, <name>-cpl.csv, purchase.csv,
-                        <name>.kicad_pcb and .kicad_pro
+                        <name>.kicad_pcb and .kicad_pro, and .kicad_dru
+                        where a net has more than 30 V
   mechanics/            base, lid, one plunger per button: .step and .stl
   firmware/             <name>.bin and .elf, exactly what was simulated
   report/               results of check, sim, redteam, heat, copper, cost;
@@ -370,7 +371,8 @@ written, without a jig.
   | 500 V | 0.25 mm | 1.6 mm | 2.5 mm |
 
   This is about sparks and leakage on a working board. It is not the insulation that protects
-  people from mains voltage; no device here has any.
+  people from mains voltage; no device here has any. The KiCad project has the same distances as
+  rules of its own; a test holds both checks against each other, 0.01 mm to either side of the limit.
 - **Pairs**: the potential is solved in the cross section, with ground on the next layer below,
   ground beside the pair as far away as `clearance`, and the solder mask as 0.02 mm with a
   permittivity of 3.8, which is a usual value and not the factory's. Two tracks as close as
@@ -458,6 +460,11 @@ one are named as unknown.
 **Plastic** is counted as if it were printed solid, material only: PLA 1.24 g/cm3 at
 19.99 a kilogram, PETG 1.27 at 20.99, ABS 1.04 at 19.99, ASA 1.07 at 29.99. **Screws**
 cost 0.0069 from 50, the smallest order, 0.0064 from 500, 0.0054 from 10,000.
+
+**A machine of several boards** is an order for each kind of board, with as many pieces as the
+machines need of it, and each costs what it costs alone: the factory buys the parts of every order
+for itself. Parts and screws that a person buys are bought once for all boards, and only they get
+the price of the larger number. One table lists all parts with the boards they are on.
 
 Every item of the report says how it came about and from which day the number is. All
 prices here are of 2026-12-23; a report is as old as the oldest price in it. A part
