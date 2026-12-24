@@ -323,6 +323,8 @@ that out: see on the first boards by how much.
   ISO 281, without heat, dirt or the weight of the discs. Neither has been held against a measured gear.
 - The drive `gear/cycloid-mj5208` is a drawing that fits together. Nobody has built it. How deep the threads in the
   rotor of its motor are, and the holes for threaded inserts, are assumed.
+- `assembly Drive` in it and `assembly Arm` in `link/arm-mj5208` go together step by step in the model. The masses of bearing 61800,
+  magnet, inserts and of the screws in the servos are estimates, and so is the depth of the threads in motor and servo.
 - Nobody has built the links `link/arm-mj5208`. That nothing touches is computed at eight poses with all screws and
   estimated plugs, without cables; how far the bearings of a drive and of a servo give way under a load beside their axis is not
   computed. A drive weighs about 1.7 kg, so three of them make an arm with small servos for the wrist: stretched out
@@ -340,7 +342,11 @@ that out: see on the first boards by how much.
 - Sheet metal: the size of the flat sheet is that of the usual tables for where the neutral layer lies, and the maker corrects it.
   Whether the tool of the press gets between two flanges, how large a sheet the press takes, and that a bend springs back
   or hardens the metal is not looked at. Flanges begin at straight edges of a flat box; there are no hems, louvres or welds.
-- What is bought and sits in a solid is not in its mass. Fits are yours: a hole is as wide as you write it.
+- What is bought and sits in a solid is not in its mass, but in that of an `assembly` it is, as if it were equally heavy throughout.
+  Fits are yours: a hole is as wide as you write it, and `pressed` is taken at its word.
+- An `assembly` is looked at along lines about half a millimetre apart, one straight movement for each step. Not looked at: hands,
+  cables, gravity, the washers you may want, how tight a screw is turned, and whether an unfinished one can be held or turned over. A key is
+  as long as ISO 2936 says and needs room above the screw only, not to swing. It is one pose: what moves later is not moved.
 - One radius or bevel for all edges of a feature. No threads, no bends of sheet metal.
 - Mass and inertia count the solid as full. Printed parts are mostly hollow inside.
 

@@ -154,6 +154,7 @@ pub struct Elab<'p> {
     pub scenarios: Vec<Syntax>,
     solids: Vec<Syntax>,
     gears: Vec<Syntax>,
+    assemblies: Vec<Syntax>,
     pub brief: String,
     pub device_name: Option<Word>,
     /// Where `board` and `limits` say what they say, see [`Design::stated`].
@@ -197,6 +198,7 @@ impl<'p> Elab<'p> {
             scenarios: Vec::new(),
             solids: Vec::new(),
             gears: Vec::new(),
+            assemblies: Vec::new(),
             brief: String::new(),
             device_name: None,
             stated: BTreeMap::new(),
@@ -243,11 +245,14 @@ impl<'p> Elab<'p> {
                 "scenario" => self.scenarios.push(n),
                 "solid" => self.solids.push(n),
                 "gear" => self.gears.push(n),
+                "assembly" => self.assemblies.push(n),
                 "device" if device.is_some() => {
                     self.diags.push(Diag::error("E041", "a project has exactly one `device`").at(&n.head.span));
                 }
                 "device" => device = Some(n),
-                _ => self.diags.push(unknown(&n.head, &file, &["use", "device", "solid", "gear", "scenario", "part", "module"])),
+                _ => {
+                    self.diags.push(unknown(&n.head, &file, &["use", "device", "solid", "gear", "assembly", "scenario", "part", "module"]))
+                }
             }
         }
         let Some(device) = device else {
@@ -332,8 +337,9 @@ impl<'p> Elab<'p> {
                 "part" | "module" => self.define(n, path, &version),
                 "solid" => self.solids.push(n.clone()),
                 "gear" => self.gears.push(n.clone()),
+                "assembly" => self.assemblies.push(n.clone()),
                 "brief" => {}
-                _ => self.diags.push(unknown(&n.head, &file, &["package", "brief", "use", "part", "module", "solid", "gear"])),
+                _ => self.diags.push(unknown(&n.head, &file, &["package", "brief", "use", "part", "module", "solid", "gear", "assembly"])),
             }
         }
         self.loading.pop();
@@ -382,6 +388,19 @@ impl<'p> Elab<'p> {
                 out.push(s);
             }
             self.diags.extend(diags);
+        }
+        out
+    }
+
+    /// How the solids go together.
+    pub fn assemblies(&mut self, solids: &[nihilo_ir::solid::SolidSpec]) -> Vec<nihilo_ir::assembly::AssemblySpec> {
+        let mut out = Vec::new();
+        for n in std::mem::take(&mut self.assemblies) {
+            // What a solid that cannot be read would leave unknown is no mistake of its own.
+            if self.diags.has_errors() {
+                break;
+            }
+            out.extend(crate::assembly::assembly(&n, solids, &out, &mut self.diags));
         }
         out
     }

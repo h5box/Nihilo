@@ -49,6 +49,14 @@ fn servo(name: &str, second_disc: bool) -> SolidSpec {
 }
 
 #[test]
+fn an_arm_can_be_put_together() {
+    let arm = common::assembled(&compiled("use link/arm-mj5208"));
+    assert_eq!(arm.name, "Arm");
+    let count = |name: &str| arm.bought.iter().filter(|x| x.0.starts_with(name)).map(|x| x.1).sum::<usize>();
+    assert_eq!([count("motor"), count("servo"), count("bearing 61811")], [3, 3, 6]);
+}
+
+#[test]
 fn an_arm_moves_without_touching_itself() {
     let c = compiled("use gear/cycloid-mj5208\nuse link/arm-mj5208");
     let g = &c.gears[0];
@@ -161,7 +169,7 @@ fn an_arm_moves_without_touching_itself() {
         all.push(bodies.at("WristTurn", &asides(Pose::default())));
         all.push(bodies.at("last", &asides(Pose { at_mm: [25.0 - BACK_MM, 0.0, 0.0], quat: [0.5; 4] })));
         for i in 0..4 {
-            for z in [22.225, -22.225 - 1.65] {
+            for z in [22.725, -22.225 - 1.65] {
                 all.push(bodies.at("m3", &nods(on_ring(4, 14.0, i, 0.0, z))));
                 all.push(bodies.at("m3", &asides(on_ring(4, 14.0, i, 0.0, z))));
             }

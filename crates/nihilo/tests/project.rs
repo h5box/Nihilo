@@ -57,6 +57,39 @@ fn solids_are_written() {
     assert!(files().is_empty());
 }
 
+/// The assemblies of the guide, and what becomes of them when a solid cannot be made.
+#[test]
+fn solids_are_put_together() {
+    let dir = Dir::new("assembly");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let guide = include_str!("../../../docs/LANGUAGE.md");
+    let to = guide.find("assembly Hub {").unwrap();
+    let from = guide[..to].rfind("```\n").unwrap() + 4;
+    let text = &guide[from..from + guide[from..].find("\n```").unwrap()];
+    let made = |text: &str| {
+        std::fs::write(&main, format!("{device}\n{text}\n")).unwrap();
+        nihilo(&dir.0, &["solids"])
+    };
+    let good = made(text);
+    assert_eq!((good["ok"].as_bool(), codes(&good)), (Some(true), vec![]), "{good:#}");
+    let all = &good["result"]["assemblies"];
+    assert_eq!((all[0]["name"].as_str(), all[1]["bought"][1]["count"].as_u64()), (Some("Hub"), Some(8)), "{all:#}");
+    let kg = |i: usize| all[i]["kg"].as_f64().unwrap();
+    assert!((kg(1) - 2.0 * kg(0)).abs() < 1e-12);
+    // What is bought is not for anybody to make.
+    assert!(!dir.0.join("build/solids/Bearing.step").exists());
+    let sheet = std::fs::read_to_string(dir.0.join("build/solids/Pair.md")).unwrap();
+    assert!(sheet.contains("| 8 | screw M4 x 12 ISO 4762 8.8 |") && sheet.contains("2. glue Hub as right, from +x"), "{sheet}");
+    assert_eq!(nihilo(&dir.0, &["check"])["result"]["assemblies"], *all);
+
+    let wrong = made(&text.replace("depth 20mm", "depth 19mm"));
+    assert_eq!((wrong["ok"].as_bool(), codes(&wrong)[0]), (Some(false), "M009"), "{wrong:#}");
+    let wrong = made(&text.replace("hole eye 30mm in plate.top through", "cut box all 90mm x 90mm x 6mm"));
+    assert_eq!((wrong["ok"].as_bool(), codes(&wrong)), (Some(false), vec!["M003"]), "{wrong:#}");
+}
+
 /// What the gear of the guide does, and one that is asked for too much.
 #[test]
 fn a_gear_is_judged() {
