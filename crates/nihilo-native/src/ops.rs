@@ -549,6 +549,13 @@ impl Inst {
         !leaves || self.ops.iter().any(|op| matches!(op, Op::When(_)))
     }
 
+    /// Whether it needs the floating-point unit, which may be off (`no_float` of `nh_cpu`): its
+    /// registers appear in it.
+    pub fn floats(&self) -> bool {
+        let unit = |r: Reg| (FLOAT..FLAG).contains(&r) || r == FPSCR;
+        self.ops.iter().any(|op| op.reads().into_iter().chain(op.writes()).any(unit))
+    }
+
     /// What is wrong with it by the rules above, for the tests of a decoder.
     pub fn check(&self) -> Result<(), String> {
         if !matches!(self.length, 2 | 4) {

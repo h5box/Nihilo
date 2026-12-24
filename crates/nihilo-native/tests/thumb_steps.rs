@@ -544,6 +544,8 @@ fn compare(chip: &Chip, name: &str, seed: u64, size: usize) {
             let bytes = &code[(at - CODE) as usize..];
             let inst = chip.core.decode(bytes, at, *it).unwrap_or_else(|| panic!("{name}: nothing at {at:#x}: {:x?}", &bytes[..4]));
             inst.check().unwrap_or_else(|why| panic!("{name}: {inst:x?}: {why}"));
+            let float = decode(chip.core, bytes, at, *it).unwrap().0.is_float();
+            assert_eq!(inst.floats(), float, "{name}: {inst:x?}");
             (inst, *it)
         });
         assert_eq!(before, it, "{name}: the conditions at {at:#x}");
