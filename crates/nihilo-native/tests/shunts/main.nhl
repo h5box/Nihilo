@@ -15,6 +15,8 @@ device Shunts {
     net VBUS 24V
     net GND ground
     net STAR
+    // What the windings have against the iron
+    STAR -- cstar: Cap(1nF, volts: 50V) -- GND
     mcu: Stm32g431cb(hse: 8MHz)
     mcu.PF0 -- crystal: Res(100k) -- mcu.PF1
     mcu.VBAT -- V3V3
