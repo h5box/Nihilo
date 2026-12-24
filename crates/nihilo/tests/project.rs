@@ -968,3 +968,57 @@ scenario runs for 20ms {
     expect volts VIN 11V..12.5V from 5ms
 }
 ";
+
+/// The proof of a stop looks at what lasts. That a capacitor still holds the net when the time is up is seen in the
+/// simulation alone, and is an error whatever the scenario expects.
+#[test]
+fn a_stop_is_seen_to_stop() {
+    let dir = Dir::new("machine-stop");
+    let write = |path: &str, text: &str| {
+        let path = dir.0.join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    };
+    let board = |cap: &str| {
+        let text = format!(
+            "use passive\nuse b/button\npart Bench {{ class harness; pin 1 P power-out; pin 2 N ground; model {{ supply s P N volts 12V }} }}\n\
+             device Rail {{ net V 12V; net OUT 12V; net GND ground\nharness {{ b: Bench; b.P -- V; b.N -- GND }}\nstop: Button\n\
+             V -- stop -- OUT\nOUT -- r: Res(10k) -- GND\nOUT -- c: Cap({cap}, volts: 25V) -- GND }}\n"
+        );
+        write("rail/hw/main.nhl", &text);
+    };
+    write("nihilo.toml", "[machine]\nname = \"stopped\"\n");
+    write("rail/nihilo.toml", "[device]\nname = \"rail\"\n");
+    let button = "package \"1.0.0\"\npart Button { class switch; pin 1 A passive; pin 2 B passive; through A B; stimulus pressed 0 0..1 \"a hand\"\n\
+        model { switch s A B ron 50mohm roff 100Mohm closed 1 }\nbehavior \"stop.c\" { symbol stop_button }\n\
+        footprint \"K\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
+    write("rail/packages/b/button/package.nhl", button);
+    write("rail/packages/b/button/stop.c", include_str!("../../../examples/arm6/hub/packages/stop-button/stop.c"));
+    let machine = "use rail\nmachine Stopped { r: Rail; stop halt { press r/stop; cuts r/OUT -0.1V..1V; within 50ms } }\n";
+    let pressed = "scenario pressed for 200ms { at 50ms stop halt; expect volts r/OUT 11V..13V from 20ms to 50ms }\n";
+    write("hw/main.nhl", &format!("{machine}{pressed}"));
+
+    board("100nF");
+    let v = nihilo(&dir.0, &["check"]);
+    let proof = v["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "J021").unwrap_or_else(|| panic!("{v:#}"));
+    assert!(proof["help"].as_str().unwrap().ends_with("; `nihilo sim pressed` presses it and measures these nets"), "{proof:#}");
+    let v = nihilo(&dir.0, &["sim"]);
+    assert_eq!((v["ok"].as_bool(), &v["result"]["runs"][0]["cut"][0]["passed"]), (Some(true), &serde_json::json!(true)), "{v:#}");
+
+    // With 10 kohm and 10 uF 12 V fall to 7.3 V in 50 ms, and with what this capacitor loses at 12 V to less, but not to 1 V.
+    board("10uF");
+    let v = nihilo(&dir.0, &["sim"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(false), vec!["C041", "J023"]), "{v:#}");
+    let said = v["diagnostics"][1]["message"].as_str().unwrap();
+    assert!(said.starts_with("pressed: halt is pressed at 50ms, and from 50ms later on r/OUT has "), "{said}");
+    assert!(said.ends_with(" where `cuts` allows -100mV..1V"), "{said}");
+
+    // Let go before the time is up nothing is to be seen.
+    write("hw/main.nhl", &format!("{machine}scenario tapped for 200ms {{ at 50ms press r/stop for 40ms }}\n"));
+    let v = nihilo(&dir.0, &["sim"]);
+    assert_eq!((v["ok"].as_bool(), v["result"]["runs"][0]["cut"].as_array().map(Vec::len)), (Some(true), Some(0)), "{v:#}");
+
+    write("hw/main.nhl", machine);
+    let v = nihilo(&dir.0, &["check"]);
+    assert!(v.to_string().contains("no scenario presses it yet; `nihilo fab` does so once"), "{v:#}");
+}

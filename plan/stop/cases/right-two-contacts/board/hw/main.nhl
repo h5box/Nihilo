@@ -1,0 +1,22 @@
+use case/parts
+use mcu/ch32v003
+use transistor/ao3400a, transistor/ao3401a
+use passive
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    mcu: Ch32v003; mcu.VDD -- V5; mcu.VSS -- GND
+    net V12 12V
+    harness { high: Fixed(12V); high.P -- V12; high.N -- GND }
+    net OUT 12V
+    // One contact cuts, the other one tells the controller.
+    net TOLD
+    V12 -- stop: Mushroom -- OUT
+    V5 -- r1: Res(10k) -- TOLD
+    mcu.in(pressed) -- TOLD
+    TOLD -- second: NoContact -- GND
+    OUT -- load: Res(10k) -- GND
+}

@@ -119,9 +119,16 @@ device Arm6Hub {
     rslope.B -- cslope2: Cap(10nF, volts: 50V) -- GND
     // Opens by itself above 31 V: joints that brake may lift the supply to 27 V.
     VIN -- rhigh1: Res(100k) -- rhigh2: Res(22k) -- high.OV -- rhigh3: Res(5.1k) -- GND
+    // One for each joint: a plug takes one cable.
     joints: Xt30Socket
     joints.PLUS -- V24
     joints.MINUS -- GND
+    joints2: Xt30Socket
+    joints2.PLUS -- V24
+    joints2.MINUS -- GND
+    joints3: Xt30Socket
+    joints3.PLUS -- V24
+    joints3.MINUS -- GND
     V24 -- rempty: Res(22k) -- GND
 
     // 11.8 V, 3 A, for the servos: hub.c holds them to a third of their torque, so that three blocked ones take
@@ -155,7 +162,8 @@ device Arm6Hub {
     V5 -- rstop_gate: Res(10k) -- qstop.G
     qstop.S -- HELD
     HELD -- rheld: Res(10k) -- GND
-    HELD -- rheld_mcu: Res(10k) -- mcu.in(chain)
+    // 100k: a pin that firmware makes an output cannot hold the line against the button.
+    HELD -- rheld_mcu: Res(100k) -- mcu.in(chain)
     HELD -- rheld_gate: Res(1k) -- both.A
     // Two have to agree: the line, and firmware that runs.
     both: And2
@@ -310,6 +318,8 @@ device Arm6Hub {
         layers 4
         place supply edge left at 18mm
         place joints edge left at 40mm
+        place joints2 edge right at 18mm
+        place joints3 edge right at 40mm
         place bus edge top at 30mm
         place stop edge top at 48mm
         place usb edge top at 66mm

@@ -135,6 +135,10 @@ fn expected(r: &SimReport, more: &Moved) -> String {
             escaped(&c.measured)
         );
     }
+    for (good, text) in &more.cut {
+        let (class, sign) = if *good { ("good", both("held", "符合")) } else { ("bad", both("broken", "不符")) };
+        let _ = writeln!(rows, "<tr><td class=\"{class}\">{sign}</td><td colspan=\"2\">{}</td></tr>", escaped(text));
+    }
     for text in &more.open {
         let _ = writeln!(
             rows,

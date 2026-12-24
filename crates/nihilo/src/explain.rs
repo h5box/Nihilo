@@ -102,7 +102,7 @@ impl Explain {
         if what == BOARD {
             return None;
         }
-        let devices = Found::Machine(m.clone()).devices().into_iter().filter_map(|place| Project::load(&m.root.join(place)).ok());
+        let devices = Found::Machine(m.clone()).devices().into_iter().filter_map(|place| Project::load(&m.device_dir(&place)?).ok());
         let knows = |p: &Project| p.registry.get(what).is_some() || package_of(p, what).is_some() || header(p, what).is_some();
         Some(devices.into_iter().find(knows).unwrap_or_else(Project::detached))
     }
@@ -320,22 +320,33 @@ fn blocks(text: &str) -> Vec<&str> {
 /// Whether all these words stand in the code of a block; the rest of a text is prose.
 fn uses(block: &str, words: &str, is_code: bool) -> bool {
     let is_part = |c: char| c.is_alphanumeric() || c == '_' || c == '-';
-    let quoted = |prose: &str| prose.split('`').skip(1).step_by(2).map(String::from).collect::<Vec<_>>();
-    let code: Vec<String> = if is_code {
+    let quoted = |text: &str| text.split('`').skip(1).step_by(2).map(String::from).collect::<Vec<_>>();
+    let code: Vec<String> = match is_code {
         // The comments of a header are prose as well.
-        let pieces = block.split("/*").enumerate().flat_map(|(i, piece)| {
-            let (comment, rest) = if i == 0 { ("", piece) } else { piece.split_once("*/").unwrap_or((piece, "")) };
-            quoted(comment).into_iter().chain([rest.to_string()])
-        });
-        pieces.collect()
-    } else if block.starts_with("```") {
-        vec![block.to_string()]
-    } else {
-        quoted(block)
+        true => {
+            let (code, prose) = apart(block);
+            quoted(&prose).into_iter().chain([code]).collect()
+        }
+        false if block.starts_with("```") => vec![block.into()],
+        false => quoted(block),
     };
     let there = |w: &str| code.iter().any(|c| c.split(|c| !is_part(c)).any(|x| x == w));
     let mut words = words.split(|c| !is_part(c)).filter(|w| !w.is_empty()).peekable();
     words.peek().is_some() && words.all(there)
+}
+
+/// The code and the comments of a piece of C. A piece may begin within a comment.
+fn apart(block: &str) -> (String, String) {
+    let within = block.find("*/").is_some_and(|end| block.find("/*").is_none_or(|start| end < start)) || block.starts_with(" *");
+    let (mut code, mut prose, mut rest, mut within) = (String::new(), String::new(), block, within);
+    while !rest.is_empty() {
+        let (before, after) = rest.split_once(if within { "*/" } else { "/*" }).unwrap_or((rest, ""));
+        let to = if within { &mut prose } else { &mut code };
+        to.push_str(before);
+        to.push('\n');
+        (rest, within) = (after, !within);
+    }
+    (code, prose)
 }
 
 /// A line for every code that begins like this, under the headings of the reference.

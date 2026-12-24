@@ -1,0 +1,11 @@
+usb-plugged-in: after the press
+* A cable from a computer: 5 V behind 0.2 ohm.
+vh h 0 5
+rh h out 0.2
+rl out 0 1k
+.control
+op
+print v(out)
+quit
+.endc
+.end

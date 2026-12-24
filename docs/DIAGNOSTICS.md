@@ -744,7 +744,12 @@ Something can still give a net a voltage that `cuts` does not allow, above it or
   a motor too. One of a regulator has not;
 - a capacitor with an end that something moves, a pin, a contact or transistors that keep each other going, is a pump: with two
   diodes a pin that toggles holds a gate up for ever. Each end counts as lifted and lowered by the highest voltage there is.
-  Beside ground or a supply a capacitor does nothing, and what lives on one supply alone cannot lift that one;
+  Beside ground, a supply, a net that a few ohms join with one, or the output of a regulator that nothing switches a capacitor
+  does nothing; behind a diode nothing stands still, which is how a doubler works. What lives on one supply alone cannot lift
+  that one. What a pump inside a chip makes stands in its package (docs/LANGUAGE.md, "Parameters that the proof of a stop reads");
+- a motor or another coil between bridges, whose transistors have diodes to the supply and from ground, gives no more than that
+  supply. That it does not lift the supply itself is counted on, and J021 says so;
+- a chip looks at everything from its own ground pin: once a contact takes that away, what lifts it lifts all pins of the chip;
 - a diode lets back four times the current of its model, as on a board 20 degrees warmer: at 1 Mohm that of a Schottky diode opens a gate;
   a zener lets all through that is behind it, because microamperes come long before its voltage;
 - a pin has a diode to its supply, to each one of the chip if its package does not say which, and a regulator one from its output
@@ -796,13 +801,33 @@ gone), wires and plugs of cables that open, and the insulation between two wires
 "Counted is that ..." names what nobody can see in the source and was taken for granted: that a supply that somebody
 sets gives no more than a tenth above what its net is named for, that a switching regulator keeps its net, that the supply of a
 chip that holds something is there, that nothing is put into a plug or on a row of pins that is empty in this machine and joined
-with what is cut, and that the grounds of two boards differ by less than so much where one holds a gate of the other: 7 A in 10 m of
+with what is cut, that a resistor of at most 0.1 ohm to ground never bears more than a hundred times its power, and that the
+grounds of two boards differ by less than so much where one holds a gate of the other: 7 A in 10 m of
 0.75 mm2 are 1.6 V, and open a transistor.
+
+"X is either high enough for the chips on it or gone, whatever leaks into it" stands there where the stop takes the supply of a
+chip away that would hold the net: both cases are looked at, what lies between them is not. The proof takes it for granted only
+if after the stop no pin of a controller can tell the regulators and transistors on the way to X what to do, nor feed it through
+less than a few ohms. While X falls it is for some milliseconds in between, and a chip below the lowest supply of its datasheet
+does what it likes.
+
+The simulator is a second witness: J021 says which scenario presses the button, and there the nets are measured (J023).
 
 ### J022 - A stop that takes nothing away
 
 Whatever firmware does, the net stays within what `cuts` allows before the button is pressed, too. So finding it there afterwards
 proves nothing, and J021 does not come. Mostly another net is meant, or the supply that feeds it is missing in the machine.
+
+### J023 - A stop that does not stop
+
+A scenario presses the button of a stop, and once `within` is over a net has a voltage that `cuts` does not allow: measured from
+then until the button is let go, the scenario changes a wire or a part, or it ends. This is an error whatever the scenario
+expects, and where J021 says that the net is cut do not trust it here. Mostly a capacitor holds the net for longer than `within`,
+of which the proof says nothing: give it a resistor, or the stop more time. If it is not that, either the proof or the simulator is
+wrong, which is an error in Nihilo.
+
+`nihilo sim` and `nihilo redteam` look whenever a scenario presses such a button. `nihilo fab` presses each one that no scenario
+presses once by itself, in the longest scenario, and order.md lists what it saw.
 
 ### J030 - A pair the wrong way round
 

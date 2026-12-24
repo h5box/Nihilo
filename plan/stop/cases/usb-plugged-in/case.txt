@@ -1,0 +1,5 @@
+kind = list
+net = b/OUT
+limit = 1V
+why = nobody has named a cable in the socket, and so it does not exist; the package itself says that VBUS brings a supply
+names = b/usb

@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = an N channel whose gate nobody holds keeps the charge that turned it on; the rule that its source comes no higher than its gate less a threshold takes such a gate for 0 V

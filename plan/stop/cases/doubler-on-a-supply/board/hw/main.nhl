@@ -1,0 +1,22 @@
+use case/parts
+use mcu/ch32v003
+use diode/1n4148w
+use passive
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net V12 12V
+    harness { high: Fixed(12V); high.P -- V12; high.N -- GND }
+    net Q
+    net OUT 12V
+    V12 -- stop: Mushroom -- OUT
+    OUT -- load: Res(10k) -- GND
+    mcu: Ch32v003; mcu.VDD -- V5; mcu.VSS -- GND
+    // The usual doubler: 5 V, and what the pin adds to them.
+    V5 -- d1: Diode4148 -- Q -- d2: Diode4148 -- OUT
+    mcu.out(beat) -- c: Cap(100nF, volts: 50V) -- Q
+    OUT -- c2: Cap(100nF, volts: 50V) -- GND
+}

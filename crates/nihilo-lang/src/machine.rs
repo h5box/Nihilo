@@ -1,7 +1,7 @@
 //! `machine` blocks: devices on bodies, with joints, cables and stops.
 
 use crate::parser::{Arg, Instance, Node as Syntax, Seg, StmtKind, Value, Word, parse};
-use crate::project::{MachineProject, Project, stays_inside};
+use crate::project::{MachineProject, Project};
 use crate::read::{Args, Words, closest, each_node, once, quantity, range, unknown, wrong};
 use crate::scenario::{device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus};
 use crate::{Compiled, compile};
@@ -89,11 +89,14 @@ fn use_device(project: &MachineProject, place: &str, at: &Span, devices: &mut Ve
     if devices.iter().any(|u| u.place == place) {
         return diags.push(Diag::error("E041", format!("`use {place}` stands here twice")).at(at));
     }
-    let dir = project.root.join(place);
-    if !stays_inside(place) || !dir.join(crate::MANIFEST_FILE).is_file() {
+    let Some(dir) = project.device_dir(place).filter(|dir| dir.join(crate::MANIFEST_FILE).is_file()) else {
         let e = Diag::error("E010", format!("there is no device in {place}")).at(at);
-        return diags.push(e.help(format!("a machine uses projects below its own directory: {place}/{}", crate::MANIFEST_FILE)));
-    }
+        let file = crate::MANIFEST_FILE;
+        return diags.push(e.help(match project.manifest.devices.get(place) {
+            Some(dir) => format!("`devices` in {file} says that it is in {dir}, and there is no {dir}/{file}"),
+            None => format!("a machine uses projects below its own directory: {place}/{file}. `devices` in its {file} names others"),
+        }));
+    };
     match Project::load(&dir) {
         Ok(p) => {
             let compiled = compile(&p);
