@@ -410,7 +410,7 @@ impl Solids {
         let mut text = list(&all) + &not_looked_at(&all, &compiled.assemblies, &together) + &gears + &steps(&together);
         for (piece, [x, y, z]) in &reach {
             let to = |r: &[f64; 2]| format!("{} to {}", r[0], r[1]);
-            let _ = writeln!(text, "  the {piece} of the device reaches from x {}, y {}, z {} mm", to(x), to(y), to(z));
+            let _ = writeln!(text, "  {piece} of the device: x {}, y {}, z {} mm", to(x), to(y), to(z));
         }
         if compiled.solids.is_empty() && !diags.has_errors() {
             text = "the source has no `solid`; `nihilo explain language` says how to write one\n".into();
