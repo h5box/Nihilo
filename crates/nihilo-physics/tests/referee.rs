@@ -70,7 +70,7 @@ fn area(r: &mut Random, (width, height): (f64, f64)) -> Polygon {
 
 /// Lands, tracks, vias and areas of a supply and of ground anywhere on a small
 /// board, a module on leads, and for some of them an enclosure.
-fn board(seed: u64) -> Board {
+fn board(seed: u64, layers: u8) -> Board {
     let mut r = Random(seed);
     let size = (r.range(11.0, 18.0).round(), r.range(9.0, 14.0).round());
     let users = 3 + r.pick(3);
@@ -94,19 +94,21 @@ fn board(seed: u64) -> Board {
     let mut d =
         design(&format!("{source}device T {{ net V 3.3V; net GND ground; {parts} g: L{users}; g.P -- GND; m: Module; m.C -- GND }}"));
     (d.board.width_mm, d.board.height_mm) = size;
+    d.board.layers = layers;
     d.board.corner_mm = if r.chance(0.5) { 1.5 } else { 0.0 };
     d.enclosure = r.chance(0.5).then(EnclosureSpec::default);
 
     let mut l = Layout::default();
     add_supply(&d, &mut l, &mut r, users);
-    let supply = Face::ALL.map(|layer| {
-        let mut own = copper::of_net(&d, &l, Copper(layer as u8), net(&d, "V"));
+    let poured = |layer: Copper| {
+        let mut own = copper::of_net(&d, &l, layer, net(&d, "V"));
         own.extend((0..r.pick(2)).map(|_| area(&mut r, size)));
         solid(&union(&own, &[]))
-    });
+    };
+    let supply: Vec<Vec<Polygon>> = d.board.coppers().map(poured).collect();
     add_ground(&d, &mut l, &mut r, &supply);
-    for (layer, polygons) in Face::ALL.into_iter().zip(supply) {
-        l.pours.push(Pour { net: net(&d, "V"), layer: Copper(layer as u8), polygons });
+    for (layer, polygons) in d.board.coppers().zip(supply) {
+        l.pours.push(Pour { net: net(&d, "V"), layer, polygons });
     }
 
     let mut watts = vec![0.0; d.parts.len()];
@@ -119,7 +121,7 @@ fn board(seed: u64) -> Board {
     Board { d, l, watts, amps }
 }
 
-/// Lands of the supply and a chain of tracks between them, over both sides.
+/// Lands of the supply and a chain of tracks between them, over all layers.
 fn add_supply(d: &Design, l: &mut Layout, r: &mut Random, users: usize) {
     let (v, width, height) = (net(d, "V"), d.board.width_mm, d.board.height_mm);
     let (mut spots, mut apart): (Vec<(f64, f64)>, f64) = (Vec::new(), 3.5);
@@ -136,25 +138,25 @@ fn add_supply(d: &Design, l: &mut Layout, r: &mut Random, users: usize) {
     for pair in spots.windows(2) {
         let (from, to) = (pair[0], pair[1]);
         let width_mm = r.range(GAP_MM, 1.6);
-        let mut track =
-            |layer: Face, from: (f64, f64), to: (f64, f64)| l.tracks.push(Track { net: v, layer: Copper(layer as u8), width_mm, from, to });
+        let mut track = |layer: Copper, from: (f64, f64), to: (f64, f64)| l.tracks.push(Track { net: v, layer, width_mm, from, to });
         if r.chance(0.5) {
-            track(Face::Top, from, to);
+            track(Copper::TOP, from, to);
             continue;
         }
         let at = |t: f64| (from.0 + t * (to.0 - from.0), from.1 + t * (to.1 - from.1));
         let (a, b) = (at(0.2), at(0.8));
-        track(Face::Top, from, a);
-        track(Face::Bottom, a, b);
-        track(Face::Top, b, to);
+        track(Copper::TOP, from, a);
+        track(if d.board.layers > 2 { Copper(1 + r.pick(3) as u8) } else { Copper(1) }, a, b);
+        track(Copper::TOP, b, to);
         l.vias.extend([a, b].map(|(x_mm, y_mm)| Via { net: v, x_mm, y_mm, drill_mm: 0.3, diameter_mm: 0.6 }));
     }
 }
 
 /// A land, a module, vias and areas wherever the supply leaves room.
-fn add_ground(d: &Design, l: &mut Layout, r: &mut Random, supply: &[Vec<Polygon>; 2]) {
+fn add_ground(d: &Design, l: &mut Layout, r: &mut Random, supply: &[Vec<Polygon>]) {
     let (gnd, width, height) = (net(d, "GND"), d.board.width_mm, d.board.height_mm);
-    let free = |s: &Shape, on: &[Face]| on.iter().all(|layer| distance(&supply[layer.index()], s) > GAP_MM);
+    let free = |s: &Shape, on: &[Copper]| on.iter().all(|layer| distance(&supply[layer.index()], s) > GAP_MM);
+    let all: Vec<Copper> = d.board.coppers().collect();
     for name in ["g", "m"] {
         for _ in 0..30 {
             let edge = if name == "m" { (3.8, 2.8) } else { (1.6, 1.6) };
@@ -170,7 +172,8 @@ fn add_ground(d: &Design, l: &mut Layout, r: &mut Random, supply: &[Vec<Polygon>
             };
             let fits = |pad: &Pad| {
                 let shape = place::pad(&at, pad);
-                free(&shape, at.pad_faces(pad)) && l.placements.iter().all(|other| clear(other, &shape))
+                free(&shape, &all.iter().copied().filter(|layer| at.has_copper(pad, &d.board, *layer)).collect::<Vec<_>>())
+                    && l.placements.iter().all(|other| clear(other, &shape))
             };
             if d.footprint(at.part).pads.iter().all(fits) {
                 l.placements.push(at);
@@ -183,19 +186,19 @@ fn add_ground(d: &Design, l: &mut Layout, r: &mut Random, supply: &[Vec<Polygon>
         let (x_mm, y_mm) = (r.range(1.0, width - 1.0), r.range(1.0, height - 1.0));
         let via = Shape::disc((x_mm, y_mm), 0.6);
         let foreign = |p: &copper::Piece| p.net != Some(gnd) && p.shape.distance(&via) < GAP_MM;
-        if free(&via, &Face::ALL) && !Face::ALL.iter().any(|layer| copper::pieces(d, l, d.board.copper(*layer)).iter().any(foreign)) {
+        if free(&via, &all) && !all.iter().any(|layer| copper::pieces(d, l, *layer).iter().any(foreign)) {
             l.vias.push(Via { net: gnd, x_mm, y_mm, drill_mm: 0.3, diameter_mm: 0.6 });
         }
     }
-    for layer in Face::ALL {
+    for &layer in &all {
         let polygon = |p: &copper::Piece| Polygon::from(p.shape.polygon(TOLERANCE_MM));
-        let (own, foreign): (Vec<_>, Vec<_>) = copper::pieces(d, l, Copper(layer as u8)).into_iter().partition(|p| p.net == Some(gnd));
+        let (own, foreign): (Vec<_>, Vec<_>) = copper::pieces(d, l, layer).into_iter().partition(|p| p.net == Some(gnd));
         let foreign = union(&supply[layer.index()], &foreign.iter().map(polygon).collect::<Vec<_>>());
         let keep = grow(&foreign, GAP_MM);
         let areas: Vec<Polygon> = (0..r.pick(3)).map(|_| area(r, (width, height))).collect();
         let areas = wide(&subtract(&union(&areas, &[]), &keep));
         let ground = subtract(&solid(&union(&areas, &own.iter().map(polygon).collect::<Vec<_>>())), &keep);
-        l.pours.push(Pour { net: gnd, layer: Copper(layer as u8), polygons: ground });
+        l.pours.push(Pour { net: gnd, layer, polygons: ground });
     }
 }
 
@@ -216,15 +219,28 @@ fn resistance(d: &Design, part: PartId) -> f64 {
     def.ratings.theta_ja.map_or(if passive { 68.0 } else { 340.0 } / (w * h).sqrt(), |t| 0.6 * t)
 }
 
+/// Millimetres down to each foil and its micrometres, as docs/PHYSICS.md has them.
+fn foils(b: &BoardSpec) -> Vec<Value> {
+    let whole = b.thickness_mm;
+    let depths = match b.layers {
+        2 => vec![0.0, whole],
+        4 => vec![0.0, 0.2104, whole - 0.2104, whole],
+        n => panic!("{n} layers"),
+    };
+    let last = depths.len() - 1;
+    let foil = |(i, depth): (usize, f64)| json!({ "depth": depth, "um": if i == 0 || i == last { b.copper_um } else { 15.2 } });
+    depths.into_iter().enumerate().map(foil).collect()
+}
+
 /// The board as plain geometry.
 fn plain(b: &Board, ambient: f64) -> Value {
     let (d, l) = (&b.d, &b.l);
-    let all_nets = |layer: Face| {
-        let own: Vec<Polygon> = copper::pieces(d, l, Copper(layer as u8)).iter().map(|p| p.shape.polygon(TOLERANCE_MM).into()).collect();
-        let poured: Vec<Polygon> = l.pours.iter().filter(|p| p.layer == Copper(layer as u8)).flat_map(|p| p.polygons.clone()).collect();
+    let all_nets = |layer: Copper| {
+        let own: Vec<Polygon> = copper::pieces(d, l, layer).iter().map(|p| p.shape.polygon(TOLERANCE_MM).into()).collect();
+        let poured: Vec<Polygon> = l.pours.iter().filter(|p| p.layer == layer).flat_map(|p| p.polygons.clone()).collect();
         union(&own, &poured)
     };
-    let copper_of = Face::ALL.map(all_nets);
+    let copper_of: Vec<Vec<Polygon>> = d.board.coppers().map(all_nets).collect();
     let holes = copper::holes(d, l);
     let round = |h: &copper::Hole| {
         let b = h.shape.bounds();
@@ -259,15 +275,15 @@ fn plain(b: &Board, ambient: f64) -> Value {
         let pins: Vec<Value> =
             b.amps.iter().map(|(r, a)| json!({ "amps": a, "pads": pads(l.placement(r.part).unwrap(), Some(r.pin)) })).collect();
         let own: Vec<Value> = holes.iter().filter(|h| h.plated && h.net == Some(net)).map(round).collect();
-        let copper_of = Face::ALL.map(|layer| copper::of_net(d, l, Copper(layer as u8), net));
-        json!({ "copper": copper_of.each_ref().map(|c| outlines(c)), "pins": pins, "holes": own })
+        let copper_of: Vec<Vec<Polygon>> = d.board.coppers().map(|layer| copper::of_net(d, l, layer, net)).collect();
+        json!({ "copper": copper_of.iter().map(|c| outlines(c)).collect::<Vec<_>>(), "pins": pins, "holes": own })
     };
     let drilled: Vec<Ring> = holes.iter().filter(|h| !h.plated).map(|h| h.shape.polygon(TOLERANCE_MM)).collect();
     json!({
-        "width": d.board.width_mm, "height": d.board.height_mm, "thickness": d.board.thickness_mm, "copper_um": d.board.copper_um,
+        "width": d.board.width_mm, "height": d.board.height_mm, "thickness": d.board.thickness_mm, "foils": foils(&d.board),
         "ambient": ambient, "warmest": d.limits.ambient_c.max,
         "outline": [[place::outline(&d.board, 0.0).polygon(TOLERANCE_MM)]], "holes": drilled,
-        "copper": copper_of.each_ref().map(|c| outlines(c)), "plated": holes.iter().filter(|h| h.plated).map(round).collect::<Vec<_>>(),
+        "copper": copper_of.iter().map(|c| outlines(c)).collect::<Vec<_>>(), "plated": holes.iter().filter(|h| h.plated).map(round).collect::<Vec<_>>(),
         "parts": parts.collect::<Vec<_>>(), "enclosure": enclosure,
         "rails": b.amps.first().map(|(r, _)| rail(d.parts[r.part].pins[r.pin].unwrap())).into_iter().collect::<Vec<_>>(),
     })
@@ -275,7 +291,11 @@ fn plain(b: &Board, ambient: f64) -> Value {
 
 /// What the referee says; none when it is not installed.
 fn referee(boards: &[Value], heat_mm: f64, copper_mm: f64) -> Option<Vec<Value>> {
-    let file = std::env::temp_dir().join(format!("nihilo-boards-{}-{heat_mm}-{copper_mm}.json", std::process::id()));
+    let file = std::env::temp_dir().join(format!(
+        "nihilo-boards-{}-{:?}-{heat_mm}-{copper_mm}.json",
+        std::process::id(),
+        std::thread::current().id()
+    ));
     std::fs::write(&file, serde_json::to_string(boards).unwrap()).unwrap();
     let python = std::env::var("NIHILO_PYTHON").unwrap_or("python3".into());
     let script = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/referee.py");
@@ -295,8 +315,18 @@ fn setting(name: &str, usual: u64) -> u64 {
 
 #[test]
 fn random_boards() {
+    compare(2, 2);
+}
+
+#[test]
+fn random_boards_of_four_layers() {
+    compare(4, 1);
+}
+
+/// `usual`: how many boards, unless the environment says so.
+fn compare(layers: u8, usual: u64) {
     let first = setting("NIHILO_FIRST", 1);
-    let boards: Vec<Board> = (first..first + setting("NIHILO_BOARDS", 2)).map(board).collect();
+    let boards: Vec<Board> = (first..first + setting("NIHILO_BOARDS", usual)).map(|seed| board(seed, layers)).collect();
     let plain: Vec<Value> = boards.iter().map(|b| plain(b, 25.0)).collect();
     let Some(theirs) = referee(&plain, 0.1, 0.05) else { return };
     let (mut hottest, mut lost, mut spread) = (Vec::new(), Vec::new(), Vec::new());
@@ -351,7 +381,7 @@ fn half_the_cells() {
     let sample = Board { watts: sentinel_watts(&d), amps: sentinel_amps(&d), d, l };
     let mut worst = (0.0f64, 0.0f64);
     let first = setting("NIHILO_FIRST", 101);
-    let random = (first..first + setting("NIHILO_BOARDS", 4)).map(|seed| (format!("board {seed}"), board(seed)));
+    let random = (first..first + setting("NIHILO_BOARDS", 4)).map(|seed| (format!("board {seed}"), board(seed, 2 + 2 * (seed % 2) as u8)));
     for (name, b) in random.chain([("sample".into(), sample)]) {
         let (mut rise, mut drop) = (0.0f64, 0.0f64);
         let [coarse, fine] = [1.0, 0.5].map(|cell| heat_at(&b.d, &b.l, &b.watts, 25.0, cell));

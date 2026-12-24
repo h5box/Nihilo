@@ -571,6 +571,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
             second_per_mm: 0.0,
             second_amps: 0.0,
             second_at: None,
+            via: None,
+            second_via: None,
             paths: Paths::Fed,
         })
     });
@@ -611,6 +613,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         thermal: Some(thermal),
         lasting: None,
         rails: rails.collect(),
+        shunts: Vec::new(),
+        hot_loops: Vec::new(),
         edges: edges.into_iter().flatten().collect(),
         emissions: emissions.into_iter().flatten().collect(),
     }

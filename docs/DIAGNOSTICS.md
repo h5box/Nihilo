@@ -866,8 +866,13 @@ layout is unfinished.
 
 The current per width of copper is so large that by IPC-2221 a track gets more than 30 K
 warmer than the board around it (a warning: 10 K, or 30 K if the worst second of a scenario
-lasted). Make the narrowest part of the net's
-tracks wider, use more than one via, or order thicker copper (`copper 70um`).
+lasted). It is an error, too, if the worst second alone warms it by 30 K, as when a blocked motor
+draws its current through a thin track. Make the narrowest part of the net's
+tracks wider or order thicker copper (`copper 70um`).
+
+It may also be one via, named with its place: the wall of its hole is copper 18 um thick, and that
+of a hole of 0.3 mm is worth a track of half a millimetre. Put several beside each other where the
+current meets them at once; behind each other the first one takes most of it.
 
 This holds for signals, too: what a transistor switches is laid as thin as any signal. With its
 voltage in the source, for example `net SW 5V`, it is laid as wide as `power-track` in `rules`
@@ -909,6 +914,32 @@ processor that sleeps. Keep the sensor far from what gets warm and close to the 
 enclosure, leave no copper below it on either side of the board, and cut slots around it. What is
 left the firmware can take off, by as much as a finished device reads too high beside a good
 thermometer after an hour.
+
+### P008 - Copper falsifies a measured current
+
+An amplifier takes the voltage of a shunt at a place that the measured current has yet to pass,
+or has already passed. Every millimetre of 35 um copper, 3 mm wide, adds 0.17 milliohm: a sixth of a
+shunt of one milliohm, and four tenths of a percent for each kelvin that the copper gets warmer.
+More than 1 % of the current is a warning, more than 10 % an error. Take the voltage at the inner
+edges of the two pads, between them, with a thin track for each side that carries nothing else,
+and lay both tracks beside each other to the amplifier. Where one side is ground, its tap must not
+simply go into the ground area: give the amplifier's negative input its own track to the pad.
+
+### P009 - A transistor gets too many volts when it turns off
+
+The current of a power stage jumps from one switch to the other within nanoseconds. The loop from
+the capacitors through both switches and back has an inductance, some 1 to 10 nanohenries, and
+answers with volts that come on top of the supply: 20 A that stop within 5 ns in 5 nH make 20 V. It
+is an error if the loop alone is too long, a warning if it is too much together with our estimate of
+where the current runs inside the parts.
+
+Put ceramic capacitors right beside the two switches, on the same side, and lay ground without a gap
+into the layer right below, with several vias at both ends: on four layers a loop has a third of the
+inductance that it has on two. A larger resistor at the gate turns the transistor off more slowly
+and warms it more. A transistor for more volts is the last resort.
+
+The warning that no capacitor lies beside a stage means that none is connected between its supply
+and its ground at all, or that no copper leads there.
 
 ## Reading boards back
 

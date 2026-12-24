@@ -290,8 +290,71 @@ pub struct RailDrop {
     pub second_amps: f64,
     #[serde(default)]
     pub second_at: Option<(CopperName, f64, f64)>,
+    /// The via that carries most for its size, and the same in the worst second where that is more.
+    #[serde(default)]
+    pub via: Option<ViaLoad>,
+    #[serde(default)]
+    pub second_via: Option<ViaLoad>,
     #[serde(default)]
     pub paths: Paths,
+}
+
+/// What a via carries.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ViaLoad {
+    /// Its middle on the board, millimetres.
+    pub at: (f64, f64),
+    pub drill_mm: f64,
+    pub amps: f64,
+}
+
+/// What an amplifier gets to see of a resistor through which a current is measured.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ShuntReport {
+    pub shunt: PartId,
+    /// Where the voltage is taken, one pin on either side.
+    pub taps: [PinRef; 2],
+    pub ohms: f64,
+    /// Average through it in the scenario in which it carries most.
+    pub amps: f64,
+    /// Volts that the copper between the resistor and the taps adds to `amps x ohms`; negative
+    /// where currents of others take some away.
+    pub extra_volts: f64,
+}
+
+impl ShuntReport {
+    /// By which share of itself the current is measured too large, or too small if negative.
+    pub fn error(&self) -> f64 {
+        self.extra_volts / (self.amps * self.ohms)
+    }
+}
+
+/// The loop of a power stage in which current stops within nanoseconds: two switches in series
+/// between a supply and ground and the capacitors beside them.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct HotLoop {
+    pub high: PartId,
+    pub low: PartId,
+    pub capacitors: Vec<PartId>,
+    pub supply_volts: f64,
+    /// None where no copper closes the loop.
+    pub henries: Option<f64>,
+    /// The largest current of the two in any run, over 1 us.
+    pub amps: f64,
+    /// None where nothing is known of the current or of what drives the gates.
+    pub peak: Option<PeakVolts>,
+    /// The peak if all parts were as flat as copper, where `peak` is above the limit.
+    pub least_volts: Option<f64>,
+}
+
+/// The highest voltage across a transistor after it turned off.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PeakVolts {
+    pub part: PartId,
+    /// In which its current falls to nothing.
+    pub seconds: f64,
+    pub volts: f64,
+    pub limit_volts: f64,
 }
 
 /// How the current of a net got to its pins.
@@ -340,6 +403,10 @@ pub struct PhysicsReport {
     #[serde(default)]
     pub lasting: Option<ThermalReport>,
     pub rails: Vec<RailDrop>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shunts: Vec<ShuntReport>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hot_loops: Vec<HotLoop>,
     pub edges: Vec<EdgeReport>,
     pub emissions: Vec<EmissionReport>,
 }

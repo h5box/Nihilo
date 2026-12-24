@@ -220,6 +220,24 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
             let _ = writeln!(s, "| {net} | {amps} | {lost} | {at} | {} per mm |", si(x.amps_per_mm, Unit::Ampere));
         }
     }
+    if !p.shunts.is_empty() {
+        s.push_str("\n## Measured currents\n\n| through | current | its volts | from copper | error |\n|---|---|---|---|---|\n");
+        for x in &p.shunts {
+            let (amps, own, extra) = (si(x.amps, Unit::Ampere), si(x.amps * x.ohms, Unit::Volt), si(x.extra_volts, Unit::Volt));
+            let _ = writeln!(s, "| {} | {amps} | {own} | {extra} | {:.1} % |", d.parts[x.shunt].path, 100.0 * x.error());
+        }
+    }
+    if !p.hot_loops.is_empty() {
+        s.push_str("\n## Switching loops\n\n| transistors | inductance | turned off | in | peak | limit |\n|---|---|---|---|---|---|\n");
+        for x in &p.hot_loops {
+            let (high, low) = (&d.parts[x.high].path, &d.parts[x.low].path);
+            let henries = x.henries.map_or("open".into(), |h| si(h, Unit::Henry));
+            let [seconds, peak, limit] = x.peak.map_or(["-".into(), "-".into(), "-".into()], |p| {
+                [si(p.seconds, Unit::Second), si(p.volts, Unit::Volt), si(p.limit_volts, Unit::Volt)]
+            });
+            let _ = writeln!(s, "| {high}, {low} | {henries} | {} | {seconds} | {peak} | {limit} |", si(x.amps, Unit::Ampere));
+        }
+    }
     if !p.edges.is_empty() {
         s.push_str("\n## Signals\n\n| net | rise | fall | allowed | margin high | margin low |\n|---|---|---|---|---|---|\n");
         let mut all: Vec<&EdgeReport> = p.edges.iter().collect();
@@ -387,8 +405,12 @@ mod tests {
                     second_per_mm: 0.0,
                     second_amps: 0.0,
                     second_at: None,
+                    via: None,
+                    second_via: None,
                     paths: Paths::Fed,
                 }],
+                shunts: Vec::new(),
+                hot_loops: Vec::new(),
                 edges: vec![EdgeReport {
                     net: sda,
                     rise_seconds: 210e-9,
