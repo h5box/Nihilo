@@ -151,6 +151,9 @@ fn a_module_on_a_socket() {
     let leads = warm("tht rect 6mm x 6mm at 0mm 0mm drill 2mm", "", 4.0);
     let socket = warm("rect 6mm x 6mm at 0mm 0mm", "rating { theta-jb 18.2C/W }", 4.0);
     let flat = warm("rect 6mm x 6mm at 0mm 0mm", "rating { theta-jb 18.2C/W }", 0.0);
+    // Holes for its screws are no pads that heat could go through, however large.
+    let screwed = warm("rect 6mm x 6mm at 0mm 0mm; hole 10mm at 12mm 0mm", "rating { theta-jb 18.2C/W }", 4.0);
+    assert!((screwed.0 - socket.0).abs() < 1.0 && (screwed.1 - socket.1).abs() < 1.0, "{screwed:?} {socket:?}");
     println!("inside and board: {leads:.1?} on leads, {socket:.1?} on a socket, {flat:.1?} on the board");
     assert!((leads.0 - socket.0).abs() < 0.02 * (leads.0 - 25.0));
     assert!(socket.0 < flat.0 - 40.0 && socket.1 < flat.1 - 40.0);

@@ -528,9 +528,9 @@ impl<'a> Model<'a> {
     /// thin wires and take no part, unless all pads are of about the same size.
     fn lands(&self, at: &Placement, stated: bool) -> Vec<(usize, f64)> {
         let mut lands: Vec<(usize, f64)> = Vec::new();
-        let pads = &self.d.footprint(at.part).pads;
+        let pads: Vec<&Pad> = self.d.footprint(at.part).pads.iter().filter(|p| p.kind != PadKind::Npth).collect();
         let largest = pads.iter().map(|p| p.w * p.h).fold(0.0, f64::max);
-        for pad in pads.iter().filter(|p| !stated || p.w * p.h >= largest / 2.0) {
+        for pad in pads.into_iter().filter(|p| !stated || p.w * p.h >= largest / 2.0) {
             let ring = place::pad(at, pad).polygon(TOLERANCE_MM);
             for side in at.pad_faces(pad) {
                 for (_, (area, middle)) in self.lattice.overlaps(&ring) {
