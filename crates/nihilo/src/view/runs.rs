@@ -448,12 +448,13 @@ pub fn wires(d: &Design) -> Vec<Wire<'_>> {
             let role = match (f.interface, role.as_str()) {
                 (Interface::Uart, "tx") => Role::SerialOut,
                 (Interface::Uart, _) => Role::SerialIn,
-                (Interface::I2c, "scl") => Role::BusClock,
-                (Interface::I2c, _) => Role::BusData,
-                (Interface::Pwm, _) => Role::Pulses,
+                (Interface::I2c, "scl") | (Interface::Spi, "sck") | (Interface::I2s, "bck") => Role::BusClock,
+                (Interface::Spi, "cs") | (Interface::Step, "dir") => Role::Output,
+                (Interface::Pwm | Interface::Bridge | Interface::Step, _) => Role::Pulses,
                 (Interface::Output, _) => Role::Output,
-                (Interface::Input, _) => Role::Input,
-                (Interface::Adc, _) => Role::Analog,
+                (Interface::Input | Interface::Encoder, _) => Role::Input,
+                (Interface::Adc | Interface::Dac, _) => Role::Analog,
+                (i, _) if i.is_serial() => Role::BusData,
                 _ => Role::Other,
             };
             let baud = any_speed.filter(|_| f.interface == Interface::Uart);
@@ -463,8 +464,8 @@ pub fn wires(d: &Design) -> Vec<Wire<'_>> {
     for b in &d.buses {
         for (role, net) in &b.nets {
             let role = match (b.interface, role.as_str()) {
-                (Interface::I2c, "scl") => Role::BusClock,
-                (Interface::I2c, _) => Role::BusData,
+                (Interface::I2c, "scl") | (Interface::Spi, "sck") | (Interface::I2s, "bck") => Role::BusClock,
+                (i, _) if i.is_serial() => Role::BusData,
                 _ => Role::Other,
             };
             add(Some(*net), role, &b.name, None);

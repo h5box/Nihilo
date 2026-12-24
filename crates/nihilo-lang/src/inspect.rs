@@ -27,6 +27,9 @@ pub struct PartInfo {
     pub values: Vec<String>,
     /// How to order it; for a part with a catalog see `values`.
     pub source: Sourcing,
+    /// The same for every row of the catalog, with its line in the file.
+    #[serde(skip)]
+    pub rows: Vec<(usize, Sourcing)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -96,6 +99,7 @@ pub fn describe(project: &Project, path: &str) -> Result<PackageInfo, Diags> {
                     params: t.params.iter().map(param).collect(),
                     values: t.values().iter().map(|v| format_si(*v, unit)).collect(),
                     source: t.source.clone(),
+                    rows: t.row_sources(),
                 });
             }
             TypeDef::Module(m) => {
