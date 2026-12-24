@@ -108,7 +108,7 @@ static void names_the_speed_of_the_device(void) {
         const char *said;
     } cases[] = {{4800, "the device sends 4800 baud, this terminal listens at 200"},
                  {1200 * 1.03, "the device sends 1200 baud, "},
-                 {2400, "the device sends 2400 baud, "},
+                 {14400, "the device sends 14400 baud, "},
                  {750, "the device sends 750 baud, which is no usual rate, "}};
     for (int i = 0; i < 4; i++) {
         bench *b = plugged_in(BAUD);
