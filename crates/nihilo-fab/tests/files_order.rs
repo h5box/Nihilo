@@ -347,6 +347,8 @@ fn hundred_of_the_example() {
     assert!(s.flat("How to order sentinel 0.1.0").contains(&few), "{few}");
     assert_eq!(s.choice("Switch on the assembly", "type of assembly"), "**Standard**");
     assert_eq!(s.choice("Choose the board", "PCB Qty"), "100, or the next larger number there is");
+    // What the sheet says to write is accepted: the limit of the example is meant for a hundred.
+    assert!(s.flat("How to order sentinel 0.1.0").contains("Write `quantity 5` and `cost 8USD from 100` into `limits`"));
     let remark = s.flat("Switch on the assembly");
     assert!(remark.contains("J2 over the bottom edge.") && remark.contains("on the left and right edges (38 mm long)"), "{remark}");
     assert!(s.flat("When the boards arrive").contains("Break the strips off"));

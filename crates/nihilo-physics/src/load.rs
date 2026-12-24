@@ -125,6 +125,25 @@ pub(crate) struct Flow {
     pub pins: Currents,
 }
 
+/// For every net that is made for a current, how much of it the scenarios bring.
+pub fn stated(d: &Design, runs: &[SimReport]) -> Vec<StatedCurrent> {
+    let nets: Vec<(NetId, f64)> = d.nets.iter().enumerate().filter_map(|(i, n)| Some((i, n.class.amps?))).collect();
+    let mut out: Vec<StatedCurrent> = nets.into_iter().map(|(net, amps)| StatedCurrent { net, amps, seen: None }).collect();
+    if out.is_empty() {
+        return out;
+    }
+    for r in runs {
+        let flows = currents(d, std::slice::from_ref(r));
+        for x in &mut out {
+            let most = flows.get(&x.net).into_iter().flatten().map(|f| f.pins.values().filter(|a| **a > 0.0).sum::<f64>());
+            if let Some(amps) = most.reduce(f64::max).filter(|a| x.seen.as_ref().is_none_or(|(seen, _)| a > seen)) {
+                x.seen = Some((amps, r.scenario.clone()));
+            }
+        }
+    }
+    out
+}
+
 /// The currents of every net that carries any, scenario by scenario and busy second by
 /// busy second, the largest first. Those in which every pin takes less than in an earlier one
 /// are left out, but no second stands for a scenario: it need not last.

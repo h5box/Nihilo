@@ -31,6 +31,7 @@ mod solids;
 mod stages;
 pub mod step;
 pub mod view;
+mod warmth;
 mod whole;
 
 use nihilo_ir::{Diag, Diags, Summary};

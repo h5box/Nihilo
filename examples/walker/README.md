@@ -1,0 +1,75 @@
+# A machine that walks
+
+A biped of ten bus servos (STS3215, 12 V). MuJoCo moves the bodies and knows the ground; `nihilo step` moves everything that is in the
+joints: the servos with their gears, the bus, the board of `examples/arm-driver` with its firmware, USB and the supply. The two meet
+every millisecond (`python/nihilo_gym/limbs.py`, `registry/world/limbs`).
+
+The question: does a gait that walks on the ideal joints of a simulator still walk on real electronics?
+
+    export PYTHONPATH=python                      # needs mujoco, numpy and gymnasium
+    python examples/walker/walk.py ideal          # MuJoCo alone, with the actuators that its Menagerie has for this servo
+    python examples/walker/walk.py whole          # the same gait on servos, bus, board and supply
+    python examples/walker/walk.py whole --gain 32 --load 2 --volts 10.5
+    python examples/walker/compare.py --at-once 4 # the second table below, about ten minutes
+
+The robot is our own and has never been built. It weighs 1.1 kg: the servos 55 g each from their datasheet, the
+rest estimated. `--joints 12` can turn the legs about the upright, `--joints 14` has a head. The gait is a plain one:
+the body swings from foot to foot like an inverted pendulum, 0.4 s and 30 mm for each step, 50 orders a second. It measures nothing, unless
+`--balance` lets the ankles turn the body back upright, as with a gyroscope.
+
+## What comes out
+
+With soles 60 mm wide it walks on both:
+
+| | ideal joints | servos, P = 16 | servos, P = 32 |
+|---|---|---|---|
+| way in 7 s, of 0.50 m wanted | 0.45 m | 0.39 m | 0.35 m |
+| hips and ankles behind their orders | 6 to 7 ms | 101 to 113 ms | 62 to 73 ms |
+| knees | 13 ms | 128 ms | 98 ms |
+| what is left if one allows for that | 0.3 to 0.8° | 1.0 to 2.5° | 0.4 to 1.7° |
+| supply | | 0.66 A, 0.96 A at most | 0.79 A, 1.45 A at most |
+| voltage at the servos, 12 V at the plug | | 11.95 V at least | 11.92 V at least |
+| lost answers of 4000 | | 0 | 0 |
+
+P is register 21 of the servo; LeRobot writes 16.
+
+With 2 kg on top and soles 30 mm wide it is on the edge. Eight walks of 8 s with steps of 24 to 38 mm; how many did not end in
+a fall:
+
+| | ideal joints | servos, P = 16 | servos, P = 32 |
+|---|---|---|---|
+| no balance | 0 | 4 | 8 |
+| balance 0.5, 0.05 s | 4 | 8 | 8 |
+| balance 1, 0.05 s | 3 | 3 | 7 |
+
+- **The servos are late, and that is nearly all there is.** A tenth of a second at P = 16: they are soft springs behind a
+  motor that brakes itself. Bus, board and supply add nothing that one sees in the gait.
+- **Here the ideal joints are the worse ones.** They are 55 times as stiff, and a stiff leg tips over the edge of its sole where a soft one gives way.
+  Who tests only on them would reject a gait that works on the servos.
+- **Balance is what the lateness spoils.** The stronger feedback, 1, throws the robot over at P = 16 more often than the weaker one does.
+- **The number to change is P, from 16 to 32.** It costs a fifth more current and shortens the lateness by a third. A higher
+  voltage does not do it: at 12.6 V and P = 16 a walk that fell with 12 V fell as well.
+- **Heat and supply are no limit.** After 60 s with 2 kg on top (soles of 60 mm, balance 0.5) the warmest servo says 26 °C at 25 °C around it; it takes 1.0 A at
+  P = 16 and 1.2 A at P = 32, and 2.0 A at most.
+
+Eight walks are few: 3 and 4 of 8 are the same number, 0 and 8 are not.
+
+## How fast
+
+Eight seconds of walking, alone on a shared server with four cores, asking all joints for their angles 50 times a second:
+
+| joints | times real time |
+|---|---|
+| 10 | 0.34 |
+| 12 | 0.30 |
+| 14 | 0.29 |
+
+A minute of walking took 150 s with two walks at once. The simulation itself takes one core.
+
+## What it leaves out
+
+Nobody has measured a real robot against this. The supply is 12 V behind 0.05 ohm, not a battery that runs empty. The plugs of the board are
+drawn for eight servos: more hang in chains, whose wires have no resistance here. The legs pass through each other. The gyroscope
+is perfect. The robot falls when its body is below 60 % of its height. How servos and joints
+exchange their forces is right to a millisecond: an arm moved this way and one moved by our own engine differ by
+0.02° on the average, and by 0.5° for a moment when it leaves its stops (`crates/nihilo/tests/walker.rs`).

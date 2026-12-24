@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "Adjustable shunt reference, 2.495 V, 1 %, SOT-23"
+use passive
+
+// Texas Instruments SLVS543P (TL431, TL432), pages 4 to 7 and 10. Typical values. It draws as much current from CATHODE
+// to ANODE as keeps REF at 2.495 V. Below 0.4 mA, 0.6 mA for the worst, it does not regulate: the resistor in front must
+// leave that much at full load. In the TL432 and in the CJ431 of the same case REF and CATHODE lie the other way round.
+// From where on it draws current below 2.5 V, 2 V, and that it saturates at some 1.8 V are estimates, and the bandwidth is, 1 MHz.
+// Left out: that a capacitor of 10 nF to 10 uF at CATHODE may make it oscillate; that REF falls by 1.4 mV for a volt
+// more at CATHODE; the drift with temperature, 6 mV over all.
+part Tl431ac {
+    class regulator
+    brief "TL431ACDBZ, 2.495 V to 36 V, 100 mA, SOT-23"
+    pin 1 CATHODE analog absolute ..37V required
+    pin 2 REF analog required
+    pin 3 ANODE analog required
+    stimulus volts 2.495V 2.47V..2.52V "at REF"
+    model {
+        // At 10 mA the error amplifier has to give 0.8 V, of which it needs 12 mV at its input.
+        supply reference IDEAL ANODE volts volts ohms 1ohm
+        supply shift IDEAL NEEDED volts 12mV ohms 1ohm
+        sense error REF NEEDED BASE ANODE CATHODE ANODE gain 67 gbw 1MHz ohms 100ohm low 0V high 1V
+        npn pass CATHODE BASE FOOT is 1e-14A bf 200
+        resistor foot FOOT ANODE ohms 10ohm
+        nmos knee CATHODE REF ANODE vto 2V kp 0.0036 body_is 1e-14
+        load bias REF ANODE amps 2uA volts_min 1V
+        diode reverse ANODE CATHODE is 1e-14A rs 1ohm
+    }
+    rating { amps 150mA; theta-ja 206C/W; junction ..150C; ambient 0C..70C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TL431ACDBZR"; lcsc "C350683"
+        cpl 180deg
+        price 0.1828USD from 5; price 0.1434USD from 50; price 0.1266USD from 150
+        price 0.1055USD from 500; price 0.0836USD from 3000; price 0.078USD from 6000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tl431.pdf"
+    }
+    // The maker's land pattern, DBZ0003A.
+    footprint "SOT-23" {
+        pad 1 rect 1.3mm x 0.6mm at -1.05mm 0.95mm
+        pad 2 rect 1.3mm x 0.6mm at -1.05mm -0.95mm
+        pad 3 rect 1.3mm x 0.6mm at 1.05mm 0mm
+        pin1 -1.6mm 1.5mm
+    }
+    body 1.3mm x 2.9mm x 1.15mm color "#202020"
+}

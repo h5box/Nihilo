@@ -628,6 +628,7 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         ten_minutes: None,
         rails: rails.collect(),
         shunts: Vec::new(),
+        stated: Vec::new(),
         hot_loops: Vec::new(),
         spacings: Vec::new(),
         contacts: Vec::new(),
@@ -653,7 +654,7 @@ pub fn cost(d: &Design) -> CostReport {
         item("x-ray pictures", 0.0033, "one kind of part whose joints nobody can see; prices of 2026-12-23"),
     ];
     let total_usd = parts_usd + extras.iter().map(|x| x.usd).sum::<f64>();
-    CostReport { quantity, lines, parts_usd, extras, total_usd, as_of: Some("2026-12-23".into()) }
+    CostReport { quantity, lines, parts_usd, extras, total_usd, judged: None, as_of: Some("2026-12-23".into()) }
 }
 
 pub fn attacks(d: &Design) -> RedteamReport {

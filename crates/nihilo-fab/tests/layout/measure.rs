@@ -1,4 +1,5 @@
 //! What a placement is worth, calculated a second time and without the placer.
+#![allow(clippy::disallowed_methods)] // it calculates in another way than what it tests
 
 use nihilo_geom::{Point, Shape, place};
 use nihilo_ir::*;

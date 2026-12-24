@@ -1,0 +1,30 @@
+# TI INA3221, SBOS576B, March 2016
+# IN+ to IN- may be -26 V to 26 V. A0 has no rating of its own.
+# Limits that hang on another pin, or that the package has no word for:
+# Ina3221 absolute SCL: -0.3V to VS+0.3V, page 5
+# Ina3221 pull-up of 100 kohm in PV: no size in the document
+part,what,pin,low,high,page
+Ina3221,absolute,VS,,6V,5
+Ina3221,absolute,IN1_P,-0.3V,26V,5
+Ina3221,absolute,IN1_N,-0.3V,26V,5
+Ina3221,absolute,IN2_P,-0.3V,26V,5
+Ina3221,absolute,IN2_N,-0.3V,26V,5
+Ina3221,absolute,IN3_P,-0.3V,26V,5
+Ina3221,absolute,IN3_N,-0.3V,26V,5
+Ina3221,absolute,VPU,,26V,5
+Ina3221,absolute,CRITICAL,,6V,5
+Ina3221,absolute,WARNING,,6V,5
+Ina3221,absolute,PV,,6V,5
+Ina3221,absolute,TC,,26V,5
+Ina3221,absolute,SDA,-0.3V,6V,5
+Ina3221,over-supply,SCL,,0.3V,5
+Ina3221,max,SDA,,10mA,5
+Ina3221,max,CRITICAL,,10mA,5
+Ina3221,max,WARNING,,10mA,5
+Ina3221,max,PV,,10mA,5
+Ina3221,max,TC,,10mA,5
+Ina3221,operating,VS,2.7V,5.5V,5
+Ina3221,theta-ja,,,36.5C/W,5
+Ina3221,junction,,-65C,150C,5
+Ina3221,ambient,,-40C,125C,5
+Ina3221,esd-hbm,,,2.5kV,5

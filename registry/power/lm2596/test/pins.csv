@@ -1,0 +1,8 @@
+# TI SNVS124C, page 2, DDPAK/TO-263
+pad,name,kind
+1,VIN,power-in
+2,OUTPUT,power-out
+3,GND,ground
+4,FEEDBACK,analog
+5,ON_OFF,input
+6,TAB,ground

@@ -1,50 +1,70 @@
-package "1.0.0"
+package "2.0.0"
 brief "Two supplies of 9 V to 28 V of which the higher one feeds, 5 A, and neither feeds the other"
+use capacitor/hybrid
 use capacitor/x7r-100v
+use diode/tvs
 use power/lm74700
 use transistor/mosfet
 
-// TI SNOSD17 (LM74700-Q1), "Typical Application" and "OR-ing": in each path a transistor that is a diode of
-// 15 mohm. At 5 A it makes 25 A2 * 14.7 mohm * 1.7 = 0.6 W when hot, a diode would make 2.5 W. The transistors bear
-// 80 V: one supply may be reversed at 42 V while the other gives 28 V.
+// TI SNOSD17G (LM74700-Q1), "Typical Application" and "OR-ing": in each path a transistor that is a diode of 4 to
+// 10 mohm at 5 A (page 17). CSD19532Q5B: 4.9 mohm at most, 1.9 times that when hot, 0.25 W at 5 A; it bears 400 A for a moment.
 //
-// Between the moment one path shuts and the other opens, 1.4 us, the current runs through the body of the other
-// transistor: the output falls less than 1.2 V below the supply that takes over. A short right at an input pulls the output
-// down, too, until that path has shut after 0.45 us: 5 V deep for less than 10 us, with 10 uF of 50 V at the output.
+// The clamps are those of figure 10-3 for 24 V. A reversed supply runs forward through the one and against the 28.9 V
+// of the other. Unplugged or shorted at the end of a cable the input swings below ground: at most 42.1 V, and with
+// 28 V behind the block that makes 70 V across the controller, which bears 75 V (page 5).
+//
+// A plug that goes in live makes the cable swing with whatever stands behind the path, and a path is a diode, which keeps
+// the highest voltage of the swing. With 10 uF of ceramics alone 24 V end at 90 V. The hybrid capacitor damps that, at -40 C, too.
 module HigherOfTwo {
-    brief "The higher of two supplies feeds; both may be reversed, shorted or missing; 5 A"
-    port in_a 24V
-    port in_b 24V
+    brief "The higher of two supplies feeds. Each may be missing, shorted, plugged in live, or reversed at up to 28 V for good. Each needs a limit of its own current or a fuse in front, up to 7 A. 5 A for good heat each transistor by 0.25 W: give vout 4 cm2 of copper. Whatever feeds back into vout, such as a motor that brakes, needs a brake or a clamp there: nothing goes back into the supplies. The supply that waits gives 0.13 mA"
+    port in_a 24V amps 5A
+    port in_b 24V amps 5A
     port gnd ground
-    port vout 24V
+    // No more than 220 uF behind it: they are filled by the plug that goes in. It falls to 5 V for some
+    // microseconds when an input is shorted.
+    port vout 24V amps 5A
 
-    // The compiler puts 100 nF at each ANODE.
     diode_a: Lm74700
-    fet_a: Tpn19008qm
+    fet_a: Csd19532q5b
     diode_a.ANODE -- in_a
     diode_a.EN -- in_a
     diode_a.GND -- gnd
     diode_a.CATHODE -- vout
-    diode_a.VCAP -- pump_a: Cap100v(100nF) -- in_a
+    diode_a.VCAP -- pump_a: Cap(100nF) -- in_a
     diode_a.GATE -- fet_a.G
     fet_a.S -- in_a
     fet_a.D -- vout
+    // It sees the swings of the cable either way.
+    in_a -- c_a: Cap100v(100nF) -- gnd
+    in_a -- up_a: Tvs(58V) -- a_mid
+    gnd -- down_a: Tvs(26V) -- a_mid
+    net a_mid
 
     diode_b: Lm74700
-    fet_b: Tpn19008qm
+    fet_b: Csd19532q5b
     diode_b.ANODE -- in_b
     diode_b.EN -- in_b
     diode_b.GND -- gnd
     diode_b.CATHODE -- vout
-    diode_b.VCAP -- pump_b: Cap100v(100nF) -- in_b
+    diode_b.VCAP -- pump_b: Cap(100nF) -- in_b
     diode_b.GATE -- fet_b.G
     fet_b.S -- in_b
     fet_b.D -- vout
+    in_b -- c_b: Cap100v(100nF) -- gnd
+    in_b -- up_b: Tvs(58V) -- b_mid
+    gnd -- down_b: Tvs(26V) -- b_mid
+    net b_mid
+
+    vout -- damp: Hybrid(56uF) -- gnd
 
     layout {
         place diode_a near fet_a within 10mm
         place pump_a near diode_a.VCAP within 6mm
+        place c_a near diode_a.ANODE within 6mm
         place diode_b near fet_b within 10mm
         place pump_b near diode_b.VCAP within 6mm
+        place c_b near diode_b.ANODE within 6mm
+        place damp near fet_a within 25mm
+        place damp near fet_b within 25mm
     }
 }

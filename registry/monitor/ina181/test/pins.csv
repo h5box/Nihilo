@@ -1,0 +1,8 @@
+# Texas Instruments SBOS793F, page 4: IN_P and IN_N are printed IN+ and IN-
+pad,name,kind
+1,OUT,analog
+2,GND,ground
+3,IN_P,analog
+4,IN_N,analog
+5,REF,analog
+6,VS,power-in

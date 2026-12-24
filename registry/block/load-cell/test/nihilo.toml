@@ -1,0 +1,4 @@
+[device]
+name = "load-cell-input"
+hardware = "main.nhl"
+firmware = ["main.c"]

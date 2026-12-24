@@ -29,10 +29,15 @@ into the files a factory needs to build it. There is nothing to draw.
    that no other beats.
 7. **`nihilo redteam`** attacks the device: reversed and noisy supply, sparks, heat,
    cold, cut power, garbage on the buses. Fix what breaks and run it again.
+   Most attacks are judged by one scenario: the one that promises most, and of equals the
+   shortest. Hundreds of attacks each last as long as it does, so put into it what the device
+   does within seconds, and what takes a night into a scenario of its own. Only parts of
+   `class connector` are struck and miswired; R009 names what was spared.
 8. **`nihilo fab`** lays out the board, builds the enclosure and the test jig, and
    writes everything to `build/fab/`. It refuses while anything above fails.
-   `nihilo fab --draft` only lays out the board and shows it, with its size and cost,
-   which is quick. `nihilo explain fab` tells what the factory makes and what it costs.
+   `nihilo fab --draft` only lays out the board and shows it, with its size, its cost and
+   the share of assembly mistakes that the test of finished boards finds: soon enough to
+   give that test more to go by. It takes a minute or two. `nihilo explain fab` tells what the factory makes and what it costs.
 9. **`nihilo deploy`** prepares the order. Ordering costs money: a person decides.
 
 `nihilo view` writes one page that shows the result to people. Every command takes

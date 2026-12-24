@@ -1,0 +1,11 @@
+# ACS758, ACS758-DS
+# VIOUT gives 3 mA and takes 1 mA. Isolation: 4800 V for a minute, 636 V for good. The overcurrent is for 1 s.
+part,what,pin,low,high,page
+Acs758x100,absolute,VCC,-0.5V,8V,3
+Acs758x100,absolute,VIOUT,-0.5V,28V,3
+Acs758x100,operating,VCC,3V,5.5V,6
+Acs758x100,peak-amps,,,1200A,4
+Acs758x100,amps,,,100A,8
+Acs758x100,theta-ja,,,7C/W,4
+Acs758x100,junction,,,165C,3
+Acs758x100,ambient,,-40C,150C,3

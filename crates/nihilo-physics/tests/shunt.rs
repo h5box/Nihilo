@@ -106,3 +106,44 @@ fn nothing_to_say() {
     let d = device("u.P -- HOT; u.N -- COLD");
     assert!(shunts(&d, &board(&d, 1.0), &[quiet_run(&d, 1.0)]).is_empty());
 }
+
+/// A driver of three phases has all its lower inputs on ground, and each belongs to one shunt.
+#[test]
+fn whose_ground_it_is() {
+    let pads: String = (1..=7).map(|i| format!("pad {i} rect 0.3mm x 0.3mm at {}mm 0mm; ", i - 4)).collect();
+    let made = |names: [&str; 6], more: &str| {
+        let pins: String = names.iter().enumerate().map(|(i, n)| format!("pin {} {n} analog; ", i + 1)).collect();
+        let wires: String = ["A", "B", "C"]
+            .iter()
+            .enumerate()
+            .map(|(i, x)| {
+                let [p, n] = [names[2 * i], names[2 * i + 1]];
+                format!("net L{x}; s{i}: Shunt; s{i}.A -- L{x}; s{i}.B -- GND; u.{p} -- L{x}; u.{n} -- GND; ")
+            })
+            .collect();
+        design(&format!(
+            "{SHUNT}part Three {{ class logic; {pins} pin 7 GND ground; footprint \"T\" {{ {pads} }}; body 8mm x 1mm x 1mm }}
+             device T {{ net GND ground; u: Three; u.GND -- GND; {wires} {more} board {{ size 60mm x 40mm }} }}"
+        ))
+    };
+    let taps = |d: &Design| {
+        let mut l = Layout::default();
+        put(d, &mut l, &[("u", 30.0, 30.0, 0.0), ("s0", 10.0, 10.0, 0.0), ("s1", 30.0, 10.0, 0.0), ("s2", 50.0, 10.0, 0.0)]);
+        l.pours.push(Pour { net: net(d, "GND"), layer: Copper::TOP, polygons: vec![rectangle(1.0, 1.0, 58.0, 38.0)] });
+        for (i, name) in ["LA", "LB", "LC"].iter().enumerate() {
+            let from = (7.5 + 20.0 * i as f64, 10.0);
+            let to = (27.0 + 2.0 * i as f64, 30.0);
+            l.tracks.push(Track { net: net(d, name), layer: Copper::TOP, width_mm: 0.2, from, to });
+        }
+        let mut run = quiet_run(d, 1.0);
+        (0..3).for_each(|i| run.nodes[0].parts[part(d, &format!("s{i}"))].avg_amps = AMPS);
+        shunts(d, &l, &[run]).iter().map(|s| s.taps).collect::<Vec<_>>()
+    };
+    // By their names, as on a DRV8323.
+    let d = made(["SPA", "SNA", "SPB", "SNB", "SPC", "SNC"], "");
+    let right = |d: &Design, names: [[&str; 2]; 3]| names.map(|n| n.map(|n| pin(d, &format!("u.{n}")))).to_vec();
+    assert_eq!(taps(&d), right(&d, [["SPA", "SNA"], ["SPB", "SNB"], ["SPC", "SNC"]]));
+    // By the source, where names tell nothing.
+    let d = made(["H1", "Q", "H2", "W", "H3", "E"], "sense u.Q at s0.B; sense u.W at s1.B; sense u.E at s2.B;");
+    assert_eq!(taps(&d), right(&d, [["H1", "Q"], ["H2", "W"], ["H3", "E"]]));
+}

@@ -1,0 +1,14 @@
+# LampGreen: Xinglight XL-502SYGD; LampRed: Xinglight XL-502SURD; absolute maximum ratings at Ta=25C, PDF page 3, the same in both
+# peak forward current 80mA without pulse length or duty. No derating curve value, no junction temperature, no theta-ja. Storage -40..85C
+# forward voltage at 20mA min / typ / max: green 2.0 / 2.2 / 2.6V, red 1.8 / 2.2 / 2.4V (page 3): characteristic, no volts row
+# reverse voltage: no maximum; 5V is only the test condition of the reverse current (at most 10uA)
+# "HBM <1000V, machine <100V" (page 10) is an instruction for handling, written for the "InGaN series", not a strength of the part: no ESD row
+part,what,pin,low,high,page
+LampGreen,watts,,,70mW,3
+LampGreen,amps,,,20mA,3
+LampGreen,peak-amps,,,80mA,3
+LampGreen,ambient,,-20C,85C,3
+LampRed,watts,,,70mW,3
+LampRed,amps,,,20mA,3
+LampRed,peak-amps,,,80mA,3
+LampRed,ambient,,-20C,85C,3

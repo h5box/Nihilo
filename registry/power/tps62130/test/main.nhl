@@ -1,0 +1,201 @@
+use passive
+use power/tps62130
+use bench
+use world/bench-supply
+use world/bench-load
+
+// Figure 7 of the maker; the divider of figure 44 is inside another chip, so 470 and 150 kohm for 3.31 V.
+device Tps62130Test {
+    net MAIN 12V
+    net VOUT 3.3V
+    net SW
+    net FB
+    net SS
+    net GOOD
+    net ON
+    net MORE
+    net SLOW
+    net GND ground
+
+    u: Tps62130
+    u.PVIN -- MAIN
+    u.AVIN -- MAIN
+    u.PGND -- GND
+    u.AGND -- GND
+    u.SW -- SW
+    u.VOS -- VOUT
+    u.FB -- FB
+    u.EN -- ON
+    u.DEF -- MORE
+    u.FSW -- SLOW
+    u.SS -- SS
+    SS -- css: Cap(2.2nF) -- GND
+    VOUT -- up: Res(100k) -- GOOD
+    u.PG -- GOOD
+    MAIN -- cin: Cap(10uF, volts: 25V) -- GND
+    MAIN -- cin2: Cap(100nF) -- GND
+    VOUT -- cout: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(2.2uH, ohms: 21mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(470k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(150k)
+        lower.A -- FB
+        lower.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        enable: BenchSupply
+        enable.P -- ON
+        enable.N -- GND
+        more: BenchSupply
+        more.P -- MORE
+        more.N -- GND
+        slow: BenchSupply
+        slow.P -- SLOW
+        slow.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+// Equation 9: 2.2 nF and 2.5 uA reach 1.25 V after 1.1 ms. PG at 95 %. DEF adds five per cent.
+scenario started for 8ms {
+    set more.volts 0V
+    set slow.volts 0V
+    set main.volts 0V
+    set enable.volts 0V
+    at 0ms set main.volts 12V over 0.2ms
+    at 1ms set enable.volts 3V
+    at 4ms set more.volts 3V
+    at 6ms set enable.volts 0V
+    set load.amps 0.1A
+    expect volts VOUT -20mV..20mV to 1ms
+    expect volts VOUT 1.55V..1.85V from 1.55ms to 1.6ms
+    expect volts GOOD -20mV..0.1V from 1.1ms to 1.9ms
+    expect volts VOUT 3.26V..3.36V from 2.4ms to 4ms
+    expect volts GOOD 3.2V..3.4V from 2.4ms to 4ms
+    expect volts VOUT 3.42V..3.53V from 5ms to 6ms
+    expect volts VOUT -20mV..20mV from 7.9ms
+}
+
+// Figure 31, 200 mV a division: 0.21 V down and 0.28 V up from 0.5 to 3 A and back. The windows add 0.04 V, which are
+// a tenth of a division for the reading and the ripple.
+scenario stepped for 5ms {
+    set more.volts 0V
+    set slow.volts 0V
+    set main.volts 12V
+    set enable.volts 3V
+    set load.amps 0.5A
+    at 3ms set load.amps 3A over 1us
+    at 4ms set load.amps 0.5A over 1us
+    expect volts VOUT 3.26V..3.36V from 2.5ms to 3ms
+    expect volts VOUT 3.06V..3.36V from 3ms to 4ms
+    expect volts VOUT 3.26V..3.36V from 3.2ms to 4ms
+    expect volts VOUT 3.26V..3.62V from 4ms
+    expect volts VOUT 3.26V..3.36V from 4.5ms
+}
+
+// Figure 16, with 3.31 V: 90 % at 1 A and 86 % at 3 A from 12 V, 94 and 88 % from 5 V. Two and a half per cent.
+scenario efficient for 11ms {
+    set more.volts 0V
+    set slow.volts 0V
+    set main.volts 12V
+    set enable.volts 3V
+    set load.amps 1A
+    at 4ms set load.amps 3A
+    at 6ms set load.amps 1A
+    at 6ms set main.volts 5V over 0.1ms
+    at 9ms set load.amps 3A
+    expect current main 299mA..314mA from 3ms to 4ms
+    expect current main 938mA..986mA from 5ms to 6ms
+    expect current main 687mA..722mA from 8ms to 9ms
+    expect current main 2.20A..2.31A from 10ms
+}
+
+// Figure 16: 78 % with 10 mA.
+scenario little for 6ms {
+    set more.volts 0V
+    set slow.volts 0V
+    set main.volts 12V
+    set enable.volts 3V
+    set load.amps 10mA
+    expect volts VOUT 3.24V..3.4V from 2.5ms
+    expect current main ..4.2mA from 3ms
+}
+
+// The limit is 4.2 A at the peak, and 1.6 A once less than 0.5 V are left.
+scenario shorted for 12ms {
+    set more.volts 0V
+    set slow.volts 0V
+    set main.volts 12V
+    set enable.volts 3V
+    set load.amps 1A
+    at 3ms set load.shorted 1
+    at 3ms set load.amps 0A
+    at 6ms set load.shorted 0
+    at 6ms set load.amps 0.1A
+    expect volts VOUT 3.26V..3.36V from 2.5ms to 3ms
+    expect volts VOUT 0.12V..0.17V from 3.5ms to 6ms
+    expect volts GOOD -20mV..0.1V from 3.5ms to 6ms
+    expect volts VOUT 3.25V..3.37V from 9ms
+    expect volts GOOD 3.2V..3.4V from 9ms
+}
+
+scenario slow-rise for 40ms {
+    set more.volts 0V
+    set slow.volts 0V
+    set main.volts 0V
+    set enable.volts 0V
+    at 0ms set main.volts 12V over 30ms
+    at 0ms set enable.volts 12V over 30.5ms
+    set load.amps 0.1A
+    expect volts VOUT -20mV..20mV to 7ms
+    expect volts VOUT 3.26V..3.36V from 12ms
+}
+
+// Below the output it stays switched through; more than 4.6 V do not come back.
+scenario sag for 9ms {
+    set more.volts 0V
+    set slow.volts 0V
+    set main.volts 12V
+    set enable.volts 3V
+    set load.amps 1A
+    at 3ms set main.volts 3.2V over 100us
+    at 5ms set main.volts 6V over 100us
+    expect volts VOUT 2.95V..3.2V from 3.5ms to 5ms
+    expect volts VOUT 3.25V..3.37V from 6.5ms
+}
+
+// The coil's current swings twice as far with the lower frequency, and less is lost: 92 % at 1 A in figure 14.
+scenario slower for 7ms {
+    set more.volts 0V
+    set slow.volts 0V
+    set main.volts 12V
+    set enable.volts 3V
+    set load.amps 1A
+    at 2.5ms set slow.volts 3V
+    expect volts VOUT 3.24V..3.38V from 2.4ms
+    expect current main 291mA..307mA from 5ms
+}
+
+// What a motor returns lifts the output; it regulates again after that.
+scenario fed-back for 12ms {
+    set more.volts 0V
+    set slow.volts 0V
+    set main.volts 12V
+    set enable.volts 3V
+    set load.amps 0.1A
+    at 4ms set motor.amps 50mA
+    at 5ms set motor.amps 0A
+    expect volts VOUT 3.25V..6.9V from 2.5ms
+    expect volts VOUT 3.25V..3.37V from 10ms
+}

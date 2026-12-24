@@ -1,0 +1,15 @@
+// C004 C006
+use passive
+use battery/hy2213
+
+// Across the stack of three cells instead of across one: 12.6 V at a chip that bears 10 V.
+device Wrong {
+    board { size 20mm x 15mm }
+    net PACK 12.6V
+    net GATE
+    net GND ground
+    b: Hy2213
+    PACK -- b.VDD
+    b.VSS -- GND
+    b.OUT -- GATE -- r1: Res(1M) -- GND
+}

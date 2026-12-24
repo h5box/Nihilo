@@ -1,0 +1,48 @@
+// C003
+use passive
+use mcu/ch32v003
+use battery/max17048
+use world/bench-load
+use world/bench-supply
+use world/terminal
+
+// The supply of 5 V instead of the cell: it bears 6 V and works up to 4.5 V.
+device Wrong {
+    net PACK 5V
+    net V3 3.3V
+    net ALERT
+    net TERM
+    net GND ground
+
+    u: Max17048
+    u.VDD -- PACK
+    u.CELL -- PACK
+    u.CTG -- GND
+    u.GND -- GND
+    u.QSTRT -- GND
+    u.ALRT -- ALERT
+    V3 -- up: Res(10k) -- ALERT
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- c1: Cap(100nF) -- GND
+    mcu.i2c(bus) -- u.i2c
+    mcu.in(alert) -- ALERT
+    mcu.uart(serial).tx -- rtx: Res(1k) -- TERM
+
+    harness {
+        cell: BenchSupply
+        cell.P -- PACK
+        cell.N -- GND
+        load: BenchLoad
+        load.P -- PACK
+        load.N -- GND
+        logic: BenchSupply
+        logic.P -- V3
+        logic.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- TERM
+    }
+}

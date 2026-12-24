@@ -36,3 +36,18 @@ part Sign {
     footprint "SIGN" { dual 2 pitch 1mm span 4mm pad 1mm x 0.6mm }
     body 3mm x 3mm x 1mm
 }
+
+part Page {
+    class display
+    brief "64 x 40 coloured dots, painted with whole pictures, and a font of five letters"
+    pin 1 VDD power-in operating 1.8V..5.5V
+    pin 2 VSS ground
+    stimulus sheet 0 0..9 "which picture, see page.c"
+    behavior "page.c" { symbol page; supply VDD on 1.5V off 1.4V }
+    source {
+        maker "None"; mpn "PAGE"; by-hand
+        price 1USD; as-of "2026-12-24"; datasheet "https://example.com/page.pdf"
+    }
+    footprint "PAGE" { dual 2 pitch 1mm span 4mm pad 1mm x 0.6mm }
+    body 3mm x 3mm x 1mm
+}
