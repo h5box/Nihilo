@@ -19,6 +19,12 @@ pub fn model_header(d: &Design, part: PartId) -> String {
     list("STIM", def.stimuli.iter().map(|s| s.name.clone()).collect());
     list("PARAM", part.params.keys().cloned().collect());
     list("ELEM", values(&part.elements).map(|(e, p, _)| format!("{e}_{p}")).collect());
+    // An element goes by the number of its first parameter.
+    let mut first = 0;
+    for e in &part.elements {
+        let _ = writeln!(out, "#define ELEMENT_{} {first}", macro_name(&e.name));
+        first += e.kind.params().len();
+    }
     out
 }
 
@@ -39,7 +45,7 @@ mod tests {
         let d = sample();
         let host = model_header(&d, d.part_by_path("host").unwrap());
         assert!(host.contains("#define STIM_VOLTS 0\n"), "{host}");
-        assert!(host.contains("#define ELEM_"), "{host}");
+        assert!(host.contains("#define ELEM_") && host.contains("#define ELEMENT_"), "{host}");
         let env = model_header(&d, d.part_by_path("env").unwrap());
         assert!(env.contains("#define PORT_I2C 0\n") && env.contains("#define PIN_SDA"), "{env}");
         assert_eq!(macro_name("led-1.a"), "LED_1_A");

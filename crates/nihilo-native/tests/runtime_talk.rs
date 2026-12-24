@@ -1,0 +1,529 @@
+//! Transfers as one event: who hears what over which wires, in the real circuit. The parts of
+//! tests/registry/test/talk say what a scenario types and note what they hear.
+
+mod fake;
+
+use nihilo_ir::{Design, SimReport};
+use nihilo_native::{Image, RunOptions, Session};
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+
+const HEAD: &str = "use test/talk, passive, diode/1n4148w, transistor/ao3400a, world/bench-supply\n";
+
+/// Builds a device of these statements in the harness and on the board, and one scenario.
+fn build(board: &str, harness: &str, story: &str) -> (Design, Image) {
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock();
+    let source = format!(
+        "{HEAD}device Talk {{
+    net VDD 5V
+    net GND ground
+{board}
+    harness {{
+        power: BenchSupply
+        power.P -- VDD
+        power.N -- GND
+{harness}
+    }}
+}}
+scenario it for 500ms {{
+{story}
+}}
+"
+    );
+    let p = fake::project(&source);
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}\n{source}", e.render(&Default::default())));
+    (d, image)
+}
+
+/// Everything each part has noted. A line of the harness like `a.TX -- r: Res(22ohm) -- b.RX` puts
+/// the resistor on the board, where real parts belong.
+fn play(board: &str, harness: &str, story: &str) -> BTreeMap<String, Vec<String>> {
+    let (mut on_board, mut around) = (board.to_string(), String::new());
+    for line in harness.lines() {
+        let ends: Vec<&str> = line.trim().split(" -- ").collect();
+        let [from, part, to] = ends[..] else {
+            around += &format!("{line}\n");
+            continue;
+        };
+        if !part.contains("Res(") && !part.contains("Cap(") {
+            around += &format!("{line}\n");
+            continue;
+        }
+        let mut end = |pin: &str, net: String| {
+            if pin.contains('.') {
+                on_board += &format!("net {net}\n");
+                around += &format!("{pin} -- {net}\n");
+                return net;
+            }
+            pin.to_string()
+        };
+        let name = part.split(':').next().unwrap().to_uppercase();
+        let (from, to) = (end(from, format!("{name}_FROM")), end(to, format!("{name}_TO")));
+        on_board += &format!("{from} -- {part} -- {to}\n");
+    }
+    let (d, image) = build(&on_board, &around, story);
+    notes(&fake::run(&image, &d, "it"))
+}
+
+fn notes(r: &SimReport) -> BTreeMap<String, Vec<String>> {
+    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for l in &r.nodes[0].log {
+        out.entry(l.part.clone()).or_default().push(format!("{}{}", if l.fault { "FAULT " } else { "" }, l.text));
+    }
+    out
+}
+
+/// What a part has noted, without the times.
+fn of(all: &BTreeMap<String, Vec<String>>, part: &str) -> Vec<String> {
+    let cut = |s: &String| s.split(" at ").next().unwrap().to_string();
+    all.get(part).map(|l| l.iter().map(cut).collect()).unwrap_or_default()
+}
+
+/// The time in a note, us.
+fn time(note: &str) -> f64 {
+    note.rsplit_once(" at ").unwrap().1.strip_suffix(" us").unwrap().parse().unwrap()
+}
+
+const PAIR: &str = "
+        a: Serial(@A)
+        b: Serial(@B)
+        a.GND -- GND
+        b.GND -- GND";
+
+fn serial(a: &str, b: &str, wires: &str, story: &str) -> BTreeMap<String, Vec<String>> {
+    play("", &format!("{}\n{wires}", PAIR.replace("@A", a).replace("@B", b)), story)
+}
+
+const CROSSED: &str = "a.TX -- b.RX\nb.TX -- a.RX";
+
+#[test]
+fn a_character_takes_ten_bits() {
+    let heard = serial("115200baud", "115200baud", CROSSED, "at 1ms send a \"Uz\"\nat 1ms send b \"!\"");
+    assert_eq!(of(&heard, "b"), ["heard 55", "heard 7a"]);
+    assert_eq!(of(&heard, "a"), ["heard 21"]);
+    let bit = 1e6 / 115200.0;
+    assert!((time(&heard["b"][0]) - 1000.0 - 10.0 * bit).abs() < 0.002, "{heard:?}");
+    assert!((time(&heard["b"][1]) - 1000.0 - 20.0 * bit).abs() < 0.002, "{heard:?}");
+}
+
+#[test]
+fn wires_that_are_wrong_carry_nothing() {
+    // Outputs on outputs, inputs on inputs.
+    let heard = serial("115200baud", "115200baud", "a.TX -- b.TX\na.RX -- b.RX", "at 1ms send a \"U\"");
+    assert!(of(&heard, "a").is_empty() && of(&heard, "b").is_empty(), "{heard:?}");
+    // One wire is cut: the other goes on.
+    let heard = serial("115200baud", "115200baud", "b.TX -- a.RX", "at 1ms send a \"U\"\nat 1ms send b \"V\"");
+    assert_eq!((of(&heard, "a"), of(&heard, "b").len()), (vec!["heard 56".to_string()], 0));
+    // A short to ground is a line that never rises.
+    let heard = serial("115200baud", "115200baud", "a.TX -- b.RX\nb.RX -- r: Res(22ohm) -- GND", "at 1ms send a \"U\"");
+    assert_eq!(of(&heard, "b"), ["heard 00 bad break"]);
+}
+
+#[test]
+fn a_series_resistor_is_no_obstacle_until_it_is_slow() {
+    let wires = |ohms: &str| format!("a.TX -- r: Res({ohms}) -- b.RX\nb.RX -- c: Cap(100pF) -- GND");
+    // 100 pF and 100 ohm are 10 ns, far below a bit of 1 us.
+    let heard = serial("1000000baud", "1000000baud", &wires("100ohm"), "at 1ms send a \"U\"");
+    assert_eq!(of(&heard, "b"), ["heard 55"]);
+    // With 100 kohm the time constant is 10 us, and no edge gets through.
+    let heard = serial("1000000baud", "1000000baud", &wires("100kohm"), "at 1ms send a \"U\"");
+    assert_ne!(of(&heard, "b"), ["heard 55"]);
+}
+
+#[test]
+fn a_receiver_at_another_rate_hears_something_else() {
+    let at = |own: &str| of(&serial("100000baud", &format!("100000baud, own: {own}"), CROSSED, "at 1ms send a \"Uz\""), "b");
+    // The middle of the last bit is 9.5 bits away: 5 % and it is another bit.
+    for fine in ["100000baud", "97000baud", "103000baud"] {
+        assert_eq!(at(fine), ["heard 55", "heard 7a"], "{fine}");
+    }
+    for wrong in ["9600baud", "50000baud", "93000baud", "115200baud", "200000baud"] {
+        assert_ne!(at(wrong), ["heard 55", "heard 7a"], "{wrong}");
+    }
+    // 0x55 is a square wave, and at twice the rate each bit is two: 0 0110 0110 and then, where the
+    // stop bit should be, a 0.
+    let twice = at("200000baud");
+    assert_eq!(twice[0], "heard 66 bad", "{twice:?}");
+}
+
+#[test]
+fn parity_is_checked() {
+    let both = |a: u8, b: u8| {
+        let (a, b) = (format!("115200baud, mode: {a}"), format!("115200baud, own: 115200baud, mode: {b}"));
+        of(&serial(&a, &b, CROSSED, "at 1ms send a \"UW\""), "b")
+    };
+    assert_eq!(both(4, 4), ["heard 55", "heard 57"]);
+    assert_eq!(both(8, 8), ["heard 55", "heard 57"]);
+    assert_eq!(both(4, 8), ["heard 55 bad", "heard 57 bad"]);
+    // A receiver without parity takes the bit for a stop bit: 0x55 has an even number of ones.
+    assert_eq!(both(4, 0), ["heard 55 bad", "heard 57"]);
+}
+
+const BUS: &str = "
+        a: OneWire(1000000baud)
+        b: OneWire(1000000baud)
+        c: OneWire(1000000baud)
+        a.GND -- GND
+        b.GND -- GND
+        c.GND -- GND";
+
+#[test]
+fn one_wire_for_all() {
+    let wires = format!("{BUS}\na.DATA -- b.DATA -- c.DATA");
+    let heard = play("", &wires, "at 1ms send a \"A\"\nat 2ms send b \"B\"");
+    assert_eq!((of(&heard, "a"), of(&heard, "b"), of(&heard, "c")), {
+        let one = |s: &str| vec![s.to_string()];
+        (one("heard 42"), one("heard 41"), vec!["heard 41".to_string(), "heard 42".to_string()])
+    });
+    // Two at a time, the second in the middle of the first.
+    let heard = play("", &wires, "at 1ms send a \"A\"\nat 1.004ms send b \"B\"");
+    assert!(of(&heard, "c").iter().all(|n| n.contains("bad")), "{heard:?}");
+    assert_eq!(of(&heard, "c").len(), 2);
+}
+
+/// Controllers `a`, `b`, `c` with their transceivers; `@bus` joins these.
+fn can(settings: [&str; 3], bus: &str, story: &str) -> BTreeMap<String, Vec<String>> {
+    let (mut board, mut harness) = (String::new(), String::new());
+    for (n, s) in ["a", "b", "c"].iter().zip(settings) {
+        board += &format!("t{n}: CanDriver\nt{n}.VCC -- VDD\nt{n}.GND -- GND\nt{n}.S -- s{n}: Res(1kohm) -- GND\n");
+        harness += &format!("{n}: CanNode({s})\n{n}.GND -- GND\n{n}.TX -- t{n}.D\n{n}.RX -- t{n}.R\n");
+    }
+    play(&format!("{board}\n{bus}"), &harness, story)
+}
+
+const LINE: &str = "ta.H -- tb.H -- tc.H\nta.L -- tb.L -- tc.L\n";
+const ENDS: &str = "ta.H -- r1: Res(100ohm) -- ta.L\ntc.H -- r2: Res(100ohm) -- tc.L\n";
+
+#[test]
+fn a_frame_is_heard_and_acknowledged() {
+    let heard = can(["0x100", "0x200", "0x300"], &format!("{LINE}{ENDS}"), "at 1ms send a \"x\"");
+    assert_eq!(of(&heard, "a"), ["sent 78"]);
+    assert_eq!(of(&heard, "b"), ["heard 78 from 100"]);
+    assert_eq!(of(&heard, "c"), ["heard 78 from 100"]);
+    let us = frame_bits(0x100, false, &[0x78]) as f64;
+    assert!((time(&heard["a"][0]) - 1000.0 - us).abs() < 0.001, "{heard:?} instead of {us}");
+}
+
+#[test]
+fn the_lowest_identifier_goes_first() {
+    let story = "at 1ms send c \"c\"\nat 1ms send b \"b\"\nat 1.02ms send a \"a\"";
+    let heard = can(["0x100", "0x200", "0x300"], &format!("{LINE}{ENDS}"), story);
+    // b and c begin together, a comes while the bus is taken and wins the next round.
+    assert_eq!(of(&heard, "a")[0], "heard 62 from 200");
+    assert_eq!(of(&heard, "b"), ["sent 62", "heard 61 from 100", "heard 63 from 300"]);
+    assert_eq!(of(&heard, "c"), ["heard 62 from 200", "heard 61 from 100", "sent 63"]);
+    // Frames follow each other after three bits.
+    let bits = |id, byte| (frame_bits(id, false, &[byte]) + 3) as f64;
+    let end = 1000.0 + bits(0x200, b'b') + bits(0x100, b'a') + bits(0x300, b'c') - 3.0;
+    assert!((time(&heard["c"][2]) - end).abs() < 0.005, "{heard:?} instead of {end}");
+}
+
+#[test]
+fn a_bus_with_faults() {
+    let run = |bus: &str| can(["0x100", "0x200", "0x300"], bus, "at 1ms send a \"x\"");
+    // Nobody else is there.
+    let alone = run("ta.H -- r1: Res(47ohm) -- ta.L");
+    assert_eq!(of(&alone, "a"), ["sent 78 unheard"]);
+    // The wires of one node are swapped: it hears nothing, the other does.
+    let swapped = run(&format!("ta.H -- tb.L -- tc.H\nta.L -- tb.H -- tc.L\n{ENDS}"));
+    assert_eq!((of(&swapped, "a"), of(&swapped, "b").len(), of(&swapped, "c").len()), (vec!["sent 78".to_string()], 0, 1));
+    // Without its resistors the pair does not return to rest within a bit.
+    let open = run(LINE);
+    assert_eq!(of(&open, "a"), ["sent 78 broken"], "{open:?}");
+    // A short between the wires: the sender does not see its own bits.
+    let short = run(&format!("{LINE}{ENDS}ta.H -- r3: Res(22ohm) -- ta.L\n"));
+    assert_eq!((of(&short, "a"), of(&short, "b").len()), (vec!["sent 78 broken".to_string()], 0));
+}
+
+#[test]
+fn a_node_with_another_rate_disturbs_all() {
+    let bus = format!("{LINE}{ENDS}");
+    let heard = can(["0x100", "0x200", "0x300, rate: 500kHz"], &bus, "at 1ms send a \"x\"");
+    assert_eq!((of(&heard, "a"), of(&heard, "b")), (vec!["sent 78 broken".into()], vec!["heard 78 from 100 bad".into()]));
+    // One that listens only, or has made too many errors, does not.
+    for quiet in ["0x10", "0x20"] {
+        let heard = can(["0x100", "0x200", &format!("0x300, rate: 500kHz, mode: {quiet}")], &bus, "at 1ms send a \"x\"");
+        assert_eq!((of(&heard, "a"), of(&heard, "b")), (vec!["sent 78".into()], vec!["heard 78 from 100".into()]), "{quiet}");
+    }
+    // A node that knows only the frames of before destroys one of CAN FD.
+    let fd = "0x100, mode: 4, fast: 5MHz, length: 48";
+    let heard = can([fd, "0x200, mode: 4, fast: 5MHz", "0x300"], &bus, "at 1ms send a \"x\"");
+    assert_eq!(of(&heard, "a"), ["sent 78 broken"]);
+}
+
+/// Bits of a classic frame from its start to the end of its end, counted another way than in
+/// rt/talk.c: the frame is a text of bits, its checksum the remainder of a long division, and
+/// stuffing goes over the text.
+fn frame_bits(id: u32, extended: bool, data: &[u8]) -> usize {
+    let mut b = String::from("0");
+    if extended {
+        b += &format!("{:011b}11{:018b}000", id >> 18, id & 0x3ffff);
+    } else {
+        b += &format!("{id:011b}000");
+    }
+    b += &format!("{:04b}", data.len());
+    b.extend(data.iter().map(|d| format!("{d:08b}")));
+    let mut rest: Vec<u8> = b.bytes().map(|c| c - b'0').chain([0; 15]).collect();
+    // x^15 + x^14 + x^10 + x^8 + x^7 + x^4 + x^3 + 1
+    let poly = [1, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1];
+    for i in 0..b.len() {
+        if rest[i] == 1 {
+            for (k, p) in poly.iter().enumerate() {
+                rest[i + k] ^= p;
+            }
+        }
+    }
+    b.extend(rest[b.len()..].iter().map(|r| r.to_string()));
+    let mut out = String::new();
+    for c in b.chars() {
+        out.push(c);
+        let run = out.chars().rev().take_while(|x| *x == c).count();
+        if run == 5 {
+            out.push(if c == '0' { '1' } else { '0' });
+        }
+    }
+    // Delimiter, acknowledge, delimiter, end.
+    out.len() + 3 + 7
+}
+
+#[test]
+fn frames_have_the_lengths_of_the_standard() {
+    // Limits for eight bytes with the three bits behind: 111 without stuffing, 135 at worst.
+    for (letter, byte) in [("x", 0x78), ("U", 0x55), ("?", 0x3f), ("@", 0x40)] {
+        let id = 0x078;
+        for length in [0, 1, 8] {
+            let node = format!("{id}, length: {length}");
+            let story = format!("at 1ms send a \"{letter}\"");
+            let heard = can([&node, "0x200", "0x300"], &format!("{LINE}{ENDS}"), &story);
+            let bits = frame_bits(id, false, &vec![byte; length]);
+            assert!((47 + 8 * length - 3..=47 + 8 * length + 24 - 3).contains(&bits));
+            let off = time(&heard["a"][0]) - 1000.0 - bits as f64;
+            assert!(off.abs() < 0.001, "{length} bytes: {heard:?} instead of {bits}");
+        }
+    }
+}
+
+/// Masters `a` and `b`, listener `c` on a pair of RS-485; `de` says whose driver is on.
+fn pair(de: [bool; 3], bus: &str, story: &str) -> BTreeMap<String, Vec<String>> {
+    let (mut board, mut harness) = (String::new(), String::new());
+    for (n, on) in ["a", "b", "c"].iter().zip(de) {
+        let level = if on { "VDD" } else { "GND" };
+        board += &format!("t{n}: PairDriver\nt{n}.VCC -- VDD\nt{n}.GND -- GND\nt{n}.NRE -- GND\nt{n}.DE -- {level}\n");
+        harness += &format!("{n}: Serial(1000000baud)\n{n}.GND -- GND\n{n}.TX -- t{n}.D\n{n}.RX -- t{n}.R\n");
+    }
+    play(&format!("{board}\n{bus}"), &harness, story)
+}
+
+#[test]
+fn a_pair_carries_characters() {
+    let line = "ta.A -- tb.A -- tc.A\nta.B -- tb.B -- tc.B\nta.A -- r1: Res(100ohm) -- ta.B\ntc.A -- r2: Res(100ohm) -- tc.B\n";
+    let story = "at 1ms send a \"A\"";
+    let heard = pair([true, false, false], line, story);
+    for n in ["a", "b", "c"] {
+        // The sender hears itself, because its receiver is on.
+        assert_eq!(of(&heard, n), ["heard 41"], "{n}");
+    }
+    // The driver is off.
+    let quiet = pair([false, false, false], line, story);
+    assert!(quiet.is_empty(), "{quiet:?}");
+    // Two drivers are on: the one at rest holds the line against the other.
+    let fight = pair([true, true, false], line, story);
+    assert_ne!(of(&fight, "c"), ["heard 41"], "{fight:?}");
+    // Swapped wires turn every bit over.
+    let swapped = line.replace("-- tb.A --", "-- tb.B --").replace("ta.B -- tb.B", "ta.B -- tb.A");
+    let heard = pair([true, false, false], &swapped, story);
+    assert_eq!(of(&heard, "c"), ["heard 41"]);
+    assert_ne!(of(&heard, "b"), ["heard 41"], "{heard:?}");
+}
+
+fn spi(host: &str, part: &str, wires: &str, text: &str) -> BTreeMap<String, Vec<String>> {
+    let parts = format!("h: SpiHost({host})\nh.GND -- GND\nt: SpiPart({part})\nt.GND -- GND\n");
+    play("", &format!("{parts}{wires}"), &format!("at 1ms send h \"{text}\""))
+}
+
+const FOUR: &str = "h.SCK -- t.SCK\nh.MOSI -- t.MOSI\nh.MISO -- t.MISO\nh.CS -- t.CS\n";
+
+#[test]
+fn words_go_both_ways() {
+    let heard = spi("1MHz", "8", FOUR, "abc");
+    assert_eq!(of(&heard, "t"), ["word 61", "word 62", "word 63", "let go"]);
+    assert_eq!(of(&heard, "h"), ["got a5", "got 61", "got 62"]);
+    assert_eq!(time(&heard["h"][0]), 1009.0);
+    assert_eq!(time(&heard["h"][2]), 1025.0);
+    // Two words of the controller are one of the part, and the other way round.
+    let heard = spi("1MHz", "16", FOUR, "abcd");
+    assert_eq!(of(&heard, "t"), ["word 6162", "word 6364", "let go"]);
+    assert_eq!(of(&heard, "h"), ["got a5", "got a5", "got 61", "got 62"]);
+    let heard = spi("1MHz, bits: 16", "8", FOUR, "abcd");
+    assert_eq!(of(&heard, "t"), ["word 61", "word 62", "word 63", "word 64", "let go"]);
+    assert_eq!(of(&heard, "h"), ["got a561", "got 6263"]);
+}
+
+#[test]
+fn spi_with_faults() {
+    let swapped = "h.SCK -- t.SCK\nh.MOSI -- t.MISO\nh.MISO -- t.MOSI\nh.CS -- t.CS\n";
+    let heard = spi("1MHz", "8", swapped, "a");
+    assert_ne!(of(&heard, "t").first().map(String::as_str), Some("word 61"), "{heard:?}");
+    assert_ne!(of(&heard, "h"), ["got a5"], "{heard:?}");
+    // Never selected.
+    let heard = spi("1MHz", "8", &FOUR.replace("h.CS -- t.CS", "h.CS -- r: Res(1Mohm) -- GND"), "a");
+    assert!(of(&heard, "t").is_empty(), "{heard:?}");
+    // The other edge of the clock; too fast; let go in the middle of a word.
+    let heard = spi("1MHz, mode: 2", "8", FOUR, "a");
+    assert!(heard["t"][0].starts_with("FAULT the controller uses SPI mode 1; this part is in mode 0"), "{heard:?}");
+    assert_ne!(of(&heard, "t")[1], "word 61");
+    let heard = spi("20MHz", "8", FOUR, "a");
+    assert!(heard["t"][0].starts_with("FAULT the clock runs at 20000 kHz"), "{heard:?}");
+    let heard = spi("1MHz", "16", FOUR, "a");
+    assert!(heard["t"].iter().any(|n| n == "FAULT cs goes high after 8 of the 16 bits of a word"), "{heard:?}");
+}
+
+#[test]
+fn pulses_are_a_message_or_edges() {
+    let parts = "p: Pulser\np.GND -- GND\nf: Follower\nf.GND -- GND\n";
+    let story = "at 1ms set p.duty 0.25\nat 1.51ms set p.duty 0.5\nat 1.8ms set p.hertz 0Hz";
+    let told = play("", &format!("{parts}p.OUT -- r: Res(100ohm) -- f.IN"), &story.replace("0Hz", "0"));
+    assert_eq!(of(&told, "f"), ["20000.0 Hz 0.2500", "20000.0 Hz 0.5000", "0.0 Hz 0.0000"]);
+    // Somebody listens who does not know messages.
+    let wires = format!("{parts}w: Watcher\nw.GND -- GND\np.OUT -- f.IN -- w.IN");
+    let seen = play("", &wires, &story.replace("0Hz", "0"));
+    assert_eq!(seen["f"], seen["w"]);
+    let w: Vec<f64> = seen["w"].iter().map(|n| time(n)).collect();
+    // In the middle of 50 us: from 18.75 to 31.25 us. The new duty counts from the next period on.
+    for (i, at) in [1018.75, 1031.25, 1068.75, 1081.25].iter().enumerate() {
+        assert!((w[i] - at).abs() < 0.01, "{w:?}");
+    }
+    let high = |from: f64| w.iter().find(|t| **t > from).copied().unwrap();
+    assert!((high(1525.0) - 1531.25).abs() < 0.01 && (high(1540.0) - 1562.5).abs() < 0.01, "{w:?}");
+}
+
+/// What motor `m` says at each look: angle, speed, amps of resistor, coil and diode.
+fn looks(settings: &str, wires: &str, story: &str) -> Vec<Vec<f64>> {
+    let heard = play("", &format!("m: Motor({settings})\nm.GND -- GND\n{wires}"), story);
+    let numbers = |n: &String| n.split(' ').filter_map(|w| w.parse().ok()).collect();
+    heard["m"].iter().map(numbers).collect()
+}
+
+fn close(a: f64, b: f64, to: f64) {
+    assert!((a - b).abs() <= to * b.abs().max(1e-6), "{a} instead of {b}");
+}
+
+/// Against the solutions of J dw/dt = T - Td sign(w) - b w in the books.
+#[test]
+fn a_shaft_turns_as_the_formulas_say() {
+    let look = |at: &str| format!("\nat {at} set m.look {}", at.trim_end_matches(char::is_alphabetic));
+    // 0.02 N m on 0.001 kg m2 for 10 ms: 0.2 rad/s and 1 mrad, and on it rolls.
+    let story = format!("at 1ms set m.torque 0.02\nat 11ms set m.torque 0{}{}", look("11.0001ms"), look("21ms"));
+    let l = looks("", "", &story);
+    close(l[0][1], 0.2, 1e-9);
+    close(l[0][0], 0.001 + 0.2 * 1e-7, 1e-9);
+    close(l[1][0], 0.001 + 0.2 * 0.01, 1e-9);
+    // Dry friction: under it nothing moves; over it the rest accelerates, and without a motor the
+    // shaft stands after J w / Td, having turned J w^2 / 2 Td.
+    let story = format!(
+        "at 1ms set m.torque 0.004{}\nat 3ms set m.torque 0.025\nat 13ms set m.torque 0{}{}{}",
+        look("2ms"),
+        look("13.0001ms"),
+        look("33ms"),
+        look("99ms")
+    );
+    let l = looks("dry: 0.005", "", &story);
+    assert_eq!((l[0][0], l[0][1]), (0.0, 0.0));
+    close(l[1][1], 0.2 - 0.005 / 0.001 * 1e-7, 1e-9);
+    close(l[2][1], 0.2 - 0.005 / 0.001 * 0.02, 1e-9);
+    assert_eq!(l[3][1], 0.0);
+    close(l[3][0], 0.001 + 0.001 * 0.2 * 0.2 / (2.0 * 0.005), 1e-9);
+    // Viscous friction: w = T / b (1 - exp(-t b / J)).
+    let story = format!("at 1ms set m.torque 0.02{}{}", look("6ms"), look("99ms"));
+    let l = looks("viscous: 0.1", "", &story);
+    let (last, slow) = (0.02 / 0.1, 0.001 / 0.1);
+    for (l, t) in l.iter().zip([0.005_f64, 0.098]) {
+        let left = (-t / slow).exp();
+        close(l[1], last * (1.0 - left), 1e-9);
+        close(l[0], last * (t - slow * (1.0 - left)), 1e-9);
+    }
+    // A stop, and back again.
+    let story = format!(
+        "at 0.5ms set m.stop 0.001\nat 1ms set m.torque 0.02{}{}\nat 31ms set m.torque -0.02{}",
+        look("6ms"),
+        look("30ms"),
+        look("36ms")
+    );
+    let l = looks("", "", &story);
+    close(l[0][0], 20.0 * 0.005 * 0.005 / 2.0, 1e-9);
+    assert_eq!((l[1][0], l[1][1]), (0.001, 0.0));
+    close(l[2][0], 0.001 - 20.0 * 0.005 * 0.005 / 2.0, 1e-9);
+}
+
+/// Two motors on one shaft are one with the sum of both.
+#[test]
+fn a_shaft_adds_up_what_hangs_on_it() {
+    let harness = "m: Motor\nm.GND -- GND\nn: Motor(inertia: 0.003)\nn.GND -- GND\nm.SHAFT -- n.SHAFT\n";
+    let story = "at 1ms set m.torque 0.03\nat 1ms set n.torque 0.05\nat 11ms set m.look 1\nat 11ms set n.look 1";
+    let heard = play("", harness, story);
+    let speed = |n: &str| heard[n][0].split(' ').nth(3).unwrap().parse::<f64>().unwrap();
+    close(speed("m"), 0.08 / 0.004 * 0.01, 1e-9);
+    close(speed("n"), 0.08 / 0.004 * 0.01, 1e-9);
+}
+
+/// 5 V through 100 ohm into 10 ohm, a coil of 1 H with 100 ohm and a diode, all side by side.
+#[test]
+fn a_part_knows_the_current_through_its_elements() {
+    let l = looks("", "VDD -- r: Res(100ohm) -- m.P\nm.N -- GND", "at 1us set m.look 1\nat 400ms set m.look 2");
+    // Through a coil u t / L flow at first and u / R in the end.
+    for (l, siemens) in l.iter().zip([1e-6 / 1.0, 1.0 / 100.0]) {
+        let (r, coil, diode) = (l[2], l[3], l[4]);
+        let volts = r * 10.0;
+        // The diode at 25 °C; the circuit rounds kT/q to 25.69 mV, which is 0.2 % here. All three
+        // come through the 100 ohm, behind the 50 mohm of the supply.
+        close(diode, 1e-12 * ((volts / 0.0256926).exp() - 1.0), 2.5e-3);
+        close(r + coil + diode, (5.0 - volts) / 100.05, 1e-5);
+        close(coil, volts * siemens, 1e-2);
+    }
+}
+
+/// Messages on the wire, pulses and shafts lie in the state like everything else: neither pieces nor
+/// a snapshot carried on by another process change a byte.
+#[test]
+fn where_a_run_is_cut_changes_nothing() {
+    let mut board = format!("{LINE}ta.H -- r1: Res(100ohm) -- ta.L\ntc.H -- r2: Res(100ohm) -- tc.L\n");
+    let mut harness = String::from("h: SpiHost\nh.GND -- GND\nt: SpiPart\nt.GND -- GND\n");
+    for (n, id) in [("a", 0x101), ("b", 0x102), ("c", 0x103)] {
+        board += &format!("t{n}: CanDriver\nt{n}.VCC -- VDD\nt{n}.GND -- GND\nt{n}.S -- s{n}: Res(1kohm) -- GND\n");
+        harness += &format!("{n}: CanNode({id})\n{n}.GND -- GND\n{n}.TX -- t{n}.D\n{n}.RX -- t{n}.R\n",);
+    }
+    harness += &format!("{FOUR}p: Pulser\np.GND -- GND\nf: Follower\nf.GND -- GND\nw: Watcher\nw.GND -- GND\n");
+    harness += "p.OUT -- f.IN -- w.IN\nm: Motor(dry: 0.001, viscous: 0.01)\nm.GND -- GND\n";
+    let story = "at 1ms send a \"xyz\"\nat 1.05ms send c \"abc\"\nat 1ms send h \"hello there\"
+        at 0.9ms set p.duty 0.25\nat 1.21ms set p.duty 0.5\nat 0.8ms set m.torque 0.02\nat 1.3ms set m.look 1";
+    let (d, image) = build(&board, &harness, story);
+    let (sc, end) = (&d.scenarios[0], 0.0015);
+    let outcome = |s: &mut Session| (s.report().unwrap(), s.snapshot().unwrap().bytes().to_vec());
+    let begun = || {
+        let mut s = fake::start(&image, &d, sc);
+        s.begin(&d, sc, &RunOptions::default()).unwrap();
+        s
+    };
+    let mut whole = begun();
+    whole.run_until(end).unwrap();
+    let whole = outcome(&mut whole);
+    let mut pieces = begun();
+    for i in 1..=375 {
+        // Every 4 us, but never on a whole bit.
+        pieces.run_until((i as f64 * 4e-6 - 1.37e-7).min(end)).unwrap();
+        if i % 9 == 0 {
+            let kept = pieces.snapshot().unwrap();
+            pieces = begun();
+            pieces.restore(&kept).unwrap();
+        }
+    }
+    pieces.run_until(end).unwrap();
+    let pieces = outcome(&mut pieces);
+    assert!(whole.0 == pieces.0, "the reports differ");
+    let differs = whole.1.iter().zip(&pieces.1).position(|(x, y)| x != y);
+    assert_eq!((differs, whole.1.len()), (None, pieces.1.len()));
+    let said = whole.0[0].log.iter().filter(|l| l.text.starts_with("heard") || l.text.starts_with("word")).count();
+    assert!(said >= 12 + 11, "only {said} messages have come");
+}

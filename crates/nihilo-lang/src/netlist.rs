@@ -313,15 +313,15 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
     let mut functions = Vec::new();
     let mut buses = Vec::new();
     for r in &e.requests {
-        let Some(choice) = r.choice else { continue };
+        let Some((choice, pins)) = &r.choice else { continue };
         let def = &e.parts[r.part].template.def;
         let f = def.functions.iter().find(|f| f.interface == r.interface)?;
-        let m = &f.maps[choice];
+        let m = &f.maps[*choice];
         functions.push(PinFunction {
             part: new_id[r.part],
             label: r.label.clone(),
             interface: r.interface,
-            pins: f.roles.iter().cloned().zip(m.pins.iter().copied()).collect(),
+            pins: f.roles.iter().cloned().zip(pins.iter().copied()).collect(),
             peripheral: m.peripheral.clone(),
             channel: m.channel,
             remap: m.remap.clone(),
@@ -338,8 +338,10 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
                     continue;
                 }
                 for (k, port) in d.ports.iter().enumerate() {
-                    let all_on = port.roles.iter().all(|(_, pin)| p.pins[*pin].is_some_and(|n| on.iter().any(|(_, m)| *m == n)));
-                    if port.interface == r.interface && all_on {
+                    // A line that the function does not have, such as the one that selects, is no part of the bus.
+                    let shared = || port.roles.iter().filter(|(role, _)| on.iter().any(|(r, _)| r == role));
+                    let all_on = shared().all(|(_, pin)| p.pins[*pin].is_some_and(|n| on.iter().any(|(_, m)| *m == n)));
+                    if port.interface == r.interface && shared().next().is_some() && all_on {
                         members.push((id, k));
                     }
                 }

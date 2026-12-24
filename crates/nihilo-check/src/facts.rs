@@ -36,12 +36,12 @@ impl<'a> Facts<'a> {
         let mut roles = BTreeMap::new();
         for f in &d.functions {
             for (role, pin) in &f.pins {
-                let r = match (f.interface, role.as_str()) {
-                    (Interface::Output | Interface::Pwm, _) => Role::Drives,
-                    (Interface::Uart, "tx") => Role::Drives,
-                    (Interface::I2c, _) => Role::Sinks,
-                    (Interface::Adc, _) => Role::Other,
-                    _ => Role::Reads,
+                let r = match f.interface.flow(role) {
+                    Some(Flow::Drives) => Role::Drives,
+                    Some(Flow::Sinks) => Role::Sinks,
+                    Some(Flow::Both) => Role::Free,
+                    Some(Flow::Analog) => Role::Other,
+                    Some(Flow::Reads) | None => Role::Reads,
                 };
                 roles.insert(PinRef { part: f.part, pin: *pin }, r);
             }
@@ -66,7 +66,7 @@ impl<'a> Facts<'a> {
     /// free to, and the pin leads to a converter.
     pub fn may_measure(&self, r: PinRef) -> bool {
         let mut maps = self.d.def(r.part).functions.iter().filter(|f| f.interface == Interface::Adc).flat_map(|f| &f.maps);
-        self.role(r) == Role::Free && maps.any(|m| m.pins.contains(&r.pin))
+        self.role(r) == Role::Free && maps.any(|m| m.pins.iter().any(|p| p.contains(&r.pin)))
     }
 
     /// `(pin, definition, role)` of every digital pin on a net.

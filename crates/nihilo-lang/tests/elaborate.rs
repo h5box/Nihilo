@@ -338,6 +338,101 @@ fn an_interface_of_one_wire() {
     assert!(wrong.len() == 1 && wrong[0].code == "E042" && wrong[0].message == "cannot connect out to pwm", "{wrong:#?}");
 }
 
+/// A chip that speaks more than I2C, and what hangs on it.
+const BUSES: &str = "package \"1.0.0\"
+part Brain {
+    class mcu
+    pin 1 VDD power-in operating 3V..3.6V
+    pin 2 VSS ground
+    pin 3 P3 bidir supply VDD
+    pin 4 P4 bidir supply VDD
+    pin 5 P5 bidir supply VDD
+    pin 6 P6 bidir supply VDD
+    pin 7 P7 bidir supply VDD
+    pin 8 P8 bidir supply VDD
+    function spi sck miso mosi { map P3 P4 P5 SPI1 }
+    function can rx tx { map P6 P7 CAN1 }
+    function half data { map P8 UART1 }
+    function out pin { map P6; map P7; map P8 }
+    footprint \"f\" { dual 8 pitch 1mm span 5mm pad 1mm x 0.5mm }
+}
+part Flash {
+    class logic
+    pin 1 CS input supply VCC
+    pin 2 SO output supply VCC
+    pin 3 SI input supply VCC
+    pin 4 CK input supply VCC
+    pin 5 VCC power-in operating 2.7V..3.6V
+    pin 6 VSS ground
+    port spi SPI { sck CK; mosi SI; miso SO; cs CS; max 50MHz }
+    footprint \"f\" { dual 6 pitch 1mm span 5mm pad 1mm x 0.5mm }
+}
+part Bridge {
+    class logic
+    pin 1 TXD input supply VCC
+    pin 2 RXD output supply VCC
+    pin 3 VCC power-in operating 3V..3.6V
+    pin 4 VSS ground
+    pin 5 H passive
+    pin 6 L passive
+    port can CAN { tx TXD; rx RXD }
+    port bus CANBUS { h H; l L }
+    footprint \"f\" { dual 6 pitch 1mm span 5mm pad 1mm x 0.5mm }
+}
+";
+
+#[test]
+fn more_than_one_kind_of_bus() {
+    let with = |part: String, body: &str| {
+        let head = format!("{HEAD}use test/buses\n");
+        run_with(&[("test/buses", part)], &device(&format!("mcu: Brain\nV3 -- mcu.VDD\nGND -- mcu.VSS\n{body}")).replace(HEAD, &head))
+    };
+    let parts = BUSES.to_string();
+    let powered = |x: &str| format!("V3 -- {x}.VCC\nGND -- {x}.VSS\n");
+    let body = format!(
+        "f: Flash\ng: Flash\na: Bridge\nb: Bridge\n{}{}{}{}
+         mcu.spi(bus) -- f.spi\nmcu.spi(bus) -- g.spi\nmcu.out(first) -- f.CS\nmcu.out(second) -- g.CS
+         a.bus -- b.bus",
+        powered("f"),
+        powered("g"),
+        powered("a"),
+        powered("b")
+    );
+    let c = with(parts.clone(), &body);
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    let net = |pin: &str| {
+        let (part, pin) = pin.split_once('.').unwrap();
+        let part = d.part_by_path(part).unwrap();
+        d.parts[part].pins[d.def(part).pin(pin).unwrap()].unwrap()
+    };
+    for (a, b) in [("mcu.P3", "f.CK"), ("mcu.P3", "g.CK"), ("mcu.P4", "f.SO"), ("mcu.P5", "g.SI"), ("a.H", "b.H"), ("a.L", "b.L")] {
+        assert_eq!(net(a), net(b), "{a} {b}");
+    }
+    assert_ne!(net("f.CS"), net("g.CS"));
+    let spi = d.buses.iter().find(|b| b.interface == Interface::Spi).unwrap();
+    // The select lines are not of the bus, its two members are.
+    assert_eq!((spi.nets.len(), spi.members.len()), (3, 2));
+    let told = d.defines();
+    assert!(told.iter().any(|x| x.name == "BUS" && x.value == "HAL_SPI(P3, P4, P5, SPI1)"), "{told:#?}");
+
+    let wrong = |part: String, body: &str| {
+        let c = with(part, body);
+        let all: Vec<&Diag> = c.diags.0.iter().filter(|d| d.is_error()).collect();
+        assert_eq!(all.len(), 1, "{all:#?}");
+        format!("{} {}; {}", all[0].code, all[0].message, all[0].help.as_deref().unwrap_or(""))
+    };
+    let told = wrong(parts.replace("mosi SI;", "mosy SI;"), "f: Flash");
+    assert!(told.starts_with("E040 spi has no role `mosy`; did you mean"), "{told}");
+    let told = wrong(parts.replace("spi sck miso mosi", "spi sck miso mossi"), "");
+    assert_eq!(told, "E040 spi has no role `mossi`; did you mean `mosi`?");
+    let told = wrong(parts.replace("sck CK;", "sck CK; sck CS;"), "f: Flash");
+    assert_eq!(told, "E041 `sck` is given twice; ");
+    let told = wrong(parts.clone(), &format!("a: Bridge\n{}mcu.can(car) -- a.bus", powered("a")));
+    assert_eq!(told, "E042 cannot connect can to canbus; ");
+    let told = wrong(parts.replace("tx TXD; ", ""), &format!("a: Bridge\n{}mcu.can(car) -- a.can", powered("a")));
+    assert_eq!(told, "E042 the right side has no `tx`; ");
+}
+
 #[test]
 fn mistakes_are_named() {
     assert_eq!(codes(&device("V3 -- V5")), ["E050"]);
@@ -1092,4 +1187,32 @@ fn nothing_is_dropped_without_a_word() {
 fn a_name_that_a_module_lacks() {
     let e = error(&device("f: Filter\nf.nowhere -- V3"), "E040");
     assert!(e.contains("in f; it has") && e.contains("out"), "{e}");
+}
+
+/// Signals that choose their pins one by one, and those for which any pin will do.
+#[test]
+fn a_map_may_leave_each_role_its_choice() {
+    let chip = |functions: &str| {
+        let pins: String = (1..=6).map(|i| format!("pin {i} P{i} bidir vih 2V vil 1V\n")).collect();
+        format!("part Chip {{\nclass mcu\n{pins}{functions}\nfootprint \"F\" {{ dual 6 pitch 1mm span 2mm pad 1mm x 0.5mm }}\n}}\n")
+    };
+    let ports =
+        "function i2c sda scl { map I2C1 { sda P1 P2; scl any; remap X 1; attr speed 3 } }\nfunction out pin { map { pin P3 P2 P1 } }";
+    let d = design(&format!(
+        "{}{}",
+        chip(ports),
+        device("u: Chip\nu.out(led, pin: P1) -- r: Res(1k) -- GND\nu.i2c(bus).sda -- s: Res(1k) -- V3")
+    ));
+    let bus = d.functions.iter().find(|f| f.label == "bus").unwrap();
+    let names: Vec<&str> = bus.pins.iter().map(|(_, p)| d.def(bus.part).pins[*p].name.as_str()).collect();
+    assert_eq!((names, bus.remap["X"], bus.attrs["speed"]), (vec!["P2", "P3"], 1, 3));
+
+    let wrong = |functions: &str, code: &str| error(&format!("{}{}", chip(functions), device("u: Chip")), code);
+    let none = "function i2c sda scl { map I2C1 { sda P1; scl any } }";
+    assert!(wrong(none, "E022").starts_with("`any` means the pins that `function out` lists"));
+    assert!(wrong("function uart tx rx { map U1 { tx P1 } }", "E022").starts_with("`map` names no pins for rx"));
+    assert!(wrong("function uart tx rx { map U1 { tx P1; rx P2; tx P3 } }", "E041").starts_with("`tx` is given twice"));
+    assert!(wrong("function uart tx rx { map U1 { tx P1; rx P2 P3 P2 } }", "E041").starts_with("P2 is given twice"));
+    wrong("function uart tx rx { map U1 { tx P1; rx } }", "E021");
+    wrong("function uart tx rx { map U1 { tx P1; rx P9 } }", "E040");
 }

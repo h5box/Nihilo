@@ -79,8 +79,8 @@ pub struct FunctionRequest {
     pub fixed: BTreeMap<String, (usize, Span)>,
     pub span: Span,
     pub first_terminal: usize,
-    /// Set once pins are assigned: index into the function's maps.
-    pub choice: Option<usize>,
+    /// Set once pins are assigned: index into the function's maps, and the pin of each role.
+    pub choice: Option<(usize, Vec<usize>)>,
     /// Clock of an I2C bus, set by inference.
     pub hertz: Option<f64>,
 }
@@ -713,6 +713,7 @@ impl<'p> Elab<'p> {
             let StmtKind::Node(r) = &s.kind else {
                 return Err(Diag::error("E020", "expected `role pin`").at(&s.span));
             };
+            crate::partdef::known_role(interface, &r.head)?;
             let mut a = Args::new(r);
             let arg = a.next("a pin")?;
             let Value::Path(p) = &arg.value else { return Err(wrong(arg, "a pin")) };
@@ -764,7 +765,7 @@ impl<'p> Elab<'p> {
                     return Err(Diag::error("E042", format!("cannot connect {} to {}", a.interface.name(), b.interface.name())).at(span));
                 }
                 let has = |x: &Bundle, role: &str| x.roles.iter().find(|(r, _)| r == role).map(|(_, t)| *t);
-                for role in a.interface.indispensable() {
+                for role in a.interface.roles().iter().filter(|r| r.needed).map(|r| r.name) {
                     if has(a, role).is_none() || has(b, role).is_none() {
                         let side = if has(a, role).is_none() { "left" } else { "right" };
                         return Err(Diag::error("E042", format!("the {side} side has no `{role}`")).at(span));
@@ -1246,7 +1247,7 @@ impl<'p> Elab<'p> {
                     let f = pins::function(def, r.interface).unwrap();
                     // The highest level that reaches this function from outside.
                     let volts = (0..f.roles.len())
-                        .filter(|&k| infer::reads(r.interface, &f.roles[k]) || r.interface == Interface::Adc)
+                        .filter(|&k| infer::feels(r.interface, &f.roles[k]))
                         .filter_map(|k| Some(infer::level(self, &g, &resolved, g.of[r.first_terminal + k]?)?.0))
                         .fold(0.0, f64::max);
                     let weak = |p: &usize| infer::survives(self, &g, part, *p) < volts;
@@ -1266,7 +1267,7 @@ impl<'p> Elab<'p> {
                     let mut notes = Vec::new();
                     let names = |pins: &[usize]| pins.iter().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+");
                     for &i in &a.moved {
-                        let new = &pins::function(def, requests[i].interface).unwrap().maps[a.choices[i]].pins;
+                        let new = &a.pins[i];
                         let old = requests[i].locked.as_deref().unwrap_or(&[]);
                         notes.push(
                             Diag::warning("E062", format!("{} moves from {} to {}", show(i), names(old), names(new)))
@@ -1288,12 +1289,11 @@ impl<'p> Elab<'p> {
                     for n in notes {
                         self.diags.push(n);
                     }
-                    for (&i, c) in ids.iter().zip(a.choices) {
+                    for (&i, routed) in ids.iter().zip(a.choices.into_iter().zip(a.pins)) {
                         let r = &mut self.requests[i];
-                        r.choice = Some(c);
-                        let f = pins::function(def, r.interface).unwrap();
                         let (first, span) = (r.first_terminal, r.span.clone());
-                        for (role, &pin) in f.maps[c].pins.iter().enumerate() {
+                        let (_, pins) = r.choice.insert(routed).clone();
+                        for (role, pin) in pins.into_iter().enumerate() {
                             let t = self.pin_terminal(part, pin);
                             self.connect(first + role, t, &span);
                         }
@@ -1314,14 +1314,14 @@ impl<'p> Elab<'p> {
             Failure::BadPins { request } => {
                 let r = &requests[request];
                 let f = pins::function(def, r.interface).unwrap();
-                let names = |m: &FunctionMap| m.pins.iter().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+");
+                let names = |m: &FunctionMap| m.show_pins(def, "+");
                 let mut ways: Vec<String> = Vec::new();
                 let mut blocked: BTreeMap<usize, &Span> = BTreeMap::new();
                 for m in f.maps.iter().filter(|m| pins::obeys(f, m, &r.fixed)) {
                     if !ways.contains(&names(m)) {
                         ways.push(names(m));
                     }
-                    blocked.extend(m.pins.iter().filter_map(|p| Some((*p, *wired.get(p)?))));
+                    blocked.extend(m.pins.iter().flatten().filter_map(|p| Some((*p, *wired.get(p)?))));
                 }
                 if ways.is_empty() {
                     let mut all: Vec<String> = f.maps.iter().map(names).collect();

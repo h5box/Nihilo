@@ -675,6 +675,7 @@ static bool inject(reader *r) {
     for (int i = first; i <= last; i++) {
         nh_device *d = nh_device_at(i);
         nh_circuit_inject(nh_circuit_at(d), d->now, net, &what);
+        nh_talk_touch(d, net, &what);
         nh_disturbed(d);
         d->acted = d->now;
     }

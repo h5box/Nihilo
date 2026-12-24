@@ -378,6 +378,16 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
         Ok(true)
     });
 
+    // A role that takes `any` pin has none so far.
+    let outputs = t.def.functions.iter().find(|f| f.interface == Interface::Output);
+    let outputs: Vec<usize> = outputs.iter().flat_map(|f| &f.maps).flat_map(|m| m.pins.iter().flatten().copied()).collect();
+    let anywhere = t.def.functions.iter_mut().flat_map(|f| &mut f.maps).flat_map(|m| &mut m.pins).filter(|p| p.is_empty());
+    let asked = anywhere.map(|p| p.clone_from(&outputs)).count();
+    if asked > 0 && outputs.is_empty() && !diags.0[before..].iter().any(Diag::is_error) {
+        let text = "`any` means the pins that `function out` lists, and this part has none";
+        diags.push(Diag::error("E022", text).at(&name.span).help("write `function out pin { map { pin PA0 PA1 .. } }`"));
+    }
+
     if !all_pins {
         let late = diags.0.split_off(pins_done);
         diags.0.extend(late.into_iter().filter(|d| d.code != "E040"));
@@ -595,6 +605,15 @@ const CLASSES: &Words<PartClass> = &[
     ("switch", PartClass::Switch),
     ("sounder", PartClass::Sounder),
     ("test-point", PartClass::TestPoint),
+    ("motor", PartClass::Motor),
+    ("servo", PartClass::Servo),
+    ("battery", PartClass::Battery),
+    ("gear", PartClass::Gear),
+    ("bearing", PartClass::Bearing),
+    ("cable", PartClass::Cable),
+    ("relay", PartClass::Relay),
+    ("crystal", PartClass::Crystal),
+    ("module", PartClass::Module),
     ("harness", PartClass::Harness),
     ("other", PartClass::Other),
 ];
@@ -916,24 +935,48 @@ fn port(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Result<Po
             }
             "max" => port.max_hertz = Some(a.positive(Unit::Hertz)?),
             "pull-up" => port.pullup_ohms = Some(a.positive(Unit::Ohm)?),
-            role => port.roles.push((role.to_string(), pin_arg(a.next("a pin")?, &def.pins)?)),
+            role => {
+                known_role(interface, &m.head)?;
+                if port.roles.iter().any(|(r, _)| r == role) {
+                    return Err(Diag::error("E041", format!("`{role}` is given twice")).at(&m.head.span));
+                }
+                port.roles.push((role.to_string(), pin_arg(a.next("a pin")?, &def.pins)?));
+            }
         }
         a.done()?;
     }
     Ok(port)
 }
 
+/// Complains about a role that the interface does not have: whatever is joined by it would
+/// stay open without a word.
+pub fn known_role(interface: Interface, role: &Word) -> Result<(), Diag> {
+    if interface.role(&role.text).is_some() {
+        return Ok(());
+    }
+    let names: Vec<&str> = interface.roles().iter().map(|r| r.name).collect();
+    let d = Diag::error("E040", format!("{} has no role `{}`", interface.name(), role.text)).at(&role.span);
+    Err(match closest(&role.text, names.iter().copied()) {
+        Some(c) => d.help(format!("did you mean `{c}`?")),
+        None => d.help(format!("its roles: {}", names.join(", "))),
+    })
+}
+
 /// ```text
 /// function pwm out {
 ///     map PD2 TIM1 channel 1 { remap TIM1 0 }
 ///     map PD0 TIM1 channel 1 { remap TIM1 0; attr complementary 1 }
+///     map TIM3 channel 1 { out PA6 PB4 }
 /// }
 /// ```
 fn function(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Result<FunctionDef, Diag> {
     let interface = interface(a.next("a function")?, "a function")?;
     let mut roles = Vec::new();
     while a.peek().is_some() {
-        roles.push(a.word("a role name")?.to_string());
+        let arg = a.next("a role name")?;
+        let role = arg.word().ok_or_else(|| wrong(arg, "a role name"))?;
+        known_role(interface, &Word { text: role.into(), span: arg.span.clone() })?;
+        roles.push(role.to_string());
     }
     if roles.is_empty() {
         return Err(Diag::error("E021", "a function needs at least one role, for example `function pwm out`").at(&n.head.span));
@@ -944,14 +987,42 @@ fn function(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Resul
             return Ok(false);
         }
         let mut a = Args::new(m);
-        let pins = roles.iter().map(|r| pin_arg(a.next(&format!("a pin for {r}"))?, &def.pins)).collect::<Result<_, _>>()?;
+        let is_role = |s: &Stmt| matches!(&s.kind, StmtKind::Node(x) if roles.contains(&x.head.text));
+        // Every signal has its own choice, or all of them move together.
+        let apart = m.block.iter().flatten().any(is_role);
+        let mut pins: Vec<Vec<usize>> = vec![Vec::new(); roles.len()];
+        if !apart {
+            for (r, pins) in roles.iter().zip(&mut pins) {
+                pins.push(pin_arg(a.next(&format!("a pin for {r}"))?, &def.pins)?);
+            }
+        }
         // Plain GPIO needs no peripheral.
         let peripheral = if a.peek().is_some() { a.word("a peripheral name")?.to_string() } else { String::new() };
         let channel = if a.eat("channel") { Some(a.count("a channel number")?) } else { None };
         a.done()?;
         let mut map = FunctionMap { pins, peripheral, channel, remap: BTreeMap::new(), attrs: BTreeMap::new() };
-        each_node(m.block.as_deref().unwrap_or(&[]), "`map`", &["remap", "attr"], diags, |x, _, _| {
+        let mut told = vec![!apart; roles.len()];
+        let words: Vec<&str> = ["remap", "attr"].into_iter().chain(roles.iter().filter(|_| apart).map(String::as_str)).collect();
+        each_node(m.block.as_deref().unwrap_or(&[]), "`map`", &words, diags, |x, _, _| {
             let mut a = Args::new(x);
+            if let Some(k) = roles.iter().position(|r| apart && *r == x.head.text) {
+                if std::mem::replace(&mut told[k], true) {
+                    return Err(Diag::error("E041", format!("`{}` is given twice", roles[k])).at(&x.head.span));
+                }
+                if a.eat("any") {
+                    a.done()?;
+                    return Ok(true);
+                }
+                map.pins[k].push(pin_arg(a.next(&format!("a pin for {}, or `any`", roles[k]))?, &def.pins)?);
+                while let Ok(arg) = a.next("a pin") {
+                    let pin = pin_arg(arg, &def.pins)?;
+                    if map.pins[k].contains(&pin) {
+                        return Err(Diag::error("E041", format!("{} is given twice", def.pins[pin].name)).at(&arg.span));
+                    }
+                    map.pins[k].push(pin);
+                }
+                return Ok(true);
+            }
             match x.head.text.as_str() {
                 "remap" => {
                     let field = a.word("a remap field")?;
@@ -967,6 +1038,11 @@ fn function(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Resul
             a.done()?;
             Ok(true)
         });
+        if let Some(k) = told.iter().position(|t| !t) {
+            return Err(Diag::error("E022", format!("`map` names no pins for {}", roles[k]))
+                .at(&m.head.span)
+                .help(format!("a line `{} PIN PIN ..` with those that can serve, or `{} any`", roles[k], roles[k])));
+        }
         maps.push(map);
         Ok(true)
     });
