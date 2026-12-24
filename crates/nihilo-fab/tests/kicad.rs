@@ -619,3 +619,43 @@ fn kicad_finds_no_error_around_openings() {
         assert!(bad.is_empty(), "{i}: {bad:?}");
     }
 }
+
+/// Room around the pins of a fine header closes in on small holes between them. A courtyard with a
+/// hole was one line that touches itself, which KiCad calls malformed.
+#[test]
+fn courtyards_close_around_nothing() {
+    if !installed() {
+        return;
+    }
+    let pads: String = (0..8)
+        .map(|i| {
+            let (x, y) = (f64::from(i / 2) * 1.27 - 1.905, f64::from(i % 2) * 1.27 - 0.635);
+            format!("pad {} tht circle 0.9mm x 0.9mm at {x}mm {y}mm drill 0.6mm\n", i + 1)
+        })
+        .collect();
+    let pins: String = (1..9).map(|i| format!("pin {i} P{i} passive\n")).collect();
+    let d = compiled(format!(
+        "part Fine {{
+            class connector
+            brief \"Pins with a pitch of 1.27 mm\"
+            {pins}
+            footprint \"2x4\" {{
+                {pads}
+            }}
+            body 5.1mm x 2.6mm x 2mm leads 3mm color \"#202020\"
+        }}
+        device Small {{
+            net V 5V
+            net GND ground
+            in: Fine
+            in.P1 -- V
+            in.P2 -- GND
+            board {{ size 20mm x 20mm; test-points none }}
+        }}"
+    ));
+    let l = nihilo_fab::layout(&d, &nihilo_fab::LayoutOptions { seed: 1, effort: 1 }).unwrap_or_else(|e| panic!("{}", e.0[0].message));
+    let scratch = Scratch::new("fine-header");
+    let list = scratch.dir.join("boards.txt");
+    std::fs::write(&list, format!("{}\n", scratch.export(&d, &l, "fine").display())).unwrap();
+    assert_eq!(script("check.py", &[&list]), json!([[]]));
+}
