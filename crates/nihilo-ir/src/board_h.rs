@@ -43,7 +43,11 @@ impl Design {
                 Interface::I2c => format!("HAL_I2C({pins}, {peripheral})"),
                 Interface::Uart => format!("HAL_UART({pins}, {peripheral})"),
                 Interface::Adc => format!("HAL_ADC({pins}, {})", f.channel.unwrap_or(0)),
-                Interface::Swio | Interface::Usb => continue,
+                Interface::Dac => format!("HAL_DAC({pins}, {peripheral}, {})", f.channel.unwrap_or(0)),
+                Interface::Swio | Interface::Swd => continue,
+                i if i.is_between_parts() => continue,
+                // The header that a chip has for it says what these mean, such as hal_spi.h.
+                i => format!("HAL_{}({pins}, {peripheral})", macro_name(i.name())),
             };
             let about = format!("{}.{}({})", part.path, f.interface.name(), f.label);
             add(&f.label, value, &about, f.origin.as_ref());
