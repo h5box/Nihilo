@@ -143,6 +143,9 @@
 /* A supply whose loads answer it with this share of what holds it needs to be asked
  * again and again. */
 #define TOUCHY 0.1
+/* How far a supply gives way is found out again when something around it has moved by this much, V:
+ * a transistor in front of it may have switched, and a diode halves its resistance within 18 mV. */
+#define ELSEWHERE 10e-3
 /* The others hear of a supply on the move a little before it is this share of the band behind
  * what they are told next. */
 #define LEAD 0.9
@@ -491,6 +494,12 @@ static int sags(void) {
     return nh_design.taps * nh_design.cluster[0].nodes;
 }
 
+/* What the supply cluster knows of, copies of others included. */
+static int probed_positions(void) {
+    const nh_cluster_def *d = &nh_design.cluster[0];
+    return d->nodes + d->coils + d->rails;
+}
+
 /* Leaves of the tree of due times: the supply cluster, the taps, and then all others. */
 static int leaves(void) {
     int n = 1;
@@ -560,6 +569,7 @@ static int queue_length(void) {
     X(path, path, PATHS *nh_design.pins)                                                                               \
     X(piece_state, piece, nh_design.positions)                                                                         \
     X(double, sag, sags()) /* V by which each node of the supply cluster falls for each A more at a tap */             \
+    X(double, probed_at, probed_positions())   /* V where all of this cluster was when that was found out */           \
     X(double, lie, nh_design.cluster[0].nodes) /* V where these would come to rest with tap_state.assumed */           \
     X(tap_state, tap, nh_design.taps)                                                                                  \
     X(pin_state, pin, nh_design.pins)                                                                                  \
@@ -5705,8 +5715,18 @@ static bool probe(nh_circuit *c) {
         }
         q->give = worst / more;
     }
+    for (int p = 0; p < probed_positions(); p++)
+        probed_at_of(c)[p] = x_of(c)[d->at + p];
     c->probed = true;
     return true;
+}
+
+/* That is known for where they are now. */
+static bool is_probed(nh_circuit *c) {
+    const double *x = x_of(c) + nh_design.cluster[0].at;
+    for (int p = 0; c->probed && p < probed_positions(); p++)
+        c->probed = fabs(x[p] - probed_at_of(c)[p]) <= ELSEWHERE;
+    return c->probed || probe(c);
 }
 
 /* Whether everybody else answers the voltage of a supply so strongly that it does not
@@ -5873,7 +5893,7 @@ static bool rests_on(nh_circuit *c) {
     int n = nh_design.taps;
     double amps[n + 1], low[n + 1], high[n + 1], leak[n + 1];
     bool inside = true, lasting = false;
-    if (!c->eased || s->moving || s->driven || s->order == 0 || !is_plain(c) || is_touchy(c))
+    if (!c->eased || s->moving || s->driven || s->order == 0 || !is_plain(c) || !is_probed(c) || is_touchy(c))
         return false;
     for (int i = 0; i < n; i++) {
         const tap_state *q = &tap_of(c)[i];
@@ -5923,7 +5943,7 @@ static bool starts_calm(nh_circuit *c) {
     const nh_cluster_def *d = &nh_design.cluster[0];
     int n = nh_design.taps;
     double amps[n + 1], low[n + 1], high[n + 1];
-    if (!is_plain(c) || (!c->probed && !probe(c)) || is_touchy(c))
+    if (!is_plain(c) || !is_probed(c) || is_touchy(c))
         return false;
     for (int i = 0; i < n; i++) {
         const tap_state *q = &tap_of(c)[i];
@@ -5959,7 +5979,7 @@ static bool settles(nh_circuit *c) {
         q->high = r.high;
         little &= due_soon(q) <= SOON * q->limit && fabs(q->owed) <= SOON / 2 * q->limit;
     }
-    if (!little || s->moving || s->driven || s->order == 0 || !is_plain(c) || (!c->probed && !probe(c)) || is_touchy(c))
+    if (!little || s->moving || s->driven || s->order == 0 || !is_plain(c) || !is_probed(c) || is_touchy(c))
         return false;
     if (!open_windows(c, amps, low, high) || !lie_down(c, shown))
         return false;

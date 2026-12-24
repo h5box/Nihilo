@@ -860,6 +860,48 @@ fn a_supply_at_rest_gets_a_load() {
     }
 }
 
+/// Behind a transistor that is still off a supply gives way at once, behind one that is on it hardly
+/// does. What was found out at rest before the switch must not be believed after it.
+#[test]
+fn a_supply_at_rest_behind_a_switch() {
+    let mut b = Bench::new();
+    b.supply("VIN", 12.0);
+    b.supply("RAIL", 12.0);
+    b.source("host", "VIN", 12.0, 0.05);
+    b.supply("V3V3", 3.3);
+    b.source("logic", "V3V3", 3.3, 0.05);
+    b.resistor("off", "G", "VIN", 10e3);
+    b.resistor("on", "G", "D", 1e3);
+    b.element("qon", Nmos, &["D", "K", "GND"], &[("vto", 1.7), ("kp", 0.8), ("cgs", 42.5e-12)]);
+    b.capacitor("cg", "G", "RAIL", 100e-9);
+    b.element("q", Pmos, &["RAIL", "G", "VIN"], &[("vto", 2.766), ("kp", 73.6), ("rds", 4.31e-3), ("cgs", 2.43e-9)]);
+    b.resistor("empty", "RAIL", "GND", 4.7e3);
+    let pins = [(pin("VDD", PinKind::PowerIn), Some("RAIL")), (pin("GND", PinKind::Ground), Some("GND"))];
+    b.chip("u", Some("VDD"), 4.0, 3.5, &pins);
+    let pins =
+        [(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("GND", PinKind::Ground), Some("GND")), (io("P1", PinKind::Output), Some("K"))];
+    b.chip("mcu", Some("VDD"), 2.5, 2.4, &pins);
+    let d = Device::of(&b);
+    let (vcc, net) = (d.pin("u.VDD"), d.net("RAIL"));
+    let mut s = Script::default();
+    s.at(1e-6, Change::Drive(d.pin("mcu.P1"), Out::Low)).at(50e-3, Change::Drive(d.pin("mcu.P1"), Out::High));
+    let amps = |i: usize| 35e-3 + 0.1e-3 * (i * 7 % 11) as f64;
+    let mut questions = String::new();
+    for i in 0..200 {
+        let t = 60e-3 + i as f64 * 1e-3;
+        s.at(t, Change::Load(vcc, amps(i)));
+        questions += &format!("{} volts {net}\n", ps(t + 0.9e-3));
+    }
+    for fidelity in BOTH {
+        let run = d.run(&format!("{}{questions}{} end\n", s.text(), ps(300e-3)), &[fidelity]);
+        assert_eq!(run.volts().len(), 200);
+        for (i, (t, v)) in run.volts().into_iter().enumerate() {
+            // The source and some milliohms of the transistor.
+            near(&format!("{fidelity} at {t}"), v[0], 12.0 - 0.055 * (amps(i) + 12.0 / 4.7e3 + 12.0 / 11e3), 2e-3);
+        }
+    }
+}
+
 /// A supply on which a load comes and goes from the start never stands still. If that moves it
 /// by less than the band it rests nevertheless, and what the load does costs next to nothing.
 #[test]
