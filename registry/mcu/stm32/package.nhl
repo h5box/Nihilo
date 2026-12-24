@@ -215,6 +215,9 @@ part Stm32g431cb {
         isa cortex-m4
         flash 128KiB at 0x08000000
         ram 32KiB at 0x20000000
+        // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
+        window 10KiB at 0x10000000 of 0x20005800
+        window 128KiB at 0x0 of 0x08000000
         startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_uart.c" "fw/hal_spi.c" "fw/hal_can.c"
         linker-script "fw/g431xb.ld"
         include "fw"

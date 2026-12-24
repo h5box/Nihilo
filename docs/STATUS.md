@@ -151,7 +151,7 @@ DMA, all timers but LPTIM1, ADC1 and ADC2, the serial ports, SPI and FDCAN1, wri
 device with one of the other two does not simulate its firmware. Most drivers are tested against the
 models in another way still: compiled for the computer that tests them, their accesses to registers
 reach the model. That shows whether they do what `hal.h` promises, not how long they take. In
-`registry/mcu/stm32/test` the real instructions convert, put out pulses, keep time and drive a
+`registry/mcu/stm32/test` the real instructions convert, put out pulses, keep time, talk and drive a
 bridge. Firmware that erases or programs its flash, as `hal_store.h` does, stops with a message: the
 translated program cannot change its image yet.
 
