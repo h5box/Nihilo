@@ -82,7 +82,11 @@ int main(int count, char **names) {
 fn built(host: Host, test: &str) -> Option<PathBuf> {
     let cache = std::env::temp_dir().join(format!("nihilo-host-{test}-{}", std::process::id()));
     let cc = Cc::new(&cache).unwrap();
-    if host != Host::here() && !Command::new("lld-link").arg("--version").output().is_ok_and(|o| o.status.success()) {
+    // The one that belongs to clang, which need not be on the path.
+    let clang = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
+    let linker = Command::new(&clang).arg("-print-prog-name=lld-link").output().unwrap();
+    let linker = String::from_utf8(linker.stdout).unwrap();
+    if host != Host::here() && !Command::new(linker.trim()).arg("--version").output().is_ok_and(|o| o.status.success()) {
         eprintln!("lld-link is not installed, nothing was tested");
         return None;
     }

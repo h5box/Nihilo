@@ -7,3 +7,4 @@ IrReceiver,operating,VS,2V,5.5V,3
 IrReceiver,max,OUT,,5mA,2
 IrReceiver,ambient,,-25C,85C,2
 IrReceiver,junction,,,100C,2
+IrReceiver,watts,,,10mW,2
