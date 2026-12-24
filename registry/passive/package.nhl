@@ -22,7 +22,7 @@ part Res {
     body 1.6mm x 0.8mm x 0.55mm color "#1c1c20"
 }
 
-// For pulses and low values. `Res` stands 100 mW.
+// For pulses and low values. `Res` stands 100 mW and 75 V.
 part PowerRes {
     class resistor
     brief "Thick-film chip resistor, 1 %, 250 mW or 1 W"
@@ -36,7 +36,7 @@ part PowerRes {
     pin 2 B passive
     through A B
     model { resistor r A B ohms value }
-    rating { watts bears; ambient -55C..155C }
+    rating { watts bears; volts 200V; ambient -55C..155C }
     source { cpl 0deg }
 
     footprint "1206" {

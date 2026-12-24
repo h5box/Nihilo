@@ -297,6 +297,16 @@ fn level_shifter_appears_between_domains() {
     // At 3.3 V the strip would not need one.
     let d = design(&device(&format!("{MCU} s: Strip\nV3 -- s.VDD\nGND -- s.VSS\nmcu.out(data) -- s.DIN")));
     assert!(d.part_by_path("s.shift_din").is_none());
+    // One that dies of the 12 V is no help: `check` says that the level is too low.
+    let d = design(&device(&format!("{MCU} net V12 12V\ns: Driver\nV12 -- s.VDD\nGND -- s.VSS\nmcu.out(data) -- s.IN")));
+    assert!(d.part_by_path("s.shift_in").is_none());
+}
+
+#[test]
+fn a_capacitor_with_the_rating_of_the_datasheet() {
+    let d = design(&device("net V24 24V\np: Pump\nV24 -- p.VM\nGND -- p.VSS"));
+    let c = &d.parts[d.part_by_path("p.c_vcp").expect("added")];
+    assert_eq!(c.params["volts"].value, 16.0);
 }
 
 #[test]

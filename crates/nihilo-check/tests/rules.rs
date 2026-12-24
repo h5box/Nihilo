@@ -440,6 +440,12 @@ fn parts_the_wrong_way_round() {
     assert_eq!(found("g.Y -- r: Watt(1k) -- d: Glow -- V3"), ["C026?"]);
     assert_eq!(found("VIN -- z: Clamp -- GND"), [""; 0]);
     assert_eq!(found("GND -- z: Clamp -- VIN"), ["C020"]);
+    // Clamps a surge on 5 V, and conducts for ever where there are 6 V or may be.
+    assert_eq!(found("VIN -- z: Surge -- GND"), [""; 0]);
+    assert_eq!(
+        found(&format!("{HELD}\nnet V6 6V\nj2: Jack\nj2.P -- V6\nj2.N -- GND\nboard {{ place j2 edge right }}\nV6 -- z: Surge -- GND")),
+        ["C020"]
+    );
     // A Zener conducts for a living, 5 mA here, but not 136 mA. A rectifier does not.
     assert_eq!(found("V3 -- z: Zener -- GND"), [""; 0]);
     assert_eq!(found("VIN -- z: Zener -- GND"), ["C020"]);
@@ -538,6 +544,10 @@ fn regulator() {
     assert_eq!(severity(&changed("supply-current 100mA", "supply-current 400mA")), ["C025?"]);
     assert_eq!(severity(&changed("supply-current 100mA", "supply-current 700mA")), ["C024?", "C025?"]);
     assert_eq!(severity(&changed("VIN 5V", "VIN 3.32V")), ["C024?"]);
+    // The gate does not say what it draws, so that is no more than something to look at.
+    let found = check(&changed("supply-current 100mA", "supply-current 400mA"));
+    assert_eq!(found.0[0].severity, nihilo_ir::Severity::Note);
+    assert!(found.0[0].help.as_ref().is_some_and(|h| h.starts_with("g may take")), "{:?}", found.0[0].help);
     let low = check(&changed("VIN 5V", "VIN 3.2V"));
     assert_eq!(low.0.len(), 1);
     assert!(low.0[0].message.ends_with("cannot make 3.3V from 3.2V: it needs more than it makes"), "{}", low.0[0].message);
@@ -897,4 +907,96 @@ fn a_board_that_nothing_holds() {
     assert_eq!(board(two, ""), [nihilo_ir::Severity::Note]);
     assert!(board(two, "screws \"M3\" inset 4mm").is_empty());
     assert!(board("a: Jack\na.P -- V\na.N -- GND", "").is_empty());
+}
+
+/// Only what hangs on its output goes through a regulator, whatever a motor takes in front of it.
+#[test]
+fn what_is_behind_a_regulator() {
+    let taker = |part: &str| format!("x: {part}\nx.VCC -- V3\nx.GND -- GND");
+    let device = |extra: &str| {
+        let base = BASE.replace("supply-current 100mA", "supply-current 1.5A");
+        let base = base.replace("g: Gate\n", "").lines().filter(|l| !l.trim_start().starts_with("g.")).collect::<Vec<_>>().join("\n");
+        check(&format!("use checked\ndevice T {{ {base}\n{extra}\n}}")).0
+    };
+    assert_eq!(device(&taker("Thrifty")), []);
+    let hungry = device(&taker("Hungry"));
+    let told: Vec<_> = hungry.iter().map(|d| (d.code.as_str(), d.severity)).collect();
+    assert_eq!(told, [("C025", nihilo_ir::Severity::Warning)], "{hungry:?}");
+    assert!(hungry[0].message.contains("400mA"), "{}", hungry[0].message);
+    // 20 mA of a resistor and those of a part behind a small resistor count, too.
+    let sum = device(&format!("{}\nnet VX 3.3V\nV3 -- s: Watt(10ohm) -- VX\ny: Hungry\ny.VCC -- VX\ny.GND -- GND", taker("Hungry")));
+    assert!(sum.iter().any(|d| d.code == "C024" && d.message.contains("800mA")), "{sum:?}");
+}
+
+#[test]
+fn switches_and_chargers_are_no_regulators() {
+    let found = |extra: &str| severity(&format!("use checked\ndevice T {{ {BASE}\n{extra}\n}}"));
+    let wired = |part: &str, out: &str, net: &str| {
+        format!("net VO {net}\np: {part}\np.IN -- VIN\np.GND -- GND\np.{out} -- VO\nx: Thrifty\nx.VCC -- VO\nx.GND -- GND")
+    };
+    assert_eq!(found(&wired("Pass", "OUT", "5V")), [""; 0]);
+    assert_eq!(found(&wired("Charger", "BAT", "3.7V")), [""; 0]);
+    // A cell of lithium iron phosphate would be charged to 4.2 V: that it is lower than what the
+    // charger makes in the end is all that the netlist says.
+    assert_eq!(found(&wired("Charger", "BAT", "4.8V")), ["C024"]);
+}
+
+#[test]
+fn a_bridged_regulator_feeds_nobody() {
+    let found = |wires: &str| with(&format!("b: Bridged\nb.GND -- GND\n{wires}"));
+    assert_eq!(found("b.VDD -- V3\nb.V3 -- V3"), [""; 0]);
+    assert_eq!(found("b.VDD -- VIN\nb.V3 -- V3"), ["C016"]);
+}
+
+#[test]
+fn a_sensor_behind_a_filter() {
+    let found = |part: &str, ohms: &str| with(&format!("net VT 3.3V\nV3 -- r: Watt({ohms}) -- VT\nx: {part}\nx.VCC -- VT\nx.GND -- GND"));
+    assert_eq!(found("Thrifty", "330ohm"), [""; 0]);
+    assert_eq!(found("Thrifty", "10k"), ["C006"]);
+    assert_eq!(found("Frail", "330ohm"), ["C006"]);
+}
+
+#[test]
+fn a_ground_pin_on_a_supply() {
+    assert_eq!(with("x: Thrifty\nx.VCC -- V3\nx.GND -- V3"), ["C001"]);
+}
+
+/// A diode keeps nothing from the computer when it stands on the other way.
+#[test]
+fn a_battery_beside_a_socket() {
+    let found = |wires: &str| {
+        let base = BASE.replace("j: Jack\n", "").lines().filter(|l| !l.trim_start().starts_with("j.")).collect::<Vec<_>>().join("\n");
+        let base = base.replace("place j edge left", "place s edge top");
+        let parts = "s: Socket\ns.GND -- GND\nnet VB 5V\nboost: Charger\nboost.IN -- VX\nboost.GND -- GND\nboost.BAT -- VB\nnet VX 5V\nj: Jack\nj.P -- VX\nj.N -- GND\nboard { place j edge left }";
+        let source = format!("use checked\ndevice T {{ {base}\n{parts}\n{wires}\n}}").replace("4.242V", "6V");
+        check(&source).0.into_iter().filter(|d| d.code == "C016").map(|d| d.message).collect::<Vec<_>>()
+    };
+    let told = found("s.VBUS -- VIN\nVB -- d: Rectifier -- VIN");
+    assert_eq!(told, ["boost feeds VIN through d, and with it the computer at s"]);
+    // One for each of them.
+    assert_eq!(found("net VU 5V\ns.VBUS -- VU\nVU -- e: Rectifier -- VIN\nVB -- d: Rectifier -- VIN"), [""; 0]);
+}
+
+/// The two transistors of a half bridge are never on at once.
+#[test]
+fn a_shunt_under_a_half_bridge() {
+    let found = |phase: &str, rest: &str| {
+        let bridge = format!(
+            "{phase}\nhi: Low\nlo: Low\nhi.D -- VIN\nhi.S -- PH\nlo.D -- PH\nlo.S -- r: Watt(1ohm) -- GND\nhi.G -- g.Y\nlo.G -- g.Y\n{rest}"
+        );
+        let all = severity(&format!("use checked\ndevice T {{ {BASE}\n{bridge}\n}}"));
+        all.into_iter().filter(|c| c.starts_with("C022")).collect::<Vec<_>>()
+    };
+    assert_eq!(found("net PH", ""), [""; 0]);
+    let said = check(&format!(
+        "use checked\ndevice T {{ {BASE}\nnet SH amps 1A\nlo: Low\nVIN -- w: Watt(10k) -- lo.D\nlo.G -- g.Y\nlo.S -- SH -- r: Watt(1ohm) -- GND\n}}"
+    ));
+    assert!(said.0.iter().any(|d| d.code == "C022" && d.message.contains("with the 1A of its net")), "{said:?}");
+}
+
+#[test]
+fn a_diode_across_the_supply() {
+    let d = check(&format!("use checked\ndevice T {{ {BASE}\nVIN -- d: Rectifier -- GND\n}}"));
+    let told: Vec<_> = d.0.iter().map(|d| (d.code.as_str(), d.help.clone().unwrap_or_default())).collect();
+    assert_eq!(told, [("C020", "turn it around: its anode is on VIN, its cathode on GND".to_string())]);
 }

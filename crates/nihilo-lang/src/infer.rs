@@ -166,7 +166,7 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
     for part in 0..written {
         let def = e.parts[part].template.def.clone();
         for need in &def.needs {
-            let Need::Decoupling { pin, to, farads, within_mm, .. } = *need else { continue };
+            let Need::Decoupling { pin, to, farads, within_mm, volts, .. } = *need else { continue };
             let net = g.of_pin(e, part, pin);
             if net.is_none() && def.pins[pin].kind == PinKind::PowerIn {
                 continue; // `check` reports the missing supply.
@@ -203,7 +203,11 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
             let path = free(e, format!("{owner}.c_{}", name.to_lowercase()));
             let supply = e.pin_terminal(part, pin);
             let end = to.map_or_else(|| terminal_on(&g, other.unwrap_or(ground)), |to| e.pin_terminal(part, to));
-            add_passive(e, cap, path.clone(), farads, (supply, end), (part, Some(pin), within_mm), "I001");
+            let rated = cap.params.iter().any(|p| p.name == "volts" && p.unit == Some(Unit::Volt));
+            let c = add_passive(e, cap, path.clone(), farads, (supply, end), (part, Some(pin), within_mm), "I001");
+            if let (Some(v), true) = (volts, rated) {
+                e.parts[c].given.insert("volts".into(), ParamValue::Num(Quantity::new(v, Unit::Volt)));
+            }
             let mut why = format!("{} asks for it within {within_mm}mm of the pin", def.name);
             let anywhere = |c: &&usize| !e.parts[**c].hints.iter().any(|h| matches!(h, PlacementHint::Near { .. }));
             if let Some(c) = candidates.iter().find(anywhere) {
@@ -524,6 +528,15 @@ fn level_shift(e: &mut Elab, notes: &mut Vec<Diag>) {
                 continue;
             }
             let Some(shifter) = part_type(e, &LEVEL_SHIFT) else { return };
+            // Between 3.3 V and a chip on 12 V it would be the first to die. What is wrong with
+            // the level then is for the checks to say.
+            let bears = |name: &str, volts: f64| {
+                let pin = shifter.def.pin(name).map(|i| &shifter.def.pins[i]);
+                pin.is_some_and(|x| x.operating.or(x.absolute).is_none_or(|r| volts <= r.max))
+            };
+            if !bears("VCC", volts) || !bears("A", high) {
+                continue;
+            }
             let owner = e.parts[part].path.clone();
             let path = free(e, format!("{owner}.shift_{}", p.name.to_lowercase()));
             let at = here(e, part);

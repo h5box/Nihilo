@@ -288,7 +288,8 @@ The factory needs to touch supplies, the programming pin and the serial port. Sa
 ### C001 - A pin is left open that must not be, or wired that must not be
 
 A part without supply or ground does nothing; some pins must be tied to work at all;
-some must stay free because the maker uses them.
+some must stay free because the maker uses them. A ground pin belongs on ground and not on a
+supply.
 
 ### C002 - A net or part leads nowhere
 
@@ -317,7 +318,8 @@ Declare the net: `net V3V3 3.3V`.
 
 Something hangs on a supply that has no source: no regulator output, no connector, no
 path from another supply. Usually the port of a module was never wired, as in
-`buzzer.vcc -- V3V3`.
+`buzzer.vcc -- V3V3`. A resistor above 100 ohm is a signal path, unless everything behind it says
+with `draws` how little it takes and no more than a tenth of the voltage is lost.
 
 ## Static laws: signals
 
@@ -384,7 +386,9 @@ pump does not get to its voltage in time.
 
 Two regulators, or two USB sockets, deliver into one net. The stronger one drives its
 current into the other: two computers feed each other through their cables. Join them
-through diodes or a switch, or use only one.
+through diodes or a switch, or use only one. A battery that comes in through a diode still feeds the
+computer behind a USB socket that has none of its own. A regulator inside a chip whose output is wired
+to the supply of the same chip feeds nobody.
 
 ### C017 - A text names another net
 
@@ -412,7 +416,8 @@ else, and open, is not.
 ### C020 - Too much for a diode or LED
 
 The current through it exceeds its rating, or a clamp conducts permanently: it breaks down
-at this voltage, or stands the wrong way round. Choose a larger series resistor or another
+at this voltage, or stands the wrong way round. A surge clamp may not be on a net above the voltage
+up to which it does nothing. Choose a larger series resistor or another
 diode. A Zener may conduct as long as the voltage of its net drives no more through it than its
 rating allows.
 
@@ -426,7 +431,8 @@ Switch the load with a transistor.
 It would run hotter than its rating allows: take a larger resistance or package. Or it carries
 more current than it is made for. A fuse belongs in series with what it protects. As a
 warning: a resistor in series with a switch or a transistor gets too hot if that stays on;
-short pulses may be fine. Or the fuse at the entry of the supply is smaller than
+short pulses may be fine. Two transistors in the same path, as in a half bridge, are not taken to be on at
+once: write how much the net of a shunt carries, `net SH amps 10A`, and that is what it is judged by. Or the fuse at the entry of the supply is smaller than
 `limits { supply-current .. }`, so it could blow while the device keeps its promise.
 
 ### C023 - Too much voltage for a capacitor
@@ -437,13 +443,15 @@ capacitance; above the rating they fail short. Ask for more: `Cap(10uF, volts: 2
 ### C024 - The regulator cannot do this
 
 Its input is too low for the output, or its output does not match the declared net. A
-warning means that it could not carry all of `limits { supply-current .. }`; whether all of
-it goes this way, only `nihilo sim` can tell. Once every scenario has passed there, the
+warning means that it could not carry what hangs on its output: what the supply pins there `draws`, the
+resistors, or what the net is said to carry (`net V3V3 3.3V amps 200mA`), and never more than
+`limits { supply-current .. }`. Where a part does not say what it draws it is a note that names the part and counts
+all of the supply current; what really flows, only `nihilo sim` can tell. Once every scenario has passed there, the
 warning is gone.
 
 ### C025 - The regulator may get too hot
 
-The heat is (input - output) x current, here with all of `limits { supply-current .. }`.
+The heat is (input - output) x current, here with the current that C024 describes.
 Lower one of them, or take a package with a better path into the board. The estimate uses
 the thermal resistance of the datasheet; `nihilo sim` knows the real current and `nihilo
 fab` the real board. `view` and `fab` tell with P001 where the chip really gets too warm, and
