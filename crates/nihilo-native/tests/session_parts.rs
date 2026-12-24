@@ -385,6 +385,39 @@ scenario runs for 20ms { at 0ms set s.volts 3.3V }
     println!("{}", both[0]);
 }
 
+/// A Zener diode of 12 V holds 12 V and a little more. That is no overload, too much current through it is one.
+#[test]
+fn a_zener_diode_that_does_its_work() {
+    let source = "use diode/zener, passive, world/bench-supply
+device Holds {
+    net V 24V
+    net MID
+    net GND ground
+    V -- r: Res(OHMS) -- MID
+    MID -- z: Zener(12V) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+}
+scenario runs for 20ms { at 0ms set s.volts 24V }
+";
+    let found = |ohms: &str| {
+        let p = fake::project(&source.replace("OHMS", ohms));
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        let peak = r.nodes[0].parts[d.part_by_path("z").unwrap()].peak_volts;
+        assert!(peak > 12.0, "{peak}");
+        findings(&d, &[r]).0.into_iter().filter(|x| x.message.starts_with("z: ")).map(|x| x.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found("1k"), [""; 0]);
+    let more = found("220");
+    assert!(more.iter().any(|m| m.starts_with("z: average current")) && !more.iter().any(|m| m.contains("voltage")), "{more:?}");
+}
+
 /// The stop of a panel cuts the wire that holds the gate up, and nothing pulls it down: the heater stays on.
 #[test]
 fn a_gate_that_is_let_go() {
