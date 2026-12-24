@@ -206,8 +206,6 @@ static void enter_flash(nh_part *p, chip *c) {
 }
 
 static void start_due(nh_part *p, chip *c) {
-    if (c->port.held)
-        return; /* when the computer lets go there is another reset */
     if (c->boot == ROM_BEGINS) {
         /* TRM 7.1: only a chip reset reads the strapping pins. DS table 3-2 wants them to hold
          * their level for 3 ms after EN has risen, so they are read at the end of that. */

@@ -7,8 +7,17 @@ use serde_json::{Value, json};
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::sync::{PoisonError, RwLock, RwLockReadGuard};
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+
+/// Held by all who may share the cores, and by nobody while a program outside waits for an answer
+/// by the clock on the wall.
+static CORES: RwLock<()> = RwLock::new(());
+
+fn shared() -> RwLockReadGuard<'static, ()> {
+    CORES.read().unwrap_or_else(PoisonError::into_inner)
+}
 
 fn copy(from: &Path, to: &Path) {
     std::fs::create_dir_all(to).unwrap();
@@ -36,6 +45,7 @@ fn arm(name: &str) -> Dir {
 /// Whatever is done to it: blocked, cut off, turned round, too little, too much, a short circuit.
 #[test]
 fn keeps_what_it_promises() {
+    let _cores = shared();
     let dir = arm("arm-promises");
     let v = nihilo(&dir.0, &["sim"]);
     assert_eq!(v["ok"], true, "{v:#}");
@@ -56,6 +66,7 @@ fn the_hub_moves_six_and_stops_them() {
 /// servos fight each other, and no board helps their levels.
 #[test]
 fn two_servos_with_one_number() {
+    let _cores = shared();
     let dir = arm("arm-twins");
     let path = dir.0.join("hw/main.nhl");
     let source = std::fs::read_to_string(&path).unwrap();
@@ -100,6 +111,7 @@ fn lerobot(what: &str) {
         println!("skipped: no Python with lerobot (set NIHILO_LEROBOT, see tools/lerobot.txt)");
         return;
     }
+    let _alone = CORES.write().unwrap_or_else(PoisonError::into_inner);
     let dir = arm(&format!("arm-lerobot-{what}"));
     let script = Path::new(ROOT).join("crates/nihilo/tests/arm_lerobot.py");
     let out = Command::new(python).arg(script).arg(what).arg(env!("CARGO_BIN_EXE_nihilo")).arg(&dir.0).output().unwrap();
@@ -127,6 +139,7 @@ fn moves_as_in_mujoco() {
         println!("not compared: `{python}` has no mujoco (NIHILO_PYTHON names another interpreter)");
         return;
     }
+    let _cores = shared();
     let dir = arm("arm-mujoco");
     let v = nihilo(&dir.0, &["sim", "path"]);
     assert_eq!(v["ok"], true, "{v:#}");

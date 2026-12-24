@@ -1,5 +1,5 @@
 package "1.0.0"
-brief "Wireless network, and a computer in it that waits for a TCP connection"
+brief "Wireless network, and in it a computer that waits for a TCP connection and a broker of MQTT"
 
 part Wlan {
     class harness
@@ -22,4 +22,18 @@ part WlanServer {
     stimulus connected 1 0..1 "its program runs; without it a connection ends and new ones are refused"
     stimulus delay 5ms 1ms..200ms "from what it hears or is told to its answer"
     behavior "server.c" { symbol server }
+}
+
+// It takes any client without a password; one that calls itself `espressif` has to know `123456789`, as in the examples
+// that Espressif has published.
+part MqttBroker {
+    class harness
+    brief "Broker of MQTT 3.1.1; hears every topic, and publishes a line `topic text` that is typed"
+    param network number 1
+    param host number 102       // 192.168.3.102
+    param port number 1883
+    stimulus connected 1 0..1 "it runs; without it all connections end and new ones are refused"
+    stimulus frozen 0 0..1 "it still has its connections, but says nothing any more"
+    stimulus delay 5ms 1ms..200ms "from what it hears or is told to its answer"
+    behavior "broker.c" { symbol broker }
 }

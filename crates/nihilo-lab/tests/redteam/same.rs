@@ -2,7 +2,8 @@
 
 use crate::devices::{Case, HEALTHY, attack, tell};
 use nihilo_ir::{RedteamReport, Verdict};
-use nihilo_lab::{RedteamOptions, Watch, redteam};
+use nihilo_lab::kept::Kept;
+use nihilo_lab::{RedteamOptions, Watch, redteam, redteam_kept};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -69,6 +70,37 @@ fn alone_or_among_others() {
         r.attacks[0].waves.clear();
         assert_eq!(&r.attacks[0], a, "{}\n{}", tell(&[a]), tell(&[&r.attacks[0]]));
     }
+}
+
+/// After an interruption and with a line more in the source nothing is done again, and the
+/// findings point to where the parts stand now.
+#[test]
+fn nobody_waits_for_an_attack_twice() {
+    const MOVED: Case =
+        Case { changes: &[("link.P3 -- trx: Smf5v0a -- GND", ""), ("device Healthy {", "// A line more.\n\ndevice Healthy {")], ..WEAK };
+    let kind = format!("attacks-{}", std::process::id());
+    let mut stored = Vec::new();
+    let mut on = |case: &Case, only: &[&str]| {
+        let (p, d) = case.compile();
+        let options = RedteamOptions { seed: 1, only: only.iter().map(|s| s.to_string()).collect() };
+        let mut w = Watch { progress: &mut |_| {}, cancel: &AtomicBool::new(false) };
+        let r = redteam_kept(&p, &d, &options, &Kept::new(&p, &kind), &mut w).unwrap();
+        let cache = std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), Into::into).join(&kind);
+        let program = std::fs::read_dir(&cache).unwrap().next().unwrap().unwrap().path();
+        stored.push(std::fs::read_dir(program).unwrap().count());
+        (r, cache)
+    };
+    let (first, _) = on(&WEAK, &SOME[4..]);
+    let (moved, cache) = on(&MOVED, &SOME);
+    std::fs::remove_dir_all(cache).unwrap();
+    assert_eq!(stored, [SOME.len() - 4, SOME.len()]);
+    let places = |r: &RedteamReport| {
+        let findings = r.attacks.iter().filter(|a| first.attacks.iter().any(|f| f.name == a.name)).flat_map(|a| a.findings.clone());
+        findings.filter_map(|f| f.span).map(|s| s.line).collect::<Vec<_>>()
+    };
+    assert!(!places(&first).is_empty());
+    assert_eq!(places(&moved), places(&first).iter().map(|line| line + 2).collect::<Vec<_>>());
+    assert_eq!(text(moved), text(MOVED.attacked(&SOME)));
 }
 
 /// Another seed means other random moments, and the same names.

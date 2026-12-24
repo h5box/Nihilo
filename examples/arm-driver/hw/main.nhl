@@ -381,7 +381,9 @@ scenario all-blocked for 4s {
 scenario wire-cut for 3s {
     at 0s set supply.volts 12V
     at 1s set pc.go 1
-    at 1507ms set wire.closed 0 // while nobody talks: a cut within an edge says nothing about the board
+    // While nobody talks: a cut within an edge says nothing about the board. What the loose end picks up from the
+    // chip behind it stays above the threshold from then on; that is chance, not a promise.
+    at 1550ms set wire.closed 0
     expect pc "board holding: servo 3 answers no more" by 2500ms
 }
 

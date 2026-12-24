@@ -1,0 +1,13 @@
+package "1.0.0"
+part Station {
+    class switch
+    brief "A mushroom button and a key switch in one housing"
+    pin 1 A passive
+    pin 2 B passive
+    pin 3 C passive
+    pin 4 D passive
+    stimulus pressed 0 0..1 "the button"
+    stimulus locked 0 0..1 "the key"
+    model { switch button A B closed 1; switch key C D closed 1 }
+    footprint "F" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm }
+}

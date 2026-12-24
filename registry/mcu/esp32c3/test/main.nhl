@@ -7,6 +7,7 @@ use diode/esd5z5v0
 use led/indicator
 use sensor/sht40
 use switch/ts1187a
+use transistor/mosfet
 use power/usb-c-3v3
 use world/terminal
 use world/usb-host
@@ -64,7 +65,12 @@ device Esp32c3Test {
     bus.P1 -- GND
     // What is out there only pulls down, so it does not feed a board that is off through the wire.
     bus.P2 -- donly: Diode4148 -- bus.P4
-    mcu.half(wire) -- rbus: Res(100ohm) -- bus.P2
+    // The transistor passes on what either side pulls down, and keeps 5 V outside: no pin of this chip bears them.
+    qbus: Bss138
+    mcu.half(wire) -- rbus: Res(220ohm) -- qbus.S
+    qbus.G -- V3V3
+    qbus.D -- bus.P2
+    mcu.half(wire) -- rown: Res(10k) -- V3V3
     V3V3 -- rrest: Res(2.2k) -- bus.P2
     mcu.out(direction) -- rdir: Res(1k) -- bus.P3
     bus.P2 -- dbus: Esd5z5v0 -- GND
