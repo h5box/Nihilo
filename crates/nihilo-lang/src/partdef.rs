@@ -1079,7 +1079,8 @@ fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
 /// What `near` means when nothing else is said.
 pub const NEAR_MM: f64 = 3.0;
 
-const RATING_WORDS: &[&str] = &["watts", "volts", "amps", "peak-amps", "theta-ja", "junction", "ambient", "esd-hbm", "esd-contact"];
+const RATING_WORDS: &[&str] =
+    &["watts", "volts", "amps", "peak-amps", "theta-ja", "theta-jb", "junction", "ambient", "esd-hbm", "esd-contact"];
 
 fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
     let mut a = Args::new(n);
@@ -1089,6 +1090,7 @@ fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
         "amps" => r.amps = Some(a.positive(Unit::Ampere)?),
         "peak-amps" => r.peak_amps = Some(a.positive(Unit::Ampere)?),
         "theta-ja" => r.theta_ja = Some(a.positive(Unit::CelsiusPerWatt)?),
+        "theta-jb" => r.theta_jb = Some(a.positive(Unit::CelsiusPerWatt)?),
         "junction" => r.junction_c = Some(a.range(Unit::Celsius)?),
         "ambient" => r.ambient_c = Some(a.range(Unit::Celsius)?),
         "esd-hbm" => r.esd_hbm_volts = Some(a.positive(Unit::Volt)?),

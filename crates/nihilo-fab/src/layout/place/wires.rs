@@ -2,6 +2,7 @@
 //! make of them.
 
 use super::model::{Contact, Model, Net};
+use super::near::{Grid, Set};
 use super::room::Block;
 use nihilo_geom::Point;
 
@@ -29,6 +30,10 @@ pub struct Wiring<'m> {
     bounds: Vec<Block>,
     /// How often the wires of two nets cross.
     crossed: Vec<u32>,
+    /// For every net: those that it crosses, and how often in all.
+    crosses: Vec<(Set, u32)>,
+    /// Where the bounds are.
+    grid: Grid,
     /// For every end of every net the length of the wires that meet there.
     loads: Vec<f64>,
     trial: Trial,
@@ -55,6 +60,8 @@ struct Trial {
     /// Wires that are new, and those that are gone.
     fresh: Vec<Wire>,
     gone: Vec<Wire>,
+    /// Nets that may cross the one that is looked at.
+    near: Set,
 }
 
 impl<'m> Wiring<'m> {
@@ -73,8 +80,10 @@ impl<'m> Wiring<'m> {
             lengths: vec![0.0; count],
             bounds: vec![Block::default(); count],
             crossed: vec![0; count * count],
+            crosses: vec![(Set::new(count), 0); count],
+            grid: Grid::new(count, m.board.width, m.board.height),
             loads: vec![0.0; wires + count],
-            trial: Trial { touched: vec![false; count], saving: vec![0.0; count], ..Trial::default() },
+            trial: Trial { touched: vec![false; count], saving: vec![0.0; count], near: Set::new(count), ..Trial::default() },
         };
         // All nets are new.
         w.trial.nets = (0..count).collect();
@@ -122,10 +131,9 @@ impl<'m> Wiring<'m> {
         for n in &t.nets {
             t.saving[*n] = t.saving[*n].min(self.lengths[*n]);
             let row = &self.crossed[n * count..(n + 1) * count];
-            let all: u32 = row.iter().sum();
             // Two of these nets count half of their crossings each.
             let twice: u32 = t.nets.iter().map(|o| row[*o]).sum();
-            most += t.saving[*n] + CROSSING * (f64::from(all) - f64::from(twice) / 2.0);
+            most += t.saving[*n] + CROSSING * (f64::from(self.crosses[*n].1) - f64::from(twice) / 2.0);
         }
         most
     }
@@ -147,11 +155,11 @@ impl<'m> Wiring<'m> {
     /// where a contact of an item is.
     fn connect(&mut self, k: usize, at: &impl Fn(usize, usize) -> Contact) -> f64 {
         let t = &mut self.trial;
-        let ends = &self.nets[t.nets[k]].ends;
+        let Net { ends, weight } = &self.nets[t.nets[k]];
         t.ends.clear();
         t.ends.extend(ends.iter().map(|(item, contact)| at(*item, *contact)));
         let at = &t.ends;
-        let way = |i: usize, j: usize| if ends[i].0 == ends[j].0 { octile(at[i].at, at[j].at) } else { run(&at[i], &at[j]) };
+        let way = |i: usize, j: usize| weight * if ends[i].0 == ends[j].0 { octile(at[i].at, at[j].at) } else { run(&at[i], &at[j]) };
         // Prim's algorithm.
         t.rest.clear();
         t.rest.extend((1..ends.len()).map(|i| (i, f64::INFINITY, 0)));
@@ -204,7 +212,9 @@ impl<'m> Wiring<'m> {
         };
         let (fresh, gone) = (hull_of(&t.fresh), hull_of(&t.gone));
         let mut sum = 0;
-        for o in 0..count {
+        t.near.copy(&self.crosses[n].0);
+        self.grid.gather(&t.bounds[k], 0.0, &mut t.near);
+        for o in t.near.iter() {
             if t.touched[o] {
                 continue;
             }
@@ -233,7 +243,9 @@ impl<'m> Wiring<'m> {
             let own = &t.wires[t.first[k]..t.first[k + 1]];
             self.wires[self.first[*n]..self.first[n + 1]].copy_from_slice(own);
             self.lengths[*n] = t.lengths[k];
+            self.grid.put(*n, &self.bounds[*n], false);
             self.bounds[*n] = t.bounds[k];
+            self.grid.put(*n, &self.bounds[*n], true);
             let loads = &mut self.loads[self.first[*n] + n..self.first[n + 1] + n + 1];
             loads.fill(0.0);
             for w in own {
@@ -242,8 +254,13 @@ impl<'m> Wiring<'m> {
             }
         }
         for (at, c) in &t.crossed {
-            self.crossed[*at] = *c;
-            self.crossed[at % count * count + at / count] = *c;
+            let was = self.crossed[*at];
+            for (n, o) in [(at / count, at % count), (at % count, at / count)] {
+                self.crossed[n * count + o] = *c;
+                let (which, sum) = &mut self.crosses[n];
+                which.put(o, *c > 0);
+                *sum = *sum + c - was;
+            }
         }
     }
 
@@ -285,7 +302,12 @@ fn crossings(a: &[Wire], around_a: &Block, b: &[Wire], around_b: &Block) -> u32 
     if apart(around_a, around_b) {
         return 0;
     }
-    a.iter().map(|a| b.iter().filter(|b| cross(a, b)).count() as u32).sum()
+    let beside = |a: &&Wire| {
+        let (x, y) = ((a.from.0, a.to.0), (a.from.1, a.to.1));
+        let b = around_b;
+        x.0.max(x.1) < b.x0 || x.0.min(x.1) > b.x1 || y.0.max(y.1) < b.y0 || y.0.min(y.1) > b.y1
+    };
+    a.iter().filter(|a| !beside(a)).map(|a| b.iter().filter(|b| cross(a, b)).count() as u32).sum()
 }
 
 /// Whether two wires cross, not counting ends that touch the other.

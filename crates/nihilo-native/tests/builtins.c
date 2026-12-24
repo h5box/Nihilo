@@ -16,6 +16,11 @@
 #undef memset
 #undef memcmp
 #include "../fw/softfloat.c"
+#define sqrtf own_sqrtf
+#define fmaf own_fmaf
+#include "../fw/math.c"
+#undef sqrtf
+#undef fmaf
 
 static uint64_t state = 0x9e3779b97f4a7c15;
 static uint64_t dice(void) {
@@ -150,6 +155,12 @@ int main(int argc, char **argv) {
         SAME("ltsf", p, q, sign_of(__ltsf2(f, g)), order(f, g, 1));
         SAME("gesf", p, q, sign_of(__gesf2(f, g)), order(f, g, -1));
         SAME("unordsf", p, q, __unordsf2(f, g) != 0, f != f || g != g);
+        SAME("sqrtf", p, 0, bits_of_float(own_sqrtf(f)), bits_of_float(sqrtf(f)));
+        float h = as_float(pattern_float(p + q - (127u << 23)));
+        SAME("fmaf", p, q, bits_of_float(own_fmaf(f, g, h)), bits_of_float(fmaf(f, g, h)));
+        /* Close to a halfway case, or almost nothing left */
+        h = (float)(-(double)f * (double)g);
+        SAME("fmaf", p, q, bits_of_float(own_fmaf(f, g, h)), bits_of_float(fmaf(f, g, h)));
         SAME("extendsfdf", p, 0, bits_of(__extendsfdf2(f)), bits_of((double)f));
 
         SAME("floatsisf", x, 0, bits_of_float(__floatsisf(sx)), bits_of_float((float)sx));
