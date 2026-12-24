@@ -34,3 +34,52 @@ fn a_short_overload_in_a_long_scenario() {
         assert!(found.0.iter().any(|x| x.code == "S003" && x.message.starts_with("r: heat of 14")), "{}: {found:?}", sc.name);
     }
 }
+
+const TURNS: &str = r#"
+use passive
+use world/usb-host
+device Turns {
+    net VBUS 5V
+    net VB 5V
+    net GND ground
+    VBUS -- r: Res(1k) -- GND
+    VB -- q: Res(470) -- GND
+    harness { host: UsbHost; other: UsbHost }
+    host.VBUS -- VBUS
+    host.GND -- GND
+    other.VBUS -- VB
+    other.GND -- GND
+    host.CC1 -- rcc: Res(5.1k) -- GND
+    other.CC1 -- rdd: Res(5.1k) -- GND
+}
+scenario turns for 9s {
+    at 2500ms pulse host.volts 12V for 2s
+    at 5500ms pulse other.volts 12V for 2s
+}
+scenario steady for 20s { }
+"#;
+
+/// Two parts that take turns take most in different seconds, and never both at once.
+#[test]
+fn busy_seconds_tell_what_flows_at_one_time() {
+    let p = fake::project(TURNS);
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let run = |name: &str| {
+        let sc = fake::scenario(&d, name);
+        run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap().nodes.remove(0)
+    };
+    let [r, q] = ["r", "q"].map(|p| d.part_by_path(p).unwrap());
+    let n = run("turns");
+    let most = |i: usize| n.busy.iter().map(|b| b[i]).fold(0.0, f64::max);
+    for (i, amps) in [(r, 12e-3), (q, 12.0 / 470.0)] {
+        assert!((most(i) - amps).abs() < 0.02 * amps && (n.parts[i].second_amps - amps).abs() < 0.02 * amps, "{:?}", n.busy);
+    }
+    assert!(n.busy.iter().all(|b| b[r] < 6e-3 || b[q] < 11e-3) && n.busy.len() <= d.parts.len() + 1, "{:?}", n.busy);
+    // The worst second has 12 V at the smaller resistor and 5 V at the other. The rest is what
+    // the hosts give through their pull-ups on CC.
+    let supply = n.supply.second_amps - (12.0 / 470.0 + 5.0 / 1000.0);
+    assert!((0.0..0.5e-3).contains(&supply) && n.supply.second_amps > 1.4 * n.supply.avg_amps, "{:?}", n.supply);
+    // While the supply comes up less flows, which 20 seconds make up for.
+    assert_eq!(run("steady").busy, Vec::<Vec<f64>>::new());
+}
