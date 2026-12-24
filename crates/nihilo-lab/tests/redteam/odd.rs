@@ -656,7 +656,9 @@ fn unknown_names_are_refused() {
     let mut w = nihilo_lab::Watch { progress: &mut |_| {}, cancel: &false.into() };
     let refused = nihilo_lab::redteam(&p, &d, &options, &mut w).unwrap_err();
     assert_eq!(refused.0.len(), 1);
-    assert_eq!((refused.0[0].code.as_str(), refused.0[0].help.as_deref()), ("E040", Some("did you mean `esd`?")));
+    let help = "did you mean `esd`? kinds of attacks: first, supply, esd, miswire, bus, serial, power-loss, temperature, operator, \
+                second-blow, tolerance, stimulus; `nihilo redteam --list` names every single one";
+    assert_eq!((refused.0[0].code.as_str(), refused.0[0].help.as_deref()), ("E040", Some(help)));
     assert_eq!(attack(&p, &d, &["supply power reversed"]).attacks.len(), 1);
 }
 
@@ -852,4 +854,41 @@ fn what_an_instrument_is_never_told() {
     let wrong = nihilo_lab::redteam(&p, &d, &options, &mut w).unwrap_err();
     let help = wrong.0[0].help.as_deref().unwrap_or_default();
     assert!(help.contains("supply, esd, miswire") && help.contains("nihilo redteam --list"), "{help}");
+}
+
+/// Once the plug was out, a converter that began once its supply stood holds the supply down for good. The
+/// regulator gets hot, but what is wrong is said to be the net.
+#[test]
+fn a_supply_that_stays_down() {
+    const HELD: &[(&str, &str)] = &[
+        (
+            "device Healthy {",
+            "part Converter {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model {
+        diode d P a is 1e-9 n 1
+        resistor r a g ohms 10k
+        capacitor c g N farads 10u
+        load l P m amps 300mA volts_min 1V
+        nmos on m g N vto 1.5 kp 30
+    }
+}
+
+device Healthy {",
+        ),
+        (
+            "        term: Terminal(115200baud)",
+            "        load: Converter\n        load.P -- V3V3\n        load.N -- GND\n        term: Terminal(115200baud)",
+        ),
+    ];
+    let r = Case { hardware: HEALTHY, changes: HELD, defines: &[] }.attacked(&["stimulus host.connected at 0"]);
+    let hot: Vec<&Diag> = r.attacks[0].findings.iter().filter(|f| f.code == "R003").collect();
+    assert!(!hot.is_empty(), "{:?}", r.attacks[0].findings);
+    for f in hot {
+        assert!(f.message.contains("; V3V3 has hung at ") && f.message.ends_with(" instead of 3.3V since then"), "{}", f.message);
+        assert!(f.help.as_ref().is_some_and(|h| h.contains("V3V3") && !h.contains("larger part")), "{:?}", f.help);
+        assert_eq!(f.data["hung"]["net"], "V3V3");
+    }
 }

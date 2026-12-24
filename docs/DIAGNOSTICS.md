@@ -1630,6 +1630,10 @@ twice the supply. The cable is taken for 1 uH, an estimate. From 12 V on this co
 it is a warning: it lasts microseconds, no datasheet says what that does, and many boards are
 built that way.
 
+A regulator may only be the victim: a load that takes its current at any voltage can hold a supply down
+that comes back from 0 V, and the regulator then turns all it can give into heat. Then the finding says
+where the supply has hung since, and the advice is about the load.
+
 ### R004 - The device does not find back to work
 
 The attack is over, and after more than 10 seconds the device did not keep the promises of the
