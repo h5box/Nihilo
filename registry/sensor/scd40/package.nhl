@@ -1,0 +1,81 @@
+package "1.0.0"
+brief "Carbon dioxide, humidity and temperature of the air"
+use passive
+use model/sensirion
+
+part Scd40 {
+    class sensor
+    brief "Sensirion SCD40, CO2 up to 2000 ppm within 50 ppm and 5 %, I2C"
+    // Datasheet of the SCD4x, version 1.7, April 2025.
+    pin 1 DNC1 no-connect
+    pin 2 DNC2 no-connect
+    pin 3 DNC3 no-connect
+    pin 4 DNC4 no-connect
+    pin 5 DNC5 no-connect
+    pin 6 GND ground
+    pin 7 VDD power-in operating 2.4V..5.5V absolute -0.3V..6V
+    pin 8 DNC8 no-connect
+    pin 9 SCL input supply VDD vih 0.65 vil 0.3 over-supply 0.3V
+    pin 10 SDA open-drain supply VDD vih 0.65 vil 0.3 over-supply 0.3V drive 220ohm max 3mA
+    pin 11 DNC11 no-connect
+    pin 12 DNC12 no-connect
+    pin 13 DNC13 no-connect
+    pin 14 DNC14 no-connect
+    pin 15 DNC15 no-connect
+    pin 16 DNC16 no-connect
+    pin 17 DNC17 no-connect
+    pin 18 DNC18 no-connect
+    // The lamp: 175 mA in peaks, 205 mA at most. Both supplies are one, and may not
+    // differ by more than 30 mV with and without it.
+    pin 19 VDDH power-in operating 2.4V..5.5V absolute -0.3V..6V
+    pin 20 GND2 ground
+    pin 21 EP ground
+    port i2c I2C { sda SDA; scl SCL; address 0x62; max 400kHz }
+    need decoupling VDD 100nF within 10mm
+    need decoupling VDDH 1uF within 10mm
+
+    rating { ambient -10C..60C; esd-hbm 2kV }
+    stimulus co2 800 400..2000 bench 400..1500 "carbon dioxide in the air, in ppm"
+    stimulus temperature 25C -10C..60C "temperature of the air" ask "temperature of the air beside the jig" "治具旁的气温" within 2C
+    stimulus humidity 50% 0%..100% bench 10%..95% "relative humidity of the air" ask "humidity of the air beside the jig" "治具旁的湿度" within 8%
+    // What one sensor differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: all three read high by all the datasheet allows"
+    // It starts at 2.25 V; where it stops is an estimate.
+    behavior "scd40.c" { symbol scd40; supply VDD on 2.25V off 2.1V }
+    driver "scd40_drv.c" "scd40_drv.h"
+    source {
+        maker "Sensirion"; mpn "SCD40-D-R2"; lcsc "C3659421"
+        cpl 0deg; look-for "turned by a quarter it covers its pads as well, only the notch in the white membrane tells"
+        price 15.8182USD; price 15.6115USD from 10; price 15.2549USD from 30; price 14.944USD from 100
+        as-of "2026-12-24"; datasheet "https://sensirion.com/media/documents/48C4B7FB/67FE0194/CD_DS_SCD4x_Datasheet_D1.pdf"
+    }
+    // There is a hole in the sensor 2.94 mm to the right of its middle and 2.94 mm below it:
+    // no solder and no flux within 0.3 mm of it.
+    footprint "LGA-20-10.1x10.1" {
+        pad 1 rect 1.5mm x 0.8mm at -4mm 2.5mm
+        pad 2 rect 1.5mm x 0.8mm at -4mm 1.25mm
+        pad 3 rect 1.5mm x 0.8mm at -4mm 0mm
+        pad 4 rect 1.5mm x 0.8mm at -4mm -1.25mm
+        pad 5 rect 1.5mm x 0.8mm at -4mm -2.5mm
+        pad 6 rect 0.8mm x 1.5mm at -2.5mm -4mm
+        pad 7 rect 0.8mm x 1.5mm at -1.25mm -4mm
+        pad 8 rect 0.8mm x 1.5mm at 0mm -4mm
+        pad 9 rect 0.8mm x 1.5mm at 1.25mm -4mm
+        pad 10 rect 0.8mm x 1.5mm at 2.5mm -4mm
+        pad 11 rect 1.5mm x 0.8mm at 4mm -2.5mm
+        pad 12 rect 1.5mm x 0.8mm at 4mm -1.25mm
+        pad 13 rect 1.5mm x 0.8mm at 4mm 0mm
+        pad 14 rect 1.5mm x 0.8mm at 4mm 1.25mm
+        pad 15 rect 1.5mm x 0.8mm at 4mm 2.5mm
+        pad 16 rect 0.8mm x 1.5mm at 2.5mm 4mm
+        pad 17 rect 0.8mm x 1.5mm at 1.25mm 4mm
+        pad 18 rect 0.8mm x 1.5mm at 0mm 4mm
+        pad 19 rect 0.8mm x 1.5mm at -1.25mm 4mm
+        pad 20 rect 0.8mm x 1.5mm at -2.5mm 4mm
+        pad 21 rect 4.8mm x 4.8mm at 0mm 0mm
+        pin1 -5.4mm 3.2mm
+        keepout 0.6mm x 0.6mm at 2.94mm -2.94mm
+    }
+    body 10.1mm x 10.1mm x 6.5mm color "#e8e8e8"
+    opening vent 12mm x 12mm at 0mm 0mm 6.5mm
+}

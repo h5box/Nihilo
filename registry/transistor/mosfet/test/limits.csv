@@ -1,0 +1,199 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# M2n7002: 2N7002, Jiangsu Changjiang, "J,Sep,2016"
+# Bss138: BSS138L, Rev. 8, July 2013 (onsemi, BSS138LT1/D)
+# Irlml0060: IRLML0060TRPbF, PD-97439A, 03/09/12
+# Si2302cds: document 68645, S-81007-Rev. A, 05-May-08
+# Si2301cds: document 68741, S10-2430-Rev. C, 25-Oct-10
+# Ao3407a: AO3407A, Rev1, May 2008
+# Ao3415a: AO3415A, Rev. 3.0, June 2013
+# Bss84: BSS84, Hongjiacheng, footer "Rev:1.0 Rev:2.0"
+# Aod4184a: AOD4184A, Rev0, Sep 2009
+# Irlr7843: IRLR7843PbF, PD-95440B, 04/30/08
+# Aod403: AOD403/AOI403, Rev. 9.0, July 2013
+# Aon7544: AON7544, Rev 0, April 2012
+# Tpn19008qm: TPN19008QM, Rev. 1.0, 2019-10-21
+# Bsc014n04ls: Rev. 2.7, 2020-05-15
+# Bsc014n06ns: Rev. 2.1, 2013-01-29
+# Hyg025n06: HYG025N06LS1C2, V1.0
+# Csd19532q5b: SLPS414B, revised May 2017
+# Ipt015n10n5: Rev. 2.2, 2016-10-13
+# Ao4606: Rev 10, April 2012
+# Currents and voltages of P-channel parts are magnitudes; the documents print them negative.
+# amps and watts are at 25 C ambient unless a comment says case. theta-ja is the maximum in steady state.
+#
+# What the words in brackets below mean:
+# cooled case: the current for a cooled case, or of the other transistor; the package has the one that lasts on a board, or the smaller
+# gate: between gate and source, not to ground: the model watches it
+# seconds: the document allows it for some seconds or on more copper; the package has what theta-ja allows for ever
+part,what,pin,low,high,page
+M2n7002,volts,,,60V,1
+M2n7002,amps,,,0.115A,1
+# not in the package (gate): M2n7002,absolute,G,-20V,20V,1
+M2n7002,watts,,,0.225W,1
+M2n7002,theta-ja,,,556C/W,1
+M2n7002,junction,,,150C,1
+# M2n7002: no pulsed drain current stated.
+Bss138,volts,,,50V,1
+Bss138,amps,,,200mA,1
+Bss138,peak-amps,,,800mA,1
+# Bss138: pulsed for tp <= 10 us.
+# not in the package (gate): Bss138,absolute,G,-20V,20V,1
+Bss138,watts,,,225mW,1
+Bss138,theta-ja,,,556C/W,1
+Bss138,junction,,-55C,150C,1
+Irlml0060,volts,,,60V,1
+Irlml0060,amps,,,2.7A,1
+Irlml0060,peak-amps,,,11A,1
+# not in the package (gate): Irlml0060,absolute,G,-16V,16V,1
+Irlml0060,watts,,,1.25W,1
+Irlml0060,theta-ja,,,100C/W,1
+# Irlml0060: theta-ja on 1 in square Cu board; 99 C/W for t < 10 s.
+Irlml0060,junction,,-55C,150C,1
+Si2302cds,volts,,,20V,1
+Si2302cds,amps,,,2.6A,1
+# Si2302cds: steady state on 1 x 1 in FR4; 2.9 A and 0.86 W for 5 s.
+Si2302cds,peak-amps,,,10A,1
+# not in the package (gate): Si2302cds,absolute,G,-8V,8V,1
+Si2302cds,watts,,,0.71W,1
+Si2302cds,theta-ja,,,175C/W,1
+Si2302cds,junction,,-55C,150C,1
+Si2301cds,volts,,,20V,1
+Si2301cds,amps,,,2.3A,1
+# Si2301cds: 2.3 A and 0.86 W are at 25 C ambient for t = 5 s on 1 x 1 in FR4; 3.1 A and 1.6 W at 25 C case.
+Si2301cds,peak-amps,,,10A,1
+# not in the package (gate): Si2301cds,absolute,G,-8V,8V,1
+# not in the package (seconds): Si2301cds,watts,,,0.86W,1
+Si2301cds,theta-ja,,,175C/W,1
+# Si2301cds: theta-ja 175 is note d, "maximum under steady state conditions"; the table has 145 for 5 s.
+Si2301cds,junction,,-55C,150C,1
+Ao3407a,volts,,,30V,1
+Ao3407a,amps,,,4.3A,1
+# Ao3407a: the current rating is based on the t <= 10 s thermal resistance (note F).
+Ao3407a,peak-amps,,,20A,1
+# not in the package (gate): Ao3407a,absolute,G,-20V,20V,1
+# not in the package (seconds): Ao3407a,watts,,,1.4W,1
+Ao3407a,theta-ja,,,125C/W,1
+# Ao3407a: steady state, 1 in2 FR-4 with 2 oz Cu; 90 C/W for t <= 10 s.
+Ao3407a,junction,,-55C,150C,1
+Ao3415a,volts,,,20V,1
+Ao3415a,amps,,,5A,1
+Ao3415a,peak-amps,,,30A,1
+# not in the package (gate): Ao3415a,absolute,G,-8V,8V,1
+# not in the package (seconds): Ao3415a,watts,,,1.5W,1
+Ao3415a,theta-ja,,,100C/W,1
+# Ao3415a: steady state; 80 C/W for t <= 10 s.
+Ao3415a,junction,,-55C,150C,1
+Bss84,volts,,,60V,1
+Bss84,amps,,,0.17A,1
+# not in the package (gate): Bss84,absolute,G,-20V,20V,1
+# not in the package (seconds): Bss84,watts,,,0.68W,1
+Bss84,theta-ja,,,556C/W,1
+Bss84,junction,,-55C,150C,1
+# Bss84: the document contradicts itself: 0.68 W (printed "-0.68") through 556 C/W is a rise of 378 K, while TJ is limited to 150 C; 556 C/W allows 0.225 W at 25 C.
+# Bss84: no pulsed drain current stated.
+Aod4184a,volts,,,40V,1
+Aod4184a,amps,,,13A,1
+# Aod4184a: IDSM and PDSM at 25 C ambient; at 25 C case 50 A (package limited) and 50 W.
+Aod4184a,peak-amps,,,120A,1
+# not in the package (gate): Aod4184a,absolute,G,-20V,20V,1
+Aod4184a,watts,,,2.3W,1
+Aod4184a,theta-ja,,,55C/W,1
+# Aod4184a: steady state; 22 C/W for t <= 10 s.
+Aod4184a,junction,,-55C,175C,1
+Irlr7843,volts,,,30V,1
+# not in the package (cooled case): Irlr7843,amps,,,161A,1
+# Irlr7843: 161 A is at 25 C case, calculated from the junction temperature; note 4 (page 11) limits the package to 30 A. 140 W is at case too. No ambient rating.
+Irlr7843,peak-amps,,,620A,1
+# not in the package (gate): Irlr7843,absolute,G,-20V,20V,1
+# not in the package (seconds): Irlr7843,watts,,,140W,1
+Irlr7843,theta-ja,,,50C/W,1
+# Irlr7843: theta-ja 50 on 1 in square PCB; 110 C/W without.
+Irlr7843,junction,,-55C,175C,1
+Aod403,volts,,,30V,1
+Aod403,amps,,,15A,1
+# Aod403: IDSM and PDSM at 25 C ambient; at 25 C case 70 A and 90 W.
+Aod403,peak-amps,,,200A,1
+# not in the package (gate): Aod403,absolute,G,-25V,25V,1
+Aod403,watts,,,2.5W,1
+Aod403,theta-ja,,,50C/W,1
+# Aod403: steady state; 20 C/W for t <= 10 s.
+Aod403,junction,,-55C,175C,1
+Aon7544,volts,,,30V,1
+Aon7544,amps,,,20A,1
+# Aon7544: IDSM and PDSM at 25 C ambient; at 25 C case 30 A and 23 W. Drain spike 36 V for 100 ns.
+Aon7544,peak-amps,,,120A,1
+# not in the package (gate): Aon7544,absolute,G,-20V,20V,1
+# not in the package (seconds): Aon7544,watts,,,3W,1
+Aon7544,theta-ja,,,75C/W,1
+# Aon7544: steady state; 40 C/W for t <= 10 s.
+Aon7544,junction,,-55C,150C,1
+Tpn19008qm,volts,,,80V,2
+# not in the package (cooled case): Tpn19008qm,amps,,,34A,2
+# Tpn19008qm: 34 A at 25 C case (silicon limit 38 A); no current at ambient. Pulsed for 100 us.
+Tpn19008qm,peak-amps,,,95A,2
+# not in the package (gate): Tpn19008qm,absolute,G,-20V,20V,2
+# not in the package (seconds): Tpn19008qm,watts,,,2.67W,2
+Tpn19008qm,theta-ja,,,56C/W,2
+# Tpn19008qm: 2.67 W and 56 C/W on board (a), 0.63 W and 235 C/W on board (b); 57 W at 25 C case.
+Tpn19008qm,junction,,,175C,2
+Bsc014n04ls,volts,,,40V,1
+Bsc014n04ls,amps,,,32A,3
+# Bsc014n04ls: 32 A and 2.5 W at 25 C ambient with 50 K/W; at 25 C case 198 A and 96 W (VGS = 10 V). The 40 V stands in table 1 on page 1, not in the maximum ratings.
+Bsc014n04ls,peak-amps,,,792A,3
+# not in the package (gate): Bsc014n04ls,absolute,G,-20V,20V,3
+Bsc014n04ls,watts,,,2.5W,3
+Bsc014n04ls,theta-ja,,,50C/W,3
+# Bsc014n04ls: 40 x 40 x 1.5 mm FR4 with 6 cm2 of 70 um Cu, vertical in still air.
+Bsc014n04ls,junction,,-55C,150C,3
+Bsc014n06ns,volts,,,60V,1
+Bsc014n06ns,amps,,,30A,1
+# Bsc014n06ns: 30 A and 2.5 W at 25 C ambient with 50 K/W; at 25 C case 100 A and 156 W.
+Bsc014n06ns,peak-amps,,,400A,1
+# not in the package (gate): Bsc014n06ns,absolute,G,-20V,20V,1
+Bsc014n06ns,watts,,,2.5W,2
+Bsc014n06ns,theta-ja,,,50C/W,2
+# Bsc014n06ns: 40 x 40 x 1.5 mm FR4 with 6 cm2 of 70 um Cu, vertical in still air.
+Bsc014n06ns,junction,,-55C,150C,2
+Hyg025n06,volts,,,60V,2
+# not in the package (cooled case): Hyg025n06,amps,,,170A,2
+# Hyg025n06: 170 A, 610 A and 130 W are at 25 C case on a large heat sink; nothing at ambient.
+Hyg025n06,peak-amps,,,610A,2
+# not in the package (gate): Hyg025n06,absolute,G,-20V,20V,2
+# not in the package (seconds): Hyg025n06,watts,,,130W,2
+Hyg025n06,theta-ja,,,47C/W,2
+# Hyg025n06: surface mounted on FR-4 board, size not stated.
+Hyg025n06,junction,,,175C,2
+Csd19532q5b,volts,,,100V,1
+Csd19532q5b,amps,,,17A,1
+# Csd19532q5b: 17 A and 3.1 W with typical RthJA of 40 C/W on 1 in2 of 2 oz Cu; package limit 100 A, silicon 140 A and 195 W at 25 C case.
+Csd19532q5b,peak-amps,,,400A,1
+# Csd19532q5b: pulse <= 100 us, duty <= 1 %.
+# not in the package (gate): Csd19532q5b,absolute,G,-20V,20V,1
+# not in the package (seconds): Csd19532q5b,watts,,,3.1W,1
+Csd19532q5b,theta-ja,,,50C/W,3
+# Csd19532q5b: theta-ja maximum on 1 in2 of 2 oz Cu; 125 C/W on minimum pad (page 4).
+Csd19532q5b,junction,,-55C,150C,1
+Ipt015n10n5,volts,,,100V,1
+Ipt015n10n5,amps,,,32A,3
+# Ipt015n10n5: the 32 A row reads "TC = 25 C, RthJA = 40 K/W"; the thermal resistance shows that ambient is meant. At 25 C case 300 A.
+Ipt015n10n5,peak-amps,,,1200A,3
+# not in the package (gate): Ipt015n10n5,absolute,G,-20V,20V,3
+# not in the package (seconds): Ipt015n10n5,watts,,,375W,3
+# Ipt015n10n5: 375 W is at 25 C case; no dissipation at ambient given.
+Ipt015n10n5,theta-ja,,,40C/W,3
+# Ipt015n10n5: 40 K/W on 6 cm2 of 70 um Cu; 62 K/W on the minimal footprint.
+Ipt015n10n5,junction,,-55C,175C,3
+# Ao4606: two transistors in one package: the N-channel one has pads S2, G2, D2, the P-channel one S1, G1, D1. Rows that name D2 or D1 belong to that transistor.
+# The package has one number for both: 30 V each, and the smaller of 6 A and 6.5 A.
+Ao4606,volts,,,30V,1
+Ao4606,amps,,,6A,1
+# not in the package (cooled case): Ao4606,amps,D1,,6.5A,1
+Ao4606,peak-amps,,,30A,1
+# not in the package (seconds): Ao4606,watts,D2,,2W,1
+# not in the package (seconds): Ao4606,watts,D1,,2W,1
+# not in the package (gate): Ao4606,absolute,G1,-20V,20V,1
+# not in the package (gate): Ao4606,absolute,G2,-20V,20V,1
+Ao4606,junction,,-55C,150C,1
+Ao4606,theta-ja,,,90C/W,1
+# Ao4606: steady state, each transistor; 62.5 C/W for t <= 10 s.

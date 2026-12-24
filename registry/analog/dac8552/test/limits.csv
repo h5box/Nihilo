@@ -1,0 +1,14 @@
+# DAC8552, TI, SLAS430A (Rev. A), October 2006. VREF has no absolute rating; its input range is 0 V to VDD (page 3).
+part,what,pin,low,high,page
+Dac8552,absolute,VDD,-0.3V,6V,2
+Dac8552,absolute,SYNC SCLK DIN,-0.3V,,2
+Dac8552,over-supply,SYNC SCLK DIN,,0.3V,2
+Dac8552,absolute,VOUTA VOUTB,-0.3V,,2
+Dac8552,over-supply,VOUTA VOUTB,,0.3V,2
+Dac8552,operating,VDD,2.7V,5.5V,3
+# no recommended, guaranteed or absolute current; settling is tested with a load of 2 kOhm; short circuit 50 mA at 5 V and 20 mA at 3 V, typical (page 3)
+Dac8552,max,VOUTA VOUTB,,,-
+Dac8552,junction,,,150C,2
+Dac8552,ambient,,-40C,105C,2
+Dac8552,theta-ja,,,206C/W,2
+Dac8552,esd-hbm,,,,-

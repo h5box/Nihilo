@@ -242,8 +242,12 @@ fn two_readers_agree_about_the_pins() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// Footprints that do not count around the case, and why.
-const NOT_AROUND: &[(&str, &str)] = &[];
+/// Footprints that do not count around the case counter-clockwise, and why.
+const NOT_AROUND: &[(&str, &str, &str)] = &[
+    ("sensor/bme280", "LGA-8-2.5x2.5", "Bosch counts clockwise; KiCad has it as Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering"),
+    ("imu/six-axis", "LGA-16 3x4.5", "Bosch counts the BMI088 clockwise, figure 11 of its datasheet"),
+    ("relay/hf2150", "RELAY-HF2150-1A", "the maker gives the pins of the relay no order around the case"),
+];
 
 /// Twice the area around which the pads 1, 2, 3 .. run, square millimetres: positive if they go
 /// counter-clockwise. `None` for less than three, and for those that lie in one row.
@@ -313,9 +317,11 @@ fn impossible(d: &PartDef) -> Vec<String> {
     let r = &d.ratings;
     let mut out = Vec::new();
     if let (Some(watts), Some(theta), Some(junction)) = (r.watts, r.theta_ja, r.junction_c) {
-        // The two may hold for different areas of copper, but not for a factor of ten.
+        // The two may hold for different areas of copper, but not for a factor of ten. A chip may be
+        // allowed less than its case bears; what is made for power is not.
         let bears = (junction.max - 25.0) / theta;
-        if !(0.3 * bears..=3.0 * bears).contains(&watts) {
+        let least = if matches!(d.class, PartClass::Transistor | PartClass::Diode | PartClass::Regulator) { 0.3 * bears } else { 0.0 };
+        if !(least..=3.0 * bears).contains(&watts) {
             out.push(format!(
                 "{watts} W at {theta} C/W would heat it by {:.0} C, and its junction bears {} C",
                 watts * theta,
@@ -347,6 +353,9 @@ fn impossible(d: &PartDef) -> Vec<String> {
         }
         // No maker leaves that much between the supply he recommends and the one that destroys.
         if let (PinKind::PowerIn, Some(operating), Some(absolute)) = (p.kind, p.operating, p.absolute)
+            && absolute.max.is_finite()
+            // A lower supply works up to ground.
+            && operating.max > 0.0
             && absolute.max > 3.0 * operating.max
         {
             out.push(format!("{} works up to {} V and is said to survive {} V", p.name, operating.max, absolute.max));
@@ -382,7 +391,7 @@ fn pads_run_counter_clockwise() {
     for path in chosen(&project.registry) {
         let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
         for fp in info.parts.iter().flat_map(|p| &p.def.footprints) {
-            let excused = NOT_AROUND.iter().any(|(name, _)| *name == path);
+            let excused = NOT_AROUND.iter().any(|(package, name, _)| *package == path && *name == fp.name);
             if turning(fp).is_some_and(|area| area < 0.0) && !excused {
                 wrong.push(format!("{path}: the pads of {} run clockwise: seen from below?", fp.name));
             }

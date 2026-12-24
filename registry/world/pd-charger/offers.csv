@@ -1,0 +1,10 @@
+# What chargers with one USB-C socket offer besides 5 V at 3 A, amperes at each voltage. By the power
+# rules of the USB Power Delivery specification (revision 3.0, table 10-2) a source has 9, 15 and 20 V
+# as far as its power goes; 12 V is no longer among them, and many small chargers have it all the same.
+watts,amps_9,amps_12,amps_15,amps_20
+15W,0A,0A,0A,0A
+20W,2.22A,1.67A,0A,0A
+30W,3A,0A,2A,1.5A
+45W,3A,0A,3A,2.25A
+65W,3A,3A,3A,3.25A
+100W,3A,0A,3A,5A

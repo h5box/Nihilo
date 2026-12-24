@@ -1,0 +1,72 @@
+package "1.0.0"
+brief "Hall sensors: one whose voltage follows the field, and a switch that lives on microamperes"
+
+// Positive fields run from the board through the chip to its marked side: a south pole above it.
+
+// After TI's datasheet SBAS640, January 2018.
+part Drv5055a3 {
+    class sensor
+    brief "TI DRV5055A3, linear Hall sensor, 15 mV/mT at 3.3 V and 25 mV/mT at 5 V, SOT-23"
+    // It has two ranges, 3 V to 3.63 V and 4.5 V to 5.5 V: between them the model finds a fault.
+    pin 1 VCC power-in operating 3V..5.5V absolute -0.3V..7V
+    pin 2 OUT analog supply VCC over-supply 0.3V max 1mA
+    pin 3 GND ground
+    need decoupling VCC 10nF within 5mm
+
+    stimulus field 0 -500..500 bench -85..85 "field through the chip in mT, positive with a south pole above it"
+    stimulus temperature 25C -40C..125C "of the chip"
+    // What one piece differs from another in.
+    stimulus gain_error 0 -1..1 bench -1..1 "1: five per cent more volts for the same field"
+    stimulus rest_error 0 -1..1 bench -1..1 "1: 60 mV more at rest, 70 mV at 5 V"
+    // The resistance is an estimate: the datasheet has only the current that the output bears.
+    model { supply level OUT GND volts 0V ohms 10ohm }
+    behavior "drv5055.c" { symbol drv5055_model; supply VCC on 2.8V off 2.7V }
+    rating { theta-ja 170C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2.5kV }
+    source {
+        maker "TI"; mpn "DRV5055A3QDBZR"; lcsc "C266128"
+        cpl 180deg
+        price 0.6586USD; price 0.5206USD from 10; price 0.4632USD from 30
+        price 0.3893USD from 100; price 0.3564USD from 500; price 0.3367USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b6db0f10840a6c8d3ff1e8d88930152c.pdf"
+    }
+    // TI's land DBZ0003A.
+    footprint "SOT-23" {
+        pad 1 rect 1.3mm x 0.6mm at -1.05mm 0.95mm
+        pad 2 rect 1.3mm x 0.6mm at -1.05mm -0.95mm
+        pad 3 rect 1.3mm x 0.6mm at 1.05mm 0mm
+        pin1 -1.9mm 1.6mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}
+
+// After TI's datasheet ZHCSGW2F, February 2022.
+part Drv5032fa {
+    class sensor
+    brief "TI DRV5032FA, Hall switch for either pole, 1.6 uA, looks 20 times a second, SOT-23"
+    pin 1 VCC power-in operating 1.65V..5.5V absolute -0.3V..5.5V
+    // Low near a magnet. 0.1 V at 1 mA.
+    pin 2 OUT output supply VCC drive 100ohm max 5mA over-supply 0.3V operating 0V..5.5V
+    pin 3 GND ground
+    need decoupling VCC 100nF within 5mm
+
+    stimulus field 0 -500..500 bench -20..20 "field through the chip in mT, positive with a south pole above it"
+    // What one piece differs from another in: it operates from 1.5 mT to 4.8 mT, usually at 3 mT.
+    stimulus threshold 0 -1..1 bench -1..1 "-1: the lowest thresholds of the datasheet, 1: the highest"
+    behavior "drv5032.c" { symbol drv5032_model; supply VCC on 1.6V off 1.5V }
+    rating { theta-ja 356C/W; junction ..105C; ambient -40C..85C; esd-hbm 6kV }
+    source {
+        maker "TI"; mpn "DRV5032FADBZR"; lcsc "C140921"
+        cpl 180deg
+        price 0.1727USD from 5; price 0.1346USD from 50; price 0.1183USD from 150
+        price 0.098USD from 500; price 0.0889USD from 3000; price 0.0835USD from 6000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3b047002428ba8c7e48cff6d07986fab.pdf"
+    }
+    // TI's land DBZ0003A.
+    footprint "SOT-23" {
+        pad 1 rect 1.3mm x 0.6mm at -1.05mm 0.95mm
+        pad 2 rect 1.3mm x 0.6mm at -1.05mm -0.95mm
+        pad 3 rect 1.3mm x 0.6mm at 1.05mm 0mm
+        pin1 -1.9mm 1.6mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}

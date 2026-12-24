@@ -1,0 +1,95 @@
+// Both converters have one address, so they sit on two branches of a switch. What the program keeps
+// in their EEPROMs is what they give at the next start, before the program has said a word.
+use passive
+use mcu/ch32v003
+use analog/dac
+use logic/i2c-switch
+use world/bench-supply
+use world/terminal
+
+device DacTest {
+    net V3V3 3.3V
+    net GND ground
+    net ONE
+    net A
+    net B
+    net C
+    net D
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    sw: Tca9548a
+    sw.VCC -- V3V3
+    sw.GND -- GND
+    sw.A0 -- GND
+    sw.A1 -- GND
+    sw.A2 -- GND
+    sw.RESET -- V3V3
+    mcu.i2c(bus) -- sw.i2c
+    one: Mcp4725
+    one.VDD -- V3V3
+    one.VSS -- GND
+    one.A0 -- GND
+    sw.b0 -- one.i2c
+    one.SDA -- rad: Res(4.7k) -- V3V3
+    one.SCL -- rac: Res(4.7k) -- V3V3
+    one.VOUT -- ONE -- ro: Res(5.1k) -- GND
+    four: Mcp4728
+    four.VDD -- V3V3
+    four.VSS -- GND
+    four.LDAC -- V3V3
+    sw.b1 -- four.i2c
+    four.SDA -- rbd: Res(4.7k) -- V3V3
+    four.SCL -- rbc: Res(4.7k) -- V3V3
+    // This one has to sink.
+    four.VOUTA -- A -- ra: Res(5.1k) -- V3V3
+    four.VOUTB -- B -- rb: Res(5.1k) -- GND
+    four.VOUTC -- C -- rc: Res(5.1k) -- GND
+    four.VOUTD -- D -- rd: Res(5.1k) -- GND
+    four.RDY -- rr: Res(10k) -- V3V3
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario from-code-to-volts for 500ms {
+    at 0s set supply.volts 3.3V
+    // As the factory delivers them: the middle, and nothing.
+    expect volts ONE 1.64V..1.66V from 5ms to 90ms
+    expect volts A -0.01V..0.01V from 5ms to 90ms
+    expect term "written" by 150ms
+    // 1024, 2048 of 2.048 V, 3000 of 4.096 V, 4095 of the supply.
+    expect volts ONE 0.82V..0.83V from 150ms to 200ms
+    expect volts A 1.02V..1.028V from 150ms to 200ms
+    expect volts B 2.99V..3.01V from 150ms to 200ms
+    expect volts C 3.28V..3.3V from 150ms to 200ms
+    expect volts D -0.01V..0.01V from 150ms to 200ms
+    expect term "kept" by 400ms
+    expect volts ONE 2.465V..2.485V from 350ms to 500ms
+    expect volts D 1.532V..1.54V from 350ms to 500ms
+}
+
+scenario starts-with-what-was-kept for 800ms {
+    at 0s set supply.volts 3.3V
+    expect term "kept" by 400ms
+    at 500ms set term.connected 0
+    at 500ms set supply.volts 0V
+    at 600ms set supply.volts 3.3V
+    expect volts ONE 2.465V..2.485V from 610ms to 690ms
+    expect volts A -0.01V..0.01V from 610ms to 690ms
+    expect volts D 1.532V..1.54V from 610ms to 690ms
+}
+
+// The supply is the scale of the one, and not that of the other.
+scenario a-lower-supply for 400ms {
+    at 0s set supply.volts 3V
+    expect volts ONE 1.49V..1.51V from 5ms to 90ms
+    expect volts ONE 0.745V..0.755V from 150ms to 200ms
+    expect volts A 1.02V..1.028V from 150ms to 200ms
+}

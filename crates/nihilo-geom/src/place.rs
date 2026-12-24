@@ -43,6 +43,33 @@ pub fn rect(p: &Placement, r: &RectMm) -> Shape {
     Shape::rect(p.apply(((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0)), (r.width(), r.height()), p.rot_deg, 0.0)
 }
 
+/// So far from the edge of the board and from screws stands a ceramic capacitor that would
+/// crack when the board bends. An estimate: a distributor's forum quotes Kyocera AVX with 0.2
+/// inches from the edge, without a word on sizes; we have not seen their own paper. No maker's
+/// number is known for screws, where Murata only says as far as possible.
+pub const BEND_MM: f64 = 5.0;
+
+/// Whether a part cracks when the board bends: a capacitor of a ceramic that loses capacitance
+/// under voltage, as long as a 1206 or longer. Shorter ones bend with the board.
+pub fn is_brittle(d: &Design, part: PartId) -> bool {
+    /// A 1206 is 3.2 mm long, less what the makers allow.
+    const LONG_MM: f64 = 3.0;
+    let ceramic = |e: &Element| e.kind == ElementKind::Capacitor && e.params.get("v_half").is_some_and(|v| *v > 0.0);
+    let (x, y, _) = d.body(part).size_mm;
+    d.def(part).class == PartClass::Capacitor && d.parts[part].elements.iter().any(ceramic) && x.max(y) >= LONG_MM
+}
+
+/// How far the body of a part is from where the board bends: its edge, and what the heads of
+/// screws press on.
+pub fn from_bend(d: &Design, p: &Placement) -> f64 {
+    let body = d.body(p.part);
+    let ((w, h, _), (x, y, _)) = (body.size_mm, body.offset_mm);
+    let area = rect(p, &RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 });
+    let edge = area.polygon(1e-3).into_iter().map(|q| d.board.depth_mm(q.0, q.1)).fold(f64::INFINITY, f64::min);
+    let head = |s: &BoardHole| area.distance(&Shape::disc((s.x_mm, s.y_mm), s.keepout_mm));
+    d.board.holes.iter().map(head).fold(edge, f64::min)
+}
+
 /// The board without a rim of `inset`, or the rectangle around it if its outline is another.
 pub fn outline(b: &BoardSpec, inset: f64) -> Shape {
     let size = (b.width_mm - 2.0 * inset, b.height_mm - 2.0 * inset);

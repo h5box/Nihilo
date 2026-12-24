@@ -9,3 +9,12 @@ part BenchSupply {
     stimulus volts 5V 0V..30V "voltage at the terminals"
     model { supply s P N volts volts ohms 0.05ohm }
 }
+
+part NegativeSupply {
+    class harness
+    brief "Adjustable supply below ground"
+    pin 1 N power-out
+    pin 2 P ground
+    stimulus volts -5V -30V..0V "voltage at N against P"
+    model { supply s N P volts volts ohms 0.05ohm }
+}

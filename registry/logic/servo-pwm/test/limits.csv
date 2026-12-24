@@ -1,0 +1,16 @@
+# PCA9685, NXP, Rev. 4, 16 April 2015. Voltages relative to VSS. Junction temperature and thermal resistance are not in the document; it limits the total dissipation to 400 mW and the ground current to 400 mA (page 38).
+part,what,pin,low,high,page
+Pca9685,absolute,VDD,-0.5V,6.0V,38
+# "voltage on an input/output pin": VSS - 0.5 V to 5.5 V, independent of VDD
+Pca9685,absolute,A0 A1 A2 A3 A4 A5 OE EXTCLK SCL SDA LED*,-0.5V,5.5V,38
+Pca9685,operating,VDD,2.3V,5.5V,38
+# no recommended current; guaranteed minimum IOL at VOL = 0.5 V, VDD = 2.3 V to 4.5 V (typical 25 mA); VOH is guaranteed at 10 mA; absolute maximum 25 mA per pin (page 38), 400 mA in total
+Pca9685,max,LED*,,12mA,38
+# no recommended current; guaranteed minimum IOL at VOL = 0.4 V, VDD = 5.0 V; 20 mA at 2.3 V; no absolute maximum
+Pca9685,max,SDA,,30mA,38
+Pca9685,junction,,,,-
+Pca9685,ambient,,-40C,85C,38
+Pca9685,theta-ja,,,,-
+# from the list of features, "exceeds 2000 V"
+Pca9685,esd-hbm,,,2kV,3
+Pca9685,watts,,,400mW,38

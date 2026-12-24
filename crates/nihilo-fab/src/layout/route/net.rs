@@ -196,6 +196,7 @@ impl Net {
                 }
             }
         }
+        ends.retain(|e| !r.shut[e.node as usize / r.side()]);
         ends.sort_unstable_by_key(|e| e.node);
         ends.dedup_by(|b, a| {
             let same = a.node == b.node;

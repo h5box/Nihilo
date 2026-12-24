@@ -1,0 +1,91 @@
+package "1.0.0"
+brief "Linear charger for one lithium cell, up to 1.5 A, that feeds the device beside it"
+use passive
+
+// Texas Instruments SLUS810K, pages 4 to 10, 13 to 27 and 47. Typical values, those of the BQ24074.
+// OUT is held at 4.4 V from the input and falls to the cell when that is not enough: then the cell helps,
+// and it takes over when the input is gone. The device at OUT comes first, the cell gets what is left.
+// Left out: the time it takes the die to become warm. It is as warm as it would become if everything stayed as
+// it is; after a shutdown for warmth it waits for 10 ms, an estimate.
+part Bq24074 {
+    class other
+    brief "BQ24074RGTR, 4.2 V, 1.5 A, VQFN-16"
+    // 10 kohm to VSS if there is no thermistor.
+    pin 1 TS analog absolute -0.3V..7V required
+    pin 2 3 BAT power-out operating 0V..4.23V absolute -0.3V..5V
+    pin 4 CE input vih 1.4V vil 0.4V absolute -0.3V..7V required
+    pin 5 EN2 input vih 1.4V vil 0.4V absolute -0.3V..7V required
+    pin 6 EN1 input vih 1.4V vil 0.4V absolute -0.3V..7V required
+    // 0.4 V at 5 mA.
+    pin 7 PGOOD open-drain vih 1.4V vil 0.4V drive 80ohm max 15mA absolute -0.3V..7V
+    pin 8 17 VSS ground
+    pin 9 CHG open-drain vih 1.4V vil 0.4V drive 80ohm max 15mA absolute -0.3V..7V
+    pin 10 11 OUT power-out operating 0V..4.5V absolute -0.3V..7V
+    // 1.1 to 8 kohm; open it does not charge.
+    pin 12 ILIM analog absolute -0.3V..7V
+    pin 13 IN power-in operating 4.35V..10.2V absolute -0.3V..28V
+    // 18 to 72 kohm; open 0.5 and 5 h, at VSS no limit.
+    pin 14 TMR analog absolute -0.3V..7V
+    // Up to 15 kohm; open a tenth of the current ends the charge.
+    pin 15 ITERM analog absolute -0.3V..7V
+    // 590 ohm to 8.9 kohm.
+    pin 16 ISET analog absolute -0.3V..7V required
+    need decoupling IN 1uF within 5mm
+    need decoupling BAT 4.7uF within 5mm
+    need decoupling OUT 4.7uF within 5mm
+    model {
+        supply run enable VSS volts 0V ohms 1kohm
+        ldo front IN OUT VSS enable volts 4.4V dropout_ohms 300mohm limit 0.1A iq 0A en_volts 1V line 0
+        supply fill charging VSS volts 0V ohms 1kohm
+        // Only part of what keeps BAT below OUT, an estimate: page 8 has none for it.
+        ldo pass OUT BAT VSS charging volts 4.2V dropout_ohms 100mohm limit 0.1A iq 0A en_volts 1V line 0 out_ohms 1mohm
+        // The way from the cell to OUT: a diode that loses 50 mV at 1 A, and some 7 mV at a small current where the
+        // maker's transistor loses less. It stands for the comparator that lets the cell help 40 mV below it.
+        switch link BAT held ron 1mohm closed 1
+        diode help held OUT is 1e-7A n 0.02 rs 42mohm tc_v 0
+        resistor low1 EN1 VSS ohms 285kohm
+        resistor low2 EN2 VSS ohms 285kohm
+        resistor low3 CE VSS ohms 285kohm
+        supply iset ISET VSS volts 0V ohms 1kohm
+        supply ilim ILIM VSS volts 0V ohms 1kohm
+        supply tmr TMR VSS volts 0V ohms 47kohm
+        load from_ts IN TS amps 0A volts_min 0.2V
+        load from_iterm IN ITERM amps 0A volts_min 0.2V
+        // An estimate: what an open pin rises to.
+        diode clamp_ts VSS TS is 1e-14A bv 3.3V rbv 100ohm
+        diode clamp_iterm VSS ITERM is 1e-14A bv 3.3V rbv 100ohm
+        load test BAT VSS amps 0A volts_min 0.2V
+        load leak BAT VSS amps 6.5uA volts_min 0.5V
+    }
+    behavior "bq24074.c" { symbol bq24074 }
+    rating { amps 1.5A; theta-ja 44.5C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "BQ24074RGTR"; lcsc "C54313"
+        cpl 90deg
+        price 2.1768USD; price 1.8973USD from 10; price 1.723USD from 30
+        price 1.5422USD from 100; price 1.3285USD from 500; price 1.2923USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq24074.pdf"
+    }
+    // The maker's land pattern: 0.5 mm apart, 2.1 to 3.8 mm; the metal below is 1.7 mm square.
+    footprint "VQFN-16" {
+        pad 1 rect 0.85mm x 0.28mm at -1.475mm 0.75mm
+        pad 2 rect 0.85mm x 0.28mm at -1.475mm 0.25mm
+        pad 3 rect 0.85mm x 0.28mm at -1.475mm -0.25mm
+        pad 4 rect 0.85mm x 0.28mm at -1.475mm -0.75mm
+        pad 5 rect 0.28mm x 0.85mm at -0.75mm -1.475mm
+        pad 6 rect 0.28mm x 0.85mm at -0.25mm -1.475mm
+        pad 7 rect 0.28mm x 0.85mm at 0.25mm -1.475mm
+        pad 8 rect 0.28mm x 0.85mm at 0.75mm -1.475mm
+        pad 9 rect 0.85mm x 0.28mm at 1.475mm -0.75mm
+        pad 10 rect 0.85mm x 0.28mm at 1.475mm -0.25mm
+        pad 11 rect 0.85mm x 0.28mm at 1.475mm 0.25mm
+        pad 12 rect 0.85mm x 0.28mm at 1.475mm 0.75mm
+        pad 13 rect 0.28mm x 0.85mm at 0.75mm 1.475mm
+        pad 14 rect 0.28mm x 0.85mm at 0.25mm 1.475mm
+        pad 15 rect 0.28mm x 0.85mm at -0.25mm 1.475mm
+        pad 16 rect 0.28mm x 0.85mm at -0.75mm 1.475mm
+        pad 17 rect 1.7mm x 1.7mm at 0mm 0mm
+        pin1 -2.1mm 1.4mm
+    }
+    body 3mm x 3mm x 1mm color "#202020"
+}

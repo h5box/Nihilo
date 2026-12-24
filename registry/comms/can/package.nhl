@@ -1,0 +1,389 @@
+package "1.0.0"
+brief "CAN and CAN FD transceivers with 8 pins, for 3.3 V and 5 V"
+use passive
+
+// Which one? With 5 V on the board: Tja1051t3 or Tja1042t3 up to 5 Mbit/s, their VIO at the supply of the
+// controller; Tcan1044v if that is 1.8 V. With 3.3 V alone: Tcan3414, for 1 Mbit/s also Tcan332 and
+// Sn65hvd230. A bus needs 120 ohm between CANH and CANL at both of its ends and nowhere else.
+//
+// Delays, currents and thresholds are the typical ones of the datasheets; where they give only limits,
+// their middle, marked as an estimate. The switches in `model` are the driver while TXD stays low: twice
+// their resistance and 60 ohm make the typical dominant voltages; the other two make the recessive one. The land pattern is TI's for D0008A;
+// SOT96-1 of NXP is the same case, MS-012.
+//
+// NXP and the document of the TCAN341x give the range of the junction and none of the ambient: -40 C to 125 C
+// is an estimate. That of the Sn65hvd230 names no junction temperature: 150 C is an estimate.
+
+// NXP TJA1051 rev. 8 (2016), tables 3 to 8. The time to leave silent mode is not given: an estimate.
+part Tja1051t3 {
+    class logic
+    brief "TJA1051T/3, CAN FD up to 5 Mbit/s, silent mode, VIO of 3 V to 5 V, SO-8"
+    param send time 65ns
+    param receive time 60ns
+    param timeout time 1ms
+    param turn time 5us
+    param amps_off current 5uA
+    param amps_standby current 1mA
+    param amps_silent current 1mA
+    param amps_normal current 5mA
+    param io_on voltage 2V
+    param io_standby current 0uA
+    param io_normal current 80uA
+    cell in { supply VIO; vih 0.7; vil 0.3; absolute -0.3V..7V }
+    pin 1 TXD input cell in pull 33kohm capacitance 5pF
+    pin 2 GND ground
+    pin 3 VCC power-in operating 4.5V..5.5V absolute -0.3V..7V
+    pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..7V
+    pin 5 VIO power-in operating 2.8V..5.5V absolute -0.3V..7V
+    pin 6 CANL analog absolute -58V..58V capacitance 20pF
+    pin 7 CANH analog absolute -58V..58V capacitance 20pF
+    pin 8 S input cell in pull 1.25Mohm
+    need decoupling VCC 100nF within 5mm
+    need decoupling VIO 100nF within 5mm
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    model {
+        switch dominant_h VCC CANH ron 45ohm
+        switch dominant_l CANL GND ron 45ohm
+        switch middle_h VCC m ron 10kohm
+        switch middle_l m GND ron 10kohm
+        resistor in_h m CANH ohms 15kohm
+        resistor in_l m CANL ohms 15kohm
+    }
+    behavior "can.c" { symbol can_transceiver; supply VCC on 4.1V off 3.9V }
+    rating { theta-ja 155C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
+    source {
+        maker "NXP"; mpn "TJA1051T/3/1J"; lcsc "C38695"; cpl 270deg
+        price 0.5479USD from 1; price 0.4519USD from 10; price 0.3841USD from 30
+        price 0.3294USD from 100; price 0.3112USD from 500; price 0.2996USD from 1000
+        as-of "2026-12-24"; datasheet "https://media.digikey.com/pdf/Data%20Sheets/NXP%20PDFs/TJA1051.pdf"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// NXP TJA1042 rev. 10 (2017), tables 3 to 8. STB is pulled up by 1 uA to 15 uA: 1 Mohm is an estimate.
+part Tja1042t3 {
+    class logic
+    brief "TJA1042T/3, CAN FD up to 5 Mbit/s, standby, VIO of 3 V to 5 V, SO-8"
+    param send time 65ns
+    param receive time 60ns
+    param timeout time 2ms
+    param turn time 25us
+    param amps_off current 5uA
+    param amps_standby current 5uA
+    param amps_silent current 5mA
+    param amps_normal current 5mA
+    param io_on voltage 2V
+    param io_standby current 10uA
+    param io_normal current 80uA
+    cell in { supply VIO; vih 0.7; vil 0.3; absolute -0.3V..7V }
+    pin 1 TXD input cell in pull 33kohm capacitance 5pF
+    pin 2 GND ground
+    pin 3 VCC power-in operating 4.5V..5.5V absolute -0.3V..7V
+    pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..7V
+    pin 5 VIO power-in operating 2.8V..5.5V absolute -0.3V..7V
+    pin 6 CANL analog absolute -58V..58V capacitance 20pF
+    pin 7 CANH analog absolute -58V..58V capacitance 20pF
+    pin 8 STB input cell in pull 1Mohm
+    need decoupling VCC 100nF within 5mm
+    need decoupling VIO 100nF within 5mm
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    model {
+        switch dominant_h VCC CANH ron 45ohm
+        switch dominant_l CANL GND ron 45ohm
+        switch middle_h VCC m ron 10kohm
+        switch middle_l m GND ron 10kohm
+        resistor in_h m CANH ohms 15kohm
+        resistor in_l m CANL ohms 15kohm
+    }
+    behavior "can.c" { symbol can_transceiver; supply VCC on 4.1V off 3.9V }
+    rating { theta-ja 145C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
+    source {
+        maker "NXP"; mpn "TJA1042T/3/1J"; lcsc "C132227"; cpl 270deg
+        price 0.4615USD from 1; price 0.3515USD from 10; price 0.2989USD from 30
+        price 0.2497USD from 100; price 0.2365USD from 500; price 0.2283USD from 1000
+        as-of "2026-12-24"; datasheet "https://media.digikey.com/pdf/Data%20Sheets/NXP%20PDFs/TJA1042.pdf"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// Philips TJA1050 (22 October 2003). At 3.3 V RXD is too high for controllers whose pins do not stand 5 V.
+// Its driver works from 4.75 V on; the thresholds of the supply lie below that by an estimate.
+part Tja1050 {
+    class logic
+    brief "TJA1050, CAN up to 1 Mbit/s, silent mode, 5 V, SO-8"
+    param send time 55ns
+    param receive time 50ns
+    param timeout time 450us
+    param turn time 5us
+    param amps_off current 5uA
+    param amps_standby current 5mA
+    param amps_silent current 5mA
+    param amps_normal current 5mA
+    cell in { supply VCC; vih 0 2V; vil 0 0.8V; over-supply 0.3V; absolute -0.3V..6V }
+    pin 1 TXD input cell in pull 25kohm capacitance 5pF
+    pin 2 GND ground
+    pin 3 VCC power-in operating 4.75V..5.25V absolute -0.3V..6V
+    pin 4 RXD output supply VCC drive 100ohm max 2mA absolute -0.3V..6V over-supply 0.3V
+    pin 5 Vref analog supply VCC over-supply 0.3V absolute -0.3V..
+    pin 6 CANL analog absolute -27V..40V capacitance 20pF
+    pin 7 CANH analog absolute -27V..40V capacitance 20pF
+    pin 8 S input cell in pull 40kohm
+    need decoupling VCC 100nF within 5mm
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    model {
+        switch dominant_h VCC CANH ron 37ohm
+        switch dominant_l CANL GND ron 37ohm
+        switch middle_h VCC m ron 10kohm
+        switch middle_l m GND ron 10kohm
+        resistor in_h m CANH ohms 25kohm
+        resistor in_l m CANL ohms 25kohm
+        resistor half_h VCC Vref ohms 10kohm
+        resistor half_l Vref GND ohms 10kohm
+    }
+    behavior "can.c" { symbol can_transceiver; supply VCC on 4.5V off 4.3V }
+    rating { theta-ja 145C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
+    source {
+        maker "NXP"; mpn "TJA1050T/CM,118"; lcsc "C6952"; cpl 270deg
+        price 0.7773USD from 1; price 0.6425USD from 10; price 0.5456USD from 30
+        price 0.4667USD from 100; price 0.4421USD from 500; price 0.4273USD from 1000
+        as-of "2026-12-24"; datasheet "https://media.digikey.com/pdf/Data%20Sheets/NXP%20PDFs/TJA1050.pdf"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// TI SLLSES9C (2019), sections 6 to 8. The time-out is given as 1.2 ms to 3.8 ms.
+part Tcan1042v {
+    class logic
+    brief "TCAN1042V-Q1, CAN FD up to 2 Mbit/s, standby, VIO of 3.3 V or 5 V, SO-8"
+    param send time 55ns
+    param receive time 50ns
+    param timeout time 2.5ms
+    param turn time 9us
+    param amps_off current 0.5uA
+    param amps_standby current 0.5uA
+    param amps_silent current 1.5mA
+    param amps_normal current 1.5mA
+    param io_on voltage 2V
+    param io_standby current 12uA
+    param io_normal current 90uA
+    cell in { supply VIO; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..7V }
+    pin 1 TXD input cell in pull 220kohm capacitance 5pF
+    pin 2 GND ground
+    pin 3 VCC power-in operating 4.5V..5.5V absolute -0.3V..7V
+    pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..7V over-supply 0.3V
+    pin 5 VIO power-in operating 3V..5.5V absolute -0.3V..7V
+    pin 6 CANL analog absolute -58V..58V capacitance 20pF
+    pin 7 CANH analog absolute -58V..58V capacitance 20pF
+    pin 8 STB input cell in pull 1Mohm
+    need decoupling VCC 100nF within 5mm
+    need decoupling VIO 100nF within 5mm
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    model {
+        switch dominant_h VCC CANH ron 45ohm
+        switch dominant_l CANL GND ron 45ohm
+        switch middle_h VCC m ron 10kohm
+        switch middle_l m GND ron 10kohm
+        resistor in_h m CANH ohms 27kohm
+        resistor in_l m CANL ohms 27kohm
+    }
+    behavior "can.c" { symbol can_transceiver; supply VCC on 4.2V off 4V }
+    rating { theta-ja 105.8C/W; junction ..150C; ambient -40C..125C; esd-hbm 6kV }
+    source {
+        maker "Texas Instruments"; mpn "TCAN1042VDRQ1"; lcsc "C485806"; cpl 270deg
+        price 1.0357USD from 1; price 0.8573USD from 10; price 0.7681USD from 30
+        price 0.6789USD from 100; price 0.5864USD from 500; price 0.5583USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tcan1042v-q1.pdf"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// TI SLLSF17, sections 5 and 6. The time-out is given as 1.2 ms to 4 ms, the change of mode as 20 us at most.
+part Tcan1044v {
+    class logic
+    brief "TCAN1044V-Q1, CAN FD up to 8 Mbit/s, standby, VIO of 1.8 V to 5 V, SO-8"
+    param send time 70ns
+    param receive time 65ns
+    param timeout time 2.6ms
+    param turn time 20us
+    param amps_off current 0.2uA
+    param amps_standby current 0.2uA
+    param amps_silent current 4.5mA
+    param amps_normal current 4.5mA
+    param io_on voltage 1.56V
+    param io_standby current 8.5uA
+    param io_normal current 25uA
+    cell in { supply VIO; vih 0.7; vil 0.3; absolute -0.3V..6V }
+    pin 1 TXD input cell in pull 55kohm capacitance 5pF
+    pin 2 GND ground
+    pin 3 VCC power-in operating 4.5V..5.5V absolute -0.3V..6V
+    pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..6V
+    pin 5 VIO power-in operating 1.7V..5.5V absolute -0.3V..6V
+    pin 6 CANL analog absolute -58V..58V capacitance 20pF
+    pin 7 CANH analog absolute -58V..58V capacitance 20pF
+    pin 8 STB input cell in pull 1Mohm
+    need decoupling VCC 100nF within 5mm
+    need decoupling VIO 100nF within 5mm
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    model {
+        switch dominant_h VCC CANH ron 45ohm
+        switch dominant_l CANL GND ron 45ohm
+        switch middle_h VCC m ron 10kohm
+        switch middle_l m GND ron 10kohm
+        resistor in_h m CANH ohms 32kohm
+        resistor in_l m CANL ohms 32kohm
+    }
+    behavior "can.c" { symbol can_transceiver; supply VCC on 4.2V off 4V }
+    rating { theta-ja 128.1C/W; junction ..150C; ambient -40C..125C; esd-hbm 3kV }
+    source {
+        maker "Texas Instruments"; mpn "TCAN1044VDRQ1"; lcsc "C1852061"; cpl 270deg
+        price 0.672USD from 1; price 0.5455USD from 10; price 0.4814USD from 30
+        price 0.419USD from 100; price 0.3812USD from 500; price 0.3631USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tcan1044-q1.pdf"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// TI SLLSFS8A (2023), sections 4 and 5. The time-out is given as 1.2 ms to 4 ms, the change of mode as 30 us
+// at most.
+part Tcan3414 {
+    class logic
+    brief "TCAN3414, CAN FD up to 8 Mbit/s, standby and shutdown, 3.3 V, SO-8"
+    param send time 48ns
+    param receive time 45ns
+    param timeout time 2.6ms
+    param turn time 30us
+    param amps_off current 2uA
+    param amps_standby current 10uA
+    param amps_silent current 7mA
+    param amps_normal current 7mA
+    cell in { supply VCC; vih 0.7; vil 0.3; absolute -0.3V..6V }
+    pin 1 TXD input cell in pull 33kohm capacitance 4pF
+    pin 2 GND ground
+    pin 3 VCC power-in operating 3V..3.6V absolute -0.3V..6V
+    pin 4 RXD output supply VCC drive 100ohm max 2mA absolute -0.3V..6V
+    pin 5 SHDN input cell in pull 1Mohm
+    pin 6 CANL analog absolute -58V..58V capacitance 20pF
+    pin 7 CANH analog absolute -58V..58V capacitance 20pF
+    pin 8 STB input cell in pull 1Mohm
+    need decoupling VCC 100nF within 5mm
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    model {
+        switch dominant_h VCC CANH ron 20ohm
+        switch dominant_l CANL GND ron 20ohm
+        switch middle_h VCC m ron 8.5kohm
+        switch middle_l m GND ron 11.5kohm
+        resistor in_h m CANH ohms 19kohm
+        resistor in_l m CANL ohms 19kohm
+    }
+    behavior "can.c" { symbol can_transceiver; supply VCC on 2.75V off 2.65V }
+    rating { theta-ja 114.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
+    source {
+        maker "Texas Instruments"; mpn "TCAN3414DR"; lcsc "C22396693"; cpl 270deg
+        price 1.9124USD from 1; price 1.6299USD from 10; price 1.4541USD from 30
+        price 1.2733USD from 100; price 1.1912USD from 500; price 1.155USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tcan3414.pdf"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// TI SLLSEQ7F, sections 4 and 5. TXD is pulled up by 4 uA at most: 1 Mohm.
+part Tcan332 {
+    class logic
+    brief "TCAN332, CAN up to 1 Mbit/s, always on, 3.3 V, SO-8"
+    param send time 20ns
+    param receive time 56ns
+    param timeout time 2.6ms
+    param turn time 5us
+    param amps_off current 0uA
+    param amps_standby current 3.5mA
+    param amps_silent current 3.5mA
+    param amps_normal current 3.5mA
+    cell in { supply VCC; vih 0 2V; vil 0 0.8V; absolute -0.3V..5V }
+    pin 1 TXD input cell in pull 1Mohm capacitance 5pF
+    pin 2 GND ground
+    pin 3 VCC power-in operating 3V..3.6V absolute -0.3V..5V
+    pin 4 RXD output supply VCC drive 100ohm max 2mA absolute -0.3V..5V
+    pin 5 8 NC no-connect
+    pin 6 CANL analog absolute -14V..14V capacitance 20pF
+    pin 7 CANH analog absolute -14V..14V capacitance 20pF
+    need decoupling VCC 100nF within 5mm
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    model {
+        switch dominant_h VCC CANH ron 20ohm
+        switch dominant_l CANL GND ron 20ohm
+        switch middle_h VCC m ron 8.8kohm
+        switch middle_l m GND ron 11.2kohm
+        resistor in_h m CANH ohms 27kohm
+        resistor in_l m CANL ohms 27kohm
+    }
+    behavior "can.c" { symbol can_transceiver; supply VCC on 2.2V off 2V }
+    rating { theta-ja 114.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
+    source {
+        maker "Texas Instruments"; mpn "TCAN332DR"; lcsc "C73651"; cpl 270deg
+        price 1.8229USD from 1; price 1.5536USD from 10; price 1.3171USD from 30
+        price 1.1447USD from 100; price 1.0675USD from 500; price 1.0347USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tcan332.pdf"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// TI SLOS346O (2018), sections 7 and 8. It has no time-out: a TXD that stays low blocks the bus for good.
+// RS to ground is full speed; the slower edges of a resistor at RS are left out. The pull at D, and the thresholds of the supply, for it has no undervoltage lockout, are estimates.
+part Sn65hvd230 {
+    class logic
+    brief "SN65HVD230, CAN up to 1 Mbit/s, standby that listens, 3.3 V, SO-8"
+    param send time 35ns
+    param receive time 35ns
+    param timeout time 0s
+    param turn time 1us
+    param amps_off current 0uA
+    param amps_standby current 370uA
+    param amps_silent current 370uA
+    param amps_normal current 10mA
+    cell in { supply VCC; vih 0 2V; vil 0 0.8V; over-supply 0.5V; absolute -0.5V.. }
+    pin 1 D input cell in pull 100kohm capacitance 5pF
+    pin 2 GND ground
+    pin 3 VCC power-in operating 3V..3.6V absolute -0.3V..6V
+    pin 4 R output supply VCC drive 50ohm max 8mA over-supply 0.5V absolute -0.5V..
+    pin 5 Vref analog
+    pin 6 CANL analog max 48mA absolute -4V..16V capacitance 20pF
+    pin 7 CANH analog max 40mA absolute -4V..16V capacitance 20pF
+    pin 8 RS input supply VCC vih 0.75 vil 0.3 required
+    need decoupling VCC 100nF within 5mm
+    port can can { tx D; rx R }
+    port bus canbus { h CANH; l CANL }
+    model {
+        switch dominant_h VCC CANH ron 20ohm
+        switch dominant_l CANL GND ron 20ohm
+        switch middle_h VCC m ron 6kohm
+        switch middle_l m GND ron 14kohm
+        resistor in_h m CANH ohms 35kohm
+        resistor in_l m CANL ohms 35kohm
+        resistor half_h VCC Vref ohms 10kohm
+        resistor half_l Vref GND ohms 10kohm
+    }
+    behavior "can.c" { symbol can_transceiver; supply VCC on 2.5V off 2.3V }
+    rating { theta-ja 76.8C/W; junction ..150C; ambient -40C..85C; esd-hbm 4kV }
+    source {
+        maker "Texas Instruments"; mpn "SN65HVD230DR"; lcsc "C12084"; cpl 270deg
+        price 0.5735USD from 1; price 0.4749USD from 10; price 0.4043USD from 30
+        price 0.3468USD from 100; price 0.3287USD from 500; price 0.3172USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/sn65hvd230.pdf"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

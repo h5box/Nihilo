@@ -472,4 +472,23 @@ mod tests {
         router.settle(&order, PUSH);
         assert!(router.nets.iter().all(|n| n.missing.is_empty() && !n.chains.is_empty()));
     }
+
+    /// A via of a net goes through the layer of the ground, too, but no track begins there.
+    #[test]
+    fn nothing_begins_inside_the_ground() {
+        let mut d = device();
+        d.board.layers = 4;
+        let signal = d.nets.iter().position(|n| n.kind == nihilo_ir::NetKind::Signal).expect("a signal");
+        let mut scene = Scene::new(&d, &[]);
+        let small = |at| pad(signal, at, (0.3, 0.6));
+        scene.pads = vec![small((13.0, 10.0)), small((13.0, 15.0))];
+        let mut router = Router::new(&scene, super::super::prices(4, &scene.roles), &[]);
+        let r = &router.raster;
+        assert!(r.shut.iter().any(|shut| *shut));
+        let via = r.nearest((9.0, 11.3)).expect("a place on the board");
+        let net = &mut router.nets[0];
+        net.chains = vec![Path { nodes: r.column(via).map(|k| k as u32).collect(), wide: vec![false; 3] }];
+        let ends = net.ends(r, &[0, 1, 2], |group| group == 2);
+        assert_eq!(ends.iter().map(|e| e.node as usize / r.side()).collect::<Vec<_>>(), [0, 2, 3]);
+    }
 }

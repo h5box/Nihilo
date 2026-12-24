@@ -1,11 +1,11 @@
 //! `gear Reducer { .. }`: the numbers that all parts of a cycloidal gear share.
 
 use crate::parser::Node;
-use crate::read::{Args, each_node, once};
+use crate::read::{Args, each_node, once, wrong};
 use nihilo_ir::gear::Cycloid;
 use nihilo_ir::{Diag, Diags, Unit};
 
-const GEAR_WORDS: &[&str] = &["lobes", "rollers", "offset", "discs", "bearing", "outputs", "screws", "play", "torque"];
+const GEAR_WORDS: &[&str] = &["lobes", "rollers", "offset", "discs", "bearing", "outputs", "screws", "play", "torque", "friction"];
 
 pub(crate) fn gear(n: &Node, diags: &mut Diags) -> Option<Cycloid> {
     let mut a = Args::new(n);
@@ -30,6 +30,7 @@ pub(crate) fn gear(n: &Node, diags: &mut Diags) -> Option<Cycloid> {
         thick_mm: 0.0,
         gap_mm: 0.0,
         bearing_mm: [0.0; 3],
+        bearing_n: None,
         outputs: 0,
         output_mm: 0.0,
         output_length_mm: 0.0,
@@ -37,6 +38,8 @@ pub(crate) fn gear(n: &Node, diags: &mut Diags) -> Option<Cycloid> {
         screws: None,
         play_mm: 0.0,
         torque_nm: None,
+        friction: None,
+        drag_nm: 0.0,
         span: Some(n.head.span.clone()),
     };
     let mut said = Vec::new();
@@ -61,6 +64,9 @@ pub(crate) fn gear(n: &Node, diags: &mut Diags) -> Option<Cycloid> {
                 let (bore, outer) = a.size2()?;
                 a.eat("x");
                 g.bearing_mm = [bore, outer, a.size()?];
+                if a.eat("rated") {
+                    g.bearing_n = Some(a.positive(Unit::Newton)?);
+                }
             }
             "outputs" => {
                 g.outputs = a.some("how many")?;
@@ -78,6 +84,18 @@ pub(crate) fn gear(n: &Node, diags: &mut Diags) -> Option<Cycloid> {
             }
             "play" => g.play_mm = a.size()?,
             "torque" => g.torque_nm = Some(a.positive(Unit::NewtonMetre)?),
+            "friction" => {
+                let at = a.next("a coefficient of friction")?;
+                let share = at.num().filter(|q| q.unit == Unit::One && (0.0..=1.0).contains(&q.value));
+                g.friction = Some(
+                    share
+                        .ok_or_else(|| wrong(at, "a coefficient of friction from 0 to 1").help("greased steel on nylon has about 0.1"))?
+                        .value,
+                );
+                if a.eat("drag") {
+                    g.drag_nm = a.positive(Unit::NewtonMetre)?;
+                }
+            }
             _ => return Ok(false),
         }
         a.done()?;
@@ -88,7 +106,7 @@ pub(crate) fn gear(n: &Node, diags: &mut Diags) -> Option<Cycloid> {
         return None;
     }
     let missing: Vec<&str> =
-        GEAR_WORDS.iter().copied().filter(|w| !["screws", "torque"].contains(w) && !said.iter().any(|s| s == w)).collect();
+        GEAR_WORDS.iter().copied().filter(|w| !["screws", "torque", "friction"].contains(w) && !said.iter().any(|s| s == w)).collect();
     if !missing.is_empty() {
         diags.push(Diag::error("E021", format!("gear {name} does not say its {}", missing.join(", "))).at(&n.head.span));
         return None;

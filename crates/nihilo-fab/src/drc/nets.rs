@@ -149,7 +149,7 @@ pub fn taps(s: &Scene, out: &mut Diags) {
         let text = format!("{pin} is to take its voltage at {at} alone, but its copper reaches {} on another way", list(&others, NAMED));
         let help =
             format!("lay a track from {pin} to the pad of {at} that touches no other copper of {}, areas included", d.nets[net].name);
-        out.push(Diag::error("F024", text).about(pin).about(at).at_opt(t.origin.as_ref()).help(help).data(json!({ "reaches": others })));
+        out.push(Diag::error("F028", text).about(pin).about(at).at_opt(t.origin.as_ref()).help(help).data(json!({ "reaches": others })));
     }
 }
 

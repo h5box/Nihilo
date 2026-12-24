@@ -118,7 +118,8 @@ fn more_layers() {
         let on = |layer: u8| l.pours.iter().filter(move |p| p.layer.0 == layer);
         let (ground, supplies) = (1, if layers == 4 { 2 } else { 3 });
         assert!(on(ground).all(|p| p.net == d.ground && p.polygons.len() == 1) && on(ground).count() == 1, "{name}");
-        assert!(l.tracks.iter().all(|t| t.layer.0 != ground), "{name}: a track parts the ground");
+        let inside: Vec<_> = l.tracks.iter().filter(|t| t.layer.0 == ground).map(|t| (&d.nets[t.net].name, t)).collect();
+        assert!(inside.is_empty(), "{name}: tracks part the ground: {inside:?}");
         // A supply of one pad has nothing to be joined with.
         let pads = |net| {
             l.placements

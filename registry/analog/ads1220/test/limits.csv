@@ -1,0 +1,13 @@
+# TI SBAS501B, Rev. B, February 2015. Of pins with two names the first; AVSS is GND
+part,what,pin,low,high,page
+Ads1220,absolute,AVDD DVDD,-0.3V,7V,4
+Ads1220,absolute,AIN0 AIN1 AIN2 AIN3 REFP0 REFN0 CS SCLK DIN DOUT DRDY CLK,-0.3V,,4
+Ads1220,over-supply,AIN0 AIN1 AIN2 AIN3 REFP0 REFN0 CS SCLK DIN DOUT DRDY CLK,,0.3V,4
+Ads1220,operating,AVDD DVDD,2.3V,5.5V,5
+# continuous, any pin except the supplies
+Ads1220,max,DOUT DRDY,,10mA,4
+Ads1220,junction,,,150C,4
+Ads1220,ambient,,-40C,125C,5
+# TSSOP
+Ads1220,theta-ja,,,99.5C/W,5
+Ads1220,esd-hbm,,,2kV,4

@@ -40,6 +40,9 @@ const BASE: &str = "
     limits { ambient 0C..50C; supply-current 100mA }
 ";
 
+/// Two plugs pull at a board.
+const HELD: &str = "board { screws \"M2\" inset 3mm }";
+
 fn with(extra: &str) -> Vec<String> {
     codes(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{extra}\n}}"))
 }
@@ -110,11 +113,14 @@ fn power() {
     assert_eq!(with("g2: Gate\ng2.VCC -- net_x\nnet net_x 2.5V\ng2.GND -- GND\ng2.EN -- net_x\ng2.A -- net_x"), ["C006"]);
     // Even without a supply pin: somebody forgot to wire this net.
     assert_eq!(with("net V2 2.5V\nV2 -- r: Res(10k) -- GND"), ["C006"]);
+    // The lower supply of an amplifier or a multiplexer is at home on ground.
+    assert_eq!(with("s: Split\ns.VEE -- GND\ns.VDD -- V3\ns.VSS -- GND"), [""; 0]);
+    assert_eq!(with("net low -5V\ns: Split\ns.VEE -- low\ns.VDD -- V3\ns.VSS -- GND"), ["C006"]);
     assert_eq!(with("m: Gate\nm.VCC -- VIN\nm.GND -- GND\nm.EN -- VIN\nm.A -- GND"), ["C004"]);
     assert_eq!(
-        with(
-            "net V1 1.5V\nm: Gate\nm.VCC -- V1\nm.GND -- GND\nm.EN -- V1\nm.A -- GND\nr: Res(1k)\nj2: Jack { edge right }\nj2.P -- VIN\nj2.N -- V1\nr.A -- V1\nr.B -- GND"
-        ),
+        with(&format!(
+            "{HELD}\nnet V1 1.5V\nm: Gate\nm.VCC -- V1\nm.GND -- GND\nm.EN -- V1\nm.A -- GND\nr: Res(1k)\nj2: Jack {{ edge right }}\nj2.P -- VIN\nj2.N -- V1\nr.A -- V1\nr.B -- GND"
+        )),
         ["C003"]
     );
 }
@@ -130,7 +136,7 @@ fn what_a_regulator_makes_of_3v3() {
     assert_eq!(fed("Frail", ""), ["C004 Error: x.VCC may get 3.35V from reg.OUT and does not survive that"]);
     // A bench supply is as good as its number.
     let source = format!(
-        "use checked\ndevice T {{ {BASE}\nx: Fussy\nx.VCC -- V2\nx.GND -- GND\nnet V2 3.3V\nk: Jack {{ edge right }}\nk.P -- V2\nk.N -- GND\n}}"
+        "use checked\ndevice T {{ {BASE}\n{HELD}\nx: Fussy\nx.VCC -- V2\nx.GND -- GND\nnet V2 3.3V\nk: Jack {{ edge right }}\nk.P -- V2\nk.N -- GND\n}}"
     );
     assert_eq!(codes(&source), [""; 0]);
 }
@@ -482,7 +488,7 @@ fn a_supply_has_one_source() {
     let sockets = |names: &[&str]| {
         let one = |n: &&str| format!("{n}: Socket\n{n}.VBUS -- VIN\n{n}.GND -- GND\nboard {{ place {n} edge top }}\n");
         let lines: String = names.iter().map(one).collect();
-        with(&lines)
+        with(&format!("{HELD}\n{lines}"))
     };
     assert_eq!(sockets(&["a"]), [""; 0]);
     assert_eq!(sockets(&["a", "b"]), ["C016"]);
@@ -775,4 +781,107 @@ fn fixed_places() {
     let help = found.0[0].help.as_deref().unwrap();
     assert!(help.contains("each screw a circle of ") && help.contains("(3.5, 3.5)"), "{help}");
     assert_eq!(found.0[0].data["screws"][0][0], 3.5);
+}
+
+/// Whoever wires by a wrong label destroys the device. A name that says nothing of a voltage,
+/// or a voltage that nobody has declared, is left alone.
+#[test]
+fn texts_tell_the_net_beside_them() {
+    let of = |text: &str, pin: &str| with(&format!("board {{ text \"{text}\" near j.{pin} }}"));
+    // j.P is on 5 V, j.N on ground.
+    for right in ["GND", "gnd", "0V", "-", "V-", "BAT-", "VSS", "TX", "-12V", "NOT 5V"] {
+        assert_eq!(of(right, "N"), if right == "-12V" { vec!["C017"] } else { vec![] }, "{right} at ground");
+    }
+    for right in ["5V", "+5V", "5.0V", "5V0", "+", "V+", "BAT+", "VIN", "VCC", "VBUS", "TX", "D+", "5", "4.5V", "9-24V", "V"] {
+        assert_eq!(of(right, "P"), [""; 0], "{right} at 5 V");
+    }
+    for wrong in ["GND", "gnd", "0V", "-", "V-", "BAT-", "VSS", "3V3", "3.3V", "12V", "-5V", "24 V"] {
+        assert_eq!(of(wrong, "P"), ["C017"], "{wrong} at 5 V");
+    }
+    for wrong in ["5V", "+", "V+", "BAT+", "VIN", "VCC", "VDD", "VBUS", "3V3", "24V"] {
+        assert_eq!(of(wrong, "N"), ["C017"], "{wrong} at ground");
+    }
+    // The low side of a switched load, and a signal, are neither.
+    let switched = "q: Low\nq.S -- GND\nq.D -- r: Watt(1k) -- VIN\nq.G -- V3\n";
+    for text in ["-", "GND", "5V", "+"] {
+        assert_eq!(with(&format!("{switched}board {{ text \"{text}\" near q.D }}")), [""; 0], "{text} at an output");
+    }
+    // Of a whole part nobody knows which contact is meant.
+    assert_eq!(with("board { text \"GND\" near j }"), [""; 0]);
+    let d = check(&format!("use checked\ndevice T {{ {BASE}\nboard {{ text \"GND\" near j.P }}\n}}"));
+    assert!(d.0[0].is_error());
+    assert_eq!(d.0[0].message, "the text `GND` stands beside j.P, which is on VIN of 5V");
+}
+
+/// The findings of one kind in a design with these lines.
+fn of(code: &str, lines: &str) -> Vec<String> {
+    let found = check(&format!("use checked\ndevice T {{\nnet GND ground\n{lines}\nboard {{ size 60mm x 60mm; test-points none }}\n}}"));
+    found.0.into_iter().filter(|d| d.code == code).map(|d| d.message).collect()
+}
+
+/// Two transistors in series between a supply and a load, as in a switch that blocks both ways.
+#[test]
+fn a_large_current_without_a_name() {
+    let pair = |net: &str, kind: &str| {
+        of("C062", &format!("net V12 12V\nnet OUT 12V\n{net}\na: {kind}\nb: {kind}\na.D -- V12\na.S -- MID\nb.S -- MID\nb.D -- OUT"))
+    };
+    let said = pair("net MID", "Strong");
+    assert_eq!(said.len(), 1);
+    assert!(said[0].starts_with("MID lies between a and b") && said[0].contains("0.2 mm"), "{said:?}");
+    // One word silences it: a current, or a voltage.
+    assert_eq!(pair("net MID amps 20A", "Strong"), [""; 0]);
+    assert_eq!(pair("net MID 12V", "Strong"), [""; 0]);
+    // Two small ones.
+    assert_eq!(pair("net MID", "Low"), [""; 0]);
+    // One end only: whatever hangs there says itself how much it takes.
+    assert_eq!(of("C062", "net V12 12V\nnet MID\nq: Strong\nV12 -- r: Res(1k) -- MID\nq.D -- MID\nq.S -- GND"), [""; 0]);
+    // The gates of two are no way for it.
+    assert_eq!(
+        of("C062", "net V12 12V\nnet G\na: Strong\nb: Strong\na.G -- G\nb.G -- G\na.D -- V12\nb.D -- V12\na.S -- GND\nb.S -- GND"),
+        [""; 0]
+    );
+    // A shunt, and a contact.
+    let shunt =
+        |ohms: &str| of("C062", &format!("net V12 12V\nnet MID\nq: Strong\nq.D -- V12\nq.S -- MID\nMID -- r: Sense({ohms}) -- GND"));
+    assert_eq!(shunt("2mohm").len(), 1);
+    assert_eq!(shunt("1ohm"), [""; 0]);
+    let contact =
+        |part: &str| of("C062", &format!("net V12 12V\nnet MID\nq: Strong\nj: {part}\nq.D -- V12\nq.S -- MID\nj.P -- MID\nj.N -- GND"));
+    assert_eq!(contact("Screwed").len(), 1);
+    assert_eq!(contact("Jack"), [""; 0]);
+}
+
+#[test]
+fn nothing_melts() {
+    let behind = |plug: &str, between: &str, supply: &str| {
+        let lines = format!(
+            "net VIN 12V\nnet V12 12V\nj: {plug}\nj.P -- VIN\nj.N -- GND\n{between}\nq: Strong\nq.D -- V12\nq.S -- GND
+            harness {{ s: {supply}\ns.P -- VIN\ns.N -- GND }}"
+        );
+        of("C063", &lines)
+    };
+    let direct = "a: Strong\na.D -- VIN\na.S -- V12";
+    let said = behind("Screwed", direct, "Mains");
+    assert_eq!(said, ["nothing melts between j and a: a short behind it gets all that the supply has"]);
+    assert_eq!(behind("Screwed", "VIN -- f: Thick -- V12", "Mains"), [""; 0]);
+    // A plug for small currents, and a supply that gives no more.
+    assert_eq!(behind("Jack", direct, "Mains"), [""; 0]);
+    assert_eq!(behind("Screwed", direct, "Small3A"), [""; 0]);
+    // A large plug that nothing feeds is an output.
+    let output = "net V12 12V\nq: Strong\nq.D -- V12\nq.S -- GND\nj: Screwed\nj.P -- V12\nj.N -- GND";
+    assert_eq!(of("C063", output), [""; 0]);
+}
+
+#[test]
+fn a_board_that_nothing_holds() {
+    let board = |plugs: &str, board: &str| {
+        let source = format!(
+            "use checked\ndevice T {{\nnet GND ground\nnet V 5V\n{plugs}\nboard {{ size 60mm x 60mm; test-points none; {board} }}\n}}"
+        );
+        check(&source).0.into_iter().filter(|d| d.code == "C064").map(|d| d.severity).collect::<Vec<_>>()
+    };
+    let two = "a: Jack\na.P -- V\na.N -- GND\nb: Jack\nb.P -- V\nb.N -- GND";
+    assert_eq!(board(two, ""), [nihilo_ir::Severity::Note]);
+    assert!(board(two, "screws \"M3\" inset 4mm").is_empty());
+    assert!(board("a: Jack\na.P -- V\na.N -- GND", "").is_empty());
 }

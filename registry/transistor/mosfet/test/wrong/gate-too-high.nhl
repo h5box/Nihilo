@@ -1,0 +1,26 @@
+// S002
+// Low-side P-channel wiring from habit: 24 V between the gate and the source of a gate for 20 V.
+use passive
+use transistor/mosfet
+use world/bench-supply
+
+device GateTooHigh {
+    net V24 24V
+    net GND ground
+    q: Ao3407a
+    q.S -- V24
+    q.D -- load: Res(10k) -- GND
+    V24 -- up: Res(100k) -- q.G
+    q.G -- down: Res(1k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- V24
+        main.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario breaks for 20ms {
+    set main.volts 24V
+    expect volts V24 23V..25V from 5ms
+}

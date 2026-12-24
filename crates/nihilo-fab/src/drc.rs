@@ -27,6 +27,7 @@ pub fn drc(d: &Design, l: &Layout) -> Diags {
     parts::clashes(d, &l, &mut out);
     parts::wishes(d, &l, &mut out);
     parts::texts(d, &l, &mut out);
+    parts::brittle(d, &l, &mut out);
     let mut s = Scene::new(d, &l);
     let corrected = claims::corrected(&s);
     if let Some((l, found)) = &corrected {
