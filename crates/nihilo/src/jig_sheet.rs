@@ -112,8 +112,10 @@ fn instruments(d: &Design, plan: &TestPlan) -> Vec<String> {
         out.push(format!("a USB-serial adapter{level}"));
     }
     if actions().any(|a| matches!(a, TestAction::Flash { .. })) {
-        out.push(match tool(d).and_then(|command| command.split_whitespace().next()) {
-            Some(program) => format!("a programmer that `{program}` works with"),
+        let tool = tool(d).and_then(|(command, with)| Some((command.split_whitespace().next()?, with)));
+        out.push(match tool {
+            Some((program, Some(with))) => format!("a {with}, the programmer that `{program}` works with"),
+            Some((program, None)) => format!("a programmer that `{program}` works with"),
             None => "the programmer of the chip".into(),
         });
     }
@@ -223,7 +225,7 @@ mod tests {
             "- a power supply that gives 5V and can limit its current to 200mA",
             "- a multimeter",
             "- a USB-serial adapter for signals of 3.3V",
-            "- a programmer that `wlink` works with",
+            "- a WCH-LinkE, the programmer that `wlink` works with",
             "- something that measures the warmth beside the jig to within 8 %",
         ] {
             assert!(flat.contains(thing), "{thing}\n{text}");

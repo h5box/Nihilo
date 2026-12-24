@@ -487,8 +487,9 @@ another button works like the one there is: `use switch/ts1187a` at the top, and
 `driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"`. Such a model expects the names
 of pins, elements and stimuli that its own part has. **`mcu { .. }`** makes the part a processor:
 `isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup "a.c" "b.c";
-linker-script "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}"`, the last one
-for whoever tests the finished boards.
+linker-script "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}" "programmer"`,
+the last one for whoever tests the finished boards: a command that everybody can get, and
+what one has to buy for it.
 
 **`function`** lists what a microcontroller can do on which pins:
 

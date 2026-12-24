@@ -27,7 +27,7 @@ pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage) -> Value {
         "ground": d.ground,
         "nets": d.nets.iter().map(|n| n.name.as_str()).collect::<Vec<_>>(),
         "marks": marks(d, l),
-        "tool": tool(d),
+        "tool": tool(d).map(|(command, _)| command),
         "serial_volts": serial_volts(d),
         "faults": faults(d, c),
     });
@@ -57,10 +57,11 @@ fn marks(d: &Design, l: &Layout) -> Vec<Value> {
     l.placements.iter().filter(seen).map(mark).collect()
 }
 
-/// Command that writes a file into the chip. The operator may set another one.
-pub fn tool(d: &Design) -> Option<&str> {
+/// Command that writes a file into the chip, and what it needs beside a computer. The
+/// operator may set another one.
+pub fn tool(d: &Design) -> Option<(&str, Option<&str>)> {
     match &d.def(d.mcu()?).behavior.as_ref()?.kind {
-        BehaviorKind::Mcu(m) => m.program.as_deref(),
+        BehaviorKind::Mcu(m) => Some((m.program.as_deref()?, m.programmer.as_deref())),
         BehaviorKind::Device => None,
     }
 }
