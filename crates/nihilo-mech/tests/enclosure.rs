@@ -165,6 +165,13 @@ fn a_refusal_says_what_to_do() {
             "h stands in the way of the plug of u",
         ),
         (
+            "a: UsbC; b: UsbC",
+            "place a edge bottom at 13.8mm; place b edge bottom at 25.6mm",
+            "",
+            (13.8, 3.0),
+            "the plugs of a and b do not fit side by side",
+        ),
+        (
             "a: Button; b: Button",
             "place a at 16mm 15mm; place b at 20.5mm 15mm",
             "",
@@ -344,4 +351,49 @@ fn the_same_input_gives_the_same_bytes() {
         [&e.base, &e.lid].into_iter().chain(&e.plungers).map(|s| (s.step(), s.stl())).collect::<Vec<_>>()
     };
     assert!(bytes() == bytes());
+}
+
+/// An opening may be wider than it is high. Round ones are as wide as the smaller of
+/// both, and what goes through them is thinner still.
+#[test]
+fn an_oblong_button_still_moves_and_a_light_keeps_its_size() {
+    for size in [(8.0, 5.0), (5.0, 8.0)] {
+        let board = "size 50mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place b at 14mm 15mm; place l at 34mm 15mm";
+        let mut d = common::device("b: Button; l: Led(red)", board, "above 5mm");
+        d.defs.iter_mut().flat_map(|d| &mut d.body.openings).for_each(|o| o.size_mm = size);
+        let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+        let e = enclosure(&d, &l).unwrap().unwrap();
+        let (low, high) = e.plungers[0].bounds().unwrap();
+        let outside = high[2] - 1.0;
+        for i in 0..((high[2] - low[2]) / 0.1) as i32 {
+            let z = low[2] + 0.05 + 0.1 * f64::from(i);
+            let part: Vec<_> = e.plungers[0].section(z).iter().map(Polygon::from).collect();
+            let lid: Vec<_> = e.lid.section(z).iter().map(Polygon::from).collect();
+            let shared = nihilo_geom::area(&nihilo_geom::intersect(&part, &lid));
+            assert!(shared < 1e-3, "{size:?}: plunger and lid share {shared:.2} mm2 at {z:.2}");
+        }
+        let lid: Vec<_> = e.lid.section(outside - 0.5).iter().map(Polygon::from).collect();
+        let disc = |r: f64| [Polygon::from(&circle((34.0, 15.0), r))];
+        assert!(nihilo_geom::area(&nihilo_geom::intersect(&disc(2.45), &lid)) < 1e-3, "{size:?}: the light is covered");
+        let ring = nihilo_geom::subtract(&disc(3.5), &disc(2.55));
+        let solid = nihilo_geom::area(&nihilo_geom::intersect(&ring, &lid)) / nihilo_geom::area(&ring);
+        assert!(solid > 0.99, "{size:?}: the hole of the light is wider than its part says: {solid:.2}");
+    }
+}
+
+/// Two sockets may stand closer than their plugs are wide.
+#[test]
+fn two_plugs_do_not_get_in_each_others_way() {
+    for k in 0..12 {
+        let pitch = 10.7 + 0.25 * f64::from(k);
+        let (a, b) = (22.0 - pitch / 2.0, 22.0 + pitch / 2.0);
+        let board = format!(
+            "size 45mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place a edge bottom at {a:.3}mm; place b edge bottom at {b:.3}mm"
+        );
+        let d = common::device("a: UsbC; b: UsbC", &board, "");
+        let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+        let r = enclosure(&d, &l);
+        // The package gives a plug and its grip 13 mm.
+        assert_eq!(r.is_ok(), pitch >= 13.0, "sockets {pitch:.2} mm apart: {:?}", r.err());
+    }
 }

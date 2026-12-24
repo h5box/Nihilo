@@ -704,6 +704,7 @@ The message names the place, the help says what to change and by how much. The r
 - Walls, screws and other openings would hide more than half of a light, a vent or a sound hole.
 - A plug sits more than 8 mm deep in the case, comes in at a slant, or would hit the board or
   another part before it reaches its socket.
+- Two sockets stand so close together that their plugs, grips included, do not fit side by side.
 - A button lies so close to a tall part, a screw or a wall that the collar of its plunger has
   no room, or the hole over it is too narrow for a plunger.
 - A part stands where the case needs a screw post, the ring around a screw head or a wall.
@@ -740,9 +741,10 @@ Parts that heat nothing are warmed by their neighbours or by the air in the encl
 ### P002 - A supply loses too much voltage
 
 Copper between the source of a supply and a pin takes so much voltage that the pin gets less
-than its `operating` range asks for, or more than a tenth of the supply (a warning: 3 %).
-What ground loses counts too. Tracks need to be wider or shorter, or the net needs an area
-of copper. "No copper connects" means what it says: the layout is unfinished.
+than its `operating` range asks for, or more than a tenth of the supply (a warning: 3 %, or a
+pin that gets too little only when the regulator makes the least that it promises). What
+ground loses counts too. Tracks need to be wider or shorter, or the net needs an area of
+copper. "No copper connects" means what it says: the layout is unfinished.
 
 ### P003 - Copper carries too much current
 
