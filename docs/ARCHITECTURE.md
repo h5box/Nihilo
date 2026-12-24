@@ -850,6 +850,26 @@ Where no package says how much pieces differ, redteam assumes: capacitors 20 %, 
 4.75 V to 5.5 V at the plug, other supplies 5 %. A connector that is no USB socket lets people
 plug in the next common voltages (5, 9, 12, 24 V) and exchange neighbouring wires.
 
+### Steps from outside
+
+`nihilo step` lets a program outside close a loop around a device or a machine: a policy that is trained, a
+controller, a script. It reads a JSON object from each line of its standard input and answers each with one line.
+The first line it writes, unasked, has the names of everything: `terminals`, `stimuli` with value and range, `nets`,
+and `values`, the numbers of all parts. Simulated time stands still between two requests, so the same requests give the
+same answers.
+
+| Request | What it does |
+|---|---|
+| `{"do":"step","seconds":0.02,"send":{"hub/term":"ff01"},"set":{"tip/touch.pressed":1},"volts":["hub/V5"]}` | bytes in hexadecimal go into terminals and stimuli change now, then time goes on; the answer has `seconds`, `heard` (bytes by terminal), `log` if a part said something, `volts` |
+| `{"do":"keep"}`, `{"do":"back","to":0}` | a snapshot, and the way back to it: how an episode starts without starting the firmware |
+| `{"do":"vary","values":{"tip/mcu.c_vdd.c.farads":1.1e-7}}` | another value of a part than the source has |
+| `{"do":"counts"}` | amperes and watts of the supply and of each part since the last time |
+
+What cannot be done is answered with `error`, a list of diagnostics, and the next request is welcome.
+`python/nihilo_gym` speaks this in Python. Its `MachineEnv` is an environment of Gymnasium: a task says what an action
+is on the wire and what is seen of the answer, the rest, with values drawn from the seed of `reset`, is there. The
+checker of Gymnasium judges it in `crates/nihilo/tests/step.rs`.
+
 ## Production test
 
 The jig holds the board on spring contacts, at test points and round plated holes, below if

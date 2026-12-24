@@ -1,6 +1,7 @@
 # Referees written in Python: what tests compare our results with, never needed at run time.
 cadquery-ocp==8.0.1.1.0
 gerbonara==1.6.3
+gymnasium==1.4.0
 mujoco==4.2.0
 networkx==3.7
 numpy==2.5.5

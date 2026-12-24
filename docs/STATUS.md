@@ -196,6 +196,9 @@ but no command, no source and no scenario uses them yet.
 - The bodies of a machine take a gear that gives way as damped by a twentieth of the critical value, which is an estimate. What is lost
   in a gear is taken as dry friction, so one with less than half its power left locks itself. Links of a machine pass
   through each other.
+- `nihilo step` moves a device or a machine on for a program outside, and `python/nihilo_gym` makes environments of
+  Gymnasium of it. What it plays is what `nihilo sim` plays: bytes, stimuli and voltages, so far without joints and
+  without a camera. Each environment is a process of its own, and none runs on a graphics card.
 - `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
   machines. It believes the masses of the description, does not see limits of the torque, and its
   uncertainty is that of the scatter: what the model leaves out comes on top.

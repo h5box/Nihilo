@@ -1558,3 +1558,10 @@ Whoever started the command no longer waits for its result.
 
 After 1000 errors the others are only counted as this one. Repair the first ones: a bracket
 that is missing or a file of another kind makes thousands.
+
+### T013 - A step from outside cannot be done
+
+A program that uses `nihilo step` has asked for something that cannot be read, that names a
+terminal, stimulus, net or value which is not there, or that goes back in time. Nothing has
+changed and the next request is welcome. The first line that `nihilo step` writes lists all
+names.
