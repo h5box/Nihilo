@@ -1,0 +1,267 @@
+//! Whether a stop is proved to cut what it says, on circuits that everybody knows.
+
+use nihilo_check::check_machine;
+use nihilo_lang::{Found, compile_machine};
+use std::path::PathBuf;
+
+const PARTS: &str = "package \"1.0.0\"\n\
+    part Bench { class harness; param volts voltage 12V; pin 1 P power-out; pin 2 N ground; model { supply s P N volts volts } }\n\
+    part Plug { class connector; pin 1 A passive; pin 2 B passive; pin 3 G passive\n\
+    footprint \"P\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n\
+    part Nc { class switch; pin 1 A passive; pin 2 B passive; through A B; stimulus pressed 0 0..1 \"a hand\"; model { switch nc A B closed 1 }\n\
+    footprint \"K\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
+    part No { class switch; pin 1 A passive; pin 2 B passive; through A B; stimulus pressed 0 0..1 \"a hand\"; model { switch no A B closed pressed }\n\
+    footprint \"K\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
+    part Pfet { class transistor; pin 1 D passive; pin 2 G passive; pin 3 S passive; model { pmos m D G S vto 1.2V kp 40 }\n\
+    footprint \"T\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n\
+    part Nfet { class transistor; pin 1 D passive; pin 2 G passive; pin 3 S passive; model { nmos m D G S vto 1.4V kp 40 }\n\
+    footprint \"T\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n\
+    part Rect { class diode; pin 1 A passive; pin 2 B passive; model { diode d A B is 1e-14A }\n\
+    footprint \"D\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
+    part Motor { class other; pin 1 A passive; pin 2 B passive\n\
+    footprint \"M\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
+
+struct Dir(PathBuf);
+
+impl Drop for Dir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// A board with a supply of 12 V, a controller at 3.3 V and a rail `OUT` with a motor, which
+/// pressing `stop` has to bring below 1 V, and a second board with nothing but a button.
+/// All that is said of the stop.
+fn said(name: &str, circuit: &str, button: &str, cable: &str) -> String {
+    let dir = Dir(std::env::temp_dir().join(format!("nihilo-check-stop-{name}-{}", std::process::id())));
+    let write = |path: &str, text: &str| {
+        let path = dir.0.join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    };
+    let board = format!(
+        "use a/parts\nuse passive\nuse mcu/ch32v003\ndevice Board {{\nnet V 12V\nnet V3 3.3V\nnet OUT 12V\nnet GND ground\n\
+         harness {{ b: Bench\nb.P -- V\nb.N -- GND\nl: Bench(3.3V)\nl.P -- V3\nl.N -- GND }}\nmcu: Ch32v003\nmcu.VDD -- V3\nmcu.VSS -- GND\n\
+         m: Motor\nm.A -- OUT\nm.B -- GND\nj: Plug\nj.G -- GND\n{circuit}\n}}\n"
+    );
+    let panel = "use a/parts\ndevice Panel {\nnet GND ground\nj: Plug\nstop: Nc\nstop.A -- j.A\nstop.B -- j.B\nt: Plug\nt.G -- GND\nt.A -- j.G\n}\n";
+    write("nihilo.toml", "[machine]\nname = \"m\"\n");
+    let machine = format!(
+        "use board panel\nmachine M {{\nb: Board\np: Panel\n{cable}\nstop halt {{ press {button}; cuts b/OUT ..1V; within 50ms }}\n}}\n"
+    );
+    write("hw/main.nhl", &machine);
+    for (place, text) in [("board", board.as_str()), ("panel", panel)] {
+        write(&format!("{place}/nihilo.toml"), &format!("[device]\nname = \"{place}\"\n"));
+        write(&format!("{place}/hw/main.nhl"), text);
+        write(&format!("{place}/packages/a/parts/package.nhl"), PARTS);
+    }
+    let Ok(Found::Machine(p)) = Found::load(&dir.0) else { panic!("this is a machine") };
+    let c = compile_machine(&p);
+    let of_devices: Vec<_> = c.devices.iter().flat_map(|u| u.compiled.diags.0.iter().filter(|d| d.is_error())).collect();
+    let m = c.machine.as_ref().unwrap_or_else(|| panic!("{:#?}\n{of_devices:#?}", c.diags.0));
+    let stops: Vec<_> = check_machine(m).0.into_iter().filter(|d| ["J020", "J021"].contains(&d.code.as_str())).collect();
+    let [d] = &stops[..] else { panic!("{stops:#?}") };
+    format!("{} {}; {}", d.code, d.message, d.help.as_deref().unwrap_or(""))
+}
+
+fn alone(name: &str, circuit: &str) -> String {
+    said(name, circuit, "b/stop", "")
+}
+
+#[test]
+fn a_contact_in_the_supply() {
+    let good = alone("contact", "stop: Nc\nstop.A -- V\nstop.B -- OUT");
+    assert_eq!(
+        good,
+        "J021 halt cuts b/OUT whatever firmware does; this rests on the contacts of b/stop; if one of them fails, the stop does"
+    );
+    let beside = alone("beside", "stop: Nc\nstop.A -- V\nstop.B -- OUT\nother: No\nother.A -- V\nother.B -- OUT");
+    assert!(
+        beside.starts_with("J020 b/OUT can still have 12V after halt, from b/b through b/other; the button interrupts nothing"),
+        "{beside}"
+    );
+}
+
+/// The usual switch for a rail: a P channel held off by a resistor, turned on by an N channel
+/// that the controller turns on, and the button between the two.
+const RAIL: &str = "q1: Pfet\nq1.S -- V\nq1.D -- OUT\nV -- r1: Res(10k) -- q1.G\nq2: Nfet\nq2.S -- GND\nmcu.out(on) -- q2.G\nq2.G -- r2: Res(10k) -- GND\n";
+
+#[test]
+fn a_transistor_that_the_button_turns_off() {
+    let good = alone("rail", &format!("{RAIL}stop: Nc\nstop.A -- q1.G\nstop.B -- q2.D"));
+    assert_eq!(
+        good,
+        "J021 halt cuts b/OUT whatever firmware does; this rests on the contacts of b/stop, b/q1; if one of them fails, the stop does"
+    );
+    // The controller sees the button and is trusted to do something.
+    let trusting = alone("trusting", &format!("{RAIL}q1.G -- q2.D\nstop: No\nmcu.in(stop) -- stop -- GND"));
+    assert_eq!(
+        trusting,
+        "J020 b/OUT can still have 12V after halt, from b/b through b/q1; b/q1 may stay on: b/q2 can pull down its gate, and the button does not prevent it"
+    );
+    let bare = alone("bare", &format!("{}stop: Nc\nstop.A -- q1.G\nstop.B -- q2.D", RAIL.replace("V -- r1: Res(10k) -- q1.G\n", "")));
+    assert!(bare.contains("no resistor holds its gate at b/V when nothing else does"), "{bare}");
+}
+
+/// The button pulls the gate of an N channel down against a controller behind a resistor:
+/// 3.3 V x 0.1 / 1000 are left if that is 1k, and 1.65 V if the button has a 1k too.
+#[test]
+fn a_gate_that_the_button_holds_down() {
+    let low = |button: &str| {
+        format!("{RAIL}q1.G -- q2.D\n").replace("mcu.out(on) -- q2.G", "mcu.out(on) -- r3: Res(1k) -- q2.G") + "stop: No\nq2.G -- " + button
+    };
+    let good = alone("low", &low("stop -- GND"));
+    assert!(good.starts_with("J021 ") && good.contains("rests on the contacts of b/stop, b/q1, b/q2"), "{good}");
+    let weak = alone("weak", &low("stop -- r4: Res(1k) -- GND"));
+    assert!(weak.starts_with("J020 b/OUT can still have 12V"), "{weak}");
+}
+
+/// A pin that measures the rail can also feed it: 3.3 V through 10k, against 100k to ground.
+#[test]
+fn a_pin_that_measures_the_rail() {
+    let sense =
+        |ohms: &str| format!("stop: Nc\nstop.A -- V\nstop.B -- OUT\nmcu.adc(sense) -- r3: Res(10k) -- OUT\nOUT -- r4: Res({ohms}) -- GND");
+    let fed = alone("sense", &sense("100k"));
+    assert!(fed.starts_with("J020 b/OUT can still have 3V after halt, from b/mcu.") && fed.contains(" through b/r3; "), "{fed}");
+    assert!(fed.contains("a resistor to ground holds it down"), "{fed}");
+    // 3.3 V x 1k / 11k is 0.3 V.
+    assert!(alone("bleeds", &sense("1k")).starts_with("J021 "));
+}
+
+/// A button on another board, whose cable is part of the channel. A broken wire stops as well.
+#[test]
+fn a_button_at_the_end_of_a_cable() {
+    let cable = "cable line from b/j to p/j { length 500mm; section 0.25mm2; wire A to A; wire B to B }";
+    let good = said("far", &format!("{RAIL}q1.G -- j.A\nq2.D -- j.B"), "p/stop", cable);
+    assert_eq!(
+        good,
+        "J021 halt cuts b/OUT whatever firmware does; this rests on the contacts of p/stop, b/q1; if one of them fails, the stop does"
+    );
+}
+
+/// Random numbers (xorshift) that are the same on every machine.
+struct Random(u64);
+
+impl Random {
+    fn below(&mut self, n: usize) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 >> 20) as usize % n
+    }
+}
+
+/// A part of a random circuit: its kind and the nets of its pins.
+#[derive(Clone, Copy)]
+struct Piece(char, [usize; 3]);
+
+const NETS: [&str; 9] = ["GND", "V", "OUT", "A", "B", "C", "D", "P", "Q"];
+
+/// The switch of a rail with some of its wires in the wrong place and some more parts.
+fn random(r: &mut Random) -> Vec<Piece> {
+    let mut all = vec![
+        Piece('p', [2, 3, 1]),
+        Piece('R', [1, 3, 0]),
+        Piece('n', [4, 5, 0]),
+        Piece('r', [7, 5, 0]),
+        Piece('R', [5, 0, 0]),
+        Piece('b', [3, 4, 0]),
+        Piece('r', [2, 0, 0]),
+    ];
+    for _ in 0..r.below(3) {
+        let (piece, pin) = (r.below(all.len()), r.below(3));
+        all[piece].1[pin] = r.below(NETS.len());
+    }
+    for _ in 0..r.below(4) {
+        let kind = ['p', 'n', 'R', 'r', 'd', 'd'][r.below(6)];
+        all.push(Piece(kind, [0; 3].map(|_| r.below(NETS.len()))));
+    }
+    all
+}
+
+fn source(all: &[Piece]) -> String {
+    let mut s = String::from("net A\nnet B\nnet C\nnet D\nnet P\nnet Q\nmcu.PC0 -- P\nmcu.PC3 -- Q\n");
+    for (i, Piece(kind, nets)) in all.iter().enumerate() {
+        let [a, b, c] = nets.map(|n| NETS[n]);
+        s += &match kind {
+            'p' => format!("x{i}: Pfet\nx{i}.D -- {a}\nx{i}.G -- {b}\nx{i}.S -- {c}\n"),
+            'n' => format!("x{i}: Nfet\nx{i}.D -- {a}\nx{i}.G -- {b}\nx{i}.S -- {c}\n"),
+            'd' => format!("x{i}: Rect\nx{i}.A -- {a}\nx{i}.B -- {b}\n"),
+            'b' => format!("stop: Nc\nstop.A -- {a}\nstop.B -- {b}\n"),
+            _ => format!("x{i}: Res({})\nx{i}.A -- {a}\nx{i}.B -- {b}\n", if *kind == 'R' { "10k" } else { "1k" }),
+        };
+    }
+    s
+}
+
+/// The highest voltages of `OUT` that ngspice finds, at rest and with the button pressed, for
+/// each pin of the controller high, low and let go.
+fn spice(name: &str, all: &[Piece]) -> Option<[f64; 2]> {
+    let mut deck = String::from("stop\n.model p pmos level=1 vto=-1.2 kp=40\n.model n nmos level=1 vto=1.4 kp=40\n.model d d\nVV V 0 12\n");
+    for case in 0..18 {
+        let at = |n: usize| match n {
+            0 => "0".to_string(),
+            1 => "V".to_string(),
+            _ => format!("{}{case}", NETS[n]),
+        };
+        for (pin, state) in [(7, case % 3), (8, case / 3 % 3)] {
+            if state < 2 {
+                deck += &format!("V{pin}_{case} {} 0 {}\n", at(pin), 3.3 * state as f64);
+            }
+        }
+        (2..NETS.len()).for_each(|n| deck += &format!("RL{n}_{case} {} 0 1g\n", at(n)));
+        for (i, Piece(kind, nets)) in all.iter().enumerate() {
+            let [a, b, c] = nets.map(at);
+            deck += &match kind {
+                'p' | 'n' => format!("M{i}_{case} {a} {b} {c} {c} {kind}\n"),
+                'd' => format!("D{i}_{case} {a} {b} d\n"),
+                'b' => format!("R{i}_{case} {a} {b} {}\n", if case < 9 { "0.1" } else { "1g" }),
+                _ => format!("R{i}_{case} {a} {b} {}\n", if *kind == 'R' { "10k" } else { "1k" }),
+            };
+        }
+    }
+    deck += ".control\nop\n";
+    (0..18).for_each(|case| deck += &format!("print v(out{case})\n"));
+    deck += "quit\n.endc\n.end\n";
+    let file = std::env::temp_dir().join(format!("nihilo-check-stop-{name}-{}.cir", std::process::id()));
+    std::fs::write(&file, deck).unwrap();
+    let out = std::process::Command::new("ngspice").arg("-b").arg(&file).output().unwrap();
+    let _ = std::fs::remove_file(&file);
+    let text = String::from_utf8_lossy(&out.stdout);
+    let found: Vec<f64> =
+        text.lines().filter(|l| l.starts_with("v(out")).filter_map(|l| l.split('=').nth(1)?.trim().parse().ok()).collect();
+    (found.len() == 18).then(|| [&found[..9], &found[9..]].map(|half| half.iter().copied().fold(0.0, f64::max)))
+}
+
+/// What is proved to be dead is dead in ngspice, in circuits that nobody has thought of.
+#[test]
+fn a_proof_holds_in_ngspice() {
+    if std::process::Command::new("ngspice").arg("--version").output().is_err() {
+        eprintln!("skipped: ngspice is not installed");
+        return;
+    }
+    let trial = |seed: usize| {
+        let mut r = Random(0x9e37_79b9_7f4a_7c15 ^ (seed as u64) << 32);
+        // The first ones resemble each other.
+        (0..5).for_each(|_| _ = r.below(2));
+        let all = random(&mut r);
+        let name = format!("random-{seed}");
+        let said = alone(&name, &source(&all));
+        let [rest, pressed] = spice(&name, &all)?;
+        let proved = said.starts_with("J021");
+        assert!(!proved || pressed <= 1.01, "{seed}: {pressed} V\n{said}\n{}", source(&all));
+        // It is on before and proved to be off after, or really on after.
+        Some((proved && rest > 6.0, !proved && pressed > 1.0, !proved && pressed < 0.5))
+    };
+    let found: Vec<_> = std::thread::scope(|s| {
+        let threads: Vec<_> = (0..4).map(|t| s.spawn(move || (0..75).map(|i| trial(4 * i + t)).collect::<Vec<_>>())).collect();
+        threads.into_iter().flat_map(|t| t.join().unwrap()).collect()
+    });
+    let count = |f: fn(&(bool, bool, bool)) -> bool| found.iter().flatten().filter(|x| f(x)).count();
+    let (cut, alive, doubted) = (count(|x| x.0), count(|x| x.1), count(|x| x.2));
+    println!(
+        "{cut} cut, {alive} alive, {doubted} doubted without need, {} without an answer",
+        found.iter().filter(|x| x.is_none()).count()
+    );
+    assert!(cut > 60 && alive > 60 && doubted < 30 && found.iter().flatten().count() > 285, "{cut} {alive} {doubted}");
+}

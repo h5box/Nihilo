@@ -30,6 +30,19 @@ pub enum Unit {
     CelsiusPerWatt,
     Baud,
     Decibel,
+    Newton,
+    /// Of a torque, not of an energy.
+    NewtonMetre,
+    /// `rpm` and `deg/s` are read as this.
+    RadianPerSecond,
+    MetrePerSecond,
+    KilogramSquareMetre,
+    SquareMetre,
+    NewtonPerMetre,
+    NewtonMetrePerRadian,
+    NewtonSecondPerMetre,
+    /// Viscous friction of what turns: N m s/rad.
+    NewtonMetreSecond,
 }
 
 impl Unit {
@@ -55,6 +68,16 @@ impl Unit {
             Unit::CelsiusPerWatt => "C/W",
             Unit::Baud => "baud",
             Unit::Decibel => "dB",
+            Unit::Newton => "N",
+            Unit::NewtonMetre => "Nm",
+            Unit::RadianPerSecond => "rad/s",
+            Unit::MetrePerSecond => "m/s",
+            Unit::KilogramSquareMetre => "kgm2",
+            Unit::SquareMetre => "m2",
+            Unit::NewtonPerMetre => "N/m",
+            Unit::NewtonMetrePerRadian => "Nm/rad",
+            Unit::NewtonSecondPerMetre => "Ns/m",
+            Unit::NewtonMetreSecond => "Nms/rad",
         }
     }
 
@@ -80,12 +103,35 @@ impl Unit {
             Unit::CelsiusPerWatt => "a thermal resistance",
             Unit::Baud => "a baud rate",
             Unit::Decibel => "a ratio in dB",
+            Unit::Newton => "a force",
+            Unit::NewtonMetre => "a torque",
+            Unit::RadianPerSecond => "a speed of rotation",
+            Unit::MetrePerSecond => "a speed",
+            Unit::KilogramSquareMetre => "a moment of inertia",
+            Unit::SquareMetre => "an area",
+            Unit::NewtonPerMetre => "a stiffness in N/m",
+            Unit::NewtonMetrePerRadian => "a stiffness in Nm/rad",
+            Unit::NewtonSecondPerMetre => "a damping in Ns/m",
+            Unit::NewtonMetreSecond => "a damping in Nms/rad",
         }
     }
 
     /// Units written without SI prefixes.
     fn prefixless(self) -> bool {
-        matches!(self, Unit::Celsius | Unit::Percent | Unit::Usd | Unit::Degree | Unit::CelsiusPerWatt | Unit::Baud | Unit::Decibel)
+        matches!(
+            self,
+            Unit::Celsius
+                | Unit::Percent
+                | Unit::Usd
+                | Unit::Degree
+                | Unit::CelsiusPerWatt
+                | Unit::Baud
+                | Unit::Decibel
+                | Unit::RadianPerSecond
+                | Unit::MetrePerSecond
+                | Unit::KilogramSquareMetre
+                | Unit::SquareMetre
+        )
     }
 }
 
@@ -192,6 +238,24 @@ fn parse_suffix(s: &str) -> Option<(Scale, Unit)> {
         "B" => (Scale::Pow10(0), Byte),
         "KiB" => (Scale::Factor(1024.0), Byte),
         "deg" | "°" => (Scale::Pow10(0), Degree),
+        "rad" => (Scale::Factor(180.0 / std::f64::consts::PI), Degree),
+        "N" => (Scale::Pow10(0), Newton),
+        "Nm" => (Scale::Pow10(0), NewtonMetre),
+        "rad/s" => (Scale::Pow10(0), RadianPerSecond),
+        "deg/s" => (Scale::Factor(std::f64::consts::PI / 180.0), RadianPerSecond),
+        "rpm" => (Scale::Factor(std::f64::consts::PI / 30.0), RadianPerSecond),
+        "m/s" => (Scale::Pow10(0), MetrePerSecond),
+        "mm/s" => (Scale::Pow10(-3), MetrePerSecond),
+        "kgm2" => (Scale::Pow10(0), KilogramSquareMetre),
+        "gcm2" => (Scale::Pow10(-7), KilogramSquareMetre),
+        "mm2" => (Scale::Pow10(-6), SquareMetre),
+        "cm2" => (Scale::Pow10(-4), SquareMetre),
+        "N/m" => (Scale::Pow10(0), NewtonPerMetre),
+        "N/mm" => (Scale::Pow10(3), NewtonPerMetre),
+        "Nm/rad" => (Scale::Pow10(0), NewtonMetrePerRadian),
+        "Nm/deg" => (Scale::Factor(180.0 / std::f64::consts::PI), NewtonMetrePerRadian),
+        "Ns/m" => (Scale::Pow10(0), NewtonSecondPerMetre),
+        "Nms/rad" => (Scale::Pow10(0), NewtonMetreSecond),
         "C/W" | "K/W" => (Scale::Pow10(0), CelsiusPerWatt),
         "baud" => (Scale::Pow10(0), Baud),
         "dB" => (Scale::Pow10(0), Decibel),

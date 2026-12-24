@@ -8,11 +8,15 @@ use std::fmt::Write as _;
 /// What `rt/nh_bodies.h` has room for: `NH_LINKS`, and degrees of freedom beside two per link.
 const LINKS: usize = 64;
 
-/// The engine, C files for the simulator. It needs `nh_math.h` and `nh_math.c` beside it.
+/// The engine, C files for the simulator. It needs [`MATH`] beside it.
 pub const ENGINE: &[(&str, &str)] = &[
     ("nh_bodies.h", include_str!("../../nihilo-native/rt/nh_bodies.h")),
     ("nh_bodies.c", include_str!("../../nihilo-native/rt/nh_bodies.c")),
 ];
+
+/// What the engine calculates with.
+pub const MATH: &[(&str, &str)] =
+    &[("nh_math.h", include_str!("../../nihilo-native/rt/nh_math.h")), ("nh_math.c", include_str!("../../nihilo-native/rt/nh_math.c"))];
 
 /// A tree of links. A link stands behind the one that carries it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -24,6 +28,39 @@ pub struct Bodies {
     pub around: Vec<Solid>,
     /// Places with a name, such as the tip of a tool.
     pub frames: Vec<Frame>,
+    /// What can touch the blocks. Without pads everything passes through everything.
+    #[serde(default)]
+    pub pads: Vec<Pad>,
+    #[serde(default)]
+    pub blocks: Vec<Block>,
+}
+
+/// A ball on a link, or with radius 0 a corner, that gives way like a spring.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Pad {
+    pub link: usize,
+    pub at: V3,
+    pub radius: f64,
+    pub rubber: Rubber,
+}
+
+/// How a pad gives way and holds.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Rubber {
+    /// Force along the face for each newton across it.
+    pub friction: f64,
+    /// N/m and N s/m.
+    pub stiffness: f64,
+    pub damping: f64,
+}
+
+/// A box that pads touch, on a link or in the world.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Block {
+    pub link: Option<usize>,
+    pub pose: Pose,
+    /// Half of each edge; `None`: everything below the plane z = 0.
+    pub half: Option<V3>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -76,6 +113,8 @@ pub struct Motor {
     pub rotor: f64,
     /// Greatest torque at the shaft, N m.
     pub torque: Option<f64>,
+    /// The torque that it can give for good without getting too hot, N m at the shaft.
+    pub lasting: Option<f64>,
     /// Share of the power that arrives, from the motor to the joint and back. A gear that
     /// locks itself has less than 0 back; friction alone makes that 2 - 1 / efficiency.
     pub efficiency: f64,
@@ -83,6 +122,8 @@ pub struct Motor {
     /// `None`: a rigid gear without play.
     pub gear: Option<Gear>,
     pub servo: Option<Servo>,
+    /// Seconds from a command to its torque. The engine leaves it to whoever drives it.
+    pub delay: f64,
 }
 
 /// A gear that gives way. All values as seen at the joint.
@@ -208,7 +249,17 @@ impl Axis {
 
 impl Default for Motor {
     fn default() -> Motor {
-        Motor { ratio: 1.0, rotor: 0.0, torque: None, efficiency: 1.0, efficiency_back: 1.0, gear: None, servo: None }
+        Motor {
+            ratio: 1.0,
+            rotor: 0.0,
+            torque: None,
+            lasting: None,
+            efficiency: 1.0,
+            efficiency_back: 1.0,
+            gear: None,
+            servo: None,
+            delay: 0.0,
+        }
     }
 }
 
@@ -225,6 +276,24 @@ impl Bodies {
         self.links.iter().position(|l| l.name == name)
     }
 
+    /// Puts pads where the hard solids of a link have corners and round ends. Cylinders and ellipsoids have neither and
+    /// get none.
+    pub fn pad(&mut self, link: usize, rubber: Rubber) {
+        for s in self.links[link].solids.iter().filter(|s| s.hard) {
+            let ends = |half: f64| [-half, half].map(|z| [0.0, 0.0, z]).to_vec();
+            let (points, radius) = match s.shape {
+                Shape::Box { half: [x, y, z] } => {
+                    let corner = |i: usize| [i & 1, i >> 1 & 1, i >> 2].map(|s| if s == 1 { 1.0 } else { -1.0 });
+                    ((0..8).map(corner).map(|[a, b, c]| [a * x, b * y, c * z]).collect(), 0.0)
+                }
+                Shape::Ball { radius } => (vec![[0.0; 3]], radius),
+                Shape::Capsule { radius, half } => (ends(half), radius),
+                Shape::Cylinder { .. } | Shape::Ellipsoid { .. } => (Vec::new(), 0.0),
+            };
+            self.pads.extend(points.into_iter().map(|p| Pad { link, at: s.pose.apply(p), radius, rubber }));
+        }
+    }
+
     /// Where every link stands at these angles, one per link; those of joints without an
     /// angle do not matter. A free link stands where it starts.
     pub fn poses(&self, angles: &[f64]) -> Vec<Pose> {
@@ -235,8 +304,8 @@ impl Bodies {
                 Joint::Slide(a) => Pose::NONE.moved(scale(a.along, angle - a.zero)),
                 _ => Pose::NONE,
             };
-            let inside = l.pose.then(moved);
-            out.push(l.parent.map_or(inside, |p| out[p].then(inside)));
+            let inside = l.pose.carry(moved);
+            out.push(l.parent.map_or(inside, |p| out[p].carry(inside)));
         }
         out
     }
@@ -299,11 +368,12 @@ impl Bodies {
             let Some(a) = l.joint.axis() else { continue };
             let m = a.motor.clone().unwrap_or_default();
             let g = m.gear.unwrap_or(Gear { stiffness: 1.0, damping: 0.0, backlash: 0.0, friction: 0.0, rotor_damping: 0.0 });
-            let not_negative = [a.damping, a.friction, a.spring, m.rotor, g.stiffness, g.damping, g.backlash, g.friction, g.rotor_damping];
+            let not_negative =
+                [a.damping, a.friction, a.spring, m.rotor, m.delay, g.stiffness, g.damping, g.backlash, g.friction, g.rotor_damping];
             let finite = [a.zero, a.rest, m.ratio, m.torque.unwrap_or(0.0)];
             let wrong = |what: String, help: &str| Diag::error("B005", format!("joint `{}` {what}", a.name)).about(&a.name).help(help);
             if not_negative.iter().any(|&x| !(x >= 0.0 && x.is_finite())) || finite.iter().any(|x| !x.is_finite()) {
-                said.push(wrong("has a negative friction, stiffness or inertia, or one without a value".into(), "0 leaves it out"));
+                said.push(wrong("has a negative friction, stiffness, inertia or delay, or one without a value".into(), "0 leaves it out"));
             }
             if (norm(a.along) - 1.0).abs() > 1e-9 {
                 said.push(wrong("has no direction".into(), "give an axis other than 0 0 0"));
@@ -311,12 +381,29 @@ impl Bodies {
             if a.range.is_some_and(|(low, high)| low.is_nan() || high.is_nan() || low >= high) {
                 said.push(wrong("has a range whose lower end is not below the upper one".into(), "give the lower end first"));
             }
+            if m.lasting.is_some_and(|t| !(t > 0.0 && t.is_finite())) {
+                said.push(wrong("has a motor that can do nothing for good".into(), "give more than 0, or leave it out"));
+            }
             if m.ratio == 0.0 || !(m.efficiency > 0.0 && m.efficiency <= 1.0 && m.efficiency_back.is_finite() && m.efficiency_back <= 1.0) {
                 let help = "the ratio is not 0, the efficiency above 0 and up to 1, the one backwards up to 1";
                 said.push(wrong("has a gear that nobody can build".into(), help));
             }
             if m.gear.is_some_and(|g| !(m.rotor > 0.0 && g.stiffness > 0.0)) {
                 said.push(wrong("has an elastic gear without a rotor or without stiffness".into(), "give both, or take a rigid gear"));
+            }
+        }
+        let help = "a pad needs a link, a stiffness above 0 and no negative values, a block three edges or none";
+        for (i, p) in self.pads.iter().enumerate() {
+            let Rubber { friction, stiffness, damping } = p.rubber;
+            let fine = [p.radius, friction, stiffness, damping].iter().all(|x| *x >= 0.0 && x.is_finite());
+            if p.link >= self.links.len() || !fine || stiffness == 0.0 {
+                said.push(Diag::error("B005", format!("pad {i} cannot touch anything")).help(help));
+            }
+        }
+        for (i, b) in self.blocks.iter().enumerate() {
+            let whole = b.half.is_none_or(|h| h.iter().all(|x| *x > 0.0 && x.is_finite()));
+            if b.link.is_some_and(|l| l >= self.links.len()) || !whole {
+                said.push(Diag::error("B005", format!("block {i} cannot be touched")).help(help));
             }
         }
         if self.links.len() > LINKS || free * 5 + self.links.len() * 2 > 2 * LINKS + 6 {
@@ -386,7 +473,33 @@ impl Bodies {
             out.push_str(&l.name.replace(['*', '\\', '\n'], "."));
             out.push_str(" */\n");
         }
-        let _ = write!(out, "}};\n\nconst nh_machine {symbol} = {{{}, {symbol}_link, {}}};\n", self.links.len(), list(&self.gravity));
+        out.push_str("};\n");
+        if !self.pads.is_empty() {
+            let _ = writeln!(out, "\nstatic const nh_pad {symbol}_pad[] = {{");
+            for p in &self.pads {
+                let r = p.rubber;
+                let values = [p.radius, r.friction, r.stiffness, r.damping].map(number).join(", ");
+                let _ = writeln!(out, "    {{{}, {}, {values}}},", p.link, list(&p.at));
+            }
+            out.push_str("};\n");
+        }
+        if !self.blocks.is_empty() {
+            let _ = writeln!(out, "\nstatic const nh_block {symbol}_block[] = {{");
+            for b in &self.blocks {
+                let link = b.link.map_or(-1, |l| l as i64);
+                let half = list(&b.half.unwrap_or_default());
+                let _ = writeln!(out, "    {{{link}, {}, {}, {half}}},", list(&b.pose.at), list(&b.pose.turn.0));
+            }
+            out.push_str("};\n");
+        }
+        let some = |what: &str, count: usize| if count > 0 { format!("{count}, {symbol}_{what}") } else { "0, 0".into() };
+        let (pads, blocks) = (some("pad", self.pads.len()), some("block", self.blocks.len()));
+        let _ = writeln!(
+            out,
+            "\nconst nh_machine {symbol} = {{{}, {symbol}_link, {}, {pads}, {blocks}}};",
+            self.links.len(),
+            list(&self.gravity)
+        );
         out
     }
 

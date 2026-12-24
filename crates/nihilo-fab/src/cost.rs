@@ -17,6 +17,8 @@ pub struct Charge {
     pub usd: f64,
     /// How it came about, for the whole order.
     pub basis: Both,
+    /// The day of the price, if it is not [`AS_OF`].
+    pub as_of: Option<&'static str>,
 }
 
 /// `plastic_cm3`: volume of the printed parts of one device.
@@ -29,11 +31,12 @@ pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostRepor
         let (count, mpn, buy, usd) = (s.count, &s.source.mpn, s.buy, number(s.unit_usd.unwrap_or_default()));
         let basis =
             both(format!("{count} x {mpn} a device, {buy} pieces at {usd}"), format!("每台 {count} 个 {mpn}，共买 {buy} 个，每个 {usd}"));
-        charges.push(Charge { what: "screws", usd: s.usd.unwrap_or_default(), basis });
+        charges.push(Charge { what: "screws", usd: s.usd.unwrap_or_default(), basis, as_of: None });
     }
     let item = |what: &str, usd: f64, basis: Both| CostItem { what: what.into(), usd, basis: basis.en, basis_zh: basis.zh };
-    let dated = || both(format!("; prices of {AS_OF}"), format!("；{AS_OF} 的价格"));
-    let share = |c: Charge| item(c.what, c.usd / each, c.basis.then(dated()));
+    let dated = |day: &str| both(format!("; prices of {day}"), format!("；{day} 的价格"));
+    let share = |c: Charge| item(c.what, c.usd / each, c.basis.then(dated(c.as_of.unwrap_or(AS_OF))));
+    let oldest = charges.iter().map(|c| c.as_of.unwrap_or(AS_OF)).min().unwrap_or(AS_OF).to_string();
     let mut extras: Vec<CostItem> = charges.into_iter().map(share).collect();
 
     let lines: Vec<BomLine> = parts(&order).into_iter().map(|p| p.line).collect();
@@ -46,7 +49,7 @@ pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostRepor
     }
     let total_usd = parts_usd + extras.iter().map(|x| x.usd).sum::<f64>();
     let dates = lines.iter().filter(|b| b.usd.is_some()).filter_map(|b| b.source.as_of.clone());
-    let as_of = dates.chain([AS_OF.to_string()]).min();
+    let as_of = dates.chain([oldest]).min();
     CostReport { quantity: order.devices, lines, parts_usd, extras, total_usd, as_of }
 }
 
@@ -54,7 +57,7 @@ pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostRepor
 pub fn charges(o: &Order) -> Vec<Charge> {
     let mut out = vec![bare_boards(o.d, o.boards)];
     let Some(a) = &o.assembly else { return out };
-    let mut add = |what, usd, basis| out.push(Charge { what, usd, basis });
+    let mut add = |what, usd, basis| out.push(Charge { what, usd, basis, as_of: None });
     let standard = a.service == Service::Standard;
     let sides = a.sides.len() as f64;
     let boards = f64::from(a.boards);
@@ -162,9 +165,88 @@ fn hole_pads(d: &Design, part: PartId) -> usize {
 /// Asked for 100 x 100 mm in these numbers.
 const QUOTED: [f64; 4] = [5.0, 10.0, 30.0, 100.0];
 
-/// Two layers of copper on FR4. Between the quotes everything is taken as linear.
+/// What is published about boards of more than two layers: far less than the quotes for two.
+struct Pressed {
+    /// "From" so much for 5 boards up to 100 x 100 mm.
+    few: f64,
+    /// For a board of 100 x 100 mm when there are 100 of them.
+    many: f64,
+    many_as_of: &'static str,
+    source: Both,
+}
+
+fn pressed(layers: u8) -> Pressed {
+    match layers {
+        // https://jlcpcb.com/blog/special-discount-on-quality-4-layers-pcbs
+        ..=4 => Pressed {
+            few: 7.0,
+            many: 1.063,
+            many_as_of: "2024-03",
+            source: both("the factory's price for 100 boards of 100 x 100 mm in 2024-03", "工厂 2024-03 对 100 块 100 x 100 mm 的价格"),
+        },
+        // https://atlaspcb.com/blog/jlcpcb-vs-custom-pcb-manufacturer-production-volume-cost-2026
+        // says 670 to 950 for 100 boards of 100 x 80 mm; this is the middle.
+        _ => Pressed {
+            few: 35.0,
+            many: 10.13,
+            many_as_of: AS_OF,
+            source: both("what a competitor says about 100 boards of 100 x 80 mm", "另一家工厂对 100 块 100 x 80 mm 的估计"),
+        },
+    }
+}
+
+/// Boards of four and six layers. Fewer pieces share the same work, so the price for one is
+/// taken to rise as it does with two layers. An estimate, and called one.
+fn pressed_boards(b: &BoardSpec, count: u32) -> Charge {
+    let n = f64::from(count);
+    let (known, size) = (pressed(b.layers), b.width_mm * b.height_mm / 1e4);
+    let size_mm = format!("{} x {} mm", number(b.width_mm), number(b.height_mm));
+    let layers = b.layers;
+    let (what, zh) = (format!("{count} boards of {size_mm} with {layers} layers"), format!("{count} 块 {size_mm} 的 {layers} 层板"));
+    let small = b.width_mm <= 100.0 && b.height_mm <= 100.0;
+    let (usd, mut basis, as_of) = if small && count <= 5 {
+        let basis =
+            both(format!("{what}: {:.2}, the least the factory names", known.few), format!("{zh}：{:.2}，工厂公布的起价", known.few));
+        (known.few, basis, None)
+    } else {
+        // Of two layers, without the finish, in the same number and size.
+        let plain = |n: f64, size: f64| between([4.0, 4.0, 4.0, 8.0], n) + n * size * between([0.9633, 0.9633, 0.9633, 0.774], n);
+        let usd = (100.0 * known.many * plain(n, size) / plain(100.0, 1.0)).max(known.few);
+        let Both { en, zh: from } = known.source;
+        let basis = both(
+            format!("{what}: {usd:.2}, an estimate from {en}, for other numbers and sizes in proportion to boards with two layers"),
+            format!("{zh}：{usd:.2}，估计值，依据是{from}，其他数量和尺寸按双层板的比例推算"),
+        );
+        (usd, basis, Some(known.many_as_of))
+    };
+    let mut unlike = unlike_quoted(b);
+    if b.finish == Finish::Enig && layers < 6 {
+        unlike.push(both("a finish of gold", "沉金"));
+    }
+    if !b.is_usual_build() {
+        let name = b.pressed().map_or("", |s| s.name);
+        unlike.push(both(format!("the build {name}"), format!("叠层 {name}")));
+    }
+    basis = with_unknown(basis, unlike);
+    Charge { what: "bare boards", usd, basis, as_of }
+}
+
+/// Names what may cost more than what was calculated.
+fn with_unknown(basis: Both, unlike: Vec<Both>) -> Both {
+    if unlike.is_empty() {
+        return basis;
+    }
+    let (en, zh): (Vec<String>, Vec<String>) = unlike.into_iter().map(|x| (x.en, x.zh)).unzip();
+    let (en, zh) = (en.join(", "), zh.join("、"));
+    basis.then(both(format!("; no price is known for {en}, which may cost more"), format!("；{zh}没有查到价格，可能更贵")))
+}
+
+/// On FR4. Between the quotes for two layers everything is taken as linear.
 fn bare_boards(d: &Design, count: u32) -> Charge {
     let b = &d.board;
+    if b.layers > 2 {
+        return pressed_boards(b, count);
+    }
     let n = f64::from(count);
     // In units of the board that was quoted.
     let size = b.width_mm * b.height_mm / 1e4;
@@ -179,7 +261,7 @@ fn bare_boards(d: &Design, count: u32) -> Charge {
     let (what, zh) = (format!("{count} boards of {size_mm}"), format!("{count} 块 {size_mm} 的板"));
     let Both { en: finish, zh: finish_zh } = finish(b.finish);
     let small = b.width_mm <= 100.0 && b.height_mm <= 100.0;
-    let (usd, mut basis) = if small && count <= 10 {
+    let (usd, basis) = if small && count <= 10 {
         let offer = if count <= 5 { 2.0 } else { 5.0 };
         let basis = both(
             format!("{what}: {offer:.2} special offer, {coat:.2} for {finish}"),
@@ -195,13 +277,7 @@ fn bare_boards(d: &Design, count: u32) -> Charge {
         let from = both(", after quotes for 30 and 100 boards of 100 x 100 mm", "；按 100 x 100 mm 的板 30 块和 100 块的报价推算");
         (engineering + area + film + coat, both(en, zh).then(from))
     };
-    let unlike = unlike_quoted(b);
-    if !unlike.is_empty() {
-        let (en, zh): (Vec<String>, Vec<String>) = unlike.into_iter().map(|x| (x.en, x.zh)).unzip();
-        let (en, zh) = (en.join(", "), zh.join("、"));
-        basis = basis.then(both(format!("; no price is known for {en}, which may cost more"), format!("；{zh}没有查到价格，可能更贵")));
-    }
-    Charge { what: "bare boards", usd, basis }
+    Charge { what: "bare boards", usd, basis: with_unknown(basis, unlike_quoted(b)), as_of: None }
 }
 
 /// What a board has that the quoted ones had not.
@@ -248,5 +324,5 @@ fn plastic(d: &Design, cm3: f64, devices: u32) -> Option<Charge> {
     if known.is_none() {
         basis = basis.then(both(format!("; no price is known for {asked}"), format!("；没有查到 {asked} 的价格")));
     }
-    Some(Charge { what: "printed plastic", usd: f64::from(devices) * grams * per_kg / 1e3, basis })
+    Some(Charge { what: "printed plastic", usd: f64::from(devices) * grams * per_kg / 1e3, basis, as_of: None })
 }
