@@ -132,7 +132,9 @@ impl<'a> Returns<'a> {
     fn lines(&self, net: NetId, pads: &[(PinRef, Point)]) -> [Vec<(Point, Point)>; 2] {
         let mut out = [Vec::new(), Vec::new()];
         for t in self.l.tracks.iter().filter(|t| t.net == net) {
-            out[t.layer.index()].push((t.from, t.to));
+            // Tracks run outside only; see docs/STATUS.md.
+            let Some(face) = self.d.board.face(t.layer) else { continue };
+            out[face.index()].push((t.from, t.to));
         }
         for v in self.l.vias.iter().filter(|v| v.net == net) {
             out.iter_mut().for_each(|o| o.push(((v.x_mm, v.y_mm), (v.x_mm, v.y_mm))));

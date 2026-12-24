@@ -145,7 +145,7 @@ board {
     corner 2mm
     screws "M2.5" inset 3.5mm            // one hole in every corner; or "M2", "M3"
     hole "M2.5" at 25mm 3.5mm            // a single one
-    layers 2;  thickness 1.6mm           // 0.4, 0.6, 0.8, 1, 1.2, 1.6 or 2mm
+    layers 2;  thickness 1.6mm           // 0.4, 0.6, 0.8, 1, 1.2, 1.6 or 2mm; 4 and 6 layers: 1.6mm
     copper 35um                          // 35 (1 oz), 70, 87.5, 122.5 or 157.5um
     color green;  finish hasl            // or leaded-hasl, enig
     test-points auto                     // or none
@@ -167,6 +167,12 @@ and several for one part add up. Everything not placed is placed by the compiler
 upright if it can be (F022). The same words work in a block behind a part:
 `c1: Cap(100nF) { near mcu.VDD within 2mm }`. Where `board` says nothing it is 50 x 40 mm with
 corners of 2 mm, has two layers of 35 um, is 1.6 mm thick and green, `hasl`.
+
+`layers 4` and `layers 6` put ground on every layer inside. `copper` is then that of the two
+layers outside, 35 or 70 um; those inside have 15.2. Six layers need `finish enig`. How far the
+layers are apart is the build of the factory: without a word its usual one, else
+`stackup "JLC04161H-3313"`, for example, which brings the ground closer to the tracks and leaves
+the cheaper assembly service. docs/FAB.md has the list, C060 says what does not go together.
 
 A part whose footprint has an `edge`, such as a socket, reaches through the edge it is
 placed at. Any other stands just inside, its longer side along the edge. `near` a pin is
@@ -545,7 +551,7 @@ footprint "USB-C" {
     pad S1 tht oval 1mm x 2.1mm at -4.32mm 3.1mm drill 0.6mm x 1.7mm
     hole 0.65mm at -2.89mm 2.6mm           // unplated
     edge bottom 3.65mm                     // the board ends here, on this side
-    keepout 6mm x 2mm at 0mm 0mm vias      // no vias here; without the word, no copper at all
+    keepout 6mm x 2mm at 0mm 0mm vias      // no vias here; without the word, no copper at all, inside neither
     courtyard 11mm x 8mm at 0mm 1.5mm      // room it needs on the board
     silk -4mm -2mm to 4mm -2mm
     pin1 -3mm 5mm                          // a dot beside pin 1 or the cathode
