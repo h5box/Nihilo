@@ -210,7 +210,9 @@ impl Library {
                 continue;
             }
             let Some(wanted) = values::of_class(&l.value, t.def.class) else { continue };
-            for (i, r) in t.rows.iter().enumerate() {
+            let size = values::size_code(&l.footprint);
+            let fits_size = |r: &Row| size.is_none() || values::size_code(r.get("footprint")).is_none_or(|s| Some(s) == size);
+            for (i, r) in t.rows.iter().enumerate().filter(|(_, r)| fits_size(r)) {
                 let fits = |column: &str, want: Option<f64>, enough: fn(f64, f64) -> bool| match (want, cell(r, column)) {
                     (Some(want), Some(have)) => enough(have, want),
                     _ => true,
@@ -299,5 +301,22 @@ mod tests {
         // A number of another part is not replaced by one with the same value.
         assert!(names(&l, listed("R1", "100R", "C999999", "")).is_empty());
         assert!(names(&l, listed("R1", "NE555", "", "")).is_empty());
+    }
+
+    /// The registry has no 0402, and none of its parts is one because of its value.
+    #[test]
+    fn a_value_has_the_size_that_the_list_names() {
+        let l = library();
+        let of = |footprint: &str| {
+            let found =
+                l.identify(&Listed { designator: "C1".into(), value: "1uF".into(), footprint: footprint.into(), ..Default::default() });
+            let sizes = found.iter().map(|c| l.types[c.ty].rows[c.row.expect("a row")].get("footprint"));
+            sizes.collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>().join(" ")
+        };
+        assert_eq!(
+            (of(""), of("Odd"), of("C_0603_1608Metric"), of("1608_C")),
+            ("0603 0805".into(), "0603 0805".into(), "0603".into(), "0603".into())
+        );
+        assert_eq!((of("C_0402_1005Metric"), of("C1206")), (String::new(), String::new()));
     }
 }

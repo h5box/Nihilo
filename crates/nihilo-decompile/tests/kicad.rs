@@ -107,6 +107,18 @@ fn faults(found: &Recovered, truth: &Value, named: bool) -> Vec<String> {
     out
 }
 
+/// Capacitors of the size 0402, whose pads are close to each other.
+#[test]
+fn small_parts_of_a_board_without_names() {
+    let Some((truth, files)) = sample("StickHub", 1) else { return };
+    let found = decompile(&files, &Registry::standard()).unwrap_or_else(|e| panic!("{}", rendered(&e)));
+    assert_eq!(faults(&found, &truth, false), Vec::<String>::new());
+    let mut parts = compared(&compiled(&found).design.expect("no faults"), &truth);
+    // Pads of the sockets are divided wrongly.
+    parts.divided.retain(|d| d.starts_with(['C', 'D', 'R']));
+    assert_eq!(parts.divided, Vec::<String>::new());
+}
+
 /// The files that are left where nobody kept the placement list, and a bill of
 /// materials with nothing but values and names of footprints.
 fn without_places(mut files: Files, truth: &Value) -> Files {
