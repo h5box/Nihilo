@@ -9,11 +9,14 @@ import importlib.util
 import io
 import json
 import os
+import sys
 import tempfile
 import time
 import unittest
 from unittest import mock
 
+# The script lies among the sources.
+sys.dont_write_bytecode = True
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "operator", "test.py")
 spec = importlib.util.spec_from_file_location("station", SCRIPT)
 script = importlib.util.module_from_spec(spec)
