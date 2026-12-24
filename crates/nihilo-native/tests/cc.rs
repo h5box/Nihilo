@@ -147,13 +147,16 @@ fn damage_heals() {
 fn a_clang_that_is_killed() {
     use std::os::unix::fs::PermissionsExt;
     let test = "a_clang_that_is_killed";
-    if std::env::var_os("NIHILO_CLANG").is_none() {
+    const REAL: &str = "NIHILO_TEST_CLANG";
+    if std::env::var_os(REAL).is_none() {
         let dir = cache("cc-killed");
         std::fs::create_dir_all(&dir).unwrap();
         let fake = dir.join("clang");
-        std::fs::write(&fake, "#!/bin/sh\ncase \"$*\" in *b.c*) kill -9 $$;; esac\nexec clang \"$@\"\n").unwrap();
+        std::fs::write(&fake, "#!/bin/sh\ncase \"$*\" in *b.c*) kill -9 $$;; esac\nexec \"$NIHILO_TEST_CLANG\" \"$@\"\n").unwrap();
         std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let again = Command::new(std::env::current_exe().unwrap()).args([test, "--exact"]).env("NIHILO_CLANG", &fake).output().unwrap();
+        let real = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
+        let mut again = Command::new(std::env::current_exe().unwrap());
+        let again = again.args([test, "--exact"]).env("NIHILO_CLANG", &fake).env(REAL, real).output().unwrap();
         assert!(again.status.success(), "{}", String::from_utf8_lossy(&again.stdout));
         return;
     }

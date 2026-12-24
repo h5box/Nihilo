@@ -142,7 +142,9 @@ fn walk(dir: &Path, above: &mut Vec<PathBuf>, out: &mut Vec<PathBuf>) {
 /// Reads a file, but nothing else that has a path: a pipe or a device may keep everybody
 /// waiting, or never end.
 pub fn read_file(path: &Path) -> std::io::Result<Vec<u8>> {
-    if !std::fs::metadata(path)?.is_file() {
+    let about = std::fs::metadata(path)?;
+    // What is wrong with a directory the system says itself.
+    if !about.is_file() && !about.is_dir() {
         return Err(std::io::Error::other("it is not a file"));
     }
     std::fs::read(path)
@@ -182,7 +184,7 @@ mod tests {
         let mut r = Registry::default();
         r.add_dir(&dir.join("packages"));
         assert_eq!(r.paths().collect::<Vec<_>>(), ["a", "b"]);
-        assert!(read_file(&dir).unwrap_err().to_string().contains("not a file"));
+        assert!(read_file(Path::new("/dev/zero")).unwrap_err().to_string().contains("not a file"));
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
