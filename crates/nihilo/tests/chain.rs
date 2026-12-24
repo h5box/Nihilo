@@ -126,3 +126,58 @@ fn from_nothing_to_an_order_and_back() {
     );
     fine(nihilo(&back, &["sim"]));
 }
+
+fn copy_source(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap().map(|e| e.unwrap().path()).filter(|e| !e.ends_with("build")) {
+        let to = to.join(e.file_name().unwrap());
+        if e.is_dir() { copy_source(&e, &to) } else { std::fs::copy(&e, &to).map(|_| ()).unwrap() }
+    }
+}
+
+/// The sample machine: two boards, a cable, a joint.
+#[test]
+fn a_machine_is_packed_with_all_its_devices() {
+    let dir = Dir::new("whole");
+    let project = dir.0.join("lever");
+    copy_source(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lever")), &project);
+    assert_eq!(codes(&nihilo(&project, &["deploy"])), ["F040"]);
+    let made = fine(nihilo(&project, &["fab"]));
+    assert_eq!(made["result"]["pieces"][1], serde_json::json!({ "device": "tip", "each": 1, "all": 1 }));
+
+    let fab = project.join("build/fab");
+    let read = |file: &str| std::fs::read(fab.join(file)).unwrap_or_else(|e| panic!("{file}: {e}"));
+    let text = |file: &str| String::from_utf8(read(file)).unwrap();
+    // Each device can be ordered from here as from its own package.
+    let alone = std::fs::read(project.join("tip/build/fab/order.md")).unwrap();
+    assert_eq!(read("devices/tip/order.md"), alone);
+    // The hub has no macros of its own, the tip has a number.
+    assert_eq!(read("firmware/hub.bin"), read("devices/hub/firmware/hub.bin"));
+    assert_ne!(read("firmware/tip.bin"), read("devices/tip/firmware/tip.bin"));
+    assert!(text("order.md").contains("| tip | `firmware/tip.bin` | NUMBER=7 |"), "{}", text("order.md"));
+    let cables = text("cables.csv");
+    let wires: Vec<&str> = cables.lines().skip(1).collect();
+    assert!(wires.len() == 3 && wires.iter().all(|w| w.starts_with("lead,1,350,0.129,hub/out,P")), "{cables}");
+    assert!(wires[0].ends_with(",pivot"), "{cables}");
+    assert!(text("units.csv").contains("tip,tip,arm,0,8,180,0.707,0.707,0,0,firmware/tip.bin,NUMBER=7"), "{}", text("units.csv"));
+    for file in ["purchase.csv", "motion/lever.xml", "motion/lever.urdf"] {
+        assert!(!read(file).is_empty(), "{file}");
+    }
+
+    assert_eq!(fine(nihilo(&project, &["deploy"]))["result"]["state"], "waiting for a person");
+    // A package that still belongs to its source is not made again, and the whole is the same.
+    let when = || std::fs::metadata(project.join("hub/build/fab/manifest.json")).unwrap().modified().unwrap();
+    let (first, before) = (read("manifest.json"), when());
+    fine(nihilo(&project, &["fab"]));
+    assert!(read("manifest.json") == first && when() == before);
+
+    // The source of the machine and that of a device both count.
+    for file in ["hw/main.nhl", "tip/fw/main.c"] {
+        let source = std::fs::read_to_string(project.join(file)).unwrap();
+        std::fs::write(project.join(file), format!("{source}\n")).unwrap();
+        assert_eq!(codes(&nihilo(&project, &["deploy"])), ["F040"], "{file}");
+        std::fs::write(project.join(file), source).unwrap();
+    }
+    std::fs::write(fab.join("firmware/tip.bin"), "x").unwrap();
+    assert_eq!(codes(&nihilo(&project, &["deploy"])), ["F040"]);
+}

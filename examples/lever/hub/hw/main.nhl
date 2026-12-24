@@ -2,46 +2,69 @@
 
 use mcu/ch32v003
 use connector/header
-use world/bench-supply
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
 use world/terminal
 
 device Hub {
     brief "Feeds the lever and listens to it"
-    net V5 5V
+    net VBUS 5V
+    net V3V3 3.3V
     net GND ground
 
-    mcu: Ch32v003
-    mcu.VDD -- V5
-    mcu.VSS -- GND
-    in: Header4
-    in.P1 -- V5
-    in.P4 -- GND
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+    // While the tip has a supply of its own, on the bench, it feeds this board through its line. This
+    // keeps VBUS below the 0.8 V that a USB-C source wants to see before it starts.
+    V3V3 -- rbleed: Res(3.3k) -- GND
 
-    // What it sends is for a computer.
-    in.P2 -- mcu.uart(link).tx
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    // What it sends is for a computer. The resistor survives a wire in the wrong place, the diode
+    // a spark from a finger. Ground is at both ends, so that the plug may be turned round.
+    log: Header4
+    log.P1 -- GND
+    log.P2 -- rlog: Res(1k) -- mcu.uart(link).tx
+    log.P2 -- dlog: Esd5z5v0 -- GND
+    log.P4 -- GND
 
     // To the tip: supply, the line on which it speaks, ground.
     out: Header4
-    out.P1 -- V5
-    out.P2 -- mcu.uart(link).rx
+    out.P1 -- VBUS
+    out.P2 -- rout: Res(4.7k) -- mcu.uart(link).rx
+    out.P2 -- dout: Esd5z5v0 -- GND
     out.P4 -- GND
 
     harness {
-        bench: BenchSupply
-        bench.P -- in.P1
-        bench.N -- GND
+        host: UsbHost
+        host.cable -- usb.cable
         term: Terminal
         term.GND -- GND
-        term.RX -- in.P2
+        term.RX -- log.P2
         // While the board is alone.
         tip: Terminal
         tip.GND -- GND
         tip.TX -- out.P2
     }
+    board {
+        size 40mm x 40mm
+        place usb.j edge bottom at 20mm
+        place log edge left
+        place out edge right
+        place dlog near log.P2 within 6mm
+        place dout near out.P2 within 6mm
+    }
     limits { supply-current 200mA }
 }
 
-scenario passes_on for 500ms {
-    at 100ms send tip "tip 7 touched\n"
-    expect term "tip 7 touched\n" by 200ms
+scenario passes_on for 900ms {
+    at 400ms send tip "tip 7 touched\n"
+    expect term "tip 7 touched\n" by 500ms
+    at 600ms send tip "and again\n"
+    expect term "and again\n" by 700ms
 }

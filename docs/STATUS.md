@@ -43,11 +43,15 @@ before you run it, like any other program. `check` runs nothing of it.
 
 ## Machines
 
-Machines are read and checked, not more. `nihilo check` takes them, and their scenarios are read
-with every name and unit looked up, but nothing plays them: neither bodies nor several devices with
-firmware of their own are in the simulator yet. `nihilo motion` writes the bodies for other programs;
-what a gear damps and what a motor can do without getting too hot is not in them. All other commands
-work on one of its devices.
+Machines are read, checked and packed. Their scenarios are read with every name and unit looked up,
+but nothing plays them: neither bodies nor several devices with firmware of their own are in the
+simulator yet.
+
+`nihilo motion` writes the bodies for other programs; what a gear damps and what a motor can do
+without getting too hot is not in them. `nihilo fab` packs what the devices need and what joins
+them. It makes no drawings of links, does not price links, cables and the plugs at their ends, and
+firmware with macros of its own is compiled, not simulated: `order.md` says so to whoever orders.
+`sim`, `view`, `redteam` and `evolve` work on one of its devices.
 
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
 bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of

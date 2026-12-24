@@ -1,0 +1,360 @@
+//! `nihilo fab` and `nihilo deploy` for a machine: its devices, and what makes one of them.
+
+use crate::check::checked_machine;
+use crate::deploy::{compared, verified};
+use crate::fab::Fab;
+use crate::package::{DIR, MANIFEST, Package, Source, changed, sha256, source_state};
+use crate::{Context, Done, Outcome};
+use nihilo_ir::machine::{Cable, Machine, Wire};
+use nihilo_ir::*;
+use nihilo_lang::{MANIFEST_FILE, MachineProject, Project, Used, read_file};
+use nihilo_native::build_firmware;
+use serde_json::json;
+use std::fmt::Write as _;
+
+pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
+    let (c, mut diags) = checked_machine(project, false)?;
+    diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+    let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
+    let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
+        out.text = "nothing is built from a machine with errors\n".into();
+        return Ok(out);
+    };
+    // What is manufactured is the state in which the command began.
+    let source = state(project, &c.devices)?;
+    // All of them, so that everything that is wrong is known after one run.
+    let mut complete = true;
+    for used in &c.devices {
+        complete &= device(options, used, ctx, &mut out)?;
+        if ctx.cancelled() {
+            return Ok(out);
+        }
+    }
+    if options.draft {
+        out.failed |= !complete;
+        return Ok(out);
+    }
+    let now = state(project, &c.devices)?;
+    let touched = changed(&source, &now);
+    if !touched.is_empty() {
+        let text = format!("the source changed while the package was made: {}", touched.join(", "));
+        out.diags.push(Diag::error("F040", text).help("run `nihilo fab` again, and leave the source alone until it is done"));
+    }
+    if !complete || out.diags.has_errors() {
+        out.failed |= !complete;
+        out.text += "no package of the machine: each of its devices needs one first\n";
+        return Ok(out);
+    }
+
+    let mut p = Package::named(&m.name, &m.version, m.limits.quantity, &source);
+    for used in &c.devices {
+        copy(used, &mut p)?;
+    }
+    let mut images = Vec::new();
+    for (id, unit) in m.units.iter().enumerate() {
+        (ctx.progress)(&format!("firmware of {}", unit.name));
+        let design = m.device(id);
+        for f in build_firmware(&c.devices[unit.design].project, &design)? {
+            let name = match design.firmware.len() {
+                1 => format!("firmware/{}.bin", unit.name),
+                _ => format!("firmware/{}-{}.bin", unit.name, design.parts[f.chip].path),
+            };
+            images.push((id, name.clone()));
+            p.add(&name, &format!("what is flashed into {}", unit.name), f.image);
+        }
+    }
+    p.add("units.csv", "what stands where, and with which firmware", units(m, &images).into_bytes());
+    p.add("cables.csv", "every wire of every cable, to cut and crimp", cables(m).into_bytes());
+    p.add("purchase.csv", "all parts of all boards", purchase(m).into_bytes());
+    if !m.joints.is_empty() {
+        let (bodies, light) = nihilo_motion::machine::bodies(m);
+        out.diags.extend(light);
+        for (end, (xml, said)) in [("xml", nihilo_motion::mjcf::write(&bodies)), ("urdf", nihilo_motion::urdf::write(&bodies))] {
+            let name = format!("motion/{}.{end}", m.name);
+            out.diags.extend(Diags(said.0.into_iter().map(|d| d.about(&name)).collect()));
+            p.add(&name, "links and joints, for programs that train and plan", xml.into_bytes());
+        }
+    }
+    p.add("order.md", "how to order and what is left to do", sheet(m, &images).into_bytes());
+    let files = p.write_to(&project.root.join("build"))?;
+    let _ = write!(
+        out.text,
+        "{} {}: {} devices, {} units\nbuild/fab: {} files; order.md says how to order, `nihilo deploy` checks it once more\n",
+        m.name,
+        m.version,
+        m.designs.len(),
+        m.units.len(),
+        files.len()
+    );
+    out.result = json!({ "machine": m.name, "files": files, "pieces": pieces(m) });
+    Ok(out)
+}
+
+/// Whether a device has a package that belongs to its source. An earlier one is as good as a new
+/// one: the same source makes the same.
+fn device(options: &Fab, used: &Used, ctx: &mut Context, out: &mut Outcome) -> Result<bool, Diags> {
+    let kept = !options.draft && options.usual() && verified(&used.project).is_ok_and(|(_, diags)| diags.0.is_empty());
+    if kept {
+        (ctx.progress)(&format!("{}: its package belongs to its source", used.place));
+        return Ok(true);
+    }
+    let mut progress = |line: &str| (ctx.progress)(&format!("{}: {line}", used.place));
+    let mut inner = Context { dir: used.project.root.clone(), progress: &mut progress, cancel: ctx.cancel.clone() };
+    let made = options.run(&mut inner).unwrap_or_else(|diags| Outcome { refused: true, diags, ..Outcome::default() });
+    let there = |file: &str| used.project.root.join(file).exists();
+    let good = !made.refused && !made.failed && !made.diags.has_errors();
+    // What `check` said of it has been told already.
+    let known = |d: &Diag| out.diags.0.iter().any(|x| x.code == d.code && x.message.ends_with(&d.message));
+    let new: Vec<Diag> = made.diags.0.into_iter().filter(|d| !known(d)).collect();
+    for mut d in new {
+        match d.span.as_mut().filter(|s| there(&s.file)) {
+            Some(s) => s.file = format!("{}/{}", used.place, s.file),
+            None => d.message = format!("{}: {}", used.place, d.message),
+        }
+        out.diags.push(d);
+    }
+    let own = made.sources.into_iter().filter(|(file, _)| there(file));
+    out.sources.extend(own.map(|(file, text)| (format!("{}/{file}", used.place), text)));
+    let _ = write!(out.text, "{}\n{}\n", used.place, made.text);
+    Ok(good)
+}
+
+/// The source of the machine and of all its devices, by path below its directory.
+fn state(p: &MachineProject, devices: &[Used]) -> Result<Source, Diags> {
+    let mut out = Source::new();
+    for name in [MANIFEST_FILE, &p.manifest.hardware] {
+        let bytes = read_file(&p.root.join(name)).map_err(|e| Diag::error("T001", format!("cannot read {name}: {e}")))?;
+        out.insert(name.into(), sha256(&bytes));
+    }
+    for used in devices {
+        let own = source_state(&used.project)?;
+        out.extend(own.into_iter().map(|(file, hash)| (format!("{}/{file}", used.place), hash)));
+    }
+    Ok(out)
+}
+
+/// The package of a device, whole, so that it can be ordered from there.
+fn copy(used: &Used, p: &mut Package) -> Result<(), Diags> {
+    let dir = used.project.build_dir().join(DIR);
+    let (manifest, wrong) = verified(&used.project)?;
+    if wrong.has_errors() {
+        return Err(used.told(&wrong));
+    }
+    let all = manifest.files.iter().map(|f| (f.path.as_str(), f.what.as_str()));
+    for (name, what) in all.chain([(MANIFEST, "its files and their hashes")]) {
+        let bytes =
+            std::fs::read(dir.join(name)).map_err(|e| Diag::error("T001", format!("cannot read {}/build/fab/{name}: {e}", used.place)))?;
+        p.add(&format!("devices/{}/{name}", used.place), what, bytes);
+    }
+    Ok(())
+}
+
+/// How many of each device all machines take.
+fn pieces(m: &Machine) -> Vec<serde_json::Value> {
+    let all = m.places.iter().enumerate();
+    all.map(|(i, place)| json!({ "device": place, "each": each(m, i), "all": each(m, i).saturating_mul(m.limits.quantity) })).collect()
+}
+
+fn each(m: &Machine, design: usize) -> u32 {
+    m.units.iter().filter(|u| u.design == design).count() as u32
+}
+
+/// One line of a table for spreadsheets.
+fn row<S: AsRef<str>>(cells: impl IntoIterator<Item = S>) -> String {
+    let cell = |c: S| {
+        let c = c.as_ref();
+        if c.contains([',', '"', '\n']) { format!("\"{}\"", c.replace('"', "\"\"")) } else { c.into() }
+    };
+    cells.into_iter().map(cell).collect::<Vec<_>>().join(",") + "\n"
+}
+
+/// Micrometres and square micrometres are finer than anybody cuts.
+fn short(v: f64) -> String {
+    ((v * 1e3).round() / 1e3 + 0.0).to_string()
+}
+
+fn macros(m: &Machine, unit: usize) -> String {
+    m.units[unit].defines.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(" ")
+}
+
+fn units(m: &Machine, images: &[(usize, String)]) -> String {
+    let mut out = row(["Unit", "Device", "On", "x mm", "y mm", "z mm", "Turned w", "x", "y", "z", "Firmware", "Macros"]);
+    for (id, u) in m.units.iter().enumerate() {
+        let on = u.mount.as_ref().map(|(link, _)| m.links[*link].name.clone()).unwrap_or_default();
+        let at = u.mount.as_ref().map_or([const { String::new() }; 7], |(_, p)| {
+            let [x, y, z] = p.at_mm;
+            let [a, b, c, d] = p.quat;
+            [x, y, z, a, b, c, d].map(short)
+        });
+        let own: Vec<&str> = images.iter().filter(|(i, _)| *i == id).map(|(_, name)| name.as_str()).collect();
+        let cells = [u.name.clone(), m.places[u.design].clone(), on].into_iter().chain(at).chain([own.join(" "), macros(m, id)]);
+        out += &row(cells);
+    }
+    out
+}
+
+/// `P1 CANH`: the contact, and what the board calls it.
+fn end(m: &Machine, (unit, part): (usize, PartId), pin: usize) -> [String; 3] {
+    let d = m.design(unit);
+    let net = d.parts[part].pins[pin].map(|n| d.nets[n].name.clone()).unwrap_or_default();
+    [m.part_name(unit, part), d.def(part).pins[pin].name.clone(), net]
+}
+
+fn cables(m: &Machine) -> String {
+    let mut out = row([
+        "Cable",
+        "Pieces",
+        "Length mm",
+        "Copper mm2",
+        "From",
+        "Contact",
+        "Net",
+        "Connector there",
+        "To",
+        "Contact",
+        "Net",
+        "Connector there",
+        "Over",
+    ]);
+    let plug = |(unit, part): (usize, PartId)| {
+        let p = &m.design(unit).parts[part];
+        format!("{} {}", p.source.maker, p.source.mpn).trim().to_string()
+    };
+    let one = |c: &Cable, w: &Wire| {
+        let over: Vec<&str> = c.over.iter().map(|j| m.joints[*j].name.as_str()).collect();
+        let head = [c.name.clone(), m.limits.quantity.to_string(), short(c.length_mm), short(w.section_mm2)];
+        let from = end(m, c.from, w.from).into_iter().chain([plug(c.from)]);
+        let to = end(m, c.to, w.to).into_iter().chain([plug(c.to), over.join(" ")]);
+        row(head.into_iter().chain(from).chain(to))
+    };
+    m.cables.iter().flat_map(|c| c.wires.iter().map(move |w| (c, w))).for_each(|(c, w)| out += &one(c, w));
+    out
+}
+
+/// What the boards of all machines take, device by device, because each board is ordered by itself.
+fn purchase(m: &Machine) -> String {
+    let mut out = row([
+        "Device",
+        "Designator",
+        "Value",
+        "Description",
+        "Per device",
+        "Buy",
+        "Unit USD",
+        "Total USD",
+        "Price from",
+        "Maker",
+        "Maker part #",
+        "LCSC part #",
+    ]);
+    for (i, d) in m.designs.iter().enumerate() {
+        for b in d.bom(each(m, i).saturating_mul(m.limits.quantity)) {
+            let money = |v: Option<f64>| v.map(|v| ((v * 1e4).round() / 1e4).to_string()).unwrap_or_default();
+            out += &row([
+                &m.places[i],
+                &b.refdes.join(","),
+                &b.value.map(|v| v.to_string()).unwrap_or_default(),
+                &b.description,
+                &b.count.to_string(),
+                &b.buy.to_string(),
+                &money(b.unit_usd),
+                &money(b.usd),
+                b.source.as_of.as_deref().unwrap_or_default(),
+                &b.source.maker,
+                &b.source.mpn,
+                b.source.lcsc.as_deref().unwrap_or_default(),
+            ]);
+        }
+    }
+    out
+}
+
+/// `order.md`
+fn sheet(m: &Machine, images: &[(usize, String)]) -> String {
+    let n = m.limits.quantity;
+    let mut s = format!("# {} {}\n\n", m.name, m.version);
+    if !m.brief.is_empty() {
+        let _ = writeln!(s, "{}\n", m.brief);
+    }
+    let _ = writeln!(s, "For {n} machine{}.\n\n## 1. Order the boards\n", if n == 1 { "" } else { "s" });
+    s += "Each device has a package of its own that says how it is ordered. Its files count for the quantity in\n\
+          its own source; what this machine takes stands here and in `purchase.csv`.\n\n\
+          | Device | In one machine | Order | Its package says | How |\n|---|---|---|---|---|\n";
+    let mut all = Some(0.0);
+    for (i, place) in m.places.iter().enumerate() {
+        let (one, d) = (each(m, i), &m.designs[i]);
+        let whole = one.saturating_mul(n);
+        let _ = writeln!(s, "| {place} | {one} | {whole} | {} | `devices/{place}/order.md` |", d.limits.quantity);
+        let usd = d.bom(whole).iter().map(|b| b.usd).sum::<Option<f64>>();
+        all = all.zip(usd).map(|(a, b)| a + b);
+    }
+    let _ = match all {
+        Some(usd) => writeln!(s, "\nThe parts of all boards cost {usd:.2} USD, smallest orders included."),
+        None => writeln!(s, "\nWhat the parts of all boards cost is not known: some have no price in their package."),
+    };
+    s += "Not in that sum: making and fitting the boards, their enclosures, the links, the cables, shipping and customs.\n";
+
+    s += "\n## 2. Make the cables\n\n`cables.csv` has a line for each wire: its length, its copper and the contacts at both ends.\n\
+          The connector named there is the one on the board; what plugs into it is not in the source.\n";
+    if m.cables.is_empty() {
+        s += "This machine has none.\n";
+    }
+
+    s += "\n## 3. Flash each unit\n\n";
+    if images.is_empty() {
+        s += "No unit has firmware.\n";
+    } else {
+        s += "The jig of a device flashes the firmware of its package. After that each unit gets its own.\n\n\
+              | Unit | File | Macros of its own |\n|---|---|---|\n";
+        for (id, name) in images {
+            let _ = writeln!(s, "| {} | `{name}` | {} |", m.units[*id].name, macros(m, *id));
+        }
+        s += "\nLabel them: from outside two units of one device look alike.\n";
+    }
+
+    s += "\n## 4. Put it together\n\n";
+    for l in &m.links {
+        let _ = writeln!(s, "- `{}`, {} g by the source", l.name, short(l.mass_kg * 1e3));
+    }
+    for j in &m.joints {
+        let _ = writeln!(s, "- `{}` joins `{}` to `{}`", j.name, m.links[j.child].name, m.links[j.parent].name);
+    }
+    s += "\n`units.csv` says on which link each unit stands, and where.\n";
+
+    s += "\n## What nobody has verified\n\n\
+          - Every device was simulated and attacked alone. Together they were checked (`nihilo check`), not run:\n";
+    let _ = writeln!(s, "  the {} scenarios of this machine have not been played.", m.scenarios.len());
+    if m.units.iter().any(|u| !u.defines.is_empty()) {
+        s += "- Firmware with macros of its own was compiled, not simulated.\n";
+    }
+    s += "- The links are bodies with a mass. No drawing of them is in this package.\n";
+    s
+}
+
+pub fn deploy(project: &MachineProject) -> Done {
+    let c = nihilo_lang::compile_machine(project);
+    let (m, mut diags) = compared(&project.root.join("build"), || state(project, &c.devices))?;
+    let stale = |p: &Project, u: &Used| p.lock != u.compiled.lock;
+    for used in c.devices.iter().filter(|u| stale(&u.project, u)) {
+        let text = format!("the packages of parts of {} are not those in its nihilo.lock", used.place);
+        diags.push(Diag::error("F040", text).help("run `nihilo fab` again, so that what is ordered is what was verified"));
+    }
+    if diags.has_errors() {
+        return Ok(Outcome { diags, text: "not ready to be ordered\n".into(), ..Outcome::default() });
+    }
+    let text = format!(
+        "{} {}, {} machine{}\n{} files in build/fab are as they were made, and the source has not changed since\n\n\
+         Nothing has been ordered. This costs money, so a person decides: read build/fab/order.md.\n",
+        m.device,
+        m.version,
+        m.quantity,
+        if m.quantity == 1 { "" } else { "s" },
+        m.files.len()
+    );
+    let result = json!({
+        "machine": m.device, "version": m.version, "quantity": m.quantity, "package": "build/fab",
+        "manifest_sha256": sha256(&std::fs::read(project.root.join("build").join(DIR).join(MANIFEST)).unwrap_or_default()),
+        "state": "waiting for a person",
+    });
+    Ok(Outcome { diags, text, result, ..Outcome::default() })
+}

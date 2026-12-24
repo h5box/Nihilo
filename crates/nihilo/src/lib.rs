@@ -23,6 +23,7 @@ mod sim;
 mod solids;
 mod stages;
 pub mod view;
+mod whole;
 
 use nihilo_ir::{Diag, Diags, Summary};
 use nihilo_lab::Watch;

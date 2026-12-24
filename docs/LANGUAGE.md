@@ -500,6 +500,11 @@ its place and needs supply, `safe brake` has a brake.
 pose in which that is hardest. `nihilo motion` tells these numbers and writes the machine to
 `build/motion` as MJCF and URDF, for MuJoCo and other programs that train and plan.
 
+`nihilo fab` makes the package of every device, unless the one it has still belongs to its source, and
+puts all of them into `build/fab` with what makes a machine of them: the firmware of each unit with
+its macros, `units.csv`, `cables.csv` with every wire to cut, `purchase.csv` for the `quantity` of
+machines, and `order.md`. `nihilo deploy` makes sure that nothing has changed since.
+
 `turn z 90deg` may stand several times: one turn after the other, about axes of what the thing
 stands on.
 
