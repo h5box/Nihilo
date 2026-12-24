@@ -41,7 +41,7 @@ way there:
   QFN-56 lacked 2 to 10 connections: a track there just fits between two pins. On two layers it is worse.
   `crates/nihilo-fab/tests/dense.rs` makes them.
 - Boards of 48 to 410 parts, ten made up ones, two layers or four, with 129 to 1076 pads, were all
-  complete, and KiCad found nothing on them (docs/ARCHITECTURE.md, "The bench of whole boards"). On four
+  complete, and KiCad found nothing on them. On four
   cores 178 parts took 42 to 102 seconds, 410 took 244. They consist of small chips with a pitch of
   0.65 mm or more, plugs and what goes with them, in several copies: no memory, no chip with hundreds of
   pins, no pairs. Boards by others from PCBench are not in these numbers. That 300 parts do not fit took five

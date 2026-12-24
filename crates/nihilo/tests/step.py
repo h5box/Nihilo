@@ -24,7 +24,8 @@ class Touch(MachineEnv):
         self.spread = {name: 0.05 for name in self.simulation.about["values"] if name.startswith("tip/") and name.endswith(".farads")}
 
     def prepare(self):
-        self.simulation.step(0.1)
+        # The chip starts after 100 ms, and a button that is down before that is no press.
+        self.simulation.step(0.2)
 
     def begin(self):
         self.text, self.since = b"", None
