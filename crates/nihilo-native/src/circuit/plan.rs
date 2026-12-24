@@ -61,7 +61,16 @@ pub struct Cluster {
     /// Several voltages that have one together: those of its nets, and those inside its
     /// capacitors if these have series resistance. 0 for every other cluster.
     pub states: usize,
+    /// It is solved, and has come to rest, when no voltage in it moves by more, V.
+    pub still: f64,
 }
+
+/// `NH_STILL` in `rt/circuit_tables.h`.
+pub const STILL: f64 = 10e-6;
+/// Less than this share of what a pin tells apart, and never less than so much, V: of a net at 10 V
+/// a number has 15 digits.
+const UNTOLD: f64 = 0.1;
+const FINEST: f64 = 1e-9;
 
 impl Cluster {
     pub fn positions(&self) -> usize {
@@ -957,6 +966,17 @@ impl<'d> Plan<'d> {
         for k in 0..self.clusters.len() {
             self.clusters[k].simple = self.is_simple(k);
             self.clusters[k].states = if self.is_straight(k) { self.states(k) } else { 0 };
+            self.clusters[k].still = STILL;
+        }
+        // Whoever reads microvolts must not be told that a net has stopped ten of them too early.
+        for (part, p) in self.design.parts.iter().enumerate() {
+            for (pin, net) in p.pins.iter().enumerate() {
+                let Some((net, fine)) = net.zip(self.design.def(part).pins[pin].resolution) else { continue };
+                if let Some((k, _)) = self.home[net] {
+                    let c = &mut self.clusters[k];
+                    c.still = c.still.min((UNTOLD * fine).max(FINEST));
+                }
+            }
         }
     }
 
