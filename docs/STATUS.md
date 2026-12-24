@@ -19,8 +19,12 @@ way there:
 
 - One microcontroller per device, and one type of it: the CH32V003. No FPGA, no logic of one's
   own, no radio, no mains voltage.
-- Two copper layers on a flat board. No tracks within the enclosure. The router and the areas can
-  do four and six, but a source cannot ask for them yet.
+- A flat board. No tracks within the enclosure.
+- Four and six layers: no buried vias. Heat, voltage drop, return paths and emissions are
+  calculated as if the copper inside were not there (C061 says so each time). Nobody has ordered
+  such a board with our files; KiCad and gerbonara read them. The factory publishes its builds for 35 um
+  outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,
+  see "Cost" in docs/FAB.md.
 - Chips with a fine pitch. Boards of 140 to 400 pads around one such chip, places from our own
   placer, tracks and gaps of 0.15 mm, four layers: with LQFP-48, LQFP-64 and LQFP-100 all nine
   came out complete, with QFN-56 (0.4 mm) one of two, with QFN-32 none of three, there 3 to 5

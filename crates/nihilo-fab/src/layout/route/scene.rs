@@ -23,6 +23,13 @@ impl Sheets {
     pub fn one(c: Copper) -> Sheets {
         Sheets(1 << c.0)
     }
+    /// Every layer that is neither the first nor the last.
+    pub fn inside(b: &BoardSpec) -> Sheets {
+        Sheets(b.coppers().filter(|c| b.face(*c).is_none()).fold(0, |all, c| all | 1 << c.0))
+    }
+    pub fn and(self, other: Sheets) -> Sheets {
+        Sheets(self.0 | other.0)
+    }
     pub fn has(self, layer: usize) -> bool {
         self.0 >> layer & 1 == 1
     }
@@ -215,15 +222,18 @@ impl<'a> Scene<'a> {
             if let Some(shape) = place::hole(p, pad) {
                 let r = &self.board.rules;
                 let ring = place::pad(p, pad).grown(r.clearance_mm);
-                let wide = shape.grown(r.hole_clearance_mm).polygon(1e-4).iter().all(|q| ring.distance_to(*q) < 1e-4);
                 let plated = pad.kind == PadKind::Tht;
+                let inside = plated && self.board.layers > 2;
+                let far = if inside { r.hole_clearance_mm.max(DesignRules::INNER_TO_PAD_HOLE_MM) } else { r.hole_clearance_mm };
+                let wide = shape.grown(far).polygon(1e-4).iter().all(|q| ring.distance_to(*q) < 1e-4);
                 let net = d.pad_net(p.part, pad).filter(|_| plated);
-                self.holes.push(Drill { shape, plated, net, keep: (!plated || !wide).then_some(r.hole_clearance_mm) });
+                self.holes.push(Drill { shape, plated, net, keep: (!plated || !wide).then_some(far) });
             }
         }
         for k in &fp.keepouts {
-            let on = Sheets::one(d.board.copper(p.face));
             let Keepout { tracks, vias, pour, .. } = *k;
+            let side = Sheets::one(d.board.copper(p.face));
+            let on = if k.goes_inside() { side.and(Sheets::inside(&d.board)) } else { side };
             self.closed.push(Closed { area: place::rect(p, &k.area), on, tracks, vias, pour, part: Some(p.part) });
         }
         self.find_gaps(first, d.board.copper(p.face));

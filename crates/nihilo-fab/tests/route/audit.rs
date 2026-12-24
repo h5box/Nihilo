@@ -16,6 +16,9 @@ pub fn audit(d: &Design, l: &Layout) -> Vec<String> {
         let pieces = pieces(d, l, layer);
         gaps(d, &pieces, &mut out);
         to_holes(d, &pieces, &holes, &mut out);
+        if d.board.face(layer).is_none() {
+            to_holes_inside(d, l, layer, &pieces, &holes, &mut out);
+        }
         to_board(d, l, layer, &pieces, &mut out);
         keepouts(d, l, layer, &mut out);
         bridges(d, l, layer, &mut out);
@@ -70,6 +73,21 @@ fn to_holes(d: &Design, pieces: &[Piece], holes: &[Hole], out: &mut Vec<String>)
     }
 }
 
+/// Inside of a board copper stays 0.3 mm away from the holes of pads of other nets.
+fn to_holes_inside(d: &Design, l: &Layout, layer: Copper, pieces: &[Piece], holes: &[Hole], out: &mut Vec<String>) {
+    for h in holes.iter().filter(|h| h.plated && matches!(h.origin, Origin::Pad(..))) {
+        let at = h.shape.bounds().min;
+        for p in pieces.iter().filter(|p| laid(p) && p.net != h.net && p.shape.distance(&h.shape) < 0.3 - FORGIVEN) {
+            out.push(format!("{} is too close to a hole at {:.2} {:.2} inside of the board", name(d, p), at.0, at.1));
+        }
+        for pour in l.pours.iter().filter(|p| p.layer == layer && Some(p.net) != h.net) {
+            if distance(&pour.polygons, &h.shape) < 0.3 - FORGIVEN {
+                out.push(format!("the area of {} is too close to a hole at {:.2} {:.2}", d.nets[pour.net].name, at.0, at.1));
+            }
+        }
+    }
+}
+
 /// The edge, and the places where screws press.
 fn to_board(d: &Design, l: &Layout, layer: Copper, pieces: &[Piece], out: &mut Vec<String>) {
     let inside = place::outline(&d.board, d.board.rules.edge_mm);
@@ -106,8 +124,10 @@ pub fn ways_out(d: &Design, p: &Placement, k: &Keepout) -> Vec<(Option<NetId>, P
 }
 
 fn keepouts(d: &Design, l: &Layout, layer: Copper, out: &mut Vec<String>) {
-    for p in l.placements.iter().filter(|p| d.board.copper(p.face) == layer) {
-        for k in &d.footprint(p.part).keepouts {
+    let inside = d.board.face(layer).is_none();
+    for p in &l.placements {
+        let here = |k: &&Keepout| d.board.copper(p.face) == layer || inside && k.tracks && k.vias && k.pour;
+        for k in d.footprint(p.part).keepouts.iter().filter(here) {
             let area = place::rect(p, &k.area).grown(-FORGIVEN);
             let ways = ways_out(d, p, k);
             for t in l.tracks.iter().filter(|t| k.tracks && t.layer == layer) {
