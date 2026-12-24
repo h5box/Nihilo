@@ -21,14 +21,6 @@ pub fn width_for_mm(board: &BoardSpec, layer: Copper, amps: f64) -> f64 {
     square_mils * 0.0254 * 0.0254 / (board.copper_um_of(layer) * 1e-3)
 }
 
-/// Amperes at which a track so wide gets [`WARMER_K`] warmer than the board: the reverse of
-/// [`width_for_mm`].
-pub fn amps_for(board: &BoardSpec, layer: Copper, width_mm: f64) -> f64 {
-    let k = if board.face(layer).is_some() { 0.048 } else { 0.024 };
-    let square_mils = width_mm * board.copper_um_of(layer) * 1e-3 / (0.0254 * 0.0254);
-    k * WARMER_K.powf(0.44) * square_mils.powf(0.725)
-}
-
 /// Amperes that one via carries: Texas Instruments, SLVA959B, by the width of its hole.
 pub fn via_amps(drill_mm: f64) -> f64 {
     /// Mils and amperes.

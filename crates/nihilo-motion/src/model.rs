@@ -111,6 +111,9 @@ pub struct Motor {
     pub ratio: f64,
     /// kg m2 of all that turns with the shaft, at the shaft.
     pub rotor: f64,
+    /// N m of dry friction and N m s of all that turns with the shaft, before the gear, but as seen at the joint.
+    pub friction: f64,
+    pub damping: f64,
     /// Greatest torque at the shaft, N m.
     pub torque: Option<f64>,
     /// The torque that it can give for good without getting too hot, N m at the shaft.
@@ -134,9 +137,6 @@ pub struct Gear {
     pub damping: f64,
     /// rad from one end to the other.
     pub backlash: f64,
-    /// On the side of the rotor.
-    pub friction: f64,
-    pub rotor_damping: f64,
 }
 
 /// A loop that holds an angle: torque at the joint = kp (wanted - angle) - kd speed.
@@ -252,6 +252,8 @@ impl Default for Motor {
         Motor {
             ratio: 1.0,
             rotor: 0.0,
+            friction: 0.0,
+            damping: 0.0,
             torque: None,
             lasting: None,
             efficiency: 1.0,
@@ -367,9 +369,9 @@ impl Bodies {
             }
             let Some(a) = l.joint.axis() else { continue };
             let m = a.motor.clone().unwrap_or_default();
-            let g = m.gear.unwrap_or(Gear { stiffness: 1.0, damping: 0.0, backlash: 0.0, friction: 0.0, rotor_damping: 0.0 });
+            let g = m.gear.unwrap_or(Gear { stiffness: 1.0, damping: 0.0, backlash: 0.0 });
             let not_negative =
-                [a.damping, a.friction, a.spring, m.rotor, m.delay, g.stiffness, g.damping, g.backlash, g.friction, g.rotor_damping];
+                [a.damping, a.friction, a.spring, m.rotor, m.delay, g.stiffness, g.damping, g.backlash, m.friction, m.damping];
             let finite = [a.zero, a.rest, m.ratio, m.torque.unwrap_or(0.0)];
             let wrong = |what: String, help: &str| Diag::error("B005", format!("joint `{}` {what}", a.name)).about(&a.name).help(help);
             if not_negative.iter().any(|&x| !(x >= 0.0 && x.is_finite())) || finite.iter().any(|x| !x.is_finite()) {
@@ -458,14 +460,14 @@ impl Bodies {
                 if let Some(m) = &a.motor {
                     field("ratio", m.ratio);
                     field("rotor", m.rotor);
+                    field("rotor_friction", m.friction);
+                    field("rotor_damping", m.damping);
                     field("efficiency", m.efficiency);
                     field("efficiency_back", m.efficiency_back);
                     if let Some(g) = m.gear {
                         field("stiffness", g.stiffness);
                         field("gear_damping", g.damping);
                         field("backlash", g.backlash);
-                        field("rotor_friction", g.friction);
-                        field("rotor_damping", g.rotor_damping);
                     }
                 }
             }

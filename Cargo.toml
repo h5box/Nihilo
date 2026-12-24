@@ -28,6 +28,7 @@ toml = "0.9"
 png = "0.18"
 clap = { version = "4", features = ["derive"] }
 schemars = "1"
+libm = "0.2.16"
 
 [workspace.lints.rust]
 unsafe_code = "deny"
@@ -35,6 +36,8 @@ unsafe_code = "deny"
 [workspace.lints.clippy]
 # Diagnostics are what this compiler produces; they may be large.
 result_large_err = "allow"
+# See clippy.toml. The crates that hold to it say so in their lib.rs.
+disallowed_methods = "allow"
 
 [profile.dev]
 opt-level = 1

@@ -32,8 +32,15 @@ SECTIONS {
         _ebss = .;
     } > RAM
 
+    /* What a reset leaves as it is, unless the supply went too */
+    .noinit (NOLOAD) : {
+        *(.noinit .noinit.*)
+        . = ALIGN(4);
+        _enoinit = .;
+    } > RAM
+
     _estack = ORIGIN(RAM) + LENGTH(RAM);
-    ASSERT(_estack - _ebss >= 256, "static data leaves less than 256 bytes of RAM for the stack")
+    ASSERT(_estack - _enoinit >= 256, "static data leaves less than 256 bytes of RAM for the stack")
 
     /DISCARD/ : { *(.eh_frame .comment .note.*) }
 }

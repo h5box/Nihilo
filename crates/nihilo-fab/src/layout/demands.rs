@@ -19,6 +19,7 @@ pub struct Shown {
     pub nets: Vec<(NetId, f64)>,
     pub most: Vec<Most>,
     /// The voltage farthest from ground, of nets that get high ones.
+    #[serde(default)]
     pub volts: Vec<(NetId, f64)>,
 }
 

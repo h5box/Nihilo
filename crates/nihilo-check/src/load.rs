@@ -52,6 +52,8 @@ struct Path {
     volts: f64,
     ohms: f64,
     pin: Option<PinRef>,
+    /// The chip whose own switch it leads through, the one next to the source.
+    switch: Option<PartId>,
 }
 
 /// What a pin carries as long as it is high or low: from its own level to a supply or to ground.
@@ -104,14 +106,14 @@ fn own_ohms(f: &Facts, pin: PinRef) -> f64 {
 fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -> Vec<Path> {
     let n = &f.d.nets[net];
     if let Some(v) = n.volts {
-        return vec![Path { volts: v, ohms: 0.0, pin: None }];
+        return vec![Path { volts: v, ohms: 0.0, pin: None, switch: None }];
     }
     let mut out = Vec::new();
     for (r, pin, role) in f.digital(net) {
         let drives = role == Role::Drives || (role == Role::Sinks && !high);
         if let (true, Some(v)) = (drives, f.cell_volts(r)) {
             let ohms = pin.drive_ohms.unwrap_or(DRIVE_OHMS);
-            out.push(Path { volts: if high { v } else { 0.0 }, ohms, pin: Some(r) });
+            out.push(Path { volts: if high { v } else { 0.0 }, ohms, pin: Some(r), switch: None });
         }
     }
     if depth == 0 {
@@ -128,9 +130,18 @@ fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -
             ElementKind::Nmos | ElementKind::Pmos => w.element.params["rds"],
             _ => continue,
         };
-        out.extend(sources(f, w.to, high, w.part, depth - 1).into_iter().map(|p| Path { ohms: p.ohms + ohms, ..p }));
+        let switch = (w.element.kind == ElementKind::Switch).then_some(w.part);
+        let on = sources(f, w.to, high, w.part, depth - 1).into_iter();
+        out.extend(on.map(|p| Path { ohms: p.ohms + ohms, switch: p.switch.or(switch), ..p }));
     }
     out
+}
+
+/// Whether a full bridge is wired to turn one way only: an input of its own lies at ground. Which of its
+/// switches never close together then, its model knows and the simulation shows.
+fn is_strapped(f: &Facts, bridge: PartId) -> bool {
+    let grounds = f.d.nets.iter().filter(|n| n.kind == NetKind::Ground);
+    grounds.flat_map(|n| &n.pins).any(|r| r.part == bridge && f.role(*r) == Role::Reads)
 }
 
 fn diode<'a>(f: &Facts, id: PartId, e: &'a Element, a: NetId, k: NetId, loads: &mut Loads<'a>, out: &mut Diags) {
@@ -159,6 +170,9 @@ fn diode<'a>(f: &Facts, id: PartId, e: &'a Element, a: NetId, k: NetId, loads: &
     let mut worst: Option<(f64, Path, Path)> = None;
     for up in sources(f, a, true, id, 3) {
         for down in sources(f, k, false, id, 3) {
+            if up.switch.is_some_and(|bridge| down.switch == Some(bridge) && is_strapped(f, bridge)) {
+                continue;
+            }
             let i = diode_current(e, up.volts - down.volts, up.ohms + down.ohms);
             if worst.as_ref().is_none_or(|w| i > w.0) {
                 worst = Some((i, up.clone(), down));

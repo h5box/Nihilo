@@ -81,6 +81,9 @@ static void power(nh_part *p, void *state, bool on) {
     nh_tune(p, ELEM_PUMP_VOLTS, 0);
     if (!on)
         return;
+    static const int DOWN[] = {PIN_NRESET, PIN_NSLEEP, PIN_EN1, PIN_IN1, PIN_EN2, PIN_IN2, PIN_EN3, PIN_IN3};
+    for (unsigned i = 0; i < sizeof DOWN / sizeof *DOWN; i++)
+        nh_pull(p, DOWN[i], NH_LOW);
     nh_load(p, PIN_VM, 0.5e-3);
     go_on(p, d);
 }

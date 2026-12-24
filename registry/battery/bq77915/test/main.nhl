@@ -1,0 +1,235 @@
+// Seven cells: three hang on the upper chip, four on the lower one, which drives the transistors. Figure 9-14.
+use passive
+use transistor/mosfet
+use battery/bq77915
+use diode/1n4148w
+use bench
+
+device Bq77915Test {
+    net B1
+    net B2
+    net B3
+    net B4
+    net B5
+    net B6
+    net B7
+    net L0
+    net L1
+    net L2
+    net L3
+    net L4
+    net H0
+    net H1
+    net H2
+    net H3
+    net MINUS
+    net SHUNT
+    net GATED
+    net GATEC
+    net GC
+    net GD
+    net PRES
+    net HIB
+    net CC
+    net CD
+    net CB
+    net LOWV 14.8V
+    net HIGHV 11.1V // above B4, the ground of the upper chip
+    net LAV
+    net HAV
+    net TSL
+    net TSH
+    net OCH
+    net GND ground
+
+    low: Bq77915
+    low.VSS -- GND
+    B4 -- r2: Res(100) -- LOWV -- low.VDD
+    LOWV -- c1: Cap(10uF, volts: 50V) -- GND
+    low.AVDD -- LAV -- c2: Cap(1uF) -- GND
+    low.CCFG -- LAV
+    low.VC5 -- L4
+    low.VC4 -- L4
+    low.VC3 -- L3
+    low.VC2 -- L2
+    low.VC1 -- L1
+    low.VC0 -- L0
+    GND -- rl0: Res(47) -- L0
+    L0 -- cl0: Cap(1uF) -- GND
+    B1 -- rl1: Res(47) -- L1
+    L1 -- cl1: Cap(1uF, volts: 50V) -- GND
+    B2 -- rl2: Res(47) -- L2
+    L2 -- cl2: Cap(1uF, volts: 50V) -- GND
+    B3 -- rl3: Res(47) -- L3
+    L3 -- cl3: Cap(1uF, volts: 50V) -- GND
+    B4 -- rl4: Res(47) -- L4
+    L4 -- cl4: Cap(1uF, volts: 50V) -- GND
+    low.OCDP -- r3: Res(100k) -- GND
+    low.TS -- TSL -- r4: Res(10k) -- GND
+    low.CBI -- GND
+    low.PRES -- PRES
+    low.CTRC -- CC
+    low.CTRD -- CD
+    low.CBO -- CB
+
+    high: Bq77915
+    high.VSS -- B4
+    B7 -- r6: Res(100) -- HIGHV -- high.VDD
+    HIGHV -- c3: Cap(10uF, volts: 50V) -- B4
+    high.AVDD -- HAV -- c4: Cap(1uF) -- B4
+    high.CCFG -- B4
+    high.VC5 -- H3
+    high.VC4 -- H3
+    high.VC3 -- H3
+    high.VC2 -- H2
+    high.VC1 -- H1
+    high.VC0 -- H0
+    B4 -- rh0: Res(47) -- H0
+    H0 -- ch0: Cap(1uF, volts: 50V) -- B4
+    B5 -- rh1: Res(47) -- H1
+    H1 -- ch1: Cap(1uF, volts: 50V) -- B4
+    B6 -- rh2: Res(47) -- H2
+    H2 -- ch2: Cap(1uF, volts: 50V) -- B4
+    B7 -- rh3: Res(47) -- H3
+    H3 -- ch3: Cap(1uF, volts: 50V) -- B4
+    high.OCDP -- OCH
+    high.TS -- TSH -- r8: Res(10k) -- B4
+    high.SRP -- B4
+    high.SRN -- B4
+    high.CTRC -- B4
+    high.CTRD -- B4
+    high.CBI -- r9: Res(10k) -- CB
+    high.PRES -- r5: Res(10k) -- HIB
+    high.LPWR -- r10: Res(10k) -- PRES
+
+    // Discharge transistor at the shunt, charge transistor at the socket.
+    low.SRP -- GND
+    low.SRN -- SHUNT
+    qd: Aod4184a
+    qd.S -- SHUNT
+    qd.D -- GATED
+    qd.G -- GD -- r13: Res(4.7k) -- low.DSG
+    GD -- r14: Res(1M) -- SHUNT
+    qc: Aod4184a
+    qc.S -- MINUS
+    qc.D -- GATED
+    // Figure 10-4: when a load pulls PACK- up, 1 Mohm keep it from CHG, and a Zener diode of 16 V from the gate.
+    qc.G -- GC -- r15: Res(1M) -- low.CHG
+    low.CHG -- d1: Diode4148 -- GC
+    GC -- r16: Res(1M) -- MINUS
+
+    harness {
+        // 10 Mohm, for which no catalog here has a part.
+        r7: BenchOhms(ohms: 10Mohm)
+        r7.A -- OCH
+        r7.B -- B4
+        r11: BenchOhms(ohms: 10Mohm)
+        r11.A -- high.CHG
+        r11.B -- CC
+        r12: BenchOhms(ohms: 10Mohm)
+        r12.A -- high.DSG
+        r12.B -- CD
+        shunt: BenchOhms(ohms: 1mohm)
+        shunt.A -- GND
+        shunt.B -- SHUNT
+        cells: BenchCells
+        cells.B0 -- GND
+        cells.B1 -- B1
+        cells.B2 -- B2
+        cells.B3 -- B3
+        cells.B4 -- B4
+        cells.B5 -- B5
+        cells.B6 -- B6
+        cells.B7 -- B7
+        z1: BenchZener
+        z1.K -- GC
+        z1.A -- MINUS
+        port: BenchPort
+        port.P -- B7
+        port.N -- MINUS
+        there: BenchHost
+        there.P -- HIB
+        there.N -- B4
+    }
+}
+
+// Everything as it should be: the transistors open a second after the cells came, since it begins as if a cell had
+// been too high. 5 A flow through.
+scenario healthy for 3s {
+    at 1.5s set port.use 5A
+    expect volts GC -20mV..1V from 0.1s to 0.9s
+    expect volts GD 11V..13V from 1.3s
+    expect volts GC 11V..13V from 1.3s
+    expect volts MINUS -20mV..0.1V from 1.6s
+    // 8 uA of its own, and 12 uA through each resistor that hangs on a gate.
+    expect current low 30uA..38uA from 2s
+}
+
+// Cell 2, at the lower chip, then cell 6, at the upper one, pass 4.275 V while 2 A charge the pack. 25 ms and a
+// second later the charger is cut off. A load that comes then gets its current, and CHG opens to spare the diode.
+scenario full for 9s {
+    at 2s set port.charge 2A
+    at 3s set cells.v2 4.3V
+    at 5s set cells.v2 4.1V
+    at 7s set cells.v6 4.3V
+    expect volts GC 11V..13V from 2s to 3.8s
+    expect volts MINUS ..-0.5V from 4.3s to 5s
+    expect volts GC 11V..13V from 6.4s to 7.8s
+    expect volts MINUS ..-0.5V from 8.3s
+    expect volts GD 11V..13V from 1.3s
+}
+
+scenario load-while-full for 6s {
+    set cells.v3 4.3V
+    at 3s set port.use 5A
+    at 5s set port.use 0A
+    expect volts GC ..3V from 1.3s to 3s
+    expect volts GC 11V..13V from 3.1s to 5s
+    expect volts MINUS -20mV..0.1V from 3.1s to 5s
+    expect volts GC ..3V from 5.1s
+}
+
+// Cell 7 sags below 2 V under a load. It comes back at 2.2 V, and the load may still be there.
+scenario empty for 8s {
+    set port.use 1A
+    at 3s set cells.v7 1.9V
+    at 5s set cells.v7 2.1V
+    at 6.2s set cells.v7 2.4V
+    expect volts GD 11V..13V from 1.3s to 3.8s
+    expect volts GD ..0.1V from 4.3s to 7s
+    expect volts GD 11V..13V from 7.6s
+}
+
+// Less than a second is none of its business.
+scenario dip for 5s {
+    set port.use 1A
+    at 3s set cells.v2 1V
+    at 3.7s set cells.v2 3.7V
+    expect volts GD 11V..13V from 1.3s
+}
+
+// Charged with 3 A: cell 1 and cell 2 stand 0.2 V above the others and are drawn down in turn, 90 % of the time:
+// 3.9 V / (2 * 47 + 12 ohm) = 37 mA. So does cell 5, for the upper chip hears that the pack is charged.
+scenario balance for 7s {
+    set cells.v1 3.9V
+    set cells.v2 3.9V
+    set cells.v5 3.9V
+    at 2s set port.charge 3A
+    at 6s set port.charge 0A
+    // 1 and 2 are neighbours and take turns, so 37 mA for 90 % of the time are 33 mA between them.
+    expect current rl1 30mA..36mA from 3s to 6s
+    expect current rl0 14mA..19mA from 3s to 6s
+    expect current rh0 30mA..36mA from 3s to 6s
+    expect volts L1 2V..5.8V from 3s to 6s
+    expect volts L1 3.85V..3.95V from 6.7s
+    expect volts L0 -20mV..20mV from 6.7s
+}
+
+// Nobody holds PRES: after 4.5 s everything is off and it lives on 2 uA and the 1 uA of CBI. 10 ms after somebody comes it is back.
+scenario storage for 9s {
+    set there.volts 0V
+    at 7.5s set there.volts 3V
+    expect volts GD ..0.1V from 6.3s to 7.5s
+    expect current high 1.5uA..5uA from 6.5s to 7.4s
+    expect volts GD 11V..13V from 7.7s
+}

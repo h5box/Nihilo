@@ -235,6 +235,9 @@ static void run_code(nh_part *p, void *state, const instruction *code, size_t co
                 memcpy(memory, &value, o->bytes);
             } else {
                 chip_write(p, state, address, value, o->bytes);
+                if (c->flash_until) {
+                    nh_core_awaits_flash(p);
+                }
             }
             budget = c->budget - 2 - c->wait;
         } else if (o->op == OP_JR) {

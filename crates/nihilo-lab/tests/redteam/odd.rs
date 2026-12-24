@@ -27,7 +27,7 @@ fn without_connector() {
     ]);
     let r = soldered.attacked(&[]);
     assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
-    assert_eq!(kinds(&r), ["supply", "power-loss", "temperature", "tolerance"]);
+    assert_eq!(kinds(&r), ["supply", "power-loss", "temperature", "second-blow", "tolerance"]);
     assert!(r.attacks.iter().all(|a| !a.name.contains("reversed") && !a.name.contains("at 9V")));
 }
 
@@ -656,6 +656,96 @@ fn unknown_names_are_refused() {
     assert_eq!(refused.0.len(), 1);
     assert_eq!((refused.0[0].code.as_str(), refused.0[0].help.as_deref()), ("E040", Some("did you mean `esd`?")));
     assert_eq!(attack(&p, &d, &["supply power reversed"]).attacks.len(), 1);
+}
+
+/// One spark for each contact, and one wire that slips from each to the next one: with no more
+/// than that a board of twenty contacts is asked in a minute.
+#[test]
+fn the_cheap_ones_that_kill() {
+    let changes = &[
+        ("use passive\n", "use passive\nuse diode/smf5v0a\n"),
+        ("    ldo: Ap2112k33", "    plug.P3 -- tap: Smf5v0a -- GND\n    plug.P3 -- rtap: Res(10k) -- V3V3\n    ldo: Ap2112k33"),
+    ];
+    let r = lamp(changes).attacked(&["first"]);
+    let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+    // P4 leads nowhere, P1 is ground. P3 lies beside the 5 V of P2, and not beside ground.
+    let all = ["supply power reversed", "esd +8kV on plug.P2 at rest", "esd +8kV on plug.P3 at rest", "miswire plug.P3 to VIN (5V) for 1s"];
+    assert_eq!(names, all);
+}
+
+/// Why there are second blows at all: each of the two alone leaves this device unharmed.
+#[test]
+fn one_blow_does_not_show_it() {
+    let r = Case { hardware: HEALTHY, changes: &[], defines: &["TELLS_OF_ONE_TROUBLE"] }.attacked(&["temperature", "operator"]);
+    assert!(r.attacks.len() > 5 && bad(&r).is_empty(), "{}", tell(&bad(&r)));
+}
+
+const PADS: &str =
+    "    footprint \"X\" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }\n    body 1mm x 1mm x 1mm\n}\n\n";
+
+/// Cells that a person puts into a holder go in the wrong way round one day.
+#[test]
+fn cells_the_wrong_way_round() {
+    // The harness puts the cells in, or the part brings its own.
+    let holder = "part Holder {\n    class battery\n    pin 1 PLUS passive\n    pin 2 MINUS passive\n";
+    let cells = "part Cells {\n    class battery\n    pin 1 PLUS passive\n    pin 2 MINUS passive\n    \
+                 model { supply s PLUS MINUS volts 5V ohms 0.3ohm }\n";
+    let own = |part: &str| -> &'static str { Box::leak(format!("{part}{PADS}device Lamp {{").into_boxed_str()) };
+    const PLUG: (&str, &str) = ("    plug: Header4\n    plug.P1 -- GND\n", "    cells: Holder\n    cells.MINUS -- GND\n");
+    const LEAD: &str = "    plug.P2 -- rin: Res(22) -- din: Diode4148 -- VIN\n";
+    const BENCH: &str = "        power: BenchSupply\n        power.P -- plug.P2\n        power.N -- GND\n";
+    let plugged = ("power.P -- plug.P2", "power.P -- cells.PLUS");
+    let fed = (LEAD, "    cells.PLUS -- VIN\n");
+    let alone = ("    plug: Header4\n    plug.P1 -- GND\n", "    cells: Cells\n    cells.MINUS -- GND\n");
+    let changes: [Vec<(&'static str, &'static str)>; 3] = [
+        vec![("device Lamp {", own(holder)), PLUG, fed, plugged],
+        vec![("device Lamp {", own(cells)), alone, fed, ("    harness {\n", ""), (BENCH, ""), ("    }\n\n    board", "\n    board")],
+        // A diode keeps them away.
+        vec![("device Lamp {", own(holder)), PLUG, (LEAD, "    cells.PLUS -- din: Diode4148 -- VIN\n"), plugged],
+    ];
+    let [there, own, guarded] = changes.map(|c| lamp(Box::leak(c.into_boxed_slice())).attacked(&["supply"]));
+    assert_eq!(verdict(&there, "supply power reversed"), Verdict::Damaged);
+    assert_eq!(verdict(&own, "supply cells reversed"), Verdict::Damaged);
+    assert!(verdict(&guarded, "supply power reversed") < Verdict::Damaged, "{}", tell(&bad(&guarded)));
+    // Another number of volts does not fit into a holder.
+    assert!(there.attacks.iter().all(|a| !a.name.contains("at 9V")));
+}
+
+/// Pads that wires of the harness end on are contacts, whatever their class says: whoever calls them
+/// something else is told that they were spared.
+#[test]
+fn pads_that_nobody_strikes() {
+    let own = |class: &str| -> &'static str {
+        let part = format!("part Pads {{\n    class {class}\n    pin 1 P1 passive\n    pin 2 P2 passive\n{PADS}device Lamp {{");
+        Box::leak(part.into_boxed_str())
+    };
+    let made = |class: &str, only: &[&str]| {
+        let changes: Vec<(&'static str, &'static str)> =
+            vec![("device Lamp {", own(class)), ("    plug: Header4\n", "    plug: Pads\n"), ("-- din: Diode4148 -- VIN", "-- VIN")];
+        lamp(Box::leak(changes.into_boxed_slice())).attacked(only)
+    };
+    let said = |r: &RedteamReport| {
+        let all = r.attacks.iter().flat_map(|a| &a.findings).filter(|f| f.code == "R009");
+        all.map(|f| f.message.clone()).collect::<Vec<_>>().join("\n")
+    };
+    let (struck, spared) = (made("connector", &["first"]), made("other", &[]));
+    assert!(kinds(&struck).contains(&"esd") && !kinds(&spared).contains(&"esd"));
+    assert!(!said(&struck).contains("other"), "{}", said(&struck));
+    let text = said(&spared);
+    assert!(text.contains("plug.P2") && text.contains("class `other`"), "{text}");
+}
+
+/// A supply whose stimulus ends at 3 V cannot be taken away: the advice is about that range, and not
+/// about the circuit.
+#[test]
+fn a_range_that_ends_too_early() {
+    let narrow = "part Narrow {\n    class harness\n    pin 1 P power-out\n    pin 2 N ground\n    \
+                  stimulus volts 5V 3V..5.5V \"voltage of the cells\"\n    model { supply s P N volts volts ohms 0.05ohm }\n}\n\ndevice Lamp {";
+    let changes = Box::leak(Box::new([("device Lamp {", narrow), ("power: BenchSupply", "power: Narrow")]));
+    let r = lamp(changes).attacked(&["supply power sags to 500mV"]);
+    let f = r.attacks[0].findings.iter().find(|f| f.code == "R007").unwrap_or_else(|| panic!("{}", tell(&[&r.attacks[0]])));
+    let help = f.help.as_deref().unwrap();
+    assert!(help.contains("`volts` of `Narrow`") && help.contains("500mV..5.5V") && !help.contains("simplify"), "{help}");
 }
 
 /// A battery and a motor that belong to the device and hang on its plug.

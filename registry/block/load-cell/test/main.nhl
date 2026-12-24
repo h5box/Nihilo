@@ -1,0 +1,90 @@
+// A load cell of 350 ohm and 2 mV/V, read as uV/V. At no load 0.099 of the supply over 2 Mohm make 17 uV/V of 350 ohm.
+use passive
+use mcu/ch32v003
+use block/load-cell
+use connector/jst-xh
+use world/bench-supply
+use world/terminal
+use bench/scale
+
+device LoadCellTest {
+    net V3 3.3V
+    net GND ground
+    net EXCITE 3.3V
+    net PLUS
+    net MINUS
+    feed: Xh2
+    feed.P1 -- V3
+    feed.P2 -- GND
+    line: Xh3
+    line.P1 -- mcu.uart(serial).tx
+    line.P2 -- mcu.uart(serial).rx
+    line.P3 -- GND
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    x: LoadCellInput
+    x.vcc -- V3
+    x.gnd -- GND
+    x.excite -- EXCITE
+    x.plus -- PLUS
+    x.minus -- MINUS
+    mcu.out(sck) -- x.clock
+    mcu.in(dout) -- x.data
+    x.fast -- V3
+    plug: Xh4
+    plug.P1 -- EXCITE
+    plug.P2 -- PLUS
+    plug.P3 -- MINUS
+    plug.P4 -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- feed.P1
+        supply.N -- feed.P2
+        term: Terminal(115200baud, volts: 3.3V)
+        term.GND -- line.P3
+        term.uart -- mcu.uart(serial)
+        cell: LoadCell350
+        cell.EP -- plug.P1
+        cell.SP -- plug.P2
+        cell.SN -- plug.P3
+        cell.EN -- plug.P4
+    }
+    board { size 45mm x 35mm; place plug edge right; place feed edge left; place line edge left }
+}
+
+scenario weighs for 1s {
+    set supply.volts 3.3V
+    set cell.load 0.5
+    expect volts EXCITE 3V..3.1V from 20ms
+    expect term "uV/V 101" by 200ms
+    at 300ms set cell.load -0.05
+    expect term "uV/V -8" from 400ms to 600ms
+    // The most that a cell of 3 mV/V gives.
+    at 600ms set cell.load 1.5
+    expect term "uV/V 301" from 700ms
+    expect term never "ERR"
+}
+
+// It measures against its own supply: 3.2 V and 3.6 V give the same.
+scenario other-supply for 300ms {
+    set supply.volts 3.2V
+    set cell.load 1
+    expect term "uV/V 201" by 200ms
+    at 200ms set supply.volts 3.6V over 1ms
+    expect term "uV/V 201" from 250ms
+}
+
+// Each of the two wires in turn. It is told at once, and it measures again when the wire is back.
+scenario broken for 900ms {
+    set supply.volts 3.3V
+    set cell.load 0.5
+    at 200ms set cell.plus_wire 0
+    expect term "end of range" from 210ms to 300ms
+    at 400ms set cell.plus_wire 1
+    expect term "uV/V 101" from 500ms to 600ms
+    at 600ms set cell.minus_wire 0
+    expect term "end of range" from 610ms to 700ms
+    at 750ms set cell.minus_wire 1
+    expect term "uV/V 101" from 820ms
+}

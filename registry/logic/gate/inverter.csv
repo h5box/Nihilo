@@ -1,3 +1,3 @@
 # SCES214, tables 5.5 and 5.7: limits
-family,truth,delay,slow,delay_at,slow_at,quiet,uneasy,uneasy_drop,maker,mpn,lcsc,usd,datasheet,as_of
-lvc,1,4.2ns,7.5ns,3.3V,1.8V,10uA,500uA,0.6V,Texas Instruments,SN74LVC1G04DBVR,C7827,10:0.0652 100:0.0513 300:0.0442 3000:0.0383 6000:0.0363 9000:0.0349,https://www.ti.com/lit/ds/symlink/sn74lvc1g04.pdf,2026-12-24
+family,inverts,truth,delay,slow,delay_at,slow_at,quiet,uneasy,uneasy_drop,maker,mpn,lcsc,usd,datasheet,as_of
+lvc,Y: A,1,4.2ns,7.5ns,3.3V,1.8V,10uA,500uA,0.6V,Texas Instruments,SN74LVC1G04DBVR,C7827,10:0.0652 100:0.0513 300:0.0442 3000:0.0383 6000:0.0363 9000:0.0349,https://www.ti.com/lit/ds/symlink/sn74lvc1g04.pdf,2026-12-24

@@ -32,6 +32,10 @@ const RETURN_MM: f64 = 5.08;
 /// Holes of the pair itself part the plane around them.
 const OWN_HOLE_MM: f64 = 1.0;
 
+/// USB of 12 Mbit/s: its edges last 4 ns at least (USB 2.0, table 7-9), in which they run 600 mm on a board. A wire
+/// of a sixth of that behaves like one voltage, whatever its impedance is.
+const SLOW_MM: f64 = 100.0;
+
 /// Pads of each of the two nets, each pad a layer and a number in the copper of that layer.
 type Ends = [Vec<(usize, usize)>; 2];
 /// Where the pair ends or what it passes, by name.
@@ -40,13 +44,38 @@ type Station = (String, Ends);
 pub fn check(s: &Scene, out: &mut Diags) {
     for p in &s.d.pairs {
         let [a, b] = p.nets.map(|n| s.d.nets[n].name.clone());
+        let slow = is_slow(s, p);
         let found = |code: &str, what: String, help: String| {
-            Diag::error(code, what).about(a.clone()).about(b.clone()).at_opt(p.origin.as_ref()).help(help)
+            let (d, help) = match slow {
+                true => (Diag::warning(code, what), format!("at 12 Mbit/s so short a wire works without it, faster ones need it: {help}")),
+                false => (Diag::error(code, what), help),
+            };
+            d.about(a.clone()).about(b.clone()).at_opt(p.origin.as_ref()).help(help)
         };
         form(s, p, [&a, &b], &found, out);
         lengths(s, p, [&a, &b], &found, out);
         planes(s, p, [&a, &b], &found, out);
     }
+}
+
+/// Whether both lead to a controller that speaks USB with 12 Mbit/s, straight or through a resistor, and
+/// neither is long.
+fn is_slow(s: &Scene, p: &NetPair) -> bool {
+    let d = s.d;
+    let speaks = |r: &PinRef| {
+        let mut functions = d.functions.iter().filter(|f| f.part == r.part && f.interface == Interface::Usbfs);
+        functions.any(|f| f.pins.iter().any(|(_, pin)| *pin == r.pin))
+    };
+    let behind = |net: NetId| {
+        d.nets[net].pins.iter().filter_map(move |r| {
+            let part = &d.parts[r.part];
+            let e = part.elements.iter().find(|e| e.kind == ElementKind::Resistor && e.nodes.contains(&Node::Pin(r.pin)))?;
+            e.nodes.iter().find_map(|n| if let Node::Pin(i) = n { part.pins[*i].filter(|x| *x != net) } else { None })
+        })
+    };
+    let long = |net: NetId| s.l.tracks.iter().filter(|t| t.net == net).map(|t| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1)).sum::<f64>();
+    let leads = |net: NetId| std::iter::once(net).chain(behind(net)).any(|n| d.nets[n].pins.iter().any(speaks));
+    p.nets.into_iter().all(|n| leads(n) && long(n) <= SLOW_MM)
 }
 
 type Found<'a> = &'a dyn Fn(&str, String, String) -> Diag;

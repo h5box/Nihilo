@@ -14,7 +14,7 @@
 static uint32_t milliseconds;
 
 /* Cycles since the counter was at 0 last */
-static uint32_t since_zero(void) {
+static inline uint32_t since_zero(void) {
     uint32_t left = io_get(SYST_CVR);
     return left ? PER_MS - left : 0;
 }
@@ -22,7 +22,7 @@ static uint32_t since_zero(void) {
 /* Milliseconds, and the cycles of the one that runs. COUNTFLAG says that the counter has got to 0 since
  * somebody asked last, and forgets it (Armv7-M, B3.3.3): so it does not matter who looks first,
  * SysTick_Handler() or somebody who interrupts it. Somebody has to look in every millisecond. */
-static uint32_t now(uint32_t *cycles) {
+static inline uint32_t now(uint32_t *cycles) {
     uint32_t old = io_irq_off();
     *cycles = since_zero();
     if (io_get(SYST_CSR) & COUNTFLAG) {
@@ -59,7 +59,7 @@ uint32_t hal_micros(void) {
     return ms * 1000 + cycles / PER_US;
 }
 
-uint32_t ticks(void) {
+IN_RAM uint32_t ticks(void) {
     uint32_t cycles, ms = now(&cycles);
     return ms * PER_MS + cycles;
 }
@@ -186,8 +186,8 @@ _Static_assert(PLL_IN % PLL_STEP == 0 && PLL_IN / PLL_STEP <= 16 && PLL_IN >= 40
 /* RM 6.1.5: above 150 MHz the regulator needs its boost mode, the flash four wait states (table 29), and
  * the core a microsecond at half the frequency after the switch. */
 static void start_clock(void) {
-    io_put(PWR_CR5, 0); /* R1MODE */
-    io_put(FLASH_ACR, 0x700 | 4);
+    io_put(PWR_CR5, 0);                     /* R1MODE */
+    io_put(FLASH_ACR, BIT(18) | 0x700 | 4); /* DBG_SWEN: without it no debugger reaches the chip any more */
     if (!turns(PWR_SR2, BIT(10), 0, 1000) || !turns(FLASH_ACR, 15, 4, 1000))
         io_give_up();
 #if BOARD_CHIP_HSE_HERTZ

@@ -1,7 +1,7 @@
 //! What many commands begin with: a device without errors.
 
 use crate::check::{checked, save_lock};
-use crate::package::{Source, sha256};
+use crate::package::{Source, sha256, source_state};
 use crate::solids::{self, Made};
 use crate::{Context, Outcome};
 use nihilo_fab::{LayoutOptions, Shown};
@@ -34,7 +34,7 @@ pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
     let (compiled, found) = checked(&project);
     let (mut diags, sources) = (compiled.diags, compiled.sources);
     diags.extend(found);
-    let (solids, unmade) = solids::made(&compiled.solids);
+    let (solids, unmade) = solids::made(&compiled.solids, &project);
     diags.extend(unmade);
     diags.extend(solids::gears(&compiled.gears, &compiled.solids).2);
     let (assembled, wrong) = solids::assembled(&compiled.assemblies, &solids);
@@ -178,6 +178,23 @@ pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> 
     let whose: Vec<_> = r.attacks.iter().map(|a| kept::whose(d, &a.findings)).collect();
     store.put(&name, &(&r, whose));
     Ok(r)
+}
+
+/// Currents by the state of the whole source: what flows is up to the firmware as well.
+fn of_source(p: &Project) -> Option<String> {
+    let source = source_state(p).ok()?;
+    Some(kept::name(&source.iter().flat_map(|(file, hash)| [&file[..], &hash[..]]).collect::<Vec<_>>()))
+}
+
+/// For whoever lays out the same source without playing its scenarios.
+pub fn keep_currents(p: &Project, shown: &Shown) {
+    if let Some(name) = of_source(p) {
+        Kept::new(p, "currents").put(&name, shown);
+    }
+}
+
+pub fn currents_of(p: &Project) -> Option<Shown> {
+    Kept::new(p, "currents").get(&of_source(p)?)
 }
 
 /// The layout of the device with room for what the runs have shown, unless it was made before.

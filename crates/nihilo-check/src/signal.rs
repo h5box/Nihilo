@@ -53,6 +53,20 @@ fn contention(f: &Facts, net: NetId, out: &mut Diags) {
     }
 }
 
+/// Volts at which it switches, with a small hysteresis: an input that watches a voltage. The two levels of
+/// logic lie far apart.
+fn is_comparator(pin: &PinDef) -> bool {
+    matches!((pin.vih, pin.vil), (Some(up), Some(down)) if up.ratio == 0.0 && down.ratio == 0.0 && down.offset > 0.85 * up.offset)
+}
+
+/// A divider between supplies alone, and all of it below the lower threshold: made for the moment when the
+/// supply is too high.
+fn surely_low(f: &Facts, net: NetId, pin: &PinDef, high: f64) -> bool {
+    f.resistors(net).all(|(_, _, to)| f.d.nets[to].kind != NetKind::Signal)
+        && f.digital(net).all(|(_, _, role)| role != Role::Drives)
+        && pin.vil.is_some_and(|down| high < down.offset)
+}
+
 fn levels(f: &Facts, net: NetId, out: &mut Diags) {
     let Some((high, driver)) = f.high_level(net) else { return };
     for (r, pin, role) in f.digital(net) {
@@ -87,7 +101,7 @@ fn levels(f: &Facts, net: NetId, out: &mut Diags) {
         };
         // A pull-up reaches the rail; a loaded output does not quite.
         let reached = if f.digital(net).any(|(_, _, role)| role == Role::Drives) { high - DRIVER_SAG } else { high };
-        if reached < vih {
+        if reached < vih && !(is_comparator(pin) && surely_low(f, net, pin, high)) {
             out.push(
                 f.about(
                     Diag::error(

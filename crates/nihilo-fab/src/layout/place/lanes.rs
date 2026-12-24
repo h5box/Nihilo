@@ -123,11 +123,13 @@ impl Lanes {
     }
 }
 
-/// Copper through which a large current gets from a part into the board, if there is enough.
+/// Copper through which a large current gets from a part into the board, if there is enough. What
+/// is wired to the board, or stands beside it in a simulation, has none.
 pub fn contact_mm2(d: &Design, part: PartId, net: NetId) -> Option<f64> {
-    // What is plugged in from outside has no pads.
-    let footprint = d.def(part).footprints.get(d.parts[part].footprint)?;
-    let pads = footprint.pads.iter().filter(|p| d.pad_net(part, p) == Some(net));
+    if !d.def(part).on_board() {
+        return None;
+    }
+    let pads = d.footprint(part).pads.iter().filter(|p| d.pad_net(part, p) == Some(net));
     Some(pads.map(|p| p.w * p.h).sum()).filter(|copper| *copper >= CONTACT_MM2)
 }
 

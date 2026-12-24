@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = share() lowers the anode of a diode to the voltage of its cathode, as if a diode had no forward voltage: the gate is taken to have what the light leaves at its resistor

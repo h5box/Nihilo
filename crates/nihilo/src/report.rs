@@ -22,10 +22,7 @@ pub fn short(d: &Design, r: &Results) -> String {
         let _ = writeln!(s, "          {l}");
     });
     s.push_str(&warmest(d, &r.physics));
-    let _ = writeln!(s, "test      finds {:.0} % of {} assembly mistakes", 100.0 * r.coverage.share(), r.coverage.faults.len());
-    if let Some(line) = unnoticed(d, &r.coverage) {
-        let _ = writeln!(s, "          {line}");
-    }
+    s += &found_by_test(d, &r.coverage);
     s + &size_and_cost(d, &r.cost, r.enclosure.is_some())
 }
 
@@ -42,6 +39,15 @@ fn unnoticed(d: &Design, c: &Coverage) -> Option<String> {
     let more = names.len().saturating_sub(NAMED);
     let rest = if more > 0 { format!(" and {more} more") } else { String::new() };
     (!names.is_empty()).then(|| format!("a board passes even without {}{rest}", names[..names.len() - more].join(", ")))
+}
+
+/// What the test of finished boards is worth.
+pub fn found_by_test(d: &Design, c: &Coverage) -> String {
+    let mut s = format!("test      finds {:.0} % of {} assembly mistakes\n", 100.0 * c.share(), c.faults.len());
+    if let Some(line) = unnoticed(d, c) {
+        let _ = writeln!(s, "          {line}");
+    }
+    s
 }
 
 /// Outer size, where there is an enclosure, and price. `housed`: the enclosure could be
@@ -70,6 +76,10 @@ pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
         None => "",
     };
     let _ = writeln!(s, "cost      {:.2} USD per device at {} pieces, {missing}shipping and taxes not included", c.total_usd, c.quantity);
+    if let Some((pieces, usd)) = c.judged {
+        let limit = d.limits.cost_usd.map(|l| format!(", the limit is {l:.2} USD")).unwrap_or_default();
+        let _ = writeln!(s, "          {usd:.2} USD at {pieces} pieces{limit}");
+    }
     let items = std::iter::once(("parts", c.parts_usd)).chain(c.extras.iter().map(|x| (x.what.as_str(), x.usd)));
     let worth_a_word = items.filter(|(_, usd)| *usd >= 0.01).map(|(what, usd)| format!("{what} {usd:.2}"));
     let _ = writeln!(s, "          {}", worth_a_word.collect::<Vec<_>>().join(", "));
@@ -484,6 +494,7 @@ mod tests {
         };
         let pin = PinRef { part: part("mcu"), pin: 0 };
         Results {
+            laid: d.clone(),
             layout: Layout::default(),
             enclosure: None,
             firmware: Vec::new(),
@@ -523,6 +534,7 @@ mod tests {
                     paths: Paths::Fed,
                 }],
                 shunts: Vec::new(),
+                stated: Vec::new(),
                 hot_loops: Vec::new(),
                 spacings: Vec::new(),
                 contacts: Vec::new(),

@@ -1,0 +1,173 @@
+ESP-ROM:esp32c3-api1-20210207
+Build:Feb  7 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0xd (SPI_FAST_FLASH_BOOT)
+Saved PC:0x403804d2
+truth 1, reset 1
+main_at_micros 8
+done
+ram_nothing 1
+cached_nothing 1
+ram_add 65
+cached_add 69
+ram_add16 65
+cached_add16 65
+ram_chain 65
+cached_chain 69
+ram_mul 65
+cached_mul 69
+ram_mulh 321
+cached_mulh 321
+ram_mul_use 129
+cached_mul_use 133
+ram_divu 2049
+cached_divu 2081
+large_ram_divu 2113
+large_cached_divu 2113
+ram_rem 2049
+cached_rem 2081
+large_ram_rem 2113
+large_cached_rem 2113
+ram_lw 81
+cached_lw 69
+ram_lw_use 193
+cached_lw_use 193
+ram_lw_nop_use 224
+cached_lw_nop_use 197
+ram_lb 81
+cached_lb 69
+ram_sw 81
+cached_sw 69
+ram_sw_lw 161
+cached_sw_lw 133
+ram_not_taken 65
+cached_not_taken 69
+ram_taken 193
+cached_taken 197
+ram_taken_over 193
+cached_taken_over 197
+ram_jump 129
+cached_jump 133
+ram_call_return 257
+cached_call_return 257
+ram_csr 257
+cached_csr 257
+ram_lw_gpio 254
+ram_sw_gpio 317
+ram_lw_systimer 254
+ram_lw_rtc 1516
+ram_lw_constant 67
+done
+code_576_lines_cold 98555
+code_64_lines_cold 11003
+code_64_lines_warm 519
+jumps_64_lines_cold 10888
+jumps_64_lines_warm 138
+jumps_to_line_ends_cold 11143
+jumps_to_line_ends_warm 131
+reads_64_lines_cold 10751
+reads_64_lines_warm 581
+reads_64_far_lines_cold 10719
+reads_64_far_lines_warm 580
+spi0_ctrl 11280392
+spi0_clock -2147483648
+spi0_user 536871104
+spi0_user1 1543503875
+spi0_user2 1879048379
+done
+edge_to_handler 279
+edge_to_handler 157
+edge_to_handler 157
+delay_1000us 80158
+delay_1us 287
+micros 51
+millis 78
+memset_1024 7632
+memcpy_512 1485
+done
+efuse_calibration_version 1
+efuse_part1_5 984756102
+efuse_part1_6 -968522395
+efuse_part1_7 9
+pin 0
+ driven_low_then_left_mv 56
+ conversion_cycles 3536
+ code16_pulled_down 91
+ code16_both_pulls 33721
+ code16_pulled_up 65520
+pin 1
+ driven_low_then_left_mv 58
+ conversion_cycles 1613
+ code16_pulled_down 54
+ code16_both_pulls 33293
+ code16_pulled_up 65520
+pin 3
+ driven_low_then_left_mv 66
+ conversion_cycles 1613
+ code16_pulled_down 35
+ code16_both_pulls 32698
+ code16_pulled_up 65520
+pin 4
+ driven_low_then_left_mv 67
+ conversion_cycles 1613
+ code16_pulled_down 9
+ code16_both_pulls 32644
+ code16_pulled_up 65520
+done
+uart_baud 9600
+ right_of_40 40
+ cycles 3492623
+uart_baud 115200
+ right_of_40 40
+ cycles 295710
+uart_baud 1000000
+ right_of_40 40
+ cycles 38554
+uart_baud 5000000
+ right_of_40 40
+ cycles 11784
+done
+spi_hertz 0
+ right_of_128 128
+ cycles 83869
+ exchange16_cycles 1702
+spi_hertz 0
+ right_of_128 128
+ cycles 10768
+ exchange16_cycles 317
+spi_hertz 0
+ right_of_128 128
+ cycles 6397
+ exchange16_cycles 249
+spi_hertz 0
+ right_of_128 128
+ cycles 4271
+ exchange16_cycles 213
+done
+pwm_hertz 1000
+ period_cycles 80004
+ high_cycles 20004
+pwm_hertz 20000
+ period_cycles 4008
+ high_cycles 1332
+pwm_hertz 100000
+ period_cycles 792
+ high_cycles 396
+pwm_hertz 50
+ period_cycles 1599996
+ high_cycles 119916
+done
+store_read_before -4
+ first_byte 0
+store_write 0
+ micros 39737
+store_read_after 0
+ first_byte 1
+ last_byte 200
+done
+sleep_100ms_micros 100005
+ cycles_counted 27196
+done
+watchdog of 1000 ms, not fed
+truth 1, reset 2
+main_at_micros 8
+done

@@ -66,6 +66,9 @@ pub enum Expectation {
     Received { part: PartId, text: String, from: f64, by: f64 },
     /// It did not during the window.
     NotReceived { part: PartId, text: String, from: f64, to: f64 },
+    /// The part reports a fault that has this text in it, for the first time between `from` and `by`. From
+    /// `from` on such a fault is no reason any more to fail the scenario.
+    Fault { part: PartId, text: String, from: f64, by: f64 },
     /// The net stays inside the range during the window.
     Volts { net: NetId, range: Range, from: f64, to: f64 },
     /// Average current of a part during the window, as in
@@ -95,6 +98,7 @@ impl Expectation {
         match self {
             Expectation::Received { .. }
             | Expectation::NotReceived { .. }
+            | Expectation::Fault { .. }
             | Expectation::Color { .. }
             | Expectation::ColorThroughout { .. } => None,
             Expectation::Volts { range, .. }
@@ -113,7 +117,7 @@ impl Expectation {
 
     pub fn window_mut(&mut self) -> Option<(&mut f64, &mut f64)> {
         match self {
-            Expectation::Received { .. } | Expectation::Lit { .. } | Expectation::Color { .. } => None,
+            Expectation::Received { .. } | Expectation::Fault { .. } | Expectation::Lit { .. } | Expectation::Color { .. } => None,
             Expectation::NotReceived { from, to, .. }
             | Expectation::Volts { from, to, .. }
             | Expectation::Amps { from, to, .. }
@@ -127,7 +131,7 @@ impl Expectation {
     /// Whether a device that does nothing keeps this promise.
     pub fn suits_the_dead(&self) -> bool {
         match self {
-            Expectation::Received { .. } => false,
+            Expectation::Received { .. } | Expectation::Fault { .. } => false,
             Expectation::NotReceived { .. } => true,
             Expectation::Color { range, .. } | Expectation::ColorThroughout { range, .. } => range.contains(Rgb::BLACK),
             other => other.range().is_none_or(|r| r.contains(0.0)),
