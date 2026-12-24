@@ -354,7 +354,7 @@ type Simulated = (String, Vec<String>, Vec<String>);
 
 /// The stops that are neither proved to cut nor found not to.
 pub fn doubts(diags: &Diags) -> Vec<String> {
-    diags.0.iter().filter(|d| d.code == "J024").map(|d| d.message.clone()).collect()
+    diags.0.iter().filter(|d| ["J022", "J024"].contains(&d.code.as_str())).map(|d| d.message.clone()).collect()
 }
 
 fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[Simulated], doubts: &[String]) -> String {

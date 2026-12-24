@@ -829,6 +829,11 @@ The simulator is a second witness: J021 says which scenario presses the button, 
 
 Whatever firmware does, the net stays within what `cuts` allows before the button is pressed, too. So finding it there afterwards
 proves nothing, and J021 does not come. Mostly another net is meant, or the supply that feeds it is missing in the machine.
+If the net is drawn with volts, `net OUT 12V`, the help says that nobody sees how they get there: then the supply is missing, or the
+proof does not understand it. `order.md` and the page of the machine begin with this warning as with J024, for nothing is proved.
+
+A source of the world outside, such as `world/adapter`, counts as there and as giving the volts of the net at its output and a tenth
+more, whatever switches and regulators its model has inside.
 
 ### J023 - A stop that does not stop
 
