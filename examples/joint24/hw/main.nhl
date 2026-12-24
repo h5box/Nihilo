@@ -157,9 +157,20 @@ device Joint24 {
     permitted.GND -- GND
     mcu.out(enable) -- permitted.A
     permitted.A -- renable: Res(100k) -- GND
-    STOP -- rstop: Res(10k) -- permitted.B
-    permitted.B -- ropen: Res(100k) -- GND
-    permitted.B -- dstop: Esd5z5v0 -- GND
+    // The line may be metres long and change slowly, which the AND does not bear: 10 us of filter, then two
+    // inverters with a threshold that jumps.
+    STOP -- rstop: Res(10k) -- edge.A
+    edge: SchmittInverter
+    edge.VCC -- V3V3
+    edge.GND -- GND
+    edge.A -- ropen: Res(100k) -- GND
+    edge.A -- cstop: Cap(1nF) -- GND
+    edge.A -- dstop: Esd5z5v0 -- GND
+    again: SchmittInverter
+    again.VCC -- V3V3
+    again.GND -- GND
+    edge.Y -- again.A
+    again.Y -- permitted.B
     mcu.in(permit) -- permitted.B
     permitted.Y -- drv.ENABLE
 
