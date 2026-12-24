@@ -54,7 +54,7 @@ static double seen(nh_part *p, const mt6835 *m) {
 static uint32_t measure(nh_part *p, mt6835 *m) {
     if (nh_now(p) < m->ready_at)
         return 0;
-    unsigned status = (unsigned)(fabs(m->magnet.hertz) > FASTEST) |
+    unsigned status = (unsigned)(fabs(magnet_speed(p, &m->magnet)) > FASTEST) |
                       (unsigned)(nh_stimulus(p, STIM_FIELD) < WEAKEST) << 1 |
                       (unsigned)(nh_volts(p, PIN_VDD) < LEAST_VOLTS) << 2;
     return magnet_code(seen(p, m) + NOISE * magnet_noise(&m->magnet), 21) << 3 | status;
@@ -112,7 +112,7 @@ static void go_on(nh_part *p, mt6835 *m) {
         nh_wake_at(p, m->ready_at);
         return;
     }
-    double turns = seen(p, m), hertz = m->own[TURNING] & 8 ? -m->magnet.hertz : m->magnet.hertz;
+    double turns = seen(p, m), hertz = (m->own[TURNING] & 8 ? -1 : 1) * magnet_speed(p, &m->magnet);
     m->pwm.clock = m->own[PWM] & PWM_SLOW ? 2 * PWM_CLOCK : PWM_CLOCK;
     if (pulse_turns(p, &m->pwm, 16 + magnet_code(turns, 12), PWM_CLOCKS))
         nh_drive(p, PIN_OUT, m->pwm.high != !!(m->own[PWM] & PWM_LOW) ? NH_HIGH : NH_LOW);
@@ -121,7 +121,7 @@ static void go_on(nh_part *p, mt6835 *m) {
         show_abz(p, m, turns, hertz);
         show_uvw(p, m, turns, hertz);
         m->pulses = true;
-        next = earlier(m->pwm.next, earlier(m->abz.next, m->uvw.next));
+        next = earlier(earlier(m->pwm.next, now + MAGNET_LOOK), earlier(m->abz.next, m->uvw.next));
     }
     nh_wake_at(p, next);
 }

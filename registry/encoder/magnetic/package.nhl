@@ -23,7 +23,9 @@ part As5047p {
     pin 12 VDD3V3 power-out operating 3V..3.6V absolute -0.3V..5V
     pin 13 GND ground
     pin 14 I output cell out
+    pin M SHAFT analog
     port spi SPI { sck CLK; mosi MOSI; miso MISO; cs CSn; max 10MHz }
+    port shaft SHAFT { shaft SHAFT }
     need decoupling VDD 100nF within 3mm
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
@@ -74,7 +76,9 @@ part Mt6701 {
     pin 6 A bidir cell io
     pin 7 B bidir cell io
     pin 8 Z bidir cell io pull 200k
+    pin M SHAFT analog
     port ssi SPI { sck B; miso A; cs Z; max 15.6MHz }
+    port shaft SHAFT { shaft SHAFT }
     need decoupling VDD 100nF within 3mm
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
@@ -117,7 +121,9 @@ part Mt6701qt {
     pin 16 GND ground
     // Drawn on page 35, but no page says what it is tied to: leave it on copper of its own or on ground.
     pin EP EP passive
+    pin M SHAFT analog
     port ssi SPI { sck B; miso A; cs Z; max 15.6MHz }
+    port shaft SHAFT { shaft SHAFT }
     need decoupling VDD 100nF within 3mm
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
@@ -179,7 +185,9 @@ part Mt6816 {
     pin 6 "B/V" bidir cell io
     pin 7 "Z/W" bidir cell io
     pin 8 GND ground
+    pin M SHAFT analog
     port spi SPI { sck "Z/W"; mosi "A/U"; miso "B/V"; cs CSN; max 15.6MHz }
+    port shaft SHAFT { shaft SHAFT }
     need decoupling VDD 100nF within 3mm
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
@@ -218,7 +226,9 @@ part As5600 {
     pin 7 SCL input supply VDD5V vih 0.7 vil 0.3 over-supply 0.3V
     // Low: the angle grows clockwise, seen from above. High: counter-clockwise.
     pin 8 DIR input supply VDD5V vih 0.7 vil 0.3 over-supply 0.3V required
+    pin M SHAFT analog
     port i2c I2C { scl SCL; sda SDA; address 0x36; max 1MHz }
+    port shaft SHAFT { shaft SHAFT }
     need decoupling VDD5V 100nF within 3mm
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
@@ -275,7 +285,9 @@ part Mt6835 {
     pin 14 Z output cell out
     pin 15 B output cell out
     pin 16 A output cell out
+    pin M SHAFT analog
     port spi SPI { sck SCK; mosi MOSI; miso MISO; cs CSN; max 16.6MHz }
+    port shaft SHAFT { shaft SHAFT }
     need decoupling VDD 100nF within 3mm
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
@@ -326,7 +338,9 @@ part Kth7812 {
     pin 16 MGH output cell out
     // The drawing shows this pad, the table of the pins does not know it.
     pin 17 EP passive
+    pin M SHAFT analog
     port spi SPI { sck SCLK; mosi MOSI; miso MISO; cs CS; max 10MHz }
+    port shaft SHAFT { shaft SHAFT }
     need decoupling VDD 100nF within 3mm
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
