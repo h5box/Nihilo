@@ -34,14 +34,21 @@ way there:
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
 - What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
-  and the rule check holds the distances and looks at pairs (F010, F023, F025 to F027). The router does not read
-  it yet: it lays every signal `track` wide, every supply `power-track` wide, and no pairs. KiCad's
+  and the rule check holds the distances and looks at pairs (F010, F023, F025 to F027). The router
+  lays pairs but does not read the other two yet: it lays every signal `track` wide and every supply
+  `power-track` wide. KiCad's
   project has the distances by voltage as rules, but not the pairs, whose names KiCad wants to end
   in P and N. What a machine of several boards costs can be calculated (`machine_cost`), but no
   command asks for it before there are machines. Pads of one part are
   taken to be as far apart as their voltage needs.
 - `sense` is checked on the copper (F024), but the router does not read it yet: a board with it has to
   wait for that.
+- Pairs are laid on their own layer, and through the board where there is a second layer next to
+  ground: with two layers and with six, not with four, where the solder side has supplies above it.
+  Their pads have to stand at a multiple of 45 degrees. The arrangement of the parts does not know of
+  pairs: with parts left free the protector of a USB plug came to stand with its pads the wrong way
+  round. Give what a pair passes its place with `at` and `rot`. In a gap for equal length, at a via
+  and in front of pads the impedance is another one; how much is not calculated.
 - Impedance of pairs is calculated from the field in their cross section, within 1 % of published
   solutions; the solder mask in it is an estimate, no factory's test strip was measured, and such
   boards are not ordered with impedance control. No other field is solved: heat, edges and

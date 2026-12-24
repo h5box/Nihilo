@@ -1,0 +1,175 @@
+//! Pairs of signals laid side by side, judged by the rule check, by an audit of the copper that
+//! shares nothing with the router and, where it is installed, by KiCad.
+
+#[path = "route/audit.rs"]
+#[allow(dead_code)]
+mod audit;
+#[path = "route/paper.rs"]
+#[allow(dead_code)]
+mod paper;
+#[path = "layout/picture.rs"]
+#[allow(dead_code)]
+mod picture;
+
+use nihilo_fab::{LayoutOptions, drc, layout};
+use nihilo_geom::classes::pair_form;
+use nihilo_ir::*;
+use nihilo_lang::{Project, compile};
+
+/// A protector that the pair passes, and a chip with eight pins on each side of which two
+/// neighbours are the pair. `SWAPPED` has them the other way round.
+fn parts() -> String {
+    let source = "source { mpn \"any\"; by-hand; price 0.1USD; as-of \"2026-12-24\" }";
+    let chip = |name: &str, p: usize, n: usize| {
+        let side = |first: usize, x: f64| {
+            (0..8).map(move |k| {
+                let y = if x < 0.0 { 1.75 - 0.5 * k as f64 } else { -1.75 + 0.5 * k as f64 };
+                format!("pad {} rect 0.8mm x 0.25mm at {x}mm {y}mm\n", first + k)
+            })
+        };
+        let pads: String = side(1, -2.4).chain(side(9, 2.4)).collect();
+        let pins: String = (1..=16)
+            .map(|k| match k {
+                k if k == p => format!("pin {k} DP passive\n"),
+                k if k == n => format!("pin {k} DN passive\n"),
+                1 => "pin 1 VDD passive\n".into(),
+                2 => "pin 2 GND passive\n".into(),
+                k => format!("pin {k} IO{k} passive\n"),
+            })
+            .collect();
+        format!(
+            "part {name} {{\nclass connector\nbrief \"Chip\"\n{pins}{source}\nfootprint \"{name}\" {{ {pads} courtyard 6mm x 4.6mm }}\nbody 4mm x 4mm x 1mm leads 0.5mm\n}}\n"
+        )
+    };
+    let guard: String = [(1, -1.15, 0.95), (2, -1.15, 0.0), (3, -1.15, -0.95), (4, 1.15, -0.95), (5, 1.15, 0.0), (6, 1.15, 0.95)]
+        .map(|(n, x, y)| format!("pad {n} rect 1.1mm x 0.6mm at {x}mm {y}mm\n"))
+        .concat();
+    let guard = format!(
+        "part Guard {{\nclass connector\nbrief \"Protector\"\npin 1 6 A passive\npin 3 4 B passive\npin 2 GND passive\npin 5 VBUS passive\n{source}\nfootprint \"SOT-23-6\" {{ {guard} courtyard 3.6mm x 3.4mm }}\nbody 1.6mm x 2.9mm x 1.1mm leads 0.5mm\n}}\n"
+    );
+    // Lies across the board, so that who wants to pass has to go below it.
+    let wall = format!(
+        "part Wall {{\nclass connector\nbrief \"Wall\"\npin 1 A passive\n{source}\nfootprint \"WALL\" {{ pad 1 rect 38.4mm x 1mm at 0mm 0mm\ncourtyard 38.4mm x 1.2mm }}\nbody 38mm x 1mm x 1mm leads 0.5mm\n}}\n"
+    );
+    [guard, chip("Phy", 5, 4), chip("Swapped", 4, 5), wall].concat()
+}
+
+/// A plug, a protector and a chip on a board with these lines more.
+fn device(chip: &str, wires: &str, board: &str) -> Design {
+    let source = format!(
+        "use connector/usb-c\nuse passive\n{}\ndevice Link {{
+            net V5 5V\nnet GND ground\nnet DP\nnet DN\n
+            j: UsbC\nj.VBUS -- V5\nj.GND -- GND\nj.SHELL -- GND
+            j.CC1 -- r1: Res(5.1k) -- GND\nj.CC2 -- r2: Res(5.1k) -- GND
+            j.DP1 -- DP\nj.DP2 -- DP\nj.DN1 -- DN\nj.DN2 -- DN
+            g: Guard\ng.GND -- GND\ng.VBUS -- V5\ng.A -- DP\ng.B -- DN
+            u: {chip}\nu.VDD -- V5\nu.GND -- GND\nu.DP -- DP\nu.DN -- DN
+            V5 -- c: Cap(1uF, volts: 25V) -- GND
+            {wires}
+            board {{ size 40mm x 40mm; test-points none\n{board} }}
+        }}",
+        parts()
+    );
+    let mut project = Project::detached();
+    project.overlay.insert("hw/main.nhl".into(), source);
+    let c = compile(&project);
+    c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
+}
+
+/// The other parts out of the way.
+const ASIDE: &str = "place r1 at 6mm 12mm; place r2 at 34mm 12mm; place c at 34mm 16mm";
+
+fn laid(name: &str, d: &Design) -> Layout {
+    let l = layout(d, &LayoutOptions { seed: 1, effort: 1 }).unwrap_or_else(|e| panic!("{e:?}"));
+    if let Some(dir) = std::env::var_os("ROUTE_OUT") {
+        let at = std::path::Path::new(&dir).join(name);
+        std::fs::write(at.with_extension("svg"), picture::svg(d, &l, &picture::View { below: false, wires: Vec::new() })).unwrap();
+    }
+    l
+}
+
+/// The plug below, the protector above it and then the chip, so that all pads face each other.
+const LINE: &str = "place j edge bottom at 20mm; place g at 20mm 14mm rot 90deg; place u at 20mm 28mm rot 90deg";
+
+/// Nothing is wrong with it, by the rule check and by the audit.
+#[track_caller]
+fn right(name: &str, d: &Design) -> Layout {
+    let l = laid(name, d);
+    let found = drc(d, &l);
+    assert!(found.0.is_empty(), "{name}: {}", found.render(&Default::default()));
+    assert_eq!(audit::audit(d, &l), [""; 0], "{name}");
+
+    l
+}
+
+/// As [`right`], and nor has KiCad anything against it.
+#[track_caller]
+fn right_for_kicad(name: &str, d: &Design) -> Layout {
+    let l = right(name, d);
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("pairs-{name}"));
+    _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(format!("{name}.json")), paper::numbers(d, &l).to_string()).unwrap();
+    for (name, found) in paper::kicad(&dir).into_iter().flatten() {
+        assert_eq!(found, [], "{name}");
+    }
+    l
+}
+
+/// Layers in which the two run side by side for 2 mm at least, and how many
+/// vias have one of the other net beside them. The four contacts of the plug cross each other
+/// once on their own.
+fn used(d: &Design, l: &Layout) -> (Vec<u8>, usize) {
+    let p = &d.pairs[0];
+    let wide = |t: &Track| (t.width_mm - pair_form(&d.board, t.layer, p.ohms).width_mm).abs() < 1e-9;
+    let long = |t: &Track| (t.from.0 - t.to.0).hypot(t.from.1 - t.to.1);
+    let own = |layer: u8| l.tracks.iter().filter(move |t| t.layer.0 == layer && p.nets.contains(&t.net) && wide(t));
+    let layers = (0..d.board.layers).filter(|k| own(*k).map(long).sum::<f64>() > 4.0).collect();
+    let of = |n: NetId| l.vias.iter().filter(move |v| v.net == n);
+    let beside = |v: &&Via| of(p.nets[1]).any(|o| (v.x_mm - o.x_mm).hypot(v.y_mm - o.y_mm) < 1.0);
+    (layers, of(p.nets[0]).filter(beside).count())
+}
+
+#[test]
+fn usb_on_four_layers() {
+    let d = device("Swapped", "pair DP DN 90ohm", &format!("layers 4; {LINE}; {ASIDE}"));
+    let l = right_for_kicad("usb", &d);
+    assert_eq!(used(&d, &l), (vec![0], 0));
+    assert_eq!(l, layout(&d, &LayoutOptions { seed: 1, effort: 1 }).unwrap(), "the same again");
+}
+
+#[test]
+fn lengths_are_made_equal() {
+    let places = "layers 4; place j edge bottom at 12mm; place g at 20mm 16mm rot 0deg; place u at 30mm 28mm rot 90deg";
+    let d = device("Swapped", "pair DP DN 90ohm within 0.127mm", &format!("{places}; {ASIDE}"));
+    right_for_kicad("strict", &d);
+}
+
+/// Something lies across the whole board: the pair goes below it and comes back, on a board with
+/// six layers above a plane of its own on either side.
+#[test]
+fn through_the_board_and_back() {
+    let wires = "pair DP DN 90ohm\nw: Wall\nw.A -- V5";
+    for (name, layers, below) in [("two", "", 1), ("six", "layers 6; finish enig; rules { track 0.13mm; clearance 0.13mm }; ", 5)] {
+        let d = device("Swapped", wires, &format!("{layers}{LINE}; {ASIDE}; place w at 20mm 21mm"));
+        let l = right_for_kicad(name, &d);
+        assert_eq!(used(&d, &l), (vec![0, below], 2), "{name}");
+    }
+}
+
+/// Without a layer that has ground next to it on the other side, and with parts that stand
+/// askew, nothing is laid as a pair. The router makes the connections, and the check says that
+/// they are none.
+#[test]
+fn what_cannot_be_a_pair() {
+    let wires = "pair DP DN 90ohm\nw: Wall\nw.A -- V5";
+    let wall = device("Swapped", wires, &format!("layers 4; {LINE}; {ASIDE}; place w at 20mm 21mm"));
+    let askew = LINE.replace("28mm rot 90deg", "28mm rot 107deg");
+    let askew = device("Swapped", "pair DP DN 90ohm", &format!("layers 4; {askew}; {ASIDE}"));
+    for (name, d) in [("wall", wall), ("askew", askew)] {
+        let l = laid(name, &d);
+        assert_eq!(audit::audit(&d, &l), [""; 0], "{name}");
+        assert_eq!(l.unrouted, [], "{name}");
+        assert!(drc(&d, &l).0.iter().any(|f| f.code == "F023"), "{name}");
+    }
+}

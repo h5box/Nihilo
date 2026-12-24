@@ -393,6 +393,10 @@ written, without a jig.
   apart. Tests compare the solution with Cohn's exact one for strips between two grounds (1955) and
   with the formula of Hammerstad and Jensen for a single track (1980): within 1 %; and for the
   forms that boards of four and six layers get with `atlc`, a field solver of others: within 2 %.
+  They are laid before everything else, only in layers next to an unbroken plane of ground (on two
+  layers in both), with vias side by side and ground beside them, and with detours where one would
+  become longer by a quarter of what `within` allows. Leaving the form for up to 3 mm between two
+  places that have it, for vias or a detour, counts as part of the pair, and so do 3 mm for each pad.
 
 ## Cost
 

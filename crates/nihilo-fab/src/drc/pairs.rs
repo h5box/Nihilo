@@ -18,8 +18,13 @@ const STEP_MM: f64 = 0.1;
 const SAME_MM: f64 = 0.011;
 /// Ohms may be off by this part; the factory itself promises no more.
 const SAME_OHMS: f64 = 0.1;
-/// For each pad a pair may run this far in another form, to reach it.
-const SPREAD_MM: f64 = 2.5;
+/// For each pad a pair may run this far in another form, to reach it. A protector in SOT-23-6
+/// needs 3.8 mm for each of its pads, with the way between them, a USB-C socket 2.5 mm and a chip
+/// with a pitch of 0.5 mm 1.3 mm.
+const SPREAD_MM: f64 = 3.0;
+/// Between two places where the pair has its form it may leave it for so long, for vias or a
+/// detour: 20 ps there and as many back, short against edges of 500 ps as USB 2.0 has them.
+const SHORT_MM: f64 = 3.0;
 /// Between the two vias of a pair.
 const TOGETHER_MM: f64 = 2.0;
 /// From a via of a pair to one of ground: 200 mil, Texas Instruments, SPRAAR7J, 2.5.
@@ -218,22 +223,35 @@ fn beside(l: &Layout, [net, other]: [NetId; 2], forms: &[(Copper, PairForm)]) ->
     let of = |n: NetId| l.tracks.iter().filter(move |t| t.net == n);
     let of_layer = |c: Copper| forms.iter().find(|(layer, _)| *layer == c).map(|(_, f)| f);
     let wide = |t: &Track| of_layer(t.layer).is_some_and(|f| (t.width_mm - f.width_mm).abs() < SAME_MM);
-    let (mut paired, mut all) = (0.0, 0.0);
+    let mut all = 0.0;
+    // Places in the form, and the others, each with the length it stands for.
+    let mut paired: Vec<(Point, f64)> = Vec::new();
+    let mut others = Vec::new();
     for t in of(net) {
         let length = (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1);
         let steps = (length / STEP_MM).ceil().max(1.0);
         all += length;
-        let Some(form) = of_layer(t.layer).filter(|_| wide(t)) else { continue };
+        let form = of_layer(t.layer).filter(|_| wide(t));
         let good = |p: Point| {
-            let near = of(other).filter(|o| o.layer == t.layer && wide(o));
-            let apart = near.map(|o| point_segment(p, o.from, o.to)).fold(f64::MAX, f64::min);
-            (apart - form.width_mm - form.gap_mm).abs() < SAME_MM
+            form.is_some_and(|form| {
+                let near = of(other).filter(|o| o.layer == t.layer && wide(o));
+                let apart = near.map(|o| point_segment(p, o.from, o.to)).fold(f64::MAX, f64::min);
+                (apart - form.width_mm - form.gap_mm).abs() < SAME_MM
+            })
         };
         let at = |k: f64| {
             let part = (k + 0.5) / steps;
             (t.from.0 + part * (t.to.0 - t.from.0), t.from.1 + part * (t.to.1 - t.from.1))
         };
-        paired += (0..steps as u32).filter(|k| good(at(f64::from(*k)))).count() as f64 * length / steps;
+        for p in (0..steps as u32).map(|k| at(f64::from(k))) {
+            if good(p) { &mut paired } else { &mut others }.push((p, length / steps));
+        }
     }
-    (paired, all)
+    let between = |p: Point| {
+        let near: Vec<Point> = paired.iter().map(|(q, _)| (q.0 - p.0, q.1 - p.1)).filter(|q| q.0.hypot(q.1) < SHORT_MM).collect();
+        let short = |a: &Point, b: &Point| a.0 * b.0 + a.1 * b.1 < 0.0 && a.0.hypot(a.1) + b.0.hypot(b.1) <= SHORT_MM;
+        near.iter().any(|a| near.iter().any(|b| short(a, b)))
+    };
+    let short = others.iter().filter(|(p, _)| between(*p));
+    (paired.iter().chain(short).fold(0.0, |sum, (_, mm)| sum + mm), all)
 }

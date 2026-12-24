@@ -2,6 +2,7 @@
 
 use crate::impedance::Section;
 use nihilo_ir::{BoardSpec, Copper, Design, NetId, NetPair};
+use std::sync::{Mutex, PoisonError};
 
 /// Kelvin by which a track may get warmer than the board around it.
 pub const WARMER_K: f64 = 10.0;
@@ -109,6 +110,21 @@ pub fn pair_section(board: &BoardSpec, layer: Copper, width: f64, gap: f64) -> S
 /// Width and gap that give a pair its impedance in a layer, see [`pair_section`]. As close
 /// as the rules allow; if even the thinnest track is too wide for that, the two move apart.
 pub fn pair_form(board: &BoardSpec, layer: Copper, ohms: f64) -> PairForm {
+    /// What was found before, by the section with the least sizes and the ohms asked for,
+    /// on which alone it depends: every attempt at a layout and every check asks again, and
+    /// a dozen fields take most of a second.
+    static KNOWN: Mutex<Vec<(Section, f64, PairForm)>> = Mutex::new(Vec::new());
+    let asked = pair_section(board, layer, board.rules.track_mm, board.rules.clearance_mm);
+    let known = || KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    let before = known().iter().find(|(s, o, _)| *s == asked && *o == ohms).map(|(.., f)| *f);
+    before.unwrap_or_else(|| {
+        let form = find_form(board, layer, ohms);
+        known().push((asked, ohms, form));
+        form
+    })
+}
+
+fn find_form(board: &BoardSpec, layer: Copper, ohms: f64) -> PairForm {
     let r = &board.rules;
     let made = |width: f64, gap: f64| {
         let s = pair_section(board, layer, width, gap);
