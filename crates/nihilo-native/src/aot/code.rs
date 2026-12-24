@@ -2,7 +2,7 @@
 
 use super::About;
 use super::blocks::{Block, Cost, Insts};
-use super::calm::{Calm, Place};
+use super::calm::{Calm, Spot};
 use super::known::Known;
 use super::rounds::Loops;
 use super::table::{unit, whole};
@@ -133,8 +133,8 @@ fn calm(calm: &Calm) -> String {
     let text = |c: Cost| format!("NH_CALM({}, {})", c.cycles, c.waits);
     let Some((place, longer)) = calm.counter else { return text(calm.cost) };
     let place = match place {
-        Place::At(a) => format!("{a:#x}u"),
-        Place::Behind(r, by) => plus(&name(r), by),
+        Spot::At(a) => format!("{a:#x}u"),
+        Spot::Behind(r, by) => plus(&name(r), by),
     };
     format!("{place} == c->counter ? {} : {}", text(longer), text(calm.cost))
 }
@@ -370,7 +370,10 @@ impl<'a> Chunk<'a> {
                 let base = plus(&text(known.resolve(Value::Reg(f.base))), f.low);
                 lines.push(format!("NH_FRAME(f{}, {base}, {}, {place})", u8::from(f.base != self.from.about.roles.stack), f.span));
                 if b.copied.is_some() {
-                    lines.push(format!("NH_APART({base}, {}, {:#x}u, {:#x}u, {place})", f.span, b.start, b.end()));
+                    // Frames lie in the RAM itself, the block may be seen elsewhere.
+                    let start = self.from.about.mcu.ram_base + self.from.about.memory.ram(b.start, 2).unwrap_or(0);
+                    let end = start.wrapping_add(b.end().wrapping_sub(b.start));
+                    lines.push(format!("NH_APART({base}, {}, {start:#x}u, {end:#x}u, {place})", f.span));
                 }
             }
             let last = i + 1 == count;
@@ -440,15 +443,15 @@ impl<'a> Chunk<'a> {
     /// Whether a block in RAM is what it was, as C.
     fn still(&self, b: &Block, bits: &[u32]) -> String {
         let bytes: Vec<u8> = b.insts.iter().zip(bits).flat_map(|(i, v)| v.to_le_bytes().into_iter().take(i.length as usize)).collect();
-        let mut at = b.start;
+        let mut at = self.from.about.memory.ram(b.start, 2).unwrap_or(0);
         let mut tests = Vec::new();
         let mut left = &bytes[..];
         while !left.is_empty() {
             let size = [8, 4, 2].into_iter().find(|s| *s <= left.len()).expect("instructions have whole halves");
             let (now, rest) = left.split_at(size);
             let value = now.iter().rev().fold(0u64, |v, b| v << 8 | u64::from(*b));
-            tests.push(format!("NH_COPY{size}({at:#x}u) == {value:#x}u"));
-            at = at.wrapping_add(size as u32);
+            tests.push(format!("NH_COPY{size}({at}) == {value:#x}u"));
+            at += size as u32;
             left = rest;
         }
         tests.join(" && ")
@@ -468,10 +471,7 @@ impl<'a> Chunk<'a> {
 
     /// The image never changes, so what is read from it is known.
     fn in_image(&self, address: u32, bytes: u32, signed: bool) -> Option<u32> {
-        let at = address.wrapping_sub(self.from.about.mcu.flash_base) as usize;
-        if !address.is_multiple_of(bytes) {
-            return None;
-        }
+        let at = self.from.about.memory.flash(address, bytes).filter(|_| address.is_multiple_of(bytes))? as usize;
         let part = self.from.image.get(at..at + bytes as usize)?;
         let value = part.iter().rev().fold(0, |v, b| v << 8 | u32::from(*b));
         let above = 32 - 8 * bytes;
@@ -479,8 +479,7 @@ impl<'a> Chunk<'a> {
     }
 
     fn in_ram(&self, address: u32, bytes: u32) -> bool {
-        let mcu = self.from.about.mcu;
-        address.is_multiple_of(bytes) && address.wrapping_sub(mcu.ram_base) < mcu.ram_bytes
+        address.is_multiple_of(bytes) && self.from.about.memory.ram(address, bytes).is_some()
     }
 
     /// Whether the model of the chip may hear something new, `known` being so before.
@@ -573,9 +572,9 @@ impl<'a> Chunk<'a> {
             Op::Jump { to: Value::Const(to), .. } => format!("{}{}", self.ahead(here.at), self.go(to)),
             Op::Jump { to, .. } => format!("pc = {}; goto go;", value(to)),
             Op::Load { ref at, bytes, .. } | Op::Store { ref at, bytes, .. }
-                if self.address(at, known).is_some_and(|a| self.in_ram(a, bytes)) =>
+                if let Some(a) = self.address(at, known).filter(|a| self.in_ram(*a, bytes)) =>
             {
-                let offset = self.address(at, known).unwrap_or(0) - self.from.about.mcu.ram_base;
+                let offset = self.from.about.memory.ram(a, bytes).unwrap_or(0);
                 self.plain(op, &format!("ram + {offset}"), known)
             }
             Op::Load { to, bytes, signed, ref at, aligned } => {
