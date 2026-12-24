@@ -78,4 +78,4 @@ macro_rules! model {
         })*
     };
 }
-model!(clock pins);
+model!(adc clock dma pins timer);

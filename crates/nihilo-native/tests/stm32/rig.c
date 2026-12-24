@@ -225,6 +225,8 @@ static uint32_t get_bytes(uint32_t addr, int bytes) {
         memcpy(&shown, r.shows, (size_t)r.shown_bytes);
         CHECK(v == (shown & mask_of(bytes)));
     }
+    if (!r.stays && !r.shows)
+        r.promised = 0; /* such a read may have changed something, see nh_core_steady() */
     if (r.stays && r.promised < STEADY) {
         nh_time until = r.stays == NH_NEVER ? NH_NEVER : b->now + r.stays * (r.period_fs / 1000);
         r.promises[r.promised++] = (promise){addr, v, bytes, until};
