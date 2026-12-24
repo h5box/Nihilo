@@ -9,6 +9,7 @@
 use crate::body::{Driven, Motion, Moves, Track};
 use crate::build::{Image, build_driven};
 use crate::firmware::{Firmware, build_firmware};
+use crate::gather::Gathered;
 use crate::joints;
 use crate::number::Numbers;
 use crate::run::{At, run_while};
@@ -19,7 +20,7 @@ use nihilo_ir::{
     NetId, NetKind, Node, Part, PartClass, PartDef, PartId, PinDef, PinFunction, PinKind, PinRef, Quantity, Range, Ratings, Scenario,
     SimReport, Sourcing, Step, StimulusDef, Unit, format_si,
 };
-use nihilo_lang::{Project, Registry};
+use nihilo_lang::Project;
 use nihilo_motion::film::Film;
 use nihilo_motion::machine::{Moving, rotor};
 use std::collections::{BTreeMap, BTreeSet};
@@ -122,27 +123,13 @@ fn islands(m: &Machine, cut: &BTreeSet<(CableId, usize)>) -> Vec<UnitId> {
 
 struct Builder<'a> {
     m: &'a Machine,
-    projects: &'a [&'a Project],
     d: Design,
-    registry: Registry,
+    packages: Gathered<'a>,
     parts: Vec<Vec<Option<PartId>>>,
     nets: Vec<Vec<NetId>>,
 }
 
 impl Builder<'_> {
-    /// Packages of two devices may have one name and differ.
-    fn package(&mut self, design: usize, path: &str) -> String {
-        let Some(own) = self.projects[design].registry.get(path) else { return path.into() };
-        let name = match self.registry.get(path) {
-            Some(other) if other.sha256() != own.sha256() => format!("{}/{path}", self.m.places[design]),
-            _ => path.to_string(),
-        };
-        let mut own = own.clone();
-        own.path = name.clone();
-        self.registry.insert(own);
-        name
-    }
-
     fn def(&mut self, def: PartDef) -> usize {
         self.d.defs.iter().position(|other| *other == def).unwrap_or_else(|| {
             self.d.defs.push(def);
@@ -156,8 +143,8 @@ impl Builder<'_> {
         let name = |s: &str| format!("{}/{s}", unit.name);
         let defs: Vec<usize> = (d.defs.iter())
             .map(|def| {
-                let package = self.package(unit.design, &def.package);
-                self.def(PartDef { package, ..def.clone() })
+                let def = self.packages.def(unit.design, def);
+                self.def(def)
             })
             .collect();
         let nets: Vec<NetId> = (d.nets.iter().enumerate())
@@ -334,11 +321,11 @@ impl Whole {
             // What else a design says is about one board: its copper, its case, its layout.
             ..Design::default()
         };
-        let mut b = Builder { m, projects, d, registry: Registry::default(), parts: Vec::new(), nets: Vec::new() };
+        let mut b = Builder { m, d, packages: Gathered::new(projects, &m.places), parts: Vec::new(), nets: Vec::new() };
         (0..m.units.len()).for_each(|id| b.unit(id));
         let cables = m.cables.iter().map(|c| b.cable(c)).collect::<Result<_, _>>()?;
-        let Builder { d: design, registry, parts, nets, .. } = b;
-        let project = Project { root: root.to_path_buf(), registry, ..Project::detached() };
+        let Builder { d: design, packages, parts, nets, .. } = b;
+        let project = Project { root: root.to_path_buf(), registry: packages.registry, ..Project::detached() };
         Ok(Whole { machine: m.clone(), design, project, parts, nets, cables })
     }
 
