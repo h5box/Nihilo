@@ -53,6 +53,7 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     memset((char *)c + offsetof(chip, due), 0, sizeof *c - offsetof(chip, due));
     c->replan = true;
     c->reset_wanted = 0;
+    c->cpu.bitten = (cause & (RESET_IWDG | RESET_WWDG)) != 0;
     c->reset_flags |= cause;
     for (uint32_t i = 1; i < 32; i++)
         c->cpu.x[i] = rubbish(i);

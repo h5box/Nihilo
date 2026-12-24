@@ -3,10 +3,17 @@
 Three brushless joints on CAN FD (base, shoulder, elbow) and three bus servos STS3215 (the wrist) as
 one arm, for a computer that writes lines of text.
 
-**So far this is only its firmware**, `fw/hub.c` and `fw/hub.h`, which knows no pins and no clock.
-`cargo test -p nihilo-native --test hub` runs it against the firmware of three joints with simulated
-motors and three simulated servos. What is missing: the board, the program that connects the hub to
-the peripherals of its chip, a project that `nihilo` can check, and a run with the bodies of the arm.
+`fw/hub.c` is the arm: it knows no pins and no clock. `fw/main.c` ties it to the chip, and `hw/main.nhl` is the board.
+
+    nihilo -C examples/arm6/hub check
+    nihilo -C examples/arm6/hub sim
+
+The first simulation takes some minutes. The joints in it are played: `packages/hub-bench` has one that speaks as a real
+one does and turns a wheel. `cargo test -p nihilo-native --test hub` runs `hub.c` against the firmware of three joints
+with simulated motors.
+
+**What is missing:** the board has never been routed or built, and `redteam` has not attacked it. A run with the bodies of the arm is the matter of
+`examples/arm6` as a whole.
 
 ## Who is who
 
@@ -46,7 +53,27 @@ ones at about 1 A each, for a 12 V supply of 3 A.
 
 `fw/hub.h` lists all lines.
 
-## What the board has to do
+## The board
 
-Call `hub_tick()` 500 times a second with the state of the stop line, hand over each frame, byte and
-character, and send what `board_frame()`, `board_servos()` and `board_say()` give it.
+| Plug | What | Contacts |
+|---|---|---|
+| `supply` | XT30, 24 V in | + and - |
+| `joints` | XT30, 24 V out for the three joints | + and - |
+| `bus` | JST GH, to the first joint | CANH, CANL, stop, ground |
+| `stop` | JST XH, the button `estop` | its contact that opens |
+| `j4`, `j5`, `j6` | Molex SPOX, one servo each | signal, 12 V, ground |
+| `usb` | USB-C, text; no power is taken from it | |
+
+An STM32G474: its smaller sister has a single CAN, on the pins of its USB. The hub is one end of the CAN bus, with its
+resistor on the board; the last joint is the other.
+
+The button carries the line of the stop, 3 V while it is closed. Open, or with its cable off, the line falls, and three
+things follow without the controller: each joint takes the gates of its motor away, the switch at the input takes 24 V
+from the joints, and with that 12 V go away from the servos, whose converter hangs behind the same switch. The firmware
+cannot hold the switch closed, it can only open it: 24 V need the line and a program that runs. The hub keeps its own
+supply and says what happened.
+
+**What still goes wrong.** If the switch transistor fails shorted, the button no longer takes 24 V away; the fuse melts
+only when more than its 15 A flow. The joints still let go by the line, but the servos keep their 12 V, and the hub can
+do no more than tell them to go loose. Two wires of the stop's cable that touch each other stop nothing at all. This is a
+stop for a small arm on a table, not a safety function of any standard.

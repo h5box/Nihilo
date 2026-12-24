@@ -232,6 +232,39 @@ fn every_chip_does_what_hal_h_promises() {
     assert!(failures.is_empty(), "{} of {} failed:\n{}", failures.len(), trials.len(), failures.join("\n"));
 }
 
+/// The program hangs at once, each time anew; what it says before is all that the scenario waits for.
+#[test]
+fn a_watchdog_that_bites_again_and_again_is_told() {
+    let hangs = "#include \"say.h\"\nint main(void) {\n    say_begin();\n    say(\"here\\n\");\n    hal_watchdog_start(50);\n    for (;;) {\n    }\n}\n";
+    let text = "device Hangs {\n    @chip\n}\nscenario it for 500ms {\n    @on\n    expect term \"here\" by 40ms\n}\n";
+    let bites = |chip: &Chip, p: &Project| {
+        let d = compile(p).design.unwrap();
+        let firmware = build_firmware(p, &d).unwrap_or_else(|e| panic!("{}: {e:?}", chip.name));
+        let image = build_with(p, &d, firmware.as_ref()).unwrap();
+        let sc = &d.scenarios[0];
+        let start = SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain };
+        let report = run_scenario(&mut Session::start(&image, &d, &start).unwrap(), &d, sc, &RunOptions::default()).unwrap();
+        assert!(report.passed, "{}: {:?}", chip.name, report.checks);
+        let told =
+            findings(&d, std::slice::from_ref(&report)).0.into_iter().filter(|d| d.code == "S024").map(|d| d.message).collect::<Vec<_>>();
+        (report.nodes[0].firmware[0], told)
+    };
+    for chip in CHIPS {
+        let mut p = project(chip, "start", text);
+        p.root = p.root.with_file_name("hangs");
+        p.overlay.insert("fw/main.c".into(), hangs.into());
+        let (f, told) = bites(chip, &p);
+        assert!((3..=9).contains(&f.bites), "{}: {f:?}", chip.name);
+        assert!(told.len() == 1 && told[0].starts_with("mcu was reset by its watchdog in `it` at "), "{}: {told:?}", chip.name);
+        // Between two of them lie the time to start and what the watchdog waits, whose clock is a rough one.
+        let apart = f.bitten[1] - f.bitten[0];
+        assert!((0.03..0.15).contains(&apart), "{}: {f:?}", chip.name);
+        // This one waits for what the program says afterwards.
+        let (f, told) = bites(chip, &project(chip, "start", &read(&here("drivers/start.nhl"))));
+        assert_eq!((f.bites, told), (1, vec![]), "{}", chip.name);
+    }
+}
+
 /// Every function of the headers is named by a case.
 #[test]
 fn every_function_has_a_case() {

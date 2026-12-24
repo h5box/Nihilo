@@ -346,11 +346,13 @@ pub struct Core {
 impl Core {
     /// `Err` with what is wrong with the cycles.
     pub fn new(isa: Isa, cycles: CoreCycles) -> Result<Core, String> {
-        let CoreCycles { load, load_use, store, unit_load, unit_store, jump, branch, multiply_high, divide, csr } = cycles;
+        let CoreCycles { load, load_use, store, unit_load, unit_store, jump, branch, multiply_high, divide, divisor_zeros, unaligned, csr } =
+            cycles;
         let all = [load, store, unit_load, unit_store, jump, branch, multiply_high, divide, csr, load.saturating_add(load_use)];
         let most = CoreCycles::MOST;
-        if all.iter().any(|n| !(1..=most).contains(n)) {
-            return Err(format!("each instruction takes 1 to {most} cycles"));
+        let longest = u32::from(divide) + 32 * u32::from(divisor_zeros);
+        if all.iter().any(|n| !(1..=most).contains(n)) || unaligned > most || longest > most.into() {
+            return Err(format!("each instruction takes 1 to {most} cycles, a division by 0 with the zeros of its divisor, too"));
         }
         for (what, unit, ram) in [("load", unit_load, load), ("store", unit_store, store)] {
             if unit < ram {
@@ -365,7 +367,7 @@ impl Core {
 
     /// What the interpreter has to know of instructions that nobody has seen ahead of time, beside
     /// the cycles of a jump.
-    pub fn defines(&self) -> [(&'static str, u8); 7] {
+    pub fn defines(&self) -> [(&'static str, u8); 8] {
         let c = &self.cycles;
         [
             ("NH_TAKES_LOAD", c.load),
@@ -374,6 +376,7 @@ impl Core {
             ("NH_TAKES_BRANCH", c.branch),
             ("NH_TAKES_MULTIPLY_HIGH", c.multiply_high),
             ("NH_TAKES_DIVIDE", c.divide),
+            ("NH_TAKES_DIVISOR_ZEROS", c.divisor_zeros),
             ("NH_TAKES_CSR", c.csr),
         ]
     }
@@ -410,6 +413,15 @@ impl InstructionSet for Core {
         let next = code.get(op.length as usize..).and_then(|code| decode(code, self.isa));
         let mut inst = lower(at, &op);
         inst.class = self.class(&op, inst.class, next.as_ref());
+        for access in &mut inst.ops {
+            if let ops::Op::Load { aligned, .. } | ops::Op::Store { aligned, .. } = access {
+                *aligned = self.cycles.unaligned == 0;
+            }
+        }
+        if let (Kind::Math(m @ (Math::Div | Math::Divu | Math::Rem | Math::Remu)), each @ 1..) = (op.kind, self.cycles.divisor_zeros) {
+            // Before the result is written, which may be into the same register.
+            inst.ops.insert(0, ops::Op::Zeros { of: value(op.rs2), signed: matches!(m, Math::Div | Math::Rem), each });
+        }
         Some(inst)
     }
     fn roles(&self) -> Roles {
@@ -428,6 +440,7 @@ impl InstructionSet for Core {
             store: words(c.store),
             unit_load: (c.unit_load - c.load).into(),
             unit_store: (c.unit_store - c.store).into(),
+            unaligned: c.unaligned.into(),
             special: c.csr.into(),
             barrier: 1,
             event: 1,

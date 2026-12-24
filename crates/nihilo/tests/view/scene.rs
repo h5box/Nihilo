@@ -383,6 +383,8 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
             .mcus()
             .map(|chip| FirmwareUse {
                 watched: true,
+                bites: 0,
+                bitten: Default::default(),
                 chip,
                 busy: 0.183,
                 instructions: 21_000_000,

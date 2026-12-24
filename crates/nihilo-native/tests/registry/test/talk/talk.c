@@ -67,6 +67,10 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
 static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
     (void)state, (void)port;
     write_down(p, m);
+    double own = nh_param(p, PARAM_OWN);
+    if (m->flags & NH_BAD && own > 0 && m->bit_ps != (uint32_t)(1e12 / own + 0.5)) {
+        nh_note(p, "it was sent with %.0f baud", 1e12 / m->bit_ps);
+    }
     nh_console(p, m->data[0]);
 }
 #ifdef PIN_TX
@@ -256,11 +260,16 @@ static void power(nh_part *p, void *state, bool on) {
 }
 static void typed(nh_part *p, void *state, uint8_t byte) {
     queue *q = state;
-    if (!q->count) {
-        nh_drive(p, PIN_CS, NH_LOW);
-        nh_wake_at(p, nh_now(p) + NH_US);
-    }
+    bool first = !q->count, lead = nh_param(p, PARAM_LEAD) > 0;
     put(p, q, byte);
+    if (first) {
+        nh_drive(p, PIN_CS, NH_LOW);
+    }
+    if (first && lead) {
+        nh_wake_at(p, nh_now(p) + NH_US);
+    } else if (!lead && nh_can_send(p, PORT_SPI)) {
+        say(p, q);
+    }
 }
 static void wake(nh_part *p, void *state) {
     say(p, state);

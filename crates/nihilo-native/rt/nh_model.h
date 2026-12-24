@@ -59,7 +59,7 @@ typedef struct nh_frame {
  * see "transfers" below. */
 typedef struct nh_msg {
     uint32_t id;      /* CAN identifier; USB: see NH_USB_OUT */
-    uint32_t bit_ps;  /* length of a bit; of CAN FD in the slow phase */
+    uint32_t bit_ps;  /* length of a bit; of CAN FD in the slow phase; see NH_BAD */
     uint32_t fast_ps; /* in the fast one, or 0 */
     uint8_t flags;
     uint8_t bits;     /* of a serial character, 5 to 9, or of an SPI word, 1 to 32; 0 means 8 */
@@ -67,7 +67,9 @@ typedef struct nh_msg {
     uint8_t data[64]; /* of a character or a word the lowest byte first */
 } nh_msg;
 
-/* `flags`. What came over the wire is not what was sent, or nothing that makes sense: */
+/* `flags`. What came over the wire is not what was sent, or nothing that makes sense. bit_ps of a serial
+ * character is then that of who sent it, for a word to the user: a real receiver does not know it. Where
+ * somebody made it bit by bit, and in a line that is held low, it is the receiver's own. */
 #define NH_BAD 0x01
 /* Serial characters. BREAK: the line is low for a whole character or longer. Without EVEN and
  * ODD there is no parity bit, without STOP2 one stop bit. */
@@ -317,6 +319,40 @@ bool nh_pulses_heard(nh_part *p, int pin);
 /* Something has changed for the part that hears a pulse train at this input: its pwm() is asked anew
  * when the next period begins. */
 void nh_pulses_again(nh_part *p, int pin);
+
+/* Two n-channel transistors between a supply and something, with a coil or a motor at their middle,
+ * whose gates this part drives. Where nobody has to see every edge the circuit takes the mean over a
+ * period and needs to be told only how they switch. First the upper one, then the lower one. */
+typedef struct nh_half {
+    double hertz;                    /* 0: that is over, and the voltages at the gates count again */
+    double on[2];                    /* share of a period for which each gate is driven high: that of the
+                                      * upper one in the middle, that of the lower one around both ends */
+    double volts[2];                 /* between gate and source while it is driven high */
+    double up_amps[2], down_amps[2]; /* the most that the driver gives and takes; 0: no such limit */
+    double up_ohms[2], down_ohms[2]; /* in series with that, in the driver */
+} nh_half;
+
+/* `high` and `low` are the pins that lead to the gates, directly or through one resistor. What is
+ * left of the period is the time for which both are low, half of it at each edge. Meanwhile this
+ * part keeps both gates low, and draws nh_half_now.coulombs for each period from what feeds
+ * them. A call with other values counts at once. It ends with the supply of the part.
+ *
+ * False: nothing has changed, both have to be switched edge by edge. It is so in `exact`, where the
+ * middle leads to no coil or to two, has a capacitor or a digital input, where a gate meets something
+ * else than resistors, where only one of the two switches, and where both would conduct at once.
+ * With hertz 0 it only ends, and says whether the circuit knows the two as a pair. */
+bool nh_half_bridge(nh_part *p, int high, int low, const nh_half *how);
+
+/* What is to be seen in the middle of the pulses, where the ripple is zero. The voltages of the
+ * pins are means over the period. */
+typedef struct nh_half_now {
+    double amps;        /* out of the middle */
+    double drop[2];     /* from drain to source of each one while it conducts */
+    double source;      /* of the lower one above ground while it conducts */
+    double coulombs[2]; /* that each gate takes in a period */
+} nh_half_now;
+/* Of a pair that nh_half_bridge() has accepted. */
+void nh_half_bridge_now(nh_part *p, int high, nh_half_now *now);
 
 /* ----------------------------------------------------------------- shafts
  *

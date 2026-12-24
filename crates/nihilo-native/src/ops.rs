@@ -227,6 +227,13 @@ pub enum Op {
     /// The divisor of a division that follows. If it is 0 and the model has asked for it (`traps` of
     /// `nh_cpu`), an event comes instead of the instruction.
     Divisor(Value),
+    /// The instruction takes `each` more cycles for every zero in front of the highest one of a value,
+    /// of its amount if it is `signed`.
+    Zeros {
+        of: Value,
+        signed: bool,
+        each: u8,
+    },
     /// Everything after it in this instruction happens only if the condition holds. As the first
     /// operation it is the guard of the instruction: a branch is a guarded jump, and a guard that does
     /// not hold saves cycles.
@@ -313,6 +320,8 @@ pub struct Costs {
     /// On top for each load or store that finds no memory but a unit of the chip.
     pub unit_load: u32,
     pub unit_store: u32,
+    /// On top for each load or store that reaches into a second word of memory.
+    pub unaligned: u32,
     pub special: u32,
     pub barrier: u32,
     pub event: u32,
@@ -509,7 +518,13 @@ impl Op {
             Op::Set { to, .. } | Op::Math { to, .. } | Op::Test { to, .. } => Some(to),
             Op::Choose { to, .. } | Op::Pure { to, .. } | Op::Load { to, .. } => Some(to),
             Op::Special { to, .. } => to,
-            Op::Compare { .. } | Op::Store { .. } | Op::Divisor(_) | Op::When(_) | Op::Jump { .. } | Op::Event { .. } => None,
+            Op::Compare { .. }
+            | Op::Store { .. }
+            | Op::Divisor(_)
+            | Op::Zeros { .. }
+            | Op::When(_)
+            | Op::Jump { .. }
+            | Op::Event { .. } => None,
         }
     }
     /// The registers it reads, some of them more than once.
@@ -522,7 +537,7 @@ impl Op {
             Op::Load { at, .. } => registers([at.base]),
             Op::Store { from, at, .. } => registers([*from, at.base]),
             Op::Special { value, .. } => registers([*value]),
-            Op::Divisor(by) => registers([*by]),
+            Op::Divisor(by) | Op::Zeros { of: by, .. } => registers([*by]),
             Op::When(c) => c.reads(),
             Op::Jump { to, .. } => registers([*to]),
             Op::Event { arg, .. } => registers([*arg]),
@@ -567,6 +582,16 @@ impl Inst {
     pub fn floats(&self) -> bool {
         let unit = |r: Reg| (FLOAT..FLAG).contains(&r) || r == FPSCR;
         self.ops.iter().any(|op| op.reads().into_iter().chain(op.writes()).any(unit))
+    }
+
+    /// So many cycles it may take beyond those of its class, as its registers have it.
+    pub fn may_add(&self, costs: &Costs) -> u32 {
+        let more = |op: &Op| match op {
+            Op::Zeros { each, .. } => 32 * u32::from(*each),
+            Op::Load { aligned: false, bytes: 2.., .. } | Op::Store { aligned: false, bytes: 2.., .. } => costs.unaligned,
+            _ => 0,
+        };
+        self.ops.iter().map(more).sum()
     }
 
     /// What is wrong with it by the rules above, for the tests of a decoder.
