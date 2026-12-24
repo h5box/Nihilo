@@ -138,7 +138,7 @@ they take. `hse: 8MHz` tells the chip of a crystal, and nobody checks that one i
 What the G431 model lacks it refuses with a message, among it: Stop and Standby, MCO, writing flash,
 two converters that work together, oversampling, retriggerable pulses, dithering, the index of
 an encoder, comparators as break inputs, bursts of a timer's DMA. Its amplifiers, comparators,
-converters to analog, CORDIC and FMAC, I2C, USB, watchdogs and clock calendar are missing
+converters to analog, CORDIC and FMAC, USB, watchdogs and clock calendar are missing
 altogether; firmware that touches them is told so. A source too weak for the sampling time of the
 converter goes unnoticed. A break takes effect after the time of its filter; what its path through
 the chip takes beside that is left out.
@@ -149,10 +149,11 @@ an idle line and for the timeout of the receiver come later by a character; the 
 for a character under way are never set; and lines that rest at low are refused. MOSI is at rest at
 the last bit of the word before. On CAN, a frame that has been handed over cannot be called back or
 overtaken any more, and which kind of error the chip reports is a guess: that something was wrong
-is all the wire tells. Time stamps, the timeout counter, internal loop-back and the restricted mode
-are refused, and the delay of the transceiver is missing from what TDCV shows.
+is all the wire tells. I2C has its edges and is a controller only: being a target, addresses of 10
+bits, SMBus and its timeouts are refused. Its filter for spikes always takes 70 ns. Of CAN, time stamps, the timeout
+counter, internal loop-back and the restricted mode are refused, and the delay of the transceiver is missing from what TDCV shows.
 
-`hal_motor.h`, `hal_encoder.h` and `hal_timer.h` are there for the G4, and `hal.h` without I2C,
+`hal_motor.h`, `hal_encoder.h` and `hal_timer.h` are there for the G4, and `hal.h` without
 pulses for lamps and watchdog, and with them `hal_spi.h`, `hal_half.h` and `hal_can.h`. CAN needs a
 crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE without one.
 Of the driver for motors this is measured on the model: pulses with one middle for

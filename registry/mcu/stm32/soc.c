@@ -18,6 +18,7 @@
 #include "soc/usart.c"
 #include "soc/spi.c"
 #include "soc/can.c"
+#include "soc/i2c.c"
 #include "soc/comms.c"
 /* clang-format on */
 

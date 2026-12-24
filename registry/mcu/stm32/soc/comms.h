@@ -64,10 +64,26 @@ typedef struct fdcan {
     bool got_fd, got_fast; /* REDL and RBRS in PSR */
 } fdcan;
 
+enum { I2CS = 3 };
+
+typedef struct i2c {
+    uint32_t cr1, cr2, timingr;
+    uint32_t flags; /* those of ISR that something sets */
+    uint8_t phase, clock, kind;
+    uint8_t shift, txdr, rxdr;
+    uint8_t left, asked;         /* bytes that are still to come, and the last NBYTES */
+    bool tx_full, reads, nack;   /* `nack` is what SDA said when somebody else had it */
+    bool refused;                /* the target has not acknowledged: STOP is next */
+    bool scl_low, sda_low, busy; /* what it drives; between a START and a STOP of anybody */
+    bool calls[2];               /* its interrupts, for events and for errors */
+    nh_time fell, free;          /* its last falling edge of SCL; from when on a START may come */
+} i2c;
+
 typedef struct comms {
     usart usart[USARTS];
     spi spi[SPIS];
     fdcan can;
+    i2c i2c[I2CS];
 } comms;
 
 #define COMMS_BLOCKS(B)                                                                                                \
@@ -76,9 +92,9 @@ typedef struct comms {
     B(USART3, 0x40004800, 0x400, APB1, 18, usart_kind, 2)                                                              \
     B(UART4, 0x40004c00, 0x400, APB1, 19, usart_kind, 3)                                                               \
     B(LPUART1, 0x40008000, 0x400, APB1_2, 0, usart_kind, 4)                                                            \
-    B(I2C1, 0x40005400, 0x400, APB1, 21, absent, 0)                                                                    \
-    B(I2C2, 0x40005800, 0x400, APB1, 22, absent, 1)                                                                    \
-    B(I2C3, 0x40007800, 0x400, APB1, 30, absent, 2)                                                                    \
+    B(I2C1, 0x40005400, 0x400, APB1, 21, i2c_kind, 0)                                                                  \
+    B(I2C2, 0x40005800, 0x400, APB1, 22, i2c_kind, 1)                                                                  \
+    B(I2C3, 0x40007800, 0x400, APB1, 30, i2c_kind, 2)                                                                  \
     B(SPI1, 0x40013000, 0x400, APB2, 12, spi_kind, 0)                                                                  \
     B(SPI2, 0x40003800, 0x400, APB1, 14, spi_kind, 1)                                                                  \
     B(SPI3, 0x40003c00, 0x400, APB1, 15, spi_kind, 2)                                                                  \
@@ -100,6 +116,6 @@ typedef struct comms {
     W(USART2_RX, usart_receive_due, 1)                                                                                 \
     W(USART3_RX, usart_receive_due, 2)                                                                                 \
     W(UART4_RX, usart_receive_due, 3)                                                                                  \
-    W(LPUART1_RX, usart_receive_due, 4) W(CAN1, can_due, 0)
+    W(LPUART1_RX, usart_receive_due, 4) W(CAN1, can_due, 0) W(I2C1, i2c_due, 0) W(I2C2, i2c_due, 1) W(I2C3, i2c_due, 2)
 
 #endif
