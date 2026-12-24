@@ -4,8 +4,9 @@ Argument: a JSON file with a list of {name, path, kind, step, window, rings}: `k
 is gerber or drill, `step` the size of a pixel and `window` x0 y0 x1 y1 in mm, `rings`
 the area as closed lines, outer ones counter-clockwise and holes clockwise. Prints a
 JSON list of {name, gerbonara, gerbv}, each [pixels that differ, pixels that differ
-away from all edges], or a text when the referee cannot read the file."""
-import json, math, os, re, subprocess, sys, tempfile, warnings
+away from all edges], a text when the referee cannot read the file, or null when gerbv is
+not installed."""
+import json, math, os, re, shutil, subprocess, sys, tempfile, warnings
 
 try:
     import numpy as np
@@ -155,6 +156,9 @@ def main():
         mine.on = mine.cover(job["rings"])
         result = {"name": job["name"], "covered_mm2": float(mine.on.sum() * job["step"] ** 2)}
         for name, draw in (("gerbonara", lambda: by_gerbonara(job["path"], job["kind"], job["window"], job["step"])), ("gerbv", lambda: by_gerbv(job["path"], job["window"], job["step"]))):
+            if name == "gerbv" and not shutil.which(name):
+                result[name] = None
+                continue
             try:
                 grid = draw()
             except Exception as e:
