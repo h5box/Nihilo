@@ -79,7 +79,7 @@ impl Results {
 
 impl Fab {
     pub fn run(&self, ctx: &mut Context) -> Done {
-        let s = match sound(ctx)? {
+        let mut s = match sound(ctx)? {
             Ok(s) => s,
             Err(outcome) => return Ok(outcome),
         };
@@ -97,6 +97,7 @@ impl Fab {
             k.found.push(Diag::error("C050", text).about(path).help("list its C files under `firmware` in nihilo.toml"));
         }
         let done = stages(&s, &options, &mut k, &mut ctx.watch()).is_some();
+        s.answered(&k.runs, k.physics.is_some());
         // The compiler read the source before its state was taken, and some stages read the
         // firmware anew. All of them must have seen what is packed.
         let now = source_state(&s.project)?;
