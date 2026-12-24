@@ -1,0 +1,5 @@
+kind = list
+net = b/OUT
+limit = 1V
+why = rests_on() breaks one wire after the other, but the nets at both ends of the ground wire are ground by their kind
+names = j.P2

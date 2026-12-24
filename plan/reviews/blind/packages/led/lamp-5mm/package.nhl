@@ -1,0 +1,51 @@
+package "1.0.0"
+brief "Lamps of 5 mm that look out of the lid"
+
+// An indicator on the board lies 7 mm below the lid of this case and is seen from straight above only.
+// These are 8.7 mm high, stand on the board and look 1 mm out of the lid.
+//
+// Both: 20 mA and 70 mW at most, 2.2 V at 20 mA, 30 degrees (tables on page 3 of the data sheets).
+// The curve of the model goes through that point with 10 ohm in the lamp; the 10 ohm are an estimate.
+// Their price is one too: the shop says "from 0.015 USD", a small bag is taken to cost twice that.
+part GreenLamp {
+    class led
+    brief "XL-502SYGD, 570 nm, 50 to 200 mcd at 20 mA"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    rating { volts 5V; amps 20mA; watts 70mW; ambient -20C..85C }
+    model { diode d A K is 2.5e-19 n 2 rs 10ohm }
+    source { maker "XINGLIGHT"; mpn "XL-502SYGD"; lcsc "C2895550"; by-hand
+             fitting "The longer leg goes into the round pad. Push it down until it stands on the board: it has to reach through the lid"
+             price 0.03USD; as-of "2026-12-24"; datasheet "https://www.xinglight.cn/uploadfile/202602/dc9fed87e487a07.pdf" }
+    footprint "LED-5" {
+        pad 1 tht rect 1.8mm x 1.8mm at -1.27mm 0mm drill 0.9mm
+        pad 2 tht circle 1.8mm x 1.8mm at 1.27mm 0mm drill 0.9mm
+        courtyard 6.4mm x 6.4mm
+        pin1 -3.4mm 0mm
+    }
+    // It is 8.7 mm high. What is above 5 mm stands in its hole of the lid.
+    body 5.5mm x 5.5mm x 5mm leads 3mm color "#50c040"
+    opening light 5.8mm x 5.8mm at 0mm 0mm 5mm
+}
+
+part RedLamp {
+    class led
+    brief "XL-502SURD, 620 nm, 400 to 900 mcd at 20 mA"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    rating { volts 5V; amps 20mA; watts 70mW; ambient -20C..85C }
+    model { diode d A K is 2.5e-19 n 2 rs 10ohm }
+    source { maker "XINGLIGHT"; mpn "XL-502SURD"; lcsc "C2895492"; by-hand
+             fitting "The longer leg goes into the round pad. Push it down until it stands on the board: it has to reach through the lid"
+             price 0.03USD; as-of "2026-12-24"; datasheet "https://www.xinglight.cn/uploadfile/202602/2d8b22b5c70c622.pdf" }
+    footprint "LED-5" {
+        pad 1 tht rect 1.8mm x 1.8mm at -1.27mm 0mm drill 0.9mm
+        pad 2 tht circle 1.8mm x 1.8mm at 1.27mm 0mm drill 0.9mm
+        courtyard 6.4mm x 6.4mm
+        pin1 -3.4mm 0mm
+    }
+    body 5.5mm x 5.5mm x 5mm leads 3mm color "#d03020"
+    opening light 5.8mm x 5.8mm at 0mm 0mm 5mm
+}
