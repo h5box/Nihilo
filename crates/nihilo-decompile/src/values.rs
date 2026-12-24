@@ -41,7 +41,9 @@ pub fn of_class(text: &str, class: PartClass) -> Option<Read> {
             return None;
         }
     }
-    read.value.is_some().then_some(read)
+    // A link has no resistance; no capacitor has no capacity.
+    let is_real = |v: f64| v > 0.0 || own == Unit::Ohm;
+    read.value.is_some_and(is_real).then_some(read)
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -210,6 +212,7 @@ mod tests {
         ] {
             assert_eq!(c(text), Some(value), "{text}");
         }
+        assert_eq!((c("0"), c("0pF")), (None, None));
         assert_eq!(of_class("1uF 10V", PartClass::Capacitor).unwrap().volts, Some(10.0));
         assert_eq!(of_class("4.7uH", PartClass::Inductor).unwrap().value, Some(4.7e-6));
         for text in ["100nF", "10k NTC", "LM358", "", "DNP", "ferrite", "10k 20k", "1..5"] {
