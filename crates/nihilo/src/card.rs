@@ -115,8 +115,7 @@ fn part(s: &mut String, p: &PartInfo) {
         // The same pins may be reached through several remappings.
         let mut ways: Vec<String> = Vec::new();
         for m in &f.maps {
-            let pins: Vec<&str> = m.pins.iter().map(|&i| d.pins[i].name.as_str()).collect();
-            let way = pins.join("/");
+            let way = m.show_pins(d, "/");
             if !ways.contains(&way) {
                 ways.push(way);
             }

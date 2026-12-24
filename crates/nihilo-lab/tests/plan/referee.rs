@@ -45,7 +45,7 @@ pub fn source(d: &Design, serial: Option<SerialPort>, fault: Option<Fault>) -> S
         writeln!(s, " net n{i}{kind}").unwrap();
     }
     // A chip that nothing leads to is as good as none, and firmware needs one.
-    let there = |id: PartId| nets[id].iter().any(Option::is_some) || solder.iter().any(|r| r.part == id) || d.mcu() == Some(id);
+    let there = |id: PartId| nets[id].iter().any(Option::is_some) || solder.iter().any(|r| r.part == id) || d.is_mcu(id);
     for (id, _) in d.real_parts().filter(|(id, _)| there(*id)) {
         writeln!(s, " p{id}: {}{}", d.def(id).name, arguments(d, id)).unwrap();
         for (pin, net) in nets[id].iter().enumerate() {
@@ -136,7 +136,7 @@ fn undemanding(p: &Project, off: Option<&str>) -> Project {
 }
 
 /// The first step that the damaged board fails.
-pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: Option<&Firmware>, fault: Option<Fault>) -> Option<usize> {
+pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: &[Firmware], fault: Option<Fault>) -> Option<usize> {
     let mut p = undemanding(p, cut_off(d, fault));
     let text = source(d, plan.serial, fault);
     p.overlay.insert(p.manifest.device.hardware.clone(), text.clone());
@@ -147,7 +147,7 @@ pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: Option<&Firmware>, fau
     let image = build_with(&p, &copy, f).unwrap_or_else(|e| panic!("{e:?}\n{text}"));
     let s = Session::start(&image, &copy, &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None }).unwrap();
     let mut judge = Judge { s, d: &copy, fault, amps: None, limit: 0.0, read: 0 };
-    if copy.mcu().is_some() {
+    if copy.mcus().next().is_some() {
         judge.s.hold_core(None, true).unwrap();
     }
     if let Some(t) = copy.part_by_path("term") {
@@ -296,7 +296,7 @@ impl Judge<'_> {
     /// The chip has its supply, and the tool can pull its line down and let it up.
     fn flash(&mut self, net: NetId) -> bool {
         self.wait(1e-3);
-        let Some(mcu) = self.d.mcu() else { return false };
+        let Some(mcu) = self.d.mcus().next() else { return false };
         let pin = |name: &str| self.d.net_of(mcu, name);
         let (Some(vdd), Some(vss), Some(line)) = (pin("VDD"), pin("VSS"), pin("PD1")) else { return false };
         let vdd = self.s.volts(0, vdd).unwrap();

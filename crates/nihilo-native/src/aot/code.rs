@@ -255,16 +255,20 @@ impl<'a> Chunk<'a> {
         out.push_str(&body);
         out.push_str("    default:\n        goto leave;\n    }\n");
         let undoes = uses(&["NH_FRAME(", "NH_WHOLE(", "NH_UNIT(", "NH_DIVISOR(", "NH_ALONE(", "NH_APART("]);
+        let misses = uses(&["NH_LINE("]);
         let calls = uses(&["NH_LOAD(", "NH_POLL(", "NH_STORE(", "NH_CSR(", "NH_OUT_"]);
         if undoes {
             out.push_str("strange:\n    left = nh_image_undo(c, left, place);\n    interpret = true;\n    goto keep;\n");
+        }
+        if misses {
+            out.push_str("missed:\n    left = nh_image_undo(c, left, place);\n    interpret = NH_LEFT(left);\n    goto keep;\n");
         }
         if calls {
             // With nothing left the instruction comes next time. Otherwise it raises an event.
             out.push_str("refused:\n    interpret = NH_LEFT(left);\n    goto keep;\n");
         }
         out.push_str("leave:\n    c->pc = pc;\n");
-        if undoes || calls {
+        if undoes || calls || misses {
             out.push_str("keep:\n");
         }
         for r in used() {
@@ -356,6 +360,8 @@ impl<'a> Chunk<'a> {
         let frames = self.frames(b);
         let mut known = Known::default();
         let mut compared = false;
+        // The line of the cache from which the instruction before was fetched.
+        let mut fetched = None;
         // The unit for floating point is there, and nobody had a turn since that was looked at.
         let mut ready = false;
         for (i, (at, inst)) in b.each().enumerate() {
@@ -363,7 +369,9 @@ impl<'a> Chunk<'a> {
             // What comes on top if the guard holds is paid for as soon as that is certain.
             let more = cost(inst, true).minus(cost(inst, false));
             let all = if guarded { rest[i].plus(more) } else { rest[i] };
-            let place = format!("NH_PLACE({at:#x}u, {}, {}, {})", count - i, all.cycles, all.waits);
+            let place = |c: Cost| format!("NH_PLACE({at:#x}u, {}, {}, {})", count - i, c.cycles, c.waits);
+            // Nobody has looked at its guard when it is fetched.
+            let (fetching, place) = (place(rest[i]), place(all));
             let mut lines: Vec<String> = Vec::new();
             let mut told = BTreeSet::new();
             for f in frames[i].iter().flatten().filter(|f| f.first == i && told.insert(f.base)) {
@@ -376,7 +384,19 @@ impl<'a> Chunk<'a> {
                     lines.push(format!("NH_APART({base}, {}, {start:#x}u, {end:#x}u, {place})", f.span));
                 }
             }
+            if b.copied.is_none() {
+                for line in self.from.about.memory.lines(at, inst.length) {
+                    if fetched != Some(line) {
+                        lines.push(format!("NH_LINE({line}u, {fetching})"));
+                    }
+                    fetched = Some(line);
+                }
+            }
             let last = i + 1 == count;
+            if inst.ops.iter().any(Op::may_reach_out) {
+                // The model may have emptied the cache.
+                fetched = None;
+            }
             let alone = |(op, f): (&Op, &Option<Frame>)| matches!(op, Op::Store { .. }) && f.is_none();
             if b.copied.is_some() && !last && inst.ops.iter().zip(&frames[i]).any(alone) {
                 // It may change what comes next, which the interpreter reads anew each time.
@@ -572,9 +592,9 @@ impl<'a> Chunk<'a> {
             Op::Jump { to: Value::Const(to), .. } => format!("{}{}", self.ahead(here.at), self.go(to)),
             Op::Jump { to, .. } => format!("pc = {}; goto go;", value(to)),
             Op::Load { ref at, bytes, .. } | Op::Store { ref at, bytes, .. }
-                if let Some(a) = self.address(at, known).filter(|a| self.in_ram(*a, bytes)) =>
+                if self.address(at, known).is_some_and(|a| self.in_ram(a, bytes)) =>
             {
-                let offset = self.from.about.memory.ram(a, bytes).unwrap_or(0);
+                let offset = self.address(at, known).and_then(|a| self.from.about.memory.ram(a, bytes)).unwrap_or(0);
                 self.plain(op, &format!("ram + {offset}"), known)
             }
             Op::Load { to, bytes, signed, ref at, aligned } => {

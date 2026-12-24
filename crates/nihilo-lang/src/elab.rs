@@ -79,8 +79,8 @@ pub struct FunctionRequest {
     pub fixed: BTreeMap<String, (usize, Span)>,
     pub span: Span,
     pub first_terminal: usize,
-    /// Set once pins are assigned: index into the function's maps.
-    pub choice: Option<usize>,
+    /// Set once pins are assigned: index into the function's maps, and the pin of each role.
+    pub choice: Option<(usize, Vec<usize>)>,
     /// Clock of an I2C bus, set by inference.
     pub hertz: Option<f64>,
 }
@@ -812,7 +812,14 @@ impl<'p> Elab<'p> {
                     }
                 }
                 // What one side does not offer stays open.
-                let common: Vec<(usize, usize)> = a.roles.iter().filter_map(|(r, t)| Some((*t, has(b, r)?))).collect();
+                // Two controllers call the wire they send on `tx`, both of them.
+                let crossed = a.interface == Interface::Uart && self.of_two_chips(a, b);
+                let there = |role: &str| match role {
+                    "tx" if crossed => has(b, "rx"),
+                    "rx" if crossed => has(b, "tx"),
+                    role => has(b, role),
+                };
+                let common: Vec<(usize, usize)> = a.roles.iter().filter_map(|(r, t)| Some((*t, there(r)?))).collect();
                 if common.is_empty() {
                     let names = |x: &Bundle| x.roles.iter().map(|(r, _)| r.as_str()).collect::<Vec<_>>().join(", ");
                     return Err(
@@ -843,6 +850,15 @@ impl<'p> Elab<'p> {
             }
         }
         Ok(())
+    }
+
+    /// Whether these are functions of two different controllers.
+    fn of_two_chips(&self, a: &Bundle, b: &Bundle) -> bool {
+        let chip = |x: &Bundle| match self.terminals[x.roles.first()?.1] {
+            Terminal::Role { request, .. } => Some(self.requests[request].part),
+            _ => None,
+        };
+        matches!((chip(a), chip(b)), (Some(x), Some(y)) if x != y)
     }
 
     /// Left and right ends of a part inside a chain. One with a single pin is like a net.
@@ -1307,7 +1323,7 @@ impl<'p> Elab<'p> {
                     let mut notes = Vec::new();
                     let names = |pins: &[usize]| pins.iter().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+");
                     for &i in &a.moved {
-                        let new = &pins::function(def, requests[i].interface).unwrap().maps[a.choices[i]].pins;
+                        let new = &a.pins[i];
                         let old = requests[i].locked.as_deref().unwrap_or(&[]);
                         notes.push(
                             Diag::warning("E062", format!("{} moves from {} to {}", show(i), names(old), names(new)))
@@ -1329,12 +1345,11 @@ impl<'p> Elab<'p> {
                     for n in notes {
                         self.diags.push(n);
                     }
-                    for (&i, c) in ids.iter().zip(a.choices) {
+                    for (&i, routed) in ids.iter().zip(a.choices.into_iter().zip(a.pins)) {
                         let r = &mut self.requests[i];
-                        r.choice = Some(c);
-                        let f = pins::function(def, r.interface).unwrap();
                         let (first, span) = (r.first_terminal, r.span.clone());
-                        for (role, &pin) in f.maps[c].pins.iter().enumerate() {
+                        let (_, pins) = r.choice.insert(routed).clone();
+                        for (role, pin) in pins.into_iter().enumerate() {
                             let t = self.pin_terminal(part, pin);
                             self.connect(first + role, t, &span);
                         }
@@ -1355,14 +1370,14 @@ impl<'p> Elab<'p> {
             Failure::BadPins { request } => {
                 let r = &requests[request];
                 let f = pins::function(def, r.interface).unwrap();
-                let names = |m: &FunctionMap| m.pins.iter().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+");
+                let names = |m: &FunctionMap| m.show_pins(def, "+");
                 let mut ways: Vec<String> = Vec::new();
                 let mut blocked: BTreeMap<usize, &Span> = BTreeMap::new();
                 for m in f.maps.iter().filter(|m| pins::obeys(f, m, &r.fixed)) {
                     if !ways.contains(&names(m)) {
                         ways.push(names(m));
                     }
-                    blocked.extend(m.pins.iter().filter_map(|p| Some((*p, *wired.get(p)?))));
+                    blocked.extend(m.pins.iter().flatten().filter_map(|p| Some((*p, *wired.get(p)?))));
                 }
                 if ways.is_empty() {
                     let mut all: Vec<String> = f.maps.iter().map(names).collect();

@@ -20,7 +20,7 @@ impl Sheet<'_> {
     /// digital input might not take it for a high level. What else would it be for?
     pub(super) fn measured(&self, p: usize, pin: usize) -> Option<f64> {
         let def = self.def(p);
-        if !def.functions.iter().any(|f| f.interface == Interface::Adc && f.maps.iter().any(|m| m.pins == [pin])) {
+        if !def.functions.iter().any(|f| f.interface == Interface::Adc && f.maps.iter().any(|m| m.pins.iter().any(|p| p.contains(&pin)))) {
             return None;
         }
         let net = self.wiring.of[p][pin]?;

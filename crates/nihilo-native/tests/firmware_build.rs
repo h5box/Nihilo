@@ -13,6 +13,8 @@ use std::path::Path;
 const CHIP: &str = "net V3 3.3V\nnet GND ground\nmcu: Small\nV3 -- mcu.VDD\nGND -- mcu.VSS\n";
 const PARTS: &str = "env: Thermo\nV3 -- env.VDD\nGND -- env.VSS\nmcu.i2c(bus) -- env.i2c\n\
                      mcu.out(led, pin: P2) -- rled: Res(1k) -- GND\nmcu.in(level) -- rup: Res(10k) -- V3\nmcu.in(level) -- cs: Cap(100nF) -- GND\n";
+const PAIR: &str = "net V3 3.3V\nnet GND ground\nhub: Small\nV3 -- hub.VDD\nGND -- hub.VSS\nradio: Small\nV3 -- radio.VDD\nGND -- radio.VSS\n\
+                    hub.out(red) -- r: Res(1k) -- GND\nradio.out(green) -- g: Res(1k) -- GND\n";
 const MAIN: &str = "int main(void) { return 0; }\n";
 
 /// A project with a chip, a sensor, two resistors and a capacitor, and all .c
@@ -60,7 +62,7 @@ fn design(p: &Project) -> Design {
 }
 
 fn built(p: &Project) -> Firmware {
-    build_firmware(p, &design(p)).unwrap_or_else(|e| panic!("{:#?}", e.0)).expect("there is firmware")
+    build_firmware(p, &design(p)).unwrap_or_else(|e| panic!("{:#?}", e.0)).pop().expect("there is firmware")
 }
 
 fn line(d: &Diag) -> String {
@@ -76,13 +78,13 @@ fn lines(d: &Diags) -> Vec<String> {
 /// Everything that is wrong with a project, one line each.
 fn complaints(p: &Project) -> Vec<String> {
     match build_firmware(p, &design(p)) {
-        Ok(f) => panic!("no error in {}", f.map_or("nothing".into(), |f| f.elf.display().to_string())),
+        Ok(f) => panic!("no error in {}", f.first().map_or("nothing".into(), |f| f.elf.display().to_string())),
         Err(e) => lines(&e),
     }
 }
 
 fn info(d: &mut Design) -> &mut McuInfo {
-    let chip = d.mcu().unwrap();
+    let chip = d.mcus().next().unwrap();
     let def = d.parts[chip].def;
     match &mut d.defs[def].behavior.as_mut().unwrap().kind {
         BehaviorKind::Mcu(info) => info,
@@ -194,9 +196,9 @@ fn names_that_end_a_comment() {
     let main = "#include \"hal.h\"\n#include \"board.h\"\nint main(void) { hal_pin_write(BOARD_LED, true); return 0; }\n";
     let p = project("firmware-comment", &[("fw/main.c", main)]);
     let mut d = design(&p);
-    let usual = build_firmware(&p, &d).unwrap().unwrap();
+    let usual = build_firmware(&p, &d).unwrap().remove(0);
     d.parts.iter_mut().for_each(|part| part.path = format!("/*{}*/", part.path));
-    let f = build_firmware(&p, &d).unwrap_or_else(|e| panic!("{:#?}", lines(&e))).unwrap();
+    let f = build_firmware(&p, &d).unwrap_or_else(|e| panic!("{:#?}", lines(&e))).remove(0);
     assert_eq!((lines(&f.warnings), f.image), (vec![], usual.image));
 }
 
@@ -229,10 +231,9 @@ fn others_flash_the_same() {
 #[test]
 fn nothing_to_build() {
     let mut p = project("firmware-none", &[]);
-    assert!(build_firmware(&p, &design(&p)).unwrap().is_none(), "no sources");
-    p.manifest.device.firmware = vec!["fw/main.c".into()];
+    assert!(build_firmware(&p, &design(&p)).unwrap().is_empty(), "no sources");
     hardware(&mut p, "net V3 3.3V\nnet GND ground\nV3 -- r: Res(1k) -- GND\n");
-    assert!(build_firmware(&p, &design(&p)).unwrap().is_none(), "no microcontroller");
+    assert!(build_firmware(&p, &design(&p)).unwrap().is_empty(), "no microcontroller");
     assert!(!p.build_dir().exists());
 }
 
@@ -513,9 +514,9 @@ fn full_memories() {
         p.overlay.insert("fw/main.c".into(), source(flash, ram));
         build_firmware(&p, &design(&p))
     };
-    let f = with(100, 100).unwrap().unwrap();
+    let f = with(100, 100).unwrap().remove(0);
     let (flash_left, ram_left) = (0x10000 - f.flash_bytes, 0x8000 - f.ram_bytes);
-    let full = with(100 + flash_left, 100 + ram_left).unwrap().unwrap();
+    let full = with(100 + flash_left, 100 + ram_left).unwrap().remove(0);
     assert_eq!((full.flash_bytes, full.ram_bytes), (0x10000, 0x8000));
     let over = with(100 + flash_left + 4, 100 + ram_left + 8).unwrap_err();
     let expected = [
@@ -672,8 +673,8 @@ fn unusual_ways_to_include() {
         "  #\tinclude\t\"answer.h\"\nint main(void) { return ANSWER; }\n",
     ] {
         let p = project("firmware-includes", &[("fw/main.c", main), ("fw/answer.h", "\u{feff}#define ANSWER 42\n")]);
-        let f = build_firmware(&p, &design(&p)).map(|f| f.map(|f| lines(&f.warnings)));
-        assert_eq!(f.map_err(|e| lines(&e)), Ok(Some(Vec::new())), "{main:?}");
+        let f = build_firmware(&p, &design(&p)).map(|f| f.iter().map(|f| lines(&f.warnings)).collect::<Vec<_>>());
+        assert_eq!(f.map_err(|e| lines(&e)), Ok(vec![Vec::new()]), "{main:?}");
     }
     // Headers of vendors often come in the encoding of their country.
     let p = project("firmware-includes", &[("fw/main.c", "\n#include \"latin.h\"\nint main(void) { return 0; }\n")]);
@@ -761,7 +762,7 @@ fn values_in_use() {
     let p = project("firmware-values", &[("fw/main.c", "#include \"board.h\"\nint main(void) { return BOARD_RLED_OHMS; }\n")]);
     let mut d = design(&p);
     info(&mut d).cflags.push("-w".into());
-    let f = build_firmware(&p, &d).unwrap().unwrap();
+    let f = build_firmware(&p, &d).unwrap().remove(0);
     assert_eq!(f.value_parts.iter().map(|part| d.parts[*part].path.as_str()).collect::<Vec<_>>(), ["rled"]);
 }
 
@@ -908,7 +909,7 @@ fn mistakes_in_packages() {
         (&|d| info(d).cflags.push("-mnonsense".into()), "S010 unknown argument: '-mnonsense'"),
         (
             &|d| {
-                let chip = d.mcu().unwrap();
+                let chip = d.mcus().next().unwrap();
                 let def = d.parts[chip].def;
                 d.defs[def].behavior = None;
             },
@@ -992,4 +993,35 @@ fn a_driver_takes_no_names_from_firmware() {
     let by_header = uses.replace("int thermo_read(hal_i2c bus, uint8_t address);", "#include \"thermo.h\"");
     assert_eq!(size(uses), size(&by_header));
     assert!(size(uses) > size(MAIN));
+}
+
+/// Two chips, two programs: each hears of its own functions and macros and gets an image of its own.
+#[test]
+fn a_program_for_each_controller() {
+    let main = "#include \"board.h\"\n#include \"hal.h\"\nint main(void) { hal_pin_write(BOARD_LAMP, true); return SPEED; }\n";
+    let own = |lamp: &str| main.replace("LAMP", lamp);
+    let mut p = project("firmware-pair", &[("fw/hub.c", &own("RED")), ("fw/radio.c", &own("GREEN"))]);
+    p.manifest.device.firmware.clear();
+    for (path, speed) in [("hub", "1"), ("radio", "2")] {
+        let sources = vec![format!("fw/{path}.c")];
+        let defines = [("SPEED".to_string(), speed.to_string())].into();
+        p.manifest.firmware.insert(path.into(), nihilo_lang::FirmwareSection { sources, defines });
+    }
+    hardware(&mut p, PAIR);
+    let d = design(&p);
+    let all = build_firmware(&p, &d).unwrap_or_else(|e| panic!("{:#?}", e.0));
+    assert_eq!(all.iter().map(|f| d.parts[f.chip].path.as_str()).collect::<Vec<_>>(), ["hub", "radio"]);
+    assert_ne!(all[0].sha256, all[1].sha256);
+    let has = |f: &Firmware, name: &str| nihilo_native::board_header(&d, f.chip).contains(&format!("BOARD_{name} "));
+    assert_eq!([has(&all[0], "RED"), has(&all[0], "GREEN"), has(&all[1], "RED"), has(&all[1], "GREEN")], [true, false, false, true]);
+    // Changing one program leaves the other as it was.
+    p.overlay.insert("fw/radio.c".into(), own("GREEN").replace("SPEED", "SPEED + 1"));
+    let next = build_firmware(&p, &d).unwrap();
+    assert_eq!((next[0].sha256 == all[0].sha256, next[1].sha256 == all[1].sha256), (true, false));
+
+    // What is wrong in either is said.
+    p.overlay.insert("fw/hub.c".into(), own("GREEN"));
+    p.overlay.insert("fw/radio.c".into(), own("RED"));
+    let wrong = complaints(&p);
+    assert!(["BOARD_GREEN", "BOARD_RED"].iter().all(|name| wrong.iter().any(|w| w.contains(name))), "{wrong:#?}");
 }

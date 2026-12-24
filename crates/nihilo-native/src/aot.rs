@@ -209,6 +209,12 @@ fn head(f: &Firmware, about: About, isa: &dyn InstructionSet, soc: &str) -> Stri
     if !windows.is_empty() {
         define("NH_WINDOW_LIST", windows.join(", "));
     }
+    let cache = mcu.cache.map_or((0, 0, 0), |c| (c.bytes / c.line, c.line, c.ways));
+    define("NH_CACHE_LINES", cache.0.to_string());
+    if cache.0 > 0 {
+        define("NH_CACHE_LINE", format!("{}u", cache.1));
+        define("NH_CACHE_WAYS", format!("{}u", cache.2));
+    }
     define("NH_STACK_REGISTER", about.roles.stack.to_string());
     define("NH_MAP_SIZE", format!("{}u", mapped(f, mcu)));
     if let Some(isa) = rv32::Isa::parse(&mcu.isa) {
@@ -243,7 +249,11 @@ fn write_bytes(out: &mut String, image: &[u8], flash_bytes: u32) {
     let lines: Vec<String> = image.chunks(32).map(|l| l.iter().map(u8::to_string).collect::<Vec<_>>().join(",")).collect();
     let erased = flash_bytes as usize - image.len();
     if erased >= LARGE {
-        out.push_str("#ifdef __ELF__\n__asm__(\".pushsection .rodata\\n.balign 16\\n.globl nh_image_flash\\nnh_image_flash:\\n\"\n");
+        // The name of the array may be a macro, see `build.rs`.
+        out.push_str(
+            "#ifdef __ELF__\n#define NH_TEXT_OF(name) #name\n#define NH_TEXT(name) NH_TEXT_OF(name)\n\
+             __asm__(\".pushsection .rodata\\n.balign 16\\n.globl \" NH_TEXT(nh_image_flash) \"\\n\" NH_TEXT(nh_image_flash) \":\\n\"\n",
+        );
         for line in &lines {
             let _ = writeln!(out, "    \".byte {line}\\n\"");
         }
@@ -310,9 +320,10 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk], table: &Tabl
     out.push_str("    NULL,\n};\n");
     // Static data may reach to the very end of the address space.
     let limit = mcu.ram_base.saturating_add(f.ram_bytes);
+    let cache = if mcu.cache.is_some() { "sizeof(nh_lines)" } else { "0" };
     let _ = writeln!(
         out,
-        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER}};"
+        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}}};"
     );
     out
 }

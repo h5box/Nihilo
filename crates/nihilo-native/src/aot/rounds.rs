@@ -34,6 +34,8 @@ pub struct Round {
     cost: Cost,
     /// Of each step, from the start of the round.
     starts: Vec<Cost>,
+    /// The lines of the cache, in the order in which they are used.
+    lines: Vec<u32>,
 }
 
 /// The loops of an image that only wait.
@@ -205,8 +207,11 @@ impl Round {
             before
         };
         let starts = steps.iter().map(step).collect();
+        let fetched = steps.iter().filter(|s| s.copied.is_none());
+        let mut lines: Vec<u32> = fetched.flat_map(|s| about.memory.lines(s.at, s.inst.length)).collect();
+        lines.dedup();
         // A round has a length that fits `nh_ahead`.
-        (cost.cycles < 1 << 12 && cost.waits < 1 << 12).then_some(Round { steps, counts, cost, starts })
+        (cost.cycles < 1 << 12 && cost.waits < 1 << 12).then_some(Round { steps, counts, cost, starts, lines })
     }
 
     /// The registers that `write` mentions.
@@ -294,15 +299,21 @@ impl Round {
             }
         }
         let (n, Cost { cycles, waits }) = (self.steps.len(), self.cost);
+        // Rounds are all the same when what they fetch is in the cache.
+        let holds: String = self.lines.iter().map(|l| format!("nh_holds(lines, {l}u) && ")).collect();
         let _ = write!(
             out,
-            "        if (NH_WORTH({again})) {{\n            nh_wait w = nh_ahead(c, left, {cycles}, {waits});\n            \
+            "        if ({holds}NH_WORTH({again})) {{\n            nh_wait w = nh_ahead(c, left, {cycles}, {waits});\n            \
              {declared}{body}            NH_SKIP({n}, {cycles}, {waits}, {}, {again})\n",
             u32::from(leave.is_none()),
             again = self.again()
         );
         for (r, step) in self.counts.iter().filter(|(r, _)| **r < TEMP) {
             let _ = writeln!(out, "            {} += skipped * {step:#x}u;", name(*r));
+        }
+        if !self.lines.is_empty() {
+            let uses: String = self.lines.iter().map(|l| format!(" NH_USE({l}u)")).collect();
+            let _ = writeln!(out, "            if (skipped) {{{uses} }}");
         }
         if let Some(values) = leave.filter(|v| !v.is_empty()) {
             let _ = writeln!(out, "            if (skipped) {{{values} }}");

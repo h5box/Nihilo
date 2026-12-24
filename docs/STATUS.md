@@ -17,8 +17,13 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- One microcontroller per device, and one type of it: the CH32V003. No FPGA, no logic of one's
-  own, no radio, no mains voltage.
+- Two types of microcontroller, the CH32V003 and the ESP32-C3. A device may have several, each with firmware of its
+  own, which the simulator runs side by side. Two that both work all the time and never wait take
+  turns every few instructions, which costs more than the instructions: two at 48 MHz that ask
+  each other through a serial line without a pause ran 1.6 times as fast as real time on one core
+  of a server. What happens to the firmware as a whole, such as holding the controllers in reset,
+  happens to all of them at once. The steps of the production test of such a device are there and
+  have not been played. No FPGA, no logic of one's own, no radio, no mains voltage.
 - Two copper layers on a flat board. No tracks within the enclosure.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
@@ -37,6 +42,34 @@ way there:
 The models in a project's own packages are C. Whatever simulates a device compiles them and runs
 them on this machine, with the rights of whoever calls `nihilo`. Read a project of somebody else
 before you run it, like any other program. `check` runs nothing of it.
+
+## A device among programs
+
+`nihilo sim --live` keeps pace with the clock as well as this computer allows, and says when it
+does not. What it is more than 0.1 s behind it does not catch up. What others type arrives at the
+device at a moment that depends on them and on this computer, so no two live runs are the same,
+and nothing is expected of one. Every part of the harness that a person can type into and that
+shows text is a pseudo terminal, `build/live/NAME`; it runs at the rate that the source gives it,
+and a program that sets another is told of, but not obeyed. A pseudo terminal has no lines like
+DTR and RTS. One device at a time.
+
+## Machines
+
+Machines are read and checked. `nihilo check` takes them, and their scenarios are read with every name and unit
+looked up. The simulator runs the devices of a machine with their firmware and the cables between them, so far only for
+programs (`nihilo_native::Stand`) and not for `nihilo sim`, and the bodies do not move. All other commands work on one of
+its devices.
+
+In that simulation the grounds of all units are one point. What the ground wires of a cable lose is taken
+from its supply wires, so a unit sees the right voltage, but nothing sees that one ground lies higher than the other. That sum is
+right for one supply per cable, or for wires in parallel that share the current evenly. When some of several ground wires are cut, the
+others do not get more resistance. Copper is at 20 °C, contacts have no resistance of their own, and the inductance is that of two
+wires in 0.4 mm of plastic side by side. The `supply-current` of a device is not checked in a machine.
+
+What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
+bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of
+a supply; whether bodies hit each other. The mass of a unit is that of a point. Closed chains and a
+base that moves cannot be said.
 
 ## What the source cannot say
 
@@ -75,10 +108,40 @@ before you run it, like any other program. `check` runs nothing of it.
   spread of the production test, and by `redteam`, but there not those of diodes,
   light-emitting diodes and transistors, which are as typical as their package says.
 
+**Messages.** Characters, words of SPI and frames of CAN are one event each; I2C has all its edges.
+
+- In `fast` the voltage of the net stays that of the line at rest while a message goes over it. An
+  oscilloscope, `volts` and `pulses` do not see the message, and the current that its bits cost is
+  missing. In `exact`, and wherever a part reads the edges of its wire, serial characters are
+  made bit by bit, by the last digital output in front of the reader and without the delay of the
+  transceivers before it. Words of SPI, frames of CAN and the wires of an RS-485 pair stay at rest
+  in `exact` too.
+- `world/terminal` and the serial port of the CH32V003 read and make edges. A port that takes
+  messages samples such characters, if nh_listen() has said at which rate. A transceiver does not
+  pass them on and says so. SPI that is made with single edges reaches no model that takes words.
+- A line is judged by its levels at rest and active and by one time constant. There are no
+  reflections, so a missing resistor at the end of an RS-485 line shows only where levels or
+  time constants suffer from it.
+- The outputs of transceivers for RS-485 and CAN have typical values which are in `rt/talk.c`, not
+  those of the part. The rest voltage of a CAN bus counts for its receivers, but does not show
+  on its nets.
+- That a message arrives a little later than it was sent counts for its edges. What is told to
+  the model comes at the end of the last bit, without the delay.
+- What connects two ports is looked at again when a pin, a switch or a supply near it changes, and
+  after a millisecond at the latest.
+- `nh_pwm` tells the duty only through resistors. Towards the gate of a transistor there are edges.
+
+**Shafts.** Stiff, without play. What runs into a stop stays there. Dry friction is the same at
+rest and in motion.
+
 **Processor.** WCH does not publish how long an instruction takes. The simulator counts one
 cycle, one more for an access to memory, two more for a jump, and the wait states of the
 flash. A delay made of counted instructions will differ on the real chip, so let a timer
 decide wherever time matters. Firmware that rewrites its own flash is not supported.
+A cache for instructions is computed line by line if the package of the chip names one. A line that is
+missing costs the time for all of it, although a core goes on with the first word it gets, and
+prefetching counts for nothing: both make the simulated chip slower than the real one. Constants
+that are read from flash cost no wait states, which makes it faster.
 
 **Cores by Arm.** The decoder, what each instruction does, and the model of the core exist and are
 tested by themselves, and so is firmware for made-up chips with them; no package of a chip uses them yet. Left out:
@@ -104,19 +167,61 @@ does not change its edges. Address and count of a DMA channel that is written wh
 is enabled are a fault and stay as they were, as the manual has it (RM 8.3.4). WCH's own example
 SoftUART does just that, so here it sends only its first byte; whether the chip takes it is open.
 
-**HAL.** I2C is made in software and runs at 271 to 289 kHz where 400 are asked for, and at 80 to
-87 kHz for 100. The times of the bus are kept. Pulses for addressable lamps are timed by timer
+**ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a
+chip. The radio is not there. The model has the core at 80 MHz or less, interrupts, both UARTs, the
+system timer, watchdogs, pins, the PWM, single conversions of ADC1, the USB serial port and resets; every
+other unit and register it refuses with a message: 160 MHz, the I2C unit, SPI, DMA, RMT, CAN, JTAG and
+downloads over USB, the greeting of the ROM there, sleep modes, the
+timers of the timer groups, code in the RAM, writing flash, user mode, drive strengths of the outputs, a
+reset of the core alone; of the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of
+the ADC its second converter, series of conversions, thresholds and attenuations other than 12 dB. The
+calibration of the ADC is not in the manual: places in the eFuses, analog registers and the curve are
+those of Espressif's ESP-IDF, and model and driver share them, so a misreading of that source would not
+show. A source too weak for the sampling time is not noticed. The chip cannot measure its supply, so
+`hal_supply_mv()` is missing and `hal_adc_read()` takes it for 3.3 V. The USB port has been tried with
+`world/computer` alone, which is written after the standard but is ours too; what the chip says about itself is
+compared with a listing from a real one. The computer knows no hubs and no suspend, and leaves a device alone
+after three attempts, until it is plugged in again. A board that leads the wires straight to a socket does not
+pass `fab`: they need a spark clamp of low capacitance, and there is no package of one yet. That
+`hal_half_write()` lets go of the wire within 2 us holds as long as no interrupt comes in between. The
+times are more approximate than those of other chips: Espressif publishes no table of instructions,
+and what it costs to fill the cache from the flash is left out, so the program is slower at its first
+pass on the real chip. The device starts by direct boot, which the manual describes, without a loader:
+no update over the air, no encrypted flash. The brown-out detector is not set up; below 2.7 V the model
+is off, the true chip may do anything between 3.0 V and there.
+
+**HAL.** I2C is made in software. On the CH32V003 it runs at 271 to 289 kHz where 400 are asked for, and at
+80 to 87 kHz for 100; on the ESP32-C3 at some 345 kHz for 400. The times of the bus are kept. Pulses for addressable lamps are timed by timer
 and DMA. That interrupts of up to 52 us do not spoil a frame rests on the assumed cost of
 instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` returns
 `HAL_ELATE`. No lamp has been driven by a real chip.
 
 ## Bodies and joints
 
-There is an engine for links and joints and a reader for robot descriptions in MJCF, but no command, no
-source and no scenario uses them yet.
+There is an engine for links and joints, and robot descriptions in MJCF and URDF can be read and written,
+but no command, no source and no scenario uses them yet.
 
-- Nothing touches anything: links pass through each other, the table and the floor. A joint only knows its own
-  stops.
+- Reduced joints have been fitted to servos computed in tests, not yet to a board with its firmware. They know no
+  dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
+  that shows as the distance that is reported with it.
+- The bodies of a machine take a gear that gives way as damped by a twentieth of the critical value, which is an estimate. What is lost
+  in a gear is taken as dry friction, so one with less than half its power left locks itself. Links of a machine pass
+  through each other.
+- Joints can be found from a record of angles by the library, not yet by a command. It has only been tried on records of simulated
+  machines. It believes the masses of the description, sees neither currents nor limits of the torque, and its
+  uncertainty is that of the scatter: what the model leaves out comes on top.
+- A film of the poses, torques, currents and temperatures over time plays in a page of its own. Who makes the film has to
+  hand over all of it: no simulation writes one yet, and `nihilo view` does not show it yet.
+- Links pass through each other, the table and the floor, except where pads and blocks were given: balls and corners
+  against boxes and the ground, at most 32 contacts at a time. Edges do not meet edges, two round things do not meet, and a
+  corner beside a block does not see it. No robot description brings pads along, and none is written out with them.
+  The force of a blow depends on the step, and friction begins one step after the first touch.
+- A pad takes the way out through the nearest side of a block. One that presses at its very edge can slip off to the other side.
+- Which links would touch in a pose can be asked, but only of the simple solids of the description, not of its
+  meshes, and neighbours on one joint are left out. How far a joint can turn is looked at every degree or
+  millimetre: something thinner can be missed.
+- The hardest pose to hold, the reach and the angles for a place are searched from 65 starts. A better one that none
+  of them leads to stays unknown. The hardest pose and the reach do not care whether links touch there.
 - Trees only. No closed chains, no ball joints, no cables that pull, no soft bodies, no resistance of
   the air. At most 64 links.
 - A stop is as good as rigid and does not bounce, so the force of a blow is not the real one.
@@ -213,10 +318,14 @@ that out: see on the first boards by how much.
 
 ## Parts that carry load
 
-- A `gear` is a cycloidal one. Its parts are shown to fit and to turn; how much it carries, its
-  backlash under load and its friction are not computed yet. There are no planetary gears and no belts.
-- The volume, mass and inertia of a `solid` are exact. That somebody can make it, and that it
-  holds, is not examined yet.
+- A `gear` is a cycloidal one; there are no planetary gears and no belts. Its strength is that of the
+  discs under rollers and pins, at room temperature and for one load, not for thousands of hours. Not
+  computed: friction and efficiency, wear, the pins themselves, their seats, the bearings, and what
+  the errors of a printer add to the backlash, which is that of the `play` alone.
+- The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
+  the walls, sizes and corners that two makers publish. Not looked at: how thin and long the tool has to be, how the
+  block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in
+  the cost of the device. Whether it holds its load is not examined yet.
 - What is bought and sits in a solid is not in its mass. Fits are yours: a hole is as wide as you write it.
 - One radius or bevel for all edges of a feature. No threads, no bends of sheet metal.
 - Mass and inertia count the solid as full. Printed parts are mostly hollow inside.
@@ -268,6 +377,7 @@ the package.
 | part | assumed |
 |---|---|
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
+| ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
 | SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |

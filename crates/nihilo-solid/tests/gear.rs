@@ -166,3 +166,13 @@ fn a_disc_has_the_area_of_the_curve() {
     let disc = &solids["Disc"];
     assert!((disc.volume() / want - 1.0).abs() < 5e-5, "{} instead of {want}", disc.volume());
 }
+
+/// The parts of the guide can be made the way it says.
+#[test]
+fn makers_take_the_gear() {
+    let (_, solids) = guide();
+    for s in &compiled_guide().solids {
+        let found = nihilo_solid::judge(s, &solids[&s.name]).unwrap();
+        assert!(found.0.is_empty(), "{found:#?}");
+    }
+}

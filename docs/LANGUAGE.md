@@ -24,6 +24,23 @@ Firmware whose sources are lost, or that somebody else has built, is one file
 `["fw/old.bin"]` with the bytes of the flash. It is flashed and simulated as it is, and
 does not follow when the hardware changes.
 
+**Several controllers.** With more than one microcontroller on the board each has firmware
+of its own, below its path instead of below `[device]`:
+
+```toml
+[firmware.hub]
+sources = ["fw/hub.c", "fw/protocol.c"]
+
+[firmware.radio]                  # of a controller in a module: [firmware."wireless.mcu"]
+sources = ["fw/radio.c", "fw/protocol.c"]
+defines = { CHANNEL = "7" }       # these beside those of [device], which all are given
+```
+
+Each is compiled, linked and flashed by itself, and hears in its `board.h` of all parts, but
+only of its own functions. Two controllers may have a function of the same label: `led` of the
+one is `hub.led` wherever a scenario or a command names it, that of the other `radio.led`.
+In the simulator each runs its own program, all by the same clock.
+
 ## Statements
 
 There are three kinds of statement, separated by line ends or `;`.
@@ -39,7 +56,7 @@ start with `//`. Order does not matter: anything may be used before it is
 declared.
 
 **Numbers carry units.** `10k`, `4.7uF`, `3.3V`, `44mm`, `-20C`, `2%`, `500ms`,
-`0.12USD`, `0x44`, `16KiB`, `90deg`, `115200baud`, `250C/W`. A bare number is a
+`0.12USD`, `0x44`, `16KiB`, `90deg`, `115200baud`, `250C/W`, `20N`, `12Nm`. A bare number is a
 plain count, except that resistances may drop the unit: `Res(10k)`. A range is
 `3.2V..3.4V`, `..300ns` or `1mA..`. A list is `[330, 470, 1k]`.
 
@@ -127,7 +144,9 @@ choice to `nihilo.lock`, keeps it stable from then on, and tells the firmware th
 `board.h` (`BOARD_BUS`); `nihilo explain board.h` prints it. Kinds: `out` and `in` (role
 `pin`), `pwm` (role `out`), `adc` (role `in`), `i2c` (`sda`, `scl`), `uart` (`tx`,
 `rx`). Wires are named from the microcontroller's side on both ends: `tx` is the one it
-sends on, so whole interfaces connect without crossing. The same label always means the
+sends on, so whole interfaces connect without crossing. Where both ends are microcontrollers,
+`hub.uart(link) -- radio.uart(host)`, each sends on its own `tx`, which leads to the `rx` of
+the other. The same label always means the
 same function. `role: PIN` fixes a pin: `mcu.in(key, pin: PC5)`. A pin wired by name
 (`mcu.PD4 -- ..`) is taken and will not be assigned. Several `pwm` outputs get timers of
 their own as long as there are any; those that share one share its frequency.
@@ -291,26 +310,27 @@ has a `mount`: `motor: Motor { in wall.left at 20mm 36mm turn 45deg }`. Its feat
 ```
 gear Reducer {
     lobes 15                          // so many turns of the crank make one of the output
-    rollers 6mm x 24mm across 80mm    // steel pins, one more than lobes, on a circle
+    rollers 8mm x 28mm across 80mm    // steel pins, one more than lobes, on a circle
     offset 1.5mm                      // from the axis to the middle of a disc
-    discs 2 x 8mm gap 1mm             // gap below, between and above them
+    discs 2 x 10mm gap 1mm            // gap below, between and above them
     bearing 25mm x 37mm x 7mm         // in each disc, on the crank: 61805
-    outputs 6 x 6mm x 26mm across 54mm // steel pins that take the slow turning out
+    outputs 8 x 6mm x 30mm across 54mm // steel pins that take the slow turning out
     screws 4 x 3.4mm across 16mm      // hold the crank together
-    play 0.1mm                        // by which a disc is smaller all around
+    play 0.05mm                       // by which a disc is smaller all around
+    torque 10Nm                       // that the output has to hold
 }
 solid Disc { material "PA12"; gear cam disc of Reducer }
 solid Crank {
     material "6061"; made milled
-    cylinder flange 30mm x 5mm
+    cylinder flange 34mm x 5mm
     gear drive crank of Reducer in flange.top
 }
 solid CrankCap { material "6061"; made milled; gear drive cap of Reducer }
 solid Housing {
     material "PA12"
-    cylinder body 96mm x 28mm
+    cylinder body 100mm x 32mm
     gear reducer ring of Reducer in body.top
-    hole motor 32mm in body.bottom depth 20mm
+    hole motor 36mm in body.bottom depth 20mm
 }
 solid Output {
     material "6061"; made milled
@@ -324,11 +344,14 @@ the rollers into a housing, `crank` stands on what the motor turns, `cap` is the
 without which no bearing would pass, and `output` cuts the seats of the pins. The floor of the
 ring is where the crank begins, and the output lies on the rim. `at` and `turn` move a part in its side as
 they do a bought one. Numbers with which the gear cannot turn are refused as
-M004.
+M004. `check` tells the backlash, and with `torque` how far the output gives way and
+how many times that torque the discs hold; below twice it warns. `play` decides both: a smaller one brings more
+rollers to bear, and how small a printer can keep it only a test print tells.
 
 ## Scenarios
 
-A scenario is a story and what must hold. `sim` runs them all, `evolve` uses them
+A scenario is a story and what must hold. `sim` runs them all (`sim NAME --live` plays one by the clock on the wall, with
+its serial cables as ports of this computer), `evolve` uses them
 to judge variants, `redteam` to judge damage.
 
 ```
@@ -392,6 +415,128 @@ scenario relay for 3s {
 ```
 
 A stimulus called `temperature` follows the ambient until it is set.
+
+## Machines
+
+A machine is devices on bodies that joints hold together, with cables between them. Its project
+has `[machine]` in `nihilo.toml` where a device has `[device]`, and each of its devices is a project
+of its own in a directory below: checked, simulated and ordered alone with `nihilo -C hub ..`.
+
+```
+nihilo.toml        [machine], name and version
+hw/main.nhl        the machine
+hub/               a device: nihilo.toml, hw/main.nhl, fw/
+boards/joint/      another one
+```
+
+```
+use hub boards/joint              // devices, by their directory
+
+machine Arm {
+    brief "One joint of an arm"
+
+    link base { box 100mm x 100mm x 60mm; material aluminium }
+    link upper {
+        cylinder 40mm x 200mm             // diameter and height
+        box 60mm x 40mm x 5mm at 0mm 0mm 200mm turn z 45deg
+        mass 640g
+    }
+
+    joint shoulder from base to upper {
+        hinge y
+        at 0mm 0mm 60mm
+        range -90deg..90deg
+        speed 60rpm;  torque 20Nm         // the most it may ever do
+        friction 0.1Nm;  damping 0.02Nms/rad
+        drive drive1/motor.SHAFT ratio 15 efficiency 85% stiffness 500Nm/rad backlash 0.2deg
+        safe brake
+    }
+
+    hub: Hub { on base at 0mm 0mm 10mm }
+    drive1: Joint24(NODE: 1) { on upper at 0mm 0mm 20mm turn x 90deg; mass 180g; without bench }
+
+    cable trunk from hub/j_out to drive1/j_in {
+        length 400mm
+        section 0.5mm2                    // or gauge 20, by AWG
+        over shoulder
+        wire VIN to VIN section 1.5mm2
+        wire GND to GND section 1.5mm2
+        wire CANH to CANH
+        wire CANL to CANL
+    }
+
+    stop estop { press hub/estop; cuts hub/VSERVO 0V..1V; within 50ms }
+
+    limits { cable-drop 3%; ambient 10C..40C; mass 2kg; quantity 1 }
+}
+```
+
+**Units.** `drive1: Joint24(NODE: 1)` is one use of the device whose source begins with
+`device Joint24`; use it as often as needed. Each unit is a circuit of its own. What stands in
+parentheses are macros for its firmware beside the `defines` of its project: numbers, words and
+texts, in the units that the firmware takes them for. `on` says on which link it sits and where,
+`mass` what it weighs there. `without bench` leaves out a part of the `harness` that stood for the
+world while the device was tested alone, and that the machine now has for real.
+
+Everything in a unit has the name of the unit in front, in the source and in every report:
+`drive1/q3`, `hub/V3V3`.
+
+**Links** do not bend. `box` and `cylinder` stand on their place: in the middle of x and y, and from
+there up along z. With a `material` they are full: `aluminium`, `steel`, `PLA`, `PETG`, `ABS`, `ASA`. A
+`mass` counts instead of that of the material and is spread evenly. What somebody has measured or
+taken from a drawing is said without shapes, `mass 640g; centre 0mm 0mm 90mm; inertia 1.2e-3kgm2
+1.2e-3kgm2 2e-4kgm2`: about the centre, xx yy zz and, if they are not 0, xy xz yz.
+
+**Joints** make a tree of the links. The one that no joint goes `to` stands still, with
+its z pointing up. `at` and `turn` say
+where the child lies in the parent while the joint is at 0. A joint is `hinge`, `slide` or `fixed`; an
+axis is `x`, `y`, `z` or three numbers, in the frame of the child. Every joint that moves has a
+`range`, or is a hinge that is `endless`. A slide has `force 200N` in place of `torque`, friction in N,
+damping in Ns/m, stiffness in N/m, and `lead 8mm` in place of `ratio`: how far one turn of the shaft
+moves it. A joint with a `drive` says what it does when that gets no orders, has no supply or
+finds a fault: `safe coast` turns freely, `safe damp` is slowed by the shorted motor, `safe hold` keeps
+its place and needs supply, `safe brake` has a brake.
+
+`turn z 90deg` may stand several times: one turn after the other, about axes of what the thing
+stands on.
+
+**Cables** join two connectors. Without any `wire` each contact goes to the one of the same name. A
+contact is named as in the package of the connector.
+
+**Stops** are chains of hardware: what is pressed, which nets that takes the power from, whatever
+the firmware does, and within what time. `nihilo check` proves the first part from the circuit, with
+every pin of a controller at its worst, and says on which contacts, transistors and wires that rests
+(J020, J021).
+
+Scenarios of a machine know what those of a device do, with the unit in front, and what moves:
+
+```
+scenario reach for 3s {
+    ambient 25C
+    pose shoulder 45deg                   // where it stands at the beginning
+    send hub/term "go 30\n"
+    at 1s { block shoulder for 200ms; cut trunk.CANH for 5ms }
+    at 1.5s load shoulder -2Nm            // from outside, until something else is said
+    at 1.6s push upper 0N 0N -20N at 0mm 0mm 200mm for 300ms
+    at 2s stop estop
+    expect hub/term "ready" by 100ms
+    expect angle shoulder 28deg..32deg by 1s
+    expect speed shoulder -60rpm..60rpm
+    expect torque shoulder ..20Nm from 1s to 2s
+    expect temperature drive1/q3 ..90C
+    expect rest by 2.5s
+}
+```
+
+`set`, `pulse`, `press`, `send` and `ambient` are those of a device. `block` holds a joint where it
+is until `release`, or `for` some time. `push` acts on a point of a link, in directions of the base;
+without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
+`position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,
+or `by` at some moment until then. `rest` means that from then on no joint, or not the one named, is
+faster than 1 mrad/s or 1 mm/s.
+
+`nihilo check` looks at each device and then at the whole. Machines cannot be simulated yet, and
+their scenarios are read but not played.
 
 ## What the compiler adds
 
@@ -633,7 +778,9 @@ what one has to buy for it. `isa` is `rv32i` or `rv32e` with extensions, `cortex
 the package has to add.
 Where the processor sees a part of its flash or RAM at a second address, `window 10KiB at 0x10000000
 of 0x20005800` says so: 10 KiB from `0x10000000` on are those from `0x20005800` on. Code and data can
-be linked for either address.
+be linked for either address. `cache 1KiB line 32 ways 32` names a cache for instructions between flash
+and core: its size, the bytes of a line, and in how many places a line can stand. The model of the
+chip then says what a line costs that is not there (`nh_core_cache()` in `nh_cpu.h`).
 
 **`function`** lists what a microcontroller can do on which pins:
 
@@ -642,6 +789,19 @@ function pwm out {
     map PD2 TIM1 channel 1 { remap TIM1 0 }
     map PC6 TIM1 channel 1 { remap TIM1 1 }
 }
+```
+
+Where every signal has its own choice of pins, the map lists them for each role, the best first,
+and `any` stands for the pins that `function out` lists:
+
+```
+function uart tx rx {
+    map USART1 { tx PA9 PB6; rx PA10 PB7 }
+}
+function i2c sda scl {
+    map SOFT1 { sda any; scl any }
+}
+function out pin { map { pin PB2 PB1 PA0 } }
 ```
 
 Two functions can coexist if they use different pins, do not claim the same

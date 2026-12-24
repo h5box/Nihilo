@@ -174,7 +174,7 @@ fn an_interrupt_waits_for_the_end_of_its_block() {
 fn sleep_costs_nothing() {
     let (d, image) = fake::bench(WATCHED, Some(fake::program("sleep", &[])));
     let r = fake::run(&image, &d, "sleep");
-    let f = r.nodes[0].firmware.as_ref().unwrap();
+    let f = &r.nodes[0].firmware[0];
     // 21 cycles to begin with, 18 for each interrupt, 20 for every tenth.
     let alarms = (800_000 - 80 - 1 - 11) / 8000;
     let cycles = 21 + 18 * (alarms - alarms / 10) + 20 * (alarms / 10);
@@ -308,10 +308,10 @@ fn deep(depth: u64) -> SimReport {
 fn a_stack_too_deep_is_a_fault() {
     let r = deep(0x700);
     assert!(r.passed);
-    assert_eq!(r.nodes[0].firmware.as_ref().unwrap().stack_bytes, 0x700);
+    assert_eq!(r.nodes[0].firmware[0].stack_bytes, 0x700);
     let stack = |depth| {
         let r = deep(depth);
-        (r.nodes[0].firmware.as_ref().unwrap().stack_bytes, fake::faults(&r.nodes[0]).len())
+        (r.nodes[0].firmware[0].stack_bytes, fake::faults(&r.nodes[0]).len())
     };
     // Below the RAM as well, but far from there it is no stack any more.
     assert_eq!([0x800, 0x804, 0x10800].map(stack), [(0x800, 1), (0x804, 1), (0x10800, 1)]);
@@ -328,7 +328,7 @@ fn a_stack_too_deep_is_a_fault() {
 }
 
 fn used(s: &mut Session) -> FirmwareUse {
-    s.report().unwrap()[0].firmware.unwrap()
+    s.report().unwrap()[0].firmware[0]
 }
 
 /// It is found when the core comes back, which must not depend on the cuts.
@@ -445,7 +445,7 @@ fn a_blank_chip_waits_for_its_program() {
     s.hold_core(None, true).unwrap();
     s.run_until(1e-3).unwrap();
     assert_eq!(edges(&mut s), 0);
-    assert_eq!(s.report().unwrap()[0].firmware.as_ref().unwrap().instructions, 0);
+    assert_eq!(s.report().unwrap()[0].firmware[0].instructions, 0);
     s.hold_core(None, false).unwrap();
     s.run_until(1.5e-3).unwrap();
     // The same as after power-up, 1 ms later: 490 us of blinking, 51.875 us a turn.
@@ -520,15 +520,20 @@ fn a_processor_that_breaks_down() {
     };
     let clock = "the simulation died: `chip`: nh_core_clock() with a period of 0 fs and 0 wait states";
     assert_eq!(words(fake::program("blink", &[("CYCLE", 0)])), clock);
-    let mut code = fake::program("idle", &[]);
     let text = r#"
         #include "nh_cpu.h"
         static const uint8_t flash[4];
         static void run(nh_part *p, void *state) { (void)p, (void)state; }
         const nh_firmware nh_image = {.flash = flash, .flash_base = 0x40, .ram_size = 4, .run = run};
     "#;
-    code.files.last_mut().unwrap().1 = text.into();
-    assert_eq!(words(code), "the simulation died: `chip`: the translated firmware stands still at 0x00000040");
+    let with = |text: String| {
+        let mut code = fake::program("idle", &[]);
+        code.files.last_mut().unwrap().1 = text;
+        words(code)
+    };
+    assert_eq!(with(text.into()), "the simulation died: `chip`: the translated firmware stands still at 0x00000040");
+    let cached = text.replace(".run = run", ".run = run, .cache = 64");
+    assert_eq!(with(cached), "the simulation died: `chip`: nh_core_resume() before nh_core_cache()");
 }
 
 #[test]
@@ -536,6 +541,6 @@ fn a_device_without_firmware() {
     let (d, image) = fake::bench(WATCHED, None);
     let r = fake::run(&image, &d, "watch");
     assert!(r.passed);
-    let f = r.nodes[0].firmware.as_ref();
+    let f = r.nodes[0].firmware.first();
     assert!(f.is_none(), "{f:?}");
 }

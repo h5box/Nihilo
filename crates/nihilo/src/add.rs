@@ -289,8 +289,10 @@ impl Plan<'_> {
     fn port(&mut self, port: &str, interface: Interface) {
         let at = format!("{}.{port}", self.name);
         // Functions of a microcontroller inside a module cannot be named here.
-        let mcu = self.d.mcu().map(|m| self.d.parts[m].path.as_str()).filter(|p| !p.contains('.'));
-        let able = self.d.mcu().is_some_and(|m| self.d.def(m).functions.iter().any(|f| f.interface == interface));
+        // With several controllers, whoever adds a part has to say which it belongs to.
+        let only = self.d.mcus().next().filter(|_| self.d.mcus().count() == 1);
+        let mcu = only.map(|m| self.d.parts[m].path.as_str()).filter(|p| !p.contains('.'));
+        let able = only.is_some_and(|m| self.d.def(m).functions.iter().any(|f| f.interface == interface));
         match (interface, mcu) {
             (i, _) if i.is_between_parts() => match self.source.peer(self.project, i) {
                 Some(p) => self.lines.push(format!("{at} -- {p}")),
@@ -345,7 +347,7 @@ impl Plan<'_> {
     /// microcontroller runs on if possible, so that their signals match.
     fn supply(&self, range: Option<Range>) -> Option<String> {
         let powers_mcu = |n: &&Net| {
-            let is_supply = |r: &PinRef| Some(r.part) == self.d.mcu() && self.d.def(r.part).pins[r.pin].kind == PinKind::PowerIn;
+            let is_supply = |r: &PinRef| self.d.is_mcu(r.part) && self.d.def(r.part).pins[r.pin].kind == PinKind::PowerIn;
             n.pins.iter().any(is_supply)
         };
         self.fitting(range).find(powers_mcu).or_else(|| self.fitting(range).next()).map(|n| n.name.clone())
