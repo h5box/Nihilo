@@ -234,6 +234,19 @@ fn a_display_that_fits_on_its_side_only_is_turned_and_named() {
     assert!(remarks(&kept, &l).0.is_empty());
 }
 
+/// The plug with its grip is wider than the socket. A display that reaches both long edges
+/// leaves it little room there, and may not stand before it.
+#[test]
+fn a_plug_that_gets_past_the_display() {
+    let r = Recipe { display: true, screws: true, enclosed: true, ..Recipe::default() };
+    for (x, turn, seed) in [(32.25, 90, 1), (24.75, 90, 2), (24.75, 90, 3), (33.75, 270, 4)] {
+        let place = format!("place oled at {x}mm 13.75mm rot {turn}deg");
+        let d = on_board(r.clone(), (60.0, 27.5), place.leak());
+        let l = layout(&d, &LayoutOptions { seed, effort: 2 }).unwrap_or_else(|e| panic!("{}", said(&e)));
+        assert!(faults(&d, &l).is_empty(), "{x} mm, seed {seed}: {:#?}", faults(&d, &l));
+    }
+}
+
 /// What the compiler says about something that cannot fit.
 fn refused(d: &Design) -> Vec<Diag> {
     let started = Instant::now();

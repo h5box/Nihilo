@@ -467,10 +467,11 @@ Or one stands on a screw, or does not fit inside the edge. A part needs its cour
 own side and room around its plated holes on both. Bodies may overlap where 0.3 mm of air
 remains between them, as under a display on a pin header, unless the lower one needs an
 opening in the lid; beside each other they need 0.3 mm as well, because parts are not made more
-exactly. In an enclosure the plugs of two sockets, grips included, need room side by side. The
-pads of a socket at the edge may not keep the `edge` of `rules`; then no place helps, but a
-smaller `edge` does. The message gives the room of each part in board coordinates, and `data`
-does too, with the screws as `[x, y, diameter]`.
+exactly. In an enclosure the plugs of two sockets, grips included, need room side by side, and
+no body may stand where one of them passes the edge. The pads of a socket at the edge may not
+keep the `edge` of `rules`; then no place helps, but a smaller `edge` does. The message gives
+the room of each part in board coordinates, and `data` does too, with the screws as
+`[x, y, diameter]`.
 
 ### C036 - Nothing holds the enclosure together
 
@@ -734,7 +735,8 @@ Two parts need the same place on the board or run into each other above it, one 
 be seen or pressed on another, or a part is in the way of a screw or reaches over the edge. A
 socket may reach over the edge that it faces, not over the others. Bodies need 0.3 mm of air
 between them, above and beside each other. In an enclosure two sockets also stand in each
-other's way when their plugs, grips included, do not fit side by side.
+other's way when their plugs, grips included, do not fit side by side, and so does a body
+less than 0.2 mm from where a plug passes the edge.
 
 ### F021 - A placement wish is not kept
 

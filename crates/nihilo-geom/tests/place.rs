@@ -1,7 +1,7 @@
 //! The rules for places, tried on parts of the registry.
 
 use nihilo_geom::place::{Clash, Footing, at_edge, clashes, fixed, misses, needs};
-use nihilo_geom::{copper, surface};
+use nihilo_geom::{copper, plug, surface};
 use nihilo_ir::{Design, EnclosureSpec, Layer, Layout, PIN1_DOT_MM, PartId, Placement, Side};
 use nihilo_lang::{Project, compile};
 
@@ -279,4 +279,27 @@ fn what_parts_take_up() {
     // The display hides what it stands above.
     let oled = needs(&d, part("oled"));
     assert!(oled.body.is_some_and(|(plan, low, _)| low == 1.5 && plan.width() > 20.0));
+}
+
+/// The plug with its grip is wider than the socket, and passes everything beside that.
+#[test]
+fn nothing_stands_where_a_plug_passes() {
+    let mut d = device("");
+    let j = d.part_by_path("j").unwrap();
+    let way = plug::ways(&d, &at_edge(&d, j, Side::Bottom, 10.0)).next().unwrap();
+    let socket = d.body(j).size_mm.0 / 2.0;
+    assert!(way.along.1 - 10.0 > socket + 1.0, "{way:?}");
+    let other = d.part_by_path("mcu").unwrap();
+    let body = d.body(other).clone();
+    for case in [false, true] {
+        d.enclosure = case.then(EnclosureSpec::default);
+        // Beside the socket, on its side with the pins away from it, and so far from the edge.
+        let at = |from_edge: f64| {
+            let (x, y) = (way.along.1 + body.size_mm.1 / 2.0 - 0.1, from_edge + body.size_mm.0 / 2.0);
+            let p = Placement { part: other, x_mm: x, y_mm: y, rot_deg: 90.0, layer: Layer::Top };
+            Footing::new(&d, &at_edge(&d, j, Side::Bottom, 10.0)).clash(&Footing::new(&d, &p))
+        };
+        assert_eq!(at(0.1), case.then_some(Clash::Barred));
+        assert_eq!(at(0.21), None);
+    }
 }

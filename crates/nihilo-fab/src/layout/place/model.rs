@@ -150,6 +150,8 @@ pub struct Pair {
     /// The way of a plug to the first may come close to an opening of the second, and the
     /// other way round.
     pub mouths: [bool; 2],
+    /// The second may stand in the way of a plug to the first, and the other way round.
+    pub barred: [bool; 2],
     /// Layer of the dot beside pin 1 of the first, and of the second.
     pub dots: [Option<usize>; 2],
     /// Letters, and something that would make them unreadable on this layer.
@@ -351,12 +353,19 @@ impl<'a> Model<'a> {
         // Plugs are wider than their sockets.
         let plugs = (!s.ways.is_empty() && !t.ways.is_empty()).then_some(self.d.enclosure.is_some());
         let mouths = [(s, t), (t, s)].map(|(s, t)| self.d.enclosure.is_some() && !s.ways.is_empty() && !t.holes.is_empty());
+        let bars = |(i, s): (&Item, &Stance), (j, t): (&Item, &Stance)| {
+            let stands = place::standing(j.layer, self.board.thickness, j.body);
+            self.d.enclosure.is_some() && i.part != j.part && !t.body.is_empty() && s.ways.iter().any(|w| w.meets(stands))
+        };
+        let barred = [bars((i, s), (j, t)), bars((j, t), (i, s))];
+        let widest = s.ways.iter().chain(&t.ways).map(|w| w.along.1 - w.along.0 + w.mouth.abs()).fold(0.0, f64::max);
         let beside = air.unwrap_or(0.0);
         let reaches = [
             (row, ROW_REACH_MM),
             (holes, place::WALL_MM),
             (plungers, rooms),
             (true, beside),
+            (barred != [false; 2], widest + place::PLUG_AIR_MM),
             (plugs.is_some() || mouths != [false; 2], f64::INFINITY),
         ];
         Pair {
@@ -369,6 +378,7 @@ impl<'a> Model<'a> {
             plungers,
             plugs,
             mouths,
+            barred,
             dots: [dot(i, s), dot(j, t)],
             letters: None,
             given: false,
@@ -876,21 +886,26 @@ impl Board {
         s.holes.iter().map(hidden).fold(0.0, f64::max)
     }
 
+    /// What a plug passes outside of the board.
+    fn before(&self, w: &Way) -> Block {
+        let (from, to) = w.before((self.width, self.height));
+        Block::new(from, to, 0.0)
+    }
+
+    /// How deep a body stands in the way of a plug, which is wider than its socket.
+    pub fn in_the_way(&self, w: &Way, s: &Stance, p: &Pose) -> f64 {
+        let before = self.before(w);
+        s.body.iter().map(|b| place::PLUG_AIR_MM - b.shifted(p.x, p.y).gap(&before)).fold(0.0, f64::max)
+    }
+
     /// By how much the web is too thin between the openings of an item on `layer` and the one
     /// that a plug has in the wall. That one may reach into floor and lid.
     pub fn beside_mouth(&self, w: &Way, layer: Layer, s: &Stance, p: &Pose) -> f64 {
-        const FAR: f64 = 1000.0;
         let reaches = if layer == Layer::Bottom { w.z.0 < -self.thickness } else { w.z.1 > 0.0 };
         if !reaches {
             return 0.0;
         }
-        let ((from, to), (width, height)) = (w.along, (self.width, self.height));
-        let mouth = match w.side {
-            Side::Left => Block::new((-FAR, from), (0.0, to), 0.0),
-            Side::Right => Block::new((width, from), (width + FAR, to), 0.0),
-            Side::Bottom => Block::new((from, -FAR), (to, 0.0), 0.0),
-            Side::Top => Block::new((from, height), (to, height + FAR), 0.0),
-        };
+        let mouth = self.before(w);
         s.holes.iter().map(|(b, _)| place::WALL_MM - b.shifted(p.x, p.y).gap(&mouth)).fold(0.0, f64::max)
     }
 

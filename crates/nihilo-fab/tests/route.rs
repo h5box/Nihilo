@@ -61,7 +61,7 @@ fn ask_kicad(dir: &Path) {
 #[test]
 fn the_sample_is_complete_wherever_its_parts_are() {
     let (d, dir) = (sentinel(), fresh("route-sample"));
-    let mut arrangements = (1..20).filter_map(|seed| Some((seed, placed(&d, seed, Turns::Quarter, 200_000)?)));
+    let mut arrangements = (1..20).filter_map(|seed| Some((seed, placed(&d, seed, Turns::Quarter, 300_000)?)));
     for _ in 0..3 {
         let (seed, p) = arrangements.next().expect("the search finds three of them");
         let name = format!("sample{seed}");
