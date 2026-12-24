@@ -234,6 +234,8 @@ typedef struct cluster_state {
     int loose;     /* steps since it answered the supplies strongly */
     int shy, wait; /* joining failed: plans of the supplies until it tries again */
     bool jumped;   /* something in it was changed at once */
+    double glide;  /* s of the first steps when that was only a mean over periods, else 0 */
+    int glides;    /* such steps to come */
     bool moving;   /* parameters are ramping */
     bool busy;     /* it changes without being told: it moves, switches or turns */
     double hertz;  /* of the fastest motor in it, electrically */
@@ -608,6 +610,7 @@ static int queue_length(void) {
     X(load_state, load, nh_design.loads)                                                                               \
     X(regulator_state, regulator, nh_design.regulators)                                                                \
     X(leg_state, leg, nh_design.legs)                                                                                  \
+    X(nh_half, pair, nh_design.pairs) /* hertz 0: its gates say what conducts */                                       \
     X(battery_state, battery, nh_design.batteries)                                                                     \
     X(motor_state, motor, nh_design.motors)                                                                            \
     X(injection_state, injection, nh_design.nets)                                                                      \
@@ -875,7 +878,7 @@ enum { LEG_DUTY, LEG_HERTZ, LEG_OHMS_HIGH, LEG_OHMS_LOW, LEG_VOLTS, LEG_DEAD, LE
 static nh_time ramp_end(const nh_circuit *c, int element, nh_time t);
 
 static bool is_switching(const nh_circuit *c, const nh_element_def *e) {
-    return e->kind == NH_BRIDGE && !(c->averaged && e->choke >= 0);
+    return e->kind == NH_BRIDGE && e->pair < 0 && !(c->averaged && e->choke >= 0);
 }
 
 /* The high side is closed in the middle of each period, and all periods of one length begin
@@ -924,6 +927,15 @@ static void turn_leg(nh_circuit *c, int element, nh_time t) {
         q->next += off;
 }
 
+/* The share of a period in whose middle the high side of an averaged bridge closes, with half of
+ * the time for which neither does; -1 if it is off. */
+static double centre_of(const nh_circuit *c, const nh_element_def *e, nh_time t) {
+    if (e->pair < 0)
+        return param_at(c, e->param + LEG_ON, t) < 0.5 ? -1 : leg_duty(c, e, t);
+    const nh_half *how = &pair_of(c)[e->pair];
+    return how->on[0] + how->on[1] == 0 ? -1 : (1 + how->on[0] - how->on[1]) / 2;
+}
+
 /* What the coil or the motor behind some bridges makes of their switching. It is taken as a star
  * whose arms have the voltages of the bridges, which all close their high side around the middle
  * of a period: a coil has two arms, each with half of it. An arm without a bridge has a constant
@@ -940,11 +952,11 @@ static void find_ripple(const nh_circuit *c, const nh_element_def *e, nh_time t,
     double own = duty * (1 - duty) / 2, all = own, rest = 0;
     for (int i = e->mate; &nh_design.element[i] != e; i = nh_design.element[i].mate) {
         const nh_element_def *other = &nh_design.element[i];
-        if (param_at(c, other->param + LEG_ON, t) < 0.5) {
+        double with = centre_of(c, other, t);
+        if (with < 0) {
             arms--;
             continue;
         }
-        double with = leg_duty(c, other, t);
         all += smaller(with, duty) / 2 - with * duty / 2;
         rest += with > duty ? 1 : with < duty ? 0 : duty;
         bridges++;
@@ -969,6 +981,102 @@ static nh_leg even_leg(const nh_circuit *c, const nh_element_def *e, nh_time t, 
     l.ohms = l.high * at_least(p[LEG_OHMS_HIGH], LEAST_OHMS) + l.low * at_least(p[LEG_OHMS_LOW], LEAST_OHMS);
     find_ripple(c, e, t, duty, hertz, &l);
     return l;
+}
+
+/* Seconds in which the gate of a transistor gets from one voltage to another, both counted from
+ * where its driver takes it: a constant current at first, then one that ends there. */
+static double gate_time(double farads, double from, double to, double amps, double ohms) {
+    double knee = amps > 0 ? amps * ohms : ALWAYS, time = 0;
+    if (from > knee) {
+        double until = larger(to, knee);
+        time = farads * (from - until) / amps;
+        from = until;
+    }
+    return from > to ? time + farads * at_least(ohms, LEAST_OHMS) * nh_log(from / to) : time;
+}
+/* And the current with which it is still driven at such a voltage. */
+static double gate_amps(double volts, double amps, double ohms) {
+    double most = volts / at_least(ohms, LEAST_OHMS);
+    return amps > 0 ? smaller(most, amps) : most;
+}
+
+/* Of a transistor that is open wide. */
+static double channel_ohms(const nh_fet *m, double volts) {
+    double over = volts - m->vto;
+    return at_least(m->rds + (over > 0 ? 1 / at_least(m->kp * over, 1e-12) : 1e12), LEAST_OHMS);
+}
+
+/* Its card has none between the middle and anything else as long as a mean is taken: what they
+ * take is part of each edge, and behind some milliohms they would only ask for steps of
+ * picoseconds. */
+typedef struct {
+    double gate, miller, plate; /* F: gate to source, to drain, and drain to source */
+} fet_farads;
+static fet_farads farads_of_fet(const nh_circuit *c, int element, nh_time t) {
+    int p = nh_design.element[element].param;
+    return (fet_farads){at_least(param_at(c, p + 4, t), 0), at_least(param_at(c, p + 5, t), 0),
+                        at_least(param_at(c, p + 6, t), 0)};
+}
+
+static const nh_fet *fet_of(const nh_circuit *c, const nh_pair_def *d, int side) {
+    return (const nh_fet *)(card_of(c) + nh_design.element[d->fet[side]].card);
+}
+
+/* 0 for an element that is not there. */
+static double ohms_of(const nh_circuit *c, int resistor) {
+    double siemens = resistor < 0 ? 0 : card_of(c)[nh_design.element[resistor].card];
+    return siemens > 0 ? 1 / siemens : 0;
+}
+
+/* The current out of the middle of a bridge, as its coil or motor has it. Behind a resistor
+ * nobody says which way it flows. */
+static double coil_amps(const nh_circuit *c, nh_time t, int position);
+static double value_at(const nh_circuit *c, int k, int p, nh_time t);
+static double choke_amps(const nh_circuit *c, nh_time t, const nh_element_def *e) {
+    const nh_element_def *choke = e->choke < 0 ? 0 : &nh_design.element[e->choke];
+    double amps = 0;
+    for (int i = 0; choke && i < (choke->kind == NH_PMSM ? 3 : 2); i++)
+        if (choke->at[i] == e->at[1])
+            amps = i && choke->kind != NH_PMSM ? -coil_amps(c, t, choke->coil) : coil_amps(c, t, choke->coil + i);
+    return amps;
+}
+
+static bool lies_open(const nh_circuit *c, const nh_pair_def *d) {
+    return disconnected(c, &nh_design.element[d->fet[0]]) || disconnected(c, &nh_design.element[d->fet[1]]);
+}
+
+/* Two transistors on the average of a period; false if they would conduct at the same time. */
+static bool make_duo(const nh_circuit *c, const nh_element_def *e, nh_time t, const nh_half *how, nh_duo *out) {
+    const nh_pair_def *d = &nh_design.pair[e->pair];
+    bool still = how->on[0] == 0 || how->on[1] == 0;
+    double hertz = still ? 0 : how->hertz;
+    double volts = value_at(c, e->cluster, e->at[0], t) - value_at(c, e->cluster, e->at[2], t);
+    nh_duo l = {.even = how->on[0] + how->on[1] > 0, .high = how->on[0], .hertz = hertz};
+    l.gap = still ? 0 : larger(1 - how->on[0] - how->on[1], 0) / 2 / hertz;
+    l.shunt = ohms_of(c, d->shunt);
+    for (int side = 0; side < 2; side++) {
+        const nh_fet *m = fet_of(c, d, side);
+        fet_farads has = farads_of_fet(c, d->fet[side], t);
+        double farads = has.gate + has.miller, top = how->volts[side], in = ohms_of(c, d->resistor[side]);
+        double up = how->up_ohms[side] + in, down = how->down_ohms[side] + in;
+        double least = smaller(larger(m->vto, 0.01 * top), 0.99 * top);
+        l.ohms[side] = channel_ohms(m, top);
+        l.plate += has.plate + has.miller;
+        l.begins[side] = gate_time(farads, top, top - least, how->up_amps[side], up);
+        l.ends[side] = gate_time(farads, top, least, how->down_amps[side], down);
+        l.slow[side] = farads * sqrt(2 / at_least(m->kp * (1 + m->lambda * larger(volts, 0)), 1e-9));
+        l.miller[side] = has.miller;
+        l.gives[side] = gate_amps(top - least, how->up_amps[side], up);
+        l.takes[side] = gate_amps(least, how->down_amps[side], down);
+        l.body[side] = m->body;
+    }
+    if (!still && (l.gap + l.begins[0] < l.ends[1] || l.gap + l.begins[1] < l.ends[0]))
+        return false;
+    nh_leg ripple = {0};
+    find_ripple(c, e, t, (1 + how->on[0] - how->on[1]) / 2, how->hertz, &ripple);
+    l.swing = still ? 0 : ripple.swing;
+    *out = l;
+    return true;
 }
 
 /* Its diodes have the resistance of the switches beside them, which is not part of `vf`. */
@@ -1068,17 +1176,19 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
         break;
     }
     case NH_NMOS:
-    case NH_PMOS:
+    case NH_PMOS: {
+        bool even = e->pair >= 0 && pair_of(c)[e->pair].hertz > 0;
         *(nh_fet *)card = open ? (nh_fet){.body = junction(0, 1, 1)}
                                : (nh_fet){.vto = p[0],
                                           .kp = at_least(p[1], 0),
                                           .lambda = at_least(p[2], 0),
                                           .rds = at_least(p[3], 0),
                                           .cgs = at_least(p[4], 0),
-                                          .cgd = at_least(p[5], 0),
-                                          .cds = at_least(p[6], 0),
+                                          .cgd = even ? 0 : at_least(p[5], 0),
+                                          .cds = even ? 0 : at_least(p[6], 0),
                                           .body = junction(p[7], p[8], p[9])};
         break;
+    }
     case NH_LDO:
         *(nh_ldo *)card = (nh_ldo){.volts = p[0],
                                    .line = p[8],
@@ -1092,7 +1202,13 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
                                    .ramp = soft_start(c, e, t)};
         break;
     case NH_BRIDGE:
-        *(nh_leg *)card = make_leg(c, e, t, p, open);
+        if (e->pair < 0)
+            *(nh_leg *)card = make_leg(c, e, t, p, open);
+        else if (pair_of(c)[e->pair].hertz == 0 || lies_open(c, &nh_design.pair[e->pair]))
+            *(nh_duo *)card = (nh_duo){0};
+        else if (!make_duo(c, e, t, &pair_of(c)[e->pair], (nh_duo *)card))
+            fail(c, "both transistors at %s would conduct at the same time since one of them is not what it was",
+                 nh_design.pin[nh_design.pair[e->pair].pin[0]].name);
         break;
     case NH_PMSM:
         *(nh_star *)card = (nh_star){.henries = at_least(p[1], 1e-15), .ohms = open ? 1e12 : p[0]};
@@ -5038,19 +5154,19 @@ static void set_step(cluster_state *s, double h, double wanted, bool cut, double
     grow = grow > most ? most : grow < 0.3 ? 0.3 : grow;
     s->missed = off;
     if (s->order == 0)
-        s->step = s->start;
+        s->step = s->glides > 0 ? h : s->start;
     else
         s->step = at_least(!cut ? wanted * grow : larger(wanted, h * grow), TICK);
-    if (s->fresh == 1)
+    if (s->fresh == 1 && s->glide == 0)
         s->start = at_least(h * smaller(grow, 2), 2 * TICK);
 }
 
 /* How long the members of a group want the next step to be. */
 static double wish_for(nh_circuit *c, int k) {
     const cluster_state *s = &cluster_of(c)[k];
-    if (s->order == 0)
+    if (s->order == 0 && s->glides == 0)
         return TICK;
-    double h = smaller(s->step, longest_step(c, k));
+    double h = smaller(s->order == 0 ? s->glide : s->step, longest_step(c, k));
     if (k)
         return h;
     return foreseeable(c, h);
@@ -5429,7 +5545,9 @@ static void accept(nh_circuit *c, int k) {
     s->span1 = seconds(s->at, s->end);
     s->at = s->end;
     s->end = NH_NEVER;
-    s->order += s->order < 2;
+    /* Only the second one starts where everything has followed and tells which way it goes on. */
+    s->glides -= s->glides > 0;
+    s->order += s->glides == 0 && s->order < 2;
     s->fresh++;
 }
 
@@ -5690,7 +5808,8 @@ static void bring(nh_circuit *c, int k, nh_time t) {
 
 /* What comes next has nothing to do with the points before. */
 static void start_anew(cluster_state *s) {
-    s->order = s->fresh = 0;
+    s->order = s->fresh = s->glides = 0;
+    s->glide = 0;
     s->patience = s->skipped = 0;
     s->rest = s->still = false;
 }
@@ -6735,6 +6854,20 @@ static void disturb(nh_circuit *c, int k, nh_time t) {
     jump(c, k);
 }
 
+/* A mean over periods of `hertz` has changed. Whatever follows within a hundredth of a period is
+ * no part of that, and the damped formula goes to where it ends. Unless something else in the
+ * cluster is still on its way. */
+static void glide(nh_circuit *c, int k, nh_time t, double hertz) {
+    cluster_state *s = &cluster_of(c)[k];
+    interrupt(c, k, t);
+    double h = smaller(s->order ? s->step : s->glide, 0.01 / hertz);
+    jump(c, k);
+    if (h > TICK && !s->joined) {
+        s->glide = h;
+        s->glides = 2;
+    }
+}
+
 static void set_part_load(nh_circuit *c, int i, nh_time t, double amps) {
     const nh_load_def *d = &nh_design.load[i];
     load_state *q = &load_of(c)[i];
@@ -6779,6 +6912,20 @@ static void change_element(nh_circuit *c, int element, nh_time t) {
     examine(c, k);
 }
 
+static void set_pair(nh_circuit *c, int pair, const nh_half *how, nh_time t) {
+    int element = nh_design.pair[pair].bridge, k = nh_design.element[element].cluster;
+    if (!memcmp(&pair_of(c)[pair], how, sizeof *how))
+        return;
+    if (how->hertz > 0 && pair_of(c)[pair].hertz > 0)
+        glide(c, k, t, how->hertz);
+    else
+        disturb(c, k, t);
+    pair_of(c)[pair] = *how;
+    for (int side = 0; side < 2; side++)
+        refresh(c, nh_design.pair[pair].fet[side], t);
+    change_element(c, element, t);
+}
+
 static void switch_off(nh_circuit *c, int part, nh_time t) {
     const nh_part_def *d = &nh_design.part[part];
     part_state *p = &part_of(c)[part];
@@ -6802,6 +6949,10 @@ static void switch_off(nh_circuit *c, int part, nh_time t) {
             disturb(c, nh_design.element[element].cluster, t);
         param_of(c)[i].covered = false;
         change_element(c, element, t);
+    }
+    for (int i = 0; i < nh_design.pairs; i++) {
+        if (nh_design.pin[nh_design.pair[i].pin[0]].part == part)
+            set_pair(c, i, &(nh_half){0}, t);
     }
     enqueue(c, GOES_OFF, part, 0, (nh_event){NH_EV_POWER, part, false});
 }
@@ -7199,6 +7350,15 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
     if (is_switching(c, e) && e->cluster >= 0)
         tell_leg(c, element, t);
     change_element(c, element, t);
+    for (int i = 0; i < nh_design.pairs; i++) {
+        const nh_pair_def *d = &nh_design.pair[i];
+        bool of = d->fet[0] == element || d->fet[1] == element || d->resistor[0] == element ||
+                  d->resistor[1] == element || d->shunt == element;
+        if (of && pair_of(c)[i].hertz > 0) {
+            disturb(c, nh_design.element[d->bridge].cluster, t);
+            change_element(c, d->bridge, t);
+        }
+    }
     for (int i = 0; e->kind == NH_LDO && i < nh_design.watches; i++) {
         const nh_watch_def *d = &nh_design.watch[i];
         if (d->kind != NH_ENABLE || d->index != element || d->cluster < 0)
@@ -7206,6 +7366,52 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
         interrupt(c, d->cluster, t);
         drop_forms(c, d->cluster);
     }
+}
+
+static int pair_at(int high) {
+    for (int i = 0; i < nh_design.pairs; i++)
+        if (nh_design.pair[i].pin[0] == high)
+            return i;
+    return -1;
+}
+
+static bool is_sane(const nh_half *how) {
+    bool sane = is_number(how->hertz) && how->hertz >= 0 && how->hertz <= 1e10;
+    for (int side = 0; side < 2; side++) {
+        const double all[] = {how->on[side],        how->volts[side],   how->up_amps[side],
+                              how->down_amps[side], how->up_ohms[side], how->down_ohms[side]};
+        for (size_t i = 0; i < sizeof all / sizeof *all; i++)
+            sane &= is_number(all[i]) && all[i] >= 0;
+        sane &= how->on[side] <= 1;
+    }
+    return sane;
+}
+
+bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half *how) {
+    int pair = pair_at(high);
+    if (!pin_named(c, high) || !pin_named(c, low))
+        return false;
+    if (!is_sane(how)) {
+        fail(c, "%s is told to switch with values that make no sense", nh_design.pin[high].name);
+        return false;
+    }
+    if (!c->averaged || pair < 0 || nh_design.pair[pair].pin[1] != low)
+        return false;
+    int element = nh_design.pair[pair].bridge;
+    const nh_element_def *e = &nh_design.element[element];
+    double both = how->on[0] + how->on[1];
+    bool still = how->on[0] == 0 || how->on[1] == 0;
+    if (how->hertz > 0 && (both > 1 + 1e-9 || (still && both > 0 && both < 1)))
+        return false;
+    catch_up(c, t);
+    if (c->failed || !part_of(c)[nh_design.pin[high].part].on)
+        return false;
+    nh_duo duo;
+    bool off = how->hertz == 0;
+    if (!off && !make_duo(c, e, t, how, &duo))
+        return false;
+    set_pair(c, pair, off ? &(nh_half){0} : how, t);
+    return true;
 }
 
 static const nh_element_def *motor_named(nh_circuit *c, int param) {
@@ -7418,14 +7624,10 @@ static double element_amps(const nh_circuit *c, nh_time t, int element) {
         return b->both ? amps : smaller(amps, 0);
     }
     case NH_BRIDGE: {
-        const nh_element_def *choke = e->choke < 0 ? 0 : &nh_design.element[e->choke];
-        double most = 0;
         /* Which way it flows is enough to begin with. */
-        for (int i = 0; choke && i < (choke->kind == NH_PMSM ? 3 : 2); i++)
-            if (choke->at[i] == e->at[1])
-                most = i && choke->kind != NH_PMSM ? -coil_amps(c, t, choke->coil) : coil_amps(c, t, choke->coil + i);
-        nh_tread at = {.amps = most, .zone = -1};
-        nh_twin p = nh_switch((const nh_leg *)card, v[0] - v[2], v[1] - v[2], &at);
+        nh_tread at = {.amps = choke_amps(c, t, e), .zone = -1};
+        nh_twin p = e->pair < 0 ? nh_switch((const nh_leg *)card, v[0] - v[2], v[1] - v[2], &at)
+                                : nh_pair((const nh_duo *)card, v[0] - v[2], v[1] - v[2], &at);
         return (p.high.g1 + p.low.g1) * (v[0] - v[2]) + (p.high.g2 + p.low.g2) * (v[1] - v[2]) + p.high.k + p.low.k;
     }
     case NH_OPAMP:
@@ -7479,6 +7681,31 @@ double nh_circuit_amps(const nh_circuit *c, nh_time t, int param) {
     double amps = element_amps(copy, t, element);
     free(copy);
     return amps;
+}
+
+bool nh_circuit_half_now(const nh_circuit *c, nh_time t, int high, nh_half_now *now) {
+    int pair = pair_at(high);
+    *now = (nh_half_now){0};
+    if (pair < 0 || pair_of(c)[pair].hertz == 0)
+        return false;
+    const nh_element_def *e = &nh_design.element[nh_design.pair[pair].bridge];
+    nh_circuit *copy = cluster_of(c)[e->cluster].stale && cluster_of(c)[e->cluster].at < t ? planned_copy(c) : 0;
+    const nh_circuit *from = copy ? copy : c;
+    const nh_pair_def *d = &nh_design.pair[pair];
+    const nh_half *how = &pair_of(c)[pair];
+    double amps = choke_amps(from, t, e), volts = 0;
+    if (how->on[0] > 0 && how->on[1] > 0)
+        volts = value_at(from, e->cluster, e->at[0], t) - value_at(from, e->cluster, e->at[2], t);
+    *now = (nh_half_now){.amps = amps, .source = -amps * ohms_of(c, d->shunt)};
+    for (int side = 0; side < 2; side++) {
+        const nh_fet *m = fet_of(c, d, side);
+        fet_farads has = farads_of_fet(c, d->fet[side], t);
+        now->drop[side] = (side ? -amps : amps) * channel_ohms(m, how->volts[side]);
+        if (volts > 0)
+            now->coulombs[side] = (has.gate + has.miller) * how->volts[side] + has.miller * volts;
+    }
+    free(copy);
+    return true;
 }
 
 /* ----------------------------------------------------------- measurements */

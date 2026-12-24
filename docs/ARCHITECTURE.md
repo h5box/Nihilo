@@ -187,6 +187,10 @@ arrives damaged. Which packet follows which, retries and time-outs are up to the
 A pulse train (`nh_pwm`) is told to those who hear it if all of them take it as a message, and
 otherwise makes edges on the wire.
 
+A gate driver that knows how its two transistors switch says so with `nh_half_bridge`, and the
+circuit takes their mean over a period instead of a dozen edges. It answers false where that would
+not be the same, and the driver makes the edges.
+
 ### Shafts
 
 What turns together is a net of `shaft` ports. `rt/shaft.c` adds up torques, moments of inertia,

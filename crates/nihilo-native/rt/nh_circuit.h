@@ -101,6 +101,11 @@ double nh_circuit_param_now(const nh_circuit *c, nh_time t, int param);
 /* Current through the element that this parameter belongs to, see nh_amps(). */
 double nh_circuit_amps(const nh_circuit *c, nh_time t, int param);
 
+/* See nh_half_bridge(). `high` and `low` are pins of the design. The answer to the second is
+ * false when that pair is switched by its gates. */
+bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half *how);
+bool nh_circuit_half_now(const nh_circuit *c, nh_time t, int high, nh_half_now *now);
+
 /* -------------------------------------------------------- measurements */
 
 typedef struct nh_net_stats {

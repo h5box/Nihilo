@@ -24,6 +24,7 @@ pub fn source(plan: &Plan) -> String {
     let strides = strides(plan, &solvers, &mut out);
     let mut t = Tables { plan, out, first: First::of(plan) };
     t.elements();
+    t.pairs();
     t.meters();
     t.gauges();
     t.ties();
@@ -159,8 +160,9 @@ impl Tables<'_, '_> {
         let (mut card, mut store, mut regulator, mut leg, mut motor, mut battery) = (0, 0, 0, 0, 0, 0);
         for (i, e) in p.elements.iter().enumerate() {
             let part = &p.design.parts[e.part];
-            let before = values(&part.elements[..e.index]).count();
-            let param = p.numbers.first_param(e.part) + before;
+            let before = values(&part.elements[..e.index.min(part.elements.len())]).count();
+            // A bridge that stands for two transistors has none.
+            let param = if e.pair.is_some() { p.numbers.param_count() } else { p.numbers.first_param(e.part) + before };
             let (mut at, mut slot, mut coil) = ([0; 6], -1, -1);
             let mut meters = [-1; 3];
             if let Some(k) = e.cluster {
@@ -185,7 +187,7 @@ impl Tables<'_, '_> {
                 meters = [number(amps), number(measured(MeterKind::Volts(e.part))), number(p.meter(k, MeterKind::Heat(e.part)))];
             }
             rows.push(format!(
-                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}}}",
+                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}, {}}}",
                 e.kind.name().to_uppercase(),
                 e.harness,
                 e.part,
@@ -193,6 +195,7 @@ impl Tables<'_, '_> {
                 join(&at),
                 number(e.choke),
                 number(e.mate),
+                number(e.pair.or_else(|| p.pairs.iter().position(|x| x.fets.contains(&i)))),
                 join(&meters)
             ));
             card += card_size(e.kind);
@@ -204,7 +207,7 @@ impl Tables<'_, '_> {
         }
         self.table("nh_element_def", "elements", &rows);
         let mut owner = vec![0; p.numbers.param_count()];
-        for (i, e) in p.elements.iter().enumerate() {
+        for (i, e) in p.elements.iter().enumerate().filter(|(_, e)| e.pair.is_none()) {
             let elements = &p.design.parts[e.part].elements;
             let first = p.numbers.first_param(e.part) + values(&elements[..e.index]).count();
             for owner in &mut owner[first..first + e.kind.params().len()] {
@@ -214,6 +217,23 @@ impl Tables<'_, '_> {
         self.numbers("param_element", &owner);
         let stores = (0..p.elements.len()).filter(|i| p.elements[*i].kind == ElementKind::Capacitor && p.elements[*i].cluster.is_some());
         self.numbers("stores", &stores.map(|i| i as i64).collect::<Vec<_>>());
+    }
+
+    fn pairs(&mut self) {
+        let p = self.plan;
+        let pin = |r| p.pins.iter().position(|q| q.r == r);
+        let rows = p.pairs.iter().map(|x| {
+            format!(
+                "{{{}, {{{}}}, {{{}}}, {{{}}}, {}}}",
+                x.bridge,
+                join(&x.fets),
+                join(&x.pins.map(|r| number(pin(r)))),
+                join(&x.resistors.map(number)),
+                number(x.shunt)
+            )
+        });
+        let rows: Vec<String> = rows.collect();
+        self.table("nh_pair_def", "pairs", &rows);
     }
 
     fn meters(&mut self) {
@@ -550,6 +570,7 @@ impl Tables<'_, '_> {
             ("params", p.numbers.param_count()),
             ("regulators", self.first.regulators),
             ("legs", self.first.legs),
+            ("pairs", p.pairs.len()),
             ("motors", self.first.motors),
             ("batteries", self.first.batteries),
             ("modals", p.clusters.iter().filter(|c| c.states > 0).count()),
@@ -558,6 +579,7 @@ impl Tables<'_, '_> {
         let tables = [
             ("cluster", "clusters"),
             ("element", "elements"),
+            ("pair", "pairs"),
             ("meter", "meters"),
             ("gauge", "gauges"),
             ("tie", "ties"),

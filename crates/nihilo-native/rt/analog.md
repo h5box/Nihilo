@@ -141,6 +141,26 @@ What the motor induces is left out of that. All of them are taken to have the sa
 Within a round the current goes no further than to the next bend of `vm(i)`, which falls
 everywhere. Without that two rounds can send each other from one side of a steep piece to the other.
 
+**pair** Two n-channel transistors whose driver says how they switch (`nh_half_bridge()`) become such
+a bridge as well, whose switches, edges and diodes are those of the transistors. The gates stay low
+and the capacitances at the middle are left out of the circuit; what they do is part of the edges.
+For each edge, with `I` the current at that edge out of the ripple (`i - r` or `i + r`), positive if
+the diode of the other one has to give it back, and the gates driven with `gives` and `takes`:
+
+```
+begins, ends   gate from its driver's voltage to vto, or from the top to vto
+I > 0          takes over in   t1 = (cgs + cgd) · sqrt(2 I / kp') / gives,   falls in t2 = cgd · x / gives
+               heat            x · I · (t1/3 + t2/2 + t3) + C · x² / 2       t3: the current that moves C
+               the diode       conducts for gap + begins + t1 - ends
+I < 0          fades in t1 with `takes`, then the coil moves the middle by itself: in C · x / |I|, or as
+               fast as the gate lets it, cgd · x / takes; what is left of the way is hard
+```
+
+`C` is cds + cgd of both, `kp'` contains lambda. The middle has the voltage of the share of the
+period for which it is high, less what the channels, the shunt and the diodes take. New shares
+count at once. The circuit then takes two damped steps of a hundredth of a period, unless something else
+in it is still on its way: whatever is over sooner is no part of a mean.
+
 **pmsm** From each terminal to a star point without a connection:
 
 ```
