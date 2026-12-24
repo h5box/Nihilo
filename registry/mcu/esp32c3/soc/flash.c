@@ -69,8 +69,9 @@ static void flash_changes(nh_part *p, chip *c, bool done) {
 }
 
 static void flash_due(nh_part *p, chip *c) {
-    /* Whoever wants something of the flash in between gets nonsense. */
-    if (nh_flash_waited(p))
+    /* Whoever wants something of the flash in between gets nonsense. The runtime makes the core wait then and
+     * clears the time. */
+    if (!c->cpu.flash_until)
         nh_fault(
             p,
             "the core reads the flash while that erases or programs; such code has to run in RAM, without interrupts");

@@ -3,6 +3,7 @@
 #include "board.h"
 #include "hal.h"
 #include "hal_store.h"
+#include "hal_timer.h"
 
 #define OPTIONS0 (*(volatile uint32_t *)0x60008000) /* RTC_CNTL_OPTIONS0_REG */
 
@@ -57,8 +58,16 @@ static void calls(void) {
 /* A block of one value: a mixture of two would show. */
 #define BLOCK 300u
 
+/* In flash, as it does not say HAL_IN_RAM: must not come while that is busy. */
+static volatile uint32_t beats;
+static void beat(void *context) {
+    (void)context;
+    beats++;
+}
+
 int main(void) {
     hal_uart_init(BOARD_SERIAL, 115200);
+    hal_every(1000, beat, 0);
     if (hal_reset_reason() == HAL_RESET_SOFTWARE) {
         judge("after a reset", hal_store_read(back, HAL_STORE_BYTES) == 0 && back[9] == (uint8_t)(4 + 9 * 7));
         ticks = hal_millis();
@@ -68,7 +77,7 @@ int main(void) {
         judge("time", hal_millis() - ticks < HAL_STORE_MS);
     } else if (hal_store_read(block, BLOCK) != 0) {
         calls();
-        hal_delay_us(1000);   /* until the line is sent */
+        hal_delay_us(2000);   /* until the line is sent */
         OPTIONS0 |= 1u << 31; /* SW_SYS_RST */
         for (;;) {
         }
@@ -86,5 +95,6 @@ int main(void) {
             block[i] = (uint8_t)found;
         if (hal_store_write(block, BLOCK) != 0)
             say("not taken\r\n");
+        hal_delay_us(5000); /* a time in which the new block has to be found */
     }
 }

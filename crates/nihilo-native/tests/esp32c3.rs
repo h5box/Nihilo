@@ -164,13 +164,13 @@ fn no_block_is_lost(said: &str) -> [u32; 2] {
     found
 }
 
-/// Cut while it erases, which takes 70 ms, and in each of the five steps of programming behind it, of the first and
-/// of the second write after a start.
+/// Cut while it erases, which takes 70 ms, and all through the 10 ms with the five steps of programming and the rest
+/// behind them, of the first and of the second write after a start. How long a start takes varies by some ms.
 #[test]
 fn keeps_settings_when_the_supply_fails() {
     let (mut cuts, mut now) = (String::new(), 1000.0);
-    let first = [40.0, 81.3, 82.1, 82.9, 83.7, 84.5, 85.3, 86.1];
-    let times: Vec<f64> = first.into_iter().chain(first.map(|t| t + 74.6)).collect();
+    let ends = |from: f64| (0..12).map(move |i| from + 0.9 * f64::from(i));
+    let times: Vec<f64> = [40.0, 90.0].into_iter().chain(ends(98.0)).chain([140.0]).chain(ends(179.0)).collect();
     for lasts in &times {
         now += lasts;
         cuts += &format!("    at {now:.1}ms pulse source.volts 0V for 10ms\n");
@@ -181,7 +181,7 @@ fn keeps_settings_when_the_supply_fails() {
     settings_are_kept(&said);
     let found = no_block_is_lost(&said);
     assert_eq!((found[0] + found[1]) as usize, times.len(), "{said}\n{log:#?}");
-    assert!(found[0] > 2 && found[1] > 2, "{found:?} {said}");
+    assert!(found[0] > 5 && found[1] > 5, "{found:?} {said}");
 }
 
 #[test]

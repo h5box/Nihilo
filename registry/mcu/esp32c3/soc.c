@@ -33,23 +33,6 @@ static void unit_values(chip *c, int n);
 static void watchdogs_silence(chip *c);
 
 /* Later parts use the names of register bits that earlier ones define. */
-/*SHIM*/ static void nh_flash_load(nh_part *p, uint32_t a, void *to, uint32_t n) {
-    memcpy(to, nh_firmware_of(p)->flash + (a - FLASH_CODE), n);
-}
-static void nh_flash_store(nh_part *p, uint32_t a, const void *to, uint32_t n) {
-    (void)p;
-    (void)a;
-    (void)to;
-    (void)n;
-}
-static void nh_flash_waits(nh_part *p, nh_time t) {
-    (void)p;
-    (void)t;
-}
-static bool nh_flash_waited(nh_part *p) {
-    (void)p;
-    return false;
-} /*SHIM*/
 /* clang-format off */
 #include "soc/core.c"
 #include "soc/usb.c"
@@ -489,8 +472,10 @@ static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
         return assemble(from, bytes);
     uint32_t at = addr >> 24 == FLASH_CODE >> 24 ? addr - FLASH_CODE : addr - FLASH_DATA;
     if (at <= (uint32_t)(FLASH_BYTES - bytes)) {
-        const nh_firmware *f = nh_firmware_of(p);
-        return f ? assemble(f->flash + at, bytes) : ~0u >> (32 - 8 * bytes);
+        uint8_t there[4] = {0xff, 0xff, 0xff, 0xff};
+        if (nh_firmware_of(p))
+            nh_flash_load(p, FLASH_CODE + at, there, (uint32_t)bytes);
+        return assemble(there, bytes);
     }
     nowhere(p, c, addr, 5);
     return 0;

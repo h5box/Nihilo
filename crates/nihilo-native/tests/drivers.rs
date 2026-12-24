@@ -226,8 +226,6 @@ fn every_function_has_a_case() {
         "hal_motor_init",
         "hal_motor_on",
         "hal_motor_tripped",
-        "hal_store_read",
-        "hal_store_write",
         "hal_usb_connected",
         "hal_usb_get",
         "hal_usb_init",
