@@ -208,7 +208,7 @@ maximum. `Touch` finds links that stand in each other, by the distance between s
 joint can turn before something touches.
 
 A joint whose circuit and firmware are not computed is an `nh_reduced` (`rt/nh_reduced.h`): stiffness, damping, delay,
-a target of limited rate, a lag, the limit of the board, the line from the torque at rest to the speed without load, one
+a target of limited rate and acceleration, a lag, the limit of the board, the line from the torque at rest to the speed without load, one
 heat store. `Reduced::fit` finds the values from runs of the whole joint, first at 1500 places all over what is possible, then
 downhill from the best four, and leaves out every limit that the runs do not need. `Reduced::apart` lets it move by itself
 under everything that acted in a run and says how far the angles are apart; that number belongs beside every result
@@ -223,7 +223,7 @@ agree to 8e-16 of the largest, of 24 random trees with several joints per body, 
 seconds of the SO-101 with friction, servos and stops stay within 0.09 degrees. Robots that
 we write accelerate in MuJoCo like the originals (5e-11 as MJCF, 6e-9 as URDF), and an arm with play in its elbow
 stays within 0.05 degrees of the engine for a second. A bus servo whose winding, bridge and loop are computed step by step
-gives its values back within 1 % of the formulas, and the reduced one stays within 0.04 degrees of it at steps of 0.5 ms, within
+gives its values back within 1 % of the formulas (2 % if its target also has a limited acceleration), and the reduced one stays within 0.04 degrees of it at steps of 0.5 ms, within
 0.1 degrees at 1 ms with an encoder of 4096 steps. Distances between 795 pairs of
 solids agree to 2e-10 m, the links that touch in 400 poses of the SO-101 are the same, holding torques agree to
 1e-14 N m, and 20 000 random poses never ask for more than the hardest one. A brick of 1 kg stays on a slope up to the angle
