@@ -7,7 +7,7 @@ use super::set::Set;
 use crate::geometry::distance;
 use crate::lands::Land;
 use nihilo_geom::{Point, Rect};
-use nihilo_ir::{Layer, sin_cos_deg};
+use nihilo_ir::{Face, sin_cos_deg};
 use std::collections::BTreeSet;
 
 /// Pads of a part are not further from its place than this.
@@ -112,7 +112,7 @@ impl Around {
         let (spot, l) = (finder.spots[i], &finder.list[i]);
         let at = spot.at?;
         let land = |l: &usize| &finder.field.lands[*l];
-        let side = l.side.unwrap_or(Layer::Top);
+        let side = l.side.unwrap_or(Face::Top);
         let possible = |l: &usize| finder.owner[*l].is_none() && (land(l).hole.is_some() || land(l).layer == side);
         let mut lands: Vec<usize> = finder.field.near(at, REACH_MM).into_iter().filter(possible).collect();
         lands.sort_by(|a, b| distance(land(a).at, at).total_cmp(&distance(land(b).at, at)));
@@ -429,7 +429,7 @@ fn apart(points: &[Point], Distances { pitch, rows }: Distances) -> Vec<Apart> {
 /// Pads that are closest to the place of another part on the list which has none yet.
 fn of_others(finder: &Finder, i: usize, lands: &[usize]) -> Set {
     let Some(own) = finder.spots[i].at else { return Set::default() };
-    let side = finder.list[i].side.unwrap_or(Layer::Top);
+    let side = finder.list[i].side.unwrap_or(Face::Top);
     let settled: BTreeSet<usize> = finder.parts.iter().filter_map(|p| p.listed).collect();
     let open = |k: usize| k != i && !settled.contains(&k) && finder.list[k].side.is_none_or(|s| s == side);
     let mut out = Set::default();

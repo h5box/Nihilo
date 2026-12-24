@@ -143,7 +143,7 @@ struct Model<'a> {
     lattice: Lattice,
     laminate: Sheet,
     layers: usize,
-    /// By [`Layer::index`].
+    /// By [`Face::index`].
     copper: [Sheet; 2],
     nodes: usize,
     parts: Vec<PartNode>,
@@ -161,7 +161,8 @@ impl<'a> Model<'a> {
         let holes: Vec<Polygon> = copper::holes(d, l).iter().filter(|h| !h.plated).map(|h| polygon(&h.shape)).collect();
         let board = subtract(&[polygon(&place::outline(&d.board, 0.0))], &holes);
         let lattice = Lattice::over(Rect { min: (0.0, 0.0), max: (d.board.width_mm, d.board.height_mm) }, cell);
-        let copper = Layer::ALL.map(|layer| {
+        let copper = Face::ALL.map(|face| {
+            let layer = d.board.copper(face);
             let own: Vec<Polygon> = copper::pieces(d, l, layer).iter().map(|p| polygon(&p.shape)).collect();
             let poured: Vec<Polygon> = l.pours.iter().filter(|p| p.layer == layer).flat_map(|p| p.polygons.clone()).collect();
             Sheet::cut(&intersect(&union(&own, &poured), &board), &lattice)
@@ -181,12 +182,12 @@ impl<'a> Model<'a> {
             exchanges: Vec::new(),
             rise: Vec::new(),
         };
-        m.nodes = m.copper_node(Layer::Top, m.copper[0].pieces.len());
+        m.nodes = m.copper_node(Face::Top, m.copper[0].pieces.len());
         m.add_board();
         m.enclose();
         let covers = m.add_parts(watts);
         let body = Cuboid::new(d.board.width_mm * 1e-3, d.board.height_mm * 1e-3, d.board.thickness_mm * 1e-3);
-        Layer::ALL.into_iter().for_each(|side| m.add_surface(side, &covers[side.index()], body));
+        Face::ALL.into_iter().for_each(|side| m.add_surface(side, &covers[side.index()], body));
         m.add_rim(body);
         m
     }
@@ -196,17 +197,17 @@ impl<'a> Model<'a> {
         plane * self.laminate.pieces.len() + piece
     }
 
-    fn copper_node(&self, side: Layer, piece: usize) -> usize {
+    fn copper_node(&self, side: Face, piece: usize) -> usize {
         let below = self.laminate_node(self.layers + 1, 0);
         match side {
-            Layer::Bottom => below + piece,
-            Layer::Top => below + self.copper[1].pieces.len() + piece,
+            Face::Bottom => below + piece,
+            Face::Top => below + self.copper[1].pieces.len() + piece,
         }
     }
 
     /// The plane of laminate below the copper of a side.
-    fn face(&self, side: Layer) -> usize {
-        if side == Layer::Top { self.layers } else { 0 }
+    fn face(&self, side: Face) -> usize {
+        if side == Face::Top { self.layers } else { 0 }
     }
 
     /// Metres of laminate per layer.
@@ -267,7 +268,7 @@ impl<'a> Model<'a> {
                 links.push((self.laminate_node(plane - 1, p), node(p), LAMINATE_ACROSS * piece.area * SQUARE_MM / slice));
             }
         }
-        for side in Layer::ALL {
+        for side in Face::ALL {
             let sheet = &self.copper[side.index()];
             for j in &sheet.joints {
                 let conductance = COPPER * self.d.board.copper_um * 1e-6 * j.open / cell;
@@ -283,7 +284,7 @@ impl<'a> Model<'a> {
             }
         }
         for hole in copper::holes(self.d, self.l).iter().filter(|h| h.plated) {
-            let ends = Layer::ALL.map(|side| Some(self.copper_node(side, self.copper[side.index()].piece_at(middle(&hole.shape))?)));
+            let ends = Face::ALL.map(|side| Some(self.copper_node(side, self.copper[side.index()].piece_at(middle(&hole.shape))?)));
             if let [Some(top), Some(bottom)] = ends {
                 let area = |s: &Shape| nihilo_geom::area(&[s.polygon(TOLERANCE_MM / 10.0).into()]);
                 let (hollow, whole) = (area(&hole.shape), area(&hole.shape.grown(PLATING_MM)));
@@ -314,10 +315,10 @@ impl<'a> Model<'a> {
     }
 
     /// What a surface that looks into the air gives off.
-    fn give_off(&mut self, side: Layer, from: usize, area: f64, body: Cuboid) {
+    fn give_off(&mut self, side: Face, from: usize, area: f64, body: Cuboid) {
         match self.inside {
             None => self.exchanges.push(Exchange { from, to: None, area, law: Law::Open(body) }),
-            Some(inside) if side == Layer::Top => {
+            Some(inside) if side == Face::Top => {
                 self.exchanges.push(Exchange { from, to: Some(inside.air), area, law: Law::Film });
                 self.exchanges.push(Exchange { from, to: Some(inside.inner), area, law: Law::Glow });
             }
@@ -350,14 +351,14 @@ impl<'a> Model<'a> {
                 let area = (w * h + 2.0 * (w + h) * tall).max(1.0) * SQUARE_MM;
                 let shape = Cuboid::new(w.max(0.5) * 1e-3, h.max(0.5) * 1e-3, tall.max(0.5) * 1e-3);
                 // Nothing else would take the heat of a part without pads.
-                self.give_off(if lands.is_empty() { Layer::Top } else { at.layer }, node, area, shape);
+                self.give_off(if lands.is_empty() { Face::Top } else { at.face }, node, area, shape);
             }
             if raised {
                 let (x, y) = (body.offset_mm.0, body.offset_mm.1);
                 let shadow = place::rect(at, &RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 });
                 for (cell, area) in self.lattice.overlaps(&shadow.polygon(TOLERANCE_MM)) {
                     let share = (area.0 / (self.lattice.cell * self.lattice.cell)).min(1.0);
-                    covers[at.layer.index()][cell].get_or_insert(Cover { share, body: node, gap: gap * 1e-3 });
+                    covers[at.face.index()][cell].get_or_insert(Cover { share, body: node, gap: gap * 1e-3 });
                 }
             }
             let watts = watts.get(at.part).copied().filter(|w| w.is_finite()).unwrap_or(0.0);
@@ -371,7 +372,7 @@ impl<'a> Model<'a> {
         let mut lands: Vec<(usize, f64)> = Vec::new();
         for pad in &self.d.footprint(at.part).pads {
             let ring = place::pad(at, pad).polygon(TOLERANCE_MM);
-            for side in at.pad_layers(pad) {
+            for side in at.pad_faces(pad) {
                 for (_, (area, middle)) in self.lattice.overlaps(&ring) {
                     if let Some(piece) = self.copper[side.index()].piece_at(middle) {
                         lands.push((self.copper_node(*side, piece), area));
@@ -386,7 +387,7 @@ impl<'a> Model<'a> {
 
     /// Temperature nodes on the face of a side with their cells and square
     /// millimetres: copper, and the laminate that it leaves bare.
-    fn surface(&self, side: Layer) -> Vec<(usize, usize, f64)> {
+    fn surface(&self, side: Face) -> Vec<(usize, usize, f64)> {
         let mut bare: Vec<f64> = self.laminate.pieces.iter().map(|p| p.area).collect();
         let mut out = Vec::new();
         for (c, piece) in self.copper[side.index()].pieces.iter().enumerate() {
@@ -399,13 +400,13 @@ impl<'a> Model<'a> {
         out
     }
 
-    fn add_surface(&mut self, side: Layer, covers: &[Option<Cover>], board: Cuboid) {
+    fn add_surface(&mut self, side: Face, covers: &[Option<Cover>], board: Cuboid) {
         for (cell, from, area) in self.surface(side) {
             let area = area * SQUARE_MM;
             let mut free = 1.0;
             if let Some(cover) = covers[cell] {
                 free -= cover.share;
-                let (from, to) = if side == Layer::Top { (from, cover.body) } else { (cover.body, from) };
+                let (from, to) = if side == Face::Top { (from, cover.body) } else { (cover.body, from) };
                 self.exchanges.push(Exchange { from, to: Some(to), area: area * cover.share, law: Law::Gap(cover.gap) });
             }
             if free > 0.0 {
@@ -443,7 +444,7 @@ impl<'a> Model<'a> {
     /// The air between board and lid as one layer, each surface with its half.
     fn film(&self) -> f64 {
         let Some(inside) = self.inside else { return 0.0 };
-        let top = self.face(Layer::Top);
+        let top = self.face(Face::Top);
         let mean = self
             .laminate
             .pieces
@@ -498,7 +499,7 @@ impl<'a> Model<'a> {
         let (columns, rows) = (self.lattice.columns.div_ceil(2), self.lattice.rows.div_ceil(2));
         let mut board_c = vec![inside_c as f32; columns * rows];
         let mut hottest = vec![f64::NEG_INFINITY; columns * rows];
-        for side in Layer::ALL {
+        for side in Face::ALL {
             for (at, mean) in self.means(side, columns, rows).into_iter().enumerate() {
                 if let Some(mean) = mean.filter(|m| *m > hottest[at]) {
                     hottest[at] = mean;
@@ -523,7 +524,7 @@ impl<'a> Model<'a> {
 
     /// Mean rise of one side per cell of the report, which has two by two of ours;
     /// none where there is no board.
-    fn means(&self, side: Layer, columns: usize, rows: usize) -> Vec<Option<f64>> {
+    fn means(&self, side: Face, columns: usize, rows: usize) -> Vec<Option<f64>> {
         let mut sums = vec![(0.0, 0.0); columns * rows];
         for (cell, node, area) in self.surface(side) {
             let (column, row) = (cell % self.lattice.columns, cell / self.lattice.columns);
@@ -561,9 +562,9 @@ mod tests {
         (d.board.width_mm, d.board.height_mm, d.board.corner_mm) = (size.0, size.1, corner);
         let mut l = Layout::default();
         put(&d, &mut l, &[("a", at.0, at.1, 0.0), ("b", at.0, at.1, 0.0)]);
-        l.placements.iter_mut().find(|p| p.part == part(&d, "b")).unwrap().layer = Layer::Bottom;
+        l.placements.iter_mut().find(|p| p.part == part(&d, "b")).unwrap().face = Face::Bottom;
         let whole = vec![rectangle(0.0, 0.0, size.0, size.1)];
-        l.pours = Layer::ALL.map(|layer| Pour { net: 0, layer, polygons: whole.clone() }).to_vec();
+        l.pours = Face::ALL.map(|layer| Pour { net: 0, layer: d.board.copper(layer), polygons: whole.clone() }).to_vec();
         (d, l)
     }
 
@@ -574,7 +575,7 @@ mod tests {
         m.exchanges.iter_mut().for_each(|e| e.law = Law::Even(EVEN));
         assert!(m.settle() < 1e-3);
         let (columns, rows) = (m.lattice.columns.div_ceil(2), m.lattice.rows.div_ceil(2));
-        (m.means(Layer::Top, columns, rows).into_iter().map(|t| t.unwrap_or(f64::NAN)).collect(), columns)
+        (m.means(Face::Top, columns, rows).into_iter().map(|t| t.unwrap_or(f64::NAN)).collect(), columns)
     }
 
     /// 1 W into the first millimetre of a strip: a fin.

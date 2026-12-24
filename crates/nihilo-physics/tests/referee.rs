@@ -99,14 +99,14 @@ fn board(seed: u64) -> Board {
 
     let mut l = Layout::default();
     add_supply(&d, &mut l, &mut r, users);
-    let supply = Layer::ALL.map(|layer| {
-        let mut own = copper::of_net(&d, &l, layer, net(&d, "V"));
+    let supply = Face::ALL.map(|layer| {
+        let mut own = copper::of_net(&d, &l, Copper(layer as u8), net(&d, "V"));
         own.extend((0..r.pick(2)).map(|_| area(&mut r, size)));
         solid(&union(&own, &[]))
     });
     add_ground(&d, &mut l, &mut r, &supply);
-    for (layer, polygons) in Layer::ALL.into_iter().zip(supply) {
-        l.pours.push(Pour { net: net(&d, "V"), layer, polygons });
+    for (layer, polygons) in Face::ALL.into_iter().zip(supply) {
+        l.pours.push(Pour { net: net(&d, "V"), layer: Copper(layer as u8), polygons });
     }
 
     let mut watts = vec![0.0; d.parts.len()];
@@ -136,16 +136,17 @@ fn add_supply(d: &Design, l: &mut Layout, r: &mut Random, users: usize) {
     for pair in spots.windows(2) {
         let (from, to) = (pair[0], pair[1]);
         let width_mm = r.range(GAP_MM, 1.6);
-        let mut track = |layer: Layer, from: (f64, f64), to: (f64, f64)| l.tracks.push(Track { net: v, layer, width_mm, from, to });
+        let mut track =
+            |layer: Face, from: (f64, f64), to: (f64, f64)| l.tracks.push(Track { net: v, layer: Copper(layer as u8), width_mm, from, to });
         if r.chance(0.5) {
-            track(Layer::Top, from, to);
+            track(Face::Top, from, to);
             continue;
         }
         let at = |t: f64| (from.0 + t * (to.0 - from.0), from.1 + t * (to.1 - from.1));
         let (a, b) = (at(0.2), at(0.8));
-        track(Layer::Top, from, a);
-        track(Layer::Bottom, a, b);
-        track(Layer::Top, b, to);
+        track(Face::Top, from, a);
+        track(Face::Bottom, a, b);
+        track(Face::Top, b, to);
         l.vias.extend([a, b].map(|(x_mm, y_mm)| Via { net: v, x_mm, y_mm, drill_mm: 0.3, diameter_mm: 0.6 }));
     }
 }
@@ -153,7 +154,7 @@ fn add_supply(d: &Design, l: &mut Layout, r: &mut Random, users: usize) {
 /// A land, a module, vias and areas wherever the supply leaves room.
 fn add_ground(d: &Design, l: &mut Layout, r: &mut Random, supply: &[Vec<Polygon>; 2]) {
     let (gnd, width, height) = (net(d, "GND"), d.board.width_mm, d.board.height_mm);
-    let free = |s: &Shape, on: &[Layer]| on.iter().all(|layer| distance(&supply[layer.index()], s) > GAP_MM);
+    let free = |s: &Shape, on: &[Face]| on.iter().all(|layer| distance(&supply[layer.index()], s) > GAP_MM);
     for name in ["g", "m"] {
         for _ in 0..30 {
             let edge = if name == "m" { (3.8, 2.8) } else { (1.6, 1.6) };
@@ -162,14 +163,14 @@ fn add_ground(d: &Design, l: &mut Layout, r: &mut Random, supply: &[Vec<Polygon>
                 x_mm: r.range(edge.0, width - edge.0),
                 y_mm: r.range(edge.1, height - edge.1),
                 rot_deg: 0.0,
-                layer: Layer::Top,
+                face: Face::Top,
             };
             let clear = |other: &Placement, own: &Shape| {
                 d.footprint(other.part).pads.iter().all(|pad| place::pad(other, pad).distance(own) > GAP_MM)
             };
             let fits = |pad: &Pad| {
                 let shape = place::pad(&at, pad);
-                free(&shape, at.pad_layers(pad)) && l.placements.iter().all(|other| clear(other, &shape))
+                free(&shape, at.pad_faces(pad)) && l.placements.iter().all(|other| clear(other, &shape))
             };
             if d.footprint(at.part).pads.iter().all(fits) {
                 l.placements.push(at);
@@ -182,19 +183,19 @@ fn add_ground(d: &Design, l: &mut Layout, r: &mut Random, supply: &[Vec<Polygon>
         let (x_mm, y_mm) = (r.range(1.0, width - 1.0), r.range(1.0, height - 1.0));
         let via = Shape::disc((x_mm, y_mm), 0.6);
         let foreign = |p: &copper::Piece| p.net != Some(gnd) && p.shape.distance(&via) < GAP_MM;
-        if free(&via, &Layer::ALL) && !Layer::ALL.iter().any(|layer| copper::pieces(d, l, *layer).iter().any(foreign)) {
+        if free(&via, &Face::ALL) && !Face::ALL.iter().any(|layer| copper::pieces(d, l, d.board.copper(*layer)).iter().any(foreign)) {
             l.vias.push(Via { net: gnd, x_mm, y_mm, drill_mm: 0.3, diameter_mm: 0.6 });
         }
     }
-    for layer in Layer::ALL {
+    for layer in Face::ALL {
         let polygon = |p: &copper::Piece| Polygon::from(p.shape.polygon(TOLERANCE_MM));
-        let (own, foreign): (Vec<_>, Vec<_>) = copper::pieces(d, l, layer).into_iter().partition(|p| p.net == Some(gnd));
+        let (own, foreign): (Vec<_>, Vec<_>) = copper::pieces(d, l, Copper(layer as u8)).into_iter().partition(|p| p.net == Some(gnd));
         let foreign = union(&supply[layer.index()], &foreign.iter().map(polygon).collect::<Vec<_>>());
         let keep = grow(&foreign, GAP_MM);
         let areas: Vec<Polygon> = (0..r.pick(3)).map(|_| area(r, (width, height))).collect();
         let areas = wide(&subtract(&union(&areas, &[]), &keep));
         let ground = subtract(&solid(&union(&areas, &own.iter().map(polygon).collect::<Vec<_>>())), &keep);
-        l.pours.push(Pour { net: gnd, layer, polygons: ground });
+        l.pours.push(Pour { net: gnd, layer: Copper(layer as u8), polygons: ground });
     }
 }
 
@@ -218,12 +219,12 @@ fn resistance(d: &Design, part: PartId) -> f64 {
 /// The board as plain geometry.
 fn plain(b: &Board, ambient: f64) -> Value {
     let (d, l) = (&b.d, &b.l);
-    let all_nets = |layer: Layer| {
-        let own: Vec<Polygon> = copper::pieces(d, l, layer).iter().map(|p| p.shape.polygon(TOLERANCE_MM).into()).collect();
-        let poured: Vec<Polygon> = l.pours.iter().filter(|p| p.layer == layer).flat_map(|p| p.polygons.clone()).collect();
+    let all_nets = |layer: Face| {
+        let own: Vec<Polygon> = copper::pieces(d, l, Copper(layer as u8)).iter().map(|p| p.shape.polygon(TOLERANCE_MM).into()).collect();
+        let poured: Vec<Polygon> = l.pours.iter().filter(|p| p.layer == Copper(layer as u8)).flat_map(|p| p.polygons.clone()).collect();
         union(&own, &poured)
     };
-    let copper_of = Layer::ALL.map(all_nets);
+    let copper_of = Face::ALL.map(all_nets);
     let holes = copper::holes(d, l);
     let round = |h: &copper::Hole| {
         let b = h.shape.bounds();
@@ -234,7 +235,7 @@ fn plain(b: &Board, ambient: f64) -> Value {
         for pad in &d.footprint(at.part).pads {
             if only.is_none_or(|pin| d.pad_pin(at.part, pad) == Some(PinRef { part: at.part, pin })) {
                 let ring = place::pad(at, pad).polygon(TOLERANCE_MM);
-                out.extend(at.pad_layers(pad).iter().map(|side| json!({ "side": side.index(), "ring": ring })));
+                out.extend(at.pad_faces(pad).iter().map(|side| json!({ "side": side.index(), "ring": ring })));
             }
         }
         out
@@ -246,7 +247,7 @@ fn plain(b: &Board, ambient: f64) -> Value {
         let raised = gap >= 0.5 && drills > 0.0;
         let shadow = place::rect(at, &RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 });
         json!({
-            "watts": b.watts[at.part], "side": at.layer.index(), "size": [w, h, tall], "gap": gap, "raised": raised,
+            "watts": b.watts[at.part], "side": at.face.index(), "size": [w, h, tall], "gap": gap, "raised": raised,
             "shadow": shadow.polygon(TOLERANCE_MM), "pads": pads(at, None),
             "resistance": if raised { gap * 1e-3 / (110.0 * 0.5 * drills * 1e-6) } else { resistance(d, at.part) },
         })
@@ -258,7 +259,7 @@ fn plain(b: &Board, ambient: f64) -> Value {
         let pins: Vec<Value> =
             b.amps.iter().map(|(r, a)| json!({ "amps": a, "pads": pads(l.placement(r.part).unwrap(), Some(r.pin)) })).collect();
         let own: Vec<Value> = holes.iter().filter(|h| h.plated && h.net == Some(net)).map(round).collect();
-        let copper_of = Layer::ALL.map(|layer| copper::of_net(d, l, layer, net));
+        let copper_of = Face::ALL.map(|layer| copper::of_net(d, l, Copper(layer as u8), net));
         json!({ "copper": copper_of.each_ref().map(|c| outlines(c)), "pins": pins, "holes": own })
     };
     let drilled: Vec<Ring> = holes.iter().filter(|h| !h.plated).map(|h| h.shape.polygon(TOLERANCE_MM)).collect();

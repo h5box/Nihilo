@@ -2,7 +2,7 @@
 
 use nihilo_geom::place::{Clash, Footing, at_edge, clashes, fixed, misses, needs};
 use nihilo_geom::{copper, plug, surface};
-use nihilo_ir::{Design, EnclosureSpec, Layer, Layout, PIN1_DOT_MM, PartId, Placement, Side};
+use nihilo_ir::{Design, EnclosureSpec, Face, Layout, PIN1_DOT_MM, PartId, Placement, Side};
 use nihilo_lang::{Project, compile};
 
 const PARTS: &str = "
@@ -41,7 +41,7 @@ fn device(board: &str) -> Design {
 
 fn put(d: &Design, path: &str, x_mm: f64, y_mm: f64, rot_deg: f64) -> Placement {
     let part = d.part_by_path(path).unwrap_or_else(|| panic!("no {path}"));
-    Placement { part, x_mm, y_mm, rot_deg, layer: Layer::Top }
+    Placement { part, x_mm, y_mm, rot_deg, face: Face::Top }
 }
 
 fn at(p: Placement) -> (f64, f64, f64) {
@@ -76,7 +76,7 @@ fn parts_at_an_edge() {
 fn a_part_below_faces_out_as_well() {
     let d = device("place j edge left at 19mm; place j bottom");
     let j = fixed(&d, d.part_by_path("j").unwrap()).unwrap();
-    assert_eq!(j.layer, Layer::Bottom);
+    assert_eq!(j.face, Face::Bottom);
     // Its mouth looks towards negative y of the footprint.
     let mouth = j.apply((0.0, -3.675));
     assert!(mouth.0 < 0.0 && (mouth.1 - 19.0).abs() < 1e-9, "{mouth:?}");
@@ -97,7 +97,7 @@ fn what_stands_in_the_way() {
     assert_eq!(pair(oled, put(&d, "buzzer.bz", 25.0, 20.0, 0.0)), Some(Clash::Body));
     assert_eq!(pair(oled, put(&d, "led", 25.0, 20.0, 0.0)), Some(Clash::Covered));
     // Its plated holes also need the other side, where the glass does not matter.
-    let below = |path: &str, y| Placement { layer: Layer::Bottom, ..put(&d, path, 25.0, y, 0.0) };
+    let below = |path: &str, y| Placement { face: Face::Bottom, ..put(&d, path, 25.0, y, 0.0) };
     assert_eq!(pair(oled, below("buzzer.bz", 20.0)), None);
     assert_eq!(pair(oled, below("buzzer.bz", 36.0)), Some(Clash::Floor));
     // Courtyards may touch.
@@ -109,7 +109,7 @@ fn what_stands_in_the_way() {
     let alone = |p: Placement| Footing::new(&d, &p).clash_with_board(&d);
     assert_eq!(alone(put(&d, "c", 20.0, 20.0, 45.0)), None);
     assert_eq!(alone(put(&d, "c", 6.0, 3.5, 0.0)), Some(Clash::Screw));
-    assert_eq!(alone(Placement { layer: Layer::Bottom, ..put(&d, "c", 6.0, 3.5, 0.0) }), Some(Clash::Screw));
+    assert_eq!(alone(Placement { face: Face::Bottom, ..put(&d, "c", 6.0, 3.5, 0.0) }), Some(Clash::Screw));
     assert_eq!(alone(put(&d, "c", 1.0, 20.0, 0.0)), Some(Clash::Outline));
     // The socket may reach out, its solder joints may not.
     assert_eq!(alone(put(&d, "j", 25.0, 3.185, 0.0)), None);
@@ -186,8 +186,8 @@ fn the_dot_moves_away_from_larger_openings() {
         for &part in &parts {
             let (dot, was) = (surface::pin1_dot(&d, part).unwrap(), d.footprint(part).pin1_mark.unwrap());
             let l =
-                Layout { placements: vec![Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, layer: Layer::Top }], ..Layout::default() };
-            let own = surface::openings(&d, &l, Layer::Top).into_iter().filter(|o| matches!(o.origin, copper::Origin::Pad(..)));
+                Layout { placements: vec![Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, face: Face::Top }], ..Layout::default() };
+            let own = surface::openings(&d, &l, Face::Top).into_iter().filter(|o| matches!(o.origin, copper::Origin::Pad(..)));
             let gap = own.map(|o| o.shape.distance_to(dot)).fold(f64::INFINITY, f64::min) - PIN1_DOT_MM / 2.0;
             assert!(gap > surface::INK_GAP_MM - 1e-5, "{} with {margin}: {gap}", d.parts[part].path);
             assert!((dot.0 - was.0).hypot(dot.1 - was.1) <= margin * 1.5 + 1e-5, "{}", d.parts[part].path);
@@ -227,7 +227,7 @@ fn hints_are_measured() {
     let i = layout.placements.iter().position(|p| p.part == part("link")).unwrap();
     layout.placements[i] = at_edge(&d, part("link"), Side::Right, 7.0);
     let i = layout.placements.iter().position(|p| p.part == part("sw")).unwrap();
-    layout.placements[i].layer = Layer::Bottom;
+    layout.placements[i].face = Face::Bottom;
     for path in ["led", "link", "sw", "buzzer.bz", "c"] {
         assert_eq!(missed(&layout, path), 0.0, "{path}");
     }
@@ -296,7 +296,7 @@ fn nothing_stands_where_a_plug_passes() {
         // Beside the socket, on its side with the pins away from it, and so far from the edge.
         let at = |from_edge: f64| {
             let (x, y) = (way.along.1 + body.size_mm.1 / 2.0 - 0.1, from_edge + body.size_mm.0 / 2.0);
-            let p = Placement { part: other, x_mm: x, y_mm: y, rot_deg: 90.0, layer: Layer::Top };
+            let p = Placement { part: other, x_mm: x, y_mm: y, rot_deg: 90.0, face: Face::Top };
             Footing::new(&d, &at_edge(&d, j, Side::Bottom, 10.0)).clash(&Footing::new(&d, &p))
         };
         assert_eq!(at(0.1), case.then_some(Clash::Barred));

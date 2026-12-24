@@ -5,7 +5,9 @@ use crate::load::{Flow, Over, currents};
 use crate::network::Network;
 use crate::sheet::{Groups, Lattice, Sheet};
 use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, intersect, place, point_segment};
-use nihilo_ir::{Design, Layer, Layout, NetId, NetKind, PartClass, PartId, Paths, PinKind, PinRef, Placement, RailDrop, RectMm, SimReport};
+use nihilo_ir::{
+    CopperName, Design, Face, Layout, NetId, NetKind, PartClass, PartId, Paths, PinKind, PinRef, Placement, RailDrop, RectMm, SimReport,
+};
 
 /// Annealed copper at 20 C, ohm metres, and what a kelvin adds to it.
 pub(crate) const RESISTIVITY: f64 = 1.724e-8;
@@ -265,7 +267,7 @@ struct Mesh {
 impl Mesh {
     fn new(rail: &Rail, cell: f64) -> Mesh {
         let (d, l) = (rail.d, rail.l);
-        let areas = Layer::ALL.map(|layer| copper::of_net(d, l, layer, rail.net));
+        let areas = Face::ALL.map(|layer| copper::of_net(d, l, d.board.copper(layer), rail.net));
         let bounds: Vec<Rect> = areas.iter().filter_map(|a| nihilo_geom::bounds(a)).collect();
         let bounds = Rect::around(bounds.iter().flat_map(|b| [b.min, b.max])).expect("placed pins have pads");
         let size = (bounds.max.0 - bounds.min.0) * (bounds.max.1 - bounds.min.1);
@@ -308,7 +310,7 @@ impl Mesh {
                 {
                     rim = covered;
                 }
-                for layer in at.pad_layers(pad) {
+                for layer in at.pad_faces(pad) {
                     let contact = Contact { layer: layer.index(), node: self.pin_node(r), rim: rim.clone(), near: NEAR_PAD_MM };
                     self.contacts.push(contact);
                 }
@@ -434,7 +436,7 @@ impl Mesh {
     /// Largest current per width of copper, amperes per millimetre, where the
     /// current has spread out, and the place. On a net that has no such place, the
     /// largest beside its contacts.
-    fn densest(&self, flows: &[Vec<f64>; 2]) -> (f64, Option<(Layer, f64, f64)>) {
+    fn densest(&self, flows: &[Vec<f64>; 2]) -> (f64, Option<(CopperName, f64, f64)>) {
         let mut largest = [(0.0f64, None); 2];
         for (layer, sheet) in self.sheets.iter().enumerate() {
             let carried = carried(sheet, &flows[layer]);
@@ -448,7 +450,7 @@ impl Mesh {
                     let centres = || block.iter().map(|p| self.lattice.centre(sheet.pieces[*p].cell));
                     let mean = |sum: f64| sum / block.len() as f64;
                     let (x, y) = (mean(centres().map(|c| c.0).sum()), mean(centres().map(|c| c.1).sum()));
-                    largest[closest] = (density, Some((Layer::ALL[layer], x, y)));
+                    largest[closest] = (density, Some((Face::ALL[layer].into(), x, y)));
                 }
             }
         }

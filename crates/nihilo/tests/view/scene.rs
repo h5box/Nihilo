@@ -115,11 +115,11 @@ pub fn layout(d: &Design) -> Layout {
     let area = |id: PartId| d.footprint(id).courtyard.width() * d.footprint(id).courtyard.height();
     rest.sort_by(|a, b| area(*b).total_cmp(&area(*a)).then(a.cmp(b)));
     for part in rest {
-        let layer = place::layer(d, part);
+        let layer = place::face(d, part);
         let steps = |mm: f64| (0..=(mm / 0.5) as usize).map(|i| i as f64 * 0.5);
         let free = steps(d.board.height_mm)
             .flat_map(|y_mm| steps(d.board.width_mm).map(move |x_mm| (x_mm, y_mm)))
-            .flat_map(|(x_mm, y_mm)| [0.0, 90.0].map(|rot_deg| Placement { part, x_mm, y_mm, rot_deg, layer }))
+            .flat_map(|(x_mm, y_mm)| [0.0, 90.0].map(|rot_deg| Placement { part, x_mm, y_mm, rot_deg, face: layer }))
             .map(|p| Footing::new(d, &p))
             .find(|f| f.clash_with_board(d).is_none() && placed.iter().all(|o| f.clash(o).is_none()));
         placed.push(free.unwrap_or_else(|| panic!("no room for {}", d.parts[part].path)));
@@ -133,7 +133,7 @@ pub fn layout(d: &Design) -> Layout {
         .map(|p| {
             let c = d.footprint(p.part).courtyard;
             let at = p.apply(((c.x0 + c.x1) / 2.0, c.y1 + 0.8));
-            SilkText { text: d.parts[p.part].refdes.clone(), layer: p.layer, x_mm: at.0, y_mm: at.1, rot_deg: 0.0 }
+            SilkText { text: d.parts[p.part].refdes.clone(), face: p.face, x_mm: at.0, y_mm: at.1, rot_deg: 0.0 }
         })
         .filter(|t| t.x_mm > 2.0 && t.y_mm > 2.0 && t.x_mm < d.board.width_mm - 2.0 && t.y_mm < d.board.height_mm - 2.0)
         .collect();
@@ -152,14 +152,14 @@ fn tracks(d: &Design, l: &Layout) -> Vec<Track> {
     let mut out = Vec::new();
     for (net, mut left) in ends.into_iter().enumerate() {
         let Some(mut at) = left.pop() else { continue };
-        let layer = if net == d.ground { Layer::Bottom } else { Layer::Top };
+        let layer = if net == d.ground { Face::Bottom } else { Face::Top };
         while !left.is_empty() {
             let far = |p: &(f64, f64)| (p.0 - at.0).hypot(p.1 - at.1);
             let next = (0..left.len()).min_by(|a, b| far(&left[*a]).total_cmp(&far(&left[*b]))).unwrap();
             let to = left.swap_remove(next);
             let bend = (to.0, at.1);
             for (from, to) in [(at, bend), (bend, to)] {
-                out.push(Track { net, layer, width_mm: 0.25, from, to });
+                out.push(Track { net, layer: Copper(layer as u8), width_mm: 0.25, from, to });
             }
             at = to;
         }
@@ -192,7 +192,7 @@ pub fn case(d: &Design, l: &Layout) -> Enclosure {
     lid.cut(0.0, inside - 0.5, &at_holes(0.42 * thread));
 
     let mut plungers = Vec::new();
-    for p in l.placements.iter().filter(|p| p.layer == Layer::Top) {
+    for p in l.placements.iter().filter(|p| p.face == Face::Top) {
         for o in &d.body(p.part).openings {
             let c = p.apply((o.at_mm.0, o.at_mm.1));
             let turned = p.rot_deg.rem_euclid(180.0) == 90.0;

@@ -5,7 +5,7 @@ use super::fault::{Fault, Faults, Owner, list, short, side, spot};
 use super::scene::{Area, Scene, closest, pad_name, pad_path};
 use super::width::{Neck, necks, sturdy};
 use nihilo_geom::Point;
-use nihilo_ir::*;
+use nihilo_ir::{Copper, *};
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -16,7 +16,7 @@ const NAMED: usize = 4;
 struct Net<'a> {
     s: &'a Scene<'a>,
     /// Areas that do not overlap, each on its layer.
-    areas: Vec<(Layer, Polygon)>,
+    areas: Vec<(Copper, Polygon)>,
     /// Pads by part and index, vias by index, with their middle and the areas they are in.
     pads: Vec<((PartId, usize), Point, Vec<usize>)>,
     /// To which group an area belongs: the first area of the group.
@@ -24,25 +24,24 @@ struct Net<'a> {
 }
 
 impl<'a> Net<'a> {
-    fn new(s: &'a Scene<'a>, net: NetId, areas: [Vec<Polygon>; 2]) -> Net<'a> {
-        let [top, bottom] = areas;
-        let areas: Vec<(Layer, Polygon)> =
-            top.into_iter().map(|p| (Layer::Top, p)).chain(bottom.into_iter().map(|p| (Layer::Bottom, p))).collect();
+    fn new(s: &'a Scene<'a>, net: NetId, areas: Vec<Vec<Polygon>>) -> Net<'a> {
+        let layers = s.d.board.coppers().zip(areas);
+        let areas: Vec<(Copper, Polygon)> = layers.flat_map(|(layer, own)| own.into_iter().map(move |p| (layer, p))).collect();
         // The areas around a point.
-        let fast: Vec<(Layer, Area)> = areas.iter().map(|(layer, p)| (*layer, Area::new(p))).collect();
-        let at = |p: Point, layers: &[Layer]| -> Vec<usize> {
-            (0..fast.len()).filter(|i| layers.contains(&fast[*i].0) && fast[*i].1.contains(p)).collect()
+        let fast: Vec<(Copper, Area)> = areas.iter().map(|(layer, p)| (*layer, Area::new(p))).collect();
+        let at = |p: Point, on: &dyn Fn(Copper) -> bool| -> Vec<usize> {
+            (0..fast.len()).filter(|i| on(fast[*i].0) && fast[*i].1.contains(p)).collect()
         };
         let mut pads = Vec::new();
         for p in &s.l.placements {
             for (i, pad) in s.d.footprint(p.part).pads.iter().enumerate() {
                 if s.d.pad_net(p.part, pad) == Some(net) && pad.kind != PadKind::Npth {
                     let middle = p.apply((pad.x, pad.y));
-                    pads.push(((p.part, i), middle, at(middle, p.pad_layers(pad))));
+                    pads.push(((p.part, i), middle, at(middle, &|layer| p.has_copper(pad, &s.d.board, layer))));
                 }
             }
         }
-        let vias = s.l.vias.iter().filter(|v| v.net == net).map(|v| at((v.x_mm, v.y_mm), &Layer::ALL));
+        let vias = s.l.vias.iter().filter(|v| v.net == net).map(|v| at((v.x_mm, v.y_mm), &|_| true));
         let joined: Vec<Vec<usize>> = vias.chain(pads.iter().map(|p| p.2.clone())).collect();
         drop(fast);
         let root = (0..areas.len()).collect();
@@ -82,6 +81,10 @@ impl<'a> Net<'a> {
     }
 }
 
+fn name_of(net: &Net, layer: Copper) -> CopperName {
+    net.s.d.board.copper_name(layer)
+}
+
 #[derive(Clone, Debug, Default)]
 struct Piece {
     /// Indices in [`Net::areas`] and [`Net::pads`].
@@ -91,11 +94,12 @@ struct Piece {
 
 pub fn check(s: &Scene, out: &mut Faults, whole: &mut Diags) {
     for net in 0..s.d.nets.len() {
-        let copper = Layer::ALL.map(|layer| s.of_net(layer, net));
-        let thin: Vec<(Layer, Neck)> =
-            Layer::ALL.iter().flat_map(|l| necks(s, *l, net, &copper[l.index()]).into_iter().map(|n| (*l, n))).collect();
+        let layers = s.d.board.coppers();
+        let copper: Vec<_> = layers.clone().map(|layer| s.of_net(layer, net)).collect();
+        let thin: Vec<(Copper, Neck)> =
+            layers.clone().flat_map(|l| necks(s, l, net, &copper[l.index()]).into_iter().map(move |n| (l, n))).collect();
         let full = Net::new(s, net, copper);
-        let sturdy = Net::new(s, net, Layer::ALL.map(|l| sturdy(s, l, net)));
+        let sturdy = Net::new(s, net, layers.map(|l| sturdy(s, l, net)).collect());
         let (apart, hanging) = (full.pieces(), sturdy.pieces());
         // Pieces that only a neck joins do not count as joined.
         let torn = hanging.len() > apart.len();
@@ -113,7 +117,7 @@ pub fn check(s: &Scene, out: &mut Faults, whole: &mut Diags) {
     }
 }
 
-fn neck(s: &Scene, net: NetId, layer: Layer, n: &Neck, torn: bool) -> Fault {
+fn neck(s: &Scene, net: NetId, layer: Copper, n: &Neck, torn: bool) -> Fault {
     let (name, must) = (&s.d.nets[net].name, s.d.board.rules.track_mm);
     let near = s.copper[layer.index()].iter().filter(|c| c.net == Some(net));
     let near = near.filter(|c| c.gap_to(&nihilo_geom::Shape::disc(n.at(), 0.0), 0.05).is_some());
@@ -129,7 +133,7 @@ fn neck(s: &Scene, net: NetId, layer: Layer, n: &Neck, torn: bool) -> Fault {
             _ => format!("the copper of {name} narrows to {} mm", short(n.mm)),
         },
         at: n.at(),
-        layer: Some(layer),
+        layer: Some(s.d.board.copper_name(layer)),
         mm: Some((n.mm, must)),
         help: match torn {
             true => format!("widen it or go around: narrower copper does not count, and without it {name} is in pieces"),
@@ -219,7 +223,7 @@ fn in_pieces(net: &Net, pieces: &[Piece], id: NetId, told: &[Point]) -> Diag {
         match pads.is_empty() {
             true => {
                 let (layer, area) = &net.areas[p.areas[0]];
-                format!("copper without a pad at {}", spot(area.outer[0], Some(*layer)))
+                format!("copper without a pad at {}", spot(area.outer[0], Some(name_of(net, *layer))))
             }
             false => list(&pads, NAMED),
         }
@@ -238,13 +242,16 @@ fn in_pieces(net: &Net, pieces: &[Piece], id: NetId, told: &[Point]) -> Diag {
     }
     if let Some(w) = ways.first() {
         let how = match (&w.from.1, &w.to.1) {
-            (a, b) if a == b => format!("on {}", side(*a)),
-            (a, _) => format!("from {} through a via", side(*a)),
+            (a, b) if a == b => format!("on {}", side(name_of(net, *a))),
+            (a, _) => format!("from {} through a via", side(name_of(net, *a))),
         };
         let help = format!("connect {} with {}, {} mm {how}", spot(w.from.0, None), spot(w.to.0, None), short(w.mm));
         diag = diag.help(help);
     }
-    let ways: Vec<_> = ways.iter().map(|w| json!({ "from": w.from.0, "to": w.to.0, "layers": [w.from.1, w.to.1], "mm": w.mm })).collect();
+    let ways: Vec<_> = ways
+        .iter()
+        .map(|w| json!({ "from": w.from.0, "to": w.to.0, "layers": [name_of(net, w.from.1), name_of(net, w.to.1)], "mm": w.mm }))
+        .collect();
     let pieces: Vec<Vec<String>> =
         order.iter().map(|p| p.pads.iter().map(|k| pad_name(d, net.pads[*k].0.0, net.pads[*k].0.1)).collect()).collect();
     diag.data(json!({ "pieces": pieces, "ways": ways, "listed_as_missing": told.len() / 2 }))
@@ -274,15 +281,15 @@ fn by_size(pieces: &[Piece]) -> Vec<&Piece> {
 }
 
 struct Way {
-    from: (Point, Layer),
-    to: (Point, Layer),
+    from: (Point, Copper),
+    to: (Point, Copper),
     mm: f64,
 }
 
 /// The shortest way from one piece to any other, straight through whatever is there and,
 /// if `down`, through the board.
 fn shortest(net: &Net, piece: &Piece, all: &[&Piece], down: bool) -> Option<Way> {
-    let rims = |p: &Piece| -> Vec<(Layer, Vec<Point>)> {
+    let rims = |p: &Piece| -> Vec<(Copper, Vec<Point>)> {
         let areas = p.areas.iter().map(|i| (net.areas[*i].0, net.areas[*i].1.outer.clone()));
         areas.collect()
     };
@@ -318,18 +325,18 @@ fn by_a_thread(net: &Net, pieces: &[Piece], id: NetId) -> Diag {
     let (name, must) = (&net.s.d.nets[id].name, net.s.d.board.rules.track_mm);
     let order = by_size(pieces);
     let ways = order[1..].iter().filter_map(|p| shortest(net, p, &order, false));
-    let places: Vec<(Point, Layer)> = ways.map(|w| (((w.from.0.0 + w.to.0.0) / 2.0, (w.from.0.1 + w.to.0.1) / 2.0), w.from.1)).collect();
-    let first = places.first().map_or(String::new(), |(p, layer)| format!(" at {}", spot(*p, Some(*layer))));
+    let places: Vec<(Point, Copper)> = ways.map(|w| (((w.from.0.0 + w.to.0.0) / 2.0, (w.from.0.1 + w.to.0.1) / 2.0), w.from.1)).collect();
+    let first = places.first().map_or(String::new(), |(p, layer)| format!(" at {}", spot(*p, Some(name_of(net, *layer)))));
     let n = pieces.len();
     let text = format!("{name} hangs together only by copper narrower than {} mm{first}; without that it is in {n} pieces", short(must));
     let mut data = json!({
         "pieces": n,
         "must_mm": must,
-        "places": places.iter().map(|(at, layer)| json!({ "at": at, "layer": layer })).collect::<Vec<_>>(),
+        "places": places.iter().map(|(at, layer)| json!({ "at": at, "layer": name_of(net, *layer) })).collect::<Vec<_>>(),
     });
     if let Some((at, layer)) = places.first() {
         data["at"] = json!(at);
-        data["layer"] = json!(layer);
+        data["layer"] = json!(name_of(net, *layer));
     }
     Diag::error("F015", text).about(name.clone()).help("widen the narrow places, or let the copper overlap further").data(data)
 }
