@@ -324,7 +324,7 @@ the rollers into a housing, `crank` stands on what the motor turns, `cap` is the
 without which no bearing would pass, and `output` cuts the seats of the pins. The floor of the
 ring is where the crank begins, and the output lies on the rim. `at` and `turn` move a part in its side as
 they do a bought one. Numbers with which the gear cannot turn are refused as
-[M004](DIAGNOSTICS.md).
+M004.
 
 ## Scenarios
 
@@ -424,8 +424,7 @@ hw/main.nhl                            says: use sensor/bh1750
 ```
 
 A package of the project replaces one of the registry that has the same name. What stands in its
-directory `test` is a device that tries it out and no part of the package: docs/PARTS.md says how
-to add a part that can be trusted.
+directory `test` is a device that tries it out and no part of the package.
 
 ```
 package "1.0.0"
