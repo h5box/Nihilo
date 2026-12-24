@@ -186,6 +186,23 @@ board {
 }
 ```
 
+Any other outline is a polygon, corner by corner, once around the board; `corner` rounds one off:
+
+```
+board {
+    outline {                            // instead of `size` and `corner`
+        at 0mm 0mm corner 4mm
+        at 64mm 0mm
+        at 64mm 26mm corner 6mm
+        at 36mm 26mm corner 3mm          // points inwards: 0.5 mm at least, for the cutter
+        at 28mm 56mm
+        at 0mm 56mm
+    }
+}
+```
+
+The smallest coordinates are 0. `edge left` and its like mean the sides of the rectangle around it.
+
 Copper stays as far from a cut-out as from the edge, and no part reaches over it. A circle has its
 lower left corner where the square around it has one, and `edge bottom` is the lower side of that
 square: on a round board only a narrow part fits there, others get `at`.

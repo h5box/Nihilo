@@ -60,6 +60,13 @@ impl Edge {
         if ccw { turn } else { turn - TAU }
     }
 
+    /// The middle of an arc.
+    pub fn middle(&self) -> Option<Point> {
+        let (c, _) = self.arc?;
+        let start = (self.from.1 - c.centre.1).atan2(self.from.0 - c.centre.0);
+        Some(on(c, start + self.sweep() / 2.0))
+    }
+
     /// Points along the edge without its end, on the curve, so close that the
     /// chords between them err by at most `error`.
     pub fn points(&self, error: f64) -> Vec<Point> {

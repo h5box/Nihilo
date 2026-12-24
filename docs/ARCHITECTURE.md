@@ -365,6 +365,12 @@ Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`. What a bo
 layers is pressed from is a `Stackup` of `nihilo_ir::stackup`; `BoardSpec::{copper_um_of, dielectrics,
 copper_depth_mm}` answer for every board how thick a layer is, what insulates it and how deep it lies.
 
+An outline that is no rectangle is a rectangle of which something is missing:
+`nihilo_geom::edge::missing` splits that into convex pieces, and everything that keeps away from
+the edge treats them like cut-outs (`place::gone` has both, `copper::holes` lists them as
+`Origin::Beyond`). `place::outline` stays the rectangle around the board. Only who draws the edge
+asks `edge::ring` for it.
+
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
 `nihilo_geom::plunger` how much room a plunger over a button needs in the case.

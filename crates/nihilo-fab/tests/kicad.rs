@@ -21,14 +21,15 @@ const SEAM_MM: f64 = 0.001;
 const ROUNDED_MM: f64 = 3e-6;
 
 /// Finished boards: the example, one with parts on both sides at odd angles, and both with
-/// ground inside, on four layers and on six. The last one is round, with pieces cut out.
+/// ground inside, on four layers and on six. The last two are
+/// round and an L, with pieces cut out.
 fn boards() -> &'static [(Design, Layout)] {
     static BOARDS: OnceLock<Vec<(Design, Layout)>> = OnceLock::new();
     BOARDS.get_or_init(|| {
         let (one, two) = (sentinel(), both_sides());
         let (a, b) = (finished(&one, 1), finished_at(&two, 1, &[0.0, 37.0, 122.5, 211.0, 270.0]));
         let (four, six) = (board::pressed(&one, &a, 4), board::pressed(&two, &b, 6));
-        vec![(one, a), (two, b), four, six, board::ring()]
+        vec![(one, a), (two, b), four, six, board::ring(), board::angle()]
     })
 }
 
@@ -81,7 +82,8 @@ fn compare(d: &Design, l: &Layout, read: &Value) {
     assert_eq!(read["closed"], true);
     assert_eq!(read["copper"], serde_json::json!(b.coppers().map(|c| called(b, c)).collect::<Vec<_>>()));
     let cut: Vec<Polygon> = b.cutouts.iter().map(|c| place::cutout(c).polygon(1e-5).into()).collect();
-    let outline = subtract(&[place::outline(b, 0.0).polygon(1e-5).into()], &cut);
+    let whole = if b.outline.is_empty() { place::outline(b, 0.0).polygon(1e-5).into() } else { nihilo_geom::edge::polygon(b) };
+    let outline = subtract(&[whole], &cut);
     assert!(seam(&outline, &polygons(&read["outline"])) < SEAM_MM);
     let mut nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
     nets.sort_unstable();

@@ -711,7 +711,8 @@ impl<'p> Elab<'p> {
             "board" if device => {
                 self.stated.insert("board".into(), n.head.span.clone());
                 // Circles of screws and cut-outs are counted from the middle, so the size is first.
-                let is_size = |s: &&Stmt| matches!(&s.kind, StmtKind::Node(b) if matches!(b.head.text.as_str(), "size" | "circle"));
+                let is_size =
+                    |s: &&Stmt| matches!(&s.kind, StmtKind::Node(b) if matches!(b.head.text.as_str(), "size" | "circle" | "outline"));
                 let (size, rest): (Vec<&Stmt>, Vec<&Stmt>) = block.iter().partition(is_size);
                 for s in size.into_iter().chain(rest) {
                     let StmtKind::Node(b) = &s.kind else {

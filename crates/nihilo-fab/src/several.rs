@@ -112,7 +112,7 @@ pub fn machine_cost(jobs: &[Job], machines: u32) -> MachineCost {
         let line = priced(BomLine { source: part.source.clone(), count: part.count, ..Default::default() }, machines);
         (part.buy, part.usd) = (line.buy, line.usd);
     }
-    shared.sort_by(|a, b| a.by_assembler.cmp(&b.by_assembler));
+    shared.sort_by_key(|a| a.by_assembler);
     days.extend(shared.iter().filter(|p| p.usd.is_some()).filter_map(|p| p.source.as_of.clone()));
     let bought: f64 = shared.iter().filter(|p| !p.by_assembler).filter_map(|p| p.usd).sum();
     let usd = orders.iter().map(|o| o.work_usd + o.parts_usd).sum::<f64>() + bought;

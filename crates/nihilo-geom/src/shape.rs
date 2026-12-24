@@ -38,6 +38,11 @@ impl Shape {
         Shape { core, radius: corner }
     }
 
+    /// A convex polygon whose corners run counter-clockwise, none of them twice.
+    pub fn convex(core: Vec<Point>) -> Shape {
+        Shape { core, radius: 0.0 }
+    }
+
     pub fn grown(&self, by: f64) -> Shape {
         Shape { core: self.core.clone(), radius: self.radius + by }
     }

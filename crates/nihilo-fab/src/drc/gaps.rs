@@ -129,7 +129,7 @@ pub fn holes(s: &Scene, out: &mut Faults) {
         let inside = s.d.board.face(layer).is_none();
         let around = |h: &Hole| match h.origin {
             Origin::Pad(..) if inside && h.plated => r.hole_clearance_mm.max(DesignRules::INNER_TO_PAD_HOLE_MM),
-            Origin::Cutout(_) => r.edge_mm,
+            Origin::Cutout(_) | Origin::Beyond(_) => r.edge_mm,
             _ => r.hole_clearance_mm,
         };
         let widest = r.hole_clearance_mm.max(r.edge_mm).max(if inside { DesignRules::INNER_TO_PAD_HOLE_MM } else { 0.0 });
@@ -144,8 +144,8 @@ pub fn holes(s: &Scene, out: &mut Faults) {
                     continue;
                 }
                 out.add(Fault {
-                    code: if matches!(h.origin, Origin::Cutout(_)) { "F012" } else { "F011" },
-                    rule: if matches!(h.origin, Origin::Cutout(_)) { "copper" } else { "hole" },
+                    code: if matches!(h.origin, Origin::Cutout(_) | Origin::Beyond(_)) { "F012" } else { "F011" },
+                    rule: if matches!(h.origin, Origin::Cutout(_) | Origin::Beyond(_)) { "copper" } else { "hole" },
                     owners: vec![s.owner(c), s.hole_owner(h)],
                     text: match gap.mm < EPS_MM {
                         true => format!("{} is cut by {}", s.name(c), s.hole_name(h)),
@@ -212,8 +212,13 @@ pub fn edge(s: &Scene, out: &mut Faults) {
 const WALL_MM: f64 = BoardSpec::HOLE_TO_EDGE_MM;
 
 pub fn holes_at_the_edge(s: &Scene, out: &mut Faults) {
-    for h in s.holes.iter().filter(|h| !h.plated && !beyond(s, h)) {
-        let Some((is, at)) = shallowest(&s.d.board, h.shape.polygon(1e-5)).filter(|x| x.0 < WALL_MM - EPS_MM) else { continue };
+    let is_outside = |h: &&Hole| matches!(h.origin, Origin::Beyond(_));
+    for h in s.holes.iter().filter(|h| !h.plated && !is_outside(h) && !beyond(s, h)) {
+        let to_the_rest = |o: &Hole| shape_gap(&h.shape, &o.shape, WALL_MM).map(|g| (g.mm, g.at));
+        let sides = shallowest(&s.d.board, h.shape.polygon(1e-5));
+        let all = sides.into_iter().chain(s.holes.iter().filter(is_outside).filter_map(to_the_rest));
+        let least = all.min_by(|a, b| a.0.total_cmp(&b.0));
+        let Some((is, at)) = least.filter(|x| x.0 < WALL_MM - EPS_MM) else { continue };
         out.add(Fault {
             code: "F012",
             rule: "hole",
@@ -260,6 +265,10 @@ pub fn between_holes(s: &Scene, out: &mut Faults) {
     for (i, h) in s.holes.iter().enumerate() {
         for k in grid.near(&h.shape.bounds().grown(must)) {
             let other = &s.holes[k];
+            // How far holes are from the edge is asked elsewhere.
+            if [h, other].iter().any(|h| matches!(h.origin, Origin::Beyond(_))) {
+                continue;
+            }
             let Some(gap) = shape_gap(&other.shape, &h.shape, must - EPS_MM) else { continue };
             out.add(Fault {
                 code: "F013",

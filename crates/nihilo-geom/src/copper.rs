@@ -1,7 +1,7 @@
 //! What a layout means in copper and in holes. Everybody who looks at a finished
 //! board starts here: rule check, factory files, heat, voltage drop.
 
-use crate::{Shape, place, union};
+use crate::{Shape, edge, place, union};
 use nihilo_ir::*;
 
 /// What a piece of copper or a hole is part of.
@@ -16,6 +16,8 @@ pub enum Origin {
     Screw(usize),
     /// Index in the board's cut-outs.
     Cutout(usize),
+    /// Not a hole but beyond the outline: an index in [`edge::missing`](crate::edge::missing).
+    Beyond(usize),
 }
 
 /// A pad, a track or a via on one layer.
@@ -85,6 +87,9 @@ pub fn holes(d: &Design, l: &Layout) -> Vec<Hole> {
     }
     for (i, c) in d.board.cutouts.iter().enumerate() {
         out.push(Hole { net: None, shape: place::cutout(c), plated: false, origin: Origin::Cutout(i) });
+    }
+    for (i, shape) in edge::missing(&d.board).into_iter().enumerate() {
+        out.push(Hole { net: None, shape, plated: false, origin: Origin::Beyond(i) });
     }
     out
 }

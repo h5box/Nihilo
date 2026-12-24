@@ -54,7 +54,7 @@ comments, `G04 #@! TF.FileFunction,...*`, which by the standard (5.1.1) mean the
 commands and which readers that do not know them pass over. Copper says what each piece
 is, a pad also its part, pin and net; `.SameCoordinates` stands in every file. No file
 says when it was made. The outline is one closed contour, 0.15 mm wide, whose centre is
-the edge. There is exactly one outline layer, and nothing else is on it. Pieces that are cut out
+the edge, with arcs where it is round. There is exactly one outline layer, and nothing else is on it. Pieces that are cut out
 of the board are further closed contours in it, and neither drilled nor in a drill file.
 Everything keeps away from them as from the edge. They are milled: at least 1 mm wide, corners
 of 0.5 mm or more.
