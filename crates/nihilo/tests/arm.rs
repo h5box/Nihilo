@@ -36,10 +36,14 @@ fn has(python: &str, module: &str) -> bool {
     there.is_ok_and(|o| o.status.success())
 }
 
-fn arm(name: &str) -> Dir {
+fn arm_of(project: &str, name: &str) -> Dir {
     let dir = Dir::new(name);
-    copy(&Path::new(ROOT).join("examples/arm-driver"), &dir.0);
+    copy(&Path::new(ROOT).join(project), &dir.0);
     dir
+}
+
+fn arm(name: &str) -> Dir {
+    arm_of("examples/arm-driver", name)
 }
 
 /// Whatever is done to it: blocked, cut off, turned round, too little, too much, a short circuit.
@@ -130,53 +134,45 @@ fn lerobot_calibrates_it() {
     lerobot("readme");
 }
 
-/// Firmware, bus, supply, servos and bodies here; there the same goals, servos written down by somebody
-/// who measured real ones, and MuJoCo's bodies.
+/// The whole way from the goals of a program to the angles of the joints, and the fall without a supply, against
+/// MuJoCo's bodies on the servo of BAM, whose authors have measured real ones, with their own coupling of the two.
 #[test]
 fn moves_as_in_mujoco() {
-    let python = std::env::var("NIHILO_PYTHON").unwrap_or("python3".into());
-    if !has(&python, "mujoco") {
-        println!("not compared: `{python}` has no mujoco (NIHILO_PYTHON names another interpreter)");
+    let python = std::env::var("NIHILO_LEROBOT").unwrap_or("python3".into());
+    if !has(&python, "mujoco, bam.mujoco") {
+        println!("not compared: `{python}` has no mujoco and bam (set NIHILO_LEROBOT, see tools/lerobot.txt)");
         return;
     }
     let _cores = shared();
     let dir = arm("arm-mujoco");
-    let v = nihilo(&dir.0, &["sim", "path"]);
+    let v = nihilo(&dir.0, &["sim", "path", "stops"]);
     assert_eq!(v["ok"], true, "{v:#}");
-    let said = |part: &str, start: &str, unit: f64| -> Vec<Value> {
-        let text = std::fs::read_to_string(dir.0.join(format!("build/sim/path/{part}.txt"))).unwrap();
+    let still = arm_of("registry/world/so101/test", "arm-drops");
+    let v = nihilo(&still.0, &["sim", "drops"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    let said = |dir: &Dir, scenario: &str, part: &str, start: &str, unit: f64| -> Vec<Value> {
+        let text = std::fs::read_to_string(dir.0.join(format!("build/sim/{scenario}/{part}.txt"))).unwrap();
         let rows = text.lines().filter_map(|l| l.strip_prefix(start)).map(|l| l.split(' ').map(|x| x.parse::<f64>().unwrap()));
         rows.map(|mut r| json!([r.next().unwrap(), r.map(|x| (x * unit).to_radians()).collect::<Vec<_>>()])).collect()
     };
-    let mut goals = said("pc", "goals ", 360.0 / 4096.0);
+    let mut goals = said(&dir, "path", "pc", "goals ", 360.0 / 4096.0);
     for g in goals.iter_mut().flat_map(|g| g[1].as_array_mut().unwrap()) {
         *g = json!(g.as_f64().unwrap() - std::f64::consts::PI); // step 2048 is the middle
     }
-    let seen = said("arm", "", 1.0);
+    let (seen, falls) = (said(&dir, "path", "arm", "", 1.0), said(&dir, "stops", "arm", "", 1.0));
+    let drops = said(&still, "drops", "raised", "", 1.0);
     assert!(goals.len() > 190 && seen.len() > 400, "{} goals, {} looks", goals.len(), seen.len());
 
     let project = nihilo_lang::Project::load(&dir.0).unwrap();
     let design = nihilo_lang::compile(&project).design.unwrap();
-    let servo = &design.parts[design.part_by_path("pan").unwrap()].params;
-    let servo: serde_json::Map<String, Value> = servo.iter().map(|(n, q)| (n.clone(), json!(q.value))).collect();
-    let asked = json!({"servo": servo, "volts": 11.97, "goals": goals, "seen": seen}).to_string();
+    let gear = design.parts[design.part_by_path("pan").unwrap()].params["gear"].value;
+    let asked = json!({"gear": gear, "volts": 11.97, "goals": goals, "seen": seen, "falls": falls, "drops": drops}).to_string();
     let mut child = Command::new(python)
         .arg(Path::new(ROOT).join("crates/nihilo/tests/arm_referee.py"))
         .arg(Path::new(ROOT).join("crates/nihilo-motion/models/so101.xml"))
         .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
         .spawn()
         .unwrap();
     child.stdin.take().unwrap().write_all(asked.as_bytes()).unwrap();
-    let out = child.wait_with_output().unwrap();
-    assert!(out.status.success());
-    let apart: Vec<[f64; 6]> = serde_json::from_slice(&out.stdout).unwrap();
-    for (i, joint) in ["pan", "lift", "elbow", "wrist", "roll", "gripper"].iter().enumerate() {
-        let most = apart.iter().map(|row| row[i]).fold(0.0, f64::max);
-        let mean = apart.iter().map(|row| row[i]).sum::<f64>() / apart.len() as f64;
-        let way = seen.iter().map(|r| r[1][i].as_f64().unwrap().to_degrees());
-        let (low, high) = way.fold((f64::MAX, f64::MIN), |(l, h), x| (l.min(x), h.max(x)));
-        println!("{joint}: went from {low:.1} to {high:.1} deg, {mean:.3} deg apart on the average, {most:.3} deg at most");
-        assert!(high - low > 30.0 && most < 0.5, "{joint}");
-    }
+    assert!(child.wait().unwrap().success());
 }

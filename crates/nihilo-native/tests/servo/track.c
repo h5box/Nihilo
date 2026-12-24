@@ -1,8 +1,8 @@
 /* The servo moves a pendulum. Reads one line
- *     kt ohms inertia friction viscous gain speed volts mass arm_mass length start acceleration
- * in SI units and radians, the last one as register 85 has it, then goals in rad, one for each millisecond, and prints
- * the angle of the shaft at the beginning of each. No losses in the gearbox: those are not in what this is compared
- * with. */
+ *     kt ohms inertia viscous friction by_motor by_load still still_by_motor still_by_load still_by_motor2
+ * still_by_load2 slow steep gear gain speed volts mass arm_mass length start acceleration in SI units and radians, the
+ * last one as register 85 has it, then goals in rad, one for each millisecond, and prints the angle of the shaft at the
+ * beginning of each. */
 #include <stdio.h>
 
 #include "sts.h"
@@ -12,8 +12,34 @@ int main(void) {
     motor_kind *m = &k.motor;
     double volts, mass, arm, length, start, goal;
     int acceleration;
-    if (scanf("%lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %d", &m->kt, &m->ohms, &m->inertia, &m->friction,
-              &m->viscous, &k.gain, &k.full_speed, &volts, &mass, &arm, &length, &start, &acceleration) != 13)
+    double *const numbers[] = {
+        &m->kt,
+        &m->ohms,
+        &m->inertia,
+        &m->viscous,
+        &m->friction,
+        &m->by_motor,
+        &m->by_load,
+        &m->still,
+        &m->still_by_motor,
+        &m->still_by_load,
+        &m->still_by_motor2,
+        &m->still_by_load2,
+        &m->slow,
+        &m->steep,
+        &m->gear,
+        &k.gain,
+        &k.full_speed,
+        &volts,
+        &mass,
+        &arm,
+        &length,
+        &start,
+    };
+    for (size_t i = 0; i < sizeof numbers / sizeof *numbers; i++)
+        if (scanf("%lf", numbers[i]) != 1)
+            return 1;
+    if (scanf("%d", &acceleration) != 1)
         return 1;
     sts s = {.m = {.angle = start}};
     sts_start(&s, &k, 25);

@@ -5,10 +5,10 @@ use firmware/sts-servo
 // Bought ready made and plugged in.
 //
 // The motor is the one that BAM has identified on real servos (github.com/Rhoban/bam, Apache-2.0,
-// bam/params). Its fits know nothing of the losses in the gearbox under a high load and would
-// stall at more than twice the torque of the datasheet. A robot has to count on the smaller number, so
-// `loss` makes up for the difference; speed and currents then agree with the datasheet as well.
-// Of BAM's fits it is the one that comes nearest to those.
+// bam/params), with its friction M6. Taken as far as the stall its fits give twice the torque of the
+// datasheet. A robot has to count on the smaller number, so `gear` adds friction with the power 1.5 of
+// the motor's torque: 7 % at 1 Nm, and at the stall what is missing. The power is an estimate: with it the
+// current at the rated load comes near the datasheet's as well.
 
 part Sts3215C018 {
     class servo
@@ -18,15 +18,24 @@ part Sts3215C018 {
     param id number 1                  // what its register 5 holds when it is switched on
     param angle number 0               // degrees from the middle of its encoder at the start
     param volts_max voltage 14V       // from the factory in its register 14
-    // m1.json of feetech_sts3215_12V
-    param ohms resistance 4.0618ohm    // winding and bridge
-    param kt number 2.2262             // Vs/rad and Nm/A, at the output, before the losses
-    param inertia number 0.02798       // kg m2 at the output, rotor and gears
-    param friction number 0.2          // Nm, dry
-    param viscous number 0.03853       // Nm s/rad
-    param loss ratio 52.3%             // of the torque stays in the gears: gives the stall torque of the datasheet
-    param gain number 0.1733           // duty for 1 rad of error at P = 1
-    param speed number 4.9398          // rad/s, the fastest that its inner goal moves
+    // m6.json of feetech_sts3215_12V
+    param ohms resistance 4.1581ohm    // winding and bridge
+    param kt number 2.2617             // Vs/rad and Nm/A, at the output, before the friction
+    param inertia number 0.023423      // kg m2 at the output, rotor and gears
+    param viscous number 0.037772      // Nm s/rad
+    param friction number 0.14907      // Nm, dry, and for each Nm of the motor and of the load:
+    param by_motor number 2.265e-08
+    param by_load number 0.1547
+    param still number 3.607e-08       // the same, on top while it stands or turns slower than `slow`
+    param still_by_motor number 0.14451
+    param still_by_load number 0.25712
+    param still_by_motor2 number 0.0017805  // 1/Nm, for the squares
+    param still_by_load2 number 0.00068938
+    param slow number 0.11593           // rad/s
+    param steep number 9.9855
+    param gear number 0.06767           // Nm for 1 Nm of the motor: brings the stall torque down to the datasheet's
+    param gain number 0.17827           // duty for 1 rad of error at P = 1
+    param speed number 4.9164          // rad/s, the fastest that its inner goal moves
     param idle current 30mA            // datasheet, at rest
 
     pin 1 GND ground
@@ -69,15 +78,24 @@ part Sts3215C001 {
     param id number 1                  // what its register 5 holds when it is switched on
     param angle number 0               // degrees from the middle of its encoder at the start
     param volts_max voltage 8V        // from the factory in its register 14
-    // m5.json of feetech_sts3215_7_4V
-    param ohms resistance 2.7458ohm    // winding and bridge
-    param kt number 1.2717             // Vs/rad and Nm/A, at the output, before the losses
-    param inertia number 0.02161       // kg m2 at the output, rotor and gears
-    param friction number 0.05286      // Nm, dry
-    param viscous number 0.02876       // Nm s/rad
-    param loss ratio 41.5%             // of the torque stays in the gears: gives the stall torque of the datasheet
-    param gain number 0.1919           // duty for 1 rad of error at P = 1
-    param speed number 5.1109          // rad/s, the fastest that its inner goal moves
+    // m6.json of feetech_sts3215_7_4V
+    param ohms resistance 2.7534ohm    // winding and bridge
+    param kt number 1.2753             // Vs/rad and Nm/A, at the output, before the friction
+    param inertia number 0.021564      // kg m2 at the output, rotor and gears
+    param viscous number 0.028161      // Nm s/rad
+    param friction number 0.053313      // Nm, dry, and for each Nm of the motor and of the load:
+    param by_motor number 0.04491
+    param by_load number 0.24355
+    param still number 4.257e-05       // the same, on top while it stands or turns slower than `slow`
+    param still_by_motor number 0.00012449
+    param still_by_load number 0.14229
+    param still_by_motor2 number 0.0075949  // 1/Nm, for the squares
+    param still_by_load2 number 0.0034041
+    param slow number 0.37114           // rad/s
+    param steep number 9.9309
+    param gear number 0.07248            // Nm for 1 Nm of the motor: brings the stall torque down to the datasheet's
+    param gain number 0.19287           // duty for 1 rad of error at P = 1
+    param speed number 5.0958          // rad/s, the fastest that its inner goal moves
     param idle current 6mA             // datasheet, at rest
 
     pin 1 GND ground

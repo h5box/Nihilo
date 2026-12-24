@@ -389,6 +389,7 @@ scenario calibrate for 2s {
 // The emergency stop is pressed in motion. What the falling arm feeds back does no harm.
 scenario stops for 2500ms {
     at 0s set supply.volts 12V
+    at 800ms set arm.report 10
     at 1s set pc.go 1
     at 1500ms set estop.closed 0
     expect volts VSERVO 0V..4V from 1600ms // below what a servo runs at

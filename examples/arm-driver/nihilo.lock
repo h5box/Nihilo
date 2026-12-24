@@ -106,7 +106,7 @@ sha256 = "e93348de0260ce0243ef839fcae2dd187760f88e019d078398df487e81f99475"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "e6082bad48de362b810d11b13963aa5c48835722291568efec4bf690b0276c51"
+sha256 = "dd1fcc88aede66e17a9e6be073555cc68e419185daa14f8d800ed93972e31394"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
@@ -126,7 +126,7 @@ sha256 = "c566bd5da7fbe7053ce72b4eb46c00cc5520ef0199d2b80099b7261c2d28ea16"
 
 [packages."world/so101"]
 version = "1.0.0"
-sha256 = "447180356934badeae7f2e679c06e2a28676f0b3858ce444de2cdf355e3b65af"
+sha256 = "4c86fcb2d961a992da8e1482e4017410062dd9ca3a866abe0f00bc51991a01dc"
 
 [packages."world/usb-host"]
 version = "1.0.0"
