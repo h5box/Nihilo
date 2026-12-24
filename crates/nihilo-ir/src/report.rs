@@ -613,6 +613,9 @@ pub struct Artifact {
 pub struct TestPlan {
     pub probes: Vec<Probe>,
     pub serial: Option<SerialPort>,
+    /// The serial port that the board has by itself over USB, where the test talks through that.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usb: Option<UsbPort>,
     pub steps: Vec<TestStep>,
     /// What one good board costs a person who reads the meters by eye.
     #[serde(default)]
@@ -660,6 +663,16 @@ impl Compared {
         let shift: f64 = self.slopes.iter().zip(around).zip(values).map(|((slope, a), v)| slope * (v - a.usual)).sum();
         Range::new(self.range.min + shift, self.range.max + shift)
     }
+}
+
+/// A socket of the board through which a computer finds a serial port. The cable is in it during the whole
+/// test, without its 5 V: the jig feeds the board.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UsbPort {
+    /// The part of the harness for which the computer beside the jig stands.
+    pub computer: PartId,
+    /// Name of the socket, as it is printed beside it.
+    pub plug: String,
 }
 
 /// Where the jig listens to and talks to the firmware, from `Power` on.

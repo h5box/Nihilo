@@ -1,0 +1,74 @@
+// A device whose only port is the one that its chip has over USB: no contact of a jig hears it.
+
+use mcu/esp32c3
+use led/indicator
+use power/usb-c-3v3
+use protection/tpd2s701
+use world/computer
+use world/usb-host
+
+device Socket {
+    brief "Greets a computer and answers it"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    mcu.EN -- cen: Cap(1uF) -- GND
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    mcu.out(lamp) -- rled: Res(1k) -- dled: Led(green) -- GND
+
+    // Between the socket and the chip: 5 V at a data line would feed the board through the chip, and what the clamp
+    // of a socket leaves of a spark is still too much for it.
+    esd: Tpd2s701
+    esd.VPWR -- VBUS
+    esd.VREF -- V3V3
+    esd.GND -- GND
+    esd.EN -- GND
+    esd.MODE -- GND
+    VBUS -- cpwr: Cap(1uF, volts: 25V) -- GND
+    V3V3 -- cref: Cap(1uF) -- GND
+    esd.VDP -- usb.j.DP1 -- usb.j.DP2
+    esd.VDM -- usb.j.DN1 -- usb.j.DN2
+    // 22 or 33 ohm close to the chip, says Espressif (ESP32-C3 hardware design guidelines, "USB").
+    mcu.usbfs(host).dp -- rdp: Res(22ohm) -- esd.DP
+    mcu.usbfs(host).dm -- rdm: Res(22ohm) -- esd.DM
+
+    board {
+        size 34mm x 45mm
+        rules { edge 0.3mm }
+        place mcu edge top at 17mm
+        place usb.j edge bottom at 17mm
+        place tboot bottom
+    }
+
+    harness {
+        source: UsbHost
+        source.cable -- usb.cable
+        pc: Computer
+        pc.GND -- GND
+        pc.DP -- usb.j.DP1
+        pc.DM -- usb.j.DN1
+    }
+}
+
+scenario talks for 1s {
+    expect pc "socket 1.0" by 500ms
+    at 600ms send pc "test\n"
+    expect pc "TEST ok" by 700ms
+    expect current dled 500uA.. from 700ms
+}
+
+scenario early for 2s {
+    expect pc "half way" by 1.6s
+}

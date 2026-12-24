@@ -1786,6 +1786,10 @@ wire on which the board sends. The test then knows the board by its voltages, it
 and what a person sees. Connect a `Terminal` in `harness` and `expect` a line of text from
 it; test points on both wires come by themselves.
 
+A board whose only port is the one its chip has over USB is heard through its socket: the scenarios
+`expect` lines from the `Computer` in `harness`, and a cable leads from the computer beside the jig into
+the board. The warning then says that no contact of a connector leads to the two wires of that computer.
+
 As a note: a contact reaches that wire but not the one on which the board listens. The jig
 hears the firmware and cannot talk to it, so nothing that needs an answer is tested.
 
