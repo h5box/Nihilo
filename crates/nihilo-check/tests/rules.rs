@@ -494,7 +494,7 @@ fn outlines_that_cannot_be_made() {
         (
             "at 0mm 0mm; at 60mm 60mm; at 60mm 0mm; at 0mm 50mm",
             "",
-            "the outline crosses itself: the side from 0, 0 mm and the one from 60, 0 mm",
+            "the outline crosses itself: the side between (0, 50) and (60, 0) and the one between (60, 60) and (0, 0)",
         ),
         (
             "at 0mm 0mm; at 30mm 0mm; at 60mm 0mm; at 60mm 60mm; at 0mm 60mm",
@@ -525,6 +525,31 @@ fn chips_that_nobody_listens_to() {
 }
 
 /// The same as the rule check of the finished board says, only earlier.
+/// What a package draws finer than the factory makes it is known before there is a layout.
+#[test]
+fn pads_that_cannot_be_made() {
+    let found = |pads: &str, board: &str| {
+        let part = format!(
+            "part Fine {{\nclass connector\nbrief \"Fine\"\npin 1 A passive\npin 2 B passive\npin 3 C passive\n\
+             source {{ mpn \"any\"; by-hand; price 0.1USD; as-of \"2026-12-24\" }}\nfootprint \"FINE\" {{ {pads} }}\nbody 3mm x 3mm x 1mm leads 1mm\n}}"
+        );
+        let wires = "a: Fine\na.A -- GND\na.B -- GND\na.C -- GND\nb: Fine\nb.A -- GND\nb.B -- GND\nb.C -- GND";
+        let found = check(&format!("use checked\n{part}\ndevice T {{ {BASE}\n{wires}\nboard {{ {board} }}\n}}"));
+        found.0.into_iter().filter(|d| d.code == "C037").map(|d| d.message).collect::<Vec<_>>()
+    };
+    let row = |w: &str| {
+        let pad = |n: usize| format!("pad {n} rect {w} x 0.6mm at {}mm 0mm\n", n as f64 * 0.5);
+        [1, 2, 3].map(pad).concat()
+    };
+    assert_eq!(found(&row("0.25mm"), "corner 1mm"), [""; 0]);
+    assert_eq!(found(&row("0.22mm"), "corner 1mm"), ["in a pad 1 is 0.22 mm wide, and 2 more like it; the factory needs 0.25 mm"]);
+    // A ring that is wide enough for thin copper only.
+    let ring = "pad 1 tht circle 1.4mm x 1.4mm at 0mm 0mm drill 1mm\npad 2 rect 1mm x 1mm at 4mm 0mm\npad 3 rect 1mm x 1mm at 8mm 0mm";
+    assert_eq!(found(ring, "copper 35um"), [""; 0]);
+    let said = "in a pad 1 has a ring of 0.2 mm around its hole; the factory needs 0.25 mm";
+    assert_eq!(found(ring, "copper 70um"), [said]);
+}
+
 #[test]
 fn footprints_that_break_the_rules() {
     let found = |board: &str| {
