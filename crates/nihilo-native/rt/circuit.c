@@ -42,6 +42,11 @@
 #define ROOT3_HALF 0.8660254037844386
 /* V: by so much another speed than the one foretold may change what a motor induces. */
 #define SLIGHT_JUMP 0.01
+/* V: by so much a step may be off at the open end of a coil, except in `exact`. What it rings with there are the few
+ * picofarads of a net, and next to nothing goes back and forth between them. The steps become so long that the formula
+ * itself makes an end of it after some swings; else there would be tens of thousands of them, for nothing in the
+ * circuit but the resistance of the coil takes anything from it. */
+#define RING_VOLTS 1
 /* A supply behind a coil jumps, as that of a motor's model does: the steps go on with one in which the
  * current of the coil changes by no more than this, and that is no longer than this. */
 #define STAIR_AMPS 0.01
@@ -248,6 +253,7 @@ typedef struct cluster_state {
     int loose;     /* steps since it answered the supplies strongly */
     int shy, wait; /* joining failed: plans of the supplies until it tries again */
     bool jumped;   /* something in it was changed at once */
+    double swing;  /* s: shorter steps may leave out what its coils do with nets that nothing holds */
     double glide;  /* s of the first steps when that was only a mean over periods, else 0 */
     int glides;    /* such steps to come */
     bool moving;   /* parameters are ramping */
@@ -594,6 +600,7 @@ static int queue_length(void) {
     X(double, y, nh_design.positions)    /* at the end of the step solved ahead */                                     \
     X(double, over, nh_design.positions) /* most V of a net above the copy of a supply */                              \
     X(double, farads, nh_design.positions)                                                                             \
+    X(double, leeway, 2 * nh_design.positions) /* V, see set_leeway() */                                               \
     X(double, leak, nh_design.positions)                                                                               \
     X(double, inner, nh_design.stores) /* as in nh_step */                                                             \
     X(double, took, nh_design.stores)                                                                                  \
@@ -5105,14 +5112,46 @@ static double error_part(const cluster_state *s, double h) {
     return s->order < 2 ? 1 : 1 / (1 + s->rate * smaller(h + s->span1 + s->span2, 3 * h));
 }
 
+/* For how long a coil and the net at one of its ends swing once to and fro. */
+static double swing_of(const nh_circuit *c, const nh_element_def *e, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    double farads = 0;
+    for (int i = 0; i < TERMINALS; i++)
+        if (e->at[i] >= d->at && e->at[i] < d->at + d->nodes && nh_design.rings[e->at[i]])
+            farads = larger(farads, farads_of(c)[e->at[i]]);
+    return TURN * sqrt(farads * ((const nh_coil *)(card_of(c) + e->card))->henries);
+}
+
+/* What is tolerated at each position, first of every step and then of one that is shorter than such a swing. */
+static void set_leeway(nh_circuit *c) {
+    for (int k = 0; k < nh_design.clusters; k++) {
+        const nh_cluster_def *d = &nh_design.cluster[k];
+        double volts = (k ? &c->signals : &c->supplies)->volts;
+        for (int p = d->at; p < d->at + d->nodes + d->coils; p++) {
+            leeway_of(c)[p] = volts;
+            leeway_of(c)[p + nh_design.positions] = nh_design.rings[p] ? RING_VOLTS : volts;
+        }
+        cluster_of(c)[k].swing = 0;
+        for (int i = d->elements; c->averaged && i < d->elements + d->element_count; i++) {
+            const nh_element_def *e = &nh_design.element[i];
+            if (e->kind == NH_INDUCTOR || e->kind == NH_PMSM || e->kind == NH_DCMOTOR)
+                cluster_of(c)[k].swing = larger(cluster_of(c)[k].swing, swing_of(c, e, k));
+        }
+    }
+}
+
+static const double *tolerated(const nh_circuit *c, int k, double h) {
+    return leeway_of(c) + nh_design.cluster[k].at + (h <= cluster_of(c)[k].swing ? nh_design.positions : 0);
+}
+
 /* The error of a step of h seconds as a share of what is tolerated. */
 static double miss(const nh_circuit *c, int k, double h, const double *guess) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     const double *y = y_of(c) + d->at;
-    const tolerance *most = k ? &c->signals : &c->supplies;
+    const double *volts = tolerated(c, k, h), share = (k ? &c->signals : &c->supplies)->share;
     double worst = 0;
     for (int i = 0; i < d->nodes + d->coils; i++) {
-        double off = nh_miss(y[i], guess[i], i < d->nodes ? 1 : coil_ohms(c, d->at + i), most->volts, most->share);
+        double off = nh_miss(y[i], guess[i], i < d->nodes ? 1 : coil_ohms(c, d->at + i), volts[i], share);
         worst = off > worst || off != off ? off : worst;
     }
     return worst * error_part(&cluster_of(c)[k], h);
@@ -5349,7 +5388,7 @@ static double solve_alone(nh_circuit *c, int k, nh_time end) {
                         .guess = guess,
                         .part = error_part(s, h),
                         .ohms = ohms,
-                        .volts = c->signals.volts,
+                        .volts = tolerated(c, k, h),
                         .share = c->signals.share};
     double off = d->stride(&stride);
     count_solve(c, k);
@@ -7426,6 +7465,7 @@ void nh_circuit_start(nh_circuit *c, nh_fidelity f, const double *param, double 
             turn_leg(c, i, 0);
         refresh(c, i, 0);
     }
+    set_leeway(c);
     for (int k = 0; k < nh_design.clusters; k++) {
         cluster_state *s = &cluster_of(c)[k];
         s->end = s->bend = s->piece = NH_NEVER;
@@ -7643,6 +7683,7 @@ void nh_circuit_every_pulse(nh_circuit *c, nh_time t) {
         if (nh_design.element[i].kind == NH_BRIDGE && nh_design.element[i].cluster >= 0)
             disturb(c, nh_design.element[i].cluster, t);
     c->averaged = false;
+    set_leeway(c);
     for (int i = 0; i < nh_design.elements; i++) {
         const nh_element_def *e = &nh_design.element[i];
         if (e->cluster < 0 || !is_switching(c, e))

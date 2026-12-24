@@ -481,8 +481,9 @@ impl Tables<'_, '_> {
     /// What lies at each position.
     fn positions(&mut self) {
         let p = self.plan;
-        let (mut nets, mut clusters, mut taps, mut coils) = (vec![-1], vec![-1], vec![-1], vec![-1]);
+        let (mut nets, mut clusters, mut taps, mut coils, mut rings) = (vec![-1], vec![-1], vec![-1], vec![-1], vec![0]);
         let mut names = vec![p.names[p.ground].clone()];
+        let ringing = p.ringing();
         for (k, c) in p.clusters.iter().enumerate() {
             for n in &c.nodes {
                 nets.push(if *n < p.numbers.net_count() { *n as i64 } else { -1 });
@@ -500,15 +501,18 @@ impl Tables<'_, '_> {
                 taps.push(number(p.taps.iter().position(|t| t == r)));
                 names.push(p.names[*r].clone());
             }
+            rings.extend(c.nodes.iter().map(|n| ringing.contains(n) as i64));
             coils.resize(coils.len() + c.nodes.len(), -1);
             coils.extend(c.coils.iter().map(|e| *e as i64));
             coils.resize(coils.len() + c.rails.len(), -1);
+            rings.resize(coils.len(), 0);
             clusters.resize(names.len(), k as i64);
         }
         self.numbers("net_of", &nets);
         self.numbers("cluster_of", &clusters);
         self.numbers("tap_of", &taps);
         self.numbers("coil_at", &coils);
+        self.numbers("rings", &rings);
         let rows: Vec<String> = names.iter().map(|n| quoted(n)).collect();
         self.table("char *const", "nodes", &rows);
     }
@@ -612,6 +616,7 @@ impl Tables<'_, '_> {
             ("cluster_of", "cluster_of"),
             ("tap_of", "tap_of"),
             ("coil_at", "coil_at"),
+            ("rings", "rings"),
             ("node", "nodes"),
         ];
         self.out += "\nconst nh_circuit_def nh_design = {\n";

@@ -256,6 +256,10 @@ point. Closed chains and a base that moves cannot be said.
 - Where the voltage that a motor's model induces jumps from step to step behind its coil, the circuit
   does not begin anew: except in `exact`, what follows within 0.5 µs, or until the current of the
   coil has changed by 10 mA, is not resolved.
+- While all switches at a coil or a motor are open and its current has run out, it rings with what little capacitance the
+  nets at its ends have. Except in `exact`, that ends after a few swings; with the losses that a circuit names it would
+  go on for thousands. The mean current of a motor that is let go between pulses is within 2 % of ngspice (12 V, 20 kHz,
+  31 mA). A capacitor there, or a digital input that looks at the net, and every swing counts.
 - `nh_pwm` tells the duty only through resistors. Towards the gate of a transistor there are edges.
 
 **Shafts.** Stiff, without play. What runs into a stop stays there. Dry friction is the same at

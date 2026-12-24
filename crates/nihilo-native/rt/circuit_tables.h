@@ -74,7 +74,8 @@ typedef struct nh_stride {
     double *guess;                /* the forecast */
     double part;                  /* of what the solution is off from it that is the error of the step */
     const double *ohms;           /* of each coil */
-    double volts, share;          /* what is tolerated: V, and as a share of the value */
+    const double *volts;          /* what is tolerated of each unknown, V, */
+    double share;                 /* and as a share of the value */
 } nh_stride;
 
 /* Solves it, and returns the error as a share of what is tolerated, or NAN if there is no
@@ -106,7 +107,7 @@ nh_go_on(nh_stride *r, nh_solver *solve, double *past, double *siemens, double *
     if (!solve(&r->step))
         return NAN;
     for (int i = 0; i < nodes + coils; i++) {
-        double off = nh_miss(y[i], guess[i], i < nodes ? 1 : r->ohms[i - nodes], r->volts, r->share);
+        double off = nh_miss(y[i], guess[i], i < nodes ? 1 : r->ohms[i - nodes], r->volts[i], r->share);
         worst = off > worst ? off : worst;
         sum += fabs(y[i]);
     }
@@ -961,6 +962,7 @@ typedef struct nh_circuit_def {
     const int *cluster_of;    /* cluster of each position */
     const int *tap_of;        /* tap behind each copy, or -1 */
     const int *coil_at;       /* element whose current lies at each position, or -1 */
+    const int *rings;         /* 1 for a node of nothing but the end of a coil and what every net has against ground */
     const char *const *node;  /* name of each position, for messages */
 } nh_circuit_def;
 
