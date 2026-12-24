@@ -38,14 +38,14 @@ fn parts() -> String {
             })
             .collect();
         format!(
-            "part {name} {{\nclass connector\nbrief \"Chip\"\n{pins}{source}\nfootprint \"{name}\" {{ {pads} courtyard 6mm x 4.6mm }}\nbody 4mm x 4mm x 1mm leads 0.5mm\n}}\n"
+            "part {name} {{\nclass other\nbrief \"Chip\"\n{pins}{source}\nfootprint \"{name}\" {{ {pads} courtyard 6mm x 4.6mm }}\nbody 4mm x 4mm x 1mm leads 0.5mm\n}}\n"
         )
     };
     let guard: String = [(1, -1.15, 0.95), (2, -1.15, 0.0), (3, -1.15, -0.95), (4, 1.15, -0.95), (5, 1.15, 0.0), (6, 1.15, 0.95)]
         .map(|(n, x, y)| format!("pad {n} rect 1.1mm x 0.6mm at {x}mm {y}mm\n"))
         .concat();
     let guard = format!(
-        "part Guard {{\nclass connector\nbrief \"Protector\"\npin 1 6 A passive\npin 3 4 B passive\npin 2 GND passive\npin 5 VBUS passive\n{source}\nfootprint \"SOT-23-6\" {{ {guard} courtyard 3.6mm x 3.4mm }}\nbody 1.6mm x 2.9mm x 1.1mm leads 0.5mm\n}}\n"
+        "part Guard {{\nclass other\nbrief \"Protector\"\npin 1 6 A passive\npin 3 4 B passive\npin 2 GND passive\npin 5 VBUS passive\n{source}\nfootprint \"SOT-23-6\" {{ {guard} courtyard 3.6mm x 3.4mm }}\nbody 1.6mm x 2.9mm x 1.1mm leads 0.5mm\n}}\n"
     );
     // Lies across the board, so that who wants to pass has to go below it.
     let wall = format!(
@@ -130,20 +130,38 @@ fn used(d: &Design, l: &Layout) -> (Vec<u8>, usize) {
     (layers, of(p.nets[0]).filter(beside).count())
 }
 
-/// Parts that nobody gave a place stay out of the way of a pair, whichever places are tried.
-#[test]
-fn others_leave_the_straight_way_free() {
+/// What is wrong with eight layouts of the pair with many parts around it, and these wishes.
+fn eight(wishes: &str) -> Vec<String> {
     let more: String = (0..6).map(|i| format!("V5 -- x{i}: Res(10k) -- u.IO{} -- y{i}: Cap(100nF) -- GND\n", i + 9)).collect();
-    let d = device("Swapped", &format!("{more}pair DP DN 90ohm"), &format!("layers 4; {LINE}"));
-    let wrong = std::thread::scope(|s| {
+    let d = device("Swapped", &format!("{more}pair DP DN 90ohm"), &format!("layers 4; {wishes}"));
+    std::thread::scope(|s| {
         let one = |seed: u64| {
             let l = layout(&d, &LayoutOptions { seed, effort: 1 }).unwrap_or_else(|e| panic!("{e:?}"));
+            if let Some(dir) = std::env::var_os("ROUTE_OUT") {
+                std::fs::write(
+                    std::path::Path::new(&dir).join(format!("free{seed}.svg")),
+                    picture::svg(&d, &l, &picture::View { below: false, wires: Vec::new() }),
+                )
+                .unwrap();
+            }
             drc(&d, &l).0.into_iter().map(|f| format!("{seed}: {} {}", f.code, f.message)).collect::<Vec<_>>()
         };
         let all: Vec<_> = (0..8).map(|seed| s.spawn(move || one(seed))).collect();
-        all.into_iter().flat_map(|h| h.join().unwrap()).collect::<Vec<_>>()
-    });
-    assert!(wrong.is_empty(), "{wrong:#?}");
+        all.into_iter().flat_map(|h| h.join().unwrap()).collect()
+    })
+}
+
+/// Parts that nobody gave a place stay out of the way of a pair, whichever places are tried.
+#[test]
+fn others_leave_the_straight_way_free() {
+    assert_eq!(eight(LINE), [""; 0]);
+}
+
+/// Nor has anybody to say which way round the protector and the chip belong, or where they stand.
+#[test]
+fn both_ends_face_each_other() {
+    assert_eq!(eight("place j edge bottom at 20mm; place g at 20mm 14mm; place u at 20mm 28mm"), [""; 0]);
+    assert_eq!(eight("place j edge bottom at 20mm"), [""; 0]);
 }
 
 #[test]
