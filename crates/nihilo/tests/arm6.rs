@@ -75,3 +75,46 @@ impl Judge {
 fn worst(v: &Value) -> f64 {
     v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).fold(0.0, f64::max)
 }
+
+/// What nobody has to simulate for hours: no scenario runs, the bodies are written out, and what each joint has to hold is a
+/// matter of the masses in the source.
+#[test]
+fn the_bodies_carry_themselves() {
+    let dir = Dir::new("arm6-bodies");
+    let arm = arm(&dir);
+    let v = nihilo(&arm, &["motion"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    // Stretched out level: each mass times its distance from the axis of the shoulder, by hand from hw/main.nhl.
+    let level = [(1.844, 0.1122), (0.04, 0.120), (0.213, 0.1617), (0.074, 0.2816), (0.072, 0.3351), (0.020, 0.3697)];
+    let asked: f64 = level.iter().map(|(kg, metres)| 9.80665 * kg * metres).sum();
+    let held = &v["result"]["joints"][1];
+    assert_eq!(held["name"], "shoulder");
+    assert!((held["holds_torque"].as_f64().unwrap() - asked).abs() < 0.01, "{asked} {held}");
+}
+
+/// Four boards with their firmware, and the arm between them. On the way there and back all six joints and the hand are where
+/// MuJoCo has them; let go by the stop or by a cable the arm falls as fast as there.
+#[test]
+#[ignore = "takes half an hour on four cores"]
+fn moves_and_falls_as_in_mujoco() {
+    let dir = Dir::new("arm6");
+    let arm = arm(&dir);
+    assert_eq!(nihilo(&arm, &["motion"])["ok"], true);
+    let v = nihilo(&arm, &["sim"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    let Some(judge) = Judge::new(&arm) else { return };
+    let pose = json!([0.42, [20, 25, -30, 20, 15, 30]]);
+
+    let v = judge.says(&arm, "move", json!([pose, [1.2, [0, 0, 0, 0, 0, 0]]]), Value::Null);
+    assert!(worst(&v["most"]) < 1.0 && v["hand"].as_f64().unwrap() < 2.0, "{v:#}");
+
+    let all = json!([0.7, ["turn", "shoulder", "elbow", "nod", "aside", "roll"]]);
+    let v = judge.says(&arm, "stop", json!([pose]), all);
+    assert!(v["ours"][1].as_f64().unwrap() > 50.0, "{v:#}");
+    assert!(worst(&v["most"]) < 1.0 && v["hand"].as_f64().unwrap() < 5.0, "{v:#}");
+
+    // The hub notices after 35 ms that joint 2 says nothing, and brings base and wrist to rest.
+    let v = judge.says(&arm, "cable-cut", json!([pose, [0.7355, null]]), json!([0.7, ["shoulder", "elbow"]]));
+    assert!(v["ours"][1].as_f64().unwrap() > 50.0, "{v:#}");
+    assert!(worst(&v["most"]) < 1.0 && v["hand"].as_f64().unwrap() < 5.0, "{v:#}");
+}
