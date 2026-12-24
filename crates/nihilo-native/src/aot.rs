@@ -109,7 +109,9 @@ pub fn instruction_set(mcu: &McuInfo) -> Result<Box<dyn InstructionSet>, Diag> {
     let risc_v = || rv32::Isa::parse(&mcu.isa).map(|isa| Box::new(isa) as Box<dyn InstructionSet>);
     let arm = || thumb::Core::parse(&mcu.isa).map(|core| Box::new(core) as Box<dyn InstructionSet>);
     risc_v().or_else(arm).ok_or_else(|| {
-        unknown().help("known are rv32i and rv32e with the extensions m, c, zicsr and zifencei, and the cores cortex-m0plus and cortex-m4")
+        unknown().help(
+            "known are rv32i and rv32e with the extensions m, c, zicsr and zifencei, and the cores cortex-m0plus, cortex-m4 and cortex-m33",
+        )
     })
 }
 

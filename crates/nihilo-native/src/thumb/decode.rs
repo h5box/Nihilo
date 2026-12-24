@@ -1,5 +1,6 @@
 //! From bytes to instructions, after the encodings in chapters A5 and A7 of the Armv7-M Architecture
-//! Reference Manual (ARM DDI 0403E) and A5 and A6 of the Armv6-M one (ARM DDI 0419E).
+//! Reference Manual (ARM DDI 0403E), A5 and A6 of the Armv6-M one (ARM DDI 0419E), and C2 of the
+//! Armv8-M one (ARM DDI 0553) for what that adds.
 //!
 //! What the manuals call UNPREDICTABLE is no instruction here: no compiler writes it, and to run it
 //! would claim to know what it does.
@@ -263,6 +264,7 @@ pub fn long(w: u32, at: u32, place: Place) -> Option<Insn> {
         0b1110100 => many(w, place),
         0b1110101 => register(w),
         0b1110110 | 0b1110111 => super::float::decode(w, pc),
+        0b1111111 => super::float::unconditional(w, place),
         0b1111000..=0b1111011 if bit(w, 15) => control(w, pc, place),
         0b1111000 | 0b1111010 => immediate(w),
         0b1111001 | 0b1111011 => number(w, pc),
@@ -306,10 +308,10 @@ fn dual(w: u32, pc: u32, place: Place) -> Option<Insn> {
     }
     if !up {
         return match load {
-            true => only(!bad(t) && n != PC && t2 == 15, Insn::LoadExclusive { size: Size::Word, t, n, plus: by }),
+            true => only(!bad(t) && n != PC && t2 == 15, Insn::LoadExclusive { size: Size::Word, t, n, plus: by, ordered: false }),
             false => {
                 let fine = !bad(t) && !bad(t2) && n != PC && t2 != n && t2 != t;
-                only(fine, Insn::StoreExclusive { size: Size::Word, d: t2, t, n, plus: by })
+                only(fine, Insn::StoreExclusive { size: Size::Word, d: t2, t, n, plus: by, ordered: false })
             }
         };
     }
@@ -318,13 +320,20 @@ fn dual(w: u32, pc: u32, place: Place) -> Option<Insn> {
         (half @ (0 | 1), true) => {
             only(t == 15 && t2 == 0 && n != SP && !bad(last) && place.may_jump(), Insn::Table { half: half == 1, n, m: last })
         }
-        (size @ (4 | 5), _) => {
-            let size = if size == 4 { Size::Byte } else { Size::Half };
-            if load {
-                return only(!bad(t) && n != PC && t2 == 15 && last == 15, Insn::LoadExclusive { size, t, n, plus: 0 });
+        // The upper two bits: 1 exclusive, 2 ordered, 3 both.
+        (how @ (4 | 5 | 8..=10 | 12..=14), _) => {
+            let size = [Size::Byte, Size::Half, Size::Word][how as usize & 3];
+            let ordered = how & 8 != 0;
+            let fine = !bad(t) && n != PC && t2 == 15;
+            if how & 4 == 0 {
+                let insn = if load { Insn::LoadOrdered { size, t, n } } else { Insn::StoreOrdered { size, t, n } };
+                return only(fine && last == 15, insn);
             }
-            let fine = !bad(t) && !bad(last) && n != PC && last != n && last != t && t2 == 15;
-            only(fine, Insn::StoreExclusive { size, d: last, t, n, plus: 0 })
+            if load {
+                return only(fine && last == 15, Insn::LoadExclusive { size, t, n, plus: 0, ordered });
+            }
+            let fine = fine && !bad(last) && last != n && last != t;
+            only(fine, Insn::StoreExclusive { size, d: last, t, n, plus: 0, ordered })
         }
         _ => None,
     }
@@ -478,7 +487,7 @@ fn control(w: u32, pc: u32, place: Place) -> Option<Insn> {
 
 /// B5.1.1
 fn is_special(number: u8) -> bool {
-    matches!(number, 0..=3 | 5..=9 | 16..=20)
+    matches!(number, 0..=3 | 5..=11 | 16..=20)
 }
 
 /// A5.3.7 to A5.3.10
@@ -615,6 +624,20 @@ fn multiply(w: u32) -> Option<Insn> {
         _ => return None,
     };
     only(a != PC && a != d, Insn::Long { what, lo: a, hi: d, n, m })
+}
+
+/// Whether it came with Armv8-M: the ordered accesses, the limits of the two stacks (10 and 11), and what
+/// FPv5 adds to FPv4.
+pub fn is_later(insn: &Insn) -> bool {
+    match insn {
+        Insn::LoadOrdered { .. } | Insn::StoreOrdered { .. } | Insn::FloatChoose { .. } => true,
+        Insn::LoadExclusive { ordered, .. } | Insn::StoreExclusive { ordered, .. } => *ordered,
+        Insn::Mrs { from: special, .. } | Insn::Msr { to: special, .. } => matches!(special, 10 | 11),
+        Insn::Float3 { op, .. } => matches!(op, Float3::Maxnm | Float3::Minnm),
+        Insn::Float2 { op, .. } => matches!(op, Float2::Round(_)),
+        Insn::Convert { what, .. } => matches!(what, Convert::Rounded { .. }),
+        _ => false,
+    }
 }
 
 /// Whether Armv6-M has it, A5.2 and A5.3 of its manual. `long`: it has four bytes.

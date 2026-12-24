@@ -771,12 +771,21 @@ impl Lower {
                 class = Class::Store(registers.count_ones() as u8);
                 self.store_many(n, registers, down, back);
             }
-            Insn::LoadExclusive { size, t, n, plus } => {
+            // One core sees its accesses in their order anyway; these want an address that is aligned.
+            Insn::LoadOrdered { size, t, n } => {
+                class = Class::Load(1);
+                self.load(t, size.bytes(), false, Address::of(n, 0), size != Size::Byte);
+            }
+            Insn::StoreOrdered { size, t, n } => {
+                class = Class::Store(1);
+                self.store(R(t), size.bytes(), Address::of(n, 0), size != Size::Byte);
+            }
+            Insn::LoadExclusive { size, t, n, plus, .. } => {
                 class = Class::Load(1);
                 self.load(t, size.bytes(), false, Address::of(n, plus as i32), size != Size::Byte);
                 self.set(MONITOR, Const(1));
             }
-            Insn::StoreExclusive { size, d, t, n, plus } => {
+            Insn::StoreExclusive { size, d, t, n, plus, .. } => {
                 class = Class::Store(1);
                 self.store_exclusive(size, d, t, n, plus);
             }
@@ -887,6 +896,8 @@ impl Lower {
                 let d0 = if matches!(op, Float3::Fnma | Float3::Fnms) { self.negated(d0) } else { d0 };
                 (self.pure("nh_ffma", [d0, n, m]), Class::FloatChain)
             }
+            Float3::Maxnm => (self.pure2("nh_fmaxnm", n, m), Class::Float),
+            Float3::Minnm => (self.pure2("nh_fminnm", n, m), Class::Float),
         };
         self.set(FLOAT + d, r);
         class
@@ -903,6 +914,10 @@ impl Lower {
             Convert::ToInt { signed: false, zero: true } => self.pure2("nh_to_unsigned", m, Const(0)),
             Convert::ToInt { signed: true, zero: false } => self.pure2("nh_round_signed", m, Const(0)),
             Convert::ToInt { signed: false, zero: false } => self.pure2("nh_round_unsigned", m, Const(0)),
+            Convert::Rounded { signed, round } => {
+                let whole = self.rounded(m, round);
+                self.pure2(if signed { "nh_to_signed" } else { "nh_to_unsigned" }, whole, Const(0))
+            }
             Convert::FromFixed { signed: true, bits, fraction } => fixed(self, "nh_from_fixed", bits, fraction),
             Convert::FromFixed { signed: false, bits, fraction } => fixed(self, "nh_from_fixed_unsigned", bits, fraction),
             Convert::ToFixed { signed: true, bits, fraction } => fixed(self, "nh_to_fixed", bits, fraction),
@@ -923,6 +938,18 @@ impl Lower {
         self.set(FLOAT + d, r);
     }
 
+    /// FPSCR rounds to the nearest: the model of the core refuses other modes.
+    fn rounded(&mut self, v: Value, round: Round) -> Value {
+        let name = match round {
+            Round::A => "nh_frinta",
+            Round::N | Round::R | Round::X => "nh_frintn",
+            Round::P => "nh_frintp",
+            Round::M => "nh_frintm",
+            Round::Z => "nh_frintz",
+        };
+        self.pure2(name, v, Const(0))
+    }
+
     fn float_many(&mut self, what: Singles, at: Address, load: bool) {
         for i in 0..what.count {
             let (s, at) = (FLOAT + what.first + i, Address { plus: at.plus + 4 * i32::from(i), ..at });
@@ -940,11 +967,17 @@ impl Lower {
                     Float2::Abs => self.math(Math::And, v, Const(0x7fff_ffff)),
                     Float2::Neg => self.negated(v),
                     Float2::Sqrt => self.pure2("nh_fsqrt", v, Const(0)),
+                    Float2::Round(round) => self.rounded(v, round),
                 };
                 self.set(FLOAT + d, r);
                 return if op == Float2::Sqrt { Class::FloatDivide } else { Class::Float };
             }
             Insn::FloatImm { d, bits } => self.set(FLOAT + d, Const(bits)),
+            Insn::FloatChoose { condition, d, n, m } => {
+                let when = Condition::Flags(condition_of(condition).expect("one of four"));
+                let v = self.choose(when, R(FLOAT + n), R(FLOAT + m));
+                self.set(FLOAT + d, v);
+            }
             Insn::FloatCompare { d, m, .. } => {
                 let flags = self.pure2("nh_fcmp", R(FLOAT + d), m.map_or(Const(0), |m| R(FLOAT + m)));
                 let rest = self.math(Math::And, R(FPSCR), Const(0x0fff_ffff));

@@ -15,9 +15,10 @@ struct Chip {
     target: &'static str,
     cpu: &'static str,
 }
-const CHIPS: [Chip; 2] = [
+const CHIPS: [Chip; 3] = [
     Chip { core: Core::M4F, target: "thumbv7em-none-eabihf", cpu: "cortex-m4" },
     Chip { core: Core::M0Plus, target: "thumbv6m-none-eabi", cpu: "cortex-m0plus" },
+    Chip { core: Core::M33, target: "thumbv8m.main-none-eabihf", cpu: "cortex-m33" },
 ];
 
 /// What `llvm-objdump` says of each, and None where it knows no instruction.
@@ -86,7 +87,18 @@ fn condition(c: u8) -> &'static str {
 }
 
 fn special(n: u8) -> String {
-    let names = [(5, "ipsr"), (6, "epsr"), (7, "iepsr"), (8, "msp"), (9, "psp"), (16, "primask"), (17, "basepri"), (18, "basepri_max")];
+    let names = [
+        (5, "ipsr"),
+        (6, "epsr"),
+        (7, "iepsr"),
+        (8, "msp"),
+        (9, "psp"),
+        (10, "msplim"),
+        (11, "psplim"),
+        (16, "primask"),
+        (17, "basepri"),
+        (18, "basepri_max"),
+    ];
     let more = [(19, "faultmask"), (20, "control"), (0, "apsr"), (1, "iapsr"), (2, "eapsr"), (3, "xpsr")];
     names.iter().chain(&more).find(|(number, _)| *number == n).unwrap().1.into()
 }
@@ -206,14 +218,18 @@ fn text(insn: &Insn, at: u32) -> String {
             let name = if matches!(insn, Insn::LoadMany { .. }) { "ldm" } else { "stm" };
             format!("{name}{} {}{}, {}", sign(*down, "db", ""), reg(*n), sign(*back, "!", ""), list(*registers))
         }
-        Insn::LoadExclusive { size, t, n, plus } => format!(
-            "ldrex{} {}, {}",
+        Insn::LoadOrdered { size, t, n } => format!("lda{} {}, [{}]", size_of(size, false), reg(*t), reg(*n)),
+        Insn::StoreOrdered { size, t, n } => format!("stl{} {}, [{}]", size_of(size, false), reg(*t), reg(*n)),
+        Insn::LoadExclusive { size, t, n, plus, ordered } => format!(
+            "ld{}ex{} {}, {}",
+            sign(*ordered, "a", "r"),
             size_of(size, false),
             reg(*t),
             at_text(&At { n: *n, offset: Offset::Imm(*plus as i32), before: true, back: false })
         ),
-        Insn::StoreExclusive { size, d, t, n, plus } => format!(
-            "strex{} {}, {}, {}",
+        Insn::StoreExclusive { size, d, t, n, plus, ordered } => format!(
+            "st{}ex{} {}, {}, {}",
+            sign(*ordered, "l", "r"),
             size_of(size, false),
             reg(*d),
             reg(*t),
@@ -263,6 +279,8 @@ fn text(insn: &Insn, at: u32) -> String {
             };
             format!("{name}.f32 s{d}, s{n}, s{m}")
         }
+        Insn::Float2 { op: Float2::Round(round), d, m } => format!("vrint{}.f32 s{d}, s{m}", small(round)),
+        Insn::FloatChoose { condition: c, d, n, m } => format!("vsel{}.f32 s{d}, s{n}, s{m}", condition(*c)),
         Insn::Float2 { op, d, m } => format!("v{}.f32 s{d}, s{m}", small(op)),
         Insn::FloatImm { d, bits } => format!("vmov.f32 s{d}, #{}", f32::from_bits(*bits)),
         Insn::FloatCompare { d, m, signals } => {
@@ -273,6 +291,7 @@ fn text(insn: &Insn, at: u32) -> String {
             match what {
                 Convert::FromInt { signed } => format!("vcvt.f32.{}32 s{d}, s{m}", int(signed)),
                 Convert::ToInt { signed, zero } => format!("vcvt{}.{}32.f32 s{d}, s{m}", sign(*zero, "", "r"), int(signed)),
+                Convert::Rounded { signed, round } => format!("vcvt{}.{}32.f32 s{d}, s{m}", small(round), int(signed)),
                 Convert::FromFixed { signed, bits, fraction } => format!("vcvt.f32.{}{bits} s{d}, s{m}, #{fraction}", int(signed)),
                 Convert::ToFixed { signed, bits, fraction } => format!("vcvt.{}{bits}.f32 s{d}, s{m}, #{fraction}", int(signed)),
                 Convert::FromHalf { top } => format!("vcvt{}.f32.f16 s{d}, s{m}", half(*top)),
@@ -436,12 +455,14 @@ fn is_undefined(core: Core, word: u32, long: bool, said: &str) -> bool {
             let inside = word >> 21 & 1 != 0 && list >> n & 1 != 0;
             n == 15 || inside || list.count_ones() < 2 || list >> 13 & 1 != 0 || if loads { list >> 14 == 3 } else { list >> 15 != 0 }
         }
+        // TT asks the Security Extension and the MPU, and we have no such core.
+        0b1110100 if is(&["tt", "ttt", "tta", "ttat"]) => true,
         0b1110100 => {
             let back = word >> 21 & 1 != 0;
             special
                 || back && (n == t || n == d)
                 || is(&["ldrd"]) && t == d
-                || name.starts_with("strex") && [d, m].iter().any(|d| *d == n || *d == t)
+                || (name.starts_with("strex") || name.starts_with("stlex")) && [d, m].iter().any(|d| *d == n || *d == t)
         }
         0b1111100 => special || word >> 11 & 1 != 0 && word >> 8 & 1 != 0 && n == t,
         0b1111101 if word >> 24 & 1 == 0 => {
@@ -465,7 +486,7 @@ fn is_undefined(core: Core, word: u32, long: bool, said: &str) -> bool {
     }
 }
 
-fn compare(objdump: &str, name: &str, code: &[u32], long: bool, enough: [usize; 2]) {
+fn compare(objdump: &str, name: &str, code: &[u32], long: bool, enough: [usize; 3]) {
     std::thread::scope(|s| {
         for (chip, enough) in CHIPS.iter().zip(enough) {
             s.spawn(move || {
@@ -483,7 +504,7 @@ fn compare(objdump: &str, name: &str, code: &[u32], long: bool, enough: [usize; 
 #[test]
 fn every_halfword() {
     let Some(objdump) = referee(&["llvm-objdump", "llvm-objdump-18"]) else { return };
-    compare(&objdump, "short", &(0..0xe800).collect::<Vec<u32>>(), false, [58200, 56900]);
+    compare(&objdump, "short", &(0..0xe800).collect::<Vec<u32>>(), false, [58200, 56900, 58200]);
 }
 
 #[test]
@@ -498,5 +519,5 @@ fn long_instructions() {
     code.extend(picky.into_iter().flat_map(|first| (0..0x10000).step_by(7).map(move |second| first << 16 | second)));
     code.extend((0..=0xffffu32).step_by(3).map(|second| 0xf3ef_8000 | second & 0xfff));
     code.extend((0..=0xff).flat_map(|n| [0xf3af_8000, 0xf3bf_8f00, 0xf380_8800, 0xf381_8c00, 0xe8d3_f000, 0xeef1_0a00].map(|w| w | n)));
-    compare(&objdump, "long", &code, true, [50000, 5000]);
+    compare(&objdump, "long", &code, true, [50000, 5000, 50000]);
 }
