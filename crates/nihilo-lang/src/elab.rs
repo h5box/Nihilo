@@ -150,7 +150,7 @@ pub struct Elab<'p> {
     pub terminals: Vec<Terminal>,
     pub edges: Vec<(usize, usize, Span)>,
     /// Terminals of nets that are laid side by side, and the ohms between them.
-    pub pairs: Vec<([usize; 2], f64, Span)>,
+    pub pairs: Vec<([usize; 2], [f64; 2], Span)>,
     /// Terminals of a pin and of the pin at which it takes its voltage.
     pub taps: Vec<([usize; 2], Span)>,
     pub requests: Vec<FunctionRequest>,
@@ -732,9 +732,10 @@ impl<'p> Elab<'p> {
                     }
                 }
                 let ohms = a.positive(Unit::Ohm)?;
+                let skew = if a.eat("within") { a.size()? } else { NetPair::SKEW_MM };
                 a.done()?;
                 if !broken {
-                    self.pairs.push((ends, ohms, n.head.span.clone()));
+                    self.pairs.push((ends, [ohms, skew], n.head.span.clone()));
                 }
             }
             "sense" => {

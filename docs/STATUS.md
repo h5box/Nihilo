@@ -31,7 +31,7 @@ way there:
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
 - What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
-  and the rule check holds the distances and looks at pairs (F010, F023). The router does not read
+  and the rule check holds the distances and looks at pairs (F010, F023, F025 to F027). The router does not read
   it yet: it lays every signal `track` wide, every supply `power-track` wide, and no pairs. KiCad's
   project has the distances by voltage as rules, but not the pairs, whose names KiCad wants to end
   in P and N. What a machine of several boards costs can be calculated (`machine_cost`), but no

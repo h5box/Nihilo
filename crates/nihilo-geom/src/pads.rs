@@ -12,6 +12,8 @@ const SLOT_LENGTH: f64 = 2.0;
 /// "Minimum SMD pad: 0.25mm x 0.25mm", <https://jlcpcb.com/capabilities/pcb-capabilities>. Land
 /// patterns of chips with 0.5 mm from pin to pin are often drawn narrower.
 const SURFACE_PAD_MM: f64 = 0.25;
+/// Lands of balls, which are round: "0.2mm-0.25mm BGA pad diameter requires ENIG", the same page.
+const BALL_PAD_MM: f64 = 0.2;
 /// Less than this is rounding.
 const EPS_MM: f64 = 0.0005;
 
@@ -44,6 +46,10 @@ pub fn fault(pad: &Pad, b: &BoardSpec) -> Option<PadFault> {
             (" has a slot {} mm long, less than twice its width", w.max(h), SLOT_LENGTH * w.min(h)),
             (" has a ring of {} mm around its slot", ring(pad, (w, h)), copper),
         ],
+        _ if pad.shape == PadShape::Circle && b.finish == Finish::Enig => vec![(" is {} mm wide", pad.w, BALL_PAD_MM)],
+        _ if pad.shape == PadShape::Circle && pad.w > BALL_PAD_MM - EPS_MM => {
+            vec![(" is a land of {} mm for a ball, which takes `finish enig`", pad.w, SURFACE_PAD_MM)]
+        }
         _ => vec![(" is {} mm wide", pad.w.min(pad.h), SURFACE_PAD_MM)],
     };
     let (what, is, must) = all.into_iter().find(|(_, is, must)| *is < must - EPS_MM)?;

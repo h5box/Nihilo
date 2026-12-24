@@ -1011,10 +1011,14 @@ fn classes_of_nets() {
     let net = |n: &str| &d.nets[d.net_by_name(n).unwrap()];
     assert_eq!((net("MOTOR").class.amps, net("MOTOR").reaches_volts()), (Some(10.0), Some(24.0)));
     assert_eq!((net("PHASE").class.amps, net("PHASE").reaches_volts(), net("PHASE").kind), (Some(20.0), Some(30.0), NetKind::Signal));
-    assert_eq!((d.pairs.len(), d.pairs[0].ohms), (1, 90.0));
+    assert_eq!((d.pairs.len(), d.pairs[0].ohms, d.pairs[0].skew_mm), (1, 90.0, 1.27));
+    let d = of("net A; net B; s: Res(1k); A -- s -- B; pair A B 85ohm within 0.127mm").design.unwrap();
+    assert_eq!((d.pairs[0].ohms, d.pairs[0].skew_mm), (85.0, 0.127));
     assert_eq!(d.pairs[0].nets.map(|n| d.nets[n].name.as_str()), ["A", "B"]);
     for (line, code) in [
         ("net A 24V volts 12V", "E021"),
+        ("net A; net B; pair A B 90ohm within 0mm", "E021"),
+        ("net A; net B; pair A B 90ohm 1mm", "E021"),
         ("net A 24V volts -30V", "E021"),
         ("net A volts 0V", "E021"),
         ("net A amps 0A", "E021"),

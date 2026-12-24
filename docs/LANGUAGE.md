@@ -139,6 +139,7 @@ A net may say what its copper has to stand, and two of them that they belong tog
 net MOTOR 24V amps 10A               // carries 10 A for good
 net PHASE_A amps 20A volts 30V       // a signal that reaches 30 V
 pair USB_DP USB_DM 90ohm             // laid side by side, 90 ohm between them
+pair TX_P TX_N 85ohm within 0.127mm // one at most this much longer than the other
 sense amp.INP at shunt.A             // measures at this end of the shunt
 ```
 

@@ -5,7 +5,7 @@ set -e
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -y -q --no-install-recommends clang-18 lld-18 llvm-18 clang-format-18 \
-  ngspice qemu-user qemu-system-misc qemu-system-arm gcc-arm-none-eabi libnewlib-arm-none-eabi kicad kicad-demos kicad-footprints gerbv poppler-utils \
+  ngspice atlc qemu-user qemu-system-misc qemu-system-arm gcc-arm-none-eabi libnewlib-arm-none-eabi kicad kicad-demos kicad-footprints gerbv poppler-utils \
   libsdl2-2.0-0 libslirp0 libpixman-1-0
 python3 -m venv /opt/nihilo-python
 /opt/nihilo-python/bin/pip install -q -r "$(dirname "$0")/python.txt"

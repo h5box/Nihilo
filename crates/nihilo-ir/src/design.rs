@@ -313,7 +313,20 @@ pub struct NetPair {
     pub nets: [NetId; 2],
     /// Impedance between the two.
     pub ohms: f64,
+    /// By how much one may be longer than the other.
+    #[serde(default = "NetPair::usual_skew")]
+    pub skew_mm: f64,
     pub origin: Option<Span>,
+}
+
+impl NetPair {
+    /// 50 mil, what USB 2 allows: Texas Instruments, SPRAAR7J, appendix A. USB 3 and PCI
+    /// Express ask for a tenth of it.
+    pub const SKEW_MM: f64 = 1.27;
+
+    fn usual_skew() -> f64 {
+        Self::SKEW_MM
+    }
 }
 
 /// A pin that takes the voltage of its net at one other pin, such as the end of a shunt: its

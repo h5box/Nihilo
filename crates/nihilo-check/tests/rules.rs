@@ -543,6 +543,14 @@ fn pads_that_cannot_be_made() {
     };
     assert_eq!(found(&row("0.25mm"), "corner 1mm"), [""; 0]);
     assert_eq!(found(&row("0.22mm"), "corner 1mm"), ["in a pad 1 is 0.22 mm wide, and 2 more like it; the factory needs 0.25 mm"]);
+    // Lands of balls may be smaller, but only below gold.
+    let balls = |w: &str| [1, 2, 3].map(|n| format!("pad {n} circle {w} x {w} at {}mm 0mm\n", n as f64 * 0.5)).concat();
+    assert_eq!(found(&balls("0.25mm"), "corner 1mm"), [""; 0]);
+    let said = "in a pad 1 is a land of 0.23 mm for a ball, which takes `finish enig`, and 2 more like it; the factory needs 0.25 mm";
+    assert_eq!(found(&balls("0.23mm"), "corner 1mm"), [said]);
+    assert_eq!(found(&balls("0.2mm"), "finish enig"), [""; 0]);
+    assert_eq!(found(&balls("0.19mm"), "finish enig"), ["in a pad 1 is 0.19 mm wide, and 2 more like it; the factory needs 0.2 mm"]);
+    assert_eq!(found(&row("0.23mm"), "finish enig").len(), 1);
     // A ring that is wide enough for thin copper only.
     let ring = "pad 1 tht circle 1.4mm x 1.4mm at 0mm 0mm drill 1mm\npad 2 rect 1mm x 1mm at 4mm 0mm\npad 3 rect 1mm x 1mm at 8mm 0mm";
     assert_eq!(found(ring, "copper 35um"), [""; 0]);
