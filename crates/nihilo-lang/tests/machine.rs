@@ -245,9 +245,10 @@ fn devices_keep_their_own_mistakes() {
 #[test]
 fn a_machine_is_no_device() {
     let dir = project("no-device");
+    std::fs::write(dir.0.join("hw/main.nhl"), whole("", "")).unwrap();
     let e = nihilo_lang::Project::load(&dir.0).unwrap_err();
     assert!(e.0[0].code == "E002" && e.0[0].message.contains("describes a machine"), "{e:?}");
-    assert!(e.0[0].help.as_ref().unwrap().contains("`nihilo -C hub ..`"), "{e:?}");
+    assert!(e.0[0].help.as_ref().unwrap().contains("`nihilo -C hub ..`, `nihilo -C drives/one ..`"), "{e:?}");
     assert!(matches!(Found::load(&dir.0.join("hub")), Ok(Found::Device(_))));
 }
 
