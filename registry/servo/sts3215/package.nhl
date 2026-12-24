@@ -16,7 +16,7 @@ part Sts3215C018 {
     mass 55g
     brief "Feetech STS3215-C018: 12 V, 3 Nm"
     param id number 1                  // what its register 5 holds when it is switched on
-    param angle number 0               // degrees from the middle of its encoder at the start
+    param angle number 0               // degrees from the middle of its encoder when its shaft is at 0: in a device at the start, in a machine where its joint is at 0
     param volts_max voltage 14V       // from the factory in its register 14
     // m1.json of feetech_sts3215_12V
     param ohms resistance 4.0618ohm    // winding and bridge
@@ -65,7 +65,7 @@ part Sts3215C001 {
     mass 55g
     brief "Feetech STS3215-C001: 7.4 V, 1.9 Nm"
     param id number 1                  // what its register 5 holds when it is switched on
-    param angle number 0               // degrees from the middle of its encoder at the start
+    param angle number 0               // degrees from the middle of its encoder when its shaft is at 0: in a device at the start, in a machine where its joint is at 0
     param volts_max voltage 8V        // from the factory in its register 14
     // m5.json of feetech_sts3215_7_4V
     param ohms resistance 2.7458ohm    // winding and bridge

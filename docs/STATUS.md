@@ -479,7 +479,9 @@ holds its last goal.
 ## Bodies and joints
 
 **The arm on its servos.** `world/so101` puts the bodies of an SO-101 on the shafts of six servos in a device. The joints
-feel each other a millisecond late. That a servo and its joint count in the same direction is how LeRobot
+feel each other a millisecond late, which this arm does not notice: as a machine, where its links stand in the source and the joints hear
+of each other within half a millisecond, every joint takes the same way within 0.06 degrees over 5 s
+(`nihilo-motion`, `tests/arm.rs`). That a servo and its joint count in the same direction is how LeRobot
 calibrates an arm; no document of the arm says it. The arm touches nothing: not itself, not the table.
 
 There is an engine for links and joints, and robot descriptions in MJCF and URDF can be read and written,

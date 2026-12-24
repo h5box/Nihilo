@@ -35,7 +35,7 @@ typedef struct talker {
 
 typedef struct bench_shaft {
     nh_time at;
-    double angle, speed, torque, inertia, low, high;
+    double angle, speed, torque, inertia, dry, viscous, low, high;
     bool stops;
 } bench_shaft;
 
@@ -555,8 +555,14 @@ static bench_shaft *shaft_of(nh_part *p, int pin) {
     s->at = p->b->now;
     if (!(s->inertia > 0))
         return s;
-    double faster = s->torque / s->inertia, to = s->angle + (s->speed + faster * t / 2) * t;
-    s->speed += faster * t;
+    /* Friction slows down and never turns back: pieces of 10 us, their friction at the end of each. */
+    int pieces = (int)ceil(t / 1e-5);
+    double h = pieces ? t / pieces : 0, to = s->angle;
+    for (int i = 0; i < pieces; i++) {
+        double mass = s->inertia / h, pushed = mass * s->speed + s->torque, before = s->speed;
+        s->speed = copysign(fmax(fabs(pushed) - s->dry, 0), pushed) / (mass + s->viscous);
+        to += (before + s->speed) / 2 * h;
+    }
     bool stands = s->stops && (to < s->low || to > s->high);
     s->angle = !stands ? to : to < s->low ? s->low : s->high;
     s->speed = stands ? 0 : s->speed;
@@ -573,6 +579,13 @@ void nh_torque(nh_part *p, int pin, double newton_metres) {
 }
 void nh_inertia(nh_part *p, int pin, double kgm2) {
     shaft_of(p, pin)->inertia = kgm2;
+}
+void nh_friction(nh_part *p, int pin, double dry, double viscous) {
+    bench_shaft *s = shaft_of(p, pin);
+    bench_check(dry >= 0 && viscous >= 0, "friction does not drive, for which the runtime ends otherwise", __FILE__,
+                __LINE__);
+    s->dry = dry;
+    s->viscous = viscous;
 }
 void nh_stops(nh_part *p, int pin, double lowest, double highest) {
     bench_shaft *s = shaft_of(p, pin);
