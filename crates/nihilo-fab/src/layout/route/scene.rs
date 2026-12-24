@@ -1,7 +1,9 @@
 //! The board as the router sees it: pads, holes, places without copper.
 
+use super::lines::Lines;
+use super::rooms::{Room, rooms};
 use crate::layout::pairs::Laid;
-use nihilo_geom::{Point, Shape, place};
+use nihilo_geom::{Point, Shape, classes, place};
 use nihilo_ir::*;
 
 /// Between a via and a pad of its own net: solder must not run into the hole.
@@ -75,11 +77,17 @@ pub struct Scene<'a> {
     /// look like a solder bridge, also where the net is the same.
     pub gaps: Vec<(Copper, Shape)>,
     pub kinds: Vec<NetKind>,
+    /// By net, whether its areas are joined solidly with pads that have a hole.
+    pub solid: Vec<bool>,
     /// The net that fills what is left.
     pub poured: Option<NetId>,
     /// Supplies with an area of their own in the layers for supplies: those with fewer pads
     /// first, the last one gets what the others leave.
     pub supplies: Vec<NetId>,
+    /// Set aside on the layers outside for the areas of nets that carry much.
+    pub rooms: Vec<Room>,
+    /// Where the raster lies.
+    pub lines: Lines,
 }
 
 /// What holds a terminal in the board.
@@ -110,6 +118,10 @@ pub struct Terminal {
     pub kind: Kind,
     /// Belongs to a part that is made to give off heat.
     pub hot: bool,
+    /// Vias of its net may lie in it.
+    pub open: bool,
+    /// Its copper is a track that comes from here and ends in the middle.
+    pub arm: Option<Point>,
 }
 
 /// Parts rated for more than this want copper to spread their heat.
@@ -193,8 +205,11 @@ impl<'a> Scene<'a> {
             closed: Vec::new(),
             gaps: Vec::new(),
             kinds: d.nets.iter().map(|n| n.kind).collect(),
+            solid: d.nets.iter().map(|n| classes::is_solid(&d.board, &n.class)).collect(),
             poured: None,
             supplies: Vec::new(),
+            rooms: Vec::new(),
+            lines: Lines { pitch: 0.0, first: [0.0; 2] },
         };
         for p in placements.iter().filter(|p| p.x_mm.is_finite() && p.y_mm.is_finite() && p.rot_deg.is_finite()) {
             s.part(d, p);
@@ -222,6 +237,8 @@ impl<'a> Scene<'a> {
             s.supplies = (0..s.kinds.len()).filter(|n| s.kinds[*n] == NetKind::Power && count[*n] > 1).collect();
             s.supplies.sort_by_key(|n| (count[*n], *n));
         }
+        s.rooms = rooms(d, &s);
+        s.lines = Lines::new(&s);
         s
     }
 
@@ -247,6 +264,8 @@ impl<'a> Scene<'a> {
                 on: Sheets::one(t.layer),
                 kind: Kind::Track,
                 hot: false,
+                open: false,
+                arm: None,
             });
         }
         for v in &laid.vias {
@@ -262,6 +281,8 @@ impl<'a> Scene<'a> {
                 on: Sheets::ALL,
                 kind: Kind::Via,
                 hot: false,
+                open: false,
+                arm: None,
             });
             let keep = Some(self.board.rules.hole_clearance_mm);
             self.holes.push(Drill { shape: Shape::disc(at, v.drill_mm), plated: true, net: Some(v.net), keep });
@@ -271,6 +292,12 @@ impl<'a> Scene<'a> {
     /// Whether the net that fills what is left does so in this layer.
     pub fn is_poured(&self, layer: usize) -> bool {
         self.poured.is_some() && (self.roles[layer] != Role::Supplies || self.supplies.is_empty())
+    }
+
+    /// Whether areas keep a gap around this pad and are joined to it by spokes, so that it can
+    /// be soldered. Where much flows they do not: spokes would be the narrowest place.
+    pub fn has_spokes(&self, p: &Terminal) -> bool {
+        p.kind == Kind::Hole && !p.net.is_some_and(|net| self.solid[net])
     }
 
     fn part(&mut self, d: &Design, p: &Placement) {
@@ -294,6 +321,8 @@ impl<'a> Scene<'a> {
                     on: if pad.kind == PadKind::Tht { Sheets::ALL } else { Sheets::one(d.board.copper(p.face)) },
                     kind: if pad.kind == PadKind::Tht { Kind::Hole } else { Kind::Surface },
                     hot: d.def(p.part).ratings.watts.is_some_and(|w| w >= HOT_WATTS),
+                    open: self.board.rules.via_drill_mm <= THERMAL_DRILL_MM && classes::takes_vias(d, p.part, pad) && !fp.is_thermal(pad),
+                    arm: None,
                 });
             }
             if let Some(shape) = place::hole(p, pad) {
@@ -362,6 +391,8 @@ impl<'a> Scene<'a> {
                     on: Sheets::ALL,
                     kind: Kind::Via,
                     hot: false,
+                    open: false,
+                    arm: None,
                 });
                 self.holes.push(Drill { shape: drill, plated: true, net: Some(net), keep: Some(r.hole_clearance_mm) });
             }
@@ -420,6 +451,13 @@ impl<'a> Scene<'a> {
     pub fn via_reach(&self) -> f64 {
         let r = &self.board.rules;
         (r.via_mm / 2.0).max(r.via_drill_mm / 2.0 + r.hole_clearance_mm - r.clearance_mm)
+    }
+
+    /// Between the middles of vias that share a current: ground inside stays in one piece
+    /// between their holes.
+    pub fn vias_apart(&self) -> f64 {
+        let r = &self.board.rules;
+        2.0 * (self.via_reach() + r.clearance_mm) + r.power_track_mm.max(r.track_mm)
     }
 
     /// Whether a disc of this radius at `p` stays far enough from the edge.

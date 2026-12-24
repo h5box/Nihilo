@@ -11,8 +11,6 @@ use nihilo_ir::NetId;
 pub const FREE: u16 = 0;
 /// Nobody may.
 pub const CLOSED: u16 = u16::MAX;
-/// Per layer of the board. A larger board gets a coarser raster.
-const MOST_NODES: f64 = 4e6;
 /// Distances that are exactly kept must not fail by rounding.
 const ROUNDING: f64 = 1e-6;
 
@@ -63,7 +61,7 @@ type Reach = [Option<f64>; 3];
 impl Raster {
     pub fn new(s: &Scene) -> Raster {
         let (b, r) = (s.board, &s.board.rules);
-        let Lines { pitch, first } = Lines::new(s, (b.width_mm * b.height_mm / MOST_NODES).sqrt());
+        let Lines { pitch, first } = s.lines;
         // One line beyond the board on each side, so that neighbours always exist.
         let lines = |size: f64| (size.max(0.0) / pitch).ceil() as usize + 3;
         let (nx, ny) = (lines(b.width_mm), lines(b.height_mm));
@@ -189,7 +187,7 @@ impl Raster {
         for p in &s.pads {
             let reach = self.half.map(|h| Some(h + clearance));
             self.close(&p.shape, p.on, reach, owner(p.net), |_| false);
-            if p.kind == Kind::Surface {
+            if p.kind == Kind::Surface && !p.open {
                 self.close(&p.shape, p.on, [None, None, Some(self.half[2] + VIA_TO_OWN_PAD)], CLOSED, |_| false);
             }
         }
@@ -345,7 +343,7 @@ mod tests {
                 let p = r.point(k);
                 let half = r.half[2];
                 let pads = s.pads.iter().map(|x| {
-                    let own = if x.kind != Kind::Surface { f64::MIN } else { VIA_TO_OWN_PAD };
+                    let own = if x.kind != Kind::Surface || x.open { f64::MIN } else { VIA_TO_OWN_PAD };
                     x.shape.distance_to(p) - half - if x.net == Some(net) { own } else { rules.clearance_mm }
                 });
                 let holes = s.holes.iter().map(|h| {

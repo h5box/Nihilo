@@ -638,7 +638,9 @@ lie: about 0.1 mm apart, moved so that one leads out of every pin of a fine pitc
 together where chips do not agree. `Role` in `layout/route/scene.rs` says what
 a layer of the board is for, `Prices` in `search.rs` what a step on it and a via cost; a layer for
 ground is shut for tracks. Tracks of different nets may first run over each other for a price
-that grows, until none does. `layout/pour.rs` then computes the areas from exact shapes, not
+that grows, until none does. `layout/route/rooms.rs` sets places aside for nets that carry
+much; others pay to pass. `layout/route/taps.rs` makes nets of
+their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then computes the areas from exact shapes, not
 from the grid.
 
 Before all others `layout/pairs.rs` lays the pairs of the source, and the router finds their tracks

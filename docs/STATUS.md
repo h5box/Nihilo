@@ -23,8 +23,8 @@ way there:
   device. The steps of its production test are there and have not been played. No FPGA, no
   logic of one's own, no radio, no mains voltage.
 - A flat board. No tracks within the enclosure.
-- Four and six layers: no buried vias. Nobody has ordered
-  such a board with our files; KiCad and gerbonara read them. The factory publishes its builds for 35 um
+- Four and six layers: no buried vias. Nobody has ordered such a board with our files; KiCad and
+  gerbonara read them. The factory publishes its builds for 35 um
   outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,
   see "Cost" in docs/FAB.md.
 - Chips with a fine pitch. Boards of 140 to 400 pads around one such chip, places from our own
@@ -34,15 +34,17 @@ way there:
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
 - What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
-  and the rule check holds the distances and looks at pairs (F010, F023, F025 to F027). The router
-  lays pairs but does not read the other two yet: it lays every signal `track` wide and every supply
-  `power-track` wide. KiCad's
+  and the rule check holds the distances and looks at pairs (F010, F023, F025 to
+  F027). The router reads `amps` and lays pairs, but does not keep the larger distances by voltage. A part whose pads are too small or too crowded for its current gets the width that there
+  is room for; P003 tells how warm that becomes, and only where a run or `amps` lets it know the
+  current. Of 24 made up boards with one or three half bridges and shunts, laid out by our own
+  placer, which does not know of the areas, all were complete and without a fault, but copper got
+  more than 30 K warmer than the board in 2 of 12 for 3 and 4 A and in 7 of 12 for 8 and 10 A, where parts
+  stood too close; `crates/nihilo-fab/tests/power.rs` makes such boards. KiCad's
   project has the distances by voltage as rules, but not the pairs, whose names KiCad wants to end
   in P and N. What a machine of several boards costs can be calculated (`machine_cost`), but no
   command asks for it before there are machines. Pads of one part are
   taken to be as far apart as their voltage needs.
-- `sense` is checked on the copper (F024), but the router does not read it yet: a board with it has to
-  wait for that.
 - Pairs are laid on their own layer, and through the board where there is a second layer next to
   ground: with two layers and with six, not with four, where the solder side has supplies above it.
   Their pads have to stand at a multiple of 45 degrees. The arrangement of the parts does not know of
