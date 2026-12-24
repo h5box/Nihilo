@@ -1,5 +1,8 @@
-/* The arm SO-101 of The Robot Studio, made from crates/nihilo-motion/models/so101.xml: Apache License 2.0,
- * see LICENSE beside that file. Do not edit: NIHILO_WRITE=1 cargo test -p nihilo-motion --test so101 */
+/* The arm SO-101 of The Robot Studio, made from crates/nihilo-motion/models/so101.xml, which
+ * comes from robotstudio_so101/so101.xml of the MuJoCo Menagerie, https://github.com/google-deepmind/mujoco_menagerie,
+ * commit 0b8773ab17a2472e819ac366cd9f73d4df352435. Apache License 2.0, see LICENSE beside this file. Changed for
+ * Nihilo: masses, joints and limits written as a table; no shapes; friction and rotors belong to the servos. Do not
+ * edit: NIHILO_WRITE=1 cargo test -p nihilo-motion --test so101 */
 /* clang-format off */
 #include "nh_bodies.h"
 

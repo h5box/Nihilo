@@ -131,6 +131,7 @@ void board_servo_supply(bool on) {
             sts_start(&servos[i].s, &KINDS[0], servos[i].air);
             servos[i].s.m.angle = m.angle;
             servos[i].s.reg[STS_ID] = servos[i].id;
+            servos[i].s.reg[STS_MAX_ACCELERATION] = 254; /* LeRobot has written it */
             if (servos[i].most_volts)
                 servos[i].s.reg[STS_MAX_VOLTS] = servos[i].most_volts;
             if (servos[i].max_torque)
