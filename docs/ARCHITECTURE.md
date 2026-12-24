@@ -564,6 +564,8 @@ impl Solid {
     pub fn step(&self) -> Result<String, Diag>;        // AP214, mm
     pub fn mesh(&self, error_mm: f64) -> Result<Mesh, Diag>;
 }
+/// What each load of the source does, and M007 where it is too much.
+pub fn strength(spec: &SolidSpec, solid: &Solid) -> Result<(Vec<Holds>, Diags), Diag>;
 
 // nihilo-physics
 /// The heat of every part in the scenario that heats it most.
@@ -668,6 +670,12 @@ libraries for matrices contain `unsafe`, as `serde_json` does.
 `nihilo_lang/src/solid.rs` reads `solid` from the source. It finds the flat side that a hole starts
 in, and puts the `mount` of a part there; the rest is names and numbers.
 `nihilo_solid::judge` holds the finished surface against the rules of makers, with rays from many points of it.
+A `flange` becomes a bend and a flat box (`nihilo_ir::sheet`), so everything else sees ordinary features; the list of flanges
+stays beside them, and `judge` unfolds the sheet with it.
+`nihilo_solid::strength` puts the loads on it. No mesh is made: cells with 20 nodes stand on a regular grid, and
+only what lies in the solid counts, summed up along rays (the finite cell method). A box around the worst places
+is solved again in finer cells, twice, with the movements of the coarser grid at its sides; what the last step
+changes tells whether the stress has settled.
 `nihilo_ir::gear` holds the law of cycloidal gears: one set of numbers gives the outline of the
 disc, as arcs within 0.001 mm of the true curve, and the cuts in all that touches it.
 

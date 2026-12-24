@@ -50,6 +50,8 @@ arris-topo = { debug-assertions = false, opt-level = 3 }
 arris-math = { debug-assertions = false, opt-level = 3 }
 arris-mesh = { debug-assertions = false, opt-level = 3 }
 arris-check = { debug-assertions = false, opt-level = 3 }
+# Multiplies matrices most of the time.
+nihilo-solid = { opt-level = 3 }
 arris-io = { debug-assertions = false, opt-level = 3 }
 
 # `cargo build --profile profiling`, to see in which lines the time goes. They would make the

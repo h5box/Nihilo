@@ -343,9 +343,9 @@ const ALUMINIUM: &str = "typical values of the Aluminum Association for temper T
 /// for its powder 3D High Reusability PA 12, the aluminium alloys as in EN 573 and the usual tables.
 /// Printed samples were filled to 100 % and tested at room temperature.
 ///
-/// Estimates, for want of a document: Poisson's ratio of the plastics, and the strength of PLA
+/// Estimates, for want of a document: Poisson's ratio of the plastics and the steels, and the strength of PLA
 /// across the layers, which is taken to fall as that of PETG does.
-pub const MATERIALS: [Material; 7] = [
+pub const MATERIALS: [Material; 10] = [
     Material {
         name: "PLA",
         density: 1.24,
@@ -393,6 +393,33 @@ pub const MATERIALS: [Material; 7] = [
     },
     Material { name: "6061", density: 2.70, strength_mpa: 276.0, across_mpa: 276.0, modulus_mpa: 68.9e3, poisson: 0.33, source: ALUMINIUM },
     Material { name: "7075", density: 2.81, strength_mpa: 503.0, across_mpa: 503.0, modulus_mpa: 71.7e3, poisson: 0.33, source: ALUMINIUM },
+    Material {
+        name: "5052",
+        density: 2.68,
+        strength_mpa: 193.0,
+        across_mpa: 193.0,
+        modulus_mpa: 70.3e3,
+        poisson: 0.33,
+        source: "typical values of the Aluminum Association for temper H32",
+    },
+    Material {
+        name: "304",
+        density: 8.00,
+        strength_mpa: 205.0,
+        across_mpa: 205.0,
+        modulus_mpa: 200.0e3,
+        poisson: 0.3,
+        source: "least yield strength of ASTM A240 for annealed sheet",
+    },
+    Material {
+        name: "DC01",
+        density: 7.85,
+        strength_mpa: 140.0,
+        across_mpa: 140.0,
+        modulus_mpa: 210.0e3,
+        poisson: 0.3,
+        source: "data sheet DC01 / 1.0330 of Applus+ Laboratories, yield strength at 20 C",
+    },
 ];
 
 impl Material {
@@ -410,6 +437,8 @@ pub enum Made {
     Printed,
     /// Cut from a block.
     Milled,
+    /// Cut from a sheet with a laser and bent.
+    Sheet,
 }
 
 /// Something bought that sits in a solid, such as a bearing.
@@ -433,6 +462,24 @@ pub struct Geared {
     pub pose: Pose,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub enum Push {
+    /// Newtons.
+    Force([f64; 3]),
+    /// Newton metres, about an axis through the middle of the sides it acts on.
+    Torque([f64; 3]),
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Load {
+    /// Loads of one name act together, others at another time.
+    pub name: String,
+    pub push: Push,
+    /// Sides of features, such as `boss.side`.
+    pub on: Vec<String>,
+    pub span: Option<Span>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SolidSpec {
     pub name: String,
@@ -445,6 +492,12 @@ pub struct SolidSpec {
     pub color: String,
     /// In the order in which they are made.
     pub features: Vec<Feature>,
+    /// Those of the features that a sheet was bent to.
+    #[serde(default)]
+    pub flanges: Vec<crate::sheet::Flange>,
+    /// Sides that do not move when a load acts.
+    pub held: Vec<String>,
+    pub loads: Vec<Load>,
 }
 
 impl SolidSpec {

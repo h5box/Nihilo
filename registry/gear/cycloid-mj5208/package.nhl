@@ -1,9 +1,14 @@
 package "0.1.0"
-brief "Drive of a robot joint: cycloidal gear 15:1 with its housing, for the motor M6C12 EEE"
+brief "Drive of a robot joint: cycloidal gear 15:1 with its housing, for the motor mj5208"
 
-// The motor is the M6C12 EEE of MAD Components: 72 mm x 33.4 mm; four M4 on a circle of 32 mm in the
-// stator, four M3 on 12, 18 and 22 mm in the rotor (mad-motor.com, page of the product, 2026-12-24).
-// How deep these threads are the page does not say: 4 mm of the screws reach into the rotor.
+// The motor is the mj5208 of mjbots, drawing of 2025-07-26, revision 3: 63 mm x 25 mm; four M3 on a circle of
+// 25 mm in the stator, whose foot is 38 mm wide; three M3 in the rotor on a circle of 16 mm in some
+// and 17 mm in others, which the crank takes both; a shaft of 5 mm that looks out 2 mm at the stator. How deep
+// the threads are it does not say: 4 mm of the screws reach in. Longer ones could touch the winding.
+//
+// The board sits behind the back plate, on four screws M3 on a square of 52 mm and spacers of 3 mm. Its middle
+// is on the axis: there the encoder looks at a magnet of 6 mm x 2.5 mm that is glued on the shaft and ends 0.5 mm
+// below the plate. The wires of the motor come through at x = 25 mm.
 //
 // Bearings: two 61811 (55 x 72 x 9) carry the output, a 61805 (25 x 37 x 7) sits in each disc, and a
 // 61800 (10 x 19 x 5) holds the far end of the crank in the output. Threaded inserts M3 sit in
@@ -11,7 +16,7 @@ brief "Drive of a robot joint: cycloidal gear 15:1 with its housing, for the mot
 //
 // Printed bores come out smaller by up to 0.3 mm: ream the seats, or print a gauge first.
 //
-// From the back: BackPlate, motor, Crank with Housing around it, disc, CrankCap, disc, Output, Cover. Four screws
+// From the back: BackPlate, motor, Crank with Housing around it, disc, CrankCap, disc, Output, Cover. Three screws
 // M3 x 35 go through cap and crank into the rotor. The link that is driven presses with a boss
 // of at most 64 mm on the inner ring of the front bearing, which is why the neck ends before it.
 
@@ -22,9 +27,9 @@ gear Reducer {
     discs 2 x 10mm gap 1mm
     bearing 25mm x 37mm x 7mm
     outputs 8 x 6mm x 30mm across 54mm
-    screws 4 x 3.2mm across 18mm
+    screws 3 x 3.6mm across 16.5mm
     play 0.05mm
-    torque 12Nm                                  // 10 A into 0.092 Nm/A, 15:1, a tenth lost
+    torque 8Nm                                   // 20 A into 0.0273 Nm/A, 15:1, a tenth lost by estimate
 }
 
 solid Disc { material "PA12"; gear cam disc of Reducer }
@@ -43,21 +48,27 @@ solid CrankCap {
 
 solid Housing {
     material "PA12"
-    cylinder body 110mm x 65.4mm
+    cylinder body 110mm x 57mm
     gear reducer ring of Reducer in body.top
-    cut cylinder bay 76mm x 34.4mm at 0mm 0mm 0mm // the motor turns in it, 2 mm away all around
-    cut cylinder eye 36mm x 12mm at 0mm 0mm 32mm
+    cut cylinder bay 67mm x 26mm at 0mm 0mm 0mm // the motor turns in it, 2 mm away all around
+    cut cylinder eye 36mm x 12mm at 0mm 0mm 23.6mm
     hole front 4mm in body.top depth 8mm ring 8 across 99mm start 11.25deg
     hole back 4mm in body.bottom depth 8mm ring 8 across 99mm
+    hold back
+    load torque 8Nm along z on front            // the arm holds the cover, the cover this
+    load push 300N along x on front              // across, from the arm: an estimate
 }
 
 solid BackPlate {
     material "6061"; made milled
     cylinder plate 110mm x 5mm
-    hole stator 4.5mm in plate.top through ring 4 across 32mm
-    hole magnet 10mm in plate.top through        // an encoder looks at the shaft
+    hole stator 3.4mm in plate.bottom through head 6.5mm depth 3.2mm ring 4 across 25mm // M3 x 6
+    hole magnet 10mm in plate.top through
+    hole board 2.5mm in plate.bottom through grid 2 x 2 by 52mm x 52mm // threads M3
     hole rim 3.4mm in plate.top through ring 8 across 99mm
-    cut plate wires 5mm { circle 6mm at 28mm -5mm; circle 6mm at 28mm 5mm }
+    cut plate wires 5mm { circle 6mm at 25mm -5mm; circle 6mm at 25mm 5mm }
+    hold rim
+    load torque 1.7Nm along z on stator          // the peak of the motor
 }
 
 solid Output {
@@ -69,6 +80,8 @@ solid Output {
     hole heads 30mm in carrier.bottom depth 2.5mm // the screws of the crank turn in here
     hole seat 19mm in carrier.bottom depth 7.5mm
     hole link 3.3mm in neck.top depth 12mm ring 6 across 40mm // M4
+    hold link
+    load torque 8Nm along z on pins.pins
 }
 
 solid Cover {
@@ -79,4 +92,7 @@ solid Cover {
     cut cylinder eye 66mm x 32.5mm at 0mm 0mm 0mm
     hole screws 3.4mm in body.top through head 6.5mm depth 21mm ring 8 across 99mm start 11.25deg
     hole arm 5.6mm in body.top depth 9mm ring 8 across 92mm start 33.75deg
+    hold arm
+    load torque 8Nm along z on screws
+    load push 300N along x on seat.side
 }

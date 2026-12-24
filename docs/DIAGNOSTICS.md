@@ -967,6 +967,8 @@ The message names the place, the help says what to change and by how much. The r
   no room, or the hole over it is too narrow for a plunger. Or its package puts the button lower
   than the body around it.
 - A part stands where the case needs a screw post, the ring around a screw head or a wall.
+- `ears` have a hole that no usual screw fits, find no room between the corners, or lie where a plug goes in:
+  lower the floor with `below`, or name other sides.
 - What is left of a wall between all this would be thinner than 0.8 mm, hang in the air while it
   is printed, or touch the rest in a line only.
 
@@ -1025,7 +1027,8 @@ rollers that are reached first carry.
 ### M006 - A maker would send the solid back
 
 Measured on the finished solid and held against what makers publish: JLC3DP for what is
-`printed` (PA12 in powder, the others from filament), JLCCNC for what is `milled`.
+`printed` (PA12 in powder, the others from filament), JLCCNC for what is `milled`
+or made from a `sheet`.
 
 - It is larger than the machine.
 - A wall is thinner than a part of this size needs: for prints 1 to 2.5 mm, for metal 0.8 mm (an
@@ -1035,7 +1038,27 @@ Measured on the finished solid and held against what makers publish: JLC3DP for 
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
   meant.
 
+- From a sheet, which is as thick as t: it is thinner than 0.5 mm or thicker than 6; a bend is tighter than t, or than 3 t for 6061,
+  which cracks; a flange is shorter than 3 t; a hole is narrower than t, nearer than 1.5 t to an edge or than 2 t to a bend; a cut
+  goes only half through, along the sheet or shapes its edge. As errors: a form is no part of
+  the sheet, or two flanges need the same place, bent or while the sheet is flat.
+
 The place is given in the axes of the solid.
+
+### M007 - A solid does not hold its load
+
+Computed with finite elements at every `load` of the solid, and in finer cells around the three places where the
+material is used most.
+
+- It holds less than twice a load, as a warning, or less than the load itself, as an error. The stress is that of von
+  Mises, or what pulls the layers of a print apart; the message says which, and where.
+- A note says that the stress is not certain, if finer cells still change it by more than a fifth and it
+  holds less than six times the load. In a sharp inner corner
+  that is always so: round it.
+- There is a `load` and no `hold`, no material, or the side that is meant was cut away.
+
+Nearer to a held side than one cell (about a fourteenth of the edge of a cube with the same volume) nobody looks:
+a real screw or clamp gives way a little there, `hold` does not.
 
 ### P001 - Too hot
 

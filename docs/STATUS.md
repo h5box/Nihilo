@@ -336,12 +336,19 @@ that out: see on the first boards by how much.
   discs under rollers and pins, at room temperature and for one load, not for thousands of hours. Not
   computed: friction and efficiency, wear, the pins themselves, their seats, the bearings, and what
   the errors of a printer add to the backlash, which is that of the `play` alone.
-- The drive `gear/cycloid-m6c12` is a drawing that fits together. Nobody has built it. How deep the threads in the
+- The drive `gear/cycloid-mj5208` is a drawing that fits together. Nobody has built it. How deep the threads in the
   rotor of its motor are, and the holes for threaded inserts, are assumed.
 - The volume, mass and inertia of a `solid` are exact. Whether somebody can make it is held against
   the walls, sizes and corners that two makers publish. Not looked at: how thin and long the tool has to be, how the
   block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in
-  the cost of the device. Whether it holds its load is not examined yet.
+  the cost of the device. 
+- Whether a `solid` holds is computed for loads that rest, in material that springs back, at room temperature. Within 5 %
+  of the formulas for beams, shafts, tubes and a plate with a hole. Not computed: buckling, fatigue, creep of plastics,
+  impact, what screws and bearings press on their holes (a force spreads evenly over a whole side), the solid's own
+  weight, and prints that are hollow inside. The loads are those that you write; none comes from a scenario yet.
+- Sheet metal: the size of the flat sheet is that of the usual tables for where the neutral layer lies, and the maker corrects it.
+  Whether the tool of the press gets between two flanges, how large a sheet the press takes, and that a bend springs back
+  or hardens the metal is not looked at. Flanges begin at straight edges of a flat box; there are no hems, louvres or welds.
 - What is bought and sits in a solid is not in its mass. Fits are yours: a hole is as wide as you write it.
 - One radius or bevel for all edges of a feature. No threads, no bends of sheet metal.
 - Mass and inertia count the solid as full. Printed parts are mostly hollow inside.

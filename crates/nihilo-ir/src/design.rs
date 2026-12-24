@@ -141,7 +141,7 @@ impl Design {
             Some((id, outside? - o.at_mm.2, o.size_mm))
         })
     }
-    /// Outside of the enclosure (x, y, z).
+    /// Outside of the enclosure (x, y, z), without ears.
     pub fn outer_mm(&self) -> Option<(f64, f64, f64)> {
         let (b, e) = (&self.board, self.enclosure.as_ref()?);
         let around = 2.0 * (e.gap_mm + e.wall_mm);
@@ -156,10 +156,15 @@ impl Design {
             [OpeningKind::Light, OpeningKind::Window].into_iter().flat_map(|kind| self.behind_the_lid(kind)).map(|(_, deep, _)| -deep);
         buttons.chain(own).fold(0.0, f64::max)
     }
-    /// Outside of what is delivered (x, y, z): the enclosure with what stands out of its
+    /// Outside of what is delivered (x, y, z): the enclosure with its ears and what stands out of its
     /// lid, or the bare board with everything that stands on it.
     pub fn size_mm(&self) -> (f64, f64, f64) {
-        self.outer_mm().map(|(x, y, z)| (x, y, z + self.stands_out_mm())).unwrap_or_else(|| {
+        let ears = self.enclosure.as_ref().and_then(|e| e.ears.as_ref());
+        let along = |sides: [Side; 2]| ears.map_or(0.0, |e| e.reach_mm() * sides.iter().filter(|s| e.sides.contains(s)).count() as f64);
+        let closed = self
+            .outer_mm()
+            .map(|(x, y, z)| (x + along([Side::Left, Side::Right]), y + along([Side::Top, Side::Bottom]), z + self.stands_out_mm()));
+        closed.unwrap_or_else(|| {
             let b = &self.board;
             let (mut above, mut below) = (0.0f64, 0.0f64);
             for (id, _) in self.real_parts() {
@@ -854,6 +859,32 @@ pub struct EnclosureSpec {
     /// One of [`PLASTICS`](crate::PLASTICS).
     pub material: String,
     pub color: String,
+    /// To screw it onto something.
+    #[serde(default)]
+    pub ears: Option<Ears>,
+}
+
+/// Ears on the floor of an enclosure with a hole each, two on a side that is long enough and else one.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Ears {
+    pub hole_mm: f64,
+    pub sides: Vec<Side>,
+}
+
+impl Ears {
+    /// From the wall to the middle of the hole. The head of a screw is less than twice as wide as its
+    /// hole.
+    pub fn middle_mm(&self) -> f64 {
+        self.hole_mm + 0.5
+    }
+    /// The end is round.
+    pub fn radius_mm(&self) -> f64 {
+        self.hole_mm / 2.0 + 3.0
+    }
+    /// How far they stand out of the wall.
+    pub fn reach_mm(&self) -> f64 {
+        self.middle_mm() + self.radius_mm()
+    }
 }
 
 impl Default for EnclosureSpec {
@@ -866,6 +897,7 @@ impl Default for EnclosureSpec {
             corner_mm: 3.0,
             material: "PLA".into(),
             color: "#2b2f36".into(),
+            ears: None,
         }
     }
 }

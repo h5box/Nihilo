@@ -2,7 +2,7 @@
 
 use crate::elab::{Elab, PartBuild};
 use crate::parser::{Arg, Node as Syntax, Value};
-use crate::partdef::{ParamValue, same};
+use crate::partdef::{ParamValue, SIDES, same};
 use crate::read::{Args, Words, each_node, quantity, range, unknown, wrong};
 use crate::scenario::{find_net, find_part};
 use nihilo_ir::*;
@@ -348,7 +348,7 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
         match n.head.text.as_str() {
             "enclosure" => {
                 let mut s = d.enclosure.take().unwrap_or_default();
-                const WORDS: &[&str] = &["wall", "gap", "below", "above", "corner", "material", "color"];
+                const WORDS: &[&str] = &["wall", "gap", "below", "above", "corner", "material", "color", "ears"];
                 each_node(&block, "`enclosure`", WORDS, &mut diags, |n, _, _| {
                     let mut a = Args::new(n);
                     match n.head.text.as_str() {
@@ -366,6 +366,20 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                             s.material = known.name.into();
                         }
                         "color" => s.color = a.colour()?,
+                        "ears" => {
+                            let hole_mm = a.size()?;
+                            let mut sides = Vec::new();
+                            while a.peek().is_some() {
+                                let side = a.one_of("a side of the case", SIDES)?;
+                                if !sides.contains(&side) {
+                                    sides.push(side);
+                                }
+                            }
+                            if sides.is_empty() {
+                                sides = vec![Side::Left, Side::Right];
+                            }
+                            s.ears = Some(Ears { hole_mm, sides });
+                        }
                         _ => return Ok(false),
                     }
                     a.done()?;

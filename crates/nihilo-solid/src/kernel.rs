@@ -91,6 +91,9 @@ fn profile(plane: Frame, outline: &Outline) -> Profile {
     Profile { plane, outer: line(&outline.outer), holes: outline.holes.iter().map(line).collect() }
 }
 
+/// Triangles, the face of each, and for each list of sides whether a face is one of them.
+pub(crate) type Marked = (Mesh, Vec<usize>, Vec<Vec<bool>>);
+
 impl Shaped {
     pub fn is_empty(&self) -> bool {
         self.body.is_none()
@@ -276,20 +279,35 @@ impl Shaped {
         self.faceted(error).map(|(mesh, _)| mesh)
     }
 
+    /// The same, with a number for the face that each triangle lies on and the feature that the
+    /// face is from.
     pub fn faceted(&self, error: f64) -> Made<(Mesh, Vec<(usize, usize)>)> {
+        let (mesh, on, faces) = self.triangles(error)?;
+        // Of two that share a face the later one shaped it last.
+        let feature = |f: &FaceId| self.tags.get(f).and_then(|t| t.last()).map_or(0, |t| t.feature);
+        Ok((mesh, on.into_iter().map(|i| (i, feature(&faces[i]))).collect()))
+    }
+
+    /// The same, with the number of the face, and for each list of sides which faces it means.
+    pub fn marked(&self, error: f64, sides: &[Vec<Wanted>]) -> Made<Marked> {
+        let (mesh, on, faces) = self.triangles(error)?;
+        let fits = |f: &FaceId, any: &[Wanted]| self.tags.get(f).is_some_and(|t| t.iter().any(|t| any.iter().any(|w| w.fits(*t))));
+        Ok((mesh, on, sides.iter().map(|any| faces.iter().map(|f| fits(f, any)).collect()).collect()))
+    }
+
+    fn triangles(&self, error: f64) -> Made<(Mesh, Vec<usize>, Vec<FaceId>)> {
         let Some(body) = self.body else { return Err(Refusal::Empty) };
         let mesh = tessellate(&self.model, body, error, &RUN).map_err(|e| Refusal::Other(e.to_string()))?;
         if !mesh.is_closed() {
             return Err(Refusal::Other("the triangles do not close".into()));
         }
-        let (mut triangles, mut owners) = (Vec::new(), Vec::new());
+        let (mut triangles, mut on, mut faces) = (Vec::new(), Vec::new(), Vec::new());
         for (i, face) in mesh.faces().iter().enumerate() {
             let mine = mesh.face_triangles(face.face).unwrap_or_default();
-            // Of two that share a face the later one shaped it last.
-            let feature = self.tags.get(&face.face).and_then(|t| t.last()).map_or(0, |t| t.feature);
             triangles.extend_from_slice(mine);
-            owners.extend(mine.iter().map(|_| (i, feature)));
+            on.extend(mine.iter().map(|_| i));
+            faces.push(face.face);
         }
-        Ok((Mesh { corners: mesh.positions().to_vec(), triangles }, owners))
+        Ok((Mesh { corners: mesh.positions().to_vec(), triangles }, on, faces))
     }
 }

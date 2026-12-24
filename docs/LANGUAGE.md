@@ -265,6 +265,9 @@ PART`, `rise-time NET`, `ripple NET`. `maximize` asks for as much as possible of
 Without `limits` a device is made 5 times and used at 0 to 40 C, and nothing else is
 limited. The values of `enclosure` above are the defaults; without the block there is none.
 
+`ears 4.5mm [left right top bottom]` puts ears on the floor with holes of that size, to screw the case onto
+something: on the left and the right unless sides are named, two on each side or, where that is short, one.
+
 An enclosure needs at least two screws in the board. `gap` is the air between the board's
 edge and the wall, `below` the room under the board, `above` the air over the tallest
 part.
@@ -296,8 +299,8 @@ mass, and `fab` puts them into the package.
 
 ```
 solid Shoulder {
-    material "6061"                  // PLA, PETG, ABS, ASA, PA12, 6061 or 7075
-    made milled                      // or printed, which it is without a word
+    material "6061"                  // PLA, PETG, ABS, ASA, PA12, 6061, 7075, 5052, 304 or DC01
+    made milled                      // or sheet, or printed, which it is without a word
     color "#a0a0a0"
 
     box foot from 0mm 0mm 0mm to 60mm 40mm 8mm         // two corners
@@ -316,6 +319,10 @@ solid Shoulder {
 
     bevel lead-in 1mm bore.side boss.top
     round corners 4mm foot.right foot.front, foot.right foot.back
+
+    hold foot.bottom                                   // what does not move
+    load arm 300N along back z on bore.side            // each name is a load of its own
+    load twist 5Nm along x on bore.side
 }
 ```
 
@@ -342,8 +349,34 @@ behind. `head 10mm depth 4mm` sinks the head of a screw, `cone 6mm` one with a c
 edges of the foot. Features are made in the order in which they stand; round first and drill
 afterwards.
 
+**Sheet metal** is a flat `box` with flanges, which a maker cuts out with a laser and bends:
+
+```
+solid Clip {
+    material "5052"; made sheet
+    box base from 0mm 0mm 0mm to 60mm 40mm 2mm
+    flange wall 30mm on base.right up
+    flange tab 20mm on base.back down radius 3mm turn 45deg wide 20mm at 15mm
+    hole screws 4mm in wall.top through at 10mm 18mm, 30mm 18mm
+}
+```
+
+A flange begins to bend at the side it is `on`, `up` towards the top of the sheet or `down` towards the bottom, by 90
+degrees or what `turn` says. Its length counts from where the outer faces of both would meet, `radius` is that inside of the
+bend, as large as the sheet is thick unless you say so. It is as wide as the side, or `wide 20mm` in the
+middle of it, or with `at` in the place along x, y or z; slots beside a narrower one keep the sheet from tearing. Its sides
+are those it had while it lay flat: `wall.back` is the free end, and `wall.top` goes on from
+`base.top`. So another flange can begin there. `solids` tells how large a sheet it takes.
+
+**Loads.** `load NAME` puts a force in `N` or a torque in `Nm` on one side or more, `along [back] x`, y
+or z of the solid; a torque turns about an axis through the middle of these sides. Loads with the same name act
+together, others one at a time. `hold` names the sides that do not move. The computed stress is held against the strength of
+the material, and for prints also against that between the layers, which lie flat in x and y:
+`solids` and `check` say how many times the load the solid holds, and warn below twice (`M007`). That takes
+some seconds for each load. A side is called as at an edge; `foot` alone means all its sides.
+
 **From a package.** A package may hold solids and gears of its own, and `use` adds them to those of the
-device: `use gear/cycloid-m6c12` brings a whole drive with its housing.
+device: `use gear/cycloid-mj5208` brings a whole drive with its housing.
 
 **What is bought** and sits in a solid, such as a motor or a bearing, brings its holes along if its package
 has a `mount`: `motor: Motor { in wall.left at 20mm 36mm turn 45deg }`. Its features are called

@@ -3,11 +3,16 @@
 //! files for whoever makes it.
 
 mod build;
+mod fem;
 pub mod gear;
 mod kernel;
 mod making;
 mod names;
 mod rays;
+mod sheet;
+mod strength;
 
 pub use build::{Mass, Mesh, Solid, build};
 pub use making::judge;
+pub use sheet::{Blank, blank};
+pub use strength::{Holds, strength};

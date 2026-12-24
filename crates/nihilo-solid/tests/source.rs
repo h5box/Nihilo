@@ -1,9 +1,9 @@
 //! From the text of a source to a solid, against closed formulas.
 
 use nihilo_ir::Diag;
-use nihilo_ir::solid::Made;
+use nihilo_ir::solid::{Form, Made, Pose, SolidSpec};
 use nihilo_lang::{Compiled, Project, compile};
-use nihilo_solid::{Solid, build};
+use nihilo_solid::{Solid, build, judge};
 use std::f64::consts::PI;
 
 const DEVICE: &str = "
@@ -220,4 +220,64 @@ fn mistakes_in_a_gear_are_answered() {
     assert!(first(play("1.5mm", "gear r ring of G")).contains("say in which side"));
     let thin = first(play("1.5mm", "gear r ring of G in b.top"));
     assert_eq!(thin, "E021 r goes 24.0 mm deep and b.top is only 10.0 mm thick; make the form thicker, or the pins in the gear shorter");
+}
+
+const CLIP: &str = "
+solid Clip {
+    material \"5052\"
+    made sheet
+    box base from 0mm 0mm 0mm to 60mm 40mm 2mm
+    flange wall 30mm on base.right up
+    flange tab 20mm on base.back down radius 3mm turn 45deg wide 20mm at 15mm
+    flange lip 14mm on wall.back down wide 30mm at 25mm
+    hole screws 4mm in wall.top through at 10mm 18mm, 30mm 18mm
+}
+";
+
+#[test]
+fn a_sheet_with_flanges() {
+    let c = compiled(CLIP);
+    let spec = &c.solids[0];
+    let s = solid(CLIP);
+    assert_eq!(judge(spec, &s).unwrap().0, []);
+    // What `at` means is where it stands: the tab from 5 to 25 mm along x, the lip from 10 to 40 mm along y.
+    let inside = |p: [f64; 3]| {
+        let probe = SolidSpec { features: spec.features.clone(), ..SolidSpec::new("Probe", "") };
+        let probe = probe.cut("probe", Form::Cylinder { radius: 0.1, height: 0.1 }, &[Pose::at(p[0], p[1], p[2])]);
+        build(&probe).is_ok()
+    };
+    let (low, high) = s.bounds().unwrap();
+    // The lip goes out from the face of the wall that is 62 mm from the left.
+    assert!((high[0] - 76.0).abs() < 1e-9 && (high[2] - 34.0).abs() < 1e-9 && low[2] < -10.0, "{low:?} {high:?}");
+    assert!(inside([70.0, 11.0, 33.0]) && !inside([70.0, 9.0, 33.0]) && inside([70.0, 39.0, 33.0]));
+    let y = 40.0 + 5.0 * 45.0_f64.to_radians().sin() + 3.0;
+    let z = -3.0 + 4.0 * 45.0_f64.to_radians().cos() - 3.0 - 0.7;
+    assert!(inside([6.0, y, z]) && inside([24.0, y, z]) && !inside([26.0, y, z]) && !inside([4.0, y, z]));
+    let taken = "solid A { box a 20mm x 20mm x 2mm; flange b 10mm on a.left up; hole c 3mm in b.bottom through }";
+    let (low, _) = solid(taken).bounds().unwrap();
+    assert!((low[0] + 14.0).abs() < 1e-9);
+}
+
+#[test]
+fn what_is_wrong_with_a_flange() {
+    for (from, to, says) in [
+        ("base.right", "base.top", "base.top is no edge of a sheet"),
+        ("base.right", "base", "a side of a sheet"),
+        ("base.right", "foot.right", "foot.right is no edge of a sheet"),
+        ("40mm 2mm", "40mm 50mm", "base.right is no edge of a sheet"),
+        ("wide 20mm at 15mm", "wide 20mm at 5mm", "reaches beyond the edge, which is 60 mm long"),
+        ("wide 20mm at 15mm", "wide 61mm", "reaches beyond the edge"),
+        ("wall 30mm", "wall 4mm", "its bend, which takes 4.00 mm"),
+        ("turn 45deg", "turn 170deg", "1 to 135 degrees"),
+        ("right up", "right", "which way it is bent"),
+        ("right up", "right sideways", "which way it is bent"),
+    ] {
+        assert!(CLIP.contains(from), "{from}");
+        let c = compiled(&CLIP.replacen(from, to, 1));
+        let first = c.diags.0.iter().find(|d| d.is_error()).unwrap_or_else(|| panic!("{to} is taken"));
+        assert!(format!("{} {}", first.message, first.help.as_deref().unwrap_or_default()).contains(says), "{to}: {first:#?}");
+    }
+    // At an edge that lies askew nobody can say where along x, y or z.
+    let askew = "solid A { box a 20mm x 20mm x 2mm turn z 30deg; flange b 10mm on a.left up wide 5mm at 3mm }";
+    assert!(compiled(askew).diags.0.iter().any(|d| d.message.contains("along none of the axes")));
 }

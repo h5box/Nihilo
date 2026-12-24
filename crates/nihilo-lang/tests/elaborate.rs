@@ -1067,6 +1067,14 @@ fn a_second_enclosure_adds_to_the_first() {
     assert_eq!((e.wall_mm, e.gap_mm), (3.0, 1.0));
 }
 
+#[test]
+fn ears_are_left_and_right_unless_said() {
+    let ears = |text: &str| design(&device(&format!("enclosure {{ ears {text} }}"))).enclosure.unwrap().ears.unwrap();
+    assert_eq!((ears("4.5mm").hole_mm, ears("4.5mm").sides), (4.5, vec![Side::Left, Side::Right]));
+    assert_eq!(ears("4.5mm top").sides, [Side::Top]);
+    assert!(error(&device("enclosure { ears 4.5mm front }"), "E021").contains("bottom"));
+}
+
 /// Its price, and the heat it stands, have to be known.
 #[test]
 fn an_enclosure_is_of_a_known_plastic() {

@@ -1,5 +1,6 @@
 //! Solids against closed formulas and against OpenCASCADE.
 
+use nihilo_ir::sheet::Flange;
 use nihilo_ir::solid::{Form, Loop, Outline, Pose, SolidSpec};
 use nihilo_solid::{Solid, build};
 use std::f64::consts::PI;
@@ -71,8 +72,37 @@ fn flange() -> (SolidSpec, f64) {
     (s, PI * (900.0 * 6.0 + 225.0 * 8.0 - 64.0 * 14.0) - screws + neck - rim)
 }
 
+/// A sheet of 2 mm with a wall bent up on the right, a lip at its end, and a narrow tab bent down in front.
+fn clip() -> (SolidSpec, f64) {
+    let bend = |name: &str, on: &str, side: &str, length_mm: f64, up: bool, wide_mm: f64| Flange {
+        name: name.into(),
+        on: on.into(),
+        side: side.into(),
+        length_mm,
+        up,
+        angle_deg: 90.0,
+        radius_mm: 3.0,
+        thick_mm: 2.0,
+        wide_mm,
+        beside_mm: 0.0,
+    };
+    let s = SolidSpec::new("clip", "#b0b0b0")
+        .add("base", Form::Box { low: [0.0; 3], high: [50.0, 40.0, 2.0] }, &[Pose::default()])
+        .flange(bend("wall", "base", "right", 30.0, true, 40.0))
+        .flange(bend("lip", "wall", "back", 15.0, false, 40.0))
+        .flange(Flange { angle_deg: 50.0, ..bend("tab", "base", "front", 20.0, false, 15.0) })
+        .cut("hole", cylinder(3.0, 2.0), &[Pose { at_mm: [53.0, 20.0, 15.0], ..Pose::facing(0, true) }]);
+    let half = 25.0_f64.to_radians();
+    let area = 50.0 * 40.0 + 40.0 * (25.0 + 10.0) + 15.0 * (20.0 - 5.0 * half.tan());
+    let rings = 8.0 * (2.0 * PI / 2.0 * 40.0 + 2.0 * half * 15.0);
+    (s, area * 2.0 + rings - 2.0 * 2.0 * 2.0 * 2.0 - PI * 9.0 * 2.0)
+}
+
 fn cases() -> Vec<(Solid, f64)> {
-    [bracket(), link(), flange()].into_iter().map(|(s, v)| (build(&s).unwrap_or_else(|e| panic!("{}", e.render(None))), v)).collect()
+    [bracket(), link(), flange(), clip()]
+        .into_iter()
+        .map(|(s, v)| (build(&s).unwrap_or_else(|e| panic!("{}", e.render(None))), v))
+        .collect()
 }
 
 #[test]
