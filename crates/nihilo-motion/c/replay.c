@@ -88,7 +88,7 @@ int main(void) {
         fwrite(start, sizeof *start, joints, answer);
         /* All steps have the same length; what lies between two of them is a line. */
         double h = head[3], now = time[0];
-        long steps = 0;
+        int64_t steps = 0;
         int told = 0;
         for (int k = 1; k < samples; k++) {
             while (now < time[k]) {

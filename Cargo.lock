@@ -681,6 +681,7 @@ dependencies = [
  "arris",
  "nihilo-ir",
  "nihilo-lang",
+ "serde",
  "serde_json",
 ]
 

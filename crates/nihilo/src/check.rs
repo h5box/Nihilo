@@ -33,7 +33,7 @@ impl Check {
             return Ok(Outcome { diags, sources: compiled.sources, ..Outcome::default() });
         };
         diags.extend(found);
-        let (solids, unmade) = solids::made(&compiled.solids);
+        let (solids, unmade) = solids::made(&compiled.solids, &project);
         diags.extend(unmade);
         let (gears, gear_numbers, weak) = solids::gears(&compiled.gears, &compiled.solids);
         diags.extend(weak);

@@ -163,6 +163,7 @@ joint does within a step is not recorded. The shaft of a motor turns with the ci
 hangs on it pulls evenly for that time. Bodies pass through each other. The angles before 0 s are those of `pose`, whatever
 the parts on a shaft say about where they are.
 
+The proof of a stop is about a drawing and is no certificate: docs/DIAGNOSTICS.md, J021, lists what is never looked at.
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; whether the
 frames that `bus` lists are those the firmware sends, and whether the line is short enough for its rate; how warm a wire gets; tracks and contacts on the way of
 a supply, and parts in its ground; whether bodies hit each other. The mass of a unit is that of a
@@ -747,6 +748,7 @@ that out: see on the first boards by how much.
   what a threaded insert holds, and what pushes on a plate from its edge is not computed. Not computed: buckling, fatigue, creep of plastics,
   impact, what screws and bearings press on their holes (a force spreads evenly over a whole side), the solid's own
   weight, and prints that are hollow inside. The loads are those that you write; none comes from a scenario yet.
+- A `solid` has no place in the device. Nobody looks whether it goes through a board, the case or a solid that no `assembly` puts beside it.
 - Sheet metal: the size of the flat sheet is that of the usual tables for where the neutral layer lies, and the maker corrects it.
   Whether the tool of the press gets between two flanges, how large a sheet the press takes, and that a bend springs back
   or hardens the metal is not looked at. Flanges begin at straight edges of a flat box; there are no hems, louvres or welds.

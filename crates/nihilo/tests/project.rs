@@ -76,6 +76,45 @@ fn solids_are_written() {
     assert!(files().is_empty());
 }
 
+/// Computed once, told each time, beside the line where the load stands now.
+#[test]
+fn what_a_solid_holds() {
+    let dir = Dir::new("holds");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let solids = |text: &str| {
+        std::fs::write(&main, format!("{device}\n{text}")).unwrap();
+        nihilo(&dir.0, &["solids"])
+    };
+    let shelf =
+        "solid Shelf { material \"PLA\"; box b from 0mm 0mm 0mm to 60mm 20mm 4mm\nhold b.left\nload jar 30N along back z on b.right }\n";
+    let kept = || {
+        std::fs::read_dir(dir.0.join("build/cache/strength")).unwrap().flat_map(|e| std::fs::read_dir(e.unwrap().path()).unwrap()).count()
+    };
+
+    let first = solids(shelf);
+    assert_eq!((codes(&first), kept()), (vec!["M007"], 1), "{first:#}");
+    let line = |v: &Value| v["diagnostics"][0]["span"]["line"].as_u64().unwrap();
+    let moved = solids(&format!("// a line more\n{shelf}"));
+    assert_eq!((line(&moved), kept()), (line(&first) + 1, 1), "{moved:#}");
+    assert_eq!(first["result"]["solids"], moved["result"]["solids"]);
+    assert_eq!(solids(&shelf.replace("30N", "3N"))["ok"], true);
+    assert_eq!(kept(), 2);
+
+    // The wrong way round it is as strong; only this tells.
+    let said = |text: &str| {
+        std::fs::write(&main, format!("{device}\n{text}")).unwrap();
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).arg("solids").current_dir(&dir.0).output().unwrap();
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let down = said(shelf);
+    assert!(down.contains("times the load jar: 30 N towards -z\n") && down.contains(" mm towards -z\n"), "{down}");
+    let up = said(&shelf.replace("back z", "z"));
+    assert!(up.contains("times the load jar: 30 N towards +z\n") && up.contains(" mm towards +z\n"), "{up}");
+    assert!(up.contains("not looked at: whether a solid goes through a board"), "{up}");
+}
+
 /// The assemblies of the guide, and what becomes of them when a solid cannot be made.
 #[test]
 fn solids_are_put_together() {
