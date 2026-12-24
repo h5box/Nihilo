@@ -167,6 +167,14 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
             | Expectation::Color { part, .. }
             | Expectation::ColorThroughout { part, .. },
         ) => format!("`{sim} --frames` shows what `{}` looks like whenever it changes", d.parts[*part].path),
+        Some(Expectation::Fault { part, .. }) => {
+            let path = &d.parts[*part].path;
+            let log = r.nodes.get(c.node).map_or(&[][..], |n| &n.log);
+            match log.iter().find(|l| l.fault && l.part == *path) {
+                Some(l) => format!("`{path}` reported `{}` at {}", l.text, format_si(l.at, Unit::Second)),
+                None => format!("`{path}` reported no fault"),
+            }
+        }
         Some(Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. }) => {
             format!("`{sim} --wave {}` shows what it does, and when", d.nets[*net].name)
         }
