@@ -28,7 +28,7 @@ use nihilo_lang::Project;
 use nihilo_native::Firmware;
 
 pub use limits::passes;
-pub use sheet::sheet;
+pub use sheet::{serial_volts, sheet, tool};
 
 /// Works out the test of a finished board.
 pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &mut Watch) -> Result<TestPlan, Diags> {
