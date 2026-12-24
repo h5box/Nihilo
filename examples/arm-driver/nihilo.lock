@@ -74,7 +74,7 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina226"]
 version = "1.0.0"
-sha256 = "49bc132cb5e633f3d8c992387925f9ec8fca9e602d78f342d61f203078b5ec71"
+sha256 = "be817fae179f500214026d33ceff0c820e2aa67d0e6d1d6a8403900aca0eb00d"
 
 [packages.passive]
 version = "1.0.0"
@@ -106,7 +106,7 @@ sha256 = "e93348de0260ce0243ef839fcae2dd187760f88e019d078398df487e81f99475"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "4ffd78cdec92405a8c6f6ee805b2fa60ac316c256b98ba184ab87c29da4bf7fd"
+sha256 = "edea3cf0e4a0bef287326693009142238da852ee879505d7f9c7f75de0ea6e13"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
@@ -118,7 +118,7 @@ sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
 
 [packages."world/bench-load"]
 version = "1.0.0"
-sha256 = "7cf0316727006b465211fbb9c696c097a69cffd1b4d2eb8df64a7ff88763e8ce"
+sha256 = "aea7e746ab4aa23f98ede2696e536b9dcce8158fc67b0085a2282e27c6475d6a"
 
 [packages."world/computer"]
 version = "1.0.0"

@@ -555,7 +555,7 @@ static inline void converter_wake(nh_part *p, const converter_numbers *k, conver
             converter_amplify(p, k, s, converter_aim(p, k, s) - nh_volts(p, CONVERTER_FB));
 #endif
         if (!s->switches || s->phase != CONVERTER_RUNS) {
-            converter_next(p, k);
+            converter_next(p, k, s);
             return;
         }
         s->seen = nh_amps(p, ELEMENT_SENSE);
@@ -596,8 +596,9 @@ static inline void converter_wake(nh_part *p, const converter_numbers *k, conver
         nh_time period = converter_period(k);
         s->half = true;
         /* The gaps push the pulse out of the middle of the period. */
-        converter_later(p, s, (now + period / 256) / period * period +
-                          (nh_time)((0.75 - (pulse ? 0.25 * s->share : 0)) * (double)period));
+        converter_later(p, s,
+                        (now + period / 256) / period * period +
+                            (nh_time)((0.75 - (pulse ? 0.25 * s->share : 0)) * (double)period));
     } else if (s->phase != CONVERTER_RESTS)
         converter_next(p, k, s);
     else

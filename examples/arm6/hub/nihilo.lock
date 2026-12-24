@@ -56,6 +56,14 @@ sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
 version = "1.0.0"
 sha256 = "49413d18a5aa9b87c3340af6124b90eb4870244bae6bcaa0778673df37ca86a7"
 
+[packages."diode/tvs-both"]
+version = "1.0.0"
+sha256 = "b952ea965c0dde712ac7e21655e83bbb23ddd89e41f4490f60dbea4ebca017e6"
+
+[packages."diode/zener"]
+version = "1.0.0"
+sha256 = "b2483fc0b7e48d866907c92fcdae637af28253a9594954faa0e2d5cc04f822af"
+
 [packages."firmware/foc"]
 version = "1.0.0"
 sha256 = "8e97458dcde9534b591d8ace50281c443b8698d70231057cc2783924981d2603"
@@ -82,7 +90,7 @@ sha256 = "3f9ad498e86f31e2038068ee241545056218d9ee6b9633da071ade948ea5f69f"
 
 [packages.hub-bench]
 version = "1.0.0"
-sha256 = "3d8ae85225d751cc982e9ac11faa0a9c710a41adb164cf43bda30bb86fadc537"
+sha256 = "1a786cc8bcd831778b7b6c3c6a57641cb65a06403bc5dd4560f22295bff3cb45"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -98,11 +106,11 @@ sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "3782d41a968eb1360b5fa9390847caf71e0c3e930fc6338dd832e72d80eed383"
+sha256 = "142120a2f48829141f22ea4205b164f2610a2900a24d69afab12e753765aaa8c"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "29003cd48ebe0014db9ca011ef094b931134390218a1065a5d2c91312e6e7974"
+sha256 = "718493b0b57b9df95e2fa1e6176ad0f5efa70c63c7e1ad720770fb279870b586"
 
 [packages.passive]
 version = "1.0.0"
@@ -130,7 +138,7 @@ sha256 = "e93348de0260ce0243ef839fcae2dd187760f88e019d078398df487e81f99475"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "03f10e6d6023767cb55d115fec2fdac86ba203519ccca39769327219172a360f"
+sha256 = "edea3cf0e4a0bef287326693009142238da852ee879505d7f9c7f75de0ea6e13"
 
 [packages.stop-button]
 version = "1.0.0"
