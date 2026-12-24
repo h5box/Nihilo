@@ -18,8 +18,8 @@ device TestBq25756 {
     net VIN
     net VO
     net BAT
-    net SW1
-    net SW2
+    net SW1 amps 8A
+    net SW2 amps 8A
     net BOOT1
     net BOOT2
     net H1
