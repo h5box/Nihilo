@@ -183,7 +183,7 @@ fn five_of_the_example() {
     assert!(assembly("*Confirm Parts Placement*").starts_with("**Yes**"));
 
     let parts = &tables(s.section("Compare the parts"))[0];
-    assert!(s.flat("Compare the parts").contains("**22 rows, every one ticked**") && parts.len() == 23);
+    assert!(s.flat("Compare the parts").contains("**23 rows, every one ticked**") && parts.len() == 24);
     assert!(parts.contains(&["C14663", "100nF", "4", "C2, C3, C4, C5"].map(String::from).to_vec()));
     assert!(s.flat("Compare the parts").contains("Missing on purpose: U3 (fitted by hand)."));
 
@@ -262,7 +262,7 @@ fn every_field() {
         "Upload the board",
         &[
             ("component side", "the words \"GND\", \"TX\", \"RX\" can be read, they are not mirrored"),
-            ("solder side", "the test points TP1, TP2, TP3, TP4, TP5, TP6, TP7 are blank metal, not covered"),
+            ("solder side", "the test points TP1, TP2, TP3, TP4, TP5, TP6, TP7, TP8 are blank metal, not covered"),
             ("holes for screws", "4 of 2.7 mm"),
             ("slots", "4 at J2"),
             ("outline", "one closed line, corners rounded with 3 mm"),
@@ -301,7 +301,7 @@ fn every_field() {
     );
     let in_short = &tables(s.section("How to order sentinel 0.1.0"))[0];
     assert_eq!(in_short[1][1], "5 of 50 x 38 mm, for 2 devices");
-    assert_eq!(in_short[2][1], "30 on each board, of 22 kinds, on the component side");
+    assert_eq!(in_short[2][1], "32 on each board, of 23 kinds, on the component side");
     assert!(s.flat("When the boards arrive").contains("Sometimes fewer than the 2 come with parts on"));
     assert!(s.flat("When the boards arrive").contains("3 bare boards are left over"));
 

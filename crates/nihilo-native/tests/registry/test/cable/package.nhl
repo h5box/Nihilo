@@ -1,0 +1,15 @@
+package "1.0.0"
+brief "A USB cable that is live when it is plugged in, with its inductance"
+
+part LiveCable {
+    class harness
+    brief "Source and 3 m of thick cable: 0.26 ohm, 2.1 uH"
+    pin 1 VBUS power-out
+    pin 2 GND ground
+    stimulus volts 5V 0V..24V "what the source puts on the cable"
+    param henries inductance 2.1uH
+    model {
+        supply mains RAW GND volts volts ohms 0.26ohm
+        inductor wire RAW VBUS henries henries dcr 0
+    }
+}

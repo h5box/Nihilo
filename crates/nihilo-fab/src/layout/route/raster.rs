@@ -310,8 +310,10 @@ mod tests {
                     assert!(room > -2e-6, "net {net} class {class} from {p:?} to {q:?} on side {side}: {room}");
                 } else {
                     denied += 1;
-                    // A node is closed as a whole where one of its sides is.
-                    assert!(room < 0.5 * r.pitch, "net {net} class {class} from {p:?} to {q:?} on side {side}: {room}");
+                    // A node is closed as a whole where one of its sides is, and so is a cell of
+                    // which one corner lies over the edge.
+                    let over = super::super::zone::crossed(a, b, r.nx).is_some_and(|c| !s.inside(r.point(c % r.side()), r.half[class]));
+                    assert!(room < 0.5 * r.pitch || over, "net {net} class {class} from {p:?} to {q:?} on side {side}: {room}");
                 }
             }
         }

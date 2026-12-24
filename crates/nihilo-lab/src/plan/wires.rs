@@ -5,6 +5,7 @@ use super::probes;
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, RunOptions, Session, SessionOptions, build_with, run_scenario};
+use std::collections::BTreeSet;
 
 /// Enough for any board of this kind, A. Shows what a good one takes; the plan
 /// gets a limit that fits.
@@ -36,11 +37,34 @@ pub fn wires(d: &Design, l: &Layout, f: Option<&Firmware>, notes: &mut Vec<Diag>
     Wires { nets, feeds, limit: PLENTY, serial, program, first }
 }
 
+/// Supplies that get what comes from outside through a resistor or a coil.
+fn filtered(d: &Design) -> BTreeSet<NetId> {
+    let outside = |net: NetId| d.pins_on(net).any(|(r, pin)| pin.kind == PinKind::PowerOut && d.def(r.part).is_virtual());
+    let power = |net: &NetId| d.nets[*net].kind == NetKind::Power;
+    let series = d.real_parts().filter(|(id, _)| matches!(d.def(*id).class, PartClass::Resistor | PartClass::Inductor));
+    let links: Vec<[NetId; 2]> = series
+        .filter_map(|(_, p)| <[NetId; 2]>::try_from(p.pins.iter().flatten().copied().filter(power).collect::<Vec<_>>()).ok())
+        .filter(|[a, b]| d.nets[*a].volts == d.nets[*b].volts)
+        .collect();
+    let mut fed: BTreeSet<NetId> = (0..d.nets.len()).filter(|n| power(n) && outside(*n)).collect();
+    loop {
+        let more: Vec<NetId> =
+            links.iter().flat_map(|[a, b]| [(a, b), (b, a)]).filter(|(a, b)| fed.contains(a) && !fed.contains(b)).map(|x| *x.1).collect();
+        if more.is_empty() {
+            break;
+        }
+        fed.extend(more);
+    }
+    fed.retain(|n| !outside(*n));
+    fed
+}
+
 /// Supplies that no part of the board makes, and their voltage.
 fn feeds(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Vec<Feed> {
     let mut feeds = Vec::new();
+    let filtered = filtered(d);
     for (net, n) in d.nets.iter().enumerate() {
-        let made = d.pins_on(net).any(|(r, pin)| pin.kind == PinKind::PowerOut && !d.def(r.part).is_virtual());
+        let made = filtered.contains(&net) || d.pins_on(net).any(|(r, pin)| pin.kind == PinKind::PowerOut && !d.def(r.part).is_virtual());
         if n.kind != NetKind::Power || made {
             continue;
         }

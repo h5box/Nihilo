@@ -71,6 +71,40 @@ fn findings_of(device: &str) -> Vec<String> {
     findings(&d, &d.scenarios.iter().map(run).collect::<Vec<_>>()).0.into_iter().map(|x| format!("{}: {}", x.code, x.message)).collect()
 }
 
+const PLUGGED: &str = r#"
+use power/usb-c-3v3, passive, test/cable
+device Plugged {
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+    V3V3 -- load: Res(1k) -- GND
+    harness { c: LiveCable
+        c.VBUS -- VBUS
+        c.GND -- GND }
+}
+// The most that a source may give without a load.
+scenario plug for 3ms { at 0ms set c.volts 0V
+    at 1ms set c.volts 5.5V }
+"#;
+
+/// The regulator behind a USB socket stands 6.5 V. The inductance of the cable and 4.7 uF
+/// alone make 7.4 V of 5.5 V. ngspice has 6.27 V with what damps them.
+#[test]
+fn a_cable_that_is_live_already() {
+    let p = fake::project(PLUGGED);
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let sc = &d.scenarios[0];
+    let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+    let highest = r.nodes[0].pins.iter().find(|s| d.pin_path(s.pin) == "usb.ldo.EN").unwrap().max_volts;
+    assert!((6.15..6.4).contains(&highest), "{highest} V");
+    assert!(findings(&d, &[r]).0.is_empty());
+}
+
 /// A regulator that is switched off empties its capacitors; one that loses its supply does not.
 #[test]
 fn a_regulator_switched_off() {
