@@ -15,7 +15,7 @@ part Lm386 {
     // Rests at half the supply: the loudspeaker needs a capacitor in front, 250 uF for low tones,
     // and the pin 47 nF with 10 ohm in series to ground.
     pin 5 VOUT power-out
-    pin 6 VS power-in operating 4V..12V absolute 0V..15V
+    pin 6 VS power-in operating 4V..12V absolute ..15V
     // 10 uF to ground keep the hum of the supply away.
     pin 7 BYPASS analog
     pin 8 GAIN8 analog
@@ -36,7 +36,7 @@ part Lm386 {
     }
     // Where it stops is an estimate.
     behavior "lm386.c" { symbol lm386; supply VS on 3V off 2.5V }
-    rating { theta-ja 172C/W; junction 0C..150C; ambient 0C..70C }
+    rating { theta-ja 172C/W; junction ..150C; ambient 0C..70C }
     source {
         maker "HGSEMI"; mpn "LM386M-1/TR"; lcsc "C383071"
         cpl 0deg

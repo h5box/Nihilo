@@ -1,0 +1,4 @@
+# ESD5Z12T1G, ON Semiconductor, one datasheet with the ESD5Z5.0T1G. 1 = Cathode (polarity band), 2 = Anode; top view p5, unidirectional.
+pad,name,kind
+1,K,passive
+2,A,passive
