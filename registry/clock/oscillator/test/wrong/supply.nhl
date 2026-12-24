@@ -11,6 +11,7 @@ device Wrong {
     x: Oscillator40MHz
     x.VDD -- V5
     x.GND -- GND
+    x.OE -- V5
     can: Mcp2518fd
     can.VDD -- V5
     can.VSS -- GND
