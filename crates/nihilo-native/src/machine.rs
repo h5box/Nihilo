@@ -232,6 +232,7 @@ impl Builder<'_> {
                 passing: false,
                 brief: format!("whether wire {} of the cable is whole", i + 1),
                 ask: None,
+                hand: None,
             });
             let ends = [Node::Pin(first), Node::Pin(first + 1)];
             let inside = Node::Internal(format!("n{i}"));

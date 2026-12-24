@@ -73,7 +73,7 @@ too-hot      passed   5 s simulated, 3.6 times real time
   ...
 ```
 
-布局布线、外壳、攻击测试、产线测试，全部通过才会写出工厂文件。这一条要几分钟；只想先看看板子，用 `nihilo fab --draft`：
+布局布线、外壳、攻击测试、产线测试，全部通过才会写出工厂文件。这一条要几分钟；只想先看看板子，用 `nihilo fab --draft`，它也说产线测试能查出百分之几的装配错误：
 
 ```bash
 nihilo fab

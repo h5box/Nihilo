@@ -19,7 +19,8 @@ const PICTURE_PIXELS: f64 = 1200.0;
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Fab {
-    /// Only lay out the board, check it and show it: quick, and nothing is written for the factory
+    /// Only lay out the board, check it, show it and say what a test of finished boards would find:
+    /// a minute or two, and nothing is written for the factory
     #[arg(long)]
     #[serde(default)]
     pub draft: bool,
@@ -248,8 +249,18 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
         l.unrouted.len()
     );
     text.push_str(&report::size_and_cost(&s.design, cost, k.enclosure.is_some()));
+    match worth(&s, l, &mut k.found, w) {
+        Ok(c) => {
+            text.push_str(&report::found_by_test(&s.design, &c));
+            b["coverage"] = json!(c.share());
+        }
+        Err(why) => {
+            let _ = writeln!(text, "test      not looked at: {why}");
+            b["no_coverage"] = json!(why);
+        }
+    }
     text.push_str(
-        "a draft: nothing was simulated, attacked or packed, and heat, voltage drop and radiation of the copper are not looked at\n",
+        "a draft: no promise was held against the device, nothing was attacked or packed, and heat, voltage drop and radiation of the copper are not looked at\n",
     );
     if !known {
         text.push_str(
@@ -262,6 +273,22 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
         let _ = writeln!(text, "{}", paths.join("  "));
     }
     Outcome { text, result: b, images, ..s.outcome(k.found) }
+}
+
+/// What the test of finished boards would find on this one, or why nobody can say. Who hears
+/// it here can still give the test more to go by.
+fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Coverage, String> {
+    let d = &s.design;
+    if let Some(chip) = d.mcus().find(|chip| d.firmware_of(*chip).is_none()) {
+        return Err(format!("{} has no firmware yet", d.parts[chip].path));
+    }
+    // The board is no worse for it, and `nihilo fab` says it as an error.
+    let first = |why: Diags| why.0.first().map_or(String::new(), |x| x.message.clone());
+    let (firmware, image) = crate::stages::built(s, found).map_err(first)?;
+    let plan = planned(s, &image, l, &firmware, w).map_err(first)?;
+    let c = covered(s, &image, l, &plan, &firmware, w).map_err(first)?;
+    found.extend(Diags(plan.notes));
+    Ok(c)
 }
 
 fn board(d: &Design, l: &Layout) -> Value {
