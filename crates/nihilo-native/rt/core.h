@@ -234,6 +234,17 @@ const char *nh_trouble(void);
 void nh_recover(void);  /* the state is another one now */
 bool nh_unsolved(void); /* because the circuit has no solution */
 
+/* How much was done since a moment, in the unit of nh_circuit_work(), and how much may be done
+ * before the simulation gives up: some at once, and more as time goes on. */
+typedef struct nh_work {
+    uint64_t events, before; /* `before`: what the circuits had done at that moment */
+    nh_time since;
+    double at_once, per_second;
+} nh_work;
+extern nh_work nh_done;
+uint64_t nh_worked(void);
+void nh_count_anew(void); /* from the present moment on */
+
 /* What the process is doing, for the message when it does not come back. */
 typedef struct nh_place {
     const char *path, *what;

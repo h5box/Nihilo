@@ -814,6 +814,12 @@ void nh_circuit_trace(nh_circuit *c, nh_time t, int net, bool on) {
     traced_of(c)[net] = on;
 }
 
+/* All of it costs next to nothing. */
+uint64_t nh_circuit_work(const nh_circuit *c) {
+    (void)c;
+    return 0;
+}
+
 const char *nh_circuit_error(const nh_circuit *c) {
     static char text[120];
     if (!c->wrong) {

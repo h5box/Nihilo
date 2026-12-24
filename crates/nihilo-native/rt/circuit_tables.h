@@ -56,6 +56,57 @@ typedef int nh_solver(const nh_step *s);
 /* The curvature of a junction is 1/(2 n Vt), so after a move below 400 uV the next
  * one stays below NH_STILL and need not be computed. */
 #define NH_NEAR 400e-6
+/* No solution has more volts and amperes than this in all. */
+#define NH_ABSURD 1e12
+
+/* One try of the next step of a cluster that goes its own way. */
+typedef struct nh_stride {
+    nh_step step;                 /* but for `past`, `siemens` and `amps`, */
+    const double *farads, *leak;  /* which these make: what each node has against ground, */
+    const double *siemens, *amps; /* and what its pins do, as in nh_step */
+    const double *x, *x1, *x2;    /* values at the last three points */
+    double w1, w2;                /* weights of the two before the last in the forecast */
+    double *guess;                /* the forecast */
+    double part;                  /* of what the solution is off from it that is the error of the step */
+    const double *ohms;           /* of each coil */
+    double volts, share;          /* what is tolerated: V, and as a share of the value */
+} nh_stride;
+
+/* Solves it, and returns the error as a share of what is tolerated, or NAN if there is no
+ * solution. */
+typedef double nh_strider(nh_stride *r);
+
+static inline double nh_miss(double y, double guess, double ohms, double volts, double share) {
+    return ohms * fabs(y - guess) / (volts + share * ohms * fabs(y));
+}
+
+/* The loops of a step are short, so that much of the work would be in the counting. Therefore
+ * the generated tables have this function once for each kind of cluster, with the numbers filled
+ * in and rows of the right length. */
+static inline __attribute__((always_inline)) double
+nh_go_on(nh_stride *r, nh_solver *solve, double *past, double *siemens, double *amps, int nodes, int coils, int rails) {
+    const double *x = r->x, *x1 = r->x1, *x2 = r->x2;
+    double *y = r->step.y, *guess = r->guess, rate = r->step.rate, back = r->step.back, sum = 0, worst = 0;
+    for (int i = 0; i < nodes + coils; i++)
+        y[i] = guess[i] = x[i] + r->w1 * (x1[i] - x[i]) + r->w2 * (x2[i] - x[i]);
+    for (int i = 0; i < nodes + coils + rails; i++)
+        past[i] = rate * x[i] + back * (x[i] - x1[i]);
+    for (int i = 0; i < nodes; i++) {
+        siemens[i] = r->leak[i] + rate * r->farads[i] + r->siemens[i];
+        amps[i] = r->farads[i] * past[i] + r->amps[i];
+    }
+    r->step.past = past;
+    r->step.siemens = siemens;
+    r->step.amps = amps;
+    if (!solve(&r->step))
+        return NAN;
+    for (int i = 0; i < nodes + coils; i++) {
+        double off = nh_miss(y[i], guess[i], i < nodes ? 1 : r->ohms[i - nodes], r->volts, r->share);
+        worst = off > worst ? off : worst;
+        sum += fabs(y[i]);
+    }
+    return sum < NH_ABSURD ? worst * r->part : NAN;
+}
 
 /* ----------------------------------------------------------- element models */
 
@@ -325,6 +376,7 @@ typedef struct nh_gauge_def {
 
 typedef struct nh_cluster_def {
     nh_solver *solve;
+    nh_strider *stride;          /* NULL for one that never takes steps on its own */
     int at, nodes, coils, rails; /* first position, and how many of each */
     int card;
     int elements, element_count;

@@ -15,6 +15,11 @@ const FEW: usize = 4;
 
 /// All steps on a good board whose values `at` picks, 0..1 between their edges.
 pub fn run(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn(usize) -> f64) -> Result<Vec<Reading>, Diag> {
+    Ok(tried(good, factors, steps, at)?.0)
+}
+
+/// The same, and the [pace](Bench::pace) of the board.
+pub fn tried(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn(usize) -> f64) -> Result<(Vec<Reading>, f64), Diag> {
     let rests = |s: &&TestAction| matches!(s, TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
     let (still, room) = spread::board(&good.design, factors, true, &at);
     let mut b = Bench::new(good, &still, room)?;
@@ -22,14 +27,15 @@ pub fn run(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn(u
     let (board, room) = spread::board(&good.design, factors, false, &at);
     let mut b = Bench::new(good, &board, room)?;
     readings.extend(steps.iter().skip(readings.len()).map(|s| b.step(s)));
-    Ok(readings)
+    let pace = b.pace()?;
+    Ok((readings, pace))
 }
 
 /// What a board with nominal values reads for somebody who takes his time: at each step
 /// the readings of all moments at which he may come to it. Instruments are read all the
 /// time after the last step that every plan has, and what else is left as much later as
-/// the steps before take him.
-fn unhurried(good: &Stand, all: &[Candidate]) -> Result<Vec<Vec<Reading>>, Diag> {
+/// the steps before take him. And the [pace](Bench::pace) of the board.
+fn unhurried(good: &Stand, all: &[Candidate]) -> Result<(Vec<Vec<Reading>>, f64), Diag> {
     let action = |i: usize| &all[i].step.action;
     let meter = |i: &usize| matches!(action(*i), TestAction::MeasureVolts { .. } | TestAction::MeasureSupplyAmps { .. });
     let still = |i: &usize| matches!(action(*i), TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
@@ -51,7 +57,7 @@ fn unhurried(good: &Stand, all: &[Candidate]) -> Result<Vec<Vec<Reading>>, Diag>
             b.idle(all[i].seconds);
         }
     }
-    Ok(read)
+    Ok((read, b.pace()?))
 }
 
 /// What to do with a good board.
@@ -67,14 +73,15 @@ enum Board {
 type Ranges = (Vec<Vec<Spread>>, Vec<Vec<Option<Near>>>);
 
 /// What good boards read at each candidate, one spread for each number, and how it follows
-/// what is around them. Steps that a good board may fail go.
+/// what is around them; and the [pace](Bench::pace) of the busiest. Steps that a good board
+/// may fail go.
 pub fn ranges(
     good: &Stand,
     around: &Surroundings,
     all: &mut Vec<Candidate>,
     notes: &mut Vec<Diag>,
     w: &mut Watch,
-) -> Result<Ranges, Diags> {
+) -> Result<(Ranges, f64), Diags> {
     let factors = around.factors;
     let runs = spread::runs(factors.len());
     let steps: Vec<TestAction> = all.iter().map(|c| c.step.action.clone()).collect();
@@ -88,17 +95,19 @@ pub fn ranges(
         let board = match board {
             Board::Unhurried => return unhurried(good, all),
             Board::Placed(place) => {
-                let readings = around.run(good, &steps, place)?;
-                return Ok(readings.into_iter().map(|r| vec![r]).collect());
+                let (readings, pace) = around.run(good, &steps, place)?;
+                return Ok((readings.into_iter().map(|r| vec![r]).collect(), pace));
             }
             Board::Run(board) => *board,
         };
         let edge = |f: usize| if spread::at_high_edge(board, f) { 1.0 } else { 0.0 };
-        let readings = run(good, factors, if spread::one_of_few(board, runs) { &steps } else { &steps[..quick] }, edge)?;
-        Ok(readings.into_iter().map(|r| vec![r]).collect())
+        let (readings, pace) = tried(good, factors, if spread::one_of_few(board, runs) { &steps } else { &steps[..quick] }, edge)?;
+        Ok((readings.into_iter().map(|r| vec![r]).collect(), pace))
     };
     let done = w.each(&boards, one, |n, _| (n % 16 == 0).then(|| format!("test plan: {n} of {runs} good boards")))?;
-    let mut done = done.into_iter().collect::<Result<Vec<_>, _>>()?.into_iter();
+    let (done, paces): (Vec<_>, Vec<f64>) = done.into_iter().collect::<Result<Vec<_>, Diag>>()?.into_iter().unzip();
+    let pace = paces.into_iter().fold(0.0, f64::max);
+    let mut done = done.into_iter();
     let slow = done.next().unwrap_or_default();
     let mut readings = done.map(|board| board.into_iter().flatten().collect::<Vec<Reading>>());
     let placed: Vec<Vec<Reading>> = readings.by_ref().take(placed).collect();
@@ -177,7 +186,7 @@ pub fn ranges(
         kept.push(i);
     }
     *all = only(all, &kept);
-    Ok((ranges, near))
+    Ok(((ranges, near), pace))
 }
 
 /// The first step that somebody has to do something for. From there on the

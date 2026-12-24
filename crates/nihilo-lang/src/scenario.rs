@@ -395,7 +395,12 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
         }
         "pulses" => {
             let net = logic(&mut a)?;
+            let arg = a.peek();
             let range = number(&mut a)?;
+            let whole = |v: f64| v.is_infinite() || (v >= 0.0 && v.fract() == 0.0);
+            if let Some(arg) = arg.filter(|_| !whole(range.min) || !whole(range.max)) {
+                return Err(wrong(arg, "a whole number of pulses, such as `4` or `3..5`"));
+            }
             let (from, to) = window(&mut a)?;
             Expectation::Pulses { net, range, from, to }
         }

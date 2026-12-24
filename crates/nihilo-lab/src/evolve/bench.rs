@@ -3,6 +3,7 @@
 use super::cache::{Cache, key};
 use super::score::{Verdict, judge, lost};
 use crate::Watch;
+use crate::crew::mistrust;
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, Image, RunOptions, Seconds, Session, SessionOptions, board, build_firmware, build_with};
@@ -21,6 +22,8 @@ pub struct Bench {
     /// By [`Bench::key`].
     images: BTreeMap<String, Image>,
     cache: Cache,
+    /// Of the device as it is, once it is known; see [`Verdict::pace`].
+    pub pace: Option<f64>,
 }
 
 pub struct Job<'a> {
@@ -40,7 +43,7 @@ impl Bench {
         let (q, e) = (p.clone(), d.clone());
         let firmware = aside(w.cancel, move || build_firmware(&q, &e))?;
         let unread = unread(d, firmware.as_ref());
-        let mut b = Bench { p: p.clone(), d: d.clone(), firmware, unread, images: BTreeMap::new(), cache: Cache::new(p) };
+        let mut b = Bench { p: p.clone(), d: d.clone(), firmware, unread, images: BTreeMap::new(), cache: Cache::new(p), pace: None };
         b.prepare(&[d], w)?;
         Ok(b)
     }
@@ -128,8 +131,12 @@ impl Bench {
         let d = j.design;
         let image = self.image(d)?;
         let mut whole: Vec<SimReport> = Vec::new();
+        let mut busiest: f64 = 0.0;
         for (i, sc) in scenarios.iter().enumerate() {
             let mut s = Session::start(image, d, &SessionOptions { fidelity: j.fidelity, nodes: sc.nodes, chain: sc.chain })?;
+            if let Some(pace) = self.pace {
+                mistrust(&mut s, pace, false)?;
+            }
             s.begin(d, sc, &RunOptions::default())?;
             let mut pace = Pace { step: 1e-3, start: s.now(), seconds: Seconds::default(), cancel };
             let looks = if j.short { LOOKS } else { 1 };
@@ -144,6 +151,7 @@ impl Bench {
                 }
             }
             whole.push(pace.report(&mut s)?);
+            busiest = busiest.max(s.pace()?);
             if j.short
                 && i + 1 < scenarios.len()
                 && let Some(v) = lost(d, &whole, None)
@@ -151,13 +159,14 @@ impl Bench {
                 return Ok(Some(Ran::Lost(v)));
             }
         }
-        Ok(Some(Ran::Whole(whole)))
+        Ok(Some(Ran::Whole(whole, busiest)))
     }
 }
 
 /// How scenarios ended.
 enum Ran {
-    Whole(Vec<SimReport>),
+    /// And the pace of the busiest.
+    Whole(Vec<SimReport>, f64),
     /// Cut short: the variant cannot hold any more.
     Lost(Verdict),
     Broken(Diag),
@@ -165,16 +174,20 @@ enum Ran {
 
 fn together(d: &Design, ran: Vec<Ran>) -> Verdict {
     let mut whole: Vec<SimReport> = Vec::new();
+    let mut busiest: f64 = 0.0;
     for r in ran {
         match r {
-            Ran::Whole(more) => whole.extend(more),
+            Ran::Whole(more, pace) => {
+                whole.extend(more);
+                busiest = busiest.max(pace);
+            }
             Ran::Lost(v) => return v,
             Ran::Broken(e) => return Verdict::failed(d, e),
         }
     }
     // As the source has them, for messages.
     whole.sort_by_key(|r| d.scenarios.iter().position(|s| s.name == r.scenario));
-    judge(d, &whole)
+    Verdict { pace: busiest, ..judge(d, &whole) }
 }
 
 /// Lets time pass in steps that are short for whoever waits.

@@ -410,7 +410,8 @@ voltage current power frequency time length temperature ratio baud number text`.
 columns are parameters, by their names, plus any of `mpn maker lcsc usd basic footprint
 lifecycle datasheet as_of cpl`. Of the rows that match, those still recommended by the maker come
 first, then those stocked on the assembly line (`basic` is 1), then the cheapest.
-`at-least` parameters accept larger values. Further columns may be used in `model`. Lines
+`at-least` parameters accept larger values. Further columns are for `model` and `behavior`;
+one that nothing uses is a mistake. Lines
 that begin with `#` are comments. Prices are `0.0012` or `100:0.0012 1000:0.0009`. To insist
 on a product or a size, name the column: `Cap(1uF, footprint: "0805")` or
 `Res(1k, mpn: "0603WAF1001T5E")`. No row, no part: Nihilo does not invent components. The

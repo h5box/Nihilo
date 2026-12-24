@@ -42,6 +42,8 @@ pub struct Shop<'a> {
     pub serial: Option<SerialPort>,
     pub all: &'a [Candidate],
     pub faults: &'a [Fault],
+    /// Of a good board, see [`Bench::pace`].
+    pub pace: f64,
     pub cases: Vec<Case>,
     /// For each case what it read at the first steps.
     pub readings: Vec<Vec<Reading>>,
@@ -57,6 +59,7 @@ impl Shop<'_> {
         let one = |case: &usize| {
             let stand = Stand::new(self.p, &self.cases[*case].design, self.serial, self.f).map_err(super::first)?;
             let mut b = Bench::new(&stand, &stand.design, Room::USUAL)?;
+            b.mistrust(self.pace)?;
             let mut readings = Vec::new();
             for (c, widest) in self.all[..count].iter().zip(&widest) {
                 let r = b.step(&c.step.action);

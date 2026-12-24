@@ -44,7 +44,7 @@ pub struct Compiled {
 pub fn compile(project: &Project) -> Compiled {
     let mut e = elab::Elab::new(project);
     e.run();
-    device::finish_board(&mut e.board, &mut e.diags);
+    device::finish_board(&mut e.board, &e.stated, &mut e.diags);
 
     let mut design = None;
     if !e.diags.has_errors() {

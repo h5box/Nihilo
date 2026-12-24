@@ -80,6 +80,12 @@ reference for all fields.
 Nobody should edit this file. Delete it and run `nihilo check`; Nihilo then assigns
 pins afresh, so compare the result with a board that already exists.
 
+### E004 - The command line cannot be read
+
+An option or a command that does not exist, or a value it does not take. With `--json` the
+answer is an object like any other; `nihilo sim --help` lists what `sim` takes. The exit code
+is 2, not 1 as for a device with errors.
+
 ### E010 - Nothing by that name
 
 There is no such package, or it is damaged. `nihilo add` without arguments lists all
@@ -108,19 +114,24 @@ as `size`, must not have one: nobody would read it.
 
 A value of another kind was expected, such as a voltage instead of a time, or an
 argument is missing or one too many. Types of parts and modules start with a capital
-letter. A net of 0 V is no supply but ground, and says so: `net GND ground`.
+letter. A net of 0 V is no supply but ground, and says so: `net GND ground`. In a package
+also: a pin whose `vih` is below its `vil`, a circle that is wider than high.
 
 ### E022 - Something required is missing
 
 A device without a ground net, or with two that nothing connects; a file without a
 `device`; a model element without a parameter that has no default. In a package also: an
 input without a `supply` or thresholds in volts, plated holes without the length of the
-`leads`, a machine-placed part without `cpl`, an `mcu` without its memory or start-up files.
+`leads`, a machine-placed part without `cpl`, an `mcu` without its memory or start-up files,
+a part without `class`, a `stimulus` without its range or without words that say what it
+means, a file that does not begin with `package "1.0.0"`.
 
 ### E023 - A package refers to a file that is missing or malformed
 
 Catalogs are CSV with a header line; models and drivers lie in the package directory, or in
 that of a package it uses: `use switch/ts1187a` and `driver "switch/ts1187a/button.c"`.
+A catalog needs a line below its header, and every column has to be of use: as a `param`, in
+`model`, as `PARAM_NAME` in the C file of `behavior`, or to order by, such as `mpn` and `usd`.
 
 ### E030 - Unknown type
 
@@ -165,7 +176,7 @@ others name the pin or port: `mcu.VDD`, `usb.vbus`.
 ### E044 - Real and simulated parts got mixed up
 
 Parts of class `harness` exist only in simulation and only inside `harness { .. }`;
-real parts only outside.
+real parts only outside. `place` and `text .. near` name parts that are on the board.
 
 ### E045 - More parts than a device can have
 
@@ -202,8 +213,8 @@ a sounder beside a motor. The chip has no free timer for these pins; free one, o
 
 ### E070 - This scenario makes no sense
 
-It has no duration, addresses a node it does not have, looks at a moment after its end or
-at an empty window, expects an empty text, counts edges on a net that no input listens
+It has more than 64 nodes, addresses one that it does not have, looks at a moment after its
+end or at an empty window, expects an empty text, counts edges on a net that no input listens
 to, or waits for darkness `by` some moment: before anything happens everything is dark.
 
 ### E080 - Nothing to vary
@@ -597,15 +608,26 @@ callback that never returns, a wild pointer, a pin that does not exist. If somet
 outside has killed the simulation, it was most likely the system because memory ran out.
 The session is over. A new one can go on from a snapshot that was taken before.
 
-It is also the answer when a million events come within 10 microseconds, because a model
-wants to be woken again and again within no time, or because the circuit does not come to
-rest. The message names the moment. This session itself can go back to a snapshot.
-
 ### S022 - The simulation was asked for something impossible
 
 A net, part, stimulus or device that does not exist, a moment that is over, a value that
 is not a number or not within its range, a snapshot of another image. Nothing has
 happened, and the session goes on as before.
+
+### S023 - The simulation does not get on
+
+A million events come within 10 microseconds, because a model wants to be woken again and
+again within no time, or because the circuit does not come to rest. The message names the
+moment.
+
+Or nobody wants to wait so long. That is only said of a device which `redteam` attacks, in
+which the production test plants a mistake, or which `evolve` makes up: it swings so fast,
+for example around the supply voltage at which a chip starts, that a processor would need
+more than about six seconds for each of its seconds, and ten times as long as for the device
+itself. How much there is to do is counted, not timed, so every machine gives up at the same
+point. Whether the device works is not known then, and it counts as one that does not.
+
+The session can go back to a snapshot.
 
 ## Layout, enclosure, physics
 

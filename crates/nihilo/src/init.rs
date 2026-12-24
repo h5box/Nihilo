@@ -4,7 +4,7 @@
 use crate::{Context, Done, Outcome, fail};
 use nihilo_ir::Diag;
 use serde_json::json;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -58,7 +58,10 @@ const SENTINEL: Files = &[
 
 impl Init {
     pub fn run(&self, ctx: &mut Context) -> Done {
+        // Joined, `.` and `.` would be shown as `./.`.
         let root = ctx.dir.join(self.path.as_deref().unwrap_or(Path::new(".")));
+        let root: PathBuf = root.components().filter(|c| *c != Component::CurDir).collect();
+        let root = if root.as_os_str().is_empty() { PathBuf::from(".") } else { root };
         let io = |what: &Path, e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", what.display()));
         if let Err(e) = std::fs::create_dir_all(&root) {
             return fail(io(&root, e));
@@ -72,11 +75,9 @@ impl Init {
             Template::Blank => BLANK,
             Template::Sentinel => SENTINEL,
         };
+        let shown = if root == Path::new(".") { "this directory".into() } else { root.display().to_string() };
         if let Some((taken, _)) = project.iter().find(|(f, _)| root.join(f).exists()) {
-            return fail(
-                Diag::error("E001", format!("{} already holds a project: {taken} exists", root.display()))
-                    .help("choose an empty directory"),
-            );
+            return fail(Diag::error("E001", format!("{shown} already holds a project: {taken} exists")).help("choose an empty directory"));
         }
         let mut written = Vec::new();
         for (file, text) in project.iter().chain(COMMON) {

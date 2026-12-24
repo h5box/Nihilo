@@ -216,7 +216,8 @@ fn wishes_that_leave_no_room() {
     let part = |path: &str| d.real_parts().find(|(_, x)| x.path == path).map(|(p, _)| p).unwrap();
     let steps = || (0..=160).map(|k| 0.25 * k as f64);
     let kept = steps().flat_map(|x| steps().map(move |y| (x, y))).any(|(x, y)| {
-        let placements = vec![place::at_edge(&d, part("mcu0"), Side::Bottom, x), place::at_edge(&d, part("mcu0.c_vdd"), Side::Left, y)];
+        let mut placements = vec![place::at_edge(&d, part("mcu0"), Side::Bottom, x), place::at_edge(&d, part("mcu0.c_vdd"), Side::Left, y)];
+        placements.sort_by_key(|p| p.part);
         place::clashes(&d, &placements).is_empty() && place::misses(&d, &Layout { placements, ..Layout::default() }).is_empty()
     });
     assert!(!kept, "there is a place for these two");
