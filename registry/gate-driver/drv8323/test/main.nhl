@@ -266,6 +266,98 @@ scenario latches-a-short for 6ms {
     expect frequency open.u.SHA 19.9kHz..20.1kHz from 5ms
 }
 
+// Table 8-3: with one input for each half-bridge INLx says whether it is on at all. Phase A, high in `measures`, is off here.
+scenario three-inputs for 5ms {
+    set stage.logic.volts 3.3V
+    set open.bench.volts 12V
+    set open.cmd.enable 1
+    set open.cmd.duty-a 100%
+    set open.cmd.duty-b 0%
+    set open.cmd.duty-c 0%
+    at 1.2ms set open.spi.word 4128      // PWM_MODE 01b
+    at 1.5ms set open.cmd.run 1
+    expect volts open.u.SOB 1.64V..1.66V from 4.5ms
+    expect volts open.u.GLB 8V..12.5V from 4.5ms
+}
+
+// Table 8-4: INHA is the pulse, INLA, INHB and INLB are the Hall sensors. 0, 1, 0 is state 6, current from B to A; 0, 0, 1 is
+// state 4, from C to B; 1PWM_DIR turns it into state 1, from B to C. 12 V drive 11.3 A through two coils, two transistors, a
+// shunt and the supply: 57 mV at the shunt, and 1.13 V below the middle.
+scenario one-input-and-hall-sensors for 14ms {
+    set stage.logic.volts 3.3V
+    set open.bench.volts 12V
+    set open.cmd.enable 1
+    set open.cmd.duty-a 100%
+    set open.cmd.duty-b 100%
+    set open.cmd.duty-c 0%
+    at 1.2ms set open.spi.word 4160      // PWM_MODE 10b
+    at 1.5ms set open.cmd.run 1
+    at 5ms set open.cmd.duty-b 0%
+    at 8ms set open.spi.word 4168        // 1PWM_DIR
+    at 11ms set open.cmd.duty-c 100%     // INLC low: brake
+    expect volts open.u.SOA 0.49V..0.55V from 4.5ms to 5ms
+    expect volts open.u.SOB 1.64V..1.66V from 4.5ms to 5ms
+    expect volts open.u.SOA 1.64V..1.66V from 7.5ms to 8ms
+    expect volts open.u.SOB 0.49V..0.55V from 7.5ms to 8ms
+    expect volts open.u.SOA 1.64V..1.66V from 10.5ms to 11ms
+    expect volts open.u.SOB 1.64V..1.66V from 10.5ms to 11ms
+    expect volts open.u.GHB 18V..25V from 10.5ms to 11ms
+    expect volts open.u.GLC 8V..12.5V from 10.5ms to 11ms
+    expect volts open.u.GLA 8V..12.5V from 11.1ms
+    expect volts open.u.GLB 8V..12.5V from 11.1ms
+    expect volts open.u.SOB 1.64V..1.66V from 13.5ms
+}
+
+// 8.3.6.5: a gate that does not follow within tDRIVE. All stop; register 0 says FAULT and GDF, register 1 VGS_LB.
+scenario a-gate-is-stuck for 5ms {
+    set stage.logic.volts 3.3V
+    set open.bench.volts 24V
+    set open.cmd.enable 1
+    at 2ms set open.cmd.run 1
+    at 3ms set open.stuck.closed 1
+    at 4ms set open.spi.word 32768
+    at 4.2ms set open.spi.word 34816
+    expect volts FAULTS 3.2V..3.4V from 1.2ms to 3ms
+    expect volts FAULTS 0V..0.1V from 3.1ms
+    expect open.spi "500 004 " by 4.5ms
+    expect volts open.u.GLA -1V..0.5V from 3.5ms
+    expect volts open.u.GLC -1V..0.5V from 3.5ms
+}
+
+// 8.3.6.4: 24 V drive 12 A more each microsecond through 2 uH of wire and the lower transistor, and at 50 A there are 0.25 V at the
+// shunt. With VDS_LVL at 1.88 V it is the shunt that stops it: register 1 says SA_OC.
+scenario too-much-in-the-shunt for 5ms {
+    set stage.logic.volts 3.3V
+    set open.bench.volts 24V
+    set open.cmd.enable 1
+    at 1.1ms set open.spi.word 10527     // writes 0x11f to register 5: latched
+    at 1.2ms set open.spi.word 12928     // and 0x280 to register 6: 0.25 V
+    at 2ms set open.cmd.run 1
+    at 3ms set open.source.closed 1
+    at 4ms set open.spi.word 32768
+    at 4.2ms set open.spi.word 34816
+    expect volts FAULTS 3.2V..3.4V from 1.3ms to 3ms
+    expect volts FAULTS 0V..0.1V from 3.1ms
+    expect open.spi "159 283 400 400 " by 4.5ms
+}
+
+// DEAD_TIME 400 ns instead of 100 ns at 20 kHz: 0.6 % less at the phase that gives current and 0.6 % more at the one that takes it,
+// each time from the supply to a diode below ground. 0.3 V less across 1.01 ohm.
+scenario dead-time-costs-voltage for 9ms {
+    set stage.logic.volts 3.3V
+    set open.bench.volts 24V
+    set open.cmd.enable 1
+    at 2ms set open.cmd.run 1
+    at 2ms set open.cmd.duty-a 55%
+    at 2ms set open.cmd.duty-b 45%
+    at 5.5ms set open.spi.word 11097     // writes 0x359 to register 5
+    expect current open.motor 2.2A..2.3A from 5ms to 5.5ms
+    expect current open.motor 1.9A..2.05A from 8.5ms
+    // Six gates take 90 nC each from 0 V to 11 V, 10.8 mA beside what the chip needs itself.
+    expect current open.u 10mA..11mA from 1.2ms to 1.9ms
+    expect current open.u 20.8mA..22mA from 8.5ms
+}
+
 // Figure 14 of SNVSA24: 4 V some 2.5 ms after the start. Figure 11: from 0.1 A to 0.6 A within 0.1 ms and back, 38 mV
 // down and 32 mV up.
 scenario converter-stepped for 14ms {
