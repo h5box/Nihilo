@@ -38,8 +38,7 @@ static void wait_for(uint32_t bit) {
 static void adc_on(void) {
     if (io_get(RCC_APB2ENR) & BIT(20))
         return;
-    io_set(RCC_APB2ENR, BIT(20));
-    io_get(RCC_APB2ENR);
+    clocks_on(RCC_APB2ENR, BIT(20));
     io_put(ADC_CFGR2, PCLK_2 | LFTRIG);
     io_put(ADC_CR, ADVREGEN);
     hal_delay_us(21); /* DS table 59: 20 us */

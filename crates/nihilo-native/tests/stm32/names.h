@@ -151,7 +151,8 @@
 #define STIM_ADC_GAIN 4
 #define STIM_ADC_NOISE 5
 #define PARAM_HSE 0
-#define PARAM_LSE 1
+#define PARAM_HSE_LASTS 1
+#define PARAM_LSE 2
 #define ELEM_DAC1_VOLTS 0
 #define ELEM_DAC1_OHMS 1
 #define ELEM_DAC1_ON_CLOSED 4

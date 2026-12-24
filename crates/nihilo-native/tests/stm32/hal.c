@@ -150,6 +150,31 @@ static void a_beat_due_is_forgotten(void) {
     }
 }
 
+/* Main and an interrupt switch on clocks that stand in the same register: both run afterwards. */
+static void drives_once(void *context) {
+    (void)context;
+    if (!beats++)
+        hal_pwm_set((hal_pwm)HAL_PWM(PA7, TIM3, 2, 0), 20000, 500);
+}
+static void clocks_of_two(void) {
+    int within = 0;
+    for (int cycles = 0; cycles < 240; cycles += 3) {
+        program_start();
+        beats = 0;
+        CHECK(hal_every(10000, drives_once, NULL) == HAL_OK);
+        nh_time due = bench_now(b) + 100 * NH_US;
+        program_runs_to(due - (nh_time)(cycles / 170e6 * 1e12));
+        within += !beats;
+        hal_uart_init((hal_uart)HAL_UART(PA2, PA3, USART2), 115200);
+        within -= !beats;
+        program_runs(200 * NH_US);
+        CHECK(get(RCC_APB1ENR) & BIT(1));  /* TIM3 */
+        CHECK(get(RCC_APB1ENR) & BIT(17)); /* USART2 */
+        rig_end();
+    }
+    CHECK(within > 20); /* so often the beat came meanwhile */
+}
+
 /* ------------------------------------------------------------------- pins */
 
 static void pins(void) {
@@ -516,6 +541,7 @@ int main(void) {
     RUN(every);
     RUN(late_beats_are_left_out);
     RUN(a_beat_due_is_forgotten);
+    RUN(clocks_of_two);
     RUN(pins);
     RUN(pulse_outputs);
     RUN(rests_first);

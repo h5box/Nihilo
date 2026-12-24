@@ -37,8 +37,7 @@ int hal_spi_init(hal_spi bus, uint32_t hertz, int mode) {
         if (++br > 7)
             return HAL_ERANGE;
     uint32_t s = units[bus.unit].base;
-    io_set(units[bus.unit].enable, BIT(units[bus.unit].bit));
-    io_get(units[bus.unit].enable);
+    clocks_on(units[bus.unit].enable, BIT(units[bus.unit].bit));
     io_put(CR1(s), 0);
     io_put(CR2(s), BYTES | FRXTH);
     io_put(CR1(s), (uint32_t)(mode & 3) | MSTR | SSM | SSI | br << 3);

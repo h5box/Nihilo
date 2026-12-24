@@ -206,8 +206,7 @@ int hal_pulses_from(hal_pwm out, uint8_t (*next)(void *state), void *state, size
     setting rest = {.psc = t.divider - 1, .arr = t.period - 1}, before = {0};
     change(tim, &rest, &before);
 
-    io_set(RCC_AHB1ENR, DMA_CLOCK);
-    io_get(RCC_AHB1ENR);
+    clocks_on(RCC_AHB1ENR, DMA_CLOCK);
     io_put(DMAMUX_CCR, requests[out.timer]);
     io_put(DMA_IFCR, 15u << FLAGS_AT);
     io_put(DMA_CNDTR, RING);

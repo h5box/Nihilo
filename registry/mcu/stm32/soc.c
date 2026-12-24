@@ -302,6 +302,13 @@ static void irq_line(nh_part *p, chip *c, int irq, bool on) {
     c->replan = true;
 }
 
+#ifndef CHIP_IS_G0
+static void core_nmi(nh_part *p, chip *c) {
+    nh_cortex_nmi(p, &arm, c);
+    c->replan = true;
+}
+#endif
+
 static void irq_share(nh_part *p, chip *c, int irq, int who, bool on) {
     uint32_t *asks = &c->shares[irq], old = *asks;
     *asks = on ? old | BIT(who) : old & ~BIT(who);

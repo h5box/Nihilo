@@ -89,8 +89,7 @@ static void rtc_wait(uint32_t mask, uint32_t value) {
 }
 
 static void rtc_start(void) {
-    io_set(RCC_APB1ENR1, BIT(10));
-    io_get(RCC_APB1ENR1);
+    clocks_on(RCC_APB1ENR1, BIT(10));
     io_set(PWR_CR1, DBP);
     io_set(RCC_CSR, LSION);
     if (!turns(RCC_CSR, LSIRDY, LSIRDY, 1000))

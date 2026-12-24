@@ -148,7 +148,7 @@ enum {
 #else
 #define CHIP_MOTOR_TIMED(W)                                                                                            \
     W(COMP, comp_due, 0)                                                                                               \
-    W(SLOW_LSI, slow_due, 0) W(SLOW_LSE, slow_due, 1) W(SLOW_HSE, slow_due, 2)
+    W(SLOW_LSI, slow_due, 0) W(SLOW_LSE, slow_due, 1) W(SLOW_HSE, slow_due, 2) W(CRYSTAL, crystal_due, 0)
 #endif
 #define MOTOR_TIMED(W)                                                                                                 \
     W(START, start_due, 0)                                                                                             \
@@ -411,6 +411,9 @@ static bool block_on(const chip *c, int block); /* clocked and not held in reset
 static uint32_t bus_read(nh_part *p, void *state, uint32_t addr, int bytes);
 static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, int bytes);
 static void irq_line(nh_part *p, chip *c, int irq, bool on);
+#ifndef CHIP_IS_G0
+static void core_nmi(nh_part *p, chip *c);
+#endif
 /* The same for one of several, `who` from 0 to 31, whose lines meet in one interrupt */
 static void irq_share(nh_part *p, chip *c, int irq, int who, bool on);
 static void stays(nh_part *p, const chip *c, uint64_t change); /* see soc.c */

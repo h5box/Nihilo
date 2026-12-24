@@ -40,14 +40,38 @@ _Static_assert(HAL_STORE_BYTES == PAGE_BYTES - 8, "a page holds a block and its 
 #define FLASH_LOCK BIT(31)
 /* FLASH_ECCR */
 #define ECCD BIT(31)
+#ifndef STM32G031
+/* SYSF_ECC, BK_ECC and the address: a word of the first bank that the program can write has neither */
+#define ECC_WHERE (BIT(22) | BIT(21) | 0x7ffffu)
+static bool is_ours(uint32_t found) {
+    return (found & ECC_WHERE) - PAGE_BYTES * FIRST_PAGE < 2 * PAGE_BYTES;
+}
+#else
+/* SYSF_ECC and the address. RM0444 counts it in bytes in 3.3.3 and in double words in 3.7.6, so either has to do:
+ * a device that starts anew for ever because of its settings would be worse. */
+#define ECC_WHERE (BIT(20) | 0xffffu)
+static bool is_ours(uint32_t found) {
+    uint32_t at = found & ECC_WHERE;
+    return at - PAGE_BYTES * FIRST_PAGE < 2 * PAGE_BYTES || at - PAGE_BYTES * FIRST_PAGE / 8 < 2 * PAGE_BYTES / 8;
+}
+#endif
 
 /* RM 5.3.2: two wrong bits in a double word raise an NMI when it is read. What a write leaves that has
- * lost its supply can be such a word; the checksum tells that the block is none. */
+ * lost its supply can be such a word; the checksum tells that the block is none. In the program such a word
+ * is no instruction to go on with, and a crystal that has stopped raises an NMI, too: the device starts anew then. */
 void NMI_Handler(void);
 void NMI_Handler(void) {
-    if (!(io_get(FLASH_ECCR) & ECCD))
-        io_give_up();
-    io_put(FLASH_ECCR, ECCD);
+    uint32_t found = io_get(FLASH_ECCR);
+    if ((found & ECCD) && is_ours(found)) {
+        io_put(FLASH_ECCR, ECCD);
+        io_barrier(); /* else the core could find the NMI still there and come again */
+        return;
+    }
+    /* A fault in here would lock the core up. */
+    io_barrier();
+    io_put(SCB_AIRCR, SYSRESETREQ);
+    for (;;)
+        io_sleep();
 }
 
 /* CRC-32 of IEEE 802.3 over one more word */
