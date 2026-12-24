@@ -1,0 +1,19 @@
+[package]
+name = "nihilo-solid"
+description = "Parts that carry load: exact solids, their mass, STEP and STL"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+nihilo-ir.workspace = true
+# The kernel. Its interface changes with every release, so the version is fixed and nothing
+# outside of `kernel.rs` names it.
+arris = { version = "=0.15.0", default-features = false }
+
+[dev-dependencies]
+serde_json.workspace = true
