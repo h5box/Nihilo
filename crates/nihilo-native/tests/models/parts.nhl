@@ -22,7 +22,10 @@ use sensor/sgp40
 use sensor/sht30
 use sensor/shtc3
 use sensor/bmp581
+use amplifier/max98357a
+use analog/pcm5100a
 use amplifier/pam8302a
+use sensor/ics43434
 use amplifier/lm386
 use world/speaker
 use sensor/bmp388
@@ -222,6 +225,15 @@ device Parts {
     loud.VDD -- V5
     loud.GND -- GND
     loud.SD -- V5
+    clear: Max98357a
+    clear.VDD1 -- clear.VDD2 -- V5
+    clear.GND1 -- clear.GND2 -- clear.GND3 -- clear.PAD -- GND
+    line: Pcm5100a
+    line.CPVDD -- line.AVDD -- line.DVDD -- V3
+    line.CPGND -- line.AGND -- line.DGND -- GND
+    microphone: Ics43434
+    microphone.VDD -- V3
+    microphone.GND -- GND
     old: Lm386
     old.VS -- V5
     old.GND -- GND

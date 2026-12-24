@@ -172,7 +172,7 @@ they are conductances into the same node.
 
 ### Messages
 
-A character of a serial line, a word over SPI, a frame of CAN and a packet of USB are one event each, `nh_msg`,
+A character of a serial line, a word over SPI, a frame of CAN, a packet of USB and a pair of samples over I2S are one event each, `nh_msg`,
 with the time that they take on the wire. `rt/talk.c` carries them. The wires count all the same:
 when a port sends, the runtime solves the small network around its output twice, once with the
 line at rest and once with it active, with every resistor, coil, switch, transistor, pull and
@@ -193,7 +193,8 @@ arrives damaged. Which packet follows which, retries and time-outs are up to the
 Not everybody knows messages. If somebody on the way reads edges, and always in `exact`, a serial
 character and a word over SPI are made of edges as well. A part with `spi()` gets the word and is not told of
 the edges that belong to it; if none that is selected has `spi()`, the answer is what MISO is at the edges.
-A port that hears characters samples those that others make bit by bit.
+A port that hears characters samples those that others make bit by bit. A frame of I2S is told at its end to all parts with
+`sound()`, which then say what they put on the wire during the next one.
 
 A pulse train (`nh_pwm`, and `nh_pwm_around` with the pulse at both ends of the period) is told to those who hear it
 if all of them take it as a message; otherwise it makes edges on the wire. A part that is told may answer that it wants the

@@ -386,6 +386,13 @@ uint32_t bench_spi(bench *b, int port, uint32_t in, int bits) {
     settle(b);
     return out;
 }
+unsigned bench_sound(bench *b, int port, uint32_t left, uint32_t right, int bits, double frames, uint32_t out[2]) {
+    bench_check(b->on && b->m->sound, "the model hears I2S", __FILE__, __LINE__);
+    nh_msg m = nh_sound_frame(left, right, bits, (uint32_t)(1e12 / frames / 2 / bits + 0.5));
+    unsigned puts = b->m->sound(&b->part, moved(b), port, &m, out);
+    settle(b);
+    return puts;
+}
 const nh_msg *bench_listens(const bench *b, int port) {
     return b->talker[port].listens ? &b->talker[port].as : NULL;
 }

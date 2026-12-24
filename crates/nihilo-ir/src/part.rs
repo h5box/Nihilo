@@ -389,7 +389,8 @@ impl Interface {
             Interface::Encoder => const { &[must("a", Reads), must("b", Reads), may("z", Reads)] },
             Interface::Adc => const { &[must("in", Analog)] },
             Interface::Dac => const { &[must("out", Analog)] },
-            Interface::I2s => const { &[must("bck", Drives), must("ws", Drives), must("sd", Both)] },
+            // Named after what the controller does; an amplifier has no `record`, a microphone no `play`.
+            Interface::I2s => const { &[must("bck", Drives), must("ws", Drives), may("play", Drives), may("record", Reads)] },
             Interface::Step => const { &[must("step", Drives), may("dir", Drives)] },
             Interface::Swio => const { &[must("swio", Both)] },
             Interface::Swd => const { &[must("swdio", Both), must("swclk", Reads)] },
@@ -408,7 +409,7 @@ impl Interface {
     }
     /// Several parts may hang on the same wires of one controller.
     pub fn is_shared(self) -> bool {
-        matches!(self, Interface::I2c | Interface::Spi | Interface::Half)
+        matches!(self, Interface::I2c | Interface::Spi | Interface::I2s | Interface::Half)
     }
     /// Bits go over it one after another.
     pub fn is_serial(self) -> bool {

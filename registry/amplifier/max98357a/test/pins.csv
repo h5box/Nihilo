@@ -1,0 +1,25 @@
+# Maxim Integrated, MAX98357A/MAX98357B data sheet, revision 11, 5/18, 38 pages (C910544.pdf); only MAX98357AETE+, TQFN-16 3x3x0.75 mm, code T1633+4
+# pin table and top view PDF page 15 agree. Seen from above in the figure pin 1 is lower left, counter-clockwise
+# 4 SD_MODE has an overbar: low = shutdown; internal pull-down 92 / 100 / 108k (page 7); its level also chooses the channel
+# 2 GAIN_SLOT is read in five levels by resistor or direct connection (pages 7, 28)
+# EP: "not internally connected", "connect ... to a solid ground plane for thermal dissipation": ground by the board, not by the chip
+# VDD1/2, GND1/2/3, NC1..4 and PAD are names of the request; the sheet repeats VDD, GND, N.C. and says EP
+# GAIN_SLOT and SD_MODE compare a voltage with several thresholds: analog. OUTP and OUTN carry the power: power-out
+part,pad,name,kind
+Max98357a,1,DIN,input
+Max98357a,2,GAIN_SLOT,analog
+Max98357a,3,GND1,ground
+Max98357a,4,SD_MODE,analog
+Max98357a,5,NC1,no-connect
+Max98357a,6,NC2,no-connect
+Max98357a,7,VDD1,power-in
+Max98357a,8,VDD2,power-in
+Max98357a,9,OUTP,power-out
+Max98357a,10,OUTN,power-out
+Max98357a,11,GND2,ground
+Max98357a,12,NC3,no-connect
+Max98357a,13,NC4,no-connect
+Max98357a,14,LRCLK,input
+Max98357a,15,GND3,ground
+Max98357a,16,BCLK,input
+Max98357a,EP,PAD,ground

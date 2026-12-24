@@ -205,14 +205,15 @@ point. Closed chains and a base that moves cannot be said.
   spread of the production test, and by `redteam`, but there not those of diodes,
   light-emitting diodes and transistors, which are as typical as their package says.
 
-**Messages.** Characters, words of SPI and frames of CAN are one event each; I2C has all its edges.
+**Messages.** Characters, words of SPI, frames of CAN and frames of sound over I2S are one event each; I2C has all its edges.
 
 - In `fast` the voltage of the net stays that of the line at rest while a message goes over it. An
   oscilloscope, `volts` and `pulses` do not see the message, and the current that its bits cost is
   missing. In `exact`, and wherever a part reads the edges of its wire, serial characters are
   made bit by bit, by the last digital output in front of the reader and without the delay of the
   transceivers before it. Words of SPI become edges of clock and data in the same places, with the times of
-  the chosen mode and no others: the first edge half a bit after the start. Frames of CAN and the wires
+  the chosen mode and no others: the first edge half a bit after the start. Frames of I2S become edges of the clock, the word
+  select and what the controller plays; what others put on `record` stays unseen. Frames of CAN and the wires
   of an RS-485 pair stay at rest in `exact` too.
 - The serial port of the CH32V003 reads edges, and makes them except in front of a transceiver, where
   it says whole characters. A port that takes messages samples what comes as edges, if nh_listen() has said
@@ -300,8 +301,9 @@ port, USB and the watchdog with a real chip (`plan/truth`). The
 radio is not there for a program on the chip itself. The maker no longer recommends the module, ESP32-C3-MINI-1-N4, for
 new designs; its successor N4X has a later revision of the chip, and has not been looked at. The model has the core at 80 MHz or less, interrupts, both UARTs, the system timer,
 watchdogs, pins, the PWM, single conversions of ADC1, SPI2 as a controller that exchanges whole bytes,
-CAN, pulses for lamps from the RMT, erasing and programming the flash, the USB serial port and resets; every other unit and register it
-refuses with a message: 160 MHz, the I2C unit, the select lines, commands and wide modes of SPI, DMA,
+CAN, I2S as the controller of two channels of 32 bits with GDMA behind it, pulses for lamps from the RMT, erasing and programming the flash, the USB serial port and resets; every other unit and register it
+refuses with a message: 160 MHz, the I2C unit, the select lines, commands and wide modes of SPI, every other
+format, role and clock of I2S, GDMA for anything but I2S,
 JTAG and downloads over USB, the greeting of the ROM there, sleep modes, the timers of the timer groups,
 user mode, drive strengths of the outputs, a reset of the core alone; of
 the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of the ADC its second
@@ -756,6 +758,9 @@ the package.
 | TSC2046 | from pins moved one by one it acquires for 3 clocks, as the real one does. If whole words come from a controller, all bits of a word come at once, and the first conversion after a change of channel sees the foils as they were before; the second is right. It looks for a finger every 0.5 ms. Left out: control bytes that do not begin where a byte begins, its noise, the 20 uA before the first control byte |
 | `world/touch-panel` | two foils of 300 and 600 ohm, estimates, that are even all over; one finger; no capacitance and no bounce |
 | PAM8302A | its outputs are the mean of their pulses, each 16 us. The current at which it protects itself, 3 A, the 10 ms until it tries again, 0.1 s until the chip is as hot as its losses make it, and 2 % for switching are estimates; 1.05 ohm in its outputs is what brings the powers of its table, 4 % off on the average, 12 % at 3.6 V and 4 ohm. Left out: the pulses with their disturbance, noise, distortion below the limit of the supply, less gain at 20 kHz, and the time to wake |
+| MAX98357A | its outputs are the mean of their pulses. At 150 °C it stops and at 135 °C it goes on, 0.1 s until the chip is as hot as its losses make it, 2 % for switching and the 200 kohm that hold `GAIN_SLOT` at half the supply are estimates. Its sheet names a land pattern without showing it: the pads follow from the drawing of the case. Left out: left-justified and TDM data, which it reports, noise, and the edges of its pulses |
+| PCM5100A | 10 ohm in its outputs, for its sheet only says that they bear 1 kohm; it starts right after the 16 frames that it waits for. Left out: a clock at `SCK` and left-justified data, which it reports, the filters and their delay, emphasis, noise |
+| ICS-43434 | 200 ohm in its output; its noise is white. Left out: distortion below the level at which it clips, its filters and their delay of two frames |
 | LM386 | its resistors are those of the sheet's equivalent circuit; the 1.3 V of its input transistors are an estimate, and with them the output rests 0.65 V above half the supply: at 6 V it gives 0.25 W into 8 ohm, the least the sheet promises, at 9 V 0.79 W, 13 % above the typical. With 1.2 kohm between pins 1 and 8 it amplifies 39 times, where a heading of the sheet says 50. Left out: more than 5 kHz of bandwidth, noise, distortion below the limits, the current of its inputs |
 | Ra-01SH, SX1262 | LoRa only: FSK, listening now and then (SetRxDutyCycle), waking by its own clock and the test tones are faults. Estimates: 5 us of BUSY after a command that changes no mode, 6 dB of noise of the receiver, 40 dB between two radios of one device, 25 dB through an antenna switch that stands wrong. A frame is whole at the limit of the sheet and gone 1 dB below it, and one that meets another of its kind needs 6 dB more. It does not know whether an antenna is there, nor that one factor disturbs another, nor what law allows |
 | Ra-02, SX1278 | LoRa only: FSK, hopping and the endless frame for analyzers are faults. Silent: the clock at DIO5 and the wideband RSSI, which read 0, a gain that is set by hand, 20 dBm for more than 1 % of the time, and Semtech's errata; the driver leaves out 500 kHz and more than 17 dBm for them. Estimates: 60 us until a receiver hears after its synthesizer has locked, and what the Ra-01SH has of the air. The specification contradicts itself about pad 1: GND in its table, the antenna in its outline |

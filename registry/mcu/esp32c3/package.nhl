@@ -79,6 +79,9 @@ part Esp32c3Mini1 {
     function spi sck mosi miso cs {
         map SPI2 { sck any; mosi any; miso any; cs any }
     }
+    function i2s bck ws play record {
+        map I2S0 { bck any; ws any; play any; record any }
+    }
     function can tx rx {
         map TWAI { tx any; rx any }
     }
@@ -110,7 +113,7 @@ part Esp32c3Mini1 {
         // Constants and code in RAM, TRM 3.3.2 and 3.3.3
         window 4096KiB at 0x3c000000 of 0x42000000
         window 384KiB at 0x40380000 of 0x3fc80000
-        startup "fw/startup.c" "fw/hal.c" "fw/uart.c" "fw/half.c" "fw/i2c.c" "fw/pwm.c" "fw/adc.c" "fw/usb.c" "fw/timer.c" "fw/spi.c" "fw/can.c" "fw/rmt.c" "fw/store.c"
+        startup "fw/startup.c" "fw/hal.c" "fw/uart.c" "fw/half.c" "fw/i2c.c" "fw/pwm.c" "fw/adc.c" "fw/usb.c" "fw/timer.c" "fw/spi.c" "fw/can.c" "fw/rmt.c" "fw/store.c" "fw/i2s.c"
         linker-script "fw/link.ld"
         include "fw"
         cflags "-Os"

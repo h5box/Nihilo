@@ -1,0 +1,66 @@
+// A module that plays two tones and rests, over I2S.
+use mcu/esp32c3
+use passive
+use amplifier/max98357a
+use connector/jst-ph
+use power/usb-c-3v3
+use world/usb-host
+use world/speaker
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3
+    mcu.GND -- GND
+    V3 -- ren: Res(10k) -- mcu.EN
+    V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    mcu.uart(serial).tx -- ttx: TestPoint
+    mcu.uart(serial).rx -- trx: TestPoint
+
+    amp: Max98357a
+    amp.VDD1 -- amp.VDD2 -- VBUS
+    amp.GND1 -- amp.GND2 -- amp.GND3 -- amp.PAD -- GND
+    mcu.i2s(sound) -- amp.sound
+    mcu.i2s(sound).record -- trec: TestPoint
+    // High is the left channel; the amplifier itself pulls it down. 12 dB.
+    mcu.out(awake) -- amp.SD_MODE
+    amp.GAIN_SLOT -- GND
+    j: PhSide2
+    amp.OUTP -- j.P1
+    amp.OUTN -- j.P2
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        ls: Speaker
+        ls.P -- j.P1
+        ls.N -- j.P2
+    }
+    board {
+        size 50mm x 45mm
+        rules { edge 0.3mm }
+        place mcu edge top
+        place usb.j edge bottom
+        place j edge right
+        place tboot bottom
+    }
+    limits { quantity 100 }
+}
+
+// The left channel has the tone, half as strong as numbers can say: 0.5 x 1.8 V x 3.98 are 3.6 V, or 0.7 W.
+// The right one has another tone, which nobody is to hear.
+scenario plays for 1.4s {
+    expect ls "tone 1000 Hz 0.7" by 500ms
+    expect ls "tone 2000 Hz 0.7" by 800ms
+    expect ls "silence" from 900ms to 1.4s
+}

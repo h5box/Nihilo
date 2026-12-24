@@ -1,0 +1,67 @@
+// Two microphones on three wires, of which a module tells how loud it is and how high.
+use mcu/esp32c3
+use passive
+use sensor/ics43434
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3
+    mcu.GND -- GND
+    V3 -- ren: Res(10k) -- mcu.EN
+    V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    mcu.uart(serial).tx -- ttx: TestPoint
+    mcu.uart(serial).rx -- trx: TestPoint
+
+    left: Ics43434
+    right: Ics43434
+    left.VDD -- right.VDD -- V3
+    left.GND -- right.GND -- GND
+    left.LR -- GND
+    right.LR -- V3
+    mcu.i2s(sound) -- left.sound
+    mcu.i2s(sound).play -- tplay: TestPoint
+    mcu.i2s(sound) -- right.sound
+    mcu.i2s(sound).record -- rest: Res(100k) -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(baud: 115200baud)
+        term.GND -- GND
+        term.RX -- ttx.P
+    }
+    board {
+        size 50mm x 45mm
+        rules { edge 0.3mm }
+        place mcu edge top
+        place usb.j edge bottom
+        place tboot bottom
+    }
+    limits { quantity 100 }
+}
+
+// -26 dB of full scale at 94 dB: 74 dB are 501 millionths of it, 100 dB 10 000 times ten.
+scenario hears for 1.5s {
+    set left.level 74
+    set left.hertz 1000Hz
+    set right.level 100
+    set right.hertz 400Hz
+    expect term "left 1000 Hz 5" by 600ms
+    expect term "right 400 Hz 100" by 600ms
+    at 700ms set left.level 0
+    expect term "left silence" by 1.3s
+}

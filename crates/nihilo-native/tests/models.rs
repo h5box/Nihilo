@@ -184,8 +184,21 @@ fn amplifiers() {
     let tone = |_: &Rig, _| vec![("tone.h".into(), include_str!("models/tone.h").into())];
     check_with("loud", "pam8302a.c", include_str!("models/pam8302a.c"), tone);
     check_with("old", "lm386.c", include_str!("models/lm386.c"), tone);
+    check_with("clear", "max98357a.c", include_str!("models/max98357a.c"), tone);
     fuzz("loud", 1, 3, 200);
     fuzz("old", 1, 3, 200);
+}
+
+#[test]
+fn converter_of_sound() {
+    let tone = |_: &Rig, _| vec![("tone.h".into(), include_str!("models/tone.h").into())];
+    check_with("line", "pcm5100a.c", include_str!("models/pcm5100a.c"), tone);
+}
+
+#[test]
+fn microphone() {
+    let tone = |_: &Rig, _| vec![("tone.h".into(), include_str!("models/tone.h").into())];
+    check_with("microphone", "ics43434.c", include_str!("models/ics43434.c"), tone);
 }
 
 #[test]
