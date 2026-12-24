@@ -3,6 +3,7 @@
 
 pub mod aot;
 pub mod board;
+pub mod body;
 pub mod build;
 pub mod cc;
 pub mod circuit;
@@ -18,6 +19,7 @@ pub mod rv32;
 pub mod session;
 pub mod thumb;
 
+pub use body::{Motion, Moves, Track};
 pub use build::{Image, build, build_with};
 pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers};
 pub use judge::{Overload, findings, overloads};

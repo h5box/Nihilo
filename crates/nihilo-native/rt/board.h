@@ -33,6 +33,7 @@ typedef struct nh_talker_info {
 typedef enum { NH_J_RESISTOR, NH_J_COIL, NH_J_SWITCH, NH_J_SUPPLY, NH_J_DIODE, NH_J_NMOS, NH_J_PMOS } nh_joint_kind;
 typedef struct nh_joint_info {
     nh_joint_kind kind;
+    int part;
     int at[3]; /* its terminals */
     int param, params;
 } nh_joint_info;

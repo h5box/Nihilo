@@ -452,7 +452,8 @@ fn more_than_one_kind_of_bus() {
         let port = if select.is_some() { chooses.clone() } else { chooses.replace("; cs CS; max", "; max") };
         let c = with(port, &format!("f: Flash\n{}{body}", powered("f")));
         let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
-        let of = |name: &str| d.defines(d.part_by_path("mcu").unwrap()).into_iter().find(|x| x.name == name).map(|x| x.value);
+        let mcu = d.part_by_path("mcu").unwrap();
+        let of = |name: &str| d.defines(mcu).into_iter().find(|x| x.name == name).map(|x| x.value);
         assert_eq!((of("BUS").as_deref(), of("BUS_CS").as_deref()), (Some("HAL_SPI(P3, P4, P5, SPI1)"), select));
     }
 
@@ -828,19 +829,27 @@ fn a_chip_finds_its_own_parameters() {
         let body = format!("{name}: Brain(8MHz)\nV3 -- {name}.VDD\nGND -- {name}.VSS");
         let c = run_with(&[("test/buses", brain.clone())], &device(&body).replace(HEAD, &head));
         let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
-        let told: Vec<_> = d
-            .defines(d.part_by_path(name).unwrap())
-            .into_iter()
-            .filter(|m| m.name.ends_with("CRYSTAL_HERTZ"))
-            .map(|m| (m.name, m.value))
-            .collect();
-        let macros = d.value_macros(d.part_by_path(name).unwrap());
+        let chip = d.part_by_path(name).unwrap();
+        let told: Vec<_> = d.defines(chip).into_iter().filter(|m| m.name.ends_with("CRYSTAL_HERTZ")).map(|m| (m.name, m.value)).collect();
+        let macros = d.value_macros(chip);
         let mut wanted = vec![(format!("{}_CRYSTAL_HERTZ", name.to_uppercase()), "8000000".to_string())];
         if name != "chip" {
             wanted.push(("CHIP_CRYSTAL_HERTZ".into(), "8000000".into()));
         }
         assert_eq!(told, wanted);
         assert!(told.iter().all(|(name, _)| macros.contains(name)), "{macros:?}");
+    }
+    // Of two, each finds itself under this name and both under their own.
+    let one = |name: &str, hertz: &str| format!("{name}: Brain({hertz})\nV3 -- {name}.VDD\nGND -- {name}.VSS\n");
+    let two = device(&(one("near", "8MHz") + &one("far", "16MHz"))).replace(HEAD, &format!("{HEAD}use test/buses\n"));
+    let c = run_with(&[("test/buses", brain)], &two);
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    for (name, hertz) in [("near", "8000000"), ("far", "16000000")] {
+        let mut told: Vec<_> = d.defines(d.part_by_path(name).unwrap()).into_iter().map(|m| (m.name, m.value)).collect();
+        told.retain(|(name, _)| name.ends_with("CRYSTAL_HERTZ"));
+        told.sort();
+        let wanted = [("CHIP", hertz), ("FAR", "16000000"), ("NEAR", "8000000")];
+        assert_eq!(told, wanted.map(|(who, v)| (format!("{who}_CRYSTAL_HERTZ"), v.to_string())));
     }
 }
 

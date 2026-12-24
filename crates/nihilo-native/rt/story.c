@@ -99,7 +99,7 @@ static void warm(nh_device *d, double celsius, nh_time over) {
 /* --------------------------------------------------------------- the story */
 
 void nh_do(nh_device *d, const nh_step *s, const uint8_t *text) {
-    switch ((nh_act)s->act) {
+    switch ((nh_deed_kind)s->act) {
     case NH_SET:
         set(d, s->index, s->value, s->span);
         break;
@@ -458,7 +458,8 @@ void nh_clear_story(nh_device *d) {
         }
     }
     trace(d, false);
-    static const int cleared[] = {NH_TOLD, NH_PICTURES, NH_STEPS, NH_TEXTS, NH_CHECKS, NH_TRACED, NH_SEEN};
+    static const int cleared[] = {NH_TOLD,   NH_PICTURES, NH_STEPS, NH_TEXTS, NH_CHECKS,
+                                  NH_TRACED, NH_SEEN,     NH_ACTS,  NH_MOTION};
     for (size_t i = 0; i < sizeof cleared / sizeof *cleared; i++) {
         nh_tape_at(d, cleared[i])->length = 0;
     }
@@ -482,4 +483,7 @@ void nh_begin(nh_device *d, nh_time length, double ambient, nh_time look_every) 
     warm(d, ambient, 0);
     nh_check_next(d);
     nh_story_next(d);
+    if (nh_moves) {
+        nh_moves->begin(d);
+    }
 }

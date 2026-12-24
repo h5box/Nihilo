@@ -79,7 +79,7 @@ impl Design {
             for (param, q) in self.told(id) {
                 let Some((unit, value)) = whole(q) else { continue };
                 let about = joined([&p.path, param, &q.to_string()], " ");
-                for path in self.names_for_firmware(id) {
+                for path in self.names_for_firmware(id, id == chip) {
                     add(&joined([path, param, unit], "_"), format!("{value}"), &about, p.origin.as_ref());
                 }
             }
@@ -93,9 +93,9 @@ impl Design {
     }
 
     /// The start-up code of a chip does not know what the source calls the chip, and asks for `chip`.
-    fn names_for_firmware(&self, id: PartId) -> impl Iterator<Item = &str> {
+    /// Of several, each asks for itself.
+    fn names_for_firmware(&self, id: PartId, runs_it: bool) -> impl Iterator<Item = &str> {
         let path = self.parts[id].path.as_str();
-        let runs_it = matches!(self.def(id).behavior.as_ref().map(|b| &b.kind), Some(BehaviorKind::Mcu(_)));
         [Some(path), (runs_it && path != "chip").then_some("chip")].into_iter().flatten()
     }
 
@@ -122,9 +122,10 @@ impl Design {
             Unit::One => vec!["", "milli"],
             _ => whole(q).map(|(unit, _)| unit).into_iter().collect(),
         };
+        let runs_it = matches!(self.def(id).behavior.as_ref().map(|b| &b.kind), Some(BehaviorKind::Mcu(_)));
         let mut found = Vec::new();
         for (param, q) in self.told(id) {
-            for path in self.names_for_firmware(id) {
+            for path in self.names_for_firmware(id, runs_it) {
                 found.extend(units(q).into_iter().map(|u| macro_name(&joined([path, param, u], "_"))));
             }
         }

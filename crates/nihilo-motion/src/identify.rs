@@ -12,10 +12,12 @@ use serde::{Deserialize, Serialize};
 /// C files that play a record, beside [`ENGINE`] and [`crate::reduced::REDUCED`]; the machine is `machine`.
 pub const REPLAY: (&str, &str) = ("replay.c", include_str!("../c/replay.c"));
 
-/// Longest step of a replay, s.
+/// Steps of a replay, s: of the search, and of the last corrections.
 const STEP: f64 = 1e-3;
+const FINE: f64 = 1e-4;
 /// Late commands that the replay can keep, in steps: `NH_LATE` less 2.
-const LATEST: f64 = 126.0 * STEP;
+const LATE: f64 = 126.0;
+const LATEST: f64 = LATE * STEP;
 
 /// What was seen. Angles in rad; for slides read m.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -27,6 +29,9 @@ pub struct Record {
     /// For each moment and each joint: where it was told to go from then on, and where it was.
     pub command: Vec<Vec<f64>>,
     pub angle: Vec<Vec<f64>>,
+    /// Volts at the motor of a joint, and amperes through it, moment by moment; for joints where both were measured.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub motor: Vec<Option<Vec<[f64; 2]>>>,
 }
 
 /// A value, and the root of its variance as the scatter of the record suggests it.
@@ -53,6 +58,9 @@ pub struct Shown {
     /// rad/s and rad/s2 that the target of the loop keeps to; `None` if the record shows no such limit.
     pub rate: Option<Known>,
     pub change: Option<Known>,
+    /// Of the winding, and V per rad/s of the joint, which is N m per ampere too; from volts and amperes.
+    pub ohms: Option<Known>,
+    pub constant: Option<Known>,
     /// rad, root of the mean square between record and replay.
     pub apart: f64,
 }
@@ -74,7 +82,8 @@ pub type Player<'a> = dyn Fn(&[u8]) -> Option<Vec<u8>> + Sync + 'a;
 
 impl Record {
     /// A table with a first line of names: `time` in seconds, and for each joint `<joint>.command` and `<joint>.angle` in
-    /// radians (metres), or `<joint>.command_deg` and `<joint>.angle_deg`. Other columns are passed over.
+    /// radians (metres), or `<joint>.command_deg` and `<joint>.angle_deg`. `<joint>.volts` and `<joint>.amps` of its motor may stand beside
+    /// them, both or none. Other columns are passed over.
     pub fn from_csv(file: &str, text: &str) -> Result<Record, Diags> {
         let wrong = |line: usize, what: String| Diag::error("B007", format!("{file}:{line}: {what}"));
         let help = "a record begins with a line such as `time,elbow.command_deg,elbow.angle_deg`";
@@ -90,8 +99,18 @@ impl Record {
         let Some(time) = find("time") else { return Err(wrong(1, "there is no column `time`".into()).help(help).into()) };
         let mut out = Record::default();
         let mut columns = Vec::new();
+        let mut motors: Vec<Option<[(usize, f64); 2]>> = Vec::new();
         for h in &heads {
             let Some(joint) = h.strip_suffix(".angle").or_else(|| h.strip_suffix(".angle_deg")) else { continue };
+            match (find(&format!("{joint}.volts")), find(&format!("{joint}.amps"))) {
+                (Some(v), Some(a)) => motors.push(Some([(v, 1.0), (a, 1.0)])),
+                (None, None) => motors.push(None),
+                (v, _) => {
+                    let (has, not) = if v.is_some() { ("volts", "amps") } else { ("amps", "volts") };
+                    let what = format!("`{joint}` has {has} but no column `{joint}.{not}`");
+                    return Err(wrong(1, what).help("give both, or leave out both").into());
+                }
+            }
             match (column(joint, "command"), column(joint, "angle")) {
                 (Some(c), Some(a)) if !out.joints.iter().any(|j| j == joint) => {
                     out.joints.push(joint.into());
@@ -107,6 +126,7 @@ impl Record {
         if columns.is_empty() {
             return Err(wrong(1, "no joint has a column of angles".into()).help(help).into());
         }
+        out.motor = motors.iter().map(|m| m.map(|_| Vec::new())).collect();
         for (i, line) in lines {
             let cells: Vec<&str> = line.split(',').map(|c| c.trim().trim_matches('"')).collect();
             let number = |(k, unit): (usize, f64)| {
@@ -125,9 +145,47 @@ impl Record {
             out.time.push(t);
             out.command.push(columns.iter().map(|c| number(c.0)).collect::<Result<_, _>>()?);
             out.angle.push(columns.iter().map(|c| number(c.1)).collect::<Result<_, _>>()?);
+            for (all, m) in out.motor.iter_mut().zip(&motors) {
+                if let (Some(all), Some([volts, amps])) = (all, m) {
+                    all.push([number(*volts)?, number(*amps)?]);
+                }
+            }
         }
         Ok(out)
     }
+}
+
+/// Resistance and constant of a motor. Over any stretch of time the volts add up to R times the charge and k times
+/// the way: no speed is needed, which a record only has with much noise.
+fn winding(time: &[f64], motor: &[[f64; 2]], angle: impl Fn(usize) -> f64) -> Option<(Known, Known)> {
+    // Long against the step of an encoder and the time constant of a winding, short against a move.
+    const STRETCH: f64 = 0.1;
+    let mut rows: Vec<[f64; 3]> = Vec::new();
+    let (mut from, mut sums) = (0, [0.0; 2]);
+    for i in 1..time.len() {
+        let h = time[i] - time[i - 1];
+        (0..2).for_each(|k| sums[k] += 0.5 * h * (motor[i][k] + motor[i - 1][k]));
+        if time[i] - time[from] >= STRETCH {
+            rows.push([sums[1], angle(i) - angle(from), sums[0]]);
+            (from, sums) = (i, [0.0; 2]);
+        }
+    }
+    let sum = |f: &dyn Fn(&[f64; 3]) -> f64| rows.iter().map(f).sum::<f64>();
+    let (aa, ab, bb) = (sum(&|r| r[0] * r[0]), sum(&|r| r[0] * r[1]), sum(&|r| r[1] * r[1]));
+    let (ay, by) = (sum(&|r| r[0] * r[2]), sum(&|r| r[1] * r[2]));
+    let det = aa * bb - ab * ab;
+    // Current and speed always in the same proportion say nothing about either.
+    if rows.len() < 10 || det <= 1e-6 * aa * bb {
+        return None;
+    }
+    let (r, k) = ((ay * bb - by * ab) / det, (by * aa - ay * ab) / det);
+    // Neighbours err against each other: the angle between them is the end of one and the start of the other.
+    let part = |f: &dyn Fn(&[f64; 3]) -> f64| {
+        let each: Vec<f64> = rows.iter().map(|x| f(x) * (x[2] - r * x[0] - k * x[1])).collect();
+        each.chunks(5).map(|c| c.iter().sum::<f64>().powi(2)).sum::<f64>().sqrt() / det
+    };
+    let known = |value: f64, sigma: f64| Known { value, sigma };
+    Some((known(r, part(&|x| bb * x[0] - ab * x[1])), known(k, part(&|x| aa * x[1] - ab * x[0]))))
 }
 
 /// One set of values: `VALUES` for each joint.
@@ -139,6 +197,8 @@ struct Search<'a> {
     /// How large each value usually is: for steps, and for what is as good as 0.
     scale: Set,
     play: &'a Player<'a>,
+    /// Step of the replay, s.
+    step: f64,
 }
 
 /// The angles of a set less those of the record, joint by joint within each moment.
@@ -154,7 +214,7 @@ impl Search<'_> {
         let r = self.record;
         let shares = std::thread::available_parallelism().map_or(1, |n| n.get()).min(sets.len()).max(1);
         let ask = |sets: &[Set]| {
-            let mut q = vec![self.joints() as f64, r.time.len() as f64, sets.len() as f64, STEP];
+            let mut q = vec![self.joints() as f64, r.time.len() as f64, sets.len() as f64, self.step];
             q.extend(self.links.iter().map(|l| *l as f64));
             q.extend(&r.time);
             q.extend(r.command.iter().flatten());
@@ -293,42 +353,136 @@ impl Search<'_> {
         Some(x)
     }
 
+    /// Slopes along directions of their own. Stiffness, damping, friction and rotor of a joint that carries nothing change
+    /// hardly anything if all grow together: that is a small difference of large slopes, and lost among
+    /// their errors. So each direction is one that the others leave open, and is tried as a whole.
+    fn basis(&self, x: &Set, used: &[usize]) -> Option<Basis> {
+        // What is 0 cannot go both ways and stays. A direction holds those before it, so the smallest come last: they
+        // leave room for small steps only.
+        let share = |i: usize| x[i] / self.scale[i];
+        let mut used: Vec<usize> = used.iter().copied().filter(|&i| share(i) > 1e-4).collect();
+        used.sort_by(|&a, &b| share(b).total_cmp(&share(a)));
+        let (normal, _) = equations(&self.slopes(x, &used, false)?, &Rest::new());
+        let ways = open(normal);
+        // About half a milliradian everywhere, if the slopes are right, but no value by more than a twentieth.
+        let strong = 5e-4 * ((self.record.time.len() * self.joints()) as f64).sqrt();
+        let far = |way: &Vec<f64>| {
+            let most = way.iter().zip(&used).map(|(w, &i)| (w * self.scale[i] / x[i]).abs()).fold(0.0, f64::max);
+            strong.min(0.05 / most)
+        };
+        let moved = |way: &Vec<f64>, by: f64| {
+            let mut set = x.clone();
+            way.iter().zip(&used).for_each(|(w, &i)| set[i] += by * w * self.scale[i]);
+            set
+        };
+        let sets: Vec<Set> = ways.iter().flat_map(|w| [moved(w, -far(w)), moved(w, far(w))]).collect();
+        let rests = self.rests(&sets)?;
+        let slope =
+            |(k, w): (usize, &Vec<f64>)| rests[2 * k + 1].iter().zip(&rests[2 * k]).map(|(b, a)| (b - a) / (2.0 * far(w))).collect();
+        Some(Basis { slopes: ways.iter().enumerate().map(slope).collect(), used, ways })
+    }
+
+    /// The same with a finer step, whose error is that of the first one no more. The slopes hardly depend on it, so they are
+    /// taken with the coarse one and only the rest with the fine one.
+    fn refine(&mut self, mut x: Set, used: &[usize]) -> Option<Set> {
+        let longest = x.iter().skip(DELAY).step_by(VALUES).fold(0f64, |a, b| a.max(*b));
+        let fine = (longest / LATE).max(FINE);
+        for _ in 0..2 {
+            self.step = STEP;
+            let basis = self.basis(&x, used)?;
+            self.step = fine;
+            for _ in 0..3 {
+                let rest = self.rests(std::slice::from_ref(&x))?.remove(0);
+                let (normal, right) = equations(&basis.slopes, &rest);
+                let step = solve(firm(normal), right);
+                let changed = |k: usize| self.scale[basis.used[k]] * basis.ways.iter().zip(&step).map(|(w, s)| w[k] * s).sum::<f64>();
+                // Where the record hardly shows anything a step may lead far astray.
+                let share = |k: usize| (changed(k) / x[basis.used[k]].max(0.1 * self.scale[basis.used[k]])).abs();
+                let short = (0.5 / (0..basis.used.len()).map(share).fold(0.0, f64::max)).min(1.0);
+                let mut next = x.clone();
+                (0..basis.used.len()).for_each(|k| next[basis.used[k]] = (x[basis.used[k]] + short * changed(k)).max(0.0));
+                let sum = |r: &Rest| r.iter().map(|x| x * x).sum::<f64>();
+                if sum(&self.rests(std::slice::from_ref(&next))?[0]) >= sum(&rest) {
+                    break;
+                }
+                x = next;
+            }
+        }
+        Some(x)
+    }
+
     /// Root of the variance of each value in use. Neighbouring samples err alike, so what counts as one error is a
     /// stretch of the record, not a sample.
     fn sigmas(&self, x: &Set, used: &[usize]) -> Option<Vec<f64>> {
         let rest = self.rests(std::slice::from_ref(x))?.remove(0);
-        let slopes = self.slopes(x, used, false)?;
-        let (normal, _) = equations(&slopes, &rest);
-        let n = used.len();
-        let samples = self.record.time.len();
-        let stretch = (samples / 40).max(1) * self.joints();
-        let mut middle = vec![vec![0.0; n]; n];
+        let basis = self.basis(x, used)?;
+        let spread = self.spread(&basis.slopes, &rest);
+        let n = basis.used.len();
+        // Those that stay at 0: alone, beside none that moves.
+        let alone = self.slopes(x, used, true)?;
+        let one = |(k, i): (usize, &usize)| {
+            let v = match basis.used.iter().position(|u| u == i) {
+                Some(at) => (0..n).map(|a| (0..n).map(|b| basis.ways[a][at] * spread[a][b] * basis.ways[b][at]).sum::<f64>()).sum(),
+                None => self.spread(&alone[k..=k], &rest)[0][0],
+            };
+            f64::max(v, 0.0).sqrt() * self.scale[*i]
+        };
+        Some(used.iter().enumerate().map(one).collect())
+    }
+
+    /// Covariance of the values that these slopes belong to: N^-1 M N^-1 with M from stretches of the record.
+    fn spread(&self, slopes: &[Rest], rest: &Rest) -> Vec<Vec<f64>> {
+        let (normal, _) = equations(slopes, rest);
+        let n = slopes.len();
+        let stretches = 40.min(self.record.time.len() / 10);
+        let stretch = self.record.time.len().div_ceil(stretches) * self.joints();
+        let mut each = Vec::new();
         for from in (0..rest.len()).step_by(stretch) {
             let to = (from + stretch).min(rest.len());
             // Each joint has errors of its own.
             for j in 0..self.joints() {
                 let part = |s: &Rest| (from + j..to).step_by(self.joints()).map(|i| s[i] * rest[i]).sum::<f64>();
-                let g: Vec<f64> = slopes.iter().map(part).collect();
-                (0..n).for_each(|a| (0..n).for_each(|b| middle[a][b] += g[a] * g[b]));
+                each.push(solve(firm(normal.clone()), slopes.iter().map(part).collect()));
             }
         }
-        // N^-1 M N^-1, a column of N^-1 at a time.
-        let column = |k: usize| {
-            let m = (0..n).map(|a| {
-                (0..n).map(|b| normal[a][b] * if a == b { 1.0 + 1e-9 } else { 1.0 } + if a == b { 1e-300 } else { 0.0 }).collect()
-            });
-            solve(m.collect(), (0..n).map(|a| f64::from(u8::from(a == k))).collect())
-        };
-        Some(
-            (0..n)
-                .map(|k| {
-                    let c = column(k);
-                    let v: f64 = (0..n).map(|a| (0..n).map(|b| c[a] * middle[a][b] * c[b]).sum::<f64>()).sum();
-                    v.max(0.0).sqrt() * self.scale[used[k]]
-                })
-                .collect(),
-        )
+        // The values have been fitted to the same stretches, which makes these look better than they are.
+        let more = stretches as f64 / (stretches as f64 - VALUES as f64).max(1.0);
+        (0..n).map(|a| (0..n).map(|b| more * each.iter().map(|e| e[a] * e[b]).sum::<f64>()).collect()).collect()
     }
+}
+
+/// Values that change together, see [`Search::basis`].
+struct Basis {
+    used: Vec<usize>,
+    /// For each direction how far each value goes, in units of its scale.
+    ways: Vec<Vec<f64>>,
+    slopes: Vec<Rest>,
+}
+
+/// So that a value without any effect does not divide by 0.
+fn firm(mut normal: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
+    (0..normal.len()).for_each(|k| normal[k][k] = normal[k][k] * (1.0 + 1e-9) + 1e-300);
+    normal
+}
+
+/// Directions that are at right angles in the sense of the normal equations, each of length 1 there: the rows of
+/// L^-1 with N = L L^T.
+fn open(normal: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
+    let n = normal.len();
+    let mut out: Vec<Vec<f64>> = Vec::new();
+    for k in 0..n {
+        let mut way = vec![0.0; n];
+        way[k] = 1.0;
+        let dot = |a: &[f64], b: &[f64]| (0..n).map(|i| a[i] * (0..n).map(|j| normal[i][j] * b[j]).sum::<f64>()).sum::<f64>();
+        for before in &out {
+            let part = dot(&way, before);
+            way.iter_mut().zip(before).for_each(|(w, b)| *w -= part * b);
+        }
+        let length = dot(&way, &way).max(1e-12 * normal[k][k]).max(1e-300).sqrt();
+        way.iter_mut().for_each(|w| *w /= length);
+        out.push(way);
+    }
+    out
 }
 
 /// Normal equations: products of the slopes with each other, and with the rest.
@@ -406,7 +560,7 @@ pub fn identify(b: &Bodies, record: &Record, play: &Player) -> Result<(Vec<Shown
         scale.extend([kp, (kp * inertia).sqrt(), 0.1 * torque, inertia, 0.02, 1.0 / speed, 1.0 / (30.0 * speed)]);
         from.extend([kp, 0.0, 0.02 * torque, 0.3 * inertia, 0.0, 0.0, 0.0]);
     }
-    let search = Search { record, links, scale, play };
+    let mut search = Search { record, links, scale, play, step: STEP };
     let failed = || {
         wrong(
             "the machine could not be played with the commands of the record".into(),
@@ -452,7 +606,11 @@ pub fn identify(b: &Bodies, record: &Record, play: &Player) -> Result<(Vec<Shown
         }
     }
     used.sort_unstable();
-    let x = search.downhill(x, &used, true).and_then(|x| search.downhill(x, &used, false)).ok_or_else(failed)?;
+    let x = search
+        .downhill(x, &used, true)
+        .and_then(|x| search.downhill(x, &used, false))
+        .and_then(|x| search.refine(x, &used))
+        .ok_or_else(failed)?;
 
     let sigmas = search.sigmas(&x, &used).ok_or_else(failed)?;
     let costs = search.costs(&search.rests(std::slice::from_ref(&x)).ok_or_else(failed)?[0]);
@@ -482,7 +640,15 @@ pub fn identify(b: &Bodies, record: &Record, play: &Player) -> Result<(Vec<Shown
                 "add fast steps for the rotor and the delay, slow turns for the friction, and hold different angles for the stiffness",
             ));
         }
+        let measured = record.motor.get(j).is_some_and(|m| m.is_some());
+        let motor = record.motor.get(j).and_then(|m| m.as_ref()).and_then(|m| winding(&record.time, m, |i| record.angle[i][j]));
+        if measured && motor.is_none() {
+            let text = format!("volts and amperes of the joint `{name}` do not tell its resistance from its speed");
+            said.push(Diag::warning("B008", text).help("let it move fast without a load and stand against one"));
+        }
         out.push(Shown {
+            ohms: motor.map(|m| m.0),
+            constant: motor.map(|m| m.1),
             joint: name.clone(),
             kp: known(KP),
             damping: known(DAMPING),

@@ -106,8 +106,9 @@ enum {
 
 typedef struct nh_model {
     const char *name;
-    /* Bytes of state. Zeroed before every power-up. */
-    size_t state_size;
+    /* Bytes of state. Zeroed before every power-up, but for the first `keeps` of them: those are zero
+     * when the simulation begins and stay as they are while the part is off, as a flash does. Not for a controller. */
+    size_t state_size, keeps;
 
     /* The supply rose above the `on` voltage, or fell below `off`. While off, a
      * model gets no other callback, drives nothing and draws nothing. A part
@@ -214,14 +215,18 @@ void nh_load(nh_part *p, int pin, double amps);
  *   interface  roles          one end sends at      hears at
  *   uart       tx rx          tx                    rx
  *   half       data           data                  data
- *   rs485      a b            both                  both
+ *   rs485      a b            both, by nh_pass()    both
  *   can        tx rx          tx; a transceiver rx  rx; a transceiver tx
- *   canbus     h l            both                  both
+ *   canbus     h l            both, by nh_pass()    both
  *   usbfs      dp dm          both                  both
  *   spi        sck mosi miso cs
  *
  * Resistors that pull at DP or DM, a reset, which is both of them low, and what a hub or a
  * suspended device does are not messages: nh_drive(), nh_tune() and nh_level() are for that.
+ *
+ * A transceiver may have an output stage of switches in its `model`, so that the pair has its voltage while it
+ * rests. For what a message meets on its way the runtime puts a stage of its own in place of the switches at a pair that the
+ * part drives.
  *
  * `uart` and `half` understand each other. A pin declared as input never sends and one declared
  * as output never hears, whatever its role is called.

@@ -223,6 +223,7 @@ those of one board do. Each unit's firmware is built in its own project, from th
     let mut s = stand.start(Fidelity::Fast)?;                 // a Session of stand.whole.design
     let played = stand.play(&mut s, &machine.scenarios[0], &RunOptions::default())?;
     played.checks[i]                                          // of expects[i]; None: about joints or heat
+    played.motion.links[stand.moving.joints[j]].angle         // of joint j at the times motion.at
 
 `Whole::part` and `Whole::net` lead from a unit to that design; `Whole::scenario` is the scenario without what is about
 joints. The grounds of all units are one node. A supply wire has the resistance of copper with that of the ground wires
@@ -230,10 +231,17 @@ added, and the inductance of two wires side by side; the resistance in parallel 
 current when the wire is cut. A signal wire has its resistance only. Each has a contact that the stimulus `wire<n>` of the
 cable opens. When the last ground wire between two units is cut, all wires between them open, since no current comes back.
 
+`rt/body.c` joins the bodies to the scheduler, in images of machines only: `NH_BODIES` is due every 0.5 ms and when an act begins or
+ends. Until then `nh_shaft_lend` has given each motor's shaft to the circuit with the inertia and the torque of all that hangs on
+it, and `shaft.c` moves it on whenever a part changes its torque. Then the bodies take the step with the mean of what the parts
+did. Friction and stops that parts state themselves act within the step; the inertia they state goes to the rotor. State
+of the bodies is in the block of the device, acts and motion on its tapes, so a snapshot holds them. `Moves` is what a scenario does
+to bodies, `Session::begin_moving` takes it.
+
 ### Bodies
 
-`rt/nh_bodies.c` moves a tree of links on hinges, slides and fixed joints, or free in space. It is not yet
-joined to the scheduler: whoever steps it says with which torque each motor turns, and reads angle and
+`rt/nh_bodies.c` moves a tree of links on hinges, slides and fixed joints, or free in space. Whoever steps it, in a machine
+`rt/body.c`, says with which torque each motor turns, and reads angle and
 speed (`nh_bodies.h` is the contract). The machine is a constant table that
 `nihilo_motion::Bodies::table` writes as C; what changes is one block without pointers, as everywhere.
 
@@ -295,7 +303,7 @@ that used it. The Rust that is fitted and the C that runs give the same bits.
 them, joints with their friction, ranges, gears. `Moving::links` and `Moving::joints` say which link of the bodies is which. `rotor`
 gives the moment of inertia behind a drive; `machine::rotor` adds up the parameters `inertia` (kg m2) of the parts on its shaft. The frame of the base is the
 world and its z points up. `Moving::acts` takes `block`, `release`, `load` and `push` out of a scenario, and `acts_table` writes them for
-`rt/nh_acts.c`; what acts follows from the time alone, so there is nothing to copy with a snapshot:
+`rt/nh_acts.c`; `Moving::film` makes the film of a run from angles and torques; what acts follows from the time alone, so there is nothing to copy with a snapshot:
 
     nh_acts_tell(acts, acts_count, now, b);        /* ps, before each step of the bodies */
     nh_bodies_step(&machine, b, h);
@@ -307,9 +315,13 @@ way between them. Beware: `solid::Pose::then` goes from the inside out, `space::
 `identify` finds stiffness, damping, friction, rotor, delay and the limits of the target of every joint from a record of
 commands and angles alone, as a real machine gives them. The links weigh what the description says. The whole machine is played
 to the commands (`c/replay.c`) with other values until its angles are those of the record; as the joints hardly disturb each other, one replay
-tries a value of each at once until the last few rounds. The uncertainty takes stretches of the record as independent, not samples.
+tries a value of each at once until the last few rounds. Volts and amperes of a motor, if there, give its resistance and its constant from sums over
+stretches of 0.1 s, so that no angle has to be differentiated. The uncertainty takes stretches of the record as independent, not samples.
 From 16 s of an SO-101 that MuJoCo moved, seen 50 times a second through an encoder of 4096 steps, it finds the
-stiffness and damping of the five joints that carry something within 5 %, friction and rotor within 10 %, in some ten seconds.
+stiffness and damping of the five joints that carry something within 5 %, friction and rotor within 10 %, in some twenty seconds,
+and nothing is off by more than four times its stated uncertainty. The last corrections play in steps of 0.1 ms, and slopes are taken
+along directions that differ (`Search::basis`): on a jaw that weighs nothing all values could grow together unseen, and the
+uncertainty has to say so.
 
 `Film` is what a page needs to show a machine at any moment: the links with their solids once, and per joint only the
 moments between which its value does not change evenly, as differences of whole numbers. Ten seconds of an SO-101 that never

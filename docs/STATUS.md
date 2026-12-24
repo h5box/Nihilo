@@ -17,7 +17,7 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- Two types of microcontroller, the CH32V003 and the ESP32-C3. A device may have several, each with firmware of its
+- Three types of microcontroller, the CH32V003, the ESP32-C3 and the STM32G431. A device may have several, each with firmware of its
   own, which the simulator runs side by side. Two that both work all the time and never wait take
   turns every few instructions, which costs more than the instructions: two at 48 MHz that ask
   each other through a serial line without a pause ran 1.6 times as fast as real time on one core
@@ -56,15 +56,24 @@ DTR and RTS. One device at a time.
 ## Machines
 
 Machines are read and checked. `nihilo check` takes them, and their scenarios are read with every name and unit
-looked up. The simulator runs the devices of a machine with their firmware and the cables between them, so far only for
-programs (`nihilo_native::Stand`) and not for `nihilo sim`, and the bodies do not move. All other commands work on one of
+looked up. The simulator runs the devices of a machine with their firmware, the cables between them and the bodies that
+their motors move, so far only for programs (`nihilo_native::Stand`) and not for `nihilo sim`. All other commands work on one of
 its devices.
+
+Two and six boards with an STM32G431 each, firmware of their own and one pair of RS-485 have been tried, with a motor and a
+joint behind each but the first. The CH32V003 cannot take part in that: its serial port makes edges, and a transceiver
+passes on whole characters.
 
 In that simulation the grounds of all units are one point. What the ground wires of a cable lose is taken
 from its supply wires, so a unit sees the right voltage, but nothing sees that one ground lies higher than the other. That sum is
 right for one supply per cable, or for wires in parallel that share the current evenly. When some of several ground wires are cut, the
 others do not get more resistance. Copper is at 20 °C, contacts have no resistance of their own, and the inductance is that of two
 wires in 0.4 mm of plastic side by side. The `supply-current` of a device is not checked in a machine.
+
+Bodies take steps of half a millisecond, shorter ones only where a scenario begins or ends to act. What a
+joint does within a step is not recorded. The shaft of a motor turns with the circuit in between, but what
+hangs on it pulls evenly for that time. Bodies pass through each other. The angles before 0 s are those of `pose`, whatever
+the parts on a shaft say about where they are.
 
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; how full a
 bus is, its rate and the length of its line; how warm a wire gets; tracks and contacts on the way of
@@ -199,10 +208,47 @@ and DMA. That interrupts of up to 52 us do not spoil a frame rests on the assume
 instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` returns
 `HAL_ELATE`. No lamp has been driven by a real chip.
 
+**STM32.** Pins, supplies and footprints of three chips are there. For one of them, the STM32G431,
+firmware is compiled and runs in the simulation, on models of clocks, power scales, flash with wait
+states, pins, external interrupts, DMA, all timers but LPTIM1, ADC1 and ADC2, the serial ports, SPI,
+I2C, FDCAN1 and both watchdogs, written from RM0440. For the STM32G474 and the STM32G031 there is neither, and a device
+with one of them says so. Most tests of the drivers run on the computer that tests them, where their
+accesses to registers reach the model; that shows whether they do what `hal.h` promises, not how long
+they take. `hse: 8MHz` tells the chip of a crystal, and nobody checks that one is on the board. Its
+pins, PF0 and PF1, stay free for it only if the source wires them; a program that puts something out
+there all the same is told so by the simulation.
+
+What the G431 model lacks it refuses with a message, among it: Stop and Standby, MCO, writing flash,
+two converters that work together, oversampling, retriggerable pulses, dithering, the index of
+an encoder, comparators as break inputs, bursts of a timer's DMA. Its amplifiers, comparators,
+converters to analog, CORDIC and FMAC, USB and clock calendar are missing altogether; firmware that
+touches them is told so. A source too weak for the sampling time of the converter goes unnoticed. A
+break takes effect after the time of its filter; what its path through the chip takes beside that is
+left out.
+
+Its serial ports, SPI and CAN send and hear whole characters, words and frames, never edges. So a
+serial port has a character when its stop bit is over, half a bit later than the chip; the flags for
+an idle line and for the timeout of the receiver come later by a character; the flags for noise and
+for a character under way are never set; and lines that rest at low are refused. MOSI is at rest at
+the last bit of the word before. On CAN, a frame that has been handed over cannot be called back or
+overtaken any more, and which kind of error the chip reports is a guess: that something was wrong
+is all the wire tells. I2C has its edges and is a controller only: being a target, addresses of 10
+bits, SMBus and its timeouts are refused. Its filter for spikes always takes 70 ns. Of CAN, time
+stamps, the timeout counter, internal loop-back and the restricted mode are refused, and the delay of
+the transceiver is missing from what TDCV shows.
+
+`hal_motor.h`, `hal_encoder.h` and `hal_timer.h` are there for the G4, and `hal.h` without
+pulses for lamps, and with them `hal_spi.h`, `hal_half.h` and `hal_can.h`. CAN needs a
+crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE without one.
+Of the driver for motors this is measured on the model: pulses with one middle for
+1.4 to 100 kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind the middle
+of the period, duties that take effect all together at the next one, and all six outputs low 1 us
+after a trip without help of the core.
+
 ## Bodies and joints
 
 There is an engine for links and joints, and robot descriptions in MJCF and URDF can be read and written,
-but no command, no source and no scenario uses them yet.
+and the motors of a machine move them, see "Machines".
 
 - Reduced joints have been fitted to servos computed in tests, not yet to a board with its firmware. They know no
   dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
@@ -210,8 +256,8 @@ but no command, no source and no scenario uses them yet.
 - The bodies of a machine take a gear that gives way as damped by a twentieth of the critical value, which is an estimate. What is lost
   in a gear is taken as dry friction, so one with less than half its power left locks itself. Links of a machine pass
   through each other.
-- Joints can be found from a record of angles by the library, not yet by a command. It has only been tried on records of simulated
-  machines. It believes the masses of the description, sees neither currents nor limits of the torque, and its
+- `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
+  machines. It believes the masses of the description, does not see limits of the torque, and its
   uncertainty is that of the scatter: what the model leaves out comes on top.
 - A film of the poses, torques, currents and temperatures over time plays in a page of its own. Who makes the film has to
   hand over all of it: no simulation writes one yet, and `nihilo view` does not show it yet.
@@ -252,43 +298,6 @@ what a computer and the servos say to each other and stops the arm in steps when
 silent or reports a fault, when the supply sags, when USB is pulled in motion and when the emergency stop
 opens. It runs on the host against simulated servos. The board itself is still missing. Whether the
 program on the computer still lives it cannot tell: an arm whose program has crashed holds its last goal.
-
-**STM32.** Pins, supplies and footprints of three chips are there. For one of them, the STM32G431,
-firmware is compiled and runs in the simulation, on models of clocks, power scales, flash with wait
-states, pins, external interrupts, DMA, all timers but LPTIM1, ADC1 and ADC2, the serial ports, SPI,
-I2C, FDCAN1 and both watchdogs, written from RM0440. For the STM32G474 and the STM32G031 there is neither, and a device
-with one of them says so. Most tests of the drivers run on the computer that tests them, where their
-accesses to registers reach the model; that shows whether they do what `hal.h` promises, not how long
-they take. `hse: 8MHz` tells the chip of a crystal, and nobody checks that one is on the board. Its
-pins, PF0 and PF1, stay free for it only if the source wires them; a program that puts something out
-there all the same is told so by the simulation.
-
-What the G431 model lacks it refuses with a message, among it: Stop and Standby, MCO, writing flash,
-two converters that work together, oversampling, retriggerable pulses, dithering, the index of
-an encoder, comparators as break inputs, bursts of a timer's DMA. Its amplifiers, comparators,
-converters to analog, CORDIC and FMAC, USB and clock calendar are missing altogether; firmware that
-touches them is told so. A source too weak for the sampling time of the converter goes unnoticed. A
-break takes effect after the time of its filter; what its path through the chip takes beside that is
-left out.
-
-Its serial ports, SPI and CAN send and hear whole characters, words and frames, never edges. So a
-serial port has a character when its stop bit is over, half a bit later than the chip; the flags for
-an idle line and for the timeout of the receiver come later by a character; the flags for noise and
-for a character under way are never set; and lines that rest at low are refused. MOSI is at rest at
-the last bit of the word before. On CAN, a frame that has been handed over cannot be called back or
-overtaken any more, and which kind of error the chip reports is a guess: that something was wrong
-is all the wire tells. I2C has its edges and is a controller only: being a target, addresses of 10
-bits, SMBus and its timeouts are refused. Its filter for spikes always takes 70 ns. Of CAN, time
-stamps, the timeout counter, internal loop-back and the restricted mode are refused, and the delay of
-the transceiver is missing from what TDCV shows.
-
-`hal_motor.h`, `hal_encoder.h` and `hal_timer.h` are there for the G4, and `hal.h` without
-pulses for lamps, and with them `hal_spi.h`, `hal_half.h` and `hal_can.h`. CAN needs a
-crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE without one.
-Of the driver for motors this is measured on the model: pulses with one middle for
-1.4 to 100 kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind the middle
-of the period, duties that take effect all together at the next one, and all six outputs low 1 us
-after a trip without help of the core.
 
 ## Attacks and production test
 

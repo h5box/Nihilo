@@ -5,6 +5,7 @@
  *   bus.c    I2C targets, bit by bit
  *   talk.c   transfers as one event, pulse trains
  *   shaft.c  things that turn
+ *   body.c   the bodies that motors move, in machines only
  *   story.c  stimuli, steps of a scenario, expectations
  *   tape.c   what grows: consoles, log, pictures, curves
  *   serve.c  requests of src/session.rs, reports, snapshots
@@ -23,7 +24,7 @@
 
 /* What can be due. Of things due at the same time the first in this list comes
  * first. */
-typedef enum { NH_CLOSE, NH_STORY, NH_CIRCUIT, NH_TALK, NH_WAKE, NH_OPEN, NH_DUES } nh_due;
+typedef enum { NH_CLOSE, NH_STORY, NH_CIRCUIT, NH_TALK, NH_WAKE, NH_BODIES, NH_OPEN, NH_DUES } nh_due;
 
 /* A processor core. `awake`: it has something to execute and executes it. */
 typedef struct nh_core {
@@ -168,6 +169,10 @@ typedef struct nh_shaft {
     double angle, speed;
     double torque, inertia, dry, viscous; /* sums */
     double lowest, highest;
+    double rotor; /* what the parts say of the inertia */
+    /* It belongs to bodies: then all that hangs on it has this inertia, with the rotor, and this torque. */
+    bool lent;
+    double lent_inertia, lent_torque;
 } nh_shaft;
 /* What one pin adds to its shaft. */
 typedef struct nh_turner {
@@ -175,7 +180,7 @@ typedef struct nh_turner {
     bool stops;
 } nh_turner;
 
-typedef enum { NH_SET, NH_PULSE, NH_AMBIENT, NH_SEND, NH_PARAM } nh_act;
+typedef enum { NH_SET, NH_PULSE, NH_AMBIENT, NH_SEND, NH_PARAM } nh_deed_kind;
 
 typedef struct nh_step {
     nh_time at;
@@ -226,7 +231,7 @@ static inline bool nh_of_pixels(const nh_check *k) {
 /* Where the pieces of a block lie, in bytes. */
 typedef struct nh_layout {
     size_t size, parts, knobs, buses, alarms, values, outs, circuit;
-    size_t talkers, ways, chatty, touches, trains, shafts, turners;
+    size_t talkers, ways, chatty, touches, trains, shafts, turners, bodies;
     size_t cores;
     size_t *states; /* by part; that of a chip begins with an nh_cpu */
     size_t *cpus;   /* the same by core */
@@ -299,6 +304,7 @@ static inline void nh_others_next(nh_device *d) {
     nh_time test = due[NH_CLOSE] < due[NH_OPEN] ? due[NH_CLOSE] : due[NH_OPEN];
     nh_time act = due[NH_STORY] < due[NH_WAKE] ? due[NH_STORY] : due[NH_WAKE];
     act = due[NH_TALK] < act ? due[NH_TALK] : act;
+    act = due[NH_BODIES] < act ? due[NH_BODIES] : act;
     d->others = test < act ? test : act;
 }
 
@@ -524,9 +530,28 @@ void nh_talk_touch(nh_device *d, int net, const nh_injection *what);
 /* The pin is told something else. */
 void nh_train_ends(nh_device *d, int pin);
 
+/* ---------------------------------------------------------------- body.c */
+
+/* What moves the bodies of a machine. An image of a single device has none, and none of the code. */
+typedef struct nh_mover {
+    size_t (*size)(void); /* of its state in the block of a device */
+    void (*start)(nh_device *d);
+    void (*begin)(nh_device *d); /* a scenario: what acts is on its tape */
+    void (*due)(nh_device *d);
+    /* Puts a joint somewhere, at rest, before begin(). False: there is no such joint. */
+    bool (*place)(nh_device *d, int link, double angle);
+    bool (*has)(int link);
+    uint32_t (*unsolved)(nh_device *d); /* steps that were not solved to the end */
+} nh_mover;
+extern const nh_mover *const nh_moves; /* or NULL */
+extern const nh_mover nh_body;
+
 /* --------------------------------------------------------------- shaft.c */
 
 void nh_shaft_start(nh_device *d);
+nh_shaft nh_shaft_look(const nh_device *d, int net); /* as it is now */
+/* From now on it goes on from here, with this inertia, and with this torque besides that of the parts. */
+void nh_shaft_lend(nh_device *d, int net, double angle, double speed, double inertia, double torque);
 /* What a part has said about its shafts is gone with its supply. */
 void nh_shaft_power(nh_device *d, int part);
 
@@ -559,7 +584,20 @@ typedef struct nh_tape {
 
 /* One tape of each kind per device; then for every part a console and the times at
  * which its lines ended, and a curve for every net. */
-enum { NH_LOG, NH_TOLD, NH_PICTURES, NH_LINK, NH_STEPS, NH_TEXTS, NH_CHECKS, NH_TRACED, NH_SEEN, NH_CONSOLES };
+enum {
+    NH_LOG,
+    NH_TOLD,
+    NH_PICTURES,
+    NH_LINK,
+    NH_STEPS,
+    NH_TEXTS,
+    NH_CHECKS,
+    NH_TRACED,
+    NH_SEEN,
+    NH_ACTS,
+    NH_MOTION,
+    NH_CONSOLES
+};
 
 int nh_tape_count(void);
 nh_tape *nh_tape_at(const nh_device *d, int tape);
