@@ -175,10 +175,11 @@ board.
   passes 5 to 12 % more heat down to it than the exact field if it is 0.2 to 0.6 mm wide, and
   1 % less from 1 mm on: such a track comes out by as much too cool, compared with the plane.
 - **The numbers that go in** weigh more: conductivity of the laminate, thickness of the foil,
-  how the air moves. Against measurements of others (below) rises come out between 20 % too
-  small and 19 % too large; only the old curve of IPC-2221 for tracks lies further off, and on
-  both sides. A rise is therefore trusted to a quarter: a part that would break its limit with
-  25 % more gets a warning.
+  how the air moves. Against measurements of others (below) rises of parts come out between 20 % too
+  small and 22 % too large, on 19 boards of one maker with every dimension stated 6 % too large on
+  average. A rise is therefore trusted to a quarter: a part that would break its limit with
+  25 % more gets a warning. That is not so for every board: a SOT-223 on one of 4.5 x 5 inches
+  comes out 17 and 55 % too warm on average of two published series, for which we have no explanation.
 - **Junctions** are as good as `R`: without `theta-jb` too hot for packages with a tab or an exposed
   pad, where `R` is at least two to three times too large. For the five small ones above it lies between 8 % too small
   and 33 % too large.
@@ -270,8 +271,8 @@ minimum, `tightest`, need not be the one that loses most, and the copper gets wa
 yet another scenario, with `dense_amps` in the net: both are looked for in all of them.
 
 Copper does not get warm at once. The heat of 3 A in a track of 0.2 mm, spreading as from a line
-into laminate (0.4 W/mK, 1.9 MJ/m3K), warms it by some 45 K in the first second, a fifth of what
-IPC-2221 gives for good; other widths come to about the same share. So `amps_per_mm` is that of
+into laminate (0.4 W/mK, 1.9 MJ/m3K), warms it by some 45 K in the first second, a small part of
+what they do for good. So `amps_per_mm` is that of
 whole scenarios, and the densest copper of a busy second is told apart, as `second_per_mm` and
 `second_amps`, where it gets warmer: more than 30 K there are a warning.
 
@@ -295,7 +296,9 @@ Cells of 0.2 mm, cut as above, no more than 200 000 per layer.
   too large; on 18 boards of four layers it is at most 2.8 % off. Cells of half the size change drops by 2.3 % at most and bring all of them within
   0.8 % of the finite elements, for five times the time.
 - **The numbers that go in** make the true loss 10 to 20 % larger than the computed one, see
-  "left out". The limits of P002 leave room for that.
+  "left out". The limits of P002 leave room for that. On lone narrow tracks it can be the other way
+  round: ordered with 35 um, they were found with 62, plated so much thicker [38], and lose 45 % less.
+  So a track is no shunt and no fuse.
 - `amps_per_mm` is a mean over half a millimetre. Right at an inner corner the current is
   denser, on a spot too small to get warm by itself.
 
@@ -360,8 +363,33 @@ ten seconds. The heat capacity of the laminate is an estimate, 15 % of it are 8 
 ### Left out
 
 What the air and the copper on the other side or beside it take: too warm after some ten
-seconds. Heat that melting takes; at 1085 C the computation ends. Bond wires and what happens
-within a transistor: packages do not say what they stand.
+seconds. Heat that melting takes; at 1085 C the computation ends, and long before that a real track
+has lost its board: P003 ends at 300 C, see below. Bond wires and what happens within a transistor:
+packages do not say what they stand.
+
+## Tracks and vias by themselves
+
+What P003 judges by, and what `demands` asks for before there is a layout (`crate::rest`).
+
+**A track** (`Strip::rise`), long against its width `w`, on a board of the thickness `t` with no other
+copper. Its heat passes the laminate below it as in "Pulses", and spreads along the board to both
+sides, whose faces give it to still air and by radiation, `h` for both together:
+
+    rise = q (R + 1 / (h w + 2 sqrt(h 0.81 t))),   R = ln(1 + 4 t / (w s)) s / (0.29 pi),   s = sqrt(0.29/0.81)
+
+`q` are the watts per metre at the temperature found. `h` is that of a level board of 100 x 100 mm at
+the temperature that its laminate has beside the track, by the same laws as in "Temperatures". Layers
+inside count the same: IPC-2152 [21] has one chart for both.
+
+**A via** (`rest::Barrel`) is a short wall of copper, 18 um thick, cooled at both ends: its middle is
+`P L / (8 k A)` warmer than those, and each half of its heat `P` spreads in the layer that it meets, as
+from a point into a sheet until the board has given it away. That comes on top of what the tracks do.
+
+Against the measurements in the table below tracks come out 20 % too cool to 35 % too warm, too cool
+only where they are 5 mm wide and get less than 20 K warm. Between 10 and 30 K the chart of IPC-2152
+is met to +7 and -16 % from 0.25 to 5 mm. The old formula of IPC-2221, by which this was judged
+before, had a quarter of what was measured on a track of 5 mm, and as for vias, 700 K where 4 K were
+measured. Planes and wide copper beside a track cool it, which is not counted.
 
 ## Losses
 
@@ -660,16 +688,17 @@ not in the list.
 
 An error means that a limit is broken, a warning that it is close.
 
-`demands` says before there is a layout how much copper keeps P003 silent: the track of IPC-2221
-[17] on the component side that gets 10 K warmer with all that flows in a net in a scenario, or 30 K
-with that of a busy second, and the vias that share it alike. 10 A need 7.19 mm of 35 um, or 7 vias
-with a drill of 0.3 mm. The router does not ask for it yet.
+`demands` says before there is a layout how much copper keeps P003 silent: the track
+on the component side that gets 10 K warmer with all that flows in a net in a scenario, or 30 K
+with that of a busy second, and the vias that share it alike. 10 A need 12.5 mm of 35 um, or 2 vias
+with a drill of 0.3 mm. The router goes by its own numbers, see docs/FAB.md: narrower tracks by
+IPC-2221 [17], which only a board with planes keeps as cool, and with more vias.
 
 | code | error | warning |
 |---|---|---|
 | P001 | a part is hotter than its `junction`, or than its `ambient` if it states no junction; the board is hotter than `board-temperature`, or 130 C if the source sets none | the same with a rise over the room that is 25 % larger |
 | P002 | a pin gets less than its `operating` range asks for, losses in ground included, or copper loses more than 10 % of the supply | more than 3 %, or the pin gets too little when its regulator makes the least that it promises |
-| P003 | the densest copper would get more than 30 K warmer than the board, by IPC-2221 [17], or does so in the worst second alone, see "Pulses" | more than 10 K, or 30 K if the worst second lasted |
+| P003 | the densest copper would get more than 30 K warmer than the board, see "Tracks and vias by themselves", or does so in the worst second alone, see "Pulses" | more than 10 K, or 30 K if the worst second lasted |
 | P004 | an edge takes longer than its standard allows (I2C may fall in 300 ns at most), or a level misses a threshold | more than 80 % of the time, or less than 10 % of the supply between level and threshold |
 | P005 | the estimate is more than 20 dB above the limit | it is above the limit |
 | P006 | the air in the enclosure is as hot as the plastic can stand: PLA 57, PETG 69, ABS 87, ASA 100 C | less than 10 K are left |
@@ -686,17 +715,21 @@ with a drill of 0.3 mm. The router does not ask for it yet.
   min b|)` and the difference of the farthest extremes. Every two pieces of copper of such nets in
   one layer count, areas included; distances along the walls of holes and around the edge do not.
 - P009 is an error only where the parts could be as flat as copper and it would still be too much.
-- P003 for copper that would get beyond its melting point says no temperature but after how many
-  seconds it melts, by `pulse::Strip` with the current as it is at the start: 20 A in a track 0.2 mm
-  wide take 15 ms, 10 ms by Onderdonk's formula, which lets no heat out.
-- P003: `rise = (I / (0.048 a^0.725))^(1/0.44)`, `a` being the cross-section in square mils of a
-  track so wide that all of the net's current makes the reported density in it. A branch that
-  carries less is narrower and gets less warm, so this errs to the safe side. The densest copper
-  is that which gets warmest: thinner foil counts with its thickness. IPC-2221 allows a track
-  inside a board half the current; the newer IPC-2152 [21] has one chart for both, and so do we.
-- P003 for a via takes the same formula with the cross-section of its wall. IPC-2221 was measured
-  on tracks; a via is short and gives its heat to the copper at both of its ends, so that it stays
-  cooler than this.
+- P003 for copper that would get beyond 300 C says no temperature but after how many seconds it
+  burns off the board, by `pulse::Strip` with the current as it is at the start: 20 A in a track 0.2 mm
+  wide take 6 ms, 4.5 ms by Onderdonk's formula, which lets no heat out. There the laminate
+  decomposes, an estimate for so short a time, and copper that has lost it is gone at once: 6 A in
+  0.38 mm of 17.5 um took 2.75 s [37], and 1.0 s here.
+- P003 takes a track so wide that all of the net's current makes the reported density in it. A
+  branch that carries less is narrower and gets less warm, and a short neck between wide copper less
+  than a long track, so this errs to the safe side. The densest copper is that which gets warmest:
+  thinner foil counts with its thickness.
+- Where that alarms, the board is solved once more, as in "Temperatures", with the currents of all nets
+  and nothing else that makes heat (`warmed`). Of a net counts the warmest place at which a current
+  warms it, each place with the scenario that warms it most, and P003 says the smaller one of the two
+  numbers: planes beside or below a track and a neck between wide copper only excuse. 3 A in 0.6 mm
+  are 36 K warm on bare laminate and 25 K over ground on the other side of the board.
+- P003 for a via counts the whole height of the board, also where the current leaves it before.
 - P005: the estimate is an upper one, see its errors. Between the limit and 20 dB above it a
   device may well pass. Above, none of the errors that the method was found to make excuses it;
   slower edges than assumed still may.
@@ -795,10 +828,18 @@ where no cable is long enough for the resonance that it assumed.
 | chip resistor 1206 | 157 K/W | 182 |
 | AO3400A on a square inch of 2 oz copper [3] | 100, at most 125 K/W | 118 |
 | BSC014N06NS, 5 x 6 mm with a die pad of 0.8 K/W, on 6 cm2 of 70 um copper [32] | at most 50 K/W | 51.0 |
+| TO-252 on 19 boards of 76 x 114 mm, 1 W: 49 to 1200 mm2 of 70 um copper on top, 0 to 36 vias, up to 5505 mm2 below [39] | 30 to 131 K/W | 28 to 135, by -8 to +22 % off, +6 % on average |
+| the same after 10 s and 100 s of 1 W: 300 mm2, 1200 mm2, a land of 49 mm2 over 5505 mm2 | 17 and 43, 14 and 26, 14 and 23 K | 20.8 and 51.5, 16.2 and 29.7, 17.0 and 23 |
+| the same, a bare land of 49 mm2: the body, whose heat capacity is left out, is slower | 33 and 98 K | 61 and 122 |
+| AMS1117 with 15 K/W inside, on six boards of 1000 and 2500 mm2 [40] | 55, 55, 65, 80, 60, 65 K/W | 58, 59, 72, 91, 72, 74 |
 | four chips with a die pad on the board of JESD51-7, vias to a plane: DRV8323H, DRV8313, TPS62130, LMR16030 [35] | 32.1, 31.1, 45, 42.5 K/W | 29.7, 29.0, 44.4, 37.2 |
 | AP2112K without a heatsink [4]; ours on the board of the sample | 184 K/W | 217 |
 | tracks of 0.25, 0.5, 1 and 2 mm with the current of IPC-2152 [21] for 20 K | 20 K | 17.4, 17.3, 16.7, 16.1 |
 | the same with the current of IPC-2221 [17] | 20 K | 15.1, 18.5, 22.1, 26.3 |
+| tracks by themselves, 0.69 mm with 4.75 and 6.65 A, 5.1 mm with 4.75 and 8.55 A, 64 um of copper [36] | 41, 89, 5.5, 15.5 K | 54, 120, 4.4, 14.2 |
+| their vias of 0.25 mm, above the track | -1.5, -5, 1, 4 K | 2.0, 3.9, 2.0, 6.5 |
+| 2.5, 5 and 44 mm by themselves with 5, 10 and 50 A, 62, 62 and 42 um [38] | 8 to 9.5, 10 to 20, 21 K | 12.1, 20.3, 27.2 |
+| 0.38 mm of 17.5 um with 6 A until it is gone [37] | 2.75 s | 1.0 |
 | board of 100 x 62 mm in half of a closed housing, 3.83 W [20] | 30 K | 35.6 |
 | the same board upright in the open, 5.55 W [20] | 30 K | within 10 % |
 | air inside to room, plastic and metal cabinets [22] | 3.5 to 5.5 W/m2K | 4.9 and 5.3 |
@@ -882,3 +923,13 @@ limit, no finding.
     to 22.
 35. Texas Instruments, datasheets SLVSDJ3 (DRV8323), SLVSBA5 (DRV8313), SLVSAG7 (TPS62130) and
     SNVSAH9 (LMR16030), tables of thermal information; the board after SPRA953D, table 3-1.
+36. D. Brooks, J. Adam, "Thermal modeling", Printed Circuit Design & Fab, February 2016,
+    https://pcdandf.com/pcdesign/index.php/magazine/10604thermal-modeling1602. The room is not
+    stated; 25 C are taken.
+37. D. Brooks, J. Adam, "How do traces fuse/melt", Signal Integrity Journal,
+    https://www.signalintegrityjournal.com/articles/1704-how-do-traces-fuse-melt.
+38. Texas Instruments, SBOA533A, tracks of 76 mm ordered with 35 um, cut and measured; the rises are
+    read off its curves.
+39. ROHM, application note 64AN140E, "TO252 Package Thermal Resistance Information", April 2022: values
+    read out of its drawings. 3 K/W are taken inside the part, which its curves suggest.
+40. Advanced Monolithic Systems, DS1117, table 1.

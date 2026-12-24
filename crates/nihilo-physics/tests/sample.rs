@@ -160,7 +160,7 @@ fn a_thin_supply_track() {
     s.load_display(1.0);
     assert_eq!(s.findings(), []);
     let v3v3 = net(&s.d, "V3V3");
-    s.l.tracks.iter_mut().filter(|t| t.net == v3v3).for_each(|t| t.width_mm = 0.15);
+    s.l.tracks.iter_mut().filter(|t| t.net == v3v3).for_each(|t| t.width_mm = 0.1);
     let found = s.findings();
     assert!(has(&found, "P003", Severity::Error, "V3V3"), "{found:?}");
     assert!(has(&found, "P002", Severity::Warning, "V3V3"), "{found:?}");

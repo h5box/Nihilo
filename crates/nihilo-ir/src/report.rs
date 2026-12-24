@@ -393,6 +393,13 @@ pub struct RailDrop {
     pub via: Option<ViaLoad>,
     #[serde(default)]
     pub second_via: Option<ViaLoad>,
+    /// Kelvin above the room where the copper of this net gets warmest by all currents of the board, if
+    /// that has been solved: only where the net by itself, on bare laminate, would get warm. The parts
+    /// give no heat then. And the same if the worst second lasted.
+    #[serde(default)]
+    pub solved_kelvin: Option<f64>,
+    #[serde(default)]
+    pub second_solved_kelvin: Option<f64>,
     #[serde(default)]
     pub paths: Paths,
 }

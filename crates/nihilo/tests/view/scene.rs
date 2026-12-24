@@ -580,6 +580,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
             second_at: None,
             via: None,
             second_via: None,
+            solved_kelvin: None,
+            second_solved_kelvin: None,
             paths: Paths::Fed,
         })
     });
