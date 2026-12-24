@@ -1134,6 +1134,16 @@ Move the parts or tracks apart, or raise `clearance` in `rules` for the whole bo
 part are as its maker made them and do not count. This is no judgement on mains voltage or on
 insulation that protects people: other standards ask for ten times as much there.
 
+### P012 - A contact carries more than it is made for
+
+What the runs send through a pin of a connector, against its `max`. An error if it is more over a
+whole scenario, or in one second more than the `peak-amps` of the part; a warning if a second had
+more than `max`, for nobody can tell whether it lasts. A contact that gets hot loses its spring, gets
+worse contact and hotter still. Take a larger connector, or share the current among several contacts.
+
+Where the source does not say which connector a cable of the `harness` is plugged into, its current
+is taken to divide equally, and the finding is a warning: write `lamp.PLUS -- out.P1`, not the net.
+
 ## Reading boards back
 
 `nihilo decompile` tells with these what it could not read, what it assumed and what is left to

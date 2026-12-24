@@ -20,6 +20,10 @@ pub struct Design {
     /// Ordered by path, so output is stable under unrelated edits.
     pub parts: Vec<Part>,
     pub nets: Vec<Net>,
+    /// Pins of the harness that the source connects with a pin on the board by name, that one
+    /// second: where a cable is plugged in. The nets only say what it is joined with.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub plugs: Vec<(PinRef, PinRef)>,
     /// Index of the ground net.
     pub ground: NetId,
     pub functions: Vec<PinFunction>,
@@ -179,6 +183,10 @@ impl Design {
     /// Parts that exist on the board: everything except the simulated harness.
     pub fn real_parts(&self) -> impl Iterator<Item = (PartId, &Part)> {
         self.parts.iter().enumerate().filter(|(id, _)| !self.def(*id).is_virtual())
+    }
+    /// Where a pin of the harness is plugged in, if the source says so.
+    pub fn plugged(&self, harness: PinRef) -> impl Iterator<Item = PinRef> {
+        self.plugs.iter().filter(move |(h, _)| *h == harness).map(|(_, real)| *real)
     }
     /// The controllers, in the order of the parts.
     pub fn mcus(&self) -> impl Iterator<Item = PartId> {

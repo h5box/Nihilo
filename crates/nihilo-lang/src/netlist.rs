@@ -359,6 +359,22 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         }
     }
 
+    let pin = |t: usize| match e.terminals[t] {
+        Terminal::Pin { part, pin } => Some(PinRef { part: new_id[part], pin }),
+        _ => None,
+    };
+    let harness = |r: &PinRef| defs[parts[r.part].def].is_virtual();
+    let mut plugs: Vec<(PinRef, PinRef)> = Vec::new();
+    for (a, b) in e.edges.iter().filter_map(|(a, b, _)| Some((pin(*a)?, pin(*b)?))) {
+        match (harness(&a), harness(&b)) {
+            (true, false) => plugs.push((a, b)),
+            (false, true) => plugs.push((b, a)),
+            _ => {}
+        }
+    }
+    plugs.sort();
+    plugs.dedup();
+
     let m = &e.project.manifest.device;
     let design = Design {
         name: m.name.clone(),
@@ -367,6 +383,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         defs,
         parts,
         nets,
+        plugs,
         ground,
         functions,
         buses,

@@ -571,7 +571,10 @@ pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
 /// Steady state; `watts` per part.
 pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport;
 /// The same with the heat that currents make in copper, from `copper_heat`.
-pub fn heat_with(d: &Design, l: &Layout, watts: &[f64], copper: &[CopperHeat], ambient_c: f64) -> ThermalReport;
+/// `Heats { watts, growing, copper }`; the watts of the report are those at the temperature found.
+pub fn heat_with(d: &Design, l: &Layout, heats: &Heats, ambient_c: f64) -> ThermalReport;
+/// What of the parts' heat grows as they get warm.
+pub fn growing(d: &Design, runs: &[SimReport], lasting: bool) -> Vec<Growing>;
 pub fn copper_heat(d: &Design, l: &Layout, runs: &[SimReport], lasting: bool) -> Vec<CopperHeat>;
 /// Every supply net and ground, each in the scenario in which its copper loses most.
 pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop>;
@@ -581,6 +584,10 @@ pub fn shunts(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<ShuntReport>;
 pub fn hot_loops(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<HotLoop>;
 /// Nets with more than 30 V between them that come close to each other.
 pub fn spacings(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<Spacing>;
+/// What each contact of a connector carries.
+pub fn contacts(d: &Design, runs: &[SimReport]) -> Vec<ContactLoad>;
+/// Before there is a layout: how wide the copper of a net has to be for what flows in the runs.
+pub fn demands(d: &Design, runs: &[SimReport]) -> Vec<Demand>;
 /// Heat of switching transistors, coils and cables by formulas: `Leg`, `Fet`, `copper_watts`.
 pub mod losses;
 /// Winding and housing of a motor, at rest and after seconds: `Motor`, `Load`, `Warm`.

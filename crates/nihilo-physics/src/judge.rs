@@ -1,12 +1,14 @@
 //! What the numbers mean for the device.
 
 use crate::copper::PLATING_MM;
-use crate::pulse::Strip;
+use crate::load::{Over, currents};
+use crate::pulse::{MELTS_C, Strip};
 use crate::signal::{strictest, weakest};
 use crate::spacing::{Cover, FROM_VOLTS, better_mm, least_mm};
 use crate::stack::{Foil, foils};
 use nihilo_ir::*;
 use serde_json::json;
+use std::collections::BTreeMap;
 use std::f64::consts::PI;
 
 /// How far a rise in temperature may be off. Where that much more would break a
@@ -36,6 +38,8 @@ const LOST_ALL: f64 = 0.99;
 /// How much warmer than the board copper may get, kelvin.
 pub(crate) const WARM_K: f64 = 10.0;
 const HOT_K: f64 = 30.0;
+/// Copper that has not melted by then has come to rest, or the board has long burnt.
+const LONG_S: f64 = 100.0;
 
 /// Share of a measured current by which copper may falsify it. Shunts are sold with 1 %.
 const SENSE_NEAR: f64 = 0.01;
@@ -62,6 +66,7 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     out.0.extend(r.shunts.iter().filter_map(|x| wrong_current(d, x)));
     out.0.extend(r.hot_loops.iter().filter_map(|x| overshoot(d, x)));
     out.0.extend(r.spacings.iter().filter_map(|x| too_close(d, x)));
+    out.0.extend(r.contacts.iter().filter_map(|x| loaded_contact(d, x)));
     for e in &r.edges {
         out.0.extend(slow_edge(d, e));
         out.0.extend(weak_levels(d, e));
@@ -267,6 +272,47 @@ fn track_rise(amps: f64, width_mm: f64, copper_mm: f64) -> f64 {
     (amps / (0.048 * square_mils.powf(0.725))).powf(1.0 / 0.44)
 }
 
+/// Amperes that warm a track by so much.
+fn amps_for(kelvin: f64, width_mm: f64, copper_mm: f64) -> f64 {
+    0.048 * kelvin.powf(0.44) * (width_mm * copper_mm / 0.0254f64.powi(2)).powf(0.725)
+}
+
+/// The track that gets warmer by so much.
+fn width_for(amps: f64, kelvin: f64, copper_mm: f64) -> f64 {
+    let square_mils = (amps / (0.048 * kelvin.powf(0.44))).powf(1.0 / 0.725);
+    square_mils * 0.0254f64.powi(2) / copper_mm
+}
+
+/// What no finding P003 can come of if a layout keeps to it: every net that needs more than the
+/// tracks of `rules`, by what flows in the scenarios for good and in their worst seconds.
+pub fn demands(d: &Design, runs: &[SimReport]) -> Vec<Demand> {
+    let r = &d.board.rules;
+    let copper_mm = d.board.copper_um * 1e-3;
+    let around = PI * (r.via_drill_mm + PLATING_MM);
+    let mut out = Vec::new();
+    for (net, flows) in currents(d, runs) {
+        let usual = if d.nets[net].kind == NetKind::Signal { r.track_mm } else { r.power_track_mm.max(r.track_mm) };
+        let mut need = Demand { net, amps: 0.0, width_mm: 0.0, vias: 1, pins: Vec::new() };
+        let mut pins: BTreeMap<PinRef, f64> = BTreeMap::new();
+        for f in &flows {
+            let kelvin = if f.over == Over::Scenario { WARM_K } else { HOT_K };
+            let amps = f.pins.values().filter(|a| **a > 0.0).sum::<f64>();
+            need.amps = need.amps.max(amps);
+            need.width_mm = need.width_mm.max(width_for(amps, kelvin, copper_mm));
+            need.vias = need.vias.max((amps / amps_for(kelvin, around, PLATING_MM)).ceil() as u32);
+            for (pin, amps) in &f.pins {
+                let most = pins.entry(*pin).or_default();
+                *most = most.max(width_for(amps.abs(), kelvin, copper_mm));
+            }
+        }
+        need.pins = pins.into_iter().filter(|(_, w)| *w > usual).collect();
+        if need.width_mm > usual {
+            out.push(need);
+        }
+    }
+    out
+}
+
 /// Kelvin by which the densest copper of a net gets warmer than the board, as if all
 /// current of the net went through that place.
 pub(crate) fn warmth(d: &Design, r: &RailDrop) -> f64 {
@@ -322,12 +368,35 @@ fn busy_via(d: &Design, r: &RailDrop) -> Option<Diag> {
     Some(diag.about(net).help(help).data(numbers))
 }
 
+fn loaded_contact(d: &Design, c: &ContactLoad) -> Option<Diag> {
+    let path = d.pin_path(c.pin);
+    let [amps, second, max] = [c.amps, c.second_amps, c.max_amps].map(|a| format_si(a, Unit::Ampere));
+    // For a time that is not stated a contact may bear more, but that is a limit, too.
+    let peak = d.def(c.pin.part).ratings.peak_amps.filter(|p| c.second_amps > *p);
+    let diag = graded("P012", (c.amps > c.max_amps || peak.is_some()) && !c.assumed, c.second_amps > c.max_amps, |_| match peak {
+        Some(peak) => {
+            format!("{path} carries {second} in its worst second, {} at most even for a short time", format_si(peak, Unit::Ampere))
+        }
+        None if c.amps > c.max_amps => format!("{path} carries {amps}, its contact is made for {max}"),
+        None => format!("{path} carries {second} in its worst second, its contact is made for {max} for good"),
+    })?;
+    let help = match c.assumed {
+        true => "it is not said which contact the cable goes to, so this is an assumption: name it in `harness`, `lamp.PLUS -- out.P1`",
+        false => "take a connector with larger contacts, or share the current among several",
+    };
+    let numbers = json!({ "amps": c.amps, "second_amps": c.second_amps, "max_amps": c.max_amps });
+    Some(diag.about(&path).help(help).data(numbers))
+}
+
 /// Kelvin by which the densest copper gets warmer in the worst second alone. Its current is at
 /// least the average of that second, and pulses of the same average warm it more.
 fn second_rise(d: &Design, r: &RailDrop) -> f64 {
     let start = d.limits.ambient_c.max;
-    let strip = Strip { width_mm: r.second_amps / r.second_per_mm, copper_um: foil(d, r.second_at).um, board_mm: d.board.thickness_mm };
-    strip.after(r.second_amps, 1.0, start) - start
+    strip(d, r.second_amps, r.second_per_mm, r.second_at).after(r.second_amps, 1.0, start) - start
+}
+
+fn strip(d: &Design, amps: f64, per_mm: f64, at: Option<(CopperName, f64, f64)>) -> Strip {
+    Strip { width_mm: amps / per_mm, copper_um: foil(d, at).um, board_mm: d.board.thickness_mm }
 }
 
 fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
@@ -342,25 +411,21 @@ fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
     };
     let (net, dense) = (&d.nets[r.net].name, format_si(per_mm, Unit::Ampere));
     let place = at.map_or(String::new(), |(layer, x, y)| format!(" at ({x:.1}, {y:.1}) {}", side(layer)));
-    let diag = graded(
-        "P003",
-        (at_once > HOT_K || rise > HOT_K && !lasting) && r.paths != Paths::Assumed,
-        rise > WARM_K,
-        |_| match lasting {
-            true if at_once > HOT_K => {
-                format!(
-                    "copper of {net} carries {dense} per mm of width{place} in its worst second and gets {at_once:.0} K warmer within it"
-                )
-            }
-            true => {
-                format!(
-                    "in its worst second copper of {net} carries {dense} per mm of width{place}; if that lasted, it would get {rise:.0} K warmer than the board"
-                )
-            }
-            false => format!("copper of {net} carries {dense} per mm of width{place} and gets {rise:.0} K warmer than the board"),
-        },
-    )?;
-    let numbers = json!({ "amps_per_mm": per_mm, "amps": amps, "at": at, "rise_kelvin": rise, "copper_um": foil(d, at).um });
+    // Where copper would be far beyond its melting point, how hot it gets has no meaning.
+    let room = d.limits.ambient_c.max;
+    let melts = (room + rise > MELTS_C).then(|| strip(d, amps, per_mm, at).lasts(amps, room, MELTS_C, LONG_S)).flatten();
+    let carries = format!("copper of {net} carries {dense} per mm of width{place}");
+    let diag = graded("P003", (at_once > HOT_K || rise > HOT_K && !lasting) && r.paths != Paths::Assumed, rise > WARM_K, |_| {
+        match (melts.map(|s| format_si(s, Unit::Second)), lasting) {
+            (Some(seconds), true) => format!("in its worst second {carries}; if that lasted, it would melt after {seconds}"),
+            (Some(seconds), false) => format!("{carries} and melts after {seconds}"),
+            (None, true) if at_once > HOT_K => format!("{carries} in its worst second and gets {at_once:.0} K warmer within it"),
+            (None, true) => format!("in its worst second {carries}; if that lasted, it would get {rise:.0} K warmer than the board"),
+            (None, false) => format!("{carries} and gets {rise:.0} K warmer than the board"),
+        }
+    })?;
+    let numbers =
+        json!({ "amps_per_mm": per_mm, "amps": amps, "at": at, "rise_kelvin": rise, "copper_um": foil(d, at).um, "melts_seconds": melts });
     let mut help = String::from("make the narrowest part of its tracks wider; `nihilo explain physics` has the formula");
     if d.nets[r.net].kind == NetKind::Signal {
         help += &format!(

@@ -334,3 +334,87 @@ fn a_guess_is_no_error() {
         assert_eq!(found[0].help.as_ref().unwrap().contains("assumption"), guessed);
     }
 }
+
+/// What the router is told before there is a layout is what the finding asks for afterwards.
+#[test]
+fn enough_copper_and_no_more() {
+    let (d, bare) = switch("", "");
+    let run = [carrying(&d, &[("q", 3.0)])];
+    let all = demands(&d, &run);
+    let [need] = &all[..] else { panic!("{all:?}") };
+    assert!(need.net == net(&d, "SW") && (need.amps - 3.0).abs() < 1e-9, "{need:?}");
+    assert_eq!(need.pins.iter().map(|p| p.0).collect::<Vec<_>>(), [pin(&d, "j.P2"), pin(&d, "q.D")]);
+    for (share, wanted) in [(1.02, None), (0.85, Some(Severity::Warning))] {
+        let mut l = bare.clone();
+        joined(&d, &mut l, share * need.width_mm, &["q.D", "j.P2"]);
+        let rails: Vec<RailDrop> = rails(&d, &l, &run).into_iter().filter(|r| r.net == need.net).collect();
+        let found = findings(&d, &PhysicsReport { rails, ..PhysicsReport::default() }).0;
+        assert_eq!(of(&found, "P003"), Vec::from_iter(wanted), "{share}: {found:?}");
+    }
+    assert_eq!(demands(&d, &[carrying(&d, &[("q", 0.3)])]), []);
+
+    // Calculators after IPC-2221 say 283 mils for 10 A, 10 K and 35 um outside.
+    let ten = demands(&d, &[carrying(&d, &[("q", 10.0)])]);
+    println!("{:.2} mm and {} vias for 10 A", ten[0].width_mm, ten[0].vias);
+    assert!((ten[0].width_mm / (283.0 * 0.0254) - 1.0).abs() < 0.01);
+    // One via of 0.3 mm is a track of 1.0 mm and 18 um: 0.048 x 10^0.44 x 27.9^0.725 = 1.48 A.
+    assert_eq!(ten[0].vias, 7);
+}
+
+/// Header4 states 3 A for each contact.
+#[test]
+fn a_contact_carries_what_it_is_made_for() {
+    let two = "k: Header4; k.P1 -- VM; k.P2 -- SW;";
+    for (extra, usual, second, limit, wanted) in [
+        ("", 1.0, 1.0, None, vec![]),
+        ("", 2.9, 2.9, None, vec![]),
+        ("", 3.5, 3.5, None, vec![("j.P2", Severity::Error)]),
+        ("", 1.0, 3.5, None, vec![("j.P2", Severity::Warning)]),
+        ("", 1.0, 3.5, Some(5.0), vec![("j.P2", Severity::Warning)]),
+        ("", 1.0, 5.5, Some(5.0), vec![("j.P2", Severity::Error)]),
+        // Nobody says to which of the two the load goes.
+        (two, 5.0, 5.0, None, vec![]),
+        (two, 7.0, 7.0, None, vec![("j.P2", Severity::Warning), ("k.P2", Severity::Warning)]),
+    ] {
+        let (mut d, _) = switch(extra, "");
+        let j = part(&d, "j");
+        let def = d.parts[j].def;
+        d.defs[def].ratings.peak_amps = limit;
+        let mut run = carrying(&d, &[("q", usual)]);
+        let mut busy = vec![0.0; d.parts.len()];
+        busy[part(&d, "q")] = second;
+        run.nodes[0].busy.push(busy);
+        let found = findings(&d, &PhysicsReport { contacts: contacts(&d, &[run]), ..PhysicsReport::default() }).0;
+        let found: Vec<(&str, Severity)> = found.iter().map(|f| (f.subject[0].as_str(), f.severity)).collect();
+        assert_eq!(found, wanted, "{usual} and {second} A, {limit:?}");
+    }
+}
+
+/// 20 A in a track of a signal, 100 A in each millimetre of its width. If it gave no heat away,
+/// it would melt after the time of Onderdonk's formula, from 25 C:
+/// 33 (I / A)^2 t = log10((1083 - 25) / (234 + 25) + 1), A in circular mils.
+#[test]
+fn how_long_copper_lasts() {
+    let (mut d, mut l) = switch("", "");
+    d.limits.ambient_c.max = 25.0;
+    joined(&d, &mut l, 0.2, &["q.D", "j.P2"]);
+    let of = |usual: f64, second: f64| {
+        let mut run = carrying(&d, &[("q", usual)]);
+        let mut busy = vec![0.0; d.parts.len()];
+        busy[part(&d, "q")] = second;
+        run.nodes[0].busy.push(busy);
+        let found = findings(&d, &PhysicsReport { rails: rails(&d, &l, &[run]), ..PhysicsReport::default() }).0;
+        let x = found.into_iter().find(|f| f.code == "P003").unwrap();
+        (x.message.clone(), x.data["melts_seconds"].as_f64())
+    };
+    let (said, seconds) = of(20.0, 20.0);
+    let circular_mils = 0.2 * 0.035 / 5.067e-4;
+    let alone = f64::log10((1083.0 - 25.0) / (234.0 + 25.0) + 1.0) / (33.0 * (20.0f64 / circular_mils).powi(2));
+    println!("{said}; Onderdonk {alone:.4} s");
+    let seconds = seconds.unwrap();
+    assert!(said.contains("and melts after") && seconds > 0.98 * alone && seconds < 1.5 * alone, "{seconds}");
+    let (said, _) = of(0.1, 20.0);
+    assert!(said.starts_with("in its worst second") && said.contains("it would melt after"), "{said}");
+    let (said, none) = of(3.0, 3.0);
+    assert!(said.contains("K warmer than the board") && none.is_none(), "{said}");
+}

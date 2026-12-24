@@ -36,6 +36,14 @@ layer to layer through laminate and plated holes, and leaves through the surface
   give heat to the air. Below it the board does not see the air but a gap, and across it the
   body.
 - A part without a pad gives its heat to the air alone.
+- **Heat that grows**: the simulator has its models at 25 C. All heat of a coil grows with the
+  resistance of copper, and that of a transistor with `T^1.5` as under "Losses", as far as its
+  current makes it in the resistance of its channel: mean times largest current, the only two that
+  a run keeps, times the resistance at the gate voltage of the run, but no more than all its heat.
+  The product is no less than the mean square, so this errs to the warm side. Heat of a
+  transistor that is not driven to the end stays, and that at its edges. The report states the
+  watts at the temperature found. Growth ends at 1083 C, where copper melts: a transistor that runs
+  away gets a temperature that no part has.
 - **Currents** warm the copper that they pass: `t E^2` of the field that "Voltage lost in copper"
   solves, place by place, and that of the barrels, half of it in each of the two layers. Every net
   counts with the scenario in which it carries most, and grows with the temperature that the copper
@@ -49,7 +57,8 @@ layer to layer through laminate and plated holes, and leaves through the surface
 ### From junction to board
 
 A package may state `theta-jb`, from the chip to the copper below its pads: that is `R`. Every part
-with a die pad should.
+with a die pad should. All of its heat then goes through the pads at least half as large as the
+largest one: the number is measured at the die pad, and the leads hang on wires.
 
 Datasheets of small packages state `theta-ja`, junction to air, measured on some board, and it
 contains that board. Where both numbers are published, the part between the chip and the pads or
@@ -219,8 +228,9 @@ lead to a net which is no supply by name.
 
 A switch, a fuse or a coil between two supplies of the same voltage passes its current on to the
 one that nothing else feeds. What a part of the `harness` takes, a motor or a strip of lamps,
-leaves the board through the contacts of the connector on that net, and comes back the same way.
-If two connectors are on it, nobody knows which one: half is `assumed` for each.
+leaves the board through the contact that the source plugs it into (`lamp.PLUS -- out.P1`), and
+comes back the same way. If the source names only the net and two connectors are on it, nobody
+knows which one: half is `assumed` for each.
 
 What a transistor switches or what lies behind a fuse is no supply by name either, and the router
 lays it as thin as a signal. Such nets are solved for the heat of their copper (P003), and so
@@ -632,6 +642,11 @@ not in the list.
 
 An error means that a limit is broken, a warning that it is close.
 
+`demands` says before there is a layout how much copper keeps P003 silent: the track of IPC-2221
+[17] on the component side that gets 10 K warmer with all that flows in a net in a scenario, or 30 K
+with that of a busy second, and the vias that share it alike. 10 A need 7.19 mm of 35 um, or 7 vias
+with a drill of 0.3 mm. The router does not ask for it yet.
+
 | code | error | warning |
 |---|---|---|
 | P001 | a part is hotter than its `junction`, or than its `ambient` if it states no junction; the board is hotter than `board-temperature`, or 130 C if the source sets none | the same with a rise over the room that is 25 % larger |
@@ -645,6 +660,7 @@ An error means that a limit is broken, a warning that it is close.
 | P009 | a transistor that turns off gets more volts than its rating, wherever the current runs inside the parts | the same by our estimate of that; or no capacitor lies beside a stage |
 | P010 | a part or its leads stand where a heat sink should touch the board | |
 | P011 | nets with more than 30 V between them for sure are closer than IPC-2221B allows | closer than 0.3 mm under the mask or 0.65 mm between pads, or it by the largest voltage that is possible |
+| P012 | a contact of a connector carries more than its `max` over a scenario, or than the `peak-amps` of the part in a second | more than its `max` in a second, or it is not said which contact it is |
 
 - P002 for ground counts in shares of the lowest supply.
 - P011: columns B1 for layers inside, B4 for copper under the mask and A6 for pads of IPC-2221B, table
@@ -652,6 +668,9 @@ An error means that a limit is broken, a warning that it is close.
   min b|)` and the difference of the farthest extremes. Every two pieces of copper of such nets in
   one layer count, areas included; distances along the walls of holes and around the edge do not.
 - P009 is an error only where the parts could be as flat as copper and it would still be too much.
+- P003 for copper that would get beyond its melting point says no temperature but after how many
+  seconds it melts, by `pulse::Strip` with the current as it is at the start: 20 A in a track 0.2 mm
+  wide take 15 ms, 10 ms by Onderdonk's formula, which lets no heat out.
 - P003: `rise = (I / (0.048 a^0.725))^(1/0.44)`, `a` being the cross-section in square mils of a
   track so wide that all of the net's current makes the reported density in it. A branch that
   carries less is narrower and gets less warm, so this errs to the safe side. The densest copper
@@ -757,7 +776,8 @@ where no cable is long enough for the resonance that it assumed.
 | its solder joint at 0.2 W | 40 K | 33 |
 | chip resistor 1206 | 157 K/W | 182 |
 | AO3400A on a square inch of 2 oz copper [3] | 100, at most 125 K/W | 118 |
-| BSC014N06NS, 5 x 6 mm with a die pad of 0.8 K/W, on 6 cm2 of 70 um copper [32] | at most 50 K/W | 50.5 |
+| BSC014N06NS, 5 x 6 mm with a die pad of 0.8 K/W, on 6 cm2 of 70 um copper [32] | at most 50 K/W | 51.0 |
+| four chips with a die pad on the board of JESD51-7, vias to a plane: DRV8323H, DRV8313, TPS62130, LMR16030 [35] | 32.1, 31.1, 45, 42.5 K/W | 29.7, 29.0, 44.4, 37.2 |
 | AP2112K without a heatsink [4]; ours on the board of the sample | 184 K/W | 217 |
 | tracks of 0.25, 0.5, 1 and 2 mm with the current of IPC-2152 [21] for 20 K | 20 K | 17.4, 17.3, 16.7, 16.1 |
 | the same with the current of IPC-2221 [17] | 20 K | 15.1, 18.5, 22.1, 26.3 |
@@ -842,3 +862,5 @@ limit, no finding.
     help of PollEx, "IPC Material".
 34. maxon, catalogue page of the EC 45 flat, 50 W, articles 339285, 251601, 339286 and 339287, lines 1
     to 22.
+35. Texas Instruments, datasheets SLVSDJ3 (DRV8323), SLVSBA5 (DRV8313), SLVSAG7 (TPS62130) and
+    SNVSAH9 (LMR16030), tables of thermal information; the board after SPRA953D, table 3-1.
