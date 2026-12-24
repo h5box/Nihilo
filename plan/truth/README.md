@@ -163,6 +163,9 @@ box. `nihilo replay` finds all presses, states and starts at the same moments, a
 So a look at a value costs 1.7 us on this chip and a change that is kept 3.1 us. No piece of the design with other parts, joints or
 bridges does that, and `nihilo replay` says so: it is the model of the processor.
 
+Asked, no answer yet: `cost/` times one short sequence after the other, a thousand times each. The simulation counts two cycles for
+every load and every store.
+
 ## Not asked yet
 
 Lamps at IO8 or IO10, I2C and CAN with a partner, the converter against a known voltage, the radio, currents, heat.
