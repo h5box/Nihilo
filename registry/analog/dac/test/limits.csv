@@ -1,0 +1,44 @@
+# MCP4725, DS22039D (Rev. D), 2009. No low bound of VDD. No recommended output current and no test current of VOUT: it is tested with a load of 5 kOhm; short circuit 24 mA maximum (page 4).
+part,what,pin,low,high,page
+Mcp4725,absolute,VDD,,6.5V,3
+Mcp4725,absolute,VOUT,-0.3V,,3
+Mcp4725,over-supply,VOUT,,0.3V,3
+Mcp4725,absolute,SDA,-0.3V,,3
+Mcp4725,over-supply,SDA,,0.3V,3
+Mcp4725,absolute,SCL,-0.3V,,3
+Mcp4725,over-supply,SCL,,0.3V,3
+Mcp4725,absolute,A0,-0.3V,,3
+Mcp4725,over-supply,A0,,0.3V,3
+Mcp4725,operating,VDD,2.7V,5.5V,3
+# ABSOLUTE maximum, "current at output pins"
+Mcp4725,max,VOUT,,25mA,3
+# no recommended current; test current of VOL (0.4 V), 3 mA; absolute maximum 25 mA (page 3)
+Mcp4725,max,SDA,,3mA,4
+Mcp4725,junction,,,150C,3
+Mcp4725,ambient,,-40C,125C,5
+# typical, SOT-23-6
+Mcp4725,theta-ja,,,190.5C/W,5
+Mcp4725,esd-hbm,,,6kV,3
+# MCP4728, DS22187E (Rev. E), 2010. No low bound of VDD. No recommended output current and no test current of VOUTA to VOUTD.
+Mcp4728,absolute,VDD,,6.5V,3
+Mcp4728,absolute,VOUTA VOUTB VOUTC VOUTD,-0.3V,,3
+Mcp4728,over-supply,VOUTA VOUTB VOUTC VOUTD,,0.3V,3
+Mcp4728,absolute,SDA,-0.3V,,3
+Mcp4728,over-supply,SDA,,0.3V,3
+Mcp4728,absolute,SCL,-0.3V,,3
+Mcp4728,over-supply,SCL,,0.3V,3
+Mcp4728,absolute,LDAC,-0.3V,,3
+Mcp4728,over-supply,LDAC,,0.3V,3
+Mcp4728,absolute,RDY,-0.3V,,3
+Mcp4728,over-supply,RDY,,0.3V,3
+Mcp4728,operating,VDD,2.7V,5.5V,3
+# ABSOLUTE maximum, "current at output pins"
+Mcp4728,max,VOUTA VOUTB VOUTC VOUTD,,25mA,3
+# no recommended current; test current of VOL (0.4 V), 3 mA; absolute maximum 25 mA (page 3)
+Mcp4728,max,SDA,,3mA,6
+Mcp4728,max,RDY,,3mA,6
+Mcp4728,junction,,,150C,3
+Mcp4728,ambient,,-40C,125C,10
+# typical, MSOP-10
+Mcp4728,theta-ja,,,202C/W,10
+Mcp4728,esd-hbm,,,4kV,3

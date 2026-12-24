@@ -1,0 +1,158 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# Ir2104s: IR2104(S), PD60046-S (International Rectifier); SO-8 package
+# Fd6288q: FD6288 data sheet, V1.6 (Fortior Tech); QFN24 package
+# Eg2134: EG2134 data sheet, V1.0, 2017 (EG Micro); TSSOP20 package
+# Drv8300d: DRV8300, ZHCSMX4D, revised March 2022; RGE package
+# Ucc27211a: UCC27211A, ZHCSBI9C, revised October 2015; DRM package
+# Ucc27524: UCC2752x, ZHCS502F, revised May 2013; DSD package
+#
+# What the words in brackets below mean:
+# end: one end alone is a fixed voltage, the other follows another pin or is not given
+# sum: the simulation adds the currents of all transistors of a chip, so its rating cannot be compared
+part,what,pin,low,high,page
+Ir2104s,absolute,VB,-0.3V,625V,2
+Ir2104s,absolute,VCC,-0.3V,25V,2
+# not in the package (end): Ir2104s,absolute,LO,-0.3V,,2
+Ir2104s,absolute,IN,-0.3V,,2
+Ir2104s,absolute,SD,-0.3V,,2
+# Ir2104s: absolute VS is VB - 25 V to VB + 0.3 V; HO VS - 0.3 V to VB + 0.3 V; LO, IN, SD high is VCC + 0.3 V.
+Ir2104s,operating,VCC,10V,20V,2
+# not in the package (end): Ir2104s,operating,VS,,600V,2
+# not in the package (end): Ir2104s,operating,LO,0V,,2
+# not in the package (end): Ir2104s,operating,IN,0V,,2
+# not in the package (end): Ir2104s,operating,SD,0V,,2
+# Ir2104s: operating VB is VS + 10 V to VS + 20 V; HO VS to VB; LO, IN, SD up to VCC. VS: logic operational from -5 V, logic state held from -5 V to -VBS (note 1).
+# Ir2104s: short-circuit pulsed output current IO+ 130 mA min / 210 mA typ, IO- 270 mA min / 360 mA typ, PW <= 10 us (page 3); not maximum ratings.
+Ir2104s,watts,,,0.625W,2
+Ir2104s,theta-ja,,,200C/W,2
+Ir2104s,junction,,,150C,2
+Ir2104s,ambient,,-40C,125C,2
+Fd6288q,absolute,VB1,-0.3V,275V,10
+Fd6288q,absolute,VB2,-0.3V,275V,10
+Fd6288q,absolute,VB3,-0.3V,275V,10
+Fd6288q,absolute,VCC,-0.3V,25V,10
+# not in the package (end): Fd6288q,absolute,LO1,-0.3V,,10
+# not in the package (end): Fd6288q,absolute,LO2,-0.3V,,10
+# not in the package (end): Fd6288q,absolute,LO3,-0.3V,,10
+Fd6288q,absolute,HIN1,-0.3V,,10
+Fd6288q,absolute,HIN2,-0.3V,,10
+Fd6288q,absolute,HIN3,-0.3V,,10
+Fd6288q,absolute,LIN1,-0.3V,,10
+Fd6288q,absolute,LIN2,-0.3V,,10
+Fd6288q,absolute,LIN3,-0.3V,,10
+# Fd6288q: absolute VS is VB - 25 V to VB + 0.3 V; HO VS - 0.3 V to VB + 0.3 V; LO, HIN, LIN high is VCC + 0.3 V.
+Fd6288q,operating,VCC,5.0V,20V,10
+Fd6288q,operating,VS1,-4V,250V,10
+Fd6288q,operating,VS2,-4V,250V,10
+Fd6288q,operating,VS3,-4V,250V,10
+# not in the package (end): Fd6288q,operating,LO1,0V,,10
+# not in the package (end): Fd6288q,operating,LO2,0V,,10
+# not in the package (end): Fd6288q,operating,LO3,0V,,10
+# not in the package (end): Fd6288q,operating,HIN1,0V,,10
+# not in the package (end): Fd6288q,operating,HIN2,0V,,10
+# not in the package (end): Fd6288q,operating,HIN3,0V,,10
+# not in the package (end): Fd6288q,operating,LIN1,0V,,10
+# not in the package (end): Fd6288q,operating,LIN2,0V,,10
+# not in the package (end): Fd6288q,operating,LIN3,0V,,10
+# Fd6288q: operating VB is VS + 5 V to VS + 20 V; HO VS to VB; LO, HIN, LIN up to VCC; VS low is COM - 4 V. Output current +1.5 A / -1.8 A is a feature (page 3), not a rating.
+Fd6288q,watts,,,3.0W,10
+Fd6288q,theta-ja,,,42C/W,10
+Fd6288q,junction,,,150C,10
+Fd6288q,ambient,,-40C,125C,10
+Eg2134,absolute,VB1,-0.3V,300V,8
+Eg2134,absolute,VB2,-0.3V,300V,8
+Eg2134,absolute,VB3,-0.3V,300V,8
+Eg2134,absolute,VCC,-0.3V,25V,8
+# not in the package (end): Eg2134,absolute,LO1,-0.3V,,8
+# not in the package (end): Eg2134,absolute,LO2,-0.3V,,8
+# not in the package (end): Eg2134,absolute,LO3,-0.3V,,8
+Eg2134,absolute,HIN1,-0.3V,,8
+Eg2134,absolute,HIN2,-0.3V,,8
+Eg2134,absolute,HIN3,-0.3V,,8
+Eg2134,absolute,LIN1,-0.3V,,9
+Eg2134,absolute,LIN2,-0.3V,,9
+Eg2134,absolute,LIN3,-0.3V,,9
+# Eg2134: absolute VS is VB - 25 V to VB + 0.3 V; HO VS - 0.3 V to VB + 0.3 V; LO, HIN, LIN high is VCC + 0.3 V.
+Eg2134,operating,VCC,4.5V,20V,9
+# Eg2134: the supply range 4.5 V / 12 V / 20 V stands under "typical parameters" as "VDD"; the pin is called VCC. No recommended operating conditions are given.
+# Eg2134: VS static negative voltage -6 V typical (page 9). Output current +1.2 A / -1.4 A is a feature, not a rating. No theta-ja, dissipation, junction limit or ESD rating stated.
+Eg2134,ambient,,-40C,125C,9
+Drv8300d,absolute,GVDD,-0.3V,21.5V,6
+Drv8300d,absolute,BSTA,-0.3V,125V,6
+Drv8300d,absolute,BSTB,-0.3V,125V,6
+Drv8300d,absolute,BSTC,-0.3V,125V,6
+Drv8300d,absolute,SHA,-22V,110V,6
+Drv8300d,absolute,SHB,-22V,110V,6
+Drv8300d,absolute,SHC,-22V,110V,6
+Drv8300d,absolute,GHA,-22V,125V,6
+Drv8300d,absolute,GHB,-22V,125V,6
+Drv8300d,absolute,GHC,-22V,125V,6
+# not in the package (end): Drv8300d,absolute,GLA,-0.3V,,6
+# not in the package (end): Drv8300d,absolute,GLB,-0.3V,,6
+# not in the package (end): Drv8300d,absolute,GLC,-0.3V,,6
+Drv8300d,absolute,INHA,-0.3V,,6
+Drv8300d,absolute,INHB,-0.3V,,6
+Drv8300d,absolute,INHC,-0.3V,,6
+Drv8300d,absolute,INLA,-0.3V,,6
+Drv8300d,absolute,INLB,-0.3V,,6
+Drv8300d,absolute,INLC,-0.3V,,6
+Drv8300d,absolute,MODE,-0.3V,,6
+# not in the package (end): Drv8300d,absolute,DT,-0.3V,,6
+# Drv8300d: BSTx to SHx -0.3 V to 21.5 V; GHx to SHx -0.3 V to 22 V (-5 V for 500 ns); GLx, INHx, INLx, MODE, DT high is VGVDD + 0.3 V.
+Drv8300d,operating,GVDD,5V,20V,6
+Drv8300d,operating,SHA,-2V,85V,6
+Drv8300d,operating,SHB,-2V,85V,6
+Drv8300d,operating,SHC,-2V,85V,6
+Drv8300d,operating,BSTA,5V,105V,6
+Drv8300d,operating,BSTB,5V,105V,6
+Drv8300d,operating,BSTC,5V,105V,6
+# not in the package (end): Drv8300d,operating,INHA,0V,,6
+# not in the package (end): Drv8300d,operating,INHB,0V,,6
+# not in the package (end): Drv8300d,operating,INHC,0V,,6
+# not in the package (end): Drv8300d,operating,INLA,0V,,6
+# not in the package (end): Drv8300d,operating,INLB,0V,,6
+# not in the package (end): Drv8300d,operating,INLC,0V,,6
+# not in the package (end): Drv8300d,operating,MODE,0V,,6
+# not in the package (end): Drv8300d,operating,DT,0V,,6
+# Drv8300d: BSTx to SHx 5 V to 20 V; logic inputs up to GVDD; SHx down to -22 V for 2 us.
+Drv8300d,theta-ja,,,49.3C/W,7
+Drv8300d,junction,,-40C,150C,6
+Drv8300d,ambient,,-40C,125C,6
+Drv8300d,esd-hbm,,,1000V,6
+Ucc27211a,absolute,VDD,-0.3V,20V,4
+Ucc27211a,absolute,HB,-0.3V,120V,4
+Ucc27211a,absolute,HS,-1V,115V,4
+Ucc27211a,absolute,LI,-10V,20V,4
+Ucc27211a,absolute,HI,-10V,20V,4
+# not in the package (end): Ucc27211a,absolute,LO,-0.3V,,4
+# Ucc27211a: HB - HS -0.3 V to 20 V; LO high VDD + 0.3 V (-2 V below 100 ns); HO VHS - 0.3 V to VHB + 0.3 V; HS repetitive pulse below 100 ns down to -(24 V - VDD).
+Ucc27211a,operating,VDD,8V,17V,4
+Ucc27211a,operating,HS,-1V,105V,4
+# not in the package (end): Ucc27211a,operating,HB,,115V,4
+# Ucc27211a: operating HB is from the larger of VHS + 8 V and VDD - 1 V to the smaller of VHS + 17 V and 115 V; HB - HS 8 V to 17 V; HS pulses up to 110 V.
+# Ucc27211a: 4 A sink and source peak is a feature (page 1), not a rating.
+Ucc27211a,theta-ja,,,37.7C/W,5
+Ucc27211a,junction,,-40C,150C,4
+# Ucc27211a: the recommended operating junction temperature is -40 to 140 C. No separate ambient range (TJ = TA).
+Ucc27211a,esd-hbm,,,2000V,4
+Ucc27524,absolute,VDD,-0.3V,20.0V,3
+# not in the package (end): Ucc27524,absolute,OUTA,-0.3V,,3
+# not in the package (end): Ucc27524,absolute,OUTB,-0.3V,,3
+Ucc27524,absolute,INA,-0.3V,20V,3
+Ucc27524,absolute,INB,-0.3V,20V,3
+Ucc27524,absolute,ENA,-0.3V,20V,3
+Ucc27524,absolute,ENB,-0.3V,20V,3
+# Ucc27524: OUTA/OUTB high VDD + 0.3 V (-2 V for repetitive pulses below 200 ns).
+Ucc27524,operating,VDD,4.5V,18V,3
+Ucc27524,operating,INA,0V,18V,3
+Ucc27524,operating,INB,0V,18V,3
+Ucc27524,operating,ENA,0V,18V,3
+Ucc27524,operating,ENB,0V,18V,3
+# not in the package (sum): Ucc27524,amps,,,0.3A,3
+# Ucc27524: 0.3 A continuous and 5 A pulsed (0.5 us) source/sink, each output.
+# not in the package (sum): Ucc27524,peak-amps,,,5A,3
+Ucc27524,theta-ja,,,46.7C/W,4
+Ucc27524,junction,,-40C,150C,3
+# Ucc27524: the recommended operating junction temperature is -40 to 140 C. No ambient range stated.
+Ucc27524,esd-hbm,,,4000V,3

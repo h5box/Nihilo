@@ -1,0 +1,8 @@
+package "1.0.0"
+brief "What the tests of magnetometers look at interrupts with"
+
+part Counter {
+    class harness
+    brief "Sees a voltage as high or low"
+    pin 1 X input vih 2V vil 1V absolute -1V..6V
+}

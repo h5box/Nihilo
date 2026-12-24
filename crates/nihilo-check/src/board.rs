@@ -1,6 +1,7 @@
 //! Space: does everything fit on the board, and the board into its enclosure?
 
 use crate::facts::Facts;
+use nihilo_geom::edge::{self, Fault};
 use nihilo_geom::{Shape, font, place, surface};
 use nihilo_ir::*;
 use nihilo_mech::{AIR_MM, Reason, troubles};
@@ -11,6 +12,8 @@ const EPS_MM: f64 = 0.0005;
 
 pub fn check(f: &Facts, out: &mut Diags) {
     rules(f.d, out);
+    outline(f.d, out);
+    cutouts(f.d, out);
     footprints(f, out);
     texts(&f.d.board, out);
     fill(f, out);
@@ -25,6 +28,132 @@ pub fn check(f: &Facts, out: &mut Diags) {
                 f.about(Diag::warning("C033", format!("{} has to reach through a board edge, but none is chosen", p.path)), id)
                     .help(format!("add `place {} edge bottom` to `board`", p.path)),
             );
+        }
+    }
+}
+
+/// An outline that cannot be drawn or milled, and holes and letters outside of it.
+fn outline(d: &Design, out: &mut Diags) {
+    let b = &d.board;
+    if b.outline.is_empty() {
+        return;
+    }
+    let short = |mm: f64| (mm * 100.0).round() / 100.0;
+    let at = |i: usize| format!("{}, {} mm", b.outline[i].x_mm, b.outline[i].y_mm);
+    let side = |i: usize| {
+        let (a, b) = (&b.outline[i], &b.outline[(i + 1) % b.outline.len()]);
+        format!("({}, {}) and ({}, {})", a.x_mm, a.y_mm, b.x_mm, b.y_mm)
+    };
+    let mut wrong = |text: String, help: String| out.push(Diag::error("C030", text).at_opt(d.said(&["outline", "board"])).help(help));
+    match edge::fault(&b.outline) {
+        None => {}
+        Some(Fault::FewCorners) => return wrong("the outline has less than three corners".into(), "write more of them".into()),
+        Some(Fault::NoCorner(i)) => {
+            return wrong(
+                format!("the outline has no corner at {}: it goes straight on, or back", at(i)),
+                "leave it out, or move it".into(),
+            );
+        }
+        Some(Fault::Radius(i, most)) => {
+            let text = format!("a corner of {} mm at {} does not fit between its neighbours", b.outline[i].r_mm, at(i));
+            return wrong(text, format!("write `corner {}mm` or less there", (most * 100.0).floor() / 100.0));
+        }
+        Some(Fault::Crossing(i, k)) => {
+            return wrong(
+                format!("the outline crosses itself: the side between {} and the one between {}", side(i), side(k)),
+                "write the corners in the order in which one passes them on the way around the board".into(),
+            );
+        }
+    }
+    let ring = nihilo_geom::exact::bounds(&edge::ring(b));
+    let (w, h) = (b.width_mm, b.height_mm);
+    let off = [ring.min.0, ring.min.1, w - ring.max.0, h - ring.max.1].into_iter().fold(0.0, f64::max);
+    if off > EPS_MM {
+        let text = format!("the outline ends {} mm inside of its outermost corner, which is rounded off", short(off));
+        wrong(text, "move that corner as far outwards, or write it without `corner`: the size of the board counts to it".into());
+    }
+    // What a cutter reaches that runs around outside, and what it leaves standing.
+    let cutter = Cutout::CUTTER_MM / 2.0;
+    let far = 4.0 * cutter;
+    let around: Polygon = vec![(-far, -far), (w + far, -far), (w + far, h + far), (-far, h + far)].into();
+    let outside = nihilo_geom::subtract(&[around], &[edge::polygon(b)]);
+    let milled = nihilo_geom::grow(&nihilo_geom::grow(&outside, -(cutter - 0.01)), cutter);
+    for left in nihilo_geom::subtract(&outside, &milled) {
+        const UNSEEN_MM2: f64 = 0.005;
+        let size = nihilo_geom::area(std::slice::from_ref(&left));
+        let r = nihilo_geom::bounds(std::slice::from_ref(&left));
+        let inside = r.map(|r| ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0));
+        // The frame around it all has corners as well, which nobody mills.
+        let on_board = |p: &nihilo_geom::Point| (0.0..=w).contains(&p.0) && (0.0..=h).contains(&p.1);
+        let Some((x, y)) = inside.filter(on_board).filter(|_| size > UNSEEN_MM2) else { continue };
+        // Of two as near, the first one, whatever the last digits say.
+        let far = |c: &Corner| short((c.x_mm - x).hypot(c.y_mm - y));
+        let Some(i) = (0..b.outline.len()).min_by(|i, k| far(&b.outline[*i]).total_cmp(&far(&b.outline[*k]))) else { continue };
+        let text = format!("no cutter gets into the outline at its corner {}", at(i));
+        let help = format!(
+            "the factory mills with {} mm: give corners that point inwards `corner {cutter}mm` or more, and notches that width",
+            2.0 * cutter
+        );
+        wrong(text, help);
+    }
+    let pieces = edge::missing(b);
+    let gap = |s: &Shape| pieces.iter().map(|p| p.distance(s)).fold(f64::INFINITY, f64::min);
+    let wall = b.rules.edge_mm.max(BoardSpec::HOLE_TO_EDGE_MM);
+    let holes = b.holes.iter().map(|h| (format!("the hole at {}, {} mm", h.x_mm, h.y_mm), Shape::disc((h.x_mm, h.y_mm), h.drill_mm)));
+    let cut = b.cutouts.iter().map(|c| (format!("the cut-out at {}, {} mm", c.x_mm, c.y_mm), place::cutout(c)));
+    for (name, shape) in holes.chain(cut) {
+        if gap(&shape) < wall - EPS_MM {
+            wrong(
+                format!("{name} is not on the board, or too close to its edge"),
+                format!("{wall} mm of the board have to stay beside it"),
+            );
+        }
+    }
+    for t in &b.texts {
+        let TextPlace::At { x_mm, y_mm, rot_deg } = t.place else { continue };
+        let printed = SilkText { text: t.text.clone(), face: Face::Top, x_mm, y_mm, rot_deg };
+        let strokes = surface::letters(&printed, &b.rules).into_iter().map(|(p, q)| Shape::stroke(p, q, b.rules.silk_width_mm));
+        if strokes.map(|s| gap(&s)).fold(f64::INFINITY, f64::min) < surface::INK_GAP_MM - EPS_MM {
+            let text = format!("the text `{}` is not on the board, or too close to its edge", t.text.escape_debug());
+            let help = format!("{} mm stay free of ink along the edge", surface::INK_GAP_MM);
+            out.push(Diag::error("C038", text).at_opt(d.said(&["outline", "board"])).help(help));
+        }
+    }
+}
+
+/// Pieces that no cutter mills, or that leave the board in two or hanging by a thread.
+fn cutouts(d: &Design, out: &mut Diags) {
+    let b = &d.board;
+    // Of board, beside a cut-out: as much as beside a hole.
+    let wall = b.rules.edge_mm.max(BoardSpec::HOLE_TO_EDGE_MM);
+    let short = |mm: f64| (mm * 100.0).round() / 100.0;
+    let screws = b.holes.iter().map(|h| (format!("the hole at {}, {} mm", h.x_mm, h.y_mm), Shape::disc((h.x_mm, h.y_mm), h.drill_mm)));
+    let screws: Vec<(String, Shape)> = screws.collect();
+    let name = |c: &Cutout| format!("the cut-out at {}, {} mm", c.x_mm, c.y_mm);
+    for (i, c) in b.cutouts.iter().enumerate() {
+        let mut wrong = |what: String, help: String| {
+            let word = format!("cutout {i}");
+            out.push(Diag::error("C030", format!("{} {what}", name(c))).at_opt(d.said(&[&word, "board"])).help(help));
+        };
+        let (narrow, cutter) = (c.w_mm.min(c.h_mm), Cutout::CUTTER_MM);
+        if narrow < cutter - EPS_MM {
+            wrong(format!("is {narrow} mm wide"), format!("the factory mills it with a cutter of {cutter} mm: make it as wide"));
+            continue;
+        }
+        if c.corner_mm < cutter / 2.0 - EPS_MM {
+            let least = cutter / 2.0;
+            wrong(format!("has corners of {} mm", c.corner_mm), format!("a cutter of {cutter} mm leaves `corner {least}mm` at least"));
+        }
+        let shape = place::cutout(c);
+        let deep = shape.polygon(EPS_MM).into_iter().map(|p| b.depth_mm(p.0, p.1)).fold(f64::INFINITY, f64::min);
+        if deep < wall - 2.0 * EPS_MM {
+            let what =
+                if deep <= 0.0 { "breaks through the edge of the board".into() } else { format!("is {} mm from the edge", short(deep)) };
+            wrong(what, format!("{wall} mm of the board have to stay beside it: move it inwards or make it smaller"));
+        }
+        let before = b.cutouts[..i].iter().map(|o| (name(o), place::cutout(o)));
+        for (other, _) in screws.iter().cloned().chain(before).filter(|(_, o)| shape.distance(o) < wall - EPS_MM) {
+            wrong(format!("is too close to {other}"), format!("{wall} mm of the board have to stay between them"));
         }
     }
 }
@@ -217,7 +346,8 @@ fn fill(f: &Facts, out: &mut Diags) {
         needed[own.other().index()] += through.map(room).sum::<f64>();
     }
     let holes: f64 = b.holes.iter().map(|h| h.keepout_mm.powi(2) * std::f64::consts::FRAC_PI_4).sum();
-    let usable = b.width_mm * b.height_mm - holes;
+    let cut: f64 = place::gone(b).iter().map(|c| nihilo_geom::area(&[c.polygon(0.01).into()])).sum();
+    let usable = b.width_mm * b.height_mm - holes - cut;
     for (side, area) in [("top", needed[0]), ("bottom", needed[1])] {
         let fill = area / usable;
         let text = format!("the parts on the {side} take {:.0} % of the board", 100.0 * fill);
@@ -268,6 +398,14 @@ fn fixed(f: &Facts, out: &mut Diags) {
 /// What of the board is in the way of parts, and where.
 fn board(d: &Design, clash: place::Clash, data: &mut serde_json::Map<String, serde_json::Value>) -> String {
     let b = &d.board;
+    if clash == place::Clash::Cutout {
+        let all: Vec<String> = b.cutouts.iter().map(|c| format!("{} x {} mm at {}, {} mm", c.w_mm, c.h_mm, c.x_mm, c.y_mm)).collect();
+        return format!("what is cut out has {}", all.join(", "));
+    }
+    if clash == place::Clash::Outline && !b.outline.is_empty() {
+        let all: Vec<String> = b.outline.iter().map(|c| format!("({}, {})", c.x_mm, c.y_mm)).collect();
+        return format!("the board has its corners at {} mm", all.join(", "));
+    }
     if clash != place::Clash::Screw {
         return format!("the board has {} x {} mm", b.width_mm, b.height_mm);
     }

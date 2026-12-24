@@ -3,7 +3,8 @@ brief "Amass XT30, XT60, MR30: plugs for batteries and motors, 15 A and 35 A"
 // The maker's specifications of XT30PW, XT30PW(2+2), MR30PW and XT60PW-M30 (version 2025V0). Their
 // numbers are lower than the names promise: 15 A for a rise of less than 60 K after four hours, and
 // 35 A for one of up to 85 K. All hole patterns are seen from the component side.
-// The chamfered end of the housing is minus, the square one plus, so that a plug goes in one way
+// The specifications mark no polarity; the housings themselves do, and everybody follows them: the
+// chamfered end of the housing is minus, the square one plus, so that a plug goes in one way
 // only. Whatever gives power has the covered contacts (F): with the pins on the battery, a key
 // makes the short circuit.
 // Neither contact comes first. The capacitors of a device are charged through the spark; above some

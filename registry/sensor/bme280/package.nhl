@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "Pressure, humidity and temperature of the air"
+use passive
+use model/regmap
+
+part Bme280 {
+    class sensor
+    brief "Bosch BME280, 1 hPa, 3 % humidity, 0.5 C, I2C"
+    pin 1 GND ground
+    // High from the beginning, or it speaks SPI until its supply is gone.
+    pin 2 CSB input supply VDDIO vih 0.8 vil 0.2 over-supply 0.3V
+    // 0.2 VDDIO with 3 mA at 1.62 V.
+    pin 3 SDI open-drain supply VDDIO vih 0.8 vil 0.2 drive 108ohm max 3mA over-supply 0.3V
+    pin 4 SCK input supply VDDIO vih 0.8 vil 0.2 over-supply 0.3V
+    // Tied to ground: with another level it has another address than the one below.
+    pin 5 SDO input supply VDDIO vih 0.8 vil 0.2 over-supply 0.3V
+    pin 6 VDDIO power-in operating 1.2V..3.6V absolute -0.3V..4.25V
+    pin 7 GND2 ground
+    pin 8 VDD power-in operating 1.71V..3.6V absolute -0.3V..4.25V
+    port i2c I2C { sda SDI; scl SCK; address 0x76; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+    need decoupling VDDIO 100nF within 5mm
+
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    stimulus temperature 25C -40C..85C "temperature of the air" ask "temperature of the air beside the jig" "治具旁的气温" within 2C
+    stimulus humidity 50% 0%..100% "relative humidity of the air" ask "humidity of the air beside the jig" "治具旁的湿度" within 8%
+    stimulus pressure 101325 30000..110000 bench 95000..105000 "pressure of the air, in pascal"
+    // What one sensor differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: all three read high by all the datasheet allows"
+    stimulus slowness 0 0..1 bench 0..1 "0: takes the typical times, 1: the longest ones"
+    // It starts above 1.58 V, says the sheet; where it stops is an estimate.
+    behavior "bme280.c" { symbol bme280; supply VDD on 1.58V off 1.4V }
+    driver "bme280_drv.c" "bme280_drv.h"
+    source {
+        maker "Bosch Sensortec"; mpn "BME280"; lcsc "C92489"
+        cpl 0deg; look-for "the hole in the lid lies beside pins 2 and 3"
+        price 11.7411USD; price 10.6092USD from 10; price 9.8864USD from 30; price 7.7458USD from 100
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/ad76ddf396e919f95af704854cf6feea.pdf"
+    }
+    // Seen from above its pins count clockwise, and pin 1 is at the upper right.
+    footprint "LGA-8-2.5x2.5" {
+        pad 1 rect 0.5mm x 0.35mm at 1.025mm 0.975mm
+        pad 2 rect 0.5mm x 0.35mm at 1.025mm 0.325mm
+        pad 3 rect 0.5mm x 0.35mm at 1.025mm -0.325mm
+        pad 4 rect 0.5mm x 0.35mm at 1.025mm -0.975mm
+        pad 5 rect 0.5mm x 0.35mm at -1.025mm -0.975mm
+        pad 6 rect 0.5mm x 0.35mm at -1.025mm -0.325mm
+        pad 7 rect 0.5mm x 0.35mm at -1.025mm 0.325mm
+        pad 8 rect 0.5mm x 0.35mm at -1.025mm 0.975mm
+        pin1 1.65mm 0.975mm
+    }
+    body 2.5mm x 2.5mm x 0.93mm color "#b8bcc0"
+    opening vent 5mm x 5mm at 0mm 0mm 0.93mm
+}

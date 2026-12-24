@@ -370,7 +370,15 @@ fn described(v: &Value) -> Option<String> {
     let parts = d.real_parts().count();
     let covered = 100.0 * devices::covered(d) / (d.board.width_mm * d.board.height_mm);
     let clashes = place::clashes(d, &f.placements).len();
-    if !(30..=450).contains(&parts) || covered > 85.0 || clashes * 15 > parts || f.drawn.0 == 0.0 || stacked(d, &f.placements).is_some() {
+    // What stays where the designer put it has to fit there.
+    let given: Vec<Placement> = (0..d.parts.len()).filter_map(|p| place::fixed(d, p)).collect();
+    if !(30..=450).contains(&parts)
+        || covered > 85.0
+        || clashes * 15 > parts
+        || f.drawn.0 == 0.0
+        || stacked(d, &f.placements).is_some()
+        || !place::clashes(d, &given).is_empty()
+    {
         return None;
     }
     let below = f.placements.iter().filter(|p| p.face == Face::Bottom).count();

@@ -13,6 +13,7 @@ workspace = true
 nihilo-ir.workspace = true
 nihilo-geom.workspace = true
 nihilo-mech.workspace = true
+nihilo-motion.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]

@@ -1,0 +1,61 @@
+package "1.0.0"
+brief "Receivers for lines in pairs, RS-422: encoders with A, B and Z, and long cables"
+use passive
+
+// TI SLLS849E (August 2023), sections 5 and 6, typical values at 3.3 V and 25 C.
+//
+// Between -0.2 V and 0.2 V the output is not promised. An open pair reads as high, but not one with a
+// terminator across it: a cable that is pulled out behind 120 ohm leaves the output where it
+// likes. For an encoder that shows in the Z channel or not at all, so count on it.
+part Am26lv32 {
+    class logic
+    brief "AM26LV32E, four receivers for lines in pairs, 32 MHz, 3 V to 3.6 V, SO-16"
+    // The levels only wake the model, which compares A and B: a line that crosses 1.6 V is seen at once.
+    cell line { vih 1.7V; vil 1.5V; absolute -14V..14V }
+    cell enable { vih 2V; vil 0.8V; absolute -0.5V..6V; leakage 1uA }
+    // Low 0.17 V at 5 mA; high is as good at small currents.
+    cell out { supply VCC; absolute -0.5V..6V; drive 34ohm; max 5mA; leakage 50uA }
+    pin 1 1B analog cell line
+    pin 2 1A analog cell line
+    pin 3 1Y output cell out
+    pin 4 G input cell enable required
+    pin 5 2Y output cell out
+    pin 6 2A analog cell line
+    pin 7 2B analog cell line
+    pin 8 GND ground
+    pin 9 3B analog cell line
+    pin 10 3A analog cell line
+    pin 11 3Y output cell out
+    pin 12 GN input cell enable required
+    pin 13 4Y output cell out
+    pin 14 4A analog cell line
+    pin 15 4B analog cell line
+    pin 16 VCC power-in operating 3V..3.6V absolute -0.5V..6V
+    need decoupling VCC 100nF within 5mm
+    // That an open pair is high comes from a current whose size the document does not name: 510 kohm are an estimate.
+    model {
+        resistor a1 1A GND ohms 17kohm
+        resistor b1 1B GND ohms 17kohm
+        resistor open1 VCC 1A ohms 510kohm
+        resistor a2 2A GND ohms 17kohm
+        resistor b2 2B GND ohms 17kohm
+        resistor open2 VCC 2A ohms 510kohm
+        resistor a3 3A GND ohms 17kohm
+        resistor b3 3B GND ohms 17kohm
+        resistor open3 VCC 3A ohms 510kohm
+        resistor a4 4A GND ohms 17kohm
+        resistor b4 4B GND ohms 17kohm
+        resistor open4 VCC 4A ohms 510kohm
+    }
+    rating { theta-ja 84.6C/W; junction ..150C; ambient -40C..85C; esd-hbm 15kV }
+    behavior "am26lv32.c" { symbol am26lv32; supply VCC on 2.7V off 2.5V }
+    source {
+        maker "Texas Instruments"; mpn "AM26LV32EIDR"; lcsc "C527448"; cpl 270deg
+        price 0.6986USD from 1; price 0.5748USD from 10; price 0.4889USD from 30
+        price 0.4179USD from 100; price 0.3634USD from 500; price 0.3502USD from 1000
+        datasheet "https://www.ti.com/lit/ds/symlink/am26lv32e.pdf"
+        as-of "2026-12-24"
+    }
+    footprint "SOIC-16" { dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 5mm }
+    body 3.9mm x 9.9mm x 1.75mm color "#202020"
+}

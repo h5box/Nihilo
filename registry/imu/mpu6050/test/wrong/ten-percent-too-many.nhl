@@ -1,0 +1,40 @@
+// C003
+// 3.8 V: 10 % above what the maker lets it run at.
+use passive
+use mcu/ch32v003
+use imu/mpu6050
+use world/bench-supply
+use world/terminal
+
+device TooMuch {
+    net VDD 3.8V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- c0: Cap(100nF) -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+    imu: Mpu6050
+    imu.VDD -- VDD
+    imu.VLOGIC -- VDD
+    imu.GND -- GND
+    imu.CLKIN -- GND
+    imu.FSYNC -- GND
+    imu.AD0 -- GND
+    imu.REGOUT -- c1: Cap(100nF) -- GND
+    imu.CPOUT -- c2: Cap(2.2nF) -- GND
+    mcu.i2c(bus) -- imu.i2c
+    harness {
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario runs for 130ms {
+    set supply.volts 3.8V
+}

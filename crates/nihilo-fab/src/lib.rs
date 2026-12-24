@@ -11,6 +11,7 @@ mod layout;
 pub mod markdown;
 mod order;
 mod purchase;
+mod several;
 mod sheet;
 mod zip;
 
@@ -18,6 +19,7 @@ pub use cost::cost;
 pub use drc::drc;
 pub use kicad::kicad_project;
 pub use layout::{LayoutOptions, layout, remarks, route};
+pub use several::{BoardOrder, Job, MachineCost, SharedPart, machine_cost};
 pub use sheet::{Beside, order_sheet, order_sheet_with};
 
 use nihilo_ir::{Design, Layout};

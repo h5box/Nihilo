@@ -1,0 +1,17 @@
+pad,name,kind
+1,CH0,analog
+2,CH1,analog
+3,CH2,analog
+4,CH3,analog
+5,CH4,analog
+6,CH5,analog
+7,CH6,analog
+8,CH7,analog
+9,DGND,ground
+10,CS,input
+11,DIN,input
+12,DOUT,output
+13,CLK,input
+14,AGND,ground
+15,VREF,power-in
+16,VDD,power-in

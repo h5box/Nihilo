@@ -1,0 +1,63 @@
+// The air, asked by a small processor whenever there is something new.
+use mcu/ch32v003
+use sensor/scd40
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    t: Scd40
+    t.VDD -- V3
+    t.GND -- GND
+    t.VDDH -- V3
+    t.GND2 -- GND
+    t.EP -- GND
+    mcu.i2c(bus) -- t.i2c
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+    }
+    board {
+        size 50mm x 35mm
+        place usb.j edge bottom
+        place j edge right
+        place t away usb.ldo 12mm
+        place dtx near j.P2 within 6mm
+    }
+    limits { quantity 100 }
+}
+
+// The sensor may be wrong by 50 ppm and 5 %, by 0.8 C and by 6 % of humidity.
+// The first value comes after some 6 s: half a second to stop what may run, and 5 s.
+scenario measures for 7.5s {
+    at 0s set t.co2 1000
+    at 0s set t.temperature 25.5C
+    at 0s set t.humidity 50.5%
+    expect term "1000 ppm, 25 C, 50 %" by 7s
+    expect term never "ERR"
+}

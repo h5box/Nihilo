@@ -16,6 +16,8 @@ const COOL_MM: f64 = 10.0;
 /// carries the voltage of a shunt, which is a few millivolts.
 const FAINT: f64 = 1.5;
 const TINY: f64 = 3.0;
+/// The same of a net of a crystal. Its place is at the pins, before that of anything else.
+const CLOCK: f64 = 6.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 struct Manners {
@@ -78,6 +80,9 @@ pub fn weight(d: &Design, net: NetId) -> f64 {
         return 1.0;
     }
     let on = |r: &PinRef| !d.def(r.part).is_virtual();
+    if d.pins_on(net).any(|(r, _)| on(&r) && d.def(r.part).class == PartClass::Crystal) {
+        return CLOCK;
+    }
     let measured = d.functions.iter().filter(|f| f.interface == Interface::Adc);
     let measured = measured.flat_map(|f| f.pins.iter().map(|(_, pin)| d.parts[f.part].pins[*pin])).any(|n| n == Some(net));
     let analog = measured || d.pins_on(net).any(|(r, pin)| on(&r) && pin.kind == PinKind::Analog);

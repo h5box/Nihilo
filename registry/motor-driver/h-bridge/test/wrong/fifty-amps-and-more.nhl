@@ -1,0 +1,49 @@
+// S003
+// A short that the BTN8982TA holds at 77 A, with 5 mA out of IS to tell of it: far too hot for good.
+use passive
+use motor-driver/h-bridge
+use world/bench-supply
+use rig
+
+device Wrong {
+    net V12 12V
+    net V33 3.3V
+    net GND ground
+    ic: Btn8982ta
+    ic.VS -- V12
+    ic.GND -- GND
+    ic.IS -- ris: Res(1k) -- GND
+    ic.SR -- rsr: Res(22) -- GND
+    V12 -- c1: Cap(100nF) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V12
+        supply.N -- GND
+        logic: BenchSupply
+        logic.P -- V33
+        logic.N -- GND
+        hands: Hands
+        hands.VCC -- V33
+        hands.GND -- GND
+        hands.IN1 -- ic.IN
+        hands.IN2 -- ic.INH
+        coil: Coil
+        coil.P -- ic.OUT
+        coil.N -- GND
+        coil.GND -- GND
+        meter: Meter
+        meter.X -- coil.AMPS
+    }
+    board { test-points none }
+}
+
+scenario held for 20ms {
+    set supply.volts 12V
+    set logic.volts 3.3V
+    set coil.ohms 2mohm
+    set coil.henries 200uH
+    set hands.one 100%
+    set hands.two 100%
+    expect volts coil.AMPS 74V..77.5V from 10ms
+    expect volts ic.IS 0V..5.3V
+}
