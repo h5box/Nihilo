@@ -429,7 +429,7 @@ mod tests {
             let source = format!(
                 "use passive\ndevice Two {{ net GND ground\n net A\n A -- a: Res(1k) -- GND\n A -- b: Res(1k) -- GND\n board {{ size 30mm x 30mm; {rules}; test-points none }} }}"
             );
-            project.overlay.insert("hw/main.nhl".into(), source.into());
+            project.overlay.insert("hw/main.nhl".into(), source);
             let c = compile(&project);
             c.design.unwrap_or_else(|| panic!("{rules}: {:?}", c.diags)).board
         };
