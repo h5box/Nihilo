@@ -38,8 +38,17 @@ const LOAD_AMPS: f64 = 0.3;
 /// Something that is not the same on every board.
 #[derive(Clone, Debug, PartialEq)]
 enum Knob {
-    Param { part: PartId, element: usize, param: String },
-    Stimulus { part: PartId, stimulus: usize },
+    Param {
+        part: PartId,
+        element: usize,
+        param: String,
+    },
+    Stimulus {
+        part: PartId,
+        stimulus: usize,
+    },
+    /// What is around the board, by the name and unit of the stimuli that stand for it.
+    Around(String, Unit),
     Celsius,
     Supply,
 }
@@ -61,12 +70,24 @@ impl Factor {
     pub fn part(&self) -> Option<PartId> {
         match self.knob {
             Knob::Param { part, .. } | Knob::Stimulus { part, .. } => Some(part),
-            Knob::Celsius | Knob::Supply => None,
+            Knob::Around(..) | Knob::Celsius | Knob::Supply => None,
         }
     }
     /// Whether it is about the same value, whatever that is.
     pub fn is_like(&self, other: &Factor) -> bool {
         self.knob == other.knob
+    }
+    /// Whether it is what somebody measures beside the jig.
+    pub fn is_around(&self, a: &Around) -> bool {
+        match &self.knob {
+            Knob::Celsius => a.unit == Unit::Celsius,
+            Knob::Around(name, unit) => (name, *unit) == (&a.name, a.unit),
+            _ => false,
+        }
+    }
+    /// Its value where `at`, 0..1, lies between its edges.
+    pub fn value(&self, at: f64) -> f64 {
+        self.low + (self.high - self.low) * at
     }
     /// `eye.lux at 100`
     fn at(&self, d: &Design, high: bool) -> String {
@@ -81,6 +102,7 @@ impl Factor {
                 let s = &d.def(*part).stimuli[*stimulus];
                 format!("`{}.{}` at {}", d.parts[*part].path, s.name, format_si(value, s.default.unit))
             }
+            Knob::Around(name, unit) => format!("`{name}` around the board at {}", format_si(value, *unit)),
             Knob::Celsius => format!("the room at {}", format_si(value, Unit::Celsius)),
             Knob::Supply => format!("the supply at {} of its voltage", format_si(value, Unit::Percent)),
         }
@@ -114,12 +136,45 @@ pub fn factors(d: &Design) -> Vec<Factor> {
                 }
             }
         }
-        for (stimulus, s) in d.def(part).stimuli.iter().enumerate() {
-            // Without a word about the bench, only what no scenario changes may be anything.
-            let unsaid = || s.range.filter(|_| !is_given(s) && !acted.contains(&(part, s.name.as_str())));
-            let Some(range) = s.bench.or_else(unsaid) else { continue };
+        for (stimulus, s) in d.def(part).stimuli.iter().enumerate().filter(|(_, s)| s.ask.is_none()) {
+            let Some(range) = on_benches(s, acted.contains(&(part, s.name.as_str()))) else { continue };
             if range.min < range.max && range.min.is_finite() && range.max.is_finite() {
                 all.push(Factor::new(Knob::Stimulus { part, stimulus }, range.min, range.max));
+            }
+        }
+    }
+    let around = around(d).into_iter().filter(|a| a.unit != Unit::Celsius);
+    all.extend(around.map(|a| Factor::new(Knob::Around(a.name, a.unit), a.range.min, a.range.max)));
+    all
+}
+
+/// What a stimulus may be from one bench to another. Without a word about that, only what
+/// no scenario changes may be anything.
+fn on_benches(s: &StimulusDef, is_acted_on: bool) -> Option<Range> {
+    s.bench.or_else(|| s.range.filter(|_| !is_given(s) && !is_acted_on))
+}
+
+/// What somebody can measure beside the jig. All parts are in the same air.
+pub fn around(d: &Design) -> Vec<Around> {
+    let acted = acted_on(d);
+    let mut all: Vec<Around> = Vec::new();
+    for (part, _) in d.real_parts() {
+        for s in &d.def(part).stimuli {
+            let Some(ask) = &s.ask else { continue };
+            let is_warmth = s.default.unit == Unit::Celsius;
+            let room = is_warmth.then(|| Range::new(station::ROOM.0, station::ROOM.1));
+            let range = room.or_else(|| on_benches(s, acted.contains(&(part, s.name.as_str()))));
+            let Some(range) = range.filter(|r| r.min < r.max && r.min.is_finite() && r.max.is_finite()) else { continue };
+            match all.iter_mut().find(|a| if is_warmth { a.unit == Unit::Celsius } else { (&a.name, a.unit) == (&s.name, s.default.unit) })
+            {
+                Some(a) => {
+                    a.range = Range::new(a.range.min.min(range.min), a.range.max.max(range.max));
+                    a.ask.within = a.ask.within.max(ask.within);
+                }
+                None => {
+                    let usual = if is_warmth { Room::USUAL.celsius } else { s.default.value };
+                    all.push(Around { name: s.name.clone(), unit: s.default.unit, usual, range, ask: ask.clone() });
+                }
             }
         }
     }
@@ -232,6 +287,10 @@ pub fn board(d: &Design, factors: &[Factor], asleep: bool, at: impl Fn(usize) ->
                 let def = d.parts[*part].def;
                 d.defs[def].stimuli[*stimulus].default.value = value;
             }
+            Knob::Around(name, unit) => {
+                let own = d.defs.iter_mut().flat_map(|def| &mut def.stimuli);
+                own.filter(|s| (&s.name, s.default.unit) == (name, *unit) && s.ask.is_some()).for_each(|s| s.default.value = value);
+            }
             Knob::Celsius => room.celsius = value,
             Knob::Supply => room.supply = value,
         }
@@ -289,7 +348,11 @@ mod tests {
     #[test]
     fn what_there_is_on_a_test_bench() {
         let range = |d: &Design, name: &str| {
-            let named = |f: &&Factor| matches!(&f.knob, Knob::Stimulus { part, stimulus } if d.def(*part).stimuli[*stimulus].name == name);
+            let named = |f: &&Factor| match &f.knob {
+                Knob::Stimulus { part, stimulus } => d.def(*part).stimuli[*stimulus].name == name,
+                Knob::Around(own, _) => own == name,
+                _ => false,
+            };
             factors(d).iter().find(named).map(|f| (f.low, f.high))
         };
         let calm = device("");
@@ -303,6 +366,36 @@ mod tests {
         let note = taken_for_granted(&d).expect("nobody says anything about the bench");
         assert_eq!(note.code, "Q010");
         assert_eq!(note.message, "the limits of the test hold only where `env.humidity` is 45% and `env.noise` is 1");
+    }
+
+    /// Two sensors are in one and the same air; another thing by the same name is not that.
+    #[test]
+    fn one_air_for_all() {
+        let mut d = device("");
+        let (part, _) = d.real_parts().find(|(id, _)| d.def(*id).stimuli.iter().any(|s| s.ask.is_some())).unwrap();
+        let mut other = d.def(part).clone();
+        for s in other.stimuli.iter_mut().filter(|s| s.name == "humidity") {
+            s.bench = Some(Range::new(0.05, 0.5));
+        }
+        let mut third = other.clone();
+        third.stimuli.retain(|s| s.name == "humidity");
+        third.stimuli[0].default = Quantity::new(1.0, Unit::Gram);
+        for def in [other, third] {
+            let mut twin = d.parts[part].clone();
+            twin.def = d.defs.len();
+            d.defs.push(def);
+            d.parts.push(twin);
+        }
+        let all: Vec<(String, Unit, Range)> = around(&d).into_iter().map(|a| (a.name, a.unit, a.range)).collect();
+        let named = |name: &str, unit, low, high| (name.to_string(), unit, Range::new(low, high));
+        let grams = named("humidity", Unit::Gram, 0.05, 0.5);
+        assert_eq!(all, [named("temperature", Unit::Celsius, 15.0, 35.0), named("humidity", Unit::Percent, 0.05, 0.95), grams]);
+        let factors: Vec<Factor> = factors(&d).into_iter().filter(|f| matches!(f.knob, Knob::Around(..))).collect();
+        assert_eq!(factors.len(), 2);
+        let (wet, _) = board(&d, &factors, false, |f| if f == 0 { 1.0 } else { 0.0 });
+        let values: Vec<f64> =
+            wet.defs.iter().flat_map(|def| &def.stimuli).filter(|s| s.name == "humidity").map(|s| s.default.value).collect();
+        assert_eq!(values, [0.95, 0.95, 0.05]);
     }
 
     #[test]

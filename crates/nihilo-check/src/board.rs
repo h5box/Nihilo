@@ -245,6 +245,14 @@ fn fixed(f: &Facts, out: &mut Diags) {
         format!("{} takes x {}..{} mm, y {}..{} mm", f.path(id), r["x0"], r["x1"], r["y0"], r["y1"])
     };
     for (a, b, clash) in place::clashes(f.d, &placed) {
+        if let (None, place::Clash::Outline, Some(inside)) = (b, clash, place::short_of_edge(f.d, a)) {
+            let (name, wanted) = (f.path(a), f.d.board.rules.edge_mm);
+            let text =
+                format!("the pads of {name} end {inside} mm inside the edge it reaches over, and `edge` in `rules` wants {wanted} mm");
+            let help = format!("write `edge {inside}mm` or less in `rules`, or take a socket whose pads lie deeper");
+            out.push(f.about(Diag::error("C035", text), a).help(help).data(serde_json::json!({ "inside_mm": inside, "edge_mm": wanted })));
+            continue;
+        }
         let mut data = serde_json::Map::from_iter([(f.path(a).to_string(), room(a))]);
         let (d, there) = match b {
             Some(b) => {
@@ -282,7 +290,12 @@ fn heights(f: &Facts, out: &mut Diags) {
 
 fn size(f: &Facts, out: &mut Diags) {
     let Some(limit) = f.d.limits.size_mm.filter(|_| f.d.is_too_large()) else { return };
-    let (outer, what) = (f.d.size_mm(), if f.d.enclosure.is_some() { "enclosure" } else { "board with its parts" });
+    let what = match f.d.enclosure {
+        Some(_) if f.d.stands_out_mm() > 0.0 => "enclosure with what stands out of its lid",
+        Some(_) => "enclosure",
+        None => "board with its parts",
+    };
+    let outer = f.d.size_mm();
     // Rounded to a tenth, a little too much would look like enough.
     let show = |(x, y, z): (f64, f64, f64)| [x, y, z].map(|v| format!("{}", (v * 1000.0).round() / 1000.0)).join(" x ");
     let mut d = Diag::error("C032", format!("the {what} becomes {} mm, the limit is {} mm", show(outer), show(limit)));

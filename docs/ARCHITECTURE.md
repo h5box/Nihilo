@@ -138,7 +138,9 @@ they are conductances into the same node.
 - Digital and analog pins have protection that conducts beyond the supplies. What
   goes through it is recorded per pin.
 - A behavioural model is off, high-impedance and draws nothing until its supply
-  exceeds `supply_on`; it stops below `supply_off` and starts from zeroed state.
+  exceeds `supply_on`; it stops below `supply_off` and starts from zeroed state,
+  10 us later at the earliest. After less than 1 ms of life the pause is twice as long
+  as the last one, up to 1 ms.
 - At time 0 everything is discharged.
 
 [analog.md](../crates/nihilo-native/rt/analog.md) has the equations, how the
@@ -350,7 +352,8 @@ is `rot_deg` on F.Cu and `rot_deg + 180` on B.Cu.
 `nihilo_geom::place` says where a part may stand and how far a layout is from what the
 source wishes. The placer minimises that, `drc` and `check` report it.
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
-`nihilo_geom::surface` what lies on top: openings in the mask, paste, ink.
+`nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
+`nihilo_geom::plunger` how much room a plunger over a button needs in the case.
 
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again
@@ -562,6 +565,14 @@ of simulations:
    the error of a meter of the 3 1/2 digit class and a quarter of the spread, for what the
    models leave out, but never more than half the way to the reading of the nearest board with
    a fault.
+   A number that the firmware says and that follows the room gets a second range
+   (`plan/around.rs`, `TestPlan::compared`). What a person can measure beside the jig is what
+   packages mark with `ask`. A board with nominal values is tried at five values of each, which
+   gives the slope of the number and how far it leaves a straight line; what the slope explains is
+   taken out of the boards of the matrix, and the rest gets limits as above, plus `Ask::within`
+   times the slope. The number counts as following only if its slope moves it by more than what
+   is left. `test.py` shifts this range to the values it is told. `Coverage` does not count what
+   only this range finds, for the operator may have nothing to measure with.
 3. **Choice.** One board with each fault goes through the candidates. Steps are taken as they
    find most faults per second of the operator's time, and go again if the others find
    everything they do. A look at every display is always among them: nothing measures a picture,

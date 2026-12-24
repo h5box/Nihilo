@@ -30,7 +30,7 @@ sha256 = "4f077223952c0b8e149126aa7cdd2e49492f607427277703699fe7034759b552"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "3c1c699a81c418b3b143effa03a6719e8a46e76aa4c421236d9c54f6763e2278"
+sha256 = "259a6db320dd3452b2add6a57ce0cec3cb46b8cc9a7338900141184d4636d427"
 
 [packages.passive]
 version = "1.0.0"
@@ -46,7 +46,7 @@ sha256 = "7cd989a2787806a7b29b383c6061e52863c9b1e4e1765567ba7022620e52549b"
 
 [packages."sensor/sht40"]
 version = "1.0.0"
-sha256 = "ff64f7e43af5894dfd95c0ffb94935bb05ff1db7aafe1395bfc7779aa9044907"
+sha256 = "1defbcf86fab4eebf6395cdf79201d0c097021e4e4af170d27f60cf8e1f5bf1d"
 
 [packages."sounder/mlt8530"]
 version = "1.0.0"

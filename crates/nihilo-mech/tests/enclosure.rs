@@ -342,6 +342,21 @@ fn speed() {
     println!("solids after {solids:.0?}, files after {:.0?}, {} kB in all", start.elapsed(), bytes / 1000);
 }
 
+/// The limit for the size is held against what a caliper finds, button and all.
+#[test]
+fn the_size_is_that_of_the_closed_case() {
+    let d = sentinel();
+    let e = enclosure(&d, &scatter(&d, 1).unwrap()).unwrap().unwrap();
+    let ends: Vec<_> = [&e.base, &e.lid].into_iter().chain(&e.plungers).map(|s| s.bounds().unwrap()).collect();
+    let across = [0, 1, 2].map(|k| {
+        let (low, high) = ends.iter().fold((f64::MAX, f64::MIN), |(low, high), e| (low.min(e.0[k]), high.max(e.1[k])));
+        high - low
+    });
+    let (size, lid) = (d.size_mm(), d.outer_mm().unwrap());
+    assert!([size.0, size.1, size.2].iter().zip(across).all(|(said, found)| (said - found).abs() < 1e-6), "{size:?}, but {across:?}");
+    assert_eq!(size.2 - lid.2, 1.0, "a plunger stands out");
+}
+
 #[test]
 fn the_same_input_gives_the_same_bytes() {
     let d = sentinel();
@@ -395,6 +410,23 @@ fn two_plugs_do_not_get_in_each_others_way() {
         let r = enclosure(&d, &l);
         // The package gives a plug and its grip 13 mm.
         assert_eq!(r.is_ok(), pitch >= 13.0, "sockets {pitch:.2} mm apart: {:?}", r.err());
+    }
+}
+
+/// Lights in a row share a slot, which keeps a wall to the wide opening beside it.
+#[test]
+fn a_slot_for_lights_leaves_a_wall_to_a_button() {
+    for x in [22.3, 22.4, 22.5, 24.0] {
+        let board = format!(
+            "size 44mm x 32mm; corner 3mm; screws \"M2.5\" inset 3.5mm; place b at 14.75mm 7.25mm; \
+             place l0 at {x}mm 8mm; place l1 at {x}mm 6.5mm; place l2 at {x}mm 5mm"
+        );
+        let mut d = common::device("b: Button; l0: Led(red); l1: Led(red); l2: Led(red)", &board, "");
+        let def = d.parts[d.part_by_path("b").unwrap()].def;
+        d.defs[def].body.openings[0].size_mm = (12.0, 12.0);
+        let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+        let refused = enclosure(&d, &l).err().map(|e| e.render(&Default::default()));
+        assert_eq!(refused, None, "{x}");
     }
 }
 

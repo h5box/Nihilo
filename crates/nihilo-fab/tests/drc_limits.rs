@@ -827,9 +827,11 @@ fn parts_in_each_others_way() {
         (body.size_mm, body.offset_mm) = ((30.0 - x, 2.0, 1.0), ((x - 30.0) / 2.0, 6.0, z));
         b
     };
-    // The body of the left comb is 1 mm wide and high, and wants 0.3 mm of air.
+    // The body of the left comb is 1 mm wide and high, and wants 0.3 mm of air: above it,
+    // and beside it from what is not above it.
     let run = Some("run into each other above the board");
-    for (x, z, wrong) in [(5.0, 1.3, None), (5.0, 1.29, run), (10.51, 0.5, None), (10.49, 0.5, run)] {
+    for (x, z, wrong) in [(5.0, 1.3, None), (5.0, 1.29, run), (10.51, 1.1, None), (10.49, 1.1, run), (10.81, 0.5, None), (10.79, 0.5, run)]
+    {
         judge(&shelf(x, z), wrong);
     }
     // Nothing may be above a window.

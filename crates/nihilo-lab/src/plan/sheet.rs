@@ -7,6 +7,15 @@ use serde_json::{Value, json};
 /// Version of the format. The script refuses any other.
 const FORMAT: u32 = 1;
 
+/// How people write a unit, and how many of theirs one of ours is.
+pub fn to_people(unit: Unit) -> (&'static str, f64) {
+    match unit {
+        Unit::Celsius => ("°C", 1.0),
+        Unit::Percent => ("%", 100.0),
+        unit => (unit.symbol(), 1.0),
+    }
+}
+
 /// What goes into `test/plan.json`: the plan and everything about the board that
 /// a person at the jig asks for.
 pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage) -> Value {
@@ -18,12 +27,18 @@ pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage) -> Value {
         "ground": d.ground,
         "nets": d.nets.iter().map(|n| n.name.as_str()).collect::<Vec<_>>(),
         "marks": marks(d, l),
-        "tool": tool(d),
+        "tool": tool(d).map(|(command, _)| command),
         "serial_volts": serial_volts(d),
         "faults": faults(d, c),
     });
     if let (Value::Object(sheet), Value::Object(plan)) = (&mut sheet, json!(plan)) {
         sheet.extend(plan);
+    }
+    // As people write and read it.
+    for (shown, a) in sheet["around"].as_array_mut().into_iter().flatten().zip(&plan.around) {
+        let (symbol, scale) = to_people(a.unit);
+        shown["symbol"] = json!(symbol);
+        shown["scale"] = json!(scale);
     }
     sheet
 }
@@ -42,10 +57,11 @@ fn marks(d: &Design, l: &Layout) -> Vec<Value> {
     l.placements.iter().filter(seen).map(mark).collect()
 }
 
-/// Command that writes a file into the chip. The operator may set another one.
-pub fn tool(d: &Design) -> Option<&str> {
+/// Command that writes a file into the chip, and what it needs beside a computer. The
+/// operator may set another one.
+pub fn tool(d: &Design) -> Option<(&str, Option<&str>)> {
     match &d.def(d.mcu()?).behavior.as_ref()?.kind {
-        BehaviorKind::Mcu(m) => m.program.as_deref(),
+        BehaviorKind::Mcu(m) => Some((m.program.as_deref()?, m.programmer.as_deref())),
         BehaviorKind::Device => None,
     }
 }

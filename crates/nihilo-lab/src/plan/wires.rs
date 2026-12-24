@@ -1,16 +1,25 @@
 //! What the jig can be connected to on this board.
 
-use super::draft::{Feed, Wires};
+use super::bench::{Bench, Reading, Room, Stand};
+use super::draft::Wires;
 use super::probes;
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, RunOptions, Session, SessionOptions, build_with, run_scenario};
-use std::collections::BTreeSet;
 
 /// Enough for any board of this kind, A. Shows what a good one takes; the plan
 /// gets a limit that fits.
 const PLENTY: f64 = 3.0;
 
+/// A supply has its voltage from this share of it on: what is written in the source may
+/// leave out what a diode takes.
+const LIVE: f64 = 0.7;
+/// The same for one whose voltage is written nowhere, V.
+const LIVE_VOLTS: f64 = 1.0;
+/// So long a regulator or a firmware may take to switch it on, s.
+const SETTLES: f64 = 1.0;
+
+/// All connections but the supplies, for which see [`feed`].
 pub fn wires(d: &Design, l: &Layout, f: Option<&Firmware>, notes: &mut Vec<Diag>) -> Wires {
     let (wanted, closed) = probes::reachable(d, l);
     // Without ground there is no test, without power no firmware, and nothing says more
@@ -31,55 +40,77 @@ pub fn wires(d: &Design, l: &Layout, f: Option<&Firmware>, notes: &mut Vec<Diag>
         notes.push(Diag::warning("Q001", "no contact reaches ground: the jig can measure nothing and feed nothing").help(help));
         nets.clear();
     }
-    let feeds = feeds(d, &nets, notes);
     let serial = serial(d, &nets, notes);
     let program = f.and_then(|_| program(d, &nets, notes));
-    Wires { nets, feeds, limit: PLENTY, serial, program, first }
+    Wires { nets, feeds: Vec::new(), limit: PLENTY, serial, program, first }
 }
 
-/// Supplies that get what comes from outside through a resistor or a coil.
-fn filtered(d: &Design) -> BTreeSet<NetId> {
-    let outside = |net: NetId| d.pins_on(net).any(|(r, pin)| pin.kind == PinKind::PowerOut && d.def(r.part).is_virtual());
-    let power = |net: &NetId| d.nets[*net].kind == NetKind::Power;
-    let series = d.real_parts().filter(|(id, _)| matches!(d.def(*id).class, PartClass::Resistor | PartClass::Inductor));
-    let links: Vec<[NetId; 2]> = series
-        .filter_map(|(_, p)| <[NetId; 2]>::try_from(p.pins.iter().flatten().copied().filter(power).collect::<Vec<_>>()).ok())
-        .filter(|[a, b]| d.nets[*a].volts == d.nets[*b].volts)
-        .collect();
-    let mut fed: BTreeSet<NetId> = (0..d.nets.len()).filter(|n| power(n) && outside(*n)).collect();
-    loop {
-        let more: Vec<NetId> =
-            links.iter().flat_map(|[a, b]| [(a, b), (b, a)]).filter(|(a, b)| fed.contains(a) && !fed.contains(b)).map(|x| *x.1).collect();
-        if more.is_empty() {
-            break;
-        }
-        fed.extend(more);
-    }
-    fed.retain(|n| !outside(*n));
-    fed
-}
-
-/// Supplies that no part of the board makes, and their voltage.
-fn feeds(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Vec<Feed> {
-    let mut feeds = Vec::new();
-    let filtered = filtered(d);
-    for (net, n) in d.nets.iter().enumerate() {
-        let made = filtered.contains(&net) || d.pins_on(net).any(|(r, pin)| pin.kind == PinKind::PowerOut && !d.def(r.part).is_virtual());
-        if n.kind != NetKind::Power || made {
+/// Finds out what the jig has to feed. `good` is a board with nominal values.
+///
+/// What feeds the board in `harness` comes from the jig. Of any other supply nobody says
+/// where it comes from: it may lie behind a diode, or behind a switch. One that has its
+/// voltage by itself is the work of the board, and a jig that fed it would hide that a part
+/// of that is missing. One that stays without would leave all behind it untested.
+pub fn feed(d: &Design, good: &Stand, wires: &mut Wires, notes: &mut Vec<Diag>) -> Result<(), Diag> {
+    let source = |net: NetId, from_outside: bool| {
+        d.pins_on(net).any(|(r, pin)| pin.kind == PinKind::PowerOut && d.def(r.part).is_virtual() == from_outside)
+    };
+    let mut told = Vec::new();
+    let sources: Vec<NetId> = (0..d.nets.len()).filter(|n| *n != d.ground && source(*n, true) && !source(*n, false)).collect();
+    let supplies = (0..d.nets.len()).filter(|n| d.nets[*n].kind == NetKind::Power && !source(*n, false));
+    let (fed, others): (Vec<NetId>, Vec<NetId>) = supplies.partition(|n| sources.contains(n));
+    for net in fed.into_iter().chain(others) {
+        let n = &d.nets[net];
+        if !sources.contains(&net) && !wires.feeds.is_empty() && lives(d, good, wires, net)? {
             continue;
         }
-        let reached = nets.contains(&net);
-        match n.volts {
-            Some(volts) if reached => feeds.push((net, volts)),
-            _ => {
-                let why = if reached { "the source gives it no voltage" } else { "no contact reaches it" };
-                let text = format!("the jig cannot feed {}: {why}. The board is only measured while it is off", n.name);
-                notes.push(Diag::warning("Q002", text).help("without power neither the regulator nor the firmware is tested"));
-                return Vec::new();
-            }
+        let reached = wires.nets.contains(&net);
+        let Some(volts) = n.volts.filter(|_| reached) else {
+            let why = if reached { "the source gives it no voltage" } else { "no contact reaches it" };
+            let text = format!("the jig cannot feed {}: {why}. The board is only measured while it is off", n.name);
+            notes.push(Diag::warning("Q002", text).help("without power neither the regulator nor the firmware is tested"));
+            wires.feeds.clear();
+            return Ok(());
+        };
+        if !sources.contains(&net) && !sources.is_empty() {
+            let names = |all: &[NetId]| all.iter().map(|n| d.nets[*n].name.as_str()).collect::<Vec<_>>().join(" and ");
+            let on: Vec<NetId> = wires.feeds.iter().map(|f| f.0).collect();
+            let unnamed: Vec<NetId> = sources.iter().copied().filter(|n| d.nets[*n].kind != NetKind::Power).collect();
+            let why = if on.is_empty() {
+                format!("the source gives {} no voltage", names(&unnamed))
+            } else {
+                format!("{} has no voltage while {} {} on", n.name, names(&on), if on.len() == 1 { "is" } else { "are" })
+            };
+            let text = format!("the jig feeds {} itself: {why}. What it gets its voltage through is not tested under power", n.name);
+            told.push(Diag::note("Q002", text));
+        }
+        wires.feeds.push((net, volts));
+    }
+    notes.extend(told);
+    Ok(())
+}
+
+/// Whether a supply has its voltage as soon as the jig feeds the others, or once the
+/// firmware runs.
+fn lives(d: &Design, good: &Stand, wires: &Wires, net: NetId) -> Result<bool, Diag> {
+    let mut b = Bench::new(good, &good.design, Room::USUAL)?;
+    for (net, volts) in &wires.feeds {
+        if b.step(&TestAction::Power { net: *net, volts: *volts, limit_amps: wires.limit }) != Reading::Done {
+            return Ok(false);
         }
     }
-    feeds
+    let enough = |b: &mut Bench| -> Result<bool, Diag> {
+        b.idle(SETTLES);
+        Ok(d.nets[net].volts.map_or(LIVE_VOLTS, |v| v * LIVE) <= b.volts(net)?)
+    };
+    if enough(&mut b)? {
+        return Ok(true);
+    }
+    let flash = |net| TestAction::Flash { net, image: String::new(), sha256: String::new() };
+    match wires.program {
+        Some(pin) if b.step(&flash(pin)) == Reading::Done => enough(&mut b),
+        _ => Ok(false),
+    }
 }
 
 /// How many texts the scenarios expect from a terminal, and how many they send to it.

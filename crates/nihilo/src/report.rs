@@ -1,7 +1,7 @@
 //! All results of `fab` in words.
 
 use crate::fab::Results;
-use crate::redteam::word;
+use crate::redteam::{judged, word};
 use nihilo_ir::*;
 use std::fmt::Write as _;
 
@@ -18,6 +18,9 @@ pub fn short(d: &Design, r: &Results) -> String {
     let checks = r.runs.iter().map(|r| r.checks.len()).sum::<usize>();
     let _ = writeln!(s, "{} {}: {} scenarios passed, {checks} promises kept", d.name, d.version, r.runs.len());
     let _ = writeln!(s, "attacks   {} survived", r.attacks.attacks.len());
+    judged(&r.attacks).lines().for_each(|l| {
+        let _ = writeln!(s, "          {l}");
+    });
     if let Some(t) = &r.physics.thermal {
         let hottest = r.physics.thermal.iter().flat_map(|t| &t.parts).max_by(|a, b| a.junction_c.total_cmp(&b.junction_c));
         if let Some(h) = hottest {
@@ -37,7 +40,7 @@ pub fn short(d: &Design, r: &Results) -> String {
 pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
     let mut s = String::new();
     if let Some((x, y, z)) = d.outer_mm() {
-        let _ = write!(s, "outside   {x:.1} x {y:.1} x {z:.1} mm");
+        let _ = write!(s, "outside   {x:.1} x {y:.1} x {z:.1} mm{}", standing_out(d));
         if let Some(p) = d.tallest() {
             let _ = write!(s, ", no lower because of {}", d.parts[p].path);
         }
@@ -57,6 +60,14 @@ pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
     let worth_a_word = items.filter(|(_, usd)| *usd >= 0.01).map(|(what, usd)| format!("{what} {usd:.2}"));
     let _ = writeln!(s, "          {}", worth_a_word.collect::<Vec<_>>().join(", "));
     s
+}
+
+/// What is not in the size of the enclosure.
+fn standing_out(d: &Design) -> String {
+    match d.stands_out_mm() {
+        0.0 => String::new(),
+        mm => format!(", and {mm:.1} mm stand out of the lid"),
+    }
 }
 
 /// Who looks from the side at a light at the bottom of a hole does not see it. About the
@@ -124,7 +135,13 @@ fn scenarios(r: &Results, s: &mut String) {
 }
 
 fn attacks(r: &Results, s: &mut String) {
-    s.push_str("\n## Attacks\n\n| kind | attacks | worst result | tolerated |\n|---|---|---|---|\n");
+    s.push_str("\n## Attacks\n\n");
+    let judged = judged(&r.attacks);
+    if !judged.is_empty() {
+        let lines: Vec<&str> = judged.lines().map(str::trim).collect();
+        let _ = writeln!(s, "The attacks were {}.\n", lines.join("; "));
+    }
+    s.push_str("| kind | attacks | worst result | tolerated |\n|---|---|---|---|\n");
     let mut kinds: Vec<&str> = r.attacks.attacks.iter().map(|a| a.category.as_str()).collect();
     kinds.sort_unstable();
     kinds.dedup();
@@ -150,7 +167,7 @@ fn board(d: &Design, r: &Results, s: &mut String) {
         l.vias.len()
     );
     if let Some((x, y, z)) = d.outer_mm() {
-        let _ = writeln!(s, "\nEnclosure: {x:.1} x {y:.1} x {z:.1} mm outside.");
+        let _ = writeln!(s, "\nEnclosure: {x:.1} x {y:.1} x {z:.1} mm outside{}.", standing_out(d));
     }
 }
 
@@ -345,7 +362,13 @@ mod tests {
                 as_of: Some("2026-12-23".into()),
                 ..CostReport::default()
             },
-            attacks: RedteamReport { attacks: vec![attack], seconds: 5.0, host_seconds: 1.0 },
+            attacks: RedteamReport {
+                attacks: vec![attack],
+                seconds: 5.0,
+                host_seconds: 1.0,
+                judged_by: Some("start".into()),
+                passed_over: Vec::new(),
+            },
             plan: TestPlan::default(),
             coverage: Coverage {
                 faults: vec![

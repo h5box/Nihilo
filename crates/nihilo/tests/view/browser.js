@@ -251,7 +251,7 @@ checks.tables = async (browser) => {
       faults: all("#test .found li", (li) => ["label", "value"].map((c) => text(li.querySelector(`.${c}`)))),
       missed: all("#test .missed li"),
       gaps: all("#gaps li", (li) => {
-        const many = /(\d+|one) (?=(parts?|slots?|possible|situations?)\b)/i.exec(text(li.querySelector("p")));
+        const many = /(\d+|one) (?=(parts?|pieces?|slots?|possible|situations?)\b)/i.exec(text(li.querySelector("p")));
         return [text(li.querySelector("strong")), many?.[1].toLowerCase() ?? ""];
       }),
     };
@@ -445,7 +445,7 @@ checks.places = async (browser) => {
   if (boxes.mode !== "closed" || boxes.pose.lift.some((v) => Math.abs(v) > 0.2)) wrong("the device is not closed at first");
   const [, lid, base] = boxes.groups;
   if (!near(lid.low[2], base.high[2], 0.02)) wrong("a gap between base and lid:", base.high[2], lid.low[2]);
-  // Buttons stand out of the lid and do not count.
+  // Buttons stand out of the lid, so its height is not that of the device.
   const { mm } = data.facts.size;
   for (const k of [0, 1]) if (!near(lid.high[k] - lid.low[k], mm[k], 0.02)) wrong("the lid is", lid.high[k] - lid.low[k], "wide, not", mm[k]);
   for (const b of bodies) {

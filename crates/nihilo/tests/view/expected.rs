@@ -224,9 +224,9 @@ fn tiles(s: &Show) -> Value {
             celsius(tightest.limit_c.unwrap())
         ));
     }
-    // The size of what is printed, not of what was asked for.
+    // The size of what is printed, not of what was asked for, with the plungers in their holes.
     let e = s.enclosure.as_ref().unwrap();
-    let boxes = [e.base.bounds().unwrap(), e.lid.bounds().unwrap()];
+    let boxes: Vec<_> = [&e.base, &e.lid].into_iter().chain(&e.plungers).map(|s| s.bounds().unwrap()).collect();
     let long = |k: usize| boxes.iter().map(|b| b.1[k]).fold(f64::MIN, f64::max) - boxes.iter().map(|b| b.0[k]).fold(f64::MAX, f64::min);
     let mm = |v: [f64; 3]| format!("{} mm", v.map(|v| decimal(v, 1, 0)).join(" × "));
     let (x, y, z) = d.limits.size_mm.unwrap();
@@ -432,7 +432,12 @@ fn missed(d: &Design, c: &Coverage) -> Vec<String> {
 /// Titles, and how many of what the sentence below speaks of.
 fn gaps(s: &Show) -> Vec<(&'static str, String)> {
     let d = &s.design;
-    let placed = d.real_parts().filter(|(id, p)| d.def(*id).class != PartClass::TestPoint && !OWN.contains(&p.refdes.as_str()));
+    // Resistors and the like lie right either way round, and some numbers have been seen right.
+    let either_way = [PartClass::Resistor, PartClass::Capacitor, PartClass::Inductor, PartClass::Fuse, PartClass::TestPoint];
+    let unseen = d.real_parts().filter(|(id, p)| {
+        let turned = !either_way.contains(&d.def(*id).class) || d.footprint(*id).pin1_mark.is_some();
+        turned && p.source.cpl.unwrap_or_default().proof == CplProof::Compared && !OWN.contains(&p.refdes.as_str())
+    });
     // The slots of the socket are 0.6 mm wide, where pages of the factory disagree.
     let slots =
         d.real_parts().flat_map(|(id, _)| &d.footprint(id).pads).filter(|p| p.drill.is_some_and(|(w, h)| w != h && w.min(h) == 0.6));
@@ -443,9 +448,9 @@ fn gaps(s: &Show) -> Vec<(&'static str, String)> {
         always("Nothing has been built yet"),
         counted("Situations nobody described", s.runs.len()),
         always("Real parts"),
-        counted("How the machine turns the parts", placed.count()),
+        counted("How the machine turns the parts", unseen.count()),
         counted("Narrow slots", slots.count()),
-        counted("What you solder yourself", OWN.len()),
+        counted("What you put on yourself", OWN.len()),
         counted("Mistakes the factory test misses", missed),
         always("Other mistakes in assembly"),
         always("Real temperatures"),

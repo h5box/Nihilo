@@ -97,6 +97,26 @@ fn advice_for_what_others_heat() {
     assert!(help("usb.cout").starts_with("it is heated by its surroundings"), "{}", help("usb.cout"));
 }
 
+/// `85 C hot, its limit is 85 C` leaves everybody to guess.
+#[test]
+fn a_limit_missed_by_little() {
+    let mut s = Sample::new();
+    let ldo = part(&s.d, "usb.ldo");
+    s.watts[ldo] = 0.5;
+    let hot = s.report().thermal.unwrap().parts.iter().find(|p| p.part == ldo).unwrap().junction_c;
+    let id = s.d.parts[ldo].def;
+    for (limit, digits) in [(hot - 0.04, 2), (hot - 0.4, 1), (hot - 3.0, 0)] {
+        s.d.defs[id].ratings.junction_c = Some(Range::new(-40.0, limit));
+        let found = findings(&s.d, &s.report()).0;
+        let text = &found.iter().find(|f| f.code == "P001" && f.subject == ["usb.ldo"]).unwrap().message;
+        let ends = text.split(" gets ").nth(1).unwrap();
+        let numbers: Vec<&str> =
+            [ends.split(" C").next(), text.rsplit(" is ").next().map(|t| t.trim_end_matches(" C"))].into_iter().flatten().collect();
+        assert_ne!(numbers[0], numbers[1], "{text}");
+        assert!(numbers.iter().all(|n| n.split('.').nth(1).map_or(0, str::len) <= digits), "{text}");
+    }
+}
+
 /// What the case is printed from matters in a warm room.
 #[test]
 fn a_case_that_goes_soft() {

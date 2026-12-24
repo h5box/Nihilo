@@ -275,9 +275,9 @@ input. The numbers are as good as the simulation they come from.
 A signal switches between two levels `A` volts apart, `n` times a second (up or down), with
 edges that take `t` from one level to the other. `A` is the difference of the extremes in the
 runs; `t` is 2.5 times the shorter one of the slowest rise and the slowest fall (they are timed
-from 30 to 70 %), at least 2.5 ns, 5 ns if none was timed; `n` is counted. I2C counts with twice
-its clock, serial lines with at least 10 000 per second, because they send in bursts, and so do
-nets behind their resistors. The envelope of the spectrum, as a receiver 120 kHz wide shows it
+from 30 to 70 %), at least 2.5 ns. If none was timed it is 5 ns, and longer where the driver has to
+charge a capacitor. `n` is counted. I2C counts with twice its clock, serial lines with at least
+10 000 per second, because they send in bursts, and so do nets behind their resistors. The envelope of the spectrum, as a receiver 120 kHz wide shows it
 (effective value):
 
     U(f) = A max(n, 120 kHz) / (sqrt(2) pi f) min(1, 1/(pi f t)) w(n)

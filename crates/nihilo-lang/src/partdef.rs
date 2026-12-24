@@ -78,6 +78,13 @@ pub enum Expr {
     Name(String),
 }
 
+/// Whether somebody asks for a part by a number in this unit: for a resistor by its ohms and
+/// for a terminal by its speed, but for no sensor by the share of light that its window lets in.
+fn tells_parts_apart(unit: Unit) -> bool {
+    use Unit::*;
+    matches!(unit, Ohm | Farad | Henry | Volt | Ampere | Watt | Hertz | Baud)
+}
+
 /// A template with its arguments filled in.
 #[derive(Clone, Debug)]
 pub struct Resolved {
@@ -299,7 +306,24 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
                     return Err(lacks("words that say what it means"));
                 }
                 let brief = a.string("a description")?.into();
-                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, brief });
+                let ask = if a.eat("ask") {
+                    let what = a.string("what to measure, in English")?.to_string();
+                    let what_zh = a.string("the same in Chinese")?.to_string();
+                    let Some(arg) = a.peek().filter(|_| a.eat("within")) else {
+                        let text = "`ask` does not say how far off the answer may be";
+                        return Err(Diag::error("E021", text)
+                            .at(&n.head.span)
+                            .help("for example `ask \"light on the bench\" \"台面照度\" within 50`"));
+                    };
+                    let within = a.next("how far off the answer may be").and_then(|x| crate::read::quantity(x, default.unit))?;
+                    if within < 0.0 {
+                        return Err(wrong(arg, "no less than 0"));
+                    }
+                    Some(Ask { what, what_zh, within })
+                } else {
+                    None
+                };
+                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, brief, ask });
             }
             "model" => {
                 for s in n.block.iter().flatten() {
@@ -1124,6 +1148,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         include: String::new(),
         cflags: Vec::new(),
         program: None,
+        programmer: None,
     };
     const WORDS: &[&str] = &["isa", "flash", "ram", "startup", "linker-script", "include", "cflags", "program"];
     let block = n.block.as_deref().unwrap_or(&[]);
@@ -1175,6 +1200,9 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 let arg = a.next("a command")?;
                 let command = arg.str().filter(|c| c.split_whitespace().any(|word| word.contains("{image}")));
                 m.program = Some(command.ok_or_else(|| wrong(arg, "a command in quotes with `{image}` in it"))?.into());
+                if a.peek().is_some() {
+                    m.programmer = Some(a.string("the programmer that this command needs, in quotes")?.into());
+                }
             }
             _ => return Ok(false),
         }
@@ -1498,7 +1526,7 @@ impl PartTemplate {
         let elements = self.elements(&env, at)?;
         let num = |v: &ParamValue| if let ParamValue::Num(q) = v { Some(*q) } else { None };
         Ok(Resolved {
-            value: self.params.first().and_then(|p| env.get(&p.name)).and_then(num),
+            value: self.params.first().and_then(|p| env.get(&p.name)).and_then(num).filter(|q| tells_parts_apart(q.unit)),
             params: env.iter().filter_map(|(k, v)| Some((k.clone(), num(v)?))).collect(),
             options: env
                 .iter()
@@ -1750,6 +1778,16 @@ mod tests {
         assert_eq!(t.resolve(&args("4.7k"), &at(), &BTreeMap::new()).unwrap().source.price_usd.len(), 2);
     }
 
+    /// Whoever orders a sensor gives its number, not the share of light its window lets in.
+    #[test]
+    fn what_a_part_is_asked_for_by() {
+        let source = RES.replace("param value resistance", "param value ratio 33%").replace("catalog \"c.csv\"", "");
+        let (t, d) = template(&source.replace("model { resistor r A B ohms value }", ""), &[]);
+        assert!(d.0.is_empty(), "{:#?}", d.0);
+        let r = t.resolve(&args(""), &at(), &BTreeMap::new()).unwrap();
+        assert_eq!((r.value, r.params["value"].to_string()), (None, "33%".into()));
+    }
+
     #[test]
     fn a_catalog_says_nothing_that_nobody_understands() {
         for (from, to, told) in [
@@ -1804,6 +1842,17 @@ mod tests {
         assert_eq!(read(r#"lux 0 0..1 "light on it""#).unwrap().bench, None);
         for lacking in ["lux 0", "lux 0 0..1", "lux 0 bench", r#"lux 0 "light on it""#] {
             assert_eq!(read(lacking).unwrap_err().code, "E022", "{lacking}");
+        }
+        let asked = read(r#"lux 0 0..65535 "light on it" ask "light on the bench" "台面照度" within 50"#).unwrap().ask.unwrap();
+        assert_eq!((&asked.what[..], &asked.what_zh[..], asked.within), ("light on the bench", "台面照度", 50.0));
+        for wrong in [
+            r#"ask "light""#,
+            r#"ask "light" "光""#,
+            r#"ask "light" "光" within"#,
+            r#"ask "light" "光" within 1V"#,
+            r#"ask "light" "光" within -1"#,
+        ] {
+            assert_eq!(read(&format!("lux 0 0..65535 \"light on it\" {wrong}")).unwrap_err().code, "E021", "{wrong}");
         }
         for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");

@@ -19,7 +19,7 @@
 需要 Rust 1.89 以上，以及 18 以上的 clang 和 lld（固件和仿真程序都用它们编译）；在 Ubuntu 24.04 上是 `sudo apt install clang lld`。目前只在 Linux（x86-64）上试过，Windows 上编译不了。
 
 ```bash
-cargo install --path crates/nihilo
+cargo install --locked --path crates/nihilo
 ```
 
 编译要几分钟，之后 `nihilo` 就是一个单独的程序，元件库和文档都在里面。
@@ -52,7 +52,7 @@ nihilo sim
 boot         passed   2.5 s simulated, 39 times real time
   ok    expect volts V3V3 3.2V..3.4V from 400ms  3.301V
   ok    expect term "monitor 0.1.0" by 1s        at 169.981ms
-  ok    expect term "T=23.0" by 2s               at 259.11ms
+  ok    expect term "T=23.0" by 2s               at 259.111ms
   ok    expect lit oled 200..                    1066 pixels
   ok    expect term never "ERR"                  not received
   ok    expect frequency tone ..1Hz              0Hz
@@ -72,9 +72,10 @@ nihilo fab
 ...
 monitor 0.1.0: 7 scenarios passed, 22 promises kept
 attacks   286 survived
-heat      usb.ldo at 63 C inside, with 50 C around the device
-test      finds 63 % of 214 assembly mistakes
-outside   54.8 x 42.8 x 14.9 mm, no lower because of oled; link stands 0.3 mm out of its window; oled lies 3.2 mm deep in its window; dled lies 7.6 mm deep in a hole of 2 mm: out of sight from 7 degrees aside
+          judged by scenario `boot`, unless a finding names another
+heat      usb.ldo at 62 C inside, with 50 C around the device
+test      finds 64 % of 222 assembly mistakes
+outside   54.8 x 42.8 x 14.9 mm, and 1.0 mm stand out of the lid, no lower because of oled; link stands 0.3 mm out of its window; oled lies 3.2 mm deep in its window; dled lies 7.6 mm deep in a hole of 2 mm: out of sight from 7 degrees aside
 cost      5.73 USD per device at 100 pieces, shipping and taxes not included
           parts 3.70, bare boards 0.33, set-up and stencil 0.34, feeders 0.34, surface joints 0.48, joints by hand 0.17, printed plastic 0.35, screws 0.03
 

@@ -116,6 +116,11 @@ first hundred. The coverage counts single faults: a part missing or turned, an o
 bridge between neighbours. It does not count parts of a wrong value, damaged ones, or a poor
 joint that still conducts.
 
+What a sensor says is held against what somebody measures beside the jig. How far the two may
+be apart, 2 C and 8 % of humidity for the SHT40, is an assumption about cheap instruments and the
+air there. A board that has been on for a while warms its own sensor, and the simulation leaves
+that out: see on the first boards by how much.
+
 ## Board and order
 
 - No file has ever been uploaded to a factory. Programs of others (gerbv, gerbonara, KiCad)
@@ -167,8 +172,9 @@ joint that still conducts.
 
 ## The page for people
 
-- It is in English and Chinese. Diagnostics, descriptions of parts and the texts of the source
-  stay in the language in which they were written.
+- It is in English and Chinese, and so is `test.py`, which leads through the test of finished
+  boards. Diagnostics, descriptions of parts and the texts of the source stay in the language in
+  which they were written. The sheets for the order and the jig are in English only.
 - It has been opened in Chromium only, in windows as small as a phone's too. No one has tried
   Firefox, Safari or a real phone.
 - The light of a lamp is estimated from its voltage at that moment. The current out of the supply

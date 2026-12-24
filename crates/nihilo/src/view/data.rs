@@ -575,7 +575,7 @@ pub enum Gap<'a> {
     },
     /// Parts are models made from their data sheets.
     Models,
-    /// Angles for the assembler, which only its preview confirms.
+    /// Angles for the assembler that nobody has seen right in its preview.
     Angles {
         count: usize,
     },
@@ -584,7 +584,7 @@ pub enum Gap<'a> {
     Prices {
         as_of: Option<&'a str>,
     },
-    /// Pieces that whoever orders buys and solders.
+    /// Pieces that whoever orders buys and puts on.
     Hand {
         count: u32,
     },
@@ -618,8 +618,11 @@ fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec
     }
     out.push(Gap::Models);
     let own = own(d);
-    let placed = d.real_parts().filter(|(id, p)| !own.contains_key(&p.refdes) && d.def(*id).class != PartClass::TestPoint);
-    match placed.count() {
+    let unseen = d.real_parts().filter(|(id, p)| {
+        let guessed = p.source.cpl.is_none_or(|c| c.proof == CplProof::Compared);
+        guessed && d.has_direction(*id) && !own.contains_key(&p.refdes) && d.def(*id).class != PartClass::TestPoint
+    });
+    match unseen.count() {
         0 => {}
         count => out.push(Gap::Angles { count }),
     }

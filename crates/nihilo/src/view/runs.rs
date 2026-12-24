@@ -285,7 +285,7 @@ fn lights(d: &Design, n: &NodeReport) -> Vec<Glow> {
     for (part, _) in d.real_parts().filter(|(id, _)| d.def(*id).class == PartClass::Led) {
         let mut seen: Vec<(f64, String)> = (n.frames.iter())
             .filter(|f| f.part == part && !picture::is_picture(f))
-            .filter_map(|f| Some((f.at, picture::colour(f)?)))
+            .filter_map(|f| Some((f.at, on_screen(picture::light(f)?.0.map(|v| f64::from(v) / 255.0)))))
             .collect();
         seen.sort_by(|a, b| a.0.total_cmp(&b.0));
         let derived = seen.is_empty();
@@ -299,6 +299,19 @@ fn lights(d: &Design, n: &NodeReport) -> Vec<Glow> {
         }
     }
     out
+}
+
+/// What a screen has to show for shares of red, green and blue light: its numbers are steps
+/// that look alike, not shares. A lamp with 14 of 255 is dim, a dot with 14 of 255 is black.
+fn on_screen(light: [f64; 3]) -> String {
+    let step = |v: f64| if v <= 0.0031308 { 12.92 * v } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
+    Rgb(light.map(|v| (255.0 * step(v)).round() as u8)).to_string()
+}
+
+/// The share of light that a number of a screen stands for.
+fn light_of(number: u8) -> f64 {
+    let v = f64::from(number) / 255.0;
+    if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
 }
 
 /// Across every diode that shines visibly while current flows.
@@ -319,7 +332,7 @@ fn shine(d: &Design, part: PartId, waves: &[Wave]) -> Option<Vec<(f64, String)>>
     // Pulses shine as long as the truth, but only whole ones.
     let step = [&plus, &minus].iter().filter_map(|w| w.pulses.as_ref()).map(|p| p.step).fold(0.0, f64::max);
     let blur = if step > 0.0 { (BLUR_SECONDS / step).ceil() * step } else { BLUR_SECONDS };
-    let colour = |share: f64| Rgb(light_colour(&d.parts[part]).0.map(|v| (f64::from(v) * share).round() as u8)).to_string();
+    let colour = |share: f64| on_screen(light_colour(&d.parts[part]).0.map(|v| light_of(v) * share));
     let seen = edges(&across, LIT);
     let starts_lit = seen.first().map_or(across[0].1 >= LIT.high, |e| !e.rising);
     let mut out = vec![(0.0, colour(f64::from(u8::from(starts_lit))))];
@@ -522,4 +535,18 @@ pub fn signals(s: &Scene) -> Signals {
     };
     let eyes = wires.iter().filter_map(eye).collect();
     Signals { eyes, wires: wires.iter().map(|w| WireText { net: w.net, role: w.role, name: w.name.to_string() }).collect() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_dim_lamp_is_no_black_dot() {
+        let of = |v: u8| on_screen([f64::from(v) / 255.0; 3]);
+        assert_eq!([of(0), of(14), of(128), of(255)], ["#000000", "#424242", "#bcbcbc", "#ffffff"]);
+        for number in 0..=255 {
+            assert_eq!(on_screen([light_of(number); 3]), Rgb([number; 3]).to_string());
+        }
+    }
 }

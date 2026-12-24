@@ -17,6 +17,7 @@
  *   slice=<seed>  advances in pieces of random length
  *   move=<seed>   goes on at another address now and then, the old block erased
  *   ask=<seed>    asks questions now and then that nobody wants to know
+ *   soil=<seed>   leaves bytes of chance where the next call has its variables
  *   time          tells how many seconds it takes, rounds of the loop, events,
  *                 calls of a solver and work
  */
@@ -251,6 +252,13 @@ static void move(void) {
     circuit = other;
 }
 
+static void soil(uint64_t *seed) {
+    volatile uint64_t stack[2048];
+    uint64_t dirt = draw_random(seed);
+    for (size_t i = 0; i < sizeof stack / sizeof *stack; i++)
+        stack[i] = dirt;
+}
+
 static int any(uint64_t *seed, int count) {
     return count ? (int)(draw_random(seed) % (uint64_t)count) : 0;
 }
@@ -268,7 +276,7 @@ static void ask(uint64_t *seed, nh_time t) {
 int main(int argc, char **argv) {
     /* Seconds. No run takes that long, unless it hangs. */
     setrlimit(RLIMIT_CPU, &(struct rlimit){10, 20});
-    uint64_t slice = 0, moves = 0, asks = 0;
+    uint64_t slice = 0, moves = 0, asks = 0, soils = 0;
     nh_fidelity fidelity = NH_EXACT;
     bool timed = false;
     for (int i = 1; i < argc; i++) {
@@ -278,6 +286,7 @@ int main(int argc, char **argv) {
         sscanf(argv[i], "slice=%lu", &slice);
         sscanf(argv[i], "move=%lu", &moves);
         sscanf(argv[i], "ask=%lu", &asks);
+        sscanf(argv[i], "soil=%lu", &soils);
     }
     read_script(read_all(stdin));
     circuit = malloc(nh_circuit_size());
@@ -288,6 +297,8 @@ int main(int argc, char **argv) {
     nh_time now = 0;
     uint64_t rounds = 0, events = 0;
     for (size_t i = 0;; rounds++) {
+        if (soils)
+            soil(&soils);
         nh_time next = nh_circuit_next(circuit);
         if (nh_circuit_error(circuit)) {
             printf("error %s\n", nh_circuit_error(circuit));

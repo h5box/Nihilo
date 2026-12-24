@@ -62,13 +62,9 @@ impl Case<'_> {
     /// grips, so these must not share any room.
     fn check_neighbours(&mut self, ways: &[Way]) {
         for (k, b) in ways.iter().enumerate() {
-            let shared = |p: (f64, f64), q: (f64, f64)| p.1.min(q.1) - p.0.max(q.0);
-            let meets = |a: &&Way| a.part != b.part && a.side == b.side && shared(a.z, b.z) > 1e-9 && shared(a.along, b.along) > 1e-9;
-            for a in ways[..k].iter().filter(meets) {
+            for a in ways[..k].iter().filter(|a| a.shared(b) > 0.0) {
                 let [first, second] = [a, b].map(|w| self.d.parts[w.part].path.clone());
-                let middle = |w: &Way| (w.along.0 + w.along.1) / 2.0;
-                let needed = (a.along.1 - a.along.0 + b.along.1 - b.along.0) / 2.0;
-                let by = tenth(needed - (middle(a) - middle(b)).abs());
+                let by = tenth(a.shared(b));
                 let message = format!("the plugs of {first} and {second} do not fit side by side");
                 self.refuse(Some(b.part), message, format!("move {second} {by} mm away from {first} along the edge"));
             }

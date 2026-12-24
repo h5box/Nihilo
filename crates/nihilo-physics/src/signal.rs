@@ -6,7 +6,8 @@ use nihilo_ir::*;
 /// Simulated edges are timed from 30 to 70 % of the swing; the whole of a straight
 /// one takes this many times as long.
 const WHOLE_EDGE: f64 = 2.5;
-/// The usual edge of an output at 3.3 V, for signals of which none was timed.
+/// The usual edge of an output at 3.3 V, for signals of which none was timed. It takes
+/// longer where a capacitor has to be charged.
 const USUAL_EDGE: f64 = 5e-9;
 /// Simulated outputs are mere resistances, and contacts close at once. The
 /// transistors of real outputs need at least this long, contacts are not much faster.
@@ -130,16 +131,15 @@ pub(crate) struct Signal {
 /// transistor.
 pub(crate) fn signals(d: &Design, runs: &[SimReport]) -> Vec<Signal> {
     let links = links(d);
-    let bursts = bursts(d, &links);
-    let mut found: Vec<Option<Signal>> = (0..d.nets.len()).map(|net| counted(d, runs, net, bursts[net])).collect();
+    let (bursts, ohms) = (bursts(d, &links), source_ohms(d));
+    let untimed = |net: NetId| USUAL_EDGE.hypot(lag(d, net, if ohms[net].is_finite() { ohms[net] } else { USUAL_OHMS }));
+    let mut found: Vec<Option<Signal>> = (0..d.nets.len()).map(|net| counted(d, runs, net, bursts[net], untimed(net))).collect();
     for _ in 0..d.nets.len() {
         let known = found.clone();
         for l in links.iter().filter(|l| known[l.to].is_none()) {
             let (volts, amps) = strongest(d, runs, l.to);
             if let Some(from) = known[l.from].filter(|_| volts > 0.0) {
-                // From 10 to 90 % through a resistor into a capacitor.
-                let lag = 2.2 * l.ohms * farads(d, l.to);
-                found[l.to] = Some(Signal { net: l.to, volts, amps, edges: from.edges, ramp: from.ramp.hypot(lag) });
+                found[l.to] = Some(Signal { net: l.to, volts, amps, edges: from.edges, ramp: from.ramp.hypot(lag(d, l.to, l.ohms)) });
             }
         }
         if found == known {
@@ -147,6 +147,11 @@ pub(crate) fn signals(d: &Design, runs: &[SimReport]) -> Vec<Signal> {
         }
     }
     found.into_iter().flatten().collect()
+}
+
+/// From 10 to 90 % of an edge that comes to a net through a resistor.
+fn lag(d: &Design, net: NetId, ohms: f64) -> f64 {
+    2.2 * ohms * farads(d, net)
 }
 
 /// Edges per second on every net while the serial line or bus behind it is busy, 0
@@ -168,7 +173,7 @@ fn bursts(d: &Design, links: &[Link]) -> Vec<f64> {
     out
 }
 
-fn counted(d: &Design, runs: &[SimReport], net: NetId, burst: f64) -> Option<Signal> {
+fn counted(d: &Design, runs: &[SimReport], net: NetId, burst: f64, untimed: f64) -> Option<Signal> {
     if d.nets[net].kind != NetKind::Signal {
         return None;
     }
@@ -185,7 +190,7 @@ fn counted(d: &Design, runs: &[SimReport], net: NetId, burst: f64) -> Option<Sig
     }
     edges = edges.max(burst);
     let (volts, amps) = strongest(d, runs, net);
-    Some(Signal { net, volts, amps, edges, ramp: if ramp.is_finite() { ramp.max(FASTEST_EDGE) } else { USUAL_EDGE } })
+    Some(Signal { net, volts, amps, edges, ramp: if ramp.is_finite() { ramp.max(FASTEST_EDGE) } else { untimed } })
 }
 
 /// Largest swing of a net and the largest current that lasted a microsecond.
@@ -307,6 +312,7 @@ mod tests {
         }
         assert_eq!((edges("BUS_SCL"), edges("STATUS"), edges("BUTTON")), (800e3, 2.0, 1.6));
     }
+
     /// A contact that closes at once is no edge of 0.763 ps, and nobody reads that.
     #[test]
     fn no_edge_is_faster_than_real_ones() {
@@ -318,5 +324,20 @@ mod tests {
         }
         let e = edges(&d, &[run]).into_iter().find(|e| e.net == button).unwrap();
         assert_eq!((e.rise_seconds, e.fall_seconds), (0.0, 1e-9));
+    }
+
+    /// The middle of a divider comes up with its supply and passes the threshold of an
+    /// input on its way. Nobody timed that, but its capacitor makes it no fast signal.
+    #[test]
+    fn a_capacitor_slows_what_nobody_timed() {
+        let (d, _) = sentinel();
+        let mut run = sentinel_run(&d);
+        for name in ["VSENSE", "STATUS"] {
+            run.nodes[0].nets[net(&d, name)] = NetStress { max_volts: 1.6, edges: 1, ..NetStress::default() };
+        }
+        let all = signals(&d, &[run]);
+        let ramp = |name: &str| all.iter().find(|s| s.net == net(&d, name)).unwrap().ramp;
+        assert!((USUAL_EDGE..2.0 * USUAL_EDGE).contains(&ramp("STATUS")), "{}", ramp("STATUS"));
+        assert!((5e-6..6e-6).contains(&ramp("VSENSE")), "25 ohms and 100 nF: {}", ramp("VSENSE"));
     }
 }

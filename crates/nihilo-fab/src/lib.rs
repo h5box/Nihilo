@@ -17,7 +17,7 @@ mod zip;
 pub use cost::cost;
 pub use drc::drc;
 pub use kicad::kicad_project;
-pub use layout::{LayoutOptions, layout, route};
+pub use layout::{LayoutOptions, layout, remarks, route};
 pub use sheet::{Beside, order_sheet, order_sheet_with};
 
 use nihilo_ir::{Design, Layout};

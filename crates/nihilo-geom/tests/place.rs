@@ -1,7 +1,8 @@
 //! The rules for places, tried on parts of the registry.
 
 use nihilo_geom::place::{Clash, Footing, at_edge, clashes, fixed, misses, needs};
-use nihilo_ir::{Design, Layer, Layout, Placement, Side};
+use nihilo_geom::{copper, surface};
+use nihilo_ir::{Design, EnclosureSpec, Layer, Layout, PIN1_DOT_MM, PartId, Placement, Side};
 use nihilo_lang::{Project, compile};
 
 const PARTS: &str = "
@@ -113,6 +114,85 @@ fn what_stands_in_the_way() {
     // The socket may reach out, its solder joints may not.
     assert_eq!(alone(put(&d, "j", 25.0, 3.185, 0.0)), None);
     assert_eq!(alone(put(&d, "j", 25.0, 1.5, 0.0)), Some(Clash::Outline));
+}
+
+/// The buzzer may be 0.3 mm wider than its drawing says.
+#[test]
+fn bodies_of_one_height_keep_apart() {
+    let d = device("");
+    let half = |path: &str| {
+        let part = d.part_by_path(path).unwrap();
+        d.body(part).size_mm.0 / 2.0
+    };
+    let oled = Footing::new(&d, &put(&d, "oled", 25.0, 23.6, 0.0));
+    let middle = d.body(d.part_by_path("buzzer.bz").unwrap()).offset_mm.0;
+    for (gap, clash) in [(-0.1, Some(Clash::Body)), (0.1, Some(Clash::Body)), (0.29, Some(Clash::Body)), (0.3, None), (0.5, None)] {
+        let x = 25.0 + half("oled") + gap + half("buzzer.bz") - middle;
+        let bz = Footing::new(&d, &put(&d, "buzzer.bz", x, 20.0, 0.0));
+        assert_eq!(oled.clash(&bz), clash, "{gap} mm apart");
+    }
+    // What is so low that it fits under the glass may stand right beside it.
+    let c = Footing::new(&d, &put(&d, "c", 25.0 + half("oled") + half("c"), 20.0, 0.0));
+    assert_eq!(oled.clash(&c), None);
+}
+
+/// Over the edge that it faces it reaches on purpose, over the others not.
+#[test]
+fn a_socket_keeps_to_the_board_on_its_other_sides() {
+    let mut d = device("");
+    let j = d.part_by_path("j").unwrap();
+    let c = d.footprint(j).courtyard;
+    d.board.holes.clear();
+    for case in [false, true] {
+        d.enclosure = case.then(EnclosureSpec::default);
+        for (side, length) in [(Side::Bottom, 50.0), (Side::Right, 38.0), (Side::Top, 50.0), (Side::Left, 38.0)] {
+            for (near, sign) in [(0.0, 1.0), (length, -1.0)] {
+                let at = |gap: f64| Footing::new(&d, &at_edge(&d, j, side, near + sign * (gap + c.width() / 2.0))).clash_with_board(&d);
+                assert_eq!(at(0.2), Some(Clash::Outline), "{side:?} {near}");
+                assert_eq!(at(3.0), None, "{side:?} {near}");
+            }
+        }
+    }
+}
+
+/// The package gives a plug and its grip 13 mm, more than the socket needs.
+#[test]
+fn plugs_need_room_beside_each_other() {
+    let mut d = device("");
+    let j = d.part_by_path("j").unwrap();
+    d.parts.push(d.parts[j].clone());
+    let other = d.parts.len() - 1;
+    for case in [false, true] {
+        d.enclosure = case.then(EnclosureSpec::default);
+        let pair = |a: Placement, b: Placement| Footing::new(&d, &a).clash(&Footing::new(&d, &b));
+        for side in [Side::Bottom, Side::Left] {
+            let at = |apart: f64| pair(at_edge(&d, j, side, 10.0), at_edge(&d, other, side, 10.0 + apart));
+            assert_eq!(at(13.0), None);
+            assert_eq!(at(12.9), case.then_some(Clash::Plugs));
+        }
+        assert_eq!(pair(at_edge(&d, j, Side::Bottom, 10.0), at_edge(&d, other, Side::Top, 10.0)), None);
+    }
+}
+
+/// The dot beside pin 1 stays as far from the openings of the solder mask as the
+/// factory needs, also where these are larger than their pads.
+#[test]
+fn the_dot_moves_away_from_larger_openings() {
+    let mut d = device("");
+    let parts: Vec<PartId> = d.real_parts().map(|p| p.0).filter(|p| d.footprint(*p).pin1_mark.is_some()).collect();
+    assert!(parts.len() > 4);
+    for margin in [0.0, 0.03, 0.05, 0.1, 0.2] {
+        d.board.rules.mask_margin_mm = margin;
+        for &part in &parts {
+            let (dot, was) = (surface::pin1_dot(&d, part).unwrap(), d.footprint(part).pin1_mark.unwrap());
+            let l =
+                Layout { placements: vec![Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, layer: Layer::Top }], ..Layout::default() };
+            let own = surface::openings(&d, &l, Layer::Top).into_iter().filter(|o| matches!(o.origin, copper::Origin::Pad(..)));
+            let gap = own.map(|o| o.shape.distance_to(dot)).fold(f64::INFINITY, f64::min) - PIN1_DOT_MM / 2.0;
+            assert!(gap > surface::INK_GAP_MM - 1e-5, "{} with {margin}: {gap}", d.parts[part].path);
+            assert!((dot.0 - was.0).hypot(dot.1 - was.1) <= margin * 1.5 + 1e-5, "{}", d.parts[part].path);
+        }
+    }
 }
 
 #[test]
