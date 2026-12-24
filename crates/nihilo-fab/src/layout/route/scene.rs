@@ -416,7 +416,8 @@ impl<'a> Scene<'a> {
     /// Gaps that no track of another net fits through.
     fn find_gaps(&mut self, first: usize, layer: Copper) {
         let r = &self.board.rules;
-        let widest = r.track_mm + 2.0 * r.clearance_mm;
+        // Where a track just fits it is not for the last digit of a coordinate to shut it out.
+        let widest = r.track_mm + 2.0 * r.clearance_mm - 1e-6;
         for i in first..self.pads.len() {
             for j in i + 1..self.pads.len() {
                 let (a, b) = (&self.pads[i], &self.pads[j]);
@@ -489,5 +490,29 @@ impl<'a> Scene<'a> {
         let dx = ((p.0 - b.width_mm / 2.0).abs() - (half.0 - corner)).max(0.0);
         let dy = ((p.1 - b.height_mm / 2.0).abs() - (half.1 - corner)).max(0.0);
         nihilo_geom::length((dx, dy)) <= corner + 1e-7
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::trial::{device, pad};
+    use super::*;
+
+    /// Between the first and the third of three pins there is room for just the one track that leaves
+    /// the second, wherever on the board they stand.
+    #[test]
+    fn no_gap_lies_across_the_pin_between() {
+        let d = device();
+        let r = d.board.rules;
+        let (wide, pitch) = (0.2, r.track_mm / 2.0 + r.clearance_mm + 0.1);
+        for i in 0..200 {
+            let mut s = Scene::new(&d, &[], &Care::default());
+            let x = 5.0 + 0.1 * f64::from(i);
+            s.pads = (0..3).map(|k| pad(k, (x + pitch * k as f64, 5.0), (wide, 0.8))).collect();
+            s.gaps.clear();
+            s.find_gaps(0, Copper::TOP);
+            assert!(s.gaps.iter().all(|(_, gap)| gap.distance_to(s.pads[1].at) > 0.0), "at {x}");
+            assert_eq!(s.gaps.len(), 2, "at {x}");
+        }
     }
 }

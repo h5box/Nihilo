@@ -3,7 +3,7 @@
 use super::demands::{Most, takes};
 use super::place::contact_mm2;
 use nihilo_ir::*;
-use nihilo_physics::{findings, rail_drop};
+use nihilo_physics::{findings, rail_drop, warmed_by};
 
 /// Of more contacts not every two are looked at, but the largest with every other.
 const FEW: usize = 6;
@@ -12,6 +12,9 @@ const FEW: usize = 6;
 pub fn too_warm(d: &Design, most: &[Most], l: &Layout) -> Vec<Diag> {
     warm_ways(d, most, l).into_iter().map(|way| way.finding).filter(|f| f.severity == Severity::Error).collect()
 }
+
+/// Above this by the formula for a track alone, what the board does about it is solved.
+const ALARMING_K: f64 = 25.0;
 
 /// A part that much current can get into a net through.
 struct Stop {
@@ -68,9 +71,14 @@ pub fn warm_ways(d: &Design, most: &[Most], l: &Layout) -> Vec<Warm> {
                 if amps == 0.0 {
                     continue;
                 }
-                let mut rails = rail_drop(&alone, l, &[a.share(-amps), b.share(amps)].concat());
+                let loads = [a.share(-amps), b.share(amps)].concat();
+                let mut rails = rail_drop(&alone, l, &loads);
                 rails.retain(|r| r.net == net);
-                for r in rails {
+                for mut r in rails {
+                    // The formula for a track by itself alarms sooner than the board gets warm.
+                    if warmest(&alone, &r) > ALARMING_K {
+                        r.solved_kelvin = Some(warmed_by(&alone, l, net, &loads));
+                    }
                     let (dense, via) = (r.dense_at, r.via);
                     let report = PhysicsReport { rails: vec![r], ..PhysicsReport::default() };
                     for finding in findings(&alone, &report).0.into_iter().filter(|f| f.code == "P003") {
@@ -89,9 +97,16 @@ pub fn warm_ways(d: &Design, most: &[Most], l: &Layout) -> Vec<Warm> {
     out
 }
 
-/// By which the place that a finding names gets warmer than the board.
+/// What the rule says of a rail, as kelvin.
+fn warmest(d: &Design, r: &RailDrop) -> f64 {
+    let report = PhysicsReport { rails: vec![r.clone()], ..PhysicsReport::default() };
+    findings(d, &report).0.iter().filter(|f| f.code == "P003" && f.data.get("drill_mm").is_none()).map(kelvin).fold(0.0, f64::max)
+}
+
+/// By which the place that a finding names gets warmer than the board. Endless where copper makes
+/// more heat with every kelvin than the board takes away: JSON has no word for that.
 pub fn kelvin(f: &Diag) -> f64 {
-    f.data["rise_kelvin"].as_f64().unwrap_or(0.0)
+    f.data["rise_kelvin"].as_f64().unwrap_or(f64::INFINITY)
 }
 
 fn layer(d: &Design, name: CopperName) -> Copper {
@@ -99,5 +114,17 @@ fn layer(d: &Design, name: CopperName) -> Copper {
         CopperName::Top => Copper::TOP,
         CopperName::Inner(n) => Copper(n),
         CopperName::Bottom => Copper(d.board.layers - 1),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn what_burns_is_not_cool() {
+        let found = |rise: f64| kelvin(&Diag::error("P003", "").data(json!({ "rise_kelvin": rise })));
+        assert_eq!([12.5, f64::INFINITY].map(found), [12.5, f64::INFINITY]);
     }
 }

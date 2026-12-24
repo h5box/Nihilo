@@ -326,6 +326,12 @@ pub fn demands(d: &Design, runs: &[SimReport]) -> Vec<Demand> {
     out
 }
 
+/// Amperes that a track so wide on the component side carries for good without a finding: what a
+/// width of [`demands`] stands for, also where it comes from a current that lasts a second.
+pub fn lasting_amps(d: &Design, width_mm: f64) -> f64 {
+    track(d, width_mm, d.board.copper_um).amps(WARM_K, d.limits.ambient_c.max)
+}
+
 /// Kelvin by which the densest copper of a net gets warmer than the board, as if all
 /// current of the net went through that place.
 pub(crate) fn warmth(d: &Design, r: &RailDrop) -> f64 {

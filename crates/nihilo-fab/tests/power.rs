@@ -77,8 +77,11 @@ fn heat_of(d: &Design, l: &Layout, net: NetId, from: PinRef, to: PinRef, amps: f
     // Only supplies are looked at with stated currents.
     let mut d = d.clone();
     d.nets[net].kind = NetKind::Power;
-    let rails = nihilo_physics::rail_drop(&d, l, &[(from, -amps), (to, amps)]);
-    let rails: Vec<RailDrop> = rails.into_iter().filter(|r| r.net == net).collect();
+    let loads = [(from, -amps), (to, amps)];
+    let rails = nihilo_physics::rail_drop(&d, l, &loads).into_iter().filter(|r| r.net == net);
+    // As the product judges a run: the board that is there cools the copper.
+    let solved = Some(nihilo_physics::warmed_by(&d, l, net, &loads));
+    let rails: Vec<RailDrop> = rails.map(|r| RailDrop { solved_kelvin: solved, ..r }).collect();
     assert!(!rails.is_empty(), "nothing carries the current of {}", d.nets[net].name);
     let report = PhysicsReport { rails, ..PhysicsReport::default() };
     nihilo_physics::findings(&d, &report).0.into_iter().filter(|f| f.code == "P003").collect()
@@ -147,7 +150,7 @@ fn places_leave_room_for_copper() {
 #[test]
 fn a_small_plug_takes_a_small_current() {
     let hot = |most: Option<f64>| {
-        let mut d = bridge(2, 1, 8.0, false);
+        let mut d = bridge(2, 1, 40.0, false);
         // The electrolytic becomes a plug: two holes of 1 mm.
         let plug = d.part_by_path("bulk").unwrap();
         let def = d.parts[plug].def;

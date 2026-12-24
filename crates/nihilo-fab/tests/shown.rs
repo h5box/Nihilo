@@ -6,7 +6,7 @@ mod boards;
 
 use nihilo_fab::{LayoutOptions, Shown, drc, layout_for};
 use nihilo_ir::*;
-use nihilo_physics::{demands, findings, rails, shunts};
+use nihilo_physics::{demands, findings, rails, shunts, warmed};
 
 const AMPS: f64 = 15.0;
 
@@ -87,7 +87,8 @@ fn wrong(layers: u8, copper_um: u32, seed: u64) -> Vec<String> {
     assert_eq!(["VBUS", "PH0", "PH1", "LOW0", "LOW1", "V3"].map(of), [Some(AMPS), Some(AMPS), Some(AMPS), Some(AMPS), Some(AMPS), None]);
     let start = std::time::Instant::now();
     let l = layout_for(&d, &shown, &LayoutOptions { seed, effort: 1 }, &mut |_| {}).unwrap_or_else(|e| panic!("{}", e.0[0].message));
-    let report = PhysicsReport { rails: rails(&d, &l, &runs), shunts: shunts(&d, &l, &runs), ..PhysicsReport::default() };
+    let report =
+        PhysicsReport { rails: warmed(&d, &l, &runs, rails(&d, &l, &runs)), shunts: shunts(&d, &l, &runs), ..PhysicsReport::default() };
     assert_eq!(report.shunts.len(), 2, "somebody listens to both");
     let errors: Vec<String> = report.shunts.iter().map(|s| format!("{:.2} %", 100.0 * s.error())).collect();
     println!(

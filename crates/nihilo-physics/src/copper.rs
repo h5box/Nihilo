@@ -107,6 +107,13 @@ pub fn warmed(d: &Design, l: &Layout, runs: &[SimReport], mut rails: Vec<RailDro
     rails
 }
 
+/// Kelvin above the room of the warmest copper of one net with stated currents, as in
+/// [`rail_drop`], when nothing else on the board makes heat. Goes into
+/// [`RailDrop::solved_kelvin`].
+pub fn warmed_by(d: &Design, l: &Layout, net: NetId, amps: &[(PinRef, f64)]) -> f64 {
+    by_currents(d, l, &[copper_heat_at(d, l, net, amps)])[0]
+}
+
 /// At every place the heat of the scenario that makes most of it there.
 fn warmest_everywhere(flows: impl Iterator<Item = Vec<CopperHeat>>) -> Vec<CopperHeat> {
     let key = |h: &CopperHeat| (h.layer, h.at.0.to_bits(), h.at.1.to_bits());

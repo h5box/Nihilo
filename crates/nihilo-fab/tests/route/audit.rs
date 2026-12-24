@@ -164,7 +164,8 @@ fn bridges(d: &Design, l: &Layout, layer: Copper, out: &mut Vec<String>) {
         for (i, a) in pads.iter().enumerate() {
             for b in &pads[i + 1..] {
                 let gap = a.distance(b);
-                if gap == 0.0 || gap >= r.track_mm + 2.0 * r.clearance_mm {
+                // Where a track just fits, coordinates are not exact enough to tell.
+                if gap == 0.0 || gap > r.track_mm + 2.0 * r.clearance_mm - 1e-6 {
                     continue;
                 }
                 // On the shortest ways from pad to pad both distances add up to the gap.

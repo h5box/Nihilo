@@ -276,7 +276,9 @@ seldom room for enough of them. Opinions differ about that. TI does it (SLVA959B
 of large holes (AN6217); Wolfspeed advises against it for D2PAK, as solder runs into the holes.
 Whether the copper suffices is told by the computed temperature, P003. The best layout is judged
 the same way before it is final, with all of `amps` going from each contact of the net to every
-other but capacitors, as far as the contacts are made for it. While copper gets more than 25 K warmer than the board, the same places are
+other but capacitors, as far as the contacts are made for it and the runs have shown. Where the
+formula for a track by itself says more than 25 K, the temperature of this copper on this board is
+solved, as it is for P003. While it stays above that, the same places are
 routed again, four attempts at a time and at most five times: tracks of others pay more within
 2 mm of a hot place, nets that got hot have their room planned first, and a piece of an area
 narrower than 1.5 mm there is taken out if everything stays connected without it. What is cooler,
