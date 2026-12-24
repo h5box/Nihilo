@@ -54,7 +54,7 @@ device Icm {
         term.GND -- GND
         term.uart -- mcu.uart(serial)
     }
-    board { test-points none }
+    board { test-points none; rules { clearance 0.15mm } }
 }
 
 scenario it-shows for 300ms {

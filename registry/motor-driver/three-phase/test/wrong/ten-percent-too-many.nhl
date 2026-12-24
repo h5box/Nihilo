@@ -33,7 +33,7 @@ device Wrong {
     }
     board {
         test-points none
-        rules { clearance 0.17mm }
+        rules { clearance 0.15mm }
     }
 }
 

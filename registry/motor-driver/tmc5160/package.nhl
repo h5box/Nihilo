@@ -3,6 +3,9 @@ brief "Motion controller and gate driver for large stepping motors, over SPI, on
 use motor-driver/trinamic
 
 // After Trinamic's datasheet, revision 1.13 of November 2019.
+
+// `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
+
 part Tmc5160a {
     class other
     brief "Trinamic TMC5160A, ramps, silent chopper and gate drivers for eight transistors, 10 V to 55 V, TQFP-48"
@@ -117,7 +120,7 @@ part Tmc5160a {
     }
     behavior "motor-driver/trinamic/tmc5160.c" { symbol tmc5160; supply VSA on 4V off 3.8V }
     stimulus load 0 0..1 "load on the motor, 1: it stalls"
-    rating { theta-ja 21C/W; junction -50C..150C; ambient -40C..125C; esd-hbm 1kV }
+    rating { theta-ja 21C/W; theta-jb 3C/W; junction -50C..150C; ambient -40C..125C; esd-hbm 1kV }
     source {
         maker "Trinamic"; mpn "TMC5160A-TA-T"; lcsc "C516354"
         cpl 0deg

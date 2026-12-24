@@ -5,9 +5,9 @@ part Ao3400a {
     class transistor
     brief "AO3400A, 30 V, 5.7 A, 19 mohm at 4.5 V, SOT-23"
     // `max` is the current the body diode can take for long.
-    pin 1 G input vih 2.5V vil 0.65V absolute -12V..12V leakage 100nA
-    pin 2 S passive
-    pin 3 D passive absolute -0.3V..30V
+    pin 1 G input vih 2.5V vil 0.65V leakage 100nA required
+    pin 2 S passive required
+    pin 3 D passive absolute -0.3V..30V required
     // Level-1 model fitted to on-resistance (2 %) and transfer curve; gate
     // capacitances reproduce the switching charge.
     model {

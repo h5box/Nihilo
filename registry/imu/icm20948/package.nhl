@@ -68,31 +68,33 @@ part Icm20948 {
     // Page 85 has leads of 0.2 x 0.3 mm and no land: these begin 0.08 mm later, for the sake of the corners, and
     // go on for 0.3 mm. The pad below the case must
     // not be soldered (4.4): it has no land.
+    // The maker draws pads 0.2 mm wide; the factory places nothing on less than 0.25 mm.
+    // That leaves 0.15 mm between two: a board needs `rules { clearance 0.15mm }`.
     footprint "QFN-24 3x3" {
-        pad 1 rect 0.52mm x 0.2mm at -1.54mm 1mm
-        pad 2 rect 0.52mm x 0.2mm at -1.54mm 0.6mm
-        pad 3 rect 0.52mm x 0.2mm at -1.54mm 0.2mm
-        pad 4 rect 0.52mm x 0.2mm at -1.54mm -0.2mm
-        pad 5 rect 0.52mm x 0.2mm at -1.54mm -0.6mm
-        pad 6 rect 0.52mm x 0.2mm at -1.54mm -1mm
-        pad 7 rect 0.2mm x 0.52mm at -1mm -1.54mm
-        pad 8 rect 0.2mm x 0.52mm at -0.6mm -1.54mm
-        pad 9 rect 0.2mm x 0.52mm at -0.2mm -1.54mm
-        pad 10 rect 0.2mm x 0.52mm at 0.2mm -1.54mm
-        pad 11 rect 0.2mm x 0.52mm at 0.6mm -1.54mm
-        pad 12 rect 0.2mm x 0.52mm at 1mm -1.54mm
-        pad 13 rect 0.52mm x 0.2mm at 1.54mm -1mm
-        pad 14 rect 0.52mm x 0.2mm at 1.54mm -0.6mm
-        pad 15 rect 0.52mm x 0.2mm at 1.54mm -0.2mm
-        pad 16 rect 0.52mm x 0.2mm at 1.54mm 0.2mm
-        pad 17 rect 0.52mm x 0.2mm at 1.54mm 0.6mm
-        pad 18 rect 0.52mm x 0.2mm at 1.54mm 1mm
-        pad 19 rect 0.2mm x 0.52mm at 1mm 1.54mm
-        pad 20 rect 0.2mm x 0.52mm at 0.6mm 1.54mm
-        pad 21 rect 0.2mm x 0.52mm at 0.2mm 1.54mm
-        pad 22 rect 0.2mm x 0.52mm at -0.2mm 1.54mm
-        pad 23 rect 0.2mm x 0.52mm at -0.6mm 1.54mm
-        pad 24 rect 0.2mm x 0.52mm at -1mm 1.54mm
+        pad 1 rect 0.52mm x 0.25mm at -1.54mm 1mm
+        pad 2 rect 0.52mm x 0.25mm at -1.54mm 0.6mm
+        pad 3 rect 0.52mm x 0.25mm at -1.54mm 0.2mm
+        pad 4 rect 0.52mm x 0.25mm at -1.54mm -0.2mm
+        pad 5 rect 0.52mm x 0.25mm at -1.54mm -0.6mm
+        pad 6 rect 0.52mm x 0.25mm at -1.54mm -1mm
+        pad 7 rect 0.25mm x 0.52mm at -1mm -1.54mm
+        pad 8 rect 0.25mm x 0.52mm at -0.6mm -1.54mm
+        pad 9 rect 0.25mm x 0.52mm at -0.2mm -1.54mm
+        pad 10 rect 0.25mm x 0.52mm at 0.2mm -1.54mm
+        pad 11 rect 0.25mm x 0.52mm at 0.6mm -1.54mm
+        pad 12 rect 0.25mm x 0.52mm at 1mm -1.54mm
+        pad 13 rect 0.52mm x 0.25mm at 1.54mm -1mm
+        pad 14 rect 0.52mm x 0.25mm at 1.54mm -0.6mm
+        pad 15 rect 0.52mm x 0.25mm at 1.54mm -0.2mm
+        pad 16 rect 0.52mm x 0.25mm at 1.54mm 0.2mm
+        pad 17 rect 0.52mm x 0.25mm at 1.54mm 0.6mm
+        pad 18 rect 0.52mm x 0.25mm at 1.54mm 1mm
+        pad 19 rect 0.25mm x 0.52mm at 1mm 1.54mm
+        pad 20 rect 0.25mm x 0.52mm at 0.6mm 1.54mm
+        pad 21 rect 0.25mm x 0.52mm at 0.2mm 1.54mm
+        pad 22 rect 0.25mm x 0.52mm at -0.2mm 1.54mm
+        pad 23 rect 0.25mm x 0.52mm at -0.6mm 1.54mm
+        pad 24 rect 0.25mm x 0.52mm at -1mm 1.54mm
         pin1 -2.1mm 1mm
         keepout 1.7mm x 1.54mm
     }
