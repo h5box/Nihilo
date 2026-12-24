@@ -1016,18 +1016,19 @@ fn webs_of_solder_mask() {
 fn vias_in_a_tab_with_windows() {
     let tab = |amps: Option<f64>, drill_mm: f64| {
         let mut b = bench();
-        let s = b.net(S);
-        b.d.nets[s].class.amps = amps;
+        // The last pad: all others lie on one side of it, or it would be one that leads heat away.
+        let t = b.net(T);
+        b.d.nets[t].class.amps = amps;
         let pads = &mut b.comb(0).pads;
-        (pads[2].w, pads[2].h, pads[2].paste) = (2.4, 2.4, false);
-        pads.extend([-0.6, 0.6].map(|x| pad("3", PadKind::Smd, (x, 8.0), (0.9, 1.0), None)));
-        b.via(S, 10.6, S).drill_mm = drill_mm;
+        (pads[3].w, pads[3].h, pads[3].paste) = (2.4, 2.4, false);
+        pads.extend([-0.6, 0.6].map(|x| pad("4", PadKind::Smd, (x, 12.0), (0.9, 1.0), None)));
+        b.via(T, 10.6, T).drill_mm = drill_mm;
         b
     };
     tab(Some(10.0), 0.3).is_right();
     // Through a wide hole the solder runs away, and what carries little needs none there.
     for b in [tab(Some(10.0), 0.4), tab(None, 0.3)] {
-        assert!(b.found().0.iter().any(|f| f.code == "F018" && f.message.contains("opens into pad 3 of a.P3")));
+        assert!(b.found().0.iter().any(|f| f.code == "F018" && f.message.contains("opens into pad 4 of a.P4")));
     }
 }
 
