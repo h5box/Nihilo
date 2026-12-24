@@ -47,7 +47,8 @@ enum {
     SERVO_REG_TEMPERATURE = 63, /* degrees C */
     SERVO_REG_FAULTS = 65,      /* the bits of servo_fault */
     SERVO_REG_MOVING = 66,
-    SERVO_REG_CURRENT = 69, /* 2; 6.5 mA, sign in bit 15 */
+    SERVO_REG_CURRENT = 69,           /* 2; 6.5 mA, sign in bit 15 */
+    SERVO_REG_MOST_ACCELERATION = 85, /* 50 from the factory, 254 for one that is led along a way */
 };
 
 enum { SERVO_MODE_POSITION, SERVO_MODE_SPEED, SERVO_MODE_VOLTAGE, SERVO_MODE_STEPS };
