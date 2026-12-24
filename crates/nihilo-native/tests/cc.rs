@@ -124,6 +124,25 @@ fn damaged_files_are_made_again() {
     }
 }
 
+/// Threads and programs ask for the same files at the same time. Whoever comes last
+/// takes nothing away from those who are reading already.
+#[test]
+fn many_ask_for_the_same_directory() {
+    let cc = Cc::new(&cache("cc-together")).unwrap();
+    for round in 0..60 {
+        let files: Vec<(String, String)> = (0..12).map(|i| (format!("{i}.h"), format!("int r{round}_{i};\n"))).collect();
+        let start = std::sync::Barrier::new(8);
+        let ask = || {
+            start.wait();
+            let dir = cc.directory(files.iter().map(|(name, text)| (name, text))).unwrap();
+            for (name, text) in std::iter::repeat_n(&files, 20).flatten() {
+                assert_eq!(std::fs::read_to_string(dir.join(name)).ok().as_ref(), Some(text), "round {round}");
+            }
+        };
+        std::thread::scope(|s| (0..8).for_each(|_| drop(s.spawn(ask))));
+    }
+}
+
 /// On a full disk the halves of files would take what little room is left.
 #[test]
 fn what_fails_leaves_nothing_behind() {

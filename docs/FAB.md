@@ -248,8 +248,8 @@ side of the board. What cannot be made is refused with M001, which says what to 
 - **Printing.** Nothing is thinner than 0.8 mm, nothing overhangs by more than 45 degrees
   except bridges of up to 10 mm. Over the head of a screw the hole narrows in steps: strands
   beside a slot, others across it, then the corners.
-- Sizes come from `Design::stack` and `Design::outer_mm`, so `check` and the finished
-  solid agree.
+- Sizes come from `Design::stack`, `Design::outer_mm` and, with what stands out of the lid,
+  `Design::size_mm`, so `check` and the finished solid agree.
 
 STEP files are exact solids of planes and cylinders in millimetres, STL files the same
 shape within 0.01 mm. The coordinates are those of the board, z counted from its

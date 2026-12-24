@@ -105,10 +105,18 @@ impl<'a> Sheet<'a> {
              of {AS_OF}. The page may call a field a little differently; go by the meaning then."
         ));
         if o.devices > 5 {
+            let few = crate::cost::cost(d, self.l, 0.0, 5);
+            let left_out = [
+                (few.lines.iter().any(|b| b.usd.is_none()), "parts whose price nobody knows, "),
+                (d.enclosure.is_some(), "the printed enclosure, "),
+            ];
+            let left_out: String = left_out.iter().filter(|x| x.0).map(|x| x.1).collect();
             p.say(format!(
                 "**Has nobody held a board of this version in hands yet? Then order 5 first.** Write `quantity 5` into `limits` of the \
-                 source, run `nihilo fab` again and use the new sheet. A mistake costs 5 boards then, not {}.",
-                o.boards
+                 source, run `nihilo fab` again and use the new sheet. A mistake costs 5 boards then, not {}. The 5 come to about \
+                 {:.0} USD together, without {left_out}shipping and taxes.",
+                o.boards,
+                5.0 * few.total_usd
             ));
         }
         let b = &d.board;
