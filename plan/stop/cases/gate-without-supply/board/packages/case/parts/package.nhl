@@ -1,0 +1,16 @@
+package "1.0.0"
+
+// And2 of logic/gate with what the proof reads.
+part And {
+    class logic
+    param low-while-low text "Y: A B"
+    cell in { supply VCC; vih 0.7; vil 0.22; absolute -0.5V..6.5V }
+    cell out { supply VCC; absolute -0.5V..6.5V; drive 23ohm; max 24mA }
+    pin 1 A input cell in
+    pin 2 B input cell in
+    pin 3 GND ground
+    pin 4 Y output cell out
+    pin 5 VCC power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    behavior "and.c" { symbol and_gate; supply VCC on 1.4V off 1.2V }
+    footprint "F" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm; pad 5 circle 1mm x 1mm at 8mm 0mm }
+}

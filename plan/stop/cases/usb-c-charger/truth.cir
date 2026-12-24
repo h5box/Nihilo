@@ -1,0 +1,22 @@
+usb-c-charger: after the press
+.options temp=25 tnom=25
+.model ao3400a nmos level=1 vto=1.45 kp=140 lambda=0.073 rd=0.017 is=1e-30
+.model ao3400a_least nmos level=1 vto=0.65 kp=140 lambda=0.073 rd=0.017 is=1e-30
+.model body3400 d is=1.76e-10 n=1.204 rs=0.0125
+.model ao3401a pmos level=1 vto=-1.263 kp=37.4 lambda=0.048 rd=0.038 is=1e-30
+.model ao3401a_least pmos level=1 vto=-0.5 kp=37.4 lambda=0.048 rd=0.038 is=1e-30
+.model body3401 d is=3.01e-8 n=1.511 rs=0.0345
+* The charger gives the 12 V that the chip has asked for, and the chip pulls at the gate.
+v1 vbus 0 12
+r1 vbus g1 10k
+r2 g1 gate 10k
+rq gate 0 100
+mq1 out g1 vbus vbus ao3401a
+dq1 out vbus body3401
+rl out 0 2.2k
+.control
+op
+print v(vbus,g1) v(out)
+quit
+.endc
+.end

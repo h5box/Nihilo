@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = the same: the gate behind the diode is taken to have 0 V and has 0.67 V, where the datasheet's lowest threshold of an AO3400A is 0.65 V
