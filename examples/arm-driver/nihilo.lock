@@ -58,11 +58,11 @@ sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
 
 [packages."logic/gate"]
 version = "1.0.0"
-sha256 = "50120d4f410eb3ff38023e78bc40deb182da8fdf6a1a82711219e73de7a6aea7"
+sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "d0da9017e0ace0d42b93dd464b3045cb0881906e0b42ad934e9a684fa06eb138"
+sha256 = "ccd62c5215f2e903d8cec7af761692788d8ae75c2733f255e9fb63d431154441"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -70,11 +70,11 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina226"]
 version = "1.0.0"
-sha256 = "8e14c4d25258ae5442ceaf42d987c602a92dcfc657b4c6f74710264d16af508c"
+sha256 = "49bc132cb5e633f3d8c992387925f9ec8fca9e602d78f342d61f203078b5ec71"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "ccd6dc816fceb01be4c86a76d923dcfb5770e996fa9fb72b534f50833f88fd75"
+sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
 
 [packages."passive/electrolytic"]
 version = "1.0.0"
