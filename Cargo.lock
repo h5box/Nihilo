@@ -614,6 +614,7 @@ dependencies = [
  "nihilo-ir",
  "nihilo-lang",
  "nihilo-mech",
+ "nihilo-motion",
  "nihilo-native",
  "serde",
  "serde_json",

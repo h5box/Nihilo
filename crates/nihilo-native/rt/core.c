@@ -951,6 +951,10 @@ static nh_time others_turn(const nh_device *d, int core) {
     return turn_until(core, other, reach_of(d, other));
 }
 
+bool nh_core_lets_by(nh_device *d, int core) {
+    return d->due[earliest(d)] <= reach_of(d, core) || next_core(d) != core;
+}
+
 static inline nh_time sooner(nh_time a, nh_time b) {
     return a < b ? a : b;
 }

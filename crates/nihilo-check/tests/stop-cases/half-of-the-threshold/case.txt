@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = `surely off` is half of the threshold in the model, here 0.63 V; the lowest in the datasheet is 0.5 V, and registry/transistor/ao3401a/gate.c says so

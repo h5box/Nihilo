@@ -914,6 +914,7 @@ pub fn evolve(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Resu
 /// `evolve`, with an account of what was left out.
 pub fn explore(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<Evolution, Diags>;
 pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags>;
+pub fn assault(s: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags>;   // on a machine
 pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<TestPlan, Diags>;
 pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmware], w: &mut Watch) -> Result<Coverage, Diags>;
 ```
@@ -1062,6 +1063,11 @@ in between. Every result can be repeated alone, with the command line the report
 Where no package says how much pieces differ, redteam assumes: capacitors 20 %, USB sources
 4.75 V to 5.5 V at the plug, other supplies 5 %. A connector that is no USB socket lets people
 plug in the next common voltages (5, 9, 12, 24 V) and exchange neighbouring wires.
+
+**assault** is the same for a machine. An undisturbed run of each scenario tells when each joint is fastest; the attacks are steps
+(`MachineAction`) put into the scenario at that moment, which then goes on for 0.3 s at least, and 1.1 s while a joint is held, since currents that heat
+count over a second. Only a loose plug leaves the promises of the scenario standing, moved to 110 ms after it. The work that a gear does to
+its joint tells a drive that pushes from one that brakes. A finding that the undisturbed run has as well is not the attack's.
 
 ### Steps from outside
 
