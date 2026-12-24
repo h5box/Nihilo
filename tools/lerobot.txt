@@ -1,0 +1,9 @@
+# What the tests of the bus servo compare with, in an environment of its own because it is large
+# and wants its own versions. Python 3.12 or later:
+#     python3.12 -m venv /opt/nihilo-lerobot
+#     /opt/nihilo-lerobot/bin/pip install -r tools/lerobot.txt
+#     export NIHILO_LEROBOT=/opt/nihilo-lerobot/bin/python
+# All of it is Apache-2.0 or freer and none of it is needed at run time.
+--extra-index-url https://download.pytorch.org/whl/cpu
+better-actuator-models==1.2.0
+lerobot[feetech]==0.7.1

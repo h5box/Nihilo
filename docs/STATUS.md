@@ -113,6 +113,23 @@ source and no scenario uses them yet.
   0.1 ms.
 - The numbers of the SO-101 are those of its published description. Nobody here has weighed one.
 
+**Bus servo STS3215.** Its motor is the one that others have measured (BAM), its stall torque that
+of the datasheet: 2.94 Nm at 12 V. The measured motor alone would give 6 Nm, more than anybody
+promises; the difference is taken for losses in the gearbox. At the rated load it then draws some
+20 % more than the datasheet says. In a test the unmodified LeRobot 0.7.1 numbers, calibrates and
+moves six of them through a pseudo terminal, without a board so far: once
+straight to the servos and once through the firmware of `examples/arm-driver`, which watches them. Left out: backlash (up to 0.5
+degrees), the integral and the differential part of the position loop, a coarser angle, another
+direction, the torque limit while braking. How it closes its loop in the speed mode is not
+published and only keeps the speed. What is written into its registers is gone when the supply is,
+also what the real one keeps. As a part it belongs to the harness so far: it is in no parts list.
+
+**Arm driver.** Of `examples/arm-driver` there is the part of the firmware that needs no chip: it passes on
+what a computer and the servos say to each other and stops the arm in steps when a servo is blocked, hot,
+silent or reports a fault, when the supply sags, when USB is pulled in motion and when the emergency stop
+opens. It runs on the host against simulated servos. The board itself is still missing. Whether the
+program on the computer still lives it cannot tell: an arm whose program has crashed holds its last goal.
+
 ## Attacks and production test
 
 `redteam` does to a device what its connectors, supplies, buses, tolerances and stimuli allow.
@@ -234,3 +251,4 @@ the package.
 | WS2812B | pulses between the limits of the datasheet are decided at 480 ns |
 | TS-1187A | the contact bounces for up to 10 ms, as in a comparable switch of another maker |
 | SN74LV1T34 | its delay at 5 V holds at every supply |
+| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; registers 80, 85 and 86 as they leave the factory |
