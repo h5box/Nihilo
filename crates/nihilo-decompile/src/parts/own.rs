@@ -328,6 +328,7 @@ pub fn new(library: &Library, drawing: Drawing, l: &Listed, class: PartClass, fi
         ratings: Ratings::default(),
         needs: Vec::new(),
         stimuli: Vec::new(),
+        params: Vec::new(),
         behavior: None,
         through: (two && class != PartClass::Connector).then_some((0, 1)),
         drivers: Vec::new(),

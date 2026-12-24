@@ -127,6 +127,7 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
             ratings: Ratings::default(),
             needs: Vec::new(),
             stimuli: Vec::new(),
+            params: Vec::new(),
             behavior: None,
             through: None,
             drivers: Vec::new(),
@@ -185,7 +186,14 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
         match n.head.text.as_str() {
             "brief" => def.brief = a.string("a description")?.into(),
             "class" => def.class = a.one_of("a part class", CLASSES)?,
-            "param" => t.params.push(param(&mut a)?),
+            "param" => {
+                let p = param(&mut a)?;
+                if t.params.iter().any(|x| x.name == p.name) {
+                    return Err(Diag::error("E041", format!("`param {}` is given twice", p.name)).at(&n.args[0].span));
+                }
+                def.params.push(p.name.clone());
+                t.params.push(p);
+            }
             "catalog" => {
                 let arg = a.next("a CSV file name")?;
                 let file = arg.str().ok_or_else(|| wrong(arg, "a CSV file name in quotes"))?;

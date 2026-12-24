@@ -73,6 +73,8 @@ pub struct PartDef {
     pub ratings: Ratings,
     pub needs: Vec<Need>,
     pub stimuli: Vec<StimulusDef>,
+    /// What the source may set, in order. `Part::params` also has columns of the catalog.
+    pub params: Vec<String>,
     pub behavior: Option<Behavior>,
     /// For a two-terminal part used inside a `--` chain: indices of the pin on
     /// the left and on the right.

@@ -521,6 +521,54 @@ fn a_label_and_a_net_of_one_name_are_one_wire() {
     }
 }
 
+/// What the source says about a part of the device need not be said again in C.
+#[test]
+fn firmware_is_told_the_parameters() {
+    let part = |params: &str| {
+        format!(
+            "part Lens {{\nclass sensor\n{params}\npin 1 A passive\npin 2 B passive\nfootprint \"F\" {{ dual 2 pitch 1mm span 2mm pad 1mm x 1mm }}\n}}\n"
+        )
+    };
+    let told = |params: &str, args: &str| -> Vec<(String, String)> {
+        let d = design(&format!("{}{}", part(params), device(&format!("eye: Lens{args}\nV3 -- eye.A\neye.B -- r: Res(1k) -- GND"))));
+        let all: Vec<_> = d.defines().into_iter().filter(|m| m.name.starts_with("EYE") || m.name.starts_with("R_")).collect();
+        let id = d.part_by_path("eye").unwrap();
+        for m in all.iter().filter(|m| m.name.starts_with("EYE")) {
+            assert!(d.value_macros(id).contains(&m.name), "{}", m.name);
+        }
+        all.into_iter().map(|m| (m.name, m.value)).collect()
+    };
+    for (param, macros, value) in [
+        ("window ratio 100%", "WINDOW_PPM", "1000000"),
+        ("window ratio 0.1%", "WINDOW_PPM", "1000"),
+        ("sense resistance 100mohm", "SENSE_MILLIOHMS", "100"),
+        ("sense resistance 10k", "SENSE_OHMS", "10000"),
+        ("load capacitance 4.7nF", "LOAD_PICOFARADS", "4700"),
+        ("coil inductance 4.7uH", "COIL_NANOHENRIES", "4700"),
+        ("full-scale voltage 2.048V", "FULL_SCALE_MILLIVOLTS", "2048"),
+        ("limit current 500mA", "LIMIT_MICROAMPS", "500000"),
+        ("heat power 250mW", "HEAT_MILLIWATTS", "250"),
+        ("clock frequency 32.768kHz", "CLOCK_HERTZ", "32768"),
+        ("settle time 1.5ms", "SETTLE_MICROSECONDS", "1500"),
+        ("height length 2mm", "HEIGHT_MICROMETRES", "2000"),
+        ("trip temperature -40C", "TRIP_MILLICELSIUS", "-40000"),
+        ("speed baud 9600baud", "SPEED_BAUD", "9600"),
+        ("lamps number 12", "LAMPS", "12"),
+        ("gain number 2.5", "GAIN_MILLI", "2500"),
+        ("gain number -0", "GAIN", "0"),
+    ] {
+        let expected = [(format!("EYE_{macros}"), value.to_string()), ("R_OHMS".into(), "1000".into())];
+        assert_eq!(told(&format!("param {param}"), ""), expected, "{param}");
+    }
+    let two = "param window ratio 100%\nparam color text red\nparam lamps number";
+    let names = |args: &str| told(two, args).into_iter().map(|(n, v)| format!("{n} {v}")).collect::<Vec<_>>();
+    assert_eq!(names("(50%, lamps: 3)"), ["EYE_WINDOW_PPM 500000", "EYE_LAMPS 3", "R_OHMS 1000"]);
+    let clash = format!("{}{}", part("param a-b number 1\nparam a_b number 2"), device("eye: Lens\nV3 -- eye.A\neye.B -- GND"));
+    assert!(error(&clash, "E041").contains("eye a-b 1 and eye a_b 2 would both be BOARD_EYE_A_B"));
+    let twice = format!("{}{}", part("param a number 1\nparam a time 2s"), device("V3 -- r: Res(1k) -- GND"));
+    assert!(error(&twice, "E041").contains("`param a` is given twice"));
+}
+
 #[test]
 fn a_hole_stays_clear_of_a_round_corner() {
     let holes = |corner: &str| {

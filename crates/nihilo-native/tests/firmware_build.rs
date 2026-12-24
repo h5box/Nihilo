@@ -697,6 +697,16 @@ fn values_in_use() {
     let glue = "#define GLUE(a, b) GLUE_(a, b)\n#define GLUE_(a, b) a##_##b\n";
     let files = [("fw/main.c", main), ("fw/glue.h", glue), ("fw/part.h", "#define PART BOARD_RUP\n")];
     assert_eq!(values(&project("firmware-values", &files)), ["rup"]);
+    // A parameter of the device's own part, which may also have no unit.
+    let eye = "part Eye {\nclass sensor\nparam window ratio 100%\nparam lamps number 3\npin 1 A passive\npin 2 B passive\n\
+               footprint \"F\" { dual 2 pitch 1mm span 2mm pad 1mm x 1mm }\n}\n";
+    for (used, expected) in [("WINDOW_PPM / 10000", vec!["eye"]), ("LAMPS", vec!["eye"]), ("LAMPS_ > 0", vec![])] {
+        let main = format!("#define BOARD_EYE_LAMPS_ 1\n#include \"board.h\"\nint main(void) {{ return BOARD_EYE_{used}; }}\n");
+        let mut p = project("firmware-values", &[("fw/main.c", &main)]);
+        hardware(&mut p, &format!("{CHIP}{PARTS}eye: Eye\nV3 -- eye.A\neye.B -- GND\n"));
+        p.overlay.get_mut("hw/main.nhl").unwrap().push_str(eye);
+        assert_eq!(values(&p), expected, "{used}");
+    }
     // The package of a chip that wants to hear no warnings.
     let p = project("firmware-values", &[("fw/main.c", "#include \"board.h\"\nint main(void) { return BOARD_RLED_OHMS; }\n")]);
     let mut d = design(&p);

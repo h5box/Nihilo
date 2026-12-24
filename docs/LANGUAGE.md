@@ -399,7 +399,23 @@ first, then those stocked on the assembly line (`basic` is 1), then the cheapest
 Prices are `0.0012` or `100:0.0012 1000:0.0009`. To insist on a product or a size, name
 the column: `Cap(100nF, footprint: "0805")`, `Res(1k, mpn: "0603WAF1001T5E")`. No row, no
 part: Nihilo does not invent components. The first `param` is the value of the part: it
-stands in the parts list and on the drawing. What only the simulated part can be, such as
+stands in the parts list and on the drawing. Firmware is told the numbers of the parts on the
+board, so that nothing has to be written twice: `param window ratio 50%` of a part named
+`light` is `BOARD_LIGHT_WINDOW_PPM 500000` in `board.h`. The name is made of part, parameter and
+unit, the value is an integer, rounded where the unit is too coarse for it:
+
+| type | unit in the name |
+|---|---|
+| resistance | `OHMS`, or `MILLIOHMS` if it is not whole |
+| capacitance, inductance | `PICOFARADS`, `NANOHENRIES` |
+| voltage, current, power | `MILLIVOLTS`, `MICROAMPS`, `MILLIWATTS` |
+| frequency, baud | `HERTZ`, `BAUD` |
+| time, length, temperature | `MICROSECONDS`, `MICROMETRES`, `MILLICELSIUS` |
+| ratio | `PPM`: 1% is 10000 |
+| number | none, or `MILLI` for its thousandths if it is not whole |
+
+Resistors and capacitors tell their value alone, without the name of a parameter:
+`BOARD_USB_RCC1_OHMS`. What only the simulated part can be, such as
 an older revision or a clock that is off, is a `stimulus`.
 
 **`model { .. }`** is the electrical model, made of circuit elements between pins
