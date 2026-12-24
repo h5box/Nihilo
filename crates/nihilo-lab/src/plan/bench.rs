@@ -206,8 +206,8 @@ impl<'a> Bench<'a> {
         }
         let start = self.s.now();
         let reading = match action {
-            TestAction::MeasureOhms { from, to, .. } => Reading::Number(self.charge(*from, *to)?.ohms),
-            TestAction::MeasureFarads { net, .. } => Reading::Number(self.charge(*net, self.board.ground)?.farads()),
+            TestAction::MeasureOhms { from, to, after_seconds, .. } => Reading::Number(self.charge(*from, *to, *after_seconds)?.ohms),
+            TestAction::MeasureFarads { net, .. } => Reading::Number(self.charge(*net, self.board.ground, 0.0)?.farads()),
             TestAction::Power { net, volts, limit_amps } => self.power(*net, *volts, *limit_amps)?,
             TestAction::Flash { net, clock, .. } => self.flash(*net, *clock)?,
             TestAction::Expect { text, within_seconds, never, .. } => self.expect(text, *within_seconds, never)?,
@@ -294,8 +294,8 @@ impl<'a> Bench<'a> {
         }))
     }
 
-    /// Charges a net of the board at rest from the source for resistances.
-    fn charge(&mut self, from: NetId, to: NetId) -> Result<Charging, Diag> {
+    /// Holds the leads of the source for resistances to the board at rest.
+    fn touch(&mut self, from: NetId, to: NetId) -> Result<NetId, Diag> {
         let (from, to) = if from == self.board.ground { (to, from) } else { (from, to) };
         let rest = self.rest.clone();
         self.s.restore(&rest)?;
@@ -307,6 +307,37 @@ impl<'a> Bench<'a> {
             self.s.inject(None, to, Injection::Source { volts: 0.0, ohms: 0.0 })?;
         }
         self.s.inject(None, from, Injection::Source { volts: station::OHMS_VOLTS, ohms: station::OHMS_SOURCE })?;
+        Ok(from)
+    }
+
+    /// What a meter shows that nobody takes off: at each of [`station::WAITS`] and later, and in the
+    /// end, which comes at infinity. [`OPEN_OHMS`] or nothing if there is no end in sight.
+    pub fn lasting(&mut self, from: NetId, to: NetId) -> Result<Vec<(f64, f64)>, Diag> {
+        let from = self.touch(from, to)?;
+        let start = self.s.now();
+        let mut volts = Vec::new();
+        for t in station::WAITS.into_iter().chain([0.5, 1.0, 2.0, 3.0].map(|n| n * station::CLIMB)) {
+            self.s.run_until(start + t)?;
+            volts.push((t, self.s.volts(0, from)?));
+        }
+        let [.., (_, one), (_, two), (_, three)] = volts[..] else { unreachable!("three looks") };
+        // What fills up comes nearer to its end by the same share in the same time.
+        let (first, second) = (two - one, three - two);
+        let share = second / first;
+        let end = match share {
+            _ if second.abs() < 1e-6 * station::OHMS_VOLTS => three,
+            0.0..0.9 => three + second * share / (1.0 - share),
+            _ if second > 0.0 => station::OHMS_VOLTS,
+            _ => 0.0,
+        };
+        volts.push((f64::INFINITY, end));
+        Ok(volts.into_iter().map(|(t, v)| (t, shown(v))).collect())
+    }
+
+    /// Charges a net of the board at rest from the source for resistances. A meter is read as soon as
+    /// it stands still, or `after` so many seconds.
+    fn charge(&mut self, from: NetId, to: NetId, after: f64) -> Result<Charging, Diag> {
+        let from = self.touch(from, to)?;
         let start = self.s.now();
         let mut curve = Vec::new();
         let mut t = 1e-6;
@@ -315,6 +346,13 @@ impl<'a> Bench<'a> {
             self.s.run_until(start + t)?;
             let v = self.s.volts(0, from)?;
             curve.push((t, v));
+            if after > 0.0 {
+                if t >= after {
+                    return Ok(Charging { curve, ohms: shown(v) });
+                }
+                t = (t * 1.3).min(after);
+                continue;
+            }
             if t >= station::SETTLED {
                 let ohms = ohms(v);
                 if ohms >= station::OPEN || (ohms - last).abs() < station::STEADY * ohms.abs().max(1.0) || t >= station::PATIENCE {
@@ -575,6 +613,12 @@ fn ohms(v: f64) -> f64 {
     if drop <= 0.0 { f64::INFINITY } else { station::OHMS_SOURCE * v / drop }
 }
 
+/// The same on a meter, which does not tell high resistances from none.
+fn shown(v: f64) -> f64 {
+    let ohms = ohms(v);
+    if ohms >= station::OPEN { OPEN_OHMS } else { ohms.max(0.0) }
+}
+
 fn line_with<'t>(all: &'t str, part: &str) -> &'t str {
     all.lines().find(|l| l.contains(part)).unwrap_or(all).trim()
 }
@@ -641,6 +685,7 @@ mod tests {
                 range: None,
                 bench,
                 passing: false,
+                instrument: false,
                 brief: String::new(),
                 ask: None,
                 hand: None,

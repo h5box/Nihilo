@@ -312,6 +312,9 @@ What pulses do to copper: it is warmed by the square of a current, but here coun
 its magnitude. A motor that a transistor feeds a quarter of the time warms its tracks like twice
 the average that is reported.
 
+The transistors of a leg of a bridge take turns, and a winding keeps its current meanwhile: the
+contact between them carries what both carry. Until 24 December 2026 it was the larger one alone.
+
 What is on for less than a second counts with its average over that second: while it is on,
 copper loses more than reported.
 

@@ -4,7 +4,7 @@
 use super::acts::What;
 use super::attack::{Attack, Cause, During, Move, volts};
 use super::device::{Spared, Surface};
-use super::harm::{self, HEAT_SECONDS};
+use super::harm::{self, HEAT_SECONDS, Harm};
 use super::lists::{Clamp, Facts, shown};
 use super::proof::Proof;
 use super::stand::Seen;
@@ -118,6 +118,14 @@ pub fn untouched(surface: &Surface) -> Option<Diag> {
         let note = Diag::note("R009", text).data(data);
         if help.is_empty() { note } else { note.help(help.join("; ")) }
     })
+}
+
+/// What instruments could do to the device and no scenario asks for.
+pub fn unasked(surface: &Surface) -> Option<Diag> {
+    let names = &surface.unasked;
+    let text = format!("not turned, because no scenario does: {}", names.join(", "));
+    let help = "set it in a scenario if the device has to live with it: it is then turned as far as scenarios turn it";
+    (!names.is_empty()).then(|| Diag::note("R018", text).help(help).data(json!({ "stimuli": names })))
 }
 
 /// Findings about the work of the device.
@@ -313,16 +321,37 @@ pub fn is_low_swing(facts: &Facts, a: &Attack) -> bool {
 }
 
 /// Something was driven beyond what its datasheet allows.
-pub fn damage(facts: &Facts, a: &Attack, o: &Overload) -> Diag {
+pub fn damage(facts: &Facts, a: &Attack, Harm { load: o, hung }: &Harm) -> Diag {
     let d = facts.d;
     let code = if harm::is_strike(o) { "R002" } else { "R003" };
     let from = source(d, o, a.hottest.unwrap_or(d.limits.ambient_c.max));
     let text = format!("{}: {} of {}, the limit is {} ({from})", o.subject, o.what, harm::amount(o, o.value), harm::amount(o, o.limit));
+    // A wire that holds it down is the attack itself.
+    let by_hand = matches!(a.cause, Cause::Wire { .. } | Cause::Exchange { .. });
+    let hung = hung.as_ref().filter(|_| !by_hand).map(|h| (d.nets[h.net].name.as_str(), h));
+    let text = match hung {
+        Some((net, h)) => format!("{text}; {net} has hung at {} instead of {} since then", volts(h.volts), volts(h.nominal)),
+        None => text,
+    };
+    let help = match hung {
+        Some((net, h)) => format!(
+            "look for what holds {net} down: it takes at {} what {} can give there, so the supply never gets up again. Switch that \
+             on only once {net} stands, or let it take less below its voltage",
+            volts(h.volts),
+            d.parts[o.part].path
+        ),
+        None => cure(facts, a, o),
+    };
+    let data = json!({ "cause": a.cause.to_string(), "what": o.what, "value": o.value, "limit": o.limit });
     let said = if is_low_swing(facts, a) { Diag::warning(code, text) } else { Diag::error(code, text) };
-    said.at_opt(d.parts[o.part].origin.as_ref())
-        .about(&o.subject)
-        .help(cure(facts, a, o))
-        .data(json!({ "cause": a.cause.to_string(), "what": o.what, "value": o.value, "limit": o.limit }))
+    said.at_opt(d.parts[o.part].origin.as_ref()).about(&o.subject).help(help).data(match hung {
+        Some((net, h)) => {
+            let mut data = data;
+            data["hung"] = json!({ "net": net, "volts": h.volts, "nominal": h.nominal });
+            data
+        }
+        None => data,
+    })
 }
 
 /// Where a limit comes from.

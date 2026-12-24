@@ -425,6 +425,14 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     let text = "only what is done to a part of the harness can be `passing`: a device has to live with its own parts";
                     return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
                 }
+                let instrument = a.eat("instrument");
+                if instrument && (passing || def.class != PartClass::Harness) {
+                    let text =
+                        "`instrument` is for what an instrument of the harness is told: the attacks leave it as the scenarios have it";
+                    return Err(Diag::error("E021", text)
+                        .at(&n.head.span)
+                        .help("say `class harness` before it and not `passing`, or leave the word out"));
+                }
                 if a.peek().is_none() {
                     return Err(lacks("words that say what it means"));
                 }
@@ -453,7 +461,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 } else {
                     None
                 };
-                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, brief, ask, hand });
+                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, instrument, brief, ask, hand });
             }
             "off-board" => def.off_board = true,
             "mass" => def.mass_g = Some(a.positive(Unit::Gram)?),
@@ -2317,6 +2325,10 @@ mod tests {
         assert_eq!(read(r#"lux 0 0..1 passing "a hand over it""#).unwrap_err().code, "E021");
         let (host, _) = template(r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing "its program runs" }"#, &[]);
         assert!(host.def.stimuli[0].passing);
+        assert_eq!(read(r#"lux 0 0..1 instrument "a lamp""#).unwrap_err().code, "E021");
+        let (load, _) =
+            template(r#"part Load { class harness; pin 1 A passive; stimulus amps 0A 0A..9A instrument "what it draws" }"#, &[]);
+        assert!(load.def.stimuli[0].instrument && !load.def.stimuli[0].passing);
         for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");
         }
