@@ -283,7 +283,8 @@ the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of th
 converter, series of conversions, thresholds and attenuations other than 12 dB; of CAN the modes to
 listen only and to test itself, two filters, taking a request back, and where in a frame an error or a
 lost arbitration was; of the RMT everything but one sender. After an error the wait for a quiet bus is
-counted as if the others kept silent. Of the flash there are the commands that `hal_store.h` needs, over one
+counted as if the others kept silent, and a controller whose TX and RX are one pin takes its own frames for broken and
+leaves the bus, where that chip goes on trying. Of the flash there are the commands that `hal_store.h` needs, over one
 data line; the controller for them is not in the manual, its registers are those of Espressif's ESP-IDF, and
 Espressif's emulator takes the same driver. What a loss of the supply leaves half erased or half programmed
 is made up, and that the flash loses its supply together with the pin EN is an assumption. That a program
@@ -304,10 +305,9 @@ device beside the package, at 1.10 USD; whether the signal is still good behind 
 program has to call `hal_usb_replug()` when no computer is there for some seconds. That `hal_half_write()` lets go of the wire within 2 us
 holds as long as no interrupt comes in between. The times are more approximate than those of other chips:
 Espressif publishes no table of instructions, and what a real chip of revision 0.4 said (`plan/truth`) is not all in the
-model yet: it needs 32 cycles for a division and 4 or 5 for a register of a unit. The ROM leaves the flash at 20 MHz with one data
+model yet: it needs 3 to 35 cycles for a division, the more the smaller the divisor, and 4 or 5 for a register of a unit. The ROM leaves the flash at 20 MHz with one data
 line, 14.6 us for every 32 bytes that the cache does not hold, as that chip took. The start-up code sets 80 MHz and two lines,
-2.1 us, reads a pattern to see whether that is right, and goes back if not. The chip has read like this without a fault, but
-has not run this start-up code yet. Four lines would take 1.25 us and are not used: not every flash is ready for them. The drivers run
+2.1 us, reads a pattern to see whether that is right, and goes back if not; both have been seen on that chip. Four lines would take 1.25 us and are not used: not every flash is ready for them. The drivers run
 in RAM. `hal_store_write()` lost data on that chip because the controller of the flash forgets commands while it
 waits for an erasure; the model does so now, and the driver waits. The device starts by direct boot, which
 the manual describes, without a loader: no update over the air, no encrypted flash. The brown-out

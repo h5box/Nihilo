@@ -10,29 +10,32 @@
 
 #define AT_LEAST_NS(ns) (((ns) * 80u + 999) / 1000)
 #define PER_US 80u
-#define PER_MS 80000u
 
 static struct {
     uint32_t low, high;
 } i2c;
 #define SDA_HOLD AT_LEAST_NS(400) /* SCL itself takes time to fall, and displays need 300 ns */
 #define AROUND 40                 /* cycles that a clock takes in addition to its phases, or more */
-#define STRETCH_MS 5
+#define STRETCH_US 5000u
 
 static inline void pause(uint32_t since, uint32_t cycles) {
     while (cycles_now() - since < cycles) {
     }
 }
 
+/* The cycles stand still while the core sleeps, so another clock counts here. */
+static int scl_rises_late(hal_i2c bus) {
+    for (uint32_t since = hal_micros(); !hal_pin_read(bus.scl); hal_idle())
+        if (hal_micros() - since > STRETCH_US)
+            return HAL_ETIMEOUT;
+    return HAL_OK;
+}
+
 /* Waits until SCL is up, which a target may delay. */
 static int scl_rises(hal_i2c bus) {
-    for (uint32_t since = cycles_now(); !hal_pin_read(bus.scl);) {
-        uint32_t waited = cycles_now() - since;
-        if (waited > STRETCH_MS * PER_MS)
-            return HAL_ETIMEOUT;
-        if (waited > 50 * PER_US)
-            hal_idle();
-    }
+    for (uint32_t since = cycles_now(); !hal_pin_read(bus.scl);)
+        if (cycles_now() - since > 50 * PER_US)
+            return scl_rises_late(bus);
     return HAL_OK;
 }
 
