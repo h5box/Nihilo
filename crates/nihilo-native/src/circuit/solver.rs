@@ -16,7 +16,13 @@ pub fn card_size(kind: ElementKind) -> usize {
         Capacitor => 3,
         Diode | Ldo => 10,
         Nmos | Pmos => 12,
+        Npn | Pnp | Opamp | Sense | Bridge | Battery | Pmsm | Dcmotor => 0,
     }
+}
+
+/// Elements that a source may already name and the solver does not know yet.
+pub fn is_missing(kind: ElementKind) -> bool {
+    card_size(kind) == 0
 }
 
 /// Where a voltage comes from.
@@ -355,6 +361,7 @@ impl Writer<'_, '_> {
                 self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * d{i}"));
             }
             Nmos | Pmos => self.transistor(i, e, &ends, &typed("fet")),
+            Npn | Pnp | Opamp | Sense | Bridge | Battery | Pmsm | Dcmotor => unreachable!("refused in `circuit::source`"),
             Ldo => {
                 self.out += &typed("ldo");
                 let gnd = ends[2];

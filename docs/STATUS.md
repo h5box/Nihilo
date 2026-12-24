@@ -57,6 +57,8 @@ before you run it, like any other program. `check` runs nothing of it.
 
 **Circuit.** The equations are in `crates/nihilo-native/rt/analog.md`.
 
+- The elements `npn`, `pnp`, `opamp`, `sense`, `bridge`, `battery`, `pmsm` and `dcmotor` have names
+  and parameters but no equations yet: a device that uses one is refused (`S014`).
 - Tracks are ideal while the device runs: no resistance, no inductance, no reflections, no
   coupling from one to the next. Each pin adds 2 pF for its share of the trace.
 - A cable has resistance but no inductance. The moment of plugging in shows as several

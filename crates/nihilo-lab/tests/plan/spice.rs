@@ -78,6 +78,7 @@ fn elements(d: &Design, id: PartId, s: &mut String) {
             ElementKind::Load => assert!(v("volts_min") > 0.4),
             ElementKind::Switch => resistor(&at[0], &at[1], if v("closed") >= 0.5 { v("ron") } else { v("roff") }),
             ElementKind::Supply => panic!("a real part with a source in it"),
+            kind => unimplemented!("{}", kind.name()),
         }
     }
 }

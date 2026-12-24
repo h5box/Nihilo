@@ -311,6 +311,23 @@ pub enum ElementKind {
     /// `plus minus`: draws `amps`, fading out linearly below `volts_min`, to nothing at
     /// half of it.
     Load,
+    /// `collector base emitter`
+    Npn,
+    /// `collector base emitter`
+    Pnp,
+    /// `plus minus out vcc vee`
+    Opamp,
+    /// `plus minus out ref vcc vee`: `out` is `gain` times plus - minus above `ref`.
+    Sense,
+    /// `high mid low`: two switches in series with their body diodes. `mid` is at `high` for
+    /// `duty` of each period and at `low` for the rest.
+    Bridge,
+    /// `plus minus`
+    Battery,
+    /// `u v w`: three phases joined in a star that nobody sees.
+    Pmsm,
+    /// `a b`: positive current from a to b turns it forwards.
+    Dcmotor,
 }
 
 impl ElementKind {
@@ -326,6 +343,14 @@ impl ElementKind {
             "switch" => Self::Switch,
             "supply" => Self::Supply,
             "load" => Self::Load,
+            "npn" => Self::Npn,
+            "pnp" => Self::Pnp,
+            "opamp" => Self::Opamp,
+            "sense" => Self::Sense,
+            "bridge" => Self::Bridge,
+            "battery" => Self::Battery,
+            "pmsm" => Self::Pmsm,
+            "dcmotor" => Self::Dcmotor,
             _ => return None,
         })
     }
@@ -341,13 +366,50 @@ impl ElementKind {
             Self::Switch => "switch",
             Self::Supply => "supply",
             Self::Load => "load",
+            Self::Npn => "npn",
+            Self::Pnp => "pnp",
+            Self::Opamp => "opamp",
+            Self::Sense => "sense",
+            Self::Bridge => "bridge",
+            Self::Battery => "battery",
+            Self::Pmsm => "pmsm",
+            Self::Dcmotor => "dcmotor",
         }
     }
     pub fn terminals(self) -> usize {
         match self {
-            Self::Nmos | Self::Pmos => 3,
+            Self::Nmos | Self::Pmos | Self::Npn | Self::Pnp | Self::Bridge | Self::Pmsm => 3,
             Self::Ldo => 4,
-            _ => 2,
+            Self::Opamp => 5,
+            Self::Sense => 6,
+            Self::Resistor
+            | Self::Capacitor
+            | Self::Inductor
+            | Self::Diode
+            | Self::Switch
+            | Self::Supply
+            | Self::Load
+            | Self::Battery
+            | Self::Dcmotor => 2,
+        }
+    }
+    /// Pairs of terminals between which what it is there for can flow for long. The first is
+    /// where the current of the element is measured.
+    pub fn ways(self) -> &'static [(usize, usize)] {
+        match self {
+            Self::Capacitor | Self::Opamp | Self::Sense => &[],
+            Self::Nmos | Self::Pmos | Self::Npn | Self::Pnp => &[(0, 2)],
+            Self::Bridge => &[(0, 1), (1, 2)],
+            Self::Pmsm => &[(0, 1), (1, 2), (2, 0)],
+            Self::Resistor
+            | Self::Inductor
+            | Self::Diode
+            | Self::Ldo
+            | Self::Switch
+            | Self::Supply
+            | Self::Load
+            | Self::Battery
+            | Self::Dcmotor => &[(0, 1)],
         }
     }
     /// Parameter names with defaults. `None` means the source must give it.
@@ -406,16 +468,91 @@ impl ElementKind {
             Self::Switch => &[("ron", Some(0.05)), ("roff", Some(1e9)), ("closed", Some(0.0))],
             Self::Supply => &[("volts", None), ("ohms", Some(0.1))],
             Self::Load => &[("amps", None), ("volts_min", Some(1.0))],
+            // Ebers and Moll with the Early voltage; `vaf` 0 means none.
+            Self::Npn | Self::Pnp => &[
+                ("is", None),
+                ("bf", None),
+                ("br", Some(1.0)),
+                ("vaf", Some(0.0)),
+                ("rb", Some(0.0)),
+                ("cbe", Some(0.0)),
+                ("cbc", Some(0.0)),
+            ],
+            // `gain` without feedback and `gbw`, the frequency at which it is down to 1. `slew` is
+            // in V/s, 0 means without limit. `ohms` is the resistance of the output, which stays
+            // `low` above vee and `high` below vcc and gives no more than `amps`, 0 for whatever
+            // `ohms` allows.
+            Self::Opamp => &[
+                ("gain", Some(1e5)),
+                ("gbw", None),
+                ("slew", Some(0.0)),
+                ("vos", Some(0.0)),
+                ("ib", Some(0.0)),
+                ("ohms", Some(10.0)),
+                ("low", Some(0.0)),
+                ("high", Some(0.0)),
+                ("amps", Some(0.0)),
+                ("iq", Some(0.0)),
+            ],
+            // `gbw` is its bandwidth times `gain`.
+            Self::Sense => &[
+                ("gain", None),
+                ("gbw", None),
+                ("slew", Some(0.0)),
+                ("vos", Some(0.0)),
+                ("ib", Some(0.0)),
+                ("ohms", Some(10.0)),
+                ("low", Some(0.0)),
+                ("high", Some(0.0)),
+                ("amps", Some(0.0)),
+                ("iq", Some(0.0)),
+            ],
+            // `vf` is what a body diode drops at 1 A. For `dead` seconds after one switch opens
+            // the other one does not close yet. With `on` 0 both are open.
+            Self::Bridge => &[
+                ("duty", Some(0.0)),
+                ("hertz", None),
+                ("ron_high", None),
+                ("ron_low", None),
+                ("vf", Some(0.8)),
+                ("dead", Some(0.0)),
+                ("on", Some(1.0)),
+            ],
+            // Without load it has `v0` when it is empty, `v100` when it is full, and straight
+            // lines between. `coulombs` is what it holds then, `charge` the share it starts with.
+            // `r1` and `c1` in parallel lie in series with `ohms`. With `charging` 0 it takes
+            // no current.
+            Self::Battery => &[
+                ("v0", None),
+                ("v20", None),
+                ("v40", None),
+                ("v60", None),
+                ("v80", None),
+                ("v100", None),
+                ("ohms", None),
+                ("r1", Some(0.0)),
+                ("c1", Some(0.0)),
+                ("coulombs", None),
+                ("charge", Some(1.0)),
+                ("charging", Some(1.0)),
+            ],
+            // `ohms` and `henries` from a terminal to the star point, `kt` in N m for each
+            // ampere of amplitude in the phases, `poles` counts north and south.
+            Self::Pmsm => &[("ohms", None), ("henries", None), ("kt", None), ("poles", None)],
+            // `kt` in N m/A, which is also V s/rad.
+            Self::Dcmotor => &[("ohms", None), ("henries", None), ("kt", None)],
         }
     }
     /// What a parameter has to be where `value` describes nothing that exists.
     pub fn impossible(self, param: &str, value: f64) -> Option<&'static str> {
         match param {
             // Which way a voltage or a drift goes is up to the source.
-            "tc" | "tc_v" | "volts" | "volts_min" => (!value.is_finite()).then_some("a number"),
+            "tc" | "tc_v" | "volts" | "volts_min" | "vos" | "ib" => (!value.is_finite()).then_some("a number"),
             // Some N-channel transistors conduct until their gate is negative.
             "vto" if self == Self::Nmos => (!value.is_finite()).then_some("a number"),
-            "ohms" | "farads" | "henries" | "is" | "kp" | "limit" | "roff" => {
+            "duty" | "charge" => (!(0.0..=1.0).contains(&value)).then_some("between 0 and 1"),
+            "poles" => (!(value >= 2.0 && value % 2.0 == 0.0 && value.is_finite())).then_some("an even number: twice the pairs of poles"),
+            "ohms" | "farads" | "henries" | "is" | "kp" | "limit" | "roff" | "bf" | "br" | "gain" | "gbw" | "hertz" | "kt" | "coulombs" => {
                 (!(value > 0.0 && value.is_finite())).then_some("greater than zero")
             }
             _ => (!(value >= 0.0 && value.is_finite())).then_some("zero or more"),
@@ -425,12 +562,15 @@ impl ElementKind {
     pub fn param_unit(self, param: &str) -> crate::Unit {
         use crate::Unit::*;
         match param {
-            "ohms" | "esr" | "dcr" | "rs" | "rds" | "rbv" | "body_rs" | "dropout_ohms" | "out_ohms" | "ron" | "roff" => Ohm,
-            "farads" | "cj" | "cgs" | "cgd" | "cds" => Farad,
+            "ohms" | "esr" | "dcr" | "rs" | "rds" | "rbv" | "body_rs" | "dropout_ohms" | "out_ohms" | "ron" | "roff" | "rb" | "r1"
+            | "ron_high" | "ron_low" => Ohm,
+            "farads" | "cj" | "cgs" | "cgd" | "cds" | "cbe" | "cbc" | "c1" => Farad,
             "henries" => Henry,
-            "volts" | "bv" | "vto" | "dropout_volts" | "en_volts" | "volts_min" | "v_half" | "tc_v" => Volt,
-            "amps" | "is" | "limit" | "short" | "iq" | "body_is" => Ampere,
-            "soft_start" => Second,
+            "volts" | "bv" | "vto" | "dropout_volts" | "en_volts" | "volts_min" | "v_half" | "tc_v" | "vaf" | "vos" | "low" | "high"
+            | "vf" | "v0" | "v20" | "v40" | "v60" | "v80" | "v100" => Volt,
+            "amps" | "is" | "limit" | "short" | "iq" | "body_is" | "ib" => Ampere,
+            "gbw" | "hertz" => Hertz,
+            "soft_start" | "dead" => Second,
             _ => One,
         }
     }

@@ -92,20 +92,19 @@ impl<'a> Facts<'a> {
         for part in parts {
             let p = &d.parts[part];
             for e in &p.elements {
-                let (a, b) = match e.kind {
-                    ElementKind::Capacitor | ElementKind::Ldo | ElementKind::Load => continue,
-                    // Drain and source.
-                    ElementKind::Nmos | ElementKind::Pmos => (&e.nodes[0], &e.nodes[2]),
-                    _ => (&e.nodes[0], &e.nodes[1]),
-                };
+                if matches!(e.kind, ElementKind::Ldo | ElementKind::Load) {
+                    continue;
+                }
                 let at = |n: &Node| match n {
                     Node::Pin(i) => p.pins[*i],
                     Node::Internal(_) => None,
                 };
-                match (at(a), at(b)) {
-                    (Some(x), Some(y)) if x == net && y != net => out.push(Way { part, element: e, to: y, forward: true }),
-                    (Some(x), Some(y)) if y == net && x != net => out.push(Way { part, element: e, to: x, forward: false }),
-                    _ => {}
+                for (a, b) in e.kind.ways() {
+                    match (at(&e.nodes[*a]), at(&e.nodes[*b])) {
+                        (Some(x), Some(y)) if x == net && y != net => out.push(Way { part, element: e, to: y, forward: true }),
+                        (Some(x), Some(y)) if y == net && x != net => out.push(Way { part, element: e, to: x, forward: false }),
+                        _ => {}
+                    }
                 }
             }
         }

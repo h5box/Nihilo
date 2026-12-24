@@ -349,6 +349,7 @@ impl<'d> Netlist<'d> {
                 let (amps, least) = (self.over_time(&c["amps"]), self.over_time(&c["volts_min"]));
                 self.current(&at[0], &at[1], &format!("{amps} * min(max(2 * (V({}) - V({})) / {least} - 1, 0), 1){gate}", at[0], at[1]));
             }
+            kind => unimplemented!("{}", kind.name()),
         }
     }
 
