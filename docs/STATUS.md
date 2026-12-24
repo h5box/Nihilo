@@ -228,8 +228,8 @@ holds as long as no interrupt comes in between. The times are more approximate t
 Espressif publishes no table of instructions, and what a real chip of revision 0.4 said (`plan/truth`) is not all in the
 model yet: it needs 32 cycles for a division and 4 or 5 for a register of a unit. The ROM leaves the flash at 20 MHz with one data
 line, 14.6 us for every 32 bytes that the cache does not hold, as that chip took. The start-up code sets 80 MHz and two lines,
-2.3 us, reads a pattern to see whether that is right, and goes back if not. No real chip has run this yet, and the
-time is computed. Constants that are read from the flash cost nothing in the model, which is too fast: they cost the same. The drivers run
+2.1 us, reads a pattern to see whether that is right, and goes back if not. The chip has read like this without a fault, but
+has not run this start-up code yet. Four lines would take 1.25 us and are not used: not every flash is ready for them. Constants that are read from the flash cost nothing in the model, which is too fast: they cost the same. The drivers run
 in RAM. `hal_store_write()` lost data on that chip because the controller of the flash forgets commands while it
 waits for an erasure; the model does so now, and the driver waits. The device starts by direct boot, which
 the manual describes, without a loader: no update over the air, no encrypted flash. The brown-out

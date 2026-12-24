@@ -31,11 +31,11 @@ __attribute__((aligned(32))) static const volatile uint32_t pattern[] = {
     LINE(0u), LINE(1u), LINE(2u), LINE(3u), LINE(4u), LINE(5u), LINE(6u), LINE(7u),
 };
 
-/* The ROM leaves the cache reading the flash with 20 MHz over one data line: 14.6 us for a line of 32 bytes, as
- * measured on a chip of revision 0.4. Here it gets 80 MHz and two lines: the command 0x3b, 24 bits of address, 8
- * clocks of nothing and 128 for the data. The registers are set as ESP-IDF does it for its mode DOUT (Apache-2.0,
- * esp_rom_spiflash_config_readmode). Not 0xbb, which also sends the address over two lines and saves another 16
- * clocks, for that can leave the flash in a mode in which it takes no command after a reset.
+/* The ROM leaves the cache reading the flash with 20 MHz over one data line: 1175 cycles for a line of 32 bytes. Here
+ * it gets 80 MHz and two lines for address and data: 168 cycles. Both were measured on a chip of revision 0.4, which
+ * read 200 times 8 KiB like this without a wrong word (plan/truth). The command is 0xbb, with 24 bits of address and 4
+ * clocks in which both lines stay high, or the flash could take what it sees there for its continuous mode. The
+ * registers are set as ESP-IDF does it for its mode DIO (Apache-2.0, esp_rom_spiflash_config_readmode).
  *
  * If the pattern does not come back right, everything is as it was, and hal_flash_is_fast() says so. This lies in
  * RAM and calls nothing: no code may come from the flash meanwhile. */
@@ -47,9 +47,9 @@ __attribute__((section(".flashmode"), noinline)) static bool flash_faster(void) 
     for (uint32_t n = 0; n < 1000; n++)
         __asm__ volatile("");
     SPI0_USER = user | USR_DUMMY;
-    SPI0_USER1 = 23u << 26 | 7;   /* 24 bits of address, 8 clocks */
-    SPI0_USER2 = 7u << 28 | 0x3b; /* 8 bits */
-    SPI0_CTRL = ctrl | SPI0_FASTRD_MODE | SPI0_FREAD_DUAL;
+    SPI0_USER1 = 23u << 26 | 3;   /* 24 bits of address, 4 clocks */
+    SPI0_USER2 = 7u << 28 | 0xbb; /* 8 bits */
+    SPI0_CTRL = ctrl | SPI0_FASTRD_MODE | SPI0_FREAD_DIO | SPI0_FDUMMY_OUT | SPI0_D_POL | SPI0_Q_POL;
     SPI0_CLOCK = SPI0_CLK_EQU_SYSCLK; /* that of the PLL, 80 MHz */
     __asm__ volatile("fence");
     uint32_t wrong = 0, wanted = 0;

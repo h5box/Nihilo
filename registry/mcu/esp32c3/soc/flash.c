@@ -25,7 +25,11 @@ enum {
 #define MEM_USR BIT(18)
 #define MEM_FASTRD BIT(13)
 #define MEM_DUAL BIT(14)
+#define MEM_DUMMY_OUT BIT(3)
+#define MEM_Q_POL BIT(18)
+#define MEM_D_POL BIT(19)
 #define MEM_WP BIT(21)
+#define MEM_DIO BIT(23)
 #define MEM_SYSCLK BIT(31)
 #define MEM_USR_DUMMY BIT(29)
 #define MEM_REST (BIT(21) | BIT(19) | BIT(18)) /* MEM_CTRL: levels of the lines while they rest */
@@ -50,7 +54,8 @@ static const reg flash_regs[] = {
 
 /* SPI0, which fills the cache. The values are those that the ROM leaves, read on a chip of revision 0.4. */
 static const reg fill_regs[] = {
-    {MEM_CTRL, 1, PLAIN, MEM_WP, MEM_FASTRD | MEM_DUAL, "SPI_MEM_CTRL_REG"},
+    {MEM_CTRL, 1, PLAIN, MEM_WP, MEM_FASTRD | MEM_DUAL | MEM_DIO | MEM_DUMMY_OUT | MEM_Q_POL | MEM_D_POL,
+     "SPI_MEM_CTRL_REG"},
     {MEM_CLOCK, 1, PLAIN, 0x30103, 0x80ffffff, "SPI_MEM_CLOCK_REG"},
     {MEM_USER, 1, PLAIN, 0xc0, MEM_USR_DUMMY, "SPI_MEM_USER_REG"},
     {MEM_USER1, 1, PLAIN, 23u << 26 | 7, 63u << 26 | 63, "SPI_MEM_USER1_REG"},
@@ -193,30 +198,34 @@ static void spi1_due(nh_part *p, chip *c) {
         c->spi1[MEM_CMD] = MEM_FLASH_PE;
 }
 
-/* Clocks of SPI0 for 32 bytes, or 0 if its registers ask for something that is not modelled. Before the PLL is on
- * they come from the crystal. */
-static uint32_t line_clocks(const chip *c) {
+/* How long the core waits for 32 bytes that the cache does not hold, or 0 if the registers of SPI0 ask for something
+ * that is not modelled or that a chip of revision 0.4 did not read right. It took the clocks of the flash and some
+ * cycles more, within 1 % for all that is let through here (plan/truth/records/flash-reading-revision-0.4.txt). Before
+ * the PLL is on the clock comes from the crystal. */
+static uint32_t line_wait(const chip *c) {
     const uint32_t *r = c->spi0;
-    uint32_t how = r[MEM_CTRL] & (MEM_FASTRD | MEM_DUAL), clock = r[MEM_CLOCK],
-             n = clock & MEM_SYSCLK ? 0 : clock & 0xff;
-    bool dummy = r[MEM_USER] & MEM_USR_DUMMY;
-    if (r[MEM_USER1] >> 26 != 23 || r[MEM_USER2] >> 28 != 7 || (n && clock != (n << 16 | ((n + 1) / 2 - 1) << 8 | n)) ||
-        (!n && clock != MEM_SYSCLK))
+    const uint32_t high = MEM_DUMMY_OUT | MEM_D_POL | MEM_Q_POL;
+    uint32_t ctrl = r[MEM_CTRL], how = ctrl & (MEM_FASTRD | MEM_DUAL | MEM_DIO), clock = r[MEM_CLOCK];
+    uint32_t n = clock & MEM_SYSCLK ? 1 : (clock & 0xff) + 1, command = r[MEM_USER2] & 0xffff, clocks = 0;
+    uint32_t dummies = r[MEM_USER] & MEM_USR_DUMMY ? (r[MEM_USER1] & 63) + 1 : 0;
+    if (r[MEM_USER1] >> 26 != 23 || r[MEM_USER2] >> 28 != 7 || n > 4 ||
+        clock != (n == 1 ? MEM_SYSCLK : (n - 1) << 16 | (n / 2 - 1) << 8 | (n - 1)))
         return 0;
-    uint32_t wants = r[MEM_USER2] & 0xffff, bits = 0;
-    if (wants == 0x03 && !how && !dummy)
-        bits = 8 + 24 + 8 * 32;
-    else if (wants == 0x3b && how == (MEM_FASTRD | MEM_DUAL) && dummy && (r[MEM_USER1] & 63) == 7)
-        bits = 8 + 24 + 8 + 4 * 32;
-    return bits * (n + 1);
+    if (command == 0x03 && !how && !dummies && n > 1)
+        clocks = 8 + 24 + 8 * 32;
+    else if (command == 0x3b && how == (MEM_FASTRD | MEM_DUAL) && dummies == 8)
+        clocks = 8 + 24 + 8 + 4 * 32;
+    /* Were the lines not high meanwhile, the flash could take what it sees for its continuous mode. */
+    else if (command == 0xbb && how == (MEM_FASTRD | MEM_DIO) && dummies == 4 && (ctrl & high) == high)
+        clocks = 8 + 12 + 4 + 4 * 32;
+    else
+        return 0;
+    static const uint8_t more[] = {16, 18, 18, 23};
+    return (uint32_t)(clocks * n * (nh_time)(from_pll(c) ? 12500 : XTAL_PS) / c->period) + more[n - 1];
 }
-
-/* How long the core waits for 32 bytes that the cache does not hold. On a chip of revision 0.4 it was 1171 cycles as
- * the ROM leaves it, which are 17 more than the clocks alone take. */
 static uint32_t line_cycles(const chip *c) {
-    nh_time clock = from_pll(c) ? 12500 : XTAL_PS;
-    uint32_t cycles = (uint32_t)(line_clocks(c) * clock / c->period) + 17;
-    return cycles > 17 && cycles < NH_FILL_MAX ? cycles : NH_FILL_MAX;
+    uint32_t cycles = line_wait(c);
+    return cycles && cycles < NH_FILL_MAX ? cycles : NH_FILL_MAX;
 }
 
 static void spi0_wrote(nh_part *p, chip *c) {
@@ -230,6 +239,7 @@ static void spi0_wrote(nh_part *p, chip *c) {
     wait_for(c, WAIT_SPI0, c->now + 10 * NH_US);
 }
 static void spi0_due(nh_part *p, const chip *c) {
-    if (!line_clocks(c))
-        refuse(p, "SPI0 with anything but the commands 0x03 and 0x3b as the ROM and ESP-IDF set them");
+    if (!line_wait(c))
+        refuse(p,
+               "SPI0 with anything but the commands 0x03, up to 40 MHz, 0x3b and 0xbb as the ROM and ESP-IDF set them");
 }

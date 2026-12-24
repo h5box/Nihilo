@@ -317,8 +317,11 @@ enum {
 /* SPI0, which fills the cache from the flash, and SPI1, with which a program talks to it; from Espressif's
  * soc/spi_mem_reg.h */
 #define SPI0_CTRL REG(0x60003008)
-#define SPI0_FREAD_DUAL BIT(14)
+#define SPI0_FDUMMY_OUT BIT(3)
 #define SPI0_FASTRD_MODE BIT(13)
+#define SPI0_Q_POL BIT(18)
+#define SPI0_D_POL BIT(19)
+#define SPI0_FREAD_DIO BIT(23)
 #define SPI0_CLOCK REG(0x60003014)
 #define SPI0_CLK_EQU_SYSCLK BIT(31)
 #define SPI0_USER REG(0x60003018)

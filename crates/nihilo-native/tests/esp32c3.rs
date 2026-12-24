@@ -225,8 +225,8 @@ fn fetches_as_fast_as_the_flash_reads() {
     let cycles = |said: &str| said.split(" cycles").next().unwrap().rsplit('\n').next().unwrap().parse::<f64>().unwrap();
     let (said, log, _) = simulated("fast", &device, fetch);
     assert!(said.contains("fast\r\n"), "{said}");
-    // 168 clocks of 80 MHz for a line, and what comes with it; no chip was asked yet.
-    assert!((168.0..200.0).contains(&cycles(&said)), "{said}");
+    // What a chip of revision 0.4 took for a line, plan/truth/records/flash-reading-revision-0.4.txt
+    assert!((cycles(&said) / 168.0 - 1.0).abs() < 0.03, "{said}");
     assert!(!log.iter().any(|l| l.contains("SPI0")), "{log:#?}");
     let (_, log, _) = simulated("careless", &device, &format!("#define CARELESS\n{fetch}"));
     assert!(log.iter().any(|l| l.contains("SPI0 is changed by code in flash")), "{log:#?}");
@@ -246,8 +246,7 @@ fn fetches_as_fast_as_the_flash_reads() {
     }
     let (said, log, _) = simulated_with("slow", &device, fetch, Some(&packages));
     assert!(said.contains("slow\r\n") && !log.iter().any(|l| l.contains("SPI0")), "{said} {log:#?}");
-    // A chip of revision 0.4 took 1171, plan/truth/records.
-    assert!((cycles(&said) / 1171.0 - 1.0).abs() < 0.01, "{said}");
+    assert!((cycles(&said) / 1175.0 - 1.0).abs() < 0.01, "{said}");
 }
 
 /// Every scenario of a device in registry/mcu/esp32c3.
