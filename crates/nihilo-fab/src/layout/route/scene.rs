@@ -1,6 +1,5 @@
 //! The board as the router sees it: pads, holes, places without copper.
 
-use super::Spot;
 use super::lines::Lines;
 use super::rooms::{Room, rooms};
 use nihilo_geom::{Point, Shape, classes, place};
@@ -199,7 +198,8 @@ impl Terminal {
 }
 
 impl<'a> Scene<'a> {
-    pub fn new(d: &'a Design, placements: &[Placement]) -> Scene<'a> {
+    /// Room is planned for the nets of `first` before that for others.
+    pub fn new(d: &'a Design, placements: &[Placement], first: &[NetId]) -> Scene<'a> {
         let mut s = Scene {
             board: &d.board,
             roles: Role::of_board(&d.board),
@@ -240,14 +240,9 @@ impl<'a> Scene<'a> {
             s.supplies = (0..s.kinds.len()).filter(|n| s.kinds[*n] == NetKind::Power && count[*n] > 1).collect();
             s.supplies.sort_by_key(|n| (count[*n], *n));
         }
-        s.set_aside(d, &[]);
+        s.rooms = rooms(d, &s, first);
         s.lines = Lines::new(&s);
         s
-    }
-
-    /// Plans room for the nets that carry much, first for those that got hot before.
-    pub fn set_aside(&mut self, d: &Design, hot: &[Spot]) {
-        self.rooms = rooms(d, self, hot);
     }
 
     /// Whether the net that fills what is left does so in this layer.
@@ -442,6 +437,6 @@ impl<'a> Scene<'a> {
         let corner = corner.min(half.0).min(half.1);
         let dx = ((p.0 - b.width_mm / 2.0).abs() - (half.0 - corner)).max(0.0);
         let dy = ((p.1 - b.height_mm / 2.0).abs() - (half.1 - corner)).max(0.0);
-        dx.hypot(dy) <= corner + 1e-7
+        nihilo_geom::length((dx, dy)) <= corner + 1e-7
     }
 }

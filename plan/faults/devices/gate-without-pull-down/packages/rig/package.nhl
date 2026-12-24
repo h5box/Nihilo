@@ -1,0 +1,11 @@
+package "1.0.0"
+brief "A valve"
+
+part Valve {
+    class harness
+    brief "Solenoid valve, 12 V, 0.5 A; the coil counts as its resistance"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    model { resistor coil P N ohms 24ohm }
+}

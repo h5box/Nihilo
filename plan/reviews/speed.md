@@ -1,0 +1,160 @@
+# Where the time of the loop goes
+
+Measured on 24 December 2026, branch `nihilo-arm` at `93da47ec`, a release with debug information, on four cores that
+others used as well (load 5 to 16). Even the processor time (CPU) of the same run moves by up to 31 % there, so what is
+compared below ran in turns, was counted, or differs by far more. "Again" means: nothing changed. Line numbers are those
+of that commit. In `../patches` lie `attacks.patch` (1, 2, 3, 7, 8) and `supplies.patch` (5), each with its tests. Both
+also apply to `nihilo-arm` at `b65a7100` and `nihilo-joint` at `bcb98f22`; on `nihilo-runtime` at `7b427e36` one hunk
+each of `fab.rs`, `redteam/mod.rs` and `plan.rs` does not.
+
+| Device, command | wall s | CPU s | clang | simulating | the program itself |
+|---|---|---|---|---|---|
+| arm-driver, sentinel: `check` | 0.6, 0.1 | 0.5, 0.05 | – | – | all |
+| arm-driver `sim` | 24.6 | 56.2 | 27 %, 109 calls | 71 %, 41.3 s simulated | 2 % |
+| arm-driver, sentinel: `sim` again | 0.7, 0.2 | 0.6, 0.1 | – | kept | all |
+| arm-driver `redteam`, before the first attack | 83 | 89 | – | all, 117 s simulated | – |
+| arm-driver `redteam`, all 573 (from a sample of 64) | – | 4040 | – | all, 4600 s simulated | – |
+| arm-driver, sentinel: `fab --draft` | 32.7, 10.8 | 68.8, 13.0 | – | – | all: places and tracks |
+| arm-driver `fab`, layout known, ends at rule P003 | 79.8 | 76.9 | – | 71 % | 29 % |
+| arm-driver `fab` again | 60 | 70 | – | 68 % | 32 % |
+| sentinel `sim` | 17.9 | 19.0 | 70 %, 76 calls | 28 % | 2 % |
+| sentinel `redteam`, 286 attacks | 39.4 | 53.3 | 1 % | 97 %, 1202 s simulated | 2 % |
+| sentinel `fab`, layout known | 290 | 363 | 14 %, 345 calls | 79 % | 7 % |
+| sentinel `fab` again | 176 | 234 | – | 89 % | 11 % |
+| lever, boards `hub`, `tip`: `sim` | 10.1, 1.5 | 12.9, 2.0 | 95 %, 80 %; 52, 29 calls | the rest | – |
+| `hub`, `tip`: `redteam`, 182 and 128 attacks | 12.5, 13.4 | 17.7, 33.9 | 3 %, 1 % | the rest, 257 and 113 s simulated | 2 %, 1 % |
+| `hub`, `tip`: `fab`, layout known | 19.8, 119 | 37.0, 152 | 66 %, 22 %; 210, 219 calls | 22 %, 74 % | 12 %, 4 % |
+| both: `check` and `sim` again 0.1 s each, `fab --draft` | 3.5, 2.1 | 6.3, 5.0 | – | – | all |
+| lever, the whole machine: `sim`, and again | 11.3, 0.9 | 18.8, 1.1 | 90 %, 89 calls; none | 4 s simulated, not kept | – |
+
+clang is counted from a log of its calls, simulating is what is left beside the program. lever ran with releases of the
+main line (boards) and of the branch for machines (the whole). A second of the device costs 0.76 s of a processor on
+arm-driver and 0.04 s on sentinel, whose loop ends in `hal_idle()`. Inside the simulation of arm-driver: the supplies
+48 % (13.3 million solutions, 3.5 million plans in 41 s), the processor that polls 27 to 30 % (busy 99.3 % of its time,
+2.5 million reads of system registers per second), the servo wire 9 %, the SENSE lines 3.6 %, all other models 2.7 %,
+talk between processes 0.5 %, snapshots nothing.
+
+## The wastes, the biggest first
+
+With the patches the first `redteam` of arm-driver should come from about 18 to about 9 minutes of four free cores
+(computed from 1, 5 and 7), and after a change that is none of the circuit nothing is attacked again (measured on
+sentinel). `fab` again comes from 234 to 15 s CPU on sentinel and from 70 to 19 s on arm-driver (measured).
+
+**1. The same circuit is attacked up to five times.** `crates/nihilo-lab/src/redteam/lists.rs:178`, judged at
+`redteam/mod.rs:85`. A crossed wire is a source of so many volts at a contact; from which net it comes stands in its
+name and nowhere else. arm-driver has five nets of 12 V and three of 5 V: 213 of these wires are 72 different ones, 573
+attacks are 432. They are the dearest attacks, 12.75 s CPU each in the sample against 2 to 7 s for the others. *Do:*
+judge what differs in more than the name, report every name. *Patched.* *Gain:* 141 x 12.75 s = 1800 of 4040 s CPU, 45 %
+of `redteam` on arm-driver; on sentinel 12 of 286 attacks. *Could go wrong:* attacks whose random moments follow from
+the name; these are drawn when the list is made and are part of what is compared. On sentinel all 286 results and
+findings are as before. *Test:* `one_circuit_is_attacked_once`: two names of one circuit give what each gives alone.
+
+**2. What an attack showed is kept only with all others, and under the places in the source.**
+`crates/nihilo/src/stages.rs:166-171`. One comment line more, another outline of the board or an interruption, and every
+attack runs again: on sentinel 43.4 s wall, 56.6 s CPU for a comment line. *Do:* keep each attack when it is over, under
+what it follows from; keep whose place a finding points to instead of the place. *Patched:* 0.1 s after the comment
+line, findings at the new lines; interrupted after 145 results it needs 22.6 s for the rest, and the report is that of a
+run in one go. *Gain:* on arm-driver all of `redteam`, some 17 min of four free cores, for each change that is none of
+the circuit. *Could go wrong:* a key that leaves out something an attack reads. It leaves out board, case, search and
+notes, and no code of the attacks reads these. A finding that points at anything but a part would lose its place; today
+all point at parts (`redteam/explain.rs`). *Test:* `nobody_waits_for_an_attack_twice`, against a run without a store.
+
+**3. The plan of the test and what it finds are never kept.** `crates/nihilo/src/fab.rs:155,170`,
+`crates/nihilo-lab/src/plan.rs:37,102`. In sentinel's second `fab` they take 148 of 176 s wall and 175 of 234 s CPU,
+much of it on one core (lever's `tip`: most of 86 s wall): a single session looks at all candidates (36 s wall, 39 s
+CPU), and 114 boards with a fault run up to three times (11.5 s CPU for a first look, 65.7 s for 44 of them, 20.0 s for
+`coverage`). In the first `fab` clang makes a program for each of them: 52 s CPU, 42 of it for `wires.c`. *Do:* keep
+both like the attacks. *Patched:* `fab` again takes 15 s CPU instead of 234, and 12 after a comment line. The package is
+that of the old program byte for byte, but for the line numbers and the sum of the attacks' simulated seconds. 13 of the
+15 s are the eyes on the page, drawn on one thread (`crates/nihilo/src/view/waves.rs:268`): several nets could be drawn
+side by side. *Left:* a change of the circuit still pays all of it. Four sessions could ask the candidates, `coverage`
+could take over what `test_plan` has judged, and the numbers of a faulty board could be data instead of C. *Could go
+wrong:* the same as in 2; here board and firmware belong to the key. *Test:* `from_nothing_to_an_order_and_back` makes
+the package twice, with a comment between.
+
+**4. Between two steps of the supplies all networks are planned again and again.**
+`crates/nihilo-native/rt/circuit.c:6573-6578` (`run_supply`, `publish`): a supply that moves is told to the others in
+stairs as high as the error band, and each stair plans every network at it anew, those at rest too. Ordinary runs have a
+stair in four to eight steps. The exact run of `miswire stop.P1 to LOGIC without supply` has 4.74 million stairs in
+375 000 steps, and 44.7 million plans in 1.05 simulated seconds; these are 70 % of its 26 to 36 s CPU. *Gain:* exact
+runs of crossed wires are 972 of 4040 s CPU of arm-driver's `redteam`, 324 of 2240 s after 1; up to 70 % of that if all
+are like this one. *Do:* tell a network at rest the slope instead of stairs, or plan it when somebody asks. *Not tried:*
+it is the heart of the solver. *Could go wrong:* the moment at which a net crosses a level. *Test:* the referees that
+are there, and stairs per step as `a_supply_between_two_others` counts solutions.
+
+**5. A supply net without a capacitor joins the supplies at run time.** `crates/nihilo-native/src/circuit/plan.rs:419`.
+LOGIC of arm-driver lies between a diode and 22 ohm; its network and the supplies hand their voltages to each other, 3.5
+solutions a step. *Patched* (`supplies.patch`): joined from the start 1.6 solutions a step. All 15 scenarios take 36.1 s CPU
+instead of 42.3 s (-15 %, twice each, in turns). One crossed wire with its set-up needs 13.4 million solutions instead
+of 42.3, for the same 5.0 million steps of the supplies; its exact run, where plans take the time (4), is not faster.
+For `redteam` as a whole the gain is computed, not measured: the sample of 64 attacks took 645 s CPU with the patches
+and 554 s without, at another load, and that alone moves a run by up to 31 %. Boards without such a net: nothing. *Could
+go wrong:* other rounding: angles differ by 0.001 degrees, the peak of a supply by 0.2 %, no verdict of 15 scenarios and
+64 attacks. *Test:* `a_supply_in_between` against ngspice in both fidelities, and `a_supply_between_two_others`: with
+the plan as it was the solver is called 24 607 times, with 100 nF at the net 6157 times, and the test fails.
+
+**6. A program that waits runs at full speed.** `examples/arm-driver/fw/main.c:86` polls without a sleep, and the
+simulator follows it through 160 million clocks a second; what skips idle loops never begins, because each turn writes
+to a register (`crates/nihilo-native/rt/interp.c:187,192`). That is 27 to 30 % of the simulation of arm-driver. *Do:*
+`hal_idle()` in the example, and a hint of `check` for a loop without one. *Tried:* `starts` takes 4.6 s CPU instead of
+5.1 (twice each, in turns): 10 %, not 30, since the loop still turns at every byte and every millisecond. *Gain:* about
+400 of the 4040 s CPU of `redteam`. *Goes wrong:* `shorted` then misses `volts VSERVO 0V..1V`, because it sees
+-308.6 pV. That range should have room for rounding (`crates/nihilo-native/src/session/story.rs:241`).
+
+**7. `redteam` prepares itself on one core.** `crates/nihilo-lab/src/redteam/mod.rs:68,243`: 83 s wall on arm-driver
+before the first attack with 1.07 cores busy: a first look 28.6 s, moments that hurt 21.2 s, terminals 12 s, a second
+device with a crossed cable 14.6 s, snapshots 6 s. *Do:* runs that do not follow from each other side by side.
+*Patched:* the first attack begins after 56 s instead of 193 s (with 5), one run right after the other at a load of 8 to
+10. Of 53 lines of the report one number differs, 556.5 for 556.7 mV, and that is 5. *Could go wrong:* a result that
+depends on who is first; every run begins at a snapshot of its own, and results come in the order of the cables. *Test:*
+`one_processor_or_all`, which was there.
+
+**8. Runs with waves throw each other out of the store.** `crates/nihilo-lab/src/kept.rs:17,54,59`. `fab` keeps an exact
+run as JSON, 124 to 144 MB each on arm-driver, and all runs may take 256 MB: 13 of 15 are gone before `fab` ends, and
+each `fab` simulates them again: 53 s CPU on arm-driver, 19 s CPU and 17.6 s wall on sentinel. *Do:* keep numbers as in
+memory, more room, and what is too large alone pushes nobody out. *Patched:* arm-driver's 15 runs take 819 MB,
+sentinel's seven 403 MB, and all are found again: `fab` again needs 19 s CPU and 19 s wall instead of 70 and 60 on
+arm-driver. *Could go wrong:* the disk, up to 1 GB of a kind; the waves of a still larger device should be thinned to
+what the page shows. *Test:* `a_run_with_waves` (every bit comes back, half a file is none),
+`what_is_of_use_stays_longest`.
+
+*Tests run on the patched copy, all green:* of `nihilo-native` `circuit_rules` (49), `circuit_referee` (46),
+`session_example` (4); of `nihilo-lab` `--lib` (111, before clippy wanted one line of `kept.rs` changed) and `redteam`
+(47, `one_circuit_is_attacked_once` in a second run); `cargo clippy` on both and on `nihilo`. Without the repair
+`a_supply_between_two_others` fails, as it should; the other new tests were not tried without theirs. *Without a
+result:* `chain` of `nihilo`, the test of 3: not finished after 8 minutes at a load of 20.
+
+## The search for a board
+
+In `fab --draft` of arm-driver routing takes 42 % (13 % in the heap), placing 39 %, geometry 7 %, `hypot` 4 %, silk
+screen 0.4 %, the rules 0.1 %. What more attempts bring, each from anew:
+
+| `--effort` | 1 | 2 | 4 | 8 (usual) | 16 |
+|---|---|---|---|---|---|
+| arm-driver: vias, mm of tracks, CPU s | 264, 910, 11 | 263, 890, 22 | 261, 918, 41 | 258, 861, 89 | 269, 889, 178 |
+| sentinel: the same | 88, 294, 2.5 | 88, 294, 4 | 87, 282, 8 | 92, 274, 17 | 89, 278, 33 |
+
+No connection is missing, no rule complains and the size is the same at any effort. Eight attempts cost six to eight
+times one and bring arm-driver 2 % fewer vias and 5 % shorter tracks, with another seed 7 % fewer vias and no shorter
+tracks (274, 911, 13 against 256, 912, 75); sixteen bring nothing more. The choice also weighs unmet wishes, letters and
+looks (`crates/nihilo-fab/src/layout.rs:126`), which `fab` does not say: print them before the usual effort is changed.
+Until then `--effort 1` serves for drafts.
+
+## Good as it is
+
+- `check` takes less than a second, a second `sim` 0.2 to 0.7 s; `fab` does not search again what `--draft` found.
+- Attacks begin at snapshots, 222 of arm-driver's at power-up and 351 at work, none runs from 0. Snapshots cost nothing
+  one can measure, and all cores have work until 10 s before the end.
+- The error band of the supplies (`rt/analog.md`): a wider one would be faster and break a promise.
+- The modes of a wire (`plan_modes`): kept from plan to plan (tried) they give the same bits 2 % faster, not worth it.
+
+## Not looked at
+
+- joint24: at 13:54 the compiler of its own branch refused it (E020, `circle`); later states were not built. lever as a
+  whole: `redteam` takes single devices only (E002), its `fab` was ended after 63 s CPU.
+- The whole `redteam` of arm-driver in one go: its 4040 s come from every ninth attack, with the mean of each kind.
+- `evolve`, `measure`, `view`, `decompile`, the live simulation, other machines than this one.
+- Whether each attack needs both passes of its scenario, a stuck device 10 s of patience, or an attempt all its moves.
+- Not a matter of time: `crates/nihilo-fab/src/layout.rs:171` says that machines round `hypot` differently, yet the
+  router calls it (`layout/route/raster.rs:119`, `zone.rs:64,191`, `negotiate.rs:285`). Two machines may find two
+  boards.

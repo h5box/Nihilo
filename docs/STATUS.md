@@ -6,8 +6,11 @@ tell anybody that a device is finished, and pass on what concerns yours.
 
 ## Nothing has been built yet
 
-No board made by this compiler has been through a factory, and no firmware built by it
-has run on a real chip. What stands behind the results are referees on a computer:
+No board made by this compiler has been through a factory. Firmware built by it has run on one
+real chip, an ESP32-C3 on a board from a shop: `plan/truth` in the repository lays what was measured
+beside what the simulator says, line by line. It found a driver that failed there each time and had
+passed every test here, so expect the like of the chips that nobody has tried, the CH32V003 among
+them. What stands behind all other results are referees on a computer:
 ngspice for the circuit, QEMU for the instructions, the manual, the datasheet and the
 example programs of the manufacturer for the microcontroller. Order a few pieces
 first, whatever the simulation says.
@@ -28,9 +31,8 @@ way there:
   outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,
   see "Cost" in docs/FAB.md.
 - Chips with a fine pitch. Boards of 130 to 400 pads around one such chip, places from our own
-  placer, tracks and gaps of 0.15 mm, four layers, three boards each: with LQFP-48 and LQFP-64 all
-  came out complete, with LQFP-100 two (the third lacks 16 connections of 383 pads), with QFN-56
-  (0.4 mm) two, with QFN-32 none, there 3 to 5
+  placer, tracks and gaps of 0.15 mm, four layers, three boards each: with LQFP-48, LQFP-64,
+  LQFP-100 and QFN-56 (0.4 mm) all came out complete, with QFN-32 none, there 1 to 4
   connections are missing. On two layers it is worse. `crates/nihilo-fab/tests/dense.rs` makes them.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
@@ -39,10 +41,14 @@ way there:
   the router reads `amps` only: it does not keep the larger distances by voltage, and lays no
   pairs. A part whose pads are too small or too crowded for its current gets the width that there
   is room for; P003 tells how warm that becomes, and only where a run or `amps` lets it know the
-  current. Of 24 made up boards with one or three half bridges and shunts, laid out by our own
-  placer, which does not know of the areas, all were complete and without a fault, but copper got
-  more than 30 K warmer than the board in 2 of 12 for 3 and 4 A and in 7 of 12 for 8 and 10 A, where parts
-  stood too close; `crates/nihilo-fab/tests/power.rs` makes such boards. KiCad's
+  current. Of 12 made up boards with one or three half bridges and shunts for 3 to 10 A, laid out by
+  our own placer, all were complete, without a fault, and no copper got more than 30 K warmer than
+  the board. Eleven took 2 to 20 seconds, one two minutes, because the same places were routed again
+  and then others tried (docs/FAB.md, "High currents"). If nothing helps, the board
+  with the fewest warm ways is kept and F029 names the warmest place. Nobody says between which
+  parts a stated current flows, so all of it is sent from every large contact to every other,
+  which asks for more copper than most boards need.
+  `crates/nihilo-fab/tests/power.rs` makes such boards. KiCad's
   project has the distances by voltage as rules, but not the pairs, whose names KiCad wants to end
   in P and N. What a machine of several boards costs can be calculated (`machine_cost`), but no
   command asks for it before there are machines. Pads of one part are

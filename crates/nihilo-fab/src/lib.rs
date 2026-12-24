@@ -18,7 +18,7 @@ mod zip;
 pub use cost::cost;
 pub use drc::drc;
 pub use kicad::kicad_project;
-pub use layout::{LayoutOptions, layout, remarks, route, route_cool};
+pub use layout::{LayoutOptions, layout, layout_telling, remarks, route, route_cool};
 pub use several::{BoardOrder, Job, MachineCost, SharedPart, machine_cost};
 pub use sheet::{Beside, order_sheet, order_sheet_with};
 

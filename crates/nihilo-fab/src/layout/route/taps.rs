@@ -86,7 +86,7 @@ impl Split {
             for (ux, uy, deep, broad) in
                 [(1.0, 0.0, pad.w, pad.h), (0.0, 1.0, pad.h, pad.w), (-1.0, 0.0, pad.w, pad.h), (0.0, -1.0, pad.h, pad.w)]
             {
-                let inwards = (ux * to_middle.0 + uy * to_middle.1) / to_middle.0.hypot(to_middle.1).max(1e-9);
+                let inwards = (ux * to_middle.0 + uy * to_middle.1) / nihilo_geom::length((to_middle.0, to_middle.1)).max(1e-9);
                 // Several of them leave side by side, beginning in the middle.
                 let lane = r.track_mm + r.clearance_mm;
                 let lanes = ((broad - r.track_mm).max(0.0) / 2.0 / lane) as i32;

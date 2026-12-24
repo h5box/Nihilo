@@ -216,7 +216,7 @@ fn away_from(at: Point, arm: Point) -> u8 {
     let (dx, dy) = (arm.0 - at.0, arm.1 - at.1);
     let along = |d: usize| {
         let (s, c) = nihilo_ir::sin_cos_deg(45.0 * d as f64);
-        (dx * c + dy * s) / dx.hypot(dy)
+        (dx * c + dy * s) / nihilo_geom::length((dx, dy))
     };
     (0..DIRECTIONS).filter(|d| along(*d) < 1e-6).fold(0, |ways, d| ways | 1 << d)
 }

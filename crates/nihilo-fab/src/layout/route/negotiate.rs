@@ -16,6 +16,11 @@ use std::cmp::Reverse;
 /// Rounds of negotiation, and of improvement afterwards.
 const ROUNDS: usize = 40;
 const PASSES: usize = 6;
+/// A way that took so many steps to look for, because it has to cross the room of a large current
+/// or most of the board, is not looked for again until it is laid anew: what others change in the
+/// meantime gains it fractions of a millimetre.
+const COSTLY: u64 = 100_000;
+const NEVER: usize = usize::MAX;
 /// How often missing connections and the areas of ground are looked at after an
 /// improvement, and the pressure under which the others then make room.
 const GROUND_ROUNDS: usize = 3;
@@ -327,7 +332,7 @@ impl<'a> Router<'a> {
         let mut best: Option<(f64, usize, usize)> = None;
         for (i, (a, p)) in points.iter().enumerate() {
             for (b, q) in &points[i + 1..] {
-                let gap = (p.0 - q.0).hypot(p.1 - q.1);
+                let gap = nihilo_geom::length((p.0 - q.0, p.1 - q.1));
                 if same[*a] != same[*b] && best.is_none_or(|(least, ..)| gap < least) {
                     best = Some((gap, *a, *b));
                 }
@@ -401,7 +406,7 @@ impl<'a> Router<'a> {
         // Wide tracks and vias of others reach this far.
         let reach = (1.5 / self.raster.pitch) as i32;
         let Some((_, seen, since)) = self.nets[n].settled.iter().find(|s| s.0 == chain.nodes) else { return false };
-        !self.changes[*since..].iter().any(|c| c.near(seen, reach))
+        *since == NEVER || !self.changes[*since..].iter().any(|c| c.near(seen, reach))
     }
 
     fn improve_chain(&mut self, n: usize, chain: &Path) -> bool {
@@ -421,7 +426,9 @@ impl<'a> Router<'a> {
         let vias = net.vias(&self.raster);
         let limit = old.as_ref().map_or(u32::MAX, |(_, price)| *price);
         let e = Errand { from: &from, to: &to, aim: to.len(), vias: &vias, limit, ..net.errand(HARD) };
+        let before = self.search.effort;
         let found = self.search.exact(&self.raster, &self.calm, &self.prices, &e);
+        let costly = self.search.effort - before > COSTLY;
         let better = found.is_some();
         let path = found.or(old).map_or_else(|| chain.clone(), |(path, _)| path);
         if better {
@@ -430,7 +437,7 @@ impl<'a> Router<'a> {
         }
         let net = &mut self.nets[n];
         net.settled.retain(|s| s.0 != chain.nodes);
-        net.settled.push((path.nodes.clone(), self.search.seen, self.changes.len()));
+        net.settled.push((path.nodes.clone(), self.search.seen, if costly { NEVER } else { self.changes.len() }));
         net.add(path, &self.raster);
         better
     }
@@ -450,7 +457,7 @@ mod tests {
     fn links_make_room() {
         let d = device();
         let signal = d.nets.iter().position(|n| n.kind == nihilo_ir::NetKind::Signal).expect("a signal");
-        let mut scene = Scene::new(&d, &[]);
+        let mut scene = Scene::new(&d, &[], &[]);
         scene.poured = Some(d.ground);
         let small = |net, at| pad(net, at, (0.3, 0.6));
         scene.pads =
@@ -479,7 +486,7 @@ mod tests {
         let mut d = device();
         d.board.layers = 4;
         let signal = d.nets.iter().position(|n| n.kind == nihilo_ir::NetKind::Signal).expect("a signal");
-        let mut scene = Scene::new(&d, &[]);
+        let mut scene = Scene::new(&d, &[], &[]);
         let small = |at| pad(signal, at, (0.3, 0.6));
         scene.pads = vec![small((13.0, 10.0)), small((13.0, 15.0))];
         let mut router = Router::new(&scene, super::super::prices(4, &scene.roles), &[]);

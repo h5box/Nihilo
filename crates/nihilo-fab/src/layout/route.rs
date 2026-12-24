@@ -22,7 +22,6 @@ use missing::{missing, short_cuts};
 use negotiate::Router;
 use nihilo_geom::Point;
 use nihilo_ir::{Copper, Design, Layout, NetId, Placement, Pour};
-pub use rooms::CONTACT_MM2;
 use scene::{Role, Scene};
 use search::{MOST_LAYERS, Prices};
 use taps::Split;
@@ -39,7 +38,9 @@ pub struct Spot {
 #[derive(Clone, Debug, Default)]
 pub struct Care {
     pub seed: u64,
-    /// Others keep away from here if they can, and the areas of these nets are planned first.
+    /// The rooms of these nets are planned before those of others.
+    pub first: Vec<NetId>,
+    /// Others keep away from here if they can.
     pub spots: Vec<Spot>,
     /// A narrow piece of an area here is taken out.
     pub cuts: Vec<Spot>,
@@ -57,8 +58,7 @@ pub fn route_with(d: &Design, placements: Vec<Placement>, care: &Care) -> Layout
     let mut l = Layout { placements, ..Layout::default() };
     let split = Split::new(d);
     let d = &split.design;
-    let mut scene = Scene::new(d, &l.placements);
-    scene.set_aside(d, &care.spots);
+    let mut scene = Scene::new(d, &l.placements, &care.first);
     let stubs = split.open(&mut scene, &l.placements);
     let mut router = Router::new(&scene, prices(seed, &scene.roles), &care.spots);
     let mut order: Vec<usize> = (0..router.nets.len()).collect();

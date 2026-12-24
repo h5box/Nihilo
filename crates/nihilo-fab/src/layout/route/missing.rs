@@ -207,7 +207,7 @@ mod tests {
     /// corner. Tells which tracks are too many.
     fn too_many(areas: &[&[Point]], pieces: Vec<Vec<Anchor>>) -> Vec<usize> {
         let d = device();
-        let mut s = Scene::new(&d, &[]);
+        let mut s = Scene::new(&d, &[], &[]);
         let net = 0;
         s.pads = vec![pad(net, (5.0, 5.0), (2.0, 2.0)), pad(net, (15.0, 5.0), (2.0, 2.0))];
         let track = |from, to| Track { net, layer: Layer::TOP, from, to, width_mm: 0.2 };

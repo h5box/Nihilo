@@ -622,7 +622,14 @@ of its own if there are enough that the source puts nowhere else.
 net, and regulators and transistors 10 mm away from a part with a stimulus `temperature`, where
 there is room; analog nets count more than others, those of a shunt still more
 and those of a crystal most, so that it gets the place at its pins. These distances are
-taste, no rule: nothing reports when they are not kept.
+taste, no rule: nothing reports when they are not kept. Around a chip with a pitch of 0.5 mm or
+less and a pad for the heat below it, room for a row of vias stays free, because its tracks leave
+it only outwards. Large ceramic capacitors keep away from edge and screws (F028). The ways of
+nets whose `amps` need an area cost more by the millimetre, and so does what the pads of others
+take from their width. Whether the copper is wide enough shows only once it is there: `layout`
+sends the stated current from every contact of such a net to every other but capacitors and asks the
+rule of P003 (`layout/warm.rs`). While a place gets too warm it routes the same arrangement again
+with that in mind (`layout/cool.rs`), and then tries twelve others at most.
 
 If the best attempt leaves a few connections open, `layout` searches again with two, three and
 four and a half times the room between parts until none is open. Such a board takes several times
@@ -657,8 +664,7 @@ much; others pay to pass. `layout/route/taps.rs` makes nets of
 their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then
 computes the areas from exact shapes, not from the grid. `layout/route/missing.rs` reads from the
 finished copper what is connected, and `layout/route/blame.rs` asks the grid what is in the way of
-what is not. `layout/cool.rs` asks `nihilo_physics` where the copper of nets with `amps` gets hot and
-routes again with that in mind.
+what is not.
 
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again

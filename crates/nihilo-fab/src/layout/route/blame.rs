@@ -37,7 +37,7 @@ impl Router<'_> {
         let at = |p: Point| {
             let gap = |i: &usize| {
                 let q = self.scene.pads[net.pads[*i]].at;
-                (q.0 - p.0).hypot(q.1 - p.1)
+                nihilo_geom::length((q.0 - p.0, q.1 - p.1))
             };
             (0..net.pads.len()).min_by(|a, b| gap(a).total_cmp(&gap(b)))
         };
@@ -97,7 +97,7 @@ mod tests {
     fn left_out(gap: f64) -> (NetId, NetId, Obstacle) {
         let d = device();
         let signals: Vec<NetId> = (0..d.nets.len()).filter(|n| d.nets[*n].kind == NetKind::Signal).take(2).collect();
-        let mut scene = Scene::new(&d, &[]);
+        let mut scene = Scene::new(&d, &[], &[]);
         let small = |net, at| pad(net, at, (0.6, 0.6));
         scene.pads = [(signals[0], 9.0), (signals[1], 12.0)]
             .into_iter()

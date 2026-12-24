@@ -188,7 +188,7 @@ pub fn printed(d: &Design, l: &Layout, face: Face) -> Vec<Ink> {
                 left = left.into_iter().flat_map(|span| without(span, cut)).collect();
             }
         }
-        let length = (line.to.0 - line.from.0).hypot(line.to.1 - line.from.1);
+        let length = crate::length((line.to.0 - line.from.0, line.to.1 - line.from.1));
         for (a, b) in left {
             if (a, b) == (0.0, 1.0) {
                 out.push(line);

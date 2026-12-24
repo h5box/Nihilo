@@ -3,6 +3,7 @@
 
 use super::alike::{Alike, alike};
 use super::cost::{BENT, CRAMPED, Cost, DEEP, HIDDEN, INSIDE, LOST, OVERHANG, SIDEWAYS, TIGHT, TOUCH_MM, unreadable};
+use super::lanes::Lanes;
 use super::manners::{Society, weight};
 use super::near::Set;
 use super::rings::rings;
@@ -255,6 +256,7 @@ pub struct Model<'a> {
     /// Letters that go with an item.
     pub letters_of: Vec<Vec<usize>>,
     pub alike: Vec<Alike>,
+    pub lanes: Lanes,
     /// What a millimetre counts that is missing of the wished gap between two parts.
     pub tight: f64,
     pairs: Vec<Pair>,
@@ -311,6 +313,7 @@ impl<'a> Model<'a> {
             ties_of,
             letters_of,
             alike: alike(d, &items),
+            lanes: Lanes::new(d, &items),
             tight: TIGHT,
             pairs: Vec::new(),
             reaches: Vec::new(),
@@ -532,7 +535,7 @@ impl Item {
 }
 
 /// A part at the origin of the board, after so many quarter turns.
-fn at_origin(d: &Design, part: PartId, turn: usize) -> Placement {
+pub fn at_origin(d: &Design, part: PartId, turn: usize) -> Placement {
     let base = place::fixed(d, part).map_or(0.0, |p| p.rot_deg);
     Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: (base + 90.0 * turn as f64).rem_euclid(360.0), face: place::face(d, part) }
 }

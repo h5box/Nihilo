@@ -10,7 +10,7 @@ mod boards;
 #[allow(dead_code)]
 mod paper;
 
-use nihilo_fab::{LayoutOptions, drc, layout, route_cool};
+use nihilo_fab::{LayoutOptions, drc, layout, layout_telling, remarks, route_cool};
 
 use nihilo_ir::*;
 use std::path::Path;
@@ -49,7 +49,10 @@ fn bridge(layers: u8, phases: usize, amps: f64, senses: bool) -> Design {
             format!("pad {} roundrect {w}mm x {h}mm at {x}mm {y}mm\n", i + 1)
         })
         .collect();
-    let part = |name: &str, body: &str| format!("part {name} {{\nclass other\nbrief \"{name}\"\n{body}\n}}\n");
+    let part = |name: &str, body: &str| {
+        let class = if name == "Tank" { "capacitor" } else { "other" };
+        format!("part {name} {{\nclass {class}\nbrief \"{name}\"\n{body}\n}}\n")
+    };
     let parts = [
         part("Chip", &format!("{pins}footprint \"LQFP-48\" {{\n{pads}}}\nbody 7mm x 7mm x 1.4mm leads 1mm color \"#202020\"")),
         part(
@@ -86,6 +89,21 @@ fn pin(d: &Design, part: &str, name: &str) -> PinRef {
     PinRef { part, pin: d.def(part).pins.iter().position(|p| p.name == name).unwrap() }
 }
 
+/// What the rule of the product refuses, whichever bridge carries all of the current.
+fn too_hot(d: &Design, l: &Layout, phases: usize, amps: f64) -> Vec<String> {
+    let mut hot: Vec<String> = Vec::new();
+    for i in 0..phases {
+        let of = |part: &str, name: &str| pin(d, &format!("{part}{i}"), name);
+        let ways =
+            [(pin(d, "in", "P"), of("h", "D")), (of("h", "S"), of("w", "P")), (of("l", "D"), of("w", "P")), (of("l", "S"), of("r", "A"))];
+        for (from, to) in ways {
+            let net = d.parts[from.part].pins[from.pin].unwrap();
+            hot.extend(heat_of(d, l, net, from, to, amps).into_iter().filter(|f| f.severity == Severity::Error).map(|f| f.message));
+        }
+    }
+    hot
+}
+
 /// Layers, bridges, amperes, and places that the product's own placer found, kept so that the
 /// router is measured alone.
 const BOARDS: [(u8, usize, f64, &str); 4] = [
@@ -106,6 +124,81 @@ fn places() {
         let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(file);
         std::fs::write(file, serde_json::to_string(&l.placements).unwrap()).unwrap();
     }
+}
+
+/// The placer keeps the ways of large currents free, and tries other places if the copper gets
+/// too warm all the same. All of these did when it knew nothing of currents.
+#[test]
+fn places_leave_room_for_copper() {
+    std::thread::scope(|s| {
+        for seed in [0, 5, 6, 8] {
+            s.spawn(move || {
+                let d = bridge(2, 1, 8.0, true);
+                let l = layout(&d, &LayoutOptions { seed, effort: 1 }).unwrap_or_else(|e| panic!("{}", e.0[0].message));
+                assert!(l.unrouted.is_empty(), "{seed}: {:?}", l.unrouted);
+                let hot = too_hot(&d, &l, 1, 8.0);
+                assert!(hot.is_empty(), "{seed}: {hot:#?}");
+            });
+        }
+    });
+}
+
+/// More than there is room for: it is told why the search goes on, and in the end that it was in
+/// vain. A net that carries little is no reason for either.
+#[test]
+fn what_does_not_fit_is_told() {
+    let try_with = |amps: f64| {
+        let d = bridge(2, 1, amps, false);
+        let mut said = Vec::new();
+        let l = layout_telling(&d, &LayoutOptions { seed: 0, effort: 1 }, &mut |what| said.push(what.to_string())).unwrap();
+        let warm = remarks(&d, &l).0.into_iter().find(|f| f.code == "F029");
+        (said, warm.map(|f| (f.severity, f.message)))
+    };
+    assert_eq!(try_with(0.5), (Vec::new(), None));
+    let (said, warm) = try_with(60.0);
+    let ends = ["; trying other places, 1 to 4 of 12", "; trying other places, 5 to 8 of 12", "; trying other places, 9 to 12 of 12"];
+    let last: Vec<&String> = said.iter().filter(|s| s.contains("trying other places")).collect();
+    assert!(last.len() == 3 && last.iter().zip(ends).all(|(s, end)| s.ends_with(end)), "{said:#?}");
+    let (severity, message) = warm.expect("60 A are too much");
+    assert!(severity == Severity::Warning && message.starts_with("with all that `amps` says, copper of"), "{message}");
+}
+
+/// The same boards with places of the product's own placer, six of each. They judge both:
+/// `cargo test --release --test power campaign -- --ignored --nocapture`; `POWER_FIRST` and
+/// `POWER_SEEDS` choose others, `POWER_AMPS=15` two bridges for so much.
+#[test]
+#[ignore = "takes minutes; run it by hand after changes"]
+fn campaign() {
+    let number = |name: &str, otherwise: u64| std::env::var(name).map_or(otherwise, |n| n.parse().unwrap());
+    let first = number("POWER_FIRST", 0);
+    let (mut hot, mut open, mut faulty, mut boards) = (0, 0, 0, 0);
+    let mut boards_of: Vec<(u8, usize, f64)> = BOARDS.iter().map(|b| (b.0, b.1, b.2)).collect();
+    if let Ok(amps) = std::env::var("POWER_AMPS") {
+        boards_of = [2, 4].map(|layers| (layers, 2, amps.parse().unwrap())).to_vec();
+    }
+    for (layers, phases, amps) in boards_of {
+        for seed in first..first + number("POWER_SEEDS", 6) {
+            let d = bridge(layers, phases, amps, true);
+            let start = std::time::Instant::now();
+            let l = layout(&d, &LayoutOptions { seed, effort: 1 }).unwrap_or_else(|e| panic!("{}", e.0[0].message));
+            let seconds = start.elapsed().as_secs_f64();
+            let found = too_hot(&d, &l, phases, amps);
+            let mm: f64 = l.tracks.iter().map(|t| (t.from.0 - t.to.0).hypot(t.from.1 - t.to.1)).sum();
+            println!(
+                "{layers} layers, {phases} x {amps} A, {seed}: {} open, {} hot, {mm:.0} mm, {seconds:.1} s",
+                l.unrouted.len(),
+                found.len()
+            );
+            found.iter().for_each(|f| println!("     {f}"));
+            let wrong: Vec<_> = drc(&d, &l).0.into_iter().filter(|x| x.severity == Severity::Error && x.code != "F002").collect();
+            wrong.iter().for_each(|f| println!("     {} {}", f.code, f.message));
+            faulty += usize::from(!wrong.is_empty());
+            hot += usize::from(!found.is_empty());
+            open += usize::from(!l.unrouted.is_empty());
+            boards += 1;
+        }
+    }
+    println!("{boards} boards: {hot} too hot, {open} with open connections, {faulty} with other faults");
 }
 
 /// No copper and no via gets too hot by the rule of the product (P003), whichever bridge carries
@@ -130,22 +223,7 @@ fn currents_get_areas() {
                 assert!(found.is_empty(), "{name}: {found:#?}");
                 let wrong: Vec<_> = drc(&d, &l).0.into_iter().filter(|x| x.severity == Severity::Error).map(|x| x.message).collect();
                 assert!(wrong.is_empty(), "{name}: {wrong:#?}");
-                let mut hot: Vec<String> = Vec::new();
-                for i in 0..phases {
-                    let of = |part: &str, name: &str| pin(&d, &format!("{part}{i}"), name);
-                    let ways = [
-                        (pin(&d, "in", "P"), of("h", "D")),
-                        (of("h", "S"), of("w", "P")),
-                        (of("l", "D"), of("w", "P")),
-                        (of("l", "S"), of("r", "A")),
-                    ];
-                    for (from, to) in ways {
-                        let net = d.parts[from.part].pins[from.pin].unwrap();
-                        hot.extend(
-                            heat_of(&d, &l, net, from, to, amps).into_iter().filter(|f| f.severity == Severity::Error).map(|f| f.message),
-                        );
-                    }
-                }
+                let hot = too_hot(&d, &l, phases, amps);
                 assert!(hot.is_empty(), "{name}: {hot:#?}");
             });
         }

@@ -2,7 +2,6 @@
 //! anything is routed, along the ways between the pads that carry the current that get least
 //! warm. Others may pass through it, for a price.
 
-use super::Spot;
 use super::raster::Raster;
 use super::scene::{CLEAR_OF_KEEPOUT, Kind, Role, Scene, Sheets};
 use nihilo_geom::{Point, Rect, Shape, classes, contains, grow, union};
@@ -20,7 +19,7 @@ const WIDEST_MM: f64 = 10.0;
 const SPARE: f64 = 1.1;
 /// Copper of a part that belongs to one net: with less than this it is no contact for much
 /// current, but one that listens, or a small capacitor.
-pub const CONTACT_MM2: f64 = 1.5;
+const CONTACT_MM2: f64 = 1.5;
 /// Going through the board costs as much as so many millimetres in full width.
 const THROUGH_MM: f64 = 5.0;
 /// Of the width that a way should have; from there on it needs no help from the other side.
@@ -74,9 +73,8 @@ impl Room {
     }
 }
 
-/// Rooms for all nets that need them: first those that got hot in an earlier layout, then those
-/// with the fewest contacts.
-pub fn rooms(d: &Design, s: &Scene, hot: &[Spot]) -> Vec<Room> {
+/// Rooms for all nets that need them: those of `first`, then those with the fewest contacts.
+pub fn rooms(d: &Design, s: &Scene, first: &[NetId]) -> Vec<Room> {
     let mut heavy: Vec<(NetId, f64, f64, Vec<Vec<usize>>)> = Vec::new();
     for (net, n) in d.nets.iter().enumerate().filter(|(net, _)| s.poured != Some(*net)) {
         let Some(amps) = n.class.amps else { continue };
@@ -86,7 +84,7 @@ pub fn rooms(d: &Design, s: &Scene, hot: &[Spot]) -> Vec<Room> {
             heavy.push((net, amps, width, contacts));
         }
     }
-    heavy.sort_by_key(|(net, _, _, contacts)| (!hot.iter().any(|spot| spot.net == *net), contacts.len(), *net));
+    heavy.sort_by_key(|(net, _, _, contacts)| (!first.contains(net), contacts.len(), *net));
     let mut out: Vec<Room> = Vec::new();
     for (net, amps, width, contacts) in heavy {
         let vias = classes::vias_for(&d.board, amps);
@@ -303,8 +301,17 @@ impl Map {
             let polygons: Vec<Polygon> = there.iter().map(|a| Polygon { outer: a.polygon(ERROR_MM), holes: Vec::new() }).collect();
             let round = grow(&grow(&union(&polygons, &[]), by), -by);
             let inside = |p: Point| contains(&round, p);
-            let new = (0..side).filter(|k| self.half[l * side + k] >= self.step && inside(self.point(*k)));
-            let new = new.filter(|k| there.iter().all(|a| a.distance_to(self.point(*k)) > 0.0));
+            // Nothing round is farther from the areas than what they grew by.
+            let mut near = vec![false; side];
+            let mut taken = vec![false; side];
+            for a in &there {
+                for k in self.around(a, by) {
+                    let gap = a.distance_to(self.point(k));
+                    near[k] |= gap <= by;
+                    taken[k] |= gap <= 0.0;
+                }
+            }
+            let new = (0..side).filter(|k| near[*k] && !taken[*k] && self.half[l * side + k] >= self.step && inside(self.point(*k)));
             out.extend(new.map(|k| (layer, Shape::disc(self.point(k), 2.0 * self.step))));
         }
         out
@@ -312,7 +319,7 @@ impl Map {
 
     /// Half the width that a straight way can have on one side of the board.
     fn room(&self, l: usize, a: Point, b: Point) -> f64 {
-        let count = ((b.0 - a.0).hypot(b.1 - a.1) / self.step).ceil().max(1.0);
+        let count = (nihilo_geom::length((b.0 - a.0, b.1 - a.1)) / self.step).ceil().max(1.0);
         let at = |i: f64| (a.0 + (b.0 - a.0) * i / count, a.1 + (b.1 - a.1) * i / count);
         (0..=count as usize).map(|i| self.half[l * self.side() + self.nearest(at(i as f64))]).fold(self.most, f64::min)
     }

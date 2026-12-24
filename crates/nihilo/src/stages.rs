@@ -192,7 +192,7 @@ pub fn laid_out(s: &Sound, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, D
         return Ok(l);
     }
     w.say("placing and routing the board");
-    let l = nihilo_fab::layout(&s.design, o)?;
+    let l = nihilo_fab::layout_telling(&s.design, o, &mut |what| w.say(what))?;
     store.put(&name, &l);
     Ok(l)
 }

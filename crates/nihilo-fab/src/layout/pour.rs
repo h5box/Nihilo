@@ -218,7 +218,7 @@ impl<'a> Filler<'a> {
         let across = |a: &Shape, b: &Shape| {
             let (p, q) = a.closest(b)?;
             // Where a track or a via of the net itself lies there is no gap.
-            let open = (q.0 - p.0).hypot(q.1 - p.1) < too_narrow && own.iter().all(|s| s.distance_to_segment(p, q) > 0.0);
+            let open = nihilo_geom::length((q.0 - p.0, q.1 - p.1)) < too_narrow && own.iter().all(|s| s.distance_to_segment(p, q) > 0.0);
             open.then(|| Shape::stroke(p, q, r.clearance_mm))
         };
         // A rim is many short sides. A passage along it has one bar where it is narrowest.
@@ -374,7 +374,7 @@ mod tests {
     fn areas_hold_the_thinnest_tracks() {
         let d = device();
         let mut l = Layout { placements: scattered(&d, &mut Random(1)), ..Layout::default() };
-        let scene = Scene::new(&d, &l.placements);
+        let scene = Scene::new(&d, &l.placements, &[]);
         let net = scene.poured.expect("the device has a ground");
         for before in fill(&d, &scene, &l) {
             for polygon in &before.polygons {
@@ -397,7 +397,7 @@ mod tests {
     fn areas_hold_tracks_on_their_rim() {
         let mut d = device();
         d.board.holes.clear();
-        let mut scene = Scene::new(&d, &[]);
+        let mut scene = Scene::new(&d, &[], &[]);
         scene.poured = Some(d.ground);
         let r = &d.board.rules;
         let other = (0..d.nets.len()).find(|n| *n != d.ground).expect("more than one net");
@@ -421,7 +421,7 @@ mod tests {
     fn spokes_keep_out_of_the_areas_of_others() {
         let mut d = device();
         d.board.holes.clear();
-        let mut scene = Scene::new(&d, &[]);
+        let mut scene = Scene::new(&d, &[], &[]);
         let at = (13.0, 10.5);
         let mut pad = pad(d.ground, at, (1.7, 1.7));
         (pad.kind, pad.on) = (Kind::Hole, crate::layout::route::scene::Sheets::ALL);
@@ -446,7 +446,7 @@ mod tests {
         d.board.holes.clear();
         for corner in [0.0, 0.7, 1.0, 1.5, 2.0, 5.0] {
             d.board.corner_mm = corner;
-            let mut scene = Scene::new(&d, &[]);
+            let mut scene = Scene::new(&d, &[], &[]);
             scene.poured = Some(d.ground);
             let r = &d.board.rules;
             let centre = Via { net: d.ground, x_mm: 9.0, y_mm: 9.0, drill_mm: r.via_drill_mm, diameter_mm: r.via_mm };
@@ -472,7 +472,7 @@ mod tests {
         for round in 0..36 {
             let placements = if round < 12 { spread(&d, &mut rng) } else { lawful(&d, &mut rng) };
             let mut l = Layout { placements, ..Layout::default() };
-            let scene = Scene::new(&d, &l.placements);
+            let scene = Scene::new(&d, &l.placements, &[]);
             let net = scene.poured.expect("the device has a ground");
             let r = &d.board.rules;
             let mut lay = |tracks: Vec<Track>| {

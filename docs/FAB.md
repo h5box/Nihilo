@@ -264,18 +264,18 @@ that get least warm: parts with at least 1.5 mm2 of pads on the net. The room is
 than IPC-2221 asks for 10 K, up to 10 mm, and goes to both sides where one is too narrow, with
 as many vias as the current needs around the pads where it changes the side. Tracks of others may
 cross it, for a price. Tracks of the net that only close a ring with its areas are taken away: a
-narrow piece of copper that is the shortest way gets more current than it stands. Its pads with a hole are joined solidly, as a spoke would be the
-narrowest place. Where the current has to change the side at the tab of a transistor, by far the
+narrow piece of copper that is the shortest way gets more current than it stands. Its pads with a
+hole are joined solidly, as a spoke would be the narrowest place. Where the current has to change the side at the tab of a transistor, by far the
 largest pad of its part, vias with holes of up to 0.3 mm go into the tab itself: beside it there is
 seldom room for enough of them. Opinions differ about that. TI does it (SLVA959B) and ST warns only
 of large holes (AN6217); Wolfspeed advises against it for D2PAK, as solder runs into the holes.
 Whether the copper suffices is told by the computed temperature, P003. The best layout is judged
-the same way before it is final, with all of `amps` going from the largest contact of the net, a
-plug if there is one, to each of the others. While copper gets more than 25 K warmer than the board
-it is routed again, four attempts at a time and at most five times: tracks of others pay more within
+the same way before it is final, with all of `amps` going from each contact of the net to every
+other but capacitors. While copper gets more than 25 K warmer than the board, the same places are
+routed again, four attempts at a time and at most five times: tracks of others pay more within
 2 mm of a hot place, nets that got hot have their room planned first, and a piece of an area
 narrower than 1.5 mm there is taken out if everything stays connected without it. What is cooler,
-with no more missing and no more wrong, stays.
+with no more missing and no more wrong, stays. If that does not help, the parts get other places.
 
 **Pins that measure** (`sense`) are nets of their own while tracks are laid: each ends in a short
 track that leaves the pad named after `at`, on the side of the other pads of that part if there is

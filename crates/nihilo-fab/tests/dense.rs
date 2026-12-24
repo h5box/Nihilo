@@ -121,7 +121,7 @@ fn campaign() {
                 found.len()
             );
             for u in &l.unrouted {
-                println!("     {} from {:.2?} to {:.2?}", d.nets[u.net].name, u.from, u.to);
+                println!("     {} from {:.2?} to {:.2?}: {:?}", d.nets[u.net].name, u.from, u.to, u.obstacle);
             }
             found.iter().take(4).for_each(|f| println!("     {f}"));
         }
