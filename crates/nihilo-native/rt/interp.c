@@ -484,6 +484,11 @@ static uint32_t waits(const nh_cpu *c, fetched f, bool jump) {
     return f.waits ? c->wait * ((f.length == 4) + (uint32_t)jump) : 0;
 }
 
+NH_RARE uint32_t nh_image_across(const nh_cpu *c, uint32_t pc) {
+    spot m = place_at(pc, 2);
+    return m.in && (stands(c, m, 1) & 3) == 3 ? NH_TAKES_ACROSS : 0;
+}
+
 /* The one that an instruction is there for. */
 static outcome raise(nh_part *p, nh_cpu *c, const nh_entry *f, bool waits_too, nh_cpu_event e, uint32_t arg) {
     if (c->budget <= 0)
@@ -495,6 +500,7 @@ static outcome raise(nh_part *p, nh_cpu *c, const nh_entry *f, bool waits_too, n
     c->steady = 0;
     NH_CALL(event)(p, c, e, arg);
     c->budget -= f->cycles_does + (waits_too ? f->waits_does * c->wait : 0);
+    c->budget -= e == NH_CPU_MRET ? nh_across(c, c->pc) : 0;
     c->retired += behind || e == NH_CPU_MRET;
     return JUMPED;
 }
@@ -507,6 +513,7 @@ static outcome event(nh_part *p, nh_cpu *c, fetched f, nh_cpu_event e, uint32_t 
     c->steady = 0;
     NH_CALL(event)(p, c, e, arg);
     c->budget -= (e == NH_CPU_MRET ? NH_TAKES_JUMP : 1) + waits(c, f, e == NH_CPU_MRET);
+    c->budget -= e == NH_CPU_MRET ? nh_across(c, c->pc) : 0;
     c->retired += completes;
     return JUMPED;
 }
@@ -708,7 +715,7 @@ static outcome carry_out(nh_part *p, nh_cpu *c, const nh_entry *e, bool waits_to
             c->sp_min = result;
     }
 done:
-    c->budget -= cycles + (waits_too ? waited * c->wait : 0);
+    c->budget -= cycles + (waits_too ? waited * c->wait : 0) + (jumped ? nh_across(c, next) : 0);
     c->retired++;
     c->pc = next;
     c->within = jumped ? 0 : e->after;

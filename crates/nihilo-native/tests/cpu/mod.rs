@@ -95,6 +95,7 @@ pub const C3: CoreCycles = CoreCycles {
     divide: 3,
     divisor_zeros: 1,
     unaligned: 1,
+    across: 1,
     csr: 4,
 };
 /// Each number another one.
@@ -110,6 +111,7 @@ pub const ODD: CoreCycles = CoreCycles {
     divide: 2,
     divisor_zeros: 1,
     unaligned: 5,
+    across: 6,
     csr: 8,
 };
 

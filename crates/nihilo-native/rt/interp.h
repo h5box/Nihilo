@@ -299,6 +299,12 @@ static inline uint32_t nh_mulhu(uint32_t a, uint32_t b) {
     return (uint32_t)((uint64_t)a * b >> 32);
 }
 /* The zeros in front of the highest one, of the amount if it is `sign`ed. */
+/* What a jump to pc takes more: to an instruction of 4 bytes that begins in the middle of a word. */
+NH_RARE uint32_t nh_image_across(const nh_cpu *c, uint32_t pc);
+static inline int64_t nh_across(const nh_cpu *c, uint32_t pc) {
+    return NH_TAKES_ACROSS && pc % 4 == 2 ? nh_image_across(c, pc) : 0;
+}
+
 static inline uint32_t nh_zeros(uint32_t value, bool sign) {
     uint32_t amount = sign && value >> 31 ? 0 - value : value;
     return amount ? (uint32_t)__builtin_clz(amount) : 32;
