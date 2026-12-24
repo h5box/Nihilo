@@ -848,8 +848,8 @@ twice: `param window ratio 50%` of a part named `light` is `BOARD_LIGHT_WINDOW_P
 the unit is too coarse for it:
 
 `param low-while-low text "Y: A B"`, or a column of that name, says of a chip that it holds its output `Y` low while `A` or `B`
-is low; several such sets are parted by `;`. The proof of a machine's `stop` rests on it, so take it from
-the truth table of the datasheet.
+is low; several such sets are parted by `;`. `param inverts text "Y: A"` says that `Y` is always the
+opposite of `A`. The proof of a machine's `stop` rests on it, so take it from the truth table of the datasheet.
 
 | type | unit in the name |
 |---|---|
@@ -925,7 +925,7 @@ share the warmth of the room.
 against `nh_model.h`. **`driver`** lists the C files compiled into every firmware that has
 this part, and the headers firmware includes to use them; headers that only the driver itself
 needs lie beside it unnamed. A device that needs only the driver, because the button is on another board of the
-machine, or because the package is nothing but a driver, says `use switch/ts1187a` and includes the header. Both may name a file of a package that this one uses, so that
+machine, says `use switch/ts1187a` and includes the header. Both may name a file of a package that this one uses, so that
 another button works like the one there is: `use switch/ts1187a` at the top, and in the part
 `behavior "switch/ts1187a/contact.c" { symbol button }` and
 `driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"`. Such a model expects the names

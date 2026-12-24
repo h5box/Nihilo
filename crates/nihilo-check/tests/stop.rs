@@ -22,6 +22,10 @@ const PARTS: &str = "package \"1.0.0\"\n\
     pin 4 Y output drive 23ohm; pin 5 VCC power-in operating 1.6V..5.5V\n\
     footprint \"A\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm\n\
     pad 4 circle 1mm x 1mm at 6mm 0mm; pad 5 circle 1mm x 1mm at 8mm 0mm } }\n\
+    part Not { class logic; param inverts text \"Y: A\"; pin 1 A input vih 2V vil 0.8V; pin 2 G ground\n\
+    pin 3 Y output drive 23ohm; pin 4 VCC power-in operating 1.6V..5.5V\n\
+    footprint \"N\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm\n\
+    pad 4 circle 1mm x 1mm at 6mm 0mm } }\n\
     part Drain { class logic; pin 1 Q open-drain vih 2V vil 0.8V; pin 2 G ground; pin 3 VCC power-in operating 1.6V..5.5V\n\
     footprint \"D\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n\
     part Pump { class other; pin 1 VM power-in operating 5V..60V; pin 2 G ground; pin 3 VCP power-out; model { supply s VCP VM volts 11V }\n\
@@ -48,7 +52,7 @@ fn said(name: &str, circuit: &str, button: &str, cable: &str) -> String {
         std::fs::write(path, text).unwrap();
     };
     let board = format!(
-        "use a/parts\nuse passive\nuse mcu/ch32v003\ndevice Board {{\nnet V 12V\nnet V3 3.3V\nnet OUT 12V\nnet GND ground\n\
+        "use a/parts\nuse logic/gate\nuse passive\nuse mcu/ch32v003\ndevice Board {{\nnet V 12V\nnet V3 3.3V\nnet OUT 12V\nnet GND ground\n\
          harness {{ b: Bench\nb.P -- V\nb.N -- GND\nl: Bench(3.3V)\nl.P -- V3\nl.N -- GND }}\nmcu: Ch32v003\nmcu.VDD -- V3\nmcu.VSS -- GND\n\
          m: Motor\nm.A -- OUT\nm.B -- GND\nj: Plug\nj.G -- GND\n{circuit}\n}}\n"
     );
@@ -302,6 +306,46 @@ fn a_gate_that_takes_the_enable_away() {
     assert!(drain.starts_with("J021"), "{drain}");
     let fought = gate("gate-fought", "LINE -- r: Res(10k) -- GND\nmcu.out(other) -- p: Res(22ohm) -- OUT");
     assert!(fought.starts_with("J020 b/OUT can still have 1.68"), "{fought}");
+}
+
+/// Two inverters pass on that a line is low, as long as nothing pulls at what lies between them.
+#[test]
+fn two_inverters_before_the_gate() {
+    let line = "net LINE\nnet MID\nstop: Nc\nstop.A -- V3\nstop.B -- LINE\nu: Not\nu.VCC -- V3\nu.G -- GND\nu.A -- LINE\nu.Y -- MID\n\
+        w: Not\nw.G -- GND\nw.A -- MID\nw.Y -- OUT\n";
+    let pair = |name: &str, more: &str| alone(name, &format!("{line}{more}"));
+    let hold = "LINE -- r: Res(10k) -- GND\nw.VCC -- V3\n";
+    let good = pair("inverters", hold);
+    let rests = "this rests on the contacts of b/stop, b/u and its supply, b/w and its supply; if one of them fails, the stop does";
+    assert_eq!(good, format!("J021 halt cuts b/OUT whatever firmware does; {rests}"));
+    let open = pair("inverters-open", "w.VCC -- V3");
+    assert!(open.contains("from b/w.Y; an input of b/u may be high: no resistor holds"), "{open}");
+    // Whatever else is on the net between them may pull it down, or lose its supply alone.
+    let between = "an input of b/w may be low: on b/MID there has to be the output of an inverter with the same supply";
+    for (name, more) in [
+        ("listener", "mcu.in(told) -- MID\n"),
+        ("resistor", "MID -- x: Res(100k) -- GND\n"),
+        ("drain", "d: Drain\nd.VCC -- V3\nd.G -- GND\nd.Q -- MID\n"),
+        ("diode", "x: Rect\nx.A -- MID\nx.B -- OUT\n"),
+    ] {
+        let said = pair(&format!("inverters-{name}"), &format!("{hold}{more}"));
+        assert!(said.starts_with("J020 b/OUT can still have") && said.contains(between), "{name}: {said}");
+    }
+    let apart =
+        pair("inverters-apart", "LINE -- r: Res(10k) -- GND\nnet V5 5V\nharness { k: Bench(5V)\nk.P -- V5\nk.N -- GND }\nw.VCC -- V5\n");
+    assert!(apart.contains(between), "{apart}");
+    // The gates of the registry, as a drive for a motor has them: a line with a filter, two inverters, and the firmware agrees.
+    let real = alone(
+        "inverters-real",
+        "net LINE\nstop: Nc\nstop.A -- V3\nstop.B -- r: Res(10k) -- edge.A\nedge: SchmittInverter\nedge.VCC -- V3\nedge.GND -- GND\n\
+        edge.A -- d: Res(100k) -- GND\nagain: SchmittInverter\nagain.VCC -- V3\nagain.GND -- GND\nedge.Y -- again.A\n\
+        both: And2\nboth.VCC -- V3\nboth.GND -- GND\nagain.Y -- both.B\nmcu.out(on) -- both.A\nboth.Y -- OUT",
+    );
+    assert!(real.starts_with("J021") && real.contains("b/again and its supply, b/both and its supply, b/edge and its supply"), "{real}");
+    // One inverter alone turns the stop into a start.
+    let single = "net LINE\nstop: Nc\nstop.A -- V3\nstop.B -- LINE\nLINE -- r: Res(10k) -- GND\nu: Not\nu.VCC -- V3\nu.G -- GND\nu.A -- LINE\nu.Y -- OUT";
+    let single = alone("inverter", single);
+    assert!(single.starts_with("J020 b/OUT can still have 3.3V"), "{single}");
 }
 
 /// A pin gives no more than the rail of its chip has, and the source says how much that is, even where a charge

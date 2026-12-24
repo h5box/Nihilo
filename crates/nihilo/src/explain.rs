@@ -205,12 +205,11 @@ fn headers(project: &Project) -> Vec<Header> {
     let mut all: Vec<Header> = Vec::new();
     for path in project.registry.paths() {
         let Ok(info) = describe(project, path) else { continue };
-        // A driver on its own, for whoever says `use`; without C files it is for models.
-        if info.parts.is_empty() && info.modules.is_empty() && info.files.iter().any(|f| f.ends_with(".c")) {
-            for file in info.files.iter().filter(|f| f.ends_with(".h")) {
-                if let Some(text) = project.registry.get(path).and_then(|p| p.text(file)) {
-                    all.push(Header { is_own: project.owns(path), name: file.clone(), text: text.into(), package: path.into() });
-                }
+        // What it brings without a part.
+        for file in info.drivers.iter().filter(|f| f.ends_with(".h")) {
+            if let Some((of, text)) = project.registry.file(path, file).and_then(|(of, name)| Some((of, of.text(name)?))) {
+                let name = file.rsplit('/').next().unwrap_or(file).to_string();
+                all.push(Header { is_own: project.owns(&of.path), name, text: text.into(), package: of.path.clone() });
             }
         }
         for h in info.parts.iter().flat_map(|p| nihilo_native::headers(project, &p.def)) {

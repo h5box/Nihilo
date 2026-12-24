@@ -679,6 +679,8 @@ A chip can stand in the way too, if its package says which outputs it holds low 
 with `low-while-low` `Y: A B`. That input has to stay below 0.5 V, held by a resistor. The output then
 pulls down with its own resistance, so whatever else pushes the net up may still win: a pin of a controller,
 for instance, that has no resistor between itself and the net.
+An inverter (`inverts` `Y: A`) turns low into high, and a second one turns it back. High counts between them only if both have
+the same supply and nothing but inputs hangs on that net: a pin of a controller, a resistor or a plug there could pull it down.
 
 A net may be alive in the proof and dead on the bench, because no firmware does what is assumed.
 The other way round is an error in Nihilo.
