@@ -661,6 +661,15 @@ static void get_ready(nh_part *p, driver *d) {
 
 /* ENABLE has been low for longer than a pulse that resets faults. */
 static void close(nh_part *p, driver *d) {
+    /* A mean would stay in the circuit: no one looks at it from now on. What its inputs still ask for is on. */
+    unsigned want = wanted(d);
+    for (int k = 0; k < PHASES; k++) {
+        if (!d->pulses[k].mean)
+            continue;
+        end_mean(p, d, k);
+        d->gates[2 * k].on = want >> 2 * k & 1;
+        d->gates[2 * k + 1].on = want >> (2 * k + 1) & 1;
+    }
     for (int g = 0; g < GATES; g++) {
         if (d->gates[g].on)
             nh_fault(p,
