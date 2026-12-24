@@ -41,6 +41,36 @@ that can be trusted.
 
 A number that no document gives is an estimate. Say so where it stands, and why it is good enough.
 
+## Where the numbers may come from
+
+The registry is public, so what stands in it has to be free to pass on. Numbers and formulas are facts; drawings, texts,
+footprints and models are works of somebody. These are readings of the licences and terms by an engineer in December 2026, not by a lawyer.
+
+| source | what is taken | what is not |
+|---|---|---|
+| the maker's datasheet | numbers, read and typed in | its text, drawings and tables |
+| SPICE models of makers | nothing: a model of ours is fitted to the curves of the datasheet | TI's notice allows no reproduction |
+| pages of a distributor | part number, case, price with its date, one page at a time | what its robots.txt excludes: ask for `robots.txt` before a program reads a page, and take a refusal for an answer |
+| the assembler's part list | number, price and class, from the copies that the community publishes, for the rows that are used | the list as a whole |
+| IPC-7351 | the formula for land patterns with its goals for toe, heel and side | the text of the standard |
+| KiCad's libraries | a second opinion in a test on your machine | the files: CC-BY-SA 4.0, whose exception holds for designs and not for collections |
+| EasyEDA, LCEDA, SnapMagic, Ultra Librarian | nothing | their terms forbid programs that read, or passing on; the test of the packages refuses their marks |
+
+The angle in `cpl` belongs to the order number, not to the case: the assembler draws the same case in more than one way, and nobody
+can work it out. A new part has no word behind its angle. `seen` is written after a person has looked at that number in the
+assembler's preview, `alike` after a comparison with one that was seen.
+
+## What the check wants to know
+
+Some mistakes are found only if the package says what the circuit has to do:
+
+- both ends of a capacitor that hangs between two pins, of a charge pump or of a driver for an upper transistor:
+  `need decoupling BST to SW 100nF`. On ground it does nothing. A test asks for this at pins with such names;
+- `standoff` of a clamp, the highest voltage at which it does nothing: C020 compares it with the full battery;
+- `operating 3V..4.2V per cells` at the plus of a battery, so that a full one is known;
+- `required` or `optional` at a pin whose name does not tell;
+- `draws` at a supply pin: without it a regulator in front can only be warned about in a note.
+
 ## Trying it
 
     NIHILO_REGISTRY=registry nihilo -C registry/power/ap2112k/test sim    # while you write
