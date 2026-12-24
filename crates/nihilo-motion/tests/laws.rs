@@ -191,6 +191,35 @@ fn a_thrown_box_tumbles_freely() {
     assert!(fine.0 < 1e-3 && fine.1 < 2e-3, "{fine:?}");
 }
 
+/// A circuit in steps of 10 us beside bodies in steps of 1 ms: the shaft is where both expect it, and
+/// the arm moves as if everything went in the small steps.
+#[test]
+fn a_circuit_between_two_steps() {
+    let mut b = read(SO101);
+    let elbow = b.joint("elbow_flex").unwrap();
+    let m = axis(&mut b, elbow).motor.as_mut().unwrap();
+    // The motor of a small servo: 345:1, 4 ohms, some 6 mN m per ampere.
+    (m.ratio, m.rotor, m.torque) = (345.0, 0.028 / 345.0 / 345.0, None);
+    let e = Engine::new(&b);
+    let run = |step: f64| {
+        let count = (0.2 / step).round();
+        e.play(&format!("place {elbow} -1 0\ndrive {elbow} 12 4 0.0065 1e-5 {step} {count}\nangles\nunsolved\n"))
+    };
+    let (coarse, fine) = (run(1e-3), run(1e-5));
+    let off = (coarse[1][elbow] - fine[1][elbow]).abs() / DEGREE;
+    println!("circuit at 10 us, bodies at 1 ms: {off:.4} degrees off after {:.1}", (fine[1][elbow] + 1.0) / DEGREE);
+    assert!(coarse[0][0].abs() < 1e-9 && off < 0.1 && coarse[2] == [0.0], "{coarse:?} {fine:?}");
+    assert!(fine[1][elbow] > -0.8, "{fine:?}");
+
+    // Held by dry friction there is nothing to accelerate; else it is torque over inertia.
+    let mut b = wheel();
+    axis(&mut b, 0).friction = 0.5;
+    axis(&mut b, 0).motor = Some(Motor { ratio: 10.0, rotor: 1e-4, ..Default::default() });
+    let out = Engine::new(&b).play("motor 0 0.04\nfeel 1e-3\nmotor 0 0.06\nfeel 1e-3\n");
+    assert!(out[0][0] > 1.0 && out[1][0].abs() < 1e-3, "{out:?}");
+    assert!((out[2][0] - 0.02 / 100.0).abs() < 1e-15 && (out[3][0] + 0.05 / 2e-4).abs() < 1e-9, "{out:?}");
+}
+
 /// Any state at any step: solved to the end, finite, and within the stops.
 #[test]
 fn nothing_blows_up() {

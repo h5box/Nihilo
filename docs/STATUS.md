@@ -97,8 +97,8 @@ instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` r
 
 ## Bodies and joints
 
-There is an engine for links and joints and a reader for robot descriptions in MJCF, but no command, no
-source and no scenario uses them yet.
+There is an engine for links and joints, and robot descriptions in MJCF and URDF can be read and written,
+but no command, no source and no scenario uses them yet.
 
 - Nothing touches anything: links pass through each other, the table and the floor. A joint only knows its own
   stops.

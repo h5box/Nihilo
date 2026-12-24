@@ -19,7 +19,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
-| `nihilo-motion` | links and joints: robot descriptions in, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
+| `nihilo-motion` | links and joints: robot descriptions in and out, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
 | `nihilo-check` | static laws, milliseconds | ir, geom, mech |
 | `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
@@ -182,9 +182,20 @@ not bounce. A gear loses a share of what it passes on, `1 - efficiency` when the
 `1 - efficiency_back` when the load does, as dry friction that follows the torque of the step
 before. With `Gear` the rotor moves by itself behind a spring with play.
 
+A circuit takes many steps within one of the bodies. `nh_bodies_feel` tells it what the shaft of each motor
+feels meanwhile, an inertia and an acceleration, with everything that hangs on it, rubs or stands at a
+stop; the mean of the torques then goes to `nh_bodies_motor`, and after the step the shaft has the speed
+that the circuit expects.
+
+`nihilo_motion::mjcf` and `urdf` read robots and write them. MJCF takes everything but the losses of
+gears: a gear that gives way becomes a rotor of its own and a tendon with a dead band. URDF has no word
+for rotors, springs, gears and servos. Whatever does not fit is said (`B004`), never dropped.
+
 The judge is MuJoCo 4.2.0 (`crates/nihilo-motion/tests`). Accelerations of 300 random states of the SO-101
 agree to 8e-16 of the largest, of 24 random trees with several joints per body, slides and free bodies to 3e-13. Seven
-seconds of the SO-101 with friction, servos and stops stay within 0.09 degrees. A step of the SO-101 takes
+seconds of the SO-101 with friction, servos and stops stay within 0.09 degrees. Robots that
+we write accelerate in MuJoCo like the originals (5e-11 as MJCF, 6e-9 as URDF), and an arm with play in its elbow
+stays within 0.05 degrees of the engine for a second. A step of the SO-101 takes
 2 us, so with 1 ms steps the arm runs some 500 times faster than the clock.
 
 ### Firmware

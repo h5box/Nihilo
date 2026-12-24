@@ -1317,15 +1317,18 @@ The message names the element.
 ### B003 - A robot description uses something that is not modelled
 
 Leaving it out would make the robot move differently, so nothing is read. Not modelled are ball joints, closed
-chains (`equality`), tendons that pull, soft bodies, `gravcomp`, muscles, several actuators on one
+chains (`equality`, two joints that carry one link), joints that follow others (`mimic`), tendons that pull, soft bodies, `gravcomp`, muscles, several actuators on one
 joint, and elements that stand for many others (`replicate`, `include`). The hint says what to write
 instead.
 
 ### B004 - Part of a robot description was left out
 
-The robot moves, but not entirely as the file says: the law of an actuator other than
+Reading: the robot moves, but not entirely as the file says. Left out is the law of an actuator other than
 `motor` and `position`, or the resistance of the air. Meshes, contacts and pictures are left out without
 a word.
+
+Writing: the format has no word for something that the robot has, such as the losses of a gear in MJCF, or
+rotors, springs and servos in URDF. Whoever uses the file sees a robot that moves more easily.
 
 ### B005 - Bodies that cannot move like this
 

@@ -110,6 +110,14 @@ void nh_bodies_load(nh_bodies *b, int link, double mass, const double at[3]);
 /* The shaft of the motor. */
 void nh_bodies_shaft(const nh_machine *m, const nh_bodies *b, int link, double *angle, double *speed);
 
+/* What a motor feels in the coming step, for a circuit that takes many small ones meanwhile: in a
+ * step of `seconds` its shaft gets faster by seconds * (acceleration + torque / inertia), whatever
+ * else moves, rubs or stands at a stop. A joint that dry friction holds has a huge inertia. A circuit
+ * that goes along like this and then gives the mean of its torques to nh_bodies_motor meets the
+ * shaft at the same speed after the step. Room for as many numbers as there are links; inertia
+ * 0 where there is no motor. */
+void nh_bodies_feel(const nh_machine *m, const nh_bodies *b, double seconds, double *inertia, double *acceleration);
+
 /* Where a link is and how it stands, in the world. All links: room for as many. */
 void nh_bodies_poses(const nh_machine *m, const nh_bodies *b, double (*at)[3], double (*turn)[4]);
 

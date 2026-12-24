@@ -83,6 +83,8 @@ pub struct Motor {
     /// `None`: a rigid gear without play.
     pub gear: Option<Gear>,
     pub servo: Option<Servo>,
+    /// Seconds from a command to its torque. The engine leaves it to whoever drives it.
+    pub delay: f64,
 }
 
 /// A gear that gives way. All values as seen at the joint.
@@ -208,7 +210,7 @@ impl Axis {
 
 impl Default for Motor {
     fn default() -> Motor {
-        Motor { ratio: 1.0, rotor: 0.0, torque: None, efficiency: 1.0, efficiency_back: 1.0, gear: None, servo: None }
+        Motor { ratio: 1.0, rotor: 0.0, torque: None, efficiency: 1.0, efficiency_back: 1.0, gear: None, servo: None, delay: 0.0 }
     }
 }
 
@@ -299,11 +301,12 @@ impl Bodies {
             let Some(a) = l.joint.axis() else { continue };
             let m = a.motor.clone().unwrap_or_default();
             let g = m.gear.unwrap_or(Gear { stiffness: 1.0, damping: 0.0, backlash: 0.0, friction: 0.0, rotor_damping: 0.0 });
-            let not_negative = [a.damping, a.friction, a.spring, m.rotor, g.stiffness, g.damping, g.backlash, g.friction, g.rotor_damping];
+            let not_negative =
+                [a.damping, a.friction, a.spring, m.rotor, m.delay, g.stiffness, g.damping, g.backlash, g.friction, g.rotor_damping];
             let finite = [a.zero, a.rest, m.ratio, m.torque.unwrap_or(0.0)];
             let wrong = |what: String, help: &str| Diag::error("B005", format!("joint `{}` {what}", a.name)).about(&a.name).help(help);
             if not_negative.iter().any(|&x| !(x >= 0.0 && x.is_finite())) || finite.iter().any(|x| !x.is_finite()) {
-                said.push(wrong("has a negative friction, stiffness or inertia, or one without a value".into(), "0 leaves it out"));
+                said.push(wrong("has a negative friction, stiffness, inertia or delay, or one without a value".into(), "0 leaves it out"));
             }
             if (norm(a.along) - 1.0).abs() > 1e-9 {
                 said.push(wrong("has no direction".into(), "give an axis other than 0 0 0"));

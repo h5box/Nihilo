@@ -392,6 +392,11 @@ static double answer(const row *r, double v, double *slope) {
     return f;
 }
 
+static double pushes(const row *r, const double *v) {
+    double unused;
+    return answer(r, relative(r, v), &unused);
+}
+
 /* Finds v with (M + diag) v = right + h * the answers of all rows, starting from the v given. */
 static bool settle(moment *n, const double diag[NH_DOFS], const double right[NH_DOFS], const row *rows, int count,
                    double h, double v[NH_DOFS]) {
@@ -471,21 +476,30 @@ static void losses(const nh_link *l, const nh_link_state *s, double *up, double 
     *down += s->passed > 0 ? driven : drives;
 }
 
-void nh_bodies_step(const nh_machine *m, nh_bodies *b, double h) {
+/* The coming step: the moment it starts from, the speeds it leads to, what pushes meanwhile. */
+typedef struct {
     moment n;
-    double right[NH_DOFS], diag[NH_DOFS] = {0}, v[NH_DOFS], none[NH_DOFS] = {0};
+    double v[NH_DOFS];
     row rows[NH_LINKS * 4];
-    int count = 0, rub[NH_LINKS], wall[NH_LINKS], gear[NH_LINKS];
-    look(m, b, &n);
-    memcpy(v, n.v, sizeof(double) * (size_t)n.dofs);
-    times(&n, none, n.v, right);
-    for (int i = 0; i < n.dofs; i++)
-        right[i] -= h * n.bias[i];
+    int rub[NH_LINKS], wall[NH_LINKS], gear[NH_LINKS]; /* rows of a link, -1: none */
+} coming;
+
+/* False if the equations were not solved to the end. */
+static bool foresee(const nh_machine *m, const nh_bodies *b, double h, coming *c) {
+    moment *n = &c->n;
+    double right[NH_DOFS], diag[NH_DOFS] = {0}, none[NH_DOFS] = {0};
+    row *rows = c->rows;
+    int count = 0, *rub = c->rub, *wall = c->wall, *gear = c->gear;
+    look(m, b, n);
+    memcpy(c->v, n->v, sizeof(double) * (size_t)n->dofs);
+    times(n, none, n->v, right);
+    for (int i = 0; i < n->dofs; i++)
+        right[i] -= h * n->bias[i];
 
     for (int k = 0; k < m->links; k++) {
         const nh_link *l = &m->link[k];
         const nh_link_state *s = &b->link[k];
-        int d = n.first[k];
+        int d = n->first[k];
         rub[k] = wall[k] = gear[k] = -1;
         if (!moves(l))
             continue;
@@ -533,14 +547,20 @@ void nh_bodies_step(const nh_machine *m, nh_bodies *b, double h) {
         }
     }
 
-    if (!settle(&n, diag, right, rows, count, h, v))
+    return settle(n, diag, right, rows, count, h, c->v);
+}
+
+void nh_bodies_step(const nh_machine *m, nh_bodies *b, double h) {
+    coming c;
+    if (!foresee(m, b, h, &c))
         b->unsolved++;
+    const double *v = c.v;
+    const row *rows = c.rows;
 
     for (int k = 0; k < m->links; k++) {
         const nh_link *l = &m->link[k];
         nh_link_state *s = &b->link[k];
-        int d = n.first[k];
-        double unused;
+        int d = c.n.first[k];
         if (l->joint == NH_FREE) {
             double way[3], turn[4];
             for (int i = 0; i < 3; i++) {
@@ -556,23 +576,42 @@ void nh_bodies_step(const nh_machine *m, nh_bodies *b, double h) {
         }
         if (!moves(l))
             continue;
-        s->rubbed = rub[k] < 0 ? 0 : answer(&rows[rub[k]], relative(&rows[rub[k]], v), &unused);
-        s->stopped = wall[k] < 0 ? 0 : answer(&rows[wall[k]], relative(&rows[wall[k]], v), &unused);
+        s->rubbed = c.rub[k] < 0 ? 0 : pushes(&rows[c.rub[k]], v);
+        s->stopped = c.wall[k] < 0 ? 0 : pushes(&rows[c.wall[k]], v);
         int driven = elastic(l) ? d + 1 : d;
-        s->given = s->motor * l->ratio - rotor_of(l) * (v[driven] - n.v[driven]) / h;
+        s->given = s->motor * l->ratio - rotor_of(l) * (v[driven] - c.n.v[driven]) / h;
         s->speed = v[d];
         s->angle += h * v[d];
         if (elastic(l)) {
             s->rotor_speed = v[d + 1];
             s->rotor_angle += h * v[d + 1];
             s->passed = 0;
-            for (int i = gear[k]; i < gear[k] + (l->backlash > 0 ? 2 : 1); i++)
-                s->passed -= answer(&rows[i], relative(&rows[i], v), &unused);
+            for (int i = c.gear[k]; i < c.gear[k] + (l->backlash > 0 ? 2 : 1); i++)
+                s->passed -= pushes(&rows[i], v);
         } else {
             s->rotor_speed = s->speed;
             s->rotor_angle = s->angle;
             s->passed = l->ratio != 0 ? s->given + s->rubbed : 0;
         }
+    }
+}
+
+void nh_bodies_feel(const nh_machine *m, const nh_bodies *b, double h, double *inertia, double *acceleration) {
+    coming c;
+    foresee(m, b, h, &c);
+    /* What is left in the matrix is what the last speeds were found with. */
+    factor(&c.n);
+    for (int k = 0; k < m->links; k++) {
+        const nh_link *l = &m->link[k];
+        inertia[k] = acceleration[k] = 0;
+        if (!moves(l) || l->ratio == 0)
+            continue;
+        int driven = elastic(l) ? c.n.first[k] + 1 : c.n.first[k];
+        double x[NH_DOFS] = {0};
+        x[driven] = 1;
+        solve(&c.n, x);
+        inertia[k] = 1 / (x[driven] * l->ratio * l->ratio);
+        acceleration[k] = l->ratio * (c.v[driven] - c.n.v[driven]) / h - b->link[k].motor / inertia[k];
     }
 }
 

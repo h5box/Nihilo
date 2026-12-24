@@ -84,3 +84,60 @@ fn the_so101_as_data() {
     let again: Bodies = serde_json::from_str(&serde_json::to_string(&b).unwrap()).unwrap();
     assert_eq!(again, b);
 }
+
+#[test]
+fn says_what_is_wrong_with_urdf() {
+    let robot = |inside: &str| format!("<robot name=\"r\">{inside}</robot>");
+    let heavy = "<inertial><mass value=\"1\"/><inertia ixx=\"1\" iyy=\"1\" izz=\"1\" ixy=\"0\" ixz=\"0\" iyz=\"0\"/></inertial>";
+    let two = |joint: &str| robot(&format!("<link name=\"a\"/><link name=\"b\">{heavy}</link>{joint}"));
+    let joint =
+        |kind: &str, more: &str| two(&format!("<joint name=\"j\" type=\"{kind}\"><parent link=\"a\"/><child link=\"b\"/>{more}</joint>"));
+    assert!(urdf::read("r.urdf", &joint("continuous", "")).0.is_some());
+    let cases = [
+        ("<mujoco/>".into(), "B002", "not a robot in URDF"),
+        (robot("<link/>"), "B002", "no `name`"),
+        (robot("<link name=\"a\"/><link name=\"a\"/>"), "B002", "exists twice"),
+        (joint("revolute", ""), "B002", "`<limit>` is missing"),
+        (joint("round", ""), "B002", "no joint `round`"),
+        (joint("planar", ""), "B003", "planar"),
+        (joint("continuous", "<mimic joint=\"k\"/>"), "B003", "follows another"),
+        (joint("continuous", "<axis xyz=\"0 0 0\"/>"), "B005", "no direction"),
+        (two("<joint name=\"j\" type=\"fixed\"><parent link=\"a\"/><child link=\"c\"/></joint>"), "B002", "no link `c`"),
+        (
+            two(
+                "<joint name=\"j\" type=\"fixed\"><parent link=\"a\"/><child link=\"b\"/></joint><joint name=\"k\" type=\"fixed\"><parent link=\"b\"/><child link=\"a\"/></joint>",
+            ),
+            "B003",
+            "ring",
+        ),
+        (
+            two(
+                "<joint name=\"j\" type=\"fixed\"><parent link=\"a\"/><child link=\"b\"/></joint><joint name=\"k\" type=\"fixed\"><parent link=\"a\"/><child link=\"b\"/></joint>",
+            ),
+            "B003",
+            "second joint",
+        ),
+        (robot("<link name=\"a\"><inertial><mass value=\"1\"/></inertial></link>"), "B002", "`<inertia>` is missing"),
+        (robot("<link name=\"a\"><inertial><mass/></inertial></link>"), "B002", "`value` is missing"),
+    ];
+    for (xml, code, why) in cases {
+        let (read, said) = urdf::read("r.urdf", &xml);
+        assert!(read.is_none(), "{xml}");
+        let hit = said.0.iter().find(|d| d.code == code && d.message.contains(why));
+        assert!(hit.is_some_and(|d| d.help.is_some()), "{code} {why} for {xml}: {said:#?}");
+    }
+}
+
+/// What a format has no word for is said, not dropped.
+#[test]
+fn says_what_a_file_cannot_hold() {
+    let mut b = mjcf::read("so101.xml", SO101).0.unwrap();
+    let elbow = b.joint("elbow_flex").unwrap();
+    let a = b.links[elbow].joint.axis_mut().unwrap();
+    a.motor.as_mut().unwrap().efficiency = 0.8;
+    let (_, said) = mjcf::write(&b);
+    assert!(said.0.len() == 1 && said.0[0].code == "B004" && said.0[0].message.contains("losses"), "{said:?}");
+    let (_, said) = urdf::write(&b);
+    assert_eq!(said.0.len(), 6);
+    assert!(said.0[2].message.contains("rotor, the losses of its gear, its servo"), "{said:?}");
+}
