@@ -42,7 +42,14 @@
  * Of the usual rates all from 10 kbit/s to 1 Mbit/s but 800. Each bus has 14 filters for identifiers of either
  * length and room for 3 frames to be sent and HAL_CAN_BUFFER received ones to be fetched.
  *
- * Without drivers so far: I2C and the watchdog. A program that calls their functions is not linked.
+ * I2C: 21 to 400 kHz, up to 10 % slower than asked for. A transfer without a byte for 5 ms is given up.
+ *
+ * Settings (hal_store.h): the last two sectors of the flash, 256 KiB, which the program leaves free. Only one
+ * write in four erases, which takes a second and two at the most; the others take 10 to 60 ms. The core
+ * stands still meanwhile. The supply has to be 2.7 V or more.
+ *
+ * Watchdog: 22 s at the most. Its clock is 17 to 47 kHz (DS8626 table 35), so it comes as late as 2.8 times of
+ * what was asked for, but never early. It counts on while hal_idle() sleeps.
  */
 #ifndef HAL_MCU_H
 #define HAL_MCU_H
@@ -58,6 +65,9 @@
 #define HAL_HAS_ENCODER
 #define HAL_HAS_TIMER
 #define HAL_HAS_SPI
+#define HAL_HAS_STORE
+#define HAL_STORE_BYTES 2040
+#define HAL_STORE_MS 2100 /* DS8626 table 40: 2000 for the sector, 512 * 0.1, and for the checksums */
 #define HAL_HAS_CAN
 
 /* The port, 0 for A, times 16 plus the number of the pin. PA13 and PA14 are for the debugger. */
@@ -75,6 +85,7 @@ enum {
     HAL_NO_PIN = 0xff,
 };
 enum { HAL_USART1, HAL_USART2, HAL_USART3, HAL_UART4, HAL_UART5, HAL_USART6, HAL_SERIAL_PORTS };
+enum { HAL_I2C1, HAL_I2C2, HAL_I2C3, HAL_I2C_BUSES };
 enum { HAL_SPI1, HAL_SPI2, HAL_SPI3, HAL_SPI_BUSES };
 enum { HAL_CAN1, HAL_CAN2, HAL_CAN_BUSES };
 enum {
@@ -158,6 +169,7 @@ typedef struct {
                  HAL_##timer})
 #define HAL_ENCODER(a, b, timer)                                                                                       \
     ((hal_encoder){{HAL_##a, HAL_AF_##timer##_CH1_##a}, {HAL_##b, HAL_AF_##timer##_CH2_##b}, HAL_##timer})
+#define HAL_I2C(sda, scl, unit) ((hal_i2c){HAL_SIGNAL(sda, unit##_SDA), HAL_SIGNAL(scl, unit##_SCL), HAL_##unit})
 #define HAL_SPI(sck, mosi, miso, unit)                                                                                 \
     ((hal_spi){HAL_SIGNAL(sck, unit##_SCK), HAL_SIGNAL(mosi, unit##_MOSI), HAL_SIGNAL(miso, unit##_MISO), HAL_##unit})
 #define HAL_CAN(tx, rx, unit) ((hal_can){HAL_SIGNAL(tx, unit##_TX), HAL_SIGNAL(rx, unit##_RX), HAL_##unit})

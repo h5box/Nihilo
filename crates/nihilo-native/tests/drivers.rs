@@ -77,6 +77,18 @@ const CHIPS: &[Chip] = &[
         trip: "",
         boots: 0,
     },
+    Chip {
+        name: "stm32f405",
+        package: "mcu/stm32f4",
+        define: "",
+        wiring: "mcu: Stm32f405rg(hse: 8MHz)
+                 mcu.VDD_19 -- V3V3\nmcu.VDD_32 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDD_64 -- V3V3
+                 mcu.VDDA -- V3V3\nmcu.VBAT -- V3V3
+                 mcu.VSS_18 -- GND\nmcu.VSS_63 -- GND\nmcu.VSSA -- GND
+                 mcu.PH0 -- crystal: Res(100k) -- mcu.PH1\n",
+        trip: "mcu.in(trip, pin: PB12)",
+        boots: 0,
+    },
 ];
 
 /// The supply and the terminal that every program talks to.

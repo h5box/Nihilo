@@ -34,6 +34,16 @@ static uint32_t now(uint32_t *cycles) {
     return ms;
 }
 
+void stand_still(void (*during)(uint32_t), uint32_t argument) {
+    uint32_t old = io_irq_off(), before, after;
+    uint32_t first = now(&before), start = hal_cycles();
+    during(argument);
+    uint32_t lasted = hal_cycles() - start, last = now(&after);
+    /* The counters are not read in the same moment, so this is rounded. */
+    milliseconds += (before + lasted + PER_MS / 2 - after) / PER_MS - (last - first);
+    io_irq_restore(old);
+}
+
 void SysTick_Handler(void);
 void SysTick_Handler(void) {
     hal_millis();

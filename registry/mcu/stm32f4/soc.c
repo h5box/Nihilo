@@ -11,9 +11,12 @@
 #include "soc/clock.c"
 #include "soc/pins.c"
 #include "soc/power.c"
+#include "soc/flash.c"
+#include "soc/watchdog.c"
 #include "soc/talk.c"
 #include "soc/usart.c"
 #include "soc/dma.c"
+#include "soc/i2c.c"
 #include "soc/timer.c"
 #include "soc/adc.c"
 #include "soc/spi.c"
@@ -201,8 +204,11 @@ static uint32_t bus_read(nh_part *p, void *state, uint32_t addr, int bytes) {
     }
     uint32_t at = addr < FLASH_BASE ? addr : addr - FLASH_BASE;
     if (at <= (uint32_t)(FLASH_BYTES - bytes)) {
-        const nh_firmware *f = nh_firmware_of(p);
-        return f ? assemble(f->flash + at, bytes) : lanes(bytes);
+        uint32_t value = 0;
+        if (!nh_firmware_of(p))
+            return lanes(bytes);
+        nh_flash_load(p, FLASH_BASE + at, &value, (uint32_t)bytes);
+        return value;
     }
     if (addr >> 16 == 0x1fff)
         return factory_read(p, addr, bytes);
@@ -223,7 +229,7 @@ static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, in
         if (n >= 0)
             blocks[n].kind->write(p, c, blocks[n].n, addr - blocks[n].base, value & lanes(bytes), bytes);
     } else if (addr - FLASH_BASE < FLASH_BYTES) {
-        refuse(p, "erasing and writing the flash");
+        flash_store(p, c, addr - FLASH_BASE, value, bytes);
     } else if (addr < FLASH_BYTES || addr >> 16 == 0x1fff) {
         refuse(p, "writing the flash at its second address, its option bytes or its OTP area");
     } else {

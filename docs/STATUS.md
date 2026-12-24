@@ -255,8 +255,11 @@ that asks registers, both memories, floating point and nested interrupts says th
 boards with this chip that QEMU plays; QEMU knows neither clocks nor pins. The model has the supply and its reset,
 NRST, BOOT0, the clock tree with its limits and wait states, pins with their interrupts, bit banding, CCM RAM,
 the six serial ports, all fourteen timers, both DMA controllers, the three converters with regular and injected
-groups, SPI as a controller and both CAN controllers with their filters. Everything else is refused with a message:
-I2C, USB, the DAC, the watchdogs, writing flash and the loader of the maker. SPI has two data lines and no CRC, and
+groups, SPI as a controller, the three I2C units as controller and as target, both CAN controllers with their filters,
+both watchdogs, and erasing and programming the flash. Everything else is refused with a message:
+USB, the DAC, option bytes and the loader of the maker. Of I2C the SMBus mode is left out; how long the chip
+holds SDA behind the edge of SCL no document says, the model takes some 300 ns. The flash takes the typical times of the datasheet; what
+a loss of the supply leaves half erased or half programmed is made up. SPI has two data lines and no CRC, and
 its frame arrives with the last edge of the clock. Of CAN it leaves out the time triggered mode with its time stamps
 and a lost arbitration (ALST); a node that sleeps is woken by the end of a frame, not by its first bit, and since
 nobody tells what was wrong with a frame, the code of the last error is the likeliest one. Where CAN2 begins to count
@@ -266,7 +269,7 @@ trigger TRC; of DMA the flow control by a peripheral; of the converters those th
 their common data register. A transfer of DMA takes five cycles, which is an estimate, and does not slow the core down. A
 converter is exact: its errors, noise and the resistance of the source are left out. The manual does not say
 whether channel 4 of TIM8 starts converters while the outputs are off; the model says no, and hal_motor.h therefore
-takes TIM1 only. There are no drivers for I2C and the watchdogs. The frequency of a crystal is a number in the source, `hse 8MHz`: whether the
+takes TIM1 only. Settings (`hal_store.h`) take the last 256 KiB of the flash, because its sectors there are that large. The frequency of a crystal is a number in the source, `hse 8MHz`: whether the
 crystal starts with its capacitors is not computed. The current of the chip is interpolated between typical
 values with all peripherals off. How strongly it pulls NRST low is an estimate.
 

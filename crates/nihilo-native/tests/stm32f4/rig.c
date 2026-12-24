@@ -43,8 +43,10 @@ static struct {
     int waiting;
     uint64_t numbers;
     void (*watchers[WATCHERS])(int pin, bool high);
+    void (*wires)(void);
     int watching, told; /* `told` edges have been shown to the watchers */
     int faults_seen, wakes;
+    nh_time stalled; /* until then */
 } r;
 
 /* ------------------------------------------------- what nh_cpu.h asks for */
@@ -102,6 +104,26 @@ void nh_core_hides(nh_part *p) {
     CHECK(!r.behind);
 }
 
+void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes) {
+    (void)p;
+    uint32_t at = address - r.image.flash_base;
+    CHECK(at < FLASH_BYTES && bytes <= FLASH_BYTES - at);
+    memcpy(to, r.flash + at, bytes);
+}
+void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes) {
+    (void)p;
+    uint32_t at = address - r.image.flash_base;
+    CHECK(at < FLASH_BYTES && bytes <= FLASH_BYTES - at);
+    memcpy(r.flash + at, from, bytes);
+}
+void nh_flash_waits(nh_part *p, nh_time until) {
+    (void)p;
+    r.stalled = until;
+}
+nh_time rig_stalled(void) {
+    return r.stalled;
+}
+
 /* Between the bench and the chip. The core is never there at first. What the chip does then
  * must not touch the core; if it wants the edge later, it must not have done anything. */
 static void edge(nh_part *p, void *state, int pin, bool high) {
@@ -145,6 +167,10 @@ void watch(void (*w)(int, bool)) {
     r.watchers[r.watching++] = w;
 }
 
+void rig_wires(void (*w)(void)) {
+    r.wires = w;
+}
+
 /* Index of the event outside that comes first, or -1. */
 static int first_event(void) {
     int best = -1;
@@ -183,6 +209,8 @@ static void advance(nh_time until, bool (*done)(void)) {
             r.wakes++;
             b->m->wake(&b->part, moved(b));
             settle(b);
+            if (r.wires)
+                r.wires();
         } else if (outside >= 0 && other <= b->now) {
             event e = r.events[outside];
             r.events[outside] = r.events[--r.waiting];
@@ -208,6 +236,8 @@ bool run_until(bool (*done)(void), nh_time limit) {
 
 static void played(void) {
     settle(b);
+    if (r.wires)
+        r.wires();
     run_for(0);
 }
 
@@ -376,6 +406,7 @@ void rig_start_with(double crystal) {
 void rig_off(void) {
     bench_power(b, false);
     r.stands = true;
+    r.stalled = 0;
 }
 
 void rig_on(void) {

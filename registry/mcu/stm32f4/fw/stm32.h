@@ -41,6 +41,9 @@ static inline void io_clear(uint32_t address, uint32_t bits) {
 #define RCC_APB2ENR (RCC_ + 0x44)
 #define RCC_CSR (RCC_ + 0x74)
 #define FLASH_ACR 0x40023c00u
+#define FLASH_KEYR 0x40023c04u
+#define FLASH_SR 0x40023c0cu
+#define FLASH_CR 0x40023c10u
 
 #define PORT_OF(pin) (0x40020000u + 0x400u * ((uint32_t)(pin) >> 4))
 #define MASK_OF(pin) (1u << ((pin) & 15))
@@ -112,6 +115,9 @@ static inline uint32_t cycles_of_ns(uint32_t ns) {
 
 /* Cycles since the start, also while the core sleeps; wraps around. */
 uint32_t ticks(void);
+/* Calls the function, which keeps the core from its instructions for longer than a millisecond, with interrupts off,
+ * and adds to the time what has passed. */
+void stand_still(void (*during)(uint32_t), uint32_t argument);
 /* Waits, busy, until the bits have this value. False if they have not after `us`. */
 bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us);
 

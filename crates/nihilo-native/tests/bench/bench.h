@@ -15,6 +15,9 @@ typedef struct bench bench;
 /* A part at time 0, off. Set parameters and knobs before switching it on. */
 bench *bench_new(const nh_model *m, int pins);
 void bench_free(bench *b);
+/* The state of the part moves before each call, so that a pointer kept for longer shows. For a big state and a long
+ * test, which is not about that: only before one call in so many. */
+void bench_moves_every(bench *b, int calls);
 
 void bench_param(bench *b, int index, double value);
 void bench_ambient(bench *b, double celsius);

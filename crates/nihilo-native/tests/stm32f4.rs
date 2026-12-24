@@ -59,6 +59,13 @@ impl Lab {
             ("crates/nihilo-native/tests/stm32f4", "tests/"),
         ];
         sources.iter().for_each(|(from, prefix)| files(&Path::new(ROOT).join(from), prefix, &mut list));
+        // What the bus and the drivers have to do is the same for every STM32.
+        for name in ["hal_i2c.c", "i2c_target.h"] {
+            list.push((
+                format!("tests/{name}"),
+                std::fs::read(Path::new(ROOT).join("crates/nihilo-native/tests/stm32").join(name)).unwrap(),
+            ));
+        }
         let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("stm32f4")).unwrap();
         let dir = cc.directory(list).unwrap();
         let mut flags: Vec<String> = HOST_FLAGS.iter().map(|s| s.to_string()).collect();
@@ -71,9 +78,9 @@ impl Lab {
         ]);
         flags.extend(more.iter().map(|s| s.to_string()));
         // In tests/host lies the file that takes the place of the one of the same name in chip/fw.
-        flags.extend(["", "bench", "tests/host", "chip/fw", "fw"].map(|sub| format!("-I{}", dir.join(sub).display())));
+        flags.extend(["", "bench", "tests", "tests/host", "chip/fw", "fw"].map(|sub| format!("-I{}", dir.join(sub).display())));
         let mut lab = Lab { cc, dir, flags, objects: Vec::new(), drivers: OnceLock::new() };
-        lab.objects = lab.compile(&[&format!("chip/{chip}.c"), "rt/nh_cortex.c", "tests/rig.c"]);
+        lab.objects = lab.compile(&[&format!("chip/{chip}.c"), "rt/nh_cortex.c", "tests/rig.c", "bench/bus.c"]);
         lab
     }
 
@@ -104,4 +111,4 @@ macro_rules! model {
         }
     };
 }
-model!(stm32f405 F405: adc can clock dma hal hal_buses hal_motor pins spi timer usart);
+model!(stm32f405 F405: adc can clock dma flash hal hal_buses hal_i2c hal_motor hal_store i2c pins spi timer usart watchdog);

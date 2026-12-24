@@ -120,7 +120,7 @@ static double hertz_per_wait(nh_part *p) {
 static void clocks_check(nh_part *p, const chip *c, double error) {
     double core = hertz_of(c->rcc.hclk) / error, limit = c->pwr.scale2 ? 144e6 : 168e6, slack = 1e3;
     double one = core / apb_divider(c, APB1), two = core / apb_divider(c, APB2), each = hertz_per_wait(p);
-    uint32_t wait = c->flash_acr & 7;
+    uint32_t wait = c->flash.acr & 7;
     if (core > limit + slack)
         nh_fault(p, "HCLK is %.0f MHz, but scale %d of the regulator allows %.0f MHz (DS table 14)", core / 1e6,
                  c->pwr.scale2 ? 2 : 1, limit / 1e6);
@@ -150,7 +150,7 @@ static void clocks_update(nh_part *p, chip *c) {
     /* The caches and the prefetch hide the wait states (DS 3.2), which are only paid while the one for
      * instructions is off (ICEN). What a miss costs is not counted. The flash gives four words at a
      * time (RM 3.3), so without the cache each word pays a quarter, rounded up: an estimate. */
-    uint32_t wait = c->flash_acr & BIT(9) ? 0 : ((c->flash_acr & 7) + 3) / 4;
+    uint32_t wait = c->flash.acr & BIT(9) ? 0 : ((c->flash.acr & 7) + 3) / 4;
     if (period != c->clocked_with || wait != c->waits_with) {
         c->clocked_with = period;
         c->waits_with = wait;
@@ -436,7 +436,7 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     case RCC_CSR:
         if (value & RMVF)
             c->reset_flags = 0;
-        oscillator_switch(p, c, O_LSI, value & 1);
+        oscillator_switch(p, c, O_LSI, (value & 1) || c->iwdg.on);
         break;
     case RCC_SSCGR:
         if (value & BIT(31))
@@ -450,38 +450,3 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
 }
 
 static const block_kind rcc_kind = {.read = rcc_read, .write = rcc_write, .reset = rcc_reset};
-
-/* -------------------------------------------- the interface of the flash */
-
-enum { FLASH_ACR = 0x00, FLASH_LAST = 0x18 };
-
-static void flash_reset(nh_part *p, chip *c, int n) {
-    (void)p;
-    (void)n;
-    c->flash_acr = 0;
-}
-
-static uint32_t flash_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
-    (void)n;
-    if ((reg & ~3u) != FLASH_ACR) {
-        if (reg >= FLASH_LAST)
-            no_register(p, "FLASH", reg);
-        else
-            refuse(p, "erasing and writing the flash");
-        return 0;
-    }
-    stays(p, c, NEVER);
-    return c->flash_acr >> 8 * (reg & 3) & lanes(bytes);
-}
-
-/* RM 3.9.1. The caches hold nothing here that a reset of them could remove. */
-static void flash_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
-    if ((reg & ~3u) != FLASH_ACR) {
-        flash_read(p, c, n, reg, bytes);
-        return;
-    }
-    c->flash_acr = merged(c->flash_acr, value, reg & 3, bytes) & 0x1f07;
-    clocks_update(p, c);
-}
-
-static const block_kind flash_kind = {.read = flash_read, .write = flash_write, .reset = flash_reset};

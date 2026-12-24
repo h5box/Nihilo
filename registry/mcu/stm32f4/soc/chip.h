@@ -94,7 +94,8 @@ enum {
     W(TIM6, timer_due, 5) W(TIM7, timer_due, 6) W(TIM8, timer_due, 7) W(TIM9, timer_due, 8) W(TIM10, timer_due, 9) \
     W(TIM11, timer_due, 10) W(TIM12, timer_due, 11) W(TIM13, timer_due, 12) W(TIM14, timer_due, 13) \
     W(DMA1, dma_due, 0) W(DMA2, dma_due, 1) W(ADC1, adc_due, 0) W(ADC2, adc_due, 1) W(ADC3, adc_due, 2) \
-    W(SPI1_END, spi_unheard, 0) W(SPI2_END, spi_unheard, 1) W(SPI3_END, spi_unheard, 2)
+    W(SPI1_END, spi_unheard, 0) W(SPI2_END, spi_unheard, 1) W(SPI3_END, spi_unheard, 2) \
+    W(I2C1, i2c_due, 0) W(I2C2, i2c_due, 1) W(I2C3, i2c_due, 2) W(WWDG, wwdg_due, 0)
 #define TIMED_LIST(W) \
     W(START, start_due, 0) W(RELEASE, release_due, 0) W(HSI, oscillator_due, 0) W(HSE, oscillator_due, 1) \
     W(PLL, oscillator_due, 2) W(LSI, oscillator_due, 3) W(LSE, oscillator_due, 4) W(VOLTAGE, voltage_due, 0) \
@@ -103,7 +104,8 @@ enum {
     W(UART4_TX, usart_send_due, 3) W(UART5_TX, usart_send_due, 4) W(USART6_TX, usart_send_due, 5) \
     W(USART1_RX, usart_receive_due, 0) W(USART2_RX, usart_receive_due, 1) W(USART3_RX, usart_receive_due, 2) \
     W(UART4_RX, usart_receive_due, 3) W(UART5_RX, usart_receive_due, 4) W(USART6_RX, usart_receive_due, 5) \
-    W(CAN1, can_due, 0) W(CAN2, can_due, 1)
+    W(CAN1, can_due, 0) W(CAN2, can_due, 1) \
+    W(FLASH, flash_due, 0) W(IWDG, iwdg_due, 0) W(IWDG_UPDATE, iwdg_updated, 0)
 /* clang-format on */
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST(WAIT_NUMBER) WAITS };
@@ -113,6 +115,8 @@ enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST
 #define RESET_PIN BIT(26)
 #define RESET_POWER BIT(27)
 #define RESET_SOFTWARE BIT(28)
+#define RESET_IWDG BIT(29)
+#define RESET_WWDG BIT(30)
 
 typedef struct port {
     uint32_t moder, otyper, ospeedr, pupdr, odr, lckr, afr[2];
@@ -166,7 +170,9 @@ enum {
     REQ_USART1_RX = REQ_USART1_TX + 6,
     REQ_SPI1_TX = REQ_USART1_RX + 6,
     REQ_SPI1_RX = REQ_SPI1_TX + 3,
-    REQ_OTHER = REQ_SPI1_RX + 3, /* of a peripheral that is not modelled */
+    REQ_I2C1_TX = REQ_SPI1_RX + 3,
+    REQ_I2C1_RX = REQ_I2C1_TX + 3,
+    REQ_OTHER = REQ_I2C1_RX + 3, /* of a peripheral that is not modelled */
     REQUESTS,
 };
 
@@ -250,6 +256,46 @@ typedef struct can_filters {
     uint32_t fmr, fm, fs, ffa, fa, bank[CAN_BANKS][2];
 } can_filters;
 
+enum { I2CS = 3 };
+typedef struct i2c {
+    uint32_t cr1, cr2, oar1, oar2, sr1, sr2, ccr, trise;
+    uint32_t txdr, rxdr, shift, pec;
+    uint32_t read_flags; /* SR1 as it was last read */
+    uint8_t state, job, stage;
+    uint8_t bit;             /* rising edges of SCL in the present byte */
+    bool scl, sda;           /* levels on the wires */
+    bool pull_scl, pull_sda; /* what the block holds low */
+    bool placed;             /* SDA has its level for the present pulse */
+    bool answered;           /* the last byte sent was acknowledged */
+    bool next_ack;           /* for the byte after the present one, see POS */
+    bool loaded;             /* the shift register waits for the clock */
+    bool refused;            /* the last byte was not acknowledged, by whoever took it */
+    bool full;               /* the shift register holds a byte that DR has no room for */
+    bool selected;           /* by a 10-bit address */
+    bool late;               /* as a target that may not stretch: DR has had nothing for this byte */
+    bool calls[2];           /* its interrupts, for events and errors */
+    uint64_t since;          /* start of the present phase of SCL */
+    uint64_t free_at;        /* when the next START may come */
+} i2c;
+
+typedef struct iwdg {
+    struct {
+        uint32_t pr, rlr;
+    } now, next;      /* `next` is what the program has written, while `updating` */
+    uint8_t updating; /* bits of IWDG_SR */
+    bool on, open;
+    uint32_t count; /* the counter at the time `from` */
+    nh_time from;
+    uint64_t step; /* fs, 0 while it stands still */
+} iwdg;
+
+typedef struct wwdg {
+    uint32_t cfr;
+    uint8_t count; /* in the cycle `from` */
+    bool on, warned, calls;
+    uint64_t from, step;
+} wwdg;
+
 /* Numbers of the ports for messages, see talk.c */
 enum { TALK_SPI = USARTS, TALK_CAN = TALK_SPI + SPIS, TALKS = TALK_CAN + CANS };
 
@@ -289,7 +335,15 @@ struct chip {
         uint32_t cr;
         bool scale2, changing; /* what the regulator gives; VOSRDY = 0 */
     } pwr;
-    uint32_t flash_acr;
+    struct {
+        uint32_t acr, sr, cr;
+        uint8_t keys;         /* right ones so far */
+        bool jammed;          /* a wrong one came: locked until the next reset */
+        uint8_t wide;         /* bytes that it programs, those of `word` */
+        uint32_t at, erasing; /* where it works; bytes that it erases, 0 while it programs */
+        uint32_t word;
+        nh_time busy; /* until then */
+    } flash;
     uint32_t open[(BLOCKS + 31) / 32]; /* blocks that take accesses, bit = number of the block */
 
     port port[PORTS];
@@ -301,6 +355,9 @@ struct chip {
     } exti;
     usart usart[USARTS];
     spi spi[SPIS];
+    i2c i2c[I2CS];
+    iwdg iwdg;
+    wwdg wwdg;
     bxcan can[CANS];
     can_filters filters; /* of both */
     timer tim[TIMERS];
@@ -370,6 +427,8 @@ static void exti_edge(nh_part *p, chip *c, int line, bool high);
 static void dma_ask(nh_part *p, chip *c, int request, bool on);
 static void dma_pulse(nh_part *p, chip *c, int request);
 static void dma_forget(chip *c, int request);
+/* Items that the stream which serves a request still has to move, ~0 without one */
+static uint32_t dma_left(const chip *c, int request);
 
 /* adc.c: a timer tells something, see there; which of it somebody waits for; a line of EXTI; the DMA
  * has made the last transfer of a block for a request. */
