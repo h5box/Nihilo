@@ -1,0 +1,115 @@
+package "1.0.0"
+brief "Converter for resistors of platinum, PT100 to PT1000"
+use passive
+use model/spi
+
+// The reference is a resistor of four times what the sensor has at 0 C, 350 ohm to 10 kohm, between
+// REFINP, which is joined with BIAS, and REFINM, which is joined with ISENSOR. Every percent that it is
+// off is a percent of the kelvins: take one of 0.1 %.
+// Two wires: FORCEP with RTDINP and RTDINM with FORCEM at the plug, FORCE2 to ground. Four wires: the
+// sensor joins them. Three: FORCE2 to FORCEP, and FORCEM of its own wire; RTDINM at the one of the sensor.
+part Max31865 {
+    class sensor
+    brief "Maxim MAX31865, 15 bits, 2, 3 or 4 wires, finds broken ones, SPI"
+    // To the sensor: these may be 45 V off for as long as you like.
+    cell wire { absolute -50V..50V }
+    cell own { supply VDD; over-supply 0.3V; absolute -0.3V.. }
+    cell in { supply DVDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; leakage 1uA; capacitance 6pF }
+    cell out { supply DVDD; over-supply 0.3V; absolute -0.3V..; drive 250ohm }
+    pin 1 BIAS analog cell own max 5.75mA
+    pin 2 REFINP analog cell own
+    pin 3 REFINM analog cell own
+    pin 4 ISENSOR analog cell own
+    pin 5 FORCEP analog cell wire
+    pin 6 FORCE2 analog cell wire
+    pin 7 RTDINP analog cell wire
+    pin 8 RTDINM analog cell wire
+    pin 9 FORCEM analog cell wire
+    pin 10 GND2 ground
+    pin 11 SDI input cell in
+    pin 12 SCLK input cell in
+    pin 13 CS input cell in
+    pin 14 SDO output cell out
+    pin 15 DGND ground
+    pin 16 GND1 ground
+    pin 17 NC no-connect
+    pin 18 DRDY output cell out
+    pin 19 DVDD power-in operating 3V..3.6V absolute -0.3V..4V
+    pin 20 VDD power-in operating 3V..3.6V absolute -0.3V..4V
+    pin EP PAD ground
+    port spi SPI { sck SCLK; mosi SDI; miso SDO; cs CS; max 5MHz }
+    need decoupling VDD 100nF within 5mm
+    need decoupling DVDD 100nF within 5mm
+    // Across RTDINP and RTDINM belong 100 nF for a PT100, 10 nF for a PT1000.
+
+    model {
+        // 30 mV less for each mA are the most that the sheet allows. What the switches to FORCEP and from
+        // FORCEM have, and hold the inputs against the ground, are estimates.
+        supply source B GND1 volts 2V ohms 30ohm
+        switch bias B BIAS ron 0.1ohm closed 0
+        switch force ISENSOR FORCEP ron 10ohm closed 1
+        switch return FORCEM GND2 ron 10ohm closed 1
+        resistor leak_plus RTDINP GND1 ohms 1000Mohm
+        resistor leak_minus RTDINM GND1 ohms 1000Mohm
+        resistor leak_two FORCE2 GND1 ohms 1000Mohm
+    }
+    rating { theta-ja 29C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    // What one chip differs from another in.
+    stimulus offset 0 -3..3 bench -3..3 "error, in steps of the converter"
+    behavior "max31865.c" { symbol max31865_model; supply VDD on 2.27V off 2.15V }
+    driver "max31865_drv.c" "max31865_drv.h"
+    driver "model/spi/spi_hand.c" "model/spi/spi_hand.h"
+    source {
+        maker "Analog Devices"; mpn "MAX31865ATP+T"; lcsc "C118474"
+        cpl 0deg; look-for "the dot at pin 1"
+        price 4.1319USD; price 3.5745USD from 10; price 3.2901USD from 30
+        price 2.9086USD from 100; price 2.7722USD from 500; price 2.713USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4bcc96ea8ee45f73f99ad6e87880841e.pdf"
+    }
+    // The sheet names land pattern 90-0010 and does not show it. 0.65 mm between the leads are those of a
+    // body of 5 mm with 20 of them in JEDEC MO-220; the pad in the middle is an estimate on the small side.
+    footprint "QFN-20-5X5-MAX31865" {
+        pad 1 rect 0.8mm x 0.3mm at -2.45mm 1.3mm
+        pad 2 rect 0.8mm x 0.3mm at -2.45mm 0.65mm
+        pad 3 rect 0.8mm x 0.3mm at -2.45mm 0mm
+        pad 4 rect 0.8mm x 0.3mm at -2.45mm -0.65mm
+        pad 5 rect 0.8mm x 0.3mm at -2.45mm -1.3mm
+        pad 6 rect 0.3mm x 0.8mm at -1.3mm -2.45mm
+        pad 7 rect 0.3mm x 0.8mm at -0.65mm -2.45mm
+        pad 8 rect 0.3mm x 0.8mm at 0mm -2.45mm
+        pad 9 rect 0.3mm x 0.8mm at 0.65mm -2.45mm
+        pad 10 rect 0.3mm x 0.8mm at 1.3mm -2.45mm
+        pad 11 rect 0.8mm x 0.3mm at 2.45mm -1.3mm
+        pad 12 rect 0.8mm x 0.3mm at 2.45mm -0.65mm
+        pad 13 rect 0.8mm x 0.3mm at 2.45mm 0mm
+        pad 14 rect 0.8mm x 0.3mm at 2.45mm 0.65mm
+        pad 15 rect 0.8mm x 0.3mm at 2.45mm 1.3mm
+        pad 16 rect 0.3mm x 0.8mm at 1.3mm 2.45mm
+        pad 17 rect 0.3mm x 0.8mm at 0.65mm 2.45mm
+        pad 18 rect 0.3mm x 0.8mm at 0mm 2.45mm
+        pad 19 rect 0.3mm x 0.8mm at -0.65mm 2.45mm
+        pad 20 rect 0.3mm x 0.8mm at -1.3mm 2.45mm
+        pad EP rect 3mm x 3mm at 0mm 0mm
+        pin1 -3.1mm 2.1mm
+    }
+    body 5mm x 5mm x 0.8mm color "#202020"
+}
+
+// `lead` is the resistance of each of its two wires.
+part Platinum {
+    class harness
+    brief "PT100 or PT1000 after IEC 751 on two wires"
+    param zero resistance 100ohm
+    param lead resistance 0.05ohm
+    pin 1 P passive
+    pin 2 N passive
+    stimulus celsius 25C -200C..850C "temperature of the sensor"
+    stimulus connected 1 0..1 "plugged in"
+    model {
+        resistor there P A ohms lead
+        switch whole A B ron 0.001ohm closed 1
+        resistor wire B C ohms zero
+        resistor back C N ohms lead
+    }
+    behavior "platinum.c" { symbol platinum }
+}

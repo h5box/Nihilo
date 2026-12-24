@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "Hall sensor for currents of 20 A either way, isolated from what it measures, SOIC-8"
+use passive
+
+// Allegro ACS712-DS Rev. 15, pages 2 to 5 and 14. Typical values. 100 mV for each ampere from IP_P to IP_N, above half
+// of VCC: both follow VCC, so the converter that reads it should measure against VCC as well. A capacitor at FILTER sets
+// the bandwidth together with 1.7 kohm: 80 kHz with 1 nF. The current leaves 1.2 mohm warm: 20 A make 0.5 W, and only
+// the copper on the board carries it away.
+// `offset` is what the output is off without current, warm or cold: 0.34 mV for a degree below 25 C. `strength` is the
+// sensitivity, 96 to 104 %.
+// Left out: noise, 11 mV from peak to peak at 2 kHz; the field of a magnet or of a trace beside it, 12 G for an ampere.
+part Acs712x20 {
+    class sensor
+    brief "ACS712ELCTR-20A-T, 20 A, 100 mV/A, SOIC-8"
+    pin 1 2 IP_P passive
+    pin 3 4 IP_N passive
+    pin 5 GND ground
+    pin 6 FILTER analog required
+    // It bears 4.7 kohm and 10 nF.
+    pin 7 VIOUT analog absolute -0.1V..8V
+    pin 8 VCC power-in operating 4.5V..5.5V absolute -0.1V..8V
+    through IP_P IP_N
+    need decoupling VCC 100nF within 5mm
+    // 1 nF or more from FILTER to GND: that is no decoupling, it sets how fast it is.
+    stimulus offset 0V -22mV..22mV "output without a current, off the middle"
+    stimulus strength 1 0.96..1.04 "sensitivity"
+    model {
+        resistor bar IP_P IP_N ohms 1.2mohm
+        // Across the isolation, so that a circuit without any other tie has a voltage.
+        resistor barrier IP_N GND ohms 1e12
+        resistor half1 VCC MIDDLE ohms 100kohm
+        resistor half2 MIDDLE GND ohms 100kohm
+        // 1.2 mohm times 83.3 are 100 mV. 154 kHz make 80 kHz with the filter.
+        sense hall IP_P IP_N INSIDE MIDDLE VCC GND gain 83.333 gbw 12.8MHz
+        resistor filter INSIDE FILTER ohms 1.7kohm
+        opamp follower FILTER VIOUT VIOUT VCC GND gbw 2MHz amps 3mA iq 10mA
+    }
+    behavior "acs712.c" { symbol acs712; supply VCC on 4V off 3.5V }
+    // Page 2: 100 A for 0.1 s once. The one for a board with 1500 mm2 of copper on either side is 23 C/W.
+    rating { amps 20A; peak-amps 100A; theta-ja 23C/W; junction ..165C; ambient -40C..85C }
+    source {
+        maker "Allegro"; mpn "ACS712ELCTR-20A-T"; lcsc "C10681"
+        cpl 270deg
+        price 1.2004USD; price 1.0449USD from 10; price 0.8995USD from 30
+        price 0.7903USD from 100; price 0.7457USD from 500; price 0.7225USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.allegromicro.com/en/products/sense/current-sensor-ics/zero-to-fifty-amp-integrated-conductor-sensor-ics/acs712"
+    }
+    // The maker's land pattern.
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.6mm pad 1.75mm x 0.65mm rect
+        pin1 -2.8mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

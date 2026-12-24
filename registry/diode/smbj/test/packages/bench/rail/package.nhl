@@ -1,0 +1,11 @@
+package "1.0.0"
+brief "A supply for more than the laboratory's"
+
+part Rail {
+    class harness
+    brief "Supply up to 40 V"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 0V 0V..40V "voltage at the terminals"
+    model { supply s P N volts volts ohms 0.05ohm }
+}

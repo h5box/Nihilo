@@ -1,0 +1,5 @@
+# SHOU HAN SK12D07VG4, version 2, 17 June 2020
+part,what,pin,low,high,page
+SlideSwitchBig,amps,,,0.5A,2
+SlideSwitchBig,volts,,,50V,2
+SlideSwitchBig,ambient,,-25C,70C,2

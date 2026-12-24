@@ -1,0 +1,61 @@
+// A small processor whistles through a loudspeaker.
+use mcu/ch32v003
+use passive
+use amplifier/pam8302a
+use connector/jst-ph
+use power/usb-c-3v3
+use world/usb-host
+use world/speaker
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    net TONE
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    // The pulses become a tone of 0.15 V, which the capacitor rounds.
+    mcu.pwm(whistle) -- r1: Res(10k) -- TONE -- r2: Res(1k) -- GND
+    TONE -- c1: Cap(100nF) -- GND
+    TONE -- ci: Cap(1uF) -- amp.INP
+    amp: Pam8302a
+    amp.INN -- cn: Cap(1uF) -- GND
+    amp.VDD -- VBUS
+    amp.GND -- GND
+    mcu.out(awake) -- amp.SD
+    amp.SD -- rsd: Res(100k) -- GND
+    j: PhSide2
+    amp.VOP -- j.P1
+    amp.VON -- j.P2
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        ls: Speaker
+        ls.P -- j.P1
+        ls.N -- j.P2
+    }
+    board {
+        size 50mm x 35mm
+        place usb.j edge bottom
+        place j edge right
+    }
+    limits { quantity 100 }
+}
+
+// Two tones and a pause, again and again, 0.9 s for each round.
+scenario whistles for 1.3s {
+    expect ls "tone 1000 Hz 0.3" by 1.25s
+    expect ls "tone 2000 Hz" by 1.25s
+}
+scenario sleeps for 1s {
+    expect ls "silence" from 500ms to 950ms
+}

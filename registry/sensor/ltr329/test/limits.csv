@@ -1,0 +1,7 @@
+# Lite-On LTR-329ALS-01, DS86-2014-0006, revision B, 4 September 2014
+part,what,pin,low,high,page
+Ltr329,absolute,VDD,,3.8V,6
+Ltr329,absolute,SCL SDA,-0.5V,3.8V,6
+Ltr329,max,SDA,,20mA,6
+Ltr329,operating,VDD,2.4V,3.6V,6
+Ltr329,ambient,,-30C,70C,6

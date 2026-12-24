@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "SO-101 robot arm: six joints with weight and inertia on the shafts of six servos"
+
+// The bodies are those of the MuJoCo Menagerie (robotstudio_so101, Apache License 2.0). Motor, gears
+// and friction belong to the servos. Links pass through each other and through the table.
+part So101 {
+    class harness
+    brief "SO-101 of The Robot Studio, base fixed to a table; six shafts for its servos"
+
+    // Where the joints stand at the start, in degrees; the servo on each shaft gets the same `angle`.
+    // All at 0: upper arm upright, forearm level and straight ahead.
+    param pan number 0
+    param lift number 0
+    param elbow number 0
+    param wrist number 0
+    param roll number 0
+    param grip number 0
+
+    pin 1 PAN passive
+    pin 2 LIFT passive
+    pin 3 ELBOW passive
+    pin 4 WRIST passive
+    pin 5 ROLL passive
+    pin 6 GRIP passive
+    port pan SHAFT { shaft PAN }
+    port lift SHAFT { shaft LIFT }
+    port elbow SHAFT { shaft ELBOW }
+    port wrist SHAFT { shaft WRIST }
+    port roll SHAFT { shaft ROLL }
+    port grip SHAFT { shaft GRIP }
+
+    stimulus load 0 0..2 "mass held between the fingers, in kg"
+    // Whoever calibrates an arm does this while the servos are off.
+    stimulus hand 0 0..600 "a hand puts every joint into the middle of its travel, holds it there for so many seconds and then leads all from end to end, to and fro; 0: no hand"
+    stimulus report 0 0..1000 "says the six angles in degrees every so many milliseconds; 0: never"
+
+    behavior "so101.c" { symbol so101 }
+}

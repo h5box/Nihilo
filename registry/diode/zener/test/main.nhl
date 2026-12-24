@@ -1,0 +1,41 @@
+// 5 mA through each: the voltage of page 2 in the middle. 1 mA more or less moves it by the slope.
+use diode/zener
+use world/bench-source
+
+device Zeners {
+    net V3 3.3V
+    net V5 5.1V
+    net V12 12V
+    net GND ground
+    V3 -- z3: Zener(3.3V) -- GND
+    V5 -- z5: Zener(5.1V) -- GND
+    V12 -- z12: Zener(12V) -- GND
+    harness {
+        s3: BenchSource(1kohm)
+        s3.P -- V3
+        s3.N -- GND
+        s5: BenchSource(1kohm)
+        s5.P -- V5
+        s5.N -- GND
+        s12: BenchSource(1kohm)
+        s12.P -- V12
+        s12.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario clamps for 4ms {
+    at 0s set s3.volts 8.3V
+    at 0s set s5.volts 10.1V
+    at 0s set s12.volts 17V
+    expect volts V3 3.14V..3.47V from 1ms to 2ms
+    expect volts V5 4.85V..5.36V from 1ms to 2ms
+    expect volts V12 11.4V..12.6V from 1ms to 2ms
+    // The other way round it is a diode: 0.9 V at 10 mA at most.
+    at 2ms set s3.volts -10V over 100us
+    at 2ms set s5.volts -10V over 100us
+    at 2ms set s12.volts -10V over 100us
+    expect volts V3 -0.95V..-0.8V from 3ms
+    expect volts V5 -0.95V..-0.8V from 3ms
+    expect volts V12 -0.95V..-0.8V from 3ms
+}

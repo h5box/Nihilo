@@ -72,7 +72,7 @@ fn every_number_in_its_place() {
     let p = fake::project(DEVICE);
     let d = fake::compile(&p);
     let circuit = fake::circuit(&d).replace("fake_labelled = false", "fake_labelled = true");
-    let image = assemble(&p, &d, &Pieces { circuit_files: fake::CIRCUIT, circuit, code: None }).unwrap();
+    let image = assemble(&p, &d, &Pieces { circuit_files: fake::CIRCUIT, circuit, code: Vec::new(), bodies: None }).unwrap();
     let mut s = alone(&d, &image);
     s.run_until(0.25).unwrap();
     s.begin(&d, &d.scenarios[0], &RunOptions::default()).unwrap();
@@ -81,7 +81,10 @@ fn every_number_in_its_place() {
     assert_eq!((n.supply.avg_amps, n.parts[1].avg_amps, n.parts[1].avg_watts, n.nets[1].avg_volts), (0.0, 0.0, 0.0, 104.0));
     s.run_until(0.75).unwrap();
     let n = &s.report().unwrap()[0];
-    assert_eq!(n.supply, SupplyUse { avg_amps: 1.0 / 0.5, peak_amps: 2.0, joules: 3.0, ..SupplyUse::default() });
+    assert_eq!(
+        n.supply,
+        SupplyUse { avg_amps: 1.0 / 0.5, peak_amps: 2.0, joules: 3.0, peak_at: (4.0 - 0.25e12) / 1e12, ..SupplyUse::default() }
+    );
     for (i, part) in n.parts.iter().enumerate() {
         let at = |place: usize| (100 * i + place) as f64;
         let expected = PartStress {
@@ -110,6 +113,7 @@ fn every_number_in_its_place() {
             clamp_sustained_amps: at(6),
             clamp_coulombs: at(7),
             doubtful: at(8) as u64,
+            held: p.held,
         };
         assert_eq!(*p, expected);
     }
@@ -131,6 +135,7 @@ fn every_number_in_its_place() {
             rise_seconds: at(10),
             fall_seconds: at(11),
             edges: (at(12) + at(13)) as u64,
+            fastest: 0.0,
         };
         assert_eq!(*net, expected);
     }

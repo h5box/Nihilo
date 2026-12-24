@@ -1,0 +1,10 @@
+package "1.0.0"
+brief "Test part: writes down pulses"
+
+part Scope {
+    class harness
+    brief "Notes how long its input was high and low, in nanoseconds"
+    pin 1 IN input vih 2V vil 0.8V
+    pin 2 GND ground
+    behavior "scope.c" { symbol scope }
+}

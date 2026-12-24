@@ -1,6 +1,6 @@
 /* hal_usb.h - the chip's own USB; a computer sees a serial port, whose baud rate means nothing.
  *
- * `mcu.usbfs(host)` becomes BOARD_HOST, made by HAL_USBFS(dp, dm). Not for interrupts.
+ * `mcu.usbfs(host)` becomes BOARD_HOST, made by HAL_USBFS(dp, dm, unit). Not for interrupts.
  */
 #ifndef HAL_USB_H
 #define HAL_USB_H
@@ -20,5 +20,8 @@ int hal_usb_puts(hal_usb port, const char *text);
 int hal_usb_get(hal_usb port);
 /* A computer is at the other end. Whether a program there listens not every chip can tell. */
 bool hal_usb_connected(hal_usb port);
+/* As if the cable were pulled for 10 ms. A computer that got no answer a few times, because a wire was loose
+ * or shorted, leaves the device alone until then. For a program that has not been connected for some seconds. */
+void hal_usb_replug(hal_usb port);
 
 #endif

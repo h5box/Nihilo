@@ -1,0 +1,32 @@
+// A thermistor below a resistor of 10 kohm.
+use passive
+use passive/ntc
+use world/bench-supply
+
+device Test {
+    net V3 3.3V
+    net GND ground
+    net WARM
+    V3 -- r: Res(10k) -- WARM -- t: Ntc10k -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- V3
+        bench.N -- GND
+    }
+    board { size 20mm x 20mm }
+}
+
+// 3.3 V x R / (R + 10 kohm) with the resistances of the maker's table, 1 % beside them:
+// 10, 4.161, 1.452, 0.531 and 68.237 kohm.
+scenario warms for 60ms {
+    set bench.volts 3.3V
+    expect volts WARM 1.634V..1.667V from 1ms to 10ms
+    at 10ms set t.temperature 50C
+    expect volts WARM 0.96V..0.979V from 11ms to 20ms
+    at 20ms set t.temperature 85C
+    expect volts WARM 0.414V..0.423V from 21ms to 30ms
+    at 30ms set t.temperature 125C
+    expect volts WARM 0.1647V..0.1681V from 31ms to 40ms
+    at 40ms set t.temperature -20C
+    expect volts WARM 2.849V..2.907V from 41ms
+}

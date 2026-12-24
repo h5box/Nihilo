@@ -1,0 +1,7 @@
+# TI SLVSDG1C, page 3
+pad,name,kind
+1,EN,input
+2,GND,ground
+3,SW,power-out
+4,VIN,power-in
+5,FB,analog

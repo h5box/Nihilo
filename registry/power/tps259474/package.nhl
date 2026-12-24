@@ -44,6 +44,7 @@ part Tps259474 {
     }
     behavior "breaker.c" { symbol breaker; supply IN on 2.53V off 2.42V }
     // On the JEDEC board; the maker reaches 41.7 C/W on one with vias below the chip.
+    // It has no pad for heat; the document has only a characterization number to the board, 20 C/W.
     rating { amps 5.5A; watts 1.34W; theta-ja 74.5C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TPS259474LRPWR"; lcsc "C2864845"
@@ -52,23 +53,23 @@ part Tps259474 {
         price 0.901USD from 100; price 0.832USD from 500; price 0.7991USD from 1000
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps25947.pdf"
     }
-    // The maker's land pattern. The pads in the corners are angles, drawn as two rectangles.
+    // The maker's land pattern, page 73, pin 1 at the upper left. The pads in the corners are angles, drawn as two rectangles.
     footprint "VQFN-HR-10" {
-        pad 1 rect 0.6mm x 0.3mm at -0.9mm -0.7mm
-        pad 1 rect 0.25mm x 0.65mm at -0.725mm -0.875mm
-        pad 2 rect 0.6mm x 0.25mm at -0.9mm -0.225mm
-        pad 3 rect 0.6mm x 0.25mm at -0.9mm 0.225mm
-        pad 4 rect 0.6mm x 0.3mm at -0.9mm 0.7mm
-        pad 4 rect 0.25mm x 0.65mm at -0.725mm 0.875mm
+        pad 1 rect 0.6mm x 0.3mm at -0.9mm 0.7mm
+        pad 1 rect 0.25mm x 0.65mm at -0.725mm 0.875mm
+        pad 2 rect 0.6mm x 0.25mm at -0.9mm 0.225mm
+        pad 3 rect 0.6mm x 0.25mm at -0.9mm -0.225mm
+        pad 4 rect 0.6mm x 0.3mm at -0.9mm -0.7mm
+        pad 4 rect 0.25mm x 0.65mm at -0.725mm -0.875mm
         pad 5 rect 0.3mm x 2.4mm at -0.25mm 0mm
         pad 6 rect 0.3mm x 2.4mm at 0.25mm 0mm
-        pad 7 rect 0.6mm x 0.3mm at 0.9mm 0.7mm
-        pad 7 rect 0.25mm x 0.65mm at 0.725mm 0.875mm
-        pad 8 rect 0.6mm x 0.25mm at 0.9mm 0.225mm
-        pad 9 rect 0.6mm x 0.25mm at 0.9mm -0.225mm
-        pad 10 rect 0.6mm x 0.3mm at 0.9mm -0.7mm
-        pad 10 rect 0.25mm x 0.65mm at 0.725mm -0.875mm
-        pin1 -1.6mm -1.2mm
+        pad 7 rect 0.6mm x 0.3mm at 0.9mm -0.7mm
+        pad 7 rect 0.25mm x 0.65mm at 0.725mm -0.875mm
+        pad 8 rect 0.6mm x 0.25mm at 0.9mm -0.225mm
+        pad 9 rect 0.6mm x 0.25mm at 0.9mm 0.225mm
+        pad 10 rect 0.6mm x 0.3mm at 0.9mm 0.7mm
+        pad 10 rect 0.25mm x 0.65mm at 0.725mm 0.875mm
+        pin1 -1.6mm 1.2mm
     }
     body 2mm x 2mm x 1mm color "#202020"
 }

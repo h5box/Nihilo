@@ -1,0 +1,30 @@
+//! hal_half_init, hal_half_write, hal_half_get
+//! needs HAL_HAS_HALF
+use test/talk
+device Half {
+    @chip
+    net DATA
+    net SENDING
+    mcu.half(bus) -- DATA
+    mcu.out(sends) -- SENDING -- load: Res(10k) -- GND
+    harness {
+        servo: OneWire(1000000baud, own: 1000000baud)
+        servo.GND -- GND
+        servo.DATA -- DATA
+        listener: OneWire(1000000baud, own: 1000000baud)
+        listener.GND -- GND
+        listener.DATA -- DATA
+    }
+}
+scenario it for 100ms {
+    @on
+    expect term "ready 0 ok\n" by 40ms
+    expect servo "ask" by 40ms
+    // What it sent itself it does not receive.
+    expect term "nothing\n" by 40ms
+    expect pulses SENDING 1
+    at 50ms send servo "reply"
+    expect listener "askreply" by 60ms
+    expect term "got reply\n" by 80ms
+    expect term "impossible -5\n"
+}

@@ -1,4 +1,4 @@
-/* pins.c - pads: IO MUX and GPIO matrix (TRM chapter 5) and what the USB port does with two. */
+/* pins.c - pads: IO MUX and GPIO matrix (TRM chapter 5). */
 
 static const uint8_t pin_of_pad[PADS] = {
     [0] = PIN_IO0,   [1] = PIN_IO1,   [2] = PIN_IO2,   [3] = PIN_IO3,   [4] = PIN_IO4,
@@ -81,22 +81,6 @@ static void pads_init(chip *c) {
     }
 }
 
-/* ----------------------------------------------------------- the USB port */
-
-enum { USB_CONF0 = 0x18 / 4 };
-#define USB_PULLS_SET BIT(8) /* the bits 9 to 12 count */
-#define USB_PULLS (15u << 9)
-#define USB_DP_UP BIT(9)
-#define USB_PADS BIT(14)
-/* The rest of the port follows with hal_usb.h. */
-static const reg usb_regs[] = {
-    {USB_CONF0, 1, PLAIN, USB_DP_UP | USB_PADS, USB_PULLS_SET | USB_PULLS | USB_PADS, "USB_SERIAL_JTAG_CONF0_REG"},
-};
-
-static bool pad_of_usb(const chip *c, int pad) {
-    return (pad == 18 || pad == 19) && c->usb[USB_CONF0] & USB_PADS;
-}
-
 /* ------------------------------------------------------------ the outputs */
 
 typedef struct output {
@@ -104,12 +88,24 @@ typedef struct output {
 } output;
 
 static output uart_output(const chip *c, int n);
+static void uarts_wire(nh_part *p, chip *c);
+static output ledc_output(const chip *c, int n);
+static output spi_output(const chip *c, uint32_t signal);
+static output rmt_output(const chip *c);
 
 static output signal_output(const chip *c, uint32_t signal, int pad) {
     if (signal == SIGNAL_GPIO)
         return (output){true, c->gpio[GPIO_ENABLE] >> pad & 1, c->gpio[GPIO_OUT] >> pad & 1};
     if (signal == SIGNAL_U0TXD || signal == SIGNAL_U1TXD)
         return uart_output(c, signal == SIGNAL_U1TXD);
+    if (signal - SIGNAL_LEDC < LEDC_CHANNELS)
+        return ledc_output(c, (int)(signal - SIGNAL_LEDC));
+    if (signal == SIGNAL_SPI_CLK || signal == SIGNAL_SPI_D)
+        return spi_output(c, signal);
+    if (signal == SIGNAL_RMT)
+        return rmt_output(c);
+    if (signal == SIGNAL_TWAI) /* recessive as long as nothing is sent */
+        return (output){true, true, true};
     return (output){0};
 }
 
@@ -152,10 +148,7 @@ static nh_out pad_drives(nh_part *p, const chip *c, int pad) {
 static nh_out pad_pulls(const chip *c, int pad) {
     if (!c->enabled || !(BONDED & BIT(pad)))
         return NH_Z;
-    uint32_t mux = c->mux[MUX_PAD + pad], usb = c->usb[USB_CONF0];
-    /* The one at D+ has 1.5 kOhm in truth and tells a computer that somebody is there. */
-    if (pad == 19 && usb & USB_DP_UP && (usb & USB_PADS || usb & USB_PULLS_SET))
-        return NH_HIGH;
+    uint32_t mux = c->mux[MUX_PAD + pad];
     return mux & FUN_WPU ? NH_HIGH : mux & FUN_WPD ? NH_LOW : NH_Z;
 }
 
@@ -242,7 +235,7 @@ static uint32_t pads_seen(const chip *c) {
 }
 
 static uint32_t pads_heard(const chip *c) {
-    uint32_t set = 0;
+    uint32_t set = c->port.attached ? BIT(DM_PAD) | BIT(DP_PAD) : 0;
     for (int pad = 0; pad < PADS; pad++)
         if (c->gpio[GPIO_PIN + pad] >> 7 & 7)
             set |= BIT(pad);
@@ -269,11 +262,13 @@ static void pad_refresh(nh_part *p, chip *c, int pad) {
 
 /* Another setting of anything here. */
 static void pads_changed(nh_part *p, chip *c) {
+    usb_wires(p, c);
     for (int pad = 0; pad < PADS; pad++)
         pad_refresh(p, c, pad);
     c->heard = pads_heard(c);
     c->seen = pads_seen(c);
     seen_changed(p, c);
+    uarts_wire(p, c);
 }
 
 /* A peripheral puts out something else. */
@@ -295,6 +290,9 @@ static void pads_put(nh_part *p, chip *c, uint32_t at, uint32_t value) {
     c->gpio[at] = value;
     for (; pads; pads &= pads - 1)
         pad_refresh(p, c, __builtin_ctz(pads));
+    /* A line is turned round like this. */
+    if (at == GPIO_ENABLE)
+        uarts_wire(p, c);
 }
 
 /* `old`: what the register held before; of those that act it is 0 */
@@ -321,6 +319,10 @@ static void gpio_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint32_t 
         r[GPIO_STATUS] &= ~value;
         break;
     default:
+        if ((at - GPIO_OUT_SEL < 26 && value & OUT_INV &&
+             ((value & 0xff) == SIGNAL_U0TXD || (value & 0xff) == SIGNAL_U1TXD)) ||
+            ((at == GPIO_IN_SEL + SIGNAL_U0RXD || at == GPIO_IN_SEL + SIGNAL_U1RXD) && value & IN_INV))
+            refuse(p, "a serial line that rests at low, turned over by the GPIO matrix");
         pads_changed(p, c);
     }
     if (at >= GPIO_STATUS)
@@ -339,6 +341,8 @@ static void mux_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
 /* The input cell of a pad reports another level. */
 static void pad_level(nh_part *p, chip *c, int pad, bool high) {
     c->raw = (c->raw & ~BIT(pad)) | (uint32_t)high << pad;
+    if (c->port.attached && (pad == DM_PAD || pad == DP_PAD))
+        usb_line(c);
     if (!(c->mux[MUX_PAD + pad] & FUN_IE) || high == ((c->seen & BIT(pad)) != 0))
         return;
     c->seen ^= BIT(pad);
@@ -346,4 +350,29 @@ static void pad_level(nh_part *p, chip *c, int pad, bool high) {
         seen_changed(p, c);
     else
         c->gpio_was = c->seen;
+}
+
+/* ------------------------------------------- pins of the runtime's ports */
+
+/* The pin that puts out a signal of the matrix, or NH_NOWHERE */
+static int pin_sends(const chip *c, uint32_t signal) {
+    for (int pad = 0; pad < PADS; pad++)
+        if (BONDED & BIT(pad) && pad_in_matrix(c, pad) && (c->gpio[GPIO_OUT_SEL + pad] & 0xff) == signal &&
+            c->drive[pad] != NH_Z)
+            return pin_of_pad[pad];
+    return NH_NOWHERE;
+}
+
+/* The pin that an input of the matrix listens to */
+static int pin_hears(nh_part *p, const chip *c, uint8_t signal) {
+    const listener l = {.signal = signal, .direct = NO_PAD};
+    bool level;
+    int pad = input_pad(c, &l, &level);
+    if (pad == NO_PAD || !(BONDED & BIT(pad)))
+        return NH_NOWHERE;
+    if (!(c->mux[MUX_PAD + pad] & FUN_IE)) {
+        nh_fault(p, "signal %u of the GPIO matrix listens to IO%d, whose input is off (FUN_IE)", signal, pad);
+        return NH_NOWHERE;
+    }
+    return pin_of_pad[pad];
 }

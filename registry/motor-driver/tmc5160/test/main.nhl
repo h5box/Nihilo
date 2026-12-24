@@ -1,0 +1,399 @@
+// A TMC5160A with its bridges, whose three modes are chosen by supplies. Numbers are those of the datasheet, revision
+// 1.13. 325 mV at 0.1 ohm are 3.25 A at the top of the sine; coil A gets the sine and coil B the cosine.
+use passive
+use transistor/mosfet
+use motor-driver/tmc5160
+use world/bench-supply
+use rig
+
+module Half {
+    port vm 24V
+    port high
+    port low
+    port out
+    port boot
+    port sense
+    up: Aod4184a
+    up.D -- vm
+    up.G -- high
+    up.S -- out
+    down: Aod4184a
+    down.D -- out
+    down.G -- low
+    down.S -- sense
+    boot -- c: Cap(220nF, volts: 25V) -- out
+}
+
+device Tmc5160Bench {
+    net V24 24V
+    net V33 3.3V
+    net V5 5V
+    net V12 11.5V
+    net GND ground
+    net OFF
+    net ERROR
+    net SEEN
+    net SENSE_A
+    net SENSE_B
+    ic: Tmc5160a
+    ic.VS -- V24
+    ic.VSA -- V24
+    ic.VCC_IO -- V33
+    ic."5VOUT" -- V5
+    ic.VCC -- V5
+    ic."12VOUT" -- V12
+    ic.GNDA -- GND
+    ic.GNDD -- GND
+    ic.EP -- GND
+    ic.CLK -- GND
+    ic.TST_MODE -- GND
+    ic.DRV_ENN -- OFF
+    ic.VCP -- c2: Cap(100nF, volts: 25V) { near ic.VCP within 5mm } -- V24
+    ic.CPO -- c1: Cap(22nF, volts: 50V) { near ic.CPO within 5mm } -- ic.CPI
+    V33 -- rerror: Res(10k) -- ERROR -- ic.DIAG0_SWN
+    V33 -- rseen: Res(10k) -- SEEN -- ic.DIAG1_SWP
+    ic.SDO_CFG0 -- rstrap: Res(10k) -- GND
+    a1: Half
+    a1.vm -- V24
+    a1.high -- ic.HA1
+    a1.low -- ic.LA1
+    a1.out -- ic.BMA1
+    a1.boot -- ic.CA1
+    a1.sense -- SENSE_A
+    a2: Half
+    a2.vm -- V24
+    a2.high -- ic.HA2
+    a2.low -- ic.LA2
+    a2.out -- ic.BMA2
+    a2.boot -- ic.CA2
+    a2.sense -- SENSE_A
+    b1: Half
+    b1.vm -- V24
+    b1.high -- ic.HB1
+    b1.low -- ic.LB1
+    b1.out -- ic.BMB1
+    b1.boot -- ic.CB1
+    b1.sense -- SENSE_B
+    b2: Half
+    b2.vm -- V24
+    b2.high -- ic.HB2
+    b2.low -- ic.LB2
+    b2.out -- ic.BMB2
+    b2.boot -- ic.CB2
+    b2.sense -- SENSE_B
+    ic.SRAH -- SENSE_A
+    ic.SRBH -- SENSE_B
+    ic.SRAL -- GND
+    ic.SRBL -- GND
+    harness {
+        motor: BenchSupply
+        motor.P -- V24
+        motor.N -- GND
+        logic: BenchSupply
+        logic.P -- V33
+        logic.N -- GND
+        off: BenchSupply
+        off.P -- OFF
+        off.N -- GND
+        outside: BenchSupply
+        outside.P -- ic.SD_MODE
+        outside.N -- GND
+        bus: BenchSupply
+        bus.P -- ic.SPI_MODE
+        bus.N -- GND
+        steps: Steps
+        steps.VCC -- V33
+        steps.GND -- GND
+        steps.STEP -- ic.REFL_STEP
+        steps.DIR -- ic.REFR_DIR
+        encoder: Quadrature
+        encoder.VCC -- V33
+        encoder.GND -- GND
+        encoder.A -- ic.ENCA_DCIN_CFG5
+        encoder.B -- ic.ENCB_DCEN_CFG4
+        encoder.N -- ic.ENCN_DCO_CFG6
+        spi: SpiMaster
+        spi.VCC -- V33
+        spi.GND -- GND
+        spi.SCK -- ic.SCK_CFG2
+        spi.MOSI -- ic.SDI_CFG1
+        spi.MISO -- ic.SDO_CFG0
+        spi.CSN -- ic.CSN_CFG3
+        shunt-a: Shunt
+        shunt-a.A -- SENSE_A
+        shunt-a.B -- GND
+        shunt-b: Shunt
+        shunt-b.A -- SENSE_B
+        shunt-b.B -- GND
+        serial: WireMaster
+        serial.VCC -- V33
+        serial.GND -- GND
+        serial.WIRE -- series.A
+        series: Shunt
+        series.B -- SEEN
+        value: Meter
+        value.X -- serial.VALUE
+        fault: Wire
+        fault.A -- ic.BMA1
+        fault.B -- V24
+        weak: Wire
+        weak.A -- ic.VCP
+        weak.B -- V24
+        coil-a: Coil
+        coil-a.P -- ic.BMA1
+        coil-a.N -- ic.BMA2
+        coil-a.GND -- GND
+        ma: Meter
+        ma.X -- coil-a.AMPS
+        coil-b: Coil
+        coil-b.P -- ic.BMB1
+        coil-b.N -- ic.BMB2
+        coil-b.GND -- GND
+        mb: Meter
+        mb.X -- coil-b.AMPS
+    }
+    board {
+        size 140mm x 90mm
+        test-points none
+        place a1.c near ic.CA1 within 5mm
+        place a2.c near ic.CA2 within 5mm
+        place b1.c near ic.CB1 within 5mm
+        place b2.c near ic.CB2 within 5mm
+    }
+}
+
+// The motion controller goes back 384 microsteps, three eighths of the sine: both coils end with -175 of 248. 192
+// there and 192 to brake at 65535 units, 4.29e6 microsteps in a square second, are 18.9 ms.
+scenario moves for 31.5ms {
+    set shunt-a.ohms 0.1
+    set shunt-b.ohms 0.1
+    set off.volts 0V
+    set outside.volts 0V
+    set bus.volts 3.3V
+    set logic.volts 3.3V
+    set motor.volts 24V over 200us
+    at 3.5ms set spi.message 618475298591           // IRUN and IHOLD 31
+    at 3.55ms set spi.message 1013884977493         // 256 microsteps, TOFF 5
+    at 3.6ms set spi.message 459561500672           // asks for MSCURACT: 247 for B and 0 for A
+    at 3.65ms set spi.message 227633266688          // asks for RAMP_STAT
+    at 3.7ms set spi.message 712964636671           // AMAX
+    at 3.75ms set spi.message 721554571263          // DMAX
+    at 3.8ms set spi.message 730144505855           // D1
+    at 3.85ms set spi.message 717259738432          // VMAX
+    at 3.9ms set spi.message 734439407626           // VSTOP
+    at 3.95ms set spi.message 777389080704          // takes back "reached"
+    at 4ms set spi.message 575525617280             // X_COMPARE
+    at 7.5ms set spi.message 747324309120           // XTARGET
+    at 27.5ms set spi.message 141733920768          // asks for XACTUAL
+    at 27.55ms set spi.message 227633266688         // asks for RAMP_STAT
+    at 27.6ms set spi.message 455266533376          // asks for MSCNT
+    at 27.65ms set spi.message 17179869184          // asks for IOIN
+    at 27.7ms set spi.message 4294967296            // asks for GSTAT
+    expect volts ic."12VOUT" 10.8V..12.2V from 3ms to 3.4ms
+    expect volts ic."12VOUT" 10.8V..12.2V from 7.5ms                  // the bootstrap capacitors are full
+    expect volts ic."5VOUT" 4.8V..5.2V from 3ms
+    expect volts ERROR 3.2V.. from 4.2ms to 26.2ms
+    expect volts ERROR ..0.4V from 26.6ms                             // it has arrived
+    expect volts SEEN ..0.4V from 26.6ms
+    expect spi "00.00000000 31.00001f1f 31.10410155 31.00f70000 31.00000780 31.0000ffff 31.0000ffff 31.0000ffff 21.00030d40 21.0000000a 21.00000080 21.fffffe80 01.fffffe80 21.fffffe80 21.00000680 21.00000280 21.30000000 " by 28.5ms
+    expect volts mb.X 3.157V..3.317V from 7.2ms to 7.5ms
+    expect volts ma.X -0.080V..0.080V from 7.2ms to 7.5ms
+    expect volts ma.X -2.373V..-2.213V from 29.5ms
+    expect volts mb.X -2.373V..-2.213V from 29.5ms
+}
+
+// To the right for ever, until the switch there: at full speed 100000 units are 71526 microsteps in a second.
+scenario stops-at-a-switch for 40ms {
+    set shunt-a.ohms 0.1
+    set shunt-b.ohms 0.1
+    set off.volts 0V
+    set outside.volts 0V
+    set bus.volts 3.3V
+    set logic.volts 3.3V
+    set motor.volts 24V over 200us
+    at 4ms set spi.message 773094113410             // stop at the right, remember where
+    at 4.05ms set spi.message 712964631136          // AMAX
+    at 4.1ms set spi.message 717259638432           // VMAX
+    at 4.15ms set spi.message 687194767361          // RAMPMODE: forward
+    at 4.2ms set spi.message 777389080704
+    at 30ms set spi.message 146028888064            // asks for VACTUAL
+    at 30.05ms set spi.message 146028888064
+    at 32ms set steps.to 1                          // DIR goes high, which is the switch
+    at 34ms set spi.message 146028888064            // asks for VACTUAL
+    at 34.05ms set spi.message 227633266688         // asks for RAMP_STAT
+    at 34.1ms set spi.message 4294967296            // asks for GSTAT
+    expect volts ERROR 3.2V.. from 5ms to 32ms
+    expect volts ERROR ..0.4V from 32.1ms
+    expect spi "00.00000000 31.00000082 31.0000ea60 21.000186a0 21.00000001 01.00000080 11.000186a0 11.000186a0 81.00000000 81.0000042a " by 35ms
+}
+
+// Straps instead of registers. The bus at rest holds CFG2 and CFG3 high and CFG1 low, a resistor CFG0 low, the encoder
+// CFG4 to CFG6: IRUN 22, eighths, SpreadCycle, no reduction. Three steps go from place 0 to 80: 16, and two times 32.
+scenario straps for 15ms {
+    set shunt-a.ohms 0.1
+    set shunt-b.ohms 0.1
+    set off.volts 0V
+    set outside.volts 3.3V
+    set bus.volts 0V
+    set logic.volts 3.3V
+    set motor.volts 24V over 200us
+    at 6ms set steps.to -3
+    expect volts ma.X -0.060V..0.060V from 5ms to 6ms
+    expect volts mb.X 2.267V..2.387V from 5ms to 6ms
+    expect volts ma.X 1.037V..1.157V from 13ms
+    expect volts mb.X 1.992V..2.112V from 13ms
+}
+
+// BMA1 touches the supply: three times more than 0.625 V at the lower transistor and the resistor, then coil A is off
+// and coil B goes on, until the driver is switched off and on again.
+scenario short-to-supply for 19ms {
+    set shunt-a.ohms 0.1
+    set shunt-b.ohms 0.1
+    set off.volts 0V
+    set outside.volts 3.3V
+    set bus.volts 3.3V
+    set logic.volts 3.3V
+    set motor.volts 24V over 200us
+    at 4ms set spi.message 549755813928             // errors at DIAG0
+    at 4.05ms set spi.message 618475298591          // IRUN and IHOLD 31
+    at 4.1ms set spi.message 1013884977493          // TOFF 5
+    at 7ms set fault.closed 1
+    at 8.5ms set fault.closed 0
+    at 9ms set spi.message 476741369856             // asks for DRV_STATUS
+    at 9.05ms set spi.message 4294967296            // asks for GSTAT
+    at 10ms set off.volts 3.3V
+    at 11ms set off.volts 0V
+    at 12ms set spi.message 554050781191            // clears GSTAT
+    expect volts ERROR 3.2V.. from 5ms to 7ms
+    expect volts ERROR ..0.4V from 7.5ms to 10ms
+    expect volts ERROR 3.2V.. from 12.2ms
+    expect spi "00.00000000 01.00000028 01.00001f1f 01.10410155 03.001f11f4 " by 12.2ms
+    expect volts mb.X 3.157V..3.317V from 8.5ms to 10ms
+    expect volts mb.X 3.157V..3.317V from 17ms
+}
+
+// The capacitor of the charge pump is short: the chip lets go of the motor.
+scenario pump-fails for 15.5ms {
+    set shunt-a.ohms 0.1
+    set shunt-b.ohms 0.1
+    set off.volts 0V
+    set outside.volts 3.3V
+    set bus.volts 3.3V
+    set logic.volts 3.3V
+    set motor.volts 24V over 200us
+    at 4ms set spi.message 549755813928             // errors at DIAG0
+    at 4.05ms set spi.message 618475298591          // IRUN and IHOLD 31
+    at 4.1ms set spi.message 1013884977493          // TOFF 5
+    at 8.5ms set weak.closed 1
+    expect volts ERROR 3.2V.. from 5ms to 8.5ms
+    expect volts ERROR ..0.4V from 9.5ms
+    expect volts mb.X 3.157V..3.317V from 8ms to 8.5ms
+    expect volts mb.X -0.080V..0.080V from 13.5ms
+}
+
+// 40 edges of an encoder that count 12.8 each, 512 in all, while the motor stands: more than ENC_DEVIATION allows.
+scenario encoder-runs-away for 9ms {
+    set shunt-a.ohms 0.1
+    set shunt-b.ohms 0.1
+    set off.volts 0V
+    set outside.volts 0V
+    set bus.volts 3.3V
+    set logic.volts 3.3V
+    set motor.volts 24V over 200us
+    at 4ms set spi.message 798864755917             // 12.8 to an edge
+    at 4.05ms set spi.message 811748819244          // ENC_DEVIATION
+    at 4.1ms set spi.message 777389080704
+    at 5ms set encoder.to 20
+    at 6ms set encoder.to 40
+    at 8ms set spi.message 244813135872             // asks for X_ENC
+    at 8.05ms set spi.message 253403070464          // asks for ENC_STATUS
+    at 8.1ms set spi.message 4294967296             // asks for GSTAT
+    expect volts ERROR 3.2V.. from 4.5ms to 6ms
+    expect volts ERROR ..0.4V from 6.5ms
+    expect spi "00.00000000 31.000ccccd 31.0000012c 31.00000080 31.00000200 31.00000002 " by 9ms
+}
+
+// The same controller on one wire. IRUN 16 and full speed, until the load stalls the motor: it stops there and says so.
+scenario stalls-on-one-wire for 24ms {
+    set shunt-a.ohms 0.1
+    set shunt-b.ohms 0.1
+    set off.volts 0V
+    set outside.volts 0V
+    set bus.volts 0V
+    set logic.volts 3.3V
+    set motor.volts 24V over 200us
+    set serial.whole 1
+    set series.ohms 1k
+    at 3ms set serial.address 0
+    at 3ms set serial.reg 16
+    at 3ms set serial.writes 1
+    at 3ms set serial.value 4112
+    at 3ms set serial.shift 0
+    at 3ms set serial.go 1
+    at 4.2ms set serial.address 0
+    at 4.2ms set serial.reg 20
+    at 4.2ms set serial.writes 1
+    at 4.2ms set serial.value 1048575
+    at 4.2ms set serial.shift 0
+    at 4.2ms set serial.go 2
+    at 5.4ms set serial.address 0
+    at 5.4ms set serial.reg 52
+    at 5.4ms set serial.writes 1
+    at 5.4ms set serial.value 1024
+    at 5.4ms set serial.shift 0
+    at 5.4ms set serial.go 3
+    at 6.6ms set serial.address 0
+    at 6.6ms set serial.reg 38
+    at 6.6ms set serial.writes 1
+    at 6.6ms set serial.value 60000
+    at 6.6ms set serial.shift 0
+    at 6.6ms set serial.go 4
+    at 7.8ms set serial.address 0
+    at 7.8ms set serial.reg 39
+    at 7.8ms set serial.writes 1
+    at 7.8ms set serial.value 100000
+    at 7.8ms set serial.shift 0
+    at 7.8ms set serial.go 5
+    at 9ms set serial.address 0
+    at 9ms set serial.reg 53
+    at 9ms set serial.writes 1
+    at 9ms set serial.value 128
+    at 9ms set serial.shift 0
+    at 9ms set serial.go 6
+    at 10.2ms set serial.address 0
+    at 10.2ms set serial.reg 32
+    at 10.2ms set serial.writes 1
+    at 10.2ms set serial.value 1
+    at 10.2ms set serial.shift 0
+    at 10.2ms set serial.go 7
+    at 11.4ms set serial.address 0
+    at 11.4ms set serial.reg 108
+    at 11.4ms set serial.writes 1
+    at 11.4ms set serial.value 272695637
+    at 11.4ms set serial.shift 0
+    at 11.4ms set serial.go 8
+    at 15ms set ic.load 1
+    at 16ms set serial.address 0
+    at 16ms set serial.reg 2
+    at 16ms set serial.writes 0
+    at 16ms set serial.value 0
+    at 16ms set serial.shift 0
+    at 16ms set serial.go 20
+    at 18.5ms set serial.address 0
+    at 18.5ms set serial.reg 53
+    at 18.5ms set serial.writes 0
+    at 18.5ms set serial.value 0
+    at 18.5ms set serial.shift 4
+    at 18.5ms set serial.go 21
+    at 21ms set serial.address 0
+    at 21ms set serial.reg 34
+    at 21ms set serial.writes 0
+    at 21ms set serial.value 0
+    at 21ms set serial.shift 0
+    at 21ms set serial.go 22
+    expect volts value.X 0.79V..0.81V from 18.3ms to 18.5ms           // eight were written
+    expect volts value.X 6.79V..6.81V from 20.8ms to 21ms             // 0x44.: a stop by StallGuard, no speed
+    expect volts value.X -0.01V..0.01V from 23.5ms
+    expect volts ERROR 3.2V.. from 11ms to 15ms
+    expect volts ERROR ..0.4V from 15.2ms
+}

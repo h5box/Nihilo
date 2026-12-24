@@ -1,0 +1,38 @@
+// S002
+// The usual load cell of 350 ohm, here 440, straight at REFOUT: the chip bears 10 mA in all.
+use passive
+use analog/load-cell
+use mcu/ch32v003
+use world/bench-supply
+use world/terminal
+
+device HeavyBridge {
+    net VDD 5V
+    net GND ground
+    net EXCITE
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    ic: Cs1237
+    ic.VDD -- VDD
+    ic.GND -- GND
+    ic.REFOUT -- EXCITE
+    ic.REFIN -- EXCITE
+    EXCITE -- r1: Res(220ohm) -- ic.AINP -- r2: Res(220ohm) -- GND
+    ic.AINP -- r3: Res(1k) -- ic.AINN
+    mcu.out(cs_sclk) -- ic.SCLK
+    mcu.in(cs_dout) -- ic."DRDY/DOUT"
+    harness {
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        term: Terminal(115200baud, volts: 5V)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 350ms {
+    set supply.volts 5V
+}

@@ -137,3 +137,44 @@ part GhXunpu4 {
     body 8.25mm x 4.05mm x 4.25mm at 0mm -0.575mm 0.1mm color "#e8e4d4"
     opening plug 8.25mm x 4.5mm at 0mm -2.6mm 2.25mm
 }
+
+part Gh8 {
+    class connector
+    brief "SHOU HAN SM08B-GHS-TB, 8 pins, 1.25 mm, lying, 1 A; takes the housing GHR-08V-S with contacts SSHL-002T-P0.2"
+    pin 1 P1 passive max 1A
+    pin 2 P2 passive max 1A
+    pin 3 P3 passive max 1A
+    pin 4 P4 passive max 1A
+    pin 5 P5 passive max 1A
+    pin 6 P6 passive max 1A
+    pin 7 P7 passive max 1A
+    pin 8 P8 passive max 1A
+    // Solder tabs that hold the housing.
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    rating { amps 1A; volts 125V; ambient -25C..85C }
+    source {
+        maker "SHOU HAN"; mpn "SH-SM08B-GHS-TB(LF)(SN)"; lcsc "C42376901"
+        cpl 0deg
+        price 0.0853USD from 5; price 0.0674USD from 50; price 0.0584USD from 150
+        price 0.0517USD from 1500; price 0.0463USD from 3000; price 0.0436USD from 4500
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/33c0ef3da25418584342882e1ea0948f.pdf"
+    }
+    // The drawing numbers no contact; the numbers are those of the original by JST.
+    footprint "SHOUHAN-GH-SM08B" {
+        pad 1 rect 0.7mm x 1.8mm at -4.375mm 1.8mm
+        pad 2 rect 0.7mm x 1.8mm at -3.125mm 1.8mm
+        pad 3 rect 0.7mm x 1.8mm at -1.875mm 1.8mm
+        pad 4 rect 0.7mm x 1.8mm at -0.625mm 1.8mm
+        pad 5 rect 0.7mm x 1.8mm at 0.625mm 1.8mm
+        pad 6 rect 0.7mm x 1.8mm at 1.875mm 1.8mm
+        pad 7 rect 0.7mm x 1.8mm at 3.125mm 1.8mm
+        pad 8 rect 0.7mm x 1.8mm at 4.375mm 1.8mm
+        pad M1 rect 1mm x 2.5mm at -6.175mm -1.35mm
+        pad M2 rect 1mm x 2.5mm at 6.175mm -1.35mm
+        edge bottom 3.2mm
+        pin1 -5.225mm 1.8mm
+    }
+    body 13.25mm x 4.05mm x 4.25mm at 0mm -0.475mm 0mm color "#e8e4d4"
+    opening plug 13.25mm x 4.5mm at 0mm -2.5mm 2.25mm
+}

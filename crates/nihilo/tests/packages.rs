@@ -4,7 +4,7 @@
 //!
 //! `NIHILO_PACKAGES=sensor/,power/ap2112k` takes only packages whose path begins so.
 
-use nihilo_ir::{Diag, Fidelity, PartDef, PinKind, Severity, Sourcing};
+use nihilo_ir::{Diag, Fidelity, Footprint, Need, Pad, PadKind, PartClass, PartDef, PinKind, Severity, Sourcing};
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
 use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
 use std::collections::{BTreeMap, BTreeSet};
@@ -12,8 +12,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+#[path = "packages/limits.rs"]
+mod limits;
+
+/// `NIHILO_PACKAGES_ROOT` names another directory, such as one with a mistake in it.
 fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry").canonicalize().unwrap()
+    let own = || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry");
+    std::env::var_os("NIHILO_PACKAGES_ROOT").map_or_else(own, PathBuf::from).canonicalize().unwrap()
 }
 
 /// The packages as they are on the disk, not as they were when this was compiled.
@@ -152,20 +157,7 @@ fn devices_do_what_their_datasheets_say() {
 // ------------------------------------------------------------------- what a package says
 
 /// Packages from the time before there were two readers. The list only gets shorter.
-const READ_ONCE: &[&str] = &[
-    "connector/header",
-    "connector/usb-c",
-    "display/oled-096",
-    "led/ws2812b",
-    "logic/level-shift",
-    "mcu/ch32v003",
-    "power/ap2112k",
-    "sensor/sht40",
-    "sounder/mlt8530",
-    "switch/ts1187a",
-    "transistor/ao3400a",
-    "transistor/ao3401a",
-];
+const READ_ONCE: &[&str] = &["switch/ts1187a"];
 
 const KINDS: &[(&str, PinKind)] = &[
     ("power-in", PinKind::PowerIn),
@@ -222,7 +214,10 @@ fn compare_pins(info: &PackageInfo, table: &str) -> Vec<String> {
         }
     }
     for def in real {
-        let missing = def.pins.iter().flat_map(|p| &p.pads).filter(|pad| !seen.contains(&(def.name.as_str(), pad.to_string())));
+        // A shaft has a number and no pad.
+        let soldered = |pad: &String| def.footprints.iter().any(|f| f.pads.iter().any(|x| x.num == *pad));
+        let all = def.pins.iter().flat_map(|p| &p.pads).filter(|pad| soldered(pad));
+        let missing = all.filter(|pad| !seen.contains(&(def.name.as_str(), pad.to_string())));
         out.extend(missing.map(|pad| format!("pins.csv does not have pad {pad} of {}", def.name)));
     }
     out
@@ -236,14 +231,177 @@ fn two_readers_agree_about_the_pins() {
         let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
         let found = match std::fs::read_to_string(root().join(&path).join(TESTS).join("pins.csv")) {
             Ok(table) => compare_pins(&info, &table),
-            // Of two alike there is nothing to mistake.
             Err(_) => {
-                let many = |d: &PartDef| !d.is_virtual() && d.pins.iter().flat_map(|p| &p.pads).count() > 2;
+                // The two ends of a resistor are alike, those of a diode are not.
+                let turned = |d: &PartDef| d.needs.iter().any(|n| matches!(n, Need::Polarity { .. }));
+                let polar = |d: &PartDef| matches!(d.class, PartClass::Diode | PartClass::Led | PartClass::Battery) || turned(d);
+                let many = |d: &PartDef| !d.is_virtual() && (polar(d) || d.pins.iter().flat_map(|p| &p.pads).count() > 2);
                 let needed = info.parts.iter().any(|p| many(&p.def)) && !READ_ONCE.contains(&path.as_str());
                 needed.then(|| "it has no test/pins.csv".to_string()).into_iter().collect()
             }
         };
         wrong.extend(found.into_iter().map(|f| format!("{path}: {f}")));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Footprints that do not count around the case counter-clockwise, and why.
+const NOT_AROUND: &[(&str, &str, &str)] = &[
+    ("sensor/bme280", "LGA-8-2.5x2.5", "Bosch counts clockwise; KiCad has it as Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering"),
+    ("imu/six-axis", "LGA-16 3x4.5", "Bosch counts the BMI088 clockwise, figure 11 of its datasheet"),
+    ("relay/hf2150", "RELAY-HF2150-1A", "the maker gives the pins of the relay no order around the case"),
+];
+
+/// Twice the area around which the pads 1, 2, 3 .. run, square millimetres: positive if they go
+/// counter-clockwise. `None` for less than three, and for those that lie in one row.
+fn turning(fp: &Footprint) -> Option<f64> {
+    // Several pads of one number count as one: x and y of the middle, and the area.
+    let mut by_number: BTreeMap<u32, (f64, f64, f64)> = BTreeMap::new();
+    for p in fp.pads.iter().filter(|p| p.kind != PadKind::Via) {
+        let (x, y, area) = by_number.entry(p.num.parse().ok()?).or_default();
+        let more = p.w * p.h;
+        (*x, *y) = ((*x * *area + p.x * more) / (*area + more), (*y * *area + p.y * more) / (*area + more));
+        *area += more;
+    }
+    let mut pads: Vec<(f64, f64, f64)> = by_number.into_values().collect();
+    // The row ends at the one in the middle below the case; what follows, such as pads that hold
+    // the corners of a module, does not run around it.
+    if let Some(middle) = pads.iter().skip(4).position(|(x, y, _)| x.abs() < 0.3 && y.abs() < 0.3) {
+        pads.truncate(4 + middle);
+    }
+    // A tab lies across from the legs and has the number of the one in their middle: it comes last.
+    let tab = (0..pads.len()).max_by(|a, b| pads[*a].2.total_cmp(&pads[*b].2))?;
+    if pads.iter().enumerate().all(|(i, p)| i == tab || p.2 * 2.0 < pads[tab].2) {
+        let tab = pads.remove(tab);
+        pads.push(tab);
+    }
+    let next = pads.iter().cycle().skip(1);
+    let area: f64 = pads.iter().zip(next).map(|(a, b)| a.0 * b.1 - b.0 * a.1).sum();
+    (pads.len() > 2 && area.abs() > 0.1).then_some(area)
+}
+
+/// Three legs with and without a tab, as makers draw them from above.
+#[test]
+fn which_way_round_pads_run() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    // Pin 2 is the leg in the middle and the tab; pin 3 stands alone across from two; around an IC;
+    // a module with four more pads at its corners.
+    for path in ["power/78l05", "transistor/ao3400a", "power/ap2112k", "mcu/esp32c3"] {
+        let mut fp = describe(&project, path).unwrap().parts[0].def.footprints[0].clone();
+        assert!(turning(&fp).unwrap() > 0.0, "{path}");
+        fp.pads.iter_mut().for_each(|p| p.x = -p.x);
+        assert!(turning(&fp).unwrap() < 0.0, "{path} mirrored");
+    }
+}
+
+/// The dot that whoever solders goes by lies beside pad 1, or beside the cathode.
+fn marks(def: &PartDef) -> Vec<String> {
+    // Cases with more legs are marked at pad 1 whatever is inside.
+    let two = def.pins.iter().flat_map(|p| &p.pads).count() == 2;
+    let cathode = def.pins.iter().find(|p| two && p.name == "K").and_then(|p| p.pads.first());
+    let wanted = |num: &str| cathode.map_or(num == "1" || num == "A1", |k| k == num);
+    let mut out = Vec::new();
+    for fp in &def.footprints {
+        let Some((x, y)) = fp.pin1_mark else { continue };
+        // From the dot to the edge of the pad.
+        let far = |p: &Pad| f64::hypot(((p.x - x).abs() - p.w / 2.0).max(0.0), ((p.y - y).abs() - p.h / 2.0).max(0.0));
+        let pads = || fp.pads.iter().filter(|p| !matches!(p.kind, PadKind::Via | PadKind::Npth));
+        let Some(own) = pads().filter(|p| wanted(&p.num)).map(far).min_by(f64::total_cmp) else { continue };
+        if let Some(near) = pads().filter(|p| !wanted(&p.num)).find(|p| far(p) <= own) {
+            out.push(format!("the mark of {} lies beside pad {}", fp.name, near.num));
+        }
+    }
+    out
+}
+
+/// What limits cannot be, whatever the document says: found without a second reader, and the only
+/// guard of a number that the package has derived itself.
+fn impossible(d: &PartDef) -> Vec<String> {
+    let r = &d.ratings;
+    let mut out = Vec::new();
+    if let (Some(watts), Some(theta), Some(junction)) = (r.watts, r.theta_ja, r.junction_c) {
+        // The two may hold for different areas of copper, but not for a factor of ten. A chip may be
+        // allowed less than its case bears; what is made for power is not.
+        let bears = (junction.max - 25.0) / theta;
+        let least = if matches!(d.class, PartClass::Transistor | PartClass::Diode | PartClass::Regulator) { 0.3 * bears } else { 0.0 };
+        if !(least..=3.0 * bears).contains(&watts) {
+            out.push(format!(
+                "{watts} W at {theta} C/W would heat it by {:.0} C, and its junction bears {} C",
+                watts * theta,
+                junction.max
+            ));
+        }
+    }
+    for (what, range) in [("ambient", r.ambient_c), ("junction", r.junction_c)] {
+        let Some(range) = range else { continue };
+        if (range.min.is_finite() && !(-70.0..=0.0).contains(&range.min)) || !(50.0..=200.0).contains(&range.max) {
+            out.push(format!("{what} from {} C to {} C", range.min, range.max));
+        }
+    }
+    if let (Some(ambient), Some(junction)) = (r.ambient_c, r.junction_c)
+        && ambient.max > junction.max
+    {
+        out.push(format!("air of {} C around a junction that bears {} C", ambient.max, junction.max));
+    }
+    if let (Some(amps), Some(peak)) = (r.amps, r.peak_amps)
+        && amps > peak
+    {
+        out.push(format!("{amps} A for long, but only {peak} A for a moment"));
+    }
+    for p in &d.pins {
+        if let (Some(operating), Some(absolute)) = (p.operating, p.absolute)
+            && (operating.max > absolute.max || operating.min < absolute.min)
+        {
+            out.push(format!("{} works at a voltage that destroys it", p.name));
+        }
+        // No maker leaves that much between the supply he recommends and the one that destroys.
+        if let (PinKind::PowerIn, Some(operating), Some(absolute)) = (p.kind, p.operating, p.absolute)
+            && absolute.max.is_finite()
+            // A lower supply works up to ground.
+            && operating.max > 0.0
+            && absolute.max > 3.0 * operating.max
+        {
+            out.push(format!("{} works up to {} V and is said to survive {} V", p.name, operating.max, absolute.max));
+        }
+    }
+    out
+}
+
+#[test]
+fn limits_do_not_contradict_each_other() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        for p in &info.parts {
+            // Each product of a family has limits of its own.
+            let all = if p.variants.is_empty() { std::slice::from_ref(&p.def) } else { &p.variants[..] };
+            for (i, def) in all.iter().enumerate() {
+                let name = p.rows.get(i).map_or(&def.name, |(_, s)| &s.mpn);
+                wrong.extend(impossible(def).into_iter().map(|w| format!("{path}: {name}: {w}")));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// A case is counted counter-clockwise when it is seen from above. A footprint that was drawn
+/// from the view below runs the other way, and every pad but two carries the wrong net.
+#[test]
+fn pads_run_counter_clockwise() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        for fp in info.parts.iter().flat_map(|p| &p.def.footprints) {
+            let excused = NOT_AROUND.iter().any(|(package, name, _)| *package == path && *name == fp.name);
+            if turning(fp).is_some_and(|area| area < 0.0) && !excused {
+                wrong.push(format!("{path}: the pads of {} run clockwise: seen from below?", fp.name));
+            }
+        }
+        for def in info.parts.iter().map(|p| &p.def) {
+            wrong.extend(marks(def).into_iter().map(|w| format!("{path}: {w}")));
+        }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

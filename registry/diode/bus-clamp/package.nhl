@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "Clamps for the two lines of a bus that leaves the board: CAN and RS-485"
+
+// PESD2CAN, UMW, February 2025, pages 1 to 5. NUP2105L, ON Semiconductor, Rev 5, pages 1 to 7. SM712, Zhuhai
+// Hongjiacheng, Rev 2.3, pages 1 to 3.
+part BusClamp {
+    class diode
+    // CAN: `BusClamp("PESD2CAN")` or `BusClamp("NUP2105LT1G")`, quiet up to 24 V both ways. RS-485, whose lines may lie between -7 V and
+    // 12 V: `BusClamp("SM712")`, which does nothing between -12 V and 7 V, measured from a line to `COM`. That is what
+    // its document says; whether a bus with grounds apart gets there is for the designer to see.
+    brief "Two lines against ground, both ways, SOT-23"
+    catalog "clamps.csv"
+    // The documents give numbers, no names.
+    pin 1 L1 passive
+    pin 2 L2 passive
+    pin 3 COM passive
+    // Two breakdowns in a row, back to back, for each line. `up` is that of a line above `COM`. Where both ends are given
+    // it lies in the middle, SM712 names only the least: there it is an estimate that meets the highest clamping
+    // voltages at 5 A and at 12 A. The slope meets the highest clamping voltage at the largest pulse of 8/20 us.
+    // The capacitance is typical, NUP2105L names the highest alone: from a line to `COM` half of `cj`.
+    model {
+        diode up1 m1 L1 is 1e-14A n 1 rs 0.05ohm cj cj bv up rbv rup
+        diode down1 m1 COM is 1e-14A n 1 rs 0.05ohm cj cj bv down rbv rdown
+        diode up2 m2 L2 is 1e-14A n 1 rs 0.05ohm cj cj bv up rbv rup
+        diode down2 m2 COM is 1e-14A n 1 rs 0.05ohm cj cj bv down rbv rdown
+    }
+    // Of the current, that of the first line alone is judged. No document says how much heat they bear for long.
+    rating { peak-amps ipp; esd-contact contact; esd-hbm hbm; junction junction }
+    source { cpl 180deg; look-for "the single leg lies on the pad that stands alone"; as-of "2026-12-24" }
+    footprint "SOT-23" {
+        pad 1 rect 0.9mm x 0.8mm at -1mm 0.95mm
+        pad 2 rect 0.9mm x 0.8mm at -1mm -0.95mm
+        pad 3 rect 0.9mm x 0.8mm at 1mm 0mm
+        pin1 -1.75mm 1.6mm
+    }
+    body 1.4mm x 3mm x 1.4mm color "#202020"
+}

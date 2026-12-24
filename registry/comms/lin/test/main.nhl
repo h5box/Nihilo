@@ -1,0 +1,123 @@
+// A master on a wire of 12 V: it sends a frame, asks for one that a person answers at the terminal behind the
+// second transceiver, sleeps, and is woken from there. A second wire has two nodes that talk in whole characters.
+use passive
+use mcu/ch32v003
+use diode/1n4148w
+use comms/lin
+use world/bench-supply
+use world/terminal
+use world/serial-node
+
+device LinTest {
+    net BATTERY 12V
+    net V3V3 3.3V
+    net GND ground
+    net LIN
+    net AWAKE
+    net RXA
+    net INHA
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    a: Tja1021t
+    a.VBAT -- BATTERY
+    a.GND -- GND
+    a.WAKE_N -- BATTERY
+    a.LIN -- LIN
+    a.RXD -- RXA -- ra: Res(4.7k) -- V3V3
+    mcu.uart(lin) -- a.line
+    mcu.out(awake) -- AWAKE -- a.SLP_N
+    a.INH -- INHA -- load: Res(10k) -- GND
+    // The resistor of the master.
+    dm: Diode4148
+    dm.A -- BATTERY
+    dm.K -- rm: Res(1k) -- LIN
+    LIN -- cm: Cap(1nF) -- GND
+
+    b: Tja1021t
+    b.VBAT -- BATTERY
+    b.GND -- GND
+    b.WAKE_N -- BATTERY
+    b.SLP_N -- V3V3
+    b.LIN -- LIN
+    b.RXD -- rb: Res(4.7k) -- V3V3
+    b.INH -- t1: TestPoint
+
+    net WIRE
+    c: Tja1021t
+    c.VBAT -- BATTERY
+    c.GND -- GND
+    c.WAKE_N -- BATTERY
+    c.SLP_N -- V3V3
+    c.LIN -- WIRE
+    c.RXD -- rc: Res(4.7k) -- V3V3
+    c.INH -- t2: TestPoint
+    dc: Diode4148
+    dc.A -- BATTERY
+    dc.K -- rw: Res(1k) -- WIRE
+    d: Tja1021t
+    d.VBAT -- BATTERY
+    d.GND -- GND
+    d.WAKE_N -- BATTERY
+    d.SLP_N -- V3V3
+    d.LIN -- WIRE
+    d.RXD -- rd: Res(4.7k) -- V3V3
+    d.INH -- t3: TestPoint
+
+    harness {
+        battery: BenchSupply
+        battery.P -- BATTERY
+        battery.N -- GND
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        term: Terminal(19200baud)
+        term.GND -- GND
+        term.TX -- b.TXD
+        term.RX -- b.RXD
+        one: SerialNode(baud: 19200baud, hex: 1)
+        one.GND -- GND
+        one.TX -- c.TXD
+        one.RX -- c.RXD
+        two: SerialNode(baud: 19200baud, hex: 1)
+        two.GND -- GND
+        two.TX -- d.TXD
+        two.RX -- d.RXD
+    }
+}
+
+scenario frames for 400ms {
+    at 0s { set battery.volts 12V; set supply.volts 3.3V }
+    // At rest: the diode of the master leaves a little less than 12 V.
+    expect volts LIN 11V..12V from 1ms to 9ms
+    // The first frame carries text, so that a terminal can show it: identifier 0x10, "hello".
+    expect term "hello" by 35ms
+    expect term "sent" by 40ms
+    // Nobody answers the first question.
+    expect term "nobody" by 80ms
+    // The second one a person does: "A" and the checksum over it and the identifier 0x50.
+    at 100ms { send term "An" }
+    expect term "got A" by 130ms
+    // The third with a wrong sum.
+    at 160ms { send term "Ax" }
+    expect term "wrong" by 190ms
+    // Asleep: INH lets go, and the first long low on the wire brings it back.
+    expect volts INHA 11V..12V from 1ms to 165ms
+    expect volts INHA -0.1V..0.1V from 215ms to 249ms
+    expect volts RXA 3.2V..3.4V from 215ms to 249ms
+    at 250ms { send term "@" }
+    expect volts INHA 11V..12V from 252ms to 400ms
+    expect volts RXA -0.1V..0.4V from 252ms to 290ms
+    expect term "back" from 300ms to 330ms
+}
+
+scenario characters for 20ms {
+    at 0s { set battery.volts 12V; set supply.volts 3.3V }
+    at 1ms { send one "55 C1 01\n" }
+    expect two "55 C1 01 " by 4ms
+    // Each hears itself.
+    expect one "55 C1 01 " by 4ms
+    at 10ms { send two "80 7F\n" }
+    expect one "80 7F " from 10ms to 13ms
+}

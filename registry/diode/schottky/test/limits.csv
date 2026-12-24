@@ -1,0 +1,48 @@
+# MDD, series SS1x, SS2x, SS3x and SS5x, Rev 2024A
+# JSCJ, B5819W
+part,what,pin,low,high,page
+SS14,amps,,,1.0A,1
+SS14,peak-amps,,,25A,1
+SS14,volts,,,40V,1
+SS14,watts,,,,-
+SS14,theta-ja,,,90C/W,1
+SS14,junction,,-55C,150C,1
+SS14,ambient,,,,-
+SS14,esd-contact,,,,-
+SS14,esd-hbm,,,,-
+SS210,amps,,,2.0A,1
+SS210,peak-amps,,,50A,1
+SS210,volts,,,100V,1
+SS210,watts,,,,-
+SS210,theta-ja,,,80C/W,1
+SS210,junction,,-55C,150C,1
+SS210,ambient,,,,-
+SS210,esd-contact,,,,-
+SS210,esd-hbm,,,,-
+SS34,amps,,,3.0A,1
+SS34,peak-amps,,,80A,1
+SS34,volts,,,40V,1
+SS34,watts,,,,-
+SS34,theta-ja,,,70C/W,1
+SS34,junction,,-55C,125C,1
+SS34,ambient,,,,-
+SS34,esd-contact,,,,-
+SS34,esd-hbm,,,,-
+SS54,amps,,,5.0A,1
+SS54,peak-amps,,,120A,1
+SS54,volts,,,40V,1
+SS54,watts,,,,-
+SS54,theta-ja,,,60C/W,1
+SS54,junction,,-55C,125C,1
+SS54,ambient,,,,-
+SS54,esd-contact,,,,-
+SS54,esd-hbm,,,,-
+B5819W SL,amps,,,1A,1
+B5819W SL,peak-amps,,,9A,1
+B5819W SL,volts,,,40V,1
+B5819W SL,watts,,,500mW,1
+B5819W SL,theta-ja,,,200C/W,1
+B5819W SL,junction,,,125C,1
+B5819W SL,ambient,,,,-
+B5819W SL,esd-contact,,,,-
+B5819W SL,esd-hbm,,,,-

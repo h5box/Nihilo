@@ -1,0 +1,15 @@
+# Littelfuse, SMF series, revised 06/07/17
+part,what,pin,low,high,page
+Smf5v0a,amps,,,,-
+# IPP, 10/1000 us.
+Smf5v0a,peak-amps,,,21.7A,2
+# Stand-off voltage; breakdown 6.40-7.00 V. 5.0 V on page 2: no limit.
+Smf5v0a,volts,,,,-
+# Only the pulsed 200 W (10/1000 us, p1) is stated, no steady-state dissipation.
+Smf5v0a,watts,,,,-
+Smf5v0a,theta-ja,,,220C/W,1
+# "Operating Temperature Range", symbol TJ.
+Smf5v0a,junction,,-65C,150C,1
+Smf5v0a,ambient,,,,-
+Smf5v0a,esd-hbm,,,,-
+Smf5v0a,esd-contact,,,30kV,1

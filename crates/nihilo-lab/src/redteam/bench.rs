@@ -4,8 +4,8 @@ use super::attack::Move;
 use crate::crew::mistrust;
 use nihilo_ir::*;
 use nihilo_native::{Image, Injection, Session, SessionOptions, Snapshot};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering, Ordering::Relaxed};
 
 /// Simulated seconds between two looks at whether anybody still waits: less than a
 /// tenth of a second of real time even for fine runs of several devices.
@@ -16,8 +16,9 @@ pub struct Bench<'a> {
     image: Image,
     pub nodes: usize,
     pub chain: Option<PartId>,
-    /// Of the undisturbed devices, once it is known; see [`Session::pace`].
-    pub pace: OnceLock<f64>,
+    /// Of the undisturbed devices where they are busiest, see [`Session::pace`]: the bits of a
+    /// number that is not negative, so that the larger bits are the larger number.
+    pace: AtomicU64,
     /// Sessions nobody uses. What they did before does not matter: whoever takes one
     /// gives it a new state.
     idle: Mutex<Vec<Session>>,
@@ -26,7 +27,7 @@ pub struct Bench<'a> {
 
 impl<'a> Bench<'a> {
     pub fn new(d: Design, image: Image, nodes: usize, chain: Option<PartId>, cancel: &'a AtomicBool) -> Bench<'a> {
-        Bench { d, image, nodes, chain, pace: OnceLock::new(), idle: Mutex::new(Vec::new()), cancel }
+        Bench { d, image, nodes, chain, pace: AtomicU64::new(0), idle: Mutex::new(Vec::new()), cancel }
     }
 
     /// Runs `f` on devices without any charge, before the supply comes.
@@ -34,8 +35,27 @@ impl<'a> Bench<'a> {
         self.keep(Session::start(&self.image, &self.d, &SessionOptions { fidelity, nodes: self.nodes, chain: self.chain })?, f)
     }
 
-    /// Runs `f` on devices in the state `from`.
+    /// None before anybody has watched a device.
+    pub fn pace(&self) -> Option<f64> {
+        Some(f64::from_bits(self.pace.load(Relaxed))).filter(|p| *p > 0.0)
+    }
+
+    /// An undisturbed device has been as busy as this.
+    pub fn was_busy(&self, pace: f64) {
+        self.pace.fetch_max(pace.max(0.0).to_bits(), Relaxed);
+    }
+
+    /// Runs `f` on devices in the state `from`. Who attacks them does not wait for ever.
     pub fn on<R>(&self, from: &Snapshot, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
+        self.begin(from, self.pace(), f)
+    }
+
+    /// The same with devices to which nobody does anything: they take the time that they need.
+    pub fn undisturbed<R>(&self, from: &Snapshot, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
+        self.begin(from, None, f)
+    }
+
+    fn begin<R>(&self, from: &Snapshot, pace: Option<f64>, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
         let waiting = self.idle.lock().unwrap_or_else(|e| e.into_inner()).pop();
         let options = SessionOptions { fidelity: Fidelity::Fast, nodes: self.nodes, chain: self.chain };
         let s = match waiting {
@@ -44,9 +64,11 @@ impl<'a> Bench<'a> {
         };
         self.keep(s, |run| {
             run.s.restore(from)?;
-            run.pace = self.pace.get().copied();
-            if let Some(pace) = run.pace {
-                mistrust(run.s, pace, false)?;
+            run.pace = pace;
+            match pace {
+                Some(pace) => mistrust(run.s, pace, false)?,
+                // The session may come from somebody who was in a hurry.
+                None => run.s.allow(f64::MAX, 0.0)?,
             }
             f(run)
         })

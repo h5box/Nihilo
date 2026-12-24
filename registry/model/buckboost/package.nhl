@@ -1,0 +1,4 @@
+package "1.0.0"
+brief "Control of converters that step down and up with four switches, for models of parts"
+
+// Only buckboost.h: a part takes it with `use model/buckboost` and `#include "model/buckboost/buckboost.h"`.

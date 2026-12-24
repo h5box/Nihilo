@@ -1,0 +1,10 @@
+# TI SLVS839B, page 4
+pad,name,kind
+1,BOOT,analog
+2,VIN,power-in
+3,EN,input
+4,SS,analog
+5,VSENSE,analog
+6,COMP,analog
+7,GND,ground
+8,PH,power-out

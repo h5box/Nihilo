@@ -44,8 +44,13 @@ extern const nh_model ltr303;
 #define READ ltr303_read
 #define NUMBER uint32_t
 #define KNOB STIM_LIGHT
+#ifdef PIN_INT
 enum { PINS = 6, ADDRESS = 0x29 };
-static const double STANDBY = 6e-6, LONGEST = 0.45;
+static const double STANDBY = 6e-6, LONGEST = 0.45, START_UP = 0.1;
+#else /* the LTR-329 */
+enum { PINS = 4, ADDRESS = 0x29 };
+static const double STANDBY = 6e-6, LONGEST = 1.35, START_UP = 1;
+#endif
 static const uint8_t STRANGER[] = {0x92, 0x05, 0, 0, 0};
 /* The dark counts are 0.18 lx, and Lite-On's formula makes 4 % more of its own typical counts at 200 lx. */
 static const row ROWS[] = {{0, 0.2}, {1, 0.25}, {200, 8}, {300, 12}, {500, 21}, {10e3, 400}, {60e3, 2400}};
@@ -77,6 +82,9 @@ static bench *connected(double truth) {
     bench_stimulus(b, STIM_DEVIATION, 0);
 #ifdef SLOWNESS
     bench_stimulus(b, SLOWNESS, 1);
+#endif
+#ifdef DRIVER_LTR303
+    bench_param(b, PARAM_START_UP, START_UP);
 #endif
 #ifdef DRIVER_TMP112
     bench_param(b, PARAM_TYPICAL, 0.026); /* the sensors of 2009, slower than those of today */

@@ -89,7 +89,7 @@ impl Judge<'_> {
         let mut out: Vec<Placement> = Vec::new();
         for p in all {
             let name = || d.parts.get(p.part).map_or(format!("part {}", p.part), |x| x.path.clone());
-            let real = p.part < d.parts.len() && !d.def(p.part).is_virtual();
+            let real = p.part < d.parts.len() && d.def(p.part).on_board();
             let [nan, far] = self.place(&[(p.x_mm, p.y_mm)]);
             let nan = (nan.0 || !p.rot_deg.is_finite(), nan.1);
             let twice = (out.iter().any(|o| o.part == p.part), "a part that is placed twice");

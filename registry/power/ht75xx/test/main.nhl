@@ -40,8 +40,8 @@ device THt75xxTest {
 scenario loaded for 30ms {
     set bench_a.volts 12V
     set bench_b.volts 12V
-    at 15ms set load_a.amps 0.05A
-    at 15ms set load_b.amps 0.05A
+    at 15ms set load_a.amps 0.1A
+    at 15ms set load_b.amps 0.1A
     expect volts OUT_A 3.201V..3.399V from 14ms
     expect volts OUT_B 4.85V..5.15V from 14ms
 }

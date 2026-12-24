@@ -243,10 +243,8 @@ fn nets_of(steps: &[TestStep], wires: &draft::Wires) -> Vec<NetId> {
     for s in steps {
         match &s.action {
             TestAction::MeasureOhms { from, to, .. } => used.extend([*from, *to]),
-            TestAction::MeasureFarads { net, .. }
-            | TestAction::Power { net, .. }
-            | TestAction::MeasureVolts { net, .. }
-            | TestAction::Flash { net, .. } => used.push(*net),
+            TestAction::MeasureFarads { net, .. } | TestAction::Power { net, .. } | TestAction::MeasureVolts { net, .. } => used.push(*net),
+            TestAction::Flash { net, clock, .. } => used.extend(std::iter::once(*net).chain(*clock)),
             TestAction::Send { .. } | TestAction::Expect { .. } | TestAction::MeasureSupplyAmps { .. } | TestAction::Operator { .. } => {}
         }
     }

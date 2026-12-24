@@ -143,7 +143,7 @@ impl Values<'_> {
             ElementKind::Resistor => across / (p("ohms") * (1.0 + p("tc") * (celsius - 25.0))).max(LEAST_OHMS),
             ElementKind::Switch => across / if p("closed") >= 0.5 { p("ron") } else { p("roff") }.max(LEAST_OHMS),
             ElementKind::Supply => (across - p("volts")) / p("ohms").max(LEAST_OHMS),
-            ElementKind::Load => p("amps") * (across / p("volts_min")).clamp(0.0, 1.0),
+            ElementKind::Load => p("amps") * (2.0 * across / p("volts_min") - 1.0).clamp(0.0, 1.0),
             ElementKind::Diode => {
                 let is = p("is") * (-p("tc_v") * (celsius - 25.0) / (p("n") * VT)).exp();
                 let back = if p("bv") > 0.0 { 0.05 / p("rbv").max(LEAST_OHMS) * softplus((-across - p("bv")) / 0.05) } else { 0.0 };
@@ -209,6 +209,7 @@ impl Books<'_> {
             }
             Change::Ambient { celsius, until } => self.world.celsius.go(t, celsius, until),
             Change::Inject(net, what) => self.world.injected[net] = what,
+            Change::Turn { .. } => unimplemented!("these books know no motors"),
         }
     }
     fn on_count(&self) -> usize {
@@ -355,7 +356,7 @@ impl Books<'_> {
         let supply = def.behavior.as_ref().unwrap().supply.unwrap();
         let ground = (0..def.pins.len()).find(|p| def.pins[*p].kind == PinKind::Ground).unwrap();
         let (high, low) = (self.at(v, id, supply), self.at(v, id, ground));
-        let mut entering = self.world.load[self.number(id, supply)] * ((high - low) / 0.5).clamp(0.0, 1.0);
+        let mut entering = self.world.load[self.number(id, supply)] * (2.0 * (high - low) - 1.0).clamp(0.0, 1.0);
         let mut heat = entering * (high - low);
         let mut pins = vec![[0.0; 2]; def.pins.len()];
         for (pin, q) in cells(def) {
@@ -463,7 +464,7 @@ impl Books<'_> {
                 enter(format!("{name} clamp charge"), seen.clamp_coulombs, clamp.magnitude, 1e-12 + clamp.doubt_sum);
             }
         }
-        let [coulombs, peak, joules] = run.supply();
+        let [coulombs, peak, joules, _] = run.supply();
         let (sources, power) = (&self.sources, &self.power);
         enter("sources charge".into(), coulombs, sources.sum, 1e-3 * sources.magnitude + 1e-13 + sources.doubt_sum);
         enter("sources amps".into(), peak, sources.peak, 1e-7 + sources.doubt_peak);

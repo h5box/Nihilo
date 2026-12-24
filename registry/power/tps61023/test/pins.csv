@@ -1,0 +1,8 @@
+# TI SLVSF14B, page 3
+pad,name,kind
+1,FB,analog
+2,EN,input
+3,VIN,power-in
+4,GND,ground
+5,SW,analog
+6,VOUT,power-out

@@ -45,7 +45,7 @@ part Bq34z100 {
     }
     behavior "bq34z100.c" { symbol bq34z100; supply REG25 on 2.2V off 2.085V }
     driver "bq34z100_drv.c" "bq34z100_drv.h"
-    rating { theta-ja 103.8C/W; junction -65C..150C; ambient -40C..85C; esd-hbm 1.5kV }
+    rating { theta-ja 103.8C/W; ambient -40C..85C; esd-hbm 1.5kV }
     source {
         maker "Texas Instruments"; mpn "BQ34Z100PWR-R2"; lcsc "C7220642"
         cpl 270deg
@@ -53,7 +53,7 @@ part Bq34z100 {
         price 4.1606USD from 100; price 3.959USD from 500; price 3.8681USD from 1000
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq34z100-r2.pdf"
     }
-    // The maker's land pattern: 0.65 mm apart, rows 5.6 mm.
+    // The maker's land pattern, drawing 4211284-2/G on page 26.
     footprint "TSSOP-14" {
         dual 14 pitch 0.65mm span 5.6mm pad 1.6mm x 0.35mm rect
         pin1 -3.8mm 2.5mm
