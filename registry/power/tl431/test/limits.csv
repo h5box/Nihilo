@@ -1,0 +1,9 @@
+# TL431, SLVS543P, November 2018
+# Cathode: -100 mA to 150 mA; to be used from 1 to 100 mA. REF: 10 mA.
+part,what,pin,low,high,page
+Tl431ac,absolute,CATHODE,,37V,5
+Tl431ac,amps,,,150mA,5
+Tl431ac,theta-ja,,,206C/W,5
+Tl431ac,junction,,,150C,5
+Tl431ac,ambient,,0C,70C,5
+Tl431ac,esd-hbm,,,2kV,5

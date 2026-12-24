@@ -142,8 +142,8 @@ static inline uint64_t nh_access(uint32_t address, int bytes) {
  * What a chip has fetched ahead is not counted, which errs on the slow side: docs/STATUS.md,
  * "Processor", compares with a measurement.
  *
- * What a package may add for the zeros of a divisor and for an access that reaches into a second word
- * is in docs/LANGUAGE.md, `cycles`.
+ * What a package may add for the zeros of a divisor, for an access that reaches into a second word and
+ * for a jump to an instruction that does is in docs/LANGUAGE.md, `cycles`.
  *
  * An instruction that calls the SoC model pays them after the call, with the wait
  * states that are in force then. One that raises ECALL, EBREAK, ILLEGAL or a

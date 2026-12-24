@@ -1200,7 +1200,7 @@ static void deliver_character(nh_device *d, int from, int to, const nh_msg *m, b
     wave w = wave_of(m, way);
     nh_time begun = talker_at(d, from)->begun;
     double at = t->hears > begun ? (double)(t->hears - begun) : 0;
-    bool low = at > 0 && as.flags & NH_AT_ONCE;
+    bool low = at > 0 && as.flags & NH_FROM_LOW;
     for (int i = 0; i < 16 && receive(&w, &as, &at, low, &out); i++) {
         low = false;
         out.flags |= damaged ? NH_BAD : 0;
@@ -2206,7 +2206,7 @@ void nh_listen(nh_part *p, int port, const nh_msg *as) {
     }
     int in[2];
     ends_of(t, false, in);
-    if (comes_on && as->flags & NH_AT_ONCE && is_serial(t->kind) && in[0] >= 0 && !is_told(d, i) &&
+    if (comes_on && as->flags & NH_FROM_LOW && is_serial(t->kind) && in[0] >= 0 && !is_told(d, i) &&
         !nh_circuit_level(nh_circuit_at(d), in[0])) {
         begin_to_take(d, t);
         talk_next(d);

@@ -309,6 +309,35 @@ int main(void) {
     num("broke", broke);
     num("moe", (TIM1->BDTR & TIM_BDTR_MOE) != 0);
     num("comp", HAL_COMP_GetOutputLevel(&comp) == COMP_OUTPUT_LEVEL_HIGH);
+    /* Both converters at one moment, sixteen times each; one channel of the DMA takes the sums. */
+    TRY(HAL_ADCEx_InjectedStop_IT(&adc1));
+    TRY(HAL_ADC_Stop_DMA(&adc2));
+    adc1.Init.OversamplingMode = ENABLE;
+    adc1.Init.Oversampling.Ratio = ADC_OVERSAMPLING_RATIO_16;
+    adc1.Init.Oversampling.RightBitShift = ADC_RIGHTBITSHIFT_NONE;
+    adc1.Init.Oversampling.TriggeredMode = ADC_TRIGGEREDMODE_SINGLE_TRIGGER;
+    adc1.Init.Oversampling.OversamplingStopReset = ADC_REGOVERSAMPLING_CONTINUED_MODE;
+    TRY(HAL_ADC_Init(&adc1));
+    adc2.Init = adc1.Init;
+    TRY(HAL_ADC_Init(&adc2));
+    ch.Rank = ADC_REGULAR_RANK_1;
+    TRY(HAL_ADC_ConfigChannel(&adc1, &ch));
+    ch.Channel = ADC_CHANNEL_17;
+    TRY(HAL_ADC_ConfigChannel(&adc2, &ch));
+    ADC_MultiModeTypeDef multi = {ADC_DUALMODE_REGSIMULT, ADC_DMAACCESSMODE_12_10_BITS, ADC_TWOSAMPLINGDELAY_1CYCLE};
+    TRY(HAL_ADCEx_MultiModeConfigChannel(&adc1, &multi));
+    TRY(HAL_DMA_DeInit(&dma));
+    dma.Init.Request = DMA_REQUEST_ADC1;
+    dma.Init.PeriphDataAlignment = DMA_PDATAALIGN_WORD;
+    dma.Init.MemDataAlignment = DMA_MDATAALIGN_WORD;
+    TRY(HAL_DMA_Init(&dma));
+    __HAL_LINKDMA(&adc1, DMA_Handle, dma);
+    static volatile uint32_t both;
+    TRY(HAL_ADCEx_MultiModeStart_DMA(&adc1, (uint32_t *)&both, 1));
+    HAL_Delay(1);
+    num("master", (int)(both & 0xffff));
+    num("slave", (int)(both >> 16));
+    TRY(HAL_ADCEx_MultiModeStop_DMA(&adc1));
     out("done\n");
     for (;;) {
     }

@@ -346,12 +346,25 @@ pub struct Core {
 impl Core {
     /// `Err` with what is wrong with the cycles.
     pub fn new(isa: Isa, cycles: CoreCycles) -> Result<Core, String> {
-        let CoreCycles { load, load_use, store, unit_load, unit_store, jump, branch, multiply_high, divide, divisor_zeros, unaligned, csr } =
-            cycles;
+        let CoreCycles {
+            load,
+            load_use,
+            store,
+            unit_load,
+            unit_store,
+            jump,
+            branch,
+            multiply_high,
+            divide,
+            divisor_zeros,
+            unaligned,
+            across,
+            csr,
+        } = cycles;
         let all = [load, store, unit_load, unit_store, jump, branch, multiply_high, divide, csr, load.saturating_add(load_use)];
         let most = CoreCycles::MOST;
         let longest = u32::from(divide) + 32 * u32::from(divisor_zeros);
-        if all.iter().any(|n| !(1..=most).contains(n)) || unaligned > most || longest > most.into() {
+        if all.iter().any(|n| !(1..=most).contains(n)) || unaligned.max(across) > most || longest > most.into() {
             return Err(format!("each instruction takes 1 to {most} cycles, a division by 0 with the zeros of its divisor, too"));
         }
         for (what, unit, ram) in [("load", unit_load, load), ("store", unit_store, store)] {
@@ -450,6 +463,9 @@ impl InstructionSet for Core {
             float_divide: 1,
             jump: u32::from(c.jump) - 1,
         }
+    }
+    fn across(&self) -> u32 {
+        self.cycles.across.into()
     }
     fn elf(&self) -> (u32, u32) {
         (crate::elf::RISC_V, u32::from(self.isa.compressed) | u32::from(self.isa.embedded) << 3)

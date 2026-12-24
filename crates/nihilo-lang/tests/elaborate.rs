@@ -117,7 +117,7 @@ fn windows_to_memory() {
         if path.ends_with("package.nhl") {
             let text = String::from_utf8(bytes).unwrap();
             let ram = "ram 2KiB at 0x20000000;";
-            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4 oldest-first; data-cache 64B line 16 ways 2; rewritable 4KiB; cycles divide 3 divisor-zeros 1 unaligned 2 load 1 load-use 1;";
+            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4 oldest-first; data-cache 64B line 16 ways 2; rewritable 4KiB; cycles divide 3 divisor-zeros 1 unaligned 2 load 1 load-use 1 across 4;";
             assert!(text.contains(ram));
             bytes = text.replace(ram, &format!("{ram} {more}")).into_bytes();
         }
@@ -132,7 +132,10 @@ fn windows_to_memory() {
     assert_eq!(mcu.cache, Some(MemoryCache { bytes: 1024, line: 32, ways: 4, oldest: true }));
     assert_eq!(mcu.data_cache, Some(MemoryCache { bytes: 64, line: 16, ways: 2, oldest: false }));
     assert_eq!(mcu.rewritable, 4096);
-    assert_eq!(mcu.cycles, Some(CoreCycles { divide: 3, divisor_zeros: 1, unaligned: 2, load: 1, load_use: 1, ..Default::default() }));
+    assert_eq!(
+        mcu.cycles,
+        Some(CoreCycles { divide: 3, divisor_zeros: 1, unaligned: 2, load: 1, load_use: 1, across: 4, ..Default::default() })
+    );
     assert_eq!(mcu.windows, [window(0x1000_0000, 0x400, 0x2000_0400), window(0x800_0000, 0x4000, 0)]);
 }
 
@@ -380,9 +383,18 @@ fn scenario_and_search_resolve_against_the_netlist() {
     assert_eq!(s.steps[1].node, Some(2));
     assert_eq!(s.expects[0].text, "expect node 1 term \"T=80\" by 2s");
     assert_eq!(d.search.vars[0].choices.iter().map(|c| c.value.value).collect::<Vec<_>>(), [1e3, 2.2e3, 4.7e3]);
-    assert_eq!(d.limits.quantity, 100);
+    assert_eq!((d.limits.quantity, d.limits.judged_pieces()), (100, 100));
     // Harness parts are simulated, never built.
     assert!(d.real_parts().all(|(_, p)| p.path != "b" && p.path != "term"));
+}
+
+/// A price for a series says for how many it is meant, whatever is ordered now.
+#[test]
+fn a_limit_of_the_cost_names_its_quantity() {
+    let limits = |body: &str| run(&device(&format!("limits {{ {body} }}"))).design.unwrap().limits;
+    let l = limits("quantity 5; cost 8USD from 100");
+    assert_eq!((l.quantity, l.cost_usd, l.judged_pieces()), (5, Some(8.0), 100));
+    assert_eq!(limits("quantity 5; cost 8USD").judged_pieces(), 5);
 }
 
 /// Such a port takes a wire like a pin, and still knows what has to drive it.
@@ -536,6 +548,8 @@ fn mistakes_are_named() {
 fn a_wrong_value_is_shown_as_it_was_written() {
     let said = |body: &str| error(&device(body), "E021").split("; ").next().unwrap().to_string();
     assert_eq!(said("board { size \"50mm\" x 40mm }"), "expected a length, found the text \"50mm\"");
+    assert_eq!(said("limits { cost 8USD from }"), "`cost` needs a number of pieces");
+    assert_eq!(said("limits { cost 8USD from 0 }"), "expected a number of pieces, at least 1, found the bare number 0");
     assert_eq!(said("limits { cost 0.1 }"), "expected a price, found the bare number 0.1");
     assert_eq!(said("limits { cost 100000 }"), "expected a price, found the bare number 100000");
     assert_eq!(said("limits { cost 5V }"), "expected a price, found 5V, a voltage");
@@ -776,6 +790,20 @@ fn an_unplaced_capacitor_is_offered() {
     let c = &d.parts[d.part_by_path("c").unwrap()];
     assert!(matches!(c.hints[..], [PlacementHint::Near { within_mm: 2.0, .. }]), "{:?}", c.hints);
     assert!(d.part_by_path("mcu.c_vdd").is_none());
+}
+
+/// The protector of a cell has the minus of the cell for its ground, a chip behind a shunt the far side of that.
+#[test]
+fn a_capacitor_goes_to_the_ground_of_its_chip() {
+    let mcu = "net low\nmcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- low\nlow -- shunt: Res(1k) -- GND\n";
+    let d = design(&device(mcu));
+    let c = &d.parts[d.part_by_path("mcu.c_vdd").unwrap()];
+    let ends: Vec<&str> = c.pins.iter().map(|n| d.nets[n.unwrap()].name.as_str()).collect();
+    assert_eq!(ends, ["V3", "low"]);
+    // One that goes there counts, one to the ground of the device does not.
+    let own = |end: &str| design(&device(&format!("{mcu}V3 -- c: Cap(100nF) {{ near mcu.VDD }} -- {end}")));
+    assert!(own("low").part_by_path("mcu.c_vdd").is_none());
+    assert!(own("GND").part_by_path("mcu.c_vdd").is_some());
 }
 
 #[test]
@@ -1297,7 +1325,8 @@ fn scenarios_stay_within_their_limits() {
 #[test]
 fn who_shows_text_and_who_takes_it() {
     let source = |line: &str| {
-        let parts = "harness { term: Terminal; plug: Socket; eye: Eye; lid: Lid }";
+        let parts = "harness { term: Terminal; plug: Socket; eye: Eye; lid: Lid }\n\
+                     sign: Sign\nsign.VDD -- V3\nsign.VSS -- GND\nblind: Panel\nblind.VDD -- V3\nblind.VSS -- GND";
         format!("{}scenario s for 2s {{\n{line}\n}}\n", device(parts))
     };
     let help = |line: &str| {
@@ -1312,6 +1341,12 @@ fn who_shows_text_and_who_takes_it() {
     assert_eq!(help("at 1s send eye \"x\""), format!("{wanted} `eye`; `eye` takes no text: its model in eye.c has no `.console`"));
     assert_eq!(help("nodes 2 chain eye"), format!("{wanted} `eye`; `eye` takes no text: its model in eye.c has no `.console`"));
     assert_eq!(help("expect lid \"x\""), format!("{wanted} `lid`; `lid` shows no text: its model in lid.c never calls `nh_console`"));
+    // On the board a display is read if somebody has told what its letters look like.
+    design(&source("expect sign \"x\""));
+    design(&source("expect sign never \"x\" from 1s"));
+    let wanted = "expected a display with letters, found `blind`; nobody has told how its letters look: ";
+    assert!(help("expect blind \"x\"").starts_with(wanted), "{}", help("expect blind \"x\""));
+    let wanted = "expected a terminal from a `harness` block, found";
     assert!(help("expect plug \"x\"").starts_with(&format!("{wanted} `plug`; besides text")), "{}", help("expect plug \"x\""));
 }
 

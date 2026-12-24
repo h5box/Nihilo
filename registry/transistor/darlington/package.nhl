@@ -1,0 +1,228 @@
+package "1.0.0"
+brief "Seven or eight Darlington switches to ground in one case, with diodes for coils"
+
+// Each channel is the circuit that the datasheets draw: 2.7 kOhm at the input, two transistors with 7.2 and 3 kOhm, a
+// diode to COM and one from ground. The saturation voltage follows the typical figures, 0.9 V at 100 mA to 1.2 V at
+// 350 mA. COM goes to the supply of the coils; left open, nothing holds the voltage when a coil is
+// switched off until the transistors break through: at 60 V, an estimate, for the datasheets only say that 50 V are borne.
+//
+// Datasheets: Texas Instruments SLRS027M of February 2013, UMW ULN2803 of June 2025.
+
+part Uln2003a {
+    class logic
+    brief "TI ULN2003ADR, seven outputs for 50 V, 500 mA for one at a time, SOIC-16"
+    pin 1 "1B" passive absolute ..30V
+    pin 2 "2B" passive absolute ..30V
+    pin 3 "3B" passive absolute ..30V
+    pin 4 "4B" passive absolute ..30V
+    pin 5 "5B" passive absolute ..30V
+    pin 6 "6B" passive absolute ..30V
+    pin 7 "7B" passive absolute ..30V
+    pin 8 E ground max 2.5A
+    pin 9 COM passive absolute ..50V max 500mA
+    pin 10 "7C" passive absolute ..50V max 500mA
+    pin 11 "6C" passive absolute ..50V max 500mA
+    pin 12 "5C" passive absolute ..50V max 500mA
+    pin 13 "4C" passive absolute ..50V max 500mA
+    pin 14 "3C" passive absolute ..50V max 500mA
+    pin 15 "2C" passive absolute ..50V max 500mA
+    pin 16 "1C" passive absolute ..50V max 500mA
+    // The least gives the guaranteed line of TI's figure 18, 200 mA for 350 uA and 500 mA for 650 uA. What is usual and
+    // what is the most are estimates.
+    stimulus gain 60 30..150 bench 30..150 "collector over base current of each transistor in this piece"
+    model {
+        resistor in1 "1B" b1 ohms 2.7k
+        resistor first1 b1 m1 ohms 7.2k
+        resistor second1 m1 E ohms 3k
+        npn a1 c1 b1 m1 is 1e-14A bf gain cbe 15pF cbc 3pF
+        npn z1 c1 m1 E is 1e-13A bf gain cbe 30pF cbc 10pF
+        resistor out1 "1C" c1 ohms 1ohm
+        diode clamp1 "1C" COM is 1e-14A rs 2.55ohm cj 10pF
+        diode breaks1 b1 c1 is 1e-20A bv 60V
+        diode body1 E "1C" is 1e-14A rs 1ohm cj 10pF
+        resistor in2 "2B" b2 ohms 2.7k
+        resistor first2 b2 m2 ohms 7.2k
+        resistor second2 m2 E ohms 3k
+        npn a2 c2 b2 m2 is 1e-14A bf gain cbe 15pF cbc 3pF
+        npn z2 c2 m2 E is 1e-13A bf gain cbe 30pF cbc 10pF
+        resistor out2 "2C" c2 ohms 1ohm
+        diode clamp2 "2C" COM is 1e-14A rs 2.55ohm cj 10pF
+        diode breaks2 b2 c2 is 1e-20A bv 60V
+        diode body2 E "2C" is 1e-14A rs 1ohm cj 10pF
+        resistor in3 "3B" b3 ohms 2.7k
+        resistor first3 b3 m3 ohms 7.2k
+        resistor second3 m3 E ohms 3k
+        npn a3 c3 b3 m3 is 1e-14A bf gain cbe 15pF cbc 3pF
+        npn z3 c3 m3 E is 1e-13A bf gain cbe 30pF cbc 10pF
+        resistor out3 "3C" c3 ohms 1ohm
+        diode clamp3 "3C" COM is 1e-14A rs 2.55ohm cj 10pF
+        diode breaks3 b3 c3 is 1e-20A bv 60V
+        diode body3 E "3C" is 1e-14A rs 1ohm cj 10pF
+        resistor in4 "4B" b4 ohms 2.7k
+        resistor first4 b4 m4 ohms 7.2k
+        resistor second4 m4 E ohms 3k
+        npn a4 c4 b4 m4 is 1e-14A bf gain cbe 15pF cbc 3pF
+        npn z4 c4 m4 E is 1e-13A bf gain cbe 30pF cbc 10pF
+        resistor out4 "4C" c4 ohms 1ohm
+        diode clamp4 "4C" COM is 1e-14A rs 2.55ohm cj 10pF
+        diode breaks4 b4 c4 is 1e-20A bv 60V
+        diode body4 E "4C" is 1e-14A rs 1ohm cj 10pF
+        resistor in5 "5B" b5 ohms 2.7k
+        resistor first5 b5 m5 ohms 7.2k
+        resistor second5 m5 E ohms 3k
+        npn a5 c5 b5 m5 is 1e-14A bf gain cbe 15pF cbc 3pF
+        npn z5 c5 m5 E is 1e-13A bf gain cbe 30pF cbc 10pF
+        resistor out5 "5C" c5 ohms 1ohm
+        diode clamp5 "5C" COM is 1e-14A rs 2.55ohm cj 10pF
+        diode breaks5 b5 c5 is 1e-20A bv 60V
+        diode body5 E "5C" is 1e-14A rs 1ohm cj 10pF
+        resistor in6 "6B" b6 ohms 2.7k
+        resistor first6 b6 m6 ohms 7.2k
+        resistor second6 m6 E ohms 3k
+        npn a6 c6 b6 m6 is 1e-14A bf gain cbe 15pF cbc 3pF
+        npn z6 c6 m6 E is 1e-13A bf gain cbe 30pF cbc 10pF
+        resistor out6 "6C" c6 ohms 1ohm
+        diode clamp6 "6C" COM is 1e-14A rs 2.55ohm cj 10pF
+        diode breaks6 b6 c6 is 1e-20A bv 60V
+        diode body6 E "6C" is 1e-14A rs 1ohm cj 10pF
+        resistor in7 "7B" b7 ohms 2.7k
+        resistor first7 b7 m7 ohms 7.2k
+        resistor second7 m7 E ohms 3k
+        npn a7 c7 b7 m7 is 1e-14A bf gain cbe 15pF cbc 3pF
+        npn z7 c7 m7 E is 1e-13A bf gain cbe 30pF cbc 10pF
+        resistor out7 "7C" c7 ohms 1ohm
+        diode clamp7 "7C" COM is 1e-14A rs 2.55ohm cj 10pF
+        diode breaks7 b7 c7 is 1e-20A bv 60V
+        diode body7 E "7C" is 1e-14A rs 1ohm cj 10pF
+    }
+    behavior "darlington.c" { symbol darlington }
+    // Figure 14 has what lasts: 320 mA for one output, 65 mA for each of seven, both at 70 degrees. The heat of the
+    // junction judges that.
+    rating { theta-ja 73C/W; junction ..150C; ambient -20C..70C }
+    source {
+        maker "Texas Instruments"; mpn "ULN2003ADR"; lcsc "C7512"
+        cpl 0deg
+        price 0.1455USD from 5; price 0.1106USD from 50; price 0.0936USD from 150
+        price 0.0784USD from 500; price 0.0742USD from 2500; price 0.0717USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b58d52a184474f0e887d6a8cd4a31576.pdf"
+    }
+    footprint "SOIC-16" {
+        dual 16 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
+    }
+    body 3.9mm x 9.9mm x 1.75mm color "#202020"
+}
+
+part Uln2803a {
+    class logic
+    brief "UMW ULN2803A, eight outputs for 50 V, 500 mA for one at a time, SOP-18"
+    // The names are the numbers of the pads, as in the datasheet: input 1 switches 18, input 8 switches 11.
+    pin 1 "1" passive absolute -0.5V..30V
+    pin 2 "2" passive absolute -0.5V..30V
+    pin 3 "3" passive absolute -0.5V..30V
+    pin 4 "4" passive absolute -0.5V..30V
+    pin 5 "5" passive absolute -0.5V..30V
+    pin 6 "6" passive absolute -0.5V..30V
+    pin 7 "7" passive absolute -0.5V..30V
+    pin 8 "8" passive absolute -0.5V..30V
+    pin 9 GND ground max 2.5A
+    pin 10 COM passive absolute ..55V max 500mA
+    pin 11 "11" passive absolute -0.5V..50V max 500mA
+    pin 12 "12" passive absolute -0.5V..50V max 500mA
+    pin 13 "13" passive absolute -0.5V..50V max 500mA
+    pin 14 "14" passive absolute -0.5V..50V max 500mA
+    pin 15 "15" passive absolute -0.5V..50V max 500mA
+    pin 16 "16" passive absolute -0.5V..50V max 500mA
+    pin 17 "17" passive absolute -0.5V..50V max 500mA
+    pin 18 "18" passive absolute -0.5V..50V max 500mA
+    // The least gives the guaranteed line of TI's figure 18, 200 mA for 350 uA and 500 mA for 650 uA. What is usual and
+    // what is the most are estimates.
+    stimulus gain 60 30..150 bench 30..150 "collector over base current of each transistor in this piece"
+    model {
+        resistor in1 "1" b1 ohms 2.7k
+        resistor first1 b1 m1 ohms 7.2k
+        resistor second1 m1 GND ohms 3k
+        npn a1 c1 b1 m1 is 1e-14A bf gain cbe 15pF cbc 3pF
+        npn z1 c1 m1 GND is 1e-13A bf gain cbe 30pF cbc 10pF
+        resistor out1 "18" c1 ohms 1ohm
+        diode clamp1 "18" COM is 1e-14A rs 2.55ohm cj 10pF
+        diode breaks1 b1 c1 is 1e-20A bv 60V
+        diode body1 GND "18" is 1e-14A rs 1ohm cj 10pF
+        resistor in2 "2" b2 ohms 2.7k
+        resistor first2 b2 m2 ohms 7.2k
+        resistor second2 m2 GND ohms 3k
+        npn a2 c2 b2 m2 is 1e-14A bf gain cbe 15pF cbc 3pF
+        npn z2 c2 m2 GND is 1e-13A bf gain cbe 30pF cbc 10pF
+        resistor out2 "17" c2 ohms 1ohm
+        diode clamp2 "17" COM is 1e-14A rs 2.55ohm cj 10pF
+        diode breaks2 b2 c2 is 1e-20A bv 60V
+        diode body2 GND "17" is 1e-14A rs 1ohm cj 10pF
+        resistor in3 "3" b3 ohms 2.7k
+        resistor first3 b3 m3 ohms 7.2k
+        resistor second3 m3 GND ohms 3k
+        npn a3 c3 b3 m3 is 1e-14A bf gain cbe 15pF cbc 3pF
+        npn z3 c3 m3 GND is 1e-13A bf gain cbe 30pF cbc 10pF
+        resistor out3 "16" c3 ohms 1ohm
+        diode clamp3 "16" COM is 1e-14A rs 2.55ohm cj 10pF
+        diode breaks3 b3 c3 is 1e-20A bv 60V
+        diode body3 GND "16" is 1e-14A rs 1ohm cj 10pF
+        resistor in4 "4" b4 ohms 2.7k
+        resistor first4 b4 m4 ohms 7.2k
+        resistor second4 m4 GND ohms 3k
+        npn a4 c4 b4 m4 is 1e-14A bf gain cbe 15pF cbc 3pF
+        npn z4 c4 m4 GND is 1e-13A bf gain cbe 30pF cbc 10pF
+        resistor out4 "15" c4 ohms 1ohm
+        diode clamp4 "15" COM is 1e-14A rs 2.55ohm cj 10pF
+        diode breaks4 b4 c4 is 1e-20A bv 60V
+        diode body4 GND "15" is 1e-14A rs 1ohm cj 10pF
+        resistor in5 "5" b5 ohms 2.7k
+        resistor first5 b5 m5 ohms 7.2k
+        resistor second5 m5 GND ohms 3k
+        npn a5 c5 b5 m5 is 1e-14A bf gain cbe 15pF cbc 3pF
+        npn z5 c5 m5 GND is 1e-13A bf gain cbe 30pF cbc 10pF
+        resistor out5 "14" c5 ohms 1ohm
+        diode clamp5 "14" COM is 1e-14A rs 2.55ohm cj 10pF
+        diode breaks5 b5 c5 is 1e-20A bv 60V
+        diode body5 GND "14" is 1e-14A rs 1ohm cj 10pF
+        resistor in6 "6" b6 ohms 2.7k
+        resistor first6 b6 m6 ohms 7.2k
+        resistor second6 m6 GND ohms 3k
+        npn a6 c6 b6 m6 is 1e-14A bf gain cbe 15pF cbc 3pF
+        npn z6 c6 m6 GND is 1e-13A bf gain cbe 30pF cbc 10pF
+        resistor out6 "13" c6 ohms 1ohm
+        diode clamp6 "13" COM is 1e-14A rs 2.55ohm cj 10pF
+        diode breaks6 b6 c6 is 1e-20A bv 60V
+        diode body6 GND "13" is 1e-14A rs 1ohm cj 10pF
+        resistor in7 "7" b7 ohms 2.7k
+        resistor first7 b7 m7 ohms 7.2k
+        resistor second7 m7 GND ohms 3k
+        npn a7 c7 b7 m7 is 1e-14A bf gain cbe 15pF cbc 3pF
+        npn z7 c7 m7 GND is 1e-13A bf gain cbe 30pF cbc 10pF
+        resistor out7 "12" c7 ohms 1ohm
+        diode clamp7 "12" COM is 1e-14A rs 2.55ohm cj 10pF
+        diode breaks7 b7 c7 is 1e-20A bv 60V
+        diode body7 GND "12" is 1e-14A rs 1ohm cj 10pF
+        resistor in8 "8" b8 ohms 2.7k
+        resistor first8 b8 m8 ohms 7.2k
+        resistor second8 m8 GND ohms 3k
+        npn a8 c8 b8 m8 is 1e-14A bf gain cbe 15pF cbc 3pF
+        npn z8 c8 m8 GND is 1e-13A bf gain cbe 30pF cbc 10pF
+        resistor out8 "11" c8 ohms 1ohm
+        diode clamp8 "11" COM is 1e-14A rs 2.55ohm cj 10pF
+        diode breaks8 b8 c8 is 1e-20A bv 60V
+        diode body8 GND "11" is 1e-14A rs 1ohm cj 10pF
+    }
+    behavior "darlington.c" { symbol darlington }
+    // The datasheet has no thermal resistance: 73 C/W is that of TI's narrower SOIC-16, an estimate on the safe side.
+    rating { theta-ja 73C/W; junction -40C..150C; ambient -40C..85C }
+    source {
+        maker "UMW (Youtai Semiconductor)"; mpn "ULN2803A"; lcsc "C845537"
+        cpl 0deg
+        price 0.1939USD from 5; price 0.1466USD from 50; price 0.1235USD from 150
+        price 0.1029USD from 500; price 0.0956USD from 2000; price 0.0922USD from 4000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f1954abf1978fcdc7539065efed27bcc.pdf"
+    }
+    footprint "SOP-18 300mil" {
+        dual 18 pitch 1.27mm span 9.4mm pad 2mm x 0.6mm
+    }
+    body 7.4mm x 11.6mm x 2.4mm color "#202020"
+}

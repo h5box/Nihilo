@@ -54,6 +54,15 @@ typedef struct nh_frame {
 } nh_frame;
 #define NH_FRAME_BYTES (320 * 240 * 3)
 
+/* The letters of a driver for a display: 0x20 to 0x7f, each 8 pixels wide and high, one byte for each column from
+ * left to right, bit 0 at the top. The last column is empty but for the lowest row, and 0x7f is a degree sign. */
+typedef struct nh_font {
+    const uint8_t (*glyphs)[8];
+    /* Where larger letters have slopes and not stairs: a corner of a pixel that has become many takes the other
+     * colour if both neighbours that it touches have it and the two across have not. */
+    bool smooth;
+} nh_font;
+
 /* A transfer: one character of a serial line, one word over SPI, one frame of CAN, one packet of USB. It is one
  * event with the time that it takes on the wire, not its edges. The wires count all the same,
  * see "transfers" below. */
@@ -79,7 +88,7 @@ typedef struct nh_msg {
 #define NH_STOP2 0x10
 /* Serial, for nh_listen() only. A line that is low when the receiver comes on is a start bit that begins now.
  * Without it one waits until the line falls. */
-#define NH_AT_ONCE 0x20
+#define NH_FROM_LOW 0x20
 /* CAN. EXTENDED: 29 bits of identifier; FD: up to 64 bytes, in the fast phase with fast_ps. */
 #define NH_EXTENDED 0x02
 #define NH_FD 0x04
@@ -198,6 +207,9 @@ typedef struct nh_model {
      * asked for once at power-up, and a display that is off is black. All pixels are
      * black to begin with. */
     void (*frame)(nh_part *p, const void *state, nh_frame *out);
+    /* What its driver writes with. A scenario can `expect` a text of a display that has this: the runtime finds
+     * the letters among the pixels, at any place and in any size. */
+    const nh_font *font;
 } nh_model;
 
 /* ---------------------------------------------------------------- services */
@@ -271,7 +283,7 @@ bool nh_passed_on(nh_part *p, int port);
  * Until this is called it takes what comes, whatever its rate. On CAN one that is set to another
  * rate, or without NH_FD when a frame has it, destroys the frame for all, as it does in
  * reality, unless it is NH_SILENT or NH_PASSIVE. A serial receiver that comes on in the middle of a character
- * makes of the rest of it what a real one does, see NH_AT_ONCE. On an SPI target `bits` is the length of its
+ * makes of the rest of it what a real one does, see NH_FROM_LOW. On an SPI target `bits` is the length of its
  * words and `flags` its mode; it says a fault if the controller uses another. */
 void nh_listen(nh_part *p, int port, const nh_msg *as);
 

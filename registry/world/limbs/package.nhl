@@ -1,0 +1,60 @@
+package "1.0.0"
+brief "Up to fourteen shafts whose bodies are moved by a program outside, such as MuJoCo"
+
+// For `nihilo step`: python/nihilo_gym/limbs.py is the other end. Every millisecond, 10 us before the servos look, it says
+// for each of the first `joints` shafts three numbers of 8 bytes, the lowest first: angle in rad, speed in rad/s and the mean
+// torque in Nm of whatever turned the shaft since the last time. The program moves its bodies with these torques and answers before the
+// servos look, with two numbers for each: the moment of inertia in kg m2 that the bodies put on the shaft, and the torque in Nm
+// with which they turn it. That holds until it says otherwise.
+part Limbs {
+    class harness
+    brief "Shafts of a machine that a program outside moves"
+    param joints number 14
+
+    // Where each stands at the start, in degrees; the servo on the shaft gets the same `angle`.
+    param a1 number 0
+    param a2 number 0
+    param a3 number 0
+    param a4 number 0
+    param a5 number 0
+    param a6 number 0
+    param a7 number 0
+    param a8 number 0
+    param a9 number 0
+    param a10 number 0
+    param a11 number 0
+    param a12 number 0
+    param a13 number 0
+    param a14 number 0
+
+    pin 1 S1 passive
+    pin 2 S2 passive
+    pin 3 S3 passive
+    pin 4 S4 passive
+    pin 5 S5 passive
+    pin 6 S6 passive
+    pin 7 S7 passive
+    pin 8 S8 passive
+    pin 9 S9 passive
+    pin 10 S10 passive
+    pin 11 S11 passive
+    pin 12 S12 passive
+    pin 13 S13 passive
+    pin 14 S14 passive
+    port s1 SHAFT { shaft S1 }
+    port s2 SHAFT { shaft S2 }
+    port s3 SHAFT { shaft S3 }
+    port s4 SHAFT { shaft S4 }
+    port s5 SHAFT { shaft S5 }
+    port s6 SHAFT { shaft S6 }
+    port s7 SHAFT { shaft S7 }
+    port s8 SHAFT { shaft S8 }
+    port s9 SHAFT { shaft S9 }
+    port s10 SHAFT { shaft S10 }
+    port s11 SHAFT { shaft S11 }
+    port s12 SHAFT { shaft S12 }
+    port s13 SHAFT { shaft S13 }
+    port s14 SHAFT { shaft S14 }
+
+    behavior "limbs.c" { symbol limbs_model }
+}

@@ -9,6 +9,8 @@ use world/can-node
 device CanFdTest {
     net V5 5V
     net V3V3 3.3V
+    net V5B 5V
+    net V3B 3.3V
     net GND ground
     net BUS_H
     net BUS_L
@@ -18,8 +20,8 @@ device CanFdTest {
     a.v3v3 -- V3V3
     a.gnd -- GND
     b: CanFd
-    b.v5 -- V5
-    b.v3v3 -- V3V3
+    b.v5 -- V5B
+    b.v3v3 -- V3B
     b.gnd -- GND
     b.silent -- QUIET
     c: CanFdEnd
@@ -43,6 +45,12 @@ device CanFdTest {
         s3: BenchSupply
         s3.P -- V3V3
         s3.N -- GND
+        s5b: BenchSupply
+        s5b.P -- V5B
+        s5b.N -- GND
+        s3b: BenchSupply
+        s3b.P -- V3B
+        s3b.N -- GND
         q: BenchSupply
         q.P -- QUIET
         q.N -- GND
@@ -59,10 +67,9 @@ device CanFdTest {
     board { test-points none }
 }
 
-// At both ends of what the supplies may do, 4.5 V to 5.5 V and 2.8 V to 3.6 V. 60 ohm in all keep the wires of a
-// dominant bit between 0.5 V and 4.5 V, table 6.
+// At both ends of what the supplies may do, 4.5 V to 5.5 V and 2.8 V to 3.6 V.
 scenario talks for 10ms {
-    at 0s { set s5.volts 4.5V; set s3.volts 2.8V; set q.volts 0V }
+    at 0s { set s5.volts 4.5V; set s5b.volts 4.5V; set s3.volts 2.8V; set s3b.volts 2.8V; set q.volts 0V }
     at 1ms send na "101##1DEADBEEF\n"
     at 2ms send nb "102##10102030405060708\n"
     at 3ms send nc "103#43\n"
@@ -71,17 +78,18 @@ scenario talks for 10ms {
     expect na "102##10102030405060708" by 2.2ms
     expect nc "102##10102030405060708" by 2.2ms
     expect na "103#43" by 3.2ms
-    at 5ms { set s5.volts 5.5V; set s3.volts 3.6V }
+    at 5ms { set s5.volts 5.5V; set s5b.volts 5.5V; set s3.volts 3.6V; set s3b.volts 3.6V }
     at 6ms send nc "104##1DEADBEEF\n"
     expect na "104##1DEADBEEF" by 6.2ms
     expect nb "104##1DEADBEEF" by 6.2ms
     expect nb never "error"
-    expect volts BUS_H 2V..4V from 0.5ms
+    // At rest, half of the supply. What a frame does to the wires is not simulated as voltages.
+    expect volts BUS_H 2.1V..2.9V from 4ms
 }
 
 // `silent` high: it hears and says nothing.
 scenario silent for 6ms {
-    at 0s { set s5.volts 5V; set s3.volts 3.3V; set q.volts 3.3V }
+    at 0s { set s5.volts 5V; set s5b.volts 5V; set s3.volts 3.3V; set s3b.volts 3.3V; set q.volts 3.3V }
     at 1ms send na "101#01\n"
     at 2ms send nb "102#02\n"
     expect nb "101#01" by 1.2ms
@@ -90,7 +98,7 @@ scenario silent for 6ms {
 
 // 1.5 times 28 V touch one wire, then the other, both ways round; afterwards the bus works.
 scenario wrong-wire for 60ms {
-    at 0s { set s5.volts 5V; set s3.volts 3.3V; set q.volts 0V }
+    at 0s { set s5.volts 5V; set s5b.volts 5V; set s3.volts 3.3V; set s3b.volts 3.3V; set q.volts 0V }
     at 1ms { set wrong_h.volts 42V; set wrong_h.touching 1 }
     at 11ms set wrong_h.volts -42V over 100us
     at 21ms set wrong_h.touching 0
@@ -100,4 +108,20 @@ scenario wrong-wire for 60ms {
     at 50ms send na "101##1DEADBEEF\n"
     expect nb "101##1DEADBEEF" by 50.2ms
     expect nc "101##1DEADBEEF" by 50.2ms
+}
+
+// The node in the middle has no supply, or one of its two: the others do not notice, and it comes back.
+scenario dead-node for 30ms {
+    at 0s { set s5.volts 5V; set s5b.volts 0V; set s3.volts 3.3V; set s3b.volts 0V; set q.volts 0V }
+    at 1ms send na "101##1DEADBEEF\n"
+    expect nc "101##1DEADBEEF" by 1.2ms
+    at 5ms set s3b.volts 3.3V
+    at 10ms send nc "102##1DEADBEEF\n"
+    expect na "102##1DEADBEEF" by 10.2ms
+    at 11ms { set s3b.volts 0V; set s5b.volts 5V }
+    at 15ms send na "103##1DEADBEEF\n"
+    expect nc "103##1DEADBEEF" by 15.2ms
+    at 16ms set s3b.volts 3.3V
+    at 25ms send na "104##1DEADBEEF\n"
+    expect nb "104##1DEADBEEF" by 25.2ms
 }

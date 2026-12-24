@@ -3,6 +3,7 @@
 use crate::check::checked_machine;
 use crate::live::{self, Lived, live};
 use crate::stages::{Played, built, by_name, played, sound, write_all};
+use crate::warmth::Boards;
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineScenario, MachineStep};
 use nihilo_ir::*;
@@ -47,8 +48,8 @@ pub struct Sim {
     #[serde(default)]
     exact: bool,
     /// Keep pace with the clock on the wall until it is interrupted, or for so many seconds, and
-    /// open a pseudo terminal for each serial cable to a computer. With a scenario its steps
-    /// happen, without one nothing does
+    /// open a pseudo terminal, on Windows a TCP port, for each serial cable to a computer. With a
+    /// scenario its steps happen, without one nothing does
     #[arg(long, value_name = "SECONDS", num_args = 0..=1, require_equals = true, conflicts_with_all = ["wave", "frames"])]
     #[serde(skip)]
     live: Option<Option<f64>>,
@@ -339,7 +340,7 @@ impl Sim {
         if let Some(seconds) = self.live {
             let sc = self.alone(&chosen)?.map(|i| &m.scenarios[i]);
             let stand = match stand(&project.root, &c, m, ctx) {
-                Ok(stand) => stand,
+                Ok(built) => built,
                 Err(wrong) => {
                     out.diags.extend(wrong);
                     return Ok(out);
@@ -361,7 +362,7 @@ impl Sim {
         }
         let scenarios: Vec<&MachineScenario> = chosen.iter().map(|&i| &m.scenarios[i]).collect();
         let fidelity = self.fidelity();
-        let played = together(&project.root, &c, m, &scenarios, &self.wave, self.frames, fidelity, ctx)?;
+        let played = together(&project.root, &c, m, &scenarios, &self.wave, self.frames, fidelity, false, ctx)?;
         let Together { design: d, runs, more, mut tables, diags, .. } = match played {
             Ok(played) => played,
             Err(diags) => {
@@ -471,7 +472,7 @@ pub fn stand(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -
     })
 }
 
-/// Plays scenarios of a machine side by side. The inner `Err` is what is wrong with its firmware.
+/// Plays scenarios of a machine side by side, and with `loads` tells what that does to its boards. The inner `Err` is what is wrong with its firmware.
 #[allow(clippy::too_many_arguments)]
 pub fn together(
     root: &Path,
@@ -481,6 +482,7 @@ pub fn together(
     wave: &[String],
     frames: bool,
     fidelity: Fidelity,
+    loads: bool,
     ctx: &mut Context,
 ) -> Result<Result<Together, Diags>, Diags> {
     let stand = match stand(root, c, m, ctx) {
@@ -507,8 +509,9 @@ pub fn together(
     let run = |i: usize, at: At| stand.play_while(&mut stand.start(fidelity)?, scenarios[i], &options, at);
     let all = side_by_side(&long, run, verdict, &mut ctx.watch())?;
     let (mut runs, mut more, mut tables, mut films) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let mut boards = Boards::new(c, m, &stand.whole);
     for (sc, p) in scenarios.iter().zip(all) {
-        let p = match p {
+        let mut p = match p {
             Ok(p) => p,
             Err(e) => {
                 diags.push(Diag { message: format!("scenario `{}`: {}", sc.name, e.message), ..e });
@@ -517,9 +520,10 @@ pub fn together(
         };
         d.scenarios.push(stand.whole.scenario(sc)?);
         let mut open = Vec::new();
-        for (e, _) in sc.expects.iter().zip(&p.checks).filter(|(_, c)| c.is_none()) {
-            let text = format!("{}: nothing judges `{}` yet", sc.name, e.text);
-            let help = "how warm a part gets is computed for its device alone, by `nihilo fab` there";
+        for (i, why) in boards.judge(sc, &mut p, &mut ctx.watch()) {
+            let e = &sc.expects[i];
+            let text = format!("{}: nothing judges `{}`: {why}", sc.name, e.text);
+            let help = "only parts on a board that can be laid out, and those whose model tells it, have a temperature";
             diags.push(Diag::warning("S007", text).at_opt(e.origin.as_ref()).help(help));
             open.push(e.text.clone());
         }
@@ -548,6 +552,9 @@ pub fn together(
     }
     diags.extend(found);
     diags.extend(stand.whole.apart(&runs));
+    if loads {
+        diags.extend(boards.findings(&runs, &mut ctx.watch()));
+    }
     let bodies = &stand.moving.bodies;
     let still = with_boards(m, &stand, Film::new(bodies, 1.0, &[bodies.poses(&bodies.at_start())]));
     Ok(Ok(Together { design: d, runs, more, tables, films, still, diags }))

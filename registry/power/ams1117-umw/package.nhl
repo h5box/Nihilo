@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "1.8 V regulator, 1 A, SOT-223, UMW"
+use passive
+
+// UMW AMS1117, March 2025, pages 1 to 5 and 9. Typical values. The same number as that of Advanced Monolithic Systems
+// (`power/ams1117`), but a chip of its own: up to 18 V, 12 V in use, and a current limit of 2.1 A, the least that the
+// maker says. How the dropout rises with the current is fitted to 1.0, 1.05 and 1.2 V at 0.1, 0.5 and 1 A.
+// The tab is the output, not ground. No resistance from the chip to it is said.
+//
+// Page 5 asks for 22 uF of tantalum at the output; a ceramic capacitor has less resistance than that and may let the
+// real part ring, which the simulation does not show.
+// Left out: the output voltage over temperature, 0.3 %, and the shutdown at 150 C.
+part UmwAms1117_18 {
+    class regulator
+    brief "UMW AMS1117-1.8, 1.8 V, 1 A, SOT-223"
+    pin 1 GROUND ground
+    pin 2 4 VOUT power-out operating 1.764V..1.836V
+    pin 3 VIN power-in operating 3.1V..12V absolute ..18V
+    need decoupling VIN 10uF within 6mm
+    need decoupling VOUT 22uF within 6mm
+    model { ldo reg VIN VOUT GROUND VIN volts 1.8V dropout_volts 0.97V dropout_ohms 0.21ohm limit 2.1A iq 5mA out_ohms 10mohm line 0.001 }
+    rating { amps 1A; theta-ja 120C/W; junction ..150C; esd-hbm 2kV }
+    source {
+        maker "UMW"; mpn "AMS1117-1.8"; lcsc "C347220"
+        cpl 180deg
+        price 0.0525USD from 10; price 0.0417USD from 100; price 0.0363USD from 300
+        price 0.0291USD from 2500; price 0.0259USD from 5000; price 0.0243USD from 10000
+        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C347220.pdf"
+    }
+    // Three leads 2.3 mm apart and the tab, 6.7 to 7.3 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-223" {
+        pad 1 rect 2mm x 0.95mm at -3mm 2.3mm
+        pad 2 rect 2mm x 0.95mm at -3mm 0mm
+        pad 3 rect 2mm x 0.95mm at -3mm -2.3mm
+        pad 4 rect 2mm x 3.3mm at 3mm 0mm
+        pin1 -3.6mm 3.2mm
+    }
+    body 3.5mm x 6.5mm x 1.8mm color "#202020"
+}

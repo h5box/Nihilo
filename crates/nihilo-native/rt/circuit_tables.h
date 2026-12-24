@@ -56,7 +56,7 @@ typedef int nh_solver(const nh_step *s);
 /* Every so many rounds one goes half its way: two points on both sides of a bend could send it to
  * each other for ever. Few steps take that long. */
 #define NH_PATIENCE 6
-/* Solved when no node moves by more than this. */
+/* Solved when no node moves by more than this, V. */
 #define NH_STILL 10e-6
 /* The curvature of a junction is 1/(2 n Vt), so after a move below 400 uV the next
  * one stays below NH_STILL and need not be computed. */
@@ -867,6 +867,7 @@ typedef struct nh_cluster_def {
     int home; /* the supply cluster with which it may take its steps, itself for one, or -1 if it draws from several */
     int tap, taps; /* of a supply cluster, */
     int members;   /* and how many clusters have a home before it */
+    double still;  /* V, NH_STILL or less where a pin tells smaller voltages apart */
 } nh_cluster_def;
 
 /* Something that switches when a voltage crosses a level: an input cell, the

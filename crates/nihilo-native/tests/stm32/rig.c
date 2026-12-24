@@ -23,12 +23,17 @@ typedef struct promise {
     nh_time until;
 } promise;
 
+typedef struct cached {
+    size_t at, bytes; /* in the state */
+    uint32_t fill;
+} cached;
+
 static struct {
     const char *test;
     uint8_t flash[FLASH_BYTES];
     nh_firmware image;
-    size_t cache, cache_bytes; /* where in the state */
-    uint32_t fill;
+    cached code, data;
+    uint32_t data_wait;
     uint64_t period_fs;
     uint32_t wait;
     bool stands; /* since power-up, until the first nh_core_resume() */
@@ -40,7 +45,7 @@ static struct {
     int promised, moves;
 
     nh_time stalled; /* until then */
-    double stalled_load[MAX_PINS];
+    double draws;    /* from the supply when that was said, A */
 
     bool lags, behind, sent_back; /* see nh_core_lags() */
 
@@ -107,25 +112,45 @@ void nh_core_hides(nh_part *p) {
     CHECK(!r.behind);
 }
 
+static void keep(cached *k, const void *cache, size_t size, uint32_t fill) {
+    CHECK(!r.behind && fill <= NH_FILL_MAX);
+    *k = (cached){(size_t)((const uint8_t *)cache - (const uint8_t *)b->state), size, fill};
+}
 void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill) {
     (void)p;
-    CHECK(!r.behind && fill <= NH_FILL_MAX);
-    r.cache = (size_t)((const uint8_t *)cache - (const uint8_t *)b->state);
-    r.cache_bytes = size;
-    r.fill = fill;
+    keep(&r.code, cache, size, fill);
+}
+void nh_core_data_cache(nh_part *p, void *cache, size_t size, uint32_t fill, uint32_t wait) {
+    (void)p;
+    CHECK(wait <= NH_WAIT_MAX);
+    keep(&r.data, cache, size, fill);
+    r.data_wait = wait;
 }
 int rig_fill(void) {
-    return (int)r.fill;
+    return (int)r.code.fill;
+}
+int rig_data_fill(void) {
+    return (int)r.data.fill;
+}
+int rig_data_wait(void) {
+    return (int)r.data_wait;
 }
 /* As if the core had fetched something */
 void rig_fetches(void) {
-    memset((uint8_t *)b->state + r.cache, 1, r.cache_bytes);
+    memset((uint8_t *)b->state + r.code.at, 1, r.code.bytes);
+    memset((uint8_t *)b->state + r.data.at, 1, r.data.bytes);
 }
-bool rig_cached(void) {
-    for (size_t i = 0; i < r.cache_bytes; i++)
-        if (((const uint8_t *)b->state)[r.cache + i])
+static bool holds(const cached *k) {
+    for (size_t i = 0; i < k->bytes; i++)
+        if (((const uint8_t *)b->state)[k->at + i])
             return true;
     return false;
+}
+bool rig_cached(void) {
+    return holds(&r.code);
+}
+bool rig_data_cached(void) {
+    return holds(&r.data);
 }
 
 void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes) {
@@ -143,10 +168,10 @@ void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t byt
 void nh_flash_waits(nh_part *p, nh_time until) {
     (void)p;
     r.stalled = until;
-    memcpy(r.stalled_load, b->load, sizeof r.stalled_load);
+    r.draws = bench_load(b, PIN_VDD);
 }
-double rig_stalled_load(int pin) {
-    return r.stalled_load[pin];
+double rig_stalled_amps(void) {
+    return r.draws;
 }
 nh_time rig_stalled(void) {
     return r.stalled;

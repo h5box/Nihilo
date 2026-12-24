@@ -320,7 +320,19 @@ fn blocks(text: &str) -> Vec<&str> {
 /// Whether all these words stand in the code of a block; the rest of a text is prose.
 fn uses(block: &str, words: &str, is_code: bool) -> bool {
     let is_part = |c: char| c.is_alphanumeric() || c == '_' || c == '-';
-    let code: Vec<&str> = if is_code || block.starts_with("```") { vec![block] } else { block.split('`').skip(1).step_by(2).collect() };
+    let quoted = |prose: &str| prose.split('`').skip(1).step_by(2).map(String::from).collect::<Vec<_>>();
+    let code: Vec<String> = if is_code {
+        // The comments of a header are prose as well.
+        let pieces = block.split("/*").enumerate().flat_map(|(i, piece)| {
+            let (comment, rest) = if i == 0 { ("", piece) } else { piece.split_once("*/").unwrap_or((piece, "")) };
+            quoted(comment).into_iter().chain([rest.to_string()])
+        });
+        pieces.collect()
+    } else if block.starts_with("```") {
+        vec![block.to_string()]
+    } else {
+        quoted(block)
+    };
     let there = |w: &str| code.iter().any(|c| c.split(|c| !is_part(c)).any(|x| x == w));
     let mut words = words.split(|c| !is_part(c)).filter(|w| !w.is_empty()).peekable();
     words.peek().is_some() && words.all(there)
@@ -471,6 +483,7 @@ mod tests {
             assert!(text.len() < 12_000, "{word}: {} bytes", text.len());
         }
         assert!(found("expect lit").len() < found("expect").len());
+        assert!(!found("place").contains("hal_can.h"), "a word of the prose in a comment");
         assert!(found("hal_millis").contains("from `nihilo explain hal`"));
         assert!(found("nh_wake_at").contains("from `nihilo explain model`"));
         for none in ["lorem", "", " ", "`"] {

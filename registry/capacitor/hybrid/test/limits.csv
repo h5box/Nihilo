@@ -1,0 +1,5 @@
+# Panasonic, series ZC, type V, 5 November 2016. Ripple current at 100 kHz and 125 C, "Endurance 1".
+part,what,pin,low,high,page
+EEHZC1J560P,volts,,,63V,2
+EEHZC1J560P,amps,,,1.4A,2
+EEHZC1J560P,ambient,,-55C,125C,1

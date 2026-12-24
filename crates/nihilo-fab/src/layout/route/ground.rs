@@ -469,7 +469,7 @@ impl<'a> Stitcher<'a> {
         for k in sites {
             let at = r.point(k);
             // Those of an earlier place count here as well.
-            let far = self.new.iter().map(|v| r.point(*v)).all(|v| (v.0 - at.0).hypot(v.1 - at.1) >= apart);
+            let far = self.new.iter().map(|v| r.point(*v)).all(|v| nihilo_geom::length((v.0 - at.0, v.1 - at.1)) >= apart);
             if left > 0 && far && self.fits(k) && self.lives(k) {
                 self.add(k);
                 left -= 1;

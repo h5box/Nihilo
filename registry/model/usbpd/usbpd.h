@@ -20,6 +20,10 @@
  * It calls usbpd_open() with the wire that the cable has connected, hands on `edge`, calls
  * usbpd_wake() in every wake() and asks for the next one not later than usbpd_due().
  *
+ * A chip that leaves the protocol to firmware sets `header`, which is then sent as it stands, reads
+ * what came in `bytes`, and in usbpd_heard() may change `answer` or, with NH_NEVER in `answer_at`,
+ * take it back.
+ *
  * Left out: messages to the chip in the cable, long (extended) messages, and Fast Role Swap. */
 #ifndef USBPD_H
 #define USBPD_H
@@ -78,8 +82,8 @@ typedef struct usbpd {
 
     /* The answer that is due, and the message that waits for one. */
     nh_time answer_at, say_at;
-    uint16_t answer;
-    bool waits; /* it has been sent, and `say_at` is when patience ends */
+    uint16_t answer, header; /* `header`: of the firmware, 0 if the header is made here */
+    bool waits;              /* it has been sent, and `say_at` is when patience ends */
     uint8_t kind, count, retries, id;
     int8_t other_id; /* of the last message heard, -1 at the start */
     uint32_t objects[USBPD_OBJECTS];
@@ -363,7 +367,7 @@ static inline void usbpd_wake(nh_part *p, void *state, usbpd *l) {
     }
     l->waits = true;
     l->say_at = NH_NEVER;
-    usbpd_frame(p, l, usbpd_header(l, l->kind, l->count, l->id), l->objects);
+    usbpd_frame(p, l, l->header ? l->header : usbpd_header(l, l->kind, l->count, l->id), l->objects);
 }
 
 #endif

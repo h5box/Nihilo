@@ -351,7 +351,7 @@ pub fn route(d: &Design, placements: Vec<Placement>) -> Layout {
         .collect();
     let mut order: Vec<NetId> = (0..d.nets.len()).filter(|n| pads.iter().filter(|p| p.0 == *n).count() > 1).collect();
     order.sort_by_key(|n| (*n == d.ground, pads.iter().filter(|p| p.0 == *n).count()));
-    let mut best = Layout { unrouted: vec![Unrouted { net: 0, from: (0.0, 0.0), to: (0.0, 0.0) }; 1000], ..bare.clone() };
+    let mut best = Layout { unrouted: vec![Unrouted::new(0, (0.0, 0.0), (0.0, 0.0)); 1000], ..bare.clone() };
     for _ in 0..25 {
         let mut l = bare.clone();
         let mut maze = Maze::new(d, &l);
@@ -387,7 +387,7 @@ fn connect(d: &Design, l: &mut Layout, maze: &mut Maze, net: NetId, pads: &[(Net
         left.iter().flat_map(|(_, cells)| cells).for_each(|&c| goal[c] = true);
         let Some(way) = maze.way(net, &tree, &goal) else {
             let at = |c: &[usize]| c.first().map_or((0.0, 0.0), |c| maze.point(c % n));
-            l.unrouted.push(Unrouted { net, from: at(&tree), to: at(&left[0].1) });
+            l.unrouted.push(Unrouted::new(net, at(&tree), at(&left[0].1)));
             left.remove(0);
             continue;
         };

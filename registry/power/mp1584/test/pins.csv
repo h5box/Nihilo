@@ -1,0 +1,11 @@
+# MPS MP1584 Rev. 1.0, pages 2 and 4
+pad,name,kind
+1,SW,power-out
+2,EN,input
+3,COMP,analog
+4,FB,analog
+5,GND,ground
+6,FREQ,analog
+7,VIN,power-in
+8,BST,analog
+9,EP,ground

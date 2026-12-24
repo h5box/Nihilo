@@ -31,6 +31,11 @@ KERNEL(units, "lw a2, 0(a1)\n nop\n sw a2, 0(a1)\n lbu a2, 0(a1)\n mv a3, a2\n s
 KERNEL(crossing, "lw a2, 1(a0)\n sh a2, 3(a0)\n lhu a3, 1(a0)\n sw a2, 2(a0)\n lh a3, 3(a0)")
 KERNEL(jumps, "j 1f\n 1: jal t0, 2f\n 2: auipc t0, 0\n jr 8(t0)\n nop")
 KERNEL(branches, "beq a0, a0, 1f\n 1: bne a0, a0, 2f\n 2: beqz a0, 3f\n 3: bnez a0, 4f\n 4:")
+/* With C, what the branch leads to begins 6 bytes behind a whole word. */
+KERNEL(across, "nop\n beq a0, a0, 1f\n 1: lui a3, 0x12345")
+/* The same through a register, in a loop that only counts: 100 rounds. */
+KERNEL(back,
+       "li a2, 100\n 1: nop\n jal t0, 2f\n lui a3, 0x12345\n addi a2, a2, -1\n bnez a2, 1b\n j 3f\n 2: jr t0\n 3:")
 KERNEL(registers, "csrr a2, mscratch\n csrw mscratch, a2\n csrrsi a2, mscratch, 1")
 
 #define LINE(name)                                                                                                     \
@@ -60,6 +65,8 @@ static const struct {
     LINE(units),
     LINE(jumps),
     LINE(branches),
+    LINE(across),
+    LINE(back),
     LINE(registers),
 };
 

@@ -73,6 +73,7 @@ void pin_signal(hal_signal to, int output, int pull);
 #define SYST_RVR 0xe000e014u
 #define SYST_CVR 0xe000e018u
 #define NVIC_ISER(irq) (0xe000e100u + 4 * ((uint32_t)(irq) / 32))
+#define NVIC_ICPR(irq) (0xe000e280u + 4 * ((uint32_t)(irq) / 32))
 #define NVIC_IPR(irq) (0xe000e400u + (uint32_t)(irq))
 #define SCB_ICSR 0xe000ed04u
 #define SCB_AIRCR 0xe000ed0cu
@@ -123,6 +124,10 @@ static inline void wait_cycles(uint32_t since, uint32_t n) {
 static inline uint32_t cycles_of_ns(uint32_t ns) {
     return (uint32_t)(((uint64_t)ns * PER_US + 999) / 1000);
 }
+
+/* For what runs in every period of a motor: from the flash, each line of 32 bytes that the cache lacks costs
+ * some 20 cycles, and a large main() leaves nothing in there. */
+#define IN_RAM __attribute__((section(".ramcode"), noinline))
 
 /* Cycles since the start; goes on while the core sleeps, wraps around. */
 uint32_t ticks(void);
@@ -206,8 +211,13 @@ void timer_drives(uint8_t timer);
 /* Codes of sampling times, RM 21.7.6, and 2 * (time + 12.5) */
 enum { SAMPLE_12_5 = 2, SAMPLE_24_5 = 3, SAMPLE_47_5 = 4, SAMPLE_247_5 = 6 };
 #define ADC_BUS_CYCLES(halves) ((halves) * ADC_DIVIDER / 2)
+/* hal_adc_read(), with six clocks until it has begun and one after a trigger has let it go on */
+#define ADC_READ_CYCLES ADC_BUS_CYCLES(2 * 47 + 1 + 25 + 14)
 #define ADC_INPUT_CYCLES ADC_BUS_CYCLES(2 * 24 + 1 + 25)
 #define ADC_CURRENT_CYCLES ADC_BUS_CYCLES(2 * 12 + 1 + 25)
+
+/* DS table 60, tLATRINJ: 1.5 to 3.5 of the converter's cycles, less if none is broken off */
+#define ADC_LATENCY_CYCLES ADC_BUS_CYCLES(4)
 
 /* Starts both converters, once. */
 void adc_on(void);

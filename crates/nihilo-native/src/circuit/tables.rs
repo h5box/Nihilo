@@ -1,6 +1,6 @@
 //! The constant tables behind `nh_design`, see `rt/circuit_tables.h`.
 
-use super::plan::{Guard, Load, MeterKind, Plan, STATES, TieKind, WatchKind, has_cell};
+use super::plan::{Guard, Load, MeterKind, Plan, STATES, TieKind, WatchKind, compares, has_cell};
 use super::solver::{body, card_size};
 use crate::number::values;
 use nihilo_ir::{ElementKind, NetKind, PinKind, Threshold};
@@ -413,7 +413,7 @@ impl Tables<'_, '_> {
     fn nets(&mut self) {
         let p = self.plan;
         let mut on: Vec<Vec<usize>> = vec![Vec::new(); p.numbers.net_count()];
-        // In the order of the design, which decides who is the first input.
+        // In the order of the design, which decides who is the first input with a supply.
         let listed = p.design.nets.iter().flat_map(|n| n.pins.iter().map(|r| p.numbers.pin(*r)));
         let loose = (0..p.pins.len()).filter(|i| p.pins[*i].net >= p.design.nets.len());
         for i in listed.chain(loose) {
@@ -421,7 +421,10 @@ impl Tables<'_, '_> {
         }
         let mut rows = Vec::new();
         for (n, pins) in on.iter().enumerate() {
-            let cell = pins.iter().find(|i| p.pin_def(p.pins[**i].r).kind.has_input());
+            // An instrument of the bench without a supply knows nothing of the levels here, nor when they count,
+            // and a comparator has levels of its own.
+            let doubt = |i: &&usize| (compares(p.pin_def(p.pins[**i].r)), p.pins[**i].high.is_none());
+            let cell = pins.iter().filter(|i| p.pin_def(p.pins[**i].r).kind.has_input()).min_by_key(doubt);
             let nominal = p.design.nets.get(n).filter(|n| n.kind == NetKind::Power).and_then(|n| n.volts).unwrap_or(0.0);
             rows.push(format!(
                 "{{{}, {}, {}, {nominal:?}, {}, {:?}}}",
@@ -527,7 +530,7 @@ impl Tables<'_, '_> {
             shared.extend(c.meters.clone().filter(|m| self.is_shared(p.meters[*m].kind)).map(|m| m as i64));
             let count = |fits: fn(MeterKind) -> bool| p.meters[c.meters.clone()].iter().filter(|m| fits(m.kind)).count();
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}, {}, {}, {}, {members}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}, {}, {}, {}, {members}, {:?}}}",
                 solvers[k],
                 strides[k],
                 c.at,
@@ -556,7 +559,8 @@ impl Tables<'_, '_> {
                 c.states,
                 number(p.home_of(k)),
                 p.taps.iter().position(|t| of(t) == Some(k)).unwrap_or(0),
-                p.taps.iter().filter(|t| of(t) == Some(k)).count()
+                p.taps.iter().filter(|t| of(t) == Some(k)).count(),
+                c.still
             ));
             members += (p.supplies..p.clusters.len()).filter(|other| k < p.supplies && p.home_of(*other) == Some(k)).count();
             modal += (c.states > 0) as usize;

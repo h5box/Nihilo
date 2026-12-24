@@ -37,7 +37,13 @@ fn from_nothing_to_an_order_and_back() {
     assert_eq!(codes(&nihilo(&project, &["deploy"])), ["F040"]);
     let cache = dir.0.join("cache");
     let fab = || fine(nihilo_with(&project, &["fab"], &[("NIHILO_CACHE", cache.to_str().unwrap())]));
-    fab();
+    let packed = fab();
+
+    // A draft says the same of the test of finished boards.
+    let env = [("NIHILO_CACHE", cache.to_str().unwrap())];
+    let draft = fine(nihilo_with(&project, &["fab", "--draft"], &env));
+    assert!(draft["result"]["coverage"].as_f64().unwrap() > 0.2, "{draft}");
+    assert_eq!(draft["result"]["coverage"], packed["result"]["coverage"]);
 
     // A comment moves every place in the source and is nothing about the device: what took
     // minutes is known, and the factory gets the same.

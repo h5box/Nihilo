@@ -48,6 +48,9 @@ pub struct Attack {
     pub during: During,
     /// There is nothing before or after it: the device itself is another one.
     pub lasts: bool,
+    /// Cheap, common and often deadly, so it comes before all others and is made for boards that are
+    /// not finished, too.
+    pub first: bool,
     /// Speaks for others of its kind, so all scenarios are tried afterwards.
     pub speaks: bool,
     /// Highest ambient, where it is beyond that of the design.
@@ -102,6 +105,12 @@ pub enum Cause {
     Finger {
         button: String,
     },
+    /// One thing after another.
+    Twice {
+        what: String,
+        /// One of them takes the supply away.
+        supply: bool,
+    },
     Pieces,
     Knob {
         name: String,
@@ -120,6 +129,7 @@ impl fmt::Display for Cause {
             Cause::Serial { terminal } => write!(f, "{terminal}"),
             Cause::Heat { .. } => write!(f, "temperature"),
             Cause::Finger { button } => write!(f, "{button}"),
+            Cause::Twice { what, .. } => write!(f, "{what}"),
             Cause::Pieces => write!(f, "tolerances"),
             Cause::Knob { name, .. } => write!(f, "{name}"),
         }
@@ -137,6 +147,7 @@ impl Attack {
             length: 0.0,
             during: During::Nothing,
             lasts: false,
+            first: false,
             speaks: false,
             hottest: None,
             rewires: false,
@@ -145,6 +156,11 @@ impl Attack {
             impossible: None,
             cause,
         }
+    }
+
+    pub fn first(mut self, first: bool) -> Attack {
+        self.first = first;
+        self
     }
 
     pub fn from(mut self, start: Start) -> Attack {
@@ -201,6 +217,12 @@ impl Attack {
         matches!(self.cause, Cause::Spark { .. })
     }
 
+    /// Whether nothing but the attack happens until it is over. What a scenario does with the device
+    /// meanwhile would take it out of the state in which the second blow has to find it.
+    pub fn is_alone(&self) -> bool {
+        matches!(self.cause, Cause::Twice { .. })
+    }
+
     /// Whether this is a state in which a device is used and no event: what the scenario
     /// shows of a second goes on for hours.
     pub fn is_state(&self) -> bool {
@@ -209,7 +231,8 @@ impl Attack {
 
     /// Whether the supply leaves the range in which the device has to work.
     pub fn moves_supply(&self) -> bool {
-        self.during == During::Nothing && matches!(self.cause, Cause::Supply { .. } | Cause::Wire { powered: false, .. })
+        self.during == During::Nothing
+            && matches!(self.cause, Cause::Supply { .. } | Cause::Wire { powered: false, .. } | Cause::Twice { supply: true, .. })
     }
 }
 

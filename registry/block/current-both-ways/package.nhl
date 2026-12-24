@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "Measures current both ways, voltage and heat in a supply of up to 60 V, over I2C"
+use passive
+use resistor/shunt
+use monitor/ina237
+
+// Texas Instruments SBOSA20A (INA237), pages 5, 6 and 32; Milliohm HoLLR2512, pages 2 and 3.
+module CurrentBothWays {
+    brief "Between in and out, whichever feeds: 40.96 mV over ohms in both directions, 20 A with 2 mohm, 4 A with 10 mohm, 40 A with 1 mohm, for good if 10 cm2 of copper carry it. 1.25 uV a step; the zero is up to 50 uV off, 25 mA with 2 mohm, the rest 1.3 %. Both sides 0 to 60 V, never below gnd: it stands behind what protects the plug. A short of out does not harm it; the fuse before it has to end that, and 100 uF as of capacitor/hybrid at in take what the cable holds when it ends. 0x40 on the I2C bus, one for each bus, which needs its pull-ups; driver ina237_drv.h with INA237_41MV: nanovolts over microohms are milliamperes, positive from in to out. too_much goes low by itself at what ina237_alert_above says, only from in to out; it wants a pull-up of 10 kohm. vcc 2.7 to 5.5 V"
+    param ohms resistance 2mohm
+    // Carries what is measured: say how much, `net MOTORS 24V amps 20A`.
+    port in 24V
+    port out 24V
+    port vcc 3.3V
+    port gnd ground
+    port bus I2C { sda chip.SDA; scl chip.SCL }
+    port too_much
+
+    in -- shunt: Shunt(ohms) -- out
+    chip: Ina237
+    chip.VS -- vcc
+    chip.GND -- gnd
+    chip.A0 -- gnd
+    chip.A1 -- gnd
+    chip.ALERT -- too_much
+    chip.VBUS -- out
+    // A short behind the shunt makes an edge there that would be too much for the inputs, and 10 ohm are
+    // enough against that; these cost 0.05 % of the current. Together with the capacitor
+    // they also take away what is faster than 36 kHz.
+    net high
+    net low
+    in -- r_high: Res(22) -- high
+    out -- r_low: Res(22) -- low
+    high -- c_in: Cap(100nF) -- low
+    chip.IN_P -- high
+    chip.IN_N -- low
+
+    layout {
+        place chip near shunt within 10mm
+        place c_in near chip.IN_P within 5mm
+        place r_high near chip.IN_P within 6mm
+        place r_low near chip.IN_N within 6mm
+    }
+}

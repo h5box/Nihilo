@@ -1,0 +1,52 @@
+package "1.0.0"
+brief "Step-up converter 1.8 to 6 V in, up to 28 V out, 0.4 A in the switch, diode outside, SOT-23-5"
+use passive
+
+// Texas Instruments SLVS413F (TPS61040), pages 2 to 9, 16 and 17. Typical values. Every pulse is computed, in `fast` as
+// well: the switch closes when FB is below 1.233 V, opens 100 ns after its current has reached 0.4 A or after 6 us, and
+// stays open for 400 ns at least. In the first 256 pulses the limit is a quarter, in the next 256 a half. While it waits
+// for FB it looks at least every 2 us, so the output may fall that much longer than with the chip.
+// The 16 nC that every pulse takes from VIN besides stand for the gate and the edges, from figure 1; at 2.4 V they
+// are not all that is lost: 84 % come out here and 81 % there.
+// While it is off the output is a diode below the input: it cannot cut it off, nor protect it against a short.
+// Left out: the thermal shutdown.
+part Tps61040 {
+    class regulator
+    brief "TPS61040DBVR, 28 V, 0.4 A in the switch, SOT-23-5"
+    // It needs the anode of a Schottky diode to the output.
+    pin 1 SW analog absolute ..30V required
+    pin 2 GND ground
+    pin 3 FB analog absolute -0.3V..7.3V over-supply 0.3V supply VIN required
+    // Must not be left open.
+    pin 4 EN input vih 1.3V vil 0.4V absolute -0.3V..7.3V over-supply 0.3V supply VIN required
+    pin 5 VIN power-in operating 1.8V..6V absolute -0.3V..7V
+    need decoupling VIN 4.7uF within 5mm
+    model {
+        switch pass SW PART ron 590mohm roff 30Mohm
+        // Part of the switch: what flows through it is the current of the coil while it is closed.
+        resistor sense PART GND ohms 10mohm
+        // Of the switch, estimates. When the coil is empty it rings with these.
+        diode body GND SW is 1e-12A n 1 rs 0.5ohm
+        capacitor node SW GND farads 30pF esr 50ohm
+        load self VIN GND amps 0.1uA volts_min 1V
+    }
+    behavior "boost.c" { symbol boost; supply VIN on 1.6V off 1.5V }
+    rating { theta-ja 250C/W; junction -40C..150C; ambient -40C..85C }
+    source {
+        maker "Texas Instruments"; mpn "TPS61040DBVR"; lcsc "C7722"
+        cpl 180deg
+        price 0.656USD; price 0.5262USD from 10; price 0.4604USD from 30
+        price 0.3963USD from 100; price 0.3568USD from 500; price 0.3371USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps61040.pdf"
+    }
+    // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-23-5" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

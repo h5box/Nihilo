@@ -2,7 +2,7 @@
 //! across all physical domains (electrical, mechanical, thermal, commercial,
 //! behavioural).
 
-use crate::{Quantity, Range, Span};
+use crate::{Face, Quantity, Range, Span};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -218,6 +218,9 @@ pub struct PinDef {
     /// What the pin's protection may carry for good; 5 mA where nothing is said.
     pub clamp_max_amps: Option<f64>,
     pub farads: Option<f64>,
+    /// The smallest difference that the part tells here, V: a count of a converter or its noise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolution: Option<f64>,
     /// Must be connected for the part to work even though nothing drives it.
     pub required: bool,
 }
@@ -553,6 +556,18 @@ pub struct StimulusDef {
     /// It is the same for every board on the bench, and a person can tell what it is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ask: Option<Ask>,
+    /// A person at a test bench can bring it about, and so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hand: Option<Hand>,
+}
+
+/// What a person at a test bench is told to do. `{}` stands for the value, with its unit.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Hand {
+    /// "Hold the magnet {} away from the sensor."
+    pub does: String,
+    /// The same in Chinese.
+    pub does_zh: String,
 }
 
 /// What a person at a test bench is asked to measure.
@@ -627,6 +642,8 @@ pub struct CoreCycles {
     /// On top of a load or a store that reaches into a second word. 0 if one at an address that is no
     /// multiple of its bytes raises an exception.
     pub unaligned: u8,
+    /// On top of a jump that is taken to an instruction of 4 bytes that begins in the middle of a word.
+    pub across: u8,
     /// A register of the core that the standard knows; those of the maker take one.
     pub csr: u8,
 }
@@ -651,6 +668,7 @@ impl Default for CoreCycles {
             divide: 1,
             divisor_zeros: 0,
             unaligned: 0,
+            across: 0,
             csr: 1,
         }
     }
@@ -737,9 +755,22 @@ pub struct Footprint {
 pub const THERMAL_DRILL_MM: f64 = 0.3;
 
 impl Footprint {
-    /// Whether a pad is by far the largest of its part: on the surface, and more than twice as
-    /// large as every other one.
+    /// The largest of the pads of the same number: a large one may be drawn in pieces, for the
+    /// paste or beside holes.
+    fn whole<'a>(&'a self, pad: &'a Pad) -> &'a Pad {
+        let same = self.pads.iter().filter(|p| p.kind == PadKind::Smd && !p.num.is_empty() && p.num == pad.num);
+        same.fold(pad, |a, b| if b.w * b.h > a.w * a.h { b } else { a })
+    }
+
+    /// Whether a pad is all of the copper that its number stands for, not a piece of it.
+    pub fn is_whole(&self, pad: &Pad) -> bool {
+        std::ptr::eq(self.whole(pad), pad)
+    }
+
+    /// Whether a pad is by far the largest of its part, or a piece of that: on the surface, and
+    /// more than twice as large as every other one.
     pub fn is_tab(&self, pad: &Pad) -> bool {
+        let pad = self.whole(pad);
         let mut others = self.pads.iter().filter(|p| p.kind == PadKind::Smd && p.num != pad.num).peekable();
         pad.kind == PadKind::Smd && others.peek().is_some() && others.all(|p| 2.0 * p.w * p.h < pad.w * pad.h)
     }
@@ -747,6 +778,7 @@ impl Footprint {
     /// Whether a pad lies below the chip to lead its heat away: a tab with pins on two opposite
     /// sides of it.
     pub fn is_thermal(&self, pad: &Pad) -> bool {
+        let pad = self.whole(pad);
         let others = || self.pads.iter().filter(|p| p.kind == PadKind::Smd && p.num != pad.num);
         let beyond = |side: f64, at: fn(&Pad) -> f64, half: f64| others().any(|p| side * (at(p) - at(pad)) > half);
         let between = |at: fn(&Pad) -> f64, half: f64| beyond(1.0, at, half) && beyond(-1.0, at, half);
@@ -764,13 +796,19 @@ pub struct Keepout {
     pub tracks: bool,
     pub vias: bool,
     pub pour: bool,
+    /// Down to the other side of the board, as below an antenna.
+    pub through: bool,
 }
 
 impl Keepout {
-    /// Whether it means the layers inside of the board, too: no copper at all may be there,
-    /// so what the part minds is copper, and not what touches its underside.
-    pub fn goes_inside(&self) -> bool {
-        self.tracks && self.vias && self.pour
+    /// Whether it means the copper on this face, or inside the board for `None`, of a part that lies on `own`.
+    /// Where no copper at all may be, the part minds copper and not what touches its underside: then
+    /// none may be inside either.
+    pub fn means(&self, own: Face, face: Option<Face>) -> bool {
+        match face {
+            Some(face) => face == own || self.through,
+            None => self.tracks && self.vias && self.pour,
+        }
     }
 }
 
@@ -1089,6 +1127,9 @@ mod tests {
         let so = [row(-2.7, 1, 4), row(2.7, 5, 4)].concat();
         let below = [pad("9", (0.0, 0.0), (2.4, 3.1)), pad("9", (0.0, 0.0), (1.8, 1.8))];
         assert_eq!(which([so.clone(), below.to_vec()].concat()), ["9", "9"]);
+        // A large one takes its paste through several windows, each hardly larger than a pin.
+        let windows = [-0.8, 0.8].map(|y| pad("9", (0.0, y), (1.4, 0.7)));
+        assert_eq!(which([so.clone(), below[..1].to_vec(), windows.to_vec()].concat()), ["9", "9", "9"]);
         assert_eq!(which(so), [""; 0]);
         // The middle pin of three is between others, but no larger; the tab of a transistor
         // has pins on one side only.

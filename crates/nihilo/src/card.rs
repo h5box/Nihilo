@@ -12,10 +12,13 @@ pub fn package(info: &PackageInfo, registry: &Registry) -> String {
     for p in &info.parts {
         part(&mut s, p);
     }
-    if !info.drivers.is_empty() {
+    // A package that names no driver has all its files for firmware, if it has nothing else.
+    let bare = info.parts.is_empty() && info.modules.is_empty() && info.drivers.is_empty();
+    let own: Vec<_> = info.files.iter().filter(|f| bare && f.ends_with(".h")).collect();
+    if !info.drivers.is_empty() || !own.is_empty() {
         s.push_str("\nFor firmware, without a part: after this `use` it may include the headers below.\n");
     }
-    for h in info.headers() {
+    for h in info.headers().chain(own) {
         if let Some(text) = registry.file(&info.path, h).and_then(|(p, name)| p.text(name)) {
             let _ = write!(s, "\n---- {h}\n{text}");
         }

@@ -1,0 +1,7 @@
+# Top Power TP4054, pages 3 and 6
+pad,name,kind
+1,CHRG,open-drain
+2,GND,ground
+3,BAT,power-out
+4,VCC,power-in
+5,PROG,analog

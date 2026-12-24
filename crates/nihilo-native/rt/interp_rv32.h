@@ -373,7 +373,7 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
     }
     if (jumped)
         cycles = opcode == BRANCH ? NH_TAKES_BRANCH : NH_TAKES_JUMP;
-    c->budget -= cycles + waits(c, f, jumped);
+    c->budget -= cycles + waits(c, f, jumped) + (jumped ? nh_across(c, next) : 0);
     c->retired++;
     c->pc = next;
     return jumped ? JUMPED : GO_ON;

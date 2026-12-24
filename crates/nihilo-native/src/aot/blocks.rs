@@ -61,7 +61,7 @@ impl Cost {
     pub fn of(inst: &Inst, costs: &Costs, does: bool, ram: bool) -> Cost {
         let does = does || inst.guard().is_none();
         let jump = u32::from(does && (inst.jump().is_some() || inst.event() == Some(Event::Return)));
-        let cycles = if does { costs.of(inst.class) + costs.jump * jump } else { costs.skipped };
+        let cycles = if does { costs.of(inst.class) + (costs.jump + inst.across) * jump } else { costs.skipped };
         Cost { cycles, waits: if ram { 0 } else { u32::from(inst.length == 4) + jump } }
     }
     pub fn plus(self, other: Cost) -> Cost {
@@ -109,7 +109,18 @@ impl<'a> Finder<'a> {
 
     fn decode(&self, at: u32, context: u8) -> Option<Inst> {
         let code = self.image.get(at.checked_sub(self.base)? as usize..)?;
-        if self.aligned(at) { self.isa.decode(code, at, context) } else { None }
+        let mut inst = if self.aligned(at) { self.isa.decode(code, at, context)? } else { return None };
+        if self.isa.across() > 0 && inst.target().is_some_and(|to| self.crosses(to)) {
+            inst.across = self.isa.across();
+        }
+        Some(inst)
+    }
+
+    /// Whether an instruction of 4 bytes begins there in the middle of a word. A program that writes one of
+    /// another length there while it runs is not followed.
+    fn crosses(&self, at: u32) -> bool {
+        let first = at.checked_sub(self.base).and_then(|from| self.image.get(from as usize));
+        at % 4 == 2 && first.is_some_and(|b| b & 3 == 3)
     }
 
     /// False for a jump that raises an event if it is taken.
@@ -248,7 +259,9 @@ impl<'a> Finder<'a> {
             if context == 0 {
                 whole = (at, block.insts.len());
             }
-            cost = cost.plus(Cost::of(inst, &costs, true, copied)).plus(Cost { cycles: inst.may_add(&costs), waits: 0 });
+            // Where a register leads to is seen when it jumps.
+            let beyond = if inst.jump().is_some() && inst.target().is_none() { self.isa.across() } else { 0 };
+            cost = cost.plus(Cost::of(inst, &costs, true, copied)).plus(Cost { cycles: inst.may_add(&costs) + beyond, waits: 0 });
             if cost.cycles + cost.waits * WAITS > AHEAD && whole.1 > 0 {
                 block.insts.truncate(whole.1);
                 block.copied.iter_mut().for_each(|bits| bits.truncate(whole.1));
