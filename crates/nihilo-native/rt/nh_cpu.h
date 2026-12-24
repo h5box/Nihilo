@@ -122,7 +122,7 @@ static inline uint64_t nh_access(uint32_t address, int bytes) {
  * bytes, or as the jump that stands at pc without its access and jump. */
 
 /* With more, a block of translated code would take more than 64 cycles. */
-#define NH_WAIT_MAX 3
+#define NH_WAIT_MAX 4
 
 typedef enum { NH_CSR_WRITE, NH_CSR_SET, NH_CSR_CLEAR } nh_csr_op;
 

@@ -4,6 +4,7 @@
 use super::About;
 use super::blocks::{Cost, Insts};
 use super::known::Known;
+use super::memory::Place;
 use crate::ops::{Address, Inst, Math, Op, Reg, Value};
 
 /// Instructions looked at on one way, and on all ways from one store.
@@ -14,7 +15,7 @@ const MOST: Cost = Cost { cycles: 255, waits: 255 };
 
 /// An address that is certain at the store already.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Place {
+pub enum Spot {
     At(u32),
     /// So many bytes behind the one that a register points to.
     Behind(Reg, i32),
@@ -27,7 +28,7 @@ pub struct Calm {
     pub cost: Cost,
     /// What that one reads if it can be the word that counts, of which nobody needs to know
     /// either, and the least up to the next one in that case.
-    pub counter: Option<(Place, Cost)>,
+    pub counter: Option<(Spot, Cost)>,
 }
 
 /// General registers that were not written since the store.
@@ -62,8 +63,8 @@ impl Calm {
     /// The register that has to be looked at to know which of the two it is.
     pub fn register(&self) -> Option<Reg> {
         match self.counter?.0 {
-            Place::At(_) => None,
-            Place::Behind(r, _) => Some(r),
+            Spot::At(_) => None,
+            Spot::Behind(r, _) => Some(r),
         }
     }
 }
@@ -107,12 +108,12 @@ struct State {
 }
 
 impl State {
-    fn place(&self, at: &Address) -> Option<Place> {
+    fn place(&self, at: &Address) -> Option<Spot> {
         if let Some(base) = self.known.of(at.base) {
-            return Some(Place::At(base.wrapping_add_signed(at.plus)));
+            return Some(Spot::At(base.wrapping_add_signed(at.plus)));
         }
         let kept = |r: Reg| r < 32 && self.kept >> r & 1 == 1;
-        if let Value::Reg(r) = at.base { kept(r).then_some(Place::Behind(r, at.plus)) } else { None }
+        if let Value::Reg(r) = at.base { kept(r).then_some(Spot::Behind(r, at.plus)) } else { None }
     }
     fn changes(&mut self, op: &Op) {
         op.writes().filter(|r| *r < 32).for_each(|r| self.kept &= !(1 << r));
@@ -132,10 +133,10 @@ struct Search<'a> {
     insts: &'a Insts,
     about: About<'a>,
     /// Takes this for the word that counts.
-    counter: Option<Place>,
+    counter: Option<Spot>,
     way: Vec<(u32, State)>,
     least: Cost,
-    next: Option<Place>,
+    next: Option<Spot>,
     patience: usize,
 }
 
@@ -213,7 +214,7 @@ impl<'a> Search<'a> {
 
     /// Whether anybody could notice an operation, and if so, what it reads if that may be the
     /// word that counts.
-    fn noticed(&self, op: &Op, state: &State) -> Option<Option<Place>> {
+    fn noticed(&self, op: &Op, state: &State) -> Option<Option<Spot>> {
         let (at, bytes, reads) = match op {
             Op::Load { at, bytes, .. } => (at, *bytes, true),
             Op::Store { at, bytes, .. } => (at, *bytes, false),
@@ -221,22 +222,20 @@ impl<'a> Search<'a> {
             _ => return None,
         };
         match state.place(at) {
-            Some(Place::At(a)) if self.in_memory(a, bytes, reads) => None,
+            Some(Spot::At(a)) if self.in_memory(a, bytes, reads) => None,
             // The word that counts does not lie on the stack.
-            Some(Place::Behind(r, _)) if r == self.about.roles.stack => Some(None),
+            Some(Spot::Behind(r, _)) if r == self.about.roles.stack => Some(None),
             Some(p) if reads && bytes == 4 => (self.counter != Some(p)).then_some(Some(p)),
             _ => Some(None),
         }
     }
 
     fn in_memory(&self, address: u32, bytes: u32, reads: bool) -> bool {
-        let mcu = self.about.mcu;
-        let ram = address.wrapping_sub(mcu.ram_base) < mcu.ram_bytes;
-        let flash = address.wrapping_sub(mcu.flash_base) < mcu.flash_bytes;
-        address.is_multiple_of(bytes) && (ram || flash && reads)
+        let place = self.about.memory.place(address, bytes).filter(|p| reads || matches!(p, Place::Ram(_)));
+        address.is_multiple_of(bytes) && place.is_some()
     }
 
-    fn ends(&mut self, cost: Cost, next: Option<Place>) {
+    fn ends(&mut self, cost: Cost, next: Option<Spot>) {
         if cost.cycles < self.least.cycles {
             self.next = next;
         }

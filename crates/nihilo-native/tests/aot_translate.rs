@@ -5,7 +5,7 @@
 mod cpu;
 
 use cpu::{Random, directory, firmware, firmware_for, mcu, simulator_for};
-use nihilo_ir::McuInfo;
+use nihilo_ir::{McuInfo, MemoryWindow};
 use nihilo_native::{Firmware, aot};
 use std::process::Command;
 
@@ -15,6 +15,7 @@ const PLAIN: &str = "#include \"firmware.h\"\nint main(void) { return 42; }\n";
 fn what_is_refused() {
     let f = firmware("rv32ec", "-Os", &[("main.c", PLAIN)]);
     let good = mcu("rv32ec");
+    let seen = |base, bytes, of| McuInfo { windows: vec![MemoryWindow { base, bytes, of }], ..good.clone() };
     let cases: &[(&str, McuInfo)] = &[
         ("the instruction set `rv32g` is not known", McuInfo { isa: "rv32g".into(), ..good.clone() }),
         ("the instruction set `` is not known", McuInfo { isa: String::new(), ..good.clone() }),
@@ -27,6 +28,10 @@ fn what_is_refused() {
         ("RAM has 32768 bytes at 0x20000001, which are not whole words", McuInfo { ram_base: 0x2000_0001, ..good.clone() }),
         ("RAM has 32768 bytes at 0xffffc000, which is beyond 32 bits", McuInfo { ram_base: 0xffff_c000, ..good.clone() }),
         ("flash and RAM overlap", McuInfo { ram_base: 0x1_fffc, ..good.clone() }),
+        ("flash and a window overlap at 0x1fffc", seen(0x1_fffc, 8, 0x2000_0000)),
+        ("a window has 6 bytes at 0x0, which are not whole words", seen(0, 6, 0x2000_0000)),
+        ("a window has 8 bytes at 0xfffffffc, which is beyond 32 bits", seen(0xffff_fffc, 8, 0x2000_0000)),
+        ("the window at 0x0 shows 8 bytes from 0x20007ffc on, which are neither all flash nor all RAM", seen(0, 8, 0x2000_7ffc)),
         ("flash and RAM overlap", McuInfo { ram_base: 0x8004, ..good.clone() }),
         ("flash and RAM overlap", McuInfo { ram_base: 0, ram_bytes: 0x10_0000, ..good.clone() }),
         ("bytes at 0x10000 are not in the flash of the chip", McuInfo { flash_base: 0, ..good.clone() }),
