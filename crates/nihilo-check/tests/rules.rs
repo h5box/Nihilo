@@ -115,6 +115,12 @@ fn power() {
     assert_eq!(with("net V2 2.5V\nV2 -- r: Res(10k) -- GND"), ["C006"]);
     // The lower supply of an amplifier or a multiplexer is at home on ground.
     assert_eq!(with("s: Split\ns.VEE -- GND\ns.VDD -- V3\ns.VSS -- GND"), [""; 0]);
+    // A Zener diode behind a resistor makes a supply, if it is of that voltage and the right way round.
+    let shunt =
+        |volts: &str, diode: &str| with(&format!("net own {volts}\nVIN -- r: Watt(1k) -- own\n{diode}\nown -- load: Watt(10k) -- GND"));
+    assert_eq!(shunt("3.3V", "own -- z: Zener -- GND"), [""; 0]);
+    assert_eq!(shunt("2.5V", "own -- z: Zener -- GND"), ["C006"]);
+    assert_eq!(shunt("3.3V", ""), ["C006"]);
     assert_eq!(with("net low -5V\ns: Split\ns.VEE -- low\ns.VDD -- V3\ns.VSS -- GND"), ["C006"]);
     assert_eq!(with("m: Gate\nm.VCC -- VIN\nm.GND -- GND\nm.EN -- VIN\nm.A -- GND"), ["C004"]);
     assert_eq!(
@@ -1043,6 +1049,8 @@ fn a_shunt_under_a_half_bridge() {
         "use checked\ndevice T {{ {BASE}\nnet SH amps 1A\nlo: Low\nVIN -- w: Watt(10k) -- lo.D\nlo.G -- g.Y\nlo.S -- SH -- r: Watt(1ohm) -- GND\n}}"
     ));
     assert!(said.0.iter().any(|d| d.code == "C022" && d.message.contains("with the 1A of its net")), "{said:?}");
+    // What only measures the voltage of such a net does not carry its current.
+    assert_eq!(found("net PH amps 11A\nPH -- far: Watt(100k) -- MID\nnet MID\nMID -- near: Watt(10k) -- GND", ""), [""; 0]);
 }
 
 #[test]

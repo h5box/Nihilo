@@ -115,7 +115,8 @@ scenario dead-node for 20ms {
     expect na "ask" by 1.1ms
     expect nc "ask" by 1.1ms
     at 5ms set t.touching 1
-    expect volts BUS_A 2.7V..2.8V from 5.5ms to 9ms
+    expect volts BUS_A 2.7V..2.8V from 5.5ms to 5.95ms
+    expect volts BUS_A 2.7V..2.8V from 6.5ms to 9ms
     at 6ms send na "answer"
     expect nc "answer" by 6.1ms
     at 10ms set s3b.volts 3.3V

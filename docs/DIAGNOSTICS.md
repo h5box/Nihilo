@@ -324,7 +324,8 @@ Declare the net: `net V3V3 3.3V`.
 Something hangs on a supply that has no source: no regulator output, no connector, no
 path from another supply. Usually the port of a module was never wired, as in
 `buzzer.vcc -- V3V3`. A resistor above 100 ohm is a signal path, unless everything behind it says
-with `draws` how little it takes and no more than a tenth of the voltage is lost.
+with `draws` how little it takes and no more than a tenth of the voltage is lost, or unless
+a Zener diode of the voltage of the net holds what lies behind it.
 
 ## Static laws: signals
 

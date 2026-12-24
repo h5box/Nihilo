@@ -39,3 +39,9 @@ scenario clamps for 4ms {
     expect volts V5 -0.95V..-0.8V from 3ms
     expect volts V12 -0.95V..-0.8V from 3ms
 }
+
+// 20 mA through 12 V are 0.24 W, and it bears 0.35 W: that its voltage is then above 12 V breaks nothing.
+scenario warm for 1s {
+    at 0s set s12.volts 32.2V
+    expect volts V12 11.5V..12.7V from 1ms
+}

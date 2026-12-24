@@ -429,6 +429,17 @@ fn feeds_little(f: &Facts, ohms: f64, from: NetId, to: NetId) -> bool {
     takers().next().is_some() && matches!((sum, volts), (Some(i), Some(v)) if i * ohms <= 0.1 * v)
 }
 
+/// Whether a diode that breaks down at the voltage of the net keeps it there.
+fn held(f: &Facts, net: NetId) -> bool {
+    let Some(volts) = f.d.nets[net].volts else { return false };
+    f.ways(net).iter().any(|w| {
+        w.element.kind == ElementKind::Diode
+            && !w.forward
+            && f.d.nets[w.to].kind == NetKind::Ground
+            && (w.element.params["bv"] / volts - 1.0).abs() <= 0.1
+    })
+}
+
 /// Every supply net must be reachable from something that delivers power.
 fn unfed(f: &Facts, out: &mut Diags) {
     let mut fed: BTreeSet<NetId> = BTreeSet::new();
@@ -448,7 +459,7 @@ fn unfed(f: &Facts, out: &mut Diags) {
                 ElementKind::Diode => w.forward,
                 ElementKind::Resistor => {
                     let ohms = w.element.params["ohms"];
-                    ohms <= SUPPLY_OHMS || feeds_little(f, ohms, net, w.to)
+                    ohms <= SUPPLY_OHMS || feeds_little(f, ohms, net, w.to) || held(f, w.to)
                 }
                 _ => true,
             };

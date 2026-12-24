@@ -29,6 +29,7 @@
 #define FAST_OFFSET 0.015
 
 #define ON_OHMS 0.15
+#define BEHIND_VOLTS 0.5
 #define TARGET_VOLTS 65.0 /* `volts` of the element `pass` */
 #define RAMP_AMPS 4.7e-6
 #define RAMP_GAIN 24.6
@@ -57,7 +58,9 @@ typedef struct efuse_state {
     nh_time until;    /* the end of WAITING, MEASURED, BLOCKED or TRIPPED */
     nh_time overload; /* since when, or NH_NEVER */
     nh_time good;     /* when the output counts as good, or NH_NEVER */
+    nh_time begun;    /* when the output began to rise */
     double farads;
+    double slope; /* V/s at the output */
     double amps;  /* the limit */
     bool outside; /* a capacitor sits at DVDT */
     bool under, over, reversed, limited;
@@ -158,13 +161,16 @@ static void step(nh_part *p, efuse_state *s) {
     case MEASURED:
         if (now < s->until)
             break;
-        nh_tune(p, ELEM_PASS_SOFT_START, TARGET_VOLTS / (s->outside ? RAMP_AMPS * RAMP_GAIN / s->farads : OPEN_SLOPE));
+        s->slope = s->outside ? RAMP_AMPS * RAMP_GAIN / s->farads : OPEN_SLOPE;
+        s->begun = now;
+        nh_tune(p, ELEM_PASS_SOFT_START, TARGET_VOLTS / s->slope);
         nh_tune(p, ELEM_PASS_LIMIT, s->amps);
         enter(p, s, RISING, 0);
         break;
     case RISING:
         if (nh_volts(p, PIN_IN) - nh_volts(p, PIN_OUT) > ON_OHMS * s->amps) {
-            count(p, s, nh_amps(p, ELEMENT_PASS) >= 0.98 * s->amps);
+            /* An output that stays behind its slope is held back by the limit. */
+            count(p, s, nh_volts(p, PIN_OUT) < s->slope * seconds(now - s->begun) - ON_OHMS * s->amps - BEHIND_VOLTS);
             break;
         }
         enter(p, s, RUNNING, 0);

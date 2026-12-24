@@ -415,12 +415,22 @@ fn resistor(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
     }
 }
 
+/// The largest voltage between two supplies of the device; without any, nothing is known.
+fn most_volts(f: &Facts) -> f64 {
+    let told = || f.d.nets.iter().filter_map(|n| n.volts);
+    if told().next().is_none() {
+        return f64::INFINITY;
+    }
+    told().fold(0.0, f64::max) - told().fold(0.0, f64::min)
+}
+
 /// What a resistor turns into heat as long as whatever is in series with it conducts.
 /// It may do so for moments only, and nobody knows that here.
 fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Diags) {
     let (Some(max), ohms) = (f.d.def(id).ratings.watts, e.params["ohms"]) else { return };
-    // What is said of a net holds for everything in it.
-    if let Some(i) = [a, b].into_iter().filter_map(|n| f.d.nets[n].class.amps).reduce(f64::min) {
+    // What is said of a net holds for everything in it, but not for what hangs beside it: no voltage would drive that much.
+    let told = [a, b].into_iter().filter_map(|n| f.d.nets[n].class.amps).reduce(f64::min);
+    if let Some(i) = told.filter(|i| i * ohms <= most_volts(f)) {
         if i * i * ohms > max {
             let (most, max) = (format_si(i * i * ohms, Unit::Watt), format_si(max, Unit::Watt));
             let text = format!("{} dissipates {most} with the {} of its net, its rating is {max}", f.path(id), amps(i));
