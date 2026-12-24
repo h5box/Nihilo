@@ -57,14 +57,14 @@ pub struct Area<'a> {
 pub struct Scene<'a> {
     pub d: &'a Design,
     pub l: &'a Layout,
-    /// By [`Layer::index`]: pads, tracks, vias, areas.
-    pub copper: [Vec<Copper<'a>>; 2],
+    /// By [`nihilo_ir::Copper::index`]: pads, tracks, vias, areas.
+    pub copper: Vec<Vec<Copper<'a>>>,
     pub holes: Vec<Hole>,
 }
 
 impl<'a> Scene<'a> {
     pub fn new(d: &'a Design, l: &'a Layout) -> Scene<'a> {
-        let layer = |layer: Layer| -> Vec<Copper<'a>> {
+        let layer = |layer: nihilo_ir::Copper| -> Vec<Copper<'a>> {
             let solid = copper::pieces(d, l, layer).into_iter().map(|p| {
                 let what = match p.origin {
                     Origin::Pad(part, i) => What::Pad(part, i),
@@ -83,11 +83,11 @@ impl<'a> Scene<'a> {
             });
             solid.chain(areas).collect()
         };
-        Scene { d, l, copper: Layer::ALL.map(layer), holes: copper::holes(d, l) }
+        Scene { d, l, copper: d.board.coppers().map(layer).collect(), holes: copper::holes(d, l) }
     }
 
     /// All copper of one net on one layer, as areas that do not overlap.
-    pub fn of_net(&self, layer: Layer, net: NetId) -> Vec<Polygon> {
+    pub fn of_net(&self, layer: nihilo_ir::Copper, net: NetId) -> Vec<Polygon> {
         let (mut solid, mut poured): (Vec<Polygon>, Vec<Polygon>) = (Vec::new(), Vec::new());
         for c in self.copper[layer.index()].iter().filter(|c| c.net == Some(net)) {
             match &c.form {

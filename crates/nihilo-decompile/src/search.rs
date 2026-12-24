@@ -4,7 +4,7 @@ use crate::excellon::Hole;
 use crate::geometry::distance;
 use crate::lands::{Land, deviation, drawn};
 use nihilo_geom::{Grid, Point, Rect};
-use nihilo_ir::{Footprint, Layer, Pad, PadKind, Placement, sin_cos_deg};
+use nihilo_ir::{Face, Footprint, Pad, PadKind, Placement, sin_cos_deg};
 
 /// How far pads may be from where the pattern has them, and how much larger or
 /// smaller.
@@ -30,7 +30,7 @@ pub struct Fit {
     pub at: Point,
     /// As [`Placement::rot_deg`].
     pub rot: f64,
-    pub layer: Layer,
+    pub layer: Face,
     /// The pad of the board under each pad of the pattern, in its order; None for
     /// holes without copper.
     pub lands: Vec<Option<usize>>,
@@ -113,7 +113,7 @@ impl<'a> Field<'a> {
         };
         let here = |fit: &Fit| !matches!(place, Where::At(p, off) if distance(fit.at, p) > off);
         for a in starts.into_iter().filter(|a| free(*a) && alike(&self.lands[*a], first, slack, self.holes)) {
-            for layer in Layer::ALL {
+            for layer in Face::ALL {
                 if self.lands[a].hole.is_none() && self.lands[a].layer != layer {
                     continue;
                 }
@@ -131,7 +131,7 @@ impl<'a> Field<'a> {
     }
 
     /// Angles at which the second anchor also meets a pad.
-    fn angles(&self, a: usize, first: &Pad, second: Option<&Pad>, layer: Layer, slack: Slack, free: &dyn Fn(usize) -> bool) -> Vec<f64> {
+    fn angles(&self, a: usize, first: &Pad, second: Option<&Pad>, layer: Face, slack: Slack, free: &dyn Fn(usize) -> bool) -> Vec<f64> {
         let at = self.lands[a].at;
         let Some(second) = second else {
             // A single pad can only be turned by quarters, a round one not at all.
@@ -140,7 +140,7 @@ impl<'a> Field<'a> {
                 if first.w == first.h && first.shape == nihilo_ir::PadShape::Circle { &[0.0] } else { &[0.0, 90.0, 180.0, 270.0] };
             return steps.iter().map(|s| (own + s).rem_euclid(360.0)).collect();
         };
-        let mirror = if layer == Layer::Bottom { -1.0 } else { 1.0 };
+        let mirror = if layer == Face::Bottom { -1.0 } else { 1.0 };
         let v = (mirror * (second.x - first.x), second.y - first.y);
         let length = v.0.hypot(v.1);
         let mut out = Vec::new();
@@ -165,7 +165,7 @@ impl<'a> Field<'a> {
         a: usize,
         first: &Pad,
         rot: f64,
-        layer: Layer,
+        layer: Face,
         slack: Slack,
         free: &dyn Fn(usize) -> bool,
     ) -> Option<Fit> {
@@ -198,7 +198,7 @@ impl<'a> Field<'a> {
         }
         for (p, l) in pattern.pads.iter().zip(&lands) {
             let Some(l) = l else { continue };
-            let spin = if layer == Layer::Bottom { rot + 180.0 } else { rot };
+            let spin = if layer == Face::Bottom { rot + 180.0 } else { rot };
             let expected = placed(at, rot, layer, (p.x, p.y));
             let shape = drawn(p.shape, expected, p.w, p.h, spin);
             if slack.round && one_size([p.w, p.h, self.lands[*l].form.w, self.lands[*l].form.h]) {
@@ -214,7 +214,7 @@ impl<'a> Field<'a> {
     }
 
     /// The unplated holes of the pattern; all have to be there.
-    fn bare_holes(&self, pattern: &Footprint, at: Point, rot: f64, layer: Layer, slack: Slack) -> Option<Vec<usize>> {
+    fn bare_holes(&self, pattern: &Footprint, at: Point, rot: f64, layer: Face, slack: Slack) -> Option<Vec<usize>> {
         let mut out = Vec::new();
         for p in pattern.pads.iter().filter(|p| p.kind == PadKind::Npth) {
             let expected = placed(at, rot, layer, (p.x, p.y));
@@ -234,8 +234,8 @@ pub fn middle(h: &Hole) -> Point {
 }
 
 /// Where a point of a pattern comes to lie.
-pub fn placed(at: Point, rot: f64, layer: Layer, p: Point) -> Point {
-    Placement { part: 0, x_mm: at.0, y_mm: at.1, rot_deg: rot, layer }.apply(p)
+pub fn placed(at: Point, rot: f64, layer: Face, p: Point) -> Point {
+    Placement { part: 0, x_mm: at.0, y_mm: at.1, rot_deg: rot, face: layer }.apply(p)
 }
 
 /// Smallest turn from one angle to the other.
@@ -292,13 +292,13 @@ fn one_size(sizes: [f64; 4]) -> bool {
 }
 
 /// The pose that brings the points of the pattern closest to their pads.
-fn best_pose(pairs: &[(Point, Point)], rot: f64, layer: Layer) -> (Point, f64) {
+fn best_pose(pairs: &[(Point, Point)], rot: f64, layer: Face) -> (Point, f64) {
     let n = pairs.len() as f64;
     let mean = |f: &dyn Fn(&(Point, Point)) -> Point| {
         let sum = pairs.iter().map(f).fold((0.0, 0.0), |a, p| (a.0 + p.0, a.1 + p.1));
         (sum.0 / n, sum.1 / n)
     };
-    let flip = |p: Point| if layer == Layer::Bottom { (-p.0, p.1) } else { p };
+    let flip = |p: Point| if layer == Face::Bottom { (-p.0, p.1) } else { p };
     let (from, to) = (mean(&|p| flip(p.0)), mean(&|p| p.1));
     let (mut dot, mut cross) = (0.0, 0.0);
     for (p, q) in pairs {
@@ -332,10 +332,10 @@ mod tests {
     use nihilo_ir::Diags;
 
     /// Pads as the reader would find them for a pattern at a place.
-    pub fn stamp(f: &Footprint, at: Point, rot: f64, layer: Layer, lands: &mut Vec<Land>, holes: &mut Vec<Hole>) {
+    pub fn stamp(f: &Footprint, at: Point, rot: f64, layer: Face, lands: &mut Vec<Land>, holes: &mut Vec<Hole>) {
         for p in &f.pads {
             let q = placed(at, rot, layer, (p.x, p.y));
-            let spin = if layer == Layer::Bottom { rot + 180.0 } else { rot };
+            let spin = if layer == Face::Bottom { rot + 180.0 } else { rot };
             let hole = p.drill.map(|(w, h)| {
                 let (long, d) = ((w - h).abs() / 2.0, w.min(h));
                 let (x, y) = if w > h { (long, 0.0) } else { (0.0, long) };
@@ -348,7 +348,7 @@ mod tests {
             }
             let ring = drawn(p.shape, q, p.w, p.h, spin).polygon(0.001);
             let (form, middle) = measure(&ring).unwrap();
-            let layer = if hole.is_some() { Layer::Top } else { layer };
+            let layer = if hole.is_some() { Face::Top } else { layer };
             lands.push(Land { at: middle, layer, hole, ring, form, net: None, paste: p.paste, label: Label::default() });
         }
     }
@@ -361,9 +361,7 @@ mod tests {
         let mut n = 0.0;
         for t in &library.types {
             for f in &t.def.footprints {
-                for (rot, layer) in
-                    [(0.0, Layer::Top), (90.0, Layer::Bottom), (37.0, Layer::Top), (213.7, Layer::Bottom), (315.0, Layer::Top)]
-                {
+                for (rot, layer) in [(0.0, Face::Top), (90.0, Face::Bottom), (37.0, Face::Top), (213.7, Face::Bottom), (315.0, Face::Top)] {
                     let at = (40.0 * f64::floor(n / 12.0) + 0.123, 40.0 * (n % 12.0) - 0.456);
                     stamp(f, at, rot, layer, &mut lands, &mut holes);
                     truth.push((f, at, rot, layer));

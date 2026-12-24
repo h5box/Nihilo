@@ -45,7 +45,7 @@ pub struct Fault {
     /// What is wrong, without place and limit.
     pub text: String,
     pub at: Point,
-    pub layer: Option<Layer>,
+    pub layer: Option<CopperName>,
     /// What was measured and what is demanded, where the rule has a number.
     pub mm: Option<(f64, f64)>,
     pub help: String,
@@ -206,7 +206,7 @@ fn finding(d: &Design, group: Group) -> Diag {
 }
 
 /// `(12.30, 8.75) on the component side`
-pub fn spot(p: Point, layer: Option<Layer>) -> String {
+pub fn spot(p: Point, layer: Option<CopperName>) -> String {
     let side = match layer {
         Some(l) => format!(" on {}", side(l)),
         None => String::new(),
@@ -214,10 +214,11 @@ pub fn spot(p: Point, layer: Option<Layer>) -> String {
     format!("({:.2}, {:.2}){side}", p.0, p.1)
 }
 
-pub fn side(l: Layer) -> &'static str {
+pub fn side(l: CopperName) -> String {
     match l {
-        Layer::Top => "the component side",
-        Layer::Bottom => "the solder side",
+        CopperName::Top => "the component side".into(),
+        CopperName::Inner(n) => format!("inner layer {n}"),
+        CopperName::Bottom => "the solder side".into(),
     }
 }
 

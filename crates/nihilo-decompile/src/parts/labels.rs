@@ -9,7 +9,7 @@ use crate::search::{Fit, placed};
 use crate::silk::{self, Writing};
 use crate::tables::Listed;
 use nihilo_geom::{Rect, Shape};
-use nihilo_ir::{Diag, Diags, Layer, PartClass, RectMm};
+use nihilo_ir::{Diag, Diags, Face, PartClass, RectMm};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A designator is not further from the drawing of its part than this, in heights of
@@ -22,7 +22,7 @@ const CLEAR_MM: f64 = 0.7;
 pub(super) struct Site {
     /// Number of the part or place that it is.
     pub of: usize,
-    pub layer: Layer,
+    pub layer: Face,
     pub sides: Vec<Shape>,
 }
 
@@ -164,7 +164,7 @@ impl Finder<'_> {
             let middle = ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0);
             let room = Shape::rect(middle, (r.max.0 - r.min.0, r.max.1 - r.min.1), 0.0, 0.0);
             let through = lands().all(|l| l.hole.is_some());
-            let seen = Layer::ALL.into_iter().filter(|side| through || lands().any(|l| l.hole.is_none() && l.layer == *side));
+            let seen = Face::ALL.into_iter().filter(|side| through || lands().any(|l| l.hole.is_none() && l.layer == *side));
             sites.extend(seen.map(|layer| Site { of, layer, sides: vec![room.clone()] }));
         }
         let mut free = self.unused(writings);
@@ -265,12 +265,12 @@ mod tests {
     use super::*;
 
     fn text(x: f64, y: f64) -> Writing {
-        Writing { text: "C1".into(), at: (x, y), rot: 0.0, height: 1.0, layer: Layer::Top, exact: true, readings: Vec::new() }
+        Writing { text: "C1".into(), at: (x, y), rot: 0.0, height: 1.0, layer: Face::Top, exact: true, readings: Vec::new() }
     }
 
     /// Capacitors side by side: millimetres from the first to the middle of each.
     fn row(places: &[f64]) -> Vec<Site> {
-        let site = |(of, x): (usize, &f64)| Site { of, layer: Layer::Top, sides: vec![Shape::rect((*x, 0.0), (1.6, 6.0), 0.0, 0.0)] };
+        let site = |(of, x): (usize, &f64)| Site { of, layer: Face::Top, sides: vec![Shape::rect((*x, 0.0), (1.6, 6.0), 0.0, 0.0)] };
         places.iter().enumerate().map(site).collect()
     }
 

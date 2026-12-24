@@ -66,6 +66,7 @@ fn only_what_changed_is_compiled() {
             let everything = [
                 "core.c",
                 "cpu.c",
+                "nh_cortex.c",
                 "bus.c",
                 "story.c",
                 "tape.c",

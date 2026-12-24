@@ -832,6 +832,31 @@ part named is the one whose pad a contact touches. The reasons:
 - A plug comes in at a slant, or so close to a corner that a part of the jig is in its way.
 - Beside a contact a wall would get too thin to be printed.
 
+### M003 - A solid cannot be made as described
+
+The message names the solid and the feature, `bracket/holes`. The reasons:
+
+- A feature changes nothing. A cut lies outside of the material: its place is wrong, or its axis
+  points away from it. Or a form that is added lies inside of what is there.
+- A length is not above zero, an outline crosses itself or does not close, a feature has no place,
+  or two have the same name.
+- The edges to round or bevel are not found. They are named by the two sides that meet there:
+  `plate.top` and `plate.side`. The help lists the sides that a feature has.
+- A radius or a bevel is larger than what lies between the edge and the next one, or edges meet in
+  a corner that has no shape yet: round them all in one feature.
+- The solid falls into pieces, or two forms only touch. Let them reach into each other.
+- The geometry program has no answer for exactly these surfaces, mostly where two nearly touch.
+  Another tenth of a millimetre helps.
+
+### M004 - A gear cannot turn
+
+With these numbers a cycloidal gear cannot be put together, or not turned. The help gives the
+nearest number that works. What usually
+works: offset times number of rollers is 0.5 to 0.8 of the radius of their circle, rollers are four
+times as thick as the offset or more, and the circle of the output pins lies halfway between
+bearing and lobes. With two discs an odd number of lobes and an even number of output pins make both the
+same part.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in
@@ -856,7 +881,8 @@ layout is unfinished.
 
 The current per width of copper is so large that by IPC-2221 a track gets more than 30 K
 warmer than the board around it (a warning: 10 K, or 30 K if the worst second of a scenario
-lasted). Make the narrowest part of the net's
+lasted). It is an error, too, if the worst second alone warms it by 30 K, as when a blocked motor
+draws its current through a thin track. Make the narrowest part of the net's
 tracks wider, use more than one via, or order thicker copper (`copper 70um`).
 
 This holds for signals, too: what a transistor switches is laid as thin as any signal. With its
@@ -899,6 +925,16 @@ processor that sleeps. Keep the sensor far from what gets warm and close to the 
 enclosure, leave no copper below it on either side of the board, and cut slots around it. What is
 left the firmware can take off, by as much as a finished device reads too high beside a good
 thermometer after an hour.
+
+### P008 - Copper falsifies a measured current
+
+An amplifier takes the voltage of a shunt at a place that the measured current has yet to pass,
+or has already passed. Every millimetre of 35 um copper, 3 mm wide, adds 0.17 milliohm: a sixth of a
+shunt of one milliohm, and four tenths of a percent for each kelvin that the copper gets warmer.
+More than 1 % of the current is a warning, more than 10 % an error. Take the voltage at the inner
+edges of the two pads, between them, with a thin track for each side that carries nothing else,
+and lay both tracks beside each other to the amplifier. Where one side is ground, its tap must not
+simply go into the ground area: give the amplifier's negative input its own track to the pad.
 
 ## Reading boards back
 

@@ -12,7 +12,7 @@ use crate::search::{Fit, REDRAWN, SAME, Where, middle, placed, turn};
 use crate::silk::Writing;
 use crate::tables::Listed;
 use nihilo_geom::{Point, Rect};
-use nihilo_ir::{Diag, Diags, Footprint, Layer, PartClass};
+use nihilo_ir::{Diag, Diags, Face, Footprint, PartClass};
 use std::collections::BTreeMap;
 
 /// Unplated holes this close to the pads of a part guide it.
@@ -43,9 +43,9 @@ impl Finder<'_> {
     /// Gives named pads to their part. A footprint has pads on one side only, so an
     /// edge connector with contacts on both becomes two parts.
     fn divide(&mut self, library: &mut Library, i: usize, lands: Vec<usize>, notes: &mut Diags) {
-        let on = |f: &Finder, l: usize, side: Layer| f.field.lands[l].hole.is_none() && f.field.lands[l].layer == side;
-        let count = |side: Layer| lands.iter().filter(|l| on(self, **l, side)).count();
-        let less = if count(Layer::Top) < count(Layer::Bottom) { Layer::Top } else { Layer::Bottom };
+        let on = |f: &Finder, l: usize, side: Face| f.field.lands[l].hole.is_none() && f.field.lands[l].layer == side;
+        let count = |side: Face| lands.iter().filter(|l| on(self, **l, side)).count();
+        let less = if count(Face::Top) < count(Face::Bottom) { Face::Top } else { Face::Bottom };
         let (behind, front): (Vec<usize>, Vec<usize>) = lands.iter().partition(|l| on(self, **l, less));
         if front.is_empty() || behind.is_empty() {
             return self.own(library, i, &lands);
@@ -110,7 +110,7 @@ impl Finder<'_> {
     pub(super) fn own(&mut self, library: &mut Library, i: usize, lands: &[usize]) {
         let l = self.list[i].clone();
         let on: Vec<&Land> = lands.iter().map(|l| &self.field.lands[*l]).collect();
-        let side = on.iter().find(|l| l.hole.is_none()).map_or(l.side.unwrap_or(Layer::Top), |l| l.layer);
+        let side = on.iter().find(|l| l.hole.is_none()).map_or(l.side.unwrap_or(Face::Top), |l| l.layer);
         let (convention, _) = self.convention(library, side);
         let rot = l.rot.map(|r| convention.rot(r));
         let around = Rect::around(on.iter().map(|l| l.at)).map(|r| r.grown(3.0));

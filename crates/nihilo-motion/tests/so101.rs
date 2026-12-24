@@ -15,7 +15,7 @@ fn the_table_in_the_package_is_that_of_the_model() {
     }
     let names: Vec<&str> = bodies.axes().map(|(_, a)| a.name.as_str()).collect();
     assert_eq!(names, ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper"]);
-    let head = "/* The arm SO-101 of The Robot Studio, made from crates/nihilo-motion/models/so101.xml: Apache License 2.0,\n * see LICENSE beside that file. Do not edit: NIHILO_WRITE=1 cargo test -p nihilo-motion --test so101 */\n";
+    let head = "/* The arm SO-101 of The Robot Studio, made from crates/nihilo-motion/models/so101.xml: Apache License 2.0,\n * see LICENSE beside that file. Do not edit: NIHILO_WRITE=1 cargo test -p nihilo-motion --test so101 */\n/* clang-format off */\n";
     let joints: Vec<String> = bodies.axes().map(|(link, _)| link.to_string()).collect();
     let joints = format!("\n/* The links that turn. */\nstatic const int JOINT[] = {{{}}};\n", joints.join(", "));
     // Between the fingers, for what the arm holds.

@@ -1,6 +1,8 @@
 //! Instructions of RV32 with E or I, M, C, Zicsr and Zifencei. Everything else,
 //! what vendors add included, is no instruction.
 
+use crate::ops::{self, Access, Address, Class, Condition, Costs, Event, Inst, InstructionSet, JumpKind, Reg, Roles, TEMP, Value};
+
 /// What a chip understands beyond the basic instructions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Isa {
@@ -333,6 +335,148 @@ fn compressed(h: u16) -> Option<Op> {
     }
 }
 
+/// The cycles of the CH32V003, which no document gives: `rt/nh_cpu.h` says what is taken for granted.
+const COSTS: Costs = Costs {
+    skipped: 1,
+    simple: 1,
+    multiply: 1,
+    multiply_long: 1,
+    divide: 1,
+    load: [2, 1],
+    store: [2, 1],
+    special: 1,
+    barrier: 1,
+    event: 1,
+    float: 1,
+    float_multiply: 1,
+    float_chain: 1,
+    float_divide: 1,
+    jump: 2,
+};
+const STACK: Reg = 2;
+
+impl InstructionSet for Isa {
+    fn decode(&self, code: &[u8], at: u32, _: u8) -> Option<Inst> {
+        decode(code, *self).map(|op| lower(at, &op))
+    }
+    fn roles(&self) -> Roles {
+        Roles { stack: STACK, frame: 8, link: 1 }
+    }
+    fn costs(&self) -> Costs {
+        COSTS
+    }
+    fn elf(&self) -> (u32, u32) {
+        (crate::elf::RISC_V, u32::from(self.compressed) | u32::from(self.embedded) << 3)
+    }
+    fn alignment(&self) -> u32 {
+        if self.compressed { 2 } else { 4 }
+    }
+}
+
+fn value(register: u8) -> Value {
+    if register == 0 { Value::Const(0) } else { Value::Reg(register) }
+}
+
+/// The instruction at `at` in the terms of all instruction sets.
+fn lower(at: u32, op: &Op) -> Inst {
+    let (a, b, imm) = (value(op.rs1), value(op.rs2), Value::Const(op.imm as u32));
+    let address = Address { base: a, plus: op.imm };
+    let access = |c| match c {
+        Csr::Write => Access::Write,
+        Csr::Set => Access::Set,
+        Csr::Clear => Access::Clear,
+    };
+    let to = (op.rd != 0).then_some(op.rd);
+    let set = |v: u32| to.map(|to| ops::Op::Set { to, from: Value::Const(v) });
+    // Into the stack pointer it is no half of an address.
+    let link = || match to {
+        Some(STACK) => {
+            Some(ops::Op::Math { to: STACK, math: ops::Math::Add, a: Value::Const(at.wrapping_add(op.length)), b: Value::Const(0) })
+        }
+        _ => set(at.wrapping_add(op.length)),
+    };
+    let kind = if op.rd == 0 { JumpKind::Goto } else { JumpKind::Call };
+    let there = Value::Const(at.wrapping_add_signed(op.imm));
+    let special =
+        |c: Csr, value| ops::Op::Special { to, number: op.imm as u32, access: access(c), value, write: op.rs1 != 0 || c == Csr::Write };
+    let event = |event| (Class::Event, vec![ops::Op::Event { event, arg: Value::Const(0) }]);
+    let (class, ops) = match op.kind {
+        Kind::Lui => (Class::Simple, set(op.imm as u32).into_iter().collect()),
+        Kind::Auipc => (Class::Simple, set(at.wrapping_add(op.imm as u32)).into_iter().collect()),
+        Kind::Jal => (Class::Simple, link().into_iter().chain([ops::Op::Jump { to: there, kind }]).collect()),
+        Kind::Jalr => {
+            let kind = if op.rd == 0 && op.rs1 == 1 { JumpKind::Return } else { kind };
+            let sum = ops::Op::Math { to: TEMP, math: ops::Math::Add, a, b: imm };
+            let even = ops::Op::Math { to: TEMP, math: ops::Math::And, a: Value::Reg(TEMP), b: Value::Const(!1) };
+            let jump = ops::Op::Jump { to: Value::Reg(TEMP), kind };
+            (Class::Simple, [sum, even].into_iter().chain(link()).chain([jump]).collect())
+        }
+        Kind::Branch(t) => {
+            let jump = ops::Op::Jump { to: there, kind: JumpKind::Goto };
+            (Class::Simple, vec![ops::Op::When(Condition::Test(test(t), a, b)), jump])
+        }
+        // What nobody keeps is read all the same.
+        Kind::Load { bytes, signed } => {
+            (Class::Load(1), vec![ops::Op::Load { to: to.unwrap_or(TEMP), bytes, signed, at: address, aligned: true }])
+        }
+        Kind::Store { bytes } => (Class::Store(1), vec![ops::Op::Store { from: b, bytes, at: address, aligned: true }]),
+        Kind::MathImm(m) => (class(m), to.map(|to| compute(to, m, a, imm)).into_iter().collect()),
+        Kind::Math(m) => (class(m), to.map(|to| compute(to, m, a, b)).into_iter().collect()),
+        Kind::Csr(c) => (Class::Special, vec![special(c, a)]),
+        Kind::CsrImm(c) => (Class::Special, vec![special(c, Value::Const(u32::from(op.rs1)))]),
+        Kind::Fence => (Class::Barrier, Vec::new()),
+        Kind::Ecall => event(Event::Call),
+        Kind::Ebreak => event(Event::Break),
+        Kind::Mret => event(Event::Return),
+        Kind::Wfi => event(Event::Wait),
+    };
+    Inst::new(op.length, class, ops)
+}
+
+fn test(t: Test) -> ops::Test {
+    match t {
+        Test::Eq => ops::Test::Eq,
+        Test::Ne => ops::Test::Ne,
+        Test::Lt => ops::Test::Lt,
+        Test::Ge => ops::Test::Ge,
+        Test::Ltu => ops::Test::Ltu,
+        Test::Geu => ops::Test::Geu,
+    }
+}
+
+fn class(m: Math) -> Class {
+    match m {
+        Math::Mul => Class::Multiply,
+        Math::Mulh | Math::Mulhsu | Math::Mulhu => Class::MultiplyLong,
+        Math::Div | Math::Divu | Math::Rem | Math::Remu => Class::Divide,
+        _ => Class::Simple,
+    }
+}
+
+fn compute(to: Reg, m: Math, a: Value, b: Value) -> ops::Op {
+    let math = match m {
+        Math::Slt => return ops::Op::Test { to, test: ops::Test::Lt, a, b },
+        Math::Sltu => return ops::Op::Test { to, test: ops::Test::Ltu, a, b },
+        Math::Add => ops::Math::Add,
+        Math::Sub => ops::Math::Sub,
+        Math::Sll => ops::Math::Sll,
+        Math::Xor => ops::Math::Xor,
+        Math::Srl => ops::Math::Srl,
+        Math::Sra => ops::Math::Sra,
+        Math::Or => ops::Math::Or,
+        Math::And => ops::Math::And,
+        Math::Mul => ops::Math::Mul,
+        Math::Mulh => ops::Math::Mulh,
+        Math::Mulhsu => ops::Math::Mulhsu,
+        Math::Mulhu => ops::Math::Mulhu,
+        Math::Div => ops::Math::Div,
+        Math::Divu => ops::Math::Divu,
+        Math::Rem => ops::Math::Rem,
+        Math::Remu => ops::Math::Remu,
+    };
+    ops::Op::Math { to, math, a, b }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -358,6 +502,20 @@ mod tests {
                 assert_ne!(a.bits & b.mask & a.mask, b.bits & a.mask & b.mask, "{a:?} {b:?}");
             }
         }
+    }
+
+    /// Every halfword, and every pattern with all bits set and cleared that it leaves open.
+    #[test]
+    fn what_becomes_of_instructions_keeps_the_rules() {
+        let all = Isa { embedded: false, multiply: true, compressed: true };
+        let long = TABLE.iter().flat_map(|p| [0, !0, 0x5a5a_5a5a, 0xa5a5_a5a5].map(|r| p.bits | r & !p.mask));
+        let mut seen = 0;
+        for word in (0..=0xffff).chain(long) {
+            let Some(inst) = InstructionSet::decode(&all, &word.to_le_bytes(), 0x800_0100, 0) else { continue };
+            inst.check().unwrap_or_else(|why| panic!("{word:#x}: {why}: {inst:?}"));
+            seen += 1;
+        }
+        assert!(seen > 33_000, "{seen}");
     }
 
     #[test]

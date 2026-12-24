@@ -36,8 +36,8 @@ jobs:
       - run: rustup toolchain install 1.89.0 --profile minimal
       - run: cargo +1.89.0 check --workspace --locked
 
-  # Many branches at a time share the machines, so each tests what it can have broken. The
-  # merge train tests everything, and nothing gets into the main line without it.
+  # Many branches at a time share the machines, so each tests what it touched. The merge train
+  # tests everything, and nothing gets into the main line without it.
   parts:
     if: ${{ !startsWith(github.event.head_commit.message, 'WIP') }}
     runs-on: ubuntu-24.04
@@ -54,11 +54,13 @@ jobs:
           BRANCH: ${{ github.event_name == 'pull_request' && 'main' || github.ref_name }}
         run: |
           matrix=$(python3 .github/parts.py "$BRANCH" origin/claude/trusting-ride-beymu0)
-          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=claude/nihilo-campaigns&status=success&head_sha=$GITHUB_SHA"
-          if [ "$(gh api "$runs" --jq .total_count)" -gt 0 ]; then
-            echo "The merge train has tested this very commit."
-            matrix='{"include": []}'
-          fi
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=claude/nihilo-campaigns&status=success"
+          for commit in $(git rev-list --no-walk HEAD HEAD^@); do
+            if git diff --quiet "$commit" HEAD -- . ':!plan' && [ "$(gh api "$runs&head_sha=$commit" --jq .total_count)" -gt 0 ]; then
+              echo "The merge train has tested $commit, and nothing else has changed but the plan."
+              matrix='{"include": []}'
+            fi
+          done
           echo "$matrix"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
@@ -107,6 +109,14 @@ jobs:
           echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
           # For whoever puts them away.
           sudo chown -R "$USER" ~/packages
+      # Large, and only one test asks it.
+      - name: LeRobot, the referee of the bus servo
+        if: ${{ contains(matrix.run, 'nihilo-native') }}
+        run: |
+          python3 -m venv .venv-lerobot
+          .venv-lerobot/bin/pip install --no-cache-dir -r tools/lerobot.txt
+          .venv-lerobot/bin/python -c 'import bam.actuators, lerobot.motors.feetech'
+          echo "NIHILO_LEROBOT=$PWD/.venv-lerobot/bin/python" >> "$GITHUB_ENV"
       # A test whose referee is missing says so and passes, but nobody reads that here.
       - name: No referee is missing
         run: |
@@ -123,4 +133,4 @@ jobs:
         with:
           path: ~/.cargo/registry
           key: cargo-${{ hashFiles('Cargo.lock') }}
-      - run: cargo test --locked --no-fail-fast ${{ matrix.crates }}
+      - run: ${{ matrix.run }}

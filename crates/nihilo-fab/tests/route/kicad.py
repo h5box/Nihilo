@@ -28,6 +28,7 @@ class Board:
             net = pcbnew.NETINFO_ITEM(self.board, f"{i}:{name}")
             self.board.Add(net)
             self.nets.append(net)
+        self.board.SetCopperLayerCount(data["layers"])
         self.rules()
         self.outline()
         for part in data["parts"]:
@@ -58,6 +59,11 @@ class Board:
         default = s.m_NetSettings.m_DefaultNetClass
         default.SetClearance(MM(r["clearance_mm"]))
         default.SetTrackWidth(MM(r["track_mm"]))
+
+    def copper(self, layer):
+        """Layers of copper are counted from the component side downwards."""
+        last = self.data["layers"] - 1
+        return {0: pcbnew.F_Cu, last: pcbnew.B_Cu}.get(layer, pcbnew.F_Cu + layer)
 
     def edge(self, a, b, middle=None):
         s = pcbnew.PCB_SHAPE(self.board)
@@ -140,8 +146,8 @@ class Board:
         pad.SetDrillSize(pcbnew.VECTOR2I(MM(h["drill"]), MM(h["drill"])))
         pad.SetPosition(self.at(h["at"]))
         fp.Add(pad)
-        for layer in LAYERS:
-            self.keepout({"ring": h["ring"], "layer": layer, "tracks": True, "vias": True, "pour": True})
+        for layer in range(self.data["layers"]):
+            self.keepout({"ring": h["ring"], "copper": layer, "tracks": True, "vias": True, "pour": True})
 
     def area(self, ring):
         zone = pcbnew.ZONE(self.board)
@@ -152,7 +158,7 @@ class Board:
 
     def keepout(self, k):
         zone = self.area(k["ring"])
-        zone.SetLayer(LAYERS[k["layer"]])
+        zone.SetLayer(self.copper(k["copper"]) if "copper" in k else LAYERS[k["layer"]])
         zone.SetIsRuleArea(True)
         zone.SetDoNotAllowTracks(k["tracks"])
         zone.SetDoNotAllowVias(k["vias"])
@@ -166,7 +172,7 @@ class Board:
         x.SetStart(self.at(t["from"]))
         x.SetEnd(self.at(t["to"]))
         x.SetWidth(MM(t["width_mm"]))
-        x.SetLayer(LAYERS[t["layer"]])
+        x.SetLayer(self.copper(t["layer"]))
         x.SetNet(self.nets[t["net"]])
         self.board.Add(x)
 
@@ -181,7 +187,7 @@ class Board:
     def pour(self, p):
         w, h = self.data["width"], self.data["height"]
         zone = self.area([(0, 0), (w, 0), (w, h), (0, h)])
-        zone.SetLayer(LAYERS[p["layer"]])
+        zone.SetLayer(self.copper(p["layer"]))
         zone.SetNet(self.nets[p["net"]])
         zone.SetMinThickness(MM(self.data["rules"]["track_mm"]))
         zone.SetLocalClearance(MM(self.data["rules"]["clearance_mm"]))
@@ -195,7 +201,7 @@ class Board:
                 fill.NewHole()
                 for q in ring:
                     fill.Append(self.at(q), -1, fill.HoleCount(fill.OutlineCount() - 1) - 1)
-        zone.SetFilledPolysList(LAYERS[p["layer"]], fill)
+        zone.SetFilledPolysList(self.copper(p["layer"]), fill)
         zone.SetIsFilled(True)
         self.board.Add(zone)
 

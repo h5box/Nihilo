@@ -258,7 +258,8 @@ that out: see on the first boards by how much.
   and the bed of the jig once before you print more.
 - A board that is turned by half may go into the bed of the jig if its outline and its screw
   holes look the same then. The clamp does not go down on it: do not force it.
-- Heat, voltage drop, edges and emissions are steady-state estimates.
+- Heat, voltage drop, edges and emissions are steady-state estimates. Only copper is followed
+  through the worst second of a scenario (`P003`).
   docs/PHYSICS.md says how far each of them can be trusted; where a model is coarse it
   warns too early. Passing P005 is no proof of passing a test laboratory.
 - Heat is judged by the average over a scenario. An alarm that sounds for one second out of
@@ -266,7 +267,23 @@ that out: see on the first boards by how much.
   if its worst second lasted. Write a scenario in which it sounds from start to end; then it
   is an error. Lost volts (`P002`) count in every second. Seconds are counted from the start
   of the scenario, so a load that is on for less than two may be seen in part only.
+- Shunts are judged (`P008`) by the average of their current. One in the phase of a motor has none
+  and is passed over.
+- What a switching power stage loses at its edges is known as a formula for whoever calls
+  `nihilo_physics::losses`; no command prints it. It knows neither the inductance of the
+  board nor how a real driver sags. Recovery of the body diode counts only if somebody states
+  its charge: no package can yet.
 - The compiler does not know the laws for selling a device: safety, radio, waste, batteries.
+
+## Parts that carry load
+
+- A `gear` is a cycloidal one. Its parts are shown to fit and to turn; how much it carries, its
+  backlash under load and its friction are not computed yet. There are no planetary gears and no belts.
+- The volume, mass and inertia of a `solid` are exact. That somebody can make it, and that it
+  holds, is not examined yet.
+- What is bought and sits in a solid is not in its mass. Fits are yours: a hole is as wide as you write it.
+- One radius or bevel for all edges of a feature. No threads, no bends of sheet metal.
+- Mass and inertia count the solid as full. Printed parts are mostly hollow inside.
 
 ## Reading boards back
 
@@ -290,6 +307,12 @@ that out: see on the first boards by how much.
   have two layers and parts on them: every net came back. Of fifty other collections of files
   that people have published, 23 came back as projects that compile, and 27 were refused with
   a reason. Nobody has held those projects against the boards they came from.
+
+## Brushless joints
+
+`firmware/foc` is a library for firmware that nobody has run on a chip or with a motor. It closes its loops
+in tests around a motor that is calculated, with an average bridge. What that leaves out stands at the
+end of the document about the joint in the repository of Nihilo.
 
 ## The page for people
 

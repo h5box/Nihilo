@@ -107,7 +107,7 @@ pub struct Item {
     /// `None` for letters.
     pub part: Option<PartId>,
     pub freedom: Freedom,
-    pub layer: Layer,
+    pub layer: Face,
     pub stances: Vec<Stance>,
     /// Where it stands if that is fixed.
     pub home: Pose,
@@ -152,7 +152,7 @@ pub struct Pair {
     pub mouths: [bool; 2],
     /// The second may stand in the way of a plug to the first, and the other way round.
     pub barred: [bool; 2],
-    /// Layer of the dot beside pin 1 of the first, and of the second.
+    /// Face of the dot beside pin 1 of the first, and of the second.
     pub dots: [Option<usize>; 2],
     /// Letters, and something that would make them unreadable on this layer.
     pub letters: Option<usize>,
@@ -402,7 +402,7 @@ impl<'a> Model<'a> {
 impl Item {
     fn of_part(d: &Design, part: PartId) -> Item {
         let (fp, needs) = (d.footprint(part), place::needs(d, part));
-        let layer = place::layer(d, part);
+        let layer = place::face(d, part);
         let fixed = place::fixed(d, part);
         let freedom = if fixed.is_some() { Freedom::Fixed } else { Freedom::of(d, part) };
         let home = fixed.map_or(Pose { x: 0.0, y: 0.0, turn: 0 }, |p| Pose { x: p.x_mm, y: p.y_mm, turn: 0 });
@@ -440,13 +440,13 @@ impl Item {
 
     /// What stands off the board on this side: the body, or the leads with the room
     /// around their pads.
-    pub fn beside(&self, layer: Layer, turn: usize) -> &[Block] {
+    pub fn beside(&self, layer: Face, turn: usize) -> &[Block] {
         let s = &self.stances[turn];
         if layer == self.layer { &s.body } else { &s.floor[layer.index()] }
     }
 
     /// How high that is.
-    pub fn height(&self, layer: Layer) -> f64 {
+    pub fn height(&self, layer: Face) -> f64 {
         if layer == self.layer { self.body.1 } else { self.leads }
     }
 
@@ -455,7 +455,7 @@ impl Item {
     }
 
     /// Square millimetres that it takes of the board's surface, never too many.
-    pub fn surface(&self, layer: Layer) -> f64 {
+    pub fn surface(&self, layer: Face) -> f64 {
         let floor = &self.stances[0].floor[layer.index()];
         let shared = |a: &Block, b: &Block| {
             let (a, b) = (a.hull(), b.hull());
@@ -469,7 +469,7 @@ impl Item {
 /// A part at the origin of the board, after so many quarter turns.
 fn at_origin(d: &Design, part: PartId, turn: usize) -> Placement {
     let base = place::fixed(d, part).map_or(0.0, |p| p.rot_deg);
-    Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: (base + 90.0 * turn as f64).rem_euclid(360.0), layer: place::layer(d, part) }
+    Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: (base + 90.0 * turn as f64).rem_euclid(360.0), face: place::face(d, part) }
 }
 
 impl Freedom {
@@ -505,7 +505,7 @@ impl Stance {
         let sharp = |area: &RectMm| blocks(at, &Claim { area: *area, corner_mm: 0.0 });
         let claimed = |all: &[Claim]| all.iter().flat_map(|c| blocks(at, c)).collect::<Vec<Block>>();
         let mut floor = [claimed(&needs.own), claimed(&needs.other)];
-        if at.layer == Layer::Bottom {
+        if at.face == Face::Bottom {
             floor.reverse();
         }
         let body: Vec<Block> = needs.body.iter().flat_map(|(plan, ..)| sharp(plan)).collect();
@@ -513,8 +513,8 @@ impl Stance {
         if d.def(at.part).class == PartClass::TestPoint {
             open.extend(CONTACT_ROOM.map(|(half, z)| (Block::new((-half, -half), (half, half), 0.0), z)));
         }
-        let opening = |layer: Layer| {
-            let open = fp.pads.iter().filter(|p| p.kind != PadKind::Via && (layer == at.layer || p.kind != PadKind::Smd));
+        let opening = |layer: Face| {
+            let open = fp.pads.iter().filter(|p| p.kind != PadKind::Via && (layer == at.face || p.kind != PadKind::Smd));
             let margin = d.board.rules.mask_margin_mm;
             let blocks = open.flat_map(|p| {
                 // Around holes without copper the mask stays away a little.
@@ -525,7 +525,7 @@ impl Stance {
             });
             blocks.collect::<Vec<Block>>()
         };
-        let openings = Layer::ALL.map(opening);
+        let openings = Face::ALL.map(opening);
         let hole = |o: &Opening| {
             let ((x, y, _), (w, h)) = (o.at_mm, o.size_mm);
             let is_round = matches!(o.kind, OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound);
@@ -548,8 +548,8 @@ impl Stance {
         let contact = |(p, (out, depth)): (&Pad, &(Point, f64))| Contact { at: at.apply((p.x, p.y)), out: turned(*out), depth: *depth };
         let contacts = fp.pads.iter().zip(&ways).map(contact).collect();
         let mut dark = floor.clone();
-        dark[at.layer.index()].extend(&body);
-        dark[at.layer.index()].extend(&dot);
+        dark[at.face.index()].extend(&body);
+        dark[at.face.index()].extend(&dot);
         let mut s = Stance {
             floor,
             body,
@@ -569,7 +569,7 @@ impl Stance {
         s
     }
 
-    fn of_letters(ink: Vec<Block>, rooms: Vec<Block>, layer: Layer, cost: f64) -> Stance {
+    fn of_letters(ink: Vec<Block>, rooms: Vec<Block>, layer: Face, cost: f64) -> Stance {
         let mut dark = [Vec::new(), Vec::new()];
         dark[layer.index()] = rooms;
         let mut s = Stance { dark, ink, cost, ..Stance::default() };
@@ -588,7 +588,7 @@ impl Stance {
 /// what is soldered by hand.
 fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) -> Vec<Item> {
     let mut out = Vec::new();
-    let mut add = |freedom: Freedom, layer: Layer, home: Pose, stances: Vec<Stance>, asked: bool| {
+    let mut add = |freedom: Freedom, layer: Face, home: Pose, stances: Vec<Stance>, asked: bool| {
         let item = Item {
             part: None,
             freedom,
@@ -612,21 +612,21 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
         (font::width(text) * r.silk_text_mm + r.silk_width_mm, r.silk_text_mm + r.silk_width_mm)
     };
     // Names of pins, by item and side.
-    let mut pins: BTreeMap<(usize, Layer), Vec<PinName>> = BTreeMap::new();
+    let mut pins: BTreeMap<(usize, Face), Vec<PinName>> = BTreeMap::new();
     for t in &d.board.texts {
         match t.place {
             TextPlace::At { x_mm, y_mm, rot_deg } => {
                 let home = Pose { x: x_mm, y: y_mm, turn: 0 };
                 let (w, h) = size(&t.text);
                 let area = RectMm { x0: -w / 2.0, y0: -h / 2.0, x1: w / 2.0, y1: h / 2.0 };
-                let at = Placement { part: 0, x_mm: 0.0, y_mm: 0.0, rot_deg, layer: Layer::Top };
+                let at = Placement { part: 0, x_mm: 0.0, y_mm: 0.0, rot_deg, face: Face::Top };
                 let text = blocks(&at, &Claim { area, corner_mm: 0.0 });
-                add(Freedom::Fixed, Layer::Top, home, vec![Stance::of_letters(text.clone(), text, Layer::Top, 0.0); 4], true);
+                add(Freedom::Fixed, Face::Top, home, vec![Stance::of_letters(text.clone(), text, Face::Top, 0.0); 4], true);
             }
             TextPlace::Near { part, pin } => {
                 let Some(i) = index(part) else { continue };
                 let pads = pin.map_or(Vec::new(), |pin| pads_of(d, part, pin));
-                let layer = pin.map_or(parts[i].layer, |pin| surface::pin_layer(d, PinRef { part, pin }, parts[i].layer));
+                let layer = pin.map_or(parts[i].layer, |pin| surface::pin_face(d, PinRef { part, pin }, parts[i].layer));
                 if pads.is_empty() {
                     add(Freedom::Beside(i), layer, nowhere, name(&parts[i], size(&t.text), layer), true);
                 } else {
@@ -661,7 +661,7 @@ fn letters_at(s: &Spot, size: Size) -> Block {
 
 /// All places for a text at a part: four stances each, for the quarter turns of
 /// the part.
-fn name(item: &Item, size: Size, layer: Layer) -> Vec<Stance> {
+fn name(item: &Item, size: Size, layer: Face) -> Vec<Stance> {
     let spots = [0, 1, 2, 3].map(|turn| spots::around(visible(&item.stances[turn]), size, LETTER_GAP_MM));
     let stance = |k: usize| {
         let s = &spots[k % 4][k / 4];
@@ -679,7 +679,7 @@ struct PinName<'a> {
 }
 
 /// The names of pins stand all on the same side of their part.
-fn names_of_pins(d: &Design, item: &Item, texts: &[PinName], layer: Layer) -> Vec<Stance> {
+fn names_of_pins(d: &Design, item: &Item, texts: &[PinName], layer: Face) -> Vec<Stance> {
     /// They run into each other, or name another pin: worse than any detour.
     const ENTANGLED: f64 = 100.0;
     /// By how much what stands on their other side has to be farther away from
@@ -901,8 +901,8 @@ impl Board {
 
     /// By how much the web is too thin between the openings of an item on `layer` and the one
     /// that a plug has in the wall. That one may reach into floor and lid.
-    pub fn beside_mouth(&self, w: &Way, layer: Layer, s: &Stance, p: &Pose) -> f64 {
-        let reaches = if layer == Layer::Bottom { w.z.0 < -self.thickness } else { w.z.1 > 0.0 };
+    pub fn beside_mouth(&self, w: &Way, layer: Face, s: &Stance, p: &Pose) -> f64 {
+        let reaches = if layer == Face::Bottom { w.z.0 < -self.thickness } else { w.z.1 > 0.0 };
         if !reaches {
             return 0.0;
         }

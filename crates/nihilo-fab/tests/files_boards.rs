@@ -74,9 +74,9 @@ fn assert_attributes(d: &Design, seen: &Value) {
 /// What the copper says about pins and nets, piece by piece.
 fn assert_pins(d: &Design, l: &Layout, seen: &Value) {
     let name = nihilo_fab::file_name(d);
-    for (layer, kind) in [(Layer::Top, "GTL"), (Layer::Bottom, "GBL")] {
+    for (layer, kind) in [(Face::Top, "GTL"), (Face::Bottom, "GBL")] {
         let mut want: Vec<(String, (f64, f64))> = Vec::new();
-        for p in pieces(d, l, layer) {
+        for p in pieces(d, l, Copper(layer as u8)) {
             let net = p.net.map(|n| d.nets[n].name.clone());
             let (what, function, pin, net, at) = match p.origin {
                 Origin::Track(i) => ("Line", json!(["Conductor"]), json!(["-"]), net, l.tracks[i].to),
@@ -114,7 +114,7 @@ fn assert_pins(d: &Design, l: &Layout, seen: &Value) {
         }
         assert!(want.is_empty(), "{kind}: missing {want:?}");
         for region in seen[format!("{name}.{kind}")]["regions"].as_array().unwrap() {
-            let nets: Vec<&str> = l.pours.iter().filter(|p| p.layer == layer).map(|p| d.nets[p.net].name.as_str()).collect();
+            let nets: Vec<&str> = l.pours.iter().filter(|p| p.layer == Copper(layer as u8)).map(|p| d.nets[p.net].name.as_str()).collect();
             match region[0].as_bool().unwrap() {
                 true => assert!(region[1] == "Conductor" && nets.contains(&region[2].as_str().unwrap()), "{region}"),
                 false => assert_eq!(region[2], "-", "a hole in the copper belongs to no net"),
@@ -198,7 +198,7 @@ fn odd_boards() -> Vec<(&'static str, Design, Layout)> {
     let part = lonely.part_by_path("j").unwrap();
     lonely.parts[part].pins.fill(None);
     lonely.nets.clear();
-    let at = Placement { part, x_mm: 10.0, y_mm: 9.5, rot_deg: 90.0, layer: Layer::Top };
+    let at = Placement { part, x_mm: 10.0, y_mm: 9.5, rot_deg: 90.0, face: Face::Top };
     out.push(("lonely", lonely, Layout { placements: vec![at], ..Layout::default() }));
     // Names that would break the format if they were written as they are.
     let (mut named, l) = lantern_board().clone();
@@ -313,7 +313,7 @@ fn circuit_read_back() {
     let pads: Vec<_> = l.placement(mcu).unwrap().pads(d.footprint(mcu)).filter_map(|(p, at, _)| Some((d.pad_net(mcu, p)?, at))).collect();
     let (a, b) = pads.windows(2).map(|w| (w[0], w[1])).find(|(a, b)| a.0 != b.0).unwrap();
     let mut shorted = l.clone();
-    shorted.tracks.push(Track { net: a.0, layer: Layer::Top, width_mm: 0.2, from: a.1, to: b.1 });
+    shorted.tracks.push(Track { net: a.0, layer: Copper(0), width_mm: 0.2, from: a.1, to: b.1 });
     let seen = read_back("circuit-shorted", d, &shorted).unwrap();
     let of = |net: NetId| circuit(d).into_iter().find(|p| p[0][2] == d.nets[net].name).unwrap();
     let mut both = [of(a.0), of(b.0)].concat();
