@@ -130,6 +130,7 @@ jobs:
           sudo chown -R "$USER" ~/packages
           arm-none-eabi-gcc --version
           sudo tools/st-library.sh
+          sudo tools/krc-firmware.sh
       # A test whose referee is missing says so and passes, but nobody reads that here.
       - name: No referee is missing
         run: |
