@@ -592,6 +592,7 @@ function measured(path) {
   const seen = `seen_${keyOf(text)}`;
   if (has(seen)) return say(seen);
   if (/^at \S+$/.test(text)) return say("seen_at", { at: piece(path, 1) });
+  if (/^only at \S+$/.test(text)) return say("seen_only_at", { at: piece(path, 2) });
   if (/^\S+ pixels$/.test(text)) return say("seen_pixels", { n: piece(path, 0) });
   if (/^\S+ pixels at \S+$/.test(text)) return say("seen_pixels_at", { n: piece(path, 0), at: piece(path, 3) });
   const colors = () => [text.split(" ")[0].split("..").map(patch), piece(path, 0)];
@@ -613,12 +614,13 @@ function promiseText(p, path) {
   const w = p.what;
   if (!w) return raw(`${path}.text`);
   const ofColor = w.kind.startsWith("color"), endsWithBy = w.by != null && ["lit", "color"].includes(w.kind);
+  const between = (w.kind === "received" && w.from > 0) || (w.kind === "not_received" && (w.from > 0 || w.to < run().seconds));
   const parts = {
     part: w.part != null && partName(w.part), net: w.net != null && netName(w.net), text: w.text != null && quote(`${path}.what.text`),
     by: w.by != null && num(`${path}.what.by`, "seconds"), from: w.from != null && num(`${path}.what.from`, "seconds"), to: w.to != null && num(`${path}.what.to`, "seconds"),
     range: w.range && el("span", null, ofColor ? colorsWithin(`${path}.what.range`) : within(`${path}.what.range`, { volts: "volts", amps: "amps", frequency: "hertz" }[w.kind] ?? "count")),
   };
-  return say(`promise_${w.kind}${endsWithBy ? "_by" : ""}`, parts);
+  return say(`promise_${w.kind}${endsWithBy ? "_by" : between ? "_between" : ""}`, parts);
 }
 
 function energyCard() {

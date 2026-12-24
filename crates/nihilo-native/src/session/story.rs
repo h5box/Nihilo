@@ -54,7 +54,7 @@ impl Known {
             Action::Set { part, stimulus, value, over } => step(SET, self.stimulus(*part, stimulus, *value)?, *value, *over),
             Action::Pulse { part, stimulus, value, hold } => step(PULSE, self.stimulus(*part, stimulus, *value)?, *value, *hold),
             Action::Ambient { celsius, over } => step(AMBIENT, 0, self.celsius(*celsius)?, *over),
-            Action::Send { part, bytes } => Ok(Step { act: SEND, index: self.terminal(*part)?, value: 0.0, span: 0, bytes }),
+            Action::Send { part, bytes } => Ok(Step { act: SEND, index: self.reader(*part)?, value: 0.0, span: 0, bytes }),
         }
     }
 
@@ -122,9 +122,9 @@ impl Known {
             let w = Check { kind, index, from, to, low: 0.0, high: 0.0, text: "" };
             if from < to { Ok(w) } else { Err(wrong(format!("the window of `{}` is empty", e.text))) }
         };
-        let text = |kind, part, text: &'a str, by| {
-            let index = self.terminal(part)?;
-            let c = Check { kind, index, from: 0, to: by, low: 0.0, high: 0.0, text };
+        let text = |kind, part, text: &'a str, from, to| {
+            let index = self.console(part)?;
+            let c = Check { kind, index, from: time(from)?, to: time(to)?, low: 0.0, high: 0.0, text };
             if text.is_empty() { Err(wrong("an empty text is always there")) } else { Ok(c) }
         };
         // At the end, or from the start until some moment.
@@ -134,8 +134,8 @@ impl Known {
         };
         let codes = |r: &Colors| (r.min.code().into(), r.max.code().into());
         match &e.check {
-            Expectation::Received { part, text: t, by } => text(RECEIVED, *part, t, time(*by)?),
-            Expectation::NotReceived { part, text: t } => text(NEVER_RECEIVED, *part, t, time(duration)?),
+            Expectation::Received { part, text: t, from, by } => text(RECEIVED, *part, t, *from, *by),
+            Expectation::NotReceived { part, text: t, from, to } => text(NEVER_RECEIVED, *part, t, *from, *to),
             Expectation::Volts { net, from, to, .. } => window(VOLTS, self.net(*net)?, *from, *to),
             Expectation::Amps { part, from, to, .. } => window(AMPS, self.part(*part)?, *from, *to),
             Expectation::Frequency { net, from, to, .. } | Expectation::Pulses { net, from, to, .. } => {
@@ -189,7 +189,8 @@ pub struct Outcome {
     from: u64,
     /// When it was decided.
     at: u64,
-    /// What was seen: volts; coulombs; rises and falls; pixels; colours.
+    /// What was seen: volts; coulombs; rises and falls; pixels; colours; when a text came
+    /// too early.
     a: f64,
     b: f64,
 }
@@ -222,7 +223,9 @@ impl Outcome {
                 if !passed {
                     at = (now >= limit).then_some(*by);
                 }
-                (passed, if decided { when } else { "not received".into() })
+                let early = || format!("only at {}", moment((self.a - origin as f64) * 1e-12));
+                let measured = if self.a > 0.0 { early() } else { "not received".into() };
+                (passed, if decided { when } else { measured })
             }
             Expectation::NotReceived { .. } => (!decided, if decided { when } else { "not received".into() }),
             // It tells when the first right picture was seen, or the first wrong one of a window.

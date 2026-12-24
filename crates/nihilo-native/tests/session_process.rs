@@ -464,8 +464,8 @@ fn wrong_requests() {
     begin(&expect(Expectation::Pulses { net: 0, range: any, from: 0.0, to: 1.0 }), plain(), "1 s is not within the scenario");
     begin(&expect(Expectation::Amps { part: parts, range: any, from: 0.0, to: 1e-3 }), plain(), "there is no part");
     begin(&expect(Expectation::Lit { part: part("chip"), range: any, by: None }), plain(), "`chip` is no display");
-    begin(&expect(Expectation::Received { part: part("sign"), text: "x".into(), by: 0.0 }), plain(), "`sign` is no terminal");
-    begin(&expect(Expectation::NotReceived { part: part("term"), text: String::new() }), plain(), "an empty text");
+    begin(&expect(Expectation::Received { part: part("sign"), text: "x".into(), from: 0.0, by: 0.0 }), plain(), "`sign` is no terminal");
+    begin(&expect(Expectation::NotReceived { part: part("term"), text: String::new(), from: 0.0, to: 0.0 }), plain(), "an empty text");
     let mut absent = sc.clone();
     expect(Expectation::Volts { net: nets, range: any, from: 0.0, to: 1e-3 })(&mut absent);
     let origin = sc.expects[0].origin.clone();

@@ -49,9 +49,12 @@ fn from_a_text_to_a_report() {
     let expected = [("expect term \"abcd\" by 40ms", 24, true, "at 35.084ms"), ("expect volts VDD 4.9V..5.1V from 1ms", 25, true, "5V")];
     assert_eq!(checks, expected);
     let n = &r.nodes[0];
-    assert_eq!((r.nodes.len(), &n.consoles), (1, &[("term".to_string(), "abcd".to_string())].into()));
+    // The model of the chip could say something as well.
+    let said = [("chip".to_string(), String::new()), ("term".to_string(), "abcd".to_string())];
+    assert_eq!((r.nodes.len(), &n.consoles), (1, &said.into()));
     // The end of the line has not come yet.
-    assert_eq!(n.lines, [("term".to_string(), vec![r.checks[0].at.unwrap()])].into());
+    let ends = [("chip".to_string(), vec![]), ("term".to_string(), vec![r.checks[0].at.unwrap()])];
+    assert_eq!(n.lines, ends.into());
     assert!(n.log.is_empty() && n.frames.is_empty() && n.waves.is_empty());
     assert_eq!((n.parts.len(), n.nets.len()), (d.parts.len(), d.nets.len()));
     let f = n.firmware.unwrap();

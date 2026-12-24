@@ -50,7 +50,7 @@ plain count, except that resistances may drop the unit: `Res(10k)`. A range is
 ```
 use passive
 use mcu/ch32v003, sensor/sht40, display/oled-096
-use led/indicator
+use led/indicator, led/ws2812b
 use sounder/mlt8530
 use switch/ts1187a
 use connector/header
@@ -96,6 +96,11 @@ device Sentinel {
     oled.VCC -- V3V3
     oled.GND -- GND
     mcu.i2c(bus) -- oled.i2c                        // the same function once more
+
+    rgb: Ws2812b
+    rgb.VDD -- usb.vbus
+    rgb.VSS -- GND
+    mcu.pwm(colors) -- rgb.DIN
     V3V3 -- c1: Cap(100nF) -- GND
 }
 ```
@@ -221,17 +226,32 @@ scenario too-hot for 4s {
     at 3s ambient 60C over 1s
 
     expect volts V3V3 3.2V..3.4V from 20ms             // `from` and `to` are optional
-    expect current mcu ..10mA from 1s to 2s            // average over the window
+    expect current mcu ..10mA from 1s to 2s
     expect frequency buzz 2.6kHz..2.8kHz from 1.8s to 2s
     expect pulses led 3..5                             // or exactly: `pulses led 4`
-    expect lit oled 200.. by 3s                        // pixels, at some moment until then
-    expect lit oled 0 from 0s to 90ms                  // all the time; at the end without times
-    expect color d3 "#ff8000" from 1s to 2s            // of a light such as `led/ws2812b`
-    expect color d3 "#200000".."#ff1010" by 2s         // red, green, blue: each in between
+    expect lit oled 200.. by 3s                        // at some moment until then
+    expect lit oled 0 to 90ms                          // all the time until then
+    expect color rgb "#ff8000" by 1s
     expect term "ALARM" by 2s
+    expect term "ALARM" from 1s to 2s                  // not before
     expect term never "ERR"
 }
 ```
+
+| expected | what is measured |
+|---|---|
+| `volts NET 3V..4V` | the voltage against ground does not leave the range for a picosecond of the window |
+| `current PART ..10mA` | average over the window of what the part draws from its supply, or of what flows through one with two ends |
+| `frequency NET 1kHz..2kHz` | half the number of edges in the window, divided by its length |
+| `pulses NET 3..5` | rising edges in the window. An input on the net tells high from low |
+| `lit PART 200..` | pixels that are not black, looked at every 10 ms. A light such as `led/ws2812b` has one |
+| `color PART "#200000".."#ff1010"` | the colour of every pixel, likewise; red, green and blue are each between the two |
+| `PART "text"` | what the model of a terminal shows with `nh_console`. The end of the text comes in the window; it may begin in an earlier line, as in `"ready\r\nT=2"` |
+| `PART never "text"` | it does not come in the window |
+
+The window is `from 1s to 2s`; without `from` it begins with the scenario and without `to` it
+ends with it. `by 2s` is for what has to happen once until then. `lit` and `color` without
+any time mean the end of the scenario.
 
 Nets are named by net name, function label (`led`, `bus.sda`) or pin
 (`mcu.PD4`).

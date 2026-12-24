@@ -62,10 +62,10 @@ pub struct Expect {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Expectation {
-    /// The terminal received this text no later than `by`.
-    Received { part: PartId, text: String, by: f64 },
-    /// The terminal never received this text.
-    NotReceived { part: PartId, text: String },
+    /// The end of this text arrived at the terminal between `from` and `by`.
+    Received { part: PartId, text: String, from: f64, by: f64 },
+    /// It did not during the window.
+    NotReceived { part: PartId, text: String, from: f64, to: f64 },
     /// The net stays inside the range during the window.
     Volts { net: NetId, range: Range, from: f64, to: f64 },
     /// Average current of a part during the window, as in
@@ -113,8 +113,9 @@ impl Expectation {
 
     pub fn window_mut(&mut self) -> Option<(&mut f64, &mut f64)> {
         match self {
-            Expectation::Received { .. } | Expectation::NotReceived { .. } | Expectation::Lit { .. } | Expectation::Color { .. } => None,
-            Expectation::Volts { from, to, .. }
+            Expectation::Received { .. } | Expectation::Lit { .. } | Expectation::Color { .. } => None,
+            Expectation::NotReceived { from, to, .. }
+            | Expectation::Volts { from, to, .. }
             | Expectation::Amps { from, to, .. }
             | Expectation::Frequency { from, to, .. }
             | Expectation::Pulses { from, to, .. }

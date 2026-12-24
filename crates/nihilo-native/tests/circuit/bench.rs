@@ -142,8 +142,16 @@ impl Bench {
     }
     pub fn modelled(&mut self, path: &str, class: PartClass, supply: Option<&str>, on: f64, off: f64, pins: &[Pin]) -> PartId {
         let supply = supply.map(|s| pins.iter().position(|(p, _)| p.name == s).unwrap());
-        let behavior =
-            Behavior { kind: BehaviorKind::Device, file: "none.c".into(), symbol: "none".into(), supply, supply_on: on, supply_off: off };
+        let behavior = Behavior {
+            kind: BehaviorKind::Device,
+            file: "none.c".into(),
+            symbol: "none".into(),
+            shows_text: false,
+            takes_text: false,
+            supply,
+            supply_on: on,
+            supply_off: off,
+        };
         self.add(path, class, pins, Some(behavior), Vec::new())
     }
 

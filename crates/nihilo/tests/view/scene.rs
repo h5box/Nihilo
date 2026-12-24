@@ -347,6 +347,7 @@ pub fn run(d: &Design, sc: &Scenario) -> SimReport {
     let checks = |e: &Expect| {
         let passed = !e.text.contains("FAIL");
         let (measured, at) = match &e.check {
+            Expectation::Received { by, .. } if !passed => (format!("only at {:.2}s", by * 0.1), Some(*by)),
             Expectation::Received { by, .. } => (format!("at {:.2}s", by * 0.6), Some(by * 0.6)),
             Expectation::NotReceived { .. } => ("not received".to_string(), None),
             Expectation::Volts { range, to, .. } => {

@@ -5,8 +5,8 @@ use super::bench::{Bench, Reading};
 use super::draft::{Candidate, value};
 use super::station::{self, GAZE, NOTICED};
 use super::story::{self, Line, Stage};
-use super::text;
 use super::words::{self, Sign, Words};
+use super::{text, wires};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -62,11 +62,12 @@ struct Question {
 
 impl<'a, 'n> Player<'a, 'n> {
     pub fn new(d: &'a Design, b: Bench<'a>, all: Vec<Candidate>, listens: bool, notes: &'n mut Vec<Diag>) -> Player<'a, 'n> {
-        Player { d, b, all, listens, never: story::forbidden(d), notes, now: BTreeMap::new() }
+        Player { d, b, all, listens, never: story::forbidden(d, wires::terminal(d)), notes, now: BTreeMap::new() }
     }
 
     fn stories(&self) -> Vec<Vec<Stage>> {
-        self.d.scenarios.iter().filter(|s| s.nodes == 1).map(|s| story::stages(self.d, s)).collect()
+        let terminal = wires::terminal(self.d);
+        self.d.scenarios.iter().filter(|s| s.nodes == 1).map(|s| story::stages(self.d, terminal, s)).collect()
     }
 
     /// Parts of these classes, in their order.

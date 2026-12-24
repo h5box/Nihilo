@@ -330,6 +330,10 @@ pub struct Behavior {
     pub file: String,
     /// The `const nh_model` symbol the file defines.
     pub symbol: String,
+    /// The model shows text to the outside world, as a terminal does.
+    pub shows_text: bool,
+    /// It can be sent text.
+    pub takes_text: bool,
     /// Supply pin that powers the model.
     pub supply: Option<usize>,
     /// Model starts above `on` volts and stops below `off` volts.

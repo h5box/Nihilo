@@ -58,14 +58,21 @@ fn feeds(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Vec<Feed> {
     feeds
 }
 
-/// The terminal that the scenarios listen to most.
-fn terminal(d: &Design) -> Option<PartId> {
-    let heard = |part: PartId| {
-        let checks = d.scenarios.iter().flat_map(|s| &s.expects);
-        checks.filter(|e| matches!(&e.check, Expectation::Received { part: p, .. } if *p == part)).count()
-    };
-    let terminals = (0..d.parts.len()).filter(|p| d.def(*p).package == "world/terminal" && heard(*p) > 0);
-    terminals.max_by_key(|p| (heard(*p), std::cmp::Reverse(*p)))
+/// How many texts the scenarios expect from a terminal, and how many they send to it.
+fn talk(d: &Design, terminal: PartId) -> (usize, usize) {
+    let checks = d.scenarios.iter().flat_map(|s| &s.expects);
+    let steps = d.scenarios.iter().flat_map(|s| &s.steps);
+    (
+        checks.filter(|e| matches!(&e.check, Expectation::Received { part, .. } if *part == terminal)).count(),
+        steps.filter(|s| matches!(&s.action, Action::Send { part, .. } if *part == terminal)).count(),
+    )
+}
+
+/// The terminal that the scenarios listen to most, or at least talk to: the station
+/// stands in for it.
+pub fn terminal(d: &Design) -> Option<PartId> {
+    let terminals = (0..d.parts.len()).filter(|p| d.def(*p).package == "world/terminal" && talk(d, *p) != (0, 0));
+    terminals.max_by_key(|p| (talk(d, *p), std::cmp::Reverse(*p)))
 }
 
 /// Where the board sends and, if it does, listens: at the terminal, and at the pins of
@@ -82,7 +89,8 @@ fn lines(d: &Design, terminal: PartId) -> Vec<(NetId, Option<NetId>)> {
 
 /// The lines that the jig listens on and talks on.
 fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<SerialPort> {
-    let Some(part) = terminal(d) else {
+    let part = terminal(d);
+    if part.is_none_or(|p| talk(d, p).0 == 0) {
         let (text, help) = if d.firmware.sources.is_empty() {
             ("there is no firmware: the test knows the board by voltages, currents and what a person sees", "")
         } else {
@@ -93,8 +101,8 @@ fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<SerialPor
         };
         let note = Diag::note("Q003", text);
         notes.push(if help.is_empty() { note } else { note.help(help) });
-        return None;
-    };
+    }
+    let part = part?;
     let reached = |net: &NetId| nets.contains(net);
     let lines = lines(d, part);
     let whole = lines.iter().find(|(tx, rx)| reached(tx) && rx.iter().all(reached));
@@ -174,6 +182,29 @@ mod tests {
         let mut notes = Vec::new();
         let serial = wires(&d, &l, None, &mut notes).serial;
         (d, serial, notes)
+    }
+
+    /// Of all terminals of the harness the one that the scenarios have most to do with.
+    #[test]
+    fn who_is_heard_is_the_terminal() {
+        let of = |scenario: &str| {
+            let mut p = Project::detached();
+            let source = format!(
+                "use world/terminal\nuse passive\ndevice X {{\n net V 3.3V\n net GND ground\n net A\n net B\n A -- r: Res(1k) -- GND\n \
+                 B -- s: Res(1k) -- V\n harness {{ log: Terminal; term: Terminal; log.GND -- GND; term.GND -- GND; A -- log.RX; A -- term.RX; \
+                 B -- log.TX }}\n}}\nscenario s for 1s {{\n{scenario}\n}}\n"
+            );
+            p.overlay.insert(p.manifest.device.hardware.clone(), source);
+            let c = compile(&p);
+            let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+            terminal(&d).map(|part| d.parts[part].path.clone())
+        };
+        assert_eq!(of("expect volts A ..1V"), None);
+        assert_eq!(of("expect term \"a\""), Some("term".into()));
+        assert_eq!(of("expect log \"a\"\nexpect term \"b\""), Some("log".into()));
+        // A device that only takes commands can be told something on the jig as well.
+        assert_eq!(of("at 1ms send term \"on\""), Some("term".into()));
+        assert_eq!(of("at 1ms send log \"on\"\nat 2ms send log \"off\"\nexpect term \"a\""), Some("term".into()));
     }
 
     #[test]

@@ -304,8 +304,10 @@ fn letter(k: u64) -> f64 {
 fn texts() {
     let (d, image) = stage("idle");
     let term = part(&d, "term");
-    let received = |text: &str, by| Expectation::Received { part: term, text: text.into(), by };
-    let never = |text: &str| Expectation::NotReceived { part: term, text: text.into() };
+    let received = |text: &str, by| Expectation::Received { part: term, text: text.into(), from: 0.0, by };
+    let between = |text: &str, from, by| Expectation::Received { part: term, text: text.into(), from, by };
+    let never = |text: &str| Expectation::NotReceived { part: term, text: text.into(), from: 0.0, to: 0.1 };
+    let absent = |text: &str, from, to| Expectation::NotReceived { part: term, text: text.into(), from, to };
     let (ell, hello) = (30.0 * MS + letter(3), 30.0 * MS + letter(4));
     let r = judge(
         &d,
@@ -320,6 +322,15 @@ fn texts() {
             (never("hello!"), (true, "not received", None)),
             (never("ll"), (false, "at 30.343ms", Some(ell))),
             (never("ello"), (false, "at 30.43ms", Some(hello))),
+            // From the picosecond in which its last letter is there to the same one.
+            (between("hello", hello, 0.1), (true, "at 30.43ms", Some(hello))),
+            (between("hello", hello + PS, 0.1), (false, "only at 30.43ms", Some(0.1))),
+            (between("l", ell, 0.1), (true, "at 30.343ms", Some(ell))),
+            (between("hello!", 50.0 * MS, 0.1), (false, "not received", Some(0.1))),
+            (absent("hello", 0.0, hello - PS), (true, "not received", None)),
+            (absent("hello", 0.0, hello), (false, "at 30.43ms", Some(hello))),
+            (absent("hello", hello, 0.1), (false, "at 30.43ms", Some(hello))),
+            (absent("hello", hello + PS, 0.1), (true, "not received", None)),
         ],
     );
     assert_eq!(r.nodes[0].consoles["term"], "hello");
@@ -357,9 +368,9 @@ fn before_the_end() {
             (all(0.0, 0.0, 0.0, 50.0 * MS), (true, "0 pixels", None)),
             (all(1.0, 9.0, 5.0 * MS, 50.0 * MS), (false, "0 pixels at 5ms", Some(5.0 * MS))),
             (all(0.0, 0.0, 30.0 * MS, 50.0 * MS), (false, "not reached", None)),
-            (Expectation::Received { part: term, text: "hello".into(), by: 0.1 }, (false, "not received", None)),
-            (Expectation::Received { part: term, text: "hello".into(), by: 5.0 * MS }, (false, "not received", Some(5.0 * MS))),
-            (Expectation::NotReceived { part: term, text: "hello".into() }, (true, "not received", None)),
+            (Expectation::Received { part: term, text: "hello".into(), from: 0.0, by: 0.1 }, (false, "not received", None)),
+            (Expectation::Received { part: term, text: "hello".into(), from: 0.0, by: 5.0 * MS }, (false, "not received", Some(5.0 * MS))),
+            (Expectation::NotReceived { part: term, text: "hello".into(), from: 0.0, to: 0.1 }, (true, "not received", None)),
         ],
     );
 }
@@ -370,7 +381,7 @@ fn a_scenario_begins_anew() {
     let term = part(&d, "term");
     let mut s = fake::start(&image, &d, fake::scenario(&d, "stage"));
     let mut sc = fake::scenario(&d, "stage").clone();
-    let check = Expectation::NotReceived { part: term, text: "x".into() };
+    let check = Expectation::NotReceived { part: term, text: "x".into(), from: 0.0, to: 0.1 };
     sc.expects = vec![Expect { node: None, check, text: "no x".into(), origin: None }];
     // Before the scenario, in it, and in the one after it.
     s.send(None, term, b"x").unwrap();

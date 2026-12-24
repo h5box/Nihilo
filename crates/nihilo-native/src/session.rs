@@ -113,8 +113,9 @@ struct Known {
     design: Design,
     numbers: Numbers,
     nodes: usize,
-    /// Parts that show and take text, and parts that show pictures.
+    /// Parts that show text, parts that take text, and parts that show pictures.
     consoles: Vec<bool>,
+    readers: Vec<bool>,
     displays: Vec<bool>,
 }
 
@@ -160,8 +161,12 @@ impl Known {
         if has[part] { Ok(part) } else { Err(wrong(format!("`{path}` is no {what}")).about(path)) }
     }
 
-    fn terminal(&self, part: PartId) -> Result<PartId, Diag> {
+    fn console(&self, part: PartId) -> Result<PartId, Diag> {
         self.talks(part, &self.consoles, "terminal")
+    }
+
+    fn reader(&self, part: PartId) -> Result<PartId, Diag> {
+        self.talks(part, &self.readers, "terminal that takes text")
     }
 
     fn display(&self, part: PartId) -> Result<PartId, Diag> {
@@ -231,9 +236,17 @@ impl Session {
             return Err(wrong("the image was built from another design"));
         }
         let talent = |bit: u8| talents.iter().map(|t| t & bit != 0).collect();
-        let known = Known { numbers: Numbers::of(d), design: d.clone(), nodes: o.nodes, consoles: talent(1), displays: talent(2) };
+        let shows_text = |part| d.def(part).behavior.as_ref().is_some_and(|b| b.shows_text);
+        let known = Known {
+            numbers: Numbers::of(d),
+            design: d.clone(),
+            nodes: o.nodes,
+            consoles: (0..d.parts.len()).map(shows_text).collect(),
+            readers: talent(1),
+            displays: talent(2),
+        };
         if let Some(part) = o.chain {
-            known.terminal(part)?;
+            known.console(part).and_then(|part| known.reader(part))?;
         }
         let image = image.hash.clone();
         let mut s = Session { link, known, image, fidelity: o.fidelity, chain: o.chain, now: 0, story: None, spent: Duration::ZERO };

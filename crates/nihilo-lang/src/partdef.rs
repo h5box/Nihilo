@@ -257,7 +257,7 @@ pub fn part_template(name: &Word, block: &[Stmt], pkg: &Package, version: &str, 
                 if pkg.text(file).is_none() {
                     return Err(missing_file(file, arg, pkg));
                 }
-                def.behavior = Some(behavior(n, file, def)?);
+                def.behavior = Some(behavior(n, file, pkg, def)?);
             }
             "mcu" => mcu = Some(mcu_info(n, pkg, diags)),
             "footprint" => {
@@ -938,9 +938,45 @@ fn element(n: &Syntax, def: &PartDef) -> Result<ElementTemplate, Diag> {
     Ok(ElementTemplate { name, kind, nodes, params, span: n.head.span.clone() })
 }
 
-fn behavior(n: &Syntax, file: &str, def: &PartDef) -> Result<Behavior, Diag> {
-    let mut b =
-        Behavior { kind: BehaviorKind::Device, file: file.into(), symbol: String::new(), supply: None, supply_on: 0.0, supply_off: 0.0 };
+/// A model and what it includes of its own package.
+fn model_text(pkg: &Package, file: &str) -> String {
+    let (mut files, mut text) = (vec![file.to_string()], String::new());
+    let mut at = 0;
+    while let Some(file) = files.get(at).cloned() {
+        at += 1;
+        let more = pkg.text(&file).unwrap_or_default();
+        for line in more.lines() {
+            let name = line.trim_start().strip_prefix("#include").and_then(|l| l.split('"').nth(1));
+            if let Some(name) = name.filter(|n| pkg.files.contains_key(*n) && !files.iter().any(|f| f == n)) {
+                files.push(name.to_string());
+            }
+        }
+        text += more;
+    }
+    text
+}
+
+/// Whether this name stands in a program, not only as a part of longer ones.
+fn names(text: &str, name: &str) -> bool {
+    let is_part = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    text.match_indices(name).any(|(i, _)| {
+        let (before, after) = (text[..i].chars().next_back(), text[i + name.len()..].chars().next());
+        !after.is_some_and(is_part) && (name.starts_with('.') || !before.is_some_and(is_part))
+    })
+}
+
+fn behavior(n: &Syntax, file: &str, pkg: &Package, def: &PartDef) -> Result<Behavior, Diag> {
+    let text = model_text(pkg, file);
+    let mut b = Behavior {
+        kind: BehaviorKind::Device,
+        file: file.into(),
+        symbol: String::new(),
+        shows_text: names(&text, "nh_console"),
+        takes_text: names(&text, ".console"),
+        supply: None,
+        supply_on: 0.0,
+        supply_off: 0.0,
+    };
     for s in n.block.iter().flatten() {
         let StmtKind::Node(m) = &s.kind else { return Err(Diag::error("E020", "unexpected statement").at(&s.span)) };
         let mut a = Args::new(m);

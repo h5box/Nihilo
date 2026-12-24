@@ -27,7 +27,15 @@ pub fn find_net(d: &Design, arg: &Arg) -> Result<NetId, Diag> {
         _ => None,
     }
     .ok_or_else(|| wrong(arg, "a net"))?;
+    let open_pin = || {
+        let (part, pin) = name.rsplit_once('.')?;
+        d.def(d.part_by_path(part)?).pin(pin)
+    };
     d.net_called(&name).ok_or_else(|| {
+        if open_pin().is_some() {
+            let e = Diag::error("E040", format!("`{name}` is wired to nothing, so there is no net to look at")).at(&arg.span);
+            return e.help(format!("give it one: `net X` and `X -- {name}`"));
+        }
         let e = Diag::error("E040", format!("there is no net `{name}`")).at(&arg.span);
         match closest(&name, d.nets.iter().map(|n| n.name.as_str())) {
             Some(c) => e.help(format!("did you mean `{c}`?")),
@@ -78,9 +86,8 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                 if a.eat("chain") {
                     let arg = a.next("a terminal")?;
                     let part = find_part(d, arg)?;
-                    if !d.def(part).is_virtual() || !talks(d, part) {
-                        return Err(wrong(arg, "a terminal from a `harness` block"));
-                    }
+                    shows_text(d, part, arg)?;
+                    takes_text(d, part, arg)?;
                     s.chain = Some(part);
                 }
                 a.done()?;
@@ -180,9 +187,7 @@ fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
         "send" => {
             let arg = a.next("a terminal")?;
             let part = find_part(d, arg)?;
-            if !d.def(part).is_virtual() || !talks(d, part) {
-                return Err(wrong(arg, "a terminal from a `harness` block"));
-            }
+            takes_text(d, part, arg)?;
             Action::Send { part, bytes: a.string("the text to send")?.as_bytes().to_vec() }
         }
         "ambient" => {
@@ -249,9 +254,36 @@ fn shining(a: &mut Args, d: &Design) -> Result<PartId, Diag> {
     }
 }
 
-/// Has a serial port and somebody behind it, who sends and receives text.
-fn talks(d: &Design, part: PartId) -> bool {
-    d.def(part).behavior.is_some() && d.def(part).ports.iter().any(|p| p.interface == Interface::Uart)
+const TERMINAL: &str = "a terminal from a `harness` block";
+
+/// The behaviour of a part that is there in the simulation only, for whoever looks at
+/// the device or talks to it.
+fn outside(d: &Design, part: PartId) -> Option<&Behavior> {
+    d.def(part).behavior.as_ref().filter(|_| d.def(part).is_virtual())
+}
+
+fn shows_text(d: &Design, part: PartId, arg: &Arg) -> Result<(), Diag> {
+    match outside(d, part) {
+        Some(b) if b.shows_text => Ok(()),
+        Some(b) => {
+            let (path, file) = (&d.parts[part].path, &b.file);
+            Err(wrong(arg, TERMINAL).help(format!("`{path}` shows no text: its model in {file} never calls `nh_console`")))
+        }
+        None => {
+            Err(wrong(arg, TERMINAL).help("besides text, `volts`, `current`, `frequency`, `pulses`, `lit` and `color` can be expected"))
+        }
+    }
+}
+
+fn takes_text(d: &Design, part: PartId, arg: &Arg) -> Result<(), Diag> {
+    match outside(d, part) {
+        Some(b) if b.takes_text => Ok(()),
+        Some(b) => {
+            let (path, file) = (&d.parts[part].path, &b.file);
+            Err(wrong(arg, TERMINAL).help(format!("`{path}` takes no text: its model in {file} has no `.console`")))
+        }
+        None => Err(wrong(arg, TERMINAL)),
+    }
 }
 
 fn setting(a: &mut Args, def: &StimulusDef) -> Result<f64, Diag> {
@@ -381,20 +413,20 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
         // expect term "T=25" by 1s
         _ => {
             let part = find_part(d, first)?;
-            if !d.def(part).is_virtual() || !talks(d, part) {
-                return Err(wrong(first, "a terminal from a `harness` block")
-                    .help("besides text, `volts`, `current`, `frequency`, `pulses`, `lit` and `color` can be expected"));
-            }
+            shows_text(d, part, first)?;
             let never = a.eat("never");
             let text = a.string("a text")?.to_string();
             if text.is_empty() {
                 return Err(Diag::error("E070", "an empty text has always arrived").at(&first.span));
             }
             if never {
-                Expectation::NotReceived { part, text }
+                let (from, to) = window(&mut a)?;
+                Expectation::NotReceived { part, text, from, to }
+            } else if a.eat("by") {
+                Expectation::Received { part, text, from: 0.0, by: moment(&mut a, duration)? }
             } else {
-                let by = if a.eat("by") { moment(&mut a, duration)? } else { duration };
-                Expectation::Received { part, text, by }
+                let (from, by) = window(&mut a)?;
+                Expectation::Received { part, text, from, by }
             }
         }
     };

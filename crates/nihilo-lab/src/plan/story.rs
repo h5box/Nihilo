@@ -22,9 +22,10 @@ pub struct Stage {
     pub lights: Vec<(PartId, (f64, f64))>,
 }
 
-/// The part of a scenario that a person at a jig can repeat. The first stage is
-/// the start of the device, in which nobody does anything.
-pub fn stages(d: &Design, sc: &Scenario) -> Vec<Stage> {
+/// The part of a scenario that a person at a jig can repeat, where the station stands in
+/// for this terminal. The first stage is the start of the device, in which nobody does
+/// anything.
+pub fn stages(d: &Design, terminal: Option<PartId>, sc: &Scenario) -> Vec<Stage> {
     let mut stages = vec![Stage::default()];
     let mut starts = vec![0.0];
     let mut end = sc.duration;
@@ -35,7 +36,7 @@ pub fn stages(d: &Design, sc: &Scenario) -> Vec<Stage> {
         if step.at == 0.0 && of_the_world(d, &step.action) {
             continue;
         }
-        let Some(mut stage) = stage(d, &step.action) else {
+        let Some(mut stage) = stage(d, terminal, &step.action) else {
             end = step.at;
             break;
         };
@@ -58,7 +59,9 @@ pub fn stages(d: &Design, sc: &Scenario) -> Vec<Stage> {
             continue;
         }
         match &e.check {
-            Expectation::Received { text, .. } => stages[i].texts.push((text.clone(), to - starts[i])),
+            Expectation::Received { part, text, .. } if Some(*part) == terminal => {
+                stages[i].texts.push((text.clone(), to - starts[i]));
+            }
             Expectation::Frequency { .. } => stages[i].sees.push(moved(&e.check, starts[i])),
             Expectation::Amps { part, .. }
             | Expectation::Lit { part, .. }
@@ -93,8 +96,11 @@ fn of_the_world(d: &Design, action: &Action) -> bool {
     }
 }
 
-fn stage(d: &Design, action: &Action) -> Option<Stage> {
-    if let Action::Send { bytes, .. } = action {
+fn stage(d: &Design, terminal: Option<PartId>, action: &Action) -> Option<Stage> {
+    if let Action::Send { part, bytes } = action {
+        if Some(*part) != terminal {
+            return None;
+        }
         let sends = String::from_utf8(bytes.clone()).ok()?.trim_end().to_string();
         return Some(Stage { sends: Some(sends), ..Stage::default() });
     }
@@ -104,7 +110,7 @@ fn stage(d: &Design, action: &Action) -> Option<Stage> {
 
 fn window(e: &Expectation, end: f64) -> (f64, f64) {
     match e {
-        Expectation::Received { by, .. } => (*by, *by),
+        Expectation::Received { from, by, .. } => (if *from > 0.0 { *from } else { *by }, *by),
         Expectation::Lit { by, .. } | Expectation::Color { by, .. } => (by.unwrap_or(end), by.unwrap_or(end)),
         _ => e.window().unwrap_or((0.0, end)),
     }
@@ -116,19 +122,23 @@ fn moved(e: &Expectation, start: f64) -> Expectation {
     if let Some((from, to)) = e.window_mut() {
         (*from, *to) = (*from - start, *to - start);
     }
-    if let Expectation::Received { by, .. } | Expectation::Lit { by: Some(by), .. } = &mut e {
+    if let Expectation::Lit { by: Some(by), .. } = &mut e {
         *by -= start;
     }
     e
 }
 
-/// Texts that the source forbids in every scenario that mentions them.
-pub fn forbidden(d: &Design) -> Vec<String> {
+/// Texts that must not come from this terminal in any scenario that mentions them.
+pub fn forbidden(d: &Design, terminal: Option<PartId>) -> Vec<String> {
     let texts = |wanted: bool| {
-        let all = d.scenarios.iter().flat_map(|s| &s.expects);
-        all.filter_map(move |e| match &e.check {
-            Expectation::Received { text, .. } if wanted => Some(text.clone()),
-            Expectation::NotReceived { text, .. } if !wanted => Some(text.clone()),
+        let all = d.scenarios.iter().flat_map(|s| s.expects.iter().map(|e| (e, s.duration)));
+        all.filter_map(move |(e, end)| match &e.check {
+            Expectation::Received { part, text, .. } if wanted && Some(*part) == terminal => Some(text.clone()),
+            // At some other time it may be right.
+            Expectation::NotReceived { part, text, from, to } => {
+                let whole = *from == 0.0 && *to >= end;
+                (wanted != whole && Some(*part) == terminal).then(|| text.clone())
+            }
             _ => None,
         })
     };
@@ -194,6 +204,31 @@ mod tests {
         assert_eq!(Line::of("ALARM").pattern(|_| true), "ALARM");
     }
 
+    /// The station hears one terminal and knows nothing of what others are told.
+    #[test]
+    fn only_the_texts_of_the_station() {
+        let mut p = nihilo_lang::Project::detached();
+        let source = "use world/terminal\nuse passive\ndevice X {\n net V 3.3V\n net GND ground\n net A\n net B\n A -- r: Res(1k) -- GND\n \
+             B -- s: Res(1k) -- V\n harness { log: Terminal; term: Terminal; log.GND -- GND; term.GND -- GND; B -- log.RX; A -- term.RX }\n}\n\
+             scenario one for 9s {\n at 1s send term \"go\"\n at 5s send log \"stop\"\n at 6s send term \"more\"\n \
+             expect term \"ready\" by 0.5s\n expect log \"boot\" by 0.5s\n expect term \"going\" from 1.5s to 3s\n \
+             expect term \"done\" from 0.5s to 3s\n expect term \"more\" by 7s\n \
+             expect term never \"ERR\"\n expect term never \"early\" from 0s to 2s\n expect log never \"lost\"\n}\n\
+             scenario two for 1s {\n expect term never \"early\"\n expect term never \"ready!\"\n}\n";
+        p.overlay.insert(p.manifest.device.hardware.clone(), source.into());
+        let compiled = nihilo_lang::compile(&p);
+        let d = compiled.design.unwrap_or_else(|| panic!("{}", compiled.diags.render(&compiled.sources)));
+        let [log, term] = ["log", "term"].map(|path| d.part_by_path(path));
+        let texts = |terminal| stages(&d, terminal, &d.scenarios[0]).into_iter().map(|s| (s.sends, s.texts)).collect::<Vec<_>>();
+        // What spans two stages belongs to none, and after a word to the other nobody
+        // can go on.
+        let go = (Some("go".to_string()), vec![("going".to_string(), 2.0)]);
+        assert_eq!(texts(term), [(None, vec![("ready".to_string(), 0.5)]), go]);
+        assert_eq!(texts(log), [(None, vec![("boot".to_string(), 0.5)])]);
+        // `early` is right after two seconds.
+        assert_eq!((forbidden(&d, term), forbidden(&d, log)), (vec!["ERR".to_string(), "ready!".to_string()], vec!["lost".to_string()]));
+    }
+
     /// What a scenario of 9 s expects of such a part, with two touches of a button.
     fn touched(package: &str, part: &str, expects: &[&str]) -> (PartId, Vec<Stage>) {
         let mut p = nihilo_lang::Project::detached();
@@ -206,7 +241,7 @@ mod tests {
         p.overlay.insert(p.manifest.device.hardware.clone(), source);
         let compiled = nihilo_lang::compile(&p);
         let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
-        (d.part_by_path("it").unwrap(), stages(&d, &d.scenarios[0]))
+        (d.part_by_path("it").unwrap(), stages(&d, None, &d.scenarios[0]))
     }
 
     #[test]

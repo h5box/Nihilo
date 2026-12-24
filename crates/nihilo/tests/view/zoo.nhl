@@ -115,6 +115,9 @@ scenario 重启 for 1.5s {
     at 0.5s pulse host.volts 0V for 200ms
     at 0.9s press 按钮 for 80ms
     expect 电脑 "ready" by 0.4s
+    expect 电脑 "ready" from 0.2s to 0.9s
+    expect 电脑 "FAIL" from 0.9s
+    expect 电脑 never "bye" to 0.5s
     expect current mcu ..10mA from 1s
     expect lit 屏幕 200..
     expect lit 屏幕 100.. by 1s

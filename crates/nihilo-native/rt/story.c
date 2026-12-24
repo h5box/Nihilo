@@ -358,12 +358,16 @@ void nh_check_close(nh_device *d) {
 
 void nh_check_text(nh_device *d, int part) {
     const nh_tape *said = nh_console_at(d, part), *texts = nh_tape_at(d, NH_TEXTS);
+    nh_time now = nh_time_of(d);
     for (size_t i = 0; i < check_count(d); i++) {
         nh_check *k = check_at(d, i);
-        if (!is_text(k) || k->index != part || k->state == NH_DECIDED || said->length < k->length) {
+        if (!is_text(k) || k->index != part || k->state == NH_DECIDED || said->length < k->length ||
+            memcmp(said->bytes + said->length - k->length, texts->bytes + k->text, k->length)) {
             continue;
         }
-        if (!memcmp(said->bytes + said->length - k->length, texts->bytes + k->text, k->length)) {
+        if (now < k->from) {
+            k->a = (double)now;
+        } else if (k->kind == NH_RECEIVED || now <= k->to) {
             decide(d, k);
         }
     }

@@ -14,6 +14,16 @@ part Terminal {
     port uart UART { tx RX; rx TX }
     behavior "terminal.c" { symbol terminal }
 }
+part Eye {
+    class harness
+    pin 1 D input vih 2V vil 0.8V
+    behavior "eye.c" { symbol eye }
+}
+part Lid {
+    class harness
+    pin 1 D input vih 2V vil 0.8V
+    behavior "lid.c" { symbol lid }
+}
 part Socket {
     class harness
     pin 1 TX output

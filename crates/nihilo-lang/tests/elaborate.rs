@@ -552,7 +552,7 @@ fn a_byte_order_mark_is_no_character() {
 fn scenarios_stay_within_their_limits() {
     let source = |line: &str| {
         let wires = format!(
-            "{MCU} e: Probe\ne.VDD -- V3\ne.VSS -- GND\nmcu.i2c(bus) -- e.i2c\nmcu.out(led) -- r: Res(1k) -- GND\nharness {{ term: Terminal; plug: Socket }}"
+            "{MCU} e: Probe\ne.VDD -- V3\ne.VSS -- GND\nmcu.i2c(bus) -- e.i2c\nmcu.out(led) -- r: Res(1k) -- GND\nharness {{ term: Terminal; plug: Socket; eye: Eye; lid: Lid }}"
         );
         format!("{}scenario s for 2s {{\n{line}\n}}\n", device(&wires))
     };
@@ -568,11 +568,71 @@ fn scenarios_stay_within_their_limits() {
         ("at 1s send plug \"x\"", "E021"),
         ("expect plug \"x\"", "E021"),
         ("nodes 2 chain plug", "E021"),
+        ("nodes 2 chain eye", "E021"),
+        ("expect term \"x\" from 1s to 1s", "E070"),
+        ("expect term never \"x\" from 2s", "E070"),
+        ("expect term \"x\" by 1s to 2s", "E021"),
         // Every terminal has received nothing.
         ("expect term \"\" by 1s", "E070"),
         ("expect term never \"\"", "E070"),
     ] {
         error(&source(line), code);
+    }
+}
+
+/// What the model of a part does with text decides, not its wires.
+#[test]
+fn who_shows_text_and_who_takes_it() {
+    let source = |line: &str| {
+        let parts = "harness { term: Terminal; plug: Socket; eye: Eye; lid: Lid }";
+        format!("{}scenario s for 2s {{\n{line}\n}}\n", device(parts))
+    };
+    let help = |line: &str| {
+        let c = run(&source(line));
+        let e = c.diags.0.iter().find(|d| d.code == "E021").unwrap_or_else(|| panic!("{line}: {:?}", c.diags.0));
+        format!("{}; {}", e.message, e.help.as_deref().unwrap_or(""))
+    };
+    for fine in ["expect term \"x\"", "at 1s send term \"x\"", "nodes 2 chain term", "expect eye \"x\"", "expect eye never \"x\""] {
+        design(&source(fine));
+    }
+    let wanted = "expected a terminal from a `harness` block, found";
+    assert_eq!(help("at 1s send eye \"x\""), format!("{wanted} `eye`; `eye` takes no text: its model in eye.c has no `.console`"));
+    assert_eq!(help("nodes 2 chain eye"), format!("{wanted} `eye`; `eye` takes no text: its model in eye.c has no `.console`"));
+    assert_eq!(help("expect lid \"x\""), format!("{wanted} `lid`; `lid` shows no text: its model in lid.c never calls `nh_console`"));
+    assert!(help("expect plug \"x\"").starts_with(&format!("{wanted} `plug`; besides text")), "{}", help("expect plug \"x\""));
+}
+
+#[test]
+fn a_pin_without_a_net_has_no_voltage() {
+    let parts = "harness { lid: Lid; eye: Eye; eye.D -- V3 }";
+    let source = |net: &str| format!("{}scenario s for 2s {{\nexpect volts {net} 1V..\n}}\n", device(parts));
+    design(&source("eye.D"));
+    let open = "`lid.D` is wired to nothing, so there is no net to look at; give it one: `net X` and `X -- lid.D`";
+    assert_eq!(error(&source("lid.D"), "E040"), open);
+    assert!(error(&source("lid.E"), "E040").starts_with("there is no net `lid.E`; "));
+}
+
+#[test]
+fn windows_of_texts() {
+    let term = "harness { term: Terminal }";
+    let check = |line: &str| {
+        let d = design(&format!("{}scenario s for 2s {{\nexpect term {line}\n}}\n", device(term)));
+        match &d.scenarios[0].expects[0].check {
+            Expectation::Received { text, from, by, .. } => (text.clone(), true, *from, *by),
+            Expectation::NotReceived { text, from, to, .. } => (text.clone(), false, *from, *to),
+            other => panic!("{other:?}"),
+        }
+    };
+    for (line, wanted) in [
+        ("\"x\"", (true, 0.0, 2.0)),
+        ("\"x\" by 1s", (true, 0.0, 1.0)),
+        ("\"x\" from 1s", (true, 1.0, 2.0)),
+        ("\"x\" from 500ms to 1s", (true, 0.5, 1.0)),
+        ("never \"x\"", (false, 0.0, 2.0)),
+        ("never \"x\" to 1s", (false, 0.0, 1.0)),
+        ("never \"x\" from 1s to 1.5s", (false, 1.0, 1.5)),
+    ] {
+        assert_eq!(check(line), ("x".to_string(), wanted.0, wanted.1, wanted.2), "{line}");
     }
 }
 

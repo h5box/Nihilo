@@ -127,7 +127,8 @@ typedef struct nh_check {
     nh_time from, to; /* window; for pixels the next look and the last */
     nh_time at;       /* when it was decided */
     double low, high; /* numbers of lit pixels that will do, or colours as 0xrrggbb */
-    double a, b;      /* seen: volts; coulombs; rises and falls; pixels; colours */
+    double a, b;      /* seen: volts; coulombs; rises and falls; pixels; colours; in a the
+                         last time that a text came before its window */
 } nh_check;
 
 static inline bool nh_of_colors(const nh_check *k) {
