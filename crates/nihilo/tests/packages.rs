@@ -382,6 +382,53 @@ fn limits_do_not_contradict_each_other() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+/// The land that takes the heat of a case with a tab or a pad below it: larger than three of the
+/// others together, and mostly under the body.
+fn heat_land(def: &PartDef) -> Option<&str> {
+    let fp = def.footprints.first()?;
+    let ((w, d, _), (x, y, _)) = (def.body.size_mm, def.body.offset_mm);
+    let shared =
+        |at: f64, size: f64, of: f64, body: f64| ((at + size / 2.0).min(of + body / 2.0) - (at - size / 2.0).max(of - body / 2.0)).max(0.0);
+    let mut lands: Vec<_> = fp.pads.iter().filter(|p| p.drill.is_none() && !p.num.is_empty()).map(|p| (p.w * p.h, p)).collect();
+    lands.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let [(area, largest), (next, _), ..] = lands[..] else { return None };
+    let under = shared(largest.x, largest.w, x, w) * shared(largest.y, largest.h, y, d);
+    (area > 3.0 * next && under > 0.5 * area).then_some(&largest.num)
+}
+
+/// Older than the law below. Nothing is added to this list; whoever writes the number of a
+/// package takes it out.
+const WITHOUT_TAB: &str = include_str!("packages/tabs.txt");
+
+/// Without the resistance from the chip to its tab the heat is taken to leave as badly as from a
+/// case that has none, and good boards are told that they get too warm.
+#[test]
+fn a_tab_says_how_well_it_takes_the_heat() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        let all = info.parts.iter().flat_map(|p| if p.variants.is_empty() { std::slice::from_ref(&p.def) } else { &p.variants[..] });
+        let mut lacks: Vec<String> = all
+            .filter(|d| d.ratings.theta_ja.is_some() && d.ratings.theta_jb.is_none())
+            .filter_map(|d| {
+                Some(format!(
+                    "{path}: {} has a large pad {} and no `theta-jb`: junction to case (bottom), or to the tab",
+                    d.name,
+                    heat_land(d)?
+                ))
+            })
+            .collect();
+        lacks.dedup();
+        match (WITHOUT_TAB.lines().any(|l| l == path), lacks.is_empty()) {
+            (true, true) => wrong.push(format!("{path}: it says how its tab takes the heat, take it out of tabs.txt")),
+            (true, false) => {}
+            (false, _) => wrong.append(&mut lacks),
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// A case is counted counter-clockwise when it is seen from above. A footprint that was drawn
 /// from the view below runs the other way, and every pad but two carries the wrong net.
 #[test]

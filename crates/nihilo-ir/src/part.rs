@@ -202,6 +202,10 @@ pub struct PinDef {
     /// What the pin's protection may carry for good; 5 mA where nothing is said.
     pub clamp_max_amps: Option<f64>,
     pub farads: Option<f64>,
+    /// Of a supply pin: the most that the part takes there while it works, amperes. `max_amps` is
+    /// what the pin survives.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub draws_amps: Option<f64>,
     /// Must be connected for the part to work even though nothing drives it.
     pub required: bool,
 }
@@ -455,6 +459,9 @@ pub enum Need {
         /// Series resistance with which the part is stable, ohms.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         esr: Option<Range>,
+        /// What stands across it, where the voltages of its nets do not tell: volts.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        volts: Option<f64>,
     },
     /// Resistor from `pin` to its supply.
     PullUp {
@@ -509,6 +516,9 @@ pub struct Ratings {
     pub esd_hbm_volts: Option<f64>,
     /// Contact discharge after IEC 61000-4-2, for parts made to take it.
     pub esd_contact_volts: Option<f64>,
+    /// The highest voltage at which a surge clamp does nothing. What it clamps goes far above.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub standoff_volts: Option<f64>,
 }
 
 /// A knob the outside world turns while the device runs: a finger on a button,

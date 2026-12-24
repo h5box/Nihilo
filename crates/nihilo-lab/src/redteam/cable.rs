@@ -145,6 +145,7 @@ fn ends(leads: usize) -> Vec<PinDef> {
         max_amps: None,
         leakage_amps: None,
         clamp_max_amps: None,
+        draws_amps: None,
         farads: None,
         required: false,
     };

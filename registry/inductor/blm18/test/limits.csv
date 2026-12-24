@@ -1,0 +1,9 @@
+# Murata JENF243A-0003AC-01. Read by somebody who had not seen the package.
+part,what,pin,low,high,page
+BLM18PG121SN1D,amps,,,2A,1
+# 125 C in the document, but with 1 A only: the package keeps to the 85 C at which the full current holds.
+BLM18PG121SN1D,ambient,,-55C,-,4
+BLM18PG121SN1D,volts,,-,-,-
+BLM18KG601SN1D,amps,,,1.3A,1
+BLM18KG601SN1D,ambient,,-55C,-,4
+BLM18KG601SN1D,volts,,-,-,-

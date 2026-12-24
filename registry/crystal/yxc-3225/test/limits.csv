@@ -24,3 +24,9 @@ X322525MOB4SI,volts,,,,-
 X322525MOB4SI,theta-ja,,,,-
 X322525MOB4SI,ambient,,-40C,85C,1
 X322525MOB4SI,esd-hbm,,,,-
+X322540MPB4SI,amps,,,,-
+X322540MPB4SI,peak-amps,,,,-
+X322540MPB4SI,volts,,,,-
+X322540MPB4SI,theta-ja,,,,-
+X322540MPB4SI,ambient,,-40C,85C,1
+X322540MPB4SI,esd-hbm,,,,-

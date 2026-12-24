@@ -741,6 +741,7 @@ for good in `rating { amps 500mA }`.
 | `vih 0.7`, `vih 1.4V`, `vih 0.22 0.956V` | guaranteed-high level: share of the supply, fixed, or both added; `vil` alike |
 | `drive 40ohm`, `pull 45k` | output and internal pull resistance |
 | `max 20mA`, `leakage 1uA`, `capacitance 5pF` | current it may deliver, what flows into it, what it adds to its net |
+| `draws 12mA` | of a `power-in` pin: the most that the part takes there while it works, without what its outputs deliver; `max` there is what the pin survives |
 | `clamp-max 4mA` | what its clamp diodes bear for good; 5 mA where nothing is said |
 | `required` | must be wired even though nothing drives it |
 
@@ -817,7 +818,7 @@ part Res {
 voltage current power frequency time length temperature ratio baud number text`.
 `Res(1k)` and `Res(value: 1k)` are the same. The catalog is a CSV file whose
 columns are parameters, by their names, plus any of `mpn maker lcsc supplier usd basic footprint
-lifecycle datasheet as_of cpl`. Of the rows that match, those still recommended by the maker come
+lifecycle datasheet as_of cpl`, the last as `90deg`, `90deg seen` or `90deg alike`. Of the rows that match, those still recommended by the maker come
 first, then those stocked on the assembly line (`basic` is 1), then the cheapest.
 `at-least` parameters accept larger values. Further columns are for the definition, `model` and `behavior`;
 one that nothing uses is a mistake. Lines
@@ -956,13 +957,14 @@ within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`,
 `tie TEST GND` (on the net of the other pin, straight or through a resistor). A capacitor between two pins, for a
 charge pump or a driver of the upper transistor, is `decoupling CP to CN 100nF`. Behind the value stand
 `at-most 10uF`, for all capacitors between the two ends together, and `esr 5mohm..200mohm`,
-the series resistance with which the part does not swing. A crystal says
+the series resistance with which the part does not swing. `volts 16V` is the rating that the datasheet asks for: without it
+the capacitor that is added bears twice what its nets have, and those of a charge pump tell too much. A crystal says
 `load X1 X2 12pF`: the capacitance between its ends with which it swings at its frequency.
 
 **`rating`** holds what the part survives: `watts volts amps peak-amps`, `theta-ja 180C/W`,
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
 theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `esd-hbm 2kV` (a charged person touches a pin of
-the bare part) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).
+the bare part) `standoff 5V` (of a surge clamp: the highest voltage at which it does nothing) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).
 
 **`source`** says where to buy it. `lifecycle` is `active`, `not-recommended` or `obsolete`.
 What the assembly line does with it: `basic` stands on the line already, `standard-only`

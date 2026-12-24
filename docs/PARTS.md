@@ -56,7 +56,10 @@ separated by commas; without it every package has its turn. The test
   the errors and warnings named in the first line have to be found, no more and no less;
 - compares `pins.csv` with the package: pads, names and kinds. A part needs one if it has
   more than two pads, or two that are not alike, as a diode has;
-- compares `limits.csv` with the package, number by number, if there is one;
+- compares `limits.csv` with the package, number by number, if there is one. Different numbers are a
+  mistake, and so is a number that only one of the two has. The packages in
+  `crates/nihilo/tests/packages/open.txt` are older than that second rule: nothing is added to the
+  list, and whoever fills the gaps of a package takes it out;
 - refuses pads that run clockwise seen from above, a mark of pin 1 that lies beside another pad, and
   limits that contradict each other, such as a dissipation that the thermal resistance does not allow;
 - refuses a part without maker, number, price, day or datasheet, numbers that nobody can order, and

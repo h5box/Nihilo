@@ -13,12 +13,12 @@ part Led {
     // exponential follows the green one only with an odd ideality factor.
     model { diode d A K is is n n rs rs }
     rating { watts watts; amps 20mA; peak-amps 60mA; volts 5V; ambient -40C..85C }
-    source { cpl 0deg seen }
+    // Page 2 of all three sheets, "Soldering PAD Suggested": 0.7 mm long with 0.7 mm between them, and drawn as wide.
     footprint "LED-0603" {
-        pad 1 roundrect 0.875mm x 0.95mm at -0.7875mm 0mm
-        pad 2 roundrect 0.875mm x 0.95mm at 0.7875mm 0mm
-        pin1 -1.6mm 0mm
+        pad 1 rect 0.7mm x 0.7mm at -0.7mm 0mm
+        pad 2 rect 0.7mm x 0.7mm at 0.7mm 0mm
+        pin1 -1.35mm 0mm
     }
-    body 1.6mm x 0.8mm x 0.7mm color "#e8f4d8"
-    opening light 2mm x 2mm at 0mm 0mm 0.7mm
+    body 1.6mm x 0.8mm x 0.6mm color "#e8f4d8"
+    opening light 2mm x 2mm at 0mm 0mm 0.6mm
 }
