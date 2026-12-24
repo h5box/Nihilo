@@ -2588,3 +2588,37 @@ fn a_switch_with_a_limit_charges_on_a_line() {
         }
     }
 }
+
+/// A gate that lost its driver keeps its charge: what a datasheet says of its leakage is the most,
+/// and a hundredth is usual. With nothing but the 1 Tohm to ground its voltage falls as that of any
+/// capacitor. A cell of a chip on the same net leaks as before.
+#[test]
+fn a_gate_without_a_driver_keeps_its_charge() {
+    let (volts, farads, leaks) = (5.0, 0.9e-9, 1e-7);
+    for cell in [false, true] {
+        let mut b = Bench::new();
+        b.supply("V", volts).source("s", "V", volts, 0.1);
+        b.element("sw", Switch, &["V", "G"], &[("ron", 1.0), ("roff", 1e15), ("closed", 1.0)]);
+        b.resistor("r", "V", "D", 1e3);
+        let gate = PinDef { leakage_amps: Some(leaks), farads: Some(0.0), ..pin("G", PinKind::Input) };
+        let pins = [(gate, Some("G")), (pin("D", PinKind::Passive), Some("D")), (pin("S", PinKind::Passive), Some("GND"))];
+        let model = [("vto", 1.0), ("kp", 1.0), ("rds", 0.01), ("cgs", farads), ("cgd", 0.0)];
+        b.assembly("q", PartClass::Transistor, &pins, &[(Nmos, &["D", "G", "S"], &model)]);
+        if cell {
+            let input = PinDef { leakage_amps: Some(leaks), farads: Some(0.0), ..io("IN", PinKind::Input) };
+            let supply = [(pin("VDD", PinKind::PowerIn), Some("V")), (pin("VSS", PinKind::Ground), Some("GND"))];
+            b.chip("u", Some("VDD"), 2.0, 1.5, &supply.into_iter().chain([(input, Some("G"))]).collect::<Vec<_>>());
+        }
+        let d = Device::of(&b);
+        let g = d.net("G");
+        for fidelity in BOTH {
+            let mut s = Script::default();
+            s.at(1e-3, at_once(d.param("sw.e.closed"), 0.0));
+            let text = s.text() + &format!("{} volts {g}\n{0} end\n", ps(1e-3 + 20e-3));
+            let run = d.try_run(&text, &[fidelity]).unwrap();
+            let siemens = 1e-12 + if cell { leaks / volts } else { 0.0 };
+            let want = volts * f64::exp(-20e-3 * siemens / farads);
+            near(&format!("{fidelity}, cell {cell}"), run.volts()[0].1[0], want, 0.02);
+        }
+    }
+}

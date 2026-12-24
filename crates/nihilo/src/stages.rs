@@ -6,6 +6,7 @@ use crate::solids::{self, Made};
 use crate::{Context, Outcome};
 use nihilo_fab::{LayoutOptions, Shown};
 use nihilo_ir::*;
+use nihilo_lab::faults::{self, FaultsOptions, FaultsReport};
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lab::{RedteamOptions, Watch, coverage, play, redteam_kept, test_plan};
 use nihilo_lang::{Project, closest};
@@ -178,6 +179,20 @@ pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> 
     let whose: Vec<_> = r.attacks.iter().map(|a| kept::whose(d, &a.findings)).collect();
     store.put(&name, &(&r, whose));
     Ok(r)
+}
+
+/// What broken parts do to the device: all that `nihilo faults` has found out before, or else what comes of
+/// each at its first moment. None when the device promises nothing for that.
+pub fn broken(s: &Sound, w: &mut Watch) -> Result<Option<FaultsReport>, Diags> {
+    let (store, d) = (Kept::new(&s.project, "faults"), &s.design);
+    if d.safety.is_none() {
+        return Ok(None);
+    }
+    if let Some(r) = faults::known(&s.project, d, &FaultsOptions::default(), &store)? {
+        return Ok(Some(r));
+    }
+    let first = FaultsOptions { rounds: 1, ..FaultsOptions::default() };
+    faults::faults(&s.project, d, &first, &store, w).map(Some)
 }
 
 /// Currents by the state of the whole source: what flows is up to the firmware as well.

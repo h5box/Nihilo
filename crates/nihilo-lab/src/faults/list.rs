@@ -8,9 +8,10 @@ use std::collections::{BTreeMap, BTreeSet};
 pub const TOUCH_OHMS: f64 = 0.05;
 /// Solder and splinters of metal bridge so much bare board between two pads, mm.
 const REACH_MM: f64 = 1.4;
-/// A torn resistor has so many times its value, and at least so much, ohm.
+/// A torn resistor has so many times its value, and at least so much, ohm: a gate behind it keeps its
+/// charge for many minutes, as behind a joint that is broken. Through 1 Gohm it would be empty after two seconds.
 const TORN: f64 = 1e3;
-const TORN_OHMS: f64 = 1e9;
+const TORN_OHMS: f64 = 1e12;
 /// Regulators whose output is off by a tenth. An estimate.
 const DRIFT: f64 = 0.1;
 /// The share of its range by which a sensor is wrong that no story moves.

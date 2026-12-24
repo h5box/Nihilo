@@ -3,7 +3,7 @@
 use super::plan::{Guard, Load, MeterKind, Plan, STATES, TieKind, WatchKind, compares, has_cell};
 use super::solver::{body, card_size};
 use crate::number::values;
-use nihilo_ir::{ElementKind, NetKind, PinKind, Threshold};
+use nihilo_ir::{Element, ElementKind, NetKind, Node, Part, PinKind, Threshold};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -377,7 +377,7 @@ impl Tables<'_, '_> {
                 place(x.low),
                 if p.drives(i) { siemens(q.drive_ohms, DRIVE_OHMS) } else { 0.0 },
                 if q.kind.is_digital() { siemens(q.pull_ohms, PULL_OHMS) } else { 0.0 },
-                if q.kind.is_digital() { q.leakage_amps.unwrap_or(0.0) / x.volts } else { 0.0 },
+                if q.kind.is_digital() && !controls(&p.design.parts[x.r.part], x.r.pin) { q.leakage_amps.unwrap_or(0.0) / x.volts } else { 0.0 },
                 x.farads,
                 x.guard != Guard::None,
                 x.guard == Guard::Supply,
@@ -670,4 +670,13 @@ fn quoted(s: &str) -> String {
 /// Text that cannot end a comment.
 fn comment(s: &str) -> String {
     s.replace("*/", "* /")
+}
+
+/// Whether a pin is nothing but the gate of a transistor. What the datasheet of one says of its
+/// leakage is the most that leaves the factory, some hundred times what is usual, and with it a gate
+/// whose driver is gone would look as if it emptied itself within a blink. It keeps its charge.
+fn controls(part: &Part, pin: usize) -> bool {
+    let at = |e: &Element, n: usize| e.nodes.get(n) == Some(&Node::Pin(pin));
+    let mut gates = part.elements.iter().filter(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos));
+    gates.any(|e| at(e, 1) && !at(e, 0) && !at(e, 2))
 }

@@ -2,10 +2,11 @@
 
 use crate::known::{Known, printed, take};
 use crate::package::{DIR, Package, Source, changed, source_state};
-use crate::stages::{Sound, attacked, covered, planned, sound};
+use crate::stages::{Sound, attacked, broken, covered, planned, sound};
 use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
+use nihilo_lab::faults::FaultsReport;
 use nihilo_lab::{FIRST, RedteamOptions, Watch, sheet};
 use nihilo_lang::Found;
 use nihilo_mech::{Enclosure, Solid, jig};
@@ -52,6 +53,7 @@ pub struct Results {
     pub physics: PhysicsReport,
     pub cost: CostReport,
     pub attacks: RedteamReport,
+    pub faults: Option<FaultsReport>,
     pub plan: TestPlan,
     pub coverage: Coverage,
     pub jig: Vec<Solid>,
@@ -70,6 +72,7 @@ impl Results {
             physics: k.physics?,
             cost: k.cost?,
             attacks: k.attacks?,
+            faults: k.faults,
             plan: k.plan?,
             coverage: k.coverage?,
             jig: k.jig,
@@ -184,6 +187,8 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     let attacks = take(attacked(s, k.image.as_ref()?, &RedteamOptions::default(), w), &mut k.found)?;
     k.found.extend(redteam::findings(&attacks));
     k.attacks = Some(attacks);
+    k.faults = take(broken(s, w), &mut k.found)?;
+    k.found.extend(k.faults.as_ref().map_or_else(Diags::default, |r| r.diags.clone()));
     // The test belongs to a circuit that is going to change now.
     if k.found.has_errors() {
         return None;
@@ -372,6 +377,9 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         ("coverage", "which assembly mistakes the test finds", json!(r.coverage)),
     ] {
         p.add(&format!("report/{name}.json"), what, serde_json::to_vec_pretty(&value).unwrap_or_default());
+    }
+    if let Some(f) = &r.faults {
+        p.add("report/faults.md", "what every single broken part does", f.page().into_bytes());
     }
     p.add("report/report.md", "all results in words", report::full(&r.laid, r, &s.remarks(found)).into_bytes());
     for (name, png) in pictures(d, l, false) {

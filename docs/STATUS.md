@@ -634,11 +634,27 @@ or a motor has been played yet.
 
 ## When a part breaks
 
-`nihilo faults` names every single fault of a device and which of them make the same circuit. It does not
-play them yet, and nothing judges the promises of a `safety` block: they are read, checked and kept. In the list are no shorts between
-tracks of different parts, which only a layout knows, no two faults at once, and of a chip or a module only
-what happens at its pins. That a resistor halves or doubles and that a regulator is off by a tenth are
-assumptions. A machine cannot say `safety` yet.
+`nihilo faults` breaks every part of a device once in a running simulation and judges by the `safety` block what becomes of
+it and whether anybody was told. What it does not do:
+
+- In the list are no shorts between tracks of different parts, which only a layout knows, and of a chip or a module
+  only what happens at its pins. That a resistor halves or doubles and that a regulator is off by a tenth
+  are assumptions.
+- A part breaks at eight moments at most (a controller that stands still at up to four more); `faults.md` lists them. What is dangerous only at another moment is not found.
+- A clock of a controller that runs too slow or too fast is in the list, but not played (H010); neither are scenarios with several devices.
+- What a broken part overloads breaks next, three parts in a row and 16 runs at most, each beginning at the moment at which the
+  first was put in. An overloaded pin breaks alone and not the rest of its chip.
+- Second faults are looked for only in parts one or two signals away, 16 for each fault of which nobody is told,
+  and at two moments that differ in what is switched on. The next start is one after which everything had lost its charge; what a chip has written into its memory before is
+  not there. Two faults at the same moment are not assumed.
+- Whether somebody is told is judged by what the sound device does in the same scenario: a line of text that
+  is new when numbers are left aside, a lamp or a sounder that was silent, a picture where there was only one,
+  or an `expect` about what one can perceive that fails. A meaning it does not know.
+- The heat of a part that tells no temperature is the mean of the last second times `theta-ja`, with nothing of its neighbours.
+- `world/bench-supply` gives any current: a short across it leaves half of its voltage, and what needs the
+  supply goes on, while a real one gives up and everything behind it stops.
+- A machine cannot say `safety` yet.
+- It is no certificate, and knows no failure rates and no common cause.
 
 ## Attacks and production test
 

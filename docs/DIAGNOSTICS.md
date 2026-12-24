@@ -1929,6 +1929,27 @@ from a past that is not known. Give the box more room, or stop it earlier, and r
 enough: `temperature any ..150C`, or `when press stop { current motor ..50mA within 100ms }`.
 `nihilo explain language` has all of them under "When a part breaks".
 
+### H002 - The sound device breaks a promise
+
+Before anything is broken, every scenario runs once, and in each the promises of `safety` have to
+hold: `57C in warms` where `temperature pad ..55C` is promised. First the device or the promise, then its faults.
+
+### H003 - A fault is dangerous
+
+With this one part broken a promise is broken as well. The message names the fault, the promise and the
+worst that was seen; the help says in which scenario and at what moment the part broke, and whether
+anybody was told. `a`, then `b`: the first fault overloads another part, and that breaks too. What helps
+is a second way that does not go through the same part: another switch in series, a watchdog, a resistor that holds the gate.
+If the scenario is one in which already the world outside is at fault, name it under `accidents`. If the
+fault cannot happen here, `exclude` it and say why.
+
+### H004 - Nobody is told of a fault, and then the next one is dangerous
+
+Alone it does no harm, but no terminal, lamp, display or sounder says anything that it does not say in the
+sound device, also not at the next start, and every promise about what one can see, hear or feel is
+kept. So somebody goes on using the device, and with a second fault, or in an accident, a promise breaks. Let the
+device try this part at each start and say so.
+
 ### H005 - There is no such fault
 
 An exclusion or the command names a fault that this device cannot have. `nihilo faults` lists all it
@@ -1936,12 +1957,45 @@ can, in the words that `exclude` takes: a part and what it does, `q always-on`, 
 touch, `u.P1 to u.P2`. The path of a part alone means all of its faults. A harness part does not
 break by itself unless its package says how: `fails stuck at 1 "its contacts weld"`.
 
+### H006 - An exclusion that is not needed
+
+`exclude` is there for what would be dangerous. This fault was played all the same, and nothing
+happened. Take the line out, so that the others stand out.
+
 ### H007 - Nobody knows this temperature
 
 A promise about the temperature of a part needs somebody who knows it. The model of a harness part
 tells it with `nh_tell(p, NH_TEMPERATURE, celsius)`, and `tells temperature` in its package says that
 it does. Of a real part it is computed from its heat and the thermal resistance that its datasheet
 gives, `rating { theta-ja 60C/W }`.
+
+### H008 - Not decided
+
+Nobody can say whether this fault is dangerous. The quantity still came nearer to its limit after 600
+seconds: a scenario that begins nearer to where it ends decides it. Or the simulation of the broken
+device gave up, and the message says why.
+
+### H009 - No story shows what a fault does
+
+With this fault no net was different by a millivolt and a thousandth, no text and no light. That is no
+proof that the part does nothing: a capacitor against interference is one of these, and so is a part
+that no scenario uses. Write a scenario that needs it.
+
+### H010 - Something was left out
+
+A clock of a controller that runs at half or twice its speed cannot be played yet, nor can a scenario
+with several devices, and `--rounds` leaves out what comes later. What is named here was not judged.
+
+### H011 - Nobody is told of a fault, and the source forbids that
+
+The same as H004, but the block says `second-fault after start`: this device has to find such a fault
+by itself before it is used again.
+
+### H012 - A `when` that proves nothing
+
+What it promises was true in every scenario already before the act. So it would also be true if the act
+had no effect. Promise what the act changes, and write a scenario in which that is different before: a
+motor that runs when somebody presses the stop.
 
 ### H013 - A device that heats or moves something has no `safety`
 

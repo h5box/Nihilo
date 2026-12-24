@@ -207,7 +207,9 @@ every step.
 
 A net without any path to a source keeps its charge; 1 TΩ to ground makes the
 equations solvable. Until its supply reaches `supply_on` a part drives and draws
-nothing, but its protection, leakage and capacitance are there.
+nothing, but its protection, leakage and capacitance are there. The gate of a transistor leaks
+nothing: the 100 nA of its datasheet are the most that the maker lets through, a hundredth is usual,
+and what matters is whether a gate that nobody drives any more stays open.
 
 A part whose supply falls below `supply_off` pauses: it starts again 10 µs later at the
 earliest, whatever its supply does in between, and only once that is above `supply_on`.

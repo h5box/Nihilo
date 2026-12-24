@@ -1,10 +1,14 @@
 //! `nihilo faults`, by devices whose answer is known: plan/faults.md, section 6.
 
 use nihilo_ir::{Design, Diag};
-use nihilo_lab::faults::list;
+use nihilo_lab::Watch;
+use nihilo_lab::faults::Verdict::*;
+use nihilo_lab::faults::{self, FaultsOptions, FaultsReport, ROUNDS, Row, Verdict, list};
+use nihilo_lab::kept::Kept;
 use nihilo_lang::{Project, compile};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 
 fn root(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/faults").join(name)
@@ -66,4 +70,209 @@ fn a_fault_is_found_by_its_name() {
     assert_eq!((e.code.as_str(), e.help.as_deref()), ("H005", Some("did you mean `q always-on`?")));
     let e = named("supply").unwrap_err();
     assert_eq!((e.code.as_str(), e.message.as_str()), ("H005", "nothing at `supply` breaks by itself"));
+}
+
+/// Plays these faults, or all.
+fn played(name: &str, only: &[&str], rounds: usize) -> FaultsReport {
+    let (p, d) = device(name);
+    let all = list::faults(&d);
+    let cases = list::cases(&d, &all);
+    let wanted: Vec<usize> = only.iter().flat_map(|n| list::named(&d, &all, n).unwrap()).collect();
+    let only = (0..cases.len()).filter(|c| cases[*c].faults.iter().any(|f| wanted.contains(f))).collect();
+    let mut w = Watch { progress: &mut |_| {}, cancel: &AtomicBool::new(false) };
+    faults::faults(&p, &d, &FaultsOptions { only, rounds }, &Kept::nowhere(), &mut w).unwrap_or_else(|e| panic!("{name}: {e:?}"))
+}
+
+fn row<'a>(r: &'a FaultsReport, name: &str) -> &'a Row {
+    r.rows.iter().find(|r| r.name == name || r.same.iter().any(|s| s == name)).unwrap_or_else(|| panic!("no row {name}"))
+}
+
+/// The fault, its verdict, and what is seen, within so much.
+type Wanted<'a> = (&'a str, Verdict, Option<(f64, f64)>);
+
+/// Rows with their verdicts, and what the promised quantity comes to, within so much.
+fn come_out(device: &str, rounds: usize, rows: &[Wanted]) -> FaultsReport {
+    let names: Vec<&str> = rows.iter().map(|r| r.0).collect();
+    let r = played(device, &names, rounds);
+    let mut wrong = Vec::new();
+    for (name, verdict, seen) in rows {
+        let row = row(&r, name);
+        let near = seen.is_none_or(|(v, by)| row.seen.is_some_and(|s| (s - v).abs() <= by));
+        if row.verdict != *verdict || !near {
+            wrong.push(format!("{name}: wanted {verdict:?} {seen:?}, is {row:#?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{device}\n{}", wrong.join("\n"));
+    r
+}
+
+/// The mat when nothing switches it off. In 30 s it comes to 80 C, plan/faults.md, section 6, played there by
+/// hand with a fault built into a copy of the source; here it is watched until it gets no hotter:
+/// 25 C + (12 V)^2 / 9.6 ohm x 5 K/W = 100 C, less what cables and transistor take.
+const ALL_THE_WAY: Option<(f64, f64)> = Some((98.5, 1.0));
+
+/// plan/faults.md, section 6.
+#[test]
+fn one_switch_and_one_sensor() {
+    let rows = [
+        ("q always-on", Dangerous, ALL_THE_WAY),
+        ("pad lost at 1", Dangerous, ALL_THE_WAY),
+        ("rtop half", Dangerous, Some((59.0, 1.5))),
+        ("mcu stands-still", Dangerous, ALL_THE_WAY),
+        ("rtop open", Noticed, None),
+        ("mat.P3 open", Noticed, None),
+        ("mat.P3 to mat.P4", Noticed, None),
+    ];
+    come_out("heater-one-switch", 2, &rows);
+}
+
+/// Nothing holds the gate down any more, and nobody hears of it.
+#[test]
+fn two_that_nobody_hears_of() {
+    let r = played("heater-one-switch", &["rdown open", "rgate open"], ROUNDS);
+    assert_eq!((row(&r, "rdown open").verdict, row(&r, "rdown open").partner.as_deref()), (Untold, Some("`rgate open`")));
+}
+
+/// The fuse is a second way, and nobody tries it.
+#[test]
+fn a_thermal_fuse() {
+    let names = ["q always-on", "pad lost at 1", "pad stuck at 1"];
+    let r = played("heater-thermal-fuse", &names, ROUNDS);
+    for name in &names[..2] {
+        assert_eq!(row(&r, name).verdict, Noticed, "{name}");
+    }
+    let stuck = row(&r, "pad stuck at 1");
+    assert_eq!((stuck.verdict, stuck.partner.as_deref()), (Untold, Some("`q always-on`")));
+}
+
+/// Each switch is tried before each heating, but both believe one sensor.
+#[test]
+fn two_switches() {
+    let rows = [
+        ("lower always-on", Noticed, None),
+        ("upper always-on", Noticed, None),
+        ("pull always-on", Noticed, None),
+        ("pad lost at 1", Noticed, None),
+        ("rtop half", Dangerous, Some((59.0, 1.5))),
+    ];
+    come_out("heater-two-switches", 2, &rows);
+}
+
+/// Category B and 1 of ISO 13849-1: one fault may cost the function. 24 V over the winding are 2 A.
+#[test]
+fn a_stop_with_one_channel() {
+    let goes_on = Some((1.98, 0.03));
+    let rows = [
+        ("mcu.PC0 to V5", Dangerous, goes_on),
+        ("mcu.PC1 to V5", Dangerous, goes_on),
+        ("q always-on", Dangerous, goes_on),
+        ("mcu stands-still", Dangerous, goes_on),
+        // Until its watchdog acts.
+        ("mcu hangs", Dangerous, None),
+    ];
+    come_out("stop-one-channel", 2, &rows);
+}
+
+/// Category 3: one fault does not. By hand, plan/faults.md found none that is dangerous; there are two, because
+/// more than one thing hangs on them. `upper through` joins the 12 V of the motor with a gate, and behind
+/// 100 ohm that feeds the controller through its protection. `rsee_top short` does the same to the pin that looks at the
+/// motor, and where this pin dies as a wire to ground it goes around both transistors.
+#[test]
+fn a_stop_with_two_channels() {
+    let rows = [
+        ("stop.P2 to stop.P3", Noticed, None),
+        ("lower always-on", Noticed, None),
+        ("upper always-on", Noticed, None),
+        ("mcu stands-still", Noticed, None),
+        ("upper through", Dangerous, Some((0.083, 0.005))),
+        ("rsee_top short", Dangerous, Some((1.95, 0.05))),
+    ];
+    let r = come_out("stop-two-channels", ROUNDS, &rows);
+    assert_eq!(row(&r, "rsee_top short").then, ["mcu.PA2 to GND"]);
+}
+
+/// Nothing empties a gate that is torn off: 12 V over 24 ohm go on.
+#[test]
+fn a_gate_that_is_torn_off() {
+    let goes_on = Some((0.5, 0.01));
+    let rows = [("rgate open", Dangerous, goes_on), ("q always-on", Dangerous, goes_on), ("rgate half", Harmless, None)];
+    come_out("gate-without-pull-down", 2, &rows);
+}
+
+/// A watchdog stands outside of what it watches: the same program with the one of the chip stays below.
+#[test]
+fn a_watchdog_in_the_program() {
+    come_out("watchdog-in-the-program", 2, &[("mcu hangs", Dangerous, ALL_THE_WAY)]);
+    let r = played("heater-one-switch", &["mcu hangs"], 2);
+    assert!(!matches!(row(&r, "mcu hangs").verdict, Dangerous | Undecided), "{:#?}", row(&r, "mcu hangs"));
+}
+
+/// A broken thermistor reads infinitely cold in any divider. Which way round only decides what a wire on
+/// ground reads.
+#[test]
+fn a_thermistor_either_way_round() {
+    for (device, hot, cold) in [("thermistor-below", "V5", "GND"), ("thermistor-above", "GND", "V5")] {
+        let (dangerous, safe) = (format!("mcu.PA2 to {hot}"), format!("mcu.PA2 to {cold}"));
+        let rows = [("mat.P3 open", Dangerous, ALL_THE_WAY), (dangerous.as_str(), Dangerous, ALL_THE_WAY)];
+        let r = come_out(device, 2, &rows);
+        assert_eq!(r.rows.len(), 2);
+        assert_ne!(row(&played(device, &[&safe], 2), &safe).verdict, Dangerous, "{device}, {safe}");
+    }
+}
+
+/// A magnet that grips while it has current lets go when a wire breaks, and holds when its switch sticks.
+#[test]
+fn a_brake_that_needs_power() {
+    let rows = [
+        ("plug.P1 open", Dangerous, None),
+        ("plug.P4 open", Dangerous, None),
+        ("q open", Dangerous, None),
+        ("rgate open", Dangerous, None),
+        ("q always-on", Harmless, None),
+    ];
+    come_out("brake-needs-power", 2, &rows);
+}
+
+/// Told is not safe: the order needs the wire that is broken, and the servo goes on turning.
+#[test]
+fn a_servo_that_does_not_hear() {
+    let goes_on = Some((0.38, 0.02));
+    let rows = [("out.P3 open", Dangerous, goes_on), ("mcu.PD6 to GND", Dangerous, goes_on), ("out.P2 open", Noticed, None)];
+    let r = come_out("servo-bus-stuck", 2, &rows);
+    assert!(row(&r, "out.P3 open").told.is_some());
+}
+
+/// The formula in the datasheet of the LM317: 1.25 V (1 + lower / upper), and 1.5 V below its input at most.
+#[test]
+fn a_feedback_that_opens() {
+    let rows = [
+        ("rlower open", Dangerous, Some((10.4, 0.2))),
+        ("rupper short", Dangerous, Some((10.4, 0.2))),
+        ("reg.reg through", Dangerous, Some((12.0, 0.1))),
+        ("rupper open", Noticed, None),
+        ("rlower short", Noticed, None),
+    ];
+    come_out("feedback-opens", 2, &rows);
+}
+
+/// The same bytes after somebody stopped it half way through and began again.
+#[test]
+fn the_same_report_however_it_was_made() {
+    let (p, d) = device("feedback-opens");
+    let dir = std::env::temp_dir().join(format!("nihilo-faults-{}", std::process::id()));
+    let store = Kept::at(&dir);
+    let play = |store: &Kept, stop_after: usize| {
+        let (cancel, mut heard) = (AtomicBool::new(false), 0);
+        let mut progress = |_: &str| {
+            heard += 1;
+            cancel.store(heard > stop_after, std::sync::atomic::Ordering::Relaxed);
+        };
+        let mut w = Watch { progress: &mut progress, cancel: &cancel };
+        faults::faults(&p, &d, &FaultsOptions::default(), store, &mut w).map(|r| serde_json::to_string(&r).unwrap())
+    };
+    let one = play(&Kept::nowhere(), usize::MAX).unwrap();
+    assert!(play(&store, 4).is_err(), "it was not stopped");
+    assert!(std::fs::read_dir(&dir).unwrap().count() > 0, "nothing was kept");
+    assert_eq!(play(&store, usize::MAX).unwrap(), one);
+    std::fs::remove_dir_all(&dir).unwrap();
 }

@@ -36,6 +36,7 @@ mcu.c_pd7 open
 mcu.c_pd7 short = mcu.PD7 to GND
 mcu.c_vdd open
 mcu.c_vdd short
+pad lost at 1
 plug.P1 open
 plug.P2 open
 plug unplugged
