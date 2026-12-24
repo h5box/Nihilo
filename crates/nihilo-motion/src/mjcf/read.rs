@@ -213,7 +213,7 @@ impl<'a> Mjcf<'a> {
                     let along = ALONG["xyz".find(c.to_ascii_lowercase()).unwrap_or(0)];
                     let step = Turn::about(along, self.angle(a));
                     // Small letters turn with the body, large ones stand still.
-                    if c.is_lowercase() { t.then(step) } else { step.then(t) }
+                    if c.is_lowercase() { t.carry(step) } else { step.carry(t) }
                 })
             }),
         };
@@ -232,7 +232,7 @@ impl<'a> Mjcf<'a> {
             match c.name.as_str() {
                 "body" => self.body(c, place),
                 "frame" => {
-                    let pose = place.pose.then(self.pose(c));
+                    let pose = place.pose.carry(self.pose(c));
                     if let Some(j) = c.children.iter().find(|j| matches!(j.name.as_str(), "joint" | "freejoint" | "inertial")) {
                         self.r.refused(j, "a joint or a mass within a `<frame>`", "put it into the body itself");
                     }
@@ -247,7 +247,7 @@ impl<'a> Mjcf<'a> {
                 }
                 "site" => {
                     let whole = self.whole(c, place.class);
-                    let pose = place.pose.then(self.pose(&whole));
+                    let pose = place.pose.carry(self.pose(&whole));
                     if let Some(name) = c.get("name") {
                         self.bodies.frames.push(Frame { name: name.into(), link: place.link, pose });
                     }
@@ -268,7 +268,7 @@ impl<'a> Mjcf<'a> {
             self.r.refused(e, "`gravcomp`", "take it out: no motor of the robot does this work");
         }
         let class = e.get("childclass").or(place.class);
-        let own = place.pose.then(self.pose(e));
+        let own = place.pose.carry(self.pose(e));
         let name = e.get("name").map_or_else(|| format!("body{}", self.bodies.links.len() + 1), String::from);
         let joints: Vec<&Element> = e.children.iter().filter(|c| c.name == "joint" || c.name == "freejoint").collect();
         let mut parent = place.link;
@@ -339,7 +339,7 @@ impl<'a> Mjcf<'a> {
             if c.name == "frame" {
                 // What is wrong with it is said when its content is read.
                 let before = self.r.said.clone();
-                let pose = place.pose.then(self.pose(c));
+                let pose = place.pose.carry(self.pose(c));
                 self.r.said = before;
                 sum = sum.plus(self.shapes(c, Place { pose, class: c.get("childclass").or(place.class), ..place }));
             } else if c.name == "geom" {
@@ -409,7 +409,7 @@ impl<'a> Mjcf<'a> {
             None => shape.mass(self.one(e, "density").unwrap_or(1000.0)),
         };
         let hard = e.get("contype") != Some("0") || e.get("conaffinity") != Some("0");
-        Some((Solid { name: e.get("name").unwrap_or_default().into(), pose: place.pose.then(pose), shape, hard }, mass))
+        Some((Solid { name: e.get("name").unwrap_or_default().into(), pose: place.pose.carry(pose), shape, hard }, mass))
     }
 
     /// The joint, and a point of its axis in the frame of the body.

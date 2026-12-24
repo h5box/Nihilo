@@ -300,8 +300,8 @@ impl Bodies {
                 Joint::Slide(a) => Pose::NONE.moved(scale(a.along, angle - a.zero)),
                 _ => Pose::NONE,
             };
-            let inside = l.pose.then(moved);
-            out.push(l.parent.map_or(inside, |p| out[p].then(inside)));
+            let inside = l.pose.carry(moved);
+            out.push(l.parent.map_or(inside, |p| out[p].carry(inside)));
         }
         out
     }

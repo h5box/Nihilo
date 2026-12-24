@@ -288,6 +288,16 @@ static void look(const nh_machine *m, const nh_bodies *b, moment *n) {
             force[k][i] = held[i] + x[i] + y[i] - pushed[i] - s->moment[i];
             force[k][i + 3] = held[i + 3] + z[i] - s->force[i];
         }
+        if (s->twist != 0 && moves(l)) {
+            /* An axis stands about the common origin: of a slide it is a way, so a force through the joint. */
+            const double *way = n->axis[d] + (l->joint == NH_SLIDE ? 3 : 0);
+            double about[3];
+            cross(about, arm, way);
+            for (int i = 0; i < 3; i++) {
+                force[k][i] -= s->twist * (l->joint == NH_SLIDE ? about[i] : way[i]);
+                force[k][i + 3] -= l->joint == NH_SLIDE ? s->twist * way[i] : 0;
+            }
+        }
     }
 
     for (int k = m->links - 1; k >= 0; k--) {
@@ -697,6 +707,7 @@ typedef struct {
     double v[NH_DOFS];
     row rows[NH_ROWS];
     int rub[NH_LINKS], wall[NH_LINKS], gear[NH_LINKS]; /* rows of a link, -1: none */
+    double up[NH_LINKS], down[NH_LINKS];               /* most that rubs at a joint */
     contact contacts[NH_TOUCHING];
     int touching;
 } coming;
@@ -748,6 +759,7 @@ static bool foresee(const nh_machine *m, const nh_bodies *b, double h, coming *c
         } else if (l->ratio != 0) {
             losses(l, s, &up, &down);
         }
+        c->up[k] = up, c->down[k] = down;
         if (up > 0 || down > 0) {
             rub[k] = count;
             rows[count++] = (row){.kind = NH_RUB, .dof = d, .less = -1, .up = up, .down = down};
@@ -826,7 +838,9 @@ void nh_bodies_step(const nh_machine *m, nh_bodies *b, double h) {
         } else {
             s->rotor_speed = s->speed;
             s->rotor_angle = s->angle;
-            s->passed = l->ratio != 0 ? s->given + s->rubbed : 0;
+            /* Of what rubs only the losses of the gear are its own. */
+            double all = s->rubbed > 0 ? c.down[k] : c.up[k], own = all > 0 ? 1 - (l->friction + s->block) / all : 0;
+            s->passed = l->ratio != 0 ? s->given + own * s->rubbed : 0;
         }
     }
 }
@@ -950,6 +964,10 @@ void nh_bodies_push(nh_bodies *b, int link, const double force[3], const double 
     memcpy(s->force, force, sizeof s->force);
     memcpy(s->point, point, sizeof s->point);
     memcpy(s->moment, moment, sizeof s->moment);
+}
+
+void nh_bodies_twist(nh_bodies *b, int link, double newton_metres) {
+    b->link[link].twist = newton_metres;
 }
 
 void nh_bodies_load(nh_bodies *b, int link, double mass, const double at[3]) {

@@ -233,6 +233,19 @@ downhill from the best four, and leaves out every limit that the runs do not nee
 under everything that acted in a run and says how far the angles are apart; that number belongs beside every result
 that used it. The Rust that is fitted and the C that runs give the same bits.
 
+`machine::Moving::new(&Machine, rotor)` makes the bodies of a machine: links from the base outwards, masses with what is mounted on
+them, joints with their friction, ranges, gears. `Moving::links` and `Moving::joints` say which link of the bodies is which. `rotor`
+gives the moment of inertia behind a drive, which the machine does not say itself. The frame of the base is the
+world and its z points up. `Moving::acts` takes `block`, `release`, `load` and `push` out of a scenario, and `acts_table` writes them for
+`rt/nh_acts.c`; what acts follows from the time alone, so there is nothing to copy with a snapshot:
+
+    nh_acts_tell(acts, acts_count, now, b);        /* ps, before each step of the bodies */
+    nh_bodies_step(&machine, b, h);
+    b->link[k].angle, .speed, .passed              /* passed: what the gear gives to the joint */
+
+Outside of the crate places are `nihilo_ir::solid::Pose` in millimetres, inside `space::Pose` in metres; `From` in `space.rs` is the only
+way between them. Beware: `solid::Pose::then` goes from the inside out, `space::Pose::carry` from the outside in.
+
 `identify` finds stiffness, damping, friction, rotor, delay and the limits of the target of every joint from a record of
 commands and angles alone, as a real machine gives them. The links weigh what the description says. The whole machine is played
 to the commands (`c/replay.c`) with other values until its angles are those of the record; as the joints hardly disturb each other, one replay

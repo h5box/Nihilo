@@ -1,11 +1,13 @@
 /* Moves the bodies of `machine` as the lines on standard input say, for the tests. */
-#include "nh_bodies.h"
+#include "nh_acts.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 extern const nh_machine machine;
+extern const nh_act acts[];
+extern const int acts_count;
 
 /* A loop that holds an angle, as MuJoCo's <position>. */
 static struct {
@@ -98,6 +100,17 @@ int main(void) {
         } else if (!strcmp(what, "step")) {
             numbers(x, 2);
             steps((long)x[0], x[1]);
+        } else if (!strcmp(what, "play")) {
+            /* From second x[0], so many steps of so many microseconds. */
+            numbers(x, 3);
+            uint64_t us = (uint64_t)x[2], now = (uint64_t)(x[0] * 1e6 + 0.5);
+            for (long i = 0; i < (long)x[1]; i++, now += us) {
+                nh_acts_tell(acts, acts_count, now * 1000000, b);
+                nh_bodies_step(&machine, b, (double)us * 1e-6);
+            }
+        } else if (!strcmp(what, "twist")) {
+            numbers(x, 2);
+            nh_bodies_twist(b, (int)x[0], x[1]);
         } else if (!strcmp(what, "keep")) {
             memcpy(kept, b, size);
         } else if (!strcmp(what, "back")) {

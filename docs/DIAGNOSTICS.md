@@ -1529,6 +1529,12 @@ ones. Take them for what they are, or record more: fast steps show the rotor and
 friction, different angles held against the weight the stiffness. A joint that carries next to nothing shows only
 its stiffness in proportion to its damping.
 
+### B009 - Nobody says how heavy a rotor is to turn
+
+The rotor of a motor turns many times faster than the joint, so behind a gear of 15 to 1 its moment of inertia counts 225 times. Without it
+the joint speeds up too easily, and a gear that has play or gives way cannot be computed: it is taken as stiff. Give the moment of inertia
+in the package of the motor; it stands in its data sheet, in g cm2 or kg m2.
+
 ## Files and tools
 
 ### T001 - A file could not be read or written

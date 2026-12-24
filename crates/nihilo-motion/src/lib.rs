@@ -4,6 +4,7 @@
 
 pub mod film;
 pub mod identify;
+pub mod machine;
 pub mod mjcf;
 pub mod model;
 pub mod reach;

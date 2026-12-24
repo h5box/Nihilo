@@ -98,6 +98,7 @@ typedef struct nh_link_state {
     double block;                   /* N m of friction added from outside */
     double force[3], point[3];      /* push along the world at a point of the link */
     double moment[3];               /* along the world */
+    double twist;                   /* N m from outside about the axis of the joint, which turns with the link */
     double load, load_at[3];        /* kg at a point of the link */
     double stopped, rubbed, passed; /* N m in the last step: of the stop, of friction, of the gear on the joint */
     double given;                   /* what the rotor had left for the gear */
@@ -126,8 +127,13 @@ void nh_bodies_place(const nh_machine *m, nh_bodies *b, int link, double angle, 
 /* ---------------------------- what acts from now on, until it is said otherwise */
 
 void nh_bodies_motor(nh_bodies *b, int link, double newton_metres); /* at the shaft */
-void nh_bodies_block(nh_bodies *b, int link, double newton_metres); /* something jams the joint; 0 frees it */
+/* Something jams the joint until so much acts on it, NH_FAST: whatever does; 0 frees it. */
+#define NH_FAST 1e9
+void nh_bodies_block(nh_bodies *b, int link, double newton_metres);
 void nh_bodies_push(nh_bodies *b, int link, const double force[3], const double point[3], const double moment[3]);
+/* A hand that turns the link about the axis of its joint, or pulls it along a slide; what carries the link
+ * feels it, too. */
+void nh_bodies_twist(nh_bodies *b, int link, double newton_metres);
 void nh_bodies_load(nh_bodies *b, int link, double mass, const double at[3]);
 
 /* --------------------------------------------------------------- questions */
