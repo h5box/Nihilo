@@ -10,11 +10,9 @@ use passive
 part Am26lv32 {
     class logic
     brief "AM26LV32E, four receivers for lines in pairs, 32 MHz, 3 V to 3.6 V, SO-16"
-    // The levels only wake the model, which compares A and B: a line that crosses 1.6 V is seen at once.
-    cell line { vih 1.7V; vil 1.5V; absolute -14V..14V }
+    cell line { absolute -14V..14V }
     cell enable { vih 2V; vil 0.8V; absolute -0.5V..6V; leakage 1uA }
-    // Low 0.17 V at 5 mA; high is as good at small currents.
-    cell out { supply VCC; absolute -0.5V..6V; drive 34ohm; max 5mA; leakage 50uA }
+    cell out { supply VCC; absolute -0.5V..6V; max 5mA; leakage 50uA }
     pin 1 1B analog cell line
     pin 2 1A analog cell line
     pin 3 1Y output cell out
@@ -46,6 +44,16 @@ part Am26lv32 {
         resistor a4 4A GND ohms 17kohm
         resistor b4 4B GND ohms 17kohm
         resistor open4 VCC 4A ohms 510kohm
+        // A comparator of each pair: 100 V/us reach the middle after the 16 ns of the document. The switches are
+        // G and GN; closed they have the 0.17 V at 5 mA of a low, and high is as good at small currents.
+        opamp compare1 1A 1B y1 VCC GND gbw 10GHz slew 100e6 ohms 1ohm
+        switch enable1 y1 1Y ron 33ohm
+        opamp compare2 2A 2B y2 VCC GND gbw 10GHz slew 100e6 ohms 1ohm
+        switch enable2 y2 2Y ron 33ohm
+        opamp compare3 3A 3B y3 VCC GND gbw 10GHz slew 100e6 ohms 1ohm
+        switch enable3 y3 3Y ron 33ohm
+        opamp compare4 4A 4B y4 VCC GND gbw 10GHz slew 100e6 ohms 1ohm
+        switch enable4 y4 4Y ron 33ohm
     }
     rating { theta-ja 84.6C/W; junction ..150C; ambient -40C..85C; esd-hbm 15kV }
     behavior "am26lv32.c" { symbol am26lv32; supply VCC on 2.7V off 2.5V }
