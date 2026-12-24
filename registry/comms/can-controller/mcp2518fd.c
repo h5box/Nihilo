@@ -79,7 +79,6 @@ typedef struct chip {
     uint8_t command, in, out, bits;
     uint8_t word[4];
     uint16_t address, begun, at, length, sum, theirs;
-    bool half;
 } chip;
 
 static void send(nh_part *p, chip *c);
@@ -1085,7 +1084,6 @@ static void close(nh_part *p, chip *c) {
     }
     c->at = c->bits = 0;
     c->out = 0;
-    c->half = false;
 }
 
 static void select_chip(nh_part *p, chip *c) {
@@ -1097,19 +1095,15 @@ static void select_chip(nh_part *p, chip *c) {
 }
 
 static void clock(nh_part *p, chip *c, bool high) {
-    if (high) {
-        c->in = (uint8_t)(c->in << 1 | nh_level(p, PIN_SDI));
-        c->half = true;
+    if (!high) {
+        nh_drive(p, PIN_SDO, c->out >> (7 - c->bits) & 1 ? NH_HIGH : NH_LOW);
         return;
     }
-    if (!c->half)
-        return;
-    c->half = false;
+    c->in = (uint8_t)(c->in << 1 | nh_level(p, PIN_SDI));
     if (++c->bits == 8) {
         c->bits = 0;
         take(p, c, c->in);
     }
-    nh_drive(p, PIN_SDO, c->out >> (7 - c->bits) & 1 ? NH_HIGH : NH_LOW);
 }
 
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
