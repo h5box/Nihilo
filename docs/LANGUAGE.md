@@ -460,10 +460,15 @@ model {
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] "what it means" [ask "what" "the same in Chinese" within ERROR]`** is what the world does to the
-part, or how one piece differs from the next. Scenarios set it, and the red team turns it to both
-ends of the range. `bench` is what there is where finished boards are tested, for somebody may
-hold a light sensor into the dark at home, but in a factory it lies under a lamp:
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] "what it means" [ask "what" "the same in Chinese" within ERROR]`**
+is what the world does to the part, or how one piece differs from the next. Scenarios set it,
+and the red team turns it to both ends of the range. A sensor it turns back after a while. On any
+other part the value stays from the first moment to the last, and the device has to keep all its
+promises with it. One called `connected` on a part of the harness is a plug: that is pulled and
+put back in, and nothing is asked of the device in between.
+
+`bench` is what there is where finished boards are tested, for somebody may hold a light sensor
+into the dark at home, but in a factory it lies under a lamp:
 `stimulus lux 0 0..65535 bench 100..1000 "light on it"`. Good boards pass the production test
 anywhere within it. For what one piece differs from the next in that is all that its maker still
 calls good. Without `bench` it is the whole range, or, if a scenario changes the stimulus, only its
