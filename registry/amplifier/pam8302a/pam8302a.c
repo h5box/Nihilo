@@ -4,7 +4,7 @@
  * Left out: the pulses themselves with their disturbance, noise, distortion below the limit of the
  * supply, how gain falls towards 20 kHz, the time it needs to wake, and the shutdown by heat. What the sheet does not
  * say, and is an estimate: that its protection trips at 3 A and tries again after 10 ms, and the share of the losses by
- * switching, 6 % of what it delivers, which brings the efficiency to the typical 85 %. */
+ * switching, 2 % of what it delivers, which brings the efficiency to the typical 85 %. */
 #include "nh_model.h"
 
 #include <math.h>
@@ -13,7 +13,7 @@
 #define FEEDBACK 150e3
 #define ON_AMPS 4e-3
 #define OFF_AMPS 1e-6
-#define SWITCHING 1.06
+#define SWITCHING 1.02
 #define UNHEARD 1e-3 /* V */
 #define TRIPS 3.0
 #define AGAIN (10 * NH_MS)
@@ -33,7 +33,7 @@ static void output(nh_part *p, bridge *c, bool on) {
 }
 
 static void follow(nh_part *p, bridge *c) {
-    double vdd = nh_volts(p, PIN_VDD), mid = vdd / 2;
+    double vdd = fmax(nh_volts(p, PIN_VDD), 0), mid = vdd / 2;
     double ip = nh_amps(p, ELEMENT_ONP), in = nh_amps(p, ELEMENT_ONN);
     if (fabs(ip) > TRIPS || fabs(in) > TRIPS) {
         nh_note(p, "more than %.0f A at an output: it switches off for a while", TRIPS);
@@ -61,7 +61,7 @@ static void power(nh_part *p, void *state, bool on) {
     bridge *c = state;
     if (!on)
         return;
-    nh_tune(p, ELEM_HALF_VOLTS, nh_volts(p, PIN_VDD) / 2);
+    nh_tune(p, ELEM_HALF_VOLTS, fmax(nh_volts(p, PIN_VDD), 0) / 2);
     output(p, c, nh_level(p, PIN_SD));
 }
 

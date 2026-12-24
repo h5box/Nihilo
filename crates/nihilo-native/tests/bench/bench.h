@@ -42,8 +42,10 @@ double bench_hertz(const bench *b, int pin, double *duty); /* of nh_pwm(), or 0;
 bool bench_level(const bench *b, int pin);
 double bench_load(const bench *b, int pin);
 double bench_tuned(const bench *b, int element_param); /* NAN: untouched */
-nh_frame bench_frame(bench *b);                        /* pixels stay valid until the next call */
-void *bench_state(bench *b);                           /* until the next callback */
+/* What nh_amps() tells the model of an element from now on: the test is the circuit. */
+void bench_amps(bench *b, int element, double amps);
+nh_frame bench_frame(bench *b); /* pixels stay valid until the next call */
+void *bench_state(bench *b);    /* until the next callback */
 
 /* Level changes of all pins so far. */
 typedef struct bench_edge {

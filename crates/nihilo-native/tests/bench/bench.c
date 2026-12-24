@@ -22,7 +22,7 @@ struct bench {
     nh_out wire[MAX_PINS], drive[MAX_PINS], pull[MAX_PINS];
     bool pulled_up[MAX_PINS], level[MAX_PINS], told[MAX_PINS];
     double volts[MAX_PINS], load[MAX_PINS], hertz[MAX_PINS], duty[MAX_PINS];
-    double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES];
+    double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES], amps[MAX_VALUES];
     double ambient;
     bool settling;
     int moves;  /* of the state, one for each call of the model */
@@ -201,6 +201,12 @@ double bench_load(const bench *b, int pin) {
 }
 double bench_tuned(const bench *b, int element_param) {
     return b->tuned[element_param];
+}
+void bench_amps(bench *b, int element, double amps) {
+    b->amps[element] = amps;
+}
+double nh_amps(nh_part *p, int element) {
+    return p->b->amps[element];
 }
 void *bench_state(bench *b) {
     return b->state;

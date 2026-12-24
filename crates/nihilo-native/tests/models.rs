@@ -177,6 +177,22 @@ fn button() {
 }
 
 #[test]
+fn amplifiers() {
+    let tone = |_: &Rig, _| vec![("tone.h".into(), include_str!("models/tone.h").into())];
+    check_with("loud", "pam8302a.c", include_str!("models/pam8302a.c"), tone);
+    check_with("old", "lm386.c", include_str!("models/lm386.c"), tone);
+    fuzz("loud", 1, 3, 200);
+    fuzz("old", 1, 3, 200);
+}
+
+#[test]
+fn speaker() {
+    let tone = |_: &Rig, _| vec![("tone.h".into(), include_str!("models/tone.h").into())];
+    check_with("ear", "speaker.c", include_str!("models/speaker.c"), tone);
+    fuzz("ear", 1, 3, 200);
+}
+
+#[test]
 fn relays() {
     check("strong", "relay.c", include_str!("models/relay.c"));
     check("small", "relay.c", &["#define CHANGES_OVER\n", include_str!("models/relay.c")].concat());
@@ -522,6 +538,9 @@ const FUZZED: &[Fuzzed] = &[
         volts: &[3.3],
         words: &[0x88, 0xd0, 0xe0, 0xb6, 0xf2, 0xf3, 0xf4, 0xf5, 0xf7, 0x27, 0x25, 5],
     },
+    Fuzzed { part: "ear", times: &[40e-6, 0.5e-3], volts: &[0.0, 3.3], words: &[] },
+    Fuzzed { part: "old", times: &[20e-6, 0.5e-3], volts: &[0.0, 0.4, 3.3, 5.0], words: &[] },
+    Fuzzed { part: "loud", times: &[16e-6, 0.5e-3, 10e-3], volts: &[0.0, 1.2, 3.3, 5.0], words: &[] },
     Fuzzed {
         part: "summit",
         times: &[2e-3, 2.5e-3, 5e-3, 19e-3, 80e-3],

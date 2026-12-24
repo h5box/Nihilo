@@ -21,9 +21,10 @@ part Pam8302a {
     need decoupling VDD 1uF within 4mm
     need decoupling VDD 10uF within 15mm
     model {
-        // Each output in the mean over a period of its pulses, behind the mean of its two transistors.
-        supply halfp XP GND volts 0V ohms 0.31ohm
-        supply halfn XN GND volts 0V ohms 0.31ohm
+        // Each output in the mean over a period of its pulses, behind its transistors. Those have 0.45 and 0.2 ohm at
+        // 0.1 A; as loud as the table of the output power says it is with 1.05 ohm for both outputs, warm and at 1 A.
+        supply halfp XP GND volts 0V ohms 0.51ohm
+        supply halfn XN GND volts 0V ohms 0.51ohm
         switch onp XP VOP ron 15mohm roff 10Mohm closed 0
         switch onn XN VON ron 15mohm roff 10Mohm closed 0
         // The amplifier holds the inner ends of its input resistors at half the supply.
