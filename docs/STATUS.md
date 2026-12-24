@@ -400,6 +400,13 @@ The pins of the converters to analog, PA4 to PA6, always have edges.
 The converters to analog have an output resistance of 50 ohm through their buffer, an estimate. They refuse
 noise and triangles, sawtooth, sample and hold, calibration by software and double requests for DMA.
 
+A crystal of a G4 can break: `hse-lasts: 40ms` on the part stops it at that time of a simulation. The clock security
+system of RM0440 7.2.9 then does what the manual says, without the time that its detector takes, for nobody
+publishes it, and with one NMI where the chip repeats it until the flag is cleared. Without that system the simulation
+says that nothing watches the crystal and goes on with the oscillator inside, which no chip promises. The drivers switch
+it on, so the bridge of a motor goes off and the program starts anew. That `hal_store.h` tells a broken word in its
+own pages from one in the program follows the manual and has not run: the models have no ECC.
+
 What the models of the G4 lack they refuse with a message, among it: Stop and Standby, MCO, fast
 programming of the flash and its option bytes, two converters that take turns
 (interleaved, alternate trigger; at one moment they can),

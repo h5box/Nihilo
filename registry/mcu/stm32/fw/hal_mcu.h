@@ -4,6 +4,7 @@
  * `hse: 8MHz`, and then everything counts by it. Without one it is the internal oscillator, which
  * is up to 1 % off from 0 to 85 C and up to 2 % beyond (DS12589 table 42): hal_millis() and all
  * delays, baud rates and frequencies are as good as that, and it is too coarse for CAN.
+ * If a crystal stops, the bridge of a motor goes off, and the device starts anew until the crystal runs again.
  *
  * hal_idle(): time goes on once per millisecond, so it returns after one at the latest. Interrupts
  * that are off, or a callback of hal_motor.h that runs, for longer than a millisecond make the
@@ -70,7 +71,7 @@
  * there is a gap between them (RM0440 table 7). Each
  * write erases one of them, which bears 10000 times (DS12589 table 47): 20000 writes. The supply has
  * to stay above 1.71 V. NMI_Handler() belongs to it: a write that lost its supply can leave words that
- * raise an NMI when they are read.
+ * raise an NMI when they are read. An NMI for another reason starts the device anew.
  *
  * First switch-on of a board with a G4. This follows the manual; no real chip has run this package yet.
  * Connect SWDIO (PA13), SWCLK (PA14), NRST, ground and the supply of the board as the reference of the

@@ -12,6 +12,8 @@ part Stm32g431cb {
     // The crystal at PF0 and PF1, which the source connects itself with its two capacitors, 0Hz without
     // one: `mcu: Stm32g431cb(hse: 8MHz)`. The program runs from it then, and CAN needs it.
     param hse frequency 0Hz
+    // The crystal breaks at this time of a simulation; 0s: never. For a try of what the device does then.
+    param hse-lasts time 0s
 
     // DS12589 Rev 6, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
     // chip has its supply: without one a pin stands 4 V. The output resistance is what the
@@ -326,6 +328,8 @@ part Stm32g474rb {
     // The crystal at PF0 and PF1, which the source connects itself with its two capacitors. Without one
     // the clock comes from the oscillator inside, and CAN is too inexact.
     param hse frequency 0Hz
+    // The crystal breaks at this time of a simulation; 0s: never. For a try of what the device does then.
+    param hse-lasts time 0s
 
     // DS12288 Rev 6, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
     // chip has its supply: without one a pin stands 4 V. The output resistance is what the
