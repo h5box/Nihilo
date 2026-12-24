@@ -212,19 +212,35 @@ fn five_of_the_example() {
         "Solder its 4 pins from the solder side",
         "4 screws",
         "It needs 1 x pin header",
-        "stands 1.5 mm",
+        "Its lowest point is 1.5 mm above the board",
         "The short ends of the pin header",
     ] {
         assert!(own.contains(word), "{word} is missing in {own}");
     }
     // Its leads end 4.1 mm below the upper face of a board of 1.6 mm.
     assert!(own.contains("No more than 2.5 mm may stand out there"), "{own}");
+    // The module rests on its pin header, whose plastic is higher than that.
+    assert!(!own.contains("stands 1.5 mm"), "{own}");
     let with = Read::new(order_sheet_with(d, l, 5, &Beside { screw_mm: Some(10.0), jig: true }));
     assert!(with.flat("What you buy and solder yourself").contains("M2.5 x 10 mm"));
     assert!(!with.flat("What nobody has verified").contains("length of the screws"));
     assert!(with.text.contains("`test/jig.md`") && !s.text.contains("jig.md"));
     assert!(own.contains("the lid turned over, what presses a button"), "{own}");
     assert_eq!(order_sheet(d, l, 5), s.text, "two runs differ");
+}
+
+/// Who buys from the list needs to know how long the screws are, as who reads the sheet does.
+#[test]
+fn screws_have_a_length() {
+    let (d, l) = sentinel_board();
+    let list = |screw_mm: Option<f64>| {
+        let files = nihilo_fab::factory_files_with(d, l, &Beside { screw_mm, jig: false });
+        String::from_utf8(files.into_iter().find(|(name, _)| name == "purchase.csv").unwrap().1).unwrap()
+    };
+    let known = list(Some(12.0));
+    let screws: Vec<&str> = known.lines().filter(|line| line.contains("screw")).collect();
+    assert!(matches!(&screws[..], [one] if one.starts_with("you,,M2.5 x 12 mm,") && one.contains(",4,")), "{screws:?}");
+    assert_eq!(known.replace("M2.5 x 12 mm", "M2.5"), list(None), "nothing else differs");
 }
 
 /// Everything that is copied from the tables to the page, for a board that has little in
