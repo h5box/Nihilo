@@ -10,7 +10,8 @@ typedef struct transfer {
     uint32_t pause_us; /* after it */
     char name;         /* what is told is printed behind this letter, if there is one */
     uint8_t at;        /* where it begins */
-    int32_t full;      /* what a word of 32768 stands for, 5003: 65.5 to the degree; 0: a byte is told; below 0: the low byte first */
+    int32_t full; /* what a word of 32768 stands for, 5003: 65.5 to the degree; 0: a byte is told; below 0: the low byte
+                     first */
 } transfer;
 
 /* The master of the chip switches the magnetometer on and fetches 9 bytes from ST1 on for each sample. */

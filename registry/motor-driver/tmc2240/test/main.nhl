@@ -20,8 +20,8 @@ device Tmc2240Bench {
     quick.VCC_IO -- V33
     quick.EP -- GND
     quick.AGND -- GND
-    quick.VCP -- quick_c2: Cap(1uF, volts: 10V) -- V24
-    quick.CPO -- quick_c1: Cap(22nF, volts: 50V) -- quick.CPI
+    quick.VCP -- quick_c2: Cap(1uF, volts: 10V) { near quick.VCP within 5mm } -- V24
+    quick.CPO -- quick_c1: Cap(22nF, volts: 50V) { near quick.CPO within 5mm } -- quick.CPI
     quick.VDD1V8 -- quick_c3: Cap(2.2uF, volts: 10V) { near quick.VDD1V8 within 4mm } -- GND
     quick.IREF -- quick_r: Res(12k) -- GND
     quick.CLK -- GND
@@ -36,8 +36,8 @@ device Tmc2240Bench {
     quiet.VCC_IO -- V33
     quiet.EP -- GND
     quiet.AGND -- GND
-    quiet.VCP -- quiet_c2: Cap(1uF, volts: 10V) -- V24
-    quiet.CPO -- quiet_c1: Cap(22nF, volts: 50V) -- quiet.CPI
+    quiet.VCP -- quiet_c2: Cap(1uF, volts: 10V) { near quiet.VCP within 5mm } -- V24
+    quiet.CPO -- quiet_c1: Cap(22nF, volts: 50V) { near quiet.CPO within 5mm } -- quiet.CPI
     quiet.VDD1V8 -- quiet_c3: Cap(2.2uF, volts: 10V) { near quiet.VDD1V8 within 4mm } -- GND
     quiet.IREF -- quiet_r: Res(24k) -- GND
     quiet.CLK -- GND

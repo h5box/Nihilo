@@ -32,8 +32,8 @@ device Wrong {
     ic.SRAL -- GND
     ic.SRBH -- GND
     ic.SRBL -- GND
-    ic.VCP -- c2: Cap(100nF, volts: 25V) -- VMOTOR
-    ic.CPO -- c1: Cap(22nF, volts: 50V) -- ic.CPI
+    ic.VCP -- c2: Cap(100nF, volts: 25V) { near ic.VCP within 5mm } -- VMOTOR
+    ic.CPO -- c1: Cap(22nF, volts: 50V) { near ic.CPO within 5mm } -- ic.CPI
     ic.SPI_MODE -- V33
     harness {
         motor: HighSupply

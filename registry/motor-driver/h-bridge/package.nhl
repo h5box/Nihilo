@@ -2,6 +2,10 @@ package "1.0.0"
 brief "Full bridges for motors with brushes"
 
 // After TI's datasheet SLVSBA4C, revised in February 2014.
+
+// `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
+// Silent about it: A4950, Tb6612fng, L9110s.
+
 part Drv8837 {
     class other
     brief "TI DRV8837, full bridge for 1.8 A at 11 V, WSON-8"
@@ -29,7 +33,7 @@ part Drv8837 {
         diode dl2 GND OUT2 is 1e-12A rs 86mohm
     }
     behavior "drv8837.c" { symbol in_in_model; supply VCC on 1.8V off 1.7V }
-    rating { theta-ja 60.9C/W; junction -40C..150C; ambient -40C..85C }
+    rating { theta-ja 60.9C/W; theta-jb 9.8C/W; junction -40C..150C; ambient -40C..85C }
     source {
         maker "Texas Instruments"; mpn "DRV8837DSGR"; lcsc "C39159"
         cpl 0deg
@@ -73,7 +77,7 @@ part Drv8870 {
         diode dl2 ISEN OUT2 is 1e-12A rs 86mohm
     }
     behavior "drv8870.c" { symbol in_in_model; supply VM on 6.3V off 6.1V }
-    rating { theta-ja 41.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 6kV }
+    rating { theta-ja 41.1C/W; theta-jb 2.7C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 6kV }
     source {
         maker "Texas Instruments"; mpn "DRV8870DDAR"; lcsc "C86590"
         cpl 0deg
@@ -118,7 +122,7 @@ part Drv8871 {
         supply ilim ILIM GND volts 1V ohms 10k
     }
     behavior "drv8871.c" { symbol in_in_model; supply VM on 6.3V off 6.1V }
-    rating { theta-ja 41.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 6kV }
+    rating { theta-ja 41.1C/W; theta-jb 2.7C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 6kV }
     source {
         maker "Texas Instruments"; mpn "DRV8871DDAR"; lcsc "C75864"
         cpl 0deg
@@ -229,7 +233,7 @@ part Drv8833 {
         diode dlb2 BISEN BOUT2 is 1e-12A rs 86mohm
     }
     behavior "drv8833.c" { symbol two_model; supply VM on 2.69V off 2.6V }
-    rating { theta-ja 40.5C/W; junction -40C..150C; ambient -40C..85C; esd-hbm 4kV }
+    rating { theta-ja 40.5C/W; theta-jb 4.8C/W; junction -40C..150C; ambient -40C..85C; esd-hbm 4kV }
     source {
         maker "Texas Instruments"; mpn "DRV8833PWPR"; lcsc "C50506"
         cpl 0deg
@@ -403,7 +407,7 @@ part Drv8876 {
         diode clamp IPROPI held is 1e-12A
     }
     behavior "drv8876.c" { symbol drv8876_model; supply VM on 4.45V off 4.35V }
-    rating { theta-ja 44.3C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    rating { theta-ja 44.3C/W; theta-jb 5C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "DRV8876PWPR"; lcsc "C575551"
         cpl 0deg
@@ -446,7 +450,7 @@ part Btn8982ta {
     // It is on at 5.5 V at the latest and off between 4.5 V and 3 V: the middle is an estimate.
     behavior "btn8982.c" { symbol btn8982_model; supply VS on 3.95V off 3.75V }
     // On a board with four layers.
-    rating { theta-ja 19C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    rating { theta-ja 19C/W; theta-jb 1.6C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Infineon"; mpn "BTN8982TA"; lcsc "C74175"
         cpl 0deg

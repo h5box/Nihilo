@@ -32,7 +32,6 @@ M2n7002,amps,,,0.115A,1
 # not in the package (gate): M2n7002,absolute,G,-20V,20V,1
 M2n7002,watts,,,0.225W,1
 M2n7002,theta-ja,,,556C/W,1
-M2n7002,junction,,,150C,1
 # M2n7002: no pulsed drain current stated.
 Bss138,volts,,,50V,1
 Bss138,amps,,,200mA,1
@@ -136,7 +135,6 @@ Tpn19008qm,peak-amps,,,95A,2
 # not in the package (seconds): Tpn19008qm,watts,,,2.67W,2
 Tpn19008qm,theta-ja,,,56C/W,2
 # Tpn19008qm: 2.67 W and 56 C/W on board (a), 0.63 W and 235 C/W on board (b); 57 W at 25 C case.
-Tpn19008qm,junction,,,175C,2
 Bsc014n04ls,volts,,,40V,1
 Bsc014n04ls,amps,,,32A,3
 # Bsc014n04ls: 32 A and 2.5 W at 25 C ambient with 50 K/W; at 25 C case 198 A and 96 W (VGS = 10 V). The 40 V stands in table 1 on page 1, not in the maximum ratings.
@@ -163,7 +161,6 @@ Hyg025n06,peak-amps,,,610A,2
 # not in the package (seconds): Hyg025n06,watts,,,130W,2
 Hyg025n06,theta-ja,,,47C/W,2
 # Hyg025n06: surface mounted on FR-4 board, size not stated.
-Hyg025n06,junction,,,175C,2
 Csd19532q5b,volts,,,100V,1
 Csd19532q5b,amps,,,17A,1
 # Csd19532q5b: 17 A and 3.1 W with typical RthJA of 40 C/W on 1 in2 of 2 oz Cu; package limit 100 A, silicon 140 A and 195 W at 25 C case.
@@ -197,3 +194,91 @@ Ao4606,peak-amps,,,30A,1
 Ao4606,junction,,-55C,150C,1
 Ao4606,theta-ja,,,90C/W,1
 # Ao4606: steady state, each transistor; 62.5 C/W for t <= 10 s.
+# Read later, by another reader who did not see the package either.
+# Ao3407a: only junction and storage temperature
+# Ao3407a: PD at TA = 25 C on 1 in2 FR-4 2 oz; time basis of PD not stated; current rating is for t <= 10 s; theta-ja max 90 C/W at t <= 10 s; 125 C/W steady state
+Ao3407a,ambient,,,,-
+# Ao3407a: read as Ao3407a,watts,,,1.4W,1
+# Ao3407a: that is for more copper or a short time; the package has what the steady thermal resistance allows
+Ao3407a,watts,,,,-
+# Ao3415a: only junction and storage temperature
+# Ao3415a: only 1.5 W at TA = 25 C (p1); based on t <= 10 s theta-ja (p2 note B); no steady-state value
+Ao3415a,ambient,,,,-
+Ao3415a,watts,,,,-
+# Ao4606: only junction and storage temperature
+# Ao4606: N: 6 A; P: 6.5 A; at TA = 25 C; time basis not stated
+# Ao4606: N: 30 A; P: 30 A
+# Ao4606: N: 30 V; P: 30 V
+# Ao4606: only N: 2 W; P: 2 W at TA = 25 C (p1); based on t <= 10 s theta-ja (p2 note B); no steady-state value
+Ao4606,ambient,,,,-
+Ao4606,watts,,,,-
+# Aod403: only junction and storage temperature
+Aod403,ambient,,,,-
+# Aod4184a: only junction and storage temperature
+Aod4184a,ambient,,,,-
+# Aon7544: only junction and storage temperature
+# Aon7544: PDSM at TA = 25 C on 1 in2 FR-4 2 oz; based on theta-ja; time basis not stated; theta-ja max 40 C/W at t <= 10 s; 75 C/W steady state; 23 W is at TC = 25 C
+Aon7544,ambient,,,,-
+# Aon7544: read as Aon7544,watts,,,3W,1
+# Aon7544: that is for more copper or a short time; the package has what the steady thermal resistance allows
+Aon7544,watts,,,,-
+# Bsc014n04ls: only junction and storage temperature
+Bsc014n04ls,ambient,,,,-
+# Bsc014n06ns: only junction and storage temperature
+Bsc014n06ns,ambient,,,,-
+# Bss138: only junction and storage temperature
+Bss138,ambient,,,,-
+# Bss84: only junction and storage temperature
+# Bss84: only drain current -0.17 A
+# Bss84: printed as -0.68 W; does not fit the 556 C/W steady state of the same table
+Bss84,ambient,,,,-
+Bss84,peak-amps,,,,-
+# Bss84: read as Bss84,watts,,,0.68W,1
+# Bss84: that contradicts the 556 C/W beside it; the package has what these allow
+Bss84,watts,,,,-
+# Csd19532q5b: only junction and storage temperature; ordering table "Op Temp" -55 to 150 (p11) repeats the junction range
+# Csd19532q5b: at TA = 25 C with typical theta-ja 40 C/W on 1 in2 2 oz Cu pad; 195 W is at TC = 25 C
+Csd19532q5b,ambient,,,,-
+# Csd19532q5b: read as Csd19532q5b,watts,,,3.1W,1
+# Csd19532q5b: that is for more copper or a short time; the package has what the steady thermal resistance allows
+Csd19532q5b,watts,,,,-
+# Hyg025n06: only junction and storage temperature
+# Hyg025n06: only at TC: 170 A at 25 C; 120 A at 100 C; large heat sink
+# Hyg025n06: only at TC: 130 W at 25 C; large heat sink
+Hyg025n06,ambient,,,,-
+Hyg025n06,amps,,,,-
+Hyg025n06,watts,,,,-
+Hyg025n06,junction,,-,175C,2
+# Ipt015n10n5: only junction and storage temperature
+# Ipt015n10n5: only 375 W at TC = 25 C
+Ipt015n10n5,ambient,,,,-
+Ipt015n10n5,watts,,,,-
+# Irlml0060: only junction and storage temperature
+Irlml0060,ambient,,,,-
+# Irlr7843: only junction and storage temperature
+# Irlr7843: only at TC: 161 A at 25 C; 113 A at 100 C
+# Irlr7843: only at TC: 140 W at 25 C
+Irlr7843,ambient,,,,-
+Irlr7843,amps,,,,-
+Irlr7843,watts,,,,-
+# M2n7002: only junction and storage temperature
+# M2n7002: only continuous drain current 0.115 A
+M2n7002,ambient,,,,-
+M2n7002,peak-amps,,,,-
+M2n7002,junction,,-,150C,1
+# Si2301cds: only junction and storage temperature
+# Si2301cds: only 0.86 W at TA = 25 C for t = 5 s on 1 in x 1 in FR4 (p1); no steady-state value; 1.6 W is at TC = 25 C
+Si2301cds,ambient,,,,-
+Si2301cds,watts,,,,-
+# Si2302cds: only junction and storage temperature
+Si2302cds,ambient,,,,-
+# Tpn19008qm: only channel and storage temperature
+# Tpn19008qm: only 34 A at Tc = 25 C (38 A silicon limit)
+# Tpn19008qm: 2.67 W on board (a); 0.63 W on board (b); time basis not stated; 57 W is at Tc = 25 C
+# Tpn19008qm: called channel temperature
+Tpn19008qm,ambient,,,,-
+Tpn19008qm,amps,,,,-
+# Tpn19008qm: read as Tpn19008qm,watts,,,2.67W,2
+# Tpn19008qm: that is for more copper or a short time; the package has what the steady thermal resistance allows
+Tpn19008qm,watts,,,,-
+Tpn19008qm,junction,,-,175C,2

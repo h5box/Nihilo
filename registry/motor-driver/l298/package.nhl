@@ -2,6 +2,9 @@ package "1.0.0"
 brief "L298P: two full bridges of the old kind for 2 A each, with bipolar transistors and no diodes"
 
 // After ST's data sheet L298 of January 2000, for the case PowerSO20.
+
+// `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
+
 part L298p {
     class other
     // It loses 2.5 V at 1 A and 3.7 V at 2 A: a bridge with field effect transistors stays cool where this one boils.
@@ -56,7 +59,8 @@ part L298p {
     }
     behavior "l298.c" { symbol l298_model; supply VSS on 4.4V off 4V }
     // The resistance is the one on a substrate of aluminium. The document has none for a plain board, which is worse.
-    rating { watts 25W; theta-ja 13C/W; junction -25C..130C }
+    // The 25 W of the document are for a case that is kept at 75 degrees.
+    rating { theta-ja 13C/W; theta-jb 3C/W; junction -25C..130C }
     source {
         maker "STMicroelectronics"; mpn "L298P013TR"; lcsc "C111210"
         cpl 0deg

@@ -14,8 +14,8 @@ device Wrong {
     ic.EP -- GND
     ic.AGND -- GND
     ic.SLEEPN -- V33
-    ic.VCP -- c2: Cap(1uF, volts: 50V) -- V24
-    ic.CPO -- c1: Cap(22nF, volts: 50V) -- ic.CPI
+    ic.VCP -- c2: Cap(1uF, volts: 50V) { near ic.VCP within 5mm } -- V24
+    ic.CPO -- c1: Cap(22nF, volts: 50V) { near ic.CPO within 5mm } -- ic.CPI
     ic.VDD1V8 -- c3: Cap(2.2uF, volts: 10V) { near ic.VDD1V8 within 4mm } -- GND
     ic.IREF -- r: Res(10k) -- GND
     ic.CLK -- GND

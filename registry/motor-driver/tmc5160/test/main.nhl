@@ -48,8 +48,8 @@ device Tmc5160Bench {
     ic.CLK -- GND
     ic.TST_MODE -- GND
     ic.DRV_ENN -- OFF
-    ic.VCP -- c2: Cap(100nF, volts: 25V) -- V24
-    ic.CPO -- c1: Cap(22nF, volts: 50V) -- ic.CPI
+    ic.VCP -- c2: Cap(100nF, volts: 25V) { near ic.VCP within 5mm } -- V24
+    ic.CPO -- c1: Cap(22nF, volts: 50V) { near ic.CPO within 5mm } -- ic.CPI
     V33 -- rerror: Res(10k) -- ERROR -- ic.DIAG0_SWN
     V33 -- rseen: Res(10k) -- SEEN -- ic.DIAG1_SWP
     ic.SDO_CFG0 -- rstrap: Res(10k) -- GND
@@ -152,7 +152,14 @@ device Tmc5160Bench {
         mb: Meter
         mb.X -- coil-b.AMPS
     }
-    board { size 140mm x 90mm; test-points none }
+    board {
+        size 140mm x 90mm
+        test-points none
+        place a1.c near ic.CA1 within 5mm
+        place a2.c near ic.CA2 within 5mm
+        place b1.c near ic.CB1 within 5mm
+        place b2.c near ic.CB2 within 5mm
+    }
 }
 
 // The motion controller goes back 384 microsteps, three eighths of the sine: both coils end with -175 of 248. 192

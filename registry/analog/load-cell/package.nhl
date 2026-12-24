@@ -1,6 +1,7 @@
 package "1.0.0"
 brief "Converters for the millivolts of a load cell"
 use passive
+use analog/serial-adc
 
 // After Nuvoton's datasheet, revision 1.7 of January 2012.
 part Nau7802 {
@@ -106,4 +107,56 @@ part Cs1237 {
         pin1 -3.6mm 2.4mm
     }
     body 3.9mm x 5.05mm x 1.6mm color "#202020"
+}
+
+// After Avia's datasheet, which has neither a date nor a revision and names no absolute maximum ratings: what is allowed
+// is what it recommends.
+part Hx711 {
+    class other
+    brief "Avia HX711, 24 bits, two bridges, 10 or 80 results a second, two wires, SOP-16"
+
+    cell digital { supply DVDD }
+    // On AVDD or DVDD, whichever is higher.
+    pin 1 VSUP power-in operating 2.6V..5.5V
+    // It steers a transistor that makes AVDD from VSUP, and VFB watches the result. The model does not have this
+    // regulator: leave BASE open, put VFB on ground, and feed AVDD from DVDD or from a regulator of its own.
+    pin 2 BASE analog
+    pin 3 AVDD power-in operating 2.6V..5.5V
+    pin 4 VFB analog required
+    pin 5 AGND ground
+    // 100 nF to ground if the regulator is used.
+    pin 6 VBG analog
+    pin 7 INNA analog required
+    pin 8 INPA analog required
+    pin 9 INNB analog
+    pin 10 INPB analog
+    pin 11 PD_SCK input cell digital required
+    // How strong it is nobody says: an estimate.
+    pin 12 DOUT output cell digital drive 100ohm
+    pin 13 XO analog
+    // On ground the oscillator inside is used, the only one that the model has.
+    pin 14 XI input cell digital required
+    // Low 10 results a second, high 80.
+    pin 15 RATE input cell digital required
+    pin 16 DVDD power-in operating 2.6V..5.5V
+    need decoupling DVDD 100nF within 4mm
+    need decoupling AVDD 100nF within 4mm
+    // What the datasheet calls the drift of the offset, typical at a gain of 128.
+    stimulus offset 0V -0.2mV..0.2mV bench -0.2mV..0.2mV "error at the input"
+    behavior "analog/serial-adc/bridge_adc.c" { symbol bridge_adc; supply DVDD on 2.5V off 2.3V }
+    driver "analog/serial-adc/bridge_adc_drv.c" "analog/serial-adc/bridge_adc_drv.h"
+    rating { ambient -40C..85C }
+    source {
+        maker "Avia"; mpn "HX711"; lcsc "C6705483"
+        cpl 270deg
+        price 0.5106USD; price 0.3966USD from 10; price 0.3404USD from 30
+        price 0.2909USD from 100; price 0.2727USD from 500; price 0.2644USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3bab5c175d1076a6b12420f9a89f3f88.pdf"
+    }
+    // The land of the narrow SO after IPC-7351; the datasheet draws only the case.
+    footprint "SOP-16" {
+        dual 16 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
+        pin1 -3.6mm 4.9mm
+    }
+    body 3.9mm x 9.9mm x 1.6mm color "#202020"
 }

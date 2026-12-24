@@ -1,0 +1,26 @@
+// S002
+// This piece lights the load of 0.3 mA; another one of its type leaves it dark.
+use passive
+use transistor/mosfet
+use world/bench-supply
+
+device LightLoad {
+    net VDD 3.3V
+    net GND ground
+    q: M2n7002
+    q.S -- GND
+    VDD -- load: Res(10k) -- q.D
+    VDD -- up: Res(10k) -- q.G
+    q.G -- down: Res(22k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- VDD
+        main.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario rests for 50ms {
+    set main.volts 3.3V
+    expect volts VDD 3.2V..3.4V from 1ms
+}
