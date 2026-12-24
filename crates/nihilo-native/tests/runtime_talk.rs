@@ -8,7 +8,7 @@ use nihilo_native::{Image, RunOptions, Session, SessionOptions, run_scenario};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-const HEAD: &str = "use test/talk, passive, diode/1n4148w, transistor/ao3400a, world/bench-supply, world/terminal\n";
+const HEAD: &str = "use test/talk, passive, diode/1n4148w, switch/ts1187a, transistor/ao3400a, world/bench-supply, world/terminal\n";
 
 /// Builds a device of these statements in the harness and on the board, and one scenario.
 fn build(board: &str, harness: &str, story: &str) -> (Design, Image) {
@@ -596,6 +596,24 @@ fn edges_and_messages_understand_each_other() {
     // Nobody has said at which rate to read edges.
     let (_, heard) = with_terminal("", &wires.replace(", own: 1000000baud", ""), story);
     assert!(heard["a"][0].starts_with("FAULT a character comes bit by bit"), "{heard:?}");
+}
+
+/// The stop bit is looked at 9.5 bit times after the start. A sender that is slower than 9.5/9 has not
+/// begun it by then, one faster than 9.5/10 is through with it. 0x35 begins and ends with a low bit.
+#[test]
+fn a_clock_may_be_wrong_by_5_percent() {
+    for (slow, good) in [(1.050, true), (1.060, false), (0.955, true), (0.945, false)] {
+        let harness = format!("x: Terminal\nx.GND -- GND\nb: BitTerminal({}baud)\nb.GND -- GND\nb.TX -- x.RX\n", (115200.0 / slow) as u32);
+        let (shown, heard) = with_terminal("", &harness, "at 1ms send b \"55\"");
+        assert_eq!(shown == "55", good, "{slow}: {shown:?}");
+        assert_eq!(!heard.contains_key("x"), good, "{slow}: {heard:?}");
+        assert!(good || heard["x"][0].starts_with("framing error 1: no stop bit after"), "{heard:?}");
+    }
+    // A device without power holds the line low for long.
+    let board = "net LINE\nVDD -- up: Res(10k) -- LINE\nLINE -- s: Button -- GND\n";
+    let (shown, heard) = with_terminal(board, "x: Terminal\nx.GND -- GND\nx.RX -- LINE\n", "at 1ms press s for 100ms");
+    assert_eq!(shown, "");
+    assert!(heard["x"][0].contains("the line stays low"), "{heard:?}");
 }
 
 /// Behind transceivers the last of them makes the edges.
