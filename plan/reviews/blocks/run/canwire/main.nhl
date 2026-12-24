@@ -1,0 +1,87 @@
+// Two ends and a node between them at 5 Mbit/s, each in front of a controller, and an adapter that listens.
+use passive
+use block/can-fd
+use connector/jst-gh
+use world/bench-supply
+use world/bench-touch
+use world/can-node
+
+device CanFdTest {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net BUS_H
+    net BUS_L
+    net QUIET
+    a: CanFdEnd
+    a.v5 -- V5
+    a.v3v3 -- V3V3
+    a.gnd -- GND
+    b: CanFd
+    b.v5 -- V5
+    b.v3v3 -- V3V3
+    b.gnd -- GND
+    b.silent -- QUIET
+    c: CanFdEnd
+    c.v5 -- V5
+    c.v3v3 -- V3V3
+    c.gnd -- GND
+    a.bus -- b.bus
+    a.bus -- c.bus
+    a.node.phy.CANH -- BUS_H
+    a.node.phy.CANL -- BUS_L
+    harness {
+        wrong_h: Touch
+        wrong_h.P -- BUS_H
+        wrong_h.N -- GND
+        wrong_l: Touch
+        wrong_l.P -- BUS_L
+        wrong_l.N -- GND
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        q: BenchSupply
+        q.P -- QUIET
+        q.N -- GND
+        na: CanController(1MHz, fast: 5MHz)
+        na.GND -- GND
+        na.bus -- a.can
+        nb: CanController(1MHz, fast: 5MHz)
+        nb.GND -- GND
+        nb.bus -- b.can
+        nc: CanController(1MHz, fast: 5MHz)
+        nc.GND -- GND
+        nc.bus -- c.can
+    }
+    board { test-points none }
+}
+
+// 24 V on one wire and ground on the other: the plug of a supply in the socket of the bus.
+scenario supply-on-the-pair for 300ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set q.volts 0V }
+    at 10ms { set wrong_h.volts 24V; set wrong_h.touching 1; set wrong_l.volts 0V; set wrong_l.touching 1 }
+    at 210ms { set wrong_h.touching 0; set wrong_l.touching 0 }
+    at 250ms send na "101##1DEADBEEF\n"
+    expect nb "101##1DEADBEEF" by 250.2ms
+}
+// The same with 48 V, of which the comment of the block speaks: more than 27 V between CANH and CANL.
+scenario forty-eight-on-the-pair for 300ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set q.volts 0V }
+    at 10ms { set wrong_h.volts 48V; set wrong_h.touching 1; set wrong_l.volts 0V; set wrong_l.touching 1 }
+    at 210ms { set wrong_h.touching 0; set wrong_l.touching 0 }
+    at 250ms send na "101##1DEADBEEF\n"
+    expect nb "101##1DEADBEEF" by 250.2ms
+}
+// One wire on 24 V while the bus is busy.
+scenario wire-on-24V-while-busy for 100ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set q.volts 0V }
+    at 1ms { set wrong_h.volts 24V; set wrong_h.touching 1 }
+    at 2ms send na "101##1DEADBEEF\n"
+    at 3ms send nb "102##1DEADBEEF\n"
+    at 50ms set wrong_h.touching 0
+    at 60ms send na "103##1DEADBEEF\n"
+    expect nb "103##1DEADBEEF" by 60.2ms
+}
