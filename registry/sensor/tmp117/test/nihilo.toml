@@ -1,0 +1,5 @@
+[device]
+name = "test-tmp117"
+version = "1.0.0"
+hardware = "main.nhl"
+firmware = ["main.c"]

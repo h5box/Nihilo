@@ -198,6 +198,7 @@ the package.
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
 | SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |
+| TMP117 | writing the configuration starts the cycle of conversions anew; the contents of EEPROM1 to EEPROM3 are made up; what a read beyond a register brings is 0xff. Left out: the SMBus alert response, and an EEPROM that keeps its contents without supply |
 | AP2112K | the 60 ohm that discharge its output need 2.5 V at the input, and take up to 10 ms to notice that it has gone |
 | WS2812B | pulses between the limits of the datasheet are decided at 480 ns |
 | TS-1187A | the contact bounces for up to 10 ms, as in a comparable switch of another maker |

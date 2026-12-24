@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Model of a table of registers, for parts that are little else to their firmware"

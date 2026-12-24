@@ -1,0 +1,15 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."connector/dc-jack"]
+version = "1.0.0"
+sha256 = "ad0da9d868d8c7678f095ae38d24ae8a5e95dbe59287224dd38e4f8496a039b7"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "5a8180de269557379157cb459a8b53c80b9b2fea6107d66dc63777150781b2ec"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "901ec60d420d720bb1e837cb371735808e287f5ddf66898015f7f3788b3370ab"
+
+[pins]
