@@ -204,6 +204,7 @@ mod tests {
             clamp_coulombs,
             clamp_sustained_amps: 0.0,
             doubtful: 0,
+            held: false,
         }
     }
 

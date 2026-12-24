@@ -111,12 +111,15 @@ impl Layout<'_> {
 
     /// Every digital, analog and supply pin of real parts that is on a net.
     fn pins(&self, r: &mut Reader) -> Option<Vec<PinStress>> {
+        let count = self.d.parts.iter().map(|p| p.pins.len()).sum();
+        let held: Vec<bool> = (0..count).map(|_| Some(r.u32()? != 0)).collect::<Option<_>>()?;
+        let mut held = held.into_iter();
         let mut all = Vec::new();
         for (id, part) in self.d.parts.iter().enumerate() {
             let def = self.d.def(id);
             for (pin, net) in part.pins.iter().enumerate() {
                 let kind = def.pins[pin].kind;
-                let stress = pin_stress(r, PinRef { part: id, pin })?;
+                let stress = PinStress { held: held.next()?, ..pin_stress(r, PinRef { part: id, pin })? };
                 let counts = kind.is_digital() || matches!(kind, PinKind::Analog | PinKind::PowerIn | PinKind::PowerOut);
                 if net.is_some() && counts && !def.is_virtual() {
                     all.push(stress);
@@ -143,6 +146,7 @@ fn pin_stress(r: &mut Reader, pin: PinRef) -> Option<PinStress> {
         clamp_sustained_amps: r.f64()?,
         clamp_coulombs: r.f64()?,
         doubtful: r.f64()? as u64,
+        held: false,
     })
 }
 

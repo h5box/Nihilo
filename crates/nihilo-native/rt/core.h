@@ -303,6 +303,8 @@ void nh_hold(nh_device *d, bool hold);
 /* SDA of an I2C target changes at t; NH_NEVER: not. */
 void nh_bus_alarm(nh_device *d, int port, nh_time t);
 void nh_put(nh_device *d, int pin, nh_out out);
+/* It has ever driven or pulled its net. */
+bool nh_has_held(nh_device *d, int pin);
 /* A change that the circuit heard of. */
 void nh_disturbed(nh_device *d);
 

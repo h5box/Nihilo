@@ -137,6 +137,9 @@ pub struct PinStress {
     /// input read high or above `vil` while it read low, and came back without the
     /// input switching.
     pub doubtful: u64,
+    /// Whether the part ever drove its net here or pulled it to a side.
+    #[serde(default)]
+    pub held: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
