@@ -215,6 +215,8 @@ Beyond the tables:
   table wants more beside larger parts: 0.18 mm for 0603, 0.2 mm beside a SOT, 0.4 mm beside an SO,
   0.5 mm beside a QFP, 1 mm beside a QFN or BGA. That is not checked: many boards that were made
   have less.
+- Between pads of two parts on nets that can have more than 30 V between them the placer keeps the
+  distance of the table below, too. Tracks and areas only know `clearance`.
 - A part whose footprint has an `edge` reaches through an edge of the board, wished or not:
   it faces the edge and ends at most 0.2 mm inside it, as exactly as outlines are milled.
 - A wish that the board cannot keep even for the parts alone that it is about is F001: there is

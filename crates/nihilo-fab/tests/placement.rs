@@ -246,3 +246,27 @@ fn a_board_says_how_close_parts_may_stand() {
     assert_eq!(code(&of("part-gap 0.2mm", finger, 11.5)).as_deref(), Some("F001"));
     assert_eq!(code(&of("part-gap 0.2mm", finger, 11.62)), None);
 }
+
+/// 48 V need 0.64 mm between bare pads, more than parts leave between each other. No track can
+/// make up for what the places miss.
+#[test]
+fn pads_of_a_high_voltage_stand_apart() {
+    let dividers: String = (0..8).map(|i| format!("VM -- a{i}: Res(100k) -- b{i}: Res(10k) -- GND\n")).collect();
+    let d = devices::design_of(&format!(
+        "use passive, connector/header
+        device High {{
+            net VM 48V
+            net GND ground
+            feed: Header4
+            feed.P1 -- VM
+            feed.P4 -- GND
+            {dividers}
+            board {{ size 14mm x 12mm; place feed edge left; test-points none; rules {{ clearance 0.3mm }} }}
+        }}"
+    ));
+    for seed in 1..=6 {
+        let l = layout(&d, &LayoutOptions { effort: 2, seed }).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+        let near = drc(&d, &l).0.into_iter().filter(|f| f.code == "F010").map(|f| f.message).collect::<Vec<_>>();
+        assert!(near.is_empty(), "{seed}: {near:?}");
+    }
+}

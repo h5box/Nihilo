@@ -43,6 +43,9 @@ pub const HIDDEN: f64 = 6.0;
 /// Per millimetre that something takes from the room beside a plunger. Its collar does
 /// with less, but not on all sides.
 pub const CRAMPED: f64 = 12.0;
+/// Per millimetre by which pads are closer than the volts between them allow. No track makes
+/// up for it, and the layout has an error.
+const SPARKING: f64 = 60.0;
 /// Per millimetre by which two plugs are too close at the edge of a board without a case.
 /// They may be slimmer than their package allows.
 const UNPLUGGED: f64 = 20.0;
@@ -418,6 +421,16 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         }
         if let Some(air) = pair.bodies {
             c.hard += depth(gap(&s.body, &t.body) - air);
+        }
+        if pair.volts > 0.0 {
+            for (own, others) in s.live.iter().zip(&t.live) {
+                for (pad, net) in own {
+                    for (other, its) in others {
+                        let missing = self.m.volts_mm(*net, *its) - other.shifted(dx, dy).gap(pad);
+                        c.soft += if missing > ROUNDING_MM { SPARKING * (TOUCH_MM + missing) } else { 0.0 };
+                    }
+                }
+            }
         }
         if let Some(wrong) = pair.plugs {
             let ways = s.ways.iter().map(|w| w.shifted(p.x, p.y));
