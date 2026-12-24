@@ -19,7 +19,7 @@
 需要 Rust 1.89 以上，以及 18 以上的 clang 和 lld（固件和仿真程序都用它们编译）；在 Ubuntu 24.04 上是 `sudo apt install clang lld`。目前只在 Linux（x86-64）上试过，Windows 上编译不了。
 
 ```bash
-cargo install --path crates/nihilo
+cargo install --locked --path crates/nihilo
 ```
 
 编译要几分钟，之后 `nihilo` 就是一个单独的程序，元件库和文档都在里面。
