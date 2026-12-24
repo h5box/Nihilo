@@ -63,11 +63,13 @@ Each of these states can be used and is described: whoever comes later can go on
 - **Red** through somebody else's work: tell the owner, go on with your own.
 - Codes of diagnostics: take the next free number of the letter in the newest main line; if the
   train finds two, the later one moves.
-- New dependencies of the product need a reason in the commit; a crate with `unsafe`, a C++ library
-  or a licence other than MIT, Apache-2.0, BSD, Zlib or ISC is none of ours. Files of others come in only
+- New dependencies of the product need a reason in the commit. None of ours: a C++ library, a licence
+  other than MIT, Apache-2.0, BSD, Zlib or ISC, a crate that runs a program or fetches something while it is
+  built, and `unsafe` anywhere but in crates that half the world uses. Files of others come in only
   with a licence that allows it and with its notice.
 - Machine time: GitHub runs 20 jobs at a time for all of us. Push what is worth a test, not every
   save.
+- Done with your own page? `later.md` holds the next jobs. Write to the coordinator before you begin one.
 
 | session | branch `claude/nihilo-` | owns |
 |---|---|---|
@@ -138,7 +140,7 @@ world of a test. Every part may have a `mass`.
 | `can` | `tx rx` | chip and transceiver |
 | `canbus` | `h l` | transceivers, also over cables |
 | `rs485` | `a b` | transceivers, also over cables |
-| `bridge` | `uh ul vh vl wh wl` | motor timer and gate driver |
+| `bridge` | `uh ul vh vl wh wl`, `trip` | motor timer and gate driver; `trip`, its fault line, is optional and sits only on some pins of a chip |
 | `phases` | `u v w` | power stage and motor |
 | `encoder` | `a b`, `z` | quadrature |
 | `usbfs` | `dp dm` | data pair of USB, full speed; the port `usb` of a socket or cable gets the roles `dp dm` as well |
@@ -183,8 +185,10 @@ is slow enough stays bit by bit as today.
 
 `fw/hal.h` stays. What not every chip can do has a header of its own beside it: `hal_spi.h`,
 `hal_can.h`, `hal_motor.h`, `hal_encoder.h`, `hal_timer.h`, `hal_store.h`, `hal_usb.h`, `hal_half.h`,
-`hal_dac.h`. They are there; a chip implements those that it can. One suite of driver tests runs
-on every chip.
+`hal_dac.h`. They are there and say which macros a chip's `hal_mcu.h` defines; a chip implements those
+that it can and defines `HAL_HAS_..` for them. `board.h` makes the handles with the constructors that
+the headers name. Outputs of amplifiers inside a chip are inputs of its converter like others. One
+suite of driver tests runs on every chip.
 
 ### C5 Several controllers in one device (machine language; runtime)
 
