@@ -1,20 +1,23 @@
 //! `nihilo sim --live`: the device keeps pace with the clock on the wall, and every serial cable
-//! that ends at a computer ends at a pseudo terminal of this one. Programs of others open it like
-//! the port of a USB adapter.
+//! that ends at a computer ends at a pseudo terminal of this one, which programs of others open like
+//! the port of a USB adapter. Windows has none, so there it ends at a port of TCP.
 
 use nihilo_ir::machine::MachineScenario;
 use nihilo_ir::*;
 use nihilo_lab::Watch;
 use nihilo_native::{Image, RunOptions, Session, SessionOptions, Stand};
-use rustix::fs::{Mode, OFlags, fcntl_getfl, fcntl_setfl, open};
-use rustix::io::{Errno, read, write};
-use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
-use rustix::termios::{OptionalActions, tcgetattr, tcsetattr};
 use std::collections::BTreeMap;
-use std::os::fd::OwnedFd;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
+
+#[cfg(unix)]
+#[path = "live/terminal.rs"]
+mod end;
+#[cfg(windows)]
+#[path = "live/tcp.rs"]
+mod end;
+use end::End;
 
 /// The device is never further behind without an answer to what has been typed, s. Also how much
 /// is typed ahead into a terminal.
@@ -54,96 +57,51 @@ struct Port {
     part: PartId,
     /// Of the part in the device.
     path: String,
-    ours: OwnedFd,
-    /// What others open.
-    theirs: PathBuf,
+    end: End,
     /// Bytes per second on the wire, and since when it is idle.
     rate: f64,
     free: f64,
-    /// Bits per second as others have set them.
-    baud: u32,
+    /// Bits per second as others have set them, where they can.
+    baud: Option<u32>,
     own_baud: Option<u32>,
-}
-
-fn failed(what: &str, e: Errno) -> Diag {
-    let help = "on Linux /dev/ptmx has to be there and /dev/pts mounted, also inside a container";
-    Diag::error("T002", format!("cannot {what}: {}", std::io::Error::from(e))).help(help)
 }
 
 impl Port {
     fn open(d: &Design, part: PartId) -> Result<Port, Diag> {
-        let ours = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY).map_err(|e| failed("open a pseudo terminal", e))?;
-        grantpt(&ours).and_then(|()| unlockpt(&ours)).map_err(|e| failed("unlock a pseudo terminal", e))?;
-        let name = ptsname(&ours, Vec::new()).map_err(|e| failed("name a pseudo terminal", e))?;
-        let theirs = PathBuf::from(name.to_string_lossy().into_owned());
         let own_baud = d.parts[part].params.get("baud").map(|q| q.value.round() as u32);
-        let mut port = Port {
+        let end = End::open(own_baud)?;
+        Ok(Port {
             part,
             path: d.parts[part].path.clone(),
-            ours,
-            theirs,
+            baud: end.baud(),
+            end,
             rate: own_baud.map_or(USB, |b| f64::from(b) / 10.0),
             free: 0.0,
-            baud: 0,
             own_baud,
-        };
-        port.prepare().map_err(|e| failed("set up a pseudo terminal", e))?;
-        Ok(port)
-    }
-
-    /// Bytes as they are, without an echo. The setting outlives whoever opens and closes it.
-    fn prepare(&mut self) -> Result<(), Errno> {
-        let theirs = open(&self.theirs, OFlags::RDWR | OFlags::NOCTTY, Mode::empty())?;
-        let mut how = tcgetattr(&theirs)?;
-        how.make_raw();
-        if let Some(baud) = self.own_baud {
-            // The rate of the input follows, as long as nobody sets one.
-            how.set_output_speed(baud)?;
-        }
-        tcsetattr(&theirs, OptionalActions::Now, &how)?;
-        self.baud = tcgetattr(&theirs)?.output_speed();
-        fcntl_setfl(&self.ours, fcntl_getfl(&self.ours)? | OFlags::NONBLOCK)
+        })
     }
 
     /// What others have written, as much of it as the wire takes until `now` and a little more;
-    /// the rest waits in the pseudo terminal, and so does whoever writes too much.
+    /// the rest waits in the port, and so does whoever writes too much.
     fn typed(&mut self, now: f64) -> Result<Vec<u8>, Diag> {
         self.free = self.free.max(now);
         let room = ((now + 2.0 * STRIDE - self.free) * self.rate).ceil().clamp(0.0, 4096.0) as usize;
         let mut bytes = vec![0; room];
-        let count = match read(&self.ours, &mut bytes) {
-            _ if room == 0 => 0,
-            Ok(count) => count,
-            // Nothing there, or nobody.
-            Err(Errno::AGAIN | Errno::IO | Errno::INTR) => 0,
-            Err(e) => return Err(failed(&format!("read from {}", self.theirs.display()), e)),
-        };
+        let count = if room == 0 { 0 } else { self.end.read(&mut bytes)? };
         bytes.truncate(count);
         self.free += count as f64 / self.rate;
         Ok(bytes)
     }
 
-    /// Like an adapter it keeps what fits while a program does not read, and loses the rest.
-    fn show(&self, mut bytes: &[u8]) -> Result<(), Diag> {
-        while !bytes.is_empty() {
-            match write(&self.ours, bytes) {
-                Ok(count) => bytes = &bytes[count..],
-                Err(Errno::INTR) => {}
-                Err(Errno::AGAIN | Errno::IO) => break,
-                Err(e) => return Err(failed(&format!("write to {}", self.theirs.display()), e)),
-            }
-        }
-        Ok(())
-    }
-
     /// Somebody has set another rate than the one that the source gives the terminal.
     fn complaint(&mut self) -> Option<String> {
-        let baud = tcgetattr(&self.ours).ok()?.output_speed();
+        let baud = self.end.baud();
         let own = self.own_baud?;
-        if std::mem::replace(&mut self.baud, baud) == baud || baud == own {
+        if std::mem::replace(&mut self.baud, baud) == baud || baud == Some(own) {
             return None;
         }
-        Some(format!("a program has set {} to {baud} baud, but `{}` runs at {own}, as the source has it", self.theirs.display(), self.path))
+        let baud = baud?;
+        Some(format!("a program has set {} to {baud} baud, but `{}` runs at {own}, as the source has it", self.end.name(), self.path))
     }
 }
 
@@ -155,7 +113,7 @@ fn link(folder: &Path, port: &Port) -> Result<PathBuf, Diag> {
     std::fs::create_dir_all(at.parent().unwrap_or(folder)).map_err(cannot)?;
     match std::fs::remove_file(&at) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(cannot(e)),
-        _ => std::os::unix::fs::symlink(&port.theirs, &at).map_err(cannot)?,
+        _ => port.end.leave(&at).map_err(cannot)?,
     }
     Ok(at)
 }
@@ -213,7 +171,7 @@ pub fn live(
     let mut lived = Lived { seconds: 0.0, on_the_wall: 0.0, ports: Vec::new() };
     for p in &ports {
         let at = link(folder, p)?;
-        w.say(format!("`{}` is {}, also {}", p.path, p.theirs.display(), at.display()));
+        w.say(format!("`{}` is {}, also {}", p.path, p.end.name(), at.display()));
         lived.ports.push((p.path.clone(), at));
     }
     if ports.is_empty() {
@@ -250,8 +208,8 @@ pub fn live(
                 w.say(format!("{:.6} s  {sign}{}: {}", l.at, l.part, l.text));
             }
             for (part, bytes) in heard.text {
-                if let Some(p) = ports.iter().find(|p| p.part == part) {
-                    p.show(&bytes)?;
+                if let Some(p) = ports.iter_mut().find(|p| p.part == part) {
+                    p.end.write(&bytes)?;
                 }
             }
         }

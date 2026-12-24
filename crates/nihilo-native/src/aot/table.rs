@@ -36,6 +36,7 @@ enum Kind {
     Unit,
     Divisor,
     Limit,
+    Zeros,
     Jump,
     Event,
 }
@@ -187,6 +188,7 @@ impl Table {
                 }
                 Op::Divisor(by) => step(Kind::Divisor, NONE, 0, [by, NOTHING, NOTHING]),
                 Op::Limit(at) => step(Kind::Limit, NONE, 0, [at.base, Value::Const(at.plus as u32), NOTHING]),
+                Op::Zeros { of, signed, each } => step(Kind::Zeros, NONE, u32::from(signed), [of, Value::Const(each.into()), NOTHING]),
                 Op::When(ref c) => {
                     steps.push(condition(c));
                     step(Kind::When, NONE, 0, [Value::Reg(HOLDS), NOTHING, NOTHING])

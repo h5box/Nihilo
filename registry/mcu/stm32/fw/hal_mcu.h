@@ -52,7 +52,9 @@
  * ADC: 12 bits. The pin is connected for 1.7 us, for which it needs a source of 4 kOhm at the most
  * (DS12589 table 61), or a capacitor beside it. Readings are parts of VREF+, and hal_supply_mv() is the
  * voltage there, so the two together give a voltage. Where VREF+ has a source of its own that is not the
- * supply of the chip, which cannot be measured. hal_adc_read() is for main(), not for callbacks.
+ * supply of the chip, which cannot be measured. hal_adc_read() is for main(), not for callbacks. After a
+ * millisecond without a conversion it makes two and gives the second. What is said here about sources holds
+ * for a supply of 2.4 V and more; below, nothing switches BOOSTEN on.
  *
  * DAC (hal_dac.h): 12 bits, a part of VREF+, through the buffer of the chip: from 0.2 V to 0.2 V below the
  * supply, with 5 kOhm and more behind it and no more than 50 pF (DS12589 table 68). hal_dac_write() waits
@@ -64,7 +66,9 @@
  * most, an input for 0.87 us and 1.8 kOhm (DS12589 table 61), or a capacitor beside the pin. A
  * period must be twice as long as all of that takes. 1300 Hz and more; the dead time is 5.9 us at the
  * most, in steps of 5.9 ns that grow with it. The trip input has no resistor inside. A callback
- * that takes longer than a millisecond makes `missed` too small.
+ * that takes longer than a millisecond makes `missed` too small. hal_supply_mv() needs 9 us between
+ * the conversions of two periods: up to 65 kHz it has them with any inputs. Beyond, call it before
+ * hal_motor_init(), for later it finds no end and the device starts anew.
  *
  * Encoder (hal_encoder.h): two pins on channels 1 and 2 of a timer. Edges closer together than 47 ns
  * are taken for noise. 65536 counts in a turn at the most, 4294967295 with TIM2 and TIM5.

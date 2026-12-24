@@ -1,0 +1,13 @@
+# MAX17048, 19-6171 Rev 7, November 2016
+# CTG has the rating of the other pins; the package counts it as ground. No thermal resistance and no ESD rating is given.
+part,what,pin,low,high,page
+Max17048,absolute,CELL,-0.3V,12V,2
+Max17048,absolute,VDD,-0.3V,6V,2
+Max17048,absolute,ALRT,-0.3V,6V,2
+Max17048,absolute,QSTRT,-0.3V,6V,2
+Max17048,absolute,SCL,-0.3V,6V,2
+Max17048,absolute,SDA,-0.3V,6V,2
+Max17048,max,ALRT,,20mA,2
+Max17048,max,SDA,,20mA,2
+Max17048,operating,VDD,2.5V,4.5V,2
+Max17048,ambient,,-40C,85C,2

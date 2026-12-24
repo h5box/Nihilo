@@ -17,7 +17,10 @@
  *   NH_WINDOW_LIST                   and if any, nh_window for each
  *   NH_CACHE_LINES, NH_CACHE_LINE, NH_CACHE_WAYS  of the cache of the flash: how many lines
  *                                    or 0, bytes of each, and in how many places one can stand
+ *   NH_CACHE_OLDEST                  1 if what came first goes first, 0 if what was used least recently
  *   NH_DATA_LINES, NH_DATA_LINE, NH_DATA_WAYS  the same of the one for data alone, if there is one
+ *   NH_DATA_OLDEST
+ *   NH_TAKES_UNALIGNED               cycles more for an access that reaches into a second word
  *   NH_MAP_SIZE                      bytes from the start of the flash that hold anything
  *   NH_STACK_REGISTER                number of the stack pointer
  *
@@ -131,6 +134,7 @@ typedef enum {
     NH_STEP_UNIT,    /* the floating-point unit has to be there, see no_float */
     NH_STEP_DIVISOR, /* value: what a division that follows divides by, see traps */
     NH_STEP_LIMIT,   /* value: base and distance of what the stack pointer is about to be, see traps */
+    NH_STEP_ZEROS,   /* value: one, and the cycles for each zero in front of it; sub: whether it has a sign */
     NH_STEP_JUMP,
     NH_STEP_EVENT, /* sub: nh_cpu_event */
 } nh_step_kind;
@@ -236,9 +240,9 @@ NH_RARE int64_t nh_image_more(nh_part *p, nh_cpu *c, int64_t left);
 NH_RARE int64_t nh_image_wait(nh_part *p, nh_cpu *c, int64_t left, uint64_t quiet, bool looks);
 
 /* Memory at any address of the host. */
-typedef struct __attribute__((packed, may_alias)) nh_half {
+typedef struct __attribute__((packed, may_alias)) nh_halfword {
     uint16_t v;
-} nh_half;
+} nh_halfword;
 typedef struct __attribute__((packed, may_alias)) nh_word {
     uint32_t v;
 } nh_word;
@@ -246,7 +250,7 @@ typedef struct __attribute__((packed, may_alias)) nh_words {
     uint64_t v;
 } nh_words;
 #define NH_RAM1(at) (*(uint8_t *)(at))
-#define NH_RAM2(at) (((nh_half *)(at))->v)
+#define NH_RAM2(at) (((nh_halfword *)(at))->v)
 #define NH_RAM4(at) (((nh_word *)(at))->v)
 static inline uint32_t nh_peek(const uint8_t *from, uint32_t bytes) {
     return bytes == 4 ? NH_RAM4(from) : bytes == 2 ? NH_RAM2(from) : NH_RAM1(from);
@@ -295,6 +299,17 @@ static inline uint32_t nh_mulhsu(uint32_t a, uint32_t b) {
 static inline uint32_t nh_mulhu(uint32_t a, uint32_t b) {
     return (uint32_t)((uint64_t)a * b >> 32);
 }
+/* The zeros in front of the highest one, of the amount if it is `sign`ed. */
+/* What a jump to pc takes more: to an instruction of 4 bytes that begins in the middle of a word. */
+NH_RARE uint32_t nh_image_across(const nh_cpu *c, uint32_t pc);
+static inline int64_t nh_across(const nh_cpu *c, uint32_t pc) {
+    return NH_TAKES_ACROSS && pc % 4 == 2 ? nh_image_across(c, pc) : 0;
+}
+
+static inline uint32_t nh_zeros(uint32_t value, bool sign) {
+    uint32_t amount = sign && value >> 31 ? 0 - value : value;
+    return amount ? (uint32_t)__builtin_clz(amount) : 32;
+}
 /* Division never traps: by zero it gives all ones and leaves the dividend, and
  * -2^31 / -1 gives -2^31 and leaves 0. */
 static inline uint32_t nh_div(uint32_t a, uint32_t b) {
@@ -342,7 +357,18 @@ static inline nh_data *nh_data_of(nh_cpu *c) {
 /* Of one of the two: whether a line is there, as far as can be told at once, and that it is used. */
 #define NH_LIKELY_AT(all, n) (all)->likely[(n) % (sizeof(all)->likely / sizeof *(all)->likely)]
 #define NH_HOLDS(all, n) ((all)->holds[NH_LIKELY_AT(all, n)] == (n) + 1)
-#define NH_USED(all, n) ((all)->used[NH_LIKELY_AT(all, n)] = ++(all)->turn)
+/* Where the oldest line goes first, it does not matter which was used. */
+#define NH_USED(all, n) (void)((all)->used[NH_LIKELY_AT(all, n)] = ++(all)->turn)
+#if NH_CACHE_OLDEST
+#define NH_USED_CODE(all, n) (void)0
+#else
+#define NH_USED_CODE NH_USED
+#endif
+#if NH_DATA_LINES ? NH_DATA_OLDEST : NH_CACHE_OLDEST
+#define NH_USED_DATA(all, n) (void)0
+#else
+#define NH_USED_DATA NH_USED
+#endif
 /* Puts a line where one goes: what that costs, 0 if it was there. If it was not and nothing is `left`,
  * it does not come yet. */
 #define NH_NOT_YET UINT32_MAX
@@ -359,10 +385,10 @@ NH_RARE uint32_t nh_image_fill(const nh_cpu *c, nh_lines *all, uint32_t n, bool 
     line = UINT32_MAX;                                                                                                 \
     NH_DATA_ANEW
 #define NH_USE(n)                                                                                                      \
-    NH_USED(lines, n);                                                                                                 \
+    NH_USED_CODE(lines, n);                                                                                            \
     line = n;
 #define NH_USE_DATA(n)                                                                                                 \
-    NH_USED(data_lines, n);                                                                                            \
+    NH_USED_DATA(data_lines, n);                                                                                       \
     data_line = n;
 /* What so many bytes at a place of the flash cost that are read as data. */
 NH_RARE uint32_t nh_image_read(nh_cpu *c, uint32_t from, uint32_t bytes);
@@ -372,7 +398,7 @@ NH_RARE uint32_t nh_image_read(nh_cpu *c, uint32_t from, uint32_t bytes);
         left -= c->bare;                                                                                               \
     } else if (data_line != (n)) {                                                                                     \
         if (NH_LIKELY(NH_HOLDS(data_lines, n)))                                                                        \
-            NH_USED(data_lines, n);                                                                                    \
+            NH_USED_DATA(data_lines, n);                                                                               \
         else                                                                                                           \
             left -= nh_image_read(c, from, bytes) * NH_CYCLE;                                                          \
         data_line = n;                                                                                                 \
@@ -382,7 +408,7 @@ NH_RARE uint32_t nh_image_read(nh_cpu *c, uint32_t from, uint32_t bytes);
 #define NH_LINE(n, at)                                                                                                 \
     if (line != (n)) {                                                                                                 \
         if (NH_LIKELY(NH_HOLDS(lines, n))) {                                                                           \
-            NH_USED(lines, n);                                                                                         \
+            NH_USED_CODE(lines, n);                                                                                    \
         } else {                                                                                                       \
             uint32_t cost_ = nh_image_fill(c, lines, n, NH_LEFT(NH_THERE(at)));                                        \
             left -= cost_ == NH_NOT_YET ? 0 : (int64_t)cost_ * NH_CYCLE;                                               \

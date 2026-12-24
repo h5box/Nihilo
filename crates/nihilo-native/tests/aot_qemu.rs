@@ -40,8 +40,8 @@ fn compare_on(who: &Referees, mcu: &McuInfo, f: &Firmware, dir: &Path, name: &st
     let theirs = Command::new(&who.qemu).arg(for_qemu(&mcu.isa, f)).output().unwrap();
     assert_eq!(theirs.status.code(), Some(42), "{name} under QEMU: {}", String::from_utf8_lossy(&theirs.stderr));
     let log = dir.join(format!("{name}.log"));
-    // What goes through a cache depends on where the loads lead.
-    let what = if mcu.cache.is_some() { "exec,nochain,cpu" } else { "exec,nochain" };
+    // What goes through a cache depends on where the loads lead, and a division on its divisor.
+    let what = if mcu.cache.is_some() || mcu.cycles.is_some() { "exec,nochain,cpu" } else { "exec,nochain" };
     let traced = Command::new(&who.qemu).args(["-one-insn-per-tb", "-d", what, "-D"]).arg(&log).arg(for_qemu(&mcu.isa, f)).output();
     assert_eq!(traced.unwrap().status.code(), Some(42));
     let trace = count::trace(&std::fs::read_to_string(&log).unwrap());
@@ -127,8 +127,14 @@ fn through_a_cache() {
     let dir = directory("aot-cache");
     let programs = firmware("rv32imc", "-O2", &[("programs.c", include_str!("cpu/programs.c"))]);
     let random = firmware("rv32ec", "-Os", &[("random.s", &random::program(3, "rv32ec", 8, false))]);
-    let cache = |bytes, line, ways| Some(MemoryCache { bytes, line, ways });
+    let cache = |bytes, line, ways| Some(MemoryCache { bytes, line, ways, oldest: false });
     let all = [(cache(1024, 32, 32), cache(256, 32, 8)), (cache(512, 16, 2), None), (cache(96, 8, 3), cache(16, 8, 1))];
+    let oldest = |c: Option<MemoryCache>| c.map(|c| MemoryCache { oldest: true, ..c });
+    let all = all.into_iter().chain([
+        (oldest(cache(512, 16, 4)), None),
+        (oldest(cache(96, 8, 3)), cache(16, 8, 1)),
+        (cache(96, 8, 3), oldest(cache(32, 8, 4))),
+    ]);
     for (cache, data_cache) in all {
         for f in [("rv32imc", &programs), ("rv32ec", &random)] {
             let chip = McuInfo { cache, data_cache, ..mcu(f.0) };
@@ -145,7 +151,12 @@ fn cycles_of_the_package() {
     let programs = firmware("rv32imc", "-O2", &[("programs.c", include_str!("cpu/programs.c"))]);
     let random = firmware("rv32imc", "-Os", &[("random.s", &random::program(5, "rv32imc", 8, false))]);
     let small = firmware("rv32ec", "-Os", &[("random.s", &random::program(6, "rv32ec", 8, false))]);
+    let unaligned = firmware("rv32imc", "-O1", &[("unaligned.c", include_str!("cpu/unaligned.c"))]);
     for (what, cycles) in [("c3", C3), ("odd", ODD)] {
+        let cache = Some(MemoryCache { bytes: 96, line: 8, ways: 3, oldest: true });
+        let through = McuInfo { cycles: Some(cycles), cache, ..mcu("rv32imc") };
+        compare_on(&who, &through, &unaligned, &dir, &format!("unaligned-{what}-through a cache"));
+        compare_on(&who, &McuInfo { cache: None, ..through }, &unaligned, &dir, &format!("unaligned-{what}"));
         for (name, isa, f) in [("programs", "rv32imc", &programs), ("random", "rv32imc", &random), ("small", "rv32ec", &small)] {
             compare_on(&who, &McuInfo { cycles: Some(cycles), ..mcu(isa) }, f, &dir, &format!("{name}-{what}"));
         }

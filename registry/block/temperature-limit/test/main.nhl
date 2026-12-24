@@ -1,0 +1,77 @@
+// A thermistor behind a plug, at all the temperatures there are.
+use connector/jst-xh
+use block/temperature-limit
+use bench/hot-spot
+use world/bench-load
+use world/bench-supply
+
+device TemperatureLimitTest {
+    net VCC 3.3V
+    net GND ground
+    net PROBE
+    net OK
+    x: TemperatureLimit
+    x.vcc -- VCC
+    x.gnd -- GND
+    x.probe -- PROBE
+    x.ok -- OK
+    socket: Xh2
+    socket.P1 -- PROBE
+    socket.P2 -- GND
+    plug: Xh3
+    plug.P1 -- VCC
+    plug.P2 -- OK
+    plug.P3 -- GND
+    harness {
+        s: BenchSupply
+        s.P -- plug.P1
+        s.N -- plug.P3
+        hot_spot: HotSpot
+        hot_spot.A -- socket.P1
+        hot_spot.B -- socket.P2
+        short: BenchLoad
+        short.P -- PROBE
+        short.N -- GND
+    }
+    board { size 30mm x 25mm; place socket edge right; place plug edge left }
+}
+
+// From -20 C to 125 C at both ends of the supply. It trips at 85 C and lets go at 81 C.
+scenario warm for 700ms {
+    at 0s { set s.volts 2.8V; set hot_spot.temperature -20C }
+    expect volts OK 2.7V..2.9V from 20ms to 40ms
+    at 40ms set hot_spot.temperature 81C
+    expect volts OK 2.7V..2.9V from 60ms to 100ms
+    at 100ms set hot_spot.temperature 88C
+    expect volts OK 0V..0.5V from 120ms to 160ms
+    at 160ms set hot_spot.temperature 84C
+    expect volts OK 0V..0.5V from 180ms to 220ms
+    at 220ms set hot_spot.temperature 77C
+    expect volts OK 2.7V..2.9V from 240ms to 300ms
+    at 300ms set s.volts 5.5V
+    at 320ms set hot_spot.temperature 82C
+    expect volts OK 5.3V..5.6V from 340ms to 400ms
+    at 400ms set hot_spot.temperature 87C
+    expect volts OK 0V..0.5V from 420ms to 500ms
+    at 500ms set hot_spot.temperature 125C
+    expect volts OK 0V..0.5V from 500ms to 600ms
+    at 600ms set hot_spot.temperature -20C
+    expect volts OK 5.3V..5.6V from 620ms
+}
+
+// The wire comes off and touches ground; at -20 C a broken one is hardest to tell.
+scenario broken for 500ms {
+    at 0s { set s.volts 3.3V; set hot_spot.temperature -20C }
+    expect volts OK 3.2V..3.4V from 20ms to 50ms
+    at 50ms set hot_spot.plugged 0
+    expect volts OK 0V..0.5V from 70ms to 100ms
+    at 100ms set short.shorted 1
+    expect volts OK 0V..0.5V from 105ms to 200ms
+    at 200ms { set short.shorted 0; set hot_spot.plugged 1 }
+    expect volts OK 3.2V..3.4V from 235ms to 250ms
+    // Broken while it is too hot.
+    at 250ms set hot_spot.temperature 100C
+    at 300ms set hot_spot.plugged 0
+    expect volts OK 0V..0.5V from 270ms to 299ms
+    expect volts OK 0V..0.5V from 320ms to 500ms
+}

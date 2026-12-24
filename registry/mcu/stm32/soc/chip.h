@@ -232,6 +232,7 @@ typedef struct adc {
     uint8_t left[2], rank[2];                    /* conversions, for each group */
     uint32_t code, seen;                         /* the last sample; what the watchdogs look at */
     uint32_t outside;                            /* conversions in a row */
+    uint32_t sum, taken;                         /* the oversampler: what it has added up, and how many */
     nh_time steady;                              /* its regulator */
     uint64_t calibrated_at, begun, halves, half; /* cycles, halves of a clock, their length in fs */
 } adc;

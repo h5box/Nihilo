@@ -1,0 +1,23 @@
+# TPS25940-Q1, SLVSDJ0E, January 2021
+# IN and OUT bear 22 V for 10 ms. The junction row is the operating range; the absolute maximum is 150 C.
+part,what,pin,low,high,page
+Tps25940,absolute,IN,-0.3V,20V,5
+Tps25940,absolute,OUT,-0.3V,20V,5
+Tps25940,absolute,PGTH,-0.3V,20V,5
+Tps25940,absolute,PGOOD,-0.3V,20V,5
+Tps25940,absolute,EN_UVLO,-0.3V,20V,5
+Tps25940,absolute,OVP,-0.3V,20V,5
+Tps25940,absolute,DEVSLP,-0.3V,20V,5
+Tps25940,absolute,FLT,-0.3V,20V,5
+Tps25940,absolute,DVDT,-0.3V,3.6V,5
+Tps25940,absolute,ILIM,-0.3V,3.6V,5
+Tps25940,absolute,IMON,-0.3V,7V,5
+Tps25940,max,PGOOD,,10mA,5
+Tps25940,max,FLT,,10mA,5
+Tps25940,operating,IN,2.7V,18V,5
+Tps25940,operating,OUT,0V,18V,5
+Tps25940,amps,,,4.78A,5
+Tps25940,theta-ja,,,38.1C/W,6
+Tps25940,junction,,-40C,125C,5
+Tps25940,ambient,,-40C,125C,1
+Tps25940,esd-hbm,,,3kV,5

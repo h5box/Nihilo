@@ -1,0 +1,75 @@
+cwarm open
+cwarm short
+mat.P1 open
+mat.P2 open
+mat.P3 open
+mat.P4 open
+mat unplugged
+mat.P1 to mat.P2
+mat.P2 to mat.P3
+mat.P3 to mat.P4 = cwarm short
+mcu.PD7 open
+mcu.PD7 to GND
+mcu.PD7 to V5
+mcu.PA2 open
+mcu.PA2 to GND = cwarm short
+mcu.PA2 to V5
+mcu.VSS open
+mcu.VDD open
+mcu.PC0 open
+mcu.PC0 to GND
+mcu.PC0 to V5
+mcu.PC1 open
+mcu.PC1 to GND
+mcu.PC1 to V5
+mcu.PD1 open
+mcu.PD1 to GND
+mcu.PD1 to V5
+mcu.PA2 to mcu.VSS = cwarm short
+mcu.PC0 to mcu.VDD = mcu.PC0 to V5
+mcu stands-still
+mcu hangs
+mcu restarts
+mcu slow
+mcu fast
+mcu.c_pd7 open
+mcu.c_pd7 short = mcu.PD7 to GND
+mcu.c_vdd open
+mcu.c_vdd short
+plug.P1 open
+plug.P2 open
+plug unplugged
+plug.P1 to plug.P2
+q open
+q always-on
+q through
+q.G open
+q.G to q.S
+rdown open
+rdown short = q.G to q.S
+rdown half
+rdown double
+red open
+red short
+reg off
+reg through
+reg low
+reg high
+reg.GND to reg.INPUT = plug.P1 to plug.P2
+reg.GND to reg.OUTPUT = mcu.c_vdd short
+reg.c_input open
+reg.c_input short = plug.P1 to plug.P2
+reg.c_output open
+reg.c_output short = mcu.c_vdd short
+rgate open
+rgate short
+rgate half
+rgate double
+rred open
+rred short
+rred half
+rred double
+rtop open
+rtop short = mcu.PA2 to V5
+rtop half
+rtop double

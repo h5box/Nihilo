@@ -1,0 +1,61 @@
+package "1.0.0"
+brief "Input for one load cell with four wires, over two lines to any controller"
+use passive
+use analog/load-cell
+use diode/srv05-4
+
+// Avia HX711, pages 2 to 5; ProTek SRV05-4, pages 1 and 2. Not the NAU7802: with a gain of 128 its inputs have to stay
+// 1.5 V away from both supplies (revision 1.7, page 10), and at 3.3 V the middle of a bridge does not.
+module LoadCellInput {
+    brief "One bridge of 350 ohm or more, 1 to 3 mV/V, on up to 1 m of cable: excite, plus, minus and gnd, fed from vcc behind 22 ohm. Driver bridge_adc_drv.h, BRIDGE_A_128: 1 mV/V is 2147483 of 8388607 steps, whatever vcc is, 3.2 to 5.5 V; it ends at 3.9 mV/V. An empty scale reads 0.02 mV/V and what the cell itself has: take that away once it is warm. A broken plus or minus reads full scale within 0.1 s. With excite or gnd broken it reads anything: compare with a load that is always there. A short of excite to gnd burns r_feed first. A spark of 8 kV at the wires does no harm, 5 V or more there for good does. fast low is 10 results a second, high 80 with twice the noise"
+    port vcc 3.3V
+    port gnd ground
+    port excite 3.3V amps 12mA
+    port plus
+    port minus
+    port clock
+    port data
+    port fast
+
+    // It measures against what feeds the bridge, so that voltage cancels.
+    vcc -- r_feed: Res(22) -- excite
+    chip: Hx711
+    chip.DVDD -- vcc
+    chip.VSUP -- vcc
+    chip.AVDD -- excite
+    chip.AGND -- gnd
+    // Its own regulator and its crystal are not used.
+    chip.VFB -- gnd
+    chip.XI -- gnd
+    chip.RATE -- fast
+    chip.PD_SCK -- clock
+    chip.DOUT -- data
+
+    net in_plus
+    net in_minus
+    // 68 Hz together with the capacitor between them; what sparks leave behind the clamp ends here.
+    plus -- r_plus: Res(1k) -- in_plus
+    minus -- r_minus: Res(1k) -- in_minus
+    in_plus -- c_in: Cap(1uF) -- in_minus
+    chip.INPA -- in_plus
+    chip.INNA -- in_minus
+
+    // A broken wire is pulled 0.1 of the supply away from the other one, which is far beyond the end of the range, and both
+    // stay where the amplifier works: 1.2 V above ground and 1.3 V below the supply.
+    net above
+    net below
+    excite -- r_high: Res(10k) -- above -- r_middle: Res(2.2k) -- below -- r_low: Res(10k) -- gnd
+    above -- r_up: Res(1M) -- plus
+    below -- r_down: Res(1M) -- minus
+
+    clamp: Srv05
+    clamp.GND -- gnd
+    clamp.IO1 -- excite
+    clamp.IO2 -- plus
+    clamp.IO3 -- minus
+    clamp.IO4 -- gnd
+
+    layout {
+        place c_in near chip.INPA within 5mm
+    }
+}

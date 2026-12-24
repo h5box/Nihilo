@@ -246,8 +246,8 @@ _Static_assert(PLL_IN % PLL_STEP == 0 && PLL_IN / PLL_STEP <= 16 && PLL_IN >= 40
 /* RM 6.1.5: above 150 MHz the regulator needs its boost mode, the flash four wait states (table 29), and
  * the core a microsecond at half the frequency after the switch. */
 void start_clock(void) {
-    io_put(PWR_CR5, 0); /* R1MODE */
-    io_put(FLASH_ACR, 0x700 | 4);
+    io_put(PWR_CR5, 0);                     /* R1MODE */
+    io_put(FLASH_ACR, BIT(18) | 0x700 | 4); /* DBG_SWEN: without it no debugger reaches the chip any more */
     if (!turns(PWR_SR2, BIT(10), 0, 1000) || !turns(FLASH_ACR, 15, 4, 1000))
         io_give_up();
 #if BOARD_CHIP_HSE_HERTZ

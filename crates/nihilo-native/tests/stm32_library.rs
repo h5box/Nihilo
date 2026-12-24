@@ -229,6 +229,8 @@ scenario it for 110ms {{
         ("broke", 1, 0),
         ("moe", 0, 0),
         ("comp", 1, 0),
+        ("master", 16 * volts(2.0), 24),
+        ("slave", 16 * 1000, 128),
     ];
     agree(name, &said, expected);
 }

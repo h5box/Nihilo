@@ -1,0 +1,8 @@
+use switch/ts1187a
+use connector/jst-xh
+
+device Panel {
+    net GND ground
+    j: Xh4; j.P2 -- GND; j.P4 -- GND
+    stop: Button; stop.A -- j.P1; stop.A -- j.P3; stop.B -- GND
+}

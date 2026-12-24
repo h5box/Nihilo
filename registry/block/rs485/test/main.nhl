@@ -7,6 +7,7 @@ use world/serial-node
 
 device Rs485Test {
     net V3V3 3.3V
+    net V3B 3.3V
     net GND ground
     net BUS_A
     net BUS_B
@@ -17,7 +18,7 @@ device Rs485Test {
     a.gnd -- GND
     a.talk -- TALK
     b: Rs485
-    b.v3v3 -- V3V3
+    b.v3v3 -- V3B
     b.gnd -- GND
     c: Rs485End
     c.v3v3 -- V3V3
@@ -37,6 +38,9 @@ device Rs485Test {
         s3: BenchSupply
         s3.P -- V3V3
         s3.N -- GND
+        s3b: BenchSupply
+        s3b.P -- V3B
+        s3b.N -- GND
         // The pin of a controller: open until it is told what to do.
         t: Touch(100ohm)
         t.P -- TALK
@@ -60,7 +64,7 @@ device Rs485Test {
 
 // At both ends of its supply. An open `talk` listens.
 scenario talks for 30ms {
-    at 0s { set s3.volts 3V; set t.volts 3V }
+    at 0s { set s3.volts 3V; set s3b.volts 3V; set t.volts 3V }
     at 1ms send far "ask"
     expect na "ask" by 1.1ms
     expect nb "ask" by 1.1ms
@@ -77,7 +81,7 @@ scenario talks for 30ms {
     expect nc "answer" by 6.1ms
     expect na never "answer"
     at 8ms set t.touching 0
-    at 10ms set s3.volts 3.6V
+    at 10ms { set s3.volts 3.6V; set s3b.volts 3.6V }
     at 12ms send far "again"
     expect na "again" by 12.1ms
     // At rest after its own words, too.
@@ -92,7 +96,7 @@ scenario talks for 30ms {
 
 // 1.5 times 28 V touch one wire, then the other, both ways round; afterwards the bus works.
 scenario wrong-wire for 60ms {
-    at 0s set s3.volts 3.3V
+    at 0s { set s3.volts 3.3V; set s3b.volts 3.3V }
     at 1ms { set wrong_a.volts 42V; set wrong_a.touching 1 }
     at 11ms set wrong_a.volts -42V over 100us
     at 21ms set wrong_a.touching 0
@@ -102,4 +106,20 @@ scenario wrong-wire for 60ms {
     at 50ms send far "still here"
     expect na "still here" by 50.2ms
     expect nb "still here" by 50.2ms
+}
+
+// The node in the middle has no supply: the others do not notice.
+scenario dead-node for 20ms {
+    at 0s { set s3.volts 3.3V; set s3b.volts 0V; set t.volts 3.3V }
+    at 1ms send far "ask"
+    expect na "ask" by 1.1ms
+    expect nc "ask" by 1.1ms
+    at 5ms set t.touching 1
+    expect volts BUS_A 2.7V..2.8V from 5.5ms to 9ms
+    at 6ms send na "answer"
+    expect nc "answer" by 6.1ms
+    at 10ms set s3b.volts 3.3V
+    at 12ms { set t.touching 0 }
+    at 14ms send far "back"
+    expect nb "back" by 14.1ms
 }

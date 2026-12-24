@@ -1,0 +1,9 @@
+# LampGreen: Xinglight, XL-502SYGD, technical data sheet, no number, no date, 11 pages; drawing and symbol PDF page 7
+# LampRed: Xinglight, XL-502SURD, technical data sheet, no number, no date, 11 pages; drawing and symbol PDF page 7
+# both drawings alike: lead (1) is minus = cathode, the SHORT lead (16.0), on the side of the FLAT of the flange; lead (2) is plus = anode, the long lead (18.0)
+# the sheets print 1, 2, + and -; the names K and A are not printed
+part,pad,name,kind
+LampGreen,1,K,passive
+LampGreen,2,A,passive
+LampRed,1,K,passive
+LampRed,2,A,passive

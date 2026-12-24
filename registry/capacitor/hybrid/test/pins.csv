@@ -1,0 +1,4 @@
+# Panasonic, series ZC, type V, 5 November 2016, page 1: it marks both ends and numbers no pads: that plus is pad 1 is a convention.
+pad,name,kind
+1,PLUS,passive
+2,MINUS,passive

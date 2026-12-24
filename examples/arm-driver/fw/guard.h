@@ -106,13 +106,16 @@ enum {
     ANSWER_US = 3000, /* the slowest servo begins after 510 us, a computer's program waits longer */
     FIND_MS = 300,    /* after the servos got their supply it looks for the numbers up to FIND_LAST */
     FIND_LAST = 9,
-    BROKEN = 5, /* so many questions in a row without a good answer */
+    BROKEN = 5,        /* so many questions in a row without a good answer, or answers that nobody asked for */
+    UNASKED_MS = 1000, /* of which one after so long has nothing to do with the next */
     GUARD_SERVOS = 32,
 };
 
 typedef struct {
     uint8_t id;
     uint8_t missed, damaged;
+    uint8_t unasked; /* whole answers beside the one to a question: there are two with this number */
+    uint32_t unasked_at;
     bool seen;   /* has answered; before that nobody misses it */
     bool polled; /* what follows is known */
     bool rated;  /* it was asked what supply it bears */

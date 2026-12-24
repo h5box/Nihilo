@@ -140,7 +140,9 @@ enum { DMA2_MUX = 6 };
 #define ADC_DIFSEL(adc) ((adc) + 0xb0)
 #define ADC_CALFACT(adc) ((adc) + 0xb4)
 #define ADC_GCOMP(adc) ((adc) + 0xc0)
+#define ADC12_CSR 0x50000300u
 #define ADC12_CCR 0x50000308u
+#define ADC12_CDR 0x5000030cu
 #define OPAMP(i) (0x40010300u + 4 * ((i) - 1))
 
 /* Mode of one pin, and its alternate function */

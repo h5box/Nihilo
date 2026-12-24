@@ -372,11 +372,195 @@ TEST(wrong_order) {
     CHECK(!(get(ADC_CR(ADC1)) & ADEN));
     set_bits(ADC_CR(ADC1), ADSTART);
     expect_fault("before ADRDY");
-    set(ADC12_CCR, 3 << 16 | 6);
-    expect_fault("two converters that work together");
+    set(ADC12_CCR, 3 << 16 | 7);
+    expect_fault("two converters that take turns");
 }
 
 /* DS table 62: after calibration there remain offset, gain error and noise. */
+/* RM 21.4.29. The largest results are those of table 175, for a code of 0xfff. */
+TEST(oversampling) {
+    static const uint32_t most[8][9] = {
+        {0x1ffe, 0x0fff, 0x0800, 0x0400, 0x0200, 0x0100, 0x0080, 0x0040, 0x0020},
+        {0x3ffc, 0x1ffe, 0x0fff, 0x0800, 0x0400, 0x0200, 0x0100, 0x0080, 0x0040},
+        {0x7ff8, 0x3ffc, 0x1ffe, 0x0fff, 0x0800, 0x0400, 0x0200, 0x0100, 0x0080},
+        {0xfff0, 0x7ff8, 0x3ffc, 0x1ffe, 0x0fff, 0x0800, 0x0400, 0x0200, 0x0100},
+        {0xffe0, 0xfff0, 0x7ff8, 0x3ffc, 0x1ffe, 0x0fff, 0x0800, 0x0400, 0x0200},
+        {0xffc0, 0xffe0, 0xfff0, 0x7ff8, 0x3ffc, 0x1ffe, 0x0fff, 0x0800, 0x0400},
+        {0xff80, 0xffc0, 0xffe0, 0xfff0, 0x7ff8, 0x3ffc, 0x1ffe, 0x0fff, 0x0800},
+        {0xff00, 0xff80, 0xffc0, 0xffe0, 0xfff0, 0x7ff8, 0x3ffc, 0x1ffe, 0x0fff},
+    };
+    enum { ROVSE = 1, JOVSE = 2, TROVS = 1 << 9, ROVSM = 1 << 10 };
+    start();
+    bench_volts(b, PIN_PA1, 3.3);
+    set(ADC_SQR(ADC1, 1), 2 << 6);
+    set(ADC_IER(ADC1), EOC);
+    enable(18);
+    for (uint32_t n = 0; n < 8; n++)
+        for (uint32_t m = 0; m < 9; m++) {
+            set(ADC_CFGR2(ADC1), ROVSE | n << 2 | m << 5);
+            nh_time from = bench_now(b);
+            set_bits(ADC_CR(ADC1), ADSTART);
+            while (entered() != 18)
+                run_for(NH_NS);
+            CHECK_NEAR((double)(bench_now(b) - from), (2 + 15 * (2u << n)) * CLOCK, 7e3);
+            CHECK(get(ADC_DR(ADC1)) == most[n][m]);
+            set(ADC_ISR(ADC1), EOS | EOSMP);
+            leave();
+        }
+    set(ADC_IER(ADC1), 0);
+    /* Four conversions, a trigger for each: 1, 2, 3 and 2 volts */
+    set(ADC_CFGR2(ADC1), ROVSE | ROVSM | TROVS | 1 << 2);
+    uint32_t sum = 0;
+    for (int i = 0; i < 4; i++) {
+        double volts = i == 3 ? 2 : 1 + i;
+        CHECK(!(get(ADC_ISR(ADC1)) & EOC));
+        bench_volts(b, PIN_PA1, volts);
+        sum += code_of(volts);
+        set_bits(ADC_CR(ADC1), ADSTART);
+        CHECK(wait_bits(ADC_CR(ADC1), ADSTART, 0, 2 * NH_US));
+    }
+    CHECK((get(ADC_ISR(ADC1)) & EOC) && get(ADC_DR(ADC1)) == sum);
+    /* Figure 133: an injected group comes after five of eight, which go on afterwards or begin anew. */
+    uint32_t low = code_of(1), high = code_of(2);
+    set(ADC_JSQR(ADC1), 3 << 9);
+    bench_volts(b, PIN_PA2, 3);
+    for (uint32_t anew = 0; anew < 2; anew++) {
+        set(ADC_CFGR2(ADC1), ROVSE | 2 << 2 | (anew ? ROVSM : 0));
+        bench_volts(b, PIN_PA1, 1);
+        set_bits(ADC_CR(ADC1), ADSTART);
+        run_for((nh_time)((2 + 5 * 15 + 1) * CLOCK));
+        set_bits(ADC_CR(ADC1), JADSTART);
+        bench_volts(b, PIN_PA1, 2);
+        CHECK(wait_bits(ADC_ISR(ADC1), JEOC, JEOC, 2 * NH_US) && !(get(ADC_ISR(ADC1)) & EOC));
+        CHECK(get(ADC_JDR(ADC1, 1)) == code_of(3));
+        CHECK(wait_bits(ADC_ISR(ADC1), EOC, EOC, 10 * NH_US));
+        CHECK(get(ADC_DR(ADC1)) == (anew ? 8 * high : 5 * low + 3 * high));
+        set(ADC_ISR(ADC1), JEOC | JEOS | EOS | EOSMP);
+    }
+    /* Injected ones only: 16 of them, four bits off */
+    set(ADC_CFGR2(ADC1), JOVSE | 3 << 2 | 4 << 5);
+    set_bits(ADC_CR(ADC1), JADSTART);
+    CHECK(wait_bits(ADC_ISR(ADC1), JEOC, JEOC, 10 * NH_US) && get(ADC_JDR(ADC1, 1)) == code_of(3));
+    no_fault();
+    set(ADC_CFGR2(ADC1), ROVSE | TROVS);
+    expect_fault("table 176");
+    set(ADC_CFGR2(ADC1), ROVSE | 9 << 5);
+    expect_fault("more than 8 bits");
+}
+
+static void pair(uint32_t ccr) {
+    set(ADC_CR(ADC1), get(ADC_CR(ADC1)) | ADDIS);
+    set(ADC_CR(ADC2), get(ADC_CR(ADC2)) | ADDIS);
+    set(ADC12_CCR, 3 << 16 | ccr);
+    for (uint32_t adc = ADC1; adc <= ADC2; adc += ADC2 - ADC1) {
+        set(ADC_ISR(adc), 0x7ff);
+        set_bits(ADC_CR(adc), ADEN);
+        CHECK(wait_bits(ADC_ISR(adc), ADRDY, ADRDY, 10 * NH_US));
+    }
+}
+
+/* RM 21.4.30, regular simultaneous mode: what the common register and one channel of the DMA say */
+TEST(simultaneous) {
+    start();
+    static const int pins[2][2] = {{PIN_PA0, PIN_PA1}, {PIN_PA6, PIN_PA7}};
+    static const double volts[2][2] = {{0.4, 1.1}, {1.9, 2.8}};
+    for (int i = 0; i < 4; i++)
+        bench_volts(b, pins[i / 2][i % 2], volts[i / 2][i % 2]);
+    pair(6);
+    set(ADC_SQR(ADC1, 1), 1 | 1 << 6 | 2 << 12);
+    set(ADC_SQR(ADC2, 1), 1 | 3 << 6 | 4 << 12);
+    set_bits(ADC_CR(ADC1), ADSTART);
+    CHECK(get(ADC_CR(ADC1)) & get(ADC_CR(ADC2)) & ADSTART);
+    run_for((nh_time)(17.5 * CLOCK));
+    CHECK((get(ADC12_CSR) & (EOC << 16 | EOC)) == (EOC << 16 | EOC));
+    CHECK(get(ADC12_CDR) == (code_of(1.9) << 16 | code_of(0.4)));
+    CHECK(!(get(ADC12_CSR) & (EOC << 16 | EOC)));
+    run_for((nh_time)(15 * CLOCK));
+    CHECK(get(ADC12_CDR) == (code_of(2.8) << 16 | code_of(1.1)));
+    CHECK(!((get(ADC_CR(ADC1)) | get(ADC_CR(ADC2))) & ADSTART));
+    /* The slave goes on and on because its master does. */
+    for (uint32_t bytes = 0; bytes < 2; bytes++) {
+        set(ADC12_CCR, 3 << 16 | 6 | BIT(13) | (2 + bytes) << 14);
+        set(ADC_CFGR(ADC1), JQDIS | CONT | (bytes ? 2 << 3 : 0));
+        set(ADC_CFGR(ADC2), JQDIS | (bytes ? 2 << 3 : 0));
+        CHECK(get(ADC_CFGR(ADC2)) & CONT);
+        set(DMAMUX(0), 5);
+        set(CCR_(DMA1, 1), 0);
+        set(CPAR(DMA1, 1), ADC12_CDR);
+        set(CMAR(DMA1, 1), 0x20000100);
+        set(CNDTR(DMA1, 1), 2);
+        set(CCR_(DMA1, 1), (bytes ? 1 << 8 | 1 << 10 : 2 << 8 | 2 << 10) | 1 << 7 | 1 << 5 | 1);
+        set_bits(ADC_CR(ADC1), ADSTART);
+        run_for(100 * NH_US);
+        for (uint32_t i = 0; i < 2; i++) {
+            uint32_t master = code_of(volts[0][i]), slave = code_of(volts[1][i]);
+            CHECK(bytes ? get16(0x20000100 + 2 * i) == (slave >> 4 << 8 | master >> 4)
+                        : get(0x20000100 + 4 * i) == (slave << 16 | master));
+        }
+        CHECK(!(get(ADC12_CSR) & (OVR << 16 | OVR)));
+        set_bits(ADC_CR(ADC2), ADSTP);
+        CHECK(get(ADC_CR(ADC1)) & get(ADC_CR(ADC2)) & ADSTART);
+        set_bits(ADC_CR(ADC1), ADSTP);
+        CHECK(!((get(ADC_CR(ADC1)) | get(ADC_CR(ADC2))) & ADSTART));
+    }
+    no_fault();
+    /* An injected conversion of the slave alone lets both begin again, and together. */
+    set(ADC12_CCR, 3 << 16 | 6);
+    for (uint32_t adc = ADC1; adc <= ADC2; adc += ADC2 - ADC1) {
+        set(ADC_CFGR(adc), JQDIS);
+        set(ADC_SQR(adc, 1), (adc == ADC1 ? 2 : 3) << 6);
+        set(ADC_SMPR(adc, 1), 5 << 6 | 5 << 9);
+        set(ADC_ISR(adc), 0x7ff);
+    }
+    set(ADC_SMPR(ADC2, 13), 1 << 9);
+    set(ADC_JSQR(ADC2), 13 << 9);
+    bench_volts(b, PIN_PA5, 0.7);
+    set_bits(ADC_CR(ADC1), ADSTART);
+    run_for(2 * NH_US); /* of 2.5 */
+    set_bits(ADC_CR(ADC2), JADSTART);
+    run_for((nh_time)((3 + 19 + 92.5 + 12) * CLOCK));
+    CHECK(!(get(ADC12_CSR) & (EOC << 16 | EOC)) && get(ADC_JDR(ADC2, 1)) == code_of(0.7));
+    run_for(CLOCK);
+    CHECK((get(ADC12_CSR) & (EOC << 16 | EOC)) == (EOC << 16 | EOC));
+    CHECK(get(ADC12_CDR) == (code_of(1.9) << 16 | code_of(1.1)));
+    no_fault();
+    set(ADC_SQR(ADC2, 1), 2 << 6);
+    set(ADC_SQR(ADC1, 1), 1 << 6);
+    set_bits(ADC_CR(ADC2), ADSTART);
+    expect_fault("its master ADC1 starts both");
+}
+
+/* RM 21.4.30, injected simultaneous mode: a trigger of the master samples two currents at one moment. */
+TEST(injected_together) {
+    start();
+    pair(5);
+    bench_volts(b, PIN_PA1, 1);
+    bench_volts(b, PIN_PA6, 2);
+    set(ADC_JSQR(ADC1), 0 << 2 | 1 << 7 | 2 << 9);
+    set(ADC_JSQR(ADC2), 3 << 9);
+    set_bits(ADC_CR(ADC1), JADSTART);
+    CHECK(get(ADC_CR(ADC2)) & JADSTART);
+    set(CR2(TIM1), 2 << 4); /* the update as TRGO */
+    set(ARR(TIM1), 1699);
+    set(CR1(TIM1), 1);
+    for (int i = 0; i < 3; i++) {
+        CHECK(wait_bits(ADC12_CSR, JEOS, JEOS, 20 * NH_US));
+        CHECK(get(ADC12_CSR) & JEOS << 16);
+        CHECK(get(ADC_JDR(ADC1, 1)) == code_of(1) && get(ADC_JDR(ADC2, 1)) == code_of(2));
+        set(ADC_ISR(ADC1), JEOC | JEOS);
+        set(ADC_ISR(ADC2), JEOC | JEOS);
+    }
+    /* Regular ones are not touched by the mode. */
+    CHECK(convert(ADC2, 3) == code_of(2) && !(get(ADC_ISR(ADC1)) & EOC));
+    set_bits(ADC_CR(ADC1), JADSTP);
+    CHECK(!((get(ADC_CR(ADC1)) | get(ADC_CR(ADC2))) & JADSTART));
+    no_fault();
+    get(ADC12_CDR);
+    set(ADC_JSQR(ADC2), 2 << 9);
+    set(ADC12_CCR, 3 << 16);
+    expect_fault("changes while a converter is on");
+}
+
 TEST(errors_of_a_piece) {
     start();
     bench_stimulus(b, STIM_ADC_OFFSET, 4);
@@ -423,6 +607,9 @@ int main(void) {
     RUN(queue);
     RUN(watchdogs);
     RUN(wrong_order);
+    RUN(oversampling);
+    RUN(simultaneous);
+    RUN(injected_together);
     RUN(errors_of_a_piece);
     return verdict();
 }

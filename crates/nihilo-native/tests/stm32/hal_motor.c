@@ -5,6 +5,7 @@
 #include "hal_timer.h"
 
 #include <math.h>
+#include <stm32_io.h>
 #include <string.h>
 
 #define HERTZ 170e6
@@ -34,7 +35,10 @@ static struct {
     void (*act)(void);
 } seen;
 
+static bool quiet;
 static void step(void *context, const hal_motor_sample *now) {
+    if (quiet)
+        return;
     CHECK(seen.count < SEEN);
     seen.at[seen.count] = bench_now(b);
     seen.sample[seen.count++] = *now;
@@ -554,6 +558,52 @@ static int with(const hal_motor_setup *setup) {
     return hal_motor_init(bridge, setup, step, NULL);
 }
 
+/* Interrupts that are off for about a period: the next samples come while the handler starts on those before. */
+static void taken_just_before_the_next(void) {
+    for (int early = 0; early < 90; early += 2) {
+        motor_starts(&usual);
+        program_runs(100 * NH_US);
+        nh_time period = (nh_time)period_of(40000), last = seen.at[seen.count - 1];
+        uint32_t old = io_irq_off();
+        program_runs_to(last + 2 * period - (nh_time)(early * STEP));
+        int before = seen.count;
+        io_irq_restore(old);
+        program_runs(100 * NH_US);
+        int periods = 0;
+        for (int i = before; i < seen.count; i++)
+            periods += 1 + seen.sample[i].missed;
+        CHECK(periods == lround((double)(seen.at[seen.count - 1] - last) / (double)period));
+        CHECK(seen.sample[before].missed <= 1);
+        for (int i = before + 1; i < seen.count; i++)
+            CHECK(!seen.sample[i].missed);
+        rig_end();
+    }
+}
+
+/* hal_adc_read() at the highest frequency that is taken, hal_supply_mv() at the one that hal_mcu.h names */
+static void readings_between(void) {
+    hal_motor_setup fast = usual, busy = usual;
+    fast.currents = 2;
+    fast.inputs = 0;
+    fast.pwm_hertz = 700000;
+    quiet = true;
+    motor_starts(&usual);
+    while (with(&fast) != HAL_OK)
+        fast.pwm_hertz -= 1000;
+    CHECK(fast.pwm_hertz > 250000);
+    bench_volts(b, PIN_PA3, 1.1);
+    bench_volts(b, PIN_PA5, 2.2);
+    CHECK_NEAR(hal_adc_read((hal_adc)HAL_ADC(PA3, 4)), 65535 / 3.0, 20);
+    CHECK_NEAR(hal_adc_read((hal_adc)HAL_ADC(PA5, 13)), 65535 / 1.5, 20);
+    busy.pwm_hertz = 65000;
+    busy.inputs = 4;
+    busy.input[2] = (hal_adc)HAL_ADC(PB1, 12);
+    busy.input[3] = (hal_adc)HAL_ADC(PB14, 5);
+    CHECK(with(&busy) == HAL_OK);
+    CHECK_NEAR(hal_supply_mv(), 3300, 3);
+    quiet = false;
+}
+
 static void impossible(void) {
 #define WRONG(...)                                                                                                     \
     do {                                                                                                               \
@@ -621,6 +671,8 @@ int main(void) {
     RUN(falling_supply);
     RUN(missed_periods);
     RUN(late_duties);
+    RUN(taken_just_before_the_next);
+    RUN(readings_between);
     RUN(impossible);
     return verdict();
 }

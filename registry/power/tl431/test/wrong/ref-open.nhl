@@ -1,0 +1,34 @@
+// C001
+// REF of the second is open. 5 V out of 9 V, and 2.5 V beside it.
+use passive
+use power/tl431
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net IN 9V
+    net FIVE
+    net REF
+    net HALF
+    net GND ground
+    a: Tl431ac
+    IN -- r1: Res(1k) -- FIVE
+    a.CATHODE -- FIVE -- top: Res(10k) -- REF -- low: Res(10k) -- GND
+    a.REF -- REF
+    a.ANODE -- GND
+    b: Tl431ac
+    IN -- r2: Res(1k) -- HALF
+    b.CATHODE -- HALF
+    b.ANODE -- GND
+    harness {
+        main: BenchSupply
+        main.P -- IN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- FIVE
+        load.N -- GND
+        other: BenchLoad
+        other.P -- HALF
+        other.N -- GND
+    }
+}

@@ -1,0 +1,13 @@
+# Bosch Sensortec BST-BMP388-DS001-07, revision 1.7, November 2020, page 46
+# The sheet calls SDI and SDO "In/Out". With I2C the first is an open drain, the second selects the address.
+pad,name,kind
+1,VDDIO,power-in
+2,SCK,input
+3,VSS,ground
+4,SDI,open-drain
+5,SDO,input
+6,CSB,input
+7,INT,output
+8,VSS2,ground
+9,VSS3,ground
+10,VDD,power-in

@@ -1,0 +1,3 @@
+[device]
+name = "temperature-limit"
+hardware = "main.nhl"
