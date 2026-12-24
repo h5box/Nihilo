@@ -2,7 +2,7 @@
 
 [packages.arm-bench]
 version = "1.0.0"
-sha256 = "42103251b4414be4ae392eac2cf726433661b6aaddbd9a54c873d28e95c1caf9"
+sha256 = "658ec5544e005693829e65ab69c22467e71a9f07a4107ee4f0187d7c6f25c29b"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -14,15 +14,11 @@ sha256 = "c9e5d816056f9d739283a3af892423046caaa5090fdcd1b166569b154dfcd03d"
 
 [packages."connector/spox"]
 version = "1.0.0"
-sha256 = "5af297a2c7cf1d770e6ff73a8e8da54925dbc6fd924fc7ec54f7ebe9e21bab73"
+sha256 = "23b3be258666193a583ce80f1e94ea2d12087fe20feb7ac8d1a40de9c4d6e305"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
 sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
-
-[packages."diode/1n4148w"]
-version = "1.0.0"
-sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
 
 [packages."diode/b5819w"]
 version = "1.0.0"
@@ -31,6 +27,10 @@ sha256 = "4eda251c7cea6e5d71d81aa395cdc3a94f9cae6a195f9174af97474f1097ad61"
 [packages."diode/esd5z12"]
 version = "1.0.0"
 sha256 = "0554ee9d029dc48b923511703826e304e913350c5e929c0dfef8abcfe6007b61"
+
+[packages."diode/m7"]
+version = "1.0.0"
+sha256 = "45e4a191341954a8ea8f2f1b7768120c2888cd2cb939dc7537ddf404e09967f6"
 
 [packages."diode/series-pair"]
 version = "1.0.0"
@@ -66,7 +66,7 @@ sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "ccd62c5215f2e903d8cec7af761692788d8ae75c2733f255e9fb63d431154441"
+sha256 = "fb1aa6c8d854931436c8230ecd23ed9ce67739198b89e0fa7013721a9863460b"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -74,11 +74,11 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina226"]
 version = "1.0.0"
-sha256 = "be817fae179f500214026d33ceff0c820e2aa67d0e6d1d6a8403900aca0eb00d"
+sha256 = "624c4856a239c5b1a9158384a4b6ad66667fae6d24962d42e449b7e56a4c80eb"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
+sha256 = "a9c5b9af63ef6ef78fd8173ffe7ee1a4d9aeb056b8966f542f4c0b062492d4c4"
 
 [packages."passive/electrolytic"]
 version = "1.0.0"
@@ -94,7 +94,7 @@ sha256 = "f8a11f02bace4b3cb4fd82068b95695dda0eb2d64b4c06bc1eac985ece20a2bf"
 
 [packages."power/l78m05"]
 version = "1.0.0"
-sha256 = "b993d61e20f36624f896fded1ecaa65c2f5070683f1130ddf209d54bec637436"
+sha256 = "e69a63d8598d1870fe5282d8f88d3ca3a7401191acacff40e3ea808f0e362cc4"
 
 [packages."power/lm74502"]
 version = "1.0.0"
@@ -106,11 +106,11 @@ sha256 = "e93348de0260ce0243ef839fcae2dd187760f88e019d078398df487e81f99475"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "edea3cf0e4a0bef287326693009142238da852ee879505d7f9c7f75de0ea6e13"
+sha256 = "7f8b0a1ee2da1d9366a6f83eeda5a79b4109519fbc34a2c1c88b0d3ec2476798"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
-sha256 = "3ec13c5f003db5358beaed11367d49d1caac7f25c1a9affbe2356266c573eed6"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
@@ -122,7 +122,7 @@ sha256 = "aea7e746ab4aa23f98ede2696e536b9dcce8158fc67b0085a2282e27c6475d6a"
 
 [packages."world/computer"]
 version = "1.0.0"
-sha256 = "c566bd5da7fbe7053ce72b4eb46c00cc5520ef0199d2b80099b7261c2d28ea16"
+sha256 = "d85cd468666cf251ce8f65990dd70a8704c7fb2933fe4e3218d995e8a71f87e9"
 
 [packages."world/so101"]
 version = "1.0.0"
