@@ -89,3 +89,23 @@ fn what_disturbs_others_stands_apart() {
     }
     assert!(noise.iter().all(|mm| *mm > 4.0) && heat.iter().all(|mm| *mm > 9.0), "noise {noise:?}, heat {heat:?}");
 }
+
+/// A crystal moves a few microamperes, and what its wires pick up or let pass to ground shifts
+/// or stops the clock: it stands at its pins, its capacitors beside it, the transistors far away.
+#[test]
+fn a_crystal_stands_at_its_pins() {
+    let d = devices::power_stage(3, "size 70mm x 56mm");
+    let (mut longest, mut noise): (Vec<f64>, Vec<f64>) = (Vec::new(), Vec::new());
+    let tenth = |v: f64| (v * 10.0).round() / 10.0;
+    for seed in 1..=3 {
+        let l = laid_out(&d, seed);
+        let clock = d.part_by_path("clock").unwrap();
+        for net in ["A", "B"].map(|n| d.parts[clock].pins[d.def(clock).pins.iter().position(|p| p.name == n).unwrap()].unwrap()) {
+            let track: f64 = l.tracks.iter().filter(|t| t.net == net).map(|t| (t.from.0 - t.to.0).hypot(t.from.1 - t.to.1)).sum();
+            longest.push(tenth(track));
+        }
+        let near = ["qh0", "qh1", "qh2", "ql0", "ql1", "ql2"].map(|q| apart(&d, &l, "clock", q));
+        noise.push(tenth(near.into_iter().fold(f64::INFINITY, f64::min)));
+    }
+    assert!(longest.iter().all(|mm| *mm < 10.0) && noise.iter().all(|mm| *mm > 4.0), "tracks {longest:?}, noise {noise:?}");
+}
