@@ -1,0 +1,116 @@
+package "1.0.0"
+brief "Flash memories W25Q on SPI, 2 MB to 16 MB"
+use passive
+
+// Used over one wire each way. In these parts, ordered with IQ, the bit QE is fixed at 1: WP and HOLD
+// are only data lines of transfers over four wires, protect nothing and may stay open.
+// Outputs: 0.2 V at 0.1 mA is all that is guaranteed; 50 ohm is an estimate.
+// Pads: SOIC-8 of 208 mil, 7.9 mm over the leads and 5.28 mm wide, as a common land pattern.
+
+part W25q16 {
+    class other
+    brief "W25Q16JV, 2 MB, 2.7 V to 3.6 V, SOIC-8 of 208 mil"
+    param family text nor
+    catalog "w25q16.csv"
+    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.4V; capacitance 8pF; leakage 2uA; drive 50ohm }
+    pin 1 CS input cell io required
+    pin 2 DO bidir cell io
+    pin 3 WP bidir cell io
+    pin 4 GND ground
+    pin 5 DI bidir cell io
+    pin 6 CLK input cell io
+    pin 7 HOLD bidir cell io
+    pin 8 VCC power-in operating 2.7V..3.6V absolute -0.6V..4.6V
+    port spi SPI { sck CLK; mosi DI; miso DO; cs CS; max 104MHz }
+    need decoupling VCC 100nF within 5mm
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    stimulus slowness 0 0..1 bench 0..1 "0: writes and erases in the typical times, 1: in the longest ones"
+    behavior "w25q16.c" { symbol w25q16 }
+    source { cpl 270deg alike }
+    footprint "SOIC-8-208mil" {
+        dual 8 pitch 1.27mm span 7.2mm pad 1.7mm x 0.6mm
+        pin1 -4.6mm 2.6mm
+    }
+    body 5.28mm x 5.23mm x 1.95mm color "#202020"
+}
+
+part W25q32 {
+    class other
+    brief "W25Q32JV, 4 MB, 2.7 V to 3.6 V, SOIC-8 of 208 mil"
+    param family text nor
+    catalog "w25q32.csv"
+    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.4V; capacitance 8pF; leakage 2uA; drive 50ohm }
+    pin 1 CS input cell io required
+    pin 2 DO bidir cell io
+    pin 3 WP bidir cell io
+    pin 4 GND ground
+    pin 5 DI bidir cell io
+    pin 6 CLK input cell io
+    pin 7 HOLD bidir cell io
+    pin 8 VCC power-in operating 2.7V..3.6V absolute -0.6V..4.6V
+    port spi SPI { sck CLK; mosi DI; miso DO; cs CS; max 104MHz }
+    need decoupling VCC 100nF within 5mm
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    stimulus slowness 0 0..1 bench 0..1 "0: writes and erases in the typical times, 1: in the longest ones"
+    behavior "w25q32.c" { symbol w25q32 }
+    source { cpl 270deg alike }
+    footprint "SOIC-8-208mil" {
+        dual 8 pitch 1.27mm span 7.2mm pad 1.7mm x 0.6mm
+        pin1 -4.6mm 2.6mm
+    }
+    body 5.28mm x 5.23mm x 1.95mm color "#202020"
+}
+
+part W25q64 {
+    class other
+    brief "W25Q64JV, 8 MB, 2.7 V to 3.6 V, SOIC-8 of 208 mil"
+    param family text nor
+    catalog "w25q64.csv"
+    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.4V; capacitance 8pF; leakage 2uA; drive 50ohm }
+    pin 1 CS input cell io required
+    pin 2 DO bidir cell io
+    pin 3 WP bidir cell io
+    pin 4 GND ground
+    pin 5 DI bidir cell io
+    pin 6 CLK input cell io
+    pin 7 HOLD bidir cell io
+    pin 8 VCC power-in operating 2.7V..3.6V absolute -0.6V..4.6V
+    port spi SPI { sck CLK; mosi DI; miso DO; cs CS; max 104MHz }
+    need decoupling VCC 100nF within 5mm
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    stimulus slowness 0 0..1 bench 0..1 "0: writes and erases in the typical times, 1: in the longest ones"
+    behavior "w25q64.c" { symbol w25q64 }
+    source { cpl 270deg alike }
+    footprint "SOIC-8-208mil" {
+        dual 8 pitch 1.27mm span 7.2mm pad 1.7mm x 0.6mm
+        pin1 -4.6mm 2.6mm
+    }
+    body 5.28mm x 5.23mm x 1.95mm color "#202020"
+}
+
+part W25q128 {
+    class other
+    brief "W25Q128JV, 16 MB, 2.7 V to 3.6 V, SOIC-8 of 208 mil"
+    param family text nor
+    catalog "w25q128.csv"
+    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.4V; capacitance 8pF; leakage 2uA; drive 50ohm }
+    pin 1 CS input cell io required
+    pin 2 DO bidir cell io
+    pin 3 WP bidir cell io
+    pin 4 GND ground
+    pin 5 DI bidir cell io
+    pin 6 CLK input cell io
+    pin 7 HOLD bidir cell io
+    pin 8 VCC power-in operating 2.7V..3.6V absolute -0.6V..4.6V
+    port spi SPI { sck CLK; mosi DI; miso DO; cs CS; max 104MHz }
+    need decoupling VCC 100nF within 5mm
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    stimulus slowness 0 0..1 bench 0..1 "0: writes and erases in the typical times, 1: in the longest ones"
+    behavior "w25q128.c" { symbol w25q128 }
+    source { cpl 270deg alike }
+    footprint "SOIC-8-208mil" {
+        dual 8 pitch 1.27mm span 7.2mm pad 1.7mm x 0.6mm
+        pin1 -4.6mm 2.6mm
+    }
+    body 5.28mm x 5.23mm x 1.95mm color "#202020"
+}
