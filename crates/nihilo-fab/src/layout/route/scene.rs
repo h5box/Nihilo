@@ -164,6 +164,11 @@ fn steps(length: f64) -> Vec<f64> {
 }
 
 impl Terminal {
+    /// Whether it is copper of [`Scene::take`], which nobody moves.
+    pub fn is_laid(&self) -> bool {
+        self.part == PartId::MAX
+    }
+
     /// The pad without a rim: where the middle of a track may end so that the
     /// track joins the pad in its full width.
     pub fn core(&self, rim: f64) -> Shape {

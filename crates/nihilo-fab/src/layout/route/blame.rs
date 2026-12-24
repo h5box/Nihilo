@@ -1,6 +1,8 @@
 //! What stands in the way of a connection that could not be made.
 
 use super::negotiate::Router;
+use super::raster::Raster;
+use super::scene::Terminal;
 use super::search::{End, Errand, Path};
 use nihilo_geom::Point;
 use nihilo_ir::{Copper, NetId, Obstacle, Unrouted};
@@ -23,11 +25,37 @@ impl Router<'_> {
         self.lift(n);
         let path = self.way_through(n, u);
         let found = match path {
-            None => Some(Obstacle { nets: Vec::new(), layer: None, at: u.from }),
+            None => self.behind_laid(n, u).or(Some(Obstacle { nets: Vec::new(), layer: None, at: u.from })),
             Some(path) => self.first_met(&path, usize::from(self.raster.levels[u.net])),
         };
         self.lay(n);
         found
+    }
+
+    /// The same if tracks that were laid before all others, such as pairs, were not there. Nobody
+    /// asks them to move, so to the router they are like pads.
+    fn behind_laid(&mut self, n: usize, u: &Unrouted) -> Option<Obstacle> {
+        let laid: Vec<&Terminal> = self.scene.pads.iter().filter(|p| p.is_laid() && p.net != Some(u.net)).collect();
+        if laid.is_empty() {
+            return None;
+        }
+        let mut open = Raster::without_laid(self.scene);
+        self.nets.iter().for_each(|net| net.zone.put(&mut open));
+        std::mem::swap(&mut self.raster, &mut open);
+        let path = self.way_through(n, u);
+        std::mem::swap(&mut self.raster, &mut open);
+        let (path, r, side) = (path?, &self.raster, self.raster.side());
+        let half = self.scene.board.rules.track_mm / 2.0;
+        let meets = |node: usize, p: &Terminal| {
+            let gap = self.scene.apart.between(p.net, Some(u.net), node / side);
+            p.on.has(node / side) && p.shape.distance_to(r.point(node)) < half + gap
+        };
+        path.nodes.iter().find_map(|k| {
+            let node = *k as usize;
+            let mut nets: Vec<NetId> = laid.iter().filter(|p| meets(node, p)).filter_map(|p| p.net).collect();
+            nets.dedup();
+            (!nets.is_empty()).then(|| Obstacle { nets, layer: Some(Copper((node / side) as u8)), at: r.point(node) })
+        })
     }
 
     /// The best way if places of others only cost more.
@@ -90,8 +118,9 @@ mod tests {
     use super::super::scene::{Closed, Scene, Sheets};
     use super::super::trial::{device, pad};
     use super::*;
+    use crate::layout::pairs::Laid;
     use nihilo_geom::Shape;
-    use nihilo_ir::NetKind;
+    use nihilo_ir::{NetKind, Track};
 
     /// Two signals want through a wall with a hole of `gap` mm on the component side. Tells for
     /// the one that is left which it is, the other, and what is said about it.
@@ -128,6 +157,31 @@ mod tests {
         assert_eq!(why.nets, [other], "{net} is told {why:?}");
         // They meet at the hole or on the way there, not behind it.
         assert!((8.0..=13.5).contains(&why.at.0) && why.layer.is_some(), "{why:?}");
+    }
+
+    /// One of the two signals has to cross a track that was there before.
+    #[test]
+    fn a_pair_that_was_laid_before_is_named() {
+        let d = device();
+        let signals: Vec<NetId> = (0..d.nets.len()).filter(|n| d.nets[*n].kind == NetKind::Signal).take(2).collect();
+        let mut scene = Scene::new(&d, &[], &Care::default());
+        scene.pads = [8.0, 18.0].map(|x| pad(signals[0], (x, 10.0), (0.6, 0.6))).into();
+        let laid = [0, d.board.layers - 1].map(|layer| Track {
+            net: signals[1],
+            layer: Copper(layer),
+            width_mm: 0.2,
+            from: (13.0, 0.0),
+            to: (13.0, 21.0),
+        });
+        scene.take(&Laid { tracks: laid.into(), ..Laid::default() });
+        let mut router = Router::new(&scene, super::super::prices(1, &scene.roles), &[]);
+        let order: Vec<usize> = (0..router.nets.len()).collect();
+        router.settle(&order, super::super::negotiate::PUSH);
+        let mut open = [Unrouted::new(signals[0], (8.0, 10.0), (18.0, 10.0))];
+        router.explain(&mut open);
+        let why = open[0].obstacle.clone().expect("a reason");
+        assert_eq!(why.nets, [signals[1]], "{why:?}");
+        assert!((why.at.0 - 13.0).abs() < 0.5, "{why:?}");
     }
 
     #[test]

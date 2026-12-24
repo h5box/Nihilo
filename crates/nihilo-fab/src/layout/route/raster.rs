@@ -65,6 +65,15 @@ type Reach = [Option<f64>; 3];
 
 impl Raster {
     pub fn new(s: &Scene) -> Raster {
+        Raster::around_pads(s, |_| true)
+    }
+
+    /// As if nothing had been laid before the others.
+    pub fn without_laid(s: &Scene) -> Raster {
+        Raster::around_pads(s, |p| !p.is_laid())
+    }
+
+    fn around_pads(s: &Scene, counts: impl Fn(&Terminal) -> bool) -> Raster {
         let (b, r) = (s.board, &s.board.rules);
         let Lines { pitch, first } = s.lines;
         // One line beyond the board on each side, so that neighbours always exist.
@@ -86,7 +95,7 @@ impl Raster {
             vias: vec![vec![ViaSpot::default(); nx * ny]; s.apart.levels()],
         };
         a.edge(s);
-        a.pads(s);
+        a.pads(s, counts);
         a.holes(s);
         a.keepouts(s);
         for (layer, gap) in &s.gaps {
@@ -198,9 +207,9 @@ impl Raster {
         }
     }
 
-    fn pads(&mut self, s: &Scene) {
+    fn pads(&mut self, s: &Scene, counts: impl Fn(&Terminal) -> bool) {
         let clearance = s.board.rules.clearance_mm;
-        for p in &s.pads {
+        for p in s.pads.iter().filter(|p| counts(p)) {
             let reach = self.half.map(|h| Some(h + clearance));
             self.close(&p.shape, p.on, reach, owner(p.net), |_| false);
             if p.net.is_some() && s.apart.levels() > 1 {
