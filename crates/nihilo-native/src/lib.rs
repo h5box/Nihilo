@@ -9,6 +9,7 @@ pub mod cc;
 pub mod circuit;
 pub mod elf;
 pub mod firmware;
+mod gather;
 mod joints;
 pub mod judge;
 pub mod machine;

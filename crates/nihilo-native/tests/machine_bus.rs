@@ -84,6 +84,7 @@ part Brushed {
     pin 1 P passive
     pin 2 N passive
     pin 3 SHAFT analog
+    port out shaft { shaft SHAFT }
     model { resistor r P A ohms 2ohm; supply e A N volts 0V ohms 0.05ohm }
     behavior "brushed.c" { symbol brushed }
 }
