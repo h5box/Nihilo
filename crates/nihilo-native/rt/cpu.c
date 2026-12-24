@@ -40,6 +40,8 @@ void nh_core_reset_stats(nh_device *d) {
         k->awake_for = 0;
         k->awake_since = k->awake_since < d->now ? d->now : k->awake_since;
         k->instructions = 0;
+        k->bites = 0;
+        memset(k->bitten, 0, sizeof k->bitten);
         k->sp_min = UINT32_MAX;
         k->stack_told = false;
     }
@@ -50,6 +52,13 @@ void nh_core_slept(nh_core *k) {
         k->awake = false;
         k->awake_for += k->reach > k->awake_since ? k->reach - k->awake_since : 0;
     }
+}
+
+void nh_core_bitten(nh_device *d, int core) {
+    nh_core *k = nh_core_at(d, core);
+    nh_cpu_at(d, core)->bitten = false;
+    k->bitten[k->bites < NH_BITES_TOLD ? k->bites : NH_BITES_TOLD - 1] = nh_time_of(d);
+    k->bites++;
 }
 
 /* ----------------------------------------------------------------- running */

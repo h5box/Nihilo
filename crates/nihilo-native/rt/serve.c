@@ -20,7 +20,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#define PROTOCOL 6
+#define PROTOCOL 7
 
 enum {
     START,
@@ -310,6 +310,10 @@ static void put_cores(nh_device *d) {
         put_u64(k->instructions);
         put_u32(k->sp_min);
         put_u32(k->watched);
+        put_u32(k->bites);
+        for (int i = 0; i < NH_BITES_TOLD; i++) {
+            put_u64(k->bitten[i]);
+        }
         put_u32(nh_programs[core].bytes);
         put_u32(f->flash_size);
         put_u32(f->ram_base);

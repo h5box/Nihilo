@@ -953,6 +953,14 @@ point. Whether the device works is not known then, and it counts as one that doe
 
 The session can go back to a snapshot.
 
+### S024 - A watchdog reset the controller
+
+The program did not feed the watchdog in time: it hung, or it slept for longer than the watchdog waits. The chip then
+starts again from the beginning, perhaps again and again, and a scenario that only looks at voltages may pass all the
+same. The message names the first moments and the last one. A scenario that tries the watchdog on purpose says so with an
+`expect` of a text that arrives after the last reset, such as what the program prints when it starts; then there is no
+warning. A supervisor beside the controller that pulls its reset pin is not counted.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board
