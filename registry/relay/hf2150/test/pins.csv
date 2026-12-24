@@ -1,0 +1,6 @@
+# Hongfa HF2150/HF2151 datasheet, 2020 Rev. 1.00, PDF page 3 (1 Form A, HF2150); the sheet numbers no pad; the numbers are those of the package
+pad,name,kind
+3,COM,passive
+4,NO,passive
+1,COIL1,passive
+2,COIL2,passive

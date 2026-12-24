@@ -453,6 +453,69 @@ fn complaints_about_the_whole_have_a_place() {
 }
 
 #[test]
+fn pieces_that_cannot_be_cut_out() {
+    let base = BASE.replace("size 40mm x 40mm; ", "");
+    let said = |lines: &str| {
+        let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {base}\nboard {{ circle 60mm; {lines} }} }}"));
+        found.0.into_iter().filter(|d| d.code == "C030").map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(said("cutout circle 20mm; cutout 10mm x 1mm at 30mm 10mm rot 20deg; screws \"M3\" circle 50mm count 3"), [""; 0]);
+    for (lines, message) in [
+        ("cutout 10mm x 0.8mm", "the cut-out at 30, 30 mm is 0.8 mm wide"),
+        ("cutout 10mm x 5mm corner 0.2mm", "the cut-out at 30, 30 mm has corners of 0.2 mm"),
+        ("cutout circle 59.5mm", "the cut-out at 30, 30 mm is 0.25 mm from the edge"),
+        ("cutout circle 10mm at 3mm 30mm", "the cut-out at 3, 30 mm breaks through the edge of the board"),
+        ("cutout circle 10mm; cutout circle 10mm at 40.4mm 30mm", "the cut-out at 40.4, 30 mm is too close to the cut-out at 30, 30 mm"),
+        ("cutout circle 47mm; screws \"M3\" circle 50mm count 1", "the cut-out at 30, 30 mm is too close to the hole at 55, 30 mm"),
+    ] {
+        assert_eq!(said(lines), [message], "{lines}");
+    }
+}
+
+#[test]
+fn outlines_that_cannot_be_made() {
+    let base = BASE.replace("size 40mm x 40mm; ", "");
+    let said = |corners: &str, more: &str| {
+        let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {base}\nboard {{ outline {{ {corners} }}; {more} }} }}"));
+        found.0.into_iter().filter(|d| ["C030", "C038"].contains(&d.code.as_str())).map(|d| d.message).collect::<Vec<_>>()
+    };
+    let angle = "at 0mm 0mm corner 3mm; at 60mm 0mm; at 60mm 60mm; at 30mm 60mm; at 30mm 30mm corner 0.5mm; at 0mm 30mm";
+    assert_eq!(said(angle, "hole \"M3\" at 50mm 50mm; text \"up\" at 45mm 40mm"), [""; 0]);
+    let sharp = angle.replace("corner 0.5mm", "");
+    let square = "at 0mm 0mm; at 60mm 0mm; at 60mm 60mm; at 0mm 60mm";
+    for (corners, more, message) in [
+        (sharp.as_str(), "", "no cutter gets into the outline at its corner 30, 30 mm"),
+        // A notch of 0.8 mm.
+        (
+            "at 0mm 0mm; at 60mm 0mm; at 60mm 60mm; at 30.8mm 60mm; at 30.8mm 40mm; at 30mm 40mm; at 30mm 60mm; at 0mm 60mm",
+            "",
+            "no cutter gets into the outline at its corner 30.8, 40 mm",
+        ),
+        (angle, "hole \"M3\" at 10mm 50mm", "the hole at 10, 50 mm is not on the board, or too close to its edge"),
+        (angle, "cutout circle 5mm at 28mm 32mm", "the cut-out at 28, 32 mm is not on the board, or too close to its edge"),
+        (angle, "text \"up\" at 10mm 40mm", "the text `up` is not on the board, or too close to its edge"),
+        (
+            "at 0mm 0mm; at 60mm 60mm; at 60mm 0mm; at 0mm 50mm",
+            "",
+            "the outline crosses itself: the side between (0, 50) and (60, 0) and the one between (60, 60) and (0, 0)",
+        ),
+        (
+            "at 0mm 0mm; at 30mm 0mm; at 60mm 0mm; at 60mm 60mm; at 0mm 60mm",
+            "",
+            "the outline has no corner at 30, 0 mm: it goes straight on, or back",
+        ),
+        (&square.replace("0mm 0mm;", "0mm 0mm corner 61mm;"), "", "a corner of 61 mm at 0, 0 mm does not fit between its neighbours"),
+        (
+            "at 0mm 0mm; at 60mm 0mm; at 30mm 60mm corner 2mm",
+            "",
+            "the outline ends 2.47 mm inside of its outermost corner, which is rounded off",
+        ),
+    ] {
+        assert_eq!(said(corners, more), [message], "{corners} {more}");
+    }
+}
+
+#[test]
 fn chips_that_nobody_listens_to() {
     let said = |wires: &str| {
         let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nm: Meter\nm.VCC -- V3\nm.GND -- GND\n{wires}\n}}"));
@@ -578,4 +641,34 @@ fn fixed_places() {
     let help = found.0[0].help.as_deref().unwrap();
     assert!(help.contains("each screw a circle of ") && help.contains("(3.5, 3.5)"), "{help}");
     assert_eq!(found.0[0].data["screws"][0][0], 3.5);
+}
+
+/// Whoever wires by a wrong label destroys the device. A name that says nothing of a voltage,
+/// or a voltage that nobody has declared, is left alone.
+#[test]
+fn texts_tell_the_net_beside_them() {
+    let of = |text: &str, pin: &str| with(&format!("board {{ text \"{text}\" near j.{pin} }}"));
+    // j.P is on 5 V, j.N on ground.
+    for right in ["GND", "gnd", "0V", "-", "V-", "BAT-", "VSS", "TX", "-12V", "NOT 5V"] {
+        assert_eq!(of(right, "N"), if right == "-12V" { vec!["C017"] } else { vec![] }, "{right} at ground");
+    }
+    for right in ["5V", "+5V", "5.0V", "5V0", "+", "V+", "BAT+", "VIN", "VCC", "VBUS", "TX", "D+", "5", "4.5V", "9-24V", "V"] {
+        assert_eq!(of(right, "P"), [""; 0], "{right} at 5 V");
+    }
+    for wrong in ["GND", "gnd", "0V", "-", "V-", "BAT-", "VSS", "3V3", "3.3V", "12V", "-5V", "24 V"] {
+        assert_eq!(of(wrong, "P"), ["C017"], "{wrong} at 5 V");
+    }
+    for wrong in ["5V", "+", "V+", "BAT+", "VIN", "VCC", "VDD", "VBUS", "3V3", "24V"] {
+        assert_eq!(of(wrong, "N"), ["C017"], "{wrong} at ground");
+    }
+    // The low side of a switched load, and a signal, are neither.
+    let switched = "q: Low\nq.S -- GND\nq.D -- r: Watt(1k) -- VIN\nq.G -- V3\n";
+    for text in ["-", "GND", "5V", "+"] {
+        assert_eq!(with(&format!("{switched}board {{ text \"{text}\" near q.D }}")), [""; 0], "{text} at an output");
+    }
+    // Of a whole part nobody knows which contact is meant.
+    assert_eq!(with("board { text \"GND\" near j }"), [""; 0]);
+    let d = check(&format!("use checked\ndevice T {{ {BASE}\nboard {{ text \"GND\" near j.P }}\n}}"));
+    assert!(d.0[0].is_error());
+    assert_eq!(d.0[0].message, "the text `GND` stands beside j.P, which is on VIN of 5V");
 }

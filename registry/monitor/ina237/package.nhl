@@ -1,0 +1,50 @@
+package "1.0.0"
+brief "Current, voltage and power up to 85 V, 16 bits, I2C"
+use passive
+use model/regmap
+use monitor/ina228
+
+// Texas Instruments SBOSA20A (INA237), pages 3 to 6 and 12 to 30. Current is the voltage across a
+// shunt outside, 163.84 or 40.96 mV at most. The INA228 with fewer digits and without its sums.
+part Ina237 {
+    class sensor
+    brief "INA237AIDGSR, 16 bits, 85 V, VSSOP-10"
+    // Both tied to ground: with other levels it has another address than the one below.
+    pin 1 A1 input supply VS vih 1.2V vil 0.4V
+    pin 2 A0 input supply VS vih 1.2V vil 0.4V
+    // 0.4 V at 3 mA at most.
+    pin 3 ALERT open-drain supply VS drive 133ohm max 3mA
+    pin 4 SDA bidir supply VS vih 1.2V vil 0.4V drive 133ohm max 3mA absolute -0.3V..6V
+    pin 5 SCL input supply VS vih 1.2V vil 0.4V absolute -0.3V..6V
+    pin 6 VS power-in operating 2.7V..5.5V absolute -0.3V..6V
+    pin 7 GND ground
+    pin 8 VBUS analog absolute -0.3V..85V
+    pin 9 IN_N analog absolute -0.3V..85V required
+    pin 10 IN_P analog absolute -0.3V..85V required
+    port i2c I2C { sda SDA; scl SCL; address 0x40; max 400kHz }
+    need decoupling VS 100nF within 5mm
+    stimulus temperature 25C -40C..125C "temperature of the chip, near the shunt"
+    // What one piece differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads high by all the datasheet allows at 25 C, 50 uV and 0.3 %"
+    stimulus clock 0 -1..1 bench -1..1 "1: its clock is 0.5 % fast, and so are charge and energy"
+    model {
+        resistor between IN_P IN_N ohms 92kohm
+        resistor divider VBUS GND ohms 1Mohm
+    }
+    behavior "ina237.c" { symbol ina237; supply VS on 1.3V off 1.26V }
+    driver "ina237_drv.c" "ina237_drv.h"
+    rating { theta-ja 177.6C/W; junction -65C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "INA237AIDGSR"; lcsc "C2864837"
+        cpl 270deg
+        price 1.8623USD; price 1.5733USD from 10; price 1.3927USD from 30
+        price 1.2087USD from 100; price 1.125USD from 500; price 1.0889USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ina237.pdf"
+    }
+    // The maker's land pattern: 0.5 mm apart, rows 4.4 mm.
+    footprint "VSSOP-10" {
+        dual 10 pitch 0.5mm span 4.4mm pad 1.45mm x 0.3mm rect
+        pin1 -2.5mm 1.7mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

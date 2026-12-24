@@ -86,17 +86,23 @@ impl Known {
         let copper = |lasting| layout.map(|l| nihilo_physics::copper_heat(d, l, runs, lasting)).unwrap_or_default();
         let (usual, late) = (copper(false), copper(true));
         let all = |c: &[nihilo_physics::CopperHeat]| c.iter().map(|c| c.watts).sum::<f64>();
-        let heat = |l, watts: Vec<f64>, copper| nihilo_physics::heat_with(d, l, &watts, copper, d.limits.ambient_c.max);
+        let growing = [false, true].map(|lasting| nihilo_physics::growing(d, runs, lasting));
+        let watts = nihilo_physics::watts(d, runs);
+        let before = nihilo_physics::Heats { watts: &watts, growing: &growing[0], copper: &usual };
+        let heat = |l, heats| nihilo_physics::heat_with(d, l, heats, d.limits.ambient_c.max);
         // Copper may be the only thing that a busy second warms more.
-        let late_watts =
-            nihilo_physics::lasting_watts(d, runs).or_else(|| (all(&late) > 1.02 * all(&usual)).then(|| nihilo_physics::watts(d, runs)));
+        let late_watts = nihilo_physics::lasting_watts(d, runs).or_else(|| (all(&late) > 1.02 * all(&usual)).then(|| watts.clone()));
+        let then = late_watts.as_ref().map(|watts| nihilo_physics::Heats { watts, growing: &growing[1], copper: &late });
+        let lasting = layout.and_then(|l| Some(heat(l, then.as_ref()?)));
         let physics = PhysicsReport {
-            thermal: layout.map(|l| heat(l, nihilo_physics::watts(d, runs), &usual)),
-            lasting: layout.and_then(|l| Some(heat(l, late_watts?, &late))),
+            thermal: layout.map(|l| heat(l, &before)),
+            endurance: layout.and_then(|l| Some(nihilo_physics::endurance(d, l, &before, then.as_ref()?, lasting.as_ref()?))),
+            lasting,
             rails: layout.map(|l| nihilo_physics::rails(d, l, runs)).unwrap_or_default(),
             shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
             hot_loops: layout.map(|l| nihilo_physics::hot_loops(d, l, runs)).unwrap_or_default(),
             spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),
+            contacts: nihilo_physics::contacts(d, runs),
             edges: nihilo_physics::edges(d, runs),
             emissions: layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default(),
         };

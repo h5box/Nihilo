@@ -1,0 +1,33 @@
+// S002
+// Less than 10 us at EN_GATE clear a fault, more than 20 us stop the chip. What 15 us do is not said (SLOS719F, 7.4.1).
+use passive
+use rig
+use world/bench-supply
+
+device HalfReset {
+    net VBUS 24V
+    net V3V3 3.3V
+    net GND ground
+    net FAULT
+    net WARN
+    stage: Stage
+    stage.vbus -- VBUS
+    stage.v3v3 -- V3V3
+    stage.gnd -- GND
+    stage.fault -- FAULT
+    stage.warn -- WARN
+    harness {
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+    }
+    board { size 80mm x 80mm; test-points none }
+}
+
+scenario neither for 8ms {
+    set logic.volts 3.3V
+    set stage.bench.volts 24V
+    set stage.cmd.enable 1
+    at 6ms set stage.cmd.enable 0
+    at 6.015ms set stage.cmd.enable 1
+}

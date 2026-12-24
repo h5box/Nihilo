@@ -1,0 +1,8 @@
+# ROHM BH1750FVI Technical Note, No.11046EDT01, 2011.11 Rev.D, page 13
+pad,name,kind
+1,VCC,power-in
+2,ADDR,input
+3,GND,ground
+4,SDA,open-drain
+5,DVI,power-in
+6,SCL,input

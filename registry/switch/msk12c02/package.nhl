@@ -1,0 +1,48 @@
+package "1.0.0"
+brief "Slide switch at the edge of the board"
+use model/contact
+
+part SlideSwitch {
+    class switch
+    brief "SHOU HAN MSK12C02, changes over, 50 mA, 12 V"
+    pin 1 ONE passive
+    pin 2 COM passive
+    pin 3 THREE passive
+    pin 4 5 6 7 FRAME passive
+    stimulus position 0 0..1 "0: the knob at the side of pin 3 joins COM with THREE, 1: at that of pin 1 with ONE"
+    // Estimates: the drawing gives no times. Those of the bouncing are of a push button with
+    // the same ratings.
+    stimulus travel 5ms 0ms..100ms bench 5ms..5ms "time without any contact while the knob moves"
+    stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time the contact bounces"
+    model {
+        switch one COM ONE ron 0.1ohm roff 100Mohm
+        switch three COM THREE ron 0.1ohm roff 100Mohm closed 1
+    }
+    behavior "slide.c" { symbol slide_switch }
+    rating { amps 50mA; volts 12V; ambient -20C..70C }
+    source {
+        maker "SHOU HAN"; mpn "MSK12C02"; lcsc "C431540"
+        cpl 0deg
+        price 0.0522USD from 10; price 0.0417USD from 100; price 0.0363USD from 300
+        price 0.0303USD from 3000; price 0.0288USD from 6000; price 0.0277USD from 9000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/5162155576bfd231c35aa9a893d25c8c.pdf"
+    }
+    // The drawing turned round, so that the knob points down and out of the board.
+    footprint "SW-MSK12C02" {
+        pad 1 rect 0.6mm x 1.3mm at -2.25mm 1.95mm
+        pad 2 rect 0.6mm x 1.3mm at 0.75mm 1.95mm
+        pad 3 rect 0.6mm x 1.3mm at 2.25mm 1.95mm
+        pad 4 rect 1.05mm x 0.7mm at -3.675mm 1.1mm
+        pad 5 rect 1.05mm x 0.7mm at -3.675mm -1.1mm
+        pad 6 rect 1.05mm x 0.7mm at 3.675mm -1.1mm
+        pad 7 rect 1.05mm x 0.7mm at 3.675mm 1.1mm
+        hole 0.85mm at -1.5mm 0mm
+        hole 0.85mm at 1.5mm 0mm
+        pin1 -2.25mm 3mm
+        // The knob ends 0.9 mm outside.
+        edge bottom 1.95mm
+    }
+    body 6.7mm x 2.8mm x 1.4mm color "#b8bcc0"
+    // Room for a fingertip that pushes the knob from one end to the other.
+    opening plug 9mm x 6mm at 0mm -2.85mm 3mm
+}

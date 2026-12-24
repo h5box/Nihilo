@@ -1,0 +1,71 @@
+package "1.0.0"
+brief "Power relay, 20 A at 30 V DC, and the same with its driver"
+use passive
+use model/relay
+use diode/1n4148w
+use transistor/ao3400a
+
+part Hf2150 {
+    class switch
+    brief "Hongfa HF2150-1A-24DE, coil 24 V 660 ohm, one contact that closes, 20 A at 30 V DC"
+    pin 1 COIL1 passive
+    pin 2 COIL2 passive
+    pin 3 COM passive
+    pin 4 NO passive
+    // The inductance is not in the sheet. 3 H is an estimate, 5 ms with these ohms; it decides
+    // how much energy the diode beside the coil has to take, a few millijoules.
+    // The 50 mohm of the sheet are a maximum at 1 A, with the film that larger currents break.
+    // Its curves of the coil's temperature show what heats at such currents: 15 A add 12 K,
+    // 20 A add 18 K, and with the 52 K/W of the coil alone that is 1 mohm.
+    model {
+        inductor coil COIL1 COIL2 henries 3H dcr 660ohm
+        switch no COM NO ron 0.001ohm roff 1Gohm
+    }
+    behavior "hf2150.c" { symbol hf2150 }
+    // 30 A and more are for alternating current. Of direct current it breaks 20 A at 30 V.
+    // The coil gets 45 K warmer with its 0.87 W; its insulation is of class B, 130 C.
+    rating { amps 20A; theta-ja 52C/W; junction -55C..130C; ambient -55C..85C }
+    source {
+        maker "Hongfa"; mpn "HF2150-1A-24DE"; lcsc "C31607"
+        cpl 0deg; look-for "the two thick pins at the wide end"
+        price 3.2915USD; price 2.7432USD from 10; price 2.4014USD from 40
+        price 2.0496USD from 80; price 1.8911USD from 480; price 1.8217USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e83ab09e39d59ec1a324a7d748eb972c.pdf"
+    }
+    // The sheet shows holes and wiring from below; here they are seen from above.
+    footprint "RELAY-HF2150-1A" {
+        pad 1 tht circle 2.2mm x 2.2mm at 4.4mm -9.44mm drill 1.1mm
+        pad 2 tht circle 2.2mm x 2.2mm at -5.8mm -9.44mm drill 1.1mm
+        pad 3 tht circle 4.5mm x 4.5mm at -9.6mm 3.26mm drill 2.1mm
+        pad 4 tht circle 4.5mm x 4.5mm at 8.2mm 5.8mm drill 2.1mm
+    }
+    body 27mm x 31.8mm x 19.1mm leads 3.6mm color "#101010"
+}
+
+module PowerSwitch {
+    brief "Hf2150 with its transistor: `com` and `no` are joined while `drive` is high"
+    port coil 24V
+    port gnd ground
+    port drive
+    port com
+    port no
+
+    k: Hf2150
+    q: Ao3400a
+    coil -- k.COIL1
+    k.COIL2 -- q.D
+    q.S -- gnd
+    com -- k.COM
+    no -- k.NO
+    drive -- rg: Res(220) -- q.G
+    q.G -- rpd: Res(100k) -- gnd
+    // The coil's current goes on through here when the transistor opens.
+    q.D -- dfly: Diode4148 -- coil
+
+    layout {
+        place dfly near k.COIL2 within 12mm
+        place q near k.COIL2 within 12mm
+        place rg near q.G within 6mm
+        place rpd near q.G within 6mm
+    }
+}

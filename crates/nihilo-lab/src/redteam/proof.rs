@@ -1,6 +1,7 @@
 //! How a device shows that it works: by keeping the promises of a scenario that
 //! begins while it is already at work.
 
+use super::acts::{What, acts_of};
 use super::attack::{CONNECTED, Move};
 use super::bench::Run;
 use super::device::{Feed, at_start, untouched};
@@ -31,6 +32,9 @@ pub struct Proof {
     /// Promises broken right after power-up without any attack, and what was seen.
     pub broken: Vec<(String, String)>,
 }
+
+/// A voltage that rises by this share of what the supply rises by follows it.
+const FOLLOWS: f64 = 0.8;
 
 /// How well a promise is kept.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -91,6 +95,68 @@ impl Proof {
         let mut out = self.clone();
         out.scenario.steps.retain(|s| !matches!(&s.action, Action::Set { part: p, .. } | Action::Pulse { part: p, .. } if *p == part));
         (out.scenario.steps.len() < self.scenario.steps.len()).then_some(out)
+    }
+
+    /// Whether the scenario itself does this.
+    pub fn does(&self, d: &Design, what: &What) -> bool {
+        acts_of(d, &self.scenario).iter().any(|a| a.what == *what)
+    }
+
+    /// How well each promise can still be asked for when this feed has another voltage, from
+    /// runs with the usual one, the highest and the lowest.
+    pub fn left_with(&self, d: &Design, feeds: &[Feed], f: &Feed, [usual, high, low]: [&SimReport; 3]) -> Vec<Held> {
+        let range = f.range();
+        // Behind a regulator nothing rises with the supply. What falls with it alone has lost
+        // its regulator, and that is for the device to answer for, as is every other supply.
+        let follows = |net: NetId, node: usize| {
+            if d.nets[net].kind == NetKind::Power {
+                return false;
+            }
+            let volts = |r: &SimReport| r.nodes[node].nets[net].max_volts;
+            volts(high) / volts(usual) - 1.0 > FOLLOWS * (range.max / f.volts - 1.0)
+        };
+        let one = |(i, e): (usize, &Expectation)| {
+            let checks = [high, low].map(|r| (&r.checks[i], &r.nodes[r.checks[i].node]));
+            match e {
+                Expectation::Volts { net, .. } if *net == f.net || follows(*net, checks[0].0.node) => Held::No,
+                Expectation::Received { text, .. } => {
+                    let moved =
+                        |(c, n): &(&CheckResult, &NodeReport)| !c.passed && !says_so(d, e, c, n, 0.0) && says_so(d, e, c, n, f64::INFINITY);
+                    if checks.iter().any(moved) && !self.tells_a_stimulus(d, feeds, text) { Held::Loosely } else { Held::Yes }
+                }
+                _ => Held::Yes,
+            }
+        };
+        self.promises().enumerate().map(one).collect()
+    }
+
+    /// Whether a number in a text is what the scenario sets around the device, a temperature
+    /// for example. That is no less true with another supply.
+    fn tells_a_stimulus(&self, d: &Design, feeds: &[Feed], text: &str) -> bool {
+        let numbers: Vec<f64> = pieces(text).iter().filter_map(|p| if let Piece::Number(v, _) = p { Some(*v) } else { None }).collect();
+        let outside =
+            |part: &PartId| matches!(d.def(*part).class, PartClass::Sensor | PartClass::Harness) && feeds.iter().all(|f| f.part != *part);
+        let shown = |part: PartId, name: &str, value: f64| {
+            let unit = d.def(part).stimuli.iter().find(|s| s.name == name).map(|s| s.default.unit);
+            match unit {
+                Some(Unit::Percent) => Some(100.0 * value),
+                Some(Unit::One) | None => None,
+                Some(_) => Some(value),
+            }
+        };
+        let set = self.scenario.steps.iter().filter_map(|s| match &s.action {
+            Action::Set { part, stimulus, value, .. } | Action::Pulse { part, stimulus, value, .. } => {
+                Some((*part, stimulus.as_str(), *value))
+            }
+            _ => None,
+        });
+        let found = self.rest.iter().map(|(part, name, value)| (*part, name.as_str(), *value));
+        let untold = d.parts.iter().enumerate().flat_map(|(part, _)| {
+            let def = d.def(part);
+            def.stimuli.iter().filter(|s| s.name != FOLLOWS_AMBIENT).map(move |s| (part, s.name.as_str(), s.default.value))
+        });
+        let values = set.chain(found).chain(untold).filter(|(part, ..)| outside(part)).filter_map(|(part, name, v)| shown(part, name, v));
+        values.into_iter().any(|v| v != 0.0 && numbers.iter().any(|n| (n - v).abs() <= NUMBERS * v.abs()))
     }
 
     pub fn seconds(&self) -> f64 {
@@ -158,6 +224,20 @@ impl Proof {
             h == Held::No || c.passed || says_so(d, e, c, n, share) || (eye == Eye::Calm && excused(d, e, c, n))
         };
         self.promises().zip(&r.checks).zip(held).filter(|((e, c), h)| !kept(e, c, **h)).map(|((_, c), _)| c).collect()
+    }
+
+    /// Texts that came with other numbers where that is allowed, though it is not `usually`, and
+    /// the line with those numbers.
+    pub fn other_numbers(&self, d: &Design, r: &SimReport, held: &[Held], usually: &[Held]) -> Vec<(String, String)> {
+        let promises = self.promises().zip(&r.checks).zip(held.iter().zip(usually));
+        let other = |((e, c), (h, u)): ((&Expectation, &CheckResult), (&Held, &Held))| {
+            let Expectation::Received { text, .. } = e else { return None };
+            let n = &r.nodes[c.node];
+            let differs = (*h, *u) == (Held::Loosely, Held::Yes) && !c.passed && !says_so(d, e, c, n, NUMBERS);
+            let line = heard(d, e, n)?.lines().rfind(|l| says(l, text, f64::INFINITY))?;
+            differs.then(|| (c.text.clone(), line.trim().to_string()))
+        };
+        promises.filter_map(other).collect()
     }
 
     /// Texts that a healthy device says and that did not come in this run, not even with

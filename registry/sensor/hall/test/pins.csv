@@ -1,0 +1,7 @@
+part,pad,name,kind
+Drv5055a3,1,VCC,power-in
+Drv5055a3,2,OUT,analog
+Drv5055a3,3,GND,ground
+Drv5032fa,1,VCC,power-in
+Drv5032fa,2,OUT,output
+Drv5032fa,3,GND,ground

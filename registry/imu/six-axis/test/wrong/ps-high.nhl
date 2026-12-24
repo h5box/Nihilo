@@ -1,0 +1,50 @@
+// S002
+// PS on the supply asks for I2C, and the board speaks SPI.
+use passive
+use imu/six-axis
+use mcu/ch32v003
+use world/bench-supply
+use world/terminal
+
+device PsHigh {
+    net VDD 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- c0: Cap(100nF) -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+    icm42688: Icm42688p
+    icm42688.VDD -- VDD
+    icm42688.VDDIO -- VDD
+    icm42688.GND -- GND
+    icm42688.RESV_GND -- GND
+    icm42688.AP_CS -- VDD
+    icm42688."AP_SDO/AP_AD0" -- GND
+    mcu.i2c(bus) -- icm42688.i2c
+    imu: Bmi088
+    imu.VDD -- VDD
+    imu.VDDIO -- VDD
+    imu.GNDA -- GND
+    imu.GNDIO -- GND
+    imu.PS -- VDD
+    imu."SCL/SCK" -- GND
+    imu."SDA/SDI" -- GND
+    VDD -- r3: Res(10k) -- imu.SDO1
+    VDD -- r4: Res(10k) -- imu.SDO2
+    imu.CSB1 -- VDD
+    imu.CSB2 -- VDD
+    harness {
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario starts for 5ms {
+    set supply.volts 3.3V
+}

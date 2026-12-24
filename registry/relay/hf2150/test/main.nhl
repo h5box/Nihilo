@@ -1,0 +1,82 @@
+// 24 V for the coil, a cable that switches it on, and a contact for the current of others.
+use passive
+use relay/hf2150
+use diode/1n4148w
+use connector/screw-terminal
+
+device Test {
+    net VIN 24V
+    net GND ground
+    in: Screw2
+    in.P1 -- VIN
+    in.P2 -- GND
+    VIN -- cin: Cap(1uF, 50V) -- GND
+    sw: PowerSwitch
+    // The wrong way round, current would flow backwards through both diodes of the module.
+    VIN -- dr: Diode4148 -- sw.coil
+    sw.gnd -- GND
+    drive: TestPoint
+    drive -- sw.drive
+    out: Screw2
+    out.P1 -- sw.com
+    out.P2 -- sw.no
+
+    harness {
+        s: Supply24
+        s.P -- VIN
+        s.N -- GND
+        order: Order
+        order.P -- drive
+        order.N -- GND
+        l: Circuit
+        l.A -- out.P1
+        l.B -- out.P2
+        l.N -- GND
+    }
+    board {
+        size 70mm x 70mm
+        place in edge bottom at 20mm
+        place out edge bottom at 50mm
+        place cin near in.P1 within 8mm
+    }
+}
+
+// None of the two delivers more than the contact bears, whatever is joined by mistake.
+part Supply24 {
+    class harness
+    pin 1 P power-out
+    pin 2 N ground
+    model { supply s P N volts 24V ohms 4ohm }
+}
+// 9 A: half of the 24 V fall in the wires, the rest at the load.
+part Circuit {
+    class harness
+    pin 1 A passive
+    pin 2 B passive
+    pin 3 N ground
+    model {
+        supply s A N volts 24V ohms 1.3ohm
+        resistor load B N ohms 1.3ohm
+    }
+}
+part Order {
+    class harness
+    pin 1 P passive
+    pin 2 N ground
+    stimulus connected 1 0..1 "cable that brings 3.3 V to `drive`"
+    model {
+        supply s w N volts 3.3V ohms 100ohm
+        switch plug w P ron 0.1ohm roff 100Mohm closed connected
+    }
+}
+
+// The load has 12 V while the contact is closed. It may take 15 ms to close and 10 ms to open.
+scenario carries for 300ms {
+    expect volts sw.no 11.5V..12.5V from 60ms
+}
+scenario switches for 300ms {
+    at 100ms set order.connected 0
+    expect volts sw.no -500mV..500mV from 125ms to 200ms
+    at 200ms set order.connected 1
+    expect volts sw.no 11.5V..12.5V from 220ms
+}

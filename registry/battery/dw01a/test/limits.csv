@@ -1,0 +1,11 @@
+# DW01A, PUOLOP, Rev B, 2016-4-12
+# The ratings name VDD, VSS and CS; the pin table prints VCC, GND and VM. The pin table names are used here.
+# The supply rating is printed "0.3 to 10" V; a minus sign is probably missing. Copied as printed. VSS = 0 V by the heading.
+# No operating supply range, thermal resistance, junction or ESD rating. TD has no rating.
+# Limits that hang on another pin, or that the package has no word for:
+# Dw01a absolute OC: VCC-24V to VCC+0.3V, page 3
+# Dw01a absolute OD: -0.3V to VCC+0.3V, page 3
+# Dw01a absolute VM: VCC-24V to VCC+0.3V, page 3
+part,what,pin,low,high,page
+Dw01a,absolute,VCC,,10V,3
+Dw01a,ambient,,-40C,85C,3

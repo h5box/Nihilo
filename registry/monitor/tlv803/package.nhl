@@ -12,7 +12,7 @@ part Tlv803s {
     brief "TLV803S, 2.93 V, open drain, SOT-23"
     pin 1 GND ground
     pin 2 RESET open-drain supply VDD absolute -0.3V..7V drive 80ohm
-    pin 3 VDD power-in operating 1.1V..6V absolute -0.3V..7V
+    pin 3 VDD power-in operating 1.1V..6V absolute 0V..7V
     need decoupling VDD 100nF within 4mm
     need pull-up RESET 10k
     stimulus delay 200ms 120ms..280ms "how long RESET stays low once all is well"
@@ -22,7 +22,7 @@ part Tlv803s {
     }
     // On again 40 mV above the threshold.
     behavior "monitor/tps3823/supervisor.c" { symbol supervisor_model; supply VDD on 2.97V off 2.93V }
-    rating { theta-ja 329C/W; junction -40C..125C; ambient -40C..125C }
+    rating { theta-ja 328.5C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TLV803SDBZR"; lcsc "C132016"
         cpl 180deg

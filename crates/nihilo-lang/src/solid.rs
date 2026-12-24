@@ -7,18 +7,25 @@ use crate::parser::{Arg, Instance, Node, Path, Stmt, StmtKind, Value, Word};
 use crate::partdef::PartTemplate;
 use crate::read::{Args, Words, each_node, once, quantity, unknown, wrong};
 use nihilo_ir::gear::{Cycloid, GearPart};
-use nihilo_ir::solid::{Between, Bought, Feature, Flat, Form, Geared, Loop, MATERIALS, Made, Material, Pose, SolidSpec, Work};
+use nihilo_ir::sheet::Flange;
+use nihilo_ir::solid::{
+    Between, Bought, Feature, Flat, Form, Geared, Load, Loop, MATERIALS, Made, Material, Pose, Push, Screwed, SolidSpec, THREADS, Work,
+};
 use nihilo_ir::{Diag, Diags, Span, Unit};
 use std::rc::Rc;
 
-pub(crate) const SOLID_WORDS: &[&str] =
-    &["brief", "material", "made", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel", "gear"];
+pub(crate) const SOLID_WORDS: &[&str] = &[
+    "brief", "material", "made", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel", "gear", "hold", "load",
+    "flange",
+];
 /// What the `mount` of a part may ask of the solid it is put into.
 const MOUNT_WORDS: &[&str] = &["box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel"];
 const FORMS: &[&str] = &["box", "cylinder", "plate", "turned"];
-const MADE: &Words<Made> = &[("printed", Made::Printed), ("milled", Made::Milled)];
+const MADE: &Words<Made> = &[("printed", Made::Printed), ("milled", Made::Milled), ("sheet", Made::Sheet)];
 const GEAR_PARTS: &Words<GearPart> =
     &[("disc", GearPart::Disc), ("ring", GearPart::Ring), ("crank", GearPart::Crank), ("cap", GearPart::Cap), ("output", GearPart::Output)];
+/// Of screws, as their heads say.
+const CLASSES: [&str; 4] = ["8.8", "10.9", "12.9", "A2-70"];
 const AXES: &Words<(usize, bool)> = &[("x", (0, true)), ("y", (1, true)), ("z", (2, true))];
 
 type Read<T> = Result<T, Diag>;
@@ -60,6 +67,9 @@ pub(crate) fn solid(n: &Node, find: &FindPart, gears: &[Cycloid], diags: &mut Di
             StmtKind::Node(n) => match r.setting(n) {
                 Ok(true) => Ok(()),
                 Ok(false) if n.head.text == "gear" => r.gear(n, &s.span),
+                Ok(false) if n.head.text == "flange" => r.flange(n, &s.span),
+                Ok(false) if n.head.text == "hold" => r.hold(n),
+                Ok(false) if n.head.text == "load" => r.load(n, &s.span),
                 Ok(false) => r.feature(n, &s.span, &whole, "a solid", SOLID_WORDS),
                 Err(d) => Err(d),
             },
@@ -95,12 +105,7 @@ impl Reader<'_> {
             "made" => self.solid.made = a.one_of("a way to make it", MADE)?,
             "color" => self.solid.color = a.colour()?,
             "material" => {
-                let at = a.next("a material in quotes")?;
-                let known = at.str().and_then(Material::named).ok_or_else(|| {
-                    let names = MATERIALS.map(|m| format!("{:?}", m.name));
-                    wrong(at, "a material").help(format!("one of {}", names.join(", ")))
-                })?;
-                self.solid.material = known.name.into();
+                self.solid.material = material(a.next("a material in quotes")?)?.name.into();
             }
             _ => return Ok(false),
         }
@@ -256,6 +261,82 @@ impl Reader<'_> {
                 .at(corners[i].2)
                 .help("its arc would begin beyond the next corner: make the radius smaller")
         })
+    }
+
+    /// `flange wall 30mm on base.right up radius 2mm turn 60deg wide 20mm at 12mm`
+    fn flange(&mut self, n: &Node, span: &Span) -> Read<()> {
+        let mut a = Args::new(n);
+        let name = a.word("a name")?;
+        let length_mm = a.size()?;
+        a.expect("on")?;
+        let at = a.next("a side of a sheet")?;
+        let example = "for example `flange wall 30mm on base.right up`";
+        let (on, side) = path(at)
+            .as_deref()
+            .and_then(|p| p.rsplit_once('.'))
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .ok_or_else(|| wrong(at, "a side of a sheet").help(example))?;
+        let up = a.one_of("which way it is bent", &[("up", true), ("down", false)])?;
+        let mut f = Flange {
+            name: name.into(),
+            on,
+            side,
+            length_mm,
+            up,
+            angle_deg: 90.0,
+            radius_mm: 0.0,
+            thick_mm: 0.0,
+            wide_mm: 0.0,
+            beside_mm: 0.0,
+        };
+        let Some(edge) = self.solid.edge_of(&f) else {
+            return Err(Diag::error("E021", format!("{}.{} is no edge of a sheet", f.on, f.side))
+                .at(&at.span)
+                .help("a flange begins at `left`, `right`, `front` or `back` of an earlier `box` that lies flat, or of another flange"));
+        };
+        (f.thick_mm, f.radius_mm, f.wide_mm) = (edge.thick_mm, edge.thick_mm, edge.long_mm);
+        if a.eat("radius") {
+            f.radius_mm = a.size()?;
+        }
+        if a.eat("turn") {
+            let angle = a.next("an angle")?;
+            f.angle_deg = quantity(angle, Unit::Degree)?;
+            if !(1.0..=135.0).contains(&f.angle_deg) {
+                return Err(Diag::error("E021", "a flange is turned by 1 to 135 degrees")
+                    .at(&angle.span)
+                    .help("with `up` or `down` the angle has no sign; 90deg stands upright"));
+            }
+        }
+        if a.eat("wide") {
+            f.wide_mm = a.size()?;
+        }
+        if a.eat("at") {
+            let place = a.peek();
+            let to = a.mm()?;
+            let right = edge.at.direction([1.0, 0.0, 0.0]);
+            let Some(axis) = (0..3).find(|i| right[*i].abs() == 1.0) else {
+                return Err(Diag::error("E021", "this edge runs along none of the axes x, y and z")
+                    .at_opt(place.map(|p| &p.span))
+                    .help("leave out `at`: the flange is in the middle"));
+            };
+            f.beside_mm = (to - edge.at.at_mm[axis]) * right[axis];
+        }
+        a.done()?;
+        if f.beside_mm.abs() + f.wide_mm / 2.0 > edge.long_mm / 2.0 + 1e-9 {
+            let what = format!("the flange reaches beyond the edge, which is {} mm long", edge.long_mm);
+            return Err(Diag::error("E021", what)
+                .at(span)
+                .help("make it less `wide`, or move it with `at`, the middle of the flange along x, y or z"));
+        }
+        if f.straight_mm() < 1e-3 {
+            let what = format!("nothing of this flange is left beyond its bend, which takes {:.2} mm", f.setback_mm());
+            return Err(Diag::error("E021", what).at(span).help("make the flange longer or the radius smaller"));
+        }
+        for (name, work) in f.features(&edge) {
+            self.solid.features.push(Feature { name, work, span: Some(span.clone()) });
+        }
+        self.solid.flanges.push(f);
+        Ok(())
     }
 
     /// `hole mount 5.5mm in foot.top through at 30mm 8mm, 52mm 8mm`
@@ -468,6 +549,82 @@ impl Reader<'_> {
         self.solid.geared.push(Geared { name: name.into(), gear: gear.name.clone(), part, pose });
         Ok(())
     }
+}
+
+impl Reader<'_> {
+    /// `hold foot.bottom screws.side`
+    fn hold(&mut self, n: &Node) -> Read<()> {
+        let mut a = Args::new(n);
+        let mut held = Vec::new();
+        while held.is_empty() || a.peek().is_some_and(|p| p.word() != Some("with")) {
+            held.push(side_of(a.next("a side of a feature")?)?);
+        }
+        if a.eat("with") {
+            let at = a.next("a screw in quotes")?;
+            let wide = at.str().and_then(|w| w.strip_prefix('M')).and_then(|w| w.parse::<f64>().ok());
+            let wide_mm = wide.filter(|w| THREADS.iter().any(|t| t.wide_mm == *w)).ok_or_else(|| {
+                let known: Vec<String> = THREADS.iter().map(|t| format!("\"M{}\"", t.wide_mm)).collect();
+                wrong(at, "a screw in quotes").help(format!("one of {}", known.join(", ")))
+            })?;
+            let at = a.next("the class of the screws in quotes")?;
+            let class = at.str().filter(|c| CLASSES.contains(c)).ok_or_else(|| {
+                wrong(at, "the class of the screws in quotes")
+                    .help(format!("one of {}; it stands on the head", CLASSES.map(|c| format!("{c:?}")).join(", ")))
+            })?;
+            let (mut into, mut deep_mm) = (None, 0.0);
+            if a.eat("into") {
+                into = Some(material(a.next("a material in quotes")?)?.name.to_string());
+                deep_mm = a.size()?;
+            }
+            self.solid.screwed.extend(held.iter().map(|on| Screwed {
+                on: on.clone(),
+                wide_mm,
+                class: class.into(),
+                into: into.clone(),
+                deep_mm,
+            }));
+        }
+        self.solid.held.extend(held);
+        a.done()
+    }
+
+    /// `load tip 200N along back z on boss.side`, or a torque: `load twist 5Nm along x on boss.side`
+    fn load(&mut self, n: &Node, span: &Span) -> Read<()> {
+        let mut a = Args::new(n);
+        let name = a.word("a name")?;
+        let turns = a.peek().and_then(Arg::num).is_some_and(|q| q.unit == Unit::NewtonMetre);
+        let size = a.positive(if turns { Unit::NewtonMetre } else { Unit::Newton })?;
+        a.expect("along")?;
+        let (axis, forwards) = axis(&mut a)?;
+        let mut way = [0.0; 3];
+        way[axis] = if forwards { size } else { -size };
+        a.expect("on")?;
+        let on = sides(&mut a)?;
+        a.done()?;
+        let push = if turns { Push::Torque(way) } else { Push::Force(way) };
+        self.solid.loads.push(Load { name: name.into(), push, on, span: Some(span.clone()) });
+        Ok(())
+    }
+}
+
+/// One side or more, or whole features.
+fn sides(a: &mut Args) -> Read<Vec<String>> {
+    let mut out = Vec::new();
+    while out.is_empty() || a.peek().is_some() {
+        out.push(side_of(a.next("a side of a feature")?)?);
+    }
+    Ok(out)
+}
+
+fn side_of(one: &Arg) -> Read<String> {
+    path(one).ok_or_else(|| wrong(one, "a side of a feature").help("for example `foot.bottom`"))
+}
+
+fn material(at: &Arg) -> Read<Material> {
+    at.str().and_then(Material::named).ok_or_else(|| {
+        let names = MATERIALS.map(|m| format!("{:?}", m.name));
+        wrong(at, "a material").help(format!("one of {}", names.join(", ")))
+    })
 }
 
 /// `foot.top`, or `front.seat`.

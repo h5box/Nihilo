@@ -1,0 +1,9 @@
+# Songle SRD series, PDF page 2, seen from below; the sheet numbers no pad, the numbers are those of
+# the package. Read from the drawing in mm from COM, turned to the component side: NC (14.2, 6),
+# NO (14.2, -6), coil (2, 6) and (2, -6).
+pad,name,kind
+1,COM,passive
+2,COIL1,passive
+3,NO,passive
+4,NC,passive
+5,COIL2,passive

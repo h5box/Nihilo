@@ -1,0 +1,17 @@
+# INA226, ZHCS078A, August 2015
+# IN+ to IN- may be -40 V to 40 V. A0, A1 and Alert have no rating.
+# Common mode rejection of IN+ is specified at 0 V to 36 V (page 5).
+# Limits that hang on another pin, or that the package has no word for:
+# Ina226 absolute SCL: -0.3V to VS+0.3V, page 4
+# Ina226 operating VBUS: 0V to 36V, page 5
+part,what,pin,low,high,page
+Ina226,absolute,VS,,6V,4
+Ina226,absolute,IN_P,-0.3V,40V,4
+Ina226,absolute,IN_N,-0.3V,40V,4
+Ina226,absolute,VBUS,-0.3V,40V,4
+Ina226,absolute,SDA,-0.3V,6V,4
+Ina226,operating,VS,2.7V,5.5V,3
+Ina226,theta-ja,,,171.4C/W,4
+Ina226,junction,,,150C,4
+Ina226,ambient,,-40C,125C,4
+Ina226,esd-hbm,,,2.5kV,4
