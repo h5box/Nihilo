@@ -20,7 +20,7 @@ pub struct Scene<'a> {
     pub closed: Vec<Closed>,
     /// Narrow gaps between neighbouring pads of one part. A track across would
     /// look like a solder bridge, also where the net is the same.
-    pub gaps: Vec<(Layer, Shape)>,
+    pub gaps: Vec<(Face, Shape)>,
     pub kinds: Vec<NetKind>,
     /// The net that fills what is left.
     pub poured: Option<NetId>,
@@ -137,7 +137,7 @@ impl<'a> Scene<'a> {
         let fp = d.footprint(p.part);
         let first = self.pads.len();
         for (pad, at, rot_deg) in p.pads(fp) {
-            let layers = p.pad_layers(pad);
+            let layers = p.pad_faces(pad);
             if !layers.is_empty() {
                 let short = pad.w.min(pad.h);
                 self.pads.push(Terminal {
@@ -152,7 +152,7 @@ impl<'a> Scene<'a> {
                         PadShape::RoundRect => 0.25 * short,
                         PadShape::Oval | PadShape::Circle => 0.5 * short,
                     },
-                    on: Layer::ALL.map(|l| layers.contains(&l)),
+                    on: Face::ALL.map(|l| layers.contains(&l)),
                     through: pad.kind == PadKind::Tht,
                     hot: d.def(p.part).ratings.watts.is_some_and(|w| w >= HOT_WATTS),
                 });
@@ -167,15 +167,15 @@ impl<'a> Scene<'a> {
             }
         }
         for k in &fp.keepouts {
-            let on = Layer::ALL.map(|l| l == p.layer);
+            let on = Face::ALL.map(|l| l == p.face);
             let Keepout { tracks, vias, pour, .. } = *k;
             self.closed.push(Closed { area: place::rect(p, &k.area), on, tracks, vias, pour, part: Some(p.part) });
         }
-        self.find_gaps(first, p.layer);
+        self.find_gaps(first, p.face);
     }
 
     /// Gaps that no track of another net fits through.
-    fn find_gaps(&mut self, first: usize, layer: Layer) {
+    fn find_gaps(&mut self, first: usize, layer: Face) {
         let r = &self.board.rules;
         let widest = r.track_mm + 2.0 * r.clearance_mm;
         for i in first..self.pads.len() {

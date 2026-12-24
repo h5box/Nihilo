@@ -1,0 +1,57 @@
+// SHT40, datasheet of the SHT4x, version 7.3, tables 1, 2 and 5: the driver on a real
+// controller reads what the air is, and the sensor heats itself no more than it may.
+use mcu/ch32v003
+use sensor/sht40
+use world/bench-supply
+use world/terminal
+
+device Sht40Test {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    env: Sht40
+    env.VDD -- V3V3
+    env.VSS -- GND
+    mcu.i2c(bus) -- env.i2c
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario reads for 500ms {
+    at 0s set supply.volts 3.3V
+    at 0s set env.noise 0
+    at 0s set env.temperature 25C
+    at 0s set env.humidity 45%
+    at 200ms set env.temperature -40C
+    at 200ms set env.humidity 0%
+    at 350ms set env.temperature 125C
+    at 350ms set env.humidity 100%
+    expect term "T=2500 H=4500" by 200ms
+    expect term "T=-4000 H=0" by 350ms
+    expect term "T=12500 H=10000" by 500ms
+    expect term never "ERR"
+}
+
+// 0.2 C and 1.8 % is the typical accuracy.
+scenario one-that-reads-high for 200ms {
+    at 0s set supply.volts 3.3V
+    at 0s set env.noise 0
+    at 0s set env.deviation 1
+    expect term "T=2520 H=4680" by 200ms
+}
+
+// Without a supply nobody answers, and the driver says so.
+scenario dead for 200ms {
+    at 0s set supply.volts 3.3V
+    at 0s set env.noise 0
+    expect current env ..100uA from 150ms
+}

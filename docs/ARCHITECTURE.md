@@ -19,9 +19,11 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
+| `nihilo-motion` | links and joints: robot descriptions in, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
 | `nihilo-check` | static laws, milliseconds | ir, geom, mech |
 | `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
+| `nihilo-solid` | parts that carry load: exact solids from named features, mass, STEP and STL | ir |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
 | `nihilo-lab` | whatever needs many simulations: evolve, redteam, test plan and its coverage | ir, geom, lang, native, check, mech |
 | `nihilo-decompile` | factory files → source | ir, geom, lang |
@@ -53,6 +55,24 @@ behaves like the finished device, and the files a factory needs to build it.
   (`NIHILO_CLANG` overrides the name). `NIHILO_CACHE` names another place than
   `build/cache` for what is compiled, and `NIHILO_REGISTRY` a directory of packages to use
   instead of those in the binary.
+
+## Machines
+
+```rust
+// nihilo-lang
+pub enum Found { Device(Box<Project>), Machine(MachineProject) }
+impl Found { pub fn load(dir: &Path) -> Result<Found, Diags>; }  // the nearest nihilo.toml
+pub fn compile_machine(p: &MachineProject) -> CompiledMachine;    // each device once, as if alone
+// nihilo-check
+pub fn check_machine(m: &Machine) -> Diags;                       // what no device can know of itself
+```
+
+`nihilo_ir::machine` has the types. A `Unit` is one use of `Machine::designs[unit.design]`;
+`Machine::device(unit)` is the design with the macros of this unit and `Unit::replaced` lists the
+parts of its harness that are not there. Angles are radians, a slide has metres and newtons in the
+same fields. `Joint::at` places the frame of the child in that of the parent while the joint is at
+0, and `Joint::axis` is in the frame of the child. `Drive::ratio` is radians of the shaft per radian,
+or per metre, of the joint. `Machine::mass(link)` includes what is mounted on it, as a point.
 
 ## The native back end
 
@@ -191,6 +211,40 @@ nothing.
 
 `Fidelity` sets the tolerances, not the equations: `Fast` for everyday runs and
 searching, `Exact` for attacks and the final word. Both are checked against ngspice.
+
+### Bodies
+
+`rt/nh_bodies.c` moves a tree of links on hinges, slides and fixed joints, or free in space. It is not yet
+joined to the scheduler: whoever steps it says with which torque each motor turns, and reads angle and
+speed (`nh_bodies.h` is the contract). The machine is a constant table that
+`nihilo_motion::Bodies::table` writes as C; what changes is one block without pointers, as everywhere.
+
+    let (bodies, said) = nihilo_motion::mjcf::read("so101.xml", nihilo_motion::SO101);
+    let c = bodies.unwrap().table("machine");      // const nh_machine machine
+    // compile it with nihilo_motion::ENGINE and nh_math.[ch]
+
+    nh_bodies_start(&machine, b);
+    for (;;) {
+        nh_bodies_motor(b, link, newton_metres);   /* at the shaft, stays until changed */
+        nh_bodies_step(&machine, b, 1e-3);
+        nh_bodies_shaft(&machine, b, link, &angle, &speed);
+    }
+
+Speeds first, then positions with the new speeds. All that is stiff is taken at the end of the step
+and solved together with the masses: damping, springs, dry friction, stops, elastic gears with play. That
+is the minimum of a convex function; Newton's method finds it in one or two rounds, and
+`nh_bodies.unsolved` counts the steps where it did not. So no friction or stiffness limits the step; what does
+is the motion itself, with an error proportional to the step.
+
+Dry friction is ideal but for a speed of 1e-6 rad/s that it lets through. A stop is as good as rigid and does
+not bounce. A gear loses a share of what it passes on, `1 - efficiency` when the motor drives and
+`1 - efficiency_back` when the load does, as dry friction that follows the torque of the step
+before. With `Gear` the rotor moves by itself behind a spring with play.
+
+The judge is MuJoCo 4.2.0 (`crates/nihilo-motion/tests`). Accelerations of 300 random states of the SO-101
+agree to 8e-16 of the largest, of 24 random trees with several joints per body, slides and free bodies to 3e-13. Seven
+seconds of the SO-101 with friction, servos and stops stay within 0.09 degrees. A step of the SO-101 takes
+2 us, so with 1 ms steps the arm runs some 500 times faster than the clock.
 
 ### Firmware
 
@@ -422,6 +476,16 @@ pub fn jig(d: &Design, l: &Layout, plan: &TestPlan) -> Result<Vec<Solid>, Diags>
 /// Why no contact of the jig gets to a place on the board, and what would help.
 pub fn obstacle(d: &Design, l: &Layout, p: &Probe) -> Option<(String, String)>;
 
+// nihilo-solid
+/// Makes the features one after the other; an error (M003) names the one that cannot be made.
+pub fn build(spec: &nihilo_ir::solid::SolidSpec) -> Result<Solid, Diag>;
+impl Solid {
+    pub fn volume(&self) -> f64;                       // mm3
+    pub fn mass(&self, density: f64) -> Mass;          // g/cm3; kg, mm, kg m2 about the centre
+    pub fn step(&self) -> Result<String, Diag>;        // AP214, mm
+    pub fn mesh(&self, error_mm: f64) -> Result<Mesh, Diag>;
+}
+
 // nihilo-physics
 /// The heat of every part in the scenario that heats it most.
 pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
@@ -429,6 +493,12 @@ pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
 pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport;
 /// Every supply net and ground, each in the scenario in which its copper loses most.
 pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop>;
+/// What copper adds to the voltage of every resistor through which a current is measured.
+pub fn shunts(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<ShuntReport>;
+/// Heat of switching transistors, coils and cables by formulas: `Leg`, `Fet`, `copper_watts`.
+pub mod losses;
+/// Copper under a current that does not last: `Strip`.
+pub mod pulse;
 pub fn edges(d: &Design, runs: &[SimReport]) -> Vec<EdgeReport>;
 pub fn emissions(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<EmissionReport>;
 /// Errors where a limit is broken, warnings where it is close.
@@ -443,6 +513,14 @@ is `rot_deg` on F.Cu and `rot_deg + 180` on B.Cu.
 
 `nihilo_geom::place` says where a part may stand and how far a layout is from what the
 source wishes. The placer minimises that, `drc` and `check` report it.
+
+A side of the board and a layer of copper are two things. `Face`, top or bottom, is where a part
+stands, a letter is printed, the mask opens; `Copper(n)` is a layer of copper, 0 on the component
+side and counted downwards. Only the board knows which one is the last: `BoardSpec::coppers()` goes
+through all, `copper(face)` is the one on a side, `face(copper)` the side or none for a layer inside.
+`Placement::pad_faces` says from where a pad can be reached, `has_copper` in which layers it has some.
+Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`.
+
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
 `nihilo_geom::plunger` how much room a plunger over a button needs in the case.
@@ -453,6 +531,67 @@ from the copper, so a layout that connects the wrong things cannot pass.
 
 [FAB.md](FAB.md) has the rules, the file formats, the shape of the enclosure and the
 prices.
+
+### Parts that carry load
+
+`nihilo_ir::solid::SolidSpec` is a list of features with names: a form added or cut away at one
+or more places, edges rounded or bevelled. An edge is meant by the two sides that meet there,
+`("wall.right", "foot.top")`, never by a number, and a face keeps the name of the feature that
+made it through all that follows. `nihilo-solid` makes an exact solid of it.
+
+The geometry kernel is `arris` 0.15.0 (Rust without `unsafe`, MIT or Apache-2.0), decided on 24
+December 2026 after a trial against the alternative of teaching the stacked slabs of `nihilo-mech`
+cuts from a second side. A bracket, a link with bearing seats from both sides and a motor flange
+agree with closed formulas to 1e-9 in volume; OpenCASCADE reads each STEP file as one valid solid
+and finds the same volume, area, box, centre and inertia; two runs give the same bytes; of three
+hundred random brackets none came out wrong or was refused. The kernel is young and its interface
+changes with every release: its version is fixed, only `kernel.rs` names it, and every solid
+passes its complete checker before anybody sees it. Of the crates that it brings along, the
+libraries for matrices contain `unsafe`, as `serde_json` does.
+
+`nihilo_lang/src/solid.rs` reads `solid` from the source. It finds the flat side that a hole starts
+in, and puts the `mount` of a part there; the rest is names and numbers.
+`nihilo_solid::judge` holds the finished surface against the rules of makers, with rays from many points of it.
+`nihilo_ir::gear` holds the law of cycloidal gears: one set of numbers gives the outline of the
+disc, as arcs within 0.001 mm of the true curve, and the cuts in all that touches it.
+
+Enclosures and jigs stay with the slabs of `nihilo-mech`, which are faster and serve them well.
+
+### The bench of whole boards
+
+What a change of the placer or the router is worth shows only on whole boards.
+`crates/nihilo-fab/tests/bench.rs` lays out six of our own with 48 parts and more, and those
+of [PCBench](https://github.com/PCBench/PCBench) that `bench/chosen.txt` names. The boards of
+PCBench belong to many people and none of them is in this repository.
+
+    PCBENCH=.. FREEROUTING=".." BENCH=out cargo test --release -p nihilo-fab --test bench -- bench --ignored --nocapture
+
+- `PCBENCH` is a copy of that collection: the directory with `PCBs/` in it. Without it only our
+  own boards are laid out.
+- `FREEROUTING` is the command that starts the command line of
+  [Freerouting](https://github.com/freerouting/freerouting), a router under the GPL that is no
+  part of the product. It is started without a window, in its offline mode. Its answers are kept in
+  `BENCH` until the placement changes. Without it those rows are missing.
+- `BENCH` is where boards and `bench.md` go. `ONLY=chips,starfish` takes boards by parts of their
+  names, `SKIP=given,ours,freerouting` leaves out ways, `SEED` and `EFFORT` are those of `layout`,
+  `LIMIT` is how many seconds Freerouting gets for a board (600).
+
+A row of the table is one way to a finished board. "given" starts from the placement of the
+designer, "ours" from that of our placer; after the comma stands who routes it. "ours" alone is
+`layout`, which places and routes in turns. The row "designer" has the length and the vias of the
+tracks that were on the board.
+
+All are judged by KiCad: "open" are connections that are missing, "faults" its other findings,
+less as many as it has on the same placement without tracks. Ink, courtyards and libraries do
+not count. Vias that only lead into the ground are not counted. If our own `drc` counts
+differently on a result of ours, a note below the row says so. "s" are seconds of the clock:
+our boards are made one after the other with all threads, Freerouting routes four at a time.
+Compare times only of runs on a machine that did nothing else.
+
+From a board of others come outline, pads, nets and places. What a net is for is guessed from
+its name, and no part has a rating or a model. Connectors, switches, holes and what
+reaches over the edge stay where the designer put them; a capacitor that stood at a pin has the
+wish to be there. Rules for width and distance are ours, not the designer's.
 
 ### From stages to a package
 

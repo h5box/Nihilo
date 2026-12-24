@@ -56,7 +56,7 @@ start with `//`. Order does not matter: anything may be used before it is
 declared.
 
 **Numbers carry units.** `10k`, `4.7uF`, `3.3V`, `44mm`, `-20C`, `2%`, `500ms`,
-`0.12USD`, `0x44`, `16KiB`, `90deg`, `115200baud`, `250C/W`. A bare number is a
+`0.12USD`, `0x44`, `16KiB`, `90deg`, `115200baud`, `250C/W`, `20N`, `12Nm`. A bare number is a
 plain count, except that resistances may drop the unit: `Res(10k)`. A range is
 `3.2V..3.4V`, `..300ns` or `1mA..`. A list is `[330, 470, 1k]`.
 
@@ -245,6 +245,109 @@ A `UsbHost` offers 1.5 A. `UsbHost(500mA)` is the port of a computer, `UsbHost(3
 charger: each says so with its resistor on CC and switches off when a device takes more. `nihilo
 explain world` lists what else there is.
 
+## Parts that carry load
+
+Brackets, links and housings stand beside `device`, each a `solid` made of features that have
+names. `nihilo solids` writes them to `build/solids` as STEP and STL, `check` tells their size and
+mass, and `fab` puts them into the package.
+
+```
+solid Shoulder {
+    material "6061"                  // PLA, PETG, ABS, ASA, PA12, 6061 or 7075
+    made milled                      // or printed, which it is without a word
+    color "#a0a0a0"
+
+    box foot from 0mm 0mm 0mm to 60mm 40mm 8mm         // two corners
+    box wall 8mm x 40mm x 60mm at 4mm 20mm 0mm         // or a size; it stands on its middle
+    cylinder boss 30mm x 6mm at 8mm 20mm 36mm along x  // width across and length
+    plate rib 6mm at 20mm 23mm 0mm along back y {      // an outline with a thickness
+        point -18mm 0mm
+        point 30mm 0mm
+        point -18mm 20mm
+    }
+    cut plate slot 8mm { circle 6mm at 44mm 14mm; circle 6mm at 44mm 26mm }
+
+    hole screws 5.5mm in foot.top through head 10mm depth 4mm at 54mm 6mm, 54mm 34mm
+    hole bore 12mm in boss.top depth 14mm
+    hole pins 3.2mm in wall.left through ring 4 across 36mm start 45deg at 20mm 36mm
+
+    bevel lead-in 1mm bore.side boss.top
+    round corners 4mm foot.right foot.front, foot.right foot.back
+}
+```
+
+**Place.** All numbers are in the axes of the solid; what is printed lies with z up. `at X Y Z`
+is where the middle of the underside comes, several places give several copies. `along x` lays
+a form down so that its length runs along x, `along back x` the other way, and
+`turn z 30deg` turns it in place. An outline is drawn as somebody sees it who looks at
+the top of the form: along x to the right is y and up is z, along y to the left is x and up is z.
+
+**Forms.** `box`, `cylinder` and `plate` add material, `turned` adds an outline of radius and height
+turned round z, and `cut box`, `cut cylinder`, `cut plate`, `cut turned` take it away. An
+outline is a list of `point X Y [round R]`, or a list of `circle D [at X Y]` around which the
+shortest line is drawn: two make a link or a slot, four a plate with round corners.
+
+**Holes** start in a flat side of a form that was added: `top` and `bottom`, of a box also
+`left` and `right` (low and high x), `front` and `back` (low and high y). `at` has the two
+numbers that the side leaves open, so `x y` in the top and `y z` in the left; without it the hole is in
+the middle of the side. `through` goes as far as the form does, `depth 10mm` on into whatever lies
+behind. `head 10mm depth 4mm` sinks the head of a screw, `cone 6mm` one with a cone of 90 degrees.
+`ring 6 across 48mm [start 30deg]` and `grid 2 x 3 by 31mm x 20mm` make a pattern around each place.
+
+**Edges** are named by the two sides that meet there: `round bend 3mm wall.right foot.top`, `bevel rim
+1mm bore.side boss.top`. `side` means all the sides around, so `foot.side foot.side` are the upright
+edges of the foot. Features are made in the order in which they stand; round first and drill
+afterwards.
+
+**What is bought** and sits in a solid, such as a motor or a bearing, brings its holes along if its package
+has a `mount`: `motor: Motor { in wall.left at 20mm 36mm turn 45deg }`. Its features are called
+`motor.screws` and the like.
+
+### Gears
+
+`gear` holds the numbers of a cycloidal gear once, and solids take from it what has to fit:
+
+```
+gear Reducer {
+    lobes 15                          // so many turns of the crank make one of the output
+    rollers 8mm x 28mm across 80mm    // steel pins, one more than lobes, on a circle
+    offset 1.5mm                      // from the axis to the middle of a disc
+    discs 2 x 10mm gap 1mm            // gap below, between and above them
+    bearing 25mm x 37mm x 7mm         // in each disc, on the crank: 61805
+    outputs 8 x 6mm x 30mm across 54mm // steel pins that take the slow turning out
+    screws 4 x 3.4mm across 16mm      // hold the crank together
+    play 0.05mm                       // by which a disc is smaller all around
+    torque 10Nm                       // that the output has to hold
+}
+solid Disc { material "PA12"; gear cam disc of Reducer }
+solid Crank {
+    material "6061"; made milled
+    cylinder flange 34mm x 5mm
+    gear drive crank of Reducer in flange.top
+}
+solid CrankCap { material "6061"; made milled; gear drive cap of Reducer }
+solid Housing {
+    material "PA12"
+    cylinder body 100mm x 32mm
+    gear reducer ring of Reducer in body.top
+    hole motor 36mm in body.bottom depth 20mm
+}
+solid Output {
+    material "6061"; made milled
+    cylinder carrier 72mm x 12mm
+    gear pins output of Reducer in carrier.top
+}
+```
+
+`disc` is a whole disc, and all of them are equal. `ring` cuts the room for the discs and the seats of
+the rollers into a housing, `crank` stands on what the motor turns, `cap` is the second eccentric,
+without which no bearing would pass, and `output` cuts the seats of the pins. The floor of the
+ring is where the crank begins, and the output lies on the rim. `at` and `turn` move a part in its side as
+they do a bought one. Numbers with which the gear cannot turn are refused as
+M004. `check` tells the backlash, and with `torque` how far the output gives way and
+how many times that torque the discs hold; below twice it warns. `play` decides both: a smaller one brings more
+rollers to bear, and how small a printer can keep it only a test print tells.
+
 ## Scenarios
 
 A scenario is a story and what must hold. `sim` runs them all (`sim NAME --live` plays one by the clock on the wall, with
@@ -313,6 +416,127 @@ scenario relay for 3s {
 
 A stimulus called `temperature` follows the ambient until it is set.
 
+## Machines
+
+A machine is devices on bodies that joints hold together, with cables between them. Its project
+has `[machine]` in `nihilo.toml` where a device has `[device]`, and each of its devices is a project
+of its own in a directory below: checked, simulated and ordered alone with `nihilo -C hub ..`.
+
+```
+nihilo.toml        [machine], name and version
+hw/main.nhl        the machine
+hub/               a device: nihilo.toml, hw/main.nhl, fw/
+boards/joint/      another one
+```
+
+```
+use hub boards/joint              // devices, by their directory
+
+machine Arm {
+    brief "One joint of an arm"
+
+    link base { box 100mm x 100mm x 60mm; material aluminium }
+    link upper {
+        cylinder 40mm x 200mm             // diameter and height
+        box 60mm x 40mm x 5mm at 0mm 0mm 200mm turn z 45deg
+        mass 640g
+    }
+
+    joint shoulder from base to upper {
+        hinge y
+        at 0mm 0mm 60mm
+        range -90deg..90deg
+        speed 60rpm;  torque 20Nm         // the most it may ever do
+        friction 0.1Nm;  damping 0.02Nms/rad
+        drive drive1/motor.SHAFT ratio 15 efficiency 85% stiffness 500Nm/rad backlash 0.2deg
+        safe brake
+    }
+
+    hub: Hub { on base at 0mm 0mm 10mm }
+    drive1: Joint24(NODE: 1) { on upper at 0mm 0mm 20mm turn x 90deg; mass 180g; without bench }
+
+    cable trunk from hub/j_out to drive1/j_in {
+        length 400mm
+        section 0.5mm2                    // or gauge 20, by AWG
+        over shoulder
+        wire VIN to VIN section 1.5mm2
+        wire GND to GND section 1.5mm2
+        wire CANH to CANH
+        wire CANL to CANL
+    }
+
+    stop estop { press hub/estop; cuts hub/VSERVO 0V..1V; within 50ms }
+
+    limits { cable-drop 3%; ambient 10C..40C; mass 2kg; quantity 1 }
+}
+```
+
+**Units.** `drive1: Joint24(NODE: 1)` is one use of the device whose source begins with
+`device Joint24`; use it as often as needed. Each unit is a circuit of its own. What stands in
+parentheses are macros for its firmware beside the `defines` of its project: numbers, words and
+texts, in the units that the firmware takes them for. `on` says on which link it sits and where,
+`mass` what it weighs there. `without bench` leaves out a part of the `harness` that stood for the
+world while the device was tested alone, and that the machine now has for real.
+
+Everything in a unit has the name of the unit in front, in the source and in every report:
+`drive1/q3`, `hub/V3V3`.
+
+**Links** do not bend. `box` and `cylinder` stand on their place: in the middle of x and y, and from
+there up along z. With a `material` they are full: `aluminium`, `steel`, `PLA`, `PETG`, `ABS`, `ASA`. A
+`mass` counts instead of that of the material and is spread evenly. What somebody has measured or
+taken from a drawing is said without shapes, `mass 640g; centre 0mm 0mm 90mm; inertia 1.2e-3kgm2
+1.2e-3kgm2 2e-4kgm2`: about the centre, xx yy zz and, if they are not 0, xy xz yz.
+
+**Joints** make a tree of the links. The one that no joint goes `to` stands still. `at` and `turn` say
+where the child lies in the parent while the joint is at 0. A joint is `hinge`, `slide` or `fixed`; an
+axis is `x`, `y`, `z` or three numbers, in the frame of the child. Every joint that moves has a
+`range`, or is a hinge that is `endless`. A slide has `force 200N` in place of `torque`, friction in N,
+damping in Ns/m, stiffness in N/m, and `lead 8mm` in place of `ratio`: how far one turn of the shaft
+moves it. A joint with a `drive` says what it does when that gets no orders, has no supply or
+finds a fault: `safe coast` turns freely, `safe damp` is slowed by the shorted motor, `safe hold` keeps
+its place and needs supply, `safe brake` has a brake.
+
+`turn z 90deg` may stand several times: one turn after the other, about axes of what the thing
+stands on.
+
+**Cables** join two connectors. Without any `wire` each contact goes to the one of the same name. A
+contact is named as in the package of the connector.
+
+**Stops** are chains of hardware: what is pressed, which nets that takes the power from, whatever
+the firmware does, and within what time. `nihilo check` proves the first part from the circuit, with
+every pin of a controller at its worst, and says on which contacts, transistors and wires that rests
+(J020, J021).
+
+Scenarios of a machine know what those of a device do, with the unit in front, and what moves:
+
+```
+scenario reach for 3s {
+    ambient 25C
+    pose shoulder 45deg                   // where it stands at the beginning
+    send hub/term "go 30\n"
+    at 1s { block shoulder for 200ms; cut trunk.CANH for 5ms }
+    at 1.5s load shoulder -2Nm            // from outside, until something else is said
+    at 1.6s push upper 0N 0N -20N at 0mm 0mm 200mm for 300ms
+    at 2s stop estop
+    expect hub/term "ready" by 100ms
+    expect angle shoulder 28deg..32deg by 1s
+    expect speed shoulder -60rpm..60rpm
+    expect torque shoulder ..20Nm from 1s to 2s
+    expect temperature drive1/q3 ..90C
+    expect rest by 2.5s
+}
+```
+
+`set`, `pulse`, `press`, `send` and `ambient` are those of a device. `block` holds a joint where it
+is until `release`, or `for` some time. `push` acts on a point of a link, in directions of the base;
+without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
+`position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,
+or `by` at some moment until then. `rest` means that from then on no joint, or not the one named, is
+faster than 1 mrad/s or 1 mm/s.
+
+`nihilo check` looks at each device and then at the whole. Machines cannot be simulated yet, and
+their scenarios are read but not played.
+
 ## What the compiler adds
 
 Every addition is reported with its reason, and nothing you wrote yourself is
@@ -343,7 +567,8 @@ packages/sensor/bh1750/bh1750.c        the files it names, beside it
 hw/main.nhl                            says: use sensor/bh1750
 ```
 
-A package of the project replaces one of the registry that has the same name.
+A package of the project replaces one of the registry that has the same name. What stands in its
+directory `test` is a device that tries it out and no part of the package.
 
 ```
 package "1.0.0"
@@ -626,6 +851,10 @@ it ends with a `width 0.2mm` of its own.
 counting counter-clockwise; `span` is between the pad centres. Another shape than `roundrect`
 stands at the end. Without `courtyard` it is the pads and the body with 0.25 mm around them; a
 body that stands 0.5 mm or more above the board leaves room for flat parts below it.
+
+**`mount { .. }`** says what a solid must look like where the part sits: holes and forms as in
+"Parts that carry load", without `in`, seen from outside with the middle of the part at 0 0 and z
+pointing out of the material: `mount { hole collar 22mm depth 2mm; hole screws 3.2mm through grid 2 x 2 by 16mm x 19mm }`.
 
 **Mechanics:** `body W x D x H [at x y z] [leads L] [color "#rrggbb"]`, where z is the gap
 between board and body and `leads` how far its wires reach down from the surface it stands

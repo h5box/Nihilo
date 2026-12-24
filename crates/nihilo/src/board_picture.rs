@@ -25,12 +25,12 @@ struct View {
     scale: f64,
     board: (f64, f64),
     /// The solder side is seen as if the board were turned over.
-    from: Layer,
+    from: Face,
 }
 
 impl View {
     fn at(&self, p: (f64, f64)) -> (f64, f64) {
-        let x = if self.from == Layer::Bottom { self.board.0 - p.0 } else { p.0 };
+        let x = if self.from == Face::Bottom { self.board.0 - p.0 } else { p.0 };
         ((x + MARGIN_MM) * self.scale, (self.board.1 - p.1 + MARGIN_MM) * self.scale)
     }
 }
@@ -113,9 +113,9 @@ const PART: Rgb = [1.0, 0.6, 0.15];
 const PART_LINE_MM: f64 = 0.12;
 
 /// Outlines of the bodies that stand on this side.
-fn bodies(d: &Design, l: &Layout, side: Layer) -> Vec<Shape> {
+fn bodies(d: &Design, l: &Layout, side: Face) -> Vec<Shape> {
     let mut lines = Vec::new();
-    for p in l.placements.iter().filter(|p| p.layer == side) {
+    for p in l.placements.iter().filter(|p| p.face == side) {
         let b = &d.def(p.part).body;
         let ((w, h, _), (x, y, _)) = (b.size_mm, b.offset_mm);
         let corners = [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)].map(|(i, j)| p.apply((x + i * w, y + j * h)));
@@ -126,7 +126,7 @@ fn bodies(d: &Design, l: &Layout, side: Layer) -> Vec<Shape> {
 
 /// One side of the board as a PNG file, `scale` pixels per millimetre; with `parts` also
 /// where their bodies will be.
-pub fn board(d: &Design, l: &Layout, side: Layer, scale: f64, parts: bool) -> Vec<u8> {
+pub fn board(d: &Design, l: &Layout, side: Face, scale: f64, parts: bool) -> Vec<u8> {
     let view = View { scale, board: (d.board.width_mm, d.board.height_mm), from: side };
     let size = |mm: f64| ((mm + 2.0 * MARGIN_MM) * scale).ceil() as usize;
     let (width, height) = (size(d.board.width_mm), size(d.board.height_mm));
@@ -134,9 +134,10 @@ pub fn board(d: &Design, l: &Layout, side: Layer, scale: f64, parts: bool) -> Ve
     let (bare, over_copper, ink) = colours(&d.board.color);
 
     c.shapes(&view, [place::outline(&d.board, 0.0)], bare);
-    let pieces = copper::pieces(d, l, side);
+    let layer = d.board.copper(side);
+    let pieces = copper::pieces(d, l, layer);
     c.shapes(&view, pieces.iter().map(|p| p.shape.clone()), over_copper);
-    for p in l.pours.iter().filter(|p| p.layer == side) {
+    for p in l.pours.iter().filter(|p| p.layer == layer) {
         c.fill(&view, &p.polygons, over_copper, 1.0);
     }
     // Copper shows where the mask is open, bare board elsewhere in the opening.
@@ -144,7 +145,7 @@ pub fn board(d: &Design, l: &Layout, side: Layer, scale: f64, parts: bool) -> Ve
     c.fill(&view, &nihilo_geom::union(&open, &[]), [0.75, 0.7, 0.5], 1.0);
     let copper: Vec<Polygon> = pieces.iter().map(|p| p.shape.polygon(0.01).into()).collect();
     let copper =
-        nihilo_geom::union(&copper, &l.pours.iter().filter(|p| p.layer == side).flat_map(|p| p.polygons.clone()).collect::<Vec<_>>());
+        nihilo_geom::union(&copper, &l.pours.iter().filter(|p| p.layer == layer).flat_map(|p| p.polygons.clone()).collect::<Vec<_>>());
     c.fill(&view, &nihilo_geom::intersect(&copper, &open), metal(&d.board), 1.0);
     c.shapes(&view, printed(d, l, side).iter().map(|i| i.shape()), ink);
     c.shapes(&view, copper::holes(d, l).into_iter().map(|h| h.shape), [0.15; 3]);
@@ -199,17 +200,17 @@ mod tests {
         project.overlay.insert("hw/main.nhl".into(), source.into());
         let d = compile(&project).design.unwrap();
         let v = d.net_by_name("V").unwrap();
-        let at = |path: &str, x_mm, y_mm, layer| Placement { part: d.part_by_path(path).unwrap(), x_mm, y_mm, rot_deg: 0.0, layer };
-        let mut placements = vec![at("link", 8.0, 10.0, Layer::Top), at("r", 22.0, 10.0, Layer::Bottom)];
+        let at = |path: &str, x_mm, y_mm, layer| Placement { part: d.part_by_path(path).unwrap(), x_mm, y_mm, rot_deg: 0.0, face: layer };
+        let mut placements = vec![at("link", 8.0, 10.0, Face::Top), at("r", 22.0, 10.0, Face::Bottom)];
         placements.sort_by_key(|p| p.part);
         let square = Polygon::from(vec![(15.0, 2.0), (28.0, 2.0), (28.0, 6.0), (15.0, 6.0)]);
         let l = Layout {
             placements,
-            tracks: vec![Track { net: v, layer: Layer::Top, width_mm: 1.0, from: (15.0, 15.0), to: (25.0, 15.0) }],
-            pours: vec![Pour { net: v, layer: Layer::Bottom, polygons: vec![square] }],
+            tracks: vec![Track { net: v, layer: Copper(0), width_mm: 1.0, from: (15.0, 15.0), to: (25.0, 15.0) }],
+            pours: vec![Pour { net: v, layer: Copper(1), polygons: vec![square] }],
             ..Layout::default()
         };
-        let [top, bottom] = [Layer::Top, Layer::Bottom].map(|side| read(&board(&d, &l, side, 10.0, false)));
+        let [top, bottom] = [Face::Top, Face::Bottom].map(|side| read(&board(&d, &l, side, 10.0, false)));
         assert_eq!((top.0, top.1), (320, 220));
         let pixel = |side: &(usize, usize, Vec<u8>), x_mm: f64, y_mm: f64| {
             let (x, y) = (((x_mm + 1.0) * 10.0) as usize, ((21.0 - y_mm) * 10.0) as usize);
@@ -235,7 +236,7 @@ mod tests {
 
         // With the parts there is a line around the resistor, on its side only.
         let edge = 22.0 + d.def(d.part_by_path("r").unwrap()).body.size_mm.0 / 2.0;
-        let [top, bottom] = [Layer::Top, Layer::Bottom].map(|side| read(&board(&d, &l, side, 20.0, true)));
+        let [top, bottom] = [Face::Top, Face::Bottom].map(|side| read(&board(&d, &l, side, 20.0, true)));
         let pixel = |side: &(usize, usize, Vec<u8>), x_mm: f64| {
             let at = 3 * (220 * side.0 + ((x_mm + 1.0) * 20.0) as usize);
             [side.2[at], side.2[at + 1], side.2[at + 2]]

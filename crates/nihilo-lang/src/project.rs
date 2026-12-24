@@ -123,21 +123,14 @@ impl Project {
     /// Loads the project that contains `dir`, looking upwards for its manifest.
     pub fn load(dir: &Path) -> Result<Project, Diags> {
         let fail = |d: Diag| Err(Diags(vec![d]));
-        // Above a directory that does not exist lies a project nobody meant.
-        let start = match std::fs::canonicalize(dir) {
-            Ok(d) => d,
-            Err(e) => return fail(Diag::error("T001", format!("cannot open {}: {e}", dir.display()))),
-        };
-        let Some(root) = start.ancestors().find(|d| d.join(MANIFEST_FILE).is_file()) else {
+        let (root, text) = manifest_of(dir)?;
+        if text.parse::<toml::Table>().is_ok_and(|t| t.contains_key("machine")) {
+            let text = format!("{MANIFEST_FILE} in {} describes a machine, and this works on one device", root.display());
             return fail(
-                Diag::error("E001", format!("no {MANIFEST_FILE} in {} or any parent directory", dir.display()))
-                    .help("run `nihilo init <name>` to create a project"),
+                Diag::error("E002", text)
+                    .help("name one of its devices: `nihilo -C boards/joint ..`; `nihilo check` takes the whole machine"),
             );
-        };
-        let text = match std::fs::read_to_string(root.join(MANIFEST_FILE)) {
-            Ok(t) => t,
-            Err(e) => return fail(Diag::error("T001", format!("cannot read {MANIFEST_FILE}: {e}"))),
-        };
+        }
         let manifest: Manifest = match toml::from_str(&text) {
             Ok(m) => m,
             Err(e) => return fail(Diag::error("E002", format!("{MANIFEST_FILE}: {e}"))),
@@ -165,7 +158,7 @@ impl Project {
         if !registry.problems.0.is_empty() {
             return Err(registry.problems);
         }
-        Ok(Project { root: root.to_path_buf(), manifest, lock, registry, overlay: BTreeMap::new() })
+        Ok(Project { root, manifest, lock, registry, overlay: BTreeMap::new() })
     }
 
     /// Whether the project brings this package itself.
@@ -191,13 +184,94 @@ impl Project {
     }
 }
 
+/// `[machine]` in `nihilo.toml`: devices, links, joints and cables, see [`compile_machine`](crate::compile_machine).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MachineSection {
+    pub name: String,
+    #[serde(default = "default_version")]
+    pub version: String,
+    #[serde(default = "default_hardware")]
+    pub hardware: String,
+}
+
+/// The project of a machine. Its devices are projects of their own in directories below it.
+#[derive(Clone, Debug)]
+pub struct MachineProject {
+    pub root: PathBuf,
+    pub manifest: MachineSection,
+    /// As in [`Project::overlay`], for the source of the machine.
+    pub overlay: BTreeMap<String, String>,
+}
+
+impl MachineProject {
+    pub fn source(&self, path: &str) -> Result<String, Diag> {
+        match self.overlay.get(path) {
+            Some(text) => Ok(text.clone()),
+            None => read_text(&self.root.join(path)).map_err(|e| Diag::error("T001", format!("cannot read {path}: {e}"))),
+        }
+    }
+}
+
+/// What the nearest `nihilo.toml` describes.
+#[derive(Clone, Debug)]
+pub enum Found {
+    Device(Box<Project>),
+    Machine(MachineProject),
+}
+
+impl Found {
+    /// Loads what contains `dir`, looking upwards.
+    pub fn load(dir: &Path) -> Result<Found, Diags> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Whole {
+            machine: MachineSection,
+        }
+        let (root, text) = manifest_of(dir)?;
+        if !text.parse::<toml::Table>().is_ok_and(|t| t.contains_key("machine")) {
+            return Project::load(dir).map(|p| Found::Device(Box::new(p)));
+        }
+        let fail = |d: Diag| Err(Diags(vec![d]));
+        let manifest = match toml::from_str::<Whole>(&text) {
+            Ok(w) => w.machine,
+            Err(e) => return fail(Diag::error("E002", format!("{MANIFEST_FILE}: {e}"))),
+        };
+        if !stays_inside(&manifest.hardware) {
+            let text = format!("`hardware` in {MANIFEST_FILE}: `{}` does not lie in the project", manifest.hardware);
+            return fail(Diag::error("E002", text).help("copy it into the project"));
+        }
+        Ok(Found::Machine(MachineProject { root, manifest, overlay: BTreeMap::new() }))
+    }
+}
+
+/// The directory of the nearest manifest, from `dir` upwards, and its text.
+fn manifest_of(dir: &Path) -> Result<(PathBuf, String), Diags> {
+    let fail = |d: Diag| Err(Diags(vec![d]));
+    // Above a directory that does not exist lies a project nobody meant.
+    let start = match std::fs::canonicalize(dir) {
+        Ok(d) => d,
+        Err(e) => return fail(Diag::error("T001", format!("cannot open {}: {e}", dir.display()))),
+    };
+    let Some(root) = start.ancestors().find(|d| d.join(MANIFEST_FILE).is_file()) else {
+        return fail(
+            Diag::error("E001", format!("no {MANIFEST_FILE} in {} or any parent directory", dir.display()))
+                .help("run `nihilo init <name>` to create a project"),
+        );
+    };
+    match std::fs::read_to_string(root.join(MANIFEST_FILE)) {
+        Ok(t) => Ok((root.to_path_buf(), t)),
+        Err(e) => fail(Diag::error("T001", format!("cannot read {MANIFEST_FILE}: {e}"))),
+    }
+}
+
 fn read_text(path: &Path) -> std::io::Result<String> {
     let bytes = read_file(path)?;
     String::from_utf8(bytes).map_err(|_| std::io::Error::new(ErrorKind::InvalidData, "stream did not contain valid UTF-8"))
 }
 
 /// Whether a path below the project never leaves it on its way.
-fn stays_inside(path: &str) -> bool {
+pub fn stays_inside(path: &str) -> bool {
     let mut depth = 0;
     Path::new(path).components().all(|c| {
         depth += match c {

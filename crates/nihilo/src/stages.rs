@@ -2,6 +2,7 @@
 
 use crate::check::{checked, save_lock};
 use crate::package::{Source, sha256};
+use crate::solids::{self, Made};
 use crate::{Context, Outcome};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
@@ -18,6 +19,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 pub struct Sound {
     pub project: Project,
     pub design: Design,
+    pub solids: Vec<Made>,
     /// Warnings.
     pub diags: Diags,
     sources: BTreeMap<String, String>,
@@ -30,6 +32,9 @@ pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
     let (compiled, found) = checked(&project);
     let (mut diags, sources) = (compiled.diags, compiled.sources);
     diags.extend(found);
+    let (solids, unmade) = solids::made(&compiled.solids);
+    diags.extend(unmade);
+    diags.extend(solids::gears(&compiled.gears, &compiled.solids).2);
     // What updates the lock file is said, all other notes are for `check`.
     diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
     let design = match compiled.design {
@@ -40,7 +45,7 @@ pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
         project.lock = compiled.lock;
         save_lock(&project)?;
     }
-    Ok(Ok(Sound { project, design, diags, sources }))
+    Ok(Ok(Sound { project, design, solids, diags, sources }))
 }
 
 impl Sound {
@@ -289,7 +294,13 @@ mod tests {
         };
         let left = |runs: &[SimReport], on_board| {
             let said = [Diag::warning("C024", ""), Diag::warning("C025", ""), Diag::warning("C031", ""), Diag::error("C024", "")];
-            let mut s = Sound { project: project.clone(), design: design.clone(), diags: Diags(said.into()), sources: BTreeMap::new() };
+            let mut s = Sound {
+                project: project.clone(),
+                design: design.clone(),
+                solids: Vec::new(),
+                diags: Diags(said.into()),
+                sources: BTreeMap::new(),
+            };
             s.answered(runs, on_board);
             s.diags.0.iter().map(|x| format!("{}{}", x.code, if x.is_error() { "!" } else { "" })).collect::<Vec<_>>().join(" ")
         };
