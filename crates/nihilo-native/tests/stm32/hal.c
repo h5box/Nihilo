@@ -116,6 +116,27 @@ static void late_beats_are_left_out(void) {
         CHECK_NEAR((double)(beat_at[i] - beat_at[i - 1]), 0.4e9, 0.1e6);
 }
 
+/* A beat that is due while interrupts are off, as in the callback of a motor, does not outlive its end. */
+static void a_beat_due_is_forgotten(void) {
+    for (int again = 0; again < 2; again++) {
+        program_start();
+        beats = 0;
+        beat_works = 0;
+        CHECK(hal_every(10000, beat, &beats) == HAL_OK);
+        program_runs(50 * NH_US);
+        uint32_t old = io_irq_off();
+        program_runs(100 * NH_US);
+        CHECK(hal_every(again ? 1000 : 0, beat, &beats) == HAL_OK);
+        nh_time from = bench_now(b);
+        io_irq_restore(old);
+        program_runs(1500 * NH_US);
+        CHECK(beats == again);
+        if (again)
+            CHECK_NEAR((double)(beat_at[0] - from), 1e9, 1e6);
+        rig_end();
+    }
+}
+
 /* ------------------------------------------------------------------- pins */
 
 static void pins(void) {
@@ -299,6 +320,30 @@ static void converters(void) {
     CHECK(hal_adc_read(inputs[0].in) == 0);
 }
 
+/* DS table 60: conversions have to follow each other within 1 ms, so the first after a pause does not count. */
+static nh_time a_reading(void) {
+    nh_time from = bench_now(b);
+    hal_adc_read((hal_adc)HAL_ADC(PA0, 1));
+    return bench_now(b) - from;
+}
+static void after_a_pause(void) {
+    program_start();
+    a_reading();
+    double conversion = 60 * 6 / 170e6 * 1e12;
+    nh_time one = a_reading();
+    for (int i = 0; i < 3; i++) {
+        program_runs(1000 * NH_US);
+        CHECK_NEAR((double)(a_reading() - one), conversion, 0.4e6);
+        CHECK_NEAR((double)(a_reading() - one), 0, 0.1e6);
+    }
+}
+
+/* RM 5.7.1: DBG_SWEN. Without it nobody could write this chip a second time. */
+static void keeps_the_debugger(void) {
+    program_start();
+    CHECK(get(FLASH_ACR) & BIT(18));
+}
+
 static void supply(void) {
     static const double volts[] = {3.3, 3.0, 2.7, 3.6};
     for (int i = 0; i < 4; i++) {
@@ -416,6 +461,7 @@ int main(void) {
     RUN(waits);
     RUN(every);
     RUN(late_beats_are_left_out);
+    RUN(a_beat_due_is_forgotten);
     RUN(pins);
     RUN(pulse_outputs);
     RUN(rests_first);
@@ -423,6 +469,8 @@ int main(void) {
     RUN(no_broken_pulse);
     RUN(converters);
     RUN(supply);
+    RUN(after_a_pause);
+    RUN(keeps_the_debugger);
     RUN(reset_reasons);
     RUN(watchdog);
     RUN(encoders);

@@ -12,6 +12,7 @@ static struct {
     uint32_t steps;       /* of the timer in half a period */
     uint32_t last;        /* waits for its end: the converter that is ready later */
     uint32_t served;      /* ticks() at which the last sample that counted could be taken */
+    uint32_t converts;    /* cycles from there until they are converted */
     uint32_t since;       /* cycles from that moment to `begun`, when the callback was called */
     uint32_t begun;
     bool called, late; /* it is under way; and has said its duties too late */
@@ -49,7 +50,8 @@ static const struct {
     {{HAL_PB0, HAL_PB13, HAL_PA1}, 1, 18},
 };
 #define OPAMP_CSR(i) (0x40010300u + 4 * (i))
-#define OPAMP_ON (BIT(0) | 2u << 5 | BIT(7) | BIT(8)) /* its own gain, high speed, output to the converter */
+#define OPAEN BIT(0)
+#define OPAMP_SET (2u << 5 | BIT(7) | BIT(8)) /* its own gain, high speed, output to the converter */
 
 /* VP_SEL of the input at which an amplifier hears a pin; AMP_INPUTS: at none */
 static uint32_t amp_input(uint32_t amplifier, hal_pin pin) {
@@ -97,8 +99,12 @@ static void amplifiers_on(const wiring *w) {
         code++;
     io_set(RCC_APB2ENR, BIT(0)); /* RM 25.3.2: the clock of SYSCFG */
     io_get(RCC_APB2ENR);
-    for (uint32_t i = 0; i < w->currents; i++)
-        io_put(OPAMP_CSR(w->amp[i]), OPAMP_ON | code << 14 | amp_input(w->amp[i], w->pins[i]) << 2);
+    for (uint32_t i = 0; i < w->currents; i++) {
+        uint32_t set = OPAMP_SET | code << 14 | amp_input(w->amp[i], w->pins[i]) << 2;
+        io_put(OPAMP_CSR(w->amp[i]), 0); /* RM 25.3.5: it is set up while it is off */
+        io_put(OPAMP_CSR(w->amp[i]), set);
+        io_put(OPAMP_CSR(w->amp[i]), set | OPAEN);
+    }
     hal_delay_us(7);
 }
 
@@ -194,7 +200,8 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     for (uint32_t i = 0, cycles; i < 1u << w.count; i++)
         if (feasible(i, &w, &cycles) && cycles < best)
             best = cycles, plan = i;
-    if (best >= steps)
+    /* The second half: a conversion of hal_adc_read(), which one of ours would break off, fits between. */
+    if (best >= steps || best + ADC_READ_CYCLES >= 2 * steps)
         return HAL_ERANGE;
 
     adc_on();
@@ -204,6 +211,7 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     if (w.gain)
         amplifiers_on(&w);
     m.last = w.last;
+    m.converts = best + ADC_LATENCY_CYCLES;
     m.step = step;
     m.context = context;
     m.called = m.late = false;
@@ -259,17 +267,23 @@ void ADC1_2_IRQHandler(void);
 IN_RAM void ADC1_2_IRQHandler(void) {
     hal_motor_sample now = {0};
     uint16_t value[INPUTS];
+    /* Samples that came just after this handler had begun were taken by it, but asked for it once more. */
+    if (!(io_get(ADC_ISR(m.last)) & JEOS))
+        return;
+    uint32_t since;
     do { /* again if the next ones arrived meanwhile */
         io_put(ADC_ISR(ADC1), JEOS);
         io_put(ADC_ISR(ADC2), JEOS);
+        since = ticks() - m.served;
         for (uint32_t i = 0; i < m.count; i++)
             value[i] = scaled(io_get(m.from[i]));
     } while (io_get(ADC_ISR(m.last)) & JEOS);
     for (uint32_t i = 0; i < m.count; i++)
         *(i < m.currents ? &now.current[i] : &now.input[i - m.currents]) = value[i];
-    uint32_t since = ticks() - m.served, periods = since / m.period;
+    /* A period whose samples are still being converted does not count. */
+    uint32_t periods = (since - m.converts) / m.period;
+    m.since = ticks() - m.served - periods * m.period;
     m.begun = cycles();
-    m.since = since - periods * m.period;
     m.served += periods * m.period;
     now.missed = (uint16_t)(periods - 1);
     now.late = m.late;
