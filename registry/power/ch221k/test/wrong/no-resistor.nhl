@@ -1,0 +1,49 @@
+// C004 C006 C020
+// VDD straight at VBUS, as with the bigger chips of the family: it bears 5.8 V.
+use passive
+use power/ch221k
+use bench
+use world/bench-load
+use world/pd-charger
+
+device Wrong {
+    net VBUS 20V
+    net VDD 3.3V
+    net CC1
+    net CC2
+    net CFG
+    net PG
+    net GND ground
+
+    u: Ch221k
+    u.GND -- GND
+    u.VDD -- VBUS
+    u.CC1 -- CC1
+    u.CC2 -- CC2
+    u.CFG -- CFG
+    u.PG -- PG
+    // The 1 kohm of the maker, for four: at 20 V it has 0.28 W to bear.
+    VBUS -- feed1: Res(4.7k) -- VDD
+    VBUS -- feed2: Res(4.7k) -- VDD
+    VBUS -- feed3: Res(4.7k) -- VDD
+    VBUS -- feed4: Res(4.7k) -- VDD
+    VDD -- c1: Cap(1uF) -- GND
+    CC1 -- rd1: Res(5.1k) -- GND
+    CC2 -- rd2: Res(5.1k) -- GND
+    VBUS -- c2: Cap(10uF, volts: 50V) -- GND
+    VDD -- up: Res(10k) -- PG
+
+    harness {
+        host: PdCharger(65W)
+        host.VBUS -- VBUS
+        host.GND -- GND
+        host.CC1 -- CC1
+        host.CC2 -- CC2
+        set: BenchSetting
+        set.A -- CFG
+        set.B -- GND
+        load: BenchLoad
+        load.P -- VBUS
+        load.N -- GND
+    }
+}

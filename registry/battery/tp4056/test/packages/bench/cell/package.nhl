@@ -1,0 +1,15 @@
+package "1.0.0"
+brief "A lithium cell of the bench"
+
+part BenchCell {
+    class harness
+    brief "Its voltage behind 0.1 ohm, and it can be taken out"
+    pin 1 P passive
+    pin 2 N passive
+    stimulus volts 3.7V 0V..4.5V "voltage without a current"
+    stimulus there 1 0..1 "whether it is in its holder"
+    model {
+        supply s inner N volts volts ohms 0.09ohm
+        switch k inner P ron 0.01ohm roff 1e9ohm closed there
+    }
+}

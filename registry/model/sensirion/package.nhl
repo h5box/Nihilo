@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Commands of 16 bits and words with a checksum, as sensors of Sensirion speak"

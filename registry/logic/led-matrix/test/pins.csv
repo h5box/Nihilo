@@ -1,0 +1,26 @@
+part,pad,name,kind
+# Maxim 19-4452, Rev 4 (7/03), pages 1 and 5, SO-24 wide. V+ is named VCC here, and names have no spaces. A segment is a current source or a switch to ground, both in the circuit: passive
+Max7219,1,DIN,input
+Max7219,2,DIG0,output
+Max7219,3,DIG4,output
+Max7219,4,GND,ground
+Max7219,5,DIG6,output
+Max7219,6,DIG2,output
+Max7219,7,DIG3,output
+Max7219,8,DIG7,output
+Max7219,9,GND,ground
+Max7219,10,DIG5,output
+Max7219,11,DIG1,output
+Max7219,12,LOAD,input
+Max7219,13,CLK,input
+Max7219,14,SEG_A,passive
+Max7219,15,SEG_F,passive
+Max7219,16,SEG_B,passive
+Max7219,17,SEG_G,passive
+Max7219,18,ISET,analog
+Max7219,19,VCC,power-in
+Max7219,20,SEG_C,passive
+Max7219,21,SEG_E,passive
+Max7219,22,SEG_DP,passive
+Max7219,23,SEG_D,passive
+Max7219,24,DOUT,output

@@ -14,7 +14,7 @@ part Ref5025 {
     pin 3 TEMP analog
     pin 4 GND ground
     pin 5 TRIM_NR analog
-    pin 6 VOUT power-out operating 2.4975V..2.5025V
+    pin 6 VOUT power-out operating 2.4975V..2.5025V absolute -0.3V..5.5V
     pin 7 NC no-connect
     need decoupling VIN 1uF within 5mm
     need decoupling VOUT 1uF within 5mm
@@ -23,7 +23,7 @@ part Ref5025 {
         ldo temp VIN TEMP GND VIN volts 0.575V dropout_ohms 1kohm limit 0.1mA out_ohms 1kohm line 0
     }
     behavior "temp.c" { symbol ref5025; supply VIN on 2.7V off 2.5V }
-    rating { amps 10mA; junction -40C..125C; ambient -40C..125C; esd-hbm 3kV }
+    rating { amps 10mA; theta-ja 115C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 3kV }
     source {
         maker "Texas Instruments"; mpn "REF5025AIDR"; lcsc "C11341"
         cpl 270deg

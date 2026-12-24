@@ -1,0 +1,102 @@
+package "1.0.0"
+brief "16 pins on I2C, each an input, an output or a current for an LED in 256 steps"
+use passive
+
+// Awinic AW9523B, V1.1.1 (May 2016): pages 5 and 6 (limits), 9 (pins), 17 to 21 (registers).
+//
+// LEDs have their anodes at a supply not above VCC and need no resistors: a pin sinks up to 37 mA. AD0
+// and AD1 choose the address and with it what the pins do from power-up on. This part is described
+// with both high, 0x5b, for which the maker asks where LEDs are driven: all pins start high or
+// open, and no LED flashes. RSTN has a pull-down of 100 kohm inside: left open, the part sleeps.
+part Aw9523b {
+    class logic
+    brief "AW9523B, 16 pins or LEDs on I2C, 2.4 V to 5.5 V, QFN-24 of 4 mm"
+    cell in { supply VCC; vih 1.4V; vil 0.4V; over-supply 0V; absolute -0.3V..; leakage 0.2uA }
+    // Typical at 20 mA and 3.6 V: 0.25 V below the supply when high, and 0.07 V when low; the model has one
+    // resistance for both, the larger one.
+    cell io { supply VCC; vih 1.4V; vil 0.4V; over-supply 0V; absolute -0.3V..; leakage 0.2uA; capacitance 3pF; drive 12.5ohm; max 20mA }
+    pin 1 P1_0 bidir cell io
+    pin 2 P1_1 bidir cell io
+    pin 3 P1_2 bidir cell io
+    pin 4 P1_3 bidir cell io
+    pin 5 P0_0 bidir cell io
+    pin 6 P0_1 bidir cell io
+    pin 7 P0_2 bidir cell io
+    pin 8 P0_3 bidir cell io
+    pin 9 25 GND ground
+    pin 10 P0_4 bidir cell io
+    pin 11 P0_5 bidir cell io
+    pin 12 P0_6 bidir cell io
+    pin 13 P0_7 bidir cell io
+    pin 14 P1_4 bidir cell io
+    pin 15 P1_5 bidir cell io
+    pin 16 P1_6 bidir cell io
+    pin 17 P1_7 bidir cell io
+    pin 18 AD0 input cell in required
+    pin 19 SCL input cell in capacitance 3pF
+    pin 20 SDA open-drain cell in drive 16.7ohm max 6mA capacitance 3pF
+    pin 21 VCC power-in operating 2.4V..5.5V absolute -0.3V..6V
+    pin 22 INTN open-drain cell in drive 16.7ohm max 6mA
+    pin 23 RSTN input cell in required
+    pin 24 AD1 input cell in required
+    port i2c I2C { sda SDA; scl SCL; address 0x5b; max 400kHz }
+    need decoupling VCC 1uF within 5mm
+    model {
+        resistor sleep RSTN GND ohms 100kohm
+        load led00 P0_0 GND amps 0A volts_min 0.08V
+        load led01 P0_1 GND amps 0A volts_min 0.08V
+        load led02 P0_2 GND amps 0A volts_min 0.08V
+        load led03 P0_3 GND amps 0A volts_min 0.08V
+        load led04 P0_4 GND amps 0A volts_min 0.08V
+        load led05 P0_5 GND amps 0A volts_min 0.08V
+        load led06 P0_6 GND amps 0A volts_min 0.08V
+        load led07 P0_7 GND amps 0A volts_min 0.08V
+        load led10 P1_0 GND amps 0A volts_min 0.08V
+        load led11 P1_1 GND amps 0A volts_min 0.08V
+        load led12 P1_2 GND amps 0A volts_min 0.08V
+        load led13 P1_3 GND amps 0A volts_min 0.08V
+        load led14 P1_4 GND amps 0A volts_min 0.08V
+        load led15 P1_5 GND amps 0A volts_min 0.08V
+        load led16 P1_6 GND amps 0A volts_min 0.08V
+        load led17 P1_7 GND amps 0A volts_min 0.08V
+    }
+    rating { watts 3.2W; theta-ja 31C/W; junction ..125C; ambient -40C..85C; esd-hbm 4kV }
+    behavior "aw9523b.c" { symbol aw9523b; supply VCC on 2.3V off 1.8V }
+    driver "aw9523b_drv.c" "aw9523b_drv.h"
+    source {
+        maker "Awinic"; mpn "AW9523BTQR"; lcsc "C148077"; cpl 0deg
+        price 0.3253USD from 5; price 0.2451USD from 50; price 0.206USD from 150
+        price 0.1798USD from 500; price 0.1702USD from 2500; price 0.1644USD from 6000
+        datasheet "https://www.awinic.com/"
+        as-of "2026-12-24"
+    }
+    footprint "QFN-24-4x4" {
+        pad 1 roundrect 0.75mm x 0.28mm at -1.975mm 1.25mm
+        pad 2 roundrect 0.75mm x 0.28mm at -1.975mm 0.75mm
+        pad 3 roundrect 0.75mm x 0.28mm at -1.975mm 0.25mm
+        pad 4 roundrect 0.75mm x 0.28mm at -1.975mm -0.25mm
+        pad 5 roundrect 0.75mm x 0.28mm at -1.975mm -0.75mm
+        pad 6 roundrect 0.75mm x 0.28mm at -1.975mm -1.25mm
+        pad 7 roundrect 0.28mm x 0.75mm at -1.25mm -1.975mm
+        pad 8 roundrect 0.28mm x 0.75mm at -0.75mm -1.975mm
+        pad 9 roundrect 0.28mm x 0.75mm at -0.25mm -1.975mm
+        pad 10 roundrect 0.28mm x 0.75mm at 0.25mm -1.975mm
+        pad 11 roundrect 0.28mm x 0.75mm at 0.75mm -1.975mm
+        pad 12 roundrect 0.28mm x 0.75mm at 1.25mm -1.975mm
+        pad 13 roundrect 0.75mm x 0.28mm at 1.975mm -1.25mm
+        pad 14 roundrect 0.75mm x 0.28mm at 1.975mm -0.75mm
+        pad 15 roundrect 0.75mm x 0.28mm at 1.975mm -0.25mm
+        pad 16 roundrect 0.75mm x 0.28mm at 1.975mm 0.25mm
+        pad 17 roundrect 0.75mm x 0.28mm at 1.975mm 0.75mm
+        pad 18 roundrect 0.75mm x 0.28mm at 1.975mm 1.25mm
+        pad 19 roundrect 0.28mm x 0.75mm at 1.25mm 1.975mm
+        pad 20 roundrect 0.28mm x 0.75mm at 0.75mm 1.975mm
+        pad 21 roundrect 0.28mm x 0.75mm at 0.25mm 1.975mm
+        pad 22 roundrect 0.28mm x 0.75mm at -0.25mm 1.975mm
+        pad 23 roundrect 0.28mm x 0.75mm at -0.75mm 1.975mm
+        pad 24 roundrect 0.28mm x 0.75mm at -1.25mm 1.975mm
+        pad 25 rect 2.7mm x 2.7mm at 0mm 0mm
+        pin1 -2.575mm 1.65mm
+    }
+    body 4mm x 4mm x 0.75mm color "#202020"
+}

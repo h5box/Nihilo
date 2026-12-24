@@ -1,0 +1,31 @@
+part,pad,name,kind
+# Lm393: ON Semiconductor LM393/D, Rev. 25 (April 2014), page 1 (drawing; it brackets pins 2+3 and 5+6 as "Inputs A" and "Inputs B", signs from the symbol), SOIC-8; open collector outputs
+Lm393,1,OUTA,open-drain
+Lm393,2,INAN,analog
+Lm393,3,INAP,analog
+Lm393,4,GND,ground
+Lm393,5,INBP,analog
+Lm393,6,INBN,analog
+Lm393,7,OUTB,open-drain
+Lm393,8,VCC,power-in
+# Lm339: ON Semiconductor LM339/D, Rev. 23 (October 2016), page 1 (drawing), SOIC-14; open collector outputs
+Lm339,1,OUT2,open-drain
+Lm339,2,OUT1,open-drain
+Lm339,3,VCC,power-in
+Lm339,4,IN1N,analog
+Lm339,5,IN1P,analog
+Lm339,6,IN2N,analog
+Lm339,7,IN2P,analog
+Lm339,8,IN3N,analog
+Lm339,9,IN3P,analog
+Lm339,10,IN4N,analog
+Lm339,11,IN4P,analog
+Lm339,12,GND,ground
+Lm339,13,OUT4,open-drain
+Lm339,14,OUT3,open-drain
+# Lmv331: TI SLCS136T (Rev. T, January 2015), page 3, DBV SOT-23-5; open collector output
+Lmv331,1,IN1P,analog
+Lmv331,2,GND,ground
+Lmv331,3,IN1N,analog
+Lmv331,4,OUT1,open-drain
+Lmv331,5,VCC,power-in

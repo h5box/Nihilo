@@ -1,0 +1,63 @@
+// What is in the air, against what was in it at the start.
+use mcu/ch32v003
+use sensor/sgp40
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    t: Sgp40
+    net VT 3.3V
+    V3 -- filter: Res(4.7) -- VT
+    t.VDD -- VT
+    t.VDDH -- V3
+    t.VSS -- GND
+    t.NC -- GND
+    t.EP -- GND
+    mcu.i2c(bus) -- t.i2c
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+    }
+    board {
+        size 50mm x 35mm
+        place usb.j edge bottom
+        place j edge right
+        place t away usb.ldo 12mm
+        place dtx near j.P2 within 6mm
+    }
+    limits { quantity 100 }
+}
+
+scenario smells for 9s {
+    at 0s set t.voc 0.5
+    expect term "GOOD" by 2.5s
+    at 3s set t.voc 8
+    expect term "BAD" from 3s to 8.5s
+    expect term never "ERR"
+}

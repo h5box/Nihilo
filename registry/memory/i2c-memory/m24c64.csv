@@ -1,0 +1,3 @@
+# DocID16891 Rev 33, limits at 2.5 V to 5.5 V
+family,write_time,quiet,writing,least,maker,mpn,lcsc,usd,datasheet,as_of
+i2c,5ms,3uA,2.5mA,2.5V,STMicroelectronics,M24C64-RMN6TP,C79988,5:0.1787 50:0.1391 150:0.1198 500:0.1025 2500:0.0977 5000:0.0949,https://datasheet.lcsc.com/datasheet/pdf/f64c10f5652c4724a62c14b4b44ea9f6.pdf,2026-12-24

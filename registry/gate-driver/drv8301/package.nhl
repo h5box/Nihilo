@@ -1,0 +1,299 @@
+package "1.0.0"
+brief "Three-phase gate drivers for up to 60 V with bootstrap supplies and two current amplifiers"
+
+part Drv8301 {
+    class other
+    brief "TI DRV8301, three-phase gate driver for 6 V to 60 V with two current amplifiers, set over SPI, HTSSOP-56"
+    cell logic { vih 2V; vil 0.8V; absolute -0.3V..7V; max 1mA; pull 100k }
+    // 2 mA are recommended.
+    cell report { supply VDD_SPI; vih 2V; vil 0.8V; drive 100ohm; max 7mA }
+    // 1 to 4, 50 to 52, 55 and 56 belong to a buck converter, which the model does not have. Without it: EN_BUCK to
+    // ground, the others open.
+    pin 1 RT_CLK analog
+    pin 2 COMP analog
+    pin 3 VSENSE analog
+    pin 4 PWRGD open-drain vih 2V vil 0.8V drive 50ohm
+    pin 5 nOCTW open-drain cell report
+    pin 6 nFAULT open-drain cell report
+    // To ground: 50 ns of dead time, and 3 ns more for each kiloohm, up to 150.
+    pin 7 DTC analog max 1mA required
+    pin 8 nSCS input cell logic
+    pin 9 SDI input cell logic
+    pin 10 SDO output supply VDD_SPI drive 100ohm over-supply 0.3V
+    pin 11 SCLK input cell logic
+    pin 12 DC_CAL input cell logic
+    pin 13 GVDD power-out operating 8.3V..11.5V absolute -0.3V..13.2V max 30mA required
+    // 22 nF between them, for the voltage of PVDD1.
+    pin 14 CP1 passive required
+    pin 15 CP2 passive required
+    pin 16 EN_GATE input cell logic
+    pin 17 INH_A input cell logic
+    pin 18 INL_A input cell logic
+    pin 19 INH_B input cell logic
+    pin 20 INL_B input cell logic
+    pin 21 INH_C input cell logic
+    pin 22 INL_C input cell logic
+    pin 23 DVDD power-out operating 3V..3.6V absolute -0.3V..3.6V required
+    pin 24 REF analog operating 2V..6V absolute -0.3V..7V max 100uA required
+    pin 25 SO1 analog
+    pin 26 SO2 analog
+    pin 27 AVDD power-out operating 5.5V..7V absolute -0.3V..8V required
+    pin 28 AGND ground
+    pin 29 PVDD1 power-in operating 6V..60V absolute -0.3V..65V
+    // The ground side of the shunt belongs to SPx.
+    pin 30 SP2 analog absolute -0.6V..0.6V required
+    pin 31 SN2 analog absolute -0.6V..0.6V required
+    pin 32 SP1 analog absolute -0.6V..0.6V required
+    pin 33 SN1 analog absolute -0.6V..0.6V required
+    // The document has no ratings for the pins at the transistors, and SH_x goes a diode below ground at every pulse:
+    // -5 V is an estimate, what the DRV8323 bears; 65 V is what PVDD1 bears.
+    pin 34 SL_C analog required
+    pin 35 GL_C passive
+    pin 36 SH_C analog absolute -5V..65V required
+    pin 37 GH_C passive
+    pin 38 BST_C passive required
+    pin 39 SL_B analog required
+    pin 40 GL_B passive
+    pin 41 SH_B analog absolute -5V..65V required
+    pin 42 GH_B passive
+    pin 43 BST_B passive required
+    pin 44 SL_A analog required
+    pin 45 GL_A passive
+    pin 46 SH_A analog absolute -5V..65V required
+    pin 47 GH_A passive
+    pin 48 BST_A passive required
+    // The supply of whoever listens to SDO.
+    pin 49 VDD_SPI power-in operating 3V..5.5V absolute -0.3V..7V
+    pin 50 51 PH passive
+    pin 52 BST_BK passive
+    pin 53 54 PVDD2 power-in operating 3.5V..60V absolute -0.3V..65V
+    // Open: the converter runs.
+    pin 55 EN_BUCK input vih 1.36V vil 1.11V required
+    pin 56 SS_TR analog
+    pin EP GND ground
+    need decoupling GVDD 2.2uF within 5mm
+    need decoupling DVDD 1uF within 4mm
+    need decoupling AVDD 1uF within 4mm
+    need decoupling PVDD1 4.7uF within 10mm
+    need pull-up nFAULT 10k
+    need pull-up nOCTW 10k
+    port spi SPI { sck SCLK; mosi SDI; miso SDO; cs nSCS; max 10MHz }
+    port gates bridge { uh INH_A; ul INL_A; vh INH_B; vl INL_B; wh INH_C; wl INL_C }
+
+    // `drv8301.c` sets the loads, which move the gates, and the pump. Estimates are the resistances of the
+    // regulators, of the diodes and of the pump, and the 10 V that trickle into the bootstrap capacitors while a high side
+    // stays on; the 2 kohm that hold the gates at rest are the middle of 1.6 to 2.4.
+    model {
+        supply on enabled AGND volts 0V ohms 1k
+        ldo analog_rail PVDD1 AVDD AGND enabled volts 6.5V dropout_ohms 5ohm dropout_volts 0.2V limit 20mA en_volts 2V out_ohms 0.5ohm soft_start 100us
+        ldo logic_rail AVDD DVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 10mA en_volts 2V out_ohms 0.5ohm soft_start 100us
+        supply pump GVDD GND volts 0V ohms 15ohm
+        supply dead DTC AGND volts 1V ohms 100k
+        resistor half_ref REF AGND ohms 100k
+        supply buck_on EN_BUCK AGND volts 3V ohms 1M
+        supply so_1 SO1 AGND volts 0V ohms 100ohm
+        supply so_2 SO2 AGND volts 0V ohms 100ohm
+        diode a_boot GVDD BST_A is 1.7e-16A rs 5ohm
+        supply a_trickle BST_A a_t volts 10V ohms 1ohm
+        resistor a_t_r a_t SH_A ohms 1M
+        load ha_up BST_A GH_A amps 0
+        load ha_down GH_A SH_A amps 0
+        switch ha_rest GH_A SH_A ron 2k roff 1e8ohm closed 1
+        diode ha_clamp SH_A GH_A is 1e-14A rs 0.5ohm
+        load la_up GVDD GL_A amps 0
+        load la_down GL_A SL_A amps 0
+        switch la_rest GL_A SL_A ron 2k roff 1e8ohm closed 1
+        diode b_boot GVDD BST_B is 1.7e-16A rs 5ohm
+        supply b_trickle BST_B b_t volts 10V ohms 1ohm
+        resistor b_t_r b_t SH_B ohms 1M
+        load hb_up BST_B GH_B amps 0
+        load hb_down GH_B SH_B amps 0
+        switch hb_rest GH_B SH_B ron 2k roff 1e8ohm closed 1
+        diode hb_clamp SH_B GH_B is 1e-14A rs 0.5ohm
+        load lb_up GVDD GL_B amps 0
+        load lb_down GL_B SL_B amps 0
+        switch lb_rest GL_B SL_B ron 2k roff 1e8ohm closed 1
+        diode c_boot GVDD BST_C is 1.7e-16A rs 5ohm
+        supply c_trickle BST_C c_t volts 10V ohms 1ohm
+        resistor c_t_r c_t SH_C ohms 1M
+        load hc_up BST_C GH_C amps 0
+        load hc_down GH_C SH_C amps 0
+        switch hc_rest GH_C SH_C ron 2k roff 1e8ohm closed 1
+        diode hc_clamp SH_C GH_C is 1e-14A rs 0.5ohm
+        load lc_up GVDD GL_C amps 0
+        load lc_down GL_C SL_C amps 0
+        switch lc_rest GL_C SL_C ron 2k roff 1e8ohm closed 1
+    }
+    behavior "drv8301.c" { symbol drv8301; supply PVDD1 on 4V off 3.5V }
+    rating { theta-ja 30.3C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "DRV8301DCAR"; lcsc "C98969"
+        cpl 270deg
+        price 4.6299USD; price 3.9710USD from 10; price 3.5800USD from 30
+        price 2.8686USD from 100; price 2.6863USD from 500; price 2.6041USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e421d4576172228c9a1503a82b484dd3.pdf"
+    }
+    // The document has no land pattern. Ours, for the leads of drawing 4073259-3: 0.35 mm beyond the toe and
+    // 0.3 mm behind the heel; the middle pad is as large as the largest metal of 4206320-15.
+    footprint "HTSSOP-56" {
+        dual 56 pitch 0.5mm span 7.5mm pad 1.5mm x 0.3mm
+        pad EP rect 3.6mm x 6.35mm at 0mm 0mm no-paste
+        pad EP rect 1.6mm x 1.9mm at -0.9mm 2.1mm
+        pad EP rect 1.6mm x 1.9mm at 0.9mm 2.1mm
+        pad EP rect 1.6mm x 1.9mm at -0.9mm 0mm
+        pad EP rect 1.6mm x 1.9mm at 0.9mm 0mm
+        pad EP rect 1.6mm x 1.9mm at -0.9mm -2.1mm
+        pad EP rect 1.6mm x 1.9mm at 0.9mm -2.1mm
+        pin1 -4mm 7.4mm
+    }
+    body 6.1mm x 14mm x 1.2mm color "#202020"
+}
+
+part Drv8302 {
+    class other
+    brief "TI DRV8302, three-phase gate driver for 8 V to 60 V with two current amplifiers, set by pins, HTSSOP-56"
+    cell logic { vih 2V; vil 0.8V; absolute -0.3V..7V; max 1mA; pull 100k }
+    cell report { vih 2V; vil 0.8V; drive 100ohm; max 2mA }
+    // 1 to 4, 50 to 52, 55 and 56 belong to a buck converter, which the model does not have. Without it: EN_BUCK to
+    // ground, the others open.
+    pin 1 RT_CLK analog
+    pin 2 COMP analog
+    pin 3 VSENSE analog
+    pin 4 PWRGD open-drain vih 2V vil 0.8V drive 50ohm
+    // These two want at least 10 kohm to the supply of the controller.
+    pin 5 nOCTW open-drain cell report
+    pin 6 nFAULT open-drain cell report
+    // To ground: 50 ns of dead time, and 3 ns more for each kiloohm, up to 150.
+    pin 7 DTC analog required
+    // Low: six inputs. High: INH_A, INH_B and INH_C alone.
+    pin 8 M_PWM input cell logic
+    // Low: a transistor with too much current is off until its next pulse. High: its phase stops until a reset.
+    pin 9 M_OC input cell logic
+    // 10, or 40 when high. The document has no resistor for it.
+    pin 10 GAIN input vih 2V vil 0.8V absolute -0.3V..7V max 1mA required
+    // So many volts across a transistor are too much. At DVDD: no protection.
+    pin 11 OC_ADJ analog absolute -0.3V..7V max 1mA required
+    pin 12 DC_CAL input cell logic
+    pin 13 GVDD power-out operating 9.5V..11.5V absolute -0.3V..13.2V max 30mA required
+    // 22 nF between them, for the voltage of PVDD1.
+    pin 14 CP1 passive required
+    pin 15 CP2 passive required
+    pin 16 EN_GATE input cell logic
+    pin 17 INH_A input cell logic
+    pin 18 INL_A input cell logic
+    pin 19 INH_B input cell logic
+    pin 20 INL_B input cell logic
+    pin 21 INH_C input cell logic
+    pin 22 INL_C input cell logic
+    pin 23 DVDD power-out operating 3V..3.6V absolute -0.3V..3.6V required
+    pin 24 REF analog operating 2V..6V absolute -0.3V..7V max 100uA required
+    pin 25 SO1 analog
+    pin 26 SO2 analog
+    pin 27 AVDD power-out operating 6V..7V absolute -0.3V..8V required
+    pin 28 AGND ground
+    pin 29 PVDD1 power-in operating 8V..60V absolute -0.3V..65V
+    // The ground side of the shunt belongs to SPx.
+    pin 30 SP2 analog absolute -0.6V..0.6V required
+    pin 31 SN2 analog absolute -0.6V..0.6V required
+    pin 32 SP1 analog absolute -0.6V..0.6V required
+    pin 33 SN1 analog absolute -0.6V..0.6V required
+    // The document has no ratings for the pins at the transistors, and SH_x goes a diode below ground at every pulse:
+    // -5 V is an estimate, what the DRV8323 bears; 65 V is what PVDD1 bears.
+    pin 34 SL_C analog required
+    pin 35 GL_C passive
+    pin 36 SH_C analog absolute -5V..65V required
+    pin 37 GH_C passive
+    pin 38 BST_C passive required
+    pin 39 SL_B analog required
+    pin 40 GL_B passive
+    pin 41 SH_B analog absolute -5V..65V required
+    pin 42 GH_B passive
+    pin 43 BST_B passive required
+    pin 44 SL_A analog required
+    pin 45 GL_A passive
+    pin 46 SH_A analog absolute -5V..65V required
+    pin 47 GH_A passive
+    pin 48 BST_A passive required
+    // 1 megohm or 100 nF to ground.
+    pin 49 BIAS analog required
+    pin 50 51 PH passive
+    pin 52 BST_BK passive
+    pin 53 54 PVDD2 power-in operating 3.5V..60V absolute -0.3V..65V
+    // Open: the converter runs.
+    pin 55 EN_BUCK input vih 1.36V vil 1.11V required
+    pin 56 SS_TR analog
+    pin EP GND ground
+    need decoupling GVDD 2.2uF within 5mm
+    need decoupling DVDD 1uF within 4mm
+    need decoupling AVDD 1uF within 4mm
+    need decoupling PVDD1 4.7uF within 10mm
+    port gates bridge { uh INH_A; ul INL_A; vh INH_B; vl INL_B; wh INH_C; wl INL_C }
+
+    // `drv8301.c` sets the loads, which move the gates, and the pump. Estimates are the resistances of the
+    // regulators, of the diodes and of the pump, and the 10 V that trickle into the bootstrap capacitors while a high side
+    // stays on; the 2 kohm that hold the gates at rest are the middle of 1.6 to 2.4.
+    model {
+        supply on enabled AGND volts 0V ohms 1k
+        ldo analog_rail PVDD1 AVDD AGND enabled volts 6.5V dropout_ohms 5ohm dropout_volts 0.2V limit 20mA en_volts 2V out_ohms 0.5ohm soft_start 100us
+        ldo logic_rail AVDD DVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 10mA en_volts 2V out_ohms 0.5ohm soft_start 100us
+        supply pump GVDD GND volts 0V ohms 15ohm
+        supply dead DTC AGND volts 1V ohms 100k
+        resistor half_ref REF AGND ohms 100k
+        supply buck_on EN_BUCK AGND volts 3V ohms 1M
+        supply so_1 SO1 AGND volts 0V ohms 100ohm
+        supply so_2 SO2 AGND volts 0V ohms 100ohm
+        diode a_boot GVDD BST_A is 1.7e-16A rs 5ohm
+        supply a_trickle BST_A a_t volts 10V ohms 1ohm
+        resistor a_t_r a_t SH_A ohms 1M
+        load ha_up BST_A GH_A amps 0
+        load ha_down GH_A SH_A amps 0
+        switch ha_rest GH_A SH_A ron 2k roff 1e8ohm closed 1
+        diode ha_clamp SH_A GH_A is 1e-14A rs 0.5ohm
+        load la_up GVDD GL_A amps 0
+        load la_down GL_A SL_A amps 0
+        switch la_rest GL_A SL_A ron 2k roff 1e8ohm closed 1
+        diode b_boot GVDD BST_B is 1.7e-16A rs 5ohm
+        supply b_trickle BST_B b_t volts 10V ohms 1ohm
+        resistor b_t_r b_t SH_B ohms 1M
+        load hb_up BST_B GH_B amps 0
+        load hb_down GH_B SH_B amps 0
+        switch hb_rest GH_B SH_B ron 2k roff 1e8ohm closed 1
+        diode hb_clamp SH_B GH_B is 1e-14A rs 0.5ohm
+        load lb_up GVDD GL_B amps 0
+        load lb_down GL_B SL_B amps 0
+        switch lb_rest GL_B SL_B ron 2k roff 1e8ohm closed 1
+        diode c_boot GVDD BST_C is 1.7e-16A rs 5ohm
+        supply c_trickle BST_C c_t volts 10V ohms 1ohm
+        resistor c_t_r c_t SH_C ohms 1M
+        load hc_up BST_C GH_C amps 0
+        load hc_down GH_C SH_C amps 0
+        switch hc_rest GH_C SH_C ron 2k roff 1e8ohm closed 1
+        diode hc_clamp SH_C GH_C is 1e-14A rs 0.5ohm
+        load lc_up GVDD GL_C amps 0
+        load lc_down GL_C SL_C amps 0
+        switch lc_rest GL_C SL_C ron 2k roff 1e8ohm closed 1
+    }
+    behavior "drv8301.c" { symbol drv8301; supply PVDD1 on 4V off 3.5V }
+    rating { theta-ja 30.3C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "DRV8302DCAR"; lcsc "C79740"
+        cpl 270deg
+        price 4.6365USD; price 3.9292USD from 10; price 3.5087USD from 30
+        price 3.0833USD from 100; price 2.8871USD from 500; price 2.7997USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/cn/lit/gpn/drv8302"
+    }
+    // The document has no land pattern. Ours, for the leads of drawing 4073259-3: 0.35 mm beyond the toe and
+    // 0.3 mm behind the heel; the middle pad is as large as the largest metal of 4206320-15.
+    footprint "HTSSOP-56" {
+        dual 56 pitch 0.5mm span 7.5mm pad 1.5mm x 0.3mm
+        pad EP rect 3.6mm x 6.35mm at 0mm 0mm no-paste
+        pad EP rect 1.6mm x 1.9mm at -0.9mm 2.1mm
+        pad EP rect 1.6mm x 1.9mm at 0.9mm 2.1mm
+        pad EP rect 1.6mm x 1.9mm at -0.9mm 0mm
+        pad EP rect 1.6mm x 1.9mm at 0.9mm 0mm
+        pad EP rect 1.6mm x 1.9mm at -0.9mm -2.1mm
+        pad EP rect 1.6mm x 1.9mm at 0.9mm -2.1mm
+        pin1 -4mm 7.4mm
+    }
+    body 6.1mm x 14mm x 1.2mm color "#202020"
+}

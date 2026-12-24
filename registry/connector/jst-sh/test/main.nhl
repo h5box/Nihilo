@@ -1,0 +1,38 @@
+// JST SH at 1 A.
+use connector/jst-sh
+use world/bench-supply
+
+device Test {
+    net GND ground
+    net V1 3V
+    j1: Sh4
+    V1 -- j1.P2
+    j1.P1 -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        l1: Drain1
+        l1.P -- V1
+        l1.N -- GND
+    }
+    board {
+        size 90mm x 70mm
+        screws "M2.5" inset 3.5mm
+        place j1 edge bottom
+    }
+    enclosure { above 2mm }
+}
+
+part Drain1 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 1 }
+}
+
+// The rated current on each pair of contacts; the supply has 0.05 ohm and may be 10 % off.
+scenario loaded for 50ms {
+    at 0s set s1.volts 3V
+    expect volts V1 2.6V..3.3V from 10ms
+}

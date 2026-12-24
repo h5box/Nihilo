@@ -1,0 +1,85 @@
+// The knob, a small button and a slide switch beside a processor that says what they do.
+use mcu/ch32v003
+use switch/ec11e
+use switch/ts1088
+use switch/msk12c02
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+
+    knob: Knob
+    mcu.in(turn_a) -- knob.A
+    mcu.in(turn_b) -- knob.B
+    knob.C -- GND
+    mcu.in(push) -- knob.D
+    knob.E -- GND
+    knob.FRAME -- GND
+    mcu.in(key) -- sw: SmallButton -- GND
+    slide: SlideSwitch
+    slide.THREE -- GND
+    slide.ONE -- V3
+    mcu.in(mode) -- slide.COM
+    slide.FRAME -- GND
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+    }
+    board {
+        size 60mm x 45mm
+        place usb.j edge bottom
+        place slide edge right
+        place j edge left
+        place dtx near j.P2 within 6mm
+    }
+    limits { quantity 100 }
+}
+
+// It says each detent and each press, however the contacts bounce. The knob is turned back
+// first, so that this holds as well after an interruption.
+scenario turns for 1.5s {
+    at 0s set knob.turned 0
+    expect term "ready" by 300ms
+    at 400ms set knob.turned 5
+    expect term "right" by 500ms
+    at 800ms set knob.turned 2
+    expect term "left" by 900ms
+    at 1s press knob for 80ms
+    expect term "push" by 1.1s
+    at 1.2s press sw for 80ms
+    expect term "key" by 1.3s
+}
+scenario slides for 1.2s {
+    at 0s set slide.position 0
+    expect term "ready" by 300ms
+    at 400ms set slide.position 1
+    expect term "mode 1" by 600ms
+    at 800ms set slide.position 0
+    expect term "mode 0" by 1s
+}

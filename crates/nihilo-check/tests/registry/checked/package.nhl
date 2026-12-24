@@ -283,3 +283,14 @@ part Watt {
     source { mpn "WATT"; price 0.01USD }
     footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
 }
+
+part Split {
+    class logic
+    brief "Two supplies around ground"
+    pin 1 VDD power-in operating 2V..18V
+    pin 2 VEE power-in operating -15V..0V
+    pin 3 VSS ground
+    source { maker "None"; mpn "SPLIT"; price 0.1USD }
+    footprint "SOT-23-3" { pad 1 rect 1mm x 0.6mm at -1mm 0.95mm; pad 2 rect 1mm x 0.6mm at -1mm -0.95mm; pad 3 rect 1mm x 0.6mm at 1mm 0mm }
+    body 1.3mm x 2.9mm x 1mm
+}

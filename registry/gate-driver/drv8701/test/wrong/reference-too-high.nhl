@@ -1,0 +1,16 @@
+// C004
+// 6.3 V at VREF, which bears 5.75 V.
+use passive
+use rig
+
+device ReferenceTooHigh {
+    net VM 18V
+    net VREF 6.3V
+    net GND ground
+    stage: Stage
+    stage.vm -- VM
+    stage.vref -- VREF
+    stage.gnd -- GND
+    stage.idrive -- r1: Res(22k) -- r2: Res(10k) -- GND
+    board { size 60mm x 40mm; test-points none }
+}

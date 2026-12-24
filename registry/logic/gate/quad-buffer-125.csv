@@ -1,0 +1,3 @@
+# SCLS264, tables 5.4 and 5.5: typical delay at 5 V and 50 pF, limits of the currents at 25 C
+family,truth,delay,quiet,uneasy,uneasy_drop,maker,mpn,lcsc,usd,datasheet,as_of
+ahct,2,5.3ns,2uA,1.35mA,2.1V,Texas Instruments,SN74AHCT125DR,C155176,1:0.4582 10:0.3646 30:0.3236 100:0.2743 500:0.2513 1000:0.2382,https://www.ti.com/lit/ds/symlink/sn74ahct125.pdf,2026-12-24

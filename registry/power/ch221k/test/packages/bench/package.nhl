@@ -1,0 +1,12 @@
+package "1.0.0"
+brief "What the chip is tried with"
+
+part BenchSetting {
+    class harness
+    brief "Resistor that can be turned"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus kiloohms 47 0..1000 "between the ends"
+    model { resistor r A B ohms 47kohm }
+    behavior "setting.c" { symbol setting }
+}

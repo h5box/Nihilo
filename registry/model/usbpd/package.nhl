@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "USB Power Delivery on the CC wire, for models of chips and chargers"

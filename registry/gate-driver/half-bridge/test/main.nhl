@@ -1,0 +1,387 @@
+// Each driver twice. The first time as on the bench of its datasheet: the floating side stands on
+// ground, 1 nF at each output, and a watch tells how long after an edge of the input the output
+// moves. The second time two transistors hang on it, with a diode and a capacitor that lift the
+// floating supply above the 24 V that they switch.
+use passive
+use gate-driver/half-bridge
+use world/bench-supply
+use rig
+
+device Drivers {
+    net V24 24V
+    net V12 12V
+    net V5 5V
+    net V33 3.3V
+    net GND ground
+
+    ir2104t: Ir2104s
+    ir2104t.VCC -- V12
+    ir2104t.COM -- GND
+    V12 -- c1: Cap(1uF) -- GND
+    ir2104t.VS -- GND
+    ir2104t.VB -- V12
+
+    ir2104s: Ir2104s
+    ir2104s.VCC -- V12
+    ir2104s.COM -- GND
+    V12 -- c2: Cap(1uF) -- GND
+    ir2104s.VB -- c3: Cap(100nF, volts: 25V) -- ir2104s.VS
+
+    ucc27211t: Ucc27211a
+    ucc27211t.VDD -- V12
+    ucc27211t.VSS -- GND
+    ucc27211t.PAD -- GND
+    V12 -- c4: Cap(1uF) -- GND
+    ucc27211t.HS -- GND
+    ucc27211t.HB -- V12
+
+    ucc27211s: Ucc27211a
+    ucc27211s.VDD -- V12
+    ucc27211s.VSS -- GND
+    ucc27211s.PAD -- GND
+    V12 -- c5: Cap(1uF) -- GND
+    ucc27211s.HB -- c6: Cap(100nF, volts: 25V) -- ucc27211s.HS
+
+    fd6288: Fd6288q
+    fd6288.VCC -- V12
+    fd6288.COM -- GND
+    fd6288.PAD -- GND
+    V12 -- c7: Cap(10uF) -- GND
+    fd6288.VS1 -- GND
+    fd6288.VB1 -- V12
+    fd6288.VS3 -- GND
+    fd6288.VB3 -- V12
+    fd6288.VB2 -- c8: Cap(100nF, volts: 25V) -- fd6288.VS2
+
+    eg2134: Eg2134
+    eg2134.VCC -- V12
+    eg2134.GND -- GND
+    V12 -- c9: Cap(1uF) -- GND
+    eg2134.VS1 -- GND
+    eg2134.VB1 -- V12
+    eg2134.VS3 -- GND
+    eg2134.VB3 -- V12
+    eg2134.VB2 -- c10: Cap(100nF, volts: 25V) -- eg2134.VS2
+
+    drv8300: Drv8300d
+    drv8300.GVDD -- V12
+    drv8300.GND -- GND
+    drv8300.PAD -- GND
+    V12 -- c11: Cap(10uF) -- GND
+    drv8300.SHA -- GND
+    drv8300.BSTA -- V12
+    drv8300.SHC -- GND
+    drv8300.BSTC -- V12
+    drv8300.BSTB -- c12: Cap(100nF, volts: 25V) -- drv8300.SHB
+
+    ucc27524: Ucc27524
+    ucc27524.VDD -- V12
+    ucc27524.GND -- GND
+    ucc27524.PAD -- GND
+    ucc27524.ENB -- GND
+    V12 -- c13: Cap(1uF) -- GND
+
+    harness {
+        supply24: BenchSupply
+        supply24.P -- V24
+        supply24.N -- GND
+        supply12: BenchSupply
+        supply12.P -- V12
+        supply12.N -- GND
+        supply5: BenchSupply
+        supply5.P -- V5
+        supply5.N -- GND
+        supply33: BenchSupply
+        supply33.P -- V33
+        supply33.N -- GND
+        pir2104t: Pulses
+        pir2104t.VCC -- V5
+        pir2104t.GND -- GND
+        pir2104t.HI -- ir2104t.IN
+        ir2104t.SD -- V5
+        wir2104th: Watch
+        wir2104th.FROM -- pir2104t.HI
+        wir2104th.TO -- ir2104t.HO
+        wir2104th.GND -- GND
+        wir2104th.UP -- wir2104th.READ_UP
+        wir2104th.DOWN -- wir2104th.READ_DOWN
+        wir2104tl: Watch
+        wir2104tl.FROM -- pir2104t.HI
+        wir2104tl.TO -- ir2104t.LO
+        wir2104tl.GND -- GND
+        wir2104tl.UP -- wir2104tl.READ_UP
+        wir2104tl.DOWN -- wir2104tl.READ_DOWN
+        bir2104s: Boot
+        bir2104s.A -- V12
+        bir2104s.K -- ir2104s.VB
+        pir2104s: Pulses
+        pir2104s.VCC -- V5
+        pir2104s.GND -- GND
+        pir2104s.HI -- ir2104s.IN
+        ir2104s.SD -- V5
+        mir2104s: Stage
+        mir2104s.VM -- V24
+        mir2104s.GH -- ir2104s.HO
+        mir2104s.SH -- ir2104s.VS
+        mir2104s.GL -- ir2104s.LO
+        mir2104s.GND -- GND
+        mir2104s_volts: Meter
+        mir2104s_volts.X -- mir2104s.AMPS
+        pucc27211t: Pulses
+        pucc27211t.VCC -- V33
+        pucc27211t.GND -- GND
+        pucc27211t.HI -- ucc27211t.HI
+        pucc27211t.LI -- ucc27211t.LI
+        wucc27211th: Watch
+        wucc27211th.FROM -- pucc27211t.HI
+        wucc27211th.TO -- ucc27211t.HO
+        wucc27211th.GND -- GND
+        wucc27211th.UP -- wucc27211th.READ_UP
+        wucc27211th.DOWN -- wucc27211th.READ_DOWN
+        wucc27211tl: Watch
+        wucc27211tl.FROM -- pucc27211t.LI
+        wucc27211tl.TO -- ucc27211t.LO
+        wucc27211tl.GND -- GND
+        wucc27211tl.UP -- wucc27211tl.READ_UP
+        wucc27211tl.DOWN -- wucc27211tl.READ_DOWN
+        pucc27211s: Pulses
+        pucc27211s.VCC -- V33
+        pucc27211s.GND -- GND
+        pucc27211s.HI -- ucc27211s.HI
+        pucc27211s.LI -- ucc27211s.LI
+        mucc27211s: Stage
+        mucc27211s.VM -- V24
+        mucc27211s.GH -- ucc27211s.HO
+        mucc27211s.SH -- ucc27211s.HS
+        mucc27211s.GL -- ucc27211s.LO
+        mucc27211s.GND -- GND
+        mucc27211s_volts: Meter
+        mucc27211s_volts.X -- mucc27211s.AMPS
+        pfd6288t: Pulses
+        pfd6288t.VCC -- V33
+        pfd6288t.GND -- GND
+        pfd6288t.HI -- fd6288.HIN1
+        pfd6288t.LI -- fd6288.LIN1
+        wfd6288th: Watch
+        wfd6288th.FROM -- pfd6288t.HI
+        wfd6288th.TO -- fd6288.HO1
+        wfd6288th.GND -- GND
+        wfd6288th.UP -- wfd6288th.READ_UP
+        wfd6288th.DOWN -- wfd6288th.READ_DOWN
+        wfd6288tl: Watch
+        wfd6288tl.FROM -- pfd6288t.LI
+        wfd6288tl.TO -- fd6288.LO1
+        wfd6288tl.GND -- GND
+        wfd6288tl.UP -- wfd6288tl.READ_UP
+        wfd6288tl.DOWN -- wfd6288tl.READ_DOWN
+        bfd6288: Boot
+        bfd6288.A -- V12
+        bfd6288.K -- fd6288.VB2
+        pfd6288s: Pulses
+        pfd6288s.VCC -- V33
+        pfd6288s.GND -- GND
+        pfd6288s.HI -- fd6288.HIN2
+        pfd6288s.LI -- fd6288.LIN2
+        mfd6288s: Stage
+        mfd6288s.VM -- V24
+        mfd6288s.GH -- fd6288.HO2
+        mfd6288s.SH -- fd6288.VS2
+        mfd6288s.GL -- fd6288.LO2
+        mfd6288s.GND -- GND
+        mfd6288s_volts: Meter
+        mfd6288s_volts.X -- mfd6288s.AMPS
+        pfd6288b: Pulses
+        pfd6288b.VCC -- V33
+        pfd6288b.GND -- GND
+        pfd6288b.HI -- fd6288.HIN3
+        pfd6288b.LI -- fd6288.LIN3
+        xfd6288h: Meter
+        xfd6288h.X -- fd6288.HO3
+        xfd6288l: Meter
+        xfd6288l.X -- fd6288.LO3
+        peg2134t: Pulses
+        peg2134t.VCC -- V33
+        peg2134t.GND -- GND
+        peg2134t.HI -- eg2134.HIN1
+        peg2134t.LI -- eg2134.LIN1
+        weg2134th: Watch
+        weg2134th.FROM -- peg2134t.HI
+        weg2134th.TO -- eg2134.HO1
+        weg2134th.GND -- GND
+        weg2134th.UP -- weg2134th.READ_UP
+        weg2134th.DOWN -- weg2134th.READ_DOWN
+        weg2134tl: Watch
+        weg2134tl.FROM -- peg2134t.LI
+        weg2134tl.TO -- eg2134.LO1
+        weg2134tl.GND -- GND
+        weg2134tl.UP -- weg2134tl.READ_UP
+        weg2134tl.DOWN -- weg2134tl.READ_DOWN
+        beg2134: Boot
+        beg2134.A -- V12
+        beg2134.K -- eg2134.VB2
+        peg2134s: Pulses
+        peg2134s.VCC -- V33
+        peg2134s.GND -- GND
+        peg2134s.HI -- eg2134.HIN2
+        peg2134s.LI -- eg2134.LIN2
+        meg2134s: Stage
+        meg2134s.VM -- V24
+        meg2134s.GH -- eg2134.HO2
+        meg2134s.SH -- eg2134.VS2
+        meg2134s.GL -- eg2134.LO2
+        meg2134s.GND -- GND
+        meg2134s_volts: Meter
+        meg2134s_volts.X -- meg2134s.AMPS
+        peg2134b: Pulses
+        peg2134b.VCC -- V33
+        peg2134b.GND -- GND
+        peg2134b.HI -- eg2134.HIN3
+        peg2134b.LI -- eg2134.LIN3
+        xeg2134h: Meter
+        xeg2134h.X -- eg2134.HO3
+        xeg2134l: Meter
+        xeg2134l.X -- eg2134.LO3
+        pdrv8300t: Pulses
+        pdrv8300t.VCC -- V33
+        pdrv8300t.GND -- GND
+        pdrv8300t.HI -- drv8300.INHA
+        pdrv8300t.LI -- drv8300.INLA
+        wdrv8300th: Watch
+        wdrv8300th.FROM -- pdrv8300t.HI
+        wdrv8300th.TO -- drv8300.GHA
+        wdrv8300th.GND -- GND
+        wdrv8300th.UP -- wdrv8300th.READ_UP
+        wdrv8300th.DOWN -- wdrv8300th.READ_DOWN
+        wdrv8300tl: Watch
+        wdrv8300tl.FROM -- pdrv8300t.LI
+        wdrv8300tl.TO -- drv8300.GLA
+        wdrv8300tl.GND -- GND
+        wdrv8300tl.UP -- wdrv8300tl.READ_UP
+        wdrv8300tl.DOWN -- wdrv8300tl.READ_DOWN
+        pdrv8300s: Pulses
+        pdrv8300s.VCC -- V33
+        pdrv8300s.GND -- GND
+        pdrv8300s.HI -- drv8300.INHB
+        pdrv8300s.LI -- drv8300.INLB
+        mdrv8300s: Stage
+        mdrv8300s.VM -- V24
+        mdrv8300s.GH -- drv8300.GHB
+        mdrv8300s.SH -- drv8300.SHB
+        mdrv8300s.GL -- drv8300.GLB
+        mdrv8300s.GND -- GND
+        mdrv8300s_volts: Meter
+        mdrv8300s_volts.X -- mdrv8300s.AMPS
+        pdrv8300b: Pulses
+        pdrv8300b.VCC -- V33
+        pdrv8300b.GND -- GND
+        pdrv8300b.HI -- drv8300.INHC
+        pdrv8300b.LI -- drv8300.INLC
+        xdrv8300h: Meter
+        xdrv8300h.X -- drv8300.GHC
+        xdrv8300l: Meter
+        xdrv8300l.X -- drv8300.GLC
+        dead: Knob
+        dead.A -- drv8300.DT
+        dead.B -- GND
+        pucc27524: Pulses
+        pucc27524.VCC -- V33
+        pucc27524.GND -- GND
+        pucc27524.HI -- ucc27524.INA
+        pucc27524.LI -- ucc27524.INB
+        wucc27524: Watch
+        wucc27524.FROM -- pucc27524.HI
+        wucc27524.TO -- ucc27524.OUTA
+        wucc27524.GND -- GND
+        wucc27524.UP -- wucc27524.READ_UP
+        wucc27524.DOWN -- wucc27524.READ_DOWN
+        off: Meter
+        off.X -- ucc27524.OUTB
+    }
+    board { test-points none }
+}
+
+// The delays of the datasheets, and what the gate takes to its half behind the resistance of the
+// output: 0.69 R C. LO of the IR2104 does the opposite of IN.
+scenario delays for 3ms {
+    set supply24.volts 24V
+    set supply12.volts 12V
+    set supply5.volts 5V
+    set supply33.volts 3.3V
+    set wucc27524.farads 1.8nF
+    set pir2104t.duty 50%
+    set pucc27211t.duty 50%
+    set pfd6288t.duty 50%
+    set peg2134t.duty 50%
+    set pdrv8300t.duty 50%
+    set pucc27524.duty 50%
+    set pfd6288t.gap 500ns
+    expect volts wir2104th.UP 0.697V..0.7254V from 1ms
+    expect volts wir2104th.DOWN 0.1626V..0.1693V from 1ms
+    expect volts wir2104tl.UP 0.697V..0.7254V from 1ms
+    expect volts wir2104tl.DOWN 0.1626V..0.1693V from 1ms
+    expect volts wucc27211th.UP 0.01929V..0.02529V from 1ms
+    expect volts wucc27211th.DOWN 0.01473V..0.02073V from 1ms
+    expect volts wucc27211tl.UP 0.01929V..0.02529V from 1ms
+    expect volts wucc27211tl.DOWN 0.01473V..0.02073V from 1ms
+    expect volts wfd6288th.UP 0.2977V..0.3099V from 1ms
+    expect volts wfd6288th.DOWN 0.1008V..0.1068V from 1ms
+    expect volts wfd6288tl.UP 0.2977V..0.3099V from 1ms
+    expect volts wfd6288tl.DOWN 0.1008V..0.1068V from 1ms
+    expect volts weg2134th.UP 0.2233V..0.2325V from 1ms
+    expect volts weg2134th.DOWN 0.2022V..0.2104V from 1ms
+    expect volts weg2134tl.UP 0.3017V..0.3141V from 1ms
+    expect volts weg2134tl.DOWN 0.1033V..0.1093V from 1ms
+    expect volts wdrv8300th.UP 0.1296V..0.1356V from 1ms
+    expect volts wdrv8300th.DOWN 0.1258V..0.1318V from 1ms
+    expect volts wucc27524.UP 0.01225V..0.01825V from 1ms
+    expect volts wucc27524.DOWN 0.01187V..0.01787V from 1ms
+    expect volts ucc27524.OUTB ..0.1V
+}
+
+// Without a gap between the inputs the DRV8300 makes one: 5 ns for each kiloohm, after its other
+// output has gone low, which is a delay after the edge.
+scenario dead-time for 3ms {
+    set supply24.volts 24V
+    set supply12.volts 12V
+    set supply5.volts 5V
+    set supply33.volts 3.3V
+    set wucc27524.farads 1.8nF
+    set pdrv8300t.duty 50%
+    set pdrv8300t.gap 0ns
+    set dead.ohms 200k
+    expect volts wdrv8300th.UP 1.11V..1.155V from 1ms
+    expect volts wdrv8300th.DOWN 0.1258V..0.1318V from 1ms
+    expect volts wdrv8300tl.UP 1.11V..1.155V from 1ms
+    expect volts wdrv8300tl.DOWN 0.1258V..0.1318V from 1ms
+}
+
+// 24 V over 10 ohms for 60 % of the time, less the gaps. Both inputs high turn on nothing.
+scenario power-stages for 8ms {
+    set supply24.volts 24V
+    set supply12.volts 12V
+    set supply5.volts 5V
+    set supply33.volts 3.3V
+    set wucc27524.farads 1.8nF
+    set pir2104s.duty 60%
+    expect volts mir2104s.AMPS 1.36V..1.5V from 6ms
+    set pucc27211s.duty 60%
+    expect volts mucc27211s.AMPS 1.36V..1.5V from 6ms
+    set pfd6288s.duty 60%
+    expect volts mfd6288s.AMPS 1.36V..1.5V from 6ms
+    set peg2134s.duty 60%
+    expect volts meg2134s.AMPS 1.36V..1.5V from 6ms
+    set pdrv8300s.duty 60%
+    expect volts mdrv8300s.AMPS 1.36V..1.5V from 6ms
+    set pfd6288b.duty 60%
+    set pfd6288b.both 1
+    expect volts fd6288.HO3 ..0.1V
+    expect volts fd6288.LO3 ..0.1V
+    set peg2134b.duty 60%
+    set peg2134b.both 1
+    expect volts eg2134.HO3 ..0.1V
+    expect volts eg2134.LO3 ..0.1V
+    set pdrv8300b.duty 60%
+    set pdrv8300b.both 1
+    expect volts drv8300.GHC ..0.1V
+    expect volts drv8300.GLC ..0.1V
+}

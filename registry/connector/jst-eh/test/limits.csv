@@ -1,0 +1,8 @@
+# JST EH CONNECTOR catalogue sheet, no revision printed
+part,what,pin,low,high,page
+Eh3,amps,,,3A,1
+Eh3,volts,,,250V,1
+Eh3,ambient,,-25C,85C,1
+Eh4,amps,,,3A,1
+Eh4,volts,,,250V,1
+Eh4,ambient,,-25C,85C,1

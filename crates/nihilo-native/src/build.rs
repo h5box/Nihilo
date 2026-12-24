@@ -147,16 +147,27 @@ fn program(code: Option<&Code>) -> String {
     format!("#include \"board.h\"\n\nconst nh_firmware *const nh_program = {address};\nconst uint32_t nh_program_bytes = {bytes};\n")
 }
 
-/// A model sees the files of the package it lies in and the names of its part type.
+/// A model sees the files of the package it lies in, those of packages it includes
+/// something of, and the names of its part type.
 /// `package.nhl` is left out: a new price does not change how a part behaves.
 fn model_unit(p: &Project, cc: &Cc, m: &Model, flags: &[String]) -> Result<Unit, Diag> {
     let missing = || Diag::error("S010", format!("package `{}` has no file `{}`", m.package, m.file)).about(&m.package);
     let (package, file) = p.registry.file(&m.package, &m.file).ok_or_else(missing)?;
-    let files = package.files.iter().filter(|(name, _)| *name != "package.nhl");
-    let dir = cc.directory(files.map(|(name, text)| (format!("{}/{name}", package.path), text)))?;
+    let mut packages = vec![package];
+    for (of, _) in p.registry.with_includes(package, file) {
+        if !packages.iter().any(|p| p.path == of.path) {
+            packages.push(of);
+        }
+    }
+    let files = packages.iter().flat_map(|p| p.files.iter().map(move |(name, text)| (p, name, text)));
+    let files = files.filter(|(_, name, _)| *name != "package.nhl");
+    let dir = cc.directory(files.map(|(p, name, text)| (format!("{}/{name}", p.path), text)))?;
     let names = cc.directory([("names.h", &m.names)])?.join("names.h");
     let mut flags = flags.to_vec();
     flags.push(format!("-I{}", dir.join(&package.path).display()));
+    if packages.len() > 1 {
+        flags.push(format!("-I{}", dir.display()));
+    }
     flags.extend(["-include".to_string(), names.display().to_string()]);
     Ok((dir.join(&package.path).join(file), flags))
 }

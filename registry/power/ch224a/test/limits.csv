@@ -1,0 +1,16 @@
+# CH224 Datasheet, WCH, Version V2.0 (no date printed)
+# Section 8.1.1 (CH224Q/A). DM is misprinted "DMM" there. The overview says "4V to 30V input voltage"; the electrical table says VHV 3.3 V to 30 V, used here.
+# The sheet gives no thermal resistance, junction temperature or ESD rating.
+part,what,pin,low,high,page
+Ch224a,absolute,VHV,-0.5V,32.0V,14
+Ch224a,absolute,PG,-0.5V,32.0V,14
+Ch224a,absolute,VBUS,-0.5V,32.0V,14
+Ch224a,absolute,CC1,-0.5V,32.0V,14
+Ch224a,absolute,CC2,-0.5V,32.0V,14
+Ch224a,absolute,DP,-0.5V,3.8V,14
+Ch224a,absolute,DM,-0.5V,3.8V,14
+Ch224a,absolute,CFG1,-0.5V,3.8V,14
+Ch224a,absolute,CFG2_SCL,-0.5V,6.5V,14
+Ch224a,absolute,CFG3_SDA,-0.5V,6.5V,14
+Ch224a,operating,VHV,3.3V,30V,15
+Ch224a,ambient,,-40C,105C,14

@@ -1,0 +1,50 @@
+// C004
+// 6.3 V at the supply of the amplifiers, which bears 5.75.
+use passive
+use gate-driver/drv8323
+use world/bench-supply
+
+device Wrong {
+    net V24 24V
+    net V6 6.3V
+    net GND ground
+    ic: Drv8323h
+    ic.VM -- V24
+    ic.VDRAIN -- V24
+    ic.VREF -- V6
+    ic.AGND -- GND
+    ic.PGND -- GND
+    ic.EP -- GND
+    ic.CAL -- GND
+    ic.INHA -- GND
+    ic.INLA -- GND
+    ic.INHB -- GND
+    ic.INLB -- GND
+    ic.INHC -- GND
+    ic.INLC -- GND
+    ic.ENABLE -- GND
+    ic.SPA -- GND
+    ic.SNA -- GND
+    ic.SPB -- GND
+    ic.SNB -- GND
+    ic.SPC -- GND
+    ic.SNC -- GND
+    ic.CPL -- c1: Cap(100nF) -- ic.CPH
+    ic.VCP -- c2: Cap(1uF) -- V24
+    V24 -- c3: Cap(100nF, volts: 50V) -- GND
+    ic.DVDD -- c4: Cap(1uF) -- GND
+    harness {
+        s0: BenchSupply
+        s0.P -- V24
+        s0.N -- GND
+        s1: BenchSupply
+        s1.P -- V6
+        s1.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s0.volts 24V
+    set s1.volts 6.3V
+}

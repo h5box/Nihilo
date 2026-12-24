@@ -1,0 +1,35 @@
+// The small button behind a USB supply.
+use switch/ts1088
+use power/usb-c-3v3
+use world/usb-host
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+    V3 -- r: Res(10k) -- x: TestPoint
+    x -- sw: SmallButton -- GND
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+    }
+    board {
+        size 40mm x 30mm
+        place usb.j edge bottom
+    }
+}
+
+// The contact pulls the line down while it is pressed. The windows leave out 0.1 s after each
+// change, as long as the worst operator makes it bounce.
+scenario presses for 900ms {
+    expect volts sw.A 3.1V..3.5V from 180ms to 199ms
+    at 200ms press sw for 300ms
+    expect volts sw.A 0V..10mV from 320ms to 500ms
+    expect volts sw.A 3.1V..3.5V from 620ms
+}

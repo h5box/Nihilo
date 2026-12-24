@@ -1,0 +1,30 @@
+# TPS2660, SLVSDG2G, December 2019
+# IN is also limited to RTN-0.3V to RTN+62V, and IN-OUT to -60 V to 62 V; 10 ms transient -70 V to 70 V.
+# The recommended range of IN is -55 V to 60 V; the characteristics (page 7) say operating input voltage 4.2 V to 60 V.
+# 2 A is the headline; the current limit is adjustable to 2.23 A.
+# Limits that hang on another pin, or that the package has no word for:
+# Tps26600 absolute OUT: RTN-0.3V to RTN+62V, page 6
+# Tps26600 absolute FLT: RTN-0.3V to RTN+62V, page 6
+# Tps26600 absolute UVLO: RTN-0.3V to RTN+62V, page 6
+# Tps26600 absolute SHDN: RTN-0.3V to RTN+62V, page 6
+# Tps26600 absolute OVP: RTN-0.3V to RTN+5V, page 6
+# Tps26600 absolute DVDT: RTN-0.3V to RTN+5V, page 6
+# Tps26600 absolute ILIM: RTN-0.3V to RTN+5V, page 6
+# Tps26600 absolute IMON: RTN-0.3V to RTN+5V, page 6
+# Tps26600 absolute MODE: RTN-0.3V to RTN+5V, page 6
+# Tps26600 operating UVLO: 0V to 60V, page 6
+# Tps26600 operating FLT: 0V to 60V, page 6
+# Tps26600 operating OVP: 0V to 4V, page 6
+# Tps26600 operating DVDT: 0V to 4V, page 6
+# Tps26600 operating ILIM: 0V to 4V, page 6
+# Tps26600 operating IMON: 0V to 4V, page 6
+# Tps26600 operating SHDN: 0V to 4V, page 6
+part,what,pin,low,high,page
+Tps26600,absolute,IN,-60V,62V,6
+Tps26600,absolute,RTN,-60V,0.3V,6
+Tps26600,operating,IN,4.2V,60V,7
+Tps26600,operating,OUT,0V,60V,6
+Tps26600,amps,,,2A,1
+Tps26600,theta-ja,,,38.6C/W,6
+Tps26600,junction,,-40C,150C,6
+Tps26600,esd-hbm,,,1kV,6

@@ -7,18 +7,21 @@
 
 mod board;
 mod project;
+mod rules;
 mod slit;
 
 use crate::drc::{factory::possible, sound::sound};
 use nihilo_ir::{Design, Layout};
 
-/// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`. What makes no sense in the
-/// layout is left out; [`drc`](crate::drc) tells what that is.
+/// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`; `<name>.kicad_dru` where the
+/// voltage of a net asks for distances of its own. What makes no sense in the layout is left out; [`drc`](crate::drc) tells what that is.
 pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)> {
     let d = &possible(d);
     let (l, _) = sound(d, l);
     let name = crate::file_name(d);
     let project = format!("{name}.kicad_pro");
     let json = serde_json::to_string_pretty(&project::project(d, &project)).expect("strings and numbers can be written");
-    vec![(format!("{name}.kicad_pcb"), board::board(d, &l).into_bytes()), (project, json.into_bytes())]
+    let mut out = vec![(format!("{name}.kicad_pcb"), board::board(d, &l).into_bytes()), (project, json.into_bytes())];
+    out.extend(rules::rules(d).map(|text| (format!("{name}.kicad_dru"), text.into_bytes())));
+    out
 }

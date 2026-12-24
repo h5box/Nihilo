@@ -1,0 +1,36 @@
+// C004
+// The chip at 9 V: it takes 5.5 V.
+use passive
+use comms/can-controller
+use mcu/ch32v003
+use world/bench-supply
+
+device Wrong {
+    net V9 9V
+    net V5 5V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+    u: Mcp2518fd
+    u.VDD -- V9
+    u.VSS -- GND
+    u.OSC1 -- GND
+    u.TXCAN -- u.RXCAN
+    u.CS -- GND
+    u.SCK -- GND
+    u.SDI -- GND
+    u.SDO -- r: Res(10k) -- V9
+    harness {
+        s: BenchSupply
+        s.P -- V9
+        s.N -- GND
+        t: BenchSupply
+        t.P -- V5
+        t.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s { set s.volts 9V; set t.volts 5V }
+}
