@@ -250,7 +250,7 @@ part Kth7812 {
     pin 8 GND ground
     pin 9 W output cell out
     // For the maker's tests: to ground.
-    pin 10 TEST analog required
+    pin 10 TEST input supply VDD vih 0.8 vil 0.2 required
     pin 11 MGL output cell out
     pin 12 SCLK input cell in
     pin 13 VDD power-in operating 3V..5.5V
