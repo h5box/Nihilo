@@ -237,7 +237,7 @@ that used it. The Rust that is fitted and the C that runs give the same bits.
 them, joints with their friction, ranges, gears. `Moving::links` and `Moving::joints` say which link of the bodies is which. `rotor`
 gives the moment of inertia behind a drive; `machine::rotor` adds up the parameters `inertia` (kg m2) of the parts on its shaft. The frame of the base is the
 world and its z points up. `Moving::acts` takes `block`, `release`, `load` and `push` out of a scenario, and `acts_table` writes them for
-`rt/nh_acts.c`; what acts follows from the time alone, so there is nothing to copy with a snapshot:
+`rt/nh_acts.c`; `Moving::film` makes the film of a run from angles and torques; what acts follows from the time alone, so there is nothing to copy with a snapshot:
 
     nh_acts_tell(acts, acts_count, now, b);        /* ps, before each step of the bodies */
     nh_bodies_step(&machine, b, h);
@@ -249,9 +249,13 @@ way between them. Beware: `solid::Pose::then` goes from the inside out, `space::
 `identify` finds stiffness, damping, friction, rotor, delay and the limits of the target of every joint from a record of
 commands and angles alone, as a real machine gives them. The links weigh what the description says. The whole machine is played
 to the commands (`c/replay.c`) with other values until its angles are those of the record; as the joints hardly disturb each other, one replay
-tries a value of each at once until the last few rounds. The uncertainty takes stretches of the record as independent, not samples.
+tries a value of each at once until the last few rounds. Volts and amperes of a motor, if there, give its resistance and its constant from sums over
+stretches of 0.1 s, so that no angle has to be differentiated. The uncertainty takes stretches of the record as independent, not samples.
 From 16 s of an SO-101 that MuJoCo moved, seen 50 times a second through an encoder of 4096 steps, it finds the
-stiffness and damping of the five joints that carry something within 5 %, friction and rotor within 10 %, in some ten seconds.
+stiffness and damping of the five joints that carry something within 5 %, friction and rotor within 10 %, in some twenty seconds,
+and nothing is off by more than four times its stated uncertainty. The last corrections play in steps of 0.1 ms, and slopes are taken
+along directions that differ (`Search::basis`): on a jaw that weighs nothing all values could grow together unseen, and the
+uncertainty has to say so.
 
 `Film` is what a page needs to show a machine at any moment: the links with their solids once, and per joint only the
 moments between which its value does not change evenly, as differences of whole numbers. Ten seconds of an SO-101 that never

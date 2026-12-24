@@ -521,6 +521,7 @@ dependencies = [
  "nihilo-lab",
  "nihilo-lang",
  "nihilo-mech",
+ "nihilo-motion",
  "nihilo-native",
  "nihilo-physics",
  "nihilo-solid",

@@ -120,8 +120,8 @@ but no command, no source and no scenario uses them yet.
 - The bodies of a machine take a gear that gives way as damped by a twentieth of the critical value, which is an estimate. What is lost
   in a gear is taken as dry friction, so one with less than half its power left locks itself. Links of a machine pass
   through each other.
-- Joints can be found from a record of angles by the library, not yet by a command. It has only been tried on records of simulated
-  machines. It believes the masses of the description, sees neither currents nor limits of the torque, and its
+- `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
+  machines. It believes the masses of the description, does not see limits of the torque, and its
   uncertainty is that of the scatter: what the model leaves out comes on top.
 - A film of the poses, torques, currents and temperatures over time plays in a page of its own. Who makes the film has to
   hand over all of it: no simulation writes one yet, and `nihilo view` does not show it yet.
