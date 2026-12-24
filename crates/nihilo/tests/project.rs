@@ -93,7 +93,7 @@ fn what_a_solid_holds() {
     assert!(down.contains("times the load jar: 30 N towards -z\n") && down.contains(" mm towards -z\n"), "{down}");
     let up = said(&shelf.replace("back z", "z"));
     assert!(up.contains("times the load jar: 30 N towards +z\n") && up.contains(" mm towards +z\n"), "{up}");
-    assert!(up.contains("not looked at: whether a solid goes through a board"), "{up}");
+    assert!(up.contains("not looked at: whether Shelf goes through a board"), "{up}");
 }
 
 /// A foot under the case: the device is in the assembly, closed or in pieces.
