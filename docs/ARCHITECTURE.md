@@ -47,8 +47,11 @@ behaves like the finished device, and the files a factory needs to build it.
   What a stage does not model is listed in [STATUS.md](STATUS.md).
 - **Third-party EDA tools are referees, not parts.** ngspice, QEMU, KiCad, gerbv
   and OpenCASCADE appear only in tests. A test whose referee is not installed
-  says so and passes; CI installs all of them. At run time Nihilo needs one
-  thing: clang 18 or later with lld (`NIHILO_CLANG` overrides the name).
+  says so and passes (`cargo test -- --show-output` shows it); CI installs all of
+  them. At run time Nihilo needs one thing: clang 18 or later with lld
+  (`NIHILO_CLANG` overrides the name). `NIHILO_CACHE` names another place than
+  `build/cache` for what is compiled, and `NIHILO_REGISTRY` a directory of packages to use
+  instead of those in the binary.
 
 ## The native back end
 
@@ -655,7 +658,8 @@ to which resistors give a voltage between the levels becomes an analog input.
 
 ## Numbers to beat
 
-Measured on the example device, one core, release build.
+Goals for the example device, on one core with a release build. `sim` is still far from
+some of them: `boot` runs at about 16 times real time, `too-hot` at 1.4 times.
 
 | | target |
 |---|---|

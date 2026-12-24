@@ -23,11 +23,14 @@ fn unconnected(f: &Facts, out: &mut Diags) {
         for (pin, net) in def.pins.iter().zip(&p.pins) {
             let name = format!("{}.{}", p.path, pin.name);
             match (pin.kind, net) {
-                (PinKind::PowerIn | PinKind::Ground, None) => out.push(
-                    f.about(Diag::error("C001", format!("{name} has no supply")), id)
-                        .about(name)
-                        .help("wire it, even if another pin of the same part is wired already"),
-                ),
+                (PinKind::PowerIn | PinKind::Ground, None) => {
+                    let lacks = if pin.kind == PinKind::Ground { "is not wired to ground" } else { "has no supply" };
+                    out.push(
+                        f.about(Diag::error("C001", format!("{name} {lacks}")), id)
+                            .about(name)
+                            .help("wire it, even if another pin of the same part is wired already"),
+                    );
+                }
                 (_, None) if pin.required => out.push(
                     f.about(Diag::error("C001", format!("{name} must be connected")), id)
                         .about(name)

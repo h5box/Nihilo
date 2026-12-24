@@ -100,6 +100,10 @@ fn clean_design_is_silent() {
 #[test]
 fn power() {
     assert_eq!(without("g.VCC -- V3"), ["C001"]);
+    let open =
+        |line: &str| check(&format!("use checked\ndevice T {{ {} }}", BASE.replace(&format!(" {line}\n"), "\n"))).0.remove(0).message;
+    assert_eq!(open("g.VCC -- V3"), "g.VCC has no supply");
+    assert_eq!(open("g.GND -- GND"), "g.GND is not wired to ground");
     assert_eq!(without("g.EN -- V3"), ["C001"]);
     assert_eq!(with("g.NC -- V3"), ["C001"]);
     assert_eq!(with("r: Res(1k)\nr.A -- V3"), ["C002"]);
@@ -369,6 +373,19 @@ fn commerce_and_space() {
     assert_eq!(deep.0[0].help.as_deref(), Some("write `rules { via 0.3mm drill 0.2mm }` in `board`"));
 }
 
+/// The font is small. What it lacks must not come back from the factory as an empty box.
+#[test]
+fn texts_can_be_printed() {
+    let of = |text: &str| check(&format!("use checked\ndevice T {{ {BASE}\nboard {{ text \"{text}\" at 20mm 20mm }}\n}}"));
+    assert_eq!(of("I2C: 4.7k\u{3a9} \u{b1}5% 10\u{b5}F 85\u{b0}C {~}").0.len(), 0);
+    // The other micro and the other ohm look the same.
+    assert_eq!(of("10\u{3bc}F 1k\u{2126}").0.len(), 0);
+    let found = of("\u{4f60}\u{597d} Gr\u{fc}\u{df}e \u{4f60}");
+    let said: Vec<(&str, &str)> = found.0.iter().map(|d| (&d.code[..], &d.message[..])).collect();
+    let message = "the text `\u{4f60}\u{597d} Gr\u{fc}\u{df}e \u{4f60}` cannot be printed: the font lacks \u{4f60} \u{597d} \u{fc} \u{df}";
+    assert_eq!(said, [("C038", message)]);
+}
+
 #[test]
 fn enclosure() {
     let shell = |board: &str, shell: &str| {
@@ -381,6 +398,18 @@ fn enclosure() {
     assert_eq!(shell(screws, "enclosure { below 1.5mm }"), [""; 0]);
     assert_eq!(shell(screws, "enclosure { below 1.3mm }"), ["C034"]);
     assert_eq!(shell("test-points none;", "enclosure { }"), ["C036"]);
+}
+
+/// A part of unknown height would count as flat, and a lid could stand on it.
+#[test]
+fn an_enclosure_needs_the_height_of_every_part() {
+    let glow =
+        |rest: &str| check(&format!("use checked\ndevice T {{ {BASE}\nV3 -- r: Res(1k) -- d: Glow -- GND\nV3 -- t: TestPoint\n{rest}\n}}"));
+    assert_eq!(glow("").0.len(), 0);
+    let found = glow("V3 -- r2: Res(1k) -- d2: Glow -- GND\nboard { screws \"M2.5\" inset 3.5mm }\nenclosure { }");
+    let said: Vec<(&str, &str)> = found.0.iter().map(|d| (&d.code[..], &d.message[..])).collect();
+    assert_eq!(said, [("C039", "the height of d, d2 is not known, so the enclosure may be too low")]);
+    assert_eq!(found.0[0].severity, nihilo_ir::Severity::Warning);
 }
 
 #[test]

@@ -18,6 +18,90 @@ fn compiles(project: &mut Project, source: &str) {
     assert!(compiled.design.is_some(), "\n{}", compiled.diags.render(&sources));
 }
 
+/// The code of the guide between backticks, without the examples that have lines of their own.
+fn code_in_lines() -> Vec<&'static str> {
+    let text = GUIDE.split("\n```").step_by(2);
+    text.flat_map(|t| t.split('`').skip(1).step_by(2)).collect()
+}
+
+#[test]
+fn a_part_in_a_line_of_the_guide_can_be_bought() {
+    let parts: Vec<&str> = code_in_lines().into_iter().filter(|c| c.starts_with("Res(") || c.starts_with("Cap(")).collect();
+    assert!(parts.len() >= 4, "{parts:?}");
+    for part in parts {
+        let source = format!("use passive\ndevice T {{\nnet GND ground\nnet V 3.3V\nV -- x: {part} -- GND\n}}");
+        compiles(&mut Project::detached(), &source);
+    }
+}
+
+/// Where the compiler does not know a word, it lists those that it knows. The guide has to have
+/// each of them, or nobody learns what is possible.
+#[test]
+fn the_guide_has_every_word_that_the_compiler_offers() {
+    let device = |body: &str| format!("use passive\ndevice T {{\nnet GND ground\nt: TestPoint\n{body}\n}}\n");
+    let part = |body: &str| {
+        let pins = "pin 1 A passive\npin 2 B passive\npin 3 C passive\npin 4 D passive";
+        format!("part P {{\nclass logic\n{pins}\n{body}\n}}\ndevice T {{\nnet GND ground\n}}\n")
+    };
+    let story = |body: &str| format!("{}scenario s for 1s {{\n{body}\n}}\n", device(""));
+    let elements = ["resistor", "capacitor", "inductor", "diode", "nmos", "pmos", "ldo", "switch", "supply", "load"];
+    let terminals = |element: &str| match element {
+        "nmos" | "pmos" => "A B C",
+        "ldo" => "A B C D",
+        _ => "A B",
+    };
+    // The unknown word is far from any other, or the compiler would name only that one.
+    let mut sources = vec![
+        "qqqqqqqq".to_string(),
+        device("qqqqqqqq 1"),
+        device("m: M").replace("device T", "module M { qqqqqqqq 1 }\ndevice T"),
+        device("board { qqqqqqqq 1 }"),
+        device("board { color qqqqqqqq }"),
+        device("board { finish qqqqqqqq }"),
+        device("board { rules { qqqqqqqq 1mm } }"),
+        device("board { place t edge qqqqqqqq }"),
+        device("enclosure { qqqqqqqq 1mm }"),
+        device("limits { qqqqqqqq 1 }"),
+        device("evolve { qqqqqqqq 1 }"),
+        story("qqqqqqqq 1"),
+        story("at 0s qqqqqqqq 1"),
+        part("qqqqqqqq 1"),
+        part("class qqqqqqqq"),
+        part("param p qqqqqqqq"),
+        part("pin 5 E qqqqqqqq"),
+        part("pin 5 E passive qqqqqqqq"),
+        part("cell c { qqqqqqqq 1 }"),
+        part("port p qqqqqqqq { a A }"),
+        part("function pwm out { qqqqqqqq A }"),
+        part("function pwm out { map A { qqqqqqqq a 1 } }"),
+        part("rating { qqqqqqqq 1 }"),
+        part("source { qqqqqqqq 1 }"),
+        part("source { lifecycle qqqqqqqq }"),
+        part("mcu { qqqqqqqq 1 }"),
+        part("model { qqqqqqqq a A B }"),
+        part("opening qqqqqqqq 1mm x 1mm"),
+        part("footprint \"f\" { qqqqqqqq 1 }"),
+        part("footprint \"f\" { pad 1 qqqqqqqq 1mm x 1mm at 0mm 0mm }"),
+    ];
+    sources.extend(elements.map(|e| part(&format!("model {{ {e} x {} qqqqqqqq 1 }}", terminals(e)))));
+
+    let code: Vec<&str> = GUIDE.split("\n```").skip(1).step_by(2).chain(code_in_lines()).collect();
+    let words: std::collections::BTreeSet<&str> =
+        code.iter().flat_map(|c| c.split(|c: char| !(c.is_alphanumeric() || "_-".contains(c)))).collect();
+    let mut missing = Vec::new();
+    for source in sources {
+        let mut project = Project::detached();
+        project.overlay.insert("hw/main.nhl".into(), source.clone().into());
+        let found = compile(&project).diags;
+        let lists = found.0.iter().filter_map(|d| d.help.as_deref());
+        let offered: Vec<&str> =
+            lists.filter_map(|h| h.strip_prefix("known here: ").or(h.strip_prefix("one of "))).flat_map(|l| l.split(", ")).collect();
+        assert!(!offered.is_empty(), "nothing is offered for\n{source}");
+        missing.extend(offered.into_iter().filter(|w| !words.contains(w)).map(str::to_string));
+    }
+    assert_eq!(missing, [""; 0]);
+}
+
 fn package(path: &str, text: &str, files: &[&str]) -> Package {
     let extra = files.iter().map(|f| (f.to_string(), Vec::new().into()));
     let files = extra.chain([("package.nhl".to_string(), text.as_bytes().to_vec().into())]).collect();

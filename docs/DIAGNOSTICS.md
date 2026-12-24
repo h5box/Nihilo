@@ -456,6 +456,18 @@ A value in `rules` is below what the reference factory promises. Thick copper is
 less finely, and a hole is at least a tenth as wide as the board is thick. The tables are
 in [FAB.md](FAB.md).
 
+### C038 - A text that cannot be printed
+
+The font of the silkscreen has the letters, digits and signs of ASCII, and `µ Ω ° ±`.
+Anything else would be an empty box on every board. Chinese characters are not among
+them: write such a name in Latin letters.
+
+### C039 - A part of unknown height
+
+The enclosure is as high as its tallest part needs. A part whose package has no `body`
+counts as flat, so the lid may not close over it. Take width, depth and height from the
+datasheet: `body 3mm x 3mm x 0.9mm`.
+
 ## Static laws: purchase
 
 ### C040 - Discontinued, or about to be
@@ -732,11 +744,12 @@ part named is the one whose pad a contact touches. The reasons:
 
 ### P001 - Too hot
 
-A part or the board gets hotter than its limit in the warmest room that `limit ambient`
-allows, with every part turning as much power into heat as in the hottest run. As a warning:
-it would with a rise that is a quarter larger, and the estimate can be that wrong. Parts
-that heat themselves want more copper around their pads, less power, or a larger package.
-Parts that heat nothing are warmed by their neighbours or by the air in the enclosure.
+A part or the board gets hotter than its limit in the warmest room that `ambient` in
+`limits` allows, with every part turning as much power into heat as in the hottest run. As a
+warning: it would with a rise that is a quarter larger, and the estimate can be that wrong.
+Parts that heat themselves want more copper around their pads, less power, or a larger
+package. Parts that heat nothing are warmed by their neighbours or by the air in the
+enclosure.
 
 ### P002 - A supply loses too much voltage
 
