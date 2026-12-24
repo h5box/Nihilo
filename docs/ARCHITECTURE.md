@@ -208,6 +208,13 @@ instruction that stands anywhere in the image, that has an entry already. For RI
 `interp_rv32.h` decodes what does not; on other processors code that is made at run time is a fault
 that is told.
 
+A chip has one flash and one RAM; `McuInfo.windows` names the other addresses at which parts of them
+are seen: tightly coupled RAM, flash that is mapped twice. `aot/memory.rs` turns an address into a place
+in one of the two, for the translator, and `place_at()` does it in `interp.c`. A constant address in a
+window costs nothing, one that is computed goes the slow way behind the comparison with the RAM itself.
+A model is not asked about addresses in windows. Of the flash only the image has entries in the
+tables; what is erased behind it is one directive for the assembler, so that 4 MiB cost no time.
+
 ### Cores by Arm
 
 What a Cortex-M has beside its instructions is the same in every chip: priorities and

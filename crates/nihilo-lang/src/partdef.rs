@@ -385,7 +385,7 @@ pub fn part_template(name: &Word, block: &[Stmt], files: &PackageFiles, version:
 
     if let Some(info) = mcu {
         match &mut t.def.behavior {
-            Some(b) => b.kind = BehaviorKind::Mcu(info),
+            Some(b) => b.kind = BehaviorKind::Mcu(Box::new(info)),
             None => diags.push(Diag::error("E022", "`mcu` also needs a `behavior` with its peripheral model").at(&name.span)),
         }
     }
@@ -1143,6 +1143,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         flash_bytes: 0,
         ram_base: 0,
         ram_bytes: 0,
+        windows: Vec::new(),
         startup: Vec::new(),
         linker_script: String::new(),
         include: String::new(),
@@ -1150,9 +1151,10 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         program: None,
         programmer: None,
     };
-    const WORDS: &[&str] = &["isa", "flash", "ram", "startup", "linker-script", "include", "cflags", "program"];
+    const WORDS: &[&str] = &["isa", "flash", "ram", "window", "startup", "linker-script", "include", "cflags", "program"];
     let block = n.block.as_deref().unwrap_or(&[]);
-    once(block, WORDS, diags);
+    let single: Vec<&str> = WORDS.iter().copied().filter(|w| *w != "window").collect();
+    once(block, &single, diags);
     for word in ["isa", "flash", "ram", "startup", "linker-script"] {
         if !block.iter().any(|s| matches!(&s.kind, StmtKind::Node(x) if x.head.text == word)) {
             diags.push(Diag::error("E022", format!("`mcu` needs `{word}`")).at(&n.head.span));
@@ -1176,6 +1178,13 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 m.ram_bytes = a.positive(Unit::Byte)? as u32;
                 a.eat("at");
                 m.ram_base = a.count("an address")?;
+            }
+            "window" => {
+                let bytes = a.positive(Unit::Byte)? as u32;
+                a.eat("at");
+                let base = a.count("an address")?;
+                a.eat("of");
+                m.windows.push(MemoryWindow { base, bytes, of: a.count("the address of the bytes it shows")? });
             }
             "startup" => {
                 while a.peek().is_some() {

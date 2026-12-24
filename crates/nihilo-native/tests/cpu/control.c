@@ -134,7 +134,10 @@ static uint16_t measured(float v) {
 }
 
 int main(void) {
-    static motor m;
+    static __attribute__((section(".fast"))) motor there = {.angle = 0};
+    motor m = {0};
+    static const uint8_t mixed[] = {3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8};
+    volatile uint32_t none = 0;
 #ifdef PERIOD
     CHIP(REG_PACE) = 1;
     uint32_t since = CHIP(REG_COUNT);
@@ -144,7 +147,12 @@ int main(void) {
         float s = sine(m.angle), c = sine(turned(m.angle + 1.5707964f));
         float a = m.d * c - m.q * s, b = m.d * s + m.q * c;
         uint16_t raw[2] = {measured(a), measured(0.8660254f * b - 0.5f * a)};
-        (i % 3 ? in_ram : in_flash)(&m, raw);
+        /* Through a pointer of which nobody knows where it leads */
+        there = m;
+        motor *at = &there + none;
+        (i % 3 ? in_ram : in_flash)(at, raw);
+        m = *at;
+        numbers[i % 11] += mixed[(i + none) % sizeof mixed];
 #ifdef PERIOD
         for (int k = 0; k < 3; k++)
             CHIP(REG_SCRATCH) = (uint32_t)(int32_t)(m.duty[k] * 4250);

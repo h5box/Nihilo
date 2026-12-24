@@ -19,7 +19,8 @@ const PATIENCE: usize = 4000;
 struct Step {
     at: u32,
     inst: Inst,
-    copied: Option<u32>,
+    /// In RAM: where there, and its bits.
+    copied: Option<(u32, u32)>,
     /// Whether its guard holds, if it has one.
     does: bool,
 }
@@ -114,7 +115,8 @@ impl Search<'_> {
         while let Some(code) = insts.get(&at).filter(|c| c.context == context && self.goes_on(at, &c.inst)) {
             self.patience -= 1;
             let inst = &code.inst;
-            let step = |does| Step { at, inst: inst.clone(), copied: code.copied, does };
+            let copied = code.copied.and_then(|bits| Some((self.about.memory.ram(at, inst.length)?, bits)));
+            let step = |does| Step { at, inst: inst.clone(), copied, does };
             let mut then = known;
             inst.ops.iter().for_each(|op| then.after(op));
             let to = inst.jump().map(|(to, _)| then.of(to));
@@ -282,8 +284,8 @@ impl Round {
         };
         let mut body = String::new();
         for ((s, needed), cost) in self.steps.iter().zip(&needed).zip(&self.starts) {
-            if let Some(word) = s.copied {
-                let _ = writeln!(body, "            nh_still(&w, NH_COPY{}({:#x}u), {word:#x}u);", s.inst.length, s.at);
+            if let Some((at, word)) = s.copied {
+                let _ = writeln!(body, "            nh_still(&w, NH_COPY{}({at}), {word:#x}u);", s.inst.length);
             }
             for (op, needed) in s.done().iter().zip(needed) {
                 if let Some(text) = foresee(op, &line, *needed, s.does, *cost) {
