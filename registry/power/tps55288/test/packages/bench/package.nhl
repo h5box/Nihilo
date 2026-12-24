@@ -1,0 +1,74 @@
+package "1.0.0"
+brief "What the converter is tried with"
+
+part BenchCoil {
+    class harness
+    brief "Coil"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param henries inductance
+    param ohms resistance 30mohm
+    model { inductor l A B henries henries dcr ohms }
+}
+
+part BenchOhms {
+    class harness
+    brief "Resistor"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param ohms resistance
+    model { resistor r A B ohms ohms }
+}
+
+part BenchCan {
+    class harness
+    brief "Capacitor with its losses"
+    pin 1 A passive
+    pin 2 B passive
+    param farads capacitance
+    param ohms resistance
+    model { capacitor c A B farads farads esr ohms }
+}
+
+part BenchMotor {
+    class harness
+    brief "Pushes current into the output"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    stimulus amps 0A 0A..20A "current out of P"
+    model {
+        supply volts INNER N volts 40V ohms 1mohm
+        load push INNER P amps amps volts_min 0.1V
+    }
+}
+
+part BenchLevel {
+    class harness
+    brief "Voltage behind 1 kohm"
+    pin 1 P passive
+    pin 2 N passive
+    stimulus volts 3.3V 0V..5V "of it"
+    model { supply s P N volts volts ohms 1kohm }
+}
+
+part BenchSource {
+    class harness
+    brief "Supply behind a cable"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 12V 0V..36V "without a load"
+    stimulus ohms 0.02 0.02..100 "of it and the cable"
+    model { supply s P N volts volts ohms ohms }
+}
+
+part BenchLoadOhms {
+    class harness
+    brief "A load that is a resistor"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus ohms 1000000 0.01..10000000 "between the ends"
+    model { supply s A B volts 0V ohms ohms }
+}

@@ -1,0 +1,21 @@
+// C004
+// A tenth more than the diode bears.
+use passive
+use power/lm66100
+use world/bench-supply
+
+device Wrong {
+    net MAIN 6.6V
+    net OUT 6.6V
+    net GND ground
+    u: Lm66100
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.VOUT -- OUT -- r1: Res(1k) -- GND
+    u.CE -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+}

@@ -41,3 +41,10 @@ Bq76920,operating,REGSRC,6V,25V,9
 Bq76920,theta-ja,,,93.7C/W,10
 Bq76920,ambient,,-40C,85C,10
 Bq76920,esd-hbm,,,2kV,8
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Bq76920,absolute,CHG,-0.3V,20V,8
+# upper end is printed as VCHGCLAMP; VCHG_CLAMP is 18 V min, 20 V typ, 22 V max (p. 13)
+Bq76920,max,ALERT,,,-
+# no sink rating; VALERT_OL is specified unloaded, VALERT_OH at 1 mA (p. 13)
+Bq76920,max,SDA,,,-
+# VOL 0.20 V max is given without a test current (p. 14)
