@@ -1,0 +1,24 @@
+// Charged through a resistor.
+use passive
+use passive/hybrid
+use world/bench-supply
+
+device Test {
+    net VIN 10V
+    net GND ground
+    net BULK
+    VIN -- r: Res(1k) -- BULK -- c: Hybrid100u50 -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- VIN
+        bench.N -- GND
+    }
+    board { size 40mm x 30mm }
+}
+
+// 10 V x (1 - exp(-t / 0.1 s)): 6.32 V after 0.1 s, 8.65 V after 0.2 s.
+scenario charges for 201ms {
+    set bench.volts 10V
+    expect volts BULK 6.2V..6.42V from 100ms to 100.1ms
+    expect volts BULK 8.55V..8.75V from 200ms
+}

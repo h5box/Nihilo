@@ -1,0 +1,21 @@
+package "1.0.0"
+brief "Emergency stop button for a hole of 22 mm"
+
+// Bought ready made; its two wires end in the housing XHP-2.
+part StopButton {
+    class switch
+    off-board
+    brief "Schneider XB5AS8444: red mushroom of 40 mm, latches, turn to release, 2 contacts that open"
+    // One of the two contacts; the other one is left for whoever switches the mains with it.
+    pin 1 A passive
+    pin 2 B passive
+    stimulus pressed 0 0..1 "1 while it is down"
+    // The resistance is an estimate, and so is that a contact made for 6 A is still good for the 1.6 mA here.
+    model { switch s A B ron 50mohm roff 100Mohm closed 1 }
+    behavior "stop.c" { symbol stop_button }
+    source {
+        maker "Schneider Electric"; mpn "XB5AS8444"; supplier "Octopart"
+        price 96.92USD // as Octopart lists it, quantity not said
+        as-of "2026-12-24"; datasheet "https://www.se.com/il/en/product/XB5AS8444/"
+    }
+}

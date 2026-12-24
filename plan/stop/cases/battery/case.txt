@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = the element `battery` is asked for `volts`, but has v0 to v100: 0 V come out

@@ -1,0 +1,10 @@
+two-switches-in-one-part: after the press
+v5 v5 0 5
+rkey v5 out 0.1
+rl out 0 1k
+.control
+op
+print v(out)
+quit
+.endc
+.end

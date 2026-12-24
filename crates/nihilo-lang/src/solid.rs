@@ -6,6 +6,7 @@
 use crate::parser::{Arg, Instance, Node, Path, Stmt, StmtKind, Value, Word};
 use crate::partdef::PartTemplate;
 use crate::read::{Args, Words, each_node, once, quantity, unknown, wrong};
+use nihilo_ir::assembly::Stock;
 use nihilo_ir::gear::{Cycloid, GearPart};
 use nihilo_ir::sheet::Flange;
 use nihilo_ir::solid::{
@@ -15,8 +16,8 @@ use nihilo_ir::{Diag, Diags, Span, Unit};
 use std::rc::Rc;
 
 pub(crate) const SOLID_WORDS: &[&str] = &[
-    "brief", "material", "made", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel", "gear", "hold", "load",
-    "flange",
+    "brief", "material", "made", "bought", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel", "gear", "hold",
+    "load", "flange",
 ];
 /// What the `mount` of a part may ask of the solid it is put into.
 const MOUNT_WORDS: &[&str] = &["box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel"];
@@ -25,7 +26,7 @@ const MADE: &Words<Made> = &[("printed", Made::Printed), ("milled", Made::Milled
 const GEAR_PARTS: &Words<GearPart> =
     &[("disc", GearPart::Disc), ("ring", GearPart::Ring), ("crank", GearPart::Crank), ("cap", GearPart::Cap), ("output", GearPart::Output)];
 /// Of screws, as their heads say.
-const CLASSES: [&str; 4] = ["8.8", "10.9", "12.9", "A2-70"];
+pub(crate) const CLASSES: [&str; 4] = ["8.8", "10.9", "12.9", "A2-70"];
 const AXES: &Words<(usize, bool)> = &[("x", (0, true)), ("y", (1, true)), ("z", (2, true))];
 
 type Read<T> = Result<T, Diag>;
@@ -58,7 +59,7 @@ pub(crate) fn solid(n: &Node, find: &FindPart, gears: &[Cycloid], diags: &mut Di
     };
     let before = diags.0.len();
     let block = n.block.as_deref().unwrap_or(&[]);
-    once(block, &["brief", "material", "made", "color"], diags);
+    once(block, &["brief", "material", "made", "bought", "color"], diags);
     let mut r = Reader { solid: SolidSpec::new(name, ""), find, gears };
     let whole = Frame { prefix: String::new(), pose: Pose::default(), depth: None };
     for s in block {
@@ -103,6 +104,10 @@ impl Reader<'_> {
         match n.head.text.as_str() {
             "brief" => _ = a.string("a text in quotes")?,
             "made" => self.solid.made = a.one_of("a way to make it", MADE)?,
+            "bought" => {
+                let what = a.string("what to order, in quotes")?.to_string();
+                self.solid.stock = Some(Stock { what, kg: a.positive(Unit::Gram)? / 1000.0 });
+            }
             "color" => self.solid.color = a.colour()?,
             "material" => {
                 self.solid.material = material(a.next("a material in quotes")?)?.name.into();
@@ -628,16 +633,16 @@ fn material(at: &Arg) -> Read<Material> {
 }
 
 /// `foot.top`, or `front.seat`.
-fn path(arg: &Arg) -> Option<String> {
+pub(crate) fn path(arg: &Arg) -> Option<String> {
     if let Value::Path(p) = &arg.value { Path::dotted(p) } else { None }
 }
 
-fn point(a: &mut Args) -> Read<[f64; 3]> {
+pub(crate) fn point(a: &mut Args) -> Read<[f64; 3]> {
     Ok([a.mm()?, a.mm()?, a.mm()?])
 }
 
 /// `x`, or `back x` for the other way: a dash belongs to numbers only.
-fn axis(a: &mut Args) -> Read<(usize, bool)> {
+pub(crate) fn axis(a: &mut Args) -> Read<(usize, bool)> {
     let back = a.eat("back");
     let (axis, _) = a.one_of("an axis", AXES)?;
     Ok((axis, !back))

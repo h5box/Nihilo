@@ -1,0 +1,136 @@
+package "1.0.0"
+brief "Silent driver for stepping motors up to 2.1 A rms and 36 V that needs no sense resistors, over SPI or one wire"
+use motor-driver/trinamic
+
+// After Analog Devices' datasheet, revision 0 of February 2022, which is marked preliminary.
+
+// `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
+
+part Tmc2240 {
+    class other
+    brief "ADI Trinamic TMC2240, silent driver for a stepping motor, 2.1 A rms at 36 V, SPI or one wire, TQFN-32"
+    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.3V }
+    cell report { supply VCC_IO; vih 0.7; vil 0.3; drive 80ohm; over-supply 0.3V; max 5mA }
+    // 12 to 60 kohm to ground set the range of the current: 36 A kohm divided by it, or 24, or 11.75.
+    pin 1 IREF analog absolute -0.3V..2.2V required
+    pin 2 AIN analog absolute -0.3V..2.2V
+    // 1.8 V for the chip itself.
+    pin 3 VDD1V8 power-out absolute -0.3V..2.2V max 20mA required
+    pin 4 AGND ground
+    pin 5 VCC_IO power-in operating 2.2V..5.5V absolute -0.3V..5.5V
+    pin 6 ENCN input cell logic required
+    pin 7 ENCB input cell logic required
+    pin 8 ENCA input cell logic required
+    pin 9 DRV_ENN input cell logic pull 100k
+    // Low: SPI. High: one wire at DIAG1_SW, and AD0 to AD2 are the address.
+    pin 10 UART_EN input cell logic pull 100k
+    // Both are open drain and active low until GCONF says otherwise.
+    pin 11 DIAG0 output cell report
+    pin 12 DIAG1_SW bidir cell report
+    // Lets go while VS is above a threshold, 38 V at first: a transistor there can burn what the motor gives back.
+    pin 13 OV open-drain vih 2V vil 0.8V drive 80ohm absolute -0.3V..6V max 5mA
+    // 22 nF, 50 V between CPO and CPI, 1 uF from VCP to VS.
+    pin 14 CPI passive absolute -0.3V..41V required
+    pin 15 CPO passive absolute -0.3V..44V required
+    pin 16 VCP power-out absolute -0.3V..44V required
+    pin 17 20 21 24 VS power-in operating 4.5V..36V absolute -0.3V..41V
+    pin 18 OUT1B passive
+    pin 19 OUT2B passive
+    pin 22 OUT2A passive
+    pin 23 OUT1A passive
+    // The table calls its resistor a pull-down, a sentence beside it a pull-up: so it wants a wire, to VS or VCC_IO.
+    pin 25 SLEEPN input vih 0.9V vil 0.6V pull 1.5M absolute -0.3V..41.3V required
+    pin 26 CSN_AD2 input cell logic pull 100k
+    pin 27 SCK_AD1 input cell logic pull 100k
+    pin 28 SDI_AD0 input cell logic pull 100k
+    pin 29 SDO_NAO bidir cell report
+    // To ground: the clock of 12.5 MHz inside.
+    pin 30 CLK input cell logic required
+    pin 31 STEP input cell logic required
+    pin 32 DIR input cell logic required
+    pin EP EP ground
+    need decoupling VS 100nF within 5mm
+    need decoupling VCC_IO 100nF within 5mm
+    need decoupling VDD1V8 2.2uF within 4mm
+    // On one wire, let SDO_NAO lead to the address of the next chip or to a resistor: the check misses it otherwise.
+    port spi SPI { sck SCK_AD1; mosi SDI_AD0; miso SDO_NAO; cs CSN_AD2; max 10MHz }
+    port wire HALF { data DIAG1_SW }
+    port motion STEP { step STEP; dir DIR }
+
+    // `la1` to `lb2` follow the range of the current: 280, 150 or 110 milliohms. Estimates are the diodes of the
+    // transistors the resistances of the regulator and the charge pump, and what is behind IREF.
+    model {
+        switch ha1 VS OUT1A ron 120mohm roff 1e8ohm
+        switch la1 OUT1A EP ron 280mohm roff 1e8ohm
+        diode dha1 OUT1A VS is 1e-12A rs 100mohm
+        diode dla1 EP OUT1A is 1e-12A rs 100mohm
+        switch ha2 VS OUT2A ron 120mohm roff 1e8ohm
+        switch la2 OUT2A EP ron 280mohm roff 1e8ohm
+        diode dha2 OUT2A VS is 1e-12A rs 100mohm
+        diode dla2 EP OUT2A is 1e-12A rs 100mohm
+        switch hb1 VS OUT1B ron 120mohm roff 1e8ohm
+        switch lb1 OUT1B EP ron 280mohm roff 1e8ohm
+        diode dhb1 OUT1B VS is 1e-12A rs 100mohm
+        diode dlb1 EP OUT1B is 1e-12A rs 100mohm
+        switch hb2 VS OUT2B ron 120mohm roff 1e8ohm
+        switch lb2 OUT2B EP ron 280mohm roff 1e8ohm
+        diode dhb2 OUT2B VS is 1e-12A rs 100mohm
+        diode dlb2 EP OUT2B is 1e-12A rs 100mohm
+        supply on enabled AGND volts 0V ohms 1k
+        ldo core VS VDD1V8 AGND enabled volts 1.8V dropout_ohms 10ohm limit 20mA en_volts 0.5V out_ohms 0.5ohm soft_start 100us
+        supply pump VCP VS volts 0V ohms 1k
+        supply iref IREF AGND volts 0V ohms 100ohm
+    }
+    behavior "motor-driver/trinamic/tmc2240.c" { symbol tmc2240; supply VS on 4.02V off 3.9V }
+    stimulus load 0 0..1 "load on the motor, 1: it stalls"
+    rating { theta-ja 29C/W; theta-jb 1.7C/W; junction ..160C; ambient -40C..125C }
+    source {
+        maker "Analog Devices"; mpn "TMC2240ATJ+T"; lcsc "C7429724"
+        cpl 0deg
+        price 5.4456USD; price 4.7883USD from 10; price 4.3676USD from 30; price 3.9601USD from 100
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e3b9734d194e2923830b8a2c048e123f.pdf"
+    }
+    // The datasheet names outline 21-0140 and land pattern 90-0013 and has neither. These pads are an estimate after
+    // IPC-7351 for a case of 5 mm with 32 leads of 0.25 mm x 0.4 mm and a die pad of 3.1 mm.
+    footprint "TQFN-32" {
+        pad 1 rect 0.7mm x 0.28mm at -2.45mm 1.75mm
+        pad 2 rect 0.7mm x 0.28mm at -2.45mm 1.25mm
+        pad 3 rect 0.7mm x 0.28mm at -2.45mm 0.75mm
+        pad 4 rect 0.7mm x 0.28mm at -2.45mm 0.25mm
+        pad 5 rect 0.7mm x 0.28mm at -2.45mm -0.25mm
+        pad 6 rect 0.7mm x 0.28mm at -2.45mm -0.75mm
+        pad 7 rect 0.7mm x 0.28mm at -2.45mm -1.25mm
+        pad 8 rect 0.7mm x 0.28mm at -2.45mm -1.75mm
+        pad 9 rect 0.28mm x 0.7mm at -1.75mm -2.45mm
+        pad 10 rect 0.28mm x 0.7mm at -1.25mm -2.45mm
+        pad 11 rect 0.28mm x 0.7mm at -0.75mm -2.45mm
+        pad 12 rect 0.28mm x 0.7mm at -0.25mm -2.45mm
+        pad 13 rect 0.28mm x 0.7mm at 0.25mm -2.45mm
+        pad 14 rect 0.28mm x 0.7mm at 0.75mm -2.45mm
+        pad 15 rect 0.28mm x 0.7mm at 1.25mm -2.45mm
+        pad 16 rect 0.28mm x 0.7mm at 1.75mm -2.45mm
+        pad 17 rect 0.7mm x 0.28mm at 2.45mm -1.75mm
+        pad 18 rect 0.7mm x 0.28mm at 2.45mm -1.25mm
+        pad 19 rect 0.7mm x 0.28mm at 2.45mm -0.75mm
+        pad 20 rect 0.7mm x 0.28mm at 2.45mm -0.25mm
+        pad 21 rect 0.7mm x 0.28mm at 2.45mm 0.25mm
+        pad 22 rect 0.7mm x 0.28mm at 2.45mm 0.75mm
+        pad 23 rect 0.7mm x 0.28mm at 2.45mm 1.25mm
+        pad 24 rect 0.7mm x 0.28mm at 2.45mm 1.75mm
+        pad 25 rect 0.28mm x 0.7mm at 1.75mm 2.45mm
+        pad 26 rect 0.28mm x 0.7mm at 1.25mm 2.45mm
+        pad 27 rect 0.28mm x 0.7mm at 0.75mm 2.45mm
+        pad 28 rect 0.28mm x 0.7mm at 0.25mm 2.45mm
+        pad 29 rect 0.28mm x 0.7mm at -0.25mm 2.45mm
+        pad 30 rect 0.28mm x 0.7mm at -0.75mm 2.45mm
+        pad 31 rect 0.28mm x 0.7mm at -1.25mm 2.45mm
+        pad 32 rect 0.28mm x 0.7mm at -1.75mm 2.45mm
+        pad EP rect 3.1mm x 3.1mm at 0mm 0mm no-paste
+        pad EP rect 1.1mm x 1.1mm at -0.775mm -0.775mm
+        pad EP rect 1.1mm x 1.1mm at -0.775mm 0.775mm
+        pad EP rect 1.1mm x 1.1mm at 0.775mm -0.775mm
+        pad EP rect 1.1mm x 1.1mm at 0.775mm 0.775mm
+        pin1 -3.25mm 1.75mm
+    }
+    body 5mm x 5mm x 0.8mm color "#202020"
+}

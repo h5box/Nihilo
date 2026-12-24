@@ -1,0 +1,46 @@
+// C001
+// REF2 is open, so that nobody knows what stands for no current. 10 mohm in the phase of a motor, which current passes both ways.
+use passive
+use monitor/ina240
+use bench
+use world/bench-load
+
+device Wrong {
+    net BUS 24V
+    net PHASE 24V
+    net V3 3.3V
+    net OUT
+    net LOW
+    net PUSH 30V
+    net GND ground
+    u: Ina240a1
+    u.VS -- V3 -- c1: Cap(100nF) -- GND
+    u.GND -- GND
+    u.REF1 -- V3
+    u.IN_P -- BUS
+    u.IN_N -- PHASE
+    u.OUT -- OUT -- r1: Res(10k) -- GND
+    harness {
+        shunt: BenchOhms(10mohm)
+        shunt.A -- BUS
+        shunt.B -- PHASE
+        main: BenchSource
+        main.P -- BUS
+        main.N -- GND
+        logic: BenchSource
+        logic.P -- V3
+        logic.N -- GND
+        load: BenchLoad
+        load.P -- PHASE
+        load.N -- LOW
+        low: BenchSource
+        low.P -- GND
+        low.N -- LOW
+        motor: BenchLoad
+        motor.P -- PUSH
+        motor.N -- PHASE
+        push: BenchSource
+        push.P -- PUSH
+        push.N -- GND
+    }
+}

@@ -11,7 +11,7 @@ part Tlv70233 {
     brief "TLV70233DBV, 3.3 V, 300 mA, SOT-23-5"
     pin 1 IN power-in operating 2V..5.5V absolute -0.3V..6V
     pin 2 GND ground
-    pin 3 EN input vih 0.9V vil 0.4V absolute -0.3V..6V required
+    pin 3 EN input vih 0.9V vil 0.4V supply IN over-supply 0.3V absolute -0.3V..6V required
     pin 4 NC no-connect
     pin 5 OUT power-out operating 3.234V..3.366V absolute -0.3V..6V
     need decoupling IN 1uF within 4mm
@@ -44,7 +44,7 @@ part Tlv70033 {
     brief "TLV70033DDC, 3.3 V, 200 mA, SOT-23-5 thin"
     pin 1 IN power-in operating 2V..5.5V absolute -0.3V..6V
     pin 2 GND ground
-    pin 3 EN input vih 0.9V vil 0.4V absolute -0.3V..6V required
+    pin 3 EN input vih 0.9V vil 0.4V supply IN over-supply 0.3V absolute -0.3V..6V required
     pin 4 NC no-connect
     pin 5 OUT power-out operating 3.234V..3.366V absolute -0.3V..6V
     need decoupling IN 1uF within 4mm
@@ -70,5 +70,5 @@ part Tlv70033 {
         pad 5 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
         pin1 -1.6mm 1.6mm
     }
-    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+    body 1.6mm x 2.9mm x 1.1mm color "#202020"
 }

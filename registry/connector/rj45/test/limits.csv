@@ -1,0 +1,4 @@
+# HanRun HR911105A, revision A/2
+part,what,pin,low,high,page
+Rj45,max,GREEN_A YELLOW_A,,20mA,2
+Rj45,ambient,,0C,70C,1

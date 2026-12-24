@@ -187,20 +187,14 @@ static bool holds(uint32_t function, uint32_t a, uint32_t b) {
     }
 }
 
-/* Carries out the instruction at c->pc. */
-static outcome step_rv32(nh_part *p, nh_cpu *c) {
-    fetched f = fetch_rv32(c);
-    if (f.length == 0) {
-        f.waits = false;
-        return event(p, c, f, NH_CPU_BAD_FETCH, c->pc);
-    }
-    if (f.later)
-        return STAY;
-    uint32_t w = f.word, opcode = w & 0x7f, function = bits(w, 14, 12, 0), upper = bits(w, 31, 25, 0);
+/* The registers that an instruction names, 0 where it has none. */
+typedef struct {
+    uint32_t rd, rs1, rs2;
+    bool legal;
+} registers;
+static registers registers_of(uint32_t w) {
+    uint32_t opcode = w & 0x7f, function = bits(w, 14, 12, 0), upper = bits(w, 31, 25, 0);
     uint32_t rd = bits(w, 11, 7, 0), rs1 = bits(w, 19, 15, 0), rs2 = bits(w, 24, 20, 0);
-    uint32_t imm = extend(w >> 20, 12), next = c->pc + f.length, value = 0;
-    uint32_t cycles = 1; /* without jumping and wait states */
-    bool jumped = false;
     /* Which registers it names decides about RV32E, so fields it does not have
      * must not count. */
     bool has_rd = true, has_rs1 = true, has_rs2 = false, legal = true;
@@ -247,10 +241,42 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
     }
     if (NH_REGISTERS < 32)
         legal = legal && !((has_rd && rd >= 16) || (has_rs1 && rs1 >= 16) || (has_rs2 && rs2 >= 16));
-    if (!legal)
+    return (registers){has_rd ? rd : 0, has_rs1 ? rs1 : 0, has_rs2 ? rs2 : 0, legal};
+}
+
+/* What stands behind this one, if it is an instruction. */
+static registers behind(nh_cpu *c, fetched f) {
+    registers none = {0};
+    spot m = place_at(c->pc + f.length, 2);
+    if (!m.in)
+        return none;
+    uint32_t room = (m.in == IN_RAM ? NH_RAM_SIZE : NH_FLASH_SIZE) - m.from;
+    uint32_t length = NH_COMPRESSED && (stands(c, m, 1) & 3) != 3 ? 2 : 4;
+    if (room < length)
+        return none;
+    uint32_t raw = stands(c, m, (int)length), w = length == 2 ? expand(raw) : (raw & 3) == 3 ? raw : 0;
+    return registers_of(w);
+}
+
+/* Carries out the instruction at c->pc. */
+static outcome step_rv32(nh_part *p, nh_cpu *c) {
+    fetched f = fetch_rv32(c);
+    if (f.length == 0) {
+        f.waits = false;
+        return event(p, c, f, NH_CPU_BAD_FETCH, c->pc);
+    }
+    if (f.later)
+        return STAY;
+    uint32_t w = f.word, opcode = w & 0x7f, function = bits(w, 14, 12, 0), upper = bits(w, 31, 25, 0);
+    uint32_t rd = bits(w, 11, 7, 0), rs1 = bits(w, 19, 15, 0);
+    uint32_t imm = extend(w >> 20, 12), next = c->pc + f.length, value = 0;
+    uint32_t cycles = 1; /* without wait states */
+    bool jumped = false;
+    registers has = registers_of(w);
+    if (!has.legal)
         return event(p, c, f, NH_CPU_ILLEGAL, f.raw);
 
-    uint32_t a = has_rs1 ? c->x[rs1] : 0, b = has_rs2 ? c->x[rs2] : 0;
+    uint32_t a = c->x[has.rs1], b = c->x[has.rs2];
     switch (opcode) {
     case LUI:
         value = w & 0xfffff000;
@@ -284,7 +310,11 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
             return STAY;
         value = load(p, c, m, address, bytes);
         value = function < 2 ? extend(value, 8 * bytes) : value;
-        cycles++;
+        cycles = NH_TAKES_LOAD;
+        if (NH_TAKES_LOAD_USE && rd) {
+            registers next_has = behind(c, f);
+            cycles += next_has.rs1 == rd || next_has.rs2 == rd ? NH_TAKES_LOAD_USE : 0;
+        }
         break;
     }
     case STORE: {
@@ -296,7 +326,7 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
         if (m.in != IN_RAM && c->budget <= 0)
             return STAY;
         store(p, c, m, address, bytes, b);
-        cycles++;
+        cycles = NH_TAKES_STORE;
         break;
     }
     case MATH_IMM:
@@ -304,6 +334,7 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
         break;
     case MATH:
         value = upper == 1 ? multiply(function, a, b) : math_rv32(function, upper != 0, a, b);
+        cycles = upper != 1 || function == 0 ? 1 : function < 4 ? NH_TAKES_MULTIPLY_HIGH : NH_TAKES_DIVIDE;
         break;
     case FENCE:
         break;
@@ -328,15 +359,19 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
         if (c->budget <= 0)
             return STAY;
         value = control(p, c, (int)(w >> 20), op, function < 4 ? a : rs1, write);
+        /* From 0x7c0 to 0x7ff are those of the maker of the core. */
+        cycles = w >> 26 == 0x7c0 >> 6 ? 1 : NH_TAKES_CSR;
     }
     if (!NH_COMPRESSED && jumped && next % 4 != 0)
         return event(p, c, f, NH_CPU_BAD_FETCH, next);
-    if (has_rd && rd != 0) {
+    if (has.rd != 0) {
         c->x[rd] = value;
         if (rd == 2 && opcode != LUI && opcode != AUIPC && value < c->sp_min)
             c->sp_min = value;
     }
-    c->budget -= cycles + (jumped ? 2 : 0) + waits(c, f, jumped);
+    if (jumped)
+        cycles = opcode == BRANCH ? NH_TAKES_BRANCH : NH_TAKES_JUMP;
+    c->budget -= cycles + waits(c, f, jumped);
     c->retired++;
     c->pc = next;
     return jumped ? JUMPED : GO_ON;

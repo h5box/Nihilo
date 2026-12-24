@@ -1,15 +1,14 @@
 //! What the numbers mean for the device.
 
-use crate::copper::PLATING_MM;
 use crate::load::{Over, currents};
-use crate::pulse::{MELTS_C, Strip};
+use crate::pulse::{CHARS_C, Strip};
+use crate::rest::Barrel;
 use crate::signal::{strictest, weakest};
 use crate::spacing::{Cover, FROM_VOLTS, better_mm, least_mm};
 use crate::stack::{Foil, foils};
 use nihilo_ir::*;
 use serde_json::json;
 use std::collections::BTreeMap;
-use std::f64::consts::PI;
 
 /// How far a rise in temperature may be off. Where that much more would break a
 /// limit, the limit is close.
@@ -297,29 +296,12 @@ fn lost_voltage(d: &Design, rails: &[RailDrop], r: &RailDrop) -> Option<Diag> {
     Some(diag.about(net).about(pin).help("make its tracks wider or shorter, or give the net an area").data(numbers))
 }
 
-/// Rise of a track by IPC-2221: amperes = 0.048 x kelvin^0.44 x (square mils)^0.725.
-fn track_rise(amps: f64, width_mm: f64, copper_mm: f64) -> f64 {
-    let square_mils = width_mm * copper_mm / 0.0254f64.powi(2);
-    (amps / (0.048 * square_mils.powf(0.725))).powf(1.0 / 0.44)
-}
-
-/// Amperes that warm a track by so much.
-fn amps_for(kelvin: f64, width_mm: f64, copper_mm: f64) -> f64 {
-    0.048 * kelvin.powf(0.44) * (width_mm * copper_mm / 0.0254f64.powi(2)).powf(0.725)
-}
-
-/// The track that gets warmer by so much.
-fn width_for(amps: f64, kelvin: f64, copper_mm: f64) -> f64 {
-    let square_mils = (amps / (0.048 * kelvin.powf(0.44))).powf(1.0 / 0.725);
-    square_mils * 0.0254f64.powi(2) / copper_mm
-}
-
 /// What no finding P003 can come of if a layout keeps to it: every net that needs more than the
 /// tracks of `rules`, by what flows in the scenarios for good and in their worst seconds.
 pub fn demands(d: &Design, runs: &[SimReport]) -> Vec<Demand> {
     let r = &d.board.rules;
-    let copper_mm = d.board.copper_um * 1e-3;
-    let around = PI * (r.via_drill_mm + PLATING_MM);
+    let room = d.limits.ambient_c.max;
+    let width_for = |amps: f64, kelvin: f64| track(d, 0.0, d.board.copper_um).width_for(amps, kelvin, room);
     let mut out = Vec::new();
     for (net, flows) in currents(d, runs) {
         let usual = if d.nets[net].kind == NetKind::Signal { r.track_mm } else { r.power_track_mm.max(r.track_mm) };
@@ -329,11 +311,11 @@ pub fn demands(d: &Design, runs: &[SimReport]) -> Vec<Demand> {
             let kelvin = if f.over == Over::Scenario { WARM_K } else { HOT_K };
             let amps = f.pins.values().filter(|a| **a > 0.0).sum::<f64>();
             need.amps = need.amps.max(amps);
-            need.width_mm = need.width_mm.max(width_for(amps, kelvin, copper_mm));
-            need.vias = need.vias.max((amps / amps_for(kelvin, around, PLATING_MM)).ceil() as u32);
+            need.width_mm = need.width_mm.max(width_for(amps, kelvin));
+            need.vias = need.vias.max((amps / barrel(d, r.via_drill_mm).amps(kelvin, room)).ceil() as u32);
             for (pin, amps) in &f.pins {
                 let most = pins.entry(*pin).or_default();
-                *most = most.max(width_for(amps.abs(), kelvin, copper_mm));
+                *most = most.max(width_for(amps.abs(), kelvin));
             }
         }
         need.pins = pins.into_iter().filter(|(_, w)| *w > usual).collect();
@@ -355,13 +337,24 @@ pub(crate) fn brief_warmth(d: &Design, r: &RailDrop) -> f64 {
     rise(d, r.second_amps, r.second_per_mm, r.second_at)
 }
 
-/// Kelvin by which a track gets warmer than the board.
-pub(crate) fn warmth_in(d: &Design, amps: f64, width_mm: f64) -> f64 {
-    track_rise(amps, width_mm, d.board.copper_um * 1e-3)
+/// Whether a track so wide stays cool with this current, whatever layer it lies in.
+pub(crate) fn stays_cool(d: &Design, amps: f64, width_mm: f64) -> bool {
+    let thinnest = foils(&d.board).iter().map(|f| f.um).fold(d.board.copper_um, f64::min);
+    amps <= track(d, width_mm, thinnest).amps(WARM_K, d.limits.ambient_c.max)
+}
+
+fn track(d: &Design, width_mm: f64, copper_um: f64) -> Strip {
+    Strip { width_mm, copper_um, board_mm: d.board.thickness_mm }
+}
+
+/// A via as if all of the current went through the whole of it.
+fn barrel(d: &Design, drill_mm: f64) -> Barrel {
+    let copper_um = foils(&d.board).iter().map(|f| f.um).fold(d.board.copper_um, f64::min);
+    Barrel { drill_mm, long_mm: d.board.thickness_mm, copper_um, board_mm: d.board.thickness_mm }
 }
 
 fn rise(d: &Design, amps: f64, amps_per_mm: f64, at: Option<(CopperName, f64, f64)>) -> f64 {
-    if amps_per_mm <= 0.0 { 0.0 } else { track_rise(amps, amps / amps_per_mm, foil(d, at).mm()) }
+    if amps_per_mm <= 0.0 { 0.0 } else { strip(d, amps, amps_per_mm, at).rise(amps, d.limits.ambient_c.max) }
 }
 
 /// The copper at a place that a report names.
@@ -375,16 +368,21 @@ fn foil(d: &Design, at: Option<(CopperName, f64, f64)>) -> Foil {
     all[layer]
 }
 
-/// The wall of a via as if it were a track of its own cross-section.
-pub(crate) fn via_warmth(v: &ViaLoad) -> f64 {
-    track_rise(v.amps, PI * (v.drill_mm + PLATING_MM), PLATING_MM)
+/// How much a via carries of what warms it by [`WARM_K`].
+pub(crate) fn via_load(d: &Design, v: &ViaLoad) -> f64 {
+    v.amps / barrel(d, v.drill_mm).amps(WARM_K, d.limits.ambient_c.max)
+}
+
+/// Kelvin by which a via gets warmer than the copper around it.
+fn via_warmth(d: &Design, v: &ViaLoad) -> f64 {
+    barrel(d, v.drill_mm).rise(v.amps, d.limits.ambient_c.max)
 }
 
 fn busy_via(d: &Design, r: &RailDrop) -> Option<Diag> {
-    let heat = |v: &Option<ViaLoad>| v.as_ref().map_or(0.0, via_warmth);
+    let heat = |v: &Option<ViaLoad>| v.as_ref().map_or(0.0, |v| via_warmth(d, v));
     let lasting = heat(&r.via) <= HOT_K && heat(&r.second_via) > HOT_K;
     let v = if lasting { r.second_via } else { r.via }?;
-    let (rise, net) = (via_warmth(&v), &d.nets[r.net].name);
+    let (rise, net) = (via_warmth(d, &v), &d.nets[r.net].name);
     let (amps, x, y) = (format_si(v.amps, Unit::Ampere), v.at.0, v.at.1);
     let diag = graded("P003", rise > HOT_K && !lasting && r.paths != Paths::Assumed, rise > WARM_K, |_| match lasting {
         true => format!(
@@ -392,7 +390,7 @@ fn busy_via(d: &Design, r: &RailDrop) -> Option<Diag> {
         ),
         false => format!("one via of {net} at ({x:.1}, {y:.1}) carries {amps} and gets {rise:.0} K warmer than the board"),
     })?;
-    let more = (rise / WARM_K).powf(0.44).ceil();
+    let more = via_load(d, &v).ceil();
     let help =
         format!("put {more:.0} vias of this size beside each other there, where the current passes them alike, or one with a larger drill");
     let numbers = json!({ "amps": v.amps, "at": v.at, "drill_mm": v.drill_mm, "rise_kelvin": rise });
@@ -427,11 +425,14 @@ fn second_rise(d: &Design, r: &RailDrop) -> f64 {
 }
 
 fn strip(d: &Design, amps: f64, per_mm: f64, at: Option<(CopperName, f64, f64)>) -> Strip {
-    Strip { width_mm: amps / per_mm, copper_um: foil(d, at).um, board_mm: d.board.thickness_mm }
+    track(d, amps / per_mm, foil(d, at).um)
 }
 
 fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
-    let (usual, brief) = (warmth(d, r), brief_warmth(d, r));
+    // The formula takes bare laminate and an endless track, so the solved board may only excuse.
+    let on_board = |alone: f64, solved: Option<f64>| solved.map_or(alone, |k| alone.min(k));
+    let usual = on_board(warmth(d, r), r.solved_kelvin);
+    let brief = on_board(brief_warmth(d, r), r.second_solved_kelvin);
     // A track in laminate needs far more than a second to get as warm as it ever does.
     let lasting = usual <= HOT_K && brief > HOT_K;
     // Unless the current is so large that the second itself is enough.
@@ -442,23 +443,29 @@ fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
     };
     let (net, dense) = (&d.nets[r.net].name, format_si(per_mm, Unit::Ampere));
     let place = at.map_or(String::new(), |(layer, x, y)| format!(" at ({x:.1}, {y:.1}) {}", side(layer)));
-    // Where copper would be far beyond its melting point, how hot it gets has no meaning.
+    // Where the laminate would not hold it, how hot it gets has no meaning.
     let room = d.limits.ambient_c.max;
-    let melts = (room + rise > MELTS_C).then(|| strip(d, amps, per_mm, at).lasts(amps, room, MELTS_C, LONG_S)).flatten();
+    let burns = (room + rise > CHARS_C).then(|| strip(d, amps, per_mm, at).lasts(amps, room, CHARS_C, LONG_S)).flatten();
     let carries = format!("copper of {net} carries {dense} per mm of width{place}");
     let diag = graded("P003", (at_once > HOT_K || rise > HOT_K && !lasting) && r.paths != Paths::Assumed, rise > WARM_K, |_| {
-        match (melts.map(|s| format_si(s, Unit::Second)), lasting) {
-            (Some(seconds), true) => format!("in its worst second {carries}; if that lasted, it would melt after {seconds}"),
-            (Some(seconds), false) => format!("{carries} and melts after {seconds}"),
-            (None, true) if at_once > HOT_K => format!("{carries} in its worst second and gets {at_once:.0} K warmer within it"),
+        let after = burns.map(|s| format_si(s, Unit::Second));
+        match (after, lasting) {
+            (Some(after), true) if burns <= Some(1.0) => format!("in its worst second {carries} and burns off the board after {after}"),
+            (after, true) if at_once > HOT_K => {
+                let then = after.map_or(String::new(), |s| format!("; if that lasted, it would burn off the board after {s}"));
+                format!("{carries} in its worst second and gets {at_once:.0} K warmer within it{then}")
+            }
+            (Some(after), true) => format!("in its worst second {carries}; if that lasted, it would burn off the board after {after}"),
+            (Some(after), false) => format!("{carries} and burns off the board after {after}"),
             (None, true) => format!("in its worst second {carries}; if that lasted, it would get {rise:.0} K warmer than the board"),
             (None, false) => format!("{carries} and gets {rise:.0} K warmer than the board"),
         }
     })?;
     // In tenths of a millimetre, rounded up.
-    let wide = (width_for(amps, if lasting { HOT_K } else { WARM_K }, foil(d, at).mm()) * 10.0).ceil() / 10.0;
+    let wide =
+        (track(d, 0.0, foil(d, at).um).width_for(amps, if lasting { HOT_K } else { WARM_K }, d.limits.ambient_c.max) * 10.0).ceil() / 10.0;
     let numbers = json!({
-        "amps_per_mm": per_mm, "amps": amps, "at": at, "rise_kelvin": rise, "copper_um": foil(d, at).um, "melts_seconds": melts,
+        "amps_per_mm": per_mm, "amps": amps, "at": at, "rise_kelvin": rise, "copper_um": foil(d, at).um, "burns_seconds": burns,
         "wide_mm": wide,
     });
     let mut help = format!(
@@ -627,15 +634,4 @@ fn radiation(d: &Design, e: &EmissionReport) -> Option<Diag> {
     let help =
         "keep its track short and over unbroken ground, slow its edges with a resistor at the driver, or filter what leaves the board";
     Some(diag.about(net).help(help).data(json!({ "hertz": e.hertz, "dbuv_per_m": field, "limit_dbuv_per_m": limit })))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// 2.4 A in a millimetre of 35 um copper: 10 K in the chart for outer layers.
-    #[test]
-    fn rise_of_a_track() {
-        assert!((track_rise(2.39, 1.0, 0.035) - 10.0).abs() < 0.1);
-    }
 }

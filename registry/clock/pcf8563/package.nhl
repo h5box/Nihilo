@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "Clock and calendar for a 32.768 kHz crystal, with an alarm and a timer, on I2C"
+use passive
+
+// NXP PCF8563 rev. 10 (2012): pages 5 (pins), 30 (limits), 31 to 34 (levels, currents, times), 36 (circuit).
+//
+// The crystal, 32.768 kHz for 7 pF to 12.5 pF, lies between OSCI and OSCO. OSCO has 25 pF inside; a capacitor
+// from OSCI to ground sets the frequency: in series with those 25 pF it is what the crystal is made for.
+// It has one supply: a cell for the time without power comes to VDD through a diode, the supply through
+// another, and SCL and SDA are pulled up to what the controller has.
+part Pcf8563 {
+    class other
+    brief "PCF8563T/5, clock and calendar on I2C, alarm, timer, wave of 1 Hz to 32.768 kHz, 1.8 V to 5.5 V, SO-8"
+    // The document says only that it is long: an estimate. Until then nobody answers.
+    param startup time 300ms
+    cell bus { supply VDD; vih 0.7; vil 0.3; operating 0V..5.5V; absolute -0.5V..6.5V; capacitance 7pF; leakage 1uA }
+    // 0.4 V at 1 mA.
+    cell low { supply VDD; absolute -0.5V..6.5V; leakage 1uA; drive 400ohm; max 1mA }
+    pin 1 OSCI analog required absolute -0.5V..6.5V
+    pin 2 OSCO analog required capacitance 25pF
+    pin 3 INT open-drain cell low
+    pin 4 VSS ground
+    pin 5 SDA open-drain cell bus drive 133ohm max 3mA
+    pin 6 SCL input cell bus
+    pin 7 CLKOUT open-drain cell low
+    // Without traffic on the bus it goes on down to 1.0 V.
+    pin 8 VDD power-in operating 1.8V..5.5V absolute -0.5V..6.5V
+    port i2c I2C { sda SDA; scl SCL; address 0x51; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+    rating { watts 300mW; ambient -40C..85C; esd-hbm 2kV }
+    stimulus drift 0 -200..200 "how much faster its crystal runs, in ppm"
+    behavior "pcf8563.c" { symbol pcf8563; supply VDD on 1.3V off 0.9V }
+    driver "pcf8563_drv.c" "pcf8563_drv.h"
+    source {
+        maker "NXP"; mpn "PCF8563T/5,518"; lcsc "C7440"; cpl 270deg
+        price 0.5853USD from 1; price 0.4828USD from 10; price 0.4101USD from 30
+        price 0.3506USD from 100; price 0.3307USD from 500; price 0.3191USD from 1000
+        datasheet "https://www.nxp.com/docs/en/data-sheet/PCF8563.pdf"
+        as-of "2026-12-24"
+    }
+    // SOT96-1 is MS-012, for which TI's D0008A gives the land pattern.
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

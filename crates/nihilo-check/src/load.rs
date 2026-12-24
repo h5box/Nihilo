@@ -423,6 +423,11 @@ fn capacitor(f: &Facts, id: PartId, a: NetId, b: NetId, out: &mut Diags) {
 
 fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, out: &mut Diags) {
     let (Some(vi), Some(vo)) = (f.d.nets[input].volts, f.d.nets[output].volts) else { return };
+    if let Some(Node::Pin(pin)) = e.nodes.get(1)
+        && f.d.def(id).passes_on(*pin, e.params["volts"])
+    {
+        return;
+    }
     // How much of the budget passes through here only a simulation can tell, so
     // with all of it there is reason to look but none to refuse.
     let load = f.d.limits.supply_amps.unwrap_or(0.0);

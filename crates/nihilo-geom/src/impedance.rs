@@ -22,8 +22,9 @@ pub struct Section {
     pub beside: Option<f64>,
     /// Lacquer over everything, its thickness and permittivity.
     pub mask: Option<(f64, f64)>,
-    /// Ground above as well, with the insulator up to it: a line inside a board.
-    pub lid: Option<f64>,
+    /// Ground above as well: how far it lies above the lower side of the tracks, and the
+    /// permittivity of what is beside the tracks and above them. A line inside a board.
+    pub lid: Option<(f64, f64)>,
 }
 
 /// Speed of light times the permittivity of nothing gives this wave impedance.
@@ -56,7 +57,7 @@ impl Section {
         let (mask, mask_er) = s.mask.unwrap_or((0.0, 1.0));
         let fine = [s.width, s.gap, s.height, s.thick, side, mask].into_iter().filter(|v| *v > 0.0).fold(f64::MAX, f64::min) * FINEST;
         let wall = track.1 + side;
-        let top = s.lid.unwrap_or(s.thick + mask + FAR * size);
+        let top = s.lid.map_or(s.thick + mask + FAR * size, |(up, _)| up);
         let x = lines(&[0.0, track.0, track.1, wall, wall + FAR * size], fine, parts);
         let y = lines(&[-s.height, 0.0, s.thick, s.thick + mask, top], fine, parts);
         let (nx, ny) = (x.len(), y.len());
@@ -79,7 +80,8 @@ impl Section {
             let coated = copper || near(track.0) || near(track.1) || (s.beside.is_some() && near(wall));
             match filled {
                 false => 1.0,
-                true if cy < 0.0 || s.lid.is_some() => s.er,
+                true if cy < 0.0 => s.er,
+                true if s.lid.is_some() => s.lid.map_or(1.0, |(_, er)| er),
                 true if cy < if coated { s.thick + mask } else { mask } => mask_er,
                 true => 1.0,
             }
@@ -254,7 +256,7 @@ mod tests {
             let (a, b) = (PI * width / 4.0, PI * (width + gap) / 4.0);
             let k = a.tanh() / b.tanh();
             let odd = 30.0 * PI / f64::sqrt(er) * ratio(k);
-            let s = Section { width, gap, er, lid: Some(1.0), ..BARE };
+            let s = Section { width, gap, er, lid: Some((1.0, er)), ..BARE };
             close(s.differential_ohms(), 2.0 * odd, 0.01);
         }
     }

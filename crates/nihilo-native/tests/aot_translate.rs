@@ -5,7 +5,7 @@
 mod cpu;
 
 use cpu::{Random, directory, firmware, firmware_for, mcu, simulator_for};
-use nihilo_ir::{McuInfo, MemoryCache, MemoryWindow};
+use nihilo_ir::{CoreCycles, McuInfo, MemoryCache, MemoryWindow};
 use nihilo_native::{Firmware, aot};
 use std::process::Command;
 
@@ -17,7 +17,21 @@ fn what_is_refused() {
     let good = mcu("rv32ec");
     let seen = |base, bytes, of| McuInfo { windows: vec![MemoryWindow { base, bytes, of }], ..good.clone() };
     let cached = |bytes, line, ways| McuInfo { cache: Some(MemoryCache { bytes, line, ways }), ..good.clone() };
+    let takes = |cycles| McuInfo { cycles: Some(cycles), ..good.clone() };
+    let usual = CoreCycles::default();
     let cases: &[(&str, McuInfo)] = &[
+        ("its `cycles` cannot be: each instruction takes 1 to 40 cycles", takes(CoreCycles { load: 0, ..usual })),
+        ("its `cycles` cannot be: each instruction takes 1 to 40 cycles", takes(CoreCycles { divide: 41, ..usual })),
+        ("its `cycles` cannot be: each instruction takes 1 to 40 cycles", takes(CoreCycles { load_use: 255, ..usual })),
+        (
+            "its `cycles` cannot be: a store takes 1 at a unit of the chip and 2 in RAM, the wrong way round",
+            takes(CoreCycles { unit_store: 1, ..usual }),
+        ),
+        ("its `cycles` cannot be: a taken branch takes 3 and a jump 4, the wrong way round", takes(CoreCycles { jump: 4, ..usual })),
+        (
+            "`cycles` is for cores of RISC-V; those of `cortex-m4` are known",
+            McuInfo { isa: "cortex-m4".into(), cycles: Some(usual), ..good.clone() },
+        ),
         ("the instruction set `rv32g` is not known", McuInfo { isa: "rv32g".into(), ..good.clone() }),
         ("the instruction set `` is not known", McuInfo { isa: String::new(), ..good.clone() }),
         ("the instruction set `rv64ic` is not known", McuInfo { isa: "rv64ic".into(), ..good.clone() }),

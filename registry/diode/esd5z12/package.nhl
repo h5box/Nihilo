@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "Spark clamp for signals that may stand at 12 V"
+
+part Esd5z12 {
+    class diode
+    brief "ESD5Z12T1G, unidirectional, 12 V stand-off, 55 pF"
+    pin 2 A passive
+    pin 1 K passive
+    // Written from the protected line to ground: `link.P2 -- clamp: Esd5z12 -- GND`.
+    through K A
+    // Reverse: 15.2 V, where 14.1 V are guaranteed at 1 mA, plus the slope that
+    // meets the guaranteed 25 V at 9.6 A. The voltage is an estimate: as far above the guaranteed one
+    // as with diode/esd5z5v0, whose forward side this is too: one datasheet, one sentence for all.
+    model { diode d A K is 6.3e-14A n 1.2 rs 0.3ohm cj 55pF bv 15.2V rbv 1.02ohm }
+    rating { peak-amps 9.6A; watts 0.5W; theta-ja 250C/W; junction -55C..150C; ambient -55C..150C; esd-contact 30kV }
+    source {
+        maker "onsemi"; mpn "ESD5Z12T1G"; lcsc "C233383"
+        cpl 0deg alike
+        price 0.0596USD from 10; price 0.0464USD from 100; price 0.0398USD from 300
+        price 0.0349USD from 3000; price 0.0309USD from 6000; price 0.0289USD from 9000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7836f8a2840843608627e5f99ee5ea93.pdf"
+    }
+    footprint "SOD-523" {
+        pad 1 rect 0.6mm x 0.5mm at -0.7mm 0mm
+        pad 2 rect 0.6mm x 0.5mm at 0.7mm 0mm
+        pin1 -1.4mm 0mm
+    }
+    body 1.2mm x 0.8mm x 0.7mm color "#202020"
+}

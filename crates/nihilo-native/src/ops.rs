@@ -310,6 +310,9 @@ pub struct Costs {
     /// The first word and each further one.
     pub load: [u32; 2],
     pub store: [u32; 2],
+    /// On top for each load or store that finds no memory but a unit of the chip.
+    pub unit_load: u32,
+    pub unit_store: u32,
     pub special: u32,
     pub barrier: u32,
     pub event: u32,

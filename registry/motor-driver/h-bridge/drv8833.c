@@ -1,5 +1,4 @@
-/* TI DRV8833, SLVSAR1D. Its protection against shorts trips somewhere between 2 A and 3.3 A: the
- * middle is an estimate. */
+/* TI DRV8833, SLVSAR1D. Its protection against shorts trips at 3.3 A, and at 2 A in the worst piece. */
 #include "h_bridge.h"
 #define SUPPLY PIN_VM
 #define AWAKE 1.7e-3
@@ -24,7 +23,7 @@ static const kind KIND[2] = {
         .dead = 450 * NH_NS,
         .blank = 3750 * NH_NS,
         .clock = 20 * NH_US,
-        .trip = 2.65,
+        .trip = 3.3,
         .deglitch = 4 * NH_US,
         .retry = 1350 * NH_US,
         .share = share_a,
@@ -36,7 +35,7 @@ static const kind KIND[2] = {
         .dead = 450 * NH_NS,
         .blank = 3750 * NH_NS,
         .clock = 20 * NH_US,
-        .trip = 2.65,
+        .trip = 3.3,
         .deglitch = 4 * NH_US,
         .retry = 1350 * NH_US,
         .share = share_b,

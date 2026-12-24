@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "LIN transceiver: one wire at the voltage of a battery, up to 20 kbit/s"
+use passive
+
+// NXP TJA1021 rev. 7 (2011): pages 4 (pins), 5 to 9 (modes), 10 to 14 (limits, levels, times), 16 (circuit).
+//
+// LIN has one node that asks, the master, and it alone has 1 kohm in series with a diode from LIN to VBAT and
+// 1 nF from LIN to ground; the others have 220 pF. RXD needs a resistor to the supply of the controller, and
+// its height is that supply. The part starts with its transmitter off: SLP_N high wakes it, low lets it
+// sleep, and INH, at the battery unless it sleeps, may switch the regulator of the board.
+// WAKE_N goes to VBAT where it has no switch.
+part Tja1021t {
+    class logic
+    brief "TJA1021T/20, LIN 2.1 and SAE J2602 up to 20 kbit/s, sleeps with 7 uA, 5.5 V to 27 V, SO-8"
+    // Two thirds of the highest delays: only these are given, so both are estimates.
+    param send time 4us
+    param receive time 4us
+    // 1.5 mA at 0.4 V.
+    pin 1 RXD open-drain absolute -0.3V..6V vih 2V vil 0.8V drive 267ohm max 1.5mA leakage 5uA
+    // Their highest VIH is 7 V, but they bear more than 6 V only below 500 uA: the lower counts, for TXD too.
+    pin 2 SLP_N input vih 2V vil 0.8V operating -0.3V..6V absolute -0.3V..6V pull 500kohm
+    // 12 uA to VBAT at 0 V.
+    pin 3 WAKE_N input required supply VBAT vih 1 -1V vil 1 -3.3V absolute -0.3V..40V pull 1Mohm
+    pin 4 TXD input required vih 2V vil 0.8V operating -0.3V..6V absolute -0.3V..6V pull 500kohm
+    pin 5 GND ground
+    // 50 ohm keeps the highest levels, 1.4 V at 7 V and 2 V at 18 V with 500 ohm to VBAT: an estimate.
+    pin 6 LIN open-drain supply VBAT vih 0.6 vil 0.4 absolute -40V..40V capacitance 30pF drive 50ohm max 40mA
+    pin 7 VBAT power-in operating 5.5V..27V absolute -0.3V..40V
+    pin 8 INH output supply VBAT over-supply 0.3V absolute -0.3V.. drive 20ohm max 15mA
+    port line uart { tx TXD; rx RXD }
+    // The runtime needs a port of its own for an open RXD.
+    port bus half { data LIN }
+    port tells half { data RXD }
+    need decoupling VBAT 100nF within 10mm
+    model {
+        // 0.7 V of the 0.4 V to 1 V.
+        diode serial VBAT pulled is 1pA
+        resistor slave pulled LIN ohms 30kohm
+        switch local TXD GND ron 267ohm
+    }
+    // The part names no ambient temperature: that of the usual grade for cars is an estimate.
+    rating { theta-ja 145C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    behavior "lin.c" { symbol tja1021; supply VBAT on 3.4V off 3.1V }
+    driver "lin_drv.c" "lin_drv.h"
+    source {
+        maker "NXP"; mpn "TJA1021T/20/CM,118"; lcsc "C128810"; cpl 270deg
+        price 0.4172USD from 1; price 0.3166USD from 10; price 0.2688USD from 30
+        price 0.2259USD from 100; price 0.2144USD from 500; price 0.2062USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.nxp.com/docs/en/data-sheet/TJA1021.pdf"
+    }
+    // SOT96-1 is MS-012, for which TI's D0008A gives the land pattern.
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

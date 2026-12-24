@@ -1,0 +1,102 @@
+// One sensor on the bus of a real controller, with the driver of its package, and one on SPI. The 8 kB that firmware
+// brings are invented: the model does not know those of Bosch.
+use passive
+use mcu/ch32v003
+use imu/bmi270
+use world/bench-supply
+use world/terminal
+use rig
+
+device Bmi {
+    net VDD 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- c0: Cap(100nF) -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+
+    imu: Bmi270
+    imu.VDD -- VDD
+    imu.VDDIO -- VDD
+    imu.GND -- GND
+    imu.GNDIO -- GND
+    imu.SDO -- GND
+    imu.CSB -- VDD
+    mcu.i2c(bus) -- imu.i2c
+    net NEW
+    NEW -- imu.INT1
+    NEW -- mcu.in(new)
+
+    // Another one, on SPI.
+    two: Bmi270
+    two.VDD -- VDD
+    two.VDDIO -- VDD
+    two.GND -- GND
+    two.GNDIO -- GND
+
+    harness {
+        reader: Reader
+        reader.VCC -- VDD
+        reader.GND -- GND
+        reader.SCK -- two.SCx
+        reader.MOSI -- two.SDx
+        reader.MISO -- two.SDO
+        reader.CS -- two.CSB
+        pulses: Scope
+        pulses.X -- two.INT2
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}
+
+scenario tells-how-it-moves for 480ms {
+    set supply.volts 3.3V
+    set imu.noise 0
+    set imu.accel_x -0.25
+    set imu.accel_y 0.5
+    set imu.accel_z 20
+    set imu.gyro_x 100
+    set imu.gyro_y -1500
+    set imu.gyro_z 0
+    set imu.temperature 40C
+    // 20 g is more than it can: 32767 of 2048 to the g.
+    expect term "BMI270 -250 500 16000 1000 -15000 0 40000 " by 470ms
+    // The faster of the two rates tells.
+    expect frequency NEW 198Hz..202Hz from 440ms
+    expect term never "ERR"
+
+    set two.noise 0
+    set two.accel_x -0.25
+    set two.accel_y 0.5
+    set two.accel_z 4
+    set two.gyro_x 100
+    set two.gyro_y -250.5
+    set two.gyro_z 499
+    expect reader "I24 S01 a -250 500 2000 g 1000 -2505 4990 " by 110ms
+    expect frequency two.INT2 198Hz..202Hz from 120ms to 300ms
+}
+
+// The clock rests high, and each piece is as far off as the datasheet allows.
+scenario the-worst-at-rest for 120ms {
+    set supply.volts 3.3V
+    set reader.mode 1
+    set two.noise 0
+    set two.accel_bias 1
+    set two.gyro_bias -1
+    expect reader "I24 S01 a 20 20 1020 g -5 -5 -5 " by 110ms
+}
+
+// The runtime carries the bytes, as it does for the SPI of a controller.
+scenario whole-bytes for 120ms {
+    set supply.volts 3.3V
+    set reader.words 1
+    set two.noise 0
+    expect reader "I24 S01 a 0 0 1000 g 0 0 0 " by 110ms
+}

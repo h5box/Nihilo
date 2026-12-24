@@ -12,6 +12,7 @@ static bool three(const bench *b) {
 
 int main(void) {
     bench *b = bench_new(&slide_switch, 7);
+    bench_param(b, PARAM_SHORTING, 0);
     bench_stimulus(b, STIM_POSITION, 0);
     bench_stimulus(b, STIM_TRAVEL, 0.005);
     bench_stimulus(b, STIM_BOUNCE, 0.010);

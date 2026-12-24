@@ -1,8 +1,9 @@
-/* Lite-On LTR-303ALS-01, after its datasheet BNS-OD-FC002/A4.
+/* Lite-On LTR-303ALS-01, after its datasheet BNS-OD-FC002/A4, and the LTR-329ALS-01, which has
+ * the same registers without those of the interrupt, and no pin for it.
  *
  * The light is that of the white LED of 10000 K with which Lite-On measures: between its two
  * diodes lies the ratio that the sheet gives for it. What is not published: what the chip does
- * in its first 100 ms (here it ignores what is written), and when the interrupt goes (here
+ * while it starts (here it ignores what is written), and when the interrupt goes (here
  * when a measurement lies within the limits again). The interrupt compares channel 0. */
 #include "nh_model.h"
 
@@ -24,7 +25,6 @@ enum { ACTIVE = 0x01, RESET = 0x02 };                /* of CONTROL */
 enum { INVALID = 0x80, ALARM = 0x08, FRESH = 0x04 }; /* of STATUS */
 enum { ACTIVE_HIGH = 0x04, ENABLED = 0x02 };         /* of INTERRUPT */
 
-#define START_UP (100 * NH_MS)
 #define WAKE_UP (10 * NH_MS)
 /* Typical counts for a lux at gain 1 and 100 ms: 4675 and 1500 are the middle of what the
  * sheet allows at 200 lx, gain 96 and 50 ms. */
@@ -39,6 +39,7 @@ typedef struct chip {
     uint16_t held[2];      /* a result that waits until the last one has been read */
     uint8_t held_gain;
     bool reading, holds;
+    uint8_t ignored; /* register that was written too early and not again, or 0 */
     uint8_t beyond;
 } chip;
 
@@ -51,9 +52,11 @@ static double knob(nh_part *p, int index, double low, double high) {
 static unsigned get(nh_part *p, const chip *c, unsigned address) {
     return (unsigned)regmap_get(p, &c->map, address);
 }
+#ifdef PIN_INT
 static unsigned get_pair(nh_part *p, const chip *c, unsigned address) {
     return get(p, c, address) | get(p, c, address + 1) << 8;
 }
+#endif
 
 static double gain(unsigned bits) {
     static const double GAIN[] = {1, 2, 4, 8, 0, 0, 48, 96};
@@ -61,10 +64,12 @@ static double gain(unsigned bits) {
 }
 
 static void update(nh_part *p, chip *c) {
+#ifdef PIN_INT
     unsigned interrupt = get(p, c, INTERRUPT);
     bool alarm = interrupt & ENABLED && get(p, c, STATUS) & ALARM;
     bool high = alarm == !!(interrupt & ACTIVE_HIGH);
     nh_drive(p, PIN_INT, !(interrupt & ENABLED) || high ? NH_Z : NH_LOW);
+#endif
     nh_load(p, PIN_VDD, get(p, c, CONTROL) & ACTIVE ? ACTIVE_AMPS : STANDBY_AMPS);
     nh_wake_at(p, c->started < c->done ? c->started : c->done);
 }
@@ -109,10 +114,12 @@ static void finish(nh_part *p, chip *c) {
         convert(p, lux, COUNTS_0, 0.305, scale, dark),
     };
 
+#ifdef PIN_INT
     bool beyond = counts[1] > get_pair(p, c, HIGH_LIMIT) || counts[1] < get_pair(p, c, LOW_LIMIT);
     c->beyond = beyond ? (c->beyond < 255 ? c->beyond + 1 : 255) : 0;
     unsigned status = get(p, c, STATUS) & ~(unsigned)ALARM;
     regmap_set(p, &c->map, STATUS, status | (c->beyond > get(p, c, PERSIST) ? ALARM : 0));
+#endif
 
     if (c->reading) {
         c->held[0] = counts[0];
@@ -134,6 +141,11 @@ static void regmap_reading(nh_part *p, void *state, unsigned address) {
 static void regmap_read(nh_part *p, void *state, unsigned address, uint64_t value) {
     chip *c = state;
     (void)value;
+    if (address >= DATA && c->ignored) {
+        nh_note(p, "register 0x%02x was written in the first %.0f ms, which it ignores, and not again", c->ignored,
+                nh_param(p, PARAM_START_UP) * 1000);
+        c->ignored = 0;
+    }
     if (address >= DATA && address < LAST_DATA)
         c->reading = true;
     if (address == LAST_DATA) {
@@ -148,7 +160,7 @@ static void regmap_read(nh_part *p, void *state, unsigned address, uint64_t valu
 
 static void reset(nh_part *p, chip *c) {
     regmap_reset(p, &c->map, c->map.pointer);
-    c->started = nh_now(p) + START_UP;
+    c->started = nh_now(p) + (nh_time)(nh_param(p, PARAM_START_UP) * (double)NH_S);
     c->done = NH_NEVER;
     c->reading = c->holds = false;
     c->beyond = 0;
@@ -157,10 +169,12 @@ static void reset(nh_part *p, chip *c) {
 static void regmap_written(nh_part *p, void *state, unsigned address, uint64_t value) {
     chip *c = state;
     if (c->started != NH_NEVER) {
-        nh_note(p, "write to register 0x%02x in the first 100 ms, which is ignored", address);
+        c->ignored = (uint8_t)address;
         c->map.value[regmap_own(p, address)] = REGMAP[regmap_own(p, address)].reset;
         return;
     }
+    if (address == c->ignored)
+        c->ignored = 0;
     if (address == CONTROL) {
         if (value & RESET)
             reset(p, c);

@@ -1,0 +1,48 @@
+package "1.0.0"
+brief "Slide switch with a lever, 0.5 A, joins all three contacts while it moves"
+use model/contact
+use switch/msk12c02
+
+part SlideSwitchBig {
+    class switch
+    brief "SHOU HAN SK12D07VG4, lying, lever 4 mm, changes over, 500 mA, 50 V"
+    pin 1 ONE passive
+    pin 2 COM passive
+    pin 3 THREE passive
+    pin 4 5 FRAME passive
+    stimulus position 0 0..1 "0: the lever at the side of pin 3 joins COM with THREE, 1: at that of pin 1 with ONE"
+    // Estimates: the specification gives no times.
+    stimulus travel 5ms 0ms..100ms bench 5ms..5ms "time in which the lever moves"
+    stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time the contact bounces"
+    // "Shorting": the new contact closes before the old one opens, so ONE and THREE must never be
+    // two supplies, or a supply and ground. Take MSK12C02 for that, or a load switch.
+    param shorting number 1
+    model {
+        switch one COM ONE ron 0.03ohm roff 250Mohm
+        switch three COM THREE ron 0.03ohm roff 250Mohm closed 1
+    }
+    behavior "switch/msk12c02/slide.c" { symbol slide_switch }
+    // The shop says 2 A; the specification of the maker says 0.5 A.
+    rating { amps 500mA; volts 50V; ambient -25C..70C }
+    source {
+        maker "SHOU HAN"; mpn "SK12D07VG4"; lcsc "C393937"
+        cpl 0deg
+        price 0.034USD from 20; price 0.0269USD from 200; price 0.023USD from 600
+        price 0.0206USD from 2000; price 0.0185USD from 10000; price 0.0174USD from 20000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/5efda4f74811bd25842c9cfb24f2264f.pdf"
+    }
+    // The drawing shows the holes from below, without their sizes: these are for legs of
+    // 0.5 x 0.3 mm and a frame of 1.2 x 0.4 mm. Seen from above, with the lever down.
+    footprint "SW-SK12D07VG4" {
+        pad 1 tht oval 1.3mm x 1.8mm at -2mm 0mm drill 0.8mm
+        pad 2 tht oval 1.3mm x 1.8mm at 0mm 0mm drill 0.8mm
+        pad 3 tht oval 1.3mm x 1.8mm at 2mm 0mm drill 0.8mm
+        pad 4 tht oval 1.4mm x 2.3mm at -4.15mm 0mm drill 0.7mm x 1.5mm
+        pad 5 tht oval 1.4mm x 2.3mm at 4.15mm 0mm drill 0.7mm x 1.5mm
+        pin1 -2mm 1.5mm
+        // The lever stands 4 mm out of the frame.
+        edge bottom 2.7mm
+    }
+    body 8.7mm x 4.4mm x 4.7mm leads 2.6mm color "#b8bcc0"
+    opening plug 10mm x 8mm at 0mm -2.2mm 2.55mm
+}

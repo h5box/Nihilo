@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Shared model of step-up converters whose two switches are in the chip"
