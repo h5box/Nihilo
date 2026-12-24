@@ -6,6 +6,8 @@ use power/tlv755
 // Texas Instruments SNVS798Q (LP5907), pages 3 to 6. Typical values, but the dropout, for which
 // the maker states only the largest in this package: 250 mV at 250 mA. EN has 1 Mohm to ground
 // inside. Switched off, it takes the charge from its output through 230 ohm.
+// The output takes 0.7 to 10 uF with 5 to 500 mohm in series, the input likewise (page 6): ceramics, no more
+// than 10 uF of them at OUT.
 // Left out: that the ground current rises to 250 uA at full load; the shutdown at 160 C.
 
 part Lp590733 {

@@ -1,0 +1,4 @@
+# B5819W, JSCJ, page 1: no pad numbers, the marking bar indicates the cathode. That it is pad 1 is a convention.
+pad,name,kind
+1,K,passive
+2,A,passive

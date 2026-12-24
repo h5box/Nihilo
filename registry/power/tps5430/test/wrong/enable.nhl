@@ -1,0 +1,55 @@
+// C004
+use passive
+use power/tps5430
+use bench
+use world/bench-supply
+use world/bench-load
+
+// ENA at the input: 12 V at a pin that bears 7 V.
+device Wrong {
+    net MAIN 12V
+    net VOUT 5V
+    net SW
+    net BOOT
+    net FB
+    net GND ground
+
+    u: Tps5430
+    u.VIN -- MAIN
+    u.ENA -- MAIN
+    u.GND -- GND
+    u.EP -- GND
+    u.PH -- SW
+    u.BOOT -- BOOT
+    BOOT -- cboot: Cap(100nF) -- SW
+    u.VSENSE -- FB
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(100nF) -- GND
+
+    harness {
+        coil: BenchCoil(15uH, ohms: 20mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(10k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(3.24k)
+        lower.A -- FB
+        lower.B -- GND
+        d: BenchSchottky
+        d.K -- SW
+        d.A -- GND
+        can: BenchCan(220uF, 25mohm)
+        can.A -- VOUT
+        can.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}

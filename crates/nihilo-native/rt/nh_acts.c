@@ -7,7 +7,7 @@ void nh_acts_tell(const nh_act *acts, int count, uint64_t now, nh_bodies *b) {
         bool still = now < a->until;
         switch (a->deed) {
         case NH_HOLD:
-            nh_bodies_block(b, a->link, still ? NH_FAST : 0);
+            nh_bodies_block(b, a->link, still ? NH_JAMMED : 0);
             break;
         case NH_LET_GO:
             nh_bodies_block(b, a->link, 0);

@@ -1,0 +1,23 @@
+# TI SNVSBV0A, page 4
+pad,name,kind
+1,EN_UVLO,input
+2,RT,analog
+3,SS_TRK,analog
+4,COMP,analog
+5,FB,analog
+6,AGND,ground
+7,SYNCOUT,output
+8,SYNCIN,input
+9,NC,no-connect
+10,PGOOD,open-drain
+11,ILIM,analog
+12,PGND,ground
+13,LO,passive
+14,VCC,power-out
+15,EP,ground
+16,NC,no-connect
+17,BST,passive
+18,HO,passive
+19,SW,passive
+20,VIN,power-in
+21,EP,ground

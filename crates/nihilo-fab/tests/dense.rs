@@ -19,10 +19,13 @@ use std::path::{Path, PathBuf};
 
 const FINE: &str = "rules { track 0.15mm; clearance 0.15mm; power-track 0.3mm; via 0.45mm drill 0.2mm }";
 
+/// With these a track out of a pin 0.5 mm from the next has 0.05 mm of room.
+const WIDE: &str = "rules { track 0.25mm; clearance 0.2mm; power-track 0.4mm; via 0.6mm drill 0.3mm }";
+
 /// A board with places that the product's own placer found, kept so that the router is
 /// measured alone.
-fn kept(chip: &Quad, seed: u64, places: &str) -> (Design, Vec<Placement>) {
-    let mut d = controller(chip, seed, 0.35, FINE);
+fn kept(chip: &Quad, seed: u64, rules: &str, places: &str) -> (Design, Vec<Placement>) {
+    let mut d = controller(chip, seed, 0.35, rules);
     d.board.layers = 4;
     (d, serde_json::from_str(places).unwrap())
 }
@@ -33,26 +36,30 @@ fn controllers_on_four_layers_are_complete() {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("route-dense");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let boards = [(LQFP48, include_str!("dense/lqfp48.json")), (QFN56, include_str!("dense/qfn56.json"))];
+    let boards = [
+        ("lqfp48", LQFP48, FINE, include_str!("dense/lqfp48.json")),
+        ("qfn56", QFN56, FINE, include_str!("dense/qfn56.json")),
+        ("lqfp48-wide", LQFP48, WIDE, include_str!("dense/lqfp48-wide.json")),
+    ];
     std::thread::scope(|s| {
-        for (chip, places) in &boards {
+        for (name, chip, rules, places) in &boards {
             let dir = &dir;
             s.spawn(move || {
-                let (d, p) = kept(chip, 0, places);
+                let (d, p) = kept(chip, 0, rules, places);
                 let l = route(&d, p, 0);
-                assert!(l.unrouted.is_empty(), "{}: {:?}", chip.name, l.unrouted);
+                assert!(l.unrouted.is_empty(), "{}: {:?}", name, l.unrouted);
                 let found = audit::audit(&d, &l);
-                assert!(found.is_empty(), "{}: {found:#?}", chip.name);
+                assert!(found.is_empty(), "{}: {found:#?}", name);
                 // The pads of 0.2 mm are those of the package. What is told of them is not of wires.
                 let errors = drc(&d, &l).0.into_iter().filter(|x| x.severity == Severity::Error).map(|x| x.message);
                 let wrong: Vec<_> = errors.filter(|m| !m.contains("0.2 mm wide at")).collect();
-                assert!(wrong.is_empty(), "{}: {wrong:#?}", chip.name);
+                assert!(wrong.is_empty(), "{}: {wrong:#?}", name);
                 // The heat goes through a grid of vias below the chip.
                 let u = l.placements.iter().find(|p| d.parts[p.part].path == "u").expect("the chip");
                 let side = chip.thermal.unwrap_or(0.0) / 2.0;
                 let below = l.vias.iter().filter(|v| (v.x_mm - u.x_mm).abs().max((v.y_mm - u.y_mm).abs()) < side);
-                assert_eq!(below.count(), if side > 0.0 { 9 } else { 0 }, "{}", chip.name);
-                std::fs::write(dir.join(format!("{}.json", chip.name)), paper::numbers(&d, &l).to_string()).unwrap();
+                assert_eq!(below.count(), if side > 0.0 { 9 } else { 0 }, "{}", name);
+                std::fs::write(dir.join(format!("{}.json", name)), paper::numbers(&d, &l).to_string()).unwrap();
             });
         }
     });
@@ -68,7 +75,8 @@ fn number(name: &str, otherwise: u64) -> u64 {
 /// Places from the product's own placer. `DENSE_CACHE` names a directory that keeps them, to
 /// compare two routers on the same boards.
 fn board(chip: &Quad, seed: u64) -> (Design, Vec<Placement>) {
-    let mut d = controller(chip, seed, 0.35, FINE);
+    let rules = std::env::var("DENSE_RULES").unwrap_or(FINE.into());
+    let mut d = controller(chip, seed, 0.35, &rules);
     let file = std::env::var_os("DENSE_CACHE").map(|dir| PathBuf::from(dir).join(format!("{}-{seed}.json", chip.name)));
     let known = file.as_ref().and_then(|file| std::fs::read_to_string(file).ok());
     let p = match known {
@@ -86,7 +94,7 @@ fn board(chip: &Quad, seed: u64) -> (Design, Vec<Placement>) {
 }
 
 /// `cargo test --release --test dense campaign -- --ignored --nocapture`; `DENSE_CHIPS`,
-/// `DENSE_FIRST`, `DENSE_BOARDS` and `DENSE_LAYERS` choose what is routed, `ROUTE_OUT` names a
+/// `DENSE_FIRST`, `DENSE_BOARDS` and `DENSE_LAYERS` choose what is routed, `DENSE_RULES` by which `rules`, `ROUTE_OUT` names a
 /// directory for the results.
 #[test]
 #[ignore = "takes minutes; run it by hand after changes"]

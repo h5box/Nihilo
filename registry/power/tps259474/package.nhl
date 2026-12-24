@@ -44,6 +44,7 @@ part Tps259474 {
     }
     behavior "breaker.c" { symbol breaker; supply IN on 2.53V off 2.42V }
     // On the JEDEC board; the maker reaches 41.7 C/W on one with vias below the chip.
+    // It has no pad for heat; the document has only a characterization number to the board, 20 C/W.
     rating { amps 5.5A; watts 1.34W; theta-ja 74.5C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TPS259474LRPWR"; lcsc "C2864845"

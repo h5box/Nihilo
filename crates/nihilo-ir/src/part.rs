@@ -120,6 +120,11 @@ pub struct PartDef {
 }
 
 impl PartDef {
+    /// Whether a pin is a shaft: turned, not wired.
+    pub fn turns(&self, pin: usize) -> bool {
+        self.ports.iter().any(|p| p.interface == Interface::Shaft && p.roles.iter().any(|(_, i)| *i == pin))
+    }
+
     pub fn pin(&self, name: &str) -> Option<usize> {
         self.pins.iter().position(|p| p.name == name)
     }
@@ -429,8 +434,9 @@ pub struct FunctionDef {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FunctionMap {
-    /// Pin index per role, parallel to [`FunctionDef::roles`].
-    pub pins: Vec<usize>,
+    /// For each role, parallel to [`FunctionDef::roles`], the pins it can have: indices,
+    /// the one to prefer first. The choice for one role does not bind another.
+    pub pins: Vec<Vec<usize>>,
     /// Peripheral instance, e.g. `TIM1`. Two functions may share a peripheral
     /// only when their `channel` differs.
     pub peripheral: String,
@@ -441,6 +447,14 @@ pub struct FunctionMap {
     /// What firmware has to know besides: `complementary` is 1 for the inverted
     /// output of a timer channel.
     pub attrs: BTreeMap<String, i64>,
+}
+
+impl FunctionMap {
+    /// `PA9|PB6/PA10`: the pins of each role, `between` one role and the next.
+    pub fn show_pins(&self, def: &PartDef, between: &str) -> String {
+        let role = |pins: &Vec<usize>| pins.iter().map(|&p| def.pins[p].name.as_str()).collect::<Vec<_>>().join("|");
+        self.pins.iter().map(role).collect::<Vec<_>>().join(between)
+    }
 }
 
 /// Something the part's datasheet requires around it. Inference satisfies
@@ -536,6 +550,9 @@ pub struct StimulusDef {
     /// What it may be where finished boards are tested, if the package says so.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bench: Option<Range>,
+    /// Somebody at the harness does it now and then, and undoes it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub passing: bool,
     pub brief: String,
     /// It is the same for every board on the bench, and a person can tell what it is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -579,7 +596,7 @@ pub enum BehaviorKind {
     Mcu(Box<McuInfo>),
 }
 
-/// A cache for instructions that replaces the line used least recently.
+/// A cache of the flash that replaces the line used least recently.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MemoryCache {
     pub bytes: u32,
@@ -587,6 +604,43 @@ pub struct MemoryCache {
     pub line: u32,
     /// In how many places a line can stand.
     pub ways: u32,
+}
+
+/// What the instructions of a RISC-V core take, in cycles without waiting for memory. Those that are
+/// not named here take one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CoreCycles {
+    pub load: u8,
+    /// On top of it if the next instruction needs what was read.
+    pub load_use: u8,
+    pub store: u8,
+    /// The same where neither flash nor RAM is, but the registers of a unit of the chip.
+    pub unit_load: u8,
+    pub unit_store: u8,
+    pub jump: u8,
+    /// One that is taken.
+    pub branch: u8,
+    /// The upper half of a product.
+    pub multiply_high: u8,
+    pub divide: u8,
+    /// A register of the core that the standard knows; those of the maker take one.
+    pub csr: u8,
+}
+
+impl CoreCycles {
+    /// With more, a core would get too far ahead of the rest of its chip.
+    pub const MOST: u8 = 40;
+}
+
+impl Default for CoreCycles {
+    /// Taken for granted where nobody says anything; `rt/nh_cpu.h` compares them with a chip.
+    fn default() -> Self {
+        CoreCycles { load: 2, load_use: 0, store: 2, unit_load: 2, unit_store: 2, jump: 3, branch: 3, multiply_high: 1, divide: 1, csr: 1 }
+    }
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
 }
 
 /// A part of flash or RAM that a processor sees a second time.
@@ -609,9 +663,18 @@ pub struct McuInfo {
     /// Other addresses at which the same bytes are seen.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub windows: Vec<MemoryWindow>,
-    /// Between the flash and the core, for instructions.
+    /// So many bytes of the flash behind the program can be changed by the program itself.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub rewritable: u32,
+    /// Between the flash and the core, for instructions, and for data too unless there is another one for that.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cache: Option<MemoryCache>,
+    /// Only beside `cache`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_cache: Option<MemoryCache>,
+    /// Of a RISC-V core, if the package says it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cycles: Option<CoreCycles>,
     /// Files compiled into every firmware for this chip.
     pub startup: Vec<String>,
     pub linker_script: String,
@@ -657,18 +720,29 @@ pub struct Footprint {
 pub const THERMAL_DRILL_MM: f64 = 0.3;
 
 impl Footprint {
-    /// Whether a pad lies below the chip to lead its heat away: on the surface, more than
-    /// twice as large as every other one, with pins on two opposite sides of it. A window for
-    /// its paste counts as the whole.
+    /// The largest of the pads of the same number: a large one may be drawn in pieces, for the
+    /// paste or beside holes.
+    fn whole<'a>(&'a self, pad: &'a Pad) -> &'a Pad {
+        let same = self.pads.iter().filter(|p| p.kind == PadKind::Smd && !p.num.is_empty() && p.num == pad.num);
+        same.fold(pad, |a, b| if b.w * b.h > a.w * a.h { b } else { a })
+    }
+
+    /// Whether a pad is by far the largest of its part, or a piece of that: on the surface, and
+    /// more than twice as large as every other one.
+    pub fn is_tab(&self, pad: &Pad) -> bool {
+        let pad = self.whole(pad);
+        let mut others = self.pads.iter().filter(|p| p.kind == PadKind::Smd && p.num != pad.num).peekable();
+        pad.kind == PadKind::Smd && others.peek().is_some() && others.all(|p| 2.0 * p.w * p.h < pad.w * pad.h)
+    }
+
+    /// Whether a pad lies below the chip to lead its heat away: a tab with pins on two opposite
+    /// sides of it.
     pub fn is_thermal(&self, pad: &Pad) -> bool {
-        let area = |p: &Pad| p.w * p.h;
-        let whole = self.pads.iter().filter(|p| p.kind == PadKind::Smd && p.num == pad.num).map(area).fold(0.0, f64::max);
+        let pad = self.whole(pad);
         let others = || self.pads.iter().filter(|p| p.kind == PadKind::Smd && p.num != pad.num);
         let beyond = |side: f64, at: fn(&Pad) -> f64, half: f64| others().any(|p| side * (at(p) - at(pad)) > half);
         let between = |at: fn(&Pad) -> f64, half: f64| beyond(1.0, at, half) && beyond(-1.0, at, half);
-        pad.kind == PadKind::Smd
-            && others().all(|p| 2.0 * area(p) < whole)
-            && (between(|p| p.x, pad.w / 2.0) || between(|p| p.y, pad.h / 2.0))
+        self.is_tab(pad) && (between(|p| p.x, pad.w / 2.0) || between(|p| p.y, pad.h / 2.0))
     }
 }
 

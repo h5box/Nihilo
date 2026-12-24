@@ -1,0 +1,8 @@
+# TI ZHCSEL2 (SLVSD90), page 3
+pad,name,kind
+1,GND,ground
+2,SW,power-out
+3,VIN,power-in
+4,VFB,analog
+5,EN,input
+6,VBST,analog

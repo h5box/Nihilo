@@ -1,0 +1,87 @@
+// A small processor says where a finger lies on a screen, and looks only when the converter calls.
+use mcu/ch32v003
+use display/tsc2046
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+use world/touch-panel
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    t: Tsc2046
+    t.VCC -- V3
+    t.IOVDD -- V3
+    t.GND -- GND
+    mcu.out(cs) -- t.CS
+    mcu.out(dclk) -- t.DCLK
+    mcu.out(din) -- t.DIN
+    mcu.in(dout) -- t.DOUT
+    mcu.in(pen) -- t.PENIRQ
+    t.BUSY -- busy: TestPoint
+    // The supply of the board, behind a resistor for whatever comes in there.
+    t.VBAT -- rb: Res(100) -- VBUS
+    t.AUX -- GND
+    t.VREF -- ref: TestPoint
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    // The screen is glued to the device: nobody comes near its wires.
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+        panel: TouchPanel
+        panel.XP -- t.XP
+        panel.YP -- t.YP
+        panel.XN -- t.XN
+        panel.YN -- t.YN
+    }
+    board {
+        size 60mm x 40mm
+        place usb.j edge bottom
+        place j edge right
+        place dtx near j.P2 within 6mm
+    }
+    limits { quantity 100 }
+}
+
+// Corner to corner, softly and hard.
+scenario touched for 1.2s {
+    expect term "5 V" by 190ms
+    at 200ms set panel.x 0.1
+    at 200ms set panel.y 0.9
+    at 250ms set panel.touched 1
+    expect term "left top" by 350ms
+    at 400ms set panel.touched 0
+    expect term "up" by 500ms
+    at 500ms set panel.x 0.9
+    at 500ms set panel.y 0.1
+    at 500ms set panel.contact 2kohm
+    at 550ms set panel.touched 1
+    expect term "right bottom softly" by 650ms
+    at 700ms set panel.contact 100ohm
+    expect term "right bottom hard" by 800ms
+    at 900ms set panel.touched 0
+    expect term "up" by 1s
+    expect term never "ERR"
+}

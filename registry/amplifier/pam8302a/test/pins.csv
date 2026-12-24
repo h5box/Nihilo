@@ -1,0 +1,10 @@
+# Diodes PAM8302A, DS41333 Rev. 6 - 2, May 2021, MSOP-8, page 1; the outputs switch the supply, power-out here
+pad,name,kind
+1,SD,input
+2,NC,no-connect
+3,INP,analog
+4,INN,analog
+5,VOP,power-out
+6,VDD,power-in
+7,GND,ground
+8,VON,power-out

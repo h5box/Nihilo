@@ -1,0 +1,33 @@
+// C010 C050
+// SCL bears 0.3 V more than the supply of the chip, SDA 6 V: both pulled up to 5 V beside a chip on 3.3 V.
+use passive
+use world/bench-supply
+use monitor/ina219
+
+// The firmware of this directory finds no processor here, hence C050.
+device WrongIna219 {
+    net V5 5V
+    net V3 3.3V
+    net VIN 24V
+    net GND ground
+    u: Ina219
+    u.VS -- V3
+    u.GND -- GND
+    u.A0 -- GND
+    u.A1 -- GND
+    VIN -- shunt: PowerRes(0.56) -- u.IN_N
+    u.IN_P -- VIN
+    u.SCL -- r1: Res(4.7k) -- V5
+    u.SDA -- r2: Res(4.7k) -- V5
+    harness {
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        three: BenchSupply
+        three.P -- V3
+        three.N -- GND
+        bus: BenchSupply
+        bus.P -- VIN
+        bus.N -- GND
+    }
+}

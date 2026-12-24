@@ -10,7 +10,14 @@ use nihilo_native::number::values;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const BENCH: &[(&str, &str)] = &[("bench.h", include_str!("bench/bench.h")), ("bench.c", include_str!("bench/bench.c"))];
+const BENCH: &[(&str, &str)] = &[
+    ("bench.h", include_str!("bench/bench.h")),
+    ("bench.c", include_str!("bench/bench.c")),
+    ("listen.c", include_str!("models/listen.c")),
+];
+
+/// The same for a driver that moves the pins itself.
+const PINS: &[(&str, &str)] = &[("pins.h", include_str!("models/pins.h")), ("pins.c", include_str!("models/pins.c"))];
 
 /// What a driver needs to run on the bench as if on a microcontroller.
 const HAL: &[(&str, &str)] = &[
@@ -47,8 +54,9 @@ impl Rig {
         assert_eq!(behavior.kind, BehaviorKind::Device);
         let package = self.project.registry.get(&def.package).unwrap();
         let mut files = [owned(HEADERS), owned(BENCH)].concat();
-        for (from, name) in self.project.registry.with_includes(package, &behavior.file) {
-            let shown = if from.path == package.path { name.clone() } else { format!("{}/{name}", from.path) };
+        let (home, file) = self.project.registry.file(&package.path, &behavior.file).unwrap();
+        for (from, name) in self.project.registry.with_includes(home, file) {
+            let shown = if from.path == home.path { name.clone() } else { format!("{}/{name}", from.path) };
             files.push((shown, from.text(&name).unwrap().into()));
         }
         // What a shared header includes by a name that is not its own package's.
@@ -65,7 +73,11 @@ impl Rig {
 
     /// Files of the package of a part, by name, and what they need to run here.
     fn driver(&self, part: PartId, names: &[&str]) -> Vec<(String, String)> {
-        self.driver_in(&self.design.def(part).package, names)
+        let registry = &self.project.registry;
+        let own = &self.design.def(part).package;
+        // `sensor/ltr303/ltr303_drv.c` in the package of the LTR-329 is a file of the LTR-303.
+        let from = self.design.def(part).drivers.iter().find_map(|d| registry.file(own, d)).map_or(own.as_str(), |(p, _)| &p.path);
+        self.driver_in(from, names)
     }
 
     fn driver_in(&self, package: &str, names: &[&str]) -> Vec<(String, String)> {
@@ -179,6 +191,18 @@ fn slide_switch() {
 }
 
 #[test]
+fn slide_switch_that_shorts() {
+    check("big", "slide.c", include_str!("models/slide_shorting.c"));
+    fuzz("big", 1, 10, 1000);
+}
+
+#[test]
+fn ttp223() {
+    check("key", "ttp223.c", include_str!("models/ttp223.c"));
+    fuzz("key", 1, 10, 1000);
+}
+
+#[test]
 fn encoder() {
     let driver = ["encoder_drv.c", "encoder_drv.h"];
     let hal = |rig: &Rig, part| rig.driver(part, &driver).into_iter().filter(|(n, _)| !n.starts_with("bus.")).collect();
@@ -267,8 +291,66 @@ fn light_sensors() {
     let program = include_str!("models/light.c");
     check("sun", "light.c", &format!("#define VISHAY\n{program}"));
     check("sky", "light.c", program);
+    check("small_sky", "light.c", program);
     fuzz("sun", 1, 10, 1000);
+    fuzz("small_sky", 1, 10, 1000);
     fuzz("sky", 1, 10, 1000);
+}
+
+#[test]
+fn atgm336h() {
+    let driver = ["nmea.c", "nmea.h"];
+    check_with("ship", "atgm336h.c", include_str!("models/atgm336h.c"), |rig, part| rig.driver(part, &driver));
+    fuzz("ship", 1, 10, 60);
+}
+
+#[test]
+fn ds18b20() {
+    // The test brings a wire of its own instead of the I2C bus.
+    let driver = |rig: &Rig, part| {
+        let mut files = rig.driver(part, &["ds18b20_drv.c", "ds18b20_drv.h"]);
+        files.retain(|(name, _)| !name.starts_with("bus."));
+        files
+    };
+    check_with("boiler", "ds18b20.c", include_str!("models/ds18b20.c"), driver);
+    fuzz("boiler", 1, 10, 1000);
+}
+
+/// The driver of a part on SPI, which moves the pins itself.
+fn by_hand(rig: &Rig, part: PartId, names: &[&str]) -> Vec<(String, String)> {
+    let mut files = rig.driver(part, names);
+    files.retain(|(name, _)| !name.starts_with("bus."));
+    let shared = rig.project.registry.get("model/spi").unwrap();
+    files.extend(["spi_hand.c", "spi_hand.h"].map(|n| (n.to_string(), shared.text(n).unwrap().into())));
+    [files, owned(PINS)].concat()
+}
+
+#[test]
+fn mlx90614() {
+    let driver = ["mlx90614_drv.c", "mlx90614_drv.h"];
+    check_with("skin", "mlx90614.c", include_str!("models/mlx90614.c"), |rig, part| rig.driver(part, &driver));
+    fuzz("skin", 1, 10, 1000);
+}
+
+#[test]
+fn max31855() {
+    let driver = |rig: &Rig, part| by_hand(rig, part, &["max31855_drv.c", "max31855_drv.h"]);
+    check_with("kiln", "max31855.c", include_str!("models/max31855.c"), driver);
+    fuzz("kiln", 1, 10, 1000);
+}
+
+#[test]
+fn max31865() {
+    let driver = |rig: &Rig, part| by_hand(rig, part, &["max31865_drv.c", "max31865_drv.h"]);
+    check_with("oven", "max31865.c", include_str!("models/max31865.c"), driver);
+    fuzz("oven", 1, 10, 1000);
+}
+
+#[test]
+fn tsc2046() {
+    let driver = |rig: &Rig, part| by_hand(rig, part, &["tsc2046_drv.c", "tsc2046_drv.h"]);
+    check_with("screen", "tsc2046.c", include_str!("models/tsc2046.c"), driver);
+    fuzz("screen", 1, 10, 1000);
 }
 
 #[test]
@@ -283,6 +365,7 @@ fn reading_drivers() {
     check_reading("board", "tmp112");
     check_reading("sun", "veml7700");
     check_reading("sky", "ltr303");
+    check_reading("small_sky", "ltr303");
 }
 
 /// A sensor of Sensirion, its driver, and what no master would send.
@@ -414,6 +497,7 @@ const FUZZED: &[Fuzzed] = &[
     Fuzzed { part: "small", times: &[250e-6, 5e-3, 10e-3], volts: &[0.0, 0.4, 3.8, 5.0], words: &[0] },
     Fuzzed { part: "board", times: &[10.25e-3, 0.125, 0.25], volts: &[3.3], words: &[0, 1, 2, 3, 0x60, 0x61, 0xe1, 0xa0, 0xb0, 0x06] },
     Fuzzed { part: "sun", times: &[2.5e-3, 25e-3, 0.1, 0.6], volts: &[3.3], words: &[0, 1, 2, 3, 4, 6, 0x08, 0x10, 0xc0, 0x02] },
+    Fuzzed { part: "small_sky", times: &[10e-3, 0.1, 0.5, 1.0], volts: &[3.3], words: &[0x80, 0x85, 0x88, 0x8b, 0x8c, 1, 0x1d, 2, 0x0a] },
     Fuzzed {
         part: "sky",
         times: &[10e-3, 50e-3, 0.1, 0.5],
@@ -432,6 +516,17 @@ const FUZZED: &[Fuzzed] = &[
         volts: &[3.3],
         words: &[1, 0x14, 0x15, 0x3b, 0x3c, 0x1d, 0x27, 0x30, 0x31, 0x36, 0x37, 0x40, 0x70, 0x71, 0x72, 0x73, 0x7e, 0xb6],
     },
+    Fuzzed { part: "ship", times: &[1e-4, 50e-3, 1.0], volts: &[3.3], words: &[] },
+    Fuzzed {
+        part: "skin",
+        times: &[5e-3, 34e-3, 0.1, 0.25],
+        volts: &[3.0],
+        words: &[6, 7, 0x22, 0x24, 0x2e, 0xf0, 0xff, 0x07, 0xc8, 0x48, 0xe8, 0],
+    },
+    Fuzzed { part: "kiln", times: &[1e-6, 1e-3, 0.1], volts: &[0.0, 0.6, 0.62, 3.3], words: &[] },
+    Fuzzed { part: "screen", times: &[1e-6, 100e-6, 1e-3], volts: &[-0.5, 0.0, 0.5, 1.0, 2.0, 3.3, 5.0], words: &[] },
+    Fuzzed { part: "oven", times: &[1e-6, 100e-6, 1e-3, 21e-3], volts: &[-0.5, 0.0, 0.5, 1.0, 2.0, 3.3, 5.0], words: &[] },
+    Fuzzed { part: "boiler", times: &[1e-6, 15e-6, 60e-6, 480e-6, 10e-3], volts: &[3.3], words: &[] },
     Fuzzed {
         part: "window",
         times: &[0.1e-3, 16e-3, 120e-3],
@@ -462,6 +557,8 @@ const FUZZED: &[Fuzzed] = &[
         volts: &[3.3, 5.0],
         words: &[0x21, 0xb1, 0xac, 0xec, 0x05, 0x3f, 0x86, 0xe4, 0xb8, 0xe0, 0x00, 0x24, 0x1d, 0x07, 0xe6, 0x48, 0x36, 0x46, 0x2f, 0x15],
     },
+    Fuzzed { part: "big", times: &[1e-4, 5e-3, 10e-3], volts: &[0.0, 1.6, 3.3], words: &[0] },
+    Fuzzed { part: "key", times: &[0.03, 0.06, 0.5, 6.0], volts: &[3.3], words: &[0] },
     Fuzzed { part: "slide", times: &[1e-3, 5e-3, 10e-3], volts: &[3.3], words: &[0] },
     Fuzzed { part: "knob", times: &[1e-3, 2.8e-3, 14e-3, 28e-3, 0.3], volts: &[3.3], words: &[0] },
     Fuzzed { part: "shift", times: &[2e-9, 3e-9], volts: &[2.4, 3.3, 5.0], words: &[0] },

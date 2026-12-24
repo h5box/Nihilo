@@ -1,0 +1,10 @@
+# XLSEMI XL1509 Rev 2.0, page 2
+pad,name,kind
+1,VIN,power-in
+2,OUTPUT,power-out
+3,FEEDBACK,analog
+4,ON_OFF,input
+5,GND,ground
+6,GND,ground
+7,GND,ground
+8,GND,ground

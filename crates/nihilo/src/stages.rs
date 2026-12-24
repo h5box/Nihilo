@@ -7,9 +7,10 @@ use crate::{Context, Outcome};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
-use nihilo_lab::{RedteamOptions, Watch, play};
+use nihilo_lab::{RedteamOptions, Watch, coverage, play, redteam_kept, test_plan};
 use nihilo_lang::{Project, closest};
 use nihilo_native::{Firmware, Image, RunOptions, build_firmware, build_with};
+use nihilo_solid::Assembled;
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::path::{Path, PathBuf};
@@ -20,6 +21,7 @@ pub struct Sound {
     pub project: Project,
     pub design: Design,
     pub solids: Vec<Made>,
+    pub assembled: Vec<Assembled>,
     /// Warnings.
     pub diags: Diags,
     sources: BTreeMap<String, String>,
@@ -35,6 +37,8 @@ pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
     let (solids, unmade) = solids::made(&compiled.solids);
     diags.extend(unmade);
     diags.extend(solids::gears(&compiled.gears, &compiled.solids).2);
+    let (assembled, wrong) = solids::assembled(&compiled.assemblies, &solids);
+    diags.extend(wrong);
     // What updates the lock file is said, all other notes are for `check`.
     diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
     let design = match compiled.design {
@@ -45,7 +49,7 @@ pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
         project.lock = compiled.lock;
         save_lock(&project)?;
     }
-    Ok(Ok(Sound { project, design, solids, diags, sources }))
+    Ok(Ok(Sound { project, design, solids, assembled, diags, sources }))
 }
 
 impl Sound {
@@ -120,7 +124,7 @@ pub fn played(
     let store = Kept::new(&s.project, "runs");
     let name = |sc: &&Scenario| kept::name(&[&image.hash, &kept::device(&circuit(&s.design, sc)), &format!("{fidelity:?} {o:?}")]);
     let names: Vec<String> = scenarios.iter().map(name).collect();
-    let mut all: Vec<Option<SimReport>> = names.iter().map(|n| store.get(n)).collect();
+    let mut all: Vec<Option<SimReport>> = names.iter().map(|n| store.get_run(n)).collect();
     let mut kept = Vec::new();
     for (sc, r) in scenarios.iter().zip(&mut all).filter_map(|(sc, r)| Some((sc, r.as_mut()?))) {
         kept.push(sc.name.clone());
@@ -144,7 +148,7 @@ pub fn played(
     for (i, r) in new.into_iter().zip(fresh) {
         match r {
             Ok(r) => {
-                store.put(&names[i], &r);
+                store.put_run(&names[i], &r);
                 all[i] = Some(r);
             }
             Err(e) => found.push(Diag { message: format!("scenario `{}`: {}", scenarios[i].name, e.message), ..e }),
@@ -164,37 +168,71 @@ fn circuit(d: &Design, sc: &Scenario) -> Design {
 
 /// What the attacks did, unless they were made before.
 pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
-    let store = Kept::new(&s.project, "redteam");
-    // With the places in the source, because findings point to them.
-    let design = serde_json::to_string(&s.design).expect("a design is plain data");
-    let name = kept::name(&[&image.hash, &design, &format!("{o:?}")]);
-    if let Some(r) = store.get(&name) {
+    let (store, d) = (Kept::new(&s.project, "redteam"), &s.design);
+    let name = kept::name(&[&image.hash, &kept::device(&kept::circuit(d)), &format!("{o:?}")]);
+    if let Some((mut r, whose)) = store.get::<(RedteamReport, Vec<Vec<Option<PartId>>>)>(&name) {
+        r.attacks.iter_mut().zip(whose).for_each(|(a, whose)| kept::put_back(d, &mut a.findings, &whose));
         return Ok(r);
     }
-    let r = nihilo_lab::redteam(&s.project, &s.design, o, w)?;
-    store.put(&name, &r);
+    let r = redteam_kept(&s.project, d, o, &Kept::new(&s.project, "attacks"), w)?;
+    let whose: Vec<_> = r.attacks.iter().map(|a| kept::whose(d, &a.findings)).collect();
+    store.put(&name, &(&r, whose));
     Ok(r)
 }
 
 /// The layout of the device, unless it was made before.
-pub fn laid_out(s: &Sound, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, Diags> {
-    let store = Kept::new(&s.project, "layout");
+pub fn laid_out(p: &Project, design: &Design, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, Diags> {
+    let store = Kept::new(p, "layout");
     let d = Design {
         scenarios: Vec::new(),
         notes: Vec::new(),
         search: SearchSpace::default(),
         firmware: Vec::new(),
+        libraries: Vec::new(),
         limits: Limits::default(),
-        ..s.design.clone()
+        ..design.clone()
     };
     let name = kept::name(&[&kept::device(&d), &format!("{o:?}")]);
     if let Some(l) = store.get(&name) {
         return Ok(l);
     }
     w.say("placing and routing the board");
-    let l = nihilo_fab::layout(&s.design, o)?;
+    let l = nihilo_fab::layout(design, o)?;
     store.put(&name, &l);
     Ok(l)
+}
+
+/// The test of finished boards, unless it was planned before for this circuit on this board.
+pub fn planned(s: &Sound, image: &Image, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<TestPlan, Diags> {
+    let (store, d) = (Kept::new(&s.project, "plan"), &s.design);
+    let name = tested(s, image, l, f, &TestPlan::default());
+    if let Some((mut plan, whose)) = store.get::<(TestPlan, Vec<Option<PartId>>)>(&name) {
+        kept::put_back(d, &mut plan.notes, &whose);
+        return Ok(plan);
+    }
+    let plan = test_plan(&s.project, d, l, f, w)?;
+    store.put(&name, &(&plan, kept::whose(d, &plan.notes)));
+    Ok(plan)
+}
+
+/// What a test finds of all that can be wrong with a board, unless that is known.
+pub fn covered(s: &Sound, image: &Image, l: &Layout, plan: &TestPlan, f: &[Firmware], w: &mut Watch) -> Result<Coverage, Diags> {
+    let store = Kept::new(&s.project, "coverage");
+    let name = tested(s, image, l, f, plan);
+    if let Some(c) = store.get(&name) {
+        return Ok(c);
+    }
+    let c = coverage(&s.project, &s.design, l, plan, f, w)?;
+    store.put(&name, &c);
+    Ok(c)
+}
+
+/// All that a test of boards follows from.
+fn tested(s: &Sound, image: &Image, l: &Layout, f: &[Firmware], plan: &TestPlan) -> String {
+    let text = |x: serde_json::Result<String>| x.expect("plain data");
+    let plan = text(serde_json::to_string(&TestPlan { notes: Vec::new(), ..plan.clone() }));
+    let firmware: Vec<&str> = f.iter().map(|f| &f.sha256[..]).collect();
+    kept::name(&[&image.hash, &kept::device(&s.design), &text(serde_json::to_string(l)), &firmware.join(" "), &plan])
 }
 
 pub fn hex(bytes: &[u8]) -> String {
@@ -238,9 +276,9 @@ pub fn turn(build: &Path) -> (MutexGuard<'static, ()>, Option<File>) {
 
 /// Writes generated files below `dir`, which is emptied first so that nothing
 /// old is taken for new. Returns their paths relative to the project.
-pub fn write_all(project: &Project, dir: &str, files: &[(String, Vec<u8>)]) -> Result<Vec<PathBuf>, Diags> {
-    let _turn = turn(&project.build_dir());
-    let root = project.build_dir().join(dir);
+pub fn write_all(build: &Path, dir: &str, files: &[(String, Vec<u8>)]) -> Result<Vec<PathBuf>, Diags> {
+    let _turn = turn(build);
+    let root = build.join(dir);
     let failed = |path: &Path, e: std::io::Error| Diags::from(Diag::error("T001", format!("cannot write {}: {e}", path.display())));
     if root.exists() {
         std::fs::remove_dir_all(&root).map_err(|e| failed(&root, e))?;
@@ -250,7 +288,7 @@ pub fn write_all(project: &Project, dir: &str, files: &[(String, Vec<u8>)]) -> R
         let path = root.join(name);
         let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, bytes));
         made.map_err(|e| failed(&path, e))?;
-        out.push(path.strip_prefix(&project.root).unwrap_or(&path).to_path_buf());
+        out.push(path.strip_prefix(build.parent().unwrap_or(build)).unwrap_or(&path).to_path_buf());
     }
     Ok(out)
 }
@@ -298,6 +336,7 @@ mod tests {
                 project: project.clone(),
                 design: design.clone(),
                 solids: Vec::new(),
+                assembled: Vec::new(),
                 diags: Diags(said.into()),
                 sources: BTreeMap::new(),
             };

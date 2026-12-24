@@ -3,11 +3,19 @@
 use crate::check::checked_machine;
 use crate::deploy::{compared, verified};
 use crate::fab::Fab;
+use crate::known::plastic_cm3;
 use crate::package::{DIR, MANIFEST, Package, Source, changed, sha256, source_state};
+use crate::sim::together;
+use crate::stages::laid_out;
+use crate::view::IN_PACKAGE;
+use crate::view::machine::page;
 use crate::{Context, Done, Outcome};
-use nihilo_ir::machine::{Cable, Machine, Wire};
+use nihilo_fab::{Job, MachineCost, machine_cost};
+use nihilo_ir::machine::{Cable, Machine, MachineScenario, Wire};
 use nihilo_ir::*;
+use nihilo_lab::Watch;
 use nihilo_lang::{MANIFEST_FILE, MachineProject, Project, Used, read_file};
+use nihilo_mech::enclosure;
 use nihilo_motion::machine::{Moving, rotor};
 use nihilo_native::build_firmware;
 use serde_json::json;
@@ -25,6 +33,32 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     let source = state(project, &c.devices)?;
     // All of them, so that everything that is wrong is known after one run.
     let mut complete = true;
+    // It takes seconds where a package takes minutes.
+    let scenarios: Vec<&MachineScenario> = m.scenarios.iter().filter(|_| !options.draft).collect();
+    let mut played = Vec::new();
+    let mut shown = String::new();
+    if !options.draft {
+        let ran = match together(&project.root, &c, m, &scenarios, &[], false, Fidelity::Exact, ctx)? {
+            Ok(ran) => ran,
+            Err(diags) => {
+                out.diags.extend(diags);
+                return Ok(out);
+            }
+        };
+        for (r, more) in ran.runs.iter().zip(&ran.more) {
+            complete &= r.passed;
+            let verdict = match (r.passed, more.open.is_empty()) {
+                (false, _) => "FAILED",
+                (true, true) => "passed",
+                (true, false) => "NOT JUDGED",
+            };
+            let _ = writeln!(out.text, "{:12} {verdict}", r.scenario);
+            played.push((r.scenario.clone(), more.open.clone()));
+        }
+        complete &= ran.runs.len() == scenarios.len();
+        shown = page(m, &ran, true);
+        out.diags.extend(ran.diags);
+    }
     for used in &c.devices {
         complete &= device(options, used, ctx, &mut out)?;
         if ctx.cancelled() {
@@ -43,7 +77,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     }
     if !complete || out.diags.has_errors() {
         out.failed |= !complete;
-        out.text += "no package of the machine: each of its devices needs one first\n";
+        out.text += "no package of the machine: its scenarios have to pass, and each of its devices needs a package first\n";
         return Ok(out);
     }
 
@@ -66,7 +100,9 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     }
     p.add("units.csv", "what stands where, and with which firmware", units(m, &images).into_bytes());
     p.add("cables.csv", "every wire of every cable, to cut and crimp", cables(m).into_bytes());
-    p.add("purchase.csv", "all parts of all boards", purchase(m).into_bytes());
+    let cost = costs(options, m, &c.devices, &mut ctx.watch())?;
+    p.add("purchase.csv", "all parts of all boards, once", cost.parts_csv().into_bytes());
+    p.add("report/cost.json", "what all machines cost", serde_json::to_vec_pretty(&cost).unwrap_or_default());
     if !m.joints.is_empty() {
         let (Moving { bodies, .. }, light) = Moving::new(m, |d| rotor(m, d));
         out.diags.extend(light);
@@ -76,18 +112,20 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
             p.add(&name, "links and joints, for programs that train and plan", xml.into_bytes());
         }
     }
-    p.add("order.md", "how to order and what is left to do", sheet(m, &images).into_bytes());
+    p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played).into_bytes());
+    p.add(IN_PACKAGE, "the machine in motion, for the person who decides", shown.into_bytes());
     let files = p.write_to(&project.root.join("build"))?;
     let _ = write!(
         out.text,
-        "{} {}: {} devices, {} units\nbuild/fab: {} files; order.md says how to order, `nihilo deploy` checks it once more\n",
+        "{} {}: {} devices, {} units\n{}\nbuild/fab: {} files; order.md says how to order, `nihilo deploy` checks it once more\nbuild/fab/report/view.html: the machine in motion\n",
         m.name,
         m.version,
         m.designs.len(),
         m.units.len(),
+        total(&cost),
         files.len()
     );
-    out.result = json!({ "machine": m.name, "files": files, "pieces": pieces(m) });
+    out.result = json!({ "machine": m.name, "files": files, "pieces": pieces(m), "cost": cost });
     Ok(out)
 }
 
@@ -232,68 +270,76 @@ fn cables(m: &Machine) -> String {
     out
 }
 
-/// What the boards of all machines take, device by device, because each board is ordered by itself.
-fn purchase(m: &Machine) -> String {
-    let mut out = row([
-        "Device",
-        "Designator",
-        "Value",
-        "Description",
-        "Per device",
-        "Buy",
-        "Unit USD",
-        "Total USD",
-        "Price from",
-        "Maker",
-        "Maker part #",
-        "LCSC part #",
-    ]);
-    for (i, d) in m.designs.iter().enumerate() {
-        for b in d.bom(each(m, i).saturating_mul(m.limits.quantity)) {
-            let money = |v: Option<f64>| v.map(|v| ((v * 1e4).round() / 1e4).to_string()).unwrap_or_default();
-            out += &row([
-                &m.places[i],
-                &b.refdes.join(","),
-                &b.value.map(|v| v.to_string()).unwrap_or_default(),
-                &b.description,
-                &b.count.to_string(),
-                &b.buy.to_string(),
-                &money(b.unit_usd),
-                &money(b.usd),
-                b.source.as_of.as_deref().unwrap_or_default(),
-                &b.source.maker,
-                &b.source.mpn,
-                b.source.lcsc.as_deref().unwrap_or_default(),
-            ]);
-        }
+/// What all machines cost: each kind of board is an order of its own, what a person buys is bought once.
+fn costs(options: &Fab, m: &Machine, devices: &[Used], w: &mut Watch) -> Result<MachineCost, Diags> {
+    let mut boards = Vec::new();
+    for used in devices {
+        let Some(d) = &used.compiled.design else { continue };
+        let l = laid_out(&used.project, d, &options.layout(), w)?;
+        let plastic = plastic_cm3(enclosure(d, &l)?.as_ref());
+        boards.push((used, d, l, plastic));
     }
-    out
+    let jobs = boards.iter().enumerate().map(|(i, (used, d, l, plastic))| Job {
+        name: &used.place,
+        d,
+        l,
+        plastic_cm3: *plastic,
+        each: each(m, i),
+    });
+    Ok(machine_cost(&jobs.collect::<Vec<_>>(), m.limits.quantity))
+}
+
+/// What to order, and what it costs.
+fn bill(m: &Machine, c: &MachineCost) -> String {
+    let mut s = String::from(
+        "Each device has a package of its own that says how it is ordered. Its files count for the quantity in\n\
+         its own source; what these machines take stands here.\n\n\
+         | Device | In one machine | Needed | Boards to order | Of these with parts | Boards, work and plastic | Parts the factory fits | How |\n\
+         |---|---|---|---|---|---|---|---|\n",
+    );
+    for o in &c.orders {
+        let each = o.needed / c.quantity;
+        let fitted = o.service.map_or("none".to_string(), |service| format!("{}, {service}", o.assembled));
+        let _ = writeln!(
+            s,
+            "| {0} | {each} | {1} | {2} | {fitted} | {3:.2} USD | {4:.2} USD | `devices/{0}/order.md` |",
+            o.name, o.needed, o.boards, o.work_usd, o.parts_usd
+        );
+    }
+    let yours: Vec<_> = c.parts.iter().filter(|p| !p.by_assembler).collect();
+    let _ = writeln!(
+        s,
+        "\n`purchase.csv` lists every part once for all boards, who fits it, how many to buy and what that costs. {}",
+        match yours.len() {
+            0 => "There is nothing in it that you have to buy yourself.".to_string(),
+            n => format!("{n} of them you buy and fit yourself: {:.2} USD.", yours.iter().filter_map(|p| p.usd).sum::<f64>()),
+        }
+    );
+    let _ = writeln!(s, "\n**{}.**", total(c));
+    let without: Vec<String> = c.without_price().map(|p| p.description.clone()).collect();
+    if !without.is_empty() {
+        let _ = writeln!(s, "\nThat sum lacks parts without a price in their package: {}.", without.join(", "));
+    }
+    s += "\nNot in that sum: the links and what joins them";
+    s += if m.cables.is_empty() { "" } else { ", the cables" };
+    s + ", shipping, customs and taxes.\n"
+}
+
+fn total(c: &MachineCost) -> String {
+    let what = if c.quantity == 1 { "one machine".to_string() } else { format!("{} machines", c.quantity) };
+    format!("The devices of {what} cost {:.2} USD, by prices of which the oldest is of {}", c.usd, c.as_of)
 }
 
 /// `order.md`
-fn sheet(m: &Machine, images: &[(usize, String)]) -> String {
+/// `played`: every scenario that passed, with the expectations that nothing judged.
+fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[(String, Vec<String>)]) -> String {
     let n = m.limits.quantity;
     let mut s = format!("# {} {}\n\n", m.name, m.version);
     if !m.brief.is_empty() {
         let _ = writeln!(s, "{}\n", m.brief);
     }
     let _ = writeln!(s, "For {n} machine{}.\n\n## 1. Order the boards\n", if n == 1 { "" } else { "s" });
-    s += "Each device has a package of its own that says how it is ordered. Its files count for the quantity in\n\
-          its own source; what this machine takes stands here and in `purchase.csv`.\n\n\
-          | Device | In one machine | Order | Its package says | How |\n|---|---|---|---|---|\n";
-    let mut all = Some(0.0);
-    for (i, place) in m.places.iter().enumerate() {
-        let (one, d) = (each(m, i), &m.designs[i]);
-        let whole = one.saturating_mul(n);
-        let _ = writeln!(s, "| {place} | {one} | {whole} | {} | `devices/{place}/order.md` |", d.limits.quantity);
-        let usd = d.bom(whole).iter().map(|b| b.usd).sum::<Option<f64>>();
-        all = all.zip(usd).map(|(a, b)| a + b);
-    }
-    let _ = match all {
-        Some(usd) => writeln!(s, "\nThe parts of all boards cost {usd:.2} USD, smallest orders included."),
-        None => writeln!(s, "\nWhat the parts of all boards cost is not known: some have no price in their package."),
-    };
-    s += "Not in that sum: making and fitting the boards, their enclosures, the links, the cables, shipping and customs.\n";
+    s += &bill(m, cost);
 
     s += "\n## 2. Make the cables\n\n`cables.csv` has a line for each wire: its length, its copper and the contacts at both ends.\n\
           The connector named there is the one on the board; what plugs into it is not in the source.\n";
@@ -321,15 +367,51 @@ fn sheet(m: &Machine, images: &[(usize, String)]) -> String {
         let _ = writeln!(s, "- `{}` joins `{}` to `{}`", j.name, m.links[j.child].name, m.links[j.parent].name);
     }
     s += "\n`units.csv` says on which link each unit stands, and where.\n";
+    // What stands for the world in a test is not there to be set.
+    let real = |u: &nihilo_ir::machine::Unit, part: usize| !m.designs[u.design].def(part).is_virtual();
+    for u in m.units.iter().filter(|u| u.set.iter().any(|x| real(u, x.part))) {
+        let d = &m.designs[u.design];
+        let all = u.set.iter().filter(|x| real(u, x.part)).map(|x| {
+            let part = &d.parts[x.part];
+            let brief = d.def(x.part).stimuli.iter().find(|y| y.name == x.stimulus).map(|y| (y.default.unit, y.brief.as_str()));
+            let (unit, brief) = brief.unwrap_or((Unit::One, ""));
+            format!("`{}` ({}): {} {} ({brief})", part.path, part.refdes, x.stimulus, format_si(x.value, unit))
+        });
+        let _ = writeln!(s, "- on `{}` set {}", u.name, all.collect::<Vec<_>>().join(", "));
+    }
 
-    s += "\n## What nobody has verified\n\n\
-          - Every device was simulated and attacked alone. Together they were checked (`nihilo check`), not run:\n";
-    let _ = writeln!(s, "  the {} scenarios of this machine have not been played.", m.scenarios.len());
-    if m.units.iter().any(|u| !u.defines.is_empty()) {
+    if !played.is_empty() {
+        s += "\n## What was simulated\n\nAll units together with their own firmware, their cables and what their motors move:\n\n";
+        for (name, open) in played {
+            let _ = writeln!(s, "- `{name}`{}", if open.is_empty() { " passed" } else { ", of which nobody judged:" });
+            open.iter().for_each(|text| s.extend(["  - `", text, "`\n"]));
+        }
+    }
+
+    s += "\n## What nobody has verified\n\n";
+    s += match played.is_empty() {
+        true => {
+            "- Every device was simulated and attacked alone. The machine has no scenario, so together they were\n  checked (`nihilo check`), not run.\n"
+        }
+        false => "- Every device was attacked alone. Together they were only simulated as above.\n",
+    };
+    if played.is_empty() && m.units.iter().any(|u| !u.defines.is_empty()) {
         s += "- Firmware with macros of its own was compiled, not simulated.\n";
     }
     s += "- The links are bodies with a mass. No drawing of them is in this package.\n";
     s
+}
+
+/// The page of a package that belongs to the present source.
+pub fn packaged_page(project: &MachineProject) -> Result<Option<Vec<u8>>, Diags> {
+    let c = nihilo_lang::compile_machine(project);
+    let build = project.root.join("build");
+    // Without a package there is none of its pages, and `compared` says why.
+    let good = compared(&build, || state(project, &c.devices)).is_ok_and(|(_, diags)| diags.0.is_empty());
+    let read = |_| {
+        std::fs::read(build.join(DIR).join(IN_PACKAGE)).map_err(|e| Diag::error("T001", format!("cannot read {IN_PACKAGE}: {e}")).into())
+    };
+    good.then_some(()).map(read).transpose()
 }
 
 pub fn deploy(project: &MachineProject) -> Done {

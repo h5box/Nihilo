@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub type PartId = usize;
 pub type NetId = usize;
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Design {
     pub name: String,
     pub version: String,
@@ -26,6 +26,8 @@ pub struct Design {
     pub plugs: Vec<(PinRef, PinRef)>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pairs: Vec<NetPair>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub taps: Vec<Tap>,
     /// Index of the ground net.
     pub ground: NetId,
     pub functions: Vec<PinFunction>,
@@ -38,6 +40,8 @@ pub struct Design {
     pub limits: Limits,
     /// One for every controller that has any, in the order of the parts.
     pub firmware: Vec<FirmwareSpec>,
+    /// Of the packages in use, in the order of their names.
+    pub libraries: Vec<Library>,
     pub scenarios: Vec<Scenario>,
     pub search: SearchSpace,
     /// What inference added or decided, with reasons (`I` codes).
@@ -284,15 +288,16 @@ pub struct Part {
     pub inferred: Option<String>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum NetKind {
     Ground,
     Power,
+    #[default]
     Signal,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Net {
     pub name: String,
     pub kind: NetKind,
@@ -328,6 +333,29 @@ pub struct NetPair {
     pub nets: [NetId; 2],
     /// Impedance between the two.
     pub ohms: f64,
+    /// By how much one may be longer than the other.
+    #[serde(default = "NetPair::usual_skew")]
+    pub skew_mm: f64,
+    pub origin: Option<Span>,
+}
+
+impl NetPair {
+    /// 50 mil, what USB 2 allows: Texas Instruments, SPRAAR7J, appendix A. USB 3 and PCI
+    /// Express ask for a tenth of it.
+    pub const SKEW_MM: f64 = 1.27;
+
+    fn usual_skew() -> f64 {
+        Self::SKEW_MM
+    }
+}
+
+/// A pin that takes the voltage of its net at one other pin, such as the end of a shunt: its
+/// copper goes there alone and meets the rest of the net nowhere else.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Tap {
+    pub pin: PinRef,
+    /// On the same net, of another part.
+    pub at: PinRef,
     pub origin: Option<Span>,
 }
 
@@ -379,8 +407,26 @@ pub enum ElementKind {
     Switch,
     /// `plus minus`: a voltage source behind a resistance.
     Supply,
-    /// `plus minus`: draws `amps`, fading out linearly below `volts_min`.
+    /// `plus minus`: draws `amps`, fading out linearly below `volts_min`, to nothing at
+    /// half of it.
     Load,
+    /// `collector base emitter`
+    Npn,
+    /// `collector base emitter`
+    Pnp,
+    /// `plus minus out vcc vee`
+    Opamp,
+    /// `plus minus out ref vcc vee`: `out` is `gain` times plus - minus above `ref`.
+    Sense,
+    /// `high mid low`: two switches in series with their body diodes. `mid` is at `high` for
+    /// `duty` of each period and at `low` for the rest.
+    Bridge,
+    /// `plus minus`
+    Battery,
+    /// `u v w`: three phases joined in a star that nobody sees.
+    Pmsm,
+    /// `a b`: positive current from a to b turns it forwards.
+    Dcmotor,
 }
 
 impl ElementKind {
@@ -396,6 +442,14 @@ impl ElementKind {
             "switch" => Self::Switch,
             "supply" => Self::Supply,
             "load" => Self::Load,
+            "npn" => Self::Npn,
+            "pnp" => Self::Pnp,
+            "opamp" => Self::Opamp,
+            "sense" => Self::Sense,
+            "bridge" => Self::Bridge,
+            "battery" => Self::Battery,
+            "pmsm" => Self::Pmsm,
+            "dcmotor" => Self::Dcmotor,
             _ => return None,
         })
     }
@@ -411,13 +465,49 @@ impl ElementKind {
             Self::Switch => "switch",
             Self::Supply => "supply",
             Self::Load => "load",
+            Self::Npn => "npn",
+            Self::Pnp => "pnp",
+            Self::Opamp => "opamp",
+            Self::Sense => "sense",
+            Self::Bridge => "bridge",
+            Self::Battery => "battery",
+            Self::Pmsm => "pmsm",
+            Self::Dcmotor => "dcmotor",
         }
     }
     pub fn terminals(self) -> usize {
         match self {
-            Self::Nmos | Self::Pmos => 3,
+            Self::Nmos | Self::Pmos | Self::Npn | Self::Pnp | Self::Bridge | Self::Pmsm => 3,
             Self::Ldo => 4,
-            _ => 2,
+            Self::Opamp => 5,
+            Self::Sense => 6,
+            Self::Resistor
+            | Self::Capacitor
+            | Self::Inductor
+            | Self::Diode
+            | Self::Switch
+            | Self::Supply
+            | Self::Load
+            | Self::Battery
+            | Self::Dcmotor => 2,
+        }
+    }
+    /// Pairs of terminals between which what it is there for can flow for long.
+    pub fn ways(self) -> &'static [(usize, usize)] {
+        match self {
+            Self::Capacitor | Self::Opamp | Self::Sense => &[],
+            Self::Nmos | Self::Pmos | Self::Npn | Self::Pnp => &[(0, 2)],
+            Self::Bridge => &[(0, 1), (1, 2)],
+            Self::Pmsm => &[(0, 1), (1, 2), (2, 0)],
+            Self::Resistor
+            | Self::Inductor
+            | Self::Diode
+            | Self::Ldo
+            | Self::Switch
+            | Self::Supply
+            | Self::Load
+            | Self::Battery
+            | Self::Dcmotor => &[(0, 1)],
         }
     }
     /// Parameter names with defaults. `None` means the source must give it.
@@ -458,7 +548,7 @@ impl ElementKind {
             ],
             // Regulates `out` to `volts` while in-out exceeds
             // `dropout_ohms * I + dropout_volts`, draws `iq` from `in`. Off below
-            // `en_volts` on enable. The current limit falls from `limit` at full
+            // `en_volts` on enable or, if that is 0, below 1 V on `in`. The current limit falls from `limit` at full
             // output to `short` at 0 V; `short` 0 means no foldback. `line` is
             // the share of input ripple that gets through.
             Self::Ldo => &[
@@ -475,17 +565,92 @@ impl ElementKind {
             ],
             Self::Switch => &[("ron", Some(0.05)), ("roff", Some(1e9)), ("closed", Some(0.0))],
             Self::Supply => &[("volts", None), ("ohms", Some(0.1))],
-            Self::Load => &[("amps", None), ("volts_min", Some(0.5))],
+            Self::Load => &[("amps", None), ("volts_min", Some(1.0))],
+            // Ebers and Moll with the Early voltage; `vaf` 0 means none.
+            Self::Npn | Self::Pnp => &[
+                ("is", None),
+                ("bf", None),
+                ("br", Some(1.0)),
+                ("vaf", Some(0.0)),
+                ("rb", Some(0.0)),
+                ("cbe", Some(0.0)),
+                ("cbc", Some(0.0)),
+            ],
+            // `gain` without feedback and `gbw`, the frequency at which it is down to 1. `slew` is
+            // in V/s, 0 means without limit. `ohms` is the resistance of the output, which stays
+            // `low` above vee and `high` below vcc and gives no more than `amps`, 0 for whatever
+            // `ohms` allows.
+            Self::Opamp => &[
+                ("gain", Some(1e5)),
+                ("gbw", None),
+                ("slew", Some(0.0)),
+                ("vos", Some(0.0)),
+                ("ib", Some(0.0)),
+                ("ohms", Some(10.0)),
+                ("low", Some(0.0)),
+                ("high", Some(0.0)),
+                ("amps", Some(0.0)),
+                ("iq", Some(0.0)),
+            ],
+            // `gbw` is its bandwidth times `gain`.
+            Self::Sense => &[
+                ("gain", None),
+                ("gbw", None),
+                ("slew", Some(0.0)),
+                ("vos", Some(0.0)),
+                ("ib", Some(0.0)),
+                ("ohms", Some(10.0)),
+                ("low", Some(0.0)),
+                ("high", Some(0.0)),
+                ("amps", Some(0.0)),
+                ("iq", Some(0.0)),
+            ],
+            // `vf` is what a body diode drops at 1 A. For `dead` seconds after one switch opens
+            // the other one does not close yet. With `on` 0 both are open.
+            Self::Bridge => &[
+                ("duty", Some(0.0)),
+                ("hertz", None),
+                ("ron_high", None),
+                ("ron_low", None),
+                ("vf", Some(0.8)),
+                ("dead", Some(0.0)),
+                ("on", Some(1.0)),
+            ],
+            // Without load it has `v0` when it is empty, `v100` when it is full, and straight
+            // lines between. `coulombs` is what it holds then, `charge` the share it starts with.
+            // `r1` and `c1` in parallel lie in series with `ohms`. With `charging` 0 it takes
+            // no current.
+            Self::Battery => &[
+                ("v0", None),
+                ("v20", None),
+                ("v40", None),
+                ("v60", None),
+                ("v80", None),
+                ("v100", None),
+                ("ohms", None),
+                ("r1", Some(0.0)),
+                ("c1", Some(0.0)),
+                ("coulombs", None),
+                ("charge", Some(1.0)),
+                ("charging", Some(1.0)),
+            ],
+            // `ohms` and `henries` from a terminal to the star point, `kt` in N m for each
+            // ampere of amplitude in the phases, `poles` counts north and south.
+            Self::Pmsm => &[("ohms", None), ("henries", None), ("kt", None), ("poles", None)],
+            // `kt` in N m/A, which is also V s/rad.
+            Self::Dcmotor => &[("ohms", None), ("henries", None), ("kt", None)],
         }
     }
     /// What a parameter has to be where `value` describes nothing that exists.
     pub fn impossible(self, param: &str, value: f64) -> Option<&'static str> {
         match param {
             // Which way a voltage or a drift goes is up to the source.
-            "tc" | "tc_v" | "volts" | "volts_min" => (!value.is_finite()).then_some("a number"),
+            "tc" | "tc_v" | "volts" | "volts_min" | "vos" | "ib" => (!value.is_finite()).then_some("a number"),
             // Some N-channel transistors conduct until their gate is negative.
             "vto" if self == Self::Nmos => (!value.is_finite()).then_some("a number"),
-            "ohms" | "farads" | "henries" | "is" | "kp" | "limit" | "roff" => {
+            "duty" | "charge" => (!(0.0..=1.0).contains(&value)).then_some("between 0 and 1"),
+            "poles" => (!(value >= 2.0 && value % 2.0 == 0.0 && value.is_finite())).then_some("an even number: twice the pairs of poles"),
+            "ohms" | "farads" | "henries" | "is" | "kp" | "limit" | "roff" | "bf" | "br" | "gain" | "gbw" | "hertz" | "kt" | "coulombs" => {
                 (!(value > 0.0 && value.is_finite())).then_some("greater than zero")
             }
             _ => (!(value >= 0.0 && value.is_finite())).then_some("zero or more"),
@@ -495,12 +660,15 @@ impl ElementKind {
     pub fn param_unit(self, param: &str) -> crate::Unit {
         use crate::Unit::*;
         match param {
-            "ohms" | "esr" | "dcr" | "rs" | "rds" | "rbv" | "body_rs" | "dropout_ohms" | "out_ohms" | "ron" | "roff" => Ohm,
-            "farads" | "cj" | "cgs" | "cgd" | "cds" => Farad,
+            "ohms" | "esr" | "dcr" | "rs" | "rds" | "rbv" | "body_rs" | "dropout_ohms" | "out_ohms" | "ron" | "roff" | "rb" | "r1"
+            | "ron_high" | "ron_low" => Ohm,
+            "farads" | "cj" | "cgs" | "cgd" | "cds" | "cbe" | "cbc" | "c1" => Farad,
             "henries" => Henry,
-            "volts" | "bv" | "vto" | "dropout_volts" | "en_volts" | "volts_min" | "v_half" | "tc_v" => Volt,
-            "amps" | "is" | "limit" | "short" | "iq" | "body_is" => Ampere,
-            "soft_start" => Second,
+            "volts" | "bv" | "vto" | "dropout_volts" | "en_volts" | "volts_min" | "v_half" | "tc_v" | "vaf" | "vos" | "low" | "high"
+            | "vf" | "v0" | "v20" | "v40" | "v60" | "v80" | "v100" => Volt,
+            "amps" | "is" | "limit" | "short" | "iq" | "body_is" | "ib" => Ampere,
+            "gbw" | "hertz" => Hertz,
+            "soft_start" | "dead" => Second,
             _ => One,
         }
     }
@@ -550,6 +718,14 @@ pub struct FirmwareSpec {
     /// C sources relative to the project root, or a finished image. Never empty.
     pub sources: Vec<String>,
     pub defines: BTreeMap<String, String>,
+}
+
+/// Sources of a package that belong to no part.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Library {
+    pub package: String,
+    /// Paths inside the package, or of another one that it uses.
+    pub drivers: Vec<String>,
 }
 
 impl FirmwareSpec {
@@ -692,32 +868,6 @@ pub enum TextPlace {
     Near { part: PartId, pin: Option<usize> },
 }
 
-/// What takes heat out of one side of the board through a pad: fins, a housing, the structure
-/// of a machine. It has one temperature.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct HeatSink {
-    pub side: Face,
-    /// Middle and size of the area that touches the board.
-    pub x_mm: f64,
-    pub y_mm: f64,
-    pub width_mm: f64,
-    pub height_mm: f64,
-    /// From it to the air around the device, °C/W.
-    pub to_air: f64,
-    /// Of the pad between it and the board, all of its area taken together, °C/W.
-    pub through: f64,
-    /// Heat that others give it, a motor in the same housing for example.
-    pub watts: f64,
-}
-
-impl HeatSink {
-    /// The area that it touches.
-    pub fn area(&self) -> RectMm {
-        let (w, h) = (self.width_mm / 2.0, self.height_mm / 2.0);
-        RectMm { x0: self.x_mm - w, y0: self.y_mm - h, x1: self.x_mm + w, y1: self.y_mm + h }
-    }
-}
-
 /// Where two sides of an outline would meet, and the radius of the arc that joins them.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Corner {
@@ -751,6 +901,32 @@ impl Cutout {
 
     pub fn is_round(&self) -> bool {
         self.w_mm == self.h_mm && self.corner_mm >= self.w_mm / 2.0
+    }
+}
+
+/// What takes heat out of one side of the board through a pad: fins, a housing, the structure
+/// of a machine. It has one temperature.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct HeatSink {
+    pub side: Face,
+    /// Middle and size of the area that touches the board.
+    pub x_mm: f64,
+    pub y_mm: f64,
+    pub width_mm: f64,
+    pub height_mm: f64,
+    /// From it to the air around the device, °C/W.
+    pub to_air: f64,
+    /// Of the pad between it and the board, all of its area taken together, °C/W.
+    pub through: f64,
+    /// Heat that others give it, a motor in the same housing for example.
+    pub watts: f64,
+}
+
+impl HeatSink {
+    /// The area that it touches.
+    pub fn area(&self) -> RectMm {
+        let (w, h) = (self.width_mm / 2.0, self.height_mm / 2.0);
+        RectMm { x0: self.x_mm - w, y0: self.y_mm - h, x1: self.x_mm + w, y1: self.y_mm + h }
     }
 }
 

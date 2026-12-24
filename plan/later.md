@@ -206,3 +206,8 @@ as a rectangle, although the source can say circles, polygons and cut-outs by no
   pass on what came back. Then two published boards for motors whose licence allows it, read from their factory files alone: nets
   compared with the maker's own schematic, and what could not be read is named. Files of others stay out of the repository.
 - No photographs, no scans.
+
+## 14. A rod to the elbow
+
+With the elbow's drive at the shoulder and a parallelogram to the forearm, an arm of the same drives lifts about three times as
+much. The description of a machine knows only trees of joints: it needs closed loops, in `dynamics` as well.

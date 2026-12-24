@@ -1,0 +1,131 @@
+use passive
+use power/ap63205
+use bench
+use world/bench-supply
+use world/bench-load
+
+// Figure 21 of the maker. EN is left open.
+device Ap63205Test {
+    net MAIN 12V
+    net VOUT 5V
+    net SW
+    net BOOT
+    net GND ground
+
+    u: Ap63205
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.SW -- SW
+    u.BST -- BOOT
+    BOOT -- cboot: Cap(100nF) -- SW
+    u.FB -- VOUT
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c2: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(4.7uH, ohms: 30mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+// Figure 17 shows 0.25 V down and as much up.
+scenario stepped for 14ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 8ms set load.amps 1A
+    at 10ms set load.amps 2A over 2us
+    at 12ms set load.amps 1A over 2us
+    expect volts VOUT 4.97V..5.03V from 9ms to 10ms
+    expect volts VOUT 4.65V..5.03V from 10ms to 12ms
+    expect volts VOUT 4.97V..5.03V from 11ms to 12ms
+    expect volts VOUT 4.95V..5.35V from 12ms
+    expect volts VOUT 4.97V..5.03V from 13ms
+}
+
+// Figure 2: 94 % at 1 A and 91 % at 2 A from 12 V, 90.5 % and 88 % from 24 V.
+scenario efficient for 28ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 8ms set load.amps 1A
+    at 13ms set load.amps 2A
+    at 18ms set main.volts 24V over 1ms
+    at 18ms set load.amps 1A
+    at 23ms set load.amps 2A
+    expect current u 430mA..457mA from 11ms to 13ms
+    expect current u 888mA..943mA from 16ms to 18ms
+    expect current u 223mA..237mA from 21ms to 23ms
+    expect current u 459mA..488mA from 26ms to 28ms
+}
+
+// 5 mA, for which the maker promises 88 % with other losses than these.
+scenario little for 16ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 8ms set load.amps 5mA
+    expect volts VOUT 4.95V..5.06V from 9ms
+    expect current u ..3mA from 9ms
+}
+
+// Figure 18: bursts of 2 ms with 16 ms and a start between them.
+scenario shorted for 70ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    set load.amps 1A
+    at 10ms set load.shorted 1
+    at 32ms set load.shorted 0
+    expect volts VOUT 0V..0.35V from 10.2ms to 11.8ms
+    expect volts VOUT -20mV..20mV from 12.5ms to 27ms
+    expect volts VOUT 4.97V..5.03V from 55ms
+}
+
+// 3.5 A are more than the 2.8 A of the high side.
+scenario heavy for 50ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 10ms set load.amps 3.5A
+    at 20ms set load.amps 1A
+    expect volts VOUT -20mV..0.1V from 14ms to 27ms
+    expect volts VOUT 4.97V..5.03V from 40ms
+}
+
+// 3.5 V at the input let it begin; the output follows as far as the input goes.
+scenario slow-rise for 50ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 40ms
+    set load.amps 0.5A
+    expect volts VOUT -20mV..20mV to 11.5ms
+    expect volts VOUT 0V..5.25V from 11.5ms
+    expect volts VOUT 4.97V..5.03V from 20ms
+}
+
+// Down to 6 V within 0.1 ms and up again.
+scenario sag for 30ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    set load.amps 1A
+    at 12ms set main.volts 6V over 100us
+    at 20ms set main.volts 12V over 100us
+    expect volts VOUT 4.85V..5.15V from 9ms
+}
+
+// Braking energy: 15 mA for 1 ms, for FB bears no more than 6 V.
+scenario fed-back for 40ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 10ms set motor.amps 15mA
+    at 11ms set motor.amps 0A
+    at 11ms set load.amps 50mA
+    expect volts VOUT 4.95V..5.9V from 9ms
+    expect volts VOUT 4.95V..5.06V from 28ms
+}

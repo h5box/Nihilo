@@ -1,0 +1,45 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."connector/usb-c"]
+version = "1.0.0"
+sha256 = "066c9652077f66ef5cf0d8cada0712288b3c5004aff1e6114d8a8f876b159b62"
+
+[packages."diode/smf5v0a"]
+version = "1.0.0"
+sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
+
+[packages."led/indicator"]
+version = "1.0.0"
+sha256 = "4f077223952c0b8e149126aa7cdd2e49492f607427277703699fe7034759b552"
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "538fad116846aea4c57f6c4d78a0c2d37da4397e90e15c3b6117f4c535b9440d"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "69f4f9e7bcef3e2f9cf946c6e0b82d9f3b301e634ba8c04e7ff7fe9dc4e41c22"
+
+[packages."power/ap2112k"]
+version = "1.0.0"
+sha256 = "9eb85c169ca38ff1128770a0b754ad2c1acc2c0a4781f7d6ec22c36c6db602ff"
+
+[packages."power/usb-c-3v3"]
+version = "1.0.0"
+sha256 = "7cd989a2787806a7b29b383c6061e52863c9b1e4e1765567ba7022620e52549b"
+
+[packages."radio/esp-at"]
+version = "1.0.0"
+sha256 = "b0e585004d2d765f057cc9b6d64a68429f6cdc71c85eb38402ceac606e163a24"
+
+[packages."world/usb-host"]
+version = "1.0.0"
+sha256 = "ab40c0474633f7072c6b3c831d353178817ace034d590792f5f49c499f2c38b3"
+
+[packages."world/wlan"]
+version = "1.0.0"
+sha256 = "87f2ecc38113d159c4f12ae55df49e5fbdaa21b7c6ce318bf315744cf239cc22"
+
+[pins]
+"mcu.lamp" = ["PC0"]
+"mcu.radio" = ["PD5", "PD6"]

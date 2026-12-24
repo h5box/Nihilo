@@ -1,0 +1,20 @@
+// C011
+// Nobody says whether it is a button or a switch: both of these pins need a level.
+use sensor/ttp223
+use world/bench-supply
+
+device Wrong {
+    net V 3.3V
+    net GND ground
+    a: TouchKey
+    a.VDD -- V
+    a.GND -- GND
+    a.SO -- pad_a: TouchPad
+    a.OUT -- oa: TestPoint
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+    board { size 40mm x 30mm }
+}

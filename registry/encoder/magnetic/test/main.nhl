@@ -143,6 +143,17 @@ device Magnetic {
         s4.X -- d.U
         s4.Y -- d.V
         s4.Z -- d.OUT
+        // One shaft through all of them.
+        wheel: Flywheel
+        wheel.SHAFT -- a.SHAFT
+        wheel.SHAFT -- b.SHAFT
+        wheel.SHAFT -- c.SHAFT
+        wheel.SHAFT -- d.SHAFT
+        wheel.SHAFT -- e.SHAFT
+        wheel.SHAFT -- k.SHAFT
+        wheel.SHAFT -- level.SHAFT
+        wheel.SHAFT -- pulses.SHAFT
+        wheel.SHAFT -- halls.SHAFT
         look: Eye
         look.X -- level.OUT
         s1: Scope
@@ -319,4 +330,32 @@ scenario warns for 60ms {
     expect r "D=0 field" from 32ms
     expect term "magnet 0" by 34ms
     expect term "magnet 3" by 60ms                      // none
+}
+
+// 0.1 Nm on 0.00001 kg m2 for 10 ms: 100 rad/s after 0.5 rad. As much against it after 20 ms more ends at 3 rad, which
+// are 171.89 degrees, or 188.11 for those that count clockwise: 2140.3 of 4096 steps. `level` counts the other way: 0.4775 of 5 V.
+scenario a-shaft-turns-them for 200ms {
+    set main.volts 5V
+    set logic.volts 3.3V
+    set a.linearity 0
+    set b.linearity 0
+    set c.linearity 0
+    set d.linearity 0
+    set e.linearity 0
+    set k.linearity 0
+    set level.linearity 0
+    at 70ms set wheel.torque 0.1
+    at 80ms set wheel.torque 0
+    at 100ms set wheel.torque -0.1
+    at 110ms set wheel.torque 0
+    expect frequency a.A 15.6kHz..16.2kHz from 81ms to 99ms      // 1000 pulses for each of 15.92 turns
+    expect pulses pulses.A 1..1000 from 70ms to 110ms
+    expect r "A=188" from 115ms
+    expect r "B=171" from 150ms
+    expect r "C=171" from 115ms
+    expect r "D=171" from 115ms
+    expect r "K=188" from 115ms
+    expect volts level.OUT 2.37V..2.4V from 115ms
+    expect volts halls.U 3V..3.4V from 115ms
+    expect volts halls.V 3V..3.4V from 115ms
 }

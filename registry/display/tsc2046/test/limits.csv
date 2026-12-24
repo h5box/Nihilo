@@ -1,0 +1,32 @@
+# Texas Instruments TSC2046, SBAS265G, January 2008
+# "Analog Inputs -0.3V to +VCC+0.3V" cannot hold for VBAT, which page 3 specifies up to 6 V: its range stands here
+part,what,pin,low,high,page
+Tsc2046,absolute,VCC,-0.3V,6V,2
+Tsc2046,absolute,IOVDD,-0.3V,6V,2
+Tsc2046,absolute,XP,-0.3V,,2
+Tsc2046,absolute,YP,-0.3V,,2
+Tsc2046,absolute,XN,-0.3V,,2
+Tsc2046,absolute,YN,-0.3V,,2
+Tsc2046,absolute,AUX,-0.3V,,2
+Tsc2046,absolute,VREF,-0.3V,,2
+Tsc2046,absolute,DIN,-0.3V,,2
+Tsc2046,absolute,CS,-0.3V,,2
+Tsc2046,absolute,DCLK,-0.3V,,2
+Tsc2046,over-supply,XP,,0.3V,2
+Tsc2046,over-supply,YP,,0.3V,2
+Tsc2046,over-supply,XN,,0.3V,2
+Tsc2046,over-supply,YN,,0.3V,2
+Tsc2046,over-supply,AUX,,0.3V,2
+Tsc2046,over-supply,VREF,,0.3V,2
+Tsc2046,over-supply,DIN,,0.3V,2
+Tsc2046,over-supply,CS,,0.3V,2
+Tsc2046,over-supply,DCLK,,0.3V,2
+Tsc2046,operating,VCC,2.2V,5.25V,4
+Tsc2046,operating,IOVDD,1.5V,5.25V,4
+Tsc2046,max,XP,,50mA,3
+Tsc2046,max,YP,,50mA,3
+Tsc2046,max,XN,,50mA,3
+Tsc2046,max,YN,,50mA,3
+Tsc2046,ambient,,-40C,85C,2
+Tsc2046,junction,,,150C,2
+Tsc2046,absolute,VBAT,,6V,3

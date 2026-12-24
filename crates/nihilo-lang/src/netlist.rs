@@ -325,19 +325,20 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         .collect();
 
     let pairs = pairs(e, &g);
+    let taps = taps(e, &g, &new_id);
 
     let mut functions = Vec::new();
     let mut buses = Vec::new();
     for r in &e.requests {
-        let Some(choice) = r.choice else { continue };
+        let Some((choice, pins)) = &r.choice else { continue };
         let def = &e.parts[r.part].template.def;
         let f = def.functions.iter().find(|f| f.interface == r.interface)?;
-        let m = &f.maps[choice];
+        let m = &f.maps[*choice];
         functions.push(PinFunction {
             part: new_id[r.part],
             label: r.label.clone(),
             interface: r.interface,
-            pins: f.roles.iter().cloned().zip(m.pins.iter().copied()).collect(),
+            pins: f.roles.iter().cloned().zip(pins.iter().copied()).collect(),
             peripheral: m.peripheral.clone(),
             channel: m.channel,
             remap: m.remap.clone(),
@@ -399,6 +400,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         nets,
         plugs,
         pairs,
+        taps,
         ground,
         functions,
         buses,
@@ -408,6 +410,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         limits: Limits::default(),
         // Comes last, see `firmware`.
         firmware: Vec::new(),
+        libraries: e.libraries.iter().map(|(package, drivers)| Library { package: package.clone(), drivers: drivers.clone() }).collect(),
         scenarios: Vec::new(),
         search: SearchSpace::default(),
         notes: Vec::new(),
@@ -504,7 +507,7 @@ pub fn firmware(m: &Manifest, d: &Design, diags: &mut Diags) -> Vec<FirmwareSpec
 /// The nets that are laid side by side. A net can have only one other beside it.
 fn pairs(e: &mut Elab, g: &Groups) -> Vec<NetPair> {
     let mut out: Vec<NetPair> = Vec::new();
-    for (ends, ohms, at) in std::mem::take(&mut e.pairs) {
+    for (ends, [ohms, skew_mm], at) in std::mem::take(&mut e.pairs) {
         let ends = ends.map(|t| g.of[t]);
         let [Some(a), Some(b)] = ends else { continue };
         let name = |n: usize| &g.nets[n].name;
@@ -520,7 +523,42 @@ fn pairs(e: &mut Elab, g: &Groups) -> Vec<NetPair> {
             Some(what) => {
                 e.diags.push(Diag::error("E051", what).at(&at).help("write it as `pair USB_DP USB_DM 90ohm`, once for two signals"))
             }
-            None => out.push(NetPair { nets: [a, b], ohms, origin: Some(at) }),
+            None => out.push(NetPair { nets: [a, b], ohms, skew_mm, origin: Some(at) }),
+        }
+    }
+    out
+}
+
+/// The pins that take their voltage at another pin.
+fn taps(e: &mut Elab, g: &Groups, new_id: &[usize]) -> Vec<Tap> {
+    let mut out: Vec<Tap> = Vec::new();
+    for (ends, origin) in std::mem::take(&mut e.taps) {
+        let [Terminal::Pin { part: p, pin: i }, Terminal::Pin { part: q, pin: k }] = ends.map(|t| e.terminals[t].clone()) else { continue };
+        let name = |part: usize, pin: usize| {
+            let p = &e.parts[part];
+            format!("{}.{}", p.path, p.template.def.pins[pin].name)
+        };
+        let (pin, at) = (name(p, i), name(q, k));
+        let away = [p, q].into_iter().find(|p| e.parts[*p].template.def.is_virtual());
+        let wrong = if p == q {
+            Some(format!("{pin} and {at} belong to the same part"))
+        } else if let Some(part) = away {
+            Some(format!("{} is not on the board", e.parts[part].path))
+        } else if g.of[ends[0]].is_none() || g.of[ends[0]] != g.of[ends[1]] {
+            Some(format!("{pin} and {at} are not connected"))
+        } else {
+            let own = PinRef { part: new_id[p], pin: i };
+            out.iter().any(|t| t.pin == own).then(|| format!("{pin} takes its voltage at two places"))
+        };
+        match wrong {
+            Some(what) => {
+                let help = "connect both pins, then name the one that measures and where: `sense u.SN at shunt.B`";
+                e.diags.push(Diag::error("E052", what).at(&origin).help(help));
+            }
+            None => {
+                let [pin, at] = [(p, i), (q, k)].map(|(part, pin)| PinRef { part: new_id[part], pin });
+                out.push(Tap { pin, at, origin: Some(origin) });
+            }
         }
     }
     out

@@ -1,0 +1,102 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."connector/dc-jack"]
+version = "1.0.0"
+sha256 = "9824708491f6118aa7fafd94940a91178116c7123deed80d6829a367ab298ec1"
+
+[packages."connector/screw-terminal"]
+version = "1.0.0"
+sha256 = "20631c732291a1a3193f18a4ee0f32253dd0bd9d095aa4dfa630b8e0ffc8d588"
+
+[packages."connector/spox"]
+version = "1.0.0"
+sha256 = "5af297a2c7cf1d770e6ff73a8e8da54925dbc6fd924fc7ec54f7ebe9e21bab73"
+
+[packages."connector/usb-c"]
+version = "1.0.0"
+sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
+
+[packages."diode/b5819w"]
+version = "1.0.0"
+sha256 = "4eda251c7cea6e5d71d81aa395cdc3a94f9cae6a195f9174af97474f1097ad61"
+
+[packages."diode/esd5z12"]
+version = "1.0.0"
+sha256 = "0554ee9d029dc48b923511703826e304e913350c5e929c0dfef8abcfe6007b61"
+
+[packages."diode/usblc6-2sc6"]
+version = "1.0.0"
+sha256 = "bd437091bf91a6150cd69cb996104168c1b45c692155e39824d13da63ae8c5e0"
+
+[packages."firmware/sts-servo"]
+version = "1.0.0"
+sha256 = "10e0da35a49a347404e99aeadf790ada0e1abbe55396f78ffbca067cbe4b9f81"
+
+[packages."led/indicator"]
+version = "1.0.0"
+sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
+
+[packages."mcu/stm32"]
+version = "0.1.0"
+sha256 = "c966711be61d214da0cfcd17632729c270fb92e4eadcdbebb54963d92a6de2cc"
+
+[packages."my/estop"]
+version = "1.0.0"
+sha256 = "f83dbac234b8a852d2c9a653f32c03fd341dbf69d049fb751852b09920736e19"
+
+[packages."my/hand"]
+version = "1.0.0"
+sha256 = "d9ef3ffa74da3ad4385711d7f2eba92d3419ab1501c144575c56b092be516519"
+
+[packages."my/servo"]
+version = "1.0.0"
+sha256 = "73b0f156420652044dcbf5cbd0ba35efa5bcf66fc43ec9e208aca3f184fb7250"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "ccd6dc816fceb01be4c86a76d923dcfb5770e996fa9fb72b534f50833f88fd75"
+
+[packages."power/ht75xx"]
+version = "1.0.0"
+sha256 = "35e7d203145c7ef71710aa3b77c0e9b1996eb899fa002d7c0350d8fc5e86a4b4"
+
+[packages."power/tps259474"]
+version = "1.0.0"
+sha256 = "01f3614f188e1182e37068b06ee30a9da90e2127885b3308e64f7448a9b02c2a"
+
+[packages."servo/sts3215"]
+version = "1.0.0"
+sha256 = "3ddcf509a6f4a69c4f2b5172079a99efd6aeb3139631f963f557db3753b0078f"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "3ec13c5f003db5358beaed11367d49d1caac7f25c1a9affbe2356266c573eed6"
+
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
+
+[packages."world/computer"]
+version = "1.0.0"
+sha256 = "ff35b858ffcf18cd6324462378bee272957595d07b058cc4b2924302d7506f97"
+
+[packages."world/usb-host"]
+version = "1.0.0"
+sha256 = "e3ffd13c3d000b75c31c0baba8d54af0b4225e80bd6d8930cc2c03e49012720c"
+
+[pins]
+"mcu.host" = ["PA12", "PA11"]
+"mcu.input_volts" = ["PA1"]
+"mcu.key_hard" = ["PC15"]
+"mcu.key_left" = ["PA8"]
+"mcu.key_open" = ["PC13"]
+"mcu.key_right" = ["PB12"]
+"mcu.key_soft" = ["PC14"]
+"mcu.lamp_finger" = ["PF0"]
+"mcu.lamp_on" = ["PB6"]
+"mcu.lamp_stop" = ["PB13"]
+"mcu.lamp_wrist" = ["PA4"]
+"mcu.servo_on" = ["PF1"]
+"mcu.servo_volts" = ["PA2"]
+"mcu.servos" = ["PB11"]
+"mcu.stop_volts" = ["PA0"]

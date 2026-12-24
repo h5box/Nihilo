@@ -9,6 +9,7 @@
  *   param <n> <value> <end> <tuned 0|1>
  *   inject <net> none | source <volts> <ohms> | sine <volts> <amplitude> <hertz>
  *          <ohms> | discharge <volts> <farads> <ohms>
+ *   turn <param> <angle> <speed> | torque <param> | charge <param>
  *   volts <net> .. | level <pin> | temperature | coulombs <part> | count <net>
  *   open <slot> <net> | close <slot> | trace <net> <0|1> | reset | stats | end
  *   look: asks for the next moment, as somebody does who comes in between
@@ -92,7 +93,8 @@ static void print_stats(nh_time t) {
     for (int i = 0; i < driver_parts; i++)
         printf("part %d %.12g %.12g %.12g %.12g %.12g\n", i, parts[i].coulombs, parts[i].peak_amps, parts[i].peak_volts,
                parts[i].joules, parts[i].peak_watts);
-    printf("supply %.12g %.12g %.12g\n", supply.coulombs, supply.peak_amps, supply.joules);
+    printf("supply %.12g %.12g %.12g %.12g\n", supply.coulombs, supply.peak_amps, supply.joules,
+           1e-12 * (double)supply.peak_at);
     free(nets);
     free(pins);
     free(parts);
@@ -135,6 +137,12 @@ static bool execute(nh_time t, char *text) {
         nh_circuit_param(circuit, t, index, x, end, other);
     } else if (!strcmp(verb, "ambient") && sscanf(args, "%lf %llu", &x, &end) == 2) {
         nh_circuit_ambient(circuit, t, x, end);
+    } else if (!strcmp(verb, "turn") && sscanf(args, "%d %lf %lf", &index, &x, &y) == 3) {
+        nh_circuit_turn(circuit, t, index, x, y, 0);
+    } else if (!strcmp(verb, "torque") && sscanf(args, "%d", &index) == 1) {
+        printf("torque %llu %d %.12g\n", (unsigned long long)t, index, nh_circuit_torque(circuit, t, index));
+    } else if (!strcmp(verb, "charge") && sscanf(args, "%d", &index) == 1) {
+        printf("charge %llu %d %.12g\n", (unsigned long long)t, index, nh_circuit_charge(circuit, t, index));
     } else if (!strcmp(verb, "inject")) {
         inject(t, args);
     } else if (!strcmp(verb, "volts")) {

@@ -65,6 +65,7 @@ enum {
     JOINT_CAN_REFERENCE = 3, /* value: position, right within half a turn of the rotor */
     JOINT_CAN_ZERO_HERE = 4, /* the joint is at 0 now; asks for a save */
     JOINT_CAN_SAVE = 5,
+    JOINT_CAN_RESTORE = 6, /* the calibration that was written counts, and is saved */
 };
 enum {
     JOINT_CAN_UNKNOWN = 1, /* no such operation, parameter or action */

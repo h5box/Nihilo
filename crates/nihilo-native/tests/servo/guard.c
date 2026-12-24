@@ -20,6 +20,7 @@ typedef struct {
     uint8_t id;
     double air;
     bool cut;
+    uint8_t most_volts, max_torque; /* what stands in its registers 14 and 16, if not 0 */
     sts_answer a;
     uint64_t due; /* of its first byte */
 } servo;
@@ -29,10 +30,13 @@ static int count;
 static uint64_t now, ticked;
 static bool rail, stop_ok, usb;
 static double volts, amps;
+static double most_amps; /* above this the supply falls to 1 V for 0.2 s; 0: it bears all */
+static uint64_t down_until;
+static bool stuck;           /* the switch of the board conducts whatever it is told */
+static double fastest[MOST]; /* rad/s */
 static guard g;
 static uint8_t inbox[1 << 16];
 static size_t received;
-static int remembered, times_remembered;
 static uint64_t supplied, cut_at;
 static uint8_t raw[1 << 16]; /* what went over the bus from the guard */
 static size_t sent;
@@ -45,10 +49,23 @@ static void fail(const char *what, int line) {
 
 /* ------------------------------------------------------------ the world */
 
+static double supply(void) {
+    return now < down_until ? 1 : volts;
+}
+
 static void tick(void) {
+    const double v = supply();
     amps = 0;
-    for (int i = 0; i < count && rail && volts > 4; i++)
-        amps += sts_tick(&servos[i].s, &KINDS[0], volts, &servos[i].load, servos[i].air);
+    for (int i = 0; i < count; i++) {
+        servo *s = &servos[i];
+        if ((rail || stuck) && v > 4)
+            amps += sts_tick(&s->s, &KINDS[0], v, &s->load, s->air);
+        else
+            motor_step(&KINDS[0].motor, &s->s.m, &s->load, BRIDGE_OPEN, 0, s->air, TICK_SECONDS);
+        fastest[i] = fmax(fastest[i], fabs(s->s.m.speed));
+    }
+    if (most_amps > 0 && amps > most_amps)
+        down_until = now + 200000 * US;
 }
 
 /* Bytes of all answers that end until `t`. Two at the same moment damage each other: the wire is
@@ -83,7 +100,7 @@ static void until(uint64_t t) {
 }
 
 static void hear(uint8_t byte) {
-    for (int i = 0; i < count && rail && volts > 4; i++) {
+    for (int i = 0; i < count && (rail || stuck) && supply() > 4; i++) {
         sts_answer a;
         if (servos[i].cut || !sts_hear(&servos[i].s, &KINDS[0], byte, now, &a))
             continue;
@@ -114,17 +131,17 @@ void board_servo_supply(bool on) {
             sts_start(&servos[i].s, &KINDS[0], servos[i].air);
             servos[i].s.m.angle = m.angle;
             servos[i].s.reg[STS_ID] = servos[i].id;
+            servos[i].s.reg[STS_MAX_ACCELERATION] = 254; /* LeRobot has written it */
+            if (servos[i].most_volts)
+                servos[i].s.reg[STS_MAX_VOLTS] = servos[i].most_volts;
+            if (servos[i].max_torque)
+                sts_put(&servos[i].s, STS_TORQUE_LIMIT, servos[i].max_torque * 10u);
             servos[i].a.length = 0;
         }
     }
     if (!on && rail)
         cut_at = now;
     rail = on;
-}
-
-void board_remember(guard_why why, uint8_t servo) {
-    remembered = why << 8 | servo;
-    times_remembered++;
 }
 
 static void turn(void) {
@@ -134,7 +151,7 @@ static void turn(void) {
         board_servo_supply(false);
     if (now - measured >= 1000 * US || measured > now) {
         measured = now;
-        guard_supply(&g, (uint32_t)(volts * 1000), (int32_t)(rail ? amps * 1000 : 0), us);
+        guard_supply(&g, (uint32_t)(supply() * 1000), (int32_t)(rail || stuck ? amps * 1000 : 0), us);
     }
     guard_step(&g, stop_ok, usb, us);
     until(now + 5 * US);
@@ -145,7 +162,15 @@ static void run(double seconds) {
         turn();
 }
 
-static void start(int servos_there) {
+/* Longer steps, for when nobody says anything. */
+static void idle(double seconds) {
+    for (uint64_t end = now + (uint64_t)(seconds * 1e12); now < end;) {
+        turn();
+        until(now + 1000 * US);
+    }
+}
+
+static void set_up(int servos_there) {
     memset(servos, 0, sizeof servos);
     count = servos_there;
     for (int i = 0; i < count; i++)
@@ -155,13 +180,22 @@ static void start(int servos_there) {
     volts = 12;
     amps = 0;
     received = sent = 0;
-    remembered = -1;
-    times_remembered = 0;
+    most_amps = 0;
+    down_until = 0;
+    stuck = false;
     /* Shortly before the 32 bits of the microseconds wrap around. */
-    now = ticked = (4294967296ull - 700000) * US;
-    guard_start(&g, WHY_HOT, 3, (uint32_t)(now / US));
+    now = ticked = (4294967296ull - 1200000) * US;
+    guard_start(&g, false, (uint32_t)(now / US));
+}
+
+/* Until it has looked who is there. */
+static void start(int servos_there) {
+    set_up(servos_there);
     run(0.3);
     CHECK(rail && g.state == GUARD_RUN);
+    run(0.5);
+    CHECK(g.state == GUARD_RUN && g.known == servos_there);
+    memset(fastest, 0, sizeof fastest);
 }
 
 /* --------------------------------------------------------- the computer */
@@ -204,6 +238,14 @@ static size_t goals(uint8_t *packet, double degrees) {
         data[2 * i + 1] = (uint8_t)(goal >> 8);
     }
     return servo_sync_write(packet, ids, (uint8_t)count, SERVO_REG_GOAL, data, 2);
+}
+
+/* The program says the same again and again. */
+static void insist(double degrees, double seconds) {
+    for (uint64_t end = now + (uint64_t)(seconds * 1e12); now < end; run(0.02)) {
+        uint8_t packet[SERVO_PACKET];
+        say(packet, goals(packet, degrees));
+    }
 }
 
 static size_t positions(uint8_t *packet) {
@@ -296,8 +338,8 @@ static void many_at_once(void) {
     printf("%d rounds of six positions in a second\n", rounds);
     CHECK(rounds > 200);
     CHECK(teach(4) == 0);
-    CHECK(g.state == GUARD_RUN && times_remembered == 0);
-    CHECK(read_board(GUARD_REG_LAST_WHY) == WHY_HOT && read_board(GUARD_REG_LAST_SERVO) == 3);
+    CHECK(g.state == GUARD_RUN);
+    CHECK(read_board(GUARD_REG_LAST_WHY) == WHY_NOTHING && read_board(GUARD_REG_LAST_SERVO) == 0);
 }
 
 /* The arm rests where it was when the guard stepped in, and the computer cannot move it. */
@@ -310,7 +352,7 @@ static void rests(guard_why why, int who) {
     teach(1);
     for (int i = 0; i < count; i++)
         CHECK(fabs(DEGREES(servos[i].s) - angle[i]) < 0.5);
-    CHECK(remembered == ((int)why << 8 | who) && times_remembered == 1);
+    CHECK(read_board(GUARD_REG_LAST_WHY) == (int)why && read_board(GUARD_REG_LAST_SERVO) == who);
     CHECK(read_board(GUARD_REG_WHY) == (int)why && read_board(GUARD_REG_SERVO) == who);
 }
 
@@ -341,6 +383,7 @@ static void one_is_blocked(void) {
 
 static void all_are_blocked(void) {
     moving(6);
+    g.sockets = 2; /* or one contact would be too much for longer */
     for (int i = 0; i < 6; i++) {
         double at = servos[i].s.m.angle;
         servos[i].load.low = at - 0.01, servos[i].load.high = at + 0.01;
@@ -349,7 +392,7 @@ static void all_are_blocked(void) {
     say(packet, goals(packet, 60));
     run(0.4);
     CHECK(g.state == GUARD_RUN && amps > 14);
-    run(0.2);
+    run(0.3);
     rests(WHY_CURRENT, 0);
     CHECK(amps < 2);
 }
@@ -436,7 +479,7 @@ static void stop_in_motion(void) {
     turn();
     CHECK(!rail && g.state == GUARD_OFF && g.why == WHY_STOP);
     run(0.1);
-    CHECK(remembered == WHY_STOP << 8);
+    CHECK(read_board(GUARD_REG_LAST_WHY) == WHY_STOP && read_board(GUARD_REG_LAST_SERVO) == 0);
     /* Whoever lets the button go does not start the arm by that. */
     stop_ok = true;
     run(2);
@@ -465,17 +508,21 @@ static void computer_goes_away(void) {
     printf("USB pulled: %.1f degrees more\n", DEGREES(servos[0].s) - before);
     CHECK(DEGREES(servos[0].s) < 80);
     usb = true;
-    run(0.01);
+    run(0.5);
+    CHECK(g.state == GUARD_HOLD); /* nobody has looked at the arm yet */
+    command(COMMAND_CLEAR);
     CHECK(g.state == GUARD_RUN && teach(1) == 0);
 }
 
 static void short_circuit(void) {
     moving(1);
-    for (int i = 0; i < 100 && rail; i++) {
-        guard_supply(&g, 11000, 30000, (uint32_t)(now / US));
-        until(now + 100 * US);
-    }
-    CHECK(!rail && g.why == WHY_SHORT);
+    guard_short(&g, (uint32_t)(now / US));
+    CHECK(!rail && g.state == GUARD_OFF && g.why == WHY_SHORT);
+    run(1);
+    CHECK(!rail); /* until somebody says so */
+    command(COMMAND_CLEAR);
+    run(0.5);
+    CHECK(rail && g.state == GUARD_RUN);
 }
 
 static void a_program_stops_it(void) {
@@ -500,7 +547,248 @@ static void numbers_change(void) {
     CHECK(teach(3) == 0 && g.state == GUARD_RUN);
 }
 
+static double fastest_of_all(void) {
+    double most = 0;
+    for (int i = 0; i < count; i++)
+        most = fmax(most, fastest[i]);
+    memset(fastest, 0, sizeof fastest);
+    return most;
+}
+
+/* The program is elsewhere by the time that somebody says "go on". */
+static void it_catches_up(void) {
+    moving(6);
+    const double before = fastest_of_all();
+    command(COMMAND_STOP);
+    run(0.3);
+    const double at = DEGREES(servos[0].s);
+    insist(at + 60, 0.5);
+    CHECK(fabs(DEGREES(servos[0].s) - at) < 1);
+    fastest_of_all();
+    command(COMMAND_CLEAR);
+    insist(at + 60, 1);
+    CHECK(read_board(GUARD_REG_BEHIND) == 6 && DEGREES(servos[0].s) > at + 20);
+    insist(at + 60, 1.5);
+    CHECK(read_board(GUARD_REG_BEHIND) == 0);
+    const double after = fastest_of_all();
+    printf("fastest before a stop %.2f rad/s, after it %.2f rad/s\n", before, after);
+    CHECK(after < before && fabs(DEGREES(servos[0].s) - at - 60) < 3);
+    /* From now on it is as it was. */
+    insist(at, 1);
+    CHECK(fastest_of_all() > 2);
+
+    /* After the supply was gone, too, though no servo knows of a stop then; and one word is enough. */
+    stop_ok = false;
+    run(0.1);
+    stop_ok = true;
+    guard_button(&g, (uint32_t)(now / US));
+    run(1);
+    CHECK(g.state == GUARD_RUN);
+    fastest_of_all();
+    uint8_t packet[SERVO_PACKET];
+    say(packet, goals(packet, at + 40));
+    run(2);
+    CHECK(fastest_of_all() < before && fabs(DEGREES(servos[5].s) - at - 40) < 3);
+    /* A program that switches the torque off means it. */
+    command(COMMAND_STOP);
+    run(0.1);
+    command(COMMAND_CLEAR);
+    say(packet, goals(packet, at));
+    run(0.1);
+    const uint8_t none = 0;
+    question(packet, servo_write(packet, 1, SERVO_REG_TORQUE, &none, 1), 6);
+    run(0.3);
+    CHECK(servos[0].s.reg[STS_TORQUE] == 0 && servos[1].s.reg[STS_TORQUE] == 1);
+}
+
+/* While it holds somebody has to look at it, too. */
+static void rest_is_watched(void) {
+    moving(6);
+    command(COMMAND_STOP);
+    run(1);
+    servos[1].s.m.body = 70;
+    servos[1].air = 70;
+    run(4);
+    CHECK(g.state == GUARD_SINK && g.why == WHY_ASKED);
+
+    moving(6);
+    command(COMMAND_STOP);
+    idle(590);
+    CHECK(g.state == GUARD_HOLD);
+    idle(15);
+    CHECK(g.state == GUARD_OFF && !rail);
+}
+
+static void supply_breaks_down(void) {
+    moving(6);
+    for (int i = 0; i < 6; i++) {
+        double at = servos[i].s.m.angle;
+        servos[i].load.low = at - 0.01, servos[i].load.high = at + 0.01;
+    }
+    most_amps = 6;
+    uint8_t packet[SERVO_PACKET];
+    say(packet, goals(packet, 60));
+    run(2);
+    CHECK(!rail && g.state == GUARD_OFF && g.why == WHY_GAVE_UP);
+
+    /* It goes down in the moment in which the switch closes. */
+    set_up(0);
+    run(0.25);
+    CHECK(rail);
+    down_until = now + 200000 * US;
+    run(2);
+    CHECK(!rail && g.why == WHY_GAVE_UP);
+}
+
+static void the_switch_does_not_open(void) {
+    moving(6);
+    stuck = true;
+    stop_ok = false;
+    run(0.5);
+    CHECK(g.why == WHY_STUCK);
+    stop_ok = true;
+    guard_button(&g, (uint32_t)(now / US));
+    run(0.5);
+    CHECK(g.why == WHY_STUCK && g.state == GUARD_OFF && !rail);
+
+    set_up(6);
+    stuck = true;
+    run(1);
+    CHECK(g.why == WHY_STUCK && !rail);
+}
+
+/* The arm of the parts list has servos for 7.4 V. */
+static void servos_for_less(void) {
+    set_up(6);
+    for (int i = 0; i < 6; i++)
+        servos[i].most_volts = 80;
+    run(0.8);
+    CHECK(!rail && g.why == WHY_RATING && g.who >= 1 && g.who <= 6);
+    printf("servos for 8 V had 12 V for %.2f s\n", (double)(cut_at - supplied) * 1e-12);
+    run(5);
+    CHECK(!rail);
+
+    set_up(6);
+    volts = 5.2;
+    run(1);
+    CHECK(!rail && g.why == WHY_WEAK && g.last_why == WHY_NOTHING);
+    volts = 12;
+    run(0.5);
+    CHECK(rail && g.state == GUARD_RUN);
+}
+
+/* Goals mean something else to them. */
+static void wheels_stop(void) {
+    for (int mode = 1; mode < 4; mode++) {
+        start(2);
+        uint8_t packet[SERVO_PACKET], as = (uint8_t)mode, on = 1, speed[2] = {0xe8, 3};
+        question(packet, servo_write(packet, 1, SERVO_REG_MODE, &as, 1), 6);
+        question(packet, servo_write(packet, 1, SERVO_REG_TORQUE, &on, 1), 6);
+        question(packet, servo_write(packet, 1, mode == 2 ? STS_GOAL_PWM : SERVO_REG_GOAL_SPEED, speed, 2), 6);
+        run(1);
+        CHECK(mode == 3 || fabs(servos[0].s.m.speed) > 1);
+        command(COMMAND_STOP);
+        run(0.5);
+        const double at = DEGREES(servos[0].s);
+        run(0.5);
+        CHECK(fabs(DEGREES(servos[0].s) - at) < 1);
+    }
+}
+
+static void one_contact_carries_all(void) {
+    for (int sockets = 1; sockets < 3; sockets++) {
+        start(6);
+        const uint8_t n = (uint8_t)sockets;
+        uint8_t packet[SERVO_PACKET];
+        question(packet, servo_write(packet, GUARD_ID, GUARD_REG_SOCKETS, &n, 1), 6);
+        CHECK(read_board(GUARD_REG_SOCKETS) == sockets);
+        say(packet, goals(packet, 0));
+        run(0.2);
+        for (int i = 0; i < 6; i++) {
+            double at = servos[i].s.m.angle;
+            servos[i].load.low = at - 0.001, servos[i].load.high = at + 0.001;
+        }
+        say(packet, goals(packet, 5)); /* so near that none of them pushes hard */
+        uint64_t begun = now;
+        while (g.state == GUARD_RUN && now < begun + 30000000 * US)
+            idle(0.01);
+        printf("%.1f A through %d: %.1f s\n", amps, sockets, (double)(now - begun) * 1e-12);
+        CHECK(sockets == 2 ? g.state == GUARD_RUN : g.state == GUARD_HOLD && g.why == WHY_CONTACT);
+    }
+}
+
+static void it_sinks_from_the_strength_it_had(void) {
+    set_up(6);
+    servos[5].max_torque = 50;
+    run(0.8);
+    CHECK(teach(1) == 0);
+    command(COMMAND_SINK);
+    uint32_t last = 500;
+    for (uint64_t end = now + 2900000 * US; now < end;) {
+        turn();
+        uint32_t limit = sts_word(&servos[5].s, STS_TORQUE_LIMIT);
+        CHECK(limit <= last);
+        last = limit;
+    }
+    CHECK(last < 50);
+}
+
+/* It would be lost for the board, which knows one rate only. */
+static void the_rate_stays(void) {
+    start(2);
+    uint8_t packet[SERVO_PACKET], rate = 4;
+    sent = 0;
+    question(packet, servo_write(packet, 1, SERVO_REG_BAUD, &rate, 1), 6);
+    CHECK(received == 0 && servos[0].s.reg[STS_BAUD] == 0);
+    rate = 0;
+    question(packet, servo_write(packet, 1, SERVO_REG_BAUD, &rate, 1), 6);
+    CHECK(received == 6);
+}
+
+/* Nobody answers to SYNC WRITE, and number 12 is not looked for at the start. */
+static void a_program_only_writes(void) {
+    set_up(2);
+    servos[1].id = 12;
+    run(0.8);
+    insist(20, 1);
+    CHECK(g.state == GUARD_RUN && read_board(GUARD_REG_SERVOS) == 2);
+    double at = servos[1].s.m.angle;
+    servos[1].load.low = at - 0.01, servos[1].load.high = at + 0.01;
+    insist(80, 2);
+    CHECK(g.state == GUARD_HOLD && g.why == WHY_BLOCKED && g.who == 12);
+    /* Whoever was never there is not missed. */
+    start(1);
+    count = 2;
+    servos[1] = (servo){.load = {.low = -1e6, .high = 1e6}, .id = 13, .cut = true};
+    insist(20, 1);
+    CHECK(g.state == GUARD_RUN && read_board(GUARD_REG_SERVOS) == 1);
+}
+
+static void the_board_restarts(void) {
+    moving(6);
+    guard_start(&g, true, (uint32_t)(now / US));
+    CHECK(!rail);
+    insist(80, 1);
+    CHECK(!rail && g.why == WHY_RESTART);
+    guard_button(&g, (uint32_t)(now / US));
+    run(1);
+    fastest_of_all();
+    insist(80, 1);
+    CHECK(rail && g.state == GUARD_RUN && fastest_of_all() < 1);
+}
+
 int main(void) {
+    it_catches_up();
+    rest_is_watched();
+    supply_breaks_down();
+    the_switch_does_not_open();
+    servos_for_less();
+    wheels_stop();
+    one_contact_carries_all();
+    it_sinks_from_the_strength_it_had();
+    the_rate_stays();
+    a_program_only_writes();
+    the_board_restarts();
     a_program_notices_nothing();
     many_at_once();
     one_is_blocked();
