@@ -31,6 +31,9 @@ fn assert_same(seen: &Value) {
         assert_eq!(report["warnings"], json!([]), "{file}");
         assert!(report.get("tight").is_none_or(|t| *t == json!([])), "{file}: contours meet themselves at {}", report["tight"]);
         assert!(agrees(&report["gerbonara"]) && agrees(&report["gerbv"]), "{file}: {} {}", report["gerbonara"], report["gerbv"]);
+        if report["gerbv"].is_null() {
+            eprintln!("gerbv is not installed: {file} is not compared with it");
+        }
     }
 }
 
