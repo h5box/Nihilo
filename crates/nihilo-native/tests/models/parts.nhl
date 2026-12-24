@@ -26,6 +26,7 @@ use sensor/ds18b20
 use sensor/max31855
 use sensor/mlx90614
 use sensor/max31865
+use display/tsc2046
 use switch/ec11e
 use relay/hf2150
 use relay/srd
@@ -87,6 +88,10 @@ device Parts {
     kiln: Max31855K
     kiln.VCC -- V3
     kiln.GND -- GND
+    screen: Tsc2046
+    screen.VCC -- V3
+    screen.IOVDD -- V3
+    screen.GND -- GND
     oven: Max31865
     oven.VDD -- V3
     oven.DVDD -- V3

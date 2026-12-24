@@ -347,6 +347,13 @@ fn max31865() {
 }
 
 #[test]
+fn tsc2046() {
+    let driver = |rig: &Rig, part| by_hand(rig, part, &["tsc2046_drv.c", "tsc2046_drv.h"]);
+    check_with("screen", "tsc2046.c", include_str!("models/tsc2046.c"), driver);
+    fuzz("screen", 1, 10, 1000);
+}
+
+#[test]
 fn bh1750() {
     check("window", "bh1750.c", include_str!("models/bh1750.c"));
     check_reading("window", "bh1750");
@@ -517,6 +524,7 @@ const FUZZED: &[Fuzzed] = &[
         words: &[6, 7, 0x22, 0x24, 0x2e, 0xf0, 0xff, 0x07, 0xc8, 0x48, 0xe8, 0],
     },
     Fuzzed { part: "kiln", times: &[1e-6, 1e-3, 0.1], volts: &[0.0, 0.6, 0.62, 3.3], words: &[] },
+    Fuzzed { part: "screen", times: &[1e-6, 100e-6, 1e-3], volts: &[-0.5, 0.0, 0.5, 1.0, 2.0, 3.3, 5.0], words: &[] },
     Fuzzed { part: "oven", times: &[1e-6, 100e-6, 1e-3, 21e-3], volts: &[-0.5, 0.0, 0.5, 1.0, 2.0, 3.3, 5.0], words: &[] },
     Fuzzed { part: "boiler", times: &[1e-6, 15e-6, 60e-6, 480e-6, 10e-3], volts: &[3.3], words: &[] },
     Fuzzed {
