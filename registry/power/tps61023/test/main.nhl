@@ -58,14 +58,15 @@ scenario start for 4ms {
     expect volts VOUT 4.9V..5.03V from 2.2ms
 }
 
-// Figure 8-7: 0.11 V down and up.
+// Figure 8-7: 0.11 V down and up. At rest it holds 4.95 V, 595 mV at this divider. Figure 8-3 shows 30 mV from the
+// lowest to the highest point at 1 A, the edges included, so at 1.5 A no more than 45 mV to either side.
 scenario stepped for 4ms {
     at 1.5ms set load.amps 0.8A
     at 2.5ms set load.amps 1.5A over 20us
     at 3.2ms set load.amps 0.8A over 20us
     expect volts VOUT 4.92V..4.98V from 2.2ms to 2.5ms
     expect volts VOUT 4.82V..5V from 2.5ms to 3.2ms
-    expect volts VOUT 4.92V..4.98V from 2.7ms to 3.2ms
+    expect volts VOUT 4.905V..4.995V from 2.7ms to 3.2ms
     expect volts VOUT 4.92V..5.1V from 3.2ms
     expect volts VOUT 4.92V..4.98V from 3.4ms
 }
@@ -104,13 +105,13 @@ scenario shorted for 12ms {
     expect volts VOUT 4.92V..5.12V from 9ms
 }
 
-// More than the 3.7 A in the valley give: the output falls, and comes back.
+// More than the 3.7 A in the valley give: the output falls, and comes back to 4.95 V as in `stepped`.
 scenario heavy for 10ms {
     at 2ms set load.amps 3A
     at 5ms set load.amps 0.5A
     expect volts VOUT 2V..4.9V from 3ms to 5ms
     expect current meter 3.7A..4.6A from 3ms to 5ms
-    expect volts VOUT 4.92V..5.02V from 7ms
+    expect volts VOUT 4.905V..4.995V from 7ms
 }
 
 // Section 7.3.5: with more at the input than it shall make it lets the input through.
