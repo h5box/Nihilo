@@ -1,0 +1,460 @@
+#include "hub.h"
+
+#include "joint.h"
+
+#define DEGREES 57.29577951f
+#define SERVO_STEPS 651.8986469f /* in a radian */
+
+enum {
+    SERVO_MIDDLE = 2048, /* where the joint is at 0 */
+    /* A servo is told where to go every 10 ms and asked how it is in between. */
+    SERVO_TICKS = 5,
+    SERVO_FROM = SERVO_REG_TORQUE,
+    SERVO_REGISTERS = SERVO_REG_MOVING - SERVO_FROM,
+    /* Three of them get 12 V and 3 A together. A third of what they can: 1 A each when blocked. */
+    SERVO_LIMIT = 330,
+    /* Three questions that a servo has not heard. */
+    MISSING = 3 * SERVO_TICKS + 2,
+    TAG_LINE = 1,
+};
+
+static const float FOREVER_S = 1e8f;
+
+/* The gear of a joint gives 8 Nm and 20 rad/s: registry/firmware/foc. It gets less than half of that speed. */
+#define ON_CAN(number, from, to)                                                                                       \
+    {                                                                                                                  \
+        .node = number, .low = (from) / DEGREES, .high = (to) / DEGREES, .limits = {2, 8, 100}, .kp = 120, .kd = 3,    \
+        .torque = 8, .astray = 0.12f                                                                                   \
+    }
+/* 4.7 rad/s without a load, of which SERVO_LIMIT leaves a third: it limits the voltage of the motor. */
+#define SERVO(from, to)                                                                                                \
+    { .low = (from) / DEGREES, .high = (to) / DEGREES, .limits = {1.2f, 6, 100}, .astray = 0.2f }
+
+static const joint_group_config ARM = {
+    .period_s = 1.0f / HUB_HERTZ,
+    .missing = MISSING,
+    .patience_s = 1e8f,
+    .joints = HUB_JOINTS,
+    .member = {ON_CAN(1, -170, 170), ON_CAN(2, -100, 100), ON_CAN(3, -150, 150), SERVO(-100, 100), SERVO(-100, 100),
+               SERVO(-170, 170)},
+};
+
+static bool is_servo(int joint) {
+    return joint >= HUB_ON_CAN;
+}
+
+/* -------------------------------------------------------------------- text */
+
+typedef struct {
+    char text[96];
+    uint8_t n;
+} words;
+
+static void add(words *w, const char *text) {
+    while (*text && w->n < sizeof w->text - 1)
+        w->text[w->n++] = *text++;
+    w->text[w->n] = 0;
+}
+
+static void add_whole(words *w, uint32_t x) {
+    char digits[11];
+    int at = sizeof digits - 1;
+    digits[at] = 0;
+    do
+        digits[--at] = (char)('0' + x % 10);
+    while (x /= 10);
+    add(w, digits + at);
+}
+
+/* One decimal is 0.1 degree, half of what the arm is good for. */
+static void add_tenths(words *w, float x) {
+    const uint32_t tenths = (uint32_t)((x < 0 ? -x : x) * 10 + 0.5f);
+    add(w, x < 0 && tenths ? "-" : "");
+    add_whole(w, tenths / 10);
+    add(w, ".");
+    add_whole(w, tenths % 10);
+}
+
+static void add_hex(words *w, uint32_t x) {
+    char digits[9];
+    for (int i = 7; i >= 0; i--, x >>= 4)
+        digits[i] = "0123456789abcdef"[x & 15];
+    digits[8] = 0;
+    add(w, digits);
+}
+
+static void end(words *w) {
+    add(w, "\n");
+    board_say(w->text);
+}
+
+static bool next_word(const char **at, const char *word) {
+    const char *p = *at;
+    while (*word && *p == *word)
+        p++, word++;
+    if (*word || (*p && *p != ' '))
+        return false;
+    *at = p;
+    return true;
+}
+
+static bool next_whole(const char **at, uint32_t base, uint32_t *x) {
+    const char *p = *at;
+    while (*p == ' ')
+        p++;
+    int digits = 0;
+    uint64_t sum = 0;
+    for (; *p && *p != ' '; p++, digits++) {
+        const uint32_t digit = *p >= '0' && *p <= '9'   ? (uint32_t)(*p - '0')
+                               : *p >= 'a' && *p <= 'f' ? (uint32_t)(*p - 'a' + 10)
+                                                        : 99;
+        if (digit >= base || (sum = sum * base + digit) > UINT32_MAX)
+            return false;
+    }
+    *at = p;
+    *x = (uint32_t)sum;
+    return digits > 0;
+}
+
+/* -12, 3.5: up to 6 digits. */
+static bool next_number(const char **at, float *x) {
+    const char *p = *at;
+    while (*p == ' ')
+        p++;
+    const bool minus = *p == '-';
+    if (minus)
+        p++;
+    int32_t sum = 0, divisor = 0;
+    int digits = 0;
+    for (; *p && *p != ' '; p++) {
+        if (*p == '.' && divisor == 0) {
+            divisor = 1;
+            continue;
+        }
+        if (*p < '0' || *p > '9' || ++digits > 6)
+            return false;
+        sum = sum * 10 + (*p - '0');
+        divisor *= 10;
+    }
+    *at = p;
+    *x = (float)(minus ? -sum : sum) / (float)(divisor ? divisor : 1);
+    return digits > 0;
+}
+
+static bool at_end(const char *p) {
+    while (*p == ' ')
+        p++;
+    return *p == 0;
+}
+
+/* ------------------------------------------------------------------ servos */
+
+/* The position is the first of what it is told; time and speed 0 mean: as fast as it can. The way is ours. */
+static void tell_servos(hub *h) {
+    uint8_t ids[HUB_SERVOS], out[64];
+    uint8_t goals[HUB_SERVOS * 8];
+    int go = 0, off = 0;
+    uint8_t loose[HUB_SERVOS];
+    static const uint8_t NONE[HUB_SERVOS];
+    for (int i = HUB_ON_CAN; i < HUB_JOINTS; i++) {
+        const joint_can_command *c = &h->group.order[i];
+        if (c->kind != JOINT_CAN_MOVE) {
+            loose[off++] = (uint8_t)(i + 1);
+            continue;
+        }
+        const int32_t steps = SERVO_MIDDLE + (int32_t)(c->position * SERVO_STEPS + (c->position < 0 ? -0.5f : 0.5f));
+        const uint8_t goal[8] = {
+            (uint8_t)steps, (uint8_t)(steps >> 8), 0, 0, 0, 0, SERVO_LIMIT & 255, SERVO_LIMIT >> 8,
+        };
+        for (int k = 0; k < 8; k++)
+            goals[go * 8 + k] = goal[k];
+        ids[go++] = (uint8_t)(i + 1);
+    }
+    if (go)
+        board_servos(out, servo_sync_write(out, ids, (uint8_t)go, SERVO_REG_GOAL, goals, 8));
+    if (off)
+        board_servos(out, servo_sync_write(out, loose, (uint8_t)off, SERVO_REG_TORQUE, NONE, 1));
+}
+
+static void ask_servos(void) {
+    uint8_t ids[HUB_SERVOS], out[16];
+    for (int i = 0; i < HUB_SERVOS; i++)
+        ids[i] = (uint8_t)(HUB_ON_CAN + 1 + i);
+    board_servos(out, servo_sync_read(out, ids, HUB_SERVOS, SERVO_FROM, SERVO_REGISTERS));
+}
+
+void hub_servo_byte(hub *h, uint8_t byte) {
+    if (!servo_feed(&h->bus, byte))
+        return;
+    const uint8_t *packet = h->bus.bytes, *data = servo_data(packet);
+    const int joint = servo_id(packet) - 1;
+    if (!is_servo(joint) || joint >= HUB_JOINTS || servo_bytes(packet) != SERVO_REGISTERS)
+        return;
+    const int32_t steps = servo_signed(servo_word(data + SERVO_REG_POSITION - SERVO_FROM));
+    const joint_can_answer a = {
+        .state = servo_code(packet)                    ? JOINT_FAULT
+                 : data[SERVO_REG_TORQUE - SERVO_FROM] ? JOINT_RUNNING
+                                                       : JOINT_OFF,
+        .fault = servo_code(packet),
+        .position = (float)(steps - SERVO_MIDDLE) / SERVO_STEPS,
+        .bus = (float)data[SERVO_REG_VOLTS - SERVO_FROM] * 0.1f,
+        .referenced = true,
+        .calibrated = true,
+    };
+    joint_group_heard(&h->group, joint, &a);
+}
+
+/* ------------------------------------------------------------------- lines */
+
+static void ok(void) {
+    board_say("ok\n");
+}
+
+static void no(const char *why) {
+    words w = {0};
+    add(&w, "no: ");
+    add(&w, why);
+    end(&w);
+}
+
+static void add_joint(words *w, int joint) {
+    add(w, "joint ");
+    add_whole(w, (uint32_t)joint + 1);
+}
+
+static bool heard(const hub *h, int i) {
+    return h->group.unheard[i] < h->group.config.missing;
+}
+
+/* Which one keeps the arm from starting, and why. */
+static void cannot_start(const hub *h) {
+    const joint_group *g = &h->group;
+    if (g->state != JOINT_GROUP_OFF) {
+        no(g->state == JOINT_GROUP_ON ? "it is on" : "something stopped it: clear");
+        return;
+    }
+    for (int i = 0; i < HUB_JOINTS; i++) {
+        const joint_can_answer *a = &g->answer[i];
+        const joint_group_member *m = &g->config.member[i];
+        const char *why = !heard(h, i)                                         ? " says nothing"
+                          : a->state == JOINT_FAULT                            ? " has a fault: clear"
+                          : !a->calibrated                                     ? " is not calibrated"
+                          : !a->referenced                                     ? " does not know its place: here"
+                          : !(a->position >= m->low && a->position <= m->high) ? " is out of its range"
+                          : a->state != JOINT_OFF || g->clearing[i]            ? " is not off yet"
+                                                                               : NULL;
+        if (why) {
+            words w = {0};
+            add(&w, "no: ");
+            add_joint(&w, i);
+            add(&w, why);
+            end(&w);
+            return;
+        }
+    }
+}
+
+static void where(const hub *h) {
+    static const char *const STATE[] = {"off", "on", "stopped"};
+    words w = {0};
+    add(&w, "ok ");
+    add(&w, h->group.state == JOINT_GROUP_ON && !joint_group_arrived(&h->group) ? "moving" : STATE[h->group.state]);
+    for (int i = 0; i < HUB_JOINTS; i++) {
+        add(&w, " ");
+        if (heard(h, i))
+            add_tenths(&w, h->group.answer[i].position * DEGREES);
+        else
+            add(&w, "?");
+    }
+    end(&w);
+}
+
+static void request(uint32_t joint, uint8_t operation, uint8_t tag, uint32_t index, uint32_t value) {
+    joint_can_frame f;
+    joint_can_put_request(&f, (uint8_t)joint, operation, tag, (uint16_t)index, value);
+    board_frame(&f);
+}
+
+/* `operation` for the joint, whose answer hub_frame() passes on. */
+static void ask_joint(hub *h, const char *p, uint8_t operation) {
+    uint32_t joint, index, value = 0;
+    if (!next_whole(&p, 10, &joint) || joint < 1 || joint > HUB_ON_CAN || !next_whole(&p, 10, &index) ||
+        index > 0xffff || (operation != JOINT_CAN_READ && !next_whole(&p, 16, &value)) || !at_end(p))
+        no("a joint on CAN, a number, and what to write in hexadecimal");
+    else if (h->group.state != JOINT_GROUP_OFF)
+        no("only while off");
+    else
+        request(joint, operation, TAG_LINE, index, value);
+}
+
+static void run_line(hub *h) {
+    const char *p = h->line;
+    joint_group *g = &h->group;
+    float to[HUB_JOINTS];
+    if (next_word(&p, "go")) {
+        int n = 0;
+        while (n < HUB_JOINTS && next_number(&p, &to[n]))
+            to[n++] /= DEGREES;
+        if (n < HUB_JOINTS || !at_end(p)) {
+            no("six numbers in degrees");
+        } else if (g->state != JOINT_GROUP_ON) {
+            no(g->state == JOINT_GROUP_OFF ? "it is off: start" : "something stopped it: clear");
+        } else if (!joint_group_go(g, to)) {
+            no("out of range");
+        } else {
+            h->travels = true;
+            ok();
+        }
+    } else if (next_word(&p, "here")) {
+        int n = 0;
+        while (n < HUB_ON_CAN && next_number(&p, &to[n]))
+            n++;
+        if (n < HUB_ON_CAN || !at_end(p)) {
+            no("three numbers in degrees");
+        } else if (g->state != JOINT_GROUP_OFF) {
+            no("only while off");
+        } else {
+            for (int i = 0; i < HUB_ON_CAN; i++)
+                request((uint32_t)i + 1, JOINT_CAN_DO, TAG_LINE, JOINT_CAN_REFERENCE, joint_can_bits(to[i] / DEGREES));
+        }
+    } else if (next_word(&p, "set")) {
+        ask_joint(h, p, JOINT_CAN_WRITE);
+    } else if (next_word(&p, "get")) {
+        ask_joint(h, p, JOINT_CAN_READ);
+    } else if (next_word(&p, "do")) {
+        ask_joint(h, p, JOINT_CAN_DO);
+    } else if (next_word(&p, "watch")) {
+        uint32_t ms;
+        if (!next_whole(&p, 10, &ms) || !at_end(p)) {
+            no("milliseconds");
+        } else {
+            g->config.patience_s = ms ? (float)ms * 1e-3f : FOREVER_S;
+            ok();
+        }
+    } else if (next_word(&p, "start") && at_end(p)) {
+        if (h->stop_open) {
+            no("the stop is pressed");
+        } else if (joint_group_start(g)) {
+            h->travels = false;
+            ok();
+        } else {
+            cannot_start(h);
+        }
+    } else if (next_word(&p, "rest") && at_end(p)) {
+        if (g->state == JOINT_GROUP_ON) {
+            joint_group_rest(g);
+            ok();
+        } else {
+            no("it is not on");
+        }
+    } else if (next_word(&p, "off") && at_end(p)) {
+        joint_group_release(g);
+        ok();
+    } else if (next_word(&p, "clear") && at_end(p)) {
+        joint_group_clear(g);
+        ok();
+    } else if (next_word(&p, "where") && at_end(p)) {
+        where(h);
+    } else {
+        no("here, start, go, rest, off, clear, where, watch, do, set or get");
+    }
+}
+
+void hub_char(hub *h, char c) {
+    if (c == '\r')
+        return;
+    if (c != '\n') {
+        if (h->length < sizeof h->line - 1)
+            h->line[h->length++] = c;
+        else
+            h->too_long = true;
+        return;
+    }
+    h->line[h->length] = 0;
+    joint_group_alive(&h->group);
+    if (h->too_long)
+        no("too long");
+    else if (h->length)
+        run_line(h);
+    h->length = 0;
+    h->too_long = false;
+}
+
+/* --------------------------------------------------------------------- bus */
+
+void hub_frame(hub *h, const joint_can_frame *in) {
+    joint_group_hear(&h->group, in);
+    const int node = in->id - JOINT_CAN_REPLY;
+    if (node < 1 || node > HUB_ON_CAN || in->length != 8 || in->data[1] != TAG_LINE)
+        return;
+    const uint32_t value =
+        (uint32_t)in->data[4] | (uint32_t)in->data[5] << 8 | (uint32_t)in->data[6] << 16 | (uint32_t)in->data[7] << 24;
+    words w = {0};
+    add(&w, in->data[0] & JOINT_CAN_REFUSED ? "no: " : "ok ");
+    add_joint(&w, node - 1);
+    add(&w, " ");
+    add_whole(&w, (uint32_t)in->data[2] | (uint32_t)in->data[3] << 8);
+    add(&w, in->data[0] & JOINT_CAN_REFUSED ? " refused " : " ");
+    add_hex(&w, value);
+    end(&w);
+}
+
+static void why_stopped(const hub *h) {
+    const joint_group *g = &h->group;
+    words w = {0};
+    add(&w, "stopped: ");
+    switch (g->reason) {
+    case JOINT_GROUP_SILENCE:
+        add(&w, "no line for too long");
+        break;
+    case JOINT_GROUP_DROPPED:
+        add(&w, "the stop is pressed");
+        break;
+    default:
+        add_joint(&w, g->who);
+        if (g->reason == JOINT_GROUP_LOST)
+            add(&w, " says nothing");
+        if (g->reason == JOINT_GROUP_ASTRAY)
+            add(&w, " is held by something");
+        if (g->reason == JOINT_GROUP_FAILED) {
+            add(&w, " has fault ");
+            add_whole(&w, g->answer[g->who].fault);
+        }
+    }
+    end(&w);
+}
+
+void hub_tick(hub *h, bool closed) {
+    joint_group *g = &h->group;
+    joint_can_frame out[JOINT_GROUP_MOST];
+    if (!closed && !h->stop_open && g->state != JOINT_GROUP_OFF) {
+        joint_group_drop(g, out);
+        board_frame(&out[0]);
+    }
+    h->stop_open = !closed;
+
+    const int n = joint_group_tick(g, out);
+    for (int i = 0; i < n; i++)
+        board_frame(&out[i]);
+    if (h->ticks % SERVO_TICKS == 0)
+        tell_servos(h);
+    if (h->ticks % SERVO_TICKS == 1)
+        ask_servos();
+    h->ticks++;
+
+    if (h->travels && joint_group_arrived(g)) {
+        h->travels = false;
+        board_say("there\n");
+    }
+    if (g->state == JOINT_GROUP_STOPPED && h->told != JOINT_GROUP_STOPPED) {
+        h->travels = false;
+        why_stopped(h);
+    }
+    h->told = g->state;
+}
+
+void hub_init(hub *h) {
+    *h = (hub){0};
+    /* ARM makes sense: the tests start with it. */
+    (void)joint_group_init(&h->group, &ARM);
+}

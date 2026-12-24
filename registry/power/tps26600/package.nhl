@@ -50,7 +50,7 @@ part Tps26600 {
         capacitor own DVDT RTN farads 1nF
     }
     behavior "efuse.c" { symbol efuse; supply IN on 4V off 3.725V }
-    rating { amps 2.23A; watts 3.2W; theta-ja 38.6C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 1kV }
+    rating { amps 2A; watts 3.2W; theta-ja 38.6C/W; theta-jb 1.5C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 1kV }
     source {
         maker "Texas Instruments"; mpn "TPS26600PWPR"; lcsc "C544399"
         cpl 270deg

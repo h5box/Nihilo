@@ -1,0 +1,211 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# Drv8837: DRV8837/DRV8838, SLVSBA4C, revised February 2014
+# Drv8870: DRV8870, ZHCSE25, August 2015
+# Drv8871: DRV8871, ZHCSE26B, revised July 2016
+# A4950: A4950 data sheet, Rev. 4 (Allegro); the part is the A4950E (LJTR)
+# Drv8833: DRV8833, SLVSAR1D, revised March 2015; PWP package
+# Tb6612fng: TB6612FNG, Toshiba, 2014-10-01
+# L9110s: L9110S data sheet, REV 1.0, 2016-08-09; SOP8 package
+# Drv8876: DRV8876, SLVSDS7B, revised November 2019; PWP package
+# Btn8982ta: BTN8982TA, Rev. 1.0, 2013-05-17 (Infineon)
+#
+# What the words in brackets below mean:
+# each: each transistor
+# end: one end alone is a fixed voltage, the other follows another pin or is not given
+# extended: nominal; the package has the extended range, in which the part works and its figures may be off
+# ground: between the ground pins of the part
+# mixed: its lower end is no limit but where it starts to work
+# sum: the simulation adds the currents of all transistors of a chip, so its rating cannot be compared
+part,what,pin,low,high,page
+Drv8837,absolute,VM,-0.3V,12V,4
+Drv8837,absolute,VCC,-0.3V,7V,4
+Drv8837,absolute,IN1,-0.5V,7V,4
+Drv8837,absolute,IN2,-0.5V,7V,4
+Drv8837,absolute,nSLEEP,-0.5V,7V,4
+Drv8837,operating,VM,0V,11V,4
+Drv8837,operating,VCC,1.8V,7V,4
+Drv8837,operating,IN1,0V,5.5V,4
+Drv8837,operating,IN2,0V,5.5V,4
+Drv8837,operating,nSLEEP,0V,5.5V,4
+# Drv8837: 1.8 A is the "motor peak current" of the recommended operating conditions; page 1 calls it "1.8-A maximum drive current". Absolute peak: internally limited.
+# not in the package (sum): Drv8837,peak-amps,,,1.8A,4
+Drv8837,theta-ja,,,60.9C/W,4
+Drv8837,junction,,-40C,150C,4
+Drv8837,ambient,,-40C,85C,4
+# Drv8837: no absolute maximum for the voltage at OUT1/OUT2; no ESD rating in the document. Theta-ja: JEDEC high-K board, JESD51-7.
+Drv8870,absolute,VM,-0.3V,50V,3
+Drv8870,absolute,IN1,-0.3V,7V,3
+Drv8870,absolute,IN2,-0.3V,7V,3
+Drv8870,absolute,VREF,-0.3V,6V,3
+Drv8870,absolute,ISEN,-0.5V,1V,3
+# not in the package (end): Drv8870,absolute,OUT1,-0.7V,,3
+# not in the package (end): Drv8870,absolute,OUT2,-0.7V,,3
+# Drv8870: OUT1, OUT2 absolute high is VM + 0.7 V. ISEN: transients of +-1 V for less than 25 ns are acceptable.
+Drv8870,operating,VM,6.5V,45V,4
+Drv8870,operating,VREF,0.3V,5V,4
+Drv8870,operating,IN1,0V,5.5V,4
+Drv8870,operating,IN2,0V,5.5V,4
+# not in the package (sum): Drv8870,peak-amps,,,3.6A,4
+# Drv8870: no continuous current stated, only the peak output current.
+Drv8870,theta-ja,,,41.1C/W,4
+Drv8870,junction,,-40C,150C,3
+Drv8870,ambient,,-40C,125C,4
+Drv8870,esd-hbm,,,6000V,4
+Drv8871,absolute,VM,-0.3V,50V,3
+Drv8871,absolute,IN1,-0.3V,7V,3
+Drv8871,absolute,IN2,-0.3V,7V,3
+# not in the package (end): Drv8871,absolute,OUT1,-0.7V,,3
+# not in the package (end): Drv8871,absolute,OUT2,-0.7V,,3
+# Drv8871: OUT1, OUT2 absolute high is VM + 0.7 V. No absolute maximum for ILIM.
+Drv8871,operating,VM,6.5V,45V,4
+Drv8871,operating,IN1,0V,5.5V,4
+Drv8871,operating,IN2,0V,5.5V,4
+# not in the package (sum): Drv8871,amps,,,3.5A,3
+# Drv8871: 3.5 A is the absolute maximum output current at 100 % duty cycle; 3.6 A the peak output current of the recommended conditions.
+# not in the package (sum): Drv8871,peak-amps,,,3.6A,4
+Drv8871,theta-ja,,,41.1C/W,4
+Drv8871,junction,,-40C,150C,3
+Drv8871,ambient,,-40C,125C,4
+Drv8871,esd-hbm,,,6000V,3
+A4950,absolute,IN1,-0.3V,6V,2
+A4950,absolute,IN2,-0.3V,6V,2
+A4950,absolute,VREF,-0.3V,6V,2
+A4950,absolute,LSS,-0.5V,0.5V,2
+A4950,absolute,OUT1,-2V,42V,2
+A4950,absolute,OUT2,-2V,42V,2
+A4950,operating,VBB,8V,40V,3
+A4950,operating,VREF,0V,5V,3
+# not in the package (sum): A4950,amps,,,3.5A,2
+# A4950: peak 6 A only for less than 500 ns.
+# not in the package (sum): A4950,peak-amps,,,6A,2
+A4950,theta-ja,,,35C/W,2
+# A4950: theta-ja 35 on a 4-layer PCB based on the JEDEC standard; 62 C/W on a 2-layer PCB with 0.8 in2 of 2 oz copper each side.
+A4950,ambient,,-40C,85C,2
+# A4950: ambient of temperature range E (A4950ELJTR-T); range K is -40 to 125 C. No ESD rating in the document.
+Drv8833,absolute,VM,-0.3V,11.8V,5
+Drv8833,absolute,nSLEEP,-0.5V,7V,5
+Drv8833,absolute,AIN1,-0.5V,7V,5
+Drv8833,absolute,AIN2,-0.5V,7V,5
+Drv8833,absolute,BIN1,-0.5V,7V,5
+Drv8833,absolute,BIN2,-0.5V,7V,5
+Drv8833,absolute,AISEN,-0.3V,0.5V,5
+Drv8833,absolute,BISEN,-0.3V,0.5V,5
+Drv8833,operating,VM,2.7V,10.8V,5
+Drv8833,operating,nSLEEP,-0.3V,5.75V,5
+Drv8833,operating,AIN1,-0.3V,5.75V,5
+Drv8833,operating,AIN2,-0.3V,5.75V,5
+Drv8833,operating,BIN1,-0.3V,5.75V,5
+Drv8833,operating,BIN2,-0.3V,5.75V,5
+# Drv8833: 1.5 A continuous per bridge (page 5) and 2 A peak (page 1) are given for the RTY package only; the PWP package has no stated current. Absolute peak: internally limited.
+Drv8833,theta-ja,,,40.5C/W,5
+# Drv8833: theta-ja 40.5 is PWP; RTY 37.2, PW 103.1.
+Drv8833,junction,,-40C,150C,5
+# Drv8833: no ambient range among the ratings; the ordering table gives -40 to 85 C.
+Drv8833,esd-hbm,,,4000V,5
+Tb6612fng,absolute,AIN1,-0.2V,6V,3
+Tb6612fng,absolute,AIN2,-0.2V,6V,3
+Tb6612fng,absolute,BIN1,-0.2V,6V,3
+Tb6612fng,absolute,BIN2,-0.2V,6V,3
+Tb6612fng,absolute,PWMA,-0.2V,6V,3
+Tb6612fng,absolute,PWMB,-0.2V,6V,3
+Tb6612fng,absolute,STBY,-0.2V,6V,3
+# not in the package (end): Tb6612fng,absolute,AO1,,15V,3
+# not in the package (end): Tb6612fng,absolute,AO2,,15V,3
+# not in the package (end): Tb6612fng,absolute,BO1,,15V,3
+# not in the package (end): Tb6612fng,absolute,BO2,,15V,3
+Tb6612fng,operating,VM1,2.5V,13.5V,3
+Tb6612fng,operating,VM2,2.5V,13.5V,3
+Tb6612fng,operating,VM3,2.5V,13.5V,3
+Tb6612fng,operating,Vcc,2.7V,5.5V,3
+# not in the package (sum): Tb6612fng,amps,,,1.2A,3
+# Tb6612fng: 1.2 A per channel absolute maximum; the operating range allows 1.0 A at VM >= 4.5 V and 0.4 A below (without PWM).
+# not in the package (sum): Tb6612fng,peak-amps,,,3.2A,3
+# Tb6612fng: 3.2 A single pulse of 10 ms; 2 A for continuous pulses of 20 ms, duty <= 20 %.
+Tb6612fng,watts,,,0.78W,3
+# Tb6612fng: 0.78 W is the IC alone; 0.89 W on 50 x 50 mm with Cu >= 40 %, 1.36 W on 76.2 x 114.3 mm with Cu >= 30 %. No theta-ja, junction limit or ESD rating stated.
+Tb6612fng,ambient,,-20C,85C,3
+# not in the package (mixed): L9110s,absolute,VCC,2.5V,12V,4
+# L9110s: the absolute-maximum table itself gives VCC 2.5 to 12 V, i.e. it mixes a working minimum into a rating; page 1 calls 2.5-12 V the supply range, the recommended conditions say 3.0 to 9.0 V.
+# L9110s: 10 V is the maximum of the "input high level" row (min 2.5, typ 5.0) of the absolute-maximum table.
+L9110s,operating,VCC,3.0V,9.0V,4
+# not in the package (sum): L9110s,amps,,,0.8A,4
+# L9110s: 0.8 A at VCC = 8 V in SOP8 (1.0 A in DIP8).
+# not in the package (sum): L9110s,peak-amps,,,2.5A,4
+L9110s,watts,,,625mW,4
+L9110s,theta-ja,,,160C/W,4
+L9110s,ambient,,-20C,80C,4
+L9110s,esd-hbm,,,4000V,1
+Drv8876,absolute,VM,-0.3V,40V,4
+Drv8876,absolute,nSLEEP,-0.3V,5.75V,4
+Drv8876,absolute,EN/IN1,-0.3V,5.75V,4
+Drv8876,absolute,PH/IN2,-0.3V,5.75V,4
+Drv8876,absolute,IMODE,-0.3V,5.75V,4
+Drv8876,absolute,PMODE,-0.3V,5.75V,4
+Drv8876,absolute,nFAULT,-0.3V,5.75V,4
+# not in the package (end): Drv8876,absolute,OUT1,-0.9V,,4
+# not in the package (end): Drv8876,absolute,OUT2,-0.9V,,4
+Drv8876,absolute,IPROPI,-0.3V,5.75V,4
+Drv8876,absolute,VREF,-0.3V,5.75V,4
+# not in the package (end): Drv8876,absolute,CPL,-0.3V,,4
+# not in the package (ground): Drv8876,absolute,PGND,-0.3V,0.3V,4
+# Drv8876: OUT1/OUT2 absolute high VVM + 0.9 V; CPH, VCP VVM - 0.3 V to VVM + 7 V; CPL high VVM + 0.3 V; IPROPI also not above VVM + 0.3 V; PGND is the difference between the ground pins.
+Drv8876,operating,VM,4.5V,37V,4
+Drv8876,operating,nSLEEP,0V,5.5V,4
+Drv8876,operating,EN/IN1,0V,5.5V,4
+Drv8876,operating,PH/IN2,0V,5.5V,4
+Drv8876,operating,PMODE,0V,5.5V,4
+# Drv8876: the recommended table says "MODE", taken here as PMODE.
+Drv8876,operating,nFAULT,0V,5.5V,4
+Drv8876,operating,VREF,0V,3.6V,4
+Drv8876,max,nFAULT,,5mA,4
+Drv8876,max,IPROPI,,3mA,4
+# Drv8876: the pin currents are recommended operating conditions.
+# not in the package (sum): Drv8876,peak-amps,,,3.5A,4
+# Drv8876: 3.5 A is the peak output current of the recommended conditions; no continuous current there.
+Drv8876,theta-ja,,,44.3C/W,5
+Drv8876,junction,,-40C,150C,4
+Drv8876,ambient,,-40C,125C,4
+Drv8876,esd-hbm,,,2000V,4
+Btn8982ta,absolute,VS,-0.3V,40V,6
+Btn8982ta,absolute,IN,-0.3V,5.3V,6
+Btn8982ta,absolute,INH,-0.3V,5.3V,6
+Btn8982ta,absolute,SR,-0.3V,1.0V,6
+Btn8982ta,absolute,IS,-20V,40V,6
+# Btn8982ta: VS - IS must stay within -0.3 V to 40 V. OUT: no rating of its own; drain-source of each switch 40 V (38 V below 25 C).
+# not in the package (extended): Btn8982ta,operating,VS,8V,18V,7
+# Btn8982ta: extended range 5.5 V to 40 V, parameter deviations possible.
+# not in the package (each): Btn8982ta,volts,,,40V,6
+# not in the package (sum): Btn8982ta,amps,,,50A,6
+# Btn8982ta: 50 A at case below 85 C; 44 A below 125 C. Peak: 117 A single pulse of 10 ms, case below 85 C.
+# not in the package (sum): Btn8982ta,peak-amps,,,117A,6
+Btn8982ta,theta-ja,,,19C/W,8
+# Btn8982ta: theta-ja typical, JEDEC 2s2p board 76.2 x 114.3 x 1.5 mm. No ambient range stated.
+Btn8982ta,junction,,-40C,150C,6
+Btn8982ta,esd-hbm,,,2kV,6
+# Btn8982ta: 2 kV on IN, INH, SR, IS; 6 kV on OUT, GND, VS.
+# Read later, by another reader who did not see the package either.
+# Drv8833: only "digital input pin voltage" -0.5 to 7 V (p5); nFAULT is an output and not named
+# Drv8833: from the ordering table "Op Temp"; recommended conditions give no ambient range
+# Drv8833: VOL max 0.5 V guaranteed at 5 mA
+Drv8833,absolute,nFAULT,,,-
+Drv8833,ambient,,-40C,85C,19
+Drv8833,max,nFAULT,,5mA,6
+# L9110s: input high level 2.5 to 10 V; input low level max 0.7 V; no lower limit
+# L9110s: 2.5 V is where it begins to work, no limit
+L9110s,absolute,VCC,-,12V,4
+L9110s,absolute,IA IB,-,10V,4
+L9110s,junction,,-,150C,4
+# Btn8982ta: only junction temperature -40 to 150 C
+# Btn8982ta: normal operation 8 to 18 V; extended 5.5 to 40 V with parameter deviations
+Btn8982ta,ambient,,,,-
+# Btn8982ta: 8 V to 18 V nominal; the extended range, in which figures may be off, is 5.5 V to 40 V, page 7
+Btn8982ta,operating,VS,5.5V,40V,7
+# Tb6612fng: operating temperature -20 to 85 C and storage -55 to 150 C only
+# Tb6612fng: IC only; from the PD - Ta diagram
+Tb6612fng,junction,,,,-
+Tb6612fng,theta-ja,,,160C/W,6
+Tb6612fng,absolute,VM1 VM2 VM3,-,15V,3
+Tb6612fng,absolute,Vcc,-,6V,3
+A4950,absolute,VBB,-,40V,2
+A4950,junction,,-,150C,2

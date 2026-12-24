@@ -1,0 +1,395 @@
+package "1.0.0"
+brief "Gate drivers for half bridges and low sides"
+
+// After International Rectifier's datasheet PD60046-S of 2 April 2004.
+
+// `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
+// Silent about it: Ir2104s, Fd6288q, Eg2134.
+
+part Ir2104s {
+    class other
+    brief "Infineon IR2104S, gate driver for a half bridge up to 600 V, one input, SOIC-8"
+    cell logic { supply VCC; vih 3V; vil 0.8V; over-supply 0.3V }
+    pin 1 VCC power-in operating 10V..20V absolute -0.3V..25V
+    pin 2 IN input cell logic pull 1.67M
+    pin 3 SD input cell logic pull 1.67M
+    pin 4 COM ground
+    pin 5 LO passive
+    pin 6 VS passive absolute -5V..600V
+    pin 7 HO passive
+    pin 8 VB passive absolute -0.3V..625V required
+    need decoupling VCC 1uF within 5mm
+    // The resistances are those with which 1 nF rises and falls as fast as the datasheet says.
+    model {
+        switch h_up VB HO ron 45ohm roff 1e8ohm
+        switch h_down HO VS ron 23ohm roff 1e8ohm closed 1
+        switch l_up VCC LO ron 45ohm roff 1e8ohm
+        switch l_down LO COM ron 23ohm roff 1e8ohm closed 1
+        load q VB VS amps 30uA
+    }
+    behavior "ir2104.c" { symbol half_model; supply VCC on 8.9V off 8.2V }
+    rating { watts 0.625W; theta-ja 200C/W; junction ..150C; ambient -40C..125C }
+    source {
+        maker "Infineon"; mpn "IR2104STRPBF"; lcsc "C2960"
+        cpl 0deg
+        price 0.8057USD; price 0.684USD from 10; price 0.5969USD from 30
+        price 0.5262USD from 100; price 0.4259USD from 500; price 0.4111USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/83853e88e8c345b4835d1624a5e180f8.pdf"
+    }
+    // The datasheet draws the case and no land pattern: this is IPC-7351 for its leads.
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
+        pin1 -3.05mm 2.6mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// After Fortior's datasheet FD6288, V1.6.
+part Fd6288q {
+    class other
+    brief "Fortior FD6288Q, gate driver for three half bridges up to 250 V, QFN-24"
+    cell logic { supply VCC; vih 2.7V; vil 0.8V; over-supply 0.3V }
+    pin 1 LIN1 input cell logic pull 200k
+    pin 2 LIN2 input cell logic pull 200k
+    pin 3 LIN3 input cell logic pull 200k
+    pin 4 VCC power-in operating 5V..20V absolute -0.3V..25V
+    pin 5 7 8 21 NC no-connect
+    pin 6 COM ground
+    pin 9 LO3 passive
+    pin 10 LO2 passive
+    pin 11 LO1 passive
+    pin 12 VS3 passive absolute -6V..250V operating -4V..250V required
+    pin 13 HO3 passive
+    pin 14 VB3 passive absolute -0.3V..275V required
+    pin 15 VS2 passive absolute -6V..250V operating -4V..250V required
+    pin 16 HO2 passive
+    pin 17 VB2 passive absolute -0.3V..275V required
+    pin 18 VS1 passive absolute -6V..250V operating -4V..250V required
+    pin 19 HO1 passive
+    pin 20 VB1 passive absolute -0.3V..275V required
+    pin 22 HIN1 input cell logic pull 200k
+    pin 23 HIN2 input cell logic pull 200k
+    pin 24 HIN3 input cell logic pull 200k
+    // The datasheet draws this pad and does not say what it is connected to: ask before it goes to a
+    // net other than COM.
+    pin EP PAD passive
+    need decoupling VCC 10uF within 5mm
+    // The resistances are those with which 1 nF rises and falls as fast as the datasheet says.
+    model {
+        switch h1_up VB1 HO1 ron 5.5ohm roff 1e8ohm
+        switch h1_down HO1 VS1 ron 5.5ohm roff 1e8ohm closed 1
+        switch l1_up VCC LO1 ron 5.5ohm roff 1e8ohm
+        switch l1_down LO1 COM ron 5.5ohm roff 1e8ohm closed 1
+        load q1 VB1 VS1 amps 180uA
+        switch h2_up VB2 HO2 ron 5.5ohm roff 1e8ohm
+        switch h2_down HO2 VS2 ron 5.5ohm roff 1e8ohm closed 1
+        switch l2_up VCC LO2 ron 5.5ohm roff 1e8ohm
+        switch l2_down LO2 COM ron 5.5ohm roff 1e8ohm closed 1
+        load q2 VB2 VS2 amps 180uA
+        switch h3_up VB3 HO3 ron 5.5ohm roff 1e8ohm
+        switch h3_down HO3 VS3 ron 5.5ohm roff 1e8ohm closed 1
+        switch l3_up VCC LO3 ron 5.5ohm roff 1e8ohm
+        switch l3_down LO3 COM ron 5.5ohm roff 1e8ohm closed 1
+        load q3 VB3 VS3 amps 180uA
+    }
+    behavior "fd6288.c" { symbol half_model; supply VCC on 4.6V off 4.3V }
+    rating { watts 3W; theta-ja 42C/W; junction ..150C; ambient -40C..125C }
+    source {
+        maker "Fortior"; mpn "FD6288Q"; lcsc "C328453"
+        cpl 0deg
+        price 2.1127USD; price 1.6392USD from 10; price 1.4024USD from 30
+        price 1.1673USD from 100; price 1.0276USD from 500; price 0.9536USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/c997ad73c96978c51e3956a1eb913532.pdf"
+    }
+    // The datasheet draws the case and no land pattern: this one is for the same case and pitch from
+    // TI's drawing RGE0024B, with a thermal pad of 2.7 mm.
+    footprint "QFN-24 4x4" {
+        pad 1 rect 0.6mm x 0.25mm at -1.9mm 1.25mm
+        pad 2 rect 0.6mm x 0.25mm at -1.9mm 0.75mm
+        pad 3 rect 0.6mm x 0.25mm at -1.9mm 0.25mm
+        pad 4 rect 0.6mm x 0.25mm at -1.9mm -0.25mm
+        pad 5 rect 0.6mm x 0.25mm at -1.9mm -0.75mm
+        pad 6 rect 0.6mm x 0.25mm at -1.9mm -1.25mm
+        pad 7 rect 0.25mm x 0.6mm at -1.25mm -1.9mm
+        pad 8 rect 0.25mm x 0.6mm at -0.75mm -1.9mm
+        pad 9 rect 0.25mm x 0.6mm at -0.25mm -1.9mm
+        pad 10 rect 0.25mm x 0.6mm at 0.25mm -1.9mm
+        pad 11 rect 0.25mm x 0.6mm at 0.75mm -1.9mm
+        pad 12 rect 0.25mm x 0.6mm at 1.25mm -1.9mm
+        pad 13 rect 0.6mm x 0.25mm at 1.9mm -1.25mm
+        pad 14 rect 0.6mm x 0.25mm at 1.9mm -0.75mm
+        pad 15 rect 0.6mm x 0.25mm at 1.9mm -0.25mm
+        pad 16 rect 0.6mm x 0.25mm at 1.9mm 0.25mm
+        pad 17 rect 0.6mm x 0.25mm at 1.9mm 0.75mm
+        pad 18 rect 0.6mm x 0.25mm at 1.9mm 1.25mm
+        pad 19 rect 0.25mm x 0.6mm at 1.25mm 1.9mm
+        pad 20 rect 0.25mm x 0.6mm at 0.75mm 1.9mm
+        pad 21 rect 0.25mm x 0.6mm at 0.25mm 1.9mm
+        pad 22 rect 0.25mm x 0.6mm at -0.25mm 1.9mm
+        pad 23 rect 0.25mm x 0.6mm at -0.75mm 1.9mm
+        pad 24 rect 0.25mm x 0.6mm at -1.25mm 1.9mm
+        pad EP rect 2.7mm x 2.7mm at 0mm 0mm no-paste
+        pad EP rect 1.1mm x 1.1mm at -0.675mm -0.675mm
+        pad EP rect 1.1mm x 1.1mm at -0.675mm 0.675mm
+        pad EP rect 1.1mm x 1.1mm at 0.675mm -0.675mm
+        pad EP rect 1.1mm x 1.1mm at 0.675mm 0.675mm
+        pin1 -2.55mm 1.25mm
+    }
+    body 4mm x 4mm x 0.8mm color "#202020"
+}
+
+// After EG Micro's datasheet EG2134, V1.0 of 2017. Its drawing of the case and its table number the
+// phases of the outputs the opposite way round. This is the drawing: it is also what the FD6288T has
+// in the same case. Measure one before you order boards.
+part Eg2134 {
+    class other
+    brief "EG Micro EG2134, gate driver for three half bridges up to 300 V, TSSOP-20"
+    cell logic { supply VCC; vih 2.5V; vil 1V; over-supply 0.3V }
+    pin 1 HIN1 input cell logic pull 240k
+    pin 2 HIN2 input cell logic pull 240k
+    pin 3 HIN3 input cell logic pull 240k
+    pin 4 LIN1 input cell logic pull 240k
+    pin 5 LIN2 input cell logic pull 240k
+    pin 6 LIN3 input cell logic pull 240k
+    pin 7 VCC power-in operating 4.5V..20V absolute -0.3V..25V
+    pin 8 GND ground
+    pin 9 LO3 passive
+    pin 10 LO2 passive
+    pin 11 LO1 passive
+    pin 12 VS3 passive absolute -6V..300V required
+    pin 13 HO3 passive
+    pin 14 VB3 passive absolute -0.3V..300V required
+    pin 15 VS2 passive absolute -6V..300V required
+    pin 16 HO2 passive
+    pin 17 VB2 passive absolute -0.3V..300V required
+    pin 18 VS1 passive absolute -6V..300V required
+    pin 19 HO1 passive
+    pin 20 VB1 passive absolute -0.3V..300V required
+    need decoupling VCC 1uF within 5mm
+    // The resistances are those with which 1 nF rises and falls as fast as the datasheet says.
+    model {
+        switch h1_up VB1 HO1 ron 11.4ohm roff 1e8ohm
+        switch h1_down HO1 VS1 ron 9.1ohm roff 1e8ohm closed 1
+        switch l1_up VCC LO1 ron 11.4ohm roff 1e8ohm
+        switch l1_down LO1 GND ron 9.1ohm roff 1e8ohm closed 1
+        load q1 VB1 VS1 amps 0.1uA
+        switch h2_up VB2 HO2 ron 11.4ohm roff 1e8ohm
+        switch h2_down HO2 VS2 ron 9.1ohm roff 1e8ohm closed 1
+        switch l2_up VCC LO2 ron 11.4ohm roff 1e8ohm
+        switch l2_down LO2 GND ron 9.1ohm roff 1e8ohm closed 1
+        load q2 VB2 VS2 amps 0.1uA
+        switch h3_up VB3 HO3 ron 11.4ohm roff 1e8ohm
+        switch h3_down HO3 VS3 ron 9.1ohm roff 1e8ohm closed 1
+        switch l3_up VCC LO3 ron 11.4ohm roff 1e8ohm
+        switch l3_down LO3 GND ron 9.1ohm roff 1e8ohm closed 1
+        load q3 VB3 VS3 amps 0.1uA
+    }
+    // It does not say below which voltage it stops: an estimate.
+    behavior "eg2134.c" { symbol half_model; supply VCC on 4.2V off 4V }
+    // The datasheet has no thermal resistance: that of the DRV8300 in the same case.
+    rating { theta-ja 97C/W; junction ..150C; ambient -40C..125C }
+    source {
+        maker "EG Micro"; mpn "EG2134"; lcsc "C480661"
+        cpl 0deg
+        price 0.5762USD; price 0.462USD from 10; price 0.404USD from 30
+        price 0.3461USD from 100; price 0.3097USD from 500; price 0.2914USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7720a0327dc7a8cc8c0c28d574cc2478.pdf"
+    }
+    // The datasheet draws the case and no land pattern: this is IPC-7351 for its leads.
+    footprint "TSSOP-20" {
+        dual 20 pitch 0.65mm span 5.75mm pad 1.55mm x 0.4mm
+        pin1 -3.05mm 3.6mm
+    }
+    body 4.4mm x 6.5mm x 1.2mm color "#202020"
+}
+
+// After TI's datasheet ZHCSMX4D (SLVSFG5), revised in March 2022.
+part Drv8300d {
+    class other
+    brief "TI DRV8300D, gate driver for three half bridges up to 100 V with bootstrap diodes, VQFN-24"
+    cell logic { supply GVDD; vih 2V; vil 0.8V; over-supply 0.3V }
+    pin 1 INLA input cell logic pull 200k
+    pin 2 INLB input cell logic pull 200k
+    pin 3 INLC input cell logic pull 200k
+    pin 4 GVDD power-in operating 5V..20V absolute -0.3V..21.5V
+    // Open: GLx follows INLx. At GVDD: it is the opposite.
+    pin 5 MODE input supply GVDD vih 3.7V vil 0.6V pull 200k over-supply 0.3V
+    pin 6 GND ground
+    pin 7 8 NC no-connect
+    pin 9 GLC passive
+    pin 10 GLB passive
+    pin 11 GLA passive
+    pin 12 SHC analog absolute -22V..110V operating -2V..85V required
+    pin 13 GHC passive absolute -22V..125V
+    pin 14 BSTC passive absolute -0.3V..125V operating 5V..105V required
+    pin 15 SHB analog absolute -22V..110V operating -2V..85V required
+    pin 16 GHB passive absolute -22V..125V
+    pin 17 BSTB passive absolute -0.3V..125V operating 5V..105V required
+    pin 18 SHA analog absolute -22V..110V operating -2V..85V required
+    pin 19 GHA passive absolute -22V..125V
+    pin 20 BSTA passive absolute -0.3V..125V operating 5V..105V required
+    // Open or at ground: 215 ns of dead time. 40 to 400 kiloohms to ground: 5 ns for each of them.
+    pin 21 DT analog
+    pin 22 INHA input cell logic pull 200k
+    pin 23 INHB input cell logic pull 200k
+    pin 24 INHC input cell logic pull 200k
+    pin EP PAD ground
+    need decoupling GVDD 10uF within 5mm
+    // The resistances are those with which 1 nF rises and falls as fast as the datasheet says.
+    // How it measures the resistor at DT is an estimate.
+    model {
+        switch ha_up BSTA GHA ron 10.9ohm roff 1e8ohm
+        switch ha_down GHA SHA ron 5.5ohm roff 1e8ohm closed 1
+        switch la_up GVDD GLA ron 10.9ohm roff 1e8ohm
+        switch la_down GLA GND ron 5.5ohm roff 1e8ohm closed 1
+        load qa BSTA SHA amps 85uA
+        diode ba GVDD BSTA is 1.7e-16A rs 15ohm
+        switch hb_up BSTB GHB ron 10.9ohm roff 1e8ohm
+        switch hb_down GHB SHB ron 5.5ohm roff 1e8ohm closed 1
+        switch lb_up GVDD GLB ron 10.9ohm roff 1e8ohm
+        switch lb_down GLB GND ron 5.5ohm roff 1e8ohm closed 1
+        load qb BSTB SHB amps 85uA
+        diode bb GVDD BSTB is 1.7e-16A rs 15ohm
+        switch hc_up BSTC GHC ron 10.9ohm roff 1e8ohm
+        switch hc_down GHC SHC ron 5.5ohm roff 1e8ohm closed 1
+        switch lc_up GVDD GLC ron 10.9ohm roff 1e8ohm
+        switch lc_down GLC GND ron 5.5ohm roff 1e8ohm closed 1
+        load qc BSTC SHC amps 85uA
+        diode bc GVDD BSTC is 1.7e-16A rs 15ohm
+        supply dead DT GND volts 1V ohms 100k
+    }
+    behavior "drv8300.c" { symbol half_model; supply GVDD on 4.6V off 4.35V }
+    rating { theta-ja 49.3C/W; theta-jb 11.5C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 1kV }
+    source {
+        maker "Texas Instruments"; mpn "DRV8300DRGER"; lcsc "C3655801"
+        cpl 0deg
+        price 0.7607USD; price 0.6194USD from 10; price 0.5488USD from 30
+        price 0.4781USD from 100; price 0.4354USD from 500; price 0.4141USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a4860e66f7c6c43aa2338ffa7b436a63.pdf"
+    }
+    // Land pattern RGE0024B (4219013/A). The windows in the paste are ours: 81 %.
+    footprint "VQFN-24 4x4" {
+        pad 1 rect 0.6mm x 0.25mm at -1.9mm 1.25mm
+        pad 2 rect 0.6mm x 0.25mm at -1.9mm 0.75mm
+        pad 3 rect 0.6mm x 0.25mm at -1.9mm 0.25mm
+        pad 4 rect 0.6mm x 0.25mm at -1.9mm -0.25mm
+        pad 5 rect 0.6mm x 0.25mm at -1.9mm -0.75mm
+        pad 6 rect 0.6mm x 0.25mm at -1.9mm -1.25mm
+        pad 7 rect 0.25mm x 0.6mm at -1.25mm -1.9mm
+        pad 8 rect 0.25mm x 0.6mm at -0.75mm -1.9mm
+        pad 9 rect 0.25mm x 0.6mm at -0.25mm -1.9mm
+        pad 10 rect 0.25mm x 0.6mm at 0.25mm -1.9mm
+        pad 11 rect 0.25mm x 0.6mm at 0.75mm -1.9mm
+        pad 12 rect 0.25mm x 0.6mm at 1.25mm -1.9mm
+        pad 13 rect 0.6mm x 0.25mm at 1.9mm -1.25mm
+        pad 14 rect 0.6mm x 0.25mm at 1.9mm -0.75mm
+        pad 15 rect 0.6mm x 0.25mm at 1.9mm -0.25mm
+        pad 16 rect 0.6mm x 0.25mm at 1.9mm 0.25mm
+        pad 17 rect 0.6mm x 0.25mm at 1.9mm 0.75mm
+        pad 18 rect 0.6mm x 0.25mm at 1.9mm 1.25mm
+        pad 19 rect 0.25mm x 0.6mm at 1.25mm 1.9mm
+        pad 20 rect 0.25mm x 0.6mm at 0.75mm 1.9mm
+        pad 21 rect 0.25mm x 0.6mm at 0.25mm 1.9mm
+        pad 22 rect 0.25mm x 0.6mm at -0.25mm 1.9mm
+        pad 23 rect 0.25mm x 0.6mm at -0.75mm 1.9mm
+        pad 24 rect 0.25mm x 0.6mm at -1.25mm 1.9mm
+        pad EP rect 2.45mm x 2.45mm at 0mm 0mm no-paste
+        pad EP rect 1.1mm x 1.1mm at -0.6125mm -0.6125mm
+        pad EP rect 1.1mm x 1.1mm at -0.6125mm 0.6125mm
+        pad EP rect 1.1mm x 1.1mm at 0.6125mm -0.6125mm
+        pad EP rect 1.1mm x 1.1mm at 0.6125mm 0.6125mm
+        pin1 -2.55mm 1.25mm
+    }
+    body 4mm x 4mm x 1mm color "#202020"
+}
+
+// After TI's datasheet ZHCSBI9C (SLUSBL4), revised in October 2015.
+part Ucc27211a {
+    class other
+    brief "TI UCC27211A, fast gate driver for a half bridge up to 120 V with bootstrap diode, VSON-8"
+    cell logic { vih 2.7V; vil 1.3V; absolute -10V..20V }
+    pin 1 VDD power-in operating 8V..17V absolute -0.3V..20V
+    pin 2 HB passive absolute -0.3V..120V required
+    pin 3 HO passive
+    pin 4 HS passive absolute -1V..115V operating -1V..105V required
+    pin 5 HI input cell logic pull 68k
+    pin 6 LI input cell logic pull 68k
+    pin 7 VSS ground
+    pin 8 LO passive
+    pin EP PAD ground
+    need decoupling VDD 1uF within 4mm
+    // The resistances are those with which 1 nF rises and falls as fast as the datasheet says.
+    model {
+        switch h_up HB HO ron 3.3ohm roff 1e8ohm
+        switch h_down HO HS ron 2.5ohm roff 1e8ohm closed 1
+        switch l_up VDD LO ron 3.3ohm roff 1e8ohm
+        switch l_down LO VSS ron 2.5ohm roff 1e8ohm closed 1
+        load q HB HS amps 65uA
+        // 0.65 V at 100 uA, half an ohm.
+        diode boot VDD HB is 1.2e-15A rs 500mohm
+    }
+    behavior "ucc27211.c" { symbol half_model; supply VDD on 7V off 6.5V }
+    rating { theta-ja 37.7C/W; theta-jb 3.6C/W; junction -40C..150C; ambient -40C..140C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "UCC27211ADRMR"; lcsc "C1848363"
+        cpl 0deg
+        price 1.6741USD; price 1.3803USD from 10; price 1.2195USD from 30
+        price 0.9881USD from 100; price 0.906USD from 500; price 0.8699USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9f80baf00e3f5869444cbea49ced8d41.pdf"
+    }
+    // Land pattern DRM (4208313/A).
+    footprint "VSON-8 4x4" {
+        dual 8 pitch 0.8mm span 3.95mm pad 0.85mm x 0.35mm
+        pad EP rect 2.45mm x 3.38mm at 0mm 0mm no-paste
+        pad EP rect 1mm x 1.5mm at -0.65mm 0.9mm
+        pad EP rect 1mm x 1.5mm at 0.65mm 0.9mm
+        pad EP rect 1mm x 1.5mm at -0.65mm -0.9mm
+        pad EP rect 1mm x 1.5mm at 0.65mm -0.9mm
+        pin1 -2.75mm 1.2mm
+    }
+    body 4mm x 4mm x 1mm color "#202020"
+}
+
+// After TI's datasheet ZHCS502F (SLUSAQ3), revised in May 2013.
+part Ucc27524 {
+    class other
+    brief "TI UCC27524, two fast gate drivers for low sides, WSON-8"
+    cell logic { vih 2.3V; vil 1V; absolute -0.3V..20V }
+    // Open enables stand at VDD by themselves.
+    pin 1 ENA input supply VDD vih 2.3V vil 0.95V absolute -0.3V..20V pull 200k operating 0V..18V
+    pin 2 INA input cell logic pull 200k operating 0V..18V
+    pin 3 GND ground
+    pin 4 INB input cell logic pull 200k operating 0V..18V
+    pin 5 OUTB passive
+    pin 6 VDD power-in operating 4.5V..18V absolute -0.3V..20V
+    pin 7 OUTA passive
+    pin 8 ENB input supply VDD vih 2.3V vil 0.95V absolute -0.3V..20V pull 200k operating 0V..18V
+    pin EP PAD ground
+    need decoupling VDD 1uF within 4mm
+    // The resistances are those with which 1.8 nF rise and fall as fast as the datasheet says.
+    model {
+        switch h_up VDD OUTA ron 1.8ohm roff 1e8ohm
+        switch h_down OUTA GND ron 1.5ohm roff 1e8ohm closed 1
+        switch l_up VDD OUTB ron 1.8ohm roff 1e8ohm
+        switch l_down OUTB GND ron 1.5ohm roff 1e8ohm closed 1
+    }
+    behavior "ucc27524.c" { symbol half_model; supply VDD on 4.2V off 3.9V }
+    rating { theta-ja 46.7C/W; theta-jb 9.5C/W; junction -40C..150C; ambient -40C..140C; esd-hbm 4kV }
+    source {
+        maker "Texas Instruments"; mpn "UCC27524DSDR"; lcsc "C2676911"
+        cpl 0deg
+        price 1.3089USD; price 1.1299USD from 10; price 1.0297USD from 30
+        price 0.9181USD from 100; price 0.8688USD from 500; price 0.8474USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/da4c11f4f12ae7192097040fbcd2e9f2.pdf"
+    }
+    // The datasheet draws the case and no land pattern: this is IPC-7351 for its pads, and the
+    // thermal pad as large as that of the case.
+    footprint "WSON-8 3x3" {
+        dual 8 pitch 0.65mm span 2.9mm pad 0.8mm x 0.35mm
+        pad EP rect 1.2mm x 2.15mm at 0mm 0mm no-paste
+        pad EP rect 1mm x 0.85mm at 0mm 0.525mm
+        pad EP rect 1mm x 0.85mm at 0mm -0.525mm
+        pin1 -2.2mm 0.975mm
+    }
+    body 3mm x 3mm x 0.8mm color "#202020"
+}

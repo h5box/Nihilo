@@ -4,6 +4,7 @@
 
 mod air;
 mod antenna;
+mod contact;
 mod copper;
 mod emissions;
 mod heat;
@@ -15,6 +16,7 @@ pub mod losses;
 pub mod motor;
 mod network;
 pub mod pulse;
+pub mod rest;
 mod returns;
 mod sheet;
 mod shunt;
@@ -28,12 +30,13 @@ extern crate self as nihilo_physics;
 #[path = "../tests/support/mod.rs"]
 mod support;
 
-pub use copper::{CopperHeat, copper_heat, copper_heat_at, rail_drop, rail_drop_at, rails};
+pub use contact::contacts;
+pub use copper::{CopperHeat, copper_heat, copper_heat_at, rail_drop, rail_drop_at, rails, warmed};
 pub use emissions::emissions;
-pub use heat::{heat, heat_at, heat_with};
+pub use heat::{Heats, endurance, heat, heat_after, heat_at, heat_with};
 pub use hotloop::hot_loops;
-pub use judge::findings;
-pub use load::{lasting_watts, watts};
+pub use judge::{demands, findings};
+pub use load::{Growing, growing, lasting_watts, watts};
 pub use shunt::shunts;
 pub use signal::edges;
 pub use spacing::spacings;

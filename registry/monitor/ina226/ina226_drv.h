@@ -41,6 +41,9 @@ int ina226_read(hal_i2c bus, uint8_t address, int32_t *bus_millivolts, int32_t *
  * shuts the load off. */
 int ina226_alert_above(hal_i2c bus, uint8_t address, int32_t shunt_nanovolts);
 
+/* 1 if ALERT would still go low above this, 0 if the chip has forgotten it with its supply. */
+int ina226_guards(hal_i2c bus, uint8_t address, int32_t shunt_nanovolts);
+
 /* 1 if there has been an alert, which is forgotten with this, 0 if not. */
 int ina226_alerted(hal_i2c bus, uint8_t address);
 

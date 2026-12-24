@@ -10,7 +10,7 @@ mod table;
 
 use crate::elf::{ARM, Elf, Segment};
 use crate::firmware::Firmware;
-use crate::ops::{Costs, InstructionSet, Roles};
+use crate::ops::{Class, Costs, InstructionSet, Roles};
 use crate::{rv32, thumb};
 use blocks::{Block, Code, Finder, Insts};
 use code::{Chunk, Source};
@@ -103,12 +103,23 @@ fn refused(why: String) -> Diag {
     Diag::error("S013", format!("the firmware cannot be translated: {why}"))
 }
 
+/// None for another kind of core.
+fn risc_v(mcu: &McuInfo) -> Result<Option<rv32::Core>, Diag> {
+    let core = rv32::Isa::parse(&mcu.isa).map(|isa| rv32::Core::new(isa, mcu.cycles.unwrap_or_default()));
+    core.transpose().map_err(|why| refused(format!("its `cycles` cannot be: {why}")))
+}
+
 /// Refuses chips whose instructions nobody here understands.
 pub fn instruction_set(mcu: &McuInfo) -> Result<Box<dyn InstructionSet>, Diag> {
     let unknown = || refused(format!("the instruction set `{}` is not known", mcu.isa));
-    let risc_v = || rv32::Isa::parse(&mcu.isa).map(|isa| Box::new(isa) as Box<dyn InstructionSet>);
+    if let Some(core) = risc_v(mcu)? {
+        return Ok(Box::new(core));
+    }
+    if mcu.cycles.is_some() && thumb::Core::parse(&mcu.isa).is_some() {
+        return Err(refused(format!("`cycles` is for cores of RISC-V; those of `{}` are known", mcu.isa)));
+    }
     let arm = || thumb::Core::parse(&mcu.isa).map(|core| Box::new(core) as Box<dyn InstructionSet>);
-    risc_v().or_else(arm).ok_or_else(|| {
+    arm().ok_or_else(|| {
         unknown().help("known are rv32i and rv32e with the extensions m, c, zicsr and zifencei, and the cores cortex-m0plus and cortex-m4")
     })
 }
@@ -196,6 +207,7 @@ fn pack(functions: Vec<Vec<Block>>) -> Vec<Vec<Block>> {
 
 fn head(f: &Firmware, about: About, isa: &dyn InstructionSet, soc: &str) -> String {
     let (mut out, mcu) = (String::new(), about.mcu);
+    let core = risc_v(mcu).ok().flatten();
     let mut define = |name: &str, value: String| {
         let _ = writeln!(out, "#define {name} {value}");
     };
@@ -216,10 +228,24 @@ fn head(f: &Firmware, about: About, isa: &dyn InstructionSet, soc: &str) -> Stri
         define("NH_CACHE_LINE", format!("{}u", cache.1));
         define("NH_CACHE_WAYS", format!("{}u", cache.2));
     }
+    let data = mcu.data_cache.map_or((0, 0, 0), |c| (c.bytes / c.line, c.line, c.ways));
+    define("NH_DATA_LINES", data.0.to_string());
+    if data.0 > 0 {
+        define("NH_DATA_LINE", format!("{}u", data.1));
+        define("NH_DATA_WAYS", format!("{}u", data.2));
+    }
     define("NH_STACK_REGISTER", about.roles.stack.to_string());
     define("NH_MAP_SIZE", format!("{}u", mapped(f, mcu)));
-    if let Some(isa) = rv32::Isa::parse(&mcu.isa) {
+    define("NH_TAKES_JUMP", (1 + about.costs.jump).to_string());
+    define("NH_UNIT_LOAD", about.costs.unit_load.to_string());
+    define("NH_UNIT_STORE", about.costs.unit_store.to_string());
+    // An Arm core has stores that let the next instruction overlap.
+    let quickest = core.map_or(1, |_| about.costs.of(Class::Store(1)) + about.costs.unit_store);
+    define("NH_QUICKEST_STORE", quickest.to_string());
+    if let Some(core) = core {
+        let isa = core.isa;
         define("NH_RV32", "1".into());
+        core.defines().into_iter().for_each(|(name, cycles)| define(name, cycles.to_string()));
         define("NH_REGISTERS", isa.registers().to_string());
         define("NH_MULTIPLY", u32::from(isa.multiply).to_string());
         define("NH_COMPRESSED", u32::from(isa.compressed).to_string());
@@ -325,9 +351,10 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk], table: &Tabl
     // Static data may reach to the very end of the address space.
     let limit = mcu.ram_base.saturating_add(f.ram_bytes);
     let cache = if mcu.cache.is_some() { "sizeof(nh_lines)" } else { "0" };
+    let data = if mcu.data_cache.is_some() { "sizeof(nh_data)" } else { "0" };
     let _ = writeln!(
         out,
-        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES}};",
+        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES, {data}}};",
         f.image.len()
     );
     out

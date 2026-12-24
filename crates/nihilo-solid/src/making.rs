@@ -46,17 +46,24 @@ const PLASTIC_WALL: [f64; 2] = [1.5, 1.0];
 
 /// A point of the surface, how it is turned, how much of the surface it stands for and
 /// the feature that made it.
-struct Spot {
-    at: [f64; 3],
-    out: [f64; 3],
-    area: f64,
-    feature: usize,
+pub(crate) struct Spot {
+    pub at: [f64; 3],
+    pub out: [f64; 3],
+    pub area: f64,
+    pub feature: usize,
 }
 
 const WAYS: [[f64; 3]; 6] = [[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, -1.0]];
 
 /// What a maker would send back, as `M006`.
 pub fn judge(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
+    // What is bought was made already.
+    if spec.stock.is_some() {
+        return Ok(Diags::default());
+    }
+    if spec.made == Made::Sheet {
+        return Ok(crate::sheet::judge(spec));
+    }
     let mut diags = Diags::default();
     let (mesh, owners) = solid.faceted(ERROR_MM)?;
     let (low, high) = solid.bounds()?;
@@ -71,7 +78,7 @@ pub fn judge(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
     sorted.sort_by(|a, b| b.total_cmp(a));
     let (maker, most) = match spec.made {
         Made::Printed => (printer(&spec.material).name, printer(&spec.material).most_mm),
-        Made::Milled => ("the milling machine", BLOCK_MM),
+        Made::Milled | Made::Sheet => ("the milling machine", BLOCK_MM),
     };
     if (0..3).any(|i| sorted[i] > most[i]) {
         diags.push(told(
@@ -92,7 +99,7 @@ pub fn judge(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
         let [good, least] = match spec.made {
             Made::Printed => [between(printer(&spec.material).walls, sorted[0]), 0.0],
             Made::Milled if metal => METAL_WALL,
-            Made::Milled => PLASTIC_WALL,
+            Made::Milled | Made::Sheet => PLASTIC_WALL,
         };
         if thick < good - 2.0 * ERROR_MM {
             let mut d = told(
@@ -122,7 +129,7 @@ pub fn judge(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
                 );
             }
         }
-        Made::Printed => {}
+        Made::Printed | Made::Sheet => {}
         Made::Milled => {
             let hidden = spots.iter().filter(|s| !WAYS.iter().any(|w| reaches(&rays, s.at, s.out, *w)));
             if let Some((feature, area)) = most_of(hidden) {
@@ -221,7 +228,7 @@ fn corner(mesh: &crate::Mesh, owners: &[(usize, usize)], rays: &Rays) -> Option<
     worst
 }
 
-fn spots(mesh: &crate::Mesh, owners: &[(usize, usize)], spacing: f64) -> Vec<Spot> {
+pub(crate) fn spots(mesh: &crate::Mesh, owners: &[(usize, usize)], spacing: f64) -> Vec<Spot> {
     let mut out = Vec::new();
     for (t, (_, feature)) in mesh.triangles.iter().zip(owners) {
         let [a, b, c] = t.map(|i| mesh.corners[i as usize]);

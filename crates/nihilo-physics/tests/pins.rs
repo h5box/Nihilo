@@ -85,7 +85,7 @@ fn the_densest_copper_counts_in_every_scenario() {
     };
     let of = |runs: &[SimReport]| rails(&d, &l, runs).into_iter().find(|r| r.net == net(&d, "V")).unwrap();
     let hot = |rail: RailDrop| found(&d, vec![rail]).iter().any(|f| f.0 == "P003" && f.1 == Severity::Error);
-    let (long, thin) = (run("far", 1.5), run("near", 1.1));
+    let (long, thin) = (run("far", 1.5), run("near", 1.3));
     assert!(of(std::slice::from_ref(&long)).worst_volts > of(std::slice::from_ref(&thin)).worst_volts);
     assert!(hot(of(std::slice::from_ref(&thin))) && !hot(of(std::slice::from_ref(&long))));
     let both = of(&[long, thin]);
@@ -167,9 +167,12 @@ fn on_for(d: &Design, amps: f64, seconds: usize) -> SimReport {
 }
 
 fn judged(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<Diag> {
-    let heat = |watts: Vec<f64>| nihilo_physics::heat(d, l, &watts, d.limits.ambient_c.max);
-    let (thermal, lasting) = (Some(heat(watts(d, runs))), lasting_watts(d, runs).map(heat));
-    findings(d, &PhysicsReport { thermal, lasting, rails: rails(d, l, runs), ..PhysicsReport::default() }).0
+    let heat = |watts: &Vec<f64>| nihilo_physics::heat(d, l, watts, d.limits.ambient_c.max);
+    let (usual, late) = (watts(d, runs), lasting_watts(d, runs));
+    let (thermal, lasting) = (Some(heat(&usual)), late.as_ref().map(heat));
+    let of = |watts| Heats { watts, ..Heats::default() };
+    let endurance = late.as_ref().map(|late| endurance(d, l, &of(&usual), &of(late), lasting.as_ref().unwrap()));
+    findings(d, &PhysicsReport { thermal, lasting, endurance, rails: rails(d, l, runs), ..PhysicsReport::default() }).0
 }
 
 /// Whether a pin or a net gets too little for sure.
@@ -224,6 +227,23 @@ fn heat_that_may_last_is_a_warning() {
         assert_eq!(board.iter().map(|f| f.severity).collect::<Vec<_>>(), Vec::from_iter(part), "{seconds}: {found:?}");
         let said = found.iter().filter(|f| f.code != "P002" && f.message.contains("if ") && f.message.contains("lasted")).count();
         assert_eq!(said, found.iter().filter(|f| f.code != "P002" && seconds == 1).count(), "{found:?}");
+        // The seconds that are said are those after which it is that hot.
+        for f in found.iter().filter(|f| f.code == "P001" && seconds == 1) {
+            let after = f.data["seconds"].as_f64().unwrap();
+            let said = if after < 1.0 { ", too hot within a second".into() } else { format!(", too hot after {after:.0} s") };
+            assert!(f.message.ends_with(&said), "{f:?}");
+            let runs = [on_for(&d, 2.0, 1)];
+            let (usual, late) = (watts(&d, &runs), lasting_watts(&d, &runs).unwrap());
+            let of = |watts| Heats { watts, ..Heats::default() };
+            let r = heat_after(&d, &l, &of(&usual), &of(&late), d.limits.ambient_c.max, after);
+            let hot = match f.subject[0].as_str() {
+                "board" => f64::from(r.board_c.iter().copied().fold(f32::MIN, f32::max)),
+                path => r.parts.iter().find(|p| p.part == d.part_by_path(path).unwrap()).unwrap().junction_c,
+            };
+            let limit = f.data["limit_c"].as_f64().unwrap();
+            println!("{}: {hot:.1} C after {after:.1} s, limit {limit}", f.subject[0]);
+            assert!((hot - limit).abs() < 0.02 * (limit - r.ambient_c), "{hot} {limit}");
+        }
     }
     // A scenario in which it stays on says it for good, whatever the others say.
     let found = judged(&d, &l, &[on_for(&d, 2.0, 1), on_for(&d, 2.0, 5)]);
@@ -333,4 +353,144 @@ fn a_guess_is_no_error() {
         assert_eq!(of(&found, "P003"), [if guessed { Severity::Warning } else { Severity::Error }], "{found:?}");
         assert_eq!(found[0].help.as_ref().unwrap().contains("assumption"), guessed);
     }
+}
+
+/// 3 A in a track of 0.6 mm: on bare laminate it gets far too warm. Over ground on the other side it does
+/// not, nor does a neck of 1 mm in a wide track, whatever the formula for a track by itself says of
+/// both. What the solver has here is held against finite elements and measurements elsewhere.
+#[test]
+fn a_track_is_not_alone_on_its_board() {
+    let (d, bare) = switch("", "");
+    let run = [carrying(&d, &[("q", 3.0)])];
+    let of_board = |l: &Layout| {
+        let alone: Vec<RailDrop> = rails(&d, l, &run).into_iter().filter(|r| r.net == net(&d, "SW")).collect();
+        let solved = warmed(&d, l, &run, alone.clone());
+        let said = |rails| of(&findings(&d, &PhysicsReport { rails, ..PhysicsReport::default() }).0, "P003");
+        println!("{:?} K, {:?} instead of {:?}", solved[0].solved_kelvin, said(solved.clone()), said(alone.clone()));
+        (said(alone), said(solved))
+    };
+    let mut thin = bare.clone();
+    joined(&d, &mut thin, 0.6, &["q.D", "j.P2"]);
+    assert_eq!(of_board(&thin), (vec![Severity::Error], vec![Severity::Error]));
+
+    let mut over = thin.clone();
+    over.pours.push(Pour { net: net(&d, "GND"), layer: Copper(1), polygons: vec![rectangle(1.0, 1.0, 98.0, 38.0)] });
+    assert_eq!(of_board(&over), (vec![Severity::Error], vec![Severity::Warning]));
+
+    let mut neck = bare.clone();
+    joined(&d, &mut neck, 4.0, &["q.D", "j.P2"]);
+    let all = neck.tracks.pop().unwrap();
+    let on = |share: f64| (all.from.0 + share * (all.to.0 - all.from.0), all.from.1 + share * (all.to.1 - all.from.1));
+    let half = 0.5 / (all.to.0 - all.from.0).hypot(all.to.1 - all.from.1);
+    let round = 4.0 * half;
+    neck.tracks.push(Track { to: on(0.5 - half - round), ..all });
+    neck.tracks.push(Track { from: on(0.5 + half + round), ..all });
+    neck.tracks.push(Track { from: on(0.5 - half - round), to: on(0.5 + half + round), width_mm: 0.5, ..all });
+    assert_eq!(of_board(&neck), (vec![Severity::Error], vec![]));
+}
+
+/// What the router is told before there is a layout is what the finding asks for afterwards.
+#[test]
+fn enough_copper_and_no_more() {
+    let (d, bare) = switch("", "");
+    let run = [carrying(&d, &[("q", 3.0)])];
+    let all = demands(&d, &run);
+    let [need] = &all[..] else { panic!("{all:?}") };
+    assert!(need.net == net(&d, "SW") && (need.amps - 3.0).abs() < 1e-9, "{need:?}");
+    assert_eq!(need.pins.iter().map(|p| p.0).collect::<Vec<_>>(), [pin(&d, "j.P2"), pin(&d, "q.D")]);
+    for (share, wanted) in [(1.02, None), (0.85, Some(Severity::Warning))] {
+        let mut l = bare.clone();
+        joined(&d, &mut l, share * need.width_mm, &["q.D", "j.P2"]);
+        let rails: Vec<RailDrop> = rails(&d, &l, &run).into_iter().filter(|r| r.net == need.net).collect();
+        let found = findings(&d, &PhysicsReport { rails, ..PhysicsReport::default() }).0;
+        assert_eq!(of(&found, "P003"), Vec::from_iter(wanted), "{share}: {found:?}");
+        // The finding names the same width, rounded up.
+        for f in found.iter().filter(|f| f.code == "P003") {
+            let wide = f.data["wide_mm"].as_f64().unwrap();
+            assert!(wide >= need.width_mm && wide < need.width_mm + 0.1 + 1e-9, "{wide} {need:?}");
+            assert!(f.help.as_ref().unwrap().starts_with(&format!("3A takes copper {wide:.1} mm wide")), "{f:?}");
+        }
+    }
+    assert_eq!(demands(&d, &[carrying(&d, &[("q", 0.3)])]), []);
+
+    // For 10 A, 10 K and 35 um calculators after IPC-2221 say 283 mils, 7.2 mm. The chart of IPC-2152
+    // has (117.555 x 10^-0.913 + 1.15) x 10^(0.84 x 10^-0.108 + 1.159) = 1011 square mils, 18.6 mm.
+    // What others measured on wide tracks lies between the two, see `published.rs`.
+    let ten = demands(&d, &[carrying(&d, &[("q", 10.0)])]);
+    println!("{:.2} mm and {} vias for 10 A", ten[0].width_mm, ten[0].vias);
+    assert!((7.2..18.6).contains(&ten[0].width_mm));
+    // One via of 0.25 mm with 8.55 A was measured to be 4 K warmer than its track.
+    assert_eq!(ten[0].vias, 2);
+}
+
+/// Whoever has laid a motor's current through a thin track does not move the parts around.
+#[test]
+fn hot_copper_is_not_blamed_on_the_parts() {
+    let (d, l) = beside_a_heater(0.3, 3.0);
+    for (copper_watts, wanted) in [(0.1, false), (50.0, true)] {
+        let mut thermal = nihilo_physics::heat(&d, &l, &watts(&d, &[on_for(&d, 2.0, 5)]), d.limits.ambient_c.max);
+        thermal.copper_watts = copper_watts;
+        let found = findings(&d, &PhysicsReport { thermal: Some(thermal), ..PhysicsReport::default() }).0;
+        let help: Vec<bool> =
+            found.iter().filter(|f| f.code == "P001").map(|f| f.help.as_ref().unwrap().contains("widen what `P003`")).collect();
+        assert!(!help.is_empty() && help.iter().all(|h| *h == wanted), "{copper_watts}: {found:?}");
+    }
+}
+
+/// Header4 states 3 A for each contact.
+#[test]
+fn a_contact_carries_what_it_is_made_for() {
+    let two = "k: Header4; k.P1 -- VM; k.P2 -- SW;";
+    for (extra, usual, second, limit, wanted) in [
+        ("", 1.0, 1.0, None, vec![]),
+        ("", 2.9, 2.9, None, vec![]),
+        ("", 3.5, 3.5, None, vec![("j.P2", Severity::Error)]),
+        ("", 1.0, 3.5, None, vec![("j.P2", Severity::Warning)]),
+        ("", 1.0, 3.5, Some(5.0), vec![("j.P2", Severity::Warning)]),
+        ("", 1.0, 5.5, Some(5.0), vec![("j.P2", Severity::Error)]),
+        // Nobody says to which of the two the load goes.
+        (two, 5.0, 5.0, None, vec![]),
+        (two, 7.0, 7.0, None, vec![("j.P2", Severity::Warning), ("k.P2", Severity::Warning)]),
+    ] {
+        let (mut d, _) = switch(extra, "");
+        let j = part(&d, "j");
+        let def = d.parts[j].def;
+        d.defs[def].ratings.peak_amps = limit;
+        let mut run = carrying(&d, &[("q", usual)]);
+        let mut busy = vec![0.0; d.parts.len()];
+        busy[part(&d, "q")] = second;
+        run.nodes[0].busy.push(busy);
+        let found = findings(&d, &PhysicsReport { contacts: contacts(&d, &[run]), ..PhysicsReport::default() }).0;
+        let found: Vec<(&str, Severity)> = found.iter().map(|f| (f.subject[0].as_str(), f.severity)).collect();
+        assert_eq!(found, wanted, "{usual} and {second} A, {limit:?}");
+    }
+}
+
+/// 20 A in a track of a signal, 100 A in each millimetre of its width. If it gave no heat away,
+/// it would reach the 300 C at which laminate goes after the time of Onderdonk's formula, from 25 C:
+/// 33 (I / A)^2 t = log10((300 - 25) / (234 + 25) + 1), A in circular mils.
+#[test]
+fn how_long_copper_lasts() {
+    let (mut d, mut l) = switch("", "");
+    d.limits.ambient_c.max = 25.0;
+    joined(&d, &mut l, 0.2, &["q.D", "j.P2"]);
+    let of = |usual: f64, second: f64| {
+        let mut run = carrying(&d, &[("q", usual)]);
+        let mut busy = vec![0.0; d.parts.len()];
+        busy[part(&d, "q")] = second;
+        run.nodes[0].busy.push(busy);
+        let found = findings(&d, &PhysicsReport { rails: rails(&d, &l, &[run]), ..PhysicsReport::default() }).0;
+        let x = found.into_iter().find(|f| f.code == "P003").unwrap();
+        (x.message.clone(), x.data["burns_seconds"].as_f64())
+    };
+    let (said, seconds) = of(20.0, 20.0);
+    let circular_mils = 0.2 * 0.035 / 5.067e-4;
+    let alone = f64::log10((300.0 - 25.0) / (234.0 + 25.0) + 1.0) / (33.0 * (20.0f64 / circular_mils).powi(2));
+    println!("{said}; Onderdonk {alone:.4} s");
+    let seconds = seconds.unwrap();
+    assert!(said.contains("and burns off the board after") && seconds > 0.98 * alone && seconds < 1.5 * alone, "{seconds}");
+    let (said, _) = of(0.1, 20.0);
+    assert!(said.starts_with("in its worst second") && said.contains("and burns off the board after"), "{said}");
+    let (said, none) = of(3.0, 3.0);
+    assert!(said.contains("K warmer than the board") && none.is_none(), "{said}");
 }

@@ -64,8 +64,9 @@ struct Truth {
     rotor: f64,
 }
 
-/// The SO-101 without gears that lose, and with a servo at each joint that is another one.
-fn arm() -> (Bodies, Vec<Truth>) {
+/// The SO-101 without gears that lose, and with a servo at each joint that is another one. `most`: N m that the angle asks
+/// for at most.
+fn arm(most: Option<f64>) -> (Bodies, Vec<Truth>) {
     let mut b = read(SO101);
     let truths: Vec<Truth> = (0..6)
         .map(|j| {
@@ -80,9 +81,10 @@ fn arm() -> (Bodies, Vec<Truth>) {
         .collect();
     for (l, t) in b.links.iter_mut().filter_map(|l| l.joint.axis_mut()).zip(&truths) {
         l.range = None;
-        l.damping = 0.0;
+        let kd = if most.is_some() { 0.0 } else { t.kd };
+        l.damping = t.kd - kd;
         l.friction = t.friction;
-        l.motor = Some(Motor { rotor: t.rotor, servo: Some(Servo { kp: t.kp, kd: t.kd }), ..Motor::default() });
+        l.motor = Some(Motor { rotor: t.rotor, servo: Some(Servo { kp: t.kp, kd }), torque: most, ..Motor::default() });
     }
     (b, truths)
 }
@@ -95,14 +97,12 @@ fn near(what: &str, found: Known, truth: f64, share: f64) {
 }
 
 /// MuJoCo moves the arm, an encoder of 4096 steps looks at it fifty times a second, and nothing but that is known.
-#[test]
-fn finds_the_joints_of_an_arm_that_mujoco_moved() {
-    let (b, truths) = arm();
+fn found(b: &Bodies) -> Option<(Vec<Shown>, nihilo_ir::Diags)> {
     let (every, points) = (0.02, 801);
     let commands: Vec<Vec<f64>> = (0..points).map(|i| (0..6).map(|j| order(i as f64 * every, j)).collect()).collect();
-    let (xml, _) = mjcf::write(&b);
+    let (xml, _) = mjcf::write(b);
     let ask = json!([{"what": "path", "step": 5e-5, "points": points, "every": 400, "commands": commands, "stops": [1e-4, 1.0]}]);
-    let Some(said) = referee(&xml, ask) else { return };
+    let said = referee(&xml, ask)?;
     let seen: Vec<Vec<f64>> = said[0].as_array().unwrap().iter().map(floats).collect();
     let step = std::f64::consts::TAU / 4096.0;
     let mut record = Record { joints: b.axes().map(|(_, a)| a.name.clone()).collect(), ..Record::default() };
@@ -122,6 +122,33 @@ fn finds_the_joints_of_an_arm_that_mujoco_moved() {
     let begun = std::time::Instant::now();
     let (joints, said) = identify(&blank, &record, &|q| replay.play(q)).unwrap_or_else(|d| panic!("{d:#?}"));
     println!("{:.1?}, {said:#?}", begun.elapsed());
+    Some((joints, said))
+}
+
+/// Motors whose supply gives out while a step of the command is far ahead.
+#[test]
+fn finds_what_the_motors_give_at_most() {
+    let (b, truths) = arm(Some(2.0));
+    let Some((joints, _)) = found(&b) else { return };
+    // Those that carry something, and then the limit shows by itself.
+    for (s, t) in joints.iter().zip(&truths).take(4) {
+        println!("{}: {:.5} rad apart, rate {:?}, change {:?}", s.joint, s.apart, s.rate, s.change);
+        assert!(s.apart < 1e-3 && s.rate.is_none() && s.change.is_none(), "{s:?}");
+        near("most", s.most.unwrap(), 2.0, 0.05);
+        near("kp", s.kp, t.kp, 0.05);
+        near("damping", s.damping, t.kd, 0.05);
+        near("friction", s.friction, t.friction, 0.1);
+        near("rotor", s.rotor, t.rotor, 0.1);
+    }
+    let again = b.shown(&joints);
+    let lift = again.links[again.joint("shoulder_lift").unwrap()].joint.axis().unwrap();
+    assert!((lift.motor.as_ref().unwrap().torque.unwrap() - 2.0).abs() < 0.1 && lift.damping > 0.5, "{lift:?}");
+}
+
+#[test]
+fn finds_the_joints_of_an_arm_that_mujoco_moved() {
+    let (b, truths) = arm(None);
+    let Some((joints, said)) = found(&b) else { return };
     // Next to nothing hangs on the jaw: only stiffness over damping shows, and that is said.
     // The roll of the wrist is at the edge of that.
     let doubts: Vec<&str> = said.0.iter().map(|d| d.message.as_str()).collect();
@@ -137,7 +164,7 @@ fn finds_the_joints_of_an_arm_that_mujoco_moved() {
     for (s, t) in joints.iter().zip(&truths).take(5) {
         println!("{}: {:.5} rad apart, rate {:?}, change {:?}", s.joint, s.apart, s.rate, s.change);
         println!("  delay {:.4} +- {:.4}", s.delay.value, s.delay.sigma);
-        assert!(s.delay.value < 1e-4 && s.rate.is_none() && s.change.is_none(), "{s:?}");
+        assert!(s.delay.value < 1e-4 && s.rate.is_none() && s.change.is_none() && s.most.is_none(), "{s:?}");
         near("kp", s.kp, t.kp, 0.05);
         near("damping", s.damping, t.kd, 0.05);
         near("friction", s.friction, t.friction, 0.1);

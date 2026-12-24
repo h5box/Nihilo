@@ -24,6 +24,25 @@ static inline double magnet_turns(const magnet *m, nh_time t) {
     return m->turns + m->hertz * seconds;
 }
 
+/* A pin for the maker's tests, to be tied to ground. */
+static inline void grounded(nh_part *p, int pin, const char *name) {
+    if (nh_volts(p, pin) > 0.5)
+        nh_fault(p, "%.1f V at %s: the maker tests with it, a circuit ties it to ground", nh_volts(p, pin), name);
+}
+
+/* The shaft of a motor or a load may carry the magnet. The stimuli come on top of it: where the magnet was
+ * glued on, and what turns it on a bench without a motor. A shaft that nobody holds stands at 0. */
+static inline double magnet_angle(nh_part *p, const magnet *m) {
+    return magnet_turns(m, nh_now(p)) + nh_angle(p, PIN_SHAFT) / TURN;
+}
+static inline double magnet_speed(nh_part *p, const magnet *m) {
+    return m->hertz + nh_speed(p, PIN_SHAFT) / TURN;
+}
+
+/* Nobody tells when a shaft gets faster: whoever waits for the next step of its angle looks again by then. A
+ * magnet that starts with 10000 rad/s2 has gone 0.003 degrees in this time. */
+#define MAGNET_LOOK (100 * NH_US)
+
 static inline void magnet_start(nh_part *p, magnet *m) {
     *m = (magnet){nh_stimulus(p, STIM_ANGLE) / 360, nh_stimulus(p, STIM_SPEED), nh_now(p), 0x9e3779b97f4a7c15u};
 }
@@ -55,7 +74,7 @@ static inline double magnet_noise(magnet *m) {
  * goes over a turn is an estimate: one of a circle of Hall elements repeats after half a
  * turn, that of a magnet beside the axis after a whole one. */
 static inline double magnet_seen(nh_part *p, const magnet *m, double lag, double limit, double slope) {
-    double real = magnet_turns(m, nh_now(p)) - m->hertz * lag;
+    double real = magnet_angle(p, m) - magnet_speed(p, m) * lag;
     double error = limit * nh_stimulus(p, STIM_LINEARITY) * sin(2 * TURN * real) +
                    slope * 1e3 * nh_stimulus(p, STIM_OFFSET) * sin(TURN * real);
     return real + error / 360;
@@ -117,7 +136,7 @@ static inline nh_time seconds(double s) {
 }
 
 /* The absolute angle as a pulse: 4119 clocks, of which `head` are high, 4095 tell the angle
- * and 8 are low. Three chips of two makers do it alike. */
+ * and 8 are low. Four chips of two makers do it alike, the AS5600 with other numbers. */
 #define PWM_CLOCKS 4119
 typedef struct pulse {
     nh_time next;
@@ -127,13 +146,13 @@ typedef struct pulse {
 } pulse;
 
 /* True when the line changes: it is `high` now. */
-static inline bool pulse_turns(nh_part *p, pulse *w, unsigned high_clocks) {
+static inline bool pulse_turns(nh_part *p, pulse *w, unsigned high_clocks, unsigned all_clocks) {
     if (nh_now(p) < w->next)
         return false;
     w->high = !w->high;
     unsigned clocks = w->high ? high_clocks : w->rest;
     if (w->high)
-        w->rest = PWM_CLOCKS - high_clocks;
+        w->rest = all_clocks - high_clocks;
     w->next = nh_now(p) + seconds(clocks * w->clock);
     return true;
 }

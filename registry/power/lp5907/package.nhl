@@ -6,6 +6,8 @@ use power/tlv755
 // Texas Instruments SNVS798Q (LP5907), pages 3 to 6. Typical values, but the dropout, for which
 // the maker states only the largest in this package: 250 mV at 250 mA. EN has 1 Mohm to ground
 // inside. Switched off, it takes the charge from its output through 230 ohm.
+// The output takes 0.7 to 10 uF with 5 to 500 mohm in series, the input likewise (page 6): ceramics, no more
+// than 10 uF of them at OUT.
 // Left out: that the ground current rises to 250 uA at full load; the shutdown at 160 C.
 
 part Lp590733 {
@@ -15,7 +17,7 @@ part Lp590733 {
     pin 2 GND ground
     pin 3 EN input vih 1.2V vil 0.4V absolute -0.3V..6V required
     pin 4 NC no-connect
-    pin 5 OUT power-out operating 3.234V..3.366V
+    pin 5 OUT power-out operating 3.234V..3.366V absolute -0.3V..6V
     need decoupling IN 1uF within 4mm
     need decoupling OUT 1uF within 4mm
     model {
@@ -24,7 +26,7 @@ part Lp590733 {
         switch discharge OUT GND ron 230ohm roff 1Gohm
     }
     behavior "power/tlv755/discharge.c" { symbol ldo_discharge }
-    rating { amps 250mA; watts 0.51W; theta-ja 193C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    rating { amps 250mA; watts 0.51W; theta-ja 193.4C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "LP5907MFX-3.3/NOPB"; lcsc "C80670"
         cpl 180deg

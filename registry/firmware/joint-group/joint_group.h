@@ -2,13 +2,14 @@
  *
  * It knows no bus and no clock; the main loop of a board does:
  *
- *     every `period_s`:       joint_group_tick(&g, out);  send the g.joints frames in `out`
+ *     every `period_s`:       n = joint_group_tick(&g, out);  send the n frames in `out`
  *     when a frame has come:  joint_group_hear(&g, &in);
  *     when the computer says anything: joint_group_go() or joint_group_alive()
  *
  * A joint gets its place, speed and torque in every tick and answers each time. If anything goes
  * wrong, those that still can come to rest within their limits and stay there, held, until
- * joint_group_clear(). Nothing here replaces an emergency stop made of hardware. */
+ * joint_group_clear(). A joint on another bus, such as a servo of the wrist, can be one of them:
+ * joint_group_heard(). Nothing here replaces an emergency stop made of hardware. */
 #ifndef JOINT_GROUP_H
 #define JOINT_GROUP_H
 
@@ -18,10 +19,10 @@
 enum { JOINT_GROUP_MOST = 8 };
 
 typedef struct {
-    uint8_t node;         /* 1..127 */
+    uint8_t node;         /* 1..127; 0: not on this bus, and yours to drive by g.order */
     float low, high;      /* rad; goals outside are refused */
     motion_limits limits; /* rad/s, rad/s2, rad/s3 */
-    float kp, kd;         /* Nm/rad, Nm s/rad */
+    float kp, kd;         /* Nm/rad, Nm s/rad; these and the next two only with a node */
     float torque;         /* Nm, never more */
     float inertia;        /* kg m2 that the joint speeds up: gives the torque for it ahead. 0: none */
     float astray;         /* rad between where it should be and where it is that mean: something holds it */
@@ -60,6 +61,8 @@ typedef struct {
     float feed[JOINT_GROUP_MOST]; /* Nm to add, such as against the weight; yours to write */
     joint_can_answer answer[JOINT_GROUP_MOST];
     motion_state now[JOINT_GROUP_MOST]; /* where they should be */
+    /* What the last tick told each: to be off, or to be at a place at a speed. */
+    joint_can_command order[JOINT_GROUP_MOST];
 
     motion_way way[JOINT_GROUP_MOST];
     uint32_t ticks, silent;
@@ -95,8 +98,12 @@ void joint_group_clear(joint_group *g);
 
 bool joint_group_arrived(const joint_group *g);
 
-void joint_group_tick(joint_group *g, joint_can_frame *out);
+/* The number of frames in `out`: one for every joint with a node. */
+int joint_group_tick(joint_group *g, joint_can_frame *out);
 /* Frames of others are none of its business. */
 void joint_group_hear(joint_group *g, const joint_can_frame *in);
+/* What a joint without a node has to say, as often as it says it. All that counts is state, position,
+ * referenced and calibrated: JOINT_OFF, JOINT_RUNNING while it holds its place, or JOINT_FAULT. */
+void joint_group_heard(joint_group *g, int joint, const joint_can_answer *a);
 
 #endif

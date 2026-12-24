@@ -53,6 +53,11 @@
  * whoever enters or leaves an exception clears it. */
 enum { NH_FLAG_N, NH_FLAG_Z, NH_FLAG_C, NH_FLAG_V, NH_FLAG_Q, NH_FLAG_GE, NH_FPSCR, NH_MONITOR, NH_FLAGS };
 
+/* For `traps`: divisions by 0, and loads and stores of 2 or 4 bytes that are not aligned, which raise
+ * NH_CPU_LOAD_MISALIGNED or NH_CPU_STORE_MISALIGNED */
+#define NH_TRAP_DIVISION 1u
+#define NH_TRAP_UNALIGNED 2u
+
 typedef struct nh_cpu {
     uint32_t x[32]; /* RISC-V: x[0] is always 0, RV32E uses the first sixteen.
                        Arm: r0 to r12, sp, lr; the others stay 0 */
@@ -65,6 +70,8 @@ typedef struct nh_cpu {
                           handler, and in a reset */
     uint32_t no_float; /* while it is not 0, the first floating-point instruction of a block raises
                           NH_CPU_FLOAT instead; set by a SoC whose unit is off or has registers to save */
+
+    uint32_t traps; /* NH_TRAP_...: what raises an event although this core can do it; set by a SoC */
 
     /* The rest belongs to the runtime; a SoC that resets itself leaves it
      * alone. now = epoch + (target - budget) * period_fs / 1000, computed in 128
@@ -104,8 +111,10 @@ typedef struct nh_cpu {
         uint32_t from, width;   /* from: where in the state */
     } shown[NH_KNOWN], showing; /* showing: the _read under way, if it has a width */
 
-    uint32_t cache; /* where in the state, see nh_core_cache(); 0 for nowhere */
-    uint32_t fill;  /* cycles for a line that is not in there */
+    uint32_t cache;                            /* where in the state, see nh_core_cache(); 0 for nowhere */
+    uint32_t fill;                             /* cycles for a line that is not in there */
+    uint32_t data_cache, data_fill, data_wait; /* the same of nh_core_data_cache(), and its `wait` */
+    int64_t bare; /* what translated code takes for a read of the flash that goes through no cache */
 
     /* See nh_flash_store() and nh_flash_waits(). */
     int64_t own;         /* from here to the pages of the flash that the program has changed; 0 if there are none */
@@ -120,17 +129,24 @@ static inline uint64_t nh_access(uint32_t address, int bytes) {
 
 /* Costs in cycles, the same for translated and interpreted code:
  *
- *   1  every instruction
- * + 1  a load or store
- * + 2  a taken branch, jal, jalr, mret
+ *   1  every instruction, or what the package of a RISC-V chip says in `cycles`; without that
+ *      a load or store takes 2, a taken branch, jal, jalr and mret 3. A load may take more if
+ *      the instruction behind it needs what was read, and a load or store more if it finds no
+ *      memory but a register of the chip. src/thumb.rs has the tables of Arm's cores
  * + wait  each 4-byte instruction and each taken jump, unless it runs from RAM
  * + fill  in front of an instruction in flash for each line of the cache in which it stands
  *         and that is not there, see nh_core_cache()
+ * + fill  behind a load from flash, for each line that is not there either; on a chip without a
+ *         cache such a load costs what one from RAM costs
+ *
+ * What a chip has fetched ahead is not counted, which errs on the slow side: docs/STATUS.md,
+ * "Processor", compares with a measurement.
  *
  * An instruction that calls the SoC model pays them after the call, with the wait
  * states that are in force then. One that raises ECALL, EBREAK, ILLEGAL or a
  * MISALIGNED counts as one without access and jump, a BAD_FETCH as one of 2
- * bytes, or as the jump that stands at pc without its access and jump. */
+ * bytes, or as the jump that stands at pc without its access and jump. What a register of the
+ * chip takes longer than the RAM is paid behind the call, too. */
 
 /* With more, a block of translated code would take more than 64 cycles. */
 #define NH_WAIT_MAX 4
@@ -150,9 +166,10 @@ typedef enum {
      * instructions, stands itself at pc and has written no register. */
     NH_CPU_BAD_FETCH,
     /* Of cores by Arm; rt/nh_cortex.c answers them. */
-    NH_CPU_WFE,   /* pc points behind it, as for WFI */
-    NH_CPU_CORE,  /* Event::Core of src/ops.rs; pc points behind it */
-    NH_CPU_FLOAT, /* a floating-point instruction, see no_float; it is looked at again if pc stays */
+    NH_CPU_WFE,    /* pc points behind it, as for WFI */
+    NH_CPU_CORE,   /* Event::Core of src/ops.rs; pc points behind it */
+    NH_CPU_FLOAT,  /* a floating-point instruction, see no_float; it is looked at again if pc stays */
+    NH_CPU_DIVIDE, /* by 0, while NH_TRAP_DIVISION is set; nothing is written */
 } nh_cpu_event;
 
 /* Implemented by the SoC model, called by translated code:
@@ -193,6 +210,7 @@ typedef struct nh_firmware {
     size_t cache;        /* the size of its NH_CACHE, 0 if the chip has none */
     uint32_t image_size; /* so many bytes of the flash are the image, and never change */
     uint32_t pages;      /* and so many NH_PAGE_BYTES of the others can */
+    size_t data_cache;   /* the size of the second NH_CACHE, 0 if the chip has none */
 } nh_firmware;
 #define NH_PAGE_BYTES 1024
 extern const nh_firmware nh_image;
@@ -211,7 +229,8 @@ const nh_firmware *nh_firmware_of(const nh_part *p);
 void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes);
 void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes);
 /* The flash is busy until `until`. The core waits as soon as it needs code or data from it: at once, if
- * the store that the SoC is told of stands in flash itself. */
+ * the store that the SoC is told of stands in flash itself. nh_cpu.flash_until is 0 from then on: at
+ * `until` it tells the model of a chip that gets nonsense instead whether that would have happened. */
 void nh_flash_waits(nh_part *p, nh_time until);
 /* For translated code: it needs the flash now. */
 void nh_core_awaits_flash(nh_part *p);
@@ -220,7 +239,7 @@ void nh_core_awaits_flash(nh_part *p);
  * most NH_WAIT_MAX. nh_now() does not move. Has to be called once in power(). */
 void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait);
 
-/* The cache for instructions that the package of the chip names with `cache`: a model keeps an
+/* The cache of the flash that the package of the chip names with `cache`: a model keeps an
  * NH_CACHE(lines) in its state, says so in power(), and again when `fill` changes, the cycles that
  * the core waits for a line that is not there. The first time comes before nh_core_resume(). With
  * all bytes 0 it is empty. While the hardware has it switched off, `fill` is 0, and wait states
@@ -229,8 +248,9 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait);
  * What stands in the cache is computed line by line, as the reference manuals say: sets of `ways`
  * lines, of which the one used least recently goes. With `fill` being the time for a whole line
  * the result is on the slow side, because a core goes on as soon as it has the word that it wants,
- * and a prefetch brings lines earlier. Data that is read from flash costs nothing here, which is
- * on the fast side. */
+ * and a prefetch brings lines earlier. What a program reads from the flash as data goes the same
+ * way, unless the package has a `data-cache` for that. While `fill` is 0, it costs the wait states
+ * of nh_core_clock() for each read. */
 #define NH_CACHE(lines)                                                                                                \
     struct {                                                                                                           \
         uint64_t turn, used[lines];   /* counts, when each was used */                                                 \
@@ -239,6 +259,13 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait);
     }
 #define NH_FILL_MAX 4096
 void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill);
+/* The same for a `data-cache`, which has its own switch: while that is off, `fill` is 0 and each read
+ * costs `wait` more cycles, at most NH_WAIT_MAX. */
+void nh_core_data_cache(nh_part *p, void *cache, size_t size, uint32_t fill, uint32_t wait);
+
+/* The chip resets itself or is reset by a pin or a watchdog: to be called whenever that happens, as a
+ * program that hung runs again after it. */
+void nh_core_reset(nh_part *p);
 
 /* Ends sleep. The core goes on at cpu->pc, `delay` after now or after the point
  * it has already reached, whichever is later: start-up, wake-up and interrupt

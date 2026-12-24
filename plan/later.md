@@ -1,8 +1,9 @@
 # Jobs without an owner yet
 
-Whoever has finished the own page writes to the coordinator, who hands out the next one from here, in
-this order: 9, 3, 1, 4. Do not begin one without that letter: two would do it at once. Taken already: 2 by
-`dynamics`, 5 by `cortex`, 7 by `layers`, 8 by `cpu`, 11 by `parts-signal`; 6 is for `esp32`, 10 for `dynamics`.
+Whoever has finished the own page writes to the coordinator, who hands out the next one from here. Do not begin one
+without that letter: two would do it at once. Free is only 13. Taken: 1 by `solids`, 2 and 10 by `dynamics`, 3 by
+`parts-motion`, 4 by `parts-io`, 5 by `cortex`, 6 by `esp32`, 7 by `layers`, 8 by `cpu`, 9 by `reader-sim`, 11 by
+`parts-signal`. While `reader-sim` has 9, the speed of the solver's steps (`reckon`, `count_steps`, `solve`) is `cpu`'s.
 
 ## 1. Other computers (`platforms`)
 
@@ -39,7 +40,7 @@ time, no supply that sags, no firmware that limits a current. Ours knows these. 
 - `nihilo fit <record>`: parameters of friction, inertia, resistance and delay from a record of a real machine, with
   their uncertainty. Tried on records of a simulated one whose parameters are hidden.
 
-## 3. What happens in the field comes back (`field`)
+## 3. What happens in the field comes back (`field`) – taken by parts-motion
 
 Section 1.4 of CHARTER.md, the part of it that nothing does yet.
 
@@ -56,7 +57,7 @@ Section 1.4 of CHARTER.md, the part of it that nothing does yet.
   the right part. Ten defects, five of them of machine B.
 - The scenario stays in the project as a test: what happened once is checked for ever.
 
-## 4. The way in (`shell`)
+## 4. The way in (`shell`) – taken by parts-io
 
 - `nihilo init --from <name>`: templates that build and pass at once, taken from the examples: battery sensor,
   bus servo controller, motor joint, machine of several units. Each holds an AGENTS.md that is right for it.
@@ -181,3 +182,32 @@ one line: `buck: Buck24to5(amps: 2A)`.
   each part taken away in turn, and a test must fail. Compare the quiet numbers (ripple, efficiency, temperature) with the
   datasheet's example circuit and name the page.
 - `nihilo explain` lists the blocks before the parts, and the template's AGENTS.md says to look there first.
+
+## 12. Two grounds (`isolation`) – not before this plan has ended
+
+A device has exactly one net of kind `ground` today; the checks, the simulator, the pours and the machine all lean on it.
+So nothing that separates two of them is in the registry: ADUM1201, ISO7741, ISO1540, ISO1050, ISO1042, optocouplers across
+a barrier, isolated supplies. Long cables between machines and everything beside mains need them. What it takes: `ground` with a
+name, each supply tied to one of them, rule of voltage across a barrier (creepage and clearance by the voltage that it stands),
+two pours that never come near each other, a simulator that lets the second ground float with the leakage and the capacity
+of the barrier, and an attack that pulls the two apart. Nobody begins this in the last day: it touches every crate.
+
+## 13. Boards of others with four layers (`read`)
+
+`decompile` reads two layers of copper and refuses more (D005), so what `fab` writes for a board of four layers does not come
+back, and neither does nearly any published board for a motor: those have four or six. It also gives every board back
+as a rectangle, although the source can say circles, polygons and cut-outs by now.
+
+- `crates/nihilo-decompile`: the copper of any number of layers (`layers.rs`, `board.rs`, `lands.rs`, `nets.rs`), the order
+  of the inner ones from their names, X2 attributes or the maker's notation; nets through all of them; planes told from
+  tracks. The source puts ground on every layer inside: where a board has something else there, a supply or tracks, that is said by
+  name, and the nets are right all the same. Outline, cut-outs and screw holes as far as the source can say them.
+- Proof: the round trip of the boards of this repository with four layers: same nets, same parts, `check` and `fab`
+  pass on what came back. Then two published boards for motors whose licence allows it, read from their factory files alone: nets
+  compared with the maker's own schematic, and what could not be read is named. Files of others stay out of the repository.
+- No photographs, no scans.
+
+## 14. A rod to the elbow
+
+With the elbow's drive at the shoulder and a parallelogram to the forearm, an arm of the same drives lifts about three times as
+much. The description of a machine knows only trees of joints: it needs closed loops, in `dynamics` as well.

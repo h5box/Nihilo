@@ -6,6 +6,7 @@
 //! [`Diag`]. Electrical values are SI base units (`f64`); geometry is in
 //! millimetres and every such field says so with an `_mm` suffix.
 
+pub mod assembly;
 pub mod base64;
 mod board_h;
 mod bom;
@@ -21,6 +22,7 @@ mod plastic;
 mod report;
 mod scenario;
 pub mod series;
+pub mod sheet;
 pub mod solid;
 mod stackup;
 mod units;

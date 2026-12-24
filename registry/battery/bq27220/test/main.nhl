@@ -1,0 +1,123 @@
+// The gauge between a cell of 20 mAh, small so that a cycle takes a minute, and what uses it.
+use passive
+use mcu/ch32v003
+use battery/bq27220
+use bench
+use world/bench-load
+use world/bench-supply
+use world/terminal
+
+device Bq27220Test {
+    net PACK 3.8V
+    net SYSTEM
+    net V3 3.3V
+    net VDD
+    net BIN
+    net GPOUT
+    net TERM
+    net GND ground
+
+    u: Bq27220
+    u.BAT -- PACK
+    u.SRP -- PACK
+    u.SRN -- SYSTEM
+    u.VSS -- GND
+    u.VDD -- VDD
+    u.BIN -- BIN
+    u.GPOUT -- GPOUT
+    PACK -- c1: Cap(1uF) -- GND
+    VDD -- c2: Cap(2.2uF) -- GND
+    V3 -- up: Res(10k) -- GPOUT
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- c3: Cap(100nF) -- GND
+    mcu.i2c(bus) -- u.i2c
+    mcu.uart(serial).tx -- rtx: Res(1k) -- TERM
+
+    harness {
+        cell: BenchPack
+        cell.P -- PACK
+        cell.N -- GND
+        cell.T -- BIN
+        shunt: BenchShunt
+        shunt.A -- PACK
+        shunt.B -- SYSTEM
+        load: BenchLoad
+        load.P -- SYSTEM
+        load.N -- GND
+        charger: BenchCharger
+        charger.P -- SYSTEM
+        charger.N -- GND
+        logic: BenchSupply
+        logic.P -- V3
+        logic.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- TERM
+    }
+
+    board { finish enig }
+}
+
+// The curve in the data memory has 3725 mV at 40 % and 3821 mV at 30 % of discharge, so 3.8 V are
+// 67.8 % of 20 mAh. 1 A takes 0.278 mAh a second. The capacity that the manual writes in its example, with
+// the checksum it prints there, has to arrive first.
+scenario counts for 30s {
+    set logic.volts 3.3V
+    at 12s set load.amps 1A
+    expect term "example 1200" by 4s
+    expect term "% 68 mAh 14 of 20 mV 3800 mA 0 dC 250 min 65535" by 9s
+    expect term "of 20 mV 3798 mA -1000 dC 250" by 15s
+    // 13.56 mAh less 17 s of 1 A are 8.8 mAh; one second more or less is 0.3 mAh.
+    expect term "% 4" by 29.9s
+    expect term never "% 3"
+    // One of 1 ms for every second in which the percent changed.
+    expect pulses GPOUT 16..18 from 12s
+    expect term never "ERR"
+}
+
+// Full, then 1 A from 11 s until EDV2, 3501 mV, at 67 s: 15.6 mAh and the 7 % below it, 1.4 mAh, are a full
+// charge from now on. Table 1-1 of the manual: 3 % at EDV1, 0 at EDV0.
+scenario learns for 85s {
+    set logic.volts 3.3V
+    set cell.volts 4.2V
+    at 11s set load.amps 1A
+    at 60s set cell.volts 3.4V over 8s
+    at 70s set cell.volts 3.2V over 1s
+    at 78s set cell.volts 2.9V over 1s
+    expect term "% 100 mAh 20 of 20 mV 4200" by 9s
+    expect term "of 17 mV" by 69s
+    expect term "% 3 mAh" by 77s
+    expect term "% 0 mAh 0 of 17" by 84s
+    expect term "low" by 77s
+    expect term never "ERR"
+}
+
+// Less than 100 mA for two times 40 s, above 4.1 V: the charge has ended.
+scenario fills for 100s {
+    set logic.volts 3.3V
+    set cell.volts 4.12V
+    set charger.amps 0.05A
+    expect term "mAh 19 of 20 mV 4120 mA 50 dC 250 min 65535\n" by 12s
+    expect term "% 100 mAh 20 of 20 mV 4120 mA 50 dC 250 min 65535 full" by 90s
+}
+
+// Pulled for a second: it has forgotten its cell, and is told again.
+scenario pulled for 14s {
+    set logic.volts 3.3V
+    at 8s set cell.there 0
+    at 9s set cell.there 1
+    expect term "of 20 mV 3800" by 7.9s
+    expect term "ERR" by 9s
+    expect volts VDD 1.8V..1.9V from 0.1s to 7.9s
+    expect volts VDD 1.8V..1.9V from 9.5s
+}
+
+// Without current it sleeps after 20 s and lives on 9 uA.
+scenario sleeps for 40s {
+    set logic.volts 3.3V
+    expect current u 49uA..51uA from 1s to 15s
+    expect current u 8uA..10uA from 35s
+}

@@ -1,0 +1,128 @@
+package "1.0.0"
+brief "What stands around a full bridge on the bench"
+use passive
+use gate-driver/drv8701
+use transistor/mosfet
+use world/bench-supply
+
+part Commander {
+    class harness
+    brief "Phase, and pulses of 20 kHz at EN"
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 PH output supply VCC drive 50ohm
+    pin 4 EN output supply VCC drive 50ohm
+    pin 5 AWAKE output supply VCC drive 50ohm
+    stimulus awake 0 0..1 "nSLEEP"
+    stimulus phase 1 0..1 "which way"
+    stimulus duty 0% 0%..100% "share of the period"
+    behavior "commander.c" { symbol commander_model; supply VCC on 2.5V off 2V }
+}
+
+part Motor {
+    class harness
+    brief "A motor with brushes that is held fast: 1 ohm, 500 uH"
+    pin 1 A passive
+    pin 2 B passive
+    model { resistor r A m ohms 1ohm; inductor l m B henries 500uH }
+}
+
+part Shunt {
+    class resistor
+    brief "Shunt of 50 milliohm"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 50mohm }
+    source { mpn "any"; by-hand; price 0.1USD; as-of "2026-12-24" }
+    footprint "2512" {
+        pad 1 rect 1.4mm x 3.4mm at -2.9mm 0mm
+        pad 2 rect 1.4mm x 3.4mm at 2.9mm 0mm
+    }
+    body 6.3mm x 3.2mm x 0.6mm
+}
+
+part Fault {
+    class harness
+    brief "A wire of two metres and 0.5 ohm that should not be there"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 0 0..1 "it touches"
+    model { inductor wire A m henries 2uH dcr 500mohm; switch s m B ron 5mohm closed closed }
+}
+
+part Scope {
+    class harness
+    brief "Counts the pulses of SNSOUT, looks at the other"
+    pin 1 X input vih 2V vil 0.8V
+    pin 2 Y passive
+}
+
+// Figure 34 of the datasheet with transistors of 0.1 ohm, and with VREF from a supply of the bench.
+module Stage {
+    port vm 18V
+    port vref
+    port gnd ground
+    port idrive
+
+    u: Drv8701e
+    u.VM -- vm
+    u.GND -- gnd
+    u.VREF -- vref
+    u.IDRIVE -- idrive
+    u.CPL -- cfly: Cap(100nF, volts: 50V) { near u.CPH within 5mm } -- u.CPH
+    u.VCP -- cvcp: Cap(1uF, volts: 16V) { near u.VCP within 5mm } -- vm
+    u.AVDD -- cavdd: Cap(1uF) -- gnd
+    u.DVDD -- cdvdd: Cap(1uF) -- gnd
+    u.DVDD -- rfault: Res(10k) -- u.nFAULT
+    u.DVDD -- rsns: Res(10k) -- u.SNSOUT
+    vm -- cvm: Cap(100nF, volts: 50V) -- gnd
+    vm -- cbulk: Cap(10uF, volts: 35V) -- gnd
+
+    q1h: Irlml0060
+    q1l: Irlml0060
+    q2h: Irlml0060
+    q2l: Irlml0060
+    q1h.D -- vm
+    q1h.G -- u.GH1
+    q1h.S -- u.SH1
+    q1l.D -- u.SH1
+    q1l.G -- u.GL1
+    q1l.S -- u.SP
+    q2h.D -- vm
+    q2h.G -- u.GH2
+    q2h.S -- u.SH2
+    q2l.D -- u.SH2
+    q2l.G -- u.GL2
+    q2l.S -- u.SP
+    u.SP -- shunt: Shunt -- gnd
+    u.SN -- gnd
+
+    net LOGIC 3.3V
+    harness {
+        bench: BenchSupply
+        bench.P -- vm
+        bench.N -- gnd
+        reference: BenchSupply
+        reference.P -- vref
+        reference.N -- gnd
+        logic: BenchSupply
+        logic.P -- LOGIC
+        logic.N -- gnd
+        cmd: Commander
+        cmd.VCC -- LOGIC
+        cmd.GND -- gnd
+        cmd.PH -- u.PH
+        cmd.EN -- u.EN
+        cmd.AWAKE -- u.nSLEEP
+        motor: Motor
+        motor.A -- u.SH1
+        motor.B -- u.SH2
+        scope: Scope
+        scope.X -- u.SNSOUT
+        scope.Y -- u.SO
+        short: Fault
+        short.A -- u.SH1
+        short.B -- gnd
+    }
+}

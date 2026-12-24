@@ -1,0 +1,59 @@
+// C009
+// nFAULT is pulled up to 1.8 V: below 2.2 V the chip wakes in its test mode.
+use passive
+use motor-driver/three-phase
+use world/bench-supply
+use rig
+
+device Wrong {
+    net VM 24V
+    net V33 3.3V
+    net V18 1.8V
+    net VBK 3.3V
+    net GND ground
+    ic: Drv8316c
+    ic.VM -- VM
+    ic.AGND -- GND
+    ic.PGND -- GND
+    ic.GND_BK -- GND
+    ic.PAD -- GND
+    ic.CPL -- c1: Cap(100nF, volts: 50V) { near ic.CPH within 5mm } -- ic.CPH
+    ic.CP -- c2: Cap(1uF) { near ic.CP within 5mm } -- VM
+    VM -- c3: Cap(100nF, volts: 50V) -- GND
+    ic.AVDD -- c4: Cap(1uF) -- GND
+    ic."VREF/ILIM" -- V33
+    V33 -- c5: Cap(100nF) -- GND
+    ic.SW_BK -- r1: Res(22ohm) -- VBK
+    ic.FB_BK -- VBK
+    VBK -- c6: Cap(22uF) -- GND
+    V18 -- r2: Res(5.1k) -- ic.nFAULT
+    V33 -- r3: Res(5.1k) -- ic.SDO
+    ic.nSCS -- V33
+    ic.SCLK -- GND
+    ic.SDI -- GND
+    harness {
+        s_vm: BenchSupply
+        s_vm.P -- VM
+        s_vm.N -- GND
+        s_v33: BenchSupply
+        s_v33.P -- V33
+        s_v33.N -- GND
+        s_v18: BenchSupply
+        s_v18.P -- V18
+        s_v18.N -- GND
+        up: Line
+        up.VCC -- V33
+        up.GND -- GND
+        up.X -- ic.nSLEEP
+    }
+    board {
+        test-points none
+        rules { clearance 0.17mm }
+    }
+}
+
+scenario it-shows for 2ms {
+    set s_vm.volts 24V
+    set s_v33.volts 3.3V
+    set s_v18.volts 1.8V
+}

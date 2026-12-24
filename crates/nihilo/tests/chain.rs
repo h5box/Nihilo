@@ -4,7 +4,7 @@
 mod cli;
 
 use cli::{Dir, codes, nihilo};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::path::Path;
 
 fn fine(v: Value) -> Value {
@@ -141,9 +141,10 @@ fn a_machine_is_packed_with_all_its_devices() {
     let dir = Dir::new("whole");
     let project = dir.0.join("lever");
     copy_source(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lever")), &project);
+    replace(&project.join("hw/main.nhl"), "mass 12g\n", "mass 12g; set touch.pressed 0\n");
     assert_eq!(codes(&nihilo(&project, &["deploy"])), ["F040"]);
     let made = fine(nihilo(&project, &["fab"]));
-    assert_eq!(made["result"]["pieces"][1], serde_json::json!({ "device": "tip", "each": 1, "all": 1 }));
+    assert_eq!(made["result"]["pieces"][1], json!({ "device": "tip", "each": 1, "all": 1 }));
 
     let fab = project.join("build/fab");
     let read = |file: &str| std::fs::read(fab.join(file)).unwrap_or_else(|e| panic!("{file}: {e}"));
@@ -156,11 +157,25 @@ fn a_machine_is_packed_with_all_its_devices() {
     assert_ne!(read("firmware/tip.bin"), read("devices/tip/firmware/lever-tip.bin"));
     assert!(text("order.md").contains("| tip | `firmware/tip.bin` | NUMBER=7 |"), "{}", text("order.md"));
     assert!(text("order.md").contains("- `touched` passed\n- `falls` passed\n"), "{}", text("order.md"));
+    assert!(text("order.md").contains("- on `tip` set `touch` ("), "{}", text("order.md"));
     let cables = text("cables.csv");
     let wires: Vec<&str> = cables.lines().skip(1).collect();
     assert!(wires.len() == 3 && wires.iter().all(|w| w.starts_with("lead,1,350,0.129,hub/out,P")), "{cables}");
     assert!(wires[0].ends_with(",pivot"), "{cables}");
     assert!(text("units.csv").contains("tip,tip,arm,0,7,180,0.707,-0.707,0,0,firmware/tip.bin,NUMBER=7"), "{}", text("units.csv"));
+    // Every kind of board is an order of its own, and the sum stands where people look.
+    let cost = &made["result"]["cost"];
+    let orders: Vec<_> = cost["orders"].as_array().unwrap().iter().map(|o| (o["name"].as_str().unwrap(), &o["needed"])).collect();
+    assert_eq!(orders, [("hub", &json!(1)), ("tip", &json!(1))]);
+    let sum = |of: &Value, keys: &[&str]| -> f64 {
+        of.as_array().unwrap().iter().flat_map(|x| keys.iter().map(move |k| x[*k].as_f64().unwrap_or(0.0))).sum()
+    };
+    let bought: Value = cost["parts"].as_array().unwrap().iter().filter(|p| p["by_assembler"] == false).cloned().collect();
+    let usd = cost["usd"].as_f64().unwrap();
+    assert!((sum(&cost["orders"], &["work_usd", "parts_usd"]) + sum(&bought, &["usd"]) - usd).abs() < 1e-6 && usd > 20.0, "{cost}");
+    assert!(text("order.md").contains(&format!("The devices of one machine cost {usd:.2} USD")), "{}", text("order.md"));
+    let parts = text("purchase.csv");
+    assert!(parts.lines().any(|l| l.contains(" x hub, ") && l.contains(" x tip\"")), "{parts}");
     for file in ["report/view.html", "purchase.csv", "motion/lever.xml", "motion/lever.urdf"] {
         assert!(!read(file).is_empty(), "{file}");
     }

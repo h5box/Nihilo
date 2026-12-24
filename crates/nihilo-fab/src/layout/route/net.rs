@@ -1,10 +1,10 @@
 //! One net on the raster: its pads and the copper between them.
 
 use super::raster::{Raster, owner};
-use super::scene::Scene;
+use super::scene::{Kind, Scene};
 use super::search::{DIRECTIONS, End, Errand, Field, Path};
 use super::zone::Zone;
-use nihilo_geom::Shape;
+use nihilo_geom::{Point, Shape};
 use nihilo_ir::{NetId, NetKind};
 
 /// Supply tracks may be thin this close to a pad.
@@ -21,9 +21,13 @@ pub struct Net {
     pub pads: Vec<usize>,
     /// Nodes at which a track may end in each pad.
     pub inner: Vec<Vec<u32>>,
+    /// Directions in which a track may leave each pad.
+    ways: Vec<u8>,
     /// The same, ascending by node, with the number of the pad among `pads`.
     pub at: Vec<(u32, u32)>,
     near: Vec<u32>,
+    /// Pads that belong together from the beginning: something was laid between them.
+    joined: Vec<(usize, usize)>,
     /// Paths that end in pads or where they meet.
     pub chains: Vec<Path>,
     /// What joins pieces of the ground: these stay where they are.
@@ -45,8 +49,8 @@ impl Net {
         for pad in pads.iter().map(|p| &s.pads[*p]) {
             let nodes = |shape: &Shape, by: f64| -> Vec<u32> {
                 let close: Vec<usize> = r.around(shape, by).filter(|k| shape.distance_to(r.point(*k)) <= by).collect();
-                let sides = (0..2).filter(|l| pad.on[*l]).map(|l| l * r.side());
-                sides.flat_map(|first| close.iter().map(move |k| (first + k) as u32)).collect()
+                let layers = (0..r.layers).filter(|l| pad.on.has(*l)).map(|l| l * r.side());
+                layers.flat_map(|first| close.iter().map(move |k| (first + k) as u32)).collect()
             };
             let usable = |shape: &Shape| -> Vec<u32> {
                 nodes(shape, 0.0).into_iter().filter(|node| r.may_pass(*node as usize, owner(Some(id)))).collect()
@@ -60,16 +64,20 @@ impl Net {
         }
         near.sort_unstable();
         near.dedup();
+        let ways = pads.iter().map(|p| s.pads[*p].arm.map_or(ANY, |arm| away_from(s.pads[*p].at, arm))).collect();
         let mut at: Vec<(u32, u32)> = inner.iter().enumerate().flat_map(|(i, nodes)| nodes.iter().map(move |n| (*n, i as u32))).collect();
         at.sort_unstable();
+        let joined = joined(s, &pads);
         Net {
             id,
             supply,
             plane: s.poured == Some(id),
             pads,
             inner,
+            ways,
             at,
             near,
+            joined,
             chains: Vec::new(),
             links: Vec::new(),
             missing: Vec::new(),
@@ -106,7 +114,7 @@ impl Net {
         self.at[first..].iter().take_while(move |(n, _)| *n == node).map(|(_, i)| *i as usize)
     }
 
-    /// Vias of the net, as nodes of the upper side.
+    /// Vias of the net, as nodes of the first layer; one for each layer that they pass.
     pub fn vias(&self, r: &Raster) -> Vec<u32> {
         let side = r.side() as u32;
         let steps = self.paths().flat_map(|c| c.nodes.windows(2));
@@ -115,15 +123,23 @@ impl Net {
 
     /// Adds a path and cuts all chains anew: at pads and where they meet. What
     /// leads nowhere goes.
-    pub fn add(&mut self, path: Path, side: usize) {
+    pub fn add(&mut self, path: Path, r: &Raster) {
         self.chains.push(path);
-        self.tidy(side);
+        self.tidy(r);
     }
 
-    pub fn tidy(&mut self, side: usize) {
+    pub fn tidy(&mut self, r: &Raster) {
+        let side = r.side();
         let mut steps: Vec<(u32, u32, bool)> = Vec::new();
         for c in &self.chains {
             for (w, wide) in c.nodes.windows(2).zip(&c.wide) {
+                if r.layers > 2 && w[0] % side as u32 == w[1] % side as u32 {
+                    // It goes through all layers, whoever joins it in which; what nobody
+                    // needs of it hangs loose.
+                    let column: Vec<u32> = r.column(w[0] as usize).map(|k| k as u32).collect();
+                    steps.extend(column.windows(2).map(|w| (w[0], w[1], false)));
+                    continue;
+                }
                 // The copper of a pad connects what lies in it.
                 if !self.pads_at(w[0]).any(|p| self.pads_at(w[1]).any(|q| p == q)) {
                     steps.push((w[0].min(w[1]), w[0].max(w[1]), *wide));
@@ -149,6 +165,7 @@ impl Net {
         for w in self.at.windows(2).filter(|w| w[0].0 == w[1].0) {
             sets.join(w[0].1 as usize, w[1].1 as usize);
         }
+        self.joined.iter().for_each(|(a, b)| sets.join(*a, *b));
         let mut ends: Vec<(u32, usize)> = Vec::new();
         for (i, c) in self.chains.iter().enumerate() {
             for node in [c.nodes[0], c.nodes[c.nodes.len() - 1]] {
@@ -176,7 +193,12 @@ impl Net {
             for (i, node) in c.nodes.iter().enumerate() {
                 let back = i.checked_sub(1).map(|i| steps[i].map(|d| (d + 4) % DIRECTIONS));
                 let on = steps.get(i).copied();
-                ends.push(End { node: *node, ways: back.map_or(ANY, room_beside) & on.map_or(ANY, room_beside) });
+                let ways = back.map_or(ANY, room_beside) & on.map_or(ANY, room_beside);
+                ends.push(End { node: *node, ways });
+                if r.layers > 2 && (back == Some(None) || on == Some(None)) {
+                    let others = r.column(*node as usize).filter(|k| !r.shut[k / r.side()] && *k != *node as usize);
+                    ends.extend(others.map(|k| End { node: k as u32, ways: ANY }));
+                }
             }
         }
         ends.sort_unstable_by_key(|e| e.node);
@@ -187,10 +209,30 @@ impl Net {
             }
             same
         });
-        let pads = (0..pads).filter(|i| wanted(groups[*i])).flat_map(|i| &self.inner[i]);
-        ends.extend(pads.map(|node| End { node: *node, ways: ANY }));
+        let pads = (0..pads).filter(|i| wanted(groups[*i])).flat_map(|i| self.inner[i].iter().map(move |node| (*node, self.ways[i])));
+        ends.extend(pads.map(|(node, ways)| End { node, ways }));
         ends
     }
+}
+
+/// Pads that touch what was laid before.
+fn joined(s: &Scene, pads: &[usize]) -> Vec<(usize, usize)> {
+    let laid = (0..pads.len()).filter(|i| s.pads[pads[*i]].kind == Kind::Track);
+    let touches = |i: usize, k: usize| {
+        let (a, b) = (&s.pads[pads[i]], &s.pads[pads[k]]);
+        i != k && (0..s.roles.len()).any(|l| a.on.has(l) && b.on.has(l)) && a.shape.distance(&b.shape) == 0.0
+    };
+    laid.flat_map(|i| (0..pads.len()).filter(move |k| touches(i, *k)).map(move |k| (i, k))).collect()
+}
+
+/// Directions at a right angle or more to a track that comes from `arm`.
+fn away_from(at: Point, arm: Point) -> u8 {
+    let (dx, dy) = (arm.0 - at.0, arm.1 - at.1);
+    let along = |d: usize| {
+        let (s, c) = nihilo_ir::sin_cos_deg(45.0 * d as f64);
+        (dx * c + dy * s) / dx.hypot(dy)
+    };
+    (0..DIRECTIONS).filter(|d| along(*d) < 1e-6).fold(0, |ways, d| ways | 1 << d)
 }
 
 /// Directions at a right angle or more to an arm of copper. A via, which is no

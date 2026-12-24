@@ -134,7 +134,13 @@ fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -
 }
 
 fn diode<'a>(f: &Facts, id: PartId, e: &'a Element, a: NetId, k: NetId, loads: &mut Loads<'a>, out: &mut Diags) {
-    let bv = e.params["bv"];
+    // It may break down later than it is rated for.
+    let rated = f.d.def(id).ratings.volts.unwrap_or(f64::INFINITY);
+    let bv = match e.params["bv"] {
+        bv if bv > 0.0 => bv.min(rated),
+        _ if rated.is_finite() => rated,
+        _ => 0.0,
+    };
     if let (true, Some(va), Some(vk)) = (bv > 0.0, f.d.nets[a].volts, f.d.nets[k].volts)
         && vk - va > bv
     {
@@ -417,6 +423,11 @@ fn capacitor(f: &Facts, id: PartId, a: NetId, b: NetId, out: &mut Diags) {
 
 fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, out: &mut Diags) {
     let (Some(vi), Some(vo)) = (f.d.nets[input].volts, f.d.nets[output].volts) else { return };
+    if let Some(Node::Pin(pin)) = e.nodes.get(1)
+        && f.d.def(id).passes_on(*pin, e.params["volts"])
+    {
+        return;
+    }
     // How much of the budget passes through here only a simulation can tell, so
     // with all of it there is reason to look but none to refuse.
     let load = f.d.limits.supply_amps.unwrap_or(0.0);

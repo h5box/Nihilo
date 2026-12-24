@@ -1,0 +1,47 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# Tmag5273a1: TMAG5273, ZHCSLX6C, revised April 2026
+# Lis2mdl: LIS2MDL, DocID030621 Rev 5, November 2018
+# Mmc5603nj: MMC5603NJ, Rev. B, 7/12/2018 (MEMSIC)
+#
+# What the words in brackets below mean:
+# survives: what the pin survives; the package has what it drives at its guaranteed levels
+part,what,pin,low,high,page
+Tmag5273a1,absolute,VCC,-0.3V,4V,5
+Tmag5273a1,absolute,SCL,-0.3V,7V,5
+Tmag5273a1,absolute,SDA,-0.3V,7V,5
+Tmag5273a1,absolute,INT,-0.3V,7V,5
+Tmag5273a1,operating,VCC,1.7V,3.6V,5
+Tmag5273a1,operating,SDA,0V,5.5V,5
+Tmag5273a1,operating,INT,0V,5.5V,5
+# not in the package (survives): Tmag5273a1,max,SDA,,10mA,5
+# not in the package (survives): Tmag5273a1,max,INT,,10mA,5
+# Tmag5273a1: 10 mA is the absolute maximum output current; 2 mA recommended.
+Tmag5273a1,theta-ja,,,162C/W,6
+Tmag5273a1,junction,,-40C,150C,5
+Tmag5273a1,ambient,,-40C,125C,5
+Tmag5273a1,esd-hbm,,,2000V,5
+Lis2mdl,absolute,Vdd,-0.3V,4.8V,14
+Lis2mdl,absolute,Vdd_IO,-0.3V,4.8V,14
+# Lis2mdl: control pins high Vdd_IO + 0.3 V.
+Lis2mdl,operating,Vdd,1.71V,3.6V,10
+Lis2mdl,operating,Vdd_IO,1.71V,3.6V,10
+Lis2mdl,max,SDA/SDI/SDO,,4mA,10
+Lis2mdl,max,INT/DRDY/SDO,,4mA,10
+Lis2mdl,ambient,,-40C,85C,14
+Lis2mdl,esd-hbm,,,2kV,14
+Mmc5603nj,absolute,VDD,-0.5V,5V,4
+Mmc5603nj,operating,VDD,1.62V,3.6V,2
+# Mmc5603nj: the ratings say only "supply voltage". Page 2 also gives VIO 1.2 V to VDD, for which this package has no pin. No ESD value ("ESD sensitive device").
+Mmc5603nj,ambient,,-40C,85C,2
+# Read later, by another reader who did not see the package either.
+# Lis2mdl: 4 mA is the maximum driving capability of "the digital pin"; both pins are inputs
+# Lis2mdl: relative to Vdd_IO
+# Lis2mdl: rating "any control pin (CS; SCL/SPC; SDA/SDI/SDO)"; INT/DRDY not in the list
+Lis2mdl,max,CS SCL/SPC,,4mA,10
+Lis2mdl,over-supply,CS SCL/SPC SDA/SDI/SDO,,0.3V,14
+Lis2mdl,over-supply,INT/DRDY/SDO,,,-
+# Tmag5273a1: absolute maximum output current; recommended max 2 mA
+# Tmag5273a1: read as Tmag5273a1,max,INT SDA,,10mA,5
+# Tmag5273a1: that is what the pins survive; the package has the 2 mA for which the low level is guaranteed
+Tmag5273a1,max,INT SDA,,,-

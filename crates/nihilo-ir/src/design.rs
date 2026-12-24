@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub type PartId = usize;
 pub type NetId = usize;
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Design {
     pub name: String,
     pub version: String,
@@ -20,6 +20,14 @@ pub struct Design {
     /// Ordered by path, so output is stable under unrelated edits.
     pub parts: Vec<Part>,
     pub nets: Vec<Net>,
+    /// Pins of the harness that the source connects with a pin on the board by name, that one
+    /// second: where a cable is plugged in. The nets only say what it is joined with.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub plugs: Vec<(PinRef, PinRef)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pairs: Vec<NetPair>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub taps: Vec<Tap>,
     /// Index of the ground net.
     pub ground: NetId,
     pub functions: Vec<PinFunction>,
@@ -32,6 +40,8 @@ pub struct Design {
     pub limits: Limits,
     /// One for every controller that has any, in the order of the parts.
     pub firmware: Vec<FirmwareSpec>,
+    /// Of the packages in use, in the order of their names.
+    pub libraries: Vec<Library>,
     pub scenarios: Vec<Scenario>,
     pub search: SearchSpace,
     /// What inference added or decided, with reasons (`I` codes).
@@ -135,7 +145,7 @@ impl Design {
             Some((id, outside? - o.at_mm.2, o.size_mm))
         })
     }
-    /// Outside of the enclosure (x, y, z).
+    /// Outside of the enclosure (x, y, z), without ears.
     pub fn outer_mm(&self) -> Option<(f64, f64, f64)> {
         let (b, e) = (&self.board, self.enclosure.as_ref()?);
         let around = 2.0 * (e.gap_mm + e.wall_mm);
@@ -150,10 +160,15 @@ impl Design {
             [OpeningKind::Light, OpeningKind::Window].into_iter().flat_map(|kind| self.behind_the_lid(kind)).map(|(_, deep, _)| -deep);
         buttons.chain(own).fold(0.0, f64::max)
     }
-    /// Outside of what is delivered (x, y, z): the enclosure with what stands out of its
+    /// Outside of what is delivered (x, y, z): the enclosure with its ears and what stands out of its
     /// lid, or the bare board with everything that stands on it.
     pub fn size_mm(&self) -> (f64, f64, f64) {
-        self.outer_mm().map(|(x, y, z)| (x, y, z + self.stands_out_mm())).unwrap_or_else(|| {
+        let ears = self.enclosure.as_ref().and_then(|e| e.ears.as_ref());
+        let along = |sides: [Side; 2]| ears.map_or(0.0, |e| e.reach_mm() * sides.iter().filter(|s| e.sides.contains(s)).count() as f64);
+        let closed = self
+            .outer_mm()
+            .map(|(x, y, z)| (x + along([Side::Left, Side::Right]), y + along([Side::Top, Side::Bottom]), z + self.stands_out_mm()));
+        closed.unwrap_or_else(|| {
             let b = &self.board;
             let (mut above, mut below) = (0.0f64, 0.0f64);
             for (id, _) in self.real_parts() {
@@ -183,6 +198,10 @@ impl Design {
     /// Parts that the device is delivered with, on the board or not.
     pub fn delivered_parts(&self) -> impl Iterator<Item = (PartId, &Part)> {
         self.parts.iter().enumerate().filter(|(id, _)| !self.def(*id).is_virtual())
+    }
+    /// Where a pin of the harness is plugged in, if the source says so.
+    pub fn plugged(&self, harness: PinRef) -> impl Iterator<Item = PinRef> {
+        self.plugs.iter().filter(move |(h, _)| *h == harness).map(|(_, real)| *real)
     }
     /// The controllers, in the order of the parts.
     pub fn mcus(&self) -> impl Iterator<Item = PartId> {
@@ -269,21 +288,74 @@ pub struct Part {
     pub inferred: Option<String>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum NetKind {
     Ground,
     Power,
+    #[default]
     Signal,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Net {
     pub name: String,
     pub kind: NetKind,
     /// Declared nominal voltage of a supply net.
     pub volts: Option<f64>,
+    /// What the source says about it for the copper.
+    #[serde(default, skip_serializing_if = "NetClass::is_plain")]
+    pub class: NetClass,
     pub pins: Vec<PinRef>,
+    pub origin: Option<Span>,
+}
+
+/// What a net asks of its copper. The numbers that follow are in `nihilo_geom::classes`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct NetClass {
+    /// Current that it carries for good.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amps: Option<f64>,
+    /// The highest voltage against ground that it reaches, where that is not its nominal one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub peak_volts: Option<f64>,
+}
+
+impl NetClass {
+    pub fn is_plain(&self) -> bool {
+        *self == NetClass::default()
+    }
+}
+
+/// Two nets that swing against each other and are laid side by side.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct NetPair {
+    pub nets: [NetId; 2],
+    /// Impedance between the two.
+    pub ohms: f64,
+    /// By how much one may be longer than the other.
+    #[serde(default = "NetPair::usual_skew")]
+    pub skew_mm: f64,
+    pub origin: Option<Span>,
+}
+
+impl NetPair {
+    /// 50 mil, what USB 2 allows: Texas Instruments, SPRAAR7J, appendix A. USB 3 and PCI
+    /// Express ask for a tenth of it.
+    pub const SKEW_MM: f64 = 1.27;
+
+    fn usual_skew() -> f64 {
+        Self::SKEW_MM
+    }
+}
+
+/// A pin that takes the voltage of its net at one other pin, such as the end of a shunt: its
+/// copper goes there alone and meets the rest of the net nowhere else.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Tap {
+    pub pin: PinRef,
+    /// On the same net, of another part.
+    pub at: PinRef,
     pub origin: Option<Span>,
 }
 
@@ -648,6 +720,14 @@ pub struct FirmwareSpec {
     pub defines: BTreeMap<String, String>,
 }
 
+/// Sources of a package that belong to no part.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Library {
+    pub package: String,
+    /// Paths inside the package, or of another one that it uses.
+    pub drivers: Vec<String>,
+}
+
 impl FirmwareSpec {
     /// The file with the bytes to be flashed that stands there in place of sources.
     pub fn image(&self) -> Option<&str> {
@@ -667,6 +747,10 @@ pub struct BoardSpec {
     pub width_mm: f64,
     pub height_mm: f64,
     pub corner_mm: f64,
+    /// Another outline within that rectangle, whose sides it touches and which has no round
+    /// corners then: a polygon, counter-clockwise. Empty for a rectangle.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub outline: Vec<Corner>,
     pub thickness_mm: f64,
     pub layers: u8,
     /// Name of a [`Stackup`](crate::Stackup). None: the usual one.
@@ -676,6 +760,8 @@ pub struct BoardSpec {
     /// build has, see [`BoardSpec::copper_um_of`].
     pub copper_um: f64,
     pub holes: Vec<BoardHole>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cutouts: Vec<Cutout>,
     pub texts: Vec<BoardText>,
     /// Solder mask, one of [`MASK_COLORS`].
     pub color: String,
@@ -721,6 +807,8 @@ impl Default for BoardSpec {
             stackup: None,
             copper_um: 35.0,
             holes: Vec::new(),
+            cutouts: Vec::new(),
+            outline: Vec::new(),
             texts: Vec::new(),
             color: "green".into(),
             finish: Finish::default(),
@@ -778,6 +866,42 @@ pub enum TextPlace {
     At { x_mm: f64, y_mm: f64, rot_deg: f64 },
     /// As close to the part, or to a pad of it, as the silkscreen leaves room.
     Near { part: PartId, pin: Option<usize> },
+}
+
+/// Where two sides of an outline would meet, and the radius of the arc that joins them.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Corner {
+    pub x_mm: f64,
+    pub y_mm: f64,
+    pub r_mm: f64,
+}
+
+impl Corner {
+    pub fn at(&self) -> (f64, f64) {
+        (self.x_mm, self.y_mm)
+    }
+}
+
+/// A piece milled out of the board: a rectangle with round corners, turned about its middle.
+/// With corners of half its width it is a slot or a circle.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Cutout {
+    pub x_mm: f64,
+    pub y_mm: f64,
+    pub w_mm: f64,
+    pub h_mm: f64,
+    pub corner_mm: f64,
+    pub rot_deg: f64,
+}
+
+impl Cutout {
+    /// The cutter has a diameter, and so has every inner corner and every slot: the factory
+    /// takes slots without copper from this width on, <https://jlcpcb.com/capabilities/pcb-capabilities>.
+    pub const CUTTER_MM: f64 = 1.0;
+
+    pub fn is_round(&self) -> bool {
+        self.w_mm == self.h_mm && self.corner_mm >= self.w_mm / 2.0
+    }
 }
 
 /// What takes heat out of one side of the board through a pad: fins, a housing, the structure
@@ -934,6 +1058,32 @@ pub struct EnclosureSpec {
     /// One of [`PLASTICS`](crate::PLASTICS).
     pub material: String,
     pub color: String,
+    /// To screw it onto something.
+    #[serde(default)]
+    pub ears: Option<Ears>,
+}
+
+/// Ears on the floor of an enclosure with a hole each, two on a side that is long enough and else one.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Ears {
+    pub hole_mm: f64,
+    pub sides: Vec<Side>,
+}
+
+impl Ears {
+    /// From the wall to the middle of the hole. The head of a screw is less than twice as wide as its
+    /// hole.
+    pub fn middle_mm(&self) -> f64 {
+        self.hole_mm + 0.5
+    }
+    /// The end is round.
+    pub fn radius_mm(&self) -> f64 {
+        self.hole_mm / 2.0 + 3.0
+    }
+    /// How far they stand out of the wall.
+    pub fn reach_mm(&self) -> f64 {
+        self.middle_mm() + self.radius_mm()
+    }
 }
 
 impl Default for EnclosureSpec {
@@ -946,6 +1096,7 @@ impl Default for EnclosureSpec {
             corner_mm: 3.0,
             material: "PLA".into(),
             color: "#2b2f36".into(),
+            ears: None,
         }
     }
 }
@@ -1045,6 +1196,10 @@ pub fn other_pin(pin: usize) -> usize {
 impl Net {
     pub fn is_supply(&self) -> bool {
         self.kind != NetKind::Signal
+    }
+    /// The highest voltage against ground that the source tells of.
+    pub fn reaches_volts(&self) -> Option<f64> {
+        self.class.peak_volts.or(self.volts)
     }
 }
 

@@ -44,6 +44,7 @@ impl Case<'_> {
             }
         }
         self.check_neighbours(&ways);
+        self.ways.clone_from(&ways);
         let through = |w: &Way| Notch { side: w.side, along: w.along, out: (w.mouth.min(0.0), f64::INFINITY), z: w.z };
         let mut notches: Vec<Notch> = ways.iter().map(through).collect();
         notches.extend(self.pockets());
@@ -71,7 +72,7 @@ impl Case<'_> {
         }
     }
 
-    fn length_of(&self, side: Side) -> f64 {
+    pub(super) fn length_of(&self, side: Side) -> f64 {
         match side {
             Side::Left | Side::Right => self.d.board.height_mm,
             Side::Top | Side::Bottom => self.d.board.width_mm,

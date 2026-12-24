@@ -1,0 +1,21 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# Mpu6050: PS-MPU-6000A-00, Revision 3.4, 08/19/2013 (InvenSense)
+# Mpu6050: VLOGIC and the input pins high VDD + 0.5 V; CPOUT 30 V for VDD 2.5 V to 3.6 V.
+# Mpu6050: operating VLOGIC up to VDD.
+# Mpu6050: -40 to 85 C is the "specified temperature range"; the absolute maximum operating temperature range is -40 to 105 C (page 20).
+part,what,pin,low,high,page
+Mpu6050,absolute,VDD,-0.5V,6V,20
+Mpu6050,absolute,VLOGIC,-0.5V,-,20
+Mpu6050,absolute,REGOUT,-0.5V,2V,20
+Mpu6050,absolute,CPOUT,-0.5V,30V,20
+Mpu6050,operating,VDD,2.375V,3.46V,14
+# Mpu6050: up to VDD
+Mpu6050,operating,VLOGIC,1.71V,-,14
+Mpu6050,ambient,,-40C,85C,14
+Mpu6050,esd-hbm,,,2kV,20
+# Read later, by another reader who did not see the package either.
+# Mpu6050: relative to VDD (not VLOGIC)
+# Mpu6050: AUX_CL is not named in the rating
+Mpu6050,over-supply,AD0 AUX_DA CLKIN FSYNC INT SCL SDA,,0.5V,20
+Mpu6050,over-supply,AUX_CL,,,-

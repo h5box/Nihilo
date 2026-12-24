@@ -1,0 +1,52 @@
+package "1.0.0"
+brief "Protector for one lithium cell: opens two transistors at 4.3 V, 2.5 V, 150 mV and a short circuit"
+use passive
+
+// PUOLOP DW01A Rev B, 2016-04-12, pages 1 to 7. Typical values. OD drives the transistor that lets the cell be
+// discharged, OC the one that lets it be charged; the current makes the voltage at VM across both.
+// After an overcurrent it waits until VM is back at GND, so until the load has gone. Not in the
+// document, and estimates here: the resistor that pulls VM there then, 100 kohm; that OC is as strong
+// downwards as OD; and that at 4.3 V only a short circuit counts, as the load then draws
+// through the body diode of the other transistor. Left out: the power-down below 2.5 V, whose current
+// is hardly less, and TD, which shortens the delays for a test.
+part Dw01a {
+    class other
+    brief "DW01A, 4.3 V, 2.5 V, SOT-23-6"
+    pin 1 OD output supply VCC over-supply 0.3V
+    pin 2 VM analog supply VCC over-supply 0.3V required
+    pin 3 OC output supply VCC over-supply 0.3V
+    pin 4 TD analog
+    pin 5 VCC power-in operating 1.8V..4.35V absolute -0.3V..10V
+    pin 6 GND ground
+    need decoupling VCC 100nF within 5mm
+    // What one piece differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: opens at 4.35 V, 2.6 V and 170 mV, the highest that the datasheet allows"
+    model {
+        switch od_up VCC OD ron 20kohm closed 1
+        switch od_down OD GND ron 20kohm
+        switch oc_up VCC OC ron 2kohm closed 1
+        switch oc_down OC VM ron 20kohm
+        switch back VM GND ron 100kohm
+        load self VCC GND amps 3uA volts_min 1V
+    }
+    behavior "dw01a.c" { symbol dw01a; supply VCC on 1V off 0.9V }
+    rating { ambient -40C..85C }
+    source {
+        maker "PUOLOP"; mpn "DW01A"; lcsc "C351410"
+        cpl 180deg
+        price 0.025USD from 20; price 0.0196USD from 200; price 0.0172USD from 600
+        price 0.0154USD from 3000; price 0.0147USD from 9000; price 0.0142USD from 21000
+        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C351410.pdf"
+    }
+    // Six leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-23-6" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0mm
+        pad 6 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

@@ -15,21 +15,12 @@ mod switching;
 use bench::*;
 use device::*;
 use nihilo_ir::ElementKind::*;
+use nihilo_ir::PinKind;
 use script::*;
 use std::f64::consts::PI;
 use switching::{Deck, Leg};
 
 const BOTH: [&str; 2] = ["fast", "exact"];
-
-/// What has a name and no equations is refused, with the name of the part.
-#[test]
-fn what_is_not_known_yet_is_refused() {
-    let mut b = Bench::new();
-    b.supply("V24", 24.0).source("source", "V24", 24.0, 0.1);
-    b.element("amp", Opamp, &["A", "GND", "OUT", "V24", "GND"], &[("gbw", 1e6)]);
-    let said = nihilo_native::circuit::source(&b.design).unwrap_err();
-    assert_eq!(said.0.iter().map(|d| (d.code.as_str(), d.subject[0].as_str())).collect::<Vec<_>>(), [("S014", "amp")]);
-}
 
 #[track_caller]
 fn close(what: &str, got: f64, want: f64, share: f64) {
@@ -94,6 +85,45 @@ fn a_converter_against_switches() {
                 close(&format!("{name} {way} amperes"), got[0], want[0].abs(), 0.02);
                 close(&format!("{name} {way} heat"), got[1], want[1], 0.05);
             }
+        }
+    }
+}
+
+/// A chip that holds its high side closed loses its supply: the switches open with it, and nothing goes through any
+/// more. Closed for good there is no edge to come at which that could be noticed.
+#[test]
+fn a_bridge_opens_with_the_supply_of_its_chip() {
+    let mut b = Bench::new();
+    b.supply("V5", 5.0).supply("LOGIC", 3.3).source("source", "V5", 5.0, 0.01);
+    b.source("logic", "LOGIC", 3.3, 0.1);
+    let pins = [
+        (pin("VDD", PinKind::PowerIn), Some("LOGIC")),
+        (pin("VIN", PinKind::PowerIn), Some("V5")),
+        (pin("SW", PinKind::Passive), Some("SW")),
+        (pin("VSS", PinKind::Ground), Some("GND")),
+    ];
+    let chip = b.chip("u", Some("VDD"), 2.5, 2.4, &pins);
+    let params = [("duty", 0.0), ("hertz", 500e3), ("ron_high", 0.05), ("ron_low", 0.05), ("on", 0.0)];
+    b.inside(chip, "stage", Bridge, &["VIN", "SW", "VSS"], &params);
+    b.element("coil", Inductor, &["SW", "OUT"], &[("henries", 4.7e-6), ("dcr", 0.015)]);
+    b.capacitor("cout", "OUT", "GND", 10e-6);
+    b.resistor("load", "OUT", "GND", 10.0);
+    let d = Device::of(&b);
+    for duty in [1.0, 0.5] {
+        let mut s = Script::default();
+        for (name, value) in [("duty", duty), ("on", 1.0)] {
+            let param = d.param(&format!("u.stage.{name}"));
+            s.at(0.1e-3, Change::Param { param, value, until: 0.0, tuned: true });
+        }
+        s.at(1e-3, Change::Param { param: d.param("logic.e.volts"), value: 0.0, until: 0.0, tuned: false });
+        let out = d.net("OUT");
+        let text = s.text() + &format!("{0} volts {out}\n{1} volts {out}\n{1} end\n", ps(0.9e-3), ps(3e-3));
+        for way in BOTH {
+            let run = d.run(&text, &[way]);
+            assert_eq!(run.error(), None);
+            let volts: Vec<f64> = run.volts().iter().map(|v| v.1[0]).collect();
+            close(&format!("{way} {duty} on"), volts[0], 5.0 * duty, 0.03);
+            assert!(volts[1].abs() < 0.01, "{way} {duty} off: {} V", volts[1]);
         }
     }
 }
@@ -313,5 +343,245 @@ fn a_motor_between_two_bridges() {
         // Whoever asks in between, stops at any moment or copies the state changes nothing.
         let other = d.run(&text, &[way, "slice=5", "move=7", "ask=3"]);
         assert_eq!(other.lines, r.lines, "{way}");
+    }
+}
+
+/// Resistances of large transistors and of contacts are below a milliohm: 50 A through 0.4 mΩ.
+#[test]
+fn less_than_a_milliohm() {
+    let mut b = Bench::new();
+    b.supply("V5", 5.0).source("source", "V5", 5.0, 0.4e-3);
+    b.element("link", Switch, &["V5", "X"], &[("closed", 1.0), ("ron", 0.4e-3), ("roff", 1e9)]);
+    b.resistor("load", "X", "GND", 0.0992);
+    let d = Device::of(&b);
+    for way in BOTH {
+        let r = d.run(&asking(&Script::default(), 1e-3, 2e-3, &[]), &[way]);
+        assert_eq!(r.error(), None);
+        close(way, r.part(d.part("link")).peak_volts, 0.02, 1e-3);
+    }
+}
+
+/// Volts of a net at some moments, for both fidelities.
+fn volts_at(d: &Device, script: &Script, net: &str, times: &[f64], way: &str) -> Vec<f64> {
+    let mut text = script.text();
+    for t in times {
+        text += &format!("{} volts {}\n", ps(*t), d.net(net));
+    }
+    text += &format!("{} end\n", ps(times[times.len() - 1]) + 1);
+    let r = d.run(&text, &[way]);
+    assert_eq!(r.error(), None);
+    let other = d.run(&text, &[way, "slice=5", "move=7", "ask=3"]);
+    assert_eq!(other.lines, r.lines, "{way}");
+    r.volts().iter().map(|(_, v)| v[0]).collect()
+}
+
+const CELL: [(&str, f64); 12] = [
+    ("v0", 3.0),
+    ("v20", 3.5),
+    ("v40", 3.7),
+    ("v60", 3.8),
+    ("v80", 3.95),
+    ("v100", 4.2),
+    ("ohms", 0.05),
+    ("r1", 0.03),
+    ("c1", 200.0),
+    ("coulombs", 3600.0),
+    ("charge", 0.5),
+    ("charging", 1.0),
+];
+
+/// Its voltage follows the charge that is left, falls by I R at once and by I r1 within
+/// r1 c1, comes back when the load goes, and rises when it is charged, if it may be.
+#[test]
+fn a_battery() {
+    let mut b = Bench::new();
+    b.net("BAT");
+    b.element("cell", Battery, &["BAT", "GND"], &CELL);
+    b.resistor("far", "BAT", "FAR", 1000.0);
+    b.outside("load", Supply, &["FAR", "GND"], &[("volts", 3.75), ("ohms", 1e-3)]);
+    let d = Device::of(&b);
+    let (load, charging) = (d.param("load.e.volts"), d.param("cell.e.charging"));
+    let mut script = Script::default();
+    let amps = |t: f64, amps: f64, script: &mut Script| {
+        script.at(t, Change::Param { param: load, value: 3.75 - 1000.0 * amps, until: 0.0, tuned: false });
+    };
+    amps(1.0, 2.0, &mut script);
+    amps(301.0, 0.0, &mut script);
+    amps(400.0, -1.0, &mut script);
+    amps(450.0, 0.0, &mut script);
+    script.at(450.0, Change::Param { param: charging, value: 0.0, until: 0.0, tuned: false });
+    script.at(451.0, Change::Inject(d.net("BAT"), Injected::Source { volts: 4.0, ohms: 1.0 }));
+    let asks = format!("{}301000000000000 charge {charging}\n301000000000001 end\n", script.text());
+    let times = [0.9, 1.0001, 7.0, 300.9, 399.9, 449.9, 460.0];
+    for way in BOTH {
+        let got = volts_at(&d, &script, "BAT", &times, way);
+        let left = d.run(&asks, &[way]).answers("charge", charging)[0].1[0];
+        assert!((left - 1.0 / 3.0).abs() < 1e-3, "{way}: {left} is left");
+        // 600 C of 3600 are a sixth: from 50 % to 33.3 %.
+        let (half, third) = (3.75, 3.5 + 0.2 * (1.0 / 3.0 - 0.2) / 0.2);
+        let slope = |t: f64| 2.0 * (t - 1.0) / 3600.0 * 0.5;
+        let want = [
+            half,
+            half - 0.1,
+            half - slope(7.0) - 0.1 - 0.06 * (1.0 - (-1f64).exp()),
+            third - 0.16 + 0.1 * 2.0 / 3600.0,
+            third,
+            third + 50.0 / 3600.0 + 0.08,
+            4.0,
+        ];
+        for ((t, got), want) in times.iter().zip(got).zip(want) {
+            assert!((got - want).abs() < 0.006, "{way}: {got} V instead of {want} V at {t} s");
+        }
+    }
+}
+
+/// An amplifier in the referee: an integrator whose current is limited and that is held between
+/// the rails, and a resistor behind it.
+fn amplifier_in(deck: &mut Deck, nets: [&str; 5], [gain, gbw, slew, ohms, low, high]: [f64; 6]) {
+    let [plus, minus, out, vcc, _] = nets;
+    let (fast, leak) = (2.0 * PI * gbw, 2.0 * PI * gbw / gain);
+    deck.line("Cx x 0 1 IC=0").line(&format!(
+        "Bx 0 x I=max(min({fast:e}*(v({plus})-v({minus}))+{leak:e}*(v({vcc})/2-v(x)),{slew:e}),-{slew:e})\
+         +1e9*max({low:e}-v(x),0)-1e9*max(v(x)-v({vcc})+{high:e},0)"
+    ));
+    deck.line(&format!("Bo xo 0 V=v(x)\nRo xo {out} {ohms:e}"));
+}
+
+/// Ten times, upside down, around 2.5 V: a small step with the bandwidth that feedback leaves, a
+/// large one with the slew rate, one that ends at the rail, and the way back.
+#[test]
+fn an_amplifier_against_the_referee() {
+    let values = [2e5, 1e6, 0.5e6, 100.0, 0.02, 0.05];
+    let steps = [(20e-6, 2.52), (80e-6, 2.3), (160e-6, 2.0), (260e-6, 2.6)];
+    let mut b = Bench::new();
+    b.supply("V5", 5.0).source("source", "V5", 5.0, 0.01);
+    b.supply("VREF", 2.5).source("half", "VREF", 2.5, 0.01);
+    b.outside("signal", Supply, &["IN", "GND"], &[("volts", 2.5), ("ohms", 1.0)]);
+    let names = ["gain", "gbw", "slew", "ohms", "low", "high"];
+    let params: Vec<(&str, f64)> = names.into_iter().zip(values).collect();
+    b.element("amp", Opamp, &["VREF", "M", "OUT", "V5", "GND"], &params);
+    b.resistor("rin", "IN", "M", 1e3);
+    b.resistor("rf", "M", "OUT", 10e3);
+    b.resistor("rl", "OUT", "GND", 2e3);
+    let d = Device::of(&b);
+    let mut script = Script::default();
+    let mut deck = Deck::new();
+    deck.line("Vcc vcc 0 5\nVref ref 0 2.5\nRin in m 1k\nRf m out 10k\nRl out 0 2k\nCm m 0 1f");
+    let mut wave = "0 2.5".to_string();
+    for (t, volts) in steps {
+        script.at(t, Change::Param { param: d.param("signal.e.volts"), value: volts, until: 0.0, tuned: false });
+        let before = wave.rsplit(' ').next().unwrap().to_string();
+        wave += &format!(" {:e} {before} {t:e} {volts}", t - 1e-9);
+    }
+    deck.line(&format!("Vin in 0 PWL({wave})"));
+    amplifier_in(&mut deck, ["ref", "m", "out", "vcc", "0"], values);
+    let times = [19e-6, 21e-6, 22e-6, 25e-6, 79e-6, 81e-6, 83e-6, 90e-6, 159e-6, 162e-6, 170e-6, 259e-6, 262e-6, 266e-6, 330e-6];
+    for t in times {
+        deck.mean("v(out)", t - 20e-9, t + 20e-9);
+    }
+    let Some(want) = deck.run("amplifier", 10e-9, 340e-6) else { return };
+    for way in BOTH {
+        let got = volts_at(&d, &script, "OUT", &times, way);
+        for ((t, got), want) in times.iter().zip(&got).zip(&want) {
+            assert!((got - want).abs() < 0.02, "{way}: {got} V instead of {want} V at {t} s\n{got:?}\n{want:?}");
+        }
+    }
+}
+
+/// 20 A in either direction through 1 mOhm at the high side, fifty times, around half the supply.
+#[test]
+fn an_amplifier_for_a_shunt() {
+    let mut b = Bench::new();
+    b.supply("V24", 24.0).source("source", "V24", 24.0, 1e-3);
+    b.supply("V3V3", 3.3).source("logic", "V3V3", 3.3, 1e-3);
+    b.supply("VREF", 1.65).source("half", "VREF", 1.65, 1e-3);
+    b.resistor("shunt", "V24", "MOTOR", 1e-3);
+    b.outside("load", Supply, &["MOTOR", "GND"], &[("volts", 24.0 - 20.0 * 100.002), ("ohms", 100.0)]);
+    b.element("sense", Sense, &["V24", "MOTOR", "OUT", "VREF", "V3V3", "GND"], &[("gain", 50.0), ("gbw", 20e6), ("iq", 1e-3)]);
+    b.resistor("rl", "OUT", "GND", 10e3);
+    let d = Device::of(&b);
+    let mut script = Script::default();
+    script.at(1e-3, Change::Param { param: d.param("load.e.volts"), value: 24.0 + 20.0 * 100.002, until: 0.0, tuned: false });
+    for way in BOTH {
+        let got = volts_at(&d, &script, "OUT", &[0.9e-3, 1.9e-3], way);
+        for (got, want) in got.iter().zip([1.65 + 1.0, 1.65 - 1.0]) {
+            // 10 Ohm of its output before 10 kOhm.
+            assert!((got - want).abs() < 0.004, "{way}: {got} V instead of {want} V");
+        }
+    }
+}
+
+/// Both kinds as switches with resistors before their bases, and a follower that amplifies:
+/// volts while they conduct, block and change over.
+#[test]
+fn bipolar_transistors_against_the_referee() {
+    let values = [("is", 7e-15), ("bf", 200.0), ("br", 4.0), ("vaf", 60.0), ("rb", 20.0), ("cbe", 8e-12), ("cbc", 3e-12)];
+    let mut b = Bench::new();
+    b.supply("V5", 5.0).source("source", "V5", 5.0, 0.01);
+    b.outside("signal", Supply, &["IN", "GND"], &[("volts", 0.0), ("ohms", 50.0)]);
+    b.resistor("rb", "IN", "B", 4.7e3);
+    b.element("low", Npn, &["C", "B", "GND"], &values);
+    b.resistor("rc", "V5", "C", 1e3);
+    b.resistor("rp", "C", "BP", 10e3);
+    b.element("high", Pnp, &["CP", "BP", "V5"], &values);
+    b.resistor("rl", "CP", "GND", 470.0);
+    b.element("follower", Npn, &["V5", "IN", "E"], &values);
+    b.resistor("re", "E", "GND", 1e3);
+    let mut deck = Deck::new();
+    let model = "is=7e-15 bf=200 br=4 vaf=60 rb=20 cje=8p mje=0 cjc=3p mjc=0";
+    deck.line(&format!(".model n npn({model})\n.model p pnp({model})\nVcc s 0 5\nRs s vcc 0.01\nRin i in 50\nRb in b 4.7k"));
+    deck.line("Qn c b 0 n\nRc vcc c 1k\nRp c bp 10k\nQp cp bp vcc p\nRl cp 0 470\nQf vcc in e n\nRe e 0 1k");
+    let d = Device::of(&b);
+    let mut script = Script::default();
+    let mut wave = "0 0".to_string();
+    let mut before = 0.0;
+    for (t, volts) in [(5e-6, 3.3), (15e-6, 0.72), (25e-6, 0.0), (35e-6, 5.0), (45e-6, -1.0)] {
+        script.at(t, Change::Param { param: d.param("signal.e.volts"), value: volts, until: 0.0, tuned: false });
+        wave += &format!(" {:e} {before} {t:e} {volts}", t - 1e-9);
+        before = volts;
+    }
+    deck.line(&format!("Vin i 0 PWL({wave})"));
+    let times = [4e-6, 5.1e-6, 14e-6, 15.5e-6, 24e-6, 25.4e-6, 34e-6, 44e-6, 45.5e-6, 54e-6];
+    let nets = [("C", "c"), ("CP", "cp"), ("E", "e"), ("B", "b")];
+    for (_, node) in nets {
+        for t in times {
+            deck.mean(&format!("v({node})"), t - 5e-9, t + 5e-9);
+        }
+    }
+    let Some(want) = deck.run("bipolar", 5e-9, 55e-6) else { return };
+    for way in BOTH {
+        for ((net, _), want) in nets.iter().zip(want.chunks(times.len())) {
+            let got = volts_at(&d, &script, net, &times, way);
+            for ((t, got), want) in times.iter().zip(&got).zip(want) {
+                assert!((got - want).abs() < 0.03, "{way}: {got} V instead of {want} V at {net}, {t} s");
+            }
+        }
+    }
+}
+
+/// A device that sleeps empties its battery all the same: 5 mA for 10000 s, behind a capacitor,
+/// too, which makes the net a supply. Nobody waits long for that.
+#[test]
+fn a_battery_while_nothing_happens() {
+    for farads in [None, Some(10e-6)] {
+        let mut b = Bench::new();
+        b.supply("BAT", 3.7);
+        b.element("cell", Battery, &["BAT", "GND"], &CELL);
+        b.outside("load", Load, &["BAT", "GND"], &[("amps", 5e-3)]);
+        if let Some(farads) = farads {
+            b.capacitor("c", "BAT", "GND", farads);
+        }
+        let d = Device::of(&b);
+        let (cell, net) = (d.param("cell.e.ohms"), d.net("BAT"));
+        for way in BOTH {
+            let end = ps(10000.0);
+            let r = d.run(&format!("{end} charge {cell}\n{end} volts {net}\n{} end\n", end + 1), &[way, "time"]);
+            assert_eq!(r.error(), None);
+            let left = r.answers("charge", cell)[0].1[0];
+            assert!((left - (0.5 - 50.0 / 3600.0)).abs() < 1e-5, "{way}: {left} is left, {farads:?}");
+            let want = 3.75 - 0.5 * 50.0 / 3600.0 - 5e-3 * 0.08;
+            assert!((r.volts()[0].1[0] - want).abs() < 2e-4, "{way}: {:?} instead of {want}", r.volts());
+            assert!(r.time().solves < 2e5, "{way}: {:?}, {farads:?}", r.time());
+        }
     }
 }

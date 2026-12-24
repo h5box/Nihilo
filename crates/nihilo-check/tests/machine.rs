@@ -1,6 +1,7 @@
 //! What is wrong with a machine, on two boards of made-up parts and a cable between them.
 
-use nihilo_check::check_machine;
+use nihilo_check::{check_machine, numbers};
+use nihilo_ir::machine::Machine;
 use nihilo_ir::{Diag, Severity};
 use nihilo_lang::{Found, compile_machine};
 use std::path::PathBuf;
@@ -41,6 +42,10 @@ fn found(name: &str, hub: &str, leaf: &str, machine: &str) -> Vec<Diag> {
 }
 
 fn found_in(name: &str, parts: &str, devices: &[(&str, &str)], machine: &str) -> Vec<Diag> {
+    of_machine(name, parts, devices, machine, |m| check_machine(m).0)
+}
+
+fn of_machine<R>(name: &str, parts: &str, devices: &[(&str, &str)], machine: &str, ask: impl Fn(&Machine) -> R) -> R {
     let dir = Dir(std::env::temp_dir().join(format!("nihilo-check-machine-{name}-{}", std::process::id())));
     let write = |path: &str, text: &str| {
         let path = dir.0.join(path);
@@ -58,7 +63,7 @@ fn found_in(name: &str, parts: &str, devices: &[(&str, &str)], machine: &str) ->
     let c = compile_machine(&p);
     let of_devices: Vec<&Diag> = c.devices.iter().flat_map(|u| u.compiled.diags.0.iter().filter(|d| d.is_error())).collect();
     let m = c.machine.as_ref().unwrap_or_else(|| panic!("{:#?}\n{of_devices:#?}", c.diags.0));
-    check_machine(m).0
+    ask(m)
 }
 
 /// Codes and messages after one change of the machine.
@@ -168,6 +173,21 @@ fn a_drive_holds_what_hangs_on_it() {
     assert_eq!(level("torque 0.97Nm"), ["J014! turn has to hold 981mNm against gravity, and its torque ends at 970mNm"]);
     // An axis that stands upright holds nothing.
     assert_eq!(told(found("upright", HUB, LEAF, &GOOD.replace(arm, far).replace("torque 1Nm", "torque 1mNm"))), [""; 0]);
+}
+
+/// What turns about its own axis pulls at nothing, however that axis leans: no crumbs of sines and cosines.
+#[test]
+fn a_drive_that_holds_nothing() {
+    let mid = "link mid { mass 1kg; centre 0mm 0mm 50mm; inertia 1gcm2 1gcm2 1gcm2 }\n\
+        joint lean from base to mid { hinge y; range -100deg..100deg; drive y/t.S ratio 10; safe damp; speed 60rpm; torque 9Nm }\n";
+    let machine = GOOD
+        .replace("link arm { mass 1kg; inertia", "link arm { mass 1kg; centre 0mm 0mm 20mm; inertia")
+        .replace("joint turn from base", &format!("{mid}joint turn from mid"));
+    let holds = |m: &Machine| numbers(m).holds.iter().map(|h| (h.joint.clone(), h.torque)).collect::<Vec<_>>();
+    let holds = of_machine("nothing", PARTS, &[("hub", HUB), ("leaf", LEAF)], &machine, holds);
+    // 1 kg at 50 mm and 1 kg at 20 mm.
+    assert!(holds.iter().any(|(n, t)| n == "lean" && (t - 0.07 * 9.81).abs() < 1e-6), "{holds:?}");
+    assert!(holds.iter().any(|(n, t)| n == "turn" && *t == 0.0), "{holds:?}");
 }
 
 const MORE: &str = "part Fuse { class other; param ohms resistance 20mohm; pin 1 A passive; pin 2 B passive; through A B; rating { amps 2A }; model { resistor r A B ohms ohms }\n\

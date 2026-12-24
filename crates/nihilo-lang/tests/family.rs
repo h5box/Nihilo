@@ -92,6 +92,21 @@ fn a_family_is_asked_which() {
     assert!(said.iter().any(|m| m.starts_with("E032 no Fet in the catalog with mpn FET-90")), "{said:?}");
 }
 
+/// Who names the product has said everything: its numbers are those of its row, whatever the parameters begin with.
+#[test]
+fn an_order_number_answers_all_other_questions() {
+    let part = PART.replace("    catalog", "    param vds voltage at-least\n    param id current at-least 10A\n    catalog");
+    let one = |args: &str| {
+        built(&part, TABLE, &format!("a: Fet({args})"), &wired("a")).map(|d| (d.parts[0].source.mpn.clone(), d.parts[0].params["id"].value))
+    };
+    // It carries 5.8 A, less than what one gets who says nothing.
+    assert_eq!(one("mpn: \"FET-30\""), Ok(("FET-30".into(), 5.8)));
+    assert_eq!(one("25V"), Ok(("FET-60".into(), 20.0)));
+    assert!(one("").unwrap_err()[0].contains("needs `vds`"));
+    // But two answers that contradict each other are none.
+    assert!(one("40V, mpn: \"FET-30\"").unwrap_err()[0].starts_with("E032"));
+}
+
 #[test]
 fn a_wrong_cell_is_found_in_its_line() {
     let wrong = |from: &str, to: &str| {

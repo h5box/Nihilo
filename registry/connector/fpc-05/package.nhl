@@ -1,0 +1,147 @@
+package "1.0.0"
+brief "Sockets for flat cables with 22 and 24 contacts, 0.5 mm apart"
+
+part Fpc24 {
+    class connector
+    brief "Jushuo AFC01-S24FCA-00, 24 contacts, 0.5 mm, lying, contacts below, latch in front"
+    // The cable goes in with its contacts to the board. Which wire comes to pin 1 depends on the
+    // cable: with contacts on the same side at both ends 1 meets 1, else 1 meets 24.
+    pin 1 P1 passive max 500mA
+    pin 2 P2 passive max 500mA
+    pin 3 P3 passive max 500mA
+    pin 4 P4 passive max 500mA
+    pin 5 P5 passive max 500mA
+    pin 6 P6 passive max 500mA
+    pin 7 P7 passive max 500mA
+    pin 8 P8 passive max 500mA
+    pin 9 P9 passive max 500mA
+    pin 10 P10 passive max 500mA
+    pin 11 P11 passive max 500mA
+    pin 12 P12 passive max 500mA
+    pin 13 P13 passive max 500mA
+    pin 14 P14 passive max 500mA
+    pin 15 P15 passive max 500mA
+    pin 16 P16 passive max 500mA
+    pin 17 P17 passive max 500mA
+    pin 18 P18 passive max 500mA
+    pin 19 P19 passive max 500mA
+    pin 20 P20 passive max 500mA
+    pin 21 P21 passive max 500mA
+    pin 22 P22 passive max 500mA
+    pin 23 P23 passive max 500mA
+    pin 24 P24 passive max 500mA
+    // Solder tabs that hold the housing.
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    rating { amps 500mA; volts 50V; ambient -45C..85C }
+    source {
+        maker "Jushuo"; mpn "AFC01-S24FCA-00"; lcsc "C262669"
+        cpl 0deg
+        price 0.122USD from 5; price 0.099USD from 50; price 0.0875USD from 150
+        price 0.0789USD from 500; price 0.0627USD from 2000; price 0.0593USD from 4000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/97e3ba016a78286ffa6cfbc591e2beb6.pdf"
+    }
+    footprint "FPC-0.5-24-LOWER" {
+        pad 1 rect 0.3mm x 1.3mm at -5.75mm 3.025mm
+        pad 2 rect 0.3mm x 1.3mm at -5.25mm 3.025mm
+        pad 3 rect 0.3mm x 1.3mm at -4.75mm 3.025mm
+        pad 4 rect 0.3mm x 1.3mm at -4.25mm 3.025mm
+        pad 5 rect 0.3mm x 1.3mm at -3.75mm 3.025mm
+        pad 6 rect 0.3mm x 1.3mm at -3.25mm 3.025mm
+        pad 7 rect 0.3mm x 1.3mm at -2.75mm 3.025mm
+        pad 8 rect 0.3mm x 1.3mm at -2.25mm 3.025mm
+        pad 9 rect 0.3mm x 1.3mm at -1.75mm 3.025mm
+        pad 10 rect 0.3mm x 1.3mm at -1.25mm 3.025mm
+        pad 11 rect 0.3mm x 1.3mm at -0.75mm 3.025mm
+        pad 12 rect 0.3mm x 1.3mm at -0.25mm 3.025mm
+        pad 13 rect 0.3mm x 1.3mm at 0.25mm 3.025mm
+        pad 14 rect 0.3mm x 1.3mm at 0.75mm 3.025mm
+        pad 15 rect 0.3mm x 1.3mm at 1.25mm 3.025mm
+        pad 16 rect 0.3mm x 1.3mm at 1.75mm 3.025mm
+        pad 17 rect 0.3mm x 1.3mm at 2.25mm 3.025mm
+        pad 18 rect 0.3mm x 1.3mm at 2.75mm 3.025mm
+        pad 19 rect 0.3mm x 1.3mm at 3.25mm 3.025mm
+        pad 20 rect 0.3mm x 1.3mm at 3.75mm 3.025mm
+        pad 21 rect 0.3mm x 1.3mm at 4.25mm 3.025mm
+        pad 22 rect 0.3mm x 1.3mm at 4.75mm 3.025mm
+        pad 23 rect 0.3mm x 1.3mm at 5.25mm 3.025mm
+        pad 24 rect 0.3mm x 1.3mm at 5.75mm 3.025mm
+        pad M1 rect 2mm x 1.6mm at -7.45mm 0.345mm
+        pad M2 rect 2mm x 1.6mm at 7.45mm 0.345mm
+        pin1 -6.35mm 3.025mm
+        // Room for the latch while it stands open.
+        courtyard 16.9mm x 7.6mm at 0mm 0.1mm
+    }
+    body 16.4mm x 5.35mm x 2mm color "#e8e4d4"
+}
+
+part Fpc22 {
+    class connector
+    brief "Jushuo AFC01-S22FCA-00, 22 contacts, 0.5 mm, lying, contacts below, latch in front"
+    // The cable goes in with its contacts to the board. Which wire comes to pin 1 depends on the
+    // cable: with contacts on the same side at both ends 1 meets 1, else 1 meets 22.
+    pin 1 P1 passive max 500mA
+    pin 2 P2 passive max 500mA
+    pin 3 P3 passive max 500mA
+    pin 4 P4 passive max 500mA
+    pin 5 P5 passive max 500mA
+    pin 6 P6 passive max 500mA
+    pin 7 P7 passive max 500mA
+    pin 8 P8 passive max 500mA
+    pin 9 P9 passive max 500mA
+    pin 10 P10 passive max 500mA
+    pin 11 P11 passive max 500mA
+    pin 12 P12 passive max 500mA
+    pin 13 P13 passive max 500mA
+    pin 14 P14 passive max 500mA
+    pin 15 P15 passive max 500mA
+    pin 16 P16 passive max 500mA
+    pin 17 P17 passive max 500mA
+    pin 18 P18 passive max 500mA
+    pin 19 P19 passive max 500mA
+    pin 20 P20 passive max 500mA
+    pin 21 P21 passive max 500mA
+    pin 22 P22 passive max 500mA
+    // Solder tabs that hold the housing.
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    // From the specification of the series, 2024; the sheet of this one is a drawing without numbers.
+    rating { amps 500mA; volts 50V; ambient -45C..85C }
+    source {
+        maker "Jushuo"; mpn "AFC01-S22FCA-00"; lcsc "C262668"
+        cpl 0deg
+        price 0.1269USD from 5; price 0.1009USD from 50; price 0.0879USD from 150
+        price 0.0782USD from 500; price 0.0629USD from 2000; price 0.059USD from 4000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/599ced13aa56815b9cdbe2f9bfb59155.pdf"
+    }
+    footprint "FPC-0.5-22-LOWER" {
+        pad 1 rect 0.3mm x 1.3mm at -5.25mm 3.025mm
+        pad 2 rect 0.3mm x 1.3mm at -4.75mm 3.025mm
+        pad 3 rect 0.3mm x 1.3mm at -4.25mm 3.025mm
+        pad 4 rect 0.3mm x 1.3mm at -3.75mm 3.025mm
+        pad 5 rect 0.3mm x 1.3mm at -3.25mm 3.025mm
+        pad 6 rect 0.3mm x 1.3mm at -2.75mm 3.025mm
+        pad 7 rect 0.3mm x 1.3mm at -2.25mm 3.025mm
+        pad 8 rect 0.3mm x 1.3mm at -1.75mm 3.025mm
+        pad 9 rect 0.3mm x 1.3mm at -1.25mm 3.025mm
+        pad 10 rect 0.3mm x 1.3mm at -0.75mm 3.025mm
+        pad 11 rect 0.3mm x 1.3mm at -0.25mm 3.025mm
+        pad 12 rect 0.3mm x 1.3mm at 0.25mm 3.025mm
+        pad 13 rect 0.3mm x 1.3mm at 0.75mm 3.025mm
+        pad 14 rect 0.3mm x 1.3mm at 1.25mm 3.025mm
+        pad 15 rect 0.3mm x 1.3mm at 1.75mm 3.025mm
+        pad 16 rect 0.3mm x 1.3mm at 2.25mm 3.025mm
+        pad 17 rect 0.3mm x 1.3mm at 2.75mm 3.025mm
+        pad 18 rect 0.3mm x 1.3mm at 3.25mm 3.025mm
+        pad 19 rect 0.3mm x 1.3mm at 3.75mm 3.025mm
+        pad 20 rect 0.3mm x 1.3mm at 4.25mm 3.025mm
+        pad 21 rect 0.3mm x 1.3mm at 4.75mm 3.025mm
+        pad 22 rect 0.3mm x 1.3mm at 5.25mm 3.025mm
+        pad M1 rect 2mm x 1.6mm at -6.95mm 0.345mm
+        pad M2 rect 2mm x 1.6mm at 6.95mm 0.345mm
+        pin1 -5.85mm 3.025mm
+        // Room for the latch while it stands open.
+        courtyard 15.9mm x 7.6mm at 0mm 0.1mm
+    }
+    body 15.4mm x 5.35mm x 2mm color "#e8e4d4"
+}

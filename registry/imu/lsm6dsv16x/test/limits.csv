@@ -1,0 +1,18 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# Lsm6dsv16x: DS13510 Rev 4, May 2023 (ST)
+# Lsm6dsv16x: "supply voltage on any pin should never exceed 4.8 V"; the table has only Vdd, no row for Vdd_IO.
+# Lsm6dsv16x: control pins high Vdd_IO + 0.3 V.
+part,what,pin,low,high,page
+Lsm6dsv16x,absolute,Vdd,-0.3V,4.8V,19
+Lsm6dsv16x,operating,Vdd,1.71V,3.6V,14
+Lsm6dsv16x,operating,Vdd_IO,1.08V,3.6V,14
+Lsm6dsv16x,ambient,,-40C,85C,15
+Lsm6dsv16x,esd-hbm,,,2kV,19
+# Read later, by another reader who did not see the package either.
+# Lsm6dsv16x: no Vdd_IO row; note: "supply voltage on any pin should never exceed 4.8 V"
+# Lsm6dsv16x: 4 mA is the maximum driving capability of "the digital pin"; pins not named
+# Lsm6dsv16x: any control pin (including CS; SCL; SDA; SDO/SA0); relative to Vdd_IO; the other pins are not named
+Lsm6dsv16x,absolute,Vdd_IO,-,4.8V,19
+Lsm6dsv16x,max,CS INT1 INT2 OCS_Aux SCL SCx/AH2/Qvar2 SDA SDO/SA0 SDO_Aux SDx/AH1/Qvar1,,4mA,14
+Lsm6dsv16x,over-supply,CS INT1 INT2 OCS_Aux SCL SCx/AH2/Qvar2 SDA SDO/SA0 SDO_Aux SDx/AH1/Qvar1,,0.3V,19

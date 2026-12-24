@@ -1,0 +1,379 @@
+package "1.0.0"
+brief "What stands around a power stage on the bench"
+use passive
+use gate-driver/drv8301
+use transistor/mosfet
+use world/bench-supply
+
+part Commander {
+    class harness
+    brief "Three pairs of pulses at 20 kHz"
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 INHA output supply VCC drive 50ohm
+    pin 4 INLA output supply VCC drive 50ohm
+    pin 5 INHB output supply VCC drive 50ohm
+    pin 6 INLB output supply VCC drive 50ohm
+    pin 7 INHC output supply VCC drive 50ohm
+    pin 8 INLC output supply VCC drive 50ohm
+    pin 9 ENABLE output supply VCC drive 50ohm
+    stimulus enable 0 0..1 "gate driver on"
+    stimulus run 0 0..1 "pulses"
+    stimulus duty-a 50% 0%..100% "share of the period"
+    stimulus duty-b 50% 0%..100% "share of the period"
+    stimulus duty-c 50% 0%..100% "share of the period"
+    behavior "commander.c" { symbol commander_model; supply VCC on 2.5V off 2V }
+}
+
+part Coils {
+    class harness
+    brief "Three windings in star without a magnet"
+    pin 1 U passive
+    pin 2 V passive
+    pin 3 W passive
+    model {
+        resistor ru U a ohms 0.5ohm
+        inductor lu a star henries 200uH
+        resistor rv V b ohms 0.5ohm
+        inductor lv b star henries 200uH
+        resistor rw W c ohms 0.5ohm
+        inductor lw c star henries 200uH
+    }
+}
+
+part Shunt {
+    class resistor
+    brief "Shunt of 5 milliohm"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 5mohm }
+    source { mpn "any"; by-hand; price 0.1USD; as-of "2026-12-24" }
+    footprint "1206" {
+        pad 1 rect 1.13mm x 1.75mm at -1.46mm 0mm
+        pad 2 rect 1.13mm x 1.75mm at 1.46mm 0mm
+    }
+    body 3.1mm x 1.55mm x 0.55mm
+}
+
+part Fault {
+    class harness
+    brief "A wire of five metres that should not be there"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 0 0..1 "it touches"
+    model { inductor wire A m henries 5uH dcr 100mohm; switch s m B ron 5mohm closed closed }
+}
+
+part Scope {
+    class harness
+    brief "Counts pulses of 12 V and more, looks at four signals"
+    pin 1 X input vih 12V vil 8V
+    pin 2 Y passive
+    pin 3 Z passive
+    pin 4 W passive
+    pin 5 V passive
+}
+
+part Master {
+    class harness
+    brief "Sends one word of 16 bits over SPI whenever `word` changes and prints the answer"
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 SCLK output supply VCC drive 50ohm
+    pin 4 SDI output supply VCC drive 50ohm
+    pin 5 nSCS output supply VCC drive 50ohm
+    pin 6 SDO input vih 2V vil 1V
+    port bus SPI { sck SCLK; mosi SDI; miso SDO }
+    stimulus whole 0 0..1 "a message instead of edges"
+    stimulus word 0 0..65535 "to send; 32768 and 2048 for each address read"
+    behavior "master.c" { symbol master_model; supply VCC on 2.5V off 2V }
+}
+
+// Three half-bridges on a coil in star, driven by a model of a controller's timer.
+module Stage {
+    port vbus 24V
+    port v3v3 3.3V
+    port gnd ground
+    port fault
+    port warn
+    // The motor of the tests takes 2.4 A at the most.
+    net SH_A amps 3A
+    net SH_B amps 3A
+    net SH_C amps 3A
+    net SL_A amps 3A
+    net SL_B amps 3A
+    net SL_C amps 3A
+
+    u: Drv8301
+    SH_A -- u.SH_A
+    SH_B -- u.SH_B
+    SH_C -- u.SH_C
+    SL_A -- u.SL_A
+    SL_B -- u.SL_B
+    SL_C -- u.SL_C
+    u.PVDD1 -- vbus
+    u.PVDD2 -- vbus
+    u.EN_BUCK -- gnd
+    u.AGND -- gnd
+    u.GND -- gnd
+    u.REF -- v3v3
+    u.DTC -- rdtc: Res(1k) -- gnd
+    u.CP1 -- ccp: Cap(22nF, volts: 50V) { near u.CP1 within 5mm } -- u.CP2
+    u.GVDD -- cgvdd: Cap(2.2uF, volts: 25V) { near u.GVDD within 5mm } -- gnd
+    u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
+    u.AVDD -- cavdd: Cap(1uF, volts: 16V) { near u.AVDD within 4mm } -- gnd
+    v3v3 -- rfault: Res(10k) -- fault -- u.nFAULT
+    v3v3 -- rwarn: Res(10k) -- warn -- u.nOCTW
+    vbus -- cbus: Cap(10uF, volts: 50V) -- gnd
+    u.VDD_SPI -- v3v3
+    u.DC_CAL -- gnd
+
+    qah: Bsc014n06ns
+    qal: Bsc014n06ns
+    u.BST_A -- cba: Cap(100nF, volts: 25V) -- u.SH_A
+    qah.D -- vbus
+    qah.G -- u.GH_A
+    qah.S -- u.SH_A
+    qal.D -- u.SH_A
+    qal.G -- u.GL_A
+    qal.S -- u.SL_A
+    u.SL_A -- rsa: Shunt -- gnd
+
+    qbh: Bsc014n06ns
+    qbl: Bsc014n06ns
+    u.BST_B -- cbb: Cap(100nF, volts: 25V) -- u.SH_B
+    qbh.D -- vbus
+    qbh.G -- u.GH_B
+    qbh.S -- u.SH_B
+    qbl.D -- u.SH_B
+    qbl.G -- u.GL_B
+    qbl.S -- u.SL_B
+    u.SL_B -- rsb: Shunt -- gnd
+
+    qch: Bsc014n06ns
+    qcl: Bsc014n06ns
+    u.BST_C -- cbc: Cap(100nF, volts: 25V) -- u.SH_C
+    qch.D -- vbus
+    qch.G -- u.GH_C
+    qch.S -- u.SH_C
+    qcl.D -- u.SH_C
+    qcl.G -- u.GL_C
+    qcl.S -- u.SL_C
+    u.SL_C -- rsc: Shunt -- gnd
+    // The amplifiers look at A and B: with the ground at SPx the output falls when current comes down through the shunt.
+    u.SN1 -- u.SL_A
+    u.SP1 -- gnd
+    u.SN2 -- u.SL_B
+    u.SP2 -- gnd
+
+    harness {
+        bench: BenchSupply
+        bench.P -- vbus
+        bench.N -- gnd
+        cmd: Commander
+        cmd.VCC -- v3v3
+        cmd.GND -- gnd
+        motor: Coils
+        motor.U -- u.SH_A
+        motor.V -- u.SH_B
+        motor.W -- u.SH_C
+        scope: Scope
+        scope.X -- u.SH_A
+        scope.Y -- u.SO1
+        scope.Z -- u.SO2
+        scope.W -- u.GVDD
+        scope.V -- u.GH_A
+        source: Fault
+        source.A -- u.SH_A
+        source.B -- vbus
+        cmd.INHA -- u.INH_A
+        cmd.INLA -- u.INL_A
+        cmd.INHB -- u.INH_B
+        cmd.INLB -- u.INL_B
+        cmd.INHC -- u.INH_C
+        cmd.INLC -- u.INL_C
+        cmd.ENABLE -- u.EN_GATE
+        spi: Master
+        spi.VCC -- v3v3
+        spi.GND -- gnd
+        spi.SCLK -- u.SCLK
+        spi.SDI -- u.SDI
+        spi.nSCS -- u.nSCS
+        spi.SDO -- u.SDO
+    }
+}
+
+// The same without SPI: 40 times, a phase with too much current stops, at 0.07 V.
+module StageByPins {
+    port vbus 24V
+    port v3v3 3.3V
+    port gnd ground
+    port fault
+    port warn
+
+    u: Drv8302
+    u.PVDD1 -- vbus
+    u.PVDD2 -- vbus
+    u.EN_BUCK -- gnd
+    u.AGND -- gnd
+    u.GND -- gnd
+    u.REF -- v3v3
+    u.DTC -- rdtc: Res(1k) -- gnd
+    u.CP1 -- ccp: Cap(22nF, volts: 50V) { near u.CP1 within 5mm } -- u.CP2
+    u.GVDD -- cgvdd: Cap(2.2uF, volts: 25V) { near u.GVDD within 5mm } -- gnd
+    u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
+    u.AVDD -- cavdd: Cap(1uF, volts: 16V) { near u.AVDD within 4mm } -- gnd
+    v3v3 -- rfault: Res(10k) -- fault -- u.nFAULT
+    v3v3 -- rwarn: Res(10k) -- warn -- u.nOCTW
+    vbus -- cbus: Cap(10uF, volts: 50V) -- gnd
+    u.BIAS -- rbias: Res(1M) -- gnd
+    u.M_PWM -- gnd
+    u.M_OC -- v3v3
+    u.GAIN -- v3v3
+    u.DC_CAL -- gnd
+    u.DVDD -- roc1: Res(47k) -- u.OC_ADJ -- roc2: Res(1k) -- gnd
+
+    qah: Bsc014n06ns
+    qal: Bsc014n06ns
+    u.BST_A -- cba: Cap(100nF, volts: 25V) -- u.SH_A
+    qah.D -- vbus
+    qah.G -- u.GH_A
+    qah.S -- u.SH_A
+    qal.D -- u.SH_A
+    qal.G -- u.GL_A
+    qal.S -- u.SL_A
+    u.SL_A -- rsa: Shunt -- gnd
+
+    qbh: Bsc014n06ns
+    qbl: Bsc014n06ns
+    u.BST_B -- cbb: Cap(100nF, volts: 25V) -- u.SH_B
+    qbh.D -- vbus
+    qbh.G -- u.GH_B
+    qbh.S -- u.SH_B
+    qbl.D -- u.SH_B
+    qbl.G -- u.GL_B
+    qbl.S -- u.SL_B
+    u.SL_B -- rsb: Shunt -- gnd
+
+    qch: Bsc014n06ns
+    qcl: Bsc014n06ns
+    u.BST_C -- cbc: Cap(100nF, volts: 25V) -- u.SH_C
+    qch.D -- vbus
+    qch.G -- u.GH_C
+    qch.S -- u.SH_C
+    qcl.D -- u.SH_C
+    qcl.G -- u.GL_C
+    qcl.S -- u.SL_C
+    u.SL_C -- rsc: Shunt -- gnd
+    // The amplifiers look at A and B: with the ground at SPx the output falls when current comes down through the shunt.
+    u.SN1 -- u.SL_A
+    u.SP1 -- gnd
+    u.SN2 -- u.SL_B
+    u.SP2 -- gnd
+
+    harness {
+        bench: BenchSupply
+        bench.P -- vbus
+        bench.N -- gnd
+        cmd: Commander
+        cmd.VCC -- v3v3
+        cmd.GND -- gnd
+        motor: Coils
+        motor.U -- u.SH_A
+        motor.V -- u.SH_B
+        motor.W -- u.SH_C
+        scope: Scope
+        scope.X -- u.SH_A
+        scope.Y -- u.SO1
+        scope.Z -- u.SO2
+        scope.W -- u.GVDD
+        scope.V -- u.GH_A
+        source: Fault
+        source.A -- u.SH_A
+        source.B -- vbus
+        cmd.INHA -- u.INH_A
+        cmd.INLA -- u.INL_A
+        cmd.INHB -- u.INH_B
+        cmd.INLB -- u.INL_B
+        cmd.INHC -- u.INH_C
+        cmd.INLC -- u.INL_C
+        cmd.ENABLE -- u.EN_GATE
+    }
+}
+
+part HighSupply {
+    class harness
+    brief "Adjustable supply of up to 100 V"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 0V 0V..110V "voltage at the terminals"
+    model { supply s P N volts volts ohms 0.05ohm }
+}
+
+part BusCap {
+    class capacitor
+    brief "Film capacitor for a supply of up to 100 V"
+    param value capacitance
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { capacitor c A B farads value esr 5mohm }
+    source { mpn "any"; by-hand; price 0.1USD; as-of "2026-12-24" }
+    footprint "1206" {
+        pad 1 rect 1.13mm x 1.75mm at -1.46mm 0mm
+        pad 2 rect 1.13mm x 1.75mm at 1.46mm 0mm
+    }
+    body 3.1mm x 1.55mm x 0.55mm
+}
+
+// The chip by itself, asleep: no transistors that could fail first.
+module Alone {
+    port vbus
+    port v3v3 3.3V
+    port gnd ground
+    port buck
+
+    u: Drv8302
+    u.PVDD1 -- vbus
+    u.PVDD2 -- vbus
+    u.EN_BUCK -- buck
+    u.AGND -- gnd
+    u.GND -- gnd
+    u.BIAS -- rbias: Res(1M) -- gnd
+    u.REF -- v3v3
+    u.DTC -- rdtc: Res(1k) -- gnd
+    u.CP1 -- ccp: Cap(22nF, volts: 50V) { near u.CP1 within 5mm } -- u.CP2
+    u.GVDD -- cgvdd: Cap(2.2uF, volts: 25V) { near u.GVDD within 5mm } -- gnd
+    u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
+    u.AVDD -- cavdd: Cap(1uF, volts: 16V) { near u.AVDD within 4mm } -- gnd
+    vbus -- bus: BusCap(4.7uF) { near u.PVDD1 within 10mm } -- gnd
+    u.EN_GATE -- gnd
+    u.DC_CAL -- gnd
+    u.INH_A -- gnd
+    u.INL_A -- gnd
+    u.INH_B -- gnd
+    u.INL_B -- gnd
+    u.INH_C -- gnd
+    u.INL_C -- gnd
+    u.M_PWM -- gnd
+    u.M_OC -- gnd
+    u.GAIN -- gnd
+    u.DVDD -- u.OC_ADJ
+    u.BST_A -- cba: Cap(100nF, volts: 25V) -- u.SH_A -- gnd
+    u.BST_B -- cbb: Cap(100nF, volts: 25V) -- u.SH_B -- gnd
+    u.BST_C -- cbc: Cap(100nF, volts: 25V) -- u.SH_C -- gnd
+    u.SL_A -- gnd
+    u.SL_B -- gnd
+    u.SL_C -- gnd
+    u.SP1 -- gnd
+    u.SN1 -- gnd
+    u.SP2 -- gnd
+    u.SN2 -- gnd
+
+    harness {
+        bench: HighSupply
+        bench.P -- vbus
+        bench.N -- gnd
+    }
+}

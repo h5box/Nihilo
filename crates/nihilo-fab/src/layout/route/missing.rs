@@ -1,7 +1,7 @@
 //! Reads from the finished copper which pads are connected.
 
 use super::net::Sets;
-use super::scene::{Scene, Terminal};
+use super::scene::{Kind, Scene, Terminal};
 use crate::layout::pour::{Anchor, Fill, are_one};
 use nihilo_geom::{Shape, TOLERANCE_MM, point_segment, segments};
 use nihilo_ir::{Layout, NetId, Polygon, Track, Unrouted};
@@ -28,7 +28,7 @@ struct Copper<'a> {
 
 impl<'a> Copper<'a> {
     fn of(s: &'a Scene<'a>, l: &'a Layout, net: NetId) -> Self {
-        let pads: Vec<usize> = (0..s.pads.len()).filter(|i| s.pads[*i].net == Some(net)).collect();
+        let pads: Vec<usize> = (0..s.pads.len()).filter(|i| s.pads[*i].net == Some(net) && s.pads[*i].kind != Kind::Track).collect();
         let vias: Vec<usize> = (0..l.vias.len()).filter(|i| l.vias[*i].net == net).collect();
         let tracks: Vec<usize> = (0..l.tracks.len()).filter(|i| l.tracks[*i].net == net).collect();
         let sets = Sets::new(pads.len() + vias.len() + tracks.len());
@@ -40,7 +40,7 @@ impl<'a> Copper<'a> {
         for i in 0..self.tracks.len() {
             self.join_track(i);
         }
-        let net = Some(self.net);
+        let net = self.net;
         for piece in fills.iter().filter(|f| f.net == net).flat_map(|f| &f.pieces) {
             self.join_anchors(piece);
         }
@@ -52,7 +52,7 @@ impl<'a> Copper<'a> {
         for i in 0..self.pads.len() {
             for j in i + 1..self.pads.len() {
                 let (a, b) = (&self.s.pads[self.pads[i]], &self.s.pads[self.pads[j]]);
-                let same_side = (0..2).any(|side| a.on[side] && b.on[side]);
+                let same_side = (0..self.s.roles.len()).any(|layer| a.on.has(layer) && b.on.has(layer));
                 if same_side && self.overlap(&a.shape, &b.shape) {
                     self.sets.join(i, j);
                 }
@@ -72,7 +72,7 @@ impl<'a> Copper<'a> {
         let (first_via, first_track) = (self.pads.len(), self.pads.len() + self.vias.len());
         for j in 0..self.pads.len() {
             let p = &self.s.pads[self.pads[j]];
-            if p.is_on(self.s.board.face(t.layer)) && self.ends_in(t, p, rim) {
+            if p.on.has(t.layer.index()) && self.ends_in(t, p, rim) {
                 self.sets.join(first_track + i, j);
             }
         }
@@ -84,7 +84,11 @@ impl<'a> Copper<'a> {
         }
         for j in i + 1..self.tracks.len() {
             let o = &self.l.tracks[self.tracks[j]];
-            if o.layer == t.layer && segments(t.from, t.to, o.from, o.to) < TOUCH_MM {
+            // One that ends on a wide track, beside its middle, is joined to it as well.
+            let gap = segments(t.from, t.to, o.from, o.to);
+            let line = |t: &Track| Shape::stroke(t.from, t.to, t.width_mm);
+            let meet = || gap < (t.width_mm + o.width_mm) / 2.0 && self.overlap(&line(t), &line(o));
+            if o.layer == t.layer && (gap < TOUCH_MM || meet()) {
                 self.sets.join(first_track + i, first_track + j);
             }
         }
@@ -126,5 +130,46 @@ impl<'a> Copper<'a> {
             self.sets.join(i, j);
             out.push(Unrouted { net: self.net, from: pad(i).at, to: pad(j).at });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_ir::{Copper, Face, Placement};
+    use nihilo_lang::{Project, compile};
+
+    /// A thin track that ends on a wide one is joined to it, also beside the middle of that. One
+    /// that only touches its rim is not: the factory may leave a slit there.
+    #[test]
+    fn tracks_meet_with_their_copper() {
+        let mut project = Project::detached();
+        let source = "use passive\ndevice Two { net GND ground\n net A\n A -- a: Res(1k) -- GND\n A -- b: Res(1k) -- GND\n\
+                      board { size 30mm x 30mm; test-points none } }";
+        project.overlay.insert("hw/main.nhl".into(), source.into());
+        let d = compile(&project).design.unwrap();
+        let parts = ["a", "b"].map(|p| d.part_by_path(p).unwrap());
+        let mut placements = vec![
+            Placement { part: parts[0], x_mm: 8.0, y_mm: 10.0, rot_deg: 0.0, face: Face::Top },
+            Placement { part: parts[1], x_mm: 8.0, y_mm: 20.0, rot_deg: 0.0, face: Face::Top },
+        ];
+        placements.sort_by_key(|p| p.part);
+        let s = Scene::new(&d, &placements);
+        let net = d.nets.iter().position(|n| n.name == "A").unwrap();
+        let ends: Vec<_> = s.pads.iter().filter(|p| p.net == Some(net)).map(|p| p.at).collect();
+        let [(x, y), (_, high)] = ends[..] else { panic!("{ends:?}") };
+        let track = |width_mm, from, to| Track { net, layer: Copper(0), width_mm, from, to };
+        let thin = d.board.rules.track_mm;
+        let left = |beside: f64| {
+            let tracks = vec![
+                track(2.0 * thin, (x, y), (x, y + 5.0)),
+                track(thin, (x - beside, y + 4.0), (x - 2.0, y + 4.0)),
+                track(thin, (x - 2.0, y + 4.0), (x - 2.0, high)),
+                track(thin, (x - 2.0, high), (x, high)),
+            ];
+            let l = Layout { tracks, placements: placements.clone(), ..Layout::default() };
+            missing(&s, &l, &[]).into_iter().filter(|u| u.net == net).count()
+        };
+        assert_eq!([0.0, 0.4, 1.49, 2.0].map(|k| left(k * thin)), [0, 0, 1, 1]);
     }
 }

@@ -1,0 +1,51 @@
+// C004
+use passive
+use power/xl1509
+use bench
+use world/bench-supply
+use world/bench-load
+
+// Switched off with 24 V: ON_OFF bears no more than VIN has.
+device Wrong {
+    net MAIN 12V
+    net BUS 24V
+    net VOUT 5V
+    net SW
+    net GND ground
+
+    u: Xl150950
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.ON_OFF -- BUS
+    u.OUTPUT -- SW
+    u.FEEDBACK -- VOUT
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(100nF) -- GND
+
+    harness {
+        coil: BenchCoil(68uH, ohms: 40mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        d: BenchSchottky
+        d.K -- SW
+        d.A -- GND
+        can: BenchCan(180uF, 50mohm)
+        can.A -- VOUT
+        can.B -- GND
+        bulk: BenchFarads(470uF)
+        bulk.A -- MAIN
+        bulk.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        bus: BenchSupply
+        bus.P -- BUS
+        bus.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}

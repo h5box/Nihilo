@@ -35,6 +35,7 @@
 
 #define HAL_UART_BUFFER 128
 
+#define HAL_HAS_SUPPLY
 #define HAL_HAS_PULSES
 
 /* The port, 0 for A, 2 for C, 3 for D, times 16 plus the number of the pin. PD1 and PD7 are

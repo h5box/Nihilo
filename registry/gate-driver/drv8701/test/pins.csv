@@ -1,0 +1,27 @@
+part,pad,name,kind
+# DRV8701E: SLVSCX5B, revised July 2015, pages 3-4.
+Drv8701e,1,VM,power-in
+Drv8701e,2,VCP,power-out
+Drv8701e,3,CPH,passive
+Drv8701e,4,CPL,passive
+Drv8701e,5,GND,ground
+Drv8701e,6,VREF,analog
+Drv8701e,7,AVDD,power-out
+Drv8701e,8,DVDD,power-out
+Drv8701e,9,nFAULT,open-drain
+Drv8701e,10,SNSOUT,open-drain
+Drv8701e,11,SO,analog
+Drv8701e,12,IDRIVE,analog
+Drv8701e,13,nSLEEP,input
+Drv8701e,14,EN,input
+Drv8701e,15,PH,input
+Drv8701e,16,GND,ground
+Drv8701e,17,GH1,passive
+Drv8701e,18,SH1,analog
+Drv8701e,19,GL1,passive
+Drv8701e,20,SN,analog
+Drv8701e,21,SP,analog
+Drv8701e,22,GL2,passive
+Drv8701e,23,SH2,analog
+Drv8701e,24,GH2,passive
+Drv8701e,EP,GND,ground

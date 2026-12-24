@@ -1,5 +1,5 @@
 // Two chips on one bus with a computer: firmware moves the wires of the first, the second gets bytes. The
-// third has a bus of its own.
+// third has a bus of its own. Two of the older kind share another bus in the same way.
 use passive
 use mcu/ch32v003
 use comms/can
@@ -85,6 +85,60 @@ device CanControllerTest {
     tc.TXD -- c.TXCAN
     tc.RXD -- c.RXCAN
 
+    net EH
+    net EL
+    EH -- end4: Res(120) -- EL
+    EH -- end5: Res(120) -- EL
+    d: Mcp2515
+    d.VDD -- V3V3
+    d.VSS -- GND
+    d.RESET -- V3V3
+    d.OSC1 -- feedback3: Res(1M) -- d.OSC2
+    mcu.out(ecs) -- d.CS
+    mcu.out(esck) -- d.SCK
+    mcu.out(esi) -- d.SI
+    mcu.in(eso) -- d.SO
+    td: Tja1051t3
+    td.VCC -- V5
+    td.VIO -- V3V3
+    td.GND -- GND
+    td.S -- GND
+    td.CANH -- EH
+    td.CANL -- EL
+    td.TXD -- d.TXCAN
+    td.RXD -- d.RXCAN
+
+    // Its first buffer that gets full asks for the frame that waits in its first one to send.
+    f: Mcp2515(crystal: 8MHz)
+    f.VDD -- V3V3
+    f.VSS -- GND
+    f.RESET -- V3V3
+    f.OSC1 -- feedback4: Res(1M) -- f.OSC2
+    net FCS
+    net FSCK
+    net FSI
+    net FSO
+    net FINT
+    net FULL
+    net TICK
+    f.CS -- FCS
+    f.SCK -- FSCK
+    f.SI -- FSI
+    f.SO -- FSO
+    f.INT -- FINT -- fint: Res(100k) -- V3V3
+    f.RX0BF -- FULL -- f.TX0RTS
+    f.CLKOUT -- TICK -- ftick: Res(100k) -- GND
+    mcu.in(tick) -- TICK
+    tf: Tja1051t3
+    tf.VCC -- V5
+    tf.VIO -- V3V3
+    tf.GND -- GND
+    tf.S -- GND
+    tf.CANH -- EH
+    tf.CANL -- EL
+    tf.TXD -- f.TXCAN
+    tf.RXD -- f.RXCAN
+
     harness {
         s5: BenchSupply
         s5.P -- V5
@@ -108,6 +162,16 @@ device CanControllerTest {
         solo.MOSI -- CSDI
         solo.MISO -- CSDO
         solo.CS -- CCS
+        pc2: CanNode(500kHz)
+        pc2.GND -- GND
+        pc2.H -- EH
+        pc2.L -- EL
+        old: SpiNode(8MHz)
+        old.GND -- GND
+        old.SCK -- FSCK
+        old.MOSI -- FSI
+        old.MISO -- FSO
+        old.CS -- FCS
         term: Terminal(115200baud)
         term.GND -- GND
         term.uart -- mcu.uart(serial)
@@ -134,9 +198,9 @@ scenario echo for 140ms {
 }
 
 // Without a supply of its transceiver nobody hears the greeting, and the firmware sees that.
-scenario cut-off for 90ms {
+scenario cut-off for 120ms {
     at 0s { set s5.volts 0V; set s3.volts 3.3V }
-    expect term "alone" by 90ms
+    expect term "alone" by 120ms
 }
 
 scenario registers for 19ms {
@@ -360,4 +424,194 @@ scenario alone for 14ms {
     expect solo "00 00 FF 07 00 00 02 00 00 00 55 66 00 00" by 12.6ms
     at 12.6ms send solo "30 34 00 00 00 00\n"
     expect solo "00 00 00 00 00 00" by 12.7ms
+}
+
+// The same with the older chips, on their bus.
+scenario classic for 140ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V }
+    expect term "both on the bus" by 115ms
+    expect pc2 "100#" by 115ms
+    at 120ms send pc2 "123#DEADBEEF\n"
+    expect pc2 "124#DEADBEEF" by 123ms
+    at 124ms send pc2 "12345678#0102030405060708\n"
+    expect pc2 "12345679#0102030405060708" by 127ms
+    at 128ms send pc2 "200#R4\n"
+    expect pc2 "201#R4" by 131ms
+    at 132ms send pc2 "0ABCDEF0#R1\n"
+    expect pc2 "0ABCDEF1#R1" by 135ms
+    at 136ms send pc2 "001#11\n002#22\n"
+    expect pc2 "002#11" by 139ms
+    expect pc2 "003#22" by 139ms
+    expect pc2 never "error"
+    expect term never "lost"
+}
+
+scenario older-registers for 12ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V }
+    // Nothing is known before a reset, which leaves configuration.
+    at 3ms send old "C0\n"
+    at 3.05ms send old "03 0E 00 00\n"
+    expect old "00 00 80 87" from 3.05ms to 3.1ms
+    expect frequency TICK 0.99MHz..1.01MHz from 3.05ms to 3.1ms
+    // 500 kbit/s at 8 MHz. A mask counts for the interrupts, but not for a filter, where all bits are written.
+    at 3.1ms send old "02 28 02 90 00\n"
+    at 3.15ms send old "05 2B 23 FF\n"
+    at 3.2ms send old "03 28 00 00 00 00\n"
+    expect old "00 00 02 90 00 23" from 3.2ms to 3.25ms
+    at 3.25ms send old "05 01 F0 FF\n"
+    at 3.3ms send old "03 01 00\n"
+    expect old "00 00 EB" from 3.3ms to 3.35ms
+    // 123 and 12345678 for the first buffer; 200 with the bytes 11 22 for the second.
+    at 3.35ms send old "02 20 FF E0 00 00 FF E0 FF FF\n"
+    at 3.4ms send old "02 00 24 60 00 00 91 A8 56 78 40 00 11 22\n"
+    at 3.45ms send old "02 10 FF E8 00 00 FF E8 00 00 FF E8 00 00\n"
+    // The first may roll over into the second. A pin says that it is full, and asks for 551 to be sent.
+    at 3.5ms send old "02 60 04\n"
+    at 3.55ms send old "03 60 00\n"
+    expect old "00 00 06" from 3.55ms to 3.6ms
+    at 3.6ms send old "02 0C 05 01\n"
+    at 3.65ms send old "03 0C 00 00\n"
+    expect old "00 00 05 31" from 3.65ms to 3.7ms
+    at 3.7ms send old "40 AA 20 00 00 02 55 66\n"
+    expect volts FULL 3.0V..3.4V from 3.75ms to 3.76ms
+    expect volts FINT 3.0V..3.4V from 3.77ms to 3.78ms
+    at 3.79ms send old "02 0F 07\n"
+    at 3.84ms send old "03 0E 00\n"
+    expect old "00 00 00" from 3.84ms to 3.89ms
+    at 3.89ms send old "03 20 00\n"
+    expect old "00 00 00" from 3.89ms to 3.94ms
+    at 3.94ms send pc2 "123#\n"
+    expect volts FULL -0.1V..0.8V from 4.09ms to 4.1ms
+    expect volts FINT -0.1V..0.8V from 4.11ms to 4.12ms
+    expect pc2 "551#5566" by 4.33ms
+    at 4.33ms send old "A0 00 00\n"
+    expect old "00 09 09" from 4.33ms to 4.38ms
+    at 4.38ms send old "B0 00 00\n"
+    expect old "00 40 40" from 4.38ms to 4.43ms
+    at 4.43ms send old "03 0E 00\n"
+    expect old "00 00 0C" from 4.43ms to 4.48ms
+    // It rolls over, the next one finds no room, and two have other bytes or another identifier.
+    at 4.48ms send pc2 "12345678#R3\n"
+    at 4.73ms send old "B0 00\n"
+    expect old "00 C0" from 4.73ms to 4.78ms
+    at 4.78ms send old "03 70 00 00 00 00 00 00\n"
+    expect old "00 00 09 91 A8 56 78 43" from 4.78ms to 4.83ms
+    at 4.83ms send old "03 2C 00 00\n"
+    expect old "00 00 07 00" from 4.83ms to 4.88ms
+    at 4.88ms send pc2 "200#1122\n"
+    at 5.13ms send old "03 2C 00 00\n"
+    expect old "00 00 27 80" from 5.13ms to 5.18ms
+    at 5.18ms send old "03 0E 00\n"
+    expect old "00 00 02" from 5.18ms to 5.23ms
+    at 5.23ms send old "94 00 00 00 00 00\n"
+    expect old "00 91 A8 56 78 43" from 5.23ms to 5.28ms
+    at 5.28ms send old "B0 00\n"
+    expect old "00 40" from 5.28ms to 5.33ms
+    at 5.33ms send pc2 "200#1133\n"
+    at 5.58ms send pc2 "124#\n"
+    at 5.78ms send old "B0 00\n"
+    expect old "00 40" from 5.78ms to 5.83ms
+    at 5.83ms send old "90 00 00 00 00 00\n"
+    expect old "00 24 60 00 00 00" from 5.83ms to 5.88ms
+    expect volts FULL 3.0V..3.4V from 5.88ms to 5.89ms
+    at 5.9ms send old "B0 00\n"
+    expect old "00 00" from 5.9ms to 5.95ms
+    at 5.95ms send pc2 "200#1122\n"
+    at 6.2ms send old "B0 00\n"
+    expect old "00 82" from 6.2ms to 6.25ms
+    at 6.25ms send old "96 00 00\n"
+    expect old "00 11 22" from 6.25ms to 6.3ms
+    at 6.3ms send old "B0 00\n"
+    expect old "00 00" from 6.3ms to 6.35ms
+    at 6.35ms send old "05 2D C0 00\n"
+    expect volts FINT -0.1V..0.8V from 6.4ms to 6.41ms
+    at 6.42ms send old "05 2C FF 00\n"
+    expect volts FINT 3.0V..3.4V from 6.47ms to 6.48ms
+    at 6.49ms send old "03 2C 00 00\n"
+    expect old "00 00 00 00" from 6.49ms to 6.54ms
+    // Priority 3 goes first, then the higher number of the buffer, whatever the identifiers say.
+    at 6.54ms send old "40 60 00 00 00 01 33\n"
+    at 6.59ms send old "42 20 00 00 00 00\n"
+    at 6.64ms send old "44 40 00 00 00 00\n"
+    at 6.69ms send old "02 30 03\n"
+    at 6.74ms send old "87\n"
+    at 6.79ms send old "A0 00\n"
+    expect old "00 54" from 6.79ms to 6.84ms
+    expect pc2 "300#33\n200#\n100#" by 7.39ms
+    at 7.39ms send old "A0 00\n"
+    expect old "00 A8" from 7.39ms to 7.44ms
+    at 7.44ms send old "03 30 00\n"
+    expect old "00 00 03" from 7.44ms to 7.49ms
+    // Loopback: nobody else hears it.
+    at 7.49ms send old "05 0F E0 40\n"
+    at 7.54ms send old "03 0E 00\n"
+    expect old "00 00 40" from 7.54ms to 7.59ms
+    at 7.59ms send old "42 24 60 00 00 01 99\n"
+    at 7.64ms send old "82\n"
+    at 7.79ms send old "B0 00\n"
+    expect old "00 40" from 7.79ms to 7.84ms
+    at 7.84ms send old "92 00\n"
+    expect old "00 99" from 7.84ms to 7.89ms
+    // Asleep until somebody speaks. Then it only listens, to everything, and answers nobody.
+    at 7.89ms send old "05 2B 40 40\n"
+    at 7.94ms send old "05 2C FF 00\n"
+    at 7.99ms send old "05 0F E0 20\n"
+    at 8.04ms send old "03 0E 00\n"
+    expect old "00 00 20" from 8.04ms to 8.09ms
+    at 8.09ms send pc2 "7FF#\n"
+    at 8.29ms send old "03 2C 00\n"
+    expect old "00 00 40" from 8.29ms to 8.34ms
+    at 8.34ms send old "03 0E 00\n"
+    expect old "00 00 24" from 8.34ms to 8.39ms
+    at 10.49ms send old "03 0E 00\n"
+    expect old "00 00 64" from 10.49ms to 10.54ms
+    at 10.54ms send old "B0 00\n"
+    expect old "00 00" from 10.54ms to 10.59ms
+    at 10.59ms send pc2 "7FE#44\n"
+    at 10.79ms send old "B0 00\n"
+    expect old "00 40" from 10.79ms to 10.84ms
+    at 10.84ms send old "90 00 00 00 00 00 00\n"
+    expect old "00 FF C0 00 00 01 44" from 10.84ms to 10.89ms
+    expect pc2 "alone\nalone" by 10.89ms
+    expect pc2 never "123#99"
+    expect pc2 never "error"
+}
+
+scenario older-trouble for 9ms {
+    at 0s { set s5.volts 0V; set s3.volts 3.3V }
+    // Its transceiver has no supply, so it does not see itself. With one attempt it gives up after that.
+    at 3ms send old "C0\n"
+    at 3.05ms send old "02 28 02 90 00\n"
+    at 3.1ms send old "02 60 60\n"
+    at 3.15ms send old "02 70 60\n"
+    at 3.2ms send old "40 AA 20 00 00 00\n"
+    at 3.25ms send old "02 0F 0F\n"
+    at 3.3ms send old "81\n"
+    at 3.55ms send old "03 30 00\n"
+    expect old "00 00 50" from 3.55ms to 3.6ms
+    at 3.6ms send old "03 1C 00\n"
+    expect old "00 00 08" from 3.6ms to 3.65ms
+    at 3.65ms send old "03 2C 00 00\n"
+    expect old "00 00 80 00" from 3.65ms to 3.7ms
+    // Without that limit it goes on until it is off, warned at 96 and passive at 128.
+    at 3.7ms send old "02 2C 00\n"
+    at 3.75ms send old "02 0F 07\n"
+    at 3.8ms send old "81\n"
+    at 4.85ms send old "03 1C 00\n"
+    expect old "00 00 98" from 4.85ms to 4.9ms
+    at 4.9ms send old "03 2C 00 00\n"
+    expect old "00 00 A0 15" from 4.9ms to 4.95ms
+    at 7.95ms send old "03 2C 00 00\n"
+    expect old "00 00 A0 35" from 7.95ms to 8ms
+    // A frame that waits keeps it from the configuration, until that is taken back.
+    at 8ms send old "05 0F E0 80\n"
+    at 8.05ms send old "03 0E 00\n"
+    expect old "00 00 00" from 8.05ms to 8.1ms
+    at 8.1ms send old "05 0F 10 10\n"
+    at 8.15ms send old "03 0E 00\n"
+    expect old "00 00 80" from 8.15ms to 8.2ms
+    at 8.2ms send old "03 30 00\n"
+    expect old "00 00 50" from 8.2ms to 8.25ms
+    at 8.25ms send old "03 1C 00\n"
+    expect old "00 00 00" from 8.25ms to 8.3ms
 }

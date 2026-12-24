@@ -1,0 +1,15 @@
+# HanRun HR911105A, revision A/2, schematic page 1, numbers page 3
+pad,name,kind
+1,TDP,passive
+2,TDN,passive
+3,RDP,passive
+4,TCT,passive
+5,RCT,passive
+6,RDN,passive
+7,NC,no-connect
+8,CHASSIS,passive
+9,GREEN_A,passive
+10,GREEN_K,passive
+11,YELLOW_K,passive
+12,YELLOW_A,passive
+SH,SHELL,passive

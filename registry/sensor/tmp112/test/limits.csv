@@ -1,0 +1,28 @@
+# Texas Instruments TMP112, SBOS473L, March 2009, revised July 2024
+# Texas Instruments TMP102, SBOS397I, August 2007, revised June 2024
+# ALERT: up to VDD + 0.3 V, and never more than 4 V, which is the limit of VDD.
+part,what,pin,low,high,page
+Tmp112,absolute,VDD,,4V,5
+Tmp112,absolute,SCL,-0.5V,4V,5
+Tmp112,absolute,SDA,-0.5V,4V,5
+Tmp112,absolute,ADD0,-0.5V,4V,5
+Tmp112,over-supply,ALERT,,0.3V,5
+Tmp112,operating,VDD,1.4V,3.6V,5
+Tmp112,max,SDA,,3mA,6
+Tmp112,max,ALERT,,3mA,6
+Tmp112,theta-ja,,,240.2C/W,5
+Tmp112,junction,,,150C,5
+Tmp112,ambient,,-40C,125C,5
+Tmp112,esd-hbm,,,2kV,5
+Tmp102,absolute,VDD,,4V,4
+Tmp102,absolute,SCL,-0.5V,4V,4
+Tmp102,absolute,SDA,-0.5V,4V,4
+Tmp102,absolute,ADD0,-0.5V,4V,4
+Tmp102,over-supply,ALERT,,0.3V,4
+Tmp102,operating,VDD,1.4V,3.6V,4
+Tmp102,max,SDA,,3mA,5
+Tmp102,max,ALERT,,3mA,5
+Tmp102,theta-ja,,,240.2C/W,4
+Tmp102,junction,,,150C,4
+Tmp102,ambient,,-40C,125C,4
+Tmp102,esd-hbm,,,2kV,4

@@ -30,6 +30,30 @@ part Screw2 {
     opening plug 10mm x 6mm at 0mm -3.6mm 3.3mm
 }
 
+part Screw2Wide {
+    class connector
+    brief "Kefa KF128-5.08-2P, screw terminal, 2 wires of up to 2.5 mm2, 5.08 mm, 10 A"
+    // 10 A after UL, use groups B and D; IEC allows 24 A.
+    pin 1 P1 passive max 10A
+    pin 2 P2 passive max 10A
+    rating { amps 10A; volts 250V; ambient -40C..105C }
+    source {
+        maker "Cixi Kefa Electronics"; mpn "KF128-5.08-2P-AA"; lcsc "C474952"
+        cpl 0deg
+        price 0.1945USD from 5; price 0.1522USD from 50; price 0.1316USD from 150
+        price 0.1098USD from 600; price 0.1048USD from 2400; price 0.1018USD from 4800
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/29da5b9f86f95d4ff856cbb6af0595a9.pdf"
+    }
+    footprint "KF128-5.08-2P" {
+        pad 1 tht rect 2.6mm x 2.6mm at -2.54mm 0mm drill 1.4mm
+        pad 2 tht oval 2.6mm x 2.6mm at 2.54mm 0mm drill 1.4mm
+        edge bottom 5.3mm
+        pin1 -5.7mm 0mm
+    }
+    body 10.16mm x 10.7mm x 14.1mm at 0mm 0.05mm 0mm leads 4.3mm color "#2a7a3a"
+    opening plug 10mm x 6mm at 0mm -5.3mm 3.7mm
+}
+
 part Pluggable2 {
     class connector
     brief "Kefa KF2EDGV-3.81-2P, upright header for a plug with screws, 2 wires, 3.81 mm, 7 A"

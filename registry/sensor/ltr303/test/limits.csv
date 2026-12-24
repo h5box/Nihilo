@@ -1,0 +1,9 @@
+# Lite-On LTR-303ALS-01, DS86-2013-0004, Revision A, 07/09/2014
+part,what,pin,low,high,page
+Ltr303,absolute,VDD,,3.8V,6
+Ltr303,absolute,SCL,-0.5V,3.8V,6
+Ltr303,absolute,SDA,-0.5V,3.8V,6
+Ltr303,absolute,INT,-0.5V,3.8V,6
+Ltr303,operating,VDD,2.4V,3.6V,6
+Ltr303,ambient,,-30C,70C,6
+Ltr303,max,SDA INT,,20mA,6

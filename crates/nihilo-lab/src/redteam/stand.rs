@@ -43,6 +43,9 @@ pub struct Stand<'a> {
     /// The usual scenario without what it does to a part, for attacks on that part, and
     /// with what is left of its promises then.
     calm: Vec<(PartId, Proof)>,
+    /// The usual scenario with what is left of its promises when the supply is another one, if
+    /// that is less than all.
+    fed: Option<Proof>,
     acts: Vec<Act>,
     fast: States,
     exact: OnceLock<Result<States, Diag>>,
@@ -91,7 +94,7 @@ impl<'a> Stand<'a> {
     pub fn new(bench: Bench<'a>, feeds: Vec<Feed>, proof: Proof, others: Vec<Proof>, moments: &[Start]) -> Result<Stand<'a>, Diag> {
         let fast = States::new(&bench, &feeds, &proof, Fidelity::Fast, moments)?;
         let acts = acts(&bench.d);
-        Ok(Stand { bench, feeds, proof, others, calm: Vec::new(), acts, fast, exact: OnceLock::new(), moments: Vec::new() })
+        Ok(Stand { bench, feeds, proof, others, calm: Vec::new(), fed: None, acts, fast, exact: OnceLock::new(), moments: Vec::new() })
     }
 
     /// Moments that fine runs will be asked for.
@@ -117,16 +120,21 @@ impl<'a> Stand<'a> {
     /// Runs `f` on undisturbed devices from the moment `start` on.
     pub fn from<R>(&self, start: Start, fidelity: Fidelity, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
         let states = if fidelity == Fidelity::Fast { &self.fast } else { self.exact()? };
-        if let Some((_, s)) = states.moments.iter().find(|(m, _)| *m == start) {
-            return self.bench.on(s, f);
-        }
-        let (base, wait) = match start {
-            Start::Working(t) => (&states.working, t),
-            Start::Starting(t) => (&states.cold, t),
-        };
+        let (base, wait) = states.at(start);
         self.bench.on(base, |run| {
             run.wait(wait)?;
             f(run)
+        })
+    }
+
+    /// The same with devices that nobody will disturb, and from then on it is known how busy they are.
+    fn sound<R>(&self, start: Start, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
+        let (base, wait) = self.fast.at(start);
+        self.bench.undisturbed(base, |run| {
+            run.wait(wait)?;
+            let result = f(run)?;
+            self.bench.was_busy(run.s.pace()?);
+            Ok(result)
         })
     }
 
@@ -146,7 +154,7 @@ impl<'a> Stand<'a> {
                 p.leave(run, &[])?;
                 Ok((p.kept(d, &r), r.checks))
             };
-            self.from(*start, Fidelity::Fast, |run| row.iter().map(|p| one(run, p)).collect::<Result<Vec<_>, Diag>>())
+            self.sound(*start, |run| row.iter().map(|p| one(run, p)).collect::<Result<Vec<_>, Diag>>())
         };
         let mut seen = Vec::new();
         for ((start, row), runs) in rows.iter().zip(w.each(&rows, play, |_, _| None)?) {
@@ -176,7 +184,7 @@ impl<'a> Stand<'a> {
         let (mut calm, mut runs) = (Vec::new(), Vec::new());
         for part in parts {
             let quiet = self.proof.without(part);
-            let measures = d.def(part).class == PartClass::Sensor;
+            let measures = matches!(d.def(part).class, PartClass::Sensor | PartClass::Harness | PartClass::Switch);
             let turned = if measures { reach(&self.acts, part) } else { Vec::new() };
             let states = quiet.iter().map(|_| None).chain(turned.into_iter().map(Some));
             runs.extend(states.flat_map(|m| [Start::Starting(0.0), Start::Working(0.0)].map(|start| (calm.len(), start, m.clone()))));
@@ -201,6 +209,33 @@ impl<'a> Stand<'a> {
             held.iter_mut().zip(kept).for_each(|(held, k)| *held = (*held).min(k));
         }
         self.calm = calm;
+        Ok(())
+    }
+
+    /// Finds out which promises of the usual scenario are about the supply itself: they cannot
+    /// judge a device that gets another one.
+    pub fn learn_supply(&mut self, w: &mut Watch) -> Result<(), Diags> {
+        let d = &self.bench.d;
+        let ends = self.feeds.iter().map(|f| (f, f.range()));
+        let volts: Vec<(&Feed, f64)> = ends.flat_map(|(f, r)| [(f, f.volts), (f, r.max), (f, r.min)]).collect();
+        let runs: Vec<(Start, &Feed, f64)> =
+            [Start::Starting(0.0), Start::Working(0.0)].into_iter().flat_map(|s| volts.iter().map(move |(f, v)| (s, *f, *v))).collect();
+        let play = |(start, f, volts): &(Start, &Feed, f64)| {
+            let moves = [(0.0, f.volts(*volts, 0.0))];
+            self.from(*start, Fidelity::Fast, |run| {
+                run.play(run.s.now(), &moves, 0.0)?;
+                self.proof.run(d, run, &moves)
+            })
+        };
+        let seen = w.each(&runs, play, |_, _| None)?.into_iter().collect::<Result<Vec<_>, Diag>>()?;
+        let mut fed = self.proof.clone();
+        for (run, reports) in runs.chunks(3).zip(seen.chunks(3)) {
+            let ((start, f, _), [usual, high, low]) = (&run[0], reports) else { continue };
+            let held = if *start == Start::Starting(0.0) { &mut fed.first } else { &mut fed.again };
+            let left = self.proof.left_with(d, &self.feeds, f, [usual, high, low]);
+            held.iter_mut().zip(left).for_each(|(held, l)| *held = (*held).min(l));
+        }
+        self.fed = Some(fed).filter(|p| (&p.first, &p.again) != (&self.proof.first, &self.proof.again));
         Ok(())
     }
 
@@ -243,10 +278,13 @@ impl<'a> Stand<'a> {
     }
 
     /// The same as it goes on during the attack: one that turns a knob is not disturbed by
-    /// what the scenario does to the same part.
+    /// what the scenario does to the same part, and one that changes the supply cannot break
+    /// a promise about that.
     fn meanwhile(&self, a: &Attack) -> &Proof {
-        let calm = a.turns().and_then(|part| self.calm.iter().find(|(p, _)| *p == part));
-        calm.map_or(self.measure(a), |(_, proof)| proof)
+        let usual = self.measure(a);
+        let calm = a.turns().and_then(|part| self.calm.iter().find(|(p, _)| *p == part)).map(|(_, proof)| proof);
+        let fed = self.fed.as_ref().filter(|_| a.is_other_supply() && std::ptr::eq(usual, &self.proof));
+        calm.or(fed).unwrap_or(usual)
     }
 
     /// The attack itself. Returns whether the device kept its promises, and whether
@@ -280,6 +318,9 @@ impl<'a> Stand<'a> {
             if eye == Eye::Calm && seen.otherwise.is_empty() {
                 seen.otherwise = proof.otherwise(&self.bench.d, &r, held);
             }
+            if a.is_other_supply() && seen.otherwise.is_empty() {
+                seen.otherwise = proof.other_numbers(&self.bench.d, &r, held, &self.proof.again);
+            }
             kept &= missed.is_empty();
             held = &proof.again;
             if end >= a.length {
@@ -307,7 +348,8 @@ impl<'a> Stand<'a> {
     fn after(&self, a: &Attack, proof: &Proof, run: &mut Run, (kept, proven): (bool, bool), seen: &mut Seen) -> Result<(), Diag> {
         let tries = if proven { Some(0) } else { self.back(a, proof, run, seen)? };
         let Some(tries) = tries else { return Ok(()) };
-        let at_once = tries <= if a.during == During::Calm { 2 } else { 1 };
+        // Where something outside has changed, any way back is one of the device's own.
+        let at_once = tries <= 1 || a.during == During::Calm;
         seen.verdict = Some(if kept && at_once { Verdict::Unharmed } else { Verdict::Recovered });
         if !a.speaks {
             return Ok(());
@@ -333,7 +375,10 @@ impl<'a> Stand<'a> {
         // Another piece stays another piece, however long one waits.
         let patience = if a.lasts { 0.0 } else { PATIENCE };
         let known = !a.lasts && self.same_acts(a).next().is_some();
-        let hands: Vec<&Act> = self.acts.iter().filter(|x| known && x.by_hand).collect();
+        // What somebody did while the device had other troubles it may not have noticed, and is
+        // one step behind since.
+        let unseen = |x: &Act| a.length >= BRIEF && a.during == During::Nothing && self.meanwhile(a).does(d, &x.what);
+        let hands: Vec<&Act> = self.acts.iter().filter(|x| x.by_hand && (known || unseen(x))).collect();
         let mut hands = hands.iter().cycle().take(ROUNDS * hands.len());
         let mut least: Option<Vec<String>> = None;
         let mut tries = 0;
@@ -557,6 +602,17 @@ impl<'a> Stand<'a> {
 }
 
 impl States {
+    /// The nearest state before this moment that somebody kept, and how long before.
+    fn at(&self, start: Start) -> (&Snapshot, f64) {
+        if let Some((_, s)) = self.moments.iter().find(|(m, _)| *m == start) {
+            return (s, 0.0);
+        }
+        match start {
+            Start::Working(t) => (&self.working, t),
+            Start::Starting(t) => (&self.cold, t),
+        }
+    }
+
     fn new(b: &Bench, feeds: &[Feed], proof: &Proof, fidelity: Fidelity, moments: &[Start]) -> Result<States, Diag> {
         let mut states = b.fresh(fidelity, |run| {
             for f in feeds {
@@ -580,7 +636,10 @@ impl States {
                 run.s.reset_stats()?;
                 left -= piece;
             }
-            b.pace.get_or_init(|| pace);
+            // Coarse runs are the measure for all: fine ones come when attacks are already on their way.
+            if fidelity == Fidelity::Fast {
+                b.was_busy(pace);
+            }
             Ok(States { cold, working: run.s.snapshot()?, moments: Vec::new(), loads: harm::worst(loads) })
         })?;
         states.add(b, moments)?;
@@ -600,7 +659,7 @@ impl States {
             if times.is_empty() {
                 continue;
             }
-            let taken = b.on(&base, |run| {
+            let taken = b.undisturbed(&base, |run| {
                 let origin = run.s.now();
                 let mut out = Vec::new();
                 for t in times.iter() {

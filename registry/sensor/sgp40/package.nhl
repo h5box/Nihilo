@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "How much there is in the air that smells"
+use passive
+use model/sensirion
+
+part Sgp40 {
+    class sensor
+    brief "Sensirion SGP40, volatile organic compounds, I2C"
+    // Datasheet version 1.2, February 2022.
+    // Both supplies are one; this one comes through 4.7 ohm, as in figure 5.
+    pin 1 VDD power-in operating 1.7V..3.6V absolute -0.3V..3.6V
+    pin 2 VSS ground
+    // The levels of the I2C specification: 0.4 V with 3 mA.
+    pin 3 SDA open-drain supply VDDH vih 0.7 vil 0.3 drive 133ohm max 3mA
+    // "Connect to ground (no electrical function)".
+    pin 4 NC ground
+    pin 5 VDDH power-in operating 1.7V..3.6V absolute -0.3V..3.6V
+    pin 6 SCL input supply VDDH vih 0.7 vil 0.3
+    pin EP EP ground
+    port i2c I2C { sda SDA; scl SCL; address 0x59; max 400kHz }
+    need decoupling VDD 1uF within 5mm
+    need decoupling VDDH 1uF within 5mm
+
+    rating { ambient -20C..55C; esd-hbm 2kV }
+    stimulus voc 0.5 0.3..30 bench 0.4..0.7 "what is in the air, as so many ppm of ethanol"
+    // What one sensor differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: feels 0.15 of a doubling more than there is"
+    stimulus slowness 0 0..1 bench 0..1 "0: takes the typical times, 1: the longest ones"
+    // From which voltage on it works is an estimate.
+    behavior "sgp40.c" { symbol sgp40; supply VDD on 1.6V off 1.5V }
+    driver "sgp40_drv.c" "sgp40_drv.h"
+    source {
+        maker "Sensirion"; mpn "SGP40-D-R4"; lcsc "C2874215"
+        cpl 0deg; look-for "turned by half a turn it covers its pads as well, only the dot tells"
+        price 7.4533USD; price 6.4585USD from 10; price 5.8513USD from 30; price 5.3433USD from 100
+        as-of "2026-12-24"; datasheet "https://sensirion.com/media/documents/296373BB/6203C5DF/Sensirion_Gas_Sensors_Datasheet_SGP40.pdf"
+    }
+    footprint "DFN-6-2.44x2.44" {
+        dual 6 pitch 0.8mm span 2.3mm pad 0.55mm x 0.4mm
+        pad EP rect 1.25mm x 1.7mm at 0mm 0mm
+        pin1 -1.75mm 1.2mm
+    }
+    body 2.44mm x 2.44mm x 0.85mm color "#202020"
+    opening vent 6mm x 6mm at 0mm 0mm 0.85mm
+}

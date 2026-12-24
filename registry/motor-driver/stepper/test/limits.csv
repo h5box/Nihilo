@@ -1,0 +1,75 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# A4988: A4988 data sheet (Allegro), no revision number on the first pages; ET package (QFN-28)
+# Drv8825: DRV8825, SLVSA73F, revised July 2014
+#
+# What the words in brackets below mean:
+# sum: the simulation adds the currents of all transistors of a chip, so its rating cannot be compared
+part,what,pin,low,high,page
+A4988,absolute,VDD,-0.3V,5.5V,2
+A4988,absolute,STEP,-0.3V,5.5V,2
+A4988,absolute,DIR,-0.3V,5.5V,2
+A4988,absolute,ENABLE,-0.3V,5.5V,2
+A4988,absolute,RESET,-0.3V,5.5V,2
+A4988,absolute,SLEEP,-0.3V,5.5V,2
+A4988,absolute,MS1,-0.3V,5.5V,2
+A4988,absolute,MS2,-0.3V,5.5V,2
+A4988,absolute,MS3,-0.3V,5.5V,2
+A4988,absolute,OUT1A,-2.0V,37V,2
+A4988,absolute,OUT1B,-2.0V,37V,2
+A4988,absolute,OUT2A,-2.0V,37V,2
+A4988,absolute,OUT2B,-2.0V,37V,2
+A4988,absolute,SENSE1,-0.5V,0.5V,2
+A4988,absolute,SENSE2,-0.5V,0.5V,2
+A4988,operating,VBB1,8V,35V,4
+A4988,operating,VBB2,8V,35V,4
+A4988,operating,VDD,3.0V,5.5V,4
+A4988,operating,REF,0V,4V,4
+# not in the package (sum): A4988,amps,,,2A,2
+# A4988: +-2 A output current is the absolute maximum; no pulsed current, no ESD rating stated.
+A4988,theta-ja,,,32C/W,5
+# A4988: theta-ja on a four-layer PCB based on the JEDEC standard.
+A4988,junction,,,150C,2
+A4988,ambient,,-20C,85C,2
+Drv8825,absolute,VMA,-0.3V,47V,4
+Drv8825,absolute,VMB,-0.3V,47V,4
+Drv8825,absolute,nRESET,-0.5V,7V,4
+Drv8825,absolute,nSLEEP,-0.5V,7V,4
+Drv8825,absolute,nFAULT,-0.5V,7V,4
+Drv8825,absolute,DECAY,-0.5V,7V,4
+Drv8825,absolute,DIR,-0.5V,7V,4
+Drv8825,absolute,nENBL,-0.5V,7V,4
+Drv8825,absolute,STEP,-0.5V,7V,4
+Drv8825,absolute,MODE0,-0.5V,7V,4
+Drv8825,absolute,MODE1,-0.5V,7V,4
+Drv8825,absolute,MODE2,-0.5V,7V,4
+Drv8825,absolute,nHOME,-0.5V,7V,4
+Drv8825,absolute,AVREF,-0.3V,4V,4
+Drv8825,absolute,BVREF,-0.3V,4V,4
+Drv8825,absolute,ISENA,-0.8V,0.8V,4
+Drv8825,absolute,ISENB,-0.8V,0.8V,4
+# Drv8825: ISENx transients of +-1 V below 25 ns are acceptable. No absolute maximum for the voltage of AOUTx/BOUTx, CP1, CP2, VCP.
+Drv8825,operating,VMA,8.2V,45V,4
+Drv8825,operating,VMB,8.2V,45V,4
+Drv8825,operating,AVREF,1V,3.5V,4
+Drv8825,operating,BVREF,1V,3.5V,4
+# Drv8825: operational for VREF from 0 to 1 V with degraded accuracy. Logic input high level 2.2 V to 5.25 V (page 6), not in the recommended conditions.
+Drv8825,max,V3P3OUT,,1mA,4
+# not in the package (sum): Drv8825,amps,,,2.5A,4
+# Drv8825: peak output current below 1 us: internally limited. No ambient range among the ratings; the electrical characteristics are over -40 to 85 C free air (page 6).
+Drv8825,theta-ja,,,31.6C/W,5
+Drv8825,junction,,-40C,150C,4
+Drv8825,esd-hbm,,,2000V,4
+# Read later, by another reader who did not see the package either.
+# A4988: VREG: only the nominal regulator voltage 7 V
+A4988,absolute,ROSC,,,-
+A4988,absolute,VBB2,-,35V,2
+A4988,absolute,REF,-,5.5V,2
+A4988,absolute,VBB1,-,35V,2
+A4988,operating,VREG,-,-,10
+# Drv8825: from the ordering table "Op Temp"; recommended conditions give no ambient range
+# Drv8825: VOL max 0.5 V guaranteed at 5 mA
+# Drv8825: regulator output; electrical characteristics
+Drv8825,ambient,,-40C,85C,25
+Drv8825,max,nFAULT nHOME,,5mA,6
+Drv8825,operating,V3P3OUT,3.2V,3.4V,6

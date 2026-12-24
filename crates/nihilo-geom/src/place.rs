@@ -2,7 +2,7 @@
 //! the design rule check and `nihilo check` all ask here, so they agree.
 
 use crate::plug::{self, Way};
-use crate::{Point, Rect, Shape, surface};
+use crate::{Point, Rect, Shape, edge, surface};
 use nihilo_ir::*;
 use std::fmt;
 
@@ -43,10 +43,48 @@ pub fn rect(p: &Placement, r: &RectMm) -> Shape {
     Shape::rect(p.apply(((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0)), (r.width(), r.height()), p.rot_deg, 0.0)
 }
 
-/// The board without a rim of `inset`.
+/// So far from the edge of the board and from screws stands a ceramic capacitor that would
+/// crack when the board bends. An estimate: a distributor's forum quotes Kyocera AVX with 0.2
+/// inches from the edge, without a word on sizes; we have not seen their own paper. No maker's
+/// number is known for screws, where Murata only says as far as possible.
+pub const BEND_MM: f64 = 5.0;
+
+/// Whether a part cracks when the board bends: a capacitor of a ceramic that loses capacitance
+/// under voltage, as long as a 1206 or longer. Shorter ones bend with the board.
+pub fn is_brittle(d: &Design, part: PartId) -> bool {
+    /// A 1206 is 3.2 mm long, less what the makers allow.
+    const LONG_MM: f64 = 3.0;
+    let ceramic = |e: &Element| e.kind == ElementKind::Capacitor && e.params.get("v_half").is_some_and(|v| *v > 0.0);
+    let (x, y, _) = d.body(part).size_mm;
+    d.def(part).class == PartClass::Capacitor && d.parts[part].elements.iter().any(ceramic) && x.max(y) >= LONG_MM
+}
+
+/// How far the body of a part is from where the board bends: its edge, and what the heads of
+/// screws press on.
+pub fn from_bend(d: &Design, p: &Placement) -> f64 {
+    let body = d.body(p.part);
+    let ((w, h, _), (x, y, _)) = (body.size_mm, body.offset_mm);
+    let area = rect(p, &RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 });
+    let edge = area.polygon(1e-3).into_iter().map(|q| d.board.depth_mm(q.0, q.1)).fold(f64::INFINITY, f64::min);
+    let head = |s: &BoardHole| area.distance(&Shape::disc((s.x_mm, s.y_mm), s.keepout_mm));
+    d.board.holes.iter().map(head).fold(edge, f64::min)
+}
+
+/// The board without a rim of `inset`, or the rectangle around it if its outline is another.
 pub fn outline(b: &BoardSpec, inset: f64) -> Shape {
     let size = (b.width_mm - 2.0 * inset, b.height_mm - 2.0 * inset);
     Shape::rect((b.width_mm / 2.0, b.height_mm / 2.0), size, 0.0, b.corner_mm - inset)
+}
+
+/// What a cut-out takes from the board.
+pub fn cutout(c: &Cutout) -> Shape {
+    Shape::rect((c.x_mm, c.y_mm), (c.w_mm, c.h_mm), c.rot_deg, c.corner_mm)
+}
+
+/// Where there is no board within the rectangle around it: what is cut out, and what lies
+/// beyond the outline.
+pub fn gone(b: &BoardSpec) -> Vec<Shape> {
+    b.cutouts.iter().map(cutout).chain(edge::missing(b)).collect()
 }
 
 /// The same without an end on one side.
@@ -78,47 +116,124 @@ pub fn rim(d: &Design) -> f64 {
     (d.board.rules.edge_mm - EXCESS_MM).max(EXCESS_MM)
 }
 
-/// A part at an edge, its origin `along` from the lower left corner. With an
-/// [`EdgeMount`] it reaches through the edge. Without one it stands inside, its
-/// longer side along the edge and unturned if it can be, as close as the rules
-/// let its pads come.
-pub fn at_edge(d: &Design, part: PartId, side: Side, along: f64) -> Placement {
-    let fp = d.footprint(part);
-    let mut p = Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, face: face(d, part) };
-    let reach = match fp.edge {
-        Some(e) => {
+/// Outlines are milled as exactly as this, so nobody can ask more of what stands at one.
+pub const MILLED_MM: f64 = 0.2;
+
+/// How a part stands at a side of the board.
+#[derive(Clone, Debug)]
+pub struct Dock {
+    pub side: Side,
+    pub rot_deg: f64,
+    /// From its origin to the side, where that is straight.
+    reach: f64,
+    /// Corners of what has to keep `inset` from the edge: along the side, and towards it.
+    corners: Vec<Point>,
+    inset: f64,
+    /// Of a socket: from where to where it reaches through the edge.
+    mouth: Option<(f64, f64)>,
+    /// Radius of the board's corners, and the length of the side.
+    corner: f64,
+    length: f64,
+}
+
+impl Dock {
+    /// With an [`EdgeMount`] a part reaches through the edge. Without one it stands inside, its
+    /// longer side along the edge and unturned if it can be, as close as the rules
+    /// let its pads come.
+    pub fn new(d: &Design, part: PartId, side: Side) -> Dock {
+        let (fp, b) = (d.footprint(part), &d.board);
+        let mut p = Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, face: face(d, part) };
+        let upright = matches!(side, Side::Left | Side::Right);
+        if let Some(e) = fp.edge {
             let faces = match (e.faces, p.face) {
                 (Side::Left, Face::Bottom) => Side::Right,
                 (Side::Right, Face::Bottom) => Side::Left,
                 (side, _) => side,
             };
             p.rot_deg = (direction(side) - direction(faces)).rem_euclid(360.0);
-            e.offset_mm
-        }
-        None => {
+        } else {
             let c = &fp.courtyard;
-            let (across, along) = match side {
-                Side::Left | Side::Right => (c.width(), c.height()),
-                Side::Top | Side::Bottom => (c.height(), c.width()),
-            };
+            let (across, along) = if upright { (c.width(), c.height()) } else { (c.height(), c.width()) };
             p.rot_deg = if along >= across { 0.0 } else { 90.0 };
-            let b = rect(&p, c).bounds();
-            let reach = match side {
-                Side::Left => -b.min.0,
-                Side::Right => b.max.0,
-                Side::Bottom => -b.min.1,
-                Side::Top => b.max.1,
-            };
-            reach + rim(d)
         }
-    };
-    (p.x_mm, p.y_mm) = match side {
-        Side::Left => (reach, along),
-        Side::Right => (d.board.width_mm - reach, along),
-        Side::Bottom => (along, reach),
-        Side::Top => (along, d.board.height_mm - reach),
-    };
-    p
+        let seen = |(x, y): Point| match side {
+            Side::Left => (y, -x),
+            Side::Right => (y, x),
+            Side::Bottom => (x, -y),
+            Side::Top => (x, y),
+        };
+        let corners_of = |s: &Shape| {
+            let b = s.bounds();
+            [(b.min.0, b.min.1), (b.min.0, b.max.1), (b.max.0, b.min.1), (b.max.0, b.max.1)].map(seen)
+        };
+        let body = &d.body(part);
+        let ((w, h, _), (x, y, _)) = (body.size_mm, body.offset_mm);
+        let body = corners_of(&rect(&p, &RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 }));
+        let ends = body.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |m, c| (m.0.min(c.0), m.1.max(c.0)));
+        let (corners, inset): (Vec<Point>, f64) = match fp.edge {
+            Some(_) => (fp.pads.iter().flat_map(|x| corners_of(&pad(&p, x))).collect(), b.rules.edge_mm),
+            None => (corners_of(&rect(&p, &fp.courtyard)).to_vec(), rim(d)),
+        };
+        let reach = fp.edge.map_or_else(|| corners.iter().map(|c| c.1).fold(f64::NEG_INFINITY, f64::max) + rim(d), |e| e.offset_mm);
+        let length = if upright { b.height_mm } else { b.width_mm };
+        Dock { side, rot_deg: p.rot_deg, reach, corners, inset, mouth: fp.edge.map(|_| ends), corner: b.corner_mm, length }
+    }
+
+    pub fn is_upright(&self) -> bool {
+        matches!(self.side, Side::Left | Side::Right)
+    }
+
+    /// From the rectangle around the board to its edge less `inset`, at this place along the side.
+    fn arc(&self, at: f64, inset: f64) -> f64 {
+        let past = (self.corner - at).max(at - (self.length - self.corner)).max(0.0);
+        let within = self.corner - inset;
+        if past == 0.0 || within <= 0.0 { inset } else { self.corner - (within * within - past * past).max(0.0).sqrt() }
+    }
+
+    /// How far a round side rises above the chord on which a socket ends. Where a side has a straight
+    /// piece that is long enough the socket belongs there, and nothing is allowed for a corner.
+    pub fn bow(&self, along: f64) -> f64 {
+        let Some((from, to)) = self.mouth else { return 0.0 };
+        if self.is_straight(to - from) { 0.0 } else { self.arc(along + from, 0.0).max(self.arc(along + to, 0.0)) }
+    }
+
+    fn is_straight(&self, wide: f64) -> bool {
+        self.length - 2.0 * self.corner >= wide
+    }
+
+    /// From the side to the origin of the part, which is `along` from the lower left corner.
+    pub fn depth(&self, along: f64) -> f64 {
+        let (from, to) = self.corners.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |m, c| (m.0.min(c.0), m.1.max(c.0)));
+        let (from, to) = self.mouth.map_or((from, to), |m| (from.min(m.0), to.max(m.1)));
+        if self.is_straight(to - from) {
+            return self.reach;
+        }
+        let needs = self.corners.iter().map(|c| self.arc(along + c.0, self.inset) + c.1).fold(self.reach, f64::max);
+        if self.mouth.is_none() {
+            return needs;
+        }
+        let chord = self.reach + self.bow(along);
+        // Its copper has to stay on the board; how far a socket may step back for that is little.
+        if needs > chord + MILLED_MM { chord } else { needs.max(chord) }
+    }
+
+    /// Where the origin is on a board of this size.
+    pub fn at(&self, along: f64, (width, height): (f64, f64)) -> Point {
+        let depth = self.depth(along);
+        match self.side {
+            Side::Left => (depth, along),
+            Side::Right => (width - depth, along),
+            Side::Bottom => (along, depth),
+            Side::Top => (along, height - depth),
+        }
+    }
+}
+
+/// A part at an edge, its origin `along` from the lower left corner.
+pub fn at_edge(d: &Design, part: PartId, side: Side, along: f64) -> Placement {
+    let dock = Dock::new(d, part, side);
+    let (x_mm, y_mm) = dock.at(along, (d.board.width_mm, d.board.height_mm));
+    Placement { part, x_mm, y_mm, rot_deg: dock.rot_deg, face: face(d, part) }
 }
 
 fn direction(s: Side) -> f64 {
@@ -162,6 +277,8 @@ pub enum Clash {
     Screw,
     /// A part is too close to the edge of the board, or beyond it.
     Outline,
+    /// A part reaches over a cut-out, or its pads are too close to one.
+    Cutout,
 }
 
 impl fmt::Display for Clash {
@@ -174,6 +291,7 @@ impl fmt::Display for Clash {
             Clash::Barred => "stand so close at the edge that one is in the way of the other's plug",
             Clash::Screw => "is in the way of a screw",
             Clash::Outline => "does not fit inside the edge of the board",
+            Clash::Cutout => "is where a piece is cut out of the board",
         })
     }
 }
@@ -315,6 +433,22 @@ impl Footing {
             if self.floor.iter().flatten().chain(body.clone()).any(|s| meet(s, &screw)) {
                 return Some(Clash::Screw);
             }
+        }
+        let meets = |hole: &Shape| {
+            let wide = hole.grown(rim(d));
+            self.floor.iter().flatten().any(|s| meet(s, &wide)) || body.clone().any(|s| meet(s, hole))
+        };
+        if b.cutouts.iter().map(cutout).any(|c| meets(&c)) {
+            return Some(Clash::Cutout);
+        }
+        // A receptacle may look out over any edge.
+        let overhang = d.footprint(self.at.part).edge.is_some() && d.enclosure.is_none();
+        let beyond = |hole: &Shape| {
+            let wide = hole.grown(rim(d));
+            self.floor.iter().flatten().any(|s| meet(s, &wide)) || (!overhang && body.clone().any(|s| meet(s, hole)))
+        };
+        if edge::missing(b).iter().any(beyond) {
+            return Some(Clash::Outline);
         }
         // The outline is convex: what has all its corners inside is inside.
         let within = |s: &Shape, inset: f64| {

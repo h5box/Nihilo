@@ -38,7 +38,7 @@ OWNERS = {
     "esp32": [R + "mcu/esp32c3"],
     "router": [L + "fab/src/layout"],
     "placer": [L + "fab/src/layout/place", L + "fab/src/layout/letters.rs", L + "geom/src/place.rs"],
-    "power-physics": [L + "physics/"],
+    "power-physics": [L + "physics/", L + "lab/"],
     "parts-power": [R + p for p in ("power", "battery", "monitor")],
     "parts-motion": [R + p for p in ("transistor", "gate-driver", "motor-driver", "encoder", "imu", "load-cell")],
     "parts-signal": [R + p for p in ("comms", "analog", "logic", "memory", "clock")],
@@ -51,7 +51,7 @@ OWNERS = {
     "campaigns": [".github/", "tools/"],
 }
 # Everybody writes here.
-SHARED = ("docs/", "plan/", "Cargo.lock", "Cargo.toml", L + "lab/", L + "decompile/", "crates/nihilo/")
+SHARED = ("docs/", "plan/", "Cargo.lock", "Cargo.toml", L + "decompile/", "crates/nihilo/")
 
 # In added lines: what may not be there, or needs a look.
 SUSPECT = [
@@ -62,7 +62,7 @@ SUSPECT = [
     ("e-mail address", r"[\w.+-]+@(?!anthropic\.com)[\w-]+\.(com|org|net|io|cn|de)\b"),
     ("name of a session", r"session_0\w{10}"),
     ("lint switched off", r"#!?\[allow\("),
-    ("licence of somebody", r"(?i)copyright|SPDX-|all rights reserved|GNU (Lesser )?General"),
+    ("licence of somebody", r"(?i)copyright|SPDX-|all rights reserved|GNU (Lesser )?General|licensed under|apache license|CC[- ]BY|public domain"),
 ]
 NUMBER = re.compile(r"\d[\d_]*(\.\d+)?(e-?\d+)?")
 LARGE = 200_000
@@ -195,13 +195,15 @@ def show(name):
 
 
 def board(names):
+    if not os.environ.get("TRAIN_TRAILER"):
+        sys.exit("set TRAIN_TRAILER to the lines that end a commit message")
     if git("status", "--porcelain", "--untracked-files=no"):
         sys.exit("commit what is changed here first")
     git("fetch", "-q", "--prune", "origin")
     git("config", "rerere.enabled", "true")
     git("config", "rerere.autoupdate", "true")
     if git("rev-list", "-1", f"HEAD..{MAIN}"):
-        git("merge", "--no-edit", MAIN)
+        git("merge", "--no-ff", "-m", f"Merge the main line\n\n{os.environ['TRAIN_TRAILER']}", MAIN)
     # Whoever played a package left files, which outlast it where a branch does not have it.
     git("clean", "-fdxq", "registry", "examples")
     ready = {n: (t, s) for n, t, s in waiting()}
@@ -211,10 +213,10 @@ def board(names):
         if state in ("WIP", "red", "nothing new"):
             print(f"{name}: {state}, not taken")
             continue
-        subject = f"Merge {name}: {git('log', '-1', '--no-merges', '--format=%s', tip)}"
-        # What the hand that drives the train has to sign with.
-        signed = [x for x in (subject, os.environ.get("TRAIN_TRAILER")) if x]
-        merge = ["git", "merge", "--no-ff", "-m", "\n\n".join(signed), tip]
+        # Its own last commit, not one of the main line, which may say that nothing is to be tested.
+        last = git("log", "-1", "--no-merges", "--format=%s", tip, f"^{MAIN}") or tip[:7]
+        subject = f"Merge {name}: {last}".replace(" [skip ci]", "")
+        merge = ["git", "merge", "--no-ff", "-m", f"{subject}\n\n{os.environ['TRAIN_TRAILER']}", tip]
         if subprocess.run(merge, capture_output=True).returncode == 0:
             print(f"{name}: {tip[:7]} taken")
             continue
@@ -228,7 +230,7 @@ def board(names):
             print(f"{name}: conflicts in {', '.join(left)}")
             git("merge", "--abort")
             continue
-        git("commit", "--no-edit")
+        git("commit", "--no-edit", "--cleanup=strip")
         print(f"{name}: {tip[:7]} taken, conflict resolved as before")
 
 

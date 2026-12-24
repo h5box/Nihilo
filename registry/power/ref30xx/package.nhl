@@ -3,7 +3,7 @@ brief "Voltage references 3.0 V and 3.3 V, 0.2 %, SOT-23"
 use passive
 
 // Texas Instruments SBVS032K (REF30), pages 3 to 5, 8 and 9. Typical values. Load regulation of
-// 3 ppm per mA. It delivers current and cannot take any.
+// 3 ppm per mA. The dropout follows the graph on page 1: 50 mV at 5 mA, 100 mV at 10 mA, 300 mV at 25 mA. It delivers current and cannot take any.
 // Left out: the drift with temperature, 35 ppm per degree, and noise.
 
 part Ref3030 {
@@ -13,8 +13,8 @@ part Ref3030 {
     pin 2 OUT power-out operating 2.994V..3.006V
     pin 3 GND ground
     need decoupling IN 100nF within 5mm
-    model { ldo reg IN OUT GND IN volts 3V dropout_ohms 0.04ohm limit 45mA iq 42uA out_ohms 9mohm line 0.00012 soft_start 120us }
-    rating { amps 25mA; watts 0.34W; theta-ja 297C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 4kV }
+    model { ldo reg IN OUT GND IN volts 3V dropout_ohms 11ohm limit 45mA iq 42uA out_ohms 9mohm line 0.00012 soft_start 120us }
+    rating { amps 25mA; watts 0.34W; theta-ja 297.3C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 4kV }
     source {
         maker "Texas Instruments"; mpn "REF3030AIDBZR"; lcsc "C38423"
         cpl 180deg
@@ -39,8 +39,8 @@ part Ref3033 {
     pin 2 OUT power-out operating 3.294V..3.306V
     pin 3 GND ground
     need decoupling IN 100nF within 5mm
-    model { ldo reg IN OUT GND IN volts 3.3V dropout_ohms 0.04ohm limit 45mA iq 42uA out_ohms 9mohm line 0.00013 soft_start 120us }
-    rating { amps 25mA; watts 0.34W; theta-ja 297C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 4kV }
+    model { ldo reg IN OUT GND IN volts 3.3V dropout_ohms 11ohm limit 45mA iq 42uA out_ohms 9mohm line 0.00013 soft_start 120us }
+    rating { amps 25mA; watts 0.34W; theta-ja 297.3C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 4kV }
     source {
         maker "Texas Instruments"; mpn "REF3033AIDBZR"; lcsc "C36658"
         cpl 180deg

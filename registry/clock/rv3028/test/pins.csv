@@ -1,0 +1,10 @@
+part,pad,name,kind
+# Micro Crystal RV-3028-C7 application manual, Rev. 1.1, August 2019, page 9 and the picture of page 104. SDA is an open drain
+Rv3028,1,CLKOUT,output
+Rv3028,2,INT,open-drain
+Rv3028,3,SCL,input
+Rv3028,4,SDA,open-drain
+Rv3028,5,VSS,ground
+Rv3028,6,VBACKUP,power-in
+Rv3028,7,VDD,power-in
+Rv3028,8,EVI,input

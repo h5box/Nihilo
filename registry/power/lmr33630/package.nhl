@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "Synchronous step-down converter 3.8 to 36 V, 3 A, 400 kHz, HSOIC-8"
+use passive
+use model/converter
+
+// Texas Instruments SNVSAN3 (LMR33630), pages 2 to 14, 25 and 27. Typical values of the version A with
+// 400 kHz. When FB falls below 0.4 V at the limit it rests 94 ms, and a start is given 20 ms. The gain
+// is as high as it can be for a model that looks once in a period: 0.21 V down after a step of 2 A at 5 V,
+// where figure 9-24 has a little more than 0.1 V. The edges cost 18 ns times input voltage and current
+// and 16 nC in each period, from figure 9-7 at 12 and 24 V with 20 mohm in the coil.
+// Left out: the thermal shutdown, the lower frequency in dropout, the filter of 60 us at PG and that EN
+// has a second threshold for the inner regulator.
+part Lmr33630 {
+    class regulator
+    brief "LMR33630ADDAR, 3 A, 400 kHz, HSOIC-8"
+    pin 1 PGND ground
+    pin 2 VIN power-in operating 3.8V..36V absolute -0.3V..38V
+    pin 3 EN input supply VIN vih 1.231V vil 1.131V over-supply 0.3V absolute -0.3V..38V
+    pin 4 PG open-drain vih 2V vil 0.8V drive 76ohm absolute 0V..22V
+    pin 5 FB analog absolute -0.3V..5.5V required
+    pin 6 VCC power-out operating 4.75V..5.25V absolute -0.3V..5.5V
+    pin 7 BOOT analog absolute -0.3V..43.5V required
+    // For 100 ns; from -0.3 V to 0.3 V above VIN otherwise.
+    pin 8 SW power-out absolute -3.5V..38V required
+    pin 9 AGND ground
+    need decoupling VIN 10uF within 5mm
+    need decoupling VCC 1uF within 4mm
+    model {
+        bridge stage VIN HALF PGND hertz 400kHz ron_high 90mohm ron_low 61mohm vf 0.8V on 0
+        // Part of both switches: what flows through it is the current of the coil.
+        resistor sense HALF SW ohms 5mohm
+        // Of both switches, an estimate.
+        capacitor node SW PGND farads 200pF esr 200ohm
+        load self VIN PGND amps 5uA volts_min 1V
+        ldo inner VIN VCC PGND VIN volts 5V dropout_ohms 20ohm limit 40mA iq 0A en_volts 1V out_ohms 1ohm
+        resistor boot BOOT SW ohms 1Mohm
+    }
+    behavior "buck.c" { symbol buck; supply VIN on 3.6V off 3V }
+    rating { amps 3A; theta-ja 42.9C/W; theta-jb 4.3C/W; junction -40C..125C; esd-hbm 2.5kV }
+    source {
+        maker "Texas Instruments"; mpn "LMR33630ADDAR"; lcsc "C841384"
+        cpl 270deg
+        price 0.6145USD; price 0.5094USD from 10; price 0.4338USD from 30
+        price 0.3714USD from 100; price 0.3533USD from 500; price 0.3418USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lmr33630.pdf"
+    }
+    // The maker's land pattern: rows 5.4 mm apart. The metal below is 2.6 by 3.1 mm where solder comes.
+    footprint "HSOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pad 9 rect 2.6mm x 3.1mm at 0mm 0mm
+        pin1 -2.6mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}

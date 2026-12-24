@@ -84,6 +84,7 @@
 #define HAL_UART_BUFFER 256
 #define HAL_CAN_BUFFER 16
 
+#define HAL_HAS_SUPPLY
 #define HAL_HAS_SPI
 #define HAL_HAS_CAN
 #define HAL_HAS_HALF

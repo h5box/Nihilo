@@ -77,6 +77,39 @@ shutdown.
 
 **load** `i = amps · clamp(2 (vp - vm) / volts_min - 1, 0, 1)`: nothing up to half of `volts_min`.
 
+**battery** `i = (u(share) - w - (vp - vm)) / ohms` out of `plus`, with
+
+```
+share = charge - used / coulombs      d used/dt = i
+c1 dw/dt = i - w / r1
+```
+
+`u` goes in straight lines through `v0` to `v100`, and from `v0` at a share of 0 to nothing at
+-0.01. With `charging < 0.5` no current flows into it. While its cluster rests the charge goes on
+falling with the last current, and after 0.1 mV the cluster takes a step again.
+
+**opamp**, **sense** An inner voltage `x` above vee, and behind it the resistance of the output:
+
+```
+dx/dt = 2 pi gbw · (vp - vm + vos) + 2 pi gbw / gain · (r - x)     at most slew either way
+low <= x <= (vcc - vee) - high
+iout  = (x - (vout - vee)) / ohms                                   at most amps either way
+```
+
+`r` is `vref - vee` for a `sense` and half of the supply for an `opamp`. What leaves the output comes
+from vcc, what enters it goes to vee. `iq`, and `ib` into each input, fade out below 1 V as for a load.
+Between two rounds the iteration stops at the first bend on its way.
+
+**npn** Transport model of Gummel and Poon without high injection, over the inner base voltage `u`:
+
+```
+f  = is · (exp((u - ve) / Vt) - 1)          r = is · (exp((u - vc) / Vt) - 1)
+ic = (f - r) · (1 - (u - vc) / vaf) - r/br  ib = f/bf + r/br    u = vb - rb · ib
+```
+
+`ib` is one exponential of `u`, so the omega function solves it in closed form. `rb` is at least
+0.1 ohm. `cbe` and `cbc` go from the outer base. **pnp** is the mirror image.
+
 **bridge** Each switch is its resistance, with a diode beside it that has `vf` at 1 A and the
 resistance of the switch in series. With `on < 0.5` only the diodes are left. The high side is closed for
 the share `duty` around the middle of each period, periods are counted from time 0, and whoever
@@ -209,6 +242,8 @@ How the others learn of a supply net that moves:
 - Closed forms and loads see it in stairs. They are told a voltage 0.9 `band` ahead, and
   the next one when the supply is off by `band` from that. So they are at most `band` off,
   as long on one side as on the other, and charges do not add up to an error.
+  A net at rest through which no current flows to or from that supply, and whose level all its
+  inputs still see in the same way, sleeps on: nothing about it changes (`sleeps_on()`).
 - Solvers follow it in every step. When it takes another way than was foreseen, by more
   than `band`, they are solved again.
 
@@ -225,7 +260,10 @@ there is an exchange. In a rest
   `band` times the current,
 - a current out of the supplies counts for their peaks when it has lasted 3 µs. What a
   shorter pulse adds may be missing, which is less than what moves the supplies by `band`,
-- a question for the voltage of a supply is answered with what is drawn at that moment.
+- a question for the voltage of a supply is answered with what is drawn at that moment, times
+  what each tap pulls the supplies down. That is found again whenever it tells of another swing
+  than the ends of the windows: a regulator that blocks, or is at its limit, pulls very
+  differently. In no case is the answer further away than the windows allow.
 
 Supplies whose loads come and go so often that they never stand still rest under the same
 condition. Those with inductors, or with protection that conducts between them, do not.
@@ -250,7 +288,8 @@ last three points misses the new one tells how wrong that is. The errors may add
 (`Fast`). Within a step the current of a diode or a transistor may differ from a straight
 line by 2 % (`Exact`) or 4 % (`Fast`), because it can follow a voltage exponentially that
 goes in a straight line itself. Steps are whole picoseconds, and the test never asks for
-less than one.
+less than one. Where one is still too long the step is taken with backward Euler: something that
+is over within less than a picosecond then arrives and does not swing to the other side.
 
 A step ends early where a voltage crosses an input threshold, so that edges are reported
 within 20 ns of the truth or 1 % of the transition time, whichever is larger; and with the
@@ -259,7 +298,8 @@ One of more than 10 ns also ends where protection starts or stops to conduct, be
 no parabola goes round such a corner. The rule for diodes and transistors, too, is for
 steps of more than 10 ns.
 
-Newton iterates until every node moves by less than 10 µV; a step that does not
+Newton iterates until every node moves by less than 10 µV, and every sixth time goes half the
+way, so that no two points can send it to each other for ever; a step that does not
 converge in 20 iterations is halved. If it still fails at 1 ps the run stops with
 a diagnostic that names the net. Results are never silently wrong.
 
@@ -327,7 +367,7 @@ All of these were seen in circuits put together at random, whose values no devic
   already gone. The voltage above the supply and the current through the protection come out
   too high (seeds 5306 and 5309).
 - `Fast` may be off by a tenth and more in the charge through an inductor where that is only
-  nanocoulombs (seeds 77 and 5695).
+  nanocoulombs (seeds 77, 1032 and 5695).
 - A load of 95 A on a supply that cannot deliver it may end the run with the diagnostic that
   there is no solution (seed 8268).
 - What may be missing from a supply net is reckoned by all its capacitance, also by that

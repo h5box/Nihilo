@@ -1,0 +1,5 @@
+# Songle SRD series datasheet (Chinese), no revision or date printed
+part,what,pin,low,high,page
+Srd05,amps,,,10A,2
+# 250 V AC or 30 V DC; the package has no word for two voltages.
+Srd05,ambient,,-40C,85C,1

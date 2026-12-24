@@ -1,0 +1,33 @@
+// C002 C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// The converter bears 4 V, and gets a tenth more.
+use sensor/max31865
+use world/bench-supply
+
+device Wrong {
+    net VIN 4.4V
+    net GND ground
+    t: Max31865
+    t.VDD -- VIN
+    t.DVDD -- VIN
+    t.GND1 -- GND
+    t.GND2 -- GND
+    t.DGND -- GND
+    t.PAD -- GND
+    t.CS -- VIN
+    t.SCLK -- GND
+    t.SDI -- GND
+    t.FORCE2 -- GND
+    t.REFINP -- t.BIAS
+    t.REFINM -- t.ISENSOR
+    t.BIAS -- r: Res(470) -- t.ISENSOR
+    t.FORCEP -- t.RTDINP
+    t.FORCEM -- t.RTDINM
+    t.RTDINP -- pt: Res(100) -- t.RTDINM
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

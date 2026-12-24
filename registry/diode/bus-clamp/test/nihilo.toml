@@ -1,0 +1,3 @@
+[device]
+name = "bus-clamp"
+hardware = "main.nhl"

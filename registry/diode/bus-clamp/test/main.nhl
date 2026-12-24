@@ -1,0 +1,58 @@
+// The largest pulse of each document, both ways: the voltage may not rise above the clamping voltage.
+use diode/bus-clamp
+use world/bench-source
+
+device Clamps {
+    net CANH
+    net CANL
+    net BUSA
+    net BUSB
+    net GND ground
+    can: BusClamp("PESD2CAN")
+    can.L1 -- CANH
+    can.L2 -- CANL
+    can.COM -- GND
+    rs: BusClamp("SM712")
+    rs.L1 -- BUSA
+    rs.L2 -- BUSB
+    rs.COM -- GND
+    harness {
+        h: BenchSource(10ohm)
+        h.P -- CANH
+        h.N -- GND
+        l: BenchSource(10ohm)
+        l.P -- CANL
+        l.N -- GND
+        a: BenchSource(10ohm)
+        a.P -- BUSA
+        a.N -- GND
+        b: BenchSource(10ohm)
+        b.P -- BUSB
+        b.N -- GND
+    }
+    board { test-points none }
+}
+
+// Through 10 ohm: 41 V + 5 A; 23 V + 12 A upwards and 26 V + 12 A downwards.
+scenario surge for 1s {
+    at 0s set h.volts 24V
+    at 0s set l.volts -24V
+    at 0s set a.volts 7V
+    at 0s set b.volts -12V
+    expect volts CANH 23.9V..24.1V from 0.5ms to 1ms
+    expect volts CANL -24.1V..-23.9V from 0.5ms to 1ms
+    expect volts BUSA 6.9V..7.1V from 0.5ms to 1ms
+    expect volts BUSB -12.1V..-11.9V from 0.5ms to 1ms
+    at 1ms set h.volts 90.5V over 1us
+    at 1ms set l.volts -90.5V over 1us
+    at 1ms set a.volts 142.5V over 1us
+    at 1ms set b.volts -145.5V over 1us
+    expect volts CANH 40V..41V from 1.01ms to 1.02ms
+    expect volts CANL -41V..-40V from 1.01ms to 1.02ms
+    expect volts BUSA 22V..23.1V from 1.01ms to 1.02ms
+    expect volts BUSB -26.1V..-25V from 1.01ms to 1.02ms
+    at 1.03ms set h.volts 0V over 1us
+    at 1.03ms set l.volts 0V over 1us
+    at 1.03ms set a.volts 0V over 1us
+    at 1.03ms set b.volts 0V over 1us
+}

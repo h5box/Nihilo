@@ -8,6 +8,7 @@ mod fault;
 mod gaps;
 pub(crate) mod keepout;
 mod nets;
+mod pairs;
 mod parts;
 mod scene;
 pub(crate) mod sound;
@@ -26,6 +27,7 @@ pub fn drc(d: &Design, l: &Layout) -> Diags {
     parts::clashes(d, &l, &mut out);
     parts::wishes(d, &l, &mut out);
     parts::texts(d, &l, &mut out);
+    parts::brittle(d, &l, &mut out);
     let mut s = Scene::new(d, &l);
     let corrected = claims::corrected(&s);
     if let Some((l, found)) = &corrected {
@@ -35,6 +37,8 @@ pub fn drc(d: &Design, l: &Layout) -> Diags {
     let mut faults = Faults::default();
     gaps::copper(&s, &mut faults);
     nets::check(&s, &mut faults, &mut out);
+    nets::taps(&s, &mut out);
+    pairs::check(&s, &mut out);
     gaps::holes(&s, &mut faults);
     gaps::edge(&s, &mut faults);
     gaps::holes_at_the_edge(&s, &mut faults);

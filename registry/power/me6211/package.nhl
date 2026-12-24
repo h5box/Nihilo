@@ -9,20 +9,21 @@ use passive
 part Me6211c33 {
     class regulator
     brief "ME6211C33M5G, 3.3 V, 500 mA, SOT-23-5"
-    pin 1 VIN power-in operating 4.3V..6V absolute -0.3V..6.5V
+    pin 1 VIN power-in operating 2V..6V absolute -0.3V..6.5V
     pin 2 VSS ground
-    pin 3 CE input vih 1V vil 0.5V absolute -0.3V..6.5V required
+    pin 3 CE input vih 1V vil 0.5V supply VIN over-supply 0.3V required
     pin 4 NC no-connect
-    pin 5 VOUT power-out operating 3.234V..3.366V
+    pin 5 VOUT power-out supply VIN over-supply 0.3V operating 3.234V..3.366V
     need decoupling VIN 1uF within 4mm
     need decoupling VOUT 1uF within 4mm
     model {
         ldo reg VIN VOUT VSS CE volts 3.3V dropout_ohms 1.3ohm limit 600mA short 150mA iq 60uA en_volts 0.75V out_ohms 80mohm line 0.0016
     }
+    // The maker names no temperatures but -40 to 150 C, "operating"; those here are an estimate.
     rating { amps 500mA; watts 0.3W; theta-ja 333C/W; junction -40C..125C; ambient -40C..85C }
     source {
         maker "MICRONE"; mpn "ME6211C33M5G-N"; lcsc "C82942"
-        cpl 180deg
+        cpl 270deg
         price 0.0542USD from 10; price 0.0424USD from 100; price 0.0363USD from 300
         price 0.0313USD from 3000; price 0.0295USD from 6000; price 0.0284USD from 9000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/d15331d096a848ac81a26b001a32d4e3.pdf"

@@ -1,0 +1,198 @@
+package "1.0.0"
+brief "Drivers for stepping motors"
+
+// After Allegro's datasheet 4988-DS, revision 5.
+
+// `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
+// Silent about it: A4988.
+
+part A4988 {
+    class other
+    brief "Allegro A4988, driver for a stepping motor, 2 A at 35 V, sixteenth steps, QFN-28"
+    cell logic { supply VDD; vih 0.7; vil 0.3; absolute -0.3V..5.5V }
+    pin 1 OUT2B passive absolute -2V..37V
+    pin 2 ENABLE input cell logic required
+    pin 3 18 GND ground
+    // 100 nF between CP1 and CP2, and from VCP to VBB.
+    pin 4 CP1 passive required
+    pin 5 CP2 passive required
+    pin 6 VCP power-out required
+    pin 7 20 25 NC no-connect
+    // 7 V; how far it may be off is an estimate.
+    pin 8 VREG power-out operating 6.3V..7.7V
+    pin 9 MS1 input cell logic pull 100k
+    pin 10 MS2 input cell logic pull 50k
+    pin 11 MS3 input cell logic pull 100k
+    pin 12 RESET input cell logic required
+    // To VDD: 30 us off. A resistor to ground: a 825th of a microsecond for each ohm. To ground: the
+    // current runs down fast at first on every step.
+    pin 13 ROSC analog absolute -0.3V..5.5V required
+    pin 14 SLEEP input cell logic required
+    pin 15 VDD power-in operating 3V..5.5V absolute -0.3V..5.5V
+    pin 16 STEP input cell logic required
+    // Full current is a eighth of it across the sense resistor.
+    pin 17 REF analog operating 0V..4V absolute -0.3V..5.5V required
+    pin 19 DIR input cell logic required
+    pin 21 OUT1B passive absolute -2V..37V
+    pin 22 VBB1 power-in operating 8V..35V absolute -0.3V..35V
+    pin 23 SENSE1 passive absolute -0.5V..0.5V required
+    pin 24 OUT1A passive absolute -2V..37V
+    pin 26 OUT2A passive absolute -2V..37V
+    pin 27 SENSE2 passive absolute -0.5V..0.5V required
+    pin 28 VBB2 power-in operating 8V..35V absolute -0.3V..35V
+    pin EP PAD ground
+    need decoupling VDD 100nF within 5mm
+    need decoupling VBB1 100nF within 5mm
+    need decoupling VBB2 100nF within 5mm
+    need decoupling VREG 220nF within 5mm
+    // A diode of a transistor drops 1.2 V at 1.5 A. The voltage of the pump is an estimate.
+    model {
+        switch h1a VBB1 OUT1A ron 320mohm roff 1e8ohm
+        switch l1a OUT1A SENSE1 ron 320mohm roff 1e8ohm
+        diode dh1a OUT1A VBB1 is 1e-12A rs 316mohm
+        diode dl1a SENSE1 OUT1A is 1e-12A rs 316mohm
+        switch h1b VBB1 OUT1B ron 320mohm roff 1e8ohm
+        switch l1b OUT1B SENSE1 ron 320mohm roff 1e8ohm
+        diode dh1b OUT1B VBB1 is 1e-12A rs 316mohm
+        diode dl1b SENSE1 OUT1B is 1e-12A rs 316mohm
+        switch h2a VBB2 OUT2A ron 320mohm roff 1e8ohm
+        switch l2a OUT2A SENSE2 ron 320mohm roff 1e8ohm
+        diode dh2a OUT2A VBB2 is 1e-12A rs 316mohm
+        diode dl2a SENSE2 OUT2A is 1e-12A rs 316mohm
+        switch h2b VBB2 OUT2B ron 320mohm roff 1e8ohm
+        switch l2b OUT2B SENSE2 ron 320mohm roff 1e8ohm
+        diode dh2b OUT2B VBB2 is 1e-12A rs 316mohm
+        diode dl2b SENSE2 OUT2B is 1e-12A rs 316mohm
+        supply vreg VREG GND volts 0V ohms 10ohm
+        supply pump VCP VBB1 volts 0V ohms 1k
+        supply osc ROSC GND volts 1V ohms 10k
+    }
+    behavior "a4988.c" { symbol step_dir_model; supply VDD on 2.8V off 2.71V }
+    rating { theta-ja 32C/W; junction ..150C; ambient -20C..85C }
+    source {
+        maker "Allegro"; mpn "A4988SETTR-T"; lcsc "C38437"
+        cpl 0deg
+        price 0.958USD; price 0.8342USD from 10; price 0.7169USD from 30
+        price 0.6293USD from 100; price 0.593USD from 500; price 0.5748USD from 1500
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/48ec0f6eee6f4f208a5709269de59144.pdf"
+    }
+    // The land pattern of page 19; the openings for the paste, half of the pad, are ours.
+    footprint "QFN-28" {
+        pad 1 rect 1.15mm x 0.3mm at -2.4mm 1.5mm
+        pad 2 rect 1.15mm x 0.3mm at -2.4mm 1mm
+        pad 3 rect 1.15mm x 0.3mm at -2.4mm 0.5mm
+        pad 4 rect 1.15mm x 0.3mm at -2.4mm 0mm
+        pad 5 rect 1.15mm x 0.3mm at -2.4mm -0.5mm
+        pad 6 rect 1.15mm x 0.3mm at -2.4mm -1mm
+        pad 7 rect 1.15mm x 0.3mm at -2.4mm -1.5mm
+        pad 8 rect 0.3mm x 1.15mm at -1.5mm -2.4mm
+        pad 9 rect 0.3mm x 1.15mm at -1mm -2.4mm
+        pad 10 rect 0.3mm x 1.15mm at -0.5mm -2.4mm
+        pad 11 rect 0.3mm x 1.15mm at -0mm -2.4mm
+        pad 12 rect 0.3mm x 1.15mm at 0.5mm -2.4mm
+        pad 13 rect 0.3mm x 1.15mm at 1mm -2.4mm
+        pad 14 rect 0.3mm x 1.15mm at 1.5mm -2.4mm
+        pad 15 rect 1.15mm x 0.3mm at 2.4mm -1.5mm
+        pad 16 rect 1.15mm x 0.3mm at 2.4mm -1mm
+        pad 17 rect 1.15mm x 0.3mm at 2.4mm -0.5mm
+        pad 18 rect 1.15mm x 0.3mm at 2.4mm -0mm
+        pad 19 rect 1.15mm x 0.3mm at 2.4mm 0.5mm
+        pad 20 rect 1.15mm x 0.3mm at 2.4mm 1mm
+        pad 21 rect 1.15mm x 0.3mm at 2.4mm 1.5mm
+        pad 22 rect 0.3mm x 1.15mm at 1.5mm 2.4mm
+        pad 23 rect 0.3mm x 1.15mm at 1mm 2.4mm
+        pad 24 rect 0.3mm x 1.15mm at 0.5mm 2.4mm
+        pad 25 rect 0.3mm x 1.15mm at 0mm 2.4mm
+        pad 26 rect 0.3mm x 1.15mm at -0.5mm 2.4mm
+        pad 27 rect 0.3mm x 1.15mm at -1mm 2.4mm
+        pad 28 rect 0.3mm x 1.15mm at -1.5mm 2.4mm
+        pad EP rect 3.15mm x 3.15mm at 0mm 0mm no-paste
+        pad EP rect 1.12mm x 1.12mm at -0.7875mm -0.7875mm
+        pad EP rect 1.12mm x 1.12mm at -0.7875mm 0.7875mm
+        pad EP rect 1.12mm x 1.12mm at 0.7875mm -0.7875mm
+        pad EP rect 1.12mm x 1.12mm at 0.7875mm 0.7875mm
+        pin1 -3.25mm 1.5mm
+    }
+    body 5mm x 5mm x 0.9mm color "#202020"
+}
+
+// After TI's datasheet SLVSA73F, revised in July 2014.
+part Drv8825 {
+    class other
+    brief "TI DRV8825, driver for a stepping motor, 2.5 A at 45 V, 32nd steps, HTSSOP-28"
+    cell logic { vih 2.2V; vil 0.7V; absolute -0.5V..7V }
+    // 10 nF, 50 V between CP1 and CP2; 100 nF and a megohm from VCP to VMA.
+    pin 1 CP1 passive required
+    pin 2 CP2 passive required
+    pin 3 VCP power-out required
+    pin 4 VMA power-in operating 8.2V..45V absolute -0.3V..47V
+    pin 5 AOUT1 passive
+    pin 6 ISENA passive absolute -0.8V..0.8V required
+    pin 7 AOUT2 passive
+    pin 8 BOUT2 passive
+    pin 9 ISENB passive absolute -0.8V..0.8V required
+    pin 10 BOUT1 passive
+    pin 11 VMB power-in operating 8.2V..45V absolute -0.3V..47V
+    // Full current is a fifth of it across the sense resistor.
+    pin 12 AVREF analog operating 1V..3.5V absolute -0.3V..4V required
+    pin 13 BVREF analog operating 1V..3.5V absolute -0.3V..4V required
+    pin 14 28 GND ground
+    pin 15 V3P3OUT power-out operating 3.2V..3.4V max 1mA
+    pin 16 nRESET input cell logic pull 100k
+    pin 17 nSLEEP input cell logic pull 1M
+    pin 18 nFAULT open-drain vih 2.2V vil 0.7V drive 100ohm max 5mA absolute -0.5V..7V
+    // How the current runs down. Low: slowly; high: fast; open: fast at first where it has to fall.
+    pin 19 DECAY analog absolute -0.5V..7V
+    pin 20 DIR input cell logic pull 100k
+    pin 21 nENBL input cell logic pull 100k
+    pin 22 STEP input cell logic pull 100k
+    pin 23 NC no-connect
+    pin 24 MODE0 input cell logic pull 100k
+    pin 25 MODE1 input cell logic pull 100k
+    pin 26 MODE2 input cell logic pull 100k
+    pin 27 nHOME open-drain vih 2.2V vil 0.7V drive 100ohm max 5mA absolute -0.5V..7V
+    pin EP PAD ground
+    need decoupling VMA 100nF within 5mm
+    need decoupling VMB 100nF within 5mm
+    need decoupling V3P3OUT 470nF within 5mm
+    // Estimates: the diodes of the transistors and the voltage of the pump.
+    model {
+        switch ha1 VMA AOUT1 ron 200mohm roff 1e8ohm
+        switch la1 AOUT1 ISENA ron 200mohm roff 1e8ohm
+        diode dha1 AOUT1 VMA is 1e-12A rs 150mohm
+        diode dla1 ISENA AOUT1 is 1e-12A rs 150mohm
+        switch ha2 VMA AOUT2 ron 200mohm roff 1e8ohm
+        switch la2 AOUT2 ISENA ron 200mohm roff 1e8ohm
+        diode dha2 AOUT2 VMA is 1e-12A rs 150mohm
+        diode dla2 ISENA AOUT2 is 1e-12A rs 150mohm
+        switch hb1 VMB BOUT1 ron 200mohm roff 1e8ohm
+        switch lb1 BOUT1 ISENB ron 200mohm roff 1e8ohm
+        diode dhb1 BOUT1 VMB is 1e-12A rs 150mohm
+        diode dlb1 ISENB BOUT1 is 1e-12A rs 150mohm
+        switch hb2 VMB BOUT2 ron 200mohm roff 1e8ohm
+        switch lb2 BOUT2 ISENB ron 200mohm roff 1e8ohm
+        diode dhb2 BOUT2 VMB is 1e-12A rs 150mohm
+        diode dlb2 ISENB BOUT2 is 1e-12A rs 150mohm
+        supply three V3P3OUT GND volts 0V ohms 10ohm
+        supply pump VCP VMA volts 0V ohms 1k
+        resistor up V3P3OUT DECAY ohms 130k
+        resistor down DECAY GND ohms 80k
+    }
+    // The supply at which it stops again is an estimate.
+    behavior "drv8825.c" { symbol step_dir_model; supply VMA on 7.8V off 7.4V }
+    rating { theta-ja 31.6C/W; theta-jb 1.4C/W; junction -40C..150C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "DRV8825PWPR"; lcsc "C81582"
+        cpl 0deg
+        price 2.3843USD; price 2.077USD from 10; price 1.8585USD from 30
+        price 1.6745USD from 100; price 1.5824USD from 500; price 1.5446USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/dcbb51e6ba334b0ab9fc72da1f455411.pdf"
+    }
+    // Land pattern PWP (4207609-22/W). The copper beside the opening of the thermal pad is left out.
+    footprint "HTSSOP-28" {
+        dual 28 pitch 0.65mm span 5.6mm pad 1.6mm x 0.3mm
+        pad EP rect 3.1mm x 5.18mm at 0mm 0mm
+        pin1 -3.05mm 4.75mm
+    }
+    body 4.4mm x 9.7mm x 1.2mm color "#202020"
+}

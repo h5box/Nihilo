@@ -1,0 +1,25 @@
+// C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// The sensor bears 4.25 V, and gets a tenth more.
+use sensor/bme280
+use world/bench-supply
+
+device Wrong {
+    net VIN 4.7V
+    net GND ground
+    t: Bme280
+    t.VDD -- VIN
+    t.VDDIO -- VIN
+    t.GND -- GND
+    t.GND2 -- GND
+    t.CSB -- VIN
+    t.SDO -- GND
+    t.SDI -- VIN
+    t.SCK -- VIN
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

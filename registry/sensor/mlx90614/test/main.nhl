@@ -1,0 +1,63 @@
+// How warm a surface is, asked by a small processor five times in a second.
+use mcu/ch32v003
+use passive
+use sensor/mlx90614
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    t: Mlx90614
+    t.VDD -- V3
+    t.VSS -- GND
+    mcu.i2c(bus) -- t.i2c
+    // It reads a high level only 0.1 V below its supply.
+    V3 -- rsda: Res(2.2k) -- t.SDA
+    V3 -- rscl: Res(2.2k) -- t.SCL
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+    }
+    board {
+        size 50mm x 35mm
+        place usb.j edge bottom
+        place j edge right
+        place t away usb.ldo 12mm
+        place dtx near j.P2 within 6mm
+    }
+    limits { quantity 100 }
+}
+
+scenario looks for 2s {
+    expect term "cold" by 900ms
+    at 1s set t.surface 60C
+    expect term "warm" by 1.4s
+    at 1.5s set t.surface 350C
+    expect term "HOT" by 1.9s
+    expect term never "ERR"
+}

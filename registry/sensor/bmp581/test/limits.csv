@@ -1,0 +1,14 @@
+# Bosch Sensortec BST-BMP581-DS004-13, Revision 1.13
+# Not below -0.3V, with a limit above the supply: the package has no word for the lower end alone: Bmp581.SCK Bmp581.SDI Bmp581.SDO Bmp581.CSB Bmp581.INT
+part,what,pin,low,high,page
+Bmp581,absolute,VDD,-0.3V,4.3V,13
+Bmp581,absolute,VDDIO,-0.3V,4.3V,13
+Bmp581,over-supply,SCK,,0.3V,13
+Bmp581,over-supply,SDI,,0.3V,13
+Bmp581,over-supply,SDO,,0.3V,13
+Bmp581,over-supply,CSB,,0.3V,13
+Bmp581,over-supply,INT,,0.3V,13
+Bmp581,operating,VDD,1.71V,3.6V,10
+Bmp581,operating,VDDIO,1.08V,3.6V,10
+Bmp581,ambient,,-40C,85C,10
+Bmp581,max,SDI INT,,,-

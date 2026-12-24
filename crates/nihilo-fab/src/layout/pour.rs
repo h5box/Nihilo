@@ -1,8 +1,10 @@
-//! Fills what is left with ground; the rule is under "Pours" in docs/FAB.md.
+//! Fills what is left with ground, and layers for supplies with these; the rule is under
+//! "Pours" in docs/FAB.md.
 
-use super::route::scene::{CLEAR_OF_KEEPOUT, Scene, Terminal};
-use nihilo_geom::{Point, Rect, Shape, contains, copper, distance, grow, intersect, place, subtract, union};
-use nihilo_ir::{Copper, Design, DesignRules, Face, Layout, NetId, Polygon, Track};
+use super::route::scene::{CLEAR_OF_KEEPOUT, Role, Scene, Terminal};
+use nihilo_geom::{Point, Rect, Shape, contains, copper, distance, edges, grow, intersect, place, subtract, union};
+use nihilo_ir::{Copper, Design, Layout, NetId, Polygon, Track};
+use std::collections::BTreeMap;
 
 /// How far the rim of an area may be from the ideal curve, always inwards.
 const ERROR_MM: f64 = 0.005;
@@ -10,9 +12,13 @@ const ERROR_MM: f64 = 0.005;
 /// Narrower than this the gap between a spoke and a track beside it cannot be made.
 const HAIR_MM: f64 = 0.12;
 
-/// The copper of one layer, and what every connected piece of it touches.
+/// How far the area of a supply reaches from its own copper while others want room in the
+/// same layer.
+const REACH_MM: f64 = 2.5;
+
+/// The area of one net in one layer, and what every connected piece of it touches.
 pub struct Fill {
-    pub net: Option<NetId>,
+    pub net: NetId,
     pub layer: Copper,
     pub polygons: Vec<Polygon>,
     pub pieces: Vec<Vec<Anchor>>,
@@ -27,14 +33,42 @@ pub enum Anchor {
     Track(usize),
 }
 
-/// The areas of every layer for the tracks and vias of `l`, from the component side
-/// downwards.
+/// The areas of all layers for the tracks and vias of `l`.
 pub fn fill(d: &Design, scene: &Scene, l: &Layout) -> Vec<Fill> {
-    let one = |layer| match scene.poured {
-        Some(net) => Filler { d, l, scene, net, face: d.board.face(layer), layer }.fill(),
-        None => Fill { net: None, layer, polygons: Vec::new(), pieces: Vec::new() },
-    };
-    d.board.coppers().map(one).collect()
+    let mut out = Vec::new();
+    for layer in d.board.coppers() {
+        let board = square(place::outline(&d.board, 0.0).bounds().grown(1.0));
+        let grown = |area: &Fill| grow(&area.polygons, d.board.rules.clearance_mm + ERROR_MM);
+        if let Some(net) = scene.poured.filter(|_| scene.is_poured(layer.index())) {
+            let mut taken: Vec<Polygon> = Vec::new();
+            for room in &scene.rooms {
+                let mut own: Vec<Polygon> = room.on(layer.index()).map(|s| s.polygon(ERROR_MM).into()).collect();
+                if !own.is_empty() {
+                    // Between the room and tracks of the net beside it no hair of a gap is left.
+                    own.extend(copper::of_net(d, l, layer, room.net));
+                    let close = d.board.rules.clearance_mm;
+                    let own = grow(&grow(&union(&own, &[]), close), -close);
+                    let taken_by_others = union(&taken, &subtract(std::slice::from_ref(&board), &own));
+                    let area = Filler { d, l, scene, net: room.net, layer, taken: taken_by_others }.fill();
+                    taken = union(&taken, &grown(&area));
+                    out.push(area);
+                }
+            }
+            out.push(Filler { d, l, scene, net, layer, taken }.fill());
+        } else if scene.roles[layer.index()] == Role::Supplies {
+            let mut taken: Vec<Polygon> = Vec::new();
+            for (i, net) in scene.supplies.iter().enumerate() {
+                let mut closed = taken.clone();
+                if i + 1 < scene.supplies.len() {
+                    closed = union(&closed, &subtract(std::slice::from_ref(&board), &grow(&copper::of_net(d, l, layer, *net), REACH_MM)));
+                }
+                let area = Filler { d, l, scene, net: *net, layer, taken: closed }.fill();
+                taken = union(&taken, &grown(&area));
+                out.push(area);
+            }
+        }
+    }
+    out
 }
 
 /// Whether two pieces of copper that overlap are connected as well as by a track
@@ -46,14 +80,23 @@ pub fn are_one(a: &[Polygon], b: &[Polygon], half: f64) -> bool {
     both.iter().any(|one| holds(one, &a) && holds(one, &b))
 }
 
+/// The first and the last side of the rim to which side `i` belongs; `rims` ascends.
+fn first_of(rims: &[usize], i: usize) -> usize {
+    rims.partition_point(|r| *r < rims[i])
+}
+
+fn last_of(rims: &[usize], i: usize) -> usize {
+    rims.partition_point(|r| *r <= rims[i]) - 1
+}
+
 struct Filler<'a> {
     d: &'a Design,
     l: &'a Layout,
     scene: &'a Scene<'a>,
     net: NetId,
-    /// None inside of the board, where only what goes through it has copper.
-    face: Option<Face>,
     layer: Copper,
+    /// Places that are left to the areas of others.
+    taken: Vec<Polygon>,
 }
 
 /// A bar from the rim of a pad with a hole to the copper around it.
@@ -78,12 +121,12 @@ impl<'a> Filler<'a> {
         let mut foreign = self.foreign();
         foreign.extend(self.barriers(&foreign));
         let core = self.free(&foreign, thin);
-        let through = self.own().filter(|(_, p)| p.relief);
+        let through = self.own().filter(|(_, p)| self.scene.has_spokes(p));
         let spokes: Vec<Spoke> = through.flat_map(|(i, p)| self.spokes(i, p, &foreign, &core, wide)).collect();
         // Spokes may be as narrow as a neck: without a rim a thread is left of them.
         let core = union(&core, &bars(&spokes, (wide - 2.0 * thin).max(0.0) + 1e-4));
         let anchors = self.anchors(&spokes);
-        let mut out = Fill { net: Some(self.net), layer: self.layer, polygons: Vec::new(), pieces: Vec::new() };
+        let mut out = Fill { net: self.net, layer: self.layer, polygons: Vec::new(), pieces: Vec::new() };
         let mut kept = Vec::new();
         for piece in core {
             let held = self.held(&piece, &anchors);
@@ -97,10 +140,10 @@ impl<'a> Filler<'a> {
         out
     }
 
-    /// Pads of the net on this layer, by their number in the scene.
+    /// Pads of the net on this side, by their number in the scene.
     fn own(&self) -> impl Iterator<Item = (usize, &'a Terminal)> + '_ {
         let pads = self.scene.pads.iter().enumerate();
-        pads.filter(|(_, p)| p.net == Some(self.net) && p.is_on(self.face))
+        pads.filter(|(_, p)| p.net == Some(self.net) && p.on.has(self.layer.index()))
     }
 
     /// Tracks of the net on this side, by their number in the layout.
@@ -124,47 +167,102 @@ impl<'a> Filler<'a> {
         let r = &self.d.board.rules;
         let board = place::outline(&self.d.board, r.edge_mm + by + ERROR_MM).polygon(ERROR_MM);
         let around = foreign.iter().cloned().chain(self.rings());
-        subtract(&[board.into()], &around.map(|s| s.grown(by).polygon(ERROR_MM).into()).collect::<Vec<_>>())
+        let mut around: Vec<Polygon> = around.map(|s| s.grown(by).polygon(ERROR_MM).into()).collect();
+        if !self.taken.is_empty() {
+            around.extend(grow(&self.taken, by));
+        }
+        subtract(&[board.into()], &around)
     }
 
     /// Gaps around the pads with holes, for spokes to cross.
     fn rings(&self) -> impl Iterator<Item = Shape> + '_ {
         let clearance = self.d.board.rules.clearance_mm;
-        self.own().filter(|(_, p)| p.relief).map(move |(_, p)| p.shape.grown(clearance))
+        self.own().filter(|(_, p)| self.scene.has_spokes(p)).map(move |(_, p)| p.shape.grown(clearance))
     }
 
     /// Bars across passages that are too narrow for the area. It would reach into
     /// them from both sides and leave a thread of copper there or a hair of a gap.
     fn barriers(&self, foreign: &[Shape]) -> Vec<Shape> {
         let r = &self.d.board.rules;
-        let too_narrow = 2.0 * (self.thin() + ERROR_MM);
+        // The rims of other areas follow the same curves and err once more.
+        let errors = if self.taken.is_empty() { ERROR_MM } else { 2.0 * ERROR_MM };
+        let too_narrow = 2.0 * (self.thin() + errors);
         let rim = place::outline(&self.d.board, r.edge_mm).polygon(ERROR_MM);
         let sides = (0..rim.len()).map(|i| Shape::stroke(rim[i], rim[(i + 1) % rim.len()], 0.0));
         let mut around: Vec<Shape> = foreign.iter().cloned().chain(self.rings()).collect();
         // There is no passage between two sides of the board itself.
         let first_side = around.len();
         around.extend(sides);
+        // Nor between two of a place that is left to others.
+        // Which rim each of them belongs to.
+        let mut rims = vec![0; around.len() - first_side];
+        let rims_of_others = around.len();
+        let mut end = None;
+        for (p, q) in edges(&self.taken) {
+            rims.push(rims[rims.len() - 1] + usize::from(end != Some(p)));
+            end = Some(q);
+            around.push(Shape::stroke(p, q, 0.0));
+        }
         let bounds: Vec<Rect> = around.iter().map(Shape::bounds).collect();
         let pieces = copper::pieces(self.d, self.l, self.layer);
         let own: Vec<&Shape> = pieces.iter().filter(|p| p.net == Some(self.net)).map(|p| &p.shape).collect();
-        let mut out = Vec::new();
+        let mut out: Vec<(Shape, [usize; 2])> = Vec::new();
+        let across = |a: &Shape, b: &Shape| {
+            let (p, q) = a.closest(b)?;
+            // Where a track or a via of the net itself lies there is no gap.
+            let open = (q.0 - p.0).hypot(q.1 - p.1) < too_narrow && own.iter().all(|s| s.distance_to_segment(p, q) > 0.0);
+            open.then(|| Shape::stroke(p, q, r.clearance_mm))
+        };
+        // A rim is many short sides. A passage along it has one bar where it is narrowest.
+        let ring = |j: usize| rims[j - first_side];
+        let beside = |j: usize| {
+            let first = if j > rims_of_others && ring(j - 1) == ring(j) { j - 1 } else { last_of(&rims, j - first_side) + first_side };
+            let next = if j + 1 < around.len() && ring(j + 1) == ring(j) { j + 1 } else { first_of(&rims, j - first_side) + first_side };
+            (first, next)
+        };
         for (i, a) in around[..first_side].iter().enumerate() {
             let near = bounds[i].grown(too_narrow);
-            for b in (i + 1..around.len()).filter(|j| near.touches(&bounds[*j])).map(|j| &around[j]) {
-                let Some((p, q)) = a.closest(b) else { continue };
-                // Where a track or a via of the net itself lies there is no gap.
-                if (q.0 - p.0).hypot(q.1 - p.1) < too_narrow && own.iter().all(|s| s.distance_to_segment(p, q) > 0.0) {
-                    out.push(Shape::stroke(p, q, r.clearance_mm));
+            let sides = (i + 1..around.len()).filter(|j| near.touches(&bounds[*j]));
+            let open: BTreeMap<usize, (f64, Shape)> =
+                sides.filter_map(|j| Some((j, (a.distance(&around[j]), across(a, &around[j])?)))).collect();
+            let narrower = |j: &usize, than: (f64, usize)| open.get(j).is_some_and(|(gap, _)| (*gap, *j) < than);
+            for (j, (gap, bar)) in &open {
+                // A pad or track in the area of another net has the same rim as that area: what is
+                // open between them is only what their curves err by.
+                if *j >= rims_of_others && *gap < 4.0 * ERROR_MM {
+                    continue;
+                }
+                if *j >= rims_of_others {
+                    let (before, after) = beside(*j);
+                    if [before, after].iter().any(|k| k != j && narrower(k, (*gap, *j))) {
+                        continue;
+                    }
+                }
+                out.push((bar.clone(), [i, *j]));
+            }
+        }
+        // A bar may leave a narrow passage between itself and a third thing, not between
+        // itself and what goes on where it ends.
+        let mut more = Vec::new();
+        for (bar, ends) in &out {
+            let near = bar.bounds().grown(too_narrow);
+            let goes_on = |j: usize, end: usize| {
+                let one_rim = j >= first_side && end >= first_side && rims[j - first_side] == rims[end - first_side];
+                one_rim || around[j].distance(&around[end]) == 0.0
+            };
+            for j in (0..around.len()).filter(|j| near.touches(&bounds[*j])) {
+                if ends.iter().all(|end| !goes_on(j, *end)) && around[j].distance(bar) > 0.0 {
+                    more.extend(across(bar, &around[j]));
                 }
             }
         }
-        out
+        out.into_iter().map(|(bar, _)| bar).chain(more).collect()
     }
 
     /// What an area can be connected with, without a rim of `thin`.
     fn anchors(&self, spokes: &[Spoke]) -> Vec<(Anchor, Shape)> {
         let thin = self.thin();
-        let surface = self.own().filter(|(_, p)| !p.relief).map(|(i, p)| (Anchor::Pad(i), p.core(thin)));
+        let surface = self.own().filter(|(_, p)| !self.scene.has_spokes(p)).map(|(i, p)| (Anchor::Pad(i), p.core(thin)));
         let spokes = spokes.iter().map(|s| (Anchor::Pad(s.pad), Shape::disc(s.from, 0.0)));
         let vias = self.l.vias.iter().enumerate().filter(|(_, v)| v.net == self.net);
         let vias = vias.map(|(i, v)| (Anchor::Via(i), Shape::disc((v.x_mm, v.y_mm), v.diameter_mm - 2.0 * thin)));
@@ -181,7 +279,7 @@ impl<'a> Filler<'a> {
         let touches = |(a, s): &&(Anchor, Shape)| distance(std::slice::from_ref(piece), s) <= rounding(a);
         let mut held: Vec<Anchor> = anchors.iter().filter(touches).map(|(a, _)| *a).collect();
         if held.iter().any(|a| !matches!(a, Anchor::Track(_))) {
-            let rest = self.own().filter(|(i, p)| !p.relief && !held.contains(&Anchor::Pad(*i)));
+            let rest = self.own().filter(|(i, p)| !self.scene.has_spokes(p) && !held.contains(&Anchor::Pad(*i)));
             let more: Vec<Anchor> = rest.filter(|(_, p)| self.overlaps(piece, p)).map(|(i, _)| Anchor::Pad(i)).collect();
             held.extend(more);
         }
@@ -211,12 +309,7 @@ impl<'a> Filler<'a> {
         let vias =
             self.l.vias.iter().filter(|v| v.net != self.net && r.hole_clearance_mm > r.clearance_mm + (v.diameter_mm - v.drill_mm) / 2.0);
         out.extend(vias.map(|v| Shape::disc((v.x_mm, v.y_mm), v.drill_mm).grown(r.hole_clearance_mm)));
-        if self.face.is_none() {
-            let pads = self.scene.holes.iter().filter(|h| h.plated && h.net != Some(self.net));
-            out.extend(pads.map(|h| h.shape.grown(r.hole_clearance_mm.max(DesignRules::INNER_TO_PAD_HOLE_MM))));
-        }
-        // Where no copper at all may be under a part, none is inside of the board either.
-        let closed = self.scene.closed.iter().filter(|k| k.pour && self.face.map_or(k.tracks && k.vias, |f| k.on[f.index()]));
+        let closed = self.scene.closed.iter().filter(|k| k.pour && k.on.has(self.layer.index()));
         out.extend(closed.map(|k| k.area.grown(CLEAR_OF_KEEPOUT)));
         out
     }
@@ -236,7 +329,15 @@ impl<'a> Filler<'a> {
             let slim = self.slim(t);
             p.shape.distance(&slim) == 0.0 && distance(core, &slim) == 0.0
         });
-        let own: Vec<Shape> = own.map(|t| Shape::stroke(t.from, t.to, t.width_mm + 2.0 * HAIR_MM)).collect();
+        let own = own.map(|t| Shape::stroke(t.from, t.to, t.width_mm + 2.0 * HAIR_MM));
+        // A via of the net that nearly touches the pad gets a spoke of its own.
+        let vias = self.l.vias.iter().filter(|v| v.net == self.net);
+        let beside: Vec<Point> = vias
+            .filter(|v| (1e-6..HAIR_MM).contains(&p.shape.distance(&Shape::disc((v.x_mm, v.y_mm), v.diameter_mm))))
+            .map(|v| (v.x_mm, v.y_mm))
+            .filter(clear)
+            .collect();
+        let own: Vec<Shape> = own.chain(beside.iter().map(|to| Shape::stroke(bar(*to).from, *to, width + 2.0 * HAIR_MM))).collect();
         let needed = |to: &Point| {
             let bar = Shape::stroke(bar(*to).from, *to, width);
             own.iter().all(|t| t.distance(&bar) > 0.0)
@@ -244,12 +345,13 @@ impl<'a> Filler<'a> {
         let star = |ends: [Point; 4]| ends.into_iter().filter(clear).filter(needed).collect::<Vec<_>>();
         let [straight, diagonal] = p.spokes(r.clearance_mm + ERROR_MM, r.track_mm).map(star);
         let ends = if straight.len() < 2 && diagonal.len() > straight.len() { diagonal } else { straight };
-        ends.into_iter().map(bar).collect()
+        ends.into_iter().chain(beside).map(bar).collect()
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::route::scene::Kind;
     use super::super::route::trial::{Random, device, lawful, scattered, spread};
     use super::*;
     use nihilo_ir::Via;
@@ -297,8 +399,7 @@ mod tests {
             let end = track(d.ground, r.track_mm, at(3.0 + apart, 0.0), at(3.0 + apart, 0.0));
             let tracks = vec![track(other, r.power_track_mm, at(-3.0, 0.0), at(3.0, 0.0)), along, end];
             let far = Via { net: d.ground, x_mm: 3.0, y_mm: 3.0, drill_mm: r.via_drill_mm, diameter_mm: r.via_mm };
-            let fills = fill(&d, &scene, &Layout { tracks, vias: vec![far], ..Layout::default() });
-            let below = &fills[1];
+            let below = &fill(&d, &scene, &Layout { tracks, vias: vec![far], ..Layout::default() })[1];
             assert_eq!(below.pieces, [[Anchor::Via(0), Anchor::Track(1), Anchor::Track(2)]], "{turn}");
         }
     }
@@ -341,7 +442,7 @@ mod tests {
             let r = &d.board.rules;
             let mut lay = |tracks: Vec<Track>| {
                 let clear = |t: &Track| {
-                    let pads = scene.pads.iter().filter(|p| p.on[t.layer.index()] && p.net != Some(t.net)).map(|p| p.shape.clone());
+                    let pads = scene.pads.iter().filter(|p| p.on.has(t.layer.index()) && p.net != Some(t.net)).map(|p| p.shape.clone());
                     let others = l.tracks.iter().filter(|o| o.layer == t.layer && o.net != t.net);
                     let mut around = pads.chain(others.map(|o| Shape::stroke(o.from, o.to, o.width_mm)));
                     around.all(|s| s.distance_to_segment(t.from, t.to) >= t.width_mm / 2.0 + r.clearance_mm)
@@ -359,7 +460,7 @@ mod tests {
                 lay(vec![track(x), track(x + gap)]);
             }
             // Tracks of the net itself that cross the gaps around its pads.
-            for pad in scene.pads.iter().filter(|p| p.net == Some(net) && p.relief) {
+            for pad in scene.pads.iter().filter(|p| p.net == Some(net) && p.kind == Kind::Hole) {
                 let (dx, dy) = [(1.0, 0.0), (0.0, 1.0), (-0.7, 0.7)][rng.below(3)];
                 let from = (pad.at.0 + rng.within(-0.4, 0.4), pad.at.1 + rng.within(-0.4, 0.4));
                 let to = (from.0 + 2.0 * dx, from.1 + 2.0 * dy);

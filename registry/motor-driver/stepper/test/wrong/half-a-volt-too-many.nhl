@@ -1,0 +1,46 @@
+// C004
+// 6 V for a logic supply that bears 5.5.
+use passive
+use motor-driver/stepper
+use world/bench-supply
+
+device Wrong {
+    net V24 24V
+    net V6 6V
+    net GND ground
+    ic: A4988
+    ic.VBB1 -- V24
+    ic.VBB2 -- V24
+    ic.VDD -- V6
+    ic.RESET -- V6
+    ic.SLEEP -- V6
+    ic.GND -- GND
+    ic.PAD -- GND
+    ic.ENABLE -- GND
+    ic.REF -- GND
+    ic.ROSC -- GND
+    ic.STEP -- GND
+    ic.DIR -- GND
+    ic.MS1 -- GND
+    ic.MS2 -- GND
+    ic.MS3 -- GND
+    ic.SENSE1 -- GND
+    ic.SENSE2 -- GND
+    ic.CP1 -- c1: Cap(100nF) { near ic.CP1 within 5mm } -- ic.CP2
+    ic.VCP -- c2: Cap(100nF, volts: 16V) { near ic.VCP within 5mm } -- V24
+    V6 -- c4: Cap(100nF, volts: 50V) -- GND
+    harness {
+        s0: BenchSupply
+        s0.P -- V24
+        s0.N -- GND
+        s1: BenchSupply
+        s1.P -- V6
+        s1.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s0.volts 24V
+    set s1.volts 6V
+}

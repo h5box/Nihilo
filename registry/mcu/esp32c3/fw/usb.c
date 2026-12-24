@@ -9,6 +9,7 @@
 #define FRAME_US 1100u /* one a millisecond, and some room */
 
 static bool deaf; /* the computer did not fetch the last packet in time */
+static bool there;
 
 void hal_usb_init(hal_usb port) {
     (void)port; /* there is only this pair of pins */
@@ -17,6 +18,15 @@ void hal_usb_init(hal_usb port) {
     SYSTEM_PERIP_RST_EN0 &= ~PERIP_USB;
     USB_CONF0 = (USB_CONF0 & ~PAD_PULL_OVERRIDE) | DP_PULLUP | USB_PAD_ENABLE;
     deaf = false;
+}
+
+/* USB 2.0, 7.1.7.3: 2.5 us without the pull-up and the port takes the device for gone. A true port looks
+ * once in some milliseconds. */
+void hal_usb_replug(hal_usb port) {
+    (void)port;
+    USB_CONF0 = (USB_CONF0 & ~DP_PULLUP) | PAD_PULL_OVERRIDE;
+    hal_delay_us(10000);
+    USB_CONF0 = (USB_CONF0 & ~PAD_PULL_OVERRIDE) | DP_PULLUP;
 }
 
 static bool room(void) {
@@ -66,8 +76,14 @@ bool hal_usb_connected(hal_usb port) {
     (void)port;
     USB_INT_CLR = USB_SOF;
     uint32_t since = hal_micros();
-    while (!(USB_INT_RAW & USB_SOF))
-        if (hal_micros() - since > FRAME_US)
+    while (!(USB_INT_RAW & USB_SOF)) {
+        if (hal_micros() - since > FRAME_US) {
+            there = false;
             return false;
+        }
+    }
+    /* One that has just come has not had the time yet to fetch what waits here from before. */
+    deaf = deaf && there;
+    there = true;
     return true;
 }

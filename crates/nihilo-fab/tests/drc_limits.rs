@@ -47,6 +47,254 @@ fn the_bench_is_right() {
     bench().is_right();
 }
 
+/// A cut-out is an edge: for tracks, for areas and for parts.
+#[test]
+fn copper_to_cutouts() {
+    let cut = |b: &mut Bench, y_mm: f64| {
+        b.d.board.cutouts.push(Cutout { x_mm: 20.0, y_mm, w_mm: 6.0, h_mm: 2.0, corner_mm: 1.0, rot_deg: 0.0 });
+    };
+    limit("F012", 0.5, |b, gap| cut(b, S + 0.1 + gap + 1.0));
+    limit("F012", 0.5, |b, gap| {
+        b.via(T, 20.0, T);
+        b.pour(T, Face::Bottom, vec![rect(15.0, 20.5, 25.0, 24.0)]);
+        cut(b, 24.0 + gap + 1.0);
+    });
+    let mut b = bench();
+    b.d.board.cutouts.push(Cutout { x_mm: 12.5, y_mm: 15.0, w_mm: 4.0, h_mm: 1.0, corner_mm: 0.5, rot_deg: 0.0 });
+    assert!(b.codes().contains(&"F020".to_string()), "{:?}", b.codes());
+}
+
+/// The same for an outline with a notch.
+#[test]
+fn copper_and_holes_to_an_outline() {
+    // From below a notch reaches up to `y` in the middle of the board.
+    let notch = |b: &mut Bench, y: f64| {
+        let corners = [(0.0, 0.0), (14.0, 0.0), (16.0, y), (24.0, y), (26.0, 0.0), (40.0, 0.0), (40.0, 30.0), (0.0, 30.0)];
+        b.d.board.outline = corners.map(|(x_mm, y_mm)| Corner { x_mm, y_mm, r_mm: 0.0 }).to_vec();
+    };
+    limit("F012", 0.5, |b, gap| notch(b, V - 0.1 - gap));
+    limit("F012", 0.5, |b, gap| {
+        b.via(V, 20.0, V);
+        b.pour(V, Face::Bottom, vec![rect(15.0, 6.0, 25.0, 9.5)]);
+        notch(b, 6.0 - gap);
+    });
+    limit("F012", 0.3, |b, gap| {
+        b.screw(20.0, 6.0);
+        notch(b, 6.0 - 1.1 - gap);
+    });
+}
+
+/// A pin that takes its voltage at one pad may share copper with nothing else on the way.
+#[test]
+fn a_sensing_pin_is_alone() {
+    // Four pads on T: the current goes from a3 over b3 to b4, a4 measures at b4.
+    let sensing = || {
+        let mut b = bench();
+        let (s, t) = (b.net(S), b.net(T));
+        b.cut(S);
+        b.d.parts.iter_mut().take(2).for_each(|p| p.pins[2] = Some(t));
+        let moved = std::mem::take(&mut b.d.nets[s].pins);
+        b.d.nets[t].pins.extend(moved);
+        b.d.nets[t].pins.sort();
+        b.lay(T, Face::Top, &[(10.0, S), (30.0, S), (30.0, T)]);
+        let [pin, at] = [0, 1].map(|part| PinRef { part, pin: 3 });
+        b.d.taps.push(Tap { pin, at, origin: None });
+        b
+    };
+    sensing().is_right();
+    // Beside it, from pad to pad.
+    let mut b = sensing();
+    b.lay(T, Face::Top, &[(10.0, S), (10.0, T)]);
+    let found = b.is_wrong("F024");
+    assert_eq!(found.message, "a.P4 is to take its voltage at b.P4 alone, but its copper reaches a.P3 and b.P3 on another way");
+    // To the track that carries the current, just before the pad.
+    let mut b = sensing();
+    b.cut(T);
+    b.lay(T, Face::Top, &[(10.0, S), (30.0, S), (30.0, T)]);
+    b.lay(T, Face::Top, &[(10.0, T), (28.0, T), (28.0, 19.0), (30.0, 19.0)]);
+    b.is_wrong("F024");
+    // Through an area on the other side.
+    let mut b = sensing();
+    b.via(T, 15.0, T);
+    b.via(T, 15.0, S);
+    b.pour(T, Face::Bottom, vec![rect(14.0, 16.0, 16.0, 22.0)]);
+    b.is_wrong("F024");
+}
+
+/// Volts between two nets ask for more than the rules do: by table 6-1 of IPC-2221.
+#[test]
+fn copper_by_voltage() {
+    let volts = |b: &mut Bench, net: f64, volts: f64| {
+        let id = b.net(net);
+        b.d.nets[id].class.peak_volts = Some(volts);
+    };
+    limit("F010", 0.3, |b, gap| {
+        volts(b, S, 48.0);
+        b.detour(S, G + 0.2 + gap);
+    });
+    // Both sides of ground add up: 60 V, still the same row; 160 V are more.
+    limit("F010", 0.8, |b, gap| {
+        volts(b, S, 80.0);
+        volts(b, T, -80.0);
+        b.detour(S, T - 0.2 - gap);
+    });
+    // Up to 30 V nothing changes.
+    limit("F010", 0.2, |b, gap| {
+        volts(b, S, 30.0);
+        b.detour(S, G + 0.2 + gap);
+    });
+    let mut b = bench();
+    volts(&mut b, S, 48.0);
+    b.detour(S, G + 0.2 + 0.25);
+    let found = b.is_wrong("F010");
+    assert!(found.help.as_deref().unwrap_or_default().contains("48 V between them; with `clearance 0.3mm`"), "{found:?}");
+}
+
+/// Two tracks as wide and as close as their impedance asks for are a pair.
+#[test]
+fn pairs_side_by_side() {
+    let laid = |more: f64, ohms: f64| {
+        let mut b = bench();
+        let nets = [b.net(S), b.net(T)];
+        b.d.pairs.push(NetPair { nets, ohms, skew_mm: NetPair::SKEW_MM, origin: None });
+        let form = nihilo_geom::classes::pair_form(&b.d.board, Copper::TOP, ohms);
+        b.l.tracks.retain(|t| !nets.contains(&t.net));
+        let y = [S + 2.0 - (form.width_mm + form.gap_mm + more) / 2.0, S + 2.0 + (form.width_mm + form.gap_mm + more) / 2.0];
+        for ((net, end), y) in [(S, S), (T, T)].into_iter().zip(y) {
+            b.lay(net, Face::Top, &[(10.0, end), (11.0, y), (29.0, y), (30.0, end)]);
+        }
+        b.l.tracks.iter_mut().filter(|t| nets.contains(&t.net)).for_each(|t| t.width_mm = form.width_mm);
+        let found = b.found().0.into_iter().find(|x| x.code == "F023");
+        (found, b)
+    };
+    let (none, b) = laid(0.0, 90.0);
+    assert!(none.is_none(), "{none:?}");
+    b.is_right();
+    let (found, _) = laid(0.1, 90.0);
+    let found = found.expect("0.1 mm more between them is another impedance");
+    assert_eq!((found.severity, found.data["paired_mm"].as_f64()), (Severity::Error, Some(0.0)), "{found:?}");
+    // No track that fits between plugs has so few.
+    assert!(laid(0.0, 20.0).0.unwrap().message.contains("cannot get 20 ohm"));
+}
+
+/// S and T as a pair of 90 ohm on a board with four layers, ground below them.
+fn paired() -> (Bench, [f64; 2], f64) {
+    let mut b = bench();
+    b.d.board.layers = 4;
+    let nets = [b.net(S), b.net(T)];
+    b.d.pairs.push(NetPair { nets, ohms: 90.0, skew_mm: 0.2, origin: None });
+    let form = nihilo_geom::classes::pair_form(&b.d.board, Copper::TOP, 90.0);
+    let half = (form.width_mm + form.gap_mm) / 2.0;
+    b.l.tracks.clear();
+    for y in [V, G] {
+        b.lay(y, Face::Top, &[(10.0, y), (30.0, y)]);
+    }
+    b.l.vias.push(Via { net: b.net(G), x_mm: 20.0, y_mm: G, drill_mm: 0.3, diameter_mm: 0.6 });
+    b.l.pours.push(Pour { net: b.net(G), layer: Copper(1), polygons: vec![rect(1.0, 1.0, 39.0, 29.0)] });
+    (b, [S + 2.0 - half, S + 2.0 + half], form.width_mm)
+}
+
+fn run(b: &mut Bench, net: f64, layer: u8, width_mm: f64, points: &[(f64, f64)]) {
+    let net = b.net(net);
+    b.l.tracks.extend(points.windows(2).map(|w| Track { net, layer: Copper(layer), width_mm, from: w[0], to: w[1] }));
+}
+
+/// What is found besides the way from the pads of the bench, which are farther apart than
+/// those of any plug.
+fn besides(b: &Bench) -> Diags {
+    let mut found = b.found();
+    found.0.retain(|x| x.code != "F023");
+    found
+}
+
+/// One of a pair may be longer than the other by what `within` says, and no more.
+#[test]
+fn pairs_equally_long() {
+    // Two bends more in one of them, between two pieces that belong together.
+    for (more, right) in [(0.19, true), (0.21, false)] {
+        let (mut b, [low, high], w) = paired();
+        run(&mut b, S, 0, w, &[(10.0, S), (11.5, low), (28.5, low), (30.0, S)]);
+        // Out by h and back at 45 degrees is 2 h (sqrt(2) - 1) longer.
+        let h = more / (2.0 * (2f64.sqrt() - 1.0));
+        run(
+            &mut b,
+            T,
+            0,
+            w,
+            &[(10.0, T), (11.5, high), (20.0, high), (20.0 + h, high + h), (20.0 + 2.0 * h, high), (28.5, high), (30.0, T)],
+        );
+        if right {
+            assert_eq!(besides(&b).0, []);
+        } else {
+            let found = besides(&b).0.remove(0);
+            assert_eq!(found.code, "F025");
+            assert!((found.data["differ_mm"].as_f64().unwrap() - more).abs() < 1e-6, "{found:?}");
+        }
+    }
+}
+
+/// Both change the layer side by side, with ground beside them.
+#[test]
+fn pairs_through_the_board() {
+    let told = |b: &Bench, what: &str| {
+        let found = besides(b);
+        assert!(found.0.len() == 1 && found.0[0].code == "F026", "{found:?}");
+        found.0[0].message.contains(what)
+    };
+    let through = |shift: f64, ground: Option<f64>| {
+        let (mut b, [low, high], w) = paired();
+        // Room for two vias next to each other.
+        let (down, up) = (S + 2.0 - 0.45, S + 2.0 + 0.45);
+        for (net, y, far, x) in [(S, low, down, 20.0), (T, high, up, 20.0 + shift)] {
+            let out = (y - far).abs();
+            run(&mut b, net, 0, w, &[(10.0, net), (11.5, y), (x - out, y), (x, far)]);
+            run(&mut b, net, 3, w, &[(x, far), (x + out, y), (28.5, y), (28.5, far)]);
+            run(&mut b, net, 0, w, &[(28.5, far), (30.0, net)]);
+            b.via(net, x, far);
+            b.via(net, 28.5, far);
+        }
+        // Ground stays away from the holes of the pair.
+        let hole = |x0: f64, x1: f64| {
+            let r = rect(x0 - 0.6, down - 0.6, x1 + 0.6, up + 0.6).outer;
+            r.into_iter().rev().collect::<Vec<_>>()
+        };
+        let sheet = Polygon { outer: rect(1.0, 1.0, 39.0, 29.0).outer, holes: vec![hole(20.0, 20.0 + shift), hole(28.5, 28.5)] };
+        b.l.pours = [1, 2].map(|layer| Pour { net: b.net(G), layer: Copper(layer), polygons: vec![sheet.clone()] }).into();
+        for x in ground.into_iter().chain([28.5]) {
+            b.via(G, x, S + 2.0 + 1.5);
+        }
+        b
+    };
+    assert_eq!(besides(&through(0.0, Some(20.0))).0, []);
+    // The other via is 0.9 mm across and 1.7 or 1.9 mm along.
+    assert_eq!(besides(&through(1.7, Some(20.0))).0, []);
+    assert!(told(&through(1.9, Some(20.0)), "alone"));
+    assert!(told(&through(0.0, Some(14.0)), "without a way for the current"));
+}
+
+/// The plane below a pair has no gap.
+#[test]
+fn pairs_over_a_plane() {
+    let over = |gap: f64| {
+        let (mut b, [low, high], w) = paired();
+        run(&mut b, S, 0, w, &[(10.0, S), (11.5, low), (28.5, low), (30.0, S)]);
+        run(&mut b, T, 0, w, &[(10.0, T), (11.5, high), (28.5, high), (30.0, T)]);
+        // Joined below, away from the pair.
+        let outer =
+            vec![(1.0, 1.0), (39.0, 1.0), (39.0, 29.0), (20.0 + gap, 29.0), (20.0 + gap, 15.0), (20.0, 15.0), (20.0, 29.0), (1.0, 29.0)];
+        b.l.pours[0].polygons = vec![outer.into()];
+        b
+    };
+    let found = over(0.3).is_wrong("F027");
+    assert!((found.data["open_mm"].as_f64().unwrap() - 0.6).abs() < 0.21, "{found:?}");
+    let (mut b, [low, high], w) = paired();
+    run(&mut b, S, 0, w, &[(10.0, S), (11.5, low), (28.5, low), (30.0, S)]);
+    run(&mut b, T, 0, w, &[(10.0, T), (11.5, high), (28.5, high), (30.0, T)]);
+    b.is_right();
+    b.l.pours.clear();
+    b.is_wrong("F027");
+}
+
 #[test]
 fn copper_to_copper() {
     // Track to track, to a pad without a net, to a via, to an area.
@@ -308,7 +556,10 @@ fn what_the_factory_cannot_make_of_a_package() {
     limit("F014", 1.2, |b, long| b.extra(PadKind::Tht, place, (1.4, 2.4), Some((0.6, long))));
     limit("F014", 0.5, |b, hole| b.extra(PadKind::Npth, place, (hole, hole), Some((hole, hole))));
     limit("F014", 1.0, |b, slot| b.extra(PadKind::Npth, place, (2.4, slot), Some((2.4, slot))));
-    limit("F014", 0.25, |b, width| b.extra(PadKind::Smd, place, (width, 1.0), None));
+    limit("F014", 0.2, |b, width| b.extra(PadKind::Smd, place, (width, 1.0), None));
+    // As much copper as a square of 0.25 mm has.
+    limit("F014", 0.3125, |b, long| b.extra(PadKind::Smd, place, (0.2, long), None));
+    border("F014", |b, less| b.extra(PadKind::Smd, place, (0.25 - less, 0.25 - less), None));
     limit("F014", 0.5, |b, hole| {
         b.screw(20.0, 5.0);
         b.d.board.holes[0].drill_mm = hole;

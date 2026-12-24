@@ -117,8 +117,7 @@ fn windows_to_memory() {
         if path.ends_with("package.nhl") {
             let text = String::from_utf8(bytes).unwrap();
             let ram = "ram 2KiB at 0x20000000;";
-            let more =
-                "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4; rewritable 4KiB;";
+            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4; data-cache 64B line 16 ways 2; rewritable 4KiB; cycles divide 32 load 1 load-use 1;";
             assert!(text.contains(ram));
             bytes = text.replace(ram, &format!("{ram} {more}")).into_bytes();
         }
@@ -131,7 +130,9 @@ fn windows_to_memory() {
     let BehaviorKind::Mcu(mcu) = &d.def(d.mcus().next().unwrap()).behavior.as_ref().unwrap().kind else { panic!("it is a processor") };
     let window = |base, bytes, of| MemoryWindow { base, bytes, of };
     assert_eq!(mcu.cache, Some(MemoryCache { bytes: 1024, line: 32, ways: 4 }));
+    assert_eq!(mcu.data_cache, Some(MemoryCache { bytes: 64, line: 16, ways: 2 }));
     assert_eq!(mcu.rewritable, 4096);
+    assert_eq!(mcu.cycles, Some(CoreCycles { divide: 32, load: 1, load_use: 1, ..Default::default() }));
     assert_eq!(mcu.windows, [window(0x1000_0000, 0x400, 0x2000_0400), window(0x800_0000, 0x4000, 0)]);
 }
 
@@ -142,6 +143,18 @@ fn package(text: &str, file: (&str, &str)) -> Vec<Diag> {
     project.registry.insert(Package { path: "a/b".into(), files });
     project.overlay.insert("hw/main.nhl".into(), "use a/b\ndevice T { net GND ground }".into());
     compile(&project).diags.0.into_iter().filter(Diag::is_error).collect()
+}
+
+#[test]
+fn a_library_that_cannot_be_meant() {
+    let said = |line: &str| {
+        let all = package(&format!("package \"1.0.0\"\n{line}\n"), ("a.c", ""));
+        all.iter().map(|d| format!("{} {}", d.code, d.message)).collect::<Vec<_>>()
+    };
+    assert!(said("driver \"a.c\"").is_empty());
+    assert_eq!(said("driver \"b.c\""), ["E023 package a/b has no file `b.c`"]);
+    assert_eq!(said("driver a.c"), ["E021 expected a file name in quotes, found `a.c`"]);
+    assert_eq!(said("driver"), ["E021 `driver` needs a file name in quotes"]);
 }
 
 #[test]
@@ -209,6 +222,28 @@ fn a_column_for_the_behavior() {
     };
     assert_eq!(found("nh_param(p, PARAM_CC_LEAST);"), [""; 0]);
     assert_eq!(found("nh_param(p, PARAM_CC_LEASTS);"), ["b.csv: nothing uses the column `cc_least`"]);
+}
+
+/// What is in the air of the simulation touches no wire; everything that is soldered does.
+#[test]
+fn a_part_without_pins() {
+    let found = |class: &str| {
+        let mut project = Project::detached();
+        // The capacitor makes the compiler look for others at every part.
+        let text = format!(
+            "package \"1.0.0\"\npart Net {{\nclass {class}\nbehavior \"net.c\" {{ symbol net }}\n}}\n\
+             part Eats {{\nclass sensor\npin 1 VDD power-in\npin 2 VSS ground\nneed decoupling VDD 100nF within 3mm\n\
+             footprint \"f\" {{ pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }}\n}}\n"
+        );
+        let files = [("package.nhl", text), ("net.c", String::new())];
+        let files = files.map(|(name, text)| (name.to_string(), text.into_bytes().into())).into();
+        project.registry.insert(Package { path: "a/b".into(), files });
+        let device = "use a/b\ndevice T { net V3 3.3V\nnet GND ground\neats: Eats\neats.VDD -- V3\neats.VSS -- GND\nharness { air: Net } }";
+        project.overlay.insert("hw/main.nhl".into(), device.into());
+        compile(&project).diags.0.into_iter().filter(Diag::is_error).map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found("harness"), [""; 0]);
+    assert!(found("module").contains(&"part Net has no pins".to_string()));
 }
 
 #[test]
@@ -671,6 +706,33 @@ fn places_and_texts_may_name_what_inference_adds() {
     assert!(error(&device(&format!("V3 -- r: Res(1k) -- GND\n{twice}")), "E041").starts_with("r already has its place"));
 }
 
+/// A connector that belongs a fixed way from another one, whatever is said first, also inside a
+/// module that is turned as a whole.
+#[test]
+fn places_from_another_part() {
+    let parts = "V3 -- a: Res(1k) -- GND\nV3 -- b: Res(1k) -- GND\nV3 -- c: Res(1k) -- GND\n";
+    let at = |d: &Design, path: &str| {
+        let at = |h: &PlacementHint| if let PlacementHint::At { x_mm, y_mm, rot_deg } = h { Some([*x_mm, *y_mm, *rot_deg]) } else { None };
+        d.parts[d.part_by_path(path).unwrap()].hints.iter().find_map(at).unwrap()
+    };
+    let near = |is: [f64; 3], wanted: [f64; 3]| assert!(is.iter().zip(wanted).all(|(a, b)| (a - b).abs() < 1e-9), "{is:?} {wanted:?}");
+    let d = design(&device(&format!(
+        "{parts} board {{ place c at 1mm 0mm rot 300deg from b; place b at 0mm -5mm rot 45deg from a; place a at 20mm 20mm rot 90deg }}"
+    )));
+    near(at(&d, "b"), [25.0, 20.0, 135.0]);
+    near(at(&d, "c"), [25.0 - 0.5f64.sqrt(), 20.0 + 0.5f64.sqrt(), 75.0]);
+
+    let module = "module Two {\nport a\nport b\na -- x: Res(1k) -- b\na -- y: Res(1k) -- b\nlayout { place y at 0mm -5mm from x }\n}\n";
+    let two = |place: &str| format!("{module}{}", device(&format!("t: Two\nt.a -- V3\nt.b -- GND\nboard {{ {place} }}")));
+    near(at(&design(&two("place t.x at 10mm 20mm")), "t.y"), [10.0, 15.0, 0.0]);
+
+    for (place, about) in
+        [("place t.x edge left", "t.x has no place yet"), ("place t.x bottom; place t.x at 10mm 20mm", "t.x is on the solder side")]
+    {
+        assert!(error(&two(place), "E021").starts_with(about), "{place}");
+    }
+}
+
 /// Parts inside modules and those that inference adds.
 #[test]
 fn other_values_for_parts_that_are_declared_elsewhere() {
@@ -1004,6 +1066,112 @@ fn boards_are_cut_from_what_is_sold() {
     );
 }
 
+/// An outline of its own: which way round is up to the source, the corner is not.
+#[test]
+fn boards_with_an_outline() {
+    let of = |lines: &str| run(&device(&format!("board {{ {lines} }}")));
+    let three = "at 0mm 0mm; at 0mm 30mm; at 40mm 0mm corner 2mm";
+    let b = of(&format!("outline {{ {three} }}")).design.unwrap().board;
+    let corners: Vec<_> = b.outline.iter().map(|c| (c.x_mm, c.y_mm, c.r_mm)).collect();
+    assert_eq!(corners, [(40.0, 0.0, 2.0), (0.0, 30.0, 0.0), (0.0, 0.0, 0.0)]);
+    assert_eq!((b.width_mm, b.height_mm, b.corner_mm), (40.0, 30.0, 0.0));
+    for (board, said) in [
+        ("outline { at 0mm 0mm; at 9mm 9mm }", "three corners at least"),
+        ("outline { at 1mm 0mm; at 9mm 9mm; at 1mm 9mm }", "begins at 1 mm from the left"),
+        ("outline { at 0mm 0mm; at 0mm 30mm; at 40mm 0mm }; size 40mm x 30mm", "or it has an `outline`"),
+        ("outline { at 0mm 0mm; at 0mm 30mm; at 40mm 0mm }; corner 2mm", "a radius for each corner"),
+        ("outline { to 0mm 0mm }", "`to`"),
+    ] {
+        let found = of(board).diags;
+        assert!(found.0.iter().any(|x| x.message.contains(said)), "{board}: {found:?}");
+    }
+}
+
+#[test]
+fn round_boards_with_holes() {
+    let board = |lines: &str| run(&device(&format!("board {{ {lines} }}")));
+    // The size counts wherever it stands.
+    let c = board(
+        "screws \"M3\" circle 70mm count 4 from 45deg; cutout circle 20mm; cutout 12mm x 3mm at 40mm 60mm corner 1.5mm rot 30deg; circle 80mm",
+    );
+    let b = c.design.unwrap_or_else(|| panic!("{:?}", c.diags)).board;
+    assert_eq!((b.width_mm, b.height_mm, b.corner_mm), (80.0, 80.0, 40.0));
+    let at: Vec<(f64, f64)> = b.holes.iter().map(|h| (h.x_mm, h.y_mm)).collect();
+    // 40 + 35 / sqrt(2) = 64.749
+    assert_eq!(at, [(64.749, 64.749), (15.251, 64.749), (15.251, 15.251), (64.749, 15.251)]);
+    assert!(b.cutouts[0].is_round() && (b.cutouts[0].x_mm, b.cutouts[0].w_mm) == (40.0, 20.0));
+    assert_eq!((b.cutouts[1].corner_mm, b.cutouts[1].rot_deg, b.cutouts[1].y_mm), (1.5, 30.0, 60.0));
+    for (line, code) in [
+        ("circle 80mm; size 80mm x 80mm", "E021"),
+        ("circle 80mm; corner 2mm", "E021"),
+        ("circle 80mm; screws \"M3\" circle 79mm count 4", "C030"),
+        ("circle 80mm; screws \"M3\" circle 60mm count 0", "E021"),
+        ("circle 80mm; screws \"M3\" circle 60mm count 4000", "C030"),
+        ("cutout 10mm", "E021"),
+        ("circle 80mm; circle 70mm", "E041"),
+    ] {
+        let c = board(line);
+        assert!(c.diags.0.iter().any(|d| d.code == code), "{line}: {:?}", c.diags);
+    }
+}
+
+/// Current, voltage and pairs reach the design; what makes no sense is refused.
+#[test]
+fn classes_of_nets() {
+    let of = |lines: &str| run(&device(lines));
+    let c = of(
+        "net MOTOR 24V amps 10A; net PHASE amps 20A volts 30V; net A; net B; r: Res(1k); MOTOR -- r -- PHASE; s: Res(1k); A -- s -- B; pair A B 90ohm",
+    );
+    let d = c.design.unwrap_or_else(|| panic!("{:?}", c.diags));
+    let net = |n: &str| &d.nets[d.net_by_name(n).unwrap()];
+    assert_eq!((net("MOTOR").class.amps, net("MOTOR").reaches_volts()), (Some(10.0), Some(24.0)));
+    assert_eq!((net("PHASE").class.amps, net("PHASE").reaches_volts(), net("PHASE").kind), (Some(20.0), Some(30.0), NetKind::Signal));
+    assert_eq!((d.pairs.len(), d.pairs[0].ohms, d.pairs[0].skew_mm), (1, 90.0, 1.27));
+    let d = of("net A; net B; s: Res(1k); A -- s -- B; pair A B 85ohm within 0.127mm").design.unwrap();
+    assert_eq!((d.pairs[0].ohms, d.pairs[0].skew_mm), (85.0, 0.127));
+    assert_eq!(d.pairs[0].nets.map(|n| d.nets[n].name.as_str()), ["A", "B"]);
+    for (line, code) in [
+        ("net A 24V volts 12V", "E021"),
+        ("net A; net B; pair A B 90ohm within 0mm", "E021"),
+        ("net A; net B; pair A B 90ohm 1mm", "E021"),
+        ("net A 24V volts -30V", "E021"),
+        ("net A volts 0V", "E021"),
+        ("net A amps 0A", "E021"),
+        ("net A; r: Res(1k); A -- r -- GND; pair A A 90ohm", "E051"),
+        ("net A; r: Res(1k); A -- r -- GND; pair A GND 90ohm", "E051"),
+        ("net A; net B; r: Res(1k); A -- r -- B; pair A B 90ohm; pair B A 90ohm", "E051"),
+        ("net A; pair A B 90ohm", "E040"),
+        ("net A; net B; pair A B", "E021"),
+    ] {
+        let c = of(line);
+        assert!(c.diags.0.iter().any(|d| d.code == code), "{line}: {:?}", c.diags);
+    }
+}
+
+/// Where a pin takes its voltage reaches the design; what makes no sense is refused.
+#[test]
+fn pins_that_sense() {
+    let shunt =
+        "net A; net B; sh: Res(1k); A -- sh -- B; m: Res(1k); m.A -- A; m.B -- B; l: Res(1k); A -- l -- GND; h: Res(1k); B -- h -- GND";
+    let of = |line: &str| run(&device(&format!("{shunt}; {line}")));
+    let c = of("sense m.A at sh.A; sense m.B at sh.B");
+    let d = c.design.unwrap_or_else(|| panic!("{:?}", c.diags));
+    let said: Vec<_> = d.taps.iter().map(|t| [d.pin_path(t.pin), d.pin_path(t.at)]).collect();
+    assert_eq!(said, [["m.A", "sh.A"], ["m.B", "sh.B"]]);
+    for (line, code, text) in [
+        ("sense m.A at sh.B", "E052", "m.A and sh.B are not connected"),
+        ("sense m.A at m.A", "E052", "m.A and m.A belong to the same part"),
+        ("sense m.A at sh.A; sense m.A at l.A", "E052", "m.A takes its voltage at two places"),
+        ("sense m.A at bench.X; harness { bench: Res(1k); bench.A -- A; bench.B -- B }", "E040", ""),
+        ("sense A at sh.A", "E021", ""),
+        ("sense m at sh.A", "E021", ""),
+        ("sense m.A sh.A", "E021", ""),
+    ] {
+        let c = of(line);
+        assert!(c.diags.0.iter().any(|d| d.code == code && d.message.contains(text)), "{line}: {:?}", c.diags);
+    }
+}
+
 /// Layers, thickness, copper and finish are read in any order and judged together.
 #[test]
 fn builds_are_what_is_pressed() {
@@ -1061,6 +1229,14 @@ fn modules_do_not_fill_the_memory() {
 fn a_second_enclosure_adds_to_the_first() {
     let e = design(&device("enclosure { wall 3mm }\nenclosure { gap 1mm }")).enclosure.unwrap();
     assert_eq!((e.wall_mm, e.gap_mm), (3.0, 1.0));
+}
+
+#[test]
+fn ears_are_left_and_right_unless_said() {
+    let ears = |text: &str| design(&device(&format!("enclosure {{ ears {text} }}"))).enclosure.unwrap().ears.unwrap();
+    assert_eq!((ears("4.5mm").hole_mm, ears("4.5mm").sides), (4.5, vec![Side::Left, Side::Right]));
+    assert_eq!(ears("4.5mm top").sides, [Side::Top]);
+    assert!(error(&device("enclosure { ears 4.5mm front }"), "E021").contains("bottom"));
 }
 
 /// Its price, and the heat it stands, have to be known.

@@ -1,0 +1,163 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# Drv8323h: DRV832x, SLVSDJ3D, revised March 2022; RTA package
+# Drv8353s: DRV835x, ZHCSIN3A, revised June 2019; RTA package
+#
+# What the words in brackets below mean:
+# end: one end alone is a fixed voltage, the other follows another pin or is not given
+# ground: between the ground pins of the part
+part,what,pin,low,high,page
+Drv8323h,absolute,VM,-0.3V,65V,11
+Drv8323h,absolute,VDRAIN,-0.3V,65V,11
+# not in the package (end): Drv8323h,absolute,CPH,-0.3V,,11
+# not in the package (end): Drv8323h,absolute,VCP,-0.3V,,11
+# not in the package (end): Drv8323h,absolute,CPL,-0.3V,,11
+Drv8323h,absolute,DVDD,-0.3V,3.8V,11
+Drv8323h,absolute,CAL,-0.3V,5.75V,11
+Drv8323h,absolute,ENABLE,-0.3V,5.75V,11
+Drv8323h,absolute,GAIN,-0.3V,5.75V,11
+Drv8323h,absolute,IDRIVE,-0.3V,5.75V,11
+Drv8323h,absolute,INHA,-0.3V,5.75V,11
+Drv8323h,absolute,INHB,-0.3V,5.75V,11
+Drv8323h,absolute,INHC,-0.3V,5.75V,11
+Drv8323h,absolute,INLA,-0.3V,5.75V,11
+Drv8323h,absolute,INLB,-0.3V,5.75V,11
+Drv8323h,absolute,INLC,-0.3V,5.75V,11
+Drv8323h,absolute,MODE,-0.3V,5.75V,11
+Drv8323h,absolute,nFAULT,-0.3V,5.75V,11
+Drv8323h,absolute,VDS,-0.3V,5.75V,11
+Drv8323h,absolute,GHA,-5V,-,11
+Drv8323h,absolute,GHB,-5V,-,11
+Drv8323h,absolute,GHC,-5V,-,11
+Drv8323h,absolute,SHA,-5V,-,11
+Drv8323h,absolute,SHB,-5V,-,11
+Drv8323h,absolute,SHC,-5V,-,11
+Drv8323h,absolute,GLA,-0.5V,13.5V,11
+Drv8323h,absolute,GLB,-0.5V,13.5V,11
+Drv8323h,absolute,GLC,-0.5V,13.5V,11
+Drv8323h,absolute,SNA,-1V,1V,11
+Drv8323h,absolute,SNB,-1V,1V,11
+Drv8323h,absolute,SNC,-1V,1V,11
+Drv8323h,absolute,SPA,-1V,1V,11
+Drv8323h,absolute,SPB,-1V,1V,11
+Drv8323h,absolute,SPC,-1V,1V,11
+Drv8323h,absolute,VREF,-0.3V,5.75V,11
+# not in the package (end): Drv8323h,absolute,SOA,-0.3V,,11
+# not in the package (end): Drv8323h,absolute,SOB,-0.3V,,11
+# not in the package (end): Drv8323h,absolute,SOC,-0.3V,,11
+# not in the package (ground): Drv8323h,absolute,PGND,-0.3V,0.3V,11
+# Drv8323h: CPH, VCP high VVM + 13.5 V; CPL high VVM; GHx high VVCP + 0.5 V, 200 ns down to -7 V, GHx to SHx -0.3 V to 13.5 V; SHx high VVM + 5 V, 200 ns -7 V to VVM + 7 V; SOx high VVREF + 0.3 V; SNx, SPx 200 ns -3 V to 3 V. PGND is the difference between ground pins.
+# Drv8323h: at 65 V on VM the continuous low limit of GHx and SHx is -2 V; -5 V holds at 60 V and below.
+Drv8323h,operating,VM,6V,60V,12
+Drv8323h,operating,CAL,0V,5.5V,12
+Drv8323h,operating,ENABLE,0V,5.5V,12
+Drv8323h,operating,GAIN,0V,5.5V,12
+Drv8323h,operating,IDRIVE,0V,5.5V,12
+Drv8323h,operating,INHA,0V,5.5V,12
+Drv8323h,operating,INHB,0V,5.5V,12
+Drv8323h,operating,INHC,0V,5.5V,12
+Drv8323h,operating,INLA,0V,5.5V,12
+Drv8323h,operating,INLB,0V,5.5V,12
+Drv8323h,operating,INLC,0V,5.5V,12
+Drv8323h,operating,MODE,0V,5.5V,12
+Drv8323h,operating,VDS,0V,5.5V,12
+Drv8323h,operating,VREF,3V,5.5V,12
+Drv8323h,operating,nFAULT,0V,5.5V,12
+Drv8323h,max,GHA,,25mA,12
+Drv8323h,max,GHB,,25mA,12
+Drv8323h,max,GHC,,25mA,12
+Drv8323h,max,GLA,,25mA,12
+Drv8323h,max,GLB,,25mA,12
+Drv8323h,max,GLC,,25mA,12
+Drv8323h,max,DVDD,,30mA,12
+Drv8323h,max,SOA,,5mA,12
+Drv8323h,max,SOB,,5mA,12
+Drv8323h,max,SOC,,5mA,12
+Drv8323h,max,nFAULT,,5mA,12
+# Drv8323h: pin currents are recommended operating conditions; for GHx and GLx the average gate drive current. Peak gate current: internally limited.
+Drv8323h,theta-ja,,,32.1C/W,12
+Drv8323h,junction,,-40C,150C,11
+Drv8323h,ambient,,-40C,125C,12
+Drv8323h,esd-hbm,,,3000V,11
+Drv8353s,absolute,VM,-0.3V,80V,10
+Drv8353s,absolute,VDRAIN,-0.3V,102V,10
+# not in the package (end): Drv8353s,absolute,CPH,-0.3V,,10
+# not in the package (end): Drv8353s,absolute,VCP,-0.3V,,10
+# not in the package (end): Drv8353s,absolute,CPL,-0.3V,,10
+Drv8353s,absolute,VGLS,-0.3V,18V,10
+Drv8353s,absolute,DVDD,-0.3V,5.75V,10
+Drv8353s,absolute,ENABLE,-0.3V,5.75V,10
+Drv8353s,absolute,INHA,-0.3V,5.75V,10
+Drv8353s,absolute,INHB,-0.3V,5.75V,10
+Drv8353s,absolute,INHC,-0.3V,5.75V,10
+Drv8353s,absolute,INLA,-0.3V,5.75V,10
+Drv8353s,absolute,INLB,-0.3V,5.75V,10
+Drv8353s,absolute,INLC,-0.3V,5.75V,10
+Drv8353s,absolute,nFAULT,-0.3V,5.75V,10
+Drv8353s,absolute,nSCS,-0.3V,5.75V,10
+Drv8353s,absolute,SCLK,-0.3V,5.75V,10
+Drv8353s,absolute,SDI,-0.3V,5.75V,10
+Drv8353s,absolute,SDO,-0.3V,5.75V,10
+Drv8353s,absolute,GHA,-5V,-,10
+Drv8353s,absolute,GHB,-5V,-,10
+Drv8353s,absolute,GHC,-5V,-,10
+Drv8353s,absolute,SHA,-5V,102V,10
+Drv8353s,absolute,SHB,-5V,102V,10
+Drv8353s,absolute,SHC,-5V,102V,10
+Drv8353s,absolute,GLA,-1.0V,-,10
+Drv8353s,absolute,GLB,-1.0V,-,10
+Drv8353s,absolute,GLC,-1.0V,-,10
+Drv8353s,absolute,SNA,-1V,1V,10
+Drv8353s,absolute,SNB,-1V,1V,10
+Drv8353s,absolute,SNC,-1V,1V,10
+Drv8353s,absolute,SPA,-1V,1V,10
+Drv8353s,absolute,SPB,-1V,1V,10
+Drv8353s,absolute,SPC,-1V,1V,10
+Drv8353s,absolute,VREF,-0.3V,5.75V,10
+# not in the package (end): Drv8353s,absolute,SOA,-0.3V,,10
+# not in the package (end): Drv8353s,absolute,SOB,-0.3V,,10
+# not in the package (end): Drv8353s,absolute,SOC,-0.3V,,10
+# Drv8353s: CPH, VCP high VVDRAIN + 16 V; CPL high VVDRAIN; GHx high VVCP + 0.3 V, GHx to SHx -0.3 V to 16 V, 200 ns down to -10 V; SHx also not above VVDRAIN + 5 V, 200 ns -10 V to VVDRAIN + 10 V; GLx high VVGLS + 0.3 V, 200 ns -5 V; SOx high VVREF + 0.3 V; SNx, SPx 200 ns -5 V to 5 V.
+# Drv8353s: VDRAIN to GHx and SHx at most 102 V, so their negative limit shrinks when VDRAIN is above 92 V (note 2).
+Drv8353s,operating,VM,9V,75V,11
+Drv8353s,operating,VDRAIN,7V,100V,11
+Drv8353s,operating,ENABLE,0V,5.5V,11
+Drv8353s,operating,INHA,0V,5.5V,11
+Drv8353s,operating,INHB,0V,5.5V,11
+Drv8353s,operating,INHC,0V,5.5V,11
+Drv8353s,operating,INLA,0V,5.5V,11
+Drv8353s,operating,INLB,0V,5.5V,11
+Drv8353s,operating,INLC,0V,5.5V,11
+Drv8353s,operating,nSCS,0V,5.5V,11
+Drv8353s,operating,SCLK,0V,5.5V,11
+Drv8353s,operating,SDI,0V,5.5V,11
+Drv8353s,operating,VREF,3V,5.5V,11
+Drv8353s,operating,nFAULT,0V,5.5V,11
+Drv8353s,operating,SDO,0V,5.5V,11
+Drv8353s,max,GHA,,25mA,11
+Drv8353s,max,GHB,,25mA,11
+Drv8353s,max,GHC,,25mA,11
+Drv8353s,max,GLA,,25mA,11
+Drv8353s,max,GLB,,25mA,11
+Drv8353s,max,GLC,,25mA,11
+Drv8353s,max,DVDD,,10mA,11
+Drv8353s,max,SOA,,5mA,11
+Drv8353s,max,SOB,,5mA,11
+Drv8353s,max,SOC,,5mA,11
+Drv8353s,max,nFAULT,,5mA,11
+Drv8353s,max,SDO,,5mA,11
+# Drv8353s: pin currents are recommended operating conditions; for GHx and GLx the average gate drive current. Peak gate current: internally limited.
+Drv8353s,theta-ja,,,26.1C/W,11
+Drv8353s,junction,,-40C,150C,10
+Drv8353s,ambient,,-40C,125C,10
+Drv8353s,esd-hbm,,,1000V,11
+# Read later, by another reader who did not see the package either.
+# Drv8323h: regulator output; electrical characteristics
+# Drv8323h: VCP given relative to VM: +4 to +6 V at VM 6 V; +8.4 to +12.5 V at VM 13 V
+Drv8323h,operating,DVDD,3V,3.6V,13
+Drv8323h,operating,VCP,-,-,13
+# Drv8353s: VCP given relative to VDRAIN: +5.5 to +8.5 V at VM 9 V; +9 to +12 V at VM 15 V
+# Drv8353s: VGLS outer ends: 7 to 9.5 V at VM 9 V; 13 to 16 V at VM 15 V; DVDD and VGLS are regulator outputs
+Drv8353s,operating,DVDD,4.75V,5.25V,12
+Drv8353s,operating,VCP,-,-,12
+Drv8353s,operating,VGLS,7V,16V,12

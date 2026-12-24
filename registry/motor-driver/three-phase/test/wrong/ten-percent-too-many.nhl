@@ -1,0 +1,43 @@
+// C004
+// 4.4 V for amplifiers that bear 4.
+use passive
+use motor-driver/three-phase
+use world/bench-supply
+use rig
+
+device Wrong {
+    net VM 12V
+    net VR 4.4V
+    net GND ground
+    ic: Drv8317h
+    ic.VM -- VM
+    ic.VIN_AVDD -- VM
+    ic.AGND -- GND
+    ic.PGND -- GND
+    ic.PAD -- GND
+    ic.CPL -- c1: Cap(100nF) { near ic.CPH within 5mm } -- ic.CPH
+    ic.CP -- c2: Cap(1uF, volts: 16V) { near ic.CP within 5mm } -- VM
+    VM -- c3: Cap(100nF) -- GND
+    VM -- c4: Cap(100nF) -- GND
+    ic.AVDD -- c5: Cap(4.7uF) -- GND
+    ic.CSAREF -- VR
+    VR -- c6: Cap(100nF) -- GND
+    ic.AVDD -- r1: Res(5.1k) -- ic.nFAULT
+    harness {
+        s_vm: BenchSupply
+        s_vm.P -- VM
+        s_vm.N -- GND
+        s_vr: BenchSupply
+        s_vr.P -- VR
+        s_vr.N -- GND
+    }
+    board {
+        test-points none
+        rules { clearance 0.15mm }
+    }
+}
+
+scenario it-shows for 2ms {
+    set s_vm.volts 12V
+    set s_vr.volts 4.4V
+}

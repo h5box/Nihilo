@@ -21,11 +21,12 @@ mod stop;
 
 use crate::Watch;
 use crate::crew::Clock;
+use acts::there_and_back;
 use attack::{Attack, Cause, Move, Start};
 use bench::{Bench, INTERRUPTED};
-use cable::{with_crossing, with_plugs};
+use cable::{rewired, with_plugs};
 use device::Surface;
-use lists::{CATEGORIES, Facts};
+use lists::{CATEGORIES, Clamp, Facts};
 use nihilo_ir::*;
 use nihilo_lang::{Project, closest, describe};
 use nihilo_native::{Firmware, build_firmware, build_with};
@@ -55,17 +56,17 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
     w.say("building the device");
     let firmware = build_firmware(p, d)?;
     let surface = Surface::of(d);
-    let wired = with_plugs(d, surface.feeds.iter().map(|f| f.net));
+    let wired = with_plugs(d, surface.feeds.iter().map(|f| f.pin));
     let image = build_with(p, &wired, &firmware)?;
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
     let crew = Crew::gather(p, &wired, surface, &bench, &firmware, o.seed, w)?;
     let attacks = select(crew.facts.attacks(), &o.only)?;
     let mut crew = crew.ready(&bench, &attacks, w)?;
-    if attacks.iter().any(|a| a.crossed) {
-        let wired = with_crossing(&wired);
+    if attacks.iter().any(|a| a.rewires) {
+        let wired = rewired(&wired, crew.facts.surface.feeds.iter().map(|f| f.pin));
         let image = build_with(p, &wired, &firmware)?;
         let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
-        crew.crossed = Some(first_look(&wired, &crew.facts.surface, &bench, &crew.scenario, w)?);
+        crew.rewired = Some(first_look(&wired, &crew.facts.surface, &bench, &crew.scenario, w)?);
     }
 
     let total = attacks.len();
@@ -137,8 +138,8 @@ struct Crew<'a> {
     more: Vec<&'a Scenario>,
     /// Those of them with other numbers of devices.
     others: Vec<Stand<'a>>,
-    /// With switches in the cable.
-    crossed: Option<Stand<'a>>,
+    /// With more in its cables.
+    rewired: Option<Stand<'a>>,
     /// The one that most attacks are judged by.
     scenario: Scenario,
     /// Those that say more and are not that one.
@@ -168,6 +169,17 @@ impl<'a> Crew<'a> {
             }
             useless.push(sc.name.as_str());
         }
+        // Some devices only work again as the scenario expects once somebody did the same again.
+        for sc in ranked.iter().filter_map(|sc| there_and_back(d, sc)) {
+            if main.is_some() {
+                break;
+            }
+            w.say(format!("watching whether scenario `{}` undoes itself", sc.name));
+            let stand = first_look(d, &surface, bench, &sc, w)?;
+            if stand.proof.tells(&stand.proof.again) && (firmware.is_empty() || stand.notices_firmware()?) {
+                main = Some(stand);
+            }
+        }
         if main.is_none() {
             mute = Some(explain::mute(d));
             let silent = silent(d);
@@ -192,7 +204,7 @@ impl<'a> Crew<'a> {
             surface: surface.found_by(d, &scenario),
             seed,
         };
-        let mut crew = Crew { facts, main, more: Vec::new(), others: Vec::new(), crossed: None, scenario, passed_over, mute };
+        let mut crew = Crew { facts, main, more: Vec::new(), others: Vec::new(), rewired: None, scenario, passed_over, mute };
         crew.choose_more(&ranked);
         crew.observe()?;
         Ok(crew)
@@ -271,6 +283,9 @@ impl<'a> Crew<'a> {
             self.learn_more(bench, w)?;
         }
         self.main.learn_calm(attacks.iter().filter_map(Attack::turns).collect(), w)?;
+        if attacks.iter().any(Attack::is_other_supply) {
+            self.main.learn_supply(w)?;
+        }
         let starts: Vec<Start> = attacks.iter().map(|a| a.start).collect();
         self.main.add_moments(&starts)?;
         // A fine run through the whole history costs too much to repeat it for one attack.
@@ -302,7 +317,7 @@ impl<'a> Crew<'a> {
             && let Some((loads, simulated)) = out.unless(a, main.damage(a, late))?
         {
             out.seconds += simulated;
-            if !loads.is_empty() {
+            if !loads.is_empty() && !explain::is_low_swing(&self.facts, a) {
                 out.verdict = Some(Verdict::Damaged);
             }
             out.findings.extend(loads.iter().map(|o| explain::damage(&self.facts, a, o)));
@@ -365,8 +380,8 @@ impl<'a> Crew<'a> {
     }
 
     fn stand_for(&self, a: &Attack) -> &Stand<'a> {
-        if a.crossed {
-            return self.crossed.as_ref().unwrap_or(&self.main);
+        if a.rewires {
+            return self.rewired.as_ref().unwrap_or(&self.main);
         }
         let shows = |s: &&Stand| a.measure.as_ref().is_some_and(|name| s.proof.scenario.name == *name);
         self.others.iter().find(shows).unwrap_or(&self.main)
@@ -564,18 +579,25 @@ fn resistors(p: &Project, d: &Design) -> Vec<f64> {
     out
 }
 
-/// Packages of diodes made to take the hardest spark. The one for the least current comes
-/// first: little silicon has little capacitance.
-fn clamps(p: &Project) -> Vec<String> {
-    let mut out: Vec<(f64, &str)> = Vec::new();
+/// Diodes made to take the hardest spark. The one for the least current comes first: little
+/// silicon has little capacitance.
+fn clamps(p: &Project) -> Vec<Clamp> {
+    let mut out = Vec::new();
     for path in p.registry.paths().filter(|path| path.starts_with("diode/")) {
         let Ok(info) = describe(p, path) else { continue };
-        let ratings = info.parts.iter().map(|x| &x.def.ratings);
-        let clamps = ratings.filter(|r| r.esd_contact_volts.is_some_and(|v| v >= lists::HARDEST_SPARK));
-        out.extend(clamps.filter_map(|r| r.peak_amps).min_by(f64::total_cmp).map(|amps| (amps, path)));
+        for part in &info.parts {
+            let product = |(i, circuit): (usize, &Vec<Element>)| {
+                let r = &part.variants.get(i).unwrap_or(&part.def).ratings;
+                r.esd_contact_volts.filter(|v| *v >= lists::HARDEST_SPARK)?;
+                let bv = circuit.iter().find(|e| e.kind == ElementKind::Diode)?.params["bv"];
+                let mpn = part.rows.get(i).map(|(_, s)| s.mpn.clone());
+                Some(Clamp { package: path.to_string(), mpn, volts: bv, amps: r.peak_amps? })
+            };
+            out.extend(part.elements.iter().enumerate().filter_map(product));
+        }
     }
-    out.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(b.1)));
-    out.into_iter().map(|(_, path)| path.to_string()).collect()
+    out.sort_by(|a, b| a.amps.total_cmp(&b.amps).then_with(|| (&a.package, &a.mpn).cmp(&(&b.package, &b.mpn))));
+    out
 }
 
 /// Words the firmware may listen to: what scenarios send, and what looks like a
@@ -611,4 +633,75 @@ fn commands(d: &Design, all: &[Firmware]) -> Vec<Vec<u8>> {
     });
     out.truncate(MOST);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::AtomicBool;
+
+    const PACKAGE: &str = r#"package "1.0.0"
+brief "Of a drive"
+part Chopper {
+    class harness
+    brief "Switches 100000 times a second while it runs"
+    pin 1 OUT output drive 100ohm
+    pin 2 GND ground
+    pin 3 VCC power-in
+    stimulus runs 0 0..1 "somebody has pressed start"
+    behavior "chopper.c" { symbol chopper }
+}
+"#;
+    const MODEL: &str = r#"#include "nh_model.h"
+
+typedef struct {
+    bool high;
+} state;
+
+static void wake(nh_part *p, void *at) {
+    state *s = at;
+    s->high = !s->high && nh_stimulus(p, STIM_RUNS) >= 0.5;
+    nh_drive(p, PIN_OUT, s->high ? NH_HIGH : NH_LOW);
+    if (nh_stimulus(p, STIM_RUNS) >= 0.5)
+        nh_wake_at(p, nh_now(p) + 5 * NH_US);
+}
+
+static void power(nh_part *p, void *at, bool on) {
+    if (on)
+        wake(p, at);
+}
+
+static void stimulus(nh_part *p, void *at, int index, double value) {
+    (void)index, (void)value;
+    wake(p, at);
+}
+
+const nh_model chopper = {.name = "chopper", .state_size = sizeof(state), .power = power, .wake = wake, .stimulus = stimulus};
+"#;
+    const DEVICE: &str = "use passive\nuse world/bench-supply\nuse connector/header\nuse lab/drive\ndevice X {\n net VIN 5V\n net GND ground\n \
+         net OUT\n net SOFT\n j: Header4\n j.P1 -- VIN\n j.P2 -- GND\n j.P3 -- OUT\n OUT -- r: Res(1k) -- SOFT\n SOFT -- c: Cap(100nF) -- GND\n \
+         harness { b: BenchSupply; b.P -- VIN; b.N -- GND\n m: Chopper; m.VCC -- VIN; m.GND -- GND; m.OUT -- j.P3 }\n}\n\
+         scenario runs for 30ms {\n expect volts SOFT ..0.1V to 5ms\n at 5ms set m.runs 1\n expect volts SOFT 2V..3V from 20ms\n}\n";
+
+    /// A motor stands still until somebody presses a button. How long an attack may take is measured
+    /// by the device at work, and not by the second in which nothing moves.
+    #[test]
+    fn as_busy_as_at_work() {
+        let mut p = Project::detached();
+        let files = [("package.nhl".to_string(), PACKAGE.as_bytes().into()), ("chopper.c".to_string(), MODEL.as_bytes().into())].into();
+        p.registry.insert(nihilo_lang::Package { path: "lab/drive".into(), files });
+        p.overlay.insert(p.manifest.device.hardware.clone(), DEVICE.into());
+        let c = nihilo_lang::compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let image = build_with(&p, &d, &[]).unwrap();
+        let cancel = AtomicBool::new(false);
+        let bench = |nodes, chain| Bench::new(d.clone(), image.clone(), nodes, chain, &cancel);
+        let mut w = Watch { progress: &mut |_| {}, cancel: &cancel };
+        let surface = Surface::of(&d);
+        let feeds = surface.found_by(&d, &d.scenarios[0]).feeds;
+        let quiet = Stand::new(bench(1, None), feeds.clone(), Proof::new(&d, &d.scenarios[0], &feeds), Vec::new(), &[]).unwrap();
+        let busy = first_look(&d, &surface, &bench, &d.scenarios[0], &mut w).unwrap();
+        let (quiet, busy) = (quiet.bench.pace().unwrap(), busy.bench.pace().unwrap());
+        assert!(busy > 20.0 * quiet, "{busy:.3e} at work, {quiet:.3e} before");
+    }
 }

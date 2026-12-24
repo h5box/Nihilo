@@ -24,7 +24,8 @@ typedef struct {
     bool steady; /* A without the chatter */
 } encoder_state;
 
-/* Both signals get the pull-up of the processor: the knob joins them with ground. */
+/* Both signals get the pull-up of the processor: the knob joins them with ground. The contacts
+ * want 1 mA, so put 3.3 kohm to 3.3 V beside it. */
 void encoder_init(encoder_state *e, hal_pin a, hal_pin b);
 
 /* 1 after a detent clockwise, -1 after one back, 0 if there was none since the last call. */

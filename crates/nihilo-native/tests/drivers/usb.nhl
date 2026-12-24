@@ -1,4 +1,4 @@
-//! hal_usb_init, hal_usb_write, hal_usb_puts, hal_usb_get, hal_usb_connected
+//! hal_usb_init, hal_usb_write, hal_usb_puts, hal_usb_get, hal_usb_connected, hal_usb_replug
 //! needs HAL_HAS_USB
 use test/talk
 use world/computer
@@ -19,8 +19,9 @@ scenario echoes for 700ms {
     at 300ms send pc "the quick brown fox jumps over the lazy dog, and then it does the same once more\n"
     expect pc "the quick brown fox jumps over the lazy dog, and then it does the same once more" by 320ms
     // Whole packets: a computer that waits for the end of them would show nothing.
+    // The ESP32-C3 sees a computer by its frames, for which each round of the program waits up to 1.1 ms.
     at 400ms send pc "#"
-    expect pc "[0123456789012345678901234567890123456789012345678901234567890]" by 402ms
+    expect pc "[0123456789012345678901234567890123456789012345678901234567890]" by 404ms
     // Without a break: 64 bytes take 60 us, so 4096 of them 4 ms.
     at 500ms send pc "*"
     expect pc "end of 4096 bytes" by 520ms
@@ -50,7 +51,7 @@ scenario alone for 400ms {
     set pc.connected 0
     expect term "init\n" by 30ms
     expect term never "there"
-    expect term "time-out -2 -2 in 20 ms\n" by 200ms
+    expect term "time-out -2 in 20 ms\n" by 200ms
 }
 scenario replugged for 1s {
     @on
@@ -61,4 +62,13 @@ scenario replugged for 1s {
     expect term "there\n" by 850ms
     at 900ms send pc "again"
     expect pc "again" by 950ms
+}
+// The program pulls the plug itself. The computer believes in the next one 100 ms later.
+scenario anew for 1s {
+    @on
+    at 400ms send pc "%"
+    expect term "gone\n" from 400ms to 450ms
+    expect term "there\n" from 450ms to 800ms
+    at 900ms send pc "again"
+    expect pc "again" from 900ms to 950ms
 }

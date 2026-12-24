@@ -1,0 +1,151 @@
+use passive
+use power/lmr33630
+use bench
+use world/bench-supply
+use world/bench-load
+
+// Figure 9-1 of the maker with 400 kHz.
+device Lmr33630Test {
+    net MAIN 12V
+    net VOUT 5V
+    net SW
+    net FB
+    net BOOT
+    net VCC
+    net GOOD
+    net GND ground
+
+    u: Lmr33630
+    u.VIN -- MAIN
+    u.PGND -- GND
+    u.AGND -- GND
+    u.SW -- SW
+    u.FB -- FB
+    u.EN -- MAIN
+    u.VCC -- VCC
+    VCC -- cvcc: Cap(1uF, volts: 25V) -- GND
+    u.BOOT -- BOOT
+    BOOT -- cboot: Cap(100nF) -- SW
+    VOUT -- up: Res(100k) -- GOOD
+    u.PG -- GOOD
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c2: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c3: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c4: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(8uH, ohms: 20mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(100k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(24.9k)
+        lower.A -- FB
+        lower.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+// Figure 9-24 shows a little more than 0.1 V down and up, the model 0.21 V.
+scenario stepped for 14ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 8ms set load.amps 1A
+    at 10ms set load.amps 3A over 2us
+    at 12ms set load.amps 1A over 2us
+    expect volts VOUT 4.986V..5.046V from 9ms to 10ms
+    expect volts VOUT 4.786V..5.046V from 10ms to 12ms
+    expect volts VOUT 4.986V..5.046V from 11ms to 12ms
+    expect volts VOUT 4.966V..5.246V from 12ms
+    expect volts VOUT 4.986V..5.046V from 13ms
+}
+
+// Figure 9-7: 95 % at 1 A and 92.5 % at 3 A from 12 V, 92 % and 91 % from 24 V.
+scenario efficient for 28ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 8ms set load.amps 1A
+    at 13ms set load.amps 3A
+    at 18ms set main.volts 24V over 1ms
+    at 18ms set load.amps 1A
+    at 23ms set load.amps 3A
+    expect current u 427mA..453mA from 11ms to 13ms
+    expect current u 1315mA..1396mA from 16ms to 18ms
+    expect current u 220mA..234mA from 21ms to 23ms
+    expect current u 668mA..710mA from 26ms to 28ms
+}
+
+// 10 mA are deep in the range of pulses.
+scenario little for 16ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 8ms set load.amps 10mA
+    expect volts VOUT 4.966V..5.076V from 9ms
+    expect current u ..6mA from 9ms
+}
+
+// FB lies below 0.4 V, so it rests at once and for 94 ms. PG says so.
+scenario shorted for 150ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    set load.amps 1A
+    at 25ms set load.shorted 1
+    at 60ms set load.shorted 0
+    expect volts GOOD 4.9V..5.1V from 10ms to 25ms
+    expect volts GOOD -20mV..0.1V from 25.5ms to 118ms
+    expect volts VOUT -20mV..20mV from 26ms to 118ms
+    expect volts VOUT 4.986V..5.046V from 130ms
+    expect volts GOOD 4.9V..5.1V from 130ms
+}
+
+// 5 A at the output: 4 A come, FB stays above 0.4 V only for a moment.
+scenario heavy for 140ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 25ms set load.amps 5A
+    at 40ms set load.amps 1A
+    expect volts VOUT -20mV..0.1V from 27ms to 118ms
+    expect volts VOUT 4.986V..5.046V from 130ms
+}
+
+// PG goes up with the output, after it has passed 94 %.
+scenario slow-rise for 50ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 40ms
+    set load.amps 0.5A
+    expect volts VOUT -20mV..20mV to 11.9ms
+    expect volts GOOD -20mV..0.1V from 13ms to 15ms
+    expect volts GOOD 4.9V..5.1V from 25ms
+}
+
+// At 6 V there is 1 V left for the switch and the coil.
+scenario sag for 30ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    set load.amps 1A
+    at 12ms set main.volts 6V over 100us
+    at 20ms set main.volts 12V over 100us
+    expect volts VOUT 4.85V..5.15V from 9ms
+}
+
+// More than 107 % at the output, and PG falls.
+scenario fed-back for 30ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 10ms set motor.amps 0.2A
+    at 12ms set motor.amps 0A
+    at 12ms set load.amps 0.1A
+    expect volts VOUT 4.95V..20V from 9ms
+    expect volts GOOD -20mV..0.1V from 11.9ms to 12ms
+    expect volts VOUT 4.966V..5.076V from 25ms
+}

@@ -1,0 +1,48 @@
+package "1.0.0"
+brief "What stands around a motor on the bench"
+
+part Source {
+    class harness
+    brief "Voltages between v and the other two, through a switch each"
+    pin 1 U passive
+    pin 2 V passive
+    pin 3 W passive
+    pin 4 GND ground
+    stimulus u 0V -30V..30V "voltage of u"
+    stimulus w 0V -30V..30V "voltage of w"
+    stimulus closed 1 0..1 "u and w connected"
+    model {
+        supply eu a GND volts u ohms 1mohm
+        supply ew c GND volts w ohms 1mohm
+        switch su a U ron 1mohm closed closed
+        resistor sv V GND ohms 2mohm
+        switch sw c W ron 1mohm closed closed
+    }
+}
+
+// Holds the shaft with a spring of 100 Nm/rad, or turns it at a speed, or lets it go.
+part Dynamometer {
+    class harness
+    brief "Measures torque, speed and angle of a shaft"
+    pin 1 SHAFT passive
+    pin 2 TORQUE passive
+    pin 3 SPEED passive
+    pin 4 GND ground
+    port shaft SHAFT { shaft SHAFT }
+    stimulus hold 1 0..1 "held at an angle; otherwise turned or free"
+    stimulus angle 0deg -360deg..360deg "where it is held"
+    stimulus turn 0 0..1 "turned at a speed"
+    stimulus hertz 0 -200..200 "turns in a second"
+    model {
+        supply torque TORQUE GND volts 0V ohms 1ohm
+        supply speed SPEED GND volts 0V ohms 1ohm
+    }
+    behavior "dynamometer.c" { symbol dynamometer }
+}
+
+part Scope {
+    class harness
+    brief "Counts waves that reach 9.7 V, and 10 V"
+    pin 1 X input vih 9.77V vil 9.7V
+    pin 2 Y input vih 10.1V vil 10V
+}

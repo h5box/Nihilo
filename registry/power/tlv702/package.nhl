@@ -11,15 +11,15 @@ part Tlv70233 {
     brief "TLV70233DBV, 3.3 V, 300 mA, SOT-23-5"
     pin 1 IN power-in operating 2V..5.5V absolute -0.3V..6V
     pin 2 GND ground
-    pin 3 EN input vih 0.9V vil 0.4V absolute -0.3V..6V required
+    pin 3 EN input vih 0.9V vil 0.4V supply IN over-supply 0.3V absolute -0.3V..6V required
     pin 4 NC no-connect
-    pin 5 OUT power-out operating 3.234V..3.366V
+    pin 5 OUT power-out operating 3.234V..3.366V absolute -0.3V..6V
     need decoupling IN 1uF within 4mm
     need decoupling OUT 1uF within 4mm
     model {
         ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.867ohm limit 500mA iq 35uA en_volts 0.65V out_ohms 3.3mohm line 0.0006 soft_start 100us
     }
-    rating { amps 300mA; watts 0.4W; theta-ja 249C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    rating { amps 300mA; watts 0.4W; theta-ja 249.2C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TLV70233DBVR"; lcsc "C26833"
         cpl 180deg
@@ -44,16 +44,16 @@ part Tlv70033 {
     brief "TLV70033DDC, 3.3 V, 200 mA, SOT-23-5 thin"
     pin 1 IN power-in operating 2V..5.5V absolute -0.3V..6V
     pin 2 GND ground
-    pin 3 EN input vih 0.9V vil 0.4V absolute -0.3V..6V required
+    pin 3 EN input vih 0.9V vil 0.4V supply IN over-supply 0.3V absolute -0.3V..6V required
     pin 4 NC no-connect
-    pin 5 OUT power-out operating 3.234V..3.366V
+    pin 5 OUT power-out operating 3.234V..3.366V absolute -0.3V..6V
     need decoupling IN 1uF within 4mm
     need decoupling OUT 1uF within 4mm
     // Between 220 and 860 mA, says the maker; 540 mA is the middle, an estimate.
     model {
         ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.85ohm limit 540mA iq 31uA en_volts 0.65V out_ohms 5mohm line 0.0005 soft_start 100us
     }
-    rating { amps 200mA; watts 0.42W; theta-ja 236C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    rating { amps 200mA; watts 0.42W; theta-ja 235.9C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TLV70033DDCR"; lcsc "C11337"
         cpl 180deg
@@ -70,5 +70,5 @@ part Tlv70033 {
         pad 5 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
         pin1 -1.6mm 1.6mm
     }
-    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+    body 1.6mm x 2.9mm x 1.1mm color "#202020"
 }

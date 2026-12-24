@@ -1,0 +1,146 @@
+package "1.0.0"
+brief "Magnetometers: two for a compass, and one that feels a magnet nearby along three axes"
+
+// After ST's datasheet DocID030621, revision 5 of November 2018.
+part Lis2mdl {
+    class sensor
+    brief "ST LIS2MDL, magnetometer, 0.15 uT per count up to 4.9 mT, I2C, LGA-12 2x2"
+
+    cell io { supply Vdd_IO; vih 0.7; vil 0.3; drive 50ohm; max 4mA; over-supply 0.3V }
+    pin 1 "SCL/SPC" input cell io required
+    pin 2 11 12 NC no-connect
+    // On Vdd_IO for I2C, the only bus of the model.
+    pin 3 CS input cell io required
+    pin 4 "SDA/SDI/SDO" bidir cell io required
+    // Wants 220 nF of ceramic to ground with less than 200 milliohms, for the pulse that sets the sensor.
+    pin 5 C1 passive required
+    pin 6 8 GND ground
+    // Floats until a program turns it on.
+    pin 7 "INT/DRDY/SDO" output cell io
+    pin 9 Vdd power-in operating 1.71V..3.6V absolute -0.3V..4.8V
+    pin 10 Vdd_IO power-in operating 1.71V..3.6V absolute -0.3V..4.8V
+    port i2c I2C { sda "SDA/SDI/SDO"; scl "SCL/SPC"; address 0x1e; max 400kHz }
+    need decoupling Vdd 100nF within 3mm
+    need decoupling Vdd 10uF within 10mm
+    need decoupling Vdd_IO 100nF within 3mm
+
+    // Figure 2, seen from above with pin 1 at the upper left: x to the right, y down and z up. That
+    // is a left-handed set of axes: a compass that turns with other sensors changes the sign of one.
+    stimulus field_x 0 -6000..6000 bench -65..65 "field along x in microtesla"
+    stimulus field_y 0 -6000..6000 bench -65..65 "field along y in microtesla"
+    stimulus field_z 0 -6000..6000 bench -65..65 "field along z in microtesla"
+    stimulus temperature 25C -40C..85C "of the chip"
+    // What one piece differs from another in.
+    stimulus bias 0 -1..1 bench -1..1 "error without a field, as a share of the 6 uT of the datasheet"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
+    behavior "lis2mdl.c" { symbol lis2mdl_model; supply Vdd on 1.6V off 1.5V }
+    driver "lis2mdl_drv.c" "lis2mdl_drv.h" "field_sample.h"
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "STMicroelectronics"; mpn "LIS2MDLTR"; lcsc "C919695"
+        cpl 0deg
+        price 5.5476USD; price 4.7288USD from 10; price 4.2404USD from 30
+        price 3.7488USD from 100; price 3.5219USD from 500; price 3.4183USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/8a395828837005174075247e6d86b6df.pdf"
+    }
+    // Figure 9 draws the case and no land pattern: the lands are as large as its pads.
+    footprint "LGA-12 2x2" {
+        pad 1 rect 0.275mm x 0.25mm at -0.7625mm 0.75mm
+        pad 2 rect 0.275mm x 0.25mm at -0.7625mm 0.25mm
+        pad 3 rect 0.275mm x 0.25mm at -0.7625mm -0.25mm
+        pad 4 rect 0.275mm x 0.25mm at -0.7625mm -0.75mm
+        pad 5 rect 0.25mm x 0.275mm at -0.25mm -0.7625mm
+        pad 6 rect 0.25mm x 0.275mm at 0.25mm -0.7625mm
+        pad 7 rect 0.275mm x 0.25mm at 0.7625mm -0.75mm
+        pad 8 rect 0.275mm x 0.25mm at 0.7625mm -0.25mm
+        pad 9 rect 0.275mm x 0.25mm at 0.7625mm 0.25mm
+        pad 10 rect 0.275mm x 0.25mm at 0.7625mm 0.75mm
+        pad 11 rect 0.25mm x 0.275mm at 0.25mm 0.7625mm
+        pad 12 rect 0.25mm x 0.275mm at -0.25mm 0.7625mm
+        pin1 -1.3mm 0.75mm
+    }
+    body 2mm x 2mm x 0.7mm color "#202020"
+}
+
+// After MEMSIC's datasheet, revision B of 12 July 2018.
+part Mmc5603nj {
+    class sensor
+    brief "MEMSIC MMC5603NJ, magnetometer, 0.2 uT of noise up to 3 mT, I2C, WLP-4"
+
+    pin A1 VSA ground
+    pin A2 SCL input supply VDD vih 0.7 vil 0.3 required
+    pin B1 VDD power-in operating 1.62V..3.6V absolute -0.5V..5V
+    // The resistance is an estimate, the datasheet does not tell what it pulls down.
+    pin B2 SDA open-drain supply VDD vih 0.7 vil 0.3 drive 50ohm required
+    port i2c I2C { sda SDA; scl SCL; address 0x30; max 400kHz }
+    need decoupling VDD 2.2uF within 5mm
+
+    // Seen from above with A1 at the upper left: x to the left, y down and z up.
+    stimulus field_x 0 -10000..10000 bench -65..65 "field along x in microtesla"
+    stimulus field_y 0 -10000..10000 bench -65..65 "field along y in microtesla"
+    stimulus field_z 0 -10000..10000 bench -65..65 "field along z in microtesla"
+    stimulus temperature 25C -40C..85C "of the chip"
+    // What one piece differs from another in.
+    stimulus bias 0 -1..1 bench -1..1 "error without a field, as a share of the 100 uT of the datasheet"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
+    behavior "mmc5603.c" { symbol mmc5603_model; supply VDD on 1.6V off 1.5V }
+    driver "mmc5603_drv.c" "mmc5603_drv.h" "field_sample.h"
+    rating { ambient -40C..85C }
+    source {
+        maker "MEMSIC"; mpn "MMC5603NJ"; lcsc "C404328"
+        cpl 0deg
+        price 0.2883USD from 5; price 0.2295USD from 50; price 0.2043USD from 150
+        price 0.1682USD from 500; price 0.1542USD from 2500; price 0.1459USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/04cae59a31e0e5a1a28fd793c4cbc8bd.pdf"
+    }
+    // The balls want 0.23 mm; the factory places nothing on less than 0.25 mm.
+    // That leaves 0.15 mm between two: a board needs `rules { clearance 0.15mm }`.
+    footprint "WLP-4 0.8x0.8" {
+        pad A1 circle 0.25mm x 0.25mm at -0.2mm 0.2mm
+        pad A2 circle 0.25mm x 0.25mm at 0.2mm 0.2mm
+        pad B1 circle 0.25mm x 0.25mm at -0.2mm -0.2mm
+        pad B2 circle 0.25mm x 0.25mm at 0.2mm -0.2mm
+        pin1 -0.7mm 0.4mm
+    }
+    body 0.82mm x 0.82mm x 0.4mm color "#202020"
+}
+
+// After TI's datasheet ZHCSLX6C, the Chinese one of SLYS045, April 2026.
+part Tmag5273a1 {
+    class sensor
+    brief "TI TMAG5273A1, Hall sensor along three axes up to 40 or 80 mT, I2C, SOT-23-6"
+
+    pin 1 SCL open-drain supply VCC vih 0.7 vil 0.3 absolute -0.3V..7V drive 50ohm required
+    pin 2 GND ground
+    // The table calls it "GND (TEST)".
+    pin 3 TEST ground
+    pin 4 VCC power-in operating 1.7V..3.6V absolute -0.3V..4V
+    // Pulls down when a conversion is done, if a program asks for that; may stay open.
+    pin 5 INT open-drain supply VCC vih 0.7 vil 0.3 operating 0V..5.5V absolute -0.3V..7V drive 50ohm max 2mA
+    pin 6 SDA open-drain supply VCC vih 0.7 vil 0.3 operating 0V..5.5V absolute -0.3V..7V drive 50ohm max 2mA required
+    port i2c I2C { sda SDA; scl SCL; address 0x35; max 400kHz }
+    need decoupling VCC 10nF within 3mm
+
+    // Figure 6-1, seen from above with pin 1 at the upper left: x to the left, y up and z into the
+    // board, so that a north pole above the chip counts as positive.
+    stimulus field_x 0 -300..300 bench -40..40 "field along x in mT"
+    stimulus field_y 0 -300..300 bench -40..40 "field along y in mT"
+    stimulus field_z 0 -300..300 bench -40..40 "field along z in mT, positive with a north pole above"
+    stimulus temperature 25C -40C..125C "of the chip"
+    // What one piece differs from another in.
+    stimulus bias 0 -1..1 bench -1..1 "error without a field, as a share of the 1 mT of the datasheet"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
+    behavior "tmag5273.c" { symbol tmag5273_model; supply VCC on 1.6V off 1.5V }
+    driver "tmag5273_drv.c" "tmag5273_drv.h" "field_sample.h"
+    rating { theta-ja 162C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "TI"; mpn "TMAG5273A1QDBVR"; lcsc "C3716049"
+        cpl 180deg
+        price 3.386USD; price 2.917USD from 10; price 2.6378USD from 30
+        price 2.3554USD from 100; price 2.2249USD from 500; price 2.1654USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/cn/lit/ds/symlink/tmag5273.pdf"
+    }
+    // TI's land DBV0006A, drawing 4214840, revision G of August 2024.
+    footprint "SOT-23-6" { dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm; pin1 -1.7mm 1.6mm }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

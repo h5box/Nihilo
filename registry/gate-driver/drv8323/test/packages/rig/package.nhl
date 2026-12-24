@@ -81,17 +81,30 @@ module Stage {
     port gnd ground
     port fault
     port idrive
+    // The motor of the tests takes 2.4 A at the most.
+    net SHA amps 3A
+    net SHB amps 3A
+    net SHC amps 3A
+    net SPA amps 3A
+    net SPB amps 3A
+    net SPC amps 3A
 
     u: Drv8323h
+    SHA -- u.SHA
+    SHB -- u.SHB
+    SHC -- u.SHC
+    SPA -- u.SPA
+    SPB -- u.SPB
+    SPC -- u.SPC
     u.VM -- vbus
     u.VDRAIN -- vbus
     u.PGND -- gnd
     u.AGND -- gnd
     u.EP -- gnd
     u.VREF -- v3v3
-    u.CPL -- cfly: Cap(100nF, volts: 50V) -- u.CPH
-    u.VCP -- cvcp: Cap(1uF, volts: 25V) -- vbus
-    u.DVDD -- cdvdd: Cap(1uF) -- gnd
+    u.CPL -- cfly: Cap(100nF, volts: 50V) { near u.CPH within 5mm } -- u.CPH
+    u.VCP -- cvcp: Cap(1uF, volts: 25V) { near u.VCP within 5mm } -- vbus
+    u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
     vbus -- cvm: Cap(100nF, volts: 50V) -- gnd
     v3v3 -- cref: Cap(100nF) -- gnd
     v3v3 -- rfault: Res(10k) -- fault -- u.nFAULT
@@ -167,5 +180,162 @@ module Stage {
         cmd.INHC -- u.INHC
         cmd.INLC -- u.INLC
         cmd.ENABLE -- u.ENABLE
+    }
+}
+
+part Master {
+    class harness
+    brief "Sends one word of 16 bits over SPI whenever `word` changes and prints the answer"
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 SCLK output supply VCC drive 50ohm
+    pin 4 SDI output supply VCC drive 50ohm
+    pin 5 nSCS output supply VCC drive 50ohm
+    pin 6 SDO input vih 2V vil 1V
+    port bus SPI { sck SCLK; mosi SDI; miso SDO }
+    stimulus whole 0 0..1 "a message instead of edges"
+    stimulus word 0 0..65535 "to send; 32768 and 2048 for each address read"
+    behavior "master.c" { symbol master_model; supply VCC on 2.5V off 2V }
+}
+
+part HighSupply {
+    class harness
+    brief "Adjustable supply of up to 100 V"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 0V 0V..110V "voltage at the terminals"
+    model { supply s P N volts volts ohms 0.05ohm }
+}
+
+part BusCap {
+    class capacitor
+    brief "Film capacitor for a supply of up to 100 V"
+    param value capacitance
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { capacitor c A B farads value esr 5mohm }
+    source { mpn "any"; by-hand; price 0.1USD; as-of "2026-12-24" }
+    footprint "1206" {
+        pad 1 rect 1.13mm x 1.75mm at -1.46mm 0mm
+        pad 2 rect 1.13mm x 1.75mm at 1.46mm 0mm
+    }
+    body 3.1mm x 1.55mm x 0.55mm
+}
+
+// The same with transistors for 100 V and a supply of its own for the driver, which takes its
+// settings over SPI.
+module Stage100 {
+    port vbus 60V
+    port vm 12V
+    port v3v3 3.3V // which somebody else supplies
+    port gnd ground
+    port fault
+    // The motor of the tests takes 2.4 A at the most.
+    net SHA amps 3A
+    net SHB amps 3A
+    net SHC amps 3A
+    net SPA amps 3A
+    net SPB amps 3A
+    net SPC amps 3A
+
+    u: Drv8353s
+    SHA -- u.SHA
+    SHB -- u.SHB
+    SHC -- u.SHC
+    SPA -- u.SPA
+    SPB -- u.SPB
+    SPC -- u.SPC
+    u.VM -- vm
+    u.VDRAIN -- vbus
+    u.GND -- gnd
+    u.AGND -- gnd
+    u.EP -- gnd
+    u.VREF -- v3v3
+    u.CPL -- cfly: Cap(47nF, volts: 100V) { near u.CPH within 5mm } -- u.CPH
+    u.VCP -- cvcp: Cap(1uF, volts: 25V) { near u.VCP within 5mm } -- vbus
+    u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
+    vm -- cvm: Cap(100nF, volts: 50V) -- gnd
+    u.VGLS -- cvgls: Cap(1uF, volts: 25V) { near u.VGLS within 4mm } -- gnd
+    v3v3 -- rsdo: Res(1k) -- u.SDO
+    v3v3 -- cref: Cap(100nF) -- gnd
+    v3v3 -- rfault: Res(10k) -- fault -- u.nFAULT
+    vbus -- cbus: BusCap(10uF) -- gnd
+
+    qah: Csd19532q5b
+    qal: Csd19532q5b
+    qah.D -- vbus
+    qah.G -- u.GHA
+    qah.S -- u.SHA
+    qal.D -- u.SHA
+    qal.G -- u.GLA
+    qal.S -- u.SPA
+    u.SPA -- rsa: Shunt -- gnd
+    u.SNA -- gnd
+
+    qbh: Csd19532q5b
+    qbl: Csd19532q5b
+    qbh.D -- vbus
+    qbh.G -- u.GHB
+    qbh.S -- u.SHB
+    qbl.D -- u.SHB
+    qbl.G -- u.GLB
+    qbl.S -- u.SPB
+    u.SPB -- rsb: Shunt -- gnd
+    u.SNB -- gnd
+
+    qch: Csd19532q5b
+    qcl: Csd19532q5b
+    qch.D -- vbus
+    qch.G -- u.GHC
+    qch.S -- u.SHC
+    qcl.D -- u.SHC
+    qcl.G -- u.GLC
+    qcl.S -- u.SPC
+    u.SPC -- rsc: Shunt -- gnd
+    u.SNC -- gnd
+
+    harness {
+        bench: HighSupply
+        bench.P -- vbus
+        bench.N -- gnd
+        own: HighSupply
+        own.P -- vm
+        own.N -- gnd
+        cmd: Commander
+        cmd.VCC -- v3v3
+        cmd.GND -- gnd
+        motor: Coils
+        scope: Scope
+        scope.X -- u.SHA
+        scope.Y -- u.SOA
+        scope.Z -- u.SOB
+        other: Scope
+        other.X -- u.SHB
+        other.Y -- u.VGLS
+        other.Z -- u.DVDD
+        short: Fault
+        short.A -- u.SHA
+        short.B -- gnd
+        source: Fault
+        source.A -- u.SHA
+        source.B -- vbus
+        motor.U -- u.SHA
+        motor.V -- u.SHB
+        motor.W -- u.SHC
+        cmd.INHA -- u.INHA
+        cmd.INLA -- u.INLA
+        cmd.INHB -- u.INHB
+        cmd.INLB -- u.INLB
+        cmd.INHC -- u.INHC
+        cmd.INLC -- u.INLC
+        cmd.ENABLE -- u.ENABLE
+        spi: Master
+        spi.VCC -- v3v3
+        spi.GND -- gnd
+        spi.SCLK -- u.SCLK
+        spi.SDI -- u.SDI
+        spi.nSCS -- u.nSCS
+        spi.SDO -- u.SDO
     }
 }

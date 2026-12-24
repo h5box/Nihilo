@@ -92,7 +92,9 @@ fn assert_pins(d: &Design, l: &Layout, seen: &Value) {
             let (what, function, pin, net, at) = match p.origin {
                 Origin::Track(i) => ("Line", json!(["Conductor"]), json!(["-"]), net, l.tracks[i].to),
                 Origin::Via(i) => ("Flash", json!(["ViaPad"]), json!(["-"]), net, (l.vias[i].x_mm, l.vias[i].y_mm)),
-                Origin::Screw(_) | Origin::Window(..) => unreachable!("neither screws nor paste are copper"),
+                Origin::Screw(_) | Origin::Cutout(_) | Origin::Beyond(_) | Origin::Window(..) => {
+                    unreachable!("neither holes nor paste are copper")
+                }
                 Origin::Pad(part, i) => {
                     let pad = &d.footprint(part).pads[i];
                     let pin = d.pad_pin(part, pad).map(|r| d.def(part).pins[r.pin].name.clone());
@@ -214,6 +216,21 @@ fn odd_boards() -> Vec<(&'static str, Design, Layout)> {
     let mut nothing = Design { nets: Vec::new(), name: String::new(), ..bare(12.0, 12.0, 6.0) };
     nothing.parts.clear();
     out.push(("nothing", nothing, Layout::default()));
+    // Round, with a circle, a slot at an odd angle and a square with round corners cut out.
+    let mut cut = bare(40.0, 40.0, 20.0);
+    let piece = |(x_mm, y_mm), (w_mm, h_mm), corner_mm, rot_deg| Cutout { x_mm, y_mm, w_mm, h_mm, corner_mm, rot_deg };
+    cut.board.cutouts = vec![
+        piece((20.0, 20.0), (9.0, 9.0), 4.5, 0.0),
+        piece((20.0, 7.0), (12.0, 2.0), 1.0, 17.0),
+        piece((20.0, 32.0), (6.0, 6.0), 0.5, 45.0),
+    ];
+    out.push(("cut", cut, Layout::default()));
+    // Neither a rectangle nor convex, with arcs both ways round.
+    let mut angle = bare(50.0, 40.0, 0.0);
+    let corners = [(0.0, 0.0, 4.0), (50.0, 0.0, 0.0), (50.0, 14.0, 6.0), (24.0, 14.0, 3.0), (17.0, 40.0, 1.0), (0.0, 40.0, 0.0)];
+    angle.board.outline = corners.map(|(x_mm, y_mm, r_mm)| Corner { x_mm, y_mm, r_mm }).to_vec();
+    angle.board.cutouts = vec![piece((30.0, 7.0), (9.0, 2.0), 1.0, 30.0)];
+    out.push(("angle", angle, Layout::default()));
     // One part whose pins go nowhere, on the edge.
     let mut lonely = bare(20.0, 10.0, 2.0);
     let header = compile("use connector/header\ndevice One { net GND ground\n j: Header4\n j.P1 -- GND\n board { size 20mm x 10mm } }");

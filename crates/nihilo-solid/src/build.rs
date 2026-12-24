@@ -1,4 +1,4 @@
-use crate::kernel::{Refusal, Shaped};
+use crate::kernel::{Marked, Refusal, Shaped};
 use crate::names::{self, Wanted};
 use nihilo_ir::solid::{Between, Feature, Form, Loop, Outline, Pose, SolidSpec, Work};
 use nihilo_ir::{Diag, Rgb};
@@ -138,6 +138,35 @@ fn broken(name: &str, e: &Refusal) -> Diag {
         .help("change the last feature a little; the geometry program has no answer for exactly this")
 }
 
+/// What `plate.top` or `plate` means among these features, or what is wrong with it and what helps.
+pub(crate) fn wanted(features: &[Feature], path: &str) -> Result<Wanted, (String, String)> {
+    let find = |name: &str| features.iter().position(|f| f.name == name);
+    // Names have dots of their own: `front.seat` is what a part called `front` asked for.
+    let (feature, name, side) = match (find(path), path.rsplit_once('.')) {
+        (Some(i), _) => (Some(i), path, None),
+        (None, Some((name, side))) => (find(name), name, Some(side)),
+        (None, None) => (None, path, None),
+    };
+    let Some(feature) = feature else {
+        let names: Vec<&str> = features.iter().map(|f| f.name.as_str()).collect();
+        let help = format!("the features before it are {}", names.join(", "));
+        return Err((format!("speaks of {name}, which is no earlier feature"), help));
+    };
+    let form = match &features[feature].work {
+        Work::Add { form, .. } | Work::Cut { form, .. } => Some(form),
+        _ => None,
+    };
+    let which = match side {
+        None => None,
+        Some(s) => Some(names::side(form, s).ok_or_else(|| {
+            let known = names::sides(form);
+            let help = if known.is_empty() { format!("say only {name}") } else { format!("its sides are {}", known.join(", ")) };
+            (format!("speaks of {path}, but {name} has no side {s}"), help)
+        })?),
+    };
+    Ok(Wanted { feature, side: which })
+}
+
 struct Context<'a> {
     spec: &'a SolidSpec,
     feature: &'a Feature,
@@ -152,33 +181,7 @@ impl Context<'_> {
 
     /// `plate.top`, of a feature made before this one.
     fn wanted(&self, path: &str) -> Result<Wanted, Diag> {
-        let earlier = &self.spec.features[..self.index];
-        let find = |name: &str| earlier.iter().position(|f| f.name == name);
-        // Names have dots of their own: `front.seat` is what a part called `front` asked for.
-        let (feature, name, side) = match (find(path), path.rsplit_once('.')) {
-            (Some(i), _) => (Some(i), path, None),
-            (None, Some((name, side))) => (find(name), name, Some(side)),
-            (None, None) => (None, path, None),
-        };
-        let Some(feature) = feature else {
-            let names: Vec<&str> = earlier.iter().map(|f| f.name.as_str()).collect();
-            return Err(self
-                .error(format!("speaks of {name}, which is no earlier feature"))
-                .help(format!("the features before it are {}", names.join(", "))));
-        };
-        let form = match &earlier[feature].work {
-            Work::Add { form, .. } | Work::Cut { form, .. } => Some(form),
-            _ => None,
-        };
-        let which = match side {
-            None => None,
-            Some(s) => Some(names::side(form, s).ok_or_else(|| {
-                let known = names::sides(form);
-                let help = if known.is_empty() { format!("say only {name}") } else { format!("its sides are {}", known.join(", ")) };
-                self.error(format!("speaks of {path}, but {name} has no side {s}")).help(help)
-            })?),
-        };
-        Ok(Wanted { feature, side: which })
+        wanted(&self.spec.features[..self.index], path).map_err(|(what, help)| self.error(what).help(help))
     }
 
     fn refused(&self, e: &Refusal) -> Diag {
@@ -212,6 +215,10 @@ impl Context<'_> {
 }
 
 impl Solid {
+    pub(crate) fn marked(&self, error_mm: f64, sides: &[Vec<Wanted>]) -> Result<Marked, Diag> {
+        self.shape.marked(error_mm, sides).map_err(|e| broken(&self.name, &e))
+    }
+
     /// Cubic millimetres.
     pub fn volume(&self) -> f64 {
         self.volume

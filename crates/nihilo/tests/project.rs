@@ -57,6 +57,39 @@ fn solids_are_written() {
     assert!(files().is_empty());
 }
 
+/// The assemblies of the guide, and what becomes of them when a solid cannot be made.
+#[test]
+fn solids_are_put_together() {
+    let dir = Dir::new("assembly");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let guide = include_str!("../../../docs/LANGUAGE.md");
+    let to = guide.find("assembly Hub {").unwrap();
+    let from = guide[..to].rfind("```\n").unwrap() + 4;
+    let text = &guide[from..from + guide[from..].find("\n```").unwrap()];
+    let made = |text: &str| {
+        std::fs::write(&main, format!("{device}\n{text}\n")).unwrap();
+        nihilo(&dir.0, &["solids"])
+    };
+    let good = made(text);
+    assert_eq!((good["ok"].as_bool(), codes(&good)), (Some(true), vec![]), "{good:#}");
+    let all = &good["result"]["assemblies"];
+    assert_eq!((all[0]["name"].as_str(), all[1]["bought"][1]["count"].as_u64()), (Some("Hub"), Some(8)), "{all:#}");
+    let kg = |i: usize| all[i]["kg"].as_f64().unwrap();
+    assert!((kg(1) - 2.0 * kg(0)).abs() < 1e-12);
+    // What is bought is not for anybody to make.
+    assert!(!dir.0.join("build/solids/Bearing.step").exists());
+    let sheet = std::fs::read_to_string(dir.0.join("build/solids/Pair.md")).unwrap();
+    assert!(sheet.contains("| 8 | screw M4 x 12 ISO 4762 8.8 |") && sheet.contains("2. glue Hub as right, from +x"), "{sheet}");
+    assert_eq!(nihilo(&dir.0, &["check"])["result"]["assemblies"], *all);
+
+    let wrong = made(&text.replace("depth 20mm", "depth 19mm"));
+    assert_eq!((wrong["ok"].as_bool(), codes(&wrong)[0]), (Some(false), "M009"), "{wrong:#}");
+    let wrong = made(&text.replace("hole eye 30mm in plate.top through", "cut box all 90mm x 90mm x 6mm"));
+    assert_eq!((wrong["ok"].as_bool(), codes(&wrong)), (Some(false), vec!["M003"]), "{wrong:#}");
+}
+
 /// What the gear of the guide does, and one that is asked for too much.
 #[test]
 fn a_gear_is_judged() {
@@ -79,6 +112,29 @@ fn a_gear_is_judged() {
     assert!(safety(&good) > 2.0 && (1.0..2.0).contains(&safety(&warned)));
     let broken = check("torque 300Nm");
     assert_eq!((broken["ok"].as_bool(), codes(&broken)), (Some(false), vec!["M005"]), "{broken:#}");
+}
+
+/// A bracket that holds, one that is loaded too much, and one that nothing holds.
+#[test]
+fn loads_are_judged() {
+    let dir = Dir::new("loads");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let check = |rest: &str| {
+        let solid = format!("solid Arm {{ material \"6061\"\nmade milled\nbox bar 60mm x 10mm x 10mm\n{rest} }}\n");
+        std::fs::write(&main, format!("{device}\n{solid}")).unwrap();
+        nihilo(&dir.0, &["check"])
+    };
+    let good = check("hold bar.left\nload tip 100N along z on bar.right");
+    assert_eq!((good["ok"].as_bool(), codes(&good)), (Some(true), vec![]), "{good:#}");
+    // 276 MPa against 100 N x 60 mm x 6 / 1000 mm3.
+    let safety = good["result"]["solids"][0]["loads"][0]["safety"].as_f64().unwrap();
+    assert!((7.2..9.0).contains(&safety), "{safety}");
+    let broken = check("hold bar.left\nload tip 1200N along z on bar.right");
+    assert_eq!((broken["ok"].as_bool(), codes(&broken)), (Some(false), vec!["M007"]), "{broken:#}");
+    let loose = check("load tip 100N along z on bar.right");
+    assert_eq!((loose["ok"].as_bool(), codes(&loose)), (Some(false), vec!["M007"]), "{loose:#}");
 }
 
 /// The sample is a start for one's own device, which goes by its own name.
@@ -677,7 +733,6 @@ fn a_machine_is_played_as_a_whole() {
     assert!(codes(&v).contains(&"S001") || codes(&v).contains(&"J002"), "{v:#}");
 
     assert_eq!(codes(&nihilo(&dir.0, &["sim", "nowhere"])), ["E040"]);
-    assert_eq!(codes(&nihilo(&dir.0, &["sim", "--live=1"])), ["E002"]);
     // Its firmware is that of a device, and is named from here.
     change("wire P2 to P3", "wire P2 to P2");
     std::fs::write(dir.0.join("tip/fw/main.c"), "int main(void) { return nothing; }\n").unwrap();

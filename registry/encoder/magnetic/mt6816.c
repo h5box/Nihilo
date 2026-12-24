@@ -49,7 +49,7 @@ static uint8_t read_register(nh_part *p, mt6816 *m, unsigned reg) {
     if (reg == 4)
         return (uint8_t)m->held;
     if (reg == 5)
-        return (uint8_t)((fabs(m->magnet.hertz) > FASTEST) << 3);
+        return (uint8_t)((fabs(magnet_speed(p, &m->magnet)) > FASTEST) << 3);
     nh_fault(p, "the program reads register 0x%02x: the datasheet tells only of 3, 4 and 5", reg);
     return 0;
 }
@@ -61,17 +61,17 @@ static void go_on(nh_part *p, mt6816 *m) {
     }
     double turns = seen(p, m);
     int per_turn = 4 * (int)nh_param(p, PARAM_PULSES);
-    if (pulse_turns(p, &m->pwm, 16 + magnet_code(turns, 12)))
+    if (pulse_turns(p, &m->pwm, 16 + magnet_code(turns, 12), PWM_CLOCKS))
         nh_drive(p, PIN_OUT, m->pwm.high ? NH_HIGH : NH_LOW);
     nh_time next = m->pwm.next;
     if (!nh_level(p, PIN_HVPP)) {
         if (!m->pulses)
             m->abz.at = (long long)floor(turns * per_turn);
         m->pulses = true;
-        steps_follow(p, &m->abz, turns, m->magnet.hertz, per_turn, HYSTERESIS * per_turn);
+        steps_follow(p, &m->abz, turns, magnet_speed(p, &m->magnet), per_turn, HYSTERESIS * per_turn);
         steps_show(p, &m->abz, PIN_B_V, PIN_A_U);
         nh_drive(p, PIN_Z_W, steps_within(&m->abz, per_turn) < (int)nh_param(p, PARAM_INDEX) ? NH_HIGH : NH_LOW);
-        next = earlier(next, m->abz.next);
+        next = earlier(next, earlier(m->abz.next, nh_now(p) + MAGNET_LOOK));
     }
     nh_wake_at(p, next);
 }
@@ -89,13 +89,27 @@ static void select_chip(nh_part *p, mt6816 *m, bool high) {
     nh_drive(p, PIN_B_V, NH_Z);
 }
 
+static void take(nh_part *p, mt6816 *m, bool bit) {
+    (void)p;
+    m->in = (uint8_t)(m->in << 1 | bit);
+    m->bits = m->bits < 255 ? m->bits + 1 : 255;
+}
+
+static bool give(nh_part *p, mt6816 *m) {
+    if (m->bits == 8) {
+        if (!(m->in & 0x80))
+            nh_fault(p, "the program writes a register: this model does not");
+        m->out = read_register(p, m, m->in & 0x7f);
+    }
+    return m->bits >= 8 && m->bits < 16 && m->out >> (15 - m->bits) & 1;
+}
+
 static void clock(nh_part *p, mt6816 *m, bool high) {
     nh_time now = nh_now(p);
     if (!m->selected)
         return;
     if (high) {
-        m->in = (uint8_t)(m->in << 1 | nh_level(p, PIN_A_U));
-        m->bits = m->bits < 255 ? m->bits + 1 : 255;
+        take(p, m, nh_level(p, PIN_A_U));
         return;
     }
     if (!m->edge_at && now - m->select_at < SELECT_TIME)
@@ -103,13 +117,9 @@ static void clock(nh_part *p, mt6816 *m, bool high) {
     if (m->edge_at && now - m->edge_at < CLOCK_PERIOD * 95 / 100)
         nh_fault(p, "SCK has a period of %.0f ns, at least 64 ns are needed", (double)(now - m->edge_at) / NH_NS);
     m->edge_at = now;
-    if (m->bits == 8) {
-        if (!(m->in & 0x80))
-            nh_fault(p, "the program writes a register: this model does not");
-        m->out = read_register(p, m, m->in & 0x7f);
-    }
+    bool bit = give(p, m);
     if (m->bits >= 8)
-        nh_drive(p, PIN_B_V, m->bits < 16 && m->out >> (15 - m->bits) & 1 ? NH_HIGH : NH_LOW);
+        nh_drive(p, PIN_B_V, bit ? NH_HIGH : NH_LOW);
 }
 
 static void power(nh_part *p, void *state, bool on) {
@@ -122,6 +132,7 @@ static void power(nh_part *p, void *state, bool on) {
     nh_pull(p, PIN_CSN, NH_HIGH);
     nh_pull(p, PIN_HVPP, NH_LOW);
     nh_drive(p, PIN_OUT, NH_LOW);
+    nh_listen(p, PORT_SPI, &(nh_msg){.bits = 1, .flags = NH_CPOL | NH_CPHA});
     nh_wake_at(p, m->ready_at);
 }
 
@@ -146,6 +157,18 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         clock(p, m, high);
 }
 
+/* The bits of a transfer that comes as a message, one by one. When the first one came nobody says then: how
+ * long after the select line that was is not looked at. */
+static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
+    mt6816 *m = state;
+    (void)port;
+    if (!nh_level(p, PIN_HVPP))
+        return 1;
+    if (bits)
+        take(p, m, in);
+    return give(p, m);
+}
+
 static void stimulus(nh_part *p, void *state, int index, double value) {
     mt6816 *m = state;
     magnet_stimulus(p, &m->magnet, index, value);
@@ -158,5 +181,6 @@ const nh_model mt6816_model = {
     .power = power,
     .wake = wake,
     .edge = edge,
+    .spi = spi,
     .stimulus = stimulus,
 };

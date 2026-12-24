@@ -1,0 +1,12 @@
+# Sensirion Datasheet SCD4x, Version 1.7, April 2025
+# Not below -0.3V, with a limit above the supply: the package has no word for the lower end alone: Scd40.SDA Scd40.SCL
+part,what,pin,low,high,page
+Scd40,absolute,VDD,-0.3V,6V,4
+Scd40,absolute,VDDH,-0.3V,6V,4
+Scd40,over-supply,SDA,,0.3V,4
+Scd40,over-supply,SCL,,0.3V,4
+Scd40,operating,VDD,2.4V,5.5V,4
+Scd40,operating,VDDH,2.4V,5.5V,4
+Scd40,max,SDA,,3mA,4
+Scd40,ambient,,-10C,60C,4
+Scd40,esd-hbm,,,2kV,4

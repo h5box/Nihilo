@@ -1,0 +1,63 @@
+// S002
+// AD0 is high: the chip answers at 0x69 and the program asks at 0x68.
+use passive
+use transistor/mosfet
+use mcu/ch32v003
+use imu/icm20948
+use world/bench-supply
+use world/terminal
+
+device Icm {
+    net VDD 3.3V
+    net V18 1.8V
+    net GND ground
+    net SDA
+    net SCL
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- c0: Cap(100nF) -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+    q1: Bss138
+    q1.G -- V18
+    q1.S -- SDA
+    q1.D -- mcu.i2c(bus).sda
+    q2: Bss138
+    q2.G -- V18
+    q2.S -- SCL
+    q2.D -- mcu.i2c(bus).scl
+    V18 -- r3: Res(4.7k) -- SDA
+    V18 -- r4: Res(4.7k) -- SCL
+
+    imu: Icm20948
+    imu.VDD -- V18
+    imu.VDDIO -- V18
+    imu.GND -- GND
+    imu.RESV20 -- GND
+    imu.FSYNC -- GND
+    imu."AD0/SDO" -- V18
+    imu.nCS -- V18
+    imu."SDA/SDI" -- SDA
+    imu."SCL/SCLK" -- SCL
+    imu.REGOUT -- c1: Cap(100nF) -- GND
+    V18 -- c2: Cap(100nF) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        low: BenchSupply
+        low.P -- V18
+        low.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none; rules { clearance 0.15mm } }
+}
+
+scenario it-shows for 300ms {
+    set supply.volts 3.3V
+    set low.volts 1.8V
+}

@@ -1,0 +1,88 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# Bmi088: BST-BMI088-DS000-19, revision 1.9, January 2024
+# Icm42688p: DS-000347, revision 1.2, 04/19/2020
+# Lsm6ds3trc: LSM6DS3TR-C, DocID030071 Rev 3, May 2017
+# Qmi8658a: 13-52-25, Rev A, June 20 2022 (QST)
+# Lis2dw12: LIS2DW12, DocID029682 Rev 4, 12-Sep-2017
+part,what,pin,low,high,page
+Bmi088,absolute,VDD,-0.3V,4V,12
+Bmi088,absolute,VDDIO,-0.3V,4V,12
+# Bmi088: any non-supply pin high VDDIO + 0.3 V.
+Bmi088,operating,VDD,2.4V,3.6V,7
+Bmi088,operating,VDDIO,1.2V,3.6V,7
+Bmi088,ambient,,-40C,85C,7
+Bmi088,esd-hbm,,,2kV,12
+Icm42688p,absolute,VDD,-0.5V,4V,18
+Icm42688p,absolute,VDDIO,-0.5V,4V,18
+# Icm42688p: input voltage level given for FSYNC, SCL, SDA; high VDDIO + 0.5 V.
+Icm42688p,operating,VDD,1.71V,3.6V,13
+Icm42688p,operating,VDDIO,1.71V,3.6V,13
+Icm42688p,ambient,,-40C,85C,18
+Icm42688p,esd-hbm,,,2kV,18
+Lsm6ds3trc,absolute,VDD,-0.3V,4.8V,29
+# Lsm6ds3trc: "supply voltage on any pin should never exceed 4.8 V"; the table has only Vdd, no row for Vdd_IO.
+# Lsm6ds3trc: the control pins (CS, SCL, SDA, SDO/SA0) read "0.3 to Vdd_IO +0.3" V; the lower limit most likely lost its minus sign, so no row.
+Lsm6ds3trc,operating,VDD,1.71V,3.6V,24
+# Lsm6ds3trc: up to Vdd + 0.1 V
+Lsm6ds3trc,operating,VDDIO,1.62V,-,24
+# Lsm6ds3trc: operating Vdd_IO high is Vdd + 0.1 V.
+Lsm6ds3trc,ambient,,-40C,85C,24
+Lsm6ds3trc,esd-hbm,,,2kV,29
+Qmi8658a,absolute,VDD,-0.3V,3.6V,15
+Qmi8658a,absolute,VDDIO,-0.3V,3.6V,15
+Qmi8658a,operating,VDD,1.71V,3.6V,15
+Qmi8658a,operating,VDDIO,1.71V,3.6V,15
+# Qmi8658a: absolute maximum and recommended maximum are the same 3.6 V.
+Qmi8658a,ambient,,-40C,85C,2
+Qmi8658a,esd-hbm,,,2000V,15
+Lis2dw12,absolute,VDD,-0.3V,4.8V,18
+Lis2dw12,absolute,VDD_IO,-0.3V,4.8V,18
+# Lis2dw12: absolute CS, SCL/SPC, SDA/SDI/SDO, SDO/SA0: up to VDD_IO+0.3V, page 18; no pin ever above 4.8 V
+# Lis2dw12: no absolute maximum for INT1 and INT2 of their own
+Lis2dw12,operating,VDD,1.62V,3.6V,13
+# Lis2dw12: up to Vdd + 0.1 V
+Lis2dw12,operating,VDD_IO,1.62V,-,13
+# Lis2dw12: operating VDD_IO: up to VDD+0.1V, page 13
+Lis2dw12,max,SDO/SA0,,4mA,13
+Lis2dw12,max,SDA/SDI/SDO,,4mA,13
+Lis2dw12,max,INT1,,4mA,13
+Lis2dw12,max,INT2,,4mA,13
+# Lis2dw12: 4 mA is the "maximum driving capability" of a digital pad for the guaranteed output levels (footnote 6), given here for the pads that can be outputs
+Lis2dw12,ambient,,-40C,85C,18
+Lis2dw12,esd-hbm,,,2000V,18
+# Lis2dw12: no thermal resistance and no junction limit in the document
+# Read later, by another reader who did not see the package either.
+# Lsm6ds3trc: no Vdd_IO row; note: "supply voltage on any pin should never exceed 4.8 V"
+# Lsm6ds3trc: 4 mA is the maximum driving capability of "the digital pad"; pins not named
+# Lsm6ds3trc: any control pin (including CS; SCL; SDA; SDO/SA0); relative to Vdd_IO; the other pins are not named
+Lsm6ds3trc,absolute,VDDIO,-,4.8V,29
+Lsm6ds3trc,junction,,,,-
+Lsm6ds3trc,max,CS INT1 INT2 SCL SCx SDA SDO/SA0 SDx,,4mA,24
+Lsm6ds3trc,over-supply,CS INT1 INT2 SCL SCx SDA SDO/SA0 SDx,,0.3V,29
+# Bmi088: current at which VOL/VOH is guaranteed; condition "IOL <= 2 mA; SPI"; pins not named
+# Bmi088: no output current stated for the INT pins; CSB; PS; SCK are inputs
+# Bmi088: any non-supply pin; relative to VDDIO
+Bmi088,junction,,,,-
+Bmi088,max,SDA/SDI SDO1 SDO2,,2mA,7
+Bmi088,max,CSB1 CSB2 INT1 INT2 INT3 INT4 PS SCL/SCK,,,-
+Bmi088,over-supply,CSB1 CSB2 INT1 INT2 INT3 INT4 PS SCL/SCK SDA/SDI SDO1 SDO2,,0.3V,12
+# Icm42688p: I2C I/O: VOL max 0.4 V at 3 mA sink; IOL typ 3 mA at 0.4 V and typ 6 mA at 0.6 V
+# Icm42688p: INT: VOL max 0.1 V at 0.3 mA sink; open drain
+# Icm42688p: SDO levels only at 1 MOhm load; CS is an input
+# Icm42688p: relative to VDDIO; rating names only FSYNC; SCL; SDA
+# Icm42688p: not named in the rating
+Icm42688p,junction,,,,-
+Icm42688p,max,AP_SCL/AP_SCLK AP_SDA/AP_SDIO/AP_SDI,,3mA,14
+# Icm42688p: read as Icm42688p,max,INT1/INT INT2/FSYNC/CLKIN,,0.3mA,14
+# Icm42688p: a level of 0.1 V is guaranteed there; what the pins can do is not said, and the package takes the 3 mA of SDA
+Icm42688p,max,INT1/INT INT2/FSYNC/CLKIN,,,-
+Icm42688p,max,AP_CS AP_SDO/AP_AD0,,,-
+Icm42688p,over-supply,AP_SCL/AP_SCLK AP_SDA/AP_SDIO/AP_SDI INT2/FSYNC/CLKIN,,0.5V,18
+Icm42688p,over-supply,AP_CS AP_SDO/AP_AD0 INT1/INT,,,-
+# Lis2dw12: 4 mA is the maximum driving capability of "the digital pad"; both pins are inputs
+# Lis2dw12: relative to Vdd_IO
+# Lis2dw12: rating "any control pin (CS; SCL/SPC; SDA/SDI/SDO; SDO/SA0)"; INT1 and INT2 not in the list
+Lis2dw12,max,CS SCL/SPC,,4mA,13
+Lis2dw12,over-supply,CS SCL/SPC SDA/SDI/SDO SDO/SA0,,0.3V,18
+Lis2dw12,over-supply,INT1 INT2,,,-

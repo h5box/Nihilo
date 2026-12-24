@@ -173,6 +173,16 @@ pub fn bar(a: Point, b: Point, width: f64) -> Area {
     polygon(&[(a.0 - n.0, a.1 - n.1), (b.0 - n.0, b.1 - n.1), (b.0 + n.0, b.1 + n.1), (a.0 + n.0, a.1 + n.1)])
 }
 
+/// So far along an edge of the board and so far outwards from it.
+pub fn spot_beside(d: &Design, side: Side, along: f64, out: f64) -> Point {
+    match side {
+        Side::Left => (-out, along),
+        Side::Right => (d.board.width_mm + out, along),
+        Side::Bottom => (along, -out),
+        Side::Top => (along, d.board.height_mm + out),
+    }
+}
+
 /// A strip along an edge of the board; `out` counts outwards from the edge.
 pub fn patch(d: &Design, side: Side, along: (f64, f64), out: (f64, f64)) -> Area {
     let b = &d.board;

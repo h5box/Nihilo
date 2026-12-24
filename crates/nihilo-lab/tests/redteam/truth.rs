@@ -1,7 +1,7 @@
 //! What the attacks measure, against ngspice and against calculations by hand.
 
 use crate::devices::{Case, HEALTHY, LAMP, attack, bad, tell};
-use nihilo_ir::{AttackResult, Design};
+use nihilo_ir::{AttackResult, Design, Severity, Verdict};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::process::Command;
@@ -53,6 +53,26 @@ fn extremes(d: &Design, a: &AttackResult, net: &str, when: std::ops::Range<f64>)
     let w = a.waves.iter().find(|w| w.net == id).unwrap_or_else(|| panic!("no wave of {net}"));
     let then = w.points.iter().filter(|p| when.contains(&p.0)).map(|p| p.1);
     then.fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), v| (low.min(v), high.max(v)))
+}
+
+/// From 12 V the same swing goes beyond what a capacitor for 16 V bears by several volts.
+#[test]
+fn a_plug_under_more_voltage() {
+    const HIGH: Case = Case {
+        hardware: LAMP,
+        changes: &[
+            (
+                "    harness {",
+                "    net VMOT 12V\n    plug.P4 -- VMOT\n    VMOT -- cmot: Cap(10uF, volts: 16V) -- GND\n    VMOT -- rmot: Res(1k) -- GND\n    harness {",
+            ),
+            ("power.N -- GND", "power.N -- GND\n        motor: BenchSupply\n        motor.P -- plug.P4\n        motor.N -- GND"),
+            ("shine for 200ms {", "shine for 200ms {\n    set motor.volts 12V"),
+        ],
+        defines: &[],
+    };
+    let (_, a) = single(&HIGH, "supply motor plugged in under voltage");
+    assert_eq!(a.verdict, Verdict::Damaged, "{}", tell(&[&a]));
+    assert!(value(&a, "cmot", "voltage") > 18.0, "{}", tell(&[&a]));
 }
 
 /// 150 pF at `volts` behind 330 ohm into a contact; 470 ohm to a pin with 2 ohm to
@@ -257,4 +277,46 @@ fn advice_that_helps() {
     // 4.35 V minus what is left on the supply, over 80 % of 4 mA.
     assert_eq!(help, "raise rrx from 470Ω to 1.5kΩ or more: it limits what link.P3 drives into mcu.PD6");
     assert_eq!(of("1.5k"), None);
+}
+
+/// A cable has 1 uH. The ceramic capacitor behind it, 10 uF, is so large that the regulator takes
+/// next to nothing meanwhile, and it swings to more than
+/// twice the supply, since it loses half of its capacitance at 5.1 V. Application note 88 of
+/// Linear Technology measured the same: 57 V with 1 uH and 10 uF at a supply of 24 V.
+#[test]
+fn a_plug_under_voltage() {
+    const BARE: Case = Case {
+        hardware: LAMP,
+        changes: &[("plug.P2 -- rin: Res(22) -- din: Diode4148 -- VIN", "plug.P2 -- VIN\n    VIN -- cbulk: Cap(10uF) -- GND")],
+        defines: &[],
+    };
+    let (d, a) = single(&BARE, "supply power plugged in under voltage");
+    let volts = value(&a, "ldo.VIN", "voltage");
+    // No datasheet says what some microseconds do, and boards for 5 V are built like this.
+    assert!(a.verdict <= Verdict::Recovered, "{}", tell(&[&a]));
+    assert!(a.findings.iter().all(|f| f.severity <= Severity::Warning), "{}", tell(&[&a]));
+    let (_, high) = extremes(&d, &a, "VIN", 0.99..1.1);
+    assert_near("as the finding says, V", high, volts, 0.05);
+    // What draws from it sleeps below half a volt, so the capacitors keep that while the cable is out.
+    let (rest, _) = extremes(&d, &a, "VIN", 0.99..1.0);
+    assert!((0.4..0.51).contains(&rest), "{rest}");
+    // The regulator fills 1 uF to 3.3 V within its soft start of 20 us, from 1 V on.
+    let netlist = format!(
+        "* cable, capacitor and nothing that damps\n\
+         Vsupply in 0 PWL(0 {rest} 1n {rest} 1.01n 5)\n\
+         Rsupply in a 0.06\n\
+         Lcable a vin 1u\n\
+         Cbulk vin b Q='10u*5.1*atan((v(vin)-v(b))/5.1)'\n\
+         Rbulk b 0 2.97m\n\
+         Cin vin c Q='1u*7.15*atan((v(vin)-v(c))/7.15)'\n\
+         Rin c 0 11.1m\n\
+         Ildo vin 0 PWL(0 0 2.1u 0 2.2u 0.165)\n\
+         .tran 5n 15u 0 5n\n\
+         .control\nrun\n\
+         meas tran high max v(vin)\n\
+         .endc\n.end\n"
+    );
+    let Some(there) = spice("hot-plug", &netlist) else { return };
+    // The solver damps the swing a little: with a hundredth of its tolerance they agree within 5 %.
+    assert_near("crest, V", volts, there["high"], 0.06);
 }
