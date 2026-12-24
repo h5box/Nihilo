@@ -244,6 +244,9 @@ pub struct ThermalReport {
     pub ambient_c: f64,
     /// Air inside the enclosure.
     pub inside_c: f64,
+    /// What currents turn into heat in the copper itself; not counted before there was this field.
+    #[serde(default)]
+    pub copper_watts: f64,
     pub cell_mm: f64,
     pub columns: usize,
     pub rows: usize,

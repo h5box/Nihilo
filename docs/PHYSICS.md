@@ -35,8 +35,16 @@ layer to layer through laminate and plated holes, and leaves through the surface
   give heat to the air. Below it the board does not see the air but a gap, and across it the
   body.
 - A part without a pad gives its heat to the air alone.
+- **Currents** warm the copper that they pass: `t E^2` of the field that "Voltage lost in copper"
+  solves, place by place, and that of the barrels, half of it in each of the two layers. Every net
+  counts with the scenario in which it carries most, and grows with the temperature that the copper
+  gets, 0.39 % per kelvin of its resistance at 20 C. A net that would not warm the thinnest track by
+  10 K is left out.
 
 ### From junction to board
+
+A package may state `theta-jb`, from the chip to the copper below its pads: that is `R`. Every part
+with a die pad should.
 
 Datasheets of small packages state `theta-ja`, junction to air, measured on some board, and it
 contains that board. Where both numbers are published, the part between the chip and the pads or
@@ -51,15 +59,13 @@ leads makes up
 | SHT40, DFN-4 [6] | 297 | 193 | 0.65 |
 
 Packages with a tab or an exposed pad lie far lower, at 0.2 to 0.3. We take `R = 0.6 theta-ja`
-for all of them: right for small packages, too hot for those with a tab. For parts that state
-nothing, `R` falls with the size of the body, `A` in mm2:
+for all that state nothing better: right for small packages, far too hot for those with a tab. For
+parts that state neither, `R` falls with the size of the body, `A` in mm2:
 
 - resistors, capacitors, inductors: `68 / sqrt(A)` K/W. Vishay [7] measured 90, 63, 38 and
   32 K/W between film and solder joint of 0402, 0603, 0805 and 1206; the formula gives 96, 60,
   43 and 30.
 - anything else: `340 / sqrt(A)` K/W, a moulded package without a die pad.
-
-A package that states the resistance to the board would be better than any of this.
 
 ### Air
 
@@ -158,8 +164,8 @@ board.
   small and 19 % too large; only the old curve of IPC-2221 for tracks lies further off, and on
   both sides. A rise is therefore trusted to a quarter: a part that would break its limit with
   25 % more gets a warning.
-- **Junctions** are as good as `R`: too hot for packages with a tab or an exposed pad, where `R`
-  is two to three times too large. For the five small ones above it lies between 8 % too small
+- **Junctions** are as good as `R`: without `theta-jb` too hot for packages with a tab or an exposed
+  pad, where `R` is at least two to three times too large. For the five small ones above it lies between 8 % too small
   and 33 % too large.
 - **In an enclosure** the heat that parts lose below the board is not counted, nor what flows
   out through the floor and the wires: too hot. A slotted or open case is not modelled; it runs
@@ -174,7 +180,8 @@ the result too hot.
 
 The watts are averages over a scenario: a load that is on for a tenth of it counts with a tenth
 of its heat, which is too cool for a device that may stay on. So the same is solved once more
-with every part as hot as in its worst second, as if that went on for good (`lasting`). What
+with every part and the copper of every net as hot as in its worst second, as if that went on for
+good (`lasting`). What
 breaks a limit only there is a warning: nobody can tell from a run whether it lasts. A scenario
 in which it does turns the warning into an error. A load that is on for less than two seconds may
 be cut in two by the seconds, which are counted from the start of the scenario, and then counts
@@ -634,6 +641,7 @@ An error means that a limit is broken, a warning that it is close.
 | strip of copper heated at its end, any place on it (heat) | 0.6 % |
 | disc heated in its middle (Bessel functions) | 0.1 % |
 | plate cooled evenly | 0.1 % |
+| heat of a track of 0.5 and 2 mm with its current, 100 mm long, by its resistance when warm | 0.5 % |
 | strip 0.2 to 0.6 mm wide, 0.21 mm above a plane inside, by Cohn's strip between planes [28] | 12 % |
 | the same, 1 to 6 mm wide | 1.5 % |
 | cuboids of Culham's paper: both constants of the law | 0.4 % |
@@ -710,6 +718,7 @@ where no cable is long enough for the resonance that it assumed.
 | its solder joint at 0.2 W | 40 K | 33 |
 | chip resistor 1206 | 157 K/W | 182 |
 | AO3400A on a square inch of 2 oz copper [3] | 100, at most 125 K/W | 118 |
+| BSC014N06NS, 5 x 6 mm with a die pad of 0.8 K/W, on 6 cm2 of 70 um copper [32] | at most 50 K/W | 50.5 |
 | AP2112K without a heatsink [4]; ours on the board of the sample | 184 K/W | 217 |
 | tracks of 0.25, 0.5, 1 and 2 mm with the current of IPC-2152 [21] for 20 K | 20 K | 17.4, 17.3, 16.7, 16.1 |
 | the same with the current of IPC-2221 [17] | 20 K | 15.1, 18.5, 22.1, 26.3 |
@@ -788,3 +797,5 @@ limit, no finding.
     1980, without laminate.
 31. F. W. Grover, "Inductance Calculations", 1946: squares of wire, a strip being as good as a wire
     of a quarter of its width as radius.
+32. Infineon, BSC014N06NS datasheet, revisions 2.5 and 2.6; the board, 40 x 40 x 1.5 mm, as in the
+    datasheet of its sister BSC014N06NSSC.

@@ -197,6 +197,9 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
             "\n## Heat\n\nSteady state with {:.0} C around the device: {:.0} C air inside, {hottest:.0} C at the hottest spot of the board.\n",
             t.ambient_c, t.inside_c
         );
+        if t.copper_watts > 0.0 {
+            let _ = writeln!(s, "Currents make {} of heat in the copper of the board.\n", si(t.copper_watts, Unit::Watt));
+        }
         s.push_str("| part | heat | board below | chip | limit |\n|---|---|---|---|---|\n");
         let mut parts: Vec<&PartHeat> = t.parts.iter().filter(|p| p.watts > 1e-6).collect();
         parts.sort_by(|a, b| b.junction_c.total_cmp(&a.junction_c));
@@ -379,6 +382,7 @@ mod tests {
                 thermal: Some(ThermalReport {
                     ambient_c: 50.0,
                     inside_c: 54.2,
+                    copper_watts: 0.0,
                     cell_mm: 1.0,
                     columns: 2,
                     rows: 1,

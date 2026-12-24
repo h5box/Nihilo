@@ -517,7 +517,8 @@ inverted output of a timer.
 within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`.
 
 **`rating`** holds what the part survives: `watts volts amps peak-amps`, `theta-ja 180C/W`,
-`junction -40C..125C`, `ambient -40C..85C`, `esd-hbm 2kV` (a charged person touches a pin of
+`theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
+theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `esd-hbm 2kV` (a charged person touches a pin of
 the bare part) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).
 
 **`source`** says where to buy it. `lifecycle` is `active`, `not-recommended` or `obsolete`.

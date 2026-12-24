@@ -1,8 +1,9 @@
 //! Temperatures of board and parts.
 
 use crate::air::{self, Cuboid, EMISSIVITY};
-use crate::copper::PLATING_MM;
+use crate::copper::{CopperHeat, PLATING_MM, warmer};
 use crate::network::Network;
+use crate::pulse::MELTS_C;
 use crate::sheet::{Lattice, Piece, Sheet};
 use crate::stack::{Foil, foils};
 use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, intersect, place, subtract, union};
@@ -36,21 +37,32 @@ const SQUARE_MM: f64 = 1e-6;
 
 /// Steady state. `watts` per part, by id.
 pub fn heat(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64) -> ThermalReport {
+    heat_with(d, l, watts, &[], ambient_c)
+}
+
+/// The same with what currents make of heat in the copper itself. It grows as the copper gets
+/// warmer than the warmest room.
+pub fn heat_with(d: &Design, l: &Layout, watts: &[f64], copper: &[CopperHeat], ambient_c: f64) -> ThermalReport {
     let size = d.board.width_mm * d.board.height_mm;
     let coarser = (4.0 * (size / MOST_CELLS).sqrt()).ceil() / 4.0;
-    heat_at(d, l, watts, ambient_c, CELL_MM.max(coarser))
+    solved(d, l, watts, copper, ambient_c, CELL_MM.max(coarser))
 }
 
 /// [`heat`] with cells of another size, to see what they do to the result.
 pub fn heat_at(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64, cell_mm: f64) -> ThermalReport {
+    solved(d, l, watts, &[], ambient_c, cell_mm)
+}
+
+fn solved(d: &Design, l: &Layout, watts: &[f64], copper: &[CopperHeat], ambient_c: f64, cell_mm: f64) -> ThermalReport {
     let mut model = Model::new(d, l, watts, ambient_c + KELVIN, cell_mm / 2.0);
+    model.add_currents(copper);
     let imbalance = model.settle();
     model.report(ambient_c, cell_mm, imbalance)
 }
 
 /// Kelvin per watt between the inside of a part and the board under its pads.
 ///
-/// Packages state only the resistance to the air, measured on a board. In
+/// Some packages state it. Most state only the resistance to the air, measured on a board. In
 /// datasheets that state both, 0.2 to 0.7 of it lie between chip and board; we
 /// take 0.6. Where nothing is stated, resistance falls with the size of the body:
 /// 68 K/W for 1 mm2 of ceramic chip (Vishay, "Thermal management in surface-
@@ -58,6 +70,9 @@ pub fn heat_at(d: &Design, l: &Layout, watts: &[f64], ambient_c: f64, cell_mm: f
 /// 1206), five times as much for anything moulded.
 fn to_board(def: &PartDef, body: &Body) -> f64 {
     let side = (body.size_mm.0 * body.size_mm.1).sqrt().max(0.3);
+    if let Some(stated) = def.ratings.theta_jb {
+        return stated;
+    }
     match (def.ratings.theta_ja, def.class) {
         (Some(ja), _) => 0.6 * ja,
         (None, PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor) => 68.0 / side,
@@ -155,6 +170,8 @@ struct Model<'a> {
     /// Conductances that do not depend on the temperatures.
     links: Vec<(usize, usize, f64)>,
     exchanges: Vec<Exchange>,
+    /// Watts of currents per node, with copper as warm as the warmest room.
+    currents: Vec<(usize, f64)>,
     /// Kelvin above the room per node.
     rise: Vec<f64>,
 }
@@ -196,6 +213,7 @@ impl<'a> Model<'a> {
             inside: None,
             links: Vec::new(),
             exchanges: Vec::new(),
+            currents: Vec::new(),
             rise: Vec::new(),
         };
         m.nodes = m.copper_node(0, m.copper[0].pieces.len());
@@ -206,6 +224,28 @@ impl<'a> Model<'a> {
         Face::ALL.into_iter().for_each(|side| m.add_surface(side, &covers[side.index()], body));
         m.add_rim(body);
         m
+    }
+
+    /// Each into the copper at its place, or into the laminate where a cell holds none of it.
+    fn add_currents(&mut self, all: &[CopperHeat]) {
+        let mut sums = vec![0.0; self.nodes];
+        for h in all {
+            let (layer, Some(cell)) = (h.layer.index(), self.lattice.cell_at(h.at)) else { continue };
+            let sheet = &self.copper[layer];
+            if let Some(piece) = sheet.piece_at(h.at).or_else(|| sheet.pieces_of(cell).next()) {
+                sums[self.copper_node(layer, piece)] += h.watts;
+            } else {
+                self.shares(cell).for_each(|(p, share)| sums[self.laminate_node(self.planes[layer], p)] += share * h.watts);
+            }
+        }
+        self.currents = sums.into_iter().enumerate().filter(|(_, w)| *w > 0.0).collect();
+    }
+
+    /// Watts per node that currents make at the present temperatures. Copper that melts gets no
+    /// warmer: the numbers stay finite, and far above every limit.
+    fn heated(&self) -> Vec<(usize, f64)> {
+        let at = |node: usize| warmer((self.room - KELVIN + self.rise[node]).min(MELTS_C)) / warmer(self.d.limits.ambient_c.max);
+        self.currents.iter().map(|(node, watts)| (*node, watts * at(*node))).collect()
     }
 
     /// Planes are counted from 0, the solder side.
@@ -480,8 +520,8 @@ impl<'a> Model<'a> {
     /// Finds the temperatures at which everything gives off what it takes in, and
     /// returns the share of the heat for which that is not so.
     fn settle(&mut self) -> f64 {
-        let total: f64 = self.parts.iter().map(|p| p.watts).sum();
-        let produced: f64 = self.parts.iter().map(|p| p.watts.abs()).sum();
+        let own: f64 = self.parts.iter().map(|p| p.watts).sum();
+        let produced: f64 = self.parts.iter().map(|p| p.watts.abs()).chain(self.currents.iter().map(|c| c.1)).sum();
         if produced == 0.0 {
             self.rise = vec![0.0; self.nodes];
             return 0.0;
@@ -500,6 +540,8 @@ impl<'a> Model<'a> {
                 }
             }
             self.parts.iter().for_each(|p| net.feed(p.node, p.watts));
+            let heated = self.heated();
+            heated.iter().for_each(|(node, watts)| net.feed(*node, *watts));
             net.solve(&mut self.rise, (0.01 * off).clamp(1e-6, 1e-3) * produced);
             // What flows at the new temperatures, against what was assumed.
             let film = self.film();
@@ -507,12 +549,14 @@ impl<'a> Model<'a> {
                 ((self.conductance(e, film) - g) * (self.rise[e.from] - e.to.map_or(0.0, |to| self.rise[to]))).abs()
             };
             off = self.exchanges.iter().zip(&before).map(wrong).sum::<f64>() / produced;
+            off += heated.iter().zip(self.heated()).map(|(a, b)| (a.1 - b.1).abs()).sum::<f64>() / produced;
             if off < 1e-4 {
                 break;
             }
         }
         let film = self.film();
         let lost: f64 = self.exchanges.iter().filter(|e| e.to.is_none()).map(|e| self.conductance(e, film) * self.rise[e.from]).sum();
+        let total = own + self.heated().iter().map(|c| c.1).sum::<f64>();
         (lost - total).abs() / produced
     }
 
@@ -541,7 +585,8 @@ impl<'a> Model<'a> {
             }
         };
         let parts = self.parts.iter().map(part).collect();
-        ThermalReport { ambient_c, inside_c, cell_mm, columns, rows, board_c, parts, imbalance }
+        let copper_watts = self.heated().iter().map(|c| c.1).sum();
+        ThermalReport { ambient_c, inside_c, copper_watts, cell_mm, columns, rows, board_c, parts, imbalance }
     }
 
     /// Mean rise of one side per cell of the report, which has two by two of ours;
