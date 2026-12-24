@@ -720,23 +720,21 @@ checks.rest = async (browser) => {
   await session.send("Performance.enable");
   const state = async () => page.evaluate(() => [stage.frames, window.done, stage.waiting]);
   const spent = async () => (await session.send("Performance.getMetrics")).metrics.find((m) => m.name === "ScriptDuration").value;
+  // The picture may become finer for a while, and on a busy machine it begins with that late: after a timer, or when the
+  // browser says at last how large the picture is and that somebody sees it. So a second and a half has to come in
+  // which nothing happens and nothing is still to come.
   const rests = async (where) => {
-    // The picture may become finer for a while. It begins with that a moment after the last change, and on a busy
-    // machine that moment is long: nothing rests while a timer is still to come.
-    let before = await state();
-    for (let i = 0; i < 40; i++) {
-      await page.waitForTimeout(400);
-      const now = await state();
-      if (String(now) === String(before) && !(await page.evaluate(() => window.due.size))) break;
-      before = now;
+    for (let tries = 1; ; tries++) {
+      const [before, busy] = [await state(), await spent()];
+      await page.waitForTimeout(1500);
+      const [now, idle, due] = [await state(), (await spent()) - busy, await page.evaluate(() => window.due.size)];
+      const quiet = String(now) === String(before) && !now[2] && !due;
+      if (!quiet && tries < 12) continue;
+      if (!quiet) wrong(where, "the page works while nobody moves it: frames, calls, waiting", before, now, "timers", due);
+      if (idle > 0.05) wrong(where, "scripts ran for", idle, "s of an idle second and a half");
+      numbers[`idle ${where}`] = idle;
+      return now[0];
     }
-    const busy = await spent();
-    await page.waitForTimeout(1500);
-    const [now, idle] = [await state(), (await spent()) - busy];
-    if (String(now) !== String(before) || now[2]) wrong(where, "the page works while nobody moves it: frames, calls, waiting", before, now);
-    if (idle > 0.05) wrong(where, "scripts ran for", idle, "s of an idle second and a half");
-    numbers[`idle ${where}`] = idle;
-    return now[0];
   };
   const frames = () => page.evaluate(() => stage.frames);
   await page.locator(".stage canvas").scrollIntoViewIfNeeded();
