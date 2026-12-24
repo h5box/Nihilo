@@ -1,0 +1,122 @@
+use passive
+use power/lm2596
+use bench
+use world/bench-supply
+use world/bench-load
+
+// Figure 20 of the maker, with 50 mohm in the 220 uF.
+device Lm259650Test {
+    net MAIN 12V
+    net VOUT 5V
+    net SW
+    net GND ground
+
+    u: Lm259650
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.TAB -- GND
+    u.ON_OFF -- GND
+    u.OUTPUT -- SW
+    u.FEEDBACK -- VOUT
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(100nF) -- GND
+
+    harness {
+        coil: BenchCoil(68uH, ohms: 40mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        d: BenchSchottky
+        d.K -- SW
+        d.A -- GND
+        can: BenchCan(220uF, 50mohm)
+        can.A -- VOUT
+        can.B -- GND
+        bulk: BenchFarads(470uF)
+        bulk.A -- MAIN
+        bulk.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+// What the maker says of the output, 4.8 to 5.2 V, with 10 kHz for the loop.
+scenario stepped for 12ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 6ms set load.amps 0.5A
+    at 8ms set load.amps 2A over 50us
+    at 10ms set load.amps 0.5A over 50us
+    expect volts VOUT 4.97V..5.03V from 7ms to 8ms
+    expect volts VOUT 4.8V..5.03V from 8ms to 10ms
+    expect volts VOUT 4.97V..5.03V from 9ms to 10ms
+    expect volts VOUT 4.95V..5.2V from 10ms
+    expect volts VOUT 4.97V..5.03V from 11ms
+}
+
+// 80 % at 3 A from 12 V, page 3.
+scenario efficient for 11ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 6ms set load.amps 3A
+    expect current u 1.53A..1.6A from 9ms to 11ms
+}
+
+// 5 mA are drawn without any load.
+scenario little for 14ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 6ms set load.amps 10mA
+    expect volts VOUT 4.94V..5.08V from 7ms
+    expect current u ..17mA from 7ms
+}
+
+// It goes on at 4.5 A and 50 kHz until the short is gone.
+scenario shorted for 40ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    set load.amps 0.5A
+    at 10ms set load.shorted 1
+    at 20ms set load.shorted 0
+    expect volts VOUT -20mV..0.6V from 11ms to 20ms
+    expect volts VOUT ..6V from 0ms
+    expect volts VOUT 4.97V..5.03V from 30ms
+}
+
+// It begins at 4.5 V and follows the input until that is above the output.
+scenario slow-rise for 50ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 30ms
+    set load.amps 0.2A
+    expect volts VOUT -20mV..20mV to 11ms
+    expect volts VOUT 4.97V..5.03V from 25ms
+}
+
+// At 6 V the switch stays closed: what is left is the input less some 1 V.
+scenario sag for 40ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    set load.amps 0.5A
+    at 10ms set main.volts 6V over 100us
+    at 20ms set main.volts 12V over 100us
+    expect volts VOUT 4.7V..5.03V from 14ms to 20ms
+    expect volts VOUT 4.6V..6V from 10ms
+    expect volts VOUT 4.97V..5.03V from 30ms
+}
+
+// Energy that comes back lifts the output; nothing takes it.
+scenario fed-back for 40ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    at 10ms set motor.amps 0.1A
+    at 12ms set motor.amps 0A
+    at 12ms set load.amps 0.1A
+    expect volts VOUT 4.9V..8V from 8ms
+    expect volts VOUT 4.94V..5.08V from 25ms
+}

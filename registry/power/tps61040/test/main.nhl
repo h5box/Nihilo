@@ -1,0 +1,140 @@
+use passive
+use power/tps61040
+use bench
+use world/bench-load
+
+// Figure 16 of the maker: 18 V out of a cell or two.
+device Tps61040Test {
+    net MAIN 3.6V
+    net VOUT 18V
+    net SW
+    net FB
+    net EN
+    net GND ground
+
+    u: Tps61040
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.SW -- SW
+    u.FB -- FB
+    MAIN -- up: Res(100k) -- EN
+    u.EN -- EN
+    MAIN -- cin: Cap(4.7uF, volts: 25V) -- GND
+    VOUT -- c1: Cap(1uF, volts: 50V, footprint: "0805") -- GND
+
+    harness {
+        coil: BenchCoil(10uH, ohms: 200mohm)
+        coil.A -- MAIN
+        coil.B -- SW
+        d: BenchSchottky
+        d.A -- SW
+        d.K -- VOUT
+        upper: BenchOhms(2.2M)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(160k)
+        lower.A -- FB
+        lower.B -- GND
+        cff: BenchFarads(22pF)
+        cff.A -- VOUT
+        cff.B -- FB
+        main: BenchSource
+        main.P -- meter: BenchOhms(1mohm) -- MAIN
+        main.N -- GND
+        enable: BenchLoad
+        enable.P -- EN
+        enable.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+// While it is off the output is a diode below the input. Figure 14: a quarter of the limit, half of it, all of it.
+scenario start for 6ms {
+    set main.volts 0V
+    at 0ms set main.volts 3.6V over 200us
+    set enable.shorted 1
+    at 1ms set enable.shorted 0
+    at 4ms set load.amps 5mA
+    expect volts VOUT 3.2V..3.6V from 0.5ms to 1ms
+    expect current meter 50mA..90mA from 1.05ms to 1.2ms
+    expect volts VOUT ..18.5V from 0ms
+    expect volts VOUT 18.13V..18.5V from 4ms
+    expect volts SW ..19.5V from 0ms
+}
+
+// Figure 13: 1 to 10 mA, a ripple of 0.1 V, and 0.1 V more with the shorter pauses. 1.233 V x (1 + 2200 / 160) = 18.19 V
+// is the lowest point.
+scenario stepped for 7ms {
+    set main.volts 0V
+    at 0ms set main.volts 3.6V over 200us
+    set load.amps 1mA
+    at 4ms set load.amps 10mA
+    at 5.5ms set load.amps 1mA
+    expect volts VOUT 18.13V..18.5V from 3.5ms
+}
+
+// Figure 1: 85 % at 10 mA from 3.6 V, 86.8 % from 5 V, 81 % from 2.4 V, where the model has 84 %.
+scenario efficient for 10ms {
+    set main.volts 0V
+    at 0ms set main.volts 3.6V over 200us
+    set load.amps 10mA
+    at 5ms set main.volts 5V over 20us
+    at 7ms set main.volts 2.4V over 20us
+    expect current meter 57mA..61mA from 4ms to 5ms
+    expect current meter 40.2mA..42.8mA from 5.5ms to 7ms
+    expect current meter 87mA..95mA from 8.5ms to 10ms
+}
+
+// 28 uA for the part and 8 uA out of 18 V for the divider.
+scenario little for 40ms {
+    set main.volts 0V
+    at 0ms set main.volts 3.6V over 200us
+    expect volts VOUT 18.13V..18.5V from 5ms
+    expect current meter 50uA..90uA from 10ms
+}
+
+// More than it can: some 0.24 A on the average, and the output falls.
+scenario heavy for 10ms {
+    set main.volts 0V
+    at 0ms set main.volts 3.6V over 200us
+    at 4ms set load.amps 60mA
+    at 6ms set load.amps 5mA
+    expect volts VOUT 5V..13V from 5ms to 6ms
+    expect current meter 0.18A..0.28A from 5ms to 6ms
+    expect volts VOUT 18.13V..18.5V from 9ms
+}
+
+// It begins at 1.6 V.
+scenario slow-rise for 25ms {
+    set main.volts 0V
+    at 0ms set main.volts 3.6V over 20ms
+    set load.amps 1mA
+    expect volts VOUT ..1.7V from 0ms to 8.5ms
+    expect volts VOUT 18.13V..18.5V from 15ms
+}
+
+// 3.6 V fall to 1.8 V and come back.
+scenario sag for 8ms {
+    set main.volts 0V
+    at 0ms set main.volts 3.6V over 200us
+    set load.amps 5mA
+    at 4ms set main.volts 1.8V over 20us
+    at 6ms set main.volts 3.6V over 20us
+    expect volts VOUT 18.1V..18.5V from 3.5ms
+}
+
+// Energy that comes back lifts the output; the part stops, and nothing takes it.
+scenario fed-back for 10ms {
+    set main.volts 0V
+    at 0ms set main.volts 3.6V over 200us
+    at 4ms set motor.amps 2mA
+    at 5ms set motor.amps 0A
+    at 6ms set load.amps 5mA
+    expect volts VOUT 18.13V..24V from 3.5ms
+    expect volts VOUT 18.13V..18.5V from 8.5ms
+}

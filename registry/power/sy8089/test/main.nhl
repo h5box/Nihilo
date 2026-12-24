@@ -1,0 +1,140 @@
+use passive
+use power/sy8089
+use bench
+use world/bench-supply
+use world/bench-load
+
+// The maker's example for 1.8 V. Two ceramics of 22 uF keep some 36 uF at 1.8 V.
+device Sy8089Test {
+    net MAIN 5V
+    net VOUT 1.8V
+    net SW
+    net FB
+    net EN
+    net GND ground
+
+    u: Sy8089a
+    u.IN -- MAIN
+    u.GND -- GND
+    u.LX -- SW
+    u.FB -- FB
+    MAIN -- up: Res(100k) -- EN
+    u.EN -- EN
+    MAIN -- cin: Cap(10uF, volts: 25V) -- GND
+    VOUT -- c1: Cap(10uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(2.2uH, ohms: 40mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(200k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(100k)
+        lower.A -- FB
+        lower.B -- GND
+        more: BenchFarads(26uF)
+        more.A -- VOUT
+        more.B -- GND
+        enable: BenchLoad
+        enable.P -- EN
+        enable.N -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+
+// Page 6 shows 0.09 V down and 0.11 V up; the model, which sees the current once in a period, 0.14 V. At 0.2 A the coil
+// empties itself in every period.
+scenario stepped for 10ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 1ms
+    at 4ms set load.amps 0.2A
+    at 6ms set load.amps 2A over 1us
+    at 8ms set load.amps 0.2A over 1us
+    expect volts VOUT 1.789V..1.825V from 5ms to 6ms
+    expect volts VOUT 1.65V..1.825V from 6ms to 8ms
+    expect volts VOUT 1.789V..1.811V from 7ms to 8ms
+    expect volts VOUT 1.782V..1.94V from 8ms
+    expect volts VOUT 1.789V..1.825V from 9ms
+}
+
+// Page 5: 91.5 % at 1 A and 86 % at 2 A.
+scenario efficient for 14ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 1ms
+    at 4ms set load.amps 1A
+    at 9ms set load.amps 2A
+    expect current u 385mA..405mA from 7ms to 9ms
+    expect current u 815mA..860mA from 12ms to 14ms
+}
+
+// Page 5: 88 % at 10 mA.
+scenario little for 12ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 1ms
+    at 4ms set load.amps 10mA
+    expect volts VOUT 1.782V..1.849V from 5ms
+    expect current u ..5mA from 5ms
+}
+
+// Page 6: 2.2 ms with some 2.6 A, 4 ms without, until the short is gone.
+scenario shorted for 40ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 1ms
+    set load.amps 1A
+    at 5ms set load.shorted 1
+    at 25ms set load.shorted 0
+    expect volts VOUT -20mV..0.32V from 5.1ms to 25ms
+    expect volts VOUT 0.15V..0.32V from 5.3ms to 6.8ms
+    expect volts VOUT -20mV..10mV from 7.8ms to 11ms
+    expect volts VOUT 1.789V..1.811V from 34ms
+}
+
+// It begins at 2.5 V.
+scenario slow-rise for 30ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 20ms
+    set load.amps 0.5A
+    expect volts VOUT -20mV..20mV to 9.5ms
+    expect volts VOUT 1.789V..1.811V from 13ms
+}
+
+// From 5 V to 2.6 V, half of it, which is where the lockout is not yet.
+scenario sag for 14ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 1ms
+    set load.amps 1A
+    at 5ms set main.volts 2.6V over 100us
+    at 9ms set main.volts 5V over 100us
+    expect volts VOUT 1.7V..1.9V from 4ms
+}
+
+// 0.1 A pushed into the output for half a millisecond.
+scenario fed-back for 20ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 1ms
+    at 5ms set motor.amps 0.1A
+    at 5.5ms set motor.amps 0A
+    at 5.5ms set load.amps 50mA
+    expect volts VOUT 1.78V..4V from 4ms
+    expect volts VOUT 1.782V..1.849V from 15ms
+}
+
+// Switched off, 50 ohm empty the 36 uF in 9 ms to less than a hundredth.
+scenario off for 25ms {
+    set main.volts 0V
+    at 0ms set main.volts 5V over 1ms
+    at 5ms set enable.shorted 1
+    expect volts VOUT 1.782V..1.849V from 4ms to 5ms
+    expect volts VOUT 0.55V..0.8V from 6.8ms to 7ms
+    expect volts VOUT -5mV..20mV from 15ms
+    expect current u ..60uA from 6ms
+}

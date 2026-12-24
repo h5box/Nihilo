@@ -1,0 +1,341 @@
+use passive
+use mcu/ch32v003
+use battery/bq25756
+use diode/1n4148w
+use transistor/mosfet
+use bench
+use world/bench-load
+use world/bench-supply
+use world/terminal
+
+// Figure 9-1 of the datasheet for seven cells, 29.45 V, with 10 kohm at ICHG for 5 A and 2.2 kohm at ILIM_HIZ for 9 A
+// at the input. Page 7 has 160 uF on each side.
+device TestBq25756 {
+    // The boards of the maker lie on a table.
+    limits { ambient 10C..25C }
+    // The catalog has no capacitor for 30 V and more.
+    net VAC 24V
+    net VIN
+    net VO
+    net BAT
+    net SW1
+    net SW2
+    net BOOT1
+    net BOOT2
+    net H1
+    net L1
+    net H2
+    net L2
+    net ACP
+    net ACN
+    net SRP
+    net SRN
+    net ACUV
+    net ACOV
+    net FB
+    net FBG
+    net FSW
+    net ICHG
+    net ILIM
+    net TS
+    net REGN 5V
+    net INT
+    net PG
+    net STAT1
+    net STAT2
+    net CE
+    net TERM
+    net FROM
+    net PLUG
+    net V3 3.3V
+    net GND ground
+
+    u: Bq25756
+    u.VAC -- VAC -- c0: Cap(1uF, volts: 50V) -- GND
+    u.ACP -- ACP
+    u.ACN -- ACN
+    u.SRP -- SRP
+    u.SRN -- SRN
+    u.ACUV -- ACUV
+    u.ACOV -- ACOV
+    u.FB -- FB
+    u.FBG -- FBG
+    u.FSW_SYNC -- FSW
+    u.ICHG -- ICHG
+    u.ILIM_HIZ -- ILIM
+    u.TS -- TS
+    u.PGND -- GND
+    u.REGN -- REGN
+    u.DRV_SUP -- REGN
+    REGN -- c1: Cap(4.7uF, volts: 25V) -- GND
+    REGN -- c2: Cap(4.7uF, volts: 25V) -- GND
+    q1: Hyg025n06
+    q1.D -- VIN
+    q1.G -- H1 -- u.HIDRV1
+    q1.S -- SW1 -- u.SW1
+    q2: Hyg025n06
+    q2.D -- SW1
+    q2.G -- L1 -- u.LODRV1
+    q2.S -- GND
+    q3: Hyg025n06
+    q3.D -- SW2
+    q3.G -- L2 -- u.LODRV2
+    q3.S -- GND
+    q4: Hyg025n06
+    q4.D -- VO
+    q4.G -- H2 -- u.HIDRV2
+    q4.S -- SW2 -- u.SW2
+    d1: Diode4148
+    REGN -- d1.A
+    d1.K -- BOOT1 -- u.BTST1
+    d2: Diode4148
+    REGN -- d2.A
+    d2.K -- BOOT2 -- u.BTST2
+    BOOT1 -- c3: Cap(100nF) -- SW1
+    BOOT2 -- c4: Cap(100nF) -- SW2
+    V3 -- r1: Res(10k) -- INT -- u.INT
+    V3 -- r2: Res(10k) -- PG -- u.PG
+    V3 -- r3: Res(10k) -- STAT1 -- u.STAT1
+    V3 -- r4: Res(10k) -- STAT2 -- u.STAT2
+    GND -- r5: Res(10k) -- CE -- u.CE
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- c5: Cap(100nF) -- GND
+    mcu.i2c(bus) -- u.i2c
+    mcu.uart(serial).tx -- r6: Res(1k) -- TERM
+    FROM -- r7: Res(1k) -- mcu.uart(serial).rx
+
+    harness {
+        main: BenchSource
+        main.P -- PLUG
+        main.N -- GND
+        plug: BenchPlug
+        plug.A -- PLUG
+        plug.B -- VAC
+        coil: BenchCoil(10uH, ohms: 12mohm)
+        coil.A -- SW1
+        coil.B -- SW2
+        pack: BenchPack
+        pack.P -- BAT
+        pack.N -- GND
+        load: BenchLoad
+        load.P -- VAC
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- BAT
+        motor.N -- GND
+        warm: BenchResistor
+        warm.A -- TS
+        warm.B -- GND
+        in1: BenchCan(80uF, 3mohm)
+        in1.A -- VAC
+        in1.B -- GND
+        in2: BenchCan(80uF, 3mohm)
+        in2.A -- VIN
+        in2.B -- GND
+        out1: BenchCan(80uF, 3mohm)
+        out1.A -- VO
+        out1.B -- GND
+        out2: BenchCan(80uF, 3mohm)
+        out2.A -- BAT
+        out2.B -- GND
+        rac: BenchOhms(5mohm)
+        rac.A -- VAC
+        rac.B -- VIN
+        rbat: BenchOhms(5mohm)
+        rbat.A -- VO
+        rbat.B -- BAT
+        f1: BenchOhms(10)
+        f1.A -- VAC
+        f1.B -- ACP
+        f2: BenchOhms(10)
+        f2.A -- VIN
+        f2.B -- ACN
+        f3: BenchFarads(470nF)
+        f3.A -- ACP
+        f3.B -- ACN
+        f4: BenchFarads(100nF)
+        f4.A -- ACP
+        f4.B -- GND
+        f5: BenchFarads(100nF)
+        f5.A -- ACN
+        f5.B -- GND
+        f6: BenchOhms(10)
+        f6.A -- VO
+        f6.B -- SRP
+        f7: BenchOhms(10)
+        f7.A -- BAT
+        f7.B -- SRN
+        f8: BenchFarads(470nF)
+        f8.A -- SRP
+        f8.B -- SRN
+        f9: BenchFarads(100nF)
+        f9.A -- SRP
+        f9.B -- GND
+        f10: BenchFarads(100nF)
+        f10.A -- SRN
+        f10.B -- GND
+        w1: BenchOhms(1Mohm)
+        w1.A -- VAC
+        w1.B -- ACUV
+        w2: BenchOhms(73.2k)
+        w2.A -- ACUV
+        w2.B -- ACOV
+        w3: BenchOhms(27.4k)
+        w3.A -- ACOV
+        w3.B -- GND
+        b1: BenchOhms(249k)
+        b1.A -- BAT
+        b1.B -- FB
+        b2: BenchOhms(13.7k)
+        b2.A -- FB
+        b2.B -- FBG
+        rs: BenchOhms(133k)
+        rs.A -- FSW
+        rs.B -- GND
+        rc: BenchOhms(10k)
+        rc.A -- ICHG
+        rc.B -- GND
+        ri: BenchOhms(2.2k)
+        ri.A -- ILIM
+        ri.B -- GND
+        t1: BenchOhms(5.24k)
+        t1.A -- REGN
+        t1.B -- TS
+        t2: BenchOhms(30.31k)
+        t2.A -- TS
+        t2.B -- GND
+        logic: BenchSupply
+        logic.P -- V3
+        logic.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- TERM
+        term.TX -- FROM
+    }
+}
+
+// 5 A into a battery that is lower than the input, as high, and higher.
+scenario charges for 61ms {
+    set logic.volts 0V
+    set main.volts 36V
+    set pack.volts 24V
+    expect volts BAT 23.99V..24.03V from 5ms to 40ms
+    expect volts BAT 24.24V..24.26V from 45ms to 48ms
+    expect current main 3.35A..3.55A from 45ms to 48ms
+    at 48ms set main.volts 24V over 1ms
+    expect volts BAT 24.23V..24.27V from 50ms to 54ms
+    expect current main 5A..5.3A from 50ms to 54ms
+    at 54ms set main.volts 18V over 1ms
+    expect volts BAT 24.22V..24.28V from 57ms
+    expect current main 6.7A..7.3A from 57ms
+}
+// Below 2.4 V a trickle, 1 A up to 71.4 % of the set voltage, then 5 A.
+scenario low for 52ms {
+    set logic.volts 0V
+    set main.volts 24V
+    set pack.volts 2V
+    expect volts BAT 2.005V..2.02V from 42ms to 43.9ms
+    at 44ms set pack.volts 19V
+    expect volts BAT 19.04V..19.06V from 46ms to 47.9ms
+    at 48ms set pack.volts 22V
+    expect volts BAT 22.23V..22.27V from 50ms
+}
+// Behind 3 ohm the source cannot give what 5 A need: 13.23 V stay, 1.21 V at ACUV.
+scenario thin for 56ms {
+    set logic.volts 0V
+    set main.volts 24V
+    set main.ohms 1
+    set pack.volts 20V
+    expect volts BAT 20.22V..20.27V from 46ms to 48ms
+    at 48ms set main.ohms 3
+    expect volts VAC 13.1V..13.4V from 51ms
+    expect volts BAT 20.1V..20.13V from 51ms
+}
+scenario full for 850ms {
+    set main.volts 36V
+    set pack.volts 29.42V
+    expect volts STAT1 ..0.4V from 50ms to 240ms
+    expect volts STAT1 3V.. from 300ms to 700ms
+    expect volts STAT2 ..0.4V from 300ms to 700ms
+    expect volts BAT 29.41V..29.46V from 60ms to 500ms
+    at 500ms set pack.volts 27V
+    expect volts BAT 26.99V..27.01V from 520ms to 690ms
+    at 745ms set pack.volts 29.4V
+    expect volts STAT1 ..0.4V from 750ms
+    at 760ms set warm.ohms 1500
+    expect volts STAT2 3V.. from 750ms to 760ms
+    expect volts STAT2 ..0.4V from 800ms
+}
+scenario supply for 120ms {
+    set logic.volts 0V
+    set main.volts 0V
+    set pack.volts 24V
+    at 5ms set main.volts 30V over 60ms
+    expect volts BAT 24.23V..24.28V from 85ms to 88ms
+    // Half of it is still enough.
+    at 88ms set main.volts 15V over 0.2ms
+    expect volts BAT 24.2V..24.28V from 91ms to 94ms
+    at 94ms set main.volts 30V over 0.2ms
+    expect volts BAT 24.23V..24.27V from 96ms to 98ms
+    // A motor gives 8 A back into the battery: it goes on with its 5 A.
+    at 98ms set motor.amps 8A
+    expect volts BAT 24.62V..24.67V from 99ms to 101ms
+    at 101ms set motor.amps 0A
+    // The battery falls out: it holds its voltage, 29.45 V.
+    at 103ms set pack.there 0
+    expect volts BAT 24V..31V from 102ms to 110ms
+    expect volts BAT 29.2V..30.8V from 105ms to 110ms
+    // A short circuit of the source.
+    at 110ms set main.volts 0V over 0.1ms
+    expect volts VAC ..1V from 115ms
+}
+scenario back-5v for 266ms {
+    set plug.there 0
+    set pack.volts 28V
+    at 100ms send term "5"
+    at 254ms set load.amps 0.5A
+    at 256ms set load.amps 4.5A
+    expect volts VAC 4.95V..5.05V from 257.5ms to 260ms
+    at 260ms set load.amps 0.5A
+    expect volts VAC 4.95V..5.05V from 262ms to 263ms
+    at 263ms set load.shorted 1
+    expect volts VAC ..0.6V from 264ms
+}
+scenario back-28v for 262ms {
+    set plug.there 0
+    set pack.volts 28V
+    at 100ms send term "2"
+    at 252ms set load.amps 0.5A
+    at 256ms set load.amps 4.5A
+    expect volts VAC 27.5V..28.1V from 256ms to 257ms
+    expect volts VAC 27.9V..28.1V from 257ms to 260ms
+    at 260ms set load.amps 0.5A
+    expect volts VAC 27.9V..28.7V from 260ms
+}
+scenario back-48v for 262ms {
+    set plug.there 0
+    set pack.volts 28V
+    at 100ms send term "4"
+    at 253ms set load.amps 0.5A
+    at 256ms set load.amps 4.5A
+    expect volts VAC 46.7V..48.1V from 256ms to 257ms
+    expect volts VAC 47.8V..48.1V from 257.5ms to 260ms
+    at 260ms set load.amps 0.5A
+    expect volts VAC 47.8V..49.5V from 260ms
+}
+scenario talks for 280ms {
+    set main.volts 0V
+    set pack.volts 24V
+    at 15ms set main.volts 36V
+    at 125ms send term "x"
+    expect term "regs 0010 0640 0640 0348 0640 03e8 0140 00a0 0f c9 20 96 60 12 02" by 50ms
+    // It has measured before the input came, then with 5 A, then without.
+    expect term "in0 charge 3 faults 130 warmth 0 vac 36000 mA 0 bat 24000 mA 0 ts 588" by 125ms
+    expect term "in0 charge 0 faults 0 warmth 0 vac 359" by 220ms
+    expect term " bat 24250 mA 5000 " by 220ms
+    expect term "in0 charge 0 faults 0 warmth 0 vac 36000 mA 0 bat 24000 mA 0 ts 588" by 280ms
+    expect term never "ERR"
+}
