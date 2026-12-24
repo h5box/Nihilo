@@ -107,7 +107,7 @@ fn corners(d: &Design, placements: &[Placement]) -> (usize, Vec<Point>) {
         Shape::rect(middle, (c.area.width(), c.area.height()), p.rot_deg, c.corner_mm)
     };
     let taken = |p: &Placement| standing(d, p.part, p.face).into_iter().map(|c| shape(p, c)).collect::<Vec<Shape>>();
-    let taken: Vec<Shape> = placements.iter().flat_map(taken).collect();
+    let taken: Vec<Shape> = placements.iter().flat_map(taken).chain(place::gone(b)).collect();
     let (inside, slack) = (place::outline(b, PILLAR_MM), ROUNDING_MM);
     let is_free = |p: Point| inside.distance_to(p) < slack && taken.iter().all(|s| s.distance_to(p) > PILLAR_MM + slack);
     let along = |length: f64| (0..=(length / RASTER_MM + slack) as i32).map(|k| f64::from(k) * RASTER_MM);
@@ -127,7 +127,7 @@ fn standing(d: &Design, part: PartId, layer: Face) -> Vec<Claim> {
     let disc = |at: Point, r: f64| Claim { area: around(at, (2.0 * r, 2.0 * r)), corner_mm: r };
     let (body, middle) = (place::needs(d, part).body, d.body(part).offset_mm);
     let plan = body.map(|(plan, ..)| Claim { area: plan, corner_mm: 0.0 });
-    let pads = d.footprint(part).pads.iter().filter(|x| x.kind != PadKind::Smd);
+    let pads = d.footprint(part).pads.iter().filter(|x| matches!(x.kind, PadKind::Tht | PadKind::Npth));
     let leads = pads.map(|x| Claim { area: around((x.x, x.y), (x.w, x.h)), corner_mm: place::corner(x) });
     let tip = (d.def(part).class == PartClass::TestPoint).then(|| disc((0.0, 0.0), TIP_MM));
     let view = |o: &Opening| {

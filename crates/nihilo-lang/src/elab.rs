@@ -52,6 +52,7 @@ pub struct DeclaredNet {
     pub depth: usize,
     pub kind: NetKind,
     pub volts: Option<f64>,
+    pub class: NetClass,
     pub span: Span,
 }
 
@@ -143,11 +144,15 @@ pub struct Elab<'p> {
     pub sources: BTreeMap<String, String>,
     /// By package, then by name. The project itself is the package "".
     pub types: BTreeMap<String, BTreeMap<String, TypeDef>>,
+    /// Footprints beside the parts, the same way.
+    footprints: BTreeMap<String, BTreeMap<String, Footprint>>,
     files: BTreeMap<String, FileScope>,
     pub locked: BTreeMap<String, LockedPackage>,
     pub parts: Vec<PartBuild>,
     pub terminals: Vec<Terminal>,
     pub edges: Vec<(usize, usize, Span)>,
+    /// Terminals of nets that are laid side by side, and the ohms between them.
+    pub pairs: Vec<([usize; 2], f64, Span)>,
     pub requests: Vec<FunctionRequest>,
     /// Statements of the `device` block that need the finished netlist.
     pub deferred: Vec<Syntax>,
@@ -177,8 +182,8 @@ pub struct Elab<'p> {
 /// the memory otherwise.
 const MOST_INSTANCES: usize = 10_000;
 
-const DEVICE_WORDS: &[&str] = &["brief", "net", "value", "harness", "board", "enclosure", "limits", "evolve"];
-const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "value", "harness", "layout"];
+const DEVICE_WORDS: &[&str] = &["brief", "net", "pair", "value", "harness", "board", "enclosure", "limits", "evolve"];
+const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "pair", "value", "harness", "layout"];
 
 impl<'p> Elab<'p> {
     pub fn new(project: &'p Project) -> Self {
@@ -187,11 +192,13 @@ impl<'p> Elab<'p> {
             diags: Diags::default(),
             sources: BTreeMap::new(),
             types: BTreeMap::new(),
+            footprints: BTreeMap::new(),
             files: BTreeMap::new(),
             locked: BTreeMap::new(),
             parts: Vec::new(),
             terminals: Vec::new(),
             edges: Vec::new(),
+            pairs: Vec::new(),
             requests: Vec::new(),
             deferred: Vec::new(),
             scenarios: Vec::new(),
@@ -232,6 +239,7 @@ impl<'p> Elab<'p> {
         // Everybody may use passives, and inference does.
         self.load_package("passive", None);
         let mut device: Option<Syntax> = None;
+        self.shared_footprints(&stmts, "");
         for s in stmts {
             let StmtKind::Node(n) = s.kind else {
                 self.diags.push(Diag::error("E020", "parts and wires belong inside `device { .. }`").at(&s.span));
@@ -240,6 +248,7 @@ impl<'p> Elab<'p> {
             match n.head.text.as_str() {
                 "use" => self.use_statement(&n),
                 "part" | "module" => self.define(&n, "", "0"),
+                "footprint" => {}
                 "scenario" => self.scenarios.push(n),
                 "solid" => self.solids.push(n),
                 "gear" => self.gears.push(n),
@@ -247,7 +256,9 @@ impl<'p> Elab<'p> {
                     self.diags.push(Diag::error("E041", "a project has exactly one `device`").at(&n.head.span));
                 }
                 "device" => device = Some(n),
-                _ => self.diags.push(unknown(&n.head, &file, &["use", "device", "solid", "gear", "scenario", "part", "module"])),
+                _ => {
+                    self.diags.push(unknown(&n.head, &file, &["use", "device", "solid", "gear", "scenario", "part", "module", "footprint"]))
+                }
             }
         }
         let Some(device) = device else {
@@ -315,6 +326,7 @@ impl<'p> Elab<'p> {
             self.diags.push(Diag::error("E022", format!("the package {path} has no version")).at(&start).help(help));
         }
         once(&stmts, &["package", "brief"], &mut self.diags);
+        self.shared_footprints(&stmts, path);
         for s in &stmts {
             let StmtKind::Node(n) = &s.kind else {
                 self.diags.push(Diag::error("E020", "a package holds only definitions").at(&s.span));
@@ -332,8 +344,8 @@ impl<'p> Elab<'p> {
                 "part" | "module" => self.define(n, path, &version),
                 "solid" => self.solids.push(n.clone()),
                 "gear" => self.gears.push(n.clone()),
-                "brief" => {}
-                _ => self.diags.push(unknown(&n.head, &file, &["package", "brief", "use", "part", "module", "solid", "gear"])),
+                "brief" | "footprint" => {}
+                _ => self.diags.push(unknown(&n.head, &file, &["package", "brief", "use", "part", "module", "footprint", "solid", "gear"])),
             }
         }
         self.loading.pop();
@@ -350,6 +362,33 @@ impl<'p> Elab<'p> {
             );
         }
         self.locked.insert(path.to_string(), LockedPackage { version, sha256 });
+    }
+
+    /// Before the parts, so that they may stand in any order.
+    fn shared_footprints(&mut self, stmts: &[Stmt], package: &str) {
+        for s in stmts {
+            let StmtKind::Node(n) = &s.kind else { continue };
+            if n.head.text != "footprint" {
+                continue;
+            }
+            let mut a = Args::new(n);
+            let name = match a.string("a footprint name in quotes").and_then(|name| a.done().map(|()| name.to_string())) {
+                Ok(name) => name,
+                Err(d) => {
+                    self.diags.push(d);
+                    continue;
+                }
+            };
+            let Some(block) = &n.block else {
+                let help = "write `footprint \"SOT-23-5\" { .. }`; without a block it is the wish of a part, inside of that part";
+                self.diags.push(Diag::error("E022", format!("footprint \"{name}\" is not drawn")).at(&n.head.span).help(help));
+                continue;
+            };
+            let drawn = crate::partdef::footprint(name.clone(), block, &mut self.diags);
+            if self.footprints.entry(package.into()).or_default().insert(name.clone(), drawn).is_some() {
+                self.diags.push(Diag::error("E041", format!("footprint \"{name}\" is defined twice")).at(&n.head.span));
+            }
+        }
     }
 
     pub fn gears(&mut self) -> Vec<nihilo_ir::gear::Cycloid> {
@@ -411,7 +450,7 @@ impl<'p> Elab<'p> {
             let empty = crate::registry::Package { path: package.into(), files: BTreeMap::new() };
             let own = self.project.registry.get(package).unwrap_or(&empty);
             let uses = self.files.get(&name.span.file).map_or(&[][..], |f| &f.uses);
-            let files = PackageFiles { own, registry: &self.project.registry, uses };
+            let files = PackageFiles { own, registry: &self.project.registry, uses, footprints: &self.footprints };
             TypeDef::Part(Rc::new(part_template(&name, block, &files, version, &mut self.diags)))
         } else {
             let mut params = Vec::new();
@@ -520,7 +559,7 @@ impl<'p> Elab<'p> {
         let name = arg.word().ok_or_else(|| wrong(arg, "a name"))?;
         let (kind, volts) = if a.eat("ground") {
             (NetKind::Ground, Some(0.0))
-        } else if a.peek().is_some() {
+        } else if a.peek().is_some_and(|x| !matches!(x.word(), Some("amps" | "volts"))) {
             let volts = a.quantity(Unit::Volt)?;
             if volts == 0.0 {
                 let d = Diag::error("E021", format!("{name} is ground, not a supply of 0V"));
@@ -530,8 +569,22 @@ impl<'p> Elab<'p> {
         } else {
             (NetKind::Signal, None)
         };
+        let mut class = NetClass::default();
+        if a.eat("amps") {
+            class.amps = Some(a.positive(Unit::Ampere)?);
+        }
+        if kind != NetKind::Ground && a.eat("volts") {
+            let at = a.next("a voltage")?;
+            let peak = quantity(at, Unit::Volt)?;
+            // On the same side of ground, and not less than what it has anyway.
+            if peak == 0.0 || volts.is_some_and(|v| peak * v < 0.0 || peak.abs() < v.abs()) {
+                let least = volts.map_or("other than 0V".into(), |v| format!("of {} or beyond", format_si(v, Unit::Volt)));
+                return Err(wrong(at, &format!("the highest voltage it reaches, {least}")));
+            }
+            class.peak_volts = Some(peak);
+        }
         a.done()?;
-        let net = DeclaredNet { name: format!("{}{name}", scope.prefix), depth: scope.depth, kind, volts, span: arg.span.clone() };
+        let net = DeclaredNet { name: format!("{}{name}", scope.prefix), depth: scope.depth, kind, volts, class, span: arg.span.clone() };
         let t = self.terminal(Terminal::Net(net));
         self.enter(scope, name, Entity::Net(t), &arg.span);
         Ok(())
@@ -609,6 +662,12 @@ impl<'p> Elab<'p> {
 
     /// Adds a part and one terminal per pin.
     pub fn add_part(&mut self, path: String, template: Rc<PartTemplate>, given: Row, at: Option<Span>, inferred: Option<&str>) -> usize {
+        // Until the voltages are known this is the row; if there is none, that is said later.
+        let anywhere = at.clone().unwrap_or(Span { file: String::new(), line: 1, col: 1, end_line: 1, end_col: 1 });
+        let template = match template.variants.is_empty() {
+            true => template,
+            false => template.as_row(template.resolve_values(given.clone(), &anywhere, &BTreeMap::new()).ok().and_then(|r| r.row)),
+        };
         let part = self.parts.len();
         let first_terminal = self.terminals.len();
         for pin in 0..template.def.pins.len() {
@@ -673,7 +732,7 @@ impl<'p> Elab<'p> {
         for s in n.block.iter().flatten() {
             let StmtKind::Node(x) = &s.kind else { continue };
             let word = x.head.text.as_str();
-            let many = matches!(word, "place" | "text" | "hole" | "heatsink" | "screws" | "rules");
+            let many = matches!(word, "place" | "text" | "hole" | "heatsink" | "cutout" | "screws" | "rules");
             if !many && !self.settings.insert(format!("{} {word}", n.head.text)) {
                 let text = format!("`{word}` is given twice in `{}`", n.head.text);
                 self.diags.push(Diag::error("E041", text).at(&x.head.span).help("keep one of them"));
@@ -698,6 +757,24 @@ impl<'p> Elab<'p> {
                 }
             }
             "port" if !device => {}
+            "pair" => {
+                let mut a = Args::new(n);
+                let (mut ends, mut broken) = ([0; 2], false);
+                for end in &mut ends {
+                    let arg = a.next("two nets")?;
+                    let Value::Path(path) = &arg.value else { return Err(wrong(arg, "a net")) };
+                    match self.conn(path, scope)? {
+                        (Conn::Wire(x), Conn::Wire(y)) if x == y => *end = x,
+                        (Conn::Broken, _) => broken = true,
+                        _ => return Err(wrong(arg, "one net")),
+                    }
+                }
+                let ohms = a.positive(Unit::Ohm)?;
+                a.done()?;
+                if !broken {
+                    self.pairs.push((ends, ohms, n.head.span.clone()));
+                }
+            }
             "value" => {
                 let mut a = Args::new(n);
                 let arg = a.next("a part")?;
@@ -716,7 +793,11 @@ impl<'p> Elab<'p> {
             }
             "board" if device => {
                 self.stated.insert("board".into(), n.head.span.clone());
-                for s in block {
+                // Circles of screws and cut-outs are counted from the middle, so the size is first.
+                let is_size =
+                    |s: &&Stmt| matches!(&s.kind, StmtKind::Node(b) if matches!(b.head.text.as_str(), "size" | "circle" | "outline"));
+                let (size, rest): (Vec<&Stmt>, Vec<&Stmt>) = block.iter().partition(is_size);
+                for s in size.into_iter().chain(rest) {
                     let StmtKind::Node(b) = &s.kind else {
                         self.diags.push(Diag::error("E020", "unexpected statement in `board`").at(&s.span));
                         continue;
@@ -1106,6 +1187,9 @@ impl<'p> Elab<'p> {
                 continue;
             }
             p.given.extend([new]);
+            if let Ok(r) = p.template.resolve_values(p.given.clone(), &v.value.span, &BTreeMap::new()) {
+                p.template = p.template.as_row(r.row);
+            }
             p.changed_at = Some(v.value.span);
         }
     }
@@ -1140,7 +1224,7 @@ impl<'p> Elab<'p> {
     pub fn apply_places(&mut self, last: bool) {
         for p in std::mem::take(&mut self.places) {
             let hint = self.find_part(&p.part, &p.prefix).and_then(|(part, pin)| match pin {
-                _ if self.parts[part].template.def.is_virtual() => Err(self.off_the_board(part, &p.part.span)),
+                _ if !self.parts[part].template.def.on_board() => Err(self.off_the_board(part, &p.part.span)),
                 None => match self.hint(&p.hint, &p.prefix)? {
                     PlacementHint::Near { part: other, .. } | PlacementHint::Away { part: other, .. } if other == part => {
                         Err(Diag::error("E021", format!("{} cannot be placed by itself", self.parts[part].path)).at(&p.hint.head.span))
@@ -1227,14 +1311,15 @@ impl<'p> Elab<'p> {
         let t = a.next("a part or pin")?;
         let Value::Path(p) = &t.value else { return Err(wrong(t, "a part or pin")) };
         let (part, pin) = self.find_part(p, prefix)?;
-        if self.parts[part].template.def.is_virtual() {
+        if !self.parts[part].template.def.on_board() {
             return Err(self.off_the_board(part, &t.span));
         }
         Ok((part, pin))
     }
 
     fn off_the_board(&self, part: usize, at: &Span) -> Diag {
-        Diag::error("E044", format!("{} stands in `harness`, it is not on the board", self.parts[part].path))
+        let why = if self.parts[part].template.def.off_board { "is an off-board part" } else { "stands in `harness`" };
+        Diag::error("E044", format!("{} {why}, it is not on the board", self.parts[part].path))
             .at(at)
             .help("name a part of the device, such as the connector that it is plugged into")
     }

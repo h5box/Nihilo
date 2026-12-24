@@ -106,7 +106,7 @@ fn turned(d: &Design, part: PartId) -> Option<Vec<Vec<usize>>> {
     if matches!(def.class, PartClass::Connector | PartClass::Switch) {
         return None;
     }
-    let copper: Vec<&Pad> = d.footprint(part).pads.iter().filter(|p| p.kind != PadKind::Npth).collect();
+    let copper: Vec<&Pad> = d.footprint(part).pads.iter().filter(|p| p.kind.is_land()).collect();
     let middle = Rect::around(copper.iter().map(|p| (p.x, p.y)))?;
     let (cx, cy) = (middle.min.0 + middle.max.0, middle.min.1 + middle.max.1);
     let mut lands_on = vec![Vec::new(); def.pins.len()];
@@ -261,7 +261,7 @@ pub fn wire(d: &mut Design, r: PinRef, net: NetId) {
 }
 
 fn add_net(d: &mut Design, name: String) -> NetId {
-    d.nets.push(Net { name, kind: NetKind::Signal, volts: None, pins: Vec::new(), origin: None });
+    d.nets.push(Net { name, kind: NetKind::Signal, volts: None, class: NetClass::default(), pins: Vec::new(), origin: None });
     d.nets.len() - 1
 }
 
@@ -286,7 +286,7 @@ fn join(d: &mut Design, a: NetId, b: NetId) {
 }
 
 /// A type of part that no source mentions and nobody buys.
-fn extra_def(name: &str, pins: Vec<PinDef>) -> PartDef {
+pub fn extra_def(name: &str, pins: Vec<PinDef>) -> PartDef {
     PartDef {
         name: name.into(),
         package: String::new(),
@@ -306,6 +306,8 @@ fn extra_def(name: &str, pins: Vec<PinDef>) -> PartDef {
         through: None,
         drivers: Vec::new(),
         accessories: Vec::new(),
+        off_board: false,
+        mass_g: None,
         span: None,
     }
 }

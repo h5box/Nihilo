@@ -1,0 +1,154 @@
+// The maker's circuit: two resistors say what is wanted, and the gate opens the way to the load.
+use passive
+use mcu/ch32v003
+use power/husb238
+use transistor/ao3401a
+use bench
+use world/bench-load
+use world/bench-supply
+use world/pd-charger
+use world/terminal
+
+device Husb238Test {
+    net VBUS 20V
+    net OUT 20V
+    net V3 3.3V
+    net CC1
+    net CC2
+    net VSET
+    net ISET
+    net GATE
+    net TERM
+    net GND ground
+
+    u: Husb238
+    u.GND -- GND
+    u.VIN -- VBUS
+    u.CC1 -- CC1
+    u.CC2 -- CC2
+    u.VSET -- VSET
+    u.ISET -- ISET
+    VBUS -- c1: Cap(1uF, volts: 50V) -- GND
+
+    // Half of VBUS for the gate: it bears 12 V.
+    q: Ao3401a
+    q.S -- VBUS
+    q.D -- OUT
+    q.G -- GATE
+    VBUS -- up: Res(10k) -- GATE
+    GATE -- down: Res(10k) -- u.GATE
+    OUT -- c2: Cap(4.7uF, volts: 50V) -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- c3: Cap(100nF) -- GND
+    mcu.i2c(bus) -- u.i2c
+    mcu.uart(serial).tx -- rtx: Res(1k) -- TERM
+
+    harness {
+        host: PdCharger(65W)
+        host.VBUS -- VBUS
+        host.GND -- GND
+        host.CC1 -- CC1
+        host.CC2 -- CC2
+        small: PdCharger(20W)
+        small.VBUS -- VBUS
+        small.GND -- GND
+        small.CC1 -- CC1
+        small.CC2 -- CC2
+        logic: BenchSupply
+        logic.P -- V3
+        logic.N -- GND
+        set: BenchSetting
+        set.A -- VSET
+        set.B -- GND
+        amps: BenchSetting
+        amps.A -- ISET
+        amps.B -- GND
+        surge: BenchSurge
+        surge.P -- VBUS
+        surge.N -- GND
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- TERM
+    }
+}
+
+// 10 kohm at VSET are 12 V, 10 kohm at ISET 2 A. The gate is open from the start in this variant.
+scenario twelve for 900ms {
+    set logic.volts 3.3V
+    set small.connected 0
+    set load.amps 1A
+    expect volts OUT 4.6V..5.1V from 170ms to 250ms
+    expect volts OUT 11.7V..12.05V from 400ms
+    expect current load 0.99A..1.01A from 400ms
+    expect term "has 12 V 2000 mA, 20 V 3250 mA" by 0.85s
+}
+
+// The other rows of table 6. No charger has 18 V, so 15 V come.
+scenario resistors for 1.9s {
+    set logic.volts 3.3V
+    set small.connected 0
+    set set.kiloohms 6.04
+    at 450ms set set.kiloohms 14
+    at 800ms set set.kiloohms 17.8
+    at 1.1s set set.kiloohms 1000
+    at 1.5s set set.kiloohms 0
+    expect volts VBUS 8.95V..9.05V from 400ms to 450ms
+    expect volts VBUS 14.95V..15.05V from 700ms to 1.1s
+    expect volts VBUS 19.9V..20.05V from 1.4s to 1.5s
+    expect volts VBUS 4.95V..5.05V from 1.85s
+}
+
+// 3 A at 12 V are more than the small charger has, 1.67 A, and 2.22 A at 9 V are not enough either.
+scenario less for 600ms {
+    set logic.volts 3.3V
+    set host.connected 0
+    set amps.kiloohms 22.6
+    expect volts VBUS 4.95V..5.05V from 300ms
+    expect volts OUT 4.95V..5.05V from 300ms
+}
+
+// The processor takes 20 V, which the resistors do not allow.
+scenario told for 3.4s {
+    set logic.volts 3.3V
+    set small.connected 0
+    expect volts VBUS 11.9V..12.05V from 400ms to 3s
+    expect volts VBUS 19.9V..20.05V from 3.3s
+    expect term "20 V" by 3.1s
+    expect term never "ERR"
+}
+
+// The charger fails and gives more: more than 14.4 V shut the gate, and the charger sees nobody any
+// more. Then all begins again.
+scenario surge for 1.5s {
+    set logic.volts 3.3V
+    set small.connected 0
+    at 500ms set surge.on 1
+    at 505ms set surge.on 0
+    expect volts OUT ..18V
+    expect volts VBUS -20mV..1V from 540ms to 600ms
+    expect volts VBUS 11.9V..12.05V from 1.4s
+}
+
+// The plug the other way round.
+scenario turned for 900ms {
+    set logic.volts 3.3V
+    set small.connected 0
+    set host.flipped 1
+    expect volts VBUS 11.9V..12.05V from 400ms
+    expect term "has 12 V" by 0.85s
+}
+
+// A charger that does not know Power Delivery stays at 5 V.
+scenario silent for 1.9s {
+    set logic.volts 3.3V
+    set small.connected 0
+    set host.speaks 0
+    expect volts OUT 4.9V..5.05V from 200ms
+    expect term "has 0 V 0 mA, 20 V 0 mA" by 0.85s
+}

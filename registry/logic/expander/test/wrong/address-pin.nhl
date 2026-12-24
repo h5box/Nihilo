@@ -1,0 +1,47 @@
+// S002
+// A0 is high, so the chip answers at 0x21, and the part is described with 0x20.
+use passive
+use logic/expander
+use logic/i2c-switch
+use mcu/ch32v003
+use world/bench-supply
+use world/terminal
+
+device Wrong {
+    net VCC 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VCC
+    mcu.VSS -- GND
+    u: Tca9535
+    u.VCC -- VCC
+    u.GND -- GND
+    u.A0 -- VCC
+    u.A1 -- GND
+    u.A2 -- GND
+    sw: Tca9548a
+    sw.VCC -- VCC
+    sw.GND -- GND
+    sw.A0 -- GND
+    sw.A1 -- GND
+    sw.A2 -- GND
+    sw.RESET -- VCC
+    mcu.i2c(bus) -- sw.i2c
+    sw.b0 -- u.i2c
+    u.SDA -- rd: Res(4.7k) -- VCC
+    u.SCL -- rc: Res(4.7k) -- VCC
+    mcu.in(irq) -- ri: Res(10k) -- VCC
+    mcu.in(irq_mcp) -- rm: Res(10k) -- VCC
+    harness {
+        s: BenchSupply
+        s.P -- VCC
+        s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario on for 1ms {
+    at 0s set s.volts 3.3V
+}

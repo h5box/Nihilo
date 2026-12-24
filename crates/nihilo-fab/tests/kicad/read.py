@@ -70,6 +70,7 @@ def pad(p):
         "plated": plated,
         "copper": {name: copper(p, layer) for name, layer in COPPER.items() if plated and p.IsOnLayer(layer)},
         "hole": hole,
+        "shape": copper(p, pcbnew.F_Paste if p.IsOnLayer(pcbnew.F_Paste) else pcbnew.B_Paste),
         "mask": [name for name, (mask, _) in layers.items() if p.IsOnLayer(mask)],
         "paste": [name for name, (_, paste) in layers.items() if p.IsOnLayer(paste)],
         "mask_margin": p.GetSolderMaskExpansion() / 1e6,

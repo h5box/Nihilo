@@ -1,0 +1,47 @@
+package "1.0.0"
+brief "The other end of a CAN bus: a computer with an adapter, or another controller"
+
+// Frames are written as by cansend and candump of can-utils, one to a line: `123#DEADBEEF` is the
+// identifier 0x123 with four bytes, `12345678#` has 29 bits and no data, `123#R2` asks for two bytes,
+// `123##1DEADBEEF` is CAN FD with its data at the second rate, `123##0DEADBEEF` with one rate.
+// A scenario sends `send pc "123#DEADBEEF\n"` and expects `expect pc "124#01"`. A frame that comes in
+// damaged is shown as `error`; one that nobody acknowledged as `alone`, and it is not repeated.
+
+part CanNode {
+    class harness
+    brief "A node with a transceiver of its own, at the two wires of the bus"
+    param rate frequency 1MHz
+    param fast frequency 0Hz // of the data of CAN FD; 0: classic frames only, those of FD are errors
+    param stamp number 0     // 1: the time within the millisecond at which a frame has come, in ns
+    param volts voltage 3.3V
+    pin 1 H analog
+    pin 2 L analog
+    pin 3 GND ground
+    // Inside, between the controller and its transceiver; nothing is connected here.
+    pin 4 TX output drive 50ohm
+    pin 5 RX input vih 2V vil 0.8V
+    pin 6 D input vih 2V vil 0.8V
+    pin 7 R output drive 50ohm
+    port bus can { tx TX; rx RX }
+    port inside can { tx D; rx R }
+    port wires canbus { h H; l L }
+    model {
+        resistor out TX D ohms 1ohm
+        resistor back R RX ohms 1ohm
+    }
+    behavior "can_node.c" { symbol can_node }
+}
+
+part CanController {
+    class harness
+    brief "The same without a transceiver, in front of the one that is tried"
+    param rate frequency 1MHz
+    param fast frequency 0Hz
+    param stamp number 0
+    param volts voltage 3.3V
+    pin 1 TX output drive 50ohm
+    pin 2 RX input vih 2V vil 0.8V
+    pin 3 GND ground
+    port bus can { tx TX; rx RX }
+    behavior "can_node.c" { symbol can_node }
+}

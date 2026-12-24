@@ -4,9 +4,10 @@ mod link;
 mod report;
 mod snapshot;
 mod story;
-mod wire;
+pub(crate) mod wire;
 
 use crate::board;
+use crate::body::{Motion, Moves};
 use crate::build::Image;
 use crate::number::{Numbers, all_values};
 use link::{Link, Request};
@@ -18,6 +19,23 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use story::{Outcome, PARAM, Step};
 use wire::{Reader, Writer};
+
+/// What can be wrong with a part, see [`Session::break_part`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Broken {
+    /// Nothing any more. A program that hung goes on where it stood; what was off or stood still
+    /// begins anew.
+    Sound,
+    /// As without a supply, whatever its supply does and whatever comes in at its pins. Its elements
+    /// in the circuit stay as they are.
+    Off,
+    /// The program of a controller stands and no interrupt gets through. Its timers and its watchdogs
+    /// go on, and any reset ends it.
+    Hangs,
+    /// Nothing goes on in a controller, no watchdog either, and each pin stays as it is, in the middle
+    /// of a pulse and of a character of a UART too. It ends when its supply goes.
+    StandsStill,
+}
 
 #[derive(Clone, Debug)]
 pub struct SessionOptions {
@@ -100,7 +118,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 1;
+const PROTOCOL: u32 = 5;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -322,6 +340,11 @@ impl Session {
     /// Scenario time 0 is now. Sets the ambient, forgets statistics, consoles, log
     /// and waves, arms steps and expectations.
     pub fn begin(&mut self, d: &Design, sc: &Scenario, o: &RunOptions) -> Result<(), Diag> {
+        self.begin_moving(d, sc, o, &Moves::default())
+    }
+
+    /// The same with bodies, which a session of a [`crate::Stand`] has.
+    pub fn begin_moving(&mut self, d: &Design, sc: &Scenario, o: &RunOptions, moves: &Moves) -> Result<(), Diag> {
         let mine = &self.known.design;
         if d.parts.len() != mine.parts.len()
             || d.nets.len() != mine.nets.len()
@@ -337,7 +360,7 @@ impl Session {
             None => 0,
             Some(s) => picoseconds(s).filter(|t| *t > 0).ok_or_else(|| wrong(format!("a picture every {s} s")))?,
         };
-        let request = self.known.scenario(sc, &o.waves, look_every)?;
+        let request = self.known.scenario(sc, &o.waves, look_every, moves)?;
         let origin = self.now;
         let end = origin + picoseconds(sc.duration).unwrap_or(0);
         // The scenario before is over, whatever becomes of this one.
@@ -468,6 +491,21 @@ impl Session {
         self.tell(Request::Hold, &w)
     }
 
+    /// From now on something is wrong with a part, or nothing any more. Refused if that cannot happen to it.
+    pub fn break_part(&mut self, node: Option<usize>, part: PartId, how: Broken) -> Result<(), Diag> {
+        let mut w = Writer::default();
+        w.index(self.known.node(node)?);
+        w.u32(self.known.part(part)?);
+        w.u8(how as u8);
+        self.tell(Request::Break, &w)
+    }
+
+    /// The temperature that the model of a part has told last, C. `None`: it has told none.
+    pub fn told(&mut self, node: usize, part: PartId) -> Result<Option<f64>, Diag> {
+        let (node, part) = (self.known.node(Some(node))?.unwrap_or(0), self.known.part(part)?);
+        Ok(self.counts()?[node].warmth.iter().find(|w| w.part == part).map(|w| w.now_c))
+    }
+
     /// Everything, including what `report` and `finish` return, parameters,
     /// stimuli, injections, steps to come and open windows.
     pub fn snapshot(&mut self) -> Result<Snapshot, Diag> {
@@ -528,6 +566,22 @@ impl Session {
         let layout = Layout { d: design, numbers, consoles, now: self.now };
         let all: Option<Vec<_>> = (0..*nodes).map(|_| layout.heard(&mut r)).collect();
         all.filter(|_| r.0.is_empty()).ok_or_else(|| self.link.distrust())
+    }
+
+    /// Puts joints somewhere, at rest, and pushes, twists, holds and lets go from now on. An act replaces what acts in the same way
+    /// on the same link; its `from` is 0 and its `until` counts from now.
+    pub fn move_bodies(&mut self, moves: &Moves) -> Result<(), Diag> {
+        let mut w = Writer::default();
+        moves.write(&mut w);
+        self.tell(Request::Move, &w)
+    }
+
+    /// How bodies moved since the scenario began, or since they were asked with `forget`. `links`: how many there are.
+    pub(crate) fn motion(&mut self, links: usize, forget: bool) -> Result<Motion, Diag> {
+        let mut w = Writer::default();
+        w.u8(forget as u8);
+        let answer = self.ask(Request::Motion, &w)?;
+        Motion::read(&mut Reader(&answer), links).ok_or_else(|| self.link.distrust())
     }
 
     /// Parts at which a person or a program outside can type and read: the far ends of serial

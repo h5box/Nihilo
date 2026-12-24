@@ -1,0 +1,38 @@
+// A relay with a coil of 5 V that sends 12 V to one of two lamps.
+use passive
+use relay/srd
+use world/bench-supply
+
+device Test {
+    net V5 5V
+    net V12 12V
+    net GND ground
+    k: Srd05
+    k.COIL1 -- V5
+    k.COIL2 -- GND
+    k.COM -- V12
+    k.NO -- a: Res(10k) -- GND
+    k.NC -- b: Res(10k) -- GND
+
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        t: BenchSupply
+        t.P -- V12
+        t.N -- GND
+    }
+    board { size 50mm x 40mm }
+}
+
+scenario changes-over for 200ms {
+    at 0s set s.volts 0V
+    at 0s set t.volts 12V
+    expect volts k.NC 11V..13V from 10ms to 50ms
+    expect volts k.NO 0V..10mV from 10ms to 50ms
+    at 50ms set s.volts 5V
+    expect volts k.NO 11V..13V from 61ms to 120ms
+    expect volts k.NC 0V..10mV from 61ms to 120ms
+    at 120ms set s.volts 0V
+    expect volts k.NC 11V..13V from 145ms
+}

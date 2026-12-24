@@ -51,17 +51,20 @@ pub fn identity(d: &Design) -> String {
     hash(all.iter().map(Vec::as_slice))[..32].to_string()
 }
 
-/// Part with the microcontroller, if there is one.
-pub fn mcu(d: &Design) -> Result<Option<PartId>, Diag> {
-    let is_mcu = |p: &PartId| d.def(*p).behavior.as_ref().is_some_and(|b| matches!(b.kind, BehaviorKind::Mcu(_)));
-    let mut all = (0..d.parts.len()).filter(is_mcu);
-    let first = all.next();
-    match all.next() {
-        Some(second) => Err(Diag::error("C050", "the simulator runs one microcontroller per device")
-            .about(&d.parts[second].path)
-            .help("`nihilo check` takes all of them; to simulate, make each half a device of its own")),
-        None => Ok(first),
-    }
+/// What the functions that translated code calls of a controller's model begin with.
+pub fn soc(d: &Design, chip: PartId) -> Option<String> {
+    let m = Model::of(d, chip)?;
+    let twin = d.mcus().filter_map(|other| Model::of(d, other)).any(|other| other.symbol == m.symbol && other != m);
+    Some(if twin { m.own_symbol } else { m.symbol })
+}
+
+/// Header in front of the model of a controller, if another type with functions of the same names
+/// is on the board.
+pub fn soc_names(d: &Design, m: &Model) -> String {
+    let twin =
+        d.mcus().filter(|chip| Model::of(d, *chip).as_ref() == Some(m)).find_map(|chip| soc(d, chip)).filter(|name| *name != m.symbol);
+    let define = |f| twin.iter().map(move |name| format!("#define {}_{f} {name}_{f}\n", m.symbol));
+    ["read", "write", "csr", "event", "ram"].into_iter().flat_map(define).collect()
 }
 
 /// Number and definition of a stimulus. They are counted through all parts.
@@ -75,7 +78,6 @@ pub fn knob<'d>(d: &'d Design, part: PartId, name: &str) -> Option<(usize, &'d S
 /// One C file. The same text for designs that differ in values only.
 pub fn source(d: &Design) -> Result<String, Diag> {
     let mut t = Tables::new(d);
-    let mcu = mcu(d)?;
     for (id, part) in d.parts.iter().enumerate() {
         t.part(id, part);
     }
@@ -94,6 +96,9 @@ pub fn source(d: &Design) -> Result<String, Diag> {
         nodes,
     ];
     let counts = counts.map(|c| c.to_string()).join(", ");
+    if let Some(d) = t.wrong.first() {
+        return Err(d.clone());
+    }
     let mut out = String::from("#include \"board.h\"\n\n");
     for symbol in &t.models {
         let _ = writeln!(out, "extern const nh_model {symbol};");
@@ -107,12 +112,13 @@ pub fn source(d: &Design) -> Result<String, Diag> {
     table("nh_port_info nh_ports[]", &t.ports, "{0}");
     table("nh_talker_info nh_talkers[]", &t.talkers, "{0}");
     table("nh_joint_info nh_joints[]", &t.joints, "{0}");
+    table("nh_motor_info nh_motors[]", &t.motors, "{0}");
     let fixed = |net: usize| d.nets.get(net).is_some_and(|n| n.kind != NetKind::Signal);
     table("bool nh_fixed[]", &(0..nets).map(|n| fixed(n).to_string()).collect::<Vec<_>>(), "0");
     table("bool nh_loaded[]", &(0..nodes).map(|n| t.loaded.contains(&n).to_string()).collect::<Vec<_>>(), "0");
     table("int nh_binds[]", &t.binds, "0");
-    let mcu = mcu.map_or("-1".to_string(), |p| p.to_string());
-    let _ = writeln!(out, "\nconst nh_board_info nh_board = {{\"{}\", {counts}, {mcu}}};", identity(d));
+    table("int nh_chips[]", &d.mcus().map(|p| p.to_string()).collect::<Vec<_>>(), "-1");
+    let _ = writeln!(out, "\nconst nh_board_info nh_board = {{\"{}\", {counts}, {}, {}}};", identity(d), d.mcus().count(), t.motors.len());
     Ok(out)
 }
 
@@ -128,6 +134,8 @@ struct Tables<'a> {
     binds: Vec<String>,
     talkers: Vec<String>,
     joints: Vec<String>,
+    motors: Vec<String>,
+    wrong: Vec<Diag>,
     /// Nodes inside of parts.
     inside: BTreeMap<(PartId, String), usize>,
     /// Nodes on which something hangs that is no joint.
@@ -180,6 +188,8 @@ impl<'a> Tables<'a> {
             binds: Vec::new(),
             talkers: Vec::new(),
             joints: Vec::new(),
+            motors: Vec::new(),
+            wrong: Vec::new(),
             inside: BTreeMap::new(),
             loaded: Vec::new(),
             value_count: 0,
@@ -209,8 +219,9 @@ impl<'a> Tables<'a> {
         let address = model.as_ref().map_or("NULL".to_string(), |m| format!("&{m}"));
         let ports = self.ports.len() - first_port;
         let talkers = self.talkers.len() - first_talker;
+        let core = self.d.mcus().position(|chip| chip == id).map_or("-1".to_string(), |core| core.to_string());
         self.parts.push(format!(
-            "{{{}, {address}, {supplied}, {columns}, {first_port}, {ports}, {first_talker}, {talkers}}}",
+            "{{{}, {address}, {supplied}, {columns}, {first_port}, {ports}, {first_talker}, {talkers}, {core}}}",
             quoted(&part.path)
         ));
         if let Some(m) = model.filter(|m| !self.models.contains(m)) {
@@ -263,6 +274,10 @@ impl<'a> Tables<'a> {
     }
 
     fn add_joints(&mut self, id: PartId, part: &Part) {
+        let is_motor = |e: &nihilo_ir::Element| matches!(e.kind, ElementKind::Pmsm | ElementKind::Dcmotor);
+        let motors = part.elements.iter().filter(|e| is_motor(e)).count();
+        let shafts = self.d.def(id).ports.iter().filter(|p| p.interface == Interface::Shaft);
+        let turns: Vec<usize> = shafts.flat_map(|p| p.roles.iter().map(|r| r.1)).collect();
         let mut param = self.numbers.first_param(id);
         for e in &part.elements {
             let nodes: Vec<usize> = e.nodes.iter().map(|n| self.node(id, n)).collect();
@@ -270,9 +285,22 @@ impl<'a> Tables<'a> {
             match joint(e.kind) {
                 Some(kind) => {
                     let at: Vec<String> = (0..3).map(|i| nodes.get(i).map_or("-1".into(), |n| n.to_string())).collect();
-                    self.joints.push(format!("{{{kind}, {{{}}}, {param}, {params}}}", at.join(", ")));
+                    self.joints.push(format!("{{{kind}, {id}, {{{}}}, {param}, {params}}}", at.join(", ")));
                 }
                 None => self.loaded.extend(nodes),
+            }
+            if is_motor(e) {
+                match &turns[..] {
+                    [pin] if motors == 1 => self.motors.push(format!("{{{}, {param}}}", self.numbers.first_pin(id) + pin)),
+                    _ => self.wrong.push(
+                        Diag::error(
+                            "S015",
+                            format!("motor `{}` of `{}` is not the one motor with the one shaft of its part", e.name, part.path),
+                        )
+                        .about(&part.path)
+                        .help("the part of a motor has one pin that turns, `port out shaft { shaft PIN }`, and no second motor"),
+                    ),
+                }
             }
             param += params;
         }

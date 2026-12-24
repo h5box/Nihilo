@@ -1,0 +1,13 @@
+# WCH CH224 Datasheet V2.0, page 3
+pad,name,kind
+0,GND,ground
+1,VHV,power-in
+2,CFG2/SCL,input
+3,CFG3/SDA,bidir
+4,DP,bidir
+5,DM,bidir
+6,CC2,bidir
+7,CC1,bidir
+8,VBUS,analog
+9,CFG1,analog
+10,PG,open-drain

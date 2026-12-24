@@ -1,0 +1,3 @@
+[device]
+name = "series-pair"
+hardware = "main.nhl"

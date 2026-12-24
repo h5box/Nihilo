@@ -1,0 +1,10 @@
+part,pad,name,kind
+# Dac8552: TI DAC8552, SLAS430A (Rev. A, October 2006), page 4, DGK MSOP-8; SYNC is written with an overline
+Dac8552,1,VDD,power-in
+Dac8552,2,VREF,analog
+Dac8552,3,VOUTB,analog
+Dac8552,4,VOUTA,analog
+Dac8552,5,SYNC,input
+Dac8552,6,SCLK,input
+Dac8552,7,DIN,input
+Dac8552,8,GND,ground

@@ -1,0 +1,22 @@
+# WCH, CH32V003DS0-EN, V1.8 (PDF of 2025-10-21; pages of chapter 3 still carry V1.7)
+part,what,pin,low,high,page
+Ch32v003,absolute,VDD,-0.3V,5.5V,16
+# With the ADC in use; 2.7 V without.
+Ch32v003,operating,VDD,2.8V,5.5V,17
+# 5 V tolerant pins (FT in table 2-1).
+Ch32v003,absolute,PC1 PC2 PC5 PC6,-0.3V,5.5V,16
+# All other pins: VSS-0.3V to VDD+0.3V.
+Ch32v003,over-supply,PD4 PD5 PD6 PD7 PA1 PA2 PD0 PC0 PC3 PC4 PC7 PD1 PD2 PD3,,0.3V,16
+# Sink 20 mA, source -20 mA, absolute maximum; 8 mA for which the logic levels are kept (p23).
+Ch32v003,max,PD4 PD5 PD6 PD7 PA1 PA2 PD0 PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7 PD1 PD2 PD3,,20mA,17
+Ch32v003,max,VDD,,100mA,17
+Ch32v003,max,VSS,,80mA,17
+Ch32v003,peak-amps,,,,-
+Ch32v003,volts,,,,-
+Ch32v003,watts,,,,-
+Ch32v003,theta-ja,,,,-
+Ch32v003,junction,,-40C,105C,17
+Ch32v003,ambient,,-40C,85C,17
+# The document prints 4K V in the column Min.
+Ch32v003,esd-hbm,,,4kV,17
+Ch32v003,esd-contact,,,,-

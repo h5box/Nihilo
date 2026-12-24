@@ -1,0 +1,26 @@
+// Mini-SPOX at its 3 A.
+use connector/spox
+use world/bench-supply
+use world/bench-load
+
+device Test {
+    net GND ground
+    net V12 12V
+    j: Spox3
+    V12 -- j.P2
+    j.P3 -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V12
+        supply.N -- GND
+        V12 -- load: BenchLoad -- GND
+    }
+    board { size 40mm x 30mm; screws "M2.5" inset 3.5mm; place j edge top }
+    enclosure { above 2mm }
+}
+
+scenario loaded for 50ms {
+    at 0s set supply.volts 12V
+    at 0s set load.amps 3A
+    expect volts V12 11.7V..12V from 10ms
+}

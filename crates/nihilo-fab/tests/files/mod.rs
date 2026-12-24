@@ -487,6 +487,17 @@ pub fn lantern_board() -> &'static (Design, Layout) {
     })
 }
 
+/// Paste windows and holes below the cases of two parts.
+pub fn cooled_board() -> &'static (Design, Layout) {
+    static BOARD: OnceLock<(Design, Layout)> = OnceLock::new();
+    BOARD.get_or_init(|| {
+        let d = compile(&include_str!("../cooled.nhl").replace("PLACE", "place q bottom"));
+        let l = board(&d, 1, &[0.0, 90.0, 180.0, 270.0]);
+        assert!(l.unrouted.is_empty());
+        (d, l)
+    })
+}
+
 /// What the files of a board must show, as polygons 0.05 um from the true shape: the
 /// geometry crate is the author, the files are what is examined.
 /// What the file of a layer of copper ends with.
@@ -517,10 +528,17 @@ pub fn expected(d: &Design, l: &Layout) -> Value {
         files.insert(format!("{name}.G{letter}P"), json!(shown(surface::paste(d, l, layer))));
         files.insert(format!("{name}.G{letter}O"), json!(surface::printed(d, l, layer).iter().map(|i| one(i.shape())).collect::<Vec<_>>()));
     }
-    let edge = [-0.075, 0.075].map(|inset| ring(&outline(&d.board, inset).polygon(5e-5)));
-    files.insert(format!("{name}.GKO"), json!([edge]));
+    let edge = [-0.075, 0.075].map(|inset| match d.board.outline.is_empty() {
+        true => ring(&outline(&d.board, inset).polygon(5e-5)),
+        false => ring(&nihilo_geom::grow(&[nihilo_geom::edge::polygon(&d.board)], -inset)[0].outer),
+    });
+    let inner = d.board.cutouts.iter().map(nihilo_geom::place::cutout);
+    let inner = inner.map(|c| [0.075, -0.075].map(|by| ring(&c.grown(by).polygon(5e-5))));
+    let edges: Vec<_> = std::iter::once(edge).chain(inner).collect();
+    files.insert(format!("{name}.GKO"), json!(edges));
     for (kind, plated) in [("PTH", true), ("NPTH", false)] {
-        let own = holes(d, l).into_iter().filter(|h| h.plated == plated).map(|h| one(h.shape));
+        let drilled = holes(d, l).into_iter().filter(|h| !matches!(h.origin, Origin::Cutout(_) | Origin::Beyond(_)));
+        let own = drilled.filter(|h| h.plated == plated).map(|h| one(h.shape));
         files.insert(format!("{name}-{kind}.drl"), json!(own.collect::<Vec<_>>()));
     }
     json!({ "size": [d.board.width_mm, d.board.height_mm], "files": files })

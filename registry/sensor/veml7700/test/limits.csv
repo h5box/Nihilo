@@ -1,0 +1,8 @@
+# Vishay VEML7700, Document Number 84286, Rev. 1.8, 28-Nov-2024
+part,what,pin,low,high,page
+Veml7700,absolute,VDD,0V,4V,2
+Veml7700,operating,VDD,2.5V,3.6V,2
+Veml7700,max,SDA,,3mA,2
+Veml7700,watts,,,50mW,2
+Veml7700,junction,,,100C,2
+Veml7700,ambient,,-25C,85C,2

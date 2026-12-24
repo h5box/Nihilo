@@ -1,0 +1,5 @@
+mpn,lcsc,hertz,load,usd,datasheet,basic
+X32258MOB4SI,C2682775,8MHz,12pF,5:0.1985 50:0.1537 150:0.1319 500:0.1124 3000:0.0933 6000:0.0901,https://datasheet.lcsc.com/datasheet/pdf/55cc440413c171e448b6351b146536e5.pdf,0
+X322512MSB4SI,C9002,12MHz,20pF,5:0.0945 50:0.0754 150:0.0655 500:0.0574 3000:0.0487 6000:0.0468,https://datasheet.lcsc.com/datasheet/pdf/a84bd8d530dd46e4b0f6d0ee59d8a89c.pdf,1
+X322516MLB4SI,C13738,16MHz,9pF,5:0.0923 50:0.0732 150:0.0634 500:0.0552 3000:0.0487 6000:0.0468,https://datasheet.lcsc.com/datasheet/pdf/a84bd8d530dd46e4b0f6d0ee59d8a89c.pdf,1
+X322525MOB4SI,C9006,25MHz,12pF,5:0.0941 50:0.075 150:0.0651 500:0.057 3000:0.0487 6000:0.0468,https://datasheet.lcsc.com/datasheet/pdf/a84bd8d530dd46e4b0f6d0ee59d8a89c.pdf,1

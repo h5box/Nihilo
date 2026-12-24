@@ -530,7 +530,8 @@ mod tests {
         let net = |name: &str| d.net_by_name(name).unwrap();
         let serial = Some(SerialPort { tx: net("SERIAL_TX"), rx: d.net_by_name("SERIAL_RX"), baud: 115200 });
         let good = Stand::new(&p, &d, serial, &f).unwrap();
-        let program = vec![(d.part_by_path("mcu").unwrap(), d.net_called("mcu.PD1").unwrap())];
+        let lines = super::super::draft::ToolLines { data: d.net_called("mcu.PD1").unwrap(), clock: None };
+        let program = vec![(d.part_by_path("mcu").unwrap(), lines)];
         let wires = Wires { nets: Vec::new(), feeds: vec![(net("VBUS"), 5.0)], limit: 1.0, serial, program, first: Vec::new() };
         candidates(&d, &good, &wires, &f, None, &mut Vec::new()).unwrap()
     }
@@ -578,7 +579,8 @@ mod tests {
         let d = compile(&p).design.unwrap();
         let f = nihilo_native::build_firmware(&p, &d).unwrap();
         let good = Stand::new(&p, &d, None, &f).unwrap();
-        let program = vec![(d.part_by_path("mcu").unwrap(), d.net_called("mcu.PD1").unwrap())];
+        let lines = super::super::draft::ToolLines { data: d.net_called("mcu.PD1").unwrap(), clock: None };
+        let program = vec![(d.part_by_path("mcu").unwrap(), lines)];
         let feeds = vec![(d.net_by_name("VBUS").unwrap(), 5.0)];
         let wires = Wires { nets: Vec::new(), feeds, limit: 1.0, serial: None, program, first: Vec::new() };
         let all = candidates(&d, &good, &wires, &f, None, &mut Vec::new()).unwrap();

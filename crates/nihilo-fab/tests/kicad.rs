@@ -7,12 +7,12 @@ mod board;
 #[path = "kicad/referee.rs"]
 mod referee;
 
-use board::{Random, both_sides, finished, finished_at, sentinel};
+use board::{Random, both_sides, compiled, finished, finished_at, sentinel};
 use nihilo_geom::surface::{Mark, printed};
 use nihilo_geom::{Point, Shape, area, copper, edges, grow, place, subtract, union};
 use nihilo_ir::*;
 use referee::{Scratch, cli, installed, script};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::sync::OnceLock;
 
 /// Seam by which an area may differ: KiCad and we draw arcs with corners.
@@ -21,14 +21,18 @@ const SEAM_MM: f64 = 0.001;
 const ROUNDED_MM: f64 = 3e-6;
 
 /// Finished boards: the example, one with parts on both sides at odd angles, and both with
-/// ground inside, on four layers and on six.
+/// ground inside, on four layers and on six. The last two are
+/// round and an L, with pieces cut out.
 fn boards() -> &'static [(Design, Layout)] {
     static BOARDS: OnceLock<Vec<(Design, Layout)>> = OnceLock::new();
     BOARDS.get_or_init(|| {
         let (one, two) = (sentinel(), both_sides());
         let (a, b) = (finished(&one, 1), finished_at(&two, 1, &[0.0, 37.0, 122.5, 211.0, 270.0]));
+        // Pads below cases, with paste windows and holes.
+        let three = compiled(include_str!("cooled.nhl").replace("PLACE", "place q bottom"));
+        let c = finished(&three, 1);
         let (four, six) = (board::pressed(&one, &a, 4), board::pressed(&two, &b, 6));
-        vec![(one, a), (two, b), four, six]
+        vec![(one, a), (two, b), (three, c), four, six, board::ring(), board::angle()]
     })
 }
 
@@ -80,7 +84,10 @@ fn compare(d: &Design, l: &Layout, read: &Value) {
     let b = &d.board;
     assert_eq!(read["closed"], true);
     assert_eq!(read["copper"], serde_json::json!(b.coppers().map(|c| called(b, c)).collect::<Vec<_>>()));
-    assert!(is(&place::outline(b, 0.0), &read["outline"]));
+    let cut: Vec<Polygon> = b.cutouts.iter().map(|c| place::cutout(c).polygon(1e-5).into()).collect();
+    let whole = if b.outline.is_empty() { place::outline(b, 0.0).polygon(1e-5).into() } else { nihilo_geom::edge::polygon(b) };
+    let outline = subtract(&[whole], &cut);
+    assert!(seam(&outline, &polygons(&read["outline"])) < SEAM_MM);
     let mut nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
     nets.sort_unstable();
     let mut theirs: Vec<&str> = read["nets"].as_array().unwrap().iter().map(|n| n.as_str().unwrap()).collect();
@@ -172,7 +179,14 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
     assert!(close(point(&x["at"]), (p.x_mm, p.y_mm)), "{who} is at {}", x["at"]);
     assert_eq!(x["side"], format!("{:?}", p.face), "{who}");
     let pads = x["pads"].as_array().unwrap();
-    assert_eq!(pads.len(), fp.pads.len(), "{who}");
+    let (windows, pads): (Vec<&Value>, Vec<&Value>) =
+        pads.iter().partition(|x| x["copper"].as_object().unwrap().is_empty() && x["hole"].is_null());
+    assert_eq!((windows.len(), pads.len()), (fp.windows.len(), fp.pads.len()), "{who}");
+    for (ours, theirs) in fp.windows.iter().zip(windows) {
+        assert_eq!((&theirs["num"], &theirs["net"], &theirs["mask"]), (&json!(""), &json!(""), &json!([])), "{who}");
+        assert_eq!(theirs["paste"], json!([format!("{:?}", p.face)]), "{who}");
+        assert!(is(&place::rect(p, &ours.area), &theirs["shape"]), "{who}");
+    }
     for (ours, theirs) in fp.pads.iter().zip(pads) {
         let who = format!("{who} pad {}", ours.num);
         assert_eq!(theirs["num"], ours.num.as_str());
@@ -188,7 +202,11 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
         for layer in on {
             assert!(is(&place::pad(p, ours), &copper[&called(&d.board, layer)]), "{who}");
         }
-        let open = if ours.kind == PadKind::Smd { sides(&[p.face]) } else { sides(&Face::ALL) };
+        let open = match ours.kind {
+            PadKind::Smd => sides(&[p.face]),
+            PadKind::Via => Vec::new(),
+            PadKind::Tht | PadKind::Npth => sides(&Face::ALL),
+        };
         assert_eq!(list(&theirs["mask"]), open, "{who}");
         assert_eq!(list(&theirs["paste"]), if ours.paste { sides(&[p.face]) } else { Vec::new() }, "{who}");
         let margin = if ours.kind == PadKind::Npth { 0.1 } else { d.board.rules.mask_margin_mm };
@@ -203,7 +221,7 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
     let room = |x: &Pad| Polygon::from(place::pad(p, x).grown(place::EXCESS_MM).polygon(1e-5));
     let yard = Polygon::from(place::rect(p, &fp.courtyard).polygon(1e-5));
     let own = union(&fp.pads.iter().map(room).collect::<Vec<_>>(), &[yard]);
-    let other = union(&fp.pads.iter().filter(|x| x.kind != PadKind::Smd).map(room).collect::<Vec<_>>(), &[]);
+    let other = union(&fp.pads.iter().filter(|x| matches!(x.kind, PadKind::Tht | PadKind::Npth)).map(room).collect::<Vec<_>>(), &[]);
     for (layer, ours) in [(p.face, own), (p.face.other(), other)] {
         let off = seam(&ours, &polygons(&x["yard"][format!("{layer:?}")]));
         assert!(off < SEAM_MM, "{who}: the courtyard is off by a seam of {off}");
@@ -383,8 +401,8 @@ fn filling_the_areas_again_changes_hardly_anything() {
     }
 }
 
-/// What the product itself routes on four and on six layers: nothing is missing, ground is
-/// on every layer, and neither check finds anything.
+/// What the product itself routes on four and on six layers: nothing is missing, ground or a
+/// supply is on every layer, and neither check finds anything.
 #[test]
 fn our_own_copper_on_more_layers() {
     let (one, two) = (&boards()[0], &boards()[1]);
@@ -394,8 +412,10 @@ fn our_own_copper_on_more_layers() {
         let (d, _) = board::pressed(d, l, layers);
         let l = Layout { texts: l.texts.clone(), ..nihilo_fab::route(&d, l.placements.clone(), 1) };
         assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
-        let ground = |c: Copper| l.pours.iter().any(|p| p.layer == c && p.net == d.ground && !p.polygons.is_empty());
-        assert!(d.board.coppers().all(ground));
+        // The third layer of four and the fourth of six is for the supplies.
+        let kind = |c: Copper| if c == Copper(layers / 2) { NetKind::Power } else { NetKind::Ground };
+        let filled = |c: Copper| l.pours.iter().any(|p| p.layer == c && d.nets[p.net].kind == kind(c) && !p.polygons.is_empty());
+        assert!(d.board.coppers().all(filled));
         let wrong: Vec<_> = nihilo_fab::drc(&d, &l).0.into_iter().filter(|x| x.severity == Severity::Error).map(|x| x.message).collect();
         // Letters of the source are the business of the placer.
         assert_eq!(wrong, [""; 0]);
@@ -455,5 +475,86 @@ fn parts_lie_on_both_sides_and_at_any_angle() {
     for seed in 0..4 {
         let l = scattered(&d, seed);
         compare(&d, &l, &script("read.py", &[&scratch.export(&d, &l, &seed.to_string())]));
+    }
+}
+
+/// The distances by voltage are in the project as rules, and KiCad finds the same with them as
+/// our own check: a hundredth of a millimetre more than asked for is right, one less is wrong.
+#[test]
+fn kicad_measures_distances_by_voltage() {
+    use bench::{Bench, G, S, T, V, bench};
+    if !installed() {
+        return;
+    }
+    let volts = |b: &mut Bench, net: f64, volts: f64| {
+        let id = b.net(net);
+        b.d.nets[id].class.peak_volts = Some(volts);
+    };
+    /// Two tracks on layer 2, joined to nothing.
+    fn inside(b: &mut Bench, mm: f64) {
+        b.d.board.layers = 4;
+        for (net, y) in [(S, 5.0), (G, 5.0 - 0.2 - mm)] {
+            let net = b.net(net);
+            b.l.tracks.push(Track { net, layer: Copper(1), width_mm: 0.2, from: (15.0, y), to: (25.0, y) });
+        }
+    }
+    type Make<'a> = &'a dyn Fn(&mut Bench, f64);
+    let cases: [(&str, f64, Make); 7] = [
+        ("outside at 48 V", 0.3, &|b, mm| {
+            volts(b, S, 48.0);
+            b.detour(S, G + 0.2 + mm);
+        }),
+        ("outside at 24 V", 0.2, &|b, mm| {
+            volts(b, S, 24.0);
+            b.detour(S, G + 0.2 + mm);
+        }),
+        ("80 V above and below ground", 0.8, &|b, mm| {
+            volts(b, S, 80.0);
+            volts(b, T, -80.0);
+            b.detour(S, T - 0.2 - mm);
+        }),
+        ("the higher of two", 1.6, &|b, mm| {
+            volts(b, S, 48.0);
+            volts(b, T, 400.0);
+            b.detour(S, T - 0.2 - mm);
+        }),
+        ("inside at 48 V", 0.2, &|b, mm| {
+            volts(b, S, 48.0);
+            inside(b, mm);
+        }),
+        ("inside at 400 V", 0.25, &|b, mm| {
+            volts(b, S, 400.0);
+            inside(b, mm);
+        }),
+        // The second pad of one comb beside the third of the other.
+        ("pads at 48 V", 0.64, &|b, mm| {
+            volts(b, S, 48.0);
+            b.l.tracks.clear();
+            (b.l.placements[1].x_mm, b.l.placements[1].y_mm) = (10.0 + 1.0 + mm, V + 4.0);
+        }),
+    ];
+    let scratch = Scratch::new("volts");
+    let (mut files, mut told) = (Vec::new(), Vec::new());
+    for (i, (what, must, make)) in cases.iter().enumerate() {
+        for (more, wrong) in [(0.01, false), (-0.01, true)] {
+            let mut b = bench();
+            make(&mut b, must + more);
+            assert_eq!(b.codes().contains(&"F010".to_string()), wrong, "{what}, ours: {:?}", b.found());
+            files.push(scratch.export(&b.d, &b.l, &format!("{i}-{wrong}")));
+            told.push((*what, wrong));
+        }
+    }
+    // How far the pads of one part are apart is up to its maker.
+    let mut b = bench();
+    volts(&mut b, S, 48.0);
+    b.comb(0).pads.iter_mut().for_each(|p| p.h = 3.7);
+    assert!(!b.codes().contains(&"F010".to_string()));
+    files.push(scratch.export(&b.d, &b.l, "one-part"));
+    told.push(("pads of one part", false));
+    let list = scratch.dir.join("boards.txt");
+    std::fs::write(&list, files.iter().map(|f| format!("{}\n", f.display())).collect::<String>()).unwrap();
+    for ((what, wrong), found) in told.iter().zip(script("check.py", &[&list]).as_array().unwrap()) {
+        let close = found.as_array().unwrap().iter().any(|x| x[0] == "clearance");
+        assert_eq!(close, *wrong, "{what}: {found}");
     }
 }

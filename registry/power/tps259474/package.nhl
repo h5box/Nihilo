@@ -1,0 +1,74 @@
+package "1.0.0"
+brief "eFuse for 2.7 to 23 V and 5.5 A that breaks the circuit and blocks backwards, 2 x 2 mm"
+use passive
+
+// Texas Instruments SLVSFC9 (TPS25947), pages 4 to 11 and 25 to 45. Typical values. It lets the output
+// rise as the capacitor at DVDT says, cuts off under- and overvoltage, lets nothing flow back, and
+// opens for good when more than 3334 V over the resistor at ILM flows for as long as the capacitor
+// at ITIMER says; twice that current is cut at once. A short pulse at EN_UVLO below 0.45 V, or the
+// supply taken away, resets it. ILM brings 182 uA for each ampere.
+// The chip learns the resistor at ILM and the capacitor at DVDT before it turns on.
+// Left out: the shutdown at 154 C, which ends a lasting short; the simulation says instead that it
+// becomes too hot. Backwards nothing flows here at any voltage, where the chip lets 29 mV pass for
+// 1 us; and forwards it conducts again at once, without the 104 mV and 50 us that the chip wants.
+// PG sinks nothing while there is no supply.
+part Tps259474 {
+    class other
+    brief "TPS259474LRPWR, latches off, 28 mohm, VQFN-HR-10"
+    pin 1 EN_UVLO input vih 1.2V vil 1.09V absolute -0.3V..6.5V required
+    pin 2 OVLO input vih 1.2V vil 1.09V absolute -0.3V..6.5V required
+    // The resistance of the pin is an estimate, from that of FLT on its sister.
+    pin 3 PG open-drain vih 1V vil 1V drive 12ohm absolute -0.3V..6.5V
+    pin 4 PGTH input vih 1.2V vil 1.09V absolute -0.3V..6.5V required
+    pin 5 IN power-in operating 2.7V..23V absolute -15V..28V
+    pin 6 OUT power-out operating 0V..23V absolute -0.3V..28V
+    pin 7 DVDT analog
+    pin 8 GND ground
+    pin 9 ILM analog required
+    pin 10 ITIMER analog
+    need decoupling IN 100nF within 5mm
+    stimulus share 1 0.89..1.09 "how this piece keeps the limit that the resistor asks for"
+    model {
+        ldo pass IN OUT GND RUN volts 30V dropout_ohms 28.2mohm limit 1uA iq 73uA en_volts 1V out_ohms 1mohm line 0 soft_start 1ms
+        supply on RUN GND volts 0V ohms 1kohm
+        supply rail inner GND volts 4V ohms 100ohm
+        load probe inner ILM amps 0A volts_min 0.2V
+        load charge inner DVDT amps 0A volts_min 0.2V
+        switch empty DVDT GND ron 100ohm roff 1Gohm closed 1
+        supply timer full GND volts 2.57V ohms 100ohm
+        switch refill full ITIMER ron 15kohm roff 1Gohm closed 1
+        load drain ITIMER GND amps 0A volts_min 0.2V
+        // Of the pins, estimates: so little counts as nothing.
+        capacitor own DVDT GND farads 100pF
+        capacitor own_timer ITIMER GND farads 10pF
+    }
+    behavior "breaker.c" { symbol breaker; supply IN on 2.53V off 2.42V }
+    // On the JEDEC board; the maker reaches 41.7 C/W on one with vias below the chip.
+    rating { amps 5.5A; watts 1.34W; theta-ja 74.5C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS259474LRPWR"; lcsc "C2864845"
+        cpl 270deg
+        price 1.4534USD; price 1.1986USD from 10; price 1.0588USD from 30
+        price 0.901USD from 100; price 0.832USD from 500; price 0.7991USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps25947.pdf"
+    }
+    // The maker's land pattern, page 73, pin 1 at the upper left. The pads in the corners are angles, drawn as two rectangles.
+    footprint "VQFN-HR-10" {
+        pad 1 rect 0.6mm x 0.3mm at -0.9mm 0.7mm
+        pad 1 rect 0.25mm x 0.65mm at -0.725mm 0.875mm
+        pad 2 rect 0.6mm x 0.25mm at -0.9mm 0.225mm
+        pad 3 rect 0.6mm x 0.25mm at -0.9mm -0.225mm
+        pad 4 rect 0.6mm x 0.3mm at -0.9mm -0.7mm
+        pad 4 rect 0.25mm x 0.65mm at -0.725mm -0.875mm
+        pad 5 rect 0.3mm x 2.4mm at -0.25mm 0mm
+        pad 6 rect 0.3mm x 2.4mm at 0.25mm 0mm
+        pad 7 rect 0.6mm x 0.3mm at 0.9mm -0.7mm
+        pad 7 rect 0.25mm x 0.65mm at 0.725mm -0.875mm
+        pad 8 rect 0.6mm x 0.25mm at 0.9mm -0.225mm
+        pad 9 rect 0.6mm x 0.25mm at 0.9mm 0.225mm
+        pad 10 rect 0.6mm x 0.3mm at 0.9mm 0.7mm
+        pad 10 rect 0.25mm x 0.65mm at 0.725mm 0.875mm
+        pin1 -1.6mm 1.2mm
+    }
+    body 2mm x 2mm x 1mm color "#202020"
+}

@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "Light in lux, 1 lx to 120 000 lx, without a formula"
+use passive
+
+part Bh1750 {
+    class sensor
+    brief "ROHM BH1750FVI, light as the eye sees it, 20 %, I2C"
+    // Technical note 2011.11, Rev.D.
+    pin 1 VCC power-in operating 2.4V..3.6V absolute 0V..4.5V
+    // Tied to ground: with another level it has another address than the one below.
+    pin 2 ADDR input supply VCC vih 0.7 vil 0.3
+    pin 3 GND ground
+    // The note draws diodes from SDA, SCL and DVI to ground and none to a supply, and names one
+    // limit for the whole sensor.
+    pin 4 SDA open-drain supply DVI vih 0.7 vil 0.3 absolute 0V..4.5V drive 133ohm max 3mA
+    // The level of the bus, and the reset: low for 1 us or more after VCC has come. 1 kilohm from
+    // VCC and 1 uF to ground do that if VCC rises within 0.1 ms and stays off for 25 ms.
+    // The pull-ups of the bus then go to VCC, in front of that resistor.
+    pin 5 DVI power-in operating 1.65V..3.6V absolute 0V..4.5V
+    pin 6 SCL input supply DVI vih 0.7 vil 0.3 absolute 0V..4.5V
+    port i2c I2C { sda SDA; scl SCL; address 0x23; max 400kHz }
+    need decoupling VCC 100nF within 5mm
+
+    // On the maker's board of 70 x 70 mm.
+    rating { watts 260mW; ambient -40C..85C }
+    stimulus light 300 0..100000 "light on the sensor, in lux"
+    // What one sensor differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads high by all the datasheet allows, 20 %"
+    stimulus slowness 0 0..1 bench 0..1 "0: takes the typical times, 1: the longest ones"
+    // Where it stops is an estimate.
+    behavior "bh1750.c" { symbol bh1750; supply VCC on 2.4V off 2V }
+    driver "bh1750_drv.c" "bh1750_drv.h"
+    source {
+        maker "ROHM"; mpn "BH1750FVI-TR"; lcsc "C78960"
+        cpl 0deg; look-for "the lead of pin 1 is wider than the others"
+        price 0.9336USD; price 0.7799USD from 10; price 0.6709USD from 30
+        price 0.58USD from 100; price 0.5205USD from 500; price 0.504USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/db8941b530fa436ba7aa948426c637fa.pdf"
+    }
+    // The note gives no pattern for the board. The leads are 0.22 mm wide, that of pin 1 0.27 mm,
+    // and end 1.5 mm from the middle; the pads reach 0.3 mm farther out.
+    footprint "WSOF6I" {
+        pad 1 rect 0.3mm x 0.65mm at -0.5mm -1.475mm
+        pad 2 rect 0.3mm x 0.65mm at 0mm -1.475mm
+        pad 3 rect 0.3mm x 0.65mm at 0.5mm -1.475mm
+        pad 4 rect 0.3mm x 0.65mm at 0.5mm 1.475mm
+        pad 5 rect 0.3mm x 0.65mm at 0mm 1.475mm
+        pad 6 rect 0.3mm x 0.65mm at -0.5mm 1.475mm
+        pin1 -1.1mm -1.7mm
+        // There is bare metal below the case that must not touch anything.
+        keepout 1.6mm x 2mm
+    }
+    body 1.6mm x 2.6mm x 0.75mm color "#d8dcd8"
+}

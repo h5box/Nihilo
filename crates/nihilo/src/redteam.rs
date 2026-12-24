@@ -42,7 +42,7 @@ impl Redteam {
         };
         let files: Vec<(String, Vec<u8>)> = report.attacks.iter().flat_map(|a| tables(&s.design, a)).collect();
         if !files.is_empty() {
-            write_all(&s.project, "redteam", &files)?;
+            write_all(&s.project.build_dir(), "redteam", &files)?;
         }
         let mut text = text(&report, !self.attacks.is_empty());
         for a in &report.attacks {

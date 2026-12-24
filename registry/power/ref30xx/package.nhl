@@ -14,7 +14,7 @@ part Ref3030 {
     pin 3 GND ground
     need decoupling IN 100nF within 5mm
     model { ldo reg IN OUT GND IN volts 3V dropout_ohms 0.04ohm limit 45mA iq 42uA out_ohms 9mohm line 0.00012 soft_start 120us }
-    rating { amps 25mA; watts 0.34W; theta-ja 297C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 4kV }
+    rating { amps 25mA; watts 0.34W; theta-ja 297.3C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 4kV }
     source {
         maker "Texas Instruments"; mpn "REF3030AIDBZR"; lcsc "C38423"
         cpl 180deg
@@ -40,7 +40,7 @@ part Ref3033 {
     pin 3 GND ground
     need decoupling IN 100nF within 5mm
     model { ldo reg IN OUT GND IN volts 3.3V dropout_ohms 0.04ohm limit 45mA iq 42uA out_ohms 9mohm line 0.00013 soft_start 120us }
-    rating { amps 25mA; watts 0.34W; theta-ja 297C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 4kV }
+    rating { amps 25mA; watts 0.34W; theta-ja 297.3C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 4kV }
     source {
         maker "Texas Instruments"; mpn "REF3033AIDBZR"; lcsc "C36658"
         cpl 180deg

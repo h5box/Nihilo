@@ -108,16 +108,32 @@ pub struct PartDef {
     /// What has to be bought with every piece: the pin header of a module that
     /// comes without one.
     pub accessories: Vec<Accessory>,
+    /// Delivered with the device and wired to it, but not soldered to the board: a motor, a
+    /// battery, a cable.
+    #[serde(default)]
+    pub off_board: bool,
+    /// What one piece weighs.
+    #[serde(default)]
+    pub mass_g: Option<f64>,
     #[serde(default)]
     pub span: Option<Span>,
 }
 
 impl PartDef {
+    /// Whether a pin is a shaft: turned, not wired.
+    pub fn turns(&self, pin: usize) -> bool {
+        self.ports.iter().any(|p| p.interface == Interface::Shaft && p.roles.iter().any(|(_, i)| *i == pin))
+    }
+
     pub fn pin(&self, name: &str) -> Option<usize> {
         self.pins.iter().position(|p| p.name == name)
     }
     pub fn is_virtual(&self) -> bool {
         self.class == PartClass::Harness
+    }
+    /// It has a footprint and a place in the layout.
+    pub fn on_board(&self) -> bool {
+        !self.is_virtual() && !self.off_board
     }
 }
 
@@ -442,8 +458,17 @@ pub enum Need {
     /// [`PlacementHint::Near`]: crate::PlacementHint::Near
     Decoupling {
         pin: usize,
+        /// The other end, if it is not ground: charge pumps and bootstrap supplies.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        to: Option<usize>,
         farads: f64,
         within_mm: f64,
+        /// All capacitors between the two ends together may not have more.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        at_most: Option<f64>,
+        /// Series resistance with which the part is stable, ohms.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        esr: Option<Range>,
     },
     /// Resistor from `pin` to its supply.
     PullUp {
@@ -453,6 +478,22 @@ pub enum Need {
     PullDown {
         pin: usize,
         ohms: f64,
+    },
+    /// A crystal swings at its frequency with this capacitance between its ends, farads.
+    Load {
+        pins: (usize, usize),
+        farads: f64,
+    },
+    /// The first pin never lies more than `reverse` volts below the second: electrolytics, cells.
+    Polarity {
+        pins: (usize, usize),
+        reverse: f64,
+    },
+    /// The maker says on which net this pin has to lie: that of the other one, straight or
+    /// through a resistor.
+    Tie {
+        pin: usize,
+        to: usize,
     },
     /// The factory must be able to touch this pin: programming, test.
     Access {
@@ -494,6 +535,9 @@ pub struct StimulusDef {
     /// What it may be where finished boards are tested, if the package says so.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bench: Option<Range>,
+    /// Somebody at the harness does it now and then, and undoes it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub passing: bool,
     pub brief: String,
     /// It is the same for every board on the bench, and a person can tell what it is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -537,7 +581,7 @@ pub enum BehaviorKind {
     Mcu(Box<McuInfo>),
 }
 
-/// A cache for instructions that replaces the line used least recently.
+/// A cache of the flash that replaces the line used least recently.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MemoryCache {
     pub bytes: u32,
@@ -545,6 +589,10 @@ pub struct MemoryCache {
     pub line: u32,
     /// In how many places a line can stand.
     pub ways: u32,
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
 }
 
 /// A part of flash or RAM that a processor sees a second time.
@@ -567,9 +615,15 @@ pub struct McuInfo {
     /// Other addresses at which the same bytes are seen.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub windows: Vec<MemoryWindow>,
-    /// Between the flash and the core, for instructions.
+    /// So many bytes of the flash behind the program can be changed by the program itself.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub rewritable: u32,
+    /// Between the flash and the core, for instructions, and for data too unless there is another one for that.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cache: Option<MemoryCache>,
+    /// Only beside `cache`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_cache: Option<MemoryCache>,
     /// Files compiled into every firmware for this chip.
     pub startup: Vec<String>,
     pub linker_script: String,
@@ -590,6 +644,9 @@ pub struct McuInfo {
 pub struct Footprint {
     pub name: String,
     pub pads: Vec<Pad>,
+    /// Paste on pads that are not [`Pad::paste`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub windows: Vec<PasteWindow>,
     /// Area this part needs on the surface of the board, the pin-1 mark
     /// included. A module that stands above the board needs only its feet.
     pub courtyard: RectMm,
@@ -605,6 +662,23 @@ pub struct Footprint {
     /// Body, where it is not [`PartDef::body`]: an 0805 capacitor is larger than
     /// an 0603.
     pub body: Option<Body>,
+}
+
+/// A hole no wider than this may be in a pad that leads heat into the board: little solder
+/// runs into it (TI, SLOA122, "QFN layout guidelines").
+pub const THERMAL_DRILL_MM: f64 = 0.3;
+
+impl Footprint {
+    /// Whether a pad lies below the chip to lead its heat away: on the surface, more than
+    /// twice as large as every other one, with pins on two opposite sides of it.
+    pub fn is_thermal(&self, pad: &Pad) -> bool {
+        let others = || self.pads.iter().filter(|p| p.kind == PadKind::Smd && p.num != pad.num);
+        let beyond = |side: f64, at: fn(&Pad) -> f64, half: f64| others().any(|p| side * (at(p) - at(pad)) > half);
+        let between = |at: fn(&Pad) -> f64, half: f64| beyond(1.0, at, half) && beyond(-1.0, at, half);
+        pad.kind == PadKind::Smd
+            && others().all(|p| 2.0 * p.w * p.h < pad.w * pad.h)
+            && (between(|p| p.x, pad.w / 2.0) || between(|p| p.y, pad.h / 2.0))
+    }
 }
 
 /// Diameter of the dot at [`Footprint::pin1_mark`].
@@ -660,8 +734,22 @@ pub enum PadKind {
     Smd,
     /// Plated through hole.
     Tht,
+    /// Plated hole in a surface pad with the same number that leads heat and current
+    /// through the board. No wire goes in, and the mask covers it on the other side.
+    Via,
     /// Unplated hole, no copper.
     Npth,
+}
+
+impl PadKind {
+    /// The part itself is soldered to it.
+    pub fn is_land(self) -> bool {
+        matches!(self, PadKind::Smd | PadKind::Tht)
+    }
+    /// A hole with copper on its wall.
+    pub fn is_plated(self) -> bool {
+        matches!(self, PadKind::Tht | PadKind::Via)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -686,8 +774,17 @@ pub struct Pad {
     pub h: f64,
     /// Drill size; the two values differ for a slot.
     pub drill: Option<(f64, f64)>,
-    /// Solder paste is printed on this pad.
+    /// Solder paste is printed on this pad, as large as the pad is.
     pub paste: bool,
+}
+
+/// An opening of the stencil that is smaller than its pad. On one large opening the part
+/// would float, and what evaporates from the paste would find no way out.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PasteWindow {
+    /// Index in [`Footprint::pads`].
+    pub pad: usize,
+    pub area: RectMm,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -799,6 +896,9 @@ pub struct Sourcing {
     pub mpn: String,
     /// LCSC catalog number, e.g. `C165948`.
     pub lcsc: Option<String>,
+    /// The shop that sells it, if it is none of the assembler's parts.
+    #[serde(default)]
+    pub supplier: Option<String>,
     /// `(minimum quantity, unit price in USD)`, ascending by quantity.
     pub price_usd: Vec<(u32, f64)>,
     pub lifecycle: Lifecycle,
@@ -890,5 +990,36 @@ mod tests {
         assert_eq!(reel.unit_price(5), Some(0.01));
         assert_eq!((reel.buy(5), reel.buy(250), s.buy(7)), (100, 250, 7));
         assert_eq!(Sourcing::default().unit_price(5), None);
+    }
+
+    #[test]
+    fn thermal_pads() {
+        let pad = |num: &str, at: (f64, f64), size: (f64, f64)| Pad {
+            num: num.into(),
+            kind: PadKind::Smd,
+            shape: PadShape::Rect,
+            x: at.0,
+            y: at.1,
+            w: size.0,
+            h: size.1,
+            drill: None,
+            paste: true,
+        };
+        let which = |pads: Vec<Pad>| {
+            let fp = Footprint { pads, ..Default::default() };
+            fp.pads.iter().filter(|p| fp.is_thermal(p)).map(|p| p.num.clone()).collect::<Vec<_>>()
+        };
+        let row = |x: f64, first: usize, n: usize| -> Vec<Pad> {
+            (0..n).map(|i| pad(&(first + i).to_string(), (x, 0.95 * i as f64 - 0.475 * (n - 1) as f64), (1.1, 0.6))).collect()
+        };
+        // Two rows of pins with a pad between them, with the paste in a window, and without it.
+        let so = [row(-2.7, 1, 4), row(2.7, 5, 4)].concat();
+        let below = [pad("9", (0.0, 0.0), (2.4, 3.1)), pad("9", (0.0, 0.0), (1.8, 1.8))];
+        assert_eq!(which([so.clone(), below.to_vec()].concat()), ["9", "9"]);
+        assert_eq!(which(so), [""; 0]);
+        // The middle pin of three is between others, but no larger; the tab of a transistor
+        // has pins on one side only.
+        assert_eq!(which([row(-1.3, 1, 3), row(1.3, 4, 3)].concat()), [""; 0]);
+        assert_eq!(which([row(-4.0, 1, 3), vec![pad("4", (2.0, 0.0), (6.0, 5.4))]].concat()), [""; 0]);
     }
 }

@@ -1,0 +1,28 @@
+package "1.0.0"
+brief "Aluminium capacitors for what ceramics are too small for"
+
+part Bulk470u25 {
+    class capacitor
+    brief "KNSCHA FZ, 470 uF, 25 V, 90 mohm, 5000 h at 105 C, 10 x 10.5 mm"
+    // Written from the supply to ground: `V12 -- bulk: Bulk470u25 -- GND`.
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    through PLUS MINUS
+    // 90 mohm at 100 kHz and 20 C at most; in the cold it is several times that.
+    model { capacitor c PLUS MINUS farads 470uF esr 90mohm }
+    rating { volts 25V; ambient -55C..105C }
+    source {
+        maker "KNSCHA"; mpn "FZ470UF25V90RV0113"; lcsc "C3445246"
+        cpl 0deg; look-for "the dark part of the top, which is minus, away from the end with the dot"
+        price 0.1711USD from 5; price 0.1402USD from 50; price 0.1247USD from 150
+        price 0.1052USD from 500; price 0.0959USD from 2500; price 0.0913USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7045a4025212d80235f9929b1c8f7065.pdf"
+    }
+    // The maker's land pattern for 10 mm: pads of 4 mm x 2.5 mm with 4 mm between them.
+    footprint "CAP-10x10.5" {
+        pad 1 rect 4mm x 2.5mm at -4mm 0mm
+        pad 2 rect 4mm x 2.5mm at 4mm 0mm
+        pin1 -6.6mm 0mm
+    }
+    body 10.3mm x 10.3mm x 10.5mm color "#c8ccd0"
+}

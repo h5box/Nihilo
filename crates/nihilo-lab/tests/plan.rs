@@ -140,7 +140,8 @@ impl Tested {
         let touched = |s: &TestStep| match s.action {
             TestAction::MeasureOhms { from, to, .. } => vec![from, to],
             TestAction::MeasureFarads { net, .. } | TestAction::Power { net, .. } => vec![net],
-            TestAction::MeasureVolts { net, .. } | TestAction::Flash { net, .. } => vec![net],
+            TestAction::MeasureVolts { net, .. } => vec![net],
+            TestAction::Flash { net, clock, .. } => std::iter::once(net).chain(clock).collect(),
             TestAction::Send { .. } => vec![serial.expect("there is a line").rx.expect("the board listens")],
             TestAction::Expect { .. } => vec![serial.expect("somebody speaks").tx],
             TestAction::MeasureSupplyAmps { .. } | TestAction::Operator { .. } => vec![],
@@ -452,6 +453,23 @@ fn what_depends_on_the_moment() {
     assert_eq!(t.plan.steps.iter().filter_map(says).collect::<Vec<_>>(), wanted.map(|(text, numbers)| (text.to_string(), numbers)));
     t.second_opinion(20);
     t.no_false_alarms(20);
+}
+
+/// A chip with SWDIO and SWCLK: the jig has a contact on each, and what is wrong with either is
+/// found when the firmware is written.
+#[test]
+fn written_over_two_wires() {
+    let t = tested("arm");
+    let pin = |name: &str| t.d.net_of(t.d.mcus().next().unwrap(), name).unwrap();
+    let writes = |s: &TestStep| if let TestAction::Flash { net, clock, .. } = s.action { Some((net, clock)) } else { None };
+    let at = t.plan.steps.iter().position(|s| writes(s).is_some()).unwrap();
+    assert_eq!(writes(&t.plan.steps[at]), Some((pin("PA13"), Some(pin("PA14")))));
+    let found = |what: &str| t.coverage.faults.iter().find(|f| t.fault(f.0) == what).unwrap_or_else(|| panic!("no fault {what}")).1;
+    for fault in ["mcu.PA13 open", "mcu.PA14 open"] {
+        assert_eq!(found(fault), Some(at), "{fault}");
+    }
+    assert!(found("mcu.PA13 - mcu.PA14").is_some_and(|step| step <= at));
+    t.second_opinion(20);
 }
 
 /// Every resistor is off by as much as it may be, to the side that makes the voltage

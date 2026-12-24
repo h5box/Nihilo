@@ -57,6 +57,9 @@ pub fn board(d: &Design, l: &Layout) -> String {
         b.screw(i, h);
     }
     b.outline();
+    for (i, c) in d.board.cutouts.iter().enumerate() {
+        b.cutout(i, c);
+    }
     for layer in Face::ALL {
         b.letters(layer, &ink[layer.index()]);
     }
@@ -238,6 +241,18 @@ impl Board<'_> {
         for (i, x) in fp.pads.iter().enumerate() {
             self.pad(p, x, d.pad_pin(p.part, x), &format!("{name}/pad/{i}"));
         }
+        for (i, w) in fp.windows.iter().enumerate() {
+            let (a, own) = (&w.area, side(p.face));
+            let _ = writeln!(
+                self.out,
+                "    (pad \"\" smd rect (at {} {}) (size {} {}) (layers \"{own}.Paste\") (tstamp {}))",
+                pair(local_of(p.face, ((a.x0 + a.x1) / 2.0, (a.y0 + a.y1) / 2.0))),
+                mm(angle(p)),
+                mm(a.width()),
+                mm(a.height()),
+                id(&format!("{name}/paste/{i}"))
+            );
+        }
         self.keepouts(p, &name);
         self.out.push_str("  )\n");
     }
@@ -304,6 +319,7 @@ impl Board<'_> {
         let (kind, mut layers) = match x.kind {
             PadKind::Smd => ("smd", format!("\"{own}.Cu\" \"{own}.Mask\"")),
             PadKind::Tht => ("thru_hole", "\"*.Cu\" \"*.Mask\"".to_string()),
+            PadKind::Via => ("thru_hole", "\"*.Cu\"".to_string()),
             PadKind::Npth => ("np_thru_hole", format!("\"{}\" \"*.Mask\"", self.through())),
         };
         if x.paste && x.kind != PadKind::Npth {
@@ -321,7 +337,11 @@ impl Board<'_> {
             true => format!(" (drill {})", mm(w)),
             false => format!(" (drill oval {} {})", mm(w), mm(h)),
         });
-        let probe = if self.d.def(p.part).class == PartClass::TestPoint { " (property pad_prop_testpoint)" } else { "" };
+        let probe = match x.kind {
+            _ if self.d.def(p.part).class == PartClass::TestPoint => " (property pad_prop_testpoint)",
+            PadKind::Via => " (property pad_prop_heatsink)",
+            _ => "",
+        };
         let _ = write!(
             self.out,
             "    (pad {} {kind} {shape} (at {} {}) (size {} {}){at}{probe} (layers {layers})",
@@ -345,6 +365,9 @@ impl Board<'_> {
         }
         if let (PadKind::Tht, Some(net)) = (x.kind, net) {
             let _ = write!(self.out, " (thermal_bridge_angle {})", self.spokes(p, x, net));
+        }
+        if x.kind == PadKind::Via {
+            self.out.push_str(" (zone_connect 2)");
         }
         let _ = writeln!(self.out, " (tstamp {}))", id(name));
     }
@@ -444,6 +467,12 @@ impl Board<'_> {
 
     fn outline(&mut self) {
         let b = &self.d.board;
+        if !b.outline.is_empty() {
+            for (i, e) in nihilo_geom::edge::ring(b).into_iter().enumerate() {
+                self.edge(&format!("outline/{i}"), e.from, e.middle(), e.to);
+            }
+            return;
+        }
         let (w, h) = (b.width_mm, b.height_mm);
         let r = b.corner_mm.min(w / 2.0).min(h / 2.0).max(0.0);
         let bow = r * (1.0 - std::f64::consts::FRAC_1_SQRT_2);
@@ -463,6 +492,22 @@ impl Board<'_> {
             let points = [from, middle, to].map(|p| self.sheet.xy(p));
             let _ = writeln!(self.out, "  (gr_arc (start {}) (mid {}) (end {}) {})", points[0], points[1], points[2], tail(4 + i));
         }
+    }
+
+    fn cutout(&mut self, i: usize, c: &Cutout) {
+        for (k, bow) in place::cutout(c).ring().into_iter().enumerate() {
+            self.edge(&format!("cutout/{i}/{k}"), bow.from, bow.middle(), bow.to);
+        }
+    }
+
+    /// A line of the edge, or an arc through its middle.
+    fn edge(&mut self, name: &str, from: Point, middle: Option<Point>, to: Point) {
+        let tail = format!("(stroke (width {OUTLINE_MM}) (type solid)) (layer \"Edge.Cuts\") (tstamp {})", id(name));
+        let (from, to) = (self.sheet.xy(from), self.sheet.xy(to));
+        let _ = match middle {
+            None => writeln!(self.out, "  (gr_line (start {from}) (end {to}) {tail})"),
+            Some(m) => writeln!(self.out, "  (gr_arc (start {from}) (mid {}) (end {to}) {tail})", self.sheet.xy(m)),
+        };
     }
 
     /// Every text as a group of strokes, so that it can be moved as one.
@@ -574,7 +619,7 @@ fn rooms(d: &Design, p: &Placement) -> [Vec<Polygon>; 2] {
     let inner = RectMm { x0: c.x0 + SEAM_MM, y0: c.y0 + SEAM_MM, x1: c.x1 - SEAM_MM, y1: c.y1 - SEAM_MM };
     let yard = Polygon::from(place::rect(p, &inner).polygon(ROUND_MM));
     let own = union(&fp.pads.iter().map(room).collect::<Vec<_>>(), &[yard]);
-    let other = union(&fp.pads.iter().filter(|x| x.kind != PadKind::Smd).map(room).collect::<Vec<_>>(), &[]);
+    let other = union(&fp.pads.iter().filter(|x| matches!(x.kind, PadKind::Tht | PadKind::Npth)).map(room).collect::<Vec<_>>(), &[]);
     if p.face == Face::Top { [own, other] } else { [other, own] }
 }
 

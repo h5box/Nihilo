@@ -1,0 +1,6 @@
+# ESP32-C3-MINI-1 & MINI-1U Datasheet v2.3, printed page numbers; ESD: section 12.2
+part,what,pin,low,high,page
+Esp32c3Mini1,absolute,3V3,-0.3V,3.6V,21
+Esp32c3Mini1,operating,3V3,3V,3.6V,21
+Esp32c3Mini1,ambient,,-40C,85C,21
+Esp32c3Mini1,esd-hbm,,,2kV,40

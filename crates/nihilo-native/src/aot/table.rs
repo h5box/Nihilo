@@ -34,6 +34,7 @@ enum Kind {
     When,
     Whole,
     Unit,
+    Divisor,
     Jump,
     Event,
 }
@@ -183,6 +184,7 @@ impl Table {
                     };
                     step(Kind::Special, to.unwrap_or(NONE), does | u32::from(write) << 2, [value, Value::Const(number), NOTHING])
                 }
+                Op::Divisor(by) => step(Kind::Divisor, NONE, 0, [by, NOTHING, NOTHING]),
                 Op::When(ref c) => {
                     steps.push(condition(c));
                     step(Kind::When, NONE, 0, [Value::Reg(HOLDS), NOTHING, NOTHING])

@@ -51,7 +51,9 @@ part Cap {
     param volts voltage at-least 6.3V
     // Class 2 ceramics lose capacitance under voltage: at `half` volts, half of
     // what can go has gone, and the share `floor` stays at any voltage. Fitted to the makers'
-    // DC-bias curves up to the rated voltage; `half` 0 means constant.
+    // DC-bias curves up to the rated voltage; `half` 0 means constant,
+    // `floor` 0 that half of the capacitance is left at `half`.
+    // Below 100 pF the series resistance is an estimate: at such currents it does nothing.
     catalog "capacitors.csv"
 
     pin 1 A passive

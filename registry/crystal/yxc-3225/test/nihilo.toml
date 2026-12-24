@@ -1,0 +1,3 @@
+[device]
+name = "crystal"
+hardware = "main.nhl"

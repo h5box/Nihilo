@@ -1,0 +1,40 @@
+// C004
+// The supply of the servos is not that of the logic: 6 V are the end of VDD, and here are 6.6 V.
+use passive
+use mcu/ch32v003
+use logic/servo-pwm
+use world/bench-supply
+
+device Wrong {
+    net VSERVO 6.6V
+    net V3V3 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    u: Pca9685
+    u.VDD -- VSERVO
+    u.VSS -- GND
+    u.A0 -- GND
+    u.A1 -- GND
+    u.A2 -- GND
+    u.A3 -- GND
+    u.A4 -- GND
+    u.A5 -- GND
+    u.EXTCLK -- GND
+    u.OE -- GND
+    u.SDA -- GND
+    u.SCL -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VSERVO
+        s.N -- GND
+        t: BenchSupply
+        t.P -- V3V3
+        t.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s { set s.volts 6.6V; set t.volts 3.3V }
+}

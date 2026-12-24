@@ -1,0 +1,61 @@
+// A VEML7700 that a small processor asks for the light.
+use mcu/ch32v003
+use sensor/veml7700
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    t: Veml7700
+    t.VDD -- V3
+    t.GND -- GND
+    mcu.i2c(bus) -- t.i2c
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+    }
+    board {
+        size 50mm x 35mm
+        place usb.j edge bottom
+        place j edge right
+        place t away usb.ldo 12mm
+        place dtx near j.P2 within 6mm
+    }
+    limits { quantity 100 }
+}
+
+// Three kinds of light that lie so far apart that no tolerance of the sensor matters.
+scenario tells for 6s {
+    at 0s set t.light 2
+    expect term "dark" by 2s
+    at 2s set t.light 300
+    expect term "lit" by 4s
+    at 4s set t.light 40000
+    expect term "sun" by 6s
+    expect term never "ERR"
+}

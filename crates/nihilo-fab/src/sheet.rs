@@ -187,8 +187,17 @@ impl<'a> Sheet<'a> {
         if !slots.is_empty() {
             rows.push(["slots".into(), slots.iter().map(|(refdes, n)| format!("{n} at {refdes}")).collect::<Vec<_>>().join(", ")]);
         }
-        let corners = if b.corner_mm > 0.0 { format!("corners rounded with {} mm", number(b.corner_mm)) } else { "square corners".into() };
-        rows.push(["outline".into(), format!("one closed line, {corners}")]);
+        let corners = match b.corner_mm {
+            _ if !b.outline.is_empty() => format!("{} corners", b.outline.len()),
+            r if b.width_mm == b.height_mm && 2.0 * r >= b.width_mm => format!("a circle of {} mm", number(b.width_mm)),
+            r if r > 0.0 => format!("corners rounded with {} mm", number(r)),
+            _ => "square corners".into(),
+        };
+        let line = match b.cutouts.len() {
+            0 => format!("one closed line, {corners}"),
+            n => format!("one closed line around the board, {corners}, and {n} inside, where pieces are cut out"),
+        };
+        rows.push(["outline".into(), line]);
         p.table(["where", "what to see"], rows);
     }
 
@@ -275,6 +284,8 @@ impl<'a> Sheet<'a> {
         let (web, origins) = found?;
         let [a, b] = origins.map(|o| match o {
             Origin::Pad(part, _) => self.d.parts[part].refdes.clone(),
+            Origin::Cutout(_) => "a cut-out".into(),
+            Origin::Beyond(_) => "the edge".into(),
             _ => "a screw hole".into(),
         });
         Some((web, if a == b { a } else { format!("{a} and {b}") }))
@@ -598,12 +609,20 @@ impl<'a> Sheet<'a> {
     fn by_hand(&self, p: &mut Page) {
         let screws = screws(self.d, self.o.devices, self.beside.screw_mm);
         let own = self.own_parts();
+        let beside: Vec<&str> =
+            self.d.parts.iter().enumerate().filter(|(id, _)| self.d.def(*id).off_board).map(|(_, p)| p.refdes.as_str()).collect();
+        let (wired, bought): (Vec<_>, Vec<_>) = parts(&self.o)
+            .into_iter()
+            .filter(|p| !p.by_assembler)
+            .map(|p| p.line)
+            .partition(|b| b.refdes.iter().all(|r| beside.contains(&owner(r))));
+        self.off_board(p, &wired);
         if own.is_empty() && screws.is_empty() {
             return;
         }
         p.title(2, "What you buy and solder yourself");
         let mut rows: Vec<[String; 5]> = Vec::new();
-        for b in parts(&self.o).into_iter().filter(|p| !p.by_assembler).map(|p| p.line) {
+        for b in bought {
             let mut wanted: Vec<&str> = b.refdes.iter().map(|r| owner(r)).collect();
             wanted.dedup();
             let name = [b.source.maker.as_str(), &b.source.mpn].join(" ");
@@ -647,6 +666,21 @@ impl<'a> Sheet<'a> {
                  nothing needs supports. Nobody has printed this enclosure yet. Try it with one board before you print them all."
             ));
         }
+    }
+
+    /// Motors, batteries and cables.
+    fn off_board(&self, p: &mut Page, lines: &[BomLine]) {
+        if lines.is_empty() {
+            return;
+        }
+        p.title(2, "What you buy and connect to the board");
+        let row = |b: &BomLine| {
+            let name = [b.source.maker.as_str(), &b.source.mpn].join(" ");
+            let from = b.source.supplier.clone().unwrap_or_default();
+            [b.refdes.join(", "), format!("{}, {}", b.description, name.trim()), from, b.buy.to_string(), price(b)]
+        };
+        p.table(["part", "what", "from", "pieces", "USD"], lines.iter().map(row).collect::<Vec<_>>());
+        p.say(format!("That is for {}. None of it is soldered to the board.", many(self.o.devices, "device")));
     }
 
     fn solder(&self, id: PartId) -> String {

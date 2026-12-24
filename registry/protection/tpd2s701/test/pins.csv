@@ -1,0 +1,13 @@
+# TI SLLSEY0A, page 3; 11 is the thermal pad
+pad,name,kind
+1,VDM,input
+2,VDP,input
+3,GND,ground
+4,FLT,open-drain
+5,EN,input
+6,MODE,passive
+7,VPWR,power-in
+8,VREF,power-in
+9,DP,passive
+10,DM,passive
+11,GND,ground

@@ -84,7 +84,14 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
     nets.retain(|name, pins| !name.is_empty() && pins.len() > 1);
     let index: BTreeMap<&str, NetId> = nets.keys().enumerate().map(|(i, name)| (*name, i)).collect();
     for (net, pins) in &nets {
-        d.nets.push(Net { name: (*net).into(), kind: kind_of(net), volts: None, pins: pins.clone(), origin: None });
+        d.nets.push(Net {
+            name: (*net).into(),
+            kind: kind_of(net),
+            volts: None,
+            pins: pins.clone(),
+            origin: None,
+            class: Default::default(),
+        });
     }
     let grounds = (0..d.nets.len()).filter(|n| d.nets[*n].kind == NetKind::Ground);
     d.ground = grounds.max_by_key(|n| d.nets[*n].pins.len())?;
@@ -106,6 +113,8 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
             params: Vec::new(),
             behavior: None,
             through: None,
+            off_board: false,
+            mass_g: None,
             drivers: Vec::new(),
             accessories: Vec::new(),
             span: None,

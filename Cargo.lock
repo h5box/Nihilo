@@ -557,6 +557,7 @@ dependencies = [
  "nihilo-ir",
  "nihilo-lang",
  "nihilo-mech",
+ "nihilo-motion",
  "serde_json",
 ]
 
@@ -580,6 +581,7 @@ dependencies = [
  "nihilo-ir",
  "nihilo-lang",
  "nihilo-mech",
+ "serde",
  "serde_json",
 ]
 
@@ -653,6 +655,7 @@ version = "0.1.0"
 dependencies = [
  "nihilo-ir",
  "nihilo-lang",
+ "nihilo-motion",
  "serde",
  "serde_json",
  "sha2",

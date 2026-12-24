@@ -1,0 +1,85 @@
+// Fields and voltages of the tables 6.6 and 6.7 of the datasheets.
+use passive
+use sensor/hall
+use world/bench-supply
+
+device Halls {
+    net V33 3.3V
+    net V5 5V
+    net GND ground
+    net NEAR
+
+    low: Drv5055a3
+    low.VCC -- V33
+    low.GND -- GND
+    V33 -- c1: Cap(10nF) -- GND
+    low.OUT -- r1: Res(10k) -- GND
+    high: Drv5055a3
+    high.VCC -- V5
+    high.GND -- GND
+    V5 -- c2: Cap(10nF) -- GND
+    high.OUT -- r2: Res(10k) -- GND
+    lid: Drv5032fa
+    lid.VCC -- V33
+    lid.GND -- GND
+    lid.OUT -- NEAR
+    NEAR -- r3: Res(100k) -- GND
+    V33 -- c3: Cap(100nF) -- GND
+
+    harness {
+        three: BenchSupply
+        three.P -- V33
+        three.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario linear for 12ms {
+    set three.volts 3.3V
+    set five.volts 5V
+    expect volts low.OUT 1.64V..1.66V from 1ms to 2ms
+    expect volts high.OUT 2.49V..2.51V from 1ms to 2ms
+    at 2ms set low.field 80
+    at 2ms set high.field -80
+    expect volts low.OUT 2.84V..2.86V from 3ms to 4ms
+    expect volts high.OUT 0.49V..0.51V from 3ms to 4ms
+    // More than it can show: it stays at its supply.
+    at 4ms set low.field 400
+    expect volts low.OUT 3.28V..3.3V from 5ms to 6ms
+    // A magnet that is weaker by 0.12 % for each degree gives the same voltage.
+    at 6ms set low.field 72.8
+    at 6ms set low.temperature 108.3C
+    expect volts low.OUT 2.84V..2.86V from 7ms to 8ms
+    // The worst piece of the datasheet: 26.2 mV/mT and 2.57 V at rest.
+    at 8ms set high.field 40
+    at 8ms set high.gain_error 1
+    at 8ms set high.rest_error 1
+    expect volts high.OUT 3.61V..3.63V from 9ms
+}
+
+// 2 mT is too little to operate it, 3.5 mT is enough, and at 2 mT it does not yet let go.
+scenario lid for 800ms {
+    set three.volts 3.3V
+    set five.volts 5V
+    set lid.field 2
+    expect volts NEAR 3V.. from 1ms to 100ms
+    at 100ms set lid.field 3.5
+    expect volts NEAR ..0.4V from 160ms to 200ms
+    at 200ms set lid.field 2
+    expect volts NEAR ..0.4V from 200ms to 300ms
+    at 300ms set lid.field 1
+    expect volts NEAR 3V.. from 360ms to 400ms
+    // The other pole does the same.
+    at 400ms set lid.field -5
+    expect volts NEAR ..0.4V from 460ms to 500ms
+    // A piece with the highest thresholds needs 4.8 mT.
+    at 500ms set lid.field 0
+    at 600ms set lid.threshold 1
+    at 600ms set lid.field 4.6
+    expect volts NEAR 3V.. from 660ms to 700ms
+    at 700ms set lid.field 5
+    expect volts NEAR ..0.4V from 760ms
+}

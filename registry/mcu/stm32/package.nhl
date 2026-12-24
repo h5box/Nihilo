@@ -9,6 +9,9 @@ use passive
 part Stm32g431cb {
     class mcu
     brief "STM32G431CBT6: Cortex-M4F, 170 MHz, 128 KiB flash, 32 KiB RAM, for a motor and CAN FD, LQFP-48"
+    // The crystal at PF0 and PF1, which the source connects itself with its two capacitors, 0Hz without
+    // one: `mcu: Stm32g431cb(hse: 8MHz)`. The program runs from it then, and CAN needs it.
+    param hse frequency 0Hz
 
     // DS12589 Rev 6, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
     // chip has its supply: without one a pin stands 4 V. The output resistance is what the
@@ -32,9 +35,11 @@ part Stm32g431cb {
         supply VDD_24; vih 0.7; vil 0.3; absolute -0.3V..5.5V
         drive 130ohm; pull 40k; max 3mA; leakage 100nA; capacitance 5pF
     }
+    // At every reset the chip itself discharges the capacitor here that its maker recommends, through
+    // an output that no table describes: assumed as strong as others, and 3.6 V are 72 mA then.
     cell reset {
         supply VDD_24; vih 0.7; vil 0.3; absolute -0.3V..5.5V
-        drive 50ohm; pull 40k; max 20mA; leakage 100nA; capacitance 5pF
+        drive 50ohm; pull 40k; max 75mA; leakage 100nA; capacitance 5pF
     }
     cell supply { operating 1.71V..3.6V; absolute -0.3V..4V }
     cell battery { operating 1.55V..3.6V; absolute -0.3V..4V }
@@ -100,6 +105,23 @@ part Stm32g431cb {
         map USART2 { tx PB3 PA2; rx PA15 PB4 PA3 }
         map USART3 { tx PB10 PB9; rx PB11 }
     }
+    function half data {
+        map LPUART1 { data PB11 PA2 }
+        map USART1 { data PB6 PA9 }
+        map USART2 { data PB3 PA2 }
+        map USART3 { data PB10 PB9 }
+    }
+    function spi sck mosi miso cs {
+        map SPI1 { sck PB3 PA5; mosi PB5 PA7; miso PA6 PB4; cs any }
+        map SPI2 { sck PF1 PB13; mosi PB15 PA11; miso PA10 PB14; cs any }
+        map SPI3 { sck PB3; mosi PB5; miso PB4; cs any }
+    }
+    function can tx rx {
+        map FDCAN1 { tx PA12 PB9; rx PA11 }
+    }
+    function usbfs dp dm {
+        map PA12 PA11 USB
+    }
     function pwm out {
         map TIM1 channel 1 { out PA8 }
         map TIM1 channel 1 { out PB13 PA11 PA7; attr complementary 1 }
@@ -132,6 +154,15 @@ part Stm32g431cb {
         map TIM17 channel 1 { out PB5 PB9 PA7 }
         map TIM17 channel 1 { out PB7; attr complementary 1 }
     }
+    function bridge uh ul vh vl wh wl {
+        map TIM1 { uh PA8; ul PB13 PA11 PA7; vh PA9; vl PA12 PB14 PB0; wh PA10; wl PF0 PB1 PB15 PB9 }
+    }
+    function encoder a b {
+        map TIM2 { a PA0 PA15 PA5; b PB3 PA1 }
+        map TIM3 { a PA6 PB4; b PA4 PB5 PA7 }
+        map TIM4 { a PB6 PA11; b PA12 PB7 }
+        map TIM1 { a PA8; b PA9 }
+    }
     function adc in {
         map PA0 ADC1 channel 1
         map PA1 ADC1 channel 2
@@ -150,6 +181,10 @@ part Stm32g431cb {
         map PB15 ADC2 channel 15
         map PF0 ADC1 channel 10
         map PF1 ADC2 channel 10
+    }
+    function dac out {
+        map PA4 DAC1 channel 1
+        map PA5 DAC1 channel 2
     }
     function out pin {
         map { pin PF1 PA0 PA8 PB12 PB6 PB13 PF0 PA4 PA6 PA9 PA10 PA12 PB1 PB2 PB3 PB7 PB11 PB15 PA2 PA11 PA15 PB4 PB10 PB14 PA5 PB5 PB9 PA1 PB0 PA3 PA7 }
@@ -178,6 +213,49 @@ part Stm32g431cb {
     need access PG10
 
     rating { theta-ja 58.4C/W; junction -40C..105C; ambient -40C..85C; esd-hbm 2kV }
+
+    // DS12589 Rev 6, tables 42, 44 and 20. The first holds the tolerance at 30 C and the drift with
+    // temperature and supply together.
+    stimulus clock-error 0% -2.9%..2.1% bench -2.9%..2.1% "deviation of the internal oscillators"
+    stimulus slow-clock 32kHz 29.5kHz..34kHz bench 29.5kHz..34kHz "low-speed oscillator, which clocks the watchdog"
+    stimulus reference 1.212V 1.182V..1.232V bench 1.182V..1.232V "internal voltage reference"
+    // Table 62 after calibration, in steps of 12 bits: the largest offset and gain error, and as noise
+    // the SNR of 66.9 dB, at worst 65 dB, less the 0.29 steps of rounding.
+    stimulus adc-offset 0 -4..4 bench -4..4 "offset of the converters to digital, in steps"
+    stimulus adc-gain 0 -6.6..6.6 bench -6.6..6.6 "error of the converters to digital at full scale, in steps"
+    stimulus adc-noise 0.59 0..0.76 bench 0.59..0.76 "scatter of the converters to digital, in steps rms"
+
+    port swd SWD { swdio PA13; swclk PA14 }
+
+    // The outputs of DAC1, which soc/dac.c sets and switches on
+    model {
+        supply dac1 DAC1 VSSA volts 0V ohms 50ohm
+        switch dac1-on DAC1 PA4 ron 1ohm closed 0
+        supply dac2 DAC2 VSSA volts 0V ohms 50ohm
+        switch dac2-on DAC2 PA5 ron 1ohm closed 0
+        // DS12589 Rev 6, table 86: the pull-up at D+, 900 ohm to 1.5 kohm while the bus rests; USB switches it on.
+        switch usb-pull VDD_24 PA12 ron 1.25kohm roff 10M
+    }
+    // The thresholds of the reset with BOR level 0, as ST delivers the chip (DS12589 table 19)
+    behavior "g431.c" { symbol stm32g431; supply VDD_24 on 1.66V off 1.64V }
+    mcu {
+        isa cortex-m4
+        flash 128KiB at 0x08000000
+        // For the last two pages, where hal_store.h keeps settings
+        rewritable 4KiB
+        // RM0440 3.3.5 and 5.3.4: lines of 4 times 64 bits, the one used least recently goes
+        cache 1KiB line 32 ways 32
+        ram 32KiB at 0x20000000
+        // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
+        window 10KiB at 0x10000000 of 0x20005800
+        window 128KiB at 0x0 of 0x08000000
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
+        linker-script "fw/g431xb.ld"
+        include "fw"
+        cflags "-Os" "-DSTM32G431"
+        // Through SWDIO and SWCLK: https://github.com/stlink-org/stlink
+        program "st-flash --reset write {image} 0x08000000" "STLINK-V3MINIE"
+    }
 
     source {
         maker "STMicroelectronics"; mpn "STM32G431CBT6"; lcsc "C529355"
@@ -243,7 +321,10 @@ part Stm32g431cb {
 
 part Stm32g474rb {
     class mcu
-    brief "STM32G474RBT3: Cortex-M4F, 170 MHz, 128 KiB flash, 128 KiB RAM, three CAN FD, LQFP-64"
+    brief "STM32G474RBT3: Cortex-M4F, 170 MHz, 128 KiB flash of which 60 are used, 128 KiB RAM, three CAN FD, LQFP-64"
+    // The crystal at PF0 and PF1, which the source connects itself with its two capacitors. Without one
+    // the clock comes from the oscillator inside, and CAN is too inexact.
+    param hse frequency 0Hz
 
     // DS12288 Rev 6, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
     // chip has its supply: without one a pin stands 4 V. The output resistance is what the
@@ -267,9 +348,11 @@ part Stm32g474rb {
         supply VDD_16; vih 0.7; vil 0.3; absolute -0.3V..5.5V
         drive 130ohm; pull 40k; max 3mA; leakage 100nA; capacitance 5pF
     }
+    // At every reset the chip itself discharges the capacitor here that its maker recommends, through
+    // an output that no table describes: assumed as strong as others, and 3.6 V are 72 mA then.
     cell reset {
         supply VDD_16; vih 0.7; vil 0.3; absolute -0.3V..5.5V
-        drive 50ohm; pull 40k; max 20mA; leakage 100nA; capacitance 5pF
+        drive 50ohm; pull 40k; max 75mA; leakage 100nA; capacitance 5pF
     }
     cell supply { operating 1.71V..3.6V; absolute -0.3V..4V }
     cell battery { operating 1.55V..3.6V; absolute -0.3V..4V }
@@ -354,6 +437,27 @@ part Stm32g474rb {
         map USART2 { tx PB3 PA2; rx PA15 PB4 PA3 }
         map USART3 { tx PC10 PB9 PB10; rx PC11 PB11 }
     }
+    function half data {
+        map LPUART1 { data PC1 PA2 PB11 }
+        map UART4 { data PC10 }
+        map UART5 { data PC12 }
+        map USART1 { data PC4 PB6 PA9 }
+        map USART2 { data PB3 PA2 }
+        map USART3 { data PC10 PB9 PB10 }
+    }
+    function spi sck mosi miso cs {
+        map SPI1 { sck PB3 PA5; mosi PB5 PA7; miso PA6 PB4; cs any }
+        map SPI2 { sck PF1 PB13; mosi PA11 PB15; miso PA10 PB14; cs any }
+        map SPI3 { sck PC10 PB3; mosi PC12 PB5; miso PC11 PB4; cs any }
+    }
+    function can tx rx {
+        map FDCAN1 { tx PA12 PB9; rx PA11 }
+        map FDCAN2 { tx PB6 PB13; rx PB5 PB12 }
+        map FDCAN3 { tx PA15 PB4; rx PA8 PB3 }
+    }
+    function usbfs dp dm {
+        map PA12 PA11 USB
+    }
     function pwm out {
         map TIM1 channel 1 { out PC0 PA8 }
         map TIM1 channel 1 { out PA11 PA7 PB13; attr complementary 1 }
@@ -396,6 +500,18 @@ part Stm32g474rb {
         map TIM20 channel 2 { out PC2 }
         map TIM20 channel 3 { out PC8 }
     }
+    function bridge uh ul vh vl wh wl {
+        map TIM1 { uh PC0 PA8; ul PA11 PA7 PB13; vh PC1 PA9; vl PA12 PB0 PB14; wh PC2 PA10; wl PF0 PB9 PB1 PB15 }
+        map TIM8 { uh PC6 PB6 PA15; ul PC10 PB3 PA7; vh PC7; vl PC11 PB4 PB0; wh PC8 PB9; wl PC12 PB5 PB1 }
+    }
+    function encoder a b {
+        map TIM2 { a PA0 PA5 PA15; b PB3 PA1 }
+        map TIM3 { a PC6 PA6 PB4; b PC7 PA4 PB5 PA7 }
+        map TIM4 { a PB6 PA11; b PA12 PB7 }
+        map TIM5 { a PA0 PB2; b PC12 PA1 }
+        map TIM1 { a PC0 PA8; b PC1 PA9 }
+        map TIM8 { a PC6 PB6 PA15; b PC7 }
+    }
     function adc in {
         map PA0 ADC1 channel 1
         map PA1 ADC1 channel 2
@@ -423,6 +539,11 @@ part Stm32g474rb {
         map PC5 ADC2 channel 11
         map PF0 ADC1 channel 10
         map PF1 ADC2 channel 10
+    }
+    function dac out {
+        map PA4 DAC1 channel 1
+        map PA5 DAC1 channel 2
+        map PA6 DAC2 channel 1
     }
     function out pin {
         map { pin PD2 PF1 PC4 PC6 PC7 PC9 PA0 PC0 PC1 PC2 PC8 PC10 PC12 PF0 PA4 PA10 PA12 PB6 PC3 PC11 PA6 PA8 PA9 PA11 PB3 PB7 PA2 PA5 PA15 PB2 PB4 PB9 PB5 PB11 PB12 PB0 PB1 PB10 PB14 PB15 PC5 PA7 PB13 PA1 PA3 }
@@ -452,6 +573,52 @@ part Stm32g474rb {
     need access PG10
 
     rating { theta-ja 47.9C/W; junction -40C..130C; ambient -40C..125C; esd-hbm 2kV }
+
+    // DS12288 Rev 6, tables 43, 45 and 20. The first holds the tolerance at 30 C and the drift with
+    // temperature and supply together.
+    stimulus clock-error 0% -2.9%..2.1% bench -2.9%..2.1% "deviation of the internal oscillators"
+    stimulus slow-clock 32kHz 29.5kHz..34kHz bench 29.5kHz..34kHz "low-speed oscillator, which clocks the watchdog"
+    stimulus reference 1.212V 1.182V..1.232V bench 1.182V..1.232V "internal voltage reference"
+    port swd SWD { swdio PA13; swclk PA14 }
+
+    // Table 62 after calibration, in steps of 12 bits: the largest offset and gain error, and as noise
+    // the SNR of 66.9 dB, at worst 65 dB, less the 0.29 steps of rounding.
+    stimulus adc-offset 0 -4..4 bench -4..4 "offset of the converters to digital, in steps"
+    stimulus adc-gain 0 -6.6..6.6 bench -6.6..6.6 "error of the converters to digital at full scale, in steps"
+    stimulus adc-noise 0.59 0..0.76 bench 0.59..0.76 "scatter of the converters to digital, in steps rms"
+    // The outputs of DAC1 and DAC2, which soc/dac.c sets and switches on
+    model {
+        supply dac1 DAC1 VSSA volts 0V ohms 50ohm
+        switch dac1-on DAC1 PA4 ron 1ohm closed 0
+        supply dac2 DAC2 VSSA volts 0V ohms 50ohm
+        switch dac2-on DAC2 PA5 ron 1ohm closed 0
+        supply dac3 DAC3 VSSA volts 0V ohms 50ohm
+        switch dac3-on DAC3 PA6 ron 1ohm closed 0
+        // DS12288 Rev 6, table 92: the pull-up at D+, 900 ohm to 1.5 kohm while the bus rests; USB switches it on.
+        switch usb-pull VDD_16 PA12 ron 1.25kohm roff 10M
+    }
+    // The thresholds of the reset with BOR level 0, as ST delivers the chip (DS12288 table 19)
+    behavior "g474.c" { symbol stm32g474; supply VDD_16 on 1.66V off 1.64V }
+    mcu {
+        isa cortex-m4
+        // The first bank. With 128 KiB the second one lies apart, at 0x08040000 (RM0440 table 7), and
+        // neither the linker script nor the model reaches it.
+        flash 64KiB at 0x08000000
+        // For the last two pages, where hal_store.h keeps settings
+        rewritable 4KiB
+        // RM0440 3.3.5 and 5.3.4: lines of 4 times 64 bits, the one used least recently goes
+        cache 1KiB line 32 ways 32
+        ram 128KiB at 0x20000000
+        // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
+        window 32KiB at 0x10000000 of 0x20018000
+        window 64KiB at 0x0 of 0x08000000
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
+        linker-script "fw/g474xb.ld"
+        include "fw"
+        cflags "-Os" "-DSTM32G474"
+        // Through SWDIO and SWCLK: https://github.com/stlink-org/stlink
+        program "st-flash --reset write {image} 0x08000000" "STLINK-V3MINIE"
+    }
 
     source {
         maker "STMicroelectronics"; mpn "STM32G474RBT3"; lcsc "C1235414"
@@ -548,9 +715,11 @@ part Stm32g031g8 {
         supply VDD; vih 0.7; vil 0.3; absolute -0.3V..5.5V
         drive 130ohm; pull 40k; max 3mA; leakage 70nA; capacitance 5pF
     }
+    // At every reset the chip itself discharges the capacitor here that its maker recommends, through
+    // an output that no table describes: assumed as strong as others, and 3.6 V are 72 mA then.
     cell reset {
         supply VDD; vih 0.7; vil 0.3; absolute -0.3V..5.5V
-        drive 50ohm; pull 40k; max 15mA; leakage 70nA; capacitance 5pF
+        drive 50ohm; pull 40k; max 75mA; leakage 70nA; capacitance 5pF
     }
     cell supply { operating 1.71V..3.6V; absolute -0.3V..4V }
 
@@ -592,6 +761,15 @@ part Stm32g031g8 {
         map USART1 { tx PB6; rx PB7 }
         map USART2 { tx PA2; rx PA15 PA3 }
     }
+    function half data {
+        map LPUART1 { data PA2 }
+        map USART1 { data PB6 }
+        map USART2 { data PA2 }
+    }
+    function spi sck mosi miso cs {
+        map SPI1 { sck PA5 PB3 PA1; mosi PA12 PB5 PA2 PA7; miso PB4 PA6 PA11; cs any }
+        map SPI2 { sck PA0 PB8; mosi PA4 PB7; miso PA3 PB6; cs any }
+    }
     function pwm out {
         map TIM1 channel 1 { out PA8 }
         map TIM1 channel 1 { out PA7; attr complementary 1 }
@@ -613,6 +791,14 @@ part Stm32g031g8 {
         map TIM16 channel 1 { out PB6; attr complementary 1 }
         map TIM17 channel 1 { out PA7 }
         map TIM17 channel 1 { out PB7; attr complementary 1 }
+    }
+    function bridge uh ul vh vl wh wl {
+        map TIM1 { uh PA8; ul PA7; vh PB3; vl PB0; wh PB6; wl PB1 }
+    }
+    function encoder a b {
+        map TIM2 { a PA0 PA5 PA15; b PB3 PA1 }
+        map TIM3 { a PB4 PC6 PA6; b PB5 PA7 }
+        map TIM1 { a PA8; b PB3 }
     }
     function adc in {
         map PA0 ADC1 channel 0

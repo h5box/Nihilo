@@ -42,7 +42,7 @@ fn accessories(d: &Design) -> BTreeMap<String, u32> {
         let named = |(i, a): (usize, &Accessory)| (format!("{}-{}", p.refdes, i + 1), a.count);
         d.def(id).accessories.iter().enumerate().map(named).collect::<Vec<_>>()
     };
-    d.real_parts().flat_map(of).collect()
+    d.delivered_parts().flat_map(of).collect()
 }
 
 /// The part that `U3-1` goes with.
@@ -51,7 +51,7 @@ pub fn owner(refdes: &str) -> &str {
 }
 
 /// Fills in how many pieces have to be bought for `boards` boards and what they cost.
-fn priced(line: BomLine, boards: u32) -> BomLine {
+pub fn priced(line: BomLine, boards: u32) -> BomLine {
     let buy = line.source.buy(line.count.saturating_mul(boards));
     let unit_usd = line.source.unit_price(buy);
     BomLine { buy, unit_usd, usd: unit_usd.map(|u| u * f64::from(buy)), ..line }
@@ -96,6 +96,7 @@ pub fn shopping_list(o: &Order, screw_mm: Option<f64>) -> String {
         "Maker",
         "Maker part #",
         "LCSC part #",
+        "Supplier",
         "Datasheet",
     ]);
     let mut all = parts(o);
@@ -117,6 +118,7 @@ pub fn shopping_list(o: &Order, screw_mm: Option<f64>) -> String {
             &s.maker,
             &s.mpn,
             s.lcsc.as_deref().unwrap_or_default(),
+            s.supplier.as_deref().unwrap_or_default(),
             s.datasheet.as_deref().unwrap_or_default(),
         ]);
     }

@@ -707,6 +707,19 @@ double nh_circuit_param_now(const nh_circuit *c, nh_time t, int param) {
     return at(shown_of(c) + param, t);
 }
 
+/* There are no motors in this circuit. */
+void nh_circuit_turn(nh_circuit *c, nh_time t, int param, double angle, double speed, double acceleration) {
+    (void)c, (void)t, (void)param, (void)angle, (void)speed, (void)acceleration;
+}
+double nh_circuit_torque(const nh_circuit *c, nh_time t, int param) {
+    (void)c, (void)t, (void)param;
+    return 0;
+}
+double nh_circuit_impulse(nh_circuit *c, nh_time t, int param) {
+    (void)c, (void)t, (void)param;
+    return 0;
+}
+
 /* Nobody asks this circuit for a current. */
 double nh_circuit_amps(const nh_circuit *c, nh_time t, int param) {
     (void)c, (void)t, (void)param;
