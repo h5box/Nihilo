@@ -237,7 +237,7 @@ pub fn case(d: &Design, l: &Layout) -> Enclosure {
         }
     }
     let screws = Screws { count: b.holes.len() as u32, thread_mm: thread, length_mm: 10.0 };
-    Enclosure { base, lid, plungers, screws }
+    Enclosure { base, lid, plungers, screws, notes: Default::default() }
 }
 
 // ---------------------------------------------------------------------------

@@ -277,6 +277,23 @@ fn every_opening_of_a_part_counts() {
     assert!(found.iter().all(|f| f["wrong"] == serde_json::json!([])), "{found:#?}");
 }
 
+/// Under a high lid, what the sounder says stays inside.
+#[test]
+fn a_sounder_far_below_its_holes() {
+    let said = |case: &str| {
+        let d = common::device("s: Mlt8530", "size 40mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place s at 20mm 15mm", case);
+        let l = Layout { placements: d.real_parts().map(|p| nihilo_geom::place::fixed(&d, p.0).unwrap()).collect(), ..Layout::default() };
+        (enclosure(&d, &l).unwrap().unwrap().notes, nihilo_geom::plunger::inside(&d, false).unwrap())
+    };
+    assert!(said("above 0.8mm").0.0.is_empty());
+    let (notes, above) = said("above 6mm");
+    // 3.3 mm is where its package puts the opening, 7 mm wide.
+    let deep = above - 3.3;
+    let [note] = &notes.0[..] else { panic!("{notes:?}") };
+    let ring = format!("{:.0} mm² lead into the case", std::f64::consts::PI * 7.0 * deep);
+    assert!(note.code == "M012" && note.message.contains(&format!("{deep:.1} mm away")) && note.message.contains(&ring), "{note:?}");
+}
+
 /// However deep the case is, a screw of a usual length holds its lid, if need be with the
 /// head deeper in the floor. A part beside it can be in the way of that, but the case does
 /// not run into the part.

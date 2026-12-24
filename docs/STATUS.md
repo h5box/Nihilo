@@ -150,6 +150,7 @@ point. Closed chains and a base that moves cannot be said.
 - An enclosure is a box of two halves with openings. It has no clear pane over a display or a
   lamp, no text, no feet, no hooks and no place for a magnet. Its holes stay open to water.
   A module such as a display is held by its soldered pins alone, so a push on it bends them.
+- How loud a sounder is outside its case is not computed. A note says when it lies far below its holes (`M012`).
 - A promise looks at a fixed stretch of its story, not at one that begins with an event, and it
   counts pulses, not bursts or pauses. `sim` and `fab` can differ by milliseconds, so leave
   some room at both ends.

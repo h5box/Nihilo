@@ -27,6 +27,8 @@ pub struct Enclosure {
     /// a part is `button-<refdes>-2`.
     pub plungers: Vec<Solid>,
     pub screws: Screws,
+    /// It can be made so, but somebody may want it otherwise.
+    pub notes: Diags,
 }
 
 /// What to buy to close it: screws with a flat round head (ISO 7380), whose length
@@ -85,9 +87,12 @@ pub fn enclosure(d: &Design, l: &Layout) -> Result<Option<Enclosure>, Diags> {
     if !case.found.has_errors() {
         case.inspect(&plungers);
     }
+    let notes = case.muffled(&holes);
     let plungers = plungers.into_iter().map(|p| p.solid).collect();
     match screws {
-        Some(screws) if !case.found.has_errors() => Ok(Some(Enclosure { base: case.base.solid, lid: case.lid.solid, plungers, screws })),
+        Some(screws) if !case.found.has_errors() => {
+            Ok(Some(Enclosure { base: case.base.solid, lid: case.lid.solid, plungers, screws, notes }))
+        }
         _ => Err(case.found),
     }
 }

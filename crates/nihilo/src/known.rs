@@ -77,6 +77,7 @@ impl Known {
             self.found.extend(nihilo_fab::drc(d, l));
             self.found.extend(nihilo_fab::remarks(d, l));
             self.enclosure = take(enclosure(d, l), &mut self.found).flatten();
+            self.found.extend(self.enclosure.as_ref().map(|e| e.notes.clone()).unwrap_or_default());
             let cost = nihilo_fab::cost(d, l, plastic_cm3(self.enclosure.as_ref()), d.limits.quantity);
             self.found.extend(too_dear(d, &cost).map(Diags::from).unwrap_or_default());
             self.cost = Some(cost);

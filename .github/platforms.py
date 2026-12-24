@@ -44,7 +44,9 @@ def run(out):
                 said = timeless(json.loads(done.stdout))
             except ValueError:
                 said = {"ok": None, "said": done.stdout.decode(errors="replace")}
-            (at / f"{command}.json").write_bytes(json.dumps(said, indent=1).encode())
+            # Where it lies here is no difference either.
+            text = json.dumps(said, indent=1).replace(json.dumps(str(at))[1:-1], "HERE")
+            (at / f"{command}.json").write_bytes(text.encode())
             print(f"{example.name}: {command} ends with {done.returncode}", flush=True)
             # 1 is what it says of an example with a mistake in it. CI of the main line asks for examples without one;
             # here it has to be the same mistake everywhere.

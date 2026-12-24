@@ -1296,6 +1296,13 @@ means the bore of the solid that stands for it.
 At the end of an `assembly` a part can leave the way it came: no screw goes through it and nothing stands before it. Add `screws`, or say that it is
 `glued` or `pressed`. The part that was there first is not asked, and nobody looks at the other directions.
 
+### M012 - A sounder is far from its holes
+
+Between a sounder and the lid is so much air that the way sideways into the case is wider than the opening of the sounder itself: a
+ring as wide as the opening has more surface than the opening once it is higher than a quarter of the width. What goes there does not
+come out of the holes. How many decibels that costs depends on the whole cavity, and nobody computes it. A ring of foam or a tube from
+the sounder to the lid keeps the sound together; it is not seen here, so the note stays.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in

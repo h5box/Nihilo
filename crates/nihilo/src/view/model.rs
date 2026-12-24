@@ -306,7 +306,7 @@ mod tests {
         base.cut(-4.6, -4.3, &[rounded_rect((c.0 - 2.5, c.1 - 1.4), (c.0 + 2.5, c.1 + 1.4), 0.1)]);
         base.cut(-4.3, -3.0, &[circle(c, 1.4)]);
         let screws_of = Screws { count: 1, thread_mm: 2.5, length_mm: 8.0 };
-        let e = Enclosure { base, lid: Solid::new("lid", ""), plungers: Vec::new(), screws: screws_of };
+        let e = Enclosure { base, lid: Solid::new("lid", ""), plungers: Vec::new(), screws: screws_of, notes: Diags::default() };
         let hole = BoardHole { x_mm: c.0, y_mm: c.1, thread_mm: 2.5, drill_mm: 2.7, keepout_mm: 6.0 };
         let all = screws(&[hole], &e);
         let (low, high) = all[0].bounds().unwrap();
