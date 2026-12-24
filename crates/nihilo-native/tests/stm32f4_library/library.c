@@ -4,9 +4,10 @@
 #include "stm32f4xx_hal.h"
 #include <stdbool.h>
 
+#include "../stm32_library/said.h"
+
 enum { MEMORY = 0x51 << 1, NOBODY = 0x2c << 1, OWN = 0x33 << 1, SETTINGS = 0x080e0000 };
 
-static UART_HandleTypeDef uart;
 static SPI_HandleTypeDef spi;
 static I2C_HandleTypeDef i2c, target;
 static CAN_HandleTypeDef left, right;
@@ -94,29 +95,6 @@ static void clear(uint8_t got[8]) {
     for (int i = 0; i < 8; i++)
         got[i] = 0;
 }
-
-static void out(const char *t) {
-    while (*t)
-        HAL_UART_Transmit(&uart, (const uint8_t *)t++, 1, 10);
-}
-static void num(const char *name, uint32_t v) {
-    char b[16];
-    int i = 15;
-    b[15] = 0;
-    do
-        b[--i] = (char)('0' + v % 10);
-    while (v /= 10);
-    out(name);
-    out("=");
-    out(b + i);
-    out("\n");
-}
-#define TRY(x)                                                                                                         \
-    do {                                                                                                               \
-        HAL_StatusTypeDef e = (x);                                                                                     \
-        if (e != HAL_OK)                                                                                               \
-            num(#x, e);                                                                                                \
-    } while (0)
 
 static void pin(GPIO_TypeDef *g, uint32_t n, uint32_t mode, uint32_t af) {
     GPIO_InitTypeDef i = {n, mode, GPIO_NOPULL, GPIO_SPEED_FREQ_HIGH, af};
