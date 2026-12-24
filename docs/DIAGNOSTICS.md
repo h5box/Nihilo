@@ -855,7 +855,11 @@ The current per width of copper is so large that by IPC-2221 a track gets more t
 warmer than the board around it (a warning: 10 K, or 30 K if the worst second of a scenario
 lasted). It is an error, too, if the worst second alone warms it by 30 K, as when a blocked motor
 draws its current through a thin track. Make the narrowest part of the net's
-tracks wider, use more than one via, or order thicker copper (`copper 70um`).
+tracks wider or order thicker copper (`copper 70um`).
+
+It may also be one via, named with its place: the wall of its hole is copper 18 um thick, and that
+of a hole of 0.3 mm is worth a track of half a millimetre. Put several beside each other where the
+current meets them at once; behind each other the first one takes most of it.
 
 This holds for signals, too: what a transistor switches is laid as thin as any signal. With its
 voltage in the source, for example `net SW 5V`, it is laid as wide as `power-track` in `rules`

@@ -388,6 +388,8 @@ mod tests {
                     second_per_mm: 0.0,
                     second_amps: 0.0,
                     second_at: None,
+                    via: None,
+                    second_via: None,
                     paths: Paths::Fed,
                 }],
                 shunts: Vec::new(),

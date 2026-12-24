@@ -153,6 +153,9 @@ that out: see on the first boards by how much.
   if its worst second lasted. Write a scenario in which it sounds from start to end; then it
   is an error. Lost volts (`P002`) count in every second. Seconds are counted from the start
   of the scenario, so a load that is on for less than two may be seen in part only.
+- With four and six layers copper loses volts in all of them, but heat (`P001`) and emissions still
+  know the two outer ones only: heat comes out too high, since planes inside would spread it. The
+  build of the board is that of the reference factory's standard one, whatever the order says.
 - Shunts are judged (`P008`) by the average of their current. One in the phase of a motor has none
   and is passed over.
 - What a switching power stage loses at its edges is known as a formula for whoever calls

@@ -178,15 +178,18 @@ with a part of its power.
 
 ### What is solved
 
-For each supply net and for ground: the potential `V` in its copper on both sides, where
+For each supply net and for ground: the potential `V` in its copper in every layer, where
 `div(t grad V) = 0` apart from the contacts, with
 
 - the resistivity of annealed copper, `1.724e-8 (1 + 3.93e-3 (T - 20 C))` ohm metres [10], at
   the highest temperature of the room that the design states;
 - pads of pins that carry a current and rims of plated holes as contacts of one potential each:
   the pad with its solder on it, the hole with the outside of its plating;
-- holes as resistances `rho thickness / (pi (drill + 18 um) 18 um)` between the rims on either
-  side;
+- holes as resistances `rho length / (pi (drill + 18 um) 18 um)` from each layer to the next; where
+  the net has no copper around the hole, the current passes through;
+- foil `copper` thick outside. Inside, and for the distances between the layers, the usual build
+  of the reference factory: 15.2 um, 0.2104 mm of laminate below either outer layer, and with six
+  layers 0.4 mm between the second and the third from either side [27];
 - pins that take a current out of the net at their pads. The pins that feed it are held at one
   voltage.
 
@@ -231,7 +234,11 @@ least 1 mm away from the pads and 0.5 mm from the holes at which currents enter:
 the current has not spread yet, and the pad itself takes care of its heat. A net without such a
 place reports the largest one beside its contacts.
 
-Cells of 0.2 mm, cut as above, no more than 200 000 per side.
+`via` is the hole without a lead that gets warmest, with the amperes in the one stretch of it that
+carries most, and `second_via` the same for a busy second where that is more. Every hole is solved
+for by itself: of a row across a corner the first one carries more than its share.
+
+Cells of 0.2 mm, cut as above, no more than 200 000 per layer.
 
 ### Errors
 
@@ -547,7 +554,12 @@ An error means that a limit is broken, a warning that it is close.
 - P002 for ground counts in shares of the lowest supply.
 - P003: `rise = (I / (0.048 a^0.725))^(1/0.44)`, `a` being the cross-section in square mils of a
   track so wide that all of the net's current makes the reported density in it. A branch that
-  carries less is narrower and gets less warm, so this errs to the safe side.
+  carries less is narrower and gets less warm, so this errs to the safe side. The densest copper
+  is that which gets warmest: thinner foil counts with its thickness. IPC-2221 allows a track
+  inside a board half the current; the newer IPC-2152 [21] has one chart for both, and so do we.
+- P003 for a via takes the same formula with the cross-section of its wall. IPC-2221 was measured
+  on tracks; a via is short and gives its heat to the copper at both of its ends, so that it stays
+  cooler than this.
 - P005: the estimate is an upper one, see its errors. Between the limit and 20 dB above it a
   device may well pass. Above, none of the errors that the method was found to make excuses it;
   slower edges than assumed still may.
@@ -572,6 +584,9 @@ An error means that a limit is broken, a warning that it is close.
 | half a ring | 0.1 % |
 | two round lands in a wide sheet, by mirror images | 0.6 % from 0.6 mm on |
 | a strip that changes sides through 1, 2 and 4 vias of 0.3 and 0.6 mm, by mirror images | 0.3 % |
+| what 30 mm more of a strip lose in each layer of four | 0.01 % |
+| the barrels of a via, 1.18 mm longer to a layer further down | 0.1 % |
+| current of one via of a row of 1, 3 and 6 | 0.1 % |
 | loop of a metre by 1.27 mm, Paul's 100 uV/m [13] | 0.5 % |
 | cable of a metre, Paul's 100 uV/m [13], against the wire that tests ours | 3 % |
 | field for each ampere of a wire of a metre on a floor, by the sum of its dipoles, 30 to 1000 MHz | 1.8 to 9.7 dB above it |
@@ -701,3 +716,6 @@ limit, no finding.
 25. T. Gustafsson, G. D. McBain, "scikit-fem: A Python package for finite element assembly",
     JOSS 5(52), 2020.
 26. ngspice 42, https://ngspice.sourceforge.io.
+27. JLCPCB, "Controlled impedance PCB layer stackup", JLC04161H-7628 and JLC06161H-7628, for
+    boards 1.6 mm thick, looked up 2026-12-24. Another thickness goes to the laminate in the
+    middle, which is our guess.

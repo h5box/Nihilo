@@ -16,6 +16,7 @@ mod returns;
 mod sheet;
 mod shunt;
 mod signal;
+mod stack;
 
 #[cfg(test)]
 extern crate self as nihilo_physics;

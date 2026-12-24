@@ -290,8 +290,22 @@ pub struct RailDrop {
     pub second_amps: f64,
     #[serde(default)]
     pub second_at: Option<(CopperName, f64, f64)>,
+    /// The via that carries most for its size, and the same in the worst second where that is more.
+    #[serde(default)]
+    pub via: Option<ViaLoad>,
+    #[serde(default)]
+    pub second_via: Option<ViaLoad>,
     #[serde(default)]
     pub paths: Paths,
+}
+
+/// What a via carries.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ViaLoad {
+    /// Its middle on the board, millimetres.
+    pub at: (f64, f64),
+    pub drill_mm: f64,
+    pub amps: f64,
 }
 
 /// What an amplifier gets to see of a resistor through which a current is measured.
