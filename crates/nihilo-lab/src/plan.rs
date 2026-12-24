@@ -51,12 +51,12 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
     shop.test(quick, &ranges, &vec![true; shop.cases.len()], w)?;
     let known = shop.verdicts(quick, &ranges).1;
     let boards: Vec<Vec<usize>> = shop.cases.iter().map(|c| c.faults.clone()).collect();
-    let choice = choose::in_rounds(&all, known, budget, &boards, |boards| {
+    let mut choice = choose::in_rounds(&all, known, budget, &boards, |boards| {
         shop.test(all.len(), &ranges, boards, w)?;
         Ok::<_, Diags>(shop.verdicts(all.len(), &ranges).1)
     })?;
 
-    good::extremes(&good, &factors, &all, &choice.steps, &mut ranges, w)?;
+    good::extremes(&good, &factors, &all, &mut choice.steps, &mut ranges, &mut notes, w)?;
     let (steps, _) = shop.verdicts(all.len(), &ranges);
     for (step, only) in &choice.dropped {
         let text = format!("no time for `{}`, which would find {only} more", all[*step].step.name);

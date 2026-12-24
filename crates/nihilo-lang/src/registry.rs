@@ -94,6 +94,13 @@ impl Registry {
     pub fn get(&self, path: &str) -> Option<&Package> {
         self.packages.get(path)
     }
+    /// A file as a package names it: its own, or `switch/ts1187a/button.c` of another one.
+    /// With the package that has it, and its name there.
+    pub fn file<'a, 'n>(&'a self, package: &str, name: &'n str) -> Option<(&'a Package, &'n str)> {
+        let has = |path: &str, name: &'n str| self.get(path).filter(|p| p.files.contains_key(name)).map(|p| (p, name));
+        // The nearest package above a file, as everywhere.
+        has(package, name).or_else(|| name.rmatch_indices('/').find_map(|(i, _)| has(&name[..i], &name[i + 1..])))
+    }
     pub fn paths(&self) -> impl Iterator<Item = &str> {
         self.packages.keys().map(String::as_str)
     }

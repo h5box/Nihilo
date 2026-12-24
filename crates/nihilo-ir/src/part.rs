@@ -14,6 +14,7 @@ pub enum PartClass {
     Resistor,
     Capacitor,
     Inductor,
+    Fuse,
     Diode,
     Led,
     Transistor,
@@ -39,6 +40,7 @@ impl PartClass {
             PartClass::Resistor => "R",
             PartClass::Capacitor => "C",
             PartClass::Inductor => "L",
+            PartClass::Fuse => "F",
             PartClass::Diode | PartClass::Led => "D",
             PartClass::Transistor => "Q",
             PartClass::Regulator | PartClass::Mcu | PartClass::Sensor | PartClass::Display | PartClass::Logic | PartClass::Other => "U",
@@ -71,6 +73,8 @@ pub struct PartDef {
     pub ratings: Ratings,
     pub needs: Vec<Need>,
     pub stimuli: Vec<StimulusDef>,
+    /// What the source may set, in order. `Part::params` also has columns of the catalog.
+    pub params: Vec<String>,
     pub behavior: Option<Behavior>,
     /// For a two-terminal part used inside a `--` chain: indices of the pin on
     /// the left and on the right.
@@ -524,8 +528,20 @@ pub struct Opening {
     /// Centre relative to the footprint origin. z is above the board surface; for
     /// a button it is the top of the actuator at rest.
     pub at_mm: (f64, f64, f64),
-    /// Width and height of the opening. For a round one both are the diameter.
+    /// Width and height of the opening. Of a round one the smaller of both is the
+    /// diameter.
     pub size_mm: (f64, f64),
+}
+
+impl Opening {
+    /// Width and height that are cut out: both are the diameter of a round one.
+    pub fn clear_mm(&self) -> (f64, f64) {
+        let (w, h) = self.size_mm;
+        match self.kind {
+            OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound => (w.min(h), w.min(h)),
+            OpeningKind::Plug | OpeningKind::Window | OpeningKind::Vent => (w, h),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

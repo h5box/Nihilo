@@ -46,12 +46,12 @@ pub struct Preprocessed {
     pub assembles: bool,
 }
 
-/// What clang made, and what it said then.
+/// What is known about something clang made. After a crash of the machine it may be there
+/// and hold nothing, so it counts only together with this.
 #[derive(Serialize, Deserialize)]
-struct Log {
-    /// Hash of the file, because a disk that was full or a crash may have left
-    /// something else.
-    made: String,
+struct Record {
+    /// Hash of the file.
+    bytes: String,
     said: Diags,
 }
 
@@ -69,7 +69,7 @@ pub enum Key {
 const MAJOR: u32 = 18;
 
 const DAY: Duration = Duration::from_secs(24 * 3600);
-/// What nobody has used for so long is thrown away.
+/// What nobody has used for so long is thrown away. What was never finished stays for a day.
 const KEPT: Duration = Duration::from_secs(30 * 24 * 3600);
 
 /// `Ubuntu clang version 18.1.3 (1ubuntu1)` -> 18
@@ -97,11 +97,12 @@ impl Cc {
     fn known_version(&self) -> Result<String, Diag> {
         let Some(identity) = identity(&self.clang) else { return self.ask_version() };
         let note = self.cache.join(format!("{}.version", hash([identity.as_bytes()])));
-        if let Some(version) = self.noted(&note) {
+        if let Some(version) = fs::read_to_string(&note).ok().filter(|v| major(v).is_some_and(|v| v >= MAJOR)) {
+            used(&note);
             return Ok(version);
         }
         let version = self.ask_version()?;
-        self.note(&note, &version)?;
+        self.write(&note, version.as_bytes())?;
         Ok(version)
     }
 
@@ -118,20 +119,30 @@ impl Cc {
         }
     }
 
-    /// A directory that holds exactly these files, named after their content.
+    /// A directory that holds exactly these files, named after their content. One that
+    /// has been damaged since is repaired.
     pub fn directory<P: AsRef<Path>, B: AsRef<[u8]>>(&self, files: impl IntoIterator<Item = (P, B)>) -> Result<PathBuf, Diag> {
         let files: Vec<(P, B)> = files.into_iter().collect();
         let key = hash(files.iter().flat_map(|(p, b)| [p.as_ref().as_os_str().as_encoded_bytes(), b.as_ref()]));
         let dir = self.cache.join(&key[..16]);
-        if !holds(&dir, &files) {
+        if dir.is_dir() && !strays(&dir, Path::new(""), &files) {
+            for (path, bytes) in &files {
+                let path = dir.join(path);
+                if fs::read(&path).is_ok_and(|there| there == bytes.as_ref()) {
+                    continue;
+                }
+                path.parent().map_or(Ok(()), fs::create_dir_all).map_err(|e| failed(&path, e))?;
+                self.write(&path, bytes.as_ref())?;
+            }
+        } else {
             let new = self.scratch(&key);
             for (path, bytes) in &files {
                 let path = new.join(path);
                 let made = path.parent().map_or(Ok(()), fs::create_dir_all).and_then(|()| fs::write(&path, bytes.as_ref()));
-                made.map_err(|e| failed(&path, e))?;
+                made.map_err(|e| given_up(&new, &path, e))?;
             }
             if dir.is_dir() {
-                // Somebody has changed it.
+                // Somebody has put something else there.
                 let old = self.scratch(&key);
                 let _ = fs::rename(&dir, &old).and_then(|()| fs::remove_dir_all(&old));
             }
@@ -259,27 +270,27 @@ impl Cc {
         self.make(&goal, Path::new("linker"), with(flags, &objects))
     }
 
-    /// Throws away what nobody has used for a month, and looks for it once a day.
+    /// Throws away what nobody has used for a month and what somebody was killed over, and
+    /// looks for it once a day.
     pub fn tidy(&self) {
         let mark = self.cache.join("tidied");
         if age(&mark).is_some_and(|a| a < DAY) || fs::write(&mark, "").is_err() {
             return;
         }
         let paths = fs::read_dir(&self.cache).into_iter().flatten().flatten().map(|e| e.path());
-        for old in paths.filter(|p| made_here(p) && age(p).is_some_and(|a| a > KEPT)) {
+        let kept = |p: &Path| if is_scratch(p) { DAY } else { KEPT };
+        for old in paths.filter(|p| made_here(p) && age(p).is_some_and(|a| a > kept(p))) {
             let _ = if old.is_dir() { fs::remove_dir_all(&old) } else { fs::remove_file(&old) };
         }
     }
 
     /// Runs clang with an output file, unless that is there already.
     fn make(&self, goal: &Path, about: &Path, args: Vec<&OsStr>) -> Result<Built, Diags> {
-        let log = log_of(goal);
-        let sum = |file: &Path| fs::read(file).map(|bytes| hash([&bytes[..]]));
-        if let Some(known) = self.noted::<Log>(&log)
-            && sum(goal).is_ok_and(|s| s == known.made)
-        {
+        let log = goal.with_extension("log");
+        if let Some(warnings) = whole(goal, &log) {
             used(goal);
-            return Ok(Built { path: goal.to_path_buf(), warnings: known.said });
+            used(&log);
+            return Ok(Built { path: goal.to_path_buf(), warnings });
         }
         let new = self.scratch(&goal.file_name().unwrap_or_default().to_string_lossy());
         let out = self.run(&with(&args, &["-o".as_ref(), new.file_name().unwrap_or_default()]))?;
@@ -288,11 +299,15 @@ impl Cc {
             return Err(self.failure(&out, about));
         }
         let said = self.complaints(&out.stderr, about);
-        let made = sum(&new).map_err(|e| failed(&new, e))?;
+        let bytes = fs::read(&new).map_err(|e| given_up(&new, goal, e))?;
+        let record = Record { bytes: hash([&bytes[..]]), said };
         // The log first: whoever sees the object can rely on it.
-        self.note(&log, &Log { made, said: said.clone() })?;
+        if let Err(e) = self.note(&log, &record) {
+            let _ = fs::remove_file(&new);
+            return Err(e.into());
+        }
         self.keep(&new, goal)?;
-        Ok(Built { path: goal.to_path_buf(), warnings: said })
+        Ok(Built { path: goal.to_path_buf(), warnings: record.said })
     }
 
     /// Why there is no result. That is an error even if clang had no time to say one.
@@ -374,7 +389,7 @@ impl Cc {
 
     fn write(&self, goal: &Path, bytes: &[u8]) -> Result<(), Diag> {
         let new = self.scratch(&goal.file_name().unwrap_or_default().to_string_lossy());
-        fs::write(&new, bytes).map_err(|e| failed(goal, e))?;
+        fs::write(&new, bytes).map_err(|e| given_up(&new, goal, e))?;
         self.keep(&new, goal)
     }
 
@@ -382,7 +397,7 @@ impl Cc {
         match fs::rename(new, goal) {
             // Somebody else was faster, with the same content.
             Err(_) if goal.is_dir() => fs::remove_dir_all(new).map_err(|e| failed(new, e)),
-            r => r.map_err(|e| failed(goal, e)),
+            r => r.map_err(|e| given_up(new, goal, e)),
         }
     }
 }
@@ -425,32 +440,42 @@ fn made_here(path: &Path) -> bool {
     let Some(name) = path.file_name().and_then(OsStr::to_str) else { return false };
     let stem = name.split('.').next().unwrap_or_default();
     let hashed = [16, 64].contains(&stem.len()) && stem.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
-    hashed || name.starts_with("new-")
+    hashed || is_scratch(path)
+}
+
+fn is_scratch(path: &Path) -> bool {
+    path.file_name().is_some_and(|n| n.as_encoded_bytes().starts_with(b"new-"))
+}
+
+/// What clang said when it made this file, if both are as they were then.
+fn whole(goal: &Path, log: &Path) -> Option<Diags> {
+    let record: Record = serde_json::from_slice(unsealed(&fs::read(log).ok()?)?).ok()?;
+    (hash([&fs::read(goal).ok()?[..]]) == record.bytes).then_some(record.said)
+}
+
+/// `goal` could not be written. The half of it in `new` would only take room, of which there
+/// may be none.
+fn given_up(new: &Path, goal: &Path, e: io::Error) -> Diag {
+    let _ = if new.is_dir() { fs::remove_dir_all(new) } else { fs::remove_file(new) };
+    failed(goal, e)
 }
 
 fn failed(path: &Path, e: io::Error) -> Diag {
     Diag::error("T001", format!("{}: {e}", path.display()))
 }
 
-/// Whether a directory holds exactly these files.
-fn holds<P: AsRef<Path>, B: AsRef<[u8]>>(dir: &Path, files: &[(P, B)]) -> bool {
-    let names: BTreeSet<&Path> = files.iter().map(|(path, _)| path.as_ref()).collect();
-    count(dir) == Some(names.len()) && files.iter().all(|(path, b)| fs::read(dir.join(path)).is_ok_and(|found| found == b.as_ref()))
-}
-
-fn count(dir: &Path) -> Option<usize> {
-    let mut sum = 0;
-    for e in fs::read_dir(dir).ok()? {
-        let e = e.ok()?;
-        sum += if e.file_type().ok()?.is_dir() { count(&e.path())? } else { 1 };
-    }
-    Some(sum)
-}
-
-fn log_of(goal: &Path) -> PathBuf {
-    let mut name = goal.as_os_str().to_owned();
-    name.push(".log");
-    name.into()
+/// Whether something lies below `at` in `dir` that is none of these files. A header nobody
+/// asked for would come before the one of the system.
+fn strays<P: AsRef<Path>, B>(dir: &Path, at: &Path, files: &[(P, B)]) -> bool {
+    let Ok(all) = fs::read_dir(dir.join(at)) else { return true };
+    all.flatten().any(|e| {
+        let path = at.join(e.file_name());
+        let mut below = files.iter().map(|(p, _)| p.as_ref()).filter(|p| p.starts_with(&path));
+        match e.path().is_dir() {
+            true => below.all(|p| p == path) || strays(dir, &path, files),
+            false => below.all(|p| p != path),
+        }
+    })
 }
 
 /// The file in a line of `-H`: `.. /usr/lib/clang/18/include/stdint.h`
@@ -522,7 +547,7 @@ mod tests {
         let object = cc.object(&kept.join("kept.c"), &["-O2"], super::Key::Path).unwrap().path;
         let gone = cc.directory([("gone.c", "int gone;\n")]).unwrap();
         fs::write(dir.join("notes.txt"), "mine").unwrap();
-        for path in [&kept, &object, &super::log_of(&object), &gone, &dir.join("notes.txt")] {
+        for path in [&kept, &object, &object.with_extension("log"), &gone, &dir.join("notes.txt")] {
             aged(path, long);
         }
         // Used once more after all this time.
@@ -530,7 +555,7 @@ mod tests {
         cc.object(&kept.join("kept.c"), &["-O2"], super::Key::Path).unwrap();
         assert!(age(&object).unwrap() < DAY);
         cc.tidy();
-        assert_eq!([&kept, &object, &super::log_of(&object), &gone].map(|p| p.exists()), [true, true, true, false]);
+        assert_eq!([&kept, &object, &object.with_extension("log"), &gone].map(|p| p.exists()), [true, true, true, false]);
         assert!(dir.join("notes.txt").exists());
 
         // The next look comes a day later.

@@ -1,5 +1,6 @@
 package "1.0.0"
-brief "USB-C socket"
+// USB 2.0 allows a high level of 3.6 V at the most.
+brief "USB-C socket; its contacts bear 20 V, the data lines of a USB host 3.6 V"
 
 part UsbC {
     class connector

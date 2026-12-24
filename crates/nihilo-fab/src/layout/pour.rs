@@ -76,7 +76,8 @@ impl<'a> Filler<'a> {
         let core = self.free(&foreign, thin);
         let through = self.own().filter(|(_, p)| p.through);
         let spokes: Vec<Spoke> = through.flat_map(|(i, p)| self.spokes(i, p, &foreign, &core, wide)).collect();
-        let core = union(&core, &bars(&spokes, wide - 2.0 * thin + 1e-4));
+        // Spokes may be as narrow as a neck: without a rim a thread is left of them.
+        let core = union(&core, &bars(&spokes, (wide - 2.0 * thin).max(0.0) + 1e-4));
         let anchors = self.anchors(&spokes);
         let mut out = Fill { net: Some(self.net), layer: self.layer, polygons: Vec::new(), pieces: Vec::new() };
         let mut kept = Vec::new();
@@ -201,7 +202,11 @@ impl<'a> Filler<'a> {
         let r = &self.d.board.rules;
         let pieces = copper::pieces(self.d, self.l, self.layer);
         let mut out: Vec<Shape> = pieces.iter().filter(|p| p.net != Some(self.net)).map(|p| p.shape.grown(r.clearance_mm)).collect();
-        out.extend(self.scene.holes.iter().filter(|h| !h.plated).map(|h| h.shape.grown(r.hole_clearance_mm)));
+        let holes = self.scene.holes.iter().filter(|h| !h.plated || h.net != Some(self.net));
+        out.extend(holes.filter_map(|h| Some(h.shape.grown(h.keep?))));
+        let vias =
+            self.l.vias.iter().filter(|v| v.net != self.net && r.hole_clearance_mm > r.clearance_mm + (v.diameter_mm - v.drill_mm) / 2.0);
+        out.extend(vias.map(|v| Shape::disc((v.x_mm, v.y_mm), v.drill_mm).grown(r.hole_clearance_mm)));
         let closed = self.scene.closed.iter().filter(|k| k.pour && k.on[self.layer.index()]);
         out.extend(closed.map(|k| k.area.grown(CLEAR_OF_KEEPOUT)));
         out

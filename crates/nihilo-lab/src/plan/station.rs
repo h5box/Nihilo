@@ -22,6 +22,8 @@ pub const LEAKY: f64 = 1e6;
 
 /// Resistance of leads and contacts of the supply.
 pub const SUPPLY_OHMS: f64 = 0.1;
+/// Driver of a serial adapter that holds its line low, ohms.
+pub const ADAPTER_OHMS: f64 = 50.0;
 /// Seconds in which the supply must reach its voltage. With the current limited,
 /// this is also how long a board with a short is fed.
 pub const RISE: f64 = 0.1;

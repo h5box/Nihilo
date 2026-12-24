@@ -343,4 +343,5 @@ fn campaign() {
         std::fs::write(std::path::Path::new(&keep).join("campaign.txt"), &said).unwrap();
     }
     println!("{differ} of {} differ", all.len());
+    assert_eq!(differ, 0, "{said}");
 }

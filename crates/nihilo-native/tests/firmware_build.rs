@@ -730,6 +730,16 @@ fn values_in_use() {
     let glue = "#define GLUE(a, b) GLUE_(a, b)\n#define GLUE_(a, b) a##_##b\n";
     let files = [("fw/main.c", main), ("fw/glue.h", glue), ("fw/part.h", "#define PART BOARD_RUP\n")];
     assert_eq!(values(&project("firmware-values", &files)), ["rup"]);
+    // A parameter of the device's own part, which may also have no unit.
+    let eye = "part Eye {\nclass sensor\nparam window ratio 100%\nparam lamps number 3\npin 1 A passive\npin 2 B passive\n\
+               footprint \"F\" { dual 2 pitch 1mm span 2mm pad 1mm x 1mm }\n}\n";
+    for (used, expected) in [("WINDOW_PPM / 10000", vec!["eye"]), ("LAMPS", vec!["eye"]), ("LAMPS_ > 0", vec![])] {
+        let main = format!("#define BOARD_EYE_LAMPS_ 1\n#include \"board.h\"\nint main(void) {{ return BOARD_EYE_{used}; }}\n");
+        let mut p = project("firmware-values", &[("fw/main.c", &main)]);
+        hardware(&mut p, &format!("{CHIP}{PARTS}eye: Eye\nV3 -- eye.A\neye.B -- GND\n"));
+        p.overlay.get_mut("hw/main.nhl").unwrap().push_str(eye);
+        assert_eq!(values(&p), expected, "{used}");
+    }
     // The package of a chip that wants to hear no warnings.
     let p = project("firmware-values", &[("fw/main.c", "#include \"board.h\"\nint main(void) { return BOARD_RLED_OHMS; }\n")]);
     let mut d = design(&p);
@@ -929,6 +939,26 @@ fn mistakes_in_packages() {
     two.registry.insert(thermo);
     let expected = "S010 `thermo.h` comes from package `sensor/thermo` and from a package, as `sensor/other/thermo.h`, so firmware cannot tell them apart";
     assert_eq!(complaints(&two), [expected]);
+}
+
+/// A package that takes the driver of another one, alone and beside it.
+#[test]
+fn a_driver_may_lie_in_another_package() {
+    let main = "#include \"board.h\"\n#include \"hal.h\"\n#include \"thermo.h\"\nint main(void) { return thermo_read(BOARD_BUS, 1); }\n";
+    let mut p = project("firmware-lent", &[("fw/main.c", main)]);
+    let thermo = p.registry.get("sensor/thermo").unwrap().clone();
+    let of_thermo = built(&p);
+    let text = thermo.text("package.nhl").unwrap().replace("part Thermo", "use sensor/thermo\npart Other");
+    let text = text.replace("\"thermo.c\"", "\"sensor/thermo/thermo.c\"").replace("\"thermo.h\"", "\"sensor/thermo/thermo.h\"");
+    let files = [("package.nhl".to_string(), text.into_bytes().into())].into();
+    p.registry.insert(nihilo_lang::Package { path: "sensor/other".into(), files });
+    let mut with = |parts: &str| {
+        let head = "use chip/small\nuse sensor/thermo\nuse sensor/other\n";
+        p.overlay.insert("hw/main.nhl".into(), format!("{head}device Tester {{\n{CHIP}{parts}}}\n"));
+        built(&p).image
+    };
+    assert!(with(&PARTS.replace("Thermo", "Other")) == of_thermo.image, "the same program");
+    assert!(with(&format!("{PARTS}o: Other\nV3 -- o.VDD\nGND -- o.VSS\n")) == of_thermo.image, "one driver for both");
 }
 
 #[test]

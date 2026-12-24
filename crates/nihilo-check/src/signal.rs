@@ -15,11 +15,13 @@ pub fn check(f: &Facts, out: &mut Diags) {
         contention(f, net, out);
         if f.d.nets[net].kind == NetKind::Signal {
             levels(f, net, out);
+            stuck_high(f, net, out);
             floating(f, net, out);
             crossed(f, net, out);
             unpulled(f, net, out);
         }
     }
+    addresses(f, out);
     for b in &f.d.buses {
         if let (Interface::I2c, Some(hertz)) = (b.interface, b.hertz) {
             i2c(f, b, hertz, out);
@@ -95,6 +97,47 @@ fn levels(f: &Facts, net: NetId, out: &mut Diags) {
                 .about(name)
                 .about(driver.clone())
                 .help("power both sides from the same supply or use a level shifter"),
+            );
+        }
+    }
+}
+
+/// What pulls a wire low through a resistor shares its voltage with what pulls it up.
+fn stuck_high(f: &Facts, net: NetId, out: &mut Diags) {
+    if f.digital(net).any(|(_, _, role)| matches!(role, Role::Drives | Role::Sinks | Role::Free)) {
+        return;
+    }
+    // A way to ground that something opens and closes: a switch, a transistor or an output.
+    let opens = |n: NetId| {
+        f.digital(n).any(|(_, _, role)| matches!(role, Role::Drives | Role::Sinks))
+            || f.ways(n)
+                .iter()
+                .any(|w| matches!(w.element.kind, ElementKind::Switch | ElementKind::Nmos) && f.d.nets[w.to].kind == NetKind::Ground)
+    };
+    let (mut amps, mut siemens, mut by) = (0.0, 0.0, None);
+    for (part, ohms, to) in f.resistors(net) {
+        siemens += 1.0 / ohms;
+        match f.d.nets[to].kind {
+            NetKind::Power => amps += f.d.nets[to].volts.unwrap_or(0.0) / ohms,
+            NetKind::Signal if opens(to) => by = Some(part),
+            NetKind::Ground => {}
+            // Whatever is behind that one is not known here.
+            NetKind::Signal => return,
+        }
+    }
+    let (Some(by), false) = (by, opens(net)) else { return };
+    let low = amps / siemens;
+    for (r, pin, role) in f.digital(net) {
+        let (Role::Reads, false, Some(supply)) = (role, f.d.def(r.part).is_virtual(), f.cell_volts(r)) else { continue };
+        let vil = pin.vil.map_or(0.3 * supply, |t| t.at(supply));
+        if low > vil {
+            let (name, show) = (f.d.pin_path(r), |v| format_si(v, Unit::Volt));
+            let text = format!("{name} may not see a low level: {} pulls it down to {}, it needs {}", f.path(by), show(low), show(vil));
+            out.push(
+                f.about(Diag::error("C009", text), r.part)
+                    .about(name)
+                    .about(f.path(by))
+                    .help("make the pull-up larger, or the resistor in series smaller"),
             );
         }
     }
@@ -200,21 +243,26 @@ fn pull_ups(f: &Facts, net: NetId) -> (f64, f64) {
     (siemens, volts)
 }
 
-fn i2c(f: &Facts, b: &Bus, hertz: f64, out: &mut Diags) {
-    let mut taken: BTreeMap<u8, PartId> = BTreeMap::new();
-    for (part, port) in &b.members {
-        let Some(a) = f.d.def(*part).ports[*port].address else { continue };
-        if let Some(other) = taken.insert(a, *part) {
-            out.push(
-                f.about(
-                    Diag::error("C012", format!("{} and {} both answer to I2C address 0x{a:02x}", f.path(other), f.path(*part))),
-                    *part,
-                )
-                .about(f.path(other))
-                .help("choose a variant with another address or use a second bus"),
-            );
+/// Whatever shares both wires shares the bus, whether its port or its pins were wired.
+fn addresses(f: &Facts, out: &mut Diags) {
+    let mut taken: BTreeMap<(NetId, NetId, u8), PartId> = BTreeMap::new();
+    for (id, _) in f.d.real_parts() {
+        for port in f.d.def(id).ports.iter().filter(|p| p.interface == Interface::I2c) {
+            let net = |role: &str| f.d.parts[id].pins[port.roles.iter().find(|(r, _)| r == role)?.1];
+            let (Some(a), Some(data), Some(clock)) = (port.address, net("sda"), net("scl")) else { continue };
+            if let Some(other) = taken.insert((data, clock, a), id) {
+                let text = format!("{} and {} both answer to I2C address 0x{a:02x}", f.path(other), f.path(id));
+                out.push(
+                    f.about(Diag::error("C012", text), id)
+                        .about(f.path(other))
+                        .help("choose a variant with another address or use a second bus"),
+                );
+            }
         }
     }
+}
+
+fn i2c(f: &Facts, b: &Bus, hertz: f64, out: &mut Diags) {
     for (role, net) in &b.nets {
         let name = &f.d.nets[*net].name;
         let (siemens, volts) = pull_ups(f, *net);

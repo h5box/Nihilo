@@ -294,7 +294,15 @@ mod tests {
                     parts: vec![heat("mcu", 0.03, 60.1), heat("usb.ldo", 0.043, 68.9)],
                     imbalance: 0.0,
                 }),
-                rails: vec![RailDrop { net: v3, amps: 0.09, worst_volts: 0.0021, at: pin, amps_per_mm: 0.31 }],
+                rails: vec![RailDrop {
+                    net: v3,
+                    amps: 0.09,
+                    worst_volts: 0.0021,
+                    at: pin,
+                    tightest: Some((pin, 0.0021)),
+                    amps_per_mm: 0.31,
+                    dense_amps: 0.09,
+                }],
                 edges: vec![EdgeReport {
                     net: sda,
                     rise_seconds: 210e-9,

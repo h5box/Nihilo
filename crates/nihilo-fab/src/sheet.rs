@@ -407,7 +407,7 @@ impl<'a> Sheet<'a> {
     }
 
     fn has_no_direction(&self, p: &Placed) -> bool {
-        matches!(self.d.def(p.id).class, PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor)
+        matches!(self.d.def(p.id).class, PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Fuse)
             && self.d.footprint(p.id).pin1_mark.is_none()
     }
 
@@ -549,7 +549,7 @@ impl<'a> Sheet<'a> {
     }
 
     fn by_hand(&self, p: &mut Page) {
-        let screws = screws(self.d, self.o.devices);
+        let screws = screws(self.d, self.o.devices, self.beside.screw_mm);
         let own = self.own_parts();
         if own.is_empty() && screws.is_empty() {
             return;
@@ -570,14 +570,7 @@ impl<'a> Sheet<'a> {
             ]);
         }
         for b in &screws {
-            let length = self.beside.screw_mm.map_or(String::new(), |mm| format!(" x {} mm", number(mm)));
-            rows.push([
-                "enclosure".into(),
-                format!("{}, {}{length}", b.description, b.source.mpn),
-                String::new(),
-                b.buy.to_string(),
-                price(b),
-            ]);
+            rows.push(["enclosure".into(), format!("{}, {}", b.description, b.source.mpn), String::new(), b.buy.to_string(), price(b)]);
         }
         p.table(["for", "what", "number at lcsc.com", "pieces", "USD"], rows);
         p.say(format!("That is for {}. Any shop will do.", many(self.o.devices, "device")));
@@ -621,7 +614,7 @@ impl<'a> Sheet<'a> {
             out += &format!(" It needs {} x {}.", a.count, a.brief);
         }
         if body.offset_mm.2 > 0.0 {
-            out += &format!(" It stands {} mm above the board.", number(body.offset_mm.2));
+            out += &format!(" Its lowest point is {} mm above the board.", number(body.offset_mm.2));
         }
         let count = |kind: PadKind| f.pads.iter().filter(|p| p.kind == kind).count() as u32;
         let (flat, through) = (count(PadKind::Smd), count(PadKind::Tht));
@@ -686,7 +679,7 @@ impl<'a> Sheet<'a> {
         if let Some(a) = &o.assembly {
             self.unverified_assembly(a, &mut open);
         }
-        if !screws(d, o.devices).is_empty() && self.beside.screw_mm.is_none() {
+        if self.beside.screw_mm.is_none() && !screws(d, o.devices, None).is_empty() {
             open.push("The length of the screws: this sheet does not know it.".into());
         }
         open.push("That the finished board works. It was calculated and simulated; the first one in your hands is the first proof.".into());

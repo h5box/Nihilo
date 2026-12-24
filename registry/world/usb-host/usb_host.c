@@ -3,11 +3,9 @@
  * VBUS. Numbers from the USB Type-C specification, release 2.5. */
 #include "nh_model.h"
 
-/* Voltage on CC with 22 kohm to 5 V (table 4-38): a device makes 0.713 to 1.32 V
- * of it, a cable with a chip or an accessory less than 0.3 V, and nobody more
- * than 1.44 V. */
-#define CC_DEVICE 0.5
-#define CC_OPEN 1.6
+/* What the voltage on CC says is in offers.csv. With 22 kohm to 5 V (table 4-38) a
+ * device makes 0.713 to 1.32 V of it, a cable with a chip or an accessory less than
+ * 0.3 V, and nobody more than 1.44 V. */
 
 /* A device has to be there for 100 to 200 ms (tCCDebounce); that it has gone must
  * be noticed within 20 ms (tSRCDisconnect). */
@@ -15,9 +13,8 @@
 #define LOOK_AGAIN (5 * NH_MS)
 #define PATIENCE (500 * NH_MS) /* then the log says why there is no power */
 
-/* What 22 kohm on CC promise, and what the switch in the source lets through. */
-#define OFFERED_AMPS 1.5
-#define LIMIT_AMPS 1.65
+/* What the switch in the source lets through of what is offered. */
+#define LIMIT 1.1
 /* `mains` and `gate` of the package together. */
 #define SOURCE_OHMS 0.2
 
@@ -57,7 +54,7 @@ static void plug(nh_part *p, source *s) {
 
 static void look_for_device(nh_part *p, source *s) {
     double cc = cc_volts(p, s);
-    bool device = cc > CC_DEVICE && cc < CC_OPEN;
+    bool device = cc > nh_param(p, PARAM_CC_LEAST) && cc < nh_param(p, PARAM_CC_MOST);
     if (device == s->device)
         return;
     s->device = device;
@@ -77,21 +74,23 @@ static void switch_on(nh_part *p, source *s) {
 static void explain(nh_part *p, source *s) {
     double cc = cc_volts(p, s);
     s->excused = true;
-    nh_note(p, "%s: %.2f V on CC%d, where 5.1 kohm to ground make 0.7 to 1.3 V; VBUS stays off",
-            cc < CC_OPEN ? "no device, but something else" : "no device", cc, s->flipped ? 2 : 1);
+    nh_note(p, "%s: %.2f V on CC%d, where 5.1 kohm to ground make %.1f to %.1f V; VBUS stays off",
+            cc < nh_param(p, PARAM_CC_MOST) ? "no device, but something else" : "no device", cc, s->flipped ? 2 : 1,
+            nh_param(p, PARAM_DEVICE_LEAST), nh_param(p, PARAM_DEVICE_MOST));
 }
 
 /* One look may fall into the moment when capacitors are being charged. */
 static void watch_current(nh_part *p, source *s) {
     double amps = (nh_stimulus(p, STIM_VOLTS) - nh_volts(p, PIN_VBUS)) / SOURCE_OHMS;
+    double offered = nh_param(p, PARAM_OFFERS);
     bool before = s->overload;
-    s->overload = amps > LIMIT_AMPS;
+    s->overload = amps > offered * LIMIT;
     if (!before || !s->overload)
         return;
     set_gate(p, s, false);
     s->seen = nh_now(p);
     if (!s->blamed)
-        nh_fault(p, "%.2f A taken from a source that offers %.1f A: it switches off", amps, OFFERED_AMPS);
+        nh_fault(p, "%.2f A taken from a source that offers %.1f A: it switches off", amps, offered);
     s->blamed = true;
 }
 

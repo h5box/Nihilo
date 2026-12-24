@@ -3,6 +3,7 @@
 #include "bench.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 extern const nh_model usb_host;
@@ -14,6 +15,12 @@ typedef struct device {
 } device;
 
 static const device GOOD = {5100, 5100, 50, 0};
+
+/* Rows of offers.csv. */
+static const struct offer {
+    double amps, rp, cc_least, cc_most, device_least, device_most;
+} OFFERS[] = {{0.5, 56e3, 0.2, 1.6, 0.3, 0.7}, {1.5, 22e3, 0.5, 1.6, 0.7, 1.3}, {3, 10e3, 0.8, 2.6, 1.3, 2.2}};
+static const struct offer *offer = &OFFERS[1];
 
 static bool closed(const bench *b, int element_param) {
     return bench_tuned(b, element_param) == 1;
@@ -28,13 +35,19 @@ static double divided(double volts, double above, double below) {
 
 /* The circuit of the package around the model. */
 static void solve(bench *b, const device *d, double volts) {
-    bench_volts(b, PIN_CC1, closed(b, ELEM_SIDE1_CLOSED) ? divided(5, 22000, d->cc1) : 0);
-    bench_volts(b, PIN_CC2, closed(b, ELEM_SIDE2_CLOSED) ? divided(5, 22000, d->cc2) : 0);
+    bench_volts(b, PIN_CC1, closed(b, ELEM_SIDE1_CLOSED) ? divided(5, offer->rp, d->cc1) : 0);
+    bench_volts(b, PIN_CC2, closed(b, ELEM_SIDE2_CLOSED) ? divided(5, offer->rp, d->cc2) : 0);
     bench_volts(b, PIN_VBUS, powered(b) ? divided(volts, 0.2, d->load) : d->volts);
 }
 
 static bench *source(bool connected, bool flipped) {
     bench *b = bench_new(&usb_host, 4);
+    bench_param(b, PARAM_OFFERS, offer->amps);
+    bench_param(b, PARAM_RP, offer->rp);
+    bench_param(b, PARAM_CC_LEAST, offer->cc_least);
+    bench_param(b, PARAM_CC_MOST, offer->cc_most);
+    bench_param(b, PARAM_DEVICE_LEAST, offer->device_least);
+    bench_param(b, PARAM_DEVICE_MOST, offer->device_most);
     bench_stimulus(b, STIM_VOLTS, 5);
     bench_stimulus(b, STIM_CONNECTED, connected);
     bench_stimulus(b, STIM_FLIPPED, flipped);
@@ -138,14 +151,17 @@ static void counts_anew_when_the_contact_was_bad(void) {
 
 static void switches_off_when_too_much_is_taken(void) {
     bench *b = source(true, false);
-    device d = {5100, 5100, 5 / 1.5 - 0.2, 0}; /* what the source offers */
+    device d = {5100, 5100, 5 / offer->amps - 0.2, 0}; /* what the source offers */
     nh_time on = run(b, &d, NH_S);
     run(b, &d, 2 * NH_S);
     CHECK(powered(b) && bench_faults(b) == 0);
-    d.load = 2.3; /* 2 A */
+    d.load = 5 / (offer->amps * 4 / 3) - 0.2; /* 2 A of 1.5 A */
     nh_time off = run(b, &d, 3 * NH_S);
     CHECK(!powered(b) && off > 2 * NH_S && off <= 2 * NH_S + 21 * NH_MS);
-    CHECK(strstr(bench_log(b), "FAULT 2.00 A taken from a source that offers 1.5 A") != NULL);
+    char said[80];
+    snprintf(said, sizeof said, "FAULT %.2f A taken from a source that offers %.1f A", offer->amps * 4 / 3,
+             offer->amps);
+    CHECK(strstr(bench_log(b), said) != NULL);
     /* It tries again, and again, but does not repeat itself. */
     nh_time again = run(b, &d, 4 * NH_S);
     CHECK(powered(b) && again - off >= 100 * NH_MS && again - off <= 200 * NH_MS);
@@ -222,12 +238,16 @@ static void notices_a_voltage_that_is_not_its_own(void) {
 }
 
 int main(void) {
-    switches_on_when_a_device_is_there_for_100_to_200_ms();
-    knows_a_device_from_a_cable();
+    for (int i = 0; i < 3; i++) {
+        offer = &OFFERS[i];
+        switches_on_when_a_device_is_there_for_100_to_200_ms();
+        knows_a_device_from_a_cable();
+        switches_off_when_too_much_is_taken();
+    }
+    offer = &OFFERS[1];
     thresholds();
     needs_a_resistor_on_the_side_that_is_used();
     counts_anew_when_the_contact_was_bad();
-    switches_off_when_too_much_is_taken();
     forgives_a_short_rush();
     a_dip_of_the_supply_is_not_its_business();
     follows_the_cable();

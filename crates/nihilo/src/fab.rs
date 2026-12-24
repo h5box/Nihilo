@@ -258,7 +258,8 @@ fn timeless(mut report: Value) -> Value {
 fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -> Result<Package, Diags> {
     let (d, l) = (&s.design, &r.layout);
     let mut p = Package::new(d, source);
-    for (name, bytes) in nihilo_fab::factory_files(d, l).into_iter().chain(nihilo_fab::kicad_project(d, l)) {
+    let beside = nihilo_fab::Beside { screw_mm: r.enclosure.as_ref().map(|e| e.screws.length_mm), jig: !r.jig.is_empty() };
+    for (name, bytes) in nihilo_fab::factory_files_with(d, l, &beside).into_iter().chain(nihilo_fab::kicad_project(d, l)) {
         p.add(&format!("electronics/{name}"), "", bytes);
     }
     for solid in r.enclosure.iter().flat_map(printed) {
@@ -295,7 +296,6 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     if !r.jig.is_empty() {
         p.add("test/jig.md", "how the jig is printed, put together and wired", jig_sheet::sheet(d, &r.plan, &r.jig).into_bytes());
     }
-    let beside = nihilo_fab::Beside { screw_mm: r.enclosure.as_ref().map(|e| e.screws.length_mm), jig: !r.jig.is_empty() };
     p.add("order.md", "how to order", nihilo_fab::order_sheet_with(d, l, d.limits.quantity, &beside).into_bytes());
     Ok(p)
 }

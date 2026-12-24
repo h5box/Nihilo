@@ -41,6 +41,30 @@ fn resistances_against_ngspice() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// The script holds the line on which the board listens low until the board has power. A
+/// resistor from there to a supply is one from the supply to ground.
+#[test]
+fn a_pull_up_ends_at_the_adapter() {
+    let (mut p, _) = device("node");
+    let file = p.manifest.device.hardware.clone();
+    let text = std::fs::read_to_string(p.root.join(&file)).unwrap();
+    let plug = "    plug: Header4\n";
+    assert!(text.contains(plug));
+    let pulled = format!("{plug}    mcu.uart(serial).rx -- rpull: Res(1k) -- V3V3\n");
+    p.overlay.insert(file, text.replace(plug, &pulled));
+    let d = nihilo_lang::compile(&p).design.unwrap();
+    let net = |name| d.net_by_name(name).unwrap();
+    let serial = SerialPort { tx: net("SERIAL_TX"), rx: Some(net("SERIAL_RX")), baud: 115200 };
+    let ohms = |serial| {
+        let stand = Stand::new(&p, &d, serial, None).unwrap();
+        let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
+        read(&mut b, TestAction::MeasureOhms { from: net("V3V3"), to: d.ground, min: 0.0, max: OPEN_OHMS })
+    };
+    let (alone, wired) = (ohms(None), ohms(Some(serial)));
+    let both = 1.0 / (1.0 / alone + 1.0 / 1050.0);
+    assert!((wired / both - 1.0).abs() < 0.05, "{alone} ohm without an adapter, {wired} ohm with it");
+}
+
 /// A dead short, and the worst one for the board: a load that takes half the voltage
 /// at the full current.
 #[test]

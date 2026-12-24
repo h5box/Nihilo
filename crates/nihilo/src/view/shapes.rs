@@ -279,7 +279,7 @@ pub fn shape(d: &Design, part: PartId, stuffs: &mut Palette) -> Shape {
         return s.bare(stuffs);
     }
     match def.class {
-        PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor if two => s.chip(stuffs),
+        PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Fuse if two => s.chip(stuffs),
         PartClass::Led if two => s.light(&d.parts[part], stuffs),
         PartClass::Led if fp.pads.iter().all(|p| p.kind == PadKind::Smd) => s.lamp(stuffs),
         _ if has(OpeningKind::Plug) => s.socket(stuffs),

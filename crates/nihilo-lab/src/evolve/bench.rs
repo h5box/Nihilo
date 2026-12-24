@@ -209,10 +209,8 @@ impl Pace<'_> {
 fn unread(d: &Design, f: Option<&Firmware>) -> BTreeSet<String> {
     let mut unread = BTreeSet::new();
     let read = |id: PartId| f.is_some_and(|f| f.value_parts.contains(&id));
-    for (_, p) in d.real_parts().filter(|(id, _)| !read(*id)) {
-        for unit in ["ohms", "milliohms", "picofarads"] {
-            unread.insert(macro_name(&format!("{}_{unit}", p.path)));
-        }
+    for (id, _) in d.real_parts().filter(|(id, _)| !read(*id)) {
+        unread.extend(d.value_macros(id));
     }
     for bus in &d.buses {
         let on_bus = |net: &Option<NetId>| bus.nets.iter().any(|(_, n)| Some(*n) == *net);

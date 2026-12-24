@@ -127,7 +127,12 @@ impl Finder<'_> {
             narrow(&mut poses, |f| self.sensible(library, part.ty, part.footprint, f));
             let polar = !matches!(
                 t.def.class,
-                PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Switch | PartClass::TestPoint
+                PartClass::Resistor
+                    | PartClass::Capacitor
+                    | PartClass::Inductor
+                    | PartClass::Fuse
+                    | PartClass::Switch
+                    | PartClass::TestPoint
             );
             if narrow(&mut poses, by_list) && polar {
                 assumed[side].push(part.designator.clone());

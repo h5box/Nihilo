@@ -168,12 +168,14 @@ fn only(all: &[Candidate], kept: &[usize]) -> Vec<Candidate> {
 /// that read most and least at one of them, and adds what they read to `ranges`.
 /// People do their part of it on the first few, and on all that say the most and the
 /// least: what the firmware measures it says again when somebody has done something.
+/// Steps that one of them fails go, and those that need them.
 pub fn extremes(
     good: &Stand,
     factors: &[Factor],
     all: &[Candidate],
-    chosen: &[usize],
+    chosen: &mut Vec<usize>,
     ranges: &mut [Vec<Spread>],
+    notes: &mut Vec<Diag>,
     w: &mut Watch,
 ) -> Result<(), Diags> {
     let mut boards: Vec<Vec<bool>> = Vec::new();
@@ -201,12 +203,26 @@ pub fn extremes(
         run(good, factors, if *board < whole { &actions } else { &actions[..quick] }, edge)
     };
     let news = |n: usize, _: &_| n.is_multiple_of(8).then(|| format!("test plan: {n} of {} extreme boards", boards.len()));
+    let mut failed: Vec<(usize, Reading)> = Vec::new();
     for readings in w.each(&jobs, one, news)? {
-        for (step, r) in chosen.iter().zip(readings?) {
-            for (range, v) in ranges[*step].iter_mut().zip(limits::numbers(&r).unwrap_or_default()) {
-                range.include(v);
+        for ((step, action), r) in chosen.iter().zip(&actions).zip(readings?) {
+            match limits::numbers(&r).filter(|n| passes(action, &r) && n.len() == ranges[*step].len()) {
+                Some(numbers) => ranges[*step].iter_mut().zip(numbers).for_each(|(range, v)| range.include(v)),
+                None if failed.iter().any(|(known, _)| known == step) => {}
+                None => failed.push((*step, r)),
             }
         }
     }
+    let mut kept: Vec<usize> = Vec::new();
+    for (step, action) in chosen.iter().zip(&actions) {
+        if let Some((_, r)) = failed.iter().find(|(failed, _)| failed == step) {
+            let name = &all[*step].step.name;
+            let why = format!("good boards differ too much for `{name}`: one with all tolerances to one side reads {}", r.show(action));
+            notes.push(Diag::note("Q005", why));
+        } else if all[*step].after.is_none_or(|before| kept.contains(&before)) {
+            kept.push(*step);
+        }
+    }
+    *chosen = kept;
     Ok(())
 }

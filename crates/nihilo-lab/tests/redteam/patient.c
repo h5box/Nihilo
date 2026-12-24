@@ -138,6 +138,28 @@ static void say_number(int32_t hundredths) {
     hal_uart_puts(BOARD_SERIAL, text + n);
 }
 
+#ifdef HEATS_AFTER_ERRORS
+/* 300 ms after the sensor is back, for 100 ms. */
+static void heat(bool failed) {
+    static bool armed;
+    static uint32_t back;
+    if (failed) {
+        armed = true;
+        back = hal_millis();
+    }
+    uint32_t since = hal_millis() - back;
+    hal_pin_write(BOARD_HEATER, armed && since >= 300 && since < 400);
+    if (since >= 400)
+        armed = false;
+}
+#endif
+
+#ifdef FORGETS_THE_SENSOR
+static bool lost; /* for good, after an error on the bus */
+#else
+#define lost false
+#endif
+
 static void report(void) {
     static uint8_t failures;
 #ifdef GIVES_UP
@@ -158,10 +180,22 @@ static void report(void) {
         dark |= failures >= 3;
 #endif
         hal_uart_puts(BOARD_SERIAL, "ERR\n");
+#ifdef FORGETS_THE_SENSOR
+        lost = true;
+#endif
+#ifdef HEATS_AFTER_ERRORS
+        heat(true);
+#endif
         return;
     }
     failures = 0;
     say_number(t);
+#ifdef HEATS_AFTER_ERRORS
+    heat(false);
+#endif
+#ifdef SAYS_WHETHER_IT_MEASURES
+    hal_uart_puts(BOARD_SERIAL, lost ? "sensor=0\n" : "sensor=1\n");
+#endif
 #ifdef HOLDS_THE_ALARM
     light |= t > 4500;
 #endif
@@ -302,6 +336,9 @@ static void watch_button(uint32_t now) {
 
 int main(void) {
     hal_pin_mode(BOARD_STATUS, HAL_OUT);
+#ifdef HEATS_AFTER_ERRORS
+    hal_pin_mode(BOARD_HEATER, HAL_OUT);
+#endif
     hal_pin_mode(BOARD_BUTTON, HAL_IN_PULLUP);
     hal_uart_init(BOARD_SERIAL, 115200);
     hal_pin_write(BOARD_BUS.sda, true);

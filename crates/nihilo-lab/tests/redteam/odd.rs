@@ -387,6 +387,62 @@ fn a_reset_that_rises_slowly() {
     assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
 }
 
+/// Its scenario is over sooner than most attacks. With the least that the supply may give
+/// it breaks a promise, however short the look at it is.
+#[test]
+fn a_scenario_of_a_few_milliseconds() {
+    const CURRENT: &str = "expect current dled 0.3mA..2mA from 50ms";
+    let at_the_least = |changes| {
+        let r = lamp(changes).attacked(&["supply"]);
+        let owed = |a: &&nihilo_ir::AttackResult| a.tolerated == Verdict::Unharmed && a.name.starts_with("supply power at 4");
+        let a = r.attacks.iter().find(owed).expect("the least that the supply may give");
+        (a.verdict, a.findings.iter().map(|f| f.code.clone()).collect::<Vec<_>>())
+    };
+    let long = at_the_least(&[(CURRENT, "expect volts VIN 4.2V..5V from 50ms")]);
+    assert_eq!(long, (Verdict::Recovered, vec!["R005".to_string()]));
+    let short =
+        &[(CURRENT, "expect volts VIN 4.2V..5V from 5ms"), ("for 200ms", "for 12ms"), ("3.2V..3.4V from 50ms", "3.2V..3.4V from 5ms")];
+    assert_eq!(at_the_least(short), long);
+}
+
+/// It gives up on its sensor and switches something on that asks too much of the pin, long
+/// after the attack is over.
+#[test]
+fn damage_that_comes_later() {
+    let changes = &[("    link: Header4", "    mcu.out(heater) -- rheat: Res(22) -- GND\n\n    link: Header4")];
+    let only = "bus BUS_SDA low for 1s";
+    let damage = |defines| {
+        let r = Case { hardware: HEALTHY, changes, defines }.attacked(&[only]);
+        (r.attacks[0].verdict, tell(&[&r.attacks[0]]))
+    };
+    let (verdict, why) = damage(&[]);
+    assert_eq!(verdict, Verdict::Recovered, "{why}");
+    let (verdict, why) = damage(&["HEATS_AFTER_ERRORS"]);
+    assert!(verdict == Verdict::Damaged && why.contains("mcu"), "{why}");
+}
+
+/// A number that is a yes or a no has no last digit to be off by.
+#[test]
+fn a_flag_is_no_measurement() {
+    let changes = &[("    expect term \"pong\"", "    expect term \"sensor=1\" by 600ms\n    expect term \"pong\"")];
+    let r = Case { hardware: HEALTHY, changes, defines: &["SAYS_WHETHER_IT_MEASURES", "FORGETS_THE_SENSOR"] }
+        .attacked(&["bus BUS_SDA low for 1s"]);
+    assert_eq!(r.attacks[0].verdict, Verdict::Stuck, "{}", tell(&[&r.attacks[0]]));
+}
+
+/// Another seed makes other random attacks, so the command that repeats one names it.
+#[test]
+fn the_command_names_the_seed() {
+    let (p, d) = lamp(&[]).compile();
+    let command = |seed| {
+        let options = nihilo_lab::RedteamOptions { seed, only: vec!["supply power reversed".into()] };
+        let mut w = nihilo_lab::Watch { progress: &mut |_| {}, cancel: &false.into() };
+        nihilo_lab::redteam(&p, &d, &options, &mut w).unwrap().attacks[0].reproduce.clone()
+    };
+    assert_eq!(command(1), "nihilo redteam 'supply power reversed'");
+    assert_eq!(command(7), "nihilo redteam 'supply power reversed' --seed 7");
+}
+
 #[test]
 fn unknown_names_are_refused() {
     let (p, d) = lamp(&[]).compile();

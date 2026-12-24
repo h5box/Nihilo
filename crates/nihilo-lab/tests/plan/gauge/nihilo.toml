@@ -1,0 +1,5 @@
+[device]
+name = "gauge"
+version = "1.0.0"
+hardware = "hw/main.nhl"
+firmware = ["fw/main.c"]

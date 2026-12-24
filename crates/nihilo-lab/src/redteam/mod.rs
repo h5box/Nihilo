@@ -262,23 +262,25 @@ impl<'a> Crew<'a> {
     /// Everything about one attack, and the seconds simulated for it. Fails only when
     /// nobody waits any more.
     fn judge(&self, a: &Attack, recorded: bool) -> Result<(AttackResult, f64), Diag> {
-        let mut out = Judgement::default();
+        let mut out = Judgement { seed: self.facts.seed, ..Judgement::default() };
         if let Some(why) = &a.impossible {
             out.unknown(explain::not_simulated(a, &Diag::error("S020", why)));
             return Ok((out.result(a, Vec::new()), 0.0));
         }
         let main = self.stand_for(a);
         out.close = a.is_spark();
+        let mut late = 0.0f64;
         for stand in std::iter::once(main).chain(self.others.iter().filter(|_| a.speaks)) {
             if let Some(seen) = out.unless(a, stand.function(a, Fidelity::Fast))? {
                 out.seconds += seen.simulated;
                 out.close |= seen.close;
+                late = late.max(seen.late);
                 out.verdict = out.verdict.max(seen.verdict);
                 out.findings.extend(explain::function(&self.facts, a, stand.measure(a), &seen));
             }
         }
         if out.close
-            && let Some((loads, simulated)) = out.unless(a, main.damage(a))?
+            && let Some((loads, simulated)) = out.unless(a, main.damage(a, late))?
         {
             out.seconds += simulated;
             if !loads.is_empty() {
@@ -393,6 +395,8 @@ impl<'a> Crew<'a> {
 /// What is known about an attack so far.
 #[derive(Default)]
 struct Judgement {
+    /// Of the random attacks.
+    seed: u64,
     verdict: Option<Verdict>,
     findings: Vec<Diag>,
     /// Fine tolerances have to decide.
@@ -420,13 +424,15 @@ impl Judgement {
     }
 
     fn result(self, a: &Attack, waves: Vec<Wave>) -> AttackResult {
+        let usual = self.seed == RedteamOptions::default().seed;
+        let seed = if usual { String::new() } else { format!(" --seed {}", self.seed) };
         AttackResult {
             name: a.name.clone(),
             category: a.category.into(),
             verdict: self.verdict.unwrap_or(Verdict::Unknown),
             tolerated: a.tolerated(),
             findings: self.findings,
-            reproduce: format!("nihilo redteam '{}'", a.name),
+            reproduce: format!("nihilo redteam '{}'{seed}", a.name),
             waves,
         }
     }

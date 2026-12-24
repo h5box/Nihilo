@@ -119,6 +119,27 @@ impl Design {
         let inside = e.below_mm + b.thickness_mm + self.stack().above_mm + e.above_mm;
         Some((b.width_mm + around, b.height_mm + around, inside + 2.0 * e.wall_mm))
     }
+    /// Outside of what is delivered (x, y, z): the enclosure, or the bare board with
+    /// everything that stands on it.
+    pub fn size_mm(&self) -> (f64, f64, f64) {
+        self.outer_mm().unwrap_or_else(|| {
+            let b = &self.board;
+            let (mut above, mut below) = (0.0f64, 0.0f64);
+            for (id, _) in self.real_parts() {
+                let body = self.body(id);
+                let (own, other) = if self.is_below(id) { (&mut below, &mut above) } else { (&mut above, &mut below) };
+                *own = own.max(body.top_mm());
+                *other = other.max(body.leads_mm - b.thickness_mm);
+            }
+            (b.width_mm, b.height_mm, b.thickness_mm + above + below)
+        })
+    }
+    /// Whether what is delivered is larger than `limits` allow.
+    pub fn is_too_large(&self) -> bool {
+        const ROUNDING_MM: f64 = 1e-9;
+        let ((x, y, z), limit) = (self.size_mm(), self.limits.size_mm);
+        limit.is_some_and(|l| x > l.0 + ROUNDING_MM || y > l.1 + ROUNDING_MM || z > l.2 + ROUNDING_MM)
+    }
     /// Parts that exist on the board: everything except the simulated harness.
     pub fn real_parts(&self) -> impl Iterator<Item = (PartId, &Part)> {
         self.parts.iter().enumerate().filter(|(id, _)| !self.def(*id).is_virtual())
@@ -364,6 +385,19 @@ impl ElementKind {
             Self::Switch => &[("ron", Some(0.05)), ("roff", Some(1e9)), ("closed", Some(0.0))],
             Self::Supply => &[("volts", None), ("ohms", Some(0.1))],
             Self::Load => &[("amps", None), ("volts_min", Some(0.5))],
+        }
+    }
+    /// What a parameter has to be where `value` describes nothing that exists.
+    pub fn impossible(self, param: &str, value: f64) -> Option<&'static str> {
+        match param {
+            // Which way a voltage or a drift goes is up to the source.
+            "tc" | "tc_v" | "volts" | "volts_min" => (!value.is_finite()).then_some("a number"),
+            // Some N-channel transistors conduct until their gate is negative.
+            "vto" if self == Self::Nmos => (!value.is_finite()).then_some("a number"),
+            "ohms" | "farads" | "henries" | "is" | "kp" | "limit" | "roff" => {
+                (!(value > 0.0 && value.is_finite())).then_some("greater than zero")
+            }
+            _ => (!(value >= 0.0 && value.is_finite())).then_some("zero or more"),
         }
     }
     /// SI unit of a parameter, for display and type checking.

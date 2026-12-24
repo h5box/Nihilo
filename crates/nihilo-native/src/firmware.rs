@@ -6,6 +6,8 @@ mod packages;
 mod place;
 mod sources;
 
+pub use packages::headers;
+
 use crate::aot;
 use crate::cc::{Built, Cc, Key, parallel};
 use crate::elf::{Elf, Section};
@@ -40,6 +42,11 @@ pub struct Firmware {
 /// The files of the project that its firmware is compiled from, headers included.
 pub fn firmware_files(p: &Project) -> Result<Vec<String>, Diags> {
     Ok(Sources::of(p, &p.manifest.device.firmware, None)?.files.into_keys().collect())
+}
+
+/// The text firmware includes as `board.h`.
+pub fn board_header(d: &Design) -> String {
+    Header::of(d).text(false)
 }
 
 /// None for a device without a microcontroller or without sources.
