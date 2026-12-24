@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -33,23 +34,41 @@ jobs:
       - run: rustup toolchain install 1.89.0 --profile minimal
       - run: cargo +1.89.0 check --workspace --locked
 
+  # Many branches at a time share the machines, so each tests what it can have broken. The
+  # merge train tests everything, and nothing gets into the main line without it.
+  parts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.parts.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event_name == 'pull_request' && 'main' || github.ref_name }}
+        run: |
+          matrix=$(python3 .github/parts.py "$BRANCH" origin/claude/trusting-ride-beymu0)
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=claude/nihilo-train&status=success&head_sha=$GITHUB_SHA"
+          if [ "$(gh api "$runs" --jq .total_count)" -gt 0 ]; then
+            echo "The merge train has tested this very commit."
+            matrix='{"include": []}'
+          fi
+          echo "$matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: parts
+    if: ${{ fromJSON(needs.parts.outputs.matrix).include[0] != null }}
     name: ${{ matrix.part }}
     # The referees below are the versions of this release.
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - part: language and board
-            crates: -p nihilo-ir -p nihilo-lang -p nihilo-check -p nihilo-geom -p nihilo-fab
-          - part: simulator
-            crates: -p nihilo-native
-          - part: case, heat, attacks and production test
-            crates: -p nihilo-mech -p nihilo-physics -p nihilo-lab
-          - part: program and decompiler
-            crates: -p nihilo-decompile -p nihilo
+      matrix: ${{ fromJSON(needs.parts.outputs.matrix) }}
     env:
       NIHILO_CLANG: clang-18
       NIHILO_PYTHON: ${{ github.workspace }}/.venv/bin/python
