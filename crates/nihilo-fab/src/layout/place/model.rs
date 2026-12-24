@@ -175,6 +175,8 @@ pub struct Pair {
     pub apart: f64,
     /// So far had one better stand from the other, which it disturbs.
     pub aloof: f64,
+    /// So much room the pins of one of them need.
+    pub escape: f64,
     /// They look good in line.
     pub row: bool,
 }
@@ -409,7 +411,7 @@ impl<'a> Model<'a> {
         });
         let dot = |i: &Item, s: &Stance| s.dot.map(|_| i.layer.index());
         let apart = if !same_side || tied { 0.0 } else { i.apron + j.apron };
-        let aloof = if tied { 0.0 } else { society.distance(one, other) };
+        let (aloof, escape) = if tied { (0.0, 0.0) } else { (society.distance(one, other), society.escape(one, other)) };
         let row = same_side && i.small && j.small && !tied;
         let lamps = |s: &Stance| s.holes.iter().all(|(_, kind)| *kind == OpeningKind::Light);
         let holes = same_side && !s.holes.is_empty() && !t.holes.is_empty() && !(lamps(s) && lamps(t));
@@ -435,7 +437,7 @@ impl<'a> Model<'a> {
             (holes, place::WALL_MM),
             (plungers, rooms),
             (true, beside),
-            (true, aloof),
+            (true, aloof.max(escape)),
             (barred != [false; 2], widest + place::PLUG_AIR_MM),
             (plugs.is_some() || mouths != [false; 2], f64::INFINITY),
         ];
@@ -456,6 +458,7 @@ impl<'a> Model<'a> {
             asked: false,
             apart,
             aloof,
+            escape,
             row,
         }
     }

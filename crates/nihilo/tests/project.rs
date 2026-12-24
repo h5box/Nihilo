@@ -1039,6 +1039,27 @@ fn currents_of_a_run_move_the_board_and_nothing_else() {
     assert!(note(&run(&["fab", "--draft", "--effort", "1"])).is_none());
 }
 
+/// Names of small parts give way first, and whoever orders the board hears of it.
+#[test]
+fn names_without_room_are_told() {
+    let dir = Dir::new("unnamed");
+    let rows = |n: usize| -> String { (0..n).map(|i| format!("V -- r{i}: Res(1kohm) -- n{i}: Res(1kohm) -- GND\n")).collect() };
+    let draft = |n: usize, board: &str| {
+        let rows = rows(n);
+        let text = format!(
+            "use connector/header, passive\ndevice Many {{\nnet V 5V; net GND ground\nin: Header4; in.P1 -- V; in.P2 -- GND
+            {rows}board {{ {board}; test-points none; text \"5V\" near in.P1 }}\n}}"
+        );
+        with_hardware(&dir, &text);
+        let v = nihilo(&dir.0, &["fab", "--draft", "--effort", "1"]);
+        let names = v["result"]["unnamed"].as_array().unwrap_or_else(|| panic!("{v:#}")).clone();
+        names.iter().map(|n| n.as_str().unwrap().to_string()).collect::<Vec<_>>()
+    };
+    assert_eq!(draft(2, "size 60mm x 50mm"), [""; 0]);
+    let lost = draft(12, "size 20mm x 12mm");
+    assert!(!lost.is_empty() && lost.iter().all(|n| n.starts_with('R')), "{lost:?}");
+}
+
 const STRIP: &str = "use connector/screw-terminal
 use world/bench-supply
 use world/bench-load

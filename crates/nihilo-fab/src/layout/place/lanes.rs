@@ -3,7 +3,7 @@
 use super::model::{Item, Pose, at_origin};
 use super::room::{Block, blocks};
 use nihilo_geom::place::{self, Claim};
-use nihilo_geom::{Point, classes};
+use nihilo_geom::{Point, classes, length};
 use nihilo_ir::*;
 
 /// Per millimetre that the pads of a part take from the width of a way. Of 48 boards with
@@ -68,7 +68,7 @@ impl Lanes {
     pub fn way(&self, lane: usize, poses: &[Pose]) -> (Vec<Piece>, f64) {
         let lane = &self.lanes[lane];
         let at: Vec<Point> = lane.stops.iter().map(|s| shifted(s.at[poses[s.item].turn], &poses[s.item])).collect();
-        let far = |a: Point, b: Point| (a.0 - b.0).hypot(a.1 - b.1);
+        let far = |a: Point, b: Point| length((a.0 - b.0, a.1 - b.1));
         let mut rest: Vec<(usize, f64, usize)> = (1..at.len()).map(|i| (i, far(at[0], at[i]), 0)).collect();
         let (mut pieces, mut sum) = (Vec::with_capacity(rest.len()), 0.0);
         while let Some(k) = (0..rest.len()).min_by(|a, b| rest[*a].1.total_cmp(&rest[*b].1)) {
@@ -180,7 +180,7 @@ impl Piece {
         let length = (d.0 * d.0 + d.1 * d.1).max(f64::MIN_POSITIVE);
         let corner = |x: f64, y: f64| {
             let t = (((x - o.0) * d.0 + (y - o.1) * d.1) / length).clamp(0.0, 1.0);
-            (o.0 + t * d.0 - x).hypot(o.1 + t * d.1 - y)
+            nihilo_geom::length((o.0 + t * d.0 - x, o.1 + t * d.1 - y))
         };
         let corners = [(b.x0, b.y0), (b.x1, b.y0), (b.x1, b.y1), (b.x0, b.y1)].map(|(x, y)| corner(x, y));
         let sharp = Block { round: 0.0, ..*b };

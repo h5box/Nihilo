@@ -382,7 +382,7 @@ fn pins_without_leads_have_room_for_vias() {
     let u = d.part_by_path("u").unwrap();
     let mut mm = Vec::new();
     let placer = Placer::new(&d).unwrap_or_else(|e| panic!("{}", e.0[0].message));
-    for seed in 1..=3 {
+    for seed in 1..=8 {
         let found = placer.search(seed);
         assert_eq!(found.clashes, 0);
         let pads = |p: &Placement| {

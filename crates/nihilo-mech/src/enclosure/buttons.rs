@@ -20,6 +20,10 @@ struct Neighbour {
     gap: f64,
 }
 
+/// Where a cut only touched the shaft or a step of the collar, the plunger would touch itself
+/// along an edge without thickness.
+const PAST_MM: f64 = 0.01;
+
 /// A straight cut that keeps the collar off a neighbour: direction, and distance.
 type Limit = (Point, f64);
 
@@ -81,7 +85,9 @@ impl Case<'_> {
         p.add(foot, top, &trimmed(h.centre, tip, &limits));
         for k in 1..=steps {
             let from = start + (k - 1) as f64 * STEP_MM;
-            p.add(from, top, &trimmed(h.centre, tip + k as f64 * STEP_MM, &limits));
+            let radius = tip + k as f64 * STEP_MM;
+            let touching = limits.iter().map(|l| l.1).filter(|d| (d - radius).abs() < PAST_MM);
+            p.add(from, top, &trimmed(h.centre, touching.map(|d| d - PAST_MM).fold(radius, f64::min), &limits));
         }
         p.add(foot, end, &[circle(h.centre, shaft)]);
         // It stands on the end that touches the button.
@@ -129,7 +135,7 @@ impl Case<'_> {
 /// The cuts that a collar needs. The shaft itself may come a little closer to its
 /// neighbours: the hole guides it.
 fn limits(beside: &[Neighbour], collar: f64, shaft: f64) -> Vec<Limit> {
-    let eased = |d: f64| if d > shaft - 0.1 - 1e-9 { d.max(shaft) } else { d };
+    let eased = |d: f64| if d > shaft - 0.1 - 1e-9 { d.max(shaft + PAST_MM) } else { d };
     beside.iter().map(|n| (n.towards, n.gap - BESIDE_MM)).filter(|l| l.1 < collar).map(|(u, d)| (u, eased(d))).collect()
 }
 

@@ -45,7 +45,7 @@ fn the_loop_of_a_half_bridge_is_small() {
         d.nets[d.parts[q].pins[pin].unwrap()].name.clone()
     };
     let mut all = Vec::new();
-    for seed in 1..=3 {
+    for seed in 1..=6 {
         let l = laid_out(&d, seed);
         // Any capacitor will do, but each leg needs its own.
         let mut caps: Vec<usize> = (0..3).collect();
@@ -97,7 +97,7 @@ fn a_crystal_stands_at_its_pins() {
     let d = devices::power_stage(3, "size 70mm x 56mm");
     let (mut longest, mut noise): (Vec<f64>, Vec<f64>) = (Vec::new(), Vec::new());
     let tenth = |v: f64| (v * 10.0).round() / 10.0;
-    for seed in 1..=3 {
+    for seed in 1..=6 {
         let l = laid_out(&d, seed);
         let clock = d.part_by_path("clock").unwrap();
         for net in ["A", "B"].map(|n| d.parts[clock].pins[d.def(clock).pins.iter().position(|p| p.name == n).unwrap()].unwrap()) {
