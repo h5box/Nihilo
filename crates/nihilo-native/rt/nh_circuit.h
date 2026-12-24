@@ -137,6 +137,11 @@ void nh_circuit_count(const nh_circuit *c, int net, double *rises, double *falls
 void nh_circuit_trace(nh_circuit *c, nh_time t, int net, bool on);
 void nh_trace(nh_circuit *c, int net, nh_time t, double volts);
 
+/* What the circuit has done since the start, in units of about a hundred instructions: as
+ * good as the processor time that it took, but the same on every machine and in every run
+ * with the same input. Belongs to the state, so a snapshot brings it back. */
+uint64_t nh_circuit_work(const nh_circuit *c);
+
 /* The run cannot go on, e.g. no solution at the shortest step. NULL while all is
  * well; otherwise a sentence that names the nets. */
 const char *nh_circuit_error(const nh_circuit *c);
