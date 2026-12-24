@@ -209,7 +209,7 @@ impl<'a> Bench<'a> {
             TestAction::MeasureOhms { from, to, .. } => Reading::Number(self.charge(*from, *to)?.ohms),
             TestAction::MeasureFarads { net, .. } => Reading::Number(self.charge(*net, self.board.ground)?.farads()),
             TestAction::Power { net, volts, limit_amps } => self.power(*net, *volts, *limit_amps)?,
-            TestAction::Flash { net, .. } => self.flash(*net)?,
+            TestAction::Flash { net, clock, .. } => self.flash(*net, *clock)?,
             TestAction::Expect { text, within_seconds, never, .. } => self.expect(text, *within_seconds, never)?,
             TestAction::Send { text } => self.send(text)?,
             TestAction::Operator { acts, sees, .. } => self.operate(acts, sees)?,
@@ -360,11 +360,12 @@ impl<'a> Bench<'a> {
         Ok(Reading::Refused(format!("only {} after {}", volts_text(reached), seconds_text(station::RISE))))
     }
 
-    /// The tool can talk to the chip if the chip has power and if the pin follows
-    /// the tool both ways.
-    fn flash(&mut self, net: NetId) -> Result<Reading, Diag> {
-        let on = |chip: &PartId| super::wires::program_net(self.board, *chip) == Some(net);
-        let cut_off = |chip: &PartId| self.blank.contains(chip) && super::wires::program_net(self.board, *chip).is_none();
+    /// The tool can talk to the chip if the chip has power and if its pin, or each of the two
+    /// whatever the other one does, follows the tool both ways.
+    fn flash(&mut self, net: NetId, clock: Option<NetId>) -> Result<Reading, Diag> {
+        let data = |chip: &PartId| super::wires::tool_pins(self.board, *chip).0;
+        let on = |chip: &PartId| data(chip) == Some(net);
+        let cut_off = |chip: &PartId| self.blank.contains(chip) && data(chip).is_none();
         let chip = self.board.mcus().find(on).or_else(|| self.board.mcus().find(cut_off)).or(self.board.mcus().next());
         let Some(mcu) = chip else { return Ok(Reading::Refused("there is no chip to write".into())) };
         self.go(1e-3)?;
@@ -383,20 +384,28 @@ impl<'a> Bench<'a> {
         if vdd < def.pins[supply].operating.map_or(0.0, |r| r.min) {
             return refused(format!("the chip has {}", volts_text(vdd)));
         }
-        let level = |b: &mut Self, volts: f64, ohms: f64| -> Result<f64, Diag> {
-            b.s.inject(None, net, Injection::Source { volts, ohms })?;
-            b.go(EDGE)?;
-            b.s.volts(0, net)
-        };
-        level(self, 0.0, TOOL_DRIVE)?;
-        let high = level(self, vdd, TOOL_PULL)?;
-        let low = level(self, 0.0, TOOL_DRIVE)?;
-        self.s.inject(None, net, Injection::None)?;
-        if high < 0.7 * vdd || low > 0.3 * vdd {
-            return refused(format!("the line to the chip only gets to {} and {}", volts_text(high), volts_text(low)));
-        }
-        if !self.board.nets[net].pins.iter().any(|r| r.part == mcu) {
-            return refused("the contact does not reach the chip".into());
+        for (line, other) in std::iter::once((net, clock)).chain(clock.map(|c| (c, Some(net)))) {
+            let level = |b: &mut Self, volts: f64, ohms: f64| -> Result<f64, Diag> {
+                if let Some(other) = other {
+                    b.s.inject(None, other, Injection::Source { volts: vdd - volts, ohms: TOOL_DRIVE })?;
+                }
+                b.s.inject(None, line, Injection::Source { volts, ohms })?;
+                b.go(EDGE)?;
+                b.s.volts(0, line)
+            };
+            level(self, 0.0, TOOL_DRIVE)?;
+            let high = level(self, vdd, TOOL_PULL)?;
+            let low = level(self, 0.0, TOOL_DRIVE)?;
+            for net in std::iter::once(line).chain(other) {
+                self.s.inject(None, net, Injection::None)?;
+            }
+            if high < 0.7 * vdd || low > 0.3 * vdd {
+                let which = if clock.is_some() { format!(" at {}", self.board.nets[line].name) } else { String::new() };
+                return refused(format!("the line to the chip{which} only gets to {} and {}", volts_text(high), volts_text(low)));
+            }
+            if !self.board.nets[line].pins.iter().any(|r| r.part == mcu) {
+                return refused("the contact does not reach the chip".into());
+            }
         }
         // The jig resets the board when the last chip has been written: all of them start as after power-up.
         self.blank.retain(|chip| *chip != mcu);
@@ -626,7 +635,7 @@ mod tests {
     fn begins_with_what_there_is() {
         let start = |value: f64, bench: Option<Range>| {
             let default = Quantity::new(value, Unit::One);
-            let mut s = StimulusDef { name: "lux".into(), default, range: None, bench, brief: String::new(), ask: None };
+            let mut s = StimulusDef { name: "lux".into(), default, range: None, bench, passing: false, brief: String::new(), ask: None };
             on_the_bench(&mut s);
             s.default.value
         };

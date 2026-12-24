@@ -59,7 +59,7 @@ fn taps(d: &Design, shunt: PartId) -> Vec<(PartId, f64, [PinRef; 2])> {
     let part = &d.parts[shunt];
     let [Element { kind: ElementKind::Resistor, params, .. }] = &part.elements[..] else { return Vec::new() };
     let (Some(&ohms), [Some(a), Some(b)]) = (params.get("ohms"), &part.pins[..]) else { return Vec::new() };
-    if ohms > MOST_OHMS || a == b || d.def(shunt).is_virtual() {
+    if ohms > MOST_OHMS || a == b || !d.def(shunt).on_board() {
         return Vec::new();
     }
     let sides = [listeners(d, *a, shunt), listeners(d, *b, shunt)];

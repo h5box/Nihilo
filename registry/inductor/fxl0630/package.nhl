@@ -1,0 +1,27 @@
+package "1.0.0"
+brief "Moulded power inductors, 1 uH to 47 uH, 7 mm x 6.6 mm"
+
+// FXL series, cjiang, Rev 7.0 of 2026-09-10, pages 5, 14 and 27.
+part PowerInductor {
+    class inductor
+    brief "Moulded power inductor, 7 mm x 6.6 mm x 3 mm"
+    param value inductance
+    // What it carries for long, 20 C warmer by it.
+    param amps current at-least 1A
+    catalog "fxl0630.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // The highest resistance of the table. The simulated one keeps its inductance, whatever flows: beyond
+    // `peak-amps` a real one loses it, and the current shoots up. That is why it is judged as a limit.
+    model { inductor l A B henries value dcr dcr }
+    // 20 % either way. It bears 30 V between its ends: a converter for a bus of 48 V
+    // needs another.
+    rating { amps amps; peak-amps isat; volts 30V; ambient -55C..125C }
+    source { maker "cjiang"; cpl 0deg; as-of "2026-12-24" }
+    footprint "FXL0630" {
+        pad 1 rect 2.35mm x 3.5mm at -3.025mm 0mm
+        pad 2 rect 2.35mm x 3.5mm at 3.025mm 0mm
+    }
+    body 7.3mm x 6.8mm x 3mm color "#303034"
+}

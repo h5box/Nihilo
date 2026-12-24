@@ -1,0 +1,12 @@
+package "1.0.0"
+brief "An ordinary diode"
+
+// Stands for any 1 A silicon rectifier. Plugging in the cells drives some 3.5 A through the filter capacitors for
+// a few microseconds, for which the 1 A of a small switching diode is not enough. The numbers are an estimate.
+part BenchRectifier {
+    class harness
+    brief "Silicon rectifier, 1 V at 1 A"
+    pin 1 A passive
+    pin 2 K passive
+    model { diode d A K is 1e-8A n 1.9 rs 0.05ohm }
+}

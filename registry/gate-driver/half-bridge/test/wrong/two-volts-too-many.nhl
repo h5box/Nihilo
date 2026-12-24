@@ -1,0 +1,29 @@
+// C004
+// 22 V for a chip that bears 20.
+use passive
+use gate-driver/half-bridge
+use world/bench-supply
+
+device Wrong {
+    net V22 22V
+    net GND ground
+    ic: Ucc27211a
+    ic.VDD -- V22
+    ic.VSS -- GND
+    ic.PAD -- GND
+    ic.HI -- GND
+    ic.LI -- GND
+    ic.HS -- GND
+    ic.HB -- c1: Cap(100nF) -- ic.HS
+    V22 -- c2: Cap(1uF, volts: 50V) -- GND
+    harness {
+        s0: BenchSupply
+        s0.P -- V22
+        s0.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s0.volts 22V
+}

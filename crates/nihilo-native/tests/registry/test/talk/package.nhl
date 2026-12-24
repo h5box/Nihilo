@@ -233,6 +233,50 @@ part SpiPart {
     behavior "talk.c" { symbol spipart }
 }
 
+// The same answers from a part whose model knows nothing of messages.
+part SpiEdges {
+    class harness
+    brief "Shifts bits at the edges of the clock"
+    param bits number 8
+    param mode number 0
+    param volts voltage 3.3V
+    pin 1 SCK input vih 2V vil 0.8V
+    pin 2 MOSI input vih 2V vil 0.8V
+    pin 3 MISO output drive 50ohm
+    pin 4 NSS input vih 2V vil 0.8V pull 45kohm
+    pin 5 GND ground
+    behavior "talk.c" { symbol spiedges }
+}
+
+// It has the pins and nothing behind them.
+part SpiMute {
+    class harness
+    brief "Says that it can be selected, and does nothing"
+    param volts voltage 3.3V
+    pin 1 SCK input vih 2V vil 0.8V
+    pin 2 MOSI input vih 2V vil 0.8V
+    pin 3 MISO output drive 50ohm
+    pin 4 CS input vih 2V vil 0.8V pull 45kohm
+    pin 5 GND ground
+    port spi spi { sck SCK; mosi MOSI; miso MISO; cs CS }
+    behavior "talk.c" { symbol spimute }
+}
+
+// Takes words, and edges from firmware that moves the wires itself.
+part SpiBoth {
+    class harness
+    brief "Notes words, and edges of the clock"
+    param volts voltage 3.3V
+    pin 1 SCK input vih 2V vil 0.8V
+    pin 2 MOSI input vih 2V vil 0.8V
+    pin 3 MISO output drive 50ohm
+    pin 4 CS input vih 2V vil 0.8V pull 45kohm
+    pin 5 GND ground
+    pin 6 EITHER output drive 50ohm
+    port spi spi { sck SCK; mosi MOSI; miso MISO; cs CS }
+    behavior "talk.c" { symbol spiboth }
+}
+
 part Pulser {
     class harness
     brief "A timer output"
@@ -243,6 +287,15 @@ part Pulser {
     pin 1 OUT output drive 50ohm
     pin 2 GND ground
     behavior "talk.c" { symbol pulser }
+}
+
+part Mat {
+    class harness
+    brief "Says how warm it is"
+    param volts voltage 3.3V
+    stimulus warmth 25 -100..500 "C"
+    pin 1 GND ground
+    behavior "talk.c" { symbol mat }
 }
 
 part Follower {

@@ -222,6 +222,34 @@ static void others(void) {
     HEARD('S', 'P', 'S', TO, 'P');
 }
 
+/* An address of its own does no harm as long as nobody else is a controller. */
+static void own_address(void) {
+    ready(KHZ_100);
+    set(OAR1_, 0xffff);
+    CHECK(get(OAR1_) == 0x87ff);
+    set(OAR1_, 0);
+    set(OAR1_, 0x8000);
+    set(CR2_, TO | BYTES(1) | AUTOEND | START_);
+    CHECK(comes(TXIS));
+    set(TXDR_, 7);
+    CHECK(comes(STOPF));
+    HEARD('S', TO, 7, 'P');
+    run_for(20 * NH_US);
+    t.others = true;
+    bench_wire(b, SDA, NH_LOW);
+    run_for(NH_US);
+    expect_fault("while others call on the bus");
+    /* The same if it loses the bus to them */
+    ready(KHZ_100);
+    set(OAR1_ + 4, 0x8020);
+    t.others = true;
+    set(CR2_, TO | BYTES(1) | AUTOEND | START_);
+    run_for(12 * NH_US);
+    bench_wire(b, SDA, NH_LOW);
+    CHECK(comes(ARLO));
+    expect_fault("while others call on the bus");
+}
+
 static void interrupts(void) {
     ready(KHZ_400);
     enable(IRQ_I2C1_EV);
@@ -264,7 +292,11 @@ static void mistakes(void) {
     set(TIMINGR_, KHZ_400);
     expect_fault("I2C1_TIMINGR is written while PE = 1");
     set(OAR1_, 0x8010);
-    expect_fault("not modelled");
+    set(OAR1_, 0x8012);
+    expect_fault("I2C1_OAR1 changes while its address is on");
+    set(OAR1_, 0);
+    set(I2C1_ + 0x14, 0x8000);
+    expect_fault("the timeouts of I2C");
     set(CR2_, TO | 1 << 11);
     expect_fault("10 bits of address");
     set(CR2_, TO | BYTES(2) | START_);
@@ -288,6 +320,7 @@ int main(void) {
     RUN(times);
     RUN(stretching);
     RUN(others);
+    RUN(own_address);
     RUN(interrupts);
     RUN(switched_off);
     RUN(mistakes);

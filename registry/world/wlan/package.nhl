@@ -1,0 +1,25 @@
+package "1.0.0"
+brief "Wireless network, and a computer in it that waits for a TCP connection"
+
+part Wlan {
+    class harness
+    brief "Access point at 192.168.3.1 that hands out addresses and knows one name, `server.example`: 192.168.3.102"
+    // 1: `espressif` with the password `1234567890`, as in the examples that Espressif has published for its AT firmware.
+    // 2: `Bolts, "nuts" \ more` with the password `a,b"c\d`: all that has to be escaped in an AT command.
+    param network number 1
+    stimulus connected 1 0..1 "the access point is there and has power"
+    // Estimate: scanning and handshake take from a moment to some seconds.
+    stimulus admission 1s 100ms..3s "how long it takes to let a station in"
+    behavior "wlan.c" { symbol wlan }
+}
+
+part WlanServer {
+    class harness
+    brief "Computer behind the access point; `send` and `expect` are what its program says and hears, one connection at a time"
+    param network number 1
+    param host number 102       // 192.168.3.102
+    param port number 8080      // at every other one it refuses
+    stimulus connected 1 0..1 "its program runs; without it a connection ends and new ones are refused"
+    stimulus delay 5ms 1ms..200ms "from what it hears or is told to its answer"
+    behavior "server.c" { symbol server }
+}

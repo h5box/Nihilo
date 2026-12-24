@@ -254,7 +254,7 @@ impl<'a> Chunk<'a> {
         let _ = writeln!(out, "    goto enter;\ngo:\n    NH_FIND({number})\nenter:\n    switch (where & 0xffff) {{");
         out.push_str(&body);
         out.push_str("    default:\n        goto leave;\n    }\n");
-        let undoes = uses(&["NH_FRAME(", "NH_WHOLE(", "NH_UNIT(", "NH_ALONE(", "NH_APART("]);
+        let undoes = uses(&["NH_FRAME(", "NH_WHOLE(", "NH_UNIT(", "NH_DIVISOR(", "NH_ALONE(", "NH_APART("]);
         let misses = uses(&["NH_LINE("]);
         let calls = uses(&["NH_LOAD(", "NH_POLL(", "NH_STORE(", "NH_CSR(", "NH_OUT_"]);
         if undoes {
@@ -578,12 +578,6 @@ impl<'a> Chunk<'a> {
             let set = self.set(to, &format!("{v:#x}u"), depth);
             return if let Op::Load { at, bytes, .. } = op { self.reads(at, *bytes, known) + &set } else { set };
         }
-        if let Op::Load { at, bytes, .. } | Op::Store { at, bytes, .. } = op
-            && let Some(a) = self.address(at, known).filter(|a| self.in_ram(*a, *bytes))
-        {
-            let offset = self.from.about.memory.ram(a, *bytes).unwrap_or(0);
-            return self.plain(op, &format!("ram + {offset}"), known);
-        }
         match *op {
             Op::Set { to, from } => self.set(to, &value(from), depth),
             Op::Math { to, math, a, b } => {
@@ -640,6 +634,10 @@ impl<'a> Chunk<'a> {
                 let stack = to.map_or_else(String::new, |to| self.stack(to));
                 format!("NH_CSR({into}, {number:#x}, {name_of}, {}, {write}, {place}){stack}", value(from))
             }
+            Op::Divisor(by) => match known.of(by) {
+                Some(1..) => String::new(),
+                _ => format!("NH_DIVISOR({}, {place})", value(by)),
+            },
             Op::When(_) | Op::Event { .. } => unreachable!("guards stand elsewhere, and events belong to no block"),
         }
     }

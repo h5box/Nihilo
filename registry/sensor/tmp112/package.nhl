@@ -6,13 +6,13 @@ use model/regmap
 part Tmp112 {
     class sensor
     brief "TI TMP112A, 0.5 C from 0 C to 65 C, I2C"
-    pin 1 SCL input supply VDD vih 0.7 vil 0.3
+    pin 1 SCL input supply VDD vih 0.7 vil 0.3 absolute -0.5V..4V
     pin 2 GND ground
-    pin 3 ALERT open-drain supply VDD drive 133ohm max 3mA
+    pin 3 ALERT open-drain supply VDD over-supply 0.3V drive 133ohm max 3mA
     // Tied to ground: with another level it has another address than the one below.
-    pin 4 ADD0 input supply VDD vih 0.7 vil 0.3
+    pin 4 ADD0 input supply VDD vih 0.7 vil 0.3 absolute -0.5V..4V
     pin 5 VDD power-in operating 1.4V..3.6V absolute -0.3V..4V
-    pin 6 SDA open-drain supply VDD vih 0.7 vil 0.3 drive 133ohm max 3mA
+    pin 6 SDA open-drain supply VDD vih 0.7 vil 0.3 absolute -0.5V..4V drive 133ohm max 3mA
     port i2c I2C { sda SDA; scl SCL; address 0x48; max 400kHz }
     need decoupling VDD 10nF within 5mm
 
@@ -51,13 +51,13 @@ part Tmp112 {
 part Tmp102 {
     class sensor
     brief "TI TMP102, 2 C from -25 C to 85 C, I2C"
-    pin 1 SCL input supply VDD vih 0.7 vil 0.3
+    pin 1 SCL input supply VDD vih 0.7 vil 0.3 absolute -0.5V..4V
     pin 2 GND ground
-    pin 3 ALERT open-drain supply VDD drive 133ohm max 3mA
+    pin 3 ALERT open-drain supply VDD over-supply 0.3V drive 133ohm max 3mA
     // Tied to ground: with another level it has another address than the one below.
-    pin 4 ADD0 input supply VDD vih 0.7 vil 0.3
+    pin 4 ADD0 input supply VDD vih 0.7 vil 0.3 absolute -0.5V..4V
     pin 5 VDD power-in operating 1.4V..3.6V absolute -0.3V..4V
-    pin 6 SDA open-drain supply VDD vih 0.7 vil 0.3 drive 133ohm max 3mA
+    pin 6 SDA open-drain supply VDD vih 0.7 vil 0.3 absolute -0.5V..4V drive 133ohm max 3mA
     port i2c I2C { sda SDA; scl SCL; address 0x48; max 400kHz }
     need decoupling VDD 10nF within 5mm
 

@@ -2,7 +2,7 @@
 //! the design rule check and `nihilo check` all ask here, so they agree.
 
 use crate::plug::{self, Way};
-use crate::{Point, Rect, Shape, surface};
+use crate::{Point, Rect, Shape, edge, surface};
 use nihilo_ir::*;
 use std::fmt;
 
@@ -43,10 +43,48 @@ pub fn rect(p: &Placement, r: &RectMm) -> Shape {
     Shape::rect(p.apply(((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0)), (r.width(), r.height()), p.rot_deg, 0.0)
 }
 
-/// The board without a rim of `inset`.
+/// So far from the edge of the board and from screws stands a ceramic capacitor that would
+/// crack when the board bends. An estimate: a distributor's forum quotes Kyocera AVX with 0.2
+/// inches from the edge, without a word on sizes; we have not seen their own paper. No maker's
+/// number is known for screws, where Murata only says as far as possible.
+pub const BEND_MM: f64 = 5.0;
+
+/// Whether a part cracks when the board bends: a capacitor of a ceramic that loses capacitance
+/// under voltage, as long as a 1206 or longer. Shorter ones bend with the board.
+pub fn is_brittle(d: &Design, part: PartId) -> bool {
+    /// A 1206 is 3.2 mm long, less what the makers allow.
+    const LONG_MM: f64 = 3.0;
+    let ceramic = |e: &Element| e.kind == ElementKind::Capacitor && e.params.get("v_half").is_some_and(|v| *v > 0.0);
+    let (x, y, _) = d.body(part).size_mm;
+    d.def(part).class == PartClass::Capacitor && d.parts[part].elements.iter().any(ceramic) && x.max(y) >= LONG_MM
+}
+
+/// How far the body of a part is from where the board bends: its edge, and what the heads of
+/// screws press on.
+pub fn from_bend(d: &Design, p: &Placement) -> f64 {
+    let body = d.body(p.part);
+    let ((w, h, _), (x, y, _)) = (body.size_mm, body.offset_mm);
+    let area = rect(p, &RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 });
+    let edge = area.polygon(1e-3).into_iter().map(|q| d.board.depth_mm(q.0, q.1)).fold(f64::INFINITY, f64::min);
+    let head = |s: &BoardHole| area.distance(&Shape::disc((s.x_mm, s.y_mm), s.keepout_mm));
+    d.board.holes.iter().map(head).fold(edge, f64::min)
+}
+
+/// The board without a rim of `inset`, or the rectangle around it if its outline is another.
 pub fn outline(b: &BoardSpec, inset: f64) -> Shape {
     let size = (b.width_mm - 2.0 * inset, b.height_mm - 2.0 * inset);
     Shape::rect((b.width_mm / 2.0, b.height_mm / 2.0), size, 0.0, b.corner_mm - inset)
+}
+
+/// What a cut-out takes from the board.
+pub fn cutout(c: &Cutout) -> Shape {
+    Shape::rect((c.x_mm, c.y_mm), (c.w_mm, c.h_mm), c.rot_deg, c.corner_mm)
+}
+
+/// Where there is no board within the rectangle around it: what is cut out, and what lies
+/// beyond the outline.
+pub fn gone(b: &BoardSpec) -> Vec<Shape> {
+    b.cutouts.iter().map(cutout).chain(edge::missing(b)).collect()
 }
 
 /// The same without an end on one side.
@@ -162,6 +200,8 @@ pub enum Clash {
     Screw,
     /// A part is too close to the edge of the board, or beyond it.
     Outline,
+    /// A part reaches over a cut-out, or its pads are too close to one.
+    Cutout,
 }
 
 impl fmt::Display for Clash {
@@ -174,6 +214,7 @@ impl fmt::Display for Clash {
             Clash::Barred => "stand so close at the edge that one is in the way of the other's plug",
             Clash::Screw => "is in the way of a screw",
             Clash::Outline => "does not fit inside the edge of the board",
+            Clash::Cutout => "is where a piece is cut out of the board",
         })
     }
 }
@@ -315,6 +356,22 @@ impl Footing {
             if self.floor.iter().flatten().chain(body.clone()).any(|s| meet(s, &screw)) {
                 return Some(Clash::Screw);
             }
+        }
+        let meets = |hole: &Shape| {
+            let wide = hole.grown(rim(d));
+            self.floor.iter().flatten().any(|s| meet(s, &wide)) || body.clone().any(|s| meet(s, hole))
+        };
+        if b.cutouts.iter().map(cutout).any(|c| meets(&c)) {
+            return Some(Clash::Cutout);
+        }
+        // A receptacle may look out over any edge.
+        let overhang = d.footprint(self.at.part).edge.is_some() && d.enclosure.is_none();
+        let beyond = |hole: &Shape| {
+            let wide = hole.grown(rim(d));
+            self.floor.iter().flatten().any(|s| meet(s, &wide)) || (!overhang && body.clone().any(|s| meet(s, hole)))
+        };
+        if edge::missing(b).iter().any(beyond) {
+            return Some(Clash::Outline);
         }
         // The outline is convex: what has all its corners inside is inside.
         let within = |s: &Shape, inset: f64| {

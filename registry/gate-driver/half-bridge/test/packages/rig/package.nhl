@@ -1,0 +1,78 @@
+package "1.0.0"
+brief "What stands around a gate driver on the bench"
+
+part Pulses {
+    class harness
+    brief "Pulses for both sides of a half bridge"
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 HI output supply VCC drive 50ohm
+    pin 4 LI output supply VCC drive 50ohm
+    stimulus duty 0% 0%..100% "share of the period that HI is high"
+    stimulus gap 500ns 0ns..5us "both low, before each of them rises"
+    stimulus both 0 0..1 "LI does as HI does"
+    stimulus hertz 20kHz 1kHz..500kHz "of both"
+    behavior "pulses.c" { symbol pulses_model; supply VCC on 2.5V off 2V }
+}
+
+part Watch {
+    class harness
+    brief "A gate of FARADS, and how long after the last edge of FROM it rises and falls: 1 V for 1 us"
+    pin 1 FROM input vih 2V vil 0.8V
+    pin 2 TO input vih 6.1V vil 5.9V
+    pin 3 GND ground
+    pin 4 UP power-out
+    pin 5 DOWN power-out
+    pin 6 READ_UP analog
+    pin 7 READ_DOWN analog
+    stimulus farads 1nF 1pF..100nF "gate"
+    model {
+        capacitor gate TO GND farads farads
+        supply up UP GND volts 0V ohms 1ohm
+        supply down DOWN GND volts 0V ohms 1ohm
+    }
+    behavior "watch.c" { symbol watch_model }
+}
+
+part Stage {
+    class harness
+    brief "Two transistors and a winding to ground, and a volt at AMPS for each ampere in it"
+    pin 1 VM passive
+    pin 2 GH passive
+    pin 3 SH passive
+    pin 4 GL passive
+    pin 5 GND ground
+    pin 6 AMPS power-out
+    pin 7 INSIDE passive
+    model {
+        nmos high VM GH SH vto 2.5V kp 100 cgs 1.5nF cgd 30pF cds 300pF
+        nmos low SH GL GND vto 2.5V kp 100 cgs 1.5nF cgd 30pF cds 300pF
+        inductor coil SH INSIDE henries 1mH
+        resistor winding INSIDE GND ohms 10ohm
+        supply amps AMPS GND volts 0V ohms 1ohm
+    }
+    behavior "stage.c" { symbol stage_model }
+}
+
+part Meter {
+    class harness
+    brief "Reads a voltage"
+    pin 1 X analog
+}
+
+part Boot {
+    class harness
+    brief "The diode that charges a floating supply"
+    pin 1 A passive
+    pin 2 K passive
+    model { diode d A K is 1e-9A rs 1ohm bv 700V }
+}
+
+part Knob {
+    class harness
+    brief "A resistor of whatever value"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus ohms 1ohm 1ohm..10M "its value"
+    model { resistor r A B ohms ohms }
+}

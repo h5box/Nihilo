@@ -1,7 +1,7 @@
 //! What a layout means in copper and in holes. Everybody who looks at a finished
 //! board starts here: rule check, factory files, heat, voltage drop.
 
-use crate::{Shape, place, union};
+use crate::{Shape, edge, place, union};
 use nihilo_ir::*;
 
 /// What a piece of copper or a hole is part of.
@@ -16,6 +16,10 @@ pub enum Origin {
     Via(usize),
     /// Index in the board's holes.
     Screw(usize),
+    /// Index in the board's cut-outs.
+    Cutout(usize),
+    /// Not a hole but beyond the outline: an index in [`edge::missing`](crate::edge::missing).
+    Beyond(usize),
 }
 
 /// A pad, a track or a via on one layer.
@@ -64,7 +68,7 @@ pub fn of_net(d: &Design, l: &Layout, layer: Copper, net: NetId) -> Vec<Polygon>
     union(&solid, &poured)
 }
 
-/// Every hole in the board.
+/// Every hole in the board, its cut-outs included.
 pub fn holes(d: &Design, l: &Layout) -> Vec<Hole> {
     let mut out = Vec::new();
     for p in &l.placements {
@@ -82,6 +86,12 @@ pub fn holes(d: &Design, l: &Layout) -> Vec<Hole> {
     }
     for (i, h) in d.board.holes.iter().enumerate() {
         out.push(Hole { net: None, shape: Shape::disc((h.x_mm, h.y_mm), h.drill_mm), plated: false, origin: Origin::Screw(i) });
+    }
+    for (i, c) in d.board.cutouts.iter().enumerate() {
+        out.push(Hole { net: None, shape: place::cutout(c), plated: false, origin: Origin::Cutout(i) });
+    }
+    for (i, shape) in edge::missing(&d.board).into_iter().enumerate() {
+        out.push(Hole { net: None, shape, plated: false, origin: Origin::Beyond(i) });
     }
     out
 }

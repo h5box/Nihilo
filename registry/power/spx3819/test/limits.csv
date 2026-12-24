@@ -1,0 +1,12 @@
+# SPX3819, Rev. 2.0.2, May 2014
+# Operating junction -40 to 125 C.
+# Limits that hang on another pin, or that the package has no word for:
+# Spx381933 operating EN: 0V to VIN, page 2
+part,what,pin,low,high,page
+Spx381933,absolute,VIN,-20V,20V,2
+Spx381933,absolute,EN,-20V,20V,2
+Spx381933,operating,VIN,2.5V,16V,2
+Spx381933,amps,,,500mA,1
+Spx381933,theta-ja,,,191C/W,2
+Spx381933,junction,,-40C,125C,2
+Spx381933,esd-hbm,,,2kV,2

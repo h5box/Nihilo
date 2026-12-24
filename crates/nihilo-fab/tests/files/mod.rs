@@ -528,10 +528,17 @@ pub fn expected(d: &Design, l: &Layout) -> Value {
         files.insert(format!("{name}.G{letter}P"), json!(shown(surface::paste(d, l, layer))));
         files.insert(format!("{name}.G{letter}O"), json!(surface::printed(d, l, layer).iter().map(|i| one(i.shape())).collect::<Vec<_>>()));
     }
-    let edge = [-0.075, 0.075].map(|inset| ring(&outline(&d.board, inset).polygon(5e-5)));
-    files.insert(format!("{name}.GKO"), json!([edge]));
+    let edge = [-0.075, 0.075].map(|inset| match d.board.outline.is_empty() {
+        true => ring(&outline(&d.board, inset).polygon(5e-5)),
+        false => ring(&nihilo_geom::grow(&[nihilo_geom::edge::polygon(&d.board)], -inset)[0].outer),
+    });
+    let inner = d.board.cutouts.iter().map(nihilo_geom::place::cutout);
+    let inner = inner.map(|c| [0.075, -0.075].map(|by| ring(&c.grown(by).polygon(5e-5))));
+    let edges: Vec<_> = std::iter::once(edge).chain(inner).collect();
+    files.insert(format!("{name}.GKO"), json!(edges));
     for (kind, plated) in [("PTH", true), ("NPTH", false)] {
-        let own = holes(d, l).into_iter().filter(|h| h.plated == plated).map(|h| one(h.shape));
+        let drilled = holes(d, l).into_iter().filter(|h| !matches!(h.origin, Origin::Cutout(_) | Origin::Beyond(_)));
+        let own = drilled.filter(|h| h.plated == plated).map(|h| one(h.shape));
         files.insert(format!("{name}-{kind}.drl"), json!(own.collect::<Vec<_>>()));
     }
     json!({ "size": [d.board.width_mm, d.board.height_mm], "files": files })

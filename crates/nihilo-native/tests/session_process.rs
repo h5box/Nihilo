@@ -369,8 +369,8 @@ fn programs_that_are_no_image() {
         format!("printf '{octal}' >&0; exec sleep 100")
     };
     is(start(&impostor("short", &greeting(1, 40))), "S021", "nonsense");
-    is(start(&impostor("later", &greeting(9, 47))), "S022", "the image speaks protocol 9, not 4: build it again");
-    is(start(&impostor("empty", &greeting(4, 47))), "S022", "the image was built from another design");
+    is(start(&impostor("later", &greeting(9, 47))), "S022", "the image speaks protocol 9, not 5: build it again");
+    is(start(&impostor("empty", &greeting(5, 47))), "S022", "the image was built from another design");
 }
 
 #[test]
@@ -902,8 +902,13 @@ impl Forge<'_> {
             7 => {
                 self.node();
                 self.index();
+                self.u8(4);
             }
-            9 => self.w.extend(kept),
+            8 => {
+                self.node();
+                self.index();
+            }
+            10 => self.w.extend(kept),
             _ => {}
         }
     }
@@ -922,14 +927,14 @@ fn a_client_without_manners() {
 
 fn pester(image: &Image) {
     let mut r = Random(0xbad);
-    let mut answers = [[0usize; 5]; 13];
+    let mut answers = [[0usize; 5]; 14];
     let mut troubles = std::collections::BTreeMap::new();
     for _ in 0..fake::rounds(20) {
         let (mut raw, blank) = Raw::open(image);
         let mut kept = Vec::new();
         let mut now = 0;
         for _ in 0..300 {
-            let kind = r.below(13) as u8;
+            let kind = r.below(14) as u8;
             let mut f = Forge { r: &mut r, w: Vec::new(), now };
             f.request(kind, &kept, &blank);
             let mut payload = f.w;
@@ -951,11 +956,11 @@ fn pester(image: &Image) {
                 let text = String::from_utf8(body.clone()).unwrap();
                 assert_eq!(*troubles.entry(text).or_insert(answer), answer, "the same trouble under another number");
             }
-            if kind == 8 && answer == 0 {
+            if kind == 9 && answer == 0 {
                 kept = body;
             }
         }
     }
     println!("done, busy, refused, unsolved, stuck: {answers:?}\n{troubles:#?}");
-    assert!(answers[..12].iter().all(|a| a[0] >= 20 && a[2] >= 20), "{answers:?}");
+    assert!(answers[..13].iter().all(|a| a[0] >= 20 && a[2] >= 20), "{answers:?}");
 }

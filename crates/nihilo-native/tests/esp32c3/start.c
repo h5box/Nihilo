@@ -48,7 +48,7 @@ static void memory(void) {
     judge("memory", sum, 31415926 + 18, 31415926 + 18);
 }
 
-static void time(void) {
+HAL_IN_RAM static void time(void) { /* the time of the drivers, not of the flash */
     uint32_t from = hal_micros();
     hal_delay_us(1000);
     judge("delay", hal_micros() - from, 1000, 1010);

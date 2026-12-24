@@ -97,6 +97,22 @@ void nh_core_power(nh_device *d, int core) {
     k->reach = d->now;
     nh_core_slept(k);
     k->reach = 0;
+    k->hung = false;
+}
+
+/* The time in which the core stood has passed for it too. */
+void nh_core_goes_on(nh_device *d, int core) {
+    nh_core *k = nh_core_at(d, core);
+    nh_cpu *c = nh_cpu_at(d, core);
+    if (!k->hung) {
+        return;
+    }
+    k->hung = false;
+    if (k->awake && nh_core_now(c) < d->now) {
+        k->reach = c->epoch = d->now;
+        c->target = c->budget = 0;
+        c->counter = NH_NO_COUNTER;
+    }
 }
 
 /* ---------------------------------------------------------------- services */
@@ -152,6 +168,11 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
     c->period_fs = period_fs;
     c->wait = wait;
     stop_anew(x);
+}
+
+void nh_core_reset(nh_part *p) {
+    chip x = ready_chip(p, "nh_core_reset");
+    nh_core_goes_on(x.d, x.core);
 }
 
 /* Where it stands in the state. */

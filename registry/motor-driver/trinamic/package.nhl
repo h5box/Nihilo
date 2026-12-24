@@ -1,0 +1,242 @@
+package "1.0.0"
+brief "Silent drivers for stepping motors that take steps or a speed on one wire: TMC2208, TMC2209"
+
+// After Trinamic's datasheet TMC220X/TMC222X, revision 1.02 of 16 May 2017.
+part Tmc2208 {
+    class other
+    brief "Trinamic TMC2208, silent driver for a stepping motor, 1.2 A rms at 36 V, one-wire port, QFN-28"
+    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V; max 10mA }
+    cell out { supply VCC_IO; drive 100ohm; max 10mA; over-supply 0.5V }
+    pin 1 OB2 passive
+    pin 2 ENN input cell logic required
+    pin 3 18 GND ground
+    // 22 nF, 50 V between CPO and CPI, 100 nF from VCP to VS.
+    pin 4 CPO passive required
+    pin 5 CPI passive required
+    pin 6 VCP power-out required
+    pin 7 20 25 NC no-connect
+    // It needs 2.2 to 4.7 uF to ground.
+    pin 8 "5VOUT" power-out operating 4.6V..5.25V absolute -0.5V..5.5V max 25mA
+    // Both low: eighth steps; MS1 high: half steps; MS2 high: quarters; both: sixteenths.
+    pin 9 MS1 input cell logic pull 166k
+    pin 10 MS2 input cell logic pull 166k
+    pin 11 DIAG output cell out
+    pin 12 INDEX output cell out
+    // To ground: the clock of 12 MHz inside.
+    pin 13 CLK input cell logic required
+    // Low: the current goes down when the motor stands. Or a serial port on one wire.
+    pin 14 PDN_UART bidir cell logic drive 100ohm required
+    pin 15 VCC_IO power-in operating 3V..5.25V absolute -0.5V..5.5V
+    pin 16 STEP input cell logic required
+    // Up to 2.5 V it scales the current; open, it stands there.
+    pin 17 VREF analog absolute -0.5V..6V
+    pin 19 DIR input cell logic pull 166k
+    pin 21 OA2 passive
+    pin 22 28 VS power-in operating 5.5V..36V absolute -0.5V..39V
+    // At full current 325 mV stand on the sense resistor and 20 milliohms inside.
+    pin 23 BRA passive required
+    pin 24 OA1 passive
+    pin 26 OB1 passive
+    pin 27 BRB passive required
+    pin EP PAD ground
+    need decoupling VS 100nF within 5mm
+    need decoupling VCC_IO 100nF within 5mm
+    need decoupling "5VOUT" 4.7uF within 5mm
+    port wire HALF { data PDN_UART }
+    port motion STEP { step STEP; dir DIR }
+    // The diodes of the transistors are estimates.
+    model {
+        switch ha1 VS OA1 ron 285mohm roff 1e8ohm
+        switch la1 OA1 BRA ron 285mohm roff 1e8ohm
+        diode dha1 OA1 VS is 1e-12A rs 150mohm
+        diode dla1 BRA OA1 is 1e-12A rs 150mohm
+        switch ha2 VS OA2 ron 285mohm roff 1e8ohm
+        switch la2 OA2 BRA ron 285mohm roff 1e8ohm
+        diode dha2 OA2 VS is 1e-12A rs 150mohm
+        diode dla2 BRA OA2 is 1e-12A rs 150mohm
+        switch hb1 VS OB1 ron 285mohm roff 1e8ohm
+        switch lb1 OB1 BRB ron 285mohm roff 1e8ohm
+        diode dhb1 OB1 VS is 1e-12A rs 150mohm
+        diode dlb1 BRB OB1 is 1e-12A rs 150mohm
+        switch hb2 VS OB2 ron 285mohm roff 1e8ohm
+        switch lb2 OB2 BRB ron 285mohm roff 1e8ohm
+        diode dhb2 OB2 VS is 1e-12A rs 150mohm
+        diode dlb2 BRB OB2 is 1e-12A rs 150mohm
+        supply five "5VOUT" GND volts 0V ohms 1ohm
+        supply pump VCP VS volts 0V ohms 1k
+        supply ref VREF GND volts 0V ohms 330k
+    }
+    // The supply at which it stops again is an estimate.
+    behavior "tmc2208.c" { symbol tmc220x_model; supply VS on 4.2V off 4V }
+    rating { theta-ja 30C/W; junction -50C..150C; ambient -40C..125C; esd-hbm 1kV }
+    source {
+        maker "Trinamic"; mpn "TMC2208-LA-T"; lcsc "C115944"
+        cpl 0deg
+        price 2.5306USD; price 2.2184USD from 10; price 1.9982USD from 30
+        price 1.7303USD from 100; price 1.6367USD from 500; price 1.5989USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b652cec12354e13c77292515e6f66edf.pdf"
+    }
+    // The datasheet draws the case and no land pattern: this is IPC-7351 for its leads.
+    footprint "QFN-28" {
+        pad 1 rect 0.9mm x 0.28mm at -2.35mm 1.5mm
+        pad 2 rect 0.9mm x 0.28mm at -2.35mm 1mm
+        pad 3 rect 0.9mm x 0.28mm at -2.35mm 0.5mm
+        pad 4 rect 0.9mm x 0.28mm at -2.35mm 0mm
+        pad 5 rect 0.9mm x 0.28mm at -2.35mm -0.5mm
+        pad 6 rect 0.9mm x 0.28mm at -2.35mm -1mm
+        pad 7 rect 0.9mm x 0.28mm at -2.35mm -1.5mm
+        pad 8 rect 0.28mm x 0.9mm at -1.5mm -2.35mm
+        pad 9 rect 0.28mm x 0.9mm at -1mm -2.35mm
+        pad 10 rect 0.28mm x 0.9mm at -0.5mm -2.35mm
+        pad 11 rect 0.28mm x 0.9mm at -0mm -2.35mm
+        pad 12 rect 0.28mm x 0.9mm at 0.5mm -2.35mm
+        pad 13 rect 0.28mm x 0.9mm at 1mm -2.35mm
+        pad 14 rect 0.28mm x 0.9mm at 1.5mm -2.35mm
+        pad 15 rect 0.9mm x 0.28mm at 2.35mm -1.5mm
+        pad 16 rect 0.9mm x 0.28mm at 2.35mm -1mm
+        pad 17 rect 0.9mm x 0.28mm at 2.35mm -0.5mm
+        pad 18 rect 0.9mm x 0.28mm at 2.35mm -0mm
+        pad 19 rect 0.9mm x 0.28mm at 2.35mm 0.5mm
+        pad 20 rect 0.9mm x 0.28mm at 2.35mm 1mm
+        pad 21 rect 0.9mm x 0.28mm at 2.35mm 1.5mm
+        pad 22 rect 0.28mm x 0.9mm at 1.5mm 2.35mm
+        pad 23 rect 0.28mm x 0.9mm at 1mm 2.35mm
+        pad 24 rect 0.28mm x 0.9mm at 0.5mm 2.35mm
+        pad 25 rect 0.28mm x 0.9mm at 0mm 2.35mm
+        pad 26 rect 0.28mm x 0.9mm at -0.5mm 2.35mm
+        pad 27 rect 0.28mm x 0.9mm at -1mm 2.35mm
+        pad 28 rect 0.28mm x 0.9mm at -1.5mm 2.35mm
+        pad EP rect 3.1mm x 3.1mm at 0mm 0mm no-paste
+        pad EP rect 1.1mm x 1.1mm at -0.775mm -0.775mm
+        pad EP rect 1.1mm x 1.1mm at -0.775mm 0.775mm
+        pad EP rect 1.1mm x 1.1mm at 0.775mm -0.775mm
+        pad EP rect 1.1mm x 1.1mm at 0.775mm 0.775mm
+        pin1 -3.25mm 1.5mm
+    }
+    body 5mm x 5mm x 0.85mm color "#202020"
+}
+
+// After Trinamic's datasheet TMC2209, revision 1.03 of 26 June 2019.
+part Tmc2209 {
+    class other
+    brief "Trinamic TMC2209, silent driver for a stepping motor, 1.4 A rms at 29 V, one-wire port, QFN-28"
+    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V; max 10mA }
+    cell out { supply VCC_IO; drive 100ohm; max 10mA; over-supply 0.5V }
+    pin 1 OB2 passive
+    pin 2 ENN input cell logic required
+    pin 3 18 GND ground
+    // 22 nF, 50 V between CPO and CPI, 100 nF from VCP to VS.
+    pin 4 CPO passive required
+    pin 5 CPI passive required
+    pin 6 VCP power-out required
+    // High: SpreadCycle instead of StealthChop.
+    pin 7 SPREAD input cell logic pull 166k
+    // It needs 2.2 to 4.7 uF to ground.
+    pin 8 "5VOUT" power-out operating 4.6V..5.25V absolute -0.5V..5.5V max 25mA
+    // Both low: eighth steps; the first high: 32nds; the second high: 64ths; both: sixteenths. For the
+    // serial port they are the address.
+    pin 9 MS1_AD0 input cell logic pull 166k
+    pin 10 MS2_AD1 input cell logic pull 166k
+    pin 11 DIAG output cell out
+    pin 12 INDEX output cell out
+    // To ground: the clock of 12 MHz inside.
+    pin 13 CLK input cell logic required
+    // Low: the current goes down when the motor stands. Or a serial port on one wire.
+    pin 14 PDN_UART bidir cell logic drive 100ohm required
+    pin 15 VCC_IO power-in operating 3V..5.25V absolute -0.5V..5.5V
+    pin 16 STEP input cell logic required
+    // Up to 2.5 V it scales the current; open, it stands there.
+    pin 17 VREF analog absolute -0.5V..6V
+    pin 19 DIR input cell logic pull 166k
+    pin 20 STDBY input cell logic pull 100k
+    pin 21 OA2 passive
+    pin 22 28 VS power-in operating 5.5V..29V absolute -0.5V..32V
+    // At full current 325 mV stand on the sense resistor and 20 milliohms inside.
+    pin 23 BRA passive required
+    pin 24 OA1 passive
+    pin 25 NC no-connect
+    pin 26 OB1 passive
+    pin 27 BRB passive required
+    pin EP PAD ground
+    need decoupling VS 100nF within 5mm
+    need decoupling VCC_IO 100nF within 5mm
+    need decoupling "5VOUT" 4.7uF within 5mm
+    port wire HALF { data PDN_UART }
+    port motion STEP { step STEP; dir DIR }
+    stimulus load 0 0..1 "load on the motor, 1: it stalls"
+    // The diodes of the transistors are estimates.
+    model {
+        switch ha1 VS OA1 ron 170mohm roff 1e8ohm
+        switch la1 OA1 BRA ron 170mohm roff 1e8ohm
+        diode dha1 OA1 VS is 1e-12A rs 150mohm
+        diode dla1 BRA OA1 is 1e-12A rs 150mohm
+        switch ha2 VS OA2 ron 170mohm roff 1e8ohm
+        switch la2 OA2 BRA ron 170mohm roff 1e8ohm
+        diode dha2 OA2 VS is 1e-12A rs 150mohm
+        diode dla2 BRA OA2 is 1e-12A rs 150mohm
+        switch hb1 VS OB1 ron 170mohm roff 1e8ohm
+        switch lb1 OB1 BRB ron 170mohm roff 1e8ohm
+        diode dhb1 OB1 VS is 1e-12A rs 150mohm
+        diode dlb1 BRB OB1 is 1e-12A rs 150mohm
+        switch hb2 VS OB2 ron 170mohm roff 1e8ohm
+        switch lb2 OB2 BRB ron 170mohm roff 1e8ohm
+        diode dhb2 OB2 VS is 1e-12A rs 150mohm
+        diode dlb2 BRB OB2 is 1e-12A rs 150mohm
+        supply five "5VOUT" GND volts 0V ohms 1ohm
+        supply pump VCP VS volts 0V ohms 1k
+        supply ref VREF GND volts 0V ohms 330k
+    }
+    // The supply at which it stops again is an estimate.
+    behavior "tmc2209.c" { symbol tmc220x_model; supply VS on 4.2V off 4V }
+    rating { theta-ja 30C/W; junction -50C..150C; ambient -40C..125C; esd-hbm 1kV }
+    source {
+        maker "Trinamic"; mpn "TMC2209-LA-T"; lcsc "C2150710"
+        cpl 0deg
+        price 2.6538USD; price 2.3597USD from 10; price 2.151USD from 30
+        price 1.7008USD from 100; price 1.6137USD from 500; price 1.5775USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/8a6616d50887b5979774ccef79093f9e.pdf"
+    }
+    // The datasheet draws the case and no land pattern: this is IPC-7351 for its leads.
+    footprint "QFN-28" {
+        pad 1 rect 0.75mm x 0.28mm at -2.425mm 1.5mm
+        pad 2 rect 0.75mm x 0.28mm at -2.425mm 1mm
+        pad 3 rect 0.75mm x 0.28mm at -2.425mm 0.5mm
+        pad 4 rect 0.75mm x 0.28mm at -2.425mm 0mm
+        pad 5 rect 0.75mm x 0.28mm at -2.425mm -0.5mm
+        pad 6 rect 0.75mm x 0.28mm at -2.425mm -1mm
+        pad 7 rect 0.75mm x 0.28mm at -2.425mm -1.5mm
+        pad 8 rect 0.28mm x 0.75mm at -1.5mm -2.425mm
+        pad 9 rect 0.28mm x 0.75mm at -1mm -2.425mm
+        pad 10 rect 0.28mm x 0.75mm at -0.5mm -2.425mm
+        pad 11 rect 0.28mm x 0.75mm at -0mm -2.425mm
+        pad 12 rect 0.28mm x 0.75mm at 0.5mm -2.425mm
+        pad 13 rect 0.28mm x 0.75mm at 1mm -2.425mm
+        pad 14 rect 0.28mm x 0.75mm at 1.5mm -2.425mm
+        pad 15 rect 0.75mm x 0.28mm at 2.425mm -1.5mm
+        pad 16 rect 0.75mm x 0.28mm at 2.425mm -1mm
+        pad 17 rect 0.75mm x 0.28mm at 2.425mm -0.5mm
+        pad 18 rect 0.75mm x 0.28mm at 2.425mm -0mm
+        pad 19 rect 0.75mm x 0.28mm at 2.425mm 0.5mm
+        pad 20 rect 0.75mm x 0.28mm at 2.425mm 1mm
+        pad 21 rect 0.75mm x 0.28mm at 2.425mm 1.5mm
+        pad 22 rect 0.28mm x 0.75mm at 1.5mm 2.425mm
+        pad 23 rect 0.28mm x 0.75mm at 1mm 2.425mm
+        pad 24 rect 0.28mm x 0.75mm at 0.5mm 2.425mm
+        pad 25 rect 0.28mm x 0.75mm at 0mm 2.425mm
+        pad 26 rect 0.28mm x 0.75mm at -0.5mm 2.425mm
+        pad 27 rect 0.28mm x 0.75mm at -1mm 2.425mm
+        pad 28 rect 0.28mm x 0.75mm at -1.5mm 2.425mm
+        pad EP rect 3.7mm x 3.7mm at 0mm 0mm no-paste
+        pad EP rect 0.87mm x 0.87mm at -1.233mm -1.233mm
+        pad EP rect 0.87mm x 0.87mm at -1.233mm 0mm
+        pad EP rect 0.87mm x 0.87mm at -1.233mm 1.233mm
+        pad EP rect 0.87mm x 0.87mm at 0mm -1.233mm
+        pad EP rect 0.87mm x 0.87mm at 0mm 0mm
+        pad EP rect 0.87mm x 0.87mm at 0mm 1.233mm
+        pad EP rect 0.87mm x 0.87mm at 1.233mm -1.233mm
+        pad EP rect 0.87mm x 0.87mm at 1.233mm 0mm
+        pad EP rect 0.87mm x 0.87mm at 1.233mm 1.233mm
+        pin1 -3.25mm 1.5mm
+    }
+    body 5mm x 5mm x 0.85mm color "#202020"
+}

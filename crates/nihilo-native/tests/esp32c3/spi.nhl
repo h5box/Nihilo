@@ -1,0 +1,47 @@
+use mcu/esp32c3
+use test/talk
+use world/bench-supply
+use world/terminal
+
+device Spi {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.spi(bus).sck -- a.SCK -- b.SCK -- c.SCK -- d.SCK
+    mcu.spi(bus).mosi -- a.MOSI -- b.MOSI -- c.MOSI -- d.MOSI
+    // These parts never let go of their answer, so each has a pin of its own.
+    mcu.spi(bus).miso -- a.MISO
+    mcu.in(answerb) -- b.MISO
+    mcu.in(answerc) -- c.MISO
+    mcu.in(answerd) -- d.MISO
+    mcu.out(csa) -- a.CS
+    mcu.out(csb) -- b.CS
+    mcu.out(csc) -- c.CS
+    mcu.out(csd) -- d.CS
+
+    harness {
+        source: BenchSupply
+        source.P -- V3V3
+        source.N -- GND
+        term: Terminal(baud: 115200baud)
+        mcu.uart(serial).tx -- term.RX
+        mcu.uart(serial).rx -- term.TX
+        a: SpiPart(mode: 0)
+        b: SpiPart(mode: 2, bits: 16)
+        c: SpiPart(mode: 4)
+        d: SpiPart(mode: 6, bits: 32)
+        a.GND -- GND
+        b.GND -- GND
+        c.GND -- GND
+        d.GND -- GND
+    }
+}
+
+scenario talks for 1s {
+    set source.volts 3.3V
+    expect term "done" by 1s
+}

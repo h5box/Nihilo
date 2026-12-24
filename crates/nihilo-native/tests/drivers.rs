@@ -19,10 +19,23 @@ struct Chip {
     package: &'static str,
     /// It and its supplies, between `V3V3` and `GND`; what stands for a crystal keeps its pins.
     wiring: &'static str,
+    /// For a pin that can stop the bridge of a motor by itself
+    trip: &'static str,
+    /// Time before main() that the chip spends on itself, ms. Everything the scenarios say happens so much later.
+    boots: u32,
 }
 
 const CHIPS: &[Chip] = &[
-    Chip { name: "ch32v003", package: "mcu/ch32v003", wiring: "mcu: Ch32v003\nmcu.VDD -- V3V3\nmcu.VSS -- GND\n" },
+    Chip { name: "ch32v003", package: "mcu/ch32v003", wiring: "mcu: Ch32v003\nmcu.VDD -- V3V3\nmcu.VSS -- GND\n", trip: "", boots: 0 },
+    Chip {
+        name: "esp32c3",
+        package: "mcu/esp32c3",
+        wiring: "mcu: Esp32c3Mini1\nmcu.3V3 -- V3V3\nmcu.GND -- GND
+                 V3V3 -- ren: Res(10k) -- mcu.EN\nV3V3 -- r8: Res(10k) -- mcu.IO8\n",
+        trip: "",
+        // Its ROM tells about itself at 115200 baud.
+        boots: 27,
+    },
     Chip {
         name: "stm32g431",
         package: "mcu/stm32",
@@ -30,6 +43,19 @@ const CHIPS: &[Chip] = &[
                  mcu.VDD_24 -- V3V3\nmcu.VDD_36 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDDA -- V3V3\nmcu.VREF -- V3V3\nmcu.VBAT -- V3V3
                  mcu.VSS_23 -- GND\nmcu.VSS_35 -- GND\nmcu.VSS_47 -- GND\nmcu.VSSA -- GND
                  mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n",
+        trip: "mcu.in(trip, pin: PB12)",
+        boots: 0,
+    },
+    Chip {
+        name: "stm32g474",
+        package: "mcu/stm32",
+        wiring: "mcu: Stm32g474rb(hse: 8MHz)
+                 mcu.VDD_16 -- V3V3\nmcu.VDD_32 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDD_64 -- V3V3
+                 mcu.VDDA -- V3V3\nmcu.VREF -- V3V3\nmcu.VBAT -- V3V3
+                 mcu.VSS_15 -- GND\nmcu.VSS_31 -- GND\nmcu.VSS_47 -- GND\nmcu.VSS_63 -- GND\nmcu.VSSA -- GND
+                 mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n",
+        trip: "mcu.in(trip, pin: PB12)",
+        boots: 0,
     },
 ];
 
@@ -71,14 +97,44 @@ fn project(chip: &Chip, case: &str, text: &str) -> Project {
     p.registry.add_dir(&here("drivers/registry"));
     p.manifest.device.name = case.into();
     p.manifest.device.firmware = vec!["fw/main.c".into()];
+    let text = later(text, chip.boots);
     let wired = text
         .replacen("    @chip\n", &format!("net V3V3 3.3V\nnet GND ground\n{}{AROUND}", chip.wiring), 1)
+        .replace("@trip", chip.trip)
         .replace("    @on\n", "    at 0s set supply.volts 3.3V\n");
     let used = format!("use {}\nuse passive, world/bench-supply, world/terminal\n", chip.package);
     p.overlay.insert(p.manifest.device.hardware.clone(), used + &wired);
     p.overlay.insert("fw/main.c".into(), read(&here(&format!("drivers/{case}.c"))));
     p.overlay.insert("fw/say.h".into(), read(&here("drivers/say.h")));
     p
+}
+
+/// The scenarios of a device with every time so many ms later, but for the supply that comes at 0.
+fn later(text: &str, by: u32) -> String {
+    let mut out = String::new();
+    let mut inside = false;
+    for line in text.lines() {
+        inside = (inside || line.starts_with("scenario")) && line != "}";
+        let mut before = "";
+        for word in line.split_inclusive(' ') {
+            let time = word.trim_end().strip_suffix("ms").and_then(|n| n.parse::<u32>().ok());
+            match time.filter(|_| inside && ["at", "by", "from", "to", "for"].contains(&before)) {
+                Some(ms) => out += &word.replacen(&ms.to_string(), &(ms + by).to_string(), 1),
+                None => out += word,
+            }
+            before = word.trim();
+        }
+        out.push('\n');
+    }
+    out
+}
+
+#[test]
+fn a_chip_that_starts_later_gets_a_later_scenario() {
+    let text = "device A {\n    r: Res(10k) // for 5ms\n}\nscenario it for 60ms {\n    @on\n    at 5ms set x.y 7ms\n    expect term \"by 3ms\" from 10ms to 20ms // by 1ms\n}\n";
+    let wanted = "device A {\n    r: Res(10k) // for 5ms\n}\nscenario it for 87ms {\n    @on\n    at 32ms set x.y 7ms\n    expect term \"by 3ms\" from 37ms to 47ms // by 28ms\n}\n";
+    assert_eq!(later(text, 27), wanted);
+    assert_eq!(later(text, 0), text);
 }
 
 fn attempt(chip: &Chip, case: &str, text: &str) -> Result<(), String> {
@@ -176,24 +232,9 @@ fn every_chip_does_what_hal_h_promises() {
     assert!(failures.is_empty(), "{} of {} failed:\n{}", failures.len(), trials.len(), failures.join("\n"));
 }
 
-/// Every function of the headers is named by a case, or by the list of those that wait for one.
+/// Every function of the headers is named by a case.
 #[test]
 fn every_function_has_a_case() {
-    const NOT_YET: &[&str] = &[
-        "hal_dac_write",
-        "hal_motor_clear",
-        "hal_motor_duty",
-        "hal_motor_init",
-        "hal_motor_on",
-        "hal_motor_tripped",
-        "hal_store_read",
-        "hal_store_write",
-        "hal_usb_connected",
-        "hal_usb_get",
-        "hal_usb_init",
-        "hal_usb_puts",
-        "hal_usb_write",
-    ];
     let named: BTreeSet<String> =
         cases().iter().flat_map(|(_, text)| text.lines().filter(|l| l.starts_with("//!"))).flat_map(words).collect();
     let headers = std::fs::read_dir(here("../fw")).unwrap().map(|f| f.unwrap().path());
@@ -204,8 +245,7 @@ fn every_function_has_a_case() {
             missing.extend(name.filter(|n| n.starts_with("hal_") && !named.contains(n)));
         }
     }
-    let known: BTreeSet<String> = NOT_YET.iter().map(|n| n.to_string()).collect();
-    assert_eq!(missing.into_iter().collect::<BTreeSet<_>>(), known);
+    assert!(missing.is_empty(), "{missing:?}");
 }
 
 fn words(line: &str) -> impl DoubleEndedIterator<Item = String> + '_ {

@@ -70,7 +70,9 @@ impl<'a> Scene<'a> {
                     Origin::Pad(part, i) => What::Pad(part, i),
                     Origin::Track(i) => What::Track(i),
                     Origin::Via(i) => What::Via(i),
-                    Origin::Screw(_) | Origin::Window(..) => unreachable!("neither a screw nor paste is copper"),
+                    Origin::Screw(_) | Origin::Cutout(_) | Origin::Beyond(_) | Origin::Window(..) => {
+                        unreachable!("neither a hole nor paste is copper")
+                    }
                 };
                 Copper { net: p.net, what, bounds: p.shape.bounds(), form: Form::Solid(p.shape) }
             });
@@ -124,6 +126,7 @@ impl<'a> Scene<'a> {
         match (h.origin, h.net) {
             (Origin::Pad(part, _), _) => Owner::Part(part),
             (Origin::Screw(i), _) => Owner::Screw(i),
+            (Origin::Cutout(_) | Origin::Beyond(_), _) => Owner::Edge,
             (_, Some(net)) => Owner::Wires(net),
             (_, None) => unreachable!("vias have a net"),
         }
@@ -149,6 +152,8 @@ impl<'a> Scene<'a> {
             Origin::Pad(part, _) if !h.plated => format!("an unplated hole of {}", self.d.parts[part].path),
             Origin::Pad(part, i) => format!("the hole of {}", pad_name(self.d, part, i)),
             Origin::Screw(_) => "a screw hole".into(),
+            Origin::Cutout(_) => "a cut-out".into(),
+            Origin::Beyond(_) => "the edge of the board".into(),
             _ => format!("the hole of a via of {}", self.net_name(h.net)),
         }
     }

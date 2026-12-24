@@ -199,7 +199,8 @@ pub enum Op {
         name: &'static str,
         of: [Value; 3],
     },
-    /// `aligned`: an address that is no multiple of `bytes` raises an event instead.
+    /// `aligned`: an address that is no multiple of `bytes` raises an event instead. Otherwise it does
+    /// so only while the model asks for it (`traps` of `nh_cpu`).
     Load {
         to: Reg,
         bytes: u32,
@@ -223,6 +224,9 @@ pub enum Op {
         value: Value,
         write: bool,
     },
+    /// The divisor of a division that follows. If it is 0 and the model has asked for it (`traps` of
+    /// `nh_cpu`), an event comes instead of the instruction.
+    Divisor(Value),
     /// Everything after it in this instruction happens only if the condition holds. As the first
     /// operation it is the guard of the instruction: a branch is a guarded jump, and a guard that does
     /// not hold saves cycles.
@@ -505,7 +509,7 @@ impl Op {
             Op::Set { to, .. } | Op::Math { to, .. } | Op::Test { to, .. } => Some(to),
             Op::Choose { to, .. } | Op::Pure { to, .. } | Op::Load { to, .. } => Some(to),
             Op::Special { to, .. } => to,
-            Op::Compare { .. } | Op::Store { .. } | Op::When(_) | Op::Jump { .. } | Op::Event { .. } => None,
+            Op::Compare { .. } | Op::Store { .. } | Op::Divisor(_) | Op::When(_) | Op::Jump { .. } | Op::Event { .. } => None,
         }
     }
     /// The registers it reads, some of them more than once.
@@ -518,6 +522,7 @@ impl Op {
             Op::Load { at, .. } => registers([at.base]),
             Op::Store { from, at, .. } => registers([*from, at.base]),
             Op::Special { value, .. } => registers([*value]),
+            Op::Divisor(by) => registers([*by]),
             Op::When(c) => c.reads(),
             Op::Jump { to, .. } => registers([*to]),
             Op::Event { arg, .. } => registers([*arg]),
@@ -581,7 +586,7 @@ impl Inst {
             if let Some(r) = op.reads().into_iter().find(|r| *r >= TEMP && !held.contains(r)) {
                 return Err(format!("{op:?} reads temporary {} before it is written", r - TEMP));
             }
-            if op.may_reach_out() && !out && lasting {
+            if (op.may_reach_out() && !out || matches!(op, Op::Divisor(_))) && lasting {
                 return Err(format!("{op:?} may be put off after a register was written"));
             }
             out |= op.may_reach_out();

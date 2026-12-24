@@ -1,0 +1,24 @@
+package "1.0.0"
+brief "The two transistors between the minus of a battery and its terminal"
+
+part BenchLowSwitches {
+    class harness
+    brief "N-channel, drains together, 2 mohm and 10 nF at the gate, as on page 43 of the datasheet"
+    pin 1 S passive
+    pin 2 N passive
+    pin 3 CHG passive
+    pin 4 DSG passive
+    pin 5 G passive
+    model {
+        capacitor cd DSG S farads 10nF esr 1ohm
+        nmos qd middle DSG S vto 2.5V kp 80 rds 0.002ohm
+        // The P-channel one keeps the chip away from what is below its ground.
+        pmos guard over G CHG vto 1V kp 0.05 rds 5ohm
+        diode fast over gate is 2.5nA n 1.8
+        resistor slow over gate ohms 1Mohm
+        resistor off gate N ohms 1Mohm
+        capacitor cc gate N farads 10nF esr 1ohm
+        capacitor cp N S farads 10nF esr 1ohm
+        nmos qc middle gate N vto 2.5V kp 80 rds 0.002ohm
+    }
+}

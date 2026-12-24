@@ -1,0 +1,4 @@
+# XunPu TS-1088-ARXXXXX drawing, REV A
+part,what,pin,low,high,page
+SmallButton,amps,,,50mA,1
+SmallButton,volts,,,12V,1

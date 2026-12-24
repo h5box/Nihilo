@@ -53,6 +53,11 @@
  * whoever enters or leaves an exception clears it. */
 enum { NH_FLAG_N, NH_FLAG_Z, NH_FLAG_C, NH_FLAG_V, NH_FLAG_Q, NH_FLAG_GE, NH_FPSCR, NH_MONITOR, NH_FLAGS };
 
+/* For `traps`: divisions by 0, and loads and stores of 2 or 4 bytes that are not aligned, which raise
+ * NH_CPU_LOAD_MISALIGNED or NH_CPU_STORE_MISALIGNED */
+#define NH_TRAP_DIVISION 1u
+#define NH_TRAP_UNALIGNED 2u
+
 typedef struct nh_cpu {
     uint32_t x[32]; /* RISC-V: x[0] is always 0, RV32E uses the first sixteen.
                        Arm: r0 to r12, sp, lr; the others stay 0 */
@@ -65,6 +70,8 @@ typedef struct nh_cpu {
                           handler, and in a reset */
     uint32_t no_float; /* while it is not 0, the first floating-point instruction of a block raises
                           NH_CPU_FLOAT instead; set by a SoC whose unit is off or has registers to save */
+
+    uint32_t traps; /* NH_TRAP_...: what raises an event although this core can do it; set by a SoC */
 
     /* The rest belongs to the runtime; a SoC that resets itself leaves it
      * alone. now = epoch + (target - budget) * period_fs / 1000, computed in 128
@@ -159,9 +166,10 @@ typedef enum {
      * instructions, stands itself at pc and has written no register. */
     NH_CPU_BAD_FETCH,
     /* Of cores by Arm; rt/nh_cortex.c answers them. */
-    NH_CPU_WFE,   /* pc points behind it, as for WFI */
-    NH_CPU_CORE,  /* Event::Core of src/ops.rs; pc points behind it */
-    NH_CPU_FLOAT, /* a floating-point instruction, see no_float; it is looked at again if pc stays */
+    NH_CPU_WFE,    /* pc points behind it, as for WFI */
+    NH_CPU_CORE,   /* Event::Core of src/ops.rs; pc points behind it */
+    NH_CPU_FLOAT,  /* a floating-point instruction, see no_float; it is looked at again if pc stays */
+    NH_CPU_DIVIDE, /* by 0, while NH_TRAP_DIVISION is set; nothing is written */
 } nh_cpu_event;
 
 /* Implemented by the SoC model, called by translated code:
@@ -254,6 +262,10 @@ void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill);
 /* The same for a `data-cache`, which has its own switch: while that is off, `fill` is 0 and each read
  * costs `wait` more cycles, at most NH_WAIT_MAX. */
 void nh_core_data_cache(nh_part *p, void *cache, size_t size, uint32_t fill, uint32_t wait);
+
+/* The chip resets itself or is reset by a pin or a watchdog: to be called whenever that happens, as a
+ * program that hung (`nihilo faults`) runs again after it. */
+void nh_core_reset(nh_part *p);
 
 /* Ends sleep. The core goes on at cpu->pc, `delay` after now or after the point
  * it has already reached, whichever is later: start-up, wake-up and interrupt

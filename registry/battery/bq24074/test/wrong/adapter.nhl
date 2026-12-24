@@ -1,0 +1,22 @@
+// C003 C006
+// A bare 12 V adapter, which the chip bears but does not charge from: it works up to 10.2 V.
+use passive
+use battery/bq24074
+
+device WrongBq24074 {
+    net VIN 12V
+    net OUT
+    net BAT
+    net GND ground
+    u: Bq24074
+    u.IN -- VIN -- cin: Cap(1uF) -- GND
+    u.BAT -- BAT -- cbat: Cap(4.7uF) -- GND
+    u.OUT -- OUT -- cout: Cap(4.7uF) -- GND
+    u.VSS -- GND
+    u.TS -- r1: Res(10k) -- GND
+    u.ISET -- r2: Res(1k) -- GND
+    u.ILIM -- r3: Res(1.5k) -- GND
+    u.EN1 -- GND
+    u.EN2 -- OUT
+    u.CE -- GND
+}

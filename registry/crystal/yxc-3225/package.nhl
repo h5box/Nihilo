@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Crystals, 8 MHz to 25 MHz, 3.2 mm x 2.5 mm"
+
+// YXC, YSX321SL, one page, and X32258MOB4SI, page 3.
+part Crystal3225 {
+    class crystal
+    brief "Crystal in a case of 3.2 mm x 2.5 mm"
+    // 10 ppm off at 25 C and 20 ppm more from -40 C to 85 C.
+    param hertz frequency
+    catalog "crystals.csv"
+    pin 1 X1 passive
+    pin 3 X2 passive
+    pin 2 4 GND ground
+    // Only the load of the one of 8 MHz stands in a document of its maker. That of the others is what the shop
+    // says of the number: the common sheet offers 10 pF, 20 pF "or specify".
+    need load X1 X2 load
+    // The simulated one does not swing: it is the capacitance between its ends, 3 pF at most. Whether
+    // a chip starts it depends on its resistance, 150 ohm at 8 MHz, 80 ohm at 12 MHz and 50 ohm at 16 MHz and 25 MHz at
+    // most, and it bears 100 uW: the sheet of the chip says how to choose its strength.
+    model { capacitor c0 X1 X2 farads 3pF }
+    rating { ambient -40C..85C }
+    source { maker "YXC Crystal Oscillators"; cpl 0deg; look-for "the marked corner lies on pad 1; half a turn does no harm"; as-of "2026-12-24" }
+    footprint "3225" {
+        pad 1 rect 1.4mm x 1.2mm at -1.1mm -0.85mm
+        pad 2 rect 1.4mm x 1.2mm at 1.1mm -0.85mm
+        pad 3 rect 1.4mm x 1.2mm at 1.1mm 0.85mm
+        pad 4 rect 1.4mm x 1.2mm at -1.1mm 0.85mm
+        pin1 -2.2mm -1.4mm
+    }
+    body 3.2mm x 2.5mm x 0.8mm color "#c8c8cc"
+}

@@ -1,0 +1,3 @@
+[device]
+name = "zener"
+hardware = "main.nhl"

@@ -1,0 +1,24 @@
+// A USB port at 0.4 A: 0.36 V are lost at most, and 20 mV in the supply.
+use fuse/ptc-1210
+use world/bench-supply
+use world/bench-load
+
+device Port {
+    net VIN 5V
+    net OUT 5V
+    net GND ground
+    VIN -- f: Ptc1210 -- OUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        OUT -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 100ms {
+    at 0s set supply.volts 5V
+    at 1ms set load.amps 400mA over 1ms
+    expect volts OUT 4.61V..4.63V from 10ms
+}

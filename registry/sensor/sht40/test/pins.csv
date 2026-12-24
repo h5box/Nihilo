@@ -1,0 +1,6 @@
+# SHT40-AD1B, Sensirion. Figure 18 is a transparent TOP view: 1 upper left (at the dot), 2 lower left, 3 lower right, 4 upper right. The die pad below has no number, is not directly connected to any pin and shall not be soldered.
+pad,name,kind
+1,SDA,open-drain
+2,SCL,input
+3,VDD,power-in
+4,VSS,ground

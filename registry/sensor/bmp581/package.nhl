@@ -12,11 +12,11 @@ part Bmp581 {
     // 0.2 VDDIO with 5 mA at 1.8 V and the strength that it starts with, table 21.
     pin 4 SDI open-drain supply VDDIO vih 0.7 vil 0.3 drive 72ohm max 5mA over-supply 0.3V
     // Tied to ground: with another level it has another address than the one below.
-    pin 5 SDO input supply VDDIO vih 0.7 vil 0.3
+    pin 5 SDO input supply VDDIO vih 0.7 vil 0.3 over-supply 0.3V
     // High from the beginning, or it speaks SPI until its supply is gone.
-    pin 6 CSB input supply VDDIO vih 0.7 vil 0.3
+    pin 6 CSB input supply VDDIO vih 0.7 vil 0.3 over-supply 0.3V
     // Off until firmware turns it on; the datasheet wants it tied to ground if nobody does.
-    pin 7 INT bidir supply VDDIO drive 72ohm max 5mA
+    pin 7 INT bidir supply VDDIO over-supply 0.3V drive 72ohm max 5mA
     pin 8 VSS2 ground
     pin 9 VSS3 ground
     pin 10 VDD power-in operating 1.71V..3.6V absolute -0.3V..4.3V
@@ -52,7 +52,7 @@ part Bmp581 {
         pad 8 rect 0.325mm x 0.3mm at 0.7625mm -0.5mm
         pad 9 rect 0.325mm x 0.3mm at 0.7625mm 0mm
         pad 10 rect 0.325mm x 0.3mm at 0.7625mm 0.5mm
-        pin1 1.05mm 1.15mm
+        pin1 0.25mm 1.35mm
     }
     body 2mm x 2mm x 0.75mm color "#b8bcc0"
     opening vent 4.5mm x 4.5mm at 0mm 0mm 0.75mm

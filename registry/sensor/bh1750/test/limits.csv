@@ -1,0 +1,8 @@
+# ROHM BH1750FVI Technical Note, No.11046EDT01, 2011.11 Rev.D
+part,what,pin,low,high,page
+Bh1750,absolute,VCC,,4.5V,1
+Bh1750,operating,VCC,2.4V,3.6V,1
+Bh1750,operating,DVI,1.65V,,1
+Bh1750,max,SDA,,3mA,2
+Bh1750,watts,,,260mW,1
+Bh1750,ambient,,-40C,85C,1
