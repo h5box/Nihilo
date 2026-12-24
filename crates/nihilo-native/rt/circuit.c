@@ -6289,10 +6289,30 @@ static nh_time assume(nh_circuit *c, double h) {
     return limit;
 }
 
+/* s, V: a supply that rushes up is told of so often and no more often, as long as nobody is further off than that. A
+ * cable of half a microhenry into a few ceramic capacitors swings with 25 V/us and rests after thousands of steps of
+ * the band. */
+#define NEWS 0.1e-9
+#define RUSH 10e-3
+
+static double drift_band(double slope, double band) {
+    return larger(band, smaller(fabs(slope) * NEWS, RUSH));
+}
+
+/* Of the way through the present step, V/s. */
+static double tap_slope(const nh_circuit *c, int i, nh_time t) {
+    const cluster_state *s = &cluster_of(c)[0];
+    int p = nh_design.tap[i].at;
+    if (s->end == NH_NEVER || s->end <= s->at)
+        return 0;
+    double h = seconds(s->at, s->end), curve = bow(c, s, p, h);
+    return (y_of(c)[p] - x_of(c)[p]) / h + (2 * seconds(s->at, t) - h) * curve;
+}
+
 /* What the others are told of a tap that is at v now. On its way through the step solved
  * ahead they hear of a voltage that it will soon have, so that it is as long below as above. */
-static double stair(const nh_circuit *c, int i, double v) {
-    double most = LEAD * c->band, ahead = supply_goal(c, i) - v;
+static double stair(const nh_circuit *c, int i, double v, nh_time t) {
+    double most = LEAD * drift_band(tap_slope(c, i, t), c->band), ahead = supply_goal(c, i) - v;
     return v + (ahead > most ? most : ahead < -most ? -most : ahead);
 }
 
@@ -6318,9 +6338,10 @@ static void set_drift(nh_circuit *c, int i, nh_time t) {
         return;
     double h = seconds(s->at, s->end), from = seconds(s->at, t), x = x_of(c)[p], curve = bow(c, s, p, h);
     double slope = (y_of(c)[p] - x) / h - h * curve;
-    q->drift = leaves_band(s->at, x - q->seen, slope, curve, c->band, from, h);
+    double now = slope + 2 * from * curve;
+    q->drift = leaves_band(s->at, x - q->seen, slope, curve, drift_band(now, c->band), from, h);
     if (q->fine > 0)
-        q->stray = leaves_band(s->at, x - q->told, slope, curve, q->fine, from, h);
+        q->stray = leaves_band(s->at, x - q->told, slope, curve, drift_band(now, q->fine), from, h);
 }
 
 static void set_supply_due(nh_circuit *c, nh_time crossing) {
@@ -6809,7 +6830,7 @@ static void plan_supply(nh_circuit *c) {
         q->kicks = 0;
         double v = x_of(c)[nh_design.tap[i].at];
         if (fabs(v - q->seen) > (s->rest ? nearness(c) : c->band / 2))
-            publish(c, i, stair(c, i, v), s->at);
+            publish(c, i, stair(c, i, v, s->at), s->at);
         else if (tap_of(c)[i].fine > 0)
             tell_fine(c, i, v, s->at);
         warn_followers(c, i, s->at);
@@ -7516,7 +7537,7 @@ static void run_supply(nh_circuit *c, nh_time t) {
         if (q->drift > t && q->stray > t)
             continue;
         if (q->drift <= t)
-            publish(c, i, stair(c, i, v), t);
+            publish(c, i, stair(c, i, v, t), t);
         else
             tell_fine(c, i, v, t);
         set_drift(c, i, t);

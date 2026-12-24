@@ -2623,6 +2623,35 @@ fn a_gate_without_a_driver_keeps_its_charge() {
     }
 }
 
+/// A plug goes in under voltage: a short cable and a ceramic capacitor swing with hundreds of volts in a microsecond,
+/// and whoever hangs on that supply was told of every tenth of a millivolt of it.
+#[test]
+fn a_supply_that_swings_is_not_told_step_by_step() {
+    let (henries, farads) = (20e-9, 1e-6);
+    let mut b = Bench::new();
+    b.supply("VS", 24.0).supply("VIN", 24.0).source("s", "VS", 24.0, 1e-3);
+    b.outside("sw", Switch, &["VS", "A"], &[("ron", 1e-3), ("closed", 0.0)]);
+    b.element("wire", Inductor, &["A", "VIN"], &[("henries", henries), ("dcr", 1e-3)]);
+    b.capacitor("c", "VIN", "GND", farads);
+    b.resistor("up", "VIN", "MID", 1e3);
+    b.resistor("down", "MID", "GND", 1e3);
+    let d = Device::of(&b);
+    let mut s = Script::default();
+    s.at(1e-3, at_once(d.param("sw.e.closed"), 1.0));
+    let (mid, vin) = (d.net("MID"), d.net("VIN"));
+    // At the top of the third swing, and long after.
+    let turn = std::f64::consts::TAU * f64::sqrt(henries * farads);
+    let text = s.text() + &format!("{} volts {mid} {vin}\n{1} volts {mid} {vin}\n{1} end\n", ps(1e-3 + 2.5 * turn), ps(2e-3));
+    for fidelity in ["fast", "exact"] {
+        let run = d.run(&text, &[fidelity, "time"]);
+        let work = run.time().rounds;
+        assert!(work < 1e6, "{fidelity}: {work}");
+        for (_, v) in run.volts() {
+            near(fidelity, v[0], v[1] / 2.0, 20e-3);
+        }
+    }
+}
+
 /// Pins that tell microvolts apart beside a shunt between two supplies cost nothing worth mentioning: all
 /// supplies were solved as finely for them, and a board with an arm took ten times as long.
 #[test]
