@@ -321,8 +321,10 @@ no parabola goes round such a corner. The rule for diodes and transistors, too, 
 steps of more than 10 ns.
 
 Newton iterates until every node moves by less than 10 µV, and every sixth time goes half the
-way, so that no two points can send it to each other for ever; a step that does not
-converge in 20 iterations is halved. If it still fails at 1 ps the run stops with
+way, so that no two points can send it to each other for ever. What is inside a capacitor whose
+capacitance depends on its voltage stops at 0 before it goes to the other side: from there the
+arc tangent leads to the solution from one side, from far away it leads further away. A step that
+does not converge in 40 iterations is halved. If it still fails at 1 ps the run stops with
 a diagnostic that names the net. Results are never silently wrong.
 
 A cluster whose voltages would change by less than 10 µV in the next second is
