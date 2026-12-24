@@ -1,0 +1,8 @@
+# TI ZHCSHV4G (SNOSD17), page 3. The second reader took CATHODE for analog; the column I/O says I, and a comparator reads it
+pad,name,kind
+1,VCAP,analog
+2,GND,ground
+3,EN,input
+4,CATHODE,input
+5,GATE,output
+6,ANODE,power-in

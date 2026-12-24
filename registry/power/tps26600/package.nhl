@@ -1,0 +1,68 @@
+package "1.0.0"
+brief "eFuse for 4.2 to 60 V and 2 A that survives a reversed supply, HTSSOP-16"
+use passive
+
+// Texas Instruments SLVSDG2G (TPS26600), pages 4 to 9 and 17 to 28. Typical values. It limits the
+// current to 12 kV over the resistor at ILIM, lets the output rise as the capacitor at DVDT says,
+// cuts off under- and overvoltage, and lets nothing flow back. MODE at RTN: it holds the limit; MODE
+// open: up to 1.87 times as much passes for 4 ms, then it is off for 540 ms. UVLO and OVP at RTN
+// choose thresholds of the chip's own. RTN is the ground of what lies around the chip and must not
+// be tied to GND: between the two sits what keeps a reversed supply away.
+// It is no `ground` here, for a device has one only.
+// The chip holds 1 V at ILIM; here it reads the resistor with 10 uA, and MODE with 5 uA.
+// Left out: the shutdown at 157 C and with it the difference that 402 kohm at MODE make; the
+// simulation says instead when the chip becomes too hot. IMON follows every 50 us, and is silent
+// while the output rises.
+part Tps26600 {
+    class other
+    brief "TPS26600PWPR, 0.1 to 2.23 A, 150 mohm, HTSSOP-16"
+    pin 1,2 IN power-in operating 4.2V..60V absolute -60V..62V
+    pin 3 UVLO input vih 1.19V vil 1.1V absolute -60V..62V required
+    pin 4,13 NC no-connect
+    pin 5 OVP input vih 1.19V vil 1.1V absolute -60V..5V required
+    pin 6 MODE analog absolute -60V..5V
+    pin 7 SHDN input vih 1V vil 0.76V pull 230kohm absolute -60V..62V
+    pin 8 RTN analog absolute -60V..0.3V required
+    pin 9 GND ground
+    pin 10 IMON analog absolute -60V..5V
+    pin 11 ILIM analog absolute -60V..5V required
+    pin 12 DVDT analog absolute -60V..5V
+    pin 14 FLT open-drain vih 1V vil 1V drive 85ohm absolute -60V..62V
+    pin 15,16 OUT power-out operating 0V..60V absolute -60V..62V
+    pin 17 POWERPAD analog absolute -60V..0.3V required
+    need decoupling IN 100nF within 5mm
+    stimulus share 1 0.95..1.05 "how this piece keeps the limit that the resistor asks for"
+    model {
+        ldo pass IN OUT RTN RUN volts 65V dropout_ohms 150mohm limit 1uA iq 300uA en_volts 1V out_ohms 1mohm line 0 soft_start 1ms
+        supply on RUN RTN volts 0V ohms 1kohm
+        // Conducts from RTN to GND as long as IN is above it.
+        nmos polarity GND IN RTN vto 0.5V kp 1 body_is 1e-8A
+        diode follow RTN IN is 1e-12A
+        supply rail inner RTN volts 4V ohms 100ohm
+        supply awake wake RTN volts 2.7V ohms 100ohm
+        resistor up wake SHDN ohms 230kohm
+        load probe inner ILIM amps 10uA volts_min 0.2V
+        load ask inner MODE amps 5uA volts_min 0.2V
+        load monitor inner IMON amps 0A volts_min 0.2V
+        load charge inner DVDT amps 0A volts_min 0.2V
+        switch empty DVDT RTN ron 14ohm roff 1Gohm closed 1
+        // Of the pin, an estimate: so little counts as nothing.
+        capacitor own DVDT RTN farads 1nF
+    }
+    behavior "efuse.c" { symbol efuse; supply IN on 4V off 3.725V }
+    rating { amps 2.23A; watts 3.2W; theta-ja 38.6C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 1kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS26600PWPR"; lcsc "C544399"
+        cpl 270deg
+        price 1.5405USD; price 1.2742USD from 10; price 1.1279USD from 30
+        price 0.9618USD from 100; price 0.8895USD from 500; price 0.8566USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps2660.pdf"
+    }
+    // The maker's land pattern: 0.65 mm apart, rows 5.8 mm, 2.66 x 2.46 mm of the pad free of mask.
+    footprint "HTSSOP-16" {
+        dual 16 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pad 17 rect 2.66mm x 2.46mm at 0mm 0mm
+        pin1 -3.9mm 2.9mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

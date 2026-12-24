@@ -327,6 +327,8 @@ hw/main.nhl                            says: use sensor/bh1750
 A package of the project replaces one of the registry that has the same name. What stands in its
 directory `test` is a device that tries the part out; it does not belong to the package.
 
+directory `test` is a device that tries it out and no part of the package.
+
 ```
 package "1.0.0"
 brief "Humidity and temperature sensor with I2C"

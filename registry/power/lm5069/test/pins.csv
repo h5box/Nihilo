@@ -1,0 +1,12 @@
+# TI SNVS452E, page 3
+pad,name,kind
+1,SENSE,analog
+2,VIN,power-in
+3,UVLO,input
+4,OVLO,input
+5,GND,ground
+6,TIMER,analog
+7,PWR,analog
+8,PGD,open-drain
+9,OUT,analog
+10,GATE,output
