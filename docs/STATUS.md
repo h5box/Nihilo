@@ -35,6 +35,8 @@ way there:
   in P and N. What a machine of several boards costs can be calculated (`machine_cost`), but no
   command asks for it before there are machines. Pads of one part are
   taken to be as far apart as their voltage needs.
+- `sense` is checked on the copper (F024), but the router does not read it yet: a board with it has to
+  wait for that.
 - Impedance of pairs is calculated from the field in their cross section, within 1 % of published
   solutions; the solder mask in it is an estimate, no factory's test strip was measured, and such
   boards are not ordered with impedance control. No other field is solved: heat, edges and

@@ -122,12 +122,18 @@ A net may say what its copper has to stand, and two of them that they belong tog
 net MOTOR 24V amps 10A               // carries 10 A for good
 net PHASE_A amps 20A volts 30V       // a signal that reaches 30 V
 pair USB_DP USB_DM 90ohm             // laid side by side, 90 ohm between them
+sense amp.INP at shunt.A             // measures at this end of the shunt
 ```
 
 `amps` comes before `volts`. What follows for width, vias and distance is told in
 `report.md`, and docs/FAB.md has the formulas. The rule check holds the distances and says
 whether a pair is one; whether the copper is wide enough for its current is judged by the
 physics from the current of the scenarios.
+
+`sense PIN at PIN` is for whatever measures millivolts: a milliohm of copper counts like a
+milliohm of the shunt. Both pins are connected as usual, with `--`; `sense` says that the copper of
+the first goes to the pad of the second and touches nothing else of the net on the way, not even the
+ground area. A layout in which it does is refused (F024).
 
 **What can end a wire:** a net; `part.PIN`; `part.port` or `part.port.role`; a
 part with an obvious way through it (resistor, capacitor, diode, LED, switch), in

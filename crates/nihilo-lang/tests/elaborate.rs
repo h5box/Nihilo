@@ -976,6 +976,30 @@ fn classes_of_nets() {
     }
 }
 
+/// Where a pin takes its voltage reaches the design; what makes no sense is refused.
+#[test]
+fn pins_that_sense() {
+    let shunt =
+        "net A; net B; sh: Res(1k); A -- sh -- B; m: Res(1k); m.A -- A; m.B -- B; l: Res(1k); A -- l -- GND; h: Res(1k); B -- h -- GND";
+    let of = |line: &str| run(&device(&format!("{shunt}; {line}")));
+    let c = of("sense m.A at sh.A; sense m.B at sh.B");
+    let d = c.design.unwrap_or_else(|| panic!("{:?}", c.diags));
+    let said: Vec<_> = d.taps.iter().map(|t| [d.pin_path(t.pin), d.pin_path(t.at)]).collect();
+    assert_eq!(said, [["m.A", "sh.A"], ["m.B", "sh.B"]]);
+    for (line, code, text) in [
+        ("sense m.A at sh.B", "E052", "m.A and sh.B are not connected"),
+        ("sense m.A at m.A", "E052", "m.A and m.A belong to the same part"),
+        ("sense m.A at sh.A; sense m.A at l.A", "E052", "m.A takes its voltage at two places"),
+        ("sense m.A at bench.X; harness { bench: Res(1k); bench.A -- A; bench.B -- B }", "E040", ""),
+        ("sense A at sh.A", "E021", ""),
+        ("sense m at sh.A", "E021", ""),
+        ("sense m.A sh.A", "E021", ""),
+    ] {
+        let c = of(line);
+        assert!(c.diags.0.iter().any(|d| d.code == code && d.message.contains(text)), "{line}: {:?}", c.diags);
+    }
+}
+
 /// Layers, thickness, copper and finish are read in any order and judged together.
 #[test]
 fn builds_are_what_is_pressed() {

@@ -20,6 +20,8 @@ pub struct Design {
     pub nets: Vec<Net>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pairs: Vec<NetPair>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub taps: Vec<Tap>,
     /// Index of the ground net.
     pub ground: NetId,
     pub functions: Vec<PinFunction>,
@@ -288,6 +290,16 @@ pub struct NetPair {
     pub nets: [NetId; 2],
     /// Impedance between the two.
     pub ohms: f64,
+    pub origin: Option<Span>,
+}
+
+/// A pin that takes the voltage of its net at one other pin, such as the end of a shunt: its
+/// copper goes there alone and meets the rest of the net nowhere else.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Tap {
+    pub pin: PinRef,
+    /// On the same net, of another part.
+    pub at: PinRef,
     pub origin: Option<Span>,
 }
 
