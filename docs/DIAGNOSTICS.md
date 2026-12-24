@@ -1135,11 +1135,19 @@ measure nothing and feed nothing, and the test is empty. Add a test point
 
 ### Q002 - A supply cannot be fed
 
-Every supply that no part of the board makes has to come from the jig. This one has no
+Every supply that the board gets from outside has to come from the jig. This one has no
 contact, or the source gives it no voltage (`net VBUS 5V`). Without power only the
 resistances and capacitances of the resting board are measured: neither the regulator nor
 the firmware is tested, and most sensors and chips could be missing without anybody
 noticing.
+
+As a note: the jig feeds a supply that the board should make by itself. It feeds what the parts
+of `harness` feed, and measures every other supply that has its voltage then, so that a missing
+diode between two of them is found. This one stays without, because a switch in between is off,
+or because the net that `harness` feeds has no voltage in the source. All that it needs to work
+is tested, but not the parts through which it gets its voltage. Give the net that comes
+first a voltage (`net BATTERY 3.7V`); behind a switch look yourself whether the finished device
+comes on.
 
 ### Q003 - The jig does not hear the firmware
 

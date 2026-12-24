@@ -36,8 +36,9 @@ pub use sheet::{serial_volts, sheet, to_people, tool};
 pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &mut Watch) -> Result<TestPlan, Diags> {
     w.say("test plan: contacts and good boards");
     let mut notes = Vec::new();
-    let wires = wires::wires(d, l, f, &mut notes);
+    let mut wires = wires::wires(d, l, f, &mut notes);
     let good = Stand::new(p, d, wires.serial, f)?;
+    wires::feed(d, &good, &mut wires, &mut notes)?;
     let relay = wires::relay(p, d, f, wires.serial)?;
     let mut all = candidates(d, &good, &wires, f, relay, &mut notes)?;
     let factors = spread::factors(d);
