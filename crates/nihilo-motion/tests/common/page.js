@@ -79,12 +79,64 @@ async function pictures(page, job) {
   return [looked, widest];
 }
 
+/** Every curve: its value, its row in the table, and its dot between the numbers beside the chart. */
+async function curves(page, job) {
+  let far = 0;
+  for (const [i, t] of job.times.entries()) {
+    const seen = await page.evaluate(([t, many]) => {
+      player.show(t);
+      const numbers = (e) => Number(e.textContent.replace("\u2212", "-"));
+      const dots = player.charts.flatMap(({ svg }) => {
+        const ticks = [...svg.querySelectorAll("text[data-value]")].map((e) => [Number(e.dataset.value), Number(e.getAttribute("y")) - 4, numbers(e)]);
+        const [a, b] = [ticks[0], ticks.at(-1)];
+        const what = (y) => a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0]);
+        const wrong = ticks.some((k) => Math.abs(k[0] - k[2]) > 1e-9);
+        return [...svg.querySelectorAll("circle")].map((c) => ({ link: Number(c.dataset.link), value: wrong ? NaN : what(Number(c.getAttribute("cy"))), pixel: Math.abs((b[0] - a[0]) / (b[1] - a[1])), title: svg.getAttribute("aria-label") }));
+      });
+      const heads = [...document.querySelectorAll("thead th")].map((e) => e.textContent);
+      const table = [...document.querySelectorAll("tbody tr")].map((r) => Object.fromEntries([...r.children].map((c, k) => [heads[k], c.textContent])));
+      return { values: Array.from({ length: many }, (_, k) => player.value(k)), dots, table };
+    }, [t, job.curves.length]);
+    job.curves.forEach((c, k) => {
+      far = Math.max(far, Math.abs(seen.values[k] - c.values[i]));
+      const dot = seen.dots.find((d) => d.link === c.link && d.title === c.quantity);
+      if (!dot || !(Math.abs(dot.value - c.values[i]) < 0.02 * dot.pixel + 1e-9)) wrong(job.name, c.quantity, "of", c.link, "at", t, "s: the dot says", dot?.value, "not", c.values[i]);
+      const row = seen.table.find((r) => r.Joint === job.links[c.link]);
+      const cell = Object.entries(row).find(([head]) => head.startsWith(c.quantity))[1];
+      if (!(Math.abs(Number(cell.replace("\u2212", "-")) - c.values[i]) <= 0.0501)) wrong(job.name, c.quantity, "of", c.link, "at", t, "s: the table says", cell, "not", c.values[i]);
+    });
+  }
+  if (!(far < 1e-9)) wrong(job.name, "curves differ by", far);
+  // A press in a chart goes to its time; a chosen joint shows its limit; another click lets it go.
+  const chart = page.locator("figure svg").first();
+  const box = await chart.boundingBox();
+  await page.mouse.click(box.x + 52 + (box.width - 66) / 4, box.y + 60);
+  const at = await page.evaluate(() => player.now().seconds);
+  if (Math.abs(at - 0.5) > 0.02) wrong(job.name, "a click at a quarter goes to", at);
+  if (!(await page.locator(".tip").first().textContent()).includes("0.50 s")) wrong(job.name, "tip", await page.locator(".tip").first().textContent());
+  const name = page.locator("tbody button").nth(1);
+  const colours = () => page.evaluate(() => {
+    const lines = [...document.querySelector("figure svg").querySelectorAll("polyline")].map((l) => l.getAttribute("stroke"));
+    return [lines.length, new Set(lines).size];
+  });
+  const [lines, different] = await colours();
+  if (different !== (lines > 8 ? 1 : lines)) wrong(job.name, lines, "lines in", different, "colours");
+  await name.click();
+  if (lines > 8 && (await colours())[1] !== 2) wrong(job.name, "does not single out what was chosen");
+  if ((await page.locator("line.limit").count()) < 1 || !(await page.locator("polyline.back").count())) wrong(job.name, "shows no limit");
+  const ticks = await page.evaluate(() => player.charts.map((c) => c.svg.querySelectorAll("text[data-value]").length));
+  if (ticks.some((n) => n < 3 || n > 7)) wrong(job.name, "numbers beside the charts:", ticks);
+  await page.screenshot({ path: path.join(dir, `${job.name}-chosen.png`), fullPage: true });
+  await name.click();
+  if (await page.locator("line.limit").count()) wrong(job.name, "keeps the limit");
+}
+
 (async () => {
   const browser = await chromium.launch({ args: GL });
   const blind = await chromium.launch({ args: ["--disable-3d-apis"] });
   await Promise.all(jobs.map(async (job) => {
     const page = await open(browser, job, { locale: "en-US" });
-    const names = await page.locator("th").allTextContents();
+    const names = await page.locator("tbody th").allTextContents();
     if (names.some((n) => !job.links.includes(n)) || !names.length) wrong(job.name, "names", names);
     if ((await page.locator("h1").textContent()) !== job.title || (await page.title()) !== job.title.trim()) wrong(job.name, "has the title", await page.title());
     // Looked at from the front, x goes to the right, z up, and y away from who looks.
@@ -96,11 +148,12 @@ async function pictures(page, job) {
     const far = await moments(page, job);
     const [looked, widest] = await pictures(page, job);
     console.log(`${job.name}: poses within ${far.toExponential(1)}, ${looked} pictures of links, boxes within ${widest.toFixed(2)} pixels`);
-    const button = page.locator("button");
+    const button = page.locator(".bar button");
     if (!job.boxes.length) {
       if (!(await button.isDisabled())) wrong(job.name, "can be played without pictures");
       return;
     }
+    await curves(page, job);
     // The slider, the clock and the values of the joints go together.
     await page.locator("input").fill("50");
     const state = await page.evaluate(() => [player.now().seconds, document.querySelector("output").textContent]);
@@ -115,6 +168,7 @@ async function pictures(page, job) {
     if ((await page.evaluate(() => player.now().seconds)) !== 2) wrong(job.name, "does not get to its end");
     // Dragging turns the camera, keys bring it closer.
     const before = await page.evaluate(() => ({ ...player.camera }));
+    await page.locator("canvas").scrollIntoViewIfNeeded();
     const box = await page.locator("canvas").boundingBox();
     await page.mouse.move(box.x + 200, box.y + 200);
     await page.mouse.down();
@@ -128,10 +182,12 @@ async function pictures(page, job) {
     // A narrow screen, the other language and no graphics card.
     const phone = await open(browser, job, { locale: "zh-CN", viewport: { width: 360, height: 700 }, colorScheme: "dark" });
     if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) wrong(job.name, "is too wide for a phone");
-    if ((await phone.locator("button").textContent()) !== "\u64ad\u653e") wrong(job.name, "speaks no Chinese");
+    const name = await phone.locator("tbody button").nth(1).boundingBox();
+    if (name.height > 40) wrong(job.name, "breaks a short name on a phone");
+    if ((await phone.locator(".bar button").textContent()) !== "\u64ad\u653e") wrong(job.name, "speaks no Chinese");
     await phone.screenshot({ path: path.join(dir, `${job.name}-phone.png`), fullPage: true });
     const plain = await open(blind, { ...job, name: `${job.name}-blind` }, { locale: "en-US" });
-    if (!(await plain.locator(".film p").textContent()).includes("cannot draw")) wrong(job.name, "does not say that it cannot draw");
+    if (!(await plain.locator(".bar + p").textContent()).includes("cannot draw")) wrong(job.name, "does not say that it cannot draw");
   }));
   await Promise.all([browser.close(), blind.close()]);
   if (problems.length) {

@@ -14,7 +14,7 @@ pub mod urdf;
 mod write;
 pub mod xml;
 
-pub use film::Film;
+pub use film::{Film, Quantity};
 pub use model::*;
 pub use reach::{Found, Goal, Hold, Reach, Way};
 pub use reduced::Reduced;
