@@ -283,9 +283,12 @@ Of the gear, damping and moments of inertia are estimates; its stiffness is the 
 
 The example of such a joint in the repository of Nihilo does not compile yet. Its source names parts that
 the registry does not have: shunts, an electrolytic capacitor and a thermistor, a surge clamp for 33 V, a
-buck converter, a CAN transceiver and a slide switch, and the functions `bridge`, `spi` and `can` of the
-STM32G431. Its board is round and has four layers, which the compiler cannot lay out yet; the source says
-a square of 60 mm.
+buck converter and a crystal. The STM32G431 lacks the functions `bridge`, `spi` and `can` and what makes firmware
+run on it, the encoder has no shaft that a motor could turn, and a package without parts cannot bring its
+sources to a firmware. With stand-ins for all of these the firmware runs on the simulated chip, calibrates
+itself, holds its torque at stall and takes six attacks as its scenarios say; that is a trial and no test
+repeats it. Firmware that writes flash is not simulated, so a calibration is lost with the supply. The board
+is meant to be round, which the compiler cannot lay out yet; the source says a square of 60 mm.
 
 ## The page for people
 

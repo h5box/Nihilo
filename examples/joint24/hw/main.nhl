@@ -10,6 +10,7 @@ use comms/can
 use logic/gate
 use power/lmr16030
 use power/tlv702
+use diode/1n4148w
 use diode/tvs
 use crystal/smd3225
 use diode/esd5z5v0
@@ -128,6 +129,9 @@ device Joint24 {
     V3V3 -- rfault: Res(10k) -- FAULT -- drv.nFAULT
     // The brake input of the timer.
     mcu.in(fault, pin: PB12) -- FAULT
+    // The driver wants its inputs low within 40 us of ENABLE, or a gate that was high floats and closes slowly.
+    // So whatever takes ENABLE away also takes the outputs of the timer away.
+    FAULT -- dbrake: Diode4148 -- permitted.Y
 
     hu: Bsc014n06ns
     lu: Bsc014n06ns
@@ -254,6 +258,10 @@ device Joint24 {
         brake.GND -- GND
         m.SHAFT -- enc.SHAFT
         m.SHAFT -- brake.SHAFT
+        // A wire of the motor that has lost its insulation.
+        bare: Short
+        bare.A -- out_u.P
+        bare.B -- power.MINUS
         // Whoever commands the joint.
         hub: CanNode(fast: 5MHz)
         hub.H -- in.P1
@@ -307,4 +315,103 @@ scenario stall for 330ms {
     // The brake feels what the friction of the motor leaves, 0.0129 Nm less: within 5 % of kt times current.
     expect volts TORQUE 1.137V..1.271V from 220ms
     expect hub "181##11" from 200ms // running, without a fault
+}
+
+// The hub falls silent: after 0.1 s the joint says so and lets go.
+scenario silence for 360ms {
+    set source.volts 24V
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    expect volts TORQUE 1.137V..1.271V from 210ms to 285ms
+    expect hub "181##11309" from 285ms to 300ms
+    expect volts TORQUE -0.05V..0.05V from 300ms
+}
+
+// Somebody hits the emergency stop. The line takes the gates away by itself, whatever the firmware does.
+scenario stop for 260ms {
+    set source.volts 24V
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 230ms set chain.volts 0V
+    expect volts TORQUE 1.137V..1.271V from 210ms to 230ms
+    // The meter of the brake follows within 1 ms.
+    expect volts TORQUE -0.05V..0.05V from 234ms
+    expect hub "181##1130A" from 230ms
+}
+
+// The magnet falls off: no angle, no torque.
+scenario magnet-lost for 260ms {
+    set source.volts 24V
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 230ms set enc.field 0
+    expect hub "181##11305" from 230ms to 232ms
+    expect volts TORQUE -0.05V..0.05V from 240ms
+}
+
+// A phase touches ground. Its current does not pass the shunts; the driver sees it across the transistor.
+scenario phase-to-ground for 240ms {
+    set source.volts 24V
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 220ms set bare.closed 1
+    expect hub "181##11301" from 220ms to 225ms
+    expect volts TORQUE -0.05V..0.05V from 230ms
+}
+
+// A calibration of another motor: the field stands the wrong way round, and the shaft is free. It runs away
+// backwards until the voltage it induces gives it away.
+scenario wrong-angle for 430ms {
+    set source.volts 24V
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 0
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000080\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 190ms send hub "101##111010000000000006400c80000000000\n"
+    at 260ms send hub "101##121010000000000006400c80000000000\n"
+    at 330ms send hub "101##131010000000000006400c80000000000\n"
+    at 400ms send hub "101##141010000000000006400c80000000000\n"
+    expect hub "181##13306" from 330ms to 335ms
 }

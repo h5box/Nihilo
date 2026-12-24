@@ -153,6 +153,11 @@ pulse with a dead time of 200. `registry/motor/brushless/test` holds the motor
 against its maker's numbers: torque, saturation, voltage without a load, friction, and heat over ten minutes, which are
 calculated in six seconds with a hundredth of the heat capacity.
 
+`examples/joint24` as a whole, with the firmware on the simulated STM32G431, has run in a trial with stand-ins for
+the parts that are missing (docs/STATUS.md). In seven seconds of its time it calibrated itself over the bus: 50.6 mohm and
+28.7 uH, 7 pairs, 0.2 degrees beside the electrical zero, 419 ns lost of each pulse, against 49.4, 28.6, 7, 0 and about
+406. With 4.88 A at stall it pushed with 0.1332 Nm where kt times current is 0.1333.
+
 The same control, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred
 thousand periods. A period takes 1440 instructions, 1800 at most, of the 4250 cycles that `hal_motor.h` leaves
 at 170 MHz and 20 kHz.

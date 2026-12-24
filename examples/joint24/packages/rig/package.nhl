@@ -11,7 +11,16 @@ part Brake {
     port shaft SHAFT { shaft SHAFT }
     stimulus drives 0 0..1 "the shaft has the speed `hertz`"
     stimulus hertz 0 -200..200 "turns in a second"
-    // 1 V is 0.1 Nm that the motor pushes with.
+    // 1 V is 0.1 Nm that the motor pushes with, seen through a filter of 1 ms.
     model { supply torque TORQUE GND volts 0V ohms 1ohm }
     behavior "brake.c" { symbol brake_model }
+}
+
+part Short {
+    class harness
+    brief "A wire of half a metre that should not be there"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 0 0..1 "it touches"
+    model { inductor wire A m henries 0.5uH dcr 10mohm; switch s m B ron 5mohm closed closed }
 }
