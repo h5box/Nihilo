@@ -143,6 +143,22 @@ fn places_leave_room_for_copper() {
     });
 }
 
+/// All of the current of a net does not go through a plug that is made for a part of it.
+#[test]
+fn a_small_plug_takes_a_small_current() {
+    let hot = |most: Option<f64>| {
+        let mut d = bridge(2, 1, 8.0, false);
+        // The electrolytic becomes a plug: two holes of 1 mm.
+        let plug = d.part_by_path("bulk").unwrap();
+        let def = d.parts[plug].def;
+        d.defs[def].class = PartClass::Connector;
+        d.defs[def].pins[0].max_amps = most;
+        let l = nihilo_fab::route(&d, serde_json::from_str(BOARDS[3].3).unwrap(), 0);
+        remarks(&d, &l).0.into_iter().find(|f| f.code == "F029").and_then(|f| f.data["ways"].as_u64()).unwrap_or(0)
+    };
+    assert!(hot(Some(2.0)) < hot(None), "{} {}", hot(Some(2.0)), hot(None));
+}
+
 /// What is plugged in from outside has no pads, though it takes the current in the end.
 #[test]
 fn what_is_plugged_in_has_no_copper() {

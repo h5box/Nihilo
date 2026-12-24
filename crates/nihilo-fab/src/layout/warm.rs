@@ -12,6 +12,20 @@ pub fn too_warm(d: &Design, l: &Layout) -> Vec<Diag> {
     warm_ways(d, l).into_iter().map(|way| way.finding).filter(|f| f.severity == Severity::Error).collect()
 }
 
+/// A part that much current can get into a net through.
+struct Stop {
+    copper: f64,
+    pins: Vec<PinRef>,
+    /// What its pins are made for together, where their part says so.
+    amps: f64,
+}
+
+impl Stop {
+    fn share(&self, amps: f64) -> Vec<(PinRef, f64)> {
+        self.pins.iter().map(|pin| (*pin, amps / self.pins.len() as f64)).collect()
+    }
+}
+
 /// Where the current of a net warms its copper, and what the rule says of it.
 pub struct Warm {
     pub net: NetId,
@@ -22,29 +36,39 @@ pub struct Warm {
 
 /// What P003 finds, warnings too, if all of the current of a net goes from one of its contacts to
 /// another, one finding for each such way, the warmest place first. Nobody says between which it
-/// flows, so all count but capacitors, through which none flows for good.
+/// flows, so all count but capacitors, through which none flows for good. No more goes through a
+/// contact than its part is made for (`max`).
 pub fn warm_ways(d: &Design, l: &Layout) -> Vec<Warm> {
     let heavy = d.nets.iter().enumerate().filter(|(n, _)| *n != d.ground);
     let mut out: Vec<Warm> = Vec::new();
     for (net, amps) in heavy.filter_map(|(n, net)| Some((n, net.class.amps?))) {
-        let mut stops: Vec<(f64, PinRef)> = Vec::new();
+        let mut stops: Vec<Stop> = Vec::new();
         for r in &d.nets[net].pins {
             let part = &d.parts[r.part];
             let is_capacitor =
                 d.def(r.part).class == PartClass::Capacitor || part.elements.iter().any(|e| e.kind == ElementKind::Capacitor);
-            let copper = contact_mm2(d, r.part, net);
-            if copper.is_some() && !is_capacitor && stops.iter().all(|(_, s)| s.part != r.part) {
-                stops.push((copper.unwrap_or(0.0), *r));
+            let most = d.def(r.part).pins[r.pin].max_amps.unwrap_or(f64::INFINITY);
+            match stops.iter_mut().find(|s| s.pins[0].part == r.part) {
+                Some(stop) => {
+                    stop.pins.push(*r);
+                    stop.amps += most;
+                }
+                None => stops.extend(contact_mm2(d, r.part, net).filter(|_| !is_capacitor).map(|copper| Stop {
+                    copper,
+                    pins: vec![*r],
+                    amps: most,
+                })),
             }
         }
-        stops.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.part.cmp(&b.1.part)));
+        stops.sort_by(|a, b| b.copper.total_cmp(&a.copper).then(a.pins[0].part.cmp(&b.pins[0].part)));
         // Stated currents are only looked at on supplies.
         let mut alone = d.clone();
         alone.nets[net].kind = NetKind::Power;
         let from = if stops.len() > FEW { 1 } else { stops.len() };
         for (i, a) in stops.iter().enumerate().take(from) {
             for b in &stops[i + 1..] {
-                let mut rails = rail_drop(&alone, l, &[(a.1, -amps), (b.1, amps)]);
+                let amps = amps.min(a.amps).min(b.amps);
+                let mut rails = rail_drop(&alone, l, &[a.share(-amps), b.share(amps)].concat());
                 rails.retain(|r| r.net == net);
                 for r in rails {
                     let (dense, via) = (r.dense_at, r.via);

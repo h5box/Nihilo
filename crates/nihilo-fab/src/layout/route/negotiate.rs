@@ -57,6 +57,8 @@ pub struct Router<'a> {
     tolls: Vec<Vec<(u32, u16)>>,
     /// The effort up to which others are moved and ways improved.
     pub patience: u64,
+    /// What the pressure is divided by for the price of a place that was fought over.
+    pub slowness: u32,
     stamps: Stamps,
     /// Where copper has come or gone, one after the other.
     changes: Vec<Field>,
@@ -111,6 +113,7 @@ impl<'a> Router<'a> {
             tolls,
             // Whatever is missing after this much more stays so.
             search: Search::new(&raster, 2 * patience),
+            slowness: super::QUICK_TO_LEARN,
             stamps: Stamps::new(scene, &raster),
             changes: Vec::new(),
             raster,
@@ -237,7 +240,7 @@ impl<'a> Router<'a> {
 
     fn learn(&mut self, fought: &[(usize, Vec<usize>)], pressure: u32) {
         for node in fought.iter().flat_map(|(_, nodes)| nodes) {
-            self.marks[*node] = (self.marks[*node] + 3 + (pressure / 2) as u16).min(20_000);
+            self.marks[*node] = (self.marks[*node] + 3 + (pressure / self.slowness) as u16).min(20_000);
         }
     }
 

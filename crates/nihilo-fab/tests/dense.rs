@@ -37,12 +37,13 @@ fn controllers_on_four_layers_are_complete() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let boards = [
-        ("lqfp48", LQFP48, FINE, include_str!("dense/lqfp48.json")),
-        ("qfn56", QFN56, FINE, include_str!("dense/qfn56.json")),
-        ("lqfp48-wide", LQFP48, WIDE, include_str!("dense/lqfp48-wide.json")),
+        ("lqfp48", LQFP48, FINE, 0, include_str!("dense/lqfp48.json")),
+        ("qfn32", QFN32, FINE, 16, include_str!("dense/qfn32.json")),
+        ("qfn56", QFN56, FINE, 9, include_str!("dense/qfn56.json")),
+        ("lqfp48-wide", LQFP48, WIDE, 0, include_str!("dense/lqfp48-wide.json")),
     ];
     std::thread::scope(|s| {
-        for (name, chip, rules, places) in &boards {
+        for (name, chip, rules, vias, places) in &boards {
             let dir = &dir;
             s.spawn(move || {
                 let (d, p) = kept(chip, 0, rules, places);
@@ -58,7 +59,7 @@ fn controllers_on_four_layers_are_complete() {
                 let u = l.placements.iter().find(|p| d.parts[p.part].path == "u").expect("the chip");
                 let side = chip.thermal.unwrap_or(0.0) / 2.0;
                 let below = l.vias.iter().filter(|v| (v.x_mm - u.x_mm).abs().max((v.y_mm - u.y_mm).abs()) < side);
-                assert_eq!(below.count(), if side > 0.0 { 9 } else { 0 }, "{}", name);
+                assert_eq!(below.count(), *vias, "{}", name);
                 std::fs::write(dir.join(format!("{}.json", name)), paper::numbers(&d, &l).to_string()).unwrap();
             });
         }

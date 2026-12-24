@@ -54,6 +54,23 @@ pub fn route(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout {
 }
 
 pub fn route_with(d: &Design, placements: Vec<Placement>, care: &Care) -> Layout {
+    let first = once(d, placements, care, QUICK_TO_LEARN);
+    // Where many are missing there is no room, and a second time takes as long.
+    if first.unrouted.is_empty() || first.unrouted.len() * FEW > first.placements.iter().map(|p| d.footprint(p.part).pads.len()).sum() {
+        return first;
+    }
+    let second = once(d, first.placements.clone(), care, SLOW_TO_LEARN);
+    if second.unrouted.len() < first.unrouted.len() { second } else { first }
+}
+
+/// The higher, the less a place gets dearer each time that two nets fight over it. Who learns
+/// quickly gets by where many want to pass, and runs into dead ends where little is left.
+const QUICK_TO_LEARN: u32 = 2;
+const SLOW_TO_LEARN: u32 = 8;
+/// One of so many pads without its connection is few enough to try again.
+const FEW: usize = 25;
+
+fn once(d: &Design, placements: Vec<Placement>, care: &Care, slowness: u32) -> Layout {
     let seed = care.seed;
     let mut l = Layout { placements, ..Layout::default() };
     let split = Split::new(d);
@@ -63,6 +80,7 @@ pub fn route_with(d: &Design, placements: Vec<Placement>, care: &Care) -> Layout
     let mut router = Router::new(&scene, prices(seed, &scene.roles), &care.spots);
     let mut order: Vec<usize> = (0..router.nets.len()).collect();
     order.sort_by_key(|n| lot(seed, *n as u64));
+    router.slowness = slowness;
     router.run(&order);
     draw::draw(&router, &mut l);
     // One that nothing leads to would hang loose.

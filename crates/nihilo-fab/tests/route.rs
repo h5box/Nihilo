@@ -85,6 +85,8 @@ fn small_boards_are_complete() {
         Wanted { seed: 27, fill: 0.45, aspect: 1.0, below: 0.0, turns: Turns::Quarter },
         Wanted { seed: 141, fill: 0.40, aspect: 5.0, below: 0.7, turns: Turns::Eighth },
         Wanted { seed: 148, fill: 0.45, aspect: 1.4, below: 0.3, turns: Turns::Any },
+        // Complete only the second time.
+        wanted(52),
     ];
     for w in boards {
         let (d, p) = grown(w);
