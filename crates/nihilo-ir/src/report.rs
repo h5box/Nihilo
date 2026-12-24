@@ -645,6 +645,22 @@ pub struct RedteamReport {
     pub attacks: Vec<AttackResult>,
     pub seconds: f64,
     pub host_seconds: f64,
+    /// The scenario that tells whether the device survived, where a finding names no other.
+    /// None if there is no such scenario.
+    #[serde(default)]
+    pub judged_by: Option<String>,
+    /// Scenarios that would come before that one.
+    #[serde(default)]
+    pub passed_over: Vec<PassedOver>,
+}
+
+/// A scenario that attacks are not judged by although it says more.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PassedOver {
+    pub scenario: String,
+    /// Promises that do not count because a dead device keeps them as well. None of them if
+    /// such a device, or one whose firmware stands still, was seen to pass all of it.
+    pub kept_by_the_dead: Vec<String>,
 }
 
 impl RedteamReport {

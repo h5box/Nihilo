@@ -80,6 +80,81 @@ fn a_chip_that_cannot_be_written() {
     assert!(does.contains(&"power") && !does.iter().any(|k| ["flash", "expect", "send"].contains(k)), "{does:?}");
 }
 
+/// The light without a chip, changed.
+fn light(changes: &[(&str, &str)]) -> (Design, TestPlan, Coverage) {
+    let (mut p, _) = device("lamp");
+    let file = p.manifest.device.hardware.clone();
+    let mut text = std::fs::read_to_string(p.root.join(&file)).unwrap();
+    for (from, to) in changes {
+        assert_eq!(text.matches(from).count(), 1, "`{from}`");
+        text = text.replace(from, to);
+    }
+    p.overlay.insert(file, text);
+    let c = compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    let l = rows(&d);
+    let plan = watched(|w| test_plan(&p, &d, &l, None, w)).unwrap_or_else(|e| panic!("{e:?}"));
+    let coverage = watched(|w| coverage(&p, &d, &l, &plan, None, w)).unwrap();
+    (d, plan, coverage)
+}
+
+/// The nets that the jig feeds, and what it says about them.
+fn fed<'a>(d: &'a Design, plan: &'a TestPlan) -> (Vec<&'a str>, Vec<(Severity, &'a str)>) {
+    let net = |s: &TestStep| if let TestAction::Power { net, .. } = s.action { Some(d.nets[net].name.as_str()) } else { None };
+    let notes = plan.notes.iter().filter(|n| n.code == "Q002").map(|n| (n.severity, n.message.as_str()));
+    (plan.steps.iter().filter_map(net).collect(), notes.collect())
+}
+
+/// Somebody gives the voltage behind a diode a name. The board makes it, so a board
+/// without the diode is dark in the jig as it is at home.
+#[test]
+fn a_supply_that_the_board_makes_from_another() {
+    let behind = [
+        ("use passive\n", "use passive\nuse diode/1n4148w\n"),
+        ("    net GATE\n", "    net GATE\n    net VLAMP 4.3V\n    VIN -- dp: Diode4148 -- VLAMP\n    VLAMP -- cl: Cap(1uF) -- GND\n"),
+        ("    VIN -- rled:", "    VLAMP -- rled:"),
+    ];
+    let without_source = [&behind[..], &[("        bench.P -- VIN\n", "")]].concat();
+    // Whatever stands first in the source.
+    for changes in [&behind[..], &without_source] {
+        let (d, plan, c) = light(changes);
+        assert_eq!(fed(&d, &plan), (vec!["VIN"], vec![]));
+        let diode = d.part_by_path("dp").unwrap();
+        for wanted in [Fault::Missing { part: diode }, Fault::Reversed { part: diode }] {
+            let found = c.faults.iter().find(|f| f.0 == wanted).unwrap();
+            assert!(found.1.is_some(), "a board with {wanted:?} passes");
+        }
+    }
+}
+
+/// Behind a switch that is off nothing would be tested. The jig feeds that, and says so.
+#[test]
+fn a_supply_behind_a_switch() {
+    let (d, plan, _) = light(&[
+        ("    net GATE\n", "    net GATE\n    net VBAT 5V\n    VBAT -- main: Button -- VIN\n"),
+        ("    plug.P4 -- GND\n", "    plug.P4 -- VBAT\n"),
+        ("bench.P -- VIN", "bench.P -- VBAT"),
+        ("    at 300ms press sw for 200ms", "    at 100ms press main for 600ms\n    at 300ms press sw for 200ms"),
+    ]);
+    let (feeds, notes) = fed(&d, &plan);
+    assert_eq!(feeds, ["VBAT", "VIN"]);
+    assert!(matches!(notes[..], [(Severity::Note, text)] if text.contains("VIN has no voltage while VBAT is on")), "{notes:?}");
+}
+
+/// The source feeds a net without a name for its voltage, and the board is fed behind the
+/// fuse.
+#[test]
+fn a_supply_behind_a_fuse() {
+    let (d, plan, _) = light(&[
+        ("    net GATE\n", "    net GATE\n    net RAW\n    RAW -- fuse: Res(22ohm) -- VIN\n"),
+        ("    plug.P4 -- GND\n", "    plug.P4 -- RAW\n"),
+        ("bench.P -- VIN", "bench.P -- RAW"),
+    ]);
+    let (feeds, notes) = fed(&d, &plan);
+    assert_eq!(feeds, ["VIN"]);
+    assert!(matches!(notes[..], [(Severity::Note, text)] if text.contains("RAW") && text.contains("VIN")), "{notes:?}");
+}
+
 /// What two runs have to agree on to the last digit.
 fn as_text(name: &str) -> String {
     let (p, d) = device(name);
