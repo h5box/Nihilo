@@ -109,3 +109,63 @@ fn a_crystal_stands_at_its_pins() {
     }
     assert!(longest.iter().all(|mm| *mm < 10.0) && noise.iter().all(|mm| *mm > 4.0), "tracks {longest:?}, noise {noise:?}");
 }
+
+/// Capacitors of the size 1206 at a socket. `board` is a line of its block.
+fn bulky(board: &str, half: &str) -> Design {
+    devices::design_of(&format!(
+        "use passive, connector/header
+        part Bulk {{
+            class capacitor
+            brief \"Ceramic, 1206\"
+            pin 1 A passive
+            pin 2 B passive
+            through A B
+            model {{ capacitor c A B farads 10uF v_half {half} }}
+            footprint \"1206\" {{
+                pad 1 rect 1.1mm x 1.8mm at -1.5mm 0mm
+                pad 2 rect 1.1mm x 1.8mm at 1.5mm 0mm
+            }}
+            body 3.2mm x 1.6mm x 1.6mm color \"#b59a74\"
+        }}
+        device Bulky {{
+            net V 12V
+            net GND ground
+            feed: Header4
+            feed.P1 -- V
+            feed.P4 -- GND
+            V -- a: Bulk -- GND
+            V -- b: Bulk -- GND
+            V -- c: Bulk -- GND
+            V -- small: Cap(100nF) -- GND
+            board {{ size 36mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; {board} }}
+        }}"
+    ))
+}
+
+/// A board bends where it is broken out of its panel and where it is screwed down. Large
+/// ceramic capacitors crack there, so they stay away; who puts them there is told.
+#[test]
+fn large_ceramics_stay_away_from_the_edge() {
+    let bends = |d: &Design, l: &Layout| drc(d, l).0.into_iter().find(|x| x.code == "F024");
+    let d = bulky("place feed edge left", "8V");
+    let mut mm = Vec::new();
+    for seed in 1..=3 {
+        let l = laid_out(&d, seed);
+        assert_eq!(bends(&d, &l), None);
+        let bodies = ["a", "b", "c"].map(|p| *l.placement(d.part_by_path(p).unwrap()).unwrap());
+        mm.extend(bodies.iter().flat_map(|p| {
+            let (x, y) = if p.rot_deg.rem_euclid(180.0) == 0.0 { (1.6, 0.8) } else { (0.8, 1.6) };
+            [p.x_mm - x, 36.0 - p.x_mm - x, p.y_mm - y, 30.0 - p.y_mm - y]
+        }));
+    }
+    assert!(mm.iter().all(|mm| *mm > 4.99), "{mm:?}");
+    // 1.2 mm between body and edge.
+    let there = "place feed edge left; place a at 18mm 2mm";
+    let d = bulky(there, "8V");
+    let found = bends(&d, &laid_out(&d, 1)).expect("a warning");
+    assert!(!found.is_error());
+    assert_eq!(found.message, "a is 1.2 mm from the edge of the board or a screw: ceramic of this size cracks when the board bends");
+    // Without a loss under voltage it may be of another kind.
+    let d = bulky(there, "0V");
+    assert_eq!(bends(&d, &laid_out(&d, 1)), None);
+}

@@ -366,6 +366,14 @@ Two regulators, or two USB sockets, deliver into one net. The stronger one drive
 current into the other: two computers feed each other through their cables. Join them
 through diodes or a switch, or use only one.
 
+### C017 - A text names another net
+
+`text "GND" near j.P1` stands beside a contact that carries 5 V, or a text says `5V` and the
+contact is ground or on 12 V. Whoever wires by the text destroys the device. Compared are words
+for ground (`GND`, `VSS`, `0V`), for the two ends of a supply (`+`, `-`, `V+`, `BAT-`, `VIN`,
+`VCC`, `VDD`, `VBUS` and the like) and voltages (`5V`, `3V3`, `-12V`), these within a fifth.
+Other names are not looked at, and neither is a text placed with `at`, nor one near a whole part.
+
 ## Static laws: load
 
 ### C020 - Too much for a diode or LED
@@ -766,6 +774,14 @@ of the board towards you. This one found room only when it was turned, or `edge`
 longer side goes along the edge. Nothing is wrong if the device is held that way. State the
 angle, and nothing more is said: `place .. at .. rot ..`. For an upright picture make the board
 larger, or give the display its place with `rot 0deg` and let the other parts make room.
+
+### F024 - Ceramic where the board bends
+
+A ceramic capacitor of the size 1206 or larger is less than 5 mm from the edge of the board or
+from the head of a screw. Boards bend there, when they are broken out of the panel or screwed
+down. The capacitor cracks, nobody sees it, and later it is a short circuit. The compiler keeps
+away where it can. The distance is an estimate, and only capacitors whose model says that they
+lose capacitance under voltage are known to be ceramic.
 
 ### F030 - Dearer than the limit
 
