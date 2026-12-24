@@ -208,6 +208,13 @@ fn the_board_of_the_arm() {
     comes_back("arm-driver");
 }
 
+/// The hub of the arm: three sockets for CAN, three for servos, one stop.
+#[test]
+#[ignore = "takes minutes"]
+fn the_board_of_the_hub() {
+    comes_back("arm6/hub");
+}
+
 /// NIHILO_SEEDS=10..20 picks devices.
 #[test]
 #[ignore = "takes minutes"]

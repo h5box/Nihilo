@@ -347,7 +347,7 @@ impl Finder<'_> {
         let another = |l: &Listed| l.absent || !l.lcsc.is_empty() || !l.mpn.is_empty() || values::is_product(&l.value);
         let unknown = listed.is_some_and(|i| another(&self.list[i]));
         let one = types.len() == 1 && library.types[types[0].0].rows.is_empty();
-        if unknown || !one {
+        if unknown || !one || label.is_none() && self.is_placed(library, &types[0]) {
             return;
         }
         let Some((ty, footprint, poses)) = types.into_iter().next() else { return };
@@ -368,6 +368,14 @@ impl Finder<'_> {
             },
             poses,
         );
+    }
+
+    /// Whether the list has a part right there. Its number is another one, so these pads are for a part of its own.
+    fn is_placed(&self, library: &Library, (ty, footprint, poses): &Offer) -> bool {
+        self.list.iter().zip(&self.spots).enumerate().any(|(i, (l, spot))| {
+            let there = |p: Point| self.off(library, *ty, *footprint, &poses[0], p) < LIST_MM;
+            !self.done(i) && l.side.is_none_or(|s| s == poses[0].layer) && spot.at.is_some_and(there)
+        })
     }
 
     /// Whether pads that look like a pattern can be that part: they are not a piece

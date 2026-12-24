@@ -718,6 +718,11 @@ that out: see on the first boards by how much.
   have two layers and parts on them, and with two that have four: every net came back. Of fifty other collections of files
   that people have published, 23 came back as projects that compile, and 27 were refused with
   a reason. Nobody has held those projects against the boards they came from.
+- A motor controller of others has been held against its source: moteus c1 (Apache-2.0; four layers, 125 footprints on
+  both sides, some at 45°), plotted by KiCad. The nets of all 482 pads came back as KiCad has them, with and without
+  names in the files. With names all 119 parts have the pads they had, without them 109 of 110; two of the four pins of
+  its power plug became test points. What the pins do stays a question to the reader. `NIHILO_BOARDS=DIR cargo test -p
+  nihilo-decompile --release --test kicad -- --ignored --nocapture` asks the same of every `.kicad_pcb` below `DIR`.
 
 ## Brushless joints
 

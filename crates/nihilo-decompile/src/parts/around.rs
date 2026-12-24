@@ -44,6 +44,11 @@ const BRIDGE: f64 = 15.0;
 /// ends of the others.
 const CORNER: f64 = 4.0;
 const HELD: f64 = -6.0;
+/// Others belong to them by where they lie: the two sides that a square chip lacks, or what holds a connector.
+const LEFT: f64 = 8.0;
+
+/// What holds a connector is not further than this from the line of its pins.
+const HOLDER_MM: f64 = 10.0;
 
 /// The free pads around a place, the nearest first. Sets hold their indices.
 pub struct Around {
@@ -179,8 +184,14 @@ impl Around {
                     continue;
                 }
                 let kinds = self.kinds(inside, left);
-                let alone: Vec<Set> = kinds.iter().copied().filter(|k| kinds.len() > 1 && known.insert((*k, Seat::Middle))).collect();
-                for pads in std::iter::once(inside).chain(alone) {
+                let alone = kinds.iter().copied().filter(|k| kinds.len() > 1 && known.insert((*k, Seat::Middle))).map(|k| (k, seat));
+                let mut choices: Vec<(Set, Seat)> = std::iter::once((inside, seat)).chain(alone).collect();
+                // The place of a connector may be the middle of its pins, not of all that it has.
+                if seat == Seat::Middle {
+                    let held = kinds.iter().filter_map(|k| Some(k.or(self.holders(*k)?))).find(|h| h.without(inside).is_empty());
+                    choices.extend(held.filter(|h| known.insert((*h, Seat::Held))).map(|h| (h, Seat::Held)));
+                }
+                for (pads, seat) in choices {
                     // A part that is placed by a corner has a pad there: the nearest.
                     if self.first.is_some_and(|f| !pads.has(f)) || seat != Seat::Middle && !pads.has(0) {
                         continue;
@@ -313,6 +324,9 @@ impl Around {
         if cost > limit {
             return None;
         }
+        if self.leaves(pads) {
+            cost += LEFT;
+        }
         let weight = self.weight(pads);
         let between = self.within(self.room(pads)).without(pads);
         let alike = |k: usize| !self.like[k].and(pads).is_empty();
@@ -324,8 +338,64 @@ impl Around {
         (cost <= limit).then_some(cost)
     }
 
+    /// The two pads that hold a connector: alike, on both ends of its row and as far from the place, which is the
+    /// middle of the row. None if there are more of that kind.
+    fn holders(&self, row: Set) -> Option<Set> {
+        if row.len() < 2 {
+            return None;
+        }
+        let free = (0..self.points.len()).filter(|k| !row.has(*k) && !self.others.has(*k));
+        let free: Set = free.collect();
+        for across in [true, false] {
+            let along = |k: usize| if across { self.points[k].0 } else { self.points[k].1 };
+            let aside = |k: usize| if across { self.points[k].1 } else { self.points[k].0 };
+            let end = row.iter().map(|k| along(k).abs()).fold(0.0, f64::max);
+            let is_row = end > POINT_MM
+                && row.without(self.mirrored[usize::from(!across)]).is_empty()
+                && row.iter().all(|k| aside(k).abs() < POINT_MM);
+            if !is_row {
+                continue;
+            }
+            let pitch = row.iter().map(|k| self.next[k].0).fold(f64::INFINITY, f64::min);
+            let near = |k: &usize| (end + EDGE_MM..end + 2.0 * pitch).contains(&along(*k).abs()) && aside(*k).abs() < HOLDER_MM;
+            let ends: Set = free.iter().filter(near).collect();
+            let pair = |k: usize| ends.and(self.like[k]).iter().find(|o| distance(self.points[*o], self.image(k, across)) < POINT_MM);
+            let mut pairs = ends.iter().filter_map(|k| pair(k).filter(|o| k < *o).map(|o| (k, o)));
+            if let (Some((a, b)), None) = (pairs.next(), pairs.next())
+                && ends.and(self.like[a]).len() == 2
+            {
+                return Some([a, b].into_iter().collect());
+            }
+        }
+        None
+    }
+
+    fn image(&self, k: usize, across: bool) -> Point {
+        let p = self.points[k];
+        if across { (-p.0, p.1) } else { (p.0, -p.1) }
+    }
+
+    /// Whether pads are left out that look as if they belonged to these.
+    fn leaves(&self, pads: Set) -> bool {
+        let main = pads.iter().map(|k| self.like[k].and(pads)).max_by_key(|m| m.len()).unwrap_or_default();
+        self.holders(main).is_some_and(|h| !h.without(pads).is_empty()) || self.sides(main).without(pads).len() >= 4
+    }
+
+    /// Pads around the same place that are like these, but turned by a quarter.
+    fn sides(&self, main: Set) -> Set {
+        let Some(k) = main.iter().next().filter(|_| main.len() >= 8) else { return Set::default() };
+        let (w, h) = self.half[k];
+        let turned = |o: &usize| (self.half[*o].0 - h).abs() < EDGE_MM && (self.half[*o].1 - w).abs() < EDGE_MM;
+        if (w - h).abs() < EDGE_MM {
+            return Set::default();
+        }
+        let far = |k: usize| self.points[k].0.hypot(self.points[k].1);
+        let reach = main.iter().map(far).fold(0.0, f64::max) * AS_CLOSE;
+        self.like[k].and(self.mirrored[2]).without(self.others).iter().filter(|o| far(*o) < reach).filter(turned).collect()
+    }
+
     fn kept(&self, pads: Set) -> Option<Promise> {
-        self.promise.filter(|p| p.pads == pads.len())
+        self.promise.filter(|p| p.kept(pads.len()))
     }
 
     /// How much it counts that others lie between the pads or next to them: with all

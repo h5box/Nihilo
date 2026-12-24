@@ -14,6 +14,8 @@ pub struct Promise {
     pub pads: usize,
     /// The list or the name of the footprint says so, and not only the kind of part.
     pub sure: bool,
+    /// It may have one more, which takes the heat and which not every name counts.
+    heat: bool,
     /// What each missing pad costs.
     missing: f64,
 }
@@ -23,8 +25,15 @@ const NEEDED: f64 = 12.0;
 const USUAL: f64 = 4.0;
 
 impl Promise {
+    pub fn kept(self, pads: usize) -> bool {
+        pads == self.pads || self.heat && pads == self.pads + 1
+    }
+
     /// What it costs to have another number of pads.
     pub fn broken(self, pads: usize) -> f64 {
+        if self.kept(pads) {
+            return 0.0;
+        }
         let more = if self.sure { 8.0 } else { 3.0 };
         let off = pads as f64 - self.pads as f64;
         (if off < 0.0 { self.missing } else { more } * off.abs()).min(PROMISE)
@@ -39,18 +48,18 @@ impl Promise {
 pub fn promise(l: &Listed) -> Option<Promise> {
     let name = l.footprint.to_ascii_uppercase();
     if let Some(pads) = l.pads.or_else(|| in_name(&name)) {
-        return Some(Promise { pads, sure: true, missing: NEEDED });
+        return Some(Promise { pads, sure: true, heat: is_flat(&name), missing: NEEDED });
     }
     // `HDR-TH_4P-P2.54-V-M`; sockets may have pads that only hold them as well.
     let poles = name.split(['_', '-', ' ']).find_map(|w| w.strip_suffix('P')?.parse::<usize>().ok());
     if let Some(pads) = poles.filter(|n| (1..=200).contains(n)) {
-        return Some(Promise { pads, sure: false, missing: NEEDED });
+        return Some(Promise { pads, sure: false, heat: false, missing: NEEDED });
     }
     let class = own::class(&l.designator);
     let two_ended = matches!(class, PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Diode | PartClass::Led);
     // Names with two distances are for parts of several sizes.
     if two_ended && pitches(l).count() == 1 {
-        return Some(Promise { pads: 2, sure: true, missing: NEEDED });
+        return Some(Promise { pads: 2, sure: true, heat: false, missing: NEEDED });
     }
     let letters = l.designator.trim_end_matches(|c: char| !c.is_ascii_alphabetic());
     const TWO: [&str; 11] = ["SOD-", "SOD1", "DO-", "SMA", "SMB", "SMC", "MELF", "CRYSTAL", "XTAL", "HC18", "HC49"];
@@ -61,11 +70,16 @@ pub fn promise(l: &Listed) -> Option<Promise> {
         PartClass::TestPoint => 1,
         PartClass::Transistor => 3,
         // Two for each contact, so that it holds.
-        PartClass::Switch => return Some(Promise { pads: 4, sure: false, missing: USUAL }),
+        PartClass::Switch => return Some(Promise { pads: 4, sure: false, heat: false, missing: USUAL }),
         _ if two || crate::values::size_code(&l.footprint).is_some() => 2,
         _ => return None,
     };
-    Some(Promise { pads, sure: false, missing: NEEDED })
+    Some(Promise { pads, sure: false, heat: false, missing: NEEDED })
+}
+
+/// A chip without leads, most of which have a pad below.
+fn is_flat(name: &str) -> bool {
+    ["QFN", "QFPN", "DFN", "SON"].iter().any(|p| name.contains(p)) && !name.contains("EP")
 }
 
 /// Pads that the name of a footprint tells: `SOIC-8`, `SSOP28`, `SOT-23-5`,
@@ -77,16 +91,18 @@ fn in_name(name: &str) -> Option<usize> {
         let before: String = name[..i].chars().rev().take_while(char::is_ascii_digit).collect::<String>().chars().rev().collect();
         let after = &name[i + 1..];
         let digits = after.chars().take_while(char::is_ascii_digit).count();
+        let is_size = after[digits..].starts_with("MM");
         let decimal = after[digits..].starts_with('.') || name[..i - before.len()].ends_with('.');
         if let (Ok(rows @ 1..=3), Some(n @ 1..=80)) = (before.parse::<usize>(), number(after))
             && !decimal
+            && !is_size
             && !name[..i - before.len()].ends_with(|c: char| c.is_ascii_alphanumeric())
         {
             return Some(rows * n);
         }
     }
-    const PACKAGES: [&str; 18] = [
-        "SOP", "SOIC", "SO", "SOL", "QFP", "QFN", "DFN", "SON", "DIP", "DIL", "SIP", "SOJ", "PLCC", "SOT-353", "SOT-363", "SC-70",
+    const PACKAGES: [&str; 19] = [
+        "SOP", "SOIC", "SO", "SOL", "QFP", "QFN", "QFPN", "DFN", "SON", "DIP", "DIL", "SIP", "SOJ", "PLCC", "SOT-353", "SOT-363", "SC-70",
         "TO-220", "TO-92",
     ];
     for p in PACKAGES {
@@ -288,6 +304,7 @@ mod tests {
             ("HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm", Some(17)),
             ("QFN-20-1EP_4x4mm_P0.5mm", Some(21)),
             ("QFN-20_L4.0-W4.0-P0.50-BL-EP", Some(21)),
+            ("UFQFPN-48_7X7X0P55MM", Some(48)),
             ("SOL-28", Some(28)),
             ("SO16", Some(16)),
             ("PinHeader_2x05_P2.54mm_Vertical", Some(10)),
@@ -308,13 +325,16 @@ mod tests {
         let of = |designator: &str, footprint: &str, pads| {
             promise(&Listed { designator: designator.into(), footprint: footprint.into(), pads, ..Default::default() })
         };
-        let sure = |pads| Some(Promise { pads, sure: true, missing: NEEDED });
-        let likely = |pads| Some(Promise { pads, sure: false, missing: NEEDED });
+        let sure = |pads| Some(Promise { pads, sure: true, heat: false, missing: NEEDED });
+        let likely = |pads| Some(Promise { pads, sure: false, heat: false, missing: NEEDED });
         assert_eq!((of("C3", "CP_Radial_D8.0mm_P3.80mm", None), of("C3", "C_0603", None)), (sure(2), likely(2)));
         assert_eq!(of("C3", "CP_Radial_D10.0mm_P5.00mm_P7.50mm", None), likely(2));
         assert_eq!((of("Q3", "Odd", None), of("RV12", "Trimmer", None)), (likely(3), likely(3)));
         assert_eq!((of("D3", "SOT-23", None), of("H1", "HDR-TH_4P-P2.54-V-M", None)), (sure(3), likely(4)));
         assert_eq!((of("X1", "Crystal_HC18-U_Horizontal", None), of("R1", "", Some(8))), (likely(2), sure(8)));
+        let flat = |footprint: &str, n| of("U1", footprint, None).map(|p| p.broken(n));
+        assert_eq!((flat("QFN-16_3x3mm", 17), flat("QFN-16_3x3mm", 18)), (Some(0.0), Some(16.0)));
+        assert_eq!((flat("QFN-16-1EP_3x3mm", 18), flat("SOIC-8", 9)), (Some(8.0), Some(8.0)));
         assert_eq!(of("SW1", "SW_PUSH_6mm_H4.3mm", None).map(|p| (p.pads, p.sure, p.broken(2))), Some((4, false, 8.0)));
         assert_eq!(of("J1", "USB_C_Receptacle", None), None);
     }

@@ -4,7 +4,7 @@
 mod common;
 
 use common::compare::{compiled, pads, rendered};
-use nihilo_decompile::decompile;
+use nihilo_decompile::{Recovered, decompile};
 use nihilo_lang::Registry;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
@@ -114,10 +114,43 @@ fn files(all: &[Stranger]) -> Vec<(String, Vec<u8>)> {
     out
 }
 
+fn smd(x: f64, y: f64, w: f64, h: f64) -> Pad {
+    ((x, y), (w, h), None)
+}
+
+/// Pads on four sides around one that takes the heat.
+fn square(each: usize, pitch: f64, out: f64, (long, wide): (f64, f64), heat: f64) -> Vec<Pad> {
+    let along = (0..each).map(|k| pitch * (k as f64 - (each as f64 - 1.0) / 2.0));
+    let sides = along.flat_map(|a| [smd(a, -out, wide, long), smd(a, out, wide, long), smd(-out, a, long, wide), smd(out, a, long, wide)]);
+    sides.chain([smd(0.0, 0.0, heat, heat)]).collect()
+}
+
+/// What a board has that drives a motor: chips without leads, and connectors that two more pads hold.
+#[test]
+fn chips_without_leads_and_connectors_that_are_held() {
+    let one = |designator, footprint, at, pads| Stranger { designator, footprint, at, pads };
+    let row = |n: usize, pitch: f64, w: f64, h: f64| (0..n).map(move |k| smd(pitch * (k as f64 - (n as f64 - 1.0) / 2.0), 0.0, w, h));
+    let all = [
+        // The numbers are those of ST for its package of 7 mm.
+        one("U1", "ODD_7X7X0P55MM", (20.0, 20.0), square(12, 0.5, 3.45, (0.8, 0.3), 5.6)),
+        one("U2", "UFQFPN-48_7X7X0P55MM", (40.0, 20.0), square(12, 0.5, 3.45, (0.8, 0.3), 5.6)),
+        one("U3", "QFN-16_3x3mm", (55.0, 20.0), square(4, 0.6, 1.55, (0.7, 0.35), 1.9)),
+        // The registry knows these pads, and the list says whose they are.
+        one("U4", "RTA0040B", (70.0, 20.0), square(10, 0.5, 2.9, (0.6, 0.25), 4.15)),
+        one("J1", "SM4B-PH", (20.0, 45.0), row(3, 2.0, 1.0, 3.5).chain([smd(-4.35, 5.75, 1.5, 3.4), smd(4.35, 5.75, 1.5, 3.4)]).collect()),
+        one("J2", "SM4A-ZR", (45.0, 45.0), row(6, 1.5, 0.7, 2.5).chain([smd(-5.7, -3.6, 1.1, 1.9), smd(5.7, -3.6, 1.1, 1.9)]).collect()),
+    ];
+    go_back(&all);
+}
+
 #[test]
 fn pads_find_their_part() {
-    let all = strangers();
-    let found = decompile(&files(&all), &Registry::standard()).unwrap_or_else(|e| panic!("{}", rendered(&e)));
+    let found = go_back(&strangers());
+    assert!(found.notes.0.iter().any(|d| d.code == "D016" && d.message.contains("which pads belong together")));
+}
+
+fn go_back(all: &[Stranger]) -> Recovered {
+    let found = decompile(&files(all), &Registry::standard()).unwrap_or_else(|e| panic!("{}", rendered(&e)));
     let new = compiled(&found);
     let design = new.design.unwrap_or_else(|| panic!("{}", new.diags.render(&new.sources)));
     let micron = |p: (f64, f64)| ((p.0 * 1000.0).round() as i64, (p.1 * 1000.0).round() as i64);
@@ -130,5 +163,5 @@ fn pads_find_their_part() {
         .map(|s| (s.designator.to_string(), s.pads.iter().map(|(p, ..)| micron((s.at.0 + p.0, s.at.1 + p.1))).collect()))
         .collect();
     assert_eq!(ours, theirs, "{}", rendered(&found.notes));
-    assert!(found.notes.0.iter().any(|d| d.code == "D016" && d.message.contains("which pads belong together")));
+    found
 }

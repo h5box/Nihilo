@@ -39,9 +39,16 @@ pub const SETTINGS: [Setting; 5] = [
     ),
 ];
 
-pub fn demos() -> Vec<PathBuf> {
+const DEMOS: &str = "/usr/share/kicad/demos";
+
+/// Those of KiCad, or all below the directory that NIHILO_BOARDS names: boards that this repository may not hold.
+pub fn boards() -> Vec<PathBuf> {
+    below(std::env::var("NIHILO_BOARDS").unwrap_or(DEMOS.into()).into())
+}
+
+fn below(dir: PathBuf) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let mut dirs = vec![PathBuf::from("/usr/share/kicad/demos")];
+    let mut dirs = vec![dir];
     while let Some(dir) = dirs.pop() {
         for entry in std::fs::read_dir(dir).into_iter().flatten() {
             let path = entry.expect("the directory is readable").path();
@@ -58,7 +65,7 @@ pub fn demos() -> Vec<PathBuf> {
 
 /// None without KiCad's samples.
 pub fn demo(name: &str) -> Option<PathBuf> {
-    let all = demos();
+    let all = below(DEMOS.into());
     let found = all.iter().find(|p| p.file_stem().is_some_and(|s| s == name)).cloned();
     assert!(found.is_some() || all.is_empty(), "KiCad has no sample {name}");
     found
