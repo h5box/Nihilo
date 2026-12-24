@@ -51,15 +51,16 @@ void foc_modulate(foc_ab volts, float bus, float duty[3]);
 
 /* The current loop for one axis. What the motor does during a period T with a constant
  * voltage v is i' = a i + (1 - a) v / R with a = exp(-R T / L). The zero of the controller
- * takes away the pole a, so with a voltage that takes effect one period after the sample
- * what is left does not depend on the motor:
+ * takes away the pole a, so what is left does not depend on the motor. If a voltage takes
+ * effect d periods after the sample that it follows from, 0 < d <= 1, and stays for a period:
  *
- *     i[k+1] = i[k] + g (r[k-1] - i[k-1])
+ *     i[k+1] = i[k] + g (d (r[k-1] - i[k-1]) + (1 - d) (r[k] - i[k]))
  *
- * A gain g of 1/4 is the fastest without overshoot. Seen from the turning rotor the pole
- * turns as well, to a exp(-j w T), and the zero with it: otherwise a current on one axis would
- * push the other. The integral follows the voltage that was possible, not the one that was
- * wanted, and therefore cannot wind up. */
+ * A gain g = 1 / (1 + sqrt d)^2 is the fastest without overshoot: 1/4 for a whole period, 0.34
+ * for half of one. (Within a period the current is taken as a straight line here; the test knows
+ * the exact shares.) Seen from the turning rotor the pole turns as well, to a exp(-j w T), and
+ * the zero with it: otherwise a current on one axis would push the other. The integral follows
+ * the voltage that was possible, not the one that was wanted, and therefore cannot wind up. */
 typedef struct {
     float gain, leak;
 } foc_tuning;
@@ -68,7 +69,7 @@ typedef struct {
     foc_dq integral;
 } foc_loop;
 
-foc_tuning foc_tune(float ohms, float henries, float period_s, float g);
+foc_tuning foc_tune(float ohms, float henries, float period_s, float delay);
 /* What the loop would like to apply. `ahead` is known beforehand, such as the voltage that
  * the turning rotor induces. */
 foc_dq foc_loop_wants(const foc_loop *l, const foc_tuning *t, foc_dq error, foc_dq ahead);

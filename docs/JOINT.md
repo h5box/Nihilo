@@ -16,8 +16,8 @@ have been converted fills a `joint_sense`, calls `joint_step()` and writes dutie
 ## What it expects of a board
 
 - Three shunts below the low sides, sampled in the middle of the time for which all low sides are on;
-  a duty takes effect at the next such moment and stays for one period. The voltage is therefore
-  centred 1.5 periods behind the sample, and the loop turns it on by as much.
+  a duty takes effect `delay` periods later and stays for one: half a period with `hal_motor.h`. The voltage
+  is therefore centred `delay` + 1/2 periods behind the sample, and the loop turns it on by as much.
 - `amps` positive out of the bridge into the motor. Their zero is measured whenever the joint is off.
 - An encoder that is absolute within a turn of the rotor. `encoder_ok` is false when the parity is
   wrong or the encoder reports a fault. A wire that is cut must not look like a valid angle: with a
@@ -33,9 +33,10 @@ stiffness needs a reference first: the encoder on the rotor does not know which 
 is in. `joint_reference(j, about, zero)` takes a position that is right within half a turn of the
 rotor. A lost encoder loses the reference as well.
 
-**Current loop.** Zero of the controller on the pole of the motor, gain 1/4 per period. The current
-then follows `i[k+1] = i[k] + (r[k-1] - i[k-1]) / 4` with any motor: at 20 kHz it is within 5 % after eight
-periods, 0.4 ms, and does not overshoot. Resistance and inductance come from the calibration.
+**Current loop.** Zero of the controller on the pole of the motor, gain 1 / (1 + sqrt `delay`)^2 per period.
+What the current does then does not depend on the motor, foc.h has the formula: at 20 kHz and with a delay of half
+a period it is within 5 % after five periods, 0.25 ms, and does not overshoot. Resistance and inductance come from
+the calibration.
 
 **Limits.** Current: `amps_max`, less when board or winding get warm. The winding is calculated for
 each phase alone, since a rotor that stands may heat one of them alone. Speed: no torque in the

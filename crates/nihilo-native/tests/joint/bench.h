@@ -29,6 +29,7 @@ typedef struct {
     /* Heat: each phase against the housing, the housing against the air. */
     double winding_k_w, winding_s, housing_k_w, housing_s, air;
     /* Bridge */
+    double delay; /* periods until duties take effect */
     double hertz, dead_s, on_ohms, limit_amps;
     int counts;  /* of the timer over a duty of 1 */
     bool ground; /* phase u touches ground */

@@ -25,11 +25,11 @@ double bench_random(bench *b) {
 void bench_init(bench *b, bool ideal) {
     *b = (bench){
         /* mj5208, as registry/motor/mj5208 says it, with where each number comes from. */
-        .ohms = 0.047,       .henries = 28.6e-6,     .kt = 0.0273,        .poles = 7,          .inertia = 5.6e-5,
-        .winding_k_w = 0.5,  .winding_s = 20,        .housing_k_w = 4.55, .housing_s = 749,    .air = 25,
-        .hertz = 20000,      .limit_amps = 80,       .counts = 4250,      .encoder_bits = 14,  .encoder_age = 100e-6,
-        .encoder_at = 1.234, .amps_gain = {1, 1, 1}, .volts = 24,         .supply_ohms = 0.03, .farads = 1000e-6,
-        .ratio = 15,         .load_inertia = 0.02,   .dice = 1,
+        .ohms = 0.047,         .henries = 28.6e-6,  .kt = 0.0273,           .poles = 7,       .inertia = 5.6e-5,
+        .winding_k_w = 0.5,    .winding_s = 20,     .housing_k_w = 4.55,    .housing_s = 749, .air = 25,
+        .hertz = 20000,        .delay = 0.5,        .limit_amps = 80,       .counts = 4250,   .encoder_bits = 14,
+        .encoder_age = 100e-6, .encoder_at = 1.234, .amps_gain = {1, 1, 1}, .volts = 24,      .supply_ohms = 0.03,
+        .farads = 1000e-6,     .ratio = 15,         .load_inertia = 0.02,   .dice = 1,
     };
     if (!ideal) {
         b->friction = 0.0129;
@@ -56,6 +56,7 @@ void bench_init(bench *b, bool ideal) {
 joint_config bench_config(const bench *b) {
     return (joint_config){
         .hertz = (float)b->hertz,
+        .delay = (float)b->delay,
         .dead_s = (float)b->dead_s,
         .duty_max = 0.95f,
         .amps_max = 20,
@@ -206,16 +207,20 @@ static void turn(bench *b) {
 void bench_step(bench *b, joint *j) {
     joint_sense in;
     bench_sense(b, &in);
-    /* What was calculated a period ago takes effect now. */
-    b->now = b->next;
     joint_step(j, &in, &b->next);
     /* Off is off at once: that does not wait for the timer. */
     if (!b->next.on) {
         b->now = b->next;
     }
-    int steps = (int)lround(1 / b->hertz / STEP);
+    int steps = (int)lround(1 / b->hertz / STEP), late = (int)lround(b->delay * steps);
     for (int i = 0; i < steps; i++) {
+        if (i == late) {
+            b->now = b->next;
+        }
         turn(b);
+    }
+    if (late == steps) {
+        b->now = b->next;
     }
 }
 

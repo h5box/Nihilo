@@ -68,6 +68,7 @@ typedef struct {
 typedef struct {
     /* Board */
     float hertz;     /* PWM; one joint_step() per period */
+    float delay;     /* periods from the sample until the duties take effect, up to 1 */
     float dead_s;    /* dead time */
     float duty_max;  /* so that the low sides are on long enough to measure */
     float amps_max;  /* limit of the current, amplitude */

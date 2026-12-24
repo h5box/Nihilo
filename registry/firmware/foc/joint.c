@@ -247,8 +247,8 @@ static void drive(joint *j, float q, foc_dq fixed, foc_ab amps, joint_drive *out
     float w = j->rotor.speed * (float)j->motor.poles;
     foc_dq ahead = {0, w * j->flux};
     float age = j->config.encoder_age_s;
-    regulate(j, want, ahead, electrical(j, age), electrical(j, age + 1.5f * j->period), foc_turn(w * j->period), amps,
-             out);
+    regulate(j, want, ahead, electrical(j, age), electrical(j, age + (j->config.delay + 0.5f) * j->period),
+             foc_turn(w * j->period), amps, out);
 }
 
 static void brake(const joint *j, const float amps[3], joint_drive *out) {
@@ -372,24 +372,28 @@ static void calibrate(joint *j, const joint_sense *in, foc_ab amps, joint_drive 
                 }
             }
         } else if (j->stage == RIPPLE) {
-            /* Inductance: a voltage that changes its sign each period makes a current that swings
-             * by volts / R * tanh(R T / 2 L). */
-            float sign = j->count & 1 ? 1.0f : -1.0f;
+            /* Inductance: a voltage that changes its sign every other period makes a current that goes
+             * up and down. Four samples a round: two neighbours lie on the same slope, and differ by
+             * volts / R * 2 (1 - a) a^(1 - d) / (1 + a^2) with a = exp(-R T / L) and the delay d. */
+            float sign = j->count & 2 ? 1.0f : -1.0f;
             float swing = foc_clamp(2.0f * j->push, 0.0f, 0.1f * j->bus);
             volts += sign * swing;
-            if (j->count > 200) {
-                j->sum[0] += sign * dq.d;
+            if (j->count >= 200) {
+                j->sum[j->count & 1] += sign * dq.d;
             }
-            if (j->count == 200 + 4000) {
-                float x = foc_abs(j->sum[0]) / 4000.0f * j->motor.ohms / swing;
-                if (!(x > 1e-4f && x < 0.9f)) {
+            if (j->count == 200 + 3999) {
+                float x = (foc_abs(j->sum[0]) + foc_abs(j->sum[1])) / 2000.0f * j->motor.ohms / swing;
+                if (!(x > 1e-4f && x < 0.35f)) {
                     fail(j, JOINT_NO_MOTOR);
                     return;
                 }
-                float y = x * x;
-                float inverse = x * (1.0f + y * (1.0f / 3 + y * (1.0f / 5 + y * (1.0f / 7 + y / 9))));
-                j->motor.henries = j->motor.ohms * j->period / (2.0f * inverse);
-                j->tuning = foc_tune(j->motor.ohms, j->motor.henries, j->period, 0.25f);
+                float y = x; /* R T / L */
+                for (int i = 0; i < 12; i++) {
+                    float a = foc_decay(-y);
+                    y *= x * (1.0f + a * a) / (2.0f * (1.0f - a) * foc_decay(-y * (1.0f - c->delay)));
+                }
+                j->motor.henries = j->motor.ohms * j->period / y;
+                j->tuning = foc_tune(j->motor.ohms, j->motor.henries, j->period, j->config.delay);
                 j->loop.integral = (foc_dq){j->push, 0};
                 stage(j, ALIGN);
             }
@@ -613,11 +617,11 @@ void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
 
 bool joint_sane(const joint_config *c) {
     /* Written so that a number that is none is wrong everywhere. */
-    bool board = c->hertz >= 1000 && c->hertz <= 200000 && c->dead_s >= 0 && c->dead_s * c->hertz < 0.1f &&
-                 c->duty_max > 0.6f && c->duty_max <= 1 && c->amps_max > 0 && c->amps_trip > c->amps_max &&
-                 c->amps_trip < 1000 && c->volts_min > 0 && c->volts_soft > c->volts_min &&
-                 c->volts_max > c->volts_soft + 1 && c->volts_max < 1000 && c->board_hot > c->board_warm &&
-                 c->board_warm > -40 && c->board_hot < 200;
+    bool board = c->hertz >= 1000 && c->hertz <= 200000 && c->delay > 0 && c->delay <= 1 && c->dead_s >= 0 &&
+                 c->dead_s * c->hertz < 0.1f && c->duty_max > 0.6f && c->duty_max <= 1 && c->amps_max > 0 &&
+                 c->amps_trip > c->amps_max && c->amps_trip < 1000 && c->volts_min > 0 &&
+                 c->volts_soft > c->volts_min && c->volts_max > c->volts_soft + 1 && c->volts_max < 1000 &&
+                 c->board_hot > c->board_warm && c->board_warm > -40 && c->board_hot < 200;
     bool motor = c->kt > 0 && c->kt < 100 && c->motor_hot > c->motor_warm && c->motor_warm > -40 &&
                  c->motor_hot < 250 && c->winding_k_w >= 0 && c->winding_k_w < 1000 && c->winding_s > 0 &&
                  c->housing_k_w >= 0 && c->housing_k_w < 1000 && (c->housing_k_w <= 0 || c->housing_s > 0) &&
@@ -642,7 +646,7 @@ void joint_init(joint *j, const joint_config *config, const joint_calibration *m
     if (motor && motor->valid) {
         j->motor = *motor;
         j->flux = config->kt / (1.5f * (float)motor->poles);
-        j->tuning = foc_tune(motor->ohms, motor->henries, j->period, 0.25f);
+        j->tuning = foc_tune(motor->ohms, motor->henries, j->period, j->config.delay);
     }
 }
 
@@ -733,8 +737,8 @@ bool joint_configure(joint *j, const joint_config *c) {
         return false;
     }
     const joint_config *old = &j->config;
-    bool alike = c->hertz == old->hertz && c->ratio == old->ratio && c->reversed == old->reversed && c->kt == old->kt &&
-                 c->encoder_hertz == old->encoder_hertz;
+    bool alike = c->hertz == old->hertz && c->delay == old->delay && c->ratio == old->ratio &&
+                 c->reversed == old->reversed && c->kt == old->kt && c->encoder_hertz == old->encoder_hertz;
     if (alike) {
         j->config = *c;
         j->amps_allowed = j->amps_allowed < c->amps_max ? j->amps_allowed : c->amps_max;

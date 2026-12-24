@@ -90,7 +90,8 @@ void foc_modulate(foc_ab volts, float bus, float duty[3]) {
     }
 }
 
-foc_tuning foc_tune(float ohms, float henries, float period_s, float g) {
+foc_tuning foc_tune(float ohms, float henries, float period_s, float delay) {
+    float root = 1.0f + foc_sqrt(delay), g = 1.0f / (root * root);
     float leak = 1.0f - foc_decay(-ohms * period_s / henries);
     return (foc_tuning){g * ohms / leak, leak};
 }

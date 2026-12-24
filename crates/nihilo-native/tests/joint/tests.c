@@ -90,9 +90,28 @@ static void test_maths(void) {
     BETWEEN("highest duty", high, 0.99, 1);
 }
 
+/* What the difference equation in foc.h says, with the exact shares: the voltage before counts for
+ * d of the period and fades during the rest of it. */
+typedef struct {
+    double g, old, new, now, before, ordered;
+} formula;
+
+static formula formula_for(double ohms, double henries, double delay) {
+    double whole = 1 - exp(-ohms / henries / B.hertz), rest = exp(-ohms / henries / B.hertz * (1 - delay));
+    return (formula){.g = 1 / pow(1 + sqrt(delay), 2), .old = (rest - (1 - whole)) / whole, .new = (1 - rest) / whole};
+}
+
+static void formula_step(formula *f, double aim) {
+    double next = f->now + f->g * (f->old * (f->ordered - f->before) + f->new *(aim - f->now));
+    f->before = f->now;
+    f->now = next;
+    f->ordered = aim;
+}
+
 /* The current after a step is what the difference equation in foc.h says, whatever the motor. */
-static void step_of(double ohms, double henries) {
+static void step_of(double ohms, double henries, double delay) {
     start(true);
+    B.delay = delay;
     B.ohms = ohms;
     B.henries = henries;
     B.blocked = true;
@@ -105,17 +124,14 @@ static void step_of(double ohms, double henries) {
     wake();
     const double aim = 2;
     amps(0, aim);
-    double now = 0, before = 0, ordered = 0, worst = 0, highest = 0;
+    formula f = formula_for(ohms, henries, delay);
+    double worst = 0, highest = 0;
     for (int k = 0; k < 60; k++) {
         /* The value at the moment of sample k, before that period begins. */
         double got = true_amps().q;
-        worst = fmax(worst, fabs(got - now));
+        worst = fmax(worst, fabs(got - f.now));
         highest = fmax(highest, got);
-        /* i[k+1] = i[k] + g (r[k-1] - i[k-1]) */
-        double next = now + 0.25 * (ordered - before);
-        before = now;
-        now = next;
-        ordered = aim;
+        formula_step(&f, aim);
         bench_step(&B, &J);
     }
     BETWEEN("off the formula, A", worst, 0, 0.01 * aim);
@@ -124,9 +140,11 @@ static void step_of(double ohms, double henries) {
 }
 
 static void test_step(void) {
-    step_of(0.09, 45e-6);
-    step_of(0.05, 20e-6);
-    step_of(0.9, 600e-6);
+    step_of(0.047, 28.6e-6, 0.5);
+    step_of(0.047, 28.6e-6, 1);
+    step_of(0.05, 20e-6, 0.5);
+    step_of(0.9, 600e-6, 0.5);
+    step_of(1.62, 780e-6, 1);
 }
 
 /* 20 A at once: the voltage of the supply does not suffice for the formula, and nothing swings
@@ -238,15 +256,13 @@ static void test_step_at_speed(void) {
     }
     BETWEEN("current when the bridge comes on, A", kick, 0, 0.5);
     const double aim = 8;
-    double rest = true_amps().q, now = 0, before = 0, ordered = 0, worst = 0, across = 0;
+    formula f = formula_for(B.ohms, B.henries, B.delay);
+    double rest = true_amps().q, worst = 0, across = 0;
     amps(0, aim);
     for (int k = 0; k < 60; k++) {
-        worst = fmax(worst, fabs(true_amps().q - rest - now));
+        worst = fmax(worst, fabs(true_amps().q - rest - f.now));
         across = fmax(across, fabs(true_amps().d));
-        double next = now + 0.25 * (ordered - before);
-        before = now;
-        now = next;
-        ordered = aim;
+        formula_step(&f, aim);
         bench_step(&B, &J);
     }
     BETWEEN("off the formula, A", worst, 0, 0.05 * aim);
@@ -254,8 +270,9 @@ static void test_step_at_speed(void) {
 }
 
 /* Calibration knows nothing and finds what the motor was built with. */
-static void calibration(bool back, double bent) {
+static void calibration(bool back, double bent, double delay) {
     start(false);
+    B.delay = delay;
     B.encoder_back = back;
     B.encoder_bent = bent;
     B.encoder_noise = 0.03 * DEG;
@@ -300,9 +317,9 @@ static void calibration(bool back, double bent) {
 }
 
 static void test_calibration(void) {
-    calibration(false, 0.6 * DEG);
-    calibration(true, 0.6 * DEG);
-    calibration(false, 2.5 * DEG);
+    calibration(false, 0.6 * DEG, 0.5);
+    calibration(true, 0.6 * DEG, 1);
+    calibration(false, 2.5 * DEG, 0.75);
 }
 
 static joint_fault calibration_fault(void) {
