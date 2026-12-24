@@ -20,13 +20,17 @@ pub fn drill_file(d: &Design, l: &Layout, plated: bool) -> String {
         let (purpose, centre, size, rot_deg) = match hole.origin {
             Origin::Pad(part, i) => {
                 let (Some(p), pad) = (l.placement(part), &d.footprint(part).pads[i]) else { continue };
-                let purpose = if plated { "ComponentDrill" } else { "MechanicalDrill" };
+                let purpose = match pad.kind {
+                    PadKind::Via => "ViaDrill",
+                    PadKind::Tht => "ComponentDrill",
+                    PadKind::Smd | PadKind::Npth => "MechanicalDrill",
+                };
                 (purpose, p.apply((pad.x, pad.y)), pad.drill.unwrap_or_default(), p.rot_deg)
             }
             Origin::Via(i) => ("ViaDrill", (l.vias[i].x_mm, l.vias[i].y_mm), round(l.vias[i].drill_mm), 0.0),
             Origin::Screw(i) => ("MechanicalDrill", (d.board.holes[i].x_mm, d.board.holes[i].y_mm), round(d.board.holes[i].drill_mm), 0.0),
             // Cut-outs are milled with the outline.
-            Origin::Track(_) | Origin::Cutout(_) | Origin::Beyond(_) => continue,
+            Origin::Track(_) | Origin::Cutout(_) | Origin::Beyond(_) | Origin::Window(..) => continue,
         };
         let width_um = (size.0.min(size.1) * 1e3).round() as u64;
         tools.entry((purpose, width_um)).or_default().push(ends(centre, size, rot_deg));

@@ -2,6 +2,7 @@
 //! unplugged, wired wrong and wired right again while it runs.
 
 use super::attack::Move;
+use crate::plan::faults::extra_def;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -36,12 +37,14 @@ impl Wire {
 /// Besides, `more` are pairs of nets whose ends can be connected crosswise.
 fn cut(d: &Design, path: &str, nets: &[NetId], more: &[(NetId, NetId)]) -> Design {
     let mut design = d.clone();
-    let Some(model) = d.parts.iter().find(|p| d.defs[p.def].is_virtual()).filter(|_| !nets.is_empty()) else { return design };
+    if nets.is_empty() {
+        return design;
+    }
     let (part, def) = (d.parts.len(), d.defs.len());
     let end = |i: usize| PinRef { part, pin: i };
     let mut pins = Vec::new();
     for (i, net) in nets.iter().enumerate() {
-        let (outside, inside): (Vec<PinRef>, Vec<PinRef>) = design.nets[*net].pins.iter().partition(|r| design.def(r.part).is_virtual());
+        let (outside, inside): (Vec<PinRef>, Vec<PinRef>) = design.nets[*net].pins.iter().partition(|r| !design.def(r.part).on_board());
         let cable = design.nets.len();
         for r in &outside {
             design.parts[r.part].pins[r.pin] = Some(cable);
@@ -64,11 +67,7 @@ fn cut(d: &Design, path: &str, nets: &[NetId], more: &[(NetId, NetId)]) -> Desig
     let crossed = more.iter().flat_map(|(a, b)| [(*a, *b), (*b, *a)]);
     let elements =
         straight.chain(crossed).filter_map(|(a, b)| Some(switch(name(a, b), 2 * place(a)?, 2 * place(b)? + 1, a == b))).collect();
-    let mut cable = PartDef { name: "Cable".into(), pins: ends(nets), behavior: None, through: None, ..d.defs[model.def].clone() };
-    cable.ports.clear();
-    cable.stimuli.clear();
-    cable.needs.clear();
-    design.defs.push(cable);
+    design.defs.push(extra_def("Cable", ends(nets)));
     design.parts.push(Part {
         path: path.into(),
         refdes: path.into(),
@@ -81,7 +80,8 @@ fn cut(d: &Design, path: &str, nets: &[NetId], more: &[(NetId, NetId)]) -> Desig
         origin: None,
         inferred: None,
         value: None,
-        ..model.clone()
+        source: Sourcing::default(),
+        footprint: 0,
     });
     design
 }
@@ -165,7 +165,7 @@ pub fn pairs(d: &Design) -> Vec<Pair> {
         let contacts: Vec<(String, NetId)> = p.pins.iter().enumerate().filter_map(wired).collect();
         for w in contacts.windows(2) {
             let ((a, na), (b, nb)) = (&w[0], &w[1]);
-            let used = |net: NetId| d.pins_on(net).any(|(r, _)| d.def(r.part).is_virtual());
+            let used = |net: NetId| d.pins_on(net).any(|(r, _)| !d.def(r.part).on_board());
             if na != nb && (used(*na) || used(*nb)) && !out.iter().any(|x| x.nets == (*na, *nb)) {
                 out.push(Pair { names: (a.clone(), b.clone()), nets: (*na, *nb) });
             }

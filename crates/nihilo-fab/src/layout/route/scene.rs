@@ -96,6 +96,8 @@ pub enum Kind {
     /// A via in the pad below a chip, there before anything is routed. Areas are joined to
     /// it solidly.
     Via,
+    /// The same, but drawn with the footprint.
+    Barrel,
 }
 
 /// A pad with copper.
@@ -117,6 +119,11 @@ pub struct Terminal {
     pub open: bool,
     /// Its copper is a track that comes from here and ends in the middle.
     pub arm: Option<Point>,
+}
+
+/// Whether the package itself puts holes into a pad.
+fn has_holes(fp: &Footprint, pad: &Pad) -> bool {
+    fp.pads.iter().any(|p| p.kind == PadKind::Via && p.num == pad.num)
 }
 
 /// Parts rated for more than this want copper to spread their heat.
@@ -266,17 +273,24 @@ impl<'a> Scene<'a> {
                         PadShape::RoundRect => 0.25 * short,
                         PadShape::Oval | PadShape::Circle => 0.5 * short,
                     },
-                    on: if pad.kind == PadKind::Tht { Sheets::ALL } else { Sheets::one(d.board.copper(p.face)) },
-                    kind: if pad.kind == PadKind::Tht { Kind::Hole } else { Kind::Surface },
+                    on: if pad.kind.is_plated() { Sheets::ALL } else { Sheets::one(d.board.copper(p.face)) },
+                    kind: match pad.kind {
+                        PadKind::Tht => Kind::Hole,
+                        PadKind::Via => Kind::Barrel,
+                        PadKind::Smd | PadKind::Npth => Kind::Surface,
+                    },
                     hot: d.def(p.part).ratings.watts.is_some_and(|w| w >= HOT_WATTS),
-                    open: self.board.rules.via_drill_mm <= THERMAL_DRILL_MM && classes::takes_vias(d, p.part, pad) && !fp.is_thermal(pad),
+                    open: self.board.rules.via_drill_mm <= THERMAL_DRILL_MM
+                        && classes::takes_vias(d, p.part, pad)
+                        && !fp.is_thermal(pad)
+                        && !has_holes(fp, pad),
                     arm: None,
                 });
             }
             if let Some(shape) = place::hole(p, pad) {
                 let r = &self.board.rules;
                 let ring = place::pad(p, pad).grown(r.clearance_mm);
-                let plated = pad.kind == PadKind::Tht;
+                let plated = pad.kind.is_plated();
                 let inside = plated && self.board.layers > 2;
                 let far = if inside { r.hole_clearance_mm.max(DesignRules::INNER_TO_PAD_HOLE_MM) } else { r.hole_clearance_mm };
                 let wide = shape.grown(far).polygon(1e-4).iter().all(|q| ring.distance_to(*q) < 1e-4);
@@ -300,7 +314,7 @@ impl<'a> Scene<'a> {
         if r.via_drill_mm > THERMAL_DRILL_MM {
             return;
         }
-        for (pad, at, rot_deg) in p.pads(fp).filter(|(pad, ..)| fp.is_thermal(pad) && fp.is_whole(pad)) {
+        for (pad, at, rot_deg) in p.pads(fp).filter(|(pad, ..)| fp.is_thermal(pad) && fp.is_whole(pad) && !has_holes(fp, pad)) {
             let Some(net) = d.pad_net(p.part, pad).filter(|n| self.kinds[*n] != NetKind::Signal) else { continue };
             let own = place::pad(p, pad);
             let (s, c) = sin_cos_deg(rot_deg);

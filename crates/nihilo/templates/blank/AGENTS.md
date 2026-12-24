@@ -12,8 +12,9 @@ into the files a factory needs to build it. There is nothing to draw.
    do becomes a `scenario`. Do this first and show it to whoever asked: it is the
    contract.
 2. **Choose parts.** `nihilo explain` lists the packages, `nihilo explain
-   sensor/sht40` shows one: pins, limits, price, driver. `nihilo add sensor/sht40
-   --name env` brings it in and wires supply, ground and bus.
+   sensor/sht40` shows one: pins, limits, price, driver. `nihilo parts "transistor
+   volts>=60V amps>=20A"` finds them by what they stand, the cheapest first. `nihilo add
+   sensor/sht40 --name env` brings one in and wires supply, ground and bus.
 3. **Write circuit and firmware.** `nihilo explain language` is the reference.
    Firmware includes `board.h`, which is generated: a function wired as
    `mcu.pwm(tone)` is `BOARD_TONE` there. Never write a pin name into firmware.

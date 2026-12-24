@@ -1,0 +1,16 @@
+// C023
+use capacitor/rvt
+use passive
+use world/bench-supply
+
+device Bulk {
+    net TOP 55V
+    net GND ground
+    TOP -- c: Electrolytic(100uF, 50V) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- TOP
+        supply.N -- GND
+    }
+    board { test-points none }
+}

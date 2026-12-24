@@ -163,6 +163,53 @@ fn capacitors_stay_as_large_as_the_datasheet_wants_them() {
 }
 
 #[test]
+fn capacitors_are_of_the_kind_that_the_datasheet_names() {
+    let picky = "p: Picky\np.VCC -- V3\np.GND -- GND\n";
+    assert_eq!(with(picky), [""; 0]);
+    let mut d = design(&format!("use checked\ndevice T {{ {BASE}\n{picky}\n}}"));
+    let pump = d.part_by_path("p.c_cp").unwrap();
+    let ends: Vec<&str> = d.parts[pump].pins.iter().map(|n| d.nets[n.unwrap()].name.as_str()).collect();
+    assert_eq!(ends, ["p.CP", "p.CN"]);
+
+    let said = |d: &Design| nihilo_check::check(d).0.into_iter().filter(|x| x.code == "C015").map(|x| x.message).collect::<Vec<_>>();
+    let supply = d.part_by_path("p.c_vcc").unwrap();
+    for (ohms, wanted) in [(0.004, 1), (0.005, 0), (0.2, 0), (0.3, 1)] {
+        d.parts[supply].elements[0].params.insert("esr".into(), ohms);
+        assert_eq!(said(&d).len(), wanted, "{ohms}: {:?}", said(&d));
+    }
+    d.parts[supply].elements[0].params.insert("esr".into(), 0.01);
+    d.parts[pump].value.as_mut().unwrap().value = 1e-6;
+    assert_eq!(said(&d), ["1uF is on p.CP, which bears 200nF at most"]);
+
+    // Of its own it counts if it lies there; and everything on the net counts together.
+    assert_eq!(with(&format!("{picky}V3 -- a: Cap(10uF) -- GND")), ["C015"]);
+    let own = format!("{picky}p.CP -- c: Cap(100nF) -- p.CN\n");
+    assert_eq!(with(&format!("{own}board {{ place c near p.CP }}")), [""; 0]);
+    let d = design(&format!("use checked\ndevice T {{ {BASE}\n{own}board {{ place c near p.CP }}\n}}"));
+    assert!(d.part_by_path("p.c_cp").is_none());
+}
+
+/// AN2867 of STMicroelectronics: C1 = C2 = 2 (CL - Cs), and two alike are half of one.
+#[test]
+fn a_crystal_gets_the_load_it_is_made_for() {
+    // Ends without a capacitor lead nowhere, which is another rule's.
+    let quartz = |caps: &str| {
+        let found = with(&format!("net XI\nnet XO\nXI -- y: Quartz -- XO\n{caps}"));
+        found.into_iter().filter(|c| c != "C002").collect::<Vec<_>>()
+    };
+    let two = |c: &str| quartz(&format!("XI -- ca: Small({c}) -- GND\nXO -- cb: Small({c}) -- GND"));
+    assert_eq!(two("15pF"), [""; 0]);
+    assert_eq!(two("18pF"), [""; 0]);
+    // Whoever takes the number of the datasheet for that of each capacitor is still near enough; three times it is not.
+    assert_eq!(two("33pF"), ["C061"]);
+    assert_eq!(two("4.7pF"), ["C061"]);
+    assert_eq!(quartz(""), ["C061"]);
+    // One alone leads nowhere for the current of the crystal, one from end to end does.
+    assert_eq!(quartz("XI -- ca: Small(15pF) -- GND"), ["C061"]);
+    assert_eq!(quartz("XI -- ca: Small(8.2pF) -- XO"), [""; 0]);
+}
+
+#[test]
 fn signals() {
     assert_eq!(with("g2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\ng2.A -- V3\ng.Y -- g2.Y"), ["C007"]);
     assert_eq!(with("g.Y -- V3"), ["C008"]);
@@ -222,6 +269,67 @@ fn i2c() {
     // Pulled up to 5 V, the 3.3 V side is overdriven.
     let five = "VIN -- p: Res(2.2k) -- mcu.i2c(bus).sda\nVIN -- q: Res(2.2k) -- mcu.i2c(bus).scl\n";
     assert_eq!(quiet(with(&format!("{bus}{five}"))), ["C010"]);
+}
+
+#[test]
+fn contacts_bear_what_stands_between_them() {
+    let found = |net: &str| with(&format!("k: Plug\nk.P -- {net}\nk.N -- GND")).into_iter().filter(|c| c == "C004").count();
+    assert_eq!(found("V3"), 0);
+    assert_eq!(found("VIN"), 1);
+}
+
+#[test]
+fn the_right_way_round() {
+    let bulk = |plus: &str, minus: &str| with(&format!("c: Bulk(100uF)\nc.PLUS -- {plus}\nc.MINUS -- {minus}"));
+    assert_eq!(bulk("VIN", "GND"), [""; 0]);
+    assert_eq!(bulk("GND", "VIN"), ["C018"]);
+    // Between two supplies: 1.7 V the right way, and as much the wrong way.
+    assert_eq!(bulk("VIN", "V3"), [""; 0]);
+    assert_eq!(bulk("V3", "VIN"), ["C018"]);
+    // As much as it bears.
+    let low = BASE.replace("net V3 3.3V", "net V3 4.2V");
+    let near = codes(&format!("use checked\ndevice T {{ {low}\nc: Bulk(100uF)\nc.PLUS -- V3\nc.MINUS -- VIN\n}}"));
+    assert!(!near.contains(&"C018".to_string()), "{near:?}");
+}
+
+#[test]
+fn a_pin_that_only_its_maker_needs() {
+    let test = |wires: &str| {
+        let found = with(&format!("s: Secret\ns.VCC -- V3\ns.GND -- GND\n{wires}"));
+        found.into_iter().filter(|c| c == "C019").count()
+    };
+    assert_eq!(test("s.TEST -- GND"), 0);
+    assert_eq!(test("s.TEST -- r: Res(10k) -- GND"), 0);
+    assert_eq!(test("s.TEST -- V3"), 1);
+    assert_eq!(test("s.TEST -- r: Res(10k) -- V3"), 1);
+    assert_eq!(test(""), 1);
+}
+
+/// Codes about wires, not about what this device has no price or firmware for.
+fn wires(parts: &str) -> Vec<String> {
+    let all = severity(&format!("use checked\ndevice T {{ {BASE}\nmcu: Talker\nmcu.VDD -- V3\nmcu.VSS -- GND\n{parts}\n}}"));
+    all.into_iter().filter(|c| !c.starts_with("C041") && !c.starts_with("C050")).collect()
+}
+
+#[test]
+fn one_wire_for_both_sides_rests_high() {
+    let bus = "net D\nmcu.half(bus).data -- D\nD -- r: Small(100pF) -- GND\n";
+    assert_eq!(wires(bus), ["C013?"]);
+    assert_eq!(wires(&format!("{bus}V3 -- up: Res(10k) -- D")), [""; 0]);
+    // A resistor to ground holds it at the wrong level.
+    assert_eq!(wires(&format!("{bus}GND -- down: Res(10k) -- D")), ["C013?"]);
+}
+
+#[test]
+fn a_shared_bus_and_nobody_selected() {
+    let memory =
+        |n: usize| format!("m{n}: Memory\nm{n}.VCC -- V3\nm{n}.GND -- GND\nmcu.spi(bus) -- m{n}.spi\nmcu.out(select{n}) -- m{n}.CS\n");
+    let (one, two) = (memory(1), memory(1) + &memory(2));
+    // One alone may believe what it likes: nobody else talks.
+    assert_eq!(wires(&one), [""; 0]);
+    assert_eq!(wires(&two), ["C013?", "C013?"]);
+    assert_eq!(wires(&format!("{two}V3 -- a: Res(10k) -- m1.CS")), ["C013?"]);
+    assert_eq!(wires(&format!("{two}V3 -- a: Res(10k) -- m1.CS\nV3 -- b: Res(10k) -- m2.CS")), [""; 0]);
 }
 
 #[test]
@@ -294,6 +402,10 @@ fn parts_the_wrong_way_round() {
     assert_eq!(found("g.Y -- r: Watt(1k) -- d: Glow -- V3"), ["C026?"]);
     assert_eq!(found("VIN -- z: Clamp -- GND"), [""; 0]);
     assert_eq!(found("GND -- z: Clamp -- VIN"), ["C020"]);
+    // A Zener conducts for a living, 5 mA here, but not 136 mA. A rectifier does not.
+    assert_eq!(found("V3 -- z: Zener -- GND"), [""; 0]);
+    assert_eq!(found("VIN -- z: Zener -- GND"), ["C020"]);
+    assert!(found("V3 -- z: Blocks -- GND").contains(&"C020".to_string()));
 }
 
 #[test]

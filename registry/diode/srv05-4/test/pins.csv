@@ -1,0 +1,8 @@
+# SRV05-4, 05150.R16, page 1, pin configuration, seen from above
+pad,name,kind
+1,I/O 1,passive
+2,GND,ground
+3,I/O 2,passive
+4,I/O 3,passive
+5,REF,passive
+6,I/O 4,passive

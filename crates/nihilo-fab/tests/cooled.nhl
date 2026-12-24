@@ -1,0 +1,54 @@
+use connector/header
+
+// Pads below the case with paste windows and holes: one on the ground, whose area is on the other
+// side, and one on a net that has no area.
+part Driver {
+    class logic
+    pin 1 2 3 4 VIN power-in
+    pin 5 6 7 8 17 GND ground
+    pin 9 10 11 12 OUT passive
+    pin 13 SENSE passive
+    pin 14 15 16 NC no-connect
+    body 3mm x 3mm x 0.75mm
+    source { by-hand }
+    footprint "QFN-16" {
+        quad 16 pitch 0.5mm span 2.9mm..3.1mm flat 0.3mm..0.5mm x 0.18mm..0.3mm
+        thermal 17 1.7mm x 1.7mm vias
+        pin1 -2.2mm 0.75mm
+    }
+}
+
+part Switch {
+    class transistor
+    pin 1 2 3 S passive
+    pin 4 G passive
+    pin 5 6 7 8 9 D passive
+    body 3.9mm x 4.9mm x 1.5mm
+    source { by-hand }
+    footprint "SO-8-EP" {
+        dual 8 pitch 1.27mm span 5.8mm..6.2mm lead 0.4mm..1.27mm x 0.31mm..0.51mm
+        thermal 9 2.4mm x 3.3mm paste 2 x 3 cover 55% vias 2 x 2 pitch 1mm drill 0.35mm
+        pin1 -3.9mm 1.9mm
+    }
+}
+
+device Cooled {
+    net VIN 12V
+    net GND ground
+    net LOAD
+    supply: Header4
+    supply.P1 -- VIN
+    supply.P2 -- GND
+    supply.P3 -- LOAD
+    u: Driver
+    u.VIN -- VIN
+    u.GND -- GND
+    u.OUT -- q.G
+    q: Switch
+    q.S -- GND
+    q.D -- LOAD
+    VIN -- rs: Res(10k) -- u.SENSE -- rt: Res(1k) -- GND
+    VIN -- c1: Cap(100nF) -- GND
+    LOAD -- rl: Res(4.7k) -- VIN
+    board { size 32mm x 26mm; corner 2mm; screws "M2" inset 3mm; rules { track 0.15mm; clearance 0.15mm }; text "cooled on both sides" at 16mm 24mm; PLACE }
+}

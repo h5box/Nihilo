@@ -71,6 +71,7 @@ fn copper(d: &Design, l: &Layout, layer: Copper) -> String {
         let function = match pad.kind {
             _ if def.class == PartClass::TestPoint => "TestPad",
             PadKind::Smd => "SMDPad,CuDef",
+            PadKind::Via => "HeatsinkPad",
             PadKind::Tht | PadKind::Npth => "ComponentPad",
         };
         image.flash(&Blank::of(d, l, piece.origin, &piece.shape, |p, pad| p.has_copper(pad, &d.board, layer)), function);
@@ -268,6 +269,11 @@ impl Blank {
             let margin = place::cutout(c).bounds().min.0 - shape.bounds().min.0;
             let size = (c.w_mm + 2.0 * margin, c.h_mm + 2.0 * margin);
             return Blank { size, rot_deg: c.rot_deg, ..upright }.rounded_like(shape);
+        }
+        if let Origin::Window(part, i) = origin {
+            let area = &d.footprint(part).windows[i].area;
+            let rot_deg = l.placement(part).map_or(0.0, |p| p.rot_deg);
+            return Blank { size: (area.width(), area.height()), rot_deg, ..upright };
         }
         let Origin::Pad(part, i) = origin else { return upright };
         let (Some(p), pad) = (l.placement(part), &d.footprint(part).pads[i]) else { return upright };

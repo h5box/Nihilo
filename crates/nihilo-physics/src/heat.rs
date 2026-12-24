@@ -355,7 +355,8 @@ impl<'a> Model<'a> {
             let ends = self.copper.iter().enumerate().filter_map(|(layer, s)| Some((layer, self.copper_node(layer, s.piece_at(middle)?))));
             let area = |s: &Shape| nihilo_geom::area(&[s.polygon(TOLERANCE_MM / 10.0).into()]);
             let (hollow, whole) = (area(&hole.shape), area(&hole.shape.grown(PLATING_MM)));
-            let filling = if matches!(hole.origin, copper::Origin::Pad(..)) { SOLDER * hollow } else { 0.0 };
+            let soldered = matches!(hole.origin, copper::Origin::Pad(part, i) if self.d.footprint(part).pads[i].kind == PadKind::Tht);
+            let filling = if soldered { SOLDER * hollow } else { 0.0 };
             for two in ends.collect::<Vec<_>>().windows(2) {
                 let [(upper, from), (lower, to)] = [two[0], two[1]];
                 let long = (self.foils[lower].depth_mm - self.foils[upper].depth_mm) * 1e-3;
@@ -479,7 +480,7 @@ impl<'a> Model<'a> {
     /// Copper under the pads of a part.
     fn lands(&self, at: &Placement) -> Vec<(usize, f64)> {
         let mut lands: Vec<(usize, f64)> = Vec::new();
-        for pad in &self.d.footprint(at.part).pads {
+        for pad in self.d.footprint(at.part).pads.iter().filter(|p| p.kind.is_land()) {
             let ring = place::pad(at, pad).polygon(TOLERANCE_MM);
             for side in at.pad_faces(pad) {
                 for (_, (area, middle)) in self.lattice.overlaps(&ring) {

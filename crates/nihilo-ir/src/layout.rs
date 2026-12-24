@@ -239,12 +239,12 @@ impl Placement {
         (x, y, (turn + frame.rot_deg).rem_euclid(360.0))
     }
 
-    /// Sides of the board on which a pad of this placement can be reached.
+    /// Sides of the board on which a pad of this placement has copper.
     pub fn pad_faces(&self, pad: &Pad) -> &'static [Face] {
         match (pad.kind, self.face) {
             (PadKind::Smd, Face::Top) => &[Face::Top],
             (PadKind::Smd, Face::Bottom) => &[Face::Bottom],
-            (PadKind::Tht, _) => &Face::ALL,
+            (PadKind::Tht | PadKind::Via, _) => &Face::ALL,
             (PadKind::Npth, _) => &[],
         }
     }
@@ -254,7 +254,7 @@ impl Placement {
     pub fn has_copper(&self, pad: &Pad, board: &BoardSpec, copper: Copper) -> bool {
         match pad.kind {
             PadKind::Smd => board.copper(self.face) == copper,
-            PadKind::Tht => copper.0 < board.layers,
+            PadKind::Tht | PadKind::Via => copper.0 < board.layers,
             PadKind::Npth => false,
         }
     }

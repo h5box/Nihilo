@@ -241,6 +241,18 @@ impl Board<'_> {
         for (i, x) in fp.pads.iter().enumerate() {
             self.pad(p, x, d.pad_pin(p.part, x), &format!("{name}/pad/{i}"));
         }
+        for (i, w) in fp.windows.iter().enumerate() {
+            let (a, own) = (&w.area, side(p.face));
+            let _ = writeln!(
+                self.out,
+                "    (pad \"\" smd rect (at {} {}) (size {} {}) (layers \"{own}.Paste\") (tstamp {}))",
+                pair(local_of(p.face, ((a.x0 + a.x1) / 2.0, (a.y0 + a.y1) / 2.0))),
+                mm(angle(p)),
+                mm(a.width()),
+                mm(a.height()),
+                id(&format!("{name}/paste/{i}"))
+            );
+        }
         self.keepouts(p, &name);
         self.out.push_str("  )\n");
     }
@@ -307,6 +319,7 @@ impl Board<'_> {
         let (kind, mut layers) = match x.kind {
             PadKind::Smd => ("smd", format!("\"{own}.Cu\" \"{own}.Mask\"")),
             PadKind::Tht => ("thru_hole", "\"*.Cu\" \"*.Mask\"".to_string()),
+            PadKind::Via => ("thru_hole", "\"*.Cu\"".to_string()),
             PadKind::Npth => ("np_thru_hole", format!("\"{}\" \"*.Mask\"", self.through())),
         };
         if x.paste && x.kind != PadKind::Npth {
@@ -324,7 +337,11 @@ impl Board<'_> {
             true => format!(" (drill {})", mm(w)),
             false => format!(" (drill oval {} {})", mm(w), mm(h)),
         });
-        let probe = if self.d.def(p.part).class == PartClass::TestPoint { " (property pad_prop_testpoint)" } else { "" };
+        let probe = match x.kind {
+            _ if self.d.def(p.part).class == PartClass::TestPoint => " (property pad_prop_testpoint)",
+            PadKind::Via => " (property pad_prop_heatsink)",
+            _ => "",
+        };
         let _ = write!(
             self.out,
             "    (pad {} {kind} {shape} (at {} {}) (size {} {}){at}{probe} (layers {layers})",
@@ -352,6 +369,9 @@ impl Board<'_> {
             } else {
                 let _ = write!(self.out, " (thermal_bridge_angle {})", self.spokes(p, x, net));
             }
+        }
+        if x.kind == PadKind::Via {
+            self.out.push_str(" (zone_connect 2)");
         }
         let _ = writeln!(self.out, " (tstamp {}))", id(name));
     }
@@ -603,7 +623,7 @@ fn rooms(d: &Design, p: &Placement) -> [Vec<Polygon>; 2] {
     let inner = RectMm { x0: c.x0 + SEAM_MM, y0: c.y0 + SEAM_MM, x1: c.x1 - SEAM_MM, y1: c.y1 - SEAM_MM };
     let yard = Polygon::from(place::rect(p, &inner).polygon(ROUND_MM));
     let own = union(&fp.pads.iter().map(room).collect::<Vec<_>>(), &[yard]);
-    let other = union(&fp.pads.iter().filter(|x| x.kind != PadKind::Smd).map(room).collect::<Vec<_>>(), &[]);
+    let other = union(&fp.pads.iter().filter(|x| matches!(x.kind, PadKind::Tht | PadKind::Npth)).map(room).collect::<Vec<_>>(), &[]);
     if p.face == Face::Top { [own, other] } else { [other, own] }
 }
 

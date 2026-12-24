@@ -1,0 +1,16 @@
+# XFCN, "2.54mm Pin Header Connectors", PZ254V-11-XX, rev A1, 2024.05.24 (drawn 2024.06.11)
+part,what,pin,low,high,page
+# The current as one of each contact.
+Header4,max,P1 P2 P3 P4,,3A,1
+# Current rating, no conditions stated, not said whether per contact.
+Header4,amps,,,3A,1
+Header4,peak-amps,,,,-
+# Only a withstanding voltage is stated (500V AC/minute, p1), no rated voltage.
+Header4,volts,,,,-
+Header4,watts,,,,-
+Header4,theta-ja,,,,-
+Header4,junction,,,,-
+# "Temperature range", not said whether operating.
+Header4,ambient,,-40C,105C,1
+Header4,esd-hbm,,,,-
+Header4,esd-contact,,,,-
