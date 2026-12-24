@@ -259,6 +259,7 @@ static void begin_talker(nh_device *d, int i) {
     memcpy(t->pins, info->pins, sizeof t->pins);
     t->begins = t->ends = NH_NEVER;
     t->to[0] = t->to[1] = -1;
+    t->hears = d->now;
 }
 
 void nh_talk_start(nh_device *d) {
@@ -1123,15 +1124,15 @@ static nh_msg character_of(const nh_msg *as, uint32_t samples) {
     return m;
 }
 
-/* The next character that a receiver finds in the line after `from`. False: there is none. */
-static bool receive(const wave *w, const nh_msg *as, double *from, nh_msg *out) {
-    double bit = as->bit_ps, start = -1;
+/* The next character that a receiver finds in the line after `from`. False: there is none. `low`: it takes a line that
+ * is low there for a start bit. */
+static bool receive(const wave *w, const nh_msg *as, double *from, bool low, nh_msg *out) {
+    double bit = as->bit_ps, start = low && !level_at(w, *from) && !level_at(w, *from + bit / 2) ? *from : -1;
     int count = bits_of(as), parity = (as->flags & (NH_EVEN | NH_ODD)) != 0;
-    for (int i = 0; i < w->count; i++) {
+    for (int i = 0; start < 0 && i < w->count; i++) {
         bool falls = !(w->first ^ (~i & 1));
         if (falls && w->turn[i] >= *from && !level_at(w, w->turn[i] + bit / 2)) {
             start = w->turn[i];
-            break;
         }
     }
     if (start < 0) {
@@ -1217,8 +1218,11 @@ static void deliver_character(nh_device *d, int from, int to, const nh_msg *m, b
     }
     check_speed(d, to, m->bit_ps);
     wave w = wave_of(m, way);
-    double at = 0;
-    for (int i = 0; i < 16 && receive(&w, &as, &at, &out); i++) {
+    nh_time begun = talker_at(d, from)->begun;
+    double at = t->hears > begun ? (double)(t->hears - begun) : 0;
+    bool low = at > 0 && as.flags & NH_FROM_LOW;
+    for (int i = 0; i < 16 && receive(&w, &as, &at, low, &out); i++) {
+        low = false;
         out.flags |= damaged ? NH_BAD : 0;
         if (out.flags & NH_BAD) {
             out.bit_ps = m->bit_ps;
@@ -1306,6 +1310,14 @@ static void take_samples(nh_talker *t, nh_time now, bool level) {
     }
 }
 
+static void begin_to_take(nh_device *d, nh_talker *t) {
+    t->taking = true;
+    t->taken = 0;
+    t->samples = 0;
+    t->takes_from = d->now;
+    t->takes_until = sample_at(t, bits_of(&t->as) + ((t->as.flags & (NH_EVEN | NH_ODD)) != 0) + 1);
+}
+
 static void take_edge(nh_device *d, int i, bool high) {
     nh_talker *t = talker_at(d, i);
     if (is_told(d, i)) {
@@ -1334,11 +1346,7 @@ static void take_edge(nh_device *d, int i, bool high) {
                  0);
         return;
     }
-    t->taking = true;
-    t->taken = 0;
-    t->samples = 0;
-    t->takes_from = d->now;
-    t->takes_until = sample_at(t, bits_of(&t->as) + ((t->as.flags & (NH_EVEN | NH_ODD)) != 0) + 1);
+    begin_to_take(d, t);
 }
 
 /* In the middle of the stop bit. */
@@ -2311,13 +2319,26 @@ void nh_listen(nh_part *p, int port, const nh_msg *as) {
     if (!p->on) {
         return;
     }
+    bool comes_on = as && !t->set, was_deaf = t->deaf;
     t->deaf = !as;
     t->set = as != NULL;
-    if (as) {
-        t->as = *as;
-        if (!is_clocked(t) && !as->bit_ps) {
-            nh_die("`%s`: nh_listen() at a rate of nothing", nh_parts[p->index].path);
-        }
+    if (!as) {
+        t->taking = false;
+        return;
+    }
+    t->as = *as;
+    if (!is_clocked(t) && !as->bit_ps) {
+        nh_die("`%s`: nh_listen() at a rate of nothing", nh_parts[p->index].path);
+    }
+    if (was_deaf) {
+        t->hears = nh_time_of(d);
+    }
+    int in[2];
+    ends_of(t, false, in);
+    if (comes_on && as->flags & NH_FROM_LOW && is_serial(t->kind) && in[0] >= 0 && !is_told(d, i) &&
+        !nh_circuit_level(nh_circuit_at(d), in[0])) {
+        begin_to_take(d, t);
+        talk_next(d);
     }
 }
 

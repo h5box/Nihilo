@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PROTOCOL 8
+#define PROTOCOL 9
 
 enum {
     START,
@@ -39,6 +39,7 @@ enum {
     MOTION,
     MOVE,
     MEMORY,
+    KNOBS,
     REQUESTS
 };
 enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
@@ -515,6 +516,14 @@ static bool get_step(reader *r, nh_step *s, const uint8_t **text) {
         return in_range("element parameter", s->index, nh_board.params);
     case NH_AMBIENT:
         return true;
+    case NH_HANG:
+        if (!in_range("part", s->index, nh_board.parts)) {
+            return false;
+        }
+        if (nh_parts[s->index].core >= 0) {
+            return true;
+        }
+        return refuse("`%s` has no program that could hang", nh_parts[s->index].path);
     case NH_SEND:
         if (!in_range("part", s->index, nh_board.parts)) {
             return false;
@@ -837,6 +846,20 @@ static bool volts(reader *r) {
     return true;
 }
 
+/* What each stimulus is at this moment. */
+static bool knobs(reader *r) {
+    int node = get_i32(r);
+    if (!complete(r) || !in_range("node", node, nh_nodes)) {
+        return false;
+    }
+    nh_device *d = nh_device_at(node);
+    d->acted = d->now;
+    for (int i = 0; i < nh_board.knobs; i++) {
+        put_f64(nh_knob_now(d, i));
+    }
+    return true;
+}
+
 static bool forget(reader *r) {
     if (!complete(r)) {
         return false;
@@ -1005,6 +1028,7 @@ static void serve(void) {
         [INJECT] = inject,   [HOLD] = hold,     [BREAK] = breaks,  [VOLTS] = volts,   [SNAPSHOT] = snapshot,
         [RESTORE] = restore, [REPORT] = report, [FORGET] = forget, [ALLOW] = allow,   [WORKED] = worked,
         [COUNTS] = counts,   [HEAR] = hear,     [MOTION] = motion, [MOVE] = move,     [MEMORY] = memory,
+        [KNOBS] = knobs,
     };
     uint32_t length;
     receive((uint8_t *)&length, sizeof length);

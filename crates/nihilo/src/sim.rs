@@ -49,7 +49,10 @@ pub struct Sim {
     exact: bool,
     /// Keep pace with the clock on the wall until it is interrupted, or for so many seconds, and
     /// open a pseudo terminal, on Windows a TCP port, for each serial cable to a computer. With a
-    /// scenario its steps happen, without one nothing does
+    /// scenario its steps happen, without one nothing does. `build/live/control` is one more such
+    /// port: write `press sw` or `set env.temperature 45C over 2s` into it, as a scenario says it,
+    /// and it answers `ok` or why not. `list` tells what can be set, `watch PART` shows what a part
+    /// reports, `help` the rest
     #[arg(long, value_name = "SECONDS", num_args = 0..=1, require_equals = true, conflicts_with_all = ["wave", "frames"])]
     #[serde(skip)]
     live: Option<Option<f64>>,
@@ -60,7 +63,7 @@ fn told(lived: &Lived) -> (String, Value) {
     let text = format!("{} s simulated, {:.2} times the pace of the clock\n", short(lived.seconds), lived.pace());
     let port = |(part, at): &(String, std::path::PathBuf)| (part.clone(), json!(at));
     let ports: serde_json::Map<String, Value> = lived.ports.iter().map(port).collect();
-    (text, json!({ "seconds": lived.seconds, "pace": lived.pace(), "ports": ports }))
+    (text, json!({ "seconds": lived.seconds, "pace": lived.pace(), "ports": ports, "control": lived.control }))
 }
 
 impl Sim {
@@ -108,7 +111,7 @@ impl Sim {
             let folder = s.project.build_dir().join("live");
             let mut run = || {
                 let mut session = live::device(&image, d, sc, self.fidelity())?;
-                live(&mut session, d, seconds, &folder, &mut |_| Ok(()), &mut ctx.watch())
+                live(&mut session, d, live::Runs::Device(d), seconds, &folder, &mut |_| Ok(()), &mut ctx.watch())
             };
             let lived = match run() {
                 Ok(lived) => lived,
@@ -355,7 +358,7 @@ impl Sim {
                 let mut session = live::machine(&stand, sc, self.fidelity())?;
                 // Nobody asks for the way of the joints, and it would only grow.
                 let mut look = |s: &mut Session| stand.moved(s).map(drop);
-                live(&mut session, &stand.whole.design, seconds, &folder, &mut look, &mut ctx.watch())
+                live(&mut session, &stand.whole.design, live::Runs::Machine(&stand, sc), seconds, &folder, &mut look, &mut ctx.watch())
             };
             match run() {
                 Ok(lived) => (out.text, out.result) = told(&lived),

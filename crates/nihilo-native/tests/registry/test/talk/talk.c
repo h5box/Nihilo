@@ -40,6 +40,11 @@ static void say(nh_part *p, queue *q) {
         nh_send(p, PORT, &m);
     }
 }
+static void listen(nh_part *p) {
+    nh_msg as = nh_character(0, (uint32_t)(1e12 / nh_param(p, PARAM_OWN) + 0.5));
+    as.flags = (uint8_t)nh_param(p, PARAM_MODE);
+    nh_listen(p, PORT, &as);
+}
 static void on(nh_part *p, void *state, bool on) {
     (void)state;
 #ifdef PIN_TX
@@ -47,14 +52,28 @@ static void on(nh_part *p, void *state, bool on) {
 #else
     nh_pull(p, PIN_DATA, NH_HIGH);
 #endif
+#ifdef PARAM_FROM
+    if (on && nh_param(p, PARAM_FROM) > 0) {
+        nh_listen(p, PORT, NULL);
+        nh_wake_at(p, (nh_time)(nh_param(p, PARAM_FROM) * NH_S + 0.5));
+        return;
+    }
+#endif
     if (on && nh_param(p, PARAM_OWN) > 0) {
-        nh_msg as = nh_character(0, (uint32_t)(1e12 / nh_param(p, PARAM_OWN) + 0.5));
-        as.flags = (uint8_t)nh_param(p, PARAM_MODE);
-        nh_listen(p, PORT, &as);
+        listen(p);
     }
 }
+#ifdef PARAM_FROM
+static void wake(nh_part *p, void *state) {
+    (void)state;
+    listen(p);
+}
+#endif
 static void typed(nh_part *p, void *state, uint8_t byte) {
     queue *q = state;
+#ifdef PARAM_MORE
+    byte = (uint8_t)(byte + nh_param(p, PARAM_MORE));
+#endif
     put(p, q, byte);
     if (nh_can_send(p, PORT)) {
         say(p, q);
@@ -79,7 +98,15 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
 #define NAME onewire
 #endif
 const nh_model NAME = {
-    .name = "talk", .state_size = sizeof(queue), .power = on, .console = typed, .sent = sent, .heard = heard};
+#ifdef PARAM_FROM
+    .wake = wake,
+#endif
+    .name = "talk",
+    .state_size = sizeof(queue),
+    .power = on,
+    .console = typed,
+    .sent = sent,
+    .heard = heard};
 
 #elif defined PARAM_ID
 

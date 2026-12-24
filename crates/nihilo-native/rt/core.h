@@ -133,6 +133,7 @@ typedef struct nh_way {
 typedef struct nh_talker {
     uint8_t kind, queued;
     bool deaf, set; /* nh_listen() has switched it off, has said `as` */
+    nh_time hears;  /* since then; what the line did before is not known to it */
     bool sending, damaged;
     bool relays;   /* nh_pass() has been told of it, even if it is off now */
     bool cut;      /* its supply has gone on the way */
@@ -212,7 +213,7 @@ typedef struct nh_turner {
     bool stops;
 } nh_turner;
 
-typedef enum { NH_SET, NH_PULSE, NH_AMBIENT, NH_SEND, NH_PARAM } nh_deed_kind;
+typedef enum { NH_SET, NH_PULSE, NH_AMBIENT, NH_SEND, NH_PARAM, NH_HANG } nh_deed_kind;
 
 typedef struct nh_step {
     nh_time at;

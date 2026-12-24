@@ -121,6 +121,12 @@ on this computer can connect to it, one program at a time, and nobody can set a 
 `build/live/hub/term`. Six units with motors are slower than the clock, and then it says so. One
 scenario, and one machine or device, at a time.
 
+`build/live/control` takes the actions of a scenario, one in a line, and answers `ok`, or `error:` and why not; `help`,
+`time`, `list`, `watch PART` and `quit` are its own words. An action happens within 2 ms of the clock after the line has come. Of a machine it
+takes what happens to its units, `ambient`, `stop` and `cut`; what blocks, pushes or loads a joint has to stand in the scenario,
+and `cut` is refused beside a scenario that cuts cables itself. A device whose terminal is called `control` has this one at
+`build/live/nihilo-control`.
+
 ## Limits of a chip with another ground
 
 The voltages at a chip whose ground pin is not on the ground of the device, such as the guard of a cell,
@@ -178,7 +184,7 @@ characters at the same times in `fast` and in `exact`.
 What the source of a machine says is believed: that a motor can give the `torque` of its joint, that a cable is long enough for its way, that a
 unit lies where its link has room for it, that nothing touches. `sim` shows what the motor really gave; look at `nihilo view` for the rest.
 
-In that simulation all units are one circuit, and their grounds one point. What the ground wires of a cable lose is taken
+In that simulation all units are one circuit, whose supplies meet only through the inductance of the cables, and their grounds one point. What the ground wires of a cable lose is taken
 from its supply wires, so a unit sees the right voltage. How far that puts one ground above the other is computed after the run, and a
 signal that does not bear it is reported (S019), but no transfer fails by it. That sum is
 right for one supply per cable, or for wires in parallel that share the current evenly. When some of several ground wires are cut, the
