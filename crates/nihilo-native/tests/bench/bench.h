@@ -27,6 +27,8 @@ void bench_wire(bench *b, int pin, nh_out level);
 /* A resistor to the supply outside, as on a bus. */
 void bench_pull_up(bench *b, int pin);
 void bench_volts(bench *b, int pin, double volts);
+/* Somebody's nh_pwm() at this input. The model has to be on; hertz 0 ends it. */
+void bench_pwm(bench *b, int pin, double hertz, double duty);
 void bench_console(bench *b, uint8_t byte);
 
 /* Goes on until `t`, waking the model when it asked for it. */

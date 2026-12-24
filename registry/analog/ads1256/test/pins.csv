@@ -1,0 +1,31 @@
+# Pads 2 and 17, AGND and DGND, are GND here. SYNC is SYNC/PDWN, XTAL1 is XTAL1/CLKIN and D0 is D0/CLKOUT.
+part,pad,name,kind
+# Ads1256: TI ADS1255/ADS1256, SBAS288K (Rev. K, September 2013), page 5, SSOP-28; pad 14 is SYNC/PDWN in the table and "SYNC, PDWN" in the figure; SYNC, PDWN, RESET, CS and DRDY are written with an overline
+Ads1256,1,AVDD,power-in
+Ads1256,2,GND,ground
+Ads1256,3,VREFN,analog
+Ads1256,4,VREFP,analog
+Ads1256,5,AINCOM,analog
+Ads1256,6,AIN0,analog
+Ads1256,7,AIN1,analog
+Ads1256,8,AIN2,analog
+Ads1256,9,AIN3,analog
+Ads1256,10,AIN4,analog
+Ads1256,11,AIN5,analog
+Ads1256,12,AIN6,analog
+Ads1256,13,AIN7,analog
+Ads1256,14,SYNC,input
+Ads1256,15,RESET,input
+Ads1256,16,DVDD,power-in
+Ads1256,17,GND,ground
+Ads1256,18,XTAL2,analog
+Ads1256,19,XTAL1,input
+Ads1256,20,CS,input
+Ads1256,21,DRDY,output
+Ads1256,22,DOUT,output
+Ads1256,23,DIN,input
+Ads1256,24,SCLK,input
+Ads1256,25,D0,bidir
+Ads1256,26,D1,bidir
+Ads1256,27,D2,bidir
+Ads1256,28,D3,bidir
