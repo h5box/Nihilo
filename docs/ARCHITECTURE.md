@@ -16,12 +16,12 @@ behaves like the finished device, and the files a factory needs to build it.
 | crate | job | may depend on |
 |---|---|---|
 | `nihilo-ir` | types every stage shares: `Design`, `Layout`, `Diag`, reports | nothing |
-| `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
+| `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs; what current, voltage and impedance ask of copper | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
 | `nihilo-motion` | links and joints: robot descriptions in and out, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
 | `nihilo-check` | static laws, milliseconds | ir, geom, mech |
-| `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
+| `nihilo-fab` | placement, routing, design rules, factory files | ir, geom, physics |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
 | `nihilo-solid` | parts that carry load: exact solids from named features, mass, STEP and STL | ir |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
@@ -533,10 +533,14 @@ pub fn drc(d: &Design, l: &Layout) -> Diags;
 /// below `electronics/`.
 pub fn factory_files(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
 pub fn factory_files_with(d: &Design, l: &Layout, beside: &Beside) -> Vec<(String, Vec<u8>)>;
-/// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`.
+/// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`; `<name>.kicad_dru` where the
+/// voltage of a net asks for distances of its own.
 pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
 /// `plastic_cm3`: volume of the printed parts of one device.
 pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostReport;
+/// Several kinds of board in one machine: an order for each, and one table of all parts.
+pub struct Job<'a> { pub name: &'a str, pub d: &'a Design, pub l: &'a Layout, pub plastic_cm3: f64, pub each: u32 }
+pub fn machine_cost(jobs: &[Job], machines: u32) -> MachineCost;
 /// `order.md`. `purchase.csv` among the factory files is for `limits.quantity` devices.
 pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String;
 pub struct Beside { pub screw_mm: Option<f64>, pub jig: bool }           // what else is in the package
@@ -611,7 +615,11 @@ there is room; analog nets count more than others, those of a shunt still more
 and those of a crystal most, so that it gets the place at its pins. These distances are
 taste, no rule: nothing reports when they are not kept. Around a chip with a pitch of 0.5 mm or
 less and a pad for the heat below it, room for a row of vias stays free, because its tracks leave
-it only outwards. Large ceramic capacitors keep away from edge and screws (F024).
+it only outwards. Large ceramic capacitors keep away from edge and screws (F025). The ways of
+nets whose `amps` need an area cost more by the millimetre, and so does what the pads of others
+take from their width. Whether the copper is wide enough shows only once it is there: `layout`
+sends the stated current from every contact of such a net to every other but capacitors, asks the
+rule of P003, and tries twelve more arrangements at most while one gets too warm.
 
 If the best attempt leaves a few connections open, `layout` searches again with two, three and
 four and a half times the room between parts until none is open. Such a board takes several times
@@ -626,9 +634,25 @@ Reports name a layer with `CopperName`: `top`, `in1`, `in2`, `bottom`. What a bo
 layers is pressed from is a `Stackup` of `nihilo_ir::stackup`; `BoardSpec::{copper_um_of, dielectrics,
 copper_depth_mm}` answer for every board how thick a layer is, what insulates it and how deep it lies.
 
+An outline that is no rectangle is a rectangle of which something is missing:
+`nihilo_geom::edge::missing` splits that into convex pieces, and everything that keeps away from
+the edge treats them like cut-outs (`place::gone` has both, `copper::holes` lists them as
+`Origin::Beyond`). `place::outline` stays the rectangle around the board. Only who draws the edge
+asks `edge::ring` for it.
+
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
 `nihilo_geom::plunger` how much room a plunger over a button needs in the case.
+
+The router searches a grid of nodes over all layers. `layout/route/lines.rs` says where its lines
+lie: about 0.1 mm apart, moved so that one leads out of every pin of a fine pitch, closer
+together where chips do not agree. `Role` in `layout/route/scene.rs` says what
+a layer of the board is for, `Prices` in `search.rs` what a step on it and a via cost; a layer for
+ground is shut for tracks. Tracks of different nets may first run over each other for a price
+that grows, until none does. `layout/route/rooms.rs` sets places aside for nets that carry
+much; others pay to pass. `layout/route/taps.rs` makes nets of
+their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then computes the areas from exact shapes, not
+from the grid.
 
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again

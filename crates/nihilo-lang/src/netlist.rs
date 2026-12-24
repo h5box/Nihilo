@@ -19,6 +19,7 @@ pub struct GroupNet {
     pub name: String,
     pub kind: NetKind,
     pub volts: Option<f64>,
+    pub class: NetClass,
     pub pins: Vec<(usize, usize)>,
     pub span: Option<Span>,
 }
@@ -108,13 +109,20 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
             name: String::new(),
             kind: declared.map_or(NetKind::Signal, |d| d.kind),
             volts: declared.map(|d| if d.kind == NetKind::Ground { 0.0 } else { d.volts.unwrap_or(0.0) }),
+            class: NetClass::default(),
             pins: Vec::new(),
             span: None,
         };
         let mut best = u32::MAX;
         for &t in m {
             let (rank, name, span) = match &e.terminals[t] {
-                Terminal::Net(d) => (if d.depth == 0 { 0 } else { 2 }, d.name.clone(), Some(d.span.clone())),
+                Terminal::Net(d) => {
+                    // Of a net with several names the most that is said holds.
+                    let more = |a: Option<f64>, b: Option<f64>| [a, b].into_iter().flatten().max_by(|a, b| a.abs().total_cmp(&b.abs()));
+                    net.class.amps = more(net.class.amps, d.class.amps);
+                    net.class.peak_volts = more(net.class.peak_volts, d.class.peak_volts);
+                    (if d.depth == 0 { 0 } else { 2 }, d.name.clone(), Some(d.span.clone()))
+                }
                 Terminal::Role { request, role } => (1, role_name(e, *request, *role), Some(e.requests[*request].span.clone())),
                 Terminal::Pin { part, pin } => {
                     net.pins.push((*part, *pin));
@@ -308,9 +316,12 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         .map(|n| {
             let mut pins: Vec<PinRef> = n.pins.iter().map(|&(p, pin)| PinRef { part: new_id[p], pin }).collect();
             pins.sort();
-            Net { name: n.name.clone(), kind: n.kind, volts: n.volts, pins, origin: n.span.clone() }
+            Net { name: n.name.clone(), kind: n.kind, volts: n.volts, class: n.class, pins, origin: n.span.clone() }
         })
         .collect();
+
+    let pairs = pairs(e, &g);
+    let taps = taps(e, &g, &new_id);
 
     let mut functions = Vec::new();
     let mut buses = Vec::new();
@@ -367,6 +378,8 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         defs,
         parts,
         nets,
+        pairs,
+        taps,
         ground,
         functions,
         buses,
@@ -467,6 +480,66 @@ pub fn firmware(m: &Manifest, d: &Design, diags: &mut Diags) -> Vec<FirmwareSpec
         }
     }
     all.into_values().collect()
+}
+
+/// The nets that are laid side by side. A net can have only one other beside it.
+fn pairs(e: &mut Elab, g: &Groups) -> Vec<NetPair> {
+    let mut out: Vec<NetPair> = Vec::new();
+    for (ends, ohms, at) in std::mem::take(&mut e.pairs) {
+        let ends = ends.map(|t| g.of[t]);
+        let [Some(a), Some(b)] = ends else { continue };
+        let name = |n: usize| &g.nets[n].name;
+        let wrong = if a == b {
+            Some(format!("{} is no pair with itself", name(a)))
+        } else if let Some(n) = [a, b].into_iter().find(|n| g.nets[*n].kind != NetKind::Signal) {
+            Some(format!("{} is a supply and swings against nothing", name(n)))
+        } else {
+            let taken = [a, b].into_iter().find(|n| out.iter().any(|p| p.nets.contains(n)));
+            taken.map(|n| format!("{} is in two pairs", name(n)))
+        };
+        match wrong {
+            Some(what) => {
+                e.diags.push(Diag::error("E051", what).at(&at).help("write it as `pair USB_DP USB_DM 90ohm`, once for two signals"))
+            }
+            None => out.push(NetPair { nets: [a, b], ohms, origin: Some(at) }),
+        }
+    }
+    out
+}
+
+/// The pins that take their voltage at another pin.
+fn taps(e: &mut Elab, g: &Groups, new_id: &[usize]) -> Vec<Tap> {
+    let mut out: Vec<Tap> = Vec::new();
+    for (ends, origin) in std::mem::take(&mut e.taps) {
+        let [Terminal::Pin { part: p, pin: i }, Terminal::Pin { part: q, pin: k }] = ends.map(|t| e.terminals[t].clone()) else { continue };
+        let name = |part: usize, pin: usize| {
+            let p = &e.parts[part];
+            format!("{}.{}", p.path, p.template.def.pins[pin].name)
+        };
+        let (pin, at) = (name(p, i), name(q, k));
+        let away = [p, q].into_iter().find(|p| e.parts[*p].template.def.is_virtual());
+        let wrong = if p == q {
+            Some(format!("{pin} and {at} belong to the same part"))
+        } else if let Some(part) = away {
+            Some(format!("{} is not on the board", e.parts[part].path))
+        } else if g.of[ends[0]].is_none() || g.of[ends[0]] != g.of[ends[1]] {
+            Some(format!("{pin} and {at} are not connected"))
+        } else {
+            let own = PinRef { part: new_id[p], pin: i };
+            out.iter().any(|t| t.pin == own).then(|| format!("{pin} takes its voltage at two places"))
+        };
+        match wrong {
+            Some(what) => {
+                let help = "connect both pins, then name the one that measures and where: `sense u.SN at shunt.B`";
+                e.diags.push(Diag::error("E052", what).at(&origin).help(help));
+            }
+            None => {
+                let [pin, at] = [(p, i), (q, k)].map(|(part, pin)| PinRef { part: new_id[part], pin });
+                out.push(Tap { pin, at, origin: Some(origin) });
+            }
+        }
+    }
+    out
 }
 
 /// `r2` sorts before `r10`.

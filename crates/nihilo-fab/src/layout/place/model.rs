@@ -3,6 +3,7 @@
 
 use super::alike::{Alike, alike};
 use super::cost::{BENT, CRAMPED, Cost, DEEP, HIDDEN, INSIDE, LOST, OVERHANG, SIDEWAYS, TIGHT, TOUCH_MM, unreadable};
+use super::lanes::Lanes;
 use super::manners::{Society, weight};
 use super::near::Set;
 use super::rings::rings;
@@ -14,7 +15,7 @@ use nihilo_geom::place::{self, Claim};
 use nihilo_geom::plug::{self, Way};
 use nihilo_geom::plunger::Plunger;
 use nihilo_geom::surface::{self, INK_GAP_MM};
-use nihilo_geom::{Point, font};
+use nihilo_geom::{Point, Shape, font};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -230,6 +231,7 @@ pub struct Board {
     /// What parts leave free along the edge.
     rim: f64,
     screws: Vec<(Point, f64)>,
+    cutouts: Vec<Block>,
     /// Nothing may stick out of it, not even above the board.
     case: Option<Case>,
 }
@@ -254,6 +256,7 @@ pub struct Model<'a> {
     /// Letters that go with an item.
     pub letters_of: Vec<Vec<usize>>,
     pub alike: Vec<Alike>,
+    pub lanes: Lanes,
     /// What a millimetre counts that is missing of the wished gap between two parts.
     pub tight: f64,
     pairs: Vec<Pair>,
@@ -310,6 +313,7 @@ impl<'a> Model<'a> {
             ties_of,
             letters_of,
             alike: alike(d, &items),
+            lanes: Lanes::new(d, &items),
             tight: TIGHT,
             pairs: Vec::new(),
             reaches: Vec::new(),
@@ -531,7 +535,7 @@ impl Item {
 }
 
 /// A part at the origin of the board, after so many quarter turns.
-fn at_origin(d: &Design, part: PartId, turn: usize) -> Placement {
+pub fn at_origin(d: &Design, part: PartId, turn: usize) -> Placement {
     let base = place::fixed(d, part).map_or(0.0, |p| p.rot_deg);
     Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: (base + 90.0 * turn as f64).rem_euclid(360.0), face: place::face(d, part) }
 }
@@ -886,6 +890,38 @@ fn current_loop(d: &Design, part: PartId, chip: PartId, net: Option<NetId>) -> O
     Some(TieKind::Loop { out: (ends.0, there.0), back: (ends.1, there.1), weight })
 }
 
+/// What a cut-out takes from the board, as blocks.
+fn cut(c: &Cutout) -> Vec<Block> {
+    let at = Placement { part: 0, x_mm: c.x_mm, y_mm: c.y_mm, rot_deg: c.rot_deg, face: Face::Top };
+    let (w, h) = (c.w_mm / 2.0, c.h_mm / 2.0);
+    blocks(&at, &Claim { area: RectMm { x0: -w, y0: -h, x1: w, y1: h }, corner_mm: c.corner_mm })
+}
+
+/// A convex piece beyond the outline, as blocks that cover it and hardly more.
+fn stairs(s: &Shape) -> Vec<Block> {
+    const STEP_MM: f64 = 0.25;
+    let (corners, b) = (s.polygon(0.0), s.bounds());
+    let upright = corners.iter().all(|p| (p.0 == b.min.0 || p.0 == b.max.0) && (p.1 == b.min.1 || p.1 == b.max.1));
+    if corners.len() == 4 && upright {
+        return vec![Block::new(b.min, b.max, 0.0)];
+    }
+    let steps = ((b.max.1 - b.min.1) / STEP_MM).ceil().max(1.0);
+    let y = |k: f64| b.min.1 + (b.max.1 - b.min.1) * k / steps;
+    let one = |k: usize| {
+        let (y0, y1) = (y(k as f64), y(k as f64 + 1.0));
+        let ends = (0..corners.len()).flat_map(|i| {
+            let (p, q) = (corners[i], corners[(i + 1) % corners.len()]);
+            let at = |y: f64| (p.0 + (q.0 - p.0) * (y - p.1) / (q.1 - p.1)).clamp(p.0.min(q.0), p.0.max(q.0));
+            let crosses = move |y: f64| (p.1 - y) * (q.1 - y) < 0.0;
+            let own = (y0..=y1).contains(&p.1).then_some(p.0);
+            [own, crosses(y0).then(|| at(y0)), crosses(y1).then(|| at(y1))]
+        });
+        let (x0, x1) = ends.flatten().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), x| (a.min(x), b.max(x)));
+        (x0 <= x1).then(|| Block::new((x0, y0), (x1, y1), 0.0))
+    };
+    (0..steps as usize).filter_map(one).collect()
+}
+
 impl Board {
     fn new(d: &Design) -> Board {
         let b = &d.board;
@@ -898,6 +934,7 @@ impl Board {
             edge: b.rules.edge_mm,
             rim: place::rim(d),
             screws: b.holes.iter().map(|h| ((h.x_mm, h.y_mm), h.keepout_mm / 2.0)).collect(),
+            cutouts: b.cutouts.iter().flat_map(cut).chain(nihilo_geom::edge::missing(b).iter().flat_map(stairs)).collect(),
             case: d.enclosure.as_ref().map(|e| Case { gap: e.gap_mm, rim: e.gap_mm + e.wall_mm - place::WALL_MM }),
         }
     }
@@ -907,7 +944,9 @@ impl Board {
         const STEP: f64 = 0.2;
         let rows = |length: f64| (0..(length / STEP) as usize).map(|k| (k as f64 + 0.5) * STEP);
         let free = |p: Point| {
-            self.beyond(&Block::new(p, p, 0.0), self.rim) <= 0.0 && self.screws.iter().all(|(c, r)| Block::new(p, p, 0.0).gap_to(*c) > *r)
+            self.beyond(&Block::new(p, p, 0.0), self.rim) <= 0.0
+                && self.screws.iter().all(|(c, r)| Block::new(p, p, 0.0).gap_to(*c) > *r)
+                && self.cutouts.iter().all(|c| c.gap_to(p) > self.rim)
         };
         let count = rows(self.height).map(|y| rows(self.width).filter(|x| free((*x, y))).count()).sum::<usize>();
         count as f64 * STEP * STEP
@@ -1019,6 +1058,12 @@ impl Board {
         for (centre, radius) in &self.screws {
             if hull.gap_to(*centre) < *radius {
                 sum += deepest(&mut floor.iter().flatten().chain(&s.body).chain(&s.dot), &|b| radius - b.gap_to(*centre));
+            }
+        }
+        for hole in &self.cutouts {
+            if hull.gap(hole) < self.rim {
+                sum += deepest(&mut floor.iter().flatten().chain(&s.dot), &|b| self.rim - b.gap(hole));
+                sum += deepest(&mut s.body.iter(), &|b| -b.gap(hole));
             }
         }
         if item.reaches_out {

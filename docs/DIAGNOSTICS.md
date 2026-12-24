@@ -190,6 +190,16 @@ other get there fast: every level that uses the one below twice doubles their nu
 The wires connect two nets that were declared with different voltages, or a supply
 with ground. The place shown is the wire that brought them together.
 
+### E051 - No two signals to lay side by side
+
+`pair` takes two signals that swing against each other, such as the two data wires of USB. A net
+is no pair with itself or with a supply, and it can be in one pair only.
+
+### E052 - No place to take a voltage
+
+`sense u.SN at shunt.B` takes two pins of different parts on the board that are connected: the one
+that measures and the one where it measures. A pin takes its voltage at one place only.
+
 ### E060 - The microcontroller cannot do this
 
 No assignment of pins and peripherals satisfies all functions at once. The message
@@ -453,6 +463,14 @@ through the edge or leaves less beside it than `edge` in `rules`, or than 0.3 mm
 that run into each other or leave less between them than `hole-to-hole`; heat sinks whose area goes
 beyond the board or overlaps another one.
 
+An `outline` names its corners in the order in which one passes them, crosses itself nowhere, and
+has round corners only where they fit between their neighbours. The factory mills around it with a
+cutter of 1 mm: corners that point inwards need a radius of 0.5 mm, and a notch that width.
+
+A cut-out is milled with a cutter of 1 mm: it is as wide at least, and its corners have a radius of
+0.5 mm or more. Beside it, to the edge, to a hole and to the next cut-out, as much of the board has
+to stay as beside a hole.
+
 ### C031 - The board is too full
 
 Above three quarters routing gets hard, above one the parts do not fit. Enlarge
@@ -499,6 +517,10 @@ in [FAB.md](FAB.md).
 
 Or the pads and holes of a footprint are closer to each other than `rules` or the copper
 allow. No layout can change that: ask for less, take thinner copper, or another part.
+
+Or a pad, its hole or the ring around it is narrower than the factory makes them. Land patterns
+of chips with 0.5 mm from pin to pin are often drawn with pads narrower than the 0.25 mm it asks
+for: make them wider in the package, and say there why they differ from the datasheet.
 
 ### C038 - A text that cannot be printed
 
@@ -801,6 +823,11 @@ too close to one part, it is the part that has to move. When everything keeps `c
 that is not enough, `help` says what to write in `rules`: thicker copper needs wider gaps. The
 same goes for the other rules.
 
+Above 30 V the voltage between the two decides: 0.3 mm under the solder mask up to 100 V, 0.64 mm
+between bare pads of two parts, 0.1 mm inside, more above, by table 6-1 of IPC-2221. The voltage is
+that of the supply or what `volts` says in `net`; one of the two may be off, and a signal without
+`volts` counts as ground.
+
 ### F011 - Copper too close to a hole
 
 A drill wanders by up to 0.1 mm and must not cut foreign copper: `hole-clearance` around pegs,
@@ -894,7 +921,21 @@ longer side goes along the edge. Nothing is wrong if the device is held that way
 angle, and nothing more is said: `place .. at .. rot ..`. For an upright picture make the board
 larger, or give the display its place with `rot 0deg` and let the other parts make room.
 
-### F024 - Ceramic where the board bends
+### F023 - Two signals are no pair
+
+`pair A B 90ohm` asks for two tracks side by side whose width and gap follow from the stack-up;
+docs/FAB.md says how. Either no width and gap within `rules` gives so many ohms, or more than
+5 mm of the way are laid otherwise. It is a warning: with edges that take longer than the way there
+and back, as those of USB at 12 Mbit/s over a few centimetres, nothing comes of it.
+
+### F024 - A voltage taken at the wrong place
+
+`sense u.SN at shunt.B` says that `u.SN` measures at the pad of the shunt. Its copper reaches other
+pads on a way that does not lead over that pad, so the current of others flows through it and their
+voltage drop counts as measured. It needs a track of its own to the pad; areas of the net, ground
+included, keep away from the pin and the track.
+
+### F025 - Ceramic where the board bends
 
 A ceramic capacitor of the size 1206 or larger is less than 5 mm from the edge of the board or
 from the head of a screw. Boards bend there, when they are broken out of the panel or screwed

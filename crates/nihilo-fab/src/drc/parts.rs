@@ -30,6 +30,7 @@ pub fn clashes(d: &Design, l: &Layout, out: &mut Diags) {
         let help = match clash {
             Clash::Floor | Clash::Body | Clash::Covered => "move one of the two",
             Clash::Plugs | Clash::Barred => "move one of the two along the edge, or to another one",
+            Clash::Cutout => "move the part away from the cut-out, or the cut-out with `cutout .. at`",
             Clash::Screw => "move the part away from the screw, or the screws with `screws .. inset`",
             Clash::Outline => "move the part inwards, or make the board larger",
         };
@@ -130,7 +131,7 @@ pub fn brittle(d: &Design, l: &Layout, out: &mut Diags) {
         short(mm.max(0.0))
     );
     let help = format!("keep {} mm, take several smaller capacitors, or one with flexible ends", short(place::BEND_MM));
-    let mut diag = Diag::warning("F024", text).at_opt(part.origin.as_ref());
+    let mut diag = Diag::warning("F025", text).at_opt(part.origin.as_ref());
     for (p, _) in &found {
         diag = diag.about(d.parts[*p].path.clone());
     }

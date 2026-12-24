@@ -580,6 +580,8 @@ dependencies = [
  "nihilo-ir",
  "nihilo-lang",
  "nihilo-mech",
+ "nihilo-physics",
+ "serde",
  "serde_json",
 ]
 

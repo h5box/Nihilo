@@ -12,10 +12,13 @@ const FORGIVEN: f64 = 0.0005;
 pub fn audit(d: &Design, l: &Layout) -> Vec<String> {
     let mut out = Vec::new();
     let holes = holes(d, l);
-    for layer in Face::ALL {
-        let pieces = pieces(d, l, d.board.copper(layer));
+    for layer in d.board.coppers() {
+        let pieces = pieces(d, l, layer);
         gaps(d, &pieces, &mut out);
         to_holes(d, &pieces, &holes, &mut out);
+        if d.board.face(layer).is_none() {
+            to_holes_inside(d, l, layer, &pieces, &holes, &mut out);
+        }
         to_board(d, l, layer, &pieces, &mut out);
         keepouts(d, l, layer, &mut out);
         bridges(d, l, layer, &mut out);
@@ -70,8 +73,23 @@ fn to_holes(d: &Design, pieces: &[Piece], holes: &[Hole], out: &mut Vec<String>)
     }
 }
 
+/// Inside of a board copper stays 0.3 mm away from the holes of pads of other nets.
+fn to_holes_inside(d: &Design, l: &Layout, layer: Copper, pieces: &[Piece], holes: &[Hole], out: &mut Vec<String>) {
+    for h in holes.iter().filter(|h| h.plated && matches!(h.origin, Origin::Pad(..))) {
+        let at = h.shape.bounds().min;
+        for p in pieces.iter().filter(|p| laid(p) && p.net != h.net && p.shape.distance(&h.shape) < 0.3 - FORGIVEN) {
+            out.push(format!("{} is too close to a hole at {:.2} {:.2} inside of the board", name(d, p), at.0, at.1));
+        }
+        for pour in l.pours.iter().filter(|p| p.layer == layer && Some(p.net) != h.net) {
+            if distance(&pour.polygons, &h.shape) < 0.3 - FORGIVEN {
+                out.push(format!("the area of {} is too close to a hole at {:.2} {:.2}", d.nets[pour.net].name, at.0, at.1));
+            }
+        }
+    }
+}
+
 /// The edge, and the places where screws press.
-fn to_board(d: &Design, l: &Layout, layer: Face, pieces: &[Piece], out: &mut Vec<String>) {
+fn to_board(d: &Design, l: &Layout, layer: Copper, pieces: &[Piece], out: &mut Vec<String>) {
     let inside = place::outline(&d.board, d.board.rules.edge_mm);
     for p in pieces.iter().filter(|p| laid(p)) {
         let rim = p.shape.polygon(1e-5);
@@ -85,7 +103,7 @@ fn to_board(d: &Design, l: &Layout, layer: Face, pieces: &[Piece], out: &mut Vec
         for p in pieces.iter().filter(|p| laid(p) && p.shape.distance(&screw) == 0.0) {
             out.push(format!("{} lies under a screw", name(d, p)));
         }
-        for pour in l.pours.iter().filter(|p| p.layer == d.board.copper(layer)) {
+        for pour in l.pours.iter().filter(|p| p.layer == layer) {
             if distance(&pour.polygons, &screw.grown(-FORGIVEN)) == 0.0 {
                 out.push("the pour reaches under a screw".into());
             }
@@ -105,12 +123,14 @@ pub fn ways_out(d: &Design, p: &Placement, k: &Keepout) -> Vec<(Option<NetId>, P
     pads.map(|x| (d.pad_net(p.part, x), place::pad(p, x).grown(way(x) + 0.2).polygon(0.001).into())).collect()
 }
 
-fn keepouts(d: &Design, l: &Layout, layer: Face, out: &mut Vec<String>) {
-    for p in l.placements.iter().filter(|p| p.face == layer) {
-        for k in &d.footprint(p.part).keepouts {
+fn keepouts(d: &Design, l: &Layout, layer: Copper, out: &mut Vec<String>) {
+    let inside = d.board.face(layer).is_none();
+    for p in &l.placements {
+        let here = |k: &&Keepout| d.board.copper(p.face) == layer || inside && k.tracks && k.vias && k.pour;
+        for k in d.footprint(p.part).keepouts.iter().filter(here) {
             let area = place::rect(p, &k.area).grown(-FORGIVEN);
             let ways = ways_out(d, p, k);
-            for t in l.tracks.iter().filter(|t| k.tracks && t.layer == d.board.copper(layer)) {
+            for t in l.tracks.iter().filter(|t| k.tracks && t.layer == layer) {
                 let track = Shape::stroke(t.from, t.to, t.width_mm);
                 if track.distance(&area) > 0.0 {
                     continue;
@@ -126,7 +146,7 @@ fn keepouts(d: &Design, l: &Layout, layer: Face, out: &mut Vec<String>) {
                     out.push(format!("a via of {} is in the keep-out of {}", d.nets[v.net].name, d.parts[p.part].path));
                 }
             }
-            for pour in l.pours.iter().filter(|x| k.pour && x.layer == d.board.copper(layer)) {
+            for pour in l.pours.iter().filter(|x| k.pour && x.layer == layer) {
                 if distance(&pour.polygons, &area) == 0.0 {
                     out.push(format!("the pour reaches into the keep-out of {}", d.parts[p.part].path));
                 }
@@ -137,9 +157,9 @@ fn keepouts(d: &Design, l: &Layout, layer: Face, out: &mut Vec<String>) {
 
 /// A track across the narrow gap between two pads of a part looks like a solder
 /// bridge, whatever its net.
-fn bridges(d: &Design, l: &Layout, layer: Face, out: &mut Vec<String>) {
+fn bridges(d: &Design, l: &Layout, layer: Copper, out: &mut Vec<String>) {
     let r = &d.board.rules;
-    for p in l.placements.iter().filter(|p| p.face == layer) {
+    for p in l.placements.iter().filter(|p| d.board.copper(p.face) == layer) {
         let pads: Vec<Shape> = d.footprint(p.part).pads.iter().filter(|x| x.kind == PadKind::Smd).map(|x| place::pad(p, x)).collect();
         for (i, a) in pads.iter().enumerate() {
             for b in &pads[i + 1..] {
@@ -156,7 +176,7 @@ fn bridges(d: &Design, l: &Layout, layer: Face, out: &mut Vec<String>) {
                         to_a.min(to_b) > 0.01 && to_a + to_b < gap + 1e-4
                     })
                 };
-                for t in l.tracks.iter().filter(|t| t.layer == d.board.copper(layer)).filter(between) {
+                for t in l.tracks.iter().filter(|t| t.layer == layer).filter(between) {
                     out.push(format!("a track of {} runs between two pads of {}", d.nets[t.net].name, d.parts[p.part].path));
                 }
             }
@@ -165,13 +185,19 @@ fn bridges(d: &Design, l: &Layout, layer: Face, out: &mut Vec<String>) {
 }
 
 /// The areas: clear of everything else, wide enough everywhere, well formed.
-fn poured(d: &Design, l: &Layout, layer: Face, pieces: &[Piece], holes: &[Hole], out: &mut Vec<String>) {
+fn poured(d: &Design, l: &Layout, layer: Copper, pieces: &[Piece], holes: &[Hole], out: &mut Vec<String>) {
     let r = &d.board.rules;
-    for pour in l.pours.iter().filter(|p| p.layer == d.board.copper(layer)) {
+    for pour in l.pours.iter().filter(|p| p.layer == layer) {
         for p in pieces.iter().filter(|p| p.net != Some(pour.net)) {
             let gap = distance(&pour.polygons, &p.shape);
             if gap < r.clearance_mm - FORGIVEN {
                 out.push(format!("clearance {gap:.4} between the pour and {}", name(d, p)));
+            }
+        }
+        for other in l.pours.iter().filter(|p| p.layer == layer && p.net != pour.net) {
+            let near = intersect(&grow(&pour.polygons, r.clearance_mm - FORGIVEN), &other.polygons);
+            if area(&near) > 1e-4 {
+                out.push(format!("areas of {} and {} are too close", d.nets[pour.net].name, d.nets[other.net].name));
             }
         }
         for h in holes.iter().filter(|h| !h.plated) {
@@ -212,13 +238,26 @@ fn poured(d: &Design, l: &Layout, layer: Face, pieces: &[Piece], holes: &[Hole],
     }
 }
 
+/// Where a hole of an area is no longer one hole of its own after the rim moved, or a new
+/// one appeared.
+fn changed(before: &[Polygon], after: &[Polygon]) -> Option<Point> {
+    let holes = |all: &[Polygon]| all.iter().flat_map(|p| &p.holes).map(|h| Polygon::from(h.clone())).collect::<Vec<_>>();
+    let (before, after) = (holes(before), holes(after));
+    let alone = |one: &Polygon, others: &[Polygon]| {
+        let touched = others.iter().filter(|o| !intersect(std::slice::from_ref(one), std::slice::from_ref(o)).is_empty());
+        touched.count() == 1
+    };
+    let lost = before.iter().find(|h| !alone(h, &after));
+    lost.or_else(|| after.iter().find(|h| !alone(h, &before))).map(|h| h.outer[0])
+}
+
 /// Neither threads of copper nor hairs of a gap: when the rim moves by less than
 /// what a track needs, or by a little outwards, there are as many pieces and holes
 /// as before.
-fn threads(d: &Design, l: &Layout, layer: Face, pieces: &[Piece], out: &mut Vec<String>) {
+fn threads(d: &Design, l: &Layout, layer: Copper, pieces: &[Piece], out: &mut Vec<String>) {
     let half = d.board.rules.track_mm / 2.0 - 0.003;
     let hair = 0.05;
-    for pour in l.pours.iter().filter(|p| p.layer == d.board.copper(layer)) {
+    for pour in l.pours.iter().filter(|p| p.layer == layer) {
         let own = pieces.iter().filter(|p| p.net == Some(pour.net));
         let copper = union(&own.map(|p| p.shape.polygon(TOLERANCE_MM).into()).collect::<Vec<_>>(), &pour.polygons);
         let count = |all: &[Polygon]| {
@@ -226,17 +265,12 @@ fn threads(d: &Design, l: &Layout, layer: Face, pieces: &[Piece], out: &mut Vec<
             (real().count(), real().map(|p| p.holes.len()).sum::<usize>())
         };
         let (thin, fat) = (grow(&copper, -half), grow(&copper, hair));
-        let place = |all: Vec<Polygon>| {
-            let size = |p: &Polygon| area(std::slice::from_ref(p));
-            all.iter().max_by(|a, b| size(a).total_cmp(&size(b))).map_or((0.0, 0.0), |p| p.outer[0])
-        };
-        if count(&thin) != count(&copper) {
-            let at = place(subtract(&copper, &grow(&thin, half + 0.001)));
-            out.push(format!("a thread of copper in the ground, perhaps at {:.2} {:.2}", at.0, at.1));
-        }
-        if count(&fat) != count(&copper) {
-            let at = place(subtract(&grow(&fat, -hair - 0.001), &copper));
-            out.push(format!("a hair of a gap in the ground, perhaps at {:.2} {:.2}", at.0, at.1));
+        for (what, moved) in [("thread of copper", &thin), ("hair of a gap", &fat)] {
+            if count(moved) != count(&copper) {
+                let at = changed(&copper, moved).unwrap_or(copper[0].outer[0]);
+                let net = &d.nets[pour.net].name;
+                out.push(format!("a {what} in the area of {net} in layer {}, at {:.2} {:.2}", layer.0, at.0, at.1));
+            }
         }
     }
 }
@@ -254,12 +288,20 @@ fn drilled(d: &Design, holes: &[Hole], out: &mut Vec<String>) {
     }
 }
 
-/// Solder runs off through a hole in a pad.
+/// Solder runs off through a hole in a pad. The pad below a chip is large and has some to
+/// spare. So has the tab of a transistor through which much flows, if holes are no more than a
+/// twentieth of it; no other one has.
 fn vias_in_pads(d: &Design, l: &Layout, out: &mut Vec<String>) {
     for p in &l.placements {
-        for (pad, ..) in p.pads(d.footprint(p.part)) {
+        for (pad, ..) in p.pads(d.footprint(p.part)).filter(|(pad, ..)| !d.footprint(p.part).is_thermal(pad)) {
             let shape = place::pad(p, pad);
-            for v in l.vias.iter().filter(|v| shape.distance(&Shape::disc((v.x_mm, v.y_mm), v.diameter_mm)) < 0.05) {
+            let within = |v: &&Via| shape.distance(&Shape::disc((v.x_mm, v.y_mm), v.diameter_mm)) < 0.05;
+            let much = d.pad_net(p.part, pad).is_some_and(|net| d.nets[net].class.amps.is_some());
+            let holes: f64 = l.vias.iter().filter(within).map(|v| std::f64::consts::PI / 4.0 * v.drill_mm.powi(2)).sum();
+            if much && pad.w.min(pad.h) >= 2.5 && holes <= pad.w * pad.h / 20.0 {
+                continue;
+            }
+            for v in l.vias.iter().filter(within) {
                 out.push(format!("a via of {} sits in pad {}.{}", d.nets[v.net].name, d.parts[p.part].path, pad.num));
             }
         }
@@ -270,9 +312,9 @@ fn vias_in_pads(d: &Design, l: &Layout, out: &mut Vec<String>) {
 fn drawing(d: &Design, l: &Layout, out: &mut Vec<String>) {
     let r = &d.board.rules;
     let same = |a: Point, b: Point| (a.0 - b.0).hypot(a.1 - b.1) < 1e-6;
-    let own_pads: Vec<Vec<(Face, Shape)>> = pads_by_net(d, l);
+    let own_pads: Vec<Vec<(Copper, Shape)>> = pads_by_net(d, l);
     let anchored = |net: NetId, layer: Copper, p: Point| {
-        own_pads[net].iter().any(|(on, s)| Copper(*on as u8) == layer && s.distance_to(p) == 0.0)
+        own_pads[net].iter().any(|(on, s)| *on == layer && s.distance_to(p) == 0.0)
             || l.vias.iter().any(|v| v.net == net && (v.x_mm - p.0).hypot(v.y_mm - p.1) < v.diameter_mm / 2.0)
             || l.pours.iter().any(|x| x.net == net && x.layer == layer && contains(&x.polygons, p))
     };
@@ -321,8 +363,9 @@ fn drawing(d: &Design, l: &Layout, out: &mut Vec<String>) {
 fn circles(d: &Design, l: &Layout, out: &mut Vec<String>) {
     for net in (0..d.nets.len()).filter(|net| l.pours.iter().all(|p| p.net != *net)) {
         let pads = l.placements.iter().flat_map(|p| d.footprint(p.part).pads.iter().map(move |x| (p, x)));
-        let pads: Vec<(&[Face], Shape)> =
-            pads.filter(|(p, x)| d.pad_net(p.part, x) == Some(net)).map(|(p, x)| (p.pad_faces(x), place::pad(p, x))).collect();
+        let pads = pads.filter(|(p, x)| x.kind != PadKind::Npth && d.pad_net(p.part, x) == Some(net));
+        let pads: Vec<(Vec<Copper>, Shape)> =
+            pads.map(|(p, x)| (d.board.coppers().filter(|c| p.has_copper(x, &d.board, *c)).collect(), place::pad(p, x))).collect();
         let tracks: Vec<&Track> = l.tracks.iter().filter(|t| t.net == net).collect();
         let vias: Vec<Point> = l.vias.iter().filter(|v| v.net == net).map(|v| (v.x_mm, v.y_mm)).collect();
         let apart = |a: Point, b: Point| (a.0 - b.0).hypot(a.1 - b.1);
@@ -337,7 +380,7 @@ fn circles(d: &Design, l: &Layout, out: &mut Vec<String>) {
         }
         let mut places: Vec<(Copper, Point)> = Vec::new();
         let mut node = |nodes: &mut Union, layer: Copper, p: Point| {
-            let pad = pads.iter().position(|(on, s)| on.iter().any(|f| Copper(*f as u8) == layer) && s.distance_to(p) == 0.0);
+            let pad = pads.iter().position(|(on, s)| on.contains(&layer) && s.distance_to(p) == 0.0);
             let via = || vias.iter().position(|v| apart(*v, p) < 1e-6).map(|i| pads.len() + i);
             pad.or_else(via).unwrap_or_else(|| {
                 let known = places.iter().position(|(on, q)| *on == layer && apart(*q, p) < 1e-6);
@@ -366,12 +409,12 @@ fn circles(d: &Design, l: &Layout, out: &mut Vec<String>) {
     }
 }
 
-fn pads_by_net(d: &Design, l: &Layout) -> Vec<Vec<(Face, Shape)>> {
+fn pads_by_net(d: &Design, l: &Layout) -> Vec<Vec<(Copper, Shape)>> {
     let mut out = vec![Vec::new(); d.nets.len()];
     for p in &l.placements {
         for pad in &d.footprint(p.part).pads {
             if let Some(net) = d.pad_net(p.part, pad) {
-                out[net].extend(p.pad_faces(pad).iter().map(|layer| (*layer, place::pad(p, pad))));
+                out[net].extend(d.board.coppers().filter(|c| p.has_copper(pad, &d.board, *c)).map(|c| (c, place::pad(p, pad))));
             }
         }
     }
@@ -381,7 +424,7 @@ fn pads_by_net(d: &Design, l: &Layout) -> Vec<Vec<(Face, Shape)>> {
 /// Reads the nets from the copper and compares them with the netlist.
 fn connected(d: &Design, l: &Layout, out: &mut Vec<String>) {
     let shrink = d.board.rules.track_mm / 2.0 - 0.002;
-    let layers = Face::ALL.map(|layer| pieces(d, l, d.board.copper(layer)));
+    let layers: Vec<Vec<Piece>> = d.board.coppers().map(|layer| pieces(d, l, layer)).collect();
     let mut missing: BTreeMap<NetId, usize> = BTreeMap::new();
     for u in &l.unrouted {
         *missing.entry(u.net).or_default() += 1;
@@ -400,11 +443,11 @@ fn connected(d: &Design, l: &Layout, out: &mut Vec<String>) {
         }
         let vias: Vec<usize> = (0..l.vias.len()).filter(|i| l.vias[*i].net == net).collect();
         let mut nodes = Union::new(pads.len() + vias.len());
-        for (layer, pieces) in Face::ALL.iter().zip(&layers) {
+        for (layer, pieces) in d.board.coppers().zip(&layers) {
             let own: Vec<&Piece> = pieces.iter().filter(|p| p.net == Some(net)).collect();
             let solid: Vec<Polygon> = own.iter().map(|p| p.shape.polygon(TOLERANCE_MM).into()).collect();
             let poured: Vec<Polygon> =
-                l.pours.iter().filter(|p| p.net == net && p.layer == d.board.copper(*layer)).flat_map(|p| p.polygons.clone()).collect();
+                l.pours.iter().filter(|p| p.net == net && p.layer == layer).flat_map(|p| p.polygons.clone()).collect();
             let islands = grow(&union(&solid, &poured), -shrink);
             for island in &islands {
                 let area = nodes.add();
@@ -477,10 +520,10 @@ pub struct Quality {
     pub track_mm: f64,
     /// Sum of the shortest trees between the pads of each net that is not poured.
     pub least_mm: f64,
-    /// Share of the lower side that is ground in one piece.
+    /// Share of the second layer that is ground in one piece.
     pub plane: f64,
-    /// Pieces of ground on the upper and on the lower side.
-    pub pieces: [usize; 2],
+    /// Pieces of ground and other areas by layer.
+    pub pieces: [usize; 8],
     /// Tracks on the upper side that lead across a track below, which cuts the
     /// ground under them.
     pub crossings: usize,

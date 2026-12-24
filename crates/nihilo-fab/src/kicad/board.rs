@@ -3,7 +3,7 @@
 use super::slit::one_outline;
 use crate::drc::{factory, keepout};
 use nihilo_geom::surface::{Ink, Mark, printed};
-use nihilo_geom::{Point, Shape, contains, place, subtract, union};
+use nihilo_geom::{Point, Shape, classes, contains, place, subtract, union};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -57,6 +57,9 @@ pub fn board(d: &Design, l: &Layout) -> String {
         b.screw(i, h);
     }
     b.outline();
+    for (i, c) in d.board.cutouts.iter().enumerate() {
+        b.cutout(i, c);
+    }
     for layer in Face::ALL {
         b.letters(layer, &ink[layer.index()]);
     }
@@ -344,7 +347,11 @@ impl Board<'_> {
             let _ = write!(self.out, " (solder_mask_margin {HOLE_MARGIN_MM})");
         }
         if let (PadKind::Tht, Some(net)) = (x.kind, net) {
-            let _ = write!(self.out, " (thermal_bridge_angle {})", self.spokes(p, x, net));
+            if classes::is_solid(&self.d.board, &self.d.nets[net].class) {
+                self.out.push_str(" (zone_connect 2)");
+            } else {
+                let _ = write!(self.out, " (thermal_bridge_angle {})", self.spokes(p, x, net));
+            }
         }
         let _ = writeln!(self.out, " (tstamp {}))", id(name));
     }
@@ -444,6 +451,12 @@ impl Board<'_> {
 
     fn outline(&mut self) {
         let b = &self.d.board;
+        if !b.outline.is_empty() {
+            for (i, e) in nihilo_geom::edge::ring(b).into_iter().enumerate() {
+                self.edge(&format!("outline/{i}"), e.from, e.middle(), e.to);
+            }
+            return;
+        }
         let (w, h) = (b.width_mm, b.height_mm);
         let r = b.corner_mm.min(w / 2.0).min(h / 2.0).max(0.0);
         let bow = r * (1.0 - std::f64::consts::FRAC_1_SQRT_2);
@@ -463,6 +476,22 @@ impl Board<'_> {
             let points = [from, middle, to].map(|p| self.sheet.xy(p));
             let _ = writeln!(self.out, "  (gr_arc (start {}) (mid {}) (end {}) {})", points[0], points[1], points[2], tail(4 + i));
         }
+    }
+
+    fn cutout(&mut self, i: usize, c: &Cutout) {
+        for (k, bow) in place::cutout(c).ring().into_iter().enumerate() {
+            self.edge(&format!("cutout/{i}/{k}"), bow.from, bow.middle(), bow.to);
+        }
+    }
+
+    /// A line of the edge, or an arc through its middle.
+    fn edge(&mut self, name: &str, from: Point, middle: Option<Point>, to: Point) {
+        let tail = format!("(stroke (width {OUTLINE_MM}) (type solid)) (layer \"Edge.Cuts\") (tstamp {})", id(name));
+        let (from, to) = (self.sheet.xy(from), self.sheet.xy(to));
+        let _ = match middle {
+            None => writeln!(self.out, "  (gr_line (start {from}) (end {to}) {tail})"),
+            Some(m) => writeln!(self.out, "  (gr_arc (start {from}) (mid {}) (end {to}) {tail})", self.sheet.xy(m)),
+        };
     }
 
     /// Every text as a group of strokes, so that it can be moved as one.

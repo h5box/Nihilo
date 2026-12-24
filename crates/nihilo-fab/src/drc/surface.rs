@@ -6,7 +6,7 @@ use super::fault::{Fault, Faults, Owner, short};
 use super::scene::{Copper, EPS_MM, Scene, What, depth, grid, pad_name, pad_path, shape_gap};
 use nihilo_geom::copper::Origin;
 use nihilo_geom::surface::{INK_GAP_MM, Ink, Mark, Opening, ink, openings, printed};
-use nihilo_geom::{Grid, Point, Shape};
+use nihilo_geom::{Grid, Point, Shape, classes};
 use nihilo_ir::*;
 
 /// Between an opening of the mask and copper beside it that has to stay covered.
@@ -83,12 +83,16 @@ fn web(s: &Scene, layer: Face, a: &Opening, b: &Opening, must: f64, out: &mut Fa
     });
 }
 
-/// Vias stay covered: solder that runs into the hole is missing at the pad. Pads of other
-/// nets and pads with a hole keep a larger distance anyway.
+/// Vias stay covered: solder that runs into the hole is missing at the pad. Only the pad
+/// below a chip has solder to spare for narrow holes. Pads of other nets and pads with a
+/// hole keep a larger distance anyway.
 fn open_via(s: &Scene, layer: Face, o: &Opening, (v, hole): (&Via, &Shape), must: f64, out: &mut Faults) {
     let Some((part, i)) = pad_of(s, o, layer) else { return };
     let pad = &s.d.footprint(part).pads[i];
     if pad.kind != PadKind::Smd || s.d.pad_net(part, pad) != Some(v.net) {
+        return;
+    }
+    if v.drill_mm < THERMAL_DRILL_MM + EPS_MM && classes::takes_vias(s.d, part, pad) {
         return;
     }
     let Some(gap) = shape_gap(hole, &o.shape, must - EPS_MM) else { return };
@@ -228,6 +232,8 @@ fn opening_name(s: &Scene, o: &Opening) -> String {
     match o.origin {
         Origin::Pad(part, i) if s.d.footprint(part).pads[i].kind != PadKind::Npth => pad_name(s.d, part, i),
         Origin::Pad(part, _) => format!("an unplated hole of {}", s.d.parts[part].path),
+        Origin::Cutout(_) => "a cut-out".into(),
+        Origin::Beyond(_) => "the edge".into(),
         _ => "a screw hole".into(),
     }
 }

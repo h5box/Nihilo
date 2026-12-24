@@ -133,6 +133,25 @@ included, has its own list. A `part` or `module` that only this device needs may
 `net NAME 3.3V` declares a supply. Wiring two different supplies together is an
 error, always. Every device needs exactly one `ground` net.
 
+A net may say what its copper has to stand, and two of them that they belong together:
+
+```
+net MOTOR 24V amps 10A               // carries 10 A for good
+net PHASE_A amps 20A volts 30V       // a signal that reaches 30 V
+pair USB_DP USB_DM 90ohm             // laid side by side, 90 ohm between them
+sense amp.INP at shunt.A             // measures at this end of the shunt
+```
+
+`amps` comes before `volts`. What follows for width, vias and distance is told in
+`report.md`, and docs/FAB.md has the formulas. The rule check holds the distances and says
+whether a pair is one; whether the copper is wide enough for its current is judged by the
+physics from the current of the scenarios.
+
+`sense PIN at PIN` is for whatever measures millivolts: a milliohm of copper counts like a
+milliohm of the shunt. Both pins are connected as usual, with `--`; `sense` says that the copper of
+the first goes to the pad of the second and touches nothing else of the net on the way, not even the
+ground area. A layout in which it does is refused (F024).
+
 **What can end a wire:** a net; `part.PIN`; `part.port` or `part.port.role`; a
 part with an obvious way through it (resistor, capacitor, diode, LED, switch), in
 the direction the package defines (anode to cathode); a part with a single pin, as in
@@ -182,6 +201,38 @@ board {
 }
 ```
 
+Round boards and pieces that are cut out:
+
+```
+board {
+    circle 80mm                          // instead of `size` and `corner`
+    screws "M3" circle 70mm count 4 from 45deg    // on a circle around the middle
+    cutout circle 20mm                   // in the middle, or `at 20mm 30mm`
+    cutout 12mm x 3mm at 40mm 60mm corner 1.5mm rot 30deg     // a slot; corners of 0.5 mm if nothing is said
+}
+```
+
+Any other outline is a polygon, corner by corner, once around the board; `corner` rounds one off:
+
+```
+board {
+    outline {                            // instead of `size` and `corner`
+        at 0mm 0mm corner 4mm
+        at 64mm 0mm
+        at 64mm 26mm corner 6mm
+        at 36mm 26mm corner 3mm          // points inwards: 0.5 mm at least, for the cutter
+        at 28mm 56mm
+        at 0mm 56mm
+    }
+}
+```
+
+The smallest coordinates are 0. `edge left` and its like mean the sides of the rectangle around it.
+
+Copper stays as far from a cut-out as from the edge, and no part reaches over it. A circle has its
+lower left corner where the square around it has one, and `edge bottom` is the lower side of that
+square: on a round board only a narrow part fits there, others get `at`.
+
 **`heatsink`** is anything that takes heat out of a side of the board: fins, the housing, the
 structure of a machine. It states the area that touches the board and its middle, its resistance
 to the air around the device (also where the board sits in an `enclosure`), and behind `through`
@@ -195,7 +246,8 @@ upright if it can be (F022). The same words work in a block behind a part:
 `c1: Cap(100nF) { near mcu.VDD within 2mm }`. Where `board` says nothing it is 50 x 40 mm with
 corners of 2 mm, has two layers of 35 um, is 1.6 mm thick and green, `hasl`.
 
-`layers 4` and `layers 6` put ground on every layer inside. `copper` is then that of the two
+`layers 4` puts ground on the second layer and areas for the supplies on the third, `layers 6` has
+two of ground and one for supplies, see "Layers" in docs/FAB.md. `copper` is then that of the two
 layers outside, 35 or 70 um; those inside have 15.2. Six layers need `finish enig`. How far the
 layers are apart is the build of the factory: without a word its usual one, else
 `stackup "JLC04161H-3313"`, for example, which brings the ground closer to the tracks and leaves

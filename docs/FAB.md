@@ -16,7 +16,8 @@ build/fab/
   manifest.json         every file with size and SHA-256, and the state of the source
   electronics/          <name>-gerber.zip, the same files unpacked in gerber/,
                         <name>-bom.csv, <name>-cpl.csv, purchase.csv,
-                        <name>.kicad_pcb and .kicad_pro
+                        <name>.kicad_pcb and .kicad_pro, and .kicad_dru
+                        where a net has more than 30 V
   mechanics/            base, lid, one plunger per button: .step and .stl;
                         solids/ has the brackets, links and housings of the source
   firmware/             <name>.bin and .elf, exactly what was simulated
@@ -54,7 +55,10 @@ comments, `G04 #@! TF.FileFunction,...*`, which by the standard (5.1.1) mean the
 commands and which readers that do not know them pass over. Copper says what each piece
 is, a pad also its part, pin and net; `.SameCoordinates` stands in every file. No file
 says when it was made. The outline is one closed contour, 0.15 mm wide, whose centre is
-the edge. There is exactly one outline layer, and nothing else is on it.
+the edge, with arcs where it is round. There is exactly one outline layer, and nothing else is on it. Pieces that are cut out
+of the board are further closed contours in it, and neither drilled nor in a drill file.
+Everything keeps away from them as from the edge. They are milled: at least 1 mm wide, corners
+of 0.5 mm or more.
 
 An area of copper is a region, dark, followed by its holes as regions, clear; larger
 areas come first, because an area may lie in the hole of another. A contour that comes
@@ -194,7 +198,10 @@ Beyond the tables:
   0.2 mm and the hole drilled to 0.075 mm, and something has to be left between them.
 - Vias stay covered: between the hole of a via and a surface pad of its own net there are
   0.1 mm of solder mask, white or black 0.13. Solder that runs into the hole is missing at
-  the pad, and the factory does not answer for it.
+  the pad, and the factory does not answer for it. The pad below a chip is the exception: if it
+  is ground or a supply it gets a grid of vias about 1 mm apart, with holes of 0.3 mm at most, as
+  TI recommends for such packages (SLOA122). It is a pad with more than twice the area of every
+  other one and pins on two opposite sides.
 - Parts stand where [`nihilo_geom::place`](../crates/nihilo-geom/src/place.rs) lets
   them, and every placement wish of the source is kept. Without `bottom` a part stands
   on the component side. Bodies keep 0.3 mm of air, above and beside each other: that much
@@ -231,7 +238,14 @@ ounce. The first build of each number of layers is the one that is made if nobod
 
 All are boards of 1.6 mm. Six layers get gold and no tin.
 
-**Pours.** Ground fills what is left on every layer. A pour keeps `clearance`,
+**Layers.** On two layers tracks run on both, and ground fills both. On four the second belongs
+to ground and carries no track, the third to the supplies; signals run on the outer two and
+cross the third only where that saves a long way. On six the layers are signals, ground, signals,
+supplies, ground, signals. Vias go through the whole board.
+
+**Pours.** Ground fills what is left on every layer that is not for supplies. There every supply
+with more than one pad has an area, those with the fewest pads first: it reaches up to 2.5 mm
+from the copper of its net, and the last one gets the rest. A pour keeps `clearance`,
 `hole-clearance` and `edge`. From the free area only what is more than `track` + 0.02 mm
 wide remains: the area shrunk by half of that, pieces without a pad or via of the net
 dropped, grown again and cut with the free area. Surface pads and vias
@@ -240,8 +254,25 @@ of `clearance`: solid copper on both sides takes the heat away from the iron. `d
 measures along the middle of the gap. Copper of the area may cover six times
 `power-track` there, as a spoke covers one and a half times its width at a corner. Where a
 track leads from the pad into the area already and would leave less than 0.12 mm beside a
-spoke, there is none. Curves become polygons that err by at most 0.005 mm, away from other
+spoke, there is none; a via of the net less than 0.12 mm beside such a pad gets a spoke of its
+own. Curves become polygons that err by at most 0.005 mm, away from other
 copper.
+
+**High currents.** A net whose `amps` need more than one supply track gets an area on the layers
+outside. Before anything is routed, room is set aside for it along the ways between its contacts
+that get least warm: parts with at least 1.5 mm2 of pads on the net. The room is a tenth wider
+than IPC-2221 asks for 10 K, up to 10 mm, and goes to both sides where one is too narrow, with
+as many vias as the current needs around the pads where it changes the side. Tracks of others may
+cross it, for a price. Its pads with a hole are joined solidly, as a spoke would be the
+narrowest place. Where the current has to change the side at the tab of a transistor, by far the
+largest pad of its part, vias with holes of up to 0.3 mm go into the tab itself: beside it there is
+seldom room for enough of them. Opinions differ about that. TI does it (SLVA959B) and ST warns only
+of large holes (AN6217); Wolfspeed advises against it for D2PAK, as solder runs into the holes.
+Whether the copper suffices is told by the computed temperature, P003.
+
+**Pins that measure** (`sense`) are nets of their own while tracks are laid: each ends in a short
+track that leaves the pad named after `at`, on the side of the other pads of that part if there is
+room, and all other copper of the net keeps its distance to it as to any other net.
 
 **Tracks** end in the middle of pads. None runs between two surface pads of a part that are
 closer than `track` + 2 x `clearance`, whatever its net: it would look like a solder bridge.
@@ -346,6 +377,37 @@ printed, put together, wired and used, and what to buy.
 What cannot be made is told with M002. The device can be made all the same, so the package is
 written, without a jig.
 
+## What nets ask of their copper
+
+`net .. amps .. volts ..` and `pair` in the source lead to these numbers, which stand in
+`report.md`. The code is `nihilo_geom::classes`.
+
+- **Width by current**: a track gets 10 K warmer than the board by IPC-2221, amperes =
+  k x kelvin^0.44 x (square mils)^0.725 with k = 0.048 outside and 0.024 inside. 1 A needs 0.30 mm
+  of 35 um copper outside. What takes many millimetres is a matter for areas.
+- **Vias by current**: Texas Instruments, SLVA959B: 0.55 A for a hole of 8 mil, 0.81 for 10,
+  0.84 for 12, 1.1 for 16 and more.
+- **Distance by voltage**: nothing beyond `clearance` up to 30 V. Then table 6-1 of IPC-2221, as an
+  [open program](https://docs.rs/crate/pcb-toolkit/latest/source/src/spacing.rs) has it. Copies of
+  the table differ; these are the wider numbers, and bare pads never get less than covered copper.
+
+  | up to | inside | under the mask | between bare pads |
+  |---|---|---|---|
+  | 100 V | 0.1 mm | 0.3 mm | 0.64 mm |
+  | 150 V | 0.2 mm | 0.8 mm | 0.8 mm |
+  | 300 V | 0.2 mm | 0.8 mm | 1.25 mm |
+  | 500 V | 0.25 mm | 1.6 mm | 2.5 mm |
+
+  This is about sparks and leakage on a working board. It is not the insulation that protects
+  people from mains voltage; no device here has any. The KiCad project has the same distances as
+  rules of its own; a test holds both checks against each other, 0.01 mm to either side of the limit.
+- **Pairs**: the potential is solved in the cross section, with ground on the next layer below,
+  ground beside the pair as far away as `clearance`, and the solder mask as 0.02 mm with a
+  permittivity of 3.8, which is a usual value and not the factory's. Two tracks as close as
+  `clearance` allows get the width that gives the ohms; if `track` is too wide for that, they move
+  apart. Tests compare the solution with Cohn's exact one for strips between two grounds (1955) and
+  with the formula of Hammerstad and Jensen for a single track (1980): within 1 %.
+
 ## Cost
 
 `cost` adds what one device takes at the quantity asked for: parts, smallest orders
@@ -426,6 +488,11 @@ one are named as unknown.
 **Plastic** is counted as if it were printed solid, material only: PLA 1.24 g/cm3 at
 19.99 a kilogram, PETG 1.27 at 20.99, ABS 1.04 at 19.99, ASA 1.07 at 29.99. **Screws**
 cost 0.0069 from 50, the smallest order, 0.0064 from 500, 0.0054 from 10,000.
+
+**A machine of several boards** is an order for each kind of board, with as many pieces as the
+machines need of it, and each costs what it costs alone: the factory buys the parts of every order
+for itself. Parts and screws that a person buys are bought once for all boards, and only they get
+the price of the larger number. One table lists all parts with the boards they are on.
 
 Every item of the report says how it came about and from which day the number is. All
 prices here are of 2026-12-23; a report is as old as the oldest price in it. A part

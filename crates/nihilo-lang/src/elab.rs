@@ -52,6 +52,7 @@ pub struct DeclaredNet {
     pub depth: usize,
     pub kind: NetKind,
     pub volts: Option<f64>,
+    pub class: NetClass,
     pub span: Span,
 }
 
@@ -148,6 +149,10 @@ pub struct Elab<'p> {
     pub parts: Vec<PartBuild>,
     pub terminals: Vec<Terminal>,
     pub edges: Vec<(usize, usize, Span)>,
+    /// Terminals of nets that are laid side by side, and the ohms between them.
+    pub pairs: Vec<([usize; 2], f64, Span)>,
+    /// Terminals of a pin and of the pin at which it takes its voltage.
+    pub taps: Vec<([usize; 2], Span)>,
     pub requests: Vec<FunctionRequest>,
     /// Statements of the `device` block that need the finished netlist.
     pub deferred: Vec<Syntax>,
@@ -177,8 +182,8 @@ pub struct Elab<'p> {
 /// the memory otherwise.
 const MOST_INSTANCES: usize = 10_000;
 
-const DEVICE_WORDS: &[&str] = &["brief", "net", "value", "harness", "board", "enclosure", "limits", "evolve"];
-const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "value", "harness", "layout"];
+const DEVICE_WORDS: &[&str] = &["brief", "net", "pair", "sense", "value", "harness", "board", "enclosure", "limits", "evolve"];
+const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "pair", "sense", "value", "harness", "layout"];
 
 impl<'p> Elab<'p> {
     pub fn new(project: &'p Project) -> Self {
@@ -192,6 +197,8 @@ impl<'p> Elab<'p> {
             parts: Vec::new(),
             terminals: Vec::new(),
             edges: Vec::new(),
+            pairs: Vec::new(),
+            taps: Vec::new(),
             requests: Vec::new(),
             deferred: Vec::new(),
             scenarios: Vec::new(),
@@ -520,7 +527,7 @@ impl<'p> Elab<'p> {
         let name = arg.word().ok_or_else(|| wrong(arg, "a name"))?;
         let (kind, volts) = if a.eat("ground") {
             (NetKind::Ground, Some(0.0))
-        } else if a.peek().is_some() {
+        } else if a.peek().is_some_and(|x| !matches!(x.word(), Some("amps" | "volts"))) {
             let volts = a.quantity(Unit::Volt)?;
             if volts == 0.0 {
                 let d = Diag::error("E021", format!("{name} is ground, not a supply of 0V"));
@@ -530,8 +537,22 @@ impl<'p> Elab<'p> {
         } else {
             (NetKind::Signal, None)
         };
+        let mut class = NetClass::default();
+        if a.eat("amps") {
+            class.amps = Some(a.positive(Unit::Ampere)?);
+        }
+        if kind != NetKind::Ground && a.eat("volts") {
+            let at = a.next("a voltage")?;
+            let peak = quantity(at, Unit::Volt)?;
+            // On the same side of ground, and not less than what it has anyway.
+            if peak == 0.0 || volts.is_some_and(|v| peak * v < 0.0 || peak.abs() < v.abs()) {
+                let least = volts.map_or("other than 0V".into(), |v| format!("of {} or beyond", format_si(v, Unit::Volt)));
+                return Err(wrong(at, &format!("the highest voltage it reaches, {least}")));
+            }
+            class.peak_volts = Some(peak);
+        }
         a.done()?;
-        let net = DeclaredNet { name: format!("{}{name}", scope.prefix), depth: scope.depth, kind, volts, span: arg.span.clone() };
+        let net = DeclaredNet { name: format!("{}{name}", scope.prefix), depth: scope.depth, kind, volts, class, span: arg.span.clone() };
         let t = self.terminal(Terminal::Net(net));
         self.enter(scope, name, Entity::Net(t), &arg.span);
         Ok(())
@@ -673,7 +694,7 @@ impl<'p> Elab<'p> {
         for s in n.block.iter().flatten() {
             let StmtKind::Node(x) = &s.kind else { continue };
             let word = x.head.text.as_str();
-            let many = matches!(word, "place" | "text" | "hole" | "heatsink" | "screws" | "rules");
+            let many = matches!(word, "place" | "text" | "hole" | "heatsink" | "screws" | "cutout" | "rules");
             if !many && !self.settings.insert(format!("{} {word}", n.head.text)) {
                 let text = format!("`{word}` is given twice in `{}`", n.head.text);
                 self.diags.push(Diag::error("E041", text).at(&x.head.span).help("keep one of them"));
@@ -698,6 +719,34 @@ impl<'p> Elab<'p> {
                 }
             }
             "port" if !device => {}
+            "pair" => {
+                let mut a = Args::new(n);
+                let (mut ends, mut broken) = ([0; 2], false);
+                for end in &mut ends {
+                    let arg = a.next("two nets")?;
+                    let Value::Path(path) = &arg.value else { return Err(wrong(arg, "a net")) };
+                    match self.conn(path, scope)? {
+                        (Conn::Wire(x), Conn::Wire(y)) if x == y => *end = x,
+                        (Conn::Broken, _) => broken = true,
+                        _ => return Err(wrong(arg, "one net")),
+                    }
+                }
+                let ohms = a.positive(Unit::Ohm)?;
+                a.done()?;
+                if !broken {
+                    self.pairs.push((ends, ohms, n.head.span.clone()));
+                }
+            }
+            "sense" => {
+                let mut a = Args::new(n);
+                let pin = self.sensing(&mut a, scope)?;
+                a.expect("at")?;
+                let at = self.sensing(&mut a, scope)?;
+                a.done()?;
+                if let (Some(pin), Some(at)) = (pin, at) {
+                    self.taps.push(([pin, at], n.head.span.clone()));
+                }
+            }
             "value" => {
                 let mut a = Args::new(n);
                 let arg = a.next("a part")?;
@@ -716,7 +765,11 @@ impl<'p> Elab<'p> {
             }
             "board" if device => {
                 self.stated.insert("board".into(), n.head.span.clone());
-                for s in block {
+                // Circles of screws and cut-outs are counted from the middle, so the size is first.
+                let is_size =
+                    |s: &&Stmt| matches!(&s.kind, StmtKind::Node(b) if matches!(b.head.text.as_str(), "size" | "circle" | "outline"));
+                let (size, rest): (Vec<&Stmt>, Vec<&Stmt>) = block.iter().partition(is_size);
+                for s in size.into_iter().chain(rest) {
                     let StmtKind::Node(b) = &s.kind else {
                         self.diags.push(Diag::error("E020", "unexpected statement in `board`").at(&s.span));
                         continue;
@@ -882,6 +935,17 @@ impl<'p> Elab<'p> {
     }
 
     /// Resolves a path in a chain to its two ends (equal unless it is a part).
+    /// The terminal of one pin, or none where something is wrong with it that is told elsewhere.
+    fn sensing(&mut self, a: &mut Args, scope: &Scope) -> Result<Option<usize>, Diag> {
+        let arg = a.next("a pin")?;
+        let Value::Path(path) = &arg.value else { return Err(wrong(arg, "a pin, such as `u.SN`")) };
+        match self.conn(path, scope)? {
+            (Conn::Broken, _) => Ok(None),
+            (Conn::Wire(x), Conn::Wire(y)) if x == y && matches!(self.terminals[x], Terminal::Pin { .. }) => Ok(Some(x)),
+            _ => Err(wrong(arg, "one pin of a part, such as `u.SN`")),
+        }
+    }
+
     fn conn(&mut self, path: &Path, scope: &Scope) -> Result<(Conn, Conn), Diag> {
         let first = &path.segs[0];
         if first.call.is_some() {

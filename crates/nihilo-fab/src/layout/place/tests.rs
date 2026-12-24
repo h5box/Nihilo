@@ -29,7 +29,20 @@ fn some() -> Vec<Design> {
 
 #[test]
 fn steps_agree_with_a_fresh_calculation() {
-    for d in some() {
+    // With large currents from part to part.
+    let tab = |name: &str, pad: &str, hole: &str| {
+        format!(
+            "part {name} {{ class other\nbrief \"{name}\"\npin 1 A passive\npin 2 B passive\npin 3 C passive\nfootprint \"{name}\" {{\npad 1 {pad} 4mm x 4mm at 0mm 1.5mm {hole}\npad 2 rect 0.7mm x 0.9mm at -1.5mm -2.5mm\npad 3 rect 2.5mm x 0.9mm at 1mm -2.5mm\n}}\nbody 5mm x 6mm x 1mm leads 3mm color \"#202020\" }}\n"
+        )
+    };
+    let parts = tab("Flat", "rect", "") + &tab("Pierced", "tht circle", "drill 2mm");
+    let stage = devices::design_of(&format!(
+        "use passive\n{parts}device Stage {{\nnet GND ground\nnet X 24V amps 8A\nnet Y amps 5A\nnet Z amps 8A\n\
+         a: Flat\nb: Flat\nc: Pierced\ne: Pierced\nX -- a.A\nX -- b.C\nX -- c.A\nY -- a.C\nY -- c.C\nY -- e.C\nZ -- b.A\nZ -- e.A\n\
+         a.B -- r: Res(1k) -- GND\nb.B -- r2: Res(1k) -- GND\nc.B -- GND\ne.B -- GND\nboard {{ size 40mm x 30mm }}\n}}"
+    ));
+    assert_eq!(Model::new(&stage).lanes.len(), 3);
+    for d in some().into_iter().chain([stage]) {
         let m = Model::new(&d);
         let mut s = Search::new(&m, Random::new(3));
         for _ in 0..5 {

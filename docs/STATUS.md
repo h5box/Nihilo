@@ -23,14 +23,35 @@ way there:
   device. The steps of its production test are there and have not been played. No FPGA, no
   logic of one's own, no radio, no mains voltage.
 - A flat board. No tracks within the enclosure.
-- Four and six layers: tracks run outside only, and every layer inside is ground. No supply
-  areas, no buried vias. Nobody has ordered such a board
-  with our files; KiCad and gerbonara read them. The factory publishes its builds for 35 um
+- Four and six layers: no buried vias. Nobody has ordered such a board with our files; KiCad and
+  gerbonara read them. The factory publishes its builds for 35 um
   outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,
   see "Cost" in docs/FAB.md.
+- Chips with a fine pitch. Boards of 140 to 400 pads around one such chip, places from our own
+  placer, tracks and gaps of 0.15 mm, four layers: with LQFP-48, LQFP-64 and LQFP-100 all nine
+  came out complete, with QFN-56 (0.4 mm) one of two, with QFN-32 none of three, there 3 to 5
+  connections are missing. On two layers it is worse. `crates/nihilo-fab/tests/dense.rs` makes them.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
-- No field solver: heat, edges and emissions are estimates with their basis, see below.
+- What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
+  and the rule check holds the distances and looks at pairs (F010, F023). Of these
+  the router reads `amps` only: it does not keep the larger distances by voltage, and lays no
+  pairs. A part whose pads are too small or too crowded for its current gets the width that there
+  is room for; P003 tells how warm that becomes, and only where a run or `amps` lets it know the
+  current. Of 48 made up boards with one or three half bridges and shunts for 3 to 10 A, laid out by
+  our own placer, all were complete and no copper got more than 30 K warmer than the board, against
+  19 before the placer knew of currents; at least 13 of them got other places for that, and
+  the slowest took five times as long as before, all together 1.8 times. If nothing helps, the board
+  with the fewest warm ways is kept.
+  `crates/nihilo-fab/tests/power.rs` makes such boards. KiCad's
+  project has the distances by voltage as rules, but not the pairs, whose names KiCad wants to end
+  in P and N. What a machine of several boards costs can be calculated (`machine_cost`), but no
+  command asks for it before there are machines. Pads of one part are
+  taken to be as far apart as their voltage needs.
+- Impedance of pairs is calculated from the field in their cross section, within 1 % of published
+  solutions; the solder mask in it is an estimate, no factory's test strip was measured, and such
+  boards are not ordered with impedance control. No other field is solved: heat, edges and
+  emissions are estimates with their basis, see below.
 - Several devices talk to each other over a serial line and run the same firmware.
 - Stock and prices are those of the day that each package states. Nothing asks a supplier.
 - `deploy` prepares an order and checks that it is what was verified. No factory is told.
@@ -75,9 +96,12 @@ base that moves cannot be said.
 - A promise looks at a fixed stretch of its story, not at one that begins with an event, and it
   counts pulses, not bursts or pauses. `sim` and `fab` can differ by milliseconds, so leave
   some room at both ends.
-- A board is a rectangle, with round corners if wanted, and screw holes for M2, M2.5 or M3. No
-  other outline, no slots and cut-outs of one's own, and no parts that have pads but are not
-  fitted.
+- A board is a rectangle, a circle or a polygon, with round corners if wanted, and screw holes are
+  for M2, M2.5 or M3. Rectangles with round corners, slots and circles can be cut out of it. No arcs
+  in an outline but those that round off a corner, and no parts that have pads but are not fitted.
+  No part reaches over a cut-out, not even one that is made for it. The enclosure around any board
+  is a box, and so is the bed of the jig. Nothing says whether a narrow neck of a board is strong
+  enough.
 - A warning cannot be accepted with a reason. It comes with every run and is in the report.
 - Nothing complains about crystals, or ceramic capacitors smaller than 1206, so close to the edge of
   the board that they can crack where boards are separated. Give them a `place`.

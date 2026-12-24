@@ -2,7 +2,7 @@
 //! the design rule check and `nihilo check` all ask here, so they agree.
 
 use crate::plug::{self, Way};
-use crate::{Point, Rect, Shape, surface};
+use crate::{Point, Rect, Shape, edge, surface};
 use nihilo_ir::*;
 use std::fmt;
 
@@ -70,10 +70,21 @@ pub fn from_bend(d: &Design, p: &Placement) -> f64 {
     d.board.holes.iter().map(head).fold(edge, f64::min)
 }
 
-/// The board without a rim of `inset`.
+/// The board without a rim of `inset`, or the rectangle around it if its outline is another.
 pub fn outline(b: &BoardSpec, inset: f64) -> Shape {
     let size = (b.width_mm - 2.0 * inset, b.height_mm - 2.0 * inset);
     Shape::rect((b.width_mm / 2.0, b.height_mm / 2.0), size, 0.0, b.corner_mm - inset)
+}
+
+/// What a cut-out takes from the board.
+pub fn cutout(c: &Cutout) -> Shape {
+    Shape::rect((c.x_mm, c.y_mm), (c.w_mm, c.h_mm), c.rot_deg, c.corner_mm)
+}
+
+/// Where there is no board within the rectangle around it: what is cut out, and what lies
+/// beyond the outline.
+pub fn gone(b: &BoardSpec) -> Vec<Shape> {
+    b.cutouts.iter().map(cutout).chain(edge::missing(b)).collect()
 }
 
 /// The same without an end on one side.
@@ -189,6 +200,8 @@ pub enum Clash {
     Screw,
     /// A part is too close to the edge of the board, or beyond it.
     Outline,
+    /// A part reaches over a cut-out, or its pads are too close to one.
+    Cutout,
 }
 
 impl fmt::Display for Clash {
@@ -201,6 +214,7 @@ impl fmt::Display for Clash {
             Clash::Barred => "stand so close at the edge that one is in the way of the other's plug",
             Clash::Screw => "is in the way of a screw",
             Clash::Outline => "does not fit inside the edge of the board",
+            Clash::Cutout => "is where a piece is cut out of the board",
         })
     }
 }
@@ -342,6 +356,22 @@ impl Footing {
             if self.floor.iter().flatten().chain(body.clone()).any(|s| meet(s, &screw)) {
                 return Some(Clash::Screw);
             }
+        }
+        let meets = |hole: &Shape| {
+            let wide = hole.grown(rim(d));
+            self.floor.iter().flatten().any(|s| meet(s, &wide)) || body.clone().any(|s| meet(s, hole))
+        };
+        if b.cutouts.iter().map(cutout).any(|c| meets(&c)) {
+            return Some(Clash::Cutout);
+        }
+        // A receptacle may look out over any edge.
+        let overhang = d.footprint(self.at.part).edge.is_some() && d.enclosure.is_none();
+        let beyond = |hole: &Shape| {
+            let wide = hole.grown(rim(d));
+            self.floor.iter().flatten().any(|s| meet(s, &wide)) || (!overhang && body.clone().any(|s| meet(s, hole)))
+        };
+        if edge::missing(b).iter().any(beyond) {
+            return Some(Clash::Outline);
         }
         // The outline is convex: what has all its corners inside is inside.
         let within = |s: &Shape, inset: f64| {

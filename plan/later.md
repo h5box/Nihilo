@@ -1,8 +1,8 @@
 # Jobs without an owner yet
 
 Whoever has finished the own page writes to the coordinator, who hands out the next one from here, in
-this order: 8, 3, 1, 4, 7. Do not begin one without that letter: two would do it at once. Taken already: 2 by
-`dynamics`, 5 by `cortex`; 6 is for `esp32`.
+this order: 9, 3, 1, 4. Do not begin one without that letter: two would do it at once. Taken already: 2 by
+`dynamics`, 5 by `cortex`, 7 by `layers`, 8 by `cpu`; 6 is for `esp32`, 10 for `dynamics`.
 
 ## 1. Other computers (`platforms`)
 
@@ -100,7 +100,10 @@ three modules on wires. Let that be the first step: the same source, the same fi
 hardware within the hour, the board of one's own afterwards. It is also the only way to learn how far the
 simulated chips are from real ones, which nobody has measured yet.
 
-- `registry/board/*`: NUCLEO-G431RB, ESP32-C3-DevKitM-1, the CH32V003F4P6 evaluation board of WCH. A board that is
+- Facts, pins and the order of what to measure: `plan/facts/bench.md`. Two comparisons need no purchase, begin with
+  them: recordings of a real STS3215 and timings of a real CH32V003, both published (its section 7).
+- `registry/board/*`: NUCLEO-G431RB, a compact ESP32-C3 whose socket leads to the chip's own USB (Waveshare ESP32-C3-Zero;
+  that of the DevKitM-1 does not), the CH32V003F4P6 evaluation board of WCH. A board that is
   bought is a part with a chip in it, its clock, lamp, button, the serial line to the computer and its headers, each
   pin from the maker's own schematic. A device made of one is checked, simulated and flashed like any other;
   `fab` does not make a board for it but a wiring list and a shopping list.
@@ -114,3 +117,39 @@ simulated chips are from real ones, which nobody has measured yet.
   which command, what to expect, which file to send back.
 - Proof without hardware: the record of a simulated chip whose tables were bent on purpose; the comparison finds
   every bend and names it.
+
+## 9. What breaks (`faults`)
+
+Whoever builds something that heats or moves has to answer one question: what happens when one part of it fails?
+In the industry people fill tables with that for weeks, by hand and from memory. Nihilo can play every row.
+
+- Every single fault of the finished device, derived from its netlist: a part open, two neighbouring pins shorted, a
+  transistor that stays on, a pin of the controller stuck high or low, a controller that freezes at the worst
+  moment, a clock that stops, a wire of a cable cut or touching the next one, a sensor that says something plausible and
+  wrong. `lab/src/plan/faults.rs` knows about half of these for the factory test; the rest is new.
+- The source says what must hold in spite of any one of them, and only that is judged: `safety { mat ..55C;
+  angle elbow -100deg..100deg; stop within 300ms }`. Everything else may fail then. The words are agreed with `machine`.
+- The verdict of each fault: harmless; noticed, and safe; safe, but nobody was told (the second fault comes later);
+  dangerous, with the moment, the quantity and the part. A machine of several boards counts as one device.
+- Thousands of runs: from snapshots, faults with the same effect together, the most dangerous first. The report says how
+  many were played, how long it took, and what was left out.
+- `build/fab/report/faults.md` and `.json`, a table in the words of the trade. It claims no norm: it is not a
+  certificate, and says so.
+- Proof by devices whose answer everybody knows: a heater with one switch (a shorted transistor is dangerous), the
+  same one with a thermal fuse (it is not), an emergency stop with one channel and with two, a gate without
+  a resistor that holds it down, a watchdog that hangs with its program. Then the machines A, B and C.
+
+## 10. A machine that walks (`walk`)
+
+The bodies of `nihilo-motion` hang on joints and touch nothing. People who train walking machines have a simulator
+for ground and contact already, MuJoCo, and nothing that knows what is inside a joint. Put the two together.
+
+- MuJoCo moves the bodies and `nihilo step` moves everything else: at each millisecond angles and speeds go in, torques
+  come out, of real drivers with real firmware on a real bus and a battery that sags. A small Python package, the
+  policy or controller stays as it was.
+- The robot: a published small biped or quadruped with bus servos (the STS3215 of machine A is common there), if its licence
+  allows; else one of our own with ten joints and a plain gait. No files without a licence.
+- The report: the same gait with the ideal joints of the simulator and with ours, side by side: does it still walk, how
+  far does each joint lag, what the bus, the battery and the heat of the servos have to do with it. Which one
+  number of the electronics has to change so that it walks again.
+- Fast enough to be used: say how many times real time with 10, 12 and 14 joints, whatever it is.

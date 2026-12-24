@@ -6,6 +6,7 @@ mod place;
 mod pour;
 mod remarks;
 mod route;
+mod warm;
 
 pub use remarks::remarks;
 pub use route::route;
@@ -40,6 +41,10 @@ pub fn layout(d: &Design, o: &LayoutOptions) -> Result<Layout, Diags> {
 const ROOMIER: [f64; 3] = [2.0, 3.0, 4.5];
 /// One of so many pads without its connection is few enough for that.
 const FEW: usize = 15;
+
+/// So often are so many more arrangements tried while copper gets too warm.
+const COOLER: usize = 3;
+const BATCH: usize = 4;
 
 /// The number of threads changes the time it takes and nothing else.
 fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Diags> {
@@ -81,6 +86,15 @@ fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Di
         if best.score < before {
             placer = roomy;
         }
+    }
+    // Which arrangement leaves room for the copper of a large current shows only afterwards.
+    for k in 0..COOLER {
+        if best.score.unrouted > 0 || best.score.warm == 0 {
+            break;
+        }
+        let own = |i: usize| seed(effort * (ROOMIER.len() + 2) + k * BATCH + i);
+        let found = side_by_side(threads, BATCH, |i| placer.search(own(i)));
+        best = race(d, threads, Some(best), &found).expect("there is one already");
     }
     // The others start from what came out best.
     let again = side_by_side(threads, effort.saturating_sub(first.len()), |k| placer.improve(&best.found, seed(first.len() + k)));
@@ -148,6 +162,8 @@ struct Attempt {
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 struct Score {
     unrouted: usize,
+    /// Ways of large currents that get too warm.
+    warm: usize,
     /// Other findings of the rule check, but for missed wishes.
     faults: usize,
     /// Wishes of the source, among them its texts and the designators of parts
@@ -163,7 +179,7 @@ struct Score {
 impl Score {
     /// What an arrangement can come to at best.
     fn least(f: &Found) -> Score {
-        Score { unrouted: 0, faults: 0, missed: f.missed, untidy: f.untidy, length: f64::NEG_INFINITY }
+        Score { unrouted: 0, warm: 0, faults: 0, missed: f.missed, untidy: f.untidy, length: f64::NEG_INFINITY }
     }
 }
 
@@ -177,6 +193,7 @@ impl Attempt {
         layout.texts = letters.texts;
         let score = Score {
             unrouted: layout.unrouted.len(),
+            warm: warm::too_warm(d, &layout),
             faults: drc(d, &layout).0.iter().filter(|f| !COUNTED.contains(&&f.code[..])).count(),
             missed: found.missed + letters.lost,
             untidy: found.untidy,
