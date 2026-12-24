@@ -408,7 +408,11 @@ simulated. Each step is for those the one before has left:
 2. All scenarios with `Fast`, the shortest first, cut short at fixed moments of simulated
    time once something is wrong that no later moment makes good. Whoever is among the
    best so far is run once more, with the parts that vary at the ends of their tolerance
-   where most is to be feared. The runs so far tell which these are.
+   where most is to be feared. The runs so far tell which these are. The other parts are not
+   the same in every device either. One variant is run with every value of every part at both
+   edges that the production test allows a good board (`plan/spread.rs`); this tells for each
+   limit and numeric promise which pieces together bring it closest, and whoever comes near
+   is run with those. The search then leaves that much room.
 3. The best at all ends of the tolerance that count: each number at its lowest and
    highest, each part at both ends; with one or two parts every combination.
 4. The best with `Exact` and all expectations. This is what is reported.
@@ -416,14 +420,18 @@ simulated. Each step is for those the one before has left:
 Who fails leaves its place to the next, and the search goes on if there is budget. The
 budget counts variants, not how often the best of them are run again.
 
+Heat and current count by the worst second, as in every other run. What comes within 1 % of
+a limit or a numeric promise at the ends is judged by `Exact`.
+
 A limit has to hold in the worst scenario and node, a goal counts as the mean over
 simulated time. One variant beats another if it is better in a goal and worse in none,
-and only differences count that are larger than what step 3 did to both. The front holds
+and only differences count that are larger than what the parts that vary did to both at their
+ends. The front holds
 one of each group that real parts cannot tell apart, the one with the fewest changes.
 
 A space no larger than the budget is simulated completely, except for variants that a
 cheaper one already beats when only laws rank them. Of a larger one the next batch is
-chosen by Gaussian processes over the logarithms of the values, one for each goal, limit
+chosen, after a first one that has both ends of each variable, by Gaussian processes over the logarithms of the values, one for each goal, limit
 and numeric promise, by the volume a variant is expected to add to the front. The search
 ends early when none is expected to add any, or when all that got so far break the same
 rating by the same number; `Evolution`, from `explore`, says what nobody looked at.
