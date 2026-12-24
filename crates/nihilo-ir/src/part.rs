@@ -444,8 +444,17 @@ pub enum Need {
     /// [`PlacementHint::Near`]: crate::PlacementHint::Near
     Decoupling {
         pin: usize,
+        /// The other end, if it is not ground: charge pumps and bootstrap supplies.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        to: Option<usize>,
         farads: f64,
         within_mm: f64,
+        /// All capacitors between the two ends together may not have more.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        at_most: Option<f64>,
+        /// Series resistance with which the part is stable, ohms.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        esr: Option<Range>,
     },
     /// Resistor from `pin` to its supply.
     PullUp {
@@ -455,6 +464,11 @@ pub enum Need {
     PullDown {
         pin: usize,
         ohms: f64,
+    },
+    /// A crystal swings at its frequency with this capacitance between its ends, farads.
+    Load {
+        pins: (usize, usize),
+        farads: f64,
     },
     /// The factory must be able to touch this pin: programming, test.
     Access {

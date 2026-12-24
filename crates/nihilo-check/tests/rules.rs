@@ -163,6 +163,49 @@ fn capacitors_stay_as_large_as_the_datasheet_wants_them() {
 }
 
 #[test]
+fn capacitors_are_of_the_kind_that_the_datasheet_names() {
+    let picky = "p: Picky\np.VCC -- V3\np.GND -- GND\n";
+    assert_eq!(with(picky), [""; 0]);
+    let mut d = design(&format!("use checked\ndevice T {{ {BASE}\n{picky}\n}}"));
+    let pump = d.part_by_path("p.c_cp").unwrap();
+    let ends: Vec<&str> = d.parts[pump].pins.iter().map(|n| d.nets[n.unwrap()].name.as_str()).collect();
+    assert_eq!(ends, ["p.CP", "p.CN"]);
+
+    let said = |d: &Design| nihilo_check::check(d).0.into_iter().filter(|x| x.code == "C015").map(|x| x.message).collect::<Vec<_>>();
+    let supply = d.part_by_path("p.c_vcc").unwrap();
+    for (ohms, wanted) in [(0.004, 1), (0.005, 0), (0.2, 0), (0.3, 1)] {
+        d.parts[supply].elements[0].params.insert("esr".into(), ohms);
+        assert_eq!(said(&d).len(), wanted, "{ohms}: {:?}", said(&d));
+    }
+    d.parts[supply].elements[0].params.insert("esr".into(), 0.01);
+    d.parts[pump].value.as_mut().unwrap().value = 1e-6;
+    assert_eq!(said(&d), ["1uF is on p.CP, which bears 200nF at most"]);
+
+    // Of its own it counts if it lies there; and everything on the net counts together.
+    assert_eq!(with(&format!("{picky}V3 -- a: Cap(10uF) -- GND")), ["C015"]);
+    let own = format!("{picky}p.CP -- c: Cap(100nF) -- p.CN\n");
+    assert_eq!(with(&format!("{own}board {{ place c near p.CP }}")), [""; 0]);
+    let d = design(&format!("use checked\ndevice T {{ {BASE}\n{own}board {{ place c near p.CP }}\n}}"));
+    assert!(d.part_by_path("p.c_cp").is_none());
+}
+
+/// AN2867 of STMicroelectronics: C1 = C2 = 2 (CL - Cs), and two alike are half of one.
+#[test]
+fn a_crystal_gets_the_load_it_is_made_for() {
+    let quartz = |caps: &str| with(&format!("net XI\nnet XO\nXI -- y: Quartz -- XO\nri: Res(1M)\nri.A -- XI\nri.B -- XO\n{caps}"));
+    let two = |c: &str| quartz(&format!("XI -- ca: Cap({c}) -- GND\nXO -- cb: Cap({c}) -- GND"));
+    assert_eq!(two("15pF"), [""; 0]);
+    assert_eq!(two("18pF"), [""; 0]);
+    // Whoever takes the number of the datasheet for that of each capacitor is still near enough; three times it is not.
+    assert_eq!(two("33pF"), ["C017"]);
+    assert_eq!(two("4.7pF"), ["C017"]);
+    assert_eq!(quartz(""), ["C017"]);
+    // One alone leads nowhere for the current of the crystal, one from end to end does.
+    assert_eq!(quartz("XI -- ca: Cap(15pF) -- GND"), ["C017"]);
+    assert_eq!(quartz("XI -- ca: Cap(8.2pF) -- XO"), [""; 0]);
+}
+
+#[test]
 fn signals() {
     assert_eq!(with("g2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\ng2.A -- V3\ng.Y -- g2.Y"), ["C007"]);
     assert_eq!(with("g.Y -- V3"), ["C008"]);

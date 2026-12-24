@@ -1,0 +1,49 @@
+package "1.0.0"
+brief "Spark clamp for four fast lines"
+
+// SRV05-4, ProTek Devices, 05150.R16, pages 1, 2 and 6.
+part Srv05 {
+    class diode
+    brief "SRV05-4, four lines and supply, 3.5 pF, SOT-23-6"
+    pin 1 IO1 passive
+    pin 2 GND ground
+    pin 3 IO2 passive
+    pin 4 IO3 passive
+    pin 5 REF passive
+    pin 6 IO4 passive
+    // From ground to each line, from each line to `REF`, and a breakdown between ground and `REF`. At least 6 V
+    // are guaranteed for that, 6.7 V are an estimate; the slope meets 15 V at 5 A. At a line one diode more is added.
+    // Typical capacitance: 3.5 pF from a line to ground, half of it in each diode.
+    model {
+        diode clamp GND REF is 1e-14A n 1 rs 0.3ohm cj 100pF bv 6.7V rbv 1.66ohm
+        diode lo1 GND IO1 is 1.3e-16A n 1.05 rs 0.3ohm cj 1.75pF bv 40V rbv 1ohm
+        diode hi1 IO1 REF is 1.3e-16A n 1.05 rs 0.3ohm cj 1.75pF bv 40V rbv 1ohm
+        diode lo2 GND IO2 is 1.3e-16A n 1.05 rs 0.3ohm cj 1.75pF bv 40V rbv 1ohm
+        diode hi2 IO2 REF is 1.3e-16A n 1.05 rs 0.3ohm cj 1.75pF bv 40V rbv 1ohm
+        diode lo3 GND IO3 is 1.3e-16A n 1.05 rs 0.3ohm cj 1.75pF bv 40V rbv 1ohm
+        diode hi3 IO3 REF is 1.3e-16A n 1.05 rs 0.3ohm cj 1.75pF bv 40V rbv 1ohm
+        diode lo4 GND IO4 is 1.3e-16A n 1.05 rs 0.3ohm cj 1.75pF bv 40V rbv 1ohm
+        diode hi4 IO4 REF is 1.3e-16A n 1.05 rs 0.3ohm cj 1.75pF bv 40V rbv 1ohm
+    }
+    // The 30 A are those from `REF` to ground. "Operating temperature" is all that the document says: taken for
+    // that of the air. The capacitance of the clamp is an estimate.
+    rating { peak-amps 30A; ambient -55C..150C; esd-contact 8kV }
+    source {
+        maker "ProTek Devices"; mpn "SRV05-4-P-T7"; lcsc "C85364"
+        cpl 180deg; basic
+        price 0.2046USD from 5; price 0.1666USD from 50; price 0.1503USD from 150
+        price 0.13USD from 500; price 0.1106USD from 3000; price 0.1051USD from 6000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0b2cf2fdd2f14e66be3175076b23ed3e.pdf"
+    }
+    // Page 6, "Pad layout dimensions".
+    footprint "SOT-23-6" {
+        pad 1 rect 1mm x 0.7mm at -1.2mm 0.95mm
+        pad 2 rect 1mm x 0.7mm at -1.2mm 0mm
+        pad 3 rect 1mm x 0.7mm at -1.2mm -0.95mm
+        pad 4 rect 1mm x 0.7mm at 1.2mm -0.95mm
+        pad 5 rect 1mm x 0.7mm at 1.2mm 0mm
+        pad 6 rect 1mm x 0.7mm at 1.2mm 0.95mm
+        pin1 -2.05mm 1.65mm
+    }
+    body 1.75mm x 3.05mm x 1.45mm color "#202020"
+}

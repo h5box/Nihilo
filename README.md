@@ -103,6 +103,7 @@ nihilo view
 | `deploy` | 核对工厂文件确实是检查过的那一份，并准备下单说明；下单由人来做 |
 | `decompile` | 把一块现有电路板的工厂文件还原成项目 |
 | `view` | 给人看的网页 |
+| `parts` | 按类别和参数找元件：`nihilo parts "transistor volts>=60V amps>=20A"` |
 | `explain` | 查诊断代码、元件和文档 |
 | `mcp` | 供智能体调用的 MCP 服务 |
 

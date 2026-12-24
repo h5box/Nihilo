@@ -15,6 +15,7 @@ mod jig_sheet;
 mod known;
 pub mod mcp;
 mod package;
+mod parts;
 mod picture;
 mod redteam;
 mod report;
@@ -94,6 +95,8 @@ commands! {
     decompile: Decompile, Effect::Source;
     /// Look up a diagnostic code, a package, or a topic such as `language`
     explain: Explain, Effect::None;
+    /// Find parts by what they are and what they stand: `nihilo parts "transistor volts>=60V amps>=20A"`
+    parts: Parts, Effect::None;
 }
 
 /// What a command changes.

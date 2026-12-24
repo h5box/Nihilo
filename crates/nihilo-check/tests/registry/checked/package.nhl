@@ -77,6 +77,29 @@ part Frail {
     footprint "fussy" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm }
 }
 
+// Particular about its capacitors.
+part Picky {
+    class logic
+    pin 1 VCC power-in operating 3V..3.6V absolute -0.3V..4V
+    pin 2 GND ground
+    pin 3 CP passive
+    pin 4 CN passive
+    need decoupling VCC 100nF at-most 10uF esr 5mohm..200mohm
+    need decoupling CP to CN 100nF within 2mm at-most 200nF
+    source { mpn "PICKY"; price 0.05USD }
+    footprint "picky" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm }
+}
+
+part Quartz {
+    class crystal
+    pin 1 X1 passive
+    pin 2 X2 passive
+    through X1 X2
+    need load X1 X2 12pF
+    source { mpn "QUARTZ"; price 0.05USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
 part Glow {
     class led
     pin 1 K passive
@@ -109,13 +132,13 @@ part Zener {
     footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
 }
 
-// The same, but it says up to which voltage it blocks.
+// It breaks down later than its datasheet promises, and that is no permission.
 part Blocks {
     class diode
     pin 1 K passive
     pin 2 A passive
     through K A
-    model { diode d A K is 1e-17A bv 3.23V rbv 13ohm }
+    model { diode d A K is 1e-17A bv 5V rbv 13ohm }
     rating { amps 106mA; volts 3.23V }
     source { mpn "BLOCKS"; price 0.1USD }
     footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }

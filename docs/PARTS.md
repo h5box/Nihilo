@@ -16,6 +16,8 @@ that can be trusted.
             limits.csv    the limits, read by the same person
             wrong/*.nhl   devices with a mistake; the first line names the codes that find it
 
+`nihilo parts "transistor volts>=60V amps>=20A"` tells whether the registry has one already.
+
 ## Step by step
 
 1. **Get the maker's datasheet** and keep it outside of the repository. No datasheet, no part.
@@ -92,6 +94,44 @@ scenario regulates for 100ms {
 
 Its mistake, `test/wrong/no-enable.nhl`, begins with `// C001`: the enable input is left open.
 
+## A family: diodes
+
+`registry/diode/schottky` is one package with one row per order number. A word in the place of a
+number is a column of the table, so each product has its own limits and its own model:
+
+```
+catalog "schottky.csv"
+model { diode d A K is is n n rs rs cj cj bv bv }
+rating { volts volts; amps amps; watts watts; junction junction }
+```
+
+A device takes `Schottky("SS34")`. Mind with diodes, and with other parts of several elements:
+
+- `bv` lies above the voltage that the part may bear, by a fifth if the datasheet does not say how far,
+  and is marked as an estimate. A model that breaks down right at its limit holds the voltage there, and nobody
+  sees that it was exceeded.
+- Two points of the forward curve, both the highest that the document allows, give `is` and `n`.
+- `volts` and `amps` are judged at the first element of the `model`. Heat is judged for all of them together.
+- Heat is an average over a second: a scenario with a pulse lasts one second, too.
+
+## Footprints
+
+Cases with rows of pads are written in one line, whose numbers are those of the land pattern:
+
+```
+footprint "LQFP-48" {
+    quad 48 pitch 0.5mm span 8.5mm pad 1.2mm x 0.3mm
+}
+footprint "QFN-32" {
+    quad 32 pitch 0.5mm span 4.9mm pad 0.75mm x 0.3mm
+    thermal 33 3.45mm x 3.45mm vias
+}
+```
+
+Pads that belong together, as those of a drain, are still told one by one. What hangs on a wire, a motor or a
+battery, says `off-board`: it is ordered and simulated, but has no place on the board. The words are in
+docs/LANGUAGE.md, "Packages".
+
 ## A sensor: a model in C and a driver
 
 `registry/sensor/sht40` has a model that speaks its protocol bit by bit, and a driver in C that
@@ -143,6 +183,7 @@ number, of five products at least, or of all if there are fewer: the first, the 
 | package | what it is |
 |---|---|
 | `world/bench-supply` | a source with the knob `volts`, 0 V to 30 V |
+| `world/bench-source` | the same for signals, both ways, behind a resistance of its own |
 | `world/bench-load` | draws `amps` from one end to the other |
 | `world/terminal` | shows what firmware prints, sends text to it |
 | `world/usb-host` | a USB-C port of a computer or a charger |

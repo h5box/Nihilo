@@ -95,7 +95,12 @@ pub fn compare(info: &PackageInfo, table: &str) -> Vec<String> {
     let mut sampled: BTreeSet<(usize, usize)> = BTreeSet::new();
     for (i, line) in lines {
         let at = format!("limits.csv:{}", i + 1);
-        let fields: Vec<&str> = line.split(',').map(str::trim).collect();
+        // An order number may have a comma: `"BAV99,215",amps,..`.
+        let (first, rest) = match line.strip_prefix('"').and_then(|l| l.split_once("\",")) {
+            Some((quoted, rest)) => (Some(quoted), rest),
+            None => (None, line),
+        };
+        let fields: Vec<&str> = first.into_iter().chain(rest.split(',').map(str::trim)).collect();
         let [part, what, pin, low, high, page] = fields[..] else {
             out.push(format!("{at}: `{line}` does not have the {} fields of `{HEAD}`", HEAD.split(',').count()));
             continue;

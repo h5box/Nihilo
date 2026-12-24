@@ -2,6 +2,7 @@
 //! instance arguments into a concrete orderable component.
 
 use crate::family::Family;
+use crate::inspect::RowInfo;
 use crate::lands::PAD_SHAPES;
 use crate::parser::{Arg, Node as Syntax, Stmt, StmtKind, Value, Word};
 use crate::read::{Args, Words, closest, each_node, interface, listed, lookup, mm, once, quantity, unit_ok, unknown, wrong};
@@ -1130,17 +1131,51 @@ fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
     let arg = a.next("what is needed")?;
     let what = arg.word().unwrap_or("");
     Ok(match what {
-        // need decoupling VDD 100nF within 3mm
+        // need decoupling VOUT 1uF within 3mm at-most 10uF esr 5mohm..200mohm
+        // need decoupling CP to CN 100nF
         "decoupling" => {
             let pin = pin_arg(a.next("a pin")?, &def.pins)?;
+            let mut to = None;
+            if a.eat("to") {
+                let other = a.next("a pin")?;
+                to = Some(pin_arg(other, &def.pins)?).filter(|t| *t != pin);
+                if to.is_none() {
+                    return Err(wrong(other, "another pin than the first"));
+                }
+            }
             let farads = a.positive(Unit::Farad)?;
-            let within_mm = if a.eat("within") { a.size()? } else { NEAR_MM };
-            Need::Decoupling { pin, farads, within_mm }
+            let (mut within_mm, mut at_most, mut esr) = (NEAR_MM, None, None);
+            while let Some(arg) = a.peek() {
+                match arg.word() {
+                    Some("within") if a.eat("within") => within_mm = a.size()?,
+                    Some("at-most") if a.eat("at-most") => {
+                        let most = a.next("a capacitance")?;
+                        let v = quantity(most, Unit::Farad)?;
+                        if v < farads {
+                            return Err(crate::read::too_small(most, "at least the capacitance that is needed", v, Unit::Farad));
+                        }
+                        at_most = Some(v);
+                    }
+                    Some("esr") if a.eat("esr") => esr = Some(a.range(Unit::Ohm)?),
+                    _ => return Err(wrong(arg, "within, at-most or esr")),
+                }
+            }
+            Need::Decoupling { pin, to, farads, within_mm, at_most, esr }
         }
         "pull-up" => Need::PullUp { pin: pin_arg(a.next("a pin")?, &def.pins)?, ohms: a.positive(Unit::Ohm)? },
         "pull-down" => Need::PullDown { pin: pin_arg(a.next("a pin")?, &def.pins)?, ohms: a.positive(Unit::Ohm)? },
+        // need load X1 X2 12pF
+        "load" => {
+            let one = pin_arg(a.next("a pin")?, &def.pins)?;
+            let second = a.next("a pin")?;
+            let other = pin_arg(second, &def.pins)?;
+            if other == one {
+                return Err(wrong(second, "another pin than the first"));
+            }
+            Need::Load { pins: (one, other), farads: a.positive(Unit::Farad)? }
+        }
         "access" => Need::Access { pin: pin_arg(a.next("a pin")?, &def.pins)? },
-        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down or access")),
+        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load or access")),
     })
 }
 
@@ -1745,6 +1780,35 @@ impl PartTemplate {
             (*line, s)
         };
         self.catalog.rows.iter().zip(&self.catalog.lines).map(of).collect()
+    }
+
+    /// What each row makes of the model, with parameters as they are if nobody sets them.
+    pub fn circuits(&self) -> Vec<Vec<Element>> {
+        let set = self.params.iter().filter_map(|p| Some((p.name.clone(), p.default.clone()?)));
+        let set: Row = set.collect();
+        // Where a complaint would be; nobody sees it.
+        let at = Span { file: self.catalog.file.clone(), line: 1, col: 1, end_line: 1, end_col: 1 };
+        let of = |row: &Row| {
+            let mut env = set.clone();
+            env.extend(row.iter().map(|(k, v)| (k.clone(), self.in_unit(k, v))));
+            // A parameter without a default has no circuit yet; other mistakes have been told.
+            self.elements(&env, &at).unwrap_or_default()
+        };
+        if self.catalog.rows.is_empty() { vec![of(&Row::new())] } else { self.catalog.rows.iter().map(of).collect() }
+    }
+
+    pub fn row_infos(&self) -> Vec<RowInfo> {
+        let of = |row: &Row| {
+            let mut info = RowInfo { footprint: row.get("footprint").map(ToString::to_string), ..RowInfo::default() };
+            for (column, v) in row.iter().filter(|(c, _)| !ORDERING.contains(&c.as_str())) {
+                match self.in_unit(column, v) {
+                    ParamValue::Num(q) => info.numbers.push((column.clone(), q)),
+                    ParamValue::Text(t) => info.texts.push(t),
+                }
+            }
+            info
+        };
+        self.catalog.rows.iter().map(of).collect()
     }
 
     /// Each product of a family with the numbers by which it differs from the others.

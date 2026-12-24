@@ -1,0 +1,28 @@
+package "1.0.0"
+brief "Shunts for measuring currents, 1 mohm to 10 mohm, 3 W, 2512"
+
+// Milliohm: HoJLR2512, pages 1 and 2; HoLLR2512, Ho-A0 of 2022-01-06, pages 2, 3 and 6; HoYLR2512-3W-10mR-1%,
+// pages 2 to 4. Three series, one case and one land pattern.
+part Shunt {
+    class resistor
+    brief "Alloy resistor for measuring a current, 1 %, 3 W"
+    param value resistance
+    param tolerance ratio 1%
+    catalog "shunts.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // Its value moves by 50 ppm per degree at most, that of 1 mohm by 250 ppm: left out, for nobody says which way.
+    model { resistor r A B ohms value }
+    // Up to 70 C, falling to nothing at 170 C.
+    rating { watts 3W; ambient ambient }
+    // Without a direction, so it lies right either way.
+    source { maker "Milliohm"; cpl 0deg; as-of "2026-12-24" }
+    // The wires that measure leave the pads on their inner sides, between them: at 1 mohm the solder
+    // counts otherwise.
+    footprint "2512" {
+        pad 1 rect 2.1mm x 4mm at -3.1mm 0mm
+        pad 2 rect 2.1mm x 4mm at 3.1mm 0mm
+    }
+    body 6.4mm x 3.2mm x 1.1mm color "#202020"
+}

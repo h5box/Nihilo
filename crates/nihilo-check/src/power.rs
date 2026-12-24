@@ -9,6 +9,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
     voltages(f, out);
     unfed(f, out);
     decoupled(f, out);
+    loaded(f, out);
     doubled(f, out);
 }
 
@@ -175,33 +176,94 @@ fn voltages(f: &Facts, out: &mut Diags) {
 }
 
 /// The capacitors that datasheets ask for. The compiler adds those that are missing, but
-/// a search or a `value` can make one too small.
+/// a search or a `value` can make one too small, and whoever adds more can add too much.
 fn decoupled(f: &Facts, out: &mut Diags) {
     for (id, p) in f.d.real_parts() {
         for need in &f.d.def(id).needs {
-            if let Need::Decoupling { pin, farads, .. } = *need
-                && let Some(net) = p.pins[pin]
-                && let Some((c, there)) = capacitor_at(f, id, pin, net)
-                // The compiler takes half of it for enough, too.
-                && there < 0.5 * farads
+            let Need::Decoupling { pin, to, farads, at_most, esr, .. } = *need else { continue };
+            let Some(net) = p.pins[pin] else { continue };
+            let is_end = |n: NetId| to.map_or(f.d.nets[n].kind == NetKind::Ground, |to| p.pins[to] == Some(n));
+            let (name, show) = (f.d.pin_path(PinRef { part: id, pin }), |x| format_si(x, Unit::Farad));
+            let all: Vec<(PartId, f64)> = capacitors(f, net, is_end).collect();
+            let sum: f64 = all.iter().map(|c| c.1).sum();
+            if let Some(most) = at_most
+                && sum > most * (1.0 + 1e-9)
+                && let Some((c, _)) = all.iter().max_by(|a, b| a.1.total_cmp(&b.1))
             {
-                let (name, show) = (f.d.pin_path(PinRef { part: id, pin }), |x| format_si(x, Unit::Farad));
+                let text = format!("{} is on {name}, which bears {} at most", show(sum), show(most));
+                let d = Diag::error("C015", text).help("it charges or swings too slowly for the part: take smaller ones, or fewer");
+                out.push(f.about(d, *c).about(name.clone()));
+            }
+            // The largest that belongs to the pin.
+            let near =
+                |h: &PlacementHint| matches!(h, PlacementHint::Near { part: q, pin: x, .. } if *q == id && x.is_none_or(|x| x == pin));
+            let own = all.iter().filter(|(c, _)| f.d.parts[*c].hints.iter().any(near)).max_by(|a, b| a.1.total_cmp(&b.1));
+            let Some(&(c, there)) = own else { continue };
+            // The compiler takes half of it for enough, too.
+            if there < 0.5 * farads {
                 let text = format!("{} has {}, but {name} asks for {}", f.path(c), show(there), show(farads));
-                out.push(f.about(Diag::error("C015", text), c).about(name).help(format!("give {} {} or more", f.path(c), show(farads))));
+                out.push(f.about(Diag::error("C015", text), c).about(name.clone()).help(format!(
+                    "give {} {} or more",
+                    f.path(c),
+                    show(farads)
+                )));
+            }
+            let has = f.d.parts[c].elements.iter().find(|e| e.kind == ElementKind::Capacitor).map(|e| e.params["esr"]);
+            if let (Some(range), Some(has)) = (esr, has)
+                && !range.contains(has)
+            {
+                let ohms = |x| format_si(x, Unit::Ohm);
+                let text = format!("{} has {} in series, but {name} is stable with {}", f.path(c), ohms(has), range.show(Unit::Ohm));
+                let help =
+                    if has < range.min { "add a resistor in series, or take another kind of capacitor" } else { "take a ceramic one" };
+                out.push(f.about(Diag::error("C015", text), c).about(name).help(help));
             }
         }
     }
 }
 
-/// The largest capacitor from this net to ground that belongs to the pin, and its farads.
-fn capacitor_at(f: &Facts, part: PartId, pin: usize, net: NetId) -> Option<(PartId, f64)> {
-    let near = |h: &PlacementHint| matches!(h, PlacementHint::Near { part: p, pin: q, .. } if *p == part && q.is_none_or(|q| q == pin));
-    let ground = |n: &NetId| f.d.nets[*n].kind == NetKind::Ground;
+/// What tracks and pins add between the ends of a crystal, farads. An estimate.
+const STRAY: (f64, f64) = (2e-12, 7e-12);
+/// How far the load may be off. For 12 pF, 3 pF of shunt and 7 fF of motional capacitance a tenth
+/// moves the frequency by about 17 ppm, as much as a common crystal is allowed anyway.
+const LOAD_OFF: f64 = 0.1;
+
+/// The capacitors around a crystal are in series for it: two of 20 pF are 10 pF.
+fn loaded(f: &Facts, out: &mut Diags) {
+    let show = |x| format_si(x, Unit::Farad);
+    for (id, p) in f.d.real_parts() {
+        for need in &f.d.def(id).needs {
+            let Need::Load { pins: (a, b), farads } = *need else { continue };
+            let (Some(a), Some(b)) = (p.pins[a], p.pins[b]) else { continue };
+            let sum = |net, is_end: &dyn Fn(NetId) -> bool| capacitors(f, net, is_end).map(|c| c.1).sum::<f64>();
+            let ground = |n: NetId| f.d.nets[n].kind == NetKind::Ground;
+            let (at_a, at_b) = (sum(a, &ground), sum(b, &ground));
+            let series = if at_a > 0.0 && at_b > 0.0 { at_a * at_b / (at_a + at_b) } else { 0.0 };
+            let there = series + sum(a, &|n| n == b);
+            if there + STRAY.1 >= farads * (1.0 - LOAD_OFF) && there + STRAY.0 <= farads * (1.0 + LOAD_OFF) {
+                continue;
+            }
+            // Two alike, with the middle of what the board may add.
+            let each = 2.0 * (farads - (STRAY.0 + STRAY.1) / 2.0);
+            let text = format!(
+                "{} wants {} between its ends, and the capacitors there make {} with what the board adds",
+                f.path(id),
+                show(farads),
+                Range::new(there + STRAY.0, there + STRAY.1).show(Unit::Farad)
+            );
+            let d = Diag::warning("C017", text);
+            let help = if each > 0.0 { format!("about {} from each end to ground", show(each)) } else { "take them away".into() };
+            out.push(f.about(d.help(help), id));
+        }
+    }
+}
+
+/// The capacitors between this net and the other end, and their farads.
+fn capacitors(f: &Facts, net: NetId, is_end: impl Fn(NetId) -> bool) -> impl Iterator<Item = (PartId, f64)> {
     f.d.real_parts()
-        .filter(|(c, x)| f.d.def(*c).class == PartClass::Capacitor && x.hints.iter().any(near))
-        .filter(|(_, x)| x.pins.contains(&Some(net)) && x.pins.iter().flatten().any(ground))
+        .filter(|(c, _)| f.d.def(*c).class == PartClass::Capacitor)
+        .filter(move |(_, x)| x.pins.contains(&Some(net)) && x.pins.iter().flatten().any(|n| is_end(*n)))
         .filter_map(|(c, x)| Some((c, x.value?.value)))
-        .max_by(|a, b| a.1.total_cmp(&b.1))
 }
 
 /// Two that deliver into one net drive their currents into each other.

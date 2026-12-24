@@ -91,7 +91,8 @@ is 2, not 1 as for a device with errors.
 There is no such package, or it is damaged. `nihilo add` without arguments lists all
 packages. A project's own packages live in `packages/`: `use sensor/bh1750` finds
 `packages/sensor/bh1750/package.nhl`. A `package.nhl` right in `packages/` has no name to
-be used by.
+be used by. For `nihilo parts`: no part of the registry has a number by that name; the
+message lists those that there are.
 
 ### E012 - A package changed
 
@@ -115,7 +116,8 @@ as `size`, must not have one: nobody would read it.
 A value of another kind was expected, such as a voltage instead of a time, or an
 argument is missing or one too many. Types of parts and modules start with a capital
 letter. A net of 0 V is no supply but ground, and says so: `net GND ground`. In a package
-also: a pin whose `vih` is below its `vil`, a circle that is wider than high.
+also: a pin whose `vih` is below its `vil`, a circle that is wider than high. `nihilo parts`
+wants a condition whole and with its unit: `volts>=60V`.
 
 ### E022 - Something required is missing
 
@@ -353,18 +355,30 @@ to a bus, `mcu.i2c(bus) -- env.i2c`, but not where pins are wired one by one.
 One wire connects the data line of one part with the clock of another. Neither hears the
 other. Whole interfaces cannot be mixed up: `mcu.i2c(bus) -- env.i2c`.
 
-### C015 - A capacitor is smaller than the datasheet asks for
+### C015 - Not the capacitor that the datasheet asks for
 
 The capacitor at a supply pin holds the voltage while the chip draws its current in
 bursts, and keeps a regulator from swinging. Another `value`, or a search, gave it less
 than half of what the datasheet of the chip names. The simulated chip may run all the same,
 the real one resets now and then.
 
+The datasheet may also name a largest value, which holds for everything between the two pins
+together, and a range for the series resistance. Outside of them a regulator swings, or a charge
+pump does not get to its voltage in time.
+
 ### C016 - Two sources feed one supply
 
 Two regulators, or two USB sockets, deliver into one net. The stronger one drives its
 current into the other: two computers feed each other through their cables. Join them
 through diodes or a switch, or use only one.
+
+### C017 - A crystal with the wrong load
+
+A crystal swings at the frequency on its case only with the capacitance that its datasheet names between
+its ends. The capacitors from each end to ground are in series for it: two of 20 pF are 10 pF, not
+20. Tracks and pins add 2 pF to 7 pF, an estimate. With too little it runs fast, with too much slow, and with far too
+much it does not start. Two of `2 x (load - 4.5 pF)` are right. A chip that brings these capacitors
+itself is not known to the check.
 
 ## Static laws: load
 
@@ -1065,7 +1079,7 @@ rated for: `esd-hbm` volts across 1500 ohm, and the charge of 100 pF at that vol
 where the datasheet says nothing. Or it exceeds the `absolute` voltage of a pin without
 protection, or the `esd-contact` rating of a part that is there to take it. A TVS diode from
 the contact to ground, right at the connector, takes the spark: `diode/esd5z5v0` for signals,
-`diode/smf5v0a` for supplies, whose capacitance would be too much for a signal. A series
+`diode/smf5v0a` or one of `diode/tvs` for supplies, whose capacitance would be too much for a signal. A series
 resistor behind it keeps the rest away from the chip. `data.value` and `data.limit` are the
 two numbers.
 
