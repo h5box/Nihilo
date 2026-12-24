@@ -17,13 +17,11 @@ use servo/sts3215
 device Two {
     net V12 12V
     net GND ground
-    harness {
-        a: Sts3215C018(id: 3)
-        a.VCC -- V12
-        a.GND -- GND
-        b: Sts3215C001
-        b.GND -- GND
-    }
+    a: Sts3215C018(id: 3)
+    a.VCC -- V12
+    a.GND -- GND
+    b: Sts3215C001
+    b.GND -- GND
 }
 ";
 

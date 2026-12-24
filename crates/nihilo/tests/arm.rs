@@ -49,9 +49,8 @@ fn two_servos_with_one_number() {
     let dir = arm("arm-twins");
     let path = dir.0.join("hw/main.nhl");
     let source = std::fs::read_to_string(&path).unwrap();
-    let twin = "        twin: Sts3215C018(id: 4)
-        plug: Contact
-        twin.VCC -- TWIN; plug.A -- TWIN; plug.B -- VSERVO; twin.GND -- GND; twin.SIGNAL -- SERVO
+    let twin = "        plug: Contact
+        plug.A -- TWIN; plug.B -- VSERVO
         supply: Mains
 ";
     let more = "
@@ -71,8 +70,14 @@ scenario twin-joins for 3s {
     expect pc \"board holding: servo 4 garbled answers\" by 2500ms
 }
 ";
-    let changed = source.replacen("    net SERVO\n", "    net SERVO\n    net TWIN 12V\n", 1).replacen("        supply: Mains\n", twin, 1);
-    assert_eq!(changed.lines().count(), source.lines().count() + 4);
+    let changed = source
+        .replacen(
+            "    net SERVO\n",
+            "    net SERVO\n    net TWIN 12V\n    twin: Sts3215C018(id: 4)\n    twin.VCC -- TWIN; twin.GND -- GND; twin.SIGNAL -- SERVO\n",
+            1,
+        )
+        .replacen("        supply: Mains\n", twin, 1);
+    assert_eq!(changed.lines().count(), source.lines().count() + 5);
     std::fs::write(&path, changed + more).unwrap();
     let v = nihilo(&dir.0, &["sim", "twins", "twin-joins"]);
     assert_eq!(v["ok"], true, "{v:#}");

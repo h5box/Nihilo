@@ -7,7 +7,34 @@ use world/so101
 device So101Test {
     net V12 12V
     net GND ground
+    net DATA
+    DATA -- quiet: Res(10k) -- GND
     V12 -- bleed: Res(10k) -- GND
+
+    folded_pan: Sts3215C018(id: 1)
+    folded_pan.VCC -- V12; folded_pan.GND -- GND; folded_pan.SIGNAL -- DATA
+    folded_lift: Sts3215C018(id: 2, angle: -100)
+    folded_lift.VCC -- V12; folded_lift.GND -- GND; folded_lift.SIGNAL -- DATA
+    folded_elbow: Sts3215C018(id: 3, angle: 96.8)
+    folded_elbow.VCC -- V12; folded_elbow.GND -- GND; folded_elbow.SIGNAL -- DATA
+    folded_wrist: Sts3215C018(id: 4, angle: 50)
+    folded_wrist.VCC -- V12; folded_wrist.GND -- GND; folded_wrist.SIGNAL -- DATA
+    folded_roll: Sts3215C018(id: 5)
+    folded_roll.VCC -- V12; folded_roll.GND -- GND; folded_roll.SIGNAL -- DATA
+    folded_grip: Sts3215C018(id: 6)
+    folded_grip.VCC -- V12; folded_grip.GND -- GND; folded_grip.SIGNAL -- DATA
+    raised_pan: Sts3215C018(id: 1)
+    raised_pan.VCC -- V12; raised_pan.GND -- GND; raised_pan.SIGNAL -- DATA
+    raised_lift: Sts3215C018(id: 2)
+    raised_lift.VCC -- V12; raised_lift.GND -- GND; raised_lift.SIGNAL -- DATA
+    raised_elbow: Sts3215C018(id: 3)
+    raised_elbow.VCC -- V12; raised_elbow.GND -- GND; raised_elbow.SIGNAL -- DATA
+    raised_wrist: Sts3215C018(id: 4)
+    raised_wrist.VCC -- V12; raised_wrist.GND -- GND; raised_wrist.SIGNAL -- DATA
+    raised_roll: Sts3215C018(id: 5)
+    raised_roll.VCC -- V12; raised_roll.GND -- GND; raised_roll.SIGNAL -- DATA
+    raised_grip: Sts3215C018(id: 6)
+    raised_grip.VCC -- V12; raised_grip.GND -- GND; raised_grip.SIGNAL -- DATA
 
     harness {
         motors: BenchSupply
@@ -15,31 +42,19 @@ device So101Test {
         motors.N -- GND
         // Folded onto its stops, and with the upper arm upright and the forearm level.
         folded: So101(lift: -100, elbow: 96.8, wrist: 50)
-        folded_pan: Sts3215C018(id: 1)
-        folded_pan.VCC -- V12; folded_pan.GND -- GND; folded_pan.out -- folded.pan
-        folded_lift: Sts3215C018(id: 2, angle: -100)
-        folded_lift.VCC -- V12; folded_lift.GND -- GND; folded_lift.out -- folded.lift
-        folded_elbow: Sts3215C018(id: 3, angle: 96.8)
-        folded_elbow.VCC -- V12; folded_elbow.GND -- GND; folded_elbow.out -- folded.elbow
-        folded_wrist: Sts3215C018(id: 4, angle: 50)
-        folded_wrist.VCC -- V12; folded_wrist.GND -- GND; folded_wrist.out -- folded.wrist
-        folded_roll: Sts3215C018(id: 5)
-        folded_roll.VCC -- V12; folded_roll.GND -- GND; folded_roll.out -- folded.roll
-        folded_grip: Sts3215C018(id: 6)
-        folded_grip.VCC -- V12; folded_grip.GND -- GND; folded_grip.out -- folded.grip
+        folded_pan.out -- folded.pan
+        folded_lift.out -- folded.lift
+        folded_elbow.out -- folded.elbow
+        folded_wrist.out -- folded.wrist
+        folded_roll.out -- folded.roll
+        folded_grip.out -- folded.grip
         raised: So101
-        raised_pan: Sts3215C018(id: 1)
-        raised_pan.VCC -- V12; raised_pan.GND -- GND; raised_pan.out -- raised.pan
-        raised_lift: Sts3215C018(id: 2)
-        raised_lift.VCC -- V12; raised_lift.GND -- GND; raised_lift.out -- raised.lift
-        raised_elbow: Sts3215C018(id: 3)
-        raised_elbow.VCC -- V12; raised_elbow.GND -- GND; raised_elbow.out -- raised.elbow
-        raised_wrist: Sts3215C018(id: 4)
-        raised_wrist.VCC -- V12; raised_wrist.GND -- GND; raised_wrist.out -- raised.wrist
-        raised_roll: Sts3215C018(id: 5)
-        raised_roll.VCC -- V12; raised_roll.GND -- GND; raised_roll.out -- raised.roll
-        raised_grip: Sts3215C018(id: 6)
-        raised_grip.VCC -- V12; raised_grip.GND -- GND; raised_grip.out -- raised.grip
+        raised_pan.out -- raised.pan
+        raised_lift.out -- raised.lift
+        raised_elbow.out -- raised.elbow
+        raised_wrist.out -- raised.wrist
+        raised_roll.out -- raised.roll
+        raised_grip.out -- raised.grip
     }
 }
 

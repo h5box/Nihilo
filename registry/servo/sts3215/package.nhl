@@ -2,8 +2,7 @@ package "1.0.0"
 brief "Bus servo with metal gears and a magnetic encoder, one wire at 1 Mbit/s"
 use firmware/sts-servo
 
-// Bought ready made and plugged in. Until a part can say that it is delivered with the device
-// but stands beside the board, it belongs to the outside world.
+// Bought ready made and plugged in.
 //
 // The motor is the one that BAM has identified on real servos (github.com/Rhoban/bam, Apache-2.0,
 // bam/params). Its fits know nothing of the losses in the gearbox under a high load and would
@@ -12,7 +11,9 @@ use firmware/sts-servo
 // Of BAM's fits it is the one that comes nearest to those.
 
 part Sts3215C018 {
-    class harness
+    class servo
+    off-board
+    mass 55g
     brief "Feetech STS3215-C018: 12 V, 3 Nm"
     param id number 1                  // what its register 5 holds when it is switched on
     param angle number 0               // degrees from the middle of its encoder at the start
@@ -46,13 +47,22 @@ part Sts3215C018 {
 
     // Behind the plug. Not published: 10 uF, estimated.
     model { capacitor input VCC GND farads 10uF }
+    rating { ambient -20C..60C }
+    source {
+        maker "Feetech"; mpn "STS3215-C018"; supplier "OpenELAB"
+        price 29.1USD // 27.25 EUR, at 1.0678 USD of the European Central Bank on 23 December
+        as-of "2026-12-24"; datasheet "https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf"
+    }
+    body 45.2mm x 24.7mm x 35mm color "#202020"
     // Motor and gears are there without a supply, too: the model itself knows when the electronics run.
     behavior "sts3215.c" { symbol sts3215 }
     driver "firmware/sts-servo/sts_servo.c" "firmware/sts-servo/sts_servo.h"
 }
 
 part Sts3215C001 {
-    class harness
+    class servo
+    off-board
+    mass 55g
     brief "Feetech STS3215-C001: 7.4 V, 1.9 Nm"
     param id number 1                  // what its register 5 holds when it is switched on
     param angle number 0               // degrees from the middle of its encoder at the start
@@ -86,6 +96,13 @@ part Sts3215C001 {
 
     // Behind the plug. Not published: 10 uF, estimated.
     model { capacitor input VCC GND farads 10uF }
+    rating { ambient -20C..60C }
+    source {
+        maker "Feetech"; mpn "STS3215-C001"; supplier "Alibaba"
+        price 13.89USD // in the parts list of the SO-101
+        as-of "2026-12-24"; datasheet "https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf"
+    }
+    body 45.2mm x 24.7mm x 35mm color "#202020"
     // Motor and gears are there without a supply, too: the model itself knows when the electronics run.
     behavior "sts3215.c" { symbol sts3215 }
     driver "firmware/sts-servo/sts_servo.c" "firmware/sts-servo/sts_servo.h"

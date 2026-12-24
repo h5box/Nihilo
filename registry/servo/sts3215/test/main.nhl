@@ -20,6 +20,15 @@ device Sts3215Test {
     mcu.uart(bus).rx -- DATA
     V3V3 -- rup: Res(10k) -- DATA
 
+    one: Sts3215C018(id: 1)
+    one.VCC -- V12
+    one.GND -- GND
+    one.bus -- DATA
+    two: Sts3215C018(id: 2, angle: 30)
+    two.VCC -- V12
+    two.GND -- GND
+    two.bus -- DATA
+
     harness {
         logic: BenchSupply
         logic.P -- V3V3
@@ -27,14 +36,6 @@ device Sts3215Test {
         motors: BenchSupply
         motors.P -- V12
         motors.N -- GND
-        one: Sts3215C018(id: 1)
-        one.VCC -- V12
-        one.GND -- GND
-        one.bus -- DATA
-        two: Sts3215C018(id: 2, angle: 30)
-        two.VCC -- V12
-        two.GND -- GND
-        two.bus -- DATA
         term: Terminal(1000000baud)
         term.GND -- GND
         term.RX -- mcu.uart(bus).tx

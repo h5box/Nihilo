@@ -193,6 +193,21 @@ device ArmDriver {
     mcu.in(button) -- sw: Button -- GND
     mcu.out(status) -- rled: Res(1k) -- dled: Led(green) -- GND
 
+    // The follower of an SO-101, plugged into any of the sockets: numbers from the base to the gripper.
+    // It lies folded on its own stops, where it stays without a supply.
+    pan: Sts3215C018(id: 1)
+    pan.VCC -- VSERVO; pan.GND -- GND; pan.SIGNAL -- SERVO
+    lift: Sts3215C018(id: 2, angle: -100)
+    lift.VCC -- VSERVO; lift.GND -- GND; lift.SIGNAL -- SERVO
+    elbow: Sts3215C018(id: 3, angle: 96.8)
+    elbow.VCC -- VSERVO; elbow.GND -- GND
+    wrist: Sts3215C018(id: 4, angle: 50)
+    wrist.VCC -- VSERVO; wrist.GND -- GND; wrist.SIGNAL -- SERVO
+    roll: Sts3215C018(id: 5)
+    roll.VCC -- VSERVO; roll.GND -- GND; roll.SIGNAL -- SERVO
+    gripper: Sts3215C018(id: 6)
+    gripper.VCC -- VSERVO; gripper.GND -- GND; gripper.SIGNAL -- SERVO
+
     harness {
         host: UsbHost
         host.VBUS -- VBUS
@@ -203,21 +218,14 @@ device ArmDriver {
         pc.GND -- GND
         pc.DP -- usb.DP1
         pc.DM -- usb.DN1
-        // The follower of an SO-101: numbers from the base to the gripper.
-        // It lies folded on its own stops, where it stays without a supply.
+        // Its bodies.
         arm: So101(lift: -100, elbow: 96.8, wrist: 50)
-        pan: Sts3215C018(id: 1)
-        pan.VCC -- VSERVO; pan.GND -- GND; pan.SIGNAL -- SERVO; pan.out -- arm.pan
-        lift: Sts3215C018(id: 2, angle: -100)
-        lift.VCC -- VSERVO; lift.GND -- GND; lift.SIGNAL -- SERVO; lift.out -- arm.lift
-        elbow: Sts3215C018(id: 3, angle: 96.8)
-        elbow.VCC -- VSERVO; elbow.GND -- GND; elbow.SIGNAL -- wire.A; wire.B -- SERVO; elbow.out -- arm.elbow
-        wrist: Sts3215C018(id: 4, angle: 50)
-        wrist.VCC -- VSERVO; wrist.GND -- GND; wrist.SIGNAL -- SERVO; wrist.out -- arm.wrist
-        roll: Sts3215C018(id: 5)
-        roll.VCC -- VSERVO; roll.GND -- GND; roll.SIGNAL -- SERVO; roll.out -- arm.roll
-        gripper: Sts3215C018(id: 6)
-        gripper.VCC -- VSERVO; gripper.GND -- GND; gripper.SIGNAL -- SERVO; gripper.out -- arm.grip
+        pan.out -- arm.pan
+        lift.out -- arm.lift
+        elbow.SIGNAL -- wire.A; wire.B -- SERVO; elbow.out -- arm.elbow
+        wrist.out -- arm.wrist
+        roll.out -- arm.roll
+        gripper.out -- arm.grip
         wire: Contact
         // Somebody's screwdriver.
         accident: BenchLoad
@@ -250,6 +258,22 @@ device ArmDriver {
         place usb edge left at 18mm
         place mcu edge left at 42mm
     }
+
+    enclosure { material "PETG" }
+}
+
+// Between the housing and the back of the arm's base. The holes are those that the base of the SO-101 has
+// in its wings (Base_SO101.stl of github.com/TheRobotStudio/SO-ARM100), 5 mm wide: M4 with a cone head,
+// 25 mm long, and nuts. Two cable ties, at most 4.8 mm wide, hold the housing.
+solid ArmPlate {
+    material "PETG"
+    box plate 100mm x 86mm x 4mm at 0mm 0mm 0mm
+    // The housing is 94.8 mm wide and 66.8 mm high.
+    box corners 2mm x 10mm x 10mm at -48.8mm -27mm 0mm, -48.8mm 27mm 0mm, 48.8mm -27mm 0mm, 48.8mm 27mm 0mm
+    hole lower 4.5mm in plate.top through cone 9mm at -31.75mm -34.9mm, 31.75mm -34.9mm
+    hole upper 4.5mm in plate.top through cone 9mm at -27.78mm 34.9mm, 27.78mm 34.9mm
+    cut box slots 5.2mm x 2mm x 4mm at -40mm -34.6mm 0mm, 40mm -34.6mm 0mm, -40mm 34.6mm 0mm, 40mm 34.6mm 0mm
+    cut box groove 5.2mm x 71.2mm x 1.6mm at -40mm 0mm 0mm, 40mm 0mm 0mm
 }
 
 // The supply comes on; the computer reads where the arm lies and lifts it. The arm follows within 10 degrees.

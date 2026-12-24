@@ -163,15 +163,15 @@ the lock was open while they were written, as the manual says. The capacitor beh
 silent are estimates. Left out: backlash (up to 0.5
 degrees), the integral and the differential part of the position loop, a coarser angle, another
 direction, the torque limit while braking. How it closes its loop in the speed mode is not
-published and only keeps the speed. As a part it belongs to the harness so far: it is in no parts list.
+published and only keeps the speed. The price of the 12 V servo is that of one shop in the EU, turned into dollars.
 
 **Arm driver.** `examples/arm-driver` runs whole: its firmware on the ESP32-C3, USB, switch, current monitor, bus
 buffer, six servos and the bodies of an SO-101 on their shafts. In tests the unmodified LeRobot moves the
 arm through the board's USB port, and the way of every joint agrees with MuJoCo within 0.2 degrees. Its scenarios
 and tests hold for one and six blocked servos, a cut bus wire, two servos with one number, a supply that sags, is reversed or too high, a short
 circuit, a hot servo, the emergency stop and a pulled USB cable. There are no factory
-files yet: with the tracks of today's layout 17 A would heat the copper by 84 K; they need areas, and the board has no
-enclosure. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
+files yet: with the tracks of today's layout 17 A would heat the copper by 84 K; they need areas. The
+plate that holds its housing to the arm fits the published drawing of the base; nobody has printed it. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
 supply. Whether the program on the computer still lives it cannot tell: an arm whose program has crashed
 holds its last goal.
 
