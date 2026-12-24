@@ -52,9 +52,11 @@ Each of these states can be used and is described: whoever comes later can go on
 - **Hand over early and small.** First after two hours at the latest, then every one to three
   hours. A piece that is usable alone counts; a half that breaks something does not.
 - **How**: merge `origin/claude/trusting-ride-beymu0` into your branch, fmt, clippy, the tests of
-  what you touched, push. If GitHub is green, the merge train takes it: it collects branches, tests
-  everything and hands the result to the main line. No letter is needed for that; the commit
-  messages say what came. A tip whose message begins with `WIP` is neither tested nor taken; push
+  what you touched, push. The merge train takes every tip that merges and compiles, without waiting for
+  the tests of the branch: it tests everything together and hands the result to the main line. What makes
+  it red is taken out again and its owner told. No letter is needed for that; the commit messages say what
+  came. You need something that is pushed but not in the main line yet? Merge that branch into yours and go
+  on; the train takes both. A tip whose message begins with `WIP` is neither tested nor taken; push
   such ones at least once an hour, since a container can vanish. Resolve conflicts in your own
   branch; never rewrite pushed history.
 - Whoever changes a type that others use tells in the commit message how to follow, in two lines.
@@ -63,11 +65,13 @@ Each of these states can be used and is described: whoever comes later can go on
 - **Red** through somebody else's work: tell the owner, go on with your own.
 - Codes of diagnostics: take the next free number of the letter in the newest main line; if the
   train finds two, the later one moves.
-- New dependencies of the product need a reason in the commit; a crate with `unsafe`, a C++ library
-  or a licence other than MIT, Apache-2.0, BSD, Zlib or ISC is none of ours. Files of others come in only
+- New dependencies of the product need a reason in the commit. None of ours: a C++ library, a licence
+  other than MIT, Apache-2.0, BSD, Zlib or ISC, a crate that runs a program or fetches something while it is
+  built, and `unsafe` anywhere but in crates that half the world uses. Files of others come in only
   with a licence that allows it and with its notice.
 - Machine time: GitHub runs 20 jobs at a time for all of us. Push what is worth a test, not every
   save.
+- Done with your own page? `later.md` holds the next jobs. Write to the coordinator before you begin one.
 
 | session | branch `claude/nihilo-` | owns |
 |---|---|---|
