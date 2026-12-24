@@ -30,12 +30,14 @@ const G4: Family = Family {
     name: "g4",
     hal: "hal",
     device: "device",
-    modules: "- cortex rcc rcc_ex gpio pwr pwr_ex flash flash_ex uart uart_ex tim tim_ex adc adc_ex dac dac_ex comp cordic dma dma_ex",
+    modules: "- cortex rcc rcc_ex gpio pwr pwr_ex flash flash_ex uart uart_ex tim tim_ex adc adc_ex dac dac_ex comp cordic crc crc_ex fmac exti dma dma_ex",
     program: "stm32_library/library.c",
     script: "stm32_library/library.ld",
     core: M4,
     flags: &[],
 };
+/// For the board of the examples
+const G4_EXAMPLES: Family = Family { flags: &["-DUSE_NUCLEO_64"], ..G4 };
 const G4_COMMS: Family = Family {
     modules: "- cortex rcc rcc_ex gpio pwr pwr_ex flash flash_ex uart uart_ex spi spi_ex i2c i2c_ex fdcan dma dma_ex iwdg wwdg",
     program: "stm32_library/comms.c",
@@ -62,8 +64,18 @@ const F4: Family = Family {
     flags: &["-DHSE_VALUE=8000000"],
 };
 
-/// Translates the library and our program for the chip `name`, such as `g431`, with the start-up code of ST.
-fn image(family: &Family, name: &str, dir: &Path) -> Option<()> {
+const G431: &str = "mcu: Stm32g431cb
+    mcu.VDD_24 -- V3V3\nmcu.VDD_36 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDDA -- V3V3\nmcu.VREF -- V3V3\nmcu.VBAT -- V3V3
+    mcu.VSS_23 -- GND\nmcu.VSS_35 -- GND\nmcu.VSS_47 -- GND\nmcu.VSSA -- GND";
+
+/// A file of this directory
+fn own(name: &str) -> String {
+    format!("{}/tests/{name}", env!("CARGO_MANIFEST_DIR"))
+}
+
+/// Translates the library and `program`, whose headers are in `headers`, for the chip `name`, such as `g431`,
+/// with the start-up code of ST.
+fn image(family: &Family, name: &str, program: &[String], headers: &[String], dir: &Path) -> Option<()> {
     let (f4, hal, device) = (family.name, format!("{LIBRARY}/{}", family.hal), format!("{LIBRARY}/{}", family.device));
     if !Path::new(&hal).exists() {
         eprintln!("skipped: ST's library for the STM32{} is not installed, see tools/st-library.sh", f4.to_uppercase());
@@ -71,23 +83,20 @@ fn image(family: &Family, name: &str, dir: &Path) -> Option<()> {
     }
     let linker = referee(&["ld.lld", "ld.lld-18"])?;
     let objcopy = referee(&["llvm-objcopy", "llvm-objcopy-18", "llvm-objcopy-19", "llvm-objcopy-20"])?;
-    let own = |name: &str| format!("{}/tests/{name}", env!("CARGO_MANIFEST_DIR"));
-    let template = std::fs::read_to_string(format!("{hal}/Inc/stm32{f4}xx_hal_conf_template.h")).unwrap();
-    std::fs::write(dir.join(format!("stm32{f4}xx_hal_conf.h")), template).unwrap();
 
     let mut flags: Vec<String> = family.core.iter().map(|f| f.to_string()).collect();
     // Warnings in the code of others are not ours to mend.
     flags.extend(["-Os", "-ffunction-sections", "-fdata-sections", "-ffreestanding", "-w", "-DUSE_HAL_DRIVER"].map(String::from));
     flags.push(format!("-DSTM32{}xx", name.to_uppercase()));
     flags.extend(family.flags.iter().map(|f| f.to_string()));
-    flags.push(format!("-I{}", dir.display()));
+    flags.extend(headers.iter().map(|d| format!("-I{d}")));
     flags.extend([format!("-I{hal}/Inc"), format!("-I{device}/Include"), format!("-I{LIBRARY}/core")]);
 
     let modules = family.modules.split(' ').map(|m| if m == "-" { String::new() } else { format!("_{m}") });
     let mut sources: Vec<String> = modules.map(|m| format!("{hal}/Src/stm32{f4}xx_hal{m}.c")).collect();
     sources.push(format!("{device}/Source/Templates/system_stm32{f4}xx.c"));
     sources.push(format!("{device}/Source/Templates/gcc/startup_stm32{name}xx.s"));
-    sources.push(own(family.program));
+    sources.extend(program.iter().cloned());
     // What clang calls by itself: 64 bits, memcpy
     sources.extend(["arm.c", "builtins.c"].map(|f| format!("{}/fw/{f}", env!("CARGO_MANIFEST_DIR"))));
     let mut objects = Vec::new();
@@ -107,10 +116,29 @@ fn image(family: &Family, name: &str, dir: &Path) -> Option<()> {
     Some(())
 }
 
+/// Runs the only scenario, which has to pass without a complaint. What the terminal has got.
+fn played(name: &str, p: &Project) -> String {
+    let compiled = compile(p);
+    let d = compiled.design.unwrap_or_else(|| panic!("{:#?}", compiled.diags.0));
+    let firmware = build_firmware(p, &d).unwrap_or_else(|e| panic!("{:#?}", e.0));
+    let image = build_with(p, &d, firmware.as_ref()).unwrap_or_else(|e| panic!("{:#?}", e.0));
+    let sc = &d.scenarios[0];
+    let mut s = Session::start(&image, &d, &SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain }).unwrap();
+    let report = run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap();
+    let text = report.nodes[0].consoles.get("term").cloned().unwrap_or_default();
+    let faults: Vec<_> = report.nodes[0].log.iter().filter(|l| l.fault).map(|l| format!("{} {}: {}", l.at, l.part, l.text)).collect();
+    assert!(report.passed && faults.is_empty(), "{name}: {text}\n{faults:#?}\n{:#?}", report.checks);
+    text
+}
+
 /// What the program has said, as names and numbers in order. `name` begins with that of the chip.
 fn said(family: &Family, name: &str, source: &str) -> Option<Vec<(String, i64)>> {
     let dir: PathBuf = directory(&format!("stm32-library-{name}"));
-    image(family, &name[..4], &dir)?;
+    let conf = format!("stm32{}xx_hal_conf", family.name);
+    if let Ok(template) = std::fs::read_to_string(format!("{LIBRARY}/{}/Inc/{conf}_template.h", family.hal)) {
+        std::fs::write(dir.join(format!("{conf}.h")), template).unwrap();
+    }
+    image(family, &name[..4], &[own(family.program)], &[dir.display().to_string()], &dir)?;
     let mut p = Project::detached();
     p.root = dir;
     p.manifest.device.name = "library".into();
@@ -119,16 +147,7 @@ fn said(family: &Family, name: &str, source: &str) -> Option<Vec<(String, i64)>>
     p.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/drivers/registry"));
     p.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry"));
     p.overlay.insert(p.manifest.device.hardware.clone(), source.into());
-    let compiled = compile(&p);
-    let d = compiled.design.unwrap_or_else(|| panic!("{:#?}", compiled.diags.0));
-    let firmware = build_firmware(&p, &d).unwrap_or_else(|e| panic!("{:#?}", e.0));
-    let image = build_with(&p, &d, firmware.as_ref()).unwrap_or_else(|e| panic!("{:#?}", e.0));
-    let sc = &d.scenarios[0];
-    let mut s = Session::start(&image, &d, &SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain }).unwrap();
-    let report = run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap();
-    let text = &report.nodes[0].consoles["term"];
-    let faults: Vec<_> = report.nodes[0].log.iter().filter(|l| l.fault).map(|l| format!("{} {}: {}", l.at, l.part, l.text)).collect();
-    assert!(report.passed && faults.is_empty(), "{name}: {text}\n{faults:#?}");
+    let text = &played(name, &p);
     let pairs = text
         .lines()
         .filter_map(|l| l.split_once('='))
@@ -216,12 +235,7 @@ scenario it for 110ms {{
 
 #[test]
 fn st_runs_an_stm32g431() {
-    check(
-        "g431",
-        "mcu: Stm32g431cb
-    mcu.VDD_24 -- V3V3\nmcu.VDD_36 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDDA -- V3V3\nmcu.VREF -- V3V3\nmcu.VBAT -- V3V3
-    mcu.VSS_23 -- GND\nmcu.VSS_35 -- GND\nmcu.VSS_47 -- GND\nmcu.VSSA -- GND",
-    );
+    check("g431", G431);
 }
 
 #[test]
@@ -449,4 +463,62 @@ scenario it for 1500ms {
         ("kept", 1, 0),
     ];
     agree("f405", &said, expected);
+}
+
+/// Examples of ST that compare what the chip has computed with values of ST. They light the LED of the board
+/// at PA5 when all are right, and stop in the dark if not.
+#[test]
+fn examples_of_st_find_their_values() {
+    let examples = format!("{LIBRARY}/cube/Projects/NUCLEO-G431RB/Examples");
+    if !Path::new(&examples).exists() {
+        eprintln!("skipped: ST's examples are not installed, see tools/st-library.sh");
+        return;
+    }
+    // By interrupt and by DMA; the others of these directories have been tried by hand.
+    let names =
+        ["FMAC/FMAC_FIR_PollingToIT", "FMAC/FMAC_IIR_PollingToDMA", "CRC/CRC_Bytes_Stream_7bit_CRC", "CRC/CRC_Data_Reversing_16bit_CRC"];
+    std::thread::scope(|all| {
+        for name in names {
+            let examples = &examples;
+            all.spawn(move || lights_up(examples, name));
+        }
+    });
+}
+
+fn lights_up(examples: &str, name: &str) {
+    let short = name.split('/').next_back().unwrap();
+    let (home, dir) = (format!("{examples}/{name}"), directory(&format!("stm32-example-{short}")));
+    let mut program: Vec<String> = ["main.c", "stm32g4xx_it.c", "stm32g4xx_hal_msp.c"].iter().map(|f| format!("{home}/Src/{f}")).collect();
+    program.push(format!("{LIBRARY}/board/stm32g4xx_nucleo.c"));
+    program.push(own("stm32_library/example.c"));
+    if image(&G4_EXAMPLES, "g431", &program, &[format!("{home}/Inc"), format!("{LIBRARY}/board")], &dir).is_none() {
+        return;
+    }
+    let mut p = Project::detached();
+    p.root = dir;
+    p.manifest.device.name = "example".into();
+    p.manifest.device.firmware = vec!["library.bin".into()];
+    let source = format!(
+        "use mcu/stm32
+use passive, world/bench-supply
+device Example {{
+    net V3V3 3.3V
+    net GND ground
+    net LED
+    {G431}
+    mcu.PA5 -- LED -- led: Res(1k) -- GND
+    harness {{
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+    }}
+}}
+scenario it for 40ms {{
+    at 0s set supply.volts 3.3V
+    expect volts LED 3.1V..3.4V from 30ms
+}}
+"
+    );
+    p.overlay.insert(p.manifest.device.hardware.clone(), source);
+    played(short, &p);
 }

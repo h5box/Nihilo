@@ -244,6 +244,42 @@ static void pulse_outputs(void) {
     }
 }
 
+/* An output that is at rest first, by its duty or without any frequency, begins within a period of being asked
+ * to. A counter that nobody has given a period goes to 2^32 on TIM2, for 25 s. */
+static void rests_first(void) {
+    static const uint32_t rests[] = {20000, 1000, 0};
+    for (size_t i = 0; i < sizeof outputs / sizeof *outputs; i++)
+        for (int k = 0; k < 3; k++) {
+            program_start();
+            hal_pwm_set(outputs[i].out, rests[k], 0);
+            program_runs(5 * NH_MS);
+            CHECK(bench_drives(b, outputs[i].pin) == NH_LOW);
+            CHECK(edge_after(outputs[i].pin, true, 0) == NH_NEVER);
+            nh_time asked = bench_now(b), before = rests[k] == 1000 ? NH_MS : 50 * NH_US;
+            hal_pwm_set(outputs[i].out, 20000, 500);
+            program_runs(before + 100 * NH_US);
+            /* The driver itself takes some 170 cycles, a microsecond on the G4. */
+            CHECK(edge_after(outputs[i].pin, true, asked) < asked + before + 170 * (nh_time)(1e12 / HERTZ));
+            shows(outputs[i].pin, 20000, 0.5);
+            rig_end();
+        }
+}
+
+/* Two on one timer have the frequency of the last call, and each its own duty. */
+static void shared_timer(void) {
+    program_start();
+    hal_pwm one = HAL_PWM(PB4, TIM3, 1, 0), two = HAL_PWM(PB5, TIM3, 2, 0);
+    static const uint32_t hertz[] = {20000, 1000, 50, 20000};
+    hal_pwm_set(one, 5000, 250);
+    for (int i = 0; i < 4; i++) {
+        hal_pwm_set(two, hertz[i], i & 1 ? 0 : 600);
+        program_runs(25 * NH_MS);
+        shows(PIN_PB4, hertz[i], 0.25);
+        if (!(i & 1))
+            shows(PIN_PB5, hertz[i], 0.6);
+    }
+}
+
 /* Whenever the duty changes, every pulse has one of the two lengths and every period its own. */
 static void no_broken_pulse(void) {
     program_start();
@@ -431,6 +467,8 @@ int main(void) {
     RUN(late_beats_are_left_out);
     RUN(pins);
     RUN(pulse_outputs);
+    RUN(rests_first);
+    RUN(shared_timer);
     RUN(no_broken_pulse);
     RUN(converters);
     RUN(supply);

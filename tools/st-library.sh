@@ -35,3 +35,15 @@ b51963d271c1571ca3463654c76aa7ea50c4eac5d0a2710df10414ac64d9e0f8  cmsis_compiler
 184c19fd3ee73632edf35a0b4d49cd48be75fbf49e6ccb19d9db05fa83bea4b3  cmsis_version.h
 29206b52ee02290ed6f5a5415ebd4187de802cf176d9b3cb844390d8e5571372  mpu_armv7.h
 END
+# Examples of ST that compare what they compute with values of their own. BSD-3-Clause; a commit is a checksum.
+examples() { # directory, repository, commit, paths
+  mkdir -p "$1" && cd "$1"
+  git init -q
+  git sparse-checkout set --no-cone "${@:4}"
+  git fetch -q --depth 1 --filter=blob:none "https://github.com/STMicroelectronics/$2" "$3"
+  git checkout -q FETCH_HEAD
+  test "$(git rev-parse HEAD)" = "$3"
+}
+examples $to/cube STM32CubeG4 d11b194a9f05d1b143d154771f3dbc282c8052a5 \
+  /Projects/NUCLEO-G431RB/Examples/{CORDIC,CRC,FMAC}/ /Projects/NUCLEO-G431RB/Examples/LICENSE.md
+examples $to/board stm32g4xx-nucleo-bsp "$(git -C $to/cube rev-parse HEAD:Drivers/BSP/STM32G4xx_Nucleo)" '/*.c' '/*.h' /LICENSE.md

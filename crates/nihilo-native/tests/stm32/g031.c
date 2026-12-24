@@ -196,7 +196,7 @@ TEST(no_such_register) {
     rig_start();
     rig_fast();
     set_bits(RCC_APB2ENR, 1 << 15);
-    set(SMCR(TIM14), 0); /* 25.6 */
+    set(SMCR(TIM14), 1); /* 25.6; many programs write 0 there, which does no harm */
     expect_fault("TIM14");
 }
 

@@ -107,6 +107,7 @@ TEST(a_page) {
     erase(21);
     CHECK(get(FLASH_CR) & STRT);
     double busy = bench_load(b, PIN_VDD);
+    CHECK(rig_stalled_amps() == busy);
     CHECK_NEAR((double)lasts() / NH_S, PAGE_LASTS, 1e-6);
     CHECK_NEAR(busy - bench_load(b, PIN_VDD), WRITES, 1e-6);
     CHECK(!(get(FLASH_CR) & STRT));

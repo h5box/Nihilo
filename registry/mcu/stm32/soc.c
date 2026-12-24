@@ -26,8 +26,11 @@
 #else
 #include "soc/adc.c"
 #include "soc/dac.c"
+#include "soc/opamp.c"
 #include "soc/comp.c"
 #include "soc/cordic.c"
+#include "soc/crc.c"
+#include "soc/fmac.c"
 #endif
 #include "soc/talk.c"
 #include "soc/usart.c"

@@ -146,7 +146,9 @@ enum {
 #ifdef CHIP_IS_G0
 #define CHIP_MOTOR_TIMED(W)
 #else
-#define CHIP_MOTOR_TIMED(W) W(COMP, comp_due, 0)
+#define CHIP_MOTOR_TIMED(W)                                                                                            \
+    W(COMP, comp_due, 0)                                                                                               \
+    W(SLOW_LSI, slow_due, 0) W(SLOW_LSE, slow_due, 1) W(SLOW_HSE, slow_due, 2)
 #endif
 #define MOTOR_TIMED(W)                                                                                                 \
     W(START, start_due, 0)                                                                                             \
@@ -160,7 +162,7 @@ enum {
     W(RTC, rtc_due, 0)                                                                                                 \
     W(VOLTAGE, voltage_due, 0)                                                                                         \
     W(RESET, reset_due, 0)                                                                                             \
-    W(FLASH, flash_due, 0) CHIP_MOTOR_TIMED(W)
+    W(FLASH, flash_due, 0) W(FUNCTIONS, functions_due, 0) CHIP_MOTOR_TIMED(W)
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum {
     MOTOR_CLOCKED(WAIT_NUMBER) COMMS_CLOCKED(WAIT_NUMBER) CLOCKED,
@@ -187,7 +189,7 @@ typedef struct port {
 /* A timer, with its counter as it stood in cycle `base` */
 enum { INPUTS = 7 }; /* four channels, ETR, two breaks */
 typedef struct timer {
-    uint32_t cr1, cr2, smcr, dier, flags, ccmr[3], ccer, bdtr, dtr2, af1, af2;
+    uint32_t cr1, cr2, smcr, dier, flags, ccmr[3], ccer, bdtr, dtr2, tisel, or1, af1, af2;
     uint32_t cnt, psc, arr, repeat, ccr[6];
     uint32_t psc_now, arr_now, repeat_left, ccr_now[6], ccmr_now[3], ccer_now; /* preloaded ones in use */
     uint32_t top;                                                              /* the highest count it can hold */
@@ -235,6 +237,17 @@ typedef struct adc {
 } adc;
 #endif
 
+typedef struct opamp {
+    uint32_t csr;
+    nh_time ready; /* when it works */
+} opamp;
+
+/* LSI, LSE and HSE / 32 as inputs of timers */
+typedef struct slow_clock {
+    bool high;
+    uint32_t rest; /* fs by which its next edge is later than its alarm */
+} slow_clock;
+
 /* DAC1 and DAC3, then DAC2 and DAC4 */
 typedef struct dac {
     uint32_t cr, mcr;
@@ -253,8 +266,7 @@ typedef struct comparator {
 } comparator;
 
 #ifndef CHIP_IS_G0
-/* RM 3.3.5 and 5.3.4: the cache for instructions, and the reads of 64 bits that fill one of its lines */
-enum { CACHE_LINES = 32, CACHE_READS = 4 };
+enum { CACHE_LINES = 1024 / 8, DATA_CACHE_LINES = 256 / 8 };
 #endif
 
 /* Only a loss of the supply or BDRST puts it back. `count` is a number of periods of its clock. */
@@ -300,7 +312,7 @@ struct chip {
     rtc rtc;
     uint32_t pwr_cr5;      /* only a loss of the supply resets it, RM 6.4.22 */
     uint64_t clocked_with; /* what the core has been told: the period of HCLK and the wait states */
-    uint32_t waits_with, fills_with;
+    uint32_t waits_with, fills_with, data_with;
     double amps;
 
     /* Everything from here on returns to its initial value on a reset. */
@@ -351,8 +363,11 @@ struct chip {
     uint32_t adc_ccr[2]; /* of ADC1 and ADC2, and of the others */
 #ifndef CHIP_IS_G0
     NH_CACHE(CACHE_LINES) cache;
+    NH_CACHE(DATA_CACHE_LINES) data_cache;
     dac dac[DACS];
     comparator comp[COMPARATORS];
+    opamp opamp[OPAMPS];
+    slow_clock slow[3];
     struct {
         uint32_t csr, with; /* as written, and for the calculation under way or done */
         uint32_t arg[2], result[2];
@@ -361,6 +376,17 @@ struct chip {
         bool runs, pending;  /* one is calculated; the next waits for it */
         bool given, stale;   /* the second argument was written; and for another function */
     } cordic;
+    struct {
+        uint32_t sum, idr, cr, init, polynomial;
+    } crc;
+    struct {
+        int16_t memory[256];
+        uint32_t x1, x2, y, param, cr, errors; /* registers; OVFL, UNFL and SAT */
+        uint32_t first, held;                  /* the oldest sample in use, counted in X1, and how many there are */
+        uint32_t next, unread;                 /* where the next result goes, counted in Y; results nobody has read */
+        uint32_t loaded;                       /* words of a buffer that is filled */
+        bool runs;
+    } fmac;
 #endif
 
     comms comms;

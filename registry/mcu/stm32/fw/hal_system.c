@@ -14,7 +14,7 @@
 static uint32_t milliseconds;
 
 /* Cycles since the counter was at 0 last */
-static uint32_t since_zero(void) {
+static inline uint32_t since_zero(void) {
     uint32_t left = io_get(SYST_CVR);
     return left ? PER_MS - left : 0;
 }
@@ -22,7 +22,7 @@ static uint32_t since_zero(void) {
 /* Milliseconds, and the cycles of the one that runs. COUNTFLAG says that the counter has got to 0 since
  * somebody asked last, and forgets it (Armv7-M, B3.3.3): so it does not matter who looks first,
  * SysTick_Handler() or somebody who interrupts it. Somebody has to look in every millisecond. */
-uint32_t time_now(uint32_t *cycles) {
+static inline uint32_t now(uint32_t *cycles) {
     uint32_t old = io_irq_off();
     *cycles = since_zero();
     if (io_get(SYST_CSR) & COUNTFLAG) {
@@ -49,22 +49,25 @@ __attribute__((section(".ramcode"), noinline)) static uint32_t counted(uint32_t 
 void without_flash(uint32_t address, uint32_t bits, uint32_t busy, uint32_t mask) {
     uint32_t old = io_irq_off(), cycles;
     bits |= io_get(address);
-    time_now(&cycles);
+    now(&cycles);
     milliseconds += counted(address, bits, busy, mask);
     io_irq_restore(old);
 }
 #else
 void stand_still(void (*during)(uint32_t), uint32_t argument) {
     uint32_t old = io_irq_off(), before, after;
-    uint32_t first = time_now(&before), start = hal_cycles();
+    uint32_t first = now(&before), start = hal_cycles();
     during(argument);
-    uint32_t lasted = hal_cycles() - start, last = time_now(&after);
+    uint32_t lasted = hal_cycles() - start, last = now(&after);
     /* The counters are not read in the same moment, so this is rounded. */
     milliseconds += (before + lasted + PER_MS / 2 - after) / PER_MS - (last - first);
     io_irq_restore(old);
 }
 #endif
 
+uint32_t time_now(uint32_t *cycles) {
+    return now(cycles);
+}
 void time_set(uint32_t ms) {
     io_put(SYST_CVR, 0); /* and COUNTFLAG */
     milliseconds = ms;
@@ -77,16 +80,16 @@ void SysTick_Handler(void) {
 
 uint32_t hal_millis(void) {
     uint32_t cycles;
-    return time_now(&cycles);
+    return now(&cycles);
 }
 
 uint32_t hal_micros(void) {
-    uint32_t cycles, ms = time_now(&cycles);
+    uint32_t cycles, ms = now(&cycles);
     return ms * 1000 + cycles / PER_US;
 }
 
-uint32_t ticks(void) {
-    uint32_t cycles, ms = time_now(&cycles);
+IN_RAM uint32_t ticks(void) {
+    uint32_t cycles, ms = now(&cycles);
     return ms * PER_MS + cycles;
 }
 

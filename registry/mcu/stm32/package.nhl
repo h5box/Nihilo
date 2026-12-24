@@ -244,8 +244,9 @@ part Stm32g431cb {
         flash 128KiB at 0x08000000
         // For the last two pages, where hal_store.h keeps settings
         rewritable 4KiB
-        // RM0440 3.3.5 and 5.3.4: lines of 4 times 64 bits, the one used least recently goes
-        cache 1KiB line 32 ways 32
+        // RM0440 3.3.4 and 5.3.4: 1 KB and 256 bytes; what is not there comes in reads of 64 bits
+        cache 1KiB line 8 ways 128
+        data-cache 256B line 8 ways 32
         ram 32KiB at 0x20000000
         // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
         window 10KiB at 0x10000000 of 0x20005800
@@ -608,8 +609,9 @@ part Stm32g474rb {
         flash 64KiB at 0x08000000
         // For the last two pages, where hal_store.h keeps settings
         rewritable 4KiB
-        // RM0440 3.3.5 and 5.3.4: lines of 4 times 64 bits, the one used least recently goes
-        cache 1KiB line 32 ways 32
+        // RM0440 3.3.4 and 5.3.4: 1 KB and 256 bytes; what is not there comes in reads of 64 bits
+        cache 1KiB line 8 ways 128
+        data-cache 256B line 8 ways 32
         ram 128KiB at 0x20000000
         // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
         window 32KiB at 0x10000000 of 0x20018000

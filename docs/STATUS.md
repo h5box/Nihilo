@@ -370,17 +370,17 @@ instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` r
 
 **STM32.** Three chips are there and run firmware, the STM32G431, the STM32G474 and the STM32G031. The two G4
 have models of clocks, power scales, flash with wait states, pins,
-external interrupts, DMA, all timers but LPTIM1 and HRTIM1, all converters to digital, CORDIC, the
-converters to analog, serial ports, SPI1 to SPI3, I2C, FDCAN, the USB device with its clock recovery and both
+external interrupts, DMA, all timers but LPTIM1 and HRTIM1, all converters to digital, CORDIC, FMAC, the
+checksum unit, the converters to analog, serial ports, SPI1 to SPI3, I2C, FDCAN, the USB device with its clock recovery and both
 watchdogs, written from RM0440; the STM32G031 has the same without the blocks it lacks, written from RM0444.
 Most drivers are tested against the models in another way still: compiled for the computer that tests them,
 their accesses to registers reach the model. That shows whether they do what `hal.h` promises, not how long
 they take. In `registry/mcu/stm32/test` the real instructions convert, put out pulses, keep time, talk and
 drive a bridge, and in `crates/nihilo-native/tests/drivers` they keep settings in flash over a loss of the
 supply. Of the flash the program may rewrite the last two pages, which `hal_store.h` uses; an attempt at more
-of it stops with a message, and so does one at the program itself. The cache for instructions of the STM32G4
-is computed; that filling one of its lines takes four accesses to the flash, wait states included, is an
-estimate. Its cache for data and the prefetch are not computed.
+of it stops with a message, and so does one at the program itself. Both caches of the flash of the STM32G4 are
+computed: what is missing comes with one read of 64 bits and costs the wait states, as RM0440 5.3.4
+tells. The chip gives up 32 bytes in a row at once, which are 8 bytes here. The prefetch is not computed.
 
 The converters to digital of the STM32G4 err as table 62 of DS12589 allows after a calibration: noise always, offset and
 error at full scale as far as a scenario or the red team sets them, for neighbouring converters to opposite
@@ -394,6 +394,13 @@ more; what a converter, a comparator or a DAC adds that was left on is left out,
 level draws. EXTI and RTC wake it, serial ports and I2C do not. Of RTC there are the calendar and the wake-up timer;
 alarms, timestamps, the correction of its rate, tamper pins and backup registers are refused. LSI has exactly its
 typical rate.
+
+The operational amplifiers are there as followers and with their own gain, in front of a converter:
+`hal_motor.h` measures currents through them. What a converter gets is the voltage of the moment times the gain,
+with the offset and the error of the gain that a scenario or the red team sets for the converters. That an
+amplifier follows a step only with 13 MHz divided by its gain, 0.2 us at a gain of 16, is not computed, nor is what
+it draws from the supply. Amplifiers that drive a pin, get their gain from parts outside, are calibrated by the
+program or switched by a timer are refused.
 
 The comparators look at their inputs instead of being called: a slope is met within 10 ns, a jump out of rest is
 seen up to 1 us late. Their offset, 9 mV at the most, is left out, their delay and hysteresis are the
@@ -409,8 +416,9 @@ noise and triangles, sawtooth, sample and hold, calibration by software and doub
 What the models lack they refuse with a message, among it: Standby and Shutdown, MCO, fast
 programming of the flash and writing its option bytes (as they leave the factory, PB8 decides whether the G4 starts
 its boot loader, and the package asks for a resistor there), two converters that work together, oversampling,
-retriggerable pulses, dithering, the index of an encoder, comparators as inputs of a timer or to clear OCxREF, bursts of a
-timer's DMA. Amplifiers and FMAC are missing
+retriggerable pulses, dithering, the index of an encoder, MCO or the calendar as input of a
+timer, comparators as its ETR or to clear OCxREF, bursts of a
+timer's DMA. Random numbers and UCPD are missing
 altogether, and on the G474 HRTIM1, SPI4, FMC and QUADSPI too; firmware
 that touches them is told so. CORDIC counts step by step as the chip does, but with more digits, so
 the last bits of its results differ, by some 2^-20; and a core that reads one too early waits up to
@@ -424,8 +432,8 @@ out.
 
 On the STM32G031 a jump that is taken waits as long as the flash does, and code in a row does not: that is what
 prefetch and cache are for, but a real cache holds only 16 bytes, so loops that jump about take
-longer than here, and firmware that switches either off runs here as if it had not. LPTIM1, LPTIM2, CRC and the
-clock calendar are missing; the converter's wait mode and oversampling, PA9 and PA10 at the pins of PA11 and
+longer than here, and firmware that switches either off runs here as if it had not. LPTIM1, LPTIM2 and CRC
+are missing; the converter's wait mode and oversampling, PA9 and PA10 at the pins of PA11 and
 PA12, and SYSCFG_ITLINEx are refused. `hal_motor.h` is not there for it, although its TIM1
 could drive a bridge. A new chip starts in its boot loader, also after a reset, until its supply has been off once after the first
 programming or somebody clears EMPTY in FLASH_ACR (RM0444 2.5.4). The command of the package does that; other
@@ -450,6 +458,15 @@ tests on GitHub do without it). It sends and gets the right data over USART with
 1 Mbit/s, SPI with 8 and 16 bits and I2C, on the G4 over LPUART with parity and CAN FD with a faster data phase, and both
 watchdogs bite. On the G0 it also converts a pin and the reference one after the other by DMA, makes a pulse output, and
 erases and programs a page that is still so after a reset.
+
+FMAC cuts off what does not fit, product by product: with that it finds every reference value in ST's four
+examples for the STM32G431. `stm32_library.rs` runs two of them, and two for the checksum unit, if
+`tools/st-library.sh` has fetched them; the others were run once by hand. How long a result of FMAC takes is an estimate, a cycle for each tap and four more; its
+flags change at once, not three cycles later. A program that reads a
+checksum early waits up to 8 cycles in the chip, but not here.
+PB4 and PB6 are pulled down by 5.1 kohm while PA9 or PA10 is high until UCPD1_DBDIS is set; that is reported as
+a mistake of the firmware, not computed.
+
 
 USB sends and hears whole packets. The serial port over it has been tried with `world/computer` alone,
 which is written after the standard but is ours too. Once, by hand, a program of others ran on the
@@ -757,7 +774,7 @@ the package.
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
 | ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
 | ESP32-C3 with ESP-AT | all its times, see "Wireless network"; the rate of 1 Mbit/s at which it sends; how long it listens around a beacon |
-| STM32G4, STM32G031 | time from the end of a reset to the first instruction, time for VOSF beside the boost and for a change of the system clock, factors that the ADC's calibration finds and its error without them, on the STM32G4 the output resistance of the DAC and the time to fill a line of the cache, on the STM32G031 the clocks from a new choice of channels to CCRDY; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
+| STM32G4, STM32G031 | time from the end of a reset to the first instruction, time for VOSF beside the boost and for a change of the system clock, factors that the ADC's calibration finds and its error without them, on the STM32G4 the output resistance of the DAC, on the STM32G031 the clocks from a new choice of channels to CCRDY; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
 | SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |
