@@ -1,0 +1,12 @@
+# Texas Instruments SLVSAG6D and SLVSA00, pin functions
+part,pad,name,kind
+Tlv70233,1,IN,power-in
+Tlv70233,2,GND,ground
+Tlv70233,3,EN,input
+Tlv70233,4,NC,no-connect
+Tlv70233,5,OUT,power-out
+Tlv70033,1,IN,power-in
+Tlv70033,2,GND,ground
+Tlv70033,3,EN,input
+Tlv70033,4,NC,no-connect
+Tlv70033,5,OUT,power-out

@@ -1,0 +1,48 @@
+package "1.0.0"
+brief "Controller for reverse polarity, under- and overvoltage with N-channel transistors, 60 V, SOT-23-8"
+use passive
+
+// Texas Instruments ZHCSO25A (LM74502), pages 3 to 6 and 10 to 13. Typical values. Two transistors
+// with their sources at SRC keep a reversed supply away and switch the load; one alone, with its
+// drain at the supply, only switches. A pump charges the capacitor at VCAP with 300 uA to 12 V
+// above VS; from it the gate gets 60 uA, so a capacitor at the gate makes the output rise slowly.
+// Nothing limits the current or stops one that flows back. Below 0.64 V at EN the pump rests, too.
+// Left out: that the pump is switched on and off between 11.6 and 12.4 V.
+// The maker asks for 22 nF at VS at least and shows 100 nF.
+part Lm74502 {
+    class other
+    brief "LM74502DDFR, 4 to 60 V, gate 60 uA, SOT-23-8"
+    pin 1 EN_UVLO input vih 1.24V vil 1.14V absolute -65V..65V required
+    pin 2 GND ground
+    pin 3 NC no-connect
+    // Up to 15 V above VS, wherever that is.
+    pin 4 VCAP analog absolute -65V..80V
+    pin 5 VS power-in operating 4V..60V absolute -65V..65V
+    pin 6 GATE output supply VS absolute -65V..80V
+    pin 7 OV input vih 1.25V vil 1.143V absolute -65V..65V required
+    pin 8 SRC analog absolute -70V..65V required
+    need decoupling VS 100nF within 6mm
+    model {
+        supply pump top VS volts 12.5V ohms 100ohm
+        load charge top VCAP amps 0A volts_min 0.5V
+        load open VCAP GATE amps 0A volts_min 0.2V
+        switch shut GATE SRC ron 0.4ohm roff 1Gohm closed 1
+        load self VS GND amps 0.9uA volts_min 1V
+        load enable EN_UVLO GND amps 3uA volts_min 1V
+    }
+    behavior "switch.c" { symbol gate_switch; supply VS on 3.5V off 2.8V }
+    rating { theta-ja 133.8C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "LM74502DDFR"; lcsc "C3236215"
+        cpl 180deg
+        price 1.072USD; price 0.8944USD from 10; price 0.7974USD from 30
+        price 0.6873USD from 100; price 0.638USD from 500; price 0.6166USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lm74502.pdf"
+    }
+    // The maker's land pattern: 0.65 mm apart, rows 2.6 mm.
+    footprint "SOT-23-8" {
+        dual 8 pitch 0.65mm span 2.6mm pad 1.05mm x 0.45mm rect
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.1mm color "#202020"
+}

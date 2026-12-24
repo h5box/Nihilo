@@ -1,9 +1,9 @@
 # Boards of PCBench (https://github.com/PCBench/PCBench) that the bench lays out: directories
 # below PCBs/, by the number of their parts. Chosen with `survey` for this: two layers, a
-# rectangle as outline, a ground, and a placement that our rules allow, or nearly. Each has an
+# rectangle as outline, a ground, no part on top of another, and a placement that our rules allow, or nearly. Each has an
 # owner and a licence of its own; nothing of them is in this repository.
 C-BISCUIT_buck-reg-5v
-lea-m8f-board_lea-m8f
+kitspace_hbridge_driver
 bldc-gimbal-1d_r1_gimbal-board
 starfish_starfish
 4-port-usb-hub_4port-usb-hub
@@ -15,9 +15,9 @@ kitspace_ardfpga
 OvenController_Oven
 rfcx-sentinel-pcb_MPPT
 autohat-board_autohat-rig
-Helium_helium_1-6
+arduino-led-driver_arduino-led-driver
 BMS-bq76940_EvaluationsBoard
 digital_clock_led_clock_v1
 AmpOne_dev-AmpOne
-wiggleport_wiggle-spine
+74Logic_SA_ADC_SA-ADC
 ADC-PCM4202-SE_ADC-PCM4202-SE

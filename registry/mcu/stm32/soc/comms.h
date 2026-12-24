@@ -154,20 +154,17 @@ typedef struct comms {
 
 #define COMMS_CLOCKED(W)                                                                                               \
     W(SPI1_END, spi_unheard, 0) W(SPI2_END, spi_unheard, 1) W(SPI3_END, spi_unheard, 2) W(WWDG, wwdg_due, 0)
-#define COMMS_TIMED(W)                                                                                                 \
-    W(USART1_TX, usart_send_due, 0)                                                                                    \
-    W(USART2_TX, usart_send_due, 1)                                                                                    \
-    W(USART3_TX, usart_send_due, 2)                                                                                    \
-    W(UART4_TX, usart_send_due, 3)                                                                                     \
-    W(LPUART1_TX, usart_send_due, 4)                                                                                   \
-    W(USART1_RX, usart_receive_due, 0)                                                                                 \
-    W(USART2_RX, usart_receive_due, 1)                                                                                 \
-    W(USART3_RX, usart_receive_due, 2)                                                                                 \
-    W(UART4_RX, usart_receive_due, 3)                                                                                  \
-    W(LPUART1_RX, usart_receive_due, 4)                                                                                \
-    W(CAN1, can_due, 0)                                                                                                \
-    W(I2C1, i2c_due, 0)                                                                                                \
-    W(I2C2, i2c_due, 1) W(I2C3, i2c_due, 2) W(IWDG, iwdg_due, 0) W(IWDG_UPDATE, iwdg_updated, 0)                       \
-        W(USB_FRAME, usb_frame_missed, 0) W(USB_RESET, usb_reset_due, 0) W(CRS, crs_due, 0)
+/* The program for layouts finds another one for such a list each time. */
+/* clang-format off */
+#define COMMS_TIMED(W) \
+    W(USART1_TX, usart_send_due, 0) W(USART2_TX, usart_send_due, 1) W(USART3_TX, usart_send_due, 2) \
+    W(UART4_TX, usart_send_due, 3) W(LPUART1_TX, usart_send_due, 4) \
+    W(USART1_RX, usart_receive_due, 0) W(USART2_RX, usart_receive_due, 1) W(USART3_RX, usart_receive_due, 2) \
+    W(UART4_RX, usart_receive_due, 3) W(LPUART1_RX, usart_receive_due, 4) \
+    W(CAN1, can_due, 0) \
+    W(I2C1, i2c_due, 0) W(I2C2, i2c_due, 1) W(I2C3, i2c_due, 2) \
+    W(IWDG, iwdg_due, 0) W(IWDG_UPDATE, iwdg_updated, 0) \
+    W(USB_FRAME, usb_frame_missed, 0) W(USB_RESET, usb_reset_due, 0) W(CRS, crs_due, 0)
+/* clang-format on */
 
 #endif
