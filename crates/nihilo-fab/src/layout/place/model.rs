@@ -4,7 +4,7 @@
 use super::alike::{Alike, alike};
 use super::cost::{Cost, DEEP, INSIDE, OVERHANG, TOUCH_MM, UNREADABLE};
 use super::room::{Block, blocks};
-use super::support::Supports;
+use super::support::{Shade, Supports};
 use crate::layout::letters::names_pin;
 use crate::layout::letters::spots::{self, Area, Spot};
 use nihilo_geom::place::{self, Claim, EXCESS_MM};
@@ -39,6 +39,8 @@ pub struct Contact {
 /// An item in one of its orientations, seen from its origin.
 #[derive(Clone, Debug, Default)]
 pub struct Stance {
+    /// Where the test jig cannot hold the board because of it.
+    pub shade: Shade,
     /// Needed surface, per layer.
     pub floor: [Vec<Block>; 2],
     pub body: Vec<Block>,
@@ -310,7 +312,10 @@ impl Item {
         let fixed = place::fixed(d, part);
         let freedom = if fixed.is_some() { Freedom::Fixed } else { Freedom::of(d, part) };
         let home = fixed.map_or(Pose { x: 0.0, y: 0.0, turn: 0 }, |p| Pose { x: p.x_mm, y: p.y_mm, turn: 0 });
-        let stance = |turn: usize| Stance::of_part(d, &at_origin(d, part, turn), &needs);
+        let stance = |turn: usize| {
+            let at = at_origin(d, part, turn);
+            Stance { shade: Shade::of(d, &at), ..Stance::of_part(d, &at, &needs) }
+        };
         let c = &fp.courtyard;
         let pads = fp.pads.len();
         let small = c.width().max(c.height()) < 6.0 && pads <= 3;

@@ -57,7 +57,20 @@ pub fn held_corners(d: &Design, placements: &[Placement]) -> usize {
         let leads = d.footprint(p.part).pads.iter().filter(|x| x.kind == PadKind::Tht).map(|x| place::pad(p, x));
         // A contact 1.52 mm thick touches a test point.
         let tip = (d.def(p.part).class == PartClass::TestPoint).then(|| Shape::disc((p.x_mm, p.y_mm), 1.52));
-        (low + height > 0.0 && body.distance_to(at) < APART_MM) || leads.chain(tip).any(|s| s.distance_to(at) < APART_MM)
+        // The jig has an opening 0.8 mm larger all round over what is reached from above.
+        let reached = d.body(p.part).openings.iter().filter(|_| p.layer == Layer::Top).filter_map(|o| {
+            let (at, (w, h)) = (p.apply((o.at_mm.0, o.at_mm.1)), o.size_mm);
+            match o.kind {
+                OpeningKind::Window => Some(Shape::rect(at, (w + 1.6, h + 1.6), p.rot_deg, 0.0)),
+                OpeningKind::Light | OpeningKind::Button => Some(Shape::disc(at, w + 1.6)),
+                OpeningKind::Plug => {
+                    assert!(d.footprint(p.part).edge.is_some(), "no part of the registry is plugged in from above");
+                    None
+                }
+                OpeningKind::Vent | OpeningKind::Sound => None,
+            }
+        });
+        (low + height > 0.0 && body.distance_to(at) < APART_MM) || leads.chain(tip).chain(reached).any(|s| s.distance_to(at) < APART_MM)
     };
     let board = Shape::rect((w / 2.0, h / 2.0), (w - 2.0 * PILLAR_MM, h - 2.0 * PILLAR_MM), 0.0, d.board.corner_mm - PILLAR_MM);
     let is_free = |at: Point| board.distance_to(at) < 1e-9 && !placements.iter().any(|p| stands(p, at));
