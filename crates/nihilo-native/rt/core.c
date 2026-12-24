@@ -161,6 +161,9 @@ void nh_lay_out(void) {
     nh_at.states = need(calloc((size_t)nh_board.parts + 1, sizeof(size_t)));
     for (int part = 0; part < nh_board.parts; part++) {
         const nh_model *m = nh_parts[part].model;
+        if (m && (m->keeps > m->state_size || (m->keeps && nh_parts[part].core >= 0))) {
+            nh_die("`%s`: it cannot keep the first %zu bytes of its state", nh_parts[part].path, m->keeps);
+        }
         nh_at.states[part] = take(&end, 1, m ? m->state_size : 0);
     }
     nh_at.cpus = need(calloc((size_t)nh_board.cores + 1, sizeof(size_t)));
@@ -403,7 +406,7 @@ static void power(nh_device *d, int part, bool on) {
         return;
     }
     if (on) {
-        memset(state, 0, m->state_size);
+        memset((uint8_t *)state + m->keeps, 0, m->state_size - m->keeps);
     }
     if (nh_parts[part].core >= 0) {
         nh_core_power(d, nh_parts[part].core);

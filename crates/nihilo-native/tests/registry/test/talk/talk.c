@@ -174,11 +174,30 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
 }
 const nh_model candriver = {.name = "can driver", .power = power, .edge = edge};
 
+#elif defined PIN_VCC && !defined PIN_DE
+
+typedef struct diary {
+    int flash, ram;
+} diary;
+
+static void power(nh_part *p, void *state, bool on) {
+    diary *s = state;
+    if (on) {
+        nh_note(p, "on %d %d", ++s->flash, ++s->ram);
+    }
+}
+const nh_model diary_model = {
+    .name = "diary", .state_size = sizeof(diary), .keeps = offsetof(diary, ram), .power = power};
+
 #elif defined PIN_NRE
 
 static void follow(nh_part *p) {
     nh_pass(p, PORT_UART, PORT_BUS, 20 * NH_NS, nh_level(p, PIN_DE));
     nh_pass(p, PORT_BUS, PORT_UART, 30 * NH_NS, !nh_level(p, PIN_NRE));
+#ifdef ELEM_AH_CLOSED
+    nh_tune(p, ELEM_AH_CLOSED, nh_level(p, PIN_DE));
+    nh_tune(p, ELEM_BL_CLOSED, nh_level(p, PIN_DE));
+#endif
 }
 static void power(nh_part *p, void *state, bool on) {
     (void)state;
