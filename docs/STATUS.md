@@ -40,12 +40,16 @@ way there:
   found nothing on any of the nine. With the usual rules LQFP-100 was complete, and
   QFN-56 lacked 2 to 10 connections: a track there just fits between two pins. On two layers it is worse.
   `crates/nihilo-fab/tests/dense.rs` makes them.
-
-- Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
-  room to spare, in two minutes on four cores. That as many do not fit took five to find out.
+- Boards of 48 to 410 parts, ten made up ones, two layers or four, with 129 to 1076 pads, were all
+  complete, and KiCad found nothing on them (docs/ARCHITECTURE.md, "The bench of whole boards"). On four
+  cores 178 parts took 42 to 102 seconds, 410 took 244. They consist of small chips with a pitch of
+  0.65 mm or more, plugs and what goes with them, in several copies: no memory, no chip with hundreds of
+  pins, no pairs. Boards by others from PCBench are not in these numbers. That 300 parts do not fit took five
+  minutes to find out.
 - What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
   and the rule check holds the distances and looks at pairs (F010, F023, F025 to
-  F027). The router reads `amps` and lays pairs, but does not keep the larger distances by voltage. A part whose pads are too small or too crowded for its current gets the width that there
+  F027). The router reads `amps`, lays pairs and keeps the larger distances by
+  voltage; the placer does not know them, and pads of two parts can stand too close for more than 30 V. A part whose pads are too small or too crowded for its current gets the width that there
   is room for; P003 tells how warm that becomes, and only where a run or `amps` lets it know the
   current. Of 12 made up boards with one or three half bridges and shunts for 3 to 10 A, laid out by
   our own placer, all were complete, without a fault, and no copper got more than 30 K warmer than
@@ -65,8 +69,9 @@ way there:
   taken to be as far apart as their voltage needs.
 - Pairs are laid on their own layer, and through the board where there is a second layer next to
   ground: with two layers and with six, not with four, where the solder side has supplies above it.
-  Their pads have to stand at a multiple of 45 degrees. The arrangement of the parts does not know of
-  pairs: with parts left free the protector of a USB plug came to stand with its pads the wrong way
+  Their pads have to stand at a multiple of 45 degrees. The arrangement keeps other
+  parts out of the straight way of a pair, but does not know which way round its ends have to stand: with
+  parts left free the protector of a USB plug came to stand with its pads the wrong way
   round. Give what a pair passes its place with `at` and `rot`. In a gap for equal length, at a via
   and in front of pads the impedance is another one; how much is not calculated.
 - `examples/brain` carries a computer that runs Linux. What stands in for that writes registers on the

@@ -9,6 +9,10 @@ pub const WARMER_K: f64 = 10.0;
 /// From this on the voltage between two nets asks for more than any factory does.
 pub const HIGH_VOLTS: f64 = 30.0;
 
+/// Up to so far from its own pad a track that leaves a pin may be closer to the pins beside it than
+/// their volts ask for: as close as `clearance` allows, for the maker put the pins no farther apart.
+pub const PIN_RELIEF_MM: f64 = 0.25;
+
 /// Width at which a track gets [`WARMER_K`] warmer than the board, by IPC-2221: amperes
 /// = k x kelvin^0.44 x (square mils)^0.725, with half the k for a track inside.
 pub fn width_for_mm(board: &BoardSpec, layer: Copper, amps: f64) -> f64 {
