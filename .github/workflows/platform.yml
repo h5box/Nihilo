@@ -32,6 +32,10 @@ jobs:
       # Until the script has been run on the main line; then it changes nothing and goes.
       - run: $(command -v python3 || command -v python) -I tools/exact_math.py
       - run: cargo build --release --locked -p nihilo
+      - run: cargo test --release --locked -p nihilo-ir --lib math
+      # With the clang that this image has. Linux has all tests in CI.
+      - if: runner.os == 'Windows'
+        run: cargo test --release --locked -p nihilo-native --test host
       - name: Archive
         run: |
           python=$(command -v python3 || command -v python)
@@ -90,6 +94,21 @@ jobs:
         working-directory: first
       - run: nihilo sim
         working-directory: first
+      # What a chip is flashed with comes from clang, and another version makes something else of it. So
+      # the systems are compared with the same one.
+      - name: clang 18
+        run: |
+          case "$RUNNER_OS" in
+            Windows)
+              choco install llvm --version=18.1.8 --allow-downgrade -y --no-progress
+              clang='C:\Program Files\LLVM\bin\clang.exe' ;;
+            macOS)
+              brew install llvm@18
+              clang=$(brew --prefix llvm@18)/bin/clang ;;
+            Linux) clang=clang-18 ;;
+          esac
+          "$clang" --version
+          echo "NIHILO_CLANG=$clang" >> "$GITHUB_ENV"
       - run: $(command -v python3 || command -v python) -I source/.github/platforms.py run results
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}

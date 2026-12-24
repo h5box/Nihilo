@@ -79,13 +79,13 @@ FILE *nh_binary(int which) {
     return __acrt_iob_func((unsigned)which);
 }
 
-/* Says that somebody calculates with fractions; the linker asks for the name. */
-int _fltused = 0x9875;
+/* main() calls this first, for the constructors of other languages. */
+void __main(void) {}
 
 /* Before a function takes more than a page of stack it has to touch each page in turn. `rax` is how much it takes
  * and stays as it is. */
-__asm__(".globl __chkstk\n"
-        "__chkstk:\n"
+__asm__(".globl ___chkstk_ms\n"
+        "___chkstk_ms:\n"
         "  pushq %rcx\n"
         "  pushq %rax\n"
         "  leaq 24(%rsp), %rcx\n"

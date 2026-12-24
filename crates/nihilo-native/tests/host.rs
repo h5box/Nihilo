@@ -13,6 +13,14 @@ const PROGRAM: &str = r#"
 #include <stdlib.h>
 #include <string.h>
 
+/* As on Linux: Microsoft's rules would cut the first to 32 bits and give each field a place of its own. */
+enum { LONG = 20000000000 };
+struct fields {
+    uint8_t a : 4;
+    uint16_t b : 12;
+};
+_Static_assert(LONG / 10 == 2000000000 && sizeof(struct fields) == 2, "C as on Linux");
+
 static int larger(const void *a, const void *b) {
     return *(const int *)a - *(const int *)b;
 }
@@ -62,6 +70,10 @@ int main(int count, char **names) {
         return 9;
     if (deep(1) != 100)
         return 10;
+    int year;
+    char month[4];
+    if (sscanf("in 2026 Dec", "in %d %3s", &year, month) != 2 || year != 2026 || strcmp(month, "Dec"))
+        return 11;
     fprintf(stderr, "said\n");
     return 0;
 }

@@ -68,13 +68,13 @@ way there:
 - `deploy` prepares an order and checks that it is what was verified. No factory is told.
 - Nothing comes back from devices in the field. What happened there has to be written down as
   a scenario by whoever looks at the measurements.
-- Nearly all tests have run on Linux with an x86-64 processor only. The program for Windows is built on
-  GitHub and has been tried in Wine 9 with the clang of LLVM 18.1.8: `init`, `check`, `sim`, `redteam`, `fab` and
-  `sim --live`. The scenarios of `examples/sentinel` gave the same numbers there as on Linux, to the last digit,
-  and `fab` the same boards, lists and enclosure. What physics says differs in the last digits, because
-  each system calculates `exp` and `ln` with a library of its own; so do `report/physics.json`,
-  `manifest.json` and the pages that show those numbers. `platforms.yml` builds it for macOS and Linux on ARM too.
-  Windows on ARM runs the program for x86-64. `test.py`, which tests finished boards, should run wherever
+- Nearly all tests run on Linux with an x86-64 processor only. The program for Windows has been used on a computer with
+  Windows 11 and the clang 18.1.8 of LLVM: `init`, `check`, `sim`, `fab`, `evolve`, `view`, `motion`, `sim --live`, and firmware that it
+  compiled runs on a real ESP32-C3. The programs for macOS and for Linux on ARM have run on the machines of GitHub only.
+  `platforms.yml` builds all four, lets each work through the examples and compares every file. The same source and the
+  same version of clang are to give the same bytes; another version of clang makes another firmware. Two things
+  in models are those of the system still: `sin()`, `exp()` and the like of C, whose last digit may be another one, and the order in
+  which `qsort()` leaves equals. Windows on ARM runs the program for x86-64. `test.py`, which tests finished boards, should run wherever
   Python does, but has not been tried elsewhere either.
 
 ## A project is a program

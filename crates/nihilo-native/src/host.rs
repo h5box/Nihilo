@@ -53,6 +53,7 @@ EXPORTS
 __acrt_iob_func
 __stdio_common_vfprintf
 __stdio_common_vsprintf
+__stdio_common_vsscanf
 _hypot
 _hypotf
 _setmode
@@ -197,7 +198,10 @@ impl Host {
         let mut flags: Vec<String> = HOST_FLAGS.iter().map(|f| f.to_string()).collect();
         if self == Host::Windows {
             let own = cc.directory(WINDOWS.iter().copied())?;
-            flags.extend(["--target=x86_64-pc-windows-msvc".into(), "-nostdlibinc".into(), format!("-I{}", own.display())]);
+            // C as GCC and Linux have it. Microsoft's has constants of `enum` of 32 bits at the most, so that
+            // `20 * NH_MS` in one would be another number.
+            flags.extend(["--target=x86_64-pc-windows-gnu".into(), "-mno-ms-bitfields".into(), "-nostdlibinc".into()]);
+            flags.push(format!("-I{}", own.display()));
         }
         Ok(flags)
     }
@@ -216,7 +220,7 @@ impl Host {
                     let Built { path, .. } = cc.imports(&own.join(format!("{library}.def")))?;
                     all.push(path);
                 }
-                // /Brepro: no time of day in the file.
+                // Its linker is the one that is always there. /Brepro: no time of day in the file.
                 let flags = ["--target=x86_64-pc-windows-msvc", "-fuse-ld=lld", "-nostdlib", "-Wl,/subsystem:console,/Brepro"];
                 cc.link(&all, &flags, "exe")
             }

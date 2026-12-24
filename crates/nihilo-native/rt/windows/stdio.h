@@ -22,6 +22,8 @@ size_t fread(void *restrict to, size_t size, size_t count, FILE *restrict file);
 /* The bits of `options`: 2 is C99's snprintf(), which says how much room it would have needed. */
 int __stdio_common_vfprintf(uint64_t options, FILE *file, const char *format, void *locale, va_list list);
 int __stdio_common_vsprintf(uint64_t options, char *to, size_t size, const char *format, void *locale, va_list list);
+int __stdio_common_vsscanf(uint64_t options, const char *from, size_t size, const char *format, void *locale,
+                           va_list list);
 int fputs(const char *restrict text, FILE *restrict file);
 int fputc(int c, FILE *file);
 size_t fwrite(const void *restrict from, size_t size, size_t count, FILE *restrict file);
@@ -56,6 +58,18 @@ NH_FORMAT(3, 4) snprintf(char *to, size_t size, const char *format, ...) {
     va_list list;
     va_start(list, format);
     int n = vsnprintf(to, size, format, list);
+    va_end(list);
+    return n;
+}
+static inline __attribute__((unused, format(scanf, 2, 0))) int vsscanf(const char *restrict from,
+                                                                       const char *restrict format, va_list list) {
+    return __stdio_common_vsscanf(0, from, SIZE_MAX, format, NULL, list);
+}
+static inline __attribute__((unused, format(scanf, 2, 3))) int sscanf(const char *restrict from,
+                                                                      const char *restrict format, ...) {
+    va_list list;
+    va_start(list, format);
+    int n = vsscanf(from, format, list);
     va_end(list);
     return n;
 }

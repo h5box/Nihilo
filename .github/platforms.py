@@ -11,7 +11,17 @@ import subprocess
 import sys
 
 EXAMPLES = pathlib.Path(__file__).resolve().parent.parent / "examples"
-COMMANDS = ["check", "sim", "fab"]
+COMMANDS = ["check", "solids", "sim", "fab"]
+# To `nihilo mcp`, a line each
+TALK = [
+    {
+        "id": 1,
+        "method": "initialize",
+        "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}},
+    },
+    {"method": "notifications/initialized"},
+    {"id": 2, "method": "tools/list"},
+]
 # How long it took is another matter.
 TIMES = {"host_seconds"}
 
@@ -36,10 +46,17 @@ def run(out):
                 said = {"ok": None, "said": done.stdout.decode(errors="replace")}
             (at / f"{command}.json").write_bytes(json.dumps(said, indent=1).encode())
             print(f"{example.name}: {command} ends with {done.returncode}", flush=True)
-            if done.returncode:
+            # 1 is what it says of an example with a mistake in it. CI of the main line asks for examples without one;
+            # here it has to be the same mistake everywhere.
+            if done.returncode not in (0, 1) or said["ok"] is None:
                 failed.append(f"{example.name}: {command}: {json.dumps(said)[:2000]}")
         for cache in list(at.rglob("build/cache")):
             shutil.rmtree(cache)
+    lines = "".join(json.dumps({"jsonrpc": "2.0", **m}) + "\n" for m in TALK)
+    done = subprocess.run([nihilo, "mcp"], input=lines.encode(), cwd=out, stdout=subprocess.PIPE, timeout=60)
+    (out / "mcp.txt").write_bytes(done.stdout)
+    if done.returncode or b'"id":2' not in done.stdout.replace(b" ", b""):
+        failed.append(f"mcp ends with {done.returncode}: {done.stdout[:2000]}")
     sys.exit("\n".join(failed))
 
 
