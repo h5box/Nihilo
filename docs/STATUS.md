@@ -284,6 +284,7 @@ the package.
 | CAN transceivers | where the datasheet has only limits, a delay or a current is their middle. Left out: the current of dominant bits of frames, waking up by the bus, slower edges by a resistor at RS |
 | RS-485 transceivers | the voltages from which on they work are estimates. Left out: the current of the driver while characters pass |
 | TJA1021 | its delays are estimates of 4 us, where the document has 6 us at most, and the wire goes low without the slope that the part makes. Left out: thermal protection, the limit of the current at LIN, a wake-up from the wire that began before the part slept |
+| CH334F | its supplies, its reset, the power of its ports and what it takes, which a scenario sets with `computer` and `devices`. Left out: all data, so a computer in `harness` does not see what is behind it; the LEDs; the memory with its names; charging by a high RESET; a current of devices slower than 480 Mbit/s. Which level of V5 lies between its two ranges is told in `sim`, not in `check` |
 | 74LVC, 74AHCT, 74HC, TXS, TXB | one output resistance for each family; an input between its levels keeps what it was. Left out: the current of each change, and that the TXS0108E changes its pull-ups |
 | CD4051B, CD4052B, CD74HC4067, 74LVC1G3157 | the resistance goes with the supply and not with the signal. Left out: the charge that a switch injects |
 | ADS1115, MCP3008 | no noise, no error of scale or offset. Left out: the SMBus alert response and the high-speed mode of the ADS1115 |
