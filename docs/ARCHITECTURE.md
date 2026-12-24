@@ -226,7 +226,14 @@ E) `-Os -ffreestanding -fno-builtin -nostdlib -ffunction-sections -fdata-section
 -fuse-ld=lld -Wl,--gc-sections` and the package's own flags. There is no C library:
 firmware can include the freestanding headers, and `fw/builtins.c` and
 `fw/softfloat.c` supply multiplication, division, memory functions and floating
-point where the chip has none.
+point where the chip has none, `fw/math.c` `sqrtf` and `fmaf`.
+
+For a Cortex-M the target is `thumbv6m-none-eabi`, or `thumbv7em-none-eabihf` with
+`-mcpu=cortex-m4 -mfpu=fpv4-sp-d16`. `fw/arm.c` gives those routines the names and the ways of passing
+values that Arm's run-time ABI asks for. What starts such a chip is the same for all of them:
+`fw/cortex.c` from reset to `main()`, `fw/cortex.ld` with the sections, `fw/cortex.h` for the
+vectors, the interrupt controller and code in fast memory. A package adds its memories and
+its interrupts. `tests/arm_firmware.rs` starts such firmware on machines that QEMU plays, and compares the simulator with them.
 
 The same bytes are flashed in the factory and translated for the simulator:
 `aot.rs` finds the code and emits C that counts cycles by the

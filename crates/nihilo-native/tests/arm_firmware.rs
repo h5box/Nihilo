@@ -1,0 +1,213 @@
+//! Firmware for Cortex-M as a project gets it - start-up code, sections, the routines that clang
+//! calls - on machines that QEMU plays.
+
+mod cpu;
+
+use cpu::{INTERPRETED, MIXED, clang, directory, limited, referee, run};
+use nihilo_lang::{Project, Registry};
+use nihilo_native::cc::{HOST_FLAGS, Key};
+use nihilo_native::{Firmware, HEADERS, aot, build_firmware};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+const THUMB: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/thumb");
+
+fn build(name: &str, part: &str, files: &[(&str, &str)]) -> Firmware {
+    let mut p = Project::detached();
+    p.registry = Registry::default();
+    for registry in ["tests/cpu/registry", "tests/thumb/registry"] {
+        p.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join(registry));
+    }
+    p.root = directory(name);
+    p.manifest.device.name = "tester".into();
+    p.manifest.device.firmware = files.iter().map(|(n, _)| n.to_string()).filter(|n| n.ends_with(".c")).collect();
+    for (path, text) in files {
+        std::fs::write(p.root.join(path), text).unwrap();
+    }
+    let source = format!("use chip/arm\ndevice Tester {{\nnet V3 3.3V\nnet GND ground\nmcu: {part}\nV3 -- mcu.VDD\nGND -- mcu.VSS\n}}\n");
+    p.overlay.insert("hw/main.nhl".into(), source);
+    let c = nihilo_lang::compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    let f = build_firmware(&p, &d).unwrap_or_else(|e| panic!("{:#?}", e.0)).expect("there is firmware");
+    assert!(f.warnings.0.is_empty(), "{:#?}", f.warnings.0);
+    f
+}
+
+/// What the calculations of `numbers.h` give on this computer.
+fn on_the_host(who: &str) -> String {
+    let exe = directory(&format!("arm-host-{who}")).join("host");
+    // The sums are written one by one, and nothing joins two of them.
+    let flags = ["-O1", "-ffp-contract=off", &format!("{THUMB}/host.c"), "-o", exe.to_str().unwrap(), "-lm"];
+    run(&clang(), &flags);
+    String::from_utf8(run(exe.to_str().unwrap(), &[]).stdout).unwrap()
+}
+
+/// The registry's two chips, with the machine of QEMU that has the same core and memories: where
+/// its fast memory is, and its stack ends.
+const CHIPS: [(&str, &str, u32, u32); 2] = [("Large", "mps2-an386", 0x2000c, 0x2000_c000), ("Little", "microbit", 0x20000, 0x2000_4000)];
+
+fn starts(who: &str, part: &str) -> Firmware {
+    let files = [("starts.c", include_str!("thumb/starts.c")), ("numbers.h", include_str!("thumb/numbers.h"))];
+    build(&format!("arm-{who}-{part}"), part, &files)
+}
+/// What that program has to say.
+fn expected(who: &str, near: u32, stack: u32) -> String {
+    let values = [
+        ("data", 0x1122_3344),
+        ("bss", 0),
+        ("fast", 6),
+        ("quick at", near),
+        ("here", 0x20000),
+        ("near", near),
+        ("copy", 3),
+        ("stack", stack),
+        ("locked", 0),
+        ("first", 1),
+        ("last", 1),
+        ("calls", 0x101),
+    ];
+    let start: String = values.iter().map(|(name, v)| format!("{name} {v:016x} \n")).collect();
+    format!("{start}ticks\n{}fault\nagain\n", on_the_host(who))
+}
+fn same(said: &[u8], want: &str, who: &str) {
+    let said = String::from_utf8_lossy(said);
+    if let Some(i) = said.lines().zip(want.lines()).position(|(a, b)| a != b) {
+        panic!("{who}, line {i}:\n{}\ninstead of\n{}", said.lines().nth(i).unwrap(), want.lines().nth(i).unwrap());
+    }
+    assert_eq!(said.lines().count(), want.lines().count(), "{who}");
+}
+
+#[test]
+fn starts_and_calculates() {
+    let Some(qemu) = referee(&["qemu-system-arm"]) else { return };
+    for (part, machine, near, stack) in CHIPS {
+        let mut command = Command::new(&qemu);
+        command.args(["-M", machine, "-display", "none", "-monitor", "none", "-serial", "none"]);
+        command.args(["-semihosting-config", "enable=on,target=native", "-kernel"]).arg(starts("qemu", part).elf);
+        same(&limited(&mut command, 60).stdout, &expected("qemu", near, stack), machine);
+    }
+}
+
+/// The runner of `cpu/` with a chip that has a core by Arm.
+fn simulator(part: &str, f: &Firmware, define: Option<&str>) -> PathBuf {
+    let (kind, ram) = if part == "Large" { ("NH_CORTEX_M4F", 0x1_0000) } else { ("NH_CORTEX_M0PLUS", 0x4000) };
+    let mut mcu = cpu::mcu(if part == "Large" { "cortex-m4" } else { "cortex-m0plus" });
+    (mcu.flash_base, mcu.flash_bytes, mcu.ram_bytes) = (0, 0x4_0000, ram);
+    let cc = cpu::cc();
+    let headers = [HEADERS, aot::FILES, &[("chip.h", include_str!("thumb/chip.h"))]].concat();
+    let mut flags: Vec<String> = HOST_FLAGS.iter().map(|f| f.to_string()).collect();
+    flags.extend(["-Werror".into(), format!("-I{}", cc.directory(headers).unwrap().display())]);
+    let mut of_chip = flags.clone();
+    of_chip.extend(["-DFLASH_BASE=0u".into(), "-DFLASH_SIZE=0x40000u".into(), "-DRAM_BASE=0x20000000u".into()]);
+    of_chip.extend([format!("-DRAM_SIZE={ram:#x}u"), format!("-DKIND={kind}")]);
+    let own = [
+        ("chip.c", include_str!("thumb/chip.c")),
+        ("runner.c", include_str!("cpu/runner.c")),
+        ("nh_cortex.c", include_str!("../rt/nh_cortex.c")),
+    ];
+    let code = aot::translate(f, &mcu, "test_chip").unwrap_or_else(|e| panic!("{e:#?}"));
+    let (own_dir, code_dir) = (cc.directory(own).unwrap(), cc.directory(code.iter().map(|(n, t)| (n, t))).unwrap());
+    let mut units: Vec<(PathBuf, Vec<String>)> = own.iter().map(|(n, _)| (own_dir.join(n), of_chip.clone())).collect();
+    flags.extend(define.map(|d| format!("-D{d}")));
+    units.extend(code.iter().map(|(n, _)| (code_dir.join(n), flags.clone())));
+    let objects = cc.objects(&units, Key::Text).unwrap_or_else(|e| panic!("{e:#?}"));
+    let objects: Vec<PathBuf> = objects.into_iter().map(|b| b.path).collect();
+    cc.link(&objects, &["-O2", "-fuse-ld=lld", "-lm"], "exe").unwrap_or_else(|e| panic!("{e:#?}"))
+}
+
+/// What the program says, and everything else that can be seen of a run: registers and memory at
+/// the end, each access and event with its time.
+fn watch(exe: &Path, dir: &Path, args: &[&str]) -> (Vec<u8>, String, Vec<u8>, String) {
+    let (trace, ram) = (dir.join("trace"), dir.join("ram"));
+    let mut command = Command::new(exe);
+    command.args(args).args(["--registers", "--trace"]).arg(&trace).arg("--ram").arg(&ram);
+    let out = limited(&mut command, 60);
+    let said = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert!(out.status.success(), "{args:?}: {}: {said}", out.status);
+    let (numbers, rest) = said.split_once(" ahead ").unwrap_or_else(|| panic!("{args:?}: {said}"));
+    let ahead: u32 = rest.split(' ').next().unwrap().parse().unwrap();
+    assert!(ahead <= 64, "{args:?}: {ahead} cycles ahead");
+    (out.stdout, numbers.into(), std::fs::read(ram).unwrap(), std::fs::read_to_string(trace).unwrap())
+}
+
+/// Runs it cut into pieces in several ways, with interrupts from outside and without. Gives what is
+/// seen without; with them, it depends on what is translated where one comes in.
+fn runs(what: &str, exe: &Path, want: &str) -> (String, Vec<u8>, String) {
+    let dir = directory(&format!("arm-traces-{what}"));
+    let mut quiet = None;
+    for lines in [None, Some("1"), Some("2")] {
+        let mut first: Option<(String, Vec<u8>, String)> = None;
+        for pieces in [None, Some("one"), Some("1")] {
+            let args: Vec<&str> = [("--cut", pieces), ("--lines", lines)].iter().filter_map(|(n, v)| Some([*n, (*v)?])).flatten().collect();
+            let what = format!("{what} {args:?}");
+            let (said, numbers, ram, trace) = watch(exe, &dir, &args);
+            same(&said, want, &what);
+            // The program ends its first part with an instruction that is none.
+            let as_meant = numbers.lines().count() == 2 && numbers.contains("instruction 0xde00") && numbers.contains("\ncode 0 ");
+            assert!(as_meant, "{what}: {numbers}");
+            let seen = (numbers, ram, trace);
+            first.iter().for_each(|first| alike(first, &seen, &what));
+            first.get_or_insert(seen);
+        }
+        quiet = quiet.or(first);
+    }
+    quiet.unwrap()
+}
+fn alike(first: &(String, Vec<u8>, String), seen: &(String, Vec<u8>, String), what: &str) {
+    if let Some(n) = first.2.lines().zip(seen.2.lines()).position(|(a, b)| a != b) {
+        let around = |t: &str| t.lines().skip(n.saturating_sub(3)).take(6).collect::<Vec<_>>().join("\n");
+        panic!("{what}: event {n} differs\n{}\ninstead of\n{}", around(&seen.2), around(&first.2));
+    }
+    assert_eq!(seen.0, first.0, "{what}");
+    assert!(seen.1 == first.1, "{what}: memory differs");
+}
+
+/// The same program in the simulator, whichever part of it is translated and however the run is cut.
+fn translated_like(part: &str) {
+    let (_, _, near, stack) = CHIPS.into_iter().find(|c| c.0 == part).unwrap();
+    let who = format!("runs-{part}");
+    let (f, want) = (starts(&who, part), expected(&who, near, stack));
+    let ways = [("translated", None), ("interpreted", Some(INTERPRETED)), ("mixed", Some(MIXED))];
+    let seen: Vec<_> = std::thread::scope(|scope| {
+        let one = |(how, define)| {
+            let (f, want) = (&f, &want);
+            scope.spawn(move || runs(&format!("{part}-{how}"), &simulator(part, f, define), want))
+        };
+        let all: Vec<_> = ways.into_iter().map(one).collect();
+        all.into_iter().map(|t| t.join().unwrap()).collect()
+    });
+    alike(&seen[0], &seen[1], "interpreted");
+    alike(&seen[0], &seen[2], "mixed");
+}
+#[test]
+fn translated_for_a_large_core() {
+    translated_like("Large");
+}
+#[test]
+fn translated_for_a_small_core() {
+    translated_like("Little");
+}
+
+/// One instruction where the core has one, and no function of the same work beside it.
+#[test]
+fn floating_point_is_instructions() {
+    let Some(objdump) = referee(&["llvm-objdump", "llvm-objdump-18", "llvm-objdump-19", "llvm-objdump-20"]) else { return };
+    let main = "extern float sqrtf(float);\nvolatile float a, b;\n\
+                int main(void) { a = __builtin_sqrtf(a) + sqrtf(b) / __builtin_fmaf(a, b, 1.0f); return (int)a; }\n";
+    let f = build("arm-instructions", "Large", &[("main.c", main)]);
+    let text = String::from_utf8(run(&objdump, &["-d", "--mcpu=cortex-m4", f.elf.to_str().unwrap()]).stdout).unwrap();
+    for name in ["vsqrt.f32", "vfma.f32", "vdiv.f32", "<sqrtf>:"] {
+        assert!(text.contains(name), "no {name} in\n{text}");
+    }
+    for name in ["__aeabi_f", "sf3>:", "<fmaf>:"] {
+        assert!(!text.contains(name), "{name} in\n{text}");
+    }
+    // A chip that brings its own start-up code
+    assert!(!build("arm-alone", "Alone", &[("main.c", main)]).image.is_empty());
+    // The same program without such a unit
+    let f = build("arm-calls", "Little", &[("main.c", main)]);
+    let text = String::from_utf8(run(&objdump, &["-d", "--mcpu=cortex-m0plus", f.elf.to_str().unwrap()]).stdout).unwrap();
+    for name in ["__aeabi_fdiv>:", "<sqrtf>:", "<fmaf>:"] {
+        assert!(text.contains(name), "no {name} in\n{text}");
+    }
+}
