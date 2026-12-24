@@ -70,6 +70,22 @@ static inline void serial_clock(nh_part *p, void *state, serial *s, const wires 
     s->bytes = s->bytes < 255 ? s->bytes + 1 : 255;
 }
 
+/* Block data update: once a byte of a word has been read, the other one stays what it was. */
+typedef struct halves {
+    uint8_t held[8], open;
+} halves;
+
+static inline uint8_t halves_read(const halves *h, int word, uint8_t now) {
+    return h->open >> word & 1 ? h->held[word] : now;
+}
+
+static inline void halves_taken(halves *h, int word, bool wanted, uint8_t other) {
+    bool second = h->open >> word & 1;
+    if (!second && wanted)
+        h->held[word] = other;
+    h->open = (uint8_t)((h->open & ~(1 << word)) | (!second && wanted) << word);
+}
+
 static inline void serial_i2c_start(serial *s, bool read) {
     s->pointed = read;
 }

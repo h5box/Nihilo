@@ -1,12 +1,15 @@
 /* TI DRV8323: three half-bridge gate drivers with current-controlled outputs, after
  * SLVSDJ3D (February 2017, revised March 2022). Numbers in brackets are its sections.
+ * And the DRV8353, its sister for 100 V, after ZHCSIN3A (August 2018, revised June 2019): the same
+ * registers with other numbers behind them, a pump above VDRAIN, a rail of its own for the low side.
  *
  * One model for the version set by resistors and the one set over SPI: the first fills the
  * registers of the second from the levels at its pins. The gates are driven by the
  * circuit elements of the package, whose currents are set here.
  *
  * Not in here: the temperature of the chip, and with it OTW and OTSD; the ripple of the
- * charge pump; the offset of the amplifiers, and so their calibration. */
+ * charge pump; the offset of the amplifiers, and so their calibration; that the DRV8353 waits another
+ * 100 ns to 200 ns when current holds the phase up while the high side goes off (8.3.1.4.2). */
 #include "nh_model.h"
 
 #ifdef PIN_NSCS
@@ -15,24 +18,54 @@
 #define BY_SPI 0
 #endif
 
+#ifdef PIN_CAL
+#define HAS_CAL 1
+#else
+#define HAS_CAL 0
+#define PIN_CAL 0 /* never looked at */
+#endif
+
+#ifdef PIN_VGLS
+#define HUNDRED 1
+#else
+#define HUNDRED 0
+#endif
+
 /* 7.5. Typical values, or the only one there is. */
+#if HUNDRED
+#define PROPAGATION (200 * NH_NS)
+#define RESET_LEAST (5 * NH_US)
+#define HOLD_SOURCE 50e-3
+#define HOLD_SINK 100e-3
+#define ACTIVE_AMPS 8.5e-3
+#define DRAIN_AMPS 1.9e-3 /* into VDRAIN */
+#define SLEEP_AMPS 20e-6
+#define UVLO_FALLING 8.3
+#define UVLO_RISING 8.5
+#define DRAIN_FALLING 6.4
+#define DRAIN_RISING 6.6
+#define PUMP_MOST 10.5
+#define PUMP_LEAST 5.0
+#define LOW_RAIL_LEAST 4.25
+#else
 #define PROPAGATION (150 * NH_NS)
-#define WAKE_TIME NH_MS
-#define SLEEP_TIME NH_MS
 #define RESET_LEAST (8 * NH_US)
-#define RESET_MOST (40 * NH_US)
-#define PIN_DRIVE_TIME (4 * NH_US) /* of the version set by resistors */
 #define HOLD_SOURCE 10e-3
 #define HOLD_SINK 50e-3
-#define STRONG_SINK 2.0
 #define ACTIVE_AMPS 10.5e-3
 #define SLEEP_AMPS 12e-6
 #define UVLO_FALLING 5.6
 #define UVLO_RISING 5.8
-#define UVLO_DEGLITCH (10 * NH_US)
+#define PUMP_MOST 11.0
 #define PUMP_LEAST 2.8
-#define PUMP_STEP 0.05        /* the pump follows VM in such steps */
-#define DIFFERENTIAL_MOST 0.3 /* of an amplifier input */
+#endif
+#define WAKE_TIME NH_MS
+#define SLEEP_TIME NH_MS
+#define RESET_MOST (40 * NH_US)
+#define PIN_DRIVE_TIME (4 * NH_US) /* of the version set by resistors */
+#define STRONG_SINK 2.0
+#define UVLO_DEGLITCH (10 * NH_US)
+#define PUMP_STEP 0.05 /* the pump follows its supply in such steps */
 
 /* 8.4.1.1: inputs are ignored this long after ENABLE has gone low, and nFAULT is low until
  * the drivers have shut down. */
@@ -52,9 +85,16 @@
 #define WAKE_LOOK (50 * NH_US)
 
 enum { PHASES = 3, GATES = 6 }; /* gate 2 k is the high side of phase k, 2 k + 1 its low side */
+#if HUNDRED
+enum { STATUS1, STATUS2, DRIVER, GATE_HS, GATE_LS, OCP, CSA, CONFIGURATION, REGISTERS };
+/* The table of register 5 tells other values after a reset (4 us, 0.6 V) than the figure above it
+ * (2 us, 1 V): those of the table are here. */
+static const uint16_t DEFAULTS[REGISTERS] = {[GATE_HS] = 0x3ff, [GATE_LS] = 0x7ff, [OCP] = 0x169, [CSA] = 0x283};
+#else
 enum { STATUS1, STATUS2, DRIVER, GATE_HS, GATE_LS, OCP, CSA, REGISTERS };
 
 static const uint16_t DEFAULTS[REGISTERS] = {[GATE_HS] = 0x3ff, [GATE_LS] = 0x7ff, [OCP] = 0x159, [CSA] = 0x283};
+#endif
 
 /* Bits of STATUS1. The one of a transistor is 5 minus the number of its gate. */
 enum { FAULT = 1 << 10, VDS_OCP = 1 << 9, GDF = 1 << 8, UVLO = 1 << 7 };
@@ -62,6 +102,7 @@ enum { FAULT = 1 << 10, VDS_OCP = 1 << 9, GDF = 1 << 8, UVLO = 1 << 7 };
 enum { SA_OC = 1 << 10, CPUV = 1 << 6 };
 /* Bits of DRIVER. */
 enum {
+    OCP_ACT = 1 << 10, /* of the DRV8353: all three stop with one */
     DIS_CPUV = 1 << 9,
     DIS_GDF = 1 << 8,
     ONE_PWM_COM = 1 << 4,
@@ -75,16 +116,29 @@ enum { CSA_FET = 1 << 10, VREF_DIV = 1 << 9, LS_REF = 1 << 8, DIS_SEN = 1 << 5 }
 enum { SIX_PWM, THREE_PWM, ONE_PWM, INDEPENDENT };
 enum { LATCHED, RETRY, REPORT, IGNORED }; /* OCP_MODE */
 
+#if HUNDRED
+static const double SOURCE_AMPS[16] = {0.05, 0.05, 0.1,  0.15, 0.3,  0.35, 0.4,  0.45,
+                                       0.55, 0.6,  0.65, 0.7,  0.85, 0.9,  0.95, 1.0};
+static const double TRIP_VOLTS[16] = {0.06, 0.07, 0.08, 0.09, 0.1, 0.2, 0.3, 0.4,
+                                      0.5,  0.6,  0.7,  0.8,  0.9, 1.0, 1.5, 2.0};
+#else
 static const double SOURCE_AMPS[16] = {0.01, 0.03, 0.06, 0.08, 0.12, 0.14, 0.17, 0.19,
                                        0.26, 0.33, 0.37, 0.44, 0.57, 0.68, 0.82, 1.0};
 static const double TRIP_VOLTS[16] = {0.06, 0.13, 0.2,  0.26, 0.31, 0.45, 0.53, 0.6,
                                       0.68, 0.75, 0.94, 1.13, 1.3,  1.5,  1.7,  1.88};
+#endif
 
 static const int INPUT[GATES] = {PIN_INHA, PIN_INLA, PIN_INHB, PIN_INLB, PIN_INHC, PIN_INLC};
 static const int GATE[GATES] = {PIN_GHA, PIN_GLA, PIN_GHB, PIN_GLB, PIN_GHC, PIN_GLC};
 static const int SWITCH_NODE[PHASES] = {PIN_SHA, PIN_SHB, PIN_SHC};
 static const int SENSE_P[PHASES] = {PIN_SPA, PIN_SPB, PIN_SPC};
 static const int SENSE_N[PHASES] = {PIN_SNA, PIN_SNB, PIN_SNC};
+/* What the low side pulls its gates down to. */
+#if HUNDRED
+#define LOW_SOURCE(phase) SENSE_P[phase]
+#else
+#define LOW_SOURCE(phase) PIN_PGND
+#endif
 static const int UP[GATES] = {ELEM_HA_UP_AMPS, ELEM_LA_UP_AMPS, ELEM_HB_UP_AMPS,
                               ELEM_LB_UP_AMPS, ELEM_HC_UP_AMPS, ELEM_LC_UP_AMPS};
 static const int DOWN[GATES] = {ELEM_HA_DOWN_AMPS, ELEM_LA_DOWN_AMPS, ELEM_HB_DOWN_AMPS,
@@ -114,9 +168,10 @@ typedef struct driver {
     bool ignoring;  /* the inputs, since ENABLE is low */
 
     uint16_t reg[REGISTERS];
-    bool stopped, pumped, low_supply;
-    nh_time retry_at;      /* or NH_NEVER */
-    nh_time supply_low_at; /* or NH_NEVER */
+    bool pumped, low_supply; /* gates off while one of the rails is low */
+    uint8_t tripped;         /* phases that a fault has stopped, one bit each */
+    nh_time retry_at;        /* or NH_NEVER */
+    nh_time supply_low_at;   /* or NH_NEVER */
     double pump_volts;
     nh_time sense_since[PHASES];
 
@@ -148,10 +203,11 @@ static nh_time dead_time(const driver *d) {
     return 50 * NH_NS << field(d, OCP, 8, 3);
 }
 static nh_time deglitch(const driver *d) {
-    return 2 * NH_US * (1 + field(d, OCP, 4, 3));
+    unsigned code = field(d, OCP, 4, 3);
+    return HUNDRED ? NH_US << code : 2 * NH_US * (1 + code);
 }
 static nh_time retry_time(const driver *d) {
-    return field(d, OCP, 10, 1) ? 50 * NH_US : 4 * NH_MS;
+    return field(d, OCP, 10, 1) ? 50 * NH_US : (HUNDRED ? 8 : 4) * NH_MS;
 }
 static double source_amps(const driver *d, int g) {
     return SOURCE_AMPS[field(d, g % 2 ? GATE_LS : GATE_HS, 4, 15)];
@@ -163,7 +219,7 @@ static double sink_amps(const driver *d, int g) {
 /* --------------------------------------------------------------------- gates */
 
 static double gate_volts(nh_part *p, int g) {
-    return nh_volts(p, GATE[g]) - nh_volts(p, g % 2 ? PIN_PGND : SWITCH_NODE[g / 2]);
+    return nh_volts(p, GATE[g]) - nh_volts(p, g % 2 ? LOW_SOURCE(g / 2) : SWITCH_NODE[g / 2]);
 }
 
 static void push(nh_part *p, int g, double up, double down) {
@@ -192,30 +248,53 @@ static bool is_low(nh_part *p, gate *x, int g) {
     return x->low;
 }
 
+enum { ALL = 7 };
+
+static bool halted(const driver *d, int phase) {
+    return d->low_supply || d->pumped || d->tripped >> phase & 1;
+}
+
 static void show_fault(nh_part *p, driver *d) {
     unsigned other = d->reg[STATUS2] & (7u << 8 | CPUV | 0x3f);
     bool any = d->reg[STATUS1] & (VDS_OCP | GDF | UVLO) || other;
     d->reg[STATUS1] = (uint16_t)(any ? d->reg[STATUS1] | FAULT : d->reg[STATUS1] & ~FAULT);
-    bool low = d->mode == WAKING || (d->mode == CLOSING && nh_now(p) < d->low_at + SHUT_AFTER) || d->stopped ||
+    bool low = d->mode == WAKING || (d->mode == CLOSING && nh_now(p) < d->low_at + SHUT_AFTER) || d->tripped ||
                d->low_supply || d->pumped ||
                (d->mode == READY && (d->reg[STATUS1] & (VDS_OCP | GDF) || d->reg[STATUS2] & 7u << 8));
     nh_drive(p, PIN_NFAULT, low ? NH_LOW : NH_HIGH);
 }
 
-/* All gates off, gently: 8.3.6.3.1. With how much is not published; this takes the current that
- * holds a gate low. */
-static void stop(nh_part *p, driver *d) {
+/* A gate that is switched off for a fault goes gently: 8.3.6.3.1. With how much the DRV8323 does not
+ * tell; it takes here the current that holds a gate low. 8.3.6.6 of the DRV8353 tells it. */
+static double gentle_amps(const driver *d, int g) {
+#if HUNDRED
+    unsigned code = field(d, g % 2 ? GATE_LS : GATE_HS, 0, 15);
+    return 2 * SOURCE_AMPS[code < 8 ? 0 : code - 7];
+#else
+    (void)d, (void)g;
+    return HOLD_SINK;
+#endif
+}
+
+static void open_phases(nh_part *p, driver *d, unsigned phases) {
     for (int g = 0; g < GATES; g++) {
-        turn(p, d, g, false, HOLD_SINK);
+        if (!(phases >> g / 2 & 1))
+            continue;
+        turn(p, d, g, false, gentle_amps(d, g));
         d->gates[g].driving = false;
     }
-    d->stopped = true;
+}
+
+/* Off until the fault is cleared. */
+static void trip(nh_part *p, driver *d, unsigned phases) {
+    open_phases(p, d, phases);
+    d->tripped |= (uint8_t)phases;
 }
 
 static void clear_faults(nh_part *p, driver *d) {
     d->reg[STATUS1] = 0;
     d->reg[STATUS2] = 0;
-    d->stopped = false;
+    d->tripped = 0;
     d->retry_at = NH_NEVER;
     show_fault(p, d);
 }
@@ -232,7 +311,7 @@ static void gate_fault(nh_part *p, driver *d, int g, double volts) {
             transistor(g), volts, (double)drive_time(d) / NH_US, d->gates[g].on ? "on" : "off");
     d->reg[STATUS1] |= GDF;
     d->reg[STATUS2] |= (uint16_t)(1u << (5 - g));
-    stop(p, d);
+    trip(p, d, ALL);
     show_fault(p, d);
 }
 
@@ -294,7 +373,7 @@ static nh_time advance(nh_part *p, driver *d, int g, bool want) {
     nh_time now = nh_now(p), next = NH_NEVER;
     if (x->driving && now >= x->since + drive_time(d))
         settle(p, d, g);
-    if (d->stopped)
+    if (halted(d, g / 2))
         return NH_NEVER;
     if (x->on && !want)
         turn(p, d, g, false, sink_amps(d, g));
@@ -319,10 +398,10 @@ static nh_time advance(nh_part *p, driver *d, int g, bool want) {
 
 /* -------------------------------------------------------------- what it watches */
 
-static void overcurrent(nh_part *p, driver *d) {
+static void overcurrent(nh_part *p, driver *d, int phase) {
     unsigned how = field(d, OCP, 6, 3);
     if (how != REPORT) {
-        stop(p, d);
+        trip(p, d, !HUNDRED || d->reg[DRIVER] & OCP_ACT ? ALL : 1u << phase);
         d->retry_at = how == RETRY ? nh_now(p) + retry_time(d) : NH_NEVER;
     }
     show_fault(p, d);
@@ -354,7 +433,9 @@ static double drop(nh_part *p, const driver *d, int g) {
 static void watch_transistors(nh_part *p, driver *d) {
     if (field(d, OCP, 6, 3) == IGNORED)
         return;
-    for (int g = 0; g < GATES && !d->stopped; g++) {
+    for (int g = 0; g < GATES; g++) {
+        if (halted(d, g / 2))
+            continue;
         gate *x = &d->gates[g];
         double volts = x->on ? drop(p, d, g) : 0;
         if (!lasts(p, d, &x->over_since, volts > trip_volts(d)))
@@ -363,7 +444,7 @@ static void watch_transistors(nh_part *p, driver *d) {
             nh_note(p, "overcurrent: %.2f V across transistor %s, the limit is %.2f V", volts, transistor(g),
                     trip_volts(d));
         d->reg[STATUS1] |= (uint16_t)(VDS_OCP | 1u << (5 - g));
-        overcurrent(p, d);
+        overcurrent(p, d, g / 2);
     }
 }
 
@@ -371,14 +452,16 @@ static void watch_shunts(nh_part *p, driver *d) {
     double most = 0.25 * (1 + field(d, CSA, 0, 3));
     if (field(d, OCP, 6, 3) == IGNORED || d->reg[CSA] & DIS_SEN)
         return;
-    for (int k = 0; k < PHASES && !d->stopped; k++) {
+    for (int k = 0; k < PHASES; k++) {
+        if (halted(d, k))
+            continue;
         double volts = nh_volts(p, SENSE_P[k]);
         if (!lasts(p, d, &d->sense_since[k], volts > most))
             continue;
         if (!(d->reg[STATUS2] & SA_OC >> k))
             nh_note(p, "overcurrent: %.2f V at SP%c, the limit is %.2f V", volts, 'A' + k, most);
         d->reg[STATUS2] |= (uint16_t)(SA_OC >> k);
-        overcurrent(p, d);
+        overcurrent(p, d, k);
     }
 }
 
@@ -386,7 +469,7 @@ static void watch_shunts(nh_part *p, driver *d) {
 static void amplify(nh_part *p, const driver *d) {
     double reference = nh_volts(p, PIN_VREF), gain = 5 << field(d, CSA, 6, 3);
     double middle = d->reg[CSA] & VREF_DIV ? reference / 2 : reference - 0.3;
-    bool shorted = nh_level(p, PIN_CAL);
+    bool shorted = HAS_CAL && nh_level(p, PIN_CAL);
     for (int k = 0; k < PHASES; k++) {
         bool own = shorted || field(d, CSA, 4 - k, 1);
         bool across = d->reg[CSA] & CSA_FET;
@@ -398,10 +481,11 @@ static void amplify(nh_part *p, const driver *d) {
     }
 }
 
-/* With VM the pump gives 11 V, or twice VM less 1.5 V: 8.3.1.3. */
+/* The pump gives 11 V above VM (10.5 V above VDRAIN), or twice VM less 1.5 V above ground: 8.3.1.3 and,
+ * for the DRV8353, the table of 7.5, which says 0.1 V to 0.5 V less with a load. */
 static void set_pump(nh_part *p, driver *d) {
     double volts = nh_volts(p, PIN_VM) - 1.5, change;
-    volts = volts < 0 ? 0 : volts > 11 ? 11 : volts;
+    volts = volts < 0 ? 0 : volts > PUMP_MOST ? PUMP_MOST : volts;
     change = volts - d->pump_volts;
     if (change < PUMP_STEP && change > -PUMP_STEP)
         return;
@@ -419,33 +503,47 @@ static void set_supplies(nh_part *p, driver *d, bool on) {
         nh_tune(p, AMPLIFIER[k], 0);
     nh_tune(p, ELEM_ON_VOLTS, on ? 5 : 0);
     nh_load(p, PIN_VM, on ? ACTIVE_AMPS : SLEEP_AMPS);
+#if HUNDRED
+    nh_tune(p, ELEM_DRAIN_TAKES_AMPS, on ? DRAIN_AMPS : 0);
+#endif
 }
 
 static void watch_supplies(nh_part *p, driver *d) {
     double volts = nh_volts(p, PIN_VM);
-    if (volts >= UVLO_FALLING)
+    bool low = volts<UVLO_FALLING, back = volts> UVLO_RISING;
+#if HUNDRED
+    double drain = nh_volts(p, PIN_VDRAIN), above = nh_volts(p, PIN_VCP) - drain, rail = nh_volts(p, PIN_VGLS);
+    low = low || drain < DRAIN_FALLING;
+    back = back && drain > DRAIN_RISING;
+#else
+    double drain = volts, above = nh_volts(p, PIN_VCP) - volts;
+#endif
+    if (!low)
         d->supply_low_at = NH_NEVER;
     else if (d->supply_low_at == NH_NEVER)
         d->supply_low_at = nh_now(p);
     if (!d->low_supply && d->supply_low_at != NH_NEVER && nh_now(p) >= d->supply_low_at + UVLO_DEGLITCH) {
-        nh_note(p, "supply of %.1f V: the gates are off below %.1f V", volts, UVLO_FALLING);
-        for (int r = DRIVER; r < REGISTERS && BY_SPI; r++) /* 8.5.1.1 */
+        nh_note(p, "supply of %.1f V, transistors at %.1f V: the gates are off below %.1f V", volts, drain,
+                UVLO_FALLING);
+        for (int r = DRIVER; r < REGISTERS && BY_SPI && !HUNDRED; r++) /* 8.5.1.1 */
             d->reg[r] = DEFAULTS[r];
         d->low_supply = true;
         d->reg[STATUS1] |= UVLO;
-        stop(p, d);
-    } else if (d->low_supply && volts > UVLO_RISING) {
+        open_phases(p, d, ALL);
+    } else if (d->low_supply && back) {
         d->low_supply = false;
-        d->stopped = false;
     }
-    bool weak = !(d->reg[DRIVER] & DIS_CPUV) && nh_volts(p, PIN_VCP) - volts < PUMP_LEAST;
+    bool weak = above < PUMP_LEAST;
+#if HUNDRED
+    weak = weak || rail < LOW_RAIL_LEAST;
+#else
+    double rail = 11; /* nobody watches it */
+#endif
+    weak = weak && !(d->reg[DRIVER] & DIS_CPUV);
     if (weak && !d->pumped) {
-        nh_note(p, "charge pump at %.1f V above the supply: the gates are off below %.1f V",
-                nh_volts(p, PIN_VCP) - volts, PUMP_LEAST);
+        nh_note(p, "%.1f V for the high side and %.1f V for the low side: too little, the gates are off", above, rail);
         d->reg[STATUS2] |= CPUV;
-        stop(p, d);
-    } else if (!weak && d->pumped && !d->low_supply && !(d->reg[STATUS1] & (VDS_OCP | GDF))) {
-        d->stopped = false;
+        open_phases(p, d, ALL);
     }
     d->pumped = weak;
     show_fault(p, d);
@@ -489,7 +587,8 @@ static void enter(nh_part *p, driver *d, mode next, nh_time time) {
     if (next == WAKING) {
         for (int r = 0; r < REGISTERS; r++)
             d->reg[r] = DEFAULTS[r];
-        d->low_supply = d->pumped = d->stopped = false;
+        d->low_supply = d->pumped = false;
+        d->tripped = 0;
         d->retry_at = d->supply_low_at = NH_NEVER;
         set_supplies(p, d, true);
     }
@@ -549,7 +648,7 @@ static nh_time run_gates(nh_part *p, driver *d) {
     }
     if (d->retry_at <= now)
         clear_faults(p, d);
-    unsigned want = d->stopped ? 0 : wanted(d);
+    unsigned want = wanted(d);
     /* First whatever goes off. */
     for (int off = 1; off >= 0; off--)
         for (int g = 0; g < GATES; g++)
@@ -602,7 +701,7 @@ static void enable(nh_part *p, driver *d, bool high) {
 /* ------------------------------------------------------------------------ SPI */
 
 #if BY_SPI
-enum { WRITABLE = 1 << DRIVER | 1 << GATE_HS | 1 << GATE_LS | 1 << OCP | 1 << CSA };
+enum { WRITABLE = (1 << REGISTERS) - 1 - (1 << STATUS1 | 1 << STATUS2) };
 
 static void write_register(nh_part *p, driver *d, unsigned address, uint16_t data) {
     if (address >= REGISTERS || !(WRITABLE >> address & 1)) {
@@ -656,7 +755,7 @@ static void clock(nh_part *p, driver *d, bool high) {
             d->out = address < REGISTERS ? d->reg[address] : 0;
         }
         bool one = d->bits >= 5 && d->bits < 16 && d->out >> (15 - d->bits) & 1;
-        nh_drive(p, PIN_SDO, one ? NH_HIGH : NH_LOW);
+        nh_drive(p, PIN_SDO, !one ? NH_LOW : HUNDRED ? NH_Z : NH_HIGH); /* the DRV8353 only pulls down */
         return;
     }
     if (d->bits < 16)
@@ -670,7 +769,12 @@ static void clock(nh_part *p, driver *d, bool high) {
 
 static void power(nh_part *p, void *state, bool on) {
     driver *d = state;
-    static const int PULLED[] = {PIN_INHA, PIN_INLA, PIN_INHB, PIN_INLB, PIN_INHC, PIN_INLC, PIN_ENABLE, PIN_CAL};
+    static const int PULLED[] = {
+        PIN_INHA, PIN_INLA, PIN_INHB, PIN_INLB, PIN_INHC, PIN_INLC, PIN_ENABLE,
+#if HAS_CAL
+        PIN_CAL,
+#endif
+    };
     if (!on)
         return;
     for (unsigned i = 0; i < sizeof PULLED / sizeof *PULLED; i++)

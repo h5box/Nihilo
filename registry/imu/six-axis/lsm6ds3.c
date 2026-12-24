@@ -48,8 +48,7 @@ typedef struct lsm6ds3 {
     axes accel, gyro;
     int16_t temperature;
     uint8_t status, pulse;
-    uint8_t held[7]; /* BDU: the other byte of a word of which one has been read */
-    uint8_t half;    /* a bit for each word: that is so */
+    halves words;
     nh_time ready_at, pulse_ends;
     uint64_t dice;
 } lsm6ds3;
@@ -143,9 +142,7 @@ static uint8_t read_register(nh_part *p, void *state, int die, uint8_t reg) {
         int word = (reg - OUT_TEMP) / 2;
         const axes *a = word < 4 ? &b->gyro : &b->accel;
         int16_t x = word ? a->data[(word - 1) % 3] : b->temperature;
-        if (b->half >> word & 1)
-            return b->held[word];
-        return (uint8_t)((reg & 1) == !(b->own[CTRL3_C] & BLE) ? x >> 8 : x);
+        return halves_read(&b->words, word, (uint8_t)((reg & 1) == !(b->own[CTRL3_C] & BLE) ? x >> 8 : x));
     }
     if (reg == FIFO_DATA || reg == FIFO_DATA + 1)
         nh_fault(p, "the program reads the FIFO: this model has none");
@@ -157,12 +154,7 @@ static void taken(nh_part *p, void *state, int die, uint8_t reg) {
     if (reg < OUT_TEMP || reg >= OUT_END || nh_now(p) < b->ready_at)
         return;
     int word = (reg - OUT_TEMP) / 2;
-    if (b->half >> word & 1) {
-        b->half &= (uint8_t) ~(1 << word);
-    } else if (b->own[CTRL3_C] & BDU) {
-        b->held[word] = read_register(p, b, die, reg ^ 1);
-        b->half |= (uint8_t)(1 << word);
-    }
+    halves_taken(&b->words, word, b->own[CTRL3_C] & BDU, read_register(p, b, die, reg ^ 1));
     /* 9.9: the flag falls "only after output data have been read": here with the upper byte. */
     if (reg & 1)
         b->status &= (uint8_t) ~(word == 0 ? TDA : word < 4 ? GDA : XLDA);

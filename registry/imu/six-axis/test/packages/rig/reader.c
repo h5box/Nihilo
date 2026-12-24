@@ -76,14 +76,25 @@ static const transfer LIS2DW12[] = {
     {0, 2, {0xa6, 0}, 10, 'T', 1},         /* for ever from here: 1 degree from 25 on */
     {0, 7, {0xa8, 0}, 5000, 'a', 1, 1999}, /* until here: 0.061 mg */
 };
+static const transfer LSM6DSV[] = {
+    {0, 2, {0x8f, 0}, 15000},              /* waits */
+    {0, 2, {0x8f, 0}, 10, 'I', 1},         /* identity */
+    {0, 2, {0x03, 0x01}, 10},              /* no I2C on these wires */
+    {0, 2, {0x13, 0x02}, 10},              /* pulses instead of levels */
+    {0, 2, {0x0d, 0x01}, 10},              /* INT1: accelerometer */
+    {0, 2, {0x0e, 0x02}, 10},              /* INT2: gyroscope */
+    {0, 2, {0x15, 0x02}, 10},              /* 500 degrees/s */
+    {0, 2, {0x10, 0x06}, 10},              /* 2 g, 120 Hz */
+    {0, 2, {0x11, 0x07}, 45000},           /* 240 Hz */
+    {0, 7, {0xa2, 0}, 10, 'g', 1, 5734},   /* for ever from here: 17.5 thousandths */
+    {0, 7, {0xa8, 0}, 5000, 'a', 1, 1999}, /* until here: 0.061 mg */
+};
 static const struct {
     const transfer *all;
     uint8_t n;
-} STORY[] = {{BMI088, sizeof BMI088 / sizeof(transfer)},
-             {ICM42688, sizeof ICM42688 / sizeof(transfer)},
-             {LSM6DS3, sizeof LSM6DS3 / sizeof(transfer)},
-             {QMI8658, sizeof QMI8658 / sizeof(transfer)},
-             {LIS2DW12, sizeof LIS2DW12 / sizeof(transfer)}};
+} STORY[] = {{BMI088, sizeof BMI088 / sizeof(transfer)},     {ICM42688, sizeof ICM42688 / sizeof(transfer)},
+             {LSM6DS3, sizeof LSM6DS3 / sizeof(transfer)},   {QMI8658, sizeof QMI8658 / sizeof(transfer)},
+             {LIS2DW12, sizeof LIS2DW12 / sizeof(transfer)}, {LSM6DSV, sizeof LSM6DSV / sizeof(transfer)}};
 
 typedef struct reader {
     uint8_t step, half, got[8];
