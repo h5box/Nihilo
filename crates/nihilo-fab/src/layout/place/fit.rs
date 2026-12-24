@@ -249,8 +249,7 @@ fn shaded(d: &Design, parts: &[PartId]) -> Option<(PartId, f64)> {
 
 /// The wishes about the parts of the missed ones without any of which all others
 /// of them could be kept: as many as contradict each other, and not one more. None if it
-/// would take too long to find out, or if `always`, which stay on the board, have no room
-/// there anyway.
+/// would take too long to find out. The parts in `always` stay on the board.
 fn guilty(d: &Design, parts: &[PartId], always: &BTreeSet<PartId>, missed: &[(PartId, usize, f64)]) -> Vec<(PartId, usize)> {
     /// Searches times parts.
     const MOST: usize = 400;
@@ -275,7 +274,8 @@ fn guilty(d: &Design, parts: &[PartId], always: &BTreeSet<PartId>, missed: &[(Pa
 /// Wishes that leave these parts no room even with nothing else on the board.
 pub fn torn(d: &Design, clashes: &[(PartId, Option<PartId>, Clash)]) -> Option<Diag> {
     let parts = tied(d, clashes.iter().flat_map(|c| [Some(c.0), c.1]).flatten().collect());
-    if (0..3).any(|seed| keeps_all(d, &parts, seed)) {
+    let without = with_only(d, &parts, &[]);
+    if !keeps_all(&without, &parts, 0) || (0..3).any(|seed| keeps_all(d, &parts, seed)) {
         return None;
     }
     let guilty = guilty(d, &parts, &parts.iter().copied().collect(), &[]);
