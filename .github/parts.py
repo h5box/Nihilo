@@ -25,6 +25,9 @@ PARTS = {
 # Test programs of the program: `chain` plays whole devices from source to factory.
 CHAIN = ["chain", "operator"]
 PACKAGES = "packages"
+# Machines that share the devices of the registry, the longest of all.
+SHARES = 3
+TRAIN = "origin/claude/nihilo-campaigns"
 
 TEST = "cargo test --locked --no-fail-fast"
 # What a test that passes has said: ci.yml looks whether it had what it compares with.
@@ -60,8 +63,22 @@ def everything():
     include.append({"part": "whole chain", "run": of_program(chain)})
     include.append({"part": "program", "run": both([of_program(rest, " --lib --bins"), f"{TEST} -p nihilo --doc{SAY}"])})
     if PACKAGES in programs():
-        include.append({"part": "packages", "run": of_program([PACKAGES])})
+        for i, some in enumerate(shares(), 1):
+            include.append({"part": f"packages {i}", "run": f"NIHILO_PACKAGES={','.join(some)} {of_program([PACKAGES])}"})
     return include
+
+
+def shares():
+    """Every directory of the registry in one of the shares, with about as many devices in each."""
+    out = [[0, []] for _ in range(SHARES)]
+    dirs = [d for d in pathlib.Path("registry").iterdir() if d.is_dir()]
+    devices = {d.name: 1 + sum(1 for _ in d.rglob("nihilo.toml")) + sum(1 for _ in d.rglob("wrong/*.nhl")) for d in dirs}
+    for name in sorted(devices, key=lambda n: (-devices[n], n)):
+        least = min(out, key=lambda o: o[0])
+        least[0] += devices[name]
+        # A package may be the directory itself.
+        least[1] += [f"{name}/"] + ([name] if pathlib.Path("registry", name, "package.nhl").is_file() else [])
+    return [names for _, names in out]
 
 
 def both(commands):
@@ -99,15 +116,23 @@ def touched(files):
     return commands
 
 
+def changed(line):
+    """Files that differ since this branch left the other one, None if they have nothing in common."""
+    base = subprocess.run(["git", "merge-base", line, "HEAD"], capture_output=True, text=True)
+    if base.returncode != 0:
+        return None
+    diff = ["git", "diff", "--name-only", base.stdout.strip(), "HEAD"]
+    return subprocess.run(diff, capture_output=True, text=True, check=True).stdout.split("\n")[:-1]
+
+
 def main(branch, main_line):
     include = everything()
     if branch not in EVERYTHING:
-        base = subprocess.run(["git", "merge-base", main_line, "HEAD"], capture_output=True, text=True)
-        if base.returncode == 0:
-            diff = ["git", "diff", "--name-only", base.stdout.strip(), "HEAD"]
-            commands = touched(subprocess.run(diff, capture_output=True, text=True, check=True).stdout.split("\n")[:-1])
-            if commands is not None:
-                include = [{"part": "what it touched", "run": both(commands)}] if commands else []
+        # What a branch has from the train is tested there.
+        lists = [files for line in (main_line, TRAIN) if (files := changed(line)) is not None]
+        commands = touched(min(lists, key=len)) if lists else None
+        if commands is not None:
+            include = [{"part": "what it touched", "run": both(commands)}] if commands else []
     print(json.dumps({"include": include}))
 
 

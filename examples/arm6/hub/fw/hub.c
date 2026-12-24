@@ -170,6 +170,12 @@ static void tell_servos(hub *h) {
             goals[go * 8 + k] = goal[k];
         ids[go++] = (uint8_t)(i + 1);
     }
+    /* Before the first goal after a start: a servo that has lost its supply has forgotten it. */
+    if (go && !h->lively) {
+        static const uint8_t MOST[HUB_SERVOS] = {254, 254, 254};
+        board_servos(out, servo_sync_write(out, ids, (uint8_t)go, SERVO_REG_MOST_ACCELERATION, MOST, 1));
+    }
+    h->lively = go > 0;
     if (go)
         board_servos(out, servo_sync_write(out, ids, (uint8_t)go, SERVO_REG_GOAL, goals, 8));
     if (off)

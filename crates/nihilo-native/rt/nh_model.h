@@ -59,7 +59,7 @@ typedef struct nh_frame {
  * see "transfers" below. */
 typedef struct nh_msg {
     uint32_t id;      /* CAN identifier; USB: see NH_USB_OUT */
-    uint32_t bit_ps;  /* length of a bit; of CAN FD in the slow phase */
+    uint32_t bit_ps;  /* length of a bit; of CAN FD in the slow phase; see NH_BAD */
     uint32_t fast_ps; /* in the fast one, or 0 */
     uint8_t flags;
     uint8_t bits;     /* of a serial character, 5 to 9, or of an SPI word, 1 to 32; 0 means 8 */
@@ -67,7 +67,9 @@ typedef struct nh_msg {
     uint8_t data[64]; /* of a character or a word the lowest byte first */
 } nh_msg;
 
-/* `flags`. What came over the wire is not what was sent, or nothing that makes sense: */
+/* `flags`. What came over the wire is not what was sent, or nothing that makes sense. bit_ps of a serial
+ * character is then that of who sent it, for a word to the user: a real receiver does not know it. Where
+ * somebody made it bit by bit, and in a line that is held low, it is the receiver's own. */
 #define NH_BAD 0x01
 /* Serial characters. BREAK: the line is low for a whole character or longer. Without EVEN and
  * ODD there is no parity bit, without STOP2 one stop bit. */
