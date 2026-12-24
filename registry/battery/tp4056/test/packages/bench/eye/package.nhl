@@ -1,0 +1,8 @@
+package "1.0.0"
+brief "Somebody who counts how often a light goes out"
+
+part BenchEye {
+    class harness
+    brief "Looks at one net"
+    pin 1 A input vih 3V vil 2V
+}

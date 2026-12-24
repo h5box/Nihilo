@@ -1,0 +1,17 @@
+# SY6280, AN_SY6280 Rev. 0.1 (target specification, preliminary), no date printed
+# No continuous current is specified; the current limit is programmable, ILIM(min) 0.4 A and ILIM(max) 2 A (page 3).
+# theta-JA on a single layer JEDEC 51-3 board, the only value given.
+# Limits that hang on another pin, or that the package has no word for:
+# Sy6280 absolute ISET:  to 6V, page 2
+# Sy6280 operating EN: 0V to 5.5V, page 2
+# Sy6280 operating ISET: 0V to 5.5V, page 2
+part,what,pin,low,high,page
+Sy6280,absolute,IN,,6V,2
+Sy6280,absolute,OUT,,6V,2
+Sy6280,absolute,EN,,6V,2
+Sy6280,operating,IN,2.4V,5.5V,2
+Sy6280,operating,OUT,0V,5.5V,2
+Sy6280,theta-ja,,,200C/W,2
+Sy6280,junction,,-40C,125C,2
+Sy6280,ambient,,-40C,85C,2
+Sy6280,esd-hbm,,,2kV,2

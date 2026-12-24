@@ -1,0 +1,154 @@
+use passive
+use power/tps259474
+use bench/supply
+use world/bench-load
+
+// Trips at 3.33 A after 8.4 ms, slope 12 V in 60 ms from 10 nF, on from 9.5 V to 18.3 V, good from
+// 9.5 V.
+device Tps259474Test {
+    net GND ground
+    // No nominal voltage: the rule C009 takes OVLO for an input that is never high.
+    net VIN
+    net VOUT
+    net UV
+    net OV
+    net TH
+    net SET
+    net SLOPE
+    net TIME
+    net GOOD
+    d: Tps259474
+    d.IN -- VIN
+    d.OUT -- VOUT
+    d.GND -- GND
+    d.EN_UVLO -- UV
+    d.OVLO -- OV
+    d.PGTH -- TH
+    d.ILM -- SET
+    d.DVDT -- SLOPE
+    d.ITIMER -- TIME
+    d.PG -- GOOD
+    VIN -- r1: Res(47k) -- UV -- r2: Res(6.8k) -- GND
+    VIN -- r3: Res(47k) -- OV -- r4: Res(3.3k) -- GND
+    VOUT -- r5: Res(47k) -- TH -- r6: Res(6.8k) -- GND
+    SET -- r7: Res(1k) -- GND
+    SLOPE -- c1: Cap(10nF) -- GND
+    TIME -- c2: Cap(10nF) -- GND
+    VOUT -- r8: Res(100k) -- GOOD -- r9: Res(47k) -- GND
+    VIN -- c3: Cap(100nF, volts: 50V) -- GND
+    VOUT -- c4: Cap(10uF, volts: 50V) -- GND
+
+    harness {
+        bench: TurnedSupply
+        bench.P -- VIN
+        bench.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        behind: TurnedSupply
+        plug: BenchLoad
+        behind.P -- plug.P
+        plug.N -- VOUT
+        behind.N -- GND
+        off: BenchLoad
+        off.P -- UV
+        off.N -- GND
+    }
+}
+
+// 2 A through 28.2 mohm and the 50 mohm of the supply: 156 mV less. ILM brings 364 uA over 1 kohm.
+scenario loaded for 90ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 12V over 1ms
+    at 80ms set load.amps 2A
+    expect volts VOUT -10mV..50mV to 7ms
+    expect volts VOUT 5.6V..6.4V from 37.8ms to 38ms
+    expect volts VOUT 11.98V..12V from 70ms to 80ms
+    expect volts VOUT 11.83V..11.85V from 81ms
+    expect volts SET 0.36V..0.368V from 81ms
+    expect volts GOOD -10mV..50mV to 45ms
+    expect volts GOOD 3.7V..3.9V from 70ms
+}
+
+// 5 A pass for 8.4 ms, and then nothing until EN_UVLO has been at 0 V.
+scenario overload for 180ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 12V over 1ms
+    at 80ms set load.amps 5A
+    at 95ms set load.amps 0A
+    at 100ms set off.shorted 1
+    at 101ms set off.shorted 0
+    expect volts VOUT 11.55V..11.65V from 81ms to 88ms
+    expect volts VOUT -10mV..0.1V from 89ms to 107ms
+    expect volts GOOD -10mV..50mV from 89ms to 150ms
+    expect volts VOUT 11.98V..12V from 172ms
+}
+
+// 4 A for 5 ms are none of its business.
+scenario pulse for 100ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 12V over 1ms
+    at 80ms set load.amps 4A
+    at 85ms set load.amps 0A
+    expect volts VOUT 11.6V..12.01V from 70ms
+}
+
+// 0.1 ohm: more than twice the limit is cut at once, and 3.33 A stay. It gets hot, 39 W, and so has
+// 1 ms only.
+scenario shorted for 90ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 12V over 1ms
+    at 80ms set load.shorted 1
+    at 81ms set load.shorted 0
+    expect volts VOUT 0.32V..0.35V from 80.3ms to 81ms
+    expect volts VIN 11.5V..12.01V from 80.2ms
+    expect volts VOUT 11.9V..12V from 83ms
+}
+
+scenario slow-rise for 140ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 12V over 50ms
+    expect volts VOUT -10mV..0.1V to 39ms
+    expect volts VOUT 11.98V..12V from 120ms
+}
+
+scenario sag for 180ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 12V over 1ms
+    set load.amps 0.1A
+    at 80ms set bench.volts 6V over 100us
+    at 90ms set bench.volts 12V over 100us
+    expect volts VOUT -10mV..0.1V from 82ms to 90ms
+    expect volts VOUT 11.98V..12V from 165ms
+}
+
+scenario too-much for 90ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 12V over 1ms
+    set load.amps 0.1A
+    at 80ms set bench.volts 24V over 1ms
+    expect volts VOUT -10mV..19V
+    expect volts VOUT -10mV..0.1V from 84ms
+}
+
+scenario reversed for 10ms {
+    set bench.volts 0V
+    at 1ms set bench.volts -12V over 1ms
+    expect volts VIN -12.1V..-11.9V from 3ms
+    expect volts VOUT -20mV..20mV
+}
+
+// What a braking motor sends back stays behind the breaker; then it carries on.
+scenario backwards for 100ms {
+    set bench.volts 0V
+    set behind.volts 14V
+    at 0ms set bench.volts 12V over 1ms
+    set load.amps 0.2A
+    at 80ms set plug.shorted 1
+    at 85ms set plug.shorted 0
+    expect volts VOUT 13.8V..14V from 81ms to 85ms
+    expect volts VIN 11.95V..12.02V from 70ms
+    expect volts GOOD -10mV..50mV from 81ms to 85ms
+    expect volts VOUT 11.9V..12V from 86ms
+    expect volts GOOD 3.7V..3.9V from 86ms
+}

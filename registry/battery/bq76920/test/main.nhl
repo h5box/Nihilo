@@ -1,0 +1,204 @@
+// Five lithium cells with their monitor, low-side transistors and the shunt of the bench; a small
+// processor writes the limits and says what the chip measures.
+use mcu/ch32v003
+use battery/bq76920
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use bench/stack
+use bench/shunt
+use bench/low-switches
+use bench/boot
+use bench/ntc
+use bench/charger
+use world/bench-load
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    net BAT
+    net BATF
+    net REG
+    net SHUNT
+    net MINUS
+    net ALERT
+    net T1
+    net W1
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+    
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    mcu.i2c(bus) -- d.i2c
+    
+    d: Bq76920
+    d.VSS -- GND
+    // Every supply behind 100 ohm and 4.7 uF.
+    d.BAT -- BATF
+    BAT -- rf: Res(100ohm) -- BATF
+    BATF -- cf: Cap(4.7uF, 50V) -- GND
+    d.REGSRC -- BAT
+    d.REGSRC -- creg: Cap(1uF, 50V) -- GND
+    d.REGOUT -- REG -- cout: Cap(4.7uF) -- GND
+    d.CAP1 -- ccap1: Cap(1uF) -- GND
+    d.TS1 -- T1
+    d.ALERT -- ALERT -- ra: Res(1M) -- GND
+    d.SRP -- GND
+    d.SRN -- SHUNT
+    d.VC1 -- W1
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P3 -- ALERT
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+        cells: BenchStack
+        cells.M -- GND
+        cells.P -- BAT
+        cells.C0 -- d.VC0
+        cells.C1 -- W1
+        cells.C2 -- d.VC2
+        cells.C3 -- d.VC3
+        cells.C4 -- d.VC4
+        cells.C5 -- d.VC5
+        shunt: BenchShunt
+        shunt.A -- GND
+        shunt.B -- SHUNT
+        k: BenchLowSwitches
+        k.S -- SHUNT
+        k.N -- MINUS
+        k.CHG -- d.CHG
+        k.DSG -- d.DSG
+        k.G -- GND
+        boot: BenchBoot
+        boot.A -- W1
+        boot.B -- T1
+        other: BenchBoot
+        other.A -- V3
+        other.B -- ALERT
+        rt1: BenchNtc
+        rt1.A -- T1
+        rt1.B -- GND
+        load: BenchLoad
+        load.P -- BAT
+        load.N -- MINUS
+        charger: BenchCharger
+        charger.P -- BAT
+        charger.N -- MINUS
+    }
+    board {
+        size 60mm x 45mm
+        place usb.j edge bottom
+        place j edge right
+        place dtx near j.P2 within 6mm
+    }
+}
+
+// Nothing answers until the button lifts TS1. 1 mohm: 10 mV. Five cells of 20 mohm lose 200 mV each.
+scenario measures for 7s {
+    expect volts d.REGOUT ..0.1V from 0.2s to 0.9s
+    at 1s set boot.pressed 1
+    at 1.01s set boot.pressed 0
+    expect volts d.REGOUT 2.45V..2.55V from 1.02s
+    expect term "status 0 on 3 load 0 drains 0 mA 0 mV 3700 3700 stack " by 4s
+    at 4s set load.amps 10A
+    expect term "status 0 on 3 load 0 drains 0 mA -10" by 6s
+    expect volts d.DSG 11.9V..12.1V from 3s
+}
+
+// The limit is 7 x 5.56 mV, 38.9 A. The transistor for discharge opens 20 ms after 50 A flow, and stays
+// open for as long as the load lifts the terminal.
+scenario overload for 12s {
+    at 0.1s set boot.pressed 1
+    at 0.11s set boot.pressed 0
+    at 3s set load.amps 50A
+    expect volts d.DSG 11V.. from 2s to 3.0195s
+    expect volts d.DSG ..1V from 3.021s to 8s
+    expect term "status 1 on 0 load 1" by 5s
+    expect term never "status 0 " from 4s to 8s
+    at 8s set load.amps 0A
+    expect term "status 0 on 3 load 0 drains 0 mA 0 " from 9s to 12s
+}
+
+// 5 x 11.1 mV are 55.5 A. 100 us, three rounds of a 32 kHz clock at most, and 60 us until the gate is empty.
+scenario shorted for 10s {
+    at 0.1s set boot.pressed 1
+    at 0.11s set boot.pressed 0
+    at 3s set load.shorted 1
+    expect volts d.DSG ..1V from 3.0003s to 6s
+    expect term "status 2 on 0 load 1" by 5s
+    at 6s set load.shorted 0
+    expect term "status 0 on 3 load 0" from 8s to 10s
+}
+
+// Above 4.25 V for 2 s only charging stops, below 2.8 V for 4 s only discharging.
+scenario limits for 26s {
+    at 0.1s set boot.pressed 1
+    at 0.11s set boot.pressed 0
+    at 1s set charger.volts 19V
+    at 1s set charger.plugged 1
+    expect term " mA 8" from 2s to 3s
+    at 3s set cells.third 0.6V
+    expect term never "status 4" from 3s to 4.9s
+    expect term "status 4 on 2 load 0 " by 6s
+    expect volts d.DSG 11V.. from 2s to 14s
+    at 5s set charger.plugged 0
+    at 6s set cells.third 0V
+    expect term "status 0 on 3 " from 8s to 12s
+    at 12s set cells.third -1V
+    expect term never "status 8" from 12s to 15.9s
+    expect term "status 8 on 1 load 0 drains 0 mA 0 mV 3700 2699 stack " by 17.5s
+    at 18s set cells.third 0V
+    expect term "status 0 on 3 " from 20s
+}
+
+// 5 ohm and the two leads of 100 ohm: 4.1 V drive 20 mA for 70 % of the time, and what is read is right
+// all the same, because the cells rest before.
+scenario balances for 8s {
+    at 0.1s set boot.pressed 1
+    at 0.11s set boot.pressed 0
+    at 1s set cells.cell 3.95V
+    at 1s set cells.third 0.1V
+    expect term "status 0 on 3 load 0 drains 4 mA 0 mV 3950 4050 stack " from 4s to 8s
+}
+
+// 4.16 kohm are 50 C for a 103AT. The chip looks every 2 s.
+scenario warm for 8s {
+    at 0.1s set boot.pressed 1
+    at 0.11s set boot.pressed 0
+    at 3s set rt1.ohms 4.16kohm
+    expect term " ohm 4160" by 6s
+}
+
+// A second protector lifts ALERT, and an upset chip says so: both transistors open.
+// While the chip itself holds ALERT high for a new current it does not see the other.
+scenario others for 12s {
+    at 0.1s set boot.pressed 1
+    at 0.11s set boot.pressed 0
+    at 3s set other.pressed 1
+    expect volts d.DSG ..1V from 4s to 6s
+    expect term "status 10 on 0" by 4s
+    at 5s set other.pressed 0
+}
+scenario upset for 5s {
+    at 0.1s set boot.pressed 1
+    at 0.11s set boot.pressed 0
+    at 3s set d.upset 1
+    expect volts d.DSG ..1V from 3.001s
+    expect term "status 20 on 0 load 0 " by 4s
+}

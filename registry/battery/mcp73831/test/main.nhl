@@ -1,0 +1,78 @@
+// One cell at the charger, 1000 V / 2 kohm = 500 mA.
+use passive
+use battery/mcp73831
+use bench/cell
+use world/bench-supply
+
+device TestMcp73831 {
+    net VIN 5V
+    net BAT
+    net STAT
+    net PROG
+    net GND ground
+    d: Mcp73831
+    d.VDD -- VIN -- cin: Cap(4.7uF) -- GND
+    d.VSS -- GND
+    d.VBAT -- BAT -- cbat: Cap(4.7uF) -- GND
+    d.PROG -- PROG -- set: Res(1k) -- more: Res(1k) -- GND
+    VIN -- r1: Res(10k) -- STAT -- d.STAT
+    STAT -- r2: Res(10k) -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- VIN
+        bench.N -- GND
+        cell: BenchCell
+        cell.P -- BAT
+        cell.N -- GND
+    }
+}
+
+// 10 % into an empty cell. Into 3.7 V only 260 mA instead of 500: 0.34 W at 230 C/W make 100 C, where its
+// curve leaves half. The nearer the cell comes to the supply, the more it gets.
+scenario charges for 700ms {
+    set cell.volts 2.5V
+    expect volts PROG 98mV..102mV from 50ms to 90ms
+    expect current d 49mA..52mA from 50ms to 90ms
+    at 100ms set cell.volts 3.7V
+    expect current d 0.25A..0.27A from 120ms to 190ms
+    at 200ms set cell.volts 4.0V
+    expect current d 0.29A..0.35A from 220ms to 290ms
+    expect volts STAT ..0.1V from 10ms to 390ms
+    // Full; and again below 4.05 V.
+    at 400ms set cell.volts 4.196V
+    expect current d ..1mA from 420ms to 490ms
+    expect volts STAT 4.9V.. from 420ms to 490ms
+    at 500ms set cell.volts 4.1V
+    expect current d ..1mA from 520ms to 590ms
+    at 600ms set cell.volts 4.0V
+    expect volts STAT ..0.1V from 620ms
+}
+
+// With 0.4 V over it, it stays cool: 1000 V over 2 kohm.
+scenario cool for 300ms {
+    set bench.volts 4.4V
+    set cell.volts 3.95V
+    expect volts PROG 0.99V..1.01V from 50ms to 290ms
+    expect current d 0.495A..0.505A from 50ms to 290ms
+}
+
+scenario supply for 500ms {
+    set bench.volts 0V
+    at 10ms set bench.volts 5V over 100ms
+    expect volts PROG ..15mV to 70ms
+    expect volts PROG 0.5V.. from 130ms to 190ms
+    at 200ms set bench.volts 3.72V
+    expect volts PROG ..15mV from 210ms to 290ms
+    at 300ms set bench.volts 5V
+    expect volts PROG 0.5V.. from 320ms to 390ms
+    at 400ms set bench.volts 0V
+    expect volts VIN ..0.1V from 450ms
+    expect volts BAT 3.69V..3.71V from 450ms
+}
+
+// Without a cell its 6 uA lift BAT above 4.3 V: STAT is open, and r1 pulls it up while r2 pulls down.
+scenario empty for 3s {
+    set cell.there 0
+    expect volts BAT 4.3V.. from 1s
+    expect volts STAT 2.4V..2.6V from 1s
+}

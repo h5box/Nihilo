@@ -1,0 +1,11 @@
+package "1.0.0"
+brief "Takes the supply of the regulator from the top of the battery"
+
+part BenchCascode {
+    class harness
+    brief "N-channel transistor whose gate is at the fifth cell"
+    pin 1 TOP passive
+    pin 2 GATE passive
+    pin 3 OUT power-out
+    model { nmos q TOP GATE OUT vto 1.5V kp 0.1 rds 1ohm }
+}

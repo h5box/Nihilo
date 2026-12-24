@@ -1,0 +1,11 @@
+package "1.0.0"
+brief "Stands for a thermistor"
+
+part BenchNtc {
+    class harness
+    brief "10 kohm at 25 C"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus ohms 10kohm 100ohm..1Mohm "its resistance"
+    model { resistor r A B ohms ohms }
+}

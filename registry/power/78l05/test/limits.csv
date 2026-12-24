@@ -1,0 +1,8 @@
+# 78LXX (UTC), QW-R101-001.R, 2014
+# The pin table prints I for the input (symbol VIN in the ratings); no theta-JA is given, only 350 mW for SOT-89.
+# No operating input range is specified; the characteristics are tested at 7 V to 20 V.
+part,what,pin,low,high,page
+Ua78l05,absolute,INPUT,,30V,3
+Ua78l05,amps,,,100mA,3
+Ua78l05,junction,,,150C,3
+Ua78l05,ambient,,-40C,85C,3
