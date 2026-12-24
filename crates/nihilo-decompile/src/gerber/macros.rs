@@ -181,7 +181,7 @@ fn primitive(code: u32, v: &[f64], scale: f64) -> Result<(bool, Vec<Polygon>), S
             }
             let n = corners as usize + 1;
             need(2 + 2 * n)?;
-            done(filled((0..n).map(|i| (mm(2 + 2 * i), mm(3 + 2 * i))).collect()), 2 + 2 * n)
+            done(filled((0..n).map(|i| (mm(2 + 2 * i), mm(3 + 2 * i))).collect())?, 2 + 2 * n)
         }
         5 => {
             need(5)?;

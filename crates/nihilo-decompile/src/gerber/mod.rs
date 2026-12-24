@@ -656,7 +656,8 @@ impl Reader {
         for ring in &rings {
             // EasyEDA leaves the line that closes a contour to the reader.
             let line: Vec<Point> = ring.iter().flat_map(points).collect();
-            area = if area.is_empty() { filled(line) } else { union(&area, &filled(line)) };
+            let new = filled(line)?;
+            area = if area.is_empty() { new } else { union(&area, &new) };
         }
         let function = self.aperture_attributes.get("AperFunction").and_then(|f| f.first()).cloned();
         let label = self.label_for(function);
