@@ -1,0 +1,34 @@
+# Texas Instruments SLUSC88A, May 2016
+# BAT and SYS bear 6 V, SW and VBUS 2 V below ground. Page 4 calls the pins 13 and 14 the battery, which may have 4.608 V.
+# amps is the charging current; the cell may give 6 A, the input takes 3.25 A.
+# The absolute junction temperature is 150 C; the electrical tables go to 125 C.
+part,what,pin,low,high,page
+Bq25895,absolute,VBUS,-2V,22V,5
+Bq25895,absolute,PMID,-0.3V,22V,5
+Bq25895,absolute,STAT,-0.3V,20V,5
+Bq25895,absolute,DSEL,-0.3V,20V,5
+Bq25895,absolute,BTST,-0.3V,20V,5
+Bq25895,absolute,SW,-2V,16V,5
+Bq25895,absolute,BAT,-0.3V,6V,5
+Bq25895,absolute,SYS,-0.3V,6V,5
+Bq25895,absolute,SDA,-0.3V,7V,5
+Bq25895,absolute,SCL,-0.3V,7V,5
+Bq25895,absolute,INT,-0.3V,7V,5
+Bq25895,absolute,OTG,-0.3V,7V,5
+Bq25895,absolute,REGN,-0.3V,7V,5
+Bq25895,absolute,TS,-0.3V,7V,5
+Bq25895,absolute,CE,-0.3V,7V,5
+Bq25895,absolute,QON,-0.3V,7V,5
+Bq25895,absolute,DP,-0.3V,7V,5
+Bq25895,absolute,DM,-0.3V,7V,5
+Bq25895,absolute,ILIM,-0.3V,5V,5
+Bq25895,operating,VBUS,3.9V,14V,5
+Bq25895,operating,BAT,-,4.608V,5
+Bq25895,max,INT,-,6mA,5
+Bq25895,max,STAT,-,6mA,5
+Bq25895,max,DSEL,-,6mA,5
+Bq25895,amps,,,5A,5
+Bq25895,theta-ja,,,32.2C/W,6
+Bq25895,junction,,-40C,125C,6
+Bq25895,ambient,,-40C,85C,5
+Bq25895,esd-hbm,,,2kV,5
