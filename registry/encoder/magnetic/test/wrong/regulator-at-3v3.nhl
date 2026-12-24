@@ -1,0 +1,31 @@
+// S002
+// 3.3 V at VDD alone: the regulator inside has nothing left to regulate.
+use passive
+use encoder/magnetic
+use world/bench-supply
+
+device RegulatorAt3v3 {
+    net VDD 3.3V
+    net GND ground
+    a: As5047p
+    a.VDD -- VDD
+    a.GND -- GND
+    a.Test -- GND
+    a.CSn -- VDD
+    a.CLK -- GND
+    a.MOSI -- GND
+    a.MISO -- rm: Res(10k) -- GND
+    a.VDD3V3 -- creg: Cap(1uF) -- GND
+    VDD -- ca: Cap(100nF) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- VDD
+        main.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario wakes for 20ms {
+    set main.volts 3.3V
+    expect volts VDD 3.2V..3.4V from 5ms
+}
