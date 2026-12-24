@@ -8,6 +8,7 @@ use super::limits::{self, passes};
 use super::spread::{self, Factor, Spread};
 use super::station;
 use crate::Watch;
+use crate::crew::Clock;
 use nihilo_ir::*;
 
 /// Extreme boards on which an operator tries everything, at least.
@@ -104,7 +105,9 @@ pub fn ranges(
         let (readings, pace) = tried(good, factors, if spread::one_of_few(board, runs) { &steps } else { &steps[..quick] }, edge)?;
         Ok((readings.into_iter().map(|r| vec![r]).collect(), pace))
     };
-    let done = w.each(&boards, one, |n, _| (n % 16 == 0).then(|| format!("test plan: {n} of {runs} good boards")))?;
+    let mut clock = Clock::new(boards.len());
+    let news = |n: usize, _: &_| clock.strikes(n, 16).then(|| format!("test plan: {n} of {} good boards{}", boards.len(), clock.left(n)));
+    let done = w.each(&boards, one, news)?;
     let (done, paces): (Vec<_>, Vec<f64>) = done.into_iter().collect::<Result<Vec<_>, Diag>>()?.into_iter().unzip();
     let pace = paces.into_iter().fold(0.0, f64::max);
     let mut done = done.into_iter();
@@ -131,6 +134,7 @@ pub fn ranges(
         };
         let numbers = match numbers(action, &readings) {
             Ok(numbers) => numbers,
+            Err(r) if essential(action) => return Err(stops_at(c, r).into()),
             Err(r) => {
                 let who = blamed(&|k| !passes(action, readings[k]));
                 leave_out(match who {
@@ -147,6 +151,7 @@ pub fn ranges(
         }
         let later: Vec<Vec<f64>> = match later.into_iter().collect() {
             Ok(later) => later,
+            Err(r) if essential(action) => return Err(stops_at(c, r).into()),
             Err(r) => {
                 leave_out(format!("for an operator who takes his time, one reads {}", r.show(action)));
                 continue;
@@ -208,6 +213,36 @@ fn numbers<'r>(action: &TestAction, readings: &[&'r Reading]) -> Result<Vec<Vec<
     Ok(all)
 }
 
+/// Nothing is tested without these.
+pub fn essential(action: &TestAction) -> bool {
+    matches!(action, TestAction::Power { .. } | TestAction::Flash { .. })
+}
+
+/// A good board does not get through one of those.
+pub fn stops_at(c: &Candidate, r: &Reading) -> Diag {
+    Diag::error("Q007", format!("a good board fails at `{}`: {}", c.step.name, r.show(&c.step.action)))
+}
+
+/// Takes `failed` out of the `chosen` steps, all that need them, and what was only done to
+/// see what these show.
+pub fn without(all: &[Candidate], chosen: &[usize], failed: &[usize]) -> Vec<usize> {
+    let mut kept: Vec<usize> = Vec::new();
+    for step in chosen {
+        if !failed.contains(step) && all[*step].after.is_none_or(|before| kept.contains(&before)) {
+            kept.push(*step);
+        }
+    }
+    let shows_nothing = |s: usize| match &all[s].step.action {
+        TestAction::Send { .. } => true,
+        TestAction::Operator { sees, fitted, .. } => sees.is_empty() && fitted.is_empty(),
+        _ => false,
+    };
+    while let Some(idle) = kept.iter().position(|s| shows_nothing(*s) && !kept.iter().any(|t| all[*t].after == Some(*s))) {
+        kept.remove(idle);
+    }
+    kept
+}
+
 /// These candidates, each still after the one it follows.
 fn only(all: &[Candidate], kept: &[usize]) -> Vec<Candidate> {
     let place = |before: usize| kept.iter().position(|k| *k == before);
@@ -218,7 +253,8 @@ fn only(all: &[Candidate], kept: &[usize]) -> Vec<Candidate> {
 /// that read most and least at one of them, and adds what they read to `ranges`.
 /// People do their part of it on the first few, and on all that say the most and the
 /// least: what the firmware measures it says again when somebody has done something.
-/// Steps that one of them fails go, and those that need them.
+/// Steps that one of them fails go, and those that need them. Tells whether any did: the
+/// board comes to the others in another state then, and all has to be run again.
 pub fn extremes(
     good: &Stand,
     all: &[Candidate],
@@ -227,7 +263,7 @@ pub fn extremes(
     (ranges, near): &mut Ranges,
     notes: &mut Vec<Diag>,
     w: &mut Watch,
-) -> Result<(), Diags> {
+) -> Result<bool, Diags> {
     let mut boards: Vec<Vec<bool>> = Vec::new();
     let mut add = |step: &usize| {
         let compared = near[*step].iter().flatten().map(|n| &n.spread);
@@ -253,7 +289,8 @@ pub fn extremes(
         let edge = |f: usize| if boards[*board][f] { 1.0 } else { 0.0 };
         run(good, around.factors, if *board < whole { &actions } else { &actions[..quick] }, edge)
     };
-    let news = |n: usize, _: &_| n.is_multiple_of(8).then(|| format!("test plan: {n} of {} extreme boards", boards.len()));
+    let mut clock = Clock::new(boards.len());
+    let news = |n: usize, _: &_| clock.strikes(n, 8).then(|| format!("test plan: {n} of {} extreme boards{}", boards.len(), clock.left(n)));
     let mut failed: Vec<(usize, Reading)> = Vec::new();
     for (board, readings) in w.each(&jobs, one, news)?.into_iter().enumerate() {
         let values = around.values(|f| boards[board][f]);
@@ -272,16 +309,19 @@ pub fn extremes(
             }
         }
     }
-    let mut kept: Vec<usize> = Vec::new();
     for (step, action) in chosen.iter().zip(&actions) {
         if let Some((_, r)) = failed.iter().find(|(failed, _)| failed == step) {
+            if essential(action) {
+                return Err(stops_at(&all[*step], r).into());
+            }
             let name = &all[*step].step.name;
             let why = format!("good boards differ too much for `{name}`: one with all tolerances to one side reads {}", r.show(action));
             notes.push(Diag::note("Q005", why));
-        } else if all[*step].after.is_none_or(|before| kept.contains(&before)) {
-            kept.push(*step);
         }
     }
-    *chosen = kept;
-    Ok(())
+    let failed: Vec<usize> = failed.into_iter().map(|(step, _)| step).collect();
+    if !failed.is_empty() {
+        *chosen = without(all, chosen, &failed);
+    }
+    Ok(!failed.is_empty())
 }

@@ -355,6 +355,7 @@ mod tests {
                 seconds: 5.0,
                 host_seconds: 1.0,
                 judged_by: Some("start".into()),
+                judged_seconds: 1.0,
                 passed_over: Vec::new(),
             },
             plan: TestPlan::default(),

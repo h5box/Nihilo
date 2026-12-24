@@ -155,6 +155,97 @@ fn a_supply_behind_a_fuse() {
     assert!(matches!(notes[..], [(Severity::Note, text)] if text.contains("RAW") && text.contains("VIN")), "{notes:?}");
 }
 
+/// A device that answers `one` only after `arm`. Who asks too early gets no answer, and
+/// none to the next question either for a third of a second.
+const ASKED_TOO_EARLY: &str = r#"
+#include "board.h"
+#include "hal.h"
+
+static uint32_t deaf_until;
+
+static bool is(const char *line, const char *word) {
+    while (*word && *line == *word)
+        line++, word++;
+    return !*line && !*word;
+}
+
+int main(void) {
+    char line[8];
+    unsigned n = 0;
+    bool armed = false;
+    hal_pin_mode(BOARD_DRIVE, HAL_OUT);
+    hal_pin_write(BOARD_DRIVE, true);
+    hal_pin_mode(BOARD_ONE, HAL_IN_PULLDOWN);
+    hal_pin_mode(BOARD_TWO, HAL_IN_PULLDOWN);
+    hal_uart_init(BOARD_SERIAL, 115200);
+    hal_uart_puts(BOARD_SERIAL, "hello\n");
+    for (;;) {
+        int c = hal_uart_get(BOARD_SERIAL);
+        if (c < 0 || (int32_t)(deaf_until - hal_millis()) > 0)
+            continue;
+        if (c != '\n') {
+            if (n < sizeof line - 1)
+                line[n++] = (char)c;
+            continue;
+        }
+        line[n] = 0;
+        n = 0;
+        if (is(line, "arm")) {
+            armed = true;
+            hal_sleep_ms(500);
+            hal_uart_puts(BOARD_SERIAL, "armed\n");
+        } else if (is(line, "one") && armed) {
+            hal_uart_puts(BOARD_SERIAL, hal_pin_read(BOARD_ONE) ? "one is there\n" : "one is not\n");
+        } else if (is(line, "two")) {
+            hal_uart_puts(BOARD_SERIAL, hal_pin_read(BOARD_TWO) ? "two is there\n" : "two is not\n");
+        } else {
+            deaf_until = hal_millis() + 300;
+        }
+    }
+}
+"#;
+
+/// One of the chosen steps needs another that was not chosen, and disturbs the next. It
+/// goes, what is left is tried again, and a good board passes that.
+#[test]
+fn a_step_that_a_good_board_fails_in_the_finished_plan() {
+    let (mut p, _) = device("node");
+    let file = p.manifest.device.hardware.clone();
+    let mut text = std::fs::read_to_string(p.root.join(&file)).unwrap();
+    text.truncate(text.find("scenario ").unwrap());
+    let sensor = "    env: Sht40\n    env.VDD -- V3V3\n    env.VSS -- GND\n    mcu.i2c(bus) -- env.i2c\n";
+    let resistors = "    net DRIVE\n    mcu.out(drive) -- DRIVE -- r1: Res(1k) -- mcu.in(one)\n    DRIVE -- r2: Res(1k) -- mcu.in(two)\n";
+    for (from, to) in [(sensor, resistors), ("        place env bottom\n", ""), ("use sensor/sht40\n", "")] {
+        assert!(text.contains(from), "`{from}`");
+        text = text.replace(from, to);
+    }
+    text += "scenario slow for 2s {\n    at 0s set bench.volts 3.3V\n    expect term \"hello\" by 200ms\n    at 300ms send term \"arm\\n\"\n    expect term \"armed\" by 1s\n}\n";
+    for word in ["one", "two"] {
+        text += &format!(
+            "scenario {word} for 2s {{\n    at 0s set bench.volts 3.3V\n    at 300ms send term \"{word}\\n\"\n    expect term \"{word} is there\" by 400ms\n}}\n"
+        );
+    }
+    p.overlay.insert(file, text);
+    p.overlay.insert("fw/main.c".into(), ASKED_TOO_EARLY.into());
+    let c = compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    let f = build_firmware(&p, &d).unwrap_or_else(|e| panic!("{e:?}"));
+    let l = rows(&d);
+    let plan = watched(|w| test_plan(&p, &d, &l, f.as_ref(), w)).unwrap_or_else(|e| panic!("{e:?}"));
+    let names: Vec<&str> = plan.steps.iter().map(|s| s.name.as_str()).collect();
+    assert!(names.contains(&"says `two is there`") && !names.iter().any(|n| n.contains("one")), "{names:?}");
+    assert!(plan.notes.iter().any(|n| n.code == "Q005" && n.message.contains("`says `one is there``")), "{:?}", plan.notes);
+    let coverage = watched(|w| coverage(&p, &d, &l, &plan, f.as_ref(), w)).unwrap_or_else(|e| panic!("{e:?}"));
+    let missing = |path: &str| {
+        let wanted = Fault::Missing { part: d.part_by_path(path).unwrap() };
+        coverage.faults.iter().find(|f| f.0 == wanted).unwrap().1.is_some()
+    };
+    for (f, r) in coverage.faults.iter().zip(&coverage.reasons) {
+        println!("{f:?} {r}");
+    }
+    assert!(missing("r2") && !missing("r1"));
+}
+
 /// What two runs have to agree on to the last digit.
 fn as_text(name: &str) -> String {
     let (p, d) = device(name);

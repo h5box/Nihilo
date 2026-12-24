@@ -21,6 +21,7 @@ mod wires;
 mod words;
 
 use crate::Watch;
+use crate::crew::Clock;
 use bad::{Shop, cases};
 use bench::{Bench, Reading, Room, Stand};
 use draft::{Candidate, candidates};
@@ -49,8 +50,8 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
 
     let faults = faults::faults(d, l);
     let cases = cases(d, &faults);
-    let readings = vec![Vec::new(); cases.len()];
-    let mut shop = Shop { p, f, serial: wires.serial, all: &all, faults: &faults, pace, cases, readings };
+    let tried = vec![Vec::new(); cases.len()];
+    let mut shop = Shop { p, f, serial: wires.serial, all: &all, faults: &faults, pace, cases, readings: tried };
     let budget = choose::BUDGET - station::time::LOAD - station::time::UNLOAD;
     let quick = good::quick(&all);
     shop.test(quick, ranges, &vec![true; shop.cases.len()], w)?;
@@ -61,23 +62,36 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: Option<&Firmware>, w: &
         Ok::<_, Diags>(shop.verdicts(all.len(), ranges).1)
     })?;
 
-    good::extremes(&good, &all, &mut choice.steps, &around, &mut found, &mut notes, w)?;
-    let (ranges, near) = found;
-    let (steps, _) = shop.verdicts(all.len(), &ranges);
+    // Until good boards pass what is left, one after the other as an operator does it.
+    let (steps, compared) = loop {
+        while good::extremes(&good, &all, &mut choice.steps, &around, &mut found, &mut notes, w)? {}
+        let (ranges, near) = &found;
+        let (steps, _) = shop.verdicts(all.len(), ranges);
+        let mut compared = Vec::new();
+        let (mut steps, from) = joined(d, &all, &steps, &choice.steps, |chosen, place, varies| {
+            let numbers = shop.near(chosen, &near[chosen]).into_iter().zip(&near[chosen]).zip(varies).filter(|(_, varies)| **varies);
+            for (number, ((range, near), _)) in numbers.enumerate() {
+                compared.extend(range.zip(near.as_ref()).map(|(range, near)| around.compared(near, range, place, number)));
+            }
+        });
+        draft::spare(&good, &mut steps)?;
+        let (around, compared) = around::used(around.all.clone(), compared);
+        let draft = TestPlan { serial: wires.serial, steps, around, compared, ..TestPlan::default() };
+        let Some((step, why)) = refused(&draft, &readings(&mut Bench::new(&good, &good.design, Room::USUAL)?, &draft)) else {
+            break (draft.steps, (draft.around, draft.compared));
+        };
+        if good::essential(&draft.steps[step].action) {
+            return Err(Diag::error("Q007", why).into());
+        }
+        notes.push(Diag::note("Q005", format!("{why}. The finished plan does without it")));
+        choice.steps = good::without(&all, &choice.steps, &from[step]);
+    };
+    let (around, compared) = compared;
     for (step, only) in &choice.dropped {
         let text = format!("no time for `{}`, which would find {only} more", all[*step].step.name);
         notes.push(Diag::note("Q006", text));
     }
     let seconds = station::time::LOAD + station::time::UNLOAD + choice.steps.iter().map(|s| all[*s].seconds).sum::<f64>();
-    let mut compared = Vec::new();
-    let mut steps = joined(d, &all, &steps, &choice.steps, |chosen, place, varies| {
-        let numbers = shop.near(chosen, &near[chosen]).into_iter().zip(&near[chosen]).zip(varies).filter(|(_, varies)| **varies);
-        for (number, ((range, near), _)) in numbers.enumerate() {
-            compared.extend(range.zip(near.as_ref()).map(|(range, near)| around.compared(near, range, place, number)));
-        }
-    });
-    let (around, compared) = around::used(around.all, compared);
-    draft::spare(&good, &mut steps)?;
     let used = nets_of(&steps, &wires);
     let probes = probes::some(d, l, &wires.nets, &used, &wires.first);
     notes.extend(probes::both_sides(d, l, &probes));
@@ -89,18 +103,8 @@ pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<
     let stand = Stand::new(p, d, plan.serial, f)?;
     let mut b = Bench::new(&stand, &stand.design, Room::USUAL)?;
     let good = readings(&mut b, plan);
-    if let Some((step, r)) = failure(plan, &good) {
-        let text = format!("a good board fails at `{}`: {}", plan.steps[step].name, r.show(&plan.steps[step].action));
-        return Err(Diag::error("Q007", text).into());
-    }
-    let usual: Vec<f64> = plan.around.iter().map(|a| a.usual).collect();
-    if let Some(step) = (0..good.len()).find(|step| !agrees(plan, *step, &good[*step], &usual)) {
-        let text = format!(
-            "a good board does not agree with what is around it at `{}`: {}",
-            plan.steps[step].name,
-            good[step].show(&plan.steps[step].action)
-        );
-        return Err(Diag::error("Q007", text).into());
+    if let Some((_, why)) = refused(plan, &good) {
+        return Err(Diag::error("Q007", why).into());
     }
     let pace = b.pace()?;
     let faults = faults::faults(d, l);
@@ -115,7 +119,9 @@ pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: Option<
         b.mistrust(pace)?;
         Ok::<_, Diag>(readings(&mut b, plan))
     };
-    let done = w.each(&cases, one, |n, _| (n % 10 == 0).then(|| format!("test plan: {n} of {} faulty boards", cases.len())))?;
+    let mut clock = Clock::new(cases.len());
+    let news = |n: usize, _: &_| clock.strikes(n, 10).then(|| format!("test plan: {n} of {} faulty boards{}", cases.len(), clock.left(n)));
+    let done = w.each(&cases, one, news)?;
     let mut all = Coverage {
         faults: faults.iter().map(|f| (*f, None)).collect(),
         reasons: vec![String::new(); faults.len()],
@@ -162,14 +168,25 @@ fn readings(b: &mut Bench, plan: &TestPlan) -> Vec<Reading> {
     all
 }
 
+/// The step at which a good board is refused, and what it reads there.
+fn refused(plan: &TestPlan, good: &[Reading]) -> Option<(usize, String)> {
+    let at = |step: usize| format!("at `{}`: {}", plan.steps[step].name, good[step].show(&plan.steps[step].action));
+    if let Some((step, _)) = failure(plan, good) {
+        return Some((step, format!("a good board fails {}", at(step))));
+    }
+    let usual: Vec<f64> = plan.around.iter().map(|a| a.usual).collect();
+    let step = (0..good.len()).find(|step| !agrees(plan, *step, &good[*step], &usual))?;
+    Some((step, format!("a good board does not agree with what is around it {}", at(step))))
+}
+
 /// The last step, if the board fails it.
 fn failure<'r>(plan: &TestPlan, readings: &'r [Reading]) -> Option<(usize, &'r Reading)> {
     let step = readings.len().checked_sub(1)?;
     (!passes(&plan.steps[step].action, &readings[step])).then_some((step, &readings[step]))
 }
 
-/// The chosen steps; what can be looked at together is asked in one question. `line` hears
-/// of each that waits for a line: which one, its place in the plan, and which of the numbers
+/// The chosen steps, and of which candidates each is made; what can be looked at together is
+/// asked in one question. `line` hears of each that waits for a line: which one, its place in the plan, and which of the numbers
 /// vary.
 fn joined(
     d: &Design,
@@ -177,8 +194,9 @@ fn joined(
     steps: &[TestAction],
     chosen: &[usize],
     mut line: impl FnMut(usize, usize, &[bool]),
-) -> Vec<TestStep> {
+) -> (Vec<TestStep>, Vec<Vec<usize>>) {
     let mut plan: Vec<TestStep> = Vec::new();
+    let mut from: Vec<Vec<usize>> = Vec::new();
     let mut before: Option<usize> = None;
     for &i in chosen {
         // What is seen after a command waits for it.
@@ -205,12 +223,16 @@ fn joined(
                 let words = words::prompt(d, &[], &signs);
                 (*prompt, *prompt_zh) = (words.en, words.zh);
                 *name = "look at the board".into();
+                from.last_mut().expect("one for each step").push(i);
             }
-            _ => plan.push(step),
+            _ => {
+                plan.push(step);
+                from.push(vec![i]);
+            }
         }
         before = Some(i);
     }
-    plan
+    (plan, from)
 }
 
 /// Nets that the plan touches. The serial lines are among them whatever the steps are:

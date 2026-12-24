@@ -657,7 +657,7 @@ pub fn attacks(d: &Design) -> RedteamReport {
         let note = Diag::note("R003", format!("{net} was held low for 100 ms; the firmware reset the bus after 25 ms"));
         add("bus", format!("bus stuck low on {net}"), Recovered, Recovered, vec![note]);
     }
-    RedteamReport { attacks, seconds: 91.0, host_seconds: 3.21, judged_by: None, passed_over: Vec::new() }
+    RedteamReport { attacks, seconds: 91.0, host_seconds: 3.21, judged_by: None, judged_seconds: 0.0, passed_over: Vec::new() }
 }
 
 pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {

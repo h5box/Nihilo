@@ -617,6 +617,9 @@ pub struct RedteamReport {
     /// None if there is no such scenario.
     #[serde(default)]
     pub judged_by: Option<String>,
+    /// How long that scenario is, s.
+    #[serde(default)]
+    pub judged_seconds: f64,
     /// Scenarios that would come before that one.
     #[serde(default)]
     pub passed_over: Vec<PassedOver>,
