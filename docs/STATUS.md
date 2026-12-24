@@ -49,6 +49,11 @@ way there:
   the peak lower and longer.
 - Every part has the temperature of the room. Its own heat does not change what it does.
 - A regulator has no thermal shutdown and no undershoot beyond its output resistance.
+- A fuse never blows and never trips: it is a small resistance. Carrying more than its rating is
+  reported like for any other part (`S003`).
+- Light does not travel. What a lamp or a display gives off does not reach a light sensor, not
+  even one beside it in the same device: the sensor sees what its stimulus says, and a scenario
+  has to change that by itself. Heat and sound of the device reach no sensor either.
 - Capacitors do not age. How a ceramic one shrinks under voltage comes from typical curves.
 - `sim` uses nominal values. Tolerances are varied by `evolve` and `redteam`.
 

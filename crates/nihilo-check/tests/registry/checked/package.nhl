@@ -33,6 +33,18 @@ part Reg33 {
     footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
 }
 
+part Fuse {
+    class fuse
+    param hold current 100mA
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor wire A B ohms 100mohm }
+    rating { amps 100mA }
+    source { mpn "FUSE"; price 0.05USD }
+    footprint "fuse" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
 part Gate {
     class logic
     cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.3V; max 8mA; drive 40ohm }

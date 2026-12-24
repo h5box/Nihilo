@@ -466,6 +466,7 @@ const CLASSES: &Words<PartClass> = &[
     ("resistor", PartClass::Resistor),
     ("capacitor", PartClass::Capacitor),
     ("inductor", PartClass::Inductor),
+    ("fuse", PartClass::Fuse),
     ("diode", PartClass::Diode),
     ("led", PartClass::Led),
     ("transistor", PartClass::Transistor),

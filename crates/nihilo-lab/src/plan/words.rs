@@ -30,6 +30,7 @@ fn noun(d: &Design, id: PartId) -> Words {
         PartClass::Led => (format!("{}light", color(false)), format!("{}指示灯", color(true))),
         PartClass::Sounder => ("buzzer".into(), "蜂鸣器".into()),
         PartClass::Sensor => ("sensor".into(), "传感器".into()),
+        PartClass::Fuse => ("fuse".into(), "保险丝".into()),
         PartClass::Connector => ("connector".into(), "插座".into()),
         _ => ("part".into(), "元件".into()),
     };

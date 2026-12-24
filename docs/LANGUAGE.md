@@ -342,9 +342,10 @@ part Sht40 {
 ```
 
 **`class`** sets the letter of the designator and what the checks expect: `resistor`,
-`capacitor`, `inductor`, `diode`, `led`, `transistor`, `regulator`, `mcu`, `sensor`,
-`display`, `logic`, `connector`, `switch`, `sounder`, `test-point`, `harness` or
-`other`.
+`capacitor`, `inductor`, `fuse`, `diode`, `led`, `transistor`, `regulator`, `mcu`,
+`sensor`, `display`, `logic`, `connector`, `switch`, `sounder`, `test-point`, `harness`
+or `other`. A `fuse` has a small `resistor` in its `model` and the current it carries
+for good in `rating { amps 500mA }`.
 
 **`pin <pads..> NAME <kind> <attributes..>`** Several pads may carry one pin. Kinds:
 `power-in`, `power-out`, `ground`, `input`, `output`, `bidir`, `open-drain`,

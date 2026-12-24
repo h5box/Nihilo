@@ -361,9 +361,12 @@ diode.
 What hangs on this pin needs more current than it may deliver. Switch the load with a
 transistor.
 
-### C022 - Too much power in a resistor
+### C022 - Too much for a resistor or a fuse
 
-It would run hotter than its rating allows. Take a larger resistance or package.
+It would run hotter than its rating allows: take a larger resistance or package. Or it carries
+more current than it is made for. A fuse belongs in series with what it protects. As a
+warning: the fuse at the entry of the supply is smaller than `limits { supply-current .. }`,
+so it could blow while the device keeps its promise.
 
 ### C023 - Too much voltage for a capacitor
 
