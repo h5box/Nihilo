@@ -2,6 +2,10 @@ package "1.0.0"
 brief "Gate drivers for half bridges and low sides"
 
 // After International Rectifier's datasheet PD60046-S of 2 April 2004.
+
+// `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
+// Silent about it: Ir2104s, Fd6288q, Eg2134.
+
 part Ir2104s {
     class other
     brief "Infineon IR2104S, gate driver for a half bridge up to 600 V, one input, SOIC-8"
@@ -255,7 +259,7 @@ part Drv8300d {
         supply dead DT GND volts 1V ohms 100k
     }
     behavior "drv8300.c" { symbol half_model; supply GVDD on 4.6V off 4.35V }
-    rating { theta-ja 49.3C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 1kV }
+    rating { theta-ja 49.3C/W; theta-jb 11.5C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 1kV }
     source {
         maker "Texas Instruments"; mpn "DRV8300DRGER"; lcsc "C3655801"
         cpl 0deg
@@ -325,7 +329,7 @@ part Ucc27211a {
         diode boot VDD HB is 1.2e-15A rs 500mohm
     }
     behavior "ucc27211.c" { symbol half_model; supply VDD on 7V off 6.5V }
-    rating { theta-ja 37.7C/W; junction -40C..150C; ambient -40C..140C; esd-hbm 2kV }
+    rating { theta-ja 37.7C/W; theta-jb 3.6C/W; junction -40C..150C; ambient -40C..140C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "UCC27211ADRMR"; lcsc "C1848363"
         cpl 0deg
@@ -370,7 +374,7 @@ part Ucc27524 {
         switch l_down OUTB GND ron 1.5ohm roff 1e8ohm closed 1
     }
     behavior "ucc27524.c" { symbol half_model; supply VDD on 4.2V off 3.9V }
-    rating { theta-ja 46.7C/W; junction -40C..150C; ambient -40C..140C; esd-hbm 4kV }
+    rating { theta-ja 46.7C/W; theta-jb 9.5C/W; junction -40C..150C; ambient -40C..140C; esd-hbm 4kV }
     source {
         maker "Texas Instruments"; mpn "UCC27524DSDR"; lcsc "C2676911"
         cpl 0deg

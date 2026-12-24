@@ -1,6 +1,8 @@
 package "1.0.0"
 brief "Three-phase gate drivers for up to 60 V with bootstrap supplies and two current amplifiers"
 
+// `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
+
 part Drv8301 {
     class other
     brief "TI DRV8301, three-phase gate driver for 6 V to 60 V with two current amplifiers, set over SPI, HTSSOP-56"
@@ -125,7 +127,7 @@ part Drv8301 {
         switch lc_rest GL_C SL_C ron 2k roff 1e8ohm closed 1
     }
     behavior "drv8301.c" { symbol drv8301; supply PVDD1 on 4V off 3.5V }
-    rating { theta-ja 30.3C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    rating { theta-ja 30.3C/W; theta-jb 0.9C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "DRV8301DCAR"; lcsc "C98969"
         cpl 270deg
@@ -274,7 +276,7 @@ part Drv8302 {
         switch lc_rest GL_C SL_C ron 2k roff 1e8ohm closed 1
     }
     behavior "drv8301.c" { symbol drv8301; supply PVDD1 on 4V off 3.5V }
-    rating { theta-ja 30.3C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    rating { theta-ja 30.3C/W; theta-jb 0.9C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "DRV8302DCAR"; lcsc "C79740"
         cpl 270deg

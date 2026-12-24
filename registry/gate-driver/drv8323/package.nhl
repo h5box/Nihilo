@@ -2,6 +2,9 @@ package "1.0.0"
 brief "Three-phase gate drivers for supplies up to 100 V with current sense amplifiers"
 
 // After the datasheet SLVSDJ3D, February 2017, revised March 2022.
+
+// `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
+
 part Drv8323h {
     class other
     brief "TI DRV8323H, set by resistors, three shunt amplifiers, WQFN-40"
@@ -97,7 +100,7 @@ part Drv8323h {
         resistor vds_down VDS AGND ohms 73k
     }
     behavior "drv8323.c" { symbol drv8323; supply VM on 4V off 3.5V }
-    rating { theta-ja 32.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 3kV }
+    rating { theta-ja 32.1C/W; theta-jb 2.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 3kV }
     source {
         maker "Texas Instruments"; mpn "DRV8323HRTAR"; lcsc "C701783"
         cpl 270deg
@@ -106,47 +109,48 @@ part Drv8323h {
         as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8323.pdf"
     }
     // The land pattern RTA0040B of the datasheet.
+    // The maker draws pads 0.22 mm wide; the factory places nothing on less than 0.25 mm.
     footprint "WQFN-40 6x6" {
-        pad 1 roundrect 0.6mm x 0.22mm at -2.9mm 2.25mm
-        pad 2 roundrect 0.6mm x 0.22mm at -2.9mm 1.75mm
-        pad 3 roundrect 0.6mm x 0.22mm at -2.9mm 1.25mm
-        pad 4 roundrect 0.6mm x 0.22mm at -2.9mm 0.75mm
-        pad 5 roundrect 0.6mm x 0.22mm at -2.9mm 0.25mm
-        pad 6 roundrect 0.6mm x 0.22mm at -2.9mm -0.25mm
-        pad 7 roundrect 0.6mm x 0.22mm at -2.9mm -0.75mm
-        pad 8 roundrect 0.6mm x 0.22mm at -2.9mm -1.25mm
-        pad 9 roundrect 0.6mm x 0.22mm at -2.9mm -1.75mm
-        pad 10 roundrect 0.6mm x 0.22mm at -2.9mm -2.25mm
-        pad 11 roundrect 0.22mm x 0.6mm at -2.25mm -2.9mm
-        pad 12 roundrect 0.22mm x 0.6mm at -1.75mm -2.9mm
-        pad 13 roundrect 0.22mm x 0.6mm at -1.25mm -2.9mm
-        pad 14 roundrect 0.22mm x 0.6mm at -0.75mm -2.9mm
-        pad 15 roundrect 0.22mm x 0.6mm at -0.25mm -2.9mm
-        pad 16 roundrect 0.22mm x 0.6mm at 0.25mm -2.9mm
-        pad 17 roundrect 0.22mm x 0.6mm at 0.75mm -2.9mm
-        pad 18 roundrect 0.22mm x 0.6mm at 1.25mm -2.9mm
-        pad 19 roundrect 0.22mm x 0.6mm at 1.75mm -2.9mm
-        pad 20 roundrect 0.22mm x 0.6mm at 2.25mm -2.9mm
-        pad 21 roundrect 0.6mm x 0.22mm at 2.9mm -2.25mm
-        pad 22 roundrect 0.6mm x 0.22mm at 2.9mm -1.75mm
-        pad 23 roundrect 0.6mm x 0.22mm at 2.9mm -1.25mm
-        pad 24 roundrect 0.6mm x 0.22mm at 2.9mm -0.75mm
-        pad 25 roundrect 0.6mm x 0.22mm at 2.9mm -0.25mm
-        pad 26 roundrect 0.6mm x 0.22mm at 2.9mm 0.25mm
-        pad 27 roundrect 0.6mm x 0.22mm at 2.9mm 0.75mm
-        pad 28 roundrect 0.6mm x 0.22mm at 2.9mm 1.25mm
-        pad 29 roundrect 0.6mm x 0.22mm at 2.9mm 1.75mm
-        pad 30 roundrect 0.6mm x 0.22mm at 2.9mm 2.25mm
-        pad 31 roundrect 0.22mm x 0.6mm at 2.25mm 2.9mm
-        pad 32 roundrect 0.22mm x 0.6mm at 1.75mm 2.9mm
-        pad 33 roundrect 0.22mm x 0.6mm at 1.25mm 2.9mm
-        pad 34 roundrect 0.22mm x 0.6mm at 0.75mm 2.9mm
-        pad 35 roundrect 0.22mm x 0.6mm at 0.25mm 2.9mm
-        pad 36 roundrect 0.22mm x 0.6mm at -0.25mm 2.9mm
-        pad 37 roundrect 0.22mm x 0.6mm at -0.75mm 2.9mm
-        pad 38 roundrect 0.22mm x 0.6mm at -1.25mm 2.9mm
-        pad 39 roundrect 0.22mm x 0.6mm at -1.75mm 2.9mm
-        pad 40 roundrect 0.22mm x 0.6mm at -2.25mm 2.9mm
+        pad 1 roundrect 0.6mm x 0.25mm at -2.9mm 2.25mm
+        pad 2 roundrect 0.6mm x 0.25mm at -2.9mm 1.75mm
+        pad 3 roundrect 0.6mm x 0.25mm at -2.9mm 1.25mm
+        pad 4 roundrect 0.6mm x 0.25mm at -2.9mm 0.75mm
+        pad 5 roundrect 0.6mm x 0.25mm at -2.9mm 0.25mm
+        pad 6 roundrect 0.6mm x 0.25mm at -2.9mm -0.25mm
+        pad 7 roundrect 0.6mm x 0.25mm at -2.9mm -0.75mm
+        pad 8 roundrect 0.6mm x 0.25mm at -2.9mm -1.25mm
+        pad 9 roundrect 0.6mm x 0.25mm at -2.9mm -1.75mm
+        pad 10 roundrect 0.6mm x 0.25mm at -2.9mm -2.25mm
+        pad 11 roundrect 0.25mm x 0.6mm at -2.25mm -2.9mm
+        pad 12 roundrect 0.25mm x 0.6mm at -1.75mm -2.9mm
+        pad 13 roundrect 0.25mm x 0.6mm at -1.25mm -2.9mm
+        pad 14 roundrect 0.25mm x 0.6mm at -0.75mm -2.9mm
+        pad 15 roundrect 0.25mm x 0.6mm at -0.25mm -2.9mm
+        pad 16 roundrect 0.25mm x 0.6mm at 0.25mm -2.9mm
+        pad 17 roundrect 0.25mm x 0.6mm at 0.75mm -2.9mm
+        pad 18 roundrect 0.25mm x 0.6mm at 1.25mm -2.9mm
+        pad 19 roundrect 0.25mm x 0.6mm at 1.75mm -2.9mm
+        pad 20 roundrect 0.25mm x 0.6mm at 2.25mm -2.9mm
+        pad 21 roundrect 0.6mm x 0.25mm at 2.9mm -2.25mm
+        pad 22 roundrect 0.6mm x 0.25mm at 2.9mm -1.75mm
+        pad 23 roundrect 0.6mm x 0.25mm at 2.9mm -1.25mm
+        pad 24 roundrect 0.6mm x 0.25mm at 2.9mm -0.75mm
+        pad 25 roundrect 0.6mm x 0.25mm at 2.9mm -0.25mm
+        pad 26 roundrect 0.6mm x 0.25mm at 2.9mm 0.25mm
+        pad 27 roundrect 0.6mm x 0.25mm at 2.9mm 0.75mm
+        pad 28 roundrect 0.6mm x 0.25mm at 2.9mm 1.25mm
+        pad 29 roundrect 0.6mm x 0.25mm at 2.9mm 1.75mm
+        pad 30 roundrect 0.6mm x 0.25mm at 2.9mm 2.25mm
+        pad 31 roundrect 0.25mm x 0.6mm at 2.25mm 2.9mm
+        pad 32 roundrect 0.25mm x 0.6mm at 1.75mm 2.9mm
+        pad 33 roundrect 0.25mm x 0.6mm at 1.25mm 2.9mm
+        pad 34 roundrect 0.25mm x 0.6mm at 0.75mm 2.9mm
+        pad 35 roundrect 0.25mm x 0.6mm at 0.25mm 2.9mm
+        pad 36 roundrect 0.25mm x 0.6mm at -0.25mm 2.9mm
+        pad 37 roundrect 0.25mm x 0.6mm at -0.75mm 2.9mm
+        pad 38 roundrect 0.25mm x 0.6mm at -1.25mm 2.9mm
+        pad 39 roundrect 0.25mm x 0.6mm at -1.75mm 2.9mm
+        pad 40 roundrect 0.25mm x 0.6mm at -2.25mm 2.9mm
         pad PAD rect 4.15mm x 4.15mm at 0mm 0mm
         pin1 -3.5mm 2.9mm
     }
@@ -250,7 +254,7 @@ part Drv8353s {
         supply so_c SOC AGND volts 0V ohms 10ohm
     }
     behavior "drv8323.c" { symbol drv8323; supply VM on 4V off 3.5V }
-    rating { theta-ja 26.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 1kV }
+    rating { theta-ja 26.1C/W; theta-jb 1.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 1kV }
     source {
         maker "Texas Instruments"; mpn "DRV8353SRTAR"; lcsc "C701785"
         cpl 270deg
@@ -259,47 +263,48 @@ part Drv8353s {
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b374a33eadd5836b4345cb0af4a8964a.pdf"
     }
     // The land pattern RTA0040B of the datasheet.
+    // The maker draws pads 0.22 mm wide; the factory places nothing on less than 0.25 mm.
     footprint "WQFN-40 6x6" {
-        pad 1 roundrect 0.6mm x 0.22mm at -2.9mm 2.25mm
-        pad 2 roundrect 0.6mm x 0.22mm at -2.9mm 1.75mm
-        pad 3 roundrect 0.6mm x 0.22mm at -2.9mm 1.25mm
-        pad 4 roundrect 0.6mm x 0.22mm at -2.9mm 0.75mm
-        pad 5 roundrect 0.6mm x 0.22mm at -2.9mm 0.25mm
-        pad 6 roundrect 0.6mm x 0.22mm at -2.9mm -0.25mm
-        pad 7 roundrect 0.6mm x 0.22mm at -2.9mm -0.75mm
-        pad 8 roundrect 0.6mm x 0.22mm at -2.9mm -1.25mm
-        pad 9 roundrect 0.6mm x 0.22mm at -2.9mm -1.75mm
-        pad 10 roundrect 0.6mm x 0.22mm at -2.9mm -2.25mm
-        pad 11 roundrect 0.22mm x 0.6mm at -2.25mm -2.9mm
-        pad 12 roundrect 0.22mm x 0.6mm at -1.75mm -2.9mm
-        pad 13 roundrect 0.22mm x 0.6mm at -1.25mm -2.9mm
-        pad 14 roundrect 0.22mm x 0.6mm at -0.75mm -2.9mm
-        pad 15 roundrect 0.22mm x 0.6mm at -0.25mm -2.9mm
-        pad 16 roundrect 0.22mm x 0.6mm at 0.25mm -2.9mm
-        pad 17 roundrect 0.22mm x 0.6mm at 0.75mm -2.9mm
-        pad 18 roundrect 0.22mm x 0.6mm at 1.25mm -2.9mm
-        pad 19 roundrect 0.22mm x 0.6mm at 1.75mm -2.9mm
-        pad 20 roundrect 0.22mm x 0.6mm at 2.25mm -2.9mm
-        pad 21 roundrect 0.6mm x 0.22mm at 2.9mm -2.25mm
-        pad 22 roundrect 0.6mm x 0.22mm at 2.9mm -1.75mm
-        pad 23 roundrect 0.6mm x 0.22mm at 2.9mm -1.25mm
-        pad 24 roundrect 0.6mm x 0.22mm at 2.9mm -0.75mm
-        pad 25 roundrect 0.6mm x 0.22mm at 2.9mm -0.25mm
-        pad 26 roundrect 0.6mm x 0.22mm at 2.9mm 0.25mm
-        pad 27 roundrect 0.6mm x 0.22mm at 2.9mm 0.75mm
-        pad 28 roundrect 0.6mm x 0.22mm at 2.9mm 1.25mm
-        pad 29 roundrect 0.6mm x 0.22mm at 2.9mm 1.75mm
-        pad 30 roundrect 0.6mm x 0.22mm at 2.9mm 2.25mm
-        pad 31 roundrect 0.22mm x 0.6mm at 2.25mm 2.9mm
-        pad 32 roundrect 0.22mm x 0.6mm at 1.75mm 2.9mm
-        pad 33 roundrect 0.22mm x 0.6mm at 1.25mm 2.9mm
-        pad 34 roundrect 0.22mm x 0.6mm at 0.75mm 2.9mm
-        pad 35 roundrect 0.22mm x 0.6mm at 0.25mm 2.9mm
-        pad 36 roundrect 0.22mm x 0.6mm at -0.25mm 2.9mm
-        pad 37 roundrect 0.22mm x 0.6mm at -0.75mm 2.9mm
-        pad 38 roundrect 0.22mm x 0.6mm at -1.25mm 2.9mm
-        pad 39 roundrect 0.22mm x 0.6mm at -1.75mm 2.9mm
-        pad 40 roundrect 0.22mm x 0.6mm at -2.25mm 2.9mm
+        pad 1 roundrect 0.6mm x 0.25mm at -2.9mm 2.25mm
+        pad 2 roundrect 0.6mm x 0.25mm at -2.9mm 1.75mm
+        pad 3 roundrect 0.6mm x 0.25mm at -2.9mm 1.25mm
+        pad 4 roundrect 0.6mm x 0.25mm at -2.9mm 0.75mm
+        pad 5 roundrect 0.6mm x 0.25mm at -2.9mm 0.25mm
+        pad 6 roundrect 0.6mm x 0.25mm at -2.9mm -0.25mm
+        pad 7 roundrect 0.6mm x 0.25mm at -2.9mm -0.75mm
+        pad 8 roundrect 0.6mm x 0.25mm at -2.9mm -1.25mm
+        pad 9 roundrect 0.6mm x 0.25mm at -2.9mm -1.75mm
+        pad 10 roundrect 0.6mm x 0.25mm at -2.9mm -2.25mm
+        pad 11 roundrect 0.25mm x 0.6mm at -2.25mm -2.9mm
+        pad 12 roundrect 0.25mm x 0.6mm at -1.75mm -2.9mm
+        pad 13 roundrect 0.25mm x 0.6mm at -1.25mm -2.9mm
+        pad 14 roundrect 0.25mm x 0.6mm at -0.75mm -2.9mm
+        pad 15 roundrect 0.25mm x 0.6mm at -0.25mm -2.9mm
+        pad 16 roundrect 0.25mm x 0.6mm at 0.25mm -2.9mm
+        pad 17 roundrect 0.25mm x 0.6mm at 0.75mm -2.9mm
+        pad 18 roundrect 0.25mm x 0.6mm at 1.25mm -2.9mm
+        pad 19 roundrect 0.25mm x 0.6mm at 1.75mm -2.9mm
+        pad 20 roundrect 0.25mm x 0.6mm at 2.25mm -2.9mm
+        pad 21 roundrect 0.6mm x 0.25mm at 2.9mm -2.25mm
+        pad 22 roundrect 0.6mm x 0.25mm at 2.9mm -1.75mm
+        pad 23 roundrect 0.6mm x 0.25mm at 2.9mm -1.25mm
+        pad 24 roundrect 0.6mm x 0.25mm at 2.9mm -0.75mm
+        pad 25 roundrect 0.6mm x 0.25mm at 2.9mm -0.25mm
+        pad 26 roundrect 0.6mm x 0.25mm at 2.9mm 0.25mm
+        pad 27 roundrect 0.6mm x 0.25mm at 2.9mm 0.75mm
+        pad 28 roundrect 0.6mm x 0.25mm at 2.9mm 1.25mm
+        pad 29 roundrect 0.6mm x 0.25mm at 2.9mm 1.75mm
+        pad 30 roundrect 0.6mm x 0.25mm at 2.9mm 2.25mm
+        pad 31 roundrect 0.25mm x 0.6mm at 2.25mm 2.9mm
+        pad 32 roundrect 0.25mm x 0.6mm at 1.75mm 2.9mm
+        pad 33 roundrect 0.25mm x 0.6mm at 1.25mm 2.9mm
+        pad 34 roundrect 0.25mm x 0.6mm at 0.75mm 2.9mm
+        pad 35 roundrect 0.25mm x 0.6mm at 0.25mm 2.9mm
+        pad 36 roundrect 0.25mm x 0.6mm at -0.25mm 2.9mm
+        pad 37 roundrect 0.25mm x 0.6mm at -0.75mm 2.9mm
+        pad 38 roundrect 0.25mm x 0.6mm at -1.25mm 2.9mm
+        pad 39 roundrect 0.25mm x 0.6mm at -1.75mm 2.9mm
+        pad 40 roundrect 0.25mm x 0.6mm at -2.25mm 2.9mm
         pad PAD rect 4.15mm x 4.15mm at 0mm 0mm
         pin1 -3.5mm 2.9mm
     }

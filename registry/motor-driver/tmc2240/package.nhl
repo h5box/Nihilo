@@ -3,6 +3,9 @@ brief "Silent driver for stepping motors up to 2.1 A rms and 36 V that needs no 
 use motor-driver/trinamic
 
 // After Analog Devices' datasheet, revision 0 of February 2022, which is marked preliminary.
+
+// `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
+
 part Tmc2240 {
     class other
     brief "ADI Trinamic TMC2240, silent driver for a stepping motor, 2.1 A rms at 36 V, SPI or one wire, TQFN-32"
@@ -80,7 +83,7 @@ part Tmc2240 {
     }
     behavior "motor-driver/trinamic/tmc2240.c" { symbol tmc2240; supply VS on 4.02V off 3.9V }
     stimulus load 0 0..1 "load on the motor, 1: it stalls"
-    rating { theta-ja 29C/W; junction ..160C; ambient -40C..125C }
+    rating { theta-ja 29C/W; theta-jb 1.7C/W; junction ..160C; ambient -40C..125C }
     source {
         maker "Analog Devices"; mpn "TMC2240ATJ+T"; lcsc "C7429724"
         cpl 0deg
