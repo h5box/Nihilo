@@ -208,6 +208,8 @@ part SpiHost {
     param rate frequency 1MHz
     param bits number 8
     param mode number 0
+    // Microseconds from cs to the first word.
+    param lead number 1
     param volts voltage 3.3V
     pin 1 SCK output drive 50ohm
     pin 2 MOSI output drive 50ohm

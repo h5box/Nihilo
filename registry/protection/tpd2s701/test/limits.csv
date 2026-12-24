@@ -1,4 +1,4 @@
-# TI SLLSEY0A, pages 4 and 5
+# TI SLLSEY0A, pages 4 and 5; theta-ja: DSK
 part,what,pin,low,high,page
 Tpd2s701,absolute,VPWR,-0.3V,7.7V,4
 Tpd2s701,absolute,VREF,-0.3V,6V,4
@@ -11,3 +11,6 @@ Tpd2s701,operating,VPWR,4.5V,7V,5
 Tpd2s701,operating,VREF,3V,3.6V,5
 Tpd2s701,ambient,,-40C,125C,4
 Tpd2s701,esd-hbm,,,2kV,4
+Tpd2s701,esd-contact,,,8kV,4
+Tpd2s701,max,FLT,,3mA,5
+Tpd2s701,theta-ja,,,61.5C/W,5

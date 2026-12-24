@@ -147,7 +147,8 @@ fn a_receiver_at_another_rate_hears_something_else() {
     // 0x55 is a square wave, and at twice the rate each bit is two: 0 0110 0110 and then, where the
     // stop bit should be, a 0.
     let twice = at("200000baud");
-    assert_eq!(twice[0], "heard 66 bad", "{twice:?}");
+    // The runtime says what no receiver knows, so that a model can put it into words.
+    assert_eq!(twice[..2], ["heard 66 bad", "it was sent with 100000 baud"], "{twice:?}");
 }
 
 #[test]
@@ -449,6 +450,19 @@ fn words_are_not_heard_twice() {
     // Neither one nor the other: told, once.
     let heard = play("", &parts("SpiMute"), "at 1ms send h \"ab\"");
     assert_eq!(heard["t"], ["FAULT is selected, but its model takes neither words over SPI nor the edges of the clock"]);
+}
+
+/// A controller that pulls cs low and begins in the same moment: the part is selected a little later.
+#[test]
+fn a_word_begins_together_with_cs() {
+    let parts = "h: SpiHost(1MHz, lead: 0)\nh.GND -- GND\nt: SpiPart\nt.GND -- GND\nh.MISO -- LOW\n";
+    let (d, image) = build("net LOW\nLOW -- low: Res(1k) -- GND", &format!("{parts}{FOUR}"), "at 1ms send h \"a\"");
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+        let heard = notes(&run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap());
+        assert_eq!(heard["t"][0], "word 61 at 1008.000 us", "{fidelity:?}: {heard:?}");
+        assert_eq!(of(&heard, "h"), ["got a5"], "{fidelity:?}: {heard:?}");
+    }
 }
 
 #[test]
