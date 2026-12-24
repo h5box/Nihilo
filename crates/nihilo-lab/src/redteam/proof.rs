@@ -294,10 +294,17 @@ fn number(text: &str) -> Option<(f64, f64, usize)> {
     Some((text[..end].parse().ok()?, 0.1f64.powi(fraction as i32), end))
 }
 
+/// A bare 0 or 1.
+fn is_flag(value: f64, last_digit: f64) -> bool {
+    last_digit == 1.0 && (value == 0.0 || value == 1.0)
+}
+
 fn fits(mut heard: &str, wanted: &[Piece], share: f64) -> bool {
     wanted.iter().all(|p| match p {
         Piece::Words(w) => heard.strip_prefix(w).map(|rest| heard = rest).is_some(),
         Piece::Number(value, step) => match number(heard) {
+            // A yes is no measurement that came out one higher than a no.
+            Some((seen, last, _)) if seen != *value && share.is_finite() && is_flag(seen, last) && is_flag(*value, *step) => false,
             Some((seen, _, length)) if (seen - value).abs() <= share * value.abs() + step * 1.001 => {
                 heard = &heard[length..];
                 true
@@ -326,6 +333,13 @@ mod tests {
         assert!(says("sentinel 0.1.0", "sentinel 0.1.0", NUMBERS));
         assert!(says("grüße 5", "e 5", 0.0));
         assert!(!says("", "x", 1.0));
+    }
+
+    #[test]
+    fn a_yes_is_not_a_no() {
+        assert!(!says("door=0 T=5", "door=1", NUMBERS) && !says("ok 1", "ok 0", NUMBERS));
+        assert!(says("door=1", "door=1", NUMBERS) && says("door=0", "door=1", f64::INFINITY));
+        assert!(says("I=0.0", "I=0.1", NUMBERS) && says("n=2", "n=1", NUMBERS) && says("n=10", "n=11", NUMBERS));
     }
 
     #[test]

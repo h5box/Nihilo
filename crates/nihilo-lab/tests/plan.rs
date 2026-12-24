@@ -69,6 +69,7 @@ fn tested(name: &str) -> Tested {
     t.inrush();
     t.nobody_hurries();
     t.at_any_pace();
+    t.beside_the_adapter();
     let (start, busy) = (Instant::now(), processor_seconds());
     t.coverage = watched(|w| coverage(&t.p, &t.d, &l, &t.plan, t.f.as_ref(), w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
     let (tried, faults) = (start.elapsed().as_secs_f64(), t.coverage.faults.len() as f64);
@@ -131,9 +132,11 @@ impl Tested {
     }
 
     /// Every net that a step touches has a contact, no contact is idle, and all of them
-    /// fit into one jig.
+    /// fit into one jig. The serial adapter was on both of its lines in every simulation, so
+    /// it is on the jig, too.
     fn contacts(&self) {
         let serial = self.plan.serial.as_ref();
+        let adapter = serial.iter().flat_map(|s| [Some(s.tx), s.rx]).flatten();
         let touched = |s: &TestStep| match s.action {
             TestAction::MeasureOhms { from, to, .. } => vec![from, to],
             TestAction::MeasureFarads { net, .. } | TestAction::Power { net, .. } => vec![net],
@@ -142,7 +145,7 @@ impl Tested {
             TestAction::Expect { .. } => vec![serial.expect("somebody speaks").tx],
             TestAction::MeasureSupplyAmps { .. } | TestAction::Operator { .. } => vec![],
         };
-        let mut used: Vec<NetId> = self.plan.steps.iter().flat_map(touched).chain([self.d.ground]).collect();
+        let mut used: Vec<NetId> = self.plan.steps.iter().flat_map(touched).chain([self.d.ground]).chain(adapter).collect();
         used.sort();
         used.dedup();
         let mut there: Vec<NetId> = self.plan.probes.iter().map(|p| p.net).collect();
@@ -243,6 +246,17 @@ impl Tested {
         }
     }
 
+    /// The script holds TX of the serial adapter low while the board has no power, and
+    /// nobody knows what is behind its RX. No meter looks at a line with something on it.
+    fn beside_the_adapter(&self) {
+        let Some(port) = self.plan.serial else { return };
+        for s in &self.plan.steps {
+            if let TestAction::MeasureOhms { from: net, .. } | TestAction::MeasureFarads { net, .. } = s.action {
+                assert!(net != port.tx && Some(net) != port.rx, "`{}` reads the adapter", s.name);
+            }
+        }
+    }
+
     /// Asks the referee about some of the faults, and about the good board.
     fn second_opinion(&self, sample: usize) {
         let mut random = Random(17);
@@ -331,7 +345,10 @@ fn parts_on_both_sides() {
     let spare = ["mcu.PD7 - mcu.PA1", "mcu.PA2 - mcu.VSS", "mcu.VSS - mcu.PD0", "mcu.PD0 - mcu.VDD", "mcu.PC2 - mcu.PC3"];
     // The light is on as it should be, and 43 mA flow only while the firmware starts.
     let hidden = ["env.SCL - rled.B", "mcu.VDD - mcu.PC0"];
-    t.only_these_escape(&[&filter, &unheard, &spare, &hidden]);
+    // A free pin on the line on which it speaks, and the capacitor of the reset on the one on
+    // which nobody listens. Only leakage would tell, and the adapter is on both lines.
+    let beside_the_adapter = ["mcu.PD4 - mcu.PD5", "mcu.PD6 - mcu.PD7"];
+    t.only_these_escape(&[&filter, &unheard, &spare, &hidden, &beside_the_adapter]);
     t.second_opinion(30);
     t.no_false_alarms(20);
 }
@@ -391,6 +408,27 @@ fn what_depends_on_the_moment() {
     assert_eq!(t.plan.steps.iter().filter_map(says).collect::<Vec<_>>(), wanted.map(|(text, numbers)| (text.to_string(), numbers)));
     t.second_opinion(20);
     t.no_false_alarms(20);
+}
+
+/// Every resistor is off by as much as it may be, to the side that makes the voltage
+/// higher. The board is good, so what it says is no reason to throw it away.
+#[test]
+fn all_tolerances_to_one_side() {
+    let t = tested("gauge");
+    let stand = bench::Stand::new(&t.p, &t.d, t.plan.serial, t.f.as_ref()).unwrap();
+    let mut board = stand.design.clone();
+    for (names, share) in [(["r2", "r3", "r4", "r5"], 0.99), (["r1", "r6", "r7", "r8"], 1.01)] {
+        for name in names {
+            *board.parts[t.d.part_by_path(name).unwrap()].elements[0].params.get_mut("ohms").unwrap() *= share;
+        }
+    }
+    let mut b = bench::Bench::new(&stand, &board, bench::Room::USUAL).unwrap();
+    for step in &t.plan.steps {
+        let r = b.step(&step.action);
+        assert!(passes(&step.action, &r), "`{}`: {}", step.name, r.show(&step.action));
+    }
+    let left_out = |n: &Diag| n.code == "Q005" && n.message.contains("`says `half ..``") && n.message.contains("too much");
+    assert!(t.plan.notes.iter().any(left_out), "{:?}", t.plan.notes);
 }
 
 /// The example, as a campaign: `KEEP=<directory> cargo test --release -- --ignored
