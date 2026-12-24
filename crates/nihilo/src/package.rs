@@ -8,7 +8,7 @@ use nihilo_mech::Solid;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub const DIR: &str = "fab";
 pub const MANIFEST: &str = "manifest.json";
