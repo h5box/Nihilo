@@ -1,0 +1,30 @@
+coil-behind-the-button: after the press
+.options temp=25 tnom=25
+.model ao3400a nmos level=1 vto=1.45 kp=140 lambda=0.073 rd=0.017 is=1e-30
+.model ao3400a_least nmos level=1 vto=0.65 kp=140 lambda=0.073 rd=0.017 is=1e-30
+.model body3400 d is=1.76e-10 n=1.204 rs=0.0125
+.model ao3401a pmos level=1 vto=-1.263 kp=37.4 lambda=0.048 rd=0.038 is=1e-30
+.model ao3401a_least pmos level=1 vto=-0.5 kp=37.4 lambda=0.048 rd=0.038 is=1e-30
+.model body3401 d is=3.01e-8 n=1.511 rs=0.0345
+* 70 ohm and 0.2 H, and the pin toggles all the time. The contact opens after 5 ms.
+.model m7 d is=1.2e-11 n=1.577 rs=0.03
+.model contact sw vt=0.5 vh=0.1 ron=0.05 roff=1e13
+v5 v5 0 5
+vk k 0 pwl(0 1 5m 1 5.001m 0)
+s1 v5 out k 0 contact
+rc out n1 70
+lc n1 dr 0.2
+d1 dr out m7
+mq dr g 0 0 ao3400a
+db 0 dr body3400
+vg g 0 pulse(0 5 0 20n 20n 20u 40u)
+cw out 0 20p
+rl out 0 10k
+cd dr 0 100p
+.control
+tran 200n 60m 0 200n uic
+meas tran level avg v(out) from=30m to=60m
+echo v(out) = $&level
+quit
+.endc
+.end

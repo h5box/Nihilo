@@ -1,0 +1,5 @@
+kind = alarm
+press = set b/stop.pressed 1
+net = b/OUT
+limit = 1V
+why = a coil counts as a step-up converter of 1000 V wherever a transistor is, also where nothing is left that could feed it: both its ends hang on the net that the button has cut
