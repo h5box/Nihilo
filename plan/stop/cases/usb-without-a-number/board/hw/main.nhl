@@ -1,0 +1,19 @@
+use case/parts
+use diode/b5819w
+use connector/usb-c
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net VBUS
+    net OUT 5V
+    V5 -- stop: Mushroom -- OUT
+    // The same as `usb-plugged-in`, but nobody has said `net VBUS 5V`.
+    j: UsbC; j.VBUS -- VBUS; j.GND -- GND
+    VBUS -- d: B5819w -- OUT
+    OUT -- load: Res(1k) -- GND
+}
