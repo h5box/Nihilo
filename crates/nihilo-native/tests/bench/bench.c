@@ -565,6 +565,7 @@ void nh_inertia(nh_part *p, int pin, double kgm2) {
 }
 void nh_stops(nh_part *p, int pin, double lowest, double highest) {
     bench_shaft *s = shaft_of(p, pin);
+    bench_check(lowest <= highest, "the stops are in order, for which the runtime ends otherwise", __FILE__, __LINE__);
     s->stops = true;
     s->low = lowest;
     s->high = highest;

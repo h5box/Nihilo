@@ -121,7 +121,8 @@ class Whole:
         self.lowest = math.inf
         self.sim.step(0.8, set={"supply.volts": volts, "pc.program": 0, "arm.report": LOOK * 1e3})
         for servo in range(1, 7):
-            for register, value in ((55, 0), (21, GAIN_P), (55, 1)):
+            # As LeRobot sets them up: unlocked, gain, the acceleration that is allowed, locked.
+            for register, value in ((55, 0), (21, GAIN_P), (85, 254), (41, 254), (55, 1)):
                 self.go(0.004, packet(servo, 3, [register, value]))
         self.see()
         self.path = []

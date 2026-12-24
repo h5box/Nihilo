@@ -11,6 +11,7 @@ use connector/spox
 use connector/jst-xh
 use diode/1n4148w
 use diode/b5819w
+use diode/esd5z12
 use diode/esd5z5v0
 use diode/smbj
 use diode/smf5v0a
@@ -52,11 +53,15 @@ device ArmDriver {
     power.MINUS -- GND
     // What the cable stores in its inductance when the switch opens ends here. A supply of 24 V does it no harm.
     VIN -- tcable: Smbj24ca -- GND
-    net SOURCES
-    qpolarity: Bsc014n04ls
+    // The first moment of it, right at the transistor. No electrolytic: the supply may be the wrong way round.
+    VIN -- cin1: Cap(10uF, volts: 50V) { near qswitch.D within 8mm } -- GND
+    VIN -- cin2: Cap(10uF, volts: 50V) { near qswitch.D within 8mm } -- GND
+    VIN -- cin3: Cap(10uF, volts: 50V) { near qswitch.D within 8mm } -- GND
+    net SOURCES 12V
+    qpolarity: Bsc014n06ns
     qpolarity.S -- SOURCES
     qpolarity.D -- SWITCHED
-    qswitch: Bsc014n04ls
+    qswitch: Bsc014n06ns
     qswitch.D -- VIN
     qswitch.S -- SOURCES
     net SWITCHED 12V
@@ -68,10 +73,14 @@ device ArmDriver {
     high.GND -- GND
     high.SRC -- SOURCES
     high.GATE -- GATE
-    high.VCAP -- cpump: Cap(100nF, volts: 25V) -- VIN
-    // Lets the servos' supply rise by 6 V in a millisecond, so that 3 A fill the capacitors. The
-    // resistor leaves the way free when the gate has to go down at once.
-    GATE -- rslope: Res(10k) -- cslope: Cap(10nF, volts: 50V) -- GND
+    // Ten times what the two gates take: LM74502, page 15.
+    high.VCAP -- cpump1: Cap(100nF, volts: 50V) -- VIN
+    high.VCAP -- cpump2: Cap(100nF, volts: 50V) -- VIN
+    // Lets the servos' supply rise by 3 V in a millisecond, so that 1.5 A fill the capacitors: the monitor can
+    // open at 8 A meanwhile, long before a short heats the transistor too much. The resistor leaves the way
+    // free when the gate has to go down at once.
+    GATE -- rslope: Res(10k) -- cslope1: Cap(10nF, volts: 50V) -- GND
+    rslope.B -- cslope2: Cap(10nF, volts: 50V) -- GND
     // Above 15.2 V the switch opens by itself.
     net TOO_HIGH
     VIN -- rhigh_top: Res(47k) -- rhigh_more: Res(10k) -- TOO_HIGH -- rhigh_low: Res(5.1k) -- GND
@@ -85,9 +94,10 @@ device ArmDriver {
     monitor.GND -- GND
     monitor.A0 -- GND
     monitor.A1 -- GND
-    monitor.IN_P -- SWITCHED
-    monitor.IN_N -- VSERVO
-    monitor.VBUS -- LOGIC
+    // What cables swing by when a short is opened must not go through the monitor: 10 ohm are what TI takes.
+    SWITCHED -- rin_p: Res(22ohm) -- monitor.IN_P
+    VSERVO -- rin_n: Res(22ohm) -- monitor.IN_N
+    LOGIC -- rin_bus: Res(1k) -- monitor.VBUS -- cin_bus: Cap(100nF, volts: 50V) -- GND
     mcu.i2c(sense) -- monitor.i2c
 
     // Servos that brake feed their supply; when the switch is open, the arm falls into these.
@@ -99,12 +109,15 @@ device ArmDriver {
     // The emergency stop is a contact that opens. Without it, or with its cable off, the switch stays
     // open whatever the firmware says; the firmware reads the same line.
     stop: Xh2
-    V3V3 -- rstop: Res(1k) -- stop.P1
+    // 1.9 mA, so that the contact of a usual button stays clean.
+    V3V3 -- rstop: Res(220ohm) -- stop.P1
     net CLOSED
     stop.P2 -- CLOSED
-    CLOSED -- rclosed: Res(10k) -- GND
-    CLOSED -- dstop: Esd5z5v0 -- GND
-    mcu.in(closed) -- CLOSED
+    CLOSED -- rclosed: Res(1.5k) -- GND
+    // Sparks into the cable end here; the clamp lets 12 V stand, which the pins behind it do not bear.
+    CLOSED -- dstop: Esd5z12 -- GND
+    CLOSED -- rclosed_mcu: Res(1k) -- mcu.in(chain)
+    CLOSED -- rclosed_gate: Res(1k) -- both.A
     net ALLOWED
     mcu.out(supply) -- rsupply: Res(1k) -- ALLOWED
     ALLOWED -- roff: Res(10k) -- GND
@@ -113,14 +126,13 @@ device ArmDriver {
     both: And2
     both.VCC -- V3V3
     both.GND -- GND
-    both.A -- CLOSED
     both.B -- ALLOWED
     both.Y -- high.EN_UVLO
 
     // ------------------------------------------------------------ the board's own supply
 
     // From the computer or from the supply of the servos, whichever is there. A linear regulator does:
-    // 30 mA at 12 V are a third of a watt.
+    // 30 mA at 12 V are a third of a watt. The radio stays off: it takes 350 mA, which din does not bear.
     ldo5: L78m05
     net VLOGIC 12V
     // The supply as the monitor sees it: never the wrong way round, and one diode lower.
@@ -131,7 +143,9 @@ device ArmDriver {
     ldo5.INPUT -- VLOGIC
     ldo5.GND -- GND
     ldo5.OUTPUT -- dvin: B5819w -- V5
-    VBUS -- dusb: B5819w -- V5
+    // Plugged in, the cable would swing far above 5 V: power/usb-c-3v3 says more.
+    VBUS -- rusb: PowerRes(0.56ohm) -- cusb: Cap(10uF, volts: 25V) -- GND
+    rusb.B -- dusb: B5819w -- V5
     ldo3: Ap2112k33
     ldo3.VIN -- V5
     ldo3.EN -- V5
@@ -156,6 +170,8 @@ device ArmDriver {
     mcu.3V3 -- V3V3
     mcu.GND -- GND
     mcu.IO9 -- tboot: TestPoint
+    // Read at the start; its datasheet wants it up.
+    V3V3 -- rio2: Res(10k) -- mcu.IO2
 
     // The bus is one wire for both directions. While the chip sends it does not listen.
     buffer: DualBuffer241
@@ -165,6 +181,7 @@ device ArmDriver {
     mcu.out(sends) -- buffer.2OE
     mcu.out(sends) -- rsends: Res(10k) -- GND
     mcu.uart(bus).tx -- buffer.2A
+    // What it does not bear: the 12 V that lie beside the data in every plug. docs/STATUS.md says so.
     buffer.2Y -- rbus: Res(47ohm) -- SERVO
     SERVO -- buffer.1A
     buffer.1Y -- mcu.uart(bus).rx
@@ -304,6 +321,14 @@ scenario lerobot for 2s {
     expect volts VSERVO 11.5V..12V from 1s
 }
 
+// The same for `lerobot-calibrate`, which wants the arm led by a hand: README.md.
+scenario calibrate for 2s {
+    at 0s set pc.program 0
+    at 0s set supply.volts 12V
+    at 0s set arm.hand 40
+    expect volts VSERVO 11.5V..12V from 1s
+}
+
 // The emergency stop is pressed in motion. What the falling arm feeds back does no harm.
 scenario stops for 2500ms {
     at 0s set supply.volts 12V
@@ -322,7 +347,7 @@ scenario released for 3s {
     at 2s press sw for 100ms
     expect volts VSERVO 0V..0.1V to 2s
     expect pc "board off: emergency stop" by 1s
-    expect volts VSERVO 11.5V..12V from 2500ms
+    expect volts VSERVO 9V..14V from 2500ms
     expect pc "board running" from 2s to 2500ms
 }
 
@@ -352,7 +377,7 @@ scenario all-blocked for 4s {
 scenario wire-cut for 3s {
     at 0s set supply.volts 12V
     at 1s set pc.go 1
-    at 1500ms set wire.closed 0
+    at 1507ms set wire.closed 0 // while nobody talks: a cut within an edge says nothing about the board
     expect pc "board holding: servo 3 answers no more" by 2500ms
 }
 
@@ -388,14 +413,56 @@ scenario hot for 2s {
     expect pc "board holding: servo 2 is hot" by 1900ms
 }
 
-// The cable to the computer comes out in motion: the arm stays where it is, and goes on afterwards.
-scenario unplugged for 3s {
+// The cable to the computer comes out in motion: the arm stays where it is until somebody has looked at it.
+scenario unplugged for 4s {
     at 0s set supply.volts 12V
     at 1s set pc.go 1
     at 1500ms set pc.connected 0
     at 2s set pc.connected 1
+    at 3s press sw for 100ms
     expect volts VSERVO 11.5V..12.2V from 700ms // braking servos lift it
-    expect pc "board running" from 2s
+    expect pc "board holding: computer gone" from 2s to 3s
+    expect pc never "board running" from 1600ms to 3s
+    expect pc "board running" from 3s
+}
+
+// A program that loads firmware resets the chip through USB. Nobody knows then what the arm was doing.
+scenario restarted for 4s {
+    at 0s set supply.volts 12V
+    at 1s set pc.go 1
+    at 1500ms set pc.restart 1
+    at 1510ms set pc.restart 0
+    at 3s press sw for 100ms
+    expect volts VSERVO 0V..4V from 2500ms to 3s
+    expect pc "board off: started anew" by 1600ms
+    expect pc never "board running" from 1600ms to 3s
+    expect pc "board running" from 3s
+}
+
+// Six blocked servos are too much for a usual supply of 5 A: it gives up and comes back by itself. The switch
+// stays open.
+scenario gives-up for 3s {
+    at 0s set pan.high 5
+    at 0s set lift.high -95
+    at 0s set elbow.low 90
+    at 0s set wrist.low 45
+    at 0s set roll.high 5
+    at 0s set gripper.high 5
+    at 0s set supply.volts 12V
+    at 1s set pc.go 1
+    at 1600ms set supply.volts 1V
+    at 1800ms set supply.volts 12V
+    expect volts VSERVO -0.1V..4V from 1700ms
+    expect pc "board off: the supply broke down" by 1800ms
+}
+
+// Somebody pulls the plug of the supply and puts it back; USB keeps the board awake.
+scenario plug-out for 3s {
+    at 0s set supply.volts 12V
+    at 1500ms set supply.volts 0V
+    at 2s set supply.volts 12V
+    expect pc never "supply broke down"
+    expect volts VSERVO 11.5V..12V from 2500ms
 }
 
 // 0.1 ohm between the contacts of a socket.

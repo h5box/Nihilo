@@ -1,0 +1,352 @@
+/* The hub of `examples/arm6`: three joints with their motors on CAN, three STS3215 on a wire, and
+ * somebody who writes lines. */
+#include "hub.h"
+#include "bench.h"
+#include "joint_node.h"
+#include "sts.h"
+
+enum { CAN = HUB_ON_CAN, TICK = 40, REST_TICKS = 2 };
+
+/* As in registry/servo/sts3215/package.nhl. */
+static const sts_kind STS = {{2.2262, 4.0618, 0.02798, 0.2, 0.03853, 0.523}, 0.1733, 4.9398, 14, 0.03};
+
+static hub H;
+static bench B[CAN];
+static joint J[CAN];
+static joint_node NODE[CAN];
+static double ZERO[CAN];
+static sts S[HUB_SERVOS];
+static shaft_load LOAD[HUB_SERVOS];
+static bool CUT[HUB_JOINTS], CLOSED;
+static uint64_t NOW; /* ps */
+static char SAID[4000];
+static double BUSY_US; /* what the wire of the servos had to carry in the last tick */
+static double BUSIEST_US;
+static double FASTEST[HUB_JOINTS];
+
+static double at(int i) {
+    return 180 / M_PI * (i < CAN ? bench_position(&B[i]) - ZERO[i] : S[i - CAN].m.angle);
+}
+
+void board_say(const char *text) {
+    if (strlen(SAID) + strlen(text) < sizeof SAID)
+        strcat(SAID, text);
+}
+
+void board_frame(const joint_can_frame *in) {
+    joint_can_frame out;
+    for (int i = 0; i < CAN; i++)
+        if (!CUT[i] && joint_node_hear(&NODE[i], in, &out))
+            hub_frame(&H, &out);
+}
+
+void board_servos(const uint8_t *bytes, size_t n) {
+    static sts_answer a[HUB_SERVOS];
+    bool answers[HUB_SERVOS] = {0};
+    for (int i = 0; i < HUB_SERVOS; i++)
+        for (size_t k = 0; k < n; k++)
+            if (CLOSED && !CUT[CAN + i])
+                answers[i] |= sts_hear(&S[i], &STS, bytes[k], NOW + k * 10000000, &a[i]);
+    BUSY_US += (double)n * 10;
+    double last = 0;
+    for (int i = 0; i < HUB_SERVOS; i++)
+        if (answers[i]) {
+            last = fmax(last, (double)a[i].after * 1e-6 + a[i].length * 10);
+            for (int k = 0; k < a[i].length; k++)
+                hub_servo_byte(&H, a[i].bytes[k]);
+        }
+    BUSY_US += last;
+}
+
+static void run(double seconds) {
+    joint_can_frame out;
+    for (long n = lround(seconds * HUB_HERTZ); n > 0; n--) {
+        BUSY_US = 0;
+        hub_tick(&H, CLOSED);
+        BUSIEST_US = fmax(BUSIEST_US, BUSY_US);
+        for (int i = 0; i < CAN; i++) {
+            for (int k = 0; k < TICK; k++) {
+                bench_step(&B[i], &J[i]);
+                if (k % 20 == 0 && joint_node_speaks(&NODE[i], &out) && !CUT[i])
+                    hub_frame(&H, &out);
+            }
+            FASTEST[i] = fmax(FASTEST[i], fabs(B[i].speed / B[i].ratio));
+        }
+        for (int i = 0; i < HUB_SERVOS; i++) {
+            for (int k = 0; k < REST_TICKS; k++)
+                if (CLOSED)
+                    sts_tick(&S[i], &STS, 12, &LOAD[i], 25);
+                else
+                    motor_step(&STS.motor, &S[i].m, &LOAD[i], BRIDGE_OPEN, 0, 25, TICK_SECONDS);
+            FASTEST[CAN + i] = fmax(FASTEST[CAN + i], fabs(S[i].m.speed));
+        }
+        NOW += 2000000000;
+    }
+}
+
+/* What comes back at once, or within some ticks. */
+static const char *say(const char *line) {
+    SAID[0] = 0;
+    for (; *line; line++)
+        hub_char(&H, *line);
+    hub_char(&H, '\n');
+    return SAID;
+}
+
+static void hears(const char *line, const char *answer) {
+    if (strcmp(say(line), answer)) {
+        printf("FAIL %s: \"%s\", not \"%s\"\n", line, SAID, answer);
+        failures++;
+    } else {
+        printf("ok   %s: %s", line, SAID);
+    }
+}
+
+static void told(const char *what) {
+    IS(what, strstr(SAID, what) != NULL, true);
+    if (!strstr(SAID, what))
+        printf("     said: %s\n", SAID);
+}
+
+static void power_joint(int i) {
+    bench_init(&B[i], false);
+    B[i].dice = (uint64_t)i * 77 + 1;
+    B[i].encoder_bent = 0;
+    joint_config c = bench_config(&B[i]);
+    c.failed = JOINT_DAMP;
+    const joint_calibration truth = bench_truth(&B[i]);
+    joint_node_init(&NODE[i], &J[i], &c, (uint8_t)(i + 1), NULL);
+    joint_init(&J[i], &c, &truth);
+}
+
+static void stand_up(void) {
+    memset(CUT, 0, sizeof CUT);
+    CLOSED = true;
+    BUSIEST_US = 0;
+    hub_init(&H);
+    for (int i = 0; i < CAN; i++)
+        power_joint(i);
+    for (int i = 0; i < HUB_SERVOS; i++) {
+        memset(&S[i], 0, sizeof S[i]);
+        S[i].m.angle = (i - 1) * 0.2;
+        sts_start(&S[i], &STS, 25);
+        S[i].reg[STS_ID] = S[i].kept[STS_ID] = (uint8_t)(CAN + 1 + i);
+        LOAD[i] = (shaft_load){.torque = 0, .inertia = 0.002, .low = -3, .high = 3};
+    }
+    hears("start", "no: joint 1 says nothing\n");
+    run(0.08);
+    hears("start", "no: joint 1 does not know its place: here\n");
+    /* Right within half a turn of the rotor, 12 degrees; the encoder knows the rest. */
+    say("here 0 -20 35.5");
+    told("ok joint 1 3 ");
+    told("ok joint 2 3 ");
+    told("ok joint 3 3 ");
+    run(0.05);
+    for (int i = 0; i < CAN; i++)
+        ZERO[i] = bench_position(&B[i]) - (double)J[i].position;
+    hears("start", "ok\n");
+    run(0.05);
+    memset(FASTEST, 0, sizeof FASTEST);
+}
+
+static const double FAR[HUB_JOINTS] = {40, 30, -50, 45, -60, 90};
+#define GO_FAR "go 40 30 -50 45 -60 90"
+
+static void at_far(void) {
+    for (int i = 0; i < HUB_JOINTS; i++)
+        /* The servo has no integral part: friction leaves it some steps away. */
+        BETWEEN("at the goal, degrees", at(i) - FAR[i], i < CAN ? -0.4 : -1.7, i < CAN ? 0.4 : 1.7);
+}
+
+static void moves_all(void) {
+    stand_up();
+    say("where");
+    told("ok on ");
+    told(" -11.4 0.0 11.4\n");
+    double from[HUB_JOINTS];
+    for (int i = 0; i < HUB_JOINTS; i++)
+        from[i] = at(i);
+    BETWEEN("about what was said", from[1], -32, -8);
+    hears(GO_FAR, "ok\n");
+    run(0.4);
+    /* All have done the same share of their way. */
+    const double share = (at(0) - from[0]) / (FAR[0] - from[0]);
+    BETWEEN("on the way", share, 0.1, 0.9);
+    for (int i = 1; i < HUB_JOINTS; i++)
+        BETWEEN("in step", (at(i) - from[i]) / (FAR[i] - from[i]) - share, -0.08, 0.08);
+    say("where");
+    told("ok moving");
+    run(3);
+    told("there");
+    at_far();
+    for (int i = 0; i < HUB_JOINTS; i++)
+        BETWEEN("fastest, rad/s", FASTEST[i], 0.1, 2.5);
+    for (int i = 0; i < HUB_SERVOS; i++)
+        IS("torque limit", sts_word(&S[i], STS_TORQUE_LIMIT), 330);
+    /* The next question comes four ticks after the first, a goal after five. */
+    BETWEEN("the wire of the servos, us", BUSIEST_US, 500, 6000);
+
+    hears("rest", "ok\n");
+    hears("off", "ok\n");
+    run(0.05);
+    for (int i = 0; i < CAN; i++)
+        IS("off", J[i].state, JOINT_OFF);
+    for (int i = 0; i < HUB_SERVOS; i++)
+        IS("off", S[i].reg[STS_TORQUE], 0);
+    hears(GO_FAR, "no: it is off: start\n");
+    say("where");
+    told("ok off");
+}
+
+static void others_rest(int but) {
+    double before[HUB_JOINTS];
+    run(0.4);
+    for (int i = 0; i < HUB_JOINTS; i++)
+        before[i] = at(i);
+    run(0.3);
+    for (int i = 0; i < HUB_JOINTS; i++)
+        if (i != but)
+            BETWEEN("held, degrees", at(i) - before[i], -0.3, 0.3);
+    hears(GO_FAR, "no: something stopped it: clear\n");
+    hears("start", "no: something stopped it: clear\n");
+}
+
+static void again(void) {
+    hears("clear", "ok\n");
+    run(0.1);
+    hears("start", "ok\n");
+    hears(GO_FAR, "ok\n");
+    run(4);
+    told("there");
+    at_far();
+}
+
+static void on_the_way(void) {
+    stand_up();
+    hears(GO_FAR, "ok\n");
+    run(0.5);
+    SAID[0] = 0;
+}
+
+static void servo_cut(void) {
+    on_the_way();
+    CUT[4] = true;
+    run(0.06);
+    told("stopped: joint 5 says nothing\n");
+    say("where");
+    told(" ? ");
+    others_rest(4);
+    CUT[4] = false;
+    again();
+}
+
+static void joint_cut(void) {
+    on_the_way();
+    CUT[1] = true;
+    run(0.06);
+    told("stopped: joint 2 says nothing\n");
+    others_rest(1);
+}
+
+static void blocked(void) {
+    on_the_way();
+    LOAD[2].low = LOAD[2].high = S[2].m.angle;
+    run(0.5);
+    told("stopped: joint 6 is held by something\n");
+    others_rest(-1);
+    LOAD[2].low = -3, LOAD[2].high = 3;
+    again();
+    hears("go 0 0 0 0 0 0", "ok\n");
+    run(0.5);
+    SAID[0] = 0;
+    B[2].blocked = true;
+    run(0.5);
+    told("stopped: joint 3 is held by something\n");
+}
+
+/* The line has cut the power of all; the hub only finds out. */
+static void stop_pressed(void) {
+    on_the_way();
+    CLOSED = false;
+    run(0.004);
+    told("stopped: the stop is pressed\n");
+    for (int i = 0; i < CAN; i++)
+        IS("lets go", J[i].fault, JOINT_STOPPED);
+    SAID[0] = 0;
+    run(0.5);
+    IS("says it once", SAID[0], 0);
+    hears("clear", "ok\n");
+    hears("start", "no: the stop is pressed\n");
+    CLOSED = true;
+    for (int i = 0; i < HUB_SERVOS; i++)
+        sts_wakes(&S[i], &STS);
+    for (int i = 0; i < HUB_SERVOS; i++)
+        S[i].reg[STS_ID] = (uint8_t)(CAN + 1 + i);
+    run(0.1);
+    IS("nothing starts by itself", J[0].state, JOINT_OFF);
+    again();
+}
+
+static void nobody_writes(void) {
+    on_the_way();
+    hears("watch 200", "ok\n");
+    run(0.19);
+    IS("not yet", SAID[0] == 'o' && !SAID[3], true);
+    run(0.02);
+    told("stopped: no line for too long\n");
+    hears("watch 0", "ok\n");
+    again();
+}
+
+static void lines(void) {
+    stand_up();
+    run(0.05);
+    hears("", "");
+    hears("dance", "no: here, start, go, rest, off, clear, where, watch, do, set or get\n");
+    hears("starting", "no: here, start, go, rest, off, clear, where, watch, do, set or get\n");
+    hears("start now", "no: here, start, go, rest, off, clear, where, watch, do, set or get\n");
+    hears("start", "no: it is on\n");
+    hears("go 1 2 3 4 5", "no: six numbers in degrees\n");
+    hears("go 1 2 3 4 5 6 7", "no: six numbers in degrees\n");
+    hears("go 1 2 3 4 5 x", "no: six numbers in degrees\n");
+    hears("go 1 2 3 4 5 -", "no: six numbers in degrees\n");
+    hears("go 1 2 3 4 5 1.2.3", "no: six numbers in degrees\n");
+    hears("go 1 2 3 4 5 1234567", "no: six numbers in degrees\n");
+    hears("go 0 101 0 0 0 0", "no: out of range\n");
+    hears("here 0 0 0", "no: only while off\n");
+    hears("get 1 0", "no: only while off\n");
+    hears("0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890",
+          "no: too long\n");
+    hears("go -1.5   2 3 4 5 6", "ok\n");
+    hears("off", "ok\n");
+    run(0.05);
+    hears("get 4 0", "no: a joint on CAN, a number, and what to write in hexadecimal\n");
+    hears("get 1", "no: a joint on CAN, a number, and what to write in hexadecimal\n");
+    hears("set 1 7 123456789", "no: a joint on CAN, a number, and what to write in hexadecimal\n");
+    hears("get 1 9999", "no: joint 1 9999 refused 00000001\n");
+    hears("watch -3", "no: milliseconds\n");
+    /* Any bytes at all. */
+    uint32_t dice = 1;
+    for (int i = 0; i < 200000; i++) {
+        dice = dice * 1664525 + 1013904223;
+        SAID[0] = 0;
+        hub_char(&H, "go 1-.9startwhereclr\n\r\xff?"[(dice >> 20) % 25]);
+        hub_servo_byte(&H, (dice >> 12 & 7) == 0 ? 0xff : (uint8_t)(dice >> 24));
+    }
+}
+
+int main(int n, char **words) {
+    static const struct {
+        const char *name;
+        void (*run)(void);
+    } all[] = {
+        {"moves-all", moves_all}, {"servo-cut", servo_cut},         {"joint-cut", joint_cut}, {"blocked", blocked},
+        {"stop", stop_pressed},   {"nobody-writes", nobody_writes}, {"lines", lines},
+    };
+    for (size_t i = 0; i < sizeof all / sizeof all[0]; i++)
+        if (n < 2 || strcmp(words[1], all[i].name) == 0) {
+            printf("-- %s\n", all[i].name);
+            all[i].run();
+        }
+    return failures != 0;
+}

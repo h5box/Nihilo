@@ -1,0 +1,122 @@
+//! The hub of `examples/arm6`: three joints on CAN, with the firmware of a joint and the motor of
+//! `joint/bench.c`, and three simulated servos STS3215 on their wire, driven by lines of text.
+
+use nihilo_native::cc::{Cc, HOST_FLAGS, Key, hash};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::OnceLock;
+
+const FILES: &[(&str, &str)] = &[
+    ("firmware/foc/foc.h", include_str!("../../../registry/firmware/foc/foc.h")),
+    ("firmware/foc/foc.c", include_str!("../../../registry/firmware/foc/foc.c")),
+    ("firmware/foc/joint.h", include_str!("../../../registry/firmware/foc/joint.h")),
+    ("firmware/foc/joint.c", include_str!("../../../registry/firmware/foc/joint.c")),
+    ("firmware/joint-can/joint_can.h", include_str!("../../../registry/firmware/joint-can/joint_can.h")),
+    ("firmware/joint-can/joint_can.c", include_str!("../../../registry/firmware/joint-can/joint_can.c")),
+    ("firmware/joint-can/joint_node.h", include_str!("../../../registry/firmware/joint-can/joint_node.h")),
+    ("firmware/joint-can/joint_node.c", include_str!("../../../registry/firmware/joint-can/joint_node.c")),
+    ("firmware/motion/motion.h", include_str!("../../../registry/firmware/motion/motion.h")),
+    ("firmware/motion/motion.c", include_str!("../../../registry/firmware/motion/motion.c")),
+    ("firmware/joint-group/joint_group.h", include_str!("../../../registry/firmware/joint-group/joint_group.h")),
+    ("firmware/joint-group/joint_group.c", include_str!("../../../registry/firmware/joint-group/joint_group.c")),
+    ("firmware/sts-servo/sts_servo.h", include_str!("../../../registry/firmware/sts-servo/sts_servo.h")),
+    ("firmware/sts-servo/sts_servo.c", include_str!("../../../registry/firmware/sts-servo/sts_servo.c")),
+    ("sts.h", include_str!("../../../registry/servo/sts3215/sts.h")),
+    ("motor.h", include_str!("../../../registry/servo/sts3215/motor.h")),
+    ("bench.h", include_str!("joint/bench.h")),
+    ("bench.c", include_str!("joint/bench.c")),
+    ("hub/hub.h", include_str!("../../../examples/arm6/hub/fw/hub.h")),
+    ("hub/hub.c", include_str!("../../../examples/arm6/hub/fw/hub.c")),
+    ("arm.c", include_str!("group/hub.c")),
+];
+const PLACES: [&str; 7] =
+    ["", "hub", "firmware/foc", "firmware/joint-can", "firmware/motion", "firmware/joint-group", "firmware/sts-servo"];
+
+fn cc() -> Cc {
+    Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("hub")).unwrap()
+}
+
+fn includes(dir: &Path) -> impl Iterator<Item = String> {
+    PLACES.iter().map(|d| format!("-I{}", dir.join(d).display()))
+}
+
+fn sources(dir: &Path) -> impl Iterator<Item = PathBuf> {
+    FILES.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| dir.join(name))
+}
+
+fn program() -> &'static Path {
+    static BUILT: OnceLock<PathBuf> = OnceLock::new();
+    BUILT.get_or_init(|| {
+        let cc = cc();
+        let dir = cc.directory(FILES.iter().copied()).unwrap();
+        let flags: Vec<String> = HOST_FLAGS.iter().map(|f| f.to_string()).chain(includes(&dir)).collect();
+        let units: Vec<_> = sources(&dir).map(|f| (f, flags.clone())).collect();
+        let built = cc.objects(&units, Key::Path).unwrap();
+        for b in &built {
+            assert!(b.warnings.0.is_empty(), "{:?}", b.warnings);
+        }
+        let objects: Vec<PathBuf> = built.into_iter().map(|b| b.path).collect();
+        cc.link(&objects, &["-lm"], "exe").unwrap()
+    })
+}
+
+fn succeed(program: &Path, test: Option<&str>) -> String {
+    let out = Command::new(program).args(test).output().unwrap();
+    let said = String::from_utf8_lossy(&out.stdout).into_owned();
+    println!("{said}");
+    assert!(out.status.success(), "{test:?}: {}\n{}", out.status, String::from_utf8_lossy(&out.stderr));
+    said
+}
+
+macro_rules! tests {
+    ($($name:ident $test:literal)*) => {
+        $(#[test] fn $name() { succeed(program(), Some($test)); })*
+        const NAMES: &[&str] = &[$($test),*];
+    };
+}
+
+tests! {
+    all_six_arrive_together "moves-all"
+    a_servo_that_is_cut_off_stops_all "servo-cut"
+    a_joint_that_is_cut_off_stops_all "joint-cut"
+    what_is_held_stops_all "blocked"
+    the_emergency_stop_is_remembered "stop"
+    without_a_computer_it_rests "nobody-writes"
+    lines_that_make_no_sense_are_refused "lines"
+}
+
+/// Once more in one go, with the sanitizers of gcc.
+#[test]
+fn every_test_is_run_and_nothing_is_undefined() {
+    if Command::new("gcc").arg("--version").output().is_err() {
+        println!("no gcc here: nothing was checked for undefined behaviour");
+        return;
+    }
+    let dir = cc().directory(FILES.iter().copied()).unwrap();
+    let flags = ["-std=gnu11", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-fno-sanitize-recover=all"];
+    let exe = dir.with_file_name(format!("{}.checked", hash([dir.as_os_str().as_encoded_bytes()])));
+    let mut gcc = Command::new("gcc");
+    gcc.args(flags).arg("-fsanitize=address,undefined,float-cast-overflow,float-divide-by-zero");
+    let out = gcc.args(includes(&dir)).args(sources(&dir)).arg("-o").arg(&exe).arg("-lm").output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let said = succeed(&exe, None);
+    assert_eq!(said.lines().filter_map(|l| l.strip_prefix("-- ")).collect::<Vec<_>>(), NAMES);
+}
+
+/// Without a heap, and without anything but `memcpy` and the like of the C library.
+#[test]
+fn it_builds_for_the_chip() {
+    let cc = cc();
+    let dir = cc.directory(FILES.iter().copied()).unwrap();
+    let mut flags: Vec<String> = "--target=thumbv7em-none-eabihf -mcpu=cortex-m4 -mfloat-abi=hard -mfpu=fpv4-sp-d16 \
+                                  -std=c11 -Os -ffreestanding -Wall -Wextra -Wdouble-promotion -Werror"
+        .split_whitespace()
+        .map(str::to_string)
+        .collect();
+    flags.extend(includes(&dir));
+    let listing = cc.listing(&dir.join("hub/hub.c"), &flags, Key::Path).unwrap();
+    let text = std::fs::read_to_string(&listing.path).unwrap();
+    let known = ["@llvm.", "@joint_", "@board_", "@servo_"];
+    let outside: Vec<&str> = text.lines().filter(|l| l.starts_with("declare ") && !known.iter().any(|k| l.contains(k))).collect();
+    assert!(outside.is_empty(), "{outside:?}");
+}

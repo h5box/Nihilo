@@ -85,11 +85,12 @@ static void admit(nh_part *p, servo *v) {
 
 static shaft_load load_of(nh_part *p) {
     double degree = 3.14159265358979323846 / 180;
+    double one = nh_stimulus(p, STIM_LOW) * degree, other = nh_stimulus(p, STIM_HIGH) * degree;
     return (shaft_load){
         .torque = nh_stimulus(p, STIM_TORQUE),
         .inertia = nh_stimulus(p, STIM_INERTIA),
-        .low = nh_stimulus(p, STIM_LOW) * degree,
-        .high = nh_stimulus(p, STIM_HIGH) * degree,
+        .low = fmin(one, other),
+        .high = fmax(one, other),
     };
 }
 

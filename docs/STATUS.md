@@ -430,11 +430,18 @@ published and only keeps the speed. The price of the 12 V servo is that of one s
 
 **Arm driver.** `examples/arm-driver` runs whole: its firmware on the ESP32-C3, USB, switch, current monitor, bus
 buffer, six servos and the bodies of an SO-101 on their shafts. In tests the unmodified LeRobot moves the
-arm through the board's USB port, and the way of every joint agrees with MuJoCo within 0.2 degrees. Its scenarios
+arm through the board's USB port, and the way of every joint agrees with MuJoCo within 0.2 degrees: that says
+that the bodies are computed right, not that a real arm moves so, for both sides have the same servo model, without the backlash of up
+to 0.5 degrees. Its scenarios
 and tests hold for one and six blocked servos, a cut bus wire, two servos with one number, a supply that sags, is reversed or too high, a short
-circuit, a hot servo, the emergency stop and a pulled USB cable. There are no factory
+circuit, a supply that breaks down under the load, a hot servo, the emergency stop, a pulled USB cable and a chip that was reset. Its test
+without a board adds servos for less volts, a switch that does not open, wheels and a contact that carries too much.
+The emergency stop has one channel, which goes through one transistor; there is no fuse. In every plug
+the data wire lies beside 12 V: where the two touch, in a worn cable or a burnt servo, the 3.3 V side of the board dies. Without USB a supply that gives up in a
+short circuit takes the board's memory along, which then closes the switch again each time. There are no factory
 files yet: with the tracks of today's layout 17 A would heat the copper by 84 K; they need areas. The
-plate that holds its housing to the arm fits the published drawing of the base; nobody has printed it. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
+plate that holds its housing to the arm fits the published drawing of the base; nobody has printed it. The hand that leads the arm
+while LeRobot calibrates it is a spring with limits that were chosen, not measured. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
 supply. Whether the program on the computer still lives it cannot tell: an arm whose program has crashed
 holds its last goal.
 
@@ -637,6 +644,9 @@ noticeably slower than the fastest, by 28 % at most in the tests. Nobody has tim
 is an inertia: no weight, no link that shakes another, a bus that loses frames or not but never delays them. After
 a fault each joint brakes for itself, so an arm leaves its way a little.
 
+The hub of the arm with six joints, `examples/arm6/hub`, is firmware without a board and without a program for its chip.
+It has moved three such joints and three simulated servos in tests on the host, without the weight of the arm.
+
 ## The page for people
 
 - It is in English and Chinese, and so is `test.py`, which leads through the test of finished
@@ -700,6 +710,7 @@ the package.
 | EC11E18 | turns at 36 detents in a second, whoever turns it; which level signal B has in a detent is left to chance, as its maker leaves it open |
 | HF2150, SRD-05 | the slowest and least willing relay that the datasheet allows, at room temperature: a warm coil needs more voltage. The inductance of the coil is an estimate, for the SRD-05 the limits for direct current as well. Left out: bouncing and welding contacts, and that the armature changes the inductance |
 | SN74LV1T34 | its delay at 5 V holds at every supply |
+| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; register 80 as it leaves the factory |
 | AS5047P, MT6701, MT6816 | which way the error of an angle goes over a turn; the magnitude that the AS5047P keeps (4700) and its thermal resistance. Left out: burning settings, I2C of the MT6701 and what only it can set, U V W of both MagnTek chips, noise on A and B, the lag of the compensated angle while the speed changes, the temperature |
 | AS5600, MT6835 | what a magnet beside the axis costs the AS5600, how far it lags behind a shaft that turns, its gain between the weakest and the strongest field and the resistance of its output; the voltage at which the MT6835 warns of its supply. Left out and reported when a program asks for it: burning settings into either, the watchdog and the magnitude of the AS5600, the calibrations of the MT6835, the speed at its OUT and other places of its pulse at Z. Left out: the fast filter and the hysteresis of the AS5600, the bandwidth of the MT6835, the temperature |
 | KTH7812 | what a magnet beside the axis costs it, the strength of its outputs and of its pull-ups; its hysteresis at A and B is not published and is 0. Left out and reported when a program asks for it: the correction for a magnet beside the chip, other shapes of the pulse at Z, a limit for the frequency at A and B. Left out: its filter of 0.51 ms, which delays no steady turning, and the temperature |

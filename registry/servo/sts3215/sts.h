@@ -174,8 +174,8 @@ static void sts_defaults(sts *s, const sts_kind *k) {
         {STS_OVERLOAD, 80},
         {STS_OVERCURRENT_TIME, 200},
         {STS_LOCK, 1},
-        /* Not published: the largest, so that it limits nothing until somebody writes it. */
-        {STS_MAX_ACCELERATION, 254},
+        /* 7.7 rad/s2, read from servos with firmware 3.10 [B]. LeRobot writes 254. */
+        {STS_MAX_ACCELERATION, 50},
         {STS_ACCELERATION_TIMES, 1},
         {STS_MOVING_SPEED, 1}, /* not published */
     };
@@ -539,6 +539,7 @@ static void sts_wakes(sts *s, const sts_kind *k) {
     sts_defaults(s, k);
     memcpy(s->kept, kept, sizeof kept);
     memcpy(s->reg, kept, sizeof kept);
+    sts_put(s, STS_TORQUE_LIMIT, sts_word(s, STS_MAX_TORQUE)); /* [M], address 16 */
     s->volts = k->volts_max;
     s->tripped = s->pending_bytes = 0;
     s->got = 0;
