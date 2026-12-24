@@ -260,8 +260,13 @@ pub struct RailDrop {
     pub worst_volts: f64,
     /// The pin that sees it.
     pub at: PinRef,
-    /// Highest current per track width, A/mm.
+    /// Of the pins that state a least `operating` voltage the one that keeps least
+    /// above it, and the volts lost on the way there.
+    pub tightest: Option<(PinRef, f64)>,
+    /// Highest current per track width, A/mm, and all current of the net in the
+    /// scenario that brings it about.
     pub amps_per_mm: f64,
+    pub dense_amps: f64,
 }
 
 /// Edge quality of a digital net, measured in simulation, 30 % to 70 %.

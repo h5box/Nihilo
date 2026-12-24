@@ -741,9 +741,10 @@ Parts that heat nothing are warmed by their neighbours or by the air in the encl
 ### P002 - A supply loses too much voltage
 
 Copper between the source of a supply and a pin takes so much voltage that the pin gets less
-than its `operating` range asks for, or more than a tenth of the supply (a warning: 3 %).
-What ground loses counts too. Tracks need to be wider or shorter, or the net needs an area
-of copper. "No copper connects" means what it says: the layout is unfinished.
+than its `operating` range asks for, or more than a tenth of the supply (a warning: 3 %, or a
+pin that gets too little only when the regulator makes the least that it promises). What
+ground loses counts too. Tracks need to be wider or shorter, or the net needs an area of
+copper. "No copper connects" means what it says: the layout is unfinished.
 
 ### P003 - Copper carries too much current
 

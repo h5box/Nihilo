@@ -163,7 +163,9 @@ board.
 Solder mask and silkscreen, heat that leaves through cables, screws and the floor, the breeze of
 a fan, the sun, neighbours of the device; heat that runs directly from the body of a part into
 the air or, under it, into the board; the time it takes. All but the sun and the neighbours make
-the result too hot.
+the result too hot. The watts are averages over a scenario: a load that is on for a tenth of it
+counts with a tenth of its heat, which is too cool for a device that may stay on. Write a scenario
+in which it does.
 
 ## Voltage lost in copper
 
@@ -188,7 +190,9 @@ power comes in.
 
 The currents are averages over one scenario and add up to zero in every net: what the parts take
 comes out of the regulator or the connector that feeds them. Of all scenarios each net is
-reported with the one in which it loses most.
+reported with the one in which it loses most. The pin that keeps least above its `operating`
+minimum, `tightest`, need not be the one that loses most, and the copper gets warmest perhaps in
+yet another scenario, with `dense_amps` in the net: both are looked for in all of them.
 
 `amps_per_mm` is the largest current per width of copper, averaged over squares of 0.5 mm, at
 least 1 mm away from the pads and 0.5 mm from the holes at which currents enter: right at a pad
@@ -215,6 +219,13 @@ Cells of 0.2 mm, cut as above, no more than 200 000 per side.
 Resistance of solder and pins, foil that is thinner than ordered or less pure than annealed
 copper, and copper that is warmer than the room, 0.4 % per kelvin. All of them make the true
 loss larger than the computed one.
+
+Nets that are no supply: what a transistor switches, a motor for instance, or what lies behind a
+fuse without a voltage of its own in the source. They are routed as narrow as signals and
+**nothing is said about their current**. Give such a net wide tracks by hand.
+
+Averages hide a load that is on for a part of the scenario only. While it is on, copper loses
+more than reported. A scenario in which it stays on shows that.
 
 ## Edges
 
@@ -397,7 +408,7 @@ An error means that a limit is broken, a warning that it is close.
 | code | error | warning |
 |---|---|---|
 | P001 | a part is hotter than its `junction`, or than its `ambient` if it states no junction; the board is hotter than `board-temperature`, or 130 C if the source sets none | the same with a rise over the room that is 25 % larger |
-| P002 | a pin gets less than its `operating` range asks for, losses in ground included, or copper loses more than 10 % of the supply | more than 3 % |
+| P002 | a pin gets less than its `operating` range asks for, losses in ground included, or copper loses more than 10 % of the supply | more than 3 %, or the pin gets too little when its regulator makes the least that it promises |
 | P003 | the densest copper would get more than 30 K warmer than the board, by IPC-2221 [17] | more than 10 K |
 | P004 | an edge takes longer than its standard allows (I2C may fall in 300 ns at most), or a level misses a threshold | more than 80 % of the time, or less than 10 % of the supply between level and threshold |
 | P005 | the estimate is more than 20 dB above the limit | it is above the limit |
