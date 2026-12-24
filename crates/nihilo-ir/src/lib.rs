@@ -19,6 +19,7 @@ mod plastic;
 mod report;
 mod scenario;
 pub mod series;
+pub mod solid;
 mod units;
 
 pub use board_h::*;

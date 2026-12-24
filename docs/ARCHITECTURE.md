@@ -22,6 +22,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-check` | static laws, milliseconds | ir, geom, mech |
 | `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
+| `nihilo-solid` | parts that carry load: exact solids from named features, mass, STEP and STL | ir |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
 | `nihilo-lab` | whatever needs many simulations: evolve, redteam, test plan and its coverage | ir, geom, lang, native, check, mech |
 | `nihilo-decompile` | factory files → source | ir, geom, lang |
@@ -352,6 +353,16 @@ pub fn jig(d: &Design, l: &Layout, plan: &TestPlan) -> Result<Vec<Solid>, Diags>
 /// Why no contact of the jig gets to a place on the board, and what would help.
 pub fn obstacle(d: &Design, l: &Layout, p: &Probe) -> Option<(String, String)>;
 
+// nihilo-solid
+/// Makes the features one after the other; an error (M003) names the one that cannot be made.
+pub fn build(spec: &nihilo_ir::solid::SolidSpec) -> Result<Solid, Diag>;
+impl Solid {
+    pub fn volume(&self) -> f64;                       // mm3
+    pub fn mass(&self, density: f64) -> Mass;          // g/cm3; kg, mm, kg m2 about the centre
+    pub fn step(&self) -> Result<String, Diag>;        // AP214, mm
+    pub fn mesh(&self, error_mm: f64) -> Result<Mesh, Diag>;
+}
+
 // nihilo-physics
 /// The heat of every part in the scenario that heats it most.
 pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
@@ -391,6 +402,25 @@ from the copper, so a layout that connects the wrong things cannot pass.
 
 [FAB.md](FAB.md) has the rules, the file formats, the shape of the enclosure and the
 prices.
+
+### Parts that carry load
+
+`nihilo_ir::solid::SolidSpec` is a list of features with names: a form added or cut away at one
+or more places, edges rounded or bevelled. An edge is meant by the two sides that meet there,
+`("wall.right", "foot.top")`, never by a number, and a face keeps the name of the feature that
+made it through all that follows. `nihilo-solid` makes an exact solid of it.
+
+The geometry kernel is `arris` 0.15.0 (Rust without `unsafe`, MIT or Apache-2.0), decided on 24
+December 2026 after a trial against the alternative of teaching the stacked slabs of `nihilo-mech`
+cuts from a second side. A bracket, a link with bearing seats from both sides and a motor flange
+agree with closed formulas to 1e-9 in volume; OpenCASCADE reads each STEP file as one valid solid
+and finds the same volume, area, box, centre and inertia; two runs give the same bytes; of three
+hundred random brackets none came out wrong or was refused. The kernel is young and its interface
+changes with every release: its version is fixed, only `kernel.rs` names it, and every solid
+passes its complete checker before anybody sees it. Of the crates that it brings along, the
+libraries for matrices contain `unsafe`, as `serde_json` does.
+
+Enclosures and jigs stay with the slabs of `nihilo-mech`, which are faster and serve them well.
 
 ### From stages to a package
 

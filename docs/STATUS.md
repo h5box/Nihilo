@@ -154,6 +154,14 @@ that out: see on the first boards by how much.
   of the scenario, so a load that is on for less than two may be seen in part only.
 - The compiler does not know the laws for selling a device: safety, radio, waste, batteries.
 
+## Parts that carry load
+
+- Brackets, links and flanges (`nihilo-solid`) can be made by a program, not yet from the text of
+  a source. Their volume, mass and inertia are exact; that somebody can make them, and that they
+  hold, is not examined yet.
+- One radius or bevel for all edges of a feature. No threads, no bends of sheet metal.
+- Mass and inertia count the solid as full. Printed parts are mostly hollow inside.
+
 ## Reading boards back
 
 `decompile` is exact about the copper and has to guess about the rest.
