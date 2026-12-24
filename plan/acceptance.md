@@ -6,6 +6,37 @@ but the commands below. Whoever owns a line sees to it that the command exists u
 prints what is asked for. A line that cannot be kept is said now, not at the end; what is missing then stands in
 docs/STATUS.md and in the report to the user.
 
+## Who runs it
+
+Nobody accepts what they have written. Each of you has four cores of your own, so on 25 December, from the train that arrives after
+11:00 UTC on (the coordinator names its commit), every session takes the line beside its name: a fresh clone in a new directory, a release
+build, an empty `NIHILO_CACHE`, `tools/setup.sh`'s Python, and nothing but the commands of the line. The answer is one letter of 15 lines at
+most: commit, commands, exit codes, how long, the numbers asked for, and everything that surprised you, also what the page of the example
+promises and does not keep. You repair nothing; the owner does. By 13:30 UTC.
+
+| line | run by |
+|---|---|
+| `examples/lever`: `sim`, with the wire cut, `fab` | `parts-signal` |
+| A `examples/arm-driver`: `check`, `sim`, `redteam`, `fab` | `parts-power` |
+| A its README.md step by step with an unmodified LeRobot, then the four trials without a runaway | `esp32` |
+| B `examples/joint24`: `check`, `sim`, `redteam`, `fab`, KiCad over the package | `reader-sim` |
+| B the published image of KRC turns the motor | `cortex` |
+| B ten minutes at 10 A | `parts-base` |
+| C `examples/arm6`: `check`, `motion` with MuJoCo, the proof of the stop against `plan/stop`'s list | `router` |
+| C `examples/arm6`: `sim`, every scenario | `parts-io` |
+| C `examples/arm6`: `fab` and `solids` | `stm32-motor` |
+| `examples/walker` and `python/nihilo_gym` by their own pages | `parts-motion` |
+| `examples/brain`: `check`, `sim`, `fab`, KiCad over the package | `joint` |
+| `examples/truth`: every page followed as far as one gets without the boards | `stm32-comms` |
+| `sim` against `sim --exact` on every device of `examples/`, every number that differs by more than docs/STATUS.md says | `power-physics` |
+| `decompile` of the factory files of `examples/sentinel` and of one board of others, the result through `check` | `layers` |
+| `redteam` and `fab` of `examples/room-climate`, `wifi-lamp`, `sentinel` | `machine` |
+| `nihilo init` for each chip there is, changed by one wish, to a draft package | `placer` |
+| `explain` for every topic and code, and forty commands typed wrongly: does each answer lead on? | `arm` |
+| the packages for four systems: each unpacked and `init`, `sim`, `fab --draft` in a path with Chinese signs | `solids` runs, the coordinator repeats Windows on a real computer |
+| parts, drivers on every chip, instructions against QEMU | GitHub |
+| both exams, the blind devices, a newcomer with README.md alone, the same bytes twice here and once on GitHub | the coordinator and assistants |
+
 ## 1. Three machines
 
 | command | what has to come out | whose |

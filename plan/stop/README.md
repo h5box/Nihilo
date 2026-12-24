@@ -11,7 +11,11 @@ What follows first is what holds now; the first round, against 797a970d, stands 
   stands at the top of the report and of the page, and stops nothing. In doubt J024, never J021.
 - **J021, proved:** neither is left. It is a statement about a drawing and no certificate.
 - **J022:** the net had no voltage before the button either.
-- **J023, the second witness:** firmware gone mad, in all controllers at once, while the button is pressed.
+- **J023, seen in a scenario:** the button of the stop was pressed, `within` is over, and the net is still alive. An error whatever the
+  scenario expects.
+- **J025, the second witness:** firmware gone mad, in all controllers at once, while the button is pressed. (J023 up to 280d1b15.) A net
+  that gets there only for moments, never longer than 20 us at a stretch and never for more than a hundredth of the time, is a warning;
+  both limits are estimates of our own, and the warning says peak, longest moment and share.
 
 A coil lifts something only if one of its ends is alive without any coil; then once more with what it lifts, until nothing changes.
 "For good" is said only of a stop that latches, else "as long as it is pressed".
