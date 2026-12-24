@@ -10,6 +10,13 @@ static void put_number(uint32_t n) {
     hal_uart_write(BOARD_LINK, &(uint8_t){(uint8_t)('0' + n % 10)}, 1);
 }
 
+/* One after the other they measure against V3V3, which the pulses of both chips move by 2 mV: 1.9 of the 3100
+ * steps read here, and one more for the rounding. */
+static bool agree(uint32_t a, uint32_t b) {
+    uint32_t apart = a > b ? a - b : b - a;
+    return apart <= 3 * 65535 / 4095;
+}
+
 int main(void) {
     hal_init();
     hal_pin_mode(BOARD_PHASE_A, HAL_OUT);
@@ -29,7 +36,7 @@ int main(void) {
         if (hal_uart_get(BOARD_LINK) == '?') {
             hal_uart_puts(BOARD_LINK, "steps ");
             put_number(hal_encoder_read(BOARD_SHAFT));
-            hal_uart_puts(BOARD_LINK, knob == again ? " same" : " other");
+            hal_uart_puts(BOARD_LINK, agree(knob, again) ? " same" : " other");
         }
     }
 }
