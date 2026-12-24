@@ -41,10 +41,25 @@ static const transfer ICM42688[] = {
     {0, 7, {0x9f, 0}, 10, 'a', 1, 2000, true},   /* for ever from here */
     {0, 7, {0xa5, 0}, 5000, 'g', 1, 5000, true}, /* until here */
 };
+static const transfer LSM6DS3[] = {
+    {0, 2, {0x8f, 0}, 15000},              /* waits */
+    {0, 2, {0x8f, 0}, 10, 'I', 1},         /* identity */
+    {0, 2, {0x12, 0x44}, 10},              /* both bytes of a word belong together */
+    {0, 2, {0x13, 0x04}, 10},              /* no I2C on these wires */
+    {0, 2, {0x0b, 0x80}, 10},              /* pulses instead of levels */
+    {0, 2, {0x0d, 0x01}, 10},              /* INT1: accelerometer */
+    {0, 2, {0x0e, 0x02}, 10},              /* INT2: gyroscope */
+    {0, 2, {0x10, 0x40}, 10},              /* 2 g, 104 Hz */
+    {0, 2, {0x11, 0x54}, 45000},           /* 500 degrees/s, 208 Hz */
+    {0, 7, {0xa2, 0}, 10, 'g', 1, 5734},   /* for ever from here: 17.5 thousandths */
+    {0, 7, {0xa8, 0}, 5000, 'a', 1, 1999}, /* until here: 0.061 mg */
+};
 static const struct {
     const transfer *all;
     uint8_t n;
-} STORY[] = {{BMI088, sizeof BMI088 / sizeof(transfer)}, {ICM42688, sizeof ICM42688 / sizeof(transfer)}};
+} STORY[] = {{BMI088, sizeof BMI088 / sizeof(transfer)},
+             {ICM42688, sizeof ICM42688 / sizeof(transfer)},
+             {LSM6DS3, sizeof LSM6DS3 / sizeof(transfer)}};
 
 typedef struct reader {
     uint8_t step, half, got[8];

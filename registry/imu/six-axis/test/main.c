@@ -1,7 +1,13 @@
 /* Prints what the sensors on the I2C bus tell, in mg and in tenths of a degree a second. */
 #include "board.h"
 #include "hal.h"
+/* The boards in wrong/ have some of the sensors only. */
+#ifdef BOARD_ICM42688_ADDRESS
 #include "icm42688_drv.h"
+#endif
+#ifdef BOARD_LSM6DS3_ADDRESS
+#include "lsm6ds3_drv.h"
+#endif
 
 static void number(int32_t value) {
     char text[16];
@@ -37,11 +43,23 @@ int main(void) {
     hal_init();
     hal_uart_init(BOARD_SERIAL, 115200);
     hal_i2c_init(BOARD_BUS, BOARD_BUS_HERTZ);
+#ifdef BOARD_ICM42688_ADDRESS
     int icm42688 = icm42688_start(BOARD_BUS, BOARD_ICM42688_ADDRESS);
+#endif
+#ifdef BOARD_LSM6DS3_ADDRESS
+    int lsm6ds3 = lsm6ds3_start(BOARD_BUS, BOARD_LSM6DS3_ADDRESS);
+#endif
     for (;;) {
+#ifdef BOARD_ICM42688_ADDRESS
         if (!icm42688)
             icm42688 = icm42688_read(BOARD_BUS, BOARD_ICM42688_ADDRESS, &s);
         tell("ICM42688 ", icm42688, &s);
+#endif
+#ifdef BOARD_LSM6DS3_ADDRESS
+        if (!lsm6ds3)
+            lsm6ds3 = lsm6ds3_read(BOARD_BUS, BOARD_LSM6DS3_ADDRESS, &s);
+        tell("LSM6DS3 ", lsm6ds3, &s);
+#endif
         hal_sleep_ms(20);
     }
 }

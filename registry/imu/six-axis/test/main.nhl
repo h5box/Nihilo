@@ -26,6 +26,16 @@ device SixAxis {
     icm42688."AP_SDO/AP_AD0" -- GND
     mcu.i2c(bus) -- icm42688.i2c
 
+    lsm6ds3: Lsm6ds3trc
+    lsm6ds3.VDD -- VDD
+    lsm6ds3.VDDIO -- VDD
+    lsm6ds3.GND -- GND
+    lsm6ds3.SDx -- GND
+    lsm6ds3.SCx -- GND
+    lsm6ds3.CS -- VDD
+    lsm6ds3."SDO/SA0" -- GND
+    mcu.i2c(bus) -- lsm6ds3.i2c
+
     bmi088: Bmi088
     bmi088.VDD -- VDD
     bmi088.VDDIO -- VDD
@@ -38,6 +48,13 @@ device SixAxis {
     icm.VDDIO -- VDD
     icm.GND -- GND
     icm.RESV_GND -- GND
+
+    lsm: Lsm6ds3trc
+    lsm.VDD -- VDD
+    lsm.VDDIO -- VDD
+    lsm.GND -- GND
+    lsm.SDx -- GND
+    lsm.SCx -- GND
 
     harness {
         supply: BenchSupply
@@ -69,6 +86,17 @@ device SixAxis {
         r426.CS_1 -- icm.AP_CS
         s426: Scope
         s426.X -- icm."INT1/INT"
+
+        r6d3: Reader
+        r6d3.VCC -- VDD
+        r6d3.GND -- GND
+        r6d3.SCK -- lsm.SCL
+        r6d3.MOSI -- lsm.SDA
+        r6d3.MISO_1 -- lsm."SDO/SA0"
+        r6d3.CS_1 -- lsm.CS
+        s6d3: Scope
+        s6d3.X -- lsm.INT1
+        s6d3.Y -- lsm.INT2
     }
     board { test-points none }
 }
@@ -84,6 +112,14 @@ scenario tells-how-it-moves for 300ms {
     set icm42688.gyro_z 0
     // Its range is 16 g: 20 g is told as that.
     expect term "ICM42688 -250 500 16000 1000 -15000 0 " by 150ms
+    set lsm6ds3.noise 0
+    set lsm6ds3.accel_x -0.25
+    set lsm6ds3.accel_y 0.5
+    set lsm6ds3.accel_z 20
+    set lsm6ds3.gyro_x 100
+    set lsm6ds3.gyro_y -1500
+    set lsm6ds3.gyro_z 0
+    expect term "LSM6DS3 -250 500 15990 1000 -15000 0 " by 180ms
     expect term never "ERR"
 
     set bmi088.noise 0
@@ -111,6 +147,19 @@ scenario tells-how-it-moves for 300ms {
     expect r426 "I47 a -250 500 2000 g 1000 -2505 4990 " by 100ms
     // The faster of the two rates tells.
     expect frequency icm."INT1/INT" 198Hz..202Hz from 100ms
+
+    set r6d3.chip 2
+    set lsm.noise 0
+    set lsm.accel_x -0.25
+    set lsm.accel_y 0.5
+    set lsm.accel_z 4
+    set lsm.gyro_x 100
+    set lsm.gyro_y -250.5
+    set lsm.gyro_z 499
+    expect r6d3 "I6a g 1000 -2505 4990 a -250 500 1999 " by 150ms
+    // A pulse for each sample: the accelerometer on one pin and the gyroscope on the other.
+    expect frequency lsm.INT1 102Hz..106Hz from 100ms
+    expect frequency lsm.INT2 204Hz..212Hz from 100ms
 }
 
 scenario another-clock for 150ms {
@@ -129,4 +178,11 @@ scenario another-clock for 150ms {
     set icm.accel_bias 1
     set icm.gyro_bias -1
     expect r426 "I47 a 20 20 1020 g -5 -5 -5 " by 100ms
+
+    set r6d3.chip 2
+    set r6d3.mode 1
+    set lsm.noise 0
+    set lsm.accel_bias 1
+    set lsm.gyro_bias -1
+    expect r6d3 "I6a g -30 -30 -30 a 40 40 1040 " by 150ms
 }
