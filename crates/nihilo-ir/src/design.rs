@@ -126,10 +126,18 @@ impl Design {
         let inside = e.below_mm + b.thickness_mm + self.stack().above_mm + e.above_mm;
         Some((b.width_mm + around, b.height_mm + around, inside + 2.0 * e.wall_mm))
     }
-    /// Outside of what is delivered (x, y, z): the enclosure, or the bare board with
-    /// everything that stands on it.
+    /// How far the highest of buttons, lamps and displays stands out of the lid.
+    pub fn stands_out_mm(&self) -> f64 {
+        let plunger = |deep: f64| if deep > REACHABLE_MM { PLUNGER_OUT_MM } else { -deep };
+        let buttons = self.behind_the_lid(OpeningKind::Button).map(|(_, deep, _)| plunger(deep));
+        let own =
+            [OpeningKind::Light, OpeningKind::Window].into_iter().flat_map(|kind| self.behind_the_lid(kind)).map(|(_, deep, _)| -deep);
+        buttons.chain(own).fold(0.0, f64::max)
+    }
+    /// Outside of what is delivered (x, y, z): the enclosure with what stands out of its
+    /// lid, or the bare board with everything that stands on it.
     pub fn size_mm(&self) -> (f64, f64, f64) {
-        self.outer_mm().unwrap_or_else(|| {
+        self.outer_mm().map(|(x, y, z)| (x, y, z + self.stands_out_mm())).unwrap_or_else(|| {
             let b = &self.board;
             let (mut above, mut below) = (0.0f64, 0.0f64);
             for (id, _) in self.real_parts() {
@@ -500,6 +508,11 @@ pub struct BoardSpec {
     pub finish: Finish,
     pub rules: DesignRules,
 }
+
+/// A finger reaches a button that lies no deeper than this in its hole; for others the
+/// enclosure has a plunger, which stands out of the lid so far.
+pub const REACHABLE_MM: f64 = 1.0;
+pub const PLUNGER_OUT_MM: f64 = 1.0;
 
 pub const MASK_COLORS: &[&str] = &["green", "red", "yellow", "blue", "purple", "black", "white"];
 /// What the reference factory sells with two layers, see docs/FAB.md.

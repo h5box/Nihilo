@@ -78,6 +78,13 @@ pub enum Expr {
     Name(String),
 }
 
+/// Whether somebody asks for a part by a number in this unit: for a resistor by its ohms and
+/// for a terminal by its speed, but for no sensor by the share of light that its window lets in.
+fn tells_parts_apart(unit: Unit) -> bool {
+    use Unit::*;
+    matches!(unit, Ohm | Farad | Henry | Volt | Ampere | Watt | Hertz | Baud)
+}
+
 /// A template with its arguments filled in.
 #[derive(Clone, Debug)]
 pub struct Resolved {
@@ -1519,7 +1526,7 @@ impl PartTemplate {
         let elements = self.elements(&env, at)?;
         let num = |v: &ParamValue| if let ParamValue::Num(q) = v { Some(*q) } else { None };
         Ok(Resolved {
-            value: self.params.first().and_then(|p| env.get(&p.name)).and_then(num),
+            value: self.params.first().and_then(|p| env.get(&p.name)).and_then(num).filter(|q| tells_parts_apart(q.unit)),
             params: env.iter().filter_map(|(k, v)| Some((k.clone(), num(v)?))).collect(),
             options: env
                 .iter()
@@ -1769,6 +1776,16 @@ mod tests {
         // What the user wrote is never overridden.
         assert_eq!(t.resolve(&args("1k, watts: 60mW"), &at(), &min).unwrap().source.mpn, "A-1K");
         assert_eq!(t.resolve(&args("4.7k"), &at(), &BTreeMap::new()).unwrap().source.price_usd.len(), 2);
+    }
+
+    /// Whoever orders a sensor gives its number, not the share of light its window lets in.
+    #[test]
+    fn what_a_part_is_asked_for_by() {
+        let source = RES.replace("param value resistance", "param value ratio 33%").replace("catalog \"c.csv\"", "");
+        let (t, d) = template(&source.replace("model { resistor r A B ohms value }", ""), &[]);
+        assert!(d.0.is_empty(), "{:#?}", d.0);
+        let r = t.resolve(&args(""), &at(), &BTreeMap::new()).unwrap();
+        assert_eq!((r.value, r.params["value"].to_string()), (None, "33%".into()));
     }
 
     #[test]

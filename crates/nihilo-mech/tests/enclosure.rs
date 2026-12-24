@@ -342,6 +342,21 @@ fn speed() {
     println!("solids after {solids:.0?}, files after {:.0?}, {} kB in all", start.elapsed(), bytes / 1000);
 }
 
+/// The limit for the size is held against what a caliper finds, button and all.
+#[test]
+fn the_size_is_that_of_the_closed_case() {
+    let d = sentinel();
+    let e = enclosure(&d, &scatter(&d, 1).unwrap()).unwrap().unwrap();
+    let ends: Vec<_> = [&e.base, &e.lid].into_iter().chain(&e.plungers).map(|s| s.bounds().unwrap()).collect();
+    let across = [0, 1, 2].map(|k| {
+        let (low, high) = ends.iter().fold((f64::MAX, f64::MIN), |(low, high), e| (low.min(e.0[k]), high.max(e.1[k])));
+        high - low
+    });
+    let (size, lid) = (d.size_mm(), d.outer_mm().unwrap());
+    assert!([size.0, size.1, size.2].iter().zip(across).all(|(said, found)| (said - found).abs() < 1e-6), "{size:?}, but {across:?}");
+    assert_eq!(size.2 - lid.2, 1.0, "a plunger stands out");
+}
+
 #[test]
 fn the_same_input_gives_the_same_bytes() {
     let d = sentinel();

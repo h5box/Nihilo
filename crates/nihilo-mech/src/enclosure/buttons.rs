@@ -10,11 +10,7 @@ use crate::print::WALL_MM;
 use nihilo_geom::Point;
 use nihilo_geom::exact::{self, Area, circle, polygon};
 use nihilo_geom::plunger::{self, BESIDE_MM, COLLAR_MM, LOOSE_MM, REST_MM, STEP_MM};
-use nihilo_ir::OpeningKind;
-
-/// How far a plunger stands out of the lid. In the floor it ends flush, so that
-/// the device does not stand on its button.
-const OUT_MM: f64 = 1.0;
+use nihilo_ir::{OpeningKind, PLUNGER_OUT_MM};
 
 /// What stands beside a button at the height of the collar.
 struct Neighbour {
@@ -79,7 +75,8 @@ impl Case<'_> {
             let wide = limits.iter().map(|(u, d)| (*u, d + BESIDE_MM - 0.1)).collect::<Vec<_>>();
             half.cut(inside, inside + pocket, &trimmed(h.centre, collar + 2.0 * REST_MM, &wide));
         }
-        let end = if h.below { outside } else { outside + OUT_MM };
+        // In the floor it ends flush, so that the device does not stand on its button.
+        let end = if h.below { outside } else { outside + PLUNGER_OUT_MM };
         let mut p = Half { solid: Solid::new(solid, &self.spec.color), ..*half };
         p.add(foot, top, &trimmed(h.centre, tip, &limits));
         for k in 1..=steps {

@@ -447,8 +447,9 @@ Above three quarters routing gets hard, above one the parts do not fit. Enlarge
 
 ### C032 - The device exceeds the limit on its size
 
-`limits { size .. }` is the outer size. Walls and gaps count; so does the tallest
-part. Without an enclosure it is the size of the board with everything that stands on it.
+`limits { size .. }` is the outer size. Walls and gaps count; so do the tallest part and
+what stands out of the lid, such as the plunger of a button. Without an enclosure it is the
+size of the board with everything that stands on it.
 
 ### C033 - A connector is not at an edge
 
