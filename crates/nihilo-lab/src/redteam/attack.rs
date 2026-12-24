@@ -287,6 +287,8 @@ impl Surface {
 
 /// Stimulus by which parts of the harness are unplugged.
 pub const CONNECTED: &str = "connected";
+/// The stimulus of a cell that can be put in the wrong way round.
+pub const TURNED: &str = "turned";
 
 impl Contact {
     pub fn wire(&self, volts: f64, powered: bool) -> Cause {

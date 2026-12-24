@@ -409,6 +409,47 @@ scenario rest for 100ms {
     }
 }
 
+/// A cell says itself what becomes of it when it is put in the wrong way round: two of them in a row turn their voltage
+/// round, and a coin in its holder touches both contacts with its case and gives nothing.
+#[test]
+fn a_cell_that_knows_what_it_is_when_turned() {
+    let r = |used: &str, cell: &str| {
+        let hardware = format!(
+            "use passive\nuse logic/gate\n{used}\n
+device Small {{
+    net BAT 3V
+    net OUT
+    net GND ground
+    g: Inverter
+    g.VCC -- BAT
+    g.GND -- GND
+    g.A -- GND
+    g.Y -- OUT -- r: Res(10k) -- GND
+    {cell}
+}}
+
+scenario works for 100ms {{
+    expect volts OUT 2.8V..3.1V from 20ms
+}}
+"
+        );
+        Case { hardware: hardware.leak(), changes: &[], defines: &[] }.attacked(&["supply cell reversed", "stimulus"])
+    };
+    let coin = r(
+        "use battery/cells\nuse battery/coin-holder",
+        "h: CoinHolder\nh.PLUS -- BAT\nh.MINUS -- GND\ncell: Cr2032\ncell.PLUS -- BAT\ncell.MINUS -- GND",
+    );
+    assert!(coin.attacks.iter().any(|a| a.name == "supply cell reversed"));
+    assert!(coin.attacks.iter().all(|a| !a.name.contains("cell.turned")), "once is enough");
+    assert!(bad(&coin).is_empty(), "{}", tell(&bad(&coin)));
+    let row = r(
+        "use world/aaa-cells\nuse battery/aaa-holder",
+        "h: AaaHolder2\nh.PLUS -- BAT\nh.MINUS -- GND\nharness {\ncell: AaaCells(2)\ncell.P -- BAT\ncell.N -- GND\n}",
+    );
+    let hurt = bad(&row);
+    assert!(hurt.iter().any(|a| a.name == "supply cell reversed" && tell(&[a]).contains("R003")), "{}", tell(&hurt));
+}
+
 /// The clamps of a load on the bench touch. No device works then, and with them apart it has to again.
 #[test]
 fn a_load_whose_clamps_touch() {

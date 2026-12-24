@@ -106,6 +106,7 @@ part Cr2032 {
     pin 1 PLUS power-out
     pin 2 MINUS passive required
     stimulus connected 1 0..1 "put it into the holder"
+    stimulus turned 0 0..1 passing "put it in the wrong way round: the holders of `battery/coin-holder` then get nothing from it"
     stimulus charge 1 0..1 passing "how full it is at the start"
     model {
         battery cell CELL MINUS v0 2V v20 2.82V v40 2.93V v60 2.96V v80 2.975V v100 3V ohms 15ohm r1 85ohm c1 12mF coulombs 810 charge charge

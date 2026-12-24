@@ -1082,7 +1082,8 @@ if somebody can turn it round: what lies beyond is never tried, and an attack th
 put back in, and nothing is asked of the device in between. So is every other one of the harness that is
 `passing`, which means that somebody does it now and then and undoes it: closes the program at the other
 end of a cable, or holds a button there. Afterwards the device has to work again. An `off-board` battery is
-treated in the same way, for people plug, turn round, empty and fill it.
+treated in the same way, for people plug, turn round, empty and fill it. One called `turned` on a cell says
+what comes out of it the wrong way round; without it the red team takes the full voltage for that, with the other sign.
 
 START is a number, or a `param` with a number of its own that stands above the stimulus: `stimulus level volts 0V..100V`
 begins at 24 V in `Adapter(24V)`, and at what `param volts voltage 12V` says where nothing is given.

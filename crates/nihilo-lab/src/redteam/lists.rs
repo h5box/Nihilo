@@ -1,7 +1,7 @@
 //! The attacks a device gives occasion to.
 
 use super::acts::What;
-use super::attack::{Attack, CONNECTED, Cause, During, Move, Start, time, volts};
+use super::attack::{Attack, CONNECTED, Cause, During, Move, Start, TURNED, time, volts};
 use super::cable::{exchange, inductance, pairs};
 use super::device::{Button, Contact, Feed, Serial, Surface, feet, is_usb, neighbours, rails};
 use super::moments::Moment;
@@ -157,12 +157,27 @@ impl Facts<'_> {
         }
     }
 
+    /// Which way round a cell lies, if it says so.
+    fn turned(&self, part: PartId) -> Option<f64> {
+        self.surface.knobs.iter().find(|k| k.part == part && k.stimulus == TURNED).map(|k| k.default)
+    }
+
     /// What a plug allows that fits other supplies as well.
     fn wrong_supply(&self, f: &Feed, out: &mut Vec<Attack>) {
         let new = |what: String| Attack::new("supply", format!("{} {what}", f.name), Cause::Supply { feed: f.name.clone() });
-        let short = Injection::Source { volts: -f.volts, ohms: f.ohms };
-        let a = new("reversed".into()).first(true).from(Start::Starting(0.0)).at(0.0, f.pull()).at(0.0, Move::Inject(f.net, short));
-        out.push(a.at(1.0, Move::Inject(f.net, Injection::None)).at(1.0, f.plug()));
+        let a = new("reversed".into()).first(true).from(Start::Starting(0.0));
+        out.push(match self.turned(f.part) {
+            // The cell knows what its holder makes of that.
+            Some(usual) => {
+                let turn = |value| Move::Set { part: f.part, stimulus: TURNED.into(), value, over: 0.0 };
+                a.at(0.0, turn(1.0 - usual)).at(1.0, turn(usual))
+            }
+            None => {
+                let short = Injection::Source { volts: -f.volts, ohms: f.ohms };
+                let a = a.at(0.0, f.pull()).at(0.0, Move::Inject(f.net, short));
+                a.at(1.0, Move::Inject(f.net, Injection::None)).at(1.0, f.plug())
+            }
+        });
         if f.contact.is_none() || f.element.is_none() {
             return;
         }
@@ -528,7 +543,10 @@ impl Facts<'_> {
     }
 
     fn stimulus(&self, out: &mut Vec<Attack>) {
-        let is_feed = |part, name: &str| self.surface.feeds.iter().any(|f| f.part == part && f.knob.as_deref() == Some(name));
+        let is_feed = |part, name: &str| {
+            let turns = |f: &Feed| name == TURNED && (f.contact.is_some() || f.cells) && !f.usb;
+            self.surface.feeds.iter().any(|f| f.part == part && (f.knob.as_deref() == Some(name) || turns(f)))
+        };
         let is_finger = |part, name: &str| {
             let bounces = |b: &Button| b.bounce.as_ref().is_some_and(|(n, _)| n == name);
             self.surface.buttons.iter().any(|b| b.part == part && (b.press == name || bounces(b)))
