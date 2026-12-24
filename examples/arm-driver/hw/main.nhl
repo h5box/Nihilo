@@ -194,6 +194,15 @@ device ArmDriver {
     // 22 or 33 ohm close to the chip, says Espressif (ESP32-C3 hardware design guidelines, "USB").
     mcu.usbfs(computer).dp -- rdp: Res(22ohm) -- guard.DP
     mcu.usbfs(computer).dm -- rdm: Res(22ohm) -- guard.DM
+    // When the clamp lets the plug in, the cable takes a part of the charge of the line that the chip has pulled up:
+    // without these it falls to 1.3 V for a moment, where 2.5 V are high. USB allows 100 pF.
+    rdp.B -- cdp1: Cap(47pF) -- GND
+    rdp.B -- cdp2: Cap(22pF) -- GND
+    rdm.B -- cdm1: Cap(47pF) -- GND
+    rdm.B -- cdm2: Cap(22pF) -- GND
+    // Until its program runs, the chip leaves them alone.
+    rdp.B -- rdp_rest: Res(1M) -- GND
+    rdm.B -- rdm_rest: Res(1M) -- GND
 
     // --------------------------------------------------------------------- controller and bus
 
@@ -285,9 +294,9 @@ device ArmDriver {
         accident.P -- VSERVO
         accident.N -- GND
         supply: Mains
-        worn: Contact
+        worn: Touch
         worn.A -- SERVO; worn.B -- VSERVO
-        touch: Contact
+        touch: Touch
         touch.A -- CLOSED; touch.B -- INPUT
         supply.P -- power.PLUS
         supply.N -- power.MINUS
@@ -335,8 +344,6 @@ solid ArmPlate {
 
 // The supply comes on; the computer reads where the arm lies and lifts it. The arm follows within 10 degrees.
 scenario starts for 3500ms {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1s set pc.go 1
     expect volts V3V3 3.2V..3.4V from 300ms
@@ -349,8 +356,6 @@ scenario starts for 3500ms {
 
 // What crates/nihilo/tests/arm.rs compares with MuJoCo: the goals and where the joints really are.
 scenario path for 5s {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 800ms set arm.report 10
     at 800ms set pc.tell 1
@@ -360,8 +365,6 @@ scenario path for 5s {
 
 // For `nihilo sim lerobot --live`: the serial port belongs to a program of yours.
 scenario lerobot for 2s {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set pc.program 0
     at 0s set supply.volts 12V
     expect volts VSERVO 11.5V..12V from 1s
@@ -369,8 +372,6 @@ scenario lerobot for 2s {
 
 // The same for `lerobot-calibrate`, which wants the arm led by a hand: README.md.
 scenario calibrate for 2s {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set pc.program 0
     at 0s set supply.volts 12V
     at 0s set arm.hand 40
@@ -379,8 +380,6 @@ scenario calibrate for 2s {
 
 // The emergency stop is pressed in motion. What the falling arm feeds back does no harm.
 scenario stops for 2500ms {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1s set pc.go 1
     at 1500ms set estop.closed 0
@@ -391,8 +390,6 @@ scenario stops for 2500ms {
 
 // Letting go of it is not enough: somebody has to say that all is well.
 scenario released for 3s {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set estop.closed 0
     at 0s set supply.volts 12V
     at 1s set estop.closed 1
@@ -405,8 +402,6 @@ scenario released for 3s {
 
 // The elbow runs against something at 80 degrees; its goal is far behind that.
 scenario blocked for 4s {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set elbow.low 80
     at 0s set supply.volts 12V
     at 1s set pc.go 1
@@ -416,8 +411,6 @@ scenario blocked for 4s {
 
 // All six at once ask for more than the supply was bought for.
 scenario all-blocked for 4s {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set pan.high 5
     at 0s set lift.high -95
     at 0s set elbow.low 90
@@ -431,8 +424,6 @@ scenario all-blocked for 4s {
 }
 
 scenario wire-cut for 3s {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1s set pc.go 1
     // While nobody talks: a cut within an edge says nothing about the board. What the loose end picks up from the
@@ -443,8 +434,6 @@ scenario wire-cut for 3s {
 
 // The wrong way round nothing happens, however long.
 scenario reversed for 300ms {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set supply.volts -12V
     expect volts VSERVO -0.3V..0.1V
     expect volts V3V3 -0.3V..3.5V
@@ -452,8 +441,6 @@ scenario reversed for 300ms {
 
 // 9 V are enough, 8 V are not.
 scenario sags for 3s {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1s set pc.go 1
     at 1500ms set supply.volts 9.2V over 100ms
@@ -464,8 +451,6 @@ scenario sags for 3s {
 
 // Somebody plugs in a supply of 24 V in the middle of it.
 scenario too-high for 2s {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1500ms set supply.volts 24V over 1ms
     expect volts VSERVO 0V..16V
@@ -473,8 +458,6 @@ scenario too-high for 2s {
 }
 
 scenario hot for 2s {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set lift.temperature 68C
     at 0s set supply.volts 12V
     at 1s set pc.go 1
@@ -484,8 +467,6 @@ scenario hot for 2s {
 // In a worn cable the data touches the 12 V beside it while the arm moves. The arm stands, nothing breaks, and once
 // the cable is whole again it goes on.
 scenario worn-cable for 4s {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1s set pc.go 1
     at 1300ms set worn.closed 1
@@ -502,8 +483,6 @@ scenario worn-cable for 4s {
 
 // The cable of the emergency stop touches 12 V: the chip and the gate behind it bear that.
 scenario stop-at-12V for 1500ms {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 500ms set touch.closed 1
     at 1s set touch.closed 0
@@ -513,8 +492,6 @@ scenario stop-at-12V for 1500ms {
 
 // The cable to the computer comes out in motion: the arm stays where it is until somebody has looked at it.
 scenario unplugged for 4s {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1s set pc.go 1
     at 1500ms set pc.connected 0
@@ -528,8 +505,6 @@ scenario unplugged for 4s {
 
 // A program that loads firmware resets the chip through USB. Nobody knows then what the arm was doing.
 scenario restarted for 4s {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1s set pc.go 1
     at 1500ms set pc.restart 1
@@ -544,8 +519,6 @@ scenario restarted for 4s {
 // Six blocked servos are too much for a usual supply of 5 A: it gives up and comes back by itself. The switch
 // stays open.
 scenario gives-up for 3s {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set pan.high 5
     at 0s set lift.high -95
     at 0s set elbow.low 90
@@ -562,8 +535,6 @@ scenario gives-up for 3s {
 
 // Somebody pulls the plug of the supply and puts it back; USB keeps the board awake.
 scenario plug-out for 3s {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1500ms set supply.volts 0V
     at 2s set supply.volts 12V
@@ -573,8 +544,6 @@ scenario plug-out for 3s {
 
 // 0.1 ohm between the contacts of a socket.
 scenario shorted for 2s {
-    at 0s set worn.closed 0
-    at 0s set touch.closed 0
     at 0s set supply.volts 12V
     at 1200ms set accident.shorted 1
     at 1400ms set accident.shorted 0

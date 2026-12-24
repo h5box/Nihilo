@@ -2,7 +2,7 @@
 
 [packages.arm-bench]
 version = "1.0.0"
-sha256 = "2ecacf763097b8c067ac82ea78b0764cbcc0cad8699fc422fed43ceacf2dd680"
+sha256 = "42103251b4414be4ae392eac2cf726433661b6aaddbd9a54c873d28e95c1caf9"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -106,7 +106,7 @@ sha256 = "e93348de0260ce0243ef839fcae2dd187760f88e019d078398df487e81f99475"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "03f10e6d6023767cb55d115fec2fdac86ba203519ccca39769327219172a360f"
+sha256 = "4ffd78cdec92405a8c6f6ee805b2fa60ac316c256b98ba184ab87c29da4bf7fd"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
