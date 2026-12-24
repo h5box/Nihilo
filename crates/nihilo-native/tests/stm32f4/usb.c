@@ -85,6 +85,7 @@ TEST(states) {
     CHECK(reg(GINTSTS) == 0x04000020 && reg(GUSBCFG) == 0xa40 && reg(GRSTCTL) == BIT(31) && reg(CID) == 0x1200);
     CHECK(reg(GRXFSIZ) == 0x200 && reg(DIEPTXF0) == 0x200 && reg(DIEPTXF1) == 0x02000200);
     CHECK(reg(DCFG) == 0x02200000 && reg(IN_(1, INT)) == TXFE && reg(IN_(1, CTL)) == 0);
+    CHECK(reg(0x40) == 0x4f54281a && reg(0x48) == 0x229dcd20); /* a core of Synopsys, version 2.81a */
     prepare();
     put(GINTMSK, USBRST | ENUMDNE | ESUSP | USBSUSP | WKUPINT);
     enable(IRQ_OTG);
@@ -137,9 +138,13 @@ TEST(states) {
     leave();
     says(NH_USB_SOF, 0x123, NULL, 0);
     CHECK((reg(DSTS) >> 8 & 0x3fff) == 0x123 && (reg(GINTSTS) & 8));
-    /* A reset of the core lets go of the bus. */
+    /* A reset of the core leaves the transceiver alone, one of the block does not. */
+    put(DCTL, 2);
     put(GRSTCTL, 1);
-    CHECK(!pulls() && reg(GRXFSIZ) == 0x200 && !reg(GCCFG));
+    CHECK(pulls() && reg(GRXFSIZ) == 0x200 && reg(GCCFG) == (WORKS | UNSENSED));
+    set(RCC_AHB2RSTR, BIT(7));
+    set(RCC_AHB2RSTR, 0);
+    CHECK(!pulls() && !reg(GCCFG));
 }
 
 static const uint8_t get_descriptor[8] = {0x80, 6, 0, 1, 0, 0, 18, 0};
@@ -331,6 +336,19 @@ TEST(receiving) {
     put(DCTL, 1 << 10);
     CHECK(!(reg(GINTSTS) & GONAKEFF));
 
+    /* Room for just what comes, and a reset that ends the transfer */
+    put(OUT_(1, TSIZ), PACKETS(1) | 5);
+    put(OUT_(1, CTL), reg(OUT_(1, CTL)) | EPENA | CNAK);
+    CHECK(gives(NH_USB_OUT, 0, 1, true, data, 6) == SILENCE);
+    expect_fault("6 bytes come to the OUT endpoint 1, which has been enabled for 5");
+    CHECK(gives(NH_USB_OUT, 0, 1, true, data, 5) == NH_USB_ACK);
+    CHECK(pop() == (ENTRY(2, 5, 1) | 2 << 15) && (reg(FIFO(0)), reg(FIFO(0)) & 0xff) == 12 && pop() == ENTRY(3, 0, 1));
+    put(OUT_(1, TSIZ), PACKETS(1) | 64);
+    put(OUT_(1, CTL), reg(OUT_(1, CTL)) | EPENA | CNAK);
+    bus_reset();
+    CHECK(!(reg(OUT_(1, CTL)) & (EPENA | USBAEP)));
+    put(OUT_(1, TSIZ), PACKETS(1) | 64);
+
     /* Data for a request, and the turn to its status */
     static const uint8_t coding[8] = {0x21, 0x20, 0, 0, 0, 0, 7, 0};
     CHECK(gives(NH_USB_SETUP, 0, 0, false, coding, 8) == NH_USB_ACK);
@@ -339,6 +357,15 @@ TEST(receiving) {
     put(OUT_(0, CTL), EPENA | CNAK);
     CHECK(gives(NH_USB_OUT, 0, 0, true, data, 7) == NH_USB_ACK && !(reg(OUT_(0, INT)) & STSPHSRX));
     CHECK(asks(0, 0) == NH_USB_NAK && (reg(OUT_(0, INT)) & STSPHSRX));
+    while (reg(GINTSTS) & RXFLVL)
+        for (uint32_t words_left = (reg(GRXSTSP) >> 4 & 0x7ff) + 3; words_left > 3; words_left -= 4)
+            reg(FIFO(0));
+    /* The empty packet of a status needs no room. */
+    put(OUT_(0, TSIZ), 3u << 29 | PACKETS(1));
+    put(OUT_(0, CTL), EPENA | CNAK);
+    CHECK(gives(NH_USB_SETUP, 0, 0, false, get_descriptor, 8) == NH_USB_ACK);
+    put(OUT_(0, CTL), EPENA | CNAK);
+    CHECK(gives(NH_USB_OUT, 0, 0, true, NULL, 0) == NH_USB_ACK);
 }
 
 /* Whatever the manual forbids or the model leaves out is told. */

@@ -314,6 +314,7 @@ struct chip {
     uint64_t clocked_with; /* what the core has been told: the period of HCLK and the wait states */
     uint32_t waits_with;
     double amps;
+    uint32_t debug[3]; /* DBGMCU_CR, _APB1_FZ, _APB2_FZ */
 
     /* Everything from here on returns to its initial value on a reset. */
     uint64_t due[WAITS];

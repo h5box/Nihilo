@@ -8,6 +8,7 @@
 #define DWT_CTRL 0xe0001000u
 #define DWT_CYCCNT 0xe0001004u
 #define AIRCR 0xe000ed0cu
+#define DBGMCU 0xe0042000u
 enum { HSI, HSE, PLL };
 #define PLLON BIT(24)
 #define PLLRDY BIT(25)
@@ -195,6 +196,10 @@ TEST(resets) {
     set(MODER(A), 0xa8000001);
     set(0x20000100, 0x12345678);
     set(0x10000100, 0x9abcdef0);
+    /* DBGMCU: what goes on while a debugger halts the core outlives a reset (RM 38.16.3). */
+    CHECK((get(DBGMCU) & 0xfff) == 0x413);
+    set(DBGMCU + 0xc, 0xffffffff);
+    CHECK(get(DBGMCU + 0xc) == 0x70003);
     CHECK(bench_level(b, PIN_NRST));
     set(AIRCR, 0x05fa0004);
     CHECK(!bench_level(b, PIN_NRST));
@@ -207,6 +212,7 @@ TEST(resets) {
     CHECK(rig_runs());
     CHECK(get(RCC_CSR) == (BIT(26) | BIT(28)));
     CHECK(get(RCC_AHB1ENR) == BIT(20));
+    CHECK(get(DBGMCU + 0xc) == 0x70003);
     CHECK(get(0x20000100) == 0x12345678 && get(0x10000100) == 0x9abcdef0);
 
     set(RCC_CSR, BIT(24));

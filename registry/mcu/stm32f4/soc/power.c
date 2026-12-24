@@ -167,6 +167,34 @@ static void pwr_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
 
 static const block_kind pwr_kind = {.read = pwr_read, .write = pwr_write};
 
+/* ----------------------------------------------------------------- DBGMCU */
+
+/* RM 38.16: what goes on while a debugger halts the core. There is none, so all of it can be read again and
+ * does nothing; but that sleep takes more current with DBG_SLEEP is not computed. Only the supply resets it. */
+static uint32_t debug_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
+    (void)n, (void)bytes;
+    if (!(reg & ~3u))
+        return 0x100f0413; /* revision Y or 4 of this type, RM 38.6.1 */
+    if (reg < 0x10)
+        return c->debug[(reg >> 2) - 1];
+    no_register(p, "DBGMCU", reg);
+    return 0;
+}
+
+static void debug_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
+    (void)n;
+    static const uint32_t all[3] = {0xe7, 0x06e01dff, 0x00070003};
+    if (reg < 4 || reg >= 0x10 || bytes != 4) {
+        no_register(p, "DBGMCU", reg);
+        return;
+    }
+    if (reg == 4 && value & BIT(5))
+        refuse(p, "TRACE at pins (DBGMCU_CR)");
+    c->debug[(reg >> 2) - 1] = value & all[(reg >> 2) - 1];
+}
+
+static const block_kind debug_kind = {.read = debug_read, .write = debug_write};
+
 /* ------------------------------------------------- what the factory wrote */
 
 /* A measurement at 3.3 V, as the converter gives it */

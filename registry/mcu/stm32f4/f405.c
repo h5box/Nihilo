@@ -47,6 +47,7 @@ enum { IRQS = 82 };
     B(OTG_HS, 0x40040000, 0x40000, AHB1, 29, absent, 0)                                                                \
     B(OTG_FS, 0x50000000, 0x40000, AHB2, 7, usb_kind, 0)                                                               \
     B(RNG, 0x50060800, 0x400, AHB2, 6, absent, 0)                                                                      \
+    B(DBGMCU, 0xe0042000, 0x400, FREE, 0, debug_kind, 0)                                                               \
     B(FSMC, 0xa0000000, 0x1000, AHB3, 0, absent, 0)                                                                    \
     B(TIM2, 0x40000000, 0x400, APB1, 0, timer_kind, 1)                                                                 \
     B(TIM3, 0x40000400, 0x400, APB1, 1, timer_kind, 2)                                                                 \

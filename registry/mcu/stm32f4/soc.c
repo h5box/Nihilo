@@ -226,7 +226,8 @@ static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, in
     } else if (addr - FLASH_BASE < FLASH_BYTES) {
         refuse(p, "erasing and writing the flash");
     } else if (addr < FLASH_BYTES || addr >> 16 == 0x1fff) {
-        refuse(p, "writing the flash at its second address, its option bytes or its OTP area");
+        nh_fault(p, "writing 0x%08x is not modelled: the flash at its second address, its option bytes or its OTP area",
+                 (unsigned)addr);
     } else {
         nowhere(p, c, addr, true);
     }
@@ -275,10 +276,15 @@ static void irq_share(nh_part *p, chip *c, int irq, int who, bool on) {
 
 /* ---------------------------------------------- what the runtime calls */
 
+/* DBGMCU lies among the registers of the core, but ST has put it there. */
+static bool of_debug(uint32_t addr) {
+    return addr >> 10 == 0xe0042000 >> 10;
+}
+
 uint32_t SOC_(_read)(nh_part *p, void *state, uint32_t addr, int bytes) {
     chip *c = state;
     begin(p, c);
-    if (nh_cortex_owns(addr)) {
+    if (nh_cortex_owns(addr) && !of_debug(addr)) {
         uint32_t value = nh_cortex_read(p, &arm, state, addr, bytes);
         plan(p, c);
         return value;
@@ -292,7 +298,7 @@ uint32_t SOC_(_read)(nh_part *p, void *state, uint32_t addr, int bytes) {
 void SOC_(_write)(nh_part *p, void *state, uint32_t addr, uint32_t value, int bytes) {
     chip *c = state;
     begin(p, c);
-    if (nh_cortex_owns(addr)) {
+    if (nh_cortex_owns(addr) && !of_debug(addr)) {
         nh_cortex_write(p, &arm, state, addr, value, bytes);
         plan(p, c);
         return;

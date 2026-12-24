@@ -21,6 +21,15 @@ enum {
     USB_HNPTXSTS = 0x02c,
     USB_GCCFG = 0x038,
     USB_CID = 0x03c,
+    /* The manual keeps silent about these, but programs that serve this core in many chips read them: the version of
+     * the core and what it was built with. The numbers were read from an STM32F407, see dwc2_info.md of TinyUSB
+     * (https://github.com/hathach/tinyusb), which has the CID of this chip. */
+    USB_GSNPSID = 0x040,
+    USB_GHWCFG1 = 0x044,
+    USB_GHWCFG2 = 0x048,
+    USB_GHWCFG3 = 0x04c,
+    USB_GHWCFG4 = 0x050,
+    USB_GDFIFOCFG = 0x05c, /* where a DMA that this core does not have would keep its addresses */
     USB_DIEPTXF1 = 0x104,
     USB_DIEPTXF3 = 0x10c,
     USB_HOST = 0x400, /* up to the next one */
@@ -377,9 +386,11 @@ static void usb_reset_due(nh_part *p, chip *c, int n) {
     u->gintsts |= USBRST;
     u->token = u->answered = 0;
     u->setup_open = u->controls = false;
-    for (int i = 1; i < USB_ENDS; i++) {
-        u->in[i].ctl &= ~USBAEP;
-        u->out[i].ctl &= ~USBAEP;
+    /* The manual names USBAEP only. That a transfer ends here too follows from TinyUSB, which sets the endpoints up
+     * anew after a reset without disabling them, and works. */
+    for (int i = 0; i < USB_ENDS; i++) {
+        u->in[i].ctl &= i ? ~(USBAEP | EPENA) : ~EPENA;
+        u->out[i].ctl &= i ? ~(USBAEP | EPENA) : ~EPENA;
     }
     usb_tell(p, c);
 }
@@ -575,10 +586,16 @@ static void usb_out(nh_part *p, usb *u, int n, const nh_msg *m) {
         e->flags |= BERR;
         return;
     }
+    if (odd == !!(e->ctl & DPID) && m->length > e->unsent) {
+        nh_fault(p, "%u bytes come to the OUT endpoint %d, which has been enabled for %u (RM 34.17.6)", m->length, n,
+                 (unsigned)e->unsent);
+        return;
+    }
     usb_says(p, NH_USB_ACK, NULL, 0);
     if (odd != !!(e->ctl & DPID)) /* it was heard before, but the acknowledge was not */
         return;
     e->ctl ^= DPID;
+    e->unsent -= m->length;
     receive(u, GOT_DATA, n, m);
     if (--e->count && m->length == most)
         return;
@@ -643,12 +660,18 @@ static void usb_heard(nh_part *p, chip *c, const nh_msg *m) {
 
 /* -------------------------------------------------------------- registers */
 
-/* All but the registers that a reset by CSRST leaves alone, RM 34.16.2 */
+/* All but the registers that a reset by CSRST leaves alone, RM 34.16.2. That list has no OTG_FS_GCCFG, but this one
+ * is not of the core but of what ST has built around it: TinyUSB, which runs on boards with this chip, switches the
+ * transceiver on before it resets the core, and not again. */
 static void usb_fresh(nh_part *p, chip *c) {
     usb *u = &c->usb;
     bool attached = u->attached, calls = u->calls;
-    *u = (usb){
-        .dcfg = 0x02200000 | (u->dcfg & 3), .low = u->low, .pcgcctl = u->pcgcctl, .attached = attached, .calls = calls};
+    *u = (usb){.dcfg = 0x02200000 | (u->dcfg & 3),
+               .low = u->low,
+               .pcgcctl = u->pcgcctl,
+               .gccfg = u->gccfg,
+               .attached = attached,
+               .calls = calls};
     u->gusbcfg = 0xa40;
     u->cid = 0x1200;
     for (int f = 0; f <= USB_ENDS; f++)
@@ -661,7 +684,7 @@ static void usb_fresh(nh_part *p, chip *c) {
 
 static void usb_reset(nh_part *p, chip *c, int n) {
     (void)n;
-    c->usb.dcfg = c->usb.pcgcctl = 0;
+    c->usb.dcfg = c->usb.pcgcctl = c->usb.gccfg = 0;
     nh_tune(p, ELEM_USB_PULL_CLOSED, 0);
     usb_fresh(p, c);
 }
@@ -670,7 +693,9 @@ static void usb_reset(nh_part *p, chip *c, int n) {
 static void usb_enable(nh_part *p, usb *u, bool in, int n) {
     usb_end *e = in ? &u->in[n] : &u->out[n];
     uint32_t most = most_of(u, e), needed = most ? (e->left + most - 1) / most : 0;
-    if (!most || !e->count || (in ? e->count != (needed ? needed : 1) : e->left < e->count * most)) {
+    /* The manual wants whole packets of room for OUT. Programs that know how much comes ask for just that, which
+     * works on chips (TinyUSB); what comes beyond it is told in usb_out(). */
+    if (!most || !e->count || (in ? e->count != (needed ? needed : 1) : e->count < needed)) {
         nh_fault(p,
                  "the %s endpoint %d is enabled for %u bytes in %u packets of at most %u, which do not fit "
                  "(RM 34.17.6)",
@@ -687,8 +712,8 @@ static void usb_enable(nh_part *p, usb *u, bool in, int n) {
             return;
         if (u->fifo[1 + n].filled)
             nh_fault(p, "the IN endpoint %d is enabled while its FIFO still holds data of before (RM 34.17.6)", n);
-        e->unsent = e->left;
     }
+    e->unsent = e->left;
     e->ctl |= EPENA;
 }
 
@@ -809,6 +834,16 @@ static uint32_t usb_word(nh_part *p, chip *c, uint32_t reg) {
         return 0x00080200;
     case USB_GCCFG:
         return u->gccfg;
+    case USB_GSNPSID:
+        return 0x4f54281a;
+    case USB_GHWCFG1:
+        return 0;
+    case USB_GHWCFG2:
+        return 0x229dcd20;
+    case USB_GHWCFG3:
+        return 0x020001e8;
+    case USB_GHWCFG4:
+        return 0x0ff08030;
     case USB_CID:
         return u->cid;
     case USB_DCFG:
@@ -929,10 +964,13 @@ static void usb_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             nh_fault(p, "OTG_FS_GAHBCFG has no bits 1 to 6: this core has no DMA (RM 34.16.2)");
         u->gahbcfg = value & 0x181;
         break;
+    case USB_GDFIFOCFG:
+        break;
     case USB_GUSBCFG:
-        if (value & (BIT(29) | 3u << 8))
-            refuse(p, "OTG_FS as a host, HNP or SRP (OTG_FS_GUSBCFG)");
-        u->gusbcfg = (value & (TOCAL_TRDT | FDMOD)) | BIT(6);
+        if (value & BIT(29))
+            refuse(p, "OTG_FS as a host (OTG_FS_GUSBCFG)");
+        /* HNPCAP and SRPCAP allow what only OTG_FS_GOTGCTL asks for. */
+        u->gusbcfg = (value & (TOCAL_TRDT | FDMOD | 3u << 8)) | BIT(6);
         u->hurried = false;
         break;
     case USB_GRSTCTL:
