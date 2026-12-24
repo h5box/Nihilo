@@ -189,6 +189,7 @@ static void pwr_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         if (value & BIT(10))
             refuse(p, "the pulls of PWR_PUCRx and PWR_PDCRx (APC in PWR_CR3)");
         c->pwr.cr3 = value & 0xe000;
+        dead_battery(p, c);
     } else if (word == PWR_CR2) {
         if (value)
             refuse(p, "the voltage detectors (PWR_CR2)");
