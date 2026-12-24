@@ -227,8 +227,9 @@ lead to a net which is no supply by name.
 
 A switch, a fuse or a coil between two supplies of the same voltage passes its current on to the
 one that nothing else feeds. What a part of the `harness` takes, a motor or a strip of lamps,
-leaves the board through the contacts of the connector on that net, and comes back the same way.
-If two connectors are on it, nobody knows which one: half is `assumed` for each.
+leaves the board through the contact that the source plugs it into (`lamp.PLUS -- out.P1`), and
+comes back the same way. If the source names only the net and two connectors are on it, nobody
+knows which one: half is `assumed` for each.
 
 What a transistor switches or what lies behind a fuse is no supply by name either, and the router
 lays it as thin as a signal. Such nets are solved for the heat of their copper (P003), and so
@@ -640,6 +641,11 @@ not in the list.
 
 An error means that a limit is broken, a warning that it is close.
 
+`demands` says before there is a layout how much copper keeps P003 silent: the track of IPC-2221
+[17] on the component side that gets 10 K warmer with all that flows in a net in a scenario, or 30 K
+with that of a busy second, and the vias that share it alike. 10 A need 7.19 mm of 35 um, or 7 vias
+with a drill of 0.3 mm. The router does not ask for it yet.
+
 | code | error | warning |
 |---|---|---|
 | P001 | a part is hotter than its `junction`, or than its `ambient` if it states no junction; the board is hotter than `board-temperature`, or 130 C if the source sets none | the same with a rise over the room that is 25 % larger |
@@ -653,6 +659,7 @@ An error means that a limit is broken, a warning that it is close.
 | P009 | a transistor that turns off gets more volts than its rating, wherever the current runs inside the parts | the same by our estimate of that; or no capacitor lies beside a stage |
 | P010 | a part or its leads stand where a heat sink should touch the board | |
 | P011 | nets with more than 30 V between them for sure are closer than IPC-2221B allows | closer than 0.3 mm under the mask or 0.65 mm between pads, or it by the largest voltage that is possible |
+| P012 | a contact of a connector carries more than its `max` over a scenario, or than the `peak-amps` of the part in a second | more than its `max` in a second, or it is not said which contact it is |
 
 - P002 for ground counts in shares of the lowest supply.
 - P011: columns B1 for layers inside, B4 for copper under the mask and A6 for pads of IPC-2221B, table

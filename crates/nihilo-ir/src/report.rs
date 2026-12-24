@@ -296,6 +296,34 @@ pub struct Spacing {
     pub most_volts: f64,
 }
 
+/// Averages of the magnitude; the heat of a contact goes by the square, which is no less.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ContactLoad {
+    pub pin: PinRef,
+    /// Over the worst scenario, and over the worst second, which is no less.
+    pub amps: f64,
+    pub second_amps: f64,
+    /// `max` of the pin.
+    pub max_amps: f64,
+    /// Several contacts may share it, and nobody knows how.
+    pub assumed: bool,
+}
+
+/// How much copper a net needs for what flows in it, known before there is a layout.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Demand {
+    pub net: NetId,
+    /// All that flows in it at one time: no place carries more.
+    pub amps: f64,
+    /// So wide a track on the component side carries that without a finding. In a layer whose
+    /// copper is thinner it has to be wider by as much.
+    pub width_mm: f64,
+    /// So many of the vias that `rules` state carry it side by side.
+    pub vias: u32,
+    /// The same width for the way to each pin alone, where it needs more than a usual track.
+    pub pins: Vec<(PinRef, f64)>,
+}
+
 /// Voltage lost in the copper of a supply net, or what flows in a signal net that carries much.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RailDrop {
@@ -441,6 +469,9 @@ pub struct PhysicsReport {
     /// Nets with many volts between them that come close to each other.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub spacings: Vec<Spacing>,
+    /// Contacts of connectors that carry more than half of what they may.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub contacts: Vec<ContactLoad>,
     pub edges: Vec<EdgeReport>,
     pub emissions: Vec<EmissionReport>,
 }

@@ -349,6 +349,10 @@ pub fn shunts(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<ShuntReport>;
 pub fn hot_loops(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<HotLoop>;
 /// Nets with more than 30 V between them that come close to each other.
 pub fn spacings(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<Spacing>;
+/// What each contact of a connector carries.
+pub fn contacts(d: &Design, runs: &[SimReport]) -> Vec<ContactLoad>;
+/// Before there is a layout: how wide the copper of a net has to be for what flows in the runs.
+pub fn demands(d: &Design, runs: &[SimReport]) -> Vec<Demand>;
 /// Heat of switching transistors, coils and cables by formulas: `Leg`, `Fet`, `copper_watts`.
 pub mod losses;
 /// Winding and housing of a motor, at rest and after seconds: `Motor`, `Load`, `Warm`.

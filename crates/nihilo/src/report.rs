@@ -427,6 +427,7 @@ mod tests {
                 shunts: Vec::new(),
                 hot_loops: Vec::new(),
                 spacings: Vec::new(),
+                contacts: Vec::new(),
                 edges: vec![EdgeReport {
                     net: sda,
                     rise_seconds: 210e-9,
