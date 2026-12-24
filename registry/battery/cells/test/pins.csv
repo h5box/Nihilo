@@ -1,0 +1,8 @@
+# The red and the black lead of the pouch (page 9); the two ends of the round cell; the case and the lid of the coin
+part,pad,name,kind
+Lp503035,1,PLUS,power-out
+Lp503035,2,MINUS,passive
+Inr18650P30b,1,PLUS,power-out
+Inr18650P30b,2,MINUS,passive
+Cr2032,1,PLUS,power-out
+Cr2032,2,MINUS,passive
