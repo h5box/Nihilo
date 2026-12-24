@@ -202,9 +202,18 @@ fn wishes_that_contradict_each_other() {
     assert_eq!(e[0].message.matches("`place ").count(), 2, "nothing else has to do with it: {e:?}");
     let e = refused(&on_board(r.clone(), (40.0, 30.0), "place sw0 at 5mm 5mm\n place mcu0 at 35mm 25mm\n place sw0 near mcu0 within 3mm"));
     assert!(names(&e, &["sw0"]), "{e:?}");
-    // The socket has to stay at an edge, wherever that is.
-    let e = refused(&on_board(r, (60.0, 40.0), "place sw0 at 30mm 20mm\n place sw0 near usb.j within 3mm"));
-    assert!(names(&e, &["sw0"]) && e[0].message.contains("`place sw0 near usb.j within 3mm`"), "{e:?}");
+    // At the edge the pads of the socket are too far away, whichever side it takes.
+    let e = refused(&on_board(r.clone(), (40.0, 30.0), "place usb.rcc2 edge right at 15mm"));
+    let both = ["`place usb.rcc2 edge right at 15mm`", "`place usb.rcc2 near usb.j.CC2 within 6mm`"];
+    assert!(names(&e, &["usb.rcc2"]) && both.iter().all(|w| e[0].message.contains(w)), "{e:?}");
+    // Pulled from three sides, of which any two are too much: what fixes these two belongs to it.
+    let pulled = "place sw0 at 10mm 10mm\n place rl0 near sw0 within 2mm\n place sw1 at 50mm 10mm
+ place rl0 near sw1 within 2mm\n place sw2 at 30mm 30mm\n place rl0 near sw2 within 2mm";
+    let e = refused(&on_board(Recipe { buttons: 3, ..r }, (60.0, 40.0), pulled));
+    let named: Vec<bool> = pulled.split("\n ").map(|w| e[0].message.contains(&format!("`{w}`"))).collect();
+    let pulls = named.chunks(2).filter(|x| **x == [true, true]).count();
+    assert!(e.len() == 1 && pulls == 2, "{e:?}");
+    assert_eq!(e[0].message.matches("`place ").count(), 4, "nothing else has to do with it: {e:?}");
 }
 
 /// Processor time of this thread and all that it has waited for, seconds.

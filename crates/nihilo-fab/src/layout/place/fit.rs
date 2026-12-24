@@ -146,9 +146,7 @@ fn crowded(m: &Model, found: &[Placement], clashes: &[(PartId, Option<PartId>, C
 fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
     let l = Layout { placements: found.to_vec(), ..Layout::default() };
     let missed = place::misses(d, &l);
-    // What is fixed would not bring its partner along.
-    let concerned = |(part, hint, _): &(PartId, usize, f64)| [Some(*part), partner(&d.parts[*part].hints[*hint])];
-    let parts = tied(d, missed.iter().flat_map(concerned).flatten().collect());
+    let parts = tied(d, concerned(d, &missed));
     let m = Model::of(d, &parts);
     let mut least = missed;
     for seed in 0..3 {
@@ -181,26 +179,42 @@ fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
     Some(out)
 }
 
-/// The wishes about the parts of the missed ones without any of which all others
-/// could be kept. None if it would take too long to find out.
+/// The parts of these wishes, both of each: [`tied`] does not go on from fixed ones.
+fn concerned(d: &Design, missed: &[(PartId, usize, f64)]) -> BTreeSet<PartId> {
+    missed.iter().flat_map(|(part, hint, _)| [Some(*part), partner(&d.parts[*part].hints[*hint])]).flatten().collect()
+}
+
+/// Wishes that no place keeps together, and not one more than that takes: without any
+/// single one of them the others can be kept. None if it would take too long to find out.
 fn guilty(d: &Design, parts: &[PartId], missed: &[(PartId, usize, f64)]) -> Vec<(PartId, usize)> {
     /// Searches times parts.
-    const MOST: usize = 240;
-    let about = |p: PartId, h: usize| [Some(p), partner(&d.parts[p].hints[h])].into_iter().flatten();
-    let concerned: BTreeSet<PartId> = missed.iter().flat_map(|(p, h, _)| about(*p, *h)).collect();
-    let all = parts.iter().flat_map(|p| (0..d.parts[*p].hints.len()).map(move |h| (*p, h)));
-    let mut near: Vec<(PartId, usize)> = all.filter(|(p, h)| about(*p, *h).any(|x| concerned.contains(&x))).collect();
-    // Those of the missed parts first.
-    near.sort_by_key(|(p, h)| (!missed.iter().any(|m| m.0 == *p), *p, *h));
-    if near.len() * parts.len() > MOST {
+    const MOST: usize = 400;
+    let (from, was_missed) = (concerned(d, missed), |w: &(PartId, usize)| missed.iter().any(|m| (m.0, m.1) == *w));
+    let mut needed: Vec<(PartId, usize)> = parts.iter().flat_map(|p| (0..d.parts[*p].hints.len()).map(move |h| (*p, h))).collect();
+    if needed.len() * parts.len() > MOST {
         return Vec::new();
     }
-    near.retain(|(p, h)| {
-        let mut without = d.clone();
-        without.parts[*p].hints.remove(*h);
-        keeps_all(&without, parts, 0)
-    });
-    near
+    // The last to be left out are the first to stay.
+    needed.sort_by_key(|w| (was_missed(w), *w));
+    for w in needed.clone() {
+        let others: Vec<(PartId, usize)> = needed.iter().copied().filter(|x| *x != w).collect();
+        let less = with_only(d, parts, &others);
+        if !keeps_all(&less, &tied(&less, from.clone()), 0) {
+            needed = others;
+        }
+    }
+    needed.sort_by_key(|w| (!was_missed(w), *w));
+    needed
+}
+
+/// The design without any other wish of these parts.
+fn with_only(d: &Design, parts: &[PartId], wishes: &[(PartId, usize)]) -> Design {
+    let mut d = d.clone();
+    for &p in parts {
+        let mut hint = 0..;
+        d.parts[p].hints.retain(|_| wishes.contains(&(p, hint.next().unwrap())));
+    }
+    d
 }
 
 fn keeps_all(d: &Design, parts: &[PartId], seed: u64) -> bool {
@@ -243,8 +257,14 @@ fn wish(d: &Design, part: PartId, hint: usize) -> String {
     let name = |part: PartId, pin: Option<usize>| pin.map_or(d.parts[part].path.clone(), |pin| d.pin_path(PinRef { part, pin }));
     let own = name(part, None);
     match d.parts[part].hints[hint] {
-        PlacementHint::At { x_mm, y_mm, .. } => format!("place {own} at {}mm {}mm", short(x_mm), short(y_mm)),
-        PlacementHint::Edge { side, .. } => format!("place {own} edge {}", format!("{side:?}").to_lowercase()),
+        PlacementHint::At { x_mm, y_mm, rot_deg } => {
+            let turned = if rot_deg == 0.0 { String::new() } else { format!(" rot {}deg", short(rot_deg)) };
+            format!("place {own} at {}mm {}mm{turned}", short(x_mm), short(y_mm))
+        }
+        PlacementHint::Edge { side, at_mm } => {
+            let along = at_mm.map_or(String::new(), |v| format!(" at {}mm", short(v)));
+            format!("place {own} edge {}{along}", format!("{side:?}").to_lowercase())
+        }
         PlacementHint::Near { part, pin, within_mm } => format!("place {own} near {} within {}mm", name(part, pin), short(within_mm)),
         PlacementHint::Away { part, at_least_mm } => format!("place {own} away {} {}mm", name(part, None), short(at_least_mm)),
         PlacementHint::Bottom => format!("place {own} bottom"),
