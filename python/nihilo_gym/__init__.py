@@ -1,0 +1,160 @@
+"""Devices and machines simulated by Nihilo, for programs that learn or control.
+
+`Simulation` steps a project through `nihilo step`: bytes go in and out at the serial cables, over the
+real wires and through the real firmware of the machine. `MachineEnv` makes an environment of Gymnasium
+of it. Nothing here is compiled; the program `nihilo` has to be installed.
+"""
+
+import json
+import subprocess
+
+import gymnasium
+
+__all__ = ["MachineEnv", "NihiloError", "Simulation"]
+
+
+class NihiloError(RuntimeError):
+    """What the simulation refused; `diagnostics` is the list that `nihilo --json` would give."""
+
+    def __init__(self, diagnostics):
+        super().__init__("; ".join(f"{d['code']}: {d['message']} ({d.get('help') or 'no hint'})" for d in diagnostics))
+        self.diagnostics = diagnostics
+
+
+class Simulation:
+    """A project that runs as fast as it goes and stands still between two calls.
+
+    `about` has all names: `terminals`, `stimuli` with their range, `nets`, and `values`, the numbers of all
+    parts such as `hub/r1.r.ohms`.
+    """
+
+    def __init__(self, project, program="nihilo", exact=False):
+        command = [program, "-C", str(project), "step"] + (["--exact"] if exact else [])
+        self._process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.about = self._read()
+        self.seconds = 0.0
+
+    def _read(self):
+        line = self._process.stdout.readline()
+        if not line:
+            raise RuntimeError(f"`nihilo step` has ended with code {self._process.wait()}")
+        answer = json.loads(line)
+        if "error" in answer:
+            raise NihiloError(answer["error"])
+        return answer
+
+    def _ask(self, **request):
+        self._process.stdin.write(json.dumps(request).encode() + b"\n")
+        self._process.stdin.flush()
+        answer = self._read()
+        self.seconds = answer["seconds"]
+        return answer
+
+    def step(self, seconds, send=None, set=None, volts=()):
+        """Sends bytes to terminals and turns stimuli, then moves on. The answer has `heard`, bytes by terminal, and
+        `log`, what parts have said; with `volts` the voltages of these nets at the end."""
+        send = {name: data.hex() for name, data in (send or {}).items()}
+        answer = self._ask(do="step", seconds=float(seconds), send=send, set=set or {}, volts=list(volts))
+        answer["heard"] = {name: bytes.fromhex(data) for name, data in answer["heard"].items()}
+        answer.setdefault("log", [])
+        return answer
+
+    def keep(self):
+        """Remembers everything as it is now and gives its number."""
+        return self._ask(do="keep")["kept"]
+
+    def back(self, to):
+        """Everything is as it was when `keep` gave this number."""
+        self._ask(do="back", to=to)
+
+    def vary(self, values):
+        """Gives parts other values than the source: `{"hub/r1.r.ohms": 1010.0}`."""
+        self._ask(do="vary", values=values)
+
+    def counts(self):
+        """Amperes and watts of supply and parts since the last time."""
+        return self._ask(do="counts")
+
+    def close(self):
+        if self._process.poll() is None:
+            self._process.stdin.close()
+            try:
+                self._process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                self._process.kill()
+                self._process.wait()
+        self._process.stdout.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+
+class MachineEnv(gymnasium.Env):
+    """An environment whose actions and observations go over the wires of a simulated machine.
+
+    A task is a class of its own with `action_space`, `observation_space` and
+
+    - `prepare()`: what has to happen before the first episode: wait for the firmware, move to the start;
+    - `begin()`: what the task itself remembers of an episode starts anew;
+    - `act(action)`: what an action is on the wire, as arguments of `Simulation.step`: `{"send": {"hub/term": b".."}}`;
+    - `observe(answer)`: the observation, from the answer to that step;
+    - `judge(observation, action, answer)`: reward, and whether the episode is over.
+
+    `period` is the time from one action to the next, s. `spread` says how far numbers of parts are off from one episode
+    to the next, as a share: `{"hub/r1.r.ohms": 0.01}`. They are drawn evenly, from the seed of `reset`.
+    """
+
+    metadata = {"render_modes": []}
+    period = 0.02
+    spread = {}
+
+    def __init__(self, project, program="nihilo", exact=False):
+        self.simulation = Simulation(project, program, exact)
+        self._start = None
+
+    def prepare(self):
+        pass
+
+    def begin(self):
+        pass
+
+    def act(self, action):
+        raise NotImplementedError
+
+    def observe(self, answer):
+        raise NotImplementedError
+
+    def judge(self, observation, action, answer):
+        raise NotImplementedError
+
+    def reset(self, *, seed=None, options=None):
+        super().reset(seed=seed)
+        if self._start is None:
+            missing = [name for name in self.spread if name not in self.simulation.about["values"]]
+            if missing:
+                raise ValueError(f"the machine has no values {', '.join(missing)}")
+            self.prepare()
+            self._start = self.simulation.keep()
+        self.simulation.back(self._start)
+        drawn = {}
+        for name, share in self.spread.items():
+            drawn[name] = self.simulation.about["values"][name] * (1 + self.np_random.uniform(-share, share))
+        if drawn:
+            self.simulation.vary(drawn)
+        self.begin()
+        self.simulation.counts()  # those of the preparation are nobody's
+        return self.observe(self.simulation.step(0.0)), {"values": drawn}
+
+    def step(self, action):
+        answer = self.simulation.step(self.period, **self.act(action))
+        observation = self.observe(answer)
+        reward, over = self.judge(observation, action, answer)
+        counts = self.simulation.counts()
+        info = {"seconds": answer["seconds"], "log": answer["log"], "amps": counts["amps"], "peak_amps": counts["peak_amps"]}
+        return observation, float(reward), bool(over), False, info
+
+    def close(self):
+        self.simulation.close()

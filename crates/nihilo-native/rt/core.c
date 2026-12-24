@@ -755,12 +755,10 @@ HOT outcome circuit_due(nh_device *d, nh_circuit *circuit) {
 
 /* One thing that is due. False if it is one too many. */
 static bool handled(nh_device *d, nh_due due) {
-    void (*const others[NH_DUES])(nh_device *) = {[NH_CLOSE] = nh_check_close,
-                                                  [NH_STORY] = nh_story_due,
-                                                  [NH_TALK] = nh_talk_due,
-                                                  [NH_WAKE] = wake,
-                                                  [NH_BODIES] = nh_moves ? nh_moves->due : NULL,
-                                                  [NH_OPEN] = nh_check_open};
+    void (*const others[NH_DUES])(nh_device *) = {
+        [NH_CLOSE] = nh_check_close, [NH_STORY] = nh_story_due, [NH_SPIN] = nh_shaft_due,
+        [NH_TALK] = nh_talk_due,     [NH_WAKE] = wake,          [NH_BODIES] = nh_moves ? nh_moves->due : NULL,
+        [NH_OPEN] = nh_check_open};
     if (!goes_on(d, due, d->due[due])) {
         return false;
     }

@@ -722,7 +722,7 @@ void nh_circuit_reset_stats(nh_circuit *c, nh_time t) {
 
 /* A number for every field, which says where it was. */
 static void put_labels(nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *parts, nh_supply_stats *supply) {
-    *supply = (nh_supply_stats){.coulombs = 1, .peak_amps = 2, .joules = 3};
+    *supply = (nh_supply_stats){.coulombs = 1, .peak_amps = 2, .joules = 3, .peak_at = 4};
     for (int i = 0; i < fake_part_count; i++) {
         double n = 100 * i;
         parts[i] = (nh_part_stats){
@@ -784,7 +784,7 @@ void nh_circuit_stats(const nh_circuit *c, nh_time t, nh_net_stats *nets, nh_pin
         const meter *m = meters_of(then) + fake_pins[i].net;
         pins[i] = (nh_pin_stats){.min = m->min, .max = m->max, .over_supply = over_of(then)[i]};
     }
-    *supply = (nh_supply_stats){0, 0, 0};
+    *supply = (nh_supply_stats){0, 0, 0, 0};
     for (int i = 0; i < fake_part_count; i++) {
         const part_meter *m = parts_of(then) + i;
         parts[i] = (nh_part_stats){m->coulombs, m->peak_amps, m->peak_volts, m->joules, m->peak_watts};

@@ -24,6 +24,8 @@ enum Top {
     Command(Command),
     /// Serve the commands to an agent: MCP over standard input and output
     Mcp,
+    /// Let a program move the simulation on step by step: requests and answers as lines of JSON over standard input and output
+    Step(nihilo::step::Step),
 }
 
 /// Whoever asked for JSON gets it for a command that cannot be read, too.
@@ -56,6 +58,12 @@ fn main() -> ExitCode {
         Top::Mcp => {
             nihilo::mcp::serve(cli.dir);
             return ExitCode::SUCCESS;
+        }
+        Top::Step(s) => {
+            let mut progress = |what: &str| eprintln!("{what}");
+            let ctx = &mut Context { dir: cli.dir, progress: &mut progress, cancel: Default::default() };
+            let served = s.serve(ctx, std::io::stdin().lock(), std::io::stdout().lock());
+            return if served { ExitCode::SUCCESS } else { ExitCode::FAILURE };
         }
     };
     let mut progress = |what: &str| eprintln!("{what}");

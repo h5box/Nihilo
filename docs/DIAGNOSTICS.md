@@ -735,6 +735,16 @@ not overlap, and an image that starts where the flash does. The package of the
 microcontroller asks for something else, or the image holds more code than any
 microcontroller of this kind: millions of instructions.
 
+### S014 - The simulation does not know this circuit element yet
+
+A package uses an element that has its names and parameters in the language but no equations in
+the solver. docs/STATUS.md lists them. Everything that needs no simulation works with it.
+
+### S015 - A motor without the one shaft that it turns
+
+An element `pmsm` or `dcmotor` turns the shaft of its part, so the part has exactly one pin that turns,
+`port out shaft { shaft PIN }`, and no second motor. Two motors on one shaft are two parts whose pins are joined.
+
 ### S020 - The simulation cannot go on
 
 The equations of the circuit have no solution at this moment, whatever the step. The
@@ -1584,3 +1594,10 @@ Whoever started the command no longer waits for its result.
 
 After 1000 errors the others are only counted as this one. Repair the first ones: a bracket
 that is missing or a file of another kind makes thousands.
+
+### T013 - A step from outside cannot be done
+
+A program that uses `nihilo step` has asked for something that cannot be read, that names a
+terminal, stimulus, net or value which is not there, or that goes back in time. Nothing has
+changed and the next request is welcome. The first line that `nihilo step` writes lists all
+names.

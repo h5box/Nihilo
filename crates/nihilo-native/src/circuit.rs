@@ -7,7 +7,7 @@ mod tables;
 
 pub(crate) use tables::{DRIVE_OHMS, PULL_OHMS};
 
-use nihilo_ir::{Design, Diags};
+use nihilo_ir::{Design, Diag, Diags};
 
 /// Files of the runtime that do not depend on the design.
 pub const FILES: &[(&str, &str)] = &[
@@ -19,5 +19,16 @@ pub const FILES: &[(&str, &str)] = &[
 
 /// One C file. The same text for designs that differ in values only.
 pub fn source(d: &Design) -> Result<String, Diags> {
+    let mut missing = Diags::default();
+    for p in &d.parts {
+        for e in p.elements.iter().filter(|e| solver::is_missing(e.kind)) {
+            let text = format!("{}.{} is a `{}`, which the simulation cannot compute yet", p.path, e.name, e.kind.name());
+            let help = "leave the element out of the model until then, or simulate a device without this part";
+            missing.push(Diag::error("S014", text).about(&p.path).help(help));
+        }
+    }
+    if missing.has_errors() {
+        return Err(missing);
+    }
     Ok(tables::source(&plan::Plan::of(d)))
 }

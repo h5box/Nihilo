@@ -24,6 +24,7 @@ mod report;
 mod sim;
 mod solids;
 mod stages;
+pub mod step;
 pub mod view;
 mod whole;
 

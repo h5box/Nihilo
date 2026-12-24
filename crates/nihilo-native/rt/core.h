@@ -24,7 +24,7 @@
 
 /* What can be due. Of things due at the same time the first in this list comes
  * first. */
-typedef enum { NH_CLOSE, NH_STORY, NH_CIRCUIT, NH_TALK, NH_WAKE, NH_BODIES, NH_OPEN, NH_DUES } nh_due;
+typedef enum { NH_CLOSE, NH_STORY, NH_CIRCUIT, NH_SPIN, NH_TALK, NH_WAKE, NH_BODIES, NH_OPEN, NH_DUES } nh_due;
 
 /* A processor core. `awake`: it has something to execute and executes it. */
 typedef struct nh_core {
@@ -176,6 +176,8 @@ typedef struct nh_shaft {
 /* What one pin adds to its shaft. */
 typedef struct nh_turner {
     double torque, inertia, dry, viscous, lowest, highest;
+    /* Torque of the motor among the elements of the part until it is asked again, and what it was at that moment. */
+    double drive, seen;
     bool stops;
 } nh_turner;
 
@@ -303,6 +305,7 @@ static inline void nh_others_next(nh_device *d) {
     nh_time test = due[NH_CLOSE] < due[NH_OPEN] ? due[NH_CLOSE] : due[NH_OPEN];
     nh_time act = due[NH_STORY] < due[NH_WAKE] ? due[NH_STORY] : due[NH_WAKE];
     act = due[NH_TALK] < act ? due[NH_TALK] : act;
+    act = due[NH_SPIN] < act ? due[NH_SPIN] : act;
     act = due[NH_BODIES] < act ? due[NH_BODIES] : act;
     d->others = test < act ? test : act;
 }
@@ -553,6 +556,8 @@ nh_shaft nh_shaft_look(const nh_device *d, int net); /* as it is now */
 void nh_shaft_lend(nh_device *d, int net, double angle, double speed, double inertia, double torque);
 /* What a part has said about its shafts is gone with its supply. */
 void nh_shaft_power(nh_device *d, int part);
+/* Motors and shafts tell each other what they do. */
+void nh_shaft_due(nh_device *d);
 
 /* ----------------------------------------------------------------- story.c */
 
