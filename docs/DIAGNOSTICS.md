@@ -522,7 +522,8 @@ command sent too early, a timing that was not kept. The real part may work, now 
 During a run a pin or a part was driven beyond the absolute maximum of its datasheet:
 voltage, current, current through the protection of a pin (5 mA where the datasheet says
 nothing), heat, or the temperature of the chip on the hottest day that `limits { ambient .. }`
-allows. Each is reported once, for the run in which it was worst.
+allows. Heat and average current are those of the worst second, however long the scenario goes
+on. Each is reported once, for the run in which it was worst.
 
 ### S004 - More supply current than allowed
 
@@ -727,7 +728,8 @@ The message names the place, the help says what to change and by how much. The r
   another part before it reaches its socket.
 - Two sockets stand so close together that their plugs, grips included, do not fit side by side.
 - A button lies so close to a tall part, a screw or a wall that the collar of its plunger has
-  no room, or the hole over it is too narrow for a plunger.
+  no room, or the hole over it is too narrow for a plunger. Or its package puts the button lower
+  than the body around it.
 - A part stands where the case needs a screw post, the ring around a screw head or a wall.
 - What is left of a wall between all this would be thinner than 0.8 mm, hang in the air while it
   is printed, or touch the rest in a line only.
@@ -744,7 +746,7 @@ part named is the one whose pad a contact touches. The reasons:
 - A part or its leads reach so far out of the board that there is no room for the receptacle
   beside them.
 - There are fewer than three places, far enough apart, where nothing stands on either side,
-  and the board would tilt.
+  so that the jig can hold the board from below and above, and the board would tilt.
 - The board would go into the jig turned or upside down as well. Pins go through its screw
   holes, so one hole that is 2 mm off the pattern is enough.
 - Two screw holes are so close to each other that the clamp has no wall between the pins.

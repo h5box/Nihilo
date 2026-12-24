@@ -142,7 +142,11 @@ impl Sim {
         for w in &n.waves {
             if let Some((line, low, high)) = picture::sketch(w, 60) {
                 let range = format!("{}..{}", format_si(rounded(low), Unit::Volt), format_si(rounded(high), Unit::Volt));
-                let _ = writeln!(out, "  {}  {line}  {range}  {}", d.nets[w.net].name, wave_file(d, r, node, w));
+                let _ = write!(out, "  {}  {line}  {range}  {}", d.nets[w.net].name, wave_file(d, r, node, w));
+                // A spike is too short for the sketch.
+                let first = |volts| w.points.iter().find(|p| p.1 == volts).map_or(0.0, |p| p.0);
+                let at = |volts| format_si(format!("{:.6e}", first(volts)).parse().unwrap_or(0.0), Unit::Second);
+                out.push_str(&if low < high { format!("  lowest at {}, highest at {}\n", at(low), at(high)) } else { "\n".into() });
             }
         }
         if let Some(p) = n.waves.iter().find_map(|w| w.pulses.as_ref()) {
@@ -338,7 +342,7 @@ mod tests {
             "  FAIL  lit oled 200..  1",
             "  supply    12.35mA on average, 50mA at most",
             "    | T=23.0",
-            "  0V..3.3V  build/sim/boot/V3V3.csv",
+            "  0V..3.3V  build/sim/boot/V3V3.csv  lowest at 0s, highest at 100ms",
             "  oled at 0.3 s  build/sim/boot/oled-0.3s.png",
             "    ⠁⠀",
             "  dled  0.1 s #000000, 0.3 s #00c800",

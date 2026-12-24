@@ -76,6 +76,21 @@ fn a_regulator_without_copper() {
     }
 }
 
+/// What turns no power into heat cannot turn less. Every part leaks a little.
+#[test]
+fn advice_for_what_others_heat() {
+    let mut s = Sample::new();
+    let (ldo, cout) = (part(&s.d, "usb.ldo"), part(&s.d, "usb.cout"));
+    (s.watts[ldo], s.watts[cout]) = (1.0, 2e-8);
+    let found = findings(&s.d, &s.report()).0;
+    let help = |about: &str| {
+        let hot = found.iter().find(|f| f.code == "P001" && f.subject == [about]);
+        hot.and_then(|f| f.help.as_deref()).unwrap_or_else(|| panic!("{about}: {found:?}"))
+    };
+    assert!(help("usb.ldo").starts_with("let it turn less power into heat"), "{}", help("usb.ldo"));
+    assert!(help("usb.cout").starts_with("it is heated by its surroundings"), "{}", help("usb.cout"));
+}
+
 /// What the case is printed from matters in a warm room.
 #[test]
 fn a_case_that_goes_soft() {

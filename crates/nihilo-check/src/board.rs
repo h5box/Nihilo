@@ -134,6 +134,17 @@ fn board(d: &Design, clash: place::Clash, data: &mut serde_json::Map<String, ser
     format!("each screw a circle of {across} mm, at {} mm", all.join(", "))
 }
 
+/// A part without a `body` counts as flat, and the enclosure is as high as its parts.
+fn heights(f: &Facts, out: &mut Diags) {
+    let unknown = |id: &PartId| f.d.body(*id).size_mm.2 <= 0.0 && f.d.def(*id).class != PartClass::TestPoint;
+    let parts: Vec<PartId> = f.d.real_parts().map(|(id, _)| id).filter(unknown).collect();
+    let (Some(first), true) = (parts.first(), f.d.enclosure.is_some()) else { return };
+    let names: Vec<&str> = parts.iter().map(|id| f.path(*id)).collect();
+    let text = format!("the height of {} is not known, so the enclosure may be too low", names.join(", "));
+    let help = "add `body WIDTH x DEPTH x HEIGHT` to the part in its package, as its datasheet draws it";
+    out.push(f.about(Diag::warning("C039", text).help(help), *first));
+}
+
 fn size(f: &Facts, out: &mut Diags) {
     let Some(limit) = f.d.limits.size_mm.filter(|_| f.d.is_too_large()) else { return };
     let (outer, what) = (f.d.size_mm(), if f.d.enclosure.is_some() { "enclosure" } else { "board with its parts" });
@@ -144,17 +155,6 @@ fn size(f: &Facts, out: &mut Diags) {
         d = f.about(d.help(format!("nothing stands higher than {}", f.path(id))), id);
     }
     out.push(d);
-}
-
-/// A part without a `body` counts as flat, and the enclosure is as high as its parts.
-fn heights(f: &Facts, out: &mut Diags) {
-    let unknown = |id: &PartId| f.d.body(*id).size_mm.2 <= 0.0 && f.d.def(*id).class != PartClass::TestPoint;
-    let parts: Vec<PartId> = f.d.real_parts().map(|(id, _)| id).filter(unknown).collect();
-    let (Some(first), true) = (parts.first(), f.d.enclosure.is_some()) else { return };
-    let names: Vec<&str> = parts.iter().map(|id| f.path(*id)).collect();
-    let text = format!("the height of {} is not known, so the enclosure may be too low", names.join(", "));
-    let help = "add `body WIDTH x DEPTH x HEIGHT` to the part in its package, as its datasheet draws it";
-    out.push(f.about(Diag::warning("C039", text).help(help), *first));
 }
 
 fn enclosure(f: &Facts, out: &mut Diags) {

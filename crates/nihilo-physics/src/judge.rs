@@ -7,6 +7,11 @@ use serde_json::json;
 /// How far a rise in temperature may be off. Where that much more would break a
 /// limit, the limit is close.
 const HEAT_ERROR: f64 = 0.25;
+/// Kelvin per watt by which a part heats itself whose package does not say so. Datasheets of
+/// the smallest ones, on a board with little copper, go up to this.
+const ALONE_K_PER_W: f64 = 600.0;
+/// Share of its rise in temperature from which on a part counts as the reason for it.
+const OWN_SHARE: f64 = 0.1;
 /// What laminate of the usual grade stands for good, when the source sets no limit.
 const LAMINATE_C: f64 = 130.0;
 
@@ -73,7 +78,8 @@ fn hot_part(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
         true => format!("{path} gets {hot:.0} C hot in a room of {room:.0} C, its limit is {limit:.0} C"),
         false => format!("{path} comes close to its limit: {hot:.0} C of {limit:.0} C in a room of {room:.0} C"),
     })?;
-    let help = if p.watts > 0.0 {
+    let own = p.watts * d.def(p.part).ratings.theta_ja.unwrap_or(ALONE_K_PER_W);
+    let help = if own > OWN_SHARE * (hot - room) {
         "let it turn less power into heat, give its pads more copper, or take a larger package"
     } else {
         "it is heated by its surroundings: move it away from what gets hot, or let the heat out"
