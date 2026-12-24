@@ -38,13 +38,26 @@ a program and a list of steps, and gets the record back within minutes.
 | `hal_sleep_ms(100)` | 100.003 ms | 100.010 ms | |
 | 4096 bytes to the computer | 8.4 ms | 32.5 ms | that computer fetches two packets a millisecond |
 
-## A fault that no simulation had shown
+## A fault that no simulation had shown, and a repair that was none
 
-`hal_store_write()` failed on the chip whenever one of the pieces of 64 bytes that it writes began with an even byte:
-after an erase or a program operation the controller SPI1 itself waits for the flash. `SPI1_USR` is gone by then, `SPI1_FLASH_PE` still
-stands, and a command that comes meanwhile is forgotten. The driver looked at the first bit only, took the bytes that it
-had just written for the status of the flash, and went on. Waiting for `SPI1_CMD` to be 0 repairs it: 8 of 8 failed
-before, 8 of 8 right after. The model has to keep the second bit as long as the chip does.
+`hal_store_write()` loses what it should keep. While the flash is busy with an erase or a program operation, the
+controller SPI1 drops every command: `SPI1_USR` is clear again after 46 to 55 cycles in place of 127, nothing has gone to
+the flash, and **the buffer stands as it was**. The driver takes its first bit for the status of the flash. Where it is 1
+by chance the driver asks again until the flash answers, and all goes well. Where it is 0 the driver goes on: the program
+operation is dropped, and so may be the reading back, which then compares the buffer with itself.
+
+What stood here before, that `SPI1_FLASH_PE` stands until the flash is ready, is wrong. `store/` has measured it: that bit goes
+together with `SPI1_USR` when the last bit is out, 211 cycles after the start of an erase and 2251 after that of 64 bytes.
+Waiting for it has repaired nothing, and that 8 of 8 blocks were right afterwards was luck. The run of hours has shown it: six blocks
+kept, then eleven refused in a row, for the old block stays, and with it its bit.
+
+| 80 blocks of 8, 200 and 2040 bytes, `store-many/` | kept | refused | said to be kept, but lost |
+|---|---|---|---|
+| driver of 2bfabb04 | 0 | 51 | **29** |
+| the same with the buffer set to "busy" before every question, `../patches/store-busy.patch` | 80 | 0 | 0 |
+
+An erase of a blank sector took 33.5 ms, of a used one 34.6 and 36.0; 64 bytes took 168 us. All questions are dropped until the
+flash is ready: no answer ever said "busy". `records/store-revision-0.4.txt` holds every number.
 
 ## The flash can be read seven to twelve times faster
 
@@ -88,7 +101,7 @@ What to write, from code in RAM, without interrupts, SPI0 at 0x60003000; names f
 
 Run at 15:05 UTC with the drivers of 4b36c31f; `more/` is the program, `records/more-*` what came out.
 
-- **Settings are kept.** `hal_store_write()` gives 0 and all 200 bytes come back, in 40 ms.
+- Settings: `hal_store_write()` gave 0 and all 200 bytes came back, in 40 ms. That was luck, see above.
 - **The flash is read with 80 MHz over two lines from the first line of `main()` on:** 168 to 172 cycles for a line instead of 1171.
   Forced to find its pattern wrong, the start-up code leaves everything as the ROM had it, and the program runs as slowly as before.
 - **The cache throws out what came first, not what was used least:** with nine lines for eight places the first one is gone,
@@ -112,9 +125,20 @@ How even a beat of 20 kHz is, in cycles between two calls of `hal_every()`; 4000
 **A second fault, this time in both worlds:** with SCL held low a transfer gives `HAL_ETIMEOUT` after 1.17 s and not after the
 5 ms that the driver means. It counts them with `hal_cycles()`, which stand still in `hal_idle()`.
 
+## Third round: a CAN controller alone, and the signal for lamps
+
+`third/`, 15:13 UTC, `records/third-revision-0.4.txt`.
+
+- **CAN with nobody else on the bus** (TX and RX on one pin): the counter for errors while sending grows by 8 with every attempt, stays at 128,
+  the controller is "error passive", goes on trying for ever and never leaves the bus, as ISO 11898 wants it. In the simulation the
+  controller does not hear its own pin, takes that for wrong bits and leaves the bus: the model leads no pin back to its own unit yet.
+- **`hal_pulses()`**, looked at with SPI2 on the same pin 40 million times a second: 300 and 900 ns of 1250, 400 and 800 of 1250, 250 and
+  600 of 900 are what was asked for, each of them, to one look of 25 ns. 480 pulses take 1 % longer than in the simulation.
+
 `soak/` works for hours: a megabyte of flash read every ten seconds, settings written every five minutes, a beat of 1 kHz counted
-against the clock, a kilobyte echoed after each line. What it finds is written here when it ends.
+against the clock, a kilobyte echoed after each line. After 81 minutes: 483 echoes without a wrong byte, 4.87 million beats, every sum
+of the flash right, and 11 of 17 stores refused, see above. It runs again with the repaired driver.
 
 ## Not asked yet
 
-Lamps at IO8 or IO10, trains of pulses, I2C with a partner, CAN, the converter against a known voltage, the radio, currents, heat.
+Lamps at IO8 or IO10, I2C and CAN with a partner, the converter against a known voltage, the radio, currents, heat.
