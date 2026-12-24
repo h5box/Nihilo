@@ -3,6 +3,7 @@
 
 use super::faults::{self, add_part, unwire, wire};
 use super::{station, text};
+use crate::crew::mistrust;
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, Image, Injection, RunOptions, Session, SessionOptions, Snapshot, build_with};
@@ -160,6 +161,16 @@ impl<'a> Bench<'a> {
             lost: None,
             most_amps: 0.0,
         })
+    }
+
+    /// This board has a fault, and a good one the pace `good`.
+    pub fn mistrust(&mut self, good: f64) -> Result<(), Diag> {
+        mistrust(&mut self.s, good)
+    }
+
+    /// Events per second since the board got power, for [`Bench::mistrust`].
+    pub fn pace(&mut self) -> Result<f64, Diag> {
+        self.s.pace()
     }
 
     /// Never fails: what the simulator cannot do is a reading, too.

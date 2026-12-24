@@ -21,7 +21,23 @@
 
 #define PROTOCOL 1
 
-enum { START, RUN, BEGIN, FINISH, ACT, INJECT, HOLD, VOLTS, SNAPSHOT, RESTORE, REPORT, FORGET, REQUESTS };
+enum {
+    START,
+    RUN,
+    BEGIN,
+    FINISH,
+    ACT,
+    INJECT,
+    HOLD,
+    VOLTS,
+    SNAPSHOT,
+    RESTORE,
+    REPORT,
+    FORGET,
+    ALLOW,
+    WORKED,
+    REQUESTS
+};
 enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
 
 static int wire;
@@ -741,6 +757,27 @@ static bool restore(reader *r) {
         load_device(r, nh_device_at(i));
     }
     nh_recover();
+    nh_count_anew();
+    return true;
+}
+
+/* ------------------------------------------------------------------ patience */
+
+static bool allow(reader *r) {
+    double at_once = get_f64(r), per_second = get_f64(r);
+    if (!complete(r)) {
+        return false;
+    }
+    nh_allow(at_once, per_second);
+    return true;
+}
+
+static bool worked(reader *r) {
+    if (!complete(r)) {
+        return false;
+    }
+    put_u64(nh_done.events);
+    put_u64(nh_done.since);
     return true;
 }
 
@@ -768,9 +805,9 @@ static void greet(void) {
 
 static void serve(void) {
     static bool (*const handlers[REQUESTS])(reader *) = {
-        [START] = start,       [RUN] = run,         [BEGIN] = begin,   [FINISH] = finish,
-        [ACT] = act,           [INJECT] = inject,   [HOLD] = hold,     [VOLTS] = volts,
-        [SNAPSHOT] = snapshot, [RESTORE] = restore, [REPORT] = report, [FORGET] = forget,
+        [START] = start,   [RUN] = run,       [BEGIN] = begin, [FINISH] = finish,     [ACT] = act,
+        [INJECT] = inject, [HOLD] = hold,     [VOLTS] = volts, [SNAPSHOT] = snapshot, [RESTORE] = restore,
+        [REPORT] = report, [FORGET] = forget, [ALLOW] = allow, [WORKED] = worked,
     };
     uint32_t length;
     receive((uint8_t *)&length, sizeof length);

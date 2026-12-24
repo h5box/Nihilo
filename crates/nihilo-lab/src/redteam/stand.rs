@@ -553,9 +553,11 @@ impl States {
             run.s.begin(&b.d, &proof.quiet(seconds), &RunOptions::default())?;
             let mut loads = Vec::new();
             let mut left = seconds;
+            let mut pace: f64 = 0.0;
             while left > 0.0 {
                 let piece = left.min(harm::HEAT_SECONDS);
                 run.wait(piece)?;
+                pace = pace.max(run.s.pace()?);
                 let over = |n: &NodeReport| match fidelity {
                     Fidelity::Fast => harm::nearly(&b.d, n, piece, piece, None),
                     Fidelity::Exact => harm::loaded(&b.d, n, piece, None),
@@ -564,6 +566,7 @@ impl States {
                 run.s.reset_stats()?;
                 left -= piece;
             }
+            b.pace.get_or_init(|| pace);
             Ok(States { cold, working: run.s.snapshot()?, moments: Vec::new(), loads: harm::worst(loads) })
         })?;
         states.add(b, moments)?;
