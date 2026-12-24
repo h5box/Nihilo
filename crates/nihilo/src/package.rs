@@ -188,7 +188,7 @@ mod tests {
 
     #[test]
     fn a_directory_that_cannot_be_read_is_no_empty_one() {
-        let p = project("unread", &[("nihilo.toml", ""), ("hw/main.nhl", ""), ("build/fab", "a file")]);
+        let p = project("unread", &[("nihilo.toml", "[device]\nname = \"x\"\n"), ("hw/main.nhl", ""), ("build/fab", "a file")]);
         let below = |name: &str| files_below(&p.root, vec![name.into()]).map_err(|d| d.code);
         assert_eq!(below("nowhere"), Ok(vec![]));
         assert_eq!(below("build/fab"), Err("T001".into()));
