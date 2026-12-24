@@ -65,11 +65,13 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
             }
         };
         above("voltage", s.peak_volts, p.params.get("volts").map(|q| q.value).filter(|_| r.volts.is_none()).or(r.volts), Unit::Volt);
-        above("average current", s.avg_amps, r.amps, Unit::Ampere);
+        // A part has got hot within a second.
+        let watts = s.avg_watts.max(s.second_watts);
+        above("average current", s.avg_amps.max(s.second_amps), r.amps, Unit::Ampere);
         above("peak current", s.peak_amps, r.peak_amps, Unit::Ampere);
-        above("heat", s.avg_watts, r.watts, Unit::Watt);
+        above("heat", watts, r.watts, Unit::Watt);
         if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
-            let hot = d.limits.ambient_c.max + s.avg_watts * theta;
+            let hot = d.limits.ambient_c.max + watts * theta;
             above("chip temperature on the hottest day", hot, Some(junction.max), Unit::Celsius);
         }
     }

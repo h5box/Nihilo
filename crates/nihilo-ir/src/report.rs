@@ -99,6 +99,12 @@ pub struct PartStress {
     pub avg_watts: f64,
     /// Over 1 us.
     pub peak_watts: f64,
+    /// Averages over the worst second of a whole scenario: what the part has to bear, however
+    /// quiet the rest was. 0 where nobody looked second by second.
+    #[serde(default)]
+    pub second_amps: f64,
+    #[serde(default)]
+    pub second_watts: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]

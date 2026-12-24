@@ -107,7 +107,7 @@ impl Layout<'_> {
 
 fn part(r: &mut Reader, mean: impl Fn(f64) -> f64) -> Option<PartStress> {
     let (coulombs, peak_amps, peak_volts, joules, peak_watts) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?, r.f64()?);
-    Some(PartStress { avg_amps: mean(coulombs), peak_amps, peak_volts, avg_watts: mean(joules), peak_watts })
+    Some(PartStress { avg_amps: mean(coulombs), peak_amps, peak_volts, avg_watts: mean(joules), peak_watts, ..PartStress::default() })
 }
 
 fn pin_stress(r: &mut Reader, pin: PinRef) -> Option<PinStress> {
