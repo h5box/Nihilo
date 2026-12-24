@@ -106,17 +106,17 @@ static void names_the_speed_of_the_device(void) {
     static const struct {
         double baud;
         const char *said;
-    } cases[] = {{9600, "the device sends 9600 baud, this terminal listens at 115200"},
-                 {19200 * 1.03, "the device sends 19200 baud, "},
-                 {921600, "the device sends 921600 baud, "},
-                 {74880, "the device sends 74880 baud, which is no usual rate, "}};
+    } cases[] = {{4800, "the device sends 4800 baud, this terminal listens at 200"},
+                 {1200 * 1.03, "the device sends 1200 baud, "},
+                 {2400, "the device sends 2400 baud, "},
+                 {750, "the device sends 750 baud, which is no usual rate, "}};
     for (int i = 0; i < 4; i++) {
         bench *b = plugged_in(BAUD);
         bench_wire(b, PIN_RX, NH_LOW);
         bench_run(b, bench_now(b) + 100 * NH_NS);
         bench_wire(b, PIN_RX, NH_HIGH);
         bench_run(b, bench_now(b) + NH_MS);
-        for (int k = 0; k < 20; k++)
+        while (bench_now(b) < 4 * NH_S)
             for (const char *c = "Hello, world\n"; *c; c++)
                 send_frame(b, (unsigned char)*c, true, BAUD / cases[i].baud);
         CHECK(strstr(bench_log(b), cases[i].said) != NULL);
