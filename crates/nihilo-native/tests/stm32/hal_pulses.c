@@ -5,7 +5,14 @@
 #include <math.h>
 #include <string.h>
 
-#define STEP (1e12 / 170e6) /* of a timer, ps */
+#ifdef STM32G031
+#define HERTZ 64e6   /* of a timer */
+enum { SHORT = 16 }; /* ns, one cycle */
+#else
+#define HERTZ 170e6 /* of a timer */
+enum { SHORT = 6 }; /* ns, one cycle */
+#endif
+#define STEP (1e12 / HERTZ) /* ps */
 
 typedef struct {
     uint32_t zero, one, period; /* ns */
@@ -32,7 +39,7 @@ static bool reads(output o, const uint8_t *bytes, size_t n, times t) {
     const bench_edge *e;
     int all = bench_edges(b, &e);
     size_t bit = 0;
-    double divider = ceil((t.period * 0.17 + 0.5 - 1) / 65535), step = STEP * (divider < 1 ? 1 : divider);
+    double divider = ceil((t.period * (HERTZ / 1e9) + 0.5 - 1) / 65535), step = STEP * (divider < 1 ? 1 : divider);
     double period = round(t.period * 1e3 / step) * step;
     nh_time first = 0, rise = 0;
     bool same = true;
@@ -70,6 +77,10 @@ static void any_bytes(size_t n) {
 
 static void every_timer(void) {
     static const output list[] = {
+#ifdef STM32G031
+        {HAL_PWM(PA8, TIM1, 1, 0), PIN_PA8},  {HAL_PWM(PA1, TIM2, 2, 0), PIN_PA1},  {HAL_PWM(PB4, TIM3, 1, 0), PIN_PB4},
+        {HAL_PWM(PA6, TIM16, 1, 0), PIN_PA6}, {HAL_PWM(PA7, TIM17, 1, 0), PIN_PA7}, {HAL_PWM(PA7, TIM1, 1, 1), PIN_PA7},
+#else
         {HAL_PWM(PA8, TIM1, 1, 0), PIN_PA8},   {HAL_PWM(PA1, TIM2, 2, 0), PIN_PA1},
         {HAL_PWM(PB4, TIM3, 1, 0), PIN_PB4},   {HAL_PWM(PB6, TIM4, 1, 0), PIN_PB6},
         {HAL_PWM(PB9, TIM8, 3, 0), PIN_PB9},   {HAL_PWM(PA2, TIM15, 1, 0), PIN_PA2},
@@ -77,6 +88,7 @@ static void every_timer(void) {
         {HAL_PWM(PB13, TIM1, 1, 1), PIN_PB13},
 #ifdef BIG
         {HAL_PWM(PA3, TIM5, 4, 0), PIN_PA3},   {HAL_PWM(PC2, TIM20, 2, 0), PIN_PC2},
+#endif
 #endif
     };
     for (size_t i = 0; i < sizeof list / sizeof *list; i++) {
@@ -98,10 +110,9 @@ static void any_length(void) {
 }
 
 static void any_times(void) {
-    static const times list[] = {{250, 500, 800},        {6, 780, 800},
-                                 {200, 800, 385000},     {5320, 1000, 9000},
-                                 {40000, 20000, 100000}, {300000, 100000, 1000000},
-                                 {2000, 5000, 3000000},  {50000000, 99000000, 100000000}};
+    static const times list[] = {
+        {250, 500, 800},        {SHORT, 780, 800},         {200, 800, 385000},    {5320, 1000, 9000},
+        {40000, 20000, 100000}, {300000, 100000, 1000000}, {2000, 5000, 3000000}, {50000000, 99000000, 100000000}};
     for (size_t i = 0; i < sizeof list / sizeof *list; i++) {
         size_t n = list[i].period > 10000000 ? 1 : list[i].period > 10000 ? 12 : 64;
         program_start();

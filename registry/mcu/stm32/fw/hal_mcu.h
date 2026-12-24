@@ -1,4 +1,5 @@
-/* hal_mcu.h - the handles of hal.h for the STM32, and what is special here.
+/* hal_mcu.h - the handles of hal.h for the STM32, and what is special here. What the STM32G031 does in
+ * another way stands at the end.
  *
  * Clock: a G4 runs at 170 MHz. A crystal between PF0 and PF1 is told to the part in the source,
  * `hse: 8MHz`, and then everything counts by it. Without one it is the internal oscillator, which
@@ -60,6 +61,20 @@
  * write erases one of them, which bears 10000 times (DS12589 table 47): 20000 writes. The supply has
  * to stay above 1.71 V. NMI_Handler() belongs to it: a write that lost its supply can leave words that
  * raise an NMI when they are read.
+ *
+ * STM32G031: 64 MHz from the internal oscillator, 1 % off at 30 C and up to 2 % more over the
+ * temperature (DS12992 table 39); its package has no pins for a crystal. It has no CAN, no USB and
+ * no hal_motor.h.
+ * UART: 977 Bd to 4 MBd with USART2, which has no FIFO: another interrupt of its priority must not take
+ * longer than a byte. USART1 11 Bd to 4 MBd, LPUART1 200 Bd to 10 MBd.
+ * SPI: 250 kHz to 32 MHz.
+ * PWM: from 1 Hz to 32 MHz. Pulses: right to 16 ns up to a period of 1 ms, and channel 5 of DMA1 belongs
+ * to them.
+ * ADC: a pin is connected for 1.2 us, a source below some 15 kOhm.
+ * Encoder: TIM1, TIM2 and TIM3, 65536 counts at the most and 4294967295 with TIM2; edges closer together
+ * than 125 ns are taken for noise.
+ * Beat: TIM14, 1 Hz to 32 MHz, as far as the core follows. hal_cycles() goes on while the core sleeps.
+ * Settings: the last two pages, 4 KiB; each bears 10000 erasures (DS12992 table 45).
  */
 #ifndef HAL_MCU_H
 #define HAL_MCU_H
@@ -78,17 +93,19 @@
 #define HAL_CAN_BUFFER 16
 
 #define HAL_HAS_SPI
-#define HAL_HAS_CAN
 #define HAL_HAS_HALF
-#define HAL_HAS_USB
-#define HAL_HAS_MOTOR
 #define HAL_HAS_ENCODER
 #define HAL_HAS_TIMER
 #define HAL_HAS_PULSES
-#if defined STM32G431 || defined STM32G474
 #define HAL_HAS_STORE
 #define HAL_STORE_BYTES 2040
+#ifdef STM32G031
+#define HAL_STORE_MS 90 /* DS12992 table 44: 40 for the page, 256 * 0.125, and for the checksums */
+#else
 #define HAL_STORE_MS 55 /* DS12589 table 46: 24.5 for the page, 256 * 0.083, and for the checksums */
+#define HAL_HAS_CAN
+#define HAL_HAS_USB
+#define HAL_HAS_MOTOR
 #endif
 
 /* The port, 0 for A, times 16 plus the number of the pin. PA13 and PA14 are for the debugger. */
@@ -107,6 +124,12 @@ enum {
     HAL_PORT_PINS(G, 6),
     HAL_NO_PIN = 0xff,
 };
+#ifdef STM32G031
+enum { HAL_USART1, HAL_USART2, HAL_LPUART1, HAL_SERIAL_PORTS };
+enum { HAL_SPI1, HAL_SPI2, HAL_SPI_BUSES };
+enum { HAL_I2C1, HAL_I2C2, HAL_I2C_BUSES };
+enum { HAL_TIM1, HAL_TIM2, HAL_TIM3, HAL_TIM16, HAL_TIM17, HAL_TIM14, HAL_TIMERS };
+#else
 enum { HAL_USART1, HAL_USART2, HAL_USART3, HAL_UART4, HAL_UART5, HAL_LPUART1, HAL_SERIAL_PORTS };
 enum { HAL_SPI1, HAL_SPI2, HAL_SPI3, HAL_SPI_BUSES };
 #ifdef STM32G474
@@ -129,6 +152,7 @@ enum {
     HAL_TIM7,
     HAL_TIMERS
 };
+#endif
 
 /* A pin with the number of the alternate function that brings a signal to it, which differs from pin
  * to pin even for the same signal. */

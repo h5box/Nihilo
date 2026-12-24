@@ -10,15 +10,18 @@ enum {
     PWR_SR2 = 0x14,
     PWR_SCR = 0x18,
     PWR_PUCRA = 0x20,
-    PWR_CR5 = 0x80,
+    PWR_CR5 = 0x80, /* not in an STM32G0 */
 };
+/* The last of the registers PWR_PDCRx */
+#define PWR_PULLS_END (CHIP_PORTS * 8 + PWR_PUCRA)
 #define VOSF BIT(10)
 
 #define POWER_ON_DELAY (250 * NH_US) /* DS table 18, tRSTTEMPO */
 #define RESET_PULSE (20 * NH_US)     /* RM 7.1.2 */
 /* From the end of a reset to the first instruction. DS table 28 has no number; an estimate. */
 #define RESET_DELAY (10 * NH_US)
-/* RM 6.1.5 asks for a wait for VOSF and has no number for it, nor has DS; an estimate. */
+/* RM 6.1.5 asks for a wait for VOSF and has no number for it, nor has DS; that is the one of DS12992
+ * table 35. */
 #define VOLTAGE_DELAY (20 * NH_US)
 
 /* ----------------------------------------------------------------- resets */
@@ -67,10 +70,25 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     clocks_update(p, c);
 }
 
+#ifdef CHIP_IS_G0
+/* RM0444 2.5.4: an STM32G0 looks at its flash when the supply comes, and at BOOT0 only if its option
+ * bytes say so, which they do not as it is shipped. */
+static bool flash_empty(nh_part *p) {
+    const nh_firmware *f = nh_firmware_of(p);
+    for (int i = 0; f && i < 8; i++)
+        if (f->flash[i] != 0xff)
+            return false;
+    return f;
+}
+#endif
+
 static void power_up(nh_part *p, chip *c) {
     for (uint32_t i = 0; i < RAM_BYTES; i++)
         c->ram[i] = (uint8_t)rubbish(i);
     pads_find(p, c);
+#ifdef CHIP_IS_G0
+    c->empty = flash_empty(p);
+#endif
     chip_reset(p, c, RESET_BOR);
 }
 
@@ -95,13 +113,18 @@ static void nrst_edge(nh_part *p, chip *c, bool high) {
  * does an empty flash. */
 static void start_due(nh_part *p, chip *c, int n) {
     (void)n;
-    bool boot0 = nh_level(p, c->pin_of[BOOT0]);
-    const nh_firmware *f = nh_firmware_of(p);
-    if (!f)
+    if (!nh_firmware_of(p))
         return;
-    if (boot0) {
+#ifdef BOOT0
+    if (nh_level(p, c->pin_of[BOOT0])) {
         nh_fault(p, "PB8 (BOOT0) is high at the end of a reset: the chip starts its boot loader instead of the "
                     "firmware (RM 2.6)");
+        return;
+    }
+#endif
+    if (c->empty) {
+        nh_fault(p, "the flash was empty when the supply came: the chip starts its boot loader instead of the "
+                    "firmware until the supply comes anew (RM 2.5.4)");
         return;
     }
     c->held = false;
@@ -115,19 +138,31 @@ static void start_due(nh_part *p, chip *c, int n) {
 
 /* -------------------------------------------------------- the current drawn */
 
-/* DS tables 21 and 27, typical at 25 °C with all peripherals off: both follow a line. */
+/* Typical at 25 °C with all peripherals off, in A and A/MHz: held in reset, asleep and awake, each in
+ * range 1 and range 2, and more while the flash is written or erased. Both follow a line. */
+typedef struct consumption {
+    double held, asleep[2][2], awake[2][2], writes;
+} consumption;
+#ifdef CHIP_IS_G0
+/* DS12992 tables 26 (reduced code), 27 and 44. The first has one frequency for each range, and nothing
+ * has a number for the reset: both begin where the sleeping core does, an assumption. */
+static const consumption draws = {
+    0.2e-3, {{0.2e-3, 0.0175e-3}, {0.1e-3, 0.0125e-3}}, {{0.2e-3, 0.0813e-3}, {0.1e-3, 0.094e-3}}, 3e-3};
+#else
+/* DS tables 21, 27 and 46 */
+static const consumption draws = {
+    0.24e-3, {{0.22e-3, 0.0394e-3}, {0.13e-3, 0.035e-3}}, {{0.24e-3, 0.139e-3}, {0.15e-3, 0.118e-3}}, 3.5e-3};
+#endif
+
 static void supply_current(nh_part *p, chip *c) {
-    double mega = hclk(c) / 1e6, amps;
-    if (c->held)
-        amps = 0.24e-3;
-    else if (c->core.sleeping)
-        amps = c->pwr.range2 ? 0.13e-3 + 0.035e-3 * mega : 0.22e-3 + 0.0394e-3 * mega;
-    else
-        amps = c->pwr.range2 ? 0.15e-3 + 0.118e-3 * mega : 0.24e-3 + 0.139e-3 * mega;
+    const double *line = (c->core.sleeping ? draws.asleep : draws.awake)[c->pwr.range2];
+    double amps = c->held ? draws.held : line[0] + line[1] * hclk(c) / 1e6;
+#ifndef CHIP_IS_G0
     if (!c->pwr.range2 && !(c->pwr.cr5 & BIT(8)) && !c->held)
         amps *= 1.07; /* 1.28 V instead of 1.2 V */
+#endif
     if (c->flash.busy > c->now)
-        amps += 3.5e-3; /* DS table 46, for writing and erasing */
+        amps += draws.writes;
     if (amps == c->amps)
         return;
     c->amps = amps;
@@ -155,9 +190,9 @@ static uint32_t pwr_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
         value = c->pwr.cr3;
     else if (word == PWR_SR2)
         value = BIT(7) | BIT(8) | (c->pwr.changing ? VOSF : 0); /* the flash and the low-power regulator are ready */
-    else if (word == PWR_CR5)
+    else if (word == PWR_CR5 && HAS_BOOST)
         value = c->pwr.cr5;
-    else if (word < PWR_PUCRA || word > PWR_CR5)
+    else if (word < PWR_PUCRA || word >= PWR_PULLS_END)
         no_register(p, "PWR", reg);
     return value >> 8 * (reg & 3) & lanes(bytes);
 }
@@ -168,7 +203,7 @@ static void pwr_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     if (word == PWR_CR1) {
         uint32_t scale = value >> 9 & 3;
         if (scale != 1 && scale != 2) {
-            nh_fault(p, "VOS in PWR_CR1 is set to the reserved value %u (RM 6.4.1)", (unsigned)scale);
+            nh_fault(p, "VOS in PWR_CR1 is set to the reserved value %u (" CITE("6.4.1", "4.4.1") ")", (unsigned)scale);
             return;
         }
         if (value & BIT(14))
@@ -181,7 +216,7 @@ static void pwr_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             wait_time(c, WAIT_VOLTAGE, c->now + VOLTAGE_DELAY);
             clocks_update(p, c);
         }
-    } else if (word == PWR_CR5) {
+    } else if (word == PWR_CR5 && HAS_BOOST) {
         c->pwr.cr5 = c->pwr_cr5 = value & BIT(8);
         clocks_update(p, c);
     } else if (word == PWR_CR3) {
@@ -195,8 +230,8 @@ static void pwr_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         if (value)
             refuse(p, "waking up from Standby by a pin (PWR_CR4)");
     } else if (word == PWR_SR1 || word == PWR_SR2) {
-        nh_fault(p, "PWR_SR1 and PWR_SR2 can only be read (RM 6.4.5)");
-    } else if (word >= PWR_PUCRA && word < PWR_CR5) {
+        nh_fault(p, "PWR_SR1 and PWR_SR2 can only be read (" CITE("6.4.5", "4.4.5") ")");
+    } else if (word >= PWR_PUCRA && word < PWR_PULLS_END) {
         if (value)
             refuse(p, "the pulls of PWR_PUCRx and PWR_PDCRx");
     } else if (word != PWR_SCR) {

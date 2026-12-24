@@ -11,20 +11,31 @@
 /* clang-format off */
 #include "soc/clock.c"
 #include "soc/pins.c"
+#ifdef CHIP_IS_G0
+#include "soc/exti_g0.c"
+#else
+#include "soc/exti_g4.c"
+#endif
 #include "soc/power.c"
 #include "soc/flash.c"
 #include "soc/dma.c"
 #include "soc/timer.c"
+#ifdef CHIP_IS_G0
+#include "soc/adc_g0.c"
+#else
 #include "soc/adc.c"
 #include "soc/cordic.c"
+#endif
 #include "soc/talk.c"
 #include "soc/usart.c"
 #include "soc/spi.c"
-#include "soc/can.c"
 #include "soc/i2c.c"
 #include "soc/watchdog.c"
+#ifndef CHIP_IS_G0
+#include "soc/can.c"
 #include "soc/crs.c"
 #include "soc/usb.c"
+#endif
 #include "soc/comms.c"
 /* clang-format on */
 
@@ -100,13 +111,19 @@ static const block_kind absent;
 
 #define ROW(name, base, size, bus, bit, kind, n) [B_##name] = {base, size, bus, bit, n, &kind, #name},
 #define SIGNAL_ROW(name, kind, n) [B_##name] = {0, 0, FREE, 0, n, &kind, #name},
-static const block blocks[BLOCKS] = {
-    MOTOR_BLOCKS(ROW) COMMS_BLOCKS(ROW) SIGNAL_ROW(SYS, absent, 0) SIGNAL_ROW(COMP1, absent, 0)
-        SIGNAL_ROW(COMP2, absent, 1) SIGNAL_ROW(COMP3, absent, 2) SIGNAL_ROW(COMP4, absent, 3)
-            SIGNAL_ROW(I2S, absent, 0) SIGNAL_ROW(I2S2, absent, 0) SIGNAL_ROW(I2S3, absent, 0)
+#ifdef CHIP_IS_G0
+#define SIGNAL_ROWS SIGNAL_ROW(I2S1, absent, 0) SIGNAL_ROW(I2S, absent, 0) SIGNAL_ROW(TIM15, absent, 0)
+#else
+#define SIGNAL_ROWS                                                                                                    \
+    SIGNAL_ROW(COMP1, absent, 0)                                                                                       \
+    SIGNAL_ROW(COMP2, absent, 1) SIGNAL_ROW(COMP3, absent, 2) SIGNAL_ROW(COMP4, absent, 3) SIGNAL_ROW(I2S, absent, 0)  \
+        SIGNAL_ROW(I2S2, absent, 0) SIGNAL_ROW(I2S3, absent, 0)
+#endif
+static const block blocks[BLOCKS] = {MOTOR_BLOCKS(ROW) COMMS_BLOCKS(ROW) SIGNAL_ROW(SYS, absent, 0) SIGNAL_ROWS
 #ifdef CHIP_IS_BIG
-                SIGNAL_ROW(COMP5, absent, 4) SIGNAL_ROW(COMP6, absent, 5) SIGNAL_ROW(COMP7, absent, 6)
-                    SIGNAL_ROW(FMC, absent, 0) SIGNAL_ROW(QUADSPI1, absent, 0)
+                                         SIGNAL_ROW(COMP5, absent, 4) SIGNAL_ROW(COMP6, absent, 5)
+                                             SIGNAL_ROW(COMP7, absent, 6) SIGNAL_ROW(FMC, absent, 0)
+                                                 SIGNAL_ROW(QUADSPI1, absent, 0)
 #endif
 };
 
@@ -165,7 +182,7 @@ static int block_of(nh_part *p, chip *c, uint32_t addr, bool write) {
     if (!b->kind->read)
         refuse(p, b->name);
     else if (!(c->rcc.on[b->bus] & BIT(b->bit)))
-        nh_fault(p, "%s is used while its clock is off (RM 7.2.17)", b->name);
+        nh_fault(p, "%s is used while its clock is off (" CITE("7.2.17", "5.2.17") ")", b->name);
     else
         nh_fault(p, "%s is used while it is held in reset", b->name);
     return -1;
@@ -175,14 +192,16 @@ static int block_of(nh_part *p, chip *c, uint32_t addr, bool write) {
 static uint8_t *memory(chip *c, uint32_t addr, int bytes) {
     if (addr - RAM_BASE <= (uint32_t)(RAM_BYTES - bytes))
         return c->ram + (addr - RAM_BASE);
-    if (addr - CCM_BASE <= (uint32_t)(CCM_BYTES - bytes))
+    if (CCM_BYTES > 0 && addr - CCM_BASE <= (uint32_t)(CCM_BYTES - bytes))
         return c->ram + CCM_AT + (addr - CCM_BASE);
     return NULL;
 }
 
 /* RM 2.3: each word from 0x42000000 on is a bit of the first MiB of peripherals, and from 0x22000000 on
- * one of the RAM. */
+ * one of the RAM. A Cortex-M0+ has nothing like it. */
 static bool is_bit(uint32_t addr) {
+    if (CORE != NH_CORTEX_M4F)
+        return false;
     return addr >> 25 == 0x21 || addr >> 25 == 0x11;
 }
 static uint32_t bit_word(uint32_t addr) {
@@ -252,10 +271,10 @@ static nh_time core_sleeps(nh_part *p, void *state, bool on, bool deep) {
 }
 
 const nh_cortex_chip SOC_(_arm) = {
-    .kind = NH_CORTEX_M4F,
+    .kind = CORE,
     .irqs = IRQS,
-    .priority_bits = 4,
-    .systick_divider = 8, /* RM 7.2, figure 17 */
+    .priority_bits = PRIORITY_BITS,
+    .systick_divider = 8, /* RM 7.2, figure 17; RM0444 figure 10 */
     .irq_names = irq_names,
     .read = bus_read,
     .write = bus_write,

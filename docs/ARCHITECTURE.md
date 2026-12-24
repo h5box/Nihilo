@@ -484,7 +484,7 @@ have the same output as under QEMU, translated and interpreted (`tests/thumb/tra
 
 ### STM32
 
-All of them are one package, `registry/mcu/stm32`. `g431.c` and `g474.c` are tables of what one chip has:
+All of them are one package, `registry/mcu/stm32`. `g431.c`, `g474.c` and `g031.c` are tables of what one chip has:
 blocks of registers with address, clock enable and kind, interrupts, timers with their
 abilities, inputs of the converters. Each includes `soc.c`, which knows no chip, and that the kinds of
 blocks in `soc/`. A block gets reads and writes by offset only while its clock runs; outside of that
@@ -492,7 +492,9 @@ the access is a fault, as in silicon nobody would answer. A block that is in the
 model says so when firmware touches it. Blocks that work in time have an alarm each; the one
 wake-up of the part is the earliest of all and of the core. Timers go from event to event, never
 cycle by cycle, and are compared at random with a second, slow description that does
-(`tests/stm32/timer.c`). All test programs run for each chip; `BIG` names the pads of the G474.
+(`tests/stm32/timer.c`). What the families do in different ways lies in
+files of its own, `clock_g0.c` beside `clock_g4.c`. All test programs run for each chip that has what they
+test; `BIG` names the pads of the G474.
 
 The drivers in `fw/` reach registers through `stm32_io.h` only. The tests of `nihilo-native` put
 another file of that name in front of it and so run the same drivers on this computer against the

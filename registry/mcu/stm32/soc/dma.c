@@ -25,7 +25,6 @@ enum { DMA_CCR = 0x00, DMA_CNDTR = 0x04, DMA_CPAR = 0x08, DMA_CMAR = 0x0c };
 /* Cycles that one transfer takes: a cycle for the arbitration, a read and a write of two cycles each
  * (12.4.2). An access to a slow bus takes longer, which is not modelled. */
 enum { TRANSFER = 5 };
-enum { DMA_ALL = 2 * DMA_CHANNELS };
 
 static bool dma_requested(const chip *c, int channel) {
     uint32_t from = c->dma.mux[channel] & 127;
@@ -49,7 +48,7 @@ static int dma_choice(const chip *c, int unit) {
 
 /* Something may have to be moved. */
 static void dma_look(chip *c) {
-    for (int unit = 0; unit < 2; unit++)
+    for (int unit = 0; unit < DMAS; unit++)
         if (block_on(c, B_DMA1 + unit) && c->due[WAIT_DMA1 + unit] == NEVER && dma_choice(c, unit) >= 0)
             wait_cycle(c, WAIT_DMA1 + unit, c->cycle + TRANSFER);
 }
@@ -77,11 +76,10 @@ static void dma_forget(chip *c, int request) {
 }
 
 static void dma_irqs(nh_part *p, chip *c) {
-    static const uint8_t irqs[2] = {IRQ_DMA1_CH1, IRQ_DMA2_CH1};
     for (int i = 0; i < DMA_ALL; i++) {
         int unit = i / DMA_CHANNELS, k = i % DMA_CHANNELS;
         uint32_t flags = c->dma.isr[unit] >> 4 * k & 15;
-        irq_line(p, c, dma_irq(irqs[unit], k), flags & c->dma.ccr[i] & (TCIF | HTIF | TEIF));
+        irq_share(p, c, dma_irq(unit, k), i, flags & c->dma.ccr[i] & (TCIF | HTIF | TEIF));
     }
 }
 
@@ -179,7 +177,7 @@ static void write_dma_ccr(nh_part *p, chip *c, int channel, uint32_t value) {
     uint32_t old = c->dma.ccr[channel];
     int unit = channel / DMA_CHANNELS + 1, number = channel % DMA_CHANNELS + 1;
     if ((old & value & DMA_EN) && ((old ^ value) & 0x7ff0))
-        nh_fault(p, "channel %d of DMA%d is set up while it is enabled (RM 12.6.3)", number, unit);
+        nh_fault(p, "channel %d of DMA%d is set up while it is enabled (" CITE("12.6.3", "10.6.3") ")", number, unit);
     if ((value >> 8 & 3) == 3 || (value >> 10 & 3) == 3)
         nh_fault(p, "channel %d of DMA%d is set to the reserved width 11b", number, unit);
     c->dma.ccr[channel] = value & 0x7fff;
@@ -189,9 +187,12 @@ static void write_dma_ccr(nh_part *p, chip *c, int channel, uint32_t value) {
     c->dma.block[channel] = c->dma.left[channel];
     uint32_t psize = 1u << (value >> 8 & 3), msize = 1u << (value >> 10 & 3);
     if (c->dma.par[channel] % psize || c->dma.mar[channel] % msize)
-        nh_fault(p, "the addresses of channel %d of DMA%d do not fit its widths (RM 12.6.5)", number, unit);
+        nh_fault(p, "the addresses of channel %d of DMA%d do not fit its widths (" CITE("12.6.5", "10.6.5") ")", number,
+                 unit);
     if (!(value & DMA_MEM2MEM) && !(c->dma.mux[channel] & 127))
-        nh_fault(p, "channel %d of DMA%d is enabled, but DMAMUX selects no request for it (RM 13.4.4)", number, unit);
+        nh_fault(p,
+                 "channel %d of DMA%d is enabled, but DMAMUX selects no request for it (" CITE("13.4.4", "11.4.4") ")",
+                 number, unit);
 }
 
 static void dma_write(nh_part *p, chip *c, int unit, uint32_t reg, uint32_t value, int bytes) {
@@ -214,7 +215,8 @@ static void dma_write(nh_part *p, chip *c, int unit, uint32_t reg, uint32_t valu
         if (to == &c->dma.ccr[channel])
             write_dma_ccr(p, c, channel, value);
         else if (c->dma.ccr[channel] & DMA_EN)
-            nh_fault(p, "a register of channel %d of DMA%d is written while it is enabled (RM 12.6.4)",
+            nh_fault(p,
+                     "a register of channel %d of DMA%d is written while it is enabled (" CITE("12.6.4", "10.6.4") ")",
                      channel % DMA_CHANNELS + 1, unit + 1);
         else
             *to = to == &c->dma.left[channel] ? value & 0xffff : value;
@@ -260,7 +262,8 @@ static void mux_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             refuse(p, "the generator of DMA requests (DMAMUX_RGxCR)");
         for (int i = 0; from && i < DMA_ALL; i++)
             if (i != channel && (c->dma.mux[i] & 127) == from && (c->dma.ccr[i] & DMA_EN))
-                nh_fault(p, "DMAMUX gives the request %u to two channels (RM 13.4.4)", (unsigned)from);
+                nh_fault(p, "DMAMUX gives the request %u to two channels (" CITE("13.4.4", "11.4.4") ")",
+                         (unsigned)from);
         c->dma.mux[channel] = value & 127;
         dma_look(c);
     } else if (word >= MUX_RG0 && word < MUX_RGCFR) {

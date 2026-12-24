@@ -1,5 +1,5 @@
-/* hal_system.c - clocks, time, sleep, pins, and why the chip has started, for the STM32G4. RM is RM0440
- * Rev 8, DS the datasheet of the STM32G431, DS12589 Rev 6. */
+/* hal_system.c - clocks, time, sleep, pins, and why the chip has started. RM is RM0440 Rev 8, DS the
+ * datasheet of the STM32G431, DS12589 Rev 6; for the STM32G031 it is RM0444 Rev 6 and DS12992 Rev 4. */
 #include "board.h"
 #include "hal_timer.h"
 #include "stm32.h"
@@ -34,6 +34,26 @@ static uint32_t now(uint32_t *cycles) {
     return ms;
 }
 
+#ifdef STM32G031
+/* In RAM, for the core waits as soon as it needs something from a flash that is busy: the milliseconds
+ * are counted here. */
+__attribute__((section(".ramcode"), noinline)) static uint32_t counted(uint32_t address, uint32_t bits, uint32_t busy,
+                                                                       uint32_t mask) {
+    uint32_t ms = 0;
+    io_put(address, bits);
+    while (io_get(busy) & mask)
+        ms += io_get(SYST_CSR) >> 16 & 1;
+    return ms;
+}
+
+void without_flash(uint32_t address, uint32_t bits, uint32_t busy, uint32_t mask) {
+    uint32_t old = io_irq_off(), cycles;
+    bits |= io_get(address);
+    now(&cycles);
+    milliseconds += counted(address, bits, busy, mask);
+    io_irq_restore(old);
+}
+#else
 void stand_still(void (*during)(uint32_t), uint32_t argument) {
     uint32_t old = io_irq_off(), before, after;
     uint32_t first = now(&before), start = hal_cycles();
@@ -43,6 +63,7 @@ void stand_still(void (*during)(uint32_t), uint32_t argument) {
     milliseconds += (before + lasted + PER_MS / 2 - after) / PER_MS - (last - first);
     io_irq_restore(old);
 }
+#endif
 
 void SysTick_Handler(void);
 void SysTick_Handler(void) {
@@ -65,7 +86,7 @@ uint32_t ticks(void) {
 }
 
 uint32_t hal_cycles(void) {
-    return io_get(DWT_CYCCNT);
+    return cycles();
 }
 
 uint32_t hal_cycles_hertz(void) {
@@ -148,7 +169,7 @@ void pin_signal(hal_signal to, int output, int pull) {
 
 static hal_reset_cause reset_cause;
 
-/* RM 7.4.30. Every reset pulls NRST, so its flag alone means that somebody else did. */
+/* RM 7.4.30, RM0444 5.4.23. Every reset pulls NRST, so its flag alone means that somebody else did. */
 static hal_reset_cause find_cause(void) {
     uint32_t flags = io_get(RCC_CSR);
     io_put(RCC_CSR, BIT(23)); /* the next one shall not find them */
@@ -166,6 +187,36 @@ hal_reset_cause hal_reset_reason(void) {
     return reset_cause;
 }
 
+#ifdef STM32G031
+#define SW_PLL 2u
+#define SWS (7u << 3)
+
+/* RM0444 table 13: two wait states above 48 MHz. The PLL makes 128 MHz of the internal oscillator, and half
+ * of it is SYSCLK. The package has no pins for a crystal of its own. */
+static void start_clock(void) {
+    io_change(FLASH_ACR, 7, BIT(8) | BIT(9) | 2); /* the prefetch and the cache */
+    if (!turns(FLASH_ACR, 7, 2, 1000))
+        io_give_up();
+    io_put(RCC_PLLCFGR, 2 | (2 * HERTZ / 16000000) << 8 | BIT(28) | 1u << 29);
+    io_set(RCC_CR, BIT(24));
+    if (!turns(RCC_CR, BIT(25), BIT(25), 1000))
+        io_give_up();
+    io_put(RCC_CFGR, SW_PLL);
+    if (!turns(RCC_CFGR, SWS, SW_PLL << 3, 1000))
+        io_give_up();
+}
+
+/* The counter of the time counts from the start on, though slower until the clock is there. */
+static void start_blocks(void) {
+    io_put(SYST_RVR, PER_MS - 1);
+    io_put(SYST_CVR, 0);
+    io_put(SYST_CSR, TICK_ON & ~2u);
+    io_set(RCC_IOPENR, 0x2f); /* all ports */
+    io_set(RCC_APB2ENR, BIT(0));
+    io_set(RCC_APB1ENR1, BIT(28));
+    io_get(RCC_APB1ENR1);
+}
+#else
 #define HPRE_2 (8u << 4)
 #define SW_PLL 3u
 #define SWS 0xcu
@@ -206,7 +257,7 @@ static void start_clock(void) {
     io_put(RCC_CFGR, SW_PLL);
 }
 
-void hal_init(void) {
+static void start_blocks(void) {
     io_set(DEMCR, BIT(24)); /* the counter of hal_cycles() */
     io_put(DWT_CYCCNT, 0);
     io_put(DWT_CTRL, 1);
@@ -214,10 +265,15 @@ void hal_init(void) {
     io_set(RCC_APB2ENR, BIT(0));
     io_set(RCC_APB1ENR1, BIT(28));
     io_get(RCC_APB1ENR1);
-    reset_cause = find_cause();
     io_set(PWR_CR3, BIT(14)); /* RM 6.4.3: no pull-downs of USB-C at PB4 and PB6 */
+}
+#endif
+
+void hal_init(void) {
+    start_blocks();
+    reset_cause = find_cause();
     start_clock();
-    io_put8(SCB_SHPR(EXCEPTION_SYSTICK), FIRST_TIME << 4);
+    priority_put(SCB_SHPR(EXCEPTION_SYSTICK), EXCEPTION_SYSTICK, FIRST_TIME);
     io_put(SYST_RVR, PER_MS - 1);
     io_put(SYST_CVR, 0);
     milliseconds = 0;

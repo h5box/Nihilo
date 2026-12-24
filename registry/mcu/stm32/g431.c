@@ -5,13 +5,17 @@
 #define SOC_(function) stm32g431##function
 #define SOC_DECLARE() NH_SOC_DECLARE(stm32g431)
 #define CHIP_NAME "STM32G431"
+#define CORE NH_CORTEX_M4F
+#define PRIORITY_BITS 4
 #define PADS_FILE "pads_g431.h"
+#define NRST PG10
+#define BOOT0 PB8
 /* One of three, joined on the board */
 #define PIN_VDD PIN_VDD_24
 
 enum { SRAM1_BYTES = 0x4000, SRAM2_BYTES = 0x1800, CCM_BYTES = 0x2800, FLASH_BYTES = 0x20000, FLASH_PAGE = 2048 };
-enum { FLASH_BANKS = 1, FLASH_KIB = 128 };
-enum { ADCS = 2, TIMERS = 10, OPAMPS = 3, COMPARATORS = 4, DACS = 2, DMA_CHANNELS = 6 };
+enum { FLASH_BANKS = 1, FLASH_KIB = 128, HAS_BOOST = 1, CHIP_PORTS = 7 };
+enum { ADCS = 2, TIMERS = 10, OPAMPS = 3, COMPARATORS = 4, DACS = 2, DMAS = 2, DMA_CHANNELS = 6 };
 
 /* name, position in the vector table */
 /* The program for layouts finds another one for such a list each time. */
@@ -106,6 +110,7 @@ enum { IRQS = 102 };
 /* clang-format on */
 #define CHIP_ADCS(W) W(ADC1, adc_due, 0) W(ADC2, adc_due, 1)
 
+#define CHIP_OTHERS(W) W(DMA2, dma_due, 1) W(CORDIC, cordic_due, 0)
 /* Pads + 1 at the channels of the converters, DS table 12 */
 /* The program for layouts finds another one for such a list each time. */
 /* clang-format off */
@@ -117,8 +122,8 @@ enum { IRQS = 102 };
 /* clang-format on */
 #define adc_irq(n) ((void)(n), IRQ_ADC1_2)
 #define adc_request(n) ((n) ? DMA_ADC2 : DMA_ADC1)
-/* Channel k of a DMA controller, whose first has the interrupt `first`: the sixth of DMA2 lies apart. */
-#define dma_irq(first, k) ((first) == IRQ_DMA2_CH1 && (k) == 5 ? IRQ_DMA2_CH6 : (first) + (k))
+/* The interrupt of channel k of a DMA controller, 0 for DMA1: the sixth of DMA2 lies apart. */
+#define dma_irq(unit, k) (!(unit) ? IRQ_DMA1_CH1 + (k) : (k) == 5 ? IRQ_DMA2_CH6 : IRQ_DMA2_CH1 + (k))
 #define REQUESTS_FILE "requests_g4.h"
 
 #include "soc.c"

@@ -1,4 +1,4 @@
-/* hal_i2c.c - the I2C controller of hal.h with I2C1 to I2C4 (RM chapter 39). */
+/* hal_i2c.c - the I2C controller of hal.h with I2C1 to I2C4 (RM chapter 39, RM0444 chapter 32). */
 #include "stm32.h"
 
 #define CR1(port) ((port) + 0x00)
@@ -30,7 +30,9 @@ static const struct {
 } units[HAL_I2C_BUSES] = {
     [HAL_I2C1] = {0x40005400, RCC_APB1ENR1, 21},
     [HAL_I2C2] = {0x40005800, RCC_APB1ENR1, 22},
+#ifndef STM32G031
     [HAL_I2C3] = {0x40007800, RCC_APB1ENR1, 30},
+#endif
 #ifdef STM32G474
     [HAL_I2C4] = {0x40008400, RCC_APB1ENR2, 1},
 #endif

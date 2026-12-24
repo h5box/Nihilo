@@ -7,6 +7,15 @@
 
 typedef void handler(void);
 #define HANDLER_OF(name) handler name __attribute__((weak));
+#ifdef STM32G031
+#define HANDLERS(H)                                                                                                    \
+    H(DMA1_Ch4_5_DMAMUX1_OVR_IRQHandler, 11)                                                                           \
+    H(TIM14_IRQHandler, 19)                                                                                            \
+    H(USART1_IRQHandler, 27)                                                                                           \
+    H(USART2_IRQHandler, 28)                                                                                           \
+    H(LPUART1_IRQHandler, 29)                                                                                          \
+    H(SysTick_Handler, -1)
+#else
 #define HANDLERS(H)                                                                                                    \
     H(ADC1_2_IRQHandler, 18)                                                                                           \
     H(USB_HP_IRQHandler, 19)                                                                                           \
@@ -33,6 +42,7 @@ typedef void handler(void);
     H(I2C3_EV_IRQHandler, 92)                                                                                          \
     H(I2C3_ER_IRQHandler, 93)                                                                                          \
     H(SysTick_Handler, -1)
+#endif
 #define DECLARE(name, irq) HANDLER_OF(name)
 HANDLERS(DECLARE)
 #define ROW(name, irq) {irq, name},
@@ -66,13 +76,21 @@ static nh_time cycles(uint32_t n) {
     return (nh_time)(n * 1e12 / rig_hertz());
 }
 
+#ifdef STM32G031
+enum { CORE_COUNTS = 0 }; /* cycles, see hal_system.c */
+#else
+enum { CORE_COUNTS = 1 };
+#endif
+
 static bool dark; /* the supply has failed */
 static jmp_buf end;
 
 static void takes_time(void) {
     run_for(cycles(ACCESS));
-    /* The program lies in the flash, so the core waits for it. */
-    while (!dark && bench_now(b) < rig_stalled())
+    /* The program lies in the flash, so the core waits for it. Only the part of it that erases a page of an
+     * STM32G0 lies in RAM, and is the one that keeps interrupts off meanwhile. */
+    bool from_ram = !CORE_COUNTS && core()->primask;
+    while (!dark && !from_ram && bench_now(b) < rig_stalled())
         run_to(rig_stalled());
     if (dark)
         longjmp(end, 1);
@@ -132,22 +150,23 @@ static struct {
     uint8_t *begin;
 } ram;
 #define RAM 0x20000000u
+#define RAM_OF_TESTS 0x1800u
 
 void *program_ram(uint32_t bytes) {
     void *at = ram.begin + ram.used;
     ram.used += (bytes + 7) & ~7u;
-    CHECK(ram.used <= 0x2000);
+    CHECK(ram.used <= RAM_OF_TESTS);
     return at;
 }
 /* A driver that fills a variable of its own by io_put16() alone finds it behind that; there is one such. */
 uint32_t io_address(const volatile void *variable) {
     static const volatile void *driver;
     ptrdiff_t at = (const volatile uint8_t *)variable - ram.begin;
-    if (ram.begin && at >= 0 && at < 0x2000)
+    if (ram.begin && at >= 0 && at < RAM_OF_TESTS)
         return RAM + (uint32_t)at;
     CHECK(!driver || driver == variable);
     driver = variable;
-    return RAM + 0x2000;
+    return RAM + RAM_OF_TESTS;
 }
 
 uint32_t io_irq_off(void) {
@@ -187,7 +206,11 @@ void program_works(uint32_t n) {
 
 void program_start(void) {
     running = NO_HANDLER;
+#ifdef STM32G031
+    rig_start();
+#else
     rig_start_with(8e6);
+#endif
     ram.used = 0;
     ram.begin = rig_ram();
     hal_init();

@@ -17,7 +17,7 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- Four types of microcontroller, the CH32V003, the ESP32-C3, the STM32G431 and the STM32G474. A device may have
+- Five types of microcontroller, the CH32V003, the ESP32-C3, the STM32G031, the STM32G431 and the STM32G474. A device may have
   several, each with firmware of its own, which the simulator runs side by side. Two that both work all the time and never wait take
   turns every few instructions, which costs more than the instructions: two at 48 MHz that ask
   each other through a serial line without a pause ran 1.6 times as fast as real time on one core
@@ -223,18 +223,18 @@ and DMA. That interrupts of up to 52 us do not spoil a frame rests on the assume
 instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` returns
 `HAL_ELATE`. No lamp has been driven by a real chip.
 
-**STM32.** Pins, supplies and footprints of three chips are there, and two of them, the STM32G431
-and the STM32G474, run firmware: models of clocks, power scales, flash with wait states, pins,
+**STM32.** Three chips are there and run firmware, the STM32G431, the STM32G474 and the STM32G031. The two G4
+have models of clocks, power scales, flash with wait states, pins,
 external interrupts, DMA, all timers but LPTIM1 and HRTIM1, all converters to digital, CORDIC, the
 serial ports, SPI1 to SPI3, I2C, FDCAN, the USB device with its clock recovery and both watchdogs, written
-from RM0440. A device with the STM32G031 does not simulate its firmware. Most drivers are tested against
+from RM0440; the STM32G031 has the same without the blocks it lacks, written from RM0444. Most drivers are tested against
 the models in another way still: compiled for the computer that tests them, their accesses to registers
 reach the model. That shows whether they do what `hal.h` promises, not how long they take. In
 `registry/mcu/stm32/test` the real instructions convert, put out pulses, keep time, talk and drive a
 bridge. Firmware that erases or programs its flash, as `hal_store.h` does, stops with a message: the
 translated program cannot change its image yet.
 
-What the models of the G4 lack they refuse with a message, among it: Stop and Standby, MCO, fast
+What the models lack they refuse with a message, among it: Stop and Standby, MCO, fast
 programming of the flash and its option bytes, two converters that work together, oversampling,
 retriggerable pulses, dithering, the index of an encoder, comparators as break inputs, bursts of a
 timer's DMA. Amplifiers, comparators, converters to analog, FMAC and clock calendar are missing
@@ -249,7 +249,16 @@ runs is told so. A source too weak for the sampling
 time of the converter goes unnoticed. A break takes effect after the time of its filter; what its
 path through the chip takes beside that is left out.
 
-Its serial ports, SPI and CAN send and hear whole characters, words and frames, never edges. So a
+On the STM32G031 a jump that is taken waits as long as the flash does, and code in a row does not: that is what
+prefetch and cache are for, but a real cache holds only 16 bytes, so loops that jump about take
+longer than here, and firmware that switches either off runs here as if it had not. LPTIM1, LPTIM2, CRC and the
+clock calendar are missing; the converter's wait mode and oversampling, PA9 and PA10 at the pins of PA11 and
+PA12, and SYSCFG_ITLINEx are refused. `hal_motor.h` is not there for it, although its TIM1
+could drive a bridge. A new chip starts in its boot loader until its supply has been off once after the first
+programming, or the option bytes are loaded again (RM0444 2.5.4); the model does so with an empty flash, but
+in a scenario the flash is never empty.
+
+Their serial ports, SPI and CAN send and hear whole characters, words and frames, never edges. So a
 serial port has a character when its stop bit is over, half a bit later than the chip; the flags for
 an idle line and for the timeout of the receiver come later by a character; the flags for noise and
 for a character under way are never set; and lines that rest at low are refused. MOSI is at rest at
@@ -277,7 +286,7 @@ computer are refused. The manual contradicts itself on a request that comes to a
 ready for it: the model takes it, for TinyUSB counts on that. The manual does not say how long the transceiver
 takes to start; the driver gives it 1 us. A step of the oscillator's trim is the typical one, 0.11 %.
 
-`hal_motor.h`, `hal_encoder.h`, `hal_timer.h` and `hal_store.h` are there for the G4, and all of
+`hal_motor.h` is there for the G4, `hal_encoder.h`, `hal_timer.h` and `hal_store.h` for all three STM32, and all of
 `hal.h`, and with them `hal_spi.h`, `hal_half.h`, `hal_can.h` and `hal_usb.h`.
 CAN needs a crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE
 without one. Of the driver for motors this is measured on the model: pulses with one middle for 1.4
@@ -488,7 +497,7 @@ the package.
 |---|---|
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
 | ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
-| STM32G4 | time from the end of a reset to the first instruction, time for VOSF and for a change of the system clock, factors that the ADC's calibration finds and its error without them; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
+| STM32G4, STM32G031 | time from the end of a reset to the first instruction, time for VOSF and for a change of the system clock, factors that the ADC's calibration finds and its error without them, on the STM32G031 the clocks from a new choice of channels to CCRDY; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
 | SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |

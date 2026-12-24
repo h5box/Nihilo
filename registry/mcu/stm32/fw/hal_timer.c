@@ -1,4 +1,4 @@
-/* hal_timer.c - hal_timer.h and hal_encoder.h for the STM32G4. RM is RM0440 Rev 8. */
+/* hal_timer.c - hal_timer.h and hal_encoder.h. RM is RM0440 Rev 8. */
 #include "hal_timer.h"
 #include "hal_encoder.h"
 #include "stm32.h"
@@ -7,12 +7,20 @@ static struct {
     void (*tick)(void *context);
     void *context;
 } beat;
-#define TIM7 0x40001400u
+#ifdef STM32G031
+#define BEAT 0x40002000u
+enum { HAL_BEAT = HAL_TIM14, IRQ_BEAT = 19 };
+#define BEAT_IRQHandler TIM14_IRQHandler
+#else
+#define BEAT 0x40001400u
+enum { HAL_BEAT = HAL_TIM7, IRQ_BEAT = 55 };
+#define BEAT_IRQHandler TIM7_IRQHandler
+#endif
 
 int hal_every(uint32_t hertz, void (*tick)(void *context), void *context) {
     if (!hertz) {
         if (beat.tick)
-            timer_fresh(HAL_TIM7);
+            timer_fresh(HAL_BEAT);
         beat.tick = NULL;
         return HAL_OK;
     }
@@ -22,7 +30,7 @@ int hal_every(uint32_t hertz, void (*tick)(void *context), void *context) {
     if (period < 2 || (off < 0 ? -off : off) * 1000 > HERTZ)
         return HAL_ERANGE;
     uint32_t old = io_irq_off(); /* the beat before this one must not find half of it */
-    uint32_t tim = timer_fresh(HAL_TIM7);
+    uint32_t tim = timer_fresh(HAL_BEAT);
     beat.tick = tick;
     beat.context = context;
     io_put(TIM_PSC(tim), divider - 1);
@@ -30,23 +38,30 @@ int hal_every(uint32_t hertz, void (*tick)(void *context), void *context) {
     io_put(TIM_CR1(tim), TIM_URS);
     io_put(TIM_EGR(tim), TIM_UG); /* takes the prescaler over, RM 30.3.1 */
     io_put(TIM_DIER(tim), TIM_UIF);
-    irq_enable(IRQ_TIM7, FIRST_BEAT);
+    irq_enable(IRQ_BEAT, FIRST_BEAT);
     io_put(TIM_CR1(tim), TIM_URS | TIM_CEN);
     io_irq_restore(old);
     return HAL_OK;
 }
 
-void TIM7_IRQHandler(void);
-void TIM7_IRQHandler(void) {
+void BEAT_IRQHandler(void);
+void BEAT_IRQHandler(void) {
     beat.tick(beat.context);
     /* What came due meanwhile is left out; it may be over that tick() ended the beat. */
     if (beat.tick)
-        io_put(TIM_SR(TIM7), 0);
+        io_put(TIM_SR(BEAT), 0);
     io_barrier();
 }
 
+/* The other timer with 32 bits */
+#ifdef STM32G031
+enum { WIDE = HAL_TIM2 };
+#else
+enum { WIDE = HAL_TIM5 };
+#endif
+
 int hal_encoder_init(hal_encoder encoder, uint32_t counts) {
-    if (counts < 2 || (counts > 65536 && encoder.timer != HAL_TIM2 && encoder.timer != HAL_TIM5))
+    if (counts < 2 || (counts > 65536 && encoder.timer != HAL_TIM2 && encoder.timer != WIDE))
         return HAL_ERANGE;
     uint32_t tim = timer_fresh(encoder.timer);
     io_put(TIM_ARR(tim), counts - 1);

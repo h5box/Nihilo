@@ -1,5 +1,5 @@
-/* hal_store.c - see hal_store.h, for the STM32G4. RM is RM0440 Rev 8, its chapter 5 about the STM32G431; the
- * first bank of the STM32G474, chapter 3, works the same way.
+/* hal_store.c - see hal_store.h. RM is RM0440 Rev 8, its chapter 5 about the STM32G431; the first bank of
+ * the STM32G474, chapter 3, works the same way, and so does the flash of the STM32G031, RM0444 chapter 3.
  *
  * Two pages take turns: a block goes to the one that does not hold the last. A page begins with a
  * double word that is programmed last and makes the block count: a checksum of all the rest, and a
@@ -11,7 +11,7 @@
 
 #define PAGE_BYTES 2048
 /* Even: ^ 1 is the other one. */
-#ifdef STM32G474
+#if defined STM32G474 || defined STM32G031
 #define FIRST_PAGE 30u
 #else
 #define FIRST_PAGE 62u
@@ -28,7 +28,11 @@ _Static_assert(HAL_STORE_BYTES == PAGE_BYTES - 8, "a page holds a block and its 
 #define DCRST BIT(12)
 /* FLASH_SR */
 #define FLASH_ERRORS 0xc3fau
+#ifdef STM32G031
+#define FLASH_BSY (BIT(16) | BIT(18)) /* and CFGBSY */
+#else
 #define FLASH_BSY BIT(16)
+#endif
 /* FLASH_CR */
 #define FLASH_PG BIT(0)
 #define FLASH_PER BIT(1)
@@ -92,6 +96,13 @@ static void flash_ready(void) {
 }
 
 /* RM 5.3.6 */
+#ifdef STM32G031
+static void erase(uint32_t page) {
+    io_set(FLASH_CR, FLASH_PER | page << 3);
+    without_flash(FLASH_CR, FLASH_STRT, FLASH_SR, FLASH_BSY);
+    io_clear(FLASH_CR, FLASH_PER | 63u << 3);
+}
+#else
 static void erase(uint32_t page) {
     io_put(FLASH_CR, FLASH_PER | page << 3 | io_get(FLASH_CR));
     io_set(FLASH_CR, FLASH_STRT);
@@ -103,6 +114,7 @@ static void erase(uint32_t page) {
     io_clear(FLASH_ACR, DCRST);
     io_set(FLASH_ACR, DCEN);
 }
+#endif
 
 /* RM 5.3.7. A double word that is not blank stays as it is, which the checksum finds. */
 static void program(uint32_t at, uint32_t low, uint32_t high) {
@@ -131,7 +143,11 @@ int hal_store_write(const void *from, size_t n) {
         io_put(FLASH_KEYR, 0xcdef89ab);
     }
     /* Always, for a page can look blank whose erasing has lost its supply. */
+#ifdef STM32G031
+    erase(page);
+#else
     stand_still(erase, page);
+#endif
     io_set(FLASH_CR, FLASH_PG);
     uint32_t crc = crc_of(~0u, head);
     for (uint32_t i = 0; i < n; i += 8) {
