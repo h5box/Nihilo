@@ -1,0 +1,18 @@
+use relay/srd
+use case/parts
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net OUT 5V
+    net LOW
+    // The same with the button on the other side of the coil.
+    k: Srd05; k.COIL1 -- V5; k.COIL2 -- LOW
+    LOW -- stop: Mushroom -- GND
+    k.COM -- V5; k.NO -- OUT
+    OUT -- load: Res(1k) -- GND
+}

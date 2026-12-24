@@ -1,0 +1,16 @@
+use a/parts
+use mcu/ch32v003
+device Board {
+    net GND ground
+    net V 12V
+    net P0
+    net A
+    net C
+    x1: R(10000ohm); x1.A -- A; x1.B -- GND
+    x2: R(10000ohm); x2.A -- V; x2.B -- A
+    x3: Z(5.1V); x3.A -- C; x3.K -- A
+    stop: No; stop.A -- P0; stop.B -- GND
+    harness {
+    x0: Bench(12V); x0.P -- V; x0.N -- GND
+    }
+}

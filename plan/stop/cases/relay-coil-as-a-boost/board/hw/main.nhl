@@ -1,0 +1,27 @@
+use case/parts
+use diode/m7
+use relay/srd
+use mcu/ch32v003
+use transistor/ao3400a
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net V12 12V
+    net SW
+    net OUT 12V
+    harness { high: Fixed(12V); high.P -- V12; high.N -- GND }
+    // The button cuts 12 V; what the pump of the coil makes stays.
+    V12 -- stop: Mushroom -- OUT
+    mcu: Ch32v003; mcu.VDD -- V5; mcu.VSS -- GND
+    q: Ao3400a; q.G -- mcu.out(beat); q.S -- GND; q.D -- SW
+    // The diode of a relay belongs to the supply of its coil. Here it leads to the other one.
+    k: Srd05; k.COIL1 -- V5; k.COIL2 -- SW
+    SW -- d: M7 -- OUT
+    OUT -- c: Cap(100nF, volts: 50V) -- GND
+    OUT -- load: Res(10k) -- GND
+}
