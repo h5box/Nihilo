@@ -1,0 +1,16 @@
+package "1.0.0"
+brief "Electronic load"
+
+part BenchLoad {
+    class harness
+    brief "Draws a constant current, or shorts its terminals"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    stimulus amps 0A 0A..20A "current that it draws, as far as there is any voltage"
+    stimulus shorted 0 0..1 "a short circuit of 0.1 ohm across the terminals, so 1 mV are 10 mA"
+    model {
+        load sink P N amps amps volts_min 0.1V
+        switch short P N ron 0.1ohm roff 1e9ohm closed shorted
+    }
+}

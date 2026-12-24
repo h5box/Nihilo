@@ -1,0 +1,4 @@
+pad,name,kind
+1,ADJ,analog
+2,VOUT,power-out
+3,VIN,power-in

@@ -1,0 +1,131 @@
+package "1.0.0"
+brief "1 A regulators with a dropout of 1.1 V, SOT-223"
+use passive
+
+// Two makers under one name: the 3.3 V and 5 V parts come from AMS, whose current limit is
+// 1.1 A, the 1.8 V and the adjustable one from UMW, whose limit is 2.1 A.
+// From "AMS1117", Advanced Monolithic Systems, tables on pages 2 and 3 and curves on page 6, and
+// from "UMW AMS1117", Mar. 2025, pages 3 to 5. Typical values. How the dropout rises with the
+// current is fitted: AMS states 1.1 V at 0.8 A, UMW 1.0, 1.05 and 1.2 V at 0.1, 0.5 and 1 A.
+// The tab is the output, not ground.
+//
+// Left out: the loop. Both makers ask for 22 uF of tantalum; a ceramic capacitor has less
+// resistance than that and may let the real part ring, which the simulation does not show.
+// Also the output voltage over temperature, and the shutdown at 150 to 165 C.
+
+part Ams1117_33 {
+    class regulator
+    brief "AMS1117-3.3, 3.3 V, 1 A, SOT-223"
+    pin 1 GND ground
+    pin 2 4 VOUT power-out operating 3.201V..3.399V
+    pin 3 VIN power-in operating 4.8V..15V absolute -0.3V..15V
+    need decoupling VIN 10uF within 6mm
+    need decoupling VOUT 22uF within 6mm
+    model { ldo reg VIN VOUT GND VIN volts 3.3V dropout_volts 0.95V dropout_ohms 0.19ohm limit 1.1A iq 5mA out_ohms 4mohm line 0.00005 }
+    rating { amps 1A; watts 1.2W; theta-ja 90C/W; junction -40C..125C; ambient -40C..85C }
+    source {
+        maker "Advanced Monolithic Systems"; mpn "AMS1117-3.3"; lcsc "C6186"
+        cpl 180deg
+        price 0.2032USD from 5; price 0.1574USD from 50; price 0.135USD from 150
+        price 0.115USD from 500; price 0.1095USD from 2500; price 0.1062USD from 5000
+        as-of "2026-12-24"; datasheet "http://www.advanced-monolithic.com/pdf/ds1117.pdf"
+    }
+    // Three leads 2.3 mm apart and the tab, 6.7 to 7.3 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-223" {
+        pad 1 rect 2mm x 0.95mm at -3mm 2.3mm
+        pad 2 rect 2mm x 0.95mm at -3mm 0mm
+        pad 3 rect 2mm x 0.95mm at -3mm -2.3mm
+        pad 4 rect 2mm x 3.3mm at 3mm 0mm
+        pin1 -3.6mm 3.2mm
+    }
+    body 3.5mm x 6.5mm x 1.8mm color "#202020"
+}
+
+part Ams1117_50 {
+    class regulator
+    brief "AMS1117-5.0, 5 V, 1 A, SOT-223"
+    pin 1 GND ground
+    pin 2 4 VOUT power-out operating 4.85V..5.15V
+    pin 3 VIN power-in operating 6.5V..15V absolute -0.3V..15V
+    need decoupling VIN 10uF within 6mm
+    need decoupling VOUT 22uF within 6mm
+    model { ldo reg VIN VOUT GND VIN volts 5V dropout_volts 0.95V dropout_ohms 0.19ohm limit 1.1A iq 5mA out_ohms 4mohm line 0.00005 }
+    rating { amps 1A; watts 1.2W; theta-ja 90C/W; junction -40C..125C; ambient -40C..85C }
+    source {
+        maker "Advanced Monolithic Systems"; mpn "AMS1117-5.0"; lcsc "C6187"
+        cpl 180deg
+        price 0.2558USD from 5; price 0.1916USD from 50; price 0.1603USD from 150
+        price 0.1324USD from 500; price 0.1247USD from 2500; price 0.1201USD from 5000
+        as-of "2026-12-24"; datasheet "http://www.advanced-monolithic.com/pdf/ds1117.pdf"
+    }
+    // Three leads 2.3 mm apart and the tab, 6.7 to 7.3 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-223" {
+        pad 1 rect 2mm x 0.95mm at -3mm 2.3mm
+        pad 2 rect 2mm x 0.95mm at -3mm 0mm
+        pad 3 rect 2mm x 0.95mm at -3mm -2.3mm
+        pad 4 rect 2mm x 3.3mm at 3mm 0mm
+        pin1 -3.6mm 3.2mm
+    }
+    body 3.5mm x 6.5mm x 1.8mm color "#202020"
+}
+
+part Ams1117_18 {
+    class regulator
+    brief "AMS1117-1.8 of UMW, 1.8 V, 1 A, SOT-223"
+    pin 1 GND ground
+    pin 2 4 VOUT power-out operating 1.764V..1.836V
+    pin 3 VIN power-in operating 3.2V..12V absolute -0.3V..18V
+    need decoupling VIN 10uF within 6mm
+    need decoupling VOUT 22uF within 6mm
+    model { ldo reg VIN VOUT GND VIN volts 1.8V dropout_volts 0.98V dropout_ohms 0.2ohm limit 2.1A iq 5mA out_ohms 10mohm line 0.0013 }
+    rating { amps 1A; watts 0.83W; theta-ja 120C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "UMW"; mpn "AMS1117-1.8"; lcsc "C347220"
+        cpl 180deg
+        price 0.0525USD from 10; price 0.0417USD from 100; price 0.0363USD from 300
+        price 0.0291USD from 2500; price 0.0259USD from 5000; price 0.0243USD from 10000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/33adf36a71e298ca40968a589cb6db3a.pdf"
+    }
+    // Three leads 2.3 mm apart and the tab, 6.7 to 7.3 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-223" {
+        pad 1 rect 2mm x 0.95mm at -3mm 2.3mm
+        pad 2 rect 2mm x 0.95mm at -3mm 0mm
+        pad 3 rect 2mm x 0.95mm at -3mm -2.3mm
+        pad 4 rect 2mm x 3.3mm at 3mm 0mm
+        pin1 -3.6mm 3.2mm
+    }
+    body 3.5mm x 6.5mm x 1.8mm color "#202020"
+}
+
+// It holds 1.25 V between VOUT and ADJ: VOUT = 1.25 V x (1 + R2 / R1) + 60 uA x R2, with R1 from
+// VOUT to ADJ and R2 from ADJ to ground. Its own supply current leaves through VOUT, so without
+// 10 mA of load, best through R1 (120 ohm), the real output climbs. That is not simulated.
+part Ams1117Adj {
+    class regulator
+    brief "AMS1117-ADJ of UMW, adjustable from 1.25 V, 1 A, SOT-223"
+    pin 1 ADJ analog
+    pin 2 4 VOUT power-out operating 1.231V..10.7V
+    pin 3 VIN power-in operating 2.55V..12V absolute -0.3V..18V
+    model {
+        // Regulates against ADJ, so what stands at VOUT is not `volts`.
+        ldo reg VIN made ADJ VIN volts 1.25V dropout_volts 0.98V dropout_ohms 0.2ohm limit 2.1A iq 60uA out_ohms 5mohm line 0.0013
+        resistor lead made VOUT ohms 5mohm
+    }
+    rating { amps 1A; watts 0.83W; theta-ja 120C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "UMW"; mpn "AMS1117-ADJ"; lcsc "C347224"
+        cpl 180deg
+        price 0.0501USD from 10; price 0.0393USD from 100; price 0.0338USD from 300
+        price 0.0292USD from 2500; price 0.0259USD from 5000; price 0.0243USD from 10000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/33adf36a71e298ca40968a589cb6db3a.pdf"
+    }
+    // Three leads 2.3 mm apart and the tab, 6.7 to 7.3 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-223" {
+        pad 1 rect 2mm x 0.95mm at -3mm 2.3mm
+        pad 2 rect 2mm x 0.95mm at -3mm 0mm
+        pad 3 rect 2mm x 0.95mm at -3mm -2.3mm
+        pad 4 rect 2mm x 3.3mm at 3mm 0mm
+        pin1 -3.6mm 3.2mm
+    }
+    body 3.5mm x 6.5mm x 1.8mm color "#202020"
+}

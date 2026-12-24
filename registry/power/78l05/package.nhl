@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "100 mA regulator, 5 V, SOT-89"
+use passive
+
+// Unisonic QW-R101-001.R, pages 1 to 3 and the curves on page 7. Typical values. Order number
+// 78L05G-AB3-R: output, ground, input; 78L05G-AB3-C-R has them in another order. The dropout is
+// read from the curves: 1.37 V and 5.5 ohm. The limit is 330 mA up to 10 V between input and
+// output; beyond that the real one falls, to 100 mA at 33 V, which is left out.
+
+part Ua78l05 {
+    class regulator
+    brief "UTC 78L05G-AB3, 5 V, 100 mA, SOT-89"
+    pin 1 VOUT power-out operating 4.75V..5.25V
+    pin 2 GND ground
+    pin 3 VIN power-in operating 7V..20V absolute -0.3V..30V
+    need decoupling VIN 1uF within 6mm
+    need decoupling VOUT 100nF within 6mm
+    model { ldo reg VIN VOUT GND VIN volts 5V dropout_volts 1.37V dropout_ohms 5.5ohm limit 330mA iq 2mA out_ohms 0.15ohm line 0.0006 }
+    rating { amps 100mA; watts 0.35W; junction -40C..150C; ambient -40C..85C }
+    source {
+        maker "UTC"; mpn "78L05G-AB3-R"; lcsc "C71136"
+        cpl 180deg
+        price 0.0779USD from 5; price 0.0629USD from 50; price 0.0552USD from 150
+        price 0.0489USD from 500; price 0.0445USD from 2500; price 0.043USD from 4000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/72d69b5153774747bd539241086237bc.pdf"
+    }
+    // Three leads 1.5 mm apart on one side; the middle one is the metal under the body and the
+    // tab on the other side, 3.94 to 4.4 mm from tip to tip.
+    footprint "SOT-89-3" {
+        pad 1 rect 1.5mm x 0.9mm at -1.75mm 1.5mm
+        pad 2 rect 2.1mm x 0.9mm at -1.45mm 0mm
+        pad 2 rect 2.9mm x 1.9mm at 0.95mm 0mm
+        pad 3 rect 1.5mm x 0.9mm at -1.75mm -1.5mm
+        pin1 -2.2mm 2.3mm
+    }
+    body 2.5mm x 4.55mm x 1.5mm at 0.25mm 0mm 0mm color "#202020"
+}

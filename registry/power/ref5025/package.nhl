@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "Voltage reference 2.5 V, 0.1 %, 8 ppm per degree, SOIC-8"
+use passive
+
+// Texas Instruments SBOS410O (REF50xxAI), pages 4 to 8. Typical values. TEMP gives 575 mV at 25 C
+// and 2.64 mV more per degree; the maker states no source resistance for it, 1 kohm is an
+// estimate. Left out: that it can also take 10 mA, what TRIM does, the drift and noise.
+
+part Ref5025 {
+    class regulator
+    brief "REF5025AID, 2.5 V, 0.1 %, SOIC-8"
+    pin 1 8 DNC no-connect
+    pin 2 VIN power-in operating 2.7V..18V absolute -0.3V..18V
+    pin 3 TEMP analog
+    pin 4 GND ground
+    pin 5 TRIM analog
+    pin 6 VOUT power-out operating 2.4975V..2.5025V
+    pin 7 NC no-connect
+    need decoupling VIN 1uF within 5mm
+    need decoupling VOUT 1uF within 5mm
+    model {
+        ldo reg VIN VOUT GND VIN volts 2.5V dropout_ohms 20ohm limit 25mA iq 0.8mA out_ohms 50mohm line 0.0000025 soft_start 200us
+        ldo temp VIN TEMP GND VIN volts 0.575V dropout_ohms 1kohm limit 0.1mA out_ohms 1kohm line 0
+    }
+    behavior "temp.c" { symbol ref5025; supply VIN on 2.7V off 2.5V }
+    rating { amps 10mA; junction -40C..125C; ambient -40C..125C; esd-hbm 3kV }
+    source {
+        maker "Texas Instruments"; mpn "REF5025AIDR"; lcsc "C11341"
+        cpl 270deg
+        price 1.0507USD; price 0.8994USD from 10; price 0.7909USD from 30
+        price 0.7038USD from 100; price 0.6758USD from 500; price 0.6577USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ref50.pdf"
+    }
+    // Eight leads 1.27 mm apart, 5.8 to 6.2 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm rect
+        pin1 -2.5mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

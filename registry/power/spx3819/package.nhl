@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "500 mA regulator for up to 16 V, 3.3 V, SOT-23-5"
+use passive
+
+// Exar (now MaxLinear) SPX3819, Rev. 2.0.2, pages 2 and 3. Typical values; the dropout of 125, 180
+// and 340 mV at 50, 150 and 500 mA is fitted by a straight line. 1 uF at BYP lowers the noise.
+// Left out: that the ground current rises to 6.5 mA at full load.
+
+part Spx381933 {
+    class regulator
+    brief "SPX3819M5-L-3-3, 3.3 V, 500 mA, SOT-23-5"
+    pin 1 VIN power-in operating 2.5V..16V absolute -20V..20V
+    pin 2 GND ground
+    pin 3 EN input vih 2V vil 0.4V absolute -20V..20V required
+    pin 4 BYP analog
+    pin 5 VOUT power-out operating 3.234V..3.366V
+    need decoupling VIN 1uF within 4mm
+    need decoupling VOUT 1uF within 4mm
+    model {
+        ldo reg VIN VOUT GND EN volts 3.3V dropout_volts 0.1V dropout_ohms 0.48ohm limit 800mA iq 90uA en_volts 1.2V out_ohms 3.3mohm line 0.0013
+    }
+    rating { amps 500mA; watts 0.52W; theta-ja 191C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "MaxLinear"; mpn "SPX3819M5-L-3-3/TR"; lcsc "C9055"
+        cpl 180deg
+        price 0.2309USD from 10; price 0.1788USD from 100; price 0.1534USD from 300
+        price 0.1275USD from 3000; price 0.1213USD from 6000; price 0.1175USD from 9000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/33444d20793c49818529bbaff7909153.pdf"
+    }
+    // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-23-5" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

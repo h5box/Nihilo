@@ -1,0 +1,45 @@
+use passive
+use power/ap2112k
+use world/bench-supply
+use world/bench-load
+
+device Ap2112kTest {
+    net VIN 5V
+    net V3V3 3.3V
+    net GND ground
+    reg: Ap2112k33
+    reg.VIN -- VIN
+    reg.EN -- VIN
+    reg.GND -- GND
+    reg.VOUT -- V3V3
+    harness {
+        bench: BenchSupply
+        bench.P -- VIN
+        bench.N -- GND
+        load: BenchLoad
+        load.P -- V3V3
+        load.N -- GND
+    }
+}
+
+// Full load from 4.3 V: more would be too warm for it.
+scenario loaded for 20ms {
+    set bench.volts 4.3V
+    at 5ms set load.amps 0.6A
+    expect volts V3V3 3.25V..3.35V from 4ms
+}
+
+// 0.428 ohm of dropout at 0.6 A.
+scenario dropout for 20ms {
+    set bench.volts 3.4V
+    at 5ms set load.amps 0.6A
+    expect volts V3V3 3.1V..3.2V from 10ms
+}
+
+// Into 0.1 ohm it folds back to 73 mA.
+scenario shorted for 20ms {
+    at 5ms set load.shorted 1
+    at 10ms set load.shorted 0
+    expect volts V3V3 6.5mV..8mV from 7ms to 9ms
+    expect volts V3V3 3.25V..3.35V from 12ms
+}
