@@ -52,14 +52,16 @@ static const struct {
     handler *run;
 } handlers[] = {HANDLERS(ROW)};
 
+program_handler *(*program_vectors)(int irq);
+
 static int running = NO_HANDLER; /* the handler that this program is in */
 
 /* The core has gone into a handler that the program has not begun yet: does so. */
 static void serve(void) {
     for (int irq; (irq = entered()) != running;) {
-        handler *run = NULL;
+        handler *run = program_vectors ? program_vectors(irq) : NULL;
         for (size_t i = 0; i < sizeof handlers / sizeof handlers[0]; i++)
-            if (handlers[i].irq == irq)
+            if (!run && handlers[i].irq == irq)
                 run = handlers[i].run;
         if (!run) {
             printf("no driver has a handler for interrupt %d\n", irq);
@@ -85,16 +87,33 @@ enum { CORE_COUNTS = 1 };
 
 static bool dark; /* the supply has failed */
 static jmp_buf end;
+static bool guarded; /* by program_runs_until() */
+static int resets;
+static uint32_t launched;
+
+static bool has_ended(void) {
+    return dark || (guarded && rig_resets() != resets);
+}
+static bool runs_or_has_ended(void) {
+    return rig_runs() || has_ended();
+}
+static void ends(void) {
+    if (dark)
+        longjmp(end, PROGRAM_CUT);
+    if (!has_ended())
+        return;
+    CHECK(run_until(rig_runs, NH_S));
+    longjmp(end, PROGRAM_RESET);
+}
 
 static void takes_time(void) {
     run_for(cycles(ACCESS));
     /* The program lies in the flash, so the core waits for it. Only the part of it that erases a page of an
      * STM32G0 lies in RAM, and is the one that keeps interrupts off meanwhile. */
     bool from_ram = !CORE_COUNTS && core()->primask;
-    while (!dark && !from_ram && bench_now(b) < rig_stalled())
+    while (!has_ended() && !from_ram && bench_now(b) < rig_stalled())
         run_to(rig_stalled());
-    if (dark)
-        longjmp(end, 1);
+    ends();
     serve();
 }
 
@@ -112,6 +131,23 @@ bool program_cut(void (*f)(void), nh_time t) {
         run_for(t);
     }
     return ended;
+}
+program_end program_runs_until(void (*f)(void)) {
+    dark = false;
+    running = NO_HANDLER;
+    resets = rig_resets();
+    guarded = true;
+    int how = setjmp(end);
+    if (!how)
+        f();
+    guarded = false;
+    return (program_end)how;
+}
+void program_cut_at(nh_time t) {
+    at(t, cut, NULL);
+}
+uint32_t program_launched(void) {
+    return launched;
 }
 void program_again(void) {
     dark = false;
@@ -183,7 +219,8 @@ void io_irq_restore(uint32_t old) {
 }
 void io_sleep(void) {
     wfi();
-    CHECK(run_until(rig_runs, 10 * NH_S));
+    CHECK(run_until(runs_or_has_ended, 10 * NH_S));
+    ends();
     serve();
 }
 void io_wait(void) {
@@ -192,6 +229,11 @@ void io_wait(void) {
     serve();
 }
 void io_barrier(void) {}
+void io_launch(uint32_t vectors) {
+    CHECK(guarded);
+    launched = vectors;
+    longjmp(end, PROGRAM_LAUNCHED);
+}
 void io_give_up(void) {
     printf("a driver has given up\n");
     exit(1);

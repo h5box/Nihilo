@@ -18,5 +18,6 @@ void io_sleep(void);
 void io_wait(void);
 void io_barrier(void);
 void io_give_up(void);
+void io_launch(uint32_t vectors);
 
 #endif

@@ -1,0 +1,69 @@
+use comms/can, firmware/bus-loader, mcu/stm32, passive, world/bench-supply, world/terminal
+// A hub and a board with a bridge on one CAN bus. The hub brings the board its program anew.
+device Loader {
+    net V3V3 3.3V
+    net V5 5V
+    net GND ground
+    net HIGH
+    net LOW
+    hub: Stm32g431cb(hse: 8MHz)
+    board: Stm32g431cb(hse: 8MHz)
+    hub.VDD_24 -- V3V3
+    hub.VDD_36 -- V3V3
+    hub.VDD_48 -- V3V3
+    hub.VDDA -- V3V3
+    hub.VREF -- V3V3
+    hub.VBAT -- V3V3
+    board.VDD_24 -- V3V3
+    board.VDD_36 -- V3V3
+    board.VDD_48 -- V3V3
+    board.VDDA -- V3V3
+    board.VREF -- V3V3
+    board.VBAT -- V3V3
+    hub.VSS_23 -- GND
+    hub.VSS_35 -- GND
+    hub.VSS_47 -- GND
+    hub.VSSA -- GND
+    board.VSS_23 -- GND
+    board.VSS_35 -- GND
+    board.VSS_47 -- GND
+    board.VSSA -- GND
+    hub.PF0 -- xh: Res(100k) -- hub.PF1
+    board.PF0 -- xb: Res(100k) -- board.PF1
+    near: Tja1051t3
+    far: Tja1051t3
+    near.VCC -- V5
+    far.VCC -- V5
+    near.VIO -- V3V3
+    far.VIO -- V3V3
+    near.GND -- GND
+    near.S -- GND
+    far.GND -- GND
+    far.S -- GND
+    hub.can(bus) -- near.can
+    board.can(bus) -- far.can
+    near.CANH -- HIGH
+    far.CANH -- HIGH
+    near.CANL -- LOW
+    far.CANL -- LOW
+    HIGH -- end1: Res(120ohm) -- LOW
+    HIGH -- end2: Res(120ohm) -- LOW
+    board.out(gate, pin: PB0) -- GATE -- pull: Res(10k) -- GND
+    net GATE
+    harness {
+        small: BenchSupply
+        small.P -- V3V3
+        small.N -- GND
+        large: BenchSupply
+        large.P -- V5
+        large.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- hub.uart(serial, tx: PB6, rx: PB7)
+    }
+}
+scenario update for 900ms {
+    at 0s set small.volts 3.3V
+    at 0s set large.volts 5V
+    @more
+}
