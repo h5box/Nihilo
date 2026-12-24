@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = a capacitor lets nothing through in the proof, and a pin that a program moves pumps a lasting voltage through it and two diodes

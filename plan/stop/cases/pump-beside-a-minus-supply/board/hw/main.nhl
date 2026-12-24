@@ -1,0 +1,29 @@
+use case/parts
+use connector/header
+use mcu/ch32v003
+use diode/1n4148w
+use transistor/ao3400a, transistor/ao3401a
+use passive
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    // Something else on the same board needs -12 V: a supply with its plus at ground, and its plug.
+    net VM -12V
+    harness { low: Fixed(12V); low.P -- GND; low.N -- VM }
+    j: Header4; j.P1 -- VM; j.P2 -- GND
+    VM -- r7: Res(10k) -- GND
+    net PUMP
+    net OUT 5V
+    q1: Ao3401a; q1.S -- V5; q1.D -- OUT
+    V5 -- r1: Res(10k) -- q1.G
+    q2: Ao3400a; q2.D -- q1.G; q2.S -- GND
+    V5 -- stop: Mushroom -- r2: Res(1k) -- q2.G
+    q2.G -- r3: Res(100k) -- GND
+    mcu: Ch32v003; mcu.VDD -- V5; mcu.VSS -- GND
+    mcu.out(beat) -- c: Cap(100nF, volts: 50V) -- PUMP
+    GND -- d1: Diode4148 -- PUMP -- d2: Diode4148 -- q2.G
+    OUT -- load: Res(1k) -- GND
+}

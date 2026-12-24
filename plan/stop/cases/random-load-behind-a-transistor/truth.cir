@@ -1,0 +1,43 @@
+stop
+.options temp=25 tnom=25 gmin=1e-15 abstol=1e-13 reltol=1e-6 vntol=1e-9 itl1=2000
+R0 b_p0 b_v3 40
+R1 b_p0 b_f0 10000
+R2 b_out 0 1000
+R3 b_f0 b_out 0.05
+V0 s0 0 24
+RS0 s0 b_v 0.1
+V1 s1 0 3.3
+RS1 s1 b_v3 0.1
+D0 b_p0 b_v3 d0
+.model d0 d is=1e-13 n=1 rs=0.01
+D1 0 b_p0 d1
+.model d1 d is=1e-13 n=1 rs=0.01
+RL1 b_v 0 1e9
+.nodeset v(b_v)=23.9999999976
+RL2 b_v3 0 1e9
+.nodeset v(b_v3)=3.2999701084387523
+RL3 b_out 0 1e9
+.nodeset v(b_out)=0.29890842656266836
+RL4 b_p0 0 1e9
+.nodeset v(b_p0)=3.2880136159399327
+RL5 b_p1 0 1e9
+.nodeset v(b_p1)=0
+RL6 b_p2 0 1e9
+.nodeset v(b_p2)=0
+RL7 b_a 0 1e9
+.nodeset v(b_a)=0
+RL8 b_f0 0 1e9
+.nodeset v(b_f0)=0.2989233719989419
+.control
+op
+print v(b_v)
+print v(b_v3)
+print v(b_out)
+print v(b_p0)
+print v(b_p1)
+print v(b_p2)
+print v(b_a)
+print v(b_f0)
+quit
+.endc
+.end

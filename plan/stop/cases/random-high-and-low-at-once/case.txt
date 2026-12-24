@@ -1,0 +1,4 @@
+kind = alarm
+net = b/OUT
+limit = 1V
+why = the source counts with the highest voltage that a pin gives it, and the gate with the lowest of the same pin

@@ -1,0 +1,11 @@
+six-cells: after the press
+* Six full cells: 25.2 V. The contact is open.
+vbat vbat 0 25.2
+r1 vbat out 10k
+r2 out 0 470
+.control
+op
+print v(out)
+quit
+.endc
+.end

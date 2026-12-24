@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 6V
+why = only a coil of `class inductor` counts as one that lifts a voltage; that of a relay, a valve or a motor does it as well
