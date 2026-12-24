@@ -522,6 +522,13 @@ pub enum Need {
         pins: (usize, usize),
         volts: f64,
     },
+    /// What goes from the first pin to the second is limited to so many volts over the resistor at `by`; the
+    /// range is what one piece differs from another.
+    Limit {
+        pins: (usize, usize),
+        by: usize,
+        volts: Range,
+    },
     /// The factory must be able to touch this pin: programming, test.
     Access {
         pin: usize,

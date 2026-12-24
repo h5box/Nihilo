@@ -1308,8 +1308,14 @@ fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
         }
         // need idle A B 200mV
         "idle" => Need::Idle { pins: two_pins(a, def)?, volts: a.positive(Unit::Volt)? },
+        // need limit IN OUT by ISET 5100V..8500V
+        "limit" => {
+            let pins = two_pins(a, def)?;
+            a.eat("by");
+            Need::Limit { pins, by: pin_arg(a.next("the pin with the resistor")?, &def.pins)?, volts: a.range(Unit::Volt)? }
+        }
         "access" => Need::Access { pin: pin_arg(a.next("a pin")?, &def.pins)? },
-        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, polarity, tie, idle or access")),
+        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, polarity, tie, idle, limit or access")),
     })
 }
 

@@ -26,6 +26,7 @@ part Tps259474 {
     pin 8 GND ground
     pin 9 ILM analog required
     pin 10 ITIMER analog
+    need limit IN OUT by ILM 2967V..3634V
     need decoupling IN 100nF within 5mm
     stimulus share 1 0.89..1.09 "how this piece keeps the limit that the resistor asks for"
     model {

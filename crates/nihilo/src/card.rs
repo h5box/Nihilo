@@ -293,6 +293,10 @@ fn need(d: &PartDef, n: &Need) -> String {
         Need::Idle { pins: (a, b), volts } => {
             format!("{} at least {} above {} while nobody sends", d.pins[a].name, format_si(volts, Unit::Volt), d.pins[b].name)
         }
+        Need::Limit { pins: (a, b), by, volts } => {
+            let (a, b, by) = (&d.pins[a].name, &d.pins[b].name, &d.pins[by].name);
+            format!("a resistor at {by}, which limits what goes from {a} to {b}: {} over it", volts.show(Unit::Volt))
+        }
         Need::Access { pin } => format!("a test point at {}, added when missing", d.pins[pin].name),
     }
 }

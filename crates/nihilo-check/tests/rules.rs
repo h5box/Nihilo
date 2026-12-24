@@ -142,6 +142,43 @@ fn what_a_regulator_makes_of_3v3() {
 }
 
 /// What the last module in a row passes on may lead nowhere, a net of the device not.
+/// A socket for 5 V may bring 5.5 V, straight or through a fuse.
+#[test]
+fn what_a_socket_may_bring() {
+    let told = |text: &str| {
+        check(&format!("use checked\ndevice T {{\nnet GND ground\nnet V5 5V\nu: Socket5 {{ edge right }}\nu.GND -- GND\n{text}\n}}"))
+    };
+    let said = |text: &str| told(text).0.iter().map(|d| format!("{} {:?}: {}", d.code, d.severity, d.message)).collect::<Vec<_>>();
+    let lamp = |part: &str| format!("x: {part}\nx.VSS -- GND\n");
+    let straight = "u.VBUS -- V5\nx.VDD -- V5";
+    let destroyed = "C004 Error: x.VDD may get 5.5V from u.VBUS and does not survive that";
+    assert_eq!(said(&(lamp("Lamp5") + straight)), [destroyed]);
+    assert_eq!(said(&(lamp("Lamp5") + "net IN 5V\nu.VBUS -- IN\nIN -- f: Fuse -- V5\nx.VDD -- V5")), [destroyed]);
+    assert_eq!(said(&(lamp("Lamp6") + straight)), ["C003 Warning: u.VBUS brings 4.75V..5.5V, and x.VDD needs 4.9V..6V"]);
+    // Behind a regulator the socket is out of the matter.
+    let behind = "u.VBUS -- V5\nnet V3 3.3V\nreg: Reg33\nreg.IN -- V5\nreg.GND -- GND\nreg.OUT -- V3\nx.VDD -- V3";
+    assert!(said(&(lamp("Lamp5") + behind)).iter().all(|m| !m.starts_with("C004")));
+}
+
+/// Twelve lamps of 36 mA behind a switch whose resistor asks for 1 A or 0.4 A, and may get a quarter less.
+#[test]
+fn lamps_behind_a_limit() {
+    let said = |ohms: &str| {
+        let lamps: String = (0..12).map(|i| format!("l{i}: Greedy\nl{i}.VDD -- LIT\nl{i}.VSS -- GND\n")).collect();
+        let source = format!(
+            "use checked\ndevice T {{ {BASE}\nnet LIT 5V\ns: Limiter\ns.IN -- VIN\ns.GND -- GND\ns.OUT -- LIT\ns.SET -- rs: Res({ohms}) -- GND\n{lamps} }}"
+        );
+        let told = check(&source);
+        told.0
+            .iter()
+            .filter(|d| d.code == "C024")
+            .map(|d| format!("{} ({})", d.message, d.help.as_deref().unwrap_or("")))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(said("1k"), [""; 0]);
+    assert_eq!(said("2.2k"), ["s may stop at 340.9mA already, and what is behind it takes up to 432mA (1.736kΩ at most at s.SET)"]);
+}
+
 #[test]
 fn an_output_to_spare() {
     let stage = "module Stage {\nport vcc 3.3V\nport gnd ground\nport in\nport out\ng: Gate\ng.VCC -- vcc\ng.GND -- gnd\n\

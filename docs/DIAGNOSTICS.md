@@ -460,6 +460,10 @@ resistors, or what the net is said to carry (`net V3V3 3.3V amps 200mA`), and ne
 all of the supply current; what really flows, only `nihilo sim` can tell. Once every scenario has passed there, the
 warning is gone.
 
+The same is told of a load switch whose limit a resistor sets. What is compared is the lowest limit that a piece of
+this part may have, and all that the parts behind it `draws` at one moment. Twelve lamps that show a faint white take
+56 mA in the mean and 432 mA for some microseconds, many times a second.
+
 ### C025 - The regulator may get too hot
 
 The heat is (input - output) x current, here with the current that C024 describes.

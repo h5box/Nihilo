@@ -134,14 +134,47 @@ fn outside_only(f: &Facts, n: &Net, out: &mut Diags) {
     );
 }
 
-/// What the one regulator of a net promises to keep it at.
-fn kept_at(f: &Facts, net: &Net) -> Option<(PinRef, Range)> {
+/// What feeds a net promises to keep it at: its one regulator, or the socket it comes from.
+fn kept_at(f: &Facts, id: NetId) -> Option<(PinRef, Range)> {
+    let net = &f.d.nets[id];
     let pin = |r: &PinRef| &f.d.def(r.part).pins[r.pin];
-    let mut makers = net.pins.iter().filter(|r| pin(r).kind == PinKind::PowerOut && !bridged(f, net, r));
-    let one = *makers.next().filter(|_| makers.next().is_none())?;
-    // What starts at nothing is no promise: a switch passes on what it gets, a charger follows
-    // its cell.
-    Some((one, pin(&one).operating.filter(|made| made.min > 0.0)?))
+    let makes = |r: &&PinRef| pin(r).kind == PinKind::PowerOut && !bridged(f, net, r);
+    let mut own = net.pins.iter().filter(makes).filter(|r| !f.d.def(r.part).is_virtual());
+    match (own.next(), own.next()) {
+        (None, _) => from_socket(f, id).or_else(|| {
+            let mut makers = net.pins.iter().filter(makes);
+            let one = *makers.next().filter(|_| makers.next().is_none())?;
+            Some((one, pin(&one).operating.filter(|made| made.min > 0.0)?))
+        }),
+        // What starts at nothing is no promise: a switch passes on what it gets, a charger follows
+        // its cell.
+        (Some(one), None) => Some((*one, pin(one).operating.filter(|made| made.min > 0.0)?)),
+        _ => None,
+    }
+}
+
+/// The contact of a socket that this net comes from, straight or through fuses and coils, and what may come in
+/// there. A net meant for another voltage, that of a charger that was asked for more, is not what it speaks of.
+fn from_socket(f: &Facts, id: NetId) -> Option<(PinRef, Range)> {
+    let volts = f.d.nets[id].volts?;
+    let (mut seen, mut next) = (BTreeSet::from([id]), VecDeque::from([id]));
+    while let Some(net) = next.pop_front() {
+        for r in &f.d.nets[net].pins {
+            let (p, def) = (&f.d.parts[r.part], f.d.def(r.part));
+            match def.class {
+                PartClass::Connector => {
+                    if let Some(range) = def.pins[r.pin].operating.filter(|range| range.contains(volts)) {
+                        return Some((*r, range));
+                    }
+                }
+                PartClass::Fuse | PartClass::Inductor if def.pins.len() == 2 => {
+                    next.extend(p.pins.iter().flatten().filter(|n| seen.insert(**n)));
+                }
+                _ => {}
+            }
+        }
+    }
+    None
 }
 
 /// Many chips run without their own regulator when its output is wired to their supply: then it
@@ -151,8 +184,8 @@ fn bridged(f: &Facts, net: &Net, r: &PinRef) -> bool {
 }
 
 fn voltages(f: &Facts, out: &mut Diags) {
-    for net in &f.d.nets {
-        let maker = kept_at(f, net);
+    for (id, net) in f.d.nets.iter().enumerate() {
+        let maker = kept_at(f, id);
         for r in &net.pins {
             let def = &f.d.def(r.part).pins[r.pin];
             let name = f.d.pin_path(*r);
@@ -176,11 +209,13 @@ fn voltages(f: &Facts, out: &mut Diags) {
             if v <= ceiling && most > ceiling {
                 let (from, _) = maker.expect("it is what makes more than the nominal voltage");
                 let text = format!("{name} may get {} from {} and does not survive that", show(most), f.d.pin_path(from));
+                let socket = f.d.def(from.part).class == PartClass::Connector;
+                let way = if socket { "; feed it from a regulator, or take a part that bears more" } else { "" };
                 out.push(
                     f.about(Diag::error("C004", text), r.part)
                         .about(name)
                         .about(&net.name)
-                        .help(format!("its absolute maximum is {}", show(ceiling))),
+                        .help(format!("its absolute maximum is {}{way}", show(ceiling))),
                 );
             } else if v > ceiling || def.absolute.is_some_and(|a| v < a.min) {
                 out.push(
@@ -202,9 +237,10 @@ fn voltages(f: &Facts, out: &mut Diags) {
                 && let (Some(range), Some((from, made))) = (def.operating, maker)
                 && !(range.contains(made.min) && range.contains(made.max))
             {
+                let verb = if f.d.def(from.part).class == PartClass::Connector { "brings" } else { "makes" };
                 let (from, made, range) = (f.d.pin_path(from), made.show(Unit::Volt), range.show(Unit::Volt));
                 out.push(
-                    f.about(Diag::warning("C003", format!("{from} makes {made}, and {name} needs {range}")), r.part)
+                    f.about(Diag::warning("C003", format!("{from} {verb} {made}, and {name} needs {range}")), r.part)
                         .about(name)
                         .about(&net.name)
                         .help("not every device made will work as its datasheet says; feed it from another supply"),

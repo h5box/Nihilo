@@ -733,6 +733,9 @@ attacked and not built. `hub.c` has also moved three joints with their own firmw
   which they were written. The sheets for the order and the jig are in English only.
 - It has been opened in Chromium only, in windows as small as a phone's too. No one has tried
   Firefox, Safari or a real phone.
+- An addressable lamp takes the mean of its current. The real WS2812B-V6 switches 12 mA per colour on and off, all
+  lamps of a chain nearly at once: behind a current limit it may go dark where the simulated one shines. C024 adds up
+  the peaks (`draws`) and holds them against the limit.
 - The light of a lamp is estimated from its voltage at that moment. The current out of the supply
   is told as an average and a peak with its time, not over time.
 

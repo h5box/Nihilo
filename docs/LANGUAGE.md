@@ -71,6 +71,7 @@ definition of a part that is a name and no number. One with other signs stands i
 use passive
 use mcu/ch32v003, sensor/sht40, display/oled-096
 use led/indicator, led/ws2812b
+use diode/m7
 use sounder/mlt8530
 use switch/ts1187a
 use connector/header
@@ -84,6 +85,7 @@ device Sentinel {
     net V3V3 3.3V                    // a supply with its nominal voltage
     net GND ground
     net VREF                         // a plain signal
+    net VRGB 4.4V                    // behind a diode
 
     usb: UsbPower                    // a module: socket, regulator and what they need
     usb.v3v3 -- V3V3
@@ -119,7 +121,8 @@ device Sentinel {
     mcu.i2c(bus) -- oled.i2c                        // the same function once more
 
     rgb: Ws2812b
-    rgb.VDD -- usb.vbus
+    usb.vbus -- drgb: M7 -- VRGB                    // USB may bring 5.5 V, the lamp bears 5.3 V
+    rgb.VDD -- VRGB
     rgb.VSS -- GND
     mcu.pwm(colors) -- rgb.DIN
     V3V3 -- c1: Cap(100nF) -- GND
@@ -1130,6 +1133,8 @@ inverted output of a timer.
 within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`,
 `idle A B 200mV` (while nobody sends on the bus, resistors hold the first so far above the second; judged
 in a machine), `polarity PLUS MINUS 1V` (the first never more than 1 V below the second; without a number never below),
+`limit IN OUT by ISET 5.1kV..8.5kV` (the resistor at ISET limits what goes from IN to OUT to so many volts over it;
+C024 holds it against what is behind),
 `tie TEST GND` (on the net of the other pin, straight or through a resistor). A capacitor between two pins, for a
 charge pump or a driver of the upper transistor, is `decoupling CP to CN 100nF`. Behind the value stand
 `at-most 10uF`, for all capacitors between the two ends together, and `esr 5mohm..200mohm`,

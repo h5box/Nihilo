@@ -36,6 +36,9 @@ pub fn check(f: &Facts, out: &mut Diags) {
             }
         }
     }
+    for (id, _) in f.d.real_parts() {
+        limited(f, id, out);
+    }
     pin_loads(f, &mut loads, out);
     together(f, loads, out);
 }
@@ -521,6 +524,27 @@ fn behind(f: &Facts, id: PartId, input: NetId, output: NetId) -> Behind {
         }
     }
     Behind { amps, silent: silent.into_iter().collect() }
+}
+
+/// A switch that lets through what the resistor at one of its pins allows. Lamps that share one take their
+/// currents in the same moment, and what is too much for it takes the supply away from all of them.
+fn limited(f: &Facts, id: PartId, out: &mut Diags) {
+    let (def, p) = (f.d.def(id), &f.d.parts[id]);
+    for need in &def.needs {
+        let Need::Limit { pins: (from, to), by, volts: over } = *need else { continue };
+        let (Some(input), Some(output), Some(at)) = (p.pins[from], p.pins[to], p.pins[by]) else { continue };
+        let siemens: f64 = f.resistors(at).filter(|(_, ohms, _)| *ohms > 0.0).map(|(_, ohms, _)| 1.0 / ohms).sum();
+        let (least, takes) = (over.min * siemens, behind(f, id, input, output).amps);
+        if siemens > 0.0 && takes > least {
+            let text = format!("{} may stop at {} already, and what is behind it takes up to {}", f.path(id), amps(least), amps(takes));
+            let help = if def.ratings.amps.is_some_and(|most| takes * over.max / over.min > most) {
+                "let less hang on it: one that lets this through may let more through than it bears".to_string()
+            } else {
+                format!("{} at most at {}", format_si(over.min / takes, Unit::Ohm), f.d.pin_path(PinRef { part: id, pin: by }))
+            };
+            out.push(f.about(Diag::warning("C024", text).help(help), id).about(&f.d.nets[output].name));
+        }
+    }
 }
 
 fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, out: &mut Diags) {

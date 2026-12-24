@@ -22,6 +22,34 @@ part Socket {
     body 8mm x 6mm x 3mm
 }
 
+// As the sockets of the registry have it.
+part Socket5 {
+    class connector
+    pin 1 VBUS passive operating 4.75V..5.5V
+    pin 2 GND ground
+    source { mpn "SOCKET5"; price 0.1USD }
+    footprint "jack" { pad 1 tht circle 2mm at 0mm 0mm drill 1mm; pad 2 tht circle 2mm at 5mm 0mm drill 1mm; edge right 3mm }
+    body 10mm x 10mm x 5mm leads 3mm
+}
+
+part Lamp5 {
+    class led
+    pin 1 VDD power-in operating 3.3V..5.3V absolute -0.3V..5.3V
+    pin 2 VSS ground
+    source { mpn "LAMP5"; price 0.1USD }
+    footprint "two" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pin1 -1.5mm 0mm }
+    body 1mm x 1mm x 1mm
+}
+
+part Lamp6 {
+    class led
+    pin 1 VDD power-in operating 4.9V..6V absolute -0.3V..7V
+    pin 2 VSS ground
+    source { mpn "LAMP6"; price 0.1USD }
+    footprint "two" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pin1 -1.5mm 0mm }
+    body 1mm x 1mm x 1mm
+}
+
 part Reg33 {
     class regulator
     pin 1 IN power-in operating 2.5V..6V absolute -0.3V..6.5V
@@ -43,6 +71,28 @@ part Breaker {
     model { ldo pass IN OUT GND IN volts 9V dropout_ohms 0.1ohm limit 1uA iq 60uA }
     source { mpn "BREAKER"; price 0.1USD }
     footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+    body 1mm x 1mm x 1mm
+}
+
+part Limiter {
+    class other
+    pin 1 IN power-in operating 2.5V..6V absolute -0.3V..6.5V
+    pin 2 GND ground
+    pin 3 OUT power-out operating 0V..6V
+    pin 4 SET analog required
+    need limit IN OUT by SET 750V..1250V
+    rating { amps 2A }
+    source { mpn "LIMITER"; price 0.1USD }
+    footprint "sot23" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -3mm 1mm }
+    body 1mm x 1mm x 1mm
+}
+
+part Greedy {
+    class led
+    pin 1 VDD power-in draws 36mA operating 2.5V..6V absolute -0.3V..6.5V
+    pin 2 VSS ground
+    source { mpn "GREEDY"; price 0.1USD }
+    footprint "two" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pin1 -1.5mm 0mm }
     body 1mm x 1mm x 1mm
 }
 
