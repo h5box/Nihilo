@@ -206,6 +206,12 @@ static void masks(void) {
     csr(NH_CORTEX_FAULTMASK, NH_CSR_CLEAR, 1);
     EQUAL(it.core.ipsr, IRQ(1));
     EQUAL(faults(), 0);
+
+    /* A HardFault cannot set it: nothing comes before that but an NMI. */
+    event(NH_CPU_ILLEGAL, 0);
+    EQUAL(it.core.ipsr, NH_CORTEX_HARDFAULT);
+    csr(NH_CORTEX_FAULTMASK, NH_CSR_SET, 1);
+    EQUAL(it.core.faultmask, 0);
 }
 
 /* The way every RTOS begins its first task, and goes from one to the next. */

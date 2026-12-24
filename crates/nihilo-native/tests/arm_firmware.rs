@@ -72,20 +72,66 @@ fn expected(who: &str, near: u32, stack: u32) -> String {
 fn same(said: &[u8], want: &str, who: &str) {
     let said = String::from_utf8_lossy(said);
     if let Some(i) = said.lines().zip(want.lines()).position(|(a, b)| a != b) {
-        panic!("{who}, line {i}:\n{}\ninstead of\n{}", said.lines().nth(i).unwrap(), want.lines().nth(i).unwrap());
+        let around = |t: &str| t.lines().skip(i.saturating_sub(6)).take(8).collect::<Vec<_>>().join("\n");
+        panic!("{who}, line {i}:\n{}\ninstead of\n{}", around(&said), around(want));
     }
     assert_eq!(said.lines().count(), want.lines().count(), "{who}");
+}
+
+/// What a program says on a machine that QEMU plays.
+fn on_qemu(qemu: &str, machine: &str, elf: &Path) -> Vec<u8> {
+    let mut command = Command::new(qemu);
+    command.args(["-M", machine, "-display", "none", "-monitor", "none", "-serial", "none"]);
+    command.args(["-semihosting-config", "enable=on,target=native", "-kernel"]).arg(elf);
+    limited(&mut command, 60).stdout
 }
 
 #[test]
 fn starts_and_calculates() {
     let Some(qemu) = referee(&["qemu-system-arm"]) else { return };
     for (part, machine, near, stack) in CHIPS {
-        let mut command = Command::new(&qemu);
-        command.args(["-M", machine, "-display", "none", "-monitor", "none", "-serial", "none"]);
-        command.args(["-semihosting-config", "enable=on,target=native", "-kernel"]).arg(starts("qemu", part).elf);
-        same(&limited(&mut command, 60).stdout, &expected("qemu", near, stack), machine);
+        same(&on_qemu(&qemu, machine, &starts("qemu", part).elf), &expected("qemu", near, stack), machine);
     }
+}
+
+/// Exceptions that nest, wait, follow each other and fail, in random order.
+fn storms(seeds: std::ops::Range<u32>) {
+    let Some(qemu) = referee(&["qemu-system-arm"]) else { return };
+    let one = |seed: u32, (part, machine, ..): (&str, &str, u32, u32)| {
+        let text = format!("#define SEED {seed}\n{}", include_str!("thumb/storm.c"));
+        let what = format!("arm-storm-{part}-{seed}");
+        let f = build(&what, part, &[("storm.c", &text)]);
+        let theirs = String::from_utf8(on_qemu(&qemu, machine, &f.elf)).unwrap();
+        assert!(theirs.lines().count() > 1500, "{what}: {theirs}");
+        for (define, args) in [(None, vec![]), (Some(INTERPRETED), vec!["--cut", "1"])] {
+            let ours = limited(Command::new(simulator(part, &f, define)).args(args), 60);
+            same(&ours.stdout, &theirs, &what);
+        }
+    };
+    let left = std::sync::Mutex::new(seeds.flat_map(|seed| CHIPS.map(|chip| (seed, chip))));
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| {
+                loop {
+                    let next = left.lock().unwrap().next();
+                    let Some((seed, chip)) = next else { break };
+                    one(seed, chip);
+                }
+            });
+        }
+    });
+}
+#[test]
+fn exceptions_at_random() {
+    storms(1..5);
+}
+/// `SEEDS=a..b`, where 1..5 is what the test above does.
+#[test]
+#[ignore = "takes a long time"]
+fn more_exceptions_at_random() {
+    let seeds = std::env::var("SEEDS").unwrap_or("5..100".into());
+    let (from, to) = seeds.split_once("..").expect("SEEDS=a..b");
+    storms(from.parse().unwrap()..to.parse().unwrap());
 }
 
 /// The runner of `cpu/` with a chip that has a core by Arm.
