@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = an open drain output is no source, and below() asks only sources who can pull the gate of a P channel down
