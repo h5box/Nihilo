@@ -692,6 +692,16 @@ double nh_circuit_ambient_now(const nh_circuit *c, nh_time t) {
     return at(&c->ambient, t);
 }
 
+double nh_circuit_param_now(const nh_circuit *c, nh_time t, int param) {
+    return at(shown_of(c) + param, t);
+}
+
+/* Nobody asks this circuit for a current. */
+double nh_circuit_amps(const nh_circuit *c, nh_time t, int param) {
+    (void)c, (void)t, (void)param;
+    return NAN;
+}
+
 /* ------------------------------------------------------------ measurements */
 
 void nh_circuit_reset_stats(nh_circuit *c, nh_time t) {

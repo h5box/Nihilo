@@ -1,9 +1,9 @@
 /* spi.c - SPI1 to SPI3 as controllers with a line in each direction (RM chapter 42): frames of 4 to
  * 16 bits, FIFOs, select line, mode fault.
  *
- * They run by cycles of the bus clock, with an alarm for each edge of SCK. Left out and refused: the
- * other side of the bus (MSTR = 0), a single data line, receiving only, CRC, TI mode, pulses of
- * NSS, I2S. */
+ * A frame is a message, so RXNE comes with the last edge of SCK, half a period later than the manual
+ * says for CPHA = 0. Left out and refused: the other side of the bus (MSTR = 0), a single data line,
+ * receiving only, CRC, TI mode, pulses of NSS, I2S. */
 
 enum {
     SPI_CR1 = 0x00,
@@ -40,8 +40,6 @@ enum {
 #define SPI_MODF BIT(5)
 #define SPI_OVR BIT(6)
 #define SPI_BSY BIT(7)
-
-#define MISO_SETUP (4 * NH_NS)
 
 static const uint8_t spi_blocks[SPIS] = {B_SPI1, B_SPI2, B_SPI3};
 static const uint8_t spi_irqs[SPIS] = {IRQ_SPI1, IRQ_SPI2, IRQ_SPI3};
@@ -95,7 +93,7 @@ static nh_out spi_out(chip *c, int n, int signal) {
     if (!spi_runs(s))
         return NH_Z;
     if (signal == SIG_SCK)
-        return level_of((s->edge & 1) != !!(s->cr1 & CPOL));
+        return level_of(s->cr1 & CPOL);
     if (signal == SIG_MOSI)
         return level_of(s->mosi);
     /* RM 42.5.5: low from SPE = 1 to SPE = 0 */
@@ -108,71 +106,85 @@ static void spi_pads(nh_part *p, chip *c, int n) {
     pad_out(p, c, spi_blocks[n], SIG_NSS);
 }
 
-/* The bit of the frame with this number on the wire */
-static uint32_t spi_place(const spi *s, uint32_t bit) {
-    return s->cr1 & LSBFIRST ? bit : spi_bits(s) - 1 - bit;
-}
-
 /* A frame begins if there is one. The first edge of SCK comes half a period later: the manual gives no
  * time between writing the data and that edge. */
-static void spi_begin(nh_part *p, chip *c, int n, uint64_t now) {
+static void spi_begin(nh_part *p, chip *c, int n) {
     spi *s = &c->comms.spi[n];
-    s->edge = 0;
+    s->on_wire = false;
     s->busy = spi_runs(s) && s->tx_count;
     if (!s->busy) {
-        wait_cycle(c, WAIT_SPI1_EDGE + n, NEVER);
+        wait_cycle(c, WAIT_SPI1_END + n, NEVER);
         return;
     }
-    uint32_t bytes = spi_bytes(s);
-    s->out = s->tx[0] | (bytes == 2 ? (uint32_t)s->tx[1] << 8 : 0);
+    uint32_t bytes = spi_bytes(s), bits = spi_bits(s);
+    uint32_t out = s->tx[0] | (bytes == 2 ? (uint32_t)s->tx[1] << 8 : 0);
     memmove(s->tx, s->tx + bytes, sizeof s->tx - bytes);
     s->tx_count -= bytes;
-    s->in = 0;
-    if (!(s->cr1 & CPHA)) {
-        s->mosi = s->out >> spi_place(s, 0) & 1;
-        pad_out(p, c, spi_blocks[n], SIG_MOSI);
+    s->last_bit = out >> (s->cr1 & LSBFIRST ? bits - 1 : 0) & 1;
+    s->ends = c->cycle + 2 * bits * spi_half(c, n);
+    if (!talk_attached(c, TALK_SPI + n)) {
+        wait_cycle(c, WAIT_SPI1_END + n, s->ends);
+        return;
     }
-    s->next = now + spi_half(c, n);
-    wait_cycle(c, WAIT_SPI1_EDGE + n, s->next);
+    uint8_t flags =
+        (uint8_t)((s->cr1 & CPOL ? NH_CPOL : 0) | (s->cr1 & CPHA ? NH_CPHA : 0) | (s->cr1 & LSBFIRST ? NH_LSB : 0));
+    nh_msg m = nh_spi_word(out, (int)bits, (uint32_t)((2 * spi_half(c, n) * c->rcc.hclk + 500) / 1000), flags);
+    s->on_wire = true;
+    nh_send(p, NH_CHIP_PORT + TALK_SPI + n, &m);
+}
+
+/* The frame under way breaks off. */
+static void spi_stop(nh_part *p, chip *c, int n) {
+    spi *s = &c->comms.spi[n];
+    if (s->on_wire)
+        talk_cut(p, c, TALK_SPI + n);
+    s->on_wire = s->busy = false;
+    wait_cycle(c, WAIT_SPI1_END + n, NEVER);
+}
+
+/* Pins that the runtime has to know */
+static void spi_wire(nh_part *p, chip *c, int n) {
+    spi *s = &c->comms.spi[n];
+    int block = spi_blocks[n], sck = pin_with(c, block, SIG_SCK);
+    nh_wire kind = sck == NH_NOWHERE ? NH_NO_PORT : NH_SPI;
+    if (talk_attach(p, c, TALK_SPI + n, kind, sck, pin_with(c, block, SIG_MOSI), pin_with(c, block, SIG_MISO)) &&
+        s->on_wire) {
+        s->on_wire = false; /* it goes on without anybody hearing it */
+        wait_cycle(c, WAIT_SPI1_END + n, s->ends > c->cycle ? s->ends : c->cycle);
+    }
 }
 
 /* RM 42.5.11: what finds no room is lost, and so is all that follows until OVR is cleared. */
-static void spi_received(spi *s) {
+static void spi_received(spi *s, uint32_t in) {
     uint32_t bytes = spi_bytes(s);
     if (s->rx_count + bytes > SPI_FIFO || (s->flags & SPI_OVR)) {
         s->flags |= SPI_OVR;
         s->data_read = false;
         return;
     }
-    s->rx[s->rx_count] = (uint8_t)s->in;
+    s->rx[s->rx_count] = (uint8_t)in;
     if (bytes == 2)
-        s->rx[s->rx_count + 1] = (uint8_t)(s->in >> 8);
+        s->rx[s->rx_count + 1] = (uint8_t)(in >> 8);
     s->rx_count += bytes;
 }
 
-static void spi_edge(nh_part *p, chip *c, int n) {
+static void spi_over(nh_part *p, chip *c, int n, uint32_t in) {
     spi *s = &c->comms.spi[n];
-    uint32_t bits = spi_bits(s), bit = s->edge / 2, second = s->edge & 1;
-    s->edge++;
-    pad_out(p, c, spi_blocks[n], SIG_SCK);
-    if (second == (s->cr1 & CPHA)) {
-        if (c->now - s->miso_at < MISO_SETUP && s->edge > 1)
-            nh_fault(p, "MISO of %s changes %.1f ns before it is read, but has to stand for 4 ns (DS table 83)",
-                     SPI_NAME, (double)(c->now - s->miso_at) / NH_NS);
-        s->in |= (uint32_t)pad_seen(c, spi_blocks[n], SIG_MISO) << spi_place(s, bit);
-        if (bit == bits - 1)
-            spi_received(s);
-    } else if (bit + second < bits) {
-        s->mosi = s->out >> spi_place(s, bit + second) & 1;
-        pad_out(p, c, spi_blocks[n], SIG_MOSI);
-    }
-    if (s->edge == 2 * bits) {
-        spi_begin(p, c, n, s->next);
-    } else {
-        s->next += spi_half(c, n);
-        wait_cycle(c, WAIT_SPI1_EDGE + n, s->next);
-    }
+    s->mosi = s->last_bit;
+    pad_out(p, c, spi_blocks[n], SIG_MOSI);
+    spi_received(s, pad_connected(c, spi_blocks[n], SIG_MISO) ? in : 0);
+    spi_begin(p, c, n);
     spi_tell(p, c, n);
+}
+
+static void spi_heard(nh_part *p, chip *c, int n, const nh_msg *m) {
+    if (c->comms.spi[n].on_wire)
+        spi_over(p, c, n, nh_value(m));
+}
+
+/* No pin has SCK, so nothing can answer. */
+static void spi_unheard(nh_part *p, chip *c, int n) {
+    spi_over(p, c, n, 0);
 }
 
 /* RM 42.5.11: another controller has taken the bus, or so it looks. The manual does not say whether SPE
@@ -185,15 +197,13 @@ static void spi_check_select(nh_part *p, chip *c, int n) {
     s->flags |= SPI_MODF;
     s->status_read = false;
     s->cr1 &= ~(SPE | MSTR);
-    s->busy = false;
-    s->edge = 0;
-    wait_cycle(c, WAIT_SPI1_EDGE + n, NEVER);
+    spi_stop(p, c, n);
     spi_pads(p, c, n);
 }
 
 static void spi_in(nh_part *p, chip *c, int n, int signal, bool high) {
-    if (signal == SIG_MISO)
-        c->comms.spi[n].miso_at = c->now;
+    if (signal != SIG_NSS)
+        spi_wire(p, c, n);
     if (signal != SIG_NSS || high)
         return;
     spi_check_select(p, c, n);
@@ -205,8 +215,10 @@ static void spi_in(nh_part *p, chip *c, int n, int signal, bool high) {
 static void spi_reset(nh_part *p, chip *c, int n) {
     spi *s = &c->comms.spi[n];
     bool called = s->calls;
-    *s = (spi){.cr2 = 0x0700, .crcpr = 7, .calls = called};
-    wait_cycle(c, WAIT_SPI1_EDGE + n, NEVER);
+    bool on_wire = s->on_wire;
+    *s = (spi){.cr2 = 0x0700, .crcpr = 7, .calls = called, .on_wire = on_wire};
+    spi_stop(p, c, n);
+    spi_wire(p, c, n);
     spi_pads(p, c, n);
     spi_tell(p, c, n);
 }
@@ -225,9 +237,7 @@ static void spi_clock(nh_part *p, chip *c, int n) {
         return;
     if (!block_on(c, spi_blocks[n])) {
         nh_fault(p, "the clock of %s is switched off while it is sending", SPI_NAME);
-        s->busy = false;
-        s->edge = 0;
-        wait_cycle(c, WAIT_SPI1_EDGE + n, NEVER);
+        spi_stop(p, c, n);
     } else {
         spi_check_rate(p, c, n);
     }
@@ -311,7 +321,7 @@ static void spi_write_cr1(nh_part *p, chip *c, int n, uint32_t value) {
     if (!(old & SPE) && spi_runs(s))
         spi_check_rate(p, c, n);
     if (!spi_runs(s) && s->busy)
-        spi_begin(p, c, n, c->cycle); /* ends */
+        spi_stop(p, c, n);
 }
 
 static void spi_write_dr(nh_part *p, chip *c, int n, uint32_t value, int bytes) {
@@ -368,8 +378,9 @@ static void spi_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         return;
     }
     spi_check_select(p, c, n);
+    spi_wire(p, c, n);
     if (!s->busy)
-        spi_begin(p, c, n, c->cycle);
+        spi_begin(p, c, n);
     spi_pads(p, c, n);
     spi_tell(p, c, n);
 }

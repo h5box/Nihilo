@@ -48,6 +48,7 @@ static void show(nh_device *d, int knob) {
     double value = nh_knob_now(d, knob);
     for (int i = info->first_bind; i < info->first_bind + info->binds; i++) {
         nh_circuit_param(c, d->now, nh_binds[i], value, d->now, false);
+        nh_talk_param(d, nh_binds[i]);
         if (moves) {
             nh_circuit_param(c, d->now, nh_binds[i], base->to, base->end, false);
         }
@@ -113,6 +114,7 @@ void nh_do(nh_device *d, const nh_step *s, const uint8_t *text) {
         break;
     case NH_PARAM:
         nh_circuit_param(nh_circuit_at(d), d->now, s->index, s->value, d->now, false);
+        nh_talk_param(d, s->index);
         nh_disturbed(d);
         break;
     }

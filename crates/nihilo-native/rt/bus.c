@@ -93,7 +93,7 @@ static void check_speed(nh_device *d, int port) {
     if (info->max_hertz > 0 && period < 0.95 / info->max_hertz && nh_first_time(d, info->part, format)) {
         char text[120];
         snprintf(text, sizeof text, format, 1e-3 / period, info->max_hertz * 1e-3);
-        nh_log(d, d->now, info->part, true, text, strlen(text));
+        nh_write_line(d, d->now, info->part, true, text, strlen(text));
     }
 }
 

@@ -14,31 +14,29 @@ typedef struct usart {
 
     uint16_t tx[USART_FIFO];
     uint8_t tx_count, sends; /* what it sends now, TX_.. */
-    uint8_t length, sent;    /* bits of the frame, and those that are over at the next alarm */
-    uint32_t frame;          /* levels, the first one lowest */
-    nh_time began;
-    bool high, preamble, breaks; /* an idle frame or a break is still to be sent */
+    nh_time ends;            /* what it sends */
+    bool on_wire;            /* the runtime carries it, and will say that it is over */
+    bool preamble, breaks;   /* an idle frame or a break is still to be sent */
 
     uint32_t rx[USART_FIFO + 1]; /* a character, and its errors 16 bits higher */
     uint16_t last;               /* what RDR shows when it is empty */
-    uint8_t rx_count, taken;
-    uint32_t got;
-    nh_time started, quiet; /* the start bit; the end of the last character */
-    bool line, cts, receiving, noisy, awaits_idle, awaits_limit;
+    uint8_t rx_count;
+    nh_time quiet; /* the end of the last character */
+    bool cts, awaits_idle, awaits_limit;
 } usart;
 
 enum { SPIS = 3, SPI_FIFO = 4 /* bytes */ };
 
 typedef struct spi {
     uint32_t cr1, cr2, crcpr;
-    uint32_t flags;  /* OVR, MODF */
-    uint64_t next;   /* cycle of the next edge of SCK */
-    nh_time miso_at; /* its last change */
-    uint32_t out, in, last;
+    uint32_t flags; /* OVR, MODF */
+    uint32_t last;  /* what DR shows when it is empty */
     uint32_t tx_count, rx_count;
-    uint8_t tx[SPI_FIFO], rx[SPI_FIFO], edge; /* `edge`: edges of SCK in this frame so far */
-    bool busy, mosi, calls;
-    bool data_read, status_read; /* the first step of clearing OVR, MODF */
+    uint8_t tx[SPI_FIFO], rx[SPI_FIFO];
+    uint64_t ends;                    /* cycle, of a frame that nobody hears */
+    bool busy, calls, mosi, last_bit; /* the level of MOSI, and what it will be after the frame */
+    bool on_wire;                     /* the runtime carries the frame, and will say that it is over */
+    bool data_read, status_read;      /* the first step of clearing OVR, MODF */
 } spi;
 
 typedef struct comms {
@@ -65,7 +63,7 @@ typedef struct comms {
     B(IWDG, 0x40003000, 0x400, FREE, 0, absent, 0)                                                                     \
     B(WWDG, 0x40002c00, 0x400, APB1, 11, absent, 0)
 
-#define COMMS_CLOCKED(W) W(SPI1_EDGE, spi_edge, 0) W(SPI2_EDGE, spi_edge, 1) W(SPI3_EDGE, spi_edge, 2)
+#define COMMS_CLOCKED(W) W(SPI1_END, spi_unheard, 0) W(SPI2_END, spi_unheard, 1) W(SPI3_END, spi_unheard, 2)
 #define COMMS_TIMED(W)                                                                                                 \
     W(USART1_TX, usart_send_due, 0)                                                                                    \
     W(USART2_TX, usart_send_due, 1)                                                                                    \

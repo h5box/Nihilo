@@ -1,10 +1,10 @@
 /* usart.c - serial ports: USART1 to USART3 and UART4 (RM chapter 40), LPUART1 (RM chapter 41).
  *
  * Asynchronous, on two wires or one, with FIFOs, flow control and driver enable. They run by time and
- * not by cycles of HCLK, because their clock may be another one. The transmitter has an alarm for
- * each change of its level and for the end of a frame. The receiver puts a frame together from the
- * times at which the line has changed and has one alarm. Left out and refused: synchronous mode,
- * smart cards, IrDA, LIN, mute mode, measuring the baud rate and waking up from Stop. */
+ * not by cycles of HCLK, because their clock may be another one. A character is a message, so the
+ * receiver learns of it when its stop bits are over, half a bit later than the manual says, IDLE and
+ * RTOF come later by a character, and neither BUSY nor NE is ever set. Left out and refused: synchronous mode, smart
+ * cards, IrDA, LIN, mute mode, measuring the baud rate, waking up from Stop, and lines that rest at low. */
 
 enum {
     USART_CR1 = 0x00,
@@ -48,8 +48,7 @@ enum {
 #define STOP_HALF BIT(12)
 #define STOP_TWO BIT(13)
 #define SWAP BIT(15)
-#define RXINV BIT(16)
-#define TXINV BIT(17)
+#define INVERTED (BIT(16) | BIT(17))
 #define DATAINV BIT(18)
 #define MSBFIRST BIT(19)
 #define RTOEN BIT(23)
@@ -86,7 +85,6 @@ enum {
 #define CTSIF BIT(9)
 #define CTS BIT(10)
 #define RTOF BIT(11)
-#define BUSY BIT(16)
 #define CMF BIT(17)
 #define SBKF BIT(18)
 #define TEACK BIT(21)
@@ -103,8 +101,6 @@ static const uint8_t usart_irqs[USARTS] = {IRQ_USART1, IRQ_USART2, IRQ_USART3, I
 static const uint8_t usart_requests[USARTS] = {DMA_USART1_RX, DMA_USART2_RX, DMA_USART3_RX, DMA_UART4_RX,
                                                DMA_LPUART1_RX};
 #define USART_NAME blocks[usart_blocks[n]].name
-
-static void usart_send_next(nh_part *p, chip *c, int n);
 
 /* --------------------------------------------------------------- settings */
 
@@ -165,8 +161,6 @@ static uint32_t usart_status(const chip *c, int n) {
     uint32_t s = u->flags;
     if (u->rx_count)
         s |= RXNE;
-    if (u->receiving)
-        s |= BUSY;
     if (u->breaks)
         s |= SBKF;
     if (transmits(u))
@@ -226,10 +220,20 @@ static void usart_tell(nh_part *p, chip *c, int n) {
 /* TX_LEAD and TX_TAIL: the driver of the bus is on before the first and after the last frame. */
 enum { TX_NOTHING, TX_LEAD, TX_IDLES, TX_FRAME, TX_BREAK, TX_TAIL };
 
+/* RM 40.5.12: the parity takes the place of the highest bit. */
+static uint32_t with_parity(const usart *u, uint32_t word) {
+    if (!(u->cr1 & PCE))
+        return word;
+    uint32_t top = BIT(word_bits(u) - 1);
+    word &= top - 1;
+    return word | (__builtin_parity(word) != !!(u->cr1 & PS) ? top : 0);
+}
+
 static nh_out level_of(bool high) {
     return high ? NH_HIGH : NH_LOW;
 }
 
+/* The level at rest; what is sent has its own. */
 static nh_out usart_out(chip *c, int n, int signal) {
     const usart *u = &c->comms.usart[n];
     if (signal == SIG_RTS) {
@@ -240,20 +244,7 @@ static nh_out usart_out(chip *c, int n, int signal) {
         bool full = u->rx_count > (u->cr1 & FIFOEN ? USART_FIFO - 1 : 0);
         return u->cr3 & RTSE ? level_of(full || !receives(u)) : NH_Z;
     }
-    if (signal != tx_signal(u) || !transmits(u))
-        return NH_Z;
-    if ((u->cr3 & HDSEL) && u->sends != TX_FRAME && u->sends != TX_BREAK)
-        return NH_Z;
-    return level_of(u->high != !!(u->cr2 & TXINV));
-}
-
-/* RM 40.5.12: the parity takes the place of the highest bit. */
-static uint32_t with_parity(const usart *u, uint32_t word) {
-    if (!(u->cr1 & PCE))
-        return word;
-    uint32_t top = BIT(word_bits(u) - 1);
-    word &= top - 1;
-    return word | (__builtin_parity(word) != !!(u->cr1 & PS) ? top : 0);
+    return signal == tx_signal(u) && transmits(u) && !(u->cr3 & HDSEL) ? NH_HIGH : NH_Z;
 }
 
 /* A character as it goes over the wire, first bit lowest, and back */
@@ -280,32 +271,30 @@ static nh_time driver_time(const chip *c, int n, int field) {
     return (1 + count * (factor ? factor : 1)) * kernel_fs(c, B_LPUART1) / 1000;
 }
 
-/* The level changes or a phase ends. */
-static void usart_send_plan(nh_part *p, chip *c, int n) {
-    usart *u = &c->comms.usart[n];
-    nh_time when = NH_NEVER;
-    if (u->sends == TX_LEAD || u->sends == TX_TAIL) {
-        when = u->began + driver_time(c, n, u->sends == TX_LEAD ? 21 : 16);
-    } else if (u->sends != TX_NOTHING) {
-        uint32_t bit = u->sent;
-        while (++bit < u->length && (u->frame >> bit & 1) == (u->frame >> u->sent & 1))
-            ;
-        u->sent = (uint8_t)bit;
-        when = u->began + bits_time(u, bit);
-    }
-    wait_time(c, WAIT_USART1_TX + n, when);
-    pad_out(p, c, usart_blocks[n], tx_signal(u));
-}
-
-static void send_phase(nh_part *p, chip *c, int n, int phase, uint32_t frame, uint32_t length) {
+static void send_phase(nh_part *p, chip *c, int n, int phase, nh_time length) {
     usart *u = &c->comms.usart[n];
     u->sends = (uint8_t)phase;
-    u->frame = frame;
-    u->length = (uint8_t)length;
-    u->sent = 0;
-    u->began = c->now;
-    u->high = frame & 1;
-    usart_send_plan(p, c, n);
+    u->on_wire = false;
+    wait_time(c, WAIT_USART1_TX + n, length == NH_NEVER ? NH_NEVER : c->now + length);
+    pad_out(p, c, usart_blocks[n], SIG_RTS);
+}
+
+/* A character, or a break of `bits` bits and its start bit. The runtime says when it is over, or, if
+ * no pin has the signal, an alarm. */
+static void send_character(nh_part *p, chip *c, int n, int phase, uint32_t word, uint32_t bits, uint8_t flags) {
+    usart *u = &c->comms.usart[n];
+    nh_msg m = nh_spi_word(word, (int)bits, (uint32_t)((u->bit_fs + 500) / 1000), flags);
+    if (stop_bits(u) == 2 || phase == TX_BREAK)
+        m.flags |= NH_STOP2;
+    uint32_t all = 1 + bits + !!(flags & NH_EVEN) + (m.flags & NH_STOP2 ? 2 : 1);
+    u->ends = c->now + bits_time(u, all);
+    if (pin_with(c, usart_blocks[n], tx_signal(u)) == NH_NOWHERE) {
+        send_phase(p, c, n, phase, u->ends - c->now);
+        return;
+    }
+    send_phase(p, c, n, phase, NH_NEVER);
+    u->on_wire = true;
+    nh_send(p, NH_CHIP_PORT + TALK_USART + n, &m);
 }
 
 /* Between two frames: what comes next? */
@@ -318,37 +307,34 @@ static void usart_send_next(nh_part *p, chip *c, int n) {
     bool more = u->breaks || (u->tx_count && !held);
     if (u->preamble) {
         u->preamble = false;
-        send_phase(p, c, n, TX_IDLES, ~0u, bits + 1 + stop);
+        send_phase(p, c, n, TX_IDLES, bits_time(u, bits + 1 + stop));
     } else if (more && (u->cr3 & DEM) && (u->sends == TX_NOTHING || u->sends == TX_IDLES)) {
-        send_phase(p, c, n, TX_LEAD, ~0u, 1);
+        send_phase(p, c, n, TX_LEAD, driver_time(c, n, 21));
     } else if (u->breaks) {
-        send_phase(p, c, n, TX_BREAK, ~0u << (bits + 2), bits + 4);
+        /* Low for a frame of its length and one bit more (RM 40.5.5 says 10, 11 or 9 bits for a frame), then
+         * two stop bits. Nine bits and a parity bit are the most that a message can have. */
+        send_character(p, c, n, TX_BREAK, 0, bits < 9 ? bits + 1 : 9, NH_BREAK | (bits < 9 ? 0 : NH_EVEN));
     } else if (more) {
         uint32_t word = on_wire(u, with_parity(u, u->tx[0]));
         memmove(u->tx, u->tx + 1, sizeof u->tx - sizeof *u->tx);
         u->tx_count--;
-        send_phase(p, c, n, TX_FRAME, word << 1 | ~0u << (bits + 1), bits + 1 + stop);
+        send_character(p, c, n, TX_FRAME, word, bits, 0);
     } else {
         if (!u->tx_count)
             u->flags |= TC;
         bool tail = (u->cr3 & DEM) && u->sends >= TX_FRAME && u->sends != TX_TAIL;
-        send_phase(p, c, n, tail ? TX_TAIL : TX_NOTHING, ~0u, 1);
+        send_phase(p, c, n, tail ? TX_TAIL : TX_NOTHING, tail ? driver_time(c, n, 16) : NH_NEVER);
     }
 }
 
+/* A phase is over. */
 static void usart_send_due(nh_part *p, chip *c, int n) {
     usart *u = &c->comms.usart[n];
-    if (u->sends == TX_TAIL) {
+    if (u->sends == TX_TAIL)
         u->sends = TX_NOTHING;
-        usart_send_next(p, c, n);
-    } else if (u->sends == TX_LEAD || u->sent >= u->length) {
-        usart_send_next(p, c, n);
-    } else {
-        u->high = u->frame >> u->sent & 1;
-        if (u->sends == TX_BREAK)
-            u->breaks = false; /* RM 40.8.9, SBKF: during its stop bits */
-        usart_send_plan(p, c, n);
-    }
+    if (u->sends == TX_BREAK)
+        u->breaks = false;
+    usart_send_next(p, c, n);
     usart_tell(p, c, n);
 }
 
@@ -361,35 +347,31 @@ static void usart_send_look(nh_part *p, chip *c, int n) {
 
 /* -------------------------------------------------------------- receiving */
 
-/* The line has had its present level since the last change. Takes over all bits whose middle lies
- * before now. The three samples of a bit lie around its middle (RM figures 570 and 571). */
-static void take_bits(const chip *c, usart *u) {
-    while (u->taken < word_bits(u) + 2) {
-        if (c->now < u->started + bits_time(u, u->taken) + u->bit_fs / 2000)
-            return;
-        u->got |= (uint32_t)u->line << u->taken++;
+static nh_time frame_time(const usart *u) {
+    return bits_time(u, word_bits(u) + 1 + stop_bits(u));
+}
+
+/* IDLE and RTOF as they stand when the line has been quiet until `end` */
+static void line_quiet(usart *u, nh_time end) {
+    if (u->awaits_idle && end >= u->quiet + frame_time(u)) {
+        u->awaits_idle = false;
+        u->flags |= IDLE;
+    }
+    if (u->awaits_limit && (u->cr2 & RTOEN) && end > u->quiet + bits_time(u, u->rtor & 0xffffff)) {
+        u->awaits_limit = false;
+        u->flags |= RTOF;
     }
 }
 
-/* A change between two of the samples of a bit */
-static bool between_samples(const chip *c, const usart *u) {
-    uint64_t in_bit = (c->now - u->started) * 1000 % u->bit_fs, middle = u->bit_fs / 2;
-    return in_bit > middle - sample_fs(u) && in_bit < middle + sample_fs(u);
-}
-
-/* When the character under way is over, or when the line will have been quiet for so long that a flag
- * tells. */
+/* That a character has begun is only known at its end. So these flags come later than on the chip, by
+ * the length of one, and never while one is under way. */
 static void usart_receive_plan(chip *c, int n) {
     const usart *u = &c->comms.usart[n];
     nh_time when = NH_NEVER;
-    if (receives(u) && u->receiving) {
-        /* RM 40.5.6: after the samples of the stop bit; with two of them at the end of the first */
-        when = u->started + bits_time(u, word_bits(u) + 1);
-        when += (u->cr2 & STOP_TWO ? u->bit_fs : u->bit_fs / 2 + 2 * sample_fs(u)) / 1000;
-    } else if (receives(u) && u->line) {
+    if (receives(u)) {
         if (u->awaits_idle)
-            when = u->quiet + bits_time(u, word_bits(u) + 1 + stop_bits(u));
-        nh_time limit = u->quiet + bits_time(u, u->rtor & 0xffffff) + 2 * sample_fs(u) / 1000;
+            when = u->quiet + 2 * frame_time(u);
+        nh_time limit = u->quiet + bits_time(u, u->rtor & 0xffffff) + frame_time(u) + 1;
         if (u->awaits_limit && (u->cr2 & RTOEN) && limit < when)
             when = limit;
     }
@@ -402,18 +384,14 @@ static void show_errors(usart *u) {
         u->flags |= u->rx[0] >> 16;
 }
 
-static void character_received(chip *c, int n) {
+static void character_received(chip *c, int n, const nh_msg *m) {
     usart *u = &c->comms.usart[n];
-    uint32_t bits = word_bits(u), errors = 0, room = u->cr1 & FIFOEN ? USART_FIFO + 1 : 1;
-    uint32_t word = on_wire(u, u->got >> 1);
-    u->receiving = false;
-    /* The quiet begins with the end of the stop bits, RM 40.5.16. */
-    u->quiet = u->started + bits_time(u, bits + 1 + stop_bits(u));
+    uint32_t errors = 0, room = u->cr1 & FIFOEN ? USART_FIFO + 1 : 1;
+    uint32_t word = on_wire(u, nh_value(m));
+    u->quiet = c->now;
     u->awaits_idle = u->awaits_limit = true;
-    if (!(u->got >> (bits + 1)))
+    if (m->flags & NH_BAD)
         errors |= FE;
-    if (u->noisy && !(u->cr3 & ONEBIT))
-        errors |= NE;
     if ((u->cr1 & PCE) && with_parity(u, word) != word)
         errors |= PE;
     /* RM 40.5.6: "any data received during overrun is lost". Taken at its word: until ORE is cleared. */
@@ -432,51 +410,45 @@ static void character_received(chip *c, int n) {
 
 static void usart_receive_due(nh_part *p, chip *c, int n) {
     usart *u = &c->comms.usart[n];
-    if (u->receiving) {
-        take_bits(c, u);
-        character_received(c, n);
-    } else {
-        if (u->awaits_idle && c->now >= u->quiet + bits_time(u, word_bits(u) + 1 + stop_bits(u))) {
-            u->awaits_idle = false;
-            u->flags |= IDLE;
-        }
-        if (u->awaits_limit && (u->cr2 & RTOEN) && c->now > u->quiet + bits_time(u, u->rtor & 0xffffff)) {
-            u->awaits_limit = false;
-            u->flags |= RTOF;
-        }
-    }
+    line_quiet(u, c->now - frame_time(u));
     usart_receive_plan(c, n);
     usart_tell(p, c, n);
 }
 
-static void usart_line(nh_part *p, chip *c, int n, bool high) {
+static void usart_heard(nh_part *p, chip *c, int n, const nh_msg *m) {
     usart *u = &c->comms.usart[n];
-    if (high == u->line)
+    if (!receives(u))
         return;
-    if (!receives(u)) {
-        u->line = high;
-        return;
-    }
-    if (u->receiving) {
-        take_bits(c, u);
-        u->noisy |= between_samples(c, u);
-        if (high && !u->taken) { /* RM 40.5.6: no start bit, for LPUART RM 41.4.6 */
-            u->receiving = false;
-            if (n == LPUART)
-                u->flags |= NE;
-        } else if (!high && u->taken == word_bits(u) + 2) {
-            character_received(c, n); /* the other side sends fewer stop bits */
-        }
-    }
-    if (!u->receiving && !high) {
-        u->receiving = true;
-        u->noisy = false;
-        u->got = u->taken = 0;
-        u->started = c->now;
-    }
-    u->line = high;
+    line_quiet(u, c->now - frame_time(u));
+    character_received(c, n, m);
     usart_receive_plan(c, n);
     usart_tell(p, c, n);
+}
+
+static void usart_sent(nh_part *p, chip *c, int n, const nh_msg *m) {
+    const usart *u = &c->comms.usart[n];
+    if (!u->on_wire)
+        return;
+    if (u->cr3 & HDSEL) /* RM 40.5.15: both directions are one line inside, so it hears itself */
+        usart_heard(p, c, n, m);
+    usart_send_due(p, c, n);
+}
+
+/* Pins and settings that the runtime has to know */
+static void usart_wire(nh_part *p, chip *c, int n) {
+    usart *u = &c->comms.usart[n];
+    int talk = TALK_USART + n, block = usart_blocks[n];
+    int tx = pin_with(c, block, tx_signal(u)), rx = pin_with(c, block, rx_signal(u));
+    bool one = u->cr3 & HDSEL, any = one ? tx != NH_NOWHERE : tx != NH_NOWHERE || rx != NH_NOWHERE;
+    nh_wire kind = !any ? NH_NO_PORT : one ? NH_HALF : NH_UART;
+    if (talk_attach(p, c, talk, kind, tx, one ? NH_NOWHERE : rx, NH_NOWHERE) && u->on_wire) {
+        u->on_wire = false; /* it goes on without anybody hearing it */
+        wait_time(c, WAIT_USART1_TX + n, u->ends > c->now ? u->ends : c->now);
+    }
+    if (!any)
+        return;
+    nh_msg as = nh_spi_word(0, (int)word_bits(u), (uint32_t)((u->bit_fs + 500) / 1000), 0);
+    nh_listen(p, NH_CHIP_PORT + talk, receives(u) && rx != NH_NOWHERE ? &as : NULL);
 }
 
 static void usart_in(nh_part *p, chip *c, int n, int signal, bool high) {
@@ -488,20 +460,22 @@ static void usart_in(nh_part *p, chip *c, int n, int signal, bool high) {
     }
     if (signal == SIG_CTS)
         u->cts = high;
-    if (signal == rx_signal(u))
-        usart_line(p, c, n, high != !!(u->cr2 & RXINV));
+    if (signal == SIG_TX || signal == SIG_RX)
+        usart_wire(p, c, n);
 }
 
 /* -------------------------------------------------------------- registers */
 
 /* Whatever is under way ends; the settings stay. */
-static void usart_quiet(chip *c, int n) {
+static void usart_quiet(nh_part *p, chip *c, int n) {
     usart *u = &c->comms.usart[n];
     u->flags = TC;
     u->tx_count = u->rx_count = 0;
     u->sends = TX_NOTHING;
-    u->high = true;
-    u->preamble = u->breaks = u->receiving = u->awaits_idle = u->awaits_limit = false;
+    u->preamble = u->breaks = u->awaits_idle = u->awaits_limit = false;
+    if (u->on_wire)
+        talk_cut(p, c, TALK_USART + n);
+    u->on_wire = false;
     wait_time(c, WAIT_USART1_TX + n, NH_NEVER);
     wait_time(c, WAIT_USART1_RX + n, NH_NEVER);
 }
@@ -509,8 +483,10 @@ static void usart_quiet(chip *c, int n) {
 static void usart_reset(nh_part *p, chip *c, int n) {
     usart *u = &c->comms.usart[n];
     bool called = u->calls;
-    *u = (usart){.line = true, .calls = called};
-    usart_quiet(c, n);
+    bool on_wire = u->on_wire;
+    *u = (usart){.calls = called, .on_wire = on_wire};
+    usart_quiet(p, c, n);
+    usart_wire(p, c, n);
     usart_tell(p, c, n);
     pad_out(p, c, usart_blocks[n], SIG_TX);
     pad_out(p, c, usart_blocks[n], SIG_RX);
@@ -530,9 +506,10 @@ static void usart_clock(nh_part *p, chip *c, int n) {
         nh_fault(p, "the clock of %s changes while it is sending, which spoils the character", USART_NAME);
     u->bit_fs = bit;
     if (!bit) {
-        usart_quiet(c, n);
+        usart_quiet(p, c, n);
         usart_tell(p, c, n);
     }
+    usart_wire(p, c, n);
 }
 
 static uint32_t usart_take(nh_part *p, chip *c, int n) {
@@ -620,21 +597,20 @@ static void usart_write_cr1(nh_part *p, chip *c, int n, uint32_t value) {
         usart_check_rate(p, c, n);
     u->bit_fs = usart_bit(c, n);
     if ((old & UE) && !(value & UE))
-        usart_quiet(c, n);
+        usart_quiet(p, c, n);
     if ((old & TE) && !(value & TE)) {
+        if (u->on_wire)
+            talk_cut(p, c, TALK_USART + n);
+        u->on_wire = false;
         u->sends = TX_NOTHING;
-        u->high = true;
         u->preamble = false;
         u->flags |= TC;
         wait_time(c, WAIT_USART1_TX + n, NH_NEVER);
     }
-    bool sent = (old & (UE | TE)) == (UE | TE), listened = (old & (UE | RE)) == (UE | RE);
-    if (transmits(u) && !sent)
+    if (transmits(u) && (old & (UE | TE)) != (UE | TE))
         u->preamble = true;
     if (!receives(u))
-        u->receiving = u->awaits_idle = u->awaits_limit = false;
-    else if (!listened)
-        u->line = pad_seen(c, usart_blocks[n], rx_signal(u)) != !!(u->cr2 & RXINV);
+        u->awaits_idle = u->awaits_limit = false;
 }
 
 static void usart_write_cr3(nh_part *p, chip *c, int n, uint32_t value) {
@@ -675,10 +651,12 @@ static void usart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
             refuse(p, "LIN, a clock, measuring the baud rate or a time limit of LPUART (USART_CR2)");
         if (value & STOP_HALF)
             refuse(p, "half a stop bit, which is for smart cards (STOP in USART_CR2)");
+        if (value & INVERTED)
+            refuse(p, "a serial line that rests at low (TXINV, RXINV in USART_CR2)");
         if ((value & MSBFIRST) && (u->cr1 & PCE))
             refuse(p, "MSBFIRST of a serial port together with parity");
         u->cr2 = usart_fixed(p, u, n, "CR2", u->cr2, value, CR2_FIXED | (u->cr1 & RE ? 0xff000000u : 0)) &
-                 ~(CR2_REFUSED | STOP_HALF);
+                 ~(CR2_REFUSED | STOP_HALF | INVERTED);
         break;
     case USART_CR3:
         usart_write_cr3(p, c, n, merged(u->cr3, value, at, bytes));
@@ -719,6 +697,7 @@ static void usart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         return;
     }
     u->bit_fs = usart_bit(c, n);
+    usart_wire(p, c, n);
     usart_send_look(p, c, n);
     usart_receive_plan(c, n);
     pad_out(p, c, usart_blocks[n], SIG_TX);
