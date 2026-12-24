@@ -1,0 +1,41 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# As5047p: AS5047P, v2-00, 2021-Jul-22 (ams)
+# Mt6701: MT6701, version 1.6, 2022.05 (MagnTek); SOP-8 names
+# Mt6816: MT6816, version 2.1, 2022.12 (MagnTek)
+#
+# What the words in brackets below mean:
+# survives: what the pin survives; the package has what it drives at its guaranteed levels
+# two: the document has two ranges for this supply, and the package spans both
+part,what,pin,low,high,page
+As5047p,absolute,VDD,-0.3V,7.0V,5
+As5047p,absolute,VDD3V3,-0.3V,5.0V,5
+# As5047p: input pins: high VDD + 0.3 V, no low limit given.
+# not in the package (two): As5047p,operating,VDD,4.5V,5.5V,6
+As5047p,operating,VDD3V3,3.0V,3.6V,6
+# As5047p: VDD3V3 is a supply only in 3.3 V operation (tied to VDD); otherwise it is the regulator output, 3.2 V to 3.6 V. For programming in 3.3 V operation VDD is 3.3 V to 3.5 V.
+As5047p,watts,,,150mW,5
+As5047p,ambient,,-40C,125C,5
+As5047p,esd-hbm,,,2kV,5
+# As5047p: the ESD row names AEC-Q100-002 (human body model) without the words. No theta-ja, no junction limit.
+Mt6701,absolute,VDD,-0.5V,7V,6
+Mt6701,operating,VDD,3.0V,5.5V,7
+# Mt6701: only VDD has an absolute maximum. EEPROM programming needs VDD above 4.5 V (page 1).
+Mt6701,ambient,,-40C,125C,6
+Mt6701,esd-hbm,,,6.0kV,6
+Mt6816,absolute,VDD,-0.5V,6.5V,6
+Mt6816,absolute,HVPP,-0.5V,8V,6
+Mt6816,absolute,A/U,-0.5V,,6
+Mt6816,absolute,B/V,-0.5V,,6
+Mt6816,absolute,Z/W,-0.5V,,6
+Mt6816,absolute,OUT,-0.5V,,6
+# Mt6816: A, B, Z, OUT input voltage high is VDD.
+Mt6816,operating,VDD,3.0V,5.5V,6
+Mt6816,operating,HVPP,7.0V,7.2V,6
+# Mt6816: HVPP 7.0-7.2 V is the operating condition (programming); in use the pin is tied to VDD (SPI) or GND.
+# not in the package (survives): Mt6816,max,A/U,,20mA,6
+# not in the package (survives): Mt6816,max,B/V,,20mA,6
+# not in the package (survives): Mt6816,max,Z/W,,20mA,6
+# not in the package (survives): Mt6816,max,OUT,,20mA,6
+Mt6816,ambient,,-40C,125C,6
+Mt6816,esd-hbm,,,2.0kV,6

@@ -1,0 +1,107 @@
+package "1.0.0"
+brief "Converters for the millivolts of a load cell"
+use passive
+
+// After Nuvoton's datasheet, revision 1.7 of January 2012.
+part Nau7802 {
+    class other
+    brief "Nuvoton NAU7802, 24 bits, two bridges, a regulator for them, I2C, SOP-16"
+
+    cell in { supply "AVDD/LDO"; over-supply 0.3V; leakage 20pA }
+    pin 1 REFP analog cell in required
+    pin 2 VIN1N analog cell in capacitance 14pF
+    pin 3 VIN1P analog cell in capacitance 14pF
+    pin 4 VIN2N analog cell in capacitance 5pF
+    pin 5 VIN2P analog cell in capacitance 5pF
+    // The bandgap wants 0.1 uF to ground.
+    pin 6 VBG analog required
+    pin 7 REFN analog cell in required
+    pin 8 AVSS ground
+    pin 9 DVSS ground
+    // For a crystal, which the model does not know: left open the oscillator inside is used.
+    pin 10 XIN analog
+    pin 11 XOUT analog
+    // 0.1 DVDD lost at 1 mA; what it bears nobody says.
+    pin 12 DRDY output supply DVDD drive 330ohm over-supply 0.3V
+    pin 13 SCLK input supply DVDD vih 0.7 vil 0.3 over-supply 0.3V pull 50k leakage 1uA required
+    // 0.2 DVDD at 1 mA.
+    pin 14 SDIO open-drain supply DVDD vih 0.7 vil 0.3 over-supply 0.3V pull 50k leakage 1uA drive 100ohm required
+    pin 15 DVDD power-in operating 2.7V..5.5V absolute -0.3V..6V
+    // The regulator feeds it as soon as a program says so; until then it is an input.
+    pin 16 "AVDD/LDO" power-out operating 2.4V..5.5V absolute -0.3V..6V
+    port i2c I2C { sda SDIO; scl SCLK; address 0x2a; max 400kHz }
+    need decoupling DVDD 100nF within 4mm
+    // 1 uF of ceramic with less than 1 ohm.
+    need decoupling "AVDD/LDO" 1uF within 4mm
+
+    stimulus temperature 25C -40C..85C "of the chip"
+    // What one piece differs from another in. The offset is an estimate: the datasheet has only what
+    // is left when the chip has taken it away.
+    stimulus offset 0 -100..100 bench -20..20 "error at the input in microvolts, before the chip takes it away"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the table of page 11"
+    // 10 mA at 3 V is what the datasheet guarantees, 0.3 V what it wants to lose; the rest are estimates.
+    model {
+        supply on enabled AVSS volts 0V ohms 1kohm
+        ldo ldo DVDD "AVDD/LDO" AVSS enabled volts 4.5V dropout_ohms 30ohm limit 20mA en_volts 0.5V out_ohms 0.5ohm soft_start 1ms
+    }
+    behavior "nau7802.c" { symbol nau7802_model; supply DVDD on 1.7V off 1.6V }
+    driver "nau7802_drv.c" "nau7802_drv.h"
+    rating { ambient -40C..85C; esd-hbm 4kV }
+    source {
+        maker "Nuvoton"; mpn "NAU7802SGI"; lcsc "C2614351"
+        cpl 270deg alike
+        price 1.9489USD; price 1.6554USD from 10; price 1.4724USD from 48
+        price 1.2845USD from 96; price 1.1987USD from 480; price 1.1625USD from 1008
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6fcbd1fb303f7db5fffcc993790eb703.pdf"
+    }
+    // The land of the narrow SO after IPC-7351; the datasheet draws only the case.
+    footprint "SOP-16" {
+        dual 16 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
+        pin1 -3.6mm 4.9mm
+    }
+    body 3.9mm x 9.9mm x 1.75mm color "#202020"
+}
+
+// After Chipsea's datasheet, revision 1.1 of 17 October 2014.
+part Cs1237 {
+    class other
+    brief "Chipsea CS1237, 24 bits, one bridge, 10 to 1280 results a second, two wires, SOP-8"
+
+    cell digital { supply VDD; vih 0.7; vil 0.3; over-supply 0.3V; leakage 10uA }
+    // The range of the reference; on REFOUT if the bridge is there, too.
+    pin 1 REFIN analog supply VDD required
+    pin 2 GND ground
+    pin 3 AINN analog supply VDD required
+    pin 4 AINP analog supply VDD required
+    pin 5 SCLK input cell digital required
+    // 0.4 V lost at 1 mA.
+    pin 6 "DRDY/DOUT" bidir cell digital drive 400ohm
+    pin 7 VDD power-in operating 3V..5.5V absolute -0.3V..6V max 10mA
+    // VDD for the bridge, switched off while the chip sleeps.
+    pin 8 REFOUT analog supply VDD
+    need decoupling VDD 100nF within 4mm
+
+    stimulus temperature 25C -40C..85C "of the chip"
+    // What one piece differs from another in.
+    stimulus offset 0 -1..1 bench -1..1 "error without a signal, as a share of the 1.4 uV of the datasheet"
+    stimulus gain_error 0 -1..1 bench -1..1 "1: half a per cent too much"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
+    // The resistance is an estimate.
+    model { switch reference VDD REFOUT ron 5ohm roff 100Mohm closed 0 }
+    behavior "cs1237.c" { symbol cs1237_model; supply VDD on 2.7V off 2.5V }
+    driver "cs1237_drv.c" "cs1237_drv.h"
+    rating { junction ..150C; ambient -40C..85C }
+    source {
+        maker "Chipsea"; mpn "CS1237-SOP8"; lcsc "C77801"
+        cpl 270deg alike
+        price 0.6145USD; price 0.5258USD from 10; price 0.4634USD from 30
+        price 0.4042USD from 100; price 0.3878USD from 500; price 0.3779USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6291046d44ad18f4013e0e17f086b5a9.pdf"
+    }
+    // The land of the narrow SO after IPC-7351; the datasheet draws only the case.
+    footprint "SOP-8" {
+        dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
+        pin1 -3.6mm 2.4mm
+    }
+    body 3.9mm x 5.05mm x 1.6mm color "#202020"
+}

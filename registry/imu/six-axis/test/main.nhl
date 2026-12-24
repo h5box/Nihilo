@@ -1,0 +1,188 @@
+// Sensors on the I2C bus of a real controller with the driver of their package, and
+// chips behind SPI, each with a rig that speaks it.
+use passive
+use mcu/ch32v003
+use imu/six-axis
+use world/bench-supply
+use world/terminal
+use rig
+
+device SixAxis {
+    net VDD 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- c0: Cap(100nF) -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+
+    icm42688: Icm42688p
+    icm42688.VDD -- VDD
+    icm42688.VDDIO -- VDD
+    icm42688.GND -- GND
+    icm42688.RESV_GND -- GND
+    icm42688.AP_CS -- VDD
+    icm42688."AP_SDO/AP_AD0" -- GND
+    mcu.i2c(bus) -- icm42688.i2c
+
+    lsm6ds3: Lsm6ds3trc
+    lsm6ds3.VDD -- VDD
+    lsm6ds3.VDDIO -- VDD
+    lsm6ds3.GND -- GND
+    lsm6ds3.SDx -- GND
+    lsm6ds3.SCx -- GND
+    lsm6ds3.CS -- VDD
+    lsm6ds3."SDO/SA0" -- GND
+    mcu.i2c(bus) -- lsm6ds3.i2c
+
+    bmi088: Bmi088
+    bmi088.VDD -- VDD
+    bmi088.VDDIO -- VDD
+    bmi088.GNDA -- GND
+    bmi088.GNDIO -- GND
+    bmi088.PS -- GND
+
+    icm: Icm42688p
+    icm.VDD -- VDD
+    icm.VDDIO -- VDD
+    icm.GND -- GND
+    icm.RESV_GND -- GND
+
+    lsm: Lsm6ds3trc
+    lsm.VDD -- VDD
+    lsm.VDDIO -- VDD
+    lsm.GND -- GND
+    lsm.SDx -- GND
+    lsm.SCx -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+
+        r088: Reader
+        r088.VCC -- VDD
+        r088.GND -- GND
+        r088.SCK -- bmi088."SCL/SCK"
+        r088.MOSI -- bmi088."SDA/SDI"
+        r088.MISO_1 -- bmi088.SDO1
+        r088.MISO_2 -- bmi088.SDO2
+        r088.CS_1 -- bmi088.CSB1
+        r088.CS_2 -- bmi088.CSB2
+        s088: Scope
+        s088.X -- bmi088.INT1
+        s088.Y -- bmi088.INT3
+
+        r426: Reader
+        r426.VCC -- VDD
+        r426.GND -- GND
+        r426.SCK -- icm."AP_SCL/AP_SCLK"
+        r426.MOSI -- icm."AP_SDA/AP_SDIO/AP_SDI"
+        r426.MISO_1 -- icm."AP_SDO/AP_AD0"
+        r426.CS_1 -- icm.AP_CS
+        s426: Scope
+        s426.X -- icm."INT1/INT"
+
+        r6d3: Reader
+        r6d3.VCC -- VDD
+        r6d3.GND -- GND
+        r6d3.SCK -- lsm.SCL
+        r6d3.MOSI -- lsm.SDA
+        r6d3.MISO_1 -- lsm."SDO/SA0"
+        r6d3.CS_1 -- lsm.CS
+        s6d3: Scope
+        s6d3.X -- lsm.INT1
+        s6d3.Y -- lsm.INT2
+    }
+    board { test-points none }
+}
+
+scenario tells-how-it-moves for 300ms {
+    set supply.volts 3.3V
+    set icm42688.noise 0
+    set icm42688.accel_x -0.25
+    set icm42688.accel_y 0.5
+    set icm42688.accel_z 20
+    set icm42688.gyro_x 100
+    set icm42688.gyro_y -1500
+    set icm42688.gyro_z 0
+    // Its range is 16 g: 20 g is told as that.
+    expect term "ICM42688 -250 500 16000 1000 -15000 0 " by 150ms
+    set lsm6ds3.noise 0
+    set lsm6ds3.accel_x -0.25
+    set lsm6ds3.accel_y 0.5
+    set lsm6ds3.accel_z 20
+    set lsm6ds3.gyro_x 100
+    set lsm6ds3.gyro_y -1500
+    set lsm6ds3.gyro_z 0
+    expect term "LSM6DS3 -250 500 15990 1000 -15000 0 " by 180ms
+    expect term never "ERR"
+
+    set bmi088.noise 0
+    set bmi088.accel_x -0.25
+    set bmi088.accel_y 0.5
+    set bmi088.accel_z 4
+    set bmi088.gyro_x 100
+    set bmi088.gyro_y -250.5
+    set bmi088.gyro_z 499
+    expect r088 "A1e G0f " by 60ms
+    // 3 g and 500 degrees/s are the ranges.
+    expect r088 "a -250 500 3000 g 1000 -2505 4990 " from 100ms
+    // New data 100 times a second from the one half and 1000 times from the other.
+    expect frequency bmi088.INT1 98Hz..102Hz from 100ms
+    expect frequency bmi088.INT3 990Hz..1010Hz from 100ms
+
+    set r426.chip 1
+    set icm.noise 0
+    set icm.accel_x -0.25
+    set icm.accel_y 0.5
+    set icm.accel_z 4
+    set icm.gyro_x 100
+    set icm.gyro_y -250.5
+    set icm.gyro_z 499
+    expect r426 "I47 a -250 500 2000 g 1000 -2505 4990 " by 100ms
+    // The faster of the two rates tells.
+    expect frequency icm."INT1/INT" 198Hz..202Hz from 100ms
+
+    set r6d3.chip 2
+    set lsm.noise 0
+    set lsm.accel_x -0.25
+    set lsm.accel_y 0.5
+    set lsm.accel_z 4
+    set lsm.gyro_x 100
+    set lsm.gyro_y -250.5
+    set lsm.gyro_z 499
+    expect r6d3 "I6a g 1000 -2505 4990 a -250 500 1999 " by 150ms
+    // A pulse for each sample: the accelerometer on one pin and the gyroscope on the other.
+    expect frequency lsm.INT1 102Hz..106Hz from 100ms
+    expect frequency lsm.INT2 204Hz..212Hz from 100ms
+}
+
+scenario another-clock for 150ms {
+    set supply.volts 3.3V
+    set r088.mode 1
+    set bmi088.noise 0
+    set bmi088.accel_bias 1
+    set bmi088.gyro_bias -1
+    expect r088 "A1e G0f " by 60ms
+    expect r088 "a 20 20 1020 g -10 -10 -10 " from 100ms
+
+    set r426.chip 1
+    set r426.mode 1
+    set r426.period 42ns
+    set icm.noise 0
+    set icm.accel_bias 1
+    set icm.gyro_bias -1
+    expect r426 "I47 a 20 20 1020 g -5 -5 -5 " by 100ms
+
+    set r6d3.chip 2
+    set r6d3.mode 1
+    set lsm.noise 0
+    set lsm.accel_bias 1
+    set lsm.gyro_bias -1
+    expect r6d3 "I6a g -30 -30 -30 a 40 40 1040 " by 150ms
+}

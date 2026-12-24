@@ -1,0 +1,46 @@
+// C004
+// 5 V at an input whose supply is 3.3 V: the diode in the chip conducts.
+use passive
+use motor-driver/trinamic
+use world/bench-supply
+
+device Wrong {
+    net V24 24V
+    net V33 3.3V
+    net V5 5V
+    net GND ground
+    ic: Tmc2208
+    ic.VS -- V24
+    ic.VCC_IO -- V33
+    ic.PDN_UART -- V5
+    ic.GND -- GND
+    ic.PAD -- GND
+    ic.ENN -- GND
+    ic.CLK -- GND
+    ic.STEP -- GND
+    ic.BRA -- GND
+    ic.BRB -- GND
+    ic.CPO -- c1: Cap(100nF) -- ic.CPI
+    ic.VCP -- c2: Cap(100nF) -- V24
+    V24 -- c3: Cap(100nF, volts: 50V) -- GND
+    V33 -- c4: Cap(100nF, volts: 50V) -- GND
+    ic."5VOUT" -- c5: Cap(4.7uF) -- GND
+    harness {
+        s0: BenchSupply
+        s0.P -- V24
+        s0.N -- GND
+        s1: BenchSupply
+        s1.P -- V33
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V5
+        s2.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s0.volts 24V
+    set s1.volts 3.3V
+    set s2.volts 5V
+}

@@ -1,0 +1,26 @@
+# Each part: the maker's datasheet that package.nhl names. LIS2MDL: pages 7 and 8.
+#   MMC5603NJ: page 4. TMAG5273: page 4.
+#   What a table calls I/O or bidirectional and what only ever pulls down stands here as open-drain.
+part,pad,name,kind
+Lis2mdl,1,SCL/SPC,input
+Lis2mdl,2,NC,no-connect
+Lis2mdl,3,CS,input
+Lis2mdl,4,SDA/SDI/SDO,bidir
+Lis2mdl,5,C1,passive
+Lis2mdl,6,GND,ground
+Lis2mdl,7,INT/DRDY/SDO,output
+Lis2mdl,8,GND,ground
+Lis2mdl,9,Vdd,power-in
+Lis2mdl,10,Vdd_IO,power-in
+Lis2mdl,11,NC,no-connect
+Lis2mdl,12,NC,no-connect
+Mmc5603nj,A1,VSA,ground
+Mmc5603nj,A2,SCL,input
+Mmc5603nj,B1,VDD,power-in
+Mmc5603nj,B2,SDA,open-drain
+Tmag5273a1,1,SCL,open-drain
+Tmag5273a1,2,GND,ground
+Tmag5273a1,3,TEST,ground
+Tmag5273a1,4,VCC,power-in
+Tmag5273a1,5,INT,open-drain
+Tmag5273a1,6,SDA,open-drain
