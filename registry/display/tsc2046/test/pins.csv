@@ -1,0 +1,18 @@
+# Texas Instruments TSC2046, SBAS265G, October 2002, revised January 2008, page 5, TSSOP-16
+pad,name,kind
+1,VCC,power-in
+2,XP,analog
+3,YP,analog
+4,XN,analog
+5,YN,analog
+6,GND,ground
+7,VBAT,analog
+8,AUX,analog
+9,VREF,analog
+10,IOVDD,power-in
+11,PENIRQ,output
+12,DOUT,output
+13,BUSY,output
+14,DIN,input
+15,CS,input
+16,DCLK,input
