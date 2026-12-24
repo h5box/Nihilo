@@ -1,0 +1,63 @@
+use mcu/ch32v003
+use connector/header
+use transistor/ao3401a
+use power/ap2112k
+use world/bench-supply
+
+use world/terminal
+
+device Repro {
+    brief "V3V3 reads 8.15 V in sim, 3.3 V in sim --exact"
+    net CELL 3.8V
+    net VBAT 3.8V
+    net V3V3 3.3V
+    net GND ground
+    bat: Header4
+    bat.P1 -- CELL
+    bat.P2 -- GND
+    bat.P3 -- GND
+    bat.P4 -- GND
+    qrev: Ao3401a
+    qrev.D -- CELL
+    qrev.S -- VBAT
+    qrev.G -- rgate: Res(100k) -- GND
+    ldo: Ap2112k33
+    ldo.VIN -- VBAT
+    ldo.EN -- VBAT
+    ldo.GND -- GND
+    ldo.VOUT -- V3V3
+    VBAT -- cin: Cap(10uF, volts: 25V) -- GND
+    V3V3 -- cout: Cap(10uF, volts: 25V) -- GND
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    V3V3 -- rswio: Res(10k) -- mcu.PD1
+    VBAT -- rtop: Res(22k) -- DIVN
+    net DIVN
+    DIVN -- rbot: Res(22k) -- GND
+    DIVN -- ccell: Cap(100nF) -- GND
+    link: Header4
+    link.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- link.P2
+    mcu.uart(serial).rx -- rrx: Res(4.7k) -- link.P3
+    link.P4 -- GND
+    harness {
+        term: Terminal(115200baud)
+        term.GND -- link.P1
+        term.RX -- link.P2
+        term.TX -- link.P3
+        cell: BenchSupply
+        cell.P -- bat.P1
+        cell.N -- bat.P2
+    }
+    board { size 40mm x 30mm }
+}
+scenario ramp for 5s {
+    at 0s set cell.volts 3.8V
+    at 1.5s set cell.volts 3.45V over 500ms
+    expect volts V3V3 3.2V..3.4V from 300ms
+}
+scenario steady for 5s {
+    at 0s set cell.volts 3.8V
+    expect volts V3V3 3.2V..3.4V from 300ms
+}

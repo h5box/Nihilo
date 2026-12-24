@@ -83,7 +83,7 @@ pub fn positions(placed: &[Placed]) -> String {
     let mut out = row(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"]);
     for p in placed {
         let (x, y, rot) = p.listed();
-        let layer = if p.at.layer == Layer::Top { "T" } else { "B" };
+        let layer = if p.at.face == Face::Top { "T" } else { "B" };
         out += &row([&p.part.refdes, &format!("{x:.4}"), &format!("{y:.4}"), layer, &number(rot)]);
     }
     out

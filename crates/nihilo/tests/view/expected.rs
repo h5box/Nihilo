@@ -503,7 +503,7 @@ pub fn places(s: &Show, page: &Path, screens: Vec<Value>) -> Value {
     let corners = |p: &Placement, r: RectMm| [(r.x0, r.y0), (r.x1, r.y0), (r.x1, r.y1), (r.x0, r.y1)].map(|c| p.apply(c));
     let pad = |p: &Pad| RectMm { x0: p.x - p.w / 2.0, y0: p.y - p.h / 2.0, x1: p.x + p.w / 2.0, y1: p.y + p.h / 2.0 };
     let reach = |p: &Placement| {
-        let (b, below) = (d.body(p.part), p.layer == Layer::Bottom);
+        let (b, below) = (d.body(p.part), p.face == Face::Bottom);
         let ((x, y, z), (w, h, high)) = (b.offset_mm, b.size_mm);
         let plan = corners(p, RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 });
         let pads: Vec<(f64, f64)> = d.footprint(p.part).pads.iter().flat_map(|q| corners(p, pad(q))).collect();
@@ -523,12 +523,12 @@ pub fn places(s: &Show, page: &Path, screens: Vec<Value>) -> Value {
         .collect();
     let parts: Vec<Value> = (boxes.iter())
         .map(|(p, inner, outer)| {
-            let top = p.layer != Layer::Bottom;
+            let top = p.face != Face::Bottom;
             let centre = |k: usize| (inner[0][k] + inner[1][k]) / 2.0;
             let height = |b: &[Point3; 2]| if top { b[1][2] } else { -b[0][2] };
             let covered = boxes.iter().any(|(q, other, _)| {
                 q.part != p.part
-                    && q.layer == p.layer
+                    && q.face == p.face
                     && height(other) > height(inner)
                     && (0..2).all(|k| other[0][k] - 1.5 < centre(k) && centre(k) < other[1][k] + 1.5)
             });
@@ -550,7 +550,7 @@ pub fn places(s: &Show, page: &Path, screens: Vec<Value>) -> Value {
                     let inside = rim.iter().all(|r| shape.distance_to((at.0 + r.0, at.1 + r.1)) <= 0.0);
                     let hole = holes.iter().any(|h| h.shape.distance_to(at) < 0.12);
                     if inside && !hole {
-                        for top in [true, false].into_iter().filter(|t| q.kind == PadKind::Tht || *t == (p.layer != Layer::Bottom)) {
+                        for top in [true, false].into_iter().filter(|t| q.kind == PadKind::Tht || *t == (p.face != Face::Bottom)) {
                             pads.push(json!({ "at": at, "top": top }));
                         }
                     }

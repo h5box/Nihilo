@@ -36,17 +36,17 @@ fn small() -> (Design, Layout) {
         pin1_mark: Some((-1.5, -1.5)),
         ..d.footprint(part).clone()
     };
-    let (v5, layer) = (d.net_by_name("V5").unwrap(), Layer::Top);
-    let track = |from, to| Track { net: v5, layer, width_mm: 0.3, from, to };
+    let (v5, layer) = (d.net_by_name("V5").unwrap(), Face::Top);
+    let track = |from, to| Track { net: v5, layer: Copper(layer as u8), width_mm: 0.3, from, to };
     let ground = Polygon {
         outer: vec![(3.0, 1.0), (19.0, 1.0), (19.0, 9.0), (3.0, 9.0)],
         holes: vec![vec![(11.0, 4.0), (11.0, 6.0), (13.0, 6.0), (13.0, 4.0)]],
     };
     let l = Layout {
-        placements: vec![Placement { part, x_mm: 5.0, y_mm: 5.0, rot_deg: 90.0, layer }],
+        placements: vec![Placement { part, x_mm: 5.0, y_mm: 5.0, rot_deg: 90.0, face: layer }],
         tracks: vec![track((5.0, 3.5), (12.0, 3.5)), track((12.0, 3.5), (12.0, 5.0))],
         vias: vec![Via { net: v5, x_mm: 12.0, y_mm: 5.0, drill_mm: 0.3, diameter_mm: 0.6 }],
-        pours: vec![Pour { net: d.ground, layer: Layer::Bottom, polygons: vec![ground] }],
+        pours: vec![Pour { net: d.ground, layer: Copper(1), polygons: vec![ground] }],
         ..Layout::default()
     };
     (d, l)
@@ -140,7 +140,7 @@ fn areas_inside_each_other() {
     let (d, mut l) = small();
     let area = |net, outer, holes: &[[f64; 4]]| {
         let polygon = Polygon { outer: frame(outer), holes: holes.iter().map(|h| frame(*h)).collect() };
-        Pour { net, layer: Layer::Bottom, polygons: vec![polygon] }
+        Pour { net, layer: Copper(1), polygons: vec![polygon] }
     };
     l.pours = vec![
         area(d.ground, [8.0, 4.5, 12.0, 5.5], &[]),
@@ -239,7 +239,7 @@ fn piece(dice: &mut Dice, miss: f64) -> Polygon {
 /// understand, and together they show copper where it was meant to be. Corners and sides
 /// closer together than 1 um are not allowed (4.14.2).
 fn paints_what_is_meant(name: &str, d: &Design, l: &mut Layout, polygons: &[Polygon]) {
-    l.pours = vec![Pour { net: d.ground, layer: Layer::Bottom, polygons: polygons.to_vec() }];
+    l.pours = vec![Pour { net: d.ground, layer: Copper(1), polygons: polygons.to_vec() }];
     let regions = regions(&file(d, l, "gerber/small.GBL"));
     assert!(regions.iter().all(|r| !r.1.is_empty()), "{name}: a region without a contour");
     for ring in regions.iter().flat_map(|r| &r.1) {
