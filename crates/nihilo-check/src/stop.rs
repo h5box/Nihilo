@@ -1007,10 +1007,8 @@ impl Circuit {
                 self.sources.push(Source { at, most: Some(0.0), fed, ..Source::none((unit, r)) });
             }
             // The clamps in the chip feed it from any pin, and any pin from ground.
-            if pin.kind.is_digital() || pin.kind == PinKind::Analog {
-                if let Some(to) = own.or(only) {
-                    self.diode(pins[i], to, id, CLAMP);
-                }
+            if let (true, Some(to)) = (pin.kind.is_digital() || pin.kind == PinKind::Analog, own.or(only)) {
+                self.diode(pins[i], to, id, CLAMP);
             }
             // A regulator lets current back when it has no input: most have a diode there, some are one. A chip that makes
             // a voltage for itself has it towards the supply that it makes it from; which of several that is nobody says.

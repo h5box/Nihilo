@@ -236,7 +236,8 @@ fn spice(name: &str, all: &[Piece]) -> Option<[f64; 2]> {
         };
         for (pin, state) in [(7, case % 3), (8, case / 3 % 3)] {
             if state < 2 {
-                deck += &format!("V{pin}_{case} {} 0 {}\n", at(pin), 3.3 * state as f64);
+                // Without the ohm, less than any pin has, it drives 1e13 A through two diodes.
+                deck += &format!("V{pin}_{case} I{pin}_{case} 0 {}\nRV{pin}_{case} I{pin}_{case} {} 1\n", 3.3 * state as f64, at(pin));
             }
         }
         (2..NETS.len()).for_each(|n| deck += &format!("RL{n}_{case} {} 0 1g\n", at(n)));
