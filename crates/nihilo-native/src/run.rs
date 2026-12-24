@@ -72,7 +72,7 @@ impl Seconds {
         while (self.counted + 1) as f64 <= to {
             self.counted += 1;
             s.run_until(start + self.counted as f64)?;
-            self.count(&s.report()?);
+            self.count(&s.counts()?);
         }
         s.run_until(start + to)
     }

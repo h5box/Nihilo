@@ -2,6 +2,7 @@
 
 mod fake;
 
+use nihilo_ir::NodeReport;
 use nihilo_native::{RunOptions, findings, run_scenario};
 
 const DEVICE: &str = r#"
@@ -82,4 +83,27 @@ fn busy_seconds_tell_what_flows_at_one_time() {
     assert!((0.0..0.5e-3).contains(&supply) && n.supply.second_amps > 1.4 * n.supply.avg_amps, "{:?}", n.supply);
     // While the supply comes up less flows, which 20 seconds make up for.
     assert_eq!(run("steady").busy, Vec::<Vec<f64>>::new());
+}
+
+/// The numbers alone are those of the report.
+#[test]
+fn counts_are_those_of_the_report() {
+    let (d, image) = fake::example().unwrap();
+    let sc = fake::scenario(&d, "boot");
+    let mut s = fake::start(&image, &d, sc);
+    s.begin(&d, sc, &RunOptions { waves: (1..d.nets.len()).collect(), frames_every: Some(0.1) }).unwrap();
+    for t in [0.0, 0.7, 1.3] {
+        s.run_until(t).unwrap();
+        let recorded = |n: NodeReport| NodeReport {
+            log: vec![],
+            consoles: n.consoles.keys().map(|k| (k.clone(), String::new())).collect(),
+            lines: n.lines.keys().map(|k| (k.clone(), vec![])).collect(),
+            frames: vec![],
+            waves: vec![],
+            ..n
+        };
+        let whole = s.report().unwrap();
+        assert!(t == 0.0 || !whole[0].waves.is_empty() && !whole[0].frames.is_empty() && !whole[0].consoles.is_empty());
+        assert_eq!(s.counts().unwrap(), whole.into_iter().map(recorded).collect::<Vec<_>>());
+    }
 }

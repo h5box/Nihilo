@@ -36,6 +36,7 @@ enum {
     FORGET,
     ALLOW,
     WORKED,
+    COUNTS,
     REQUESTS
 };
 enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
@@ -348,6 +349,32 @@ static bool report(reader *r) {
         put_curves(d);
         const nh_tape *seen = nh_tape_at(d, NH_SEEN);
         put_text(seen->bytes, seen->length);
+    }
+    return true;
+}
+
+/* A report without what was said and recorded, which grows with every second. */
+static bool counts(reader *r) {
+    if (!complete(r)) {
+        return false;
+    }
+    for (int node = 0; node < nh_nodes; node++) {
+        nh_device *d = nh_device_at(node);
+        put_u64(d->origin);
+        put_u64(d->counted_from);
+        put_u64(0); /* lines of the log */
+        put_u64(0); /* lost ones */
+        for (int part = 0; part < nh_board.parts; part++) {
+            put_text("", 0);
+            put_u64(0);
+            put_text("", 0);
+        }
+        put_stats(d);
+        put_core(d);
+        put_u32(0); /* pictures */
+        put_u32(0); /* curves */
+        put_u64(d->curve_step);
+        put_text("", 0);
     }
     return true;
 }
@@ -808,7 +835,7 @@ static void serve(void) {
     static bool (*const handlers[REQUESTS])(reader *) = {
         [START] = start,   [RUN] = run,       [BEGIN] = begin, [FINISH] = finish,     [ACT] = act,
         [INJECT] = inject, [HOLD] = hold,     [VOLTS] = volts, [SNAPSHOT] = snapshot, [RESTORE] = restore,
-        [REPORT] = report, [FORGET] = forget, [ALLOW] = allow, [WORKED] = worked,
+        [REPORT] = report, [FORGET] = forget, [ALLOW] = allow, [WORKED] = worked,     [COUNTS] = counts,
     };
     uint32_t length;
     receive((uint8_t *)&length, sizeof length);
