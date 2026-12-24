@@ -146,7 +146,8 @@ fn a_machine_moves() {
     let brief = "A lever that says when somebody touches its tip";
     assert!(hardware.contains(brief) && hardware.contains("    expect rest by 2.8s\n"));
     let hardware = hardware.replace(brief, "<b>{{data}}</b></script>");
-    dir.write("hw/main.nhl", &hardware.replace("    expect rest by 2.8s\n", "    expect temperature tip/mcu 0C..90C\n"));
+    // Nobody computes how warm the computer at the other end gets.
+    dir.write("hw/main.nhl", &hardware.replace("    expect rest by 2.8s\n", "    expect temperature hub/term 0C..90C\n"));
     let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).args(["--json", "view"]).current_dir(&dir.0).output().unwrap();
     let said: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!((said["ok"].as_bool(), said["result"]["package"].as_bool()), (Some(true), Some(false)), "{said:#}");
@@ -156,7 +157,7 @@ fn a_machine_moves() {
     // Both links, and the board of its unit on each.
     let solids: Vec<&str> = films[1]["links"].as_array().unwrap().iter().filter_map(|l| l["solids"][1]["name"].as_str()).collect();
     assert_eq!(solids, ["hub", "tip"]);
-    let says = ["<b>{{data}}</b></script>", "tip 7 touched", "temperature tip/mcu 0C..90C", "NUMBER=7"];
+    let says = ["<b>{{data}}</b></script>", "tip 7 touched", "temperature hub/term 0C..90C", "NUMBER=7"];
     browse("machine", &dir, &json!({ "page": page, "says": says, "ends": [0.0, 60.0] }));
 }
 
