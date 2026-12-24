@@ -278,7 +278,7 @@ is the minimum of a convex function; Newton's method finds it in one or two roun
 is the motion itself, with an error proportional to the step.
 
 Dry friction is ideal but for a speed of 1e-6 rad/s that it lets through. A stop is as good as rigid and does
-not bounce. A gear loses a share of what it passes on, `1 - efficiency` when the motor drives and
+not bounce. Friction and damping of the motor come before the gear. The gear loses a share of what they leave, `1 - efficiency` when the motor drives and
 `1 - efficiency_back` when the load does, as dry friction that follows the torque of the step
 before. With `Gear` the rotor moves by itself behind a spring with play.
 
@@ -327,14 +327,29 @@ world and its z points up. `Moving::acts` takes `block`, `release`, `load` and `
 Outside of the crate places are `nihilo_ir::solid::Pose` in millimetres, inside `space::Pose` in metres; `From` in `space.rs` is the only
 way between them. Beware: `solid::Pose::then` goes from the inside out, `space::Pose::carry` from the outside in.
 
-`identify` finds stiffness, damping, friction, rotor, delay and the limits of the target of every joint from a record of
-commands and angles alone, as a real machine gives them. The links weigh what the description says. The whole machine is played
+`identify` finds stiffness, damping, friction, rotor and delay of every joint from a record of
+commands and angles alone, as a real machine gives them, and if the record shows them the limits of the target, the most torque that the loop
+asks for and what the gear loses. The links weigh what the description says. The whole machine is played
 to the commands (`c/replay.c`) with other values until its angles are those of the record; as the joints hardly disturb each other, one replay
 tries a value of each at once until the last few rounds. Volts and amperes of a motor, if there, give its resistance and its constant from sums over
-stretches of 0.1 s, so that no angle has to be differentiated. The uncertainty takes stretches of the record as independent, not samples.
+stretches of 0.1 s, so that no angle has to be differentiated. The uncertainty is that of leaving out one stretch of the record after the other.
 From 16 s of an SO-101 that MuJoCo moved, seen 50 times a second through an encoder of 4096 steps, it finds the
-stiffness and damping of the five joints that carry something within 5 %, friction and rotor within 10 %, in some twenty seconds,
-and nothing is off by more than four times its stated uncertainty. The last corrections play in steps of 0.1 ms, and slopes are taken
+stiffness and damping of the five joints that carry something within 5 %, friction and rotor within 10 %, in two to four minutes,
+and nothing is off by more than four times its stated uncertainty. With motors that give out at 2 N m, it finds that, stiffness,
+damping and rotor of the four that carry most within 1 %. From 12 s of the arm of `examples/arm-driver`, whose firmware, board and
+six STS3215 were simulated, the three joints that carry the arm come to within 0.12 degrees (root mean square), and to these values:
+
+| | of the servo's model | lift, elbow, wrist |
+|---|---|---|
+| stiffness | 18.2 N m/rad | 17.9, 17.7, 16.8 |
+| damping | 1.26 N m s/rad | 1.18, 1.17, 1.10 |
+| friction | 0.20 N m | 0.19, 0.19, 0.18 |
+| rotor | 0.028 kg m2 | 0.024, 0.023, 0.022 |
+| loss of the gear | 52 % | 52, 52, 48 |
+| most torque of the loop | 6.4 N m | 6.0, 6.0, 5.6 |
+| acceleration of the target | 39.0 rad/s2 | 39.0, 38.7, 38.9 |
+
+The valleys of such a search are long and have false ends, so it starts from several places, also from what fits another joint. The last corrections play in steps of 0.1 ms, and slopes are taken
 along directions that differ (`Search::basis`): on a jaw that weighs nothing all values could grow together unseen, and the
 uncertainty has to say so.
 

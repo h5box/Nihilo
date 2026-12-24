@@ -249,7 +249,7 @@ after a trip without help of the core.
 There is an engine for links and joints, and robot descriptions in MJCF and URDF can be read and written,
 and the motors of a machine move them, see "Machines".
 
-- Reduced joints have been fitted to servos computed in tests, not yet to a board with its firmware. They know no
+- Reduced joints have been fitted to servos computed in tests, not to a board with its firmware; `nihilo fit` has, see there. They know no
   dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
   that shows as the distance that is reported with it.
 - The bodies of a machine take a gear that gives way as damped by a twentieth of the critical value, which is an estimate. What is lost
@@ -259,8 +259,11 @@ and the motors of a machine move them, see "Machines".
   Gymnasium of it. It plays bytes, stimuli, voltages and the joints of a machine, and has no camera; wires
   of cables cannot be cut there. Each environment is a process of its own, and none runs on a graphics card.
 - `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
-  machines. It believes the masses of the description, does not see limits of the torque, and its
-  uncertainty is that of the scatter: what the model leaves out comes on top.
+  machines, one of them with its board, its firmware and models of real servos. It believes the masses of the description, and its
+  uncertainty is that of the scatter: what the model leaves out comes on top. That arm's servos set their voltage once in a
+  millisecond, and their rotors came out 14 to 20 % too light, their torques 2 to 13 % too small. In a test with motors that give out one
+  value was 0.7 % off and claimed to be five times better. A joint that carries nothing shows neither what its gear loses nor how
+  strong it is. A search takes two to four minutes on four cores.
 - A film of the poses, torques, currents and temperatures over time plays in a page of its own. Who makes the film has to
   hand over all of it: no simulation writes one yet, and `nihilo view` does not show it yet.
 - Links pass through each other, the table and the floor, except where pads and blocks were given: balls and corners
