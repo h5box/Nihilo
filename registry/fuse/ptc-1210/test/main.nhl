@@ -1,4 +1,4 @@
-// A USB port at 0.4 A: 0.36 V are lost at most, and 20 mV in the supply.
+// A USB port at 0.4 A: 0.36 V are lost at most, and 20 mV in the supply. A rail of 24 V loses the same.
 use fuse/ptc-1210
 use world/bench-supply
 use world/bench-load
@@ -8,17 +8,27 @@ device Port {
     net OUT 5V
     net GND ground
     VIN -- f: Ptc1210 -- OUT
+    net RAIL 24V
+    net FED 24V
+    RAIL -- f30: Ptc1210v30 -- FED
     harness {
         supply: BenchSupply
         supply.P -- VIN
         supply.N -- GND
         OUT -- load: BenchLoad -- GND
+        high: BenchSupply
+        high.P -- RAIL
+        high.N -- GND
+        FED -- lamp: BenchLoad -- GND
     }
     board { test-points none }
 }
 
 scenario carries for 100ms {
     at 0s set supply.volts 5V
+    at 0s set high.volts 24V
     at 1ms set load.amps 400mA over 1ms
+    at 1ms set lamp.amps 400mA over 1ms
     expect volts OUT 4.61V..4.63V from 10ms
+    expect volts FED 23.61V..23.63V from 10ms
 }
