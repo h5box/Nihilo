@@ -86,6 +86,7 @@ impl Router<'_> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Care;
     use super::super::scene::{Closed, Scene, Sheets};
     use super::super::trial::{device, pad};
     use super::*;
@@ -97,7 +98,7 @@ mod tests {
     fn left_out(gap: f64) -> (NetId, NetId, Obstacle) {
         let d = device();
         let signals: Vec<NetId> = (0..d.nets.len()).filter(|n| d.nets[*n].kind == NetKind::Signal).take(2).collect();
-        let mut scene = Scene::new(&d, &[], &[]);
+        let mut scene = Scene::new(&d, &[], &Care::default());
         let small = |net, at| pad(net, at, (0.6, 0.6));
         scene.pads = [(signals[0], 9.0), (signals[1], 12.0)]
             .into_iter()

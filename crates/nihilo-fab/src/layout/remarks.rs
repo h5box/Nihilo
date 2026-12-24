@@ -32,7 +32,7 @@ pub fn remarks(d: &Design, l: &Layout) -> Diags {
 /// The place where a current that the source states warms its copper most, if it is too much. A
 /// warning only: that all of it goes between these two parts is a guess, on the safe side.
 fn warmest(d: &Design, l: &Layout) -> Option<Diag> {
-    let found = too_warm(d, l);
+    let found = too_warm(d, &[], l);
     let first = found.first()?;
     let more = match found.len() {
         1 => String::new(),

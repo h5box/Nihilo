@@ -1,5 +1,6 @@
 //! Small boards for the tests of the modules beside this one.
 
+use super::Care;
 use super::raster::Raster;
 use super::scene::{Kind, Scene, Sheets, Terminal};
 use super::search::{DIRECTIONS, Path};
@@ -75,7 +76,7 @@ pub fn spread(d: &Design, r: &mut Random) -> Vec<Placement> {
             continue;
         }
         kept.push(p);
-        let s = Scene::new(d, &kept, &[]);
+        let s = Scene::new(d, &kept, &Care::default());
         let (new, old): (Vec<&Terminal>, Vec<&Terminal>) = s.pads.iter().partition(|t| t.part == p.part);
         let inside = |t: &&Terminal| t.shape.polygon(0.01).into_iter().all(|q| s.inside(q, 0.0));
         let holes = |t: &Terminal| s.holes.iter().filter(|h| !h.plated).all(|h| h.shape.distance(&t.shape) > 0.4);
@@ -122,7 +123,7 @@ pub fn walk(r: &Raster, rng: &mut Random) -> Path {
 
 /// A scene and its raster.
 pub fn scene<'a>(d: &'a Design, r: &mut Random) -> (Scene<'a>, Raster) {
-    let s = Scene::new(d, &scattered(d, r), &[]);
+    let s = Scene::new(d, &scattered(d, r), &Care::default());
     let raster = Raster::new(&s);
     (s, raster)
 }

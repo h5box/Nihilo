@@ -2,8 +2,10 @@
 //! anything is routed, along the ways between the pads that carry the current that get least
 //! warm. Others may pass through it, for a price.
 
+use super::Care;
 use super::raster::Raster;
 use super::scene::{CLEAR_OF_KEEPOUT, Kind, Role, Scene, Sheets};
+use crate::layout::demands::takes;
 use nihilo_geom::{Point, Rect, Shape, classes, contains, grow, union};
 use nihilo_ir::{Copper, Design, NetId, PartId, Polygon};
 use std::cmp::Reverse;
@@ -73,8 +75,8 @@ impl Room {
     }
 }
 
-/// Rooms for all nets that need them: those of `first`, then those with the fewest contacts.
-pub fn rooms(d: &Design, s: &Scene, first: &[NetId]) -> Vec<Room> {
+/// Rooms for all nets that need them: those of `care.first`, then those with the fewest contacts.
+pub fn rooms(d: &Design, s: &Scene, care: &Care) -> Vec<Room> {
     let mut heavy: Vec<(NetId, f64, f64, Vec<Vec<usize>>)> = Vec::new();
     for (net, n) in d.nets.iter().enumerate().filter(|(net, _)| s.poured != Some(*net)) {
         let Some(amps) = n.class.amps else { continue };
@@ -84,13 +86,14 @@ pub fn rooms(d: &Design, s: &Scene, first: &[NetId]) -> Vec<Room> {
             heavy.push((net, amps, width, contacts));
         }
     }
-    heavy.sort_by_key(|(net, _, _, contacts)| (!first.contains(net), contacts.len(), *net));
+    heavy.sort_by_key(|(net, _, _, contacts)| (!care.first.contains(net), contacts.len(), *net));
     let mut out: Vec<Room> = Vec::new();
     for (net, amps, width, contacts) in heavy {
         let vias = classes::vias_for(&d.board, amps);
         let map = Map::new(s, net, (SPARE * width).min(WIDEST_MM), vias, &out);
-        let takes: Vec<f64> = contacts.iter().map(|pads| takes(d, s, pads)).collect();
-        let half = |most: f64| (SPARE * classes::width_for_mm(&d.board, Copper::TOP, amps.min(most))).min(WIDEST_MM) / 2.0;
+        let takes: Vec<f64> = contacts.iter().map(|pads| takes(d, &care.most, net, s.pads[pads[0]].part)).collect();
+        let wide = |most: f64| classes::width_for_mm(&d.board, Copper::TOP, amps.min(most)).max(d.board.rules.power_track_mm);
+        let half = |most: f64| (SPARE * wide(most)).min(WIDEST_MM) / 2.0;
         let (areas, changes) = map.join(s, &contacts, &takes, half);
         if !areas.is_empty() {
             out.push(Room { net, vias, areas, changes });
@@ -110,13 +113,6 @@ fn contacts(s: &Scene, net: NetId) -> Vec<Vec<usize>> {
     }
     let copper = |pads: &[usize]| pads.iter().map(|i| s.pads[*i].size.0 * s.pads[*i].size.1).sum::<f64>();
     by_part.into_iter().map(|(_, pads)| pads).filter(|pads| copper(pads) >= CONTACT_MM2).collect()
-}
-
-/// What the pins of a contact are made for together, infinite where their part does not say.
-fn takes(d: &Design, s: &Scene, pads: &[usize]) -> f64 {
-    let part = s.pads[pads[0]].part;
-    let pins = d.def(part).pins.iter().zip(&d.parts[part].pins).filter(|(_, net)| **net == s.pads[pads[0]].net);
-    pins.map(|(pin, _)| pin.max_amps.unwrap_or(f64::INFINITY)).sum()
 }
 
 /// The most that can go through each way, one after the other as they were joined: what the

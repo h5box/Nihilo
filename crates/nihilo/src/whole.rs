@@ -10,7 +10,7 @@ use crate::stages::laid_out;
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
 use crate::{Context, Done, Outcome};
-use nihilo_fab::{Job, MachineCost, machine_cost};
+use nihilo_fab::{Job, MachineCost, Shown, machine_cost};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, Wire};
 use nihilo_ir::*;
 use nihilo_lab::Watch;
@@ -275,7 +275,7 @@ fn costs(options: &Fab, m: &Machine, devices: &[Used], w: &mut Watch) -> Result<
     let mut boards = Vec::new();
     for used in devices {
         let Some(d) = &used.compiled.design else { continue };
-        let l = laid_out(&used.project, d, &options.layout(), w)?;
+        let l = laid_out(&used.project, d, &Shown::default(), &options.layout(), w)?;
         let plastic = plastic_cm3(enclosure(d, &l)?.as_ref());
         boards.push((used, d, l, plastic));
     }

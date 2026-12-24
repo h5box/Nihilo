@@ -734,6 +734,11 @@ take from their width. Whether the copper is wide enough shows only once it is t
 sends the stated current from every contact of such a net to every other but capacitors and asks the
 rule of P003 (`layout/warm.rs`). While a place gets too warm it routes the same arrangement again
 with that in mind (`layout/cool.rs`), and then tries twelve others at most.
+Where the source states nothing, the runs do: `nihilo_physics::demands` finds what flows
+in them, `Shown` turns it into `amps` of the net and the most that each part gives or takes, and
+from the layout on the design of `fab` and `view` states these currents, so that the rules, KiCad
+and the report see the same as the router. The amperes are rounded up to two digits: a run that
+differs a little gives the same board. `fab --draft` runs nothing, knows only `amps`, and says so.
 
 If the best attempt leaves a few connections open, `layout` searches again with two, three and
 four and a half times the room between parts until none is open. Such a board takes several times

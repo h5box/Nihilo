@@ -366,6 +366,7 @@ mod tests {
     use super::super::route::scene::Kind;
     use super::super::route::trial::{Random, device, lawful, pad, scattered, spread};
     use super::*;
+    use crate::layout::route::Care;
     use nihilo_ir::Via;
 
     /// What leads into an area is connected with it, also a track that is no wider
@@ -374,7 +375,7 @@ mod tests {
     fn areas_hold_the_thinnest_tracks() {
         let d = device();
         let mut l = Layout { placements: scattered(&d, &mut Random(1)), ..Layout::default() };
-        let scene = Scene::new(&d, &l.placements, &[]);
+        let scene = Scene::new(&d, &l.placements, &Care::default());
         let net = scene.poured.expect("the device has a ground");
         for before in fill(&d, &scene, &l) {
             for polygon in &before.polygons {
@@ -397,7 +398,7 @@ mod tests {
     fn areas_hold_tracks_on_their_rim() {
         let mut d = device();
         d.board.holes.clear();
-        let mut scene = Scene::new(&d, &[], &[]);
+        let mut scene = Scene::new(&d, &[], &Care::default());
         scene.poured = Some(d.ground);
         let r = &d.board.rules;
         let other = (0..d.nets.len()).find(|n| *n != d.ground).expect("more than one net");
@@ -421,7 +422,7 @@ mod tests {
     fn spokes_keep_out_of_the_areas_of_others() {
         let mut d = device();
         d.board.holes.clear();
-        let mut scene = Scene::new(&d, &[], &[]);
+        let mut scene = Scene::new(&d, &[], &Care::default());
         let at = (13.0, 10.5);
         let mut pad = pad(d.ground, at, (1.7, 1.7));
         (pad.kind, pad.on) = (Kind::Hole, crate::layout::route::scene::Sheets::ALL);
@@ -446,7 +447,7 @@ mod tests {
         d.board.holes.clear();
         for corner in [0.0, 0.7, 1.0, 1.5, 2.0, 5.0] {
             d.board.corner_mm = corner;
-            let mut scene = Scene::new(&d, &[], &[]);
+            let mut scene = Scene::new(&d, &[], &Care::default());
             scene.poured = Some(d.ground);
             let r = &d.board.rules;
             let centre = Via { net: d.ground, x_mm: 9.0, y_mm: 9.0, drill_mm: r.via_drill_mm, diameter_mm: r.via_mm };
@@ -472,7 +473,7 @@ mod tests {
         for round in 0..36 {
             let placements = if round < 12 { spread(&d, &mut rng) } else { lawful(&d, &mut rng) };
             let mut l = Layout { placements, ..Layout::default() };
-            let scene = Scene::new(&d, &l.placements, &[]);
+            let scene = Scene::new(&d, &l.placements, &Care::default());
             let net = scene.poured.expect("the device has a ground");
             let r = &d.board.rules;
             let mut lay = |tracks: Vec<Track>| {

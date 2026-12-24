@@ -49,7 +49,12 @@ way there:
   and then others tried (docs/FAB.md, "High currents"). If nothing helps, the board
   with the fewest warm ways is kept and F029 names the warmest place. Nobody says between which
   parts a stated current flows, so all of it is sent from every large contact to every other,
-  which asks for more copper than most boards need.
+  which asks for more copper than most boards need. Where only the runs know the currents, no more
+  goes that way than each part gives or takes. Of boards with two bridges and a load of 15 A
+  between them on 60 x 50 mm, transistors of 5 x 6 mm, neither currents nor widths in the source, all
+  four on four layers of 70 um kept within 30 K and two of four on two layers. With 35 um one of
+  eight did, the others got 32 to 53 K warmer. On two of the sixteen an area came
+  0.13 mm close to another (F010). `crates/nihilo-fab/tests/shown.rs` makes them.
   `crates/nihilo-fab/tests/power.rs` makes such boards. KiCad's
   project has the distances by voltage as rules, but not the pairs, whose names KiCad wants to end
   in P and N. Pads of one part are
@@ -133,6 +138,8 @@ signal that does not bear it is reported (S019), but no transfer fails by it. Th
 right for one supply per cable, or for wires in parallel that share the current evenly. When some of several ground wires are cut, the
 others do not get more resistance. Copper is at 20 °C, contacts have no resistance of their own, and the inductance is that of two
 wires in 0.4 mm of plastic side by side. The `supply-current` of a device is not checked in a machine.
+The price of a machine takes boards laid out for the currents that the source states (`amps`), the
+package of a device those for what its runs have shown as well, so the two can differ.
 
 Bodies take steps of half a millisecond, shorter ones only where a scenario begins or ends to act. What a
 joint does within a step is not recorded. The shaft of a motor turns with the circuit in between, but what

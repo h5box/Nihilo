@@ -17,6 +17,7 @@ mod taps;
 pub(crate) mod trial;
 mod zone;
 
+use super::demands::Most;
 use super::pairs;
 use super::pour::fill;
 use missing::{missing, short_cuts};
@@ -45,6 +46,8 @@ pub struct Care {
     pub spots: Vec<Spot>,
     /// A narrow piece of an area here is taken out.
     pub cuts: Vec<Spot>,
+    /// What runs have shown to go through parts.
+    pub most: Vec<Most>,
 }
 
 /// A layout without letters: tracks, vias, areas, and the connections that
@@ -76,7 +79,7 @@ fn once(d: &Design, placements: Vec<Placement>, care: &Care, slowness: u32) -> L
     let mut l = Layout { placements, ..Layout::default() };
     let split = Split::new(d);
     let d = &split.design;
-    let mut scene = Scene::new(d, &l.placements, &care.first);
+    let mut scene = Scene::new(d, &l.placements, care);
     let laid = pairs::lay(d, &scene, &l.placements);
     scene.take(&laid);
     let stubs = split.open(&mut scene, &l.placements);

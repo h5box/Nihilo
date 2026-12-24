@@ -202,6 +202,7 @@ impl<'a> Copper<'a> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Care;
     use super::super::trial::{device, pad};
     use super::*;
     use nihilo_geom::Point;
@@ -212,7 +213,7 @@ mod tests {
     /// corner. Tells which tracks are too many.
     fn too_many(areas: &[&[Point]], pieces: Vec<Vec<Anchor>>) -> Vec<usize> {
         let d = device();
-        let mut s = Scene::new(&d, &[], &[]);
+        let mut s = Scene::new(&d, &[], &Care::default());
         let net = 0;
         s.pads = vec![pad(net, (5.0, 5.0), (2.0, 2.0)), pad(net, (15.0, 5.0), (2.0, 2.0))];
         let track = |from, to| Track { net, layer: Layer::TOP, from, to, width_mm: 0.2 };
@@ -261,7 +262,7 @@ mod tests {
             Placement { part: parts[1], x_mm: 8.0, y_mm: 20.0, rot_deg: 0.0, face: Face::Top },
         ];
         placements.sort_by_key(|p| p.part);
-        let s = Scene::new(&d, &placements, &[]);
+        let s = Scene::new(&d, &placements, &Care::default());
         let net = d.nets.iter().position(|n| n.name == "A").unwrap();
         let ends: Vec<_> = s.pads.iter().filter(|p| p.net == Some(net)).map(|p| p.at).collect();
         let [(x, y), (_, high)] = ends[..] else { panic!("{ends:?}") };

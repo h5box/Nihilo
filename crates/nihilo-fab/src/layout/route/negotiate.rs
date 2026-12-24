@@ -448,6 +448,7 @@ impl<'a> Router<'a> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Care;
     use super::super::scene::{Closed, Sheets};
     use super::super::trial::{device, pad};
     use super::*;
@@ -460,7 +461,7 @@ mod tests {
     fn links_make_room() {
         let d = device();
         let signal = d.nets.iter().position(|n| n.kind == nihilo_ir::NetKind::Signal).expect("a signal");
-        let mut scene = Scene::new(&d, &[], &[]);
+        let mut scene = Scene::new(&d, &[], &Care::default());
         scene.poured = Some(d.ground);
         let small = |net, at| pad(net, at, (0.3, 0.6));
         scene.pads =
@@ -489,7 +490,7 @@ mod tests {
         let mut d = device();
         d.board.layers = 4;
         let signal = d.nets.iter().position(|n| n.kind == nihilo_ir::NetKind::Signal).expect("a signal");
-        let mut scene = Scene::new(&d, &[], &[]);
+        let mut scene = Scene::new(&d, &[], &Care::default());
         let small = |at| pad(signal, at, (0.3, 0.6));
         scene.pads = vec![small((13.0, 10.0)), small((13.0, 15.0))];
         let mut router = Router::new(&scene, super::super::prices(4, &scene.roles), &[]);

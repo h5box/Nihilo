@@ -1,5 +1,6 @@
 //! The board as the router sees it: pads, holes, places without copper.
 
+use super::Care;
 use super::lines::Lines;
 use super::rooms::{Room, rooms};
 use crate::layout::pairs::Laid;
@@ -199,8 +200,8 @@ impl Terminal {
 }
 
 impl<'a> Scene<'a> {
-    /// Room is planned for the nets of `first` before that for others.
-    pub fn new(d: &'a Design, placements: &[Placement], first: &[NetId]) -> Scene<'a> {
+    /// `care` says for what room is planned.
+    pub fn new(d: &'a Design, placements: &[Placement], care: &Care) -> Scene<'a> {
         let mut s = Scene {
             board: &d.board,
             roles: Role::of_board(&d.board),
@@ -241,7 +242,7 @@ impl<'a> Scene<'a> {
             s.supplies = (0..s.kinds.len()).filter(|n| s.kinds[*n] == NetKind::Power && count[*n] > 1).collect();
             s.supplies.sort_by_key(|n| (count[*n], *n));
         }
-        s.rooms = rooms(d, &s, first);
+        s.rooms = rooms(d, &s, care);
         s.lines = Lines::new(&s);
         s
     }

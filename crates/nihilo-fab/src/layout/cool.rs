@@ -1,6 +1,7 @@
 //! Where much flows the copper is routed again until it stays cool: what gets hot is computed,
 //! others keep away from there, and narrow pieces that only look like a help go.
 
+use super::demands::Most;
 use super::route::{Care, Spot, route_with};
 use super::side_by_side;
 use super::warm::{kelvin, warm_ways};
@@ -24,9 +25,9 @@ struct Heat {
 }
 
 /// The hottest places of all ways that a stated current may go.
-fn heat(d: &Design, l: &Layout) -> Heat {
+fn heat(d: &Design, most: &[Most], l: &Layout) -> Heat {
     let mut out = Heat::default();
-    for way in warm_ways(d, l) {
+    for way in warm_ways(d, most, l) {
         let beyond = kelvin(&way.finding) - COOL_K;
         if beyond > 0.0 {
             out.kelvin += beyond;
@@ -54,7 +55,7 @@ struct Try {
 
 impl Try {
     fn new(d: &Design, layout: Layout, care: Care) -> Try {
-        let heat = heat(d, &layout);
+        let heat = heat(d, &care.most, &layout);
         let faults = drc(d, &layout).0.iter().filter(|f| f.severity == Severity::Error && f.code != "F002").count();
         let score = Score { unrouted: layout.unrouted.len(), faults, kelvin: heat.kelvin };
         Try { layout, care, heat, score }
@@ -62,8 +63,8 @@ impl Try {
 }
 
 /// A cooler layout of the same places, without letters, if there is one and it is needed.
-pub fn cooled(d: &Design, layout: &Layout, seed: u64, threads: usize) -> Option<Layout> {
-    let mut best = Try::new(d, layout.clone(), Care { seed, ..Care::default() });
+pub fn cooled(d: &Design, most: &[Most], layout: &Layout, seed: u64, threads: usize) -> Option<Layout> {
+    let mut best = Try::new(d, layout.clone(), Care { seed, most: most.to_vec(), ..Care::default() });
     let mut found = false;
     for round in 0..ROUNDS as u64 {
         if best.heat.spots.is_empty() {

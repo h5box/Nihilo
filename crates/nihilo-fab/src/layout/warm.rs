@@ -1,5 +1,6 @@
 //! Whether the copper that came out carries what the source says of a net.
 
+use super::demands::{Most, takes};
 use super::place::contact_mm2;
 use nihilo_ir::*;
 use nihilo_physics::{findings, rail_drop};
@@ -8,15 +9,15 @@ use nihilo_physics::{findings, rail_drop};
 const FEW: usize = 6;
 
 /// What the rule of the product (P003) refuses, the warmest place first.
-pub fn too_warm(d: &Design, l: &Layout) -> Vec<Diag> {
-    warm_ways(d, l).into_iter().map(|way| way.finding).filter(|f| f.severity == Severity::Error).collect()
+pub fn too_warm(d: &Design, most: &[Most], l: &Layout) -> Vec<Diag> {
+    warm_ways(d, most, l).into_iter().map(|way| way.finding).filter(|f| f.severity == Severity::Error).collect()
 }
 
 /// A part that much current can get into a net through.
 struct Stop {
     copper: f64,
     pins: Vec<PinRef>,
-    /// What its pins are made for together, where their part says so.
+    /// See [`takes`].
     amps: f64,
 }
 
@@ -37,8 +38,8 @@ pub struct Warm {
 /// What P003 finds, warnings too, if all of the current of a net goes from one of its contacts to
 /// another, one finding for each such way, the warmest place first. Nobody says between which it
 /// flows, so all count but capacitors, through which none flows for good. No more goes through a
-/// contact than its part is made for (`max`).
-pub fn warm_ways(d: &Design, l: &Layout) -> Vec<Warm> {
+/// contact than [`takes`] says.
+pub fn warm_ways(d: &Design, most: &[Most], l: &Layout) -> Vec<Warm> {
     let heavy = d.nets.iter().enumerate().filter(|(n, _)| *n != d.ground);
     let mut out: Vec<Warm> = Vec::new();
     for (net, amps) in heavy.filter_map(|(n, net)| Some((n, net.class.amps?))) {
@@ -47,16 +48,12 @@ pub fn warm_ways(d: &Design, l: &Layout) -> Vec<Warm> {
             let part = &d.parts[r.part];
             let is_capacitor =
                 d.def(r.part).class == PartClass::Capacitor || part.elements.iter().any(|e| e.kind == ElementKind::Capacitor);
-            let most = d.def(r.part).pins[r.pin].max_amps.unwrap_or(f64::INFINITY);
             match stops.iter_mut().find(|s| s.pins[0].part == r.part) {
-                Some(stop) => {
-                    stop.pins.push(*r);
-                    stop.amps += most;
-                }
+                Some(stop) => stop.pins.push(*r),
                 None => stops.extend(contact_mm2(d, r.part, net).filter(|_| !is_capacitor).map(|copper| Stop {
                     copper,
                     pins: vec![*r],
-                    amps: most,
+                    amps: takes(d, most, net, r.part),
                 })),
             }
         }
@@ -68,6 +65,9 @@ pub fn warm_ways(d: &Design, l: &Layout) -> Vec<Warm> {
         for (i, a) in stops.iter().enumerate().take(from) {
             for b in &stops[i + 1..] {
                 let amps = amps.min(a.amps).min(b.amps);
+                if amps == 0.0 {
+                    continue;
+                }
                 let mut rails = rail_drop(&alone, l, &[a.share(-amps), b.share(amps)].concat());
                 rails.retain(|r| r.net == net);
                 for r in rails {
