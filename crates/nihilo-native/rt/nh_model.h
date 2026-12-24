@@ -243,14 +243,14 @@ void nh_attach(nh_part *p, int port, nh_wire kind, const int pins[4]);
 static inline uint32_t nh_value(const nh_msg *m) {
     return m->data[0] | (uint32_t)m->data[1] << 8 | (uint32_t)m->data[2] << 16 | (uint32_t)m->data[3] << 24;
 }
-static inline nh_msg nh_word(uint32_t value, int bits, uint32_t bit_ps, uint8_t flags) {
+static inline nh_msg nh_spi_word(uint32_t value, int bits, uint32_t bit_ps, uint8_t flags) {
     return (nh_msg){.bit_ps = bit_ps,
                     .flags = flags,
                     .bits = (uint8_t)bits,
                     .data = {(uint8_t)value, (uint8_t)(value >> 8), (uint8_t)(value >> 16), (uint8_t)(value >> 24)}};
 }
 static inline nh_msg nh_character(uint8_t byte, uint32_t bit_ps) {
-    return nh_word(byte, 8, bit_ps, 0);
+    return nh_spi_word(byte, 8, bit_ps, 0);
 }
 
 /* From now on this output is high for the share `duty`, 0 to 1, of each period, in its middle, as
@@ -262,7 +262,7 @@ void nh_pwm(nh_part *p, int pin, double hertz, double duty);
 
 /* ----------------------------------------------------------------- shafts
  *
- * Pins of kind `shaft` turn. All on one net have the same angle; torques, moments of inertia and
+ * The pin of a `shaft` port turns. All on one net have the same angle; torques, moments of inertia and
  * friction add up. Angles are in rad and are counted on over full turns, positive ones are the
  * same way round for all. What a part says about its shaft holds until it says otherwise, and
  * ends when its supply goes: one that has no supply says it in power(). */

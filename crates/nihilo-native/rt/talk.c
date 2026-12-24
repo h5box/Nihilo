@@ -665,7 +665,7 @@ static void find_ways(nh_device *d, int from) {
             const nh_talker *t = talker_at(d, i);
             int in[2], own[2];
             view v;
-            bool passes_on = t->to[0] >= 0 || t->to[1] >= 0;
+            bool passes_on = t->relays;
             if (!same_language(talker_at(d, out)->kind, t->kind) || !is_on(d, i)) {
                 continue;
             }
@@ -929,7 +929,7 @@ static bool receive(const wave *w, const nh_msg *as, double *from, nh_msg *out) 
     double end = start + (count + parity + 1.5) * bit;
     bool stop = level_at(w, end);
     bool wrong = parity && level_at(w, start + (count + 1.5) * bit) != parity_of(value, count, as->flags);
-    *out = nh_word(value, count, as->bit_ps, as->flags & (NH_EVEN | NH_ODD | NH_STOP2));
+    *out = nh_spi_word(value, count, as->bit_ps, as->flags & (NH_EVEN | NH_ODD | NH_STOP2));
     out->length = count > 8 ? 2 : 1;
     out->flags |= (uint8_t)((!stop || wrong ? NH_BAD : 0) | (!stop && !value ? NH_BREAK : 0));
     *from = end;
@@ -999,7 +999,7 @@ static void deliver_character(nh_device *d, int from, int to, const nh_msg *m, b
     }
     nh_msg as = t->set ? t->as : *m, out;
     if (way.how == LOW) {
-        out = nh_word(0, bits_of(&as), as.bit_ps, NH_BAD | NH_BREAK);
+        out = nh_spi_word(0, bits_of(&as), as.bit_ps, NH_BAD | NH_BREAK);
         out.length = bits_of(&as) > 8 ? 2 : 1;
         tell(d, to, &out);
         return;
@@ -1370,9 +1370,9 @@ static void finish(nh_device *d, int from) {
         tell_sent(d, from, &told, what == ARRIVES);
     }
     if (kind == NH_SPI && !cut) {
-        nh_msg back = nh_word(answer, bits_of(&m), m.bit_ps, m.flags);
+        nh_msg back = nh_spi_word(answer, bits_of(&m), m.bit_ps, m.flags);
         uint32_t mask = bits_of(&m) < 32 ? (1u << bits_of(&m)) - 1 : UINT32_MAX;
-        back = nh_word(answer & mask, bits_of(&m), m.bit_ps, m.flags);
+        back = nh_spi_word(answer & mask, bits_of(&m), m.bit_ps, m.flags);
         back.length = (uint8_t)((bits_of(&m) + 7) / 8);
         tell(d, from, &back);
     } else if (kind == NH_CAN) {
@@ -1653,6 +1653,7 @@ void nh_pass(nh_part *p, int from, int to, nh_time delay, bool on) {
     }
     t->to[free] = on ? k : -1;
     t->later[free] = delay;
+    t->relays = true;
     d->wiring++;
     ends_of(other, true, pin);
     if (!is_pair(other->kind) && pin[0] >= 0) {
