@@ -50,7 +50,7 @@ sha256 = "fccda208a8bda9e0fb9c10e0d348c806c00e8a0fe228e5fea9bca27c778f39de"
 
 [packages."diode/smbj"]
 version = "1.0.0"
-sha256 = "4580b39d9fa4054b0b27ea8f2188c4c46b2dc22965e4019c94ce9d73a8cf7d51"
+sha256 = "1eb722ca3b9b552af3fd700f2b36b2b4e2507cff77ee815940a795bfb5ab6d9c"
 
 [packages."diode/usblc6-2sc6"]
 version = "1.0.0"

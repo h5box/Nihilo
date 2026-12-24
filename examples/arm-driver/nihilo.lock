@@ -30,7 +30,7 @@ sha256 = "4eda251c7cea6e5d71d81aa395cdc3a94f9cae6a195f9174af97474f1097ad61"
 
 [packages."diode/esd5z12"]
 version = "1.0.0"
-sha256 = "0554ee9d029dc48b923511703826e304e913350c5e929c0dfef8abcfe6007b61"
+sha256 = "f725b8fc7faa991de6a1841e94728b100bc74501bc22db682c4472cb833d1d8c"
 
 [packages."diode/esd5z5v0"]
 version = "1.0.0"
@@ -38,7 +38,7 @@ sha256 = "80b4acbe21a2baff02e7d5a23798e361f06c82a362746fe0b4eeb9b75cd71155"
 
 [packages."diode/smbj"]
 version = "1.0.0"
-sha256 = "4580b39d9fa4054b0b27ea8f2188c4c46b2dc22965e4019c94ce9d73a8cf7d51"
+sha256 = "1eb722ca3b9b552af3fd700f2b36b2b4e2507cff77ee815940a795bfb5ab6d9c"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
@@ -49,8 +49,8 @@ version = "1.0.0"
 sha256 = "b5257c1d0dc778afad31f64f505fd5fe9a7e1ea38dbce6dc05cdc754e93febc4"
 
 [packages."fuse/0451"]
-version = "1.0.0"
-sha256 = "3f9ad498e86f31e2038068ee241545056218d9ee6b9633da071ade948ea5f69f"
+version = "1.1.0"
+sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages."led/indicator"]
 version = "1.0.0"
@@ -70,7 +70,7 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina226"]
 version = "1.0.0"
-sha256 = "c6b1eadc87d023aded94eaac858b9a09cca479de3b0dc32c5a29de5e75570808"
+sha256 = "9d0edba9b3ce9c823ff1a89a23e727ab266b3e72713c62c9a226381ecd490a35"
 
 [packages.passive]
 version = "1.0.0"
