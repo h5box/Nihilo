@@ -54,8 +54,7 @@ void hal_i2c_init(hal_i2c bus, uint32_t hertz) {
     uint32_t parts = hertz > 100000 ? 3 : 2;
     rates[bus.unit].ccr = (APB1_HERTZ + parts * hertz - 1) / (parts * hertz) | (parts == 3 ? FAST : 0);
     rates[bus.unit].half = 500000 / hertz + 1;
-    io_set(RCC_APB1ENR, units[bus.unit].enable);
-    io_get(RCC_APB1ENR);
+    clocks_on(RCC_APB1ENR, units[bus.unit].enable);
     pin_signal(bus.sda, OPEN_DRAIN, NO_PULL);
     pin_signal(bus.scl, OPEN_DRAIN, NO_PULL);
     configure(bus.unit); /* last: a block that has seen a line low believes that the bus is busy */

@@ -432,7 +432,7 @@ void hal_usb_init(hal_usb port) {
     to_host.head = to_host.tail = from_host.head = from_host.tail = 0;
     going = 0;
     last_was_full = sending = open = deaf = false;
-    io_set(RCC_AHB2ENR, OTG_FS);
+    clocks_on(RCC_AHB2ENR, OTG_FS);
     io_set(RCC_AHB2RSTR, OTG_FS);
     io_clear(RCC_AHB2RSTR, OTG_FS);
     pin_signal(port.dp, PUSH_PULL, NO_PULL);

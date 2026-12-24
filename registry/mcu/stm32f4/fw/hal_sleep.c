@@ -64,8 +64,7 @@ static void rtc_wait(uint32_t mask, uint32_t value) {
 }
 
 static void rtc_start(void) {
-    io_set(RCC_APB1ENR, PWREN);
-    io_get(RCC_APB1ENR);
+    clocks_on(RCC_APB1ENR, PWREN);
     io_set(PWR_CR, DBP);
     io_set(RCC_CSR, LSION);
     if (!turns(RCC_CSR, LSIRDY, LSIRDY, 1000))
@@ -143,7 +142,9 @@ static void converters_off(void) {
         return;
     io_set(RCC_APB2RSTR, BIT(8)); /* of all three */
     io_clear(RCC_APB2RSTR, BIT(8));
+    uint32_t old = irqs_off();
     io_clear(RCC_APB2ENR, 7 * BIT(8));
+    irqs_back(old);
 }
 
 uint32_t hal_sleep_deep(uint32_t ms) {
@@ -202,8 +203,7 @@ uint32_t hal_sleep_deep(uint32_t ms) {
 
 int hal_pin_wakes(hal_pin pin, bool on) {
     uint32_t line = pin & 15u, bit = BIT(line), port = pin >> 4, shift = line % 4 * 4;
-    io_set(RCC_APB2ENR, BIT(14)); /* SYSCFG */
-    io_get(RCC_APB2ENR);
+    clocks_on(RCC_APB2ENR, BIT(14)); /* SYSCFG */
     bool same = (io_get(SYSCFG_EXTICR(line)) >> shift & 15) == port;
     if (on && (wake_pins & bit) && !same)
         return HAL_ERANGE;

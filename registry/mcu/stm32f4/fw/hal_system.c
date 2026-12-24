@@ -214,8 +214,7 @@ void hal_init(void) {
     io_set(DEMCR, BIT(24)); /* the counter of hal_cycles() */
     io_put(DWT_CYCCNT, 0);
     io_put(DWT_CTRL, 1);
-    io_set(RCC_AHB1ENR, 0x1ff); /* all ports */
-    io_get(RCC_AHB1ENR);
+    clocks_on(RCC_AHB1ENR, 0x1ff); /* all ports */
     reset_cause = find_cause();
     start_clock();
     io_put8(SCB_SHPR(EXCEPTION_SYSTICK), FIRST_TIME << 4);

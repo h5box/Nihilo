@@ -52,9 +52,11 @@ static void takes_time(void) {
     serve();
 }
 
+/* An interrupt can come between reading a register and writing it. */
 uint32_t io_get(uint32_t address) {
+    uint32_t value = get(address);
     takes_time();
-    return get(address);
+    return value;
 }
 void io_put(uint32_t address, uint32_t value) {
     set(address, value);

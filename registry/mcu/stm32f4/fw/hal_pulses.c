@@ -196,8 +196,7 @@ int hal_pulses_from(hal_pwm out, uint8_t (*next)(void *state), void *state, size
     change(tim, &rest, &before);
 
     now = routes[out.timer];
-    io_set(RCC_AHB1ENR, BIT(20 + now.unit));
-    io_get(RCC_AHB1ENR);
+    clocks_on(RCC_AHB1ENR, BIT(20 + now.unit));
     io_put(DMA_IFCR, ALL_FLAGS << FLAGS_AT);
     io_put(DMA_NDTR, RING);
     io_put(DMA_PAR, TIM_CCR(tim, out.channel));

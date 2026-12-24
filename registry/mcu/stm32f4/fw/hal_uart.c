@@ -84,8 +84,7 @@ static uint32_t divider(int unit, uint32_t baud) {
 static void start(hal_uart port, uint32_t brr, uint32_t cr3) {
     uint32_t u = units[port.unit].base;
     serial *s = &ports[port.unit];
-    io_set(units[port.unit].enable, BIT(units[port.unit].bit));
-    io_get(units[port.unit].enable);
+    clocks_on(units[port.unit].enable, BIT(units[port.unit].bit));
     if (io_get(CR1(u)) & TE) /* what has been written goes out at the old rate */
         while (!(io_get(SR(u)) & TC)) {
         }

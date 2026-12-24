@@ -15,11 +15,7 @@ static const struct {
 };
 
 uint32_t timer_on(uint8_t timer) {
-    uint32_t enable = timers[timer].fast_bus ? RCC_APB2ENR : RCC_APB1ENR;
-    uint32_t old = io_irq_off();
-    io_set(enable, BIT(timers[timer].bit));
-    io_get(enable); /* RM 7.2.12: some cycles until it answers */
-    io_irq_restore(old);
+    clocks_on(timers[timer].fast_bus ? RCC_APB2ENR : RCC_APB1ENR, BIT(timers[timer].bit));
     return timers[timer].base;
 }
 
