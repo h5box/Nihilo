@@ -254,6 +254,11 @@ did. Friction and stops that parts state themselves act within the step; the ine
 of the bodies is in the block of the device, acts and motion on its tapes, so a snapshot holds them. `Moves` is what a scenario does
 to bodies, `Session::begin_moving` takes it.
 
+`Stand::film(&played.motion)` is a `nihilo_motion::Film` of it, 100 pictures a second with the torque of every gear;
+`film.page(title)` makes one page of HTML that needs nothing else. A motor with brushes, a gear of 20:1 and an arm agree with
+their equations within 0.003 rad over 0.4 s, with 2 degrees of play and a soft spring in the gear within 0.004 rad
+(`tests/machine_drive.rs`).
+
 ### Bodies
 
 `rt/nh_bodies.c` moves a tree of links on hinges, slides and fixed joints, or free in space. Whoever steps it, in a machine

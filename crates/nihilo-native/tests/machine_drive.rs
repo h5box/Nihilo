@@ -104,15 +104,15 @@ static void power(nh_part *p, void *state, bool on) {
 const nh_model brushed = {.name = "brushed", .power = power};
 "#;
 
-static SWING: LazyLock<Made> = LazyLock::new(|| swing("swing", PACKAGE, MODEL));
-static ELEMENTAL: LazyLock<Made> = LazyLock::new(|| swing("elemental", &PACKAGE.replace(ELEMENT.0, ELEMENT.1), WEIGHS));
+static SWING: LazyLock<Made> = LazyLock::new(|| swing("swing", MACHINE, PACKAGE, MODEL));
+static ELEMENTAL: LazyLock<Made> = LazyLock::new(|| swing("elemental", MACHINE, &PACKAGE.replace(ELEMENT.0, ELEMENT.1), WEIGHS));
 
-fn swing(name: &str, package: &str, model: &str) -> Made {
+fn swing(name: &str, machine: &str, package: &str, model: &str) -> Made {
     made(&written(
         name,
         &[
             ("nihilo.toml", "[machine]\nname = \"swing\"\n"),
-            ("hw/main.nhl", MACHINE),
+            ("hw/main.nhl", machine),
             ("drive/nihilo.toml", "[device]\nname = \"drive\"\n"),
             ("drive/hw/main.nhl", DRIVE),
             ("drive/packages/test/brushed/package.nhl", package),
@@ -175,6 +175,49 @@ fn a_motor_that_is_an_element() {
     let sc = ELEMENTAL.with("swings", &[(0.2, load)]);
     for f in [Fidelity::Fast, Fidelity::Exact] {
         compared(&ELEMENTAL.play(&sc, f, &[]), |t| if (0.2..0.3).contains(&t) { -0.5 } else { 0.0 });
+    }
+}
+
+/// N m/rad and rad, both at the joint: softer and with more play than anything one would buy.
+const SPRING: f64 = 20.0;
+const PLAY: f64 = 2.0 * PI / 180.0;
+
+/// The rotor on its own, and between it and the arm a spring that begins behind half of the play.
+#[test]
+fn a_gear_that_gives_way() {
+    let soft = MACHINE.replace("ratio 20", "ratio 20 stiffness 20Nm/rad backlash 2deg");
+    let made = swing("soft", &soft, &PACKAGE.replace(ELEMENT.0, ELEMENT.1), WEIGHS);
+    let load = MachineAction::Load { joint: 0, torque: -0.5, hold: Some(0.1) };
+    let sc = made.with("swings", &[(0.2, load)]);
+    let (rotor, arm) = (ROTOR * RATIO * RATIO, MASS * (LENGTH * LENGTH / 3.0 + 1e-6 / 12.0));
+    let slope = |t: f64, [r, u, a, w]: [f64; 4]| {
+        let volts = if t < 0.05 { 0.0 } else { 6.0 };
+        let pull = RATIO * KT * (volts - KT * RATIO * u) / OHMS;
+        let wound = SPRING * ((r - a).abs() - PLAY / 2.0).max(0.0) * (r - a).signum();
+        let load = if (0.2..0.3).contains(&t) { -0.5 } else { 0.0 };
+        let free = wound + MASS * 9.81 * LENGTH / 2.0 * a.sin() - DAMPING * w + load;
+        let rub = if w == 0.0 { free.clamp(-FRICTION, FRICTION) } else { FRICTION * w.signum() };
+        [u, (pull - wound) / rotor, w, (free - rub) / arm]
+    };
+    for f in [Fidelity::Fast, Fidelity::Exact] {
+        let p = made.play(&sc, f, &[]);
+        let track = &p.motion.links[made.stand.moving.joints[0]];
+        let h = 2e-6;
+        let (mut x, mut n, mut angle) = ([170f64.to_radians(), 0.0, 170f64.to_radians(), 0.0], 0u64, 0.0f64);
+        for (i, &t) in p.motion.at.iter().enumerate() {
+            while (n as f64 + 0.5) * h < t {
+                let now = (n as f64 + 0.5) * h;
+                let on = |k: [f64; 4], h: f64| std::array::from_fn(|i| x[i] + h * k[i]);
+                x = on(slope(now, on(slope(now, x), h / 2.0)), h);
+                n += 1;
+            }
+            angle = angle.max((track.angle[i] - x[2]).abs());
+            if i % 40 == 0 {
+                println!("{t:.3} s: {:.4} {:.4} rad, {:.3} {:.3} rad/s", track.angle[i], x[2], track.speed[i], x[3]);
+            }
+        }
+        println!("{f:?}: {angle} rad apart");
+        assert!(angle < 0.005, "{angle} rad");
     }
 }
 

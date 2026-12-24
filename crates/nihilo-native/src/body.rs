@@ -102,6 +102,16 @@ pub struct Track {
 }
 
 impl Motion {
+    /// One of the curves of a [`Track`] at any time, in a straight line between moments.
+    pub fn read_at(&self, values: &[f64], seconds: f64) -> f64 {
+        let next = self.at.partition_point(|t| *t < seconds);
+        match (next.checked_sub(1).and_then(|i| Some((self.at[i], *values.get(i)?))), self.at.get(next).zip(values.get(next))) {
+            (Some((from, a)), Some((to, b))) => a + (b - a) * (seconds - from) / (to - from),
+            (Some((_, one)), None) | (None, Some((_, &one))) => one,
+            (None, None) => 0.0,
+        }
+    }
+
     pub(crate) fn read(r: &mut Reader, links: usize) -> Option<Motion> {
         let (origin, unsolved, mut rest) = (r.u64()?, r.u32()?, Reader(r.text()?));
         let mut m = Motion { at: Vec::new(), links: vec![Track::default(); links], unsolved };
