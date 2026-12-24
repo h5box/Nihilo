@@ -99,70 +99,140 @@ typedef struct adc_trigger {
 #define TELLS_BY(timer, what)                                                                                          \
     { B_##timer + 1, what }
 enum { ADC_LINES = 32 };
-/* Tables 166 and 167, of ADC1 and ADC2: timers that this chip has. Triggers 6 are lines of EXTI. */
-static const adc_trigger adc_triggers[2][ADC_LINES] = {
+/* Tables 166 and 167 are about ADC1 and ADC2, tables 168 and 169 about the others: timers that this chip
+ * has. Lines of EXTI stand below. */
+static const adc_trigger adc_triggers[][2][ADC_LINES] = {
     {
-        [0] = TELLS_BY(TIM1, 0),
-        [1] = TELLS_BY(TIM1, 1),
-        [2] = TELLS_BY(TIM1, 2),
-        [3] = TELLS_BY(TIM2, 1),
-        [4] = TELLS_BY(TIM3, TELLS_TRGO),
-        [5] = TELLS_BY(TIM4, 3),
-        [7] = TELLS_BY(TIM8, TELLS_TRGO),
-        [8] = TELLS_BY(TIM8, TELLS_TRGO2),
-        [9] = TELLS_BY(TIM1, TELLS_TRGO),
-        [10] = TELLS_BY(TIM1, TELLS_TRGO2),
-        [11] = TELLS_BY(TIM2, TELLS_TRGO),
-        [12] = TELLS_BY(TIM4, TELLS_TRGO),
-        [13] = TELLS_BY(TIM6, TELLS_TRGO),
-        [14] = TELLS_BY(TIM15, TELLS_TRGO),
-        [15] = TELLS_BY(TIM3, 3),
-        [30] = TELLS_BY(TIM7, TELLS_TRGO),
+        {
+            [0] = TELLS_BY(TIM1, 0),
+            [1] = TELLS_BY(TIM1, 1),
+            [2] = TELLS_BY(TIM1, 2),
+            [3] = TELLS_BY(TIM2, 1),
+            [4] = TELLS_BY(TIM3, TELLS_TRGO),
+            [5] = TELLS_BY(TIM4, 3),
+            [7] = TELLS_BY(TIM8, TELLS_TRGO),
+            [8] = TELLS_BY(TIM8, TELLS_TRGO2),
+            [9] = TELLS_BY(TIM1, TELLS_TRGO),
+            [10] = TELLS_BY(TIM1, TELLS_TRGO2),
+            [11] = TELLS_BY(TIM2, TELLS_TRGO),
+            [12] = TELLS_BY(TIM4, TELLS_TRGO),
+            [13] = TELLS_BY(TIM6, TELLS_TRGO),
+            [14] = TELLS_BY(TIM15, TELLS_TRGO),
+            [15] = TELLS_BY(TIM3, 3),
+            [30] = TELLS_BY(TIM7, TELLS_TRGO),
+#ifdef CHIP_IS_BIG
+            [16] = TELLS_BY(TIM20, TELLS_TRGO),
+            [17] = TELLS_BY(TIM20, TELLS_TRGO2),
+            [18] = TELLS_BY(TIM20, 0),
+            [19] = TELLS_BY(TIM20, 1),
+            [20] = TELLS_BY(TIM20, 2),
+#endif
+        },
+        {
+            [0] = TELLS_BY(TIM1, TELLS_TRGO),
+            [1] = TELLS_BY(TIM1, 3),
+            [2] = TELLS_BY(TIM2, TELLS_TRGO),
+            [3] = TELLS_BY(TIM2, 0),
+            [4] = TELLS_BY(TIM3, 3),
+            [5] = TELLS_BY(TIM4, TELLS_TRGO),
+            [7] = TELLS_BY(TIM8, 3),
+            [8] = TELLS_BY(TIM1, TELLS_TRGO2),
+            [9] = TELLS_BY(TIM8, TELLS_TRGO),
+            [10] = TELLS_BY(TIM8, TELLS_TRGO2),
+            [11] = TELLS_BY(TIM3, 2),
+            [12] = TELLS_BY(TIM3, TELLS_TRGO),
+            [13] = TELLS_BY(TIM3, 0),
+            [14] = TELLS_BY(TIM6, TELLS_TRGO),
+            [15] = TELLS_BY(TIM15, TELLS_TRGO),
+            [27] = TELLS_BY(TIM16, 0),
+            [30] = TELLS_BY(TIM7, TELLS_TRGO),
+#ifdef CHIP_IS_BIG
+            [16] = TELLS_BY(TIM20, TELLS_TRGO),
+            [17] = TELLS_BY(TIM20, TELLS_TRGO2),
+            [18] = TELLS_BY(TIM20, 3),
+#endif
+        },
     },
+#ifdef CHIP_IS_BIG
     {
-        [0] = TELLS_BY(TIM1, TELLS_TRGO),
-        [1] = TELLS_BY(TIM1, 3),
-        [2] = TELLS_BY(TIM2, TELLS_TRGO),
-        [3] = TELLS_BY(TIM2, 0),
-        [4] = TELLS_BY(TIM3, 3),
-        [5] = TELLS_BY(TIM4, TELLS_TRGO),
-        [7] = TELLS_BY(TIM8, 3),
-        [8] = TELLS_BY(TIM1, TELLS_TRGO2),
-        [9] = TELLS_BY(TIM8, TELLS_TRGO),
-        [10] = TELLS_BY(TIM8, TELLS_TRGO2),
-        [11] = TELLS_BY(TIM3, 2),
-        [12] = TELLS_BY(TIM3, TELLS_TRGO),
-        [13] = TELLS_BY(TIM3, 0),
-        [14] = TELLS_BY(TIM6, TELLS_TRGO),
-        [15] = TELLS_BY(TIM15, TELLS_TRGO),
-        [27] = TELLS_BY(TIM16, 0),
-        [30] = TELLS_BY(TIM7, TELLS_TRGO),
+        {
+            [0] = TELLS_BY(TIM3, 0),
+            [1] = TELLS_BY(TIM2, 2),
+            [2] = TELLS_BY(TIM1, 2),
+            [3] = TELLS_BY(TIM8, 0),
+            [4] = TELLS_BY(TIM3, TELLS_TRGO),
+            [6] = TELLS_BY(TIM4, 0),
+            [7] = TELLS_BY(TIM8, TELLS_TRGO),
+            [8] = TELLS_BY(TIM8, TELLS_TRGO2),
+            [9] = TELLS_BY(TIM1, TELLS_TRGO),
+            [10] = TELLS_BY(TIM1, TELLS_TRGO2),
+            [11] = TELLS_BY(TIM2, TELLS_TRGO),
+            [12] = TELLS_BY(TIM4, TELLS_TRGO),
+            [13] = TELLS_BY(TIM6, TELLS_TRGO),
+            [14] = TELLS_BY(TIM15, TELLS_TRGO),
+            [15] = TELLS_BY(TIM2, 0),
+            [16] = TELLS_BY(TIM20, TELLS_TRGO),
+            [17] = TELLS_BY(TIM20, TELLS_TRGO2),
+            [18] = TELLS_BY(TIM20, 0),
+            [30] = TELLS_BY(TIM7, TELLS_TRGO),
+        },
+        {
+            [0] = TELLS_BY(TIM1, TELLS_TRGO),
+            [1] = TELLS_BY(TIM1, 3),
+            [2] = TELLS_BY(TIM2, TELLS_TRGO),
+            [3] = TELLS_BY(TIM8, 1),
+            [4] = TELLS_BY(TIM4, 2),
+            [5] = TELLS_BY(TIM4, TELLS_TRGO),
+            [6] = TELLS_BY(TIM4, 3),
+            [7] = TELLS_BY(TIM8, 3),
+            [8] = TELLS_BY(TIM1, TELLS_TRGO2),
+            [9] = TELLS_BY(TIM8, TELLS_TRGO),
+            [10] = TELLS_BY(TIM8, TELLS_TRGO2),
+            [11] = TELLS_BY(TIM1, 2),
+            [12] = TELLS_BY(TIM3, TELLS_TRGO),
+            [14] = TELLS_BY(TIM6, TELLS_TRGO),
+            [15] = TELLS_BY(TIM15, TELLS_TRGO),
+            [16] = TELLS_BY(TIM20, TELLS_TRGO),
+            [17] = TELLS_BY(TIM20, TELLS_TRGO2),
+            [18] = TELLS_BY(TIM20, 1),
+            [30] = TELLS_BY(TIM7, TELLS_TRGO),
+        },
     },
+#endif
 };
-enum { ADC_EXTI = 6 };                                /* the trigger, of both groups */
-static const uint8_t adc_exti_lines[2] = {11, 15};    /* and the line it is */
+/* The triggers that are lines of EXTI, for both groups, and which lines */
+static const struct {
+    uint8_t trigger, line;
+} adc_lines[2][2] = {{{6, 11}, {6, 15}}, {{5, 2}, {13, 3}}};
+/* ADC1 and ADC2 have a clock and triggers in common, and so do the others. */
+static int family(int n) {
+    return n >= 2;
+}
 static const uint8_t adc_pads[ADCS][19] = {ADC_PADS}; /* pad + 1 of each channel */
 
 /* ------------------------------------------------------------------ clock */
 
 /* Half a clock of the converters in femtoseconds: 21.4.3, and 21.8.2 for the dividers */
-static uint64_t adc_half(const chip *c) {
+static uint64_t adc_half(const chip *c, int n) {
     static const uint16_t dividers[16] = {1, 2, 4, 6, 8, 10, 12, 16, 32, 64, 128, 256};
-    uint32_t mode = c->adc_ccr >> 16 & 3;
+    uint32_t ccr = c->adc_ccr[family(n)], mode = ccr >> 16 & 3;
     if (mode)
         return (c->rcc.hclk << (mode - 1)) / 2;
-    return kernel_fs(c, B_ADC1) * dividers[c->adc_ccr >> 18 & 15] / 2;
+    return kernel_fs(c, B_ADC1 + n) * dividers[ccr >> 18 & 15] / 2;
 }
 
+static const char *const common_names[2] = {"ADC12", "ADC345"};
+
 /* DS table 60, fADC for single-ended inputs */
-static void check_adc_clock(nh_part *p, chip *c) {
-    uint64_t half = adc_half(c);
+static void check_adc_clock(nh_part *p, chip *c, int which) {
+    uint64_t half = adc_half(c, which);
     int on = 0;
     for (int n = 0; n < ADCS; n++)
         on += c->adc[n].cr & ADEN;
     if (!half) {
-        nh_fault(p,
-                 "the ADC has no clock: neither CKMODE in ADC12_CCR nor ADC12SEL in RCC_CCIPR selects one that runs");
+        const char *name = common_names[family(which)];
+        nh_fault(p, "the ADC has no clock: neither CKMODE in %s_CCR nor %sSEL in RCC_CCIPR selects one that runs", name,
+                 name);
         return;
     }
     double mhz = 0.5e9 / (double)half, most = c->pwr.range2 ? 26 : on < 2 ? 60 : nh_volts(p, PIN_VDDA) >= 2.7 ? 52 : 42;
@@ -174,7 +244,7 @@ static void check_adc_clock(nh_part *p, chip *c) {
 static void adc_wait(chip *c, int n, uint32_t halves) {
     adc *a = &c->adc[n];
     a->halves += halves;
-    uint64_t span = a->halves * adc_half(c), cycle = c->rcc.hclk;
+    uint64_t span = a->halves * adc_half(c, n), cycle = c->rcc.hclk;
     wait_cycle(c, WAIT_ADC1 + n, span && cycle ? a->begun + (span + cycle - 1) / cycle : NEVER);
 }
 
@@ -202,6 +272,18 @@ static uint32_t sampling_halves(const adc *a, int channel) {
     return halves[code] + (!code && (a->smpr[0] & BIT(31)) ? 2 : 0);
 }
 
+/* Figures 84 to 88: what the channels without a pad lead to */
+enum { NOWHERE, SENSOR, BATTERY, REFERENCE, AMPLIFIER };
+static const uint8_t adc_inside[ADCS][19] = {
+    {[13] = AMPLIFIER, [16] = SENSOR, [17] = BATTERY, [18] = REFERENCE},
+    {[16] = AMPLIFIER, [18] = AMPLIFIER},
+#ifdef CHIP_IS_BIG
+    {[13] = AMPLIFIER, [17] = BATTERY, [18] = REFERENCE},
+    {[17] = AMPLIFIER, [18] = REFERENCE},
+    {[3] = AMPLIFIER, [4] = SENSOR, [5] = AMPLIFIER, [17] = BATTERY, [18] = REFERENCE},
+#endif
+};
+
 static double single_volts(nh_part *p, chip *c, int n, int channel) {
     int pad = channel < 19 ? adc_pads[n][channel] - 1 : -1;
     if (pad >= 0 && bonded(c, pad)) {
@@ -209,14 +291,15 @@ static double single_volts(nh_part *p, chip *c, int n, int channel) {
             nh_fault(p, PAD_FORMAT " is converted, but it is not in analog mode (RM 9.3.12)", PAD_NAME(pad));
         return nh_volts(p, c->pin_of[pad]);
     }
-    uint32_t on = n == 0 ? c->adc_ccr : 0;
-    if (pad < 0 && channel == 16 && (on & VSENSESEL)) /* DS table 81; the die is as warm as the air. */
+    uint32_t on = c->adc_ccr[family(n)];
+    int inside = pad < 0 && channel < 19 ? adc_inside[n][channel] : NOWHERE;
+    if (inside == SENSOR && (on & VSENSESEL)) /* DS table 81; the die is as warm as the air. */
         return 0.76 + 0.0025 * (nh_ambient(p) - 30);
-    if (pad < 0 && channel == 17 && (on & VBATSEL))
+    if (inside == BATTERY && (on & VBATSEL))
         return nh_volts(p, PIN_VBAT) / 3;
-    if (pad < 0 && channel == 18 && (on & VREFEN))
+    if (inside == REFERENCE && (on & VREFEN))
         return nh_stimulus(p, STIM_REFERENCE);
-    if (pad < 0 && ((n == 0 && channel == 13) || (n == 1 && (channel == 16 || channel == 18))))
+    if (inside == AMPLIFIER)
         refuse(p, "the output of an operational amplifier as input of the ADC");
     else
         nh_fault(p, "ADC%d converts channel %d, which leads nowhere on this chip as it is set up", n + 1, channel);
@@ -244,7 +327,7 @@ static void take_sample(nh_part *p, chip *c, int n, int channel) {
 /* DS table 61: the shortest sampling time does not do for the slow channels. */
 static void check_sampling(nh_part *p, chip *c, int n, int channel) {
     uint32_t halves = sampling_halves(&c->adc[n], channel);
-    double ns = (double)(halves * adc_half(c)) / 1e6;
+    double ns = (double)(halves * adc_half(c, n)) / 1e6;
     if ((channel < 1 || channel > 5) && halves < 13 && ns < 108)
         nh_fault(p, "channel %d of ADC%d is a slow one and needs 6.5 clocks of sampling, not %.1f ns (DS table 61)",
                  channel, n + 1, ns);
@@ -256,7 +339,7 @@ static void convert(nh_part *p, chip *c, int n, int group, uint32_t latency) {
     if (latency) {
         a->begun = c->cycle;
         a->halves = 0;
-        check_adc_clock(p, c);
+        check_adc_clock(p, c, n);
     }
     check_sampling(p, c, n, channel);
     a->doing = (uint8_t)group;
@@ -318,7 +401,7 @@ static void adc_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges) 
         for (int group = INJECTED; group >= REGULAR; group--) {
             if (!awaits(a, group))
                 continue;
-            adc_trigger from = adc_triggers[group][trigger_selected(a, group)];
+            adc_trigger from = adc_triggers[family(n)][group][trigger_selected(a, group)];
             if (from.timer == traits[timer].block + 1 && from.what == what && (edges & trigger_polarity(a, group)))
                 adc_start(p, c, n, group);
         }
@@ -330,7 +413,7 @@ static uint32_t adc_listens(const chip *c, int timer) {
     uint32_t what = 0;
     for (int n = 0; n < ADCS; n++)
         for (int group = REGULAR; group <= INJECTED; group++) {
-            adc_trigger from = adc_triggers[group][trigger_selected(&c->adc[n], group)];
+            adc_trigger from = adc_triggers[family(n)][group][trigger_selected(&c->adc[n], group)];
             if (awaits(&c->adc[n], group) && from.timer == traits[timer].block + 1)
                 what |= BIT(from.what);
         }
@@ -341,8 +424,8 @@ static uint32_t adc_listens(const chip *c, int timer) {
 static void adc_line(nh_part *p, chip *c, int line) {
     for (int n = 0; n < ADCS; n++)
         for (int group = INJECTED; group >= REGULAR; group--)
-            if (adc_exti_lines[group] == line && awaits(&c->adc[n], group) &&
-                trigger_selected(&c->adc[n], group) == ADC_EXTI)
+            if (adc_lines[family(n)][group].line == line && awaits(&c->adc[n], group) &&
+                trigger_selected(&c->adc[n], group) == adc_lines[family(n)][group].trigger)
                 adc_start(p, c, n, group);
 }
 
@@ -512,7 +595,7 @@ static void adc_reset(nh_part *p, chip *c, int n) {
 
 static void adc_clock(nh_part *p, chip *c, int n) {
     adc *a = &c->adc[n];
-    uint64_t half = adc_half(c);
+    uint64_t half = adc_half(c, n);
     if (a->doing != RESTS && a->half && a->half != half)
         nh_fault(p, "the clock of ADC%d changes while it is at work", n + 1);
     a->half = half;
@@ -610,13 +693,13 @@ static void write_adc_cr(nh_part *p, chip *c, int n, uint32_t value) {
         a->doing = CALIBRATES;
         a->begun = c->cycle;
         a->halves = 0;
-        check_adc_clock(p, c);
+        check_adc_clock(p, c, n);
         adc_wait(c, n, CALIBRATION);
     }
     if (orders & ADEN) {
         /* 21.4.9: "ADEN bit cannot be set when ADCAL is set and during four ADC clock cycles after" */
         uint64_t since = (c->cycle - a->calibrated_at) * c->rcc.hclk;
-        if ((old & ADCAL) || (a->calibrated_at && since < 8 * adc_half(c))) {
+        if ((old & ADCAL) || (a->calibrated_at && since < 8 * adc_half(c, n))) {
             nh_fault(p, "ADEN of ADC%d is set less than four clocks after its calibration and is lost (RM 21.4.9)",
                      n + 1);
         } else {
@@ -624,7 +707,7 @@ static void write_adc_cr(nh_part *p, chip *c, int n, uint32_t value) {
             a->doing = STARTS_UP;
             a->begun = c->cycle;
             a->halves = 0;
-            check_adc_clock(p, c);
+            check_adc_clock(p, c, n);
             adc_wait(c, n, POWER_UP);
         }
     }
@@ -786,46 +869,47 @@ static const block_kind adc_kind = {.read = adc_read, .write = adc_write, .reset
 enum { ADC_CSR = 0x00, ADC_CCR = 0x08, ADC_CDR = 0x0c };
 
 static uint32_t adc_common_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
-    (void)n;
     uint32_t word = reg & ~3u, value = 0;
     if (word == ADC_CSR)
-        value = c->adc[0].isr | c->adc[1].isr << 16;
+        value = c->adc[2 * n].isr | c->adc[2 * n + 1].isr << 16; /* RM 21.8.1 leaves ADC5 out */
     else if (word == ADC_CCR)
-        value = c->adc_ccr;
+        value = c->adc_ccr[n];
     else if (word == ADC_CDR)
-        refuse(p, "the common data register of the ADC (ADC12_CDR)");
+        refuse(p, "the common data register of the ADC (ADCx_CDR)");
     else
-        no_register(p, "ADC12", reg);
+        no_register(p, common_names[n], reg);
     stays(p, c, NEVER);
     return value >> 8 * (reg & 3) & lanes(bytes);
 }
 
 static void adc_common_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
-    (void)n;
     uint32_t word = reg & ~3u;
     if (word != ADC_CCR) {
         if (word != ADC_CSR && word != ADC_CDR)
-            no_register(p, "ADC12", reg);
+            no_register(p, common_names[n], reg);
         return;
     }
-    value = merged(c->adc_ccr, value, reg & 3, bytes);
+    value = merged(c->adc_ccr[n], value, reg & 3, bytes);
+    uint32_t running = 0;
+    for (int i = 0; i < ADCS; i++)
+        running |= family(i) == n ? c->adc[i].cr & (ADEN | ADCAL) : 0;
     if (value & 0xffff)
-        refuse(p, "two converters that work together (DUAL, MDMA and DELAY in ADC12_CCR)");
-    if (((value ^ c->adc_ccr) & 0x3f0000) && ((c->adc[0].cr | c->adc[1].cr) & (ADEN | ADCAL)))
-        nh_fault(p, "CKMODE or PRESC in ADC12_CCR changes while a converter is on (RM 21.8.2)");
+        refuse(p, "two converters that work together (DUAL, MDMA and DELAY in ADCx_CCR)");
+    if (((value ^ c->adc_ccr[n]) & 0x3f0000) && running)
+        nh_fault(p, "CKMODE or PRESC in ADCx_CCR changes while a converter is on (RM 21.8.2)");
     if ((value >> 18 & 15) > 11)
-        nh_fault(p, "PRESC in ADC12_CCR is set to a reserved value");
+        nh_fault(p, "PRESC in ADCx_CCR is set to a reserved value");
     if ((value >> 16 & 3) == 1 && (c->rcc.cfgr >> 4 & 8))
         nh_fault(p, "CKMODE 01b needs HCLK undivided from SYSCLK (RM 21.4.3)");
-    c->adc_ccr = value & 0x01ff0000;
+    c->adc_ccr[n] = value & 0x01ff0000;
     for (int i = 0; i < ADCS; i++)
-        adc_clock(p, c, i);
+        if (family(i) == n)
+            adc_clock(p, c, i);
 }
 
 static void adc_common_reset(nh_part *p, chip *c, int n) {
     (void)p;
-    (void)n;
-    c->adc_ccr = 0;
+    c->adc_ccr[n] = 0;
 }
 
 static const block_kind adc_common_kind = {

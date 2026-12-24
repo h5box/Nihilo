@@ -1,6 +1,7 @@
 /* soc.c - an STM32: everything around its core. soc/chip.h says what the model is written after; the
  * other files of soc/ hold the blocks. This one has the time, the buses and the functions the runtime
  * calls. The file of a chip defines what it has and includes this one. */
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -15,6 +16,7 @@
 #include "soc/dma.c"
 #include "soc/timer.c"
 #include "soc/adc.c"
+#include "soc/cordic.c"
 #include "soc/talk.c"
 #include "soc/usart.c"
 #include "soc/spi.c"
@@ -97,7 +99,12 @@ static const block_kind absent;
 static const block blocks[BLOCKS] = {
     MOTOR_BLOCKS(ROW) COMMS_BLOCKS(ROW) SIGNAL_ROW(SYS, absent, 0) SIGNAL_ROW(COMP1, absent, 0)
         SIGNAL_ROW(COMP2, absent, 1) SIGNAL_ROW(COMP3, absent, 2) SIGNAL_ROW(COMP4, absent, 3)
-            SIGNAL_ROW(I2S, absent, 0) SIGNAL_ROW(I2S2, absent, 0) SIGNAL_ROW(I2S3, absent, 0)};
+            SIGNAL_ROW(I2S, absent, 0) SIGNAL_ROW(I2S2, absent, 0) SIGNAL_ROW(I2S3, absent, 0)
+#ifdef CHIP_IS_BIG
+                SIGNAL_ROW(COMP5, absent, 4) SIGNAL_ROW(COMP6, absent, 5) SIGNAL_ROW(COMP7, absent, 6)
+                    SIGNAL_ROW(FMC, absent, 0) SIGNAL_ROW(QUADSPI1, absent, 0)
+#endif
+};
 
 /* Blocks begin at multiples of 256 bytes: at 0x40000000 up to 192 KiB, at 0x48000000, at 0x50000000
  * and, for the generator of random numbers, at 0x50060000 up to 8 KiB each. */

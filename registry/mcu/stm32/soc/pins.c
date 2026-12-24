@@ -34,6 +34,7 @@ static const char *const pin_texts[PADS] = {PAD_LIST(PIN_TEXT)};
 #define SIG_SD_B SIG_OTHER
 #define SIG_IR_OUT SIG_OTHER
 #define SIG_TRACECLK SIG_OTHER
+#define SIG_SLEEP SIG_OTHER
 #define SIG_TRACED0 SIG_OTHER
 #define SIG_TRACED1 SIG_OTHER
 #define SIG_TRACED2 SIG_OTHER
@@ -46,10 +47,13 @@ typedef struct function {
     const char *name;
 } function;
 #define PAD_AF(pad, number, block, signal) {pad, number, B_##block, SIG_##signal, #block "_" #signal},
+/* One of a block that nothing here knows */
+#define PAD_OTHER(pad, number, block, signal) {pad, number, B_##block, SIG_OTHER, #block "_" #signal},
 static const function functions[] = {
 #include PADS_FILE
 };
 #undef PAD_AF
+#undef PAD_OTHER
 enum { FUNCTIONS = sizeof functions / sizeof *functions };
 /* A pad brings out at most that many signals at once, such as SPI2_SCK and I2S2_CK. */
 #define FOR_FUNCTIONS(f, which, number_)                                                                               \
@@ -529,8 +533,14 @@ static const block_kind syscfg_kind = {.read = syscfg_read, .write = syscfg_writ
 
 enum { EXTI_IMR = 0x00, EXTI_EMR = 0x04, EXTI_RTSR = 0x08, EXTI_FTSR = 0x0c, EXTI_SWIER = 0x10, EXTI_PR = 0x14 };
 /* RM table 101: lines that detect edges; the others only wake the chip from a Stop mode, which is
- * refused. The G431 has the comparators 1 to 4 (lines 21, 22, 29 and 30). */
+ * refused. The G431 has the comparators 1 to 4 (lines 21, 22, 29 and 30),
+ * the G474 also 5 to 7 (31 to 33). */
+#ifdef CHIP_IS_BIG
+#define IRQ_COMP4 IRQ_COMP4_5_6
+static const uint32_t exti_edges[2] = {0xe07bffff, 0x00000303};
+#else
 static const uint32_t exti_edges[2] = {0x607bffff, 0x00000300};
+#endif
 static const uint32_t exti_direct[2] = {0x1f840000, 0x00000c3c};
 
 /* RM table 100, by line */
@@ -554,6 +564,10 @@ static int exti_irq(int line) {
     case 22:
     case 29:
         return IRQ_COMP1_2_3;
+#ifdef CHIP_IS_BIG
+    case 33:
+        return IRQ_COMP7;
+#endif
     default:
         return IRQ_COMP4;
     }

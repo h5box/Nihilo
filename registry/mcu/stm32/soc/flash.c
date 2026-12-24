@@ -1,5 +1,6 @@
 /* flash.c - the interface of the flash: its keys, erasing and programming (RM chapter 5, which is about
- * this size of chips; chapters 3 and 4 are about others). clock.c has its wait states.
+ * chips with one bank; chapter 3 about those with two, of which only the first is modelled). clock.c has its wait
+ * states.
  *
  * What an operation leaves behind if a reset or a loss of the supply ends it is not guaranteed (RM
  * 5.3.5). So bits that are on their way stand there from its beginning, and what was asked for from its
@@ -29,7 +30,9 @@ enum {
 #define F_PG BIT(0)
 #define F_PER BIT(1)
 #define F_MER BIT(2)
-#define F_PAGE(cr) ((cr) >> 3 & 63)
+#define F_PAGE(cr) ((cr) >> 3 & 127)
+#define F_BKER BIT(11)
+#define F_MER2 BIT(15)
 #define F_STRT BIT(16)
 #define F_FSTPG BIT(18)
 #define F_EOPIE BIT(24)
@@ -83,6 +86,11 @@ static void flash_erases(nh_part *p, chip *c) {
     }
     if (c->flash.sr & F_ERRORS || what == (F_PER | F_MER) || cr & F_PG) {
         flash_fails(p, c, F_PGSERR);
+        return;
+    }
+    if (what == F_PER && F_PAGE(cr) * FLASH_PAGE >= FLASH_BYTES) {
+        nh_fault(p, "page %u of the flash is to be erased, but there are only %u (RM tables 7 and 31)",
+                 (unsigned)F_PAGE(cr), (unsigned)(FLASH_BYTES / FLASH_PAGE));
         return;
     }
     c->flash.cr |= F_STRT;
@@ -205,9 +213,11 @@ static void flash_control(nh_part *p, chip *c, uint32_t value) {
         refuse(p, "fast programming of the flash (FSTPG in FLASH_CR)");
     } else if (value & (BIT(17) | BIT(27) | BIT(28)) || (~value & F_OPTLOCK)) {
         refuse(p, "writing option bytes and a securable area of the flash (FLASH_CR)");
+    } else if (FLASH_BANKS > 1 && value & (F_BKER | F_MER2)) {
+        refuse(p, "the second bank of the flash (BKER and MER2 in FLASH_CR)");
     } else {
         /* RDERRIE is of no use: no area is protected against reading. */
-        c->flash.cr = value & (F_LOCK | F_OPTLOCK | F_EOPIE | F_ERRIE | BIT(26) | 0x1ff);
+        c->flash.cr = value & (F_LOCK | F_OPTLOCK | F_EOPIE | F_ERRIE | BIT(26) | 0x3ff);
         if (!(value & F_PG))
             c->flash.half = false;
         if (value & F_STRT)

@@ -1,11 +1,12 @@
-// An STM32G431 with its drivers: what the firmware does with real instructions on the model of the chip.
+// An STM32G431 and an STM32G474 with their drivers: what the firmware does with real instructions on the
+// models of the chips. They are neighbours that share the supply and one link.
 use mcu/stm32
 use led/indicator
 use passive
 use world/bench-supply
 use world/terminal
 
-device Stm32g431Test {
+device Stm32Test {
     net V3V3 3.3V
     net GND ground
     mcu: Stm32g431cb
@@ -43,6 +44,28 @@ device Stm32g431Test {
     mcu.out(beat) -- r: Res(1k) -- d: Led(red) -- GND
     mcu.out(second) -- s: TestPoint
 
+    big: Stm32g474rb
+    big.VBAT -- V3V3
+    big.VDD_16 -- V3V3
+    big.VDD_32 -- V3V3
+    big.VDD_48 -- V3V3
+    big.VDD_64 -- V3V3
+    big.VDDA -- V3V3
+    big.VREF -- V3V3
+    big.VSS_15 -- GND
+    big.VSS_31 -- GND
+    big.VSS_47 -- GND
+    big.VSS_63 -- GND
+    big.VSSA -- GND
+    // What only this one has: UART5, TIM5 for an encoder, TIM20 for pulses, ADC3 and ADC5 behind PB13 and PA8
+    mcu.uart(link) -- big.uart(link, tx: PC12, rx: PD2)
+    big.encoder(shaft, a: PA0, b: PA1).a -- big.out(phase_a)
+    big.encoder(shaft).b -- big.out(phase_b)
+    TURNED -- big.adc(knob, in: PB13)
+    TURNED -- big.adc(again, in: PA8)
+    net HALVED
+    big.pwm(half, out: PB2) -- rhalf: Res(1k) -- HALVED -- chalf: Cap(1uF) -- GND
+
     harness {
         supply: BenchSupply
         supply.P -- V3V3
@@ -62,6 +85,13 @@ scenario copies for 120ms {
     at 40ms send term "abc\r"
     expect term "ready\r\n" by 10ms
     expect term "heard abc" from 40ms to 45ms
+    // Asked at 80 ms, the big one tells the steps of its encoder, one in each millisecond, and whether its two converters agree.
+    at 80ms send term "?\r"
+    expect term "steps 7" from 80ms to 90ms
+    expect term "same" from 80ms to 90ms
+    expect volts HALVED 0.48V..0.52V from 40ms to 60ms
+    expect volts HALVED 1.22V..1.28V from 95ms
+    expect frequency half 49.9kHz..50.1kHz from 20ms
     at 60ms set source.volts 2.5V
     expect volts COPY 0.98V..1.02V from 30ms to 60ms
     expect volts COPY 2.47V..2.53V from 90ms

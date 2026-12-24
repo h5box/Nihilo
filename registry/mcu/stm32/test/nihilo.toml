@@ -1,4 +1,9 @@
 [device]
-name = "stm32g431"
+name = "stm32"
 hardware = "main.nhl"
-firmware = ["main.c"]
+
+[firmware.mcu]
+sources = ["small.c"]
+
+[firmware.big]
+sources = ["big.c"]

@@ -123,7 +123,7 @@ flash. A delay made of counted instructions will differ on the real chip, so let
 decide wherever time matters. Firmware that rewrites its own flash is not supported.
 
 **Cores by Arm.** The decoder, what each instruction does, and the model of the core exist and are
-tested by themselves, and so is firmware for made-up chips with them; the package of the STM32G431 uses them. Left out:
+tested by themselves, and so is firmware for made-up chips with them; the package of the STM32G4 uses them. Left out:
 code that a program makes at run time in RAM and that stands nowhere in its image, which is told; exceptions that floating point
 collects in `FPSCR` (`IXC` and its like stay 0) and all rounding but to the nearest, with subnormals,
 which firmware is told of when it asks for another mode; the memory protection unit; trace and
@@ -145,21 +145,24 @@ and DMA. That interrupts of up to 52 us do not spoil a frame rests on the assume
 instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` returns
 `HAL_ELATE`. No lamp has been driven by a real chip.
 
-**STM32.** Pins, supplies and footprints of three chips are there, and one of them, the STM32G431,
-runs firmware: models of clocks, power scales, flash with wait states, pins, external interrupts,
-DMA, all timers but LPTIM1, ADC1 and ADC2, the serial ports, SPI and FDCAN1, written from RM0440. A
-device with one of the other two does not simulate its firmware. Most drivers are tested against the
+**STM32.** Pins, supplies and footprints of three chips are there, and two of them, the STM32G431 and
+the STM32G474, run firmware: models of clocks, power scales, flash with wait states, pins, external
+interrupts, DMA, all timers but LPTIM1 and HRTIM1, all converters to digital, CORDIC, the serial ports,
+SPI1 to SPI3 and FDCAN1, written from RM0440. A device with the STM32G031 does not simulate its firmware. Most drivers are tested against the
 models in another way still: compiled for the computer that tests them, their accesses to registers
 reach the model. That shows whether they do what `hal.h` promises, not how long they take. In
 `registry/mcu/stm32/test` the real instructions convert, put out pulses, keep time, talk and drive a
 bridge. Firmware that erases or programs its flash, as `hal_store.h` does, stops with a message: the
 translated program cannot change its image yet.
 
-What the G431 model lacks it refuses with a message, among it: Stop and Standby, MCO, fast
+What the models of the G4 lack they refuse with a message, among it: Stop and Standby, MCO, fast
 programming of the flash and its option bytes, two converters that work together, oversampling,
-retriggerable pulses, dithering, the index of an encoder, comparators as break inputs, bursts of a timer's DMA. Its amplifiers, comparators,
-converters to analog, CORDIC and FMAC, I2C, USB, watchdogs and clock calendar are missing
-altogether; firmware that touches them is told so. The crystal is the parameter `hse`: whether
+retriggerable pulses, dithering, the index of an encoder, comparators as break inputs, bursts of a timer's DMA. Amplifiers, comparators,
+converters to analog, FMAC, I2C, USB, watchdogs and clock calendar are missing altogether, and on the
+G474 HRTIM1, FDCAN2 and FDCAN3, SPI4, FMC and QUADSPI too; firmware that touches them is told so.
+CORDIC counts step by step as the chip does, but with more digits, so the last bits of its results differ, by
+some 2^-20; and a core that reads one too early waits up to 15 cycles in the chip, but not here. The STM32G474RB has 128 KiB of flash in two banks that lie apart; model and linker script know the
+first one, and its last 4 KiB are for settings, which leaves 60 KiB for a program. The crystal is the parameter `hse`: whether
 there is one at PF0 and PF1, and with the right capacitors, nobody checks. A source too weak for the sampling time of the
 converter goes unnoticed. A break takes effect after the time of its filter; what its path through
 the chip takes beside that is left out.
@@ -173,7 +176,7 @@ overtaken any more, and which kind of error the chip reports is a guess: that so
 is all the wire tells. Time stamps, the timeout counter, internal loop-back and the restricted mode
 are refused, and the delay of the transceiver is missing from what TDCV shows.
 
-`hal_motor.h`, `hal_encoder.h`, `hal_timer.h` and, on the G431, `hal_store.h` are there for the G4,
+`hal_motor.h`, `hal_encoder.h`, `hal_timer.h` and `hal_store.h` are there for the G4,
 and `hal.h` without I2C, pulses for lamps and watchdog, and with them `hal_spi.h`, `hal_half.h` and `hal_can.h`. CAN needs a
 crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE without one.
 Of the driver for motors this is measured on the model: pulses with one middle for
@@ -284,7 +287,7 @@ the package.
 | part | assumed |
 |---|---|
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
-| STM32G431 | time from the end of a reset to the first instruction, time for VOSF and for a change of the system clock, factors that the ADC's calibration finds and its error without them; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
+| STM32G4 | time from the end of a reset to the first instruction, time for VOSF and for a change of the system clock, factors that the ADC's calibration finds and its error without them; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
 | MLT-8530 | inductance 500 uH |
 | OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels |
 | SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |

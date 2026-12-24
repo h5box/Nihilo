@@ -31,6 +31,7 @@ int main(void) {
             hal_idle();
     hal_motor_on(BOARD_DRIVE, true);
     hal_uart_init(BOARD_SERIAL, 115200);
+    hal_uart_init(BOARD_LINK, 115200);
     hal_uart_puts(BOARD_SERIAL, "ready\r\n");
     char line[16];
     uint32_t length = 0;
@@ -38,7 +39,13 @@ int main(void) {
         hal_pwm_set(BOARD_PULSES, 20000, (hal_adc_read(BOARD_KNOB) * 1000u + 32767) / 65535);
         while ((int32_t)(hal_millis() - next) < 0) {
             int got = hal_uart_get(BOARD_SERIAL);
-            if (got == '\r') {
+            int from_big = hal_uart_get(BOARD_LINK);
+            if (from_big >= 0)
+                hal_uart_write(BOARD_SERIAL, &(uint8_t){(uint8_t)from_big}, 1);
+            if (got == '\r' && length == 1 && line[0] == '?') {
+                hal_uart_puts(BOARD_LINK, "?");
+                length = 0;
+            } else if (got == '\r') {
                 line[length] = 0;
                 hal_uart_puts(BOARD_SERIAL, "heard ");
                 hal_uart_puts(BOARD_SERIAL, line);

@@ -290,7 +290,10 @@ part Stm32g431cb {
 
 part Stm32g474rb {
     class mcu
-    brief "STM32G474RBT3: Cortex-M4F, 170 MHz, 128 KiB flash, 128 KiB RAM, three CAN FD, LQFP-64"
+    brief "STM32G474RBT3: Cortex-M4F, 170 MHz, 128 KiB flash of which 60 are used, 128 KiB RAM, three CAN FD, LQFP-64"
+    // The crystal at PF0 and PF1, which the source connects itself with its two capacitors. Without one
+    // the clock comes from the oscillator inside, and CAN is too inexact.
+    param hse frequency 0Hz
 
     // DS12288 Rev 6, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
     // chip has its supply: without one a pin stands 4 V. The output resistance is what the
@@ -425,6 +428,7 @@ part Stm32g474rb {
     }
     function encoder a b {
         map TIM2 { a PA0 PA5 PA15; b PB3 PA1 }
+        map TIM5 { a PA0 PB2; b PC12 PA1 }
         map TIM1 { a PC0 PA8; b PC1 PA9 }
         map TIM3 { a PC6 PA6 PB4; b PC7 PA4 PB5 PA7 }
         map TIM4 { a PB6 PA11; b PA12 PB7 }
@@ -528,6 +532,29 @@ part Stm32g474rb {
     need access PG10
 
     rating { theta-ja 47.9C/W; junction -40C..130C; ambient -40C..125C; esd-hbm 2kV }
+
+    // DS12288 Rev 6, tables 43 (from 0 to 85 C), 45 and 20
+    stimulus clock-error 0% -1%..1% bench -1%..1% "deviation of the internal oscillator"
+    stimulus slow-clock 32kHz 29.5kHz..34kHz bench 29.5kHz..34kHz "low-speed oscillator, which clocks the watchdog"
+    stimulus reference 1.212V 1.182V..1.232V bench 1.182V..1.232V "internal reference of the converters"
+    // The thresholds of the reset with BOR level 0, as ST delivers the chip (DS12288 table 19)
+    behavior "g474.c" { symbol stm32g474; supply VDD_16 on 1.66V off 1.64V }
+    mcu {
+        isa cortex-m4
+        // The first bank. With 128 KiB the second one lies apart, at 0x08040000 (RM0440 table 7), and
+        // neither the linker script nor the model reaches it.
+        flash 64KiB at 0x08000000
+        ram 128KiB at 0x20000000
+        // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
+        window 32KiB at 0x10000000 of 0x20018000
+        window 64KiB at 0x0 of 0x08000000
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_uart.c" "fw/hal_spi.c" "fw/hal_can.c"
+        linker-script "fw/g474xb.ld"
+        include "fw"
+        cflags "-Os" "-DSTM32G474"
+        // Its pins are SWDIO, SWCLK, GND and NRST: https://openocd.org
+        program "openocd -f interface/stlink.cfg -f target/stm32g4x.cfg -c 'program {image} verify reset exit'" "ST-LINK/V3"
+    }
 
     source {
         maker "STMicroelectronics"; mpn "STM32G474RBT3"; lcsc "C1235414"

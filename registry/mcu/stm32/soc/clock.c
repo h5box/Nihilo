@@ -152,6 +152,11 @@ static uint64_t kernel_fs(const chip *c, int block) {
     case B_UART4:
         field = 6;
         break;
+#ifdef CHIP_IS_BIG
+    case B_UART5:
+        field = 8;
+        break;
+#endif
     case B_LPUART1:
         field = 10;
         break;
@@ -183,8 +188,8 @@ static uint64_t kernel_fs(const chip *c, int block) {
         uint64_t hsi48 = oscillator_ready(c, O_HSI48) ? c->rcc.period[O_HSI48] : 0;
         return code == 0 ? hsi48 : code == 2 ? pll_output(c, 'Q') : 0;
     }
-    if (block == B_ADC1 || block == B_ADC2 || block == B_ADC12) {
-        uint32_t code = r >> 28 & 3;
+    if (blocks[block].bus == AHB2 && (blocks[block].bit == 13 || blocks[block].bit == 14)) { /* the converters */
+        uint32_t code = r >> (blocks[block].bit == 13 ? 28 : 30) & 3;
         return code == 1 ? pll_output(c, 'P') : code == 2 ? c->rcc.sysclk : 0;
     }
     if (block == B_IWDG)

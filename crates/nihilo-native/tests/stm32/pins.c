@@ -28,14 +28,14 @@ TEST(blocks_that_do_not_answer) {
 
 TEST(memory) {
     rig_start();
-    for (uint32_t at = 0; at < 0x8000; at += 0x7fc)
+    for (uint32_t at = 0; at < RAM_END - 0x20000000; at += 0x7fc)
         set(0x20000000 + at, 0xa5000000 + at);
-    for (uint32_t at = 0; at < 0x8000; at += 0x7fc)
+    for (uint32_t at = 0; at < RAM_END - 0x20000000; at += 0x7fc)
         CHECK(get(0x20000000 + at) == 0xa5000000 + at);
     /* RM 2.4: CCM SRAM at both of its addresses */
     set(0x10000004, 0x01020304);
-    CHECK(get(0x20005804) == 0x01020304);
-    CHECK(get8(0x20005806) == 0x02 && get16(0x20005804) == 0x0304);
+    CHECK(get(CCM_AGAIN + 4) == 0x01020304);
+    CHECK(get8(CCM_AGAIN + 6) == 0x02 && get16(CCM_AGAIN + 4) == 0x0304);
     CHECK(get(0x08000000) == get(0) && get(0) == 0x20005800);
     /* RM 2.3: bit 5 of the byte at 0x20000300 */
     set(0x20000300, 0);

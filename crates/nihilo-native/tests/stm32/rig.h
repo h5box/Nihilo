@@ -12,7 +12,12 @@
 #include "nh_cortex.h"
 #include "regs.h"
 
+/* BIG: the chip has what those of category 3 have, RM 1.5. */
+#ifdef BIG
+#define PIN_VDD PIN_VDD_16
+#else
 #define PIN_VDD PIN_VDD_24
+#endif
 
 #define JOINED_(a, b) a##b
 #define JOINED(a, b) JOINED_(a, b)

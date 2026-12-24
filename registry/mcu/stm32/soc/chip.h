@@ -39,14 +39,12 @@ enum { IRQ_LIST(IRQ_NUMBER) };
 
 /* A pad is port * 16 + bit. */
 enum { PORTS = 7, PADS = 16 * PORTS, NO_PAD = 0xff, NO_PIN = 0xff };
-#define PORT_PADS(P, port)                                                                                             \
-    P(port, 0)                                                                                                         \
-    P(port, 1)                                                                                                         \
-    P(port, 2)                                                                                                         \
-    P(port, 3)                                                                                                         \
-    P(port, 4)                                                                                                         \
-    P(port, 5) P(port, 6) P(port, 7) P(port, 8) P(port, 9) P(port, 10) P(port, 11) P(port, 12) P(port, 13) P(port, 14) \
-        P(port, 15)
+/* The program for layouts finds another one for such a list each time. */
+/* clang-format off */
+#define PORT_PADS(P, port) \
+    P(port, 0) P(port, 1) P(port, 2) P(port, 3) P(port, 4) P(port, 5) P(port, 6) P(port, 7) \
+    P(port, 8) P(port, 9) P(port, 10) P(port, 11) P(port, 12) P(port, 13) P(port, 14) P(port, 15)
+/* clang-format on */
 #define PAD_LIST(P)                                                                                                    \
     PORT_PADS(P, A) PORT_PADS(P, B) PORT_PADS(P, C) PORT_PADS(P, D) PORT_PADS(P, E) PORT_PADS(P, F) PORT_PADS(P, G)
 #define PAD_NUMBER(port, bit) P##port##bit = (#port[0] - 'A') * 16 + bit,
@@ -107,6 +105,13 @@ enum {
     B_I2S,
     B_I2S2,
     B_I2S3,
+#ifdef CHIP_IS_BIG
+    B_COMP5,
+    B_COMP6,
+    B_COMP7,
+    B_FMC,
+    B_QUADSPI1,
+#endif
     BLOCKS,
 };
 
@@ -114,7 +119,7 @@ enum {
  * the second at a moment. */
 #define MOTOR_CLOCKED(W)                                                                                               \
     W(SWITCH, switch_due, 0)                                                                                           \
-    CHIP_TIMERS(W) CHIP_ADCS(W) W(DMA1, dma_due, 0) W(DMA2, dma_due, 1)
+    CHIP_TIMERS(W) CHIP_ADCS(W) W(DMA1, dma_due, 0) W(DMA2, dma_due, 1) W(CORDIC, cordic_due, 0)
 #define MOTOR_TIMED(W)                                                                                                 \
     W(START, start_due, 0)                                                                                             \
     W(RELEASE, release_due, 0)                                                                                         \
@@ -251,7 +256,15 @@ struct chip {
         bool moves, bad;             /* it is on the bus; and has met no answer */
     } dma;
     adc adc[ADCS];
-    uint32_t adc_ccr;
+    uint32_t adc_ccr[2]; /* of ADC1 and ADC2, and of the others */
+    struct {
+        uint32_t csr, with; /* as written, and for the calculation under way or done */
+        uint32_t arg[2], result[2];
+        uint64_t done;       /* cycle */
+        uint8_t got, unread; /* arguments of the next, results of the last */
+        bool runs, pending;  /* one is calculated; the next waits for it */
+        bool given, stale;   /* the second argument was written; and for another function */
+    } cordic;
 
     comms comms;
 };

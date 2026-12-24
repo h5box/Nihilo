@@ -3,7 +3,14 @@
 #ifndef COMMS_H
 #define COMMS_H
 
-enum { USARTS = 5, USART_FIFO = 8 }; /* RM table 370 */
+#ifdef CHIP_IS_BIG
+#define COMMS_BIG(line) line
+enum { USARTS = 6 }; /* RM table 370 */
+#else
+#define COMMS_BIG(line)
+enum { USARTS = 5 };
+#endif
+enum { USART_FIFO = 8 };
 
 typedef struct usart {
     uint32_t cr1, cr2, cr3, brr, rtor;
@@ -76,6 +83,7 @@ typedef struct comms {
     B(USART3, 0x40004800, 0x400, APB1, 18, usart_kind, 2)                                                              \
     B(UART4, 0x40004c00, 0x400, APB1, 19, usart_kind, 3)                                                               \
     B(LPUART1, 0x40008000, 0x400, APB1_2, 0, usart_kind, 4)                                                            \
+    COMMS_BIG(B(UART5, 0x40005000, 0x400, APB1, 20, usart_kind, 5))                                                    \
     B(I2C1, 0x40005400, 0x400, APB1, 21, absent, 0)                                                                    \
     B(I2C2, 0x40005800, 0x400, APB1, 22, absent, 1)                                                                    \
     B(I2C3, 0x40007800, 0x400, APB1, 30, absent, 2)                                                                    \
@@ -96,10 +104,11 @@ typedef struct comms {
     W(USART3_TX, usart_send_due, 2)                                                                                    \
     W(UART4_TX, usart_send_due, 3)                                                                                     \
     W(LPUART1_TX, usart_send_due, 4)                                                                                   \
+    COMMS_BIG(W(UART5_TX, usart_send_due, 5))                                                                          \
     W(USART1_RX, usart_receive_due, 0)                                                                                 \
     W(USART2_RX, usart_receive_due, 1)                                                                                 \
     W(USART3_RX, usart_receive_due, 2)                                                                                 \
     W(UART4_RX, usart_receive_due, 3)                                                                                  \
-    W(LPUART1_RX, usart_receive_due, 4) W(CAN1, can_due, 0)
+    W(LPUART1_RX, usart_receive_due, 4) COMMS_BIG(W(UART5_RX, usart_receive_due, 5)) W(CAN1, can_due, 0)
 
 #endif

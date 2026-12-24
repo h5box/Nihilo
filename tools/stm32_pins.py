@@ -5,7 +5,8 @@
 
 ST's data are under the BSD 3-clause licence, whose text and notice go to registry/mcu/stm32/NOTICE.
 What comes out: the lines between `// pins of NAME` and `// end of pins` in package.nhl, and the
-headers fw/af_*.h with the numbers of the alternate functions. What ST's data do not say, which kind
+headers fw/af_*.h with the numbers of the alternate functions, for the drivers, and soc/pads_*.h, for the
+models. What ST's data do not say, which kind
 of input and output a pin has, stands below and comes from the datasheets.
 """
 
@@ -190,8 +191,8 @@ def package_text(chip, pins, functions):
     # Timers with three complementary outputs, a dead time and a break.
     phases = {f"{phase}{side}": f"CH{i}{n}" for i, phase in enumerate("uvw", 1) for side, n in (("h", ""), ("l", "N"))}
     together("bridge", r"(TIM[18])_CH", phases)
-    # TIM2 first: it counts to 2^32, the others to 65536.
-    together("encoder", r"(TIM[12348])_CH", {"a": "CH1", "b": "CH2"}, first=["TIM2"])
+    # TIM2 and TIM5 first: they count to 2^32, the others to 65536.
+    together("encoder", r"(TIM[123458])_CH", {"a": "CH1", "b": "CH2"}, first=["TIM2", "TIM5"])
 
     maps = []
     for unit in units(r"(TIM\d+)_CH"):
@@ -239,6 +240,43 @@ def header(family, tables):
     return "\n".join(lines + ["", "#endif", ""])
 
 
+# Blocks of which the models know no signal
+OTHERS = {"FMC", "HRTIM1", "QUADSPI1"}
+
+
+def below(element, tag):
+    return [e for e in element.iter() if local(e.tag) == tag]
+
+
+def pads(name, path, licence):
+    """All alternate functions of all pads of a chip, for its model."""
+    rows = set()
+    for pin in below(ET.parse(path).getroot(), "GPIO_Pin"):
+        pad = re.match(r"P([A-G])(\d+)", pin.get("Name"))
+        for signal in below(pin, "PinSignal") if pad else []:
+            for value in below(signal, "PossibleValue"):
+                number = re.match(r"GPIO_AF(\d+)_", value.text or "")
+                if number:
+                    rows.add((pad[1], int(pad[2]), int(number[1]), signal.get("Name")))
+    lines = [
+        f"/* Which signal of which block each alternate function brings to a pad of the {name}.",
+        " * Made from GPIO-*_gpio_v1_0_Modes.xml in https://github.com/STMicroelectronics/STM32_open_pin_data",
+        " *",
+        *[f" * {line}".rstrip() for line in licence.strip().splitlines()],
+        " */",
+        "/* clang-format off */",
+    ]
+    for port, bit, number, signal in sorted(rows):
+        block, _, rest = signal.partition("_")
+        if block == "IR":
+            block, rest = "SYS", signal
+        elif not rest or signal == "EVENTOUT":
+            block, rest = "SYS", signal
+        macro = "PAD_OTHER" if block in OTHERS else "PAD_AF"
+        lines.append(f"{macro}(P{port}{bit}, {number}, {block}, {re.sub(r'[^A-Za-z0-9_]', '_', rest)})")
+    return "\n".join(lines + ["/* clang-format on */", ""])
+
+
 def main():
     arguments = [a for a in sys.argv[1:] if a != "--check"]
     if len(arguments) != 1:
@@ -258,6 +296,8 @@ def main():
     for family, tables in families.items():
         files[PACKAGE / f"fw/af_{family}.h"] = header(family, tables)
     licence = (data.parent / "LICENSE").read_text().replace("\r", "")
+    for name, gpio in {"g431": "GPIO-STM32G43x_gpio_v1_0", "g474": "GPIO-STM32G47x_gpio_v1_0"}.items():
+        files[PACKAGE / f"soc/pads_{name}.h"] = pads(f"STM32{name.upper()}", data / f"IP/{gpio}_Modes.xml", licence)
     files[PACKAGE / "NOTICE"] = (
         "The pins and alternate functions in package.nhl and fw/af_*.h were taken by tools/stm32_pins.py from\n"
         "https://github.com/STMicroelectronics/STM32_open_pin_data, which is under this licence:\n\n" + licence

@@ -1,5 +1,5 @@
-/* hal_store.c - see hal_store.h, for the STM32G431, whose flash is a single bank. RM is RM0440 Rev 8, its
- * chapter 5.
+/* hal_store.c - see hal_store.h, for the STM32G4. RM is RM0440 Rev 8, its chapter 5 about the STM32G431; the
+ * first bank of the STM32G474, chapter 3, works the same way.
  *
  * Two pages take turns: a block goes to the one that does not hold the last. A page begins with a
  * double word that is programmed last and makes the block count: a checksum of all the rest, and a
@@ -10,7 +10,12 @@
 #include "stm32.h"
 
 #define PAGE_BYTES 2048
-#define FIRST_PAGE 62u /* even: ^ 1 is the other one */
+/* Even: ^ 1 is the other one. */
+#ifdef STM32G474
+#define FIRST_PAGE 30u
+#else
+#define FIRST_PAGE 62u
+#endif
 #define ADDRESS_OF(page) (0x08000000u + PAGE_BYTES * (page))
 _Static_assert(HAL_STORE_BYTES == PAGE_BYTES - 8, "a page holds a block and its head");
 

@@ -458,6 +458,12 @@ static int trigger_input(int n) {
         return 2;
     case B_TIM4:
         return 3;
+#ifdef CHIP_IS_BIG
+    case B_TIM5:
+        return 4;
+    case B_TIM20:
+        return 9;
+#endif
     case B_TIM8:
         return 5;
     case B_TIM15:

@@ -20,7 +20,7 @@ static void start(void) {
 
 static void channel(uint32_t dma, int n, uint32_t request, uint32_t peripheral, uint32_t memory, uint32_t count) {
     set(CCR_(dma, n), 0);
-    set(DMAMUX((dma == DMA2 ? 6 : 0) + n - 1), request);
+    set(DMAMUX((dma == DMA2 ? DMA2_MUX : 0) + n - 1), request);
     set(CPAR(dma, n), peripheral);
     set(CMAR(dma, n), memory);
     set(CNDTR(dma, n), count);

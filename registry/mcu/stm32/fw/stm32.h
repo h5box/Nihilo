@@ -175,6 +175,8 @@ uint32_t timer_fresh(uint8_t timer);
 
 #define ADC1 0x50000000u
 #define ADC2 0x50000100u
+#define ADC3 0x50000400u
+#define ADC5 0x50000600u
 #define ADC_ISR(adc) ((adc) + 0x00)
 #define ADC_IER(adc) ((adc) + 0x04)
 #define ADC_CR(adc) ((adc) + 0x08)
@@ -186,6 +188,7 @@ uint32_t timer_fresh(uint8_t timer);
 #define ADC_JSQR(adc) ((adc) + 0x4c)
 #define ADC_JDR(adc, rank) ((adc) + 0x7c + 4 * (rank)) /* from 1 */
 #define ADC12_CCR 0x50000308u
+#define ADC345_CCR 0x50000708u
 #define ADRDY BIT(0)
 #define EOC BIT(2)
 #define JEOS BIT(6)

@@ -1,4 +1,4 @@
-/* hal_uart.c - hal_uart_*() of hal.h and hal_half.h: USART1 to 3, UART4 and LPUART1.
+/* hal_uart.c - hal_uart_*() of hal.h and hal_half.h: USART1 to 3, UART4, UART5 and LPUART1.
  *
  * Bytes wait in the FIFOs of the hardware (RM 40.5.4) and, received ones, in a ring in memory. */
 #include "hal_half.h"
@@ -40,6 +40,9 @@ static const struct {
 } units[HAL_SERIAL_PORTS] = {
     [HAL_USART1] = {0x40013800, RCC_APB2ENR, 14, 37},  [HAL_USART2] = {0x40004400, RCC_APB1ENR1, 17, 38},
     [HAL_USART3] = {0x40004800, RCC_APB1ENR1, 18, 39}, [HAL_UART4] = {0x40004c00, RCC_APB1ENR1, 19, 52},
+#ifdef STM32G474
+    [HAL_UART5] = {0x40005000, RCC_APB1ENR1, 20, 53},
+#endif
     [HAL_LPUART1] = {0x40008000, RCC_APB1ENR2, 0, 91},
 };
 
@@ -88,6 +91,12 @@ void UART4_IRQHandler(void);
 void UART4_IRQHandler(void) {
     interrupt(HAL_UART4);
 }
+#ifdef STM32G474
+void UART5_IRQHandler(void);
+void UART5_IRQHandler(void) {
+    interrupt(HAL_UART5);
+}
+#endif
 void LPUART1_IRQHandler(void);
 void LPUART1_IRQHandler(void) {
     interrupt(HAL_LPUART1);

@@ -220,7 +220,7 @@ static uint32_t factory_word(nh_part *p, uint32_t addr) {
     case 0x1fff7598:
         return 0x20363253;
     case 0x1fff75e0: /* RM 48.2, in KiB */
-        return 0xffff0000u | FLASH_BYTES / 1024;
+        return 0xffff0000u | FLASH_KIB;
     case 0x1fff75a8: /* the sensor at 30 °C: 0.76 V, DS table 81; the reference */
         return (uint32_t)(0.76 / step + 0.5) | (uint32_t)(nh_stimulus(p, STIM_REFERENCE) / step + 0.5) << 16;
     case 0x1fff75c8: /* the sensor at 130 °C, 2.5 mV/K more */
