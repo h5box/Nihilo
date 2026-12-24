@@ -947,20 +947,20 @@ docs/FAB.md says how. Either no width and gap within `rules` gives so many ohms,
 5 mm of the way are laid otherwise. It is a warning: with edges that take longer than the way there
 and back, as those of USB at 12 Mbit/s over a few centimetres, nothing comes of it.
 
-### F024 - Ceramic where the board bends
+### F024 - A voltage taken at the wrong place
+
+`sense u.SN at shunt.B` says that `u.SN` measures at the pad of the shunt. Its copper reaches other
+pads on a way that does not lead over that pad, so the current of others flows through it and their
+voltage drop counts as measured. It needs a track of its own to the pad; areas of the net, ground
+included, keep away from the pin and the track.
+
+### F028 - Ceramic where the board bends
 
 A ceramic capacitor of the size 1206 or larger is less than 5 mm from the edge of the board or
 from the head of a screw. Boards bend there, when they are broken out of the panel or screwed
 down. The capacitor cracks, nobody sees it, and later it is a short circuit. The compiler keeps
 away where it can. The distance is an estimate, and only capacitors whose model says that they
 lose capacitance under voltage are known to be ceramic.
-
-### F025 - A voltage taken at the wrong place
-
-`sense u.SN at shunt.B` says that `u.SN` measures at the pad of the shunt. Its copper reaches other
-pads on a way that does not lead over that pad, so the current of others flows through it and their
-voltage drop counts as measured. It needs a track of its own to the pad; areas of the net, ground
-included, keep away from the pin and the track.
 
 ### F030 - Dearer than the limit
 

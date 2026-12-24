@@ -105,20 +105,20 @@ fn a_sensing_pin_is_alone() {
     // Beside it, from pad to pad.
     let mut b = sensing();
     b.lay(T, Face::Top, &[(10.0, S), (10.0, T)]);
-    let found = b.is_wrong("F025");
+    let found = b.is_wrong("F024");
     assert_eq!(found.message, "a.P4 is to take its voltage at b.P4 alone, but its copper reaches a.P3 and b.P3 on another way");
     // To the track that carries the current, just before the pad.
     let mut b = sensing();
     b.cut(T);
     b.lay(T, Face::Top, &[(10.0, S), (30.0, S), (30.0, T)]);
     b.lay(T, Face::Top, &[(10.0, T), (28.0, T), (28.0, 19.0), (30.0, 19.0)]);
-    b.is_wrong("F025");
+    b.is_wrong("F024");
     // Through an area on the other side.
     let mut b = sensing();
     b.via(T, 15.0, T);
     b.via(T, 15.0, S);
     b.pour(T, Face::Bottom, vec![rect(14.0, 16.0, 16.0, 22.0)]);
-    b.is_wrong("F025");
+    b.is_wrong("F024");
 }
 
 /// Volts between two nets ask for more than the rules do: by table 6-1 of IPC-2221.

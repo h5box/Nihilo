@@ -131,7 +131,7 @@ pub fn brittle(d: &Design, l: &Layout, out: &mut Diags) {
         short(mm.max(0.0))
     );
     let help = format!("keep {} mm, take several smaller capacitors, or one with flexible ends", short(place::BEND_MM));
-    let mut diag = Diag::warning("F024", text).at_opt(part.origin.as_ref());
+    let mut diag = Diag::warning("F028", text).at_opt(part.origin.as_ref());
     for (p, _) in &found {
         diag = diag.about(d.parts[*p].path.clone());
     }

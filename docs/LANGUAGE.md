@@ -150,7 +150,7 @@ physics from the current of the scenarios.
 `sense PIN at PIN` is for whatever measures millivolts: a milliohm of copper counts like a
 milliohm of the shunt. Both pins are connected as usual, with `--`; `sense` says that the copper of
 the first goes to the pad of the second and touches nothing else of the net on the way, not even the
-ground area. A layout in which it does is refused (F025).
+ground area. A layout in which it does is refused (F024).
 
 **What can end a wire:** a net; `part.PIN`; `part.port` or `part.port.role`; a
 part with an obvious way through it (resistor, capacitor, diode, LED, switch), in
