@@ -1,0 +1,5 @@
+# XunPu DC-005-AXXX drawing, REV A
+part,what,pin,low,high,page
+DcJack,amps,,,3A,1
+DcJack,volts,,,30V,1
+DcJack,ambient,,-30C,70C,1

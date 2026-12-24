@@ -1,0 +1,15 @@
+# JST GH CONNECTOR catalogue sheet, no revision printed
+# XunPu WAFER-GH1.25-NPWB drawing, REV A
+part,what,pin,low,high,page
+Gh3,amps,,,1A,1
+Gh3,volts,,,50V,1
+Gh3,ambient,,-40C,105C,1
+Gh4,amps,,,1A,1
+Gh4,volts,,,50V,1
+Gh4,ambient,,-40C,105C,1
+Gh6,amps,,,1A,1
+Gh6,volts,,,50V,1
+Gh6,ambient,,-40C,105C,1
+GhXunpu4,amps,,,1A,1
+GhXunpu4,volts,,,125V,1
+GhXunpu4,ambient,,-25C,85C,1

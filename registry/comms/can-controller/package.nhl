@@ -1,0 +1,50 @@
+package "1.0.0"
+brief "CAN and CAN FD for a microcontroller that has none, on SPI"
+use passive
+
+// Each needs a transceiver of `comms/can` between its TXCAN and RXCAN and the two wires of the bus.
+
+// Microchip DS20006027B (2020): pages 4 (pins), 7 to 60 (registers), 61 to 75 (memory, SPI, clock), 77 to 81
+// (limits, levels, currents, times); what it does with frames: DS20005678E, the manual of its family.
+// The outputs: 0.6 V at 2 mA, and at 8 mA for TXCAN, is the worst that is guaranteed.
+part Mcp2518fd {
+    class logic
+    brief "MCP2518FD, CAN FD up to 8 Mbit/s, 2 kB for up to 32 queues, SPI up to 17 MHz, 2.7 V to 5.5 V, SOIC-14"
+    // 4, 20 or 40 MHz between OSC1 and OSC2, with 1 Mohm beside it; counts while no clock comes in at OSC1.
+    // What OSC2 drives with is not given: 1 kohm is an estimate.
+    param crystal frequency 40MHz
+    cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; leakage 1uA }
+    cell out { supply VDD; drive 300ohm; max 2mA; over-supply 0.3V; absolute -0.3V.. }
+    pin 1 TXCAN output supply VDD drive 75ohm max 8mA over-supply 0.3V absolute -0.3V..
+    pin 2 RXCAN input cell in required
+    pin 3 CLKO output cell out
+    pin 4 INT output cell out
+    pin 5 OSC2 output supply VDD drive 1kohm over-supply 0.3V absolute -0.3V..
+    pin 6 OSC1 input supply VDD vih 0.7 vil 0.3 over-supply 0.3V absolute -0.3V.. leakage 5uA required
+    pin 7 VSS ground
+    pin 8 INT1 bidir supply VDD vih 0.7 vil 0.3 drive 300ohm max 2mA over-supply 0.3V absolute -0.3V..
+    pin 9 INT0 bidir supply VDD vih 0.7 vil 0.3 drive 300ohm max 2mA over-supply 0.3V absolute -0.3V..
+    pin 10 SCK input cell in required
+    pin 11 SDI input cell in required
+    pin 12 SDO output cell out
+    pin 13 CS input cell in required
+    pin 14 VDD power-in operating 2.7V..5.5V absolute -0.3V..6V
+    port spi SPI { sck SCK; mosi SDI; miso SDO; cs CS; max 17MHz }
+    port can can { tx TXCAN; rx RXCAN }
+    need decoupling VDD 100nF within 5mm
+    rating { junction ..165C; ambient -40C..125C; theta-ja 110C/W; esd-hbm 4kV }
+    behavior "mcp2518fd.c" { symbol mcp2518fd; supply VDD on 2.65V off 2.2V }
+    driver "mcp2518fd_drv.c" "mcp2518fd_drv.h"
+    source {
+        maker "Microchip"; mpn "MCP2518FDT-E/SL"; lcsc "C626758"; cpl 270deg
+        price 1.4142USD; price 1.2306USD from 10; price 1.0553USD from 30
+        price 0.9263USD from 100; price 0.8717USD from 500; price 0.8452USD from 1000
+        datasheet "https://ww1.microchip.com/downloads/en/DeviceDoc/External-CAN-FD-Controller-with-SPI-Interface-DS20006027B.pdf"
+        as-of "2026-12-24"
+    }
+    footprint "SOIC-14" {
+        dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -3.6mm 4.4mm
+    }
+    body 3.9mm x 8.65mm x 1.75mm color "#202020"
+}

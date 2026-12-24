@@ -1,0 +1,45 @@
+// S002
+// 60 ohm at the 1.65 V that it starts with would be 27 mA; an output gives 24 mA at most.
+use passive
+use analog/dac
+use logic/i2c-switch
+use mcu/ch32v003
+use world/bench-supply
+use world/terminal
+
+device Wrong {
+    net VCC 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VCC
+    mcu.VSS -- GND
+    sw: Tca9548a
+    sw.VCC -- VCC
+    sw.GND -- GND
+    sw.A0 -- GND
+    sw.A1 -- GND
+    sw.A2 -- GND
+    sw.RESET -- VCC
+    mcu.i2c(bus) -- sw.i2c
+    sw.b0 -- u.i2c
+    u: Mcp4725
+    u.VDD -- VCC
+    u.VSS -- GND
+    u.A0 -- GND
+    u.SDA -- rd: Res(4.7k) -- VCC
+    u.SCL -- rc: Res(4.7k) -- VCC
+    u.VOUT -- one: Res(120ohm) -- GND
+    u.VOUT -- two: Res(120ohm) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- VCC
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario on for 20ms {
+    at 0s set supply.volts 3.3V
+}

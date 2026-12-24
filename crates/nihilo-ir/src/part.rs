@@ -120,6 +120,11 @@ pub struct PartDef {
 }
 
 impl PartDef {
+    /// Whether a pin is a shaft: turned, not wired.
+    pub fn turns(&self, pin: usize) -> bool {
+        self.ports.iter().any(|p| p.interface == Interface::Shaft && p.roles.iter().any(|(_, i)| *i == pin))
+    }
+
     pub fn pin(&self, name: &str) -> Option<usize> {
         self.pins.iter().position(|p| p.name == name)
     }

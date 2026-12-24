@@ -104,6 +104,14 @@ enum {
 };
 #define NH_USB_BIT_PS 83333u /* 12 Mbit/s */
 
+/* A pulse train. Its periods begin at `start` and every 1 / hertz s after it; the output is high for the share
+ * `duty` of each, in the middle, or at both ends if it is `around`. */
+typedef struct nh_pulses {
+    nh_time start;
+    double hertz, duty;
+    bool around;
+} nh_pulses;
+
 typedef struct nh_model {
     const char *name;
     /* Bytes of state. Zeroed before every power-up, but for the first `keeps` of them: those are zero
@@ -164,9 +172,12 @@ typedef struct nh_model {
      * edge(). A word is as long as nh_listen() says, 8 bits if it says nothing, however long
      * those of the controller are. */
     uint32_t (*spi)(nh_part *p, void *state, int port, uint32_t in, int bits);
-    /* An input is given a pulse train by nh_pwm(). hertz 0: it has ended. If one of those who
-     * hear it has no such function, there are edges on the wire instead. */
-    void (*pwm)(nh_part *p, void *state, int pin, double hertz, double duty);
+    /* An input is given a pulse train by nh_pwm(), at the start of the first period that is as `pulses`
+     * says. All that change at one moment are told one after the other before any wake() of that
+     * moment. hertz 0: it has ended. False: this part wants to see the edges, now and until it calls
+     * nh_pulses_again(). They are on the wire anyway in `exact`, and if one of those who hear it has no
+     * such function. */
+    bool (*pwm)(nh_part *p, void *state, int pin, const nh_pulses *pulses);
 
     /* The outside world types into a terminal. All bytes of a text come at the
      * same moment; how fast they go on is up to the model. A scenario can `send`
@@ -283,10 +294,17 @@ static inline nh_msg nh_character(uint8_t byte, uint32_t bit_ps) {
 
 /* From now on this output is high for the share `duty`, 0 to 1, of each period, in its middle, as
  * a timer does that counts up and down. Another duty at the same frequency counts from the next
- * period on; outputs that begin at the same moment stay in step. nh_drive() on the pin ends it.
+ * period on, or from this one if it has just begun; outputs that begin at the same moment stay in step.
+ * nh_drive() on the pin ends it.
  * Where everybody on the wire has pwm(), they are told, and the net rests at low, or at high with
  * a duty of 1; elsewhere there are edges. */
 void nh_pwm(nh_part *p, int pin, double hertz, double duty);
+/* The same with the pulse at both ends of the period and the pause in its middle: with 1 - duty this is
+ * the opposite of nh_pwm(), for the lower switch of a half bridge. */
+void nh_pwm_around(nh_part *p, int pin, double hertz, double duty);
+/* Something has changed for the part that hears a pulse train at this input: its pwm() is asked anew
+ * when the next period begins. */
+void nh_pulses_again(nh_part *p, int pin);
 
 /* ----------------------------------------------------------------- shafts
  *

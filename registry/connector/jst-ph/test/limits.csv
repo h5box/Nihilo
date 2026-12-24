@@ -1,0 +1,5 @@
+# JST PH CONNECTOR catalogue sheet, no revision printed
+part,what,pin,low,high,page
+PhSide2,amps,,,2A,1
+PhSide2,volts,,,100V,1
+PhSide2,ambient,,-40C,105C,1

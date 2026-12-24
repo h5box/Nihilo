@@ -590,7 +590,8 @@ connector says, and several contacts share their current evenly.
 ### J007 - The world of a test is still there
 
 A part of the `harness` of a device is on a net where a cable comes to. It stood for what is now at
-the other end: `without term` in the unit takes it away. A bench supply may stay where the machine
+the other end: `without term` in the unit takes it away. Or it is on the shaft of a motor that moves a joint now,
+such as the load of a test bench. A bench supply may stay where the machine
 is fed from outside; J004 tells when there are two.
 
 ### J008 - A source, fuse or switch for too much current
@@ -623,6 +624,25 @@ What hangs on the joint pulls harder than the `torque` or `force` of the joint i
 within all ranges; the hint names one. Counted are the links and the units with their mass, without
 the help of friction and without anything that the machine carries: a load comes on top. Poses in
 which links would touch count too.
+
+### J015 - A drive that nothing turns
+
+`drive` takes the pin of a `port` of the kind `SHAFT`, such as that of a motor. A contact, or the
+signal of a servo, turns nothing. The hint names the shafts of the unit.
+
+### J016 - A brake that does not hold
+
+`safe brake` promises that the joint stays where it is without any supply. That takes a brake that a
+spring closes, on the shaft of the drive or behind a gear on it: a part with `param holds`, the Nm that it
+holds without supply. A motor whose wires are shorted is no brake: it slows a fall down and holds
+nothing, which is `safe damp`. The brake also has to hold the arm in its hardest pose, see J014; the
+friction of the gear is not counted.
+
+### J017 - Two gears where there may be one
+
+The shaft that a `drive` takes is the slow side of a gear in the device, a part with `param ratio` between
+the ports `in` and `out`, and the `drive` has a `ratio` of its own. Both count. That is right for a belt
+behind a gearbox, and wrong if both say the same gear.
 
 ### J020 - A stop that is not proved to cut
 
@@ -679,6 +699,9 @@ device says on its console. What parts, and the world around the device, remarke
 scenario stands with the first expectation it broke, and often is the reason. Change the
 expectation only when it is wrong, and say so.
 
+When the firmware has driven pins high to which nothing is connected, the first broken promise of a run names them:
+the wire is missing, or the program uses another pin than the device.
+
 ### S002 - A part reports a fault
 
 The model of a part saw something its datasheet forbids: a bus clocked too fast, a
@@ -708,6 +731,18 @@ switching. The simulated chip took it well; the datasheet does not promise that 
 piece does. Typical causes are slow edges, noise coupled into a long wire, a weak driver.
 Inputs that measure a voltage are left out, and so is the time in which the supply of the
 input comes up or goes down.
+
+### S007 - An expectation that nothing judges yet
+
+The scenario of a machine says something that the simulation does not look at, today the
+temperature of a part. Nobody knows whether it came true, and the scenario is `NOT JUDGED` even if
+all else held. How warm a part gets is computed for its device alone: `nihilo fab` there does it.
+
+### S008 - A motion that was not solved to the end
+
+In some steps of a machine's scenario the forces between its bodies were not found as exactly as asked for, and
+the motion after them may be off. Joints that are driven far beyond their range and links that weigh
+almost nothing beside their neighbours do that.
 
 ### S010 - C code does not compile or link
 
@@ -747,6 +782,30 @@ the solver. docs/STATUS.md lists them. Everything that needs no simulation works
 
 An element `pmsm` or `dcmotor` turns the shaft of its part, so the part has exactly one pin that turns,
 `port out shaft { shaft PIN }`, and no second motor. Two motors on one shaft are two parts whose pins are joined.
+
+### S016 - A signal feeds a part
+
+More than 1 mA went into a part through the protection of a signal pin, for more than 0.1 s, because the signal was above the supply of the part. Typically the part is switched off, or its supply comes later, while others
+go on talking to it. The current then raises its supply: it may stay half awake, not reset when its
+supply returns, and draw from a battery that should rest. Switch the signals off together with the supply, use a part whose
+data sheet allows inputs without a supply, or limit the current with resistors in series. Less than 1 mA is not reported, though a controller that sleeps
+can live on that.
+
+### S017 - A pin of a controller floats
+
+In none of the scenarios anything held the level of this net: there is no resistor to a supply or to ground, nobody drove it, and the
+firmware switched on neither the pull-up nor the pull-down of the pin. A button to ground is the usual case: while nobody presses
+it, the input reads what the last charge or the nearest radio leaves there. The simulation shows a steady level
+then, which is luck. Add a resistor, or use `hal_pin_mode(PIN, HAL_IN_PULLUP)`. A pin that the firmware does not use should
+be driven low, or not be wired.
+
+### S018 - Nothing ends what a hung program goes on doing
+
+The device moves something, works a relay, or switches half an ampere and more through a transistor that the firmware
+steers, and in no scenario a watchdog ran: neither one of the controller nor a chip with a pin `WDI`. A program that hangs, by a
+mistake or by a spark, leaves the motor running and the heater on until somebody pulls the plug. Start the watchdog
+when the program has started, and feed it at one place in the main loop, not in an interrupt: that goes on when the loop
+hangs. This is a note; a relay on a module or a transistor behind another one is not recognised.
 
 ### S020 - The simulation cannot go on
 

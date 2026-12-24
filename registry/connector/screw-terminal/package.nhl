@@ -1,7 +1,8 @@
 package "1.0.0"
 brief "Terminals for bare wires: screwed on the board, and with a plug"
-// Kefa's drawings KF301-5.0 and KF2EDGV-3.81, both rev. A. The lower ones of the currents given
-// there: 16 A of UL group B, and 7 A of IEC for the pluggable one.
+// Kefa's drawings KF301-5.0 and KF2EDGV-3.81, both rev. A. KF301: 16 A as its case says and UL
+// group B, where IEC gives 17 A; industrial equipment of UL group D may load it with 10 A only.
+// 250 V is the lowest of its voltages. The pluggable one: 7 A of IEC.
 // Nothing keeps somebody from screwing the wires in the wrong way round. A supply that comes in
 // here needs a protection against that, and the letters + and - on the board.
 // The makers do not number the contacts; 1 is on the left, seen from where the wires come.
@@ -11,7 +12,7 @@ part Screw2 {
     brief "Kefa KF301-5.0-2P, screw terminal, 2 wires of 0.33 to 2 mm2, 5.0 mm, 16 A"
     pin 1 P1 passive max 16A
     pin 2 P2 passive max 16A
-    rating { amps 16A; volts 300V; ambient -30C..120C }
+    rating { amps 16A; volts 250V; ambient -30C..120C }
     source {
         maker "Cixi Kefa Electronics"; mpn "KF301-5.0-2P"; lcsc "C474881"
         cpl 0deg

@@ -1,0 +1,15 @@
+# AM26LV32E, TI, SLLS849E (Rev. E), August 2023
+part,what,pin,low,high,page
+Am26lv32,absolute,VCC,-0.5V,6V,4
+Am26lv32,absolute,1A 1B 2A 2B 3A 3B 4A 4B,-14V,14V,4
+Am26lv32,absolute,G GN,-0.5V,6V,4
+Am26lv32,absolute,1Y 2Y 3Y 4Y,-0.5V,6V,4
+Am26lv32,operating,VCC,3V,3.6V,4
+# recommended; the common-mode range of the inputs, -7 V to 7 V, is not a limit that the package can state
+Am26lv32,max,1Y 2Y 3Y 4Y,,5mA,4
+Am26lv32,junction,,,150C,4
+Am26lv32,ambient,,-40C,85C,4
+# column "DR (SOIC-Reel)" of the order number
+Am26lv32,theta-ja,,,84.6C/W,5
+# without naming pins; page 1 speaks of the bus pins
+Am26lv32,esd-hbm,,,15kV,4

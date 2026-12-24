@@ -174,7 +174,7 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
 }
 const nh_model candriver = {.name = "can driver", .power = power, .edge = edge};
 
-#elif defined PIN_VCC && !defined PIN_DE
+#elif defined PIN_VCC && !defined PIN_DE && !defined STIM_EDGES
 
 typedef struct diary {
     int flash, ram;
@@ -198,6 +198,13 @@ static void follow(nh_part *p) {
     nh_tune(p, ELEM_AH_CLOSED, nh_level(p, PIN_DE));
     nh_tune(p, ELEM_BL_CLOSED, nh_level(p, PIN_DE));
 #endif
+#ifdef ELEM_HIGH_A_CLOSED
+    bool on = nh_level(p, PIN_DE), high = nh_level(p, PIN_D);
+    nh_tune(p, ELEM_HIGH_A_CLOSED, on && high);
+    nh_tune(p, ELEM_LOW_B_CLOSED, on && high);
+    nh_tune(p, ELEM_LOW_A_CLOSED, on && !high);
+    nh_tune(p, ELEM_HIGH_B_CLOSED, on && !high);
+#endif
 }
 static void power(nh_part *p, void *state, bool on) {
     (void)state;
@@ -207,7 +214,7 @@ static void power(nh_part *p, void *state, bool on) {
 }
 static void edge(nh_part *p, void *state, int pin, bool high) {
     (void)state, (void)high;
-    if (pin == PIN_DE || pin == PIN_NRE) {
+    if (pin == PIN_D || pin == PIN_DE || pin == PIN_NRE) {
         follow(p);
     }
 }
@@ -291,7 +298,8 @@ const nh_model spipart = {.name = "spi part", .state_size = sizeof(bool), .power
 static void turned(nh_part *p, void *state, int index, double value) {
     (void)state, (void)index, (void)value;
     if (nh_stimulus(p, STIM_HERTZ) > 0) {
-        nh_pwm(p, PIN_OUT, nh_stimulus(p, STIM_HERTZ), nh_stimulus(p, STIM_DUTY));
+        (nh_stimulus(p, STIM_AROUND) != 0 ? nh_pwm_around : nh_pwm)(p, PIN_OUT, nh_stimulus(p, STIM_HERTZ),
+                                                                    nh_stimulus(p, STIM_DUTY));
     } else {
         nh_drive(p, PIN_OUT, NH_LOW);
     }
@@ -325,14 +333,25 @@ const nh_model motor = {.name = "motor", .power = power, .stimulus = turned};
 #else
 
 /* Follower and Watcher. */
-static void pwm(nh_part *p, void *state, int pin, double hertz, double duty) {
+#ifdef STIM_EDGES
+static bool pwm(nh_part *p, void *state, int pin, const nh_pulses *t) {
     (void)state, (void)pin;
-    nh_note(p, "%.1f Hz %.4f at %.3f us", hertz, duty, (double)nh_now(p) / NH_US);
+    nh_note(p, "%.1f Hz %.4f%s from %.3f at %.3f us", t->hertz, t->duty, t->around ? " around" : "",
+            (double)t->start / NH_US, (double)nh_now(p) / NH_US);
+    return nh_stimulus(p, STIM_EDGES) == 0;
 }
+static void taste(nh_part *p, void *state, int index, double value) {
+    (void)state, (void)index, (void)value;
+    nh_pulses_again(p, PIN_IN);
+}
+#endif
 static void edge(nh_part *p, void *state, int pin, bool high) {
     (void)state, (void)pin;
     nh_note(p, "%s at %.3f us", high ? "up" : "down", (double)nh_now(p) / NH_US);
 }
-const nh_model follower = {.name = "follower", .pwm = pwm, .edge = edge};
+#ifdef STIM_EDGES
+const nh_model follower = {.name = "follower", .pwm = pwm, .edge = edge, .stimulus = taste};
+#else
 const nh_model watcher = {.name = "watcher", .edge = edge};
+#endif
 #endif

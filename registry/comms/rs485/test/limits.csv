@@ -1,0 +1,91 @@
+# THVD1410/1450/1451/1452, SLLSEY3E, May 2019. The receiver output has no voltage rating.
+part,what,pin,low,high,page
+Thvd1450,absolute,VCC,-0.5V,7V,8
+Thvd1450,absolute,A,-18V,18V,8
+Thvd1450,absolute,B,-18V,18V,8
+Thvd1450,absolute,D,-0.3V,5.7V,8
+Thvd1450,absolute,DE,-0.3V,5.7V,8
+Thvd1450,absolute,RE,-0.3V,5.7V,8
+Thvd1450,operating,VCC,3V,5.5V,9
+# recommended "output current, receiver", page 9; absolute maximum 24 mA (page 8)
+Thvd1450,max,R,,8mA,9
+# recommended "output current, driver", page 9
+Thvd1450,max,A,,60mA,9
+Thvd1450,max,B,,60mA,9
+# recommended operating conditions; the absolute maximum ratings have none
+Thvd1450,junction,,,150C,9
+Thvd1450,ambient,,-40C,125C,9
+Thvd1450,theta-ja,,,114.3C/W,9
+# all other pins; bus pins and GND 30 kV
+Thvd1450,esd-hbm,,,8kV,8
+# SN65HVD72/75/78, SLLSE11H, March 2019 (its VCC maximum is 5 V; the older Chinese ZHCS823F of December 2016 has 5.5 V). The receiver output has no voltage rating.
+Sn65hvd75,absolute,VCC,-0.5V,5V,5
+Sn65hvd75,absolute,A,-13V,16.5V,5
+Sn65hvd75,absolute,B,-13V,16.5V,5
+Sn65hvd75,absolute,D,-0.3V,5.7V,5
+Sn65hvd75,absolute,DE,-0.3V,5.7V,5
+Sn65hvd75,absolute,RE,-0.3V,5.7V,5
+Sn65hvd75,operating,VCC,3V,3.6V,5
+# recommended "output current, receiver", page 5; absolute maximum 24 mA
+Sn65hvd75,max,R,,8mA,5
+# recommended "output current, driver", page 5
+Sn65hvd75,max,A,,60mA,5
+Sn65hvd75,max,B,,60mA,5
+# recommended; absolute maximum 170 C
+Sn65hvd75,junction,,,150C,5
+Sn65hvd75,ambient,,-40C,125C,5
+Sn65hvd75,theta-ja,,,110.7C/W,6
+Sn65hvd75,esd-hbm,,,8kV,5
+# SP3485, Exar, SP3485_100_061912 (Rev. 1.0.0, June 2012). No junction temperature or ESD value; thermal resistance only as derating of 6.90 mW/K above 70 C (145 K/W by division).
+Sp3485,absolute,VCC,,6V,2
+Sp3485,absolute,DI,-0.3V,6V,2
+Sp3485,absolute,DE,-0.3V,6V,2
+Sp3485,absolute,RE,-0.3V,6V,2
+Sp3485,absolute,RO,-0.3V,6V,2
+Sp3485,absolute,A,-15V,15V,2
+Sp3485,absolute,B,-15V,15V,2
+# head of the electrical characteristics, "VCC = +3.3V +/-5%"; there is no table of operating conditions
+Sp3485,operating,VCC,3.135V,3.465V,2
+# no recommended current; test current of the receiver's output voltage LOW, 2.5 mA (HIGH: 1.5 mA), VCC = 3.3 V +-5%, page 3
+Sp3485,max,RO,,2.5mA,3
+# ordering information, SP3485EN-L
+Sp3485,ambient,,-40C,85C,9
+# MAX3483/3485/3486/3488/3490/3491, 19-0333, Rev 0, December 1994. No junction temperature or ESD value; thermal resistance only as derating of 5.88 mW/K above 70 C (170 K/W by division).
+Max3485,absolute,VCC,,7V,2
+Max3485,absolute,DI,-0.3V,7V,2
+Max3485,absolute,DE,-0.3V,7V,2
+Max3485,absolute,RE,-0.3V,7V,2
+Max3485,absolute,RO,-0.3V,,2
+Max3485,over-supply,RO,,0.3V,2
+Max3485,absolute,A,-7.5V,12.5V,2
+Max3485,absolute,B,-7.5V,12.5V,2
+# head of the DC characteristics, "VCC = 3.3V +-0.3V"; selection table on page 1: 3.0 to 3.6
+Max3485,operating,VCC,3V,3.6V,2
+# no recommended current; test current of VOL, 2.5 mA (VOH: 1.5 mA), VCC = 3.3 V +-0.3 V, page 2
+Max3485,max,RO,,2.5mA,2
+Max3485,ambient,,-40C,85C,2
+# SP481E/SP485E, MaxLinear, REV 1.0.5. No junction temperature; thermal resistance only as derating of 6.60 mW/K above 70 C (152 K/W by division).
+Sp485e,absolute,VCC,,7V,2
+Sp485e,absolute,DI,-0.3V,,2
+Sp485e,over-supply,DI,,0.5V,2
+Sp485e,absolute,DE,-0.3V,,2
+Sp485e,over-supply,DE,,0.5V,2
+Sp485e,absolute,RE,-0.3V,,2
+Sp485e,over-supply,RE,,0.5V,2
+Sp485e,absolute,RO,-0.3V,,2
+Sp485e,over-supply,RO,,0.5V,2
+Sp485e,absolute,A,-15V,15V,2
+Sp485e,absolute,B,-15V,15V,2
+Sp485e,operating,VCC,4.75V,5.25V,4
+# no recommended current; test current of the receiver's output voltages low and high, 4 mA, VCC = 5 V +-5%, page 3
+Sp485e,max,RO,,4mA,3
+Sp485e,ambient,,-40C,85C,4
+# all other pins; A and B 15 kV
+Sp485e,esd-hbm,,,3kV,2
+# what the document does not say
+Sp3485,junction,,,,-
+Max3485,junction,,,,-
+Sp485e,junction,,,,-
+Sp3485,theta-ja,,,,-
+Max3485,theta-ja,,,,-
+Sp485e,theta-ja,,,,-

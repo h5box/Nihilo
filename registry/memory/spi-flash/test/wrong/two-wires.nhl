@@ -1,0 +1,105 @@
+// S002
+// 0x3B reads over two wires, which the model does not have.
+use passive
+use memory/spi-flash
+use world/spi-node
+use world/bench-supply
+
+device SpiFlashTest {
+    net V3V3 3.3V
+    net GND ground
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+    }
+
+    f16: W25q16
+    f16.VCC -- V3V3
+    f16.GND -- GND
+    net S16
+    net O16
+    net I16
+    net K16
+    f16.CS -- S16
+    f16.CLK -- K16
+    f16.DI -- O16
+    f16.DO -- I16
+    V3V3 -- rs16: Res(10k) -- S16
+    harness {
+        c16: SpiNode(1MHz)
+        c16.SCK -- K16
+        c16.MOSI -- O16
+        c16.MISO -- I16
+        c16.CS -- S16
+        c16.GND -- GND
+    }
+
+    f32: W25q32
+    f32.VCC -- V3V3
+    f32.GND -- GND
+    net S32
+    net O32
+    net I32
+    net K32
+    f32.CS -- S32
+    f32.CLK -- K32
+    f32.DI -- O32
+    f32.DO -- I32
+    V3V3 -- rs32: Res(10k) -- S32
+    harness {
+        c32: SpiNode(1MHz)
+        c32.SCK -- K32
+        c32.MOSI -- O32
+        c32.MISO -- I32
+        c32.CS -- S32
+        c32.GND -- GND
+    }
+
+    f64: W25q64
+    f64.VCC -- V3V3
+    f64.GND -- GND
+    net S64
+    net O64
+    net I64
+    net K64
+    f64.CS -- S64
+    f64.CLK -- K64
+    f64.DI -- O64
+    f64.DO -- I64
+    V3V3 -- rs64: Res(10k) -- S64
+    harness {
+        c64: SpiNode(20MHz)
+        c64.SCK -- K64
+        c64.MOSI -- O64
+        c64.MISO -- I64
+        c64.CS -- S64
+        c64.GND -- GND
+    }
+
+    f128: W25q128
+    f128.VCC -- V3V3
+    f128.GND -- GND
+    net S128
+    net O128
+    net I128
+    net K128
+    f128.CS -- S128
+    f128.CLK -- K128
+    f128.DI -- O128
+    f128.DO -- I128
+    V3V3 -- rs128: Res(10k) -- S128
+    harness {
+        c128: SpiNode(1MHz)
+        c128.SCK -- K128
+        c128.MOSI -- O128
+        c128.MISO -- I128
+        c128.CS -- S128
+        c128.GND -- GND
+    }
+}
+
+scenario read for 5ms {
+    at 0s set supply.volts 3.3V
+    at 1ms send c64 "3B 00 00 00 00 00\n"
+}

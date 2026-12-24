@@ -1,0 +1,9 @@
+# KEFA KF301-5.0 drawing, REV A, 21.03.13; amps of UL group B, as on the case (group D 10 A, IEC 17 A)
+# KEFA KF2EDGV-3.81 drawing, REV A, 21.03.15
+part,what,pin,low,high,page
+Screw2,amps,,,16A,1
+Screw2,volts,,,250V,1
+Screw2,ambient,,-30C,120C,1
+Pluggable2,amps,,,7A,1
+Pluggable2,volts,,,160V,1
+Pluggable2,ambient,,-40C,105C,1

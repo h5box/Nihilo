@@ -194,8 +194,9 @@ Not everybody knows messages. If somebody on the way reads edges, and always in 
 character is made of edges as well, and a port that hears messages samples characters that others
 make bit by bit.
 
-A pulse train (`nh_pwm`) is told to those who hear it if all of them take it as a message, and
-otherwise makes edges on the wire.
+A pulse train (`nh_pwm`, and `nh_pwm_around` with the pulse at both ends of the period) is told to those who hear it
+if all of them take it as a message; otherwise it makes edges on the wire. A part that is told may answer that it wants the
+edges, and may ask to be asked again (`nh_pulses_again`), always at the start of a period. In `exact` there are always edges.
 
 ### Shafts
 
@@ -223,7 +224,7 @@ those of one board do. Each unit's firmware is built in its own project, from th
     let stand = Stand::build(&machine, root, &projects)?;     // projects: of machine.designs
     let mut s = stand.start(Fidelity::Fast)?;                 // a Session of stand.whole.design
     let played = stand.play(&mut s, &machine.scenarios[0], &RunOptions::default())?;
-    played.checks[i]                                          // of expects[i]; None: about joints or heat
+    played.checks[i]                                          // of expects[i]; None: about heat
     played.motion.links[stand.moving.joints[j]].angle         // of joint j at the times motion.at
 
 `Whole::part` and `Whole::net` lead from a unit to that design; `Whole::scenario` is the scenario without what is about

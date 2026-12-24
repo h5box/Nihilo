@@ -69,7 +69,7 @@ fn simulated(program: &str) -> (String, Vec<u8>) {
     let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
     let said = report.nodes[0].consoles["term"].clone();
     assert!(report.passed, "{said}\n{:#?} {:#?}", report.checks, fake::log(&report.nodes[0]));
-    (said, nihilo_native::build_firmware(&p, &d).unwrap().pop().unwrap().image)
+    (said, nihilo_native::build_firmware(&p, &d).unwrap().remove(0).image)
 }
 
 /// The mode of the start is another: nothing in the emulator pulls IO8 up.
