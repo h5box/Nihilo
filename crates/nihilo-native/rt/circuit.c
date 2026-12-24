@@ -7266,11 +7266,6 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
     return v;
 }
 
-/* What flows in one of the coils of a cluster at t. */
-static double coil_amps(const nh_circuit *c, nh_time t, int position) {
-    return value_at(c, nh_design.cluster_of[position], position, t);
-}
-
 double nh_circuit_torque(const nh_circuit *c, nh_time t, int param) {
     if (param < 0 || param >= nh_design.params)
         return 0;
@@ -7351,7 +7346,16 @@ static double element_amps(const nh_circuit *c, nh_time t, int element) {
         nh_plane p = nh_regulate((const nh_ldo *)card, v[0] - v[2], v[1] - v[2], &at);
         return p.g1 * (v[0] - v[2]) + p.g2 * (v[1] - v[2]) + p.k;
     }
+    case NH_DCMOTOR:
+        return value_at(c, e->cluster, e->coil, t);
     case NH_CAPACITOR:
+    case NH_NPN:
+    case NH_PNP:
+    case NH_OPAMP:
+    case NH_SENSE:
+    case NH_BRIDGE:
+    case NH_BATTERY:
+    case NH_PMSM:
         break;
     }
     return NAN;

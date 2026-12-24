@@ -20,6 +20,7 @@
 #include <signal.h>
 
 #include "board.h"
+#include "nh_acts.h"
 #include "nh_circuit.h"
 
 /* What can be due. Of things due at the same time the first in this list comes
@@ -543,7 +544,9 @@ typedef struct nh_mover {
     /* Puts a joint somewhere, at rest, before begin(). False: there is no such joint. */
     bool (*place)(nh_device *d, int link, double angle);
     bool (*has)(int link);
-    uint32_t (*unsolved)(nh_device *d); /* steps that were not solved to the end */
+    void (*act)(nh_device *d, const nh_act *a); /* from now on, whatever the scenario says */
+    void (*forget)(nh_device *d);               /* all recorded moments but the last */
+    uint32_t (*unsolved)(nh_device *d);         /* steps that were not solved to the end */
 } nh_mover;
 extern const nh_mover *const nh_moves; /* or NULL */
 extern const nh_mover nh_body;

@@ -1,5 +1,6 @@
 """The lever of the examples as a task: touch its tip as soon as you may, and hear about it over its cable."""
 
+import math
 import sys
 import time
 
@@ -80,6 +81,9 @@ with Simulation(project, program) as s:
         lambda: s.step(0.01, volts=["nowhere"]),
         lambda: s.vary({"tip.x": 1}),
         lambda: s.back(4),
+        lambda: s.touch(load={"elbow": 1}),
+        lambda: s.touch(place={"pivot": float("inf")}),
+        lambda: s.touch(push={"nobody": {"newtons": [1, 0, 0], "at_mm": [0, 0, 0]}}),
         lambda: s._ask(do="dance"),
     ]:
         try:
@@ -91,3 +95,20 @@ with Simulation(project, program) as s:
     # And it goes on after all that.
     assert abs(s.step(0.25, volts=["hub/V5"])["volts"]["hub/V5"] - 5) < 0.2
     assert s.seconds == 0.25
+
+    # The lever by its weight: 129.6 g with the middle 100 mm above the hinge and 12 g at 180 mm; 0.02 N m of friction.
+    assert s.about["links"] == ["stand", "arm"] and list(s.about["joints"]) == ["pivot"]
+    weight = 9.81 * (0.1296 * 0.1 + 0.012 * 0.18)
+    s.touch(place={"pivot": 0.2}, load={"pivot": -weight * math.sin(0.2)})
+    assert abs(s.step(0.5)["joints"]["pivot"]["angle"] - 0.2) < 1e-6, "held by a torque alone"
+    s.touch(load={"pivot": 0}, block={"pivot": True})
+    held = s.keep()
+    assert abs(s.step(0.5)["joints"]["pivot"]["angle"] - 0.2) < 1e-3
+    s.touch(block={"pivot": False}, push={"arm": {"newtons": [-1, 0, 0], "at_mm": [0, 0, 180]}})
+    # Mass moment about the hinge, and what turns it: weight, the push and the friction, over 20 ms.
+    inertia = 0.1296 * (0.2**2 + 0.02**2) / 12 + 0.1296 * 0.1**2 + 0.012 * (0.18**2 + 0.008**2 * 0)
+    turning = weight * math.sin(0.2) - 0.18 * math.cos(0.2) + 0.02
+    speed = s.step(0.02)["joints"]["pivot"]["speed"]
+    assert abs(speed / (turning / inertia * 0.02) - 1) < 0.02, (speed, turning / inertia * 0.02)
+    s.back(held)
+    assert abs(s.step(0.5)["joints"]["pivot"]["angle"] - 0.2) < 1e-3, "nobody pushes in the state that was kept"

@@ -1138,7 +1138,9 @@ double nh_amps(nh_part *p, int element) {
     int n = numbered(p, "nh_amps", element, info->first_param, info->params);
     double amps = nh_circuit_amps(nh_circuit_at(d), nh_time_of(d), n);
     if (isnan(amps)) {
-        nh_die("`%s`: nh_amps() of a capacitor, or of an element between two supplies", info->path);
+        nh_die("`%s`: nh_amps() of a capacitor, of an element without one current of its own, or of one between two "
+               "supplies",
+               info->path);
     }
     return amps;
 }

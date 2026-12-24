@@ -3,6 +3,10 @@
 #include "nh_math.h"
 
 static void look(nh_part *p) {
+#ifdef PIN_B
+    nh_note(p, "%.9g %.9g %.9g", nh_angle(p, PIN_SHAFT), nh_speed(p, PIN_SHAFT), nh_amps(p, ELEMENT_M));
+    return;
+#endif
     nh_note(p, "%.9g %.9g", nh_angle(p, PIN_SHAFT), nh_speed(p, PIN_SHAFT));
 }
 static void weighs(nh_part *p, bool on) {

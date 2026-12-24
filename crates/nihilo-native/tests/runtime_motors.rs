@@ -35,16 +35,17 @@ fn built(board: &str, harness: &str, story: &str) -> (Design, Image) {
     (d, image)
 }
 
-/// Angle and speed at every look.
-fn looks(d: &Design, image: &Image, fidelity: Fidelity) -> Vec<[f64; 2]> {
+/// What the motor says at every look.
+fn said(d: &Design, image: &Image, fidelity: Fidelity) -> Vec<Vec<f64>> {
     let mut s = Session::start(image, d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
     let r = run_scenario(&mut s, d, &d.scenarios[0], &RunOptions::default()).unwrap();
     println!("{fidelity:?}: {:.3} s for {} s", r.host_seconds, r.seconds);
-    let read = |text: &str| {
-        let mut n = text.split(' ').map(|w| w.parse().unwrap());
-        [n.next().unwrap(), n.next().unwrap()]
-    };
-    r.nodes[0].log.iter().map(|l| read(&l.text)).collect()
+    r.nodes[0].log.iter().map(|l| l.text.split(' ').map(|w| w.parse().unwrap()).collect()).collect()
+}
+
+/// Angle and speed at every look.
+fn looks(d: &Design, image: &Image, fidelity: Fidelity) -> Vec<[f64; 2]> {
+    said(d, image, fidelity).iter().map(|l| [l[0], l[1]]).collect()
 }
 
 /// A motor of the books, whose equations are those of one with brushes.
@@ -111,7 +112,11 @@ fn a_motor_with_brushes_starts_and_is_loaded() {
     // It idles at V / k less what its friction takes, and slows down by T R / k^2.
     assert!((want[8][1] - (5.0 - 2.05 * 0.022 / 0.02) / (0.02 + 2e-6 * 2.05 / 0.02)).abs() < 0.01);
     for f in [Fidelity::Fast, Fidelity::Exact] {
-        agree(&format!("{f:?}"), &looks(&d, &image, f), &want, 1e-3, 0.02);
+        let said = said(&d, &image, f);
+        agree(&format!("{f:?}"), &said.iter().map(|l| [l[0], l[1]]).collect::<Vec<_>>(), &want, 1e-3, 0.02);
+        // Its current in the end carries the load and what rubs.
+        let amps = (0.02 + 0.002 + 2e-6 * said[8][1]) / 0.02;
+        assert!((said[8][2] - amps).abs() < 1e-3 * amps, "{} A, not {amps}", said[8][2]);
     }
 }
 
