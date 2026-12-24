@@ -18,6 +18,7 @@ mod random;
 mod sample;
 mod stand;
 mod stop;
+mod twice;
 
 use crate::Watch;
 use crate::crew::Clock;
@@ -111,7 +112,11 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w
         store.put(&name, &(&r, seconds, kept::whose(d, &r.findings)));
         Ok((r, seconds))
     };
-    let results = w.each(&attacks, judged, news)?;
+    // What kills most is heard of at once, and reported in its place.
+    let order = order(&attacks);
+    let results = w.each(&order, |i| judged(&attacks[*i]), news)?;
+    let mut results: Vec<_> = order.into_iter().zip(results).collect();
+    results.sort_by_key(|(i, _)| *i);
     let mut report = RedteamReport {
         attacks: Vec::new(),
         seconds: 0.0,
@@ -120,7 +125,7 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w
         judged_seconds: if crew.mute.is_none() { crew.scenario.duration } else { 0.0 },
         passed_over: std::mem::take(&mut crew.passed_over),
     };
-    for r in results {
+    for (_, r) in results {
         let (result, seconds) = r?;
         report.attacks.push(result);
         report.seconds += seconds;
@@ -134,6 +139,10 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w
     Ok(report)
 }
 
+/// Asks for those that are cheap, common and often deadly: a spark into each contact, wires that slip to
+/// the contact beside, a supply the wrong way round.
+pub const FIRST: &str = "first";
+
 /// So many attacks come with waves.
 const RECORDED: usize = 3;
 
@@ -141,21 +150,28 @@ const RECORDED: usize = 3;
 fn select(mut all: Vec<Attack>, only: &[String]) -> Result<Vec<Attack>, Diags> {
     let mut diags = Diags::default();
     for wanted in only {
-        if CATEGORIES.contains(&wanted.as_str()) || all.iter().any(|a| a.name == *wanted) {
+        if wanted == FIRST || CATEGORIES.contains(&wanted.as_str()) || all.iter().any(|a| a.name == *wanted) {
             continue;
         }
-        let names = CATEGORIES.into_iter().chain(all.iter().map(|a| a.name.as_str()));
+        let names = CATEGORIES.into_iter().chain([FIRST]).chain(all.iter().map(|a| a.name.as_str()));
         let help = closest(wanted, names).map_or("`nihilo redteam` lists them".to_string(), |c| format!("did you mean `{c}`?"));
         diags.push(Diag::error("E040", format!("there is no attack `{wanted}` on this device")).help(help));
     }
     if !diags.0.is_empty() {
         return Err(diags);
     }
-    all.retain(|a| only.is_empty() || only.iter().any(|o| *o == a.name || o == a.category));
+    all.retain(|a| only.is_empty() || only.iter().any(|o| *o == a.name || o == a.category || (o == FIRST && a.first)));
     for a in &mut all {
         a.moves.sort_by(|x, y| x.0.total_cmp(&y.0));
     }
     Ok(all)
+}
+
+/// The one in which attacks are made: what is cheap and often deadly before everything else.
+fn order(attacks: &[Attack]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..attacks.len()).collect();
+    order.sort_by_key(|i| !attacks[*i].first);
+    order
 }
 
 /// The devices everything is tried on.
@@ -730,5 +746,12 @@ const nh_model chopper = {.name = "chopper", .state_size = sizeof(state), .power
         let busy = first_look(&d, &surface, &bench, &d.scenarios[0], &mut w).unwrap();
         let (quiet, busy) = (quiet.bench.pace().unwrap(), busy.bench.pace().unwrap());
         assert!(busy > 20.0 * quiet, "{busy:.3e} at work, {quiet:.3e} before");
+    }
+
+    #[test]
+    fn the_deadly_ones_come_first() {
+        let attack = |name: &str, first| Attack::new("esd", name, Cause::Pieces).first(first);
+        let all = [attack("a", false), attack("b", true), attack("c", false), attack("d", true)];
+        assert_eq!(order(&all), [1, 3, 0, 2]);
     }
 }

@@ -486,6 +486,9 @@ pub struct PhysicsReport {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ten_minutes: Option<ThermalReport>,
     pub rails: Vec<RailDrop>,
+    /// What flowed at most in each net for which the source states a current.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stated: Vec<StatedCurrent>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shunts: Vec<ShuntReport>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -498,6 +501,16 @@ pub struct PhysicsReport {
     pub contacts: Vec<ContactLoad>,
     pub edges: Vec<EdgeReport>,
     pub emissions: Vec<EmissionReport>,
+}
+
+/// A net that is made for a current, and the runs.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct StatedCurrent {
+    pub net: NetId,
+    pub amps: f64,
+    /// The most in any scenario, or in one second of it, and in which. None where no run tells what
+    /// flows in the net.
+    pub seen: Option<(f64, String)>,
 }
 
 // ---------------------------------------------------------------------------

@@ -3,7 +3,7 @@
 use super::acts::What;
 use super::attack::{Attack, CONNECTED, Cause, During, Move, Start, time, volts};
 use super::cable::{exchange, inductance, pairs};
-use super::device::{Button, Contact, Feed, Serial, Surface, feet, is_usb, rails};
+use super::device::{Button, Contact, Feed, Serial, Surface, feet, is_usb, neighbours, rails};
 use super::moments::Moment;
 use super::random::Random;
 use super::stop::Cut;
@@ -12,8 +12,8 @@ use nihilo_native::Injection;
 use std::collections::BTreeMap;
 
 /// In the order of the report.
-pub const CATEGORIES: [&str; 10] =
-    ["supply", "esd", "miswire", "bus", "serial", "power-loss", "temperature", "operator", "tolerance", "stimulus"];
+pub const CATEGORIES: [&str; 11] =
+    ["supply", "esd", "miswire", "bus", "serial", "power-loss", "temperature", "operator", "second-blow", "tolerance", "stimulus"];
 
 /// A clamp, a wire, a soldering iron.
 const WIRE_OHMS: f64 = 0.1;
@@ -60,6 +60,7 @@ impl Facts<'_> {
         self.power_loss(&mut all);
         self.temperature(&mut all);
         self.operator(&mut all);
+        self.twice(&mut all);
         self.tolerance(&mut all);
         self.stimulus(&mut all);
         unambiguous(&mut all);
@@ -142,7 +143,7 @@ impl Facts<'_> {
     fn wrong_supply(&self, f: &Feed, out: &mut Vec<Attack>) {
         let new = |what: String| Attack::new("supply", format!("{} {what}", f.name), Cause::Supply { feed: f.name.clone() });
         let short = Injection::Source { volts: -f.volts, ohms: f.ohms };
-        let a = new("reversed".into()).from(Start::Starting(0.0)).at(0.0, f.pull()).at(0.0, Move::Inject(f.net, short));
+        let a = new("reversed".into()).first(true).from(Start::Starting(0.0)).at(0.0, f.pull()).at(0.0, Move::Inject(f.net, short));
         out.push(a.at(1.0, Move::Inject(f.net, Injection::None)).at(1.0, f.plug()));
         let common = [5.0, 9.0, 12.0, 24.0];
         for v in common.into_iter().filter(|v| *v > 1.2 * f.volts).take(2) {
@@ -181,6 +182,8 @@ impl Facts<'_> {
                     let cause = Cause::Spark { contact: c.name.clone(), net: c.net, volts: v };
                     let spark = Injection::Discharge { volts: v, farads: 150e-12, ohms: 330.0 };
                     let a = Attack::new("esd", format!("{sign}{} on {} {when}", volts(v), c.name), cause);
+                    // The other spark that reaches as far finds the same diodes the other way round.
+                    let a = a.first(v == HARDEST_SPARK && when == "at rest");
                     out.push(a.from(Start::Working(at)).at(0.0, Move::Inject(c.net, spark)));
                 }
             }
@@ -194,13 +197,19 @@ impl Facts<'_> {
         let in_usb = |net: NetId| self.d.pins_on(net).any(|(r, _)| is_usb(self.d, r.part));
         let plug = rails(self.d).filter(|(net, ..)| in_usb(*net)).map(|(.., v)| v).fold(0.0, f64::max);
         let feet = feet(self.d);
+        let neighbours = neighbours(self.d);
+        // Before a diode or a fuse the supply is on a net that no source gives volts.
+        let supplied = |net: NetId| self.surface.feeds.iter().find(|f| f.net == net).map(|f| f.volts);
+        let volts_of = |net: NetId| if net == self.d.ground { Some(0.0) } else { supplied(net).or(self.d.nets[net].volts) };
         // A short of the supply itself is a loss of power, and has its own attacks.
         for c in self.surface.contacts.iter().filter(|c| !fed(c.net)) {
             let mut targets = vec![(self.d.nets[self.d.ground].name.as_str(), 0.0)];
             // Any voltage at the foot of a source is a short of that source, too: it meets no more than
             // what wires and contacts leave of it, and a wire of the lab knows nothing of that.
             let foot = feet.contains(&c.net);
-            for (_, name, v) in rails(self.d).filter(|(net, _, v)| *net != c.net && !foot && (!c.usb || *v <= plug)) {
+            let feeds = self.surface.feeds.iter().map(|f| (f.net, f.name.as_str(), f.volts));
+            let fits = |(net, _, v): &(NetId, &str, f64)| *net != c.net && !foot && (!c.usb || *v <= plug);
+            for (_, name, v) in rails(self.d).chain(feeds).filter(fits) {
                 // A wire has a voltage and no name.
                 if targets.iter().all(|(_, t)| *t != v) {
                     targets.push((name, v));
@@ -210,6 +219,10 @@ impl Facts<'_> {
                 let to = if v == 0.0 { name.to_string() } else { format!("{name} ({})", volts(v)) };
                 for (how, seconds) in [("for 1s", 1.0), ("for good", self.for_good())] {
                     let a = Attack::new("miswire", format!("{} to {to} {how}", c.name), c.wire(v, true));
+                    let beside = |two: &[NetId; 2]| {
+                        (two[0] == c.net && volts_of(two[1]) == Some(v)) || (two[1] == c.net && volts_of(two[0]) == Some(v))
+                    };
+                    let a = a.first(seconds == 1.0 && neighbours.iter().any(beside));
                     // A receiver may stay deaf.
                     let a = a.speaks(is_serial(c.net) && v == 0.0 && seconds == 1.0);
                     out.push(a.hold(0.0, seconds, c.net, v, WIRE_OHMS));
@@ -556,7 +569,7 @@ const RIPPLE_PERIODS: f64 = 2000.0;
 /// against at more than its rating: only low levels are forced on open drains.
 const STRONG_OHMS: f64 = 10.0;
 const NOISE_PULSES: usize = 60;
-const LONG_CUT: f64 = 1.0;
+pub const LONG_CUT: f64 = 1.0;
 /// The supply comes back so soon after a processor stopped: other parts have not
 /// noticed anything.
 const REST: f64 = 0.2e-3;
@@ -565,8 +578,8 @@ const STARTS: usize = 16;
 /// Random devices.
 const DEVICES: usize = 24;
 /// Degrees outside the limits that a device survives, even if it does not work.
-const BEYOND: f64 = 10.0;
-const ROOM: f64 = 25.0;
+pub const BEYOND: f64 = 10.0;
+pub const ROOM: f64 = 25.0;
 
 /// The supply moves in a straight line, or in steps where the source has no knob.
 fn ramp(a: Attack, f: &Feed, from: f64, to: f64, start: f64, over: f64) -> Attack {

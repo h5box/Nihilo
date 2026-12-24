@@ -292,7 +292,7 @@ impl<'a> Stand<'a> {
     fn during(&self, a: &Attack, run: &mut Run, seen: &mut Seen) -> Result<(bool, bool), Diag> {
         let (proof, origin) = (self.meanwhile(a), run.s.now());
         // What is owed all the time is looked at, however short the scenario.
-        if a.length < BRIEF && a.during == During::Nothing {
+        if (a.length < BRIEF || a.is_alone()) && a.during == During::Nothing {
             run.s.reset_stats()?;
             run.play(origin, &a.moves, a.length)?;
             for n in run.s.report()? {

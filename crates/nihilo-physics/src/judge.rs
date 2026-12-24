@@ -64,6 +64,7 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     out.0.extend(r.rails.iter().filter_map(|x| lost_voltage(d, &r.rails, x)));
     out.0.extend(r.rails.iter().filter_map(|x| dense_current(d, x)));
     out.0.extend(r.rails.iter().filter_map(|x| busy_via(d, x)));
+    out.0.extend(r.stated.iter().filter_map(|x| never_flowed(d, x)));
     out.0.extend(r.shunts.iter().filter_map(|x| wrong_current(d, x)));
     out.0.extend(r.hot_loops.iter().filter_map(|x| overshoot(d, x)));
     out.0.extend(r.spacings.iter().filter_map(|x| too_close(d, x)));
@@ -104,14 +105,37 @@ fn warm(d: &Design, usual: Option<&ThermalReport>, lasting: Option<&ThermalRepor
             Some(_) => ", too hot within a second".into(),
             None => String::new(),
         };
-        late.message = format!("if the worst second of a scenario lasted: {}{soon}", late.message);
+        late.message = format!("{IF_IT_LASTED}{}{soon}", late.message);
         if let (Some(s), Some(numbers)) = (seconds, late.data.as_object_mut()) {
             numbers.insert("seconds".into(), json!(s));
         }
-        late.help = late.help.map(|h| format!("{h}; if it can last, write a scenario in which it does, else this is harmless"));
+        late.help = late.help.map(|h| format!("{h}; {IF_IT_CAN_LAST}"));
         out.push(late);
     }
-    out
+    told_once(d, usual, lasting, out)
+}
+
+/// Less than this share of what a net is made for says little about the device at full load: at half
+/// the current copper and transistors get a quarter of the heat.
+const FULL_LOAD: f64 = 0.5;
+
+/// What was never tried was not judged either.
+fn never_flowed(d: &Design, x: &StatedCurrent) -> Option<Diag> {
+    let net = &d.nets[x.net].name;
+    let made = format_si(x.amps, Unit::Ampere);
+    let text = match &x.seen {
+        Some((amps, _)) if *amps >= FULL_LOAD * x.amps => return None,
+        Some((amps, scenario)) => {
+            let seen = format_si(format!("{amps:.2e}").parse().unwrap_or(*amps), Unit::Ampere);
+            format!(
+                "{net} is made for {made}, and {seen} is the most that any scenario brings (`{scenario}`): P001, P002 and P003 have judged no more than that"
+            )
+        }
+        None => format!("{net} is made for {made}, and no scenario tells what flows in it: P001, P002 and P003 have not judged it"),
+    };
+    let help = "write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it";
+    let numbers = json!({ "net": net, "made_for_amps": x.amps, "seen_amps": x.seen.as_ref().map(|s| s.0) });
+    Some(Diag::warning("P013", text).about(net).help(help).data(numbers))
 }
 
 /// A heat sink has to lie flat for its heat to go the way that was computed.
@@ -161,6 +185,77 @@ fn by_copper(t: &ThermalReport) -> bool {
     t.copper_watts > t.parts.iter().map(|p| p.watts).sum()
 }
 
+/// What `heated_by` says of a part whose own heat is the reason.
+const ITSELF: &str = "itself";
+/// So many parts that something else heats are told one by one.
+const ONE_BY_ONE: usize = 3;
+const IF_IT_LASTED: &str = "if the worst second of a scenario lasted: ";
+
+/// A board on which something gets very hot heats all that is on it. That is one thing to repair, and
+/// told as one: where the heat comes from, and whom it hurts.
+fn told_once(d: &Design, usual: Option<&ThermalReport>, lasting: Option<&ThermalReport>, all: Vec<Diag>) -> Vec<Diag> {
+    let victim = |x: &Diag| x.data["heated_by"].as_str().is_some_and(|by| by != ITSELF);
+    let kind = |x: &Diag| (x.severity, x.message.starts_with(IF_IT_LASTED));
+    let (mut out, mut together): (Vec<Diag>, Vec<Diag>) = Default::default();
+    let mut done: Vec<(Severity, bool)> = Vec::new();
+    for x in &all {
+        let same: Vec<&Diag> = all.iter().filter(|y| victim(y) && kind(y) == kind(x)).collect();
+        if !victim(x) || same.len() <= ONE_BY_ONE {
+            out.push(x.clone());
+        } else if !done.contains(&kind(x)) {
+            done.push(kind(x));
+            let late = kind(x).1;
+            together.extend((if late { lasting } else { usual }).map(|t| victims(d, t, same, late)));
+        }
+    }
+    // What makes the heat is told before those that suffer from it.
+    out.extend(together);
+    out
+}
+
+fn victims(d: &Design, t: &ThermalReport, mut all: Vec<&Diag>, late: bool) -> Diag {
+    let number = |x: &Diag, name: &str| x.data[name].as_f64().unwrap_or(0.0);
+    let beyond = |x: &Diag| number(x, "junction_c") - number(x, "limit_c");
+    all.sort_by(|a, b| beyond(b).total_cmp(&beyond(a)));
+    let show = |x: &&Diag| format!("{} {:.0} C of {:.0}", x.subject[0], number(x, "junction_c"), number(x, "limit_c"));
+    let worst: Vec<String> = all.iter().take(ONE_BY_ONE).map(show).collect();
+    let mut from: Vec<(&str, f64)> = t.parts.iter().map(|p| (d.parts[p.part].path.as_str(), p.watts)).collect();
+    from.push(("the copper itself", t.copper_watts));
+    from.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let from: Vec<String> =
+        from.iter().take(ONE_BY_ONE).filter(|f| f.1 > 0.0).map(|(name, watts)| format!("{name} ({watts:.2} W)")).collect();
+    let get = if all[0].severity == Severity::Error || late { "get too hot" } else { "come close to their limits" };
+    let mut text = format!(
+        "{}{} parts {get} by heat that is not their own: {} and {} more; most of it comes from {}",
+        if late { IF_IT_LASTED } else { "" },
+        all.len(),
+        worst.join(", "),
+        all.len() - worst.len(),
+        from.join(", ")
+    );
+    let soonest = all.iter().filter_map(|x| x.data["seconds"].as_f64()).reduce(f64::min);
+    if let Some(s) = soonest {
+        text += &format!("; the first is too hot {}", if s >= 1.0 { format!("after {s:.0} s") } else { "within a second".into() });
+    }
+    let one = |x: &&Diag| {
+        let mut numbers = x.data.clone();
+        numbers["part"] = json!(x.subject[0]);
+        numbers
+    };
+    let numbers = json!({ "parts": all.iter().map(one).collect::<Vec<_>>(), "seconds": soonest });
+    let cure = if by_copper(t) {
+        BY_COPPER
+    } else {
+        "they are heated by their surroundings: make less heat where it comes from, give that more copper, and only then move the others"
+    };
+    let help = if late { format!("{cure}; {IF_IT_CAN_LAST}") } else { cure.to_string() };
+    let mut out = Diag::new("P001", all[0].severity, text).help(help).data(numbers);
+    out.subject = all.iter().map(|x| x.subject[0].clone()).collect();
+    out
+}
+
+const IF_IT_CAN_LAST: &str = "if it can last, write a scenario in which it does, else this is harmless";
+
 fn hot_part(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
     let limit = p.limit_c?;
     let path = &d.parts[p.part].path;
@@ -172,14 +267,15 @@ fn hot_part(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
         false => format!("{path} comes close to its limit: {says} of {of} in a room of {room:.0} C"),
     })?;
     let own = p.watts * d.def(p.part).ratings.theta_ja.unwrap_or(ALONE_K_PER_W);
-    let help = if by_copper(t) {
-        BY_COPPER
+    let (by, help) = if by_copper(t) {
+        ("copper", BY_COPPER)
     } else if own > OWN_SHARE * (hot - room) {
-        "let it turn less power into heat, give its pads more copper, or take a larger package"
+        (ITSELF, "let it turn less power into heat, give its pads more copper, or take a larger package")
     } else {
-        "it is heated by its surroundings: move it away from what gets hot, or let the heat out"
+        ("surroundings", "it is heated by its surroundings: move it away from what gets hot, or let the heat out")
     };
-    let numbers = json!({ "junction_c": hot, "board_c": p.board_c, "watts": p.watts, "limit_c": limit, "ambient_c": room });
+    let numbers =
+        json!({ "junction_c": hot, "board_c": p.board_c, "watts": p.watts, "limit_c": limit, "ambient_c": room, "heated_by": by });
     Some(diag.about(path).help(help).data(numbers))
 }
 

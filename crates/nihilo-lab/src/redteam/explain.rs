@@ -184,11 +184,16 @@ fn way_back(a: &Attack) -> String {
             "after every start assume nothing about parts that kept their supply: reset or set them up again; let a watchdog restart \
              what hangs"
         }
+        Cause::Twice { .. } => {
+            "look at what the firmware does when one comes while it still deals with the other, and let \
+             every state have a way out"
+        }
         Cause::Finger { .. } => "let the firmware wait for the contact to settle, and never wait without end for its release",
         _ => "let a watchdog restart the firmware when it does not get through its main loop, and set up all parts again",
     };
     let does = match (&a.uses, &a.cause) {
         (Some(What::Sends(_, text)), _) => format!("sends `{}`", shown(text)),
+        (Some(_), Cause::Twice { what, .. }) => format!("does this ({what})"),
         (Some(_), Cause::Finger { button }) => format!("presses {button}"),
         (Some(_), Cause::Knob { name, .. }) => format!("turns {name} so far"),
         _ => return cure.into(),

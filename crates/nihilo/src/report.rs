@@ -492,6 +492,7 @@ mod tests {
                     paths: Paths::Fed,
                 }],
                 shunts: Vec::new(),
+                stated: Vec::new(),
                 hot_loops: Vec::new(),
                 spacings: Vec::new(),
                 contacts: Vec::new(),

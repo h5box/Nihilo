@@ -688,3 +688,23 @@ fn a_machine_is_checked_as_a_whole() {
     let v = change("tip/hw/main.nhl", "touch: Button", "touch: Buton");
     assert_eq!((codes(&v), v["diagnostics"][0]["span"]["file"].as_str()), (vec!["E030"], Some("tip/hw/main.nhl")), "{v:#}");
 }
+
+/// Whoever has to change the board anyway hears at once what destroys the circuit on it.
+#[test]
+fn a_board_that_cannot_be_made_is_attacked_a_little() {
+    let dir = Dir::new("dear");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    let dear = text.replace("        quantity 10\n", "        quantity 10\n        cost 3USD\n");
+    assert_ne!(dear, text);
+    std::fs::write(&main, &dear).unwrap();
+    let said = nihilo(&dir.0, &["fab"]);
+    // Too dear, and what no spark went into.
+    assert_eq!(codes(&said), ["F030", "R009"], "{said:#}");
+    let first = &said["result"]["attacked_first"];
+    assert!(first["attacks"].as_u64().unwrap() >= 3 && first["harmful"] == 0, "{said:#}");
+    // Nobody may take a few attacks for all of them.
+    let missing: Vec<&str> = said["result"]["missing"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert_eq!(missing, ["attacks", "plan", "coverage"]);
+}

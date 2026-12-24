@@ -177,6 +177,13 @@ fn contacts(d: &Design) -> (Vec<Contact>, Vec<String>, Vec<String>) {
     (struck, grounded, loose)
 }
 
+/// The nets of two contacts beside each other in one connector, which a slipping wire or a whisker of
+/// solder joins.
+pub fn neighbours(d: &Design) -> Vec<[NetId; 2]> {
+    let connectors = d.real_parts().filter(|(id, _)| d.def(*id).class == PartClass::Connector);
+    connectors.flat_map(|(_, p)| p.pins.windows(2).filter_map(|two| Some([two[0]?, two[1]?])).filter(|[a, b]| a != b)).collect()
+}
+
 pub fn is_usb(d: &Design, part: PartId) -> bool {
     d.def(part).ports.iter().any(|p| p.interface == Interface::Usb)
 }

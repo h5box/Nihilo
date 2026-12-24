@@ -270,7 +270,10 @@ What it does not do:
   Latch-up is not modelled, nor what the field of a spark does to a chip nearby.
 - Water, dust, falls, vibration, radio, lightning, ageing and parts that fail by themselves are
   no attacks yet.
-- One thing at a time, to a device with nominal values. Devices at the edges of their
+- One thing at a time, or two of these four after each other and at once: heat, a supply away and back,
+  one with a USB plug away and back, a button (the one a scenario presses, else the first). The second
+  comes half a second after the first. That a motor turns faster afterwards than it ever did is not
+  noticed yet. The device has nominal values. Devices at the edges of their
   tolerance have to work, but nobody strikes them as well.
 - Cables have an inductance only while they are plugged in under voltage: 1 uH, as of one to two
   metres, an estimate. With 1 uH and 10 uF the crest comes out 5 % lower than in ngspice, 12.0 V instead

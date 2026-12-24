@@ -27,7 +27,7 @@ fn without_connector() {
     ]);
     let r = soldered.attacked(&[]);
     assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
-    assert_eq!(kinds(&r), ["supply", "power-loss", "temperature", "tolerance"]);
+    assert_eq!(kinds(&r), ["supply", "power-loss", "temperature", "second-blow", "tolerance"]);
     assert!(r.attacks.iter().all(|a| !a.name.contains("reversed") && !a.name.contains("at 9V")));
 }
 
@@ -656,4 +656,26 @@ fn unknown_names_are_refused() {
     assert_eq!(refused.0.len(), 1);
     assert_eq!((refused.0[0].code.as_str(), refused.0[0].help.as_deref()), ("E040", Some("did you mean `esd`?")));
     assert_eq!(attack(&p, &d, &["supply power reversed"]).attacks.len(), 1);
+}
+
+/// One spark for each contact, and one wire that slips from each to the next one: with no more
+/// than that a board of twenty contacts is asked in a minute.
+#[test]
+fn the_cheap_ones_that_kill() {
+    let changes = &[
+        ("use passive\n", "use passive\nuse diode/smf5v0a\n"),
+        ("    ldo: Ap2112k33", "    plug.P3 -- tap: Smf5v0a -- GND\n    plug.P3 -- rtap: Res(10k) -- V3V3\n    ldo: Ap2112k33"),
+    ];
+    let r = lamp(changes).attacked(&["first"]);
+    let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+    // P4 leads nowhere, P1 is ground. P3 lies beside the 5 V of P2, and not beside ground.
+    let all = ["supply power reversed", "esd +8kV on plug.P2 at rest", "esd +8kV on plug.P3 at rest", "miswire plug.P3 to VIN (5V) for 1s"];
+    assert_eq!(names, all);
+}
+
+/// Why there are second blows at all: each of the two alone leaves this device unharmed.
+#[test]
+fn one_blow_does_not_show_it() {
+    let r = Case { hardware: HEALTHY, changes: &[], defines: &["TELLS_OF_ONE_TROUBLE"] }.attacked(&["temperature", "operator"]);
+    assert!(r.attacks.len() > 5 && bad(&r).is_empty(), "{}", tell(&bad(&r)));
 }

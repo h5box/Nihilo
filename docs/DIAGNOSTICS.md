@@ -1102,6 +1102,9 @@ Parts that heat themselves want more copper around their pads, less power, or a 
 package. Parts that heat nothing are warmed by their neighbours or by the air in the
 enclosure.
 
+More than three parts that something else heats are told as one finding: whom it hurts most, and where
+the heat comes from. All of them stand in `parts` of the JSON.
+
 ### P002 - A supply loses too much voltage
 
 Copper between the source of a supply and a pin takes so much voltage that the pin gets less
@@ -1223,6 +1226,14 @@ worse contact and hotter still. Take a larger connector, or share the current am
 
 Where the source does not say which connector a cable of the `harness` is plugged into, its current
 is taken to divide equally, and the finding is a warning: write `lamp.PLUS -- out.P1`, not the net.
+
+### P013 - The current a net is made for never flowed
+
+The source states a current for the net (`net MOTOR 24V amps 10A`), and no scenario brings half of it.
+What `fab` says of heat, lost volts and copper follows from the currents of the runs, so it holds for the
+small load only: ten amperes heat copper four times as much as five. Write a scenario in which
+the load is as large as it may get, two seconds long or more. The width of copper is laid out for the
+stated current either way.
 
 ## Reading boards back
 
@@ -1381,6 +1392,12 @@ with the old board before you build. All others are named by D010.
 The device did not survive as well as it has to: most attacks may disturb it for a moment, but
 it has to recover by itself, and nothing may be damaged. `nihilo redteam NAME` repeats a single
 attack and shows its waves.
+
+What is cheap, common and often deadly is made before everything else: a spark of 8 kV into each
+contact, wires that slip to the contact beside, a supply the wrong way round. `nihilo redteam first`
+makes only these. `nihilo fab` makes them even when the board has errors of its own, such as copper that
+gets too hot, so that whoever changes the board hears of all that has to change; the other attacks
+wait until the board has none.
 
 ### R002 - A spark destroys something
 
