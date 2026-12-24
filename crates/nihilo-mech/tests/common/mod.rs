@@ -3,7 +3,7 @@
 #![allow(dead_code)]
 
 use nihilo_geom::place::{self, Footing};
-use nihilo_ir::{Design, Layer, Layout, OpeningKind, PadKind, PartClass, PartId, Placement, PlacementHint, Side};
+use nihilo_ir::{Design, Face, Layout, OpeningKind, PadKind, PartClass, PartId, Placement, PlacementHint, Side};
 use nihilo_lang::Project;
 use nihilo_mech::Solid;
 use std::path::{Path, PathBuf};
@@ -281,7 +281,7 @@ fn scatter_once(d: &Design, r: &mut Random) -> Option<Layout> {
             Some(p) => done.push(Footing::new(d, &p)),
             None => {
                 let at_edge = d.parts[id].hints.iter().any(|h| matches!(h, PlacementHint::Edge { .. }));
-                let room = Footing::new(d, &Placement { part: id, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, layer: place::layer(d, id) }).room();
+                let room = Footing::new(d, &Placement { part: id, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, face: place::face(d, id) }).room();
                 let size = (room.max.0 - room.min.0) * (room.max.1 - room.min.1);
                 rest.push((i32::from(!at_edge), -size, id));
             }
@@ -297,7 +297,7 @@ fn scatter_once(d: &Design, r: &mut Random) -> Option<Layout> {
             });
             let p = match edge {
                 Some(side) => place::at_edge(d, id, side, if matches!(side, Side::Left | Side::Right) { y } else { x }),
-                None => Placement { part: id, x_mm: x, y_mm: y, rot_deg: 90.0 * (r.next() % 4) as f64, layer: place::layer(d, id) },
+                None => Placement { part: id, x_mm: x, y_mm: y, rot_deg: 90.0 * (r.next() % 4) as f64, face: place::face(d, id) },
             };
             let f = Footing::new(d, &p);
             let free = |o: &Footing| f.clash(o).is_none() && reachable(d, &f.at, &o.at) && reachable(d, &o.at, &f.at);
@@ -346,7 +346,7 @@ pub fn print_refused(devices: &[(String, Design, Layout)], refused: &[(String, n
         println!("  board {} x {} x {}, corner {}, screws {}", b.width_mm, b.height_mm, b.thickness_mm, b.corner_mm, holes.join(", "));
         for p in &l.placements {
             let (path, name) = (&d.parts[p.part].path, &d.def(p.part).name);
-            println!("  {path} {name} {:.2} {:.2} rot {} {:?}", p.x_mm, p.y_mm, p.rot_deg, p.layer);
+            println!("  {path} {name} {:.2} {:.2} rot {} {:?}", p.x_mm, p.y_mm, p.rot_deg, p.face);
         }
     }
     println!("{} devices, {} refused", devices.len(), refused.len());
@@ -360,14 +360,14 @@ fn reachable(d: &Design, a: &Placement, b: &Placement) -> bool {
         return true;
     }
     if d.def(b.part).class == PartClass::TestPoint {
-        return a.layer != b.layer || (a.x_mm - b.x_mm).hypot(a.y_mm - b.y_mm) > 2.4;
+        return a.face != b.face || (a.x_mm - b.x_mm).hypot(a.y_mm - b.y_mm) > 2.4;
     }
     let body = d.body(b.part);
     let away = |x: f64, y: f64, w: f64, h: f64| {
         let corners = [(-w, -h), (w, -h), (w, h), (-w, h)].map(|(i, j)| b.apply((x + i / 2.0, y + j / 2.0)));
         nihilo_geom::distance(&[corners.to_vec().into()], &nihilo_geom::Shape::disc((a.x_mm, a.y_mm), 0.01)) > ROOM_MM
     };
-    if a.layer == b.layer {
+    if a.face == b.face {
         let ((w, h, _), (x, y, _)) = (body.size_mm, body.offset_mm);
         return away(x, y, w, h);
     }
@@ -413,7 +413,7 @@ pub fn describe(d: &Design, l: &Layout) -> serde_json::Value {
         let kind = |k: OpeningKind| format!("{k:?}").to_lowercase();
         serde_json::json!({
             "name": d.parts[p.part].path, "refdes": d.parts[p.part].refdes,
-            "x": p.x_mm, "y": p.y_mm, "rot": p.rot_deg, "below": p.layer == Layer::Bottom,
+            "x": p.x_mm, "y": p.y_mm, "rot": p.rot_deg, "below": p.face == Face::Bottom,
             "size": body.size_mm, "offset": body.offset_mm, "leads": body.leads_mm,
             "openings": body.openings.iter().map(|o| serde_json::json!({ "kind": kind(o.kind), "at": o.at_mm, "size": o.size_mm })).collect::<Vec<_>>(),
             "faces": fp.edge.map(|e| format!("{:?}", e.faces).to_lowercase()),

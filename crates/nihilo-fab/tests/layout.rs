@@ -39,9 +39,7 @@ fn faults(d: &Design, l: &Layout) -> Vec<String> {
     if l.placements.iter().map(|p| p.part).ne(parts) {
         out.push("not every part has its place".into());
     }
-    out.extend(
-        l.placements.iter().filter(|p| p.layer != place::layer(d, p.part)).map(|p| format!("{} is on the wrong side", path(p.part))),
-    );
+    out.extend(l.placements.iter().filter(|p| p.face != place::face(d, p.part)).map(|p| format!("{} is on the wrong side", path(p.part))));
     out.extend(legible::faults(d, l));
     // Vents, lights and buttons have to reach through the case.
     out.extend(nihilo_mech::enclosure(d, l).err().map(|e| said(&e)));
@@ -199,8 +197,8 @@ fn names_go_to_the_side_of_their_part() {
     for seed in 1..=4 {
         let l = layout(&d, &LayoutOptions { effort: 1, seed }).unwrap_or_else(|e| panic!("{}", said(&e)));
         assert_eq!(faults(&d, &l), Vec::<String>::new(), "seed {seed}");
-        for (text, layer) in [("TX", Layer::Top), ("LINK", Layer::Bottom), ("+", Layer::Bottom), ("-", Layer::Bottom)] {
-            assert!(l.texts.iter().any(|t| t.text == text && t.layer == layer), "{text}, seed {seed}");
+        for (text, layer) in [("TX", Face::Top), ("LINK", Face::Bottom), ("+", Face::Bottom), ("-", Face::Bottom)] {
+            assert!(l.texts.iter().any(|t| t.text == text && t.face == layer), "{text}, seed {seed}");
         }
     }
 }

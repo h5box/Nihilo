@@ -58,7 +58,7 @@ pub fn held_corners(d: &Design, placements: &[Placement]) -> usize {
         // A contact 1.52 mm thick touches a test point.
         let tip = (d.def(p.part).class == PartClass::TestPoint).then(|| Shape::disc((p.x_mm, p.y_mm), 1.52));
         // The jig has an opening 0.8 mm larger all round over what is reached from above.
-        let reached = d.body(p.part).openings.iter().filter(|_| p.layer == Layer::Top).filter_map(|o| {
+        let reached = d.body(p.part).openings.iter().filter(|_| p.face == Face::Top).filter_map(|o| {
             let (at, (w, h)) = (p.apply((o.at_mm.0, o.at_mm.1)), o.size_mm);
             match o.kind {
                 OpeningKind::Window => Some(Shape::rect(at, (w + 1.6, h + 1.6), p.rot_deg, 0.0)),
@@ -127,18 +127,18 @@ pub fn loops(d: &Design, placements: &[Placement]) -> Vec<(Decoupling, f64)> {
 /// places around the chip.
 pub fn least_loop(d: &Design, x: &Decoupling) -> f64 {
     const STEP: f64 = 0.1;
-    let layer = place::layer(d, x.chip);
-    let chip = Placement { part: x.chip, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, layer };
+    let layer = place::face(d, x.chip);
+    let chip = Placement { part: x.chip, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, face: layer };
     let (c, r) = (d.footprint(x.chip).courtyard, d.footprint(x.cap).courtyard);
     let far = r.width().max(r.height()) + 0.5;
     let steps = |from: f64, to: f64| (0..=((to - from) / STEP) as i32).map(move |k| from + f64::from(k) * STEP);
     // Parts below are mirrored, their courtyards with them.
-    let (low, high) = if layer == Layer::Top { (c.x0, c.x1) } else { (-c.x1, -c.x0) };
+    let (low, high) = if layer == Face::Top { (c.x0, c.x1) } else { (-c.x1, -c.x0) };
     let mut least = f64::INFINITY;
     for rot_deg in [0.0, 90.0, 180.0, 270.0] {
         for x_mm in steps(low - far, high + far) {
             for y_mm in steps(c.y0 - far, c.y1 + far) {
-                let cap = Placement { part: x.cap, x_mm, y_mm, rot_deg, layer: place::layer(d, x.cap) };
+                let cap = Placement { part: x.cap, x_mm, y_mm, rot_deg, face: place::face(d, x.cap) };
                 let l = way(d, x, &cap, &chip);
                 if l < least && !place::clashes(d, &[chip, cap]).iter().any(|c| c.1.is_some()) {
                     least = l;

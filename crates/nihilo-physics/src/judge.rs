@@ -263,7 +263,7 @@ fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
     };
     let (net, dense) = (&d.nets[r.net].name, format_si(per_mm, Unit::Ampere));
     let place = at.map_or(String::new(), |(layer, x, y)| {
-        let side = if layer == Layer::Top { "component" } else { "solder" };
+        let side = if layer == CopperName::Top { "component" } else { "solder" };
         format!(" at ({x:.1}, {y:.1}) on the {side} side")
     });
     let diag = graded("P003", rise > HOT_K && !lasting && r.paths != Paths::Assumed, rise > WARM_K, |_| match lasting {

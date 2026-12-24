@@ -2,7 +2,7 @@
 
 use super::Sheet;
 use nihilo_geom::Point;
-use nihilo_ir::Layer;
+use nihilo_ir::Face;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
@@ -58,7 +58,7 @@ impl Sheet<'_> {
             let rot = if (part.fit.rot).rem_euclid(360.0) == 0.0 { String::new() } else { format!(" rot {}", deg(part.fit.rot)) };
             let _ = writeln!(out, "        place {:width$} at {} {}{rot}", self.names.parts[*p], mm(x), mm(y));
         }
-        let below: Vec<&usize> = order.iter().filter(|p| self.found.parts[**p].fit.layer == Layer::Bottom).collect();
+        let below: Vec<&usize> = order.iter().filter(|p| self.found.parts[**p].fit.layer == Face::Bottom).collect();
         if !below.is_empty() {
             out.push_str("\n        // On the solder side.\n");
             for p in below {

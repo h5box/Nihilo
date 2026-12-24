@@ -2,7 +2,7 @@
 //! agents read it as JSON. Part, pin and net references are indices into the
 //! [`Design`](crate::Design) the report was made from.
 
-use crate::{Action, Ask, Diag, Expectation, Layer, NetId, PartId, PinRef, Quantity, Range, Severity, Sourcing, Span, Unit};
+use crate::{Action, Ask, CopperName, Diag, Expectation, NetId, PartId, PinRef, Quantity, Range, Severity, Sourcing, Span, Unit};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -282,14 +282,14 @@ pub struct RailDrop {
     pub dense_amps: f64,
     /// Where that copper is, in millimetres on the board.
     #[serde(default)]
-    pub dense_at: Option<(Layer, f64, f64)>,
+    pub dense_at: Option<(CopperName, f64, f64)>,
     /// The same in the worst second of a scenario, where that is more. 0 where it is not.
     #[serde(default)]
     pub second_per_mm: f64,
     #[serde(default)]
     pub second_amps: f64,
     #[serde(default)]
-    pub second_at: Option<(Layer, f64, f64)>,
+    pub second_at: Option<(CopperName, f64, f64)>,
     #[serde(default)]
     pub paths: Paths,
 }
