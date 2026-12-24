@@ -160,7 +160,7 @@ fn facts(s: &Scene) -> Facts {
     let promises = (!s.runs.is_empty()).then(|| Share::of(checks().filter(|c| c.passed).count(), checks().count()));
     let attacks = s.attacks.map(|r| Share::of(r.attacks.iter().filter(|a| a.verdict <= a.tolerated).count(), r.attacks.len()));
     let test = s.coverage.map(|c| Share::of(c.faults.iter().filter(|f| f.1.is_some()).count(), c.faults.len()));
-    Facts { cost: s.cost.map(|c| cost_fact(d, c)), size: size(d), supply, hottest, tightest, promises, attacks, test }
+    Facts { cost: s.cost.map(|c| cost_fact(d, c)), size: size(d, s.size_mm), supply, hottest, tightest, promises, attacks, test }
 }
 
 /// The part of which `much` says most; the first of several.
@@ -180,10 +180,10 @@ fn cost_fact(d: &Design, c: &CostReport) -> CostFact {
     }
 }
 
-fn size(d: &Design) -> SizeFact {
+fn size(d: &Design, measured: Option<[f64; 3]>) -> SizeFact {
     let limit_mm = d.limits.size_mm.map(|(x, y, z)| [x, y, z]);
-    let (x, y, z) = d.size_mm();
-    SizeFact { mm: [x, y, z], limit_mm, enclosed: d.enclosure.is_some() }
+    let mm = measured.unwrap_or_else(|| d.size_mm().into());
+    SizeFact { mm, limit_mm, enclosed: d.enclosure.is_some() }
 }
 
 // ---------------------------------------------------------------------------

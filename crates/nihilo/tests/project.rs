@@ -197,6 +197,40 @@ fn metal_keeps_away_from_contacts() {
     assert!(found(&device, "6061", 5.2, "put Thing glued").is_empty());
 }
 
+/// The limit holds for what somebody gets: with the socket that the placer lets stand over the edge, and with what an
+/// assembly puts around the board.
+#[test]
+fn the_size_is_that_of_the_whole() {
+    let dir = Dir::new("whole-size");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    // What the source places, `check` knows before.
+    let kept = |l: &&str| !l.trim_start().starts_with("place ") && !l.contains("enclosure { wall 2mm }");
+    let device = std::fs::read_to_string(&main).unwrap().lines().filter(kept).collect::<Vec<_>>().join("\n");
+    let draft = |limit: &str, more: &str| {
+        let mut text = device.replacen("board {", &format!("limits {{ {limit} }}\n board {{"), 1);
+        assert_ne!(text, device);
+        text.push_str(more);
+        std::fs::write(&main, text).unwrap();
+        let v = nihilo(&dir.0, &["fab", "--draft"]);
+        let said: Vec<String> =
+            v["diagnostics"].as_array().unwrap().iter().filter(|d| d["code"] == "C032").map(|d| d["message"].to_string()).collect();
+        let size: Vec<f64> = v["result"]["size_mm"].as_array().unwrap_or_else(|| panic!("{v:#}")).iter().map(|x| x.as_f64().unwrap()).collect();
+        (size, said)
+    };
+    let (alone, said) = draft("size 100mm x 100mm x 50mm", "");
+    assert!(said.is_empty());
+    // Of the board 40 x 30 mm; the shell of the socket stands over one edge.
+    assert!(alone[0] + alone[1] > 70.3 && alone[0] + alone[1] < 72.0 && alone[2] > 4.0 && alone[2] < 6.0, "{alone:?}");
+    let (_, said) = draft("size 40.1mm x 30.1mm x 50mm", "");
+    assert!(said.len() == 1 && said[0].contains("usb"), "{said:?}");
+    let tray =
+        "\nsolid Tray { material \"PLA\"; box floor 50mm x 40mm x 3mm }\nassembly Whole { put Tray at 20mm 15mm -5mm; put Thing glued }\n";
+    let (with, said) = draft("size 100mm x 100mm x 7mm", tray);
+    assert!((with[0], with[1]) == (50.0, 40.0) && (with[2] - alone[2] - 3.4).abs() < 0.41, "{with:?} {alone:?}");
+    assert!(said.len() == 1 && said[0].contains("Whole") && said[0].contains("from Tray to"), "{said:?}");
+}
+
 /// 484 g of plastic beside a board are no gift.
 #[test]
 fn a_solid_is_in_the_bill() {

@@ -58,6 +58,8 @@ pub struct Scene<'a> {
     pub enclosure: Option<&'a Enclosure>,
     /// What an assembly puts beside the device.
     pub around: &'a [Around],
+    /// Of all that, as far as it was measured.
+    pub size_mm: Option<[f64; 3]>,
     pub runs: &'a [SimReport],
     pub physics: Option<&'a PhysicsReport>,
     pub cost: Option<&'a CostReport>,
@@ -210,6 +212,7 @@ fn nothing(d: &Design) -> Scene<'_> {
         layout: None,
         enclosure: None,
         around: &[],
+        size_mm: None,
         runs: &[],
         physics: None,
         cost: None,

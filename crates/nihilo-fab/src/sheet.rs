@@ -672,7 +672,7 @@ impl<'a> Sheet<'a> {
                 let length = if length.is_empty() { ". Longer ones".to_string() } else { length };
                 p.say(format!(
                     "What is called `door` in `mechanics/` closes a hole in the case with {}{length} go through to the board or do not hold. \
-                     They cut their thread into the plastic: turn them in by hand, and not a hundred times.",
+                     They cut their thread into the plastic: turn them in by hand, and not a hundred times. A `lid-door` is printed turned over, as the lid.",
                     many(b.count, "screw")
                 ));
             }

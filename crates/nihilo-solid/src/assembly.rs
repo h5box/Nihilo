@@ -192,17 +192,35 @@ impl Assembled {
     /// What stands around the device, in the axes of its board: each with its name, and which of the solids it is, or a screw. None if
     /// the device is not in it. If it is there more than once, they stand around the first.
     pub fn around_device(&self) -> Option<Vec<(&str, Option<usize>, Mesh)>> {
-        let to = self.bodies.iter().find(|b| b.own)?.pose;
-        let back = |p: V| {
-            let away = sub(p, to.at_mm);
-            let m = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|axis| to.direction(axis));
-            m.map(|axis| dot(axis, away))
-        };
+        let back = self.to_device()?;
         let one = |b: &Body| {
             let corners = b.shape.corners.iter().map(|c| back(b.pose.point(*c))).collect();
             Mesh { corners, triangles: b.shape.triangles.clone() }
         };
         Some(self.bodies.iter().filter(|b| !b.own).map(|b| (b.path.as_str(), b.solid, one(b))).collect())
+    }
+
+    /// The device and what stands around it, each with its name and the lowest and highest coordinates in the axes of its board.
+    /// None if the device is not in it.
+    pub fn reach_around_device(&self) -> Option<Vec<(&str, V, V)>> {
+        let back = self.to_device()?;
+        let all = self.bodies.iter().filter_map(|b| {
+            let corners = b.shape.corners.iter().map(|c| back(b.pose.point(*c)));
+            let ends =
+                corners.map(|c| (c, c)).reduce(|a, b| ([0, 1, 2].map(|i| a.0[i].min(b.0[i])), [0, 1, 2].map(|i| a.1[i].max(b.1[i]))))?;
+            Some((b.path.as_str(), ends.0, ends.1))
+        });
+        Some(all.collect())
+    }
+
+    /// From here to the axes of the board of the device, the first if there are several.
+    fn to_device(&self) -> Option<impl Fn(V) -> V + use<>> {
+        let to = self.bodies.iter().find(|b| b.own)?.pose;
+        Some(move |p: V| {
+            let away = sub(p, to.at_mm);
+            let m = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|axis| to.direction(axis));
+            m.map(|axis| dot(axis, away))
+        })
     }
 }
 

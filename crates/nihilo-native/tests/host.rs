@@ -8,6 +8,7 @@ use std::process::{Command, Stdio};
 
 /// Whatever goes wrong is its exit code. The numbers are those of C11, or follow from it.
 const PROGRAM: &str = r#"
+#include <assert.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -35,6 +36,8 @@ static __attribute__((noinline)) int deep(volatile int n) {
 }
 
 int main(int count, char **names) {
+    static_assert(sizeof(int) == 4, "C11 7.2 has this in assert.h");
+    assert(count >= 0);
     (void)names;
     volatile uint64_t big = 0x123456789abcdefu, small = (uint64_t)(count > 0 ? 1000003 : 0);
     unsigned __int128 wide = (unsigned __int128)big * 0xfedcba987654321u;
