@@ -118,9 +118,33 @@ impl Writer<'_> {
         match self.random.below(8) {
             0 => {
                 let edges = [
-                    0, 1, 0x007f_ffff, 0x0080_0000, 0x3f80_0000, 0x3f7f_ffff, 0x3f80_0001, 0x7f7f_ffff, 0x7f80_0000, 0x7fc0_0000, 0x7f80_0001,
-                    0x7fc1_2345, 0x7fa0_0000, 0x3f00_0000, 0x3fc0_0000, 0x4020_0000, 0x4f00_0000, 0x4eff_ffff, 0x4f80_0000, 0x4f7f_ffff,
-                    0x477f_f000, 0x477f_efff, 0x3380_0000, 0x3300_0000, 0x3300_0001, 0x387f_c000, 0x387f_e000,
+                    0,
+                    1,
+                    0x007f_ffff,
+                    0x0080_0000,
+                    0x3f80_0000,
+                    0x3f7f_ffff,
+                    0x3f80_0001,
+                    0x7f7f_ffff,
+                    0x7f80_0000,
+                    0x7fc0_0000,
+                    0x7f80_0001,
+                    0x7fc1_2345,
+                    0x7fa0_0000,
+                    0x3f00_0000,
+                    0x3fc0_0000,
+                    0x4020_0000,
+                    0x4f00_0000,
+                    0x4eff_ffff,
+                    0x4f80_0000,
+                    0x4f7f_ffff,
+                    0x477f_f000,
+                    0x477f_efff,
+                    0x3380_0000,
+                    0x3300_0000,
+                    0x3300_0001,
+                    0x387f_c000,
+                    0x387f_e000,
                 ];
                 sign | *self.random.pick(&edges)
             }
@@ -209,7 +233,8 @@ impl Writer<'_> {
         }
         if needs.is_empty() {
             let length = raw.bytes().len() as u32;
-            let mut read: Vec<ops::Reg> = lower::lower(self.chip.core, &insn, length, self.at(), state).ops.iter().flat_map(Op::reads).collect();
+            let mut read: Vec<ops::Reg> =
+                lower::lower(self.chip.core, &insn, length, self.at(), state).ops.iter().flat_map(Op::reads).collect();
             // The floating-point ones first, they go through r0.
             read.sort_by_key(|r| std::cmp::Reverse(if *r == 13 { 31 } else { *r }));
             read.dedup();
@@ -396,7 +421,8 @@ fn condition(c: &Condition) -> String {
 
 /// The operations as C, one after the other, without a thought about speed.
 fn c(at: u32, inst: &ops::Inst) -> String {
-    let mut out = format!("static void at_{at:x}(void) {{\n uint32_t t[{TEMPS}] = {{0}};\n (void)t;\n uint32_t next = {:#x}u;\n", at + inst.length);
+    let mut out =
+        format!("static void at_{at:x}(void) {{\n uint32_t t[{TEMPS}] = {{0}};\n (void)t;\n uint32_t next = {:#x}u;\n", at + inst.length);
     let mut open = 0;
     for op in &inst.ops {
         let line = match op {
@@ -425,12 +451,16 @@ fn c(at: u32, inst: &ops::Inst) -> String {
             Op::Test { to, test, a, b } => format!("{} = {};", value(Value::Reg(*to)), tested(*test, *a, *b)),
             Op::Compare { a, b } => {
                 let (a, b) = (value(*a), value(*b));
-                format!("{{ uint32_t a = {a}, b = {b}, r = a - b; m.f[0] = r >> 31; m.f[1] = !r; m.f[2] = a >= b; m.f[3] = ((a ^ b) & (a ^ r)) >> 31; }}")
+                format!(
+                    "{{ uint32_t a = {a}, b = {b}, r = a - b; m.f[0] = r >> 31; m.f[1] = !r; m.f[2] = a >= b; m.f[3] = ((a ^ b) & (a ^ r)) >> 31; }}"
+                )
             }
             Op::Choose { to, when, yes, no } => {
                 format!("{} = {} ? {} : {};", value(Value::Reg(*to)), condition(when), value(*yes), value(*no))
             }
-            Op::Pure { to, name, of: [a, b, c] } => format!("{} = {name}({}, {}, {});", value(Value::Reg(*to)), value(*a), value(*b), value(*c)),
+            Op::Pure { to, name, of: [a, b, c] } => {
+                format!("{} = {name}({}, {}, {});", value(Value::Reg(*to)), value(*a), value(*b), value(*c))
+            }
             Op::Load { to, bytes, signed, at, aligned } => {
                 let at = format!("{} + {:#x}u", value(at.base), at.plus as u32);
                 format!("{} = load({at}, {bytes}, {}, {});", value(Value::Reg(*to)), u8::from(*signed), u8::from(*aligned))
@@ -486,7 +516,7 @@ fn compare(chip: &Chip, name: &str, seed: u64, size: usize) {
     w.set(0, DATA);
     (0..DATA_SIZE / 16).for_each(|_| w.put(short(0xc81e)));
     [0x2000, 0x2701, 0xdf00].into_iter().for_each(|i| w.put(short(i)));
-    if w.code.len() % 4 != 0 {
+    if !w.code.len().is_multiple_of(4) {
         w.put(short(0xbf00));
     }
     let after = noise(&mut w, AROUND);
@@ -548,7 +578,10 @@ fn compare(chip: &Chip, name: &str, seed: u64, size: usize) {
         for f in &files {
             let (from, to) = (path(&format!("{f}.c")), path(&format!("{f}.o")));
             s.spawn(move || {
-                run(&clang(), &["-std=c11", "-O1", "-ffp-contract=off", "-fno-strict-aliasing", include[0], include[1], "-c", &from, "-o", &to])
+                run(
+                    &clang(),
+                    &["-std=c11", "-O1", "-ffp-contract=off", "-fno-strict-aliasing", include[0], include[1], "-c", &from, "-o", &to],
+                )
             });
         }
     });
@@ -561,9 +594,9 @@ fn compare(chip: &Chip, name: &str, seed: u64, size: usize) {
     let first: Vec<u8> = states[0].0.iter().flat_map(|v| v.to_le_bytes()).collect();
     std::fs::write(path("first.bin"), first).unwrap();
     let ours = limited(Command::new(exe).args(["first.bin", "code.bin", "data.bin", "ours.bin"].map(path)), 60);
-    let words: Vec<u32> = std::fs::read(path("ours.bin")).unwrap().chunks_exact(4).map(|b| u32::from_le_bytes(b.try_into().unwrap())).collect();
+    let words: Vec<u32> = std::fs::read(path("ours.bin")).unwrap().as_chunks().0.iter().map(|b| u32::from_le_bytes(*b)).collect();
     let mut differ = Vec::new();
-    for (i, ((theirs, it), ours)) in states.iter().zip(words.chunks_exact(WORDS)).enumerate() {
+    for (i, ((theirs, it), ours)) in states.iter().zip(words.as_chunks::<WORDS>().0).enumerate() {
         let same = |w: usize| match w {
             MONITOR => true,
             // Not the exceptions that have happened, bits 0 to 4 and 7.
