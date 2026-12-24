@@ -4,12 +4,10 @@
 //!
 //! Heights count from the surface of the board that the button stands on.
 
-use nihilo_ir::{Design, Opening, OpeningKind, PartId};
+use nihilo_ir::{Design, Opening, OpeningKind, PartId, REACHABLE_MM};
 
 /// Height of one step of what grows wider as it is printed.
 pub const STEP_MM: f64 = 0.2;
-/// A button this close to the outer face needs no plunger.
-const NEAR_MM: f64 = 1.0;
 /// How much thinner the shaft is than its hole.
 pub const LOOSE_MM: f64 = 0.4;
 /// Between plunger and button, and between collar and lid: a little play, so that
@@ -52,7 +50,7 @@ impl Plunger {
         let spec = d.enclosure.as_ref()?;
         let inside = inside(d, d.is_below(part))?;
         let height = o.at_mm.2;
-        if o.kind != OpeningKind::Button || inside + spec.wall_mm - height <= NEAR_MM {
+        if o.kind != OpeningKind::Button || inside + spec.wall_mm - height <= REACHABLE_MM {
             return None;
         }
         let hole = o.size_mm.0.min(o.size_mm.1);
