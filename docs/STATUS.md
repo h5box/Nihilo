@@ -222,8 +222,10 @@ point. Closed chains and a base that moves cannot be said.
   the `Ina226`, `Ina228` and `Ina237` are such, for their shunt lies in the supply and all of that would be solved as finely:
   up to 4 counts of 2.5 µV, 130 of 78 nV and 8 of 1.25 µV.
   What hangs on a supply that moves hears of it when that is off by 1 mV, with `--exact` 0.1 mV; the net of a
-  pin with `resolution` when it is off by that, but by no less than 50 µV. `S025` tells when that is too coarse for
-  the pin, as far as resistors and switches decide.
+  pin with `resolution` when it is off by that, but by no less than 50 µV, and where nothing but resistors, switches and one
+  capacitor hangs on that net, the pin gets the supplies as they are when it looks. `S025` tells when that is too coarse for
+  the pin, as far as resistors and switches decide. A supply itself is solved to 10 µV whoever reads it; the difference
+  between two supplies on both sides of a shunt is right to 0.2 µV in our tests.
 - No resistance is below 10 µΩ, and none before the base of a transistor below 0.1 Ω: smaller values
   count as these.
 - In the circuit every transistor inside a chip has its resistance of 25 °C, however hot the chip gets: a motor bridge gives a

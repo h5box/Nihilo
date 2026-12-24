@@ -2588,3 +2588,37 @@ fn a_switch_with_a_limit_charges_on_a_line() {
         }
     }
 }
+
+/// Pins that tell microvolts apart beside a shunt between two supplies cost nothing worth mentioning: all
+/// supplies were solved as finely for them, and a board with an arm took ten times as long.
+#[test]
+fn a_shunt_does_not_slow_the_supplies_down() {
+    let solves = |fine: Option<f64>| {
+        let mut b = Bench::new();
+        b.supply("VIN", 12.0).supply("OUT", 12.0).source("s", "VIN", 12.0, 0.05);
+        b.capacitor("c1", "VIN", "GND", 100e-6);
+        b.capacitor("c2", "OUT", "GND", 470e-6);
+        // Between two supplies, with a switch on one side and a diode to the other, SW and what hangs on
+        // it are solved with them. N is not.
+        b.element("d", Diode, &["OUT", "SW"], &[("is", 1e-9), ("n", 1.0), ("rs", 0.01)]);
+        b.element("sw", Switch, &["VIN", "SW"], &[("ron", 3e-3), ("closed", 1.0)]);
+        b.resistor("shunt", "SW", "OUT", 2e-3);
+        b.resistor("rp", "SW", "P", 22.0);
+        b.resistor("rn", "OUT", "N", 22.0);
+        let eye = |name: &str| PinDef { resolution: fine, ..pin(name, PinKind::Analog) };
+        b.chip("u", None, 0.0, 0.0, &[(eye("INP"), Some("P")), (eye("INN"), Some("N"))]);
+        b.outside("load", Load, &["OUT", "GND"], &[("amps", 0.5)]);
+        let d = Device::of(&b);
+        let mut s = Script::default();
+        // 1 Mbit/s of something that takes 30 mA for a one.
+        for i in 0..2000 {
+            s.at(1e-3 + f64::from(i) * 1e-6, at_once(d.param("load.e.amps"), 0.5 + 0.03 * f64::from(i * 7 % 3 % 2)));
+        }
+        let text = s.text() + &format!("{} end\n", ps(4e-3));
+        let run = d.run(&text, &["fast", "time"]);
+        run.time().solves + run.time().events
+    };
+    let (usual, fine) = (solves(None), solves(Some(2.5e-6)));
+    println!("{usual} without, {fine} with `resolution`");
+    assert!(fine < 1.3 * usual, "{fine} instead of {usual}");
+}

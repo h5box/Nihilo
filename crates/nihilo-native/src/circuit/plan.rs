@@ -976,11 +976,14 @@ impl<'d> Plan<'d> {
             self.clusters[k].states = if self.is_straight(k) { self.states(k) } else { 0 };
             self.clusters[k].still = STILL;
         }
-        // Whoever reads microvolts must not be told that a net has stopped ten of them too early.
+        // Whoever reads microvolts must not be told that a net has stopped ten of them too early. Not so the
+        // supplies, which hang together: nobody reads millionths of one against ground, and between two of
+        // them, on both sides of a shunt, lies what flows there, which a finer solution does not change.
+        // All of them as fine as that would never rest.
         for (part, p) in self.design.parts.iter().enumerate() {
             for (pin, net) in p.pins.iter().enumerate() {
                 let Some((net, fine)) = net.zip(self.design.def(part).pins[pin].resolution) else { continue };
-                if let Some((k, _)) = self.home[net] {
+                if let Some((k, _)) = self.home[net].filter(|(k, _)| *k > 0) {
                     let c = &mut self.clusters[k];
                     c.still = c.still.min((UNTOLD * fine).max(FINEST));
                 }

@@ -341,6 +341,10 @@ Where a pin tells smaller voltages apart (`resolution` in its package), its clus
 has arrived at a tenth of that instead of 10 µV, but at no less than 1 nV, and its steps may err
 less in the same proportion. What it knows of the supplies it draws from is no further off than
 `resolution`, or 50 µV if that is more: those copies are told on their own, the others at `band`.
+Two kinds of clusters need neither. The supplies stay as they are: what counts between two of them is what flows through the
+shunt, and as fine as a pin reads they would never rest. A net alone in closed form is told at `band`, and
+whoever reads it gets it with the supplies as they are at that moment (`follow_supplies`): with their shares in it,
+and behind them by its time constant.
 
 `rt/` brings its own exp, log, atan, sin and Wright omega in plain C, and everything
 is compiled with `-ffp-contract=off` and for the baseline of the architecture, because

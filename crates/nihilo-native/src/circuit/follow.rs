@@ -30,7 +30,9 @@ pub fn followers(d: &Design) -> Vec<Follower> {
         let fine = |pin: usize| def.pins[pin].resolution.zip(p.pins[pin]);
         let all: Vec<_> = (0..p.pins.len()).filter_map(|pin| fine(pin).map(|(resolution, net)| (pin, resolution, net))).collect();
         for &(pin, resolution, net) in &all {
-            let Some(k) = plan.home_of(net).filter(|k| *k > 0) else { continue };
+            // A net alone is put right whenever somebody reads it, `follow_supplies` in `rt/circuit.c`.
+            let steps = |k: &usize| *k > 0 && !(plan.clusters[*k].simple && plan.clusters[*k].nodes.len() == 1);
+            let Some(k) = plan.home_of(net).filter(steps) else { continue };
             for &rail in &plan.clusters[k].rails {
                 let mut share = |net: NetId| match plan.home_of(net) {
                     Some(k) if k > 0 && plan.clusters[k].rails.contains(&rail) => {

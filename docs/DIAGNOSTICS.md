@@ -1047,7 +1047,8 @@ warning. A supervisor beside the controller that pulls its reset pin is not coun
 The package of a converter says with `resolution` how small a difference it tells apart, and its net is solved
 that finely. But what the net has from a supply that moves, for example through a divider, it hears of only when that is off by
 50 µV, or by the resolution if that is more. The message says how much of that reaches the pin, or the difference
-to the pin that follows the supply most alike: a bridge does not notice it. It counts the way
+to the pin that follows the supply most alike: a bridge does not notice it. A divider with one net between is put right
+whenever the pin looks, and is never meant. It counts the way
 through resistors and switches only and says nothing where a diode, a transistor or an amplifier is part of the net. `--exact` changes nothing about it.
 
 ## Layout, enclosure, physics
