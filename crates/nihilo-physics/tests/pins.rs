@@ -230,3 +230,93 @@ fn heat_that_may_last_is_a_warning() {
     // Nor does a harmless second say anything.
     assert_eq!(judged(&d, &l, &[on_for(&d, 0.05, 1)]).len(), 0);
 }
+
+/// A transistor that switches what hangs on a connector, 3 A of it.
+fn switch(extra: &str, volts: &str) -> (Design, Layout) {
+    let d = design(&format!(
+        "use passive\nuse transistor/ao3400a\nuse connector/header\nuse diode/smf5v0a\n{}device T {{
+            net VM 5V; net SW{volts}; net GND ground; net ON; a: Lug; a.P -- VM; b: Lug; b.P -- GND
+            q: Ao3400a; q.D -- SW; q.S -- GND; q.G -- ON; pull: Res(100k); pull.A -- ON; pull.B -- GND
+            j: Header4; j.P1 -- VM; j.P2 -- SW; {extra}
+            board {{ size 100mm x 40mm }} }}",
+        lug("Lug", 1.0, 1.0),
+    ));
+    let mut l = Layout::default();
+    let mut at =
+        vec![("a", 5.0, 5.0, 0.0), ("b", 5.0, 35.0, 0.0), ("q", 20.0, 20.0, 0.0), ("pull", 20.0, 32.0, 0.0), ("j", 80.0, 20.0, 0.0)];
+    if extra.contains("fly") {
+        at.push(("fly", 50.0, 30.0, 0.0));
+    }
+    if extra.contains("k:") {
+        at.push(("k", 80.0, 34.0, 0.0));
+    }
+    put(&d, &mut l, &at);
+    (d, l)
+}
+
+fn joined(d: &Design, l: &mut Layout, width_mm: f64, ends: &[&str]) {
+    let pad = |path: &str| {
+        let r = pin(d, path);
+        let pad = d.footprint(r.part).pads.iter().find(|p| d.pad_pin(r.part, p) == Some(r)).unwrap();
+        l.placement(r.part).unwrap().apply((pad.x, pad.y))
+    };
+    let points: Vec<_> = ends.iter().map(|p| pad(p)).collect();
+    for to in &points[1..] {
+        l.tracks.push(Track { net: net(d, "SW"), layer: Layer::Top, width_mm, from: points[0], to: *to });
+    }
+}
+
+fn carrying(d: &Design, loads: &[(&str, f64)]) -> SimReport {
+    let mut run = quiet_run(d, 5.0);
+    for (path, amps) in loads {
+        run.nodes[0].parts[part(d, path)].avg_amps = *amps;
+    }
+    run
+}
+
+/// The router lays a net without a voltage as thin as a signal, whatever a transistor sends
+/// through it.
+#[test]
+fn a_switched_load_gets_its_copper_hot() {
+    for (volts, width, amps, wanted) in [
+        ("", 0.2, 3.0, Some(Severity::Error)),
+        (" 5V", 0.2, 3.0, Some(Severity::Error)),
+        ("", 0.2, 0.9, Some(Severity::Warning)),
+        ("", 3.0, 3.0, None),
+        ("", 0.2, 0.02, None),
+    ] {
+        let (d, mut l) = switch("", volts);
+        joined(&d, &mut l, width, &["q.D", "j.P2"]);
+        let sw = net(&d, "SW");
+        let rails: Vec<RailDrop> = rails(&d, &l, &[carrying(&d, &[("q", amps)])]).into_iter().filter(|r| r.net == sw).collect();
+        assert!(rails.iter().all(|r| (r.amps - amps).abs() < 1e-9 && r.paths == Paths::Through), "{rails:?}");
+        // Signals that carry next to nothing are not even reported.
+        assert_eq!(rails.is_empty(), volts.is_empty() && amps < 0.1);
+        let found = findings(&d, &PhysicsReport { rails, ..PhysicsReport::default() }).0;
+        assert_eq!(of(&found, "P003"), Vec::from_iter(wanted), "{volts} {width} {amps}: {found:?}");
+        let advice = found.iter().any(|f| f.help.as_ref().unwrap().contains("`net SW 5V`"));
+        assert_eq!(advice, wanted.is_some() && volts.is_empty());
+        assert_eq!(of(&found, "P002"), [], "{found:?}");
+    }
+}
+
+/// Where a run leaves open which way the current goes, it is no more than a warning.
+#[test]
+fn a_guess_is_no_error() {
+    let fly = "fly: Smf5v0a; fly.A -- SW; fly.K -- VM;";
+    let two = "k: Header4; k.P1 -- VM; k.P2 -- SW;";
+    for (extra, ends, loads, guessed) in [
+        // The rest can only go to the connector.
+        (fly, vec!["q.D", "j.P2", "fly.A"], vec![("q", 3.0), ("fly", 0.1)], false),
+        // To which of the two connectors?
+        (two, vec!["q.D", "j.P2", "k.P2"], vec![("q", 5.0)], true),
+    ] {
+        let (d, mut l) = switch(extra, "");
+        joined(&d, &mut l, 0.2, &ends);
+        let rails: Vec<RailDrop> = rails(&d, &l, &[carrying(&d, &loads)]).into_iter().filter(|r| r.net == net(&d, "SW")).collect();
+        assert_eq!((rails.len(), rails[0].paths == Paths::Assumed), (1, guessed), "{rails:?}");
+        let found = findings(&d, &PhysicsReport { rails, ..PhysicsReport::default() }).0;
+        assert_eq!(of(&found, "P003"), [if guessed { Severity::Warning } else { Severity::Error }], "{found:?}");
+        assert_eq!(found[0].help.as_ref().unwrap().contains("assumption"), guessed);
+    }
+}

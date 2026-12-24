@@ -29,7 +29,7 @@ const LOST_FAR: f64 = 0.1;
 const LOST_ALL: f64 = 0.99;
 
 /// How much warmer than the board copper may get, kelvin.
-const WARM_K: f64 = 10.0;
+pub(crate) const WARM_K: f64 = 10.0;
 const HOT_K: f64 = 30.0;
 
 /// Edges that take more than this share of the time allowed are close to it.
@@ -178,6 +178,10 @@ fn lowest(d: &Design, net: NetId) -> Option<f64> {
 }
 
 fn lost_voltage(d: &Design, rails: &[RailDrop], r: &RailDrop) -> Option<Diag> {
+    // Volts are lost between a source and what it feeds.
+    if r.paths != Paths::Fed {
+        return None;
+    }
     let ground = |x: &&RailDrop| d.nets[x.net].kind == NetKind::Ground;
     let share = |x: &RailDrop| nominal(d, x.net).map_or(0.0, |v| x.worst_volts / v);
     let (net, supply, share_lost) = (&d.nets[r.net].name, nominal(d, r.net)?, share(r));
@@ -232,8 +236,13 @@ pub(crate) fn brief_warmth(d: &Design, r: &RailDrop) -> f64 {
     rise(d, r.second_amps, r.second_per_mm)
 }
 
+/// Kelvin by which a track gets warmer than the board.
+pub(crate) fn warmth_in(d: &Design, amps: f64, width_mm: f64) -> f64 {
+    track_rise(amps, width_mm, d.board.copper_um * 1e-3)
+}
+
 fn rise(d: &Design, amps: f64, amps_per_mm: f64) -> f64 {
-    if amps_per_mm <= 0.0 { 0.0 } else { track_rise(amps, amps / amps_per_mm, d.board.copper_um * 1e-3) }
+    if amps_per_mm <= 0.0 { 0.0 } else { warmth_in(d, amps, amps / amps_per_mm) }
 }
 
 fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
@@ -242,7 +251,7 @@ fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
     let lasting = usual <= HOT_K && brief > HOT_K;
     let (rise, amps, per_mm) = if lasting { (brief, r.second_amps, r.second_per_mm) } else { (usual, r.dense_amps, r.amps_per_mm) };
     let (net, dense) = (&d.nets[r.net].name, format_si(per_mm, Unit::Ampere));
-    let diag = graded("P003", rise > HOT_K && !lasting, rise > WARM_K, |_| match lasting {
+    let diag = graded("P003", rise > HOT_K && !lasting && r.paths != Paths::Assumed, rise > WARM_K, |_| match lasting {
         true => {
             format!(
                 "in its worst second copper of {net} carries {dense} per mm of width; if that lasted, it would get {rise:.0} K warmer than the board"
@@ -251,7 +260,17 @@ fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
         false => format!("copper of {net} carries {dense} per mm of width and gets {rise:.0} K warmer than the board"),
     })?;
     let numbers = json!({ "amps_per_mm": per_mm, "amps": amps, "rise_kelvin": rise, "copper_um": d.board.copper_um });
-    Some(diag.about(net).help("make the narrowest part of its tracks wider; `nihilo explain physics` has the formula").data(numbers))
+    let mut help = String::from("make the narrowest part of its tracks wider; `nihilo explain physics` has the formula");
+    if d.nets[r.net].kind == NetKind::Signal {
+        help += &format!(
+            ". The router lays signals thin: with its voltage in the source, for example `net {} 5V`, it is laid like a supply, as wide as `power-track` in `rules` says",
+            net.replace('.', "_")
+        );
+    }
+    if r.paths == Paths::Assumed {
+        help += ". No run tells how the current divides among the pins; this is an assumption";
+    }
+    Some(diag.about(net).help(help).data(numbers))
 }
 
 fn slow_edge(d: &Design, e: &EdgeReport) -> Option<Diag> {

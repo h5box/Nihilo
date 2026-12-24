@@ -378,7 +378,7 @@ fn node(d: &Design, sc: &Scenario, index: usize) -> NodeReport {
     let mut out = NodeReport {
         parts: vec![PartStress::default(); d.parts.len()],
         nets: vec![NetStress::default(); d.nets.len()],
-        supply: SupplyUse { avg_amps: 0.018_43 + 0.002 * sc.duration, peak_amps: 0.0871, joules: 0.0921 * end },
+        supply: SupplyUse { avg_amps: 0.018_43 + 0.002 * sc.duration, peak_amps: 0.0871, joules: 0.0921 * end, ..SupplyUse::default() },
         firmware: thinks(d).then_some(FirmwareUse {
             busy: 0.183,
             instructions: 21_000_000,
@@ -569,6 +569,7 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
             dense_amps: 0.0184,
             second_per_mm: 0.0,
             second_amps: 0.0,
+            paths: Paths::Fed,
         })
     });
     let signal = |name: &str| d.net_by_name(name);

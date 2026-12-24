@@ -43,31 +43,52 @@ pub(crate) enum Over {
     Second,
 }
 
-/// The currents of every supply net and of ground, scenario by scenario and busy second by
+/// What flows in a net at one time.
+#[derive(Clone, Debug)]
+pub(crate) struct Flow {
+    pub over: Over,
+    pub paths: Paths,
+    pub pins: Currents,
+}
+
+/// The currents of every net that carries any, scenario by scenario and busy second by
 /// busy second, the largest first. Those in which every pin takes less than in an earlier one
 /// are left out, but no second stands for a scenario: it need not last.
-pub(crate) fn currents(d: &Design, runs: &[SimReport]) -> BTreeMap<NetId, Vec<(Over, Currents)>> {
+pub(crate) fn currents(d: &Design, runs: &[SimReport]) -> BTreeMap<NetId, Vec<Flow>> {
     let through = |c: &Currents| c.values().filter(|a| **a > 0.0).sum::<f64>();
-    let mut all: BTreeMap<NetId, Vec<(Over, Currents)>> = BTreeMap::new();
-    for n in runs.iter().flat_map(|r| &r.nodes) {
-        let average: Vec<f64> = n.parts.iter().map(|s| s.avg_amps).collect();
-        for (over, amps) in [(Over::Scenario, &average)].into_iter().chain(n.busy.iter().map(|b| (Over::Second, b))) {
-            for (net, pins) in balanced(d, amps) {
-                all.entry(net).or_default().push((over, pins));
+    let mut all: BTreeMap<NetId, Vec<Flow>> = BTreeMap::new();
+    let each = |look: &mut dyn FnMut(Over, &[f64])| {
+        for n in runs.iter().flat_map(|r| &r.nodes) {
+            look(Over::Scenario, &n.parts.iter().map(|s| s.avg_amps).collect::<Vec<_>>());
+            n.busy.iter().for_each(|b| look(Over::Second, b));
+        }
+    };
+    each(&mut |over, amps| {
+        for (net, pins) in balanced(d, amps) {
+            all.entry(net).or_default().push(Flow { over, paths: Paths::Fed, pins });
+        }
+    });
+    // Signals, and supplies of which nobody can tell what feeds them: a motor on a connector may
+    // be all there is between one and the other.
+    let left: Vec<NetId> = (0..d.nets.len()).filter(|n| d.nets[*n].kind != NetKind::Ground && !all.contains_key(n)).collect();
+    each(&mut |over, amps| {
+        for &net in &left {
+            if let Some((pins, paths)) = switched(d, net, amps) {
+                all.entry(net).or_default().push(Flow { over, paths, pins });
             }
         }
-    }
+    });
     for of_net in all.values_mut() {
-        of_net.sort_by(|a, b| through(&b.1).total_cmp(&through(&a.1)));
-        let mut kept: Vec<(Over, Currents)> = Vec::new();
-        for (over, c) in std::mem::take(of_net) {
-            let covers = |(of, k): &(Over, Currents)| {
-                let slack = ALIKE * through(k);
-                (*of == Over::Scenario || over == Over::Second)
-                    && c.iter().all(|(pin, a)| a.abs() <= k.get(pin).map_or(0.0, |x| x.abs()) + slack)
+        of_net.sort_by(|a, b| through(&b.pins).total_cmp(&through(&a.pins)));
+        let mut kept: Vec<Flow> = Vec::new();
+        for c in std::mem::take(of_net) {
+            let covers = |k: &Flow| {
+                let slack = ALIKE * through(&k.pins);
+                (k.over == Over::Scenario || c.over == Over::Second)
+                    && c.pins.iter().all(|(pin, a)| a.abs() <= k.pins.get(pin).map_or(0.0, |x| x.abs()) + slack)
             };
             if !kept.iter().any(covers) {
-                kept.push((over, c));
+                kept.push(c);
             }
         }
         *of_net = kept;
@@ -179,6 +200,67 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, Currents> {
     out
 }
 
+/// What a run tells about a pin of a net that is no supply.
+enum Known {
+    /// The magnitude of its average.
+    Amps(f64),
+    /// Too little to matter where others carry much.
+    Hardly,
+    Nothing,
+}
+
+fn known(d: &Design, at: PinRef, amps: &[f64]) -> Known {
+    let (part, def) = (&d.parts[at.part], d.def(at.part));
+    let kind = def.pins[at.pin].kind;
+    let of_part = Known::Amps(amps.get(at.part).copied().unwrap_or(0.0).abs());
+    if def.behavior.as_ref().and_then(|b| b.supply) == Some(at.pin) {
+        return of_part;
+    }
+    if kind.is_digital() || kind == PinKind::Analog {
+        return Known::Hardly;
+    }
+    let here = Node::Pin(at.pin);
+    match part.elements.first().and_then(|e| Some((e.kind, e.nodes.iter().position(|n| *n == here)?))) {
+        // What a capacitor takes it gives back.
+        Some((ElementKind::Capacitor, _) | (ElementKind::Nmos | ElementKind::Pmos, 1)) => Known::Hardly,
+        Some(_) => of_part,
+        None => Known::Nothing,
+    }
+}
+
+/// What flows in a net that is no supply by name: a transistor's drain with a motor on it, what
+/// lies behind a fuse. The pin known to carry most feeds the others here, whichever way it
+/// really goes. What it carries and no other is known to must leave through the pins of which
+/// nothing is known, a connector's for instance. If there is one of these, that is certain, and
+/// it is no less than what is said here. How it divides among several is a guess.
+fn switched(d: &Design, net: NetId, amps: &[f64]) -> Option<(Currents, Paths)> {
+    let real = |r: &PinRef| !d.def(r.part).is_virtual() && d.def(r.part).class != PartClass::TestPoint;
+    let mut pins: Vec<(PinRef, Known)> = d.pins_on(net).map(|(r, _)| r).filter(real).map(|r| (r, known(d, r, amps))).collect();
+    let size = |k: &Known| if let Known::Amps(a) = k { *a } else { 0.0 };
+    let most = (0..pins.len()).max_by(|a, b| size(&pins[*a].1).total_cmp(&size(&pins[*b].1)))?;
+    let (from, found) = pins.remove(most);
+    let all = size(&found);
+    if all <= 0.0 || pins.is_empty() {
+        return None;
+    }
+    if pins.iter().all(|(_, k)| matches!(k, Known::Hardly)) {
+        pins.iter_mut().for_each(|(_, k)| *k = Known::Nothing);
+    }
+    let said: f64 = pins.iter().map(|(_, k)| size(k)).sum();
+    let open = pins.iter().filter(|(_, k)| matches!(k, Known::Nothing)).count();
+    // More than there is: some of them bring current, too, and nobody knows which.
+    let scale = if said > all || (open == 0 && said > 0.0) { all / said } else { 1.0 };
+    let rest = (all - said * scale) / open.max(1) as f64;
+    let share = |k: &Known| if matches!(k, Known::Nothing) { rest } else { size(k) * scale };
+    let mut out: Currents = pins.iter().map(|(r, k)| (*r, share(k))).filter(|(_, a)| *a > 0.0).collect();
+    if out.is_empty() {
+        return None;
+    }
+    out.insert(from, -all);
+    let adds_up = if open == 0 { (said - all).abs() <= ALIKE * all } else { open == 1 && said <= all };
+    Some((out, if pins.len() == 1 || adds_up { Paths::Through } else { Paths::Assumed }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -243,7 +325,7 @@ mod tests {
         ];
         let all = currents(&d, &runs);
         let of = |net: &str| -> Vec<Vec<f64>> {
-            all[&d.net_by_name(net).unwrap()].iter().map(|c| c.1.values().filter(|a| **a > 0.0).copied().collect()).collect()
+            all[&d.net_by_name(net).unwrap()].iter().map(|c| c.pins.values().filter(|a| **a > 0.0).copied().collect()).collect()
         };
         let mut both = of("V3V3");
         both.iter_mut().for_each(|c| c.sort_by(f64::total_cmp));

@@ -11,6 +11,8 @@ pub struct Seconds {
     /// By device and part: ampere-seconds and joules until then, and the most within a second.
     parts: Vec<Vec<[f64; 4]>>,
     busy: Vec<Busy>,
+    /// By device: ampere-seconds of its supply until then, and the most within a second.
+    supply: Vec<[f64; 2]>,
 }
 
 /// Currents that differ by less than this share of all current are alike.
@@ -78,6 +80,12 @@ impl Seconds {
     fn count(&mut self, nodes: &[NodeReport]) {
         self.parts.resize(nodes.len(), Vec::new());
         self.busy.resize_with(nodes.len(), Busy::default);
+        self.supply.resize(nodes.len(), [0.0; 2]);
+        for (n, [coulombs, most]) in nodes.iter().zip(&mut self.supply) {
+            let until_now = n.supply.avg_amps * self.counted as f64;
+            *most = most.max(until_now - *coulombs);
+            *coulombs = until_now;
+        }
         for ((n, parts), busy) in nodes.iter().zip(&mut self.parts).zip(&mut self.busy) {
             let mut amps = Vec::with_capacity(n.parts.len());
             parts.resize(n.parts.len(), [0.0; 4]);
@@ -94,6 +102,9 @@ impl Seconds {
 
     /// Notes the worst seconds in what `finish` returned.
     pub fn note(&self, r: &mut SimReport) {
+        for (n, [_, most]) in r.nodes.iter_mut().zip(&self.supply) {
+            n.supply.second_amps = *most;
+        }
         for (n, busy) in r.nodes.iter_mut().zip(&self.busy) {
             n.busy = busy.beyond(&n.parts.iter().map(|p| p.avg_amps).collect::<Vec<_>>());
         }

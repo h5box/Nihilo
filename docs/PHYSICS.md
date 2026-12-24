@@ -193,8 +193,17 @@ For each supply net and for ground: the potential `V` in its copper on both side
 A pin that no copper connects with a source loses the whole supply. Pins feed a net when their
 current is negative; if there is none, the output of a regulator does, or the connector by which
 power comes in, or else the strongest of the transistors, diodes, resistors and inductors that
-lead to a net which is no supply by name. That net itself is not solved: give it a voltage,
-`net SWITCHED 5V`, if it carries much.
+lead to a net which is no supply by name.
+
+What a transistor switches or what lies behind a fuse is no supply by name either, and the router
+lays it as thin as a signal. Such nets are solved for the heat of their copper (P003), and so
+are supplies of which nobody can tell what feeds them; volts lost there are not judged. The pin
+that is known to carry most, by the first element of its part or by its supply current, feeds
+the others (`paths`). What none of the others is known to take goes to the pins of which nothing
+is known, those of a connector for instance. If there is one of these, that is certain, and no
+less than what is said. If there are several, it is `assumed` to divide equally, and P003 is a
+warning at most. Inputs, outputs of the processor, gates and capacitors count as nothing beside
+what carries much. A signal that carries too little to warm the thinnest track by 10 K is left out.
 
 The currents are averages over one scenario, or over one of its busy seconds: those in which a
 part, or all together, took clearly more than on average. They are what flowed at one time, so
@@ -237,9 +246,9 @@ Resistance of solder and pins, foil that is thinner than ordered or less pure th
 copper, and copper that is warmer than the room, 0.4 % per kelvin. All of them make the true
 loss larger than the computed one.
 
-Nets that are no supply: what a transistor switches, a motor for instance, or what lies behind a
-fuse without a voltage of its own in the source. They are routed as narrow as signals and
-**nothing is said about their current**. Give such a net wide tracks by hand.
+What pulses do to copper: it is warmed by the square of a current, but here counts the average of
+its magnitude. A motor that a transistor feeds a quarter of the time warms its tracks like twice
+the average that is reported.
 
 What is on for less than a second counts with its average over that second: while it is on,
 copper loses more than reported.

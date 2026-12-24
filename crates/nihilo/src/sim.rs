@@ -315,7 +315,7 @@ mod tests {
         });
         let node = NodeReport {
             consoles: [("term".to_string(), "sentinel\nT=23.0\n".to_string())].into(),
-            supply: SupplyUse { avg_amps: 0.0123456, peak_amps: 0.05, joules: 0.1 },
+            supply: SupplyUse { avg_amps: 0.0123456, peak_amps: 0.05, joules: 0.1, ..SupplyUse::default() },
             waves: vec![Wave::new(rail, vec![(0.0, 0.0), (0.1, 3.3), (1.0, 3.3)])],
             frames,
             ..NodeReport::default()

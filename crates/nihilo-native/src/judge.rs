@@ -173,11 +173,12 @@ fn faults(d: &Design, r: &SimReport, node: usize, n: &NodeReport, out: &mut Diag
 /// The supply current the source allows.
 fn budget(d: &Design, runs: &[SimReport], out: &mut Diags) {
     let Some(limit) = d.limits.supply_amps else { return };
-    let used = runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (n.supply.avg_amps, r)));
-    let Some((amps, r)) = used.max_by(|a, b| a.0.total_cmp(&b.0)).filter(|(amps, _)| *amps > limit * SLACK) else { return };
+    let used = runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (n.supply.avg_amps.max(n.supply.second_amps), n.supply.avg_amps, r)));
+    let Some((amps, average, r)) = used.max_by(|a, b| a.0.total_cmp(&b.0)).filter(|x| x.0 > limit * SLACK) else { return };
     let text = format!(
-        "the device draws {} on average in `{}`; `limits` allows {}",
+        "the device draws {} on average {}in `{}`; `limits` allows {}",
         format_si(amps, Unit::Ampere),
+        if average > limit * SLACK { "" } else { "over the worst second " },
         r.scenario,
         format_si(limit, Unit::Ampere)
     );
@@ -397,6 +398,9 @@ mod tests {
         r.nodes[0].supply.avg_amps = 0.25;
         r.nodes[0].firmware = Some(FirmwareUse { ram_bytes: 2048, ram_total: 2048, stack_bytes: 300, ..FirmwareUse::default() });
         assert_eq!(codes(&d, std::slice::from_ref(&r)), [""; 0]);
+        r.nodes[0].supply.second_amps = 0.26;
+        let found = findings(&d, std::slice::from_ref(&r));
+        assert!(found.0[0].code == "S004" && found.0[0].message.contains("over the worst second"), "{found:?}");
         r.nodes[0].supply.avg_amps = 0.26;
         r.nodes[0].firmware.as_mut().unwrap().ram_bytes = 2052;
         pin(&d, &mut r, "env.SDA").doubtful = 3;

@@ -267,7 +267,7 @@ mod tests {
         let said = |at| LogLine { at, part: "host".into(), text: "VBUS is at 2.0 V before the source switches on".into(), fault: false };
         let node = NodeReport {
             log: vec![said(0.155), said(1.7)],
-            supply: SupplyUse { avg_amps: 0.0213, peak_amps: 0.18, joules: 0.27 },
+            supply: SupplyUse { avg_amps: 0.0213, peak_amps: 0.18, joules: 0.27, ..SupplyUse::default() },
             firmware: Some(FirmwareUse { flash_bytes: 9123, flash_total: 16384, ram_bytes: 811, ram_total: 2048, ..Default::default() }),
             ..NodeReport::default()
         };
@@ -320,6 +320,7 @@ mod tests {
                     dense_amps: 0.09,
                     second_per_mm: 0.0,
                     second_amps: 0.0,
+                    paths: Paths::Fed,
                 }],
                 edges: vec![EdgeReport {
                     net: sda,

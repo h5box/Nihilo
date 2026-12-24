@@ -527,7 +527,7 @@ on. Each is reported once, for the run in which it was worst.
 
 ### S004 - More supply current than allowed
 
-The average over a scenario exceeds `limits { supply-current .. }`.
+The average over a scenario, or over its worst second, exceeds `limits { supply-current .. }`.
 
 ### S005 - The stack runs into the data
 
@@ -779,6 +779,10 @@ The current per width of copper is so large that by IPC-2221 a track gets more t
 warmer than the board around it (a warning: 10 K, or 30 K if the worst second of a scenario
 lasted). Make the narrowest part of the net's
 tracks wider, use more than one via, or order thicker copper (`copper 70um`).
+
+This holds for signals, too: what a transistor switches is laid as thin as any signal. With its
+voltage in the source, for example `net SW 5V`, it is laid as wide as `power-track` in `rules`
+says. Where no run tells through which of several pins the current goes, it is a warning at most.
 
 ### P004 - An edge is too slow or a level too weak
 
