@@ -1,11 +1,11 @@
 # MDD, MB1S to MB10S, Rev 2024A2; the surge is one half of a sine of 8.3 ms
-what,pin,low,high,page
-amps,,,1A,1
-peak-amps,,,35A,1
-volts,,,1000V,1
-theta-ja,,,85C/W,1
-junction,,-55C,150C,1
-ambient,,-55C,150C,1
-watts,,,,-
-esd-contact,,,,-
-esd-hbm,,,,-
+part,what,pin,low,high,page
+Mb10s,amps,,,1A,1
+Mb10s,peak-amps,,,35A,1
+Mb10s,volts,,,1000V,1
+Mb10s,theta-ja,,,85C/W,1
+Mb10s,junction,,-55C,150C,1
+Mb10s,ambient,,-55C,150C,1
+Mb10s,watts,,,,-
+Mb10s,esd-contact,,,,-
+Mb10s,esd-hbm,,,,-

@@ -74,7 +74,7 @@ sha256 = "9d0edba9b3ce9c823ff1a89a23e727ab266b3e72713c62c9a226381ecd490a35"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "e0ce4550ec00a5b5217c57ce9d74515e86d02e94cff4bb37b44d24c7883f0f47"
+sha256 = "c4c5b422e27e1a157a804037c642610aa110a703f3eb28ee287a52d594d5cc2c"
 
 [packages."passive/electrolytic"]
 version = "1.0.0"
