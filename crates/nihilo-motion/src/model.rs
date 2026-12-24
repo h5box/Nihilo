@@ -76,6 +76,8 @@ pub struct Motor {
     pub rotor: f64,
     /// Greatest torque at the shaft, N m.
     pub torque: Option<f64>,
+    /// The torque that it can give for good without getting too hot, N m at the shaft.
+    pub lasting: Option<f64>,
     /// Share of the power that arrives, from the motor to the joint and back. A gear that
     /// locks itself has less than 0 back; friction alone makes that 2 - 1 / efficiency.
     pub efficiency: f64,
@@ -210,7 +212,17 @@ impl Axis {
 
 impl Default for Motor {
     fn default() -> Motor {
-        Motor { ratio: 1.0, rotor: 0.0, torque: None, efficiency: 1.0, efficiency_back: 1.0, gear: None, servo: None, delay: 0.0 }
+        Motor {
+            ratio: 1.0,
+            rotor: 0.0,
+            torque: None,
+            lasting: None,
+            efficiency: 1.0,
+            efficiency_back: 1.0,
+            gear: None,
+            servo: None,
+            delay: 0.0,
+        }
     }
 }
 
@@ -313,6 +325,9 @@ impl Bodies {
             }
             if a.range.is_some_and(|(low, high)| low.is_nan() || high.is_nan() || low >= high) {
                 said.push(wrong("has a range whose lower end is not below the upper one".into(), "give the lower end first"));
+            }
+            if m.lasting.is_some_and(|t| !(t > 0.0 && t.is_finite())) {
+                said.push(wrong("has a motor that can do nothing for good".into(), "give more than 0, or leave it out"));
             }
             if m.ratio == 0.0 || !(m.efficiency > 0.0 && m.efficiency <= 1.0 && m.efficiency_back.is_finite() && m.efficiency_back <= 1.0) {
                 let help = "the ratio is not 0, the efficiency above 0 and up to 1, the one backwards up to 1";

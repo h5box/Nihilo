@@ -191,11 +191,23 @@ that the circuit expects.
 gears: a gear that gives way becomes a rotor of its own and a tendon with a dead band. URDF has no word
 for rotors, springs, gears and servos. Whatever does not fit is said (`B004`), never dropped.
 
+The geometry of motion is in `reach.rs` and `touch.rs`. `Bodies::poses` goes forward. `Bodies::bring` goes back:
+a place, and if wanted a direction or a whole orientation, become angles within the ranges at which nothing touches,
+from where the machine stands and then from 65 other poses; without a solution it returns the nearest place it found.
+`Bodies::holding` is the torque that keeps every joint still, `Bodies::hardest` the most that each has to hold and
+in which pose, with what that asks of the shaft of its motor as a share of `Motor::lasting`, and `Bodies::reach` the box and the
+greatest distance that a tool gets to. These need no grid: along a single joint every such value is
+a + b cos q + c sin q, so each joint has its best angle in closed form, and going round them climbs to a
+maximum. `Touch` finds links that stand in each other, by the distance between simple convex solids, and how far a
+joint can turn before something touches.
+
 The judge is MuJoCo 4.2.0 (`crates/nihilo-motion/tests`). Accelerations of 300 random states of the SO-101
 agree to 8e-16 of the largest, of 24 random trees with several joints per body, slides and free bodies to 3e-13. Seven
 seconds of the SO-101 with friction, servos and stops stay within 0.09 degrees. Robots that
 we write accelerate in MuJoCo like the originals (5e-11 as MJCF, 6e-9 as URDF), and an arm with play in its elbow
-stays within 0.05 degrees of the engine for a second. A step of the SO-101 takes
+stays within 0.05 degrees of the engine for a second. Distances between 795 pairs of
+solids agree to 2e-10 m, the links that touch in 400 poses of the SO-101 are the same, holding torques agree to
+1e-14 N m, and 20 000 random poses never ask for more than the hardest one. A step of the SO-101 takes
 2 us, so with 1 ms steps the arm runs some 500 times faster than the clock.
 
 ### Firmware

@@ -137,6 +137,9 @@ fn says_what_a_file_cannot_hold() {
     a.motor.as_mut().unwrap().efficiency = 0.8;
     let (_, said) = mjcf::write(&b);
     assert!(said.0.len() == 1 && said.0[0].code == "B004" && said.0[0].message.contains("losses"), "{said:?}");
+    b.links[elbow].joint.axis_mut().unwrap().motor.as_mut().unwrap().lasting = Some(1.0);
+    let (_, said) = mjcf::write(&b);
+    assert!(said.0.len() == 2 && said.0[0].message.contains("for good"), "{said:?}");
     let (_, said) = urdf::write(&b);
     assert_eq!(said.0.len(), 6);
     assert!(said.0[2].message.contains("rotor, the losses of its gear, its servo"), "{said:?}");

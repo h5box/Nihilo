@@ -100,8 +100,13 @@ instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` r
 There is an engine for links and joints, and robot descriptions in MJCF and URDF can be read and written,
 but no command, no source and no scenario uses them yet.
 
-- Nothing touches anything: links pass through each other, the table and the floor. A joint only knows its own
+- In motion nothing touches anything: links pass through each other, the table and the floor. A joint only knows its own
   stops.
+- Which links would touch in a pose can be asked, but only of the simple solids of the description, not of its
+  meshes, and neighbours on one joint are left out. How far a joint can turn is looked at every degree or
+  millimetre: something thinner can be missed.
+- The hardest pose to hold, the reach and the angles for a place are searched from 65 starts. A better one that none
+  of them leads to stays unknown. The hardest pose and the reach do not care whether links touch there.
 - Trees only. No closed chains, no ball joints, no cables that pull, no soft bodies, no resistance of
   the air. At most 64 links.
 - A stop is as good as rigid and does not bounce, so the force of a blow is not the real one.

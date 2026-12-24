@@ -4,14 +4,18 @@
 
 pub mod mjcf;
 pub mod model;
+pub mod reach;
 mod read;
 pub mod space;
+pub mod touch;
 pub mod urdf;
 mod write;
 pub mod xml;
 
 pub use model::*;
+pub use reach::{Found, Goal, Hold, Reach, Way};
 pub use space::{Mass, Pose, Turn};
+pub use touch::{Clash, Touch};
 
 /// The arm SO-101 of The Robot Studio, see `models/README.md`.
 pub const SO101: &str = include_str!("../models/so101.xml");

@@ -193,6 +193,11 @@ impl Writer<'_> {
         }
         let driven: Vec<(&Axis, &Motor)> = axes.iter().filter_map(|a| Some((*a, a.motor.as_ref()?))).collect();
         for (a, m) in &driven {
+            if m.lasting.is_some() {
+                let text = format!("what the motor of `{}` can do for good was left out: this file has no word for it", a.name);
+                let help = "the greatest torque of the motor is written; keep the mean below the other one yourself";
+                self.said.push(Diag::warning("B004", text).about(&a.name).help(help));
+            }
             if m.efficiency != 1.0 || m.efficiency_back != 1.0 {
                 let text = format!("the losses of the gear of `{}` were left out: MuJoCo knows none that follow the torque", a.name);
                 let help = "add them to the dry friction of the joint, at the torque that matters most";
