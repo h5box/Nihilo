@@ -1,0 +1,43 @@
+// C004
+// 13.2 V for a bridge that bears 12.
+use passive
+use motor-driver/h-bridge
+use world/bench-supply
+use rig
+
+device Wrong {
+    net V13 13.2V
+    net V33 3.3V
+    net GND ground
+    ic: Drv8837
+    ic.VM -- V13
+    ic.VCC -- V33
+    ic.GND -- GND
+    ic.PAD -- GND
+    V13 -- c1: Cap(100nF) -- GND
+    V33 -- c2: Cap(100nF) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V13
+        supply.N -- GND
+        logic: BenchSupply
+        logic.P -- V33
+        logic.N -- GND
+        hands: Hands
+        hands.VCC -- V33
+        hands.GND -- GND
+        coil: Coil
+        coil.GND -- GND
+        hands.IN1 -- ic.IN1
+        hands.IN2 -- ic.IN2
+        coil.P -- ic.OUT1
+        coil.N -- ic.OUT2
+        hands.EN -- ic.nSLEEP
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 20ms {
+    set supply.volts 13.2V
+    set logic.volts 3.3V
+}

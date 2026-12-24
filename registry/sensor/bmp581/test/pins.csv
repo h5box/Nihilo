@@ -1,0 +1,14 @@
+# Bosch Sensortec BST-BMP581-DS004-13, Revision 1.13, page 46
+# The sheet calls SDI and SDO "In/Out". With I2C the first is an open drain, the second selects the address.
+# INT is an output that is off at first, and is tied to ground where nobody uses it.
+pad,name,kind
+1,VDDIO,power-in
+2,SCK,input
+3,VSS,ground
+4,SDI,open-drain
+5,SDO,input
+6,CSB,input
+7,INT,bidir
+8,VSS2,ground
+9,VSS3,ground
+10,VDD,power-in

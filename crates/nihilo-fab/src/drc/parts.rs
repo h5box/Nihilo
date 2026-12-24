@@ -117,6 +117,32 @@ fn wish(d: &Design, h: &PlacementHint) -> String {
     }
 }
 
+/// Large ceramic capacitors where the board bends, all in one warning.
+pub fn brittle(d: &Design, l: &Layout, out: &mut Diags) {
+    let mut found: Vec<(PartId, f64)> =
+        l.placements.iter().filter(|p| place::is_brittle(d, p.part)).map(|p| (p.part, place::from_bend(d, p))).collect();
+    found.retain(|(_, mm)| *mm < place::BEND_MM - SAME_MM);
+    found.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+    let Some(&(first, mm)) = found.first() else { return };
+    let part = &d.parts[first];
+    let more = match found.len() - 1 {
+        0 => String::new(),
+        1 => format!(", another one less than {} mm", short(place::BEND_MM)),
+        n => format!(", {n} others less than {} mm", short(place::BEND_MM)),
+    };
+    let text = format!(
+        "{} is {} mm from the edge of the board or a screw{more}: ceramic of this size cracks when the board bends",
+        part.path,
+        short(mm.max(0.0))
+    );
+    let help = format!("keep {} mm, take several smaller capacitors, or one with flexible ends", short(place::BEND_MM));
+    let mut diag = Diag::warning("F024", text).at_opt(part.origin.as_ref());
+    for (p, _) in &found {
+        diag = diag.about(d.parts[*p].path.clone());
+    }
+    out.push(diag.help(help).data(json!({ "is_mm": mm, "wanted_mm": place::BEND_MM })));
+}
+
 /// Texts of the source are printed, and where they belong. So are the designators that
 /// somebody looks for with a soldering iron in the hand.
 pub fn texts(d: &Design, l: &Layout, out: &mut Diags) {

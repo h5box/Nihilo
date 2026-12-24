@@ -1,0 +1,28 @@
+# JST GH CONNECTOR. The sheet numbers the contacts and names none; that pin 1 lies where the package has
+# it was read twice, the rest of this table was not.
+part,pad,name,kind
+Gh3,1,P1,passive
+Gh3,2,P2,passive
+Gh3,3,P3,passive
+Gh3,M1,TAB1,no-connect
+Gh3,M2,TAB2,no-connect
+Gh4,1,P1,passive
+Gh4,2,P2,passive
+Gh4,3,P3,passive
+Gh4,4,P4,passive
+Gh4,M1,TAB1,no-connect
+Gh4,M2,TAB2,no-connect
+Gh6,1,P1,passive
+Gh6,2,P2,passive
+Gh6,3,P3,passive
+Gh6,4,P4,passive
+Gh6,5,P5,passive
+Gh6,6,P6,passive
+Gh6,M1,TAB1,no-connect
+Gh6,M2,TAB2,no-connect
+GhXunpu4,1,P1,passive
+GhXunpu4,2,P2,passive
+GhXunpu4,3,P3,passive
+GhXunpu4,4,P4,passive
+GhXunpu4,M1,TAB1,no-connect
+GhXunpu4,M2,TAB2,no-connect

@@ -1,0 +1,37 @@
+// C004
+// A sensor at 5 V in front of a converter whose analog supply has 3.3 V.
+use passive
+use mcu/ch32v003
+use analog/ads1220
+use world/bench-supply
+
+device Wrong {
+    net V3V3 3.3V
+    net V5 5V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    u: Ads1220
+    u.AVDD -- V3V3
+    u.DVDD -- V3V3
+    u.GND -- GND
+    u.CLK -- GND
+    u.CS -- GND
+    u.DIN -- GND
+    u.SCLK -- GND
+    u.DOUT -- r: Res(10k) -- V3V3
+    u.AIN0 -- V5
+    harness {
+        s: BenchSupply
+        s.P -- V3V3
+        s.N -- GND
+        t: BenchSupply
+        t.P -- V5
+        t.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s { set s.volts 3.3V; set t.volts 5V }
+}

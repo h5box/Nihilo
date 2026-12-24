@@ -1,0 +1,45 @@
+// S002
+// The pin for the maker's tests is wired, but to the supply.
+use passive
+use mcu/ch32v003
+use world/terminal
+use encoder/magnetic
+use world/bench-supply
+
+device TestedByItsMaker {
+    net VDD 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+    e: As5600
+    e.VDD5V -- VDD
+    e.VDD3V3 -- VDD
+    e.GND -- GND
+    e.DIR -- GND
+    mcu.i2c(bus) -- e.i2c
+    k: Kth7812
+    k.VDD -- VDD
+    k.GND -- GND
+    k.TEST -- VDD
+    k.CS -- VDD
+    k.SCLK -- VDD
+    k.MOSI -- VDD
+    k.MISO -- rm: Res(10k) -- GND
+    harness {
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+        main: BenchSupply
+        main.P -- VDD
+        main.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario wakes for 20ms {
+    set main.volts 3.3V
+    expect volts VDD 3.2V..3.4V from 5ms
+}

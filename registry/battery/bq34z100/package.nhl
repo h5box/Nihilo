@@ -1,0 +1,62 @@
+package "1.0.0"
+brief "Fuel gauge for batteries of any number of cells, I2C, counts charge across a shunt"
+use passive
+
+// Texas Instruments SLUSF37 (BQ34Z100-R2), pages 3 to 6 and 11 to 18, and SLUUCO5A, its technical
+// reference manual. SRP lies at the shunt's end to the battery, where VSS is tied, too; SRN at the
+// one to the load. Above one cell a divider outside brings the voltage down to 0.9 V at BAT.
+// As it is sold it expects one cell of 1 Ah, the divider inside, and 10 mohm: firmware or a jig has
+// to write into its flash what it finds on the board, see the driver.
+// Left out: the learning of capacity and resistance (Impedance Track), which needs tables that TI
+// does not publish. Here the full charge is that in `Qmax Cell 0`, and the state of charge is
+// counted from where the voltage at rest says; the curve for that is an estimate for lithium-cobalt
+// cells. Also left out: HDQ, the LEDs and ALERT, low and high temperature, authentication.
+part Bq34z100 {
+    class sensor
+    brief "BQ34Z100PWR-R2, TSSOP-14"
+    pin 1 P2 output supply REG25 drive 500ohm
+    pin 2 VEN open-drain vih 1V vil 1V drive 133ohm max 3mA absolute -0.3V..5.5V
+    pin 3 P1 output supply REG25 drive 500ohm
+    pin 4 BAT analog absolute -0.3V..5.5V required
+    // The datasheet gives CE no levels: those are of the other inputs.
+    pin 5 CE input vih 1.2V vil 0.6V absolute -0.3V..5.5V required
+    pin 6 REGIN power-in operating 2.7V..4.5V absolute -0.3V..5.5V
+    pin 7 REG25 power-out operating 2.3V..2.7V absolute -0.3V..2.75V
+    pin 8 VSS ground
+    pin 9 SRP analog absolute -0.3V..2.8V required
+    pin 10 SRN analog absolute -0.3V..2.8V required
+    pin 11 P6_TS analog
+    pin 12 P5_HDQ bidir vih 1.2V vil 0.6V drive 133ohm max 3mA absolute -0.3V..5.5V
+    pin 13 P4_SCL input vih 1.2V vil 0.6V absolute -0.3V..5.5V
+    pin 14 P3_SDA bidir vih 1.2V vil 0.6V drive 133ohm max 3mA absolute -0.3V..5.5V
+    port i2c I2C { sda P3_SDA; scl P4_SCL; address 0x55; max 400kHz }
+    need decoupling REGIN 100nF within 5mm
+    need decoupling REG25 1uF within 5mm
+    // What one piece differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: takes 10 uV more for current than there are across the shunt"
+    model {
+        // At most, 0.4 V at 16 mA.
+        ldo reg REGIN REG25 VSS CE volts 2.5V dropout_ohms 25ohm limit 250mA iq 0A en_volts 0.9V
+        // 88 and 22 kohm of the divider inside, when it is chosen.
+        switch divider BAT VSS ron 110kohm roff 8Mohm closed 1
+        resistor sense SRP SRN ohms 2.5Mohm
+        // An estimate; the model knows it, so that it changes no temperature.
+        resistor pull_down P6_TS VSS ohms 5kohm
+    }
+    behavior "bq34z100.c" { symbol bq34z100; supply REG25 on 2.2V off 2.085V }
+    driver "bq34z100_drv.c" "bq34z100_drv.h"
+    rating { theta-ja 103.8C/W; junction -65C..150C; ambient -40C..85C; esd-hbm 1.5kV }
+    source {
+        maker "Texas Instruments"; mpn "BQ34Z100PWR-R2"; lcsc "C7220642"
+        cpl 270deg
+        price 5.7534USD; price 5.0281USD from 10; price 4.5968USD from 30
+        price 4.1606USD from 100; price 3.959USD from 500; price 3.8681USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq34z100-r2.pdf"
+    }
+    // The maker's land pattern: 0.65 mm apart, rows 5.6 mm.
+    footprint "TSSOP-14" {
+        dual 14 pitch 0.65mm span 5.6mm pad 1.6mm x 0.35mm rect
+        pin1 -3.8mm 2.5mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

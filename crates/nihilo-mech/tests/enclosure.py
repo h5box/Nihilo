@@ -26,8 +26,13 @@ def judge(case):
 
     # Outside and inside have the sizes of the contract.
     size = [max(s.high[i] for s in (base, lid)) - min(s.low[i] for s in (base, lid)) for i in range(3)]
-    if max(abs(a - b) for a, b in zip(size, d["outer"])) > 1e-4:
-        wrong.append(f"{size} outside, outer_mm says {d['outer']}")
+    sides = (spec["ears"] or {"sides": []})["sides"]
+    ear = 1.5 * spec["ears"]["hole"] + 3.5 if sides else 0
+    outer = [d["outer"][0] + ear * sum(s in sides for s in ("left", "right")),
+             d["outer"][1] + ear * sum(s in sides for s in ("top", "bottom")), d["outer"][2]]
+    if max(abs(a - b) for a, b in zip(size, outer)) > 1e-4:
+        wrong.append(f"{size} outside, not {outer}")
+    ears(d, base, lid, wrong, found)
     above, below = d["stack"]
     if abs(base.high[2]) > 1e-6 or abs(lid.low[2]) > 1e-6:
         wrong.append("base and lid do not meet at the surface of the board")
@@ -72,6 +77,41 @@ def judge(case):
     found["bridge"] = longest
     found["errors"] = [max(s.error[k] for s in printed) for k in (0, 1)]
     return {**found, "wrong": wrong}
+
+
+def ears(d, base, lid, wrong, found):
+    """Looks along each side for places where a screw goes through and its head lies on plastic."""
+    spec = d["case"]
+    if not spec["ears"]:
+        return
+    hole, wall, floor = spec["ears"]["hole"], spec["gap"] + spec["wall"], base.low[2]
+    w, h, away = d["width"], d["height"], wall + hole + 0.5
+    for side in spec["ears"]["sides"]:
+        length = h if side in ("left", "right") else w
+        spot = lambda a: {"left": (-away, a), "right": (w + away, a), "bottom": (a, -away), "top": (a, h + away)}[side]
+        # Where there is no plastic around there is no ear.
+        steps = [k * hole - wall for k in range(int((length + 2 * wall) / hole) + 2)]
+        near = [a for a in steps if cylinder(*spot(a), 0.9 * hole, floor, floor + 1).hits(base)]
+        fits = []
+        for k in range(int((length + 2 * wall) * 5)):
+            a = k / 5 - wall
+            at = spot(a)
+            # Beside such a place, and not in the middle of plastic.
+            if min((abs(a - b) for b in near), default=9e9) > hole / 2 or cylinder(*at, 0.01, floor, floor + 1).hits(base):
+                continue
+            # A tenth of a millimetre is the step between two places that are tried.
+            if cylinder(*at, hole / 2 - 0.12, floor - 1, floor + 30).hits(base):
+                continue
+            ring = cylinder(*at, 0.9 * hole, floor, floor + 3)
+            if ring.common(base) > 0.95 * 3 * math.pi * hole ** 2 * (0.81 - 0.25):
+                fits.append(a)
+                head = cylinder(*at, 0.95 * hole, floor + max(3, spec["wall"]) + 0.01, floor + 60, "the head of a screw in an ear")
+                if head.hits(base) or head.hits(lid):
+                    wrong.append(f"no screwdriver gets to the ear at {at}")
+        places = sum(1 for i, a in enumerate(fits) if i == 0 or a - fits[i - 1] > 1)
+        found.setdefault("ears", {})[side] = places
+        if places not in (1, 2):
+            wrong.append(f"{places} ears on the {side}")
 
 
 def screws(d, base, lid, wrong, found):

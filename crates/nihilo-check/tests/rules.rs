@@ -110,6 +110,9 @@ fn power() {
     assert_eq!(with("g2: Gate\ng2.VCC -- net_x\nnet net_x 2.5V\ng2.GND -- GND\ng2.EN -- net_x\ng2.A -- net_x"), ["C006"]);
     // Even without a supply pin: somebody forgot to wire this net.
     assert_eq!(with("net V2 2.5V\nV2 -- r: Res(10k) -- GND"), ["C006"]);
+    // The lower supply of an amplifier or a multiplexer is at home on ground.
+    assert_eq!(with("s: Split\ns.VEE -- GND\ns.VDD -- V3\ns.VSS -- GND"), [""; 0]);
+    assert_eq!(with("net low -5V\ns: Split\ns.VEE -- low\ns.VDD -- V3\ns.VSS -- GND"), ["C006"]);
     assert_eq!(with("m: Gate\nm.VCC -- VIN\nm.GND -- GND\nm.EN -- VIN\nm.A -- GND"), ["C004"]);
     assert_eq!(
         with(
@@ -689,4 +692,34 @@ fn fixed_places() {
     let help = found.0[0].help.as_deref().unwrap();
     assert!(help.contains("each screw a circle of ") && help.contains("(3.5, 3.5)"), "{help}");
     assert_eq!(found.0[0].data["screws"][0][0], 3.5);
+}
+
+/// Whoever wires by a wrong label destroys the device. A name that says nothing of a voltage,
+/// or a voltage that nobody has declared, is left alone.
+#[test]
+fn texts_tell_the_net_beside_them() {
+    let of = |text: &str, pin: &str| with(&format!("board {{ text \"{text}\" near j.{pin} }}"));
+    // j.P is on 5 V, j.N on ground.
+    for right in ["GND", "gnd", "0V", "-", "V-", "BAT-", "VSS", "TX", "-12V", "NOT 5V"] {
+        assert_eq!(of(right, "N"), if right == "-12V" { vec!["C017"] } else { vec![] }, "{right} at ground");
+    }
+    for right in ["5V", "+5V", "5.0V", "5V0", "+", "V+", "BAT+", "VIN", "VCC", "VBUS", "TX", "D+", "5", "4.5V", "9-24V", "V"] {
+        assert_eq!(of(right, "P"), [""; 0], "{right} at 5 V");
+    }
+    for wrong in ["GND", "gnd", "0V", "-", "V-", "BAT-", "VSS", "3V3", "3.3V", "12V", "-5V", "24 V"] {
+        assert_eq!(of(wrong, "P"), ["C017"], "{wrong} at 5 V");
+    }
+    for wrong in ["5V", "+", "V+", "BAT+", "VIN", "VCC", "VDD", "VBUS", "3V3", "24V"] {
+        assert_eq!(of(wrong, "N"), ["C017"], "{wrong} at ground");
+    }
+    // The low side of a switched load, and a signal, are neither.
+    let switched = "q: Low\nq.S -- GND\nq.D -- r: Watt(1k) -- VIN\nq.G -- V3\n";
+    for text in ["-", "GND", "5V", "+"] {
+        assert_eq!(with(&format!("{switched}board {{ text \"{text}\" near q.D }}")), [""; 0], "{text} at an output");
+    }
+    // Of a whole part nobody knows which contact is meant.
+    assert_eq!(with("board { text \"GND\" near j }"), [""; 0]);
+    let d = check(&format!("use checked\ndevice T {{ {BASE}\nboard {{ text \"GND\" near j.P }}\n}}"));
+    assert!(d.0[0].is_error());
+    assert_eq!(d.0[0].message, "the text `GND` stands beside j.P, which is on VIN of 5V");
 }

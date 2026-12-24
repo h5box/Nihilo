@@ -1,0 +1,81 @@
+package "1.0.0"
+brief "JST XH: headers for cables, 2.5 mm, 3 A on each contact"
+// JST's sheet "XH CONNECTOR", pages 1, 2 and 5. Its board layout is seen from the side of the
+// header, turned here by half a turn: pin 1 is on the left, the wall with the two slots, in which
+// the housing locks, is above.
+// The plug goes in one way only. It looks like one of the EH series, which has the same 2.5 mm
+// between its contacts, and does not fit there. Which contact carries what is up to the device.
+// The holes are 1.0 mm instead of 0.9 mm: posts 0.64 mm square need 0.905 mm, and a factory's
+// hole may be 0.08 mm smaller than ordered.
+
+part Xh2 {
+    class connector
+    brief "JST XH header, 2 pins, 2.5 mm, upright, 3 A; takes the housing XHP-2 with contacts SXH-001T-P0.6"
+    pin 1 P1 passive max 3A
+    pin 2 P2 passive max 3A
+    rating { amps 3A; volts 250V; ambient -25C..85C }
+    source {
+        maker "JST"; mpn "B2B-XH-A(LF)(SN)"; lcsc "C158012"
+        cpl 0deg
+        price 0.0376USD from 20; price 0.0288USD from 200; price 0.0249USD from 1000
+        price 0.022USD from 2000; price 0.0208USD from 10000; price 0.02USD from 20000
+        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf"
+    }
+    footprint "JST-XH-B2B" {
+        pad 1 tht rect 1.7mm x 1.95mm at -1.25mm 0mm drill 1mm
+        pad 2 tht oval 1.7mm x 1.95mm at 1.25mm 0mm drill 1mm
+        pin1 -4.2mm 0mm
+    }
+    body 7.4mm x 5.75mm x 7mm at 0mm -0.525mm 0mm leads 3.4mm color "#e8e4d4"
+    opening window 8.4mm x 7mm at 0mm -0.525mm 7mm
+}
+
+part Xh3 {
+    class connector
+    brief "JST XH header, 3 pins, 2.5 mm, upright, 3 A; takes the housing XHP-3 with contacts SXH-001T-P0.6"
+    pin 1 P1 passive max 3A
+    pin 2 P2 passive max 3A
+    pin 3 P3 passive max 3A
+    rating { amps 3A; volts 250V; ambient -25C..85C }
+    source {
+        maker "JST"; mpn "B3B-XH-A(LF)(SN)"; lcsc "C144394"
+        cpl 0deg
+        price 0.0484USD from 10; price 0.0386USD from 100; price 0.0336USD from 300
+        price 0.029USD from 1000; price 0.0276USD from 5000; price 0.0266USD from 10000
+        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf"
+    }
+    footprint "JST-XH-B3B" {
+        pad 1 tht rect 1.7mm x 1.95mm at -2.5mm 0mm drill 1mm
+        pad 2 tht oval 1.7mm x 1.95mm at 0mm 0mm drill 1mm
+        pad 3 tht oval 1.7mm x 1.95mm at 2.5mm 0mm drill 1mm
+        pin1 -5.45mm 0mm
+    }
+    body 9.9mm x 5.75mm x 7mm at 0mm -0.525mm 0mm leads 3.4mm color "#e8e4d4"
+    opening window 10.9mm x 7mm at 0mm -0.525mm 7mm
+}
+
+part Xh4 {
+    class connector
+    brief "JST XH header, 4 pins, 2.5 mm, upright, 3 A; takes the housing XHP-4 with contacts SXH-001T-P0.6"
+    pin 1 P1 passive max 3A
+    pin 2 P2 passive max 3A
+    pin 3 P3 passive max 3A
+    pin 4 P4 passive max 3A
+    rating { amps 3A; volts 250V; ambient -25C..85C }
+    source {
+        maker "JST"; mpn "B4B-XH-A(LF)(SN)"; lcsc "C144395"
+        cpl 0deg
+        price 0.0505USD from 10; price 0.0402USD from 100; price 0.0349USD from 500
+        price 0.0306USD from 1000; price 0.029USD from 5000; price 0.028USD from 10000
+        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf"
+    }
+    footprint "JST-XH-B4B" {
+        pad 1 tht rect 1.7mm x 1.95mm at -3.75mm 0mm drill 1mm
+        pad 2 tht oval 1.7mm x 1.95mm at -1.25mm 0mm drill 1mm
+        pad 3 tht oval 1.7mm x 1.95mm at 1.25mm 0mm drill 1mm
+        pad 4 tht oval 1.7mm x 1.95mm at 3.75mm 0mm drill 1mm
+        pin1 -6.7mm 0mm
+    }
+    body 12.4mm x 5.75mm x 7mm at 0mm -0.525mm 0mm leads 3.4mm color "#e8e4d4"
+    opening window 13.4mm x 7mm at 0mm -0.525mm 7mm
+}

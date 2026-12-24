@@ -1,0 +1,28 @@
+// C004
+// A 555 behind the winding of a relay for 24 V: it bears 18 V.
+use passive
+use analog/timer
+use world/bench-supply
+
+device Wrong {
+    net VIN 24V
+    net GND ground
+    u: Ne555
+    u.VCC -- VIN
+    u.GND -- GND
+    u.RESET -- VIN
+    u.CONT -- c1: Cap(10nF) -- GND
+    VIN -- r1: Res(10k) -- u.DISCH
+    u.THRES -- u.DISCH
+    u.TRIG -- u.THRES
+    u.THRES -- c2: Cap(10nF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s set s.volts 24V
+}

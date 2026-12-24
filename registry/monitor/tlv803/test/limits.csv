@@ -1,0 +1,9 @@
+# TLV803, ZHCS187C (SBVS157), September 2015
+# Not more than 1000 h at 7 V. Junction is the operating range printed in the absolute maximum table; no ambient range is tabulated.
+part,what,pin,low,high,page
+Tlv803s,absolute,VDD,0V,7V,4
+Tlv803s,absolute,RESET,-0.3V,7V,4
+Tlv803s,operating,VDD,1.1V,6V,4
+Tlv803s,theta-ja,,,328.5C/W,4
+Tlv803s,junction,,-40C,125C,4
+Tlv803s,esd-hbm,,,2kV,4

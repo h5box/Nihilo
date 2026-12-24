@@ -36,6 +36,12 @@ pub fn layout(d: &Design, o: &LayoutOptions) -> Result<Layout, Diags> {
     layout_on(d, o, std::thread::available_parallelism().map_or(1, NonZero::get))
 }
 
+/// So many times the usual room between parts, tried one after the other while connections
+/// are missing.
+const ROOMIER: [f64; 3] = [2.0, 3.0, 4.5];
+/// One of so many pads without its connection is few enough for that.
+const FEW: usize = 15;
+
 /// The number of threads changes the time it takes and nothing else.
 fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Diags> {
     let mut placer = Placer::new(d)?;
@@ -59,7 +65,24 @@ fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Di
             return Err(why);
         }
     }
-    let best = race(d, threads, None, &first).expect("one of them has no clashes");
+    let mut best = race(d, threads, None, &first).expect("one of them has no clashes");
+    // Parts that stand as close as the length of their wires wants may leave no way for them.
+    // Where many are missing that is not the reason, and every attempt takes long.
+    let pads = d.nets.iter().enumerate().filter(|(n, _)| *n != d.ground).map(|(_, n)| n.pins.len()).sum::<usize>();
+    for (k, times) in ROOMIER.into_iter().enumerate() {
+        if best.score.unrouted == 0 || best.score.unrouted * FEW > pads {
+            break;
+        }
+        let roomy = placer.with_room(times);
+        let own = |i: usize| seed(effort * (k + 2) + i);
+        let half = effort.div_ceil(2);
+        let found = side_by_side(threads, 2 * half, |i| if i < half { roomy.search(own(i)) } else { roomy.improve(&best.found, own(i)) });
+        let before = best.score;
+        best = race(d, threads, Some(best), &found).expect("there is one already");
+        if best.score < before {
+            placer = roomy;
+        }
+    }
     // The others start from what came out best.
     let again = side_by_side(threads, effort.saturating_sub(first.len()), |k| placer.improve(&best.found, seed(first.len() + k)));
     Ok(race(d, threads, Some(best), &again).expect("there is one already").layout)

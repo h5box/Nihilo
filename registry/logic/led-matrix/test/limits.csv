@@ -1,0 +1,16 @@
+# MAX7219/MAX7221, Maxim 19-4452, Rev 4 (July 2003). V+ is named VCC here
+part,what,pin,low,high,page
+Max7219,absolute,VCC DIN CLK LOAD,-0.3V,6V,2
+Max7219,absolute,ISET DOUT DIG0 DIG1 DIG2 DIG3 DIG4 DIG5 DIG6 DIG7 SEG_A SEG_B SEG_C SEG_D SEG_E SEG_F SEG_G SEG_DP,-0.3V,,2
+Max7219,over-supply,ISET DOUT DIG0 DIG1 DIG2 DIG3 DIG4 DIG5 DIG6 DIG7 SEG_A SEG_B SEG_C SEG_D SEG_E SEG_F SEG_G SEG_DP,,0.3V,2
+Max7219,operating,VCC,4V,5.5V,2
+Max7219,max,DIG0 DIG1 DIG2 DIG3 DIG4 DIG5 DIG6 DIG7,,500mA,2
+Max7219,max,SEG_A SEG_B SEG_C SEG_D SEG_E SEG_F SEG_G SEG_DP,,100mA,2
+# no limit; the largest current at which its voltage is stated
+Max7219,max,DOUT,,1mA,3
+# wide SO, up to 70 C, 11.8 mW less for each degree above
+Max7219,watts,,,0.941W,2
+Max7219,theta-ja,,,85C/W,11
+Max7219,junction,,,150C,11
+Max7219,ambient,,-40C,85C,2
+Max7219,esd-hbm,,,,-

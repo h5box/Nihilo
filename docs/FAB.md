@@ -299,6 +299,9 @@ side of the board. What cannot be made is refused with M001, which says what to 
   deeper, in steps of 0.5 mm, unless a part or a plug is in the way of the ring; and where
   that does not help one diameter will do. At least two screws are needed (C036), all of one
   thread, and 0.8 mm between the holes for their heads.
+- **Ears** (`ears`) lie level with the floor and are 3 mm thick, or as thick as the floor if that is thicker.
+  The hole is its own width and 0.5 mm away from the wall, 3 mm of plastic are around it. Above them it is free, so that a
+  screwdriver gets there. `limits` counts them.
 - **Openings** follow the parts, on whichever side these stand: what is on the solder side
   looks out through the floor. Plugs go through the side wall. Their openings are as large as
   the package says, which includes the grip of the cable, so those of two sockets must not

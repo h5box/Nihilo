@@ -1,0 +1,10 @@
+# ME6211, V14, no date printed
+# Ambient is the "Operating Temperature Range" of the absolute maximum table; whether it is ambient or junction is not said.
+# 500 mA is the maximum output current of ME6211C33 at VIN = VOUT + 1 V; the absolute maximum table allows 600 mA. No theta-JA, junction or ESD figures.
+# Limits that hang on another pin, or that the package has no word for:
+# Me6211c33 absolute VOUT: -0.3V to VIN+0.3V, page 5
+# Me6211c33 absolute CE: -0.3V to VIN+0.3V, page 5
+part,what,pin,low,high,page
+Me6211c33,absolute,VIN,,6.5V,5
+Me6211c33,operating,VIN,2V,6.0V,1
+Me6211c33,amps,,,500mA,8

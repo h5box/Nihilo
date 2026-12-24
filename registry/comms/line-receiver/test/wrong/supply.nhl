@@ -1,0 +1,24 @@
+// C004
+// The encoder has 5 V, but its receiver lives from 3.3 V and bears 6 V; here the supply gives 6.6 V.
+use passive
+use comms/line-receiver
+use world/bench-supply
+
+device Wrong {
+    net VIN 6.6V
+    net GND ground
+    u: Am26lv32
+    u.VCC -- VIN
+    u.GND -- GND
+    u.G -- VIN
+    u.GN -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s set s.volts 6.6V
+}

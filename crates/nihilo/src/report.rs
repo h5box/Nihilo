@@ -459,6 +459,7 @@ mod tests {
                     imbalance: 0.0,
                 }),
                 lasting: None,
+                endurance: None,
                 rails: vec![RailDrop {
                     net: v3,
                     amps: 0.09,
@@ -478,6 +479,7 @@ mod tests {
                 shunts: Vec::new(),
                 hot_loops: Vec::new(),
                 spacings: Vec::new(),
+                contacts: Vec::new(),
                 edges: vec![EdgeReport {
                     net: sda,
                     rise_seconds: 210e-9,

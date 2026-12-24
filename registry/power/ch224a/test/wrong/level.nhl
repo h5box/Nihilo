@@ -1,0 +1,66 @@
+// C004 C006 C020
+// CFG1 straight at 5 V: it bears 3.8 V, and the maker wants 100 kohm there.
+use passive
+use mcu/ch32v003
+use power/ch224a
+use bench
+use world/bench-load
+use world/bench-supply
+use world/pd-charger
+use world/terminal
+
+device Wrong {
+    net VBUS 20V
+    net V5 5V
+    net V3 3.3V
+    net CC1
+    net CC2
+    net CFG1
+    net PG
+    net GND ground
+
+    u: Ch224a
+    u.GND -- GND
+    u.VHV -- VBUS
+    u.VBUS -- VBUS
+    u.CC1 -- CC1
+    u.CC2 -- CC2
+    u.CFG1 -- V5
+    u.PG -- PG
+    VBUS -- c1: Cap(1uF, volts: 50V) -- GND
+    VBUS -- c2: Cap(4.7uF, volts: 50V) -- GND
+    V3 -- up: Res(10k) -- PG
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- c3: Cap(100nF) -- GND
+    mcu.i2c(bus) -- u.i2c
+    net TERM
+    mcu.uart(serial).tx -- rtx: Res(1k) -- TERM
+
+    harness {
+        host: PdCharger(65W)
+        host.VBUS -- VBUS
+        host.GND -- GND
+        host.CC1 -- CC1
+        host.CC2 -- CC2
+        small: PdCharger(20W)
+        small.VBUS -- VBUS
+        small.GND -- GND
+        small.CC1 -- CC1
+        small.CC2 -- CC2
+        logic: BenchSupply
+        logic.P -- V3
+        logic.N -- GND
+        set: BenchSetting
+        set.A -- V5
+        set.B -- GND
+        load: BenchLoad
+        load.P -- VBUS
+        load.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- TERM
+    }
+}
