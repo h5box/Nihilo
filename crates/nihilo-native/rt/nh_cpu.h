@@ -48,10 +48,18 @@
  * state; a loop that waits looks at one or two. */
 #define NH_KNOWN 4
 
+/* The numbers of `flags`, as in src/ops.rs. The first five are 0 or 1. NH_FLAG_C is set if a
+ * subtraction did not borrow. NH_MONITOR is not 0 between an exclusive load and its store;
+ * whoever enters or leaves an exception clears it. */
+enum { NH_FLAG_N, NH_FLAG_Z, NH_FLAG_C, NH_FLAG_V, NH_FLAG_Q, NH_FLAG_GE, NH_FPSCR, NH_MONITOR, NH_FLAGS };
+
 typedef struct nh_cpu {
-    uint32_t x[32]; /* x[0] is always 0; RV32E uses the first sixteen */
+    uint32_t x[32]; /* RISC-V: x[0] is always 0, RV32E uses the first sixteen.
+                       Arm: r0 to r12, sp, lr; the others stay 0 */
     uint32_t pc;
     uint32_t asleep; /* set by the SoC on WFI; cleared by nh_core_resume() */
+    uint32_t s[32];  /* of a floating-point unit, by their bits */
+    uint32_t flags[NH_FLAGS];
 
     /* The rest belongs to the runtime; a SoC that resets itself leaves it
      * alone. now = epoch + (target - budget) * period_fs / 1000, computed in 128
