@@ -14,12 +14,16 @@ use std::time::{Duration, Instant};
 const EMULATOR: &str = "/opt/nihilo-qemu-esp/bin/qemu-system-riscv32";
 const TYPED: &str = "The quick brown fox\n";
 
-/// What the serial port says until `done`, to somebody who answers `type` with TYPED.
-fn emulated(image: &[u8]) -> String {
-    let flash = fake::own_file("flash.bin");
+/// A whole flash with this image.
+fn flash_of(image: &[u8]) -> Vec<u8> {
     let mut bytes = image.to_vec();
     bytes.resize(4 << 20, 0xff);
-    std::fs::write(&flash, bytes).unwrap();
+    bytes
+}
+
+/// What the serial port says to somebody who answers `type` with TYPED, until `enough` or for a minute. The
+/// file `flash` keeps what the program writes; at the end the emulator is killed, as by a loss of the supply.
+fn emulated(flash: &Path, enough: impl Fn(&str) -> bool) -> String {
     let mut command = Command::new(EMULATOR);
     // 8 ns for an instruction. While the core sleeps time leaps, so nothing depends on the host.
     command.args(["-M", "esp32c3", "-icount", "shift=3,sleep=off", "-display", "none", "-monitor", "none", "-serial", "stdio", "-drive"]);
@@ -34,7 +38,7 @@ fn emulated(image: &[u8]) -> String {
         }
     });
     let (mut said, mut typed, start) = (Vec::new(), false, Instant::now());
-    let text = loop {
+    loop {
         if let Ok(more) = bytes.recv_timeout(Duration::from_millis(100)) {
             said.extend(more);
         }
@@ -43,14 +47,15 @@ fn emulated(image: &[u8]) -> String {
             input.write_all(TYPED.as_bytes()).unwrap();
             typed = true;
         }
-        if text.contains("done\r\n") || start.elapsed() > Duration::from_secs(60) {
-            break text;
+        if enough(&text) || start.elapsed() > Duration::from_secs(60) {
+            break;
         }
-    };
+    }
     let _ = child.kill();
     let _ = child.wait();
     reader.join().unwrap();
-    text
+    said.extend(bytes.try_iter().flatten()); // what it said before it was killed
+    String::from_utf8_lossy(&said).into_owned()
 }
 
 /// What a device says on its serial port in the scenario `talks`, what its parts note, and the image.
@@ -89,7 +94,9 @@ fn starts_as_in_the_emulator() {
         eprintln!("skipped: {EMULATOR} is not installed");
         return;
     }
-    assert_eq!(comparable(&ours), emulated(&image));
+    let flash = fake::own_file("flash.bin");
+    std::fs::write(&flash, flash_of(&image)).unwrap();
+    assert_eq!(comparable(&ours), emulated(&flash, |said| said.contains("done\r\n")));
 }
 
 #[test]
@@ -130,6 +137,74 @@ fn talks_on_a_can_bus() {
     let first = ["45 from 1abcdef", "68 from 123", "00 from 1"].map(String::from);
     let all: Vec<_> = first.into_iter().chain(small).chain(["62 from 77".into()]).collect();
     assert_eq!(chip, all, "{log:#?}");
+}
+
+/// What tests/esp32c3/store.c says before anybody takes its supply away
+fn settings_are_kept(said: &str) {
+    let calls = ["empty", "too long", "five", "other length", "nothing", "lengths", "after a reset", "first", "time"];
+    for what in calls {
+        assert!(said.contains(&format!("{what} right\r\n")), "{what}: {said}");
+    }
+}
+
+/// After each loss of the supply there is the block of the last write or the one before. Gives how often it was
+/// the one and the other.
+fn no_block_is_lost(said: &str) -> [u32; 2] {
+    assert!(!said.contains("mixture") && !said.contains("not taken") && !said.contains("wrong"), "{said}");
+    let (mut last, mut found) = (None, [0; 2]);
+    for line in said.split("\r\n") {
+        let number = |letter: char| line.strip_prefix(letter).filter(|n| n.len() == 3)?.parse::<u32>().ok();
+        match (number('w'), number('f'), last) {
+            (Some(n), _, _) => last = Some(n),
+            (_, Some(n), Some(last)) => found[((256 + last - n) % 256) as usize] += 1,
+            _ => {}
+        }
+    }
+    found
+}
+
+/// Cut while it erases, which takes 70 ms, and in each of the five steps of programming behind it, of the first and
+/// of the second write after a start.
+#[test]
+fn keeps_settings_when_the_supply_fails() {
+    let (mut cuts, mut now) = (String::new(), 1000.0);
+    let first = [40.0, 81.3, 82.1, 82.9, 83.7, 84.5, 85.3, 86.1];
+    let times: Vec<f64> = first.into_iter().chain(first.map(|t| t + 74.6)).collect();
+    for lasts in &times {
+        now += lasts;
+        cuts += &format!("    at {now:.1}ms pulse source.volts 0V for 10ms\n");
+        now += 10.0;
+    }
+    let device = include_str!("esp32c3/store.nhl").replace("    // cuts\n", &cuts);
+    let (said, log, _) = simulated("store", &device, include_str!("esp32c3/store.c"));
+    settings_are_kept(&said);
+    let found = no_block_is_lost(&said);
+    assert_eq!((found[0] + found[1]) as usize, times.len(), "{said}\n{log:#?}");
+    assert!(found[0] > 2 && found[1] > 2, "{found:?} {said}");
+}
+
+#[test]
+fn keeps_settings_in_the_emulator() {
+    let mut p = fake::project(include_str!("esp32c3/store.nhl"));
+    p.root = fake::own_file("store-emulated");
+    std::fs::create_dir_all(&p.root).unwrap();
+    std::fs::write(p.root.join("main.c"), include_str!("esp32c3/store.c")).unwrap();
+    p.manifest.device.firmware = vec!["main.c".into()];
+    let image = nihilo_native::build_firmware(&p, &fake::compile(&p)).unwrap().unwrap().image;
+    if !Path::new(EMULATOR).exists() {
+        eprintln!("skipped: {EMULATOR} is not installed");
+        return;
+    }
+    let flash = fake::own_file("settings.bin");
+    std::fs::write(&flash, flash_of(&image)).unwrap();
+    let mut said = emulated(&flash, |said| said.contains("w003\r\n"));
+    settings_are_kept(&said);
+    for _ in 0..5 {
+        said += "\r\n";
+        said += &emulated(&flash, |said| said.matches("\r\nw").count() > 3);
+    }
+    let found = no_block_is_lost(&said);
+    assert_eq!(found[0] + found[1], 5, "{said}");
 }
 
 /// Every scenario of a device in registry/mcu/esp32c3.

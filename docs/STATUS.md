@@ -138,15 +138,19 @@ SoftUART does just that, so here it sends only its first byte; whether the chip 
 **ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a chip. The
 radio is not there. The model has the core at 80 MHz or less, interrupts, both UARTs, the system timer,
 watchdogs, pins, the PWM, single conversions of ADC1, SPI2 as a controller that exchanges whole bytes,
-CAN, pulses for lamps from the RMT, the USB serial port and resets; every other unit and register it
+CAN, pulses for lamps from the RMT, erasing and programming the flash, the USB serial port and resets; every other unit and register it
 refuses with a message: 160 MHz, the I2C unit, the select lines, commands and wide modes of SPI, DMA,
 JTAG and downloads over USB, the greeting of the ROM there, sleep modes, the timers of the timer groups,
-code in the RAM, writing flash, user mode, drive strengths of the outputs, a reset of the core alone; of
+user mode, drive strengths of the outputs, a reset of the core alone; of
 the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of the ADC its second
 converter, series of conversions, thresholds and attenuations other than 12 dB; of CAN the modes to
 listen only and to test itself, two filters, taking a request back, and where in a frame an error or a
 lost arbitration was; of the RMT everything but one sender. After an error the wait for a quiet bus is
-counted as if the others kept silent. The calibration of the ADC is not in the manual: places in the
+counted as if the others kept silent. Of the flash there are the commands that `hal_store.h` needs, over one
+data line; the controller for them is not in the manual, its registers are those of Espressif's ESP-IDF, and
+Espressif's emulator takes the same driver. What a loss of the supply leaves half erased or half programmed
+is made up, and that the flash loses its supply together with the pin EN is an assumption. That a program
+reads old values out of the cache behind what it has written is not noticed. The calibration of the ADC is not in the manual: places in the
 eFuses, analog registers and the curve are those of Espressif's ESP-IDF, and model and driver share them,
 so a misreading of that source would not show. A source too weak for the sampling time is not noticed.
 The chip cannot measure its supply, so `hal_supply_mv()` is missing and `hal_adc_read()` takes it for 3.3
@@ -160,7 +164,7 @@ Espressif publishes no table of instructions, and what it costs to fill the cach
 out, so the program is slower at its first pass on the real chip. The device starts by direct boot, which
 the manual describes, without a loader: no update over the air, no encrypted flash. The brown-out
 detector is not set up; below 2.7 V the model is off, the true chip may do anything between 3.0 V and
-there.
+there. That the housing leaves the antenna 15 mm of air on all sides, as Espressif recommends, is not checked.
 
 **HAL.** I2C is made in software. On the CH32V003 it runs at 271 to 289 kHz where 400 are asked for, and at
 80 to 87 kHz for 100; on the ESP32-C3 at some 345 kHz for 400. The times of the bus are kept. Pulses for addressable lamps are timed by timer

@@ -20,6 +20,7 @@ enum {
     U_SPI,
     U_TWAI,
     U_RMT,
+    U_SPI1,
     U_ADC,
     U_ANALOG,
     U_EFUSE,
@@ -42,6 +43,7 @@ static void watchdogs_silence(chip *c);
 #include "soc/spi.c"
 #include "soc/twai.c"
 #include "soc/rmt.c"
+#include "soc/flash.c"
 #include "soc/adc.c"
 #include "soc/power.c"
 /* clang-format on */
@@ -131,6 +133,12 @@ static void happens(nh_part *p, chip *c, int what) {
     case WAIT_RMT:
         rmt_due(p, c);
         break;
+    case WAIT_SPI1:
+        spi1_due(p, c);
+        break;
+    case WAIT_FLASH:
+        flash_due(p, c);
+        break;
     case WAIT_TWAI:
         twai_due(p, c);
         break;
@@ -163,6 +171,7 @@ static const unit units[UNITS] = {
     [U_SPI] = UNIT(0x60024000, spi_regs, spi.r, BIT(6), "SPI2"),
     [U_TWAI] = UNIT(0x6002b000, twai_regs, twai.r, BIT(19), "the CAN controller"),
     [U_RMT] = UNIT(0x60016000, rmt_regs, rmt.r, BIT(9), "the RMT"),
+    [U_SPI1] = UNIT(0x60002000, flash_regs, spi1, 0, "SPI1"),
     [U_ADC] = UNIT(0x60040000, adc_regs, adc, BIT(28), "the ADC"),
     [U_ANALOG] = UNIT(0x6000e000, analog_regs, analog, 0, "the bus to the analog registers"),
     [U_EFUSE] = UNIT(0x60008800, efuse_regs, efuse, 0, "the eFuses"),
@@ -227,6 +236,9 @@ static void unit_reset(nh_part *p, chip *c, int n) {
         break;
     case U_SPI:
         spi_reset(p, c);
+        break;
+    case U_SPI1:
+        c->flash.until = 0;
         break;
     case U_ADC:
         adc_reset(c);
@@ -335,6 +347,9 @@ static void unit_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         break;
     case U_SPI:
         spi_wrote(p, c, at, old, value);
+        break;
+    case U_SPI1:
+        flash_wrote(p, c, at, value);
         break;
     case U_ADC:
         adc_wrote(p, c, at, old, value);

@@ -83,6 +83,8 @@ enum {
     WAIT_USB,
     WAIT_TWAI,
     WAIT_RMT,
+    WAIT_SPI1,
+    WAIT_FLASH, /* the end of erasing or programming */
     WAIT_START, /* the program in the ROM goes on */
     WAIT_CORE,  /* a reset, a trap or an interrupt has to be looked at */
     WAITS,
@@ -132,6 +134,7 @@ enum { SYSTIMER_WORDS = 0x74 / 4, TIMG_WORDS = 0x100 / 4, USB_WORDS = 0x4c / 4 }
 enum { LEDC_WORDS = 0xd4 / 4, LEDC_TIMERS = 4, LEDC_CHANNELS = 6 };
 enum { ADC_WORDS = 0x58 / 4, ANALOG_WORDS = 0x4c / 4, EFUSE_WORDS = 0x7c / 4 };
 enum { SPI_WORDS = 0xec / 4 };
+enum { FLASH_BUFFER = 64, SPI1_WORDS = 0x58 / 4 + FLASH_BUFFER / 4 };
 enum { FIFO_BYTES = 128 };
 
 /* Ports of the runtime */
@@ -300,6 +303,14 @@ typedef struct chip {
     } spi;
     twai twai;
     rmt rmt;
+    uint32_t spi1[SPI1_WORDS];
+    struct {
+        nh_time until;             /* the end of the command on the wire, 0 if there is none */
+        bool enabled;              /* write enable latch */
+        uint32_t at, bytes;        /* of the operation under way, 0 bytes: none */
+        bool erases;               /* it does not program */
+        uint8_t data[FLASH_BUFFER]; /* to be programmed */
+    } flash;
     uint32_t adc[ADC_WORDS], analog[ANALOG_WORDS], efuse[EFUSE_WORDS];
     uint8_t sar[8];    /* analog registers of the converter */
     uint32_t adc_code; /* of the conversion under way */
@@ -320,6 +331,7 @@ static void ask_reset(chip *c, uint32_t cause);
 static void chip_reset(nh_part *p, chip *c, uint32_t cause);
 static void supply_current(nh_part *p, const chip *c);
 static nh_time apb_period(const chip *c);
+static uint32_t rubbish(uint32_t n);
 
 /* time.c, uart.c, ledc.c: the clock of the bus has changed */
 static void watchdogs_plan(chip *c);

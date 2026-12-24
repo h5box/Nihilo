@@ -315,4 +315,25 @@ enum {
 #define RMT_RAM(n) REG(0x60016400 + 4 * (n))
 #define RMT_HIGH 0x8000u /* the level of a code, above its length */
 
+/* SPI1, which talks to the flash; from Espressif's soc/spi_mem_reg.h */
+#define SPI1_CMD REG(0x60002000)
+#define SPI1_FLASH_PE BIT(17)
+#define SPI1_USR BIT(18)
+#define SPI1_ADDR REG(0x60002004)
+#define SPI1_CTRL REG(0x60002008)
+#define SPI1_Q_POL BIT(18)
+#define SPI1_D_POL BIT(19)
+#define SPI1_WP BIT(21)
+#define SPI1_CLOCK REG(0x60002014)
+#define SPI1_USER REG(0x60002018)
+#define USR_MOSI BIT(27)
+#define USR_MISO BIT(28)
+#define USR_ADDR BIT(30)
+#define USR_COMMAND BIT(31)
+#define SPI1_USER1 REG(0x6000201c)
+#define SPI1_USER2 REG(0x60002020)
+#define SPI1_MOSI_DLEN REG(0x60002024)
+#define SPI1_MISO_DLEN REG(0x60002028)
+#define SPI1_W(n) REG(0x60002058 + 4 * (n)) /* 16 of them */
+
 #endif

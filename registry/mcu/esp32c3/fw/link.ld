@@ -4,7 +4,7 @@
 ENTRY(_start)
 
 MEMORY {
-    FLASH (rx)  : ORIGIN = 0x42000000, LENGTH = 4M
+    FLASH (rx)  : ORIGIN = 0x42000000, LENGTH = 4M - 8K /* the rest is for store.c */
     RAM   (rwx) : ORIGIN = 0x3fc80000, LENGTH = 384K
 }
 
@@ -12,6 +12,7 @@ MEMORY {
 PHDRS {
     code PT_LOAD FLAGS(5);
     constants PT_LOAD FLAGS(4);
+    copied PT_LOAD FLAGS(5);
     data PT_LOAD FLAGS(6);
 }
 
@@ -30,7 +31,17 @@ SECTIONS {
         . = ALIGN(16);
     } :constants
 
-    .data : AT(LOADADDR(.rodata) + SIZEOF(.rodata)) {
+    /* Code that runs while the flash does not answer: at the start of the RAM, as the instruction bus
+     * sees it (TRM 3.3.2) */
+    .ramcode 0x40380000 : AT(LOADADDR(.rodata) + SIZEOF(.rodata)) {
+        *(.ramcode)
+        . = ALIGN(16);
+    } :copied
+    _siramcode = LOADADDR(.ramcode) - 0x42000000 + 0x3c000000;
+    _sramcode = ORIGIN(RAM);
+    _eramcode = ORIGIN(RAM) + SIZEOF(.ramcode);
+
+    .data _eramcode : AT(LOADADDR(.ramcode) + SIZEOF(.ramcode)) {
         _sdata = .;
         *(.data .data.* .sdata .sdata.*)
         . = ALIGN(4);

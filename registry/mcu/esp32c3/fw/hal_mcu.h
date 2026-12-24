@@ -47,6 +47,9 @@
  * hal_timer.h: the beat is made from 16 MHz. Every other interrupt goes before it, so a tick may start
  * some microseconds late, but the next one is on time again. hal_cycles() stands still in hal_idle().
  *
+ * hal_store.h: in the last 8 KiB of the flash, which stay as they are when esptool writes a new program. 100 000
+ * erasures of each half. Usually a write takes 0.1 s; interrupts wait 70 ms of it in one piece.
+ *
  * hal_usb.h: the serial port that the chip has by itself; it stays there while the program is reset by the
  * computer. hal_usb_connected() may take 1.1 ms, for it waits for the next frame.
  *
@@ -103,6 +106,9 @@ typedef hal_uart hal_half;
 typedef struct {
     hal_pin tx, rx;
 } hal_can;
+#define HAL_HAS_STORE 1
+#define HAL_STORE_BYTES 2040
+#define HAL_STORE_MS 700 /* DS table 5-10, the longest: 500 for a sector and 5 for each of 32 pieces; and checksums */
 #define HAL_HAS_SPI 1
 typedef struct {
     hal_pin sck, mosi, miso;
