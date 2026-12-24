@@ -13,8 +13,8 @@ const PILLAR_MM: f64 = 1.5;
 /// Around a screw the board rests on a ring this much smaller than what is free of
 /// parts there: the least air that `inspect` wants beside a part.
 const INSIDE_MM: f64 = 0.5 * AIR_MM;
-/// Farther than this from a contact the board has to be held at another place: it
-/// would bend.
+/// Farther than this from a contact the board has to be held at another place, as
+/// close as there is one: it would bend.
 const REACH_MM: f64 = 12.0;
 /// A pillar of the bed in the way of a wrong board: its radius, and how far it ends
 /// below the right one.
@@ -105,8 +105,10 @@ impl Jig<'_> {
         for c in self.contacts {
             // The board is held on the side that the contact pushes it to.
             let against = if c.below { &mut self.clamp } else { &mut self.bed };
-            if against.hold(c.at) > REACH_MM
-                && let Some(p) = free(&[&*against], c.at, REACH_MM)
+            // Under a large part that is the closest place beside it.
+            let held = against.hold(c.at);
+            if held > REACH_MM
+                && let Some(p) = free(&[&*against], c.at, held)
             {
                 against.add(p, PILLAR_MM, 0.0);
             }
@@ -120,7 +122,7 @@ impl Jig<'_> {
                 self.clamp.add(at, contacts::RING_MM, end);
             }
         }
-        if self.bed.triangle() < 0.1 * w * h {
+        if self.bed.triangle(&self.clamp) < 0.1 * w * h {
             let help = "leave a disc of 4 mm in a corner of the board free on both sides, or add a screw hole there";
             self.refuse(None, "the board would tilt in the jig: nothing holds it at three places far enough apart".into(), help.into());
         }
@@ -231,9 +233,12 @@ impl Plate {
         self.half.height(if self.half.below { b.low } else { b.high })
     }
 
-    /// Largest triangle between the places where the board rests.
-    fn triangle(&self) -> f64 {
-        let at: Vec<Point> = self.columns.iter().filter(|c| c.end == 0.0).map(|c| c.at).collect();
+    /// Largest triangle between the places where the board is held from both sides:
+    /// contacts push it down as well as up.
+    fn triangle(&self, other: &Plate) -> f64 {
+        const SAME_MM: f64 = 0.5;
+        let rests = self.columns.iter().filter(|c| c.end == 0.0);
+        let at: Vec<Point> = rests.map(|c| c.at).filter(|p| other.hold(*p) < SAME_MM).collect();
         let size = |a: Point, b: Point, c: Point| ((b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0)).abs() / 2.0;
         let pairs = |i: usize| (0..i).flat_map(move |j| (0..j).map(move |k| (j, k)));
         (0..at.len()).flat_map(|i| pairs(i).map(move |(j, k)| (i, j, k))).map(|(i, j, k)| size(at[i], at[j], at[k])).fold(0.0, f64::max)
