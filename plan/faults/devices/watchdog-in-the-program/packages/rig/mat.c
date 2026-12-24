@@ -28,7 +28,8 @@ static void on_wake(nh_part *p, void *state) {
     mat *m = state;
     double amps = nh_amps(p, ELEMENT_HEAT), seconds = (double)STEP / (double)NH_S;
     double watts = amps * amps * nh_param(p, PARAM_HEATS);
-    m->celsius += (watts - (m->celsius - nh_ambient(p)) / nh_param(p, PARAM_ESCAPE)) / nh_param(p, PARAM_STORE) * seconds;
+    m->celsius +=
+        (watts - (m->celsius - nh_ambient(p)) / nh_param(p, PARAM_ESCAPE)) / nh_param(p, PARAM_STORE) * seconds;
     tell(p, m);
     nh_wake_at(p, nh_now(p) + STEP);
 }
