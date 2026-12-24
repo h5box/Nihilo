@@ -27,6 +27,7 @@ CHAIN = ["chain", "operator"]
 PACKAGES = "packages"
 # Machines that share the devices of the registry, the longest of all.
 SHARES = 3
+TRAIN = "origin/claude/nihilo-campaigns"
 
 TEST = "cargo test --locked --no-fail-fast"
 # What a test that passes has said: ci.yml looks whether it had what it compares with.
@@ -115,15 +116,23 @@ def touched(files):
     return commands
 
 
+def changed(line):
+    """Files that differ since this branch left the other one, None if they have nothing in common."""
+    base = subprocess.run(["git", "merge-base", line, "HEAD"], capture_output=True, text=True)
+    if base.returncode != 0:
+        return None
+    diff = ["git", "diff", "--name-only", base.stdout.strip(), "HEAD"]
+    return subprocess.run(diff, capture_output=True, text=True, check=True).stdout.split("\n")[:-1]
+
+
 def main(branch, main_line):
     include = everything()
     if branch not in EVERYTHING:
-        base = subprocess.run(["git", "merge-base", main_line, "HEAD"], capture_output=True, text=True)
-        if base.returncode == 0:
-            diff = ["git", "diff", "--name-only", base.stdout.strip(), "HEAD"]
-            commands = touched(subprocess.run(diff, capture_output=True, text=True, check=True).stdout.split("\n")[:-1])
-            if commands is not None:
-                include = [{"part": "what it touched", "run": both(commands)}] if commands else []
+        # What a branch has from the train is tested there.
+        lists = [files for line in (main_line, TRAIN) if (files := changed(line)) is not None]
+        commands = touched(min(lists, key=len)) if lists else None
+        if commands is not None:
+            include = [{"part": "what it touched", "run": both(commands)}] if commands else []
     print(json.dumps({"include": include}))
 
 
