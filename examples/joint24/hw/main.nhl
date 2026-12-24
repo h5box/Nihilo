@@ -1,0 +1,251 @@
+// Joint24: drives a brushless motor of a robot's joint on 24 V, 10 A for good and 20 A for seconds. It sits
+// behind the motor, with the encoder on the axis, and speaks joint-can (docs/JOINT.md).
+
+use passive
+use mcu/stm32
+use gate-driver/drv8323
+use transistor/mosfet
+use encoder/magnetic
+use comms/can
+use logic/gate
+use power/lmr16030
+use power/tlv702
+use diode/tvs
+use diode/esd5z5v0
+use led/indicator
+use switch/slide
+use connector/amass
+use connector/jst-gh
+use firmware/foc
+use firmware/joint-can
+use motor/brushless
+use world/bench-supply
+
+// Holes for the wires of the motor, 1.5 mm2 each.
+part WirePad {
+    class connector
+    brief "Plated hole for a soldered wire of 1.5 mm2"
+    pin 1 P passive
+    footprint "WIRE-2.0" {
+        pad 1 tht circle 4mm x 4mm at 0mm 0mm drill 2mm
+    }
+    // The wire itself, to where it bends.
+    body 2mm x 2mm x 5mm leads 3mm color "#b87333"
+}
+
+device Joint24 {
+    brief "Drive for a brushless joint, 24 V, 20 A, CAN FD"
+
+    net VBUS 24V
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net CANH
+    net CANL
+    net STOP
+    net FAULT
+
+    // ---------------------------------------------------------------- supply
+
+    power: Xt30Plug
+    power.PLUS -- VBUS
+    power.MINUS -- GND
+    // What a braking motor gives back lifts the supply where nothing takes it. The firmware stops giving at 27 V;
+    // this is for the case that it does not.
+    VBUS -- tvs: Smbj33a(cathode) -- GND
+    VBUS -- cb1: Ecap(100uF, volts: 50V) -- GND
+    VBUS -- cb2: Ecap(100uF, volts: 50V) -- GND
+    VBUS -- cb3: Ecap(100uF, volts: 50V) -- GND
+
+    buck: Buck5
+    buck.vin -- VBUS
+    buck.vout -- V5
+    buck.gnd -- GND
+    ldo: Tlv70233
+    ldo.IN -- V5
+    ldo.EN -- V5
+    ldo.GND -- GND
+    ldo.OUT -- V3V3
+
+    // ------------------------------------------------------------------- chip
+
+    mcu: Stm32g431cb
+    V3V3 -- mcu.VDD_24
+    V3V3 -- mcu.VDD_36
+    V3V3 -- mcu.VDD_48
+    V3V3 -- mcu.VBAT
+    V3V3 -- mcu.VDDA
+    V3V3 -- mcu.VREF
+    GND -- mcu.VSS_23
+    GND -- mcu.VSS_35
+    GND -- mcu.VSS_47
+    GND -- mcu.VSSA
+    mcu.out(led) -- rled: Res(1k) -- dled: Led(green) -- GND
+
+    // ----------------------------------------------------------------- bridge
+
+    drv: Drv8323h
+    drv.VM -- VBUS
+    drv.VDRAIN -- VBUS
+    drv.PGND -- GND
+    drv.AGND -- GND
+    drv.EP -- GND
+    drv.VREF -- V3V3
+    drv.CPL -- cfly: Cap(100nF, volts: 50V) -- drv.CPH
+    drv.VCP -- cvcp: Cap(1uF, volts: 25V) -- VBUS
+    // Six inputs, 40 V/V, 260 mA up and 520 mA down.
+    drv.MODE -- GND
+    drv.GAIN -- drv.DVDD
+    drv.CAL -- GND
+    // 18 kohm: 0.13 V across a transistor that conducts are 60 A when it is hot.
+    drv.VDS -- rvds1: Res(22k) -- GND
+    drv.VDS -- rvds2: Res(100k) -- GND
+
+    // Two have to agree before a gate moves: the firmware, and the line of the emergency stop. The driver holds
+    // all six gates down as long as its ENABLE is low, whatever the chip does.
+    permitted: And2
+    permitted.VCC -- V3V3
+    permitted.GND -- GND
+    mcu.out(enable) -- permitted.A
+    permitted.A -- renable: Res(100k) -- GND
+    STOP -- rstop: Res(10k) -- permitted.B
+    permitted.B -- ropen: Res(100k) -- GND
+    permitted.B -- dstop: Esd5z5v0 -- GND
+    mcu.in(permit) -- permitted.B
+    permitted.Y -- drv.ENABLE
+
+    V3V3 -- rfault: Res(10k) -- FAULT -- drv.nFAULT
+    // The brake input of the timer.
+    mcu.in(fault, pin: PB12) -- FAULT
+
+    hu: Bsc014n06ns
+    lu: Bsc014n06ns
+    hu.D -- VBUS
+    hu.G -- drv.GHA
+    hu.S -- drv.SHA
+    lu.D -- drv.SHA
+    lu.G -- drv.GLA
+    lu.S -- drv.SPA
+    drv.SPA -- shunt_u: Shunt(1mohm) -- GND
+    drv.SNA -- GND
+    mcu.bridge(drive).uh -- drv.INHA
+    mcu.bridge(drive).ul -- drv.INLA
+    mcu.adc(amps_u) -- drv.SOA
+    out_u: WirePad
+    out_u.P -- drv.SHA
+    VBUS -- cu1: Cap(10uF, volts: 50V) { near hu.D within 8mm } -- GND
+    VBUS -- cu2: Cap(10uF, volts: 50V) { near hu.D within 8mm } -- GND
+
+    hv: Bsc014n06ns
+    lv: Bsc014n06ns
+    hv.D -- VBUS
+    hv.G -- drv.GHB
+    hv.S -- drv.SHB
+    lv.D -- drv.SHB
+    lv.G -- drv.GLB
+    lv.S -- drv.SPB
+    drv.SPB -- shunt_v: Shunt(1mohm) -- GND
+    drv.SNB -- GND
+    mcu.bridge(drive).vh -- drv.INHB
+    mcu.bridge(drive).vl -- drv.INLB
+    mcu.adc(amps_v) -- drv.SOB
+    out_v: WirePad
+    out_v.P -- drv.SHB
+    VBUS -- cv1: Cap(10uF, volts: 50V) { near hv.D within 8mm } -- GND
+    VBUS -- cv2: Cap(10uF, volts: 50V) { near hv.D within 8mm } -- GND
+
+    hw: Bsc014n06ns
+    lw: Bsc014n06ns
+    hw.D -- VBUS
+    hw.G -- drv.GHC
+    hw.S -- drv.SHC
+    lw.D -- drv.SHC
+    lw.G -- drv.GLC
+    lw.S -- drv.SPC
+    drv.SPC -- shunt_w: Shunt(1mohm) -- GND
+    drv.SNC -- GND
+    mcu.bridge(drive).wh -- drv.INHC
+    mcu.bridge(drive).wl -- drv.INLC
+    mcu.adc(amps_w) -- drv.SOC
+    out_w: WirePad
+    out_w.P -- drv.SHC
+    VBUS -- cw1: Cap(10uF, volts: 50V) { near hw.D within 8mm } -- GND
+    VBUS -- cw2: Cap(10uF, volts: 50V) { near hw.D within 8mm } -- GND
+
+    // ------------------------------------------------------------ measurements
+
+    VBUS -- rtop: Res(100k) -- mcu.adc(supply) -- rbottom: Res(6.8k) -- GND
+    mcu.adc(supply) -- csupply: Cap(100nF) -- GND
+    V3V3 -- rwarm: Res(10k) -- mcu.adc(board_ntc) -- warm: Ntc(10k) -- GND
+    mcu.adc(board_ntc) -- cwarm: Cap(100nF) -- GND
+    // The thermistor on the motor comes in by two wires. One that is cut reads as very cold, one that is shorted
+    // as very hot; the firmware knows both.
+    ntc_a: TestPoint
+    ntc_b: TestPoint
+    V3V3 -- rmotor: Res(10k) -- mcu.adc(motor_ntc) -- ntc_a
+    ntc_b -- GND
+    mcu.adc(motor_ntc) -- cmotor: Cap(100nF) -- GND
+
+    enc: As5047p
+    enc.VDD -- V3V3
+    enc.VDD3V3 -- V3V3
+    enc.GND -- GND
+    enc.Test -- GND
+    mcu.spi(enc) -- enc.spi
+    mcu.out(enc_cs) -- enc.CSn
+    // A wire that is cut then reads as ones, which the parity does not let pass.
+    V3V3 -- rmiso: Res(10k) -- enc.MISO
+
+    // ------------------------------------------------------------------- bus
+
+    can: Tcan3414
+    can.VCC -- V3V3
+    can.VIO -- V3V3
+    can.GND -- GND
+    can.STB -- GND
+    mcu.can(net) -- can.can
+    can.CANH -- CANH
+    can.CANL -- CANL
+    // The two joints at the ends of the bus have this closed.
+    CANH -- end: SlideSwitch -- rend: Res(120) -- CANL
+
+    in: Gh4
+    in.P1 -- CANH
+    in.P2 -- CANL
+    in.P3 -- STOP
+    in.P4 -- GND
+    out: Gh4
+    out.P1 -- CANH
+    out.P2 -- CANL
+    out.P3 -- STOP
+    out.P4 -- GND
+
+    harness {
+        source: BenchSupply
+        source.P -- power.PLUS
+        source.N -- power.MINUS
+        // The line of the emergency stop, closed.
+        chain: BenchSupply
+        chain.P -- in.P3
+        chain.N -- in.P4
+        m: Mj5208
+        m.U -- out_u.P
+        m.V -- out_v.P
+        m.W -- out_w.P
+        m.T1 -- ntc_a.P
+        m.T2 -- ntc_b.P
+    }
+
+    board {
+        size 60mm x 60mm
+        layers 4
+    }
+}
+
+// Without a word on the bus nothing moves, and the supplies are what they should be.
+scenario wakes for 100ms {
+    set source.volts 24V
+    set chain.volts 3.3V
+    expect volts V3V3 3.2V..3.4V from 50ms
+    expect pulses led 1.. from 10ms
+}

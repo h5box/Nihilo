@@ -247,6 +247,11 @@ in tests around a motor that is calculated, with an average bridge and in some w
 losses in the iron and the way from the winding to the housing are estimates in the motor's package. What that leaves out stands at the
 end of docs/JOINT.md in the repository of Nihilo.
 
+`examples/joint24` does not compile yet. Its source names parts that the registry does not have: shunts,
+an electrolytic capacitor and a thermistor, a surge clamp for 33 V, a buck converter, a CAN transceiver and
+a slide switch, and functions `bridge`, `spi` and `can` of the STM32G431. Its board is round and has four layers, which
+the compiler cannot lay out yet; the source says a square of 60 mm.
+
 ## The page for people
 
 - It is in English and Chinese, and so is `test.py`, which leads through the test of finished

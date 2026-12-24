@@ -141,7 +141,9 @@ wire of the encoder, faults of the gate driver, a hub that falls silent, thermom
 `registry/firmware/foc/test` has the bridge itself: a DRV8323H, six BSC014N06NS, shunts of 1 mohm and the
 motor as models that switch, and the same `joint.c` in the place of a chip. There the current is within 5 % after 0.35 ms,
 the held shaft feels kt times current less friction, at 40 turns in a second the current stays on its axis, and a phase that touches
-ground is switched off by the gate driver and becomes a fault. `registry/motor/brushless/test` holds the motor
+ground is switched off by the gate driver and becomes a fault. One calibration there, too slow to be repeated in every test,
+found 28.7 uH of 28.6, 7 pairs, 52.7 mohm where winding, transistor and shunt have about 49, and 406 ns lost of each
+pulse with a dead time of 200. `registry/motor/brushless/test` holds the motor
 against its maker's numbers: torque, saturation, voltage without a load, friction, and heat over ten minutes, which are
 calculated in six seconds with a hundredth of the heat capacity.
 

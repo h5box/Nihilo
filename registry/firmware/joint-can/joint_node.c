@@ -61,6 +61,7 @@ static const parameter ALL[] = {
     {81, LIVE, NOW(amps.d), 0, 0, "A", "amps_along"},
     {82, LIVE, NOW(amps_allowed), 0, 0, "A", "amps_allowed"},
     {83, LIVE, NOW(motor_c), 0, 0, "C", "motor"},
+    {86, LIVE, NOW(board_c), 0, 0, "C", "board"},
     /* Since the start. */
     {84, TIMES, IN(saved), 0, 0, "", "saved"},
     {85, TIMES, IN(unsaved), 0, 0, "", "not_saved"},

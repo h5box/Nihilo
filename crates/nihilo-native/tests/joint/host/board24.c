@@ -75,8 +75,9 @@ static uint16_t code(double volts) {
     return (uint16_t)(((uint32_t)(share * 4095 + 0.5)) << 4 | (uint32_t)(share * 15));
 }
 
-static double ntc(double celsius) {
-    double ohms = 10000 * exp(3380 * (1 / (celsius + 273.15) - 1 / 298.15));
+/* `beta` of the one on the board, NCP18XH103F03RB, and of the one that registry/motor/brushless has. */
+static double ntc(double celsius, double beta) {
+    double ohms = 10000 * exp(beta * (1 / (celsius + 273.15) - 1 / 298.15));
     return H.ntc_open ? 3.3 : 3.3 * ohms / (ohms + 10000);
 }
 
@@ -92,8 +93,8 @@ static void pass(void) {
         s.current[k] = code(awake() ? out : 0);
     }
     s.input[0] = code(B.bus * 6800 / 106800);
-    s.input[1] = code(ntc(H.board_c));
-    s.input[2] = code(ntc(H.motor_c));
+    s.input[1] = code(ntc(H.board_c, 3380));
+    s.input[2] = code(ntc(H.motor_c, 3988));
     if (H.step) {
         H.step(NULL, &s);
     }
@@ -474,13 +475,16 @@ static void test_hub_is_gone(void) {
 
 static void test_thermometers(void) {
     ready();
-    double most = 0;
+    double most = 0, board = 0;
     for (double c = -20; c <= 80; c += 5) {
-        H.motor_c = c;
+        H.motor_c = H.board_c = c;
         wait(0.4);
+        board = fmax(board, fabs(joint_can_number(request(JOINT_CAN_READ, 86, 0)) - c));
         most = fmax(most, fabs(joint_can_number(request(JOINT_CAN_READ, 83, 0)) - c));
     }
     BETWEEN("motor, error in K", most, 0, 0.2);
+    BETWEEN("board, error in K", board, 0, 0.2);
+    H.board_c = 40;
     H.motor_c = 40;
     wait(0.4);
     torque(1);

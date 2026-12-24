@@ -39,8 +39,9 @@ part Controller {
     // Of a phase with transistor and shunt.
     param ohms resistance 50mohm
     param henries inductance 28.6uH
-    // What a leg loses of a pulse: 200 ns, and what gate driver and transistors take. Found by `calibrates`.
-    param dead time 450ns
+    // What a leg loses of a pulse: 200 ns, and what gate driver and transistors take: found by a calibration
+    // on this rig, which takes seven seconds of its time and ten minutes of ours.
+    param dead time 406ns
     // Degrees that the encoder says when the magnets lie along u.
     param zero number 100
     stimulus run 0 0..1 "follows the two currents"

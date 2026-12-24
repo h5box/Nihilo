@@ -19,8 +19,10 @@
 #define AMPS_FULL (SUPPLY_VOLTS / (SHUNT_GAIN * (float)BOARD_SHUNT_U_MILLIOHMS * 1e-3f))
 #define BUS_FULL (SUPPLY_VOLTS * (float)(BOARD_RTOP_OHMS + BOARD_RBOTTOM_OHMS) / (float)BOARD_RBOTTOM_OHMS)
 
-/* NCP18XH103F03RB, B between 25 and 50 C, against a resistor of as many ohms to the supply. */
-#define NTC_BETA 3380.0f
+/* Both have 10 kohm at 25 C, against a resistor of as many ohms to the supply. NCP18XH103F03RB on the board: B
+ * between 25 and 50 C. On the motor whatever is glued there, here 3988 K as in motor/brushless. */
+#define BOARD_BETA 3380.0f
+#define MOTOR_BETA 3988.0f
 #define NTC_KELVIN 298.15f
 
 /* The gate driver is awake 1 ms after its enable, and asleep 1 ms after it is gone. */
@@ -201,11 +203,11 @@ static float ln(float x) {
 }
 
 /* Of an open or a shorted sensor: far below what can be. */
-static float celsius(float code) {
+static float celsius(float code, float beta) {
     if (code < 0.001f || code > 0.999f) {
         return -273.15f;
     }
-    return 1.0f / (1.0f / NTC_KELVIN + ln(code / (1.0f - code)) / NTC_BETA) - 273.15f;
+    return 1.0f / (1.0f / NTC_KELVIN + ln(code / (1.0f - code)) / beta) - 273.15f;
 }
 
 static void send(const joint_can_frame *f) {
@@ -302,8 +304,8 @@ int main(void) {
         }
         if (ms - warmed >= 100) {
             warmed = ms;
-            errand.board = celsius(board_code);
-            errand.motor = celsius(motor_code);
+            errand.board = celsius(board_code, BOARD_BETA);
+            errand.motor = celsius(motor_code, MOTOR_BETA);
             (void)ask(WARMTH);
         }
         if (node.save && the_joint.state == JOINT_OFF) {
