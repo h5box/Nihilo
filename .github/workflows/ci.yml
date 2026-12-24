@@ -130,6 +130,7 @@ jobs:
           sudo chown -R "$USER" ~/packages
           arm-none-eabi-gcc --version
           sudo tools/st-library.sh
+          sudo tools/krc-firmware.sh
       # A test whose referee is missing says so and passes, but nobody reads that here.
       - name: No referee is missing
         run: |
@@ -157,6 +158,7 @@ jobs:
         if: ${{ !cancelled() && matrix.part != 'what it touched' }}
         shell: bash
         run: |
-          if grep -aE '^skipped: |(is|are) not installed' tests.log | sort | uniq -c; then
-            echo "::warning::${{ matrix.part }}: tests went without what they compare with"
+          if grep -aE '^(skipped|not tried): |(is|are) not installed' tests.log | sort | uniq -c; then
+            echo "::error::${{ matrix.part }}: tests went without what they compare with"
+            exit 1
           fi

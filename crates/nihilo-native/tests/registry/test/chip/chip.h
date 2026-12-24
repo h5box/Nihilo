@@ -26,7 +26,8 @@ enum {
     IO_LOAD = 56,    /* microamperes it draws */
     IO_MEASURE = 60, /* read: writes supply and temperature into the log */
     IO_PRINT = 64,   /* write: a letter for the console, if there is one */
-    IO_KEEP = 68     /* the last word of the flash; a write takes 100 us */
+    IO_KEEP = 68,    /* the last word of the flash; a write takes 100 us */
+    IO_LEAP = 72     /* a mistake of this model: it starts the core anew, so many microseconds later, at once */
 };
 
 enum { TIMER = 1, RECEIVED = 2, SENT = 4, BUS_DONE = 8, PIN0 = 16, CAUSES = 31 };

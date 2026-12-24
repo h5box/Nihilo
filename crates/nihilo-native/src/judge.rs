@@ -130,6 +130,8 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     fed_through_signals(d, runs, &mut out);
     floating(d, runs, &mut out);
     unwatched(d, runs, &mut out);
+    too_fine(d, runs, &mut out);
+    runs.iter().for_each(|r| bitten(d, r, &mut out));
     out
 }
 
@@ -154,8 +156,13 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
     let help = match checks.filter(|e| e.text == c.text).map(|e| &e.check).next() {
         Some(Expectation::Received { part, .. } | Expectation::NotReceived { part, .. }) => {
             let path = &d.parts[*part].path;
+            let display = d.def(*part).class == PartClass::Display;
             let said = r.nodes.get(c.node).and_then(|n| n.consoles.get(path)).map_or("", String::as_str);
             match said.lines().rfind(|l| !l.trim().is_empty()) {
+                Some(line) if display => {
+                    format!("the last that stood on `{path}` is `{}`; `{sim}` shows what came before", ending(line.trim()))
+                }
+                None if display => format!("nothing that can be read stood on `{path}`; `{sim} --frames` shows its pictures"),
                 Some(line) => format!("the last that `{path}` received is `{}`; `{sim}` shows what came before", ending(line.trim())),
                 None => format!("`{path}` received nothing at all"),
             }
@@ -166,6 +173,14 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
             | Expectation::Color { part, .. }
             | Expectation::ColorThroughout { part, .. },
         ) => format!("`{sim} --frames` shows what `{}` looks like whenever it changes", d.parts[*part].path),
+        Some(Expectation::Fault { part, .. }) => {
+            let path = &d.parts[*part].path;
+            let log = r.nodes.get(c.node).map_or(&[][..], |n| &n.log);
+            match log.iter().find(|l| l.fault && l.part == *path) {
+                Some(l) => format!("`{path}` reported `{}` at {}", l.text, format_si(l.at, Unit::Second)),
+                None => format!("`{path}` reported no fault"),
+            }
+        }
         Some(Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. }) => {
             format!("`{sim} --wave {}` shows what it does, and when", d.nets[*net].name)
         }
@@ -419,6 +434,62 @@ fn steady_ways(d: &Design) -> BTreeMap<NetId, BTreeSet<NetId>> {
         }
     }
     ways
+}
+
+/// A chip that its watchdog resets, and nothing in the scenario that waits for what comes after it.
+fn bitten(d: &Design, r: &SimReport, out: &mut Diags) {
+    // Only an expected text says `at`: other promises hold through a reset as well as without one.
+    let told = r.checks.iter().filter(|c| c.passed && c.measured.starts_with("at ")).filter_map(|c| c.at).fold(0.0, f64::max);
+    for f in r.nodes.iter().flat_map(|n| &n.firmware) {
+        let known = &f.bitten[..BITES_TOLD.min(f.bites as usize)];
+        let Some(&last) = known.last().filter(|last| **last > told) else { continue };
+        let mut when = known.iter().map(|t| format_si(*t, Unit::Second)).collect::<Vec<_>>().join(", ");
+        if f.bites as usize > known.len() {
+            let first = known[..BITES_TOLD - 1].iter().map(|t| format_si(*t, Unit::Second)).collect::<Vec<_>>().join(", ");
+            when = format!("{first} .. {}, {} times in all", format_si(last, Unit::Second), f.bites);
+        }
+        let part = &d.parts[f.chip];
+        out.push(
+            Diag::warning("S024", format!("{} was reset by its watchdog in `{}` at {when}", part.path, r.scenario))
+                .at_opt(part.origin.as_ref())
+                .about(part.path.clone())
+                .help(
+                    "the program hung or slept longer than the watchdog waits; if that is meant, expect a text that comes after the reset",
+                )
+                .data(serde_json::json!({ "scenario": r.scenario, "count": f.bites, "at": known })),
+        );
+    }
+}
+
+/// Pins that tell less apart than the simulation knows of their nets. As long as the supply rests, it
+/// knows all of it.
+fn too_fine(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// V by which a supply that rests is seen to move.
+    const RESTS: f64 = 100e-6;
+    let moves = |rail: NetId| {
+        let nets = runs.iter().flat_map(|r| r.nodes.iter().filter_map(move |n| n.nets.get(rail).map(|s| (s, r))));
+        let mut far = nets.map(|(s, r)| (s.settled_max_volts - s.settled_min_volts, r)).filter(|(far, _)| *far > RESTS);
+        far.next().map(|(_, r)| r)
+    };
+    let mut told = BTreeSet::new();
+    for f in crate::circuit::followers(d) {
+        let Some(r) = moves(f.rail) else { continue };
+        if !told.insert(f.pin) {
+            continue;
+        }
+        let path = d.pin_path(f.pin);
+        let [off, fine] = [f.volts, f.resolution].map(|v| format_si(v, Unit::Volt));
+        let rail = &d.nets[f.rail].name;
+        out.push(
+            Diag::warning("S025", format!("{path} tells {fine} apart, and its net is only computed to {off} while {rail} moves, as in `{}`", r.scenario))
+                .at_opt(d.parts[f.pin.part].origin.as_ref())
+                .about(path)
+                .help(format!(
+                    "do not believe the last digits that `nihilo sim` shows; measure against a reference that does not move, or in proportion to {rail}"
+                ))
+                .data(serde_json::json!({ "resolution": f.resolution, "volts": f.volts, "supply": rail, "scenario": r.scenario })),
+        );
+    }
 }
 
 /// Inputs whose level nothing guarantees.

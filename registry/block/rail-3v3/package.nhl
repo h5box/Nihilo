@@ -1,0 +1,41 @@
+package "1.0.0"
+brief "5 V to 3.3 V, 200 mA at 50 C, with a line that says when a controller may run"
+use monitor/tlv803
+use passive
+use power/ap2112k
+
+// The regulator turns the 1.7 V in between into heat, 184 C/W on the maker's board (Diodes AP2112). With 125 C in the
+// chip and 5.25 V at the input:
+//     amps = (125 C - ambient) / 184 C/W / (5.25 V - 3.3 V)
+//     25 C 280 mA, 50 C 210 mA, 70 C 150 mA, 85 C 110 mA.
+// Into a short it folds back to 73 mA and stands that for good. A load that takes more than this before it has any voltage
+// keeps it down; chips and resistors do not.
+module Rail3v3 {
+    brief "3.3 V from 5 V, and `good`"
+    port vin 5V
+    port gnd ground
+    port v3v3 3.3V
+    // Low, by an open drain with 10 kohm to 3.3 V, below 2.93 V and for 200 ms after. For the reset of a controller, so that it
+    // never writes its flash while the supply goes.
+    port good
+
+    ldo: Ap2112k33
+    ldo.VIN -- vin
+    ldo.EN -- vin
+    ldo.GND -- gnd
+    ldo.VOUT -- v3v3
+    vin -- cin: Cap(10uF, volts: 25V) -- gnd
+    v3v3 -- cout: Cap(10uF, volts: 25V) -- gnd
+
+    watch: Tlv803s
+    watch.VDD -- v3v3
+    watch.GND -- gnd
+    watch.RESET -- good
+    v3v3 -- r_good: Res(10k) -- good
+
+    layout {
+        place cin near ldo.VIN within 4mm
+        place cout near ldo.VOUT within 4mm
+        place watch near cout within 10mm
+    }
+}

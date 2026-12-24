@@ -1,0 +1,61 @@
+package "1.0.0"
+brief "Pressure of the air, to 50 Pa"
+use passive
+use model/regmap
+
+part Bmp388 {
+    class sensor
+    brief "Bosch BMP388, 0.5 hPa, steps of a stair told apart, I2C"
+    pin 1 VDDIO power-in operating 1.2V..3.6V absolute -0.3V..3.8V
+    cell in { supply VDDIO; vih 0.7; vil 0.25; over-supply 0.3V; absolute -0.3V.. }
+    // Whoever asks must not drive these two while VDDIO is off: they have diodes to it.
+    pin 2 SCK input cell in
+    pin 3 VSS ground
+    // 0.2 VDDIO with 3 mA at 1.62 V.
+    pin 4 SDI open-drain supply VDDIO vih 0.7 vil 0.25 drive 108ohm max 3mA over-supply 0.3V absolute -0.3V..
+    // Tied to ground: with another level it has another address than the one below.
+    pin 5 SDO input cell in
+    // High from the beginning, or it speaks SPI until its supply is gone.
+    pin 6 CSB input cell in pull 100k
+    // Active high, unless firmware wants it otherwise; open if nobody asks for it. 1 mA high, 3 mA low.
+    pin 7 INT output supply VDDIO over-supply 0.3V drive 108ohm max 1mA absolute -0.3V..
+    pin 8 VSS2 ground
+    pin 9 VSS3 ground
+    pin 10 VDD power-in operating 1.65V..3.6V absolute -0.3V..3.8V
+    port i2c I2C { sda SDI; scl SCK; address 0x76; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+    need decoupling VDDIO 100nF within 5mm
+
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    stimulus temperature 25C -40C..85C "temperature of the air" ask "temperature of the air beside the jig" "治具旁的气温" within 2C
+    stimulus pressure 101325 30000..125000 bench 95000..105000 "pressure of the air, in pascal"
+    // What one sensor differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: both read high by what the datasheet calls typical, 0.5 hPa and 0.3 C; it has no more"
+    stimulus slowness 0 0..1 bench 0..1 "0: takes the typical times, 1: the longest ones"
+    // It starts above 1.58 V, says the sheet; where it stops is an estimate.
+    behavior "bmp388.c" { symbol bmp388; supply VDD on 1.58V off 1.4V }
+    driver "bmp388_drv.c" "bmp388_drv.h"
+    source {
+        maker "Bosch Sensortec"; mpn "BMP388"; lcsc "C779278"
+        cpl 0deg; look-for "the hole in the lid lies at the corner beside pins 1 and 10"
+        price 6.3067USD; price 5.7033USD from 10; price 5.317USD from 30; price 4.439USD from 100
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9f1b7ccc847944f5cb8d590a639a71c2.pdf"
+    }
+    // Turned as in figure 23: pin 1 is right of the middle of the upper side.
+    // Bosch wants lands as large as the contacts, 0.25 mm; these are 0.05 mm larger, as the board makers need.
+    footprint "LGA-10-2x2" {
+        pad 1 rect 0.3mm x 0.325mm at 0.25mm 0.7625mm
+        pad 2 rect 0.3mm x 0.325mm at -0.25mm 0.7625mm
+        pad 3 rect 0.325mm x 0.3mm at -0.7625mm 0.5mm
+        pad 4 rect 0.325mm x 0.3mm at -0.7625mm 0mm
+        pad 5 rect 0.325mm x 0.3mm at -0.7625mm -0.5mm
+        pad 6 rect 0.3mm x 0.325mm at -0.25mm -0.7625mm
+        pad 7 rect 0.3mm x 0.325mm at 0.25mm -0.7625mm
+        pad 8 rect 0.325mm x 0.3mm at 0.7625mm -0.5mm
+        pad 9 rect 0.325mm x 0.3mm at 0.7625mm 0mm
+        pad 10 rect 0.325mm x 0.3mm at 0.7625mm 0.5mm
+        pin1 1.05mm 1.15mm
+    }
+    body 2mm x 2mm x 0.75mm color "#b8bcc0"
+    opening vent 4.5mm x 4.5mm at 0mm 0mm 0.75mm
+}

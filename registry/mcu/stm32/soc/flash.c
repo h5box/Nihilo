@@ -63,8 +63,8 @@ static void flash_starts(nh_part *p, chip *c, nh_time lasts) {
         nh_fault(p, "the flash is written while the regulator is in range 2 (RM 5.3.5)");
     c->flash.busy = c->now + lasts;
     wait_time(c, WAIT_FLASH, c->flash.busy);
-    nh_flash_waits(p, c->flash.busy);
     supply_current(p, c);
+    nh_flash_waits(p, c->flash.busy); /* last: from here on the time of the core is that of the end */
 }
 
 /* Bytes from `at` on as erased, or as they are if that is broken off: some bits have become 1. */
@@ -237,6 +237,8 @@ static void flash_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         c->flash.acr = value & 0x00041f0f;
         if (value & BIT(11)) /* ICRST */
             memset(&c->cache, 0, sizeof c->cache);
+        if (value & BIT(12)) /* DCRST */
+            memset(&c->data_cache, 0, sizeof c->data_cache);
         clocks_update(p, c);
         break;
     case FLASH_KEYR:

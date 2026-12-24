@@ -1,0 +1,3 @@
+# What the simulation may be off by from the record of a real chip. Whatever else `nihilo compare` lists is a difference.
+Build:Feb  ignore  # the greeting of the ROM
+cycles     3%      # transfers over I2C with nobody there: where the clock of the bus stands when one begins

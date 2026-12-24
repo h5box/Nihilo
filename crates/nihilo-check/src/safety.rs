@@ -1,0 +1,25 @@
+//! Does a device that can do harm say what has to hold when a part of it breaks?
+
+use crate::facts::Facts;
+use nihilo_ir::*;
+
+pub fn check(f: &Facts, out: &mut Diags) {
+    if f.d.safety.is_some() {
+        return;
+    }
+    let does = |id: PartId| {
+        let def = f.d.def(id);
+        match def.class {
+            PartClass::Motor | PartClass::Servo => Some("moves"),
+            _ if def.tells_temperature => Some("heats"),
+            _ => None,
+        }
+    };
+    if let Some((id, what)) = (0..f.d.parts.len()).find_map(|id| Some((id, does(id)?))) {
+        let text = format!("{} {what} something, and nothing says what has to hold when a part breaks", f.d.parts[id].path);
+        out.push(
+            f.about(Diag::note("H013", text), id)
+                .help("one line of `safety { .. }` does, such as `temperature any ..150C`; `nihilo faults` then breaks every part once"),
+        );
+    }
+}

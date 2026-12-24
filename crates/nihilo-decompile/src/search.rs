@@ -362,6 +362,7 @@ mod tests {
         for t in &library.types {
             for f in &t.def.footprints {
                 for (rot, layer) in [(0.0, Face::Top), (90.0, Face::Bottom), (37.0, Face::Top), (213.7, Face::Bottom), (315.0, Face::Top)] {
+                    // So far apart that nothing within reach belongs to a neighbour.
                     let at = (100.0 * f64::floor(n / 12.0) + 0.123, 100.0 * (n % 12.0) - 0.456);
                     stamp(f, at, rot, layer, &mut lands, &mut holes);
                     truth.push((f, at, rot, layer));

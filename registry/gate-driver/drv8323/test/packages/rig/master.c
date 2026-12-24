@@ -23,6 +23,11 @@ static void wake(nh_part *p, void *state) {
         m->half = -1;
         return;
     }
+    if (m->half == 0 && nh_stimulus(p, STIM_WHOLE) > 0.5) {
+        nh_msg message = nh_spi_word(m->out, 16, 2 * HALF, NH_CPHA);
+        nh_send(p, PORT_BUS, &message);
+        return;
+    }
     if (m->half % 2 == 0) {
         nh_drive(p, PIN_SCLK, NH_HIGH);
         nh_drive(p, PIN_SDI, m->out >> (15 - m->half / 2) & 1 ? NH_HIGH : NH_LOW);
@@ -42,12 +47,7 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
     m->in = 0;
     m->half = 0;
     nh_drive(p, PIN_NSCS, NH_LOW);
-    if (nh_stimulus(p, STIM_WHOLE) > 0.5) {
-        nh_msg message = nh_spi_word(m->out, 16, 2 * HALF, NH_CPHA);
-        nh_send(p, PORT_BUS, &message);
-    } else {
-        nh_wake_at(p, nh_now(p) + SETTLE);
-    }
+    nh_wake_at(p, nh_now(p) + SETTLE);
 }
 
 static void heard(nh_part *p, void *state, int port, const nh_msg *message) {

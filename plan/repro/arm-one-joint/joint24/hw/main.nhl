@@ -1,0 +1,653 @@
+// Joint24: drives a brushless motor of a robot's joint on 24 V, 10 A for good and 20 A for seconds. It sits
+// behind the motor, with the encoder on the axis, and speaks joint-can (docs/JOINT.md).
+
+use passive
+use inductor/fxl0630
+use diode/schottky
+use diode/tvs
+use diode/smbj
+use diode/bus-clamp
+use diode/esd5z12
+use diode/smf5v0a
+use mcu/stm32
+use gate-driver/drv8323
+use transistor/mosfet
+use encoder/magnetic
+use comms/can
+use logic/gate
+use power/lmr16030
+use power/tlv702
+use passive/hybrid
+use passive/ntc
+use passive/shunt
+use power/lm74502
+use diode/1n4148w
+use diode/smbj33a
+use crystal/smd3225
+use diode/esd5z5v0
+use diode/zener
+use led/indicator
+use world/can-node
+use rig
+use switch/msk12c02
+use connector/amass
+use connector/jst-gh
+use firmware/foc
+use firmware/joint-can
+use motor/brushless
+use world/bench-supply
+
+// Holes for the wires of the motor, 1.5 mm2 each.
+part WirePad {
+    class test-point
+    brief "Plated hole for a soldered wire of 1.5 mm2"
+    pin 1 P passive
+    footprint "WIRE-2.0" {
+        pad 1 tht circle 4mm x 4mm at 0mm 0mm drill 2mm
+    }
+    // The wire itself, to where it bends.
+    body 2mm x 2mm x 5mm leads 3mm color "#b87333"
+}
+
+module Buck5 {
+    brief "Step-down converter from 24 V"
+    param upper resistance
+    param more resistance
+    param coil inductance
+    param coil_amps current
+    port vin 24V
+    port vout
+    port gnd ground
+
+    u: Lmr16030
+    u.VIN -- vin
+    u.GND -- gnd
+    u.EP -- gnd
+    vin -- cin: Cap(10uF, volts: 50V) -- gnd
+    u.BOOT -- cboot: Cap(100nF) -- u.SW
+    // 530 kHz.
+    u.RT_SYNC -- rt: Res(47k) -- gnd
+    u.SW -- l: PowerInductor(coil, amps: coil_amps) -- vout
+    // It bears 100 V; at 12 V and 3 A it carries 1.5 A on the average.
+    gnd -- d: Schottky(2A, 100V) -- u.SW
+    vout -- r1: Res(upper) -- r2: Res(more) -- u.FB -- r3: Res(10k) -- gnd
+    vout -- c1: Cap(22uF, volts: 25V) -- gnd
+    vout -- c2: Cap(22uF, volts: 25V) -- gnd
+    vout -- c3: Cap(22uF, volts: 25V) -- gnd
+
+    layout {
+        place d near u.SW within 8mm
+        place l near u.SW within 10mm
+    }
+}
+
+device Joint24 {
+    brief "Drive for a brushless joint, 24 V, 20 A, CAN FD"
+
+    // Behind the plug, and behind the two transistors that let it in.
+    net VIN 24V amps 10A
+    net VBUS 24V amps 10A
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net CANH
+    net CANL
+    net STOP
+    net FAULT
+    net PHASE_U amps 10A volts 30V
+    net PHASE_V amps 10A volts 30V
+    net PHASE_W amps 10A volts 30V
+    net SOURCE_U amps 10A
+    net SOURCE_V amps 10A
+    net SOURCE_W amps 10A
+
+    // ---------------------------------------------------------------- supply
+
+    // The cable brings a fuse of 15 A: nothing on the board stops a supply that feeds a broken transistor.
+    power: Xt30Plug
+    power.PLUS -- VIN
+    power.MINUS -- GND
+    // A plug the wrong way round stays outside. The other way the capacitors fill slowly: 60 uA into 22 nF lift
+    // the gates by 2.7 V in a millisecond, which is 1 A into 360 uF. Once on, both let current flow either way,
+    // so a braking motor can feed a battery.
+    let_in: Lm74502
+    let_in.VS -- VIN
+    // A plug that is pushed in under voltage lets wire and small capacitors swing to twice the supply. This takes
+    // the swing away, whichever way round the plug is.
+    VIN -- rswing: Res(2.2) -- cswing: Cap(10uF, volts: 50V) -- GND
+    let_in.GND -- GND
+    let_in.OV -- GND
+    // On above 9.8 V, off below 9.
+    VIN -- ruv1: Res(47k) -- let_in.EN_UVLO -- ruv2: Res(6.8k) -- GND
+    let_in.VCAP -- cpump: Cap(100nF, volts: 50V) -- VIN
+    guard: Bsc014n06ns
+    pass: Bsc014n06ns
+    guard.D -- VIN
+    guard.G -- let_in.GATE
+    guard.S -- let_in.SRC
+    pass.S -- let_in.SRC
+    pass.G -- let_in.GATE
+    pass.D -- VBUS
+    let_in.GATE -- rslow: Res(1k) -- cslow: Cap(22nF, volts: 50V) -- GND
+    // While the supply falls away, that capacitor would hold the gates up where they were: 20.6 V above their
+    // sources, where they bear 20. The pump can feed the 60 uA that flow here for good.
+    cslow.A -- hold: Zener(12V) -- let_in.SRC
+
+    // What a braking motor gives back lifts the supply where nothing takes it. The firmware stops giving at 27 V;
+    // this is for the case that it does not.
+    VBUS -- tvs: Smbj33a -- GND
+    // The bridge takes up to 4.6 A of ripple at 10 A: 1.6 A each at 125 C.
+    VBUS -- cb1: Hybrid100u50 -- GND
+    VBUS -- cb2: Hybrid100u50 -- GND
+    VBUS -- cb3: Hybrid100u50 -- GND
+
+    buck: Buck5(upper: 47k, more: 10k, coil: 22uH, coil_amps: 2A)
+    buck.vin -- VBUS
+    buck.vout -- V5
+    buck.gnd -- GND
+    ldo: Tlv70233
+    ldo.IN -- V5
+    ldo.EN -- V5
+    ldo.GND -- GND
+    ldo.OUT -- V3V3
+
+    // ------------------------------------------------------------------- chip
+
+    mcu: Stm32g431cb(hse: 8MHz)
+    V3V3 -- mcu.VDD_24
+    V3V3 -- mcu.VDD_36
+    V3V3 -- mcu.VDD_48
+    V3V3 -- mcu.VBAT
+    V3V3 -- mcu.VDDA
+    V3V3 -- mcu.VREF
+    GND -- mcu.VSS_23
+    GND -- mcu.VSS_35
+    GND -- mcu.VSS_47
+    GND -- mcu.VSSA
+    // CAN needs its time from a crystal: the oscillator in the chip is up to 1 % off.
+    y: Crystal8M
+    y.X1 -- mcu.PF0
+    y.X2 -- mcu.PF1
+    y.CASE -- GND
+    // 12 pF of load, of which some 5 pF are in pins and copper (an estimate).
+    y.X1 -- cy1: Cap(15pF) -- GND
+    y.X2 -- cy2: Cap(15pF) -- GND
+    mcu.out(led) -- rled: Res(1k) -- dled: Led(green) -- GND
+
+    // ----------------------------------------------------------------- bridge
+
+    // Phase U is its half bridge C: so the six inputs lie in the order in which the controller has them.
+    drv: Drv8323h
+    drv.VM -- VBUS
+    drv.VDRAIN -- VBUS
+    drv.PGND -- GND
+    drv.AGND -- GND
+    drv.EP -- GND
+    drv.VREF -- V3V3
+    drv.CPL -- cfly: Cap(47nF, volts: 50V) -- drv.CPH
+    drv.VCP -- cvcp: Cap(1uF, volts: 25V) -- VBUS
+    // Six inputs. GAIN open is 20 V/V, IDRIVE open 120 mA up and 240 mA down.
+    drv.MODE -- GND
+    // High for a moment after waking up, so that the amplifiers find their zero.
+    mcu.out(zero) -- drv.CAL
+    // 18 kohm: 0.13 V across a transistor that conducts are 60 A when it is hot.
+    drv.VDS -- rvds1: Res(22k) -- GND
+    drv.VDS -- rvds2: Res(100k) -- GND
+
+    // Two have to agree before a gate moves: the firmware, and the line of the emergency stop. The driver holds
+    // all six gates down as long as its ENABLE is low, whatever the chip does.
+    permitted: And2
+    permitted.VCC -- V3V3
+    permitted.GND -- GND
+    mcu.out(enable) -- permitted.A
+    permitted.A -- renable: Res(100k) -- GND
+    // The line may be metres long and change slowly, which the AND does not bear: 10 us of filter, then two
+    // inverters with a threshold that jumps.
+    STOP -- rstop: Res(10k) -- edge.A
+    edge: SchmittInverter
+    edge.VCC -- V3V3
+    edge.GND -- GND
+    edge.A -- ropen: Res(100k) -- GND
+    edge.A -- cstop: Cap(1nF) -- GND
+    edge.A -- dstop: Esd5z5v0 -- GND
+    again: SchmittInverter
+    again.VCC -- V3V3
+    again.GND -- GND
+    edge.Y -- again.A
+    again.Y -- permitted.B
+    mcu.in(permit) -- permitted.B
+    permitted.Y -- drv.ENABLE
+
+    V3V3 -- rfault: Res(10k) -- FAULT -- drv.nFAULT
+    // The brake input of the timer.
+    mcu.in(fault, pin: PB12) -- FAULT
+    // The driver wants its inputs low within 40 us of ENABLE, or a gate that was high floats and closes slowly.
+    // So whatever takes ENABLE away also takes the outputs of the timer away.
+    FAULT -- dbrake: Diode4148 -- permitted.Y
+
+    hu: Bsc014n06ns
+    lu: Bsc014n06ns
+    hu.D -- VBUS
+    hu.G -- drv.GHC
+    hu.S -- PHASE_U
+    lu.D -- PHASE_U
+    drv.SHC -- PHASE_U
+    lu.G -- drv.GLC
+    lu.S -- SOURCE_U
+    SOURCE_U -- shunt_u: Shunt2m -- GND
+    drv.SPC -- SOURCE_U
+    drv.SNC -- GND
+    sense drv.SPC at shunt_u.A
+    sense drv.SNC at shunt_u.B
+    mcu.bridge(drive).uh -- drv.INHC
+    mcu.bridge(drive).ul -- drv.INLC
+    mcu.adc(amps_u) -- drv.SOC
+    out_u: WirePad
+    out_u.P -- PHASE_U
+    VBUS -- cu1: Cap(10uF, volts: 50V) { near hu.D within 8mm } -- GND
+    VBUS -- cu2: Cap(10uF, volts: 50V) { near hu.D within 8mm } -- GND
+
+    hv: Bsc014n06ns
+    lv: Bsc014n06ns
+    hv.D -- VBUS
+    hv.G -- drv.GHB
+    hv.S -- PHASE_V
+    lv.D -- PHASE_V
+    drv.SHB -- PHASE_V
+    lv.G -- drv.GLB
+    lv.S -- SOURCE_V
+    SOURCE_V -- shunt_v: Shunt2m -- GND
+    drv.SPB -- SOURCE_V
+    drv.SNB -- GND
+    sense drv.SPB at shunt_v.A
+    sense drv.SNB at shunt_v.B
+    mcu.bridge(drive).vh -- drv.INHB
+    mcu.bridge(drive).vl -- drv.INLB
+    mcu.adc(amps_v) -- drv.SOB
+    out_v: WirePad
+    out_v.P -- PHASE_V
+    VBUS -- cv1: Cap(10uF, volts: 50V) { near hv.D within 8mm } -- GND
+    VBUS -- cv2: Cap(10uF, volts: 50V) { near hv.D within 8mm } -- GND
+
+    hw: Bsc014n06ns
+    lw: Bsc014n06ns
+    hw.D -- VBUS
+    hw.G -- drv.GHA
+    hw.S -- PHASE_W
+    lw.D -- PHASE_W
+    drv.SHA -- PHASE_W
+    lw.G -- drv.GLA
+    lw.S -- SOURCE_W
+    SOURCE_W -- shunt_w: Shunt2m -- GND
+    drv.SPA -- SOURCE_W
+    drv.SNA -- GND
+    sense drv.SPA at shunt_w.A
+    sense drv.SNA at shunt_w.B
+    mcu.bridge(drive).wh -- drv.INHA
+    mcu.bridge(drive, wl: PB15).wl -- drv.INLA
+    mcu.adc(amps_w) -- drv.SOA
+    out_w: WirePad
+    out_w.P -- PHASE_W
+    VBUS -- cw1: Cap(10uF, volts: 50V) { near hw.D within 8mm } -- GND
+    VBUS -- cw2: Cap(10uF, volts: 50V) { near hw.D within 8mm } -- GND
+
+    // ------------------------------------------------------------ measurements
+
+    VBUS -- rtop: Res(100k) -- mcu.adc(supply) -- rbottom: Res(6.8k) -- GND
+    // 30 us: at full power the supply moves by a volt in 70.
+    mcu.adc(supply) -- csupply: Cap(4.7nF) -- GND
+    V3V3 -- rwarm: Res(10k) -- mcu.adc(board_ntc) -- warm: Ntc10k { near lv.D within 5mm } -- GND
+    mcu.adc(board_ntc) -- cwarm: Cap(100nF) -- GND
+    // The thermistor on the motor comes in by two wires. One that is cut reads as very cold, one that is shorted
+    // as very hot; the firmware knows both. They come from between windings of 24 V: 10 kohm and two diodes keep
+    // that away from the pin.
+    ntc_a: WirePad
+    ntc_b: WirePad
+    V3V3 -- rmotor: Res(10k) -- ntc_a.P
+    ntc_a.P -- rguard: Res(10k) -- mcu.adc(motor_ntc)
+    mcu.adc(motor_ntc) -- dhigh: Diode4148 -- V3V3
+    GND -- dlow: Diode4148 -- mcu.adc(motor_ntc)
+    ntc_b.P -- GND
+    mcu.adc(motor_ntc) -- cmotor: Cap(100nF) -- GND
+
+    enc: As5047p
+    enc.VDD -- V3V3
+    enc.VDD3V3 -- V3V3
+    enc.GND -- GND
+    enc.Test -- GND
+    mcu.spi(enc) -- enc.spi
+    // A wire that is cut then reads as ones, which the parity does not let pass.
+    V3V3 -- rmiso: Res(10k) -- enc.MISO
+
+    // ------------------------------------------------------------------- bus
+
+    can: Tcan3414
+    can.VCC -- V3V3
+    can.GND -- GND
+    can.STB -- GND
+    can.SHDN -- GND
+    mcu.can(net) -- can.can
+    can.CANH -- CANH
+    can.CANL -- CANL
+    // The two joints at the ends of the bus have this at 1.
+    end: SlideSwitch
+    end.COM -- CANH
+    end.ONE -- rend: Res(120) -- CANL
+    end.FRAME -- GND
+
+    in: Gh4
+    in.P1 -- CANH
+    in.P2 -- CANL
+    in.P3 -- STOP
+    in.P4 -- GND
+    out: Gh4
+    out.P1 -- CANH
+    out.P2 -- CANL
+    out.P3 -- STOP
+    out.P4 -- GND
+
+    // ---------------------------------------------------------------- motor
+
+    m: Mj5208
+    m.U -- out_u.P
+    m.V -- out_v.P
+    m.W -- out_w.P
+    m.T1 -- ntc_a.P
+    m.T2 -- ntc_b.P
+    m.SHAFT -- enc.SHAFT
+
+    net TORQUE
+    harness {
+        source: BenchSupply
+        // The plug, which somebody may pull.
+        plug: Short
+        plug.A -- source.P
+        plug.B -- power.PLUS
+        source.N -- power.MINUS
+        // The line of the emergency stop, closed.
+        chain: BenchSupply
+        chain.P -- in.P3
+        chain.N -- in.P4
+        brake: Brake
+        brake.TORQUE -- TORQUE
+        brake.GND -- GND
+        brake.SHAFT -- m.SHAFT
+        // A wire of the motor that has lost its insulation.
+        bare: Short
+        bare.A -- out_u.P
+        bare.B -- power.MINUS
+        // Whoever commands the joint.
+        hub: CanNode(fast: 5MHz)
+        hub.H -- in.P1
+        hub.L -- in.P2
+        hub.GND -- in.P4
+    }
+
+    board {
+        // Behind the motor, with the magnet of its axis 0.5 to 2.5 mm above the encoder in the middle: within
+        // 0.5 mm of the axis its angle is right to 1.2 degrees (its datasheet, page 7).
+        circle 76mm
+        screws "M3" circle 68mm count 4 from 45deg
+        layers 4
+        // Not 70 um: the factory then makes no pads as narrow as those of the gate driver.
+        copper 35um
+        place enc bottom
+        place enc at 38mm 38mm
+        // `edge` means the side of the square around the circle, where only narrow parts have room.
+        place in at 3.5mm 38mm rot 270deg
+        place out at 72.5mm 38mm rot 90deg
+        place end at 38mm 2.25mm
+
+        // The current comes in at the top and goes down through each leg: upper transistor, lower transistor, shunt.
+        place power edge top
+        place guard at 27.45mm 65mm
+        place pass at 20.4mm 63mm rot 270deg
+        place cb1 at 50mm 64.3mm rot 90deg
+        place cb2 at 11.5mm 50mm rot 90deg
+        place cb3 at 64mm 27.5mm rot 90deg
+        place hu at 23mm 53.55mm rot 90deg
+        place lu at 23mm 45.6mm rot 90deg
+        place shunt_u at 23mm 39.1mm
+        place out_u at 30.5mm 50mm
+        place hv at 38mm 53.55mm rot 90deg
+        place lv at 38mm 45.6mm rot 90deg
+        place shunt_v at 38mm 39.1mm
+        place out_v at 45.5mm 50mm
+        place hw at 53mm 53.55mm rot 90deg
+        place lw at 53mm 45.6mm rot 90deg
+        place shunt_w at 53mm 39.1mm
+        place out_w at 60.5mm 50mm
+        place drv at 38mm 31mm rot 180deg
+        place mcu at 38mm 15mm rot 90deg
+    }
+}
+
+// Without a word on the bus nothing moves, and the supplies are what they should be.
+scenario wakes for 100ms {
+    set source.volts 24V
+    set plug.closed 1
+    set chain.volts 3.3V
+    expect volts V3V3 3.2V..3.4V from 50ms
+    // The capacitors have filled slowly, the controller wakes up after 13 ms. 50 ms in every second say: awake,
+    // and nothing wrong.
+    expect volts led 2.9V..3.4V from 20ms to 55ms
+    expect volts led 0V..0.2V from 75ms
+}
+
+// The motor pushes against a brake that does not give way.
+scenario stall for 330ms {
+    set source.volts 24V
+    set plug.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    // What calibrations found on this bridge and motor in firmware/foc/test: 49.4 mohm, 28.6 uH, 7 pole pairs, an
+    // encoder that counts the other way round, angle 0, 406 ns.
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    // Take them.
+    at 97ms send hub "201##10401060000000000\n"
+    // 2 Nm at the joint, 0.1333 Nm at the motor.
+    at 200ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 250ms send hub "101##12101000000000000c8002c0100000000\n"
+    at 300ms send hub "101##13101000000000000c8002c0100000000\n"
+    // The brake feels what the friction of the motor leaves, 0.0129 Nm less: within 5 % of kt times current.
+    expect volts TORQUE 1.137V..1.271V from 220ms
+    expect hub "181##11" from 200ms // running, without a fault
+}
+
+// The hub falls silent: after 0.1 s the joint says so and lets go.
+scenario silence for 360ms {
+    set source.volts 24V
+    set plug.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    expect volts TORQUE 1.137V..1.271V from 210ms to 285ms
+    expect hub "181##11309" from 285ms to 300ms
+    expect volts TORQUE -0.05V..0.05V from 300ms
+}
+
+// Somebody hits the emergency stop. The line takes the gates away by itself, whatever the firmware does.
+scenario stop for 260ms {
+    set source.volts 24V
+    set plug.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 230ms set chain.volts 0V
+    expect volts TORQUE 1.137V..1.271V from 210ms to 230ms
+    // The meter of the brake follows within 1 ms.
+    expect volts TORQUE -0.05V..0.05V from 234ms
+    expect hub "181##1130A" from 230ms
+}
+
+// The magnet falls off: no angle, no torque.
+scenario magnet-lost for 260ms {
+    set source.volts 24V
+    set plug.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 230ms set enc.field 0
+    expect hub "181##11305" from 230ms to 232ms
+    expect volts TORQUE -0.05V..0.05V from 240ms
+}
+
+// A phase touches ground. Its current does not pass the shunts; the driver sees it across the transistor.
+scenario phase-to-ground for 240ms {
+    set source.volts 24V
+    set plug.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 220ms set bare.closed 1
+    expect hub "181##11301" from 220ms to 225ms
+    expect volts TORQUE -0.05V..0.05V from 230ms
+}
+
+// A calibration of another motor: the field stands the wrong way round, and the shaft is free. It runs away
+// backwards until the voltage it induces gives it away.
+scenario wrong-angle for 430ms {
+    set source.volts 24V
+    set plug.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 0
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000080\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 190ms send hub "101##111010000000000006400c80000000000\n"
+    at 260ms send hub "101##121010000000000006400c80000000000\n"
+    at 330ms send hub "101##131010000000000006400c80000000000\n"
+    at 400ms send hub "101##141010000000000006400c80000000000\n"
+    expect hub "181##13306" from 330ms to 335ms
+}
+
+// 10 A for good and 20 A for a moment: 4.1 and 8 Nm at the joint are 0.2733 and 0.5333 Nm at the motor.
+scenario strong for 290ms {
+    set source.volts 24V
+    set plug.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 190ms send hub "101##111010000000000009a01840300000000\n"
+    at 235ms send hub "101##121010000000000002003840300000000\n"
+    expect volts TORQUE 2.474V..2.734V from 210ms to 235ms
+    expect volts TORQUE 4.944V..5.464V from 245ms
+    expect hub "181##12100" from 235ms to 240ms
+}
+
+// The motor turns with 240 rad/s when somebody pulls the plug and the hub says stop: nobody takes what it gives
+// back. It is burnt in the winding, and the supply stays below what the parts bear.
+scenario nobody-takes-it-back for 330ms {
+    set source.volts 24V
+    set plug.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 0
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 190ms send hub "101##111010000000040060000900100006400\n"
+    at 250ms send hub "101##121010000000040060000900100006400\n"
+    at 270ms set plug.closed 0
+    at 271ms send hub "101##13101000000000000000020030000c800\n"
+    expect volts VBUS 5V..34V from 100ms
+}
+
+// The transistors get too hot: the joint says so and lets go, and it does not begin again as long as they are.
+scenario too-hot for 420ms {
+    set source.volts 24V
+    set plug.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 200ms set warm.temperature 100C
+    at 280ms send hub "101##12101000000000000c8002c0100000000\n"
+    at 370ms send hub "101##13101000000000000c8002c0100000000\n"
+    expect hub "181##13307" from 200ms
+    expect volts TORQUE -0.05V..0.05V from 400ms
+}
+
+// What a calibration found is kept in flash: the supply goes, comes back, and the joint pushes as before.
+scenario remembers for 900ms {
+    set source.volts 24V
+    set plug.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 99ms send hub "201##10402050000000000\n"
+    at 170ms set plug.closed 0
+    at 700ms set plug.closed 1
+    at 820ms send hub "101##11101000000000000c8002c0100000000\n"
+    expect volts V3V3 -0.1V..1V from 690ms to 700ms
+    expect volts TORQUE 1.137V..1.271V from 850ms
+    expect hub "181##11100" from 820ms
+}

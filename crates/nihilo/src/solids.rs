@@ -4,9 +4,12 @@ use crate::check::checked;
 use crate::{Context, Done, Outcome};
 use nihilo_ir::assembly::{AssemblySpec, Step};
 use nihilo_ir::gear::{Cycloid, GearPart};
-use nihilo_ir::solid::{Made as Way, Material, SolidSpec};
+use nihilo_ir::solid::{Load, Made as Way, Material, Push, SolidSpec};
 use nihilo_ir::{Diag, Diags};
+use nihilo_lab::kept::{self, Kept};
+use nihilo_lang::Project;
 use nihilo_solid::{Assembled, Holds, Mass, Solid, gear};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
 
@@ -24,22 +27,43 @@ pub struct Made {
 /// How far the triangles for a printer lie from the solid: a tenth of what the finest one resolves.
 const ERROR_MM: f64 = 0.01;
 
+/// What the loads of a solid do. It takes seconds, so it is computed once.
+#[derive(Serialize, Deserialize)]
+struct Answer {
+    holds: Vec<Holds>,
+    /// Each with the load beside which it stands in the source, which may lie on another line the next time.
+    said: Vec<(Diag, Option<usize>)>,
+}
+
+fn strength(spec: &SolidSpec, solid: &Solid, kept: &Kept) -> (Vec<Holds>, Diags) {
+    if spec.loads.is_empty() {
+        return Default::default();
+    }
+    let name = kept::name(&[&kept::without_places(spec)]);
+    let answer = kept.get(&name).unwrap_or_else(|| {
+        let (holds, diags) = nihilo_solid::strength(spec, solid).unwrap_or_else(|d| (Vec::new(), Diags(vec![d])));
+        let beside = |mut d: Diag| {
+            let load = spec.loads.iter().position(|l| d.span.is_some() && l.span == d.span);
+            d.span = d.span.filter(|_| load.is_none());
+            (d, load)
+        };
+        let answer = Answer { holds, said: diags.0.into_iter().map(beside).collect() };
+        kept.put(&name, &answer);
+        answer
+    });
+    let placed = |(d, load): (Diag, Option<usize>)| d.at_opt(load.and_then(|i| spec.loads.get(i)?.span.as_ref()));
+    (answer.holds, Diags(answer.said.into_iter().map(placed).collect()))
+}
+
 /// All solids that there can be, and what is wrong with the others or keeps somebody from making them.
-pub fn made(specs: &[SolidSpec]) -> (Vec<Made>, Diags) {
+pub fn made(specs: &[SolidSpec], project: &Project) -> (Vec<Made>, Diags) {
+    let kept = Kept::new(project, "strength");
     let one = |spec: &SolidSpec| {
         let solid = nihilo_solid::build(spec)?;
         let mut found = nihilo_solid::judge(spec, &solid)?;
         // A load that cannot be answered leaves the solid what it is.
-        let holds = match nihilo_solid::strength(spec, &solid) {
-            Ok((holds, weak)) => {
-                found.extend(weak);
-                holds
-            }
-            Err(d) => {
-                found.push(d);
-                Vec::new()
-            }
-        };
+        let (holds, weak) = strength(spec, &solid, &kept);
+        found.extend(weak);
         Ok::<_, Diag>((Made { spec: spec.clone(), solid, holds }, found))
     };
     let all: Vec<_> = std::thread::scope(|s| {
@@ -150,6 +174,35 @@ fn size(m: &Made) -> [f64; 3] {
     [0, 1, 2].map(|i| ((high[i] - low[i]) * 1000.0).round() / 1000.0)
 }
 
+/// `towards -z`, or how far to each side if it is no axis: somebody has to see that a load was written the wrong way round.
+fn towards(v: [f64; 3]) -> String {
+    let long = v.iter().map(|x| x * x).sum::<f64>().sqrt();
+    let main = (0..3).find(|i| v[*i].abs() > 0.95 * long);
+    match main {
+        Some(i) => format!("towards {}{}", if v[i] < 0.0 { "-" } else { "+" }, ["x", "y", "z"][i]),
+        None => format!("towards {:+.2} {:+.2} {:+.2}", v[0] / long, v[1] / long, v[2] / long),
+    }
+}
+
+/// `: 300 N towards -z`, and all that act with it.
+fn pushes(spec: &SolidSpec, load: &str) -> String {
+    let one = |l: &Load| match l.push {
+        Push::Force(v) => format!("{} N {}", size_of(v), towards(v)),
+        Push::Torque(v) => format!("{} Nm around {}", size_of(v), towards(v).trim_start_matches("towards ")),
+    };
+    let all: Vec<String> = spec.loads.iter().filter(|l| l.name == load).map(one).collect();
+    if all.is_empty() { String::new() } else { format!(": {}", all.join(" and ")) }
+}
+
+fn size_of(v: [f64; 3]) -> f64 {
+    let long = v.iter().map(|x| x * x).sum::<f64>().sqrt();
+    (long * 1000.0).round() / 1000.0
+}
+
+/// A solid has no place in the device yet, so nobody could look.
+const NOT_LOOKED_AT: &str =
+    "  not looked at: whether a solid goes through a board, the case or another solid; `assembly` looks at solids among themselves\n";
+
 /// A line for each: `Bracket  60 x 40 x 60 mm, 34.10 cm3, 92.1 g, milled, 6061`
 pub fn list(all: &[Made]) -> String {
     let mut out = String::new();
@@ -166,7 +219,9 @@ pub fn list(all: &[Made]) -> String {
             let _ = writeln!(out, "    from a sheet of about {w:.1} x {h:.1} x {} mm, {bends}", b.thick_mm);
         }
         for h in &m.holds {
-            let _ = writeln!(out, "    holds {:.1} times the load {}, which moves it by {:.3} mm", h.safety, h.load, h.moves_mm);
+            let _ = writeln!(out, "    holds {:.1} times the load {}{}", h.safety, h.load, pushes(&m.spec, &h.load));
+            let [x, y, z] = h.gives_at_mm;
+            let _ = writeln!(out, "      it gives way most at {x:.1} {y:.1} {z:.1}: by {:.3} mm {}", h.moves_mm(), towards(h.gives_mm));
             for s in &h.screws {
                 let _ = writeln!(
                     out,
@@ -175,6 +230,9 @@ pub fn list(all: &[Made]) -> String {
                 );
             }
         }
+    }
+    if !all.is_empty() {
+        out.push_str(NOT_LOOKED_AT);
     }
     out
 }
@@ -202,7 +260,7 @@ pub fn numbers(all: &[Made]) -> Value {
             "blank": blank(m).map(|b| json!({ "size_mm": b.size_mm, "thick_mm": b.thick_mm, "bends": b.bends })),
             "loads": m.holds.iter().map(|h| json!({
                 "name": h.load, "safety": h.safety, "stress_mpa": h.stress_mpa, "at_mm": h.at_mm,
-                "between_layers": h.between_layers, "moves_mm": h.moves_mm, "unsettled": h.unsettled,
+                "between_layers": h.between_layers, "moves_mm": h.moves_mm(), "gives_at_mm": h.gives_at_mm, "gives_mm": h.gives_mm, "unsettled": h.unsettled,
                 "screws": h.screws.iter().map(|s| json!({
                     "on": s.on, "safety": s.safety, "along_n": s.along_n, "across_n": s.across_n,
                     "weakest": format!("{:?}", s.weakest).to_lowercase(),
@@ -283,7 +341,7 @@ impl Solids {
         let mut diags = compiled.diags;
         // What is wrong with the device is for `check` to say.
         diags.0.retain(Diag::is_error);
-        let (all, unmade) = made(&compiled.solids);
+        let (all, unmade) = made(&compiled.solids, &project);
         diags.extend(unmade);
         let dir = project.build_dir().join("solids");
         let failed = |e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", dir.display()));

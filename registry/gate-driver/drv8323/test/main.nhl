@@ -1,5 +1,5 @@
 // The power stages of `packages/rig`, one with a DRV8323H: datasheet TI SLVSDJ3D, 7.5 and 8.3;
-// the other with a DRV8353S: ZHCSIN3A, 7.5, 8.3 and 8.6.
+// one with a DRV8323S, the same after 8.5 and 8.6; and one with a DRV8353S: ZHCSIN3A, 7.5, 8.3 and 8.6.
 use passive
 use rig
 
@@ -24,7 +24,18 @@ device Drv8323Stage {
     big.v3v3 -- V3V3
     big.gnd -- GND
     big.fault -- FAULT100
-    board { size 130mm x 60mm; test-points none }
+    harness {
+        counts: Scope
+        counts.X -- stage.u.SHA
+    }
+    net VOPEN 24V
+    net FAULTS
+    open: StageBySpi
+    open.vbus -- VOPEN
+    open.v3v3 -- V3V3
+    open.gnd -- GND
+    open.fault -- FAULTS
+    board { size 130mm x 100mm; test-points none }
 }
 
 // 10 % between two phases make 2.4 V across two coils of 0.5 ohm and two shunts, at most 2.4 A, less what
@@ -201,4 +212,45 @@ scenario one-of-two-supplies-fails for 8ms {
     expect volts FAULT100 3.2V..3.4V from 4.5ms to 5ms
     expect volts FAULT100 0V..0.1V from 5.3ms to 6ms
     expect volts FAULT100 3.2V..3.4V from 6.5ms
+}
+
+// The registers after a reset, 8.6: 0x3ff, 0x7ff, 0x159, 0x283. A gain of 20 then, and 10 with 0x243: `measures`
+// finds 0.745 V below the middle with 20, so 0.372 V are left.
+scenario tells-and-takes-settings for 6ms {
+    set stage.logic.volts 3.3V
+    set open.bench.volts 12V
+    set open.cmd.enable 1
+    set open.cmd.duty-a 100%
+    set open.cmd.duty-b 0%
+    set open.cmd.duty-c 0%
+    at 1.1ms set open.spi.word 38912     // reads register 3
+    at 1.15ms set open.spi.word 40960    // and 4, 5, 6
+    at 1.2ms set open.spi.word 43008
+    at 1.25ms set open.spi.word 45056
+    at 1.4ms set open.cmd.run 1
+    at 4.5ms set open.spi.word 12867     // writes 0x243 to register 6
+    at 4.6ms set open.spi.word 45056
+    expect open.spi "3ff 7ff 159 283 283 243 " by 5ms
+    expect volts open.u.DVDD 3V..3.6V from 1.2ms
+    expect volts open.u.SOB 0.89V..0.92V from 4.2ms to 4.4ms
+    expect volts open.u.SOB 1.26V..1.29V from 5ms
+    expect volts open.u.SOA 1.64V..1.66V from 5ms
+}
+
+// OCP_MODE latched, 0.06 V: a phase to ground stops all three, register 0 says FAULT, VDS_OCP and VDS_HA, and
+// CLR_FLT lets them go on.
+scenario latches-a-short for 6ms {
+    set stage.logic.volts 3.3V
+    set open.bench.volts 24V
+    set open.cmd.enable 1
+    at 1.1ms set open.spi.word 10496     // writes 0x100 to register 5
+    at 2ms set open.cmd.run 1
+    at 3ms set open.short.closed 1
+    at 3.5ms set open.short.closed 0
+    at 4ms set open.spi.word 32768
+    at 4.5ms set open.spi.word 4097
+    expect open.spi "159 620 " by 4.5ms
+    expect volts FAULTS 0V..0.1V from 3.1ms to 4.5ms
+    expect volts FAULTS 3.2V..3.4V from 4.7ms
+    expect frequency open.u.SHA 19.9kHz..20.1kHz from 5ms
 }

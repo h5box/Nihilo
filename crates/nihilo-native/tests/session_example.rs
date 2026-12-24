@@ -76,8 +76,10 @@ fn farads(d: &Design, net: NetId, volts: f64) -> f64 {
     };
     let own = d.real_parts().flat_map(|(_, p)| p.elements.iter().map(move |e| (p, e)));
     let between = own.filter(|(p, e)| e.kind == ElementKind::Capacitor && ends(p, &e.nodes) == [Some(net), Some(d.ground)]);
-    let left = |farads: f64, half: f64| if half > 0.0 { farads / (1.0 + (volts / half).powi(2)) } else { farads };
-    between.map(|(_, e)| left(e.params["farads"], e.params["v_half"])).sum()
+    let left = |farads: f64, half: f64, floor: f64| {
+        if half > 0.0 { farads * (floor + (1.0 - floor) / (1.0 + (volts / half).powi(2))) } else { farads }
+    };
+    between.map(|(_, e)| left(e.params["farads"], e.params["v_half"], e.params["floor"])).sum()
 }
 
 /// The charge of a person ends up in the capacitors of the supply, first in the one at the

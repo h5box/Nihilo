@@ -6,6 +6,10 @@
  * a bandwidth of 5.5 kHz. A resistor from pin 1 to pin 5 that is far below the 10 kohm the sheet
  * allows makes it oscillate, as it does the real one.
  *
+ * By those resistors it amplifies 21 and 201 times where the sheet says 20 and 200, 39 times with 1.2 kohm between
+ * pins 1 and 8 where the sheet has a heading of 50, and it rests 0.65 V above half of the supply,
+ * so it is cut off at the top first: with 6 V it is as loud as the least that the sheet promises, 0.25 W.
+ *
  * The limits of the output follow "Peak-to-Peak Output Voltage Swing vs Supply Voltage" on page 5.
  * Left out: the bandwidth above that, noise, distortion below the limits, and the 250 nA that
  * flow out of the inputs. */
@@ -34,7 +38,7 @@ static void set(nh_part *p, int element, double *is, double volts, double unhear
 }
 
 static void follow(nh_part *p, amplifier *c) {
-    double vs = nh_volts(p, PIN_VS), amps = nh_amps(p, ELEMENT_ON);
+    double vs = fmax(nh_volts(p, PIN_VS), 0), amps = nh_amps(p, ELEMENT_ON);
     /* What flows into the emitters is what leaves the elements that hold them. */
     double left = nh_amps(p, ELEMENT_R2) - nh_amps(p, ELEMENT_R3), right = nh_amps(p, ELEMENT_RIGHT);
     set(p, ELEM_LEFT_VOLTS, &c->left, nh_volts(p, PIN_INN) + DIODES, 5e-6);

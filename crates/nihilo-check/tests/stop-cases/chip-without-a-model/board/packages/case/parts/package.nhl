@@ -1,0 +1,9 @@
+package "1.0.0"
+part Buck {
+    class regulator
+    brief "A step-down converter of which the package describes the pins and no more"
+    pin 1 VIN power-in operating 4V..40V
+    pin 2 SW passive
+    pin 3 G ground
+    footprint "F" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm }
+}
