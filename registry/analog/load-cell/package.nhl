@@ -76,6 +76,8 @@ part Cs1237 {
     pin 5 SCLK input cell digital required
     // 0.4 V lost at 1 mA.
     pin 6 "DRDY/DOUT" bidir cell digital drive 400ohm
+    // Two ranges, 3 V to 3.6 V and 4.5 V to 5.5 V. The model finds a fault between them and when a bridge at
+    // REFOUT takes the current over 10 mA: one of 1 kohm is right, one of 350 ohm needs its own supply.
     pin 7 VDD power-in operating 3V..5.5V absolute -0.3V..6V max 10mA
     // VDD for the bridge, switched off while the chip sleeps.
     pin 8 REFOUT analog supply VDD

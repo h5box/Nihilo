@@ -185,6 +185,8 @@ part Drv8833 {
     class other
     brief "TI DRV8833, two full bridges for 1.5 A at 10.8 V with current limits, HTSSOP-16"
     cell logic { vih 2V; vil 0.7V; absolute -0.5V..7V }
+    // The datasheet allows 20 to 75 kohm from here to VM, too, since a Zener diode inside bears 250 uA. The rules know
+    // only the 7 V of the pin and refuse that: pull it up to 3.3 V or 5 V.
     pin 1 nSLEEP input vih 2.5V vil 0.5V absolute -0.5V..7V pull 500k operating -0.3V..5.75V
     pin 2 AOUT1 passive
     pin 3 AISEN passive absolute -0.3V..0.5V required
