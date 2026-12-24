@@ -974,6 +974,13 @@ The current of a fast signal flows back in the plane next to it. Where that has 
 between two supplies, it takes a detour, and the pair radiates and reflects. Counts on boards with more
 than two layers.
 
+### F028 - Ceramic where the board bends
+
+A ceramic capacitor of the size 1206 or larger is less than 5 mm from the edge of the board or
+from the head of a screw. Boards bend there, when they are broken out of the panel or screwed
+down. The capacitor cracks, nobody sees it, and later it is a short circuit. The compiler keeps
+away where it can. The distance is an estimate, and only capacitors whose model says that they
+lose capacitance under voltage are known to be ceramic.
 
 ### F030 - Dearer than the limit
 
