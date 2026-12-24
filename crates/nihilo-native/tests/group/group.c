@@ -14,6 +14,15 @@ static bool CUT[N]; /* neither hears nor is heard */
 static double FASTEST[N], HARDEST[N];
 static joint_can_frame WIRE[N];
 
+/* The last ones may be servos on another bus: they go where they are told, 20 ms
+ * late, and say so every fifth tick. */
+static int SERVOS;
+static struct {
+    float at, goal;
+    bool on, blocked, weak;
+    joint_can_answer said;
+} SERVO[N];
+
 static double at(int i) {
     return bench_position(&B[i]) - ZERO[i];
 }
@@ -57,9 +66,26 @@ static void answers(int i, const joint_can_frame *in) {
 }
 
 static void tick(void) {
+    static int ticks;
     joint_can_frame out;
-    joint_group_tick(&G, WIRE);
-    for (int i = 0; i < N; i++) {
+    if (joint_group_tick(&G, WIRE) != N - SERVOS)
+        IS("frames", 0, N - SERVOS);
+    ticks++;
+    for (int i = N - SERVOS; i < N; i++) {
+        SERVO[i].on = G.order[i].kind == JOINT_CAN_MOVE && !SERVO[i].weak;
+        SERVO[i].goal = G.order[i].position;
+        if (SERVO[i].on && !SERVO[i].blocked)
+            SERVO[i].at += (SERVO[i].goal - SERVO[i].at) * 0.1f;
+        SERVO[i].said = (joint_can_answer){.state = SERVO[i].weak ? JOINT_FAULT
+                                                    : SERVO[i].on ? JOINT_RUNNING
+                                                                  : JOINT_OFF,
+                                           .position = SERVO[i].at,
+                                           .referenced = true,
+                                           .calibrated = true};
+        if (ticks % 5 == 0 && !CUT[i])
+            joint_group_heard(&G, i, &SERVO[i].said);
+    }
+    for (int i = 0; i < N - SERVOS; i++) {
         answers(i, &WIRE[i]);
         for (int k = 0; k < TICK; k++) {
             bench_step(&B[i], &J[i]);
@@ -79,7 +105,7 @@ static void run(double seconds) {
 }
 
 static void references(void) {
-    for (int i = 0; i < N; i++) {
+    for (int i = 0; i < N - SERVOS; i++) {
         joint_can_frame in, out;
         joint_can_put_request(&in, (uint8_t)(i + 1), JOINT_CAN_DO, 1, JOINT_CAN_REFERENCE,
                               joint_can_bits((float)at(i)));
@@ -291,6 +317,63 @@ static void comes_back(void) {
     others_rest(1, JOINT_GROUP_LOST, 1);
 }
 
+/* Three joints on the bus and three servos beside them, whose bus is slower. */
+static void with_servos(void) {
+    SERVOS = 3;
+    joint_group_config c = plan();
+    c.missing = 15;
+    for (int i = N - SERVOS; i < N; i++) {
+        const motion_limits limits = c.member[i].limits;
+        c.member[i] = (joint_group_member){.low = -2, .high = 2, .limits = limits, .astray = 0.15f};
+        memset(&SERVO[i], 0, sizeof SERVO[i]);
+        SERVO[i].at = 0.1f;
+    }
+    IS("configuration", joint_group_init(&G, &c), true);
+    memset(CUT, 0, sizeof CUT);
+    for (int i = 0; i < N - SERVOS; i++)
+        power_up(i, 0);
+    run(0.08);
+    references();
+    run(0.02);
+    for (int i = 0; i < N - SERVOS; i++)
+        ZERO[i] = (float)(bench_position(&B[i]) - (double)J[i].position);
+    IS("starts", joint_group_start(&G), true);
+    joint_group_go(&G, FAR);
+    run(G.way[0].seconds + 0.15);
+    IS("there", joint_group_arrived(&G), true);
+    for (int i = 0; i < N; i++) {
+        near("all take as long", G.way[i].seconds, G.way[0].seconds, 1e-4);
+        const double is = i < N - SERVOS ? at(i) : (double)SERVO[i].at;
+        BETWEEN("at the goal, rad", is, FAR[i] - 0.006, FAR[i] + 0.006);
+    }
+
+    const float back[N] = {0};
+    for (int trouble = 0; trouble < 3; trouble++) {
+        const joint_group_reason why[] = {JOINT_GROUP_LOST, JOINT_GROUP_FAILED, JOINT_GROUP_ASTRAY};
+        joint_group_go(&G, trouble % 2 ? FAR : back);
+        run(G.way[0].seconds / 2);
+        CUT[4] = trouble == 0;
+        SERVO[4].weak = trouble == 1;
+        SERVO[4].blocked = trouble == 2;
+        run(0.4);
+        IS("stopped", G.state, JOINT_GROUP_STOPPED);
+        IS("why", G.reason, why[trouble]);
+        IS("who", G.who, 4);
+        IS("those on the bus run", J[0].state, JOINT_RUNNING);
+        IS("the other servos hold", SERVO[3].on && SERVO[5].on, true);
+        IS("this one does if it is only held", SERVO[4].on, trouble == 2);
+        const double rests = at(0);
+        run(0.2);
+        BETWEEN("at rest, rad", at(0) - rests, -0.004, 0.004);
+        CUT[4] = SERVO[4].weak = SERVO[4].blocked = false;
+        joint_group_clear(&G);
+        IS("not before it has answered", joint_group_start(&G), false);
+        run(0.08);
+        IS("starts again", joint_group_start(&G), true);
+    }
+    SERVOS = 0;
+}
+
 static void configurations(void) {
     joint_group_config c = plan();
     IS("good", joint_group_init(&G, &c), true);
@@ -303,7 +386,7 @@ static void configurations(void) {
     WRONG(c.period_s = NAN);
     WRONG(c.missing = 0);
     WRONG(c.patience_s = 0);
-    WRONG(c.member[3].node = 0);
+    WRONG(c.member[3].node = 128);
     WRONG(c.member[3].node = 2);
     WRONG(c.member[3].high = -3);
     WRONG(c.member[5].limits.jerk = 0);
@@ -325,6 +408,7 @@ int main(int n, char **words) {
         {"computer-gone", computer_gone},
         {"drop", drop},
         {"comes-back", comes_back},
+        {"with-servos", with_servos},
         {"configurations", configurations},
     };
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++)
