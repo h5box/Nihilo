@@ -57,6 +57,30 @@ fn solids_are_written() {
     assert!(files().is_empty());
 }
 
+/// What the gear of the guide does, and one that is asked for too much.
+#[test]
+fn a_gear_is_judged() {
+    let dir = Dir::new("gear");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let guide = include_str!("../../../docs/LANGUAGE.md");
+    let from = guide.find("gear Reducer {").unwrap();
+    let gear = &guide[from..from + guide[from..].find("\n```").unwrap()];
+    let check = |torque: &str| {
+        std::fs::write(&main, format!("{device}\n{}\n", gear.replace("torque 10Nm", torque))).unwrap();
+        nihilo(&dir.0, &["check"])
+    };
+    let good = check("torque 10Nm");
+    assert_eq!((good["ok"].as_bool(), codes(&good)), (Some(true), vec![]), "{good:#}");
+    let safety = |v: &Value| v["result"]["gears"][0]["load"]["safety"].as_f64().unwrap();
+    let warned = check("torque 30Nm");
+    assert_eq!((warned["ok"].as_bool(), codes(&warned)), (Some(true), vec!["M005"]), "{warned:#}");
+    assert!(safety(&good) > 2.0 && (1.0..2.0).contains(&safety(&warned)));
+    let broken = check("torque 300Nm");
+    assert_eq!((broken["ok"].as_bool(), codes(&broken)), (Some(false), vec!["M005"]), "{broken:#}");
+}
+
 /// The sample is a start for one's own device, which goes by its own name.
 #[test]
 fn the_sample_takes_another_name() {
