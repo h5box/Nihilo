@@ -267,7 +267,7 @@ that used it. The Rust that is fitted and the C that runs give the same bits.
 them, joints with their friction, ranges, gears. `Moving::links` and `Moving::joints` say which link of the bodies is which. `rotor`
 gives the moment of inertia behind a drive; `machine::rotor` adds up the parameters `inertia` (kg m2) of the parts on its shaft. The frame of the base is the
 world and its z points up. `Moving::acts` takes `block`, `release`, `load` and `push` out of a scenario, and `acts_table` writes them for
-`rt/nh_acts.c`; what acts follows from the time alone, so there is nothing to copy with a snapshot:
+`rt/nh_acts.c`; `Moving::film` makes the film of a run from angles and torques; what acts follows from the time alone, so there is nothing to copy with a snapshot:
 
     nh_acts_tell(acts, acts_count, now, b);        /* ps, before each step of the bodies */
     nh_bodies_step(&machine, b, h);
@@ -279,9 +279,13 @@ way between them. Beware: `solid::Pose::then` goes from the inside out, `space::
 `identify` finds stiffness, damping, friction, rotor, delay and the limits of the target of every joint from a record of
 commands and angles alone, as a real machine gives them. The links weigh what the description says. The whole machine is played
 to the commands (`c/replay.c`) with other values until its angles are those of the record; as the joints hardly disturb each other, one replay
-tries a value of each at once until the last few rounds. The uncertainty takes stretches of the record as independent, not samples.
+tries a value of each at once until the last few rounds. Volts and amperes of a motor, if there, give its resistance and its constant from sums over
+stretches of 0.1 s, so that no angle has to be differentiated. The uncertainty takes stretches of the record as independent, not samples.
 From 16 s of an SO-101 that MuJoCo moved, seen 50 times a second through an encoder of 4096 steps, it finds the
-stiffness and damping of the five joints that carry something within 5 %, friction and rotor within 10 %, in some ten seconds.
+stiffness and damping of the five joints that carry something within 5 %, friction and rotor within 10 %, in some twenty seconds,
+and nothing is off by more than four times its stated uncertainty. The last corrections play in steps of 0.1 ms, and slopes are taken
+along directions that differ (`Search::basis`): on a jaw that weighs nothing all values could grow together unseen, and the
+uncertainty has to say so.
 
 `Film` is what a page needs to show a machine at any moment: the links with their solids once, and per joint only the
 moments between which its value does not change evenly, as differences of whole numbers. Ten seconds of an SO-101 that never
@@ -377,6 +381,15 @@ in one of the two, for the translator, and `place_at()` does it in `interp.c`. A
 window costs nothing, one that is computed goes the slow way behind the comparison with the RAM itself.
 A model is not asked about addresses in windows. Of the flash only the image has entries in the
 tables; what is erased behind it is one directive for the assembler, so that 4 MiB cost no time.
+
+With `McuInfo.cache` each line of flash from which code is fetched goes through a cache that replaces the
+line used least recently, translated and interpreted alike: `NH_LINE` stands in a block where a line
+begins, `through_cache()` in front of an interpreted instruction. A line that is not there costs what
+the model has said; a run may end there, or the core would get further ahead than 64 cycles. Loops
+that only wait are left out only while all their lines are there. The cycles are compared with a count
+of our own over QEMU's list of executed instructions (`tests/aot_qemu.rs`, `tests/cpu/count.rs`).
+Compiler and library decide where a loop crosses a line, so times change with every build as they do in
+the chip.
 
 ### Cores by Arm
 

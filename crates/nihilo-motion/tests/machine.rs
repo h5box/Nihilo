@@ -190,3 +190,25 @@ fn a_drive_turns_its_joint() {
     let more = slow(&play) - backlash / 2.0;
     assert!(more > 0.0 && more < 1e-3, "{more}");
 }
+
+/// Joints of a machine in the order of its source, links of the film in that of the bodies.
+#[test]
+fn a_film_of_a_machine() {
+    let mut m = written("film", TWO);
+    m.joints[2].drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio: 5.0, efficiency: 1.0, stiffness: None, backlash: 0.0 });
+    m.joints[2].max_torque = Some(3.0);
+    // Without units nobody can be asked for the name of the motor.
+    let (moving, _) = Moving::new(&m, |_| Some(1e-5));
+    let at = |i: usize| i as f64 * 0.01;
+    let run = |f: &dyn Fn(f64) -> f64| (0..=100).map(|i| f(at(i))).collect::<Vec<f64>>();
+    let angles = [run(&|t| t), run(&|t| 0.1 * t), run(&|t| (3.0 * t).sin())];
+    let film = moving.film(&m, 0.01, &angles, &[run(&|t| t), run(&|t| t), run(&|t| 2.0 * t)]);
+    // Only the shoulder has a drive.
+    assert_eq!(film.curves.len(), 1);
+    assert!((film.curves[0].at(50.0) - 1.0).abs() < 0.01);
+    let mut there = vec![0.0; 4];
+    (0..3).for_each(|j| there[moving.joints[j]] = angles[j][70]);
+    let (shown, real) = (film.poses(0.7), moving.bodies.poses(&there));
+    let off = shown.iter().zip(&real).flat_map(|(s, r)| (0..3).map(|i| (s.at[i] - r.at[i]).abs())).fold(0.0, f64::max);
+    assert!(off < 1e-3, "{off}");
+}

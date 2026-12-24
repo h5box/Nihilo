@@ -276,6 +276,6 @@ static void run_code(nh_part *p, void *state, const instruction *code, size_t co
     static void run(nh_part *p, void *state) {                                                                         \
         run_code(p, state, code, sizeof code / sizeof *code, flash);                                                   \
     }                                                                                                                  \
-    const nh_firmware nh_image = {flash, 0, CHIP_FLASH, CHIP_RAM_BASE, CHIP_RAM, CHIP_RAM_BASE + STATIC_RAM, run, 2};
+    const nh_firmware nh_image = {flash, 0, CHIP_FLASH, CHIP_RAM_BASE, CHIP_RAM, CHIP_RAM_BASE + STATIC_RAM, run, 2, 0};
 
 #endif

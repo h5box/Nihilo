@@ -8,6 +8,7 @@
  *                        things happen of which the chip hears nothing
  *   --end <us>           gives up then; 1 s without
  *   --wait <n>           wait states of the flash after a reset; 1 without
+ *   --fill <n>           cycles for a line that is not in the cache; 20 without
  *   --trace <file>       everything that leaves the core, one line each
  *   --registers          and a sum of all registers at each trap
  *   --ram <file>         registers and RAM at the end
@@ -29,7 +30,7 @@
 
 typedef unsigned __int128 wide;
 
-uint32_t chip_wait = 1;
+uint32_t chip_wait = 1, chip_fill = 20;
 
 struct nh_part {
     chip *s;
@@ -91,6 +92,12 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
     c->period_fs = period_fs;
     c->wait = wait;
     restart(p, reached);
+}
+void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill) {
+    if (size != nh_image.cache)
+        abort();
+    p->s->cpu.cache = (uint32_t)((const uint8_t *)cache - (const uint8_t *)p->s);
+    p->s->cpu.fill = fill;
 }
 void nh_core_resume(nh_part *p, nh_time delay) {
     nh_time reached = core_time(&p->s->cpu), now = nh_now(p);
@@ -265,6 +272,8 @@ int main(int argc, char **argv) {
             p.end = strtoull(next_word, NULL, 0) * NH_US;
         if (strcmp(argv[i], "--wait") == 0)
             chip_wait = (uint32_t)strtoul(next_word, NULL, 0);
+        else if (strcmp(argv[i], "--fill") == 0)
+            chip_fill = (uint32_t)strtoul(next_word, NULL, 0);
         if (strcmp(argv[i], "--trace") == 0)
             p.trace = fopen(next_word, "w");
         if (strcmp(argv[i], "--ram") == 0)

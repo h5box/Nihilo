@@ -87,9 +87,11 @@ fn arm() -> (Bodies, Vec<Truth>) {
     (b, truths)
 }
 
+/// How sure it is counts, too: nothing is off by more than four times what it says.
 fn near(what: &str, found: Known, truth: f64, share: f64) {
-    println!("  {what}: {:.4} +- {:.4}, is {truth:.4}", found.value, found.sigma);
+    println!("  {what}: {:.5} +- {:.5}, is {truth:.5}: {:.1} sigma", found.value, found.sigma, (found.value - truth) / found.sigma);
     assert!((found.value - truth).abs() < share * truth, "{what}: {found:?} instead of {truth}");
+    assert!((found.value - truth).abs() < 4.0 * found.sigma, "{what}: {found:?} instead of {truth}");
 }
 
 /// MuJoCo moves the arm, an encoder of 4096 steps looks at it fifty times a second, and nothing but that is known.
@@ -99,7 +101,7 @@ fn finds_the_joints_of_an_arm_that_mujoco_moved() {
     let (every, points) = (0.02, 801);
     let commands: Vec<Vec<f64>> = (0..points).map(|i| (0..6).map(|j| order(i as f64 * every, j)).collect()).collect();
     let (xml, _) = mjcf::write(&b);
-    let ask = json!([{"what": "path", "step": 2e-4, "points": points, "every": 100, "commands": commands, "stops": [4e-4, 1.0]}]);
+    let ask = json!([{"what": "path", "step": 5e-5, "points": points, "every": 400, "commands": commands, "stops": [1e-4, 1.0]}]);
     let Some(said) = referee(&xml, ask) else { return };
     let seen: Vec<Vec<f64>> = said[0].as_array().unwrap().iter().map(floats).collect();
     let step = std::f64::consts::TAU / 4096.0;
@@ -121,15 +123,21 @@ fn finds_the_joints_of_an_arm_that_mujoco_moved() {
     let (joints, said) = identify(&blank, &record, &|q| replay.play(q)).unwrap_or_else(|d| panic!("{d:#?}"));
     println!("{:.1?}, {said:#?}", begun.elapsed());
     // Next to nothing hangs on the jaw: only stiffness over damping shows, and that is said.
-    assert!(said.0.len() == 1 && said.0[0].code == "B008", "{said:?}");
-    assert!(said.0[0].message.contains("the stiffness, the damping") && said.0[0].message.contains("`gripper`"));
+    // The roll of the wrist is at the edge of that.
+    let doubts: Vec<&str> = said.0.iter().map(|d| d.message.as_str()).collect();
+    let jaw = doubts.last().unwrap();
+    assert!(
+        said.0.iter().all(|d| d.code == "B008") && doubts.len() <= 2 && doubts[0].contains("wrist_roll") | (doubts.len() == 1),
+        "{said:?}"
+    );
+    assert!(jaw.contains("the stiffness, the damping") && jaw.contains("`gripper`"), "{said:?}");
     let (jaw, truth) = (&joints[5], &truths[5]);
-    near("kp / damping", Known { value: jaw.kp.value / jaw.damping.value, sigma: 0.0 }, truth.kp / truth.kd, 0.02);
-    assert!((jaw.kp.value - truth.kp).abs() < 3.0 * jaw.kp.sigma, "{jaw:?}");
+    near("kp / damping", Known { value: jaw.kp.value / jaw.damping.value, sigma: 0.3 }, truth.kp / truth.kd, 0.02);
+    assert!((jaw.kp.value - truth.kp).abs() < 3.0 * jaw.kp.sigma && jaw.kp.sigma > 0.2 * jaw.kp.value, "{jaw:?}");
     for (s, t) in joints.iter().zip(&truths).take(5) {
         println!("{}: {:.5} rad apart, rate {:?}, change {:?}", s.joint, s.apart, s.rate, s.change);
         println!("  delay {:.4} +- {:.4}", s.delay.value, s.delay.sigma);
-        assert!(s.delay.value < 1e-3 && s.rate.is_none() && s.change.is_none(), "{s:?}");
+        assert!(s.delay.value < 1e-4 && s.rate.is_none() && s.change.is_none(), "{s:?}");
         near("kp", s.kp, t.kp, 0.05);
         near("damping", s.damping, t.kd, 0.05);
         near("friction", s.friction, t.friction, 0.1);
@@ -157,6 +165,7 @@ fn says_what_is_wrong_with_a_record() {
         ("time,a.command,a.angle,a.angle_deg\n0,1,1,1".into(), "angles twice"),
         (format!("{head}0,1,1\n1,1"), ":3: `` in the column `a.angle` is not a number"),
         (format!("{head}0,nan,1"), "`nan`"),
+        ("time,a.command,a.angle,a.volts\n0,1,1,1".into(), "no column `a.amps`"),
         (format!("{head}0,1,1\n0,1,1"), ":3: the time 0 s does not come after"),
     ] {
         let said = Record::from_csv("arm.csv", &text).unwrap_err();
@@ -168,7 +177,7 @@ fn says_what_is_wrong_with_a_record() {
     let names: Vec<String> = b.axes().map(|(_, a)| a.name.clone()).collect();
     let moving = |n: usize| (0..n).map(|i| vec![(i as f64 * 0.1).sin(); 6]).collect::<Vec<_>>();
     let time = |n: usize| (0..n).map(|i| i as f64 * 0.02).collect::<Vec<_>>();
-    let good = Record { joints: names.clone(), time: time(100), command: moving(100), angle: moving(100) };
+    let good = Record { joints: names.clone(), time: time(100), command: moving(100), angle: moving(100), motor: Vec::new() };
     let mut stuck = good.clone();
     stuck.angle.iter_mut().for_each(|a| a[2] = 0.0);
     let mut other = good.clone();

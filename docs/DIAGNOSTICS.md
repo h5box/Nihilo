@@ -1566,7 +1566,7 @@ in length, or the motor did nothing in it.
 
 A record is a table with commas: first a line of names, then a line for each moment. It needs `time` in seconds, rising,
 and for each joint of the robot where it was told to go and where it was, `<joint>.command` and `<joint>.angle` in radians, or
-`<joint>.command_deg` and `<joint>.angle_deg`. It begins while the machine stands still, and every joint has to
+`<joint>.command_deg` and `<joint>.angle_deg`. `<joint>.volts` and `<joint>.amps` may stand beside them, both. It begins while the machine stands still, and every joint has to
 move in it. The message says what is missing.
 
 ### B008 - A record hardly shows some values of a joint

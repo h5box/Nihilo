@@ -109,9 +109,10 @@ jobs:
           echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
           # For whoever puts them away.
           sudo chown -R "$USER" ~/packages
-      # Large, and only the tests of the simulator ask them.
+      # Large, and only the tests of the simulator ask them. Branches go without: there it is
+      # one part that has another name.
       - name: LeRobot for the bus servo, and GCC for images by others
-        if: ${{ contains(matrix.run, 'nihilo-native') }}
+        if: ${{ matrix.part == 'simulator' }}
         run: |
           sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi
           sudo chown -R "$USER" ~/packages

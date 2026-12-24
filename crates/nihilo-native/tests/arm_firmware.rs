@@ -214,6 +214,21 @@ fn alike(first: &(String, Vec<u8>, String), seen: &(String, Vec<u8>, String), wh
     assert!(seen.1 == first.1, "{what}: memory differs");
 }
 
+/// A run of the core can end in front of an access of a peripheral, also of a conditional one, and an
+/// interrupt comes there. QEMU tells the sum, but not whether they came there: it lets them in where a
+/// piece of its own translation ends.
+#[test]
+fn interrupts_between_conditional_instructions() {
+    let Some(qemu) = referee(&["qemu-system-arm"]) else { return };
+    let f = build("arm-between", "Large", &[("between.c", include_str!("thumb/between.c"))]);
+    let theirs = String::from_utf8(on_qemu(&qemu, "mps2-an386", &f.elf)).unwrap();
+    let (sum, _) = theirs.split_once(' ').unwrap_or_else(|| panic!("QEMU says {theirs:?}"));
+    for (define, args) in [(None, vec![]), (Some(INTERPRETED), vec![]), (None, vec!["--cut", "1"])] {
+        let ours = limited(Command::new(simulator("Large", &f, define)).args(args), 60);
+        same(&ours.stdout, &format!("{sum} 1\n"), "between");
+    }
+}
+
 /// The bytes alone, as somebody else hands them over: nobody says where code begins, which of it
 /// runs in RAM, and what is a table.
 #[test]
