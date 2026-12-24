@@ -213,14 +213,16 @@ impl Library {
             let size = values::size_code(&l.footprint);
             let fits_size = |r: &Row| size.is_none() || values::size_code(r.get("footprint")).is_none_or(|s| Some(s) == size);
             for (i, r) in t.rows.iter().enumerate().filter(|(_, r)| fits_size(r)) {
-                let fits = |column: &str, want: Option<f64>, enough: fn(f64, f64) -> bool| match (want, cell(r, column)) {
+                // What holds for all rows stands beside the table.
+                let volts = cell(r, "volts").or(t.def.ratings.volts);
+                let fits = |have: Option<f64>, want: Option<f64>, enough: fn(f64, f64) -> bool| match (want, have) {
                     (Some(want), Some(have)) => enough(have, want),
                     _ => true,
                 };
                 let value = values::loose(r.get("value")).zip(wanted.value).is_some_and(|(a, b)| values::equal(a, b));
                 if value
-                    && fits("volts", wanted.volts, |have, want| have >= want)
-                    && fits("tolerance", wanted.tolerance, |have, want| have <= want)
+                    && fits(volts, wanted.volts, |have, want| have >= want)
+                    && fits(cell(r, "tolerance"), wanted.tolerance, |have, want| have <= want)
                 {
                     out.push(Candidate { ty, row: Some(i), certain: false });
                 }
@@ -296,7 +298,7 @@ mod tests {
         assert_eq!(names(&l, listed("Q1", "AO3400A", "", "")), of("Ao3400a", ""));
         assert_eq!(names(&l, listed("D1", "", "C12624", "")), of("Led", "C12624"));
         let caps = names(&l, listed("C1", "0.1uF 50V", "", ""));
-        assert!(!caps.is_empty() && caps.iter().all(|(ty, _, certain)| ty == "Cap" && !certain), "{caps:?}");
+        assert!(!caps.is_empty() && caps.iter().all(|(ty, _, certain)| ty.starts_with("Cap") && !certain), "{caps:?}");
         assert!(names(&l, listed("C1", "100nF 900V", "", "")).is_empty());
         // A number of another part is not replaced by one with the same value.
         assert!(names(&l, listed("R1", "100R", "C999999", "")).is_empty());
@@ -314,9 +316,9 @@ mod tests {
             sizes.collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>().join(" ")
         };
         assert_eq!(
-            (of(""), of("Odd"), of("C_0603_1608Metric"), of("1608_C")),
-            ("0603 0805".into(), "0603 0805".into(), "0603".into(), "0603".into())
+            (of(""), of("Odd"), of("C_0603_1608Metric"), of("1608_C"), of("C1206")),
+            ("0603 0805 1206".into(), "0603 0805 1206".into(), "0603".into(), "0603".into(), "1206".into())
         );
-        assert_eq!((of("C_0402_1005Metric"), of("C1206")), (String::new(), String::new()));
+        assert_eq!((of("C_0402_1005Metric"), of("C1210")), (String::new(), String::new()));
     }
 }

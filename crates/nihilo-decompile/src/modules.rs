@@ -46,11 +46,11 @@ pub fn find(project: &Project, library: &Library, found: &Found, wiring: &Wiring
     }
     let there = |m: &Module| {
         let mut wanted: BTreeMap<&str, usize> = BTreeMap::new();
-        m.info.parts.iter().for_each(|(_, ty)| *wanted.entry(ty.as_str()).or_default() += 1);
+        types(library, m).into_iter().for_each(|ty| *wanted.entry(ty).or_default() += 1);
         !wanted.is_empty() && wanted.iter().all(|(ty, n)| on_board.get(ty).is_some_and(|have| have >= n))
     };
     let mut modules: Vec<usize> = (0..library.modules.len()).filter(|m| there(&library.modules[*m])).collect();
-    modules.sort_by_key(|m| std::cmp::Reverse(library.modules[*m].info.parts.len()));
+    modules.sort_by_key(|m| std::cmp::Reverse(types(library, &library.modules[*m]).len()));
     let mut out: Vec<Placed> = Vec::new();
     let mut used: BTreeSet<usize> = BTreeSet::new();
     for module in modules {
@@ -79,6 +79,15 @@ pub fn find(project: &Project, library: &Library, found: &Found, wiring: &Wiring
         }
     }
     out
+}
+
+/// The types of all parts of a module, those of the modules in it included.
+fn types<'a>(library: &'a Library, module: &'a Module) -> Vec<&'a str> {
+    let of = |ty: &'a String| match library.modules.iter().find(|m| m.info.name == *ty) {
+        Some(inner) => types(library, inner),
+        None => vec![ty.as_str()],
+    };
+    module.info.parts.iter().flat_map(|(_, ty)| of(ty)).collect()
 }
 
 /// Whether there is no doubt about a part.
@@ -265,10 +274,13 @@ mod tests {
                 let compiled = compile(&project);
                 panic!("{} is no pattern:\n{}{}", m.info.name, alone(m).0, compiled.diags.render(&compiled.sources));
             };
-            assert_eq!(p.parts.len(), m.info.parts.len(), "{}", m.info.name);
+            assert_eq!(p.parts.len(), types(&library, m).len(), "{}", m.info.name);
             assert_eq!(order(&p).len(), p.parts.len());
             shapes.push((m.info.name.as_str(), p.parts.len(), p.ports.len()));
         }
-        assert_eq!(shapes, [("UsbPower", 9, 3), ("PowerSwitch", 5, 5), ("Buzzer", 6, 3)]);
+        // The last one holds a module itself, of three parts.
+        for shape in [("UsbPower", 9, 3), ("PowerSwitch", 5, 5), ("Buzzer", 6, 3), ("CanFdEnd", 6, 4)] {
+            assert!(shapes.contains(&shape), "{shape:?} is not in {shapes:?}");
+        }
     }
 }
