@@ -32,6 +32,7 @@ pub enum Request {
     Forget,
     Allow,
     Worked,
+    Counts,
 }
 
 /// First byte of an answer.

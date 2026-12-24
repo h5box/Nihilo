@@ -1,7 +1,7 @@
 /* Sentinel firmware.
  *
- * Once a second: measure, show, report. Too hot: sound the alarm until it cools
- * down or someone presses the button. Whatever other sentinels send in on the
+ * Once a second: measure, show, report. Too hot: chirp until it cools down or
+ * someone presses the button. Whatever other sentinels send in on the
  * serial link goes out again with its hop count raised, so a row of devices
  * reports through the last one.
  */
@@ -15,6 +15,11 @@
 #define ALARM_ON 4000 /* 40.00 C */
 #define ALARM_OFF 3800
 #define TONE_HZ 2700
+/* A steady tone would heat the buzzer beyond its limit in a hot room, and the sensor with it. */
+#define CHIRP_MS 200
+#define PAUSE_MS 800
+#define LOUD 500      /* permille of the time that the coil is on */
+#define FAINT 250     /* half the heat, for a steady tone */
 #define BEEP_MS 60000 /* at most, if nobody presses the button */
 #define DEBOUNCE_MS 20
 #define SUPPLY_LOW_MV 4400
@@ -24,7 +29,9 @@ typedef enum { QUIET, SOUNDING, MUTED } alarm_state;
 
 static alarm_state alarm;
 static uint32_t beep_end; /* 0: no beep */
-static int sensor_error;  /* reported once, not every second */
+static uint32_t chirp_next;
+static bool chirping;
+static int sensor_error; /* reported once, not every second */
 
 /* Supply of the board in front of the regulator, through the divider. */
 static uint32_t supply_mv(void) {
@@ -32,14 +39,23 @@ static uint32_t supply_mv(void) {
     return pin * ((BOARD_RTOP_OHMS + BOARD_RBOT_OHMS) / 100) / (BOARD_RBOT_OHMS / 100);
 }
 
-static void sound(bool on) {
-    hal_pwm_set(BOARD_TONE, on ? TONE_HZ : 0, 500);
+static void tone(uint16_t permille) {
+    hal_pwm_set(BOARD_TONE, permille ? TONE_HZ : 0, permille);
+}
+
+/* A chirp that begins late, because the display kept the loop busy, still has its full length. */
+static void chirp(uint32_t now) {
+    if (alarm != SOUNDING || (int32_t)(now - chirp_next) < 0)
+        return;
+    chirping = !chirping;
+    tone(chirping ? LOUD : 0);
+    chirp_next = now + (chirping ? CHIRP_MS : PAUSE_MS);
 }
 
 /* For whoever tests a device: the buzzer and the button without any heat. */
 static void beep(bool on) {
     beep_end = on ? (hal_millis() + BEEP_MS) | 1 : 0;
-    sound(on);
+    tone(on ? FAINT : 0);
 }
 
 static void set_alarm(alarm_state next) {
@@ -47,7 +63,10 @@ static void set_alarm(alarm_state next) {
         return;
     alarm = next;
     beep_end = 0;
-    sound(next == SOUNDING);
+    chirping = false;
+    chirp_next = hal_millis();
+    tone(0);
+    chirp(chirp_next);
     hal_uart_puts(BOARD_SERIAL, next == SOUNDING ? "ALARM\n" : next == MUTED ? "MUTED\n" : "OK\n");
 }
 
@@ -165,6 +184,7 @@ int main(void) {
             beep(false);
         if (pressed && alarm == SOUNDING)
             set_alarm(MUTED);
+        chirp(hal_millis());
         if ((int32_t)(now - next) >= 0) {
             next += PERIOD_MS;
             hal_pin_write(BOARD_STATUS, true);

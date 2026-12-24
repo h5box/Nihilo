@@ -68,6 +68,7 @@ impl Known {
         if let Some(l) = layout {
             w.say("checking the board");
             self.found.extend(nihilo_fab::drc(d, l));
+            self.found.extend(nihilo_fab::remarks(d, l));
             self.enclosure = take(enclosure(d, l), &mut self.found).flatten();
             let plastic = self.enclosure.iter().flat_map(printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3;
             let cost = nihilo_fab::cost(d, l, plastic, d.limits.quantity);
@@ -78,8 +79,10 @@ impl Known {
             return;
         }
         let runs = &self.runs;
+        let heat = |l, watts: Vec<f64>| nihilo_physics::heat(d, l, &watts, d.limits.ambient_c.max);
         let physics = PhysicsReport {
-            thermal: layout.map(|l| nihilo_physics::heat(d, l, &nihilo_physics::watts(d, runs), d.limits.ambient_c.max)),
+            thermal: layout.map(|l| heat(l, nihilo_physics::watts(d, runs))),
+            lasting: layout.and_then(|l| Some(heat(l, nihilo_physics::lasting_watts(d, runs)?))),
             rails: layout.map(|l| nihilo_physics::rails(d, l, runs)).unwrap_or_default(),
             edges: nihilo_physics::edges(d, runs),
             emissions: layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default(),

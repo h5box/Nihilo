@@ -489,6 +489,14 @@ impl Session {
         Ok(self.whole_report()?.into_iter().map(|(n, _)| n).collect())
     }
 
+    /// The numbers of a report without what was said and recorded, so that asking for them
+    /// again and again costs little.
+    pub fn counts(&mut self) -> Result<Vec<NodeReport>, Diag> {
+        let answer = self.ask(Request::Counts, &Writer::default())?;
+        let nodes = self.read_nodes(Reader(&answer)).ok_or_else(|| self.link.distrust())?;
+        Ok(nodes.into_iter().map(|(n, _)| n).collect())
+    }
+
     /// Everything that happened since the scenario began, if [`Tweaks::witness`] was
     /// set; by device.
     #[doc(hidden)]

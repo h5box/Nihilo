@@ -224,6 +224,7 @@ pub fn sentinel_amps(d: &Design) -> Vec<(PinRef, f64)> {
 pub fn report(d: &Design, l: &Layout, watts: &[f64], amps: &[(PinRef, f64)], runs: &[SimReport]) -> PhysicsReport {
     PhysicsReport {
         thermal: Some(nihilo_physics::heat(d, l, watts, d.limits.ambient_c.max)),
+        lasting: None,
         rails: nihilo_physics::rail_drop(d, l, amps),
         edges: nihilo_physics::edges(d, runs),
         emissions: nihilo_physics::emissions(d, l, runs),

@@ -112,6 +112,8 @@ pub struct SizeFact {
 pub struct SupplyFact {
     /// In the hungriest scenario.
     pub avg_amps: f64,
+    #[serde(skip)]
+    pub second_amps: f64,
     pub peak_amps: f64,
     pub limit_amps: Option<f64>,
 }
@@ -145,6 +147,7 @@ fn facts(s: &Scene) -> Facts {
     let worst = |of: fn(&SupplyUse) -> f64| nodes().map(|n| of(&n.supply)).fold(0.0, f64::max);
     let supply = nodes().next().is_some().then(|| SupplyFact {
         avg_amps: worst(|u| u.avg_amps),
+        second_amps: worst(|u| u.second_amps),
         peak_amps: worst(|u| u.peak_amps),
         limit_amps: d.limits.supply_amps,
     });
@@ -572,7 +575,7 @@ pub enum Gap<'a> {
     },
     /// Parts are models made from their data sheets.
     Models,
-    /// Angles for the assembler, which only its preview confirms.
+    /// Angles for the assembler that nobody has seen right in its preview.
     Angles {
         count: usize,
     },
@@ -581,7 +584,7 @@ pub enum Gap<'a> {
     Prices {
         as_of: Option<&'a str>,
     },
-    /// Pieces that whoever orders buys and solders.
+    /// Pieces that whoever orders buys and puts on.
     Hand {
         count: u32,
     },
@@ -615,8 +618,11 @@ fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec
     }
     out.push(Gap::Models);
     let own = own(d);
-    let placed = d.real_parts().filter(|(id, p)| !own.contains_key(&p.refdes) && d.def(*id).class != PartClass::TestPoint);
-    match placed.count() {
+    let unseen = d.real_parts().filter(|(id, p)| {
+        let guessed = p.source.cpl.is_none_or(|c| c.proof == CplProof::Compared);
+        guessed && d.has_direction(*id) && !own.contains_key(&p.refdes) && d.def(*id).class != PartClass::TestPoint
+    });
+    match unseen.count() {
         0 => {}
         count => out.push(Gap::Angles { count }),
     }
@@ -700,7 +706,7 @@ fn broken(f: &Facts, heat: Option<&Heat>) -> Vec<&'static str> {
         ("attacks", short(f.attacks)),
         ("cost", f.cost.as_ref().is_some_and(|c| over(c.each_usd, c.limit_usd))),
         ("size", f.size.limit_mm.is_some_and(|l| (0..3).any(|k| f.size.mm[k] > l[k] + 1e-9))),
-        ("supply", f.supply.as_ref().is_some_and(|s| over(s.avg_amps, s.limit_amps))),
+        ("supply", f.supply.as_ref().is_some_and(|s| over(s.avg_amps.max(s.second_amps), s.limit_amps))),
         ("heat", [&f.hottest, &f.tightest].into_iter().flatten().any(|h| over(h.chip_c, h.limit_c))),
         ("board", heat.is_some_and(|h| over(h.board_c, h.limit_c))),
     ];

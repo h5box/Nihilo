@@ -11,8 +11,13 @@ static void print(uint8_t x, uint8_t page, uint8_t scale, const char *text) {
         present = oled_text(BOARD_BUS, BOARD_OLED_ADDRESS, x, page, scale, text) == HAL_OK;
 }
 
+/* A third of the light that its maker sets. The display is on day and night, and at 120 cd/m2
+ * it is half as bright after 10000 hours. */
+#define CONTRAST 0x45
+
 void screen_start(void) {
-    present = oled_init(BOARD_BUS, BOARD_OLED_ADDRESS) == HAL_OK;
+    present = oled_init(BOARD_BUS, BOARD_OLED_ADDRESS) == HAL_OK &&
+              oled_contrast(BOARD_BUS, BOARD_OLED_ADDRESS, CONTRAST) == HAL_OK;
     print(0, 0, 1, BOARD_NAME " " BOARD_VERSION);
 }
 

@@ -1141,6 +1141,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         include: String::new(),
         cflags: Vec::new(),
         program: None,
+        programmer: None,
     };
     const WORDS: &[&str] = &["isa", "flash", "ram", "startup", "linker-script", "include", "cflags", "program"];
     let block = n.block.as_deref().unwrap_or(&[]);
@@ -1192,6 +1193,9 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 let arg = a.next("a command")?;
                 let command = arg.str().filter(|c| c.split_whitespace().any(|word| word.contains("{image}")));
                 m.program = Some(command.ok_or_else(|| wrong(arg, "a command in quotes with `{image}` in it"))?.into());
+                if a.peek().is_some() {
+                    m.programmer = Some(a.string("the programmer that this command needs, in quotes")?.into());
+                }
             }
             _ => return Ok(false),
         }

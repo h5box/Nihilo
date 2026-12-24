@@ -465,7 +465,10 @@ on, less the thickness of the board.
 Or one stands on a screw, or does not fit inside the edge. A part needs its courtyard on its
 own side and room around its plated holes on both. Bodies may overlap where 0.3 mm of air
 remains between them, as under a display on a pin header, unless the lower one needs an
-opening in the lid. The message gives the room of each part in board coordinates, and `data`
+opening in the lid; beside each other they need 0.3 mm as well, because parts are not made more
+exactly. In an enclosure the plugs of two sockets, grips included, need room side by side. The
+pads of a socket at the edge may not keep the `edge` of `rules`; then no place helps, but a
+smaller `edge` does. The message gives the room of each part in board coordinates, and `data`
 does too, with the screws as `[x, y, diameter]`.
 
 ### C036 - Nothing holds the enclosure together
@@ -547,7 +550,7 @@ on. Each is reported once, for the run in which it was worst.
 
 ### S004 - More supply current than allowed
 
-The average over a scenario exceeds `limits { supply-current .. }`.
+The average over a scenario, or over its worst second, exceeds `limits { supply-current .. }`.
 
 ### S005 - The stack runs into the data
 
@@ -639,6 +642,9 @@ a wish that takes room. Some wishes come from the compiler, such as a capacitor 
 pin; the message says so and names the rule behind it. `data` holds the places of the best
 arrangement, `at_mm`.
 
+A socket that reaches over the edge has its pads close to it. Where `edge` in `rules` wants more
+than that, the socket fits nowhere, and the message says how much it can keep.
+
 ### F002 - A connection is not made
 
 The router found no way for this net and says so. `data` lists the missing connections with
@@ -724,7 +730,10 @@ pin 1 that would be cut. Without the dot nobody can tell which way round the par
 ### F020 - Parts are in each other's way
 
 Two parts need the same place on the board or run into each other above it, one hides what must
-be seen or pressed on another, or a part is in the way of a screw or reaches over the edge.
+be seen or pressed on another, or a part is in the way of a screw or reaches over the edge. A
+socket may reach over the edge that it faces, not over the others. Bodies need 0.3 mm of air
+between them, above and beside each other. In an enclosure two sockets also stand in each
+other's way when their plugs, grips included, do not fit side by side.
 
 ### F021 - A placement wish is not kept
 
@@ -732,6 +741,14 @@ The source says where a part or a text goes, and the layout does not do it; `mis
 tells by how much. A part on the solder side that nobody sent there counts as well: it costs a
 second pass at the factory. So does a socket that does not reach through the edge of the
 board, because no plug goes in. Relax the wish, or make room for it.
+
+### F022 - A display does not stand upright
+
+A display without a stated place is laid out with its picture upright, seen with the lower edge
+of the board towards you. This one found room only when it was turned, or `edge` turned it: its
+longer side goes along the edge. Nothing is wrong if the device is held that way. State the
+angle, and nothing more is said: `place .. at .. rot ..`. For an upright picture make the board
+larger, or give the display its place with `rot 0deg` and let the other parts make room.
 
 ### F030 - Dearer than the limit
 
@@ -799,8 +816,10 @@ part named is the one whose pad a contact touches. The reasons:
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in
-`limits` allows, with every part turning as much power into heat as in the hottest run. As a
-warning: it would with a rise that is a quarter larger, and the estimate can be that wrong.
+`limits` allows, with every part turning as much power into heat as in the hottest run, on
+average. As a warning: it would with a rise that is a quarter larger, and the estimate can be
+that wrong; or it would if the worst second of a scenario lasted. If it can last, like an alarm
+that sounds until somebody comes, write a scenario in which it does.
 Parts that heat themselves want more copper around their pads, less power, or a larger
 package. Parts that heat nothing are warmed by their neighbours or by the air in the
 enclosure.
@@ -810,14 +829,20 @@ enclosure.
 Copper between the source of a supply and a pin takes so much voltage that the pin gets less
 than its `operating` range asks for, or more than a tenth of the supply (a warning: 3 %, or a
 pin that gets too little only when the regulator makes the least that it promises). What
-ground loses counts too. Tracks need to be wider or shorter, or the net needs an area of
-copper. "No copper connects" means what it says: the layout is unfinished.
+ground loses counts too, and one second in which it happens is enough. Tracks need to be wider
+or shorter, or the net needs an area of copper. "No copper connects" means what it says: the
+layout is unfinished.
 
 ### P003 - Copper carries too much current
 
 The current per width of copper is so large that by IPC-2221 a track gets more than 30 K
-warmer than the board around it (a warning: 10 K). Make the narrowest part of the net's
+warmer than the board around it (a warning: 10 K, or 30 K if the worst second of a scenario
+lasted). Make the narrowest part of the net's
 tracks wider, use more than one via, or order thicker copper (`copper 70um`).
+
+This holds for signals, too: what a transistor switches is laid as thin as any signal. With its
+voltage in the source, for example `net SW 5V`, it is laid as wide as `power-track` in `rules`
+says. Where no run tells through which of several pins the current goes, it is a warning at most.
 
 ### P004 - An edge is too slow or a level too weak
 

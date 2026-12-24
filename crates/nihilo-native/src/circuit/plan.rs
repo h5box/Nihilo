@@ -663,7 +663,8 @@ impl<'d> Plan<'d> {
     }
 
     /// A few nets with nothing between and behind them but resistors and capacitors: each
-    /// of their voltages is a sum of a few that die away exponentially.
+    /// of their voltages is a sum of a few that die away exponentially. While a diode to
+    /// ground blocks it is a capacitor, too.
     fn is_straight(&self, k: usize) -> bool {
         use ElementKind::*;
         let c = &self.clusters[k];
@@ -671,13 +672,17 @@ impl<'d> Plan<'d> {
         let fits = |e: &PlacedElement| match e.kind {
             Resistor | Switch => e.nodes[0] != e.nodes[1] && !self.is_fed_by_signal(e),
             Capacitor => e.nodes[0] != e.nodes[1] && e.nodes.iter().all(is_no_supply) && !self.is_fed_by_signal(e),
+            Diode => e.nodes[0] != e.nodes[1] && e.nodes.contains(&self.ground) && !self.is_fed_by_signal(e),
             _ => false,
         };
+        let elements = &self.elements[c.elements.clone()];
+        // One voltage alone has a simpler form, except behind a diode.
+        let fewest = if elements.iter().any(|e| e.kind == Diode) { 1 } else { 2 };
         k > 0
-            && (2..=STATES).contains(&self.states(k))
+            && (fewest..=STATES).contains(&self.states(k))
             && c.nodes.iter().all(|n| *n < self.numbers.net_count())
             && c.ties.is_empty()
-            && self.elements[c.elements.clone()].iter().all(fits)
+            && elements.iter().all(fits)
     }
 
     /// Its part takes its supply current from a net that is no supply.

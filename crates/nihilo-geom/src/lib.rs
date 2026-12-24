@@ -10,6 +10,8 @@ pub mod exact;
 pub mod font;
 mod grid;
 pub mod place;
+pub mod plug;
+pub mod plunger;
 #[cfg(test)]
 mod random;
 mod region;

@@ -7,7 +7,7 @@ use nihilo_mech::{Solid, how_to_print};
 
 /// For the printed parts `jig`, which hold a board on the contacts of `plan`. `c` tells what
 /// the plan finds.
-pub fn sheet(d: &Design, plan: &TestPlan, c: &Coverage, jig: &[Solid]) -> String {
+pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage, jig: &[Solid]) -> String {
     let mut p = Page::default();
     p.title(1, &format!("The test jig for {} {}", d.name, d.version));
     p.say(
@@ -66,9 +66,9 @@ pub fn sheet(d: &Design, plan: &TestPlan, c: &Coverage, jig: &[Solid]) -> String
     let row = |c: &Probe| {
         let side = if c.from_below { "below" } else { "above" };
         let place = format!("{} mm, {} mm, from {side}", mm(c.at_mm.0), mm(c.at_mm.1));
-        [c.name.clone(), d.nets[c.net].name.clone(), place, leads_to(d, plan, c.net).join("; ")]
+        [c.name.clone(), pad(d, l, c), d.nets[c.net].name.clone(), place, leads_to(d, plan, c.net).join("; ")]
     };
-    p.table(["contact", "touches", "at", "leads to"], plan.probes.iter().map(row));
+    p.table(["contact", "touches", "net", "at", "leads to"], plan.probes.iter().map(row));
 
     p.title(2, "Use it");
     p.list(
@@ -128,8 +128,10 @@ fn instruments(d: &Design, plan: &TestPlan) -> Vec<String> {
         out.push(format!("a USB-serial adapter{level}"));
     }
     if actions().any(|a| matches!(a, TestAction::Flash { .. })) {
-        out.push(match tool(d).and_then(|command| command.split_whitespace().next()) {
-            Some(program) => format!("a programmer that `{program}` works with"),
+        let tool = tool(d).and_then(|(command, with)| Some((command.split_whitespace().next()?, with)));
+        out.push(match tool {
+            Some((program, Some(with))) => format!("a {with}, the programmer that `{program}` works with"),
+            Some((program, None)) => format!("a programmer that `{program}` works with"),
             None => "the programmer of the chip".into(),
         });
     }
@@ -139,6 +141,18 @@ fn instruments(d: &Design, plan: &TestPlan) -> Vec<String> {
         format!("something that measures the {} to within {}: without it a sensor that is far off passes", a.ask.what, within.trim())
     }));
     out
+}
+
+/// What a contact touches, by the name that is printed beside it.
+fn pad(d: &Design, l: &Layout, probe: &Probe) -> String {
+    let here = |at: (f64, f64)| (at.0 - probe.at_mm.0).hypot(at.1 - probe.at_mm.1) < 0.01;
+    for p in &l.placements {
+        if let Some((pad, ..)) = p.pads(d.footprint(p.part)).find(|(pad, at, _)| here(*at) && d.pad_net(p.part, pad) == Some(probe.net)) {
+            let name = &d.parts[p.part].refdes;
+            return if d.def(p.part).class == PartClass::TestPoint { name.clone() } else { format!("{name}, pad {}", pad.num) };
+        }
+    }
+    String::new()
 }
 
 /// Where the wires of a contact go.
@@ -178,9 +192,18 @@ mod tests {
         let net = |name: &str| d.net_by_name(name).unwrap_or_else(|| panic!("no net {name}"));
         let at = |part: &str, pin: &str| d.net_of(d.part_by_path(part).unwrap(), pin).unwrap();
         let (tx, rx, program) = (at("link", "P2"), at("link", "P3"), at("mcu", "PD1"));
-        let nets = [d.ground, net("VBUS"), net("V3V3"), program, tx, rx];
+        let nets = [d.ground, net("VBUS"), net("V3V3"), program, tx, rx, at("cc1", "P")];
         let probe =
             |(i, net): (usize, &NetId)| Probe { name: format!("P{}", i + 1), net: *net, at_mm: (5.0 + i as f64, 8.25), from_below: i != 3 };
+        // Under the fifth contact lies a pin of the header, under the seventh a test point.
+        let mut l = Layout::default();
+        for (part, pad, i) in [("link", 1, 4), ("cc1", 0, 6)] {
+            let part = d.part_by_path(part).unwrap();
+            let pad = &d.footprint(part).pads[pad];
+            let (x_mm, y_mm) = (5.0 + f64::from(i) - pad.x, 8.25 - pad.y);
+            l.placements.push(Placement { part, x_mm, y_mm, rot_deg: 0.0, layer: Layer::Top });
+        }
+        let name = |part: &str| &d.parts[d.part_by_path(part).unwrap()].refdes;
         let step = |action| TestStep { name: String::new(), action };
         let plan = TestPlan {
             probes: nets.iter().enumerate().map(probe).collect(),
@@ -193,22 +216,24 @@ mod tests {
             ..TestPlan::default()
         };
         let c = Coverage::default();
-        assert!(!sheet(&d, &plan, &c, &[]).contains("beside the jig"), "nothing depends on that");
+        assert!(!sheet(&d, &l, &plan, &c, &[]).contains("beside the jig"), "nothing depends on that");
         let ask = Ask { what: "warmth beside the jig".into(), what_zh: String::new(), within: 0.08 };
         let around = Around { name: "warmth".into(), unit: Unit::Percent, usual: 0.45, range: Range::new(0.1, 0.9), ask };
         let plan = TestPlan { around: vec![around], ..plan };
-        let text = sheet(&d, &plan, &c, &[]);
+        let text = sheet(&d, &l, &plan, &c, &[]);
         assert!(!text.contains("real cable"), "every contact is felt");
         assert!(text.contains("It first asks what there is beside the jig"), "{text}");
         for line in [
-            "| P1 | GND | 5.0 mm, 8.2 mm, from below | minus of the supply, and the ground of everything else |",
-            "| P2 | VBUS | 6.0 mm, 8.2 mm, from below | plus of the supply, 5V |",
-            "| P3 | V3V3 | 7.0 mm, 8.2 mm, from below | the meter, when the script asks for it |",
+            &format!("| P5 | {}, pad 2 | ", name("link")),
+            &format!("| P7 | {} | ", name("cc1")),
+            "| P1 |  | GND | 5.0 mm, 8.2 mm, from below | minus of the supply, and the ground of everything else |",
+            "| P2 |  | VBUS | 6.0 mm, 8.2 mm, from below | plus of the supply, 5V |",
+            "| P3 |  | V3V3 | 7.0 mm, 8.2 mm, from below | the meter, when the script asks for it |",
             "from above | the tool that writes the firmware |",
             "from below | RX of the serial adapter |",
             "from below | TX of the serial adapter |",
             "Press the receptacles for P4 into the clamp in the same way",
-            "| 6 |",
+            "| 7 |",
         ] {
             assert!(text.contains(line), "{line}\n{text}");
         }
@@ -218,7 +243,7 @@ mod tests {
             "- a power supply that gives 5V and can limit its current to 200mA",
             "- a multimeter",
             "- a USB-serial adapter for signals of 3.3V",
-            "- a programmer that `wlink` works with",
+            "- a WCH-LinkE, the programmer that `wlink` works with",
             "- something that measures the warmth beside the jig to within 8 %",
         ] {
             assert!(flat.contains(thing), "{thing}\n{text}");
@@ -228,7 +253,7 @@ mod tests {
         // resistances needs a meter for that and nothing else.
         let ohms = step(TestAction::MeasureOhms { from: nets[1], to: nets[0], min: 1e3, max: 1e6 });
         let above = TestPlan { probes: plan.probes[3..4].to_vec(), steps: vec![ohms], serial: None, ..plan };
-        let text = sheet(&d, &above, &c, &[]);
+        let text = sheet(&d, &l, &above, &c, &[]);
         assert!(text.contains("Lay the bed into the foot."));
         assert!(text.contains("resistances with less than") && !text.contains("power supply") && !text.contains("programmer"), "{text}");
     }
@@ -251,11 +276,11 @@ mod tests {
             (open("mcu", "PD1"), None),
         ];
         let c = Coverage { reasons: vec![String::new(); faults.len()], faults, harmless: vec![4] };
-        let text = sheet(&d, &TestPlan::default(), &c, &[]);
+        let text = sheet(&d, &Layout::default(), &TestPlan::default(), &c, &[]);
         let end = text.split("## Then plug in a real cable").nth(1).unwrap().split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(end.contains("(link): P2 ") && end.contains("(usb.j): CC1, VBUS "), "{end}");
         assert!(end.contains("into every one of them on every finished device") && end.contains("(usb.j) both ways round"), "{end}");
         let only_link = Coverage { harmless: vec![2, 3, 4], ..c };
-        assert!(!sheet(&d, &TestPlan::default(), &only_link, &[]).contains("both ways"));
+        assert!(!sheet(&d, &Layout::default(), &TestPlan::default(), &only_link, &[]).contains("both ways"));
     }
 }

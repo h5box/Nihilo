@@ -60,6 +60,10 @@ pub struct NodeReport {
     pub supply: SupplyUse,
     /// Per part, parallel to `Design::parts`.
     pub parts: Vec<PartStress>,
+    /// Average amperes of every part, parallel to `parts`, in the seconds in which one of them
+    /// or all together took clearly more than over the whole scenario: what flows at one time.
+    #[serde(default)]
+    pub busy: Vec<Vec<f64>>,
     /// Every digital, analog and supply pin of real parts that is on a net.
     pub pins: Vec<PinStress>,
     /// Per net, parallel to `Design::nets`.
@@ -85,6 +89,9 @@ pub struct SupplyUse {
     pub avg_amps: f64,
     pub peak_amps: f64,
     pub joules: f64,
+    /// Average over the worst second of a whole scenario. 0 where nobody looked second by second.
+    #[serde(default)]
+    pub second_amps: f64,
 }
 
 /// Electrical load on a part. Volts and amperes belong to its first element, or,
@@ -258,7 +265,7 @@ pub struct PartHeat {
     pub limit_c: Option<f64>,
 }
 
-/// Voltage lost in the copper of a supply net.
+/// Voltage lost in the copper of a supply net, or what flows in a signal net that carries much.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RailDrop {
     pub net: NetId,
@@ -273,6 +280,27 @@ pub struct RailDrop {
     /// scenario that brings it about.
     pub amps_per_mm: f64,
     pub dense_amps: f64,
+    /// The same in the worst second of a scenario, where that is more. 0 where it is not.
+    #[serde(default)]
+    pub second_per_mm: f64,
+    #[serde(default)]
+    pub second_amps: f64,
+    #[serde(default)]
+    pub paths: Paths,
+}
+
+/// How the current of a net got to its pins.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Paths {
+    /// From the source of a supply to what it feeds.
+    #[default]
+    Fed,
+    /// Between pins of which nobody knows which one feeds the others: `at` is measured
+    /// against the one that carries most.
+    Through,
+    /// The same, and how it divides among them is an assumption.
+    Assumed,
 }
 
 /// Edge quality of a digital net, measured in simulation, 30 % to 70 %.
@@ -302,6 +330,10 @@ pub struct EmissionReport {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct PhysicsReport {
     pub thermal: Option<ThermalReport>,
+    /// The same if the worst second of every part went on for good. None where no part has a
+    /// second that is clearly worse than its scenario.
+    #[serde(default)]
+    pub lasting: Option<ThermalReport>,
     pub rails: Vec<RailDrop>,
     pub edges: Vec<EdgeReport>,
     pub emissions: Vec<EmissionReport>,

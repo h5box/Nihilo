@@ -39,6 +39,10 @@ fn fixed(m: &Model) -> Diags {
     let placements: Vec<Placement> = d.real_parts().filter_map(|(p, _)| place::fixed(d, p)).collect();
     let mut out = Diags::default();
     for (a, b, clash) in place::clashes(d, &placements) {
+        if let (None, Clash::Outline, Some((text, help))) = (b, clash, wide_edge(d, a)) {
+            out.push(about(d, a, None, text).data(json!({ "edge_mm": d.board.rules.edge_mm })).help(help));
+            continue;
+        }
         let at = |p: PartId| placements.iter().find(|x| x.part == p).map(|x| [x.x_mm, x.y_mm]);
         let data = json!({ "clash": name_of(clash), "at": at(a) });
         let (text, help) = match b {
@@ -85,6 +89,10 @@ fn alone(m: &Model) -> Diags {
     for i in 0..m.items.len() {
         let Some(part) = m.items[i].part.filter(|_| !m.items[i].is_fixed() && !s.finds_room(i)) else { continue };
         let (w, h) = extent(m.d, part);
+        if let Some((text, help)) = wide_edge(m.d, part) {
+            out.push(about(m.d, part, None, text).data(json!({ "edge_mm": m.d.board.rules.edge_mm })).help(help));
+            continue;
+        }
         let edge = m.d.parts[part].hints.iter().position(|h| matches!(h, PlacementHint::Edge { .. }));
         let (place, help) = match edge {
             Some(h) => {
@@ -104,6 +112,18 @@ fn alone(m: &Model) -> Diags {
         out.push(about(m.d, part, None, text).data(data).help(help));
     }
     out
+}
+
+/// A socket whose pads cannot keep `edge` from the edge it reaches over, wherever it
+/// stands: what to say and what to do.
+fn wide_edge(d: &Design, part: PartId) -> Option<(String, String)> {
+    let (inside, name) = (place::short_of_edge(d, part)?, &d.parts[part].path);
+    let text = format!(
+        "{name} cannot reach through the edge of the board: its pads end {} inside then, and `edge` in `rules` wants {}",
+        mm(inside),
+        mm(d.board.rules.edge_mm)
+    );
+    Some((text, format!("write `edge {}mm` or less in `rules`, or take a socket whose pads lie deeper", short(inside))))
 }
 
 /// Width and height of a part with its body.
@@ -249,8 +269,7 @@ fn shaded(d: &Design, parts: &[PartId]) -> Option<(PartId, f64)> {
 
 /// The wishes about the parts of the missed ones without any of which all others
 /// of them could be kept: as many as contradict each other, and not one more. None if it
-/// would take too long to find out, or if `always`, which stay on the board, have no room
-/// there anyway.
+/// would take too long to find out. The parts in `always` stay on the board.
 fn guilty(d: &Design, parts: &[PartId], always: &BTreeSet<PartId>, missed: &[(PartId, usize, f64)]) -> Vec<(PartId, usize)> {
     /// Searches times parts.
     const MOST: usize = 400;
@@ -275,7 +294,8 @@ fn guilty(d: &Design, parts: &[PartId], always: &BTreeSet<PartId>, missed: &[(Pa
 /// Wishes that leave these parts no room even with nothing else on the board.
 pub fn torn(d: &Design, clashes: &[(PartId, Option<PartId>, Clash)]) -> Option<Diag> {
     let parts = tied(d, clashes.iter().flat_map(|c| [Some(c.0), c.1]).flatten().collect());
-    if (0..3).any(|seed| keeps_all(d, &parts, seed)) {
+    let without = with_only(d, &parts, &[]);
+    if !keeps_all(&without, &parts, 0) || (0..3).any(|seed| keeps_all(d, &parts, seed)) {
         return None;
     }
     let guilty = guilty(d, &parts, &parts.iter().copied().collect(), &[]);

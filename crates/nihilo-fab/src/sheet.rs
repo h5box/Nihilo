@@ -407,8 +407,7 @@ impl<'a> Sheet<'a> {
     }
 
     fn has_no_direction(&self, p: &Placed) -> bool {
-        matches!(self.d.def(p.id).class, PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Fuse)
-            && self.d.footprint(p.id).pin1_mark.is_none()
+        !self.d.has_direction(p.id)
     }
 
     fn look(&self, p: &Placed) -> [String; 5] {

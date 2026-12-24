@@ -101,7 +101,9 @@ At equal times:
 5. windows that open.
 
 The core may be ahead by less than one basic block (at most 64 cycles), and only with
-work nobody else can notice: registers, RAM, reads of the image.
+work nobody else can notice: registers, RAM, reads of the image. What is due and concerns
+other parts alone does not bring it back: it takes place while translated code is under way,
+in front of an access or during a loop that only waits, and nobody can tell the difference.
 
 ```
 loop
@@ -190,8 +192,9 @@ point where the chip has none.
 
 The same bytes are flashed in the factory and translated for the simulator:
 `aot.rs` decodes RV32 (E or I, C, M, Zicsr) and emits C that counts cycles by the
-table in `nh_cpu.h`. Code it did not find ahead of time, or that runs from RAM, is
-interpreted by the same rules.
+table in `nh_cpu.h`. Code it did not find ahead of time is interpreted by the
+same rules. Code that the program copies to RAM is translated, too: each instruction is
+compared with what stands in RAM before it runs, and what has changed is interpreted.
 
 ### Rust interface
 
@@ -291,8 +294,9 @@ letters from the neighbour.
 ```rust
 // nihilo-fab
 pub struct LayoutOptions { pub seed: u64, pub effort: u32 }              // more effort: more attempts
-/// Places, routes, pours, letters. Fails only when the parts do not fit;
-/// connections it cannot make are listed in `unrouted`.
+/// Places, routes, pours, letters. Of several attempts it keeps the one with the fewest
+/// connections missing, then the fewest findings of `drc`. Fails only when the parts do
+/// not fit; connections it cannot make are listed in `unrouted`.
 pub fn layout(d: &Design, o: &LayoutOptions) -> Result<Layout, Diags>;
 /// The part of it that begins when the parts have their places.
 pub fn route(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout;
@@ -346,7 +350,8 @@ is `rot_deg` on F.Cu and `rot_deg + 180` on B.Cu.
 `nihilo_geom::place` says where a part may stand and how far a layout is from what the
 source wishes. The placer minimises that, `drc` and `check` report it.
 `nihilo_geom::copper` says what a finished layout is in copper and in holes,
-`nihilo_geom::surface` what lies on top: openings in the mask, paste, ink.
+`nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
+`nihilo_geom::plunger` how much room a plunger over a button needs in the case.
 
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again

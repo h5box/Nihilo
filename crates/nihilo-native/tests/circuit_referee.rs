@@ -96,6 +96,8 @@ cases! {
     sparks_into_open_connectors: sparks_into_connectors();
     chip_fed_through_a_pin: back_feeding();
     supply_the_wrong_way_round: reversed();
+    diodes_that_block_and_do_not: diodes_that_wake();
+    serial_link_against_sparks: serial_link(esd_diode);
     sources_from_outside: injections();
     capacitor_to_a_moving_supply: coupling();
     warmer_and_colder: warming();

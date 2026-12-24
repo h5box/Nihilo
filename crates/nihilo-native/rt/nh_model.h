@@ -104,7 +104,8 @@ typedef struct nh_model {
     void (*console)(nh_part *p, void *state, uint8_t byte);
 
     /* What a person would see on this display now. The size may not change: it is
-     * asked for once at power-up, and a display that is off is black. */
+     * asked for once at power-up, and a display that is off is black. All pixels are
+     * black to begin with. */
     void (*frame)(nh_part *p, const void *state, nh_frame *out);
 } nh_model;
 

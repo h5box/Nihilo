@@ -4,8 +4,10 @@
 mod letters;
 mod place;
 mod pour;
+mod remarks;
 mod route;
 
+pub use remarks::remarks;
 pub use route::route;
 
 use crate::drc::drc;
@@ -35,10 +37,20 @@ pub fn layout(d: &Design, o: &LayoutOptions) -> Result<Layout, Diags> {
 
 /// The number of threads changes the time it takes and nothing else.
 fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Diags> {
-    let placer = Placer::new(d)?;
+    let mut placer = Placer::new(d)?;
     let effort = o.effort.max(1) as usize;
     let seed = |k: usize| Random::new(Random::new(o.seed).next() ^ k as u64).next();
-    let first = fresh(threads, effort, |k| placer.search(seed(k)));
+    let mut first = fresh(threads, effort, |k| placer.search(seed(k)));
+    // On a tight board the wish for an upright picture must not cost the board.
+    if !first.iter().any(Found::is_right)
+        && let Some(lenient) = placer.with_any_picture()
+    {
+        let turned = fresh(threads, effort, |k| lenient.search(seed(k)));
+        let least = |found: &[Found]| found.iter().map(|f| (f.clashes, f.missed)).min();
+        if least(&turned) < least(&first) {
+            (placer, first) = (lenient, turned);
+        }
+    }
     if !first.iter().any(Found::is_right) {
         // The one that comes closest says what is wrong.
         let best = first.iter().min_by(|a, b| (a.clashes, a.missed).cmp(&(b.clashes, b.missed)).then(a.cost.total_cmp(&b.cost)));
@@ -48,19 +60,21 @@ fn layout_on(d: &Design, o: &LayoutOptions, threads: usize) -> Result<Layout, Di
     }
     let best = race(d, threads, None, &first).expect("one of them has no clashes");
     // The others start from what came out best.
-    let again = side_by_side(threads, effort - first.len(), |k| placer.improve(&best.found, seed(first.len() + k)));
+    let again = side_by_side(threads, effort.saturating_sub(first.len()), |k| placer.improve(&best.found, seed(first.len() + k)));
     Ok(race(d, threads, Some(best), &again).expect("there is one already").layout)
 }
 
-/// Searches from scratch: half of all attempts, or all of them if none of those
-/// is right but one almost is.
+/// Searches from scratch: half of all attempts, or all of them and some more if none of
+/// those is as it should be but one almost is.
 fn fresh(threads: usize, effort: usize, search: impl Fn(usize) -> Found + Sync) -> Vec<Found> {
     /// Clashes that are left.
     const ALMOST: usize = 2;
+    /// Where a board is tight the least effort is not enough.
+    const TRIES: usize = 4;
     let mut found = side_by_side(threads, effort.div_ceil(2), &search);
     let begun = found.len();
-    if !found.iter().any(Found::is_right) && found.iter().any(|f| f.clashes <= ALMOST) {
-        found.extend(side_by_side(threads, effort - begun, |k| search(begun + k)));
+    if !found.iter().any(|f| f.is_right() && f.turned == 0) && found.iter().any(|f| f.clashes <= ALMOST) {
+        found.extend(side_by_side(threads, effort.max(TRIES) - begun, |k| search(begun + k)));
     }
     found
 }

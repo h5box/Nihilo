@@ -3,6 +3,7 @@
 use super::raster::Raster;
 use super::scene::{Scene, Terminal};
 use super::search::{DIRECTIONS, Path};
+use nihilo_geom::place::Footing;
 use nihilo_geom::{Point, Shape};
 use nihilo_ir::{Design, Layer, NetId, Placement};
 use nihilo_lang::{Project, compile};
@@ -83,6 +84,18 @@ pub fn spread(d: &Design, r: &mut Random) -> Vec<Placement> {
         }
     }
     kept
+}
+
+/// Those that may stand where they are, as close to each other and to screws as it gets.
+pub fn lawful(d: &Design, r: &mut Random) -> Vec<Placement> {
+    let mut kept: Vec<Footing> = Vec::new();
+    for p in (0..40).flat_map(|_| scattered(d, r)) {
+        let new = Footing::new(d, &p);
+        if new.clash_with_board(d).is_none() && kept.iter().all(|k| k.at.part != p.part && k.clash(&new).is_none()) {
+            kept.push(new);
+        }
+    }
+    kept.iter().map(|k| k.at).collect()
 }
 
 /// A walk over the raster, thin and wide, straight and diagonal, with vias.

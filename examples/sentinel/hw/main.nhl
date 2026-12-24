@@ -136,16 +136,24 @@ scenario boot for 2.5s {
     expect frequency tone ..1Hz
 }
 
-// Gets hot: alarm within a second, tone at the buzzer's resonance, the button
-// silences it.
+// Gets hot: alarm within a second, the button silences it.
 scenario too-hot for 5s {
     ambient 25C
     at 1.5s set env.temperature 47C
     at 3.5s press sw for 80ms
     expect term "ALARM" by 2.8s
-    expect frequency tone 2.6kHz..2.8kHz from 2.80s to 2.85s
     expect term "MUTED" by 3.8s
     expect frequency tone ..1Hz from 4s
+}
+
+// The hottest room, and nobody comes to press the button. A fifth of a second in every
+// second at the buzzer's resonance, for a steady tone would overheat it.
+scenario left-alone for 10s {
+    ambient 50C
+    expect term "ALARM" by 1s
+    expect frequency tone 2.6kHz..2.8kHz from 9.35s to 9.45s
+    expect frequency tone ..1Hz from 9.60s to 9.90s
+    expect term never "OK"
 }
 
 // Whoever tests a finished device tries buzzer and button without heating anything.

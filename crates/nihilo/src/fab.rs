@@ -298,7 +298,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         p.add(
             "test/jig.md",
             "how the jig is printed, put together and wired",
-            jig_sheet::sheet(d, &r.plan, &r.coverage, &r.jig).into_bytes(),
+            jig_sheet::sheet(d, l, &r.plan, &r.coverage, &r.jig).into_bytes(),
         );
     }
     p.add("order.md", "how to order", nihilo_fab::order_sheet_with(d, l, d.limits.quantity, &beside).into_bytes());

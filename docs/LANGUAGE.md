@@ -162,10 +162,10 @@ board {
 ```
 
 Coordinates are millimetres from the lower left corner, y up. Each `place` gives one hint,
-and several for one part add up. Everything not placed is placed by the compiler. The same
-words work in a block behind a part: `c1: Cap(100nF) { near mcu.VDD within 2mm }`. Where
-`board` says nothing it is 50 x 40 mm with corners of 2 mm, has two layers of 35 um, is
-1.6 mm thick and green, `hasl`.
+and several for one part add up. Everything not placed is placed by the compiler, a display
+upright if it can be (F022). The same words work in a block behind a part:
+`c1: Cap(100nF) { near mcu.VDD within 2mm }`. Where `board` says nothing it is 50 x 40 mm with
+corners of 2 mm, has two layers of 35 um, is 1.6 mm thick and green, `hasl`.
 
 A part whose footprint has an `edge`, such as a socket, reaches through the edge it is
 placed at. Any other stands just inside, its longer side along the edge. `near` a pin is
@@ -487,8 +487,9 @@ another button works like the one there is: `use switch/ts1187a` at the top, and
 `driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"`. Such a model expects the names
 of pins, elements and stimuli that its own part has. **`mcu { .. }`** makes the part a processor:
 `isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup "a.c" "b.c";
-linker-script "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}"`, the last one
-for whoever tests the finished boards.
+linker-script "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}" "programmer"`,
+the last one for whoever tests the finished boards: a command that everybody can get, and
+what one has to buy for it.
 
 **`function`** lists what a microcontroller can do on which pins:
 

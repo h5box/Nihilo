@@ -5,6 +5,7 @@ use crate::device::{Taken, away, bar, gap, show, spot, tenth, webs};
 use crate::print::WALL_MM;
 use nihilo_geom::Point;
 use nihilo_geom::exact::{self, Area, circle};
+use nihilo_geom::plunger::Plunger;
 use nihilo_ir::{BoardHole, OpeningKind, PartId, Polygon};
 
 /// Width of an air slot and of the web to the next one.
@@ -23,9 +24,9 @@ pub(super) struct Hole {
     /// Its middle in the frame of the footprint, and on the board.
     at: Point,
     pub centre: Point,
-    pub size: (f64, f64),
-    /// Height that the opening of the part is at.
-    pub height: f64,
+    size: (f64, f64),
+    /// What goes through it, if a button is out of reach.
+    pub plunger: Option<Plunger>,
     /// Outline of all of it.
     whole: Area,
     /// The outline and the web that has to stay around it.
@@ -71,7 +72,7 @@ impl Case<'_> {
                     at: (o.at_mm.0, o.at_mm.1),
                     centre,
                     size: (w, h),
-                    height: o.at_mm.2,
+                    plunger: Plunger::of(self.d, item.part, o),
                     whole: outline(0.0),
                     around: outline(WALL_MM),
                     open: vec![outline(0.0)],
@@ -162,7 +163,7 @@ impl Case<'_> {
             if h.kind != OpeningKind::Light || o.kind != OpeningKind::Light {
                 taken.push(Polygon::from(&o.around));
             } else if gap(&h.whole, &o.whole) < WALL_MM {
-                bars.push(bar(h.centre, o.centre, h.size.0.min(o.size.0)));
+                bars.push((o.centre, h.size.0.min(o.size.0)));
             }
         }
         let taken = Taken { inside: Polygon::from(&self.cavity()), things: taken };
@@ -193,7 +194,8 @@ impl Case<'_> {
         };
         h.open = open;
         let left: f64 = h.open.iter().map(Area::size).sum();
-        h.open.extend(bars);
+        // A slot is no wider than what stands beside it allows, all the way from light to light.
+        h.open.extend(bars.into_iter().map(|(to, width)| bar(h.centre, to, width.min(2.0 * taken.room_along(h.centre, to)))));
         if left < LOSS * wanted {
             let (part, name) = (h.part, self.d.parts[h.part].path.clone());
             let what = match h.kind {

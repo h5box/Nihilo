@@ -251,7 +251,7 @@ checks.tables = async (browser) => {
       faults: all("#test .found li", (li) => ["label", "value"].map((c) => text(li.querySelector(`.${c}`)))),
       missed: all("#test .missed li"),
       gaps: all("#gaps li", (li) => {
-        const many = /(\d+|one) (?=(parts?|slots?|possible|situations?)\b)/i.exec(text(li.querySelector("p")));
+        const many = /(\d+|one) (?=(parts?|pieces?|slots?|possible|situations?)\b)/i.exec(text(li.querySelector("p")));
         return [text(li.querySelector("strong")), many?.[1].toLowerCase() ?? ""];
       }),
     };

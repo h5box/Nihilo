@@ -1,6 +1,6 @@
 mod common;
 
-use common::{Dir, describe, devices_with, follow, placed, scatter, sentinel, write};
+use common::{Dir, describe, device, devices_with, follow, placed, scatter, sentinel, write};
 use nihilo_geom::exact::{circle, intersect, rounded_rect, subtract};
 use nihilo_ir::{Design, Diags, Layer, Layout, PadKind, PartClass, Probe, TestPlan};
 use nihilo_mech::jig;
@@ -341,6 +341,21 @@ fn a_contact_under_a_display_has_something_against_it() {
     let dir = Dir::new("jig-display");
     let found = common::referee("jig.py", &[hand_over(dir.0.join("all"), &d, &l, &plan, &solids)]).unwrap_or_default();
     assert!(found.iter().all(|f| f["wrong"] == serde_json::json!([])), "{found:#?}");
+}
+
+/// Boards much longer than wide and without screws: one pillar is close to both corners of
+/// an end there, but two of them hold no more than a line.
+#[test]
+fn a_strip_without_screws_is_held() {
+    let some = [(60, 12), (70, 10), (90, 10), (45, 9), (48, 16)].map(|(w, h)| {
+        let button = format!("place sw at {}mm {}mm", w / 4, h / 2);
+        let points = format!("place t at {}mm {}mm; place s at {}mm {}mm; place s bottom", w / 2, h / 2, w / 2 + 6, h / 2);
+        let d = device("sw: Button; t: TestPoint; s: TestPoint", &format!("size {w}mm x {h}mm; corner 1mm; {button}; {points}"), "");
+        let (name, d, l) = placed(&format!("strip {w} by {h}"), &d, 0).expect("there is room");
+        (name, d, l)
+    });
+    let refused = try_out("jig-strips", &some, &["strip"]);
+    assert!(refused.is_empty(), "{refused:?}");
 }
 
 /// Three places below the board and three above it are not enough when only two of them

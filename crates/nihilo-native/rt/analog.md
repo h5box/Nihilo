@@ -136,10 +136,13 @@ the supply nets as fixed voltages.
   are computed, not searched. It has arrived when 10 µV are left.
 - Up to four voltages between which there are only resistors, switches and capacitors
   without `v_half` are solved in the same way: each is a sum of as many exponentials.
-  What is inside a capacitor with `esr` counts as a voltage of its own.
+  What is inside a capacitor with `esr` counts as a voltage of its own. A diode from one
+  of them to ground is no more than its `cj` while it blocks: when neither `Is` nor one of
+  the exponentials in its equation exceeds 0.5 pA, as little as the protection of a pin
+  may pass unseen.
 - Everything else gets a nodal solver generated for exactly this cluster, and so
-  does one of the first two kinds for as long as a `Sine` or `Discharge` acts on it or
-  a parameter ramps.
+  does one of the first two kinds for as long as a `Sine` or `Discharge` acts on it,
+  a parameter ramps or a diode conducts.
 
 Supply and signal clusters exchange charge. `band` is 1 mV (`Fast`) or 0.1 mV (`Exact`).
 A signal cluster, and every `nh_load`, adds up the charge that it takes from a supply net.
@@ -249,8 +252,10 @@ I2C port, whose acknowledge causes such bumps, nor for those of an analog conver
 its supply pin: `nh_load`, output stages, pull-ups. Any other part is measured at its
 first element; a part without elements reports zeros. Averages are of the
 magnitude, also those that `expect current` compares: what flows into a capacitor and out
-again counts twice and does not cancel. Power is heat: what elements, output stages, pulls, protection and loads
-of the part dissipate, not what they store or pass on.
+again counts twice and does not cancel. That is seen as far as the voltage of its net is
+known: for every change of a load up to `band` + 0.3 mV times the capacitance, and 0.2 % of
+what flows, may be missing or be too much. Power is heat: what elements, output stages,
+pulls, protection and loads of the part dissipate, not what they store or pass on.
 
 **Supply.** Sum over all `supply` elements of harness parts and every injected `Source`,
 counted positive when they deliver.

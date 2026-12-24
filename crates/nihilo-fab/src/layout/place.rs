@@ -37,6 +37,8 @@ pub struct Found {
     pub clashes: usize,
     /// Wishes, and corners where the test jig should hold the board and cannot.
     pub missed: usize,
+    /// Displays that do not stand upright although they should.
+    pub turned: usize,
     /// So many groups of circuits that repeat do not stand in rows.
     pub untidy: usize,
     /// What the search thinks of it: the smaller, the better.
@@ -56,6 +58,11 @@ impl<'d> Placer<'d> {
         let m = Model::new(d);
         fit::certain(&m)?;
         Ok(Placer { m })
+    }
+
+    /// The same for displays that may stand any way; `None` if there are none.
+    pub fn with_any_picture(&self) -> Option<Placer<'d>> {
+        self.m.with_any_picture().map(|m| Placer { m })
     }
 
     pub fn search(&self, seed: u64) -> Found {
@@ -81,7 +88,9 @@ impl<'d> Placer<'d> {
         let l = Layout { placements: placements(&s.now), ..Layout::default() };
         let (clashes, missed) = (place::clashes(d, &l.placements).len(), place::misses(d, &l).len());
         let tilting = self.m.board.supports.missing(d, &l.placements);
+        let turned = s.now.poses.iter().zip(&self.m.items).filter(|(p, i)| i.stances[p.turn].cost > 0.0 && i.part.is_some()).count();
         Found {
+            turned,
             placements: l.placements,
             clashes,
             missed: missed + tilting,

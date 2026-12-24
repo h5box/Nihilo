@@ -113,15 +113,18 @@ fn the_sentinel_through_kicad() {
     }
 }
 
-/// Three designators in two directions side by side.
+/// Designators close to each other: in two directions, and nearly on one line.
 #[test]
-fn a_crowded_device() {
-    let old = design(&source(250));
-    let Some(l) = laid_out(&old) else { return };
-    back("crowded", &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{e}"));
-    match through_kicad("crowded", &old, &l, 0) {
-        None => println!("KiCad is not installed: nothing compared"),
-        Some(result) => drop(result.unwrap_or_else(|e| panic!("{e}"))),
+fn crowded_devices() {
+    for seed in [12, 250] {
+        let old = design(&source(seed));
+        let Some(l) = laid_out(&old) else { return };
+        let name = format!("crowded-{seed}");
+        back(&name, &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{e}"));
+        match through_kicad(&name, &old, &l, 0) {
+            None => println!("KiCad is not installed: nothing compared"),
+            Some(result) => drop(result.unwrap_or_else(|e| panic!("{e}"))),
+        }
     }
 }
 
