@@ -89,11 +89,11 @@ Each of these states can be used and is described: whoever comes later can go on
 | ESP32-C3 | `esp32` | `registry/mcu/esp32c3`; then network |
 | router | `router` | `fab/layout*` without the next line |
 | placer | `placer` | `fab/layout/place/`, `letters.rs`, `geom/place.rs`; outside judges of whole boards |
-| current and heat | `power-physics` | `physics` |
-| parts: power | `parts-power` | `registry/{power,battery,monitor}` |
+| current and heat | `power-physics` | `physics`, `lab` |
+| parts: power | `parts-power` | `registry/{power,battery,monitor}`, `registry/world/bench-supply` |
 | parts: motion | `parts-motion` | `registry/{transistor,gate-driver,motor-driver,encoder,imu,load-cell}` |
 | parts: signals | `parts-signal` | `registry/{comms,analog,logic,memory,clock}` |
-| parts: outside world | `parts-io` | `registry/{sensor,connector,switch,relay,display,sounder,audio,radio}` |
+| parts: outside world | `parts-io` | `registry/{sensor,connector,switch,relay,display,sounder,audio,radio}`, `registry/world/{usb-host,terminal}` |
 | dynamics | `dynamics` | new crate `nihilo-motion`, `rt/nh_bodies.*`: bodies, joints, MJCF, URDF |
 | structure | `solids` | new crate `nihilo-solid`, then `mech` |
 | joint | `joint` | `examples/joint24`, `registry/{motor,gear,firmware}`: field-oriented control, joint protocol |
@@ -101,7 +101,7 @@ Each of these states can be used and is described: whoever comes later can go on
 | solver | `reader-sim` | `rt/circuit*`, `nh_circuit.h`, `nh_math.*`, `native/src/circuit*`, `ElementKind` |
 | merge train | `campaigns` | `.github`, `tools/`, speed of the tests |
 
-`lab`, `decompile` and `crates/nihilo` have no owner yet: whoever needs a change there makes it,
+`decompile` and `crates/nihilo` have no owner yet: whoever needs a change there makes it,
 small, and keeps the rest right.
 
 ## Contracts
