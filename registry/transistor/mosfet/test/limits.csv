@@ -182,12 +182,11 @@ Ipt015n10n5,theta-ja,,,40C/W,3
 # Ipt015n10n5: 40 K/W on 6 cm2 of 70 um Cu; 62 K/W on the minimal footprint.
 Ipt015n10n5,junction,,-55C,175C,3
 # Ao4606: two transistors in one package: the N-channel one has pads S2, G2, D2, the P-channel one S1, G1, D1. Rows that name D2 or D1 belong to that transistor.
-# of one of the two transistors: Ao4606,volts,D2,,30V,1
-# of one of the two transistors: Ao4606,volts,D1,,30V,1
-# of one of the two transistors: Ao4606,amps,D2,,6A,1
+# The package has one number for both: 30 V each, and the smaller of 6 A and 6.5 A.
+Ao4606,volts,,,30V,1
+Ao4606,amps,,,6A,1
 # not in the package (cooled case): Ao4606,amps,D1,,6.5A,1
-# of one of the two transistors: Ao4606,peak-amps,D2,,30A,1
-# of one of the two transistors: Ao4606,peak-amps,D1,,30A,1
+Ao4606,peak-amps,,,30A,1
 # not in the package (seconds): Ao4606,watts,D2,,2W,1
 # not in the package (seconds): Ao4606,watts,D1,,2W,1
 # not in the package (gate): Ao4606,absolute,G1,-20V,20V,1
@@ -212,9 +211,6 @@ Ao3415a,watts,,,,-
 # Ao4606: N: 30 V; P: 30 V
 # Ao4606: only N: 2 W; P: 2 W at TA = 25 C (p1); based on t <= 10 s theta-ja (p2 note B); no steady-state value
 Ao4606,ambient,,,,-
-Ao4606,amps,,,6A,1
-Ao4606,peak-amps,,,30A,1
-Ao4606,volts,,,30V,1
 Ao4606,watts,,,,-
 # Aod403: only junction and storage temperature
 Aod403,ambient,,,,-
