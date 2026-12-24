@@ -43,7 +43,7 @@ void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t permille) {
      * this driver count upwards only and repeat nothing, so one that is left out is made up for by the next. */
     io_set(TIM_CR1(tim), TIM_ARPE | TIM_UDIS | TIM_URS);
     uint32_t steps = 0; /* high */
-    if (hertz && permille) {
+    if (hertz) {
         /* RM 7.2: a timer runs twice as fast as its bus. */
         uint32_t clock = 2 * (timers[out.timer].fast_bus ? APB2_HERTZ : APB1_HERTZ);
         uint32_t cycles = (clock + hertz / 2) / hertz, divider = cycles / 65536;
@@ -51,6 +51,9 @@ void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t permille) {
         steps = permille >= 1000 ? period : (uint32_t)(((uint64_t)period * permille + 500) / 1000);
         io_put(TIM_PSC(tim), divider);
         io_put(TIM_ARR(tim), period - 1);
+    } else if (!runs) {
+        io_put(TIM_ARR(tim),
+               0xffff); /* or the first period of TIM2 and TIM5 takes 51 s, and a new one waits for its end */
     }
     io_change(TIM_CCMR(tim, n), 0xffu << shift, PWM1_PRELOADED << shift);
     if (!(io_get(TIM_CCER(tim)) & enable)) { /* low at first, as nothing has been compared with yet */

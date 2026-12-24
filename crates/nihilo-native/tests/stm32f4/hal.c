@@ -295,6 +295,23 @@ static void pulse_outputs(void) {
     }
 }
 
+/* An output that begins without pulses has them soon after it is told to, on a timer of 32 bits as well. */
+static void first_nothing(void) {
+    static const uint32_t hertz[] = {20000, 0};
+    for (int i = 0; i < COUNT_OF(outputs); i++)
+        for (int k = 0; k < 2; k++) {
+            program_start();
+            hal_pwm_set(outputs[i].out, hertz[k], 0);
+            program_runs(5 * NH_MS);
+            nh_time from = bench_now(b);
+            CHECK(!bench_level(b, outputs[i].pin) && edge_after(outputs[i].pin, true, 0) == NH_NEVER);
+            hal_pwm_set(outputs[i].out, 20000, 500);
+            program_runs(2 * NH_MS);
+            CHECK(edge_after(outputs[i].pin, true, from) - from < NH_MS);
+            rig_end();
+        }
+}
+
 /* Whenever the duty changes, every pulse has one of the two lengths and every period its own. */
 static void no_broken_pulse(void) {
     program_start();
@@ -415,6 +432,7 @@ int main(void) {
     RUN(serial_ports);
     RUN(full_ring);
     RUN(pulse_outputs);
+    RUN(first_nothing);
     RUN(no_broken_pulse);
     RUN(converters);
     RUN(supply);
