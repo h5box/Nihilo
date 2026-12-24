@@ -2,7 +2,6 @@
 
 use super::play::Trace;
 use super::watch::INSTANT;
-use crate::redteam::proof::says;
 use nihilo_ir::*;
 use std::collections::BTreeSet;
 
@@ -60,10 +59,9 @@ impl Senses {
             if !part(path).is_some_and(|p| self.counts(p)) {
                 continue;
             }
-            let usual: BTreeSet<&str> = s.consoles.get(path).map_or("", |t| t).lines().collect();
+            let usual = s.consoles.get(path).map_or("", |t| t);
             let times = n.lines.get(path).map_or(&[][..], |t| t);
-            let new = |line: &str| !line.trim().is_empty() && !usual.iter().any(|u| says(u, line.trim(), f64::INFINITY));
-            if let Some((i, line)) = text.lines().enumerate().find(|(_, l)| new(l)) {
+            if let Some((i, line)) = news(usual, text) {
                 out.push(Told { by: path.clone(), what: format!("\"{}\"", line.trim()), after: times.get(i).copied().unwrap_or(0.0) });
             }
         }
@@ -99,6 +97,37 @@ impl Senses {
         }
         None
     }
+}
+
+/// The first line of `text` that is not in `usual`, whatever numbers either of them has.
+fn news<'a>(usual: &str, text: &'a str) -> Option<(usize, &'a str)> {
+    // Where a run ends a line may be on its way.
+    let cut = |t: &str| t.lines().last().filter(|_| !t.ends_with('\n')).map(words);
+    let (known, cut_known, cut_here) = (usual.lines().map(words).collect::<BTreeSet<_>>(), cut(usual), cut(text));
+    let old = |line: &str| {
+        let line = words(line);
+        known.contains(&line)
+            || cut_known.as_ref().is_some_and(|k| !k.is_empty() && line.starts_with(k))
+            || cut_here.as_ref() == Some(&line) && known.iter().any(|k| k.starts_with(&line))
+    };
+    text.lines().enumerate().find(|(_, l)| !l.trim().is_empty() && !old(l))
+}
+
+/// A line with a `#` for each number, sign and decimals included.
+fn words(line: &str) -> String {
+    let mut out = String::new();
+    let mut chars = line.trim().chars().peekable();
+    while let Some(c) = chars.next() {
+        let next = chars.peek().is_some_and(char::is_ascii_digit);
+        let more = out.ends_with('#') && (c.is_ascii_digit() || c == '.' && next);
+        let sign = c == '-' && next && !out.ends_with(|l: char| l.is_alphanumeric() || l == '#');
+        if c.is_ascii_digit() && !more {
+            out.push('#');
+        } else if !more && !sign {
+            out.push(c);
+        }
+    }
+    out
 }
 
 struct Lamp {
@@ -147,4 +176,21 @@ fn missing(d: &Design, r: &SimReport, sound: &SimReport) -> Option<Told> {
     failed
         .map(|c| Told { by: c.text.clone(), what: format!("measured {}", c.measured), after: c.at.unwrap_or(0.0) })
         .min_by(|a, b| a.after.total_cmp(&b.after))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::news;
+
+    #[test]
+    fn a_line_is_new_by_its_words() {
+        let new = |usual, text| news(usual, text).map(|(i, l): (usize, &str)| (i, l.to_string()));
+        assert_eq!(new("sentinel 0.1.0\nT=5\n", "sentinel 0.1.0\nT=0\nT=-3.25\n"), None);
+        assert_eq!(new("T=5\n", "T=5\n\nsensor lost\n"), Some((2, "sensor lost".into())));
+        assert_eq!(new("not ok\n", "ok\n"), Some((0, "ok".into())));
+        assert_eq!(new("heater on\n", "heater on\nheat"), None);
+        assert_eq!(new("heater on\nheat", "heater on\nheater on\n"), None);
+        assert_eq!(new("heat", "sensor"), Some((0, "sensor".into())));
+        assert_eq!(new("", "E1\n"), Some((0, "E1".into())));
+    }
 }
