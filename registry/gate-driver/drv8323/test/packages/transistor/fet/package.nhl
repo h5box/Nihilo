@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "N-channel MOSFET for logic-level switching"
+
+part Bsc014n06ns {
+    class transistor
+    brief "AO3400A, 30 V, 5.7 A, 19 mohm at 4.5 V, SOT-23"
+    // `max` is the current the body diode can take for long.
+    pin 4 G passive
+    pin 1 2 3 S passive
+    pin 5 6 7 8 D passive
+    // Level-1 model fitted to on-resistance (2 %) and transfer curve; gate
+    // capacitances reproduce the switching charge.
+    model {
+        nmos m D G S vto 3.223V kp 501 lambda 0.001 rds 0.896mohm cgs 6.77nF cgd 533pF cds 2.8nF body_is 2.63e-12A body_n 1 body_rs 0.792mohm
+    }
+    rating { amps 30A; peak-amps 400A; volts 60V; watts 1.4W; theta-ja 50C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Alpha & Omega Semiconductor"; mpn "AO3400A"; lcsc "C20917"
+        cpl 180deg alike; basic
+        price 0.0788USD from 5; price 0.0622USD from 50; price 0.0537USD from 150
+        price 0.0467USD from 500; price 0.0442USD from 3000; price 0.0426USD from 6000
+        as-of "2026-12-23"; datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AO3400A.pdf"
+    }
+    footprint "X" {
+        dual 8 pitch 1.27mm span 5.8mm pad 1.1mm x 0.7mm
+    }
+    body 1.6mm x 2.9mm x 1.25mm color "#202020"
+}
+

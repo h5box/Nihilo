@@ -1,0 +1,99 @@
+// Three half-bridges on a coil in star, driven by a model of a controller's timer.
+use passive
+use gate-driver/drv8323
+use transistor/fet
+use rig
+use world/bench-supply
+
+device Stage {
+    brief "Power stage of a motor"
+    net VBUS 24V
+    net V3V3 3.3V
+    net GND ground
+    net FAULT
+
+    u: Drv8323h
+    u.VM -- VBUS
+    u.VDRAIN -- VBUS
+    u.PGND -- GND
+    u.AGND -- GND
+    u.VREF -- V3V3
+    u.CPL -- cfly: Cap(100nF, volts: 50V) -- u.CPH
+    u.VCP -- cvcp: Cap(1uF, volts: 25V) -- VBUS
+    u.DVDD -- cdvdd: Cap(1uF) -- GND
+    VBUS -- cvm: Cap(100nF, volts: 50V) -- GND
+    V3V3 -- cref: Cap(100nF) -- GND
+    V3V3 -- rfault: Res(10k) -- FAULT -- u.nFAULT
+    u.MODE -- GND
+    u.CAL -- GND
+    VBUS -- cbus: Cap(10uF, volts: 25V) -- GND
+
+    qah: Bsc014n06ns
+    qal: Bsc014n06ns
+    qah.D -- VBUS
+    qah.G -- u.GHA
+    qah.S -- u.SHA
+    qal.D -- u.SHA
+    qal.G -- u.GLA
+    qal.S -- u.SPA
+    u.SPA -- rsa: Shunt -- GND
+    u.SNA -- GND
+
+    qbh: Bsc014n06ns
+    qbl: Bsc014n06ns
+    qbh.D -- VBUS
+    qbh.G -- u.GHB
+    qbh.S -- u.SHB
+    qbl.D -- u.SHB
+    qbl.G -- u.GLB
+    qbl.S -- u.SPB
+    u.SPB -- rsb: Shunt -- GND
+    u.SNB -- GND
+
+    qch: Bsc014n06ns
+    qcl: Bsc014n06ns
+    qch.D -- VBUS
+    qch.G -- u.GHC
+    qch.S -- u.SHC
+    qcl.D -- u.SHC
+    qcl.G -- u.GLC
+    qcl.S -- u.SPC
+    u.SPC -- rsc: Shunt -- GND
+    u.SNC -- GND
+
+    harness {
+        bench: BenchSupply
+        bench.P -- VBUS
+        bench.N -- GND
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+        cmd: Commander
+        cmd.VCC -- V3V3
+        cmd.GND -- GND
+        motor: Coils
+        motor.U -- u.SHA
+        motor.V -- u.SHB
+        motor.W -- u.SHC
+        cmd.INHA -- u.INHA
+        cmd.INLA -- u.INLA
+        cmd.INHB -- u.INHB
+        cmd.INLB -- u.INLB
+        cmd.INHC -- u.INHC
+        cmd.INLC -- u.INLC
+        cmd.ENABLE -- u.ENABLE
+    }
+    board { size 60mm x 40mm }
+}
+
+scenario runs for 6ms {
+    set bench.volts 24V
+    set logic.volts 3.3V
+    set cmd.enable 1
+    at 2ms set cmd.run 1
+    at 2ms set cmd.duty-a 55%
+    at 2ms set cmd.duty-b 45%
+    expect volts FAULT 3V..3.4V from 2ms
+    expect volts u.DVDD 3.2V..3.4V from 1ms
+    expect current motor 1A..3A from 5ms
+}
