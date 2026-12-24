@@ -55,7 +55,7 @@ solid Housing {
     cut cylinder eye 36mm x 12mm at 0mm 0mm 23.6mm
     hole front 4mm in body.top depth 8mm ring 8 across 99mm start 11.25deg
     hole back 4mm in body.bottom depth 8mm ring 8 across 99mm
-    hold back
+    hold back with "M4" "8.8" into "PA12" 8mm    // as if cut into the plastic: an insert holds more
     load torque 8Nm along z on front            // the arm holds the cover, the cover this
     load push 300N along x on front              // across, from the arm: an estimate
 }

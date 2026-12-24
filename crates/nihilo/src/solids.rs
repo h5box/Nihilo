@@ -99,6 +99,13 @@ pub fn list(all: &[Made]) -> String {
         }
         for h in &m.holds {
             let _ = writeln!(out, "    holds {:.1} times the load {}, which moves it by {:.3} mm", h.safety, h.load, h.moves_mm);
+            for s in &h.screws {
+                let _ = writeln!(
+                    out,
+                    "      its screws {} hold {:.1} times that: {:.0} N along one and {:.0} N across one",
+                    s.on, s.safety, s.along_n, s.across_n
+                );
+            }
         }
     }
     out
@@ -119,6 +126,10 @@ pub fn numbers(all: &[Made]) -> Value {
             "loads": m.holds.iter().map(|h| json!({
                 "name": h.load, "safety": h.safety, "stress_mpa": h.stress_mpa, "at_mm": h.at_mm,
                 "between_layers": h.between_layers, "moves_mm": h.moves_mm, "unsettled": h.unsettled,
+                "screws": h.screws.iter().map(|s| json!({
+                    "on": s.on, "safety": s.safety, "along_n": s.along_n, "across_n": s.across_n,
+                    "weakest": format!("{:?}", s.weakest).to_lowercase(),
+                })).collect::<Vec<_>>(),
             })).collect::<Vec<_>>(),
             "strength_from": Material::named(&m.spec.material).map(|of| of.source),
         })

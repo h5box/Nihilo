@@ -313,6 +313,10 @@ the material, and for prints also against that between the layers, which lie fla
 `solids` and `check` say how many times the load the solid holds, and warn below twice (`M007`). That takes
 some seconds for each load. A side is called as at an edge; `foot` alone means all its sides.
 
+`hold screws with "M4" "8.8" into "6061" 8mm` says that screws of this size and class sit in the holes `screws`, 8 mm deep in a
+thread in that material; without `into` they have nuts. Then you also hear how many times the load they hold (`M008`). The
+classes are 8.8, 10.9, 12.9 and A2-70, the sizes "M2" to "M12".
+
 **From a package.** A package may hold solids and gears of its own, and `use` adds them to those of the
 device: `use gear/cycloid-mj5208` brings a whole drive with its housing.
 

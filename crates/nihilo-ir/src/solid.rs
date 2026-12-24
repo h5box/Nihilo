@@ -480,6 +480,65 @@ pub struct Load {
     pub span: Option<Span>,
 }
 
+/// Screws by which a solid is held.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Screwed {
+    /// The feature that makes their holes.
+    pub on: String,
+    /// 4 for M4.
+    pub wide_mm: f64,
+    /// `8.8`
+    pub class: String,
+    /// What the thread is cut in and how deep they go into it; without it they have nuts.
+    pub into: Option<String>,
+    pub deep_mm: f64,
+}
+
+/// A metric thread, coarse, as in ISO 261.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Thread {
+    pub wide_mm: f64,
+    pub pitch_mm: f64,
+}
+
+pub const THREADS: [Thread; 9] = [
+    Thread { wide_mm: 2.0, pitch_mm: 0.4 },
+    Thread { wide_mm: 2.5, pitch_mm: 0.45 },
+    Thread { wide_mm: 3.0, pitch_mm: 0.5 },
+    Thread { wide_mm: 4.0, pitch_mm: 0.7 },
+    Thread { wide_mm: 5.0, pitch_mm: 0.8 },
+    Thread { wide_mm: 6.0, pitch_mm: 1.0 },
+    Thread { wide_mm: 8.0, pitch_mm: 1.25 },
+    Thread { wide_mm: 10.0, pitch_mm: 1.5 },
+    Thread { wide_mm: 12.0, pitch_mm: 1.75 },
+];
+
+impl Thread {
+    /// At the flanks: ISO 724.
+    fn flanks_mm(&self) -> f64 {
+        self.wide_mm - 0.649_519 * self.pitch_mm
+    }
+
+    /// What pulls apart: ISO 898-1, 9.1.6.
+    pub fn area_mm2(&self) -> f64 {
+        let core = self.wide_mm - 1.226_869 * self.pitch_mm;
+        std::f64::consts::PI / 4.0 * ((self.flanks_mm() + core) / 2.0).powi(2)
+    }
+
+    /// Of the thread around it, what is sheared off when a screw so deep in it is pulled out: FED-STD-H28/2, with the
+    /// nominal sizes.
+    pub fn flank_mm2(&self, deep_mm: f64) -> f64 {
+        let each = self.pitch_mm / 2.0 + (self.wide_mm - self.flanks_mm()) / 3f64.sqrt();
+        std::f64::consts::PI * self.wide_mm * deep_mm / self.pitch_mm * each
+    }
+}
+
+impl Screwed {
+    pub fn thread(&self) -> Option<Thread> {
+        THREADS.into_iter().find(|t| (t.wide_mm - self.wide_mm).abs() < 1e-9)
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SolidSpec {
     pub name: String,
@@ -497,6 +556,9 @@ pub struct SolidSpec {
     pub flanges: Vec<crate::sheet::Flange>,
     /// Sides that do not move when a load acts.
     pub held: Vec<String>,
+    /// Those of them that screws hold.
+    #[serde(default)]
+    pub screwed: Vec<Screwed>,
     pub loads: Vec<Load>,
 }
 

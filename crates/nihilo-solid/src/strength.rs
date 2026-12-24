@@ -3,6 +3,7 @@
 use crate::fem::{Bent, Elastic, Grid, Patch, V};
 use crate::making::{Spot, spots};
 use crate::rays::{Rays, add, cross, length, scale, sub};
+use crate::screws::{self, Pull, ScrewsHold, Weakest};
 use crate::{Mesh, Solid, build};
 use nihilo_ir::solid::{Made, Material, Push, SolidSpec};
 use nihilo_ir::{Diag, Diags};
@@ -37,6 +38,8 @@ pub struct Holds {
     pub moves_mm: f64,
     /// By which part the stress differs from that of a grid with cells twice as long.
     pub unsettled: f64,
+    /// The screws that hold it, each group as if it were alone.
+    pub screws: Vec<ScrewsHold>,
 }
 
 /// Under every load alone; loads of one name act together. Too little is `M007`.
@@ -95,7 +98,7 @@ pub fn strength(spec: &SolidSpec, solid: &Solid) -> Result<(Vec<Holds>, Diags), 
         part.under(name, &grid, &all, &pulls)
     });
     for (name, answer) in names.into_iter().zip(answers) {
-        let h = answer.ok_or_else(|| {
+        let mut h = answer.ok_or_else(|| {
             refuse(&format!("has no answer for the load {name}")).help("hold it at a larger side, or make its thinnest wall thicker")
         })?;
         let span = spec.loads.iter().find(|l| l.name == name).and_then(|l| l.span.as_ref());
@@ -120,9 +123,47 @@ pub fn strength(spec: &SolidSpec, solid: &Solid) -> Result<(Vec<Holds>, Diags), 
             let help = "in a sharp inner corner the stress has no limit: round it; or a wall is thin for the size of the solid";
             diags.push(Diag::note("M007", what).about(&spec.name).at_opt(span).help(help));
         }
+        let pulls: Vec<Pull> = (spec.loads.iter().enumerate())
+            .filter(|(_, l)| l.name == name)
+            .map(|(i, l)| {
+                let at = Traction::new(l.push, &part.on(&all, i + 1).collect::<Vec<_>>()).middle;
+                match l.push {
+                    Push::Force(force) => Pull { force, at, moment: [0.0; 3] },
+                    Push::Torque(nm) => Pull { force: [0.0; 3], at, moment: scale(nm, 1000.0) },
+                }
+            })
+            .collect();
+        for s in &spec.screwed {
+            match screws::hold(spec, s, name, &pulls) {
+                Ok(held) => {
+                    diags.0.extend(too_weak(spec, &held).map(|d| d.at_opt(span)));
+                    h.screws.push(held);
+                }
+                Err((what, help)) => {
+                    diags.push(Diag::warning("M008", format!("{} {what}", spec.name)).about(&spec.name).at_opt(span).help(help));
+                }
+            }
+        }
         out.push(h);
     }
     Ok((out, diags))
+}
+
+fn too_weak(spec: &SolidSpec, h: &ScrewsHold) -> Option<Diag> {
+    if h.safety >= SAFE {
+        return None;
+    }
+    let (gives, help) = match h.weakest {
+        Weakest::Screw => ("a screw breaks", "take more screws, thicker ones, or spread them wider"),
+        Weakest::Thread => ("a thread is torn out", "let the screws go deeper, spread them wider, or take a nut"),
+        Weakest::Hole => ("a hole is crushed", "take more screws, spread them wider, or make the wall thicker"),
+    };
+    let what = format!(
+        "the screws at {} of {} hold only {:.2} times the load {}: then {gives}, with {:.0} N along one and {:.0} N across one at that load",
+        h.on, spec.name, h.safety, h.load, h.along_n, h.across_n
+    );
+    let d = if h.safety < 1.0 { Diag::error("M008", what) } else { Diag::warning("M008", what) };
+    Some(d.about(&spec.name).help(help))
 }
 
 /// How hard a side is pulled at each of its points: a force spreads evenly, a torque grows with
@@ -245,6 +286,7 @@ impl Part {
             between_layers: fine.between_layers,
             moves_mm,
             unsettled: (fine.used / coarse.used - 1.0).abs(),
+            screws: Vec::new(),
         })
     }
 

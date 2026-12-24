@@ -901,6 +901,16 @@ material is used most.
 Nearer to a held side than one cell (about a fourteenth of the edge of a cube with the same volume) nobody looks:
 a real screw or clamp gives way a little there, `hold` does not.
 
+### M008 - Screws do not hold a load
+
+A solid is held `with` screws, and they hold less than twice one of its loads, as a warning, or less than the load, as
+an error. A force is shared evenly by all of a group, and a moment by how far each is from their middle. The message says what gives way:
+the screw, the thread that it is turned into, or the wall of its hole. What presses on a screw counts as if it pulled, because nobody has
+said on which side the other part lies.
+
+As a warning also when nothing can be said: one screw alone lets the solid turn and a single row lets it tip, unless the load goes through
+their middle; the feature is no round hole, or the screw does not go through it.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in

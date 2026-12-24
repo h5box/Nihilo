@@ -213,7 +213,9 @@ that out: see on the first boards by how much.
   block is clamped, threads, tolerances of fits, warping. Nobody quotes a price for it, and what it costs is not in
   the cost of the device. 
 - Whether a `solid` holds is computed for loads that rest, in material that springs back, at room temperature. Within 5 %
-  of the formulas for beams, shafts, tubes and a plate with a hole. Not computed: buckling, fatigue, creep of plastics,
+  of the formulas for beams, shafts, tubes and a plate with a hole. Screws are reckoned as EN 1993-1-8 does, without its safety factors,
+  each group as if it held the solid alone and the solid were stiff; whether they are tight enough not to slip or to come loose,
+  what a threaded insert holds, and what pushes on a plate from its edge is not computed. Not computed: buckling, fatigue, creep of plastics,
   impact, what screws and bearings press on their holes (a force spreads evenly over a whole side), the solid's own
   weight, and prints that are hollow inside. The loads are those that you write; none comes from a scenario yet.
 - Sheet metal: the size of the flat sheet is that of the usual tables for where the neutral layer lies, and the maker corrects it.
