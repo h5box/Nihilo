@@ -275,6 +275,7 @@ impl Maker {
                 }
             }
             Ldo => unreachable!("the only one is among the supplies"),
+            _ => unreachable!("not among those above"),
         }
     }
 

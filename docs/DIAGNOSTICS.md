@@ -16,6 +16,7 @@ you.
 | `E` | names, types, packages, pin assignment |
 | `I` | what inference added |
 | `C` | static laws, `nihilo check` |
+| `J` | machines: cables, supplies, joints |
 | `S` | firmware build and simulation |
 | `F` | layout: placement, routing, rules, cost |
 | `M` | enclosure and jig |
@@ -131,8 +132,8 @@ means, a file that does not begin with `package "1.0.0"`.
 
 Catalogs are CSV with a header line; models and drivers lie in the package directory, or in
 that of a package it uses: `use switch/ts1187a` and `driver "switch/ts1187a/button.c"`.
-A catalog needs a line below its header, and every column has to be of use: as a `param`, in
-`model`, as `PARAM_NAME` in the C file of `behavior`, or to order by, such as `mpn` and `usd`.
+A catalog needs a line below its header, and every column has to be of use: as a `param`, for a
+number of the definition, in `model`, as `PARAM_NAME` in the C file of `behavior`, or to order by, such as `mpn` and `usd`.
 
 ### E030 - Unknown type
 
@@ -142,7 +143,8 @@ Sht40` finds it, too.
 
 ### E031 - Wrong parameters
 
-The part or module has no such parameter, or none at all, or needs one that was not given.
+The part or module has no such parameter, or none at all, or needs one that was not given. A family
+of parts without parameters needs the number of the product: `Mosfet("AO3400A")`.
 `nihilo explain` lists them with defaults.
 
 ### E032 - Not on stock
@@ -221,7 +223,7 @@ to, or waits for darkness `by` some moment: before anything happens everything i
 ### E080 - Nothing to vary
 
 `vary` needs a part with a catalog and a range that holds at least two stocked
-values.
+values. It cannot choose among parts whose limits differ from row to row.
 
 ### E081 - No variant holds
 
@@ -372,7 +374,8 @@ through diodes or a switch, or use only one.
 
 The current through it exceeds its rating, or a clamp conducts permanently: it breaks down
 at this voltage, or stands the wrong way round. Choose a larger series resistor or another
-diode.
+diode. A Zener may conduct as long as the voltage of its net drives no more through it than its
+rating allows.
 
 ### C021 - Too much for a pin
 
@@ -534,6 +537,130 @@ With several controllers `firmware` below `[device]` does not say whose it is: g
 own `sources` below `[firmware.<path of the part>]` in `nihilo.toml`. The path must be that of a
 microcontroller, and nobody gets firmware from both places.
 
+## Static laws: machines
+
+### J001 - A cable that does not fit its ends
+
+A cable ends at a part that is no connector, two cables are plugged into the same one, or a wire
+comes to a contact that the board leaves open. Give the board a connector for each cable; what
+passes a supply on needs two.
+
+### J002 - A missing or wrong ground
+
+A wire joins the ground of one board with something else on the other: compare the contacts of
+both connectors, one of them is probably turned round. Or a cable brings a supply and no ground,
+so that the current cannot come back. Two boards that only talk to each other get a warning when
+no cable joins their grounds.
+
+### J003 - Two voltages on one wire
+
+The boards at the ends of a cable state voltages for this net that are more than 10 % apart.
+
+### J004 - Nothing feeds this, or several do
+
+No unit delivers power to nets that cables join, usually because `without` took the bench supply
+away: the machine needs a unit with the battery, or one that keeps its supply. If several units feed
+the same net, most often the bench supply of a device is still there; currents and losses are then
+worked out as if the first of them were alone.
+
+A board may pass on what it gets by cable, through a switch, a fuse, a shunt or a regulator. If such
+boards feed each other in a ring, there is no source at all.
+
+### J005 - Nobody says what a unit draws
+
+Without `limits { supply-current .. }` in the device nobody can tell whether the cables bear its
+current. The simulation of the device holds it to that number.
+
+### J006 - A cable or connector for too much current
+
+Added up are the `supply-current` limits of all units behind the cable, as if all took it at once, on
+the shortest way from the source. The voltage lost is that of copper at 20 °C, there and back,
+summed over all cables on the way; tracks and contacts are not in it. `limits { cable-drop .. }`
+says what is allowed, 5 % if nothing is said. A contact may carry what `max` in the package of the
+connector says, and several contacts share their current evenly.
+
+### J007 - The world of a test is still there
+
+A part of the `harness` of a device is on a net where a cable comes to. It stood for what is now at
+the other end: `without term` in the unit takes it away. A bench supply may stay where the machine
+is fed from outside; J004 tells when there are two.
+
+### J008 - A source, fuse or switch for too much current
+
+All units that hang on a board may draw the `supply-current` of their devices at once, for instance when
+several joints are blocked. That current flows through every part between the source, or the plug that it
+comes in by, and the plugs that it goes out by, and one of them bears less by the `rating { amps .. }` or
+the `max` of the pin in its package. Parts side by side share evenly. A regulator that changes the
+voltage takes the same power and a quarter more. What the board itself draws is not in it.
+
+### J010 - A unit without mass
+
+It moves with its link, and nobody says what it weighs. Without `mass` it counts as nothing.
+
+### J011 - A drive without limits
+
+Say with `speed` and `torque` (or `force`) what the joint may never exceed.
+
+### J012 - A cable over a joint that turns without end
+
+It would wind up and tear.
+
+### J013 - The machine is too heavy
+
+All links and the units mounted on them together, against `limits { mass .. }`.
+
+### J014 - A drive that cannot hold the arm
+
+What hangs on the joint pulls harder than the `torque` or `force` of the joint in at least one pose
+within all ranges; the hint names one. Counted are the links and the units with their mass, without
+the help of friction and without anything that the machine carries: a load comes on top. Poses in
+which links would touch count too.
+
+### J020 - A stop that is not proved to cut
+
+Something can still feed a net that the stop has to cut. Assumed is the worst: every pin of a
+controller or another chip has any voltage up to that of its supply, whatever the firmware is;
+every other contact is open or closed; a transistor conducts unless its gate is proved to stay
+below half of its threshold, a regulator unless its enable pin does. The message names the way from
+the source to the net, the help what keeps it open. What usually works is the contact of the button
+in the supply itself, or between the gate of the switch and all that turns it on, with a resistor
+that turns it off. A pin that measures the net can feed it too, and needs a resistor to ground
+beside it. A button that only the controller sees proves nothing.
+
+A net may be alive in the proof and dead on the bench, because no firmware does what is assumed.
+The other way round is an error in Nihilo.
+
+### J021 - What a stop rests on
+
+The stop cuts its nets whatever the firmware does. That is about the voltages that stay: how long
+capacitors hold theirs, and what a motor feeds back while it turns, is not in it, and neither is what
+leaks through open contacts and transistors that are off. The help lists each contact, transistor
+and wire that keeps the net alive if it fails alone.
+
+### J030 - A pair the wrong way round
+
+A cable joins the first wire of a CAN or RS-485 pair with the second one of another board. Compare
+the contacts of both connectors.
+
+### J031 - A bus without its terminations
+
+A CAN or RS-485 bus is a line with 120 ohms between its two wires at both ends and nowhere else.
+ISO 11898-2 allows 100 to 130. Counted are resistors from wire to wire, also two in a row as with a
+split termination, in the units where the line ends; one behind a switch is not counted. A CAN bus
+without any does not work and is an error, everything else a warning. A line that branches into more
+than two ends echoes: lead it from unit to unit, in at one connector and out at the next.
+
+### J032 - Two with the same name on one bus
+
+Two I2C parts on different boards have the same address, which is an error. Or two units of one
+device share a CAN, RS-485 or servo bus and have the very same firmware, so that nothing tells them
+apart: give each its number, `drive1: Joint24(NODE: 1)`, and take it as the address.
+
+### J033 - Two outputs on one wire
+
+Outputs on different boards push against each other, most often because `tx` leads to `tx`. One of the
+two boards has to swap them, or the cable.
+
 ## Firmware and simulation
 
 ### S001 - An expectation did not come true
@@ -602,6 +729,16 @@ RV32E with the extensions M, C, Zicsr and Zifencei, flash and RAM as two memorie
 not overlap, and an image that starts where the flash does. The package of the
 microcontroller asks for something else, or the image holds more code than any
 microcontroller of this kind: millions of instructions.
+
+### S014 - The simulation does not know this circuit element yet
+
+A package uses an element that has its names and parameters in the language but no equations in
+the solver. docs/STATUS.md lists them. Everything that needs no simulation works with it.
+
+### S015 - A motor without the one shaft that it turns
+
+An element `pmsm` or `dcmotor` turns the shaft of its part, so the part has exactly one pin that turns,
+`port out shaft { shaft PIN }`, and no second motor. Two motors on one shaft are two parts whose pins are joined.
 
 ### S020 - The simulation cannot go on
 
@@ -856,6 +993,29 @@ works: offset times number of rollers is 0.5 to 0.8 of the radius of their circl
 times as thick as the offset or more, and the circle of the output pins lies halfway between
 bearing and lobes. With two discs an odd number of lobes and an even number of output pins make both the
 same part.
+
+### M005 - A gear is too weak
+
+At the `torque` of a gear the rollers or the output pins press so hard on the discs that the material
+is near its limit, which it reaches at the number of times that the message tells. An error means that it
+gives way at the torque itself. The pressure is that of a line contact after Hertz, which yields below the
+surface at 1.67 times the strength of the material. Play counts: with 0.1 mm of it only the few
+rollers that are reached first carry.
+
+### M006 - A maker would send the solid back
+
+Measured on the finished solid and held against what makers publish: JLC3DP for what is
+`printed` (PA12 in powder, the others from filament), JLCCNC for what is `milled`.
+
+- It is larger than the machine.
+- A wall is thinner than a part of this size needs: for prints 1 to 2.5 mm, for metal 0.8 mm (an
+  error below 0.5), for milled plastic 1.5 mm (below 1).
+- Milled: no tool reaches a face along x, y or z, from either end. Or two walls meet in a sharp inner corner,
+  and an end mill is round: a corner so deep needs a tenth of its depth plus 0.5 mm as radius.
+- Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
+  meant.
+
+The place is given in the axes of the solid.
 
 ### P001 - Too hot
 
@@ -1355,22 +1515,53 @@ The message names the element.
 ### B003 - A robot description uses something that is not modelled
 
 Leaving it out would make the robot move differently, so nothing is read. Not modelled are ball joints, closed
-chains (`equality`), tendons that pull, soft bodies, `gravcomp`, muscles, several actuators on one
+chains (`equality`, two joints that carry one link), joints that follow others (`mimic`), tendons that pull, soft bodies, `gravcomp`, muscles, several actuators on one
 joint, and elements that stand for many others (`replicate`, `include`). The hint says what to write
 instead.
 
 ### B004 - Part of a robot description was left out
 
-The robot moves, but not entirely as the file says: the law of an actuator other than
+Reading: the robot moves, but not entirely as the file says. Left out is the law of an actuator other than
 `motor` and `position`, or the resistance of the air. Meshes, contacts and pictures are left out without
 a word.
+
+Writing: the format has no word for something that the robot has, such as the losses of a gear in MJCF, or
+rotors, springs and servos in URDF. Whoever uses the file sees a robot that moves more easily.
 
 ### B005 - Bodies that cannot move like this
 
 A link or joint is impossible: moments of inertia that no mass can have, a joint that moves
 nothing that weighs, an axis without direction, a range whose lower end is above the upper one, a
-gear with ratio 0, a free link that hangs on another, two links of one name, or more than 64 links.
+gear with ratio 0, a free link that hangs on another, two links of one name, more than 64 links,
+a pad without stiffness, or a block with an edge of 0.
 Give the values in kg, m and kg m2 about the centre of mass.
+
+### B006 - A reduced joint does not show everything
+
+A joint without its circuit and firmware is fitted to runs of the whole thing, and can only know what these
+show. As a warning: the runs never asked the joint for more than it can do, so the reduced one has no
+limits; add a step so large that the motor gives all it can. As an error: a run is empty, its curves differ
+in length, or the motor did nothing in it.
+
+### B007 - A record of a machine cannot be used
+
+A record is a table with commas: first a line of names, then a line for each moment. It needs `time` in seconds, rising,
+and for each joint of the robot where it was told to go and where it was, `<joint>.command` and `<joint>.angle` in radians, or
+`<joint>.command_deg` and `<joint>.angle_deg`. `<joint>.volts` and `<joint>.amps` may stand beside them, both. It begins while the machine stands still, and every joint has to
+move in it. The message says what is missing.
+
+### B008 - A record hardly shows some values of a joint
+
+The values named have an uncertainty of more than a tenth: the machine would have moved almost alike with quite different
+ones. Take them for what they are, or record more: fast steps show the rotor and the delay, slow turns the
+friction, different angles held against the weight the stiffness. A joint that carries next to nothing shows only
+its stiffness in proportion to its damping.
+
+### B009 - Nobody says how heavy a rotor is to turn
+
+The rotor of a motor turns many times faster than the joint, so behind a gear of 15 to 1 its moment of inertia counts 225 times. Without it
+the joint speeds up too easily, and a gear that has play or gives way cannot be computed: it is taken as stiff. Give the moment of inertia
+in the package of the motor, `param inertia number 0.000056` in kg m2; data sheets often have it in g cm2, 1e-7 of that.
 
 ## Files and tools
 
@@ -1398,3 +1589,10 @@ Whoever started the command no longer waits for its result.
 
 After 1000 errors the others are only counted as this one. Repair the first ones: a bracket
 that is missing or a file of another kind makes thousands.
+
+### T013 - A step from outside cannot be done
+
+A program that uses `nihilo step` has asked for something that cannot be read, that names a
+terminal, stimulus, net or value which is not there, or that goes back in time. Nothing has
+changed and the next request is welcome. The first line that `nihilo step` writes lists all
+names.

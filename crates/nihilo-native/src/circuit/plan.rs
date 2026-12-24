@@ -45,7 +45,7 @@ pub struct Cluster {
     /// characteristic bends.
     pub nodes: Vec<NodeId>,
     pub linear: usize,
-    /// Elements, by number, whose current is an unknown.
+    /// Elements, by number, whose currents are unknown, once for each current.
     pub coils: Vec<usize>,
     /// Supply nodes seen as fixed voltages.
     pub rails: Vec<NodeId>,
@@ -85,6 +85,11 @@ pub struct PlacedElement {
     pub cluster: Option<usize>,
     /// The one its part is measured at.
     pub measured: bool,
+    /// What keeps the current of a bridge flowing: a coil or a motor, by number. Of such a one:
+    /// the first bridge that leads to it.
+    pub choke: Option<usize>,
+    /// The next bridge with the same choke, round in a ring.
+    pub mate: Option<usize>,
 }
 
 pub struct PlacedPin {
@@ -221,6 +226,9 @@ impl Groups {
     }
 }
 
+/// A node with more neighbours is not eliminated ahead of its turn.
+const CROWD: usize = 4;
+
 impl<'d> Plan<'d> {
     pub fn of(design: &'d Design) -> Plan<'d> {
         let numbers = Numbers::of(design);
@@ -272,12 +280,22 @@ impl<'d> Plan<'d> {
         &self.design.def(r.part).pins[r.pin]
     }
     /// The supply pin of a part with a behavioural supply.
-    pub fn behaviour_supply(&self, part: PartId) -> Option<usize> {
+    fn behaviour_supply(&self, part: PartId) -> Option<usize> {
         self.design.def(part).behavior.as_ref()?.supply
+    }
+    /// Where the current of a part with a model enters it: at the supply that starts and stops the model,
+    /// or at the only one it has if it is there without a supply too, as a motor is.
+    fn fed_at(&self, part: PartId) -> Option<usize> {
+        let def = self.design.def(part);
+        def.behavior.as_ref()?;
+        self.behaviour_supply(part).or_else(|| {
+            let mut fed = (0..def.pins.len()).filter(|&i| def.pins[i].kind == PinKind::PowerIn);
+            fed.next().filter(|_| fed.next().is_none())
+        })
     }
     /// Current into this end of an element enters its part at the supply pin.
     pub fn is_supply_terminal(&self, e: &PlacedElement, terminal: usize) -> bool {
-        self.behaviour_supply(e.part).is_some_and(|pin| self.definition(e).nodes[terminal] == Node::Pin(pin))
+        self.fed_at(e.part).is_some_and(|pin| self.definition(e).nodes[terminal] == Node::Pin(pin))
     }
 
     fn place_elements(&mut self) {
@@ -295,9 +313,19 @@ impl<'d> Plan<'d> {
                         }),
                     })
                     .collect();
-                let measured = index == 0 && self.behaviour_supply(part).is_none();
-                let harness = self.design.def(part).is_virtual();
-                self.elements.push(PlacedElement { part, index, kind: e.kind, harness, nodes, cluster: None, measured });
+                let measured = index == 0 && self.fed_at(part).is_none();
+                let harness = !self.design.def(part).on_board();
+                self.elements.push(PlacedElement {
+                    part,
+                    index,
+                    kind: e.kind,
+                    harness,
+                    nodes,
+                    cluster: None,
+                    measured,
+                    choke: None,
+                    mate: None,
+                });
             }
         }
     }
@@ -319,7 +347,7 @@ impl<'d> Plan<'d> {
                     net: self.numbers.net(r),
                     high,
                     low,
-                    enters: supply.is_some() && supply == self.behaviour_supply(part),
+                    enters: supply.is_some() && supply == self.fed_at(part),
                     volts: nominal.unwrap_or(3.3),
                     guard: if def.is_virtual() { Guard::None } else { guard(q) },
                     lenient: lenient.contains(&r),
@@ -335,7 +363,7 @@ impl<'d> Plan<'d> {
             let def = self.design.def(part);
             let q = &def.pins[p.r.pin];
             let feeds = def.pins.iter().any(|x| x.supply.as_deref() == Some(&q.name));
-            if q.kind == PinKind::PowerIn || feeds || self.behaviour_supply(part) == Some(p.r.pin) {
+            if q.kind == PinKind::PowerIn || feeds || self.fed_at(part) == Some(p.r.pin) {
                 self.loads.push(Load { pin: number, part, from: p.net, to: p.low, amps: None, heat: None });
             }
         }
@@ -413,19 +441,19 @@ impl<'d> Plan<'d> {
         let mut touches: Vec<(NodeId, NodeId)> = Vec::new();
         let mut found = Vec::new();
         for e in &self.elements {
-            let (a, b) = match e.kind {
-                Nmos | Pmos => (e.nodes[0], e.nodes[2]),
-                Diode | Inductor | Switch => (e.nodes[0], e.nodes[1]),
-                _ => continue,
-            };
-            match (free(a), free(b)) {
-                (true, true) => strong.join(a, b),
-                (true, false) if supplies.contains(&b) => touches.push((a, b)),
-                (false, true) if supplies.contains(&a) => touches.push((b, a)),
-                (false, false) if a != b && supplies.contains(&a) && supplies.contains(&b) => {
-                    found.extend(e.nodes.iter().copied().filter(|n| free(*n)));
+            if !matches!(e.kind, Nmos | Pmos | Diode | Inductor | Switch | Bridge | Pmsm | Dcmotor) {
+                continue;
+            }
+            for (a, b) in e.kind.ways().iter().map(|(a, b)| (e.nodes[*a], e.nodes[*b])) {
+                match (free(a), free(b)) {
+                    (true, true) => strong.join(a, b),
+                    (true, false) if supplies.contains(&b) => touches.push((a, b)),
+                    (false, true) if supplies.contains(&a) => touches.push((b, a)),
+                    (false, false) if a != b && supplies.contains(&a) && supplies.contains(&b) => {
+                        found.extend(e.nodes.iter().copied().filter(|n| free(*n)));
+                    }
+                    _ => {}
                 }
-                _ => {}
             }
         }
         let mut ends: BTreeMap<usize, BTreeSet<NodeId>> = BTreeMap::new();
@@ -493,7 +521,14 @@ impl<'d> Plan<'d> {
         self.elements.sort_by_key(|e| (e.cluster.unwrap_or(usize::MAX), e.part, e.index));
         for (k, c) in self.clusters.iter_mut().enumerate() {
             c.elements = range_of(&self.elements, |e| e.cluster == Some(k));
-            c.coils = c.elements.clone().filter(|i| self.elements[*i].kind == ElementKind::Inductor).collect();
+            c.coils = c.elements.clone().flat_map(|i| std::iter::repeat_n(i, currents(self.elements[i].kind))).collect();
+        }
+        for i in 0..self.elements.len() {
+            if let Some(choke) = self.find_choke(i) {
+                self.elements[i].choke = Some(choke);
+                let first = *self.elements[choke].choke.get_or_insert(i);
+                self.elements[i].mate = if first == i { Some(i) } else { self.elements[first].mate.replace(i) };
+            }
         }
         for (number, p) in self.pins.iter().enumerate() {
             if let (true, Some((k, _))) = (has_cell(self.pin_def(p.r)), self.home[p.net]) {
@@ -503,6 +538,30 @@ impl<'d> Plan<'d> {
         for c in &mut self.clusters {
             c.pins.sort_by_key(|i| self.pins[*i].guard == Guard::None);
         }
+    }
+
+    /// The first coil or motor that the middle of a bridge leads to, directly or through
+    /// resistors.
+    fn find_choke(&self, bridge: usize) -> Option<usize> {
+        use ElementKind::*;
+        let e = &self.elements[bridge];
+        if e.kind != Bridge {
+            return None;
+        }
+        let ends = |n: NodeId| n == self.ground || e.nodes[0] == n || e.nodes[2] == n;
+        let mut nodes = vec![e.nodes[1]];
+        let mut next = 0;
+        while let Some(n) = nodes.get(next).copied() {
+            next += 1;
+            for (i, x) in self.elements.iter().enumerate().filter(|(_, x)| x.nodes.contains(&n)) {
+                match x.kind {
+                    Inductor | Pmsm | Dcmotor => return Some(i),
+                    Resistor => nodes.extend(x.nodes.iter().filter(|n| !ends(**n) && !nodes.contains(n)).copied().collect::<Vec<_>>()),
+                    _ => {}
+                }
+            }
+        }
+        None
     }
 
     /// Paths whose far end is no fixed voltage.
@@ -572,12 +631,24 @@ impl<'d> Plan<'d> {
     }
 
     /// Smallest degree first, the nodes with straight characteristics before the
-    /// others: they are eliminated once per step and not in every round.
+    /// others: they are eliminated once per step and not in every round. One that many
+    /// others meet in waits for those, for behind it they would all meet each other.
     fn order_nodes(&mut self) {
         for k in 0..self.clusters.len() {
             let (mut near, bent) = self.neighbours(k);
             let mut order = Vec::new();
-            while let Some(n) = near.iter().min_by_key(|(n, s)| (bent.contains(n), s.len(), **n)).map(|(n, _)| *n) {
+            let mut linear = None;
+            loop {
+                let least = |all: &mut dyn Iterator<Item = (&NodeId, &BTreeSet<NodeId>)>| all.map(|(n, s)| (s.len(), *n)).min();
+                let straight = least(&mut near.iter().filter(|(n, _)| !bent.contains(n)));
+                let n = match straight.filter(|(met, _)| linear.is_none() && (*met <= CROWD || bent.is_empty())) {
+                    Some((_, n)) => n,
+                    None => {
+                        linear.get_or_insert(order.len());
+                        let Some((_, n)) = least(&mut near.iter()) else { break };
+                        n
+                    }
+                };
                 order.push(n);
                 let around = near.remove(&n).unwrap();
                 for a in &around {
@@ -589,7 +660,7 @@ impl<'d> Plan<'d> {
             for (i, n) in order.iter().enumerate() {
                 self.home[*n] = Some((k, i));
             }
-            self.clusters[k].linear = order.len() - bent.len();
+            self.clusters[k].linear = linear.unwrap_or(order.len());
             self.clusters[k].nodes = order;
         }
     }
@@ -609,7 +680,9 @@ impl<'d> Plan<'d> {
             }
         }
         for (i, e) in self.elements.iter().enumerate().filter(|(_, e)| e.kind == ElementKind::Ldo) {
-            let (gnd, en) = (e.nodes[2], e.nodes[3]);
+            // Without a level of its own it is enabled by its input.
+            let own = self.design.parts[e.part].elements[e.index].params.get("en_volts").is_some_and(|v| *v > 0.0);
+            let (gnd, en) = (e.nodes[2], e.nodes[if own { 3 } else { 0 }]);
             self.watches.push(Watch { kind: WatchKind::Enable(i), cluster: None, at: en, ground: gnd, supply: gnd });
         }
         let clusters: Vec<Option<usize>> = self.watches.iter().map(|w| self.cluster_of([w.at, w.ground, w.supply].into_iter())).collect();
@@ -722,7 +795,7 @@ impl<'d> Plan<'d> {
             for pin in self.ties[c.ties.clone()].iter().filter(|t| t.kind == TieKind::Load).filter_map(|t| t.pin) {
                 let p = &self.pins[pin];
                 kinds.insert(MeterKind::Heat(p.r.part));
-                if self.behaviour_supply(p.r.part) == Some(p.r.pin) {
+                if self.fed_at(p.r.part) == Some(p.r.pin) {
                     kinds.insert(MeterKind::Amps(p.r.part));
                 }
             }
@@ -738,7 +811,7 @@ impl<'d> Plan<'d> {
         }
         for i in 0..self.loads.len() {
             let (part, pin) = (self.loads[i].part, self.pins[self.loads[i].pin].r.pin);
-            let kinds = [(self.behaviour_supply(part) == Some(pin)).then_some(MeterKind::Amps(part)), Some(MeterKind::Heat(part))];
+            let kinds = [(self.fed_at(part) == Some(pin)).then_some(MeterKind::Amps(part)), Some(MeterKind::Heat(part))];
             let tie = self.ties.iter().find(|t| t.kind == TieKind::Load && t.pin == Some(self.loads[i].pin));
             let found = match tie.map(|t| t.cluster) {
                 Some(k) => kinds.map(|kind| self.meter(k, kind?)),
@@ -779,11 +852,20 @@ impl PlacedElement {
     /// loses capacitance under bias is a matter of values, so any may bend.
     pub fn bends(&self) -> bool {
         use ElementKind::*;
-        matches!(self.kind, Capacitor | Diode | Nmos | Pmos | Ldo | Load)
+        matches!(self.kind, Capacitor | Diode | Nmos | Pmos | Ldo | Load | Bridge)
     }
     /// The current grows exponentially with a voltage, somewhere.
     pub fn is_steep(&self) -> bool {
         matches!(self.kind, ElementKind::Diode | ElementKind::Nmos | ElementKind::Pmos)
+    }
+}
+
+/// Currents that go on by themselves in an element of this kind.
+pub fn currents(kind: ElementKind) -> usize {
+    match kind {
+        ElementKind::Inductor | ElementKind::Dcmotor => 1,
+        ElementKind::Pmsm => 3,
+        _ => 0,
     }
 }
 

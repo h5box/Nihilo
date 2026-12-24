@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "JST SH: the smallest headers for cables, 1.0 mm, 1 A on each contact"
+// JST's sheet "SH CONNECTOR", pages 1 and 3. The board layout is seen from the side of the header:
+// pin 1 is on the left while the opening is below. The plug goes in one way only.
+// Boards with the I2C sockets called Qwiic and STEMMA QT use this one with 1 ground, 2 supply of
+// 3.3 V, 3 SDA, 4 SCL. 1 A is for wires of AWG 28, the thickest that the contacts take.
+// The housing slides in just above the board, which reaches 0.7 mm farther than the header.
+
+part Sh4 {
+    class connector
+    brief "JST SH header, 4 pins, 1.0 mm, lying, 1 A; takes the housing SHR-04V-S with contacts SSH-003T-P0.2-H"
+    pin 1 P1 passive max 1A
+    pin 2 P2 passive max 1A
+    pin 3 P3 passive max 1A
+    pin 4 P4 passive max 1A
+    // Solder tabs that hold the housing.
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    rating { amps 1A; volts 50V; ambient -25C..85C }
+    source {
+        maker "JST"; mpn "SM04B-SRSS-TB(LF)(SN)"; lcsc "C160404"
+        cpl 180deg
+        price 0.2286USD from 5; price 0.1849USD from 50; price 0.1636USD from 150
+        price 0.1446USD from 500; price 0.1355USD from 3000; price 0.1324USD from 6000
+        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eSH.pdf"
+    }
+    footprint "JST-SH-SM04B" {
+        pad 1 rect 0.6mm x 1.55mm at -1.5mm 2mm
+        pad 2 rect 0.6mm x 1.55mm at -0.5mm 2mm
+        pad 3 rect 0.6mm x 1.55mm at 0.5mm 2mm
+        pad 4 rect 0.6mm x 1.55mm at 1.5mm 2mm
+        pad M1 rect 1.2mm x 1.8mm at -2.8mm -1.875mm
+        pad M2 rect 1.2mm x 1.8mm at 2.8mm -1.875mm
+        edge bottom 3.275mm
+        pin1 -2.3mm 2mm
+    }
+    body 6mm x 4.25mm x 2.9mm at 0mm -0.45mm 0.05mm color "#e8e4d4"
+    opening plug 7mm x 3.2mm at 0mm -2.575mm 1.6mm
+}

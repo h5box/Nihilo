@@ -56,7 +56,7 @@ start with `//`. Order does not matter: anything may be used before it is
 declared.
 
 **Numbers carry units.** `10k`, `4.7uF`, `3.3V`, `44mm`, `-20C`, `2%`, `500ms`,
-`0.12USD`, `0x44`, `16KiB`, `90deg`, `115200baud`, `250C/W`. A bare number is a
+`0.12USD`, `0x44`, `16KiB`, `90deg`, `115200baud`, `250C/W`, `20N`, `12Nm`. A bare number is a
 plain count, except that resistances may drop the unit: `Res(10k)`. A range is
 `3.2V..3.4V`, `..300ns` or `1mA..`. A list is `[330, 470, 1k]`.
 
@@ -310,26 +310,27 @@ has a `mount`: `motor: Motor { in wall.left at 20mm 36mm turn 45deg }`. Its feat
 ```
 gear Reducer {
     lobes 15                          // so many turns of the crank make one of the output
-    rollers 6mm x 24mm across 80mm    // steel pins, one more than lobes, on a circle
+    rollers 8mm x 28mm across 80mm    // steel pins, one more than lobes, on a circle
     offset 1.5mm                      // from the axis to the middle of a disc
-    discs 2 x 8mm gap 1mm             // gap below, between and above them
+    discs 2 x 10mm gap 1mm            // gap below, between and above them
     bearing 25mm x 37mm x 7mm         // in each disc, on the crank: 61805
-    outputs 6 x 6mm x 26mm across 54mm // steel pins that take the slow turning out
+    outputs 8 x 6mm x 30mm across 54mm // steel pins that take the slow turning out
     screws 4 x 3.4mm across 16mm      // hold the crank together
-    play 0.1mm                        // by which a disc is smaller all around
+    play 0.05mm                       // by which a disc is smaller all around
+    torque 10Nm                       // that the output has to hold
 }
 solid Disc { material "PA12"; gear cam disc of Reducer }
 solid Crank {
     material "6061"; made milled
-    cylinder flange 30mm x 5mm
+    cylinder flange 34mm x 5mm
     gear drive crank of Reducer in flange.top
 }
 solid CrankCap { material "6061"; made milled; gear drive cap of Reducer }
 solid Housing {
     material "PA12"
-    cylinder body 96mm x 28mm
+    cylinder body 100mm x 32mm
     gear reducer ring of Reducer in body.top
-    hole motor 32mm in body.bottom depth 20mm
+    hole motor 36mm in body.bottom depth 20mm
 }
 solid Output {
     material "6061"; made milled
@@ -343,7 +344,9 @@ the rollers into a housing, `crank` stands on what the motor turns, `cap` is the
 without which no bearing would pass, and `output` cuts the seats of the pins. The floor of the
 ring is where the crank begins, and the output lies on the rim. `at` and `turn` move a part in its side as
 they do a bought one. Numbers with which the gear cannot turn are refused as
-M004.
+M004. `check` tells the backlash, and with `torque` how far the output gives way and
+how many times that torque the discs hold; below twice it warns. `play` decides both: a smaller one brings more
+rollers to bear, and how small a printer can keep it only a test print tells.
 
 ## Scenarios
 
@@ -413,6 +416,138 @@ scenario relay for 3s {
 
 A stimulus called `temperature` follows the ambient until it is set.
 
+## Machines
+
+A machine is devices on bodies that joints hold together, with cables between them. Its project
+has `[machine]` in `nihilo.toml` where a device has `[device]`, and each of its devices is a project
+of its own in a directory below: checked, simulated and ordered alone with `nihilo -C hub ..`.
+
+```
+nihilo.toml        [machine], name and version
+hw/main.nhl        the machine
+hub/               a device: nihilo.toml, hw/main.nhl, fw/
+boards/joint/      another one
+```
+
+```
+use hub boards/joint              // devices, by their directory
+
+machine Arm {
+    brief "One joint of an arm"
+
+    link base { box 100mm x 100mm x 60mm; material aluminium }
+    link upper {
+        cylinder 40mm x 200mm             // diameter and height
+        box 60mm x 40mm x 5mm at 0mm 0mm 200mm turn z 45deg
+        mass 640g
+    }
+
+    joint shoulder from base to upper {
+        hinge y
+        at 0mm 0mm 60mm
+        range -90deg..90deg
+        speed 60rpm;  torque 20Nm         // the most it may ever do
+        friction 0.1Nm;  damping 0.02Nms/rad
+        drive drive1/motor.SHAFT ratio 15 efficiency 85% stiffness 500Nm/rad backlash 0.2deg
+        safe brake
+    }
+
+    hub: Hub { on base at 0mm 0mm 10mm }
+    drive1: Joint24(NODE: 1) { on upper at 0mm 0mm 20mm turn x 90deg; mass 180g; without bench }
+
+    cable trunk from hub/j_out to drive1/j_in {
+        length 400mm
+        section 0.5mm2                    // or gauge 20, by AWG
+        over shoulder
+        wire VIN to VIN section 1.5mm2
+        wire GND to GND section 1.5mm2
+        wire CANH to CANH
+        wire CANL to CANL
+    }
+
+    stop estop { press hub/estop; cuts hub/VSERVO 0V..1V; within 50ms }
+
+    limits { cable-drop 3%; ambient 10C..40C; mass 2kg; quantity 1 }
+}
+```
+
+**Units.** `drive1: Joint24(NODE: 1)` is one use of the device whose source begins with
+`device Joint24`; use it as often as needed. Each unit is a circuit of its own. What stands in
+parentheses are macros for its firmware beside the `defines` of its project: numbers, words and
+texts, in the units that the firmware takes them for. `on` says on which link it sits and where,
+`mass` what it weighs there. `without bench` leaves out a part of the `harness` that stood for the
+world while the device was tested alone, and that the machine now has for real.
+
+Everything in a unit has the name of the unit in front, in the source and in every report:
+`drive1/q3`, `hub/V3V3`.
+
+**Links** do not bend. `box` and `cylinder` stand on their place: in the middle of x and y, and from
+there up along z. With a `material` they are full: `aluminium`, `steel`, `PLA`, `PETG`, `ABS`, `ASA`. A
+`mass` counts instead of that of the material and is spread evenly. What somebody has measured or
+taken from a drawing is said without shapes, `mass 640g; centre 0mm 0mm 90mm; inertia 1.2e-3kgm2
+1.2e-3kgm2 2e-4kgm2`: about the centre, xx yy zz and, if they are not 0, xy xz yz.
+
+**Joints** make a tree of the links. The one that no joint goes `to` stands still, with
+its z pointing up. `at` and `turn` say
+where the child lies in the parent while the joint is at 0. A joint is `hinge`, `slide` or `fixed`; an
+axis is `x`, `y`, `z` or three numbers, in the frame of the child. Every joint that moves has a
+`range`, or is a hinge that is `endless`. A slide has `force 200N` in place of `torque`, friction in N,
+damping in Ns/m, stiffness in N/m, and `lead 8mm` in place of `ratio`: how far one turn of the shaft
+moves it. How heavy the rotor is to turn says the
+package of the motor. A joint with a `drive` says what it does when that gets no orders, has no supply or
+finds a fault: `safe coast` turns freely, `safe damp` is slowed by the shorted motor, `safe hold` keeps
+its place and needs supply, `safe brake` has a brake.
+
+`check` holds the `torque` or `force` of each drive against the weight that hangs on its joint, in the
+pose in which that is hardest. `nihilo motion` tells these numbers and writes the machine to
+`build/motion` as MJCF and URDF, for MuJoCo and other programs that train and plan.
+
+`nihilo fab` makes the package of every device, unless the one it has still belongs to its source, and
+puts all of them into `build/fab` with what makes a machine of them: the firmware of each unit with
+its macros, `units.csv`, `cables.csv` with every wire to cut, `purchase.csv` for the `quantity` of
+machines, and `order.md`. `nihilo deploy` makes sure that nothing has changed since.
+
+`turn z 90deg` may stand several times: one turn after the other, about axes of what the thing
+stands on.
+
+**Cables** join two connectors. Without any `wire` each contact goes to the one of the same name. A
+contact is named as in the package of the connector.
+
+**Stops** are chains of hardware: what is pressed, which nets that takes the power from, whatever
+the firmware does, and within what time. `nihilo check` proves the first part from the circuit, with
+every pin of a controller at its worst, and says on which contacts, transistors and wires that rests
+(J020, J021).
+
+Scenarios of a machine know what those of a device do, with the unit in front, and what moves:
+
+```
+scenario reach for 3s {
+    ambient 25C
+    pose shoulder 45deg                   // where it stands at the beginning
+    send hub/term "go 30\n"
+    at 1s { block shoulder for 200ms; cut trunk.CANH for 5ms }
+    at 1.5s load shoulder -2Nm            // from outside, until something else is said
+    at 1.6s push upper 0N 0N -20N at 0mm 0mm 200mm for 300ms
+    at 2s stop estop
+    expect hub/term "ready" by 100ms
+    expect angle shoulder 28deg..32deg by 1s
+    expect speed shoulder -60rpm..60rpm
+    expect torque shoulder ..20Nm from 1s to 2s
+    expect temperature drive1/q3 ..90C
+    expect rest by 2.5s
+}
+```
+
+`set`, `pulse`, `press`, `send` and `ambient` are those of a device. `block` holds a joint where it
+is until `release`, or `for` some time. `push` acts on a point of a link, in directions of the base;
+without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
+`position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,
+or `by` at some moment until then. `rest` means that from then on no joint, or not the one named, is
+faster than 1 mrad/s or 1 mm/s.
+
+`nihilo check` looks at each device and then at the whole. Machines cannot be simulated yet, and
+their scenarios are read but not played.
+
 ## What the compiler adds
 
 Every addition is reported with its reason, and nothing you wrote yourself is
@@ -444,7 +579,7 @@ hw/main.nhl                            says: use sensor/bh1750
 ```
 
 A package of the project replaces one of the registry that has the same name. What stands in its
-directory `test` is a device that tries it out and no part of the package.
+directory `test` is a device that tries the part out; it does not belong to the package.
 
 ```
 package "1.0.0"
@@ -545,6 +680,22 @@ Several parts share one `spi` or `half` as they share an `i2c`: `mcu.spi(bus) --
 pin: `port data PWM { out DIN }` takes `mcu.pwm(strip) -- lamp.data`, also through a resistor.
 Wiring another function straight to it is an error.
 
+**`off-board`** makes a part that is delivered with the device and wired to its board, but not
+soldered to it: a motor, a servo, a battery, a cable, a bearing. It stands in the device, not in
+`harness`, is simulated, judged by its limits, and listed in the order, and it has no footprint
+and no place in the layout. Its `source` needs the `supplier` that sells it. Wire it to the nets
+that lead to its connector. Any part may say what a piece weighs, `mass 17.5g`.
+
+```
+part Motor {
+    class motor
+    off-board
+    mass 17.5g
+    source { maker "Works"; mpn "M-130"; supplier "Motor shop"; price 1.20USD; .. }
+    ..
+}
+```
+
 **Parameters and catalogs** make one part stand for a series:
 
 ```
@@ -560,10 +711,10 @@ part Res {
 `param NAME TYPE [at-least] [default]`; types: `resistance capacitance inductance
 voltage current power frequency time length temperature ratio baud number text`.
 `Res(1k)` and `Res(value: 1k)` are the same. The catalog is a CSV file whose
-columns are parameters, by their names, plus any of `mpn maker lcsc usd basic footprint
+columns are parameters, by their names, plus any of `mpn maker lcsc supplier usd basic footprint
 lifecycle datasheet as_of cpl`. Of the rows that match, those still recommended by the maker come
 first, then those stocked on the assembly line (`basic` is 1), then the cheapest.
-`at-least` parameters accept larger values. Further columns are for `model` and `behavior`;
+`at-least` parameters accept larger values. Further columns are for the definition, `model` and `behavior`;
 one that nothing uses is a mistake. Lines
 that begin with `#` are comments. Prices are `0.0012` or `100:0.0012 1000:0.0009`. To insist
 on a product or a size, name the column: `Cap(1uF, footprint: "0805")` or
@@ -592,6 +743,25 @@ Resistors and capacitors tell their value alone, without the name of a parameter
 `BOARD_USB_RCC1_OHMS`. What only the simulated part can be, such as an older revision or a
 clock that is off, is a `stimulus`.
 
+Where a number stands in `pin`, `cell`, `rating`, `need`, `body` and `mass`, the name of a column may stand
+instead. Parts of one family with the same pins are then one package:
+
+```
+part Mosfet {
+    catalog "mosfets.csv"       # mpn,vds,vgs,id,height,..
+    pin 1 G input absolute vgs
+    pin 3 D passive max id
+    rating { volts vds; amps id }
+    body 2.9mm x 1.3mm x height
+    ..
+}
+```
+
+A cell holds a number with its unit or a range, `-12V..12V`; an empty one means that the document
+says nothing, and the attribute, rating or need is absent for this row. Every row is read and checked, also
+those that nobody uses. A part without `param` is asked for by its number: `Mosfet("AO3400A")`,
+which needs the column `mpn`.
+
 **`model { .. }`** is the electrical model, made of circuit elements between pins
 (or freely named internal nodes):
 
@@ -609,10 +779,17 @@ model {
 | `inductor` | a b | `henries`, `dcr` (0) |
 | `diode` | anode cathode | `is`, `n` (1), `rs` (0), `cj` (0), `bv` (0 = none), `rbv` (1), `tc_v` (-2mV) |
 | `nmos`, `pmos` | drain gate source | `vto`, `kp`, `lambda` (0), `rds` (0), `cgs cgd cds` (0), `body_is` (1e-12), `body_n` (1), `body_rs` (0.01) |
-| `ldo` | in out gnd enable | `volts`, `dropout_ohms`, `limit`, `short` (0 = no foldback): limit into a short, `dropout_volts` (0), `iq` (0), `en_volts` (0), `out_ohms` (0.02), `line` (0.001), `soft_start` (0) |
+| `ldo` | in out gnd enable | `volts`, `dropout_ohms`, `limit`, `short` (0 = no foldback): limit into a short, `dropout_volts` (0), `iq` (0), `en_volts` (0 = works from 1 V on `in`), `out_ohms` (0.02), `line` (0.001), `soft_start` (0) |
 | `switch` | a b | `ron` (0.05), `roff` (1e9), `closed` (0) |
 | `supply` | plus minus | `volts`, `ohms` (0.1) |
-| `load` | plus minus | `amps`, `volts_min` (0.5) |
+| `load` | plus minus | `amps`, `volts_min` (1) |
+| `bridge` | high mid low | `duty` (0), `hertz`, `ron_high`, `ron_low`, `vf` (0.8) of the body diodes at 1 A, `dead` (0) in seconds, `on` (1): with 0 both switches are open |
+| `pmsm` | u v w | `ohms`, `henries` from terminal to star point, `kt` in N m for each ampere of amplitude in the phases, `poles`: north and south, so twice the pairs |
+| `dcmotor` | a b | `ohms`, `henries`, `kt` in N m/A, which is also V s/rad. A motor turns the one pin of its part that has `port NAME shaft { shaft PIN }`; its model says with `nh_inertia` what that weighs |
+| `npn`, `pnp` | collector base emitter | `is`, `bf`, `br` (1), `vaf` (0 = none), `rb` (0), `cbe` (0), `cbc` (0) |
+| `opamp` | plus minus out vcc vee | `gain` (1e5), `gbw`, `slew` (0 = no limit) in V/s, `vos` (0), `ib` (0), `ohms` (10) of the output, `low` and `high` (0): how far it stays from vee and vcc, `amps` (0 = what `ohms` allows), `iq` (0) |
+| `sense` | plus minus out ref vcc vee | the same with a `gain` that has to be given; `gbw` is its bandwidth times `gain`; `out` is measured from `ref` |
+| `battery` | plus minus | `v0 v20 v40 v60 v80 v100`: without load at this charge in percent, `ohms`, `r1` and `c1` (0) in parallel behind them, `coulombs`, `charge` (1): share at the start, `charging` (1): with 0 it takes no current |
 
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
@@ -647,7 +824,10 @@ needs lie beside it unnamed. Both may name a file of a package that this one use
 another button works like the one there is: `use switch/ts1187a` at the top, and in the part
 `behavior "switch/ts1187a/contact.c" { symbol button }` and
 `driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"`. Such a model expects the names
-of pins, elements and stimuli that its own part has. **`mcu { .. }`** makes the part a processor:
+of pins, elements and stimuli that its own part has. A model may also include a header of a
+package that its own one uses, by the full name: with `use model/regmap` at the top a chip that
+is a table of registers needs that table as `registers.csv`, `#include "model/regmap/regmap.h"`
+and what its registers mean; the header says how, `sensor/tmp117` is an example. **`mcu { .. }`** makes the part a processor:
 `isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup "a.c" "b.c";
 linker-script "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}" "programmer"`,
 the last one for whoever tests the finished boards: a command that everybody can get, and
@@ -657,7 +837,12 @@ what one has to buy for it. `isa` is `rv32i` or `rv32e` with extensions, `cortex
 the package has to add.
 Where the processor sees a part of its flash or RAM at a second address, `window 10KiB at 0x10000000
 of 0x20005800` says so: 10 KiB from `0x10000000` on are those from `0x20005800` on. Code and data can
-be linked for either address.
+be linked for either address. `cache 1KiB line 32 ways 32` names a cache for instructions between flash
+and core: its size, the bytes of a line, and in how many places a line can stand. The model of the
+chip then says what a line costs that is not there (`nh_core_cache()` in `nh_cpu.h`). `rewritable 8KiB`
+is how much of the flash behind the program the program itself may change, in pages of 1 KiB that
+differ from what the chip was flashed with. Every simulated device has room for so many, so name what the
+drivers of the package need for settings, not the whole flash.
 
 **`function`** lists what a microcontroller can do on which pins:
 
@@ -730,9 +915,34 @@ A pad is `rect`, `roundrect`, `oval` or `circle`, and one that ends with `no-pas
 solder paste. `hole 1mm x 2mm at 0mm 0mm` is a slot. A line of `silk` is 0.15 mm wide unless
 it ends with a `width 0.2mm` of its own.
 
-`dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.4mm` draws two rows, pin 1 top left,
-counting counter-clockwise; `span` is between the pad centres. Another shape than `roundrect`
-stands at the end. Without `courtyard` it is the pads and the body with 0.25 mm around them; a
+Rows and grids are drawn in one line, counted counter-clockwise from the upper left:
+
+| | |
+|---|---|
+| `dual 20 pitch 0.65mm span S lead T x W` | two rows |
+| `quad 48 pitch 0.5mm span S lead T x W` | four rows; not square: `quad 12 x 7 .. span 5mm x 3.5mm`, pins at the left and at the bottom, spans across and up |
+| `sot 5 pitch 0.95mm span S lead T x W` | three on the left, two on the right; `sot 3`: two and one |
+| `sot 4 pitch 2.3mm span S lead T x W tab 2.9mm..3.1mm` | all but the last on the left, that one wide on the right |
+| `grid 8 x 6 pitch 0.5mm pad 0.25mm without A1 B2` | round pads in columns and rows, `A1` at the upper left |
+
+`span`, `lead` and `tab` are what the drawing of the case says, with its tolerances: from the
+end of one lead to that of the opposite one, `5.8mm..6.2mm`; the length that touches the board
+and the width, `0.4mm..1.27mm x 0.31mm..0.51mm`. The pads follow from IPC-7351, density level N.
+`flat` instead of `lead` is for leads that end with the case, as those of a QFN. If the
+datasheet has a land pattern, take that one: with `pad 1.5mm x 0.4mm` instead of `lead` the
+pad has this length and width, and `span` is between the centres of the pads. Another
+shape than `roundrect` stands at the end.
+
+`thermal 49 5.2mm x 5.2mm vias` is the pad below the case. Its paste is printed through windows
+that cover 60% of it, one for about every 1.6 mm, and with `vias` there is a plated hole of
+0.3 mm wherever the gaps between the windows cross. All of that can be said:
+`thermal 49 5.2mm x 5.2mm at 0mm 0mm paste 3 x 3 cover 50% vias 4 x 4 pitch 1mm drill 0.2mm`.
+The holes belong to the pad and are covered by the mask on the other side.
+
+A `footprint` beside the parts, not in one, can be shared: `footprint "SOIC-8"` without a block
+takes the one of this name from the same package or from one that is used.
+
+Without `courtyard` it is the pads and the body with 0.25 mm around them; a
 body that stands 0.5 mm or more above the board leaves room for flat parts below it.
 
 **`mount { .. }`** says what a solid must look like where the part sits: holes and forms as in

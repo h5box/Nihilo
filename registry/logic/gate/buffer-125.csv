@@ -1,0 +1,3 @@
+# SCLS378, tables 5.5 and 5.6: typical delay at 5 V and 50 pF, limits of the currents at 25 C
+family,truth,delay,quiet,uneasy,uneasy_drop,maker,mpn,lcsc,usd,datasheet,as_of
+ahct,2,5.3ns,1uA,1.35mA,2.1V,Texas Instruments,SN74AHCT1G125DBVR,C7484,5:0.134 50:0.1065 150:0.0928 500:0.0825 3000:0.069 6000:0.0648,https://www.ti.com/lit/ds/symlink/sn74ahct1g125.pdf,2026-12-24

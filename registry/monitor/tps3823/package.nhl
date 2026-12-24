@@ -1,0 +1,49 @@
+package "1.0.0"
+brief "Reset and watchdog for a 3.3 V supply, SOT-23-5"
+use passive
+
+// Texas Instruments SLVS165J (TPS382x), pages 1 to 6. RESET stays low until VDD has been above
+// 2.93 V for 200 ms, and goes low when MR does or when WDI has not moved for 1.6 s. A WDI that
+// nobody drives never makes it bite: an oscillator behind 40 kohm moves it.
+// How soon the oscillator turns, 440 ms and 60 ms, is an estimate: the maker states only 88 % high.
+// Left out: that a dip of VDD must last 6 us to be seen, and the undefined RESET below 1.1 V, which
+// is low here.
+part Tps3823_33 {
+    class logic
+    brief "TPS3823-33, 2.93 V, watchdog 1.6 s, SOT-23-5"
+    pin 1 RESET output supply VDD drive 8k absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 MR input supply VDD vih 0.7 vil 0.3 over-supply 0.3V
+    pin 4 WDI input supply VDD vih 0.7 vil 0.3 over-supply 0.3V pull 40k
+    pin 5 VDD power-in operating 1.1V..5.5V absolute -0.3V..6V
+    need decoupling VDD 100nF within 4mm
+    stimulus delay 200ms 120ms..300ms "how long RESET stays low once all is well"
+    stimulus timeout 1.6s 0.9s..2.5s "how long the watchdog waits"
+    model {
+        // Two currents that the maker states make the output: 1.2 mA at 0.4 V at the most when
+        // low, 400 uA into a short when high.
+        switch low RESET GND ron 100ohm roff 1Gohm closed 1
+        resistor mr_pull VDD MR ohms 52k
+        load self VDD GND amps 15uA volts_min 1V
+    }
+    // On again 30 mV above the threshold.
+    behavior "supervisor.c" { symbol supervisor_model; supply VDD on 2.96V off 2.93V }
+    rating { watts 437mW; ambient -40C..85C }
+    source {
+        maker "Texas Instruments"; mpn "TPS3823-33DBVR"; lcsc "C7719"
+        cpl 180deg
+        price 0.3695USD from 5; price 0.2881USD from 50; price 0.2484USD from 150
+        price 0.2129USD from 500; price 0.2032USD from 3000; price 0.1973USD from 6000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps3823.pdf"
+    }
+    // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-23-5" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

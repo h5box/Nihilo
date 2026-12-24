@@ -117,7 +117,8 @@ fn windows_to_memory() {
         if path.ends_with("package.nhl") {
             let text = String::from_utf8(bytes).unwrap();
             let ram = "ram 2KiB at 0x20000000;";
-            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0;";
+            let more =
+                "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4; rewritable 4KiB;";
             assert!(text.contains(ram));
             bytes = text.replace(ram, &format!("{ram} {more}")).into_bytes();
         }
@@ -129,6 +130,8 @@ fn windows_to_memory() {
     let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
     let BehaviorKind::Mcu(mcu) = &d.def(d.mcus().next().unwrap()).behavior.as_ref().unwrap().kind else { panic!("it is a processor") };
     let window = |base, bytes, of| MemoryWindow { base, bytes, of };
+    assert_eq!(mcu.cache, Some(MemoryCache { bytes: 1024, line: 32, ways: 4 }));
+    assert_eq!(mcu.rewritable, 4096);
     assert_eq!(mcu.windows, [window(0x1000_0000, 0x400, 0x2000_0400), window(0x800_0000, 0x4000, 0)]);
 }
 
@@ -441,7 +444,7 @@ fn more_than_one_kind_of_bus() {
     let spi = d.buses.iter().find(|b| b.interface == Interface::Spi).unwrap();
     // The select lines are not of the bus, its two members are.
     assert_eq!((spi.nets.len(), spi.members.len()), (3, 2));
-    let told = d.defines(d.mcus().next().unwrap());
+    let told = d.defines(d.part_by_path("mcu").unwrap());
     assert!(told.iter().any(|x| x.name == "BUS" && x.value == "HAL_SPI(P3, P4, P5, SPI1)"), "{told:#?}");
 
     // A chip that chooses the select line too: it is a pin of its own, and there only if it is used.
@@ -451,7 +454,8 @@ fn more_than_one_kind_of_bus() {
         let port = if select.is_some() { chooses.clone() } else { chooses.replace("; cs CS; max", "; max") };
         let c = with(port, &format!("f: Flash\n{}{body}", powered("f")));
         let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
-        let of = |name: &str| d.defines(d.part_by_path("mcu").unwrap()).into_iter().find(|x| x.name == name).map(|x| x.value);
+        let mcu = d.part_by_path("mcu").unwrap();
+        let of = |name: &str| d.defines(mcu).into_iter().find(|x| x.name == name).map(|x| x.value);
         assert_eq!((of("BUS").as_deref(), of("BUS_CS").as_deref()), (Some("HAL_SPI(P3, P4, P5, SPI1)"), select));
     }
 
@@ -829,13 +833,25 @@ fn a_chip_finds_its_own_parameters() {
         let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
         let chip = d.part_by_path(name).unwrap();
         let told: Vec<_> = d.defines(chip).into_iter().filter(|m| m.name.ends_with("CRYSTAL_HERTZ")).map(|m| (m.name, m.value)).collect();
-        let macros = d.value_macros(chip, chip);
+        let macros = d.value_macros(chip);
         let mut wanted = vec![(format!("{}_CRYSTAL_HERTZ", name.to_uppercase()), "8000000".to_string())];
         if name != "chip" {
             wanted.push(("CHIP_CRYSTAL_HERTZ".into(), "8000000".into()));
         }
         assert_eq!(told, wanted);
         assert!(told.iter().all(|(name, _)| macros.contains(name)), "{macros:?}");
+    }
+    // Of two, each finds itself under this name and both under their own.
+    let one = |name: &str, hertz: &str| format!("{name}: Brain({hertz})\nV3 -- {name}.VDD\nGND -- {name}.VSS\n");
+    let two = device(&(one("near", "8MHz") + &one("far", "16MHz"))).replace(HEAD, &format!("{HEAD}use test/buses\n"));
+    let c = run_with(&[("test/buses", brain)], &two);
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    for (name, hertz) in [("near", "8000000"), ("far", "16000000")] {
+        let mut told: Vec<_> = d.defines(d.part_by_path(name).unwrap()).into_iter().map(|m| (m.name, m.value)).collect();
+        told.retain(|(name, _)| name.ends_with("CRYSTAL_HERTZ"));
+        told.sort();
+        let wanted = [("CHIP", hertz), ("FAR", "16000000"), ("NEAR", "8000000")];
+        assert_eq!(told, wanted.map(|(who, v)| (format!("{who}_CRYSTAL_HERTZ"), v.to_string())));
     }
 }
 
@@ -853,7 +869,7 @@ fn firmware_is_told_the_parameters() {
         let all: Vec<_> = d.defines(0).into_iter().filter(|m| m.name.starts_with("EYE") || m.name.starts_with("R_")).collect();
         let id = d.part_by_path("eye").unwrap();
         for m in all.iter().filter(|m| m.name.starts_with("EYE")) {
-            assert!(d.value_macros(0, id).contains(&m.name), "{}", m.name);
+            assert!(d.value_macros(id).contains(&m.name), "{}", m.name);
         }
         all.into_iter().map(|m| (m.name, m.value)).collect()
     };
@@ -1235,6 +1251,25 @@ fn nothing_is_dropped_without_a_word() {
         assert!(found.0.iter().any(|d| d.code == "E021" && d.message == says), "{volts}: {found:#?}");
     }
 
+    // A model may include what another package shares, if the lock file gets to know of it.
+    let model = format!("behavior \"lens.c\" {{ symbol lens; supply VDD on 2V off 1V }}\n{MODEL}");
+    for (used, right) in [("", false), ("use model/table\n", true)] {
+        let mut project = Project::detached();
+        let shared = [("package.nhl", "package \"1.0.0\"\nbrief \"x\""), ("table.h", "void nh_console(void);")];
+        let own = format!("package \"1.0.0\"\nbrief \"x\"\n{used}{}", LENS.replace(MODEL, &model));
+        let own = [("package.nhl", own.as_str()), ("lens.c", "#include \"model/table/table.h\"\n")];
+        for (path, files) in [("model/table", shared), ("a/b", own)] {
+            let files = files.map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).into();
+            project.registry.insert(Package { path: path.into(), files });
+        }
+        project.overlay.insert("hw/main.nhl".into(), "use a/b\ndevice T { net GND ground }".into());
+        let c = compile(&project);
+        let found = c.diags.0.iter().find(|d| d.code == "E010");
+        assert_eq!(found.is_none(), right, "{:#?}", c.diags);
+        assert!(found.is_none_or(|d| d.help.as_deref() == Some("write `use model/table` above the part")));
+        assert_eq!(c.lock.packages.contains_key("model/table"), right);
+    }
+
     let package =
         |head: &str| run_with(&[("a/b", format!("{head}\n{LENS}"))], &format!("use a/b\n{}", device("l: Lens\nl.VDD -- V3\nl.GND -- GND")));
     for (head, code) in [
@@ -1253,34 +1288,6 @@ fn nothing_is_dropped_without_a_word() {
 fn a_name_that_a_module_lacks() {
     let e = error(&device("f: Filter\nf.nowhere -- V3"), "E040");
     assert!(e.contains("in f; it has") && e.contains("out"), "{e}");
-}
-
-/// Signals that choose their pins one by one, and those for which any pin will do.
-#[test]
-fn a_map_may_leave_each_role_its_choice() {
-    let chip = |functions: &str| {
-        let pins: String = (1..=6).map(|i| format!("pin {i} P{i} bidir vih 2V vil 1V\n")).collect();
-        format!("part Chip {{\nclass mcu\n{pins}{functions}\nfootprint \"F\" {{ dual 6 pitch 1mm span 2mm pad 1mm x 0.5mm }}\n}}\n")
-    };
-    let ports =
-        "function i2c sda scl { map I2C1 { sda P1 P2; scl any; remap X 1; attr speed 3 } }\nfunction out pin { map { pin P3 P2 P1 } }";
-    let d = design(&format!(
-        "{}{}",
-        chip(ports),
-        device("u: Chip\nu.out(led, pin: P1) -- r: Res(1k) -- GND\nu.i2c(bus).sda -- s: Res(1k) -- V3")
-    ));
-    let bus = d.functions.iter().find(|f| f.label == "bus").unwrap();
-    let names: Vec<&str> = bus.pins.iter().map(|(_, p)| d.def(bus.part).pins[*p].name.as_str()).collect();
-    assert_eq!((names, bus.remap["X"], bus.attrs["speed"]), (vec!["P2", "P3"], 1, 3));
-
-    let wrong = |functions: &str, code: &str| error(&format!("{}{}", chip(functions), device("u: Chip")), code);
-    let none = "function i2c sda scl { map I2C1 { sda P1; scl any } }";
-    assert!(wrong(none, "E022").starts_with("`any` means the pins that `function out` lists"));
-    assert!(wrong("function uart tx rx { map U1 { tx P1 } }", "E022").starts_with("`map` names no pins for rx"));
-    assert!(wrong("function uart tx rx { map U1 { tx P1; rx P2; tx P3 } }", "E041").starts_with("`tx` is given twice"));
-    assert!(wrong("function uart tx rx { map U1 { tx P1; rx P2 P3 P2 } }", "E041").starts_with("P2 is given twice"));
-    wrong("function uart tx rx { map U1 { tx P1; rx } }", "E021");
-    wrong("function uart tx rx { map U1 { tx P1; rx P9 } }", "E040");
 }
 
 /// Two controllers that talk to each other, with this in `nihilo.toml`.
@@ -1382,4 +1389,32 @@ fn firmware_of_the_only_controller() {
         ["C050 nihilo.toml has firmware for `mcu` twice"]
     );
     assert_eq!(errors(of("firmware = [\"a.c\"]", "V3 -- r: Res(1k) -- GND")), ["C050 there is firmware but no microcontroller to run it"]);
+}
+
+/// Signals that choose their pins one by one, and those for which any pin will do.
+#[test]
+fn a_map_may_leave_each_role_its_choice() {
+    let chip = |functions: &str| {
+        let pins: String = (1..=6).map(|i| format!("pin {i} P{i} bidir vih 2V vil 1V\n")).collect();
+        format!("part Chip {{\nclass mcu\n{pins}{functions}\nfootprint \"F\" {{ dual 6 pitch 1mm span 2mm pad 1mm x 0.5mm }}\n}}\n")
+    };
+    let ports =
+        "function i2c sda scl { map I2C1 { sda P1 P2; scl any; remap X 1; attr speed 3 } }\nfunction out pin { map { pin P3 P2 P1 } }";
+    let d = design(&format!(
+        "{}{}",
+        chip(ports),
+        device("u: Chip\nu.out(led, pin: P1) -- r: Res(1k) -- GND\nu.i2c(bus).sda -- s: Res(1k) -- V3")
+    ));
+    let bus = d.functions.iter().find(|f| f.label == "bus").unwrap();
+    let names: Vec<&str> = bus.pins.iter().map(|(_, p)| d.def(bus.part).pins[*p].name.as_str()).collect();
+    assert_eq!((names, bus.remap["X"], bus.attrs["speed"]), (vec!["P2", "P3"], 1, 3));
+
+    let wrong = |functions: &str, code: &str| error(&format!("{}{}", chip(functions), device("u: Chip")), code);
+    let none = "function i2c sda scl { map I2C1 { sda P1; scl any } }";
+    assert!(wrong(none, "E022").starts_with("`any` means the pins that `function out` lists"));
+    assert!(wrong("function uart tx rx { map U1 { tx P1 } }", "E022").starts_with("`map` names no pins for rx"));
+    assert!(wrong("function uart tx rx { map U1 { tx P1; rx P2; tx P3 } }", "E041").starts_with("`tx` is given twice"));
+    assert!(wrong("function uart tx rx { map U1 { tx P1; rx P2 P3 P2 } }", "E041").starts_with("P2 is given twice"));
+    wrong("function uart tx rx { map U1 { tx P1; rx } }", "E021");
+    wrong("function uart tx rx { map U1 { tx P1; rx P9 } }", "E040");
 }

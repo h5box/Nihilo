@@ -4,7 +4,7 @@
 mod fake;
 
 use fake::Random;
-use nihilo_ir::{Action, Design, Diag, ElementKind, Expect, Expectation, Fidelity, PinKind, Range, Step};
+use nihilo_ir::{Action, Design, Diag, ElementKind, Expect, Expectation, Fidelity, PinKind, Range, Scenario, Step};
 use nihilo_native::session::Tweaks;
 use nihilo_native::{Image, Injection, RunOptions, Session, SessionOptions, Snapshot, run_scenario};
 use sha2::{Digest, Sha256};
@@ -369,8 +369,8 @@ fn programs_that_are_no_image() {
         format!("printf '{octal}' >&0; exec sleep 100")
     };
     is(start(&impostor("short", &greeting(1, 40))), "S021", "nonsense");
-    is(start(&impostor("later", &greeting(9, 47))), "S022", "the image speaks protocol 9, not 1: build it again");
-    is(start(&impostor("empty", &greeting(1, 47))), "S022", "the image was built from another design");
+    is(start(&impostor("later", &greeting(9, 47))), "S022", "the image speaks protocol 9, not 3: build it again");
+    is(start(&impostor("empty", &greeting(3, 47))), "S022", "the image was built from another design");
 }
 
 #[test]
@@ -567,12 +567,18 @@ scenario quiet for 1s { }
     // nor the present.
     let mut r = Random(4);
     let mut missed = 0;
+    // `run_scenario` would ask after every second, five million times in all.
+    let through = |s: &mut Session, sc: &Scenario, o: &RunOptions| {
+        s.begin(&d, sc, o).unwrap();
+        s.run_until(s.now() + sc.duration).unwrap();
+        s.finish().unwrap()
+    };
     for _ in 0..200 {
         sc.duration = r.below(1 << 40) as f64 / 1e8;
         let check = Expectation::Volts { net: 0, range: Range::new(0.0, 5.0), from: 0.0, to: sc.duration };
         sc.expects = vec![Expect { node: None, check, text: "to the end".into(), origin: None }];
         let end = s.now() + sc.duration;
-        let at = run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap().checks[0].at;
+        let at = through(&mut s, &sc, &RunOptions::default()).checks[0].at;
         assert!((at.expect("the window closes with the scenario") - sc.duration).abs() < 5e-12);
         missed += (s.now() != end) as usize;
         s.begin(&d, &sc, &RunOptions::default()).unwrap();
@@ -585,7 +591,7 @@ scenario quiet for 1s { }
     let action = Action::Ambient { celsius: 30.0, over: LONGEST };
     (sc.duration, sc.steps) = (LONGEST, vec![Step { at: LONGEST, node: None, action }]);
     let options = RunOptions { waves: vec![], frames_every: Some(LONGEST) };
-    assert_eq!(run_scenario(&mut s, &d, &sc, &options).unwrap().seconds, LONGEST);
+    assert_eq!(through(&mut s, &sc, &options).seconds, LONGEST);
     assert_eq!(refused(s.hold_core(None, true)).message, "there is no microcontroller");
     // Another one can begin, but not end.
     s.begin(&d, &sc, &options).unwrap();
@@ -775,6 +781,8 @@ fn stories_out_of_order() {
             w.extend([from.to_ne_bytes(), to.to_ne_bytes()].concat());
             w.extend([0; 8 + 8 + 4]);
         }
+        // No bodies are put anywhere, and nothing is done to them.
+        w.extend([0; 4 + 4]);
         w
     };
     let mut says = |request: Vec<u8>| {
@@ -870,6 +878,12 @@ impl Forge<'_> {
                     self.number();
                     self.text();
                 });
+                // There are no bodies: one time in eight something is said about them all the same.
+                for size in [4 + 8, 8 + 8 + 1 + 4 + 8 + 48] {
+                    let count = (self.r.below(8) == 0) as u32;
+                    self.w.extend(count.to_ne_bytes());
+                    (0..count * size).for_each(|_| self.u8(1));
+                }
             }
             4 => {
                 self.node();

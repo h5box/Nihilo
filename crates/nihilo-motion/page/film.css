@@ -1,0 +1,39 @@
+/* The player alone. A page around it gives --page, --surface, --stage, --ink, --muted, --line and --accent. */
+.film { --film-1: #257de0; --film-2: #f47230; --film-3: #00b894; --film-4: #f2a600; --film-5: #ee7fac; --film-6: #008a17; --film-7: #6a4ce2; --film-8: #ec4647; --film-other: #9e9ea3; }
+@media (prefers-color-scheme: dark) {
+  .film { --film-1: #338ced; --film-2: #e76624; --film-3: #00a888; --film-4: #d28e05; --film-5: #e24d8b; --film-6: #0aac23; --film-7: #9887ef; --film-8: #eb6263; --film-other: #77777c; }
+}
+.film, .film * { box-sizing: border-box; }
+.film canvas { display: block; width: 100%; height: min(62vh, 560px); border-radius: 12px; background: var(--stage); cursor: grab; touch-action: none; }
+.film canvas:active { cursor: grabbing; }
+.film .bar { display: flex; gap: 12px; align-items: center; margin: 12px 0 4px; }
+.film .bar input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.film button { min-width: 76px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.film button:disabled { color: var(--muted); cursor: default; }
+.film output, .film td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.film p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+.film .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; margin-bottom: 8px; }
+.film figure { position: relative; min-width: 0; margin: 0; padding: 12px 12px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.film figcaption { font-size: 14px; font-weight: 600; }
+.film svg { display: block; width: 100%; cursor: crosshair; touch-action: pan-y; font-size: 12px; }
+.film svg text { fill: var(--muted); font-variant-numeric: tabular-nums; }
+.film svg .grid { stroke: var(--line); }
+.film svg .limit { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.film svg .now { stroke: var(--ink); }
+.film svg .hover { stroke: var(--muted); }
+.film svg polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.film svg circle { stroke: var(--surface); stroke-width: 2; }
+.film svg .back { opacity: .18; }
+.film .tip { position: absolute; top: 34px; z-index: 1; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: 0 2px 10px rgba(0, 0, 0, .18); font-size: 12.5px; pointer-events: none; font-variant-numeric: tabular-nums; }
+.film .tip div:first-child { color: var(--muted); }
+.film .tip i { display: inline-block; width: 12px; height: 2px; margin-right: 6px; vertical-align: middle; }
+.film .wide { overflow-x: auto; }
+.film table { border-collapse: collapse; }
+.film thead th { color: var(--muted); font-size: 14px; }
+.film th { padding: 3px 0; font-weight: 400; text-align: left; }
+.film thead th:not(:first-child), .film td { padding: 3px 0 3px 28px; text-align: right; }
+.film th:first-child { position: sticky; left: 0; min-width: 132px; background: var(--page); }
+.film button.name { display: flex; gap: 8px; align-items: center; min-width: 0; padding: 3px 8px; border-color: transparent; text-align: left; overflow-wrap: anywhere; }
+.film button.name:hover { border-color: var(--line); }
+.film button.name[aria-pressed="true"] { border-color: var(--accent); font-weight: 600; }
+.film button.name i { flex: none; width: 12px; height: 12px; border-radius: 3px; }

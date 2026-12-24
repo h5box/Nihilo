@@ -64,7 +64,9 @@ fn play(board: &str, harness: &str, story: &str) -> BTreeMap<String, Vec<String>
         on_board += &format!("{from} -- {part} -- {to}\n");
     }
     let (d, image) = build(&on_board, &around, story);
-    notes(&fake::run(&image, &d, "it"))
+    let r = fake::run(&image, &d, "it");
+    assert!(r.checks.iter().all(|c| c.passed), "{:?}", r.checks);
+    notes(&r)
 }
 
 fn notes(r: &SimReport) -> BTreeMap<String, Vec<String>> {
@@ -307,10 +309,13 @@ fn frames_have_the_lengths_of_the_standard() {
 
 /// Masters `a` and `b`, listener `c` on a pair of RS-485; `de` says whose driver is on.
 fn pair(de: [bool; 3], bus: &str, story: &str) -> BTreeMap<String, Vec<String>> {
+    pair_of("PairDriver", de, bus, story)
+}
+fn pair_of(driver: &str, de: [bool; 3], bus: &str, story: &str) -> BTreeMap<String, Vec<String>> {
     let (mut board, mut harness) = (String::new(), String::new());
     for (n, on) in ["a", "b", "c"].iter().zip(de) {
         let level = if on { "VDD" } else { "GND" };
-        board += &format!("t{n}: PairDriver\nt{n}.VCC -- VDD\nt{n}.GND -- GND\nt{n}.NRE -- GND\nt{n}.DE -- {level}\n");
+        board += &format!("t{n}: {driver}\nt{n}.VCC -- VDD\nt{n}.GND -- GND\nt{n}.NRE -- GND\nt{n}.DE -- {level}\n");
         harness += &format!("{n}: Serial(1000000baud)\n{n}.GND -- GND\n{n}.TX -- t{n}.D\n{n}.RX -- t{n}.R\n");
     }
     play(&format!("{board}\n{bus}"), &harness, story)
@@ -336,6 +341,30 @@ fn a_pair_carries_characters() {
     let heard = pair([true, false, false], &swapped, story);
     assert_eq!(of(&heard, "c"), ["heard 41"]);
     assert_ne!(of(&heard, "b"), ["heard 41"], "{heard:?}");
+}
+
+/// A driver whose own switches hold the pair at rest does not stand in the way of its characters, those of
+/// another one do.
+#[test]
+fn a_pair_that_has_its_voltage() {
+    let line = "net LA\nnet LB\nta.A -- LA\ntb.A -- LA\ntc.A -- LA\nta.B -- LB\ntb.B -- LB\ntc.B -- LB\nLA -- r1: Res(100ohm) -- LB\nLA -- r2: Res(100ohm) -- LB\n";
+    // 5 V over 18, 50 and 18 ohm; the driver is on from the start.
+    let story =
+        "at 1ms send a \"A~\"\nexpect volts LA 3.93V..3.98V from 500us to 900us\nexpect volts LB 1.02V..1.07V from 500us to 900us\n";
+    let heard = pair_of("StagedDriver", [true, false, false], line, story);
+    for n in ["a", "b", "c"] {
+        assert_eq!(of(&heard, n), ["heard 41", "heard 7e"], "{n}: {heard:?}");
+    }
+    let fight = pair_of("StagedDriver", [true, true, false], line, "at 1ms send a \"A\"");
+    assert_ne!(of(&fight, "c"), ["heard 41"], "{fight:?}");
+}
+
+/// What a part keeps in a flash is there when its supply comes back.
+#[test]
+fn a_part_that_keeps_something() {
+    let story = "at 10ms set power.volts 0V\nat 100ms set power.volts 5V\nat 200ms set power.volts 0V\nat 300ms set power.volts 5V";
+    let heard = play("", "x: Diary\nx.VCC -- VDD\nx.GND -- GND\n", story);
+    assert_eq!(heard["x"], ["on 1 1", "on 2 1", "on 3 1"]);
 }
 
 fn spi(host: &str, part: &str, wires: &str, text: &str) -> BTreeMap<String, Vec<String>> {
@@ -385,7 +414,14 @@ fn pulses_are_a_message_or_edges() {
     let parts = "p: Pulser\np.GND -- GND\nf: Follower\nf.GND -- GND\n";
     let story = "at 1ms set p.duty 0.25\nat 1.51ms set p.duty 0.5\nat 1.8ms set p.hertz 0Hz";
     let told = play("", &format!("{parts}p.OUT -- r: Res(100ohm) -- f.IN"), &story.replace("0Hz", "0"));
-    assert_eq!(of(&told, "f"), ["20000.0 Hz 0.2500", "20000.0 Hz 0.5000", "0.0 Hz 0.0000"]);
+    assert_eq!(
+        told["f"],
+        [
+            "20000.0 Hz 0.2500 from 1000.000 at 1000.000 us",
+            "20000.0 Hz 0.5000 from 1550.000 at 1550.000 us",
+            "0.0 Hz 0.0000 from 1800.000 at 1800.000 us"
+        ]
+    );
     // Somebody listens who does not know messages.
     let wires = format!("{parts}w: Watcher\nw.GND -- GND\np.OUT -- f.IN -- w.IN");
     let seen = play("", &wires, &story.replace("0Hz", "0"));
@@ -397,6 +433,66 @@ fn pulses_are_a_message_or_edges() {
     }
     let high = |from: f64| w.iter().find(|t| **t > from).copied().unwrap();
     assert!((high(1525.0) - 1531.25).abs() < 0.01 && (high(1540.0) - 1562.5).abs() < 0.01, "{w:?}");
+}
+
+/// The opposite of pulses, for the lower switch: the pause lies in the middle.
+#[test]
+fn pulses_around_the_middle() {
+    let wires = "p: Pulser\np.GND -- GND\nf: Follower\nf.GND -- GND\np.OUT -- f.IN\n";
+    let story = "at 0ms set p.around 1\nat 1ms set p.duty 0.25\nat 1.21ms set p.around 0\nat 1.27ms set p.hertz 0";
+    let told = play("", wires, story);
+    let first = "20000.0 Hz 0.2500 around from 1000.000 at 1000.000 us";
+    assert_eq!(told["f"][0], first);
+    assert_eq!(told["f"][1], "20000.0 Hz 0.2500 from 1250.000 at 1250.000 us");
+    // High for 6.25 us at each end of 50 us, then for 12.5 us in the middle.
+    let story = story.replace("1.27ms set p.hertz 0", "1.29ms set p.hertz 0") + "\nat 0ms set f.edges 1";
+    let seen = play("", wires, &story);
+    assert_eq!(seen["f"][..2], [first, "0.0 Hz 0.0000 around from 1000.000 at 1000.000 us"]);
+    let edges: Vec<f64> = seen["f"][2..].iter().map(|n| time(n)).collect();
+    let ends = (0..5).flat_map(|i| [1000.0 + 50.0 * i as f64 + 6.25, 1000.0 + 50.0 * i as f64 + 43.75]);
+    let expected: Vec<f64> = std::iter::once(1000.0).chain(ends).chain([1250.0, 1268.75, 1281.25]).collect();
+    assert_eq!(edges.len(), expected.len(), "{:?}", seen["f"]);
+    assert!(edges.iter().zip(&expected).all(|(a, b)| (a - b).abs() < 0.01), "{edges:?}");
+}
+
+/// Who hears pulses may change its mind, and is asked when a period begins.
+#[test]
+fn pulses_become_edges_and_messages_again() {
+    let wires = "p: Pulser\np.GND -- GND\nf: Follower\nf.GND -- GND\np.OUT -- f.IN\n";
+    let story = "at 1ms set p.duty 0.5\nat 1.01ms set f.edges 1\nat 1.12ms set f.edges 0\nat 1.3ms set f.edges 0";
+    let heard = play("", wires, story);
+    let told = |hertz: &str, duty: &str, at: &str| format!("{hertz} Hz {duty} from {at} at {at} us");
+    let words: Vec<&String> = heard["f"].iter().filter(|n| n.contains("Hz")).collect();
+    let expected = [
+        told("20000.0", "0.5000", "1000.000"),
+        told("20000.0", "0.5000", "1050.000"),
+        told("0.0", "0.0000", "1050.000"),
+        told("20000.0", "0.5000", "1150.000"),
+        told("20000.0", "0.5000", "1350.000"),
+    ];
+    assert_eq!(words, expected.iter().collect::<Vec<_>>());
+    let edges: Vec<f64> = heard["f"].iter().filter(|n| !n.contains("Hz")).map(|n| time(n)).collect();
+    let expected = [1062.5, 1087.5, 1112.5, 1137.5];
+    assert!(edges.len() == 4 && edges.iter().zip(expected).all(|(a, b)| (a - b).abs() < 0.01), "{edges:?}");
+}
+
+/// Whoever is switched on while pulses come hears of them, and in `exact` nobody does.
+#[test]
+fn pulses_are_told_to_latecomers_and_shown_in_exact() {
+    let harness = "p: Pulser\np.GND -- GND\nf: FedFollower\nf.GND -- GND\nf.VCC -- LATE\np.OUT -- f.IN\nlate: BenchSupply\nlate.P -- LATE\nlate.N -- GND\n";
+    let story = "at 0ms set late.volts 0V\nat 1ms set p.duty 0.5\nat 2.01ms set late.volts 5V\nat 3ms set p.hertz 0";
+    let (d, image) = build("net LATE 5V", harness, story);
+    let heard = |fidelity| {
+        let options = SessionOptions { fidelity, nodes: 1, chain: None };
+        let mut s = Session::start(&image, &d, &options).unwrap();
+        notes(&run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap()).remove("f").unwrap()
+    };
+    let fast = heard(Fidelity::Fast);
+    assert_eq!(fast.len(), 2, "{fast:?}");
+    let late = time(&fast[0]);
+    assert!(fast[0].starts_with("20000.0 Hz 0.5000") && late > 2010.0 && late < 2200.0 && late % 50.0 == 0.0, "{fast:?}");
+    let exact = heard(Fidelity::Exact);
+    assert!(exact.len() > 30 && exact.iter().all(|n| !n.contains("Hz")), "{exact:?}");
 }
 
 /// What motor `m` says at each look: angle, speed, amps of resistor, coil and diode.
@@ -466,6 +562,9 @@ fn a_shaft_adds_up_what_hangs_on_it() {
     let speed = |n: &str| heard[n][0].split(' ').nth(3).unwrap().parse::<f64>().unwrap();
     close(speed("m"), 0.08 / 0.004 * 0.01, 1e-9);
     close(speed("n"), 0.08 / 0.004 * 0.01, 1e-9);
+    // Each can ask what the other does.
+    assert!(heard["m"][0].contains("others 0.05 0.003"), "{heard:?}");
+    assert!(heard["n"][0].contains("others 0.03 0.001"), "{heard:?}");
 }
 
 /// 5 V through 100 ohm into 10 ohm, a coil of 1 H with 100 ohm and a diode, all side by side.
@@ -631,4 +730,90 @@ fn exact_puts_the_bits_on_the_wire() {
     assert_eq!(fast, exact);
     // 0x55 has ten edges with start and stop; 0x7a = 0111 1010 from the end 0 01011110 1 six.
     assert_eq!((quiet, loud), (1, 1 + 10 + 6));
+}
+
+/// The checksum of a token or of data as polynomials divide it, USB 2.0, 8.3.5.
+fn checksum(token: bool, body: &[bool]) -> Vec<bool> {
+    let (width, poly) = if token { (5, 0b00101u32) } else { (16, 0b1000_0000_0000_0101) };
+    let top = 1 << (width - 1);
+    let mut rest = (1u32 << width) - 1;
+    for &bit in body {
+        let out = rest & top != 0;
+        rest = (rest << 1) & ((1 << width) - 1);
+        rest ^= if out != bit { poly } else { 0 };
+    }
+    (0..width).rev().map(|i| rest >> i & 1 == 0).collect()
+}
+
+/// Bits on the wire of a packet of USB, written after USB 2.0, chapters 7 and 8: SYNC, the identifier,
+/// what follows with its checksum, a zero after six ones, and the end.
+fn packet_bits(pid: u8, body: &[bool]) -> usize {
+    let check = checksum(pid & 3 == 1, body);
+    let mut all = vec![false, false, false, false, false, false, false, true];
+    all.extend((0..8).map(|i| pid >> i & 1 == 1));
+    if pid & 3 != 2 {
+        all.extend(body);
+        all.extend(check);
+    }
+    let (mut ones, mut stuffed) = (0, 0);
+    for bit in &all {
+        ones = if *bit { ones + 1 } else { 0 };
+        if ones == 6 {
+            (ones, stuffed) = (0, stuffed + 1);
+        }
+    }
+    all.len() + stuffed + 3
+}
+
+fn low_first(value: u32, bits: usize) -> Vec<bool> {
+    (0..bits).map(|i| value >> i & 1 == 1).collect()
+}
+
+fn usb(settings: &str, wires: &str, story: &str) -> BTreeMap<String, Vec<String>> {
+    let harness = format!("a: UsbEnd({settings})\nb: UsbEnd\na.GND -- GND\nb.GND -- GND\n{wires}");
+    play("", &harness, story)
+}
+
+const USB: &str = "a.DP -- b.DP\na.DM -- b.DM";
+
+#[test]
+fn a_packet_takes_its_bits() {
+    // The examples in "Cyclic Redundancy Checks in USB" of the USB Implementers Forum.
+    let shown = |c: Vec<bool>| c.iter().map(|b| if *b { '1' } else { '0' }).collect::<String>();
+    let bytes = |all: &[u32]| all.iter().flat_map(|b| low_first(*b, 8)).collect::<Vec<_>>();
+    assert_eq!(shown(checksum(true, &[low_first(0x15, 7), low_first(0xe, 4)].concat())), "10111");
+    assert_eq!(shown(checksum(true, &[low_first(0x3a, 7), low_first(0xa, 4)].concat())), "11100");
+    assert_eq!(shown(checksum(false, &bytes(&[0, 1, 2, 3]))), "1111011101011110");
+    assert_eq!(shown(checksum(false, &bytes(&[0x23, 0x45, 0x67, 0x89]))), "0111000000111000");
+    let bytes = |byte: u8, n: usize| low_first(byte as u32, 8).repeat(n);
+    for (settings, byte, pid, body) in [
+        ("pid: 0xc3, length: 1", 'x', 0xc3, bytes(b'x', 1)),
+        ("pid: 0x4b, length: 64", '~', 0x4b, bytes(b'~', 64)),
+        ("pid: 0x4b, length: 0", 'x', 0x4b, vec![]),
+        ("pid: 0xd2, length: 0", 'x', 0xd2, vec![]),
+        ("pid: 0x2d, length: 0, token: 0x715", 'x', 0x2d, low_first(0x715, 11)),
+        ("pid: 0xa5, length: 0, token: 0x7f", 'x', 0xa5, low_first(0x7f, 11)),
+    ] {
+        let heard = usb(settings, USB, &format!("at 1ms send a \"{byte}\""));
+        assert_eq!(heard["b"].len(), 1, "{settings}: {heard:?}");
+        assert!(!heard["b"][0].contains("bad") && !heard.contains_key("a"), "{settings}: {heard:?}");
+        // Three bits of pause come before it.
+        let us = (packet_bits(pid, &body) + 3) as f64 * 0.083333;
+        assert!((time(&heard["b"][0]) - 1000.0 - us).abs() < 0.0011, "{settings}: {heard:?} instead of {us}");
+    }
+}
+
+#[test]
+fn a_pair_of_usb_with_faults() {
+    let say = "at 1ms send a \"x\"";
+    let fine = "heard 000c3 and 1 times 78";
+    let wires = "a.DP -- r1: Res(22ohm) -- b.DP\na.DM -- r2: Res(22ohm) -- b.DM";
+    assert_eq!(of(&usb("", wires, say), "b"), [fine]);
+    let swapped = usb("", "a.DP -- b.DM\na.DM -- b.DP", say);
+    assert_eq!(of(&swapped, "b"), [format!("{fine} bad")]);
+    // One wire alone.
+    assert!(of(&usb("", "a.DP -- b.DP", say), "b").is_empty());
+    let both = usb("", USB, "at 1ms send a \"x\"\nat 1.001ms send b \"y\"");
+    assert_eq!(of(&both, "b"), [format!("{fine} bad")]);
+    assert_eq!(of(&both, "a"), ["heard 000c3 and 1 times 79 bad"]);
 }

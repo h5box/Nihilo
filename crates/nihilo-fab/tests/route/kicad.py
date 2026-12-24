@@ -108,7 +108,7 @@ class Board:
             if p["kind"] == "npth":
                 pad.SetAttribute(pcbnew.PAD_ATTRIB_NPTH)
                 pad.SetLayerSet(pcbnew.PAD.UnplatedHoleMask())
-            elif p["kind"] == "tht":
+            elif p["kind"] in ("tht", "via"):
                 pad.SetAttribute(pcbnew.PAD_ATTRIB_PTH)
                 pad.SetLayerSet(pcbnew.PAD.PTHMask())
             else:

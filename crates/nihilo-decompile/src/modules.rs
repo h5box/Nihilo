@@ -269,6 +269,6 @@ mod tests {
             assert_eq!(order(&p).len(), p.parts.len());
             shapes.push((m.info.name.as_str(), p.parts.len(), p.ports.len()));
         }
-        assert_eq!(shapes, [("UsbPower", 9, 3), ("Buzzer", 6, 3)]);
+        assert_eq!(shapes, [("UsbPower", 9, 3), ("PowerSwitch", 5, 5), ("Buzzer", 6, 3)]);
     }
 }

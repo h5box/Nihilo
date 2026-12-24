@@ -1,0 +1,139 @@
+package "1.0.0"
+brief "JST GH: small headers with a lock, 1.25 mm, 1 A on each contact"
+// JST's sheet "GH CONNECTOR", pages 1 to 3, and the drawing WAFER-GH1.25-NPWB of XUNPU, rev. A.
+// JST's board layout is seen from the side of the header: pin 1 is on the left while the opening
+// is below. XUNPU does not number its pins; the numbers are those of the JST part it replaces.
+// The plug goes in one way only and locks. Which contact carries what is up to the device: with
+// supply and signal side by side, a plug that is pulled at an angle can touch both.
+// 1 A is for wires of AWG 26, the thickest that the contacts take.
+// The housing slides in just above the board, which reaches 0.8 mm farther than the header.
+
+part Gh3 {
+    class connector
+    brief "JST GH header, 3 pins, 1.25 mm, lying, 1 A; takes the housing GHR-03V-S with contacts SSHL-002T-P0.2"
+    pin 1 P1 passive max 1A
+    pin 2 P2 passive max 1A
+    pin 3 P3 passive max 1A
+    // Solder tabs that hold the housing.
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    rating { amps 1A; volts 50V; ambient -40C..105C }
+    source {
+        maker "JST"; mpn "SM03B-GHS-TB(LF)(SN)"; lcsc "C514175"
+        cpl 180deg
+        price 0.1718USD from 5; price 0.1428USD from 50; price 0.1284USD from 150
+        price 0.1175USD from 500; price 0.1088USD from 2500; price 0.1044USD from 5000
+        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eGH.pdf"
+    }
+    footprint "JST-GH-SM03B" {
+        pad 1 rect 0.6mm x 1.7mm at -1.25mm 1.85mm
+        pad 2 rect 0.6mm x 1.7mm at 0mm 1.85mm
+        pad 3 rect 0.6mm x 1.7mm at 1.25mm 1.85mm
+        pad M1 rect 1mm x 2.7mm at -3.1mm -1.35mm
+        pad M2 rect 1mm x 2.7mm at 3.1mm -1.35mm
+        edge bottom 3.2mm
+        pin1 -2.05mm 1.85mm
+    }
+    body 7mm x 4.05mm x 4.25mm at 0mm -0.425mm 0.1mm color "#e8e4d4"
+    opening plug 7mm x 4.5mm at 0mm -2.45mm 2.25mm
+}
+
+part Gh4 {
+    class connector
+    brief "JST GH header, 4 pins, 1.25 mm, lying, 1 A; takes the housing GHR-04V-S with contacts SSHL-002T-P0.2"
+    pin 1 P1 passive max 1A
+    pin 2 P2 passive max 1A
+    pin 3 P3 passive max 1A
+    pin 4 P4 passive max 1A
+    // Solder tabs that hold the housing.
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    rating { amps 1A; volts 50V; ambient -40C..105C }
+    source {
+        maker "JST"; mpn "SM04B-GHS-TB(LF)(SN)"; lcsc "C189895"
+        cpl 180deg
+        price 0.3069USD from 5; price 0.27USD from 50; price 0.2542USD from 150
+        price 0.2345USD from 500; price 0.2234USD from 2500; price 0.2181USD from 5000
+        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eGH.pdf"
+    }
+    footprint "JST-GH-SM04B" {
+        pad 1 rect 0.6mm x 1.7mm at -1.875mm 1.85mm
+        pad 2 rect 0.6mm x 1.7mm at -0.625mm 1.85mm
+        pad 3 rect 0.6mm x 1.7mm at 0.625mm 1.85mm
+        pad 4 rect 0.6mm x 1.7mm at 1.875mm 1.85mm
+        pad M1 rect 1mm x 2.7mm at -3.725mm -1.35mm
+        pad M2 rect 1mm x 2.7mm at 3.725mm -1.35mm
+        edge bottom 3.2mm
+        pin1 -2.675mm 1.85mm
+    }
+    body 8.25mm x 4.05mm x 4.25mm at 0mm -0.425mm 0.1mm color "#e8e4d4"
+    opening plug 8.25mm x 4.5mm at 0mm -2.45mm 2.25mm
+}
+
+part Gh6 {
+    class connector
+    brief "JST GH header, 6 pins, 1.25 mm, lying, 1 A; takes the housing GHR-06V-S with contacts SSHL-002T-P0.2"
+    pin 1 P1 passive max 1A
+    pin 2 P2 passive max 1A
+    pin 3 P3 passive max 1A
+    pin 4 P4 passive max 1A
+    pin 5 P5 passive max 1A
+    pin 6 P6 passive max 1A
+    // Solder tabs that hold the housing.
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    rating { amps 1A; volts 50V; ambient -40C..105C }
+    source {
+        maker "JST"; mpn "SM06B-GHS-TB(LF)(SN)"; lcsc "C133065"
+        cpl 180deg
+        price 0.2621USD from 5; price 0.2151USD from 50; price 0.1949USD from 150
+        price 0.1698USD from 500; price 0.1586USD from 2500; price 0.1519USD from 5000
+        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eGH.pdf"
+    }
+    footprint "JST-GH-SM06B" {
+        pad 1 rect 0.6mm x 1.7mm at -3.125mm 1.85mm
+        pad 2 rect 0.6mm x 1.7mm at -1.875mm 1.85mm
+        pad 3 rect 0.6mm x 1.7mm at -0.625mm 1.85mm
+        pad 4 rect 0.6mm x 1.7mm at 0.625mm 1.85mm
+        pad 5 rect 0.6mm x 1.7mm at 1.875mm 1.85mm
+        pad 6 rect 0.6mm x 1.7mm at 3.125mm 1.85mm
+        pad M1 rect 1mm x 2.7mm at -4.975mm -1.35mm
+        pad M2 rect 1mm x 2.7mm at 4.975mm -1.35mm
+        edge bottom 3.2mm
+        pin1 -3.925mm 1.85mm
+    }
+    body 10.75mm x 4.05mm x 4.25mm at 0mm -0.425mm 0.1mm color "#e8e4d4"
+    opening plug 10.75mm x 4.5mm at 0mm -2.45mm 2.25mm
+}
+
+part GhXunpu4 {
+    class connector
+    brief "XUNPU header like JST GH, 4 pins, 1.25 mm, lying, 1 A; takes the housing GHR-04V-S"
+    pin 1 P1 passive max 1A
+    pin 2 P2 passive max 1A
+    pin 3 P3 passive max 1A
+    pin 4 P4 passive max 1A
+    // Solder tabs that hold the housing.
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    rating { amps 1A; volts 125V; ambient -25C..85C }
+    source {
+        maker "XUNPU"; mpn "WAFER-GH1.25-4PWB"; lcsc "C3029379"
+        cpl 180deg
+        price 0.1173USD from 5; price 0.0946USD from 50; price 0.0828USD from 150
+        price 0.0683USD from 1000; price 0.0649USD from 2000; price 0.0627USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/5c4d105101b024bc166f53bad04f46f5.pdf"
+    }
+    footprint "WAFER-GH1.25-4PWB" {
+        pad 1 rect 0.6mm x 1.7mm at -1.875mm 1.85mm
+        pad 2 rect 0.6mm x 1.7mm at -0.625mm 1.85mm
+        pad 3 rect 0.6mm x 1.7mm at 0.625mm 1.85mm
+        pad 4 rect 0.6mm x 1.7mm at 1.875mm 1.85mm
+        pad M1 rect 1mm x 2.8mm at -3.725mm -1.3mm
+        pad M2 rect 1mm x 2.8mm at 3.725mm -1.3mm
+        edge bottom 3.2mm
+        pin1 -2.675mm 1.85mm
+    }
+    body 8.25mm x 4.05mm x 4.25mm at 0mm -0.575mm 0.1mm color "#e8e4d4"
+    opening plug 8.25mm x 4.5mm at 0mm -2.6mm 2.25mm
+}

@@ -1,0 +1,3 @@
+# SCES210P, tables 6.5 and 6.6: limits. `enable`: 2OE is the one that enables when high.
+family,truth,delay,enable,slow,delay_at,slow_at,quiet,uneasy,uneasy_drop,maker,mpn,lcsc,usd,datasheet,as_of
+lvc,2,4.3ns,2,9.1ns,3.3V,1.8V,10uA,500uA,0.6V,Texas Instruments,SN74LVC2G241DCUR,C10430,1:0.4451 10:0.3498 30:0.3088 100:0.2579 500:0.2152 1000:0.202,https://www.ti.com/lit/ds/symlink/sn74lvc2g241.pdf,2026-12-24

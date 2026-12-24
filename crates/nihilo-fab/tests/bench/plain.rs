@@ -109,6 +109,8 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
             drivers: Vec::new(),
             accessories: Vec::new(),
             span: None,
+            off_board: false,
+            mass_g: None,
         });
         d.parts.push(Part {
             path: p.refdes.to_lowercase(),

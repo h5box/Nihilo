@@ -3,12 +3,14 @@
 
 pub mod aot;
 pub mod board;
+pub mod body;
 pub mod build;
 pub mod cc;
 pub mod circuit;
 pub mod elf;
 pub mod firmware;
 pub mod judge;
+pub mod machine;
 pub mod names;
 pub mod number;
 pub mod ops;
@@ -17,9 +19,11 @@ pub mod rv32;
 pub mod session;
 pub mod thumb;
 
+pub use body::{Motion, Moves, Track};
 pub use build::{Image, build, build_with};
 pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers};
 pub use judge::{Overload, findings, overloads};
+pub use machine::{Played, Stand, Whole};
 pub use run::{Seconds, run_scenario};
 pub use session::{Heard, Injection, RunOptions, Session, SessionOptions, Snapshot};
 
@@ -27,6 +31,7 @@ pub use session::{Heard, Injection, RunOptions, Session, SessionOptions, Snapsho
 pub const HEADERS: &[(&str, &str)] = &[
     ("nh_model.h", include_str!("../rt/nh_model.h")),
     ("nh_cpu.h", include_str!("../rt/nh_cpu.h")),
+    ("nh_flash.h", include_str!("../rt/nh_flash.h")),
     ("nh_cortex.h", include_str!("../rt/nh_cortex.h")),
     ("nh_circuit.h", include_str!("../rt/nh_circuit.h")),
 ];

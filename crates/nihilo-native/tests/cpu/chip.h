@@ -6,6 +6,7 @@
 
 #include "chip_registers.h"
 #include "nh_cpu.h"
+#include "nh_flash.h"
 
 /* 1 if the core is one by Arm, of which this chip has only the instructions: neither its interrupts nor
  * its registers. */
@@ -13,10 +14,14 @@
 #define ARM 0
 #endif
 
-/* FLASH_BASE, FLASH_SIZE, RAM_BASE and RAM_SIZE come with the compiler flags. */
+/* FLASH_BASE, FLASH_SIZE, RAM_BASE and RAM_SIZE come with the compiler flags, CACHE_LINES if there is a
+ * cache, and PAGES if firmware may change some of the flash. */
 
 typedef struct chip {
     nh_cpu cpu;
+#ifdef PAGES
+    nh_page pages[PAGES]; /* a reset leaves them alone */
+#endif
     uint32_t mstatus, mie, mtvec, mscratch, mepc, mcause, mtval;
     uint32_t scratch, pending, timer_ns, starts;
     bool reset, finished;
@@ -27,14 +32,23 @@ typedef struct chip {
     nh_time since;
     uint64_t period_fs;
     nh_time flag; /* when it becomes 1 */
+    /* Under way to the flash. */
+    struct written {
+        nh_time done; /* 0 if nothing is */
+        uint32_t address, value;
+        int bytes;
+    } written;
     uint16_t level;
     bool shut;
+#ifdef CACHE_LINES
+    NH_CACHE(CACHE_LINES) cache;
+#endif
     _Alignas(8) uint8_t ram[RAM_SIZE];
 } chip;
 
-/* From runner.c: wait states after a reset, and one line for whatever leaves the
+/* From runner.c: wait states after a reset, cycles for a line of the cache, and one line for whatever leaves the
  * core. */
-extern uint32_t chip_wait;
+extern uint32_t chip_wait, chip_fill;
 void trace(nh_part *p, const char *what, uint32_t a, uint32_t b, uint32_t c);
 void trace_registers(nh_part *p, const nh_cpu *c);
 void say(nh_part *p, const uint8_t *bytes, uint32_t n);

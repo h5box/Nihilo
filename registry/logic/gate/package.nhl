@@ -1,0 +1,274 @@
+package "1.0.0"
+brief "Gates, inverters and buffers"
+use passive
+
+// Levels are lines that lie inside what the datasheets guarantee at any supply: 0.7 and 0.22 times
+// the supply for LVC from 1.65 V to 5.5 V; 0.675 VCC + 0.15 V and 0.325 VCC - 0.15 V for HC from 2 V
+// to 6 V. Outputs: the highest guaranteed VOL divided by its current for LVC (0.55 V at 24 mA, 3 V)
+// and AHCT (0.44 V at 8 mA, 4.5 V), the typical one for HC (0.15 V at 4 mA, 4.5 V).
+// Schmitt inputs switch in the simulation where the last piece would: up at the highest upper
+// threshold, down at the lowest lower one. An oscillator made of one runs slower here than most.
+// Pads: TI's drawings DBV0005A, DCU0008A and D0014A, "example board layout".
+
+part Inverter {
+    class logic
+    brief "One inverter, 1.65 V to 5.5 V, SOT-23-5"
+    param family text lvc
+    catalog "inverter.csv"
+    cell in { supply VCC; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 3.5pF; leakage 5uA; required }
+    cell out { supply VCC; drive 23ohm; max 24mA; clamp-max 50mA }
+    pin 1 NC no-connect
+    pin 2 A input cell in
+    pin 3 GND ground
+    pin 4 Y output cell out
+    pin 5 VCC power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 357.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    behavior "gate.c" { symbol gate; supply VCC on 1.4V off 1.2V }
+    source { cpl 180deg alike }
+    footprint "SOT-23-5" {
+        pad 1 rect 1.1mm x 0.6mm at -1.3mm 0.95mm
+        pad 2 rect 1.1mm x 0.6mm at -1.3mm 0mm
+        pad 3 rect 1.1mm x 0.6mm at -1.3mm -0.95mm
+        pad 4 rect 1.1mm x 0.6mm at 1.3mm -0.95mm
+        pad 5 rect 1.1mm x 0.6mm at 1.3mm 0.95mm
+        pin1 -2.1mm 1.5mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
+
+part SchmittInverter {
+    class logic
+    brief "One inverter with a Schmitt input, 1.65 V to 5.5 V, SOT-23-5"
+    param family text lvc
+    catalog "schmitt-inverter.csv"
+    cell in { supply VCC; vih 0.56 0.28V; vil 0.37 -0.28V; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 3.5pF; leakage 5uA; required }
+    cell out { supply VCC; drive 23ohm; max 24mA; clamp-max 50mA }
+    pin 1 NC no-connect
+    pin 2 A input cell in
+    pin 3 GND ground
+    pin 4 Y output cell out
+    pin 5 VCC power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 357.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    behavior "gate.c" { symbol gate; supply VCC on 1.4V off 1.2V }
+    source { cpl 180deg alike }
+    footprint "SOT-23-5" {
+        pad 1 rect 1.1mm x 0.6mm at -1.3mm 0.95mm
+        pad 2 rect 1.1mm x 0.6mm at -1.3mm 0mm
+        pad 3 rect 1.1mm x 0.6mm at -1.3mm -0.95mm
+        pad 4 rect 1.1mm x 0.6mm at 1.3mm -0.95mm
+        pad 5 rect 1.1mm x 0.6mm at 1.3mm 0.95mm
+        pin1 -2.1mm 1.5mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
+
+part And2 {
+    class logic
+    brief "One AND gate with two inputs, 1.65 V to 5.5 V, SOT-23-5"
+    param family text lvc
+    catalog "and2.csv"
+    cell in { supply VCC; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 4pF; leakage 5uA; required }
+    cell out { supply VCC; drive 23ohm; max 24mA; clamp-max 50mA }
+    pin 1 A input cell in
+    pin 2 B input cell in
+    pin 3 GND ground
+    pin 4 Y output cell out
+    pin 5 VCC power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 357.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    behavior "gate.c" { symbol gate; supply VCC on 1.4V off 1.2V }
+    source { cpl 180deg alike }
+    footprint "SOT-23-5" {
+        pad 1 rect 1.1mm x 0.6mm at -1.3mm 0.95mm
+        pad 2 rect 1.1mm x 0.6mm at -1.3mm 0mm
+        pad 3 rect 1.1mm x 0.6mm at -1.3mm -0.95mm
+        pad 4 rect 1.1mm x 0.6mm at 1.3mm -0.95mm
+        pad 5 rect 1.1mm x 0.6mm at 1.3mm 0.95mm
+        pin1 -2.1mm 1.5mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
+
+part Buffer125 {
+    class logic
+    brief "One buffer, OE enables it when low; 5 V, understands 3.3 V; SOT-23-5"
+    param family text ahct
+    catalog "buffer-125.csv"
+    cell in { supply VCC; vih 2V; vil 0.8V; absolute -0.5V..7V; clamp-max 20mA; capacitance 4pF; leakage 1uA; required }
+    cell out { supply VCC; drive 55ohm; max 8mA; clamp-max 20mA }
+    pin 1 OE input cell in
+    pin 2 A input cell in
+    pin 3 GND ground
+    pin 4 Y output cell out
+    pin 5 VCC power-in operating 4.5V..5.5V absolute -0.5V..7V
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 278C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 1.5kV }
+    behavior "gate.c" { symbol gate; supply VCC on 3V off 2.5V }
+    source { cpl 180deg alike }
+    footprint "SOT-23-5" {
+        pad 1 rect 1.1mm x 0.6mm at -1.3mm 0.95mm
+        pad 2 rect 1.1mm x 0.6mm at -1.3mm 0mm
+        pad 3 rect 1.1mm x 0.6mm at -1.3mm -0.95mm
+        pad 4 rect 1.1mm x 0.6mm at 1.3mm -0.95mm
+        pad 5 rect 1.1mm x 0.6mm at 1.3mm 0.95mm
+        pin1 -2.1mm 1.5mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
+
+part DualBuffer241 {
+    class logic
+    brief "SN74LVC2G241, two buffers: 1OE enables the first when low, 2OE the second when high"
+    param family text lvc
+    catalog "dual-buffer-241.csv"
+    cell in { supply VCC; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 3.5pF; leakage 5uA; required }
+    cell out { supply VCC; drive 23ohm; max 24mA; clamp-max 50mA; capacitance 6.5pF }
+    pin 1 1OE input cell in
+    pin 2 1A input cell in
+    pin 3 2Y output cell out
+    pin 4 GND ground
+    pin 5 2A input cell in
+    pin 6 1Y output cell out
+    pin 7 2OE input cell in
+    pin 8 VCC power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 227C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    behavior "gate.c" { symbol gate; supply VCC on 1.4V off 1.2V }
+    source { cpl 270deg alike }
+    // Not the wider DGK that is sold as VSSOP-8 as well.
+    footprint "VSSOP-8-DCU" {
+        dual 8 pitch 0.5mm span 3.1mm pad 0.85mm x 0.3mm
+        pin1 -2.2mm 1.2mm
+    }
+    body 2.3mm x 2mm x 0.9mm color "#202020"
+}
+
+part QuadBuffer125 {
+    class logic
+    brief "Four buffers, each OE enables its own when low; 5 V, understands 3.3 V; SOIC-14"
+    param family text ahct
+    catalog "quad-buffer-125.csv"
+    cell in { supply VCC; vih 2V; vil 0.8V; absolute -0.5V..7V; clamp-max 20mA; capacitance 4pF; leakage 1uA; required }
+    cell out { supply VCC; drive 55ohm; max 8mA; clamp-max 20mA }
+    pin 1 1OE input cell in
+    pin 2 1A input cell in
+    pin 3 1Y output cell out
+    pin 4 2OE input cell in
+    pin 5 2A input cell in
+    pin 6 2Y output cell out
+    pin 7 GND ground
+    pin 8 3Y output cell out
+    pin 9 3A input cell in
+    pin 10 3OE input cell in
+    pin 11 4Y output cell out
+    pin 12 4A input cell in
+    pin 13 4OE input cell in
+    pin 14 VCC power-in operating 4.5V..5.5V absolute -0.5V..7V
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 124.5C/W; junction -40C..150C; ambient -40C..85C }
+    behavior "gate.c" { symbol gate; supply VCC on 3V off 2.5V }
+    source { cpl 270deg alike }
+    footprint "SOIC-14" {
+        dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -3.6mm 4.4mm
+    }
+    body 3.9mm x 8.65mm x 1.75mm color "#202020"
+}
+
+part HexInverter {
+    class logic
+    brief "Six inverters, 2 V to 6 V, SO-14"
+    param family text hc
+    catalog "hex-inverter.csv"
+    cell in { supply VCC; vih 0.675 0.15V; vil 0.325 -0.15V; over-supply 0.5V; clamp-max 20mA; capacitance 3.5pF; leakage 1uA; required }
+    cell out { supply VCC; drive 37.5ohm; max 5.2mA; clamp-max 20mA }
+    pin 1 1A input cell in
+    pin 2 1Y output cell out
+    pin 3 2A input cell in
+    pin 4 2Y output cell out
+    pin 5 3A input cell in
+    pin 6 3Y output cell out
+    pin 7 GND ground
+    pin 8 4Y output cell out
+    pin 9 4A input cell in
+    pin 10 5Y output cell out
+    pin 11 5A input cell in
+    pin 12 6Y output cell out
+    pin 13 6A input cell in
+    pin 14 VCC power-in operating 2V..6V absolute -0.5V..7V
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 99C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    behavior "gate.c" { symbol gate; supply VCC on 1.5V off 1.3V }
+    source { cpl 270deg alike }
+    footprint "SOIC-14" {
+        dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -3.6mm 4.4mm
+    }
+    body 3.9mm x 8.65mm x 1.75mm color "#202020"
+}
+
+part HexSchmittInverter {
+    class logic
+    brief "Six inverters with Schmitt inputs, 2 V to 6 V, SO-14"
+    param family text hc
+    catalog "hex-schmitt-inverter.csv"
+    cell in { supply VCC; vih 0.675 0.15V; vil 0.225 -0.15V; over-supply 0.5V; clamp-max 20mA; capacitance 3.5pF; leakage 1uA; required }
+    cell out { supply VCC; drive 37.5ohm; max 5.2mA; clamp-max 20mA }
+    pin 1 1A input cell in
+    pin 2 1Y output cell out
+    pin 3 2A input cell in
+    pin 4 2Y output cell out
+    pin 5 3A input cell in
+    pin 6 3Y output cell out
+    pin 7 GND ground
+    pin 8 4Y output cell out
+    pin 9 4A input cell in
+    pin 10 5Y output cell out
+    pin 11 5A input cell in
+    pin 12 6Y output cell out
+    pin 13 6A input cell in
+    pin 14 VCC power-in operating 2V..6V absolute -0.5V..7V
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 99C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    behavior "gate.c" { symbol gate; supply VCC on 1.5V off 1.3V }
+    source { cpl 270deg alike }
+    footprint "SOIC-14" {
+        dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -3.6mm 4.4mm
+    }
+    body 3.9mm x 8.65mm x 1.75mm color "#202020"
+}
+
+part QuadAnd2 {
+    class logic
+    brief "Four AND gates with two inputs each, 2 V to 6 V, SO-14"
+    param family text hc
+    catalog "quad-and2.csv"
+    cell in { supply VCC; vih 0.675 0.15V; vil 0.325 -0.15V; over-supply 0.5V; clamp-max 20mA; capacitance 3.5pF; leakage 1uA; required }
+    cell out { supply VCC; drive 37.5ohm; max 5.2mA; clamp-max 20mA }
+    pin 1 1A input cell in
+    pin 2 1B input cell in
+    pin 3 1Y output cell out
+    pin 4 2A input cell in
+    pin 5 2B input cell in
+    pin 6 2Y output cell out
+    pin 7 GND ground
+    pin 8 3Y output cell out
+    pin 9 3A input cell in
+    pin 10 3B input cell in
+    pin 11 4Y output cell out
+    pin 12 4A input cell in
+    pin 13 4B input cell in
+    pin 14 VCC power-in operating 2V..6V absolute -0.5V..7V
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 99C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    behavior "gate.c" { symbol gate; supply VCC on 1.5V off 1.3V }
+    source { cpl 270deg alike }
+    footprint "SOIC-14" {
+        dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -3.6mm 4.4mm
+    }
+    body 3.9mm x 8.65mm x 1.75mm color "#202020"
+}

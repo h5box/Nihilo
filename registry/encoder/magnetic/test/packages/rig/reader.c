@@ -1,0 +1,130 @@
+/* A controller that asks three encoders in turn, one word every 200 us, and prints what they say:
+ * the angle in tenths of a degree with `A`, `B` or `C` in front, and a letter for a warning. */
+#include "nh_model.h"
+#include <stdio.h>
+
+#define HALF (100 * NH_NS)
+#define GAP (500 * NH_NS)
+
+/* clock, select, data out, data in, and how the clock rests; then what is said. */
+typedef struct bus {
+    int clock, select, out, in;
+    bool rests_high, late; /* late: data is taken at the falling edge */
+} bus;
+static const bus BUS[3] = {
+    {PIN_CLK_A, PIN_CS_A, PIN_MOSI_A, PIN_MISO_A, false, true},
+    {PIN_CLK_B, PIN_CS_B, PIN_CLK_A, PIN_MISO_B, false, true},
+    {PIN_CLK_C, PIN_CS_C, PIN_MOSI_C, PIN_MISO_C, true, false},
+};
+
+typedef struct reader {
+    uint8_t turn; /* which of the eight transfers */
+    uint8_t half; /* of a bit */
+    uint32_t got;
+    uint16_t first;
+} reader;
+
+typedef struct transfer {
+    uint8_t bus, bits;
+    uint32_t word;
+} transfer;
+/* The angle with compensation, twice, since an answer comes with the next word; SSI has no
+ * question; registers 3 and 4; gain; the error register after a word with a bad parity. */
+static const transfer STORY[] = {{0, 16, 0xffff}, {0, 16, 0xffff}, {1, 24, 0},      {2, 16, 0x8300}, {2, 16, 0x8400},
+                                 {0, 16, 0xfffc}, {0, 16, 0x7fff}, {0, 16, 0x4001}, {0, 16, 0xc000}};
+enum { STORIES = sizeof STORY / sizeof *STORY };
+
+static void say(nh_part *p, char who, unsigned code, const char *more) {
+    char text[40];
+    int n = snprintf(text, sizeof text, "%c=%u%s ", who, (unsigned)(code * 3600ull >> 14), more);
+    for (int i = 0; i < n; i++)
+        nh_console(p, (uint8_t)text[i]);
+}
+
+static bool odd(uint32_t x) {
+    int n = 0;
+    for (; x; x &= x - 1)
+        n++;
+    return n & 1;
+}
+
+static void done(nh_part *p, reader *r) {
+    uint32_t got = r->got;
+    switch (r->turn) {
+    case 1:
+        say(p, 'A', got & 0x3fff, odd(got) ? " parity" : got >> 14 & 1 ? " error" : "");
+        break;
+    case 2: {
+        /* Dividing all 24 bits by x^6 + x + 1 leaves nothing. */
+        uint32_t rest = got;
+        for (int i = 23; i >= 6; i--)
+            if (rest >> i & 1)
+                rest ^= 0x43u << (i - 6);
+        say(p, 'B', got >> 10, rest ? " crc" : got >> 6 & 3 ? " field" : "");
+        break;
+    }
+    case 3:
+        r->first = got & 0xff;
+        break;
+    case 4: {
+        unsigned code = r->first << 8 | (got & 0xff);
+        say(p, 'C', code >> 2, odd(code) ? " parity" : code & 2 ? " field" : "");
+        break;
+    }
+    case 6:
+        if (got & 1 << 11)
+            say(p, 'W', 0, " weak");
+        break;
+    case 8: /* it has to complain about the parity of the word before the last */
+        say(p, 'E', 0, (got & 0x3fff) == 4 ? " told" : " missed");
+        break;
+    default:
+        break;
+    }
+}
+
+static void wake(nh_part *p, void *state) {
+    reader *r = state;
+    const transfer *t = &STORY[r->turn];
+    const bus *b = &BUS[t->bus];
+    nh_time next = HALF;
+    if (nh_stimulus(p, STIM_READ) < 0.5) {
+        nh_wake_at(p, nh_now(p) + 100 * NH_US);
+        return;
+    }
+    if (r->half == 0) {
+        nh_drive(p, b->select, NH_LOW);
+        r->got = 0;
+        next = GAP;
+    } else if (r->half <= 2 * t->bits) {
+        unsigned bit = t->bits - 1 - (r->half - 1) / 2;
+        bool front = r->half & 1;
+        nh_drive(p, b->clock, front != b->rests_high ? NH_HIGH : NH_LOW);
+        if (front)
+            nh_drive(p, b->out, t->word >> bit & 1 ? NH_HIGH : NH_LOW);
+        else
+            r->got = r->got << 1 | nh_level(p, b->in);
+    } else {
+        nh_drive(p, b->select, NH_HIGH);
+        done(p, r);
+        r->turn = (uint8_t)((r->turn + 1) % STORIES);
+        r->half = 0;
+        nh_wake_at(p, nh_now(p) + (r->turn ? 10 * NH_US : NH_MS));
+        return;
+    }
+    r->half++;
+    nh_wake_at(p, nh_now(p) + next);
+}
+
+static void power(nh_part *p, void *state, bool on) {
+    (void)state;
+    if (!on)
+        return;
+    for (int i = 0; i < 3; i++) {
+        nh_drive(p, BUS[i].select, NH_HIGH);
+        nh_drive(p, BUS[i].clock, BUS[i].rests_high ? NH_HIGH : NH_LOW);
+    }
+    nh_wake_at(p, NH_US);
+}
+
+const nh_model reader_model = {.name = "reader", .state_size = sizeof(reader), .power = power, .wake = wake};

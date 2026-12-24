@@ -117,20 +117,19 @@ static uint32_t expand(uint32_t h) {
 /* The 4-byte form is 0 if it is none. */
 static fetched fetch_rv32(nh_cpu *c) {
     fetched f = {0};
-    spot m = place_at(c, c->pc, 2);
-    const uint8_t *from = m.at;
-    if (!from)
+    spot m = place_at(c->pc, 2);
+    if (!m.in)
         return f;
-    uint32_t room =
-        m.ram ? (uint32_t)(NH_CALL(ram)(c) + NH_RAM_SIZE - from) : (uint32_t)(nh_image_flash + NH_FLASH_SIZE - from);
-    f.waits = !m.ram;
+    uint32_t room = (m.in == IN_RAM ? NH_RAM_SIZE : NH_FLASH_SIZE) - m.from;
+    f.waits = m.in == IN_FLASH;
     if (c->pc % (NH_COMPRESSED ? 2 : 4) != 0)
         return f;
-    uint32_t length = NH_COMPRESSED && (from[0] & 3) != 3 ? 2 : 4;
+    uint32_t length = NH_COMPRESSED && (stands(c, m, 1) & 3) != 3 ? 2 : 4;
     if (room < length)
         return f;
     f.length = length;
-    f.raw = get(from, (int)length);
+    f.raw = stands(c, m, (int)length);
+    f.later = f.waits && !through_cache(c, m.from, length);
     f.word = length == 2 ? expand(f.raw) : (f.raw & 3) == 3 ? f.raw : 0;
     return f;
 }
@@ -195,6 +194,8 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
         f.waits = false;
         return event(p, c, f, NH_CPU_BAD_FETCH, c->pc);
     }
+    if (f.later)
+        return STAY;
     uint32_t w = f.word, opcode = w & 0x7f, function = bits(w, 14, 12, 0), upper = bits(w, 31, 25, 0);
     uint32_t rd = bits(w, 11, 7, 0), rs1 = bits(w, 19, 15, 0), rs2 = bits(w, 24, 20, 0);
     uint32_t imm = extend(w >> 20, 12), next = c->pc + f.length, value = 0;
@@ -278,8 +279,8 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
         uint32_t address = a + imm;
         if (!aligned(address, bytes))
             return event(p, c, f, NH_CPU_LOAD_MISALIGNED, address);
-        spot m = place_at(c, address, (uint32_t)bytes);
-        if (!m.at && c->budget <= 0)
+        spot m = place_at(address, (uint32_t)bytes);
+        if (!can_load(p, c, m))
             return STAY;
         value = load(p, c, m, address, bytes);
         value = function < 2 ? extend(value, 8 * bytes) : value;
@@ -291,8 +292,8 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
         uint32_t address = a + extend(upper << 5 | rd, 12);
         if (!aligned(address, bytes))
             return event(p, c, f, NH_CPU_STORE_MISALIGNED, address);
-        spot m = place_at(c, address, (uint32_t)bytes);
-        if (!m.ram && c->budget <= 0)
+        spot m = place_at(address, (uint32_t)bytes);
+        if (m.in != IN_RAM && c->budget <= 0)
             return STAY;
         store(p, c, m, address, bytes, b);
         cycles++;

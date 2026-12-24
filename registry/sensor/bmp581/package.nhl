@@ -1,0 +1,59 @@
+package "1.0.0"
+brief "Pressure of the air, to 30 Pa"
+use passive
+use model/regmap
+
+part Bmp581 {
+    class sensor
+    brief "Bosch BMP581, 0.3 hPa, a noise of a few centimetres of height, I2C"
+    pin 1 VDDIO power-in operating 1.08V..3.6V absolute -0.3V..4.3V
+    pin 2 SCK input supply VDDIO vih 0.7 vil 0.3 over-supply 0.3V
+    pin 3 VSS ground
+    // 0.2 VDDIO with 5 mA at 1.8 V and the strength that it starts with, table 21.
+    pin 4 SDI open-drain supply VDDIO vih 0.7 vil 0.3 drive 72ohm max 5mA over-supply 0.3V
+    // Tied to ground: with another level it has another address than the one below.
+    pin 5 SDO input supply VDDIO vih 0.7 vil 0.3
+    // High from the beginning, or it speaks SPI until its supply is gone.
+    pin 6 CSB input supply VDDIO vih 0.7 vil 0.3
+    // Off until firmware turns it on; the datasheet wants it tied to ground if nobody does.
+    pin 7 INT bidir supply VDDIO drive 72ohm max 5mA
+    pin 8 VSS2 ground
+    pin 9 VSS3 ground
+    pin 10 VDD power-in operating 1.71V..3.6V absolute -0.3V..4.3V
+    port i2c I2C { sda SDI; scl SCK; address 0x46; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+    need decoupling VDDIO 100nF within 5mm
+
+    rating { ambient -40C..85C }
+    stimulus temperature 25C -40C..85C "temperature of the air" ask "temperature of the air beside the jig" "治具旁的气温" within 2C
+    stimulus pressure 101325 30000..125000 bench 95000..105000 "pressure of the air, in pascal"
+    // What one sensor differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: both read high by all the datasheet allows"
+    stimulus slowness 0 -1..1 bench -1..1 "1: a clock that is 10 % slow, -1: as much fast"
+    // The sheet does not say where it starts and stops; these are estimates.
+    behavior "bmp581.c" { symbol bmp581; supply VDD on 1.6V off 1.4V }
+    driver "bmp581_drv.c" "bmp581_drv.h"
+    source {
+        maker "Bosch Sensortec"; mpn "BMP581"; lcsc "C5362283"
+        cpl 0deg; look-for "the triangle on the lid at the corner beside pins 1 and 10"
+        price 2.2346USD; price 1.9666USD from 10; price 1.7764USD from 30
+        price 1.4522USD from 100; price 1.3728USD from 500; price 1.3398USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/cdb731502682333588e4dbe97a850511.pdf"
+    }
+    // Turned as in figure 23: pin 1 is right of the middle of the upper side.
+    footprint "LGA-10-2x2" {
+        pad 1 rect 0.3mm x 0.325mm at 0.25mm 0.7625mm
+        pad 2 rect 0.3mm x 0.325mm at -0.25mm 0.7625mm
+        pad 3 rect 0.325mm x 0.3mm at -0.7625mm 0.5mm
+        pad 4 rect 0.325mm x 0.3mm at -0.7625mm 0mm
+        pad 5 rect 0.325mm x 0.3mm at -0.7625mm -0.5mm
+        pad 6 rect 0.3mm x 0.325mm at -0.25mm -0.7625mm
+        pad 7 rect 0.3mm x 0.325mm at 0.25mm -0.7625mm
+        pad 8 rect 0.325mm x 0.3mm at 0.7625mm -0.5mm
+        pad 9 rect 0.325mm x 0.3mm at 0.7625mm 0mm
+        pad 10 rect 0.325mm x 0.3mm at 0.7625mm 0.5mm
+        pin1 1.05mm 1.15mm
+    }
+    body 2mm x 2mm x 0.75mm color "#b8bcc0"
+    opening vent 4.5mm x 4.5mm at 0mm 0mm 0.75mm
+}

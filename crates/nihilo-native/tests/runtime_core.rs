@@ -4,7 +4,7 @@
 mod fake;
 
 use fake::Random;
-use nihilo_ir::{Action, Design, Diag, Expect, Expectation, FirmwareUse, SimReport, Step};
+use nihilo_ir::{Action, Design, Diag, Expect, Expectation, FirmwareUse, NodeReport, SimReport, Step};
 use nihilo_native::build::Code;
 use nihilo_native::session::Seen;
 use nihilo_native::{Image, Injection, RunOptions, Session, run_scenario};
@@ -459,6 +459,45 @@ fn a_blank_chip_waits_for_its_program() {
     assert_eq!(edges(&mut s), 4 * 9 + 4 + 4);
 }
 
+/// What a program writes behind itself is there after a loss of the supply, in this device alone,
+/// and a snapshot has it. The core stands still for as long as it takes.
+#[test]
+fn flash_that_is_written() {
+    let (d, image) = fake::bench(WATCHED, Some(fake::program("keep", &[])));
+    let mut sc = fake::scenario(&d, "watch").clone();
+    sc.nodes = 2;
+    let mut s = fake::witnessed(&image, &d, &sc);
+    let power = d.part_by_path("power").unwrap();
+    let off = |s: &mut Session, until: f64| {
+        s.pulse(Some(0), power, "volts", 0.0, 1e-3).unwrap();
+        s.run_until(until).unwrap();
+    };
+    let kept = |s: &mut Session| {
+        let of = |n: &NodeReport| fake::log(n).into_iter().filter(|l| l.contains("keeps")).collect::<Vec<_>>();
+        s.report().unwrap().iter().map(of).collect::<Vec<_>>()
+    };
+    let says = |n: &[u32]| n.iter().map(|n| format!("chip: keeps {n}")).collect::<Vec<_>>();
+    s.run_until(1e-3).unwrap();
+    // One cycle for each of three instructions before the load, two for it, one more, and two for the
+    // store, which is told of before they are over.
+    let epoch = CORE_STARTS;
+    let told = cycle(epoch, CLOCKS[0], 7);
+    assert_eq!(changes(&d, &s.seen().unwrap()[0]), [(cycle(told + 100_000_000, CLOCKS[0], 2) + DELAY, true)]);
+    off(&mut s, 3e-3);
+    let snapshot = s.snapshot().unwrap();
+    off(&mut s, 5e-3);
+    assert_eq!(kept(&mut s), [says(&[1, 2, 3]), says(&[1])]);
+    s.restore(&snapshot).unwrap();
+    off(&mut s, 5e-3);
+    assert_eq!(kept(&mut s), [says(&[1, 2, 3]), says(&[1])]);
+
+    // A package that allows none.
+    let (d, image) = fake::bench(WATCHED, Some(fake::program("keep", &[("PAGES", 0)])));
+    let r = fake::run(&image, &d, "watch");
+    let wrong = "chip: 4 bytes of the flash at 0x00003ffc are written: firmware that replaces a part of itself is not modelled";
+    assert_eq!(fake::faults(&r.nodes[0]), [wrong]);
+}
+
 /// What the chip did to its pins ends when it is held, and it begins like after
 /// power-up: with the levels that are there.
 #[test]
@@ -520,15 +559,20 @@ fn a_processor_that_breaks_down() {
     };
     let clock = "the simulation died: `chip`: nh_core_clock() with a period of 0 fs and 0 wait states";
     assert_eq!(words(fake::program("blink", &[("CYCLE", 0)])), clock);
-    let mut code = fake::program("idle", &[]);
     let text = r#"
         #include "nh_cpu.h"
         static const uint8_t flash[4];
         static void run(nh_part *p, void *state) { (void)p, (void)state; }
         const nh_firmware nh_image = {.flash = flash, .flash_base = 0x40, .ram_size = 4, .run = run};
     "#;
-    code.files.last_mut().unwrap().1 = text.into();
-    assert_eq!(words(code), "the simulation died: `chip`: the translated firmware stands still at 0x00000040");
+    let with = |text: String| {
+        let mut code = fake::program("idle", &[]);
+        code.files.last_mut().unwrap().1 = text;
+        words(code)
+    };
+    assert_eq!(with(text.into()), "the simulation died: `chip`: the translated firmware stands still at 0x00000040");
+    let cached = text.replace(".run = run", ".run = run, .cache = 64");
+    assert_eq!(with(cached), "the simulation died: `chip`: nh_core_resume() before nh_core_cache()");
 }
 
 #[test]

@@ -156,10 +156,14 @@ void nh_lay_out(void) {
     nh_at.trains = take(&end, NH_TRAINS, sizeof(nh_train));
     nh_at.shafts = take(&end, (size_t)nh_board.nets, sizeof(nh_shaft));
     nh_at.turners = take(&end, (size_t)nh_board.pins, sizeof(nh_turner));
+    nh_at.bodies = take(&end, 1, nh_moves ? nh_moves->size() : 0);
     nh_at.circuit = take(&end, 1, nh_circuit_size());
     nh_at.states = need(calloc((size_t)nh_board.parts + 1, sizeof(size_t)));
     for (int part = 0; part < nh_board.parts; part++) {
         const nh_model *m = nh_parts[part].model;
+        if (m && (m->keeps > m->state_size || (m->keeps && nh_parts[part].core >= 0))) {
+            nh_die("`%s`: it cannot keep the first %zu bytes of its state", nh_parts[part].path, m->keeps);
+        }
         nh_at.states[part] = take(&end, 1, m ? m->state_size : 0);
     }
     nh_at.cpus = need(calloc((size_t)nh_board.cores + 1, sizeof(size_t)));
@@ -167,6 +171,11 @@ void nh_lay_out(void) {
         nh_at.cpus[core] = nh_at.states[nh_chips[core]];
     }
     places = need(calloc((size_t)nh_board.cores + 1, sizeof *places));
+    nh_at.pages = need(calloc((size_t)nh_board.cores + 1, sizeof(size_t)));
+    for (int core = 0; core < nh_board.cores; core++) {
+        const nh_firmware *f = nh_programs[core].firmware;
+        nh_at.pages[core] = take(&end, f ? f->pages : 0, sizeof(nh_page));
+    }
     nh_at.size = take(&end, 0, 0);
 }
 
@@ -402,7 +411,7 @@ static void power(nh_device *d, int part, bool on) {
         return;
     }
     if (on) {
-        memset(state, 0, m->state_size);
+        memset((uint8_t *)state + m->keeps, 0, m->state_size - m->keeps);
     }
     if (nh_parts[part].core >= 0) {
         nh_core_power(d, nh_parts[part].core);
@@ -751,11 +760,10 @@ HOT outcome circuit_due(nh_device *d, nh_circuit *circuit) {
 
 /* One thing that is due. False if it is one too many. */
 static bool handled(nh_device *d, nh_due due) {
-    static void (*const others[NH_DUES])(nh_device *) = {[NH_CLOSE] = nh_check_close,
-                                                         [NH_STORY] = nh_story_due,
-                                                         [NH_TALK] = nh_talk_due,
-                                                         [NH_WAKE] = wake,
-                                                         [NH_OPEN] = nh_check_open};
+    void (*const others[NH_DUES])(nh_device *) = {
+        [NH_CLOSE] = nh_check_close, [NH_STORY] = nh_story_due, [NH_SPIN] = nh_shaft_due,
+        [NH_TALK] = nh_talk_due,     [NH_WAKE] = wake,          [NH_BODIES] = nh_moves ? nh_moves->due : NULL,
+        [NH_OPEN] = nh_check_open};
     if (!goes_on(d, due, d->due[due])) {
         return false;
     }
@@ -990,6 +998,9 @@ void nh_start(nh_device *d, const nh_setup *s) {
     }
     nh_talk_start(d);
     nh_shaft_start(d);
+    if (nh_moves) {
+        nh_moves->start(d);
+    }
     nh_enter(-1, "the circuit");
     d->exact = s->fidelity == NH_EXACT;
     nh_circuit_start(nh_circuit_at(d), s->fidelity, params, s->ambient);
@@ -1132,7 +1143,9 @@ double nh_amps(nh_part *p, int element) {
     int n = numbered(p, "nh_amps", element, info->first_param, info->params);
     double amps = nh_circuit_amps(nh_circuit_at(d), nh_time_of(d), n);
     if (isnan(amps)) {
-        nh_die("`%s`: nh_amps() of a capacitor, or of an element between two supplies", info->path);
+        nh_die("`%s`: nh_amps() of a capacitor, of an element without one current of its own, or of one between two "
+               "supplies",
+               info->path);
     }
     return amps;
 }

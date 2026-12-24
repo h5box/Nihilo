@@ -110,9 +110,10 @@ fn stuck_high(f: &Facts, net: NetId, out: &mut Diags) {
     // A way to ground that something opens and closes: a switch, a transistor or an output.
     let opens = |n: NetId| {
         f.digital(n).any(|(_, _, role)| matches!(role, Role::Drives | Role::Sinks))
-            || f.ways(n)
-                .iter()
-                .any(|w| matches!(w.element.kind, ElementKind::Switch | ElementKind::Nmos) && f.d.nets[w.to].kind == NetKind::Ground)
+            || f.ways(n).iter().any(|w| {
+                matches!(w.element.kind, ElementKind::Switch | ElementKind::Nmos | ElementKind::Npn | ElementKind::Bridge)
+                    && f.d.nets[w.to].kind == NetKind::Ground
+            })
     };
     let (mut amps, mut siemens, mut by) = (0.0, 0.0, None);
     for (part, ohms, to) in f.resistors(net) {
@@ -160,14 +161,22 @@ fn floating(f: &Facts, net: NetId, out: &mut Diags) {
                     || (f.role(r) == Role::Sinks && f.high_level(n).is_some())
                     || p.kind == PinKind::PowerOut
                     || f.d.def(r.part).class == PartClass::Connector
-                    || f.d.def(r.part).is_virtual()
+                    || !f.d.def(r.part).on_board()
             });
         if held {
             return;
         }
         for w in f.ways(n) {
             // A switch is open most of the time and a transistor may be off.
-            let conducts = matches!(w.element.kind, ElementKind::Resistor | ElementKind::Inductor | ElementKind::Supply);
+            let conducts = matches!(
+                w.element.kind,
+                ElementKind::Resistor
+                    | ElementKind::Inductor
+                    | ElementKind::Supply
+                    | ElementKind::Battery
+                    | ElementKind::Pmsm
+                    | ElementKind::Dcmotor
+            );
             if conducts && seen.insert(w.to) {
                 todo.push(w.to);
             }

@@ -99,16 +99,24 @@ struct First {
     card: Vec<usize>,
     store: Vec<usize>,
     regulators: usize,
+    legs: usize,
+    motors: usize,
+}
+
+fn is_motor(kind: ElementKind) -> bool {
+    matches!(kind, ElementKind::Pmsm | ElementKind::Dcmotor)
 }
 
 impl First {
     fn of(plan: &Plan) -> First {
-        let mut f = First { card: vec![0], store: vec![0], regulators: 0 };
+        let mut f = First { card: vec![0], store: vec![0], regulators: 0, legs: 0, motors: 0 };
         for c in &plan.clusters {
             let elements = &plan.elements[c.elements.clone()];
             f.card.push(f.card[f.card.len() - 1] + elements.iter().map(|e| card_size(e.kind)).sum::<usize>());
             f.store.push(f.store[f.store.len() - 1] + elements.iter().filter(|e| e.kind == ElementKind::Capacitor).count());
             f.regulators += elements.iter().filter(|e| e.kind == ElementKind::Ldo).count();
+            f.legs += elements.iter().filter(|e| e.kind == ElementKind::Bridge).count();
+            f.motors += elements.iter().filter(|e| is_motor(e.kind)).count();
         }
         f
     }
@@ -146,12 +154,12 @@ impl Tables<'_, '_> {
     fn elements(&mut self) {
         let p = self.plan;
         let mut rows = Vec::new();
-        let (mut card, mut store, mut regulator) = (0, 0, 0);
-        for e in &p.elements {
+        let (mut card, mut store, mut regulator, mut leg, mut motor) = (0, 0, 0, 0, 0);
+        for (i, e) in p.elements.iter().enumerate() {
             let part = &p.design.parts[e.part];
             let before = values(&part.elements[..e.index]).count();
             let param = p.numbers.first_param(e.part) + before;
-            let (mut at, mut slot) = ([0; 4], -1);
+            let (mut at, mut slot, mut coil) = ([0; 4], -1, -1);
             let mut meters = [-1; 3];
             if let Some(k) = e.cluster {
                 for (a, n) in at.iter_mut().zip(&e.nodes) {
@@ -162,25 +170,33 @@ impl Tables<'_, '_> {
                 slot = match e.kind {
                     ElementKind::Capacitor => store,
                     ElementKind::Ldo => regulator,
+                    ElementKind::Bridge => leg,
+                    kind if is_motor(kind) => motor,
                     _ => -1,
                 };
+                let c = &p.clusters[k];
+                coil = number(c.coils.iter().position(|x| *x == i).map(|n| c.at + c.nodes.len() + n));
                 let measured = |kind| if e.measured { p.meter(k, kind) } else { None };
                 let enters = (0..e.nodes.len()).any(|t| p.is_supply_terminal(e, t));
                 let amps = if enters { p.meter(k, MeterKind::Amps(e.part)) } else { measured(MeterKind::Through(e.part)) };
                 meters = [number(amps), number(measured(MeterKind::Volts(e.part))), number(p.meter(k, MeterKind::Heat(e.part)))];
             }
             rows.push(format!(
-                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {}}}",
+                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}}}",
                 e.kind.name().to_uppercase(),
                 e.harness,
                 e.part,
                 number(e.cluster),
                 join(&at),
+                number(e.choke),
+                number(e.mate),
                 join(&meters)
             ));
             card += card_size(e.kind);
             store += (e.kind == ElementKind::Capacitor) as i64;
             regulator += (e.kind == ElementKind::Ldo) as i64;
+            leg += (e.kind == ElementKind::Bridge) as i64;
+            motor += is_motor(e.kind) as i64;
         }
         self.table("nh_element_def", "elements", &rows);
         let mut owner = vec![0; p.numbers.param_count()];
@@ -295,7 +311,7 @@ impl Tables<'_, '_> {
         for (i, x) in p.pins.iter().enumerate() {
             let q = p.pin_def(x.r);
             let part = &p.design.parts[x.r.part];
-            let virt = p.design.def(x.r.part).is_virtual();
+            let virt = !p.design.def(x.r.part).on_board();
             let home = p.home(x.net).map(|(k, _)| k);
             let cell = has_cell(q) && home.is_some();
             let place = |n: usize| if let (true, Some(k)) = (cell, home) { p.position(k, n) } else { 0 };
@@ -529,6 +545,8 @@ impl Tables<'_, '_> {
             ("taps", p.taps.len()),
             ("params", p.numbers.param_count()),
             ("regulators", self.first.regulators),
+            ("legs", self.first.legs),
+            ("motors", self.first.motors),
             ("modals", p.clusters.iter().filter(|c| c.states > 0).count()),
             ("terms", p.clusters.iter().map(|c| c.terms()).sum()),
         ];

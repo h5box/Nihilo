@@ -1,0 +1,92 @@
+use passive
+use power/lm74502
+use bench/fet
+use bench/supply
+use world/bench-load
+
+// On from 9.8 V to 19 V, off below 9 V.
+device Lm74502Test {
+    net GND ground
+    // No nominal voltage: the rule C009 takes an input that is to stay low for a mistake.
+    net VIN
+    net VOUT
+    net PUMP
+    net GATE
+    net SRC
+    net UV
+    net OV
+    c: Lm74502
+    c.VS -- VIN
+    c.GND -- GND
+    c.EN_UVLO -- UV
+    c.OV -- OV
+    c.SRC -- SRC
+    c.VCAP -- PUMP
+    c.GATE -- GATE
+    PUMP -- pumped: Cap(100nF) -- VIN
+    VIN -- uv_top: Res(47k) -- UV -- uv_low: Res(6.8k) -- GND
+    VIN -- ov_top: Res(47k) -- OV -- ov_low: Res(3.3k) -- GND
+    VOUT -- held: Cap(10uF, volts: 50V) -- GND
+
+    harness {
+        bench: TurnedSupply
+        bench.P -- VIN
+        bench.N -- GND
+        // Against a reversed supply, and the switch.
+        guard: BenchFet
+        guard.G -- GATE
+        guard.S -- SRC
+        guard.D -- VIN
+        pass: BenchFet
+        pass.G -- GATE
+        pass.S -- SRC
+        pass.D -- VOUT
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+}
+
+// 5 A through twice 5 mohm and 50 mohm of the bench.
+scenario loaded for 20ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 12V over 2ms
+    at 10ms set load.amps 5A
+    expect volts VOUT 11.98V..12.01V from 8ms to 10ms
+    expect volts VOUT 11.69V..11.71V from 14ms
+}
+
+scenario slow-rise for 40ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 12V over 20ms
+    expect volts VOUT -10mV..0.1V to 16.2ms
+    expect volts VOUT 11.98V..12.01V from 25ms
+}
+
+// Half of the supply is too little for the load, and is kept from it.
+scenario sag for 30ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 12V over 2ms
+    set load.amps 0.1A
+    at 10ms set bench.volts 6V over 100us
+    at 15ms set bench.volts 12V over 100us
+    expect volts VOUT -10mV..0.1V from 11.5ms to 15ms
+    expect volts VOUT 11.9V..12.01V from 20ms
+}
+
+// 24 V, from a motor that brakes or a wrong supply, do not pass.
+scenario too-much for 20ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 12V over 2ms
+    set load.amps 0.1A
+    at 10ms set bench.volts 24V over 1ms
+    expect volts VOUT -10mV..19.3V
+    expect volts VOUT -10mV..0.1V from 13ms
+}
+
+scenario reversed for 10ms {
+    set bench.volts 0V
+    at 1ms set bench.volts -24V over 1ms
+    expect volts VIN -24.1V..-23.9V from 3ms
+    expect volts VOUT -20mV..20mV
+}

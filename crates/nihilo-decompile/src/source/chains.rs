@@ -4,7 +4,7 @@ use super::{Sheet, mm};
 use crate::geometry::distance;
 use crate::wiring::Kind;
 use nihilo_geom::Point;
-use nihilo_ir::{Need, PadKind, PartClass};
+use nihilo_ir::{Need, PartClass};
 use std::collections::{BTreeSet, VecDeque};
 
 /// Parts, pins and nets in a row, and what has to be said about them.
@@ -117,7 +117,7 @@ impl Sheet<'_> {
         let part = &self.found.parts[p];
         let f = self.library.types[part.ty].footprint(part.footprint);
         let pads = &self.def(p).pins[pin].pads;
-        let pad = f.pads.iter().find(|x| x.kind != PadKind::Npth && pads.contains(&x.num));
+        let pad = f.pads.iter().find(|x| x.kind.is_land() && pads.contains(&x.num));
         pad.map_or(part.fit.at, |x| crate::search::placed(part.fit.at, part.fit.rot, part.fit.layer, (x.x, x.y)))
     }
 

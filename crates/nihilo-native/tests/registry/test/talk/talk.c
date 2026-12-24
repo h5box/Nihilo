@@ -133,6 +133,25 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
 const nh_model cannode = {
     .name = "can", .state_size = sizeof(queue), .power = on, .console = typed, .sent = sent, .heard = heard};
 
+#elif defined PARAM_PID
+
+static void typed(nh_part *p, void *state, uint8_t byte) {
+    (void)state;
+    nh_msg m = {.id = (uint32_t)nh_param(p, PARAM_PID) | (uint32_t)nh_param(p, PARAM_TOKEN) << 8,
+                .bit_ps = NH_USB_BIT_PS,
+                .length = (uint8_t)nh_param(p, PARAM_LENGTH)};
+    for (int i = 0; i < m.length; i++) {
+        m.data[i] = byte;
+    }
+    nh_send(p, PORT_USB, &m);
+}
+static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
+    (void)state, (void)port;
+    nh_note(p, "heard %05x and %d times %02x%s at %.3f us", m->id, m->length, m->data[0],
+            m->flags & NH_BAD ? " bad" : "", (double)nh_now(p) / NH_US);
+}
+const nh_model usbend = {.name = "usb", .console = typed, .heard = heard};
+
 #elif defined PIN_H
 
 static void follow(nh_part *p) {
@@ -155,11 +174,30 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
 }
 const nh_model candriver = {.name = "can driver", .power = power, .edge = edge};
 
+#elif defined PIN_VCC && !defined PIN_DE && !defined STIM_EDGES
+
+typedef struct diary {
+    int flash, ram;
+} diary;
+
+static void power(nh_part *p, void *state, bool on) {
+    diary *s = state;
+    if (on) {
+        nh_note(p, "on %d %d", ++s->flash, ++s->ram);
+    }
+}
+const nh_model diary_model = {
+    .name = "diary", .state_size = sizeof(diary), .keeps = offsetof(diary, ram), .power = power};
+
 #elif defined PIN_NRE
 
 static void follow(nh_part *p) {
     nh_pass(p, PORT_UART, PORT_BUS, 20 * NH_NS, nh_level(p, PIN_DE));
     nh_pass(p, PORT_BUS, PORT_UART, 30 * NH_NS, !nh_level(p, PIN_NRE));
+#ifdef ELEM_AH_CLOSED
+    nh_tune(p, ELEM_AH_CLOSED, nh_level(p, PIN_DE));
+    nh_tune(p, ELEM_BL_CLOSED, nh_level(p, PIN_DE));
+#endif
 }
 static void power(nh_part *p, void *state, bool on) {
     (void)state;
@@ -253,7 +291,8 @@ const nh_model spipart = {.name = "spi part", .state_size = sizeof(bool), .power
 static void turned(nh_part *p, void *state, int index, double value) {
     (void)state, (void)index, (void)value;
     if (nh_stimulus(p, STIM_HERTZ) > 0) {
-        nh_pwm(p, PIN_OUT, nh_stimulus(p, STIM_HERTZ), nh_stimulus(p, STIM_DUTY));
+        (nh_stimulus(p, STIM_AROUND) != 0 ? nh_pwm_around : nh_pwm)(p, PIN_OUT, nh_stimulus(p, STIM_HERTZ),
+                                                                    nh_stimulus(p, STIM_DUTY));
     } else {
         nh_drive(p, PIN_OUT, NH_LOW);
     }
@@ -276,8 +315,10 @@ static void turned(nh_part *p, void *state, int index, double value) {
     } else if (index == STIM_STOP) {
         nh_stops(p, PIN_SHAFT, -value, value);
     } else {
-        nh_note(p, "angle %.12g speed %.12g amps %.9g %.9g %.9g", nh_angle(p, PIN_SHAFT), nh_speed(p, PIN_SHAFT),
-                nh_amps(p, ELEMENT_R), nh_amps(p, ELEMENT_L), nh_amps(p, ELEMENT_D));
+        nh_shaft_load others = nh_on_shaft(p, PIN_SHAFT);
+        nh_note(p, "angle %.12g speed %.12g amps %.9g %.9g %.9g others %g %g", nh_angle(p, PIN_SHAFT),
+                nh_speed(p, PIN_SHAFT), nh_amps(p, ELEMENT_R), nh_amps(p, ELEMENT_L), nh_amps(p, ELEMENT_D),
+                others.torque, others.inertia);
     }
 }
 const nh_model motor = {.name = "motor", .power = power, .stimulus = turned};
@@ -285,14 +326,25 @@ const nh_model motor = {.name = "motor", .power = power, .stimulus = turned};
 #else
 
 /* Follower and Watcher. */
-static void pwm(nh_part *p, void *state, int pin, double hertz, double duty) {
+#ifdef STIM_EDGES
+static bool pwm(nh_part *p, void *state, int pin, const nh_pulses *t) {
     (void)state, (void)pin;
-    nh_note(p, "%.1f Hz %.4f at %.3f us", hertz, duty, (double)nh_now(p) / NH_US);
+    nh_note(p, "%.1f Hz %.4f%s from %.3f at %.3f us", t->hertz, t->duty, t->around ? " around" : "",
+            (double)t->start / NH_US, (double)nh_now(p) / NH_US);
+    return nh_stimulus(p, STIM_EDGES) == 0;
 }
+static void taste(nh_part *p, void *state, int index, double value) {
+    (void)state, (void)index, (void)value;
+    nh_pulses_again(p, PIN_IN);
+}
+#endif
 static void edge(nh_part *p, void *state, int pin, bool high) {
     (void)state, (void)pin;
     nh_note(p, "%s at %.3f us", high ? "up" : "down", (double)nh_now(p) / NH_US);
 }
-const nh_model follower = {.name = "follower", .pwm = pwm, .edge = edge};
+#ifdef STIM_EDGES
+const nh_model follower = {.name = "follower", .pwm = pwm, .edge = edge, .stimulus = taste};
+#else
 const nh_model watcher = {.name = "watcher", .edge = edge};
+#endif
 #endif

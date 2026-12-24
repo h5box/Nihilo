@@ -1,0 +1,67 @@
+package "1.0.0"
+brief "Hot-swap controller for 9 to 80 V with current and power limit, VSSOP-10"
+use passive
+
+// Texas Instruments SNVS452E (LM5069), pages 3 to 6 and 12 to 16. Typical values. After an insertion
+// time it opens an N-channel transistor whose drain lies at SENSE and whose source at OUT, and holds
+// the voltage between VIN and SENSE to 55 mV, or to less as the resistor at PWR asks for: the product
+// with the voltage across the transistor is 1.2 V^2 for 150 kohm. If that lasts until TIMER reaches
+// 4 V, the gate is shut and tried again after eight slow turns of TIMER. Above 105 mV the gate is
+// torn down at once. PGD lets go when the transistor has less than 1.25 V.
+// The power limit follows the voltages every 50 us. The gain of the current limit, 9 mA/V, is an
+// estimate from the response within 45 us.
+// Left out: the delays of 11 and 55 us at UVLO and OVLO.
+part Lm5069 {
+    class other
+    brief "LM5069MM-2, tries again after a fault, VSSOP-10"
+    pin 1 SENSE analog absolute -0.3V..100V required
+    pin 2 VIN power-in operating 9V..80V absolute -0.3V..100V
+    pin 3 UVLO input vih 2.5V vil 2.5V absolute -0.3V..100V required
+    pin 4 OVLO input vih 2.5V vil 2.5V absolute -0.3V..7V required
+    pin 5 GND ground
+    pin 6 TIMER analog required
+    pin 7 PWR analog required
+    pin 8 PGD open-drain vih 2.5V vil 2.5V drive 30ohm absolute -0.3V..100V
+    pin 9 OUT analog absolute -0.3V..100V required
+    pin 10 GATE output supply VIN absolute -2V..100V
+    model {
+        // Current limit: with VIN - SENSE + `shift` = 323 mV `limit` puts 1.9 V on `most`, and
+        // `throttle` takes the 16 uA from the gate that the pump brings.
+        supply shift SENSE lower volts 268mV
+        pmos limit most lower VIN vto 200mV kp 0.02 body_is 1e-15A
+        resistor gain most GND ohms 10kohm
+        nmos throttle GATE most GND vto 2V kp 0.1 body_is 1e-15A
+        // Circuit breaker: 105 mV put 0.8 V on `trip`.
+        pmos breaker trip SENSE VIN vto 45mV kp 0.02 rds 1kohm body_is 1e-15A
+        resistor calm trip GND ohms 10kohm
+        nmos crowbar GATE trip GND vto 1V kp 1 rds 45ohm body_is 1e-15A
+        // The gate: 16 uA from a pump, 2 mA down, a zener diode.
+        supply pump top OUT volts 14V ohms 1kohm
+        load up top GATE amps 0A volts_min 0.2V
+        load down GATE GND amps 2mA volts_min 0.1V
+        diode zener OUT GATE is 1e-14A bv 12V rbv 50ohm
+        // TIMER, PWR and the hysteresis of the lockouts.
+        supply rail inner GND volts 6V ohms 100ohm
+        load timer_up inner TIMER amps 0A volts_min 0.2V
+        load timer_down TIMER GND amps 0A volts_min 0.05V
+        load probe inner PWR amps 20uA volts_min 0.2V
+        load under UVLO GND amps 21uA volts_min 0.1V
+        load over inner OVLO amps 0A volts_min 0.2V
+        load self VIN GND amps 480uA volts_min 1V
+    }
+    behavior "hotswap.c" { symbol hotswap; supply VIN on 7.6V off 7.5V }
+    rating { theta-ja 156C/W; junction -65C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "LM5069MM-2/NOPB"; lcsc "C111822"
+        cpl 270deg
+        price 3.8527USD; price 3.2681USD from 10; price 2.9199USD from 30
+        price 2.5701USD from 100; price 2.4076USD from 500; price 2.3337USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lm5069.pdf"
+    }
+    // The maker's land pattern: 0.5 mm apart, rows 4.4 mm.
+    footprint "VSSOP-10" {
+        dual 10 pitch 0.5mm span 4.4mm pad 1.45mm x 0.3mm rect
+        pin1 -2.5mm 1.7mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

@@ -68,7 +68,6 @@ static void blame(guard *g, guard_why why, uint8_t who) {
     if (why != WHY_NOTHING && (g->state != GUARD_OFF || why != WHY_LOW)) {
         g->last_why = why;
         g->last_who = who;
-        g->to_remember = true;
     }
 }
 
@@ -105,9 +104,7 @@ static void cut(guard *g, guard_why why, uint8_t who, uint32_t now) {
 /* --------------------------------------------------------- what is wrong */
 
 static void about_supply(guard *g, bool on, uint32_t now) {
-    if (past(g->short_since, RAIL_SHORT_MS, now))
-        cut(g, WHY_SHORT, 0, now);
-    else if (past(g->gone_since, SUPPLY_LOW_MS, now) && (g->why == WHY_LOW || (on && g->why == WHY_NOTHING))) {
+    if (past(g->gone_since, SUPPLY_LOW_MS, now) && (g->why == WHY_LOW || (on && g->why == WHY_NOTHING))) {
         /* Unplugged. Plugged in again it starts again, as if USB did not keep the board awake. */
         enter(g, GUARD_OFF, now);
         g->why = WHY_NOTHING;
@@ -327,8 +324,8 @@ static void give_up(guard *g, uint32_t now) {
 
 /* --------------------------------------------------------- what is called */
 
-void guard_start(guard *g, guard_why last_why, uint8_t last_who, uint32_t now) {
-    *g = (guard){.last_why = last_why, .last_who = last_who, .polled = now};
+void guard_start(guard *g, uint32_t now) {
+    *g = (guard){.polled = now};
     enter(g, GUARD_OFF, now);
 }
 
@@ -367,7 +364,6 @@ void guard_supply(guard *g, uint32_t mv, int32_t ma, uint32_t now) {
     since(&g->low_since, mv < SUPPLY_LOW_MV, now);
     since(&g->high_since, mv > SUPPLY_HIGH_MV, now);
     since(&g->strong_since, ma > RAIL_MA, now);
-    since(&g->short_since, ma > RAIL_SHORT_MA, now);
     since(&g->good_since, mv >= SUPPLY_BACK_MV && mv <= SUPPLY_HIGH_MV, now);
     since(&g->gone_since, mv < SUPPLY_GONE_MV, now);
     about_supply(g, g->state != GUARD_OFF, now);
@@ -380,6 +376,11 @@ void guard_supply_unknown(guard *g, uint32_t now) {
         hold(g, WHY_BUS, 0, now);
     else if (g->state == GUARD_OFF && g->why == WHY_NOTHING)
         blame(g, WHY_BUS, 0);
+}
+
+void guard_short(guard *g, uint32_t now) {
+    if (g->state != GUARD_OFF)
+        cut(g, WHY_SHORT, 0, now);
 }
 
 void guard_button(guard *g, uint32_t now) {
@@ -422,9 +423,4 @@ void guard_step(guard *g, bool stop_ok, bool computer, uint32_t now) {
         give_up(g, now);
     forward(g, now);
     poll(g, now);
-
-    if (g->to_remember && g->state != GUARD_RUN && g->asked == NOBODY) {
-        g->to_remember = false;
-        board_remember(g->last_why, g->last_who);
-    }
 }

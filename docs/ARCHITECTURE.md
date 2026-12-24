@@ -19,7 +19,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
-| `nihilo-motion` | links and joints: robot descriptions in, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
+| `nihilo-motion` | links and joints: robot descriptions in and out, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
 | `nihilo-check` | static laws, milliseconds | ir, geom, mech |
 | `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
@@ -55,6 +55,24 @@ behaves like the finished device, and the files a factory needs to build it.
   (`NIHILO_CLANG` overrides the name). `NIHILO_CACHE` names another place than
   `build/cache` for what is compiled, and `NIHILO_REGISTRY` a directory of packages to use
   instead of those in the binary.
+
+## Machines
+
+```rust
+// nihilo-lang
+pub enum Found { Device(Box<Project>), Machine(MachineProject) }
+impl Found { pub fn load(dir: &Path) -> Result<Found, Diags>; }  // the nearest nihilo.toml
+pub fn compile_machine(p: &MachineProject) -> CompiledMachine;    // each device once, as if alone
+// nihilo-check
+pub fn check_machine(m: &Machine) -> Diags;                       // what no device can know of itself
+```
+
+`nihilo_ir::machine` has the types. A `Unit` is one use of `Machine::designs[unit.design]`;
+`Machine::device(unit)` is the design with the macros of this unit and `Unit::replaced` lists the
+parts of its harness that are not there. Angles are radians, a slide has metres and newtons in the
+same fields. `Joint::at` places the frame of the child in that of the parent while the joint is at
+0, and `Joint::axis` is in the frame of the child. `Drive::ratio` is radians of the shaft per radian,
+or per metre, of the joint. `Machine::mass(link)` includes what is mounted on it, as a point.
 
 ## The native back end
 
@@ -154,7 +172,7 @@ they are conductances into the same node.
 
 ### Messages
 
-A character of a serial line, a word over SPI and a frame of CAN are one event each, `nh_msg`,
+A character of a serial line, a word over SPI, a frame of CAN and a packet of USB are one event each, `nh_msg`,
 with the time that they take on the wire. `rt/talk.c` carries them. The wires count all the same:
 when a port sends, the runtime solves the small network around its output twice, once with the
 line at rest and once with it active, with every resistor, coil, switch, transistor, pull and
@@ -168,20 +186,24 @@ What a receiver makes of it is worked out bit by bit: a character is sampled whe
 its own rate samples it, a frame of CAN has its stuffing and its checksum, loses arbitration to a
 lower identifier, and fails if nobody acknowledges it, if its sender does not see its own bits or
 if a node that is set to another rate disturbs it. The answer is `sent(.., good)`; counting errors
-as the standard says is up to the model of the controller.
+as the standard says is up to the model of the controller. A packet of USB at full speed has its
+checksum, its stuffing and the pause before it; on swapped wires, or while the other end talks too, it
+arrives damaged. Which packet follows which, retries and time-outs are up to the models of both ends.
 
 Not everybody knows messages. If somebody on the way reads edges, and always in `exact`, a serial
 character is made of edges as well, and a port that hears messages samples characters that others
 make bit by bit.
 
-A pulse train (`nh_pwm`) is told to those who hear it if all of them take it as a message, and
-otherwise makes edges on the wire.
+A pulse train (`nh_pwm`, and `nh_pwm_around` with the pulse at both ends of the period) is told to those who hear it
+if all of them take it as a message; otherwise it makes edges on the wire. A part that is told may answer that it wants the
+edges, and may ask to be asked again (`nh_pulses_again`), always at the start of a period. In `exact` there are always edges.
 
 ### Shafts
 
 What turns together is a net of `shaft` ports. `rt/shaft.c` adds up torques, moments of inertia,
 friction and stops, and has the angle and the speed between two changes in closed form, so a shaft
-costs nothing while nobody asks for it.
+costs nothing while nobody asks for it. `nh_on_shaft` tells a part what the others have said, for a
+gear or a servo whose losses depend on it.
 
 [analog.md](../crates/nihilo-native/rt/analog.md) has the equations, how the
 circuit is cut into clusters, and what is measured. A signal net with linear
@@ -192,10 +214,43 @@ nothing.
 `Fidelity` sets the tolerances, not the equations: `Fast` for everyday runs and
 searching, `Exact` for attacks and the final word. Both are checked against ngspice.
 
+### Machines
+
+`nihilo_native::Whole` makes one `Design` of a machine: the parts and nets of all units, with the name of the unit
+in front (`elbow/q3`), and a part of its own for each cable. It is compiled and run like any other device, so
+snapshots, reports, waves and tapes are those of a `Session`, all units have one clock, and their controllers take turns as
+those of one board do. Each unit's firmware is built in its own project, from the device alone.
+
+    let stand = Stand::build(&machine, root, &projects)?;     // projects: of machine.designs
+    let mut s = stand.start(Fidelity::Fast)?;                 // a Session of stand.whole.design
+    let played = stand.play(&mut s, &machine.scenarios[0], &RunOptions::default())?;
+    played.checks[i]                                          // of expects[i]; None: about joints or heat
+    played.motion.links[stand.moving.joints[j]].angle         // of joint j at the times motion.at
+
+`Whole::part` and `Whole::net` lead from a unit to that design; `Whole::scenario` is the scenario without what is about
+joints. The grounds of all units are one node. A supply wire has the resistance of copper with that of the ground wires
+added, and the inductance of two wires side by side; the resistance in parallel to it, the wave impedance, takes the
+current when the wire is cut. A signal wire has its resistance only. Each has a contact that the stimulus `wire<n>` of the
+cable opens. When the last ground wire between two units is cut, all wires between them open, since no current comes back.
+
+`rt/body.c` joins the bodies to the scheduler, in images of machines only: `NH_BODIES` is due every 0.5 ms and when an act begins or
+ends. Until then `nh_shaft_lend` has given each motor's shaft to the circuit with the inertia and the torque of all that hangs on
+it, and `shaft.c` moves it on whenever a part changes its torque. Then the bodies take the step with the mean of what the parts
+did. Friction and stops that parts state themselves act within the step; the inertia they state goes to the rotor. State
+of the bodies is in the block of the device, acts and motion on its tapes, so a snapshot holds them. `Moves` is what a scenario does
+to bodies, `Session::begin_moving` takes it. For runs without an end `Session::move_bodies` does the same at once, and
+`Stand::moved` is the motion since the last question.
+
+`Stand::film(&played.motion)` is a `nihilo_motion::Film` of it, 100 pictures a second with the torque of every gear;
+`film.page(title)` makes one page of HTML that needs nothing else. A motor with brushes, a gear of 20:1 and an arm agree with
+their equations within 0.003 rad over 0.4 s, with 2 degrees of play and a soft spring in the gear within 0.004 rad
+(`tests/machine_drive.rs`). The lever of the examples falls as in MuJoCo within 0.09 degrees, with the firmware and the circuits of its
+boards (`nihilo-motion`, `tests/machine.rs`).
+
 ### Bodies
 
-`rt/nh_bodies.c` moves a tree of links on hinges, slides and fixed joints, or free in space. It is not yet
-joined to the scheduler: whoever steps it says with which torque each motor turns, and reads angle and
+`rt/nh_bodies.c` moves a tree of links on hinges, slides and fixed joints, or free in space. Whoever steps it, in a machine
+`rt/body.c`, says with which torque each motor turns, and reads angle and
 speed (`nh_bodies.h` is the contract). The machine is a constant table that
 `nihilo_motion::Bodies::table` writes as C; what changes is one block without pointers, as everywhere.
 
@@ -221,9 +276,86 @@ not bounce. A gear loses a share of what it passes on, `1 - efficiency` when the
 `1 - efficiency_back` when the load does, as dry friction that follows the torque of the step
 before. With `Gear` the rotor moves by itself behind a spring with play.
 
+What shall touch gets pads: balls or corners on a link (`Bodies::pad` puts them on its solids), each a spring with damping and
+friction, against blocks: boxes or the ground, on a link or in the world. They are solved together with all the rest, so a stiff
+pad needs no small step. Friction acts against the way of the slide, up to `friction` times the force across of the step
+before; what it holds creeps by 1e-6 m/s. Pads and ground cost little; a pad on one link that touches another makes the matrix a
+full one.
+
+A circuit takes many steps within one of the bodies. `nh_bodies_lend` gives it the shaft of each motor for that time:
+an angle, a speed, an inertia and a constant torque with everything in them that hangs on it, rubs or stands at a
+stop. `nh_bodies_take` turns the speed that the circuit ends with into the mean torque of the motor, and after the step the
+shaft has that speed.
+
+The arm of `registry/world/so101` does the same in a device: its six joints are shafts, on which servos hang, and the
+engine is asked every millisecond.
+
+`nihilo_motion::mjcf` and `urdf` read robots and write them. MJCF takes everything but the losses of
+gears: a gear that gives way becomes a rotor of its own and a tendon with a dead band. URDF has no word
+for rotors, springs, gears and servos. Whatever does not fit is said (`B004`), never dropped.
+
+The geometry of motion is in `reach.rs` and `touch.rs`. `Bodies::poses` goes forward. `Bodies::bring` goes back:
+a place, and if wanted a direction or a whole orientation, become angles within the ranges at which nothing touches,
+from where the machine stands and then from 65 other poses; without a solution it returns the nearest place it found.
+`Bodies::holding` is the torque that keeps every joint still, `Bodies::hardest` the most that each has to hold and
+in which pose, with what that asks of the shaft of its motor as a share of `Motor::lasting`, and `Bodies::reach` the box and the
+greatest distance that a tool gets to. These need no grid: along a single joint every such value is
+a + b cos q + c sin q, so each joint has its best angle in closed form, and going round them climbs to a
+maximum. `Touch` finds links that stand in each other, by the distance between simple convex solids, and how far a
+joint can turn before something touches.
+
+A joint whose circuit and firmware are not computed is an `nh_reduced` (`rt/nh_reduced.h`): stiffness, damping, delay,
+a target of limited rate and acceleration, a lag, the limit of the board, the line from the torque at rest to the speed without load, one
+heat store. `Reduced::fit` finds the values from runs of the whole joint, first at 1500 places all over what is possible, then
+downhill from the best four, and leaves out every limit that the runs do not need. `Reduced::apart` lets it move by itself
+under everything that acted in a run and says how far the angles are apart; that number belongs beside every result
+that used it. The Rust that is fitted and the C that runs give the same bits.
+
+`machine::Moving::new(&Machine, rotor)` makes the bodies of a machine: links from the base outwards, masses with what is mounted on
+them, joints with their friction, ranges, gears. `Moving::links` and `Moving::joints` say which link of the bodies is which. `rotor`
+gives the moment of inertia behind a drive; `machine::rotor` adds up the parameters `inertia` (kg m2) of the parts on its shaft. The frame of the base is the
+world and its z points up. `Moving::acts` takes `block`, `release`, `load` and `push` out of a scenario, and `acts_table` writes them for
+`rt/nh_acts.c`; `Moving::film` makes the film of a run from angles and torques; what acts follows from the time alone, so there is nothing to copy with a snapshot:
+
+    nh_acts_tell(acts, acts_count, now, b);        /* ps, before each step of the bodies */
+    nh_bodies_step(&machine, b, h);
+    b->link[k].angle, .speed, .passed              /* passed: what the gear gives to the joint */
+
+Outside of the crate places are `nihilo_ir::solid::Pose` in millimetres, inside `space::Pose` in metres; `From` in `space.rs` is the only
+way between them. Beware: `solid::Pose::then` goes from the inside out, `space::Pose::carry` from the outside in.
+
+`identify` finds stiffness, damping, friction, rotor, delay and the limits of the target of every joint from a record of
+commands and angles alone, as a real machine gives them. The links weigh what the description says. The whole machine is played
+to the commands (`c/replay.c`) with other values until its angles are those of the record; as the joints hardly disturb each other, one replay
+tries a value of each at once until the last few rounds. Volts and amperes of a motor, if there, give its resistance and its constant from sums over
+stretches of 0.1 s, so that no angle has to be differentiated. The uncertainty takes stretches of the record as independent, not samples.
+From 16 s of an SO-101 that MuJoCo moved, seen 50 times a second through an encoder of 4096 steps, it finds the
+stiffness and damping of the five joints that carry something within 5 %, friction and rotor within 10 %, in some twenty seconds,
+and nothing is off by more than four times its stated uncertainty. The last corrections play in steps of 0.1 ms, and slopes are taken
+along directions that differ (`Search::basis`): on a jaw that weighs nothing all values could grow together unseen, and the
+uncertainty has to say so.
+
+`Film` is what a page needs to show a machine at any moment: the links with their solids once, and per joint only the
+moments between which its value does not change evenly, as differences of whole numbers. Ten seconds of an SO-101 that never
+rests are 13 kB of JSON and put no link off by more than 0.2 mm. A page multiplies the poses along the tree as `Film::poses` does.
+`Film::page` is a file that plays it (`crates/nihilo-motion/page/film.js`, WebGL, nothing loaded); `film::PLAYER` and `film::STYLE`
+put the same player into another page. `Film::curve` adds what a joint went through (torque, force, current, voltage, temperature, with
+its limit): one chart for each quantity, a pointer in it moves the machine to that moment, and a table says every value at it.
+`Film::dress` gives a link its real shape as triangles in millimetres, such as `nihilo-solid` makes them, instead of simple solids. In Chromium its poses agree with those of `Film::poses` to 1e-12, and every link drawn alone
+fills the box that its solids should fill to a pixel.
+
 The judge is MuJoCo 4.2.0 (`crates/nihilo-motion/tests`). Accelerations of 300 random states of the SO-101
 agree to 8e-16 of the largest, of 24 random trees with several joints per body, slides and free bodies to 3e-13. Seven
-seconds of the SO-101 with friction, servos and stops stay within 0.09 degrees. A step of the SO-101 takes
+seconds of the SO-101 with friction, servos and stops stay within 0.09 degrees. Robots that
+we write accelerate in MuJoCo like the originals (5e-11 as MJCF, 6e-9 as URDF), and an arm with play in its elbow
+stays within 0.05 degrees of the engine for a second. A bus servo whose winding, bridge and loop are computed step by step
+gives its values back within 1 % of the formulas (2 % if its target also has a limited acceleration), and the reduced one stays within 0.04 degrees of it at steps of 0.5 ms, within
+0.1 degrees at 1 ms with an encoder of 4096 steps. Distances between 795 pairs of
+solids agree to 2e-10 m, the links that touch in 400 poses of the SO-101 are the same, holding torques agree to
+1e-14 N m, and 20 000 random poses never ask for more than the hardest one. A brick of 1 kg stays on a slope up to the angle
+of its friction and slides down a steeper one with the acceleration of the formula within 1 %, a ball comes back from the floor as
+fast as a damped spring throws it within 0.2 %, and two jaws hold a box from the force on that friction needs. The SO-101 finds its
+angles, takes a cube from the table, carries it aside and puts it down within half a millimetre. A step of the SO-101 takes
 2 us, so with 1 ms steps the arm runs some 500 times faster than the clock.
 
 ### Firmware
@@ -297,6 +429,23 @@ in one of the two, for the translator, and `place_at()` does it in `interp.c`. A
 window costs nothing, one that is computed goes the slow way behind the comparison with the RAM itself.
 A model is not asked about addresses in windows. Of the flash only the image has entries in the
 tables; what is erased behind it is one directive for the assembler, so that 4 MiB cost no time.
+
+With `McuInfo.cache` each line of flash from which code is fetched goes through a cache that replaces the
+line used least recently, translated and interpreted alike: `NH_LINE` stands in a block where a line
+begins, `through_cache()` in front of an interpreted instruction. A line that is not there costs what
+the model has said; a run may end there, or the core would get further ahead than 64 cycles. Loops
+that only wait are left out only while all their lines are there. The cycles are compared with a count
+of our own over QEMU's list of executed instructions (`tests/aot_qemu.rs`, `tests/cpu/count.rs`).
+Compiler and library decide where a loop crosses a line, so times change with every build as they do in
+the chip.
+
+A program may write the flash behind itself, `McuInfo.rewritable` bytes of it. The image is the same for
+all devices and constants of it are part of the translated code, so what would change the image is a
+fault. The pages that differ lie in the state of the device, beside the models (`nh_flash.h`): they stay
+when the supply goes, and a snapshot has them. The model of the chip decides what erasing and
+programming do and calls `nh_flash_store()`. With `nh_flash_waits()` the core stands still from the first
+moment on in which it needs something from flash: at once if the store stands in flash, later if it
+stands in RAM and goes on there.
 
 ### Cores by Arm
 
@@ -562,6 +711,7 @@ libraries for matrices contain `unsafe`, as `serde_json` does.
 
 `nihilo_lang/src/solid.rs` reads `solid` from the source. It finds the flat side that a hole starts
 in, and puts the `mount` of a part there; the rest is names and numbers.
+`nihilo_solid::judge` holds the finished surface against the rules of makers, with rays from many points of it.
 `nihilo_ir::gear` holds the law of cycloidal gears: one set of numbers gives the outline of the
 disc, as arcs within 0.001 mm of the true curve, and the cuts in all that touches it.
 
@@ -767,6 +917,31 @@ in between. Every result can be repeated alone, with the command line the report
 Where no package says how much pieces differ, redteam assumes: capacitors 20 %, USB sources
 4.75 V to 5.5 V at the plug, other supplies 5 %. A connector that is no USB socket lets people
 plug in the next common voltages (5, 9, 12, 24 V) and exchange neighbouring wires.
+
+### Steps from outside
+
+`nihilo step` lets a program outside close a loop around a device or a machine: a policy that is trained, a
+controller, a script. It reads a JSON object from each line of its standard input and answers each with one line.
+The first line it writes, unasked, has the names of everything: `terminals`, `stimuli` with value and range, `nets`,
+and `values`, the numbers of all parts. Simulated time stands still between two requests, so the same requests give the
+same answers.
+
+| Request | What it does |
+|---|---|
+| `{"do":"step","seconds":0.02,"send":{"hub/term":"ff01"},"set":{"tip/touch.pressed":1},"volts":["hub/V5"]}` | bytes in hexadecimal go into terminals and stimuli change now, then time goes on; the answer has `seconds`, `heard` (bytes by terminal), `log` if a part said something, `volts` |
+| `{"do":"touch","place":{"pivot":0.2},"load":{"pivot":-0.1},"block":{"pivot":true},"push":{"arm":{"newtons":[1,0,0],"at_mm":[0,0,180]}}}` | what the world does to the bodies of a machine from now on: puts joints somewhere at rest, twists them, holds them or lets go, pushes links; it lasts until something else is said about the same |
+| `{"do":"keep"}`, `{"do":"back","to":0}` | a snapshot, and the way back to it: how an episode starts without starting the firmware |
+| `{"do":"vary","values":{"tip/mcu.c_vdd.c.farads":1.1e-7}}` | another value of a part than the source has |
+| `{"do":"counts"}` | amperes and watts of the supply and of each part since the last time |
+
+The first line of a machine also has `joints` with their range, and `links`; answers to `step` and `touch` have `joints`: angle, speed
+and torque of the gear of each. That is the truth, at most half a millisecond old, for rewards and comparisons: what the machine itself
+knows of its joints comes over its wires.
+
+What cannot be done is answered with `error`, a list of diagnostics, and the next request is welcome.
+`python/nihilo_gym` speaks this in Python. Its `MachineEnv` is an environment of Gymnasium: a task says what an action
+is on the wire and what is seen of the answer, the rest, with values drawn from the seed of `reset`, is there. The
+checker of Gymnasium judges it in `crates/nihilo/tests/step.rs`.
 
 ## Production test
 

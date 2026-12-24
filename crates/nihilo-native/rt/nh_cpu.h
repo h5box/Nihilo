@@ -102,6 +102,14 @@ typedef struct nh_cpu {
         uint64_t access;        /* 0 if it holds nothing */
         uint32_t from, width;   /* from: where in the state */
     } shown[NH_KNOWN], showing; /* showing: the _read under way, if it has a width */
+
+    uint32_t cache; /* where in the state, see nh_core_cache(); 0 for nowhere */
+    uint32_t fill;  /* cycles for a line that is not in there */
+
+    /* See nh_flash_store() and nh_flash_waits(). */
+    int64_t own;         /* from here to the pages of the flash that the program has changed; 0 if there are none */
+    nh_time flash_until; /* the core has not waited for the flash yet, which is busy until then; else 0 */
+    uint32_t in_ram;     /* whether the store that the model is told of stands in RAM */
 } nh_cpu;
 
 /* `access` of these: so many bytes at an address. */
@@ -115,6 +123,8 @@ static inline uint64_t nh_access(uint32_t address, int bytes) {
  * + 1  a load or store
  * + 2  a taken branch, jal, jalr, mret
  * + wait  each 4-byte instruction and each taken jump, unless it runs from RAM
+ * + fill  in front of an instruction in flash for each line of the cache in which it stands
+ *         and that is not there, see nh_core_cache()
  *
  * An instruction that calls the SoC model pays them after the call, with the wait
  * states that are in force then. One that raises ECALL, EBREAK, ILLEGAL or a
@@ -158,8 +168,7 @@ typedef enum {
  * behind the instruction, for all other events at it. ram points at the RAM
  * bytes inside the state; the translated code accesses them directly.
  *
- * The image never changes. A SoC whose firmware starts to program or erase the
- * flash says nh_fault(p, "writing flash is not modelled").
+ * The image never changes. What a program writes behind it goes through nh_flash_store().
  */
 #define NH_SOC_DECLARE(soc)                                                                                            \
     uint32_t soc##_read(nh_part *p, void *state, uint32_t addr, int bytes);                                            \
@@ -179,8 +188,12 @@ typedef struct nh_firmware {
                              reaches static data" */
     /* Executes until the budget is used up or the core sleeps. */
     void (*run)(nh_part *p, void *state);
-    uint32_t stack; /* the number of the stack pointer in x[] */
+    uint32_t stack;      /* the number of the stack pointer in x[] */
+    size_t cache;        /* the size of its NH_CACHE, 0 if the chip has none */
+    uint32_t image_size; /* so many bytes of the flash are the image, and never change */
+    uint32_t pages;      /* and so many NH_PAGE_BYTES of the others can */
 } nh_firmware;
+#define NH_PAGE_BYTES 1024
 extern const nh_firmware nh_image;
 
 /* For the SoC model, in any callback and in the five functions. They take
@@ -189,15 +202,42 @@ extern const nh_firmware nh_image;
  * nh_firmware_of() is NULL for a chip nobody has programmed. */
 const nh_firmware *nh_firmware_of(const nh_part *p);
 
-/* A program writes the flash of its own chip. Replaces bytes in the device's copy of it, which
- * nh_firmware.flash shows, also after a loss of the supply. NOT YET: a fault says so. */
+/* A program writes the flash of its own chip. The bytes from `address` on are replaced at once, for this
+ * device alone, and stay after a loss of the supply; what erasing and programming make of them is up to
+ * the SoC. nh_firmware.flash shows what the chip was flashed with, nh_flash_load() what is there now.
+ * It is a fault, and changes nothing, if the image itself would change or more pages than the package
+ * allows (`rewritable`). */
 void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes);
-/* The flash is busy until `until`: the core waits as soon as it needs code, a vector or data from it. */
+void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes);
+/* The flash is busy until `until`. The core waits as soon as it needs code or data from it: at once, if
+ * the store that the SoC is told of stands in flash itself. */
 void nh_flash_waits(nh_part *p, nh_time until);
+/* For translated code: it needs the flash now. */
+void nh_core_awaits_flash(nh_part *p);
 
 /* The only way to change the clock or the number of wait states, which is at
  * most NH_WAIT_MAX. nh_now() does not move. Has to be called once in power(). */
 void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait);
+
+/* The cache for instructions that the package of the chip names with `cache`: a model keeps an
+ * NH_CACHE(lines) in its state, says so in power(), and again when `fill` changes, the cycles that
+ * the core waits for a line that is not there. The first time comes before nh_core_resume(). With
+ * all bytes 0 it is empty. While the hardware has it switched off, `fill` is 0, and wait states
+ * are given to nh_core_clock() instead.
+ *
+ * What stands in the cache is computed line by line, as the reference manuals say: sets of `ways`
+ * lines, of which the one used least recently goes. With `fill` being the time for a whole line
+ * the result is on the slow side, because a core goes on as soon as it has the word that it wants,
+ * and a prefetch brings lines earlier. Data that is read from flash costs nothing here, which is
+ * on the fast side. */
+#define NH_CACHE(lines)                                                                                                \
+    struct {                                                                                                           \
+        uint64_t turn, used[lines];   /* counts, when each was used */                                                 \
+        uint32_t holds[lines];        /* the number of a line of the flash plus 1 */                                   \
+        uint16_t likely[4 * (lines)]; /* where a line stands if it is there, by its last digits */                     \
+    }
+#define NH_FILL_MAX 4096
+void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill);
 
 /* Ends sleep. The core goes on at cpu->pc, `delay` after now or after the point
  * it has already reached, whichever is later: start-up, wake-up and interrupt

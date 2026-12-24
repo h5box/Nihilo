@@ -1,0 +1,38 @@
+// JST PH at 2 A.
+use connector/jst-ph
+use world/bench-supply
+
+device Test {
+    net GND ground
+    net V1 4V
+    j1: PhSide2
+    V1 -- j1.P1
+    j1.P2 -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        l1: Drain2
+        l1.P -- V1
+        l1.N -- GND
+    }
+    board {
+        size 90mm x 70mm
+        screws "M2.5" inset 3.5mm
+        place j1 edge bottom
+    }
+    enclosure { above 2mm }
+}
+
+part Drain2 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 2 }
+}
+
+// The rated current on each pair of contacts; the supply has 0.05 ohm and may be 10 % off.
+scenario loaded for 50ms {
+    at 0s set s1.volts 4V
+    expect volts V1 3.5V..4.4V from 10ms
+}

@@ -4,9 +4,10 @@ mod link;
 mod report;
 mod snapshot;
 mod story;
-mod wire;
+pub(crate) mod wire;
 
 use crate::board;
+use crate::body::{Motion, Moves};
 use crate::build::Image;
 use crate::number::{Numbers, all_values};
 use link::{Link, Request};
@@ -100,7 +101,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 1;
+const PROTOCOL: u32 = 3;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -322,6 +323,11 @@ impl Session {
     /// Scenario time 0 is now. Sets the ambient, forgets statistics, consoles, log
     /// and waves, arms steps and expectations.
     pub fn begin(&mut self, d: &Design, sc: &Scenario, o: &RunOptions) -> Result<(), Diag> {
+        self.begin_moving(d, sc, o, &Moves::default())
+    }
+
+    /// The same with bodies, which a session of a [`crate::Stand`] has.
+    pub fn begin_moving(&mut self, d: &Design, sc: &Scenario, o: &RunOptions, moves: &Moves) -> Result<(), Diag> {
         let mine = &self.known.design;
         if d.parts.len() != mine.parts.len()
             || d.nets.len() != mine.nets.len()
@@ -337,7 +343,7 @@ impl Session {
             None => 0,
             Some(s) => picoseconds(s).filter(|t| *t > 0).ok_or_else(|| wrong(format!("a picture every {s} s")))?,
         };
-        let request = self.known.scenario(sc, &o.waves, look_every)?;
+        let request = self.known.scenario(sc, &o.waves, look_every, moves)?;
         let origin = self.now;
         let end = origin + picoseconds(sc.duration).unwrap_or(0);
         // The scenario before is over, whatever becomes of this one.
@@ -528,6 +534,22 @@ impl Session {
         let layout = Layout { d: design, numbers, consoles, now: self.now };
         let all: Option<Vec<_>> = (0..*nodes).map(|_| layout.heard(&mut r)).collect();
         all.filter(|_| r.0.is_empty()).ok_or_else(|| self.link.distrust())
+    }
+
+    /// Puts joints somewhere, at rest, and pushes, twists, holds and lets go from now on. An act replaces what acts in the same way
+    /// on the same link; its `from` is 0 and its `until` counts from now.
+    pub fn move_bodies(&mut self, moves: &Moves) -> Result<(), Diag> {
+        let mut w = Writer::default();
+        moves.write(&mut w);
+        self.tell(Request::Move, &w)
+    }
+
+    /// How bodies moved since the scenario began, or since they were asked with `forget`. `links`: how many there are.
+    pub(crate) fn motion(&mut self, links: usize, forget: bool) -> Result<Motion, Diag> {
+        let mut w = Writer::default();
+        w.u8(forget as u8);
+        let answer = self.ask(Request::Motion, &w)?;
+        Motion::read(&mut Reader(&answer), links).ok_or_else(|| self.link.distrust())
     }
 
     /// Parts at which a person or a program outside can type and read: the far ends of serial

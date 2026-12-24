@@ -33,6 +33,12 @@ typedef struct talker {
     uint32_t got;
 } talker;
 
+typedef struct bench_shaft {
+    nh_time at;
+    double angle, speed, torque, inertia, low, high;
+    bool stops;
+} bench_shaft;
+
 struct bench {
     nh_part part;
     const nh_model *m;
@@ -44,6 +50,7 @@ struct bench {
     bool pulled_up[MAX_PINS], level[MAX_PINS], told[MAX_PINS];
     double volts[MAX_PINS], load[MAX_PINS];
     double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES];
+    bench_shaft shaft[MAX_PINS];
     double ambient;
     bool settling;
     int moves;  /* of the state, one for each call of the model */
@@ -494,6 +501,44 @@ double nh_volts(nh_part *p, int pin) {
 void nh_load(nh_part *p, int pin, double amps) {
     p->b->load[pin] = amps;
 }
+
+/* A shaft on its own: nothing but the part hangs on it. */
+static bench_shaft *shaft_of(nh_part *p, int pin) {
+    bench_shaft *s = &p->b->shaft[pin];
+    double t = (double)(p->b->now - s->at) * 1e-12;
+    s->at = p->b->now;
+    if (!(s->inertia > 0))
+        return s;
+    double faster = s->torque / s->inertia, to = s->angle + (s->speed + faster * t / 2) * t;
+    s->speed += faster * t;
+    bool stands = s->stops && (to < s->low || to > s->high);
+    s->angle = !stands ? to : to < s->low ? s->low : s->high;
+    s->speed = stands ? 0 : s->speed;
+    return s;
+}
+double nh_angle(nh_part *p, int pin) {
+    return shaft_of(p, pin)->angle;
+}
+double nh_speed(nh_part *p, int pin) {
+    return shaft_of(p, pin)->speed;
+}
+void nh_torque(nh_part *p, int pin, double newton_metres) {
+    shaft_of(p, pin)->torque = newton_metres;
+}
+void nh_inertia(nh_part *p, int pin, double kgm2) {
+    shaft_of(p, pin)->inertia = kgm2;
+}
+void nh_stops(nh_part *p, int pin, double lowest, double highest) {
+    bench_shaft *s = shaft_of(p, pin);
+    s->stops = true;
+    s->low = lowest;
+    s->high = highest;
+}
+nh_shaft_load nh_on_shaft(nh_part *p, int pin) {
+    (void)p, (void)pin;
+    return (nh_shaft_load){0, 0};
+}
+
 double nh_stimulus(nh_part *p, int index) {
     double v = p->b->stimulus[index];
     return isnan(v) ? p->b->ambient : v;

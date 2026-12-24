@@ -1,6 +1,7 @@
 //! From a design to an executable.
 
 use crate::board::{self, Model};
+use crate::body::{self, Driven};
 use crate::cc::{Cc, HOST_FLAGS, Key};
 use crate::firmware::Firmware;
 use crate::{HEADERS, aot, circuit};
@@ -19,6 +20,8 @@ pub const FILES: &[(&str, &str)] = &[
     ("bus.c", include_str!("../rt/bus.c")),
     ("talk.c", include_str!("../rt/talk.c")),
     ("shaft.c", include_str!("../rt/shaft.c")),
+    // For the bodies of a machine, and for models that have some of their own.
+    ("nh_bodies.c", include_str!("../rt/nh_bodies.c")),
     // Of the circuit too, which is another one in some tests.
     ("nh_math.h", include_str!("../rt/nh_math.h")),
     ("nh_math.c", include_str!("../rt/nh_math.c")),
@@ -47,6 +50,16 @@ const NOTHING_RUNS_IT: &str = "there is firmware but no microcontroller to run i
 /// changed together. Dangling nets and unpowered parts are fine here, and only
 /// the board object is new.
 pub fn build_with(p: &Project, d: &Design, firmware: &[Firmware]) -> Result<Image, Diags> {
+    build_driven(p, d, firmware, None)
+}
+
+/// With bodies that the shafts on `d` move.
+pub(crate) fn build_driven(p: &Project, d: &Design, firmware: &[Firmware], bodies: Option<&Driven>) -> Result<Image, Diags> {
+    let bodies = bodies.map(|b| b.source(d));
+    assemble(p, d, &Pieces { circuit_files: circuit::FILES, circuit: circuit::source(d)?, code: translated(d, firmware)?, bodies })
+}
+
+fn translated(d: &Design, firmware: &[Firmware]) -> Result<Vec<Option<Code>>, Diags> {
     // Such as when it was built for another design, in which the parts have other numbers.
     if firmware.iter().any(|f| !d.is_mcu(f.chip)) {
         return Err(Diag::error("C050", NOTHING_RUNS_IT).into());
@@ -56,7 +69,7 @@ pub fn build_with(p: &Project, d: &Design, firmware: &[Firmware]) -> Result<Imag
         let threads: Vec<_> = d.mcus().map(|chip| of(chip).map(|f| scope.spawn(move || translate(d, f)))).collect();
         threads.into_iter().map(|t| t.map(|t| t.join().expect("a translation does not panic")).transpose()).collect::<Result<_, _>>()
     })?;
-    assemble(p, d, &Pieces { circuit_files: circuit::FILES, circuit: circuit::source(d)?, code })
+    Ok(code)
 }
 
 fn translate(d: &Design, f: &Firmware) -> Result<Code, Diags> {
@@ -76,6 +89,8 @@ pub struct Pieces<'a> {
     pub circuit: String,
     /// For each controller, in the order of the parts, if it is flashed.
     pub code: Vec<Option<Code>>,
+    /// Tables for `rt/body.h`.
+    pub bodies: Option<String>,
 }
 
 /// What a chip is flashed with, translated: C files that define `nh_image`.
@@ -126,7 +141,9 @@ pub fn compiler(p: &Project) -> Result<Cc, Diag> {
 /// Everything an image consists of.
 #[doc(hidden)]
 pub fn units(p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Unit>, Diags> {
-    let runtime: BTreeMap<&str, &str> = [HEADERS, FILES, pieces.circuit_files, aot::FILES].into_iter().flatten().copied().collect();
+    let bodies: Vec<(&str, &str)> = body::headers().collect();
+    let runtime: BTreeMap<&str, &str> =
+        [HEADERS, FILES, pieces.circuit_files, aot::FILES, &bodies].into_iter().flatten().copied().collect();
     let rt = cc.directory(&runtime)?;
     let flags: Vec<String> = HOST_FLAGS.iter().map(|f| f.to_string()).chain([format!("-I{}", rt.display())]).collect();
     let mut units: Vec<Unit> = Vec::new();
@@ -140,6 +157,15 @@ pub fn units(p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Un
     }
     let own = cc.directory([("board.c", board::source(d)?), ("wires.c", pieces.circuit.clone())])?;
     units.extend(["board.c", "wires.c"].map(|name| (own.join(name), flags.clone())));
+    if let Some(tables) = &pieces.bodies {
+        // Beside the runtime, whose objects are the same without them and hold the engine already.
+        let mut files: Vec<(&str, &str)> = body::files().filter(|(name, _)| !FILES.iter().any(|(there, _)| there == name)).collect();
+        files.push(("tables.c", tables));
+        let dir = cc.directory(files.iter().copied())?;
+        let here: Vec<String> = flags.iter().cloned().chain([format!("-I{}", dir.display())]).collect();
+        let compiled = files.iter().map(|(name, _)| name).filter(|name| name.ends_with(".c"));
+        units.extend(compiled.map(|name| (dir.join(name), here.clone())));
+    }
     let mut images: Vec<&Code> = Vec::new();
     for code in pieces.code.iter().flatten() {
         // Two that are flashed with the same have one in common.
@@ -154,14 +180,16 @@ pub fn units(p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Un
         units.extend(files.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| (dir.join(name), flags.clone())));
         images.push(code);
     }
-    let dir = cc.directory([("program.c", program(&images, &pieces.code))])?;
+    let dir = cc.directory([("program.c", program(&images, &pieces.code, pieces.bodies.is_some()))])?;
     units.push((dir.join("program.c"), flags));
     Ok(units)
 }
 
 /// Names of what makes up an image, the functions in it left aside; see `rt/interp.h`.
-const IMAGE: &str = "copied_base copied_entries copied_map copied_size csr entries flash load look map more movable movable_count \
-                     poll pure run size store undo wait words others others_count pieces pieces_count code";
+fn names_in_images() -> BTreeSet<&'static str> {
+    let words = aot::FILES.iter().flat_map(|(_, text)| text.split(|c: char| !c.is_ascii_alphanumeric() && c != '_'));
+    words.filter_map(|w| w.strip_prefix("nh_image_")).filter(|name| !name.ends_with('_')).collect()
+}
 
 /// The same file for the second image and those after it, with names that differ from those of the
 /// others.
@@ -169,14 +197,14 @@ fn numbered(text: &str, number: usize) -> String {
     if number == 0 {
         return text.to_string();
     }
-    let names = IMAGE.split_whitespace().map(|name| format!("#define nh_image_{name} nh_image{number}_{name}\n"));
+    let names = names_in_images().into_iter().map(|name| format!("#define nh_image_{name} nh_image{number}_{name}\n"));
     let names: String = names.chain([format!("#define nh_image nh_image{number}\n")]).collect();
     names + &text.replace("nh_image_code_", &format!("nh_image{number}_code_"))
 }
 
-/// Neither the board nor the code changes when the other does, so this stands
+/// Neither the board, the code nor the bodies change when another does, so this stands
 /// between them.
-fn program(images: &[&Code], chips: &[Option<Code>]) -> String {
+fn program(images: &[&Code], chips: &[Option<Code>], bodies: bool) -> String {
     let name = |i: usize| if i == 0 { "nh_image".to_string() } else { format!("nh_image{i}") };
     let others: String = (1..images.len()).map(|i| format!("extern const nh_firmware {};\n", name(i))).collect();
     let row = |chip: &Option<Code>| {
@@ -184,19 +212,49 @@ fn program(images: &[&Code], chips: &[Option<Code>]) -> String {
         image.map_or("    {0, 0},\n".to_string(), |(name, bytes)| format!("    {{&{name}, {bytes}}},\n"))
     };
     let rows: String = chips.iter().map(row).collect();
-    format!("#include \"board.h\"\n\n{others}const nh_program nh_programs[] = {{\n{rows}    {{0, 0}},\n}};\n")
+    let bodies = if bodies { "&nh_body" } else { "NULL" };
+    let programs = format!("{others}const nh_program nh_programs[] = {{\n{rows}    {{0, 0}},\n}};\n");
+    format!("#include \"core.h\"\n\n{programs}const nh_mover *const nh_moves = {bodies};\n")
 }
 
-/// A model sees the files of the package it lies in and the names of its part type.
+/// A model sees the files of the package it lies in, those of packages it includes
+/// something of, and the names of its part type.
 /// `package.nhl` is left out: a new price does not change how a part behaves.
 fn model_unit(p: &Project, d: &Design, cc: &Cc, m: &Model, flags: &[String]) -> Result<Unit, Diag> {
     let missing = || Diag::error("S010", format!("package `{}` has no file `{}`", m.package, m.file)).about(&m.package);
     let (package, file) = p.registry.file(&m.package, &m.file).ok_or_else(missing)?;
-    let files = package.files.iter().filter(|(name, _)| *name != "package.nhl");
-    let dir = cc.directory(files.map(|(name, text)| (format!("{}/{name}", package.path), text)))?;
+    let mut packages = vec![package];
+    for (of, _) in p.registry.with_includes(package, file) {
+        if !packages.iter().any(|p| p.path == of.path) {
+            packages.push(of);
+        }
+    }
+    let files = packages.iter().flat_map(|p| p.files.iter().map(move |(name, text)| (p, name, text)));
+    let files = files.filter(|(_, name, _)| *name != "package.nhl");
+    let dir = cc.directory(files.map(|(p, name, text)| (format!("{}/{name}", p.path), text)))?;
     let names = cc.directory([("names.h", m.names.clone() + &board::soc_names(d, m))])?.join("names.h");
     let mut flags = flags.to_vec();
     flags.push(format!("-I{}", dir.join(&package.path).display()));
+    if packages.len() > 1 {
+        flags.push(format!("-I{}", dir.display()));
+    }
     flags.extend(["-include".to_string(), names.display().to_string()]);
     Ok((dir.join(&package.path).join(file), flags))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Two images in one program must have no name in common.
+    #[test]
+    fn every_name_of_an_image_is_known() {
+        let known = names_in_images();
+        for text in [include_str!("aot.rs"), include_str!("aot/code.rs")] {
+            for rest in text.split("nh_image_").skip(1) {
+                let name: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+                assert!(name == "code_" || known.contains(name.as_str()), "nh_image_{name} would be the same in all images");
+            }
+        }
+    }
 }

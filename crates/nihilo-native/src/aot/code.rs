@@ -255,16 +255,20 @@ impl<'a> Chunk<'a> {
         out.push_str(&body);
         out.push_str("    default:\n        goto leave;\n    }\n");
         let undoes = uses(&["NH_FRAME(", "NH_WHOLE(", "NH_UNIT(", "NH_ALONE(", "NH_APART("]);
+        let misses = uses(&["NH_LINE("]);
         let calls = uses(&["NH_LOAD(", "NH_POLL(", "NH_STORE(", "NH_CSR(", "NH_OUT_"]);
         if undoes {
             out.push_str("strange:\n    left = nh_image_undo(c, left, place);\n    interpret = true;\n    goto keep;\n");
+        }
+        if misses {
+            out.push_str("missed:\n    left = nh_image_undo(c, left, place);\n    interpret = NH_LEFT(left);\n    goto keep;\n");
         }
         if calls {
             // With nothing left the instruction comes next time. Otherwise it raises an event.
             out.push_str("refused:\n    interpret = NH_LEFT(left);\n    goto keep;\n");
         }
         out.push_str("leave:\n    c->pc = pc;\n");
-        if undoes || calls {
+        if undoes || calls || misses {
             out.push_str("keep:\n");
         }
         for r in used() {
@@ -356,6 +360,8 @@ impl<'a> Chunk<'a> {
         let frames = self.frames(b);
         let mut known = Known::default();
         let mut compared = false;
+        // The line of the cache from which the instruction before was fetched.
+        let mut fetched = None;
         // The unit for floating point is there, and nobody had a turn since that was looked at.
         let mut ready = false;
         for (i, (at, inst)) in b.each().enumerate() {
@@ -363,24 +369,38 @@ impl<'a> Chunk<'a> {
             // What comes on top if the guard holds is paid for as soon as that is certain.
             let more = cost(inst, true).minus(cost(inst, false));
             let all = if guarded { rest[i].plus(more) } else { rest[i] };
-            let place = format!("NH_PLACE({at:#x}u, {}, {}, {})", count - i, all.cycles, all.waits);
+            let place = |c: Cost| format!("NH_PLACE({at:#x}u, {}, {}, {})", count - i, c.cycles, c.waits);
+            // Nobody has looked at its guard yet when it is fetched, and when its frames are compared.
+            let (fetching, place) = (place(rest[i]), place(all));
             let mut lines: Vec<String> = Vec::new();
             let mut told = BTreeSet::new();
             for f in frames[i].iter().flatten().filter(|f| f.first == i && told.insert(f.base)) {
                 let base = plus(&text(known.resolve(Value::Reg(f.base))), f.low);
-                lines.push(format!("NH_FRAME(f{}, {base}, {}, {place})", u8::from(f.base != self.from.about.roles.stack), f.span));
+                lines.push(format!("NH_FRAME(f{}, {base}, {}, {fetching})", u8::from(f.base != self.from.about.roles.stack), f.span));
                 if b.copied.is_some() {
                     // Frames lie in the RAM itself, the block may be seen elsewhere.
                     let start = self.from.about.mcu.ram_base + self.from.about.memory.ram(b.start, 2).unwrap_or(0);
                     let end = start.wrapping_add(b.end().wrapping_sub(b.start));
-                    lines.push(format!("NH_APART({base}, {}, {start:#x}u, {end:#x}u, {place})", f.span));
+                    lines.push(format!("NH_APART({base}, {}, {start:#x}u, {end:#x}u, {fetching})", f.span));
+                }
+            }
+            if b.copied.is_none() {
+                for line in self.from.about.memory.lines(at, inst.length) {
+                    if fetched != Some(line) {
+                        lines.push(format!("NH_LINE({line}u, {fetching})"));
+                    }
+                    fetched = Some(line);
                 }
             }
             let last = i + 1 == count;
+            if inst.ops.iter().any(Op::may_reach_out) {
+                // The model may have emptied the cache.
+                fetched = None;
+            }
             let alone = |(op, f): (&Op, &Option<Frame>)| matches!(op, Op::Store { .. }) && f.is_none();
             if b.copied.is_some() && !last && inst.ops.iter().zip(&frames[i]).any(alone) {
                 // It may change what comes next, which the interpreter reads anew each time.
-                lines.push(format!("NH_ALONE({place})"));
+                lines.push(format!("NH_ALONE({fetching})"));
             }
             let mut here = known;
             let (mut follows, mut open) = (false, 0);
@@ -389,7 +409,7 @@ impl<'a> Chunk<'a> {
             let unit = unit(inst).filter(|_| !ready);
             for (n, op) in inst.ops.iter().enumerate() {
                 if unit == Some(n) {
-                    lines.push(format!("NH_UNIT({place})"));
+                    lines.push(format!("NH_UNIT({})", if open == 0 { &fetching } else { &place }));
                 }
                 if checks == Some(n)
                     && let Some((to, _)) = inst.jump()
@@ -471,6 +491,10 @@ impl<'a> Chunk<'a> {
 
     /// The image never changes, so what is read from it is known.
     fn in_image(&self, address: u32, bytes: u32, signed: bool) -> Option<u32> {
+        // Code in RAM may read it while the flash is busy, and has to wait then.
+        if self.from.about.mcu.rewritable > 0 && self.blocks.iter().any(|b| b.copied.is_some()) {
+            return None;
+        }
         let at = self.from.about.memory.flash(address, bytes).filter(|_| address.is_multiple_of(bytes))? as usize;
         let part = self.from.image.get(at..at + bytes as usize)?;
         let value = part.iter().rev().fold(0, |v, b| v << 8 | u32::from(*b));

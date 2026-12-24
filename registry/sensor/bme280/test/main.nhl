@@ -1,0 +1,67 @@
+// The air, asked by a small processor twice in a second.
+use mcu/ch32v003
+use sensor/bme280
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    t: Bme280
+    t.VDD -- V3
+    t.GND -- GND
+    t.VDDIO -- V3
+    t.CSB -- V3
+    t.SDO -- GND
+    t.GND2 -- GND
+    mcu.i2c(bus) -- t.i2c
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+    }
+    board {
+        size 50mm x 35mm
+        place usb.j edge bottom
+        place j edge right
+        place t away usb.ldo 12mm
+        place dtx near j.P2 within 6mm
+    }
+    limits { quantity 100 }
+}
+
+// The sensor may be wrong by 0.5 C, 1 hPa and 3 % of humidity.
+scenario measures for 2.5s {
+    at 0s set t.temperature 25.5C
+    at 0s set t.humidity 50.5%
+    at 0s set t.pressure 100550
+    expect term "25 C, 1005 hPa, 50 %" by 1.2s
+    at 1.3s set t.temperature 5.5C
+    at 1.3s set t.humidity 90.5%
+    at 1.3s set t.pressure 90550
+    expect term "5 C, 905 hPa, 90 %" by 2.4s
+    expect term never "ERR"
+}

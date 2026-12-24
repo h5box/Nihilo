@@ -129,5 +129,17 @@ pub fn scene<'a>(d: &'a Design, r: &mut Random) -> (Scene<'a>, Raster) {
 /// A rectangular pad on the upper side.
 pub fn pad(net: NetId, at: Point, size: (f64, f64)) -> Terminal {
     let shape = Shape::rect(at, size, 0.0, 0.0);
-    Terminal { net: Some(net), part: 0, shape, at, size, rot_deg: 0.0, corner: 0.0, on: [true, false], through: false, hot: false }
+    Terminal {
+        net: Some(net),
+        part: 0,
+        shape,
+        at,
+        size,
+        rot_deg: 0.0,
+        corner: 0.0,
+        on: [true, false],
+        through: false,
+        relief: false,
+        hot: false,
+    }
 }

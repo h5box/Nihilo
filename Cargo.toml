@@ -13,6 +13,7 @@ nihilo-ir = { path = "crates/nihilo-ir" }
 nihilo-geom = { path = "crates/nihilo-geom" }
 nihilo-fab = { path = "crates/nihilo-fab" }
 nihilo-mech = { path = "crates/nihilo-mech" }
+nihilo-motion = { path = "crates/nihilo-motion" }
 nihilo-physics = { path = "crates/nihilo-physics" }
 nihilo-solid = { path = "crates/nihilo-solid" }
 nihilo-lab = { path = "crates/nihilo-lab" }
