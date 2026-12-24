@@ -10,21 +10,21 @@ device TAms1117Test {
     net OUT_R33 3.3V
     r33: Ams1117_33
     r33.VIN -- IN_R33
-    r33.GND -- GND
+    r33.GROUND -- GND
     r33.VOUT -- OUT_R33
 
     net IN_R50 7V
     net OUT_R50 5V
     r50: Ams1117_50
     r50.VIN -- IN_R50
-    r50.GND -- GND
+    r50.GROUND -- GND
     r50.VOUT -- OUT_R50
 
     net IN_R18 3.5V
     net OUT_R18 1.8V
     r18: Ams1117_18
     r18.VIN -- IN_R18
-    r18.GND -- GND
+    r18.GROUND -- GND
     r18.VOUT -- OUT_R18
 
     net IN_ADJ 7V
@@ -32,7 +32,7 @@ device TAms1117Test {
     adj: Ams1117Adj
     adj.VIN -- IN_ADJ
     adj.VOUT -- OUT_ADJ
-    OUT_ADJ -- adj_top: Res(330) -- adj.ADJ -- adj_low: Res(1k) -- GND
+    OUT_ADJ -- adj_top: Res(330) -- adj.ADJ_GND -- adj_low: Res(1k) -- GND
 
     harness {
         bench_r33: BenchSupply

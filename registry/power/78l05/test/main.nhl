@@ -9,9 +9,9 @@ device T78l05Test {
     net IN_A 9V
     net OUT_A 5V
     a: Ua78l05
-    a.VIN -- IN_A
+    a.INPUT -- IN_A
     a.GND -- GND
-    a.VOUT -- OUT_A
+    a.OUTPUT -- OUT_A
 
     harness {
         bench_a: BenchSupply

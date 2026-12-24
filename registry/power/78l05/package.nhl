@@ -10,12 +10,12 @@ use passive
 part Ua78l05 {
     class regulator
     brief "UTC 78L05G-AB3, 5 V, 100 mA, SOT-89"
-    pin 1 VOUT power-out operating 4.75V..5.25V
+    pin 1 OUTPUT power-out operating 4.75V..5.25V
     pin 2 GND ground
-    pin 3 VIN power-in operating 7V..20V absolute -0.3V..30V
-    need decoupling VIN 1uF within 6mm
-    need decoupling VOUT 100nF within 6mm
-    model { ldo reg VIN VOUT GND VIN volts 5V dropout_volts 1.37V dropout_ohms 5.5ohm limit 330mA iq 2mA out_ohms 0.15ohm line 0.0006 }
+    pin 3 INPUT power-in operating 7V..20V absolute -0.3V..30V
+    need decoupling INPUT 1uF within 6mm
+    need decoupling OUTPUT 100nF within 6mm
+    model { ldo reg INPUT OUTPUT GND INPUT volts 5V dropout_volts 1.37V dropout_ohms 5.5ohm limit 330mA iq 2mA out_ohms 0.15ohm line 0.0006 }
     rating { amps 100mA; watts 0.35W; junction -40C..150C; ambient -40C..85C }
     source {
         maker "UTC"; mpn "78L05G-AB3-R"; lcsc "C71136"

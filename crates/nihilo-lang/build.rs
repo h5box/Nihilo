@@ -32,7 +32,9 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     println!("cargo::rerun-if-changed={}", dir.display());
     for e in entries.flatten() {
         let p = e.path();
-        if e.file_name().to_string_lossy().starts_with('.') {
+        // The tests of a package are not part of it, see `Registry::add_dir`.
+        let tests = e.file_name() == "test" && dir.join("package.nhl").is_file();
+        if tests || e.file_name().to_string_lossy().starts_with('.') {
             continue;
         }
         if p.is_dir() { walk(&p, out) } else { out.push(p) }

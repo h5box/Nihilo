@@ -1,3 +1,4 @@
+# Texas Instruments SBVS320D, page 3
 pad,name,kind
 1,IN,power-in
 2,GND,ground

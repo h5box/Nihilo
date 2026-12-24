@@ -11,12 +11,12 @@ use passive
 part L78m05 {
     class regulator
     brief "L78M05ABDT, 5 V, 500 mA, DPAK"
-    pin 1 IN power-in operating 7V..25V absolute -0.3V..35V
+    pin 1 INPUT power-in operating 7V..25V absolute -0.3V..35V
     pin 2 GND ground
-    pin 3 OUT power-out operating 4.8V..5.2V
-    need decoupling IN 1uF within 6mm
-    need decoupling OUT 100nF within 6mm
-    model { ldo reg IN OUT GND IN volts 5V dropout_volts 1.5V dropout_ohms 1ohm limit 700mA iq 6mA out_ohms 0.1ohm line 0.001 }
+    pin 3 OUTPUT power-out operating 4.8V..5.2V
+    need decoupling INPUT 1uF within 6mm
+    need decoupling OUTPUT 100nF within 6mm
+    model { ldo reg INPUT OUTPUT GND INPUT volts 5V dropout_volts 1.5V dropout_ohms 1ohm limit 700mA iq 6mA out_ohms 0.1ohm line 0.001 }
     rating { amps 500mA; watts 1W; theta-ja 100C/W; junction -40C..125C; ambient -40C..85C }
     source {
         maker "STMicroelectronics"; mpn "L78M05ABDT-TR"; lcsc "C58069"

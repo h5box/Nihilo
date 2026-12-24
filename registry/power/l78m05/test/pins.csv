@@ -1,3 +1,4 @@
+# STMicroelectronics DS0425 Rev 24, page 3
 pad,name,kind
 1,INPUT,power-in
 2,GND,ground

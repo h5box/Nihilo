@@ -16,12 +16,12 @@ use passive
 part Ams1117_33 {
     class regulator
     brief "AMS1117-3.3, 3.3 V, 1 A, SOT-223"
-    pin 1 GND ground
+    pin 1 GROUND ground
     pin 2 4 VOUT power-out operating 3.201V..3.399V
     pin 3 VIN power-in operating 4.8V..15V absolute -0.3V..15V
     need decoupling VIN 10uF within 6mm
     need decoupling VOUT 22uF within 6mm
-    model { ldo reg VIN VOUT GND VIN volts 3.3V dropout_volts 0.95V dropout_ohms 0.19ohm limit 1.1A iq 5mA out_ohms 4mohm line 0.00005 }
+    model { ldo reg VIN VOUT GROUND VIN volts 3.3V dropout_volts 0.95V dropout_ohms 0.19ohm limit 1.1A iq 5mA out_ohms 4mohm line 0.00005 }
     rating { amps 1A; watts 1.2W; theta-ja 90C/W; junction -40C..125C; ambient -40C..85C }
     source {
         maker "Advanced Monolithic Systems"; mpn "AMS1117-3.3"; lcsc "C6186"
@@ -44,12 +44,12 @@ part Ams1117_33 {
 part Ams1117_50 {
     class regulator
     brief "AMS1117-5.0, 5 V, 1 A, SOT-223"
-    pin 1 GND ground
+    pin 1 GROUND ground
     pin 2 4 VOUT power-out operating 4.85V..5.15V
     pin 3 VIN power-in operating 6.5V..15V absolute -0.3V..15V
     need decoupling VIN 10uF within 6mm
     need decoupling VOUT 22uF within 6mm
-    model { ldo reg VIN VOUT GND VIN volts 5V dropout_volts 0.95V dropout_ohms 0.19ohm limit 1.1A iq 5mA out_ohms 4mohm line 0.00005 }
+    model { ldo reg VIN VOUT GROUND VIN volts 5V dropout_volts 0.95V dropout_ohms 0.19ohm limit 1.1A iq 5mA out_ohms 4mohm line 0.00005 }
     rating { amps 1A; watts 1.2W; theta-ja 90C/W; junction -40C..125C; ambient -40C..85C }
     source {
         maker "Advanced Monolithic Systems"; mpn "AMS1117-5.0"; lcsc "C6187"
@@ -72,12 +72,12 @@ part Ams1117_50 {
 part Ams1117_18 {
     class regulator
     brief "AMS1117-1.8 of UMW, 1.8 V, 1 A, SOT-223"
-    pin 1 GND ground
+    pin 1 GROUND ground
     pin 2 4 VOUT power-out operating 1.764V..1.836V
     pin 3 VIN power-in operating 3.2V..12V absolute -0.3V..18V
     need decoupling VIN 10uF within 6mm
     need decoupling VOUT 22uF within 6mm
-    model { ldo reg VIN VOUT GND VIN volts 1.8V dropout_volts 0.98V dropout_ohms 0.2ohm limit 2.1A iq 5mA out_ohms 10mohm line 0.0013 }
+    model { ldo reg VIN VOUT GROUND VIN volts 1.8V dropout_volts 0.98V dropout_ohms 0.2ohm limit 2.1A iq 5mA out_ohms 10mohm line 0.0013 }
     rating { amps 1A; watts 0.83W; theta-ja 120C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "UMW"; mpn "AMS1117-1.8"; lcsc "C347220"
@@ -103,12 +103,12 @@ part Ams1117_18 {
 part Ams1117Adj {
     class regulator
     brief "AMS1117-ADJ of UMW, adjustable from 1.25 V, 1 A, SOT-223"
-    pin 1 ADJ analog
+    pin 1 ADJ_GND analog
     pin 2 4 VOUT power-out operating 1.231V..10.7V
     pin 3 VIN power-in operating 2.55V..12V absolute -0.3V..18V
     model {
         // Regulates against ADJ, so what stands at VOUT is not `volts`.
-        ldo reg VIN made ADJ VIN volts 1.25V dropout_volts 0.98V dropout_ohms 0.2ohm limit 2.1A iq 60uA out_ohms 5mohm line 0.0013
+        ldo reg VIN made ADJ_GND VIN volts 1.25V dropout_volts 0.98V dropout_ohms 0.2ohm limit 2.1A iq 60uA out_ohms 5mohm line 0.0013
         resistor lead made VOUT ohms 5mohm
     }
     rating { amps 1A; watts 0.83W; theta-ja 120C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }

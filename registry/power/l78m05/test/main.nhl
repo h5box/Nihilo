@@ -9,9 +9,9 @@ device TL78m05Test {
     net IN_A 8V
     net OUT_A 5V
     a: L78m05
-    a.IN -- IN_A
+    a.INPUT -- IN_A
     a.GND -- GND
-    a.OUT -- OUT_A
+    a.OUTPUT -- OUT_A
 
     harness {
         bench_a: BenchSupply

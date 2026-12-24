@@ -13,7 +13,7 @@ part Ref5025 {
     pin 2 VIN power-in operating 2.7V..18V absolute -0.3V..18V
     pin 3 TEMP analog
     pin 4 GND ground
-    pin 5 TRIM analog
+    pin 5 TRIM_NR analog
     pin 6 VOUT power-out operating 2.4975V..2.5025V
     pin 7 NC no-connect
     need decoupling VIN 1uF within 5mm
