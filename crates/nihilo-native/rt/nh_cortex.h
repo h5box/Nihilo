@@ -125,28 +125,29 @@ typedef struct nh_cortex {
     uint32_t enabled[NH_CORTEX_WORDS], pending[NH_CORTEX_WORDS], active[NH_CORTEX_WORDS], line[NH_CORTEX_WORDS];
     uint8_t priority[NH_CORTEX_EXCEPTIONS];
 
-    uint32_t vtor, prigroup, scr, ccr, shcsr, cfsr, hfsr, dfsr, mmfar, bfar, actlr;
+    uint32_t vtor, prigroup, scr, ccr, shcsr, cfsr, hfsr, mmfar, bfar, actlr;
     uint32_t cpacr, fpccr, fpcar, fpdscr;
-    uint32_t demcr, dwt_ctrl, mpu_rnr;
+    uint32_t demcr, dwt_ctrl;
 
     /* Time in cycles of HCLK, see nh_cortex_cycle() */
     uint64_t period_fs, clock_cycle;
     nh_time clock_time;
 
-    uint64_t cyccnt_base;          /* cycle in which DWT_CYCCNT was 0, or its value while it stands */
-    uint64_t slept_from;           /* CYCCNT stands during sleep */
-    uint32_t tick_ctrl, tick_load; /* SYST_CSR without COUNTFLAG, SYST_RVR */
-    uint32_t tick_held, tick_flag; /* the counter while it stands; COUNTFLAG */
-    uint64_t tick_zero, tick_was;  /* cycle in which the counter gets to 0 next and got there last */
+    uint32_t cyccnt_runs, cyccnt_held; /* DWT_CYCCNT stands during sleep, too */
+    uint64_t cyccnt_base;              /* cycle in which it was 0 */
+    uint32_t tick_ctrl, tick_load;     /* SYST_CSR without COUNTFLAG, SYST_RVR */
+    uint32_t tick_flag;                /* COUNTFLAG */
+    uint32_t tick_held;                /* the counter while it stands */
+    uint32_t tick_top;                 /* what it began with when it was last at 0 */
+    uint64_t tick_was, tick_zero;      /* cycle in which it got to 0 last, and will next */
 
     uint32_t sleeping;     /* 0, 1 after WFI, 2 after WFE */
     uint32_t event;        /* the event register of WFE */
     uint32_t locked;       /* lockup: only a reset helps */
     uint32_t reset_wanted; /* 1 + nh_cortex_reason */
-    uint32_t refused;      /* a bus error to come: its bits of CFSR */
-    uint32_t refused_at;
-    uint32_t looks;    /* nh_cortex_look() has something to do */
-    uint32_t entering; /* exception whose handler begins in the cycle entry_end, 0 for none */
+    uint32_t refused;      /* a fault to come: its bits of CFSR, or bit 31 for a vector */
+    uint32_t looks;        /* nh_cortex_look() has something to do */
+    uint32_t entering;     /* exception whose handler begins in the cycle entry_end, 0 for none */
     uint64_t entry_end;
 } nh_cortex;
 
@@ -180,7 +181,8 @@ void nh_cortex_nmi(nh_part *p, const nh_cortex_chip *k, void *state);
 void nh_cortex_wakes(nh_part *p, const nh_cortex_chip *k, void *state);
 
 /* The access under way goes to nothing: the core gets a bus error. Say first with nh_fault()
- * what the firmware did wrong, if you know more than the address. */
+ * what the firmware did wrong. The core takes it after the instruction, unlike a real one, which
+ * stands at a load that fails: BFAR is right then, the saved pc is a few instructions late. */
 void nh_cortex_refuses(nh_part *p, void *state, uint32_t addr, bool write);
 
 /* When nh_cortex_look() wants to be called, NH_NEVER for not at all; and that call. */
