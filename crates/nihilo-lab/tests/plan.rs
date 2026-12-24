@@ -429,8 +429,10 @@ fn a_chip_that_says_nothing() {
     ];
     // Half an ohm in series with a capacitor counts only while a live cable is plugged in.
     let surge = ["usb.tvs missing", "usb.tvs.A open", "usb.tvs.K open", "usb.rdamp.B - usb.tvs.K"];
-    let spare =
-        ["mcu.PD6 - mcu.PD7", "mcu.PD7 - mcu.PA1", "mcu.PA2 - mcu.VSS", "mcu.VSS - mcu.PD0", "mcu.PD0 - mcu.VDD", "mcu.PC1 - mcu.PC2"];
+    // PC1 is the button. With the capacitance of PC2 beside its own the pull-up of 45 kohm needs
+    // 0.8 us for 63 %, the program looks sooner, and takes the button for pressed: the light is on
+    // from the start, and the press puts it out. So this one is found.
+    let spare = ["mcu.PD6 - mcu.PD7", "mcu.PD7 - mcu.PA1", "mcu.PA2 - mcu.VSS", "mcu.VSS - mcu.PD0", "mcu.PD0 - mcu.VDD"];
     t.only_these_escape(&[&filter, &small, &host, &plug, &data, &surge, &spare]);
     t.second_opinion(20);
     t.no_false_alarms(20);
