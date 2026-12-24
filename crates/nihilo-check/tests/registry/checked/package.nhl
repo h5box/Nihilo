@@ -294,3 +294,62 @@ part Split {
     footprint "SOT-23-3" { pad 1 rect 1mm x 0.6mm at -1mm 0.95mm; pad 2 rect 1mm x 0.6mm at -1mm -0.95mm; pad 3 rect 1mm x 0.6mm at 1mm 0mm }
     body 1.3mm x 2.9mm x 1mm
 }
+
+// For large currents.
+part Strong {
+    class transistor
+    pin 1 G passive
+    pin 2 S passive
+    pin 3 D passive
+    model { nmos m D G S vto 1.4V kp 140 }
+    rating { amps 40A }
+    source { mpn "STRONG"; price 0.1USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+}
+
+part Screwed {
+    class connector
+    pin 1 P passive max 16A
+    pin 2 N passive max 16A
+    source { mpn "SCREWED"; price 0.1USD }
+    footprint "jack" { pad 1 tht circle 2mm x 2mm at 0mm 0mm drill 1mm; pad 2 tht circle 2mm x 2mm at 5mm 0mm drill 1mm; edge left 3mm }
+    body 10mm x 10mm x 5mm leads 3mm
+}
+
+part Thick {
+    class fuse
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 5mohm }
+    rating { amps 10A }
+    source { mpn "THICK"; price 0.1USD }
+    footprint "0603" { pad 1 rect 0.8mm x 0.8mm at -0.8mm 0mm; pad 2 rect 0.8mm x 0.8mm at 0.8mm 0mm }
+}
+
+part Mains {
+    class harness
+    pin 1 P power-out
+    pin 2 N ground
+    model { supply s P N volts 12V ohms 50mohm }
+}
+
+// A supply that says how much it gives.
+part Small3A {
+    class harness
+    pin 1 P power-out
+    pin 2 N ground
+    model { supply s P N volts 12V ohms 50mohm }
+    rating { amps 3A }
+}
+
+part Sense {
+    class resistor
+    param value resistance
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms value }
+    source { mpn "SENSE"; price 0.1USD }
+    footprint "0603" { pad 1 rect 0.8mm x 0.8mm at -0.8mm 0mm; pad 2 rect 0.8mm x 0.8mm at 0.8mm 0mm }
+}

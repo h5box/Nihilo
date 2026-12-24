@@ -570,6 +570,27 @@ its ends. The capacitors from each end to ground are in series for it: two of 20
 much it does not start. Two of `2 x (load - 4.5 pF)` are right. A chip that brings these capacitors
 itself is not known to the check.
 
+### C062 - A large current without a name
+
+Two transistors for 5 A or more, a shunt of 10 mohm or less, or a contact for 10 A or more lie on one net, and
+the source names neither a current nor a voltage for it. So it is laid as thin as any signal. Say what it
+carries: `net SOURCES amps 20A`, or `net SOURCES 12V` where the voltage is always the same. A net
+with one such end only is not judged, and neither are bridges inside of a chip.
+
+### C063 - Nothing melts
+
+A plug with contacts for 5 A or more is fed from the `harness`, or a battery is on the board, and a transistor, a
+regulator or an electrolytic capacitor hangs right on it. When that fails, it fails shorted,
+and gets all that the supply has. Put a fuse behind the plug. Where the supply itself gives less than 5 A, say
+so with `rating { amps 3A }` of its part. USB is not judged: its sources limit themselves.
+What is not seen: a fuse in the cable, and a short behind an inductor or a resistor.
+
+### C064 - Nothing holds the board
+
+Two or more connectors for cables sit at the edge of a board without a hole and without an enclosure.
+Whoever pulls at one cable pulls at the other. Write `screws "M3" inset 4mm` in `board`. A note, since
+some boards are glued or clamped.
+
 ## Static laws: purchase
 
 ### C040 - Discontinued, or about to be
