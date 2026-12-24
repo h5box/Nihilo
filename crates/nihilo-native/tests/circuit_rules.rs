@@ -1399,7 +1399,8 @@ fn stored(d: &Device, volts: &[f64], amps: impl Fn(usize) -> f64, inner: impl Fn
                 // The integral of v dq.
                 Capacitor if p("v_half") > 0.0 => {
                     let half = p("v_half");
-                    0.5 * p("farads") * half * half * (1.0 + (behind() / half).powi(2)).ln()
+                    let (floor, v) = (p("floor"), behind());
+                    0.5 * p("farads") * (floor * v * v + (1.0 - floor) * half * half * (1.0 + (v / half).powi(2)).ln())
                 }
                 Capacitor => 0.5 * p("farads") * behind().powi(2),
                 Inductor => 0.5 * p("henries") * amps(id).powi(2),

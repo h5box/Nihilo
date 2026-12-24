@@ -50,7 +50,11 @@ typedef struct nh_step {
 /* Newton's rounds, 0 when they did not get anywhere. */
 typedef int nh_solver(const nh_step *s);
 
-#define NH_ROUNDS 20
+/* Ten cells with their wires, 16 switches between them and three regulators take more than
+ * 20 from nothing, as every sixth round goes half the way. */
+#define NH_ROUNDS 40
+/* How often all of a cluster is solved again because a guard, or who steps along, has changed. */
+#define NH_PASSES 20
 /* Every so many rounds one goes half its way: two points on both sides of a bend could send it to
  * each other for ever. Few steps take that long. */
 #define NH_PATIENCE 6
@@ -146,6 +150,7 @@ typedef struct nh_ldo {
 } nh_ldo;
 typedef struct nh_store {
     double farads, per_half, esr; /* per_half is 0 for a constant capacitance */
+    double floor;                 /* share of `farads` that is left at any voltage */
 } nh_store;
 typedef struct nh_coil {
     double henries, dcr;
@@ -739,7 +744,8 @@ static inline nh_charge nh_fill(const nh_store *c, double from, double v) {
     } else {
         angle = nh_atan(a) - nh_atan(b);
     }
-    return (nh_charge){c->farads / c->per_half * angle, c->farads / (1 + a * a)};
+    double fades = c->farads * (1 - c->floor), stays = c->farads * c->floor;
+    return (nh_charge){stays * (v - from) + fades / c->per_half * angle, stays + fades / (1 + a * a)};
 }
 
 /* ----------------------------------------------------------------- tables */

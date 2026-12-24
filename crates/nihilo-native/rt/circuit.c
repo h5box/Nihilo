@@ -1155,7 +1155,8 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
         card[0] = open ? 0 : 1 / at_least(p[2] >= 0.5 ? p[0] : p[1], LEAST_OHMS);
         break;
     case NH_CAPACITOR:
-        *(nh_store *)card = (nh_store){open ? 0 : at_least(p[0], 0), p[2] == 0 ? 0 : 1 / fabs(p[2]), at_least(p[1], 0)};
+        *(nh_store *)card = (nh_store){open ? 0 : at_least(p[0], 0), p[2] == 0 ? 0 : 1 / fabs(p[2]), at_least(p[1], 0),
+                                       smaller(at_least(p[3], 0), 1)};
         break;
     case NH_INDUCTOR:
         *(nh_coil *)card = open ? (nh_coil){1e-12, 1e12} : (nh_coil){at_least(p[0], 1e-15), at_least(p[1], 0)};
@@ -4916,7 +4917,7 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, rails from, con
                     .after = after,
                     .mutual = from == AS_TRIED && d->rails > 1 ? mutual : 0};
     bool moved = true;
-    for (int i = 0; moved && i < NH_ROUNDS; i++) {
+    for (int i = 0; moved && i < NH_PASSES; i++) {
         if (k == 0 && c->joined && !ask_members(c, end, euler))
             return false;
         for (int j = 0; j < d->nodes; j++) {
@@ -4929,11 +4930,11 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, rails from, con
         count_solve(c, k);
         if (!d->solve(&step))
             return false;
-        moved = d->guarded && settle_guards(c, k, y_of(c), i < NH_ROUNDS / 2 ? LATE : 1e-6);
+        moved = d->guarded && settle_guards(c, k, y_of(c), i < NH_PASSES / 2 ? LATE : 1e-6);
         /* As long as the current is not there yet it does not bend the way to the corner. */
         s->turn = moved ? smaller(s->turn, first_turn(c, k)) : s->turn;
         moved |= settle_loads(c, k);
-        moved |= k == 0 && c->joined && surprises_members(c, i < NH_ROUNDS / 2 ? TOGETHER : NH_STILL);
+        moved |= k == 0 && c->joined && surprises_members(c, i < NH_PASSES / 2 ? TOGETHER : NH_STILL);
     }
     double sum = 0;
     for (int i = 0; i < unknown; i++)
@@ -5940,7 +5941,8 @@ static nh_time piece_end(const nh_circuit *c, int p) {
  * volt, F. What lies behind series resistance needs its time. */
 static double store_takes(const nh_circuit *c, const nh_element_def *e, double h) {
     const nh_store *store = (const nh_store *)(card_of(c) + e->card);
-    double u = inner_of(c)[e->slot] * store->per_half, farads = store->farads / (1 + u * u);
+    double u = inner_of(c)[e->slot] * store->per_half;
+    double farads = store->farads * (store->floor + (1 - store->floor) / (1 + u * u));
     return farads * h / (h + farads * store->esr);
 }
 

@@ -17,11 +17,13 @@ drive resistances, those of supplies and injections) are never below 1 mΩ.
 
 ```
 q = farads · vc                             v_half = 0
-  = farads · v_half · atan(vc / v_half)     otherwise
+  = farads · (floor · vc + (1 - floor) · v_half · atan(vc / v_half))     otherwise
 ```
 
-Ceramic capacitors lose capacitance under bias, `C = farads / (1 + (vc/v_half)²)`:
-`v_half` is the voltage at which half is left.
+Ceramic capacitors lose capacitance under bias, `C = farads (floor + (1 - floor) / (1 + (vc/v_half)²))`:
+`v_half` is the voltage at which half of what can go has gone, `floor` the share that stays at any
+voltage. Without a floor a capacitor that is charged through an inductance rings to several times
+what is measured, for it takes hardly any charge above its rated voltage.
 
 **inductor** `henries · di/dt = va - vb - dcr · i`.
 

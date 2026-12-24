@@ -743,7 +743,7 @@ model {
 | element | terminals | parameters (default) |
 |---|---|---|
 | `resistor` | a b | `ohms`, `tc` (0) per °C |
-| `capacitor` | a b | `farads`, `esr` (0), `v_half` (0 = constant): voltage that leaves half of the capacitance |
+| `capacitor` | a b | `farads`, `esr` (0), `v_half` (0 = constant): voltage that leaves half of the capacitance, `floor` (0): share of it that stays at any voltage; `v_half` then halves the rest |
 | `inductor` | a b | `henries`, `dcr` (0) |
 | `diode` | anode cathode | `is`, `n` (1), `rs` (0), `cj` (0), `bv` (0 = none), `rbv` (1), `tc_v` (-2mV) |
 | `nmos`, `pmos` | drain gate source | `vto`, `kp`, `lambda` (0), `rds` (0), `cgs cgd cds` (0), `body_is` (1e-12), `body_n` (1), `body_rs` (0.01) |
