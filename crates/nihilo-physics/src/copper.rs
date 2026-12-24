@@ -206,12 +206,19 @@ fn spare(d: &Design, net: NetId, (pin, lost): &(PinRef, f64)) -> f64 {
 }
 
 /// `amps` into pins of supply nets and of ground, positive where a pin takes
-/// current out of the net. One report per net that carries any.
+/// current out of the net. One report per net that carries any, as [`warmed`] by all of them.
 pub fn rail_drop(d: &Design, l: &Layout, amps: &[(PinRef, f64)]) -> Vec<RailDrop> {
-    rail_drop_at(d, l, amps, CELL_MM)
+    let mut rails = rail_drop_at(d, l, amps, CELL_MM);
+    if rails.iter().any(|r| judge::warmth(d, r) > judge::WARM_K) {
+        let heats: Vec<_> = rails.iter().map(|r| copper_heat_at(d, l, r.net, amps)).collect();
+        for (r, kelvin) in rails.iter_mut().zip(by_currents(d, l, &heats)) {
+            r.solved_kelvin = Some(kelvin);
+        }
+    }
+    rails
 }
 
-/// [`rail_drop`] with cells of another size, to see what they do to the result.
+/// What [`rail_drop`] finds in the copper alone, with cells of another size to see what they do to it.
 pub fn rail_drop_at(d: &Design, l: &Layout, amps: &[(PinRef, f64)], cell_mm: f64) -> Vec<RailDrop> {
     let supplies = (0..d.nets.len()).filter(|n| d.nets[*n].is_supply());
     supplies.filter_map(|net| Some(Rail::new(d, l, net, amps)?.report(cell_mm))).collect()

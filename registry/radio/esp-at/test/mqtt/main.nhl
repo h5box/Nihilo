@@ -1,0 +1,162 @@
+// Three modules in one network with a broker of MQTT. Two hang on terminals, and the first scenario types what
+// Espressif has printed as an example (ESP-AT user guide, "MQTT AT Examples", MQTT over TCP) and expects the
+// answers printed there. The third is used by a controller through the driver.
+use mcu/esp32c3
+use radio/esp-at
+use world/bench-supply
+use world/terminal
+use world/wlan
+
+device EspAtMqttTest {
+    net V3V3 3.3V
+    net GND ground
+
+    publisher: EspAtC3Mini1(1)
+    publisher.3V3 -- V3V3
+    publisher.GND -- GND
+    V3V3 -- ren1: Res(10k) -- publisher.EN
+    publisher.EN -- cen1: Cap(1uF) -- GND
+    V3V3 -- r81: Res(10k) -- publisher.IO8
+
+    subscriber: EspAtC3Mini1(2)
+    subscriber.3V3 -- V3V3
+    subscriber.GND -- GND
+    V3V3 -- ren2: Res(10k) -- subscriber.EN
+    subscriber.EN -- cen2: Cap(1uF) -- GND
+    V3V3 -- r82: Res(10k) -- subscriber.IO8
+
+    radio: EspAtC3Mini1(3)
+    radio.3V3 -- V3V3
+    radio.GND -- GND
+    V3V3 -- ren3: Res(10k) -- radio.EN
+    radio.EN -- cen3: Cap(1uF) -- GND
+    V3V3 -- r83: Res(10k) -- radio.IO8
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren4: Res(10k) -- mcu.EN
+    mcu.EN -- cen4: Cap(1uF) -- GND
+    V3V3 -- r84: Res(10k) -- mcu.IO8
+    mcu.uart(radio) -- radio.at
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        pub: Terminal(115200baud)
+        pub.GND -- GND
+        pub.TX -- publisher.IO6
+        pub.RX -- publisher.IO7
+        sub: Terminal(115200baud)
+        sub.GND -- GND
+        sub.TX -- subscriber.IO6
+        sub.RX -- subscriber.IO7
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+        air: Wlan
+        broker: MqttBroker(port: 8883)
+    }
+}
+
+scenario as-printed for 9s {
+    at 0s set supply.volts 3.3V
+    at 1s send pub "AT+CWMODE=1\r\n"
+    at 1s send sub "AT+CWMODE=1\r\n"
+    at 1100ms send pub "AT+CWJAP=\"espressif\",\"1234567890\"\r\n"
+    at 1100ms send sub "AT+CWJAP=\"espressif\",\"1234567890\"\r\n"
+    expect pub "WIFI GOT IP" by 4s
+    expect sub "WIFI GOT IP" by 4s
+    at 4s send pub "AT+MQTTUSERCFG=0,1,\"publisher\",\"espressif\",\"123456789\",0,0,\"\"\r\n"
+    expect pub "0,0,\"\"\r\n\r\nOK\r\n" by 4100ms
+    at 4s send sub "AT+MQTTUSERCFG=0,1,\"subscriber\",\"espressif\",\"123456789\",0,0,\"\"\r\n"
+    expect sub "0,0,\"\"\r\n\r\nOK\r\n" by 4100ms
+    at 4200ms send pub "AT+MQTTCONN=0,\"192.168.3.102\",8883,1\r\n"
+    expect pub "+MQTTCONNECTED:0,1,\"192.168.3.102\",\"8883\",\"\",1\r\n\r\nOK\r\n" by 4300ms
+    at 4200ms send sub "AT+MQTTCONN=0,\"192.168.3.102\",8883,1\r\n"
+    expect sub "+MQTTCONNECTED:0,1,\"192.168.3.102\",\"8883\",\"\",1\r\n\r\nOK\r\n" by 4300ms
+    at 4400ms send sub "AT+MQTTSUB=0,\"topic\",1\r\n"
+    expect sub "AT+MQTTSUB=0,\"topic\",1\r\n\r\nOK\r\n" by 4500ms
+    at 4500ms send pub "AT+MQTTPUB=0,\"topic\",\"test\",1,0\r\n"
+    expect pub "AT+MQTTPUB=0,\"topic\",\"test\",1,0\r\n\r\nOK\r\n" by 4600ms
+    expect sub "+MQTTSUBRECV:0,\"topic\",4,test" from 4500ms to 4600ms
+    expect broker "topic test" by 4600ms
+    // The guide's second example, with less text.
+    at 5s send pub "AT+MQTTPUBRAW=0,\"topic\",21,0,0\r\n"
+    expect pub "OK\r\n\r\n>" from 5s to 5100ms
+    at 5100ms send pub "{\"Accept\": \"a, b\\c\"}\n"
+    expect pub "+MQTTPUB:OK" by 5200ms
+    expect sub "+MQTTSUBRECV:0,\"topic\",21,{\"Accept\": \"a, b\\c\"}" by 5200ms
+    // A message for nobody
+    at 5500ms send broker "other text\n"
+    expect sub never "other"
+    at 6s send pub "AT+MQTTCLEAN=0\r\n"
+    expect pub "AT+MQTTCLEAN=0\r\n\r\nOK\r\n" by 6100ms
+    at 6s send sub "AT+MQTTCLEAN=0\r\n"
+    expect sub "AT+MQTTCLEAN=0\r\n\r\nOK\r\n" by 6100ms
+    expect pub never "ERROR"
+    expect sub never "ERROR"
+}
+
+// The same through the driver, whose answers are 0 or the codes of esp_at_drv.h.
+scenario driver for 9s {
+    at 0s set supply.volts 3.3V
+    at 200ms send term "sjcup"
+    expect term "start=0\njoin=0\nconnect=0\nonline\nsubscribe=0\npublish=0" by 5s
+    expect broker "room/3/state on, \"warm\" \\ 21" by 5s
+    // Its own message has come back: `stays` for everybody, and it has subscribed to all of its room.
+    expect term "<room/3/state|on, \"warm\" \\ 21|15>" by 5s
+    at 5s send broker "room/3/set 22,5 \"please\"\n"
+    expect term "<room/3/set|22,5 \"please\"|13>" by 5100ms
+    at 5500ms send broker "room/3/longer 0123456789012345678901234567890123456789012345678901234567890123456789\n"
+    expect term "lost=1" by 5600ms
+    at 6s send broker "room/3/set \n"
+    expect term "<room/3/set||0>" by 6100ms
+    at 7s send term "xup"
+    expect term "close=0\noffline\nsubscribe=-24\npublish=-24" by 7500ms
+    expect broker never "gone"
+}
+
+scenario refused for 12s {
+    at 0s set supply.volts 3.3V
+    at 200ms send term "sc"
+    expect term "start=0\nconnect=-23" by 3s
+    at 3s send term "jwc"
+    expect term "join=0\nwrong=-23\nconnect=0" by 6s
+    at 6s set broker.connected 0
+    at 6100ms send term "c"
+    expect term "offline\nconnect=-23" by 7s
+}
+
+// The module comes back by itself, 10 s after it has lost the broker, and still hears its topics.
+scenario the-broker-restarts for 20s {
+    at 0s set supply.volts 3.3V
+    at 200ms send term "sjcu"
+    expect term "subscribe=0" by 5s
+    at 5s set broker.connected 0
+    at 6s set broker.connected 1
+    expect term "offline" from 5s to 5100ms
+    at 7s send term "p"
+    expect term "publish=-24" by 7100ms
+    expect term "online" from 14s to 16s
+    at 17s send broker "room/3/set again\n"
+    expect term "<room/3/set|again|5>" by 17100ms
+    at 18s send term "p"
+    expect term "publish=0" by 18100ms
+}
+
+// Nothing says goodbye: only the pings show it, and the will tells everybody else.
+scenario out-of-reach for 45s {
+    at 0s set supply.volts 3.3V
+    at 200ms send term "sjcu"
+    expect term "subscribe=0" by 5s
+    at 5s set broker.frozen 1
+    expect term "offline" from 5s to 15100ms
+    at 16s set broker.frozen 0
+    expect term "online" from 16s to 27s
+    at 28s set air.connected 0
+    expect broker never "gone" to 15900ms
+    expect broker "room/3/state gone" from 15900ms to 16100ms
+    expect broker "room/3/state gone" from 33s to 44s // one and a half times 10 s after it has said something
+}

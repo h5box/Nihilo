@@ -1,0 +1,52 @@
+// Written after `nihilo explain block/rail-3v3` and nothing else: a small board fed with 5 V through a terminal and a metre of cable.
+use block/rail-3v3
+use connector/screw-terminal
+use connector/jst-xh
+use passive
+use world/bench-load
+use world/bench-touch
+
+device User {
+    net V5 5V
+    net GND ground
+    net V33 3.3V
+    net GOOD
+    feed: Screw2
+    feed.P1 -- V5
+    feed.P2 -- GND
+    x: Rail3v3
+    x.vin -- V5
+    x.gnd -- GND
+    x.v3v3 -- V33
+    x.good -- GOOD
+    out: Xh3
+    out.P1 -- V33
+    out.P2 -- GOOD
+    out.P3 -- GND
+    harness {
+        s: Cable
+        s.P -- feed.P1
+        s.N -- feed.P2
+        load: BenchLoad
+        load.P -- out.P1
+        load.N -- out.P3
+    }
+    limits { ambient 0C..60C }
+    board { size 30mm x 25mm; place feed edge left; place out edge right }
+}
+
+// The supply runs already, and the plug is put in.
+scenario plugged-in for 400ms {
+    at 0s { set s.volts 5V; set s.plugged 0 }
+    at 1ms set s.plugged 1
+    expect volts V5 0V..6.5V from 1ms to 2ms
+    expect volts V33 3.2V..3.4V from 5ms
+    expect volts GOOD 3.2V..3.4V from 300ms
+}
+
+// What "3.3 V from 5 V" lets a user hope for: 300 mA, half of what the regulator's name promises.
+scenario loaded for 3s {
+    at 0s set s.volts 5V
+    at 300ms set load.amps 300mA
+    expect volts V33 3.2V..3.4V from 5ms
+}

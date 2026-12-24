@@ -135,6 +135,7 @@ fn every_number_in_its_place() {
             rise_seconds: at(10),
             fall_seconds: at(11),
             edges: (at(12) + at(13)) as u64,
+            fastest: 0.0,
         };
         assert_eq!(*net, expected);
     }

@@ -189,6 +189,9 @@ point. Closed chains and a base that moves cannot be said.
   lack the heat of the ripple, and nothing shows its peaks. A converter and a servo
   drive agree with switches in ngspice within 2 % in current and 5 % in heat; without a load the
   heat of the converter, 36 mW, comes out a tenth too high.
+- A converter whose diode is on the board leaves out pulses when little is asked for. Only `--exact` has the pauses: the
+  average goes on evenly, without the ripple of 5 V and 12 V that comes from them, and what it draws is that of the
+  pulses there would be. For the LMR16030 from 5 to 100 mA at 5 V that is within 11 % of `--exact`.
 - A `pmsm` induces sines, has the same inductance in every direction and does not saturate; no
   motor has cogging or losses in its iron; friction and inertia are what the model of the part says of its
   shaft. Motor and shaft hear of each other every 50 us, 20 us in `exact`: what happens faster in a motor whose
@@ -304,7 +307,8 @@ takes TIM1 only. There are no drivers for I2C and the watchdogs. The frequency o
 crystal starts with its capacitors is not computed. The current of the chip is interpolated between typical
 values with all peripherals off. How strongly it pulls NRST low is an estimate.
 
-**ESP32-C3.** It has been compared with Espressif's emulator and with the manual, never with a chip. The
+**ESP32-C3.** It has been compared with Espressif's emulator, with the manual, and in instructions, memory, SPI, one serial
+port, USB and the watchdog with a real chip (`plan/truth`). The
 radio is not there for a program on the chip itself. The maker no longer recommends the module, ESP32-C3-MINI-1-N4, for
 new designs; its successor N4X has a later revision of the chip, and has not been looked at. The model has the core at 80 MHz or less, interrupts, both UARTs, the system timer,
 watchdogs, pins, the PWM, single conversions of ADC1, SPI2 as a controller that exchanges whole bytes,
@@ -316,27 +320,31 @@ the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of th
 converter, series of conversions, thresholds and attenuations other than 12 dB; of CAN the modes to
 listen only and to test itself, two filters, taking a request back, and where in a frame an error or a
 lost arbitration was; of the RMT everything but one sender. After an error the wait for a quiet bus is
-counted as if the others kept silent. Of the flash there are the commands that `hal_store.h` needs, over one
+counted as if the others kept silent, and a controller whose TX and RX are one pin takes its own frames for broken and
+leaves the bus, where that chip goes on trying. Of the flash there are the commands that `hal_store.h` needs, over one
 data line; the controller for them is not in the manual, its registers are those of Espressif's ESP-IDF, and
 Espressif's emulator takes the same driver. What a loss of the supply leaves half erased or half programmed
 is made up, and that the flash loses its supply together with the pin EN is an assumption. That a program
 reads old values out of the cache behind what it has written is not noticed. The calibration of the ADC is not in the manual: places in the
 eFuses, analog registers and the curve are those of Espressif's ESP-IDF, and model and driver share them,
-so a misreading of that source would not show. A source too weak for the sampling time is not noticed.
+so a misreading of that source would not show. A source too weak for the sampling time is not noticed,
+and a pin that nobody holds keeps its voltage where a real chip read 48 to 68 mV after 0 V.
+Serial lines that rest at low are refused, a time-out of a receiver comes later than it should by one character, and nothing shows
+that one is on its way. How long the ROM takes is an estimate; the chip is faster than the model, below 10 ms against 15 ms.
 The chip cannot measure its supply, so `hal_supply_mv()` is missing and `hal_adc_read()` takes it for 3.3
 V. The USB port has been tried with `world/computer` alone, which is written after the standard but is
 ours too; what the chip says about itself is compared with a listing from a real one. The computer knows
-no hubs and no suspend, and leaves a device alone after three attempts, until it is plugged in again. A
+no hubs and no suspend, and leaves a device alone after three attempts, until it is plugged in again. That it fetches two packets a
+millisecond and loses a device that was reset for half a second was measured with one computer; others may differ. A
 board that leads the wires straight to a socket does not pass `fab`: what a spark clamp leaves is still too much for
 the chip, and 5 V at a data line feed the board through it. `protection/tpd2s701` holds off both, as in the
 device beside the package, at 1.10 USD; whether the signal is still good behind it nobody has computed or measured. A
 program has to call `hal_usb_replug()` when no computer is there for some seconds. That `hal_half_write()` lets go of the wire within 2 us
 holds as long as no interrupt comes in between. The times are more approximate than those of other chips:
 Espressif publishes no table of instructions, and what a real chip of revision 0.4 said (`plan/truth`) is not all in the
-model yet: it needs 32 cycles for a division and 4 or 5 for a register of a unit. The ROM leaves the flash at 20 MHz with one data
+model yet: it needs 3 to 35 cycles for a division, the more the smaller the divisor, and 4 or 5 for a register of a unit. The ROM leaves the flash at 20 MHz with one data
 line, 14.6 us for every 32 bytes that the cache does not hold, as that chip took. The start-up code sets 80 MHz and two lines,
-2.1 us, reads a pattern to see whether that is right, and goes back if not. The chip has read like this without a fault, but
-has not run this start-up code yet. Four lines would take 1.25 us and are not used: not every flash is ready for them. The drivers run
+2.1 us, reads a pattern to see whether that is right, and goes back if not; both have been seen on that chip. Four lines would take 1.25 us and are not used: not every flash is ready for them. The drivers run
 in RAM. `hal_store_write()` lost data on that chip because the controller of the flash forgets commands while it
 waits for an erasure; the model does so now, and the driver waits. The device starts by direct boot, which
 the manual describes, without a loader: no update over the air, no encrypted flash. The brown-out
@@ -344,17 +352,23 @@ detector is not set up; below 2.7 V the model is off, the true chip may do anyth
 there. That the housing leaves the antenna 15 mm of air on all sides, as Espressif recommends, is not checked.
 
 **Wireless network.** `radio/esp-at` is the module with the ESP32-C3 and the firmware ESP-AT that Espressif gives away: any
-controller with a serial port joins a network with it and has one TCP connection. The model answers as the published
-user guide says, whose example of a client passes line for line; it has been compared with nothing else, neither with
-the firmware itself, which is not in Nihilo, nor with a module. Not in the guide are all the times (start 0.6 s, up to
+controller with a serial port joins a network with it and has one TCP connection, or one to a broker of MQTT. The model
+answers as the published user guide says, whose examples of a client and of MQTT over TCP pass line for line; it has been
+compared neither with the firmware itself, which is not in Nihilo, nor with a module. Not in the guide are all the times (start 0.6 s, up to
 5 s of search, 0.3 s for the address, 18 s without an answer, 10 s between signs of life), where its answers have empty
 lines, and in which order it tells of a lost network and a lost connection: estimates or from memory, and the driver relies
-on none of them. The model is a station: no access point of its own, one connection, no UDP, TLS, MQTT, HTTP or Bluetooth, no
+on none of them. The model is a station: no access point of its own, one connection, no UDP, TLS, HTTP or Bluetooth, no
 passthrough, no sleep, no flow control; each such command is a fault with its name. So what is sent goes out in the
 clear. The current is that of the datasheet, 350 mA for as long as a packet takes at 1 Mbit/s and 84 mA while it listens,
 and between two beacons it is taken to run at 21 mA. The network, `world/wlan`, has an access point with two names to
 choose from, no distance, no neighbours and no losses, and a server that takes one connection. That its bytes are
-printed is all it does: nothing leads from there to a real network. The module comes from the factory
+printed is all it does: nothing leads from there to a real network. MQTT is version 3.1.1 in real packets: an independent
+broker, aMQTT 0.12.2, answered the client's with the same bytes as `MqttBroker` in `world/wlan`, but for a message of quality 0
+that it raised to 1, and its decoder reads all packets of both. That was done once by hand and is no test. Quality 2,
+messages above 1024 bytes and sessions that outlast a connection are faults; that the client seeks the broker again after
+10 s is from the source of Espressif's library, the 100 ms that `AT+MQTTCLEAN` takes an estimate. The driver needs 420 of the
+2048 bytes of RAM of a CH32V003 in `examples/room-climate`, stack included, which only publishes; who subscribes adds an
+inbox and has to look every 11 ms, for the model of the module does not wait for a full receive buffer of 128 bytes. The module comes from the factory
 without the firmware. Nihilo says so where the parts are listed, but neither brings it nor writes it; the production test
 finds a module without it only if a scenario expects what the server hears. No device with it has been built, and none has been
 measured or approved for its radio.
@@ -709,8 +723,9 @@ noticeably slower than the fastest, by 28 % at most in the tests. Nobody has tim
 is an inertia: no weight, no link that shakes another, a bus that loses frames or not but never delays them. After
 a fault each joint brakes for itself, so an arm leaves its way a little.
 
-The hub of the arm with six joints, `examples/arm6/hub`, is firmware without a board and without a program for its chip.
-It has moved three such joints and three simulated servos in tests on the host, without the weight of the arm.
+The hub of the arm with six joints, `examples/arm6/hub`, is a board and its firmware, checked and simulated with three
+real servos' models and three joints that are played: a wheel each, without motor and weight. It is not routed, not
+attacked and not built. `hub.c` has also moved three joints with their own firmware and calculated motors on the host.
 
 ## The page for people
 
@@ -791,7 +806,7 @@ the package.
 | EC11E18 | turns at 36 detents in a second, whoever turns it; which level signal B has in a detent is left to chance, as its maker leaves it open |
 | HF2150, HF49FD, SRD-05 | the slowest and least willing relay that the datasheet allows, at room temperature: a warm coil needs more voltage. The inductance of the coil is an estimate, for the SRD-05 the limits for direct current as well. Left out: bouncing and welding contacts, and that the armature changes the inductance |
 | SN74LV1T34 | its delay at 5 V holds at every supply |
-| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; register 80 as it leaves the factory |
+| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that it turns the wire round in 2 µs when no delay is asked for; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; register 80 as it leaves the factory |
 | AS5047P, MT6701, MT6816 | which way the error of an angle goes over a turn; the magnitude that the AS5047P keeps (4700). Left out: burning settings, I2C of the MT6701 and what only it can set, U V W of the MT6816 and on the lines of the MT6701 (the MT6701QT has its own, for one pair of poles), noise on A and B, the lag of the compensated angle while the speed changes, the temperature |
 | AS5600, MT6835 | what a magnet beside the axis costs the AS5600, how far it lags behind a shaft that turns, its gain between the weakest and the strongest field and the resistance of its output; the voltage at which the MT6835 warns of its supply. Left out and reported when a program asks for it: burning settings into either, the watchdog and the magnitude of the AS5600, the calibrations of the MT6835, the speed at its OUT and other places of its pulse at Z. Left out: the fast filter and the hysteresis of the AS5600, the bandwidth of the MT6835, the temperature |
 | KTH7812 | what a magnet beside the axis costs it, the strength of its outputs and of its pull-ups; its hysteresis at A and B is not published and is 0. Left out and reported when a program asks for it: the correction for a magnet beside the chip, other shapes of the pulse at Z, a limit for the frequency at A and B. Left out: its filter of 0.51 ms, which delays no steady turning, and the temperature |

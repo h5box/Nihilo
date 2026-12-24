@@ -1,0 +1,19 @@
+package "1.0.0"
+brief "A weighing bar, 3 kg, 1 mV/V, 1000 ohm"
+
+part Bar {
+    class harness
+    brief "Aluminium weighing bar"
+    pin 1 EP passive
+    pin 2 SP passive
+    pin 3 SN passive
+    pin 4 EN passive
+    stimulus grams 0 0..3000 "what lies on the plate"
+    model {
+        resistor r1 EP SP ohms 1000ohm
+        resistor r2 SP EN ohms 1000ohm
+        resistor r3 EP SN ohms 1000ohm
+        resistor r4 SN EN ohms 1000ohm
+    }
+    behavior "bar.c" { symbol bar }
+}

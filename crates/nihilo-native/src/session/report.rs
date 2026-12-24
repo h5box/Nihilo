@@ -67,6 +67,12 @@ impl Layout<'_> {
                 n.nets.push(stress);
             }
         }
+        for net in 0..self.numbers.net_count() {
+            let fastest = r.f64()?;
+            if let Some(stress) = n.nets.get_mut(net) {
+                stress.fastest = fastest;
+            }
+        }
         n.pins.iter_mut().for_each(|s| self.above_own_ground(s, &n.nets));
         while r.u32()? == 1 {
             n.warmth.push(Warmth { part: r.u32()? as usize, now_c: r.f64()?, min_c: r.f64()?, max_c: r.f64()? });
@@ -194,6 +200,7 @@ fn net_stress(r: &mut Reader, span: f64, origin: u64) -> Option<NetStress> {
         settled_at,
         settled_min_volts,
         settled_max_volts,
+        fastest: 0.0,
     })
 }
 

@@ -82,7 +82,7 @@ pub enum Between {
 }
 
 /// Millimetres that so many volts need between two nets, nothing up to [`HIGH_VOLTS`],
-/// where the factory's own limit is wider. By table 6-1 of IPC-2221 as an open program has
+/// where the factory's own limit is wider. By table 6-1 of IPC-2221 as pcb-toolkit has
 /// it, <https://docs.rs/crate/pcb-toolkit/latest/source/src/spacing.rs>: its rows B1, B4 and
 /// B2, the last two wider than in other copies of the table. Bare copper never gets less than
 /// covered copper, which that table has the other way round from 100 V to 150 V.
