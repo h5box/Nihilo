@@ -620,7 +620,9 @@ impl ElementKind {
                 ("line", Some(0.001)),
                 ("soft_start", Some(0.0)),
             ],
-            Self::Switch => &[("ron", Some(0.05)), ("roff", Some(1e9)), ("closed", Some(0.0))],
+            // `limit` is the current that a load switch lets through in either direction at most; 0 means
+            // without limit.
+            Self::Switch => &[("ron", Some(0.05)), ("roff", Some(1e9)), ("closed", Some(0.0)), ("limit", Some(0.0))],
             Self::Supply => &[("volts", None), ("ohms", Some(0.1))],
             Self::Load => &[("amps", None), ("volts_min", Some(1.0))],
             // Ebers and Moll with the Early voltage; `vaf` 0 means none.
@@ -705,6 +707,8 @@ impl ElementKind {
             "tc" | "tc_v" | "volts" | "volts_min" | "vos" | "ib" => (!value.is_finite()).then_some("a number"),
             // Some N-channel transistors conduct until their gate is negative.
             "vto" if self == Self::Nmos => (!value.is_finite()).then_some("a number"),
+            // 0 is no limit.
+            "limit" if self == Self::Switch => (!(value >= 0.0 && value.is_finite())).then_some("zero or more"),
             "duty" | "charge" | "floor" => (!(0.0..=1.0).contains(&value)).then_some("between 0 and 1"),
             "poles" => (!(value >= 2.0 && value % 2.0 == 0.0 && value.is_finite())).then_some("an even number: twice the pairs of poles"),
             "ohms" | "farads" | "henries" | "is" | "kp" | "limit" | "roff" | "bf" | "br" | "gain" | "gbw" | "hertz" | "kt" | "coulombs" => {

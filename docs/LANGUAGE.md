@@ -1083,7 +1083,7 @@ model {
 | `diode` | anode cathode | `is`, `n` (1), `rs` (0), `cj` (0), `bv` (0 = none), `rbv` (1), `tc_v` (-2mV) |
 | `nmos`, `pmos` | drain gate source | `vto`, `kp`, `lambda` (0), `rds` (0), `cgs cgd cds` (0), `body_is` (1e-12), `body_n` (1), `body_rs` (0.01) |
 | `ldo` | in out gnd enable | `volts`, `dropout_ohms`, `limit`, `short` (0 = no foldback): limit into a short, `dropout_volts` (0), `iq` (0), `en_volts` (0 = works from 1 V on `in`), `out_ohms` (0.02), `line` (0.001), `soft_start` (0) |
-| `switch` | a b | `ron` (0.05), `roff` (1e9), `closed` (0) |
+| `switch` | a b | `ron` (0.05), `roff` (1e9), `closed` (0), `limit` (0 = none): what a load switch lets through at most, in either direction |
 | `supply` | plus minus | `volts`, `ohms` (0.1) |
 | `load` | plus minus | `amps`, `volts_min` (1) |
 | `bridge` | high mid low | `duty` (0), `hertz`, `ron_high`, `ron_low`, `vf` (0.8) of the body diodes at 1 A, `dead` (0) in seconds, `on` (1): with 0 both switches are open |

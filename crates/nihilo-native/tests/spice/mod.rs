@@ -340,7 +340,10 @@ impl<'d> Netlist<'d> {
                     g.0.push((*t, 1.0 / ohms.max(LEAST_OHMS)));
                 }
                 let g = self.over_time(&g);
-                self.current(&at[0], &at[1], &format!("(V({}) - V({})) * {g}{gate}", at[0], at[1]));
+                let limit = first("limit");
+                let free = format!("(V({}) - V({})) * {g}{gate}", at[0], at[1]);
+                let amps = if limit > 0.0 { format!("min(max({free}, {:e}), {limit:e})", -limit) } else { free };
+                self.current(&at[0], &at[1], &amps);
             }
             ElementKind::Supply => {
                 let (volts, ohms) = (self.over_time(&c["volts"]), self.over_time(&c["ohms"]));

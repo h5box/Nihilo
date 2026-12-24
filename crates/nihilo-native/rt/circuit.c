@@ -655,8 +655,9 @@ typedef struct tolerance {
 } tolerance;
 
 struct nh_circuit {
-    nh_time now; /* last nh_circuit_advance() */
-    double band; /* V, see "Clusters" in analog.md */
+    nh_time now;  /* last moment that anybody named */
+    double *hunt; /* see swing of nh_step, while somebody asks why there is no solution; else NULL */
+    double band;  /* V, see "Clusters" in analog.md */
     tolerance signals, supplies;
     double steep; /* share of a steep current by which its curve may differ from a line */
     nh_ramp ambient;
@@ -840,13 +841,7 @@ static void name_nets(int k, char *out, size_t size) {
         snprintf(out + used, size - used, " and %d more", more);
 }
 
-static void no_solution(nh_circuit *c, int k) {
-    char nets[240];
-    name_nets(k, nets, sizeof nets);
-    fail(c,
-         "the circuit around %s has no solution after %.9g s: its equations do not even hold for the next picosecond",
-         nets, (double)cluster_of(c)[k].at * TICK);
-}
+static void no_solution(nh_circuit *c, int k);
 
 /* ------------------------------------------------------ constants of elements */
 
@@ -1198,7 +1193,11 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
         card[0] = open ? 0 : 1 / at_least(p[0] * (1 + p[1] * warmer), LEAST_OHMS);
         break;
     case NH_SWITCH:
-        card[0] = open ? 0 : 1 / at_least(p[2] >= 0.5 ? p[0] : p[1], LEAST_OHMS);
+        *(nh_throttle *)card =
+            (nh_throttle){open ? 0 : 1 / at_least(p[2] >= 0.5 ? p[0] : p[1], LEAST_OHMS), p[3] > 0 ? p[3] : INFINITY};
+        if (p[3] > 0 && !e->limited)
+            fail(c, "the switch of %s gets a limit while it runs, and its package says none",
+                 nh_design.part[e->part].name);
         break;
     case NH_CAPACITOR:
         *(nh_store *)card = (nh_store){open ? 0 : at_least(p[0], 0), p[2] == 0 ? 0 : 1 / fabs(p[2]), at_least(p[1], 0),
@@ -5027,7 +5026,8 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, rails from, con
                     .meters = next_of(c, s) + d->meters,
                     .at_once = at_once,
                     .after = after,
-                    .mutual = from == AS_TRIED && d->rails > 1 ? mutual : 0};
+                    .mutual = from == AS_TRIED && d->rails > 1 ? mutual : 0,
+                    .swing = c->hunt};
     bool moved = true;
     for (int i = 0; moved && i < TRIES; i++) {
         if (k == 0 && c->joined && !ask_members(c, end, euler))
@@ -7421,9 +7421,10 @@ static void catch_up(nh_circuit *c, nh_time t) {
             plan(c);
         nh_time next = first_due(c);
         if (next >= t)
-            return;
+            break;
         run(c, next);
     }
+    c->now = t;
 }
 
 /* ------------------------------------------------------------------- time */
@@ -7883,19 +7884,19 @@ double nh_circuit_param_now(const nh_circuit *c, nh_time t, int param) {
     return param < 0 || param >= nh_design.params ? 0 : param_at(c, param, t);
 }
 
-/* All voltages are from one moment and as its own cluster reckons with them: a milliohm turns a
- * fraction of a millivolt into amperes that never flowed. */
-static double element_amps(const nh_circuit *c, nh_time t, int element) {
+/* Current through an element between nodes at these voltages, A; of a capacitor NAN. */
+static double flow_at(const nh_circuit *c, nh_time t, int element, const double *v) {
     const nh_element_def *e = &nh_design.element[element];
     const double *card = card_of(c) + e->card;
-    double v[TERMINALS] = {0};
-    for (int i = 0; i < TERMINALS; i++)
-        v[i] = e->at[i] ? node_volts(c, t, e->cluster, e->at[i]) : 0;
     double u = v[0] - v[1];
     switch ((nh_element_kind)e->kind) {
     case NH_RESISTOR:
-    case NH_SWITCH:
         return u * card[0];
+    case NH_SWITCH: {
+        int at = NH_FRESH;
+        nh_line l = nh_throttled((const nh_throttle *)card, u, &at);
+        return l.g * u + l.k;
+    }
     case NH_INDUCTOR:
     case NH_PMSM:
     case NH_DCMOTOR:
@@ -7952,6 +7953,82 @@ static double element_amps(const nh_circuit *c, nh_time t, int element) {
         break;
     }
     return NAN;
+}
+
+/* All voltages are from one moment and as its own cluster reckons with them: a milliohm turns a
+ * fraction of a millivolt into amperes that never flowed. */
+static double element_amps(const nh_circuit *c, nh_time t, int element) {
+    const nh_element_def *e = &nh_design.element[element];
+    double v[TERMINALS] = {0};
+    for (int i = 0; i < TERMINALS; i++)
+        v[i] = e->at[i] ? node_volts(c, t, e->cluster, e->at[i]) : 0;
+    return flow_at(c, t, element, v);
+}
+
+/* The parts whose currents still swing when Newton's method gives up: "u1, q2". The largest and
+ * those that are not much smaller. */
+static void name_restless(nh_circuit *c, int k, char *out, size_t size) {
+    enum { SHOWN = 3 };
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    double swing[2 * d->nodes + 1];
+    for (int i = 0; i < d->nodes; i++)
+        swing[i] = swing[d->nodes + i] = x_of(c)[d->at + i];
+    swing[2 * d->nodes] = 0;
+    c->hunt = swing;
+    solve(c, k, cluster_of(c)[k].at + 1, true, AS_FORESEEN, x_of(c) + d->at);
+    c->hunt = 0;
+    size_t used = 0;
+    int told[SHOWN];
+    double largest = 0;
+    for (int n = 0; n < SHOWN; n++) {
+        double most = 0;
+        int part = -1;
+        for (int i = d->elements; i < d->elements + d->element_count; i++) {
+            const nh_element_def *e = &nh_design.element[i];
+            bool known = false;
+            for (int j = 0; j < n; j++)
+                known |= told[j] == e->part;
+            if (known)
+                continue;
+            double amps[2];
+            for (int round = 0; round < 2; round++) {
+                double v[TERMINALS] = {0};
+                for (int j = 0; j < TERMINALS; j++) {
+                    int at = e->at[j] - d->at;
+                    v[j] = !e->at[j] ? 0 : at < d->nodes ? swing[round * d->nodes + at] : y_of(c)[e->at[j]];
+                }
+                amps[round] = e->kind == NH_CAPACITOR ? (v[0] - v[1]) * store_takes(c, e, TICK) / TICK
+                                                      : flow_at(c, cluster_of(c)[k].at, i, v);
+            }
+            double off = fabs(amps[1] - amps[0]);
+            if (off > most) {
+                most = off;
+                part = e->part;
+            }
+        }
+        if (part < 0 || most < largest / 10 || used >= size)
+            break;
+        largest = larger(largest, most);
+        told[n] = part;
+        used += (size_t)snprintf(out + used, size - used, "%s%s", n ? ", " : "", nh_design.part[part].name);
+    }
+}
+
+static void no_solution(nh_circuit *c, int k) {
+    char nets[240], parts[240] = "";
+    name_nets(k, nets, sizeof nets);
+    name_restless(c, k, parts, sizeof parts);
+    double at = (double)cluster_of(c)[k].at * TICK;
+    if (parts[0])
+        fail(c,
+             "the circuit around %s has no solution after %.9g s: the current of %s does not settle, not even for the "
+             "next picosecond",
+             nets, at, parts);
+    else
+        fail(c,
+             "the circuit around %s has no solution after %.9g s: its equations do not even hold for the next "
+             "picosecond",
+             nets, at);
 }
 
 double nh_circuit_amps(const nh_circuit *c, nh_time t, int param) {

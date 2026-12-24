@@ -108,7 +108,7 @@ fn between(from: &str, to: &str) -> String {
 }
 
 fn switch(name: String, a: usize, b: usize, closed: bool) -> Element {
-    let params = [("ron", CLOSED_OHMS), ("roff", OPEN_OHMS), ("closed", f64::from(closed))];
+    let params = [("ron", CLOSED_OHMS), ("roff", OPEN_OHMS), ("closed", f64::from(closed)), ("limit", 0.0)];
     Element {
         name,
         kind: ElementKind::Switch,
