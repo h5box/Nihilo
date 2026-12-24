@@ -61,7 +61,8 @@ their motors move, so far only for programs (`nihilo_native::Stand`) and not for
 its devices.
 
 Two and six boards with an STM32G431 each, firmware of their own and one pair of RS-485 have been tried, with a motor and a
-joint behind each but the first. The CH32V003 cannot take part in that: its serial port makes edges, and a transceiver
+joint behind each but the first, and two on CAN, whose counters of errors follow ISO 11898-1 when a wire is cut or
+shorted. The CH32V003 cannot take part in that: its serial port makes edges, and a transceiver
 passes on whole characters.
 
 In that simulation the grounds of all units are one point. What the ground wires of a cable lose is taken
