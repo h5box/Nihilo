@@ -534,7 +534,9 @@ edges that take `t` from one level to the other. `A` is the difference of the ex
 runs; `t` is 2.5 times the shorter one of the slowest rise and the slowest fall (they are timed
 from 30 to 70 %), at least 2.5 ns. If none was timed it is 5 ns, and longer where the driver has to
 charge a capacitor. `n` is counted. I2C counts with twice its clock, serial lines with at least
-10 000 per second, because they send in bursts, and so do nets behind their resistors. The envelope of the spectrum, as a receiver 120 kHz wide shows it
+10 000 per second, because they send in bursts, and so do nets behind their resistors. Such a net with a
+capacitor `C` behind a resistor or a diode moves by no more than `A' / (R n C)`, with `A'` of the signal it comes from and
+`R` up to its driver: the rail of a clamp is charged once and stands still. The envelope of the spectrum, as a receiver 120 kHz wide shows it
 (effective value):
 
     U(f) = A max(n, 120 kHz) / (sqrt(2) pi f) min(1, 1/(pi f t)) w(n)

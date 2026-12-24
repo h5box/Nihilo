@@ -1,7 +1,7 @@
 //! Devices that lack something, or have more of it than usual.
 
 use crate::devices::{Case, HEALTHY, LAMP, alarms, attack, bad, tell};
-use nihilo_ir::{Diag, PassedOver, RedteamReport, Verdict};
+use nihilo_ir::{AttackResult, Diag, PassedOver, RedteamReport, Verdict};
 use nihilo_lab::{RedteamOptions, Watch};
 use std::sync::atomic::AtomicBool;
 
@@ -916,4 +916,43 @@ fn a_promise_that_is_too_tight() {
     // Almost twice as much is no trifle. VIN lies behind a diode as well, and never had 5 V.
     let (_, code, text) = found("supply power at 9V");
     assert!(code == "R004" && text.contains("PEAK") && !text.contains("VIN is at"), "{text}");
+}
+
+/// A magnet that only the longer scenario switches on. When the supply goes meanwhile, its current goes
+/// on through whatever hangs on the same rail, and before nobody had looked at that.
+#[test]
+fn a_load_that_the_judge_never_sees() {
+    const MAGNET: &[(&str, &str)] = &[
+        ("    harness {", "    pull: Header4\n    pull.P1 -- VIN\n    pull.P2 -- GND\n    harness {"),
+        ("plug.P2 -- rin: Res(22) -- din", "plug.P2 -- rin: Res(2.2) -- din"),
+        ("use world/bench-supply", "use world/bench-supply\nuse lab/contact"),
+        (
+            "power.N -- GND",
+            "power.N -- GND\n        c: Contact\n        m: Coil\n        pull.P1 -- c.A\n        c.B -- m.A\n        m.B -- pull.P2",
+        ),
+        (
+            "scenario shine",
+            "scenario pulls for 400ms {\n    at 100ms set c.closed 1\n    expect volts V3V3 3.2V..3.4V from 50ms\n}\n\nscenario shine",
+        ),
+    ];
+    let r = lamp(MAGNET).attacked(&["power-loss"]);
+    assert_eq!(r.judged_by.as_deref(), Some("shine"));
+    let [load] = &r.at_work[..] else { panic!("{:?}", r.at_work) };
+    assert_eq!((load.scenario.as_str(), load.part.as_str()), ("pulls", "m"));
+    // 5 V less 0.9 V of the diode over 2.2 + 1 + 22 ohms and some of the cable: 0.16 A, and that in 22 ohms.
+    assert!((0.5..0.6).contains(&load.watts) && (0.1..0.4).contains(&load.at), "{load:?}");
+    let (met, not): (Vec<&AttackResult>, Vec<_>) = bad(&r).into_iter().partition(|a| a.name.contains(" while m takes "));
+    assert!(!met.is_empty() && not.is_empty(), "{}", tell(&bad(&r)));
+    let below =
+        |a: &&AttackResult| a.findings.iter().any(|f| f.subject == ["ldo.VIN"] && f.data["value"].as_f64().is_some_and(|v| v < -0.5));
+    assert!(met.iter().any(below), "{}", tell(&met));
+}
+
+/// Whoever knows which scenario matters says so, even if another one promises more.
+#[test]
+fn the_judge_is_named() {
+    const CHOSEN: &[(&str, &str)] =
+        &[("scenario shine", "scenario glow for 100ms {\n    judge\n    expect volts V3V3 3.2V..3.4V from 50ms\n}\n\nscenario shine")];
+    let r = lamp(CHOSEN).attacked(&["temperature"]);
+    assert_eq!(r.judged_by.as_deref(), Some("glow"));
 }

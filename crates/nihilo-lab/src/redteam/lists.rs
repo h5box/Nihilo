@@ -15,6 +15,10 @@ use std::collections::BTreeMap;
 pub const CATEGORIES: [&str; 11] =
     ["supply", "esd", "miswire", "bus", "serial", "power-loss", "temperature", "operator", "second-blow", "tolerance", "stimulus"];
 
+/// A scenario so many times as long as the usual one, and as one second, shows a device that has been at
+/// work for long.
+const LATE: f64 = 3.0;
+
 /// A clamp, a wire, a soldering iron.
 const WIRE_OHMS: f64 = 0.1;
 
@@ -57,6 +61,8 @@ pub struct Facts<'a> {
     pub clamps: Vec<Clamp>,
     /// Buttons that a scenario presses, with its name and length.
     pub pressed: Vec<(PartId, String, f64)>,
+    /// Loads that nothing has switched on when these attacks are made.
+    pub elsewhere: Vec<AtWork>,
     pub seed: u64,
 }
 
@@ -75,8 +81,28 @@ impl Facts<'_> {
         self.twice(&mut all);
         self.tolerance(&mut all);
         self.stimulus(&mut all);
+        self.at_work(&mut all);
+        self.late(&mut all);
         unambiguous(&mut all);
         all
+    }
+
+    /// What disturbs a line or a bus of the device once more at the end of the longest scenario: some
+    /// firmware only tries again for a while after its start.
+    fn late(&self, out: &mut Vec<Attack>) {
+        let longest = self.d.scenarios.iter().map(|s| s.duration).fold(0.0, f64::max);
+        if longest < LATE * self.seconds.max(1.0) {
+            return;
+        }
+        let talks = |c: &Cause| matches!(c, Cause::Wire { .. } | Cause::Bus { .. } | Cause::Serial { .. });
+        let again = |a: &Attack| {
+            let Start::Working(at) = a.start else { return None };
+            let same = a.speaks && talks(&a.cause) && a.impossible.is_none();
+            let name = format!("{}, {} later", a.name, time(longest));
+            same.then(|| Attack { name, start: Start::Working(longest + at), speaks: false, ..a.clone() })
+        };
+        let late: Vec<Attack> = out.iter().filter_map(again).collect();
+        out.extend(late);
     }
 
     /// Several rounds of whatever the device does: to it this is no different from

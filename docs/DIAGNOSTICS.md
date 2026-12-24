@@ -1425,7 +1425,7 @@ insulation that protects people: other standards ask for ten times as much there
 
 ### P012 - A contact carries more than it is made for
 
-What the runs send through a pin of a connector, against its `max`. An error if it is more over a
+What the runs send through a pin of a connector, against its `max`; `sim` says it as well as `fab`. An error if it is more over a
 whole scenario, or in one second more than the `peak-amps` of the part; a warning if a second had
 more than `max`, for nobody can tell whether it lasts. A contact that gets hot loses its spring, gets
 worse contact and hotter still. Take a larger connector, or share the current among several contacts.
@@ -1690,10 +1690,18 @@ scenario are repeated behind it to get the device back. Where on and off are two
 texts, let the scenario use both. Write one about what the device does all the time: what it says, shows, switches.
 Until then the attacks tell what is damaged and nothing else, and none counts as survived.
 
-`redteam` and `fab` say which scenario they judge by: the one that promises most, of those the
-shortest. A promise that a dead device keeps as well (`volts q.G ..1V`, `current d1 ..1uA`) counts
-for nothing there. A scenario that would come first with these promises is named together with
-them.
+`redteam` and `fab` say which scenario they judge by. The word `judge` in a scenario makes it that
+one. Without it, it is the one that is about most things, of those the shortest: a net, a terminal, a display, a
+part whose current is promised counts once, however many promises there are about it, and so do each terminal that is
+written to and each button that is pressed. Twenty answers to twenty texts on one terminal are therefore one thing.
+A promise that a dead device keeps as well (`volts q.G ..1V`, `current d1 ..1uA`) counts for nothing there. A
+scenario that would come first with these promises is named together with them.
+
+A part that takes a quarter of a watt or more in some scenario, and there four times what it ever takes in the
+one that judges, such as a heater that nobody switches on in it, is looked at too: the attacks that speak for their kind
+are made once more while it is at work (`power-loss power at rest until VIN is at 1.25V while heat takes 12W`),
+and the scenario that switches it on tells whether the device is well again. Scenarios with several devices in a
+row are left out of that.
 
 ### R009 - Contacts that were not struck
 
@@ -1757,6 +1765,14 @@ Without its supply for 2 seconds it is the same. The message has both values. Su
 the limits are narrower than the device needs, and `expect` should give them the room, or the attack has left
 something behind that should not stay. It counts as a failure until the source says which. A promise missed by
 more, or a text that does not come, is `R004`.
+
+### R017 - More volts across a resistor than anybody has tested
+
+A spark is over in some hundred nanoseconds, and while it lasts a resistor behind a contact has thousands of volts across
+it. Its datasheet gives a limit for good and, by IEC 60115-1, one of two and a half times that for some seconds; most say
+nothing of nanoseconds. In truth the spark may jump over the chip, and its value change. Neither harm nor
+safety is claimed, so this is a note and the verdict of the attack is that of the other parts. A clamp right at the contact, in
+front of the resistor, is the usual way out.
 
 ## Production test
 

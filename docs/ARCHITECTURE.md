@@ -991,6 +991,17 @@ what the harness tells the device, such as a level switch or a start button on a
 switches that are no buttons; nothing at all is owed while a load of the harness is told to take
 another current. How long the device needs afterwards does not matter there, up to the 10 s below.
 
+A scenario in which a heater never comes on says nothing about the heater. So all scenarios run once
+undisturbed, in fifty pieces, and a part that takes 0.25 W or more in one and less than a quarter of that ever in the usual one is
+a load that no attack would meet at work (`redteam/loads.rs`). The scenario that shows it joins the others, and
+the attacks that speak for their kind are made again in it at the moment at which the load takes the most. The limit of 0.25 W
+is a choice: the rating of a small resistor. What feeds the device is no load, and scenarios with
+several devices in a row are left out.
+
+Most attacks begin within a second of the start, and some firmware only looks for what it has lost for so
+long. Where the longest scenario is three times as long as the usual one or more, the attacks on lines and buses that speak for
+their kind come once more after that time (`.., 35s later`). The report has the time of the first blow of each attack.
+
 A promise about the supply cannot judge a device that gets another supply. The usual scenario runs
 with each supply at both ends of its range: what it promises of the net of the supply, or of a signal
 that rises by more than 80 % of what the supply rises by, is not owed in the attacks that change it,

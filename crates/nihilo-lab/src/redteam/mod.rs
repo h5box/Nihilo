@@ -10,6 +10,7 @@ mod device;
 mod explain;
 mod harm;
 mod lists;
+mod loads;
 mod moments;
 mod narrow;
 mod proof;
@@ -97,8 +98,12 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w
     let mut clock = Clock::new(total);
     let news = |done: usize, r: &Result<(AttackResult, f64), Diag>| {
         let (r, _) = r.as_ref().ok()?;
-        let bad = r.verdict > r.tolerated;
-        (clock.strikes(done, 20) || bad).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done), r.name))
+        // Whoever has to repair it need not wait for the end.
+        if r.verdict > r.tolerated {
+            let why = r.findings.iter().find(|f| f.is_error()).map_or(String::new(), |f| format!(": {} {}", f.code, f.message));
+            return Some(format!("{done}/{total} attacks{}, {} has failed{why}", clock.left(done), r.name));
+        }
+        clock.strikes(done, 20).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done), r.name))
     };
     let recorded = attacks.len() <= RECORDED;
     // Whoever was interrupted goes on there, and one attack is one attack in every list.
@@ -125,6 +130,7 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w
         judged_by: crew.mute.is_none().then(|| crew.scenario.name.clone()),
         judged_seconds: if crew.mute.is_none() { crew.scenario.duration } else { 0.0 },
         passed_over: std::mem::take(&mut crew.passed_over),
+        at_work: std::mem::take(&mut crew.facts.elsewhere),
     };
     for (_, r) in results {
         let (result, seconds) = r?;
@@ -280,10 +286,18 @@ impl<'a> Crew<'a> {
             clamps: clamps(p),
             pressed: Vec::new(),
             surface: surface.found_by(d, &scenario),
+            elsewhere: Vec::new(),
             seed,
         };
         let mut crew = Crew { facts, main, more: Vec::new(), others: Vec::new(), rewired: None, scenario, passed_over, mute };
         crew.choose_more(&ranked);
+        if crew.mute.is_none() {
+            crew.facts.elsewhere = loads::elsewhere(&crew.main, &crew.scenario, w)?;
+            let joins = |sc: &&&Scenario| crew.facts.elsewhere.iter().any(|x| x.scenario == sc.name);
+            let new: Vec<&Scenario> =
+                ranked.iter().filter(joins).filter(|sc| crew.more.iter().all(|m| m.name != sc.name)).copied().collect();
+            crew.more.extend(new);
+        }
         w.say("looking for the moments at which an attack hurts most");
         crew.observe()?;
         Ok(crew)
@@ -382,7 +396,7 @@ impl<'a> Crew<'a> {
     /// Everything about one attack, and the seconds simulated for it. Fails only when
     /// nobody waits any more.
     fn judge(&self, a: &Attack, recorded: bool) -> Result<(AttackResult, f64), Diag> {
-        let mut out = Judgement { seed: self.facts.seed, ..Judgement::default() };
+        let mut out = Judgement { seed: self.facts.seed, at: self.stand_for(a).begins(a), ..Judgement::default() };
         if let Some(why) = &a.impossible {
             out.unknown(explain::not_simulated(self.facts.d, a, &Diag::error("S020", why)));
             return Ok((out.result(a, Vec::new()), 0.0));
@@ -403,6 +417,8 @@ impl<'a> Crew<'a> {
             && let Some((loads, simulated)) = out.unless(self.facts.d, a, main.damage(a, late))?
         {
             out.seconds += simulated;
+            let (unknown, loads): (Vec<_>, Vec<_>) = loads.into_iter().partition(|o| o.load.what == harm::SPARK_ACROSS);
+            out.findings.extend(unknown.iter().map(|o| explain::nobody_knows(&self.facts, &o.load)));
             if !loads.is_empty() && !explain::is_low_swing(&self.facts, a) {
                 out.verdict = Some(Verdict::Damaged);
             }
@@ -518,6 +534,7 @@ impl<'a> Crew<'a> {
 /// What is known about an attack so far.
 #[derive(Default)]
 struct Judgement {
+    at: f64,
     /// Of the random attacks.
     seed: u64,
     verdict: Option<Verdict>,
@@ -555,6 +572,7 @@ impl Judgement {
             verdict: self.verdict.unwrap_or(Verdict::Unknown),
             tolerated: a.tolerated(),
             findings: self.findings,
+            at: self.at,
             reproduce: format!("nihilo redteam '{}'{seed}", a.name),
             waves,
         }
@@ -590,7 +608,7 @@ fn ranked(d: &Design, counts: fn(&Expectation) -> Option<String>) -> Vec<&Scenar
     all.sort_by(|a, b| {
         let says = |s: &Scenario| all_of(d, s, counts).len();
         let costs = |s: &Scenario| s.duration * s.nodes as f64;
-        says(b).cmp(&says(a)).then(costs(a).total_cmp(&costs(b)))
+        (b.judge, says(b)).cmp(&(a.judge, says(a))).then(costs(a).total_cmp(&costs(b)))
     });
     all
 }
@@ -648,6 +666,7 @@ fn silent(d: &Design) -> Scenario {
         ambient_c: d.limits.ambient_c.mid(),
         nodes: 1,
         chain: None,
+        judge: false,
         steps: Vec::new(),
         expects: Vec::new(),
         origin: None,

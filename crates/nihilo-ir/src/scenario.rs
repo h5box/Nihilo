@@ -17,6 +17,9 @@ pub struct Scenario {
     /// Virtual serial terminal whose cable is replaced by a link: whatever
     /// node k sends to its terminal arrives as if node k+1's terminal sent it.
     pub chain: Option<PartId>,
+    /// Attacks are judged by this one, whatever others promise.
+    #[serde(default)]
+    pub judge: bool,
     /// Sorted by time.
     pub steps: Vec<Step>,
     pub expects: Vec<Expect>,

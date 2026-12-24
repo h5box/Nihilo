@@ -590,6 +590,7 @@ impl<'a> Bench<'a> {
             ambient_c: self.room.celsius,
             nodes: 1,
             chain: None,
+            judge: false,
             steps: acts.iter().map(|(at, action)| Step { at: *at, node: None, action: action.clone() }).collect(),
             expects: checks.map(|c| Expect { node: None, check: c.clone(), text: String::new(), origin: None }).collect(),
             origin: None,

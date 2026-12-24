@@ -139,7 +139,8 @@ pub(crate) fn signals(d: &Design, runs: &[SimReport]) -> Vec<Signal> {
     for _ in 0..d.nets.len() {
         let known = found.clone();
         for l in links.iter().filter(|l| known[l.to].is_none()) {
-            let (volts, amps) = strongest(d, runs, l.to);
+            let (seen, amps) = strongest(d, runs, l.to);
+            let volts = known[l.from].map_or(0.0, |s| seen.min(l.swing(d, &s, ohms[l.from])));
             if let Some(from) = known[l.from].filter(|_| volts > 0.0) {
                 found[l.to] = Some(Signal { net: l.to, volts, amps, edges: from.edges, ramp: from.ramp.hypot(lag(d, l.to, l.ohms)) });
             }
@@ -221,6 +222,18 @@ struct Link {
     from: NetId,
     to: NetId,
     ohms: f64,
+    /// All that comes through is what a driver can push, not what the supply of a transistor gives.
+    passive: bool,
+}
+
+impl Link {
+    /// How far a capacitor behind this can move from one edge of the signal to the next, V. That it was
+    /// charged once, as the rail of a clamp is, is no signal.
+    fn swing(&self, d: &Design, from: &Signal, source_ohms: f64) -> f64 {
+        let ohms = self.ohms + if source_ohms.is_finite() { source_ohms } else { USUAL_OHMS };
+        let farads = farads(d, self.to);
+        if !self.passive || farads == 0.0 { f64::INFINITY } else { from.volts / ohms / (from.edges * farads) }
+    }
 }
 
 /// Ways on which a signal gets from one net to another.
@@ -233,8 +246,9 @@ fn links(d: &Design) -> Vec<Link> {
                 _ => None,
             };
             let mut link = |from: usize, to: usize, ohms: f64| {
+                let passive = matches!(e.kind, ElementKind::Resistor | ElementKind::Diode);
                 if let (Some(from), Some(to)) = (signal(from), signal(to)) {
-                    out.push(Link { from, to, ohms });
+                    out.push(Link { from, to, ohms, passive });
                 }
             };
             let param = |name: &str| e.params.get(name).copied().unwrap_or(0.0);
@@ -299,7 +313,7 @@ pub(crate) fn drivers_first(d: &Design, net: NetId) -> Vec<PinRef> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::support::{net, sentinel, sentinel_run};
+    use crate::support::{design, net, quiet_run, sentinel, sentinel_run};
 
     /// However seldom a run has seen a serial line, it sends in bursts, and so does
     /// the net behind its resistor, which is the one that leaves the board.
@@ -325,6 +339,29 @@ mod tests {
         }
         let e = edges(&d, &[run]).into_iter().find(|e| e.net == button).unwrap();
         assert_eq!((e.rise_seconds, e.fall_seconds), (0.0, 1e-9));
+    }
+
+    /// The rail of a clamp is charged by the first edges and stands still from then on, if it has a capacitor.
+    /// What it has moved in all is no signal.
+    #[test]
+    fn what_was_charged_once_stands_still() {
+        let volts = |rail: &str| {
+            let d = design(&format!(
+                "use passive\nuse diode/1n4148w\npart From {{ class logic; pin 1 S output drive 45ohm; pin 2 G ground; body 1mm x 1mm x 1mm leads 3mm\n\
+                 footprint \"From\" {{ pad 1 rect 0.3mm x 0.3mm at 0mm 0mm; pad 2 rect 0.3mm x 0.3mm at 0mm 1mm }} }}\n\
+                 device T {{ net GND ground; net S; net RAIL; a: From; a.S -- S; a.G -- GND\nS -- up: Diode4148 -- RAIL\n{rail} }}"
+            ));
+            let mut nets = vec![NetStress::default(); d.nets.len()];
+            nets[net(&d, "S")] =
+                NetStress { max_volts: 3.3, edges: 24_000, rise_seconds: 4e-9, fall_seconds: 4e-9, ..NetStress::default() };
+            nets[net(&d, "RAIL")] = NetStress { max_volts: 2.7, ..NetStress::default() };
+            let mut run = quiet_run(&d, 1e-3);
+            run.nodes[0].nets = nets;
+            signals(&d, &[run]).iter().find(|s| s.net == net(&d, "RAIL")).map_or(0.0, |s| s.volts)
+        };
+        // 3.3 V behind 45 ohms for 42 ns into 100 nF.
+        assert!((0.02..0.04).contains(&volts("RAIL -- c: Cap(100nF) -- GND")), "{}", volts("RAIL -- c: Cap(100nF) -- GND"));
+        assert_eq!(volts("RAIL -- r: Res(10k) -- GND"), 2.7);
     }
 
     /// The middle of a divider comes up with its supply and passes the threshold of an

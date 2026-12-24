@@ -66,12 +66,13 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         ambient_c: 25.0,
         nodes: 1,
         chain: None,
+        judge: false,
         steps: Vec::new(),
         expects: Vec::new(),
         origin: Some(n.head.span.clone()),
     };
-    once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes"], diags);
-    const WORDS: &[&str] = &["ambient", "nodes", "at", "set", "pulse", "press", "send", "expect"];
+    once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes", "judge"], diags);
+    const WORDS: &[&str] = &["ambient", "nodes", "judge", "at", "set", "pulse", "press", "send", "expect"];
     each_node(n.block.as_deref().unwrap_or(&[]), "a scenario", WORDS, diags, |x, span, _| {
         match x.head.text.as_str() {
             // Sets the starting temperature; later changes use `at`.
@@ -95,6 +96,10 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                 if s.nodes > 64 {
                     return Err(Diag::error("E070", "at most 64 nodes").at(span));
                 }
+            }
+            "judge" => {
+                Args::new(x).done()?;
+                s.judge = true;
             }
             // at 500ms press sw for 80ms
             // at 1s { set env.temperature 45C; send term "x" }

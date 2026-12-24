@@ -36,7 +36,7 @@ const AFTERMATH: f64 = 0.05;
 /// undisturbed.
 pub struct Stand<'a> {
     pub bench: Bench<'a>,
-    feeds: Vec<Feed>,
+    pub feeds: Vec<Feed>,
     /// Tried after every attack; the others only after those that speak for more.
     pub proof: Proof,
     pub others: Vec<Proof>,
@@ -99,6 +99,16 @@ impl<'a> Stand<'a> {
         Ok(Stand { bench, feeds, proof, others, calm: Vec::new(), fed: None, acts, fast, exact: OnceLock::new(), moments: Vec::new() })
     }
 
+    /// When the first blow of an attack falls, seconds after the supply came for the first time.
+    pub fn begins(&self, a: &Attack) -> f64 {
+        let first = a.moves.first().map_or(0.0, |(at, _)| *at);
+        first
+            + match a.start {
+                Start::Working(t) => to_work(&self.proof) + t,
+                Start::Starting(t) => t,
+            }
+    }
+
     /// Moments that fine runs will be asked for.
     pub fn keep(&mut self, moments: Vec<Start>) {
         self.moments = moments;
@@ -130,7 +140,7 @@ impl<'a> Stand<'a> {
     }
 
     /// The same with devices that nobody will disturb, and from then on it is known how busy they are.
-    fn sound<R>(&self, start: Start, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
+    pub fn undisturbed<R>(&self, start: Start, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
         let (base, wait) = self.fast.at(start);
         self.bench.undisturbed(base, |run| {
             run.wait(wait)?;
@@ -158,7 +168,7 @@ impl<'a> Stand<'a> {
                 let volts: Vec<_> = rails(d).map(|(net, ..)| (net, Range::new(nets[net].min_volts, nets[net].max_volts))).collect();
                 Ok((p.kept(d, &r), r.checks, volts))
             };
-            self.sound(*start, |run| row.iter().map(|p| one(run, p)).collect::<Result<Vec<_>, Diag>>())
+            self.undisturbed(*start, |run| row.iter().map(|p| one(run, p)).collect::<Result<Vec<_>, Diag>>())
         };
         let mut seen = Vec::new();
         for ((start, row), runs) in rows.iter().zip(w.each_of_few("the undisturbed device", &rows, play)?) {
@@ -596,7 +606,8 @@ impl<'a> Stand<'a> {
         let (d, origin) = (&self.bench.d, run.s.now());
         run.s.reset_stats()?;
         run.play(origin, &a.moves, STRIKE)?;
-        let mut found: Vec<Overload> = run.s.report()?.iter().flat_map(|n| harm::struck(d, n, net, volts)).collect();
+        let struck = |n: &NodeReport| [harm::struck(d, n, net, volts), harm::beyond_knowledge(d, n)].concat();
+        let mut found: Vec<Overload> = run.s.report()?.iter().flat_map(struck).collect();
         run.until(origin + AFTER_STRIKE)?;
         run.s.reset_stats()?;
         run.until(origin + STRIKE_LOOK)?;
@@ -628,6 +639,11 @@ impl<'a> Stand<'a> {
     }
 }
 
+/// How long a device is left alone after its start before it counts as being at work.
+fn to_work(proof: &Proof) -> f64 {
+    proof.seconds().max(SETTLED)
+}
+
 impl States {
     /// The nearest state before this moment that somebody kept, and how long before.
     fn at(&self, start: Start) -> (&Snapshot, f64) {
@@ -646,7 +662,7 @@ impl States {
                 run.act(&f.volts(f.volts, 0.0))?;
             }
             let cold = run.s.snapshot()?;
-            let seconds = proof.seconds().max(SETTLED);
+            let seconds = to_work(proof);
             run.s.begin(&b.d, &proof.quiet(seconds), &RunOptions::default())?;
             let mut loads = Vec::new();
             let mut left = seconds;

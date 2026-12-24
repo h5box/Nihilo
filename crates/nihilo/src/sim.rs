@@ -133,6 +133,7 @@ impl Sim {
         let (result, files) = (json!({ "runs": digest(d, &runs), "kept": kept }), files(d, &runs));
         let images = shown(&files);
         found.extend(findings(d, &runs));
+        found.extend(nihilo_physics::overloaded_contacts(d, &runs));
         write_runs(&s.project.build_dir(), &runs, &files)?;
         s.answered(&runs, false);
         Ok(crate::Outcome { text, result, images, ..s.outcome(found) })

@@ -90,6 +90,21 @@ fn beyond_its_range(d: &Design, a: &Attack) -> Option<String> {
 }
 
 /// Contacts that no spark was sent into.
+/// More volts than the part is made for, for a few nanoseconds: neither harm nor safety is known.
+pub fn nobody_knows(facts: &Facts, o: &Overload) -> Diag {
+    let volts = |v: f64| format_si(format!("{v:.2e}").parse().unwrap_or(v), Unit::Volt);
+    let (value, limit) = (volts(o.value), volts(o.limit));
+    let text = format!(
+        "{} has {value} across it while a spark strikes, and is made for {limit}: whether it survives that nobody has told",
+        o.subject
+    );
+    Diag::note("R017", text)
+        .at_opt(facts.d.parts[o.part].origin.as_ref())
+        .about(&o.subject)
+        .help("a clamp right at the contact takes the spark before it, or several resistors in series, or one that its maker has tested for sparks")
+        .data(json!({ "volts": o.value, "limit_volts": o.limit }))
+}
+
 pub fn untouched(surface: &Surface) -> Option<Diag> {
     let Surface { grounded, loose, spared, .. } = surface;
     let mut parts = Vec::new();
@@ -565,6 +580,7 @@ mod tests {
                 .map(|(name, mpn, volts, amps)| Clamp { package: format!("diode/{name}"), mpn: mpn.map(String::from), volts, amps })
                 .to_vec(),
             pressed: Vec::new(),
+            elsewhere: Vec::new(),
             seed: 1,
         }
     }

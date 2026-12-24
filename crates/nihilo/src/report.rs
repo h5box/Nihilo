@@ -480,6 +480,7 @@ mod tests {
             verdict: Verdict::Recovered,
             tolerated: Verdict::Recovered,
             findings: Vec::new(),
+            at: 0.0,
             reproduce: String::new(),
             waves: Vec::new(),
         };
@@ -558,6 +559,7 @@ mod tests {
                 judged_by: Some("start".into()),
                 judged_seconds: 1.0,
                 passed_over: Vec::new(),
+                at_work: Vec::new(),
             },
             plan: TestPlan::default(),
             coverage: Coverage {
