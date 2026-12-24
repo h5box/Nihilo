@@ -198,7 +198,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
         b["tracks_mm"].as_f64().unwrap_or(0.0),
         l.unrouted.len()
     );
-    text.push_str(&report::size_and_cost(&s.design, cost));
+    text.push_str(&report::size_and_cost(&s.design, cost, k.enclosure.is_some()));
     let images = pictures(&s.design, l, true);
     if let Some(paths) = take(crate::stages::write_all(&s.project, "draft", &images), &mut k.found) {
         let paths: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
@@ -212,11 +212,13 @@ fn board(d: &Design, l: &Layout) -> Value {
     let length: f64 = l.tracks.iter().map(|t| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1)).sum();
     let place = |p: &Placement| json!({ "part": d.parts[p.part].path, "refdes": d.parts[p.part].refdes, "x_mm": um(p.x_mm), "y_mm": um(p.y_mm), "rot_deg": p.rot_deg, "layer": p.layer });
     let outer = d.outer_mm().map(|(x, y, z)| [x, y, z].map(um));
-    let windows = d.windows_mm();
+    let window = |(p, deep): (PartId, f64)| (d.parts[p].path.clone(), json!(um(deep)));
+    let light = |(p, deep, hole): (PartId, f64, f64)| (d.parts[p].path.clone(), json!({ "deep": um(deep), "hole": hole }));
     json!({
         "width_mm": d.board.width_mm, "height_mm": d.board.height_mm, "outer_mm": outer, "vias": l.vias.len(),
         "tallest": d.tallest().map(|p| &d.parts[p].path),
-        "windows_mm": windows.iter().map(|(p, deep)| (d.parts[*p].path.clone(), json!(um(*deep)))).collect::<serde_json::Map<_, _>>(),
+        "windows_mm": d.windows_mm().into_iter().map(window).collect::<serde_json::Map<_, _>>(),
+        "lights_mm": d.lights_mm().into_iter().map(light).collect::<serde_json::Map<_, _>>(),
         "tracks_mm": um(length), "unrouted": l.unrouted.len(), "placements": l.placements.iter().map(place).collect::<Vec<_>>(),
     })
 }

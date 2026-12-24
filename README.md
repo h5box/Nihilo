@@ -72,6 +72,7 @@ heat      usb.ldo at 65 C inside, with 50 C around the device
 test      finds 67 % of 203 assembly mistakes
 outside   54.8 x 42.8 x 14.9 mm, no lower because of oled; link stands 0.3 mm out of its window; oled lies 3.2 mm deep in its window
 cost      5.64 USD per device at 100 pieces, shipping and taxes not included
+          parts 3.65, bare boards 0.33, set-up and stencil 0.34, feeders 0.29, surface joints 0.48, joints by hand 0.17, printed plastic 0.35, screws 0.03
 
 build/fab: 48 files; order.md says how to order, `nihilo deploy` prepares it
 ```

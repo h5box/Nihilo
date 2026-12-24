@@ -23,7 +23,8 @@ pub struct Sim {
     #[arg(long, value_name = "NET")]
     #[serde(default)]
     wave: Vec<String>,
-    /// Show what displays and lights look like whenever it changes; pictures are in build/sim
+    /// Show what lights and displays look like whenever it changes: colours of lights in the
+    /// text, pictures of displays in build/sim
     #[arg(long)]
     #[serde(default)]
     frames: bool,

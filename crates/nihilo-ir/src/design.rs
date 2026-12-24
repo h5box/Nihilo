@@ -98,11 +98,19 @@ impl Design {
     }
     /// How far behind the outside of the lid lies what each window shows.
     pub fn windows_mm(&self) -> Vec<(PartId, f64)> {
-        let Some(e) = &self.enclosure else { return Vec::new() };
-        let outside = self.stack().above_mm + e.above_mm + e.wall_mm;
-        let glass = |id: PartId| self.body(id).openings.iter().find(|o| o.kind == OpeningKind::Window).map(|o| o.at_mm.2);
+        self.behind_the_lid(OpeningKind::Window).map(|(id, deep, _)| (id, deep)).collect()
+    }
+    /// How deep in its hole each light lies, and how wide the hole is.
+    pub fn lights_mm(&self) -> Vec<(PartId, f64, f64)> {
+        self.behind_the_lid(OpeningKind::Light).map(|(id, deep, (w, h))| (id, deep, w.min(h))).collect()
+    }
+    fn behind_the_lid(&self, kind: OpeningKind) -> impl Iterator<Item = (PartId, f64, (f64, f64))> {
+        let outside = self.enclosure.as_ref().map(|e| self.stack().above_mm + e.above_mm + e.wall_mm);
         let above = self.real_parts().map(|(id, _)| id).filter(|id| !self.is_below(*id));
-        above.filter_map(|id| Some((id, outside - glass(id)?))).collect()
+        above.filter_map(move |id| {
+            let o = self.body(id).openings.iter().find(|o| o.kind == kind)?;
+            Some((id, outside? - o.at_mm.2, o.size_mm))
+        })
     }
     /// Outside of the enclosure (x, y, z).
     pub fn outer_mm(&self) -> Option<(f64, f64, f64)> {
