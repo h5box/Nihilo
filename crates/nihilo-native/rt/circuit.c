@@ -5750,22 +5750,49 @@ static bool lie_down(nh_circuit *c, const double *amps) {
     return true;
 }
 
+/* What is drawn now has lasted so long that it has come through the low-pass before the peaks. The
+ * meters of the supplies are shown that at once, for when the rest is over only the mean of what
+ * was drawn in it will be known. */
+static void show_lasting(nh_circuit *c) {
+    const nh_cluster_def *d = &nh_design.cluster[0];
+    const cluster_state *s = &cluster_of(c)[0];
+    const double *now = now_of(c, s);
+    int meter[d->summed + 2 * d->nodes + 1], n = 0;
+    for (int m = d->meters; m < d->meters + d->summed; m++)
+        meter[n++] = m;
+    for (int p = d->at; s->fed && p < d->at + d->nodes; p++)
+        for (int i = 0; nh_design.net_of[p] >= 0 && i < 2; i++)
+            meter[n++] = source_meter(nh_design.net_of[p]) + i;
+    for (int i = 0; i < n; i++)
+        *low_now(c, meter[i]) = now[meter[i]];
+    for (int i = 0; i < n; i++) {
+        if (is_shared(meter[i]))
+            gauge_of(c)[gauge_index(meter[i])].looked = NH_NEVER;
+        notice(c, meter[i], now[meter[i]], s->at);
+    }
+}
+
+/* What the meters are shown of a tap in a rest. A pulse is no peak. */
+static double without_pulse(const tap_state *q) {
+    return smaller(q->most, larger(q->least, q->amps));
+}
+
 /* After an exchange in the middle of their rest the supplies rest on if what is drawn
  * from now on moves them by less than the band. */
 static bool rests_on(nh_circuit *c) {
     const cluster_state *s = &cluster_of(c)[0];
     int n = nh_design.taps;
     double amps[n + 1], low[n + 1], high[n + 1], leak[n + 1];
-    bool inside = true;
+    bool inside = true, lasting = false;
     if (!c->eased || s->moving || s->driven || s->order == 0 || !is_plain(c) || is_touchy(c))
         return false;
     for (int i = 0; i < n; i++) {
         const tap_state *q = &tap_of(c)[i];
         if (due_soon(q) > SOON * q->limit)
             return false;
-        /* A pulse that is shorter than that is no peak. */
         bool lasts = q->beyond < NH_NEVER - NOTICED && q->beyond + NOTICED <= s->at;
-        amps[i] = lasts ? q->amps : smaller(q->most, larger(q->least, q->amps));
+        amps[i] = lasts ? q->amps : without_pulse(q);
+        lasting |= lasts;
         range r = draws(q);
         inside &= r.low >= q->low && r.high <= q->high;
         low[i] = smaller(q->drew, r.low);
@@ -5773,7 +5800,11 @@ static bool rests_on(nh_circuit *c) {
         leak[i] = 0;
     }
     c->swing = inside ? c->swing : 0;
-    return (inside || try_windows(c, low, high, leak, 0, -1, 0)) && lie_down(c, amps);
+    if (!(inside || try_windows(c, low, high, leak, 0, -1, 0)) || !lie_down(c, amps))
+        return false;
+    if (lasting)
+        show_lasting(c);
+    return true;
 }
 
 /* The first windows of supplies that come to rest with these currents out of the taps. */
@@ -5822,7 +5853,7 @@ static bool starts_calm(nh_circuit *c) {
 static bool settles(nh_circuit *c) {
     const cluster_state *s = &cluster_of(c)[0];
     int n = nh_design.taps;
-    double amps[n + 1], low[n + 1], high[n + 1];
+    double amps[n + 1], shown[n + 1], low[n + 1], high[n + 1];
     if (c->watched++ < c->enough)
         return false;
     c->watched = 0;
@@ -5832,6 +5863,7 @@ static bool settles(nh_circuit *c) {
         tap_state *q = &tap_of(c)[i];
         range r = draws(q);
         amps[i] = q->amps;
+        shown[i] = without_pulse(q);
         low[i] = smaller(q->low, r.low);
         high[i] = larger(q->high, r.high);
         q->low = r.low;
@@ -5840,7 +5872,7 @@ static bool settles(nh_circuit *c) {
     }
     if (!little || s->moving || s->driven || s->order == 0 || !is_plain(c) || (!c->probed && !probe(c)) || is_touchy(c))
         return false;
-    if (!open_windows(c, amps, low, high) || !lie_down(c, amps))
+    if (!open_windows(c, amps, low, high) || !lie_down(c, shown))
         return false;
     c->enough = WATCHED;
     return true;
