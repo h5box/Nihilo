@@ -62,7 +62,12 @@ pub fn judge(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
         return Ok(Diags::default());
     }
     if spec.made == Made::Sheet {
-        return Ok(crate::sheet::judge(spec));
+        let mut diags = crate::sheet::judge(spec);
+        if let Some((name, _)) = spec.thin.first() {
+            let what = format!("{} is as thick as its sheet, so `thin {name}` says nothing", spec.name);
+            diags.push(Diag::warning("M006", what).about(&spec.name).help("leave it out, or choose a thinner sheet"));
+        }
+        return Ok(diags);
     }
     let mut diags = Diags::default();
     let (mesh, owners) = solid.faceted(ERROR_MM)?;
@@ -90,21 +95,30 @@ pub fn judge(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
         ));
     }
 
+    // As thin as somebody wants it there, and no thinner than it can be made.
+    let meant = |thick: f64, features: [usize; 2]| {
+        let least = if spec.made == Made::Milled { least_wall(spec)[1] } else { 0.0 };
+        let said = |f: usize| spec.thin.iter().find(|t| t.0 == spec.features[f].name).map(|t| t.1);
+        let allowed = features.into_iter().filter_map(said).reduce(f64::min);
+        allowed.is_some_and(|mm| thick > mm.max(least) - 2.0 * ERROR_MM)
+    };
     // What was made later is what left so little.
     let thinnest = (spots.iter())
-        .filter_map(|s| wall(&rays, s).map(|(thick, other)| (thick, s.at, s.feature.max(owners[other].1))))
+        .filter_map(|s| {
+            let (thick, other) = wall(&rays, s)?;
+            let other = owners[other].1;
+            (!meant(thick, [s.feature, other])).then_some((thick, s.at, s.feature.max(other)))
+        })
         .min_by(|a, b| a.0.total_cmp(&b.0));
     if let Some((thick, at, feature)) = thinnest {
-        let metal = matches!(spec.material.as_str(), "6061" | "7075" | "");
         let [good, least] = match spec.made {
             Made::Printed => [between(printer(&spec.material).walls, sorted[0]), 0.0],
-            Made::Milled if metal => METAL_WALL,
-            Made::Milled | Made::Sheet => PLASTIC_WALL,
+            Made::Milled | Made::Sheet => least_wall(spec),
         };
         if thick < good - 2.0 * ERROR_MM {
             let mut d = told(
                 format!("has a wall of {thick:.2} mm at {}, beside {}; a part of this size needs {good:.1} mm", place(at), name(feature)),
-                "make the form thicker or move the cut away from its edge",
+                "make the form thicker or move the cut away from its edge; if it is meant, write `thin NAME 0.6mm` with the name of the feature",
             );
             d.subject = vec![name(feature)];
             d.span.clone_from(&spec.features[feature].span);
@@ -154,6 +168,11 @@ pub fn judge(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
         }
     }
     Ok(diags)
+}
+
+/// What a mill leaves standing well, and at all.
+fn least_wall(spec: &SolidSpec) -> [f64; 2] {
+    if matches!(spec.material.as_str(), "6061" | "7075" | "") { METAL_WALL } else { PLASTIC_WALL }
 }
 
 /// The feature with the largest part of an area, and that part.

@@ -613,6 +613,14 @@ where the one that is there has another frequency, for then every baud rate and 
 warning where there is a crystal and the parameter is missing: the chip runs from its own clock, which is less
 exact, and other functions may get the two pins. A resistor between chip and crystal does not matter.
 
+### C066 - The device may be too heavy
+
+`limits { mass 80g }` holds for board, parts, case and what the last `assembly` with the device in it puts around it, or without
+one for all solids. `fab`, `fab --draft` and `view` weigh it once the parts have their places. Prints count as full. Few
+datasheets tell the mass of a part, so there are two numbers: one with what is known for sure, and one in which every other part is
+as heavy as its body filled with 6 g/cm3 (an estimate that no part should reach), every layer all copper, and the screws of the case
+count. An error if the first is above the limit, a warning if only the second is, or if something has neither mass nor size.
+
 ## Static laws: purchase
 
 ### C040 - Discontinued, or about to be
@@ -741,6 +749,18 @@ friction of the gear is not counted.
 The shaft that a `drive` takes is the slow side of a gear in the device, a part with `param ratio` between
 the ports `in` and `out`, and the `drive` has a `ratio` of its own. Both count. That is right for a belt
 behind a gearbox, and wrong if both say the same gear.
+
+### J018 - A link and its solids weigh something else
+
+`body Base` in a link says what it is made of, and its `mass`, `centre` and `inertia` are what the machine is moved with. They differ by
+more than 2 % of the mass, 1 mm, or 5 % of the largest moment of inertia. The help is the line to write. Prints count as full.
+
+### J019 - The whole body and the links are not the same
+
+`body Arm` in the machine is the assembly in the order in which somebody builds it, with all joints at 0 and in the axes of the link that
+stands still. The links stand where the joints put them. A solid of a link is not in the assembly, or more than 0.2 mm from its
+place there; or the assembly has one that is made and in no link. Mostly `at` or `turn` of a joint is wrong. What is bought and only in the assembly,
+such as a pivot, is no mistake.
 
 ### J020 - A stop that is not proved to cut
 
@@ -1341,7 +1361,7 @@ or made from a `sheet`.
 
 - It is larger than the machine.
 - A wall is thinner than a part of this size needs: for prints 1 to 2.5 mm, for metal 0.8 mm (an
-  error below 0.5), for milled plastic 1.5 mm (below 1).
+  error below 0.5), for milled plastic 1.5 mm (below 1). `thin NAME 0.6mm` allows less beside a feature.
 - Milled: no tool reaches a face along x, y or z, from either end. Or two walls meet in a sharp inner corner,
   and an end mill is round: a corner so deep needs a tenth of its depth plus 0.5 mm as radius.
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be

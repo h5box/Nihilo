@@ -3,6 +3,7 @@
 use crate::fab::Results;
 use crate::outside::Outside;
 use crate::redteam::{judged, word};
+use crate::weight::Weight;
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::fmt::Write as _;
@@ -25,7 +26,7 @@ pub fn short(d: &Design, r: &Results) -> String {
     });
     s.push_str(&warmest(d, &r.physics));
     s += &found_by_test(d, &r.coverage);
-    s + &size_and_cost(d, &r.cost, r.outside.as_ref(), r.enclosure.is_some())
+    s + &size_and_cost(d, &r.cost, r.outside.as_ref(), r.weight.as_ref(), r.enclosure.is_some())
 }
 
 /// Whole parts that a board may lack and pass all the same, by their names in the source. Of
@@ -54,7 +55,7 @@ pub fn found_by_test(d: &Design, c: &Coverage) -> String {
 
 /// Outer size, where there is an enclosure, and price. `housed`: the enclosure could be
 /// made, so its price is in it.
-pub fn size_and_cost(d: &Design, c: &CostReport, outside: Option<&Outside>, housed: bool) -> String {
+pub fn size_and_cost(d: &Design, c: &CostReport, outside: Option<&Outside>, weight: Option<&Weight>, housed: bool) -> String {
     let mut s = String::new();
     if let Some((x, y, z)) = d.outer_mm() {
         let _ = write!(s, "outside   {x:.1} x {y:.1} x {z:.1} mm{}", standing_out(d));
@@ -74,6 +75,9 @@ pub fn size_and_cost(d: &Design, c: &CostReport, outside: Option<&Outside>, hous
     if let Some(o) = outside.filter(|o| o.with.is_some() || o.differs(d)) {
         let with = o.with.as_ref().map_or("with all that stands over its edges".into(), |a| format!("as {a} is put together"));
         let _ = writeln!(s, "size      {} mm {with}", o.shown());
+    }
+    if let Some(w) = weight {
+        let _ = writeln!(s, "weight    {}", w.shown());
     }
     let missing = match &d.enclosure {
         Some(_) if !housed => "its enclosure, ",
@@ -518,6 +522,7 @@ mod tests {
             enclosure: None,
             assembled: Vec::new(),
             outside: None,
+            weight: None,
             firmware: Vec::new(),
             runs: vec![run, again],
             physics: PhysicsReport {

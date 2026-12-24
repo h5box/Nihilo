@@ -232,6 +232,54 @@ fn the_size_is_that_of_the_whole() {
     assert!(said.len() == 1 && said[0].contains("Whole") && said[0].contains("from Tray to"), "{said:?}");
 }
 
+/// Between two bounds, the lower of which is what can be worked out by hand.
+#[test]
+fn the_weight_has_a_limit() {
+    let dir = Dir::new("weight");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap().replace("enclosure { wall 2mm }", "");
+    let draft = |limit: &str, more: &str| {
+        let text = device.replacen("board {", &format!("limits {{ {limit} }}\n board {{"), 1) + more;
+        std::fs::write(&main, text).unwrap();
+        let v = nihilo(&dir.0, &["fab", "--draft"]);
+        let said = v["diagnostics"].as_array().unwrap().iter().filter(|d| d["code"] == "C066");
+        let said: Vec<String> = said.map(|d| format!("{} {}", d["severity"], d["message"])).collect();
+        let grams = v["result"]["mass_g"].as_array().unwrap_or_else(|| panic!("{v:#}")).iter().map(|x| x.as_f64().unwrap());
+        (grams.collect::<Vec<_>>(), said)
+    };
+    let (alone, said) = draft("mass 1kg", "");
+    assert!(said.is_empty(), "{said:?}");
+    // 40 x 30 x 1.6 mm of FR-4 are 3.55 g, less the holes.
+    assert!((3.3..3.56).contains(&alone[0]) && (4.0..20.0).contains(&alone[1]), "{alone:?}");
+    let (_, said) = draft("mass 4g", "");
+    assert!(said.len() == 1 && said[0].starts_with("\"warning") && said[0].contains("between"), "{said:?}");
+    // 50 x 40 x 3 mm of PLA are 7.44 g.
+    let tray =
+        "\nsolid Tray { material \"PLA\"; box floor 50mm x 40mm x 3mm }\nassembly Whole { put Tray at 20mm 15mm -5mm; put Thing glued }\n";
+    let (with, said) = draft("mass 10g", tray);
+    assert!((with[0] - alone[0] - 7.44).abs() < 0.01 && (with[1] - alone[1] - 7.44).abs() < 0.01, "{with:?} {alone:?}");
+    assert!(said.len() == 1 && said[0].starts_with("\"error"), "{said:?}");
+    let (_, said) = draft("mass 1kg", &tray.replace("material \"PLA\"; ", ""));
+    assert!(said.len() == 1 && said[0].contains("nobody says what Tray weighs"), "{said:?}");
+    // Off the board, without a body: a part says what it weighs or nobody knows.
+    let motor = |mass: &str| {
+        format!(
+            "\npart Hummer {{ class motor; off-board; {mass}; source {{ maker \"Works\"; mpn \"M-130\"; supplier \"Motor shop\"; price 1.20USD }}; pin 1 A passive; pin 2 B passive; model {{ resistor r A B ohms 10ohm }} }}\n"
+        )
+    };
+    let with_motor = |mass: &str| {
+        let text = device.replacen("board {", "limits { mass 1kg }\n hummer: Hummer\n hummer.A -- GND\n hummer.B -- GND\n board {", 1)
+            + &motor(mass);
+        std::fs::write(&main, text).unwrap();
+        nihilo(&dir.0, &["fab", "--draft"])
+    };
+    let v = with_motor("brief \"motor\"; mass 17.5g");
+    assert!(v["result"].is_object(), "{v:#}");
+    assert!((v["result"]["mass_g"][0].as_f64().unwrap() - alone[0] - 17.5).abs() < 0.01, "{v:#}");
+    assert!(with_motor("brief \"motor\"").to_string().contains("nobody says what hummer weighs"));
+}
+
 /// 484 g of plastic beside a board are no gift.
 #[test]
 fn a_solid_is_in_the_bill() {

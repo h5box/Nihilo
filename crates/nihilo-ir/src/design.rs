@@ -1230,6 +1230,9 @@ pub struct Limits {
     pub supply_amps: Option<f64>,
     /// Maximum outer size (x, y, z).
     pub size_mm: Option<(f64, f64, f64)>,
+    /// Of what is delivered, grams.
+    #[serde(default)]
+    pub mass_g: Option<f64>,
     /// Maximum junction temperature margin is taken from each part; this caps
     /// the hottest spot on the board surface.
     pub board_c: Option<f64>,
@@ -1244,6 +1247,7 @@ impl Default for Limits {
             ambient_c: Range::new(0.0, 40.0),
             supply_amps: None,
             size_mm: None,
+            mass_g: None,
             board_c: None,
         }
     }

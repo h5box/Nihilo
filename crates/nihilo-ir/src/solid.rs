@@ -564,6 +564,9 @@ pub struct SolidSpec {
     #[serde(default)]
     pub screwed: Vec<Screwed>,
     pub loads: Vec<Load>,
+    /// Features beside which a wall may be as thin as this, mm, because it is meant.
+    #[serde(default)]
+    pub thin: Vec<(String, f64)>,
 }
 
 impl SolidSpec {

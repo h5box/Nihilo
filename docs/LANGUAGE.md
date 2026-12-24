@@ -282,7 +282,7 @@ letters, digits and signs of ASCII, and `µ Ω ° ±`.
 ```
 enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material "PLA"; color "#2b2f36" }     // PLA, PETG, ABS or ASA
 
-limits { quantity 50; cost 8USD; ambient -10C..50C; supply-current 60mA; size 60mm x 50mm x 25mm; board-temperature 70C }
+limits { quantity 50; cost 8USD; ambient -10C..50C; supply-current 60mA; size 60mm x 50mm x 25mm; mass 80g; board-temperature 70C }
 
 evolve {
     vary rled in 220ohm..4.7k            // every stocked value in the range
@@ -410,6 +410,9 @@ behind. `head 10mm depth 4mm` sinks the head of a screw, `cone 6mm` one with a c
 1mm bore.side boss.top`. `side` means all the sides around, so `foot.side foot.side` are the upright
 edges of the foot. Features are made in the order in which they stand; round first and drill
 afterwards.
+
+**Thin on purpose.** `thin window 0.6mm` after a cut called `window` says that a wall beside it may be as thin as that, such as one
+that a lamp shines through. `M006` then speaks only of what is thinner, or thinner than a mill can leave standing.
 
 **Sheet metal** is a flat `box` with flanges, which a maker cuts out with a laser and bends:
 
@@ -737,6 +740,23 @@ there up along z. With a `material` they are full: `aluminium`, `steel`, `PLA`, 
 `mass` counts instead of that of the material and is spread evenly. What somebody has measured or
 taken from a drawing is said without shapes, `mass 640g; centre 0mm 0mm 90mm; inertia 1.2e-3kgm2
 1.2e-3kgm2 2e-4kgm2`: about the centre, xx yy zz and, if they are not 0, xy xz yz.
+
+**What links are made of.** `solid`, `gear` and `assembly` may stand beside the `machine`, and `use link/arm-mj5208` brings those of a
+package. `body Base` in a link says that this solid or assembly is the link, in its axes; `body Arm` in the machine names the assembly of
+the whole, in the order in which somebody builds it, with all joints at 0:
+
+```
+use link/arm-mj5208
+
+machine Arm {
+    body Arm
+    link base { body Base; mass 1760g; centre 0mm -0.1mm 76.6mm; inertia 3.18e-3kgm2 3.19e-3kgm2 2.59e-3kgm2 }
+}
+```
+
+`nihilo solids` then writes, beside a STEP and an STL file for each solid, `machine.step` with all of them where the joints put them, and
+`machine.md`: what to make, what to buy, the boards, the cables with their lengths, and the steps. It tells the mass, centre and inertia
+of every assembly as a link wants them, and `check` compares (J018, J019). `fab` puts these files into `mechanics/`.
 
 **Joints** make a tree of the links. The one that no joint goes `to` stands still, with
 its z pointing up. `at` and `turn` say

@@ -18,7 +18,7 @@ use std::rc::Rc;
 
 pub(crate) const SOLID_WORDS: &[&str] = &[
     "brief", "material", "made", "bought", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel", "gear", "hold",
-    "load", "flange",
+    "load", "flange", "thin",
 ];
 /// What the `mount` of a part may ask of the solid it is put into.
 const MOUNT_WORDS: &[&str] = &["box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel"];
@@ -72,6 +72,7 @@ pub(crate) fn solid(n: &Node, find: &FindPart, gears: &[Cycloid], diags: &mut Di
                 Ok(false) if n.head.text == "flange" => r.flange(n, &s.span),
                 Ok(false) if n.head.text == "hold" => r.hold(n),
                 Ok(false) if n.head.text == "load" => r.load(n, &s.span),
+                Ok(false) if n.head.text == "thin" => r.thin(n),
                 Ok(false) => r.feature(n, &s.span, &whole, "a solid", SOLID_WORDS),
                 Err(d) => Err(d),
             },
@@ -559,6 +560,26 @@ impl Reader<'_> {
 
 impl Reader<'_> {
     /// `hold foot.bottom screws.side`
+    /// `thin window 0.6mm`
+    fn thin(&mut self, n: &Node) -> Read<()> {
+        let mut a = Args::new(n);
+        let at = a.next("a feature of the solid")?;
+        let name = at.word().ok_or_else(|| wrong(at, "a feature of the solid"))?.to_string();
+        if !self.solid.features.iter().any(|f| f.name == name) {
+            let known: Vec<&str> = self.solid.features.iter().map(|f| f.name.as_str()).collect();
+            return Err(Diag::error("E030", format!("no feature is called {name}"))
+                .at(&at.span)
+                .help(format!("it stands after the feature that it is about; so far there are {}", known.join(", "))));
+        }
+        if self.solid.thin.iter().any(|t| t.0 == name) {
+            return Err(Diag::error("E041", format!("`thin {name}` is given twice")).at(&at.span).help("keep one of them"));
+        }
+        let least = a.size()?;
+        a.done()?;
+        self.solid.thin.push((name, least));
+        Ok(())
+    }
+
     fn hold(&mut self, n: &Node) -> Read<()> {
         let mut a = Args::new(n);
         let mut held = Vec::new();

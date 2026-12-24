@@ -3,6 +3,7 @@
 use crate::outside::{Outside, outside};
 use crate::pieces::{self, Placed};
 use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_out, played};
+use crate::weight::{Weight, weight};
 use crate::{solids, view};
 use nihilo_fab::{Bodies, LayoutOptions, Shown};
 use nihilo_ir::*;
@@ -33,6 +34,7 @@ pub struct Known {
     /// All assemblies, also those with the device in them.
     pub assembled: Vec<Assembled>,
     pub outside: Option<Outside>,
+    pub weight: Option<Weight>,
     /// What the last of them puts beside the device.
     pub around: Vec<view::Around>,
     pub physics: Option<PhysicsReport>,
@@ -106,6 +108,9 @@ impl Known {
             self.around = pieces::around(&self.assembled, &s.solids);
             self.outside = outside(&there, &self.assembled);
             self.found.extend(self.outside.as_ref().and_then(|o| o.too_large(d)).map(Diags::from).unwrap_or_default());
+            let weight = weight(&there, &s.assemblies, &s.solids, &self.assembled);
+            self.found.extend(weight.against(d.limits.mass_g).map(Diags::from).unwrap_or_default());
+            self.weight = Some(weight);
             let cost = priced(d, l, &bodies(self.enclosure.as_ref(), &s.solids, &self.assembled));
             self.found.extend(too_dear(d, &cost).map(Diags::from).unwrap_or_default());
             self.cost = Some(cost);

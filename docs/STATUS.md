@@ -142,8 +142,9 @@ if the scenario went on like this for good, whatever its window says: heat that 
 a part off the boards by what its model tells within the scenario, so a winding that takes minutes to get hot passes.
 
 `nihilo motion` writes the bodies for other programs; what a motor can do without getting too hot is
-not in them. `nihilo fab` packs what the devices need and what joins them. It makes no drawings of
-links and does not price links, cables and the plugs at their ends. It plays the scenarios of the
+not in them. `nihilo fab` packs what the devices need and what joins them. Links that say what solids they are
+(`body`) are in the package with their files and the order in which they go together; the others are bodies with a mass. Links, bearings, screws,
+cables and the plugs at their ends have no price in it. It plays the scenarios of the
 machine before it packs, but attacks each device alone: `order.md` says so to whoever orders.
 
 `redteam` plays each scenario of a machine again with every cable and every wire cut for good, every cable loose for 10 ms, every
@@ -152,6 +153,11 @@ of joints, ratings of parts and what the stops promise decide. Shorts between wi
 tolerance and other moments are not tried; what connectors and supplies of a device have to bear is tried on the device alone.
 A machine that stands still after a cut cable counts as well behaved, even if it needs a person to go on. The runs are those of
 plain `sim`: an overload of less than about 5 % may be missed.
+
+`machine.step` shows a machine with its joints at 0, without screws, boards, cables and what is pushed in between two links to hold their
+joint. Nobody works out how a board is fixed to its link, whether it can still get in there, where the cables run, how a bearing is
+preloaded or how tight a screw has to be. How stiff a print is says only a `load` of its own solid: the bend of all links, bearings and
+joints together is not added up. `mechanics/machine.md` repeats this list for whoever builds it.
 
 Two and six boards with an STM32G431 each, firmware of their own and one pair of RS-485 have been tried, with a motor and a
 joint behind each but the first, and two on CAN, whose counters of errors follow ISO 11898-1 when a wire is cut or
