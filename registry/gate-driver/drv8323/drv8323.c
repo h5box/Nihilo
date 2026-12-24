@@ -12,6 +12,7 @@
  * Not in here: the temperature of the chip, and with it OTW and OTSD; the ripple of the
  * charge pump; the offset of the amplifiers, and so their calibration; that the DRV8353 waits another
  * 100 ns to 200 ns when current holds the phase up while the high side goes off (8.3.1.4.2). */
+#include "model/ignored/ignored.h"
 #include "nh_model.h"
 
 #ifdef PIN_NSHDN
@@ -229,6 +230,7 @@ typedef struct driver {
 #if HAS_BUCK
     converter_state buck;
 #endif
+    ignored ignored;
 } driver;
 
 /* ----------------------------------------------------------------- registers */
@@ -946,6 +948,18 @@ static void rest(nh_part *p, driver *d) {
     nh_wake_at(p, next);
 }
 
+static nh_time ignores(nh_part *p, driver *d) {
+    static const char *const WHY[] = {0, "ENABLE is low", "COAST is set", "a gate drive fault is latched",
+                                      "an overcurrent is latched"};
+    bool stuck = d->mode == READY && d->tripped && d->retry_at == NH_NEVER;
+    unsigned why = !nh_level(p, PIN_ENABLE)                     ? 1
+                   : d->mode == READY && d->reg[DRIVER] & COAST ? 2
+                   : stuck && d->reg[STATUS1] & GDF             ? 3
+                   : stuck                                      ? 4
+                                                                : 0;
+    return ignored_ask(p, &d->ignored, read_inputs(p) != 0, why, WHY);
+}
+
 static void go_on(nh_part *p, driver *d) {
     nh_time now = nh_now(p), next = d->until;
     if (d->mode == WAKING && now >= d->until)
@@ -969,7 +983,7 @@ static void go_on(nh_part *p, driver *d) {
     } else {
         next = d->until;
     }
-    d->next = next;
+    d->next = sooner(next, ignores(p, d));
     rest(p, d);
 }
 

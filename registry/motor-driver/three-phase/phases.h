@@ -6,6 +6,7 @@
 #ifndef PHASES_H
 #define PHASES_H
 
+#include "model/ignored/ignored.h"
 #include "nh_model.h"
 
 #define LOOK (5 * NH_US)

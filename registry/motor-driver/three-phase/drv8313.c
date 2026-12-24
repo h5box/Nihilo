@@ -20,7 +20,22 @@ typedef struct drv {
     bool awake;
     nh_time ready_at; /* or NH_NEVER, asleep */
     bool tripped[PHASES];
+    ignored ignored;
 } drv;
+
+static const char *const WHY[] = {0, "nSLEEP is low", "nRESET is low", "EN1 to EN3 are low",
+                                  "an overcurrent is latched, until nRESET goes low"};
+
+static nh_time ignores(nh_part *p, drv *d) {
+    bool asks = false, enabled = false, tripped = false;
+    for (int k = 0; k < PHASES; k++) {
+        asks |= nh_level(p, IN[k]);
+        enabled |= nh_level(p, EN[k]);
+        tripped |= d->tripped[k];
+    }
+    unsigned why = !nh_level(p, PIN_NSLEEP) ? 1 : !nh_level(p, PIN_NRESET) ? 2 : !enabled ? 3 : tripped ? 4 : 0;
+    return ignored_ask(p, &d->ignored, asks, why, WHY);
+}
 
 static void quiet(nh_part *p, drv *d) {
     phases_off(p, LEGS, &d->phases);
@@ -46,7 +61,7 @@ static void go_on(nh_part *p, drv *d) {
     if (!d->awake) {
         nh_drive(p, PIN_NFAULT, NH_HIGH);
         nh_drive(p, PIN_NCOMPO, NH_HIGH);
-        nh_wake_at(p, d->ready_at);
+        nh_wake_at(p, earlier(d->ready_at, ignores(p, d)));
         return;
     }
     bool resets = !nh_level(p, PIN_NRESET), fault = false;
@@ -71,7 +86,7 @@ static void go_on(nh_part *p, drv *d) {
     next = earlier(next, phases_move(p, LEGS, &GUARD, &d->phases, want));
     nh_drive(p, PIN_NFAULT, fault ? NH_LOW : NH_HIGH);
     nh_drive(p, PIN_NCOMPO, nh_volts(p, PIN_COMPP) < nh_volts(p, PIN_COMPN) ? NH_LOW : NH_HIGH);
-    nh_wake_at(p, earlier(next, now + COMPARES));
+    nh_wake_at(p, earlier(earlier(next, ignores(p, d)), now + COMPARES));
 }
 
 static void power(nh_part *p, void *state, bool on) {

@@ -74,9 +74,6 @@ device Steppers {
         steps.GND -- GND
         steps.STEP -- quiet.STEP
         steps.DIR -- quiet.DIR
-        quiet_c1: Flying
-        quiet_c1.A -- quiet.CPO
-        quiet_c1.B -- quiet.CPI
         quiet_1: Coil
         quiet_1.P -- quiet.OA1
         quiet_1.N -- quiet.OA2
@@ -107,9 +104,6 @@ device Steppers {
         stalls.X -- loud.DIAG
         steps.STEP -- loud.STEP
         steps.DIR -- loud.DIR
-        loud_c1: Flying
-        loud_c1.A -- loud.CPO
-        loud_c1.B -- loud.CPI
         loud_1: Coil
         loud_1.P -- loud.OA1
         loud_1.N -- loud.OA2
@@ -130,9 +124,6 @@ device Steppers {
         rloud_2.B -- GND
         steps.STEP -- tmc2208.STEP
         steps.DIR -- tmc2208.DIR
-        tmc2208_c1: Flying
-        tmc2208_c1.A -- tmc2208.CPO
-        tmc2208_c1.B -- tmc2208.CPI
         tmc2208_1: Coil
         tmc2208_1.P -- tmc2208.OA1
         tmc2208_1.N -- tmc2208.OA2

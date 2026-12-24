@@ -88,6 +88,7 @@ typedef struct drv {
     uint8_t bits;
     bool selected, locked;
     nh_time clock_at;
+    ignored ignored;
 } drv;
 
 static void show(nh_part *p, drv *d) {
@@ -348,6 +349,20 @@ static nh_time work(nh_part *p, drv *d) {
     return earlier(next, d->retry_at);
 }
 
+static nh_time ignores(nh_part *p, drv *d) {
+    static const char *const WHY[] = {0, "nSLEEP is low", "DRVOFF is high", "DRV_OFF is set",
+                                      "an overcurrent is latched"};
+    bool asks = false, pin = false, bit = false;
+    for (int k = 0; k < PHASES; k++)
+        asks |= nh_level(p, INH[k]);
+#if BY_SPI
+    pin = nh_level(p, PIN_DRVOFF);
+    bit = d->reg[CTRL4] & DRV_OFF;
+#endif
+    unsigned why = !nh_level(p, PIN_NSLEEP) ? 1 : pin ? 2 : bit ? 3 : d->stopped && d->retry_at == NH_NEVER ? 4 : 0;
+    return ignored_ask(p, &d->ignored, asks, why, WHY);
+}
+
 static void go_on(nh_part *p, drv *d) {
     nh_time now = nh_now(p), next = NH_NEVER;
     if (d->mode != ASLEEP && d->low_at != NH_NEVER && now >= d->low_at + SLEEPS)
@@ -383,7 +398,7 @@ static void go_on(nh_part *p, drv *d) {
 #endif
     if (d->mode != ASLEEP && d->low_at != NH_NEVER)
         next = earlier(next, d->low_at + SLEEPS);
-    nh_wake_at(p, next);
+    nh_wake_at(p, earlier(next, ignores(p, d)));
 }
 
 /* ------------------------------------------------------------------------ SPI, [8.5] */

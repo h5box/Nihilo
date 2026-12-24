@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Drivers for stepping motors"
+use model/ignored
 
 // After Allegro's datasheet 4988-DS, revision 5.
 
@@ -45,6 +46,9 @@ part A4988 {
     need decoupling VBB1 100nF within 5mm
     need decoupling VBB2 100nF within 5mm
     need decoupling VREG 220nF within 5mm
+    // Page 9.
+    need decoupling CP1 to CP2 100nF within 5mm
+    need decoupling VCP to VBB1 100nF within 5mm
     // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 320 mohm are typical.
     param high-ohms resistance 430mohm
     param low-ohms resistance 430mohm
@@ -158,6 +162,9 @@ part Drv8825 {
     need decoupling VMA 100nF within 5mm
     need decoupling VMB 100nF within 5mm
     need decoupling V3P3OUT 470nF within 5mm
+    // Page 3: CP1 for 50 V, VCP for 16 V.
+    need decoupling CP1 to CP2 10nF within 5mm
+    need decoupling VCP to VMA 100nF within 5mm
     // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 200 mohm are typical.
     // The datasheet has it at 85 C, by the typical growth.
     param high-ohms resistance 256mohm

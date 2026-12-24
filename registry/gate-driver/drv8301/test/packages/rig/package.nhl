@@ -133,7 +133,7 @@ module Stage {
 
     qah: Bsc014n06ns
     qal: Bsc014n06ns
-    u.BST_A -- cba: Cap(100nF, volts: 25V) -- u.SH_A
+    u.BST_A -- cba: Cap(100nF, volts: 25V) { near u.BST_A } -- u.SH_A
     qah.D -- vbus
     qah.G -- u.GH_A
     qah.S -- u.SH_A
@@ -144,7 +144,7 @@ module Stage {
 
     qbh: Bsc014n06ns
     qbl: Bsc014n06ns
-    u.BST_B -- cbb: Cap(100nF, volts: 25V) -- u.SH_B
+    u.BST_B -- cbb: Cap(100nF, volts: 25V) { near u.BST_B } -- u.SH_B
     qbh.D -- vbus
     qbh.G -- u.GH_B
     qbh.S -- u.SH_B
@@ -155,7 +155,7 @@ module Stage {
 
     qch: Bsc014n06ns
     qcl: Bsc014n06ns
-    u.BST_C -- cbc: Cap(100nF, volts: 25V) -- u.SH_C
+    u.BST_C -- cbc: Cap(100nF, volts: 25V) { near u.BST_C } -- u.SH_C
     qch.D -- vbus
     qch.G -- u.GH_C
     qch.S -- u.SH_C
@@ -238,7 +238,7 @@ module StageByPins {
 
     qah: Bsc014n06ns
     qal: Bsc014n06ns
-    u.BST_A -- cba: Cap(100nF, volts: 25V) -- u.SH_A
+    u.BST_A -- cba: Cap(100nF, volts: 25V) { near u.BST_A } -- u.SH_A
     qah.D -- vbus
     qah.G -- u.GH_A
     qah.S -- u.SH_A
@@ -249,7 +249,7 @@ module StageByPins {
 
     qbh: Bsc014n06ns
     qbl: Bsc014n06ns
-    u.BST_B -- cbb: Cap(100nF, volts: 25V) -- u.SH_B
+    u.BST_B -- cbb: Cap(100nF, volts: 25V) { near u.BST_B } -- u.SH_B
     qbh.D -- vbus
     qbh.G -- u.GH_B
     qbh.S -- u.SH_B
@@ -260,7 +260,7 @@ module StageByPins {
 
     qch: Bsc014n06ns
     qcl: Bsc014n06ns
-    u.BST_C -- cbc: Cap(100nF, volts: 25V) -- u.SH_C
+    u.BST_C -- cbc: Cap(100nF, volts: 25V) { near u.BST_C } -- u.SH_C
     qch.D -- vbus
     qch.G -- u.GH_C
     qch.S -- u.SH_C
@@ -362,9 +362,9 @@ module Alone {
     u.M_OC -- gnd
     u.GAIN -- gnd
     u.DVDD -- u.OC_ADJ
-    u.BST_A -- cba: Cap(100nF, volts: 25V) -- u.SH_A -- gnd
-    u.BST_B -- cbb: Cap(100nF, volts: 25V) -- u.SH_B -- gnd
-    u.BST_C -- cbc: Cap(100nF, volts: 25V) -- u.SH_C -- gnd
+    u.BST_A -- cba: Cap(100nF, volts: 25V) { near u.BST_A } -- u.SH_A -- gnd
+    u.BST_B -- cbb: Cap(100nF, volts: 25V) { near u.BST_B } -- u.SH_B -- gnd
+    u.BST_C -- cbc: Cap(100nF, volts: 25V) { near u.BST_C } -- u.SH_C -- gnd
     u.SL_A -- gnd
     u.SL_B -- gnd
     u.SL_C -- gnd
@@ -416,9 +416,9 @@ module Converter {
     u.M_OC -- gnd
     u.GAIN -- gnd
     u.DVDD -- u.OC_ADJ
-    u.BST_A -- cba: Cap(100nF, volts: 25V) -- u.SH_A -- gnd
-    u.BST_B -- cbb: Cap(100nF, volts: 25V) -- u.SH_B -- gnd
-    u.BST_C -- cbc: Cap(100nF, volts: 25V) -- u.SH_C -- gnd
+    u.BST_A -- cba: Cap(100nF, volts: 25V) { near u.BST_A } -- u.SH_A -- gnd
+    u.BST_B -- cbb: Cap(100nF, volts: 25V) { near u.BST_B } -- u.SH_B -- gnd
+    u.BST_C -- cbc: Cap(100nF, volts: 25V) { near u.BST_C } -- u.SH_C -- gnd
     u.SL_A -- gnd
     u.SL_B -- gnd
     u.SL_C -- gnd

@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Three-phase gate drivers for up to 60 V with bootstrap supplies and two current amplifiers"
+use model/ignored
 use model/converter
 
 // `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
@@ -79,6 +80,12 @@ part Drv8301 {
     need decoupling DVDD 1uF within 4mm
     need decoupling AVDD 1uF within 4mm
     need decoupling PVDD1 4.7uF within 10mm
+    // 7.3.1.2 and 8.2.2: the flying capacitor for the voltage of PVDD1, those of the bridges for 16 V. BST_BK needs 100 nF to PH if
+    // the converter is used.
+    need decoupling CP1 to CP2 22nF within 5mm
+    need decoupling BST_A to SH_A 100nF within 5mm
+    need decoupling BST_B to SH_B 100nF within 5mm
+    need decoupling BST_C to SH_C 100nF within 5mm
     need pull-up nFAULT 10k
     need pull-up nOCTW 10k
     port spi SPI { sck SCLK; mosi SDI; miso SDO; cs nSCS; max 10MHz }
@@ -243,6 +250,12 @@ part Drv8302 {
     need decoupling DVDD 1uF within 4mm
     need decoupling AVDD 1uF within 4mm
     need decoupling PVDD1 4.7uF within 10mm
+    // Table 1: the flying capacitor for the voltage of PVDD1, those of the bridges for 16 V. BST_BK needs 100 nF to PH if the
+    // converter is used.
+    need decoupling CP1 to CP2 22nF within 5mm
+    need decoupling BST_A to SH_A 100nF within 5mm
+    need decoupling BST_B to SH_B 100nF within 5mm
+    need decoupling BST_C to SH_C 100nF within 5mm
     port gates bridge { uh INH_A; ul INL_A; vh INH_B; vl INL_B; wh INH_C; wl INL_C }
 
     // `drv8301.c` sets the loads, which move the gates, and the pump. Estimates are the resistances of the

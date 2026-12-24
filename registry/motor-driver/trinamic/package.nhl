@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Silent drivers for stepping motors that take steps or a speed on one wire: TMC2208, TMC2209"
+use model/ignored
 
 // After Trinamic's datasheet TMC220X/TMC222X, revision 1.02 of 16 May 2017.
 
@@ -45,6 +46,9 @@ part Tmc2208 {
     need decoupling VS 100nF within 5mm
     need decoupling VCC_IO 100nF within 5mm
     need decoupling "5VOUT" 4.7uF within 5mm
+    // Page 8: CPO for 50 V, VCP for 16 V.
+    need decoupling CPO to CPI 22nF within 5mm
+    need decoupling VCP to VS 100nF within 5mm
     port wire HALF { data PDN_UART }
     port motion STEP { step STEP; dir DIR }
     // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 290 mohm above and 280 mohm below are typical.
@@ -167,6 +171,9 @@ part Tmc2209 {
     need decoupling VS 100nF within 5mm
     need decoupling VCC_IO 100nF within 5mm
     need decoupling "5VOUT" 4.7uF within 5mm
+    // Page 9: CPO for 50 V, VCP for 16 V.
+    need decoupling CPO to CPI 22nF within 5mm
+    need decoupling VCP to VS 100nF within 5mm
     port wire HALF { data PDN_UART }
     port motion STEP { step STEP; dir DIR }
     stimulus load 0 0..1 "load on the motor, 1: it stalls"

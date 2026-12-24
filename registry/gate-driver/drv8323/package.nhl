@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Three-phase gate drivers for supplies up to 100 V with current sense amplifiers"
+use model/ignored
 use model/converter
 
 // After the datasheet SLVSDJ3D, February 2017, revised March 2022.
@@ -56,6 +57,9 @@ part Drv8323h {
     need decoupling DVDD 1uF within 4mm
     need decoupling VM 100nF within 4mm
     need decoupling VREF 100nF within 4mm
+    // Table 1 on page 31: CPL for twice VM, VCP for 25 V.
+    need decoupling CPH to CPL 47nF within 5mm
+    need decoupling VCP to VM 1uF within 5mm
     need pull-up nFAULT 10k
     port gates bridge { uh INHA; ul INLA; vh INHB; vl INLB; wh INHC; wl INLC }
 
@@ -211,6 +215,9 @@ part Drv8323s {
     need decoupling DVDD 1uF within 4mm
     need decoupling VM 100nF within 4mm
     need decoupling VREF 100nF within 4mm
+    // Table 1 on page 31: CPL for twice VM, VCP for 25 V.
+    need decoupling CPH to CPL 47nF within 5mm
+    need decoupling VCP to VM 1uF within 5mm
     need pull-up nFAULT 10k
     need pull-up SDO 1k
     port spi SPI { sck SCLK; mosi SDI; miso SDO; cs nSCS; max 10MHz }
@@ -372,6 +379,10 @@ part Drv8323rs {
     need decoupling VM 100nF within 4mm
     need decoupling VREF 100nF within 4mm
     need decoupling VIN 1uF within 5mm
+    // Table 1 on page 31: CPL for twice VM, VCP for 25 V, CB for 16 V.
+    need decoupling CPH to CPL 47nF within 5mm
+    need decoupling VCP to VM 1uF within 5mm
+    need decoupling CB to SW 100nF within 5mm
     need pull-up nFAULT 10k
     need pull-up SDO 1k
     port spi SPI { sck SCLK; mosi SDI; miso SDO; cs nSCS; max 10MHz }
@@ -539,6 +550,10 @@ part Drv8353s {
     need decoupling VM 100nF within 4mm
     need decoupling VREF 100nF within 4mm
     need decoupling VGLS 1uF within 4mm
+    // Page 34: CPL for the voltage of VDRAIN, VCP for 16 V. The table on page 67 has VCP to VM instead; the pins, the text and
+    // the layout have VDRAIN.
+    need decoupling CPH to CPL 47nF within 5mm
+    need decoupling VCP to VDRAIN 1uF within 5mm
     need pull-up nFAULT 10k
     need pull-up SDO 1k
     port spi SPI { sck SCLK; mosi SDI; miso SDO; cs nSCS; max 10MHz }

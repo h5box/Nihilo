@@ -36,7 +36,10 @@ typedef struct btn {
     nh_time error_ends;
     int looks;
     double mean;
+    ignored ignored;
 } btn;
+
+static const char *const WHY[] = {0, "INH is low"};
 
 /* Between and beyond the three resistances of section 5.2.3. */
 static nh_time by_resistor(double ohms, double none, double some, double most) {
@@ -65,20 +68,21 @@ static void go_on(nh_part *p, btn *s) {
     nh_time now = nh_now(p);
     if (!s->powered)
         return;
+    nh_time told = ignored_ask(p, &s->ignored, nh_level(p, PIN_IN), !nh_level(p, PIN_INH), WHY);
     if (!nh_level(p, PIN_INH)) {
         bridge_off(p, &KIND, &s->b);
         s->awake = false;
         nh_load(p, PIN_VS, 7e-6);
         nh_tune(p, ELEM_SENSE_AMPS, 0);
-        nh_wake_at(p, NH_NEVER);
+        nh_wake_at(p, told);
         return;
     }
     if (!s->awake) {
         s->awake = true;
         s->error_ends = 0;
         nh_load(p, PIN_VS, 2.2e-3);
-        set_up(p, s);
     }
+    set_up(p, s); /* every time: when power comes the pin has not settled yet */
     kind k = KIND;
     k.delay = s->delay;
     k.later = s->later;
