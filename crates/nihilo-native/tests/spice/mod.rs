@@ -136,6 +136,7 @@ impl<'d> Netlist<'d> {
             }
             Change::Load(pin, amps) => self.pin_course(pin, "load").go(t, amps, t, edge),
             Change::Param { param, value, until, .. } => self.params[param].go(t, value, until, edge),
+            Change::Turn { .. } => unimplemented!("circuit/switching.rs compares motors"),
             Change::Ambient { celsius, until } => self.ambient.go(t, celsius, until, edge),
             Change::Inject(net, what) => {
                 if let Some(last) = self.injections.iter_mut().rev().find(|i| i.2 == net) {
@@ -347,8 +348,9 @@ impl<'d> Netlist<'d> {
             }
             ElementKind::Load => {
                 let (amps, least) = (self.over_time(&c["amps"]), self.over_time(&c["volts_min"]));
-                self.current(&at[0], &at[1], &format!("{amps} * min(max((V({}) - V({})) / {least}, 0), 1){gate}", at[0], at[1]));
+                self.current(&at[0], &at[1], &format!("{amps} * min(max(2 * (V({}) - V({})) / {least} - 1, 0), 1){gate}", at[0], at[1]));
             }
+            kind => unimplemented!("{}", kind.name()),
         }
     }
 
@@ -417,20 +419,14 @@ impl<'d> Netlist<'d> {
     fn regulator(&mut self, at: &[String], c: &BTreeMap<&str, Course>) {
         let p = |name: &str| c[name].0[0].1;
         let (vin, vout) = (format!("(V({}) - V({}))", at[0], at[2]), format!("(V({}) - V({}))", at[1], at[2]));
-        let ramp = if p("en_volts") <= 0.0 && p("soft_start") <= 0.0 {
-            "1".to_string()
-        } else {
+        let ramp = {
             // A switch with hysteresis finds out whether it is enabled.
             let (on, ramp, one) = (self.name("x"), self.name("x"), self.name("x"));
             let (source, switch, model) = (self.name("V"), self.name("S"), self.name("sm"));
-            let en = p("en_volts");
+            let (en, by) = if p("en_volts") > 0.0 { (p("en_volts"), &at[3]) } else { (1.0, &at[0]) };
             self.line(&format!("{source} {one} 0 1"));
-            if en > 0.0 {
-                self.line(&format!(".model {model} SW(VT={:e} VH={:e} RON=1 ROFF=1e9)", 0.95 * en, 0.05 * en));
-                self.line(&format!("{switch} {one} {on} {} {} {model} OFF", at[3], at[2]));
-            } else {
-                self.resistor(&one, &on, 1.0);
-            }
+            self.line(&format!(".model {model} SW(VT={:e} VH={:e} RON=1 ROFF=1e9)", 0.95 * en, 0.05 * en));
+            self.line(&format!("{switch} {one} {on} {by} {} {model} OFF", at[2]));
             self.resistor(&on, "0", 1e3);
             if p("soft_start") > 0.0 {
                 let speed = 1.0 / p("soft_start");
@@ -451,7 +447,7 @@ impl<'d> Netlist<'d> {
         let drops = format!("({vin} - {:e} - {vout}) / {:e}", p("dropout_volts"), p("dropout_ohms").max(LEAST_OHMS));
         let io = self.value(&format!("max(0, min(min({rises}, {drops}), {most}))"));
         self.current(&at[0], &at[1], &io);
-        self.current(&at[0], &at[2], &format!("{:e} * min(max({vin} / 0.5, 0), 1)", p("iq")));
+        self.current(&at[0], &at[2], &format!("{:e} * min(max(2 * {vin} - 1, 0), 1)", p("iq")));
     }
 
     fn pin(&mut self, r: PinRef) {
@@ -462,7 +458,7 @@ impl<'d> Netlist<'d> {
         let ground = self.ground_of(r.part);
         if self.pins.contains_key(&(number, "load")) {
             let amps = self.over_time(&self.pins[&(number, "load")].clone());
-            self.current(&net, &ground, &format!("{amps} * min(max((V({net}) - V({ground})) / 0.5, 0), 1)"));
+            self.current(&net, &ground, &format!("{amps} * min(max(2 * (V({net}) - V({ground})) - 1, 0), 1)"));
         }
         let own = q.farads.unwrap_or(if cell { 5e-12 } else { 0.0 });
         let trace = if self.design.parts[r.part].pins[r.pin].is_some() { 2e-12 } else { 0.0 };

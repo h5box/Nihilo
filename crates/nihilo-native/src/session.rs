@@ -101,7 +101,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 2;
+const PROTOCOL: u32 = 3;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -536,9 +536,19 @@ impl Session {
         all.filter(|_| r.0.is_empty()).ok_or_else(|| self.link.distrust())
     }
 
-    /// How bodies moved since the scenario began. `links`: how many there are.
-    pub(crate) fn motion(&mut self, links: usize) -> Result<Motion, Diag> {
-        let answer = self.ask(Request::Motion, &Writer::default())?;
+    /// Puts joints somewhere, at rest, and pushes, twists, holds and lets go from now on. An act replaces what acts in the same way
+    /// on the same link; its `from` is 0 and its `until` counts from now.
+    pub fn move_bodies(&mut self, moves: &Moves) -> Result<(), Diag> {
+        let mut w = Writer::default();
+        moves.write(&mut w);
+        self.tell(Request::Move, &w)
+    }
+
+    /// How bodies moved since the scenario began, or since they were asked with `forget`. `links`: how many there are.
+    pub(crate) fn motion(&mut self, links: usize, forget: bool) -> Result<Motion, Diag> {
+        let mut w = Writer::default();
+        w.u8(forget as u8);
+        let answer = self.ask(Request::Motion, &w)?;
         Motion::read(&mut Reader(&answer), links).ok_or_else(|| self.link.distrust())
     }
 
