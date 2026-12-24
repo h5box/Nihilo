@@ -16,3 +16,5 @@ Changed after that, so that the laws allow it:
 
 On 24 December 2026, router 4fb540b7: 30 connections missing after 3 min 39 s on a busy machine of 4 cores. With the places of the maker, and 0.1 mm
 instead of 0.25 for `EXCESS_MM` in `crates/nihilo-geom/src/place.rs`, none was missing.
+
+`maker-places.txt` holds those places as `place` lines; c23 stands 0.1 mm beside the maker's.

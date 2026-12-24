@@ -806,6 +806,9 @@ that out: see on the first boards by how much.
   have two layers and parts on them, and with two that have four: every net came back. Of fifty other collections of files
   that people have published, 23 came back as projects that compile, and 27 were refused with
   a reason. Nobody has held those projects against the boards they came from.
+- Six boards of this repository come back from the files that `fab` writes with the same parts, nets, layers, outline and holes, and
+  a test asks them: `sentinel`, `room-climate`, `wifi-lamp`, `arm-driver`, the hub of `arm6` and the round one of `joint24`. Of a part that the source itself
+  defines, as the holes for wires there, only the pads can come back.
 - Four boards of others for motors have been held against their source, all from mjbots/moteus (Apache-2.0) and plotted by
   KiCad 7: the controllers moteus c1 and r5 and an adapter with four layers, the controller x1 with six. The nets of all
   their pads came back as KiCad has them, with and without names in the files. With names all 443 parts have the pads
