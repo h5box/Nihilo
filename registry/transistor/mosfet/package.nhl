@@ -387,7 +387,7 @@ part Tpn19008qm {
         nmos m D G S vto 3.276V kp 42.6 lambda 0.00735 rds 11.1mohm cgs 1130pF cgd 95pF cds 317pF body_is 1.66e-09A body_n 1.4 body_rs 3.47mohm
     }
     behavior "tpn19008qm.c" { symbol gate_model }
-    rating { amps 9.4A; peak-amps 95A; volts 80V; watts 2.2W; theta-ja 56C/W; junction -55C..150C; ambient -55C..150C }
+    rating { amps 9.4A; peak-amps 95A; volts 80V; watts 2.2W; theta-ja 56C/W; junction -55C..175C; ambient -55C..150C }
     source {
         maker "Toshiba"; mpn "TPN19008QM,LQ"; lcsc "C5354423"
         cpl 270deg

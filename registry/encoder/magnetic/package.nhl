@@ -20,7 +20,7 @@ part As5047p {
     pin 10 U output cell out
     pin 11 VDD power-in operating 3V..5.5V absolute -0.3V..7V
     // Tied to VDD at 3.3 V, for the regulator needs more. At 5 V a regulator for the chip alone, which wants its capacitor.
-    pin 12 VDD3V3 power-out operating 3V..3.6V
+    pin 12 VDD3V3 power-out operating 3V..3.6V absolute -0.3V..5V
     pin 13 GND ground
     pin 14 I output cell out
     port spi SPI { sck CLK; mosi MOSI; miso MISO; cs CSn }
@@ -40,7 +40,7 @@ part As5047p {
     }
     behavior "as5047p.c" { symbol as5047p_model; supply VDD on 2.9V off 2.8V }
     // Its thermal resistance is an estimate from others in this package.
-    rating { theta-ja 114C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    rating { watts 0.15W; theta-ja 114C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "ams"; mpn "AS5047P-ATSM"; lcsc "C962063"
         cpl 270deg
@@ -106,7 +106,7 @@ part Mt6816 {
     cell io { supply VDD; vih 0.7; vil 0.3; drive 100ohm; max 2mA; over-supply 0.3V }
     pin 1 CSN input supply VDD vih 0.7 vil 0.3 pull 50k over-supply 0.3V
     // High for SPI, low for A, B and Z. More than VDD only to burn its memory.
-    pin 2 HVPP input supply VDD vih 0.7 vil 0.3 pull 150k absolute -0.5V..8V
+    pin 2 HVPP input supply VDD vih 0.7 vil 0.3 pull 150k absolute -0.5V..8V operating 7V..7.2V
     pin 3 OUT output cell io
     pin 4 VDD power-in operating 3V..5.5V absolute -0.5V..6.5V
     pin 5 "A/U" bidir cell io

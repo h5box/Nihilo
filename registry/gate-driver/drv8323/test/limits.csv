@@ -1,0 +1,80 @@
+# Read from the datasheets by a second reader who did not see the package.
+#
+# Drv8323h: DRV832x, SLVSDJ3D, revised March 2022; RTA package
+#
+# What the words in brackets below mean:
+# end: one end alone is a fixed voltage, the other follows another pin or is not given
+# ground: between the ground pins of the part
+part,what,pin,low,high,page
+Drv8323h,absolute,VM,-0.3V,65V,11
+Drv8323h,absolute,VDRAIN,-0.3V,65V,11
+# not in the package (end): Drv8323h,absolute,CPH,-0.3V,,11
+# not in the package (end): Drv8323h,absolute,VCP,-0.3V,,11
+# not in the package (end): Drv8323h,absolute,CPL,-0.3V,,11
+Drv8323h,absolute,DVDD,-0.3V,3.8V,11
+Drv8323h,absolute,CAL,-0.3V,5.75V,11
+Drv8323h,absolute,ENABLE,-0.3V,5.75V,11
+Drv8323h,absolute,GAIN,-0.3V,5.75V,11
+Drv8323h,absolute,IDRIVE,-0.3V,5.75V,11
+Drv8323h,absolute,INHA,-0.3V,5.75V,11
+Drv8323h,absolute,INHB,-0.3V,5.75V,11
+Drv8323h,absolute,INHC,-0.3V,5.75V,11
+Drv8323h,absolute,INLA,-0.3V,5.75V,11
+Drv8323h,absolute,INLB,-0.3V,5.75V,11
+Drv8323h,absolute,INLC,-0.3V,5.75V,11
+Drv8323h,absolute,MODE,-0.3V,5.75V,11
+Drv8323h,absolute,nFAULT,-0.3V,5.75V,11
+Drv8323h,absolute,VDS,-0.3V,5.75V,11
+Drv8323h,absolute,GHA,-5V,,11
+Drv8323h,absolute,GHB,-5V,,11
+Drv8323h,absolute,GHC,-5V,,11
+Drv8323h,absolute,SHA,-5V,,11
+Drv8323h,absolute,SHB,-5V,,11
+Drv8323h,absolute,SHC,-5V,,11
+Drv8323h,absolute,GLA,-0.5V,13.5V,11
+Drv8323h,absolute,GLB,-0.5V,13.5V,11
+Drv8323h,absolute,GLC,-0.5V,13.5V,11
+Drv8323h,absolute,SNA,-1V,1V,11
+Drv8323h,absolute,SNB,-1V,1V,11
+Drv8323h,absolute,SNC,-1V,1V,11
+Drv8323h,absolute,SPA,-1V,1V,11
+Drv8323h,absolute,SPB,-1V,1V,11
+Drv8323h,absolute,SPC,-1V,1V,11
+Drv8323h,absolute,VREF,-0.3V,5.75V,11
+# not in the package (end): Drv8323h,absolute,SOA,-0.3V,,11
+# not in the package (end): Drv8323h,absolute,SOB,-0.3V,,11
+# not in the package (end): Drv8323h,absolute,SOC,-0.3V,,11
+# not in the package (ground): Drv8323h,absolute,PGND,-0.3V,0.3V,11
+# Drv8323h: CPH, VCP high VVM + 13.5 V; CPL high VVM; GHx high VVCP + 0.5 V, 200 ns down to -7 V, GHx to SHx -0.3 V to 13.5 V; SHx high VVM + 5 V, 200 ns -7 V to VVM + 7 V; SOx high VVREF + 0.3 V; SNx, SPx 200 ns -3 V to 3 V. PGND is the difference between ground pins.
+# Drv8323h: at 65 V on VM the continuous low limit of GHx and SHx is -2 V; -5 V holds at 60 V and below.
+Drv8323h,operating,VM,6V,60V,12
+Drv8323h,operating,CAL,0V,5.5V,12
+Drv8323h,operating,ENABLE,0V,5.5V,12
+Drv8323h,operating,GAIN,0V,5.5V,12
+Drv8323h,operating,IDRIVE,0V,5.5V,12
+Drv8323h,operating,INHA,0V,5.5V,12
+Drv8323h,operating,INHB,0V,5.5V,12
+Drv8323h,operating,INHC,0V,5.5V,12
+Drv8323h,operating,INLA,0V,5.5V,12
+Drv8323h,operating,INLB,0V,5.5V,12
+Drv8323h,operating,INLC,0V,5.5V,12
+Drv8323h,operating,MODE,0V,5.5V,12
+Drv8323h,operating,VDS,0V,5.5V,12
+Drv8323h,operating,VREF,3V,5.5V,12
+Drv8323h,operating,nFAULT,0V,5.5V,12
+Drv8323h,max,GHA,,25mA,12
+Drv8323h,max,GHB,,25mA,12
+Drv8323h,max,GHC,,25mA,12
+Drv8323h,max,GLA,,25mA,12
+Drv8323h,max,GLB,,25mA,12
+Drv8323h,max,GLC,,25mA,12
+Drv8323h,max,DVDD,,30mA,12
+Drv8323h,max,SOA,,5mA,12
+Drv8323h,max,SOB,,5mA,12
+Drv8323h,max,SOC,,5mA,12
+Drv8323h,max,nFAULT,,5mA,12
+# Drv8323h: pin currents are recommended operating conditions; for GHx and GLx the average gate drive current. Peak gate current: internally limited.
+Drv8323h,theta-ja,,,32.1C/W,12
+Drv8323h,junction,,-40C,150C,11
+Drv8323h,ambient,,-40C,125C,12
+Drv8323h,esd-hbm,,,3000V,11

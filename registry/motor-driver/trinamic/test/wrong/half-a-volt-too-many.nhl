@@ -1,0 +1,40 @@
+// C004
+// 6 V at VCC_IO, which bears 5.5.
+use passive
+use motor-driver/trinamic
+use world/bench-supply
+
+device Wrong {
+    net V24 24V
+    net V6 6V
+    net GND ground
+    ic: Tmc2209
+    ic.VS -- V24
+    ic.VCC_IO -- V6
+    ic.GND -- GND
+    ic.PAD -- GND
+    ic.ENN -- GND
+    ic.CLK -- GND
+    ic.PDN_UART -- GND
+    ic.STEP -- GND
+    ic.BRA -- GND
+    ic.BRB -- GND
+    ic.CPO -- c1: Cap(100nF) -- ic.CPI
+    ic.VCP -- c2: Cap(100nF, volts: 16V) -- V24
+    V6 -- c4: Cap(100nF, volts: 50V) -- GND
+    ic."5VOUT" -- c5: Cap(4.7uF) -- GND
+    harness {
+        s0: BenchSupply
+        s0.P -- V24
+        s0.N -- GND
+        s1: BenchSupply
+        s1.P -- V6
+        s1.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s0.volts 24V
+    set s1.volts 6V
+}

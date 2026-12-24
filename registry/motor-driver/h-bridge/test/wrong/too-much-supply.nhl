@@ -1,24 +1,24 @@
 // C004
-// 24 V for a bridge that bears 12.
+// 13.2 V for a bridge that bears 12.
 use passive
 use motor-driver/h-bridge
 use world/bench-supply
 use rig
 
 device Wrong {
-    net V24 24V
+    net V13 13.2V
     net V33 3.3V
     net GND ground
     ic: Drv8837
-    ic.VM -- V24
+    ic.VM -- V13
     ic.VCC -- V33
     ic.GND -- GND
     ic.PAD -- GND
-    V24 -- c1: Cap(100nF) -- GND
+    V13 -- c1: Cap(100nF) -- GND
     V33 -- c2: Cap(100nF) -- GND
     harness {
         supply: BenchSupply
-        supply.P -- V24
+        supply.P -- V13
         supply.N -- GND
         logic: BenchSupply
         logic.P -- V33
@@ -38,6 +38,6 @@ device Wrong {
 }
 
 scenario it-shows for 20ms {
-    set supply.volts 24V
+    set supply.volts 13.2V
     set logic.volts 3.3V
 }

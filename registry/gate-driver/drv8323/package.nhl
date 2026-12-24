@@ -8,45 +8,45 @@ part Drv8323h {
 
     // 100 kohm to ground inside: 7.5.
     cell logic { vih 1.5V; vil 0.8V; absolute -0.3V..5.75V }
-    pin 1 CPL passive
-    pin 2 CPH passive
-    pin 3 VCP power-out operating 4V..80V
+    pin 1 CPL passive required
+    pin 2 CPH passive required
+    pin 3 VCP power-out operating 4V..80V required
     pin 4 VM power-in operating 6V..60V absolute -0.3V..65V
     pin 5 VDRAIN analog absolute -0.3V..65V required
-    pin 6 GHA passive absolute -5V..80V
+    pin 6 GHA passive absolute -5V..80V max 25mA
     pin 7 SHA analog absolute -5V..70V
-    pin 8 GLA passive
+    pin 8 GLA passive absolute -0.5V..13.5V max 25mA
     pin 9 SPA analog absolute -1V..1V required
     pin 10 SNA analog absolute -1V..1V required
     pin 11 SNB analog absolute -1V..1V required
     pin 12 SPB analog absolute -1V..1V required
-    pin 13 GLB passive
+    pin 13 GLB passive absolute -0.5V..13.5V max 25mA
     pin 14 SHB analog absolute -5V..70V
-    pin 15 GHB passive absolute -5V..80V
-    pin 16 GHC passive absolute -5V..80V
+    pin 15 GHB passive absolute -5V..80V max 25mA
+    pin 16 GHC passive absolute -5V..80V max 25mA
     pin 17 SHC analog absolute -5V..70V
-    pin 18 GLC passive
+    pin 18 GLC passive absolute -0.5V..13.5V max 25mA
     pin 19 SPC analog absolute -1V..1V required
     pin 20 SNC analog absolute -1V..1V required
     pin 21 SOC analog max 5mA
     pin 22 SOB analog max 5mA
     pin 23 SOA analog max 5mA
     pin 24 VREF power-in operating 3V..5.5V absolute -0.3V..5.75V
-    pin 25 nFAULT open-drain supply DVDD drive 20ohm absolute -0.3V..5.75V
-    pin 26 MODE analog absolute -0.3V..5.75V
-    pin 27 IDRIVE analog absolute -0.3V..5.75V
-    pin 28 VDS analog absolute -0.3V..5.75V
-    pin 29 GAIN analog absolute -0.3V..5.75V
-    pin 30 ENABLE input cell logic required
-    pin 31 CAL input cell logic
+    pin 25 nFAULT open-drain supply DVDD drive 20ohm absolute -0.3V..5.75V operating 0V..5.5V max 5mA
+    pin 26 MODE analog absolute -0.3V..5.75V operating 0V..5.5V
+    pin 27 IDRIVE analog absolute -0.3V..5.75V operating 0V..5.5V
+    pin 28 VDS analog absolute -0.3V..5.75V operating 0V..5.5V
+    pin 29 GAIN analog absolute -0.3V..5.75V operating 0V..5.5V
+    pin 30 ENABLE input cell logic required operating 0V..5.5V
+    pin 31 CAL input cell logic operating 0V..5.5V
     pin 32 AGND ground
-    pin 33 DVDD power-out operating 3V..3.6V max 30mA
-    pin 34 INHA input cell logic
-    pin 35 INLA input cell logic
-    pin 36 INHB input cell logic
-    pin 37 INLB input cell logic
-    pin 38 INHC input cell logic
-    pin 39 INLC input cell logic
+    pin 33 DVDD power-out operating 3V..3.6V max 30mA absolute -0.3V..3.8V
+    pin 34 INHA input cell logic operating 0V..5.5V
+    pin 35 INLA input cell logic operating 0V..5.5V
+    pin 36 INHB input cell logic operating 0V..5.5V
+    pin 37 INLB input cell logic operating 0V..5.5V
+    pin 38 INHC input cell logic operating 0V..5.5V
+    pin 39 INLC input cell logic operating 0V..5.5V
     pin 40 PGND ground
     pin PAD EP ground
     need decoupling DVDD 1uF within 4mm

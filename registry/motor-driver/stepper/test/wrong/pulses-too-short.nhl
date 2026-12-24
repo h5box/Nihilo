@@ -16,6 +16,8 @@ device Wrong {
     ic.PAD -- GND
     ic.nRESET -- V33
     ic.nSLEEP -- V33
+    ic.CP1 -- c3: Cap(10nF, volts: 50V) -- ic.CP2
+    ic.VCP -- c4: Cap(100nF) -- V24
     V24 -- c1: Cap(100nF) -- GND
     V24 -- c2: Cap(100nF) -- GND
     harness {

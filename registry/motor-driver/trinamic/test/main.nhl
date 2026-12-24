@@ -1,0 +1,319 @@
+// The motors stand on their places in the sine table, or turn by the chip's own speed; the currents
+// are those of the datasheet's table for 330 milliohms.
+use passive
+use motor-driver/trinamic
+use world/bench-supply
+use rig
+
+device Steppers {
+    net V24 24V
+    net V33 3.3V
+    net GND ground
+    net WIRE
+    net REST
+
+    quiet: Tmc2209
+    quiet.VS -- V24
+    quiet.VCC_IO -- V33
+    quiet.GND -- GND
+    quiet.PAD -- GND
+    quiet.VCP -- quiet_c2: Cap(100nF) -- V24
+    quiet."5VOUT" -- quiet_c3: Cap(4.7uF) -- GND
+    V24 -- quiet_c4: Cap(100nF) -- GND
+    V33 -- quiet_c5: Cap(100nF) -- GND
+    quiet.ENN -- REST
+    quiet.CLK -- GND
+    quiet.MS1_AD0 -- V33
+    quiet.MS2_AD1 -- V33
+    quiet.PDN_UART -- V33
+
+    loud: Tmc2209
+    loud.VS -- V24
+    loud.VCC_IO -- V33
+    loud.GND -- GND
+    loud.PAD -- GND
+    loud.VCP -- loud_c2: Cap(100nF) -- V24
+    loud."5VOUT" -- loud_c3: Cap(4.7uF) -- GND
+    V24 -- loud_c4: Cap(100nF) -- GND
+    V33 -- loud_c5: Cap(100nF) -- GND
+    loud.ENN -- GND
+    loud.CLK -- GND
+    loud.MS1_AD0 -- V33
+    loud.MS2_AD1 -- V33
+    loud.SPREAD -- V33
+    V33 -- rwire: Res(10k) -- loud.PDN_UART
+    loud.PDN_UART -- rmaster: Res(1k) -- WIRE
+
+    tmc2208: Tmc2208
+    tmc2208.VS -- V24
+    tmc2208.VCC_IO -- V33
+    tmc2208.GND -- GND
+    tmc2208.PAD -- GND
+    tmc2208.VCP -- tmc2208_c2: Cap(100nF) -- V24
+    tmc2208."5VOUT" -- tmc2208_c3: Cap(4.7uF) -- GND
+    V24 -- tmc2208_c4: Cap(100nF) -- GND
+    V33 -- tmc2208_c5: Cap(100nF) -- GND
+    tmc2208.ENN -- REST
+    tmc2208.CLK -- GND
+    tmc2208.MS1 -- V33
+    tmc2208.MS2 -- GND
+    tmc2208.PDN_UART -- V33
+
+    harness {
+        supply24: BenchSupply
+        supply24.P -- V24
+        supply24.N -- GND
+        supply33: BenchSupply
+        supply33.P -- V33
+        supply33.N -- GND
+        rest: BenchSupply
+        rest.P -- REST
+        rest.N -- GND
+        steps: Steps
+        steps.VCC -- V33
+        steps.GND -- GND
+        steps.STEP -- quiet.STEP
+        steps.DIR -- quiet.DIR
+        quiet_c1: Flying
+        quiet_c1.A -- quiet.CPO
+        quiet_c1.B -- quiet.CPI
+        quiet_1: Coil
+        quiet_1.P -- quiet.OA1
+        quiet_1.N -- quiet.OA2
+        quiet_1.GND -- GND
+        mquiet_1: Meter
+        mquiet_1.X -- quiet_1.AMPS
+        rquiet_1: Shunt
+        rquiet_1.A -- quiet.BRA
+        rquiet_1.B -- GND
+        quiet_2: Coil
+        quiet_2.P -- quiet.OB1
+        quiet_2.N -- quiet.OB2
+        quiet_2.GND -- GND
+        mquiet_2: Meter
+        mquiet_2.X -- quiet_2.AMPS
+        rquiet_2: Shunt
+        rquiet_2.A -- quiet.BRB
+        rquiet_2.B -- GND
+        master: Master
+        master.VCC -- V33
+        master.GND -- GND
+        master.WIRE -- WIRE
+        value: Meter
+        value.X -- master.VALUE
+        turns: Counter
+        turns.X -- loud.INDEX
+        stalls: Counter
+        stalls.X -- loud.DIAG
+        steps.STEP -- loud.STEP
+        steps.DIR -- loud.DIR
+        loud_c1: Flying
+        loud_c1.A -- loud.CPO
+        loud_c1.B -- loud.CPI
+        loud_1: Coil
+        loud_1.P -- loud.OA1
+        loud_1.N -- loud.OA2
+        loud_1.GND -- GND
+        mloud_1: Meter
+        mloud_1.X -- loud_1.AMPS
+        rloud_1: Shunt
+        rloud_1.A -- loud.BRA
+        rloud_1.B -- GND
+        loud_2: Coil
+        loud_2.P -- loud.OB1
+        loud_2.N -- loud.OB2
+        loud_2.GND -- GND
+        mloud_2: Meter
+        mloud_2.X -- loud_2.AMPS
+        rloud_2: Shunt
+        rloud_2.A -- loud.BRB
+        rloud_2.B -- GND
+        steps.STEP -- tmc2208.STEP
+        steps.DIR -- tmc2208.DIR
+        tmc2208_c1: Flying
+        tmc2208_c1.A -- tmc2208.CPO
+        tmc2208_c1.B -- tmc2208.CPI
+        tmc2208_1: Coil
+        tmc2208_1.P -- tmc2208.OA1
+        tmc2208_1.N -- tmc2208.OA2
+        tmc2208_1.GND -- GND
+        mtmc2208_1: Meter
+        mtmc2208_1.X -- tmc2208_1.AMPS
+        rtmc2208_1: Shunt
+        rtmc2208_1.A -- tmc2208.BRA
+        rtmc2208_1.B -- GND
+        tmc2208_2: Coil
+        tmc2208_2.P -- tmc2208.OB1
+        tmc2208_2.N -- tmc2208.OB2
+        tmc2208_2.GND -- GND
+        mtmc2208_2: Meter
+        mtmc2208_2.X -- tmc2208_2.AMPS
+        rtmc2208_2: Shunt
+        rtmc2208_2.A -- tmc2208.BRB
+        rtmc2208_2.B -- GND
+    }
+    board { test-points none }
+}
+
+// Trinamic's chips count the other way: DIR low is forward.
+scenario trinamic for 80ms {
+    set supply24.volts 24V
+    set supply33.volts 3.3V
+    set rquiet_1.ohms 330mohm
+    set rquiet_2.ohms 330mohm
+    set rloud_1.ohms 330mohm
+    set rloud_2.ohms 330mohm
+    set rtmc2208_1.ohms 330mohm
+    set rtmc2208_2.ohms 330mohm
+    set rest.volts 0V
+    at 40ms set steps.to -3
+    expect volts mquiet_1.X 0.01841V..0.07841V from 35ms to 40ms
+    expect volts mquiet_2.X 0.8973V..0.9573V from 35ms to 40ms
+    expect volts mquiet_1.X 0.2855V..0.3455V from 75ms to 80ms
+    expect volts mquiet_2.X 0.8433V..0.9033V from 75ms to 80ms
+    expect volts mloud_1.X 0.01841V..0.07841V from 35ms to 40ms
+    expect volts mloud_2.X 0.8973V..0.9573V from 35ms to 40ms
+    expect volts mloud_1.X 0.2855V..0.3455V from 75ms to 80ms
+    expect volts mloud_2.X 0.8433V..0.9033V from 75ms to 80ms
+    expect volts mtmc2208_1.X 0.328V..0.388V from 35ms to 40ms
+    expect volts mtmc2208_2.X 0.8268V..0.8868V from 35ms to 40ms
+    expect volts mtmc2208_1.X 0.3227V..0.3827V from 75ms to 80ms
+    expect volts mtmc2208_2.X -0.889V..-0.829V from 75ms to 80ms
+}
+
+// Version, a register written, the counter of the messages taken, one that is not taken.
+scenario wire for 60ms {
+    set supply24.volts 24V
+    set supply33.volts 3.3V
+    set rquiet_1.ohms 330mohm
+    set rquiet_2.ohms 330mohm
+    set rloud_1.ohms 330mohm
+    set rloud_2.ohms 330mohm
+    set rtmc2208_1.ohms 330mohm
+    set rtmc2208_2.ohms 330mohm
+    set rest.volts 3.3V
+    at 1ms set master.address 3
+    at 1ms set master.reg 6
+    at 1ms set master.writes 0
+    at 1ms set master.value 0
+    at 1ms set master.shift 24
+    at 1ms set master.spoils 0
+    at 1ms set master.go 1
+    expect volts value.X 3.29V..3.31V from 4ms to 5ms
+    at 5ms set master.address 3
+    at 5ms set master.reg 16
+    at 5ms set master.writes 1
+    at 5ms set master.value 3847
+    at 5ms set master.shift 0
+    at 5ms set master.spoils 0
+    at 5ms set master.go 2
+    at 10ms set master.address 3
+    at 10ms set master.reg 16
+    at 10ms set master.writes 1
+    at 10ms set master.value 7936
+    at 10ms set master.shift 0
+    at 10ms set master.spoils 1
+    at 10ms set master.go 3
+    at 15ms set master.address 1
+    at 15ms set master.reg 16
+    at 15ms set master.writes 1
+    at 15ms set master.value 7936
+    at 15ms set master.shift 0
+    at 15ms set master.spoils 0
+    at 15ms set master.go 4
+    at 20ms set master.address 3
+    at 20ms set master.reg 2
+    at 20ms set master.writes 0
+    at 20ms set master.value 0
+    at 20ms set master.shift 0
+    at 20ms set master.spoils 0
+    at 20ms set master.go 5
+    expect volts value.X 0.09V..0.11V from 24ms to 30ms
+    expect volts mloud_1.X -0.005796V..0.0542V from 25ms to 30ms
+    expect volts mloud_2.X 0.4337V..0.4937V from 25ms to 30ms
+    // 20000 is 14.3 kHz of sixteenths, 64 of them one turn: 223.5 turns a second.
+    at 30ms set master.address 3
+    at 30ms set master.reg 34
+    at 30ms set master.writes 1
+    at 30ms set master.value 20000
+    at 30ms set master.shift 0
+    at 30ms set master.spoils 0
+    at 30ms set master.go 6
+    expect pulses loud.INDEX 5 from 35ms to 57.4ms
+}
+
+// SPREAD is high, and so the bit for SpreadCycle asks for StealthChop. The motor turns, is held
+// and stops; then it stands with half the current.
+scenario stall for 135ms {
+    set supply24.volts 24V
+    set supply33.volts 3.3V
+    set rquiet_1.ohms 330mohm
+    set rquiet_2.ohms 330mohm
+    set rloud_1.ohms 330mohm
+    set rloud_2.ohms 330mohm
+    set rtmc2208_1.ohms 330mohm
+    set rtmc2208_2.ohms 330mohm
+    set rest.volts 3.3V
+    at 1ms set master.address 3
+    at 1ms set master.reg 0
+    at 1ms set master.writes 1
+    at 1ms set master.value 325
+    at 1ms set master.shift 0
+    at 1ms set master.spoils 0
+    at 1ms set master.go 1
+    at 2ms set master.address 3
+    at 2ms set master.reg 64
+    at 2ms set master.writes 1
+    at 2ms set master.value 100
+    at 2ms set master.shift 0
+    at 2ms set master.spoils 0
+    at 2ms set master.go 2
+    at 3ms set master.address 3
+    at 3ms set master.reg 20
+    at 3ms set master.writes 1
+    at 3ms set master.value 1000
+    at 3ms set master.shift 0
+    at 3ms set master.spoils 0
+    at 3ms set master.go 3
+    at 4ms set master.address 3
+    at 4ms set master.reg 17
+    at 4ms set master.writes 1
+    at 4ms set master.value 0
+    at 4ms set master.shift 0
+    at 4ms set master.spoils 0
+    at 4ms set master.go 4
+    at 5ms set master.address 3
+    at 5ms set master.reg 16
+    at 5ms set master.writes 1
+    at 5ms set master.value 7951
+    at 5ms set master.shift 0
+    at 5ms set master.spoils 0
+    at 5ms set master.go 5
+    at 6ms set master.address 3
+    at 6ms set master.reg 34
+    at 6ms set master.writes 1
+    at 6ms set master.value 20000
+    at 6ms set master.shift 0
+    at 6ms set master.spoils 0
+    at 6ms set master.go 6
+    expect volts loud.DIAG ..0.4V from 10ms to 20ms
+    at 20ms set loud.load 0.9
+    expect volts loud.DIAG 2.9V.. from 21ms to 30ms
+    at 30ms set master.address 3
+    at 30ms set master.reg 34
+    at 30ms set master.writes 1
+    at 30ms set master.value 0
+    at 30ms set master.shift 0
+    at 30ms set master.spoils 0
+    at 30ms set master.go 7
+    expect volts loud.DIAG ..0.4V from 32ms
+    at 125ms set master.address 3
+    at 125ms set master.reg 111
+    at 125ms set master.writes 0
+    at 125ms set master.value 0
+    at 125ms set master.shift 16
+    at 125ms set master.spoils 0
+    at 125ms set master.go 8
+    // CS_ACTUAL is what IHOLD asks for: 15.
+    expect volts value.X 1.49V..1.51V from 130ms
+}

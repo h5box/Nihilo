@@ -10,9 +10,9 @@ part Drv8837 {
     pin 2 OUT1 passive
     pin 3 OUT2 passive
     pin 4 GND ground
-    pin 5 IN2 input cell logic pull 100k
-    pin 6 IN1 input cell logic pull 100k
-    pin 7 nSLEEP input cell logic pull 100k
+    pin 5 IN2 input cell logic pull 100k operating 0V..5.5V
+    pin 6 IN1 input cell logic pull 100k operating 0V..5.5V
+    pin 7 nSLEEP input cell logic pull 100k operating 0V..5.5V
     pin 8 VCC power-in operating 1.8V..7V absolute -0.3V..7V
     pin EP PAD ground
     need decoupling VM 100nF within 4mm
@@ -53,9 +53,9 @@ part Drv8870 {
     brief "TI DRV8870, full bridge for 3.6 A at 45 V with a current limit, HSOP-8"
     cell logic { vih 1.5V; vil 0.5V; absolute -0.3V..7V }
     pin 1 GND ground
-    pin 2 IN2 input cell logic pull 100k
-    pin 3 IN1 input cell logic pull 100k
-    pin 4 VREF analog operating 0V..5V absolute -0.3V..6V required
+    pin 2 IN2 input cell logic pull 100k operating 0V..5.5V
+    pin 3 IN1 input cell logic pull 100k operating 0V..5.5V
+    pin 4 VREF analog operating 0.3V..5V absolute -0.3V..6V required
     pin 5 VM power-in operating 6.5V..45V absolute -0.3V..50V
     pin 6 OUT1 passive
     pin 7 ISEN passive absolute -0.5V..1V required
@@ -96,8 +96,8 @@ part Drv8871 {
     brief "TI DRV8871, full bridge for 3.6 A at 45 V with a current limit, HSOP-8"
     cell logic { vih 1.5V; vil 0.5V; absolute -0.3V..7V }
     pin 1 GND ground
-    pin 2 IN2 input cell logic pull 100k
-    pin 3 IN1 input cell logic pull 100k
+    pin 2 IN2 input cell logic pull 100k operating 0V..5.5V
+    pin 3 IN1 input cell logic pull 100k operating 0V..5.5V
     // A resistor of at least 15 kiloohms to ground: 64 kV / R is the current limit.
     pin 4 ILIM analog required
     pin 5 VM power-in operating 6.5V..45V absolute -0.3V..50V
@@ -145,9 +145,9 @@ part A4950 {
     pin 3 IN1 input cell logic pull 50k
     pin 4 VREF analog operating 0V..5V absolute -0.3V..6V required
     pin 5 VBB power-in operating 8V..40V absolute -0.3V..40V
-    pin 6 OUT1 passive
+    pin 6 OUT1 passive absolute -2V..42V
     pin 7 LSS passive absolute -0.5V..0.5V required
-    pin 8 OUT2 passive
+    pin 8 OUT2 passive absolute -2V..42V
     pin EP PAD ground
     need decoupling VBB 100nF within 5mm
     // Both transistors together have 600 milliohms. Of the diodes the datasheet tells the most only.
@@ -185,7 +185,7 @@ part Drv8833 {
     class other
     brief "TI DRV8833, two full bridges for 1.5 A at 10.8 V with current limits, HTSSOP-16"
     cell logic { vih 2V; vil 0.7V; absolute -0.5V..7V }
-    pin 1 nSLEEP input vih 2.5V vil 0.5V absolute -0.5V..7V pull 500k
+    pin 1 nSLEEP input vih 2.5V vil 0.5V absolute -0.5V..7V pull 500k operating -0.3V..5.75V
     pin 2 AOUT1 passive
     pin 3 AISEN passive absolute -0.3V..0.5V required
     pin 4 AOUT2 passive
@@ -193,14 +193,14 @@ part Drv8833 {
     pin 6 BISEN passive absolute -0.3V..0.5V required
     pin 7 BOUT1 passive
     pin 8 nFAULT open-drain vih 2V vil 0.7V drive 100ohm max 5mA absolute -0.5V..7V
-    pin 9 BIN1 input cell logic pull 150k
-    pin 10 BIN2 input cell logic pull 150k
-    pin 11 VCP power-out
+    pin 9 BIN1 input cell logic pull 150k operating -0.3V..5.75V
+    pin 10 BIN2 input cell logic pull 150k operating -0.3V..5.75V
+    pin 11 VCP power-out required
     pin 12 VM power-in operating 2.7V..10.8V absolute -0.3V..11.8V
     pin 13 GND ground
     pin 14 VINT power-out
-    pin 15 AIN2 input cell logic pull 150k
-    pin 16 AIN1 input cell logic pull 150k
+    pin 15 AIN2 input cell logic pull 150k operating -0.3V..5.75V
+    pin 16 AIN1 input cell logic pull 150k operating -0.3V..5.75V
     pin EP PAD ground
     need decoupling VM 10uF within 10mm
     need decoupling VINT 2.2uF within 4mm
@@ -292,7 +292,7 @@ part Tb6612fng {
     }
     behavior "tb6612.c" { symbol two_model; supply Vcc on 2.2V off 1.9V }
     // Without copper under it.
-    rating { theta-ja 160C/W; junction -20C..150C; ambient -20C..85C }
+    rating { watts 0.78W; theta-ja 160C/W; junction -20C..150C; ambient -20C..85C }
     source {
         maker "Toshiba"; mpn "TB6612FNG(O,C,8,EL"; lcsc "C141517"
         cpl 0deg
@@ -338,7 +338,7 @@ part L9110s {
         diode dl2 GND OB is 1e-12A rs 200mohm
     }
     behavior "l9110s.c" { symbol in_in_model; supply VCC on 2.5V off 2.4V }
-    rating { theta-ja 160C/W; junction -40C..150C; ambient -20C..80C; esd-hbm 4kV }
+    rating { watts 0.625W; theta-ja 160C/W; junction -40C..150C; ambient -20C..80C; esd-hbm 4kV }
     source {
         maker "Mixic"; mpn "L9110S"; lcsc "C513306"
         cpl 0deg
@@ -359,14 +359,14 @@ part Drv8876 {
     class other
     brief "TI DRV8876, full bridge for 3.5 A at 37 V that tells its current, HTSSOP-16"
     cell logic { vih 1.5V; vil 0.7V; absolute -0.3V..5.75V }
-    pin 1 "EN/IN1" input cell logic pull 100k
-    pin 2 "PH/IN2" input cell logic pull 100k
-    pin 3 nSLEEP input cell logic pull 100k
-    pin 4 nFAULT open-drain vih 1.5V vil 0.7V drive 60ohm max 5mA absolute -0.3V..5.75V
+    pin 1 "EN/IN1" input cell logic pull 100k operating 0V..5.5V
+    pin 2 "PH/IN2" input cell logic pull 100k operating 0V..5.5V
+    pin 3 nSLEEP input cell logic pull 100k operating 0V..5.5V
+    pin 4 nFAULT open-drain vih 1.5V vil 0.7V drive 60ohm max 5mA absolute -0.3V..5.75V operating 0V..5.5V
     pin 5 VREF analog operating 0V..3.6V absolute -0.3V..5.75V required
     // A milliampere for each ampere through a transistor to ground. With VREF over its resistor the
     // current is limited.
-    pin 6 IPROPI analog absolute -0.3V..5.75V required
+    pin 6 IPROPI analog absolute -0.3V..5.75V required max 3mA
     // To ground, over 20k or 62k to ground, or open: how the current is limited, and whether the chip
     // tries again after a short.
     pin 7 IMODE analog absolute -0.3V..5.75V
@@ -374,12 +374,12 @@ part Drv8876 {
     pin 9 PGND ground
     pin 10 OUT2 passive
     pin 11 VM power-in operating 4.5V..37V absolute -0.3V..40V
-    pin 12 VCP power-out
-    pin 13 CPH passive
-    pin 14 CPL passive
+    pin 12 VCP power-out required
+    pin 13 CPH passive required
+    pin 14 CPL passive required
     pin 15 GND ground
     // Low: phase and enable. High: two inputs. Open: two half bridges.
-    pin 16 PMODE analog absolute -0.3V..5.75V
+    pin 16 PMODE analog absolute -0.3V..5.75V operating 0V..5.5V
     pin EP PAD ground
     need decoupling VM 100nF within 5mm
     // Three and four levels are read behind the dividers of figures 16 and 17. The voltage at which

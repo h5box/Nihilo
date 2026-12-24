@@ -6,12 +6,13 @@ part A4988 {
     class other
     brief "Allegro A4988, driver for a stepping motor, 2 A at 35 V, sixteenth steps, QFN-28"
     cell logic { supply VDD; vih 0.7; vil 0.3; absolute -0.3V..5.5V }
-    pin 1 OUT2B passive
+    pin 1 OUT2B passive absolute -2V..37V
     pin 2 ENABLE input cell logic required
     pin 3 18 GND ground
-    pin 4 CP1 passive
-    pin 5 CP2 passive
-    pin 6 VCP power-out
+    // 100 nF between CP1 and CP2, and from VCP to VBB.
+    pin 4 CP1 passive required
+    pin 5 CP2 passive required
+    pin 6 VCP power-out required
     pin 7 20 25 NC no-connect
     // It needs 0.22 uF to ground, which the catalog of capacitors does not have yet. 7 V; how far it
     // may be off is an estimate.
@@ -29,11 +30,11 @@ part A4988 {
     // Full current is a eighth of it across the sense resistor.
     pin 17 REF analog operating 0V..4V absolute -0.3V..5.5V required
     pin 19 DIR input cell logic required
-    pin 21 OUT1B passive
+    pin 21 OUT1B passive absolute -2V..37V
     pin 22 VBB1 power-in operating 8V..35V absolute -0.3V..35V
     pin 23 SENSE1 passive absolute -0.5V..0.5V required
-    pin 24 OUT1A passive
-    pin 26 OUT2A passive
+    pin 24 OUT1A passive absolute -2V..37V
+    pin 26 OUT2A passive absolute -2V..37V
     pin 27 SENSE2 passive absolute -0.5V..0.5V required
     pin 28 VBB2 power-in operating 8V..35V absolute -0.3V..35V
     pin EP PAD ground
@@ -116,9 +117,10 @@ part Drv8825 {
     class other
     brief "TI DRV8825, driver for a stepping motor, 2.5 A at 45 V, 32nd steps, HTSSOP-28"
     cell logic { vih 2.2V; vil 0.7V; absolute -0.5V..7V }
-    pin 1 CP1 passive
-    pin 2 CP2 passive
-    pin 3 VCP power-out
+    // 10 nF, 50 V between CP1 and CP2; 100 nF and a megohm from VCP to VMA.
+    pin 1 CP1 passive required
+    pin 2 CP2 passive required
+    pin 3 VCP power-out required
     pin 4 VMA power-in operating 8.2V..45V absolute -0.3V..47V
     pin 5 AOUT1 passive
     pin 6 ISENA passive absolute -0.8V..0.8V required
@@ -128,8 +130,8 @@ part Drv8825 {
     pin 10 BOUT1 passive
     pin 11 VMB power-in operating 8.2V..45V absolute -0.3V..47V
     // Full current is a fifth of it across the sense resistor.
-    pin 12 AVREF analog operating 0V..3.5V absolute -0.3V..4V required
-    pin 13 BVREF analog operating 0V..3.5V absolute -0.3V..4V required
+    pin 12 AVREF analog operating 1V..3.5V absolute -0.3V..4V required
+    pin 13 BVREF analog operating 1V..3.5V absolute -0.3V..4V required
     pin 14 28 GND ground
     // It needs 0.47 uF to ground, which the catalog of capacitors does not have yet.
     pin 15 V3P3OUT power-out operating 3.2V..3.4V max 1mA
