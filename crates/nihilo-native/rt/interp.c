@@ -227,12 +227,17 @@ static NH_RARE nh_got load_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t pla
     return load_out_now(p, c, left, place, address, how);
 }
 
+/* Whether an access of this manner may stand at any address now. */
+static inline bool anywhere(const nh_cpu *c, uint32_t how) {
+    return how & NH_ANYWHERE && !(c->traps & NH_TRAP_UNALIGNED);
+}
+
 /* What can be answered without a call of the model. */
 static inline bool at_hand(const nh_cpu *c, int64_t left, uint32_t address, uint32_t how, uint32_t *value) {
     int bytes = NH_WIDTH(how);
     /* What lies in the RAM itself does not get here. */
     spot m = place_at(c, address, (uint32_t)bytes);
-    if (m.at && (aligned(address, bytes) || how & NH_ANYWHERE)) {
+    if (m.at && (aligned(address, bytes) || anywhere(c, how))) {
         *value = nh_peek(m.at, (uint32_t)bytes);
         return true;
     }
@@ -275,13 +280,11 @@ static NH_RARE nh_got store_out(nh_part *p, nh_cpu *c, int64_t left, uint64_t pl
 
 NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how,
                               uint32_t value) {
-#if NH_WINDOWS
-    spot m = through_windows(c, address, NH_WIDTH(how));
-    if (m.ram && (aligned(address, NH_WIDTH(how)) || how & NH_ANYWHERE)) {
+    spot m = place_at(c, address, (uint32_t)NH_WIDTH(how));
+    if (m.ram && (aligned(address, NH_WIDTH(how)) || anywhere(c, how))) {
         memcpy(writable(m), &value, NH_WIDTH(how));
         return (nh_got){left, 0};
     }
-#endif
     if (!NH_LEFT(left) || !aligned(address, NH_WIDTH(how)))
         return store_out(p, c, left, place, address, how, value);
     take_back(c, left);
@@ -446,8 +449,9 @@ static void compare(uint32_t *f, uint32_t a, uint32_t b) {
 }
 
 /* An access as a step describes it. Whole memory only: what crosses its border is none. */
-static bool reachable(const nh_step *s, spot m, uint32_t address, int bytes) {
-    return aligned(address, bytes) || (s->sub & 16 && m.at && (m.ram || s->kind == NH_STEP_LOAD));
+static bool reachable(const nh_cpu *c, const nh_step *s, spot m, uint32_t address, int bytes) {
+    return aligned(address, bytes) ||
+           (s->sub & 16 && !(c->traps & NH_TRAP_UNALIGNED) && m.at && (m.ram || s->kind == NH_STEP_LOAD));
 }
 
 /* Carries out the instruction at c->pc, which has an entry. */
@@ -487,7 +491,7 @@ static outcome carry_out(nh_part *p, nh_cpu *c, const nh_entry *e, bool waits_to
             int bytes = s->sub & 7;
             bool loads = s->kind == NH_STEP_LOAD;
             spot m = place_at(c, address, (uint32_t)bytes);
-            if (!reachable(s, m, address, bytes))
+            if (!reachable(c, s, m, address, bytes))
                 return event(p, c, f, loads ? NH_CPU_LOAD_MISALIGNED : NH_CPU_STORE_MISALIGNED, address);
             if (!m.ram && !(loads && m.at)) {
                 if (c->budget <= 0 && !began)
@@ -524,6 +528,10 @@ static outcome carry_out(nh_part *p, nh_cpu *c, const nh_entry *e, bool waits_to
         case NH_STEP_UNIT:
             if (c->no_float)
                 return prepare_unit(p, c);
+            continue;
+        case NH_STEP_DIVISOR:
+            if (a == 0 && c->traps & NH_TRAP_DIVISION)
+                return event(p, c, f, NH_CPU_DIVIDE, 0);
             continue;
         case NH_STEP_JUMP:
             next = a;

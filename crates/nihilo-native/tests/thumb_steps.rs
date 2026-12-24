@@ -470,6 +470,8 @@ fn c(at: u32, inst: &ops::Inst) -> String {
             Op::Store { from, bytes, at, aligned } => {
                 format!("store({} + {:#x}u, {}, {bytes}, {});", value(at.base), at.plus as u32, value(*from), u8::from(*aligned))
             }
+            // Nobody sets the trap here.
+            Op::Divisor(_) => String::new(),
             Op::When(c) => {
                 open += 1;
                 format!("if ({}) {{", condition(c))

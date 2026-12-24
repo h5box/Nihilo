@@ -44,6 +44,7 @@
 #define INVPC BIT(18)
 #define NOCP BIT(19)
 #define UNALIGNED BIT(24)
+#define DIVBYZERO BIT(25)
 #define NO_VECTOR BIT(31) /* only in `refused`: a HardFault whatever else is enabled */
 #define VECTTBL BIT(1)
 #define FORCED BIT(30)
@@ -830,6 +831,10 @@ void nh_cortex_event(nh_part *p, const nh_cortex_chip *k, void *state, nh_cpu_ev
         nh_fault(p, "access to 0x%08x, which is not aligned, at 0x%08x", (unsigned)arg, pc);
         raise(p, k, c, NH_CORTEX_USAGEFAULT, UNALIGNED);
         break;
+    case NH_CPU_DIVIDE:
+        nh_fault(p, "division by zero at 0x%08x, for which CCR has the trap set", pc);
+        raise(p, k, c, NH_CORTEX_USAGEFAULT, DIVBYZERO);
+        break;
     case NH_CPU_ILLEGAL:
     default:
         nh_fault(p, "illegal instruction 0x%04x at 0x%08x", (unsigned)arg, pc);
@@ -1037,11 +1042,10 @@ static void scs_write(nh_part *p, const nh_cortex_chip *k, nh_cortex *c, uint32_
         c->scr = value & (SLEEPONEXIT | SLEEPDEEP | SEVONPEND);
         return;
     case 0xd14:
-        if (large && value & (UNALIGN_TRP | DIV_0_TRP))
-            nh_fault(p, "traps for %s (CCR) are not modelled",
-                     value & DIV_0_TRP ? "divisions by zero" : "accesses that are not aligned");
-        if (large)
-            c->ccr = value & 0x303;
+        if (large) {
+            c->ccr = value & 0x31b;
+            c->cpu.traps = (value & UNALIGN_TRP ? NH_TRAP_UNALIGNED : 0) | (value & DIV_0_TRP ? NH_TRAP_DIVISION : 0);
+        }
         return;
     case 0xd94:
         if (value & 1)
@@ -1211,6 +1215,7 @@ void nh_cortex_reset(nh_part *p, const nh_cortex_chip *k, void *state, nh_time d
     memcpy(c->pending, old.line, sizeof c->line);
 
     c->ccr = STKALIGN;
+    c->cpu.traps = 0;
     c->fpccr = small(k) ? 0 : ASPEN | LSPEN;
     c->tick_ctrl = k->systick_divider ? 0 : CLKSOURCE;
     c->cpu.x[14] = ~0u;

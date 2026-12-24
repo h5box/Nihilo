@@ -124,6 +124,7 @@ typedef enum {
     NH_STEP_WHEN,    /* value: a condition for all that follows */
     NH_STEP_WHOLE,   /* value: an address that has to be a multiple of 4 */
     NH_STEP_UNIT,    /* the floating-point unit has to be there, see no_float */
+    NH_STEP_DIVISOR, /* value: what a division that follows divides by, see traps */
     NH_STEP_JUMP,
     NH_STEP_EVENT, /* sub: nh_cpu_event */
 } nh_step_kind;
@@ -211,7 +212,7 @@ typedef struct nh_got {
 #else
 #define NH_RARE __attribute__((noinline))
 #endif
-/* The manner of an access, as part of `how`: it need not be aligned; another one of the same
+/* The manner of an access, as part of `how`: it need not be aligned unless `traps` says so; another one of the same
  * instruction came before, so that this one takes place whatever else is due. */
 #define NH_ANYWHERE 0x40u
 #define NH_FOLLOWS 0x80u
@@ -374,6 +375,13 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
         goto strange;                                                                                                  \
     }
 
+/* A division by 0 while the model wants to hear of it. */
+#define NH_DIVISOR(value, at)                                                                                          \
+    if (__builtin_expect((value) == 0, 0) && c->traps & NH_TRAP_DIVISION) {                                            \
+        place = at;                                                                                                    \
+        goto strange;                                                                                                  \
+    }
+
 #define NH_BLOCK(at, n, cycles, waits)                                                                                 \
     if (__builtin_expect(!NH_LEFT(left), 0))                                                                           \
         NH_GO(at)                                                                                                      \
@@ -415,10 +423,6 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
 #define NH_FITS2(offset) (((offset) >> 1 | (offset) << 31) < NH_RAM_SIZE / 2)
 #define NH_FITS4(offset) (((offset) >> 2 | (offset) << 30) < NH_RAM_SIZE / 4)
 
-/* The same for one access. */
-#define NH_FITS(bytes, manner, offset)                                                                                 \
-    ((manner) & NH_ANYWHERE ? (offset) <= NH_RAM_SIZE - (bytes) : NH_FITS##bytes(offset))
-
 /* Makes f point at `span` bytes of the stack. */
 #define NH_FRAME(f, address, span, at)                                                                                 \
     {                                                                                                                  \
@@ -449,7 +453,7 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
 #define NH_LOAD(to, type, bytes, address, place, manner)                                                               \
     {                                                                                                                  \
         uint32_t a_ = address, o_ = a_ - NH_RAM_BASE;                                                                  \
-        if (__builtin_expect(NH_FITS(bytes, manner, o_), 1))                                                           \
+        if (__builtin_expect(NH_FITS##bytes(o_), 1))                                                                   \
             to = (uint32_t)(type)NH_RAM##bytes(ram + o_);                                                              \
         else if (NH_COUNTS(bytes, a_, place))                                                                          \
             to = nh_count(c, NH_THERE(place));                                                                         \
@@ -476,7 +480,7 @@ static inline uint32_t nh_remu(uint32_t a, uint32_t b) {
 #define NH_STORE(bytes, address, from, place, calm, manner)                                                            \
     {                                                                                                                  \
         uint32_t a_ = address, o_ = a_ - NH_RAM_BASE;                                                                  \
-        if (__builtin_expect(NH_FITS(bytes, manner, o_), 1))                                                           \
+        if (__builtin_expect(NH_FITS##bytes(o_), 1))                                                                   \
             NH_PUT##bytes(ram + o_, from);                                                                             \
         else                                                                                                           \
             NH_OUT_STORE(bytes, a_, from, place, calm, manner)                                                         \

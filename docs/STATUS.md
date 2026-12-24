@@ -85,7 +85,7 @@ tested by themselves, and so is firmware for made-up chips with them; no package
 code that a program makes at run time in RAM and that stands nowhere in its image, which is told; exceptions that floating point
 collects in `FPSCR` (`IXC` and its like stay 0) and all rounding but to the nearest, with subnormals,
 which firmware is told of when it asks for another mode; the memory protection unit; trace and
-debugging; the traps for divisions by zero and for accesses that are not aligned (`CCR`). An exclusive store fails only if an exception came between, and not because the address is
+debugging. An exclusive store fails only if an exception came between, and not because the address is
 another one than that of the load.
 
 Cycles of these cores follow the tables of Arm's manuals and, for the M4, what they say of loads and stores

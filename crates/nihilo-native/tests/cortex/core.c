@@ -470,9 +470,11 @@ static void tells_faults(void) {
 
     start(NH_CORTEX_M4F);
     set(SHCSR, 7 << 16);
-    set(CCR, 0x210);
-    CHECK(said("divisions by zero"));
-    EQUAL(get(CCR), 0x200);
+    set(CCR, 0x218);
+    EQUAL(get(CCR), 0x218);
+    EQUAL(it.core.cpu.traps, NH_TRAP_DIVISION | NH_TRAP_UNALIGNED);
+    set(CCR, 0x200);
+    EQUAL(it.core.cpu.traps, 0);
     bx(HANDLER(3));
     CHECK(said("without bit 0"));
     EQUAL(it.core.ipsr, NH_CORTEX_USAGEFAULT);
