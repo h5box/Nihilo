@@ -1,0 +1,71 @@
+"""What MuJoCo makes of a robot. Reads one JSON object, writes one.
+
+[{"xml": .., "ask": [..]}, ..], each question an object with "what" and what it needs; answers in the
+same order.
+"""
+import json
+import sys
+
+import mujoco
+import numpy as np
+
+
+def place(m, d, q):
+    mujoco.mj_resetData(m, d)
+    for name in ("qpos", "qvel", "qfrc_applied"):
+        if name in q:
+            getattr(d, name)[:] = q[name]
+    for body, wrench in q.get("push", {}).items():
+        d.xfrc_applied[m.body(body).id] = wrench
+
+
+def answer(m, d, q):
+    what = q["what"]
+    if what == "model":
+        return {"nq": m.nq, "nv": m.nv, "mass": m.body_mass[1:].tolist(), "names": [m.body(i).name for i in range(1, m.nbody)]}
+    place(m, d, q)
+    if what == "acceleration":
+        mujoco.mj_forward(m, d)
+        return d.qacc_smooth.tolist()
+    if what == "poses":
+        mujoco.mj_kinematics(m, d)
+        return {"at": d.xpos[1:].tolist(), "turn": d.xquat[1:].tolist(), "sites": d.site_xpos.tolist()}
+    if what == "held":
+        # Torque that holds everything still, without friction and stops.
+        mujoco.mj_inverse(m, d)
+        return d.qfrc_bias.tolist()
+    if what == "inertia":
+        mujoco.mj_forward(m, d)
+        full = np.zeros((m.nv, m.nv))
+        mujoco.mj_fullM(m, d, full)
+        return np.diag(full).tolist()
+    if what == "path":
+        m.opt.timestep = q["step"]
+        m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONTACT
+        if "stops" in q:
+            m.jnt_solref[:] = q["stops"]
+            m.jnt_solimp[:] = [0.99, 0.999, 1e-4, 0.5, 2]
+            m.dof_solref[:] = q["stops"]
+            m.dof_solimp[:] = [0.99, 0.999, 1e-4, 0.5, 2]
+        m.opt.iterations, m.opt.tolerance = 200, 1e-14
+        m.opt.solver = mujoco.mjtSolver.mjSOL_NEWTON
+        if "ctrl" in q:
+            d.ctrl[:] = q["ctrl"]
+        out = []
+        for _ in range(q["points"]):
+            for _ in range(q["every"]):
+                mujoco.mj_step(m, d)
+            out.append(d.qpos.tolist())
+        return out
+    raise SystemExit(f"what is {what}?")
+
+
+def main():
+    said = []
+    for robot in json.load(sys.stdin):
+        m = mujoco.MjModel.from_xml_string(robot["xml"])
+        said.append([answer(m, mujoco.MjData(m), q) for q in robot["ask"]])
+    json.dump(said, sys.stdout)
+
+
+main()

@@ -19,6 +19,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
+| `nihilo-motion` | links and joints: robot descriptions in, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
 | `nihilo-check` | static laws, milliseconds | ir, geom, mech |
 | `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
@@ -152,6 +153,40 @@ nothing.
 
 `Fidelity` sets the tolerances, not the equations: `Fast` for everyday runs and
 searching, `Exact` for attacks and the final word. Both are checked against ngspice.
+
+### Bodies
+
+`rt/nh_bodies.c` moves a tree of links on hinges, slides and fixed joints, or free in space. It is not yet
+joined to the scheduler: whoever steps it says with which torque each motor turns, and reads angle and
+speed (`nh_bodies.h` is the contract). The machine is a constant table that
+`nihilo_motion::Bodies::table` writes as C; what changes is one block without pointers, as everywhere.
+
+    let (bodies, said) = nihilo_motion::mjcf::read("so101.xml", nihilo_motion::SO101);
+    let c = bodies.unwrap().table("machine");      // const nh_machine machine
+    // compile it with nihilo_motion::ENGINE and nh_math.[ch]
+
+    nh_bodies_start(&machine, b);
+    for (;;) {
+        nh_bodies_motor(b, link, newton_metres);   /* at the shaft, stays until changed */
+        nh_bodies_step(&machine, b, 1e-3);
+        nh_bodies_shaft(&machine, b, link, &angle, &speed);
+    }
+
+Speeds first, then positions with the new speeds. All that is stiff is taken at the end of the step
+and solved together with the masses: damping, springs, dry friction, stops, elastic gears with play. That
+is the minimum of a convex function; Newton's method finds it in one or two rounds, and
+`nh_bodies.unsolved` counts the steps where it did not. So no friction or stiffness limits the step; what does
+is the motion itself, with an error proportional to the step.
+
+Dry friction is ideal but for a speed of 1e-6 rad/s that it lets through. A stop is as good as rigid and does
+not bounce. A gear loses a share of what it passes on, `1 - efficiency` when the motor drives and
+`1 - efficiency_back` when the load does, as dry friction that follows the torque of the step
+before. With `Gear` the rotor moves by itself behind a spring with play.
+
+The judge is MuJoCo 4.2.0 (`crates/nihilo-motion/tests`). Accelerations of 300 random states of the SO-101
+agree to 8e-16 of the largest, of 24 random trees with several joints per body, slides and free bodies to 3e-13. Seven
+seconds of the SO-101 with friction, servos and stops stay within 0.09 degrees. A step of the SO-101 takes
+2 us, so with 1 ms steps the arm runs some 500 times faster than the clock.
 
 ### Firmware
 
