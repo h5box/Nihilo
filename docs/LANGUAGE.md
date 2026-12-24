@@ -195,7 +195,8 @@ upright if it can be (F022). The same words work in a block behind a part:
 `c1: Cap(100nF) { near mcu.VDD within 2mm }`. Where `board` says nothing it is 50 x 40 mm with
 corners of 2 mm, has two layers of 35 um, is 1.6 mm thick and green, `hasl`.
 
-`layers 4` and `layers 6` put ground on every layer inside. `copper` is then that of the two
+`layers 4` puts ground on the second layer and areas for the supplies on the third, `layers 6` has
+two of ground and one for supplies, see "Layers" in docs/FAB.md. `copper` is then that of the two
 layers outside, 35 or 70 um; those inside have 15.2. Six layers need `finish enig`. How far the
 layers are apart is the build of the factory: without a word its usual one, else
 `stackup "JLC04161H-3313"`, for example, which brings the ground closer to the tracks and leaves

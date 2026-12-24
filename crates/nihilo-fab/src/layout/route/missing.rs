@@ -40,7 +40,7 @@ impl<'a> Copper<'a> {
         for i in 0..self.tracks.len() {
             self.join_track(i);
         }
-        let net = Some(self.net);
+        let net = self.net;
         for piece in fills.iter().filter(|f| f.net == net).flat_map(|f| &f.pieces) {
             self.join_anchors(piece);
         }
@@ -52,7 +52,7 @@ impl<'a> Copper<'a> {
         for i in 0..self.pads.len() {
             for j in i + 1..self.pads.len() {
                 let (a, b) = (&self.s.pads[self.pads[i]], &self.s.pads[self.pads[j]]);
-                let same_side = (0..2).any(|side| a.on[side] && b.on[side]);
+                let same_side = (0..self.s.roles.len()).any(|layer| a.on.has(layer) && b.on.has(layer));
                 if same_side && self.overlap(&a.shape, &b.shape) {
                     self.sets.join(i, j);
                 }
@@ -72,7 +72,7 @@ impl<'a> Copper<'a> {
         let (first_via, first_track) = (self.pads.len(), self.pads.len() + self.vias.len());
         for j in 0..self.pads.len() {
             let p = &self.s.pads[self.pads[j]];
-            if p.is_on(self.s.board.face(t.layer)) && self.ends_in(t, p, rim) {
+            if p.on.has(t.layer.index()) && self.ends_in(t, p, rim) {
                 self.sets.join(first_track + i, j);
             }
         }

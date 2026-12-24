@@ -23,11 +23,14 @@ way there:
   device. The steps of its production test are there and have not been played. No FPGA, no
   logic of one's own, no radio, no mains voltage.
 - A flat board. No tracks within the enclosure.
-- Four and six layers: tracks run outside only, and every layer inside is ground. No supply
-  areas, no buried vias. Nobody has ordered such a board
+- Four and six layers: no buried vias. Nobody has ordered such a board
   with our files; KiCad and gerbonara read them. The factory publishes its builds for 35 um
   outside only; with 70 um the layers are taken to be as far apart. The prices are estimates,
   see "Cost" in docs/FAB.md.
+- Chips with a fine pitch. Boards of 140 to 400 pads around one such chip, places from our own
+  placer, tracks and gaps of 0.15 mm, four layers: with LQFP-48, LQFP-64 and LQFP-100 all nine
+  came out complete, with QFN-56 (0.4 mm) one of two, with QFN-32 none of three, there 3 to 5
+  connections are missing. On two layers it is worse. `crates/nihilo-fab/tests/dense.rs` makes them.
 - Boards of a few dozen parts. The largest one laid out was a chain of lamps with 300 parts and
   room to spare, in two minutes on four cores. That as many do not fit took five to find out.
 - No field solver: heat, edges and emissions are estimates with their basis, see below.

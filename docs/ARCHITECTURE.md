@@ -623,6 +623,12 @@ copper_depth_mm}` answer for every board how thick a layer is, what insulates it
 `nihilo_geom::surface` what lies on top: openings in the mask, paste, ink,
 `nihilo_geom::plunger` how much room a plunger over a button needs in the case.
 
+The router searches a grid of nodes over all layers. `Role` in `layout/route/scene.rs` says what
+a layer of the board is for, `Prices` in `search.rs` what a step on it and a via cost; a layer for
+ground is shut for tracks. Tracks of different nets may first run over each other for a price
+that grows, until none does. `layout/pour.rs` then computes the areas from exact shapes, not
+from the grid.
+
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again
 from the copper, so a layout that connects the wrong things cannot pass.

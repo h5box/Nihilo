@@ -16,11 +16,14 @@ pub const HARD: u32 = 1 << 20;
 /// What the bends of most ways cost together.
 const BENDS: u32 = 60;
 
-/// Prices; a straight step on the upper side is 10.
+/// More layers of copper than a board can have.
+pub const MOST_LAYERS: usize = 8;
+
+/// Prices; a straight step of a signal on the component side is 10.
 #[derive(Clone, Copy, Debug)]
 pub struct Prices {
-    /// Straight and diagonal step, by side.
-    pub step: [[u32; 2]; 2],
+    /// Straight and diagonal step of a signal and of a supply, by layer.
+    pub step: [[[u32; 2]; MOST_LAYERS]; 2],
     /// Of a signal and of a supply: the wall of a hole is thin, and a wide track cuts
     /// more out of the ground below.
     pub via: [u32; 2],
@@ -54,7 +57,7 @@ pub struct Errand<'a> {
     pub to_plane: Option<u32>,
     /// Where thin supply tracks are no fault, only less good.
     pub near_pads: &'a [u32],
-    /// Vias of the same net, as nodes of the upper side.
+    /// Vias of the same net, as nodes of the first layer.
     pub vias: &'a [u32],
     /// Price of a place that somebody else uses.
     pub pressure: u32,
@@ -62,8 +65,8 @@ pub struct Errand<'a> {
     pub limit: u32,
 }
 
-/// A way over the raster: nodes that follow each other, and for each step
-/// whether the track is wide.
+/// A way over the raster: nodes that follow each other, and for each step whether the
+/// track is wide. A via is a step from layer to layer for each that it passes.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Path {
     pub nodes: Vec<u32>,
@@ -77,7 +80,11 @@ struct Label(u64);
 
 const WIDE: u64 = 1 << 4;
 const FINAL: u64 = 1 << 5;
-const ROUND: u32 = 6;
+/// The layer from which a hole was entered.
+const LAYER: u32 = 6;
+const ROUND: u32 = 9;
+/// Rounds are counted up to this and then from 0 again.
+const ROUNDS: u32 = (1 << (32 - ROUND)) - 1;
 
 impl Label {
     fn new(price: u32, round: u32, from: usize, wide: bool) -> Label {
@@ -88,6 +95,9 @@ impl Label {
     }
     fn from(self) -> usize {
         self.0 as usize & 15
+    }
+    fn layer(self) -> usize {
+        (self.0 >> LAYER) as usize % MOST_LAYERS
     }
     fn of(self, round: u32) -> bool {
         self.0 as u32 >> ROUND == round
@@ -154,12 +164,12 @@ impl Field {
 
 /// Bits for the number of a node.
 fn node_bits(r: &Raster) -> u32 {
-    (2 * r.side()).next_power_of_two().ilog2()
+    r.nodes().next_power_of_two().ilog2()
 }
 
 impl Search {
     pub fn new(r: &Raster, most: u64) -> Search {
-        let n = 2 * r.side();
+        let n = r.nodes();
         Search {
             by_node: vec![0; n],
             by_state: vec![0; STATES << node_bits(r)],
@@ -202,10 +212,16 @@ impl Search {
         let w = Walk::<true>::new(r, extra, prices, e);
         let mut path = Path { nodes: nodes.to_vec(), wide: Vec::new() };
         let (mut price, mut came) = (0, START);
-        for step in nodes.windows(2) {
+        for (i, step) in nodes.windows(2).enumerate() {
             let (a, b) = (step[0] as usize, step[1] as usize);
             let Some(d) = r.direction(a, b) else {
-                price += w.drop(a)? + w.via();
+                if came != DROP {
+                    price += w.drop(a)? + w.via();
+                }
+                let through = nodes.get(i + 2).is_some_and(|c| r.direction(b, *c as usize).is_none());
+                if !through && !w.free(r.tracks[0][b].owner) {
+                    return None;
+                }
                 path.wide.push(false);
                 came = DROP;
                 continue;
@@ -230,7 +246,7 @@ impl Search {
 
     /// Marks beginnings, ends and what is near pads for a new round.
     fn begin<const EXACT: bool>(&mut self, w: &Walk<EXACT>) {
-        self.round = (self.round + 1) & 0xff_ffff;
+        self.round = (self.round + 1) & ROUNDS;
         self.heap.clear();
         let round = self.round;
         // Whoever may leave a pad in any direction may do so also on a track.
@@ -293,9 +309,12 @@ impl Search {
                 self.offer_before(w, before, price + step);
             }
         }
-        let other = w.raster.across(node);
-        if let Some(drop) = w.drop(other) {
-            self.offer_before(w, other, price + drop + w.via());
+        if w.free(w.raster.tracks[0][node].owner)
+            && let Some(drop) = w.drop(node)
+        {
+            for other in w.other_layers(node) {
+                self.offer_before(w, other, price + drop + w.via());
+            }
         }
     }
 
@@ -324,7 +343,7 @@ impl Search {
     fn left<const EXACT: bool>(&mut self, w: &Walk<EXACT>, node: usize) -> Option<u32> {
         if EXACT {
             let l = Label(self.by_node[node]);
-            return (l.of(self.round.wrapping_sub(1) & 0xff_ffff) && l.0 & FINAL != 0).then(|| l.price());
+            return (l.of(self.round.wrapping_sub(1) & ROUNDS) && l.0 & FINAL != 0).then(|| l.price());
         }
         Some(w.ahead(&mut self.ahead, self.round, node))
     }
@@ -358,6 +377,7 @@ impl Search {
             self.spread(w, labels, (node, came), price);
             if let Some(p) = w.errand.to_plane
                 && came != DROP
+                && w.landing(node).is_some_and(|k| w.free(w.raster.tracks[0][k].owner))
                 && let Some(drop) = w.drop(node)
                 && plane.is_none_or(|(best, _)| price + drop + p < best)
             {
@@ -380,14 +400,16 @@ impl Search {
                 continue;
             }
             if let Some((step, wide)) = w.step(node, next, d, self.near[next] == self.round) {
-                self.offer(w, labels, (next, d), came, price + turn + step, wide);
+                self.offer(w, labels, (next, d), (node, came), price + turn + step, wide);
             }
         }
         if w.errand.to_plane.is_none()
             && came != DROP
             && let Some(drop) = w.drop(node)
         {
-            self.offer(w, labels, (w.raster.across(node), DROP), came, price + drop + w.via(), false);
+            for other in w.other_layers(node).filter(|other| w.free(w.raster.tracks[0][*other].owner)) {
+                self.offer(w, labels, (other, DROP), (node, came), price + drop + w.via(), false);
+            }
         }
     }
 
@@ -396,7 +418,7 @@ impl Search {
         w: &Walk<EXACT>,
         labels: &mut [u64],
         (node, d): (usize, usize),
-        came: usize,
+        (before, came): (usize, usize),
         price: u32,
         wide: bool,
     ) {
@@ -406,7 +428,8 @@ impl Search {
             && let Some(ahead) = self.left(w, node)
         {
             let from = if EXACT { came.min(DROP) } else { d };
-            labels[i] = Label::new(price, self.round, from, wide).0;
+            let layer = (before / w.side) as u64;
+            labels[i] = Label::new(price, self.round, from, wide).0 | layer << LAYER;
             self.heap.push(Reverse((price + ahead, ahead, i as u32)));
         }
     }
@@ -416,7 +439,7 @@ impl Search {
 struct Walk<'a, const EXACT: bool> {
     raster: &'a Raster,
     nodes: usize,
-    /// Nodes on one side.
+    /// Nodes of one layer.
     side: usize,
     /// A state is a direction above this many bits for the node.
     bits: u32,
@@ -434,10 +457,11 @@ impl<'a, const EXACT: bool> Walk<'a, EXACT> {
     fn new(raster: &'a Raster, extra: &'a [u16], prices: &'a Prices, errand: &'a Errand<'a>) -> Self {
         let nx = raster.nx as isize;
         // An exact search begins with a survey from the other end.
-        let target = Target::around(raster, if EXACT { errand.from } else { &errand.to[..errand.aim] });
+        let step = prices.step[usize::from(errand.supply)];
+        let target = Target::around(raster, step, if EXACT { errand.from } else { &errand.to[..errand.aim] });
         Walk {
             raster,
-            nodes: 2 * raster.side(),
+            nodes: raster.nodes(),
             side: raster.side(),
             bits: node_bits(raster),
             extra,
@@ -473,7 +497,7 @@ impl<'a, const EXACT: bool> Walk<'a, EXACT> {
             return 0;
         }
         if known[node] >> 32 != u64::from(round) {
-            known[node] = u64::from(round) << 32 | u64::from(self.target.ahead(self.raster, self.prices, self.via(), node));
+            known[node] = u64::from(round) << 32 | u64::from(self.target.ahead(self.raster, self.via(), node));
         }
         known[node] as u32
     }
@@ -522,7 +546,7 @@ impl<'a, const EXACT: bool> Walk<'a, EXACT> {
     /// Price of a step, and whether it is made in full width.
     fn step(&self, node: usize, next: usize, d: usize, near_pad: bool) -> Option<(u32, bool)> {
         let (e, p) = (self.errand, self.prices);
-        let plain = p.step[usize::from(node >= self.side)][d % 2];
+        let plain = p.step[usize::from(e.supply)][node / self.side][d % 2];
         let base = plain + u32::from(self.extra[next]);
         let thin = self.others(0, node, next, d)? * e.pressure;
         let wide = self.others(1, node, next, d).map(|busy| busy * e.pressure);
@@ -537,20 +561,29 @@ impl<'a, const EXACT: bool> Walk<'a, EXACT> {
         }
     }
 
+    /// The same place in the other layers that take tracks.
+    fn other_layers(&self, node: usize) -> impl Iterator<Item = usize> + use<'a, EXACT> {
+        let (shut, side) = (&self.raster.shut, self.side);
+        self.raster.column(node).filter(move |k| *k != node && !shut[k / side])
+    }
+
+    /// Where a via from here meets the area of ground: in a layer of its own, or on the
+    /// other side of the board.
+    fn landing(&self, node: usize) -> Option<usize> {
+        let below = |layer: usize| layer * self.side + node % self.side;
+        self.raster.shut.iter().position(|shut| *shut).map(below).or_else(|| self.other_layers(node).last())
+    }
+
     /// Price of a via here beyond that of the hole itself.
     fn drop(&self, node: usize) -> Option<u32> {
         let (e, r) = (self.errand, self.raster);
-        let k = if node < self.side { node } else { node - self.side };
+        let k = node % self.side;
         let v = r.vias[k];
         let hard = v.busy > 0 && e.pressure >= HARD;
-        if !self.free(v.owner)
-            || hard
-            || !self.free(r.tracks[0][r.across(node)].owner)
-            || e.vias.iter().any(|other| r.too_close(*other as usize, k))
-        {
+        if !self.free(v.owner) || hard || e.vias.iter().any(|other| r.too_close(*other as usize, k)) {
             return None;
         }
-        Some(u32::from(v.busy) * e.pressure + u32::from(self.extra[k]) + u32::from(self.extra[k + self.side]))
+        Some(u32::from(v.busy) * e.pressure + r.column(k).map(|k| u32::from(self.extra[k])).sum::<u32>())
     }
 
     fn trace(&self, labels: &[u64], state: usize, onto_plane: bool) -> Path {
@@ -558,32 +591,53 @@ impl<'a, const EXACT: bool> Walk<'a, EXACT> {
         let mut p = Path { nodes: vec![node as u32], wide: Vec::new() };
         while d != START {
             let l = Label(labels[self.state(node, d)]);
-            node = if d == DROP { self.raster.across(node) } else { node.wrapping_add_signed(-self.step[d]) };
-            p.nodes.push(node as u32);
-            p.wide.push(l.0 & WIDE != 0);
+            if d == DROP {
+                let from = l.layer() * self.side + node % self.side;
+                self.pass(&mut p, node, from);
+                node = from;
+            } else {
+                node = node.wrapping_add_signed(-self.step[d]);
+                p.nodes.push(node as u32);
+                p.wide.push(l.0 & WIDE != 0);
+            }
             let before = self.state(node, if EXACT { l.from() } else { 0 });
             d = self.place(before, Label(labels[before])).1;
         }
         p.nodes.reverse();
         p.wide.reverse();
-        if onto_plane {
-            p.nodes.push(self.raster.across(p.nodes[p.nodes.len() - 1] as usize) as u32);
-            p.wide.push(false);
+        let last = p.nodes[p.nodes.len() - 1] as usize;
+        if let Some(plane) = self.landing(last).filter(|_| onto_plane) {
+            self.pass(&mut p, last, plane);
         }
         p
+    }
+
+    /// Goes on through the board, layer by layer.
+    fn pass(&self, p: &mut Path, from: usize, to: usize) {
+        let (from, to) = (from as u32, to as u32);
+        let mut node = from;
+        while node != to {
+            node = if from < to { node + self.side as u32 } else { node - self.side as u32 };
+            p.nodes.push(node);
+            p.wide.push(false);
+        }
     }
 }
 
 /// Where a search heads for: rectangles around a few goals each.
 struct Target {
-    fields: Vec<(Field, [bool; 2])>,
+    /// Each with the layers in which its goals are.
+    fields: Vec<(Field, [bool; MOST_LAYERS])>,
+    /// Straight and diagonal step by layer, and the least of all.
+    step: [[u32; 2]; MOST_LAYERS],
+    least: [u32; 2],
 }
 
 /// Longest side of such a rectangle, in steps.
 const TILE: i32 = 16;
 
 impl Target {
-    fn around(r: &Raster, to: &[End]) -> Target {
+    fn around(r: &Raster, step: [[u32; 2]; MOST_LAYERS], to: &[End]) -> Target {
         let tile = |end: &End| {
             let (x, y) = r.place(end.node as usize);
             (y / TILE, x / TILE)
@@ -591,20 +645,21 @@ impl Target {
         let mut nodes: Vec<((i32, i32), u32)> = to.iter().map(|end| (tile(end), end.node)).collect();
         nodes.sort_unstable();
         let field = |some: &[((i32, i32), u32)]| {
-            let on = [0, 1].map(|side| some.iter().any(|(_, node)| *node as usize / r.side() == side));
+            let on = std::array::from_fn(|layer| some.iter().any(|(_, node)| *node as usize / r.side() == layer));
             (Field::around(r, some.iter().map(|(_, node)| *node)), on)
         };
-        Target { fields: nodes.chunk_by(|a, b| a.0 == b.0).map(field).collect() }
+        let least = [0, 1].map(|way| (0..r.layers).filter(|l| !r.shut[*l]).map(|l| step[l][way]).min().unwrap_or(0));
+        Target { step, least, fields: nodes.chunk_by(|a, b| a.0 == b.0).map(field).collect() }
     }
 
     /// Never more than what is really still to be paid.
-    fn ahead(&self, r: &Raster, p: &Prices, via: u32, node: usize) -> u32 {
-        let (side, place) = (node / r.side(), r.place(node));
-        let price = |(field, on): &(Field, [bool; 2])| {
+    fn ahead(&self, r: &Raster, via: u32, node: usize) -> u32 {
+        let (layer, place) = (node / r.side(), r.place(node));
+        let price = |(field, on): &(Field, [bool; MOST_LAYERS])| {
             let (straight, diagonal) = field.steps_to(place);
-            let along = |side: usize| straight * p.step[side][0] + diagonal * p.step[side][1];
-            let cheap = along(0).min(along(1)) + via;
-            if on[side] { along(side).min(cheap) } else { cheap }
+            let along = |step: [u32; 2]| straight * step[0] + diagonal * step[1];
+            let cheap = along(self.least) + via;
+            if on[layer] { along(self.step[layer]).min(cheap) } else { cheap }
         };
         self.fields.iter().map(price).min().unwrap_or(0)
     }
@@ -619,21 +674,24 @@ mod tests {
 
     const ME: u16 = 7;
 
-    /// A small raster with obstacles, places of others and crowded ones.
-    fn random(rng: &mut Random) -> Raster {
+    /// A small raster with obstacles, places of others and crowded ones. Where there are more
+    /// than two layers, the second takes no tracks.
+    fn random(rng: &mut Random, layers: usize) -> Raster {
         let (nx, ny) = (26, 20);
         let mut r = Raster {
             nx,
             ny,
+            layers,
+            shut: (0..layers).map(|l| layers > 2 && l == 1).collect(),
             pitch: 0.1,
             half: [0.1, 0.2, 0.3],
             via_apart: 0.45,
-            tracks: [vec![Spot::default(); 2 * nx * ny], vec![Spot::default(); 2 * nx * ny]],
+            tracks: [vec![Spot::default(); layers * nx * ny], vec![Spot::default(); layers * nx * ny]],
             vias: vec![ViaSpot::default(); nx * ny],
         };
-        for _ in 0..18 {
+        for _ in 0..9 * layers {
             let (x, y, w, h) = (rng.below(nx), rng.below(ny), 1 + rng.below(9), 1 + rng.below(5));
-            let (side, what) = (rng.below(2), rng.below(4));
+            let (side, what) = (rng.below(layers), rng.below(4));
             for j in y..(y + h).min(ny) {
                 for i in x..(x + w).min(nx) {
                     let k = side * nx * ny + j * nx + i;
@@ -652,7 +710,7 @@ mod tests {
             }
         }
         // Nobody walks over the rim.
-        for k in 0..2 * nx * ny {
+        for k in 0..layers * nx * ny {
             let (x, y) = r.place(k);
             if x == 0 || y == 0 || x as usize == nx - 1 || y as usize == ny - 1 {
                 r.tracks.iter_mut().for_each(|t| t[k].owner = CLOSED);
@@ -693,7 +751,7 @@ mod tests {
                     let all: Vec<(u16, u16)> = std::iter::once((t[next].owner, t[next].busy)).chain(cells).chain(from).collect();
                     all.iter().all(|(o, _)| mine(*o)).then(|| all.iter().map(|x| u32::from(x.1)).max().unwrap() * e.pressure)
                 };
-                let plain = p.step[node / r.side()][d % 2];
+                let plain = p.step[usize::from(e.supply)][node / r.side()][d % 2];
                 let Some(thin) = busy(0) else { continue };
                 let near = e.near_pads.contains(&(next as u32));
                 let step = match (e.supply, busy(1)) {
@@ -703,11 +761,13 @@ mod tests {
                 };
                 open.insert((price + bend + plain + step + u32::from(extra[next]), next, d));
             }
-            let (k, other) = (node % r.side(), r.across(node));
+            let k = node % r.side();
             let apart = e.vias.iter().all(|v| !r.too_close(*v as usize, k));
-            if came != DROP && apart && mine(r.vias[k].owner) && mine(r.tracks[0][other].owner) {
-                let there = u32::from(extra[node]) + u32::from(extra[other]);
-                open.insert((price + p.via[usize::from(e.supply)] + u32::from(r.vias[k].busy) * e.pressure + there, other, DROP));
+            if came != DROP && apart && mine(r.vias[k].owner) {
+                let there: u32 = r.column(k).map(|k| u32::from(extra[k])).sum();
+                let price = price + p.via[usize::from(e.supply)] + u32::from(r.vias[k].busy) * e.pressure + there;
+                let others = r.column(k).filter(|o| *o != node && !r.shut[*o / r.side()] && mine(r.tracks[0][*o].owner));
+                open.extend(others.map(|other| (price, other, DROP)));
             }
         }
         None
@@ -716,12 +776,14 @@ mod tests {
     #[test]
     fn finds_the_cheapest_way() {
         let mut rng = Random(4);
-        let prices = Prices { step: [[10, 14], [15, 21]], via: [60, 90], bend: [8, 40], thin: [30, 300], tight: 20 };
+        let mut step = [[[10, 14]; MOST_LAYERS]; 2];
+        (step[0][1], step[1][1], step[0][2], step[1][2]) = ([15, 21], [15, 21], [30, 42], [5, 7]);
+        let prices = Prices { step, via: [60, 90], bend: [8, 40], thin: [30, 300], tight: 20 };
         let (mut found, mut same) = (0, 0);
         for round in 0..150 {
-            let r = random(&mut rng);
-            let extra: Vec<u16> = (0..2 * r.side()).map(|_| if rng.below(4) == 0 { rng.below(30) as u16 } else { 0 }).collect();
-            let open: Vec<u32> = (0..2 * r.side() as u32).filter(|k| r.may_pass(*k as usize, ME)).collect();
+            let r = random(&mut rng, [2, 2, 4, 3][round % 4]);
+            let extra: Vec<u16> = (0..r.nodes()).map(|_| if rng.below(4) == 0 { rng.below(30) as u16 } else { 0 }).collect();
+            let open: Vec<u32> = (0..r.nodes() as u32).filter(|k| r.may_pass(*k as usize, ME)).collect();
             let mut ends = |n: usize| -> Vec<End> {
                 let mut nodes: Vec<u32> = (0..n).map(|_| open[rng.below(open.len())]).collect();
                 nodes.sort_unstable();
@@ -732,7 +794,7 @@ mod tests {
                     .collect()
             };
             let (from, to) = (ends(3), ends(4));
-            let near: Vec<u32> = (0..2 * r.side() as u32).filter(|k| k % 5 == 0).collect();
+            let near: Vec<u32> = (0..r.nodes() as u32).filter(|k| k % 5 == 0).collect();
             let vias = [open[0] % r.side() as u32, open[open.len() / 2] % r.side() as u32];
             let e = Errand {
                 owner: ME,

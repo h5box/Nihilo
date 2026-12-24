@@ -194,7 +194,10 @@ Beyond the tables:
   0.2 mm and the hole drilled to 0.075 mm, and something has to be left between them.
 - Vias stay covered: between the hole of a via and a surface pad of its own net there are
   0.1 mm of solder mask, white or black 0.13. Solder that runs into the hole is missing at
-  the pad, and the factory does not answer for it.
+  the pad, and the factory does not answer for it. The pad below a chip is the exception: if it
+  is ground or a supply it gets a grid of vias about 1 mm apart, with holes of 0.3 mm at most, as
+  TI recommends for such packages (SLOA122). It is a pad with more than twice the area of every
+  other one and pins on two opposite sides.
 - Parts stand where [`nihilo_geom::place`](../crates/nihilo-geom/src/place.rs) lets
   them, and every placement wish of the source is kept. Without `bottom` a part stands
   on the component side. Bodies keep 0.3 mm of air, above and beside each other: that much
@@ -231,7 +234,14 @@ ounce. The first build of each number of layers is the one that is made if nobod
 
 All are boards of 1.6 mm. Six layers get gold and no tin.
 
-**Pours.** Ground fills what is left on every layer. A pour keeps `clearance`,
+**Layers.** On two layers tracks run on both, and ground fills both. On four the second belongs
+to ground and carries no track, the third to the supplies; signals run on the outer two and
+cross the third only where that saves a long way. On six the layers are signals, ground, signals,
+supplies, ground, signals. Vias go through the whole board.
+
+**Pours.** Ground fills what is left on every layer that is not for supplies. There every supply
+with more than one pad has an area, those with the fewest pads first: it reaches up to 2.5 mm
+from the copper of its net, and the last one gets the rest. A pour keeps `clearance`,
 `hole-clearance` and `edge`. From the free area only what is more than `track` + 0.02 mm
 wide remains: the area shrunk by half of that, pieces without a pad or via of the net
 dropped, grown again and cut with the free area. Surface pads and vias
@@ -240,7 +250,8 @@ of `clearance`: solid copper on both sides takes the heat away from the iron. `d
 measures along the middle of the gap. Copper of the area may cover six times
 `power-track` there, as a spoke covers one and a half times its width at a corner. Where a
 track leads from the pad into the area already and would leave less than 0.12 mm beside a
-spoke, there is none. Curves become polygons that err by at most 0.005 mm, away from other
+spoke, there is none; a via of the net less than 0.12 mm beside such a pad gets a spoke of its
+own. Curves become polygons that err by at most 0.005 mm, away from other
 copper.
 
 **Tracks** end in the middle of pads. None runs between two surface pads of a part that are
