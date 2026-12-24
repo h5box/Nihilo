@@ -342,6 +342,10 @@ fn a_shared_bus_and_nobody_selected() {
     assert_eq!(wires(&one), [""; 0]);
     assert_eq!(wires(&two), ["C013?", "C013?"]);
     assert_eq!(wires(&format!("{two}V3 -- a: Res(10k) -- m1.CS")), ["C013?"]);
+    // With one select line for both they answer at once.
+    let same = two.replace("mcu.out(select2) -- m2.CS", "m1.CS -- m2.CS");
+    assert_ne!(same, two);
+    assert!(wires(&format!("{same}V3 -- a: Res(10k) -- m1.CS")).iter().any(|c| c.starts_with("C007")));
     assert_eq!(wires(&format!("{two}V3 -- a: Res(10k) -- m1.CS\nV3 -- b: Res(10k) -- m2.CS")), [""; 0]);
 }
 
@@ -532,6 +536,8 @@ fn regulator() {
 #[test]
 fn commerce_and_space() {
     assert_eq!(with("x: Relic\nx.A -- V3\nx.B -- GND"), ["C040"]);
+    assert_eq!(with("x: Advised\nx.VCC -- V3\nx.GND -- GND"), ["C044"]);
+    assert_eq!(with("x: Handed\nx.VCC -- V3\nx.GND -- GND"), [""; 0]);
     assert!(codes(&changed("supply-current", "cost 0.2USD; supply-current")).contains(&"C043".to_string()));
     assert_eq!(codes(&changed("0C..50C", "-60C..50C")), ["C042"]);
     assert!(codes(&changed("40mm x 40mm", "13mm x 13mm")).contains(&"C031".to_string()));
@@ -770,6 +776,11 @@ fn enclosure() {
     assert_eq!(bare("40mm x 40mm x 60mm"), [""; 0]);
     assert_eq!(bare("39.99mm x 40mm x 60mm"), ["C032"]);
     assert_eq!(bare("40mm x 40mm x 1.6mm"), ["C032"]);
+    let turned = |size: &str| {
+        let d = check(&changed("size 40mm x 40mm;", "size 40mm x 50mm;").replace("limits {", &format!("limits {{ size {size};")));
+        d.0.iter().find(|d| d.code == "C032").unwrap().help.clone().unwrap_or_default().contains("turned by 90 degrees")
+    };
+    assert!(turned("50mm x 40mm x 60mm") && !turned("49mm x 40mm x 60mm"));
     // Exactly as high as allowed, however the sum is rounded.
     let source = |wall: u32, limit: &str| {
         let device = changed("test-points none;", screws);
@@ -818,6 +829,16 @@ fn fixed_places() {
     assert_eq!(at("place g at 20mm 20mm; place reg at 19mm 20mm; place reg bottom"), [""; 0]);
     assert_eq!(at("place g at 4mm 36mm"), ["C035"]);
     assert_eq!(at("place g at 39mm 20mm"), ["C035"]);
+    // Between the edges there is room, in the rounded corner there is not.
+    let corner = |radius: &str| {
+        check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ corner {radius}; place g at 3.2mm 3.2mm }} }}")).0
+    };
+    let told = corner("6mm");
+    let d = told.iter().find(|d| d.code == "C035").unwrap_or_else(|| panic!("{told:?}"));
+    let fits = d.data["fits_mm"].as_f64().unwrap();
+    assert!(d.message.contains("rounded corner of 6 mm") && fits > 0.0 && fits < 6.0, "{d:?}");
+    assert!(!corner(&format!("{fits}mm")).iter().any(|d| d.code == "C035"));
+    assert!(corner(&format!("{}mm", fits + 0.1)).iter().any(|d| d.code == "C035"));
     let found =
         check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ place g at 20mm 20mm; place reg at 19mm 20mm }} }}"));
     let d = &found.0[0];

@@ -408,6 +408,8 @@ written, without a jig.
   This is about sparks and leakage on a working board. It is not the insulation that protects
   people from mains voltage; no device here has any. The KiCad project has the same distances as
   rules of its own; a test holds both checks against each other, 0.01 mm to either side of the limit.
+- **Filled again in KiCad** the copper areas can get necks that KiCad's own check then calls `connection_width`. They
+  are KiCad's: the areas in the files that we hand over have none, and a test asks its check about every one of them.
 - **Pairs**: the potential is solved in the cross section, for each layer on its own, with an
   unbroken plane on the next layer, inside on both next ones,
   ground beside the pair as far away as `clearance`, and the solder mask as 0.02 mm with a

@@ -179,7 +179,7 @@ part A4950 {
     footprint "SOIC-8-EP" {
         dual 8 pitch 1.27mm span 5.6mm pad 1.75mm x 0.65mm
         pad EP rect 2.41mm x 3.3mm at 0mm 0mm
-        pin1 -3.1mm 2.55mm
+        pin1 -3.1mm 2.6mm
     }
     body 3.9mm x 4.9mm x 1.7mm color "#202020"
 }
@@ -309,7 +309,7 @@ part Tb6612fng {
     // The datasheet draws the case and no land pattern: this is IPC-7351 for its leads.
     footprint "SSOP-24" {
         dual 24 pitch 0.65mm span 7.1mm pad 1.5mm x 0.35mm
-        pin1 -4.3mm 3.575mm
+        pin1 -4.65mm 3.6mm
     }
     body 5.6mm x 7.8mm x 1.4mm color "#202020"
 }

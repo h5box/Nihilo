@@ -1,17 +1,7 @@
-battery/bq24074
 battery/tp4056
-gate-driver/drv8301
-gate-driver/drv8323
-gate-driver/drv8701
 gate-driver/half-bridge
 logic/led-expander
 monitor/tps3839
 motor-driver/h-bridge
 motor-driver/stepper
-motor-driver/three-phase
-motor-driver/trinamic
 power/husb238
-power/l78m05
-power/lm317
-power/tps26600
-transistor/mosfet

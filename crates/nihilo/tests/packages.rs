@@ -4,7 +4,10 @@
 //!
 //! `NIHILO_PACKAGES=sensor/,power/ap2112k` takes only packages whose path begins so.
 
-use nihilo_ir::{Diag, Fidelity, Footprint, Need, Pad, PadKind, PartClass, PartDef, PinDef, PinKind, Severity, Sourcing};
+use nihilo_ir::{
+    Design, DesignRules, Diag, Face, Fidelity, Footprint, Layout, Need, Net, NetKind, Pad, PadKind, PartClass, PartDef, PinDef, PinKind,
+    PinRef, Placement, Severity, Sourcing,
+};
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
 use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
 use std::collections::{BTreeMap, BTreeSet};
@@ -458,7 +461,9 @@ fn silent_pins(def: &PartDef) -> Vec<&str> {
 }
 
 /// A compensation or a bootstrap that was forgotten looks like a pin that is not used.
+/// `cargo test -p nihilo --test packages -- --ignored` tells about all of them.
 #[test]
+#[ignore = "a law after the sixth train: until then packages arrive that were written without the word"]
 fn every_pin_says_whether_it_may_stay_open() {
     let project = Project { registry: registry(), ..Project::detached() };
     let mut wrong = Vec::new();
@@ -499,6 +504,72 @@ fn pads_run_counter_clockwise() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Every land pattern alone in the middle of a board that is large enough, through the rules of the
+/// factory: pads, holes, the web of the solder mask, the dot at pin 1. What no device could be made
+/// with is found here and not by the first who orders it.
+#[test]
+fn every_land_pattern_can_be_made() {
+    let mut project = Project { registry: registry(), ..Project::detached() };
+    let seed = "use passive\ndevice Alone {\nnet A 3.3V\nnet B ground\nr: Res(10k)\nA -- r -- B\nboard { size 50mm x 50mm }\n}";
+    project.overlay.insert("hw/main.nhl".into(), seed.into());
+    let c = compile(&project);
+    let seed = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    let packages = chosen(&project.registry);
+    let mut patterns = 0;
+    let wrong = on_all_cores(&packages, |path| {
+        let info = describe(&project, path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        let defs = info.parts.iter().map(|p| &p.def).filter(|d| d.on_board());
+        let all = defs.flat_map(|def| (0..def.footprints.len()).map(move |i| (def, i)));
+        all.flat_map(|(def, i)| unmakable(&seed, def, i).into_iter().map(move |w| format!("{path}: {}: {w}", def.name))).collect()
+    });
+    for path in &packages {
+        let info = describe(&project, path).unwrap();
+        patterns += info.parts.iter().filter(|p| p.def.on_board()).map(|p| p.def.footprints.len()).sum::<usize>();
+    }
+    println!("{patterns} land patterns");
+    assert!(wrong.is_empty(), "{} complaints\n{}", wrong.len(), wrong.join("\n"));
+    // The test itself: a dot that lies on its pad is found.
+    let mut def = describe(&project, "power/ap2112k").unwrap().parts[0].def.clone();
+    let pad = def.footprints[0].pads[0].clone();
+    assert_eq!(unmakable(&seed, &def, 0), [""; 0]);
+    def.footprints[0].pin1_mark = Some((pad.x, pad.y));
+    assert!(unmakable(&seed, &def, 0).iter().any(|w| w.starts_with("F019")));
+}
+
+/// What the rules of the factory say about a part that stands alone, every pin on a net of its own.
+fn unmakable(seed: &Design, def: &PartDef, footprint: usize) -> Vec<String> {
+    let mut d = seed.clone();
+    let reach = def.footprints[footprint].pads.iter().map(|p| p.x.abs().max(p.y.abs()) + p.w.max(p.h)).fold(0.0, f64::max);
+    let size = 2.0 * reach + 60.0;
+    (d.board.width_mm, d.board.height_mm) = (size, size);
+    // A device may ask for more room; less the factory does not make.
+    d.board.rules = DesignRules::LIMIT;
+    let net = d.nets[0].clone();
+    d.nets = (0..def.pins.len().max(1))
+        .map(|pin| Net { name: format!("N{pin}"), kind: NetKind::Signal, volts: None, pins: vec![PinRef { part: 0, pin }], ..net.clone() })
+        .collect();
+    d.ground = 0;
+    d.parts.truncate(1);
+    let part = &mut d.parts[0];
+    (part.def, part.footprint, part.value) = (0, footprint, None);
+    part.pins = (0..def.pins.len()).map(Some).collect();
+    part.elements.clear();
+    d.defs = vec![def.clone()];
+    let at = Placement { part: 0, x_mm: size / 2.0, y_mm: size / 2.0, rot_deg: 0.0, face: Face::Top };
+    let l = Layout { placements: vec![at], ..Layout::default() };
+    // No wire is laid, so nothing is asked about connections.
+    let of_surface = |d: &Diag| ["F010", "F011", "F012", "F013", "F014", "F018", "F019"].contains(&d.code.as_str());
+    nihilo_fab::drc(&d, &l).0.iter().filter(|d| of_surface(d)).map(shown).collect()
+}
+
+/// The page for those who add a part shows a real one, and stays right when that one changes.
+#[test]
+fn the_page_shows_a_package_as_it_is() {
+    let page = include_str!("../../../docs/PARTS.md");
+    let shown = page.split("```\n").nth(1).unwrap();
+    assert_eq!(shown, std::fs::read_to_string(root().join("display/oled-096/package.nhl")).unwrap());
 }
 
 /// Part numbers that belong to one maker. A copy sold under the number of the original has

@@ -111,7 +111,7 @@ part A4988 {
         pad EP rect 1.12mm x 1.12mm at -0.7875mm 0.7875mm
         pad EP rect 1.12mm x 1.12mm at 0.7875mm -0.7875mm
         pad EP rect 1.12mm x 1.12mm at 0.7875mm 0.7875mm
-        pin1 -3.25mm 1.5mm
+        pin1 -3.35mm 1.5mm
     }
     body 5mm x 5mm x 0.9mm color "#202020"
 }

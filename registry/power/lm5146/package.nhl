@@ -87,7 +87,7 @@ part Lm5146 {
         pad 19 rect 0.6mm x 0.25mm at 1.65mm 1.75mm
         pad 20 rect 0.25mm x 0.6mm at 0.75mm 2.15mm
         pad 21 rect 1.7mm x 2.7mm at 0mm 0mm
-        pin1 -0.75mm 2.75mm
+        pin1 -0.75mm 2.8mm
     }
     body 3.5mm x 4.5mm x 1mm color "#202020"
 }

@@ -522,7 +522,8 @@ Above three quarters routing gets hard, above one the parts do not fit. Enlarge
 
 `limits { size .. }` is the outer size. Walls and gaps count; so do the tallest part and
 what stands out of the lid, such as the plunger of a button. Without an enclosure it is the
-size of the board with everything that stands on it.
+size of the board with everything that stands on it. The device is not turned to make it fit: the
+message says when swapping width and depth would do.
 
 ### C033 - A connector is not at an edge
 
@@ -542,7 +543,8 @@ remains between them, as under a display on a pin header, unless the lower one n
 opening in the lid; beside each other they need 0.3 mm as well, because parts are not made more
 exactly. In an enclosure the plugs of two sockets, grips included, need room side by side, and
 no body may stand where one of them passes the edge. The pads of a socket at the edge may not
-keep the `edge` of `rules`; then no place helps, but a smaller `edge` does. The message gives
+keep the `edge` of `rules`; then no place helps, but a smaller `edge` does. A rounded corner takes room that the size of the
+board still counts; the message then names the largest `corner` with which the part fits. It also gives
 the room of each part in board coordinates, and `data` does too, with the screws as
 `[x, y, diameter]`.
 
@@ -634,6 +636,12 @@ The ambient range in `limits` exceeds what the part is rated for.
 The bill of materials alone is above `limits { cost .. }`, at the prices for the
 quantity given there. `nihilo evolve` with `minimize cost` finds cheaper values;
 usually a different part is needed.
+
+### C044 - Advice that nobody reads
+
+`fitting` in the `source` of a part says what a person has to mind who solders it, and stands in the
+order sheet beside the parts that are soldered by hand. The assembly line solders whatever has an `lcsc`
+number and a `cpl` angle, and reads nothing. `by-hand` takes the part away from it.
 
 ### C050 - Firmware and microcontroller do not match
 

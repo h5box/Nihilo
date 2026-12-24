@@ -65,11 +65,97 @@ separated by commas; without it every package has its turn. The test
 - refuses a part with a large land below its body that names `theta-ja` without `theta-jb`: how well the
   land hands the heat to the board decides how large the copper has to be. The packages in
   `crates/nihilo/tests/packages/tabs.txt` are older than that; that list, too, only gets shorter;
-- asks of every `analog`, `passive` and `power-out` pin of a chip whether it may stay open: `required`,
+- puts every footprint alone on a board and measures it by the rules of the factory: pads, holes, the web of the
+  solder mask, and 0.15 mm between the dot at pin 1 and the nearest pad;
+- will ask of every `analog`, `passive` and `power-out` pin of a chip whether it may stay open: `required`,
   `optional`, or a `need` that names it. A compensation that was forgotten otherwise looks like a pin
-  that is not used. Older packages stand in `crates/nihilo/tests/packages/pins.txt`, with the same rule;
+  that is not used. Write it now; the test is still switched off (`-- --ignored` runs it), and older packages
+  stand in `crates/nihilo/tests/packages/pins.txt`;
 - refuses a part without maker, number, price, day or datasheet, numbers that nobody can order, and
   files with the mark of a library that may not be passed on.
+
+## One whole package
+
+`registry/display/oled-096/package.nhl`, as it stands there: a module with pins to solder, where to buy it and
+its pin header, the footprint and the body that the enclosure is built around.
+
+```
+package "1.0.0"
+brief "Small graphic display"
+use passive
+
+part Oled096 {
+    class display
+    brief "0.96 inch OLED module, 128 x 64, SSD1315 (SSD1306 compatible), I2C"
+    pin 1 GND ground
+    // The module maker prints 3.3 V as the limit; the controller on it works up
+    // to 3.5 V and survives 4 V.
+    pin 2 VCC power-in draws 32.3mA operating 3V..3.35V absolute -0.3V..4V  // draws: p10, display wholly on, internal charge pump
+    pin 3 SCL input supply VCC vih 0.8 vil 0.2 over-supply 0.3V
+    // The maker guarantees a low level at 100 uA only. 300 ohm is an assumption
+    // that still gives a valid low against the module's own pull-up.
+    pin 4 SDA open-drain supply VCC vih 0.8 vil 0.2 over-supply 0.3V drive 300ohm
+    port i2c I2C { sda SDA; scl SCL; address 0x3c; max 400kHz; pull-up 4.7k }
+    rating { ambient -40C..70C }
+    model {
+        resistor pull_scl SCL VCC ohms 4.7k
+        resistor pull_sda SDA VCC ohms 4.7k
+    }
+    stimulus ssd1306 0 0..1 bench 0..1 "1: fitted with the older controller; it counts from the next power-up"
+    behavior "ssd1306.c" { symbol ssd1306; supply VCC on 1.6V off 1.5V }
+    driver "oled.c" "oled.h"
+    source {
+        maker "HS"; mpn "HS96L03W2C03"; lcsc "C5248080"
+        // Its polariser would not survive the oven.
+        by-hand; fitting "The short ends of the pin header go through the module."
+        price 2.2312USD; price 1.831USD from 10; price 1.6176USD from 30
+        price 1.4241USD from 70; price 1.3331USD from 490; price 1.2967USD from 980
+        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4cfb1fe29ff7e4fbff30eb4e2a452c3a.pdf"
+    }
+    accessory "pin header 1x4, 2.54 mm" {
+        maker "XFCN"; mpn "PZ254V-11-04P"; lcsc "C2691448"
+        by-hand
+        price 0.0261USD from 20; price 0.0199USD from 200; price 0.0157USD from 1000
+        price 0.0137USD from 2000; price 0.0129USD from 10000; price 0.0123USD from 20000
+        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3b85a1cdf6ed945f2e278f00c1e42442.pdf"
+    }
+    footprint "OLED-0.96-4P" {
+        pad 1 tht rect 1.7mm x 1.7mm at -3.81mm 12.46mm drill 1.1mm
+        pad 2 tht circle 1.7mm x 1.7mm at -1.27mm 12.46mm drill 1.1mm
+        pad 3 tht circle 1.7mm x 1.7mm at 1.27mm 12.46mm drill 1.1mm
+        pad 4 tht circle 1.7mm x 1.7mm at 3.81mm 12.46mm drill 1.1mm
+        hole 2.5mm at -11.65mm 11.9mm
+        hole 2.5mm at 11.65mm 11.9mm
+        hole 2.5mm at -11.65mm -11.9mm
+        hole 2.5mm at 11.65mm -11.9mm
+        // Only the header stands on the board. Low parts fit under the module.
+        courtyard 10.7mm x 3mm at 0mm 12.46mm
+        pin1 -5.4mm 12.46mm
+    }
+    // From the parts on its back, 1.5 mm above the board, to the tips of the pins.
+    body 27.3mm x 27.8mm x 4mm at 0mm 0mm 1.5mm leads 4.1mm color "#0c1a2e"
+    opening window 22.74mm x 11.86mm at 0mm 2.1mm 5.1mm
+}
+```
+
+Beside it in `test/` lie a device with its firmware, `pins.csv` and `limits.csv`:
+
+```
+pad,name,kind
+1,GND,ground
+2,VCC,power-in
+3,SCL,input
+4,SDA,open-drain
+```
+
+```
+part,what,pin,low,high,page
+Oled096,absolute,VCC,,,-
+Oled096,ambient,,-40C,70C,6
+```
+
+A `-` in place of the page says that the document names no such number, and a comment above it why the package
+has one all the same.
 
 ## A regulator: circuit elements only
 

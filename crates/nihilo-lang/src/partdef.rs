@@ -96,6 +96,10 @@ fn tells_parts_apart(unit: Unit) -> bool {
     matches!(unit, Ohm | Farad | Henry | Volt | Ampere | Watt | Hertz | Baud)
 }
 
+fn is_called_by_value(class: PartClass) -> bool {
+    matches!(class, PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Crystal)
+}
+
 /// A template with its arguments filled in.
 #[derive(Clone, Debug)]
 pub struct Resolved {
@@ -1626,7 +1630,11 @@ pub fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
                     PadKind::Smd
                 };
                 let shape = a.one_of("a pad shape", PAD_SHAPES)?;
-                let (w, h) = a.size2()?;
+                let w = a.size()?;
+                // `circle 2.8mm at ..`: once is enough for what is round.
+                let once = shape == PadShape::Circle && a.peek().and_then(Arg::word) == Some("at");
+                a.eat("x");
+                let h = if once { w } else { a.size()? };
                 round(shape, w, h, n)?;
                 a.eat("at");
                 let (x, y) = (a.mm()?, a.mm()?);
@@ -1729,6 +1737,11 @@ impl PartTemplate {
     fn resolve(&self, args: &[Arg], at: &Span, minimums: &BTreeMap<String, f64>) -> Result<Resolved, Diag> {
         let given = self.bind_args(args, at)?;
         self.resolve_values(given, at, minimums)
+    }
+
+    /// It is ordered by one number, whatever its parameters are.
+    fn has_own_number(&self) -> bool {
+        self.catalog.columns.is_empty() && !self.source.mpn.is_empty()
     }
 
     /// What the CSV file has to say: a value for every parameter it lists, and at
@@ -1909,11 +1922,12 @@ impl PartTemplate {
         let elements = self.elements(&env, at)?;
         let num = |v: &ParamValue| if let ParamValue::Num(q) = v { Some(*q) } else { None };
         Ok(Resolved {
-            // Nobody asks for a microcontroller by its crystal.
+            // Nobody asks for a microcontroller by its crystal, or for a chip with one order number by a delay
+            // of its model.
             value: self
                 .params
                 .first()
-                .filter(|_| self.def.class != PartClass::Mcu)
+                .filter(|_| self.def.class != PartClass::Mcu && (is_called_by_value(self.def.class) || !self.has_own_number()))
                 .and_then(|p| env.get(&p.name))
                 .and_then(num)
                 .filter(|q| tells_parts_apart(q.unit)),
@@ -2258,6 +2272,15 @@ mod tests {
         assert!(d.0.is_empty(), "{:#?}", d.0);
         let r = t.resolve(&args(""), &at(), &BTreeMap::new()).unwrap();
         assert_eq!((r.value, r.params["value"].to_string()), (None, "33%".into()));
+        // A resistor is called by its value, a chip with a number of its own by that number.
+        let own = RES.replace("catalog \"c.csv\"", "").replace("cpl 0deg", "cpl 0deg; mpn \"ONE\"");
+        let value = |text: &str| {
+            let (t, d) = template(text, &[]);
+            assert!(d.0.is_empty(), "{:#?}", d.0);
+            t.resolve(&args("1k"), &at(), &BTreeMap::new()).unwrap().value.map(|q| q.to_string())
+        };
+        assert_eq!(value(&own), Some("1kΩ".into()));
+        assert_eq!(value(&own.replace("class resistor", "class other")), None);
     }
 
     /// Whether somebody has seen it in the preview belongs to one number, not to its family.
@@ -2393,6 +2416,23 @@ mod tests {
         assert!(d.0.is_empty(), "{:#?}", d.0);
         let p: Vec<(f64, f64)> = t.def.footprints[0].pads.iter().map(|p| (p.x, p.y)).collect();
         assert_eq!(p, [(-2.5, 0.5), (-2.5, -0.5), (2.5, -0.5), (2.5, 0.5)]);
+    }
+
+    #[test]
+    fn a_circle_has_one_diameter() {
+        let pad = |size: &str| {
+            let text = RES.replace(
+                "pad 1 roundrect 1mm x 1.4mm at -0.9mm 0mm",
+                &format!("body 2mm x 1.2mm x 1mm leads 3mm; pad 1 tht {size} at -0.9mm 0mm drill 0.6mm"),
+            );
+            assert_ne!(text, RES);
+            let (t, d) = template(&text, &[("c.csv", CSV)]);
+            let told: Vec<String> = d.0.iter().map(|d| d.message.clone()).collect();
+            (told, t.def.footprints[1].pads.first().map(|p| (p.w, p.h, p.x)))
+        };
+        assert_eq!(pad("circle 1.2mm"), (vec![], Some((1.2, 1.2, -0.9))));
+        assert_eq!(pad("circle 1.2mm x 1.2mm"), pad("circle 1.2mm"));
+        assert!(!pad("rect 1.2mm").0.is_empty());
     }
 
     #[test]

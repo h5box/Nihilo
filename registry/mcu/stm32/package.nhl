@@ -840,37 +840,37 @@ part Stm32g031g8 {
         as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/stm32g031g8.pdf"
     }
 
-    // DS12992 Rev 4, figure 42; without the bevels of the pads in the corners, which leave 0.21 mm
-    // there. The pads are a little shorter for that.
+    // DS12992 Rev 4, figure 42; without the bevels of the pads in the corners. Those are 0.1 mm shorter
+    // towards the chip instead, which leaves 0.2 mm between them.
     footprint "UFQFPN-28" {
-        pad 1 roundrect 0.5mm x 0.3mm at -1.9mm 1.5mm
+        pad 1 roundrect 0.4mm x 0.3mm at -1.95mm 1.5mm
         pad 2 roundrect 0.5mm x 0.3mm at -1.9mm 1mm
         pad 3 roundrect 0.5mm x 0.3mm at -1.9mm 0.5mm
         pad 4 roundrect 0.5mm x 0.3mm at -1.9mm 0mm
         pad 5 roundrect 0.5mm x 0.3mm at -1.9mm -0.5mm
         pad 6 roundrect 0.5mm x 0.3mm at -1.9mm -1mm
-        pad 7 roundrect 0.5mm x 0.3mm at -1.9mm -1.5mm
-        pad 8 roundrect 0.3mm x 0.5mm at -1.5mm -1.9mm
+        pad 7 roundrect 0.4mm x 0.3mm at -1.95mm -1.5mm
+        pad 8 roundrect 0.3mm x 0.4mm at -1.5mm -1.95mm
         pad 9 roundrect 0.3mm x 0.5mm at -1mm -1.9mm
         pad 10 roundrect 0.3mm x 0.5mm at -0.5mm -1.9mm
         pad 11 roundrect 0.3mm x 0.5mm at 0mm -1.9mm
         pad 12 roundrect 0.3mm x 0.5mm at 0.5mm -1.9mm
         pad 13 roundrect 0.3mm x 0.5mm at 1mm -1.9mm
-        pad 14 roundrect 0.3mm x 0.5mm at 1.5mm -1.9mm
-        pad 15 roundrect 0.5mm x 0.3mm at 1.9mm -1.5mm
+        pad 14 roundrect 0.3mm x 0.4mm at 1.5mm -1.95mm
+        pad 15 roundrect 0.4mm x 0.3mm at 1.95mm -1.5mm
         pad 16 roundrect 0.5mm x 0.3mm at 1.9mm -1mm
         pad 17 roundrect 0.5mm x 0.3mm at 1.9mm -0.5mm
         pad 18 roundrect 0.5mm x 0.3mm at 1.9mm 0mm
         pad 19 roundrect 0.5mm x 0.3mm at 1.9mm 0.5mm
         pad 20 roundrect 0.5mm x 0.3mm at 1.9mm 1mm
-        pad 21 roundrect 0.5mm x 0.3mm at 1.9mm 1.5mm
-        pad 22 roundrect 0.3mm x 0.5mm at 1.5mm 1.9mm
+        pad 21 roundrect 0.4mm x 0.3mm at 1.95mm 1.5mm
+        pad 22 roundrect 0.3mm x 0.4mm at 1.5mm 1.95mm
         pad 23 roundrect 0.3mm x 0.5mm at 1mm 1.9mm
         pad 24 roundrect 0.3mm x 0.5mm at 0.5mm 1.9mm
         pad 25 roundrect 0.3mm x 0.5mm at 0mm 1.9mm
         pad 26 roundrect 0.3mm x 0.5mm at -0.5mm 1.9mm
         pad 27 roundrect 0.3mm x 0.5mm at -1mm 1.9mm
-        pad 28 roundrect 0.3mm x 0.5mm at -1.5mm 1.9mm
+        pad 28 roundrect 0.3mm x 0.4mm at -1.5mm 1.95mm
         pin1 -2.4mm 2.1mm
     }
     body 4mm x 4mm x 0.6mm color "#202020"

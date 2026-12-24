@@ -39,7 +39,7 @@ part Cj431 {
         pad 1 rect 0.8mm x 0.6mm at -1.01mm 0.95mm
         pad 2 rect 0.8mm x 0.6mm at -1.01mm -0.95mm
         pad 3 rect 0.8mm x 0.6mm at 1.01mm 0mm
-        pin1 -1.6mm 1.5mm
+        pin1 -1.6mm 1.55mm
     }
     body 1.3mm x 2.9mm x 1.15mm color "#202020"
 }

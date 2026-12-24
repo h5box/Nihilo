@@ -45,7 +45,7 @@ part Dac8552 {
     // Wider than the DCU that is sold as VSSOP-8 as well.
     footprint "VSSOP-8-DGK" {
         dual 8 pitch 0.65mm span 4.4mm pad 1.4mm x 0.45mm
-        pin1 -2.7mm 1.5mm
+        pin1 -2.7mm 1.55mm
     }
     body 3mm x 3mm x 1.1mm color "#202020"
 }

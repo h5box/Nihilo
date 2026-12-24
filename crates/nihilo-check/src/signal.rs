@@ -31,6 +31,22 @@ pub fn check(f: &Facts, out: &mut Diags) {
     }
 }
 
+/// Two outputs that can drive at once. The answers of an SPI bus take turns, as long as each chip
+/// has a select line of its own.
+fn both_drive(f: &Facts, drivers: &[PinRef]) -> Option<(PinRef, PinRef)> {
+    let select = |r: &PinRef| {
+        let port =
+            f.d.def(r.part)
+                .ports
+                .iter()
+                .find(|p| p.interface == Interface::Spi && p.roles.iter().any(|(role, pin)| role == "miso" && *pin == r.pin))?;
+        let (_, cs) = port.roles.iter().find(|(role, _)| role == "cs")?;
+        f.d.parts[r.part].pins[*cs].filter(|n| f.d.nets[*n].kind == NetKind::Signal)
+    };
+    let pairs = drivers.iter().enumerate().flat_map(|(i, a)| drivers[i + 1..].iter().map(move |b| (*a, *b)));
+    pairs.into_iter().find(|(a, b)| !matches!((select(a), select(b)), (Some(x), Some(y)) if x != y))
+}
+
 fn contention(f: &Facts, net: NetId, out: &mut Diags) {
     let n = &f.d.nets[net];
     let drivers: Vec<PinRef> = f.digital(net).filter(|(_, _, role)| *role == Role::Drives).map(|(r, _, _)| r).collect();
@@ -42,7 +58,7 @@ fn contention(f: &Facts, net: NetId, out: &mut Diags) {
                     .about(&n.name),
             );
         }
-    } else if let [a, b, ..] = drivers[..] {
+    } else if let Some((a, b)) = both_drive(f, &drivers) {
         out.push(
             f.about(Diag::error("C007", format!("{} and {} both drive {}", f.d.pin_path(a), f.d.pin_path(b), n.name)), a.part)
                 .about(f.d.pin_path(a))

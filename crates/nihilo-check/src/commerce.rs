@@ -22,6 +22,12 @@ pub fn check(f: &Facts, out: &mut Diags) {
                 f.about(Diag::error("C040", format!("{} ({}) is no longer made", p.path, p.source.mpn)), id).help("choose a current part"),
             ),
         }
+        if p.source.fitting.is_some() && f.d.fitted_by_factory(id) {
+            let bought = if def.accessories.is_empty() { "" } else { ", and its accessory is bought all the same" };
+            let text = format!("the assembler solders {}: nobody reads its `fitting`{bought}", p.path);
+            let help = "write `by-hand` in its `source` if a person is to solder it, or leave `fitting` out";
+            out.push(f.about(Diag::warning("C044", text), id).help(help));
+        }
         if let Some(r) = def.ratings.ambient_c {
             let a = limits.ambient_c;
             if a.min < r.min || a.max > r.max {

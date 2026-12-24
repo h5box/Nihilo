@@ -151,7 +151,7 @@ part Txs0102 {
     // Not the wider DGK that is sold as VSSOP-8 as well.
     footprint "VSSOP-8-DCU" {
         dual 8 pitch 0.5mm span 3.1mm pad 0.85mm x 0.3mm
-        pin1 -2mm 1.2mm
+        pin1 -2mm 1.25mm
     }
     body 2.3mm x 2mm x 0.9mm color "#202020"
 }

@@ -56,6 +56,6 @@ part Am26lv32 {
         datasheet "https://www.ti.com/lit/ds/symlink/am26lv32e.pdf"
         as-of "2026-12-24"
     }
-    footprint "SOIC-16" { dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 5mm }
+    footprint "SOIC-16" { dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 5.05mm }
     body 3.9mm x 9.9mm x 1.75mm color "#202020"
 }

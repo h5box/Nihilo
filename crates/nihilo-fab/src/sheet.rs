@@ -681,6 +681,11 @@ impl<'a> Sheet<'a> {
         };
         p.table(["part", "what", "from", "pieces", "USD"], lines.iter().map(row).collect::<Vec<_>>());
         p.say(format!("That is for {}. None of it is soldered to the board.", many(self.o.devices, "device")));
+        for part in self.d.parts.iter().filter(|x| self.d.defs[x.def].off_board) {
+            if let Some(more) = &part.source.fitting {
+                p.say(format!("**{}**: {more}", part.refdes));
+            }
+        }
     }
 
     fn solder(&self, id: PartId) -> String {

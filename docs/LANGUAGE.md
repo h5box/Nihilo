@@ -956,7 +956,8 @@ that begin with `#` are comments. Prices are `0.0012` or `100:0.0012 1000:0.0009
 on a product or a size, name the column: `Cap(1uF, footprint: "0805")` or
 `Res(1k, mpn: "0603WAF1001T5E")`. The order number alone is enough, `Schottky(mpn: "SS34")`: the
 row has the numbers. No row, no part: Nihilo does not invent components. The
-first `param` is the value of the part: it stands in the parts list and on the drawing.
+first `param` is the value of the part: it stands in the parts list and on the drawing. A chip that `source`
+gives one order number keeps that instead.
 Firmware is told the numbers of the parts on the board, so that nothing has to be written
 twice: `param window ratio 50%` of a part named `light` is `BOARD_LIGHT_WINDOW_PPM 500000` in
 `board.h`. The name is made of part, parameter and unit, the value is an integer, rounded where
@@ -1151,8 +1152,8 @@ that somebody has held this very number against the assembler's preview and foun
 `alike` that this was so for a part which the assembler draws alike. `look-for "..."` tells
 the person who compares the preview what a mistake looks like, `bake` has the part dried
 before soldering, `fitting "..."` says what to mind when it is soldered by hand.
-`accessory 2 "what it is" { .. }` names what has to be bought along with the part, in the
-words of `source`.
+Beside `source`, not inside it, `accessory 2 "what it is" { .. }` names what has to be bought along with
+the part, in the words of `source`.
 
 **Footprints** are drawn in millimetres, y up, seen from above:
 
@@ -1174,7 +1175,7 @@ footprint "USB-C" {
 }
 ```
 
-A pad is `rect`, `roundrect`, `oval` or `circle`, and one that ends with `no-paste` gets no
+A pad is `rect`, `roundrect`, `oval` or `circle`, which takes one diameter (`circle 1.7mm at ..`), and one that ends with `no-paste` gets no
 solder paste. `hole 1mm x 2mm at 0mm 0mm` is a slot. A line of `silk` is 0.15 mm wide unless
 it ends with a `width 0.2mm` of its own.
 
