@@ -179,13 +179,9 @@ fn contradiction(d: &Design, found: &[Placement]) -> Option<Diags> {
     Some(out)
 }
 
-/// The parts of these wishes, both of each: [`tied`] does not go on from fixed ones.
-fn concerned(d: &Design, missed: &[(PartId, usize, f64)]) -> BTreeSet<PartId> {
-    missed.iter().flat_map(|(part, hint, _)| [Some(*part), partner(&d.parts[*part].hints[*hint])]).flatten().collect()
-}
-
-/// Wishes that no place keeps together, and not one more than that takes: without any
-/// single one of them the others can be kept. None if it would take too long to find out.
+/// The wishes about the parts of the missed ones without any of which all others
+/// of them could be kept: as many as contradict each other, and not one more. None if it
+/// would take too long to find out.
 fn guilty(d: &Design, parts: &[PartId], missed: &[(PartId, usize, f64)]) -> Vec<(PartId, usize)> {
     /// Searches times parts.
     const MOST: usize = 400;
@@ -243,6 +239,11 @@ fn tied(d: &Design, from: BTreeSet<PartId>) -> Vec<PartId> {
             return parts.into_iter().collect();
         }
     }
+}
+
+/// The parts of these wishes, both of each: what is fixed ties nothing further.
+fn concerned(d: &Design, missed: &[(PartId, usize, f64)]) -> BTreeSet<PartId> {
+    missed.iter().flat_map(|(part, hint, _)| [Some(*part), partner(&d.parts[*part].hints[*hint])]).flatten().collect()
 }
 
 fn partner(h: &PlacementHint) -> Option<PartId> {
