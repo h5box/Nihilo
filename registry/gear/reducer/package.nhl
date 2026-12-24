@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Reduction gears between two shafts"
+
+// Y. Chi et al., "Demonstrating Berkeley Humanoid Lite", arXiv 2504.17249, sections IV-A, IV-B and IV-E: a
+// cycloidal gear printed in PLA around a 6512 motor. Read on 2026-12-24. It is a part of the harness as long as
+// the language has no parts that are not soldered to a board.
+part Cycloid15 {
+    class harness
+    brief "Printed cycloidal gear 15:1, 20 Nm, output turns the other way round"
+    pin 1 IN passive
+    pin 2 OUT passive
+    port in SHAFT { shaft IN }
+    port out SHAFT { shaft OUT }
+    // Turns of the input for one of the output; negative where it turns the other way round. A cycloid whose ring
+    // stands still does.
+    param ratio number -15
+    // About 90 % in most operating conditions, says the paper.
+    param efficiency number 0.9
+    // Nm/rad at the output, fitted there between 4 and 10 Nm.
+    param stiffness number 319.49
+    // rad at the output from one side to the other: the largest of six new ones. They differ by 0.0042.
+    param backlash number 0.0229
+    // Nm: the paper loads it as far. No document says what breaks it.
+    param most number 20
+    // No document says the rest, all of it is an estimate: Nm per rad/s of twisting, and kg m2 of what
+    // turns with the input and with the output.
+    param damping number 0.3
+    param in-inertia number 0.000005
+    param out-inertia number 0.0002
+    behavior "reducer.c" { symbol reducer }
+}

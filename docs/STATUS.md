@@ -248,6 +248,8 @@ losses in the iron and the way from the winding to the housing are estimates in 
 saturation, field weakening and compensation of cogging in the control, and motors whose inductance differs along
 and across the magnets. An encoder that keeps saying the same valid angle looks like a blocked rotor.
 
+Of the gear, damping and moments of inertia are estimates; its stiffness is the same at every load, and nothing wears.
+
 The example of such a joint in the repository of Nihilo does not compile yet. Its source names parts that
 the registry does not have: shunts, an electrolytic capacitor and a thermistor, a surge clamp for 33 V, a
 buck converter, a CAN transceiver and a slide switch, and the functions `bridge`, `spi` and `can` of the
