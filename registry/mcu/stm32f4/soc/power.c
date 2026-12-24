@@ -41,6 +41,7 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
         c->due[i] = NEVER;
     c->replan = true;
     c->reset_wanted = 0;
+    c->core.cpu.bitten = (cause & (RESET_IWDG | RESET_WWDG)) != 0;
     c->reset_flags |= cause | RESET_PIN;
     c->held = true;
     c->core.cpu.asleep = 1;
