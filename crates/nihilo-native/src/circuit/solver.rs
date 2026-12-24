@@ -14,9 +14,8 @@ pub fn card_size(kind: ElementKind) -> usize {
         Resistor | Switch => 1,
         Inductor | Supply | Load => 2,
         Capacitor => 3,
-        Diode => 8,
+        Diode | Ldo => 10,
         Nmos | Pmos => 12,
-        Ldo => 10,
     }
 }
 

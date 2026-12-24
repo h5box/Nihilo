@@ -1,11 +1,11 @@
 //! Voltage lost in the copper of supply nets.
 
 use crate::judge;
-use crate::load::{Currents, currents};
+use crate::load::{Flow, Over, currents};
 use crate::network::Network;
 use crate::sheet::{Groups, Lattice, Sheet};
 use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, place, point_segment};
-use nihilo_ir::{Design, Layer, Layout, NetId, NetKind, PartClass, PartId, PinKind, PinRef, RailDrop, SimReport};
+use nihilo_ir::{Design, Layer, Layout, NetId, NetKind, PartClass, PartId, Paths, PinKind, PinRef, RailDrop, SimReport};
 
 /// Annealed copper at 20 C, ohm metres, and what a kelvin adds to it.
 const RESISTIVITY: f64 = 1.724e-8;
@@ -24,21 +24,47 @@ const NEAR_PAD_MM: f64 = 1.0;
 const NEAR_HOLE_MM: f64 = 0.5;
 
 /// What the copper of every supply and of ground loses in the scenario in which it
-/// loses most. The currents of a net are those of that one scenario, so what goes
+/// loses most, and that of every signal which carries enough to warm the thinnest track. The currents of a net are those of that one scenario, so what goes
 /// into a regulator and what comes out of it belong together. The tightest pin and the
 /// densest copper may be those of another scenario: each limit has its own worst case.
+/// Volts are lost at once, so a busy second counts for them like a scenario. Copper takes
+/// longer to get warm: what it carries in such a second is told apart.
 pub fn rails(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<RailDrop> {
-    let worst = |(net, scenarios): (NetId, Vec<Currents>)| {
-        let one = |c: &Currents| Some(Rail::new(d, l, net, &c.iter().map(|(p, a)| (*p, *a)).collect::<Vec<_>>())?.report(CELL_MM));
-        scenarios.iter().filter_map(one).reduce(|a, b| {
+    let worst = |(net, loads): (NetId, Vec<Flow>)| {
+        let thin = (d.nets[net].kind == NetKind::Signal).then(|| thinnest(d, l, net));
+        let one = |f: &Flow| {
+            // Nearly all signals carry far too little for any copper there is.
+            let through: f64 = f.pins.values().filter(|a| **a > 0.0).sum();
+            if thin.is_some_and(|width| judge::warmth_in(d, through, width) <= judge::WARM_K) {
+                return None;
+            }
+            let r = Rail::new(d, l, net, &f.pins.iter().map(|(p, a)| (*p, *a)).collect::<Vec<_>>())?.report(CELL_MM);
+            let r = RailDrop { paths: f.paths, ..r };
+            Some(match f.over {
+                Over::Scenario => r,
+                Over::Second => {
+                    RailDrop { second_per_mm: r.amps_per_mm, second_amps: r.dense_amps, amps_per_mm: 0.0, dense_amps: 0.0, ..r }
+                }
+            })
+        };
+        let all = loads.iter().filter_map(one).reduce(|a, b| {
             let mut worst = if b.worst_volts > a.worst_volts { b } else { a };
             worst.tightest = [a, b].into_iter().filter_map(|r| r.tightest).min_by(|x, y| spare(d, net, x).total_cmp(&spare(d, net, y)));
             let dense = if judge::warmth(d, &b) > judge::warmth(d, &a) { b } else { a };
-            (worst.amps_per_mm, worst.dense_amps) = (dense.amps_per_mm, dense.dense_amps);
+            (worst.amps_per_mm, worst.dense_amps, worst.paths) = (dense.amps_per_mm, dense.dense_amps, dense.paths);
+            let dense = if judge::brief_warmth(d, &b) > judge::brief_warmth(d, &a) { b } else { a };
+            (worst.second_per_mm, worst.second_amps) = (dense.second_per_mm, dense.second_amps);
             worst
-        })
+        })?;
+        let more = judge::brief_warmth(d, &all) > judge::warmth(d, &all);
+        Some(if more { all } else { RailDrop { second_per_mm: 0.0, second_amps: 0.0, ..all } })
     };
     currents(d, runs).into_iter().filter_map(worst).collect()
+}
+
+/// Width of the thinnest copper that the net may have.
+fn thinnest(d: &Design, l: &Layout, net: NetId) -> f64 {
+    l.tracks.iter().filter(|t| t.net == net).map(|t| t.width_mm).fold(d.board.rules.track_mm, f64::min)
 }
 
 /// Volts that a pin gets beyond the least it works with, if the source is exact and
@@ -113,7 +139,18 @@ impl<'a> Rail<'a> {
         let tightest = used.clone().map(|(r, _)| (*r, drop(*r))).filter(|x| spare(self.d, self.net, x).is_finite());
         let tightest = tightest.min_by(|a, b| spare(self.d, self.net, a).total_cmp(&spare(self.d, self.net, b)));
         let amps = used.map(|(_, a)| a).sum();
-        RailDrop { net: self.net, amps, worst_volts, at, tightest, amps_per_mm: mesh.densest(&flows), dense_amps: amps }
+        RailDrop {
+            net: self.net,
+            amps,
+            worst_volts,
+            at,
+            tightest,
+            amps_per_mm: mesh.densest(&flows),
+            dense_amps: amps,
+            second_per_mm: 0.0,
+            second_amps: 0.0,
+            paths: Paths::Fed,
+        }
     }
 
     /// What a pin loses that no copper connects with the source.

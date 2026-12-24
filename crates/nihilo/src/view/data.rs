@@ -112,6 +112,8 @@ pub struct SizeFact {
 pub struct SupplyFact {
     /// In the hungriest scenario.
     pub avg_amps: f64,
+    #[serde(skip)]
+    pub second_amps: f64,
     pub peak_amps: f64,
     pub limit_amps: Option<f64>,
 }
@@ -145,6 +147,7 @@ fn facts(s: &Scene) -> Facts {
     let worst = |of: fn(&SupplyUse) -> f64| nodes().map(|n| of(&n.supply)).fold(0.0, f64::max);
     let supply = nodes().next().is_some().then(|| SupplyFact {
         avg_amps: worst(|u| u.avg_amps),
+        second_amps: worst(|u| u.second_amps),
         peak_amps: worst(|u| u.peak_amps),
         limit_amps: d.limits.supply_amps,
     });
@@ -700,7 +703,7 @@ fn broken(f: &Facts, heat: Option<&Heat>) -> Vec<&'static str> {
         ("attacks", short(f.attacks)),
         ("cost", f.cost.as_ref().is_some_and(|c| over(c.each_usd, c.limit_usd))),
         ("size", f.size.limit_mm.is_some_and(|l| (0..3).any(|k| f.size.mm[k] > l[k] + 1e-9))),
-        ("supply", f.supply.as_ref().is_some_and(|s| over(s.avg_amps, s.limit_amps))),
+        ("supply", f.supply.as_ref().is_some_and(|s| over(s.avg_amps.max(s.second_amps), s.limit_amps))),
         ("heat", [&f.hottest, &f.tightest].into_iter().flatten().any(|h| over(h.chip_c, h.limit_c))),
         ("board", heat.is_some_and(|h| over(h.board_c, h.limit_c))),
     ];

@@ -24,5 +24,5 @@ pub use copper::{rail_drop, rail_drop_at, rails};
 pub use emissions::emissions;
 pub use heat::{heat, heat_at};
 pub use judge::findings;
-pub use load::watts;
+pub use load::{lasting_watts, watts};
 pub use signal::edges;

@@ -40,6 +40,11 @@
 /* If not it is asked again after 1, 3, 7 and then every so many steps, or when the steps have
  * become twice as long. */
 #define MOST_PATIENCE 15
+/* A diode blocks while neither its saturation current nor one of its two exponential ones is
+ * larger, A. The protection of a pin may pass as much unseen, see settle_guards(). */
+#define BLOCKED 5e-13
+/* One that conducted blocks again as soon as its voltage is so far within those limits, V. */
+#define AWAKE 5e-3
 /* So many plans of supplies that never stand still are watched before they are asked whether they
  * may rest, and at most so many. */
 #define WATCHED 15
@@ -775,6 +780,12 @@ static nh_junction junction(double is, double n, double rs) {
         .is = is, .per_volt = 1 / volts, .per_rs = 1 / rs, .scale = volts / rs, .shift = nh_log(u) + u};
 }
 
+static void find_blocking(nh_diode *d) {
+    double is = d->forward.is;
+    d->most = is > BLOCKED ? -ALWAYS : is > 0 ? nh_log(1 + BLOCKED / is) / d->forward.per_volt : ALWAYS;
+    d->least = -d->bv - NH_BREAKDOWN * nh_log(BLOCKED / (NH_BREAKDOWN * d->per_rbv));
+}
+
 /* A spark meets an open connector: what belongs to the harness is not there. */
 static bool sparked(const nh_circuit *c, int net) {
     return net >= 0 && injection_of(c)[net].what.kind == NH_INJ_DISCHARGE;
@@ -838,6 +849,7 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
                                        .cj = open ? 0 : at_least(p[3], 0),
                                        .bv = p[4] > 0 && !open ? p[4] : 1e30,
                                        .per_rbv = 1 / at_least(p[5], LEAST_OHMS)};
+        find_blocking((nh_diode *)card);
         break;
     }
     case NH_NMOS:
@@ -2755,6 +2767,49 @@ static nh_time find_bend(nh_circuit *c, int k, nh_time now) {
     return first;
 }
 
+/* One end of a diode in a cluster with modes is ground. This is the position of the other, */
+static inline int net_of_diode(const nh_element_def *e) {
+    return e->at[0] + e->at[1];
+}
+/* and this the voltage over it when that net is at v, or the other way round. */
+static inline double over_diode(const nh_element_def *e, double v) {
+    return e->at[0] ? v : -v;
+}
+
+static bool all_block(const nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    for (int i = d->elements; i < d->elements + d->element_count; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        const nh_diode *q = (const nh_diode *)(card_of(c) + e->card);
+        if (e->kind != NH_DIODE)
+            continue;
+        double v = over_diode(e, x_of(c)[net_of_diode(e)]);
+        if (v < q->least + AWAKE || v > q->most - AWAKE)
+            return false;
+    }
+    return true;
+}
+
+/* When the first diode of a cluster with modes no longer blocks. */
+static nh_time find_waking(const nh_circuit *c, int k) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    const cluster_state *s = &cluster_of(c)[k];
+    nh_time first = NH_NEVER;
+    for (int i = d->elements; i < d->elements + d->element_count; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        const nh_diode *q = (const nh_diode *)(card_of(c) + e->card);
+        if (e->kind != NH_DIODE)
+            continue;
+        double v = over_diode(e, heading_of(c, k, net_of_diode(e)));
+        if (v >= q->least && v <= q->most)
+            continue;
+        double level = over_diode(e, v < q->least ? q->least : q->most);
+        nh_time t = after(s->at, reach(c, k, net_of_diode(e), level, level));
+        first = earlier(first, t > s->at ? t : s->at + 1);
+    }
+    return first;
+}
+
 static void set_cluster_due(nh_circuit *c, int k, nh_time crossing) {
     const cluster_state *s = &cluster_of(c)[k];
     nh_time t = earlier(crossing, s->end);
@@ -3336,6 +3391,11 @@ static inline int net_in(const nh_cluster_def *d, int p) {
     return p >= d->at && p < d->at + d->nodes ? p - d->at : -1;
 }
 
+/* What else a cluster with modes has only takes charge: capacitors, and diodes that block. */
+static inline bool is_ohmic(const nh_element_def *e) {
+    return e->kind != NH_CAPACITOR && e->kind != NH_DIODE;
+}
+
 /* V of each net of a cluster for 1 A into each other one. One net after the other is taken
  * away as Gauss does it, but what leads from the others to ground is kept apart. So nothing is
  * ever subtracted, and nets that float together behind a small resistor keep all digits. */
@@ -3349,7 +3409,7 @@ static void find_ohms(nh_circuit *c, int k) {
         const nh_element_def *e = &nh_design.element[i];
         int a = net_in(d, e->at[0]), b = net_in(d, e->at[1]);
         double siemens = card_of(c)[e->card];
-        if (e->kind == NH_CAPACITOR)
+        if (!is_ohmic(e))
             continue;
         if (a < 0 || b < 0) {
             ground[a < 0 ? b : a] += siemens;
@@ -3458,6 +3518,11 @@ static void find_states(nh_circuit *c, int k, double *farads, double *behind) {
             farads[n++] = q->farads;
         }
     }
+    for (int i = d->elements; i < d->elements + d->element_count; i++) {
+        const nh_element_def *e = &nh_design.element[i];
+        if (e->kind == NH_DIODE)
+            farads[net_in(d, net_of_diode(e))] += ((const nh_diode *)(card_of(c) + e->card))->cj;
+    }
     m->states = n;
 }
 
@@ -3498,7 +3563,7 @@ static void find_answers(nh_circuit *c, int k) {
         double lead[NH_STATES] = {0}, lift[NH_STATES], at_once = 0, later = 0, charge = 0;
         for (int i = d->elements; i < d->elements + d->element_count; i++) {
             const nh_element_def *e = &nh_design.element[i];
-            if (e->kind != NH_CAPACITOR && (e->at[0] == p || e->at[1] == p))
+            if (is_ohmic(e) && (e->at[0] == p || e->at[1] == p))
                 lead[net_in(d, e->at[e->at[0] == p])] += card_of(c)[e->card];
         }
         const path *w = paths_of(c, k);
@@ -3568,7 +3633,7 @@ static void find_parts(nh_circuit *c, int k) {
     for (int i = d->elements; i < d->elements + d->element_count; i++) {
         const nh_element_def *e = &nh_design.element[i];
         int a = net_in(d, e->at[0]), b = net_in(d, e->at[1]);
-        if (e->kind != NH_CAPACITOR && (a < 0 || b < 0))
+        if (is_ohmic(e) && (a < 0 || b < 0))
             amps[a < 0 ? b : a] += card_of(c)[e->card] * x[e->at[a >= 0]];
     }
     const path *w = paths_of(c, k);
@@ -3641,7 +3706,9 @@ static blend times(double factor, blend a, int n) {
 static blend amps_through(const nh_circuit *c, int k, const nh_element_def *e, blend u) {
     const modal_state *m = modal_now(c, k);
     double value = card_of(c)[e->card];
-    if (e->kind != NH_CAPACITOR)
+    if (e->kind == NH_DIODE)
+        return (blend){{0}};
+    if (is_ohmic(e))
         return times(value, u, m->states);
     for (int i = nh_design.cluster[k].nodes; i < m->states; i++)
         for (int j = 0; m->slot[i] == e->slot && j < m->states; j++)
@@ -4045,7 +4112,7 @@ static void plan_modes(nh_circuit *c, int k) {
     if (s->guards || s->clamped)
         find_clamps(c, k);
     show_modes(c, k);
-    s->bend = earlier(m->turn, find_bend(c, k, NH_NEVER));
+    s->bend = earlier(m->turn, earlier(find_bend(c, k, NH_NEVER), find_waking(c, k)));
     set_cluster_due(c, k, aim(c, k, s->at));
 }
 
@@ -6049,7 +6116,7 @@ static void choose_way(nh_circuit *c, int k) {
             s->fed |= nh_design.net_of[p] >= 0 && is_fed(c, nh_design.net_of[p]);
     }
     bool free = !s->moving && !s->fed && !s->joined, simple = d->simple && s->ideal;
-    bool closed = free && (simple || (d->states && s->constant)), several = closed && !simple;
+    bool closed = free && (simple || (d->states && s->constant && all_block(c, k))), several = closed && !simple;
     if (closed == s->closed && several == s->several)
         return;
     double *x = x_of(c);

@@ -208,27 +208,31 @@ fn scattered(d: &Design, seed: u64) -> Layout {
         let (x_mm, y_mm, rot_deg) = (r.within(0.0, w), r.within(0.0, h), r.within(-400.0, 400.0));
         l.placements.push(Placement { part, x_mm, y_mm, rot_deg, layer: layers[r.below(2)] });
     }
-    // KiCad gives a track that ends on a pad the net of it, so none does.
-    let pads = layers.map(|layer| copper::pieces(d, &l, layer));
+    // KiCad gives copper that touches one net, unless the pads in it contradict each other.
+    // So no track touches anything, and the areas leave room for it.
+    let mut taken = layers.map(|layer| copper::pieces(d, &l, layer).into_iter().map(|p| p.shape).collect::<Vec<_>>());
     while l.tracks.len() < 100 {
         let from = (r.within(0.0, w), r.within(0.0, h));
         let to = (from.0 + r.within(-3.0, 3.0), from.1 + r.within(-3.0, 3.0));
-        let ends = [from, to].map(|p| Shape::disc(p, 0.01));
-        if pads.iter().flatten().all(|p| ends.iter().all(|end| p.shape.distance(end) > 0.01)) {
-            l.tracks.push(Track { net: r.below(d.nets.len()), layer: layers[r.below(2)], width_mm: r.within(0.1, 1.0), from, to });
+        let t = Track { net: r.below(d.nets.len()), layer: layers[r.below(2)], width_mm: r.within(0.1, 1.0), from, to };
+        let shape = Shape::stroke(from, to, t.width_mm);
+        let taken = &mut taken[t.layer.index()];
+        if taken.iter().all(|other| other.distance(&shape) > 0.01) {
+            taken.push(shape);
+            l.tracks.push(t);
         }
     }
-    // Areas with holes in them, and others inside two of the holes. The lower one is ground,
-    // which has pads everywhere: an area without one gives KiCad's tracks in it another net.
-    let ground = d.nets.iter().position(|n| n.kind == NetKind::Ground).unwrap();
+    // Areas with holes in them, and others inside two of the holes.
     let middles: Vec<Point> = (0..40).map(|i| (3.0 + 5.0 * f64::from(i % 8), 4.0 + 6.0 * f64::from(i / 8))).collect();
     let mut blob = |c: Point, size: f64| Polygon::from(Shape::rect(c, (size, 0.7 * size), r.within(0.0, 90.0), 0.1 * size).polygon(0.01));
     let sieve: Vec<Polygon> = middles.iter().map(|c| blob(*c, 2.6)).collect();
     let islands: Vec<Polygon> = middles[..2].iter().map(|c| blob(*c, 1.2)).collect();
     let plate = [Polygon::from(place::outline(&d.board, 1.0).polygon(0.01))];
-    for (net, layer) in [(0, Layer::Top), (ground, Layer::Bottom)] {
-        l.pours.push(Pour { net, layer, polygons: subtract(&plate, &sieve) });
-        l.pours.push(Pour { net: net + 1, layer, polygons: islands.clone() });
+    for (net, layer) in [(0, Layer::Top), (3, Layer::Bottom)] {
+        let tracks = l.tracks.iter().filter(|t| t.layer == layer);
+        let gaps: Vec<Polygon> = tracks.map(|t| Shape::stroke(t.from, t.to, t.width_mm + 0.1).polygon(0.01).into()).collect();
+        l.pours.push(Pour { net, layer, polygons: subtract(&subtract(&plate, &sieve), &gaps) });
+        l.pours.push(Pour { net: net + 1, layer, polygons: subtract(&islands, &gaps) });
     }
     // KiCad gives a via that touches something the net of it, so vias stand alone.
     for c in &middles[2..] {

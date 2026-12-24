@@ -143,7 +143,8 @@ void nh_trace(nh_circuit *c, int net, nh_time t, double volts);
 uint64_t nh_circuit_work(const nh_circuit *c);
 
 /* The run cannot go on, e.g. no solution at the shortest step. NULL while all is
- * well; otherwise a sentence that names the nets. */
+ * well; otherwise a sentence that names the nets. From then on nh_circuit_next() is
+ * NH_NEVER. */
 const char *nh_circuit_error(const nh_circuit *c);
 
 #endif

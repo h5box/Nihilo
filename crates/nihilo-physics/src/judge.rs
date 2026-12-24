@@ -29,7 +29,7 @@ const LOST_FAR: f64 = 0.1;
 const LOST_ALL: f64 = 0.99;
 
 /// How much warmer than the board copper may get, kelvin.
-const WARM_K: f64 = 10.0;
+pub(crate) const WARM_K: f64 = 10.0;
 const HOT_K: f64 = 30.0;
 
 /// Edges that take more than this share of the time allowed are close to it.
@@ -45,12 +45,7 @@ pub(crate) const EMISSION_ERROR_DB: f64 = 20.0;
 /// Errors where a limit is broken, warnings where it is close.
 pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     let mut out = Diags::default();
-    if let Some(t) = &r.thermal {
-        out.0.extend(t.parts.iter().filter_map(|p| hot_part(d, t, p)));
-        out.0.extend(t.parts.iter().filter_map(|p| warmed_sensor(d, t, p)));
-        out.0.extend(hot_board(d, t));
-        out.0.extend(soft_case(d, t));
-    }
+    out.0.extend(warm(d, r.thermal.as_ref(), r.lasting.as_ref()));
     out.0.extend(r.rails.iter().filter_map(|x| lost_voltage(d, &r.rails, x)));
     out.0.extend(r.rails.iter().filter_map(|x| dense_current(d, x)));
     for e in &r.edges {
@@ -58,6 +53,29 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
         out.0.extend(weak_levels(d, e));
     }
     out.0.extend(r.emissions.iter().filter_map(|e| radiation(d, e)));
+    out
+}
+
+/// What gets too hot. If it only would when the worst second went on for good, that is a
+/// warning, and it takes the place of the one that the limit is close.
+fn warm(d: &Design, usual: Option<&ThermalReport>, lasting: Option<&ThermalReport>) -> Vec<Diag> {
+    let all = |t: &ThermalReport| -> Vec<Diag> {
+        t.parts.iter().filter_map(|p| hot_part(d, t, p)).chain(hot_board(d, t)).chain(soft_case(d, t)).collect()
+    };
+    let mut out = usual.map(all).unwrap_or_default();
+    // What a sensor reads for a second too much is of no interest.
+    out.extend(usual.iter().flat_map(|t| t.parts.iter().filter_map(|p| warmed_sensor(d, t, p))));
+    for mut late in lasting.map(all).unwrap_or_default().into_iter().filter(|x| x.severity == Severity::Error) {
+        let same = |x: &Diag| x.code == late.code && x.subject == late.subject;
+        if out.iter().any(|x| same(x) && x.severity == Severity::Error) {
+            continue;
+        }
+        out.retain(|x| !same(x));
+        late.severity = Severity::Warning;
+        late.message = format!("if the worst second of a scenario lasted: {}", late.message);
+        late.help = late.help.map(|h| format!("{h}; if it can last, write a scenario in which it does, else this is harmless"));
+        out.push(late);
+    }
     out
 }
 
@@ -160,6 +178,10 @@ fn lowest(d: &Design, net: NetId) -> Option<f64> {
 }
 
 fn lost_voltage(d: &Design, rails: &[RailDrop], r: &RailDrop) -> Option<Diag> {
+    // Volts are lost between a source and what it feeds.
+    if r.paths != Paths::Fed {
+        return None;
+    }
     let ground = |x: &&RailDrop| d.nets[x.net].kind == NetKind::Ground;
     let share = |x: &RailDrop| nominal(d, x.net).map_or(0.0, |v| x.worst_volts / v);
     let (net, supply, share_lost) = (&d.nets[r.net].name, nominal(d, r.net)?, share(r));
@@ -206,20 +228,49 @@ fn track_rise(amps: f64, width_mm: f64, copper_mm: f64) -> f64 {
 /// Kelvin by which the densest copper of a net gets warmer than the board, as if all
 /// current of the net went through that place.
 pub(crate) fn warmth(d: &Design, r: &RailDrop) -> f64 {
-    if r.amps_per_mm <= 0.0 {
-        return 0.0;
-    }
-    track_rise(r.dense_amps, r.dense_amps / r.amps_per_mm, d.board.copper_um * 1e-3)
+    rise(d, r.dense_amps, r.amps_per_mm)
+}
+
+/// The same for the worst second, if it went on for good.
+pub(crate) fn brief_warmth(d: &Design, r: &RailDrop) -> f64 {
+    rise(d, r.second_amps, r.second_per_mm)
+}
+
+/// Kelvin by which a track gets warmer than the board.
+pub(crate) fn warmth_in(d: &Design, amps: f64, width_mm: f64) -> f64 {
+    track_rise(amps, width_mm, d.board.copper_um * 1e-3)
+}
+
+fn rise(d: &Design, amps: f64, amps_per_mm: f64) -> f64 {
+    if amps_per_mm <= 0.0 { 0.0 } else { warmth_in(d, amps, amps / amps_per_mm) }
 }
 
 fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
-    let rise = warmth(d, r);
-    let (net, dense) = (&d.nets[r.net].name, format_si(r.amps_per_mm, Unit::Ampere));
-    let diag = graded("P003", rise > HOT_K, rise > WARM_K, |_| {
-        format!("copper of {net} carries {dense} per mm of width and gets {rise:.0} K warmer than the board")
+    let (usual, brief) = (warmth(d, r), brief_warmth(d, r));
+    // A track in laminate needs far more than a second to get as warm as it ever does.
+    let lasting = usual <= HOT_K && brief > HOT_K;
+    let (rise, amps, per_mm) = if lasting { (brief, r.second_amps, r.second_per_mm) } else { (usual, r.dense_amps, r.amps_per_mm) };
+    let (net, dense) = (&d.nets[r.net].name, format_si(per_mm, Unit::Ampere));
+    let diag = graded("P003", rise > HOT_K && !lasting && r.paths != Paths::Assumed, rise > WARM_K, |_| match lasting {
+        true => {
+            format!(
+                "in its worst second copper of {net} carries {dense} per mm of width; if that lasted, it would get {rise:.0} K warmer than the board"
+            )
+        }
+        false => format!("copper of {net} carries {dense} per mm of width and gets {rise:.0} K warmer than the board"),
     })?;
-    let numbers = json!({ "amps_per_mm": r.amps_per_mm, "amps": r.dense_amps, "rise_kelvin": rise, "copper_um": d.board.copper_um });
-    Some(diag.about(net).help("make the narrowest part of its tracks wider; `nihilo explain physics` has the formula").data(numbers))
+    let numbers = json!({ "amps_per_mm": per_mm, "amps": amps, "rise_kelvin": rise, "copper_um": d.board.copper_um });
+    let mut help = String::from("make the narrowest part of its tracks wider; `nihilo explain physics` has the formula");
+    if d.nets[r.net].kind == NetKind::Signal {
+        help += &format!(
+            ". The router lays signals thin: with its voltage in the source, for example `net {} 5V`, it is laid like a supply, as wide as `power-track` in `rules` says",
+            net.replace('.', "_")
+        );
+    }
+    if r.paths == Paths::Assumed {
+        help += ". No run tells how the current divides among the pins; this is an assumption";
+    }
+    Some(diag.about(net).help(help).data(numbers))
 }
 
 fn slow_edge(d: &Design, e: &EdgeReport) -> Option<Diag> {

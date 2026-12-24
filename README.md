@@ -49,16 +49,16 @@ nihilo sim
 ```
 
 ```text
-boot         passed   2.5 s simulated, 16 times real time
+boot         passed   2.5 s simulated, 39 times real time
   ok    expect volts V3V3 3.2V..3.4V from 400ms  3.301V
-  ok    expect term "monitor 0.1.0" by 1s        at 169.669ms
-  ok    expect term "T=23.0" by 2s               at 258.798ms
+  ok    expect term "monitor 0.1.0" by 1s        at 169.98ms
+  ok    expect term "T=23.0" by 2s               at 259.108ms
   ok    expect lit oled 200..                    1066 pixels
   ok    expect term never "ERR"                  not received
   ok    expect frequency tone ..1Hz              0Hz
-too-hot      passed   5 s simulated, 1.4 times real time
-  ok    expect term "ALARM" by 2.8s                               at 2.231353s
-  ok    expect frequency tone 2.6kHz..2.8kHz from 2.80s to 2.85s  2.7kHz
+too-hot      passed   5 s simulated, 3.6 times real time
+  ok    expect term "ALARM" by 2.8s          at 2.231605s
+  ok    expect term "MUTED" by 3.8s          at 3.521266s
   ...
 ```
 
@@ -70,13 +70,13 @@ nihilo fab
 
 ```text
 ...
-monitor 0.1.0: 5 scenarios passed, 16 promises kept
-attacks   272 survived
-heat      usb.ldo at 64 C inside, with 50 C around the device
-test      finds 68 % of 206 assembly mistakes
-outside   54.8 x 42.8 x 14.9 mm, no lower because of oled; link stands 0.3 mm out of its window; oled lies 3.2 mm deep in its window
-cost      5.64 USD per device at 100 pieces, shipping and taxes not included
-          parts 3.65, bare boards 0.33, set-up and stencil 0.34, feeders 0.29, surface joints 0.48, joints by hand 0.17, printed plastic 0.35, screws 0.03
+monitor 0.1.0: 7 scenarios passed, 22 promises kept
+attacks   274 survived
+heat      usb.ldo at 63 C inside, with 50 C around the device
+test      finds 65 % of 210 assembly mistakes
+outside   54.8 x 42.8 x 14.9 mm, no lower because of oled; link stands 0.3 mm out of its window; oled lies 3.2 mm deep in its window; dled lies 7.6 mm deep in a hole of 2 mm: out of sight from 7 degrees aside
+cost      5.67 USD per device at 100 pieces, shipping and taxes not included
+          parts 3.66, bare boards 0.33, set-up and stencil 0.34, feeders 0.32, surface joints 0.48, joints by hand 0.17, printed plastic 0.35, screws 0.03
 
 build/fab: 48 files; order.md says how to order, `nihilo deploy` prepares it
 ```

@@ -622,6 +622,13 @@ impl Letters {
                 }
                 continue;
             };
+            if order == Order::InTurn
+                && !read.writing.exact
+                && let Some(words) = self.words(cells, pieces[0].width)
+            {
+                open.extend(words.into_iter().rev().map(|w| (w, room)));
+                continue;
+            }
             let seam = seam(cells, &read.writing);
             if let Some(i) = seam.filter(|_| in_turn) {
                 open.extend([(&cells[i..], room), (&cells[..i], room)]);
@@ -632,6 +639,20 @@ impl Letters {
             }
         }
         out
+    }
+
+    /// The words in our letters that a line falls into, if nothing is left over. Those of
+    /// neighbours may be a little higher or lower.
+    fn words<'c>(&self, mut cells: &'c [Cell], width: f64) -> Option<Vec<&'c [Cell]>> {
+        let is_word = |cells: &[Cell]| self.text(cells, width, Order::InTurn).is_some_and(|r| r.is_word());
+        let mut words = Vec::new();
+        while !cells.is_empty() {
+            let count = (2..=cells.len()).take_while(|n| is_word(&cells[..*n])).last()?;
+            let (word, rest) = cells.split_at(count);
+            words.push(word);
+            cells = rest;
+        }
+        Some(words)
     }
 
     /// Reads letters that stand upright side by side.
@@ -954,6 +975,18 @@ mod tests {
         for file in [all.clone(), HEADER.to_string() + &all, bare] {
             let found = read(&crate::gerber::read(&file), Layer::Top);
             assert_eq!(found.iter().map(|w| (w.text.as_str(), w.rot)).collect::<Vec<_>>(), [("Q1", 0.0), ("R3", 90.0), ("U3", 0.0)]);
+        }
+    }
+
+    #[test]
+    fn designators_in_a_ragged_line() {
+        // Nearly on one line, and as far apart as letters.
+        let texts = [("Q1", (10.0, 10.0), 0.0, 1.0), ("R4", (12.0, 10.11), 0.0, 1.0), ("C12", (14.4, 9.95), 0.0, 1.0)];
+        for layer in Layer::ALL {
+            let mirror = if layer == Layer::Bottom { -1.0 } else { 1.0 };
+            let texts = texts.map(|(text, at, rot, height)| (text, (mirror * at.0, at.1), rot, height));
+            let found = read(&drawn(&texts, layer), layer);
+            assert_eq!(found.iter().map(|w| (w.text.as_str(), w.exact)).collect::<Vec<_>>(), [("Q1", true), ("R4", true), ("C12", true)]);
         }
     }
 
