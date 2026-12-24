@@ -242,8 +242,10 @@ static void pins_inputs(nh_part *p, chip *c) {
 static uint32_t pads_heard(const chip *c) {
     const uint8_t *one = tim1_map(c), *two = tim2_map(c), *i2c = i2c_map(c);
     uint32_t set = BIT(PD7) | BIT(usart_pad(c)) | BIT(adc_pad(c, REGULAR)) | BIT(adc_pad(c, INJECTED));
-    for (int i = T1_ETR; timer_clocked(c, 0) && i <= T1_BKIN; i++)
+    for (int i = T1_ETR; timer_clocked(c, 0) && i < T1_BKIN; i++)
         set |= BIT(one[i]);
+    if (timer_may_break(c))
+        set |= BIT(one[T1_BKIN]);
     for (int i = 0; timer_clocked(c, 1) && i < 4; i++)
         set |= BIT(two[i]);
     if (c->apb1_on & APB1_I2C)

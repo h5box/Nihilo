@@ -125,6 +125,30 @@ TEST(dead_time) {
     }
 }
 
+/* It ends in the cycle in which the program writes to another pad of the port, which may come up to
+ * 2 ps before that cycle begins: both pads change at the same moment. */
+TEST(dead_time_and_port) {
+    for (nh_time early = 0; early <= 2; early++) {
+        start();
+        pin_mode(PORT_D, 2, 11);
+        pin_mode(PORT_D, 4, 3);
+        tim(TIM1, ATRLR, 3999);
+        tim(TIM1, CH1CVR, 1000);
+        tim(TIM1, CHCTLR1, PWM1);
+        tim(TIM1, CCER, 5);
+        tim(TIM1, SWEVGR, 1);
+        tim(TIM1, BDTR, MOE | 16);
+        tim(TIM1, CTLR1, CEN);
+        nh_time from = bench_now(b) + 100 * CYCLE, ends = bench_now(b) + 4016 * CYCLE;
+        run_to(ends - early);
+        set(PORT_D + BSHR, BIT(4));
+        run_for(CYCLE);
+        CHECK(edge_of(PIN_PD4, true, from, 0) == ends - early);
+        CHECK(edge_of(PIN_PD2, true, from, 0) == ends - early);
+        rig_end();
+    }
+}
+
 /* Figure 10-3: with OCx off, OCxN follows OCxREF without being inverted. */
 TEST(complementary_output_alone) {
     start();
@@ -372,6 +396,24 @@ TEST(brake) {
     tim(TIM1, SWEVGR, BIF);
     CHECK(entered() == V_TIM1_BREAK);
     rig_end();
+    /* What happens at the pin while the function is off counts once it is on. */
+    start();
+    tim(TIM1, BDTR, MOE | BKP);
+    bench_wire(b, PIN_PC2, NH_HIGH);
+    run_for(CYCLE);
+    CHECK((get16(TIM1 + BDTR) & MOE) && !(get16(TIM1 + INTFR) & BIF));
+    tim(TIM1, BDTR, MOE | BKP | BKE);
+    CHECK(!(get16(TIM1 + BDTR) & MOE) && (get16(TIM1 + INTFR) & BIF));
+    tim(TIM1, BDTR, MOE | BKP);
+    tim(TIM1, INTFR, 0);
+    bench_wire(b, PIN_PC2, NH_LOW);
+    run_for(CYCLE);
+    tim(TIM1, BDTR, MOE | BKP | BKE);
+    CHECK((get16(TIM1 + BDTR) & MOE) && !(get16(TIM1 + INTFR) & BIF));
+    bench_wire(b, PIN_PC2, NH_HIGH);
+    run_for(CYCLE);
+    CHECK(!(get16(TIM1 + BDTR) & MOE) && (get16(TIM1 + INTFR) & BIF));
+    rig_end();
     /* RM table 10-2: without OSSI the pins are let go. */
     start();
     pin_mode(PORT_D, 2, 11);
@@ -502,6 +544,7 @@ int main(void) {
     RUN(pwm);
     RUN(preload);
     RUN(dead_time);
+    RUN(dead_time_and_port);
     RUN(complementary_output_alone);
     RUN(single_pulse);
     RUN(capture);

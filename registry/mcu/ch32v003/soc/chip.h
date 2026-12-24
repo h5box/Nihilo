@@ -338,6 +338,7 @@ static void timer_due(nh_part *p, chip *c, int n);
 static void timer_sync(nh_part *p, chip *c, int n);
 static void timer_plan(chip *c, int n);
 static void timer_input(nh_part *p, chip *c, int n, int channel, bool high);
+static bool timer_may_break(const chip *c); /* whether TIM1 looks at its break input */
 static void timer_break(nh_part *p, chip *c, bool high);
 static void input_settles(nh_part *p, chip *c, int n, int input);
 static nh_out timer_out(const chip *c, int n, int channel, bool second);
