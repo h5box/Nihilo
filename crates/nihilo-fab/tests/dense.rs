@@ -15,40 +15,81 @@ mod paper;
 use chips::{LQFP48, LQFP64, LQFP100, QFN32, QFN56, Quad, controller};
 use nihilo_fab::{LayoutOptions, layout, route};
 use nihilo_ir::{Design, Placement};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const FINE: &str = "rules { track 0.15mm; clearance 0.15mm; power-track 0.3mm; via 0.45mm drill 0.2mm }";
 
-/// A board with places from the product's own placer. `DENSE_CACHE` names a directory that
-/// keeps them, to compare two routers on the same boards.
-fn board(chip: &Quad, seed: u64, rules: &str) -> (Design, Vec<Placement>) {
-    let d = controller(chip, seed, 0.35, rules);
-    let file = std::env::var_os("DENSE_CACHE").map(|dir| PathBuf::from(dir).join(format!("{}-{seed}.json", chip.name)));
-    if let Some(text) = file.as_ref().and_then(|file| std::fs::read_to_string(file).ok()) {
-        return (d, serde_json::from_str(&text).unwrap());
+/// A board with places that the product's own placer found, kept so that the router is
+/// measured alone.
+fn kept(chip: &Quad, seed: u64, places: &str) -> (Design, Vec<Placement>) {
+    let mut d = controller(chip, seed, 0.35, FINE);
+    d.board.layers = 4;
+    (d, serde_json::from_str(places).unwrap())
+}
+
+/// On four layers every pin comes out from between its neighbours.
+#[test]
+fn controllers_on_four_layers_are_complete() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("route-dense");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let boards = [(LQFP48, include_str!("dense/lqfp48.json")), (QFN56, include_str!("dense/qfn56.json"))];
+    std::thread::scope(|s| {
+        for (chip, places) in &boards {
+            let dir = &dir;
+            s.spawn(move || {
+                let (d, p) = kept(chip, 0, places);
+                let l = route(&d, p, 0);
+                assert!(l.unrouted.is_empty(), "{}: {:?}", chip.name, l.unrouted);
+                let found = audit::audit(&d, &l);
+                assert!(found.is_empty(), "{}: {found:#?}", chip.name);
+                std::fs::write(dir.join(format!("{}.json", chip.name)), paper::numbers(&d, &l).to_string()).unwrap();
+            });
+        }
+    });
+    for (name, found) in paper::kicad(&dir).into_iter().flatten() {
+        assert!(found.is_empty(), "KiCad on {name}: {found:#?}");
     }
-    let p = layout(&d, &LayoutOptions { seed, effort: 2 }).unwrap_or_else(|e| panic!("{}", e.0[0].message)).placements;
+}
+
+fn number(name: &str, otherwise: u64) -> u64 {
+    std::env::var(name).map_or(otherwise, |n| n.parse().unwrap())
+}
+
+/// Places from the product's own placer. `DENSE_CACHE` names a directory that keeps them, to
+/// compare two routers on the same boards.
+fn board(chip: &Quad, seed: u64) -> (Design, Vec<Placement>) {
+    let mut d = controller(chip, seed, 0.35, FINE);
+    let file = std::env::var_os("DENSE_CACHE").map(|dir| PathBuf::from(dir).join(format!("{}-{seed}.json", chip.name)));
+    let known = file.as_ref().and_then(|file| std::fs::read_to_string(file).ok());
+    let p = match known {
+        Some(text) => serde_json::from_str(&text).unwrap(),
+        None => {
+            let l = layout(&d, &LayoutOptions { seed, effort: 2 });
+            l.unwrap_or_else(|e| panic!("{}", e.0[0].message)).placements
+        }
+    };
     if let Some(file) = file {
         std::fs::write(file, serde_json::to_string(&p).unwrap()).unwrap();
     }
+    d.board.layers = number("DENSE_LAYERS", 4) as _;
     (d, p)
 }
 
-/// `cargo test --release --test dense campaign -- --ignored --nocapture`
+/// `cargo test --release --test dense campaign -- --ignored --nocapture`; `DENSE_CHIPS`,
+/// `DENSE_FIRST`, `DENSE_BOARDS` and `DENSE_LAYERS` choose what is routed, `ROUTE_OUT` names a
+/// directory for the results.
 #[test]
 #[ignore = "takes minutes; run it by hand after changes"]
 fn campaign() {
     let work = |chip: &Quad| {
-        for seed in
-            std::env::var("DENSE_FIRST").map_or(0, |n| n.parse().unwrap())..std::env::var("DENSE_BOARDS").map_or(6, |n| n.parse().unwrap())
-        {
-            let (mut d, p) = board(chip, seed, FINE);
-            d.board.layers = std::env::var("DENSE_LAYERS").map_or(2, |n| n.parse().unwrap());
+        for seed in number("DENSE_FIRST", 0)..number("DENSE_BOARDS", 6) {
+            let (d, p) = board(chip, seed);
             let start = std::time::Instant::now();
             let l = route(&d, p, seed);
             let seconds = start.elapsed().as_secs_f64();
             if let Some(dir) = std::env::var_os("ROUTE_OUT") {
-                let file = std::path::Path::new(&dir).join(format!("{}-{seed}.json", chip.name));
+                let file = Path::new(&dir).join(format!("{}-{seed}.json", chip.name));
                 std::fs::write(file, paper::numbers(&d, &l).to_string()).unwrap();
             }
             let found = audit::audit(&d, &l);

@@ -169,22 +169,46 @@ impl<'a> Filler<'a> {
         let first_side = around.len();
         around.extend(sides);
         // Nor between two of a place that is left to others.
-        around.extend(edges(&self.taken).map(|(p, q)| Shape::stroke(p, q, 0.0)));
+        // Which rim each of them belongs to.
+        let mut rims = vec![0; around.len() - first_side];
+        let mut end = None;
+        for (p, q) in edges(&self.taken) {
+            rims.push(rims[rims.len() - 1] + usize::from(end != Some(p)));
+            end = Some(q);
+            around.push(Shape::stroke(p, q, 0.0));
+        }
         let bounds: Vec<Rect> = around.iter().map(Shape::bounds).collect();
         let pieces = copper::pieces(self.d, self.l, self.layer);
         let own: Vec<&Shape> = pieces.iter().filter(|p| p.net == Some(self.net)).map(|p| &p.shape).collect();
-        let mut out = Vec::new();
+        let mut out: Vec<(Shape, [usize; 2])> = Vec::new();
+        let across = |a: &Shape, b: &Shape| {
+            let (p, q) = a.closest(b)?;
+            // Where a track or a via of the net itself lies there is no gap.
+            let open = (q.0 - p.0).hypot(q.1 - p.1) < too_narrow && own.iter().all(|s| s.distance_to_segment(p, q) > 0.0);
+            open.then(|| Shape::stroke(p, q, r.clearance_mm))
+        };
         for (i, a) in around[..first_side].iter().enumerate() {
             let near = bounds[i].grown(too_narrow);
             for j in (i + 1..around.len()).filter(|j| near.touches(&bounds[*j])) {
-                let Some((p, q)) = a.closest(&around[j]) else { continue };
-                // Where a track or a via of the net itself lies there is no gap.
-                if (q.0 - p.0).hypot(q.1 - p.1) < too_narrow && own.iter().all(|s| s.distance_to_segment(p, q) > 0.0) {
-                    out.push(Shape::stroke(p, q, r.clearance_mm));
+                out.extend(across(a, &around[j]).map(|bar| (bar, [i, j])));
+            }
+        }
+        // A bar may leave a narrow passage between itself and a third thing, not between
+        // itself and what goes on where it ends.
+        let mut more = Vec::new();
+        for (bar, ends) in &out {
+            let near = bar.bounds().grown(too_narrow);
+            let goes_on = |j: usize, end: usize| {
+                let one_rim = j >= first_side && end >= first_side && rims[j - first_side] == rims[end - first_side];
+                one_rim || around[j].distance(&around[end]) == 0.0
+            };
+            for j in (0..around.len()).filter(|j| near.touches(&bounds[*j])) {
+                if ends.iter().all(|end| !goes_on(j, *end)) && around[j].distance(bar) > 0.0 {
+                    more.extend(across(bar, &around[j]));
                 }
             }
         }
-        out
+        out.into_iter().map(|(bar, _)| bar).chain(more).collect()
     }
 
     /// What an area can be connected with, without a rim of `thin`.
