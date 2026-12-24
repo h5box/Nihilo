@@ -282,10 +282,16 @@ int main(void) {
         .trip_high = false,
     };
     int wrong = hal_spi_init(BOARD_ENC, 10000000, 1);
-    hal_spi_gap(BOARD_ENC, 350);
-    wrong |= hal_can_init(BOARD_NET, CAN_HERTZ, CAN_FAST_HERTZ);
-    wrong |= hal_can_accept(BOARD_NET, 0, 0, false);
-    wrong |= hal_motor_init(BOARD_DRIVE, &setup, period, NULL);
+    if (!wrong) {
+        hal_spi_gap(BOARD_ENC, 350);
+        wrong = hal_can_init(BOARD_NET, CAN_HERTZ, CAN_FAST_HERTZ);
+    }
+    if (!wrong) {
+        wrong = hal_can_accept(BOARD_NET, 0, 0, false);
+    }
+    if (!wrong) {
+        wrong = hal_motor_init(BOARD_DRIVE, &setup, period, NULL);
+    }
     if (wrong) {
         /* Pins or clocks that this chip does not have: a board that was never right. */
         hal_pin_write(BOARD_LED, true);

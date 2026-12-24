@@ -748,6 +748,20 @@ bool joint_calibrate(joint *j) {
     return true;
 }
 
+bool joint_restore(joint *j, const joint_calibration *found) {
+    const joint_config *c = &j->config;
+    bool sane = found->ohms > 0 && found->ohms <= 100 && found->henries > 0 && found->henries <= 1 &&
+                found->dead_s >= 0 && found->dead_s < 0.25f * j->period && found->poles > 0 &&
+                (c->poles == 0 || found->poles == c->poles) && (found->direction == 1 || found->direction == -1);
+    if (j->state != JOINT_OFF || !sane) {
+        return false;
+    }
+    joint_calibration motor = *found;
+    motor.valid = true;
+    restart(j, &j->config, &motor);
+    return true;
+}
+
 bool joint_configure(joint *j, const joint_config *c) {
     if (j->state != JOINT_OFF || !joint_sane(c)) {
         return false;

@@ -109,7 +109,12 @@ only, 3 out of range or not fitting to the other parameters, 4 not now.
 |---|---|
 | 1 read, 2 write | a parameter by its index; the reply has its value. Written only while the joint is off |
 | 3 describe | reply of 48 bytes: from byte 4 type (0 `f32`, 1 `u32`), writable, two of 0, lowest and highest value (`f32`), unit (8 letters), name (24 letters), filled up with 0. A program that asks for the indices 1 to 99 learns all there is |
-| 4 do | index 1 clear a fault, 2 calibrate, 3 reference: the joint is at about `value`, 4 the joint is at 0 now, 5 save |
+| 4 do | index 1 clear a fault, 2 calibrate, 3 reference: the joint is at about `value`, 4 the joint is at 0 now, 5 save, 6 take the calibration that was written |
+
+A calibration can be read, kept elsewhere and given back, to a new board on the old motor for instance: write the
+parameters 64 to 69, which until then only wait, and take them with action 6. It is refused unless all of them make
+sense together with the configuration, and saves them. Reading tells the calibration in use. What the calibration
+found of a magnet beside the axis is not among them.
 
 Written parameters are lost with the supply unless they are saved. A calibration and a new zero save themselves.
 With `wakes_at_rest` the joint takes the position `rest` as its reference when it gets its supply: only for a

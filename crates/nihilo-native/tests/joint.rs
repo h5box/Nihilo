@@ -88,6 +88,7 @@ tests! {
     the_frames_are_what_the_document_says "wire"
     a_new_board_is_set_up_over_the_bus "node"
     torn_flash_is_not_taken "flash"
+    a_calibration_can_be_given_back "restore"
     any_frame_at_any_time "any-frame"
 }
 

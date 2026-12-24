@@ -145,13 +145,15 @@ static void parameters(void) {
             memcpy(&bits, out.data + 12, 4);
             float high = joint_can_number(bits);
             bits = out.data[4] ? (uint32_t)high + 1 : joint_can_bits(high * 1.001f + 0.001f);
-            IS("too much", bad(JOINT_CAN_WRITE, i, bits), JOINT_CAN_RANGE);
+            if (i != 68) { /* an angle, of which each value is one */
+                IS("too much", bad(JOINT_CAN_WRITE, i, bits), JOINT_CAN_RANGE);
+            }
         } else {
             IS("read only", bad(JOINT_CAN_WRITE, i, now), JOINT_CAN_READ_ONLY);
         }
     }
     IS("parameters", found, 39);
-    IS("to be written", writable, 26);
+    IS("to be written", writable, 32);
     IS("unknown parameter", bad(JOINT_CAN_READ, 999, 0), JOINT_CAN_UNKNOWN);
     IS("unknown operation", bad(77, 2, 0), JOINT_CAN_UNKNOWN);
     IS("unknown action", bad(JOINT_CAN_DO, 99, 0), JOINT_CAN_UNKNOWN);
@@ -299,6 +301,53 @@ void test_flash(void) {
     joint_node_store(&N, &FLASH);
     c.amps_max = 20;
     IS("from a stronger board", joint_node_init(&N, &J, &c, 5, &FLASH), false);
+}
+
+static void write_calibration(const joint_calibration *m) {
+    good(JOINT_CAN_WRITE, 64, joint_can_bits(m->ohms));
+    good(JOINT_CAN_WRITE, 65, joint_can_bits(m->henries));
+    good(JOINT_CAN_WRITE, 66, m->poles);
+    good(JOINT_CAN_WRITE, 67, joint_can_bits(m->direction));
+    good(JOINT_CAN_WRITE, 68, m->offset);
+    good(JOINT_CAN_WRITE, 69, joint_can_bits(m->dead_s));
+}
+
+/* A new board on an old motor, by a hub that has kept what the last calibration found. */
+void test_restore(void) {
+    bench_init(&B, false);
+    joint_config c = node_config(&B);
+    c.poles = 7;
+    joint_node_init(&N, &J, &c, 5, NULL);
+    B.blocked = true;
+    node_run(0.06);
+    joint_calibration m = bench_truth(&B);
+    IS("nothing was written", bad(JOINT_CAN_DO, JOINT_CAN_RESTORE, 0), JOINT_CAN_RANGE);
+    write_calibration(&m);
+    IS("does not count yet", J.motor.valid, false);
+    IS("nor is it told as found", good(JOINT_CAN_READ, 66, 0), 0);
+    IS("other pole pairs than the motor", good(JOINT_CAN_WRITE, 66, 8), 8);
+    IS("do not count", bad(JOINT_CAN_DO, JOINT_CAN_RESTORE, 0), JOINT_CAN_RANGE);
+    good(JOINT_CAN_WRITE, 66, m.poles);
+    good(JOINT_CAN_WRITE, 64, joint_can_bits(0));
+    IS("nor does no resistance", bad(JOINT_CAN_DO, JOINT_CAN_RESTORE, 0), JOINT_CAN_RANGE);
+    good(JOINT_CAN_WRITE, 64, joint_can_bits(m.ohms));
+    good(JOINT_CAN_WRITE, 67, joint_can_bits(0));
+    IS("nor no direction", bad(JOINT_CAN_DO, JOINT_CAN_RESTORE, 0), JOINT_CAN_RANGE);
+    IS("not calibrated by any of it", J.motor.valid, false);
+    good(JOINT_CAN_WRITE, 67, joint_can_bits(m.direction));
+    good(JOINT_CAN_DO, JOINT_CAN_RESTORE, 0);
+    node_run(0.06);
+    IS("calibrated", J.motor.valid, true);
+    IS("and stored", FLASH.motor.valid && FLASH.motor.offset == m.offset, true);
+    NEAR("told", joint_can_number(good(JOINT_CAN_READ, 64, 0)), m.ohms, 1e-6);
+
+    joint_can_command go = {.kind = JOINT_CAN_MOVE, .torque = 3, .limit = 5, .counter = 1};
+    joint_can_answer a = say(&go);
+    node_run(0.05);
+    IS("runs", a.state == JOINT_RUNNING && !a.refused, true);
+    NEAR("torque of the motor, Nm", B.torque * B.ratio, 3, 0.05);
+    IS("not while it runs", bad(JOINT_CAN_DO, JOINT_CAN_RESTORE, 0), JOINT_CAN_NOT_NOW);
+    IS("nor is anything written", bad(JOINT_CAN_WRITE, 64, joint_can_bits(m.ohms)), JOINT_CAN_NOT_NOW);
 }
 
 void test_any_frame(void) {

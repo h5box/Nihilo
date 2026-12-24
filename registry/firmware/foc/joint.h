@@ -198,6 +198,9 @@ void joint_temperatures(joint *j, float board, float motor);
 bool joint_reference(joint *j, float position, uint32_t zero_turn);
 /* Only while off. */
 bool joint_calibrate(joint *j);
+/* What a calibration found on this motor before. Only while off, and only if it makes sense with the
+ * configuration; `valid` does not matter. The reference is lost. */
+bool joint_restore(joint *j, const joint_calibration *found);
 /* Other numbers. Only while off, and only sane ones. The reference is lost where the gear, the
  * motor or the filter of the encoder has become another. */
 bool joint_configure(joint *j, const joint_config *config);

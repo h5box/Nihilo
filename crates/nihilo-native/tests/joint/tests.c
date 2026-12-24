@@ -829,6 +829,7 @@ int main(int count, char **names) {
         {"wire", test_wire},
         {"node", test_node},
         {"flash", test_flash},
+        {"restore", test_restore},
         {"any-frame", test_any_frame},
     };
     int run = 0;

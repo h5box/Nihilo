@@ -11,9 +11,11 @@ use logic/gate
 use power/lmr16030
 use power/tlv702
 use diode/tvs
+use crystal/smd3225
 use diode/esd5z5v0
 use led/indicator
-use switch/slide
+use world/can-node
+use switch/msk12c02
 use connector/amass
 use connector/jst-gh
 use firmware/foc
@@ -69,7 +71,7 @@ device Joint24 {
 
     // ------------------------------------------------------------------- chip
 
-    mcu: Stm32g431cb
+    mcu: Stm32g431cb(hse: 8MHz)
     V3V3 -- mcu.VDD_24
     V3V3 -- mcu.VDD_36
     V3V3 -- mcu.VDD_48
@@ -80,6 +82,14 @@ device Joint24 {
     GND -- mcu.VSS_35
     GND -- mcu.VSS_47
     GND -- mcu.VSSA
+    // CAN needs its time from a crystal: the oscillator in the chip is up to 1 % off.
+    y: Crystal(8MHz)
+    y.A -- mcu.PF0
+    y.B -- mcu.PF1
+    y.CASE -- GND
+    // 12 pF of load, of which some 5 pF are in pins and copper (an estimate).
+    y.A -- cy1: Cap(15pF) -- GND
+    y.B -- cy2: Cap(15pF) -- GND
     mcu.out(led) -- rled: Res(1k) -- dled: Led(green) -- GND
 
     // ----------------------------------------------------------------- bridge
@@ -200,14 +210,17 @@ device Joint24 {
 
     can: Tcan3414
     can.VCC -- V3V3
-    can.VIO -- V3V3
     can.GND -- GND
     can.STB -- GND
+    can.SHDN -- GND
     mcu.can(net) -- can.can
     can.CANH -- CANH
     can.CANL -- CANL
-    // The two joints at the ends of the bus have this closed.
-    CANH -- end: SlideSwitch -- rend: Res(120) -- CANL
+    // The two joints at the ends of the bus have this at 1.
+    end: SlideSwitch
+    end.COM -- CANH
+    end.ONE -- rend: Res(120) -- CANL
+    end.FRAME -- GND
 
     in: Gh4
     in.P1 -- CANH
@@ -234,6 +247,11 @@ device Joint24 {
         m.W -- out_w.P
         m.T1 -- ntc_a.P
         m.T2 -- ntc_b.P
+        // Whoever commands the joint.
+        hub: CanNode(fast: 5MHz)
+        hub.H -- in.P1
+        hub.L -- in.P2
+        hub.GND -- in.P4
     }
 
     board {
@@ -242,6 +260,7 @@ device Joint24 {
         place power edge left at 30mm
         place in edge right at 20mm
         place out edge right at 40mm
+        place end edge bottom at 30mm
         // The magnet turns on the axis of the motor.
         place enc bottom
         place enc at 30mm 30mm
@@ -253,5 +272,7 @@ scenario wakes for 100ms {
     set source.volts 24V
     set chain.volts 3.3V
     expect volts V3V3 3.2V..3.4V from 50ms
-    expect pulses led 1.. from 10ms
+    // 50 ms in every second say: awake, and nothing wrong.
+    expect volts led 2.9V..3.4V from 10ms to 40ms
+    expect volts led 0V..0.2V from 60ms
 }

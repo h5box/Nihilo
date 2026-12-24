@@ -88,6 +88,7 @@ void near(const char *what, double got, double want, double share);
 void test_wire(void);
 void test_node(void);
 void test_flash(void);
+void test_restore(void);
 void test_any_frame(void);
 
 #endif
