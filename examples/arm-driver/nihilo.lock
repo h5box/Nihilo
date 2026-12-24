@@ -126,7 +126,7 @@ sha256 = "c566bd5da7fbe7053ce72b4eb46c00cc5520ef0199d2b80099b7261c2d28ea16"
 
 [packages."world/so101"]
 version = "1.0.0"
-sha256 = "447180356934badeae7f2e679c06e2a28676f0b3858ce444de2cdf355e3b65af"
+sha256 = "4c86fcb2d961a992da8e1482e4017410062dd9ca3a866abe0f00bc51991a01dc"
 
 [packages."world/usb-host"]
 version = "1.0.0"

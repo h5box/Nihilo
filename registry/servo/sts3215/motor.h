@@ -1,9 +1,8 @@
 /* motor.h - motor and gearbox of a small servo, seen at its output shaft.
  *
- * A brush motor without inductance (it is far quicker than the shaft), its inertia, dry and
- * viscous friction, and a gearbox that keeps a share of the torque it passes on, in either
- * direction. Without that share it is model M1 of BAM (https://arxiv.org/abs/2410.08650).
- * The winding heats the case and the case the air. */
+ * A brush motor without inductance (it is far quicker than the shaft), its inertia, and friction
+ * that depends on the speed and on what presses on the gears from either side: model M6 of BAM
+ * (https://arxiv.org/abs/2410.08650). The winding heats the case and the case the air. */
 #ifndef STS_MOTOR_H
 #define STS_MOTOR_H
 
@@ -11,12 +10,17 @@
 #include <stdbool.h>
 
 typedef struct motor_kind {
-    double kt;       /* V s/rad, the same as Nm/A in front of the losses */
-    double ohms;     /* at 25 C */
-    double inertia;  /* kg m2, rotor and gears */
-    double friction; /* Nm, dry */
-    double viscous;  /* Nm s/rad */
-    double loss;     /* share of the torque that stays in the gearbox */
+    double kt;      /* V s/rad, the same as Nm/A in front of the losses */
+    double ohms;    /* at 25 C */
+    double inertia; /* kg m2, rotor and gears */
+    double viscous; /* Nm s/rad */
+    /* Dry friction, Nm: always, for each Nm of the motor and for each Nm of the load; and what
+     * comes on top while the shaft stands or turns slower than `slow`, rad/s. */
+    double friction, by_motor, by_load;
+    double still, still_by_motor, still_by_load; /* the same */
+    double still_by_motor2, still_by_load2;      /* 1/Nm */
+    double slow, steep;
+    double gear; /* for the power 1.5 of the motor's torque: see the package */
 } motor_kind;
 
 typedef struct motor {
@@ -51,22 +55,14 @@ static double motor_ohms(const motor_kind *k, const motor *m) {
     return k->ohms * (1 + PER_KELVIN * (m->winding - 25));
 }
 
-/* The speed after `dt` if the shaft moves towards `way`, and that is what it does: 0 if not. Notes
- * what rubs meanwhile. */
-static double moves(const motor_kind *k, motor *m, const shaft_load *l, double drive, double drag, double way,
-                    double dt) {
-    /* Torque that goes out costs more in front of the gearbox, what comes in brings less. */
-    double share = 1 / (1 - k->loss), speed = 0;
-    for (int driven = 0; driven < 2; driven++) {
-        double mass = (k->inertia + share * l->inertia) / dt;
-        speed = (mass * m->speed + drive + share * l->torque - way * k->friction) / (mass + drag);
-        double out = l->inertia * (speed - m->speed) / dt - l->torque;
-        m->dry = k->friction + fabs((share - 1) * out);
-        if (way * out >= 0)
-            break;
-        share = 1 - k->loss;
-    }
-    return speed * way > 0 ? speed : 0;
+/* What dry friction holds at most: `motor` and `load` are the torques from both sides, positive in the same direction.
+ */
+static double motor_friction(const motor_kind *k, double motor, double load, double speed) {
+    double most = k->friction + fabs(load * k->by_load - motor * k->by_motor) + k->gear * pow(fabs(motor), 1.5);
+    double still = k->still + fabs(load * k->still_by_load - motor * k->still_by_motor);
+    if (motor * load < 0)
+        still += fabs(load) < fabs(motor) ? k->still_by_load2 * load * load : k->still_by_motor2 * motor * motor;
+    return most + still * exp(-pow(fabs(speed) / k->slow, k->steep));
 }
 
 static void motor_heat(const motor_kind *k, motor *m, double air, double dt) {
@@ -79,19 +75,14 @@ static void motor_heat(const motor_kind *k, motor *m, double air, double dt) {
 static void motor_step(const motor_kind *k, motor *m, const shaft_load *l, bridge b, double volts, double air,
                        double dt) {
     double ohms = motor_ohms(k, m), closed = b == BRIDGE_DRIVES ? 1 / ohms : 0;
-    double drive = k->kt * volts * closed, drag = k->kt * k->kt * closed + k->viscous;
-    double way = m->speed != 0 ? m->speed : drive + l->torque;
-    way = way > 0 ? 1 : -1;
+    double drive = k->kt * volts * closed, brake = k->kt * k->kt * closed;
+    double dry = motor_friction(k, drive - brake * m->speed, l->torque, m->speed);
     m->drive = drive;
-    m->viscous = drag;
-    double speed = moves(k, m, l, drive, drag, way, dt);
-    /* It comes to a stand on the way: then it stays there, or turns round. */
-    if (speed == 0) {
-        double dry = m->dry;
-        speed = moves(k, m, l, drive, drag, -way, dt);
-        m->dry = speed == 0 ? fmax(dry, m->dry) : m->dry;
-    }
-    m->speed = speed;
+    m->dry = dry;
+    m->viscous = brake + k->viscous;
+    /* What would turn it without the friction, which only takes away. */
+    double mass = (k->inertia + l->inertia) / dt, push = mass * m->speed + drive + l->torque;
+    m->speed = fabs(push) <= dry ? 0 : copysign(fabs(push) - dry, push) / (mass + brake + k->viscous);
     m->angle += m->speed * dt;
     if (m->angle < l->low || m->angle > l->high) {
         m->angle = m->angle < l->low ? l->low : l->high;
