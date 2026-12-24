@@ -627,6 +627,8 @@ pub struct CoreCycles {
     /// On top of a load or a store that reaches into a second word. 0 if one at an address that is no
     /// multiple of its bytes raises an exception.
     pub unaligned: u8,
+    /// On top of a jump that is taken to an instruction of 4 bytes that begins in the middle of a word.
+    pub across: u8,
     /// A register of the core that the standard knows; those of the maker take one.
     pub csr: u8,
 }
@@ -651,6 +653,7 @@ impl Default for CoreCycles {
             divide: 1,
             divisor_zeros: 0,
             unaligned: 0,
+            across: 0,
             csr: 1,
         }
     }

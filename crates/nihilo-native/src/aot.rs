@@ -61,7 +61,7 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
             context = inst.context;
         }
     }
-    let about = About { mcu, memory: &memory, roles: isa.roles(), costs: isa.costs(), alignment: isa.alignment() };
+    let about = About { mcu, memory: &memory, roles: isa.roles(), costs: isa.costs(), across: isa.across(), alignment: isa.alignment() };
     let loops = Loops::find(&insts, about);
     let from = Source { about, image: &f.image, insts: &insts, loops: &loops };
     let packed = pack(functions).into_iter().chain(pack(vec![copied]));
@@ -96,6 +96,7 @@ pub struct About<'a> {
     pub memory: &'a Memory,
     pub roles: Roles,
     pub costs: Costs,
+    pub across: u32,
     pub alignment: u32,
 }
 
@@ -245,6 +246,7 @@ fn head(f: &Firmware, about: About, isa: &dyn InstructionSet, soc: &str) -> Stri
     let quickest = core.map_or(1, |_| about.costs.of(Class::Store(1)) + about.costs.unit_store);
     define("NH_QUICKEST_STORE", quickest.to_string());
     define("NH_TAKES_UNALIGNED", about.costs.unaligned.to_string());
+    define("NH_TAKES_ACROSS", about.across.to_string());
     if let Some(core) = core {
         let isa = core.isa;
         define("NH_RV32", "1".into());

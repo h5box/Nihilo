@@ -141,7 +141,7 @@ fn cycles_of_the_package() {
 /// code takes that was seen ahead of time.
 #[test]
 fn cycles_of_code_made_at_run_time() {
-    const NAMES: [&str; 23] = [
+    const NAMES: [&str; 25] = [
         "nothing",
         "sums",
         "products",
@@ -164,14 +164,17 @@ fn cycles_of_code_made_at_run_time() {
         "units",
         "jumps",
         "branches",
+        "across",
+        "back",
         "registers",
     ];
     // Beyond the call and the return, by the numbers of the package.
-    let expected = |c: &CoreCycles| -> [u32; 23] {
+    let expected = |c: &CoreCycles, compressed: bool| -> [u32; 25] {
         let all = [c.load, c.load_use, c.store, c.unit_load, c.unit_store, c.jump, c.branch, c.multiply_high, c.divide, c.csr];
         let [load, using, store, unit_load, unit_store, jump, branch, high, divide, csr] = all.map(u32::from);
         let used = load + using + 1;
         let (zeros, crossing) = (u32::from(c.divisor_zeros), u32::from(c.unaligned));
+        let across = if compressed { u32::from(c.across) } else { 0 };
         let units = 2 * unit_load + using + 2 * unit_store + 2;
         [
             0,
@@ -194,8 +197,12 @@ fn cycles_of_code_made_at_run_time() {
             load + 1,
             3 * store,
             units,
-            3 * jump + 2,
+            // With C the first two lead into the middle of a word.
+            3 * jump + 2 + 2 * across,
             2 * branch + 2,
+            branch + 2 + across,
+            // With C: li at 0, nop at 4, jal at 6, lui at 10, where the return leads.
+            1 + 100 * (3 + 2 * jump + across) + 99 * branch + 1 + jump,
             3 * csr,
         ]
     };
@@ -210,7 +217,7 @@ fn cycles_of_code_made_at_run_time() {
                 assert_eq!(words.len(), 2 * NAMES.len());
                 for (place, first) in [("flash", 0), ("RAM", 1)] {
                     let took: Vec<u32> = words[first..].iter().step_by(2).map(|w| w - words[0]).collect();
-                    let wanted = expected(&cycles);
+                    let wanted = expected(&cycles, isa.contains('c'));
                     for (i, name) in NAMES.iter().enumerate() {
                         assert_eq!(took[i], wanted[i], "{name} in {place}, {isa} {define:?}, {cycles:?}");
                     }
