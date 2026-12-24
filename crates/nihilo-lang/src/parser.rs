@@ -288,13 +288,13 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
             while j < chars.len() && (is_word(chars[j]) || matches!(chars[j], '%' | '°')) {
                 j += 1;
             }
-            // `246C/W` is the only unit with a slash.
-            if matches!(chars[j - 1], 'C' | 'K')
-                && chars.get(j) == Some(&'/')
-                && chars.get(j + 1) == Some(&'W')
-                && !chars.get(j + 2).copied().is_some_and(is_word)
-            {
-                j += 2;
+            // `246C/W`, `500Nm/rad`: a slash belongs to the number if a unit comes of it.
+            if chars.get(j) == Some(&'/') {
+                let end = (j + 1..chars.len()).find(|k| !is_word(chars[*k])).unwrap_or(chars.len());
+                let whole: String = chars[i..end].iter().collect();
+                if end > j + 1 && Quantity::parse(&whole).is_ok() {
+                    j = end;
+                }
             }
             let word: String = chars[i..j].iter().collect();
             let sp = span(l0, c0, l0, c0 + (j - i) as u32);
@@ -384,10 +384,14 @@ const WITH_BLOCK: &[&str] = &[
     "solid",
     "mount",
     "turned",
+    "machine",
+    "link",
+    "joint",
+    "cable",
 ];
 
 /// And these may have one.
-const MAY_HAVE_BLOCK: &[&str] = &["cell", "accessory", "map", "port", "at", "footprint", "plate", "cut", "gear"];
+const MAY_HAVE_BLOCK: &[&str] = &["cell", "accessory", "map", "port", "at", "footprint", "plate", "cut", "gear", "stop"];
 
 /// Whether anybody reads the block of a statement that begins with this word.
 pub fn takes_block(word: &str) -> bool {

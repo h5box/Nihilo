@@ -1,0 +1,103 @@
+//! The drive of `gear/cycloid-m6c12` with everything bought in its place.
+
+mod common;
+
+use common::{Bodies, about_z, bearing, compiled, geared, on_ring, output, pin, shared};
+use nihilo_ir::gear::GearPart;
+use nihilo_ir::solid::{Form, Pose, SolidSpec};
+use nihilo_solid::{build, judge};
+use serde_json::{Value, json};
+use std::f64::consts::PI;
+
+#[test]
+fn everything_fits_and_can_be_made() {
+    let c = compiled("use gear/cycloid-m6c12");
+    let g = &c.gears[0];
+    let bodies = Bodies::new("drive");
+    std::thread::scope(|s| {
+        for spec in &c.solids {
+            let bodies = &bodies;
+            s.spawn(move || {
+                let solid = build(spec).unwrap_or_else(|e| panic!("{e:#?}"));
+                let found = judge(spec, &solid).unwrap();
+                assert!(found.0.is_empty(), "{found:#?}");
+                bodies.put(&solid);
+            });
+        }
+    });
+    let screw = |name: &str, length: f64| {
+        // Cylinder head of ISO 4762: 5.5 mm wide and 3 mm high for M3. It hangs from its head, upside down.
+        let form = |across: f64, height: f64| Form::Cylinder { radius: across / 2.0, height };
+        let low = Pose::at(0.0, 0.0, -length);
+        build(&SolidSpec::new(name, "").add("thread", form(3.0, length), &[low]).add("head", form(5.5, 3.0), &[Pose::default()])).unwrap()
+    };
+    let gear_bearing = g.bearing_mm;
+    for s in [
+        // Without the threads that the screws go into.
+        pin("motor", 72.0, 33.4 - 4.0),
+        pin("rotor", 6.0, 4.0),
+        bearing("front", [55.0, 72.0, 9.0]),
+        bearing("cam", gear_bearing),
+        bearing("end", [10.0, 19.0, 5.0]),
+        screw("long", 35.0),
+        screw("short", 16.0),
+        pin("roller", g.roller_mm - 1e-3, g.roller_length_mm),
+        pin("output-pin", g.output_mm - 1e-3, g.output_length_mm),
+    ] {
+        bodies.put(&s);
+    }
+
+    let (_, housing) = geared(&c, GearPart::Ring, &Pose::default());
+    let back = housing.at_mm[2];
+    let rim = g.depth_mm();
+    let [floor, seat] = g.seats_mm();
+    let mut pairs = Vec::new();
+    for crank in [0.4, 3.9] {
+        let at = |part: GearPart, then: &Pose| {
+            let (name, pose) = geared(&c, part, then);
+            bodies.at(&name, &pose)
+        };
+        // The output stands half a millimetre off the rim, on its shoulder.
+        let up = Pose::at(0.0, 0.0, 0.5);
+        let on_crank = |disc: u32| {
+            let side = if disc == 0 { g.offset_mm } else { -g.offset_mm };
+            Pose::at(side, 0.0, g.disc_at_mm(disc) + g.thick_mm - gear_bearing[2]).then(&about_z(crank))
+        };
+        let slow = -crank / f64::from(g.lobes);
+        let mut all: Vec<Value> = vec![
+            bodies.at("Housing", &housing),
+            bodies.at("BackPlate", &Pose::at(0.0, 0.0, back - 5.0)),
+            bodies.at("Cover", &Pose::at(0.0, 0.0, rim)),
+            bodies.at("motor", &Pose::at(0.0, 0.0, back)),
+            bodies.at("rotor", &Pose::at(0.0, 0.0, back + 33.4 - 4.0)),
+            at(GearPart::Crank, &about_z(crank)),
+            at(GearPart::Cap, &Pose::at(0.0, 0.0, g.gap_mm + g.thick_mm).then(&about_z(crank))),
+            at(GearPart::Disc, &g.disc_pose(0, crank)),
+            at(GearPart::Disc, &g.disc_pose(1, crank)),
+            at(GearPart::Output, &output(g, crank).then(&up)),
+            bodies.at("cam", &on_crank(0)),
+            bodies.at("cam", &on_crank(1)),
+            bodies.at("front", &Pose::at(0.0, 0.0, rim + 11.5)),
+            bodies.at("front", &Pose::at(0.0, 0.0, rim + 20.5)),
+            bodies.at("end", &Pose::at(0.0, 0.0, rim + 0.5 + 2.5)),
+            bodies.at("short", &on_ring(8, 99.0, 1, PI / 16.0, rim + 32.5 - 21.0)),
+            bodies.at("roller", &on_ring(g.rollers(), g.ring_mm, 1, 0.0, -floor)),
+            bodies.at("output-pin", &on_ring(g.outputs, g.output_ring_mm, 2, slow, rim + 0.5 + seat - g.output_length_mm)),
+        ];
+        all.extend((0..4).map(|i| bodies.at("long", &on_ring(4, 18.0, i, PI / 4.0 + crank, rim - g.gap_mm))));
+        for (i, a) in all.iter().enumerate() {
+            pairs.extend(all[..i].iter().map(|b| json!([a, b])));
+        }
+    }
+    // Screwed on a tenth of a millimetre too deep the cover would be in the housing.
+    pairs.push(json!([bodies.at("Housing", &housing), bodies.at("Cover", &Pose::at(0.0, 0.0, rim - 0.1))]));
+    let Some(mut found) = shared(&pairs) else { return };
+    assert!(found.pop().unwrap() > 100.0);
+    let wrong: Vec<_> = pairs
+        .iter()
+        .zip(&found)
+        .filter(|(_, v)| v.abs() > 1e-6)
+        .map(|(p, v)| format!("{v:.4} mm3 in {} and {}", p[0][0], p[1][0]))
+        .collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}

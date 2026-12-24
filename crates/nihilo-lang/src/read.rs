@@ -57,6 +57,17 @@ fn example(unit: Unit) -> &'static str {
         Unit::Degree => "90deg",
         Unit::CelsiusPerWatt => "250C/W",
         Unit::Baud => "115200baud",
+        Unit::Gram => "250g",
+        Unit::Newton => "20N",
+        Unit::NewtonMetre => "1.5Nm",
+        Unit::RadianPerSecond => "300rpm",
+        Unit::MetrePerSecond => "0.2m/s",
+        Unit::KilogramSquareMetre => "1.2e-3kgm2",
+        Unit::SquareMetre => "0.25mm2",
+        Unit::NewtonPerMetre => "2000N/m",
+        Unit::NewtonMetrePerRadian => "500Nm/rad",
+        Unit::NewtonSecondPerMetre => "5Ns/m",
+        Unit::NewtonMetreSecond => "0.01Nms/rad",
         _ => "42",
     }
 }

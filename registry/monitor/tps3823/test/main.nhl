@@ -1,0 +1,87 @@
+use passive
+use monitor/tps3823
+use world/bench-supply
+
+device Tps3823Test {
+    net V3V3 3.3V
+    net GND ground
+    net RESET_FED
+    net RESET_OPEN
+    net MR
+    net WDI
+
+    // One whose watchdog input is driven, one that has it left open.
+    fed: Tps3823_33
+    fed.VDD -- V3V3
+    fed.GND -- GND
+    fed.RESET -- RESET_FED
+    fed.MR -- MR
+    fed.WDI -- WDI
+    open: Tps3823_33
+    open.VDD -- V3V3
+    open.GND -- GND
+    open.RESET -- RESET_OPEN
+    open.MR -- V3V3
+    // Hardly more than the leakage of a controller's reset input.
+    RESET_FED -- fed_load: Res(1M) -- GND
+    RESET_OPEN -- open_load: Res(1M) -- GND
+
+    harness {
+        bench: BenchSupply
+        bench.P -- V3V3
+        bench.N -- GND
+        // Holds MR at a level.
+        manual: BenchSupply
+        manual.P -- MR
+        manual.N -- GND
+        dog: BenchSupply
+        dog.P -- WDI
+        dog.N -- GND
+    }
+}
+
+// The supply comes up slowly and passes 2.96 V after 99.7 ms: RESET is low until then and 200 ms more.
+scenario start for 500ms {
+    set bench.volts 0V
+    set manual.volts 0V
+    set dog.volts 0V
+    at 10ms set bench.volts 3.3V over 100ms
+    at 10ms set manual.volts 3.3V over 100ms
+    expect volts RESET_FED 0V..0.4V to 299ms
+    expect volts RESET_FED 3.2V..3.4V from 312ms
+}
+
+// Down to 2.9 V for 1 ms: another 200 ms of reset. Down to 3.0 V: nothing.
+scenario dips for 900ms {
+    set bench.volts 3.3V
+    set manual.volts 3.3V
+    set dog.volts 0V
+    at 300ms pulse bench.volts 3.0V for 1ms
+    at 400ms pulse bench.volts 2.9V for 1ms
+    expect volts RESET_FED 2.9V..3.4V from 210ms to 399ms
+    expect volts RESET_FED 0V..0.4V from 401ms to 600ms
+    expect volts RESET_FED 3.2V..3.4V from 605ms
+}
+
+scenario manual for 700ms {
+    set bench.volts 3.3V
+    set manual.volts 3.3V
+    set dog.volts 0V
+    at 300ms pulse manual.volts 0V for 100ms
+    expect volts RESET_FED 3.2V..3.4V from 210ms to 300ms
+    expect volts RESET_FED 0V..0.4V from 301ms to 599ms
+    expect volts RESET_FED 3.2V..3.4V from 605ms
+}
+
+// The firmware hangs: after 1.6 s without an edge comes a reset of 200 ms. An input left open is
+// no watchdog.
+scenario hangs for 3.2s {
+    set bench.volts 3.3V
+    set manual.volts 3.3V
+    set dog.volts 0V
+    at 1s set dog.volts 3.3V
+    expect volts RESET_FED 3.2V..3.4V from 210ms to 2.59s
+    expect volts RESET_FED 0V..0.4V from 2.61s to 2.79s
+    expect volts RESET_FED 3.2V..3.4V from 2.81s
+    expect volts RESET_OPEN 3.2V..3.4V from 210ms
+}

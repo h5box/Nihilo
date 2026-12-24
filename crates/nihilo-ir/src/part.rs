@@ -488,6 +488,10 @@ pub struct Ratings {
     pub peak_amps: Option<f64>,
     /// Junction-to-ambient thermal resistance on a typical board, °C/W.
     pub theta_ja: Option<f64>,
+    /// Junction to the copper below the pads, °C/W: theta-JB of a datasheet, or theta-JC of the side
+    /// with a die pad that is soldered down.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theta_jb: Option<f64>,
     pub junction_c: Option<Range>,
     pub ambient_c: Option<Range>,
     /// Human-body-model ESD rating, volts.
@@ -546,7 +550,26 @@ pub struct Behavior {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum BehaviorKind {
     Device,
-    Mcu(McuInfo),
+    Mcu(Box<McuInfo>),
+}
+
+/// A cache for instructions that replaces the line used least recently.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemoryCache {
+    pub bytes: u32,
+    /// Bytes of a line.
+    pub line: u32,
+    /// In how many places a line can stand.
+    pub ways: u32,
+}
+
+/// A part of flash or RAM that a processor sees a second time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemoryWindow {
+    pub base: u32,
+    pub bytes: u32,
+    /// The address in `flash` or `ram` of its first byte.
+    pub of: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -557,6 +580,12 @@ pub struct McuInfo {
     pub flash_bytes: u32,
     pub ram_base: u32,
     pub ram_bytes: u32,
+    /// Other addresses at which the same bytes are seen.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub windows: Vec<MemoryWindow>,
+    /// Between the flash and the core, for instructions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cache: Option<MemoryCache>,
     /// Files compiled into every firmware for this chip.
     pub startup: Vec<String>,
     pub linker_script: String,
@@ -607,6 +636,14 @@ pub struct Keepout {
     pub tracks: bool,
     pub vias: bool,
     pub pour: bool,
+}
+
+impl Keepout {
+    /// Whether it means the layers inside of the board, too: no copper at all may be there,
+    /// so what the part minds is copper, and not what touches its underside.
+    pub fn goes_inside(&self) -> bool {
+        self.tracks && self.vias && self.pour
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]

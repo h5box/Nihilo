@@ -31,7 +31,7 @@ use std::time::Instant;
 struct Tested {
     p: Project,
     d: Design,
-    f: Option<Firmware>,
+    f: Vec<Firmware>,
     plan: TestPlan,
     coverage: Coverage,
 }
@@ -62,7 +62,7 @@ fn tested(name: &str) -> Tested {
         return Tested { p, d, f, plan, coverage };
     }
     let (start, busy) = (Instant::now(), processor_seconds());
-    let plan = watched(|w| test_plan(&p, &d, &l, f.as_ref(), w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+    let plan = watched(|w| test_plan(&p, &d, &l, &f, w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
     println!("{name}: plan {:.1} s, processor time {:.1} s", start.elapsed().as_secs_f64(), processor_seconds() - busy);
     let mut t = Tested { p, d, f, plan, coverage: Coverage::default() };
     t.contacts();
@@ -71,7 +71,7 @@ fn tested(name: &str) -> Tested {
     t.at_any_pace();
     t.beside_the_adapter();
     let (start, busy) = (Instant::now(), processor_seconds());
-    t.coverage = watched(|w| coverage(&t.p, &t.d, &l, &t.plan, t.f.as_ref(), w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+    t.coverage = watched(|w| coverage(&t.p, &t.d, &l, &t.plan, &t.f, w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
     let (tried, faults) = (start.elapsed().as_secs_f64(), t.coverage.faults.len() as f64);
     println!("    coverage {tried:.1} s, processor time {:.1} s, {:.1} faults per second", processor_seconds() - busy, faults / tried);
     t.show();
@@ -162,7 +162,7 @@ impl Tested {
     /// How long the supplies work at their limit until a good board has its voltages, and
     /// that the limit is no larger than this plan needs.
     fn inrush(&self) {
-        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, self.f.as_ref()).unwrap();
+        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, &self.f).unwrap();
         let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
         let mut from = 0.0;
         for step in &self.plan.steps {
@@ -200,7 +200,7 @@ impl Tested {
     /// What somebody sees on a good board stays true until he does something else, the
     /// supply bears it for as long, and he can do what he is told.
     fn nobody_hurries(&self) {
-        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, self.f.as_ref()).unwrap();
+        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, &self.f).unwrap();
         let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
         for step in &self.plan.steps {
             let r = b.step(&step.action);
@@ -233,7 +233,7 @@ impl Tested {
 
     /// However long somebody takes from one step to the next, a good board passes.
     fn at_any_pace(&self) {
-        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, self.f.as_ref()).unwrap();
+        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, &self.f).unwrap();
         for pause in [0.3, 1.1, 2.9, 4.0, 6.5] {
             let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
             for step in &self.plan.steps {
@@ -269,8 +269,7 @@ impl Tested {
         }
         let faults: Vec<Option<usize>> = std::iter::once(None).chain(picks.into_iter().map(Some)).collect();
         let judged = watched(|w| {
-            let one =
-                |i: &Option<usize>| referee::judge(&self.p, &self.d, &self.plan, self.f.as_ref(), i.map(|i| self.coverage.faults[i].0));
+            let one = |i: &Option<usize>| referee::judge(&self.p, &self.d, &self.plan, &self.f, i.map(|i| self.coverage.faults[i].0));
             w.each(&faults, one, |_, _| None)
         });
         let mut wrong = Vec::new();
@@ -290,7 +289,7 @@ impl Tested {
 
     /// Good boards of all kinds on good jigs pass.
     fn no_false_alarms(&self, boards: usize) {
-        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, self.f.as_ref()).unwrap();
+        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, &self.f).unwrap();
         let still = |s: &&TestStep| matches!(s.action, TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
         let (still, live) = self.plan.steps.split_at(self.plan.steps.iter().take_while(still).count());
         let jobs: Vec<u64> = (1..=boards as u64).collect();
@@ -322,7 +321,7 @@ impl Tested {
     fn sensors_tell_the_truth(&self, wanted: &[(&str, f64)]) {
         let asked: Vec<&str> = self.plan.around.iter().map(|a| a.name.as_str()).collect();
         assert_eq!(asked, wanted.iter().map(|w| w.0).collect::<Vec<_>>());
-        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, self.f.as_ref()).unwrap();
+        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, &self.f).unwrap();
         // What a board says while it is `off` by so much, and what somebody measures there.
         let judge = |at: &[f64], off: &[f64]| {
             let (mut board, mut room) = (stand.design.clone(), bench::Room::USUAL);
@@ -458,7 +457,7 @@ fn what_depends_on_the_moment() {
 #[test]
 fn all_tolerances_to_one_side() {
     let t = tested("gauge");
-    let stand = bench::Stand::new(&t.p, &t.d, t.plan.serial, t.f.as_ref()).unwrap();
+    let stand = bench::Stand::new(&t.p, &t.d, t.plan.serial, &t.f).unwrap();
     let mut board = stand.design.clone();
     for (names, share) in [(["r2", "r3", "r4", "r5"], 0.99), (["r1", "r6", "r7", "r8"], 1.01)] {
         for name in names {

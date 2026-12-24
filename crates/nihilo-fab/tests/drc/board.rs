@@ -167,6 +167,18 @@ pub fn finished(d: &Design, seed: u64) -> Layout {
     finished_at(d, seed, &[0.0, 90.0, 180.0, 270.0])
 }
 
+/// The same board with ground on `layers - 2` layers inside.
+pub fn pressed(d: &Design, l: &Layout, layers: u8) -> (Design, Layout) {
+    let (mut d, mut l) = (d.clone(), l.clone());
+    (d.board.layers, d.board.thickness_mm) = (layers, 1.6);
+    if layers >= 6 {
+        d.board.finish = Finish::Enig;
+    }
+    l.tracks.iter_mut().filter(|t| t.layer == Copper(1)).for_each(|t| t.layer = Copper(layers - 1));
+    l.pours = poured(&d, &l);
+    (d, l)
+}
+
 /// The same with parts turned by one of these angles.
 pub fn finished_at(d: &Design, seed: u64, angles: &[f64]) -> Layout {
     let finish = |placements| {
@@ -357,7 +369,7 @@ impl<'a> Maze<'a> {
             }
         }
         for layer in Face::ALL {
-            for p in copper::pieces(d, l, Copper(layer as u8)) {
+            for p in copper::pieces(d, l, d.board.copper(layer)) {
                 let own = p.net.map_or(SHUT, |n| n as u32 + 1);
                 m.near[layer.index()].insert(p.shape.bounds());
                 m.pads[layer.index()].push((p.shape.clone(), own));
@@ -605,7 +617,7 @@ impl<'a> Maze<'a> {
                 let layer = Face::ALL[a / n];
                 out.tracks.push(Track {
                     net,
-                    layer: Copper(layer as u8),
+                    layer: self.d.board.copper(layer),
                     width_mm: r.track_mm,
                     from: self.at(path[start] % n),
                     to: self.at(b % n),
@@ -706,15 +718,15 @@ pub fn routed(d: &Design, placements: Vec<Placement>, pitch: f64) -> Layout {
 
 /// Ground on both sides, by the rule under "Pours" in docs/FAB.md.
 pub fn poured(d: &Design, l: &Layout) -> Vec<Pour> {
-    Face::ALL.into_iter().map(|layer| Pour { net: d.ground, layer: Copper(layer as u8), polygons: pour(d, l, layer, d.ground) }).collect()
+    d.board.coppers().map(|layer| Pour { net: d.ground, layer, polygons: pour(d, l, layer, d.ground) }).collect()
 }
 
-pub fn pour(d: &Design, l: &Layout, layer: Face, net: NetId) -> Vec<Polygon> {
+pub fn pour(d: &Design, l: &Layout, layer: Copper, net: NetId) -> Vec<Polygon> {
     const FINE: f64 = 0.001;
     let (b, r) = (&d.board, &d.board.rules);
     let polygon = |s: Shape| Polygon::from(s.polygon(FINE));
     let (mut taken, mut spokes, mut holds) = (Vec::new(), Vec::new(), Vec::new());
-    for p in copper::pieces(d, l, Copper(layer as u8)) {
+    for p in copper::pieces(d, l, layer) {
         if p.net != Some(net) {
             taken.push(polygon(p.shape.grown(r.clearance_mm)));
             continue;
@@ -742,14 +754,12 @@ pub fn pour(d: &Design, l: &Layout, layer: Face, net: NetId) -> Vec<Polygon> {
     let holes = copper::holes(d, l).into_iter().filter(|h| !h.plated);
     let mut never: Vec<Polygon> = holes.map(|h| polygon(h.shape.grown(r.hole_clearance_mm))).collect();
     never.extend(b.holes.iter().map(|h| polygon(Shape::disc((h.x_mm, h.y_mm), h.keepout_mm))));
-    for p in l.placements.iter().filter(|p| p.face == layer) {
-        never.extend(d.footprint(p.part).keepouts.iter().filter(|k| k.pour).map(|k| polygon(place::rect(p, &k.area))));
+    for p in &l.placements {
+        let here = |k: &&Keepout| k.pour && (d.board.copper(p.face) == layer || (k.tracks && k.vias && d.board.face(layer).is_none()));
+        never.extend(d.footprint(p.part).keepouts.iter().filter(here).map(|k| polygon(place::rect(p, &k.area))));
     }
-    let foreign: Vec<Polygon> = copper::pieces(d, l, Copper(layer as u8))
-        .into_iter()
-        .filter(|p| p.net != Some(net))
-        .map(|p| polygon(p.shape.grown(r.clearance_mm)))
-        .collect();
+    let foreign: Vec<Polygon> =
+        copper::pieces(d, l, layer).into_iter().filter(|p| p.net != Some(net)).map(|p| polygon(p.shape.grown(r.clearance_mm))).collect();
     // The polygon of a shape is a little larger than the shape, which is right for
     // everything that is cut out, but not for the board itself.
     let board = [Polygon::from(place::outline(b, r.edge_mm + 2.0 * FINE).polygon(FINE))];

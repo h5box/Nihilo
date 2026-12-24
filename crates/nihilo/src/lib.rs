@@ -10,9 +10,11 @@ mod deploy;
 mod evolve;
 mod explain;
 mod fab;
+mod fit;
 mod init;
 mod jig_sheet;
 mod known;
+mod live;
 pub mod mcp;
 mod package;
 mod parts;
@@ -96,6 +98,8 @@ commands! {
     solids: Solids, Effect::Build;
     /// Turn the factory files of an existing board into a project
     decompile: Decompile, Effect::Source;
+    /// Find what the joints of a robot are like, stiffness, friction, rotor, delay, from a record of its commands and angles
+    fit: Fit, Effect::Source;
     /// Look up a diagnostic code, a package, or a topic such as `language`
     explain: Explain, Effect::None;
     /// Find parts by what they are and what they stand: `nihilo parts "transistor volts>=60V amps>=20A"`

@@ -1,0 +1,47 @@
+// The board in the stand: feeds the lever and passes on what the tip says.
+
+use mcu/ch32v003
+use connector/header
+use world/bench-supply
+use world/terminal
+
+device Hub {
+    brief "Feeds the lever and listens to it"
+    net V5 5V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+    in: Header4
+    in.P1 -- V5
+    in.P4 -- GND
+
+    // What it sends is for a computer.
+    in.P2 -- mcu.uart(link).tx
+
+    // To the tip: supply, the line on which it speaks, ground.
+    out: Header4
+    out.P1 -- V5
+    out.P2 -- mcu.uart(link).rx
+    out.P4 -- GND
+
+    harness {
+        bench: BenchSupply
+        bench.P -- in.P1
+        bench.N -- GND
+        term: Terminal
+        term.GND -- GND
+        term.RX -- in.P2
+        // While the board is alone.
+        tip: Terminal
+        tip.GND -- GND
+        tip.TX -- out.P2
+    }
+    limits { supply-current 200mA }
+}
+
+scenario passes_on for 500ms {
+    at 100ms send tip "tip 7 touched\n"
+    expect term "tip 7 touched\n" by 200ms
+}

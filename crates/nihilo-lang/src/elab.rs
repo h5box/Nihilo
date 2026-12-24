@@ -338,8 +338,10 @@ impl<'p> Elab<'p> {
                 }
                 "use" => self.use_statement(n),
                 "part" | "module" => self.define(n, path, &version),
+                "solid" => self.solids.push(n.clone()),
+                "gear" => self.gears.push(n.clone()),
                 "brief" | "footprint" => {}
-                _ => self.diags.push(unknown(&n.head, &file, &["package", "brief", "use", "part", "module", "footprint"])),
+                _ => self.diags.push(unknown(&n.head, &file, &["package", "brief", "use", "part", "module", "footprint", "solid", "gear"])),
             }
         }
         self.loading.pop();
@@ -712,7 +714,7 @@ impl<'p> Elab<'p> {
         for s in n.block.iter().flatten() {
             let StmtKind::Node(x) = &s.kind else { continue };
             let word = x.head.text.as_str();
-            let many = matches!(word, "place" | "text" | "hole" | "screws" | "rules");
+            let many = matches!(word, "place" | "text" | "hole" | "heatsink" | "screws" | "rules");
             if !many && !self.settings.insert(format!("{} {word}", n.head.text)) {
                 let text = format!("`{word}` is given twice in `{}`", n.head.text);
                 self.diags.push(Diag::error("E041", text).at(&x.head.span).help("keep one of them"));
@@ -853,7 +855,14 @@ impl<'p> Elab<'p> {
                     }
                 }
                 // What one side does not offer stays open.
-                let common: Vec<(usize, usize)> = a.roles.iter().filter_map(|(r, t)| Some((*t, has(b, r)?))).collect();
+                // Two controllers call the wire they send on `tx`, both of them.
+                let crossed = a.interface == Interface::Uart && self.of_two_chips(a, b);
+                let there = |role: &str| match role {
+                    "tx" if crossed => has(b, "rx"),
+                    "rx" if crossed => has(b, "tx"),
+                    role => has(b, role),
+                };
+                let common: Vec<(usize, usize)> = a.roles.iter().filter_map(|(r, t)| Some((*t, there(r)?))).collect();
                 if common.is_empty() {
                     let names = |x: &Bundle| x.roles.iter().map(|(r, _)| r.as_str()).collect::<Vec<_>>().join(", ");
                     return Err(
@@ -884,6 +893,15 @@ impl<'p> Elab<'p> {
             }
         }
         Ok(())
+    }
+
+    /// Whether these are functions of two different controllers.
+    fn of_two_chips(&self, a: &Bundle, b: &Bundle) -> bool {
+        let chip = |x: &Bundle| match self.terminals[x.roles.first()?.1] {
+            Terminal::Role { request, .. } => Some(self.requests[request].part),
+            _ => None,
+        };
+        matches!((chip(a), chip(b)), (Some(x), Some(y)) if x != y)
     }
 
     /// Left and right ends of a part inside a chain. One with a single pin is like a net.
