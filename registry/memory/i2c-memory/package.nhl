@@ -1,0 +1,119 @@
+package "1.0.0"
+brief "Memories on I2C that keep their contents without a supply: EEPROM and FRAM"
+use passive
+
+// The port has the address that belongs to three low address pins. The model refuses any other.
+// Drives: the highest guaranteed voltage of SDA over its current.
+// Pads: the common land pattern of SO-8 (JEDEC MS-012).
+
+part M24c02 {
+    class other
+    brief "M24C02, EEPROM of 256 bytes, 2.5 V to 5.5 V, SO-8"
+    param family text i2c
+    catalog "m24c02.csv"
+    cell in { supply VCC; vih 0.7; vil 0.3; absolute -0.5V..6.5V; capacitance 6pF; leakage 2uA; required }
+    cell bus { supply VCC; vih 0.7; vil 0.3; absolute -0.5V..6.5V; capacitance 8pF; leakage 2uA }
+    pin 1 E0 input cell in
+    pin 2 E1 input cell in
+    pin 3 E2 input cell in
+    pin 4 VSS ground
+    pin 5 SDA open-drain cell bus drive 190ohm
+    pin 6 SCL input cell bus
+    pin 7 WC input cell in
+    pin 8 VCC power-in operating 2.5V..5.5V absolute -0.5V..6.5V
+    port i2c I2C { sda SDA; scl SCL; address 0x50; max 400kHz }
+    need decoupling VCC 100nF within 5mm
+    rating { ambient -40C..85C; esd-hbm 3kV }
+    behavior "m24c02.c" { symbol m24c02 }
+    driver "i2c_memory_drv.c" "i2c_memory_drv.h"
+    source { cpl 270deg alike }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -3.6mm 2.5mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+part M24c64 {
+    class other
+    brief "M24C64, EEPROM of 8 KB, 2.5 V to 5.5 V, SO-8"
+    param family text i2c
+    catalog "m24c64.csv"
+    cell in { supply VCC; vih 0.7; vil 0.3; absolute -0.5V..6.5V; capacitance 6pF; leakage 2uA; required }
+    cell bus { supply VCC; vih 0.7; vil 0.3; absolute -0.5V..6.5V; capacitance 8pF; leakage 2uA }
+    pin 1 E0 input cell in
+    pin 2 E1 input cell in
+    pin 3 E2 input cell in
+    pin 4 VSS ground
+    pin 5 SDA open-drain cell bus drive 190ohm
+    pin 6 SCL input cell bus
+    pin 7 WC input cell in
+    pin 8 VCC power-in operating 2.5V..5.5V absolute -0.5V..6.5V
+    port i2c I2C { sda SDA; scl SCL; address 0x50; max 400kHz }
+    need decoupling VCC 100nF within 5mm
+    rating { ambient -40C..85C; esd-hbm 3kV }
+    behavior "m24c64.c" { symbol m24c64 }
+    driver "i2c_memory_drv.c" "i2c_memory_drv.h"
+    source { cpl 270deg alike }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -3.6mm 2.5mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+part At24c256c {
+    class other
+    brief "AT24C256C, EEPROM of 32 KB, 1.7 V to 5.5 V, SO-8"
+    param family text i2c
+    catalog "at24c256c.csv"
+    cell in { supply VCC; vih 0.7; vil 0.3; absolute -1V..7V; capacitance 6pF; leakage 2uA; required }
+    cell bus { supply VCC; vih 0.7; vil 0.3; absolute -1V..7V; capacitance 8pF; leakage 2uA }
+    pin 1 A0 input cell in
+    pin 2 A1 input cell in
+    pin 3 A2 input cell in
+    pin 4 GND ground
+    pin 5 SDA open-drain cell bus drive 190ohm
+    pin 6 SCL input cell bus
+    pin 7 WP input cell in
+    pin 8 VCC power-in operating 1.7V..5.5V absolute -1V..6.25V
+    port i2c I2C { sda SDA; scl SCL; address 0x50; max 400kHz }
+    need decoupling VCC 100nF within 5mm
+    rating { ambient -40C..85C }
+    behavior "at24c256c.c" { symbol at24c256c }
+    driver "i2c_memory_drv.c" "i2c_memory_drv.h"
+    source { cpl 270deg alike }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -3.6mm 2.5mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+part Fm24cl64b {
+    class other
+    brief "FM24CL64B, FRAM of 8 KB that is written at once, 2.7 V to 3.65 V, SO-8"
+    param family text i2c
+    catalog "fm24cl64b.csv"
+    cell in { supply VDD; vih 0.7; vil 0.3; absolute -1V..5V; capacitance 6pF; leakage 2uA; required }
+    cell bus { supply VDD; vih 0.7; vil 0.3; absolute -1V..5V; capacitance 8pF; leakage 2uA }
+    pin 1 A0 input cell in
+    pin 2 A1 input cell in
+    pin 3 A2 input cell in
+    pin 4 VSS ground
+    pin 5 SDA open-drain cell bus drive 133ohm
+    pin 6 SCL input cell bus
+    pin 7 WP input cell in
+    pin 8 VDD power-in operating 2.7V..3.65V absolute -1V..5V
+    port i2c I2C { sda SDA; scl SCL; address 0x50; max 1MHz }
+    need decoupling VDD 100nF within 5mm
+    rating { theta-ja 147C/W; ambient -40C..85C; esd-hbm 2kV }
+    behavior "fm24cl64b.c" { symbol fm24cl64b }
+    driver "i2c_memory_drv.c" "i2c_memory_drv.h"
+    source { cpl 270deg alike }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -3.6mm 2.5mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
