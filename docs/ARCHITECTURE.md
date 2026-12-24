@@ -19,9 +19,11 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-geom` | plane geometry: exact gaps, areas of polygons, areas with arcs | ir |
 | `nihilo-lang` | project directory → `Design`: parser, packages, inference, pin assignment | ir |
 | `nihilo-native` | `Design` + firmware → executable → `Session`; the C runtime is in `rt/`, the firmware interface in `fw/` | ir, lang |
+| `nihilo-motion` | links and joints: robot descriptions in, kinematics, tables for the engine `rt/nh_bodies.c` | ir |
 | `nihilo-check` | static laws, milliseconds | ir, geom, mech |
 | `nihilo-fab` | placement, routing, design rules, factory files | ir, geom |
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
+| `nihilo-solid` | parts that carry load: exact solids from named features, mass, STEP and STL | ir |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
 | `nihilo-lab` | whatever needs many simulations: evolve, redteam, test plan and its coverage | ir, geom, lang, native, check, mech |
 | `nihilo-decompile` | factory files → source | ir, geom, lang |
@@ -179,6 +181,40 @@ nothing.
 
 `Fidelity` sets the tolerances, not the equations: `Fast` for everyday runs and
 searching, `Exact` for attacks and the final word. Both are checked against ngspice.
+
+### Bodies
+
+`rt/nh_bodies.c` moves a tree of links on hinges, slides and fixed joints, or free in space. It is not yet
+joined to the scheduler: whoever steps it says with which torque each motor turns, and reads angle and
+speed (`nh_bodies.h` is the contract). The machine is a constant table that
+`nihilo_motion::Bodies::table` writes as C; what changes is one block without pointers, as everywhere.
+
+    let (bodies, said) = nihilo_motion::mjcf::read("so101.xml", nihilo_motion::SO101);
+    let c = bodies.unwrap().table("machine");      // const nh_machine machine
+    // compile it with nihilo_motion::ENGINE and nh_math.[ch]
+
+    nh_bodies_start(&machine, b);
+    for (;;) {
+        nh_bodies_motor(b, link, newton_metres);   /* at the shaft, stays until changed */
+        nh_bodies_step(&machine, b, 1e-3);
+        nh_bodies_shaft(&machine, b, link, &angle, &speed);
+    }
+
+Speeds first, then positions with the new speeds. All that is stiff is taken at the end of the step
+and solved together with the masses: damping, springs, dry friction, stops, elastic gears with play. That
+is the minimum of a convex function; Newton's method finds it in one or two rounds, and
+`nh_bodies.unsolved` counts the steps where it did not. So no friction or stiffness limits the step; what does
+is the motion itself, with an error proportional to the step.
+
+Dry friction is ideal but for a speed of 1e-6 rad/s that it lets through. A stop is as good as rigid and does
+not bounce. A gear loses a share of what it passes on, `1 - efficiency` when the motor drives and
+`1 - efficiency_back` when the load does, as dry friction that follows the torque of the step
+before. With `Gear` the rotor moves by itself behind a spring with play.
+
+The judge is MuJoCo 4.2.0 (`crates/nihilo-motion/tests`). Accelerations of 300 random states of the SO-101
+agree to 8e-16 of the largest, of 24 random trees with several joints per body, slides and free bodies to 3e-13. Seven
+seconds of the SO-101 with friction, servos and stops stay within 0.09 degrees. A step of the SO-101 takes
+2 us, so with 1 ms steps the arm runs some 500 times faster than the clock.
 
 ### Firmware
 
@@ -423,6 +459,16 @@ pub fn jig(d: &Design, l: &Layout, plan: &TestPlan) -> Result<Vec<Solid>, Diags>
 /// Why no contact of the jig gets to a place on the board, and what would help.
 pub fn obstacle(d: &Design, l: &Layout, p: &Probe) -> Option<(String, String)>;
 
+// nihilo-solid
+/// Makes the features one after the other; an error (M003) names the one that cannot be made.
+pub fn build(spec: &nihilo_ir::solid::SolidSpec) -> Result<Solid, Diag>;
+impl Solid {
+    pub fn volume(&self) -> f64;                       // mm3
+    pub fn mass(&self, density: f64) -> Mass;          // g/cm3; kg, mm, kg m2 about the centre
+    pub fn step(&self) -> Result<String, Diag>;        // AP214, mm
+    pub fn mesh(&self, error_mm: f64) -> Result<Mesh, Diag>;
+}
+
 // nihilo-physics
 /// The heat of every part in the scenario that heats it most.
 pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64>;
@@ -475,6 +521,30 @@ from the copper, so a layout that connects the wrong things cannot pass.
 
 [FAB.md](FAB.md) has the rules, the file formats, the shape of the enclosure and the
 prices.
+
+### Parts that carry load
+
+`nihilo_ir::solid::SolidSpec` is a list of features with names: a form added or cut away at one
+or more places, edges rounded or bevelled. An edge is meant by the two sides that meet there,
+`("wall.right", "foot.top")`, never by a number, and a face keeps the name of the feature that
+made it through all that follows. `nihilo-solid` makes an exact solid of it.
+
+The geometry kernel is `arris` 0.15.0 (Rust without `unsafe`, MIT or Apache-2.0), decided on 24
+December 2026 after a trial against the alternative of teaching the stacked slabs of `nihilo-mech`
+cuts from a second side. A bracket, a link with bearing seats from both sides and a motor flange
+agree with closed formulas to 1e-9 in volume; OpenCASCADE reads each STEP file as one valid solid
+and finds the same volume, area, box, centre and inertia; two runs give the same bytes; of three
+hundred random brackets none came out wrong or was refused. The kernel is young and its interface
+changes with every release: its version is fixed, only `kernel.rs` names it, and every solid
+passes its complete checker before anybody sees it. Of the crates that it brings along, the
+libraries for matrices contain `unsafe`, as `serde_json` does.
+
+`nihilo_lang/src/solid.rs` reads `solid` from the source. It finds the flat side that a hole starts
+in, and puts the `mount` of a part there; the rest is names and numbers.
+`nihilo_ir::gear` holds the law of cycloidal gears: one set of numbers gives the outline of the
+disc, as arcs within 0.001 mm of the true curve, and the cuts in all that touches it.
+
+Enclosures and jigs stay with the slabs of `nihilo-mech`, which are faster and serve them well.
 
 ### The bench of whole boards
 
