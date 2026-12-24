@@ -18,11 +18,13 @@ static void leader_wakes(nh_part *p, void *state, nh_time at);
 #undef nh_console
 #undef nh_wake_at
 
+/* No constant of an enum: it is more than an int holds, and on Windows an enum is no larger. */
+#define CYCLE (20 * NH_MS)
+
 enum {
     SERVOS = 6,
     BOARD = 200, /* guard.h */
     BOARD_STATE = 16,
-    CYCLE = 20 * NH_MS,
     BOARD_EVERY = 5, /* cycles */
     ROUND = 100,     /* cycles */
     BEHIND = 114,    /* steps, 10 degrees: a servo that is further away does not follow */
