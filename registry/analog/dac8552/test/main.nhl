@@ -1,0 +1,47 @@
+// Both outputs with a load, and a reference of its own.
+use passive
+use mcu/ch32v003
+use analog/dac8552
+use world/bench-supply
+
+device Dac8552Test {
+    net V3V3 3.3V
+    net GND ground
+    net REF
+    net A
+    net B
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    u: Dac8552
+    u.VDD -- V3V3
+    u.GND -- GND
+    u.VREF -- REF
+    mcu.out(sync) -- u.SYNC
+    mcu.out(sclk) -- u.SCLK
+    mcu.out(din) -- u.DIN
+    // At a quarter this output sinks, at a half it feeds B.
+    u.VOUTA -- A -- ra: Res(4.7k) -- V3V3
+    // From the other output: it shows with which resistance this one rests.
+    u.VOUTB -- B -- rb: Res(1k) -- A
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        ref: BenchSupply
+        ref.P -- REF
+        ref.N -- GND
+    }
+}
+
+scenario steps for 120ms {
+    at 0s { set supply.volts 3.3V; set ref.volts 2.5V }
+    // 0x4000 of 65536 is a quarter; the output has 1 ohm. B rests with 1 kohm: half of A.
+    expect volts A 0.6235V..0.6265V from 30ms to 45ms
+    expect volts B 0.3115V..0.3135V from 30ms to 45ms
+    // From 50 ms on half of the reference.
+    expect volts A 1.247V..1.253V from 65ms to 78ms
+    // The reference halves, and so do the outputs.
+    at 80ms set ref.volts 1.25V
+    expect volts A 0.623V..0.627V from 85ms to 120ms
+}

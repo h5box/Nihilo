@@ -1,0 +1,33 @@
+// C004
+// The converter at 5 V: it takes 3.6 V.
+use passive
+use mcu/ch32v003
+use analog/ads131m04
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+    u: Ads131m04
+    u.AVDD -- V5
+    u.DVDD -- V5
+    u.GND -- GND
+    u.SYNC -- V5
+    u.CLKIN -- GND
+    u.CS -- GND
+    u.SCLK -- GND
+    u.DIN -- GND
+    u.DOUT -- r: Res(10k) -- V5
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s set s.volts 5V
+}

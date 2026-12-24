@@ -1,0 +1,13 @@
+# LM66100, SLVSEZ8A, June 2019
+# Limits that hang on another pin, or that the package has no word for:
+# Lm66100 operating CE: 0V to 5.5V, page 4
+part,what,pin,low,high,page
+Lm66100,absolute,VIN,-6V,6V,4
+Lm66100,absolute,VOUT,-0.3V,6V,4
+Lm66100,absolute,CE,-0.3V,6V,4
+Lm66100,absolute,ST,-0.3V,6V,4
+Lm66100,operating,VIN,1.5V,5.5V,4
+Lm66100,amps,,,1.5A,4
+Lm66100,theta-ja,,,192C/W,4
+Lm66100,junction,,-40C,125C,4
+Lm66100,esd-hbm,,,2kV,4

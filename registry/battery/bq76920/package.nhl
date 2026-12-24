@@ -1,0 +1,85 @@
+package "1.0.0"
+brief "Battery monitor for 3 to 5 cells in series, I2C, with drivers for low-side transistors"
+
+// Texas Instruments SLUSBK2I (BQ769x0), pages 3 to 45. Typical values. It measures every cell each
+// 250 ms and the current through a shunt, and opens the discharge or the charge transistor when a limit
+// is broken for too long. Only the host shuts them, and only the host balances cells.
+// It sleeps, with REGOUT off, until TS1 is lifted above 1 V for 2 ms: a button to VC1 behind 10 kohm.
+// SRP lies at the shunt's end to the cells, where VSS is tied, too; SRN at the one to the pack's minus.
+// The piece of the model has the gain and the offset of the datasheet's example, 380 uV and 30 mV.
+// Left out: heat of the chip itself, and how far the clocks of real pieces lie apart. The thermistors'
+// pull-ups stay on between two measurements. The resistance behind SDA and ALERT is an estimate; for
+// ALERT the datasheet has three quarters of REGOUT at 1 mA, which 500 ohm keep.
+part Bq76920 {
+    class other
+    brief "BQ7692000PWR, TSSOP-20"
+    pin 1 DSG output supply REGSRC absolute -0.3V..20V
+    pin 2 CHG output supply REGSRC absolute -0.3V..20V
+    pin 3 VSS ground
+    pin 4 SDA bidir vih 1.875V vil 0.625V drive 100ohm max 3mA absolute -0.3V..3.6V
+    pin 5 SCL input vih 1.875V vil 0.625V absolute -0.3V..3.6V
+    pin 6 TS1 analog absolute -0.3V..3.6V required
+    pin 7 CAP1 analog absolute -0.3V..3.6V required
+    pin 8 REGOUT power-out absolute -0.3V..3.6V
+    pin 9 REGSRC power-in operating 6V..25V absolute -0.3V..36V
+    pin 10 BAT power-in operating 6V..25V absolute -0.3V..36V
+    pin 11 NC no-connect
+    pin 12 VC5 analog absolute -0.3V..36V required
+    pin 13 VC4 analog absolute -0.3V..28.8V required
+    pin 14 VC3 analog absolute -0.3V..21.6V required
+    pin 15 VC2 analog absolute -0.3V..14.4V required
+    pin 16 VC1 analog absolute -0.3V..7.2V required
+    pin 17 VC0 analog absolute -0.3V..3.6V required
+    pin 18 SRP analog absolute -0.3V..3.6V required
+    pin 19 SRN analog absolute -0.3V..3.6V required
+    pin 20 ALERT bidir supply REGOUT vih 1.5V vil 1V drive 500ohm max 1mA absolute -0.3V..3.6V
+    // 0x10 to write, 0x11 to read.
+    port i2c I2C { sda SDA; scl SCL; address 0x08; max 100kHz }
+    need decoupling REGSRC 1uF within 10mm
+    need decoupling REGOUT 1uF within 10mm
+    need decoupling BAT 1uF within 10mm
+    // What one piece differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads every cell 10 mV too high, as much as is typical at 25 C"
+    stimulus upset 0 0..1 "1: a transient has upset the chip: DEVICE_XREADY"
+    model {
+        supply run run VSS volts 0V ohms 1kohm
+        // 4 % from no load to 10 mA is the limit; 7.5 ohm lie between the lowest voltages at none and 20 mA.
+        ldo core REGSRC REGOUT VSS run volts 2.5V dropout_ohms 50ohm limit 38mA iq 0A en_volts 1V out_ohms 7.5ohm
+        // Gates: 12 V, or 1 to 2 V less than REGSRC; 10 nF rise within 200 us and fall within 60 us at DSG.
+        ldo gates REGSRC high VSS run volts 12V dropout_ohms 1ohm dropout_volts 1.5V limit 10mA iq 0A en_volts 1V
+        capacitor held high VSS farads 1nF esr 10ohm
+        switch chg_push high CHG ron 9kohm
+        switch chg_pull CHG VSS ron 1Mohm closed 1
+        switch dsg_push high DSG ron 9kohm
+        switch dsg_pull DSG VSS ron 2.5kohm closed 1
+        diode clamp VSS CHG is 1e-14A bv 20V rbv 100ohm
+        resistor quiet ALERT VSS ohms 2.5Mohm
+        resistor sense SRP SRN ohms 2.5Mohm
+        // Thermistors hang at 3.3 V over their set.
+        supply ref1 CAP1 VSS volts 0V ohms 20ohm
+        switch ts1_up CAP1 TS1 ron 9.98kohm
+        // Input current of a cell, 0.1 uA, and the transistor that balances it.
+        switch cell1 VC1 VC0 ron 5ohm roff 37Mohm
+        switch cell2 VC2 VC1 ron 5ohm roff 37Mohm
+        switch cell3 VC3 VC2 ron 5ohm roff 37Mohm
+        switch cell4 VC4 VC3 ron 5ohm roff 37Mohm
+        switch cell5 VC5 VC4 ron 5ohm roff 37Mohm
+    }
+    // One set of five starts between 4 and 5 V, and stops at 3.6 V at the latest.
+    behavior "bq76920.c" { symbol bq769x0; supply BAT on 4.5V off 3.6V }
+    driver "bq769x0_drv.c" "bq769x0_drv.h"
+    rating { theta-ja 93.7C/W; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "BQ7692000PWR"; lcsc "C2871396"
+        cpl 270deg
+        price 2.2937USD; price 1.9298USD from 10; price 1.7026USD from 30
+        price 1.4688USD from 100; price 1.3634USD from 500; price 1.3173USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq76920.pdf"
+    }
+    // The maker's land pattern PW0020A.
+    footprint "TSSOP-20" {
+        dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
+        courtyard 7.8mm x 7mm
+    }
+    body 4.4mm x 6.5mm x 1.2mm color "#202020"
+}

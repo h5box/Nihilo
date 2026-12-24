@@ -1,0 +1,186 @@
+// The circuit of figure 37 of the datasheet: 900 ohm at ISET for 0.99 A, 1.22 kohm at ILIM for 1.32 A.
+use passive
+use battery/bq24074
+use bench
+use world/bench-load
+
+device TestBq24074 {
+    // It holds its die at 125 C whatever the room; the check would add the difference to that.
+    limits { ambient 10C..25C }
+    net VIN
+    net BAT
+    net OUT
+    net PGOOD
+    net CHG
+    net TS
+    net ISET
+    net ILIM
+    net GND ground
+    u: Bq24074
+    u.IN -- VIN -- cin: Cap(1uF) -- GND
+    u.BAT -- BAT -- cbat: Cap(4.7uF) -- GND
+    u.OUT -- OUT -- cout: Cap(4.7uF) -- GND
+    u.VSS -- GND
+    u.TS -- TS
+    u.ISET -- ISET -- r1: Res(680) -- r5: Res(220) -- GND
+    u.ILIM -- ILIM -- r2: Res(1k) -- r6: Res(220) -- GND
+    OUT -- r3: Res(10k) -- PGOOD -- u.PGOOD
+    OUT -- r4: Res(10k) -- CHG -- u.CHG
+    harness {
+        port: BenchCable
+        port.P -- VIN
+        port.N -- GND
+        cell: BenchCell
+        cell.P -- BAT
+        cell.N -- GND
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+        warm: BenchResistor
+        warm.A -- TS
+        warm.B -- GND
+        timer: BenchResistor
+        timer.A -- u.TMR
+        timer.B -- GND
+        en: BenchSwitches
+        en.EN1 -- u.EN1
+        en.EN2 -- u.EN2
+        en.CE -- u.CE
+        en.N -- GND
+    }
+}
+
+// Dead below 1.8 V: 7.5 mA. Below 3 V 88 V over 900 ohm: 98 mA. Then 0.99 A, shown as 1 / 400 at ISET.
+// 4.2 V at the cell less 0.1 ohm: 0.5 A at 4.15 V. It ends below a tenth, after 25 ms.
+scenario charges for 1100ms {
+    set cell.volts 1.5V
+    expect volts PGOOD ..0.2V from 5ms to 700ms
+    expect volts CHG ..0.2V from 5ms to 600ms
+    expect volts OUT 4.35V..4.45V from 10ms
+    expect volts BAT 1.5V..1.502V from 40ms to 90ms
+    at 100ms set cell.volts 2.5V
+    expect volts ISET 0.21V..0.23V from 140ms to 190ms
+    expect volts BAT 2.509V..2.511V from 140ms to 190ms
+    at 200ms set cell.volts 3.7V
+    expect volts ISET 2.2V..2.25V from 240ms to 390ms
+    expect volts BAT 3.795V..3.805V from 240ms to 390ms
+    at 400ms set cell.volts 4.15V
+    expect volts BAT 4.19V..4.201V from 420ms to 590ms
+    expect volts ISET 1.09V..1.14V from 420ms to 590ms
+    at 600ms set cell.volts 4.195V
+    expect volts CHG 4V.. from 640ms
+    expect volts ISET ..0.03V from 640ms to 790ms
+    // Again below 4.1 V, after 62.5 ms and a look for 0.25 s whether there is a cell. No light for that.
+    at 700ms set cell.volts 4.05V
+    expect volts BAT 4.049V..4.051V from 740ms to 990ms
+    expect volts BAT 4.14V..4.16V from 1030ms
+}
+
+// The device first. 1.32 A may come in, of which 0.99 A goes to the cell until the device takes more than
+// 0.33 A; OUT then stands at 4.3 V. At 2 A the cell gives the rest: OUT is below it.
+scenario shares for 600ms {
+    set cell.volts 3.7V
+    set load.amps 0.3A
+    expect volts BAT 3.795V..3.805V from 40ms to 90ms
+    expect volts OUT 4.35V..4.41V from 40ms to 90ms
+    at 100ms set load.amps 0.9A
+    expect volts OUT 4.25V..4.31V from 120ms to 190ms
+    expect volts BAT 3.74V..3.746V from 120ms to 190ms
+    at 200ms set load.amps 2A
+    expect volts OUT 3.55V..3.62V from 210ms to 290ms
+    expect volts BAT 3.63V..3.64V from 210ms to 290ms
+    expect volts VIN 4.93V..4.94V from 210ms to 290ms
+    at 300ms set load.amps 0A
+    expect volts OUT 4.35V..4.45V from 320ms
+    expect volts BAT 3.795V..3.805V from 320ms
+}
+
+// A thin cable at a USB port: 0.475 A would bring 5 V behind 2 ohm to 4.05 V. It takes what leaves 4.5 V,
+// 0.25 A. With both pins low 95 mA, which is all that a port gives before it was asked.
+scenario usb for 400ms {
+    set port.ohms 2
+    set cell.volts 3.7V
+    set en.en1 1
+    set en.en2 0
+    expect volts VIN 4.47V..4.53V from 60ms to 190ms
+    expect volts BAT 3.722V..3.727V from 60ms to 190ms
+    at 200ms set en.en1 0
+    expect volts VIN 4.79V..4.82V from 240ms to 290ms
+    // Both high: nothing from the port, the device lives on the cell.
+    at 300ms { set en.en1 1; set en.en2 1 }
+    expect volts VIN 4.99V.. from 320ms
+    expect volts OUT 3.685V..3.7V from 320ms
+    expect volts PGOOD ..0.2V from 5ms
+}
+
+// It comes slowly, sags to half, goes; 12 V are too many. The device never notices more than the cell.
+scenario supply for 700ms {
+    set port.volts 0V
+    set cell.volts 3.7V
+    set load.amps 0.1A
+    expect volts OUT 3.6V..4.45V from 1ms
+    expect volts OUT 3.67V..3.685V from 1ms to 80ms
+    at 10ms set port.volts 5V over 100ms
+    expect volts PGOOD ..0.2V from 100ms to 195ms
+    expect volts BAT 3.795V..3.805V from 150ms to 190ms
+    at 200ms set port.volts 2.5V
+    expect volts PGOOD 3.5V.. from 205ms to 295ms
+    expect volts OUT 3.67V..3.685V from 210ms to 290ms
+    at 300ms set port.volts 5V
+    expect volts BAT 3.795V..3.805V from 340ms to 390ms
+    at 400ms set port.volts 12V
+    expect volts PGOOD 3.5V.. from 405ms to 495ms
+    expect volts OUT 3.67V..3.685V from 410ms to 490ms
+    at 500ms set port.volts 5V
+    expect volts PGOOD ..0.2V from 510ms to 595ms
+    at 600ms set port.volts 0V
+    expect volts VIN ..0.1V from 640ms
+    expect volts OUT 3.67V..3.685V from 610ms
+}
+
+// OUT held to ground without an input: the cell is let go within 0.5 ms and tried every 60 ms.
+scenario short for 500ms {
+    set port.volts 0V
+    set cell.volts 3.7V
+    at 100ms set load.shorted 1
+    expect volts BAT 3.69V.. from 102ms to 159ms
+    expect volts OUT ..0.1V from 101ms to 159ms
+    at 300ms set load.shorted 0
+    expect volts OUT 3.65V..3.7V from 370ms
+}
+
+// The pack at 60 C and below 0 C: nothing into it, and the light stays. 30 kohm are 2.25 V.
+scenario pack for 600ms {
+    set cell.volts 3.7V
+    at 100ms set warm.kiloohms 3
+    expect volts BAT 3.699V..3.701V from 160ms to 290ms
+    expect volts CHG ..0.2V from 10ms to 590ms
+    at 300ms set warm.kiloohms 10
+    expect volts BAT 3.795V..3.805V from 370ms to 390ms
+    at 400ms set warm.kiloohms 30
+    expect volts BAT 3.699V..3.701V from 460ms to 590ms
+}
+
+// 9 V in and 3 V in the cell: at 1 A 6 W, 44.5 C/W. It gives what makes 125 C of 25 C: 2.25 W, 0.37 A.
+scenario warm for 200ms {
+    set port.volts 9V
+    set cell.volts 3.1V
+    expect volts BAT 3.135V..3.141V from 60ms
+    expect volts OUT 4.35V..4.45V from 10ms
+}
+
+// 48 s for each kohm at TMR, for a cell that stays below 3 V; 1.1 kohm are 53 s, less than the maker allows,
+// so that nobody waits for a quarter of an hour. Then nothing flows and the light flashes at 2 Hz, until
+// CE is high once.
+scenario timer for 60s {
+    set timer.kiloohms 1.1
+    set cell.volts 2.5V
+    expect volts BAT 2.509V..2.511V from 100ms to 52s
+    expect volts CHG ..0.2V from 10ms to 52s
+    expect volts BAT 2.499V..2.501V from 53.5s to 57.9s
+    expect pulses CHG 7..9 from 53.9s to 57.9s
+    at 58s set en.ce 1
+    expect volts CHG 4V.. from 58.01s to 58.4s
+    at 58.5s set en.ce 0
+    expect volts BAT 2.509V..2.511V from 59s
+}

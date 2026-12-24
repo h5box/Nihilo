@@ -1,0 +1,13 @@
+# SDA: the second reader wrote bidir. It is an input and an open drain, which is open-drain here.
+part,pad,name,kind
+# Ads1115: TI SBAS444B (Rev. B, October 2009), page 4, DGS MSOP-10 (VSSOP-10)
+Ads1115,1,ADDR,input
+Ads1115,2,ALERT,open-drain
+Ads1115,3,GND,ground
+Ads1115,4,AIN0,analog
+Ads1115,5,AIN1,analog
+Ads1115,6,AIN2,analog
+Ads1115,7,AIN3,analog
+Ads1115,8,VDD,power-in
+Ads1115,9,SDA,open-drain
+Ads1115,10,SCL,input

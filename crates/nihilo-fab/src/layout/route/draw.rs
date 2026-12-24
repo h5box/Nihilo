@@ -3,10 +3,10 @@
 
 use super::negotiate::Router;
 use super::net::Net;
-use super::scene::{CLEAR_OF_KEEPOUT, Scene};
+use super::scene::{CLEAR_OF_KEEPOUT, Kind, Scene};
 use super::search::Path;
 use nihilo_geom::{Point, Shape, point_segment, segments};
-use nihilo_ir::{BoardSpec, Face, Layout, NetId, Track, Via};
+use nihilo_ir::{Copper, Layout, NetId, Track, Via};
 
 /// A track is moved sideways by no more than this to meet the middle of a pad.
 const SHIFT_MM: f64 = 1.0;
@@ -18,7 +18,7 @@ const SHORT_MM: f64 = 1e-6;
 /// Tracks on one side that follow each other.
 struct Run {
     net: NetId,
-    layer: Face,
+    layer: Copper,
     points: Vec<Point>,
     /// Width of every piece between two points.
     widths: Vec<f64>,
@@ -30,7 +30,7 @@ pub fn draw(r: &Router, l: &mut Layout) {
     l.vias = vias(r);
     let mut s = Sheet { scene: r.scene, runs: runs(r), vias: &l.vias };
     s.move_ends();
-    l.tracks = s.runs.iter().flat_map(|x| x.tracks(r.scene.board)).collect();
+    l.tracks = s.runs.iter().flat_map(Run::tracks).collect();
 }
 
 /// All paths, each with the net it belongs to.
@@ -40,12 +40,13 @@ fn paths<'a>(r: &'a Router) -> impl Iterator<Item = (&'a Net, &'a Path)> {
 
 fn vias(r: &Router) -> Vec<Via> {
     let rules = &r.scene.board.rules;
-    let mut out = Vec::new();
+    let via = |net, (x_mm, y_mm): Point| Via { net, x_mm, y_mm, drill_mm: rules.via_drill_mm, diameter_mm: rules.via_mm };
+    let there = r.scene.pads.iter().filter(|p| p.kind == Kind::Via);
+    let mut out: Vec<Via> = there.filter_map(|p| Some(via(p.net?, p.at))).collect();
     for (net, path) in paths(r) {
         let through = |w: &&[u32]| r.raster.direction(w[0] as usize, w[1] as usize).is_none();
         for step in path.nodes.windows(2).filter(through) {
-            let (x_mm, y_mm) = r.raster.point(step[0] as usize);
-            let via = Via { net: net.id, x_mm, y_mm, drill_mm: rules.via_drill_mm, diameter_mm: rules.via_mm };
+            let via = via(net.id, r.raster.point(step[0] as usize));
             if !out.contains(&via) {
                 out.push(via);
             }
@@ -60,7 +61,7 @@ fn runs(r: &Router) -> Vec<Run> {
         let pad = |node: u32| net.pads_at(node).next().map(|i| net.pads[i]);
         for (nodes, wide) in sides(r, path) {
             let (points, widths) = corners(r, &nodes, &wide);
-            let layer = Face::ALL[nodes[0] as usize / r.raster.side()];
+            let layer = Copper((nodes[0] as usize / r.raster.side()) as u8);
             out.push(Run { net: net.id, layer, points, widths, pads: [pad(nodes[0]), pad(nodes[nodes.len() - 1])] });
         }
     }
@@ -125,10 +126,9 @@ impl Run {
         }
     }
 
-    fn tracks(&self, board: &BoardSpec) -> impl Iterator<Item = Track> + use<'_> {
-        let layer = board.copper(self.layer);
+    fn tracks(&self) -> impl Iterator<Item = Track> + '_ {
         let pieces = self.points.windows(2).zip(&self.widths);
-        pieces.map(move |(ends, width_mm)| Track { net: self.net, layer, width_mm: *width_mm, from: ends[0], to: ends[1] })
+        pieces.map(|(ends, width_mm)| Track { net: self.net, layer: self.layer, width_mm: *width_mm, from: ends[0], to: ends[1] })
     }
 }
 
@@ -176,7 +176,7 @@ impl Sheet<'_> {
         let run = &self.runs[i];
         let (Some(pad), &[a, b, ..]) = (run.pads[0].map(|p| &self.scene.pads[p]), &run.points[..]) else { return };
         let half = run.widths[0] / 2.0;
-        let closed = self.scene.closed.iter().filter(|k| k.tracks && k.on[run.layer.index()]);
+        let closed = self.scene.closed.iter().filter(|k| k.tracks && k.on.has(run.layer.index()));
         let closed: Vec<&Shape> = closed.map(|k| &k.area).filter(|k| k.distance_to(a) < half + CLEAR_OF_KEEPOUT).collect();
         let outside = |t: f64| closed.iter().all(|k| k.distance_to(between(a, b, t)) >= half + CLEAR_OF_KEEPOUT);
         if closed.is_empty() || !outside(1.0) {
@@ -260,9 +260,9 @@ impl Sheet<'_> {
     fn clear(&self, run: &Run, a: Point, b: Point, width: f64) -> bool {
         let (s, r, half, side) = (self.scene, &self.scene.board.rules, width / 2.0, run.layer.index());
         let far = |gap: f64, least: f64| gap >= least - ROUNDING;
-        let pads = || s.pads.iter().filter(|p| p.on[side] && p.net != Some(run.net));
+        let pads = || s.pads.iter().filter(|p| p.on.has(side) && p.net != Some(run.net));
         let holes = || s.holes.iter().filter(|h| !h.plated || h.net != Some(run.net)).filter_map(|h| Some((h, h.keep?)));
-        let closed = || s.closed.iter().filter(|k| k.on[side] && k.tracks);
+        let closed = || s.closed.iter().filter(|k| k.on.has(side) && k.tracks);
         s.inside(a, half)
             && s.inside(b, half)
             && pads().all(|p| far(p.shape.distance_to_segment(a, b), half + r.clearance_mm))
@@ -326,7 +326,7 @@ mod tests {
             way = (way + [1, 2, 6, 7][rng.below(4)]) % 8;
         }
         let widths = (0..pieces).map(|_| [0.2, 0.4][rng.below(2)]).collect();
-        Run { net: 0, layer: Face::Top, points, widths, pads: [Some(0), Some(1)] }
+        Run { net: 0, layer: Copper::TOP, points, widths, pads: [Some(0), Some(1)] }
     }
 
     /// However its ends are moved, a run leads from pad to pad, straight and at 45
@@ -342,7 +342,7 @@ mod tests {
             let before = run.points.clone();
             let mut s = Sheet { scene: &scene, runs: vec![run], vias: &[] };
             s.move_ends();
-            let tracks: Vec<Track> = s.runs[0].tracks(&BoardSpec::default()).collect();
+            let tracks: Vec<Track> = s.runs[0].tracks().collect();
             let what = format!("round {round}: {before:?} became {tracks:?}");
             for t in &tracks {
                 let (dx, dy) = ((t.to.0 - t.from.0).abs(), (t.to.1 - t.from.1).abs());
@@ -365,7 +365,7 @@ mod tests {
         scene.pads = vec![pad(0, (7.72, 10.25), (0.76, 0.85)), pad(0, (6.775, 11.8), (0.75, 1.0)), pad(0, (8.725, 11.8), (0.75, 1.0))];
         let run = |points: [Point; 3], end| Run {
             net: 0,
-            layer: Face::Top,
+            layer: Copper::TOP,
             points: points.into(),
             widths: vec![0.2; 2],
             pads: [Some(0), Some(end)],
@@ -373,8 +373,8 @@ mod tests {
         let runs = vec![run([(7.5, 10.5), (7.5, 10.9), (7.0, 11.4)], 1), run([(8.0, 10.5), (8.0, 10.9), (8.5, 11.4)], 2)];
         let mut s = Sheet { scene: &scene, runs, vias: &[] };
         s.move_ends();
-        for a in s.runs[0].tracks(&BoardSpec::default()) {
-            for b in s.runs[1].tracks(&BoardSpec::default()) {
+        for a in s.runs[0].tracks() {
+            for b in s.runs[1].tracks() {
                 let above =
                     |t: &Track| Shape::stroke(t.from, t.to, t.width_mm).distance(&Shape::stroke((0.0, 10.8), (20.0, 10.8), 0.0)) == 0.0;
                 let gap = segments(a.from, a.to, b.from, b.to) - 0.2;

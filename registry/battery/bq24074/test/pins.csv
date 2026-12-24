@@ -1,0 +1,19 @@
+# Texas Instruments SLUS810K, page 5
+pad,name,kind
+1,TS,analog
+2,BAT,power-out
+3,BAT,power-out
+4,CE,input
+5,EN2,input
+6,EN1,input
+7,PGOOD,open-drain
+8,VSS,ground
+9,CHG,open-drain
+10,OUT,power-out
+11,OUT,power-out
+12,ILIM,analog
+13,IN,power-in
+14,TMR,analog
+15,ITERM,analog
+16,ISET,analog
+17,VSS,ground

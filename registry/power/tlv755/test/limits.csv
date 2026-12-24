@@ -1,0 +1,13 @@
+# TLV755P, SBVS320D, September 2024
+# Read from ds/tlv755p.pdf. theta-JA is JEDEC for DBV; on the evaluation board it is 100.8 C/W.
+# Limits that hang on another pin, or that the package has no word for:
+# Tlv75533 operating EN: 0V to 5.5V, page 4
+part,what,pin,low,high,page
+Tlv75533,absolute,IN,-0.3V,6.0V,4
+Tlv75533,absolute,EN,-0.3V,6.0V,4
+Tlv75533,absolute,OUT,-0.3V,6.0V,4
+Tlv75533,operating,IN,1.45V,5.5V,4
+Tlv75533,amps,,,500mA,4
+Tlv75533,theta-ja,,,231.1C/W,5
+Tlv75533,junction,,-40C,125C,4
+Tlv75533,esd-hbm,,,1kV,4

@@ -25,6 +25,8 @@ pub struct Feed {
     /// Path of the part, for names.
     pub name: String,
     pub part: PartId,
+    /// The pin of the harness through which it comes, and the net of the device.
+    pub pin: PinRef,
     pub net: NetId,
     /// The source inside the harness part, and its stimulus for the voltage.
     pub element: String,
@@ -174,7 +176,7 @@ fn contacts(d: &Design) -> (Vec<Contact>, Vec<String>, Vec<String>) {
     (struck, grounded, loose)
 }
 
-fn is_usb(d: &Design, part: PartId) -> bool {
+pub fn is_usb(d: &Design, part: PartId) -> bool {
     d.def(part).ports.iter().any(|p| p.interface == Interface::Usb)
 }
 
@@ -208,16 +210,20 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
                 continue;
             };
             let knob = e.bind.get("volts").cloned();
-            let contact = d.pins_on(net).find(|(r, _)| d.def(r.part).class == PartClass::Connector).map(|(r, _)| d.pin_path(r));
+            let pin = PinRef { part, pin };
+            let is_contact = |r: &PinRef| d.def(r.part).class == PartClass::Connector;
+            let said = d.plugged(pin).find(is_contact);
+            let contact = said.or_else(|| d.pins_on(net).map(|(r, _)| r).find(is_contact)).map(|r| d.pin_path(r));
             out.push(Feed {
                 name,
                 part,
+                pin,
                 net,
                 element: e.name.clone(),
                 volts: knob.as_ref().map_or(e.params["volts"], |k| untouched(d, part, k)),
                 knob,
                 ohms: e.params["ohms"],
-                plug: cable::plug(d, net),
+                plug: cable::plug(d, pin),
                 usb: is_usb(d, part),
                 contact,
             });

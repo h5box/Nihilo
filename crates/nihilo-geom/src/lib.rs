@@ -5,10 +5,13 @@
 //! as in [`nihilo_ir::Polygon`]. Everything is deterministic: set operations run
 //! on integers, one nanometre apart.
 
+pub mod classes;
 pub mod copper;
+pub mod edge;
 pub mod exact;
 pub mod font;
 mod grid;
+pub mod impedance;
 pub mod place;
 pub mod plug;
 pub mod plunger;
@@ -20,7 +23,7 @@ pub mod surface;
 
 pub use grid::Grid;
 pub use region::{area, bounds, contains, distance, edges, gap, grow, intersect, subtract, triangulate, union};
-pub use shape::Shape;
+pub use shape::{Bow, Shape};
 
 pub type Point = (f64, f64);
 

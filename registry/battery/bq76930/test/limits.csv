@@ -1,0 +1,60 @@
+# BQ769x0, ZHCSCE2I (English SLUSBK2), March 2022
+# Pages are those of the ZHCSCE2I file (C2871396 and C2862721 are identical). C368606 is SLUSBK2G, May 2016, with the same voltages, theta-JA, ambient and ESD, on its pages 12 to 14.
+# SLUSBK2G prints n x 7.2 V for all n, also relative to VC5x and VC10x; SLUSBK2I corrects it to (n-5) and (n-10) x 7.2 V, which is used here.
+# The pin table prints VC5X and VC10X (pin drawing: VC5x, VC10x). VCn is also limited to -0.3 V to 9 V relative to VCn-1.
+# TS1: the rating applies after power-on reset; before that TS1 should not exceed 5 V.
+# CHG high is V_CHGCLAMP, 18/20/22 V in the electrical characteristics; left as the symbol. No junction temperature is given.
+# Operating: VCn-VCn-1 is 2 V to 5 V for cells in use.
+# Limits that hang on another pin, or that the package has no word for:
+# Bq76930 absolute BAT: VC5X-0.3V to VC5X+36V, page 8
+# Bq76930 absolute VC5B: VC5X-0.3V to VC5X+3.6V, page 8
+# Bq76930 absolute VC6: VC5X-0.3V to VC5X+7.2V, page 8
+# Bq76930 absolute VC7: VC5X-0.3V to VC5X+14.4V, page 8
+# Bq76930 absolute VC8: VC5X-0.3V to VC5X+21.6V, page 8
+# Bq76930 absolute VC9: VC5X-0.3V to VC5X+28.8V, page 8
+# Bq76930 absolute VC10: VC5X-0.3V to VC5X+36V, page 8
+# Bq76930 absolute CAP2: VC5X-0.3V to VC5X+3.6V, page 8
+# Bq76930 absolute TS2: VC5X-0.3V to VC5X+3.6V, page 8
+# Bq76930 absolute CHG: -0.3V to VCHGCLAMP, page 8
+# Bq76930 operating BAT: VC5X+6V to VC5X+25V, page 9
+# Bq76930 operating VC0: -0.01V to 0.01V, page 9
+# Bq76930 operating VC1: 0V to 5V, page 9
+# Bq76930 operating VC2: 0V to 10V, page 9
+# Bq76930 operating VC3: 0V to 15V, page 9
+# Bq76930 operating VC4: 0V to 20V, page 9
+# Bq76930 operating VC5: 0V to 25V, page 9
+# Bq76930 operating TS1: 0V to 3.6V, page 9
+# Bq76930 operating VC5B: VC5X-0.01V to VC5X+0.01V, page 9
+# Bq76930 operating VC6: VC5X to VC5X+5V, page 9
+# Bq76930 operating VC7: VC5X to VC5X+10V, page 9
+# Bq76930 operating VC8: VC5X to VC5X+15V, page 9
+# Bq76930 operating VC9: VC5X to VC5X+20V, page 9
+# Bq76930 operating VC10: VC5X to VC5X+25V, page 9
+# Bq76930 operating TS2: VC5X to VC5X+3.6V, page 9
+# Bq76930 operating SRP: -0.01V to 0.01V, page 9
+# Bq76930 operating SRN: -0.2V to 0.2V, page 9
+# Bq76930 operating SCL: 0V to 3.6V, page 9
+# Bq76930 operating SDA: 0V to 3.6V, page 9
+part,what,pin,low,high,page
+Bq76930,absolute,VC5X,-0.3V,36V,8
+Bq76930,absolute,VC0,-0.3V,3.6V,8
+Bq76930,absolute,VC1,-0.3V,7.2V,8
+Bq76930,absolute,VC2,-0.3V,14.4V,8
+Bq76930,absolute,VC3,-0.3V,21.6V,8
+Bq76930,absolute,VC4,-0.3V,28.8V,8
+Bq76930,absolute,VC5,-0.3V,36V,8
+Bq76930,absolute,CAP1,-0.3V,3.6V,8
+Bq76930,absolute,TS1,-0.3V,3.6V,8
+Bq76930,absolute,SRN,-0.3V,3.6V,8
+Bq76930,absolute,SRP,-0.3V,3.6V,8
+Bq76930,absolute,SCL,-0.3V,3.6V,8
+Bq76930,absolute,SDA,-0.3V,3.6V,8
+Bq76930,absolute,REGSRC,-0.3V,36V,8
+Bq76930,absolute,REGOUT,-0.3V,3.6V,8
+Bq76930,absolute,ALERT,-0.3V,3.6V,8
+Bq76930,absolute,DSG,-0.3V,20V,8
+Bq76930,operating,VC5X,6V,25V,9
+Bq76930,operating,REGSRC,6V,25V,9
+Bq76930,theta-ja,,,86.5C/W,10
+Bq76930,ambient,,-40C,85C,10
+Bq76930,esd-hbm,,,2kV,8

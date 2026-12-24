@@ -1,0 +1,69 @@
+package "1.0.0"
+brief "16 PWM outputs on I2C, for servos, LEDs and gates of transistors"
+use passive
+
+// NXP PCA9685 rev. 4 (2015): table 3 (pins), 13 and 14 (limits), page 3 (ESD).
+//
+// One frequency for all outputs, 24 Hz to 1526 Hz, and 4096 steps in a period; at 50 Hz a step is 4.9 us. The
+// frequency is that of an oscillator of 25 MHz for which the document gives no tolerance: where the
+// length of a servo pulse matters to more than some percent, measure one, or bring a clock to EXTCLK.
+//
+// The part also answers to 0x70 from power-up until ALLCALL is cleared, which is where a TCA9548A sits with
+// its address pins low. The simulation does not know a second address of a part, so nothing here warns of
+// it; the driver clears ALLCALL first of all.
+part Pca9685 {
+    class logic
+    brief "PCA9685, 16 outputs of 12-bit PWM on I2C, 2.3 V to 5.5 V, TSSOP-28"
+    cell in { supply VDD; vih 0.7; vil 0.3; absolute -0.5V..5.5V; capacitance 3pF; leakage 1uA }
+    cell bus { supply VDD; vih 0.7; vil 0.3; absolute -0.5V..5.5V; capacitance 6pF; leakage 1uA }
+    // Promised: 0.5 V at 12 mA low, and 0.5 V less than the supply at 10 mA high; typical low 25 mA,
+    // which is the absolute maximum, too.
+    cell out { supply VDD; vih 0.7; vil 0.3; absolute -0.5V..5.5V; capacitance 5pF; leakage 10uA; drive 50ohm; max 12mA }
+    pin 1 A0 input cell in required
+    pin 2 A1 input cell in required
+    pin 3 A2 input cell in required
+    pin 4 A3 input cell in required
+    pin 5 A4 input cell in required
+    pin 6 LED0 output cell out
+    pin 7 LED1 output cell out
+    pin 8 LED2 output cell out
+    pin 9 LED3 output cell out
+    pin 10 LED4 output cell out
+    pin 11 LED5 output cell out
+    pin 12 LED6 output cell out
+    pin 13 LED7 output cell out
+    pin 14 VSS ground
+    pin 15 LED8 output cell out
+    pin 16 LED9 output cell out
+    pin 17 LED10 output cell out
+    pin 18 LED11 output cell out
+    pin 19 LED12 output cell out
+    pin 20 LED13 output cell out
+    pin 21 LED14 output cell out
+    pin 22 LED15 output cell out
+    pin 23 OE input cell in required
+    pin 24 A5 input cell in required
+    pin 25 EXTCLK input cell in required
+    pin 26 SCL input cell bus
+    pin 27 SDA open-drain cell bus drive 13.3ohm max 30mA
+    pin 28 VDD power-in operating 2.3V..5.5V absolute -0.5V..6V
+    port i2c I2C { sda SDA; scl SCL; address 0x40; max 1MHz }
+    need decoupling VDD 100nF within 5mm
+    // The document gives no thermal resistance.
+    rating { watts 400mW; ambient -40C..85C; esd-hbm 2kV }
+    behavior "pca9685.c" { symbol pca9685; supply VDD on 1.7V off 0.2V }
+    driver "pca9685_drv.c" "pca9685_drv.h"
+    source {
+        maker "NXP"; mpn "PCA9685PW,118"; lcsc "C2678753"; cpl 270deg
+        price 3.0185USD from 1; price 2.5734USD from 10; price 2.2942USD from 30
+        price 1.7425USD from 100; price 1.6144USD from 500; price 1.5569USD from 1000
+        datasheet "https://www.nxp.com/docs/en/data-sheet/PCA9685.pdf"
+        as-of "2026-12-24"
+    }
+    // The land pattern of the other TSSOPs of this pitch.
+    footprint "TSSOP-28" {
+        dual 28 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
+        pin1 -3.2mm 4.85mm
+    }
+    body 4.4mm x 9.7mm x 1.1mm color "#202020"
+}

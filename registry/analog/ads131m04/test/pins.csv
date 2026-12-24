@@ -1,0 +1,22 @@
+# Pads 2 and 19, AGND and DGND, are GND here. SYNC is SYNC/RESET.
+part,pad,name,kind
+Ads131m04,1,AVDD,power-in
+Ads131m04,2,GND,ground
+Ads131m04,3,AIN0P,analog
+Ads131m04,4,AIN0N,analog
+Ads131m04,5,AIN1N,analog
+Ads131m04,6,AIN1P,analog
+Ads131m04,7,AIN2P,analog
+Ads131m04,8,AIN2N,analog
+Ads131m04,9,AIN3N,analog
+Ads131m04,10,AIN3P,analog
+Ads131m04,11,SYNC,input
+Ads131m04,12,CS,input
+Ads131m04,13,DRDY,output
+Ads131m04,14,SCLK,input
+Ads131m04,15,DOUT,output
+Ads131m04,16,DIN,input
+Ads131m04,17,CLKIN,input
+Ads131m04,18,CAP,power-out
+Ads131m04,19,GND,ground
+Ads131m04,20,DVDD,power-in

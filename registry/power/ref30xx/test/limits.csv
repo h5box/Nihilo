@@ -1,0 +1,19 @@
+# REF30, SBVS032K, December 2025
+# Read from ds/ref30.pdf, columns for REF30xx (not REF30xxE).
+# The older copies ds/C38423.pdf and ds/C36658.pdf (SBVS032F, August 2008) give theta-JA 336 C/W (page 3) and no ESD figure.
+# Limits that hang on another pin, or that the package has no word for:
+# Ref3030 operating IN: OUT+0.05V to 5.5V, page 4
+# Ref3033 operating IN: OUT+0.05V to 5.5V, page 4
+part,what,pin,low,high,page
+Ref3030,absolute,IN,,7V,4
+Ref3030,amps,,,25mA,4
+Ref3030,theta-ja,,,297.3C/W,5
+Ref3030,junction,,,150C,4
+Ref3030,ambient,,-40C,125C,4
+Ref3030,esd-hbm,,,4kV,4
+Ref3033,absolute,IN,,7V,4
+Ref3033,amps,,,25mA,4
+Ref3033,theta-ja,,,297.3C/W,5
+Ref3033,junction,,,150C,4
+Ref3033,ambient,,-40C,125C,4
+Ref3033,esd-hbm,,,4kV,4

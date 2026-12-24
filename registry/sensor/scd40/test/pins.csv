@@ -1,0 +1,23 @@
+# Sensirion Datasheet SCD4x, Version 1.7, April 2025, page 5 (pad 21 is four separate squares, all numbered 21 and named GND)
+pad,name,kind
+1,DNC1,no-connect
+2,DNC2,no-connect
+3,DNC3,no-connect
+4,DNC4,no-connect
+5,DNC5,no-connect
+6,GND,ground
+7,VDD,power-in
+8,DNC8,no-connect
+9,SCL,input
+10,SDA,open-drain
+11,DNC11,no-connect
+12,DNC12,no-connect
+13,DNC13,no-connect
+14,DNC14,no-connect
+15,DNC15,no-connect
+16,DNC16,no-connect
+17,DNC17,no-connect
+18,DNC18,no-connect
+19,VDDH,power-in
+20,GND2,ground
+21,EP,ground

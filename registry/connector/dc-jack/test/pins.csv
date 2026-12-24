@@ -1,0 +1,5 @@
+# XunPu DC-005-AXXX drawing, REV A, page 1
+pad,name,kind
+2,SLEEVE,passive
+3,SWITCH,passive
+4,CENTRE,passive

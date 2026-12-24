@@ -598,6 +598,23 @@ pub struct Footprint {
     pub body: Option<Body>,
 }
 
+/// A hole no wider than this may be in a pad that leads heat into the board: little solder
+/// runs into it (TI, SLOA122, "QFN layout guidelines").
+pub const THERMAL_DRILL_MM: f64 = 0.3;
+
+impl Footprint {
+    /// Whether a pad lies below the chip to lead its heat away: on the surface, more than
+    /// twice as large as every other one, with pins on two opposite sides of it.
+    pub fn is_thermal(&self, pad: &Pad) -> bool {
+        let others = || self.pads.iter().filter(|p| p.kind == PadKind::Smd && p.num != pad.num);
+        let beyond = |side: f64, at: fn(&Pad) -> f64, half: f64| others().any(|p| side * (at(p) - at(pad)) > half);
+        let between = |at: fn(&Pad) -> f64, half: f64| beyond(1.0, at, half) && beyond(-1.0, at, half);
+        pad.kind == PadKind::Smd
+            && others().all(|p| 2.0 * p.w * p.h < pad.w * pad.h)
+            && (between(|p| p.x, pad.w / 2.0) || between(|p| p.y, pad.h / 2.0))
+    }
+}
+
 /// Diameter of the dot at [`Footprint::pin1_mark`].
 pub const PIN1_DOT_MM: f64 = 0.4;
 
@@ -881,5 +898,36 @@ mod tests {
         assert_eq!(reel.unit_price(5), Some(0.01));
         assert_eq!((reel.buy(5), reel.buy(250), s.buy(7)), (100, 250, 7));
         assert_eq!(Sourcing::default().unit_price(5), None);
+    }
+
+    #[test]
+    fn thermal_pads() {
+        let pad = |num: &str, at: (f64, f64), size: (f64, f64)| Pad {
+            num: num.into(),
+            kind: PadKind::Smd,
+            shape: PadShape::Rect,
+            x: at.0,
+            y: at.1,
+            w: size.0,
+            h: size.1,
+            drill: None,
+            paste: true,
+        };
+        let which = |pads: Vec<Pad>| {
+            let fp = Footprint { pads, ..Default::default() };
+            fp.pads.iter().filter(|p| fp.is_thermal(p)).map(|p| p.num.clone()).collect::<Vec<_>>()
+        };
+        let row = |x: f64, first: usize, n: usize| -> Vec<Pad> {
+            (0..n).map(|i| pad(&(first + i).to_string(), (x, 0.95 * i as f64 - 0.475 * (n - 1) as f64), (1.1, 0.6))).collect()
+        };
+        // Two rows of pins with a pad between them, with the paste in a window, and without it.
+        let so = [row(-2.7, 1, 4), row(2.7, 5, 4)].concat();
+        let below = [pad("9", (0.0, 0.0), (2.4, 3.1)), pad("9", (0.0, 0.0), (1.8, 1.8))];
+        assert_eq!(which([so.clone(), below.to_vec()].concat()), ["9", "9"]);
+        assert_eq!(which(so), [""; 0]);
+        // The middle pin of three is between others, but no larger; the tab of a transistor
+        // has pins on one side only.
+        assert_eq!(which([row(-1.3, 1, 3), row(1.3, 4, 3)].concat()), [""; 0]);
+        assert_eq!(which([row(-4.0, 1, 3), vec![pad("4", (2.0, 0.0), (6.0, 5.4))]].concat()), [""; 0]);
     }
 }

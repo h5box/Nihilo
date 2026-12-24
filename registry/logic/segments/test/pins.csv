@@ -1,0 +1,44 @@
+# Without the second names: SEG1/KS1 to SEG8/KS8, COM0/AD, COM1/KS0 to COM3/KS2, ROW0/K1 to ROW6/K7, ROW7/K8/INT.
+part,pad,name,kind
+# Ht16k33a: Holtek HT16K33A, Rev. 1.11 (June 30, 2026), pages 5 and 6, 20 SOP-A
+Ht16k33a,1,VSS,ground
+Ht16k33a,2,COM0,passive
+Ht16k33a,3,COM1,passive
+Ht16k33a,4,COM2,passive
+Ht16k33a,5,COM3,passive
+Ht16k33a,6,COM4,passive
+Ht16k33a,7,COM5,passive
+Ht16k33a,8,COM6,passive
+Ht16k33a,9,COM7,passive
+Ht16k33a,10,ROW7,passive
+Ht16k33a,11,ROW6,passive
+Ht16k33a,12,ROW5,passive
+Ht16k33a,13,ROW4,passive
+Ht16k33a,14,ROW3,passive
+Ht16k33a,15,ROW2,passive
+Ht16k33a,16,ROW1,passive
+Ht16k33a,17,ROW0,passive
+Ht16k33a,18,SCL,input
+Ht16k33a,19,SDA,open-drain
+Ht16k33a,20,VDD,power-in
+# Tm1637: Titan Micro Electronics TM1637, V2.6, pages 1 and 2, SOP20; SEG pins are N-channel open-drain, GRID pins P-channel open-drain (written as output)
+Tm1637,1,GND,ground
+Tm1637,2,SEG1,passive
+Tm1637,3,SEG2,passive
+Tm1637,4,SEG3,passive
+Tm1637,5,SEG4,passive
+Tm1637,6,SEG5,passive
+Tm1637,7,SEG6,passive
+Tm1637,8,SEG7,passive
+Tm1637,9,SEG8,passive
+Tm1637,10,GRID6,passive
+Tm1637,11,GRID5,passive
+Tm1637,12,GRID4,passive
+Tm1637,13,GRID3,passive
+Tm1637,14,GRID2,passive
+Tm1637,15,GRID1,passive
+Tm1637,16,VDD,power-in
+Tm1637,17,DIO,open-drain
+Tm1637,18,CLK,input
+Tm1637,19,K1,input
+Tm1637,20,K2,input

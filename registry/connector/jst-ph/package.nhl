@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "JST PH: headers for cables, 2.0 mm, 2 A on each contact"
+// JST's sheet "PH CONNECTOR", pages 1 and 3. The board layout is seen from the side of the header:
+// pin 1 is on the left while the opening is below.
+// The plug goes in one way only, and that protects from nothing: batteries with this plug are sold
+// with plus on contact 1 as well as on contact 2. Look at the battery, and let the circuit behind
+// the header survive both.
+
+part PhSide2 {
+    class connector
+    brief "JST PH header, 2 pins, 2.0 mm, lying, 2 A; takes the housing PHR-2 with contacts SPH-002T-P0.5S"
+    pin 1 P1 passive max 2A
+    pin 2 P2 passive max 2A
+    rating { amps 2A; volts 100V; ambient -40C..105C }
+    source {
+        maker "JST"; mpn "S2B-PH-K-S(LF)(SN)"; lcsc "C173752"
+        cpl 180deg
+        price 0.0401USD from 20; price 0.0321USD from 200; price 0.0276USD from 1000
+        price 0.025USD from 2000; price 0.0226USD from 10000; price 0.0214USD from 20000
+        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/ePH.pdf"
+    }
+    footprint "JST-PH-S2B" {
+        pad 1 tht rect 1.4mm x 1.75mm at -1mm 0mm drill 0.8mm
+        pad 2 tht oval 1.4mm x 1.75mm at 1mm 0mm drill 0.8mm
+        edge bottom 6.25mm
+        pin1 -2.4mm 0mm
+    }
+    body 5.9mm x 7.6mm x 4.8mm at 0mm -2.45mm 0mm leads 3.4mm color "#e8e4d4"
+    opening plug 7mm x 6mm at 0mm -6.25mm 2.4mm
+}

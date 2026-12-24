@@ -379,6 +379,110 @@ fn with_several_devices_in_a_row() {
     assert_eq!(verdict(&stubborn.attacked(&only[..1]), only[0]), Verdict::Stuck);
 }
 
+/// A load that takes its current from the net of the supply hangs at another connector. When
+/// the supply is pulled it stays there, and nothing comes back through it and the diode that
+/// protects its switch.
+#[test]
+fn a_load_beside_the_supply() {
+    let loaded = lamp(&[
+        ("use world/bench-supply", "use world/bench-supply\nuse world/bench-load\nuse connector/header"),
+        (
+            "plug.P2 -- rin: Res(22) -- din: Diode4148 -- VIN",
+            "plug.P2 -- VIN\n    out: Header4\n    out.P1 -- VIN\n    out.P2 -- dfly: Diode4148 -- VIN",
+        ),
+        ("power.N -- GND", "power.N -- GND\n        load: BenchLoad\n        out.P1 -- load -- out.P2"),
+        ("scenario shine for 200ms {", "scenario shine for 200ms {\n    at 0s set load.amps 20mA"),
+    ]);
+    let (_, d) = loaded.compile();
+    let cut = "power-loss power at rest for 1s";
+    let r = loaded.attacked(&[cut]);
+    let vin = d.net_by_name("VIN").unwrap();
+    let wave = r.attacks[0].waves.iter().find(|w| w.net == vin).unwrap();
+    let least = wave.points.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
+    assert!(least < 0.5, "{least} V without a supply");
+    assert_eq!(verdict(&r, cut), Verdict::Recovered);
+}
+
+/// Fed by a cell. Its voltage is what the attack changes, so what the device says of that
+/// is worth a note and no more, and half of it is half of what it gets. The temperature is
+/// another matter.
+#[test]
+fn a_device_that_says_its_supply() {
+    const CELL: [(&str, &str); 4] = [
+        ("use world/usb-host", "use world/bench-supply"),
+        (
+            "        host: UsbHost\n        host.cable -- usb.cable",
+            "        cell: BenchSupply\n        cell.P -- link.P4\n        cell.N -- GND",
+        ),
+        ("    link.P1 -- GND", "    link.P1 -- GND\n    link.P4 -- V3V3"),
+        ("    ambient 23C", "    ambient 23C\n    at 0s set cell.volts 3.4V"),
+    ];
+    const SAYS: &[(&str, &str)] = &[
+        CELL[0],
+        CELL[1],
+        CELL[2],
+        CELL[3],
+        ("    net GND ground\n", "    net GND ground\n    net HALF\n    V3V3 -- ra: Res(10k) -- HALF -- rb: Res(10k) -- GND\n"),
+        ("volts V3V3 3.2V..3.4V from 300ms", "volts V3V3 3.35V..3.45V from 300ms\n    expect volts HALF 1.67V..1.73V from 300ms"),
+        ("    expect term \"pong\"", "    expect term \"U=3.4\" by 600ms\n    expect term \"pong\""),
+    ];
+    const HEARS: &[(&str, &str)] = &[CELL[0], CELL[1], CELL[2], CELL[3], ("volts V3V3 3.2V..3.4V", "volts V3V3 3.2V..3.6V")];
+    let high = "supply cell at 3.57V";
+    let r = Case { hardware: HEALTHY, changes: SAYS, defines: &["SAYS_ITS_SUPPLY"] }.attacked(&["supply cell at 3.23V", high, "tolerance"]);
+    assert!(r.attacks.len() > 30 && alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+    let noted = |f: &nihilo_ir::Diag| f.code == "R014" && f.message.contains("the device says `U=3.");
+    assert!(r.attacks.iter().flat_map(|a| &a.findings).any(noted), "nobody hears that it says something else");
+    let r = Case { hardware: HEALTHY, changes: HEARS, defines: &["MEASURES_WITH_ITS_SUPPLY"] }.attacked(&[high]);
+    let f = r.attacks[0].findings.iter().find(|f| f.code == "R005").unwrap_or_else(|| panic!("{}", tell(&[&r.attacks[0]])));
+    assert!(f.message.contains("T=23.0"), "{}", tell(&[&r.attacks[0]]));
+}
+
+/// A level switch that says "empty" all the time, and a start button that is never let go.
+/// The one device pumps, the other does not start a second time, and both are right.
+#[test]
+fn what_the_world_outside_says() {
+    const LEVEL: &[(&str, &str)] = &[
+        ("use world/terminal", "use world/terminal\nuse lab/contact"),
+        ("sw: Button -- GND", "link.P4"),
+        ("        term.GND -- GND", "        term.GND -- GND\n        link.P4 -- full: Contact -- GND"),
+        ("    // Both edges between two measurements, when the firmware looks at the button.\n    at 465ms press sw for 75ms\n", ""),
+        ("    expect pulses status 1..1\n", "    expect current dled 500uA.. from 300ms\n"),
+    ];
+    let r = Case { hardware: HEALTHY, changes: LEVEL, defines: &["FILLS_A_TANK"] }.attacked(&["stimulus full.closed at 1"]);
+    assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+    const START: &[(&str, &str)] = &[
+        LEVEL[0],
+        LEVEL[1],
+        ("        term.GND -- GND", "        term.GND -- GND\n        link.P4 -- start: Contact -- GND"),
+        ("    at 465ms press sw for 75ms\n", PRESSES),
+        (
+            "    expect pulses status 1..1\n",
+            "    expect current dled ..1uA from 200ms to 250ms\n    expect current dled 500uA.. from 350ms to 450ms\n",
+        ),
+    ];
+    const PRESSES: &str = "    at 260ms set start.closed 1\n    at 335ms set start.closed 0\n    at 465ms set start.closed 1\n    at 540ms set start.closed 0\n";
+    let r = Case { hardware: HEALTHY, changes: START, defines: &["TOGGLES"] }.attacked(&["stimulus start.closed at 1"]);
+    assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+}
+
+/// Two presses in the scenario, and one of them falls into the time without supply. Then the
+/// light is one press behind until somebody presses once more.
+#[test]
+fn a_press_that_nobody_saw() {
+    let changes = &[
+        ("scenario work for 700ms {", "scenario work for 1500ms {"),
+        ("    at 465ms press sw for 75ms\n", "    at 465ms press sw for 75ms\n    at 1200ms press sw for 75ms\n"),
+        (
+            "    expect pulses status 1..1\n",
+            "    expect current dled 500uA.. from 600ms to 1100ms\n    expect current dled ..1uA from 1300ms\n",
+        ),
+    ];
+    let cut = "power-loss host at rest for 1s";
+    let r = Case { hardware: HEALTHY, changes, defines: &["TOGGLES"] }.attacked(&[cut]);
+    assert_eq!(verdict(&r, cut), Verdict::Recovered, "{}", tell(&[&r.attacks[0]]));
+    assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+}
+
 /// A filter in front of the input is too slow for this speed: the level ends up in
 /// between, and what the input sees there differs from chip to chip.
 #[test]

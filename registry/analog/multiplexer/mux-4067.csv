@@ -1,0 +1,3 @@
+# SCHS209C: typical resistance over the range of the signal, longest times. At 2 V no resistance is published: 500 ohm is an estimate.
+family,volts_1,volts_2,volts_3,ron_1,ron_2,ron_3,on_1,on_2,on_3,off_1,off_2,off_3,quiet,maker,mpn,lcsc,usd,datasheet,as_of
+hc,2V,4.5V,6V,500ohm,90ohm,80ohm,300ns,60ns,51ns,290ns,58ns,49ns,8uA,Texas Instruments,CD74HC4067SM96,C98457,1:0.5456 10:0.4273 30:0.3763 100:0.2958 500:0.2679 1000:0.2515,https://www.ti.com/lit/ds/symlink/cd74hc4067.pdf,2026-12-24

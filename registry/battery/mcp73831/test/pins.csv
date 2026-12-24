@@ -1,0 +1,7 @@
+# Microchip DS20001984G, page 11
+pad,name,kind
+1,STAT,output
+2,VSS,ground
+3,VBAT,power-out
+4,VDD,power-in
+5,PROG,analog

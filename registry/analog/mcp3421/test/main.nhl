@@ -1,0 +1,49 @@
+// A small voltage behind 10 kohm, read with the largest gain and with the smallest.
+use passive
+use mcu/ch32v003
+use analog/mcp3421
+use world/bench-supply
+use world/terminal
+
+device Mcp3421Test {
+    net V3V3 3.3V
+    net GND ground
+    net FAR
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    adc: Mcp3421
+    adc.VDD -- V3V3
+    adc.VSS -- GND
+    FAR -- r: Res(10k) -- adc.VINP
+    adc.VINN -- GND
+    mcu.i2c(bus) -- adc.i2c
+    adc.SDA -- rd: Res(4.7k) -- V3V3
+    adc.SCL -- rc: Res(4.7k) -- V3V3
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        a: BenchSupply
+        a.P -- FAR
+        a.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+// With a gain of 8 there are 2.25 Mohm / 8 between the inputs, and 25 Mohm beside them: 278.12 kohm, and
+// 0.1 V behind 10 kohm becomes 96.529 mV, 49423 steps of 1.953125 uV (96529.3 uV). With a gain of 1 it
+// is 2.0642 Mohm: 99.518 mV, 100 steps of 1 mV. Shown in 10 uV, for `fast` computes to some microvolts.
+scenario reads for 400ms {
+    at 0s { set supply.volts 3.3V; set a.volts 0.1V }
+    expect term "x8 9653 x1 10000" by 350ms
+}
+
+// The slowest clock: the driver waits longer.
+scenario slow for 460ms {
+    at 0s { set supply.volts 3.3V; set a.volts 0.1V; set adc.tempo -0.26 }
+    expect term "x8 9653 x1 10000" by 450ms
+}
