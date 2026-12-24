@@ -723,7 +723,7 @@ part named is the one whose pad a contact touches. The reasons:
 - A part or its leads reach so far out of the board that there is no room for the receptacle
   beside them.
 - There are fewer than three places, far enough apart, where nothing stands on either side,
-  and the board would tilt.
+  so that the jig can hold the board from below and above, and the board would tilt.
 - The board would go into the jig turned or upside down as well. Pins go through its screw
   holes, so one hole that is 2 mm off the pattern is enough.
 - Two screw holes are so close to each other that the clamp has no wall between the pins.
