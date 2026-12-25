@@ -1,0 +1,22 @@
+package "1.0.0"
+brief "A switch with a limit set by a resistor, for the test of finished boards; nobody makes it"
+
+part Limit {
+    class other
+    brief "Switch with a limit"
+    pin 1 IN power-in operating 2.5V..5.5V
+    pin 2 GND ground
+    pin 3 OUT power-out operating 0V..5.5V
+    pin 4 SET analog
+    model {
+        switch pass IN OUT ron 100mohm roff 1Gohm
+        load probe IN SET amps 10uA volts_min 0.5V
+    }
+    behavior "limit.c" { symbol limit_switch; supply IN on 2.4V off 2.3V }
+    footprint "Four" {
+        pad 1 rect 1mm x 1mm at -1.5mm 1mm
+        pad 2 rect 1mm x 1mm at -1.5mm -1mm
+        pad 3 rect 1mm x 1mm at 1.5mm 1mm
+        pad 4 rect 1mm x 1mm at 1.5mm -1mm
+    }
+}

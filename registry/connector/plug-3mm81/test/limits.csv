@@ -1,0 +1,19 @@
+# Kangnex WJ15EDGRC-3.81, version A, 10 March 2024
+# The current of a contact is the one that the sheet gives for the connector.
+part,what,pin,low,high,page
+Plug2,amps,,,7A,1
+Plug2,max,P1 P2,,7A,1
+Plug2,volts,,,160V,1
+Plug2,ambient,,-40C,105C,1
+Plug3,amps,,,7A,1
+Plug3,max,P1 P2 P3,,7A,1
+Plug3,volts,,,160V,1
+Plug3,ambient,,-40C,105C,1
+Plug4,amps,,,7A,1
+Plug4,max,P1 P2 P3 P4,,7A,1
+Plug4,volts,,,160V,1
+Plug4,ambient,,-40C,105C,1
+Plug6,amps,,,7A,1
+Plug6,max,P1 P2 P3 P4 P5 P6,,7A,1
+Plug6,volts,,,160V,1
+Plug6,ambient,,-40C,105C,1

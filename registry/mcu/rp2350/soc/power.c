@@ -9,6 +9,11 @@
 /* While it moves, and once it stands */
 #define REGULATOR_STEP (5 * NH_US)
 #define REGULATOR_REST (50 * NH_US)
+/* So long another load has to last before the source follows it. An interrupt that wakes the core for some microseconds
+ * is a matter for the capacitors: 10 mA in 20 us change 14 uF by 14 mV. */
+#define REGULATOR_HEARS (20 * NH_US)
+/* V, a ten-thousandth of what it gives; DS table 1688 allows it 3 % */
+#define REGULATOR_CONTENT 1e-4
 /* DS table 1689: its limits while it starts, in the middle of 240 and 300 mA, and later, typical */
 #define REGULATOR_STARTS_AMPS 0.27
 #define REGULATOR_AMPS 0.5
@@ -46,11 +51,17 @@ static void regulator_sets(nh_part *p, chip *c) {
     nh_tune(p, ELEM_BUCK_OHMS, c->regulator.on ? REGULATOR_OHMS : 1e6);
 }
 
+static void regulator_looks(chip *c, nh_time after) {
+    nh_time when = c->now + after, hears = c->regulator.changed + REGULATOR_HEARS;
+    wait_time(c, WAIT_REGULATOR, c->regulator.told != c->amps && hears > c->now && hears < when ? hears : when);
+}
+
 static void regulator_due(nh_part *p, chip *c, int n) {
     (void)n;
-    double step = (double)c->regulator.step / NH_S, supply = nh_volts(p, PIN_VREG_VIN);
+    double step = (double)(c->now - c->regulator.looked) / NH_S, supply = nh_volts(p, PIN_VREG_VIN);
     double back = nh_volts(p, PIN_VREG_FB), node = nh_volts(p, PIN_VREG_LX), wanted = regulator_volts(c);
     bool was = c->regulator.on;
+    c->regulator.looked = c->now;
     double amps = was ? (c->regulator.volts - node) / REGULATOR_OHMS : 0;
     /* DS table 1688: both of its supplies */
     c->regulator.on = supply > 2.5 && nh_volts(p, PIN_VREG_AVDD) > 2.9 && !(c->regulator.vsel & 2);
@@ -60,6 +71,18 @@ static void regulator_due(nh_part *p, chip *c, int n) {
         step = 0;
     double rise = wanted * step / REGULATOR_RISES;
     c->regulator.wanted = c->regulator.wanted + rise < wanted ? c->regulator.wanted + rise : wanted;
+    core_supply(p, c, nh_volts(p, PIN_DVDD_6));
+    bool heard = c->regulator.told != c->amps && c->now - c->regulator.changed >= REGULATOR_HEARS;
+    if (heard) {
+        c->regulator.held += c->amps - c->regulator.told;
+        c->regulator.told = c->amps;
+    }
+    /* Whoever changes something at each look keeps the whole circuit from its rest. */
+    if (!heard && was && c->regulator.on && c->regulator.good && c->regulator.wanted == wanted &&
+        fabs(wanted - back) < REGULATOR_CONTENT && fabs(back - c->regulator.back) < REGULATOR_CONTENT) {
+        regulator_looks(c, REGULATOR_REST);
+        return;
+    }
     c->regulator.back = back;
     c->regulator.asked = (c->regulator.wanted - back) * REGULATOR_AMPS_PER_VOLT;
     if (c->regulator.asked + c->regulator.held < REGULATOR_STARTS_AMPS) /* or it would go on while it is limited */
@@ -69,10 +92,8 @@ static void regulator_due(nh_part *p, chip *c, int n) {
     c->regulator.good = back > wanted * (c->regulator.good ? 0.87 : 0.9);
     regulator_sets(p, c);
     nh_tune(p, ELEM_BUCK_IN_AMPS, amps > 0 && supply > 1 ? amps * node / REGULATOR_GIVES / supply : 0);
-    core_supply(p, c, nh_volts(p, PIN_DVDD_6));
     bool stands = !c->regulator.on || (c->regulator.wanted == wanted && fabs(wanted - back) < 2e-3);
-    c->regulator.step = stands ? REGULATOR_REST : REGULATOR_STEP;
-    wait_time(c, WAIT_REGULATOR, c->now + c->regulator.step);
+    regulator_looks(c, stands ? REGULATOR_REST : REGULATOR_STEP);
 }
 
 /* --------------------------------------------------------- the current drawn */
@@ -95,11 +116,12 @@ static void supply_current(nh_part *p, chip *c) {
         amps = 50e-6;
     if (amps == c->amps)
         return;
-    /* A regulator that switches three million times a second follows sooner than this one is looked at. */
-    c->regulator.held += amps - c->amps;
     c->amps = amps;
-    regulator_sets(p, c);
     nh_load(p, PIN_DVDD_6, amps);
+    /* A regulator that switches three million times a second follows sooner than this one is looked at. */
+    c->regulator.changed = c->now;
+    if (c->due[WAIT_REGULATOR] != NEVER && c->due[WAIT_REGULATOR] > c->now + REGULATOR_HEARS)
+        regulator_looks(c, c->due[WAIT_REGULATOR] - c->now);
 }
 
 /* DS table 1693, which hardly changes with what the chip does */
@@ -107,7 +129,8 @@ static void quiet_current(nh_part *p, const chip *c) {
     nh_load(p, PIN_IOVDD_1, 506e-6);
     nh_load(p, PIN_VREG_AVDD, 216e-6);
     nh_load(p, PIN_QSPI_IOVDD, 22e-6);
-    nh_load(p, PIN_USB_OTP_VDD, 62e-6);
+    /* With USB 570 uA, of which the resistors at D+ take the difference */
+    nh_load(p, PIN_USB_OTP_VDD, c->usb.attached ? 366e-6 : 62e-6);
     nh_load(p, PIN_ADC_AVDD, c->adc.cs & CS_EN ? 142e-6 : 1e-6);
 }
 
@@ -154,6 +177,8 @@ static void rom_leaves(nh_part *p, chip *c) {
     }
     blocks_hold(p, c, c->held_blocks & ~ROM_FREES);
     clocks_update(p, c);
+    flash_boots(p, c);
+    redundancy_reset(c);
 }
 
 /* The causes that restart the whole chip, not only what follows the machine PSM: DS table 560 */
@@ -168,6 +193,8 @@ static void powman_reset(chip *c) {
 }
 
 static void chip_reset(nh_part *p, chip *c) {
+    nh_core_reset(p);
+    flash_breaks(p, c, c->cause & (HAD_POR | HAD_BOR));
     uint32_t cause = c->cause, spares = cause & SWCORE_CAUSES ? 0 : ~c->psm_wdsel;
     uint32_t scratch[sizeof c->powman.scratch / 4], reason = c->kept.reason;
     memcpy(scratch, c->powman.scratch, sizeof scratch);
@@ -260,6 +287,7 @@ static void watchdog_bites(nh_part *p, chip *c, uint32_t reason) {
         }
     }
     if (cause) {
+        c->core.cpu.bitten = reason == REASON_TIMER;
         ask_reset(c, cause);
     } else if (c->resets_wdsel) {
         uint32_t held = c->held_blocks;
@@ -362,6 +390,7 @@ static void start_due(nh_part *p, chip *c, int n) {
         nh_cortex_reset(p, &rp2350_arm, c, 0);
     else
         nh_cortex_power(p, &rp2350_arm, c, 0);
+    c->core.cpacr = 3u << 2 * REDUNDANCY_PORT; /* the ROM uses it, and leaves it on */
     c->powered = true;
     supply_current(p, c);
 }

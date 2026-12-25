@@ -27,7 +27,7 @@ part Srv05 {
     }
     // The 30 A are those from `REF` to ground. "Operating temperature" is all that the document says: taken for
     // that of the air. The capacitance of the clamp is an estimate.
-    rating { peak-amps 30A; ambient -55C..150C; esd-contact 8kV }
+    rating { standoff 5V; peak-amps 30A; ambient -55C..150C; esd-contact 8kV }
     source {
         maker "ProTek Devices"; mpn "SRV05-4-P-T7"; lcsc "C85364"
         cpl 180deg; basic

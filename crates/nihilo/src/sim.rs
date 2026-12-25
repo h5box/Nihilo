@@ -1,8 +1,9 @@
 //! `nihilo sim`
 
 use crate::check::checked_machine;
+use crate::hits::Hits;
 use crate::live::{self, Lived, live};
-use crate::stages::{Played, built, by_name, played, running, write_all};
+use crate::stages::{Played, building, built, by_name, played, running, write_all};
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep};
@@ -14,7 +15,7 @@ use nihilo_motion::space::Pose;
 use nihilo_motion::{Shape, Solid};
 use nihilo_native::judge::lasting;
 use nihilo_native::who::{Share, Way, Who, who};
-use nihilo_native::{At, Motion, RunOptions, Session, Stand, findings, from_the_start};
+use nihilo_native::{At, Motion, RunOptions, Session, Stand, findings, from_the_start, name_places};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -24,12 +25,14 @@ use std::path::Path;
 const LOOK_EVERY: f64 = 0.1;
 /// Pictures handed to an agent; all of them are files.
 const SHOWN: usize = 6;
+/// Seconds after which somebody who waited is told what for.
+const LONG: f64 = 5.0;
 /// Of a longer text only so many lines from either end are shown, and of a longer line so many
 /// characters. All of it is a file.
 const LINES: usize = 40;
 const CHARS: usize = 200;
 
-#[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Debug, Default, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Sim {
     /// Scenarios to run; all of them when none is named
@@ -50,10 +53,15 @@ pub struct Sim {
     #[arg(long)]
     #[serde(default)]
     frames: bool,
-    /// Use the finer tolerances `fab` and `redteam` insist on
+    /// Use finer tolerances, and compute every pulse of a converter or a motor's bridge
     #[arg(long)]
     #[serde(default)]
     exact: bool,
+    /// Use the tolerances of `exact`, but the mean of such pulses: what `fab` and `redteam` do where there are any. `fab` does not
+    /// play again what has been played so, or with `exact` where a device has no such pulses, and has not changed since
+    #[arg(long, conflicts_with = "exact")]
+    #[serde(default)]
+    fine: bool,
     /// Keep pace with the clock on the wall until it is interrupted, or for so many seconds, and
     /// open a pseudo terminal, on Windows a TCP port, for each serial cable to a computer. With a
     /// scenario its steps happen, without one nothing does. `build/live/control` is one more such
@@ -75,7 +83,11 @@ fn told(lived: &Lived) -> (String, Value) {
 
 impl Sim {
     fn fidelity(&self) -> Fidelity {
-        if self.exact { Fidelity::Exact } else { Fidelity::Fast }
+        match (self.exact, self.fine) {
+            (true, _) => Fidelity::Exact,
+            (_, true) => Fidelity::Fine,
+            _ => Fidelity::Fast,
+        }
     }
 
     /// The scenario that runs live; `None` when none was named.
@@ -107,9 +119,8 @@ impl Sim {
         let waves = by_name("net", &self.wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
         self.asked(d)?;
 
-        ctx.watch().say("building the simulator");
         let mut found = Diags::default();
-        let image = match built(&s, &mut found) {
+        let image = match built(&s, &mut found, &mut ctx.watch()) {
             Ok((_, image)) => image,
             // Errors in the firmware are findings like any other.
             Err(diags) => return Ok(s.outcome(diags)),
@@ -129,10 +140,20 @@ impl Sim {
             return Ok(crate::Outcome { text, result, ..s.outcome(found) });
         }
         let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &d.scenarios[i]).collect();
-        let options = RunOptions { waves, frames_every: self.frames.then_some(LOOK_EVERY) };
         let fidelity = self.fidelity();
+        let mut options = RunOptions { waves: waves.clone(), frames_every: self.frames.then_some(LOOK_EVERY) };
+        if fidelity != Fidelity::Fast {
+            // As `fab` plays them, which then need not do it again.
+            options = crate::view::recording(d);
+            options.waves.extend(waves.iter().filter(|w| !options.waves.contains(w)).copied().collect::<Vec<_>>());
+        }
         let Played { mut runs, kept } = played(&s, &image, &scenarios, fidelity, &options, &mut found, &mut ctx.watch());
         for n in runs.iter_mut().flat_map(|r| &mut r.nodes) {
+            n.waves.retain(|w| waves.contains(&w.net));
+            n.waves.sort_by_key(|w| waves.iter().position(|net| *net == w.net));
+            if !self.frames {
+                n.frames.clear();
+            }
             only_changes(&mut n.frames);
         }
 
@@ -202,6 +223,7 @@ impl Sim {
                 let sign = if c.passed { "ok  " } else { "FAIL" };
                 let _ = writeln!(out, "  {sign}  {:width$}  {}", c.text, c.measured);
             }
+            out.extend(patience(d, r));
             more.open.iter().for_each(|text| out.extend(["  ?     ", text, "  not judged\n"]));
             more.cut.iter().for_each(|(good, text)| out.extend([if *good { "  ok    " } else { "  FAIL  " }, text, "\n"]));
             more.joints.iter().for_each(|j| out.extend(["  ", &j.line(), "\n"]));
@@ -392,7 +414,7 @@ fn motion_table(m: &Machine, stand: &Stand, motion: &Motion) -> String {
 impl Sim {
     /// All units together, with their cables and what their motors move.
     fn machine(&self, project: &MachineProject, ctx: &mut Context) -> Done {
-        let (c, mut diags) = checked_machine(project, false)?;
+        let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
         diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
         let mut out = crate::Outcome { diags, sources: c.sources.clone(), ..crate::Outcome::default() };
         let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
@@ -431,7 +453,7 @@ impl Sim {
         }
         let scenarios: Vec<&MachineScenario> = chosen.iter().map(|&i| &m.scenarios[i]).collect();
         let fidelity = self.fidelity();
-        let played = together(&project.root, &c, m, &scenarios, &self.wave, self.frames, fidelity, false, ctx)?;
+        let played = together(&project.root, &c, m, &scenarios, &self.wave, self.frames, Some(fidelity), false, ctx)?;
         let Together { design: d, runs, more, mut tables, diags, .. } = match played {
             Ok(played) => played,
             Err(diags) => {
@@ -532,9 +554,8 @@ pub fn told_from_here(c: &CompiledMachine, m: &Machine, whole: &Design, x: &mut 
 
 /// The simulator of a machine, or what is wrong with its firmware.
 pub fn stand(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -> Result<Stand, Diags> {
-    ctx.watch().say("building the simulator");
     let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
-    Stand::build(m, root, &projects).map_err(|mut wrong| {
+    building("building the simulator", &mut ctx.watch(), || Stand::build(m, root, &projects)).map_err(|mut wrong| {
         for d in &mut wrong.0 {
             let unit = d.subject.first().cloned().unwrap_or_default();
             from_here(c, m, &unit, &mut d.span);
@@ -543,7 +564,8 @@ pub fn stand(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -
     })
 }
 
-/// Plays scenarios of a machine side by side, and with `loads` tells what that does to its boards. The inner `Err` is what is wrong with its firmware.
+/// Plays scenarios of a machine side by side, without a fidelity with that of the final word, and with `loads` tells what that
+/// does to its boards. The inner `Err` is what is wrong with its firmware.
 #[allow(clippy::too_many_arguments)]
 pub fn together(
     root: &Path,
@@ -552,7 +574,7 @@ pub fn together(
     scenarios: &[&MachineScenario],
     wave: &[String],
     frames: bool,
-    fidelity: Fidelity,
+    fidelity: Option<Fidelity>,
     loads: bool,
     ctx: &mut Context,
 ) -> Result<Result<Together, Diags>, Diags> {
@@ -577,9 +599,12 @@ pub fn together(
         true if p.checks.iter().any(Option::is_none) => "not judged",
         true => "passed",
     };
+    let fidelity = fidelity.unwrap_or_else(|| nihilo_native::final_word(&d));
     let run = |i: usize, at: At| stand.play_while(&mut stand.start(fidelity)?, scenarios[i], &options, at);
     let all = side_by_side(&long, run, verdict, &mut ctx.watch())?;
     let (mut runs, mut more, mut tables, mut films) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let hits = Hits::new(m, &stand.moving, c.bodies.as_ref());
+    diags.extend(hits.notes.clone());
     let mut boards = Boards::new(c, m, &stand.whole);
     for (sc, p) in scenarios.iter().zip(all) {
         let mut p = match p {
@@ -620,6 +645,7 @@ pub fn together(
             let help = "look at build/sim before you believe it: joints far beyond their range, or links almost without mass";
             diags.push(Diag::warning("S008", text).at_opt(sc.origin.as_ref()).help(help));
         }
+        diags.extend(hits.judge(sc, &p.motion));
         let checks: Vec<CheckResult> = p.checks.into_iter().flatten().collect();
         let mut r = SimReport {
             passed: p.report.passed && checks.iter().all(|c| c.passed) && p.cut.iter().all(|x| x.check.passed),
@@ -635,6 +661,9 @@ pub fn together(
         films.push(with_boards(m, &stand, stand.film(&p.motion)));
     }
 
+    for (id, unit) in m.units.iter().enumerate() {
+        name_places(&c.devices[unit.design].project, &m.device(id), &format!("{}/", unit.name), &mut runs);
+    }
     let mut found = findings(&d, &runs);
     for x in found.0.iter_mut().filter(|x| x.code == "S001") {
         let sc = scenarios.iter().find(|sc| x.data["scenario"] == sc.name.as_str());
@@ -664,6 +693,23 @@ fn write_runs(build: &Path, runs: &[SimReport], files: &[(String, Vec<u8>)]) -> 
 }
 
 /// How much faster than the clock on the wall it went.
+/// Where the time goes, for a run that somebody has waited for.
+fn patience(d: &Design, r: &SimReport) -> Option<String> {
+    let most = r.nodes.iter().filter_map(|n| n.laborious.as_ref()).max_by(|a, b| a.pace.total_cmp(&b.pace))?;
+    if r.host_seconds < LONG {
+        return None;
+    }
+    let who: Vec<_> = most.bridges.iter().map(|&p| format!("`{}`", d.parts[p].path)).collect();
+    let who = if who.is_empty() { String::new() } else { format!(" with {}", who.join(" and ")) };
+    let help = if r.fidelity == Fidelity::Exact && !most.bridges.is_empty() { "; `--fine` takes the mean of its pulses" } else { "" };
+    Some(format!(
+        "  slow      {:.0} % of the work on circuits is that around {}{who}: about {:.1} s of a processor for a second{help}\n",
+        100.0 * most.share,
+        d.nets[most.net].name,
+        most.pace
+    ))
+}
+
 fn pace(r: &SimReport) -> String {
     let speed = r.seconds / r.host_seconds.max(1e-9);
     if speed < 9.95 { format!("{speed:.1}") } else { format!("{speed:.0}") }
@@ -889,9 +935,20 @@ mod tests {
         let runs = [run];
         let mute = SimReport { scenario: "mute".into(), passed: true, checks: Vec::new(), nodes: Vec::new(), ..runs[0].clone() };
 
-        let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), who: Vec::new(), frames: true, exact: false, live: None };
+        let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), who: Vec::new(), frames: true, exact: false, fine: false, live: None };
         // Nobody should take it for a proof.
         assert!(sim.text(&d, &[mute], &[], false).starts_with("mute         expects nothing   2.5 s simulated"));
+        // Only somebody who has waited is told what for.
+        let mut slow = SimReport { host_seconds: 90.0, fidelity: Fidelity::Exact, ..runs[0].clone() };
+        slow.nodes[0].laborious = Some(Laborious { net: rail, bridges: vec![0], share: 0.973, pace: 35.2 });
+        let waited = sim.text(&d, std::slice::from_ref(&slow), &[], false);
+        let line = format!(
+            "  slow      97 % of the work on circuits is that around {} with `{}`: about 35.2 s of a processor for a second; `--fine` takes the mean of its pulses\n",
+            d.nets[rail].name, d.parts[0].path
+        );
+        assert!(waited.contains(&line), "{waited}");
+        slow.host_seconds = 0.1;
+        assert!(!sim.text(&d, &[slow], &[], false).contains("slow"));
         let text = sim.text(&d, &runs, &[], true);
         for line in [
             "boot         FAILED   2.5 s simulated, 100 times real time",

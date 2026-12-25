@@ -1,0 +1,48 @@
+// A good board takes nothing from the supply or a third of an ampere: that depends on the cell.
+
+use passive
+use battery/tp4056
+use connector/header
+use world/bench-supply
+
+use cell
+
+device Charger {
+    brief "Charges the cell that is soldered to it"
+
+    net VBUS 5V
+    net GND ground
+    net BAT
+
+    plug: Header4
+    plug.P1 -- GND
+    plug.P2 -- VBUS
+    plug.P3 -- BAT
+
+    // 1100 V over 3.3 kohm are 333 mA.
+    chip: Tp4056
+    chip.VCC -- VBUS
+    chip.CE -- VBUS
+    chip.GND -- GND
+    chip.EP -- GND
+    chip.TEMP -- GND
+    chip.PROG -- rate: Res(3.3k) -- GND
+    chip.BAT -- BAT
+    cell: Cell
+    cell.P -- BAT
+    cell.N -- GND
+
+    harness {
+        bench: BenchSupply
+        bench.P -- VBUS
+        bench.N -- GND
+    }
+
+    board { size 40mm x 30mm }
+}
+
+scenario charges for 1s {
+    set cell.charge 0.5
+    at 0s set bench.volts 5V
+    expect volts BAT 3.6V..4.1V from 500ms
+}

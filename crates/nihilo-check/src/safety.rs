@@ -16,6 +16,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
         let def = f.d.def(id);
         match def.class {
             PartClass::Motor | PartClass::Servo => Some("moves"),
+            // One that stands beside the board is called a part of the harness.
             _ if f.d.parts[id].elements.iter().any(|e| matches!(e.kind, ElementKind::Dcmotor | ElementKind::Pmsm)) => Some("moves"),
             _ if def.tells_temperature => Some("heats"),
             _ => None,

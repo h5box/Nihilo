@@ -1,0 +1,50 @@
+// A node of an RS-485 bus that says nothing until it is asked, and then answers in bytes that are no text.
+
+use passive
+use mcu/ch32v003
+use block/rs485
+use connector/header
+use world/bench-supply
+use world/serial-node
+
+device Bus {
+    net V3V3 3.3V
+    net GND ground
+    net BUS_A
+    net BUS_B
+
+    plug: Header4
+    plug.P1 -- GND
+    plug.P2 -- V3V3
+    plug.P3 -- BUS_A
+    plug.P4 -- BUS_B
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    node: Rs485
+    node.v3v3 -- V3V3
+    node.gnd -- GND
+    node.phy.A -- BUS_A
+    node.phy.B -- BUS_B
+    mcu.uart(line) -- node.line
+    mcu.out(talk) -- node.talk
+
+    harness {
+        bench: BenchSupply
+        bench.P -- V3V3
+        bench.N -- GND
+        master: PairNode(115200baud, hex: 1)
+        master.A -- BUS_A
+        master.B -- BUS_B
+        master.GND -- GND
+    }
+
+    board { size 30mm x 30mm }
+}
+
+scenario asked for 300ms {
+    at 0s set bench.volts 3.3V
+    at 100ms send master "01 03 00 10\n"
+    expect master "01 03 02 00 2A" by 150ms
+}

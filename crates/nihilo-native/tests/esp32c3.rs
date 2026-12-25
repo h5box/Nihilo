@@ -90,9 +90,11 @@ fn simulated_with(name: &str, device: &str, program: &str, packages: Option<&Pat
     (said, log, nihilo_native::build_firmware(&p, &d).unwrap().remove(0).image)
 }
 
-/// The mode of the start is another: nothing in the emulator pulls IO8 up.
+/// The mode of the start is another: nothing in the emulator pulls IO8 up. And after a reset by software a real chip says
+/// where that caught the program (examples/truth/records/crash-revision-0.4.txt), which the emulator does not.
 fn comparable(said: &str) -> String {
-    said.replace("boot:0xc ", "boot:0x8 ")
+    let lines = said.split_inclusive('\n').filter(|l| !l.starts_with("Saved PC:"));
+    lines.collect::<String>().replace("boot:0xc ", "boot:0x8 ")
 }
 
 #[test]
@@ -315,9 +317,6 @@ fn instructions_take_what_they_take_on_a_real_chip() {
     let known = [
         "from flash",
         "hal_micros()",
-        "auipc, addi, jr",
-        "mscratch",
-        "fences",
         "a register that keeps",
         "the system registers",
         "the map of interrupts",

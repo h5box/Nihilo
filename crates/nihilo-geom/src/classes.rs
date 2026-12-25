@@ -46,6 +46,12 @@ pub fn is_solid(board: &BoardSpec, class: &NetClass) -> bool {
     class.amps.is_some_and(|amps| width_for_mm(board, Copper::TOP, amps) > spoke)
 }
 
+/// Whether a net carries more than a track for signals does. It is laid like a supply then, whether
+/// anybody knows its voltage or not.
+pub fn is_heavy(board: &BoardSpec, class: &NetClass) -> bool {
+    class.amps.is_some_and(|amps| width_for_mm(board, Copper::TOP, amps) > board.rules.track_mm)
+}
+
 /// Whether narrow holes may go through a pad, though solder runs into them: one that leads heat
 /// away, or the tab of a part through which much flows. Beside the tab there is seldom room for
 /// as many vias as the current needs (TI, SLVA959B, puts them below the transistors as well).

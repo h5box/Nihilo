@@ -16,6 +16,7 @@ mod joints;
 pub mod judge;
 pub mod machine;
 pub mod mad;
+pub mod means;
 pub mod names;
 pub mod number;
 pub mod ops;
@@ -27,11 +28,13 @@ pub mod who;
 
 pub use body::{Motion, Moves, Track};
 pub use build::{Image, build, build_with};
-pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers};
+pub use circuit::final_word;
+pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers, name_places};
 pub use host::Host;
 pub use judge::{Overload, findings, from_the_start, overloads};
 pub use machine::{Played, Stand, Whole};
 pub use mad::{Does, Mad, MadChip};
+pub use means::{Window, windows};
 pub use run::{At, Seconds, run_scenario, run_while};
 pub use session::{Broken, Heard, Injection, RunOptions, Session, SessionOptions, Snapshot};
 

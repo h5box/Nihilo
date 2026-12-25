@@ -146,6 +146,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     fed_through_signals(d, runs, &mut out);
     living_on_signals(d, runs, &mut out);
     floating(d, runs, &mut out);
+    hanging(d, runs, &mut out);
     unwatched(d, runs, &mut out);
     too_fine(d, runs, &mut out);
     crossed(d, runs, &mut out);
@@ -169,7 +170,7 @@ fn other_rates(d: &Design, runs: &[SimReport], out: &mut Diags) {
                 }
                 let text = format!("{}: {} at {}: {}", place(r, i), l.part, format_si(l.at, Unit::Second), l.text);
                 out.push(
-                    Diag::warning("S031", text)
+                    Diag::warning("S034", text)
                         .at_opt(d.part_by_path(&l.part).and_then(|p| d.parts[p].origin.as_ref()))
                         .about(&l.part)
                         .help("set both ends to the same rate; the datasheet of the part tells its own")
@@ -236,7 +237,12 @@ fn ending(line: &str) -> String {
 fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
     let wanted = c.text.strip_prefix("expect ").unwrap_or(&c.text);
     let text = format!("{}: expected {wanted}; seen: {}", place(r, c.node), c.measured);
-    let sim = format!("nihilo sim {}{}", r.scenario, if r.fidelity == Fidelity::Exact { " --exact" } else { "" });
+    let finer = match r.fidelity {
+        Fidelity::Fast => "",
+        Fidelity::Exact => " --exact",
+        Fidelity::Fine => " --fine",
+    };
+    let sim = format!("nihilo sim {}{finer}", r.scenario);
     let checks = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
     let help = match checks.filter(|e| e.text == c.text).map(|e| &e.check).next() {
         Some(Expectation::Received { part, .. } | Expectation::NotReceived { part, .. }) => {
@@ -282,7 +288,7 @@ pub fn from_the_start(r: &SimReport, c: &CheckResult) -> Option<Diag> {
     let idle = c.passed && c.at == Some(0.0);
     let wanted = c.text.strip_prefix("expect ").unwrap_or(&c.text);
     idle.then(|| {
-        Diag::warning("S030", format!("{}: `{wanted}` was true from the beginning, so nothing has been shown", place(r, c.node)))
+        Diag::warning("S033", format!("{}: `{wanted}` was true from the beginning, so nothing has been shown", place(r, c.node)))
             .at_opt(c.span.as_ref())
             .help("take a range that the start lies outside of, or say `from .. to ..` if it shall stay as it is")
             .data(serde_json::json!({ "scenario": r.scenario, "node": c.node }))
@@ -627,6 +633,8 @@ fn floating(d: &Design, runs: &[SimReport], out: &mut Diags) {
                 held.contains(&r)
                     || matches!(p.kind, PinKind::Output | PinKind::PowerOut)
                     || (unknown && def.class != PartClass::Mcu)
+                    // An oscillator swings there; it has no level that could be read.
+                    || def.class == PartClass::Crystal
                     || def.class == PartClass::Connector
                     // The oscillator of the chip holds both of its ends.
                     || def.class == PartClass::Crystal
@@ -657,6 +665,32 @@ fn floating(d: &Design, runs: &[SimReport], out: &mut Diags) {
                 .at_opt(d.parts[pin.part].origin.as_ref())
                 .about(path)
                 .help("add a pull-up or pull-down resistor, or let the firmware switch on its own: hal_pin_mode(.., HAL_IN_PULLUP)"),
+        );
+    }
+}
+
+/// Inputs that hung between the levels in deep sleep, where that is most of what a chip takes: once for each chip.
+fn hanging(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let mut chips: BTreeMap<PartId, (&SimReport, BTreeSet<PinRef>)> = BTreeMap::new();
+    for r in runs {
+        for pin in r.nodes.iter().flat_map(|n| &n.hanging) {
+            chips.entry(pin.part).or_insert_with(|| (r, BTreeSet::new())).1.insert(*pin);
+        }
+    }
+    for (part, (r, pins)) in chips {
+        let names: Vec<String> = pins.iter().map(|p| d.pin_path(*p)).collect();
+        let (hang, them) = if names.len() == 1 { ("hangs", "it") } else { ("hang", "them") };
+        let text = format!(
+            "{} {hang} between the levels while the chip is in deep sleep in `{}`, and the input takes current all the time",
+            names.join(", "),
+            r.scenario
+        );
+        out.push(
+            Diag::warning("S031", text)
+                .at_opt(d.parts[part].origin.as_ref())
+                .about(d.parts[part].path.clone())
+                .help(format!("give {them} a pull before the chip sleeps: hal_pin_mode(.., HAL_IN_PULLDOWN); or HAL_ANALOG, which switches the input off"))
+                .data(serde_json::json!({ "scenario": r.scenario, "pins": names })),
         );
     }
 }

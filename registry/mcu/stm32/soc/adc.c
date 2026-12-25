@@ -524,6 +524,15 @@ static void adc_line(nh_part *p, chip *c, int line) {
                 adc_begin(p, c, n, group);
 }
 
+/* Input 29 of both groups of all converters is the output of LPTIM1, tables 166 to 169. */
+static void adc_hears_lptim(nh_part *p, chip *c, uint32_t edge) {
+    for (int n = 0; n < ADCS; n++)
+        for (int group = INJECTED; group >= REGULAR; group--)
+            if (awaits(c, n, group) && trigger_selected(&c->adc[n], group) == 29 &&
+                (edge & trigger_polarity(c, n, group)))
+                adc_begin(p, c, n, group);
+}
+
 /* The timers have to know that somebody listens to them now. */
 static void adc_listens_anew(nh_part *p, chip *c) {
     for (int i = 0; i < TIMERS; i++) {

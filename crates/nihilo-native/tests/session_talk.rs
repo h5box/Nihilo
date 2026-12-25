@@ -267,7 +267,7 @@ scenario asked for @Ems {
     let r = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap();
     let log: Vec<String> = r.nodes[0].log.iter().filter(|l| l.part == "mcu").map(|l| l.text.clone()).collect();
     let found = findings(&d, &[r]).0;
-    assert_eq!(found.iter().any(|f| f.code == "S031"), log.iter().any(|l| l.contains(" listens with ")), "{found:#?}");
+    assert_eq!(found.iter().any(|f| f.code == "S034"), log.iter().any(|l| l.contains(" listens with ")), "{found:#?}");
     let help = found.into_iter().find(|f| f.code == "S001").and_then(|f| f.help);
     println!("{name}: {log:#?} {help:?}");
     (log, help)

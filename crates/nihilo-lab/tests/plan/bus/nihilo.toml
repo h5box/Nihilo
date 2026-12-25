@@ -1,0 +1,5 @@
+[device]
+name = "bus"
+version = "1.0.0"
+hardware = "hw/main.nhl"
+firmware = ["fw/main.c"]

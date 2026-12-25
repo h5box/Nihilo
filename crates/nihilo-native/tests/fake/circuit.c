@@ -699,6 +699,10 @@ bool nh_circuit_half_now(const nh_circuit *c, nh_time t, int high, nh_half_now *
     return false;
 }
 
+void nh_circuit_every_pulse(nh_circuit *c, nh_time t) {
+    (void)c, (void)t;
+}
+
 double nh_circuit_ambient_now(const nh_circuit *c, nh_time t) {
     return at(&c->ambient, t);
 }
@@ -796,7 +800,8 @@ static void put_labels(nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *pa
                                  .rise = n + 10,
                                  .fall = n + 11,
                                  .rises = n + 12,
-                                 .falls = n + 13};
+                                 .falls = n + 13,
+                                 .work = n + 14};
     }
 }
 

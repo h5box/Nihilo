@@ -222,7 +222,7 @@ fn a_sensor_fed_by_its_bus() {
 }
 
 const PRESSED: &str = r#"
-use mcu/ch32v003, passive, switch/ts1187a, crystal/smd3225, world/bench-supply
+use crystal/smd3225, crystal/yxc-3225, mcu/ch32v003, passive, switch/ts1187a, transistor/bipolar, world/bench-supply
 device Pressed {
     net V 3.3V
     net BTN
@@ -278,6 +278,75 @@ fn a_button_that_floats() {
     assert_eq!(found("net FAR\n    FAR -- up: Res(10k) -- BTN", "HAL_IN").len(), 1);
     // The oscillator of the chip holds both ends of its crystal.
     assert_eq!(found("net FAR\n    y: Crystal8M\n    y.X1 -- BTN\n    y.X2 -- FAR\n    y.CASE -- GND", "HAL_IN"), [""; 0]);
+}
+
+const SLEEPS: &str = r#"
+#include "board.h"
+#include "hal.h"
+#include "hal_sleep.h"
+int main(void) {
+    hal_init();
+    static const hal_pin all[] = {HAL_PA1, HAL_PA2, HAL_PC0, HAL_PC1, HAL_PC2, HAL_PC3, HAL_PC4, HAL_PC5, HAL_PC6,
+                                  HAL_PC7, HAL_PD0, HAL_PD2, HAL_PD3, HAL_PD4, HAL_PD5, HAL_PD6};
+    for (int i = 0; i < 16; i++)
+        hal_pin_mode(all[i], HAL_IN_PULLDOWN);
+    hal_pin_mode(BOARD_BUTTON, HAL_IN_PULLUP);
+    OTHER;
+    hal_sleep_deep(5000);
+    for (;;)
+        ;
+}
+"#;
+
+/// The datasheet of the CH32V003 promises 9 uA in standby. The project ch32fun writes of the real chip: "Floating input pin
+/// will cause 100uA standby current."
+#[test]
+fn an_input_that_hangs_while_the_chip_sleeps() {
+    let run = |more: &str, other: &str, amps: &str| {
+        let promise = format!("expect current mcu {amps} from 50ms");
+        let source = PRESSED.replace("// more", more).replace("at 20ms press sw for 10ms", &promise);
+        let source = source.replace("runs for 50ms", "runs for 150ms");
+        let mut p = fake::project(&source);
+        p.manifest.device.firmware = vec!["main.c".into()];
+        p.overlay.insert("main.c".into(), SLEEPS.replace("OTHER", other));
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r])
+            .0
+            .into_iter()
+            .filter(|x| !matches!(x.code.as_str(), "S006" | "S017"))
+            .map(|x| format!("{}: {}", x.code, x.message))
+            .collect::<Vec<_>>()
+    };
+    // What the datasheet lets the pins leak comes on top, 3 uA at that of the button.
+    let calm = |more: &str, other: &str| assert_eq!(run(more, other, "9uA..15uA"), [""; 0], "{more} {other}");
+    let hangs = |more: &str, other: &str, what: &str| {
+        let found = run(more, other, "100uA..106uA");
+        let text = format!("S031: mcu.{what} between the levels while the chip is in deep sleep in `runs`");
+        assert!(found.len() == 1 && found[0].starts_with(&text), "{more} {other}: {found:?}");
+    };
+    // Every pin has its pull, or its input is off, or it drives.
+    calm("", "");
+    calm("", "hal_pin_mode(HAL_PC4, HAL_ANALOG)");
+    calm("", "hal_pin_mode(HAL_PC4, HAL_OUT)");
+    // Without a wire, or with one that leads to nothing.
+    hangs("", "hal_pin_mode(HAL_PC4, HAL_IN)", "PC4 hangs");
+    let free = |more: &str| format!("mcu.PC4 -- FREE\n    net FREE\n    {more}");
+    hangs(
+        &free("net FAR\n    FREE -- r: Res(10k) -- FAR"),
+        "hal_pin_mode(HAL_PC4, HAL_IN); hal_pin_mode(HAL_PC3, HAL_IN)",
+        "PC3, mcu.PC4 hang",
+    );
+    // 1 Mohm holds it, two of them hold it in the middle.
+    calm(&free("V -- up: Res(1M) -- FREE"), "hal_pin_mode(HAL_PC4, HAL_IN)");
+    hangs(&free("V -- up: Res(1M) -- FREE\n    FREE -- down: Res(1M) -- GND"), "hal_pin_mode(HAL_PC4, HAL_IN)", "PC4 hangs");
+    // Between a crystal that rests and its capacitors nothing holds a level.
+    hangs(&free("xtal: Crystal3225(8MHz)\n    xtal.X1 -- FREE\n    xtal.GND -- GND"), "hal_pin_mode(HAL_PC4, HAL_IN)", "PC4 hangs");
+    // Whether a bipolar transistor holds it is not asked.
+    let silent = |more: &str| run(more, "hal_pin_mode(HAL_PC4, HAL_IN)", "9uA..15uA");
+    assert_eq!(silent(&free("q: Mmbt3904\n    q.C -- FREE\n    q.B -- GND\n    q.E -- GND")), [""; 0]);
 }
 
 /// The first promise that breaks says that the firmware drives a pin without a wire; a pin that is kept low because nobody

@@ -263,6 +263,7 @@ pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut St
                 "edge",
                 "hole-to-hole",
                 "hole-clearance",
+                "part-gap",
                 "mask-margin",
                 "silk-width",
                 "silk-text",
@@ -284,6 +285,7 @@ pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut St
                     "edge" => rules.edge_mm = a.size()?,
                     "hole-to-hole" => rules.hole_to_hole_mm = a.size()?,
                     "hole-clearance" => rules.hole_clearance_mm = a.size()?,
+                    "part-gap" => rules.part_gap_mm = a.size()?,
                     "mask-margin" => rules.mask_margin_mm = a.gap()?,
                     "silk-width" => rules.silk_width_mm = a.size()?,
                     "silk-text" => rules.silk_text_mm = a.size()?,
@@ -304,6 +306,30 @@ pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut St
         stated.insert(hole_name(i), at.clone());
     }
     a.done()
+}
+
+/// Where the usual rules would only just let tracks out from between pins, or not at all, others that
+/// cost no more are taken, unless the source has its own.
+pub fn finer_rules(d: &mut Design, stated: &Stated) -> Option<Diag> {
+    // From one pin to the next. With the usual rules 0.4 mm take a track beside a track and nothing else.
+    const ROOM_MM: f64 = 0.05;
+    if ["track", "clearance", "via"].iter().any(|word| stated.contains_key(*word)) {
+        return None;
+    }
+    let finer = d.board.finer()?;
+    let narrow = d.board.rules.track_mm + d.board.rules.clearance_mm + ROOM_MM;
+    let pitch = |id: PartId| {
+        let pads = &d.footprint(id).pads;
+        let apart = |a: &Pad, b: &Pad| ((a.x - b.x).powi_(2) + (a.y - b.y).powi_(2)).sqrt();
+        let pairs = pads.iter().enumerate().flat_map(|(i, a)| pads[i + 1..].iter().map(move |b| (a, b)));
+        pairs.filter(|(a, b)| a.num != b.num).map(|(a, b)| apart(a, b)).fold(f64::INFINITY, f64::min)
+    };
+    let (id, mm) = d.real_parts().map(|(id, _)| (id, pitch(id))).min_by(|a, b| a.1.total_cmp(&b.1)).filter(|x| x.1 < narrow - 1e-6)?;
+    d.board.rules = finer;
+    let mm = (mm * 1000.0).round() / 1000.0;
+    let text = format!("took `{}`: the pins of {} are {mm} mm apart", finer.words(), d.parts[id].path);
+    let help = "the factory asks no more for it; `rules` in `board` with a `track`, `clearance` or `via` of your own say otherwise";
+    Some(Diag::note("I006", text).at_opt(d.parts[id].origin.as_ref()).about(d.parts[id].path.clone()).help(help))
 }
 
 /// More than any board has, and few enough to compare every side with every other.
@@ -604,7 +630,13 @@ fn vary(n: &Syntax, span: &Span, d: &Design, builds: &[PartBuild]) -> Result<Sea
     let (Some(unit), false) = (unit, t.catalog.rows.is_empty()) else {
         return Err(Diag::error("E080", format!("{} has no catalog of values to choose from", t.def.name)).at(&arg.span));
     };
-    if !t.variants.is_empty() {
+    // At which temperature the device is used decides the check of the source that comes out of the search, and no run.
+    let judged = |def: &PartDef| {
+        let mut def = def.clone();
+        def.ratings.ambient_c = None;
+        def
+    };
+    if t.variants.windows(2).any(|pair| judged(&pair[0]) != judged(&pair[1])) {
         let text = format!("the limits of {} differ from value to value, and `vary` cannot follow that", t.def.name);
         return Err(Diag::error("E080", text).at(&arg.span).help("build the device once with each of them"));
     }

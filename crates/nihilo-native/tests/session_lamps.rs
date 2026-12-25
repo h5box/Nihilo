@@ -97,7 +97,7 @@ fn dark_by_then() {
         let sc = &d.scenarios[i];
         let mut s = Session::start(&image, d, &SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain }).unwrap();
         let report = nihilo_native::run_scenario(&mut s, d, sc, &RunOptions::default()).unwrap();
-        nihilo_native::findings(d, &[report]).0.into_iter().filter(|x| x.code == "S030").map(|x| x.message).collect::<Vec<_>>()
+        nihilo_native::findings(d, &[report]).0.into_iter().filter(|x| x.code == "S033").map(|x| x.message).collect::<Vec<_>>()
     };
     assert_eq!(warned(&d), [""; 0]);
     let first = &mut d.scenarios[i].expects[0];

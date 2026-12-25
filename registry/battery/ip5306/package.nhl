@@ -46,7 +46,8 @@ part Ip5306 {
         load port VIN GND amps 100uA volts_min 1V
     }
     behavior "bank.c" { symbol bank; supply BAT on 2.4V off 2V }
-    rating { amps 2.1A; theta-ja 40C/W; junction -40C..150C; ambient 0C..70C; esd-hbm 4kV }
+    // The document says nothing about the way to the pad: 10 C/W is an estimate, on the bad side of cases like this.
+    rating { amps 2.1A; theta-ja 40C/W; theta-jb 10C/W; junction -40C..150C; ambient 0C..70C; esd-hbm 4kV }
     source {
         maker "Injoinic"; mpn "IP5306"; lcsc "C181692"
         cpl 270deg
