@@ -305,11 +305,13 @@ The lamp, in each second:
 4. Close the line of the emergency stop, connect the motor, its shaft free, the limit of the supply at 3 A. Calibrate (action 2): it
    takes some seconds, turns the shaft and saves itself. Fault 11 to 14 says what it did not like.
 5. Set the reference (action 3 or 4), then command a small torque.
-6. With the first board of a series: the limit still at 3 A, the shaft in a clamp, 20 A in the motor for no longer than the two seconds
+6. With every board: open the line of the emergency stop while the motor turns slowly. It has to run out freely, and the bus has to say fault 10. Fault 15 says
+   that one of the two ways does not work. The test of finished boards does not try this: a board that lacks a part of its stop passes it.
+7. With the first board of a series: the limit still at 3 A, the shaft in a clamp, 20 A in the motor for no longer than the two seconds
    that were played, and an oscilloscope at GLx and SPx of the gate driver. By calculation a lower gate is lifted to 2.6 to 5.4 V for 6 to
    18 ns each time the upper transistor takes the current over, and SPx may see more than the 3 V that it bears. No scenario shows that, for
    tracks have no inductance there. If it is so, 75 kohm from IDRIVE to ground halve the current for the gates.
-7. The limit of the supply goes up last.
+8. The limit of the supply goes up last.
 
 Not shown, not modelled:
 

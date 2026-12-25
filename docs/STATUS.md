@@ -62,7 +62,9 @@ from one family of language models. What it misreads everywhere alike, none of t
   of `examples/arm-driver`, for `sin()`, `exp()`, `hypot()` and the like are those of the system. `sim --live`, folders with blanks and Chinese
   letters in their names, and Ctrl+C in the middle of a run worked as well.
 - **Other systems.** The programs for macOS and for Linux on ARM have run on machines of GitHub only, and nearly all tests run on Linux with x86-64.
-  Another version of clang makes another firmware.
+  On 25 December every example was played there. Both Linux systems made the same 664 files. macOS made 627 of 633 the same, those for the factory
+  among them; the other six are the reports on `examples/arm6`, whose joints stood up to 0.003° elsewhere, for the reason above, and the blow on the
+  gear of its elbow was 26.3 Nm for 27.2 Nm. `examples/joint24` got no machine with macOS. Another version of clang makes another firmware.
 
 ### Mistakes that people make
 
@@ -165,9 +167,11 @@ do no harm, 27 no instrument shows, and 15 pass.
 - `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 252 attacks 217 leave
   it as it was, after 32 it works again, 3 nobody could judge, and none does damage. Yet a supply that ripples at 10 kHz for good, by 2.4 V, would
   overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its test of finished boards lets
-  257 good ones pass; how many of 516 boards with a mistake it finds has not been worked out to the end. At five places copper with 31 to 42 V lies
-  0.20 to 0.25 mm from other copper, under solder mask, where `fab` wants 0.3 mm. A spark into the second plug runs through 12 cm of copper before a
-  diode takes it. A short in the cable that several joints share was not tried.
+  good ones pass and finds 56 % of 888 mistakes in the assembly. It never moves the motor and never opens the stop, for nobody at the jig can set the
+  slide switch or push in a live plug: a board that lacks a part of the stop passes. Try the motor, the bus and the stop of every board by hand. At
+  five places copper with 31 to 42 V lies 0.20 to 0.25 mm from other copper, under solder mask, where `fab` wants 0.3 mm.
+  A spark into the second plug runs through 12 cm of copper before a diode takes it. A short in the cable that several joints share was not tried, nor
+  whether the stop still works when the driver, the chip, the transceiver, the encoder or a transistor is broken.
 - `examples/arm6`, an arm of six joints with a hub: it moves within 0.3 degrees of MuJoCo. Its masses, friction and gears are estimates in part.
   Minutes of work and their heat were not simulated, and no whole `fab` of the hub has ended.
 - `examples/brain`, a carrier for a Raspberry Pi CM5: 6 of 349 attacks damage a part, four of them 24 V at the plug of the stop, and 30 nobody could
