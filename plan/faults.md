@@ -193,7 +193,7 @@ temperature the mat says it as a voltage, 10 C per volt: `volts WARMTH ..5.5V`. 
 | `watchdog-in-the-program`: `temperature pad ..55C` | dangerous: `mcu hangs` 79 C. In `heater-one-switch`, with the watchdog of the chip, 42 C | a watchdog stands outside of what it watches |
 | `thermistor-below`, `thermistor-above`: the same | thermistor open: 80 C, dangerous in **both**; shorted: off in both. Its wire to ground: below off, above 80 C; to 5 V the other way round | a broken NTC reads infinitely cold in any divider. Which way round only decides what a wire on ground reads; a look at the range helps (first device) |
 | `brake-needs-power`: `volts HEIGHT 4.8V.. within 50ms` | dangerous: `plug.P1 open`, `plug.P4 open`, `q open`, `rgate open`: 90 mm fallen after 0.3 s. Harmless: `q always-on` | such brakes hold by a spring and open by current |
-| `servo-bus-stuck`: `when press sw { current supply ..150mA within 300ms }` | dangerous: `out.P3 open`, `DATA` to ground or 5 V: 0.26 A go on, and the lamp says so. Noticed: `out.P2 open` | told is not safe: the order needs the wire that is broken |
+| `servo-bus-stuck`: `when press sw { current supply ..150mA within 300ms }` | dangerous: `out.P3 open`, `DATA` to ground or 5 V: 0.36 A go on, and the lamp says so. Noticed: `out.P2 open` | told is not safe: the order needs the wire that is broken |
 | `feedback-opens`: `volts V5 ..5.5V` | dangerous: `rlower open` and `rupper short` 10.4 V, `reg.reg through` 12.0 V. Noticed: `rupper open`, `rlower short` 1.3 V | the formula in the datasheet of the LM317 |
 
 ## 7. Order of work

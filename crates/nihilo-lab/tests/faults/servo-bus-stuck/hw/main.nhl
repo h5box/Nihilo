@@ -59,7 +59,7 @@ device Mover {
 
 scenario halts for 2s {
     set supply.volts 12V over 5ms
-    set arm.torque -1
+    set arm.torque -1.5
     at 1500ms press sw for 100ms
     expect current supply 0.2A..1A from 1200ms to 1490ms
     expect current supply ..150mA from 1800ms
