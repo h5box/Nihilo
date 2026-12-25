@@ -86,3 +86,9 @@ Icm42688p,over-supply,AP_CS AP_SDO/AP_AD0 INT1/INT,,,-
 Lis2dw12,max,CS SCL/SPC,,4mA,13
 Lis2dw12,over-supply,CS SCL/SPC SDA/SDI/SDO SDO/SA0,,0.3V,18
 Lis2dw12,over-supply,INT1 INT2,,,-
+Bmi088,absolute,CSB1 CSB2 INT1 INT2 INT3 INT4 PS SCL/SCK SDA/SDI SDO1 SDO2,-0.3V,,12
+Icm42688p,absolute,AP_SCL/AP_SCLK AP_SDA/AP_SDIO/AP_SDI INT2/FSYNC/CLKIN,-0.5V,,18
+Icm42688p,absolute,AP_CS AP_SDO/AP_AD0 INT1/INT,,,-
+Lis2dw12,absolute,CS SCL/SPC SDA/SDI/SDO SDO/SA0,-0.3V,,18
+Lis2dw12,absolute,INT1 INT2,,,-
+# Lsm6ds3trc: input voltage "0.3 to Vdd_IO +0.3 V", page 29, without a minus: a slip of the pen, and the package does not guess
