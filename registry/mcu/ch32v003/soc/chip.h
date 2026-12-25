@@ -218,6 +218,7 @@ typedef struct chip {
         uint64_t start;                      /* of the frame being received */
         uint64_t quiet;                      /* last change of the line, or end of the last frame */
         bool receiving, line, noisy, idle_told;
+        uint64_t edge;           /* the last one */
         uint32_t nearest, alike; /* cycles between the closest two edges, and how often they were that close */
         int port;                /* 1 more than the pin at which the runtime has the port of the transmitter, or 0 */
     } usart;

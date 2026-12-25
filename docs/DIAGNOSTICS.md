@@ -235,6 +235,13 @@ It has more than 64 nodes, addresses one that it does not have, looks at a momen
 end or at an empty window, expects an empty text, counts edges on a net that no input listens
 to, or waits for darkness `by` some moment: before anything happens everything is dark.
 
+### E071 - This current is only one of several
+
+`expect current PART` means what a part draws at its supply pin or, where it has none, what flows through the first
+element of its `model`. This part has another way for a current beside that, such as a contact that shorts what it stands
+over, and what flows there is not in the number: the promise may hold while everything goes the other way. Put a part with
+two ends in series, such as a resistor of a milliohm, and ask for the current of that.
+
 ### E080 - Nothing to vary
 
 `vary` needs a part with a catalog and a range that holds at least two stocked
@@ -1206,7 +1213,8 @@ one before whatever pulls divide the voltage, or a Zener diode of less than the 
 
 The average over a scenario, or over its worst second, exceeds `limits { supply-current .. }`. It is what the sources
 of the harness give that lead to a supply of the board, through switches, cables, fuses or resistors up to 10 ohm. What
-feeds a neighbour on the bus, or puts a voltage to an input, is left out; if no source leads to a supply, all count.
+feeds a neighbour on the bus, or puts a voltage to an input, is left out; if no source leads to a supply, all count. A battery
+counts where it is the only one that feeds the device: beside a charger it may take more than it gives.
 `nihilo sim NAME --who NET` lists who takes how much from a net and who gives it, over the scenario and over its last
 second, when a device that sleeps is asleep: the most first, resistors that somebody forgot among them.
 
@@ -1276,8 +1284,9 @@ An element `pmsm` or `dcmotor` turns the shaft of its part, so the part has exac
 More than 1 mA went into a part through the protection of a signal pin, for more than 0.1 s, because the signal was above the supply of the part. Typically the part is switched off, or its supply comes later, while others
 go on talking to it. The current then raises its supply: it may stay half awake, not reset when its
 supply returns, and draw from a battery that should rest. Switch the signals off together with the supply, use a part whose
-data sheet allows inputs without a supply, or limit the current with resistors in series. Less than 1 mA is not reported, though a controller that sleeps
-can live on that.
+data sheet allows inputs without a supply, or limit the current with resistors in series. Of less than 1 mA it is reported when it keeps
+a part going whose supply is off: at the end of a scenario, over its last second, the supply has more than 1 V and less than 95 % of what its net is made for, and
+signals of the part lie above it. The pull-ups of I2C do that to a sensor behind a switch.
 
 ### S017 - A pin of a controller floats
 
@@ -1420,6 +1429,28 @@ held it did so between the two guaranteed levels. After a reset most pins of a c
 of them `HAL_IN_PULLDOWN`, `HAL_IN_PULLUP`, `HAL_OUT` or `HAL_ANALOG`. How much
 current that is stands in no datasheet we know of; docs/STATUS.md says what the model of the chip takes for it. What stays unknown is not reported: pins of
 parts without a model, and circuits with amplifiers.
+
+### S032 - A pair of wires is not let go
+
+The driver of an RS-485 transceiver has said something and stays on until the end of the scenario, while its input rests:
+over the last second, or what of a short scenario stands for that. As long as it drives the pair nobody else can talk,
+and the answer to a question is lost. Only drivers that firmware switches are looked at: one whose `DE` is tied to the
+supply is meant to talk alone. Take `DE` low when the stop bit of the last character is out, not when the last
+character has been handed over.
+
+### S033 - It was true from the beginning
+
+`expect angle hinge 10deg..21deg by 2.5s` asks that something comes until then, and in a scenario that begins at 20
+degrees it is there already: a device that does nothing keeps this promise too. Take a range that the start lies outside
+of, let the scenario begin somewhere else, or say `from .. to ..` if it shall stay as it is. The same holds of `by` with
+the pixels and the colours of a display, which is dark when the scenario begins.
+
+### S034 - A serial input listens at another rate
+
+What comes to a serial input has another rate than the one it is set to, by more than 3 to 5 %, so that nothing it
+hears is what was said. Where the two are far apart it hears nothing at all, not even an error. The message names both
+rates as the simulation measured them. Firmware that tries one rate after the other until it understands something
+gets the message too: there it says what the search began with, and may be left as it is.
 
 ### S037 - Two outputs work against each other
 

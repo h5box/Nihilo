@@ -1172,6 +1172,9 @@ scenario rests for 4s {
     assert!((seconds(0) / 2880.0 - 1.0).abs() < 2e-3, "{}", seconds(0));
     // Half of the time nothing but 0.37 mA flows.
     assert!((seconds(1) / 5760.0 - 1.0).abs() < 2e-3, "{}", seconds(1));
+    // It is the battery that feeds the device.
+    let supply = |run: usize| v["result"]["runs"][run]["nodes"][0]["supply"]["avg_amps"].as_f64().unwrap();
+    assert!((supply(0) / 1.3504 - 1.0).abs() < 1e-3 && (supply(1) / 0.6754 - 1.0).abs() < 1e-3, "{} {}", supply(0), supply(1));
     let end = v["result"]["runs"][1]["nodes"][0]["batteries"][0]["used"]["at_end"].as_f64().unwrap();
     assert!((3e-4..5e-4).contains(&end), "{end}");
 
@@ -1419,6 +1422,11 @@ fn a_machine_is_played_as_a_whole() {
     assert_eq!(v["result"]["runs"][0]["not_judged"], serde_json::json!(["expect temperature hub/term 0C..90C"]));
     change("hub/term 0C..90C", "tip/mcu 0C..90C");
     assert!(runs[1]["checks"][0]["text"] == "expect angle pivot 55deg..60deg by 2s" && runs[1]["checks"][0]["passed"] == true);
+    // It begins at 10 degrees: there it would be if it were nailed to the wall.
+    change("55deg..60deg by 2s", "5deg..15deg by 2s");
+    let v = nihilo(&dir.0, &["sim", "falls"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec!["S033"]), "{v:#}");
+    change("5deg..15deg by 2s", "55deg..60deg by 2s");
 
     // A scenario says itself what it cut.
     change("    at 200ms press tip/touch for 100ms\n", "    at 100ms cut lead.P2\n    at 200ms press tip/touch for 100ms\n");

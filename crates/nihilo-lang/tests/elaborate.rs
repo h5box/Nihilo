@@ -1934,6 +1934,44 @@ fn a_map_may_leave_each_role_its_choice() {
     wrong("function uart tx rx { map U1 { tx P1; rx P9 } }", "E040");
 }
 
+/// A load of the bench with a contact across it: its current is that of the resistor, however much the contact carries.
+#[test]
+fn the_current_of_one_way_of_two() {
+    let source = |model: &str| {
+        format!(
+            "part Load {{
+                class harness
+                brief \"Load\"
+                pin 1 P passive
+                pin 2 N passive
+                pin 3 X passive
+                stimulus short 0 0..1 \"1 shorts it\"
+                model {{ {model} }}
+            }}
+            device T {{
+                net V 5V
+                net GND ground
+                harness {{ load: Load; load.P -- V; load.N -- GND }}
+            }}
+            scenario s for 1s {{ expect current load ..100mA; expect current load 0A..1A from 500ms }}"
+        )
+    };
+    let told = |model: &str| {
+        let mut p = Project::detached();
+        p.overlay.insert(p.manifest.device.hardware.clone(), source(model));
+        let found = compile(&p).diags.0;
+        assert!(found.iter().all(|x| !x.is_error()), "{found:#?}");
+        found.into_iter().filter(|x| x.code == "E071").map(|x| x.message).collect::<Vec<_>>()
+    };
+    let short = "switch s P N ron 1mohm roff 1Gohm closed short";
+    // Once, however often it is asked for.
+    assert_eq!(
+        told(&format!("resistor r P N ohms 1k; {short}")),
+        ["the current of load is that of its `r` between V and GND; what flows through its `s` beside that is not counted"]
+    );
+    assert_eq!(told(short), [""; 0]);
+    assert_eq!(told(&format!("{short}; diode d N P is 1nA")), [""; 0]);
+}
 /// Two rows of pins, and what comes of the rules of the board.
 #[test]
 fn fine_pins_get_finer_rules() {
