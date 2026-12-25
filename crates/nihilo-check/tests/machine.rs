@@ -119,6 +119,28 @@ fn a_ground_behind_a_fuse() {
     assert_ne!(two("resistor", "resistor r A B ohms 1kohm"), 0);
 }
 
+/// The bus of examples/joint24: 220 ohm keep the current of the motor out of the thin wire. That is no wrong wire, but no common ground
+/// either, and a net that anything else pulls or looks at is a signal.
+#[test]
+fn a_ground_behind_a_resistor() {
+    let part = "part Between { class resistor; param ohms resistance 220ohm; pin 1 A passive; pin 2 B passive; through A B\n\
+                model { resistor r A B ohms ohms }\n\
+                footprint \"B\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
+    let said = |name: &str, more: &str, machine: &str| {
+        let leaf = LEAF.replace("a.G -- GND", &format!("a.G -- THIN\nnet THIN\nTHIN -- f: Between -- GND\n{more}"));
+        let all = told(found_in(name, &(PARTS.to_string() + part), &[("hub", HUB), ("leaf", &leaf)], machine));
+        all.into_iter().filter(|x| x.starts_with("J002")).collect::<Vec<_>>()
+    };
+    let talk = GOOD.replace("wire V to V; ", "");
+    let apart = said("behind", "", &talk);
+    assert!(apart.len() == 2 && apart.iter().all(|x| x.starts_with("J002 no cable joins the grounds of")), "{apart:?}");
+    let feeds = said("behind-fed", "", GOOD);
+    assert!(!feeds.is_empty() && feeds.iter().all(|x| x.contains("brings a supply without a ground wire")), "{feeds:?}");
+    for more in ["THIN -- up: Between -- V", "THIN -- D"] {
+        assert!(said("signal", more, &talk).iter().any(|x| x.starts_with("J002! a wire of cable")), "{more}");
+    }
+}
+
 /// Codes and messages after one change of the machine.
 fn after(name: &str, old: &str, new: &str) -> Vec<String> {
     assert!(GOOD.contains(old), "{old}");
