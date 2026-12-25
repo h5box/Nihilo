@@ -10,6 +10,8 @@ use passive
 // Page 5 asks for 22 uF of solid tantalum at the output; a ceramic capacitor has less resistance
 // than that and may let the real part ring, which the simulation does not show.
 // Left out: the output voltage over temperature, and the shutdown.
+// Its document: the diode inside between output and input bears 50 A to 100 A for microseconds, so a large output
+// capacitor may empty itself into a shorted input; from 1000 uF up it asks for a diode outside.
 
 part Ams1117_33 {
     class regulator
@@ -19,7 +21,7 @@ part Ams1117_33 {
     pin 3 VIN power-in operating 4.8V..15V absolute -0.3V..15V
     need decoupling VIN 10uF within 6mm
     need decoupling VOUT 22uF within 6mm
-    model { ldo reg VIN VOUT GROUND VIN volts 3.3V dropout_volts 0.95V dropout_ohms 0.19ohm limit 1.1A iq 5mA out_ohms 4mohm line 0.00005 }
+    model { ldo reg VIN VOUT GROUND VIN volts 3.3V dropout_volts 0.95V dropout_ohms 0.19ohm limit 1.1A iq 5mA out_ohms 4mohm line 0.00005; diode back VOUT VIN is 1e-12A rs 50mohm }
     rating { amps 1A; watts 1.2W; theta-ja 90C/W; theta-jb 15C/W; junction -40C..125C; ambient -40C..85C }
     source {
         maker "Advanced Monolithic Systems"; mpn "AMS1117-3.3"; lcsc "C6186"
@@ -47,7 +49,7 @@ part Ams1117_50 {
     pin 3 VIN power-in operating 6.5V..15V absolute -0.3V..15V
     need decoupling VIN 10uF within 6mm
     need decoupling VOUT 22uF within 6mm
-    model { ldo reg VIN VOUT GROUND VIN volts 5V dropout_volts 0.95V dropout_ohms 0.19ohm limit 1.1A iq 5mA out_ohms 4mohm line 0.00005 }
+    model { ldo reg VIN VOUT GROUND VIN volts 5V dropout_volts 0.95V dropout_ohms 0.19ohm limit 1.1A iq 5mA out_ohms 4mohm line 0.00005; diode back VOUT VIN is 1e-12A rs 50mohm }
     rating { amps 1A; watts 1.2W; theta-ja 90C/W; theta-jb 15C/W; junction -40C..125C; ambient -40C..85C }
     source {
         maker "Advanced Monolithic Systems"; mpn "AMS1117-5.0"; lcsc "C6187"
@@ -75,7 +77,7 @@ part Ams1117_18 {
     pin 3 VIN power-in operating 3.3V..15V absolute -0.3V..15V
     need decoupling VIN 10uF within 6mm
     need decoupling VOUT 22uF within 6mm
-    model { ldo reg VIN VOUT GROUND VIN volts 1.8V dropout_volts 0.95V dropout_ohms 0.19ohm limit 1.1A iq 5mA out_ohms 4mohm line 0.00005 }
+    model { ldo reg VIN VOUT GROUND VIN volts 1.8V dropout_volts 0.95V dropout_ohms 0.19ohm limit 1.1A iq 5mA out_ohms 4mohm line 0.00005; diode back VOUT VIN is 1e-12A rs 50mohm }
     rating { amps 1A; watts 1.2W; theta-ja 90C/W; theta-jb 15C/W; junction -40C..125C; ambient -40C..85C }
     source {
         maker "Advanced Monolithic Systems"; mpn "AMS1117-1.8"; lcsc "C6185"
@@ -108,7 +110,7 @@ part Ams1117Adj {
     need decoupling VOUT 22uF within 6mm
     model {
         // Regulates against ADJ, so what stands at VOUT is not `volts`.
-        ldo reg VIN made ADJ_GND VIN volts 1.25V dropout_volts 0.95V dropout_ohms 0.19ohm limit 1.1A iq 55uA out_ohms 1mohm line 0.00004
+        ldo reg VIN made ADJ_GND VIN volts 1.25V dropout_volts 0.95V dropout_ohms 0.19ohm limit 1.1A iq 55uA out_ohms 1mohm line 0.00004; diode back VOUT VIN is 1e-12A rs 50mohm
         resistor lead made VOUT ohms 1mohm
     }
     rating { amps 1A; watts 1.2W; theta-ja 90C/W; theta-jb 15C/W; junction -40C..125C; ambient -40C..85C }

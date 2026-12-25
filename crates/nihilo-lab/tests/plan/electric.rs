@@ -4,7 +4,7 @@ use crate::common::*;
 use crate::spice;
 use crate::watched;
 use nihilo_ir::*;
-use nihilo_lab::plan::bench::{Bench, Reading, Room, Stand};
+use nihilo_lab::plan::bench::{Bench, Leads, Line, Reading, Room, Stand};
 use nihilo_lab::plan::faults::damaged;
 use nihilo_lab::{coverage, test_plan};
 use nihilo_native::{Injection, Session, SessionOptions};
@@ -25,7 +25,8 @@ fn resistances_against_ngspice() {
     let dir = scratch("ngspice");
     for name in ["VBUS", "V3V3"] {
         let net = d.net_by_name(name).unwrap();
-        let ohms = read(&mut b, TestAction::MeasureOhms { from: net, to: d.ground, min: 0.0, max: OPEN_OHMS, after_seconds: 0.0 });
+        let ohms =
+            read(&mut b, TestAction::MeasureOhms { from: net, to: d.ground, min: 0.0, max: OPEN_OHMS, after_seconds: 0.0, held: None });
         let farads = read(&mut b, TestAction::MeasureFarads { net, min: 0.0, max: 1.0 });
         let Some(curve) = spice::charge(&stand.design, net, 1.0, &dir) else { return };
         let end = curve.last().unwrap().1;
@@ -42,6 +43,58 @@ fn resistances_against_ngspice() {
         assert!((farads / their_farads - 1.0).abs() < 0.01, "{name}: {farads} F, ngspice {their_farads} F");
     }
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// 1 mA out of a net behind a diode from ground: what Shockley's equation says of the body diode of the
+/// transistor, or nearly the voltage of the meter where no diode leads there.
+#[test]
+fn the_drop_of_a_diode_against_its_equation() {
+    let (p, d) = device("lamp");
+    let stand = Stand::new(&p, &d, None, &[]).unwrap();
+    let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
+    let q = d.part_by_path("q").unwrap();
+    let v = |name: &str| d.parts[q].elements.iter().find_map(|e| e.params.get(name)).copied().unwrap();
+    let drain = d.net_of(q, "D").unwrap();
+    // 2.8 V behind 2.2 kohm, and 25.85 mV at 26.85 C, 25.69 mV at 25 C.
+    let (mut low, mut high) = (0.0f64, 2.8f64);
+    for _ in 0..60 {
+        let volts = (low + high) / 2.0;
+        let amps = (2.8 - volts) / 2200.0;
+        let diode = v("body_n") * 0.02569 * (amps / v("body_is") + 1.0).ln() + amps * v("body_rs");
+        if diode > volts { low = volts } else { high = volts }
+    }
+    let ours = read(&mut b, TestAction::MeasureDrop { net: drain, min: 0.0, max: 3.0 });
+    println!("{ours:.4} V, by the equation {low:.4} V");
+    assert!((ours - low).abs() < 0.01, "{ours} V, by the equation {low} V");
+    let gate = read(&mut b, TestAction::MeasureDrop { net: d.net_by_name("GATE").unwrap(), min: 0.0, max: 3.0 });
+    // 100 kohm to ground is all there is.
+    assert!((gate - 2.8 * 100e3 / 102.2e3).abs() < 0.01, "{gate} V at the gate");
+}
+
+/// What goes through a plug goes through the joint of the socket; and a button joins two nets while it is held.
+#[test]
+fn through_the_plug_and_the_button() {
+    let (p, d) = device("lamp");
+    let plug = d.part_by_path("plug").unwrap();
+    let net = |name: &str| d.net_by_name(name).unwrap();
+    let wires = vec![(0, d.ground), (1, net("VIN")), (2, net("GATE"))];
+    let leads = Leads { line: Line::None, plugs: vec![JigPlug { part: plug, wires }] };
+    let pin = |pin| PinRef { part: plug, pin };
+    let ohms = |held| TestAction::MeasureOhms { from: net("VIN"), to: d.ground, min: 0.0, max: OPEN_OHMS, after_seconds: 0.0, held };
+    let second = TestAction::MeasurePlugs { contacts: vec![pin(3)], to: Some(pin(0)), min: 0.0, max: OPEN_OHMS };
+    let on = |fault: Option<Fault>| {
+        let board = fault.map_or(d.clone(), |f| damaged(&d, f));
+        let stand = Stand::new(&p, &board, leads.clone(), &[]).unwrap();
+        let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
+        [ohms(None), ohms(d.part_by_path("sw")), second.clone()].map(|a| read(&mut b, a))
+    };
+    let good = on(None);
+    // The resistor at the gate, once the button joins it with the supply.
+    assert!(good[0] >= OPEN_OHMS && (good[1] / 100e3 - 1.0).abs() < 0.01 && good[2] < 0.1, "{good:?}");
+    let supply = on(Some(Fault::Open { pin: pin(1) }));
+    assert!(supply[1] >= OPEN_OHMS && supply[2] < 0.1, "{supply:?}");
+    let ground = on(Some(Fault::Open { pin: pin(3) }));
+    assert!(ground[2] >= OPEN_OHMS && (ground[1] / good[1] - 1.0).abs() < 1e-6, "{ground:?}");
 }
 
 /// The script holds the line on which the board listens low until the board has power. A
@@ -61,7 +114,7 @@ fn a_pull_up_ends_at_the_adapter() {
     let ohms = |serial| {
         let stand = Stand::new(&p, &d, serial, &[]).unwrap();
         let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
-        read(&mut b, TestAction::MeasureOhms { from: net("V3V3"), to: d.ground, min: 0.0, max: OPEN_OHMS, after_seconds: 0.0 })
+        read(&mut b, TestAction::MeasureOhms { from: net("V3V3"), to: d.ground, min: 0.0, max: OPEN_OHMS, after_seconds: 0.0, held: None })
     };
     let (alone, wired) = (ohms(None), ohms(Some(serial)));
     let both = 1.0 / (1.0 / alone + 1.0 / 1050.0);
@@ -227,7 +280,7 @@ fn a_reading_that_stands_still_has_ended() {
     let stand = Stand::new(&p, &d, None, &[]).unwrap();
     let mut early = 0;
     for net in (0..d.nets.len()).filter(|n| *n != d.ground) {
-        let looks = Bench::new(&stand, &stand.design, Room::USUAL).unwrap().lasting(net, d.ground).unwrap();
+        let looks = Bench::new(&stand, &stand.design, Room::USUAL).unwrap().lasting(net, d.ground, None).unwrap();
         let (last, end) = (looks[looks.len() - 2], looks[looks.len() - 1].1);
         if last.0 >= 60.0 {
             continue;

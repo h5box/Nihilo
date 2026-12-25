@@ -26,9 +26,8 @@ command answers `--json`.
 
 1. **You push to `guest/NN` and to nothing else**: not to `main`, not to `claude/*`, no tags, no pull requests, issues, comments, releases or settings. Never force.
    Push at least every hour: containers get lost. Pushes to `guest/*` start no test on GitHub, so you run the tests yourself.
-2. **Until 25 December, 14:00 UTC you report and do not repair**: twenty sessions are working on the same code, and each part of it has one owner (`plan/README.md`). Your own new files
-   are yours: devices, tests, packages, scripts. From 14:00 UTC on you may repair in the field of your job, on your branch, on top of the newest main line: first a test that fails, then the repair.
-   *Since 05:15 UTC there are exceptions: 01, 07 and 09 repair what they found themselves, now; how, stands on top of `answers.md`.*
+2. **You report, you do not repair, and nothing you write is merged.** The owner of the project decided so on 25 December at 09:42 UTC: your findings are a reference, the code, the packages, the tests and the devices of this project are written
+   by its own sessions. Your devices, scripts and pages stay on your branch. Where a page of a job still speaks of repairing or of packages to be merged, leave that part out; what you do instead stands on top of `answers.md`.
 3. **Nothing is claimed that you have not run.** Every finding has a command that shows it, the commit of the program and what you compared with: a datasheet with its page, a formula, another program.
    "Not clear" is an answer. Do not loosen a test, a tolerance or a promise.
 4. **Try to prove yourself wrong first.** Before a finding goes into the table, look whether docs/STATUS.md, docs/DIAGNOSTICS.md or `plan/reviews/` says it already, and whether the mistake is in your own device.
@@ -65,9 +64,8 @@ read it before each new piece of work, and build the program again when the main
 | until | what |
 |---|---|
 | 25 December, 07:30 | your first findings, however small: a repair needs hours |
-| 09:30 | what is to be repaired in the tenth and eleventh merge |
-| 11:30 | the last findings that can still be repaired before this version is closed |
-| 14:00 | this version is closed, the owners stop. From here on you may repair, see rule 2 |
+| 11:00 | the last findings that our sessions can still repair before this version is closed |
+| 14:00 | this version is closed, the owners stop. Attack it |
 | 26 December, 03:30 | your last push, with the page complete |
 
 | no. | job |
@@ -79,4 +77,4 @@ read it before each new piece of work, and build the program again when the main
 | 07 | examiner of boards: factory files against KiCad and gerbv |
 | 08 | other people's firmware on our seven simulated chips |
 | 09 | second reader of the parts: pins, pads and limits against the datasheets |
-| 10 | new parts, first those a robot is made of |
+| 10 | reader of our packages: pins, pads, limits, footprints and prices against the makers' documents |

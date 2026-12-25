@@ -900,6 +900,38 @@ fn messages_that_say_how_to_write_it() {
     assert!(named.starts_with("E041 ") && named.contains("small and capital letters count as the same"), "{named}");
 }
 
+/// `fill` puts a file of the project into a memory. Whether the memory then holds it, the tests of the packages ask.
+#[test]
+fn a_memory_that_is_filled() {
+    use nihilo_ir::Action;
+    let part = "package \"1.0.0\"\npart Holds { class other; pin 1 A passive; pin 2 B passive; through A B; behavior \"holds.c\" { symbol holds }\n\
+                footprint \"H\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
+    let source = format!("use test/holds\n{}", device("V3 -- r: Res(1k) -- GND\nV3 -- mem: Holds -- GND"));
+    let with = |step: &str| {
+        let mut p = Project::detached();
+        p.registry = Registry::default();
+        p.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry"));
+        let files = [("package.nhl", part), ("holds.c", "const nh_model holds = { .console = fill };")];
+        let files = files.into_iter().map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).collect();
+        p.registry.insert(Package { path: "test/holds".into(), files });
+        p.overlay.insert("hw/main.nhl".into(), format!("{source}\nscenario s for 1s {{ {step} }}"));
+        p.overlay.insert("test/holds.bin".into(), "\u{1}yeast".into());
+        compile(&p)
+    };
+    let error = |step: &str| {
+        let c = with(step);
+        let all: Vec<String> = c.diags.0.iter().filter(|d| d.is_error()).map(|d| format!("{} {}", d.code, d.message)).collect();
+        all.join("; ")
+    };
+    assert_eq!(error("at 0s fill mem \"test/holds.bin\""), "");
+    let good = with("at 0s fill mem \"test/holds.bin\"").design.unwrap();
+    assert!(matches!(&good.scenarios[0].steps[0].action, Action::Send { bytes, .. } if bytes == b"\x01yeast"));
+    assert!(error("fill r \"test/holds.bin\"").starts_with("E021 "));
+    assert!(error("at 0s { fill mem \"other.bin\" }").starts_with("T001 cannot read other.bin"));
+    assert_eq!(error("fill mem \"../other.bin\""), "T001 ../other.bin is not in the project");
+    assert!(error("fill mem 5").starts_with("E021 "));
+}
+
 #[test]
 fn places_from_another_part() {
     let parts = "V3 -- a: Res(1k) -- GND\nV3 -- b: Res(1k) -- GND\nV3 -- c: Res(1k) -- GND\n";

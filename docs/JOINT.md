@@ -143,7 +143,8 @@ machine that cannot move without it by more than half a turn of a rotor.
 
 `firmware/joint-group` sends every joint its place, speed and torque in each tick, 500 times a second for six joints:
 at 1 and
-5 Mbit/s a frame of 16 bytes takes up to 70 us, so that the twelve of a tick fill 40 % of the bus. A goal for all of them may come at any time.
+5 Mbit/s a frame of 16 bytes takes up to 70 us, so that the twelve of a tick fill 40 % of the bus. A goal for all of them may come at any time. `pace`, from 0 to 1, slows down what the
+next goals begin.
 
 | what happens | what the group does |
 |---|---|
@@ -154,10 +155,14 @@ at 1 and
 | the computer says nothing for `patience_s` | all come to rest and are held |
 | `joint_group_drop()` | one frame, `0x000`, to all |
 
-After any of these nothing moves until `joint_group_clear()` and `joint_group_start()`, and that starts only if
+After any of these nothing moves until `joint_group_clear()` and `joint_group_start()`. Joints that are held stay held in
+between, for an arm that lets go falls; `joint_group_release()` lets go. It starts only if
 every joint answers, is calibrated and referenced, and is within its range; `joint_group_start_some()` asks that only
 of the joints that it names, and leaves the others off. `cargo test -p nihilo-native --test group`
 does all of it with six simulated motors.
+
+A joint measures its motor only while nobody tells it to be off, and that is what the group tells it in every tick: `joint_group_calibrate()`
+starts it, and until it has ended the group only asks how it is, by a move with the counter of the command before.
 
 A member without a node is a joint on another bus, such as a servo in the wrist. It moves in step with the others
 and stops with them: the board drives it by `order` after each tick and says with `joint_group_heard()` how it is.
@@ -220,11 +225,12 @@ overshoots.
 - a magnet, magnetized across, on the axis of the motor, 0.5 to 2.5 mm above the encoder and within 0.5 mm of its middle;
 - a fuse of 15 A in the cable of the supply: nothing on the board switches off a supply that feeds a broken transistor;
 - pin 4 of the bus is the ground the bus is measured against, and no path for power. Supply and bus of a chain have one
-  ground, joined where the supply comes from. Between pin 4 and the minus of its own plug each joint has a resettable
-  fuse, 0.5 A and 0.9 ohm at most: were that minus to open, 10 A of the motor would go home through the thin wire of
-  the bus. The simulated fuse does not open, it tells when more flows than it holds;
+  ground, joined where the supply comes from. Between pin 4 and the minus of its own plug each joint has 220 ohm
+  and 2 uF: were that minus to open, 10 A of the motor would go home through the thin wire of the bus. So the joint goes off;
 - while joints brake, the 24 V may stand at 32 V: a joint gives everything back up to 27 V, less and less above, and
   nothing from 32 V on. Whatever else hangs on the same 24 V works up to 33 V, and no clamp conducts below that;
+- nobody turns the motor faster from outside than it goes by itself, some 120 turns in a second with 24 V, 8 of the joint behind the
+  gear: above that it feeds the supply through the transistors, whatever the firmware does;
 - the two lines of the bus may touch 24 V by mistake. From 28 V on the clamp that takes sparks conducts: a wire of the bus
   that lies on the supply while joints brake costs that clamp. Each clamp loads a line with 25 pF;
 - the line of the emergency stop is closed, 3.3 V against pin 4, while the machine may move. Open or cut takes the gates away.

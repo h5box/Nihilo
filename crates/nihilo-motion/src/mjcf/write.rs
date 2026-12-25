@@ -208,7 +208,7 @@ impl Writer<'_> {
             }
         }
         // An inertia alone is no motor.
-        let acts = |m: &Motor| m.servo.is_some() || m.torque.is_some() || m.ratio != 1.0;
+        let acts = |m: &Motor| m.servo.is_some() || m.torque.is_some() || m.ratio != 1.0 || m.friction != 0.0 || m.damping != 0.0;
         let driven: Vec<(&Axis, &Motor)> = driven.into_iter().filter(|(_, m)| acts(m)).collect();
         if driven.is_empty() {
             return;

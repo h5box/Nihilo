@@ -7,8 +7,11 @@ brief "Drive of a robot joint: cycloidal gear 15:1 with its housing, for the mot
 // the threads are it does not say: 4 mm of the screws reach in. Longer ones could touch the winding.
 //
 // The board sits behind the back plate, on four screws M3 x 8 on a circle of 68 mm and spacers of 3 mm. Its middle
-// is on the axis: there the encoder looks at a magnet of 6 mm x 2.5 mm that is glued on the shaft and ends 0.5 mm
-// below the plate. The wires of the motor come through at x = 25 mm.
+// is on the axis: there the encoder looks at a magnet of 6 mm x 2.5 mm, N35 or stronger, that is glued on the shaft over a printed
+// disc of 1.2 mm and stands 0.7 mm out of the plate. That leaves 1.6 mm to the chip in an AS5047P, whose data sheet wants 35 to 70 mT there: by the
+// field of a cylinder magnetized across they are 52 mT with N35 and 57 with N42. Without the disc it would be 28.
+// The wires of the motor come through at x = 25 mm. They leave the stator at 226 degrees, says the drawing, 46 beside one of its four holes: so it
+// sits turned by 45 degrees, in the one of four places where the wires meet the slot. Tie them down: the rotor turns 7 mm above them.
 //
 // Bearings: two 61811 (55 x 72 x 9) carry the output, a 61805 (25 x 37 x 7) sits in each disc, and a
 // 61800 (10 x 19 x 5) holds the far end of the crank in the output. Threaded inserts M3 sit in
@@ -69,7 +72,7 @@ solid Housing {
 solid BackPlate {
     material "6061"; made milled
     cylinder plate 110mm x 5mm
-    hole stator 3.4mm in plate.bottom through head 6.5mm depth 3.2mm ring 4 across 25mm // M3 x 6
+    hole stator 3.4mm in plate.bottom through head 6.5mm depth 3mm ring 4 across 25mm start 45deg // M3 x 6
     hole magnet 10mm in plate.top through
     hole board 2.5mm in plate.bottom through ring 4 across 68mm start 45deg // threads M3
     hole rim 3.4mm in plate.bottom through cone 6.8mm ring 4 across 99mm // M3 x 10 close the drive
@@ -112,9 +115,10 @@ solid Mj5208 {
     cylinder can 63mm x 25mm
     cylinder shaft 5mm x 2mm at 0mm 0mm -2mm
     hole stator 2.5mm in can.bottom depth 5mm ring 4 across 25mm
-    hole rotor 2.5mm in can.top depth 5mm ring 3 across 16.5mm start 60deg // or 16 or 17, see above
+    hole rotor 2.5mm in can.top depth 5mm ring 3 across 16.5mm start 15deg // or 16 or 17, see above
 }
-solid Magnet { bought "magnet 6 x 2.5, magnetized across" 0.5g; cylinder disc 6mm x 2.5mm }
+solid Magnet { bought "magnet 6 x 2.5, N35 or stronger, magnetized across" 0.5g; cylinder disc 6mm x 2.5mm }
+solid MagnetSeat { material "PA12"; cylinder disc 6mm x 1.2mm } // on the shaft, below the magnet
 // The masses of the bearings are those of NSK's and FAG's catalogues; that of the 61800 is an estimate.
 solid Ball61811 { bought "bearing 61811-2Z, 55 x 72 x 9" 81g; cylinder rings 72mm x 9mm; cut cylinder bore 55mm x 9mm }
 solid Ball61805 { bought "bearing 61805-2Z, 25 x 37 x 7" 21g; cylinder rings 37mm x 7mm; cut cylinder bore 25mm x 7mm }
@@ -153,9 +157,10 @@ assembly CoverReady {
 
 assembly Drive {
     put BackPlate
-    put Mj5208 as motor at 0mm 0mm 5mm
+    put Mj5208 as motor at 0mm 0mm 5mm turn z 45deg
     screws stator "M3" 6mm in BackPlate.stator
-    put Magnet at 0mm 0mm 0.5mm from back z glued
+    put MagnetSeat at 0mm 0mm 1.8mm from back z glued
+    put Magnet at 0mm 0mm -0.7mm from back z glued
     put HousingReady as housing at 0mm 0mm 5mm
     screws rim "M3" 10mm in BackPlate.rim
     put Crank at 0mm 0mm 30mm

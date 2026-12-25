@@ -52,6 +52,10 @@ impl Circuit {
         if self.adrift.iter().any(|n| matters(*n)) || self.resistors.iter().any(|r| r.low.is_some() && r.ends.iter().any(|n| matters(*n))) {
             return None;
         }
+        // How much a program lets through nobody knows here.
+        if self.unknown.iter().flatten().any(|n| matters(*n) && !self.sure.contains(n)) {
+            return None;
+        }
         let mut places: Vec<usize> = Vec::new();
         let mut arcs: Vec<Arc> = Vec::new();
         for (i, w) in self.ways[0].iter().enumerate().filter(|(_, w)| matters(w.from) || matters(w.to)) {

@@ -145,6 +145,7 @@ fn run<'a>(d: &'a Design, r: &'a SimReport, most: usize) -> Run<'a> {
             _ => (None, false),
         };
         let text = match &s.action {
+            Action::Send { part, bytes } if !d.def(*part).is_virtual() => Some(format!("{} bytes", bytes.len())),
             Action::Send { bytes, .. } => Some(String::from_utf8_lossy(bytes).into_owned()),
             _ => None,
         };

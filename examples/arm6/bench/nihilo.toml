@@ -1,0 +1,7 @@
+[machine]
+name = "arm6-bench"
+version = "0.1.0"
+
+[machine.devices]
+hub = "../hub"
+joint24 = "../../joint24"

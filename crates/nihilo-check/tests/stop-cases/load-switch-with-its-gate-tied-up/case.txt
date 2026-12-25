@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = 47 ohm hold CT, the gate of the transistor in the switch, at the supply, whatever ON says

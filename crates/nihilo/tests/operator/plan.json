@@ -34,371 +34,388 @@
     {
       "kind": "missing",
       "part": "R1 (bus.r_scl)",
-      "step": 0,
-      "reads": "1.14MΩ"
+      "step": 1,
+      "reads": "1.15MΩ"
     },
     {
       "kind": "missing",
       "part": "R2 (bus.r_sda)",
-      "step": 0,
-      "reads": "1.14MΩ"
+      "step": 1,
+      "reads": "1.15MΩ"
     },
     {
       "kind": "missing",
       "part": "D1 (dled)",
-      "step": 7,
+      "step": 11,
       "reads": "not as it should: 0A"
     },
     {
       "kind": "missing",
       "part": "U1 (env)",
-      "step": 5,
+      "step": 9,
       "reads": "it says `ERR`"
     },
     {
       "kind": "missing",
       "part": "C1 (env.c_vdd)",
-      "step": 2,
+      "step": 3,
       "reads": "99.8nF"
     },
     {
       "kind": "missing",
       "part": "U2 (mcu)",
-      "step": 0,
+      "step": 1,
       "reads": "open"
     },
     {
       "kind": "missing",
       "part": "C3 (mcu.c_vdd)",
-      "step": 2,
+      "step": 3,
       "reads": "99.8nF"
     },
     {
       "kind": "missing",
       "part": "J1 (plug)",
-      "step": 7,
+      "step": 0,
       "reads": "it is not there"
     },
     {
       "kind": "missing",
       "part": "R3 (rled)",
-      "step": 7,
+      "step": 11,
       "reads": "not as it should: 0A"
     },
     {
       "kind": "reversed",
       "part": "D1 (dled)",
-      "step": 7,
+      "step": 11,
       "reads": "not as it should: 0A"
     },
     {
       "kind": "reversed",
       "part": "U1 (env)",
-      "step": 5,
+      "step": 9,
       "reads": "it says `ERR`"
     },
     {
       "kind": "reversed",
       "part": "U2 (mcu)",
-      "step": 0,
-      "reads": "1.13MΩ"
+      "step": 1,
+      "reads": "1.14MΩ"
     },
     {
       "kind": "open",
       "pin": "R1 (bus.r_scl) A",
-      "step": 0,
-      "reads": "1.14MΩ"
+      "step": 1,
+      "reads": "1.15MΩ"
     },
     {
       "kind": "open",
       "pin": "R1 (bus.r_scl) B",
-      "step": 0,
-      "reads": "1.14MΩ"
+      "step": 1,
+      "reads": "1.15MΩ"
     },
     {
       "kind": "open",
       "pin": "R2 (bus.r_sda) A",
-      "step": 0,
-      "reads": "1.14MΩ"
+      "step": 1,
+      "reads": "1.15MΩ"
     },
     {
       "kind": "open",
       "pin": "R2 (bus.r_sda) B",
-      "step": 0,
-      "reads": "1.14MΩ"
+      "step": 1,
+      "reads": "1.15MΩ"
     },
     {
       "kind": "open",
       "pin": "D1 (dled) A",
-      "step": 7,
+      "step": 11,
       "reads": "not as it should: 0A"
     },
     {
       "kind": "open",
       "pin": "D1 (dled) K",
-      "step": 7,
+      "step": 11,
       "reads": "not as it should: 0A"
     },
     {
       "kind": "open",
       "pin": "U1 (env) SDA",
-      "step": 5,
+      "step": 9,
       "reads": "it says `ERR`"
     },
     {
       "kind": "open",
       "pin": "U1 (env) SCL",
-      "step": 5,
+      "step": 9,
       "reads": "it says `ERR`"
     },
     {
       "kind": "open",
       "pin": "U1 (env) VDD",
-      "step": 5,
+      "step": 9,
       "reads": "it says `ERR`"
     },
     {
       "kind": "open",
       "pin": "U1 (env) VSS",
-      "step": 5,
+      "step": 9,
       "reads": "it says `ERR`"
     },
     {
       "kind": "open",
       "pin": "C1 (env.c_vdd) A",
-      "step": 2,
+      "step": 3,
       "reads": "99.8nF"
     },
     {
       "kind": "open",
       "pin": "C1 (env.c_vdd) B",
-      "step": 2,
+      "step": 3,
       "reads": "99.8nF"
     },
     {
       "kind": "open",
       "pin": "U2 (mcu) PD5",
-      "step": 5,
+      "step": 9,
       "reads": "nothing in 500ms"
     },
     {
       "kind": "open",
       "pin": "U2 (mcu) VSS",
-      "step": 4,
-      "reads": "the chip has no supply or no ground"
+      "step": 7,
+      "reads": "6.04uA"
     },
     {
       "kind": "open",
       "pin": "U2 (mcu) VDD",
-      "step": 4,
-      "reads": "the chip has no supply or no ground"
+      "step": 7,
+      "reads": "6.04uA"
     },
     {
       "kind": "open",
       "pin": "U2 (mcu) PC0",
-      "step": 7,
+      "step": 11,
       "reads": "not as it should: 0A"
     },
     {
       "kind": "open",
       "pin": "U2 (mcu) PC1",
-      "step": 0,
-      "reads": "1.14MΩ"
+      "step": 1,
+      "reads": "1.15MΩ"
     },
     {
       "kind": "open",
       "pin": "U2 (mcu) PC2",
-      "step": 0,
-      "reads": "1.14MΩ"
+      "step": 1,
+      "reads": "1.15MΩ"
     },
     {
       "kind": "open",
       "pin": "U2 (mcu) PD1",
-      "step": 4,
+      "step": 8,
       "reads": "the contact does not reach the chip"
     },
     {
       "kind": "open",
       "pin": "C3 (mcu.c_vdd) A",
-      "step": 2,
+      "step": 3,
       "reads": "99.8nF"
     },
     {
       "kind": "open",
       "pin": "C3 (mcu.c_vdd) B",
-      "step": 2,
+      "step": 3,
       "reads": "99.8nF"
     },
     {
       "kind": "open",
+      "pin": "J1 (plug) P1",
+      "step": 4,
+      "reads": "open"
+    },
+    {
+      "kind": "open",
+      "pin": "J1 (plug) P2",
+      "step": 1,
+      "reads": "open"
+    },
+    {
+      "kind": "open",
       "pin": "R3 (rled) A",
-      "step": 7,
+      "step": 11,
       "reads": "not as it should: 0A"
     },
     {
       "kind": "open",
       "pin": "R3 (rled) B",
-      "step": 7,
+      "step": 11,
       "reads": "not as it should: 0A"
     },
     {
       "kind": "bridge",
       "a": "R1 (bus.r_scl) A",
       "b": "R1 (bus.r_scl) B",
-      "step": 5,
+      "step": 9,
       "reads": "it says `ERR`"
     },
     {
       "kind": "bridge",
       "a": "R1 (bus.r_scl) B",
       "b": "R2 (bus.r_sda) A",
-      "step": 5,
+      "step": 9,
       "reads": "it says `ERR`"
     },
     {
       "kind": "bridge",
       "a": "R2 (bus.r_sda) A",
       "b": "R2 (bus.r_sda) B",
-      "step": 5,
+      "step": 9,
       "reads": "it says `ERR`"
     },
     {
       "kind": "bridge",
       "a": "D1 (dled) A",
       "b": "D1 (dled) K",
-      "step": 7,
+      "step": 11,
       "reads": "not as it should: 0A"
     },
     {
       "kind": "bridge",
       "a": "D1 (dled) K",
       "b": "U1 (env) VDD",
-      "step": 0,
+      "step": 1,
       "reads": "7.36mΩ"
     },
     {
       "kind": "bridge",
       "a": "U1 (env) SDA",
       "b": "U1 (env) SCL",
-      "step": 6,
+      "step": 10,
       "reads": "it says `ERR`"
     },
     {
       "kind": "bridge",
       "a": "U1 (env) SDA",
       "b": "U1 (env) VSS",
-      "step": 5,
+      "step": 9,
       "reads": "it says `ERR`"
     },
     {
       "kind": "bridge",
       "a": "U1 (env) SCL",
       "b": "U1 (env) VDD",
-      "step": 5,
+      "step": 9,
       "reads": "it says `ERR`"
     },
     {
       "kind": "bridge",
       "a": "U1 (env) VDD",
       "b": "U1 (env) VSS",
-      "step": 0,
+      "step": 1,
       "reads": "7.36mΩ"
     },
     {
       "kind": "bridge",
       "a": "C1 (env.c_vdd) A",
       "b": "C1 (env.c_vdd) B",
-      "step": 0,
+      "step": 1,
       "reads": "7.36mΩ"
     },
     {
       "kind": "bridge",
       "a": "C1 (env.c_vdd) B",
       "b": "U2 (mcu) PC0",
-      "step": 6,
+      "step": 10,
       "reads": "the supply runs into its limit: it would have to give 85mA"
     },
     {
       "kind": "bridge",
       "a": "U2 (mcu) PD5",
       "b": "U2 (mcu) PD6",
-      "step": 5,
+      "step": 9,
       "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "bridge",
+      "a": "U2 (mcu) VDD",
+      "b": "U2 (mcu) PC0",
+      "step": 7,
+      "reads": "1.58mA"
     },
     {
       "kind": "bridge",
       "a": "U2 (mcu) PC1",
       "b": "U2 (mcu) PC2",
-      "step": 6,
+      "step": 10,
       "reads": "it says `ERR`"
     },
     {
       "kind": "bridge",
       "a": "U2 (mcu) PC1",
       "b": "C2 (mcu.c_pd7) A",
-      "step": 5,
+      "step": 9,
       "reads": "only `node 2.1.node 2.1.node 2.1.node 2.1.node 2.1.node 2.1.node 2..` in 500ms"
     },
     {
       "kind": "bridge",
       "a": "U2 (mcu) PC7",
       "b": "U2 (mcu) PD1",
-      "step": 1,
+      "step": 2,
       "reads": "1.59MΩ"
     },
     {
       "kind": "bridge",
       "a": "U2 (mcu) PD1",
       "b": "U2 (mcu) PD2",
-      "step": 1,
+      "step": 2,
       "reads": "1.59MΩ"
     },
     {
       "kind": "bridge",
       "a": "C2 (mcu.c_pd7) A",
       "b": "C2 (mcu.c_pd7) B",
-      "step": 5,
+      "step": 9,
       "reads": "nothing in 500ms"
     },
     {
       "kind": "bridge",
       "a": "C2 (mcu.c_pd7) B",
       "b": "C3 (mcu.c_vdd) A",
-      "step": 0,
+      "step": 1,
       "reads": "7.36mΩ"
     },
     {
       "kind": "bridge",
       "a": "C3 (mcu.c_vdd) A",
       "b": "C3 (mcu.c_vdd) B",
-      "step": 0,
+      "step": 1,
       "reads": "7.36mΩ"
     },
     {
       "kind": "bridge",
       "a": "J1 (plug) P1",
       "b": "J1 (plug) P2",
-      "step": 0,
+      "step": 1,
       "reads": "7.36mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "J1 (plug) P2",
+      "b": "J1 (plug) P3",
+      "step": 5,
+      "reads": "566kΩ"
     },
     {
       "kind": "bridge",
       "a": "R3 (rled) A",
       "b": "R3 (rled) B",
-      "step": 7,
+      "step": 11,
       "reads": "not as it should: 5.73mA"
     }
   ],
-  "unfelt": [
-    {
-      "plug": "J1 (plug)",
-      "contacts": [
-        "P1",
-        "P2"
-      ],
-      "turns": false
-    }
-  ],
+  "unfelt": [],
   "probes": [
     {
       "name": "P1",
@@ -411,36 +428,27 @@
     },
     {
       "name": "P2",
-      "net": 0,
+      "net": 2,
       "at_mm": [
-        24.850000000000005,
-        7.869999999999999
+        16.5,
+        2.2
       ],
       "from_below": true
     },
     {
       "name": "P3",
-      "net": 2,
+      "net": 3,
       "at_mm": [
-        16.825,
+        13.6,
         2.2
       ],
       "from_below": true
     },
     {
       "name": "P4",
-      "net": 3,
-      "at_mm": [
-        13.924999999999999,
-        2.2
-      ],
-      "from_below": true
-    },
-    {
-      "name": "P5",
       "net": 8,
       "at_mm": [
-        11.024999999999999,
+        10.7,
         2.2
       ],
       "from_below": true
@@ -449,9 +457,36 @@
   "serial": {
     "tx": 2,
     "rx": 3,
-    "baud": 115200
+    "baud": 115200,
+    "pair": false,
+    "hex": false
   },
+  "plugs": [
+    {
+      "part": 9,
+      "wires": [
+        [
+          1,
+          0
+        ]
+      ]
+    }
+  ],
   "steps": [
+    {
+      "name": "plug into J1",
+      "action": {
+        "do": "operator",
+        "prompt": "Put the plug of the jig into connector J1: does it go in?",
+        "prompt_zh": "把治具的插头插入插座 J1：插得进去吗？",
+        "acts": [],
+        "sees": [],
+        "fitted": [
+          9
+        ],
+        "seconds": 3.0
+      }
+    },
     {
       "name": "V3V3 to GND",
       "action": {
@@ -459,7 +494,7 @@
         "from": 0,
         "to": 1,
         "min": 1480.0,
-        "max": 815000.0
+        "max": 817000.0
       }
     },
     {
@@ -482,6 +517,42 @@
       }
     },
     {
+      "name": "J1 P1 to GND",
+      "action": {
+        "do": "measure_plugs",
+        "contacts": [
+          {
+            "part": 9,
+            "pin": 0
+          }
+        ],
+        "min": 0.0,
+        "max": 223.0,
+        "at": "J1 P1",
+        "against": null
+      }
+    },
+    {
+      "name": "free contacts of the plugs to GND",
+      "action": {
+        "do": "measure_plugs",
+        "contacts": [
+          {
+            "part": 9,
+            "pin": 2
+          },
+          {
+            "part": 9,
+            "pin": 3
+          }
+        ],
+        "min": 3230000.0,
+        "max": 1000000000.0,
+        "at": "J1 P3 + J1 P4",
+        "against": null
+      }
+    },
+    {
       "name": "V3V3 on",
       "action": {
         "do": "power",
@@ -491,12 +562,20 @@
       }
     },
     {
+      "name": "supply current, chip still empty",
+      "action": {
+        "do": "measure_supply_amps",
+        "min": 0.000156,
+        "max": 0.00107
+      }
+    },
+    {
       "name": "firmware",
       "action": {
         "do": "flash",
         "net": 8,
         "image": "firmware/node.bin",
-        "sha256": "6f62b2755e99098049ce18cf2925cb3e338cad17272a2c2d76477e6affe7043f"
+        "sha256": "c5985a7c5937cc1c1643c3af228d249c3f8403fc57416a11521fa8a59044be76"
       }
     },
     {
@@ -528,11 +607,11 @@
       }
     },
     {
-      "name": "look at the board",
+      "name": "look at D1",
       "action": {
         "do": "operator",
-        "prompt": "Does green light D1 flash, and is connector J1 in its place?",
-        "prompt_zh": "绿色指示灯 D1 是否在闪烁，插座 J1 是否已装好？",
+        "prompt": "Does green light D1 flash?",
+        "prompt_zh": "绿色指示灯 D1 是否在闪烁？",
         "acts": [],
         "sees": [
           {
@@ -546,15 +625,32 @@
             "to": 2.0
           }
         ],
-        "fitted": [
-          9
-        ],
-        "seconds": 4.0
+        "fitted": [],
+        "seconds": 2.5
       }
     }
   ],
-  "seconds": 33.7,
-  "notes": [],
+  "seconds": 47.2,
+  "notes": [
+    {
+      "code": "Q014",
+      "severity": "note",
+      "message": "no contact gets to mcu.PD7, where a meter would find 6 mistakes more",
+      "help": "add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`"
+    },
+    {
+      "code": "Q014",
+      "severity": "note",
+      "message": "no contact gets to BUS_SDA, where a meter would find 3 mistakes more",
+      "help": "add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`"
+    },
+    {
+      "code": "Q014",
+      "severity": "note",
+      "message": "no contact gets to BUS_SCL, where a meter would find 3 mistakes more",
+      "help": "add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`"
+    }
+  ],
   "around": [
     {
       "name": "temperature",
@@ -575,7 +671,7 @@
   ],
   "compared": [
     {
-      "step": 6,
+      "step": 10,
       "number": 0,
       "range": {
         "min": 20.2,
@@ -584,6 +680,123 @@
       "slopes": [
         1.0
       ]
+    }
+  ],
+  "unseen": [
+    {
+      "kind": "open",
+      "pin": {
+        "part": 6,
+        "pin": 2
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 6,
+        "pin": 0
+      },
+      "b": {
+        "part": 6,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 6,
+        "pin": 4
+      },
+      "b": {
+        "part": 6,
+        "pin": 5
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 6,
+        "pin": 5
+      },
+      "b": {
+        "part": 6,
+        "pin": 6
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 6,
+        "pin": 6
+      },
+      "b": {
+        "part": 6,
+        "pin": 7
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 6,
+        "pin": 12
+      },
+      "b": {
+        "part": 6,
+        "pin": 13
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 6,
+        "pin": 13
+      },
+      "b": {
+        "part": 6,
+        "pin": 14
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 6,
+        "pin": 14
+      },
+      "b": {
+        "part": 6,
+        "pin": 15
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 6,
+        "pin": 15
+      },
+      "b": {
+        "part": 6,
+        "pin": 16
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 6,
+        "pin": 18
+      },
+      "b": {
+        "part": 6,
+        "pin": 19
+      }
+    }
+  ],
+  "sockets": [
+    "J1"
+  ],
+  "in_plugs": [
+    {
+      "net": 0,
+      "name": "J1 P2"
     }
   ]
 }

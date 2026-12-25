@@ -292,11 +292,46 @@ static void totals(nh_device *d, const nh_check *k, double *first, double *secon
     }
 }
 
+static double heat_of(nh_device *d, int part) {
+    return nh_circuit_joules(nh_circuit_at(d), d->now, part) - nh_shaft_work(d, part);
+}
+
 static void add_totals(nh_device *d, nh_check *k) {
+    if (k->kind == NH_WARMTH) {
+        k->joules += heat_of(d, k->index);
+        return;
+    }
     double first, second;
     totals(d, k, &first, &second);
     k->a += first - k->low;
     k->b += second - k->high;
+}
+
+/* Where the circuit has forgotten its totals that is where counting begins again. */
+static void count_from_here(nh_device *d, nh_check *k) {
+    if (k->kind == NH_WARMTH) {
+        k->joules -= heat_of(d, k->index);
+    } else {
+        totals(d, k, &k->low, &k->high);
+    }
+}
+
+/* What the model has told, else what the mean heat of the window comes to if it goes on for good. */
+static void settle_warmth(const nh_device *d, nh_check *k) {
+    if (k->a > k->b && k->high >= 0 && d->now > k->from) {
+        double watts = k->joules / ((double)(d->now - k->from) / (double)NH_S);
+        k->a = k->b = k->low + k->high * fmax(watts, 0);
+    }
+}
+
+void nh_check_warmth(nh_device *d, int part, double celsius) {
+    for (size_t i = 0; i < check_count(d); i++) {
+        nh_check *k = check_at(d, i);
+        if (k->kind == NH_WARMTH && k->index == part && k->state == NH_WATCHING) {
+            k->a = fmin(k->a, celsius);
+            k->b = fmax(k->b, celsius);
+        }
+    }
 }
 
 static int free_window(const nh_device *d) {
@@ -411,7 +446,11 @@ static void open_check(nh_device *d, nh_check *k) {
         k->slot = free_window(d);
         nh_circuit_open(nh_circuit_at(d), d->now, k->slot, k->index);
     } else {
-        totals(d, k, &k->low, &k->high);
+        count_from_here(d, k);
+        const nh_telling *t = nh_telling_at(d, k->index);
+        if (k->kind == NH_WARMTH && t->told) {
+            k->a = k->b = t->now;
+        }
     }
 }
 
@@ -435,6 +474,9 @@ static void close_check(nh_device *d, nh_check *k) {
         nh_circuit_close(nh_circuit_at(d), d->now, k->slot, &k->a, &k->b);
     } else {
         add_totals(d, k);
+        if (k->kind == NH_WARMTH) {
+            settle_warmth(d, k);
+        }
     }
     decide(d, k);
 }
@@ -482,7 +524,7 @@ static void resume_totals(nh_device *d) {
     for (size_t i = 0; i < check_count(d); i++) {
         nh_check *k = check_at(d, i);
         if (k->state == NH_WATCHING && k->kind != NH_VOLTS) {
-            totals(d, k, &k->low, &k->high);
+            count_from_here(d, k);
         }
     }
 }
@@ -501,6 +543,9 @@ nh_check nh_check_so_far(nh_device *d, size_t index) {
         free(copy);
     } else if (k.state == NH_WATCHING) {
         add_totals(d, &k);
+        if (k.kind == NH_WARMTH) {
+            settle_warmth(d, &k);
+        }
     } else if ((k.kind == NH_LIT || k.kind == NH_COLOR) && k.a > k.b) {
         look_at_pixels(d, &k);
     }
@@ -513,9 +558,9 @@ void nh_forget(nh_device *d) {
     nh_circuit *c = nh_circuit_at(d);
     save_totals(d);
     nh_circuit_reset_stats(c, d->now);
-    resume_totals(d);
     nh_core_reset_stats(d);
     nh_shaft_reset_stats(d);
+    resume_totals(d);
     nh_reset_tellings(d);
     d->counted_from = d->now;
 }

@@ -264,7 +264,7 @@ pub fn wire(d: &mut Design, r: PinRef, net: NetId) {
     d.nets[net].pins.push(r);
 }
 
-fn add_net(d: &mut Design, name: String) -> NetId {
+pub fn add_net(d: &mut Design, name: String) -> NetId {
     d.nets.push(Net { name, kind: NetKind::Signal, volts: None, class: NetClass::default(), pins: Vec::new(), origin: None });
     d.nets.len() - 1
 }
@@ -341,11 +341,12 @@ pub fn add_part(d: &mut Design, path: &str, def: PartDef, elements: Vec<Element>
     d.parts.len() - 1
 }
 
-/// The part does something at this pin.
+/// The part does something at this pin, or a plug brings it out, where a meter gets at it.
 fn works(d: &Design, r: PinRef) -> bool {
     let modelled = |e: &Element| e.nodes.contains(&Node::Pin(r.pin));
     let def = d.def(r.part);
-    d.parts[r.part].elements.iter().any(modelled) || (def.behavior.is_some() && def.pins[r.pin].kind != PinKind::NoConnect)
+    let brought_out = def.class == PartClass::Connector && !def.is_virtual();
+    brought_out || d.parts[r.part].elements.iter().any(modelled) || (def.behavior.is_some() && def.pins[r.pin].kind != PinKind::NoConnect)
 }
 
 /// What tells one damaged circuit from another: which pins hang together.

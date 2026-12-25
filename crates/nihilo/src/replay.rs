@@ -273,7 +273,7 @@ fn findings(s: &Sound, r: &ReplayReport) -> Diags {
                        beginning is not compared"
             .into(),
         [] => "no single part, joint or bridge explains it: it may be something that lasted a moment, two things at once, or what the \
-             simulation leaves out, docs/STATUS.md"
+             simulation leaves out, docs/LIMITS.md"
             .into(),
         [first, ..] if !first.whole => format!(
             "nothing alone explains all of it; closest comes {} of {} instead of {}. Look there first, and for something that lasted a \
