@@ -1,0 +1,20 @@
+use hub drv
+machine M {
+    link base { box 100mm x 100mm x 50mm; material aluminium }
+    link arm { box 200mm x 30mm x 30mm; mass 0.5kg }
+    joint spin from base to arm {
+        hinge z
+        at 0mm 0mm 50mm
+        range -180deg..180deg
+        speed 500rpm; torque 5Nm
+        drive d/s.OUT
+        safe damp
+    }
+    h: Hub { on base }
+    d: Drv { on base }
+    stop halt { press h/estop; cuts h/VMOT ..1V; within 50ms }
+}
+scenario run for 1.5s {
+    at 0s load spin -1.5Nm
+    expect angle spin 10deg..180deg by 1.2s
+}

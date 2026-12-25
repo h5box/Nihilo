@@ -1,0 +1,23 @@
+use power/tps259474
+use passive
+use switch/np2-bs542
+use world/adapter
+
+device Board {
+    net V12 12V
+    net OUT 12V
+    net GND ground
+    harness { main: Adapter(12V, 2A); main.P -- V12; main.N -- GND }
+
+    net EN
+    V12 -- r_top: Res(100k) -- estop: EmergencyStop -- EN -- r_bot: Res(22k) -- GND
+    ef: Tps259474
+    ef.IN -- V12; ef.OUT -- OUT; ef.GND -- GND
+    ef.EN_UVLO -- EN
+    ef.OVLO -- GND
+    ef.PGTH -- GND
+    ef.ILM -- r_lim: Res(1k) -- GND
+    ef.DVDT -- c_dv: Cap(10nF) -- GND
+    ef.ITIMER -- c_it: Cap(10nF) -- GND
+    OUT -- load: Res(10k) -- GND
+}

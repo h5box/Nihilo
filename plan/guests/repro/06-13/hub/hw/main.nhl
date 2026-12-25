@@ -1,0 +1,12 @@
+use passive
+use switch/np2-bs542
+use world/adapter
+
+device Hub {
+    net V24 24V
+    net VMOT 24V
+    net GND ground
+    harness { sup: Adapter(24V, 2A); sup.P -- V24; sup.N -- GND }
+    V24 -- estop: EmergencyStop -- VMOT
+    VMOT -- load: Res(10k) -- GND
+}

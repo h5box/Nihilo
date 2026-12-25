@@ -1,0 +1,3 @@
+[device]
+name = "drv"
+firmware = ["fw/main.c"]
