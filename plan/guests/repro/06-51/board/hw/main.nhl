@@ -1,0 +1,27 @@
+use diode/m7
+use logic/gate
+use passive
+use switch/np2-bs542
+use transistor/ao3400a
+use transistor/ao3401a
+use world/adapter
+use world/bench-supply
+device Board {
+    net V5 5V; net V07 0.7V; net IN_LOW; net MID 5V; net LOGIC 5V; net OUT 5V; net GATE; net PGATE; net GND ground
+    harness { s5: BenchSupply; s5.P -- V5; s5.N -- GND }
+    harness { s07: Adapter(0.7V, 1A); s07.P -- V07; s07.N -- GND }
+    V5 -- rhi: Res(10k) -- IN_LOW
+    IN_LOW -- d1: M7 -- V07
+    g: Inverter; g.VCC -- V5; g.GND -- GND; g.A -- IN_LOW
+    qpass: Ao3401a; qpass.S -- V5; qpass.G -- g.Y; qpass.D -- MID
+    MID -- r_sep: Res(1ohm) -- LOGIC
+    LOGIC -- r_l: Res(10k) -- GND
+    V5 -- rsw: Res(1k) -- sw: EmergencyStop -- u.A
+    u: And2; u.VCC -- LOGIC; u.GND -- GND; u.B -- LOGIC
+    u.A -- ra: Res(10k) -- GND
+    u.Y -- GATE; V5 -- rpu: Res(10k) -- GATE
+    qn: Ao3400a; qn.G -- GATE; qn.S -- GND; qn.D -- PGATE
+    V5 -- rpg: Res(10k) -- PGATE
+    qp: Ao3401a; qp.S -- V5; qp.G -- PGATE; qp.D -- OUT
+    OUT -- rl: Res(1k) -- GND
+}
