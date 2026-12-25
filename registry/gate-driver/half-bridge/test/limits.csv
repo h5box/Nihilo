@@ -13,7 +13,7 @@
 part,what,pin,low,high,page
 Ir2104s,absolute,VB,-0.3V,625V,2
 Ir2104s,absolute,VCC,-0.3V,25V,2
-# not in the package (end): Ir2104s,absolute,LO,-0.3V,,2
+Ir2104s,absolute,LO,-0.3V,,2
 # Ir2104s: absolute VS is VB - 25 V to VB + 0.3 V; HO VS - 0.3 V to VB + 0.3 V; LO, IN, SD high is VCC + 0.3 V.
 Ir2104s,operating,VCC,10V,20V,2
 # not in the package (end): Ir2104s,operating,VS,,600V,2
@@ -30,9 +30,9 @@ Fd6288q,absolute,VB1,-0.3V,275V,10
 Fd6288q,absolute,VB2,-0.3V,275V,10
 Fd6288q,absolute,VB3,-0.3V,275V,10
 Fd6288q,absolute,VCC,-0.3V,25V,10
-# not in the package (end): Fd6288q,absolute,LO1,-0.3V,,10
-# not in the package (end): Fd6288q,absolute,LO2,-0.3V,,10
-# not in the package (end): Fd6288q,absolute,LO3,-0.3V,,10
+Fd6288q,absolute,LO1,-0.3V,,10
+Fd6288q,absolute,LO2,-0.3V,,10
+Fd6288q,absolute,LO3,-0.3V,,10
 # Fd6288q: absolute VS is VB - 25 V to VB + 0.3 V; HO VS - 0.3 V to VB + 0.3 V; LO, HIN, LIN high is VCC + 0.3 V.
 Fd6288q,operating,VCC,5.0V,20V,10
 Fd6288q,operating,VS1,-4V,250V,10
@@ -56,9 +56,9 @@ Eg2134,absolute,VB1,-0.3V,300V,8
 Eg2134,absolute,VB2,-0.3V,300V,8
 Eg2134,absolute,VB3,-0.3V,300V,8
 Eg2134,absolute,VCC,-0.3V,25V,8
-# not in the package (end): Eg2134,absolute,LO1,-0.3V,,8
-# not in the package (end): Eg2134,absolute,LO2,-0.3V,,8
-# not in the package (end): Eg2134,absolute,LO3,-0.3V,,8
+Eg2134,absolute,LO1,-0.3V,,8
+Eg2134,absolute,LO2,-0.3V,,8
+Eg2134,absolute,LO3,-0.3V,,8
 # Eg2134: absolute VS is VB - 25 V to VB + 0.3 V; HO VS - 0.3 V to VB + 0.3 V; LO, HIN, LIN high is VCC + 0.3 V.
 Eg2134,operating,VCC,4.5V,20V,9
 # Eg2134: the supply range 4.5 V / 12 V / 20 V stands under "typical parameters" as "VDD"; the pin is called VCC. No recommended operating conditions are given.
@@ -74,10 +74,10 @@ Drv8300d,absolute,SHC,-22V,110V,6
 Drv8300d,absolute,GHA,-22V,125V,6
 Drv8300d,absolute,GHB,-22V,125V,6
 Drv8300d,absolute,GHC,-22V,125V,6
-# not in the package (end): Drv8300d,absolute,GLA,-0.3V,,6
-# not in the package (end): Drv8300d,absolute,GLB,-0.3V,,6
-# not in the package (end): Drv8300d,absolute,GLC,-0.3V,,6
-# not in the package (end): Drv8300d,absolute,DT,-0.3V,,6
+Drv8300d,absolute,GLA,-0.3V,,6
+Drv8300d,absolute,GLB,-0.3V,,6
+Drv8300d,absolute,GLC,-0.3V,,6
+Drv8300d,absolute,DT,-0.3V,,6
 # Drv8300d: BSTx to SHx -0.3 V to 21.5 V; GHx to SHx -0.3 V to 22 V (-5 V for 500 ns); GLx, INHx, INLx, MODE, DT high is VGVDD + 0.3 V.
 Drv8300d,operating,GVDD,5V,20V,6
 Drv8300d,operating,SHA,-2V,85V,6
@@ -104,7 +104,7 @@ Ucc27211a,absolute,HB,-0.3V,120V,4
 Ucc27211a,absolute,HS,-1V,115V,4
 Ucc27211a,absolute,LI,-10V,20V,4
 Ucc27211a,absolute,HI,-10V,20V,4
-# not in the package (end): Ucc27211a,absolute,LO,-0.3V,,4
+Ucc27211a,absolute,LO,-0.3V,,4
 # Ucc27211a: HB - HS -0.3 V to 20 V; LO high VDD + 0.3 V (-2 V below 100 ns); HO VHS - 0.3 V to VHB + 0.3 V; HS repetitive pulse below 100 ns down to -(24 V - VDD).
 Ucc27211a,operating,VDD,8V,17V,4
 Ucc27211a,operating,HS,-1V,105V,4
@@ -116,8 +116,8 @@ Ucc27211a,junction,,-40C,150C,4
 # Ucc27211a: the recommended operating junction temperature is -40 to 140 C. No separate ambient range (TJ = TA).
 Ucc27211a,esd-hbm,,,2000V,4
 Ucc27524,absolute,VDD,-0.3V,20.0V,3
-# not in the package (end): Ucc27524,absolute,OUTA,-0.3V,,3
-# not in the package (end): Ucc27524,absolute,OUTB,-0.3V,,3
+Ucc27524,absolute,OUTA,-0.3V,,3
+Ucc27524,absolute,OUTB,-0.3V,,3
 Ucc27524,absolute,INA,-0.3V,20V,3
 Ucc27524,absolute,INB,-0.3V,20V,3
 Ucc27524,absolute,ENA,-0.3V,20V,3
@@ -154,3 +154,17 @@ Ucc27211a,ambient,,-40C,140C,4
 Ucc27524,ambient,,-40C,140C,2
 # Drv8300d: relative to GVDD
 Drv8300d,over-supply,INHA INHB INHC INLA INLB INLC MODE,,0.3V,6
+# Absolute maxima that count from another pin: low side outputs from the supply, high side outputs from the bootstrap pin (DRV8300: from
+# SHx), the bootstrap pin from the phase. What a document says of VS counted from VB is the same bound the other way round.
+Ir2104s,over-supply,LO HO,,0.3V,2
+Ir2104s,over-supply,VB,,25V,2
+Fd6288q,over-supply,LO1 LO2 LO3 HO1 HO2 HO3,,0.3V,10
+Fd6288q,over-supply,VB1 VB2 VB3,,25V,10
+Eg2134,over-supply,LO1 LO2 LO3 HO1 HO2 HO3,,0.3V,8
+Eg2134,over-supply,VB1 VB2 VB3,,25V,8
+Drv8300d,over-supply,GLA GLB GLC DT,,0.3V,6
+Drv8300d,over-supply,GHA GHB GHC,,22V,6
+Drv8300d,over-supply,BSTA BSTB BSTC,,21.5V,6
+Ucc27211a,over-supply,LO HO,,0.3V,4
+Ucc27211a,over-supply,HB,,20V,4
+Ucc27524,over-supply,OUTA OUTB,,0.3V,3

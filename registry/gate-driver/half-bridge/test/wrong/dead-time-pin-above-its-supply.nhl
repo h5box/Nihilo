@@ -1,0 +1,44 @@
+// C004
+// 15 V at DT of a driver on 10 V: the pin bears 0.3 V more than GVDD.
+use passive
+use gate-driver/half-bridge
+use world/bench-supply
+
+device Wrong {
+    net V10 10V
+    net V15 15V
+    net GND ground
+    ic: Drv8300d
+    ic.GVDD -- V10
+    ic.GND -- GND
+    ic.PAD -- GND
+    ic.DT -- V15
+    ic.MODE -- GND
+    ic.SHA -- GND
+    ic.SHB -- GND
+    ic.SHC -- GND
+    ic.BSTA -- ca: Cap(1uF, volts: 50V) -- ic.SHA
+    ic.BSTB -- cb: Cap(1uF, volts: 50V) -- ic.SHB
+    ic.BSTC -- cc: Cap(1uF, volts: 50V) -- ic.SHC
+    V10 -- c1: Cap(10uF, volts: 50V) -- GND
+    ic.INHA -- GND
+    ic.INHB -- GND
+    ic.INHC -- GND
+    ic.INLA -- GND
+    ic.INLB -- GND
+    ic.INLC -- GND
+    harness {
+        s0: BenchSupply
+        s0.P -- V10
+        s0.N -- GND
+        s1: BenchSupply
+        s1.P -- V15
+        s1.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s0.volts 10V
+    set s1.volts 15V
+}
