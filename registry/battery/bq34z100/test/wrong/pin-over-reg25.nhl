@@ -1,6 +1,6 @@
-// C004 C050
-// C050 because the firmware of the test beside it finds no controller here.
-// P6_TS only survives REG25 + 0.3 V (2.8 V, TI SLUSF37 p. 4-5); 5 V destroys it.
+// C004 C008 C050
+// C008 because P1 is an output tied directly to V5; C050 because the firmware of the test beside it finds no controller here.
+// P1 only survives REG25 + 0.3 V (2.8 V, TI SLUSF37 Section 6.1 p. 4); 5 V destroys it.
 use battery/bq34z100
 use world/bench-supply
 
@@ -20,7 +20,7 @@ device PinOverReg25 {
     gg.BAT -- GND
     gg.P4_SCL -- GND
     gg.P3_SDA -- GND
-    gg.P6_TS -- V5
+    gg.P1 -- V5
 
     harness {
         s36: BenchSupply
