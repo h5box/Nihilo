@@ -156,7 +156,7 @@ fn what_does_not_fit_together_is_told() {
         let codes = dir.codes(&MACHINE.replacen(from, to, 1));
         assert!(codes.len() == 1 && codes[0].starts_with(code) && codes[0].contains(text), "{codes:#?}");
     };
-    said("mass 24.7g", "mass 30g", "J018", "mass 25g; centre 0mm 0mm 25.");
+    said("mass 24.7g", "mass 30g", "J018", "mass 25.1g; centre 0mm 0mm 25.");
     said("centre 20.5mm", "centre 2.5mm", "J018", "link lever");
     said("at 0mm 0mm 51mm turn z 90deg; range", "at 0mm 0mm 53mm turn z 90deg; range", "J019", "Lever of link lever stands 2.0 mm from");
     said("at 0mm 0mm 51mm turn z 90deg; range", "at 0mm 0mm 51mm; range", "J019", "Lever of link lever stands");

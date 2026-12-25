@@ -1,6 +1,7 @@
 //! What two solids that move have in common at a moment: whether they stand in one another, where, and how deep.
 
 use crate::Mesh;
+use crate::columns::Columns;
 use crate::rays::{Node, Rays, V, add, cross, dot, scale, sub, unit};
 use nihilo_ir::solid::Pose;
 use std::collections::BTreeSet;
@@ -12,6 +13,8 @@ const WAYS: usize = 256;
 pub struct Hard {
     rays: Rays,
     corners: Vec<V>,
+    /// Its triangles as seen along x.
+    columns: Option<Columns>,
 }
 
 /// A round bar without an end.
@@ -98,7 +101,9 @@ fn pierced([a, b, c]: &[V; 3], p: V, q: V) -> Option<V> {
 
 impl Hard {
     pub fn new(mesh: Mesh) -> Hard {
-        Hard { rays: Rays::new(&mesh), corners: mesh.corners }
+        let rays = Rays::new(&mesh);
+        let columns = Columns::new(&rays, |p| [p[1], p[2]]);
+        Hard { rays, corners: mesh.corners, columns }
     }
 
     /// The box around it in its own axes. None around nothing.
@@ -107,7 +112,10 @@ impl Hard {
     }
 
     fn holds(&self, p: V) -> bool {
-        self.rays.inside(p, 0).iter().any(|run| p[0] > run[0] && p[0] < run[1])
+        let Some(columns) = &self.columns else { return self.rays.inside(p, 0).iter().any(|run| p[0] > run[0] && p[0] < run[1]) };
+        let from = [self.rays.nodes[0].low[0] - 1.0, p[1], p[2]];
+        let runs = self.rays.through_some(columns.at([p[1], p[2]]), from, [1.0, 0.0, 0.0]);
+        runs.iter().any(|run| p[0] > run[0] + from[0] && p[0] < run[1] + from[0])
     }
 
     /// Its corners in the other one, in the axes of the other one.

@@ -2,6 +2,7 @@
 //! part gets to its place along a straight line, whether it cuts into what is there, whether the
 //! screws are the right ones and can be reached.
 
+use crate::columns::Columns;
 use crate::cover::{Cover, Out};
 use crate::rays::{Rays, V, add, dot, scale, sub};
 use crate::{Mass, Mesh, Solid, build};
@@ -380,8 +381,12 @@ impl Body {
 
     /// Where the line from a point outside of it runs inside.
     fn through(&self, from: V, way: V) -> Vec<[f64; 2]> {
-        let away = sub(from, self.pose.at_mm);
-        self.shape.rays.through(self.turn.map(|t| dot(t, away)), self.turn.map(|t| dot(t, way)))
+        self.shape.rays.through(self.turned(sub(from, self.pose.at_mm)), self.turned(way))
+    }
+
+    /// A way in its own axes.
+    fn turned(&self, way: V) -> V {
+        self.turn.map(|t| dot(t, way))
     }
 
     /// The same from any point.
@@ -455,33 +460,40 @@ fn arrive(moving: &[Body], standing: &[&Body], from: (usize, bool), over_mm: f64
         high = [high[0].max(b.high[u]), high[1].max(b.high[v])];
     }
     let size = [high[0] - low[0], high[1] - low[1]];
+    let near = |b: &Body| b.low[u] <= high[0] && b.high[u] >= low[0] && b.low[v] <= high[1] && b.high[v] >= low[1];
     let pitch = (size[0] * size[1] / LINES).sqrt().clamp(0.12, 1.0);
     let rows = (size[0] / pitch).ceil() as usize;
     let columns = (size[1] / pitch).ceil() as usize;
     let side = TOUCH_MM + over_mm;
+    let sorted = |b: &Body| Columns::new(&b.shape.rays, |p| [b.pose.point(p)[u], b.pose.point(p)[v]]);
+    let (of_moving, of_standing): (Vec<_>, Vec<_>) =
+        (moving.iter().map(sorted).collect(), standing.iter().map(|b| if near(b) { sorted(b) } else { None }).collect());
+    let through = |b: &Body, columns: &Option<Columns>, p: [f64; 2]| match columns {
+        Some(c) => b.shape.rays.through_some(c.at(p), b.turned(sub(lines.at(p[0], p[1]), b.pose.at_mm)), b.turned(way)),
+        None => b.through(lines.at(p[0], p[1]), way),
+    };
     let over = |b: &Body, p: [f64; 2]| p[0] >= b.low[u] && p[0] <= b.high[u] && p[1] >= b.low[v] && p[1] <= b.high[v];
     let row = |i: usize, out: &mut BTreeMap<(usize, usize), Seen>| {
         for j in 0..columns {
             // Not in the middle of anything: there edges of triangles are.
             let p = [low[0] + (i as f64 + 0.4142) * pitch, low[1] + (j as f64 + 0.5858) * pitch];
-            let at = lines.at(p[0], p[1]);
             let mut under: Option<Vec<(usize, Vec<[f64; 2]>)>> = None;
             for (m, b) in moving.iter().enumerate().filter(|(_, b)| over(b, p)) {
-                let runs = b.through(at, way);
+                let runs = through(b, &of_moving[m], p);
                 if runs.is_empty() {
                     continue;
                 }
                 let under = under.get_or_insert_with(|| {
                     let there = standing.iter().enumerate().filter(|(_, b)| over(b, p));
-                    there.map(|(s, b)| (s, b.through(at, way))).filter(|(_, runs)| !runs.is_empty()).collect()
+                    there.map(|(s, b)| (s, through(b, &of_standing[s], p))).filter(|(_, runs)| !runs.is_empty()).collect()
                 });
                 for (s, standing_runs) in under.iter() {
                     let mut seen = meet(&runs, standing_runs);
                     if seen.blocks + seen.inside > 0 {
                         // A wall that is a hair too far to one side is no obstacle.
                         for [du, dv] in [[side, 0.0], [-side, 0.0], [0.0, side], [0.0, -side]] {
-                            let near = lines.at(p[0] + du, p[1] + dv);
-                            let there = meet(&b.through(near, way), &standing[*s].through(near, way));
+                            let near = [p[0] + du, p[1] + dv];
+                            let there = meet(&through(b, &of_moving[m], near), &through(standing[*s], &of_standing[*s], near));
                             seen.blocks = seen.blocks.min(there.blocks);
                             seen.inside = seen.inside.min(there.inside);
                         }

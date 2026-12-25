@@ -160,22 +160,13 @@ impl Rays {
                 }
             }
         }
-        hits.sort_by(|a, b| a.0.total_cmp(&b.0));
-        // Through an edge a line meets two triangles, and enters or leaves only once.
-        hits.dedup_by(|b, a| b.1 == a.1 && b.0 - a.0 < 1e-6);
-        let mut out = Vec::new();
-        let mut since = None;
-        for (at, enters) in hits {
-            match (enters, since) {
-                (true, None) => since = Some(at),
-                (false, Some(low)) => {
-                    out.push([low, at]);
-                    since = None;
-                }
-                _ => {}
-            }
-        }
-        out
+        runs(hits)
+    }
+
+    /// The same if the line can meet only some of the triangles.
+    pub fn through_some(&self, some: &[u32], from: V, way: V) -> Vec<[f64; 2]> {
+        let one = |t: &u32| Some((hit(&self.triangles[*t as usize], from, way)?, dot(self.normal(*t as usize), way) < 0.0));
+        runs(some.iter().filter_map(one).collect())
     }
 
     /// Of a triangle, outwards.
@@ -183,6 +174,31 @@ impl Rays {
         let [a, b, c] = self.triangles[triangle];
         unit(cross(sub(b, a), sub(c, a)))
     }
+}
+
+/// From where a line enters to where it leaves, by all places where it does, and whether it enters there.
+fn runs(mut hits: Vec<(f64, bool)>) -> Vec<[f64; 2]> {
+    // Of two at one place the order must not depend on how they were found.
+    hits.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    // Through an edge a line meets two triangles, and enters or leaves only once.
+    hits.dedup_by(|b, a| b.1 == a.1 && b.0 - a.0 < 1e-6);
+    let mut out = Vec::new();
+    let mut since = None;
+    for (i, &(at, enters)) in hits.iter().enumerate() {
+        // Where it leaves and enters at one place it goes on, or it only touches.
+        if hits.get(i + 1).is_some_and(|next| next.0 == at) || (i > 0 && hits[i - 1].0 == at) {
+            continue;
+        }
+        match (enters, since) {
+            (true, None) => since = Some(at),
+            (false, Some(low)) => {
+                out.push([low, at]);
+                since = None;
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 /// Möller and Trumbore.

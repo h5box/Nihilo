@@ -5,6 +5,7 @@
 
 mod assembly;
 mod build;
+mod columns;
 mod cover;
 mod drawn;
 mod fem;
