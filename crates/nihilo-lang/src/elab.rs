@@ -1436,6 +1436,15 @@ impl<'p> Elab<'p> {
             "bottom" => PlacementHint::Bottom,
             _ => return Err(Diag::error("E021", format!("expected {HINTS}, found `{}`", n.head.text)).at(&n.head.span)),
         };
+        // Mostly `place x at 1mm 2mm bottom`.
+        if let Some(more) = a.peek()
+            && let Some(word) = more.word().filter(|w| ["at", "edge", "near", "away", "bottom"].contains(w))
+        {
+            let text = format!("`{}` and `{word}` do not go into one statement", n.head.text);
+            return Err(Diag::error("E021", text)
+                .at(&more.span)
+                .help(format!("each of them is a `place` of its own: `place x {} ..; place x {word}`", n.head.text)));
+        }
         a.done()?;
         Ok(hint)
     }

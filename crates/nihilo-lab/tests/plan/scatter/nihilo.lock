@@ -1,0 +1,19 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."connector/header"]
+version = "1.0.0"
+sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
+
+[packages.limit]
+version = "1.0.0"
+sha256 = "a30348586db64b2d0189ded8428275edfaee9e9933efba8386cda3a4cc32fac3"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[pins]

@@ -360,7 +360,7 @@ fn parameter(class: PartClass) -> crate::library::ParamInfo {
         PartClass::Capacitor => "capacitance",
         _ => "inductance",
     };
-    crate::library::ParamInfo { name: "value".into(), kind: kind.into(), default: None, at_least: false }
+    crate::library::ParamInfo { name: "value".into(), kind: kind.into(), default: None, at_least: false, brief: String::new() }
 }
 
 fn pin(name: String, pad: String) -> PinDef {

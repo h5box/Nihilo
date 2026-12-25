@@ -3,8 +3,9 @@
 #     python3.12 -m venv /opt/nihilo-lerobot
 #     /opt/nihilo-lerobot/bin/pip install -r tools/lerobot.txt
 #     export NIHILO_LEROBOT=/opt/nihilo-lerobot/bin/python
-# Both are Apache-2.0; what they bring along is partly MPL-2.0 and LGPL-2.1. Tests only, never
+# All three are Apache-2.0; what they bring along is partly MPL-2.0 and LGPL-2.1. Tests only, never
 # passed on.
 --extra-index-url https://download.pytorch.org/whl/cpu
 better-actuator-models==1.2.0
 lerobot[feetech]==0.7.1
+mujoco==4.2.0

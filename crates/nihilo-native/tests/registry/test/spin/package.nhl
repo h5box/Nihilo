@@ -66,3 +66,16 @@ part Bare {
     pin 2 B passive
     model { dcmotor m A B ohms 2ohm henries 1mH kt 0.02 }
 }
+
+part Drives {
+    class other
+    brief "A drive whose bridge, motor and gear are one model: it draws what the shaft takes and 0.5 W more"
+    stimulus torque 0 -10..10 "N m at the shaft"
+    pin 1 VM power-in operating 4V..6V absolute -0.3V..7V
+    pin 2 GND ground
+    pin 3 SHAFT analog
+    port out shaft { shaft SHAFT }
+    model { load l VM GND amps 0A }
+    behavior "drives.c" { symbol drives }
+    footprint "X" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }
+}

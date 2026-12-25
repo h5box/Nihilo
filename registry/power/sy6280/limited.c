@@ -1,8 +1,8 @@
 /* A switch whose current limit is set by a resistor at ISET. A known current makes a voltage
  * across it, which says how large it is. */
 #include "nh_model.h"
+#include <math.h>
 
-#define PROBE 10e-6   /* A, as the element `probe` has it */
 #define FACTOR 6800.0 /* V */
 #define LEAST_OHMS 3400.0
 #define MOST_OHMS 17000.0
@@ -16,7 +16,7 @@ typedef struct limited {
 static void follow(nh_part *p, const limited *s) {
     bool on = nh_level(p, PIN_EN);
     if (on && s->ready) {
-        double ohms = nh_volts(p, PIN_ISET) / PROBE;
+        double ohms = nh_volts(p, PIN_ISET) / fmax(nh_amps(p, ELEMENT_PROBE), 1e-9);
         if (ohms < 0.98 * LEAST_OHMS || ohms > 1.02 * MOST_OHMS)
             nh_fault(p, "%.0f ohm at ISET set no limit between 0.4 and 2 A", ohms);
         double amps = FACTOR / (ohms > LEAST_OHMS ? ohms : LEAST_OHMS) * nh_stimulus(p, STIM_SHARE);

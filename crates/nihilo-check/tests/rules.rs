@@ -85,11 +85,12 @@ fn examples_are_sound() {
     let mut example = |mark: &str| blocks.find(|(_, b)| b.contains(mark)).unwrap().1.to_string();
     let device = example("device Sentinel {");
     let rest = ["board {", "enclosure {", "harness {"].map(&mut example).join("\n");
+    let day = example("scenario too-hot for");
     let mut project = Project::detached();
     // The guide shows no firmware.
     project.manifest.device.firmware = vec!["fw/main.c".into()];
     project.overlay.insert("fw/main.c".into(), String::new());
-    project.overlay.insert("hw/main.nhl".into(), format!("{}{rest}\n}}", device.trim_end().strip_suffix('}').unwrap()));
+    project.overlay.insert("hw/main.nhl".into(), format!("{}{rest}\n}}\n{day}", device.trim_end().strip_suffix('}').unwrap()));
     sound(&project);
 }
 
@@ -740,6 +741,8 @@ fn commerce_and_space() {
     let rules = |r: &str| with(&format!("board {{ rules {{ {r} }} }}"));
     assert_eq!(rules("track 0.1mm; clearance 0.1mm; via 0.26mm drill 0.16mm; edge 0.2mm"), [""; 0]);
     assert_eq!(rules("track 0.09mm"), ["C037"]);
+    assert_eq!(rules("part-gap 0.15mm"), [""; 0]);
+    assert_eq!(rules("part-gap 0.1mm"), ["C037"]);
     assert_eq!(rules("via 0.4mm drill 0.1mm"), ["C037"]);
     // Thick copper is etched less finely, and deep holes are wide.
     let of = |board: &str| check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ {board} }}\n}}"));
@@ -1165,6 +1168,40 @@ fn nothing_melts() {
     assert_eq!(of("C063", output), [""; 0]);
 }
 
+/// The cell of a device that is carried about, its charger, and a regulator behind them.
+#[test]
+fn a_cell_and_its_charger() {
+    let wired = |lead: &str, cell: &str, charger: &str, more: &str| {
+        let d = check(&format!(
+            "use checked\ndevice T {{ {BASE}\nnet BAT 3.7V\nnet OUT 3.3V\ncell: {cell}\n{lead}\ncell.N -- GND
+            fill: {charger}\nfill.IN -- VIN\nfill.OUT -- BAT\nfill.GND -- GND
+            r2: Reg33\nr2.IN -- BAT\nr2.OUT -- OUT\nr2.GND -- GND\n{more}\n}}"
+        ));
+        let one = |x: &nihilo_ir::Diag| ["C003", "C016", "C024", "C063"].contains(&x.code.as_str()) && !x.message.starts_with("r2 ");
+        d.0.iter().filter(|x| one(x)).map(|x| format!("{} {}", x.code, x.message)).collect::<Vec<_>>()
+    };
+    let found = |cell: &str, charger: &str, more: &str| wired("cell.P -- BAT", cell, charger, more);
+    // What a cell is charged with is measured by the cell and not by its nominal voltage, and it is there to be fed.
+    assert_eq!(found("Guarded", "Fills", ""), [""; 0]);
+    assert_eq!(found("Guarded", "Fills(4.5V)", ""), ["C024 fill delivers 4.5V, but a full cell has 4.2V"]);
+    assert_eq!(found("Guarded", "Fills(3.3V)", ""), ["C024 fill delivers 3.3V, but BAT is declared as 3.7V"]);
+    // Two cells beside each other, and two chargers.
+    let second = "other: Guarded\nother.P -- BAT\nother.N -- GND";
+    assert_eq!(found("Guarded", "Fills", second), ["C016 cell, fill and other both feed BAT"]);
+    let second = "f2: Fills\nf2.IN -- VIN\nf2.OUT -- BAT\nf2.GND -- GND";
+    assert_eq!(found("Guarded", "Fills", second), ["C016 f2 and fill both feed BAT"]);
+    // Nothing limits what comes out of this one.
+    let said = "C063 nothing melts between cell and r2: a short behind it gets all that the supply has";
+    assert_eq!(found("Bare", "Fills", ""), [said]);
+    // Behind a fuse, and behind a transistor that keeps out one that was turned round.
+    let fused = "net LEAD 3.7V\ncell.P -- LEAD\nLEAD -- melts: Thick -- BAT";
+    let guarded = "net LEAD 3.7V\ncell.P -- LEAD\nguard: Strong\nguard.D -- LEAD\nguard.S -- BAT\nguard.G -- GND";
+    for lead in [fused, guarded] {
+        assert_eq!(wired(lead, "Guarded", "Fills", ""), [""; 0], "{lead}");
+        assert_eq!(wired(lead, "Guarded", "Fills(4.5V)", ""), ["C024 fill delivers 4.5V, but a full cell has 4.2V"], "{lead}");
+    }
+}
+
 #[test]
 fn a_board_that_nothing_holds() {
     let board = |plugs: &str, board: &str| {
@@ -1177,6 +1214,29 @@ fn a_board_that_nothing_holds() {
     assert_eq!(board(two, ""), [nihilo_ir::Severity::Note]);
     assert!(board(two, "screws \"M3\" inset 4mm").is_empty());
     assert!(board("a: Jack\na.P -- V\na.N -- GND", "").is_empty());
+}
+
+/// What moves something and says nothing about the day on which a part of it breaks.
+#[test]
+fn nobody_said_what_must_hold() {
+    let motor = "use checked\nuse chip/tiny\ndevice T { BASE\n m: Spins\n m.P -- V3\n m.N -- GND\n SAFETY }".replace("BASE", BASE);
+    let found = check(&motor.replace("SAFETY", ""));
+    let note = found.0.iter().find(|d| d.code == "H013").unwrap();
+    assert_eq!((note.severity, &note.subject[..]), (nihilo_ir::Severity::Note, &["m".to_string()][..]));
+    let said = codes(&motor.replace("SAFETY", "safety { volts V3 ..4V }"));
+    // And that a sentence in the source is no proof.
+    assert!(!said.contains(&"H013".into()) && said.contains(&"H014".into()), "{said:?}");
+    // A motor of the harness hangs on the board as well.
+    let outside = format!(
+        "use checked\nuse chip/tiny\npart Fan {{ class harness; brief \"f\"; pin 1 P passive; pin 2 N passive\nmodel {{ dcmotor m P N ohms 6ohm henries 1mH kt 0.01 }} }}\n\
+         device T {{ {BASE}\n harness {{ fan: Fan\n fan.P -- V3\n fan.N -- GND }} }}"
+    );
+    assert!(codes(&outside).contains(&"H013".into()), "{:?}", codes(&outside));
+    // A board that is sold without its motor.
+    let beside = "m: HarnessMotor\nm.P -- VIN\nm.N -- GND";
+    assert!(with(&format!("harness {{\n{beside}\n}}")).contains(&"H013".into()));
+    let without = with("");
+    assert!(!without.contains(&"H013".into()) && !without.contains(&"H014".into()));
 }
 
 /// Only what hangs on its output goes through a regulator, whatever a motor takes in front of it.
@@ -1634,18 +1694,4 @@ fn a_diode_across_the_supply() {
     let d = check(&format!("use checked\ndevice T {{ {BASE}\nVIN -- d: Rectifier -- GND\n}}"));
     let told: Vec<_> = d.0.iter().map(|d| (d.code.as_str(), d.help.clone().unwrap_or_default())).collect();
     assert_eq!(told, [("C020", "turn it around: its anode is on VIN, its cathode on GND".to_string())]);
-}
-
-/// What moves something and says nothing about the day on which a part of it breaks.
-#[test]
-fn nobody_said_what_must_hold() {
-    let motor = "use checked\nuse chip/tiny\ndevice T { BASE\n m: Spins\n m.P -- V3\n m.N -- GND\n SAFETY }".replace("BASE", BASE);
-    let found = check(&motor.replace("SAFETY", ""));
-    let note = found.0.iter().find(|d| d.code == "H013").unwrap();
-    assert_eq!((note.severity, &note.subject[..]), (nihilo_ir::Severity::Note, &["m".to_string()][..]));
-    assert!(!codes(&motor.replace("SAFETY", "safety { volts V3 ..4V }")).contains(&"H013".into()));
-    assert!(!with("").contains(&"H013".into()));
-    // A board that is sold without its motor.
-    let beside = "m: HarnessMotor\nm.P -- VIN\nm.N -- GND";
-    assert!(with(&format!("harness {{\n{beside}\n}}")).contains(&"H013".into()));
 }

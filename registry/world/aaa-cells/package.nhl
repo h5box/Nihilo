@@ -7,6 +7,8 @@ brief "Alkaline cells of size AAA in series: they empty, can be put in the wrong
 // at rest from the curve at 75 mA, on which 1.11 Ah come out until 0.9 V is left. With 250 mA it then keeps to the
 // other curve of that page within 4 %.
 // It says so when charge flows back into the cells: real ones leak then.
+// `turned` and `charge` are `passing`: nothing is asked of a device while its cells are empty or the wrong way round, but it
+// has to live and to work again with good ones.
 // Left out: that the resistance grows as they empty and in the cold; that they recover when they rest; contacts and
 // leads; that one cell alone lies the wrong way round.
 part AaaCells {
@@ -16,8 +18,8 @@ part AaaCells {
     pin 1 P power-out operating 0.9V..1.52V per cells
     pin 2 N ground
     stimulus connected 1 0..1 "put the cells in"
-    stimulus turned 0 0..1 "put them in the wrong way round"
-    stimulus charge 1 0..1 "how full they are at the start"
+    stimulus turned 0 0..1 passing "put them in the wrong way round"
+    stimulus charge 1 0..1 passing "how full they are at the start"
     model {
         // Of three cells; cells.c puts in what the parameter says.
         battery pile PLUS MINUS v0 2.769V v20 3.36V v40 3.642V v60 3.801V v80 3.96V v100 4.56V ohms 0.9ohm coulombs 4000 charge charge

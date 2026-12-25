@@ -117,7 +117,7 @@ fn windows_to_memory() {
         if path.ends_with("package.nhl") {
             let text = String::from_utf8(bytes).unwrap();
             let ram = "ram 2KiB at 0x20000000;";
-            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4 oldest-first; data-cache 64B line 16 ways 2; rewritable 4KiB; cycles divide 3 divisor-zeros 1 unaligned 2 load 1 load-use 1 across 4;";
+            let more = "data-ram 4KiB at 0x18000000; window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4 oldest-first; data-cache 64B line 16 ways 2; rewritable 4KiB; cycles divide 3 divisor-zeros 1 unaligned 2 load 1 load-use 1 across 4;";
             assert!(text.contains(ram));
             bytes = text.replace(ram, &format!("{ram} {more}")).into_bytes();
         }
@@ -131,6 +131,7 @@ fn windows_to_memory() {
     let window = |base, bytes, of| MemoryWindow { base, bytes, of };
     assert_eq!(mcu.cache, Some(MemoryCache { bytes: 1024, line: 32, ways: 4, oldest: true }));
     assert_eq!(mcu.data_cache, Some(MemoryCache { bytes: 64, line: 16, ways: 2, oldest: false }));
+    assert_eq!(mcu.data_ram, Some(MemoryRange { base: 0x1800_0000, bytes: 4096 }));
     assert_eq!(mcu.rewritable, 4096);
     assert_eq!(
         mcu.cycles,
@@ -798,6 +799,25 @@ fn places_and_texts_may_name_what_inference_adds() {
 
 /// A connector that belongs a fixed way from another one, whatever is said first, also inside a
 /// module that is turned as a whole.
+/// What somebody tried first who had only the documents.
+#[test]
+fn messages_that_say_how_to_write_it() {
+    let said = |body: &str| {
+        let c = run(&device(body));
+        let d = c.diags.0.iter().find(|d| d.is_error()).unwrap();
+        format!("{} {}; {}", d.code, d.message, d.help.as_deref().unwrap_or(""))
+    };
+    let two = "V3 -- r: Res(1k) -- GND\nboard { place r at 1mm 2mm bottom }";
+    assert_eq!(
+        said(two),
+        "E021 `at` and `bottom` do not go into one statement; each of them is a `place` of its own: `place x at ..; place x bottom`"
+    );
+    let apart = design(&device("V3 -- r: Res(1k) -- GND\nboard { place r at 1mm 2mm; place r bottom }"));
+    assert_eq!(apart.parts[apart.part_by_path("r").unwrap()].hints.len(), 2);
+    let named = said(&format!("{MCU}net LAMP\nV3 -- r: Res(1k) -- LAMP\nmcu.out(lamp) -- s: Res(1k) -- GND"));
+    assert!(named.starts_with("E041 ") && named.contains("small and capital letters count as the same"), "{named}");
+}
+
 #[test]
 fn places_from_another_part() {
     let parts = "V3 -- a: Res(1k) -- GND\nV3 -- b: Res(1k) -- GND\nV3 -- c: Res(1k) -- GND\n";
@@ -1827,4 +1847,31 @@ fn a_map_may_leave_each_role_its_choice() {
     assert!(wrong("function uart tx rx { map U1 { tx P1; rx P2 P3 P2 } }", "E041").starts_with("P2 is given twice"));
     wrong("function uart tx rx { map U1 { tx P1; rx } }", "E021");
     wrong("function uart tx rx { map U1 { tx P1; rx P9 } }", "E040");
+}
+
+/// Two rows of pins, and what comes of the rules of the board.
+#[test]
+fn fine_pins_get_finer_rules() {
+    let rules = |pitch: f64, board: &str| {
+        let pads: String = (0..4).map(|k| format!("pad {} rect 0.2mm x 0.8mm at {}mm 0mm\n", k + 1, k as f64 * pitch)).collect();
+        let pins: String = (1..=4).map(|k| format!("pin {k} P{k} passive\n")).collect();
+        let part = format!(
+            "part Fine {{\nclass other\nbrief \"Fine\"\n{pins}footprint \"Fine\" {{\n{pads}courtyard 4mm x 4mm\n}}\nbody 2mm x 2mm x 1mm leads 0.3mm\n}}\n"
+        );
+        let body = "V3 -- fine: Fine\nfine.P2 -- r: Res(1k) -- GND\nfine.P3 -- GND\nfine.P4 -- V5\nboard { size 30mm x 30mm\n";
+        let wired = body.replace("V3 -- fine: Fine", "fine: Fine\nfine.P1 -- V3");
+        let d = design(&device(&format!("{wired}{board} }}")).replace("device T", &format!("{part}device T")));
+        let told: Vec<String> = d.notes.iter().filter(|n| n.code == "I006").map(|n| n.message.clone()).collect();
+        let r = &d.board.rules;
+        ([r.track_mm, r.clearance_mm, r.via_mm, r.via_drill_mm], told)
+    };
+    let usual = [0.2, 0.2, 0.6, 0.3];
+    let text = "took `rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }`: the pins of fine are 0.4 mm apart";
+    assert_eq!(rules(0.4, ""), ([0.15, 0.15, 0.5, 0.3], vec![text.to_string()]));
+    assert_eq!(rules(0.45, ""), (usual, vec![]));
+    // Whoever says one of them has thought of all.
+    assert_eq!(rules(0.4, "rules { clearance 0.18mm }"), ([0.2, 0.18, 0.6, 0.3], vec![]));
+    assert_eq!(rules(0.4, "rules { edge 0.4mm }").0, [0.15, 0.15, 0.5, 0.3]);
+    // Copper of 70 um is not etched as finely.
+    assert_eq!(rules(0.4, "copper 70um").0, [0.16, 0.16, 0.5, 0.3]);
 }

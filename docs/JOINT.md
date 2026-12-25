@@ -33,6 +33,8 @@ have been converted fills a `joint_sense`, calls `joint_step()`, writes duties a
 
 - `asleep` when something other than the firmware has taken the gate driver's enable away, such as the
   line of an emergency stop: the joint is then `STOPPED`, and does nothing when it wakes up until it is told to.
+- `unguarded` when an emergency stop has not come through on every way that it has: the joint is then `UNGUARDED`, 15, and
+  stays off until a stop has shown that both work again.
 
 ## How it behaves
 
@@ -134,7 +136,7 @@ machine that cannot move without it by more than half a turn of a rotor.
 | 4 | supply too low | 12 | calibration: a phase is open |
 | 5 | encoder | 13 | calibration: the rotor does not follow |
 | 6 | angle does not fit to the induced voltage | 14 | calibration: other pole pairs |
-| 7 | too hot | | |
+| 7 | too hot | 15 | one of two ways to stop does not work |
 | 8 | thermometer | | |
 
 ## Several joints as one arm
@@ -193,6 +195,12 @@ than the magnets give:
 | 20 A at stall, 8 Nm at the joint | 0.520 Nm | 0.520 to 0.521 Nm |
 | plug pulled at 240 rad/s of the motor, then a stop | supply below 34 V | 30.6 V |
 
+Ten minutes at 10 A at stall in a room of 40 C, by the physics stage in a trial with branches that are still to come: the gate
+driver is the hottest part with 76 C inside, and the board at its thermistor is 26 K warmer than the room. By hand, before that:
+two of the six transistors and the shunts 0.4 W, switching, dead time, output capacitances and gates 1.8 W, the 5 V and what
+hangs on it 0.6 W, together 2.7 W; a disc of 76 mm loses about 0.1 W per kelvin from both faces, which makes 27 K. Both hold for a board
+in the open, without the warmth of the motor beside it, which nobody has calculated.
+
 The same control, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred
 thousand periods. A period takes 1440 instructions, 1800 at most. `hal_motor.h` leaves 25 us at 20 kHz from the middle
 of a period until the duties have to be written. On the simulated STM32G431 at 170 MHz the firmware of `examples/joint24` begins
@@ -215,8 +223,14 @@ overshoots.
   the bus. The simulated fuse does not open, it tells when more flows than it holds;
 - while joints brake, the 24 V may stand at 32 V: a joint gives everything back up to 27 V, less and less above, and
   nothing from 32 V on. Whatever else hangs on the same 24 V works up to 33 V, and no clamp conducts below that;
+- the two lines of the bus may touch 24 V by mistake. From 28 V on the clamp that takes sparks conducts: a wire of the bus
+  that lies on the supply while joints brake costs that clamp. Each clamp loads a line with 25 pF;
 - the line of the emergency stop is closed, 3.3 V against pin 4, while the machine may move. Open or cut takes the gates away.
-  It is a single line through a single gate: a machine that can hurt somebody needs a switch in its supply as well.
+  It does so in two ways: two inverters and an AND take the enable of the gate driver away, and the firmware, which looks at the line
+  through a resistor of its own, ends the pulses. When the line has been open for 4 ms the firmware looks whether the
+  other way has worked, and does not start again otherwise (fault 15). So open the line now and then: a stop that is
+  never used does not tell that half of it is broken;
+  It is a single line all the same: a machine that can hurt somebody needs a switch in its supply as well.
 
 The lamp, in each second:
 

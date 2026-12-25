@@ -117,7 +117,7 @@ static void begin_step(nh_device *d) {
     nh_bodies_lend(&nh_moving, b, (double)(next - d->now) / NH_S, lent_of(d));
     for (int i = 0; i < nh_drive_count; i++) {
         const nh_lent *l = &lent_of(d)[nh_drives[i].link];
-        nh_shaft_lend(d, nh_drives[i].net, l->angle, l->speed, l->inertia, l->torque);
+        nh_shaft_lend(d, nh_drives[i].net, l);
     }
     d->due[NH_BODIES] = next;
     nh_others_next(d);

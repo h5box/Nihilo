@@ -74,6 +74,7 @@ pub struct Scene<'a> {
     /// Narrow gaps between neighbouring pads of one part. A track across would
     /// look like a solder bridge, also where the net is the same.
     pub gaps: Vec<(Copper, Shape)>,
+    /// As they are laid: a signal with a large current like a supply.
     pub kinds: Vec<NetKind>,
     /// What nets keep between them.
     pub apart: Apart,
@@ -217,7 +218,11 @@ impl<'a> Scene<'a> {
             holes: Vec::new(),
             closed: Vec::new(),
             gaps: Vec::new(),
-            kinds: d.nets.iter().map(|n| n.kind).collect(),
+            kinds: d
+                .nets
+                .iter()
+                .map(|n| if n.kind == NetKind::Signal && classes::is_heavy(&d.board, &n.class) { NetKind::Power } else { n.kind })
+                .collect(),
             apart: Apart::new(d),
             solid: d.nets.iter().map(|n| classes::is_solid(&d.board, &n.class)).collect(),
             poured: None,
@@ -248,7 +253,7 @@ impl<'a> Scene<'a> {
         s.poured = s.most_pads(NetKind::Ground);
         if s.roles.contains(&Role::Supplies) {
             let count = s.pad_counts();
-            s.supplies = (0..s.kinds.len()).filter(|n| s.kinds[*n] == NetKind::Power && count[*n] > 1).collect();
+            s.supplies = (0..d.nets.len()).filter(|n| d.nets[*n].kind == NetKind::Power && count[*n] > 1).collect();
             s.supplies.sort_by_key(|n| (count[*n], *n));
         }
         s.rooms = rooms(d, &s, care);

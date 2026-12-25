@@ -327,6 +327,37 @@ fn which_way_round_pads_run() {
     }
 }
 
+/// A chip that sends a current of its own through a resistor outside is judged on the production test with 30 % more and
+/// less of it, for such a current has a spread: the limit that the resistor sets is still that of the resistor.
+#[test]
+fn a_limit_belongs_to_the_resistor_outside() {
+    let registry = registry();
+    let mut wrong = Vec::new();
+    for package in ["power/lm5069", "power/sy6280", "power/tps26600"] {
+        let mut project = Project::load(&root().join(package).join("test")).unwrap();
+        project.registry = registry.clone();
+        project.registry.add_dir(&project.root.join("packages"));
+        let good = compile(&project).design.unwrap();
+        for share in [0.7, 1.3] {
+            let mut d = good.clone();
+            let mut probes = 0;
+            for e in d.parts.iter_mut().flat_map(|p| &mut p.elements).filter(|e| e.name == "probe") {
+                *e.params.get_mut("amps").unwrap() *= share;
+                probes += 1;
+            }
+            assert!(probes > 0, "{package}");
+            let image = build_with(&project, &d, &[]).unwrap();
+            for sc in &d.scenarios {
+                let start = SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain };
+                let run = Session::start(&image, &d, &start).and_then(|mut s| run_scenario(&mut s, &d, sc, &RunOptions::default()));
+                let found = findings(&d, &[run.unwrap()]).0;
+                wrong.extend(found.iter().filter(|x| x.is_error()).map(|x| format!("{package}, {share} of the current: {}", shown(x))));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// The dot that whoever solders goes by lies beside pad 1, or beside the cathode.
 fn marks(def: &PartDef) -> Vec<String> {
     // Cases with more legs are marked at pad 1 whatever is inside.

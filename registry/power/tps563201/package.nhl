@@ -10,6 +10,7 @@ use model/converter
 // in a period: it falls twice as far after a step of the load as figure 29 shows. The edges cost 26 ns times input voltage and current and 6.5 nC in each
 // period, from figure 13 with 20 mohm in the coil.
 // Left out: the thermal shutdown, and that FB is held 6 mV higher at light loads.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Tps563201 {
     class regulator
     brief "TPS563201DDCR, 3 A, SOT-23-6"

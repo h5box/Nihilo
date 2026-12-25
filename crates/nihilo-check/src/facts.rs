@@ -3,6 +3,9 @@
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
 
+/// More than a fuse that heals by itself has, and less than what only limits a current.
+const FUSE_OHMS: f64 = 2.0;
+
 /// What a pin does to the level of its net.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
@@ -109,6 +112,24 @@ impl<'a> Facts<'a> {
             }
         }
         out
+    }
+
+    /// The cell that hangs on this net, also behind a fuse, a shunt or a transistor.
+    pub fn cell(&self, net: NetId) -> Option<&'a Element> {
+        let (mut seen, mut next) = (BTreeSet::from([net]), vec![net]);
+        while let Some(net) = next.pop() {
+            let elements = self.d.pins_on(net).flat_map(|(r, _)| &self.d.parts[r.part].elements);
+            if let Some(cell) = elements.into_iter().find(|e| e.kind == ElementKind::Battery) {
+                return Some(cell);
+            }
+            let leads = |w: &Way| match w.element.kind {
+                ElementKind::Resistor => w.element.params["ohms"] <= FUSE_OHMS,
+                kind => matches!(kind, ElementKind::Nmos | ElementKind::Pmos),
+            };
+            let further = self.ways(net).into_iter().filter(leads).map(|w| w.to);
+            next.extend(further.filter(|n| self.d.nets[*n].kind != NetKind::Ground && seen.insert(*n)));
+        }
+        None
     }
 
     /// Resistors from this net to other nets: `(part, ohms, other net)`.

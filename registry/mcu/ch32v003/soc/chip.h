@@ -211,12 +211,13 @@ typedef struct chip {
         uint32_t read_flags;    /* STATR as it was last read */
         uint32_t frame, halves; /* levels being sent, lowest bit first; length in half bits */
         uint64_t frame_start;
-        bool sending, high, preamble;
-        uint32_t got, taken; /* bits received and their number */
-        uint64_t start;      /* of the frame being received */
-        uint64_t quiet;      /* last change of the line, or end of the last frame */
+        bool sending, high, preamble, idles; /* what it sends is the idle frame */
+        uint32_t got, taken;                 /* bits received and their number */
+        uint64_t start;                      /* of the frame being received */
+        uint64_t quiet;                      /* last change of the line, or end of the last frame */
         bool receiving, line, noisy, idle_told;
-        int port; /* 1 more than the pin at which the runtime has the port of the transmitter, or 0 */
+        uint32_t nearest, alike; /* cycles between the closest two edges, and how often they were that close */
+        int port;                /* 1 more than the pin at which the runtime has the port of the transmitter, or 0 */
     } usart;
 
     struct {

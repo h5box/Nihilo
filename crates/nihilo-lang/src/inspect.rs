@@ -5,7 +5,7 @@ use crate::elab::{Elab, TypeDef};
 use crate::parser::{Arg, Node as Syntax, StmtKind, parse};
 use crate::partdef::{Param, ParamValue};
 use crate::project::Project;
-use nihilo_ir::{Diags, Element, NetKind, PartDef, Quantity, Sourcing, Span, Unit, format_si};
+use nihilo_ir::{Diags, Element, NetKind, PartClass, PartDef, Quantity, Sourcing, Span, Unit, format_si};
 use serde::Serialize;
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -24,6 +24,9 @@ pub struct PackageInfo {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct PartInfo {
     pub def: PartDef,
+    /// What of it no scenario shows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unsimulated: Option<&'static str>,
     pub params: Vec<ParamInfo>,
     /// Values on stock, when the part has a catalog.
     pub values: Vec<String>,
@@ -63,6 +66,9 @@ pub struct ParamInfo {
     pub default: Option<String>,
     /// The catalog supplies at least this much.
     pub at_least: bool,
+    /// What it does, if the package says so.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub brief: String,
 }
 
 /// Several parts wired together, used like one.
@@ -124,6 +130,7 @@ pub fn describe(project: &Project, path: &str) -> Result<PackageInfo, Diags> {
                 let unit = t.params.first().and_then(|p| p.unit).unwrap_or(Unit::One);
                 info.parts.push(PartInfo {
                     def: t.def.clone(),
+                    unsimulated: (t.def.class == PartClass::Mcu && t.def.behavior.is_none()).then_some("firmware not simulated"),
                     params: t.params.iter().map(param).collect(),
                     values: t.values().iter().map(|v| format_si(*v, unit)).collect(),
                     source: t.source.clone(),
@@ -199,6 +206,7 @@ fn param(p: &Param) -> ParamInfo {
             ParamValue::Text(t) => t.clone(),
         }),
         at_least: p.at_least,
+        brief: p.brief.clone(),
     }
 }
 

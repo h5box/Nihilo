@@ -666,7 +666,7 @@ impl ElementKind {
             Self::Switch => &[("ron", Some(0.05)), ("roff", Some(1e9)), ("closed", Some(0.0)), ("limit", Some(0.0))],
             Self::Supply => &[("volts", None), ("ohms", Some(0.1))],
             Self::Load => &[("amps", None), ("volts_min", Some(1.0))],
-            // Ebers and Moll with the Early voltage; `vaf` 0 means none.
+            // Ebers and Moll with the Early voltage; `vaf` 0 means none. `tc_v` is that of a diode.
             Self::Npn | Self::Pnp => &[
                 ("is", None),
                 ("bf", None),
@@ -675,6 +675,7 @@ impl ElementKind {
                 ("rb", Some(0.0)),
                 ("cbe", Some(0.0)),
                 ("cbc", Some(0.0)),
+                ("tc_v", Some(-0.002)),
             ],
             // `gain` without feedback and `gbw`, the frequency at which it is down to 1. `slew` is
             // in V/s, 0 means without limit. `ohms` is the resistance of the output, which stays
@@ -942,6 +943,28 @@ impl BoardSpec {
             ..LIMIT
         }
     }
+    /// Rules that leave more room, for the price of the usual ones: nothing asks for more before
+    /// `unlike_quoted` in nihilo-fab does. None if the board has them already.
+    pub fn finer(&self) -> Option<DesignRules> {
+        const ROOMY: DesignRules = DesignRules { track_mm: 0.15, clearance_mm: 0.15, via_mm: 0.5, via_drill_mm: 0.3, ..DesignRules::LIMIT };
+        let (now, least) = (&self.rules, self.finest());
+        // Thicker copper is etched less finely.
+        let better = |now: f64, roomy: f64, least: f64| now.min(roomy.max(least));
+        let (via_mm, via_drill_mm) = if now.via_mm > ROOMY.via_mm {
+            (ROOMY.via_mm, ROOMY.via_drill_mm.max(least.via_drill_mm))
+        } else {
+            (now.via_mm, now.via_drill_mm)
+        };
+        let finer = DesignRules {
+            track_mm: better(now.track_mm, ROOMY.track_mm, least.track_mm),
+            clearance_mm: better(now.clearance_mm, ROOMY.clearance_mm, least.clearance_mm),
+            via_mm,
+            via_drill_mm,
+            ..*now
+        };
+        let gained = now.track_mm - finer.track_mm + now.clearance_mm - finer.clearance_mm + now.via_mm - finer.via_mm;
+        (gained > 1e-6).then_some(finer)
+    }
     /// Between an unplated hole and the edge: outlines are milled to 0.2 mm, holes drilled to
     /// 0.075 mm, and a wall has to be left.
     pub const HOLE_TO_EDGE_MM: f64 = 0.3;
@@ -1062,6 +1085,9 @@ pub struct DesignRules {
     pub hole_to_hole_mm: f64,
     /// Copper to unplated hole.
     pub hole_clearance_mm: f64,
+    /// Between the pads and bodies of two parts, for the nozzle that sets them and the iron
+    /// that repairs them.
+    pub part_gap_mm: f64,
     /// How much larger than the pad the opening in the solder mask is.
     pub mask_margin_mm: f64,
     pub silk_width_mm: f64,
@@ -1080,6 +1106,7 @@ impl Default for DesignRules {
             hole_to_hole_mm: 0.5,
             // The land patterns of USB sockets leave no more than the factory's limit.
             hole_clearance_mm: 0.2,
+            part_gap_mm: Self::PART_GAP_MM,
             mask_margin_mm: 0.0,
             silk_width_mm: 0.15,
             silk_text_mm: 1.0,
@@ -1099,6 +1126,8 @@ impl DesignRules {
         edge_mm: 0.2,
         hole_to_hole_mm: 0.45,
         hole_clearance_mm: 0.2,
+        // Between chips up to 0402. Its table asks more beside larger parts, 1 mm beside a QFN.
+        part_gap_mm: 0.15,
         mask_margin_mm: 0.0,
         silk_width_mm: 0.15,
         silk_text_mm: 1.0,
@@ -1108,8 +1137,17 @@ impl DesignRules {
     pub const INNER_TO_PAD_HOLE_MM: f64 = 0.3;
     /// Between surface pads the factory wants more than between tracks.
     pub const PAD_TO_PAD_MM: f64 = 0.15;
+    /// Without a word in the source.
+    pub const PART_GAP_MM: f64 = 0.5;
+
+    /// How a source asks for tracks, gaps and vias like these.
+    pub fn words(&self) -> String {
+        let [track, clearance, via, drill] =
+            [self.track_mm, self.clearance_mm, self.via_mm, self.via_drill_mm].map(|mm| (mm * 1000.0).round() / 1000.0);
+        format!("rules {{ track {track}mm; clearance {clearance}mm; via {via}mm drill {drill}mm }}")
+    }
     /// All rules with their words in the source.
-    pub fn named(&self) -> [(&'static str, f64); 11] {
+    pub fn named(&self) -> [(&'static str, f64); 12] {
         [
             ("track", self.track_mm),
             ("power-track", self.power_track_mm),
@@ -1119,6 +1157,7 @@ impl DesignRules {
             ("edge", self.edge_mm),
             ("hole-to-hole", self.hole_to_hole_mm),
             ("hole-clearance", self.hole_clearance_mm),
+            ("part-gap", self.part_gap_mm),
             ("mask-margin", self.mask_margin_mm),
             ("silk-width", self.silk_width_mm),
             ("silk-text", self.silk_text_mm),
@@ -1276,6 +1315,9 @@ pub struct Limits {
     /// Maximum junction temperature margin is taken from each part; this caps
     /// the hottest spot on the board surface.
     pub board_c: Option<f64>,
+    /// How long a full battery has to last, s, at what this scenario draws on average.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lasts: Vec<(f64, String)>,
 }
 
 /// How much warmer than the air of the device it may be around a part, for the choice between two that
@@ -1293,6 +1335,7 @@ impl Default for Limits {
             size_mm: None,
             mass_g: None,
             board_c: None,
+            lasts: Vec::new(),
         }
     }
 }

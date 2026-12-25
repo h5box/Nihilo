@@ -123,6 +123,20 @@ fn a_wire_that_touches_ends_the_mean() {
     }
 }
 
+/// Whoever pulls ENABLE down to stop a motor may leave the pulses at the inputs as they are.
+#[test]
+fn a_stop_that_leaves_the_pulses_ends_the_mean() {
+    let (d, image) = stage("    at 3.512ms set stage.cmd.enable 0\n    expect current stage.bench -5mA..5mA from 3.8ms");
+    for fidelity in [Fidelity::Exact, Fidelity::Fast] {
+        let r = run(&d, &image, fidelity);
+        println!("{fidelity:?}: {:?}", r.checks);
+        assert!(!r.checks.is_empty() && r.checks.iter().all(|c| c.passed), "{fidelity:?}: {:?}", r.checks);
+        // The chip lets go of gates that are still closed, which it tells whoever designs with it.
+        let told = r.nodes[0].log.iter().any(|l| l.text.contains("ENABLE has been low for 50 us and transistor"));
+        assert!(told, "{fidelity:?}: {:?}", r.nodes[0].log);
+    }
+}
+
 /// Pulses and ENABLE end in the same moment, as in an emergency stop: with nothing left that switches, the mean must
 /// not go on driving the motor.
 #[test]
