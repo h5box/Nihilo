@@ -5,6 +5,8 @@ brief "Lithium cells that one can buy: a pouch of 500 mAh with its protection an
 // or its holder: `cell: Lp503035`, `cell.PLUS -- BAT`, `cell.MINUS -- GND`.
 // An empty cell is filled again, so `charge` is `passing`: nothing is asked of a device whose cell is empty, but it has to
 // come back. What it does with a cell that has 20 % left is for a scenario to say.
+// `coulombs` is the capacity that the maker calls typical, at room temperature and at a slow discharge;
+// `limits { lasts .. }` counts with it. What the worst piece holds is less, and so is what comes out in the cold or quicker.
 
 // PKCELL, "Li-Polymer 503035 500mAh 3.7V", A1 of 2020-10-10: pages 3 and 8, and the drawing on page 9. The one
 // that is sold with a plug and leads of 102 mm is Adafruit's 1578, whose page gives the weight; its red lead is pin 1 of
@@ -19,7 +21,7 @@ part Lp503035 {
     class battery
     off-board
     mass 10.5g
-    brief "PKCELL LP503035, 3.7 V, 500 mAh, protected, JST-PH plug on 102 mm of leads"
+    brief "PKCELL LP503035, 3.7 V, 500 mAh at 100 mA down to 3 V (450 at least), protected, JST-PH plug on 102 mm of leads"
     pin 1 PLUS power-out
     pin 2 MINUS passive required
     stimulus connected 1 0..1 "plug it in"
@@ -43,7 +45,7 @@ part Lp503035 {
         inductor line LINE PLUS henries 0.1uH dcr 16mohm
     }
     behavior "pouch.c" { symbol lp503035 }
-    rating { amps 500mA; ambient -20C..60C }
+    rating { amps 500mA; ambient -20C..60C; charge-ambient 0C..45C }
     source {
         maker "PKCELL"; mpn "LP503035"; supplier "Adafruit 1578"
         price 7.95USD
@@ -61,7 +63,7 @@ part Inr18650P30b {
     class battery
     off-board
     mass 47g
-    brief "Molicel INR18650-P30B, 3.6 V, 3 Ah, 30 A, bare cell without protection"
+    brief "Molicel INR18650-P30B, 3.6 V, 3 Ah down to 2.5 V (2.9 at least), 30 A, bare cell without protection"
     // What the two contacts of the holder add, together.
     param contacts resistance 0ohm
     pin 1 PLUS power-out
@@ -80,7 +82,7 @@ part Inr18650P30b {
         switch wrong_n BOTTOM PLUS ron 10uohm roff 1Gohm
     }
     behavior "bare.c" { symbol inr18650_p30b }
-    rating { amps 30A; ambient -40C..60C }
+    rating { amps 30A; ambient -40C..60C; charge-ambient 0C..60C }
     source {
         maker "Molicel"; mpn "INR18650-P30B"; supplier "18650 Battery Store"
         price 6.99USD
@@ -100,7 +102,7 @@ part Cr2032 {
     class battery
     off-board
     mass 2.8g
-    brief "CR2032, 3 V, 225 mAh, cannot be charged"
+    brief "CR2032, 3 V, 225 mAh, meant for 0.2 mA, cannot be charged"
     // What the contacts of the holder add, together.
     param contacts resistance 0ohm
     pin 1 PLUS power-out

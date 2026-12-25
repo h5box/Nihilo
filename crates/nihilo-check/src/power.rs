@@ -534,12 +534,22 @@ fn doubled(f: &Facts, out: &mut Diags) {
             let help = format!("put a diode or a switch behind {at}, too, so that nothing flows into it");
             out.push(f.about(Diag::warning("C016", text).help(help), through).about(&net.name));
         }
+        // A holder gives what the cell in it gives.
+        let holds = |id: &PartId| f.d.def(*id).class == PartClass::Battery && !gives(f, *id);
+        if parts.iter().any(|id| gives(f, *id)) {
+            parts.retain(|id| !holds(id));
+        }
         let Some(last) = parts.pop_last().filter(|_| !parts.is_empty()) else { continue };
         let others: Vec<&str> = parts.iter().map(|&p| f.path(p)).collect();
         let text = format!("{} and {} both feed {}", others.join(", "), f.path(last), net.name);
         let help = "the stronger one feeds the other; join them through diodes or a switch, or use only one";
         out.push(f.about(Diag::warning("C016", text).help(help), last).about(&net.name));
     }
+}
+
+/// Whether there is a cell in this part.
+fn gives(f: &Facts, id: PartId) -> bool {
+    f.d.parts[id].elements.iter().any(|e| e.kind == ElementKind::Battery)
 }
 
 /// What starts at nothing passes on what it gets, or charges a cell.

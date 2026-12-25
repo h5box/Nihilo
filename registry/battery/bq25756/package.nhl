@@ -23,7 +23,7 @@ part Bq25756 {
     pin 6 PG open-drain vih 1.3V vil 0.4V drive 80ohm max 5mA absolute -0.3V..40V
     // Low: it charges. Firmware may make a light of it.
     pin 7 CE bidir vih 1.3V vil 0.4V drive 80ohm max 5mA absolute -0.3V..6V required
-    pin 8 TS analog absolute -0.3V..6V required
+    pin 8 TS analog absolute -0.3V..6V required thermistor "two equal resistors from REGN to ground, or firmware that clears EN_TS, let it charge however cold or hot the cell is, and ground itself stops it"
     // 50 over this resistance in kohm are the amperes that the battery gets at most; to ground: register 0x02 decides.
     pin 9 ICHG analog absolute -0.3V..6V required
     // 100 over this resistance in kohm are the mV between ACP and ACN at most. Above 3.7 V all is off.

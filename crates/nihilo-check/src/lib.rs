@@ -7,6 +7,7 @@
 
 mod board;
 mod bus;
+mod cell;
 mod commerce;
 mod currents;
 mod facts;
@@ -33,6 +34,7 @@ pub fn check(d: &Design) -> Diags {
     signal::check(&f, &mut out);
     load::check(&f, &mut out);
     currents::check(&f, &mut out);
+    cell::check(&f, &mut out);
     board::check(&f, &mut out);
     labels::check(&f, &mut out);
     commerce::check(&f, &mut out);

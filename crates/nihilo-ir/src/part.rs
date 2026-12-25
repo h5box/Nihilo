@@ -235,6 +235,9 @@ pub struct PinDef {
     pub optional: bool,
     /// Of a connector: ends inside its housing, behind a transformer or at a lamp, where no plug reaches it.
     pub inside: bool,
+    /// Here a charger looks for the thermistor of its cell. In words, what it does without one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thermistor: Option<String>,
 }
 
 /// A named bundle of pins that speaks a known interface.
@@ -568,6 +571,9 @@ pub struct Ratings {
     pub theta_jb: Option<f64>,
     pub junction_c: Option<Range>,
     pub ambient_c: Option<Range>,
+    /// Of a cell: where it may be charged, °C.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub charge_ambient_c: Option<Range>,
     /// Human-body-model ESD rating, volts.
     pub esd_hbm_volts: Option<f64>,
     /// Contact discharge after IEC 61000-4-2, for parts made to take it.

@@ -162,6 +162,7 @@ fn part(s: &mut String, p: &PartInfo) {
     let limits = [(r.volts, Unit::Volt), (r.amps, Unit::Ampere), (r.watts, Unit::Watt)];
     let mut limits: Vec<String> = limits.iter().filter_map(|(v, unit)| Some(format_si((*v)?, *unit))).collect();
     limits.extend(r.ambient_c.map(|a| format!("ambient {}", a.show(Unit::Celsius))));
+    limits.extend(r.charge_ambient_c.map(|a| format!("may be charged at {}", a.show(Unit::Celsius))));
     if !limits.is_empty() {
         let _ = writeln!(s, "  survives {}", limits.join(", "));
     }
@@ -255,6 +256,9 @@ fn pin(x: &PinDef) -> String {
     }
     if x.inside {
         add("out of reach of a plug".into());
+    }
+    if let Some(without) = &x.thermistor {
+        add(format!("for the thermistor of the cell; without one: {without}"));
     }
     s
 }

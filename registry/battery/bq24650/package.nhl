@@ -21,7 +21,7 @@ part Bq24650 {
     // Low: it charges. Both open: a fault, no battery, or asleep.
     pin 3 STAT1 open-drain vih 1.6V vil 0.4V drive 100ohm absolute -0.3V..33V
     // Between 47.5 and 73.5 % of VREF it charges.
-    pin 4 TS analog absolute -0.3V..7V required
+    pin 4 TS analog absolute -0.3V..7V required thermistor "two equal resistors from VREF to ground let it charge however cold or hot the cell is, and ground itself stops it"
     // Low: full.
     pin 5 STAT2 open-drain vih 1.6V vil 0.4V drive 100ohm absolute -0.3V..33V
     pin 6 VREF power-out max 35mA absolute -0.3V..3.6V

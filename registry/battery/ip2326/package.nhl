@@ -21,7 +21,7 @@ part Ip2326 {
     // Open: 8.4 or 12.6 V. 120, 68 and 1 kohm to ground: 0.1, 0.2 and 0.3 V less.
     pin 3 VSET analog optional
     // 20 uA flow out. 51 kohm to ground without a thermistor.
-    pin 4 NTC analog required
+    pin 4 NTC analog required thermistor "51 kohm to ground let it charge however cold or hot the cells are"
     // Low while it trickles.
     pin 5 BAT_STAT output supply VIN drive 1kohm
     // For an LED of 5 mA to ground: lit while it charges, dark when full, blinks when something is wrong.
