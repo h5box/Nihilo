@@ -185,6 +185,10 @@ scenario reads for 2s {
 // The worst crash: the program holds the line, talks without end and feeds the inner watchdog (0xDEAD in register 240 does it
 // on purpose). The transmitter goes off by itself, the others are heard again, and the supervisor starts the module anew
 scenario crash for 5.5s {
+    // A look of 30 ms at the pulse of one certain supervisor. From piece to piece it comes 0.9 to 2.5 s after the last sign of life
+    // and is 120 to 300 ms long; `lost-eye` has to hold with any
+    set dog.timeout 1.6s
+    set dog.delay 200ms
     set bar.surface 85C
     at 1.55s set plc.drill 1
     at 2s set plc.drill 0

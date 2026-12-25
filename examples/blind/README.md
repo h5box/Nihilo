@@ -5,7 +5,9 @@ device and wrote `HANDOVER.md` for that customer. It had never seen Nihilo befor
 and traps that the first had not seen: with scenarios of its own, ngspice, KiCad and the datasheets.
 
 **Nothing here has been built.** The sources are the ones that were judged; only the layout of the C files was changed since, and `nihilo.lock` follows the registry. `light-bar` got one more
-word, `stands-out mcu`, for a rule that is younger than the verdict. The weak spot that the judge found in `hand-warmer` is repaired since; its passage below says how, and its price and number of
+word, `stands-out mcu`, for a rule that is younger than the verdict. Since 25 December `redteam` plays
+scenarios with other pieces too, so four that look at one moment or one current name the piece they speak of: `crash` of `busbar-thermometer`, `stops-at-once` and
+`hot-and-empty` of `freezer-door`, `largest_load` of `gripper-board`. The weak spot that the judge found in `hand-warmer` is repaired since; its passage below says how, and its price and number of
 attacks in the table are those of the judged device.
 
     nihilo -C examples/blind/freezer-door sim      # what it does, scenario by scenario

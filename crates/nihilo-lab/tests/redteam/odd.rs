@@ -1714,3 +1714,18 @@ fn a_bus_that_nobody_can_speak_on() {
     assert_eq!((severity, subject.as_str()), (nihilo_ir::Severity::Warning, "mcu warm"), "{text}");
     assert!(text.contains("the firmware of mcu did nothing but wait, and warm went on with"), "{text}");
 }
+
+/// Playing whole devices through every scenario must not cost many times what all the rest does. What does not fit is named.
+#[test]
+fn stories_that_do_not_fit() {
+    const LONG: &[(&str, &str)] = &[(
+        "scenario shine",
+        "scenario first for 1s {\n    expect volts V3V3 3.2V..3.4V from 50ms\n}\n\nscenario most for 50s {\n    expect volts V3V3 3.2V..3.4V from 50ms\n}\n\n\
+         scenario last for 55s {\n    expect volts V3V3 3.2V..3.4V from 50ms\n}\n\nscenario shine",
+    )];
+    let r = lamp(LONG).attacked(&["tolerance device 1"]);
+    let a = &r.attacks[0];
+    assert_eq!((r.judged_by.as_deref(), &a.also_in[..]), (Some("shine"), &["first".to_string(), "most".to_string()][..]), "{}", tell(&[a]));
+    let named = a.findings.iter().find(|f| f.code == "R026").unwrap_or_else(|| panic!("{}", tell(&[a])));
+    assert_eq!(named.data["scenarios"], serde_json::json!(["last"]));
+}

@@ -2530,7 +2530,8 @@ played with it as `nihilo sim` plays them, from the first moment without any cha
 keeps has to hold. That is done with each such stimulus at either end, with all of them at the lower and at the upper ends (`tolerance every piece
 low`), in each scenario that finds a difference. Every
 device has resistors and capacitors that differ, whether its source says `differs` anywhere or not: two corners of `tolerance`, everything low and everything
-high, and two random devices are played through every scenario. One that is longer than a minute and
+high, and two random devices are played through every scenario. That may take as many simulated seconds as all other attacks together, or five minutes: the
+shorter scenarios come first, and what no longer fits is left out. One that is longer than a minute and
 than ten times the usual one is left out, unless no shorter one finds how some piece differs, and so is one with another number of
 devices; this names it. The other corners and random devices are judged by the usual scenario alone. A stimulus that the scenario sets itself
 keeps that value, for that one is about a certain piece, and the supply is what the scenario says.

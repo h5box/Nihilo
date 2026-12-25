@@ -1167,7 +1167,8 @@ on the device without the plugs that other attacks pull, and what a part is told
 has to keep, and what overloads only the other is damage. Scenarios up to a minute are tried with each piece at either end and with all of them at one end; if a piece makes no
 difference in any, longer ones are tried until one does. A piece that a shorter scenario shows is not tried again in a
 longer one that shows something already: the answer is the same. The attacks are judged in each that finds a difference (`Attack::also`). Two corners of the
-tolerances and two random devices are played through all that are not long, whether anything `differs` or not (`whole::played`). The same run is made once.
+tolerances and two random devices are played through all that are not long, whether anything `differs` or not, the shorter ones first and at most until that takes as
+many simulated seconds as the other attacks (`whole::played`): simulated and not measured, so that every machine finds the same. The same run is made once.
 
 A scenario is a witness of what the world does only if a device at work keeps in it what it keeps from power-up on; the others are named (R027).
 

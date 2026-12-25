@@ -118,17 +118,28 @@ pub struct Lookers {
 const EFFORT: f64 = 60.0;
 
 /// Every resistor has a tolerance, whether the source says so or not, and the usual scenario need not be the one in which the device
-/// works hardest. So whole devices of other pieces are played through all scenarios that are not long, and through those that `show`
-/// how pieces differ. Returns them, and those that are left out with their seconds.
-pub fn played(stand: &Stand, show: &[String]) -> (Vec<String>, Vec<(String, f64)>) {
+/// works hardest. So whole devices of other pieces are played through the scenarios that are not long, the shorter ones first, until
+/// all of that takes as many simulated seconds as the other attacks, `others`; and through those that `show` how pieces differ.
+/// Returns them, and those that are left out with their seconds.
+pub fn played(stand: &Stand, show: &[String], others: f64) -> (Vec<String>, Vec<(String, f64)>) {
     let judge = &stand.proof.scenario;
     let most = effort(stand).max(EFFORT);
     // From its first moment on an attack plays that one anyway, if nothing of it was taken away.
     let anyway = |sc: &Scenario| sc.name == judge.name && stand.proof.is_complete();
-    let fits = |sc: &Scenario| (sc.nodes, sc.chain) == (judge.nodes, judge.chain) && sc.duration <= most || show.contains(&sc.name);
-    let (now, never): (Vec<&Scenario>, Vec<&Scenario>) = stand.bench.d.scenarios.iter().filter(|sc| !anyway(sc)).partition(|sc| fits(sc));
+    let mut all: Vec<&Scenario> = stand.bench.d.scenarios.iter().filter(|sc| !anyway(sc)).collect();
+    all.sort_by(|a, b| (a.name != judge.name).cmp(&(b.name != judge.name)).then(a.duration.total_cmp(&b.duration)));
+    let mut left = (others / f64::from(RUNS)).max(EFFORT);
+    let mut fits = |sc: &Scenario| {
+        let fits = (sc.nodes, sc.chain) == (judge.nodes, judge.chain) && sc.duration <= most.min(left);
+        left -= if fits { sc.duration } else { 0.0 };
+        fits || show.contains(&sc.name)
+    };
+    let (now, never): (Vec<&Scenario>, Vec<&Scenario>) = all.into_iter().partition(|sc| fits(sc));
     (now.into_iter().map(|sc| sc.name.clone()).collect(), never.into_iter().map(|sc| (sc.name.clone(), sc.duration)).collect())
 }
+
+/// So often a scenario is played for them: two corners, two random devices, and the usual one beside them.
+const RUNS: u32 = 5;
 
 /// Plays scenarios with each of these pieces at either end, and with all of them at the lower and at the upper ends: two that both
 /// lie at one end may make up for each other. If none of the short ones finds anything, longer ones are tried until one does.

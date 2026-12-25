@@ -489,7 +489,8 @@ impl<'a> Crew<'a> {
             (self.facts.lookers, self.facts.untried) = (found.names, found.untried);
         }
         if whole {
-            (self.facts.played, self.facts.untried) = whole::played(&self.main, &self.facts.lookers);
+            let others = self.facts.attacks().iter().map(|a| a.length).sum();
+            (self.facts.played, self.facts.untried) = whole::played(&self.main, &self.facts.lookers, others);
         }
         self.facts.unseen = unseen;
         let new = |more: &[&Scenario], sc: &Scenario| more.iter().all(|m| m.name != sc.name);
