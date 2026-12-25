@@ -106,10 +106,22 @@ pub fn nobody_knows(facts: &Facts, o: &Overload) -> Diag {
         "{} has {value} across it while a spark strikes, and is made for {limit}: whether it survives that nobody has told",
         o.subject
     );
+    let (text, help) = if o.what == harm::SPARK_UNTOLD {
+        let text = format!(
+            "{} gets to {value} while a spark strikes, and its package names no limit: whether it survives that nobody has told",
+            o.subject
+        );
+        (text, "a clamp right at the contact; or say in the package what the datasheet has, `absolute` or the `supply` of its protection")
+    } else {
+        (
+            text,
+            "a clamp right at the contact takes the spark before it, or several resistors in series, or a part that its maker has tested for sparks",
+        )
+    };
     Diag::note("R020", text)
         .at_opt(facts.d.parts[o.part].origin.as_ref())
         .about(&o.subject)
-        .help("a clamp right at the contact takes the spark before it, or several resistors in series, or one that its maker has tested for sparks")
+        .help(help)
         .data(json!({ "volts": o.value, "limit_volts": o.limit }))
 }
 
@@ -190,7 +202,10 @@ pub fn not_played(all: &[Unseen]) -> Option<Diag> {
 /// Scenarios that were too long for pieces that differ.
 pub fn untried(all: &[(String, f64)]) -> Option<Diag> {
     let names: Vec<String> = all.iter().map(|(name, s)| format!("`{name}` ({})", format_si(*s, Unit::Second))).collect();
-    let text = format!("nobody tried how pieces differ in {}, which would take long", names.join(", "));
+    let text = format!(
+        "nobody tried a device of other pieces in {}: that would take long, or it speaks of another number of devices",
+        names.join(", ")
+    );
     let help = "what those scenarios promise is only known for the usual piece; a shorter one that promises the same is tried";
     let data = json!({ "scenarios": all.iter().map(|x| &x.0).collect::<Vec<_>>() });
     (!all.is_empty()).then(|| Diag::note("R026", text).help(help).data(data))
@@ -682,6 +697,7 @@ mod tests {
             pressed: Vec::new(),
             elsewhere: Vec::new(),
             lookers: Vec::new(),
+            played: Vec::new(),
             untried: Vec::new(),
             plugged: Vec::new(),
             unseen: Vec::new(),

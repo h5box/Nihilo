@@ -1614,6 +1614,39 @@ fn a_piece_that_fails_away_from_the_charger() {
     assert!(good.iter().all(|a| a.verdict == Verdict::Unharmed), "{}", tell(&good));
 }
 
+/// Nobody says that pieces differ, but resistors always do. 5 V over 1 kohm are 5 mA, and with one of 1 % too little 5.05 mA, more
+/// than the scenario promises in which the load is on. The usual one knows nothing of it.
+#[test]
+fn a_resistor_that_only_the_work_shows() {
+    let of = |high: &str| {
+        let work = format!(
+            "scenario works for 600ms {{\n    at 100ms set go.closed 1\n    expect current load ..{high} from 200ms\n}}\n\nscenario shine"
+        );
+        let changes = [
+            ("use world/bench-supply", "use world/bench-supply\nuse lab/contact"),
+            ("device Lamp {", "device Lamp {\n    net ON"),
+            ("    harness {", "    ON -- load: Res(1k) -- GND\n    harness {"),
+            ("power.N -- GND", "power.N -- GND\n        go: Contact\n        plug.P2 -- go.A\n        go.B -- ON"),
+            ("scenario shine", work.leak()),
+        ];
+        let r = lamp(Box::leak(Box::new(changes))).attacked(&["tolerance"]);
+        assert_eq!(r.judged_by.as_deref(), Some("shine"));
+        r
+    };
+    let r = of("5.03mA");
+    let bad = bad(&r);
+    assert!(!bad.is_empty(), "{}", tell(&r.attacks.iter().collect::<Vec<_>>()));
+    for a in bad {
+        assert_eq!((a.judged_by.as_deref(), &a.also_in[..]), (Some("works"), &["works".to_string()][..]), "{}", tell(&[a]));
+    }
+    let r = of("5.3mA");
+    assert!(
+        r.passed() && r.attacks.iter().filter(|a| a.also_in == ["works"]).count() == 4,
+        "{}",
+        tell(&r.attacks.iter().collect::<Vec<_>>())
+    );
+}
+
 /// If the disc is something that happens, the attack finds the toy at the charger. Then the scenario in which it runs has not been
 /// played, and that is told instead of a word about its promises.
 #[test]

@@ -69,6 +69,36 @@ fn a_resistor_that_nobody_has_tested() {
     assert!(told(&[]).is_none());
 }
 
+/// Behind 330 ohm the 150 pF of the spark share their charge with what hangs at the contact. Nothing conducts there, so the
+/// voltage follows from the capacitances alone, and the oxide of a gate for 12 V is pierced.
+#[test]
+fn a_spark_into_a_gate() {
+    const USE: (&str, &str) = ("use passive\n", "use passive\nuse transistor/ao3400a\n");
+    macro_rules! gate {
+        () => {
+            "link.P3 -- csmall: Cap(330pF, volts: 50V) -- GND\n    q: Ao3400a\n    q.G -- link.P3\n    q.S -- GND\n    V3V3 -- rq: Res(10k) -- q.D"
+        };
+    }
+    const BARE: Case = Case { hardware: HEALTHY, changes: &[USE, ("link.P3 -- trx: Smf5v0a -- GND", gate!())], defines: &[] };
+    const HELD: Case = Case {
+        hardware: HEALTHY,
+        changes: &[USE, ("link.P3 -- trx: Smf5v0a -- GND", concat!("link.P3 -- trx: Smf5v0a -- GND\n    ", gate!()))],
+        defines: &[],
+    };
+    let told = |case: &Case| single(case, "esd +8kV on link.P3 at rest").1;
+    let a = told(&BARE);
+    assert_eq!(a.verdict, Verdict::Damaged, "{}", tell(&[&a]));
+    let volts = value(&a, "q", "voltage between gate and source while a spark strikes");
+    // The gate itself has 816 pF to the source and 120 pF to the drain.
+    assert_near("at the gate, V", volts, 8e3 * 150.0 / (150.0 + 330.0 + 936.0), 0.1);
+    // Some capacitors for 50 V bear that, others do not.
+    let unknown = a.findings.iter().find(|f| f.code == "R020" && f.subject == ["csmall"]).expect("nobody says it");
+    assert_eq!(unknown.severity, Severity::Note);
+    // The same with a clamp at the contact.
+    let a = told(&HELD);
+    assert_ne!(a.verdict, Verdict::Damaged, "{}", tell(&[&a]));
+}
+
 /// From 12 V the same swing goes beyond what a capacitor for 16 V bears by several volts.
 #[test]
 fn a_plug_under_more_voltage() {

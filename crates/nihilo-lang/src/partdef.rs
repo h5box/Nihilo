@@ -566,6 +566,12 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             }
             Ok(true)
         });
+        if !t.def.tells_temperature && names(&program, "NH_TEMPERATURE") {
+            let text = format!("the model of {} tells how warm it is, but its package does not say so: nobody hears it", t.def.name);
+            let help =
+                "write `tells temperature`; without it `safety` cannot ask for it, and `redteam` never tells that the part gets warm";
+            diags.push(Diag::warning("E022", text).about(&t.def.name).at_opt(of("behavior").first().map(|n| &n.span)).help(help));
+        }
     }
 
     // A role that takes `any` pin has none so far.
@@ -1483,6 +1489,7 @@ const RATING_WORDS: &[&str] = &[
     "charge-ambient",
     "esd-hbm",
     "esd-contact",
+    "esd-bus",
     "standoff",
     "leaks",
     "gate",
@@ -1507,6 +1514,7 @@ fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
         "charge-ambient" => r.charge_ambient_c = Some(a.range(Unit::Celsius)?),
         "esd-hbm" => r.esd_hbm_volts = Some(a.positive(Unit::Volt)?),
         "esd-contact" => r.esd_contact_volts = Some(a.positive(Unit::Volt)?),
+        "esd-bus" => r.esd_bus_volts = Some(a.positive(Unit::Volt)?),
         "wires" => r.wires_m2 = Some(a.range(Unit::SquareMetre)?),
         _ => return Ok(false),
     }

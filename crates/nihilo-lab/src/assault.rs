@@ -304,6 +304,7 @@ fn judge(stand: &Stand, calm: &Played, a: &Attack, cancel: &AtomicBool) -> Resul
         // Whoever cuts a cable for good has to bring a new one. All others go on, or stand still as they should.
         tolerated: if matches!(a.what, What::Loose(_)) { Verdict::Recovered } else { Verdict::Stuck },
         judged_by: None,
+        also_in: Vec::new(),
         findings: Vec::new(),
         reproduce: format!("nihilo redteam '{}'", a.name),
         waves: Vec::new(),

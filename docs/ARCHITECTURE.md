@@ -1165,7 +1165,9 @@ What a piece of the world differs in (`differs`) is no event but another device 
 `nihilo sim` plays them, without a snapshot of a device at work and without leaving any step out,
 on the device without the plugs that other attacks pull, and what a part is told stands in the first lines of the scenario: whoever writes them there finds the same to the last bit, beside the same run of the usual device: what that one keeps the other
 has to keep, and what overloads only the other is damage. Scenarios up to a minute are tried with each piece at either end and with all of them at one end; if a piece makes no
-difference in any, longer ones are tried until one does. The attacks are judged in each that finds a difference (`Attack::also`). The same run is made once.
+difference in any, longer ones are tried until one does. A piece that a shorter scenario shows is not tried again in a
+longer one that shows something already: the answer is the same. The attacks are judged in each that finds a difference (`Attack::also`). Two corners of the
+tolerances and two random devices are played through all that are not long, whether anything `differs` or not (`whole::played`). The same run is made once.
 
 A scenario is a witness of what the world does only if a device at work keeps in it what it keeps from power-up on; the others are named (R027).
 

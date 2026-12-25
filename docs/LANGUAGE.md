@@ -1343,7 +1343,9 @@ rectifier, tested with half a sine wave so long: a shorter pulse may be higher, 
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
 theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `charge-ambient 0C..45C` (of a cell: where it may be charged), `esd-hbm 2kV` (a charged person touches a pin of
 the bare part) `standoff 5V` (of a surge clamp: the highest voltage at which it does nothing), `gate 20V`
-(how far the gate of a field-effect transistor may stand from its source, either way), `esd-contact 8kV` (a protected contact, IEC 61000-4-2) and
+(how far the gate of a field-effect transistor may stand from its source, either way), `esd-contact 8kV` (a protected contact, IEC 61000-4-2),
+`esd-bus 12kV` (the same discharge into the pins of a transceiver for wires that lead outside, those that may go below -1 V: they bear it
+themselves and protect nothing beside them) and
 `leaks 0.22uA..40uA` (what a typical diode lets through backwards at some 5 V, at 25 °C and at 100 °C: C072).
 A connector says with
 `wires 0.32mm2..2.1mm2` what copper its contacts hold, or those of the plug that belongs to it; `check` compares the cables of a

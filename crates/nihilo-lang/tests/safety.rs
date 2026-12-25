@@ -162,3 +162,12 @@ fn how_a_part_breaks() {
     let silent = run("tells temperature", "const nh_model mat = {.name = \"mat\"};", &device(""));
     assert!(error(&silent, "E022").contains("nh_tell(p, NH_TEMPERATURE, celsius)"));
 }
+
+/// Without the word in the package `safety` would refuse a limit, and nobody would know why.
+#[test]
+fn a_model_that_nobody_hears() {
+    let unheard = |c: &Compiled| c.diags.0.iter().filter(|x| x.code == "E022" && x.subject == ["Mat"]).count();
+    assert_eq!((unheard(&run("", WARM, &device(""))), unheard(&compiled(""))), (1, 0));
+    let quiet = "const nh_model mat = {.name = \"mat\"};";
+    assert_eq!(unheard(&run("", quiet, &device(""))), 0);
+}

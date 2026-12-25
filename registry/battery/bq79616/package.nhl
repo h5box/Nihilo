@@ -124,6 +124,7 @@ part Bq79616 {
         switch cb16 CB16 CB15 ron 2.6ohm roff 40Mohm
     }
     behavior "bq79616.c" { symbol bq79616; supply BAT on 9V off 8.5V }
+    tells temperature
     driver "bq79616_drv.c" "bq79616_drv.h"
     rating { theta-ja 21.6C/W; theta-jb 2.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     source {
