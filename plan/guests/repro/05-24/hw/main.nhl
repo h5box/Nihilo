@@ -1,0 +1,48 @@
+use passive
+use world/bench-supply
+use monitor/ina240
+use power/spx3819
+
+device Repro0524 {
+    net GND ground
+    net V5 5V
+    net VNEG
+    net VOUT
+    net V3V3 3.3V
+
+    // Both Ina240a1.IN_P/IN_N (absolute -6V..90V) and Spx381933.EN (absolute -20V..20V)
+    // have absolute.min < -1.0 V, so plan.rs::guard() gives them Guard::None while
+    // judge.rs::overloads() still marks them `protected` and skips the min_volts check.
+    u: Ina240a1
+    ldo: Spx381933
+
+    harness {
+        psu: BenchSupply
+        neg: NegativeSupply
+        psu.P -- V5
+        psu.N -- GND
+        neg.N -- VNEG
+        neg.P -- GND
+    }
+
+    u.VS -- V5
+    u.GND -- GND
+    u.REF1 -- GND
+    u.REF2 -- GND
+    u.IN_P -- VNEG
+    u.IN_N -- VNEG
+    u.OUT -- VOUT
+    VOUT -- rl: Res(10k) -- GND
+
+    ldo.VIN -- V5
+    ldo.GND -- GND
+    ldo.EN -- VNEG
+    ldo.VOUT -- V3V3
+    V3V3 -- rl2: Res(1k) -- GND
+}
+
+scenario run for 10ms {
+    at 0s { set psu.volts 5V; set neg.volts -24V }
+    expect volts V5 4.5V..5.5V from 2ms
+    expect volts VNEG -24.5V..-23.5V from 2ms
+}
