@@ -708,6 +708,19 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
     }
     // A node inside the part joins at least two things. With one it is a pin
     // name spelt wrong.
+    for e in t.elements.iter().filter(|e| e.kind == ElementKind::Battery) {
+        let says = |pin: usize| def.pins[pin].kind == PinKind::PowerOut;
+        let (why, at) = match e.nodes.first() {
+            Some(Node::Pin(pin)) if !says(*pin) => (format!("its plus is at `{}`, which is no `power-out`", def.pins[*pin].name), *pin),
+            // Something of the part lies between.
+            Some(Node::Internal(_)) if !(0..def.pins.len()).any(says) => ("no pin of the part is `power-out`".to_string(), 0),
+            _ => continue,
+        };
+        let help = "say `power-out` at the pin on which the battery stands: otherwise nobody knows that it feeds the device, and no \
+                    attack takes it away";
+        let text = format!("nothing tells that the battery `{}` feeds the device: {why}", e.name);
+        diags.push(Diag::error("E021", text).at(pins_at.get(at).unwrap_or(&name.span)).help(help));
+    }
     let ends = || t.elements.iter().flat_map(|e| e.nodes.iter().map(move |n| (e, n)));
     for (e, n) in ends() {
         if let Node::Internal(n) = n
@@ -2638,6 +2651,26 @@ mod tests {
         assert!(both.instrument && both.passing);
         for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");
+        }
+    }
+
+    /// Whoever looks for what feeds a device looks for pins that say so.
+    #[test]
+    fn a_battery_that_nobody_knows_of() {
+        let cell = |kind: &str, plus: &str, more: &str| {
+            let v = "v0 3V v20 3.5V v40 3.7V v60 3.8V v80 4V v100 4.2V ohms 0.1ohm coulombs 1800";
+            template(
+                &format!("part Cell {{ class battery; brief \"Cell\"; pin 1 P {kind}; pin 2 N passive; model {{ battery c {plus} N {v}; {more} }} }}"),
+                &[],
+            )
+            .1
+        };
+        let wrong = |d: &Diags| d.0.iter().any(|d| d.code == "E021" && d.message.contains("battery `c`") && d.help.is_some());
+        let through = "resistor r CELL P ohms 1mohm";
+        for (plus, more) in [("P", ""), ("CELL", through)] {
+            assert!(wrong(&cell("passive", plus, more)), "{plus}");
+            let good = cell("power-out", plus, more);
+            assert!(!wrong(&good), "{plus}: {good:?}");
         }
     }
 

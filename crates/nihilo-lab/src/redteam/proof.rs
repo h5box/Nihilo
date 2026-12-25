@@ -22,6 +22,8 @@ pub struct Proof {
     pub scenario: Scenario,
     /// It does something to the supply, and may not hold what it promises without.
     pub cut_short: bool,
+    /// Something of that happens while it runs, or lets the device begin without that supply.
+    trimmed: bool,
     /// Feeds that it plugs in or takes away while another one keeps the device at work.
     pub moves: Vec<PartId>,
     /// Supplies that have to be there whatever the device measures.
@@ -67,6 +69,7 @@ impl Proof {
     pub fn new(d: &Design, sc: &Scenario, feeds: &[Feed]) -> Proof {
         let moves = moved(d, sc, feeds).into_iter().filter(|f| f.goes.contains(&sc.name)).map(|f| f.part).collect::<Vec<_>>();
         let feeds_it = |s: &Step| supply_step(s, feeds).is_some_and(|f| !(moves.contains(&f.part) && matters(d, s, f)));
+        let trimmed = sc.steps.iter().any(|s| feeds_it(s) && supply_step(s, feeds).is_some_and(|f| matters(d, s, f) || is_other(s, f)));
         let mut scenario = sc.clone();
         scenario.steps.retain(|s| !feeds_it(s));
         let cut_short = scenario.steps.len() < sc.steps.len();
@@ -105,6 +108,7 @@ impl Proof {
         Proof {
             scenario,
             cut_short,
+            trimmed,
             moves,
             stay: that_stay(d, feeds),
             rest,
@@ -122,6 +126,11 @@ impl Proof {
         let mut out = self.clone();
         out.scenario.steps.retain(|s| !matches!(&s.action, Action::Set { part: p, .. } | Action::Pulse { part: p, .. } if *p == part));
         (out.scenario.steps.len() < self.scenario.steps.len()).then_some(out)
+    }
+
+    /// Whether everything happens that the scenario says.
+    pub fn is_complete(&self) -> bool {
+        !self.trimmed
     }
 
     /// Whether the scenario itself does this.
@@ -341,6 +350,11 @@ fn matters(d: &Design, s: &Step, f: &Feed) -> bool {
         Action::Set { stimulus, value, .. } if s.at == 0.0 => stimulus == CONNECTED && *value != untouched(d, f.part, stimulus),
         _ => true,
     }
+}
+
+/// Whether a step gives the device another voltage than it has anyway.
+fn is_other(s: &Step, f: &Feed) -> bool {
+    matches!(&s.action, Action::Set { stimulus, value, .. } if stimulus != CONNECTED && *value != f.volts)
 }
 
 /// Feeds that a scenario plugs in, takes away or changes while it runs, or that are away in it.

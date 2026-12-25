@@ -7,7 +7,7 @@ brief "Lithium cell with wires that are soldered to the board"
 part Cell {
     class other
     brief "Lithium cell, 500 mAh"
-    pin 1 P passive
+    pin 1 P power-out
     pin 2 N passive
     stimulus charge 1 0..1 bench 0.3..1 "how full it is"
     model { battery cell P N v0 3V v20 3.55V v40 3.68V v60 3.82V v80 3.98V v100 4.2V ohms 100mohm coulombs 1800 charge charge }

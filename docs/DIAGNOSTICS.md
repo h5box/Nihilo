@@ -121,7 +121,8 @@ as `size`, must not have one: nobody would read it.
 A value of another kind was expected, such as a voltage instead of a time, or an
 argument is missing or one too many. Types of parts and modules start with a capital
 letter. A net of 0 V is no supply but ground, and says so: `net GND ground`. In a package
-also: a pin whose `vih` is below its `vil`, a circle that is wider than high. `nihilo parts`
+also: a pin whose `vih` is below its `vil`, a circle that is wider than high, the plus of a
+`battery` at a pin that is no `power-out`. `nihilo parts`
 wants a condition whole and with its unit: `volts>=60V`.
 
 ### E022 - Something required is missing
@@ -2452,8 +2453,8 @@ it gave the joint more than its rotor held at that moment and more than its torq
 damps takes work and is no finding. What a stop cuts reaches a drive on the same board, and through the wires of cables on others.
 
 A drive that no stop of the machine reaches is looked at all the same, for whoever presses the button expects that it stands. If it
-works on, that is an error if this stop reaches no drive at all, and a warning if it is there for others. If it did not work at
-that moment, a note says that it was not judged. A drive that another stop reaches is judged with that one. J020 and J021 prove the same from the circuit; this one looks at the motion.
+works on, that is an error, also if this stop is there for other drives: nobody can stop this one. If it did not work at that
+moment, a note says that it was not judged. A drive that another stop reaches is judged with that one. J020 and J021 prove the same from the circuit; this one looks at the motion.
 
 ### R017 - A machine does not go on after a loose plug
 
@@ -2513,6 +2514,9 @@ For each stimulus ten times the length of the usual scenario is simulated at the
 turn it themselves first, then the short ones. Those for which that was not enough are named in the message; whether they would
 have shown it nobody knows. A short scenario that promises the same is tried.
 
+An attack on such a stimulus ends as "not judged" and never as "unharmed", and its line begins with `open` in place of `ok`: nothing broke, and nobody
+has looked. That stops no package, for not every stimulus is there to be noticed.
+
 ### R023 - Values that no scenario goes to
 
 The attacks turn what sensors measure to both ends of its range, and the air to both ends of `limits`. What the device then
@@ -2543,6 +2547,23 @@ The device has firmware and a motor, a shaft or a part whose model tells how war
 does the worst it can (R021), and that was not tried. It is a warning, so that nobody reads the other attacks as if they had shown it. Write what has to hold, such as
 `current motor ..2A` or the voltage of an enable line after a button. A heater whose model does
 not tell its temperature, such as a row of resistors, is not recognised as one.
+
+### R026 - Scenarios in which nobody tried other pieces
+
+`differs` at a stimulus says that every piece has a value of its own. A device with another piece is another device: scenarios are
+played with it as `nihilo sim` plays them, from the first moment without any charge and with every step, and every promise that the usual piece
+keeps has to hold. That is done with each such stimulus at either end, with all of them at the lower and at the upper ends (`tolerance every piece
+low`), and with two corners and two random devices of `tolerance`, in each scenario that finds a difference. One that is longer than a minute and
+than ten times the usual one is left out, unless no shorter one finds how some piece differs; this names it. A stimulus that the scenario sets itself
+keeps that value, for that one is about a certain piece, and the supply is what the scenario says.
+To see such a run, write `set PART.STIMULUS VALUE` as the first line of that scenario and call `nihilo sim`: it is the same run.
+
+### R027 - Scenarios that a device at work cannot play
+
+An attack finds the device at work and does not switch it off: what a scenario does to the only supply is left out, and one that begins
+with a button may find that it was pressed long ago. A scenario that does not keep then what it keeps from power-up on, or from which such a step was left out and which finds
+nothing, is no witness of what the world does. These are named if nothing else shows it. Write a scenario that begins with a device at work and promises the
+same, or say `differs` if it is no event but how pieces differ: those are played as they are written.
 
 ## Records of real devices
 
