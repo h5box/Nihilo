@@ -66,7 +66,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "994f8f0e002badfe38642e97f36fbc06ce4fbe85d1c2b6760e048ea09a59dd22"
+sha256 = "5f9d64e76688c705d8fa53803334c425a7fe7445b6fab42ad1b37ea0d5e7cc77"
 
 [packages."model/regmap"]
 version = "1.0.0"
