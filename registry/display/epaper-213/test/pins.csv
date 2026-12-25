@@ -1,0 +1,10 @@
+# Waveshare, "2.13inch e-Paper HAT" (schematic), plug P3; its pin 1 is VCC_INT there and VCC on the board.
+pad,name,kind
+1,VCC,power-in
+2,GND,ground
+3,DIN,input
+4,CLK,input
+5,CS,input
+6,DC,input
+7,RST,input
+8,BUSY,output
