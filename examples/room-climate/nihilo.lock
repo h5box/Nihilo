@@ -14,7 +14,7 @@ sha256 = "db12b7b85d5986ac8ac231c0dd575c73428b4b30722f1d3d5754cc203688dd96"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "411d859c4e9627e3be2ed6c1329719aefbdb0bab01e10e386a32d9fb2813070e"
+sha256 = "b22381cae9261af12dd204be0165efcb416cde4e6ef162ba8490f9e1c0e01b30"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
