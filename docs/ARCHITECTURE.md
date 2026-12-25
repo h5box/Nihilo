@@ -1105,7 +1105,7 @@ several devices in a row are left out.
 
 For the same reason what the world tells a device is turned to both ends of its range in the usual scenario before any attack
 (`redteam/unseen.rs`). Where every promise finds the same as without, to 1 %, the first other scenario in which one does not judges the
-attacks on that stimulus, those that turn it themselves being asked first; `judged_by` of the attack names it. If there is none, R021 does.
+attacks on that stimulus, those that turn it themselves being asked first; `judged_by` of the attack names it. If there is none, R022 does.
 
 A scenario is played without what it does to the supply, for that would help a device that is stuck. A device with a cell and
 a charger then would stand at its charger in every scenario. So a feed that a scenario plugs in or takes away stays as the scenario

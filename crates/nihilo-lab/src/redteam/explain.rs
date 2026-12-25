@@ -154,7 +154,7 @@ pub fn unseen(all: &[Unseen]) -> Option<Diag> {
     let text = format!("turned from end to end, and no promise of any scenario finds anything else: {}", names.join(", "));
     let help = "that the device stood it says nothing about it: if it is there to notice this, write a scenario that promises what it \
                 does then; if not, all is well";
-    (!names.is_empty()).then(|| Diag::note("R021", text).help(help).data(json!({ "stimuli": names })))
+    (!names.is_empty()).then(|| Diag::note("R022", text).help(help).data(json!({ "stimuli": names })))
 }
 
 /// Findings about the work of the device.

@@ -2082,7 +2082,7 @@ nothing of nanoseconds. In truth the spark may jump over the chip, and its value
 safety is claimed, so this is a note and the verdict of the attack is that of the other parts. A clamp right at the contact, in
 front of the resistor, is the usual way out.
 
-### R021 - No scenario shows whether the device notices this
+### R022 - No scenario shows whether the device notices this
 
 A stimulus of the world outside was turned to both ends of its range in every scenario, and each promise found what it found
 before, to 1 %. That the device "stood" it says nothing: it may not have looked. If the part is there so that the device

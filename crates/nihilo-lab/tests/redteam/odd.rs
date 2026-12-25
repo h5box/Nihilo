@@ -1111,7 +1111,7 @@ fn a_sensor_that_the_judge_does_not_look_at() {
     // 3.3 V over 1 kohm of 3.
     let note = wide.findings.iter().find(|f| f.code == "R014").unwrap_or_else(|| panic!("{}", tell(&[wide])));
     assert!(note.message.contains("`counts` misses") && note.message.contains("1.1"), "{}", note.message);
-    let blind: Vec<&Diag> = r.attacks.iter().flat_map(|a| &a.findings).filter(|f| f.code == "R021").collect();
+    let blind: Vec<&Diag> = r.attacks.iter().flat_map(|a| &a.findings).filter(|f| f.code == "R022").collect();
     assert_eq!(blind.len(), 1, "{}", tell(&r.attacks.iter().collect::<Vec<_>>()));
     assert_eq!(blind[0].data["stimuli"], serde_json::json!(["fork.dust"]));
 }
