@@ -19,8 +19,9 @@ mod signal;
 mod stop;
 mod traffic;
 
-pub use machine::{Feed, Hold, Numbers, check_machine, numbers};
+pub use machine::{Feed, Hold, Numbers, check_machine, check_machine_with, numbers};
 use nihilo_ir::{Design, Diags};
+pub use stop::proof;
 pub use traffic::Busy;
 
 /// Runs every rule. An empty result means: no reason found why this cannot work.

@@ -74,7 +74,7 @@ impl Redteam {
 
     /// Cables, joints and stops of a machine; its devices have attacks of their own.
     fn machine(&self, project: &MachineProject, ctx: &mut Context) -> Done {
-        let (c, mut diags) = checked_machine(project, false)?;
+        let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
         diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
         let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
         // A stop that is not proved to cut is no reason not to press it.

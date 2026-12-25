@@ -96,7 +96,8 @@ There is no such package, or it is damaged. `nihilo add` without arguments lists
 packages. A project's own packages live in `packages/`: `use sensor/my-light` finds
 `packages/sensor/my-light/package.nhl`. A `package.nhl` right in `packages/` has no name to
 be used by. For `nihilo parts`: no part of the registry has a number by that name; the
-message lists those that there are.
+message lists those that there are. `nihilo explain` takes the whole name of a package, its last word
+or the name of a part, in small or large letters, and else names the three nearest.
 
 ### E012 - A package changed
 
@@ -677,7 +678,8 @@ passes a supply on needs two.
 A wire joins the ground of one board with something else on the other: compare the contacts of
 both connectors, one of them is probably turned round. Or a cable brings a supply and no ground,
 so that the current cannot come back. Two boards that only talk to each other get a warning when
-no cable joins their grounds.
+no cable joins their grounds. A net behind a fuse, a bead or a resistor of together no more than 30 ohm at ground
+counts as ground, for that is how a thin wire is kept from carrying the current of a thick one; one behind a capacitor or a diode does not.
 
 ### J003 - Two voltages on one wire
 
