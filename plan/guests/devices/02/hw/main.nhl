@@ -33,10 +33,10 @@ use coop/door
 device CoopDoorController {
     brief "Automatic 12 V hen-house door controller with anti-pinch, light debounce and manual override"
 
-    net VIN_RAW 12V amps 1.2A
-    net VIN_FUSED 12V amps 1.2A
-    net V12 12V amps 1.2A
-    net V3V3 3.3V amps 40mA
+    net VIN_RAW 12V amps 0.9A
+    net VIN_FUSED 12V amps 0.9A
+    net V12 12V amps 0.9A
+    net V3V3 3.3V amps 18mA
     net GND ground
 
     // ------------------------------------------------------------ 12 V input & protection
@@ -47,10 +47,12 @@ device CoopDoorController {
     // Bidirectional 33 V TVS (30 kV IEC contact ESD): takes +/-8 kV sparks and allows reverse
     // polarity or an accidental 24 V adapter without overheating or blowing the fuse.
     VIN_FUSED -- tvs_in: TvsBoth33 -- GND
-    // 100 V, 2 A Basic Schottky blocks reverse polarity, negative ESD clamp (-53 V), and motor braking backfeed.
-    VIN_FUSED -- d_pol: Schottky(2A, volts: 100V) -- V12
-    // Low-Vf Schottky clamp shunts d_pol reverse leakage so V12 stays above -0.15 V (<-0.3 V limit) on reverse polarity.
-    GND -- d_rev: B5819w -- V12
+    // 100 V, 5 A Schottky (SS510: Vf ~0.44 V at 0.55 A, theta 60 C/W — 37% cooler than SS210)
+    // blocks reverse polarity, negative ESD clamp (-53 V), and motor braking backfeed.
+    VIN_FUSED -- d_pol: Schottky(5A, volts: 100V) -- V12
+    // Low-Vf 5 A 40 V Schottky (SS54, Basic part) shunts SS510 reverse leakage so V12 stays
+    // within -30 mV (well inside -0.3 V abs max) under reverse polarity; V12 is clamped <= 39 V by tvs_12.
+    GND -- d_rev: Schottky(5A, volts: 40V) -- V12
     // Unidirectional 24 V TVS (30 kV IEC contact ESD) clamps surges below 33 V (HT7533 abs max)
     // while standing off an accidental 24 V adapter until firmware locks out the motor.
     V12 -- tvs_12: Tvs(24V) -- GND
@@ -99,8 +101,8 @@ device CoopDoorController {
     net VREF_NET
     net IPROPI_RAW
     net IPROPI_FILT
-    net M_OUT1 amps 1.2A
-    net M_OUT2 amps 1.2A
+    net M_OUT1 amps 0.9A
+    net M_OUT2 amps 0.9A
 
     drv: Drv8876
     drv.VM -- V12
@@ -204,7 +206,7 @@ device CoopDoorController {
         size 70mm x 52mm
         corner 3mm
         screws "M2.5" inset 3.5mm
-        layers 2
+        layers 4
         copper 35um
         color green
         finish hasl
@@ -231,6 +233,8 @@ device CoopDoorController {
         place d_top near j_top.P1 within 6mm
         place d_bot near j_bot.P1 within 6mm
         place c_bulk near drv.VM within 14mm
+        place d_pol away drv 12mm
+        place d_pol away j_pwr 12mm
         place light away reg 15mm
         place light away drv 15mm
 
