@@ -5,7 +5,7 @@ use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
     BITES_TOLD, Design, ElementKind, Fight, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass, PartId,
-    PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Together, Warmth, Wave,
+    PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Together, Undebugged, Warmth, Wave, Wear,
 };
 use std::ops::Range;
 
@@ -86,6 +86,21 @@ impl Layout<'_> {
         while r.u32()? == 1 {
             n.warmth.push(Warmth { part: r.u32()? as usize, now_c: r.f64()?, min_c: r.f64()?, max_c: r.f64()? });
         }
+        while r.u32()? == 1 {
+            let (pin, after) = (r.u32()? as usize, r.u64()? as f64 / PICOSECOND);
+            let part = (0..self.d.parts.len()).rfind(|part| self.numbers.first_pin(*part) <= pin)?;
+            n.undebugged.push(Undebugged { pin: PinRef { part, pin: pin - self.numbers.first_pin(part) }, after });
+        }
+        while r.u32()? == 1 {
+            let (part, at, bytes, times, cycles) = (r.u32()? as usize, r.u32()?, r.u32()?, r.u64()?, r.f64()?);
+            let mut last = [0.0; 4];
+            for t in &mut last {
+                *t = seconds(r.u64()?);
+            }
+            n.worn.push(Wear { part, at, bytes, times, cycles, last });
+        }
+        n.undebugged.sort_by_key(|u| u.pin);
+        n.worn.sort_by_key(|w| (w.part, w.at, w.bytes));
         while r.u32()? == 1 {
             n.firmware.push(firmware(r, mean, seconds)?);
         }

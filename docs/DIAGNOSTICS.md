@@ -1066,9 +1066,13 @@ once more with a tenth more and once with a tenth less from all supplies of the 
 - A note: the highest voltage that the net had. If it was as low before the button was pressed, the message says that this shows nothing.
   Else it says what happens once the button is let go of: the net comes back by itself while all pins are low, it comes back if
   firmware wants it, or it stays off. A button that locks holds a net off that would come back; one that springs back does not, and
-  then only a circuit that stays off keeps the machine still. Whether it locks stands in no source, so this is no warning.
+  then only a circuit that stays off, or firmware that waits for a new command, keeps the machine still. Whether it locks stands in no
+  source, so this is no warning.
 
 J023 is the same thing seen in a scenario that presses the button.
+
+Only the nets of `cuts` are looked at. A stop that cuts the enable lines of the drives says nothing of another supply, of servos on it, or of
+an arm that falls once its drives let go.
 
 That firmware gone mad found no way does not mean that there is none. It cannot see a beat that comes from outside, boards whose
 grounds no wire joins or only a thin one, and chips without a model. A pin that needs another rhythm, a resistor at the end of its tolerance or a transistor whose package does not know the
@@ -1452,6 +1456,29 @@ What comes to a serial input has another rate than the one it is set to, by more
 hears is what was said. Where the two are far apart it hears nothing at all, not even an error. The message names both
 rates as the simulation measured them. Firmware that tries one rate after the other until it understands something
 gets the message too: there it says what the search began with, and may be left as it is.
+
+### S035 - Firmware takes a pin away from the debugger
+
+SWDIO or SWCLK of an STM32, or the one wire of the CH32V003, has another job from the firmware within a second of its start, and
+still has it at the end of the scenario. The first program gets into the empty chip, the second does not in the usual way:
+when the probe asks, the pin has already gone. All pins analog to save current does the same. Take another pin,
+or let the firmware wait for a second before it takes this one, which lets a probe in after every reset. Otherwise
+the probe has to hold the chip in reset while it connects, so its reset pin must be within reach. A
+program that gives the pin back is not blamed.
+
+Not asked of the ESP32-C3: its ROM takes a new program over the serial port or USB when IO9 is low at a reset,
+whatever the firmware does with the pins of USB. The RP2350 has pins for the debugger alone.
+
+### S036 - Memory that is worn out within a year
+
+Each erase wears flash, each write an EEPROM, and datasheets promise a number of them: 10 000 for a page of
+flash in an STM32, 100 000 for a sector of a flash chip or of the ESP32-C3, about a million for an EEPROM. Firmware that writes the same
+place every 10 ms has used up a million in 2.8 hours. The warning comes if the same place was written at least four times
+at even distances until the end of the scenario, nothing has happened to the device since the first of these four, and it
+would not last for a year of this. Write only what has changed, gather it, or go round over many places.
+
+Writes that come more seldom than that a scenario sees four, and those that follow what somebody does, are not judged.
+Of an EEPROM four bytes are one place, of flash what is erased at once.
 
 ### S037 - Two outputs work against each other
 
@@ -2476,6 +2503,13 @@ second half of that second is compared with the same device left alone.
 
 A load that comes on later than ten times the length of the usual scenario is not waited for.
 A core that is never at rest is not told from one that waits, and a bus of another kind is not held.
+
+### R025 - Something moves or gets warm, and firmware gone mad was not tried
+
+The device has firmware and a motor, a shaft or a part whose model tells how warm it is, but no `safety { .. }` with a scenario, so nothing says what has to hold when the firmware
+does the worst it can (R021), and that was not tried. It is a warning, so that nobody reads the other attacks as if they had shown it. Write what has to hold, such as
+`current motor ..2A` or the voltage of an enable line after a button. A heater whose model does
+not tell its temperature, such as a row of resistors, is not recognised as one.
 
 ## Records of real devices
 

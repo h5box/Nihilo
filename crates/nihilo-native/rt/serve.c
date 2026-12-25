@@ -257,6 +257,34 @@ static void put_tellings(nh_device *d) {
     put_u32(0);
 }
 
+/* What firmware does to pins of the debugger and to memory, each with a 1 in front, then a 0. */
+static void put_habits(nh_device *d) {
+    for (int i = 0; i < NH_DEBUG_PINS; i++) {
+        const nh_debug *k = nh_debug_at(d, i);
+        if (k->off) {
+            put_u32(1);
+            put_u32((uint32_t)k->pin);
+            put_u64(k->after);
+        }
+    }
+    put_u32(0);
+    for (int i = 0; i < NH_WEARS; i++) {
+        const nh_wear *w = nh_wear_at(d, i);
+        if (w->times) {
+            put_u32(1);
+            put_u32((uint32_t)w->part);
+            put_u32(w->at);
+            put_u32(w->bytes);
+            put_u64(w->times);
+            put_f64(w->cycles);
+            for (int n = 0; n < NH_WEAR_TIMES; n++) {
+                put_u64(w->last[n]);
+            }
+        }
+    }
+    put_u32(0);
+}
+
 /* The cores that have firmware, each with a 1 in front, then a 0. */
 static void put_cores(nh_device *d) {
     for (int core = 0; core < nh_board.cores; core++) {
@@ -361,6 +389,7 @@ static bool report(reader *r) {
         put_consoles(d);
         put_stats(d);
         put_tellings(d);
+        put_habits(d);
         put_cores(d);
         put_pictures(d);
         put_curves(d);
@@ -388,6 +417,7 @@ static bool counts(reader *r) {
         }
         put_stats(d);
         put_tellings(d);
+        put_habits(d);
         put_cores(d);
         put_u32(0); /* pictures */
         put_u32(0); /* curves */

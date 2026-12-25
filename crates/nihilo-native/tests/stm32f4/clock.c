@@ -89,7 +89,7 @@ TEST(block_that_sleeps) {
     rig_start();
     set(RCC_APB1ENR, 1 << 11);
     sleeps_without_wwdg();
-    expect_fault("a block whose clock stops while the core sleeps");
+    expect_fault("a block whose clock is on and stops while the core sleeps");
 }
 
 TEST(block_that_is_off_anyway) {
@@ -336,6 +336,23 @@ TEST(boot_pin) {
     expect_fault("BOOT0");
 }
 
+/* RM0090 7.3.17: RCC_APB1LPENR is a matter of a core that sleeps, and of blocks whose clock is on. */
+TEST(clocks_of_a_sleeping_core) {
+    uint32_t lpenr = RCC_APB1ENR + 0x20;
+    rig_start();
+    clear_bits(lpenr, BIT(28) | BIT(4)); /* PWR and TIM6 */
+    CHECK(!(get(lpenr) & (BIT(28) | BIT(4))));
+    set_bits(RCC_APB1ENR, BIT(28));
+    wfi();
+    no_fault();
+    rig_start();
+    clear_bits(lpenr, BIT(4));
+    set_bits(RCC_APB1ENR, BIT(4));
+    no_fault();
+    wfi();
+    expect_fault("stops while the core sleeps");
+}
+
 int main(void) {
     RUN(after_a_reset);
     RUN(dividers);
@@ -355,5 +372,6 @@ int main(void) {
     RUN(resets);
     RUN(stray_write);
     RUN(boot_pin);
+    RUN(clocks_of_a_sleeping_core);
     return verdict();
 }

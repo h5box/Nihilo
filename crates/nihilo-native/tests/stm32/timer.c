@@ -468,6 +468,7 @@ TEST(not_modelled) {
     expect_fault("index");
     set(SMCR(TIM6), 0); /* as ST's library does */
     CHECK(get(SMCR(TIM6)) == 0);
+    CHECK(get(CCER(TIM6)) == 0); /* __HAL_TIM_DISABLE() asks every timer; reserved in RM0440 31.4.9 */
     no_fault();
     set(SMCR(TIM6), 7);
     expect_fault("TIM6 has no such register");

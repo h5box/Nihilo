@@ -252,13 +252,25 @@ static void core_resets(nh_part *p, void *state, nh_cortex_reason why) {
     chip_reset(p, state, RESET_SOFTWARE);
 }
 
+/* RM 7.3.15 to 7.3.19: a block whose bit in RCC_xLPENR is 0 has no clock while the core sleeps. That changes nothing
+ * for one that only works when the core asks it to. In a Stop mode none has a clock anyway. */
+static void clocks_in_sleep(nh_part *p, const chip *c) {
+    uint32_t stopped = 0;
+    for (int bus = 0; bus < BUSES; bus++)
+        stopped |= c->rcc.on[bus] & ~c->rcc.in_sleep[bus];
+    for (int n = 0; stopped && n < REGISTER_BLOCKS; n++)
+        if (n != B_PWR && n != B_SYSCFG && n != B_CRC && n != B_FLASH && block_on(c, n) &&
+            !(c->rcc.in_sleep[blocks[n].bus] >> blocks[n].bit & 1))
+            refuse(p, "a block whose clock is on and stops while the core sleeps (RCC_xLPENR)");
+}
+
 static nh_time core_sleeps(nh_part *p, void *state, bool on, bool deep) {
     chip *c = state;
     nh_time late = 0;
+    if (on && !deep)
+        clocks_in_sleep(p, c);
     if (on && deep)
         stop(p, c);
-    else if (on)
-        sleeps_partly(p, c);
     else if (!on && c->stopped)
         late = go_on(p, c);
     supply_current(p, c);

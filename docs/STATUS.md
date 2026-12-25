@@ -197,6 +197,9 @@ rests in between, no part breaks from what the pins do to it, and all boards hav
 fool the proof 16 are alive after the stop, and this finds 13. Every stop is tried
 with the supplies a tenth higher and a tenth lower as well, and with gates that keep their charge.
 
+It looks only at the nets of `cuts`, not at other supplies or at what falls, and it presses a button that stays
+pressed: what comes back once it is let go of is said, but is no fault.
+
 That firmware gone mad found nothing is no proof. Six kinds of machines are known in which something gets past the stop and it says nothing:
 
 | what gets past the stop | why it is not seen | who says so instead |
@@ -288,6 +291,9 @@ point. Closed chains and a base that moves cannot be said.
   capacitor hangs on that net, the pin gets the supplies as they are when it looks. `S025` tells when that is too coarse for
   the pin, as far as resistors and switches decide. A supply itself is solved to 10 µV whoever reads it; the difference
   between two supplies on both sides of a shunt is right to 0.2 µV in our tests.
+- Memory never fails because it is worn. `S036` counts how often firmware writes the same place and warns if a year of that is
+  too much; it sees only what goes on evenly within a scenario, and a year is fixed. `S035` warns when firmware takes the
+  pins of the debugger within a second of its start: that a probe gets in within this second is an assumption.
 - No resistance is below 10 µΩ, and none before the base of a transistor below 0.1 Ω: smaller values
   count as these.
 - In the circuit every transistor inside a chip has its resistance of 25 °C, however hot the chip gets: a motor bridge gives a
@@ -728,6 +734,10 @@ says that nothing watches the crystal and goes on with the oscillator inside, wh
 it on, so the bridge of a motor goes off and the program starts anew. That `hal_store.h` tells a broken word in its
 own pages from one in the program follows the manual and has not run: the models have no ECC.
 
+A register that sets up something which is off does nothing and is no error, as ST's library and ChibiOS expect it:
+the sawtooth of the DAC, the pulls and wake-up pins of PWR, and the clocks in RCC_xSMENR, which are looked at when the
+core falls asleep. A block whose clock is on and would stop then is refused, whether or not it is at work.
+
 What the models lack they refuse with a message, among it: Standby and Shutdown, MCO, fast
 programming of the flash and writing its option bytes (as they leave the factory, PB8 decides whether the G4 starts
 its boot loader, and the package asks for a resistor there), two converters that take turns
@@ -980,7 +990,7 @@ it and whether anybody was told. What it does not do:
 - It is no certificate, and knows no failure rates and no common cause.
 
 `redteam mad` on a device (R021) replaces its firmware by one that holds its pins in 6 ways together and 3 ways each. A device that says neither `safety` nor
-what a part of its harness must never tell is not tried, also if it has a motor or a heater. Not tried are pairs of pins against the rest, any beat but
+what a part of its harness must never tell is not tried; with a motor or a part that tells its temperature R025 says so, with any other heater nothing does. Not tried are pairs of pins against the rest, any beat but
 1 kHz, firmware that goes mad in the midst of its work, several devices together, and pins that `hal.h` does not know. `limits`
 is not judged by it. The temperature of a part without a model of its own is what its worst second would make of it on the hottest day.
 
