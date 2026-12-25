@@ -124,5 +124,6 @@ has looked. **13 are caught (4 by `check`, 8 by `sim`, 1 by `redteam` alone), 3 
 | a text says 65531 instead of -5 degrees | no scenario is cold, and the attack called it unharmed | `power-physics` |
 | a GPS receiver at the wrong baud rate | nothing comes, nothing is said | `runtime` |
 
-Beside them: a CAN controller behind a transceiver that sleeps is told that its frames were sent (`runtime`), C013 does not count capacitors that are drawn (330 pF at each
-wire with 4.7 kohm pass, `parts-base`), and the documented way to share an SPI bus is refused with C007 (`stm32-comms`).
+Beside them: a CAN controller behind a transceiver that sleeps loses the bus after 256 errors and comes back by itself 3 ms later, as a real one does, but `sim` does not say
+so, and firmware that asks every 100 ms never learns of it (`stm32-comms`; the first reading, that the simulator calls such frames sent, was wrong); C013 does not count
+capacitors that are drawn (330 pF at each wire with 4.7 kohm pass, `parts-base`); and the documented way to share an SPI bus is refused with C007 (`stm32-comms`).
