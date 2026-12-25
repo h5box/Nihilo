@@ -10,7 +10,7 @@ sha256 = "f5d7f355547cc22e3b9655c0ab1af94f2bab2230bbcdef3b809bea8450fe7852"
 
 [packages."diode/b5819w"]
 version = "1.0.0"
-sha256 = "544c5a208bb2ec8f854a113469cade43762595490e75d82ef10b0224736e9ac2"
+sha256 = "ae94e9aa0e3c9b6c653109a23983629c7f81bd9bf8d7cf70da4c04aeea371d5e"
 
 [packages."diode/m7"]
 version = "1.0.0"
@@ -70,7 +70,7 @@ sha256 = "31cccda6c14669d539376455f527f6079b3bff8dc3379f553c15b4c8ebe8a703"
 
 [packages."sensor/mlx90614"]
 version = "1.0.0"
-sha256 = "73f0f2e82bf4010cd5dcfd4a87bd849cab8afb008762f5e5775639209b0bf74d"
+sha256 = "ca46e22a458d4d1cc4d53d19cb6f917956518d42d77213d0497b77d481c6f357"
 
 [packages."transistor/ao3401a"]
 version = "1.0.0"

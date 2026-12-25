@@ -10,7 +10,7 @@ sha256 = "bc97667275b2e3652e044027b17c2c9a8e4a28b5d478e95c412f652e06337516"
 
 [packages."battery/fs8205a"]
 version = "1.0.0"
-sha256 = "3cf8cc502ecce99ef6fe13ea84f832a97c9321ce72b9e7b436fc6fb88829955c"
+sha256 = "bc1befd98aea18147539d8ef35789f32f4c46701744fcc53294c8eee8eb8cc74"
 
 [packages."battery/tp4056"]
 version = "1.0.0"
@@ -54,7 +54,7 @@ sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."passive/ntc"]
 version = "1.0.0"
-sha256 = "c4e055b2dfb4c80bde62280c8a74eb6c932a9243cba008329d53808a258b4eff"
+sha256 = "26c1aa40bd979d61b234bacf13fa07d86f3f01d649e257917a2ebe9f96dc52d2"
 
 [packages."power/ref30xx"]
 version = "1.0.0"

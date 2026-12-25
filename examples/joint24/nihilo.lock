@@ -6,7 +6,7 @@ sha256 = "9e172431170e235c4621be425478977b989601adf28e83438db1b2ab1324ce1d"
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "5c41ccaee039c0fb708619373cec643a9f5d1a965d8df29cb94fb1d4bffa9f4e"
+sha256 = "bfc9097a5242c2c00d42f1ff2d1a284eab9d2534a766ca747341f2eff4e30d53"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -41,12 +41,12 @@ version = "1.0.0"
 sha256 = "25d9c1cb0a6f091de4b5e782ef679ebafaa4a5e6d442909673c1e9dc5aa1f712"
 
 [packages."diode/zener"]
-version = "1.1.0"
-sha256 = "7a20b0ee05ffb87954529b008be216c22ed153d97ae4e7311de1d4084461b7c7"
+version = "1.2.0"
+sha256 = "6789fdb5a918b193d41cc7dd8ef8ae8620877baf4c43d5fee7dba90ab631f631"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "dc3b880ef31fd535061b9efb59c9155af7f700c0b3cb2d955c266e0ae2159c67"
+sha256 = "55becef0be0a1c6fdf6f48c7169b1167f5ac43fbe0c37359ec6d8a9fc31911c8"
 
 [packages."firmware/foc"]
 version = "1.0.0"
@@ -58,7 +58,7 @@ sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "4e83b62c066ac54e87406fe13258e2f2f165fe1fe3e8b5261d2c52891ba2eb79"
+sha256 = "499d168e2c7018997deb122ae8054338aae787f3588d33cdcb11fcedf2ca420f"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -82,7 +82,7 @@ sha256 = "fd6ae9f3b0e67f3fa12c7e9da64c198decd0fc9120a8bcd72a00b5ce6c7df452"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "f81567d17f4d4535c7ec7023f43cc8ae7e89dfc1b2a58aae972202b6f87cb221"
+sha256 = "edb3bedaeb361432686dda2559ad00a4bc898648f1deb0f5a6df0f192fd16823"
 
 [packages."model/flying"]
 version = "1.0.0"
@@ -94,7 +94,7 @@ sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
 
 [packages."motor/brushless"]
 version = "1.0.0"
-sha256 = "96157823b25e9dde53789b6c93a04d04cdc3f3b1d274c4d362e8ae1545472c83"
+sha256 = "ebca9864fa71e9de8d730f27c2e5eac8139d0f8ed4d37fb0f522579bf4fca79a"
 
 [packages.passive]
 version = "1.0.0"
@@ -102,7 +102,7 @@ sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."passive/ntc"]
 version = "1.0.0"
-sha256 = "c4e055b2dfb4c80bde62280c8a74eb6c932a9243cba008329d53808a258b4eff"
+sha256 = "26c1aa40bd979d61b234bacf13fa07d86f3f01d649e257917a2ebe9f96dc52d2"
 
 [packages."passive/shunt"]
 version = "1.0.0"
@@ -110,11 +110,11 @@ sha256 = "2dbce187d2e67411337786b3e9468ad589bcdae8c6839efaf2b0979fb845aad8"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "f44ea32d7329b58d3530af5d49f4cbd05ab28ccf1e1f3aba20f1e2e45d96303c"
+sha256 = "f8a9464817212bc5878ded1be63bcbebad79e25c290bc6fdc170912fb13c6768"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "f3148846155ecf371574870e9e327a98045ce4bb94795b1cedb2133c1085f2f8"
+sha256 = "74630c57c7e218d46077b2fe03fb0b28b5d238fc803a80587f739e32856082a3"
 
 [packages."power/tlv702"]
 version = "1.0.0"

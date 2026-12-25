@@ -6,7 +6,7 @@ sha256 = "443735cd79afbdd4487ddce193922f711760f9a2dd65ffc0bd877fdcb9997198"
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "5c41ccaee039c0fb708619373cec643a9f5d1a965d8df29cb94fb1d4bffa9f4e"
+sha256 = "bfc9097a5242c2c00d42f1ff2d1a284eab9d2534a766ca747341f2eff4e30d53"
 
 [packages."comms/can-controller"]
 version = "1.0.0"
@@ -42,7 +42,7 @@ sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
 
 [packages."diode/b5819w"]
 version = "1.0.0"
-sha256 = "544c5a208bb2ec8f854a113469cade43762595490e75d82ef10b0224736e9ac2"
+sha256 = "ae94e9aa0e3c9b6c653109a23983629c7f81bd9bf8d7cf70da4c04aeea371d5e"
 
 [packages."diode/bus-clamp"]
 version = "1.0.0"
@@ -74,7 +74,7 @@ sha256 = "6115823f44faae4e1813b8933f0214ad94d0fce25f8346b160dc00e0d3b25c03"
 
 [packages."imu/six-axis"]
 version = "1.0.0"
-sha256 = "78f97cc4c493c59f1f0153c388d750c52d32580e9b56056971eb750d7c90e9bf"
+sha256 = "2c5fff23dc2747576113d4e68998774201eeac843f9027c409f167799bb686eb"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -90,7 +90,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "f81567d17f4d4535c7ec7023f43cc8ae7e89dfc1b2a58aae972202b6f87cb221"
+sha256 = "edb3bedaeb361432686dda2559ad00a4bc898648f1deb0f5a6df0f192fd16823"
 
 [packages.module-pulls]
 version = "1.0.0"
@@ -102,7 +102,7 @@ sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "f3148846155ecf371574870e9e327a98045ce4bb94795b1cedb2133c1085f2f8"
+sha256 = "74630c57c7e218d46077b2fe03fb0b28b5d238fc803a80587f739e32856082a3"
 
 [packages."power/ref30xx"]
 version = "1.0.0"
@@ -110,7 +110,7 @@ sha256 = "93420e6f84d231cf5a9dd090ba8e6f273992d2e6d7263fc960b9873d6d143c66"
 
 [packages."power/tps26600"]
 version = "1.0.0"
-sha256 = "443b4ef5fd0c7357129cb55318113b808cb65f1456d73e33f5aed51841742d7d"
+sha256 = "f7fb62cafa3cfa6c27d646d6816c29311880ff1ccc61631d75f2bd5f8783473b"
 
 [packages.rail]
 version = "1.0.0"
