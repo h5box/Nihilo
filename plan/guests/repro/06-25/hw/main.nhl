@@ -1,0 +1,62 @@
+use passive
+use mcu/stm32
+use logic/gate
+use switch/np2-bs542
+use transistor/mosfet
+use world/adapter
+use world/bench-touch
+
+// Exact stop & short-circuit-trip logic of examples/arm6/hub/hw/main.nhl:213-246:
+//   1. mcu.in(allowed, pin: PC14) wires directly to ALLOWED (monitor.ALERT 133 ohm + both.B) with no series resistor:
+//      driving PC14 high lifts ALLOWED to 1.725V (> VIL 0.8V), defeating INA237 ALERT and holding high.EN_UVLO at 3.3V.
+//   2. mcu.in(chain) wires directly to clean.Y (23 ohm) + both.A with no series resistor:
+//      on any standard 50 ohm STM32G474 GPIO (PA0), driving it high lifts clean.Y to 1.040V (> VIL 0.8V)
+//      and keeps both.Y (high.EN_UVLO) high after estop opens (on locked PC13, 0.496V still over-currents PC13 at 21.6mA > 3mA).
+device Arm6HubReadPins {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net STOP
+    net HELD
+    net ALLOWED
+    net EN_UVLO
+
+    harness {
+        s5: Adapter(5V, 1A); s5.P -- V5; s5.N -- GND
+        s3: Adapter(3.3V, 1A); s3.P -- V3V3; s3.N -- GND
+        // Stands for INA237 ALERT open-drain pulling low (133 ohm, registry/monitor/ina237/package.nhl:19)
+        alert_sw: Touch(133ohm); alert_sw.P -- ALLOWED; alert_sw.N -- GND
+    }
+
+    mcu: Stm32g474rb
+    V3V3 -- mcu.VDD_16; V3V3 -- mcu.VDD_32; V3V3 -- mcu.VDD_48; V3V3 -- mcu.VDD_64
+    V3V3 -- mcu.VBAT; V3V3 -- mcu.VDDA; V3V3 -- mcu.VREF
+    GND -- mcu.VSS_15; GND -- mcu.VSS_31; GND -- mcu.VSS_47; GND -- mcu.VSS_63; GND -- mcu.VSSA
+
+    V5 -- rfeed: Res(680) -- estop: EmergencyStop -- STOP
+    STOP -- rstop1: Res(1k) -- rstop2: Res(1k) -- GND
+    qstop: Bss138; qstop.D -- STOP; V5 -- rg: Res(10k) -- qstop.G; qstop.S -- HELD
+    HELD -- rheld: Res(10k) -- GND
+    HELD -- rclean: Res(1k) -- clean.A
+    clean: SchmittBuffer; clean.VCC -- V3V3; clean.GND -- GND
+    clean.A -- cclean: Cap(10nF) -- GND
+    clean.Y -- mcu.in(chain, pin: PA0)
+    clean.Y -- both.A
+
+    both: And2; both.VCC -- V3V3; both.GND -- GND
+    mcu.out(supply) -- rsupply: Res(1.5k) -- ALLOWED
+    ALLOWED -- roff: Res(10k) -- GND
+    mcu.in(allowed, pin: PC14) -- ALLOWED
+    ALLOWED -- both.B
+    both.Y -- EN_UVLO -- rload: Res(10k) -- GND
+}
+
+scenario alert_and_estop_defeated for 80ms {
+    set alert_sw.volts 0V
+    // 1. At 20ms INA237 ALERT trips (133 ohm to GND), while PC14 drives ALLOWED high -> ALLOWED=1.725V, EN_UVLO stays 3.3V!
+    at 20ms set alert_sw.touching 1
+    expect volts ALLOWED ..0.8V from 25ms to 45ms
+    // 2. At 50ms estop opens, while PA0 drives chain high -> clean.Y = 1.04V (> 0.8V), EN_UVLO stays 3.3V!
+    at 50ms set estop.pressed 1
+    expect volts EN_UVLO ..0.5V from 60ms
+}

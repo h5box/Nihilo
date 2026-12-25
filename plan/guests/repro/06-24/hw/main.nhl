@@ -1,0 +1,58 @@
+use passive
+use diode/b5819w
+use transistor/mosfet
+use logic/gate
+use switch/np2-bs542
+use world/adapter
+use world/bench-touch
+
+// Exact emergency-stop output stage of examples/brain/hw/main.nhl:252-268 wired to the exact
+// STOP input stage of examples/joint24/hw/main.nhl:214-228.
+// Because qstop (Bss138) has G = FENCE = 5V, driving read-only low.GPIO23 high (3.3V, 59 ohm CM5 GPIO)
+// back-feeds STOP through rsense (4.7k) and qstop to 2.171V (1.974V at Joint24 edge.A), keeping
+// Joint24 drv.ENABLE (permitted.Y) at 3.30V after the emergency stop button opens.
+device BrainToJoint24Stop {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net LOOP
+    net STOP
+    net FENCE
+    net GPIO23
+
+    harness {
+        s5: Adapter(5V, 1A); s5.P -- V5; s5.N -- GND
+        s3: Adapter(3.3V, 1A); s3.P -- V3V3; s3.N -- GND
+        // CM5 low.GPIO23 driven HIGH (3.3V, 59 ohm cell gpio drive resistance)
+        gpio23: Touch(59ohm); gpio23.P -- GPIO23; gpio23.N -- GND
+    }
+
+    // examples/brain/hw/main.nhl:254-268
+    V3V3 -- keep: B5819w -- rloop: Res(470) -- LOOP -- estop: EmergencyStop -- STOP
+    STOP -- rstop_b: Res(10k) -- GND
+    V5 -- rfence: Res(10k) -- FENCE
+    qstop: Bss138
+    qstop.G -- FENCE
+    qstop.D -- STOP
+    qstop.S -- rsense: Res(4.7k) -- GPIO23
+
+    // examples/joint24/hw/main.nhl:214-228
+    STOP -- rstop_j: Res(10k) -- edge.A
+    edge: SchmittInverter; edge.VCC -- V3V3; edge.GND -- GND
+    edge.A -- ropen: Res(100k) -- GND
+    edge.A -- cstop: Cap(1nF) -- GND
+    again: SchmittInverter; again.VCC -- V3V3; again.GND -- GND
+    edge.Y -- again.A
+    permitted: And2; permitted.VCC -- V3V3; permitted.GND -- GND
+    permitted.A -- V3V3
+    again.Y -- permitted.B
+    permitted.Y -- rload: Res(10k) -- GND
+}
+
+scenario gpio23_high_defeats_estop for 40ms {
+    set gpio23.volts 3.3V
+    set gpio23.touching 1
+    at 10ms set estop.pressed 1
+    expect volts STOP -0.1V..0.3V from 20ms
+    expect volts permitted.Y -0.1V..0.5V from 20ms
+}

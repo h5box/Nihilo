@@ -1,0 +1,3 @@
+[device]
+name = "repro-06-25"
+firmware = ["fw/main.c"]
