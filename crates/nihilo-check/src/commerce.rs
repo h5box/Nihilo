@@ -18,10 +18,11 @@ pub fn check(f: &Facts, out: &mut Diags) {
             }
             continue;
         }
-        if p.source.mpn.is_empty() {
+        if p.source.mpn.is_empty() && !p.source.owned {
             out.push(f.about(Diag::warning("C041", format!("{} has no part number and cannot be ordered", p.path)), id));
         }
         match p.source.lifecycle {
+            _ if p.source.owned => {}
             Lifecycle::Active => {}
             Lifecycle::NotRecommended => {
                 out.push(f.about(Diag::warning("C040", format!("{} ({}) is not recommended for new designs", p.path, p.source.mpn)), id))
@@ -47,19 +48,17 @@ pub fn check(f: &Facts, out: &mut Diags) {
         }
     }
     if let Some(max) = limits.cost_usd {
-        let bom = f.d.bom(limits.quantity);
-        let total = bom.iter().filter_map(|l| l.usd).sum::<f64>() / f64::from(limits.quantity.max(1));
+        let pieces = limits.judged_pieces();
+        let bom = f.d.bom(pieces);
+        let total = bom.iter().filter_map(|l| l.usd).sum::<f64>() / f64::from(pieces.max(1));
         if total > max {
             out.push(
-                Diag::error(
-                    "C043",
-                    format!("the parts alone cost {total:.2} USD at {} pieces, the limit is {max:.2} USD", limits.quantity),
-                )
-                .at_opt(f.d.said(&["cost"]))
-                .data(serde_json::json!({ "parts_usd": total, "limit_usd": max })),
+                Diag::error("C043", format!("the parts alone cost {total:.2} USD at {} pieces, the limit is {max:.2} USD", pieces))
+                    .at_opt(f.d.said(&["cost"]))
+                    .data(serde_json::json!({ "parts_usd": total, "limit_usd": max })),
             );
         }
-        let unknown: Vec<&str> = bom.iter().filter(|l| l.unit_usd.is_none()).flat_map(|l| &l.refdes).map(String::as_str).collect();
+        let unknown: Vec<&str> = bom.iter().filter(|l| l.usd.is_none()).flat_map(|l| &l.refdes).map(String::as_str).collect();
         if !unknown.is_empty() {
             let names = unknown.join(", ");
             out.push(

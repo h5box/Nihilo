@@ -1,9 +1,12 @@
 //! `nihilo redteam`
 
+use crate::check::checked_machine;
+use crate::sim::{stand, told_from_here};
 use crate::stages::{attacked, built, sound, write_all};
 use crate::{Context, Done, Outcome, picture};
 use nihilo_ir::*;
-use nihilo_lab::RedteamOptions;
+use nihilo_lab::{FIRST, Listed, RedteamOptions, assault};
+use nihilo_lang::{Found, MachineProject};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
 
@@ -14,6 +17,8 @@ const NAMED: usize = 6;
 #[serde(deny_unknown_fields)]
 pub struct Redteam {
     /// Attacks or kinds of attacks to run, by the names an earlier run printed; everything when nothing is named.
+    /// `first` stands for those that are cheap and often deadly and are always made first: a spark into each
+    /// contact, wires that slip to the contact beside, a supply the wrong way round.
     /// Up to three attacks show waves, which are in build/redteam as tables
     #[serde(default)]
     attacks: Vec<String>,
@@ -21,6 +26,10 @@ pub struct Redteam {
     #[arg(long, default_value_t = 1)]
     #[serde(default = "one")]
     seed: u64,
+    /// Names the attacks on this device, kind by kind, and makes none
+    #[arg(long)]
+    #[serde(default)]
+    list: bool,
 }
 
 fn one() -> u64 {
@@ -29,10 +38,19 @@ fn one() -> u64 {
 
 impl Redteam {
     pub fn run(&self, ctx: &mut Context) -> Done {
+        if let Found::Machine(m) = Found::load(&ctx.dir)? {
+            return self.machine(&m, ctx);
+        }
         let s = match sound(ctx)? {
             Ok(s) => s,
             Err(outcome) => return Ok(outcome),
         };
+        if self.list {
+            return Ok(match nihilo_lab::attacks(&s.project, &s.design, self.seed, &mut ctx.watch()) {
+                Ok(all) => Outcome { text: catalog(&all), result: json!({ "attacks": all }), ..s.outcome(Diags::default()) },
+                Err(diags) => Outcome { refused: true, ..s.outcome(diags) },
+            });
+        }
         let options = RedteamOptions { seed: self.seed, only: self.attacks.clone() };
         ctx.watch().say("building the device");
         let image = built(&s, &mut Diags::default()).map(|made| made.1);
@@ -51,6 +69,61 @@ impl Redteam {
         let (result, found) = (digest(&s.design, &report), findings(&report));
         Ok(Outcome { text, result, ..s.outcome(found) })
     }
+
+    /// Cables, joints and stops of a machine; its devices have attacks of their own.
+    fn machine(&self, project: &MachineProject, ctx: &mut Context) -> Done {
+        let (c, mut diags) = checked_machine(project, false)?;
+        diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+        let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
+        let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
+            out.text = "nothing is built from a machine with errors\n".into();
+            return Ok(out);
+        };
+        if m.scenarios.is_empty() {
+            let help = "write a `scenario` in which it moves; `nihilo explain language`, Machines, shows how";
+            return Err(Diag::error("E040", "the machine has no scenario, so there is nothing to attack").help(help).into());
+        }
+        let options = RedteamOptions { seed: self.seed, only: self.attacks.clone() };
+        let stand = match stand(&project.root, &c, m, ctx) {
+            Ok(stand) => stand,
+            Err(wrong) => {
+                out.diags.extend(wrong);
+                return Ok(out);
+            }
+        };
+        out.diags.extend(stand.notes.clone());
+        match assault(&stand, &options, &mut ctx.watch()) {
+            Ok(report) => {
+                out.text = text(&report, !self.attacks.is_empty());
+                out.result = digest(&stand.whole.design, &report);
+                let mut found = findings(&report);
+                for x in &mut found.0 {
+                    told_from_here(&c, m, &stand.whole.design, x);
+                }
+                out.diags.extend(found);
+            }
+            Err(wrong) => {
+                out.diags.extend(wrong);
+                out.refused = true;
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// The names of all attacks under their kinds.
+fn catalog(all: &[Listed]) -> String {
+    let count = |n: usize| if n == 1 { "1 attack".to_string() } else { format!("{n} attacks") };
+    let first = all.iter().filter(|a| a.first).count();
+    let mut out = format!("{} on this device; `{FIRST}` stands for {first} of them, marked with *\n", count(all.len()));
+    for of_kind in all.chunk_by(|a, b| a.kind == b.kind) {
+        let _ = writeln!(out, "{} ({})", of_kind[0].kind, of_kind.len());
+        for a in of_kind {
+            let why = a.impossible.as_ref().map_or(String::new(), |why| format!(" (cannot be made: {why})"));
+            let _ = writeln!(out, "  {} {}{why}", if a.first { '*' } else { ' ' }, a.name);
+        }
+    }
+    out
 }
 
 /// What the attacks found, every cause once. Whatever is worse than its kind
@@ -89,7 +162,7 @@ struct Cause {
 }
 
 /// Findings that would be the same whatever the attack.
-const ABOUT_THE_DEVICE: [&str; 4] = ["R008", "R009", "R012", "R013"];
+const ABOUT_THE_DEVICE: [&str; 5] = ["R008", "R009", "R012", "R013", "R018"];
 
 /// Two findings with the same key are one explanation: the same place of the device
 /// has to be changed.

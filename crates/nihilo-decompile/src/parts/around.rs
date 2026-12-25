@@ -7,6 +7,7 @@ use super::set::Set;
 use crate::geometry::distance;
 use crate::lands::Land;
 use nihilo_geom::{Point, Rect};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Face, sin_cos_deg};
 use std::collections::BTreeSet;
 
@@ -44,6 +45,13 @@ const BRIDGE: f64 = 15.0;
 /// ends of the others.
 const CORNER: f64 = 4.0;
 const HELD: f64 = -6.0;
+/// Others belong to them by where they lie: the two sides that a square chip lacks, or what holds a connector.
+const LEFT: f64 = 8.0;
+/// One that is left out lies on one of them: they are one piece of metal.
+const SOLDERED: f64 = 20.0;
+
+/// What holds a connector is not further than this from the line of its pins.
+const HOLDER_MM: f64 = 10.0;
 
 /// The free pads around a place, the nearest first. Sets hold their indices.
 pub struct Around {
@@ -60,6 +68,10 @@ pub struct Around {
     nets: Vec<Option<usize>>,
     /// Pads with a counterpart on the other side: left and right, up and down, both.
     mirrored: [Set; 3],
+    /// For every pad those that lie on it.
+    over: Vec<Set>,
+    /// Those with a plated hole.
+    holes: Set,
     /// Pads that are closest to the place of another part.
     others: Set,
     /// The one that the list calls the first.
@@ -104,7 +116,7 @@ impl Candidate {
 /// The larger the area, the more it costs: as much for a chip that is twice the size of
 /// another as for a connector that is.
 fn spread(reach: f64) -> f64 {
-    6.0 * reach.ln_1p()
+    6.0 * reach.ln_1p_()
 }
 
 impl Around {
@@ -129,7 +141,7 @@ impl Around {
             let far = |of: fn(Point) -> f64, m: f64| land(l).ring.iter().map(|q| (of(seen(*q)) - m).abs()).fold(0.0, f64::max);
             (far(|q| q.0, p.0), far(|q| q.1, p.1))
         });
-        let half = half.collect();
+        let half: Vec<(f64, f64)> = half.collect();
         let n = 0..lands.len();
         let like: Vec<Set> = n.clone().map(|a| n.clone().filter(|b| alike(land(&lands[a]), land(&lands[*b]))).collect()).collect();
         Some(Around {
@@ -140,7 +152,9 @@ impl Around {
             mirrored: mirrored(&points, &like),
             others: of_others(finder, i, &lands),
             apart: apart(&points, distances(l)),
+            holes: n.clone().filter(|k| land(&lands[*k]).hole.is_some()).collect(),
             lands,
+            over: over(&points, &half),
             half,
             like,
             points,
@@ -150,6 +164,22 @@ impl Around {
     /// Ways to take the pads in a rectangle around the place, or with a corner there,
     /// or those of one kind among them; the best first.
     pub fn divided(&self) -> Vec<Candidate> {
+        let mut all = self.candidates();
+        // The place is the middle of all that a part has: pads to one side of it, which make up a centred whole with
+        // others that are left, are half of a connector.
+        let halves: Vec<bool> = all.iter().map(|a| all.iter().any(|b| self.is_half(a, b))).collect();
+        all.iter_mut().zip(halves).filter(|(_, half)| *half).for_each(|(a, _)| a.against += LEFT);
+        all.sort_by(|a, b| a.cost().total_cmp(&b.cost()));
+        all
+    }
+
+    fn is_half(&self, a: &Candidate, b: &Candidate) -> bool {
+        let (more, less) = (b.pads.without(a.pads), a.pads.without(b.pads));
+        let is_likely = b.against < a.against + KIND;
+        is_likely && less.is_empty() && !more.is_empty() && !self.is_cornered(a.pads) && self.askew(b.pads) + 1.0 < self.askew(a.pads)
+    }
+
+    fn candidates(&self) -> Vec<Candidate> {
         let mut best: Vec<Candidate> = Vec::new();
         let mut known: BTreeSet<(Set, Seat)> = BTreeSet::new();
         // Whatever costs more than this is of no use.
@@ -179,8 +209,16 @@ impl Around {
                     continue;
                 }
                 let kinds = self.kinds(inside, left);
-                let alone: Vec<Set> = kinds.iter().copied().filter(|k| kinds.len() > 1 && known.insert((*k, Seat::Middle))).collect();
-                for pads in std::iter::once(inside).chain(alone) {
+                let alone = kinds.iter().copied().filter(|k| kinds.len() > 1 && known.insert((*k, Seat::Middle))).map(|k| (k, seat));
+                let mut choices: Vec<(Set, Seat)> = std::iter::once((inside, seat)).chain(alone).collect();
+                // The place of a connector may be the middle of its pins, not of all that it has.
+                if seat == Seat::Middle {
+                    let held = kinds.iter().filter_map(|k| Some(k.or(self.holders(*k)?))).find(|h| h.without(inside).is_empty());
+                    let whole = inside.without(self.beside(self.main(inside)));
+                    choices.extend(Some(whole).filter(|w| known.insert((*w, seat))).map(|w| (w, seat)));
+                    choices.extend(held.filter(|h| known.insert((*h, Seat::Held))).map(|h| (h, Seat::Held)));
+                }
+                for (pads, seat) in choices {
                     // A part that is placed by a corner has a pad there: the nearest.
                     if self.first.is_some_and(|f| !pads.has(f)) || seat != Seat::Middle && !pads.has(0) {
                         continue;
@@ -200,7 +238,7 @@ impl Around {
     /// the nearest first. Those that hold too many are left out.
     fn rectangles(&self, from: f64, to: f64, most: usize) -> Vec<(f64, Seat, Set)> {
         let mut out: Vec<(f64, Seat, Set)> = Vec::new();
-        let there = self.points.partition_point(|p| p.0.hypot(p.1) <= to + 2.0 * EDGE_MM);
+        let there = self.points.partition_point(|p| p.0.hypot_(p.1) <= to + 2.0 * EDGE_MM);
         // Quadrants that a rectangle reaches into: all, or one or two of them.
         for (xs, ys) in [
             ((-1.0, 1.0), (-1.0, 1.0)),
@@ -210,13 +248,13 @@ impl Around {
             ((-1.0, 0.0), (0.0, 1.0)),
         ] {
             let seat = if xs.0 < 0.0 && xs.1 > 0.0 { Seat::Middle } else { Seat::Corner };
-            if seat == Seat::Corner && self.points.first().is_none_or(|p| p.0.hypot(p.1) >= POINT_MM) {
+            if seat == Seat::Corner && self.points.first().is_none_or(|p| p.0.hypot_(p.1) >= POINT_MM) {
                 continue;
             }
             let rows = strips(&self.points[..there], |p| p.1, ys);
             for (w, column) in strips(&self.points[..there], |p| p.0, xs) {
                 for (h, row) in &rows {
-                    let (reach, inside) = (w.hypot(*h), column.and(*row));
+                    let (reach, inside) = (w.hypot_(*h), column.and(*row));
                     if reach > to || inside.len() > most {
                         break;
                     }
@@ -290,7 +328,7 @@ impl Around {
     /// What speaks against pads belonging to one part; None if that is more than the
     /// limit. What is easy to find out comes first.
     fn unlikely(&self, pads: Set, seat: Seat, limit: f64) -> Option<f64> {
-        let mut cost = self.promise.map_or(0.0, |p| p.broken(pads.len()));
+        let mut cost = self.promise.map_or(0.0, |p| p.broken(pads.len()).min(p.broken(self.pieces(pads))));
         if pads.len() == 1 && self.kept(pads).is_none() {
             cost += ALONE;
         }
@@ -313,19 +351,114 @@ impl Around {
         if cost > limit {
             return None;
         }
+        if self.leaves(pads) {
+            cost += LEFT;
+        }
+        if pads.iter().any(|k| !self.over[k].without(pads).is_empty()) {
+            cost += SOLDERED;
+        }
         let weight = self.weight(pads);
         let between = self.within(self.room(pads)).without(pads);
         let alike = |k: usize| !self.like[k].and(pads).is_empty();
-        if pads.iter().any(|k| self.goes_on(pads, k)) || between.iter().any(alike) {
+        let main = self.main(pads);
+        // What holds the next connector is as close as it likes.
+        let holds = |k: usize| main.len() >= 3 && !main.has(k) && self.like[k].and(pads).len() == 2;
+        if pads.iter().any(|k| !holds(k) && self.goes_on(pads, k)) || between.iter().any(alike) {
             cost += weight * TWIN;
-        } else if !between.is_empty() {
+        } else if !between.without(self.beside(main)).is_empty() {
             cost += weight * STRANGER;
         }
         (cost <= limit).then_some(cost)
     }
 
+    /// The two pads that hold a connector: alike, on both ends of its row and as far from the place, which is the
+    /// middle of the row. None if there are more of that kind.
+    fn holders(&self, row: Set) -> Option<Set> {
+        if row.len() < 2 {
+            return None;
+        }
+        let free = (0..self.points.len()).filter(|k| !row.has(*k) && !self.others.has(*k));
+        let free: Set = free.collect();
+        for across in [true, false] {
+            let along = |k: usize| if across { self.points[k].0 } else { self.points[k].1 };
+            let aside = |k: usize| if across { self.points[k].1 } else { self.points[k].0 };
+            let end = row.iter().map(|k| along(k).abs()).fold(0.0, f64::max);
+            let is_row = end > POINT_MM
+                && row.without(self.mirrored[usize::from(!across)]).is_empty()
+                && row.iter().all(|k| aside(k).abs() < POINT_MM);
+            if !is_row {
+                continue;
+            }
+            let pitch = row.iter().map(|k| self.next[k].0).fold(f64::INFINITY, f64::min);
+            let near = |k: &usize| (end + EDGE_MM..end + 2.0 * pitch).contains(&along(*k).abs()) && aside(*k).abs() < HOLDER_MM;
+            let ends: Set = free.iter().filter(near).collect();
+            let pair = |k: usize| ends.and(self.like[k]).iter().find(|o| distance(self.points[*o], self.image(k, across)) < POINT_MM);
+            let mut pairs = ends.iter().filter_map(|k| pair(k).filter(|o| k < *o).map(|o| (k, o)));
+            if let (Some((a, b)), None) = (pairs.next(), pairs.next())
+                && ends.and(self.like[a]).len() == 2
+            {
+                return Some([a, b].into_iter().collect());
+            }
+        }
+        None
+    }
+
+    fn image(&self, k: usize, across: bool) -> Point {
+        let p = self.points[k];
+        if across { (-p.0, p.1) } else { (p.0, -p.1) }
+    }
+
+    /// Whether pads are left out that look as if they belonged to these.
+    fn leaves(&self, pads: Set) -> bool {
+        let main = self.main(pads);
+        self.holders(main).is_some_and(|h| !h.without(pads).is_empty()) || self.sides(main).without(pads).len() >= 4
+    }
+
+    /// How many pads there are if those that lie on each other are one.
+    fn pieces(&self, pads: Set) -> usize {
+        let (mut left, mut pieces) = (pads, 0);
+        while let Some(first) = left.iter().next() {
+            let mut piece: Set = std::iter::once(first).collect();
+            loop {
+                let more = piece.iter().map(|k| self.over[k].and(left)).fold(piece, Set::or);
+                if more.without(piece).is_empty() {
+                    break;
+                }
+                piece = more;
+            }
+            left = left.without(piece);
+            pieces += 1;
+        }
+        pieces
+    }
+
+    /// The kind of which there are most.
+    fn main(&self, pads: Set) -> Set {
+        pads.iter().map(|k| self.like[k].and(pads)).max_by_key(|m| m.len()).unwrap_or_default()
+    }
+
+    /// Single holes beside a row of pads without any, which has the place in its middle: for a needle or a wire.
+    fn beside(&self, main: Set) -> Set {
+        let Some(k) = main.iter().next().filter(|k| main.len() >= 3 && !self.holes.has(*k)) else { return Set::default() };
+        let Some(axis) = [0, 1].into_iter().find(|a| main.without(self.mirrored[*a]).is_empty()) else { return Set::default() };
+        self.holes.without(self.like[k]).without(self.mirrored[axis])
+    }
+
+    /// Pads around the same place that are like these, but turned by a quarter.
+    fn sides(&self, main: Set) -> Set {
+        let Some(k) = main.iter().next().filter(|_| main.len() >= 8) else { return Set::default() };
+        let (w, h) = self.half[k];
+        let turned = |o: &usize| (self.half[*o].0 - h).abs() < EDGE_MM && (self.half[*o].1 - w).abs() < EDGE_MM;
+        if (w - h).abs() < EDGE_MM {
+            return Set::default();
+        }
+        let far = |k: usize| self.points[k].0.hypot_(self.points[k].1);
+        let reach = main.iter().map(far).fold(0.0, f64::max) * AS_CLOSE;
+        self.like[k].and(self.mirrored[2]).without(self.others).iter().filter(|o| far(*o) < reach).filter(turned).collect()
+    }
+
     fn kept(&self, pads: Set) -> Option<Promise> {
-        self.promise.filter(|p| p.pads == pads.len())
+        self.promise.filter(|p| p.kept(pads.len()))
     }
 
     /// How much it counts that others lie between the pads or next to them: with all
@@ -405,6 +538,15 @@ fn closest(points: &[Point], like: &[Set]) -> Vec<(f64, Set)> {
         (closest, others().filter(|b| far(b) < AS_CLOSE * closest).collect())
     };
     (0..points.len()).map(of).collect()
+}
+
+/// For every pad those that lie on it or touch it.
+fn over(points: &[Point], half: &[(f64, f64)]) -> Vec<Set> {
+    let meets = |a: usize, b: usize| {
+        let far = ((points[a].0 - points[b].0).abs(), (points[a].1 - points[b].1).abs());
+        far.0 < half[a].0 + half[b].0 + EDGE_MM && far.1 < half[a].1 + half[b].1 + EDGE_MM
+    };
+    (0..points.len()).map(|a| (0..points.len()).filter(|b| *b != a && meets(a, *b)).collect()).collect()
 }
 
 /// The points that have one like them on the other side: left and right, up and down,

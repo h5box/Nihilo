@@ -1,0 +1,21 @@
+// C004
+// A tenth more than the input bears.
+use passive
+use power/rt9013
+use world/bench-supply
+
+device Wrong {
+    net MAIN 6.6V
+    net OUT 3.3V
+    net GND ground
+    u: Rt901333
+    u.VIN -- MAIN
+    u.EN -- MAIN
+    u.GND -- GND
+    u.VOUT -- OUT -- r1: Res(1k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+}

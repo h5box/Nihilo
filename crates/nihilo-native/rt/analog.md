@@ -17,11 +17,13 @@ drive resistances, those of supplies and injections) are never below 1 mΩ.
 
 ```
 q = farads · vc                             v_half = 0
-  = farads · v_half · atan(vc / v_half)     otherwise
+  = farads · (floor · vc + (1 - floor) · v_half · atan(vc / v_half))     otherwise
 ```
 
-Ceramic capacitors lose capacitance under bias, `C = farads / (1 + (vc/v_half)²)`:
-`v_half` is the voltage at which half is left.
+Ceramic capacitors lose capacitance under bias, `C = farads (floor + (1 - floor) / (1 + (vc/v_half)²))`:
+`v_half` is the voltage at which half of what can go has gone, `floor` the share that stays at any
+voltage. Without a floor a capacitor that is charged through an inductance rings to several times
+what is measured, for it takes hardly any charge above its rated voltage.
 
 **inductor** `henries · di/dt = va - vb - dcr · i`.
 
@@ -71,7 +73,8 @@ Corners are rounded by at most 1 mA; `io` is below 1 µA at `vout ≥ target`. T
 loop itself is ideal: no load-step undershoot beyond `out_ohms`, no thermal
 shutdown.
 
-**switch** a resistor of `ron` when `closed ≥ 0.5`, else `roff`.
+**switch** a resistor of `ron` when `closed ≥ 0.5`, else `roff`. With `limit` above 0, as a load switch has it, no more than that
+flows in either direction, and what is over stays as a voltage across it. The corner is not rounded.
 
 **supply** `i = (volts - (vp - vm)) / ohms`, sourcing or sinking.
 
@@ -140,6 +143,26 @@ What the motor induces is left out of that. All of them are taken to have the sa
 
 Within a round the current goes no further than to the next bend of `vm(i)`, which falls
 everywhere. Without that two rounds can send each other from one side of a steep piece to the other.
+
+**pair** Two n-channel transistors whose driver says how they switch (`nh_half_bridge()`) become such
+a bridge as well, whose switches, edges and diodes are those of the transistors. The gates stay low
+and the capacitances at the middle are left out of the circuit; what they do is part of the edges.
+For each edge, with `I` the current at that edge out of the ripple (`i - r` or `i + r`), positive if
+the diode of the other one has to give it back, and the gates driven with `gives` and `takes`:
+
+```
+begins, ends   gate from its driver's voltage to vto, or from the top to vto
+I > 0          takes over in   t1 = (cgs + cgd) · sqrt(2 I / kp') / gives,   falls in t2 = cgd · x / gives
+               heat            x · I · (t1/3 + t2/2 + t3) + C · x² / 2       t3: the current that moves C
+               the diode       conducts for gap + begins + t1 - ends
+I < 0          fades in t1 with `takes`, then the coil moves the middle by itself: in C · x / |I|, or as
+               fast as the gate lets it, cgd · x / takes; what is left of the way is hard
+```
+
+`C` is cds + cgd of both, `kp'` contains lambda. The middle has the voltage of the share of the
+period for which it is high, less what the channels, the shunt and the diodes take. New shares
+count at once. The circuit then takes two damped steps of a hundredth of a period, unless something else
+in it is still on its way: whatever is over sooner is no part of a mean.
 
 **pmsm** From each terminal to a star point without a connection:
 
@@ -285,7 +308,9 @@ the parabola through the last two points and the new one; how far the parabola t
 last three points misses the new one tells how wrong that is. The errors may add up to
 200 µV + 0.05 % (`Exact`) or 1 mV + 0.2 % (`Fast`) for node voltages and for the drop
 `dcr · i` of an inductor, so each step may use a tenth of that (`Exact`), or three tenths
-(`Fast`). Within a step the current of a diode or a transistor may differ from a straight
+(`Fast`). Supplies count to the finer of the two in both, and with `Exact` each step to three
+hundredths of it: they fill for thousands of steps, and the moment in which they are full is a
+corner. Within a step the current of a diode or a transistor may differ from a straight
 line by 2 % (`Exact`) or 4 % (`Fast`), because it can follow a voltage exponentially that
 goes in a straight line itself. Steps are whole picoseconds, and the test never asks for
 less than one. Where one is still too long the step is taken with backward Euler: something that
@@ -299,12 +324,23 @@ no parabola goes round such a corner. The rule for diodes and transistors, too, 
 steps of more than 10 ns.
 
 Newton iterates until every node moves by less than 10 µV, and every sixth time goes half the
-way, so that no two points can send it to each other for ever; a step that does not
-converge in 20 iterations is halved. If it still fails at 1 ps the run stops with
-a diagnostic that names the net. Results are never silently wrong.
+way, so that no two points can send it to each other for ever. What is inside a capacitor whose
+capacitance depends on its voltage stops at 0 before it goes to the other side: from there the
+arc tangent leads to the solution from one side, from far away it leads further away. A step that
+does not converge in 40 iterations is halved. If it still fails at 1 ps the run stops with
+a diagnostic that names the nets and the parts whose currents do not settle.
+
+What is known of a result: a step is as exact as the tolerance of the fidelity, a net at rest to 10 µV,
+and one that a pin with `resolution` reads to a tenth of that, or S025 says that it is not. A pin that reads finer than
+10 µV and does not say so gets what is known of its net, and nobody is told.
 
 A cluster whose voltages would change by less than 10 µV in the next second is
 settled and costs nothing until something disturbs it.
+
+Where a pin tells smaller voltages apart (`resolution` in its package), its cluster stops, rests and
+has arrived at a tenth of that instead of 10 µV, but at no less than 1 nV, and its steps may err
+less in the same proportion. What it knows of the supplies it draws from is no further off than
+`resolution`, or 50 µV if that is more: those copies are told on their own, the others at `band`.
 
 `rt/` brings its own exp, log, atan, sin and Wright omega in plain C, and everything
 is compiled with `-ffp-contract=off` and for the baseline of the architecture, because

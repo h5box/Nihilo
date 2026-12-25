@@ -1,7 +1,9 @@
 //! Devices that lack something, or have more of it than usual.
 
 use crate::devices::{Case, HEALTHY, LAMP, alarms, attack, bad, tell};
-use nihilo_ir::{PassedOver, RedteamReport, Verdict};
+use nihilo_ir::{Diag, PassedOver, RedteamReport, Verdict};
+use nihilo_lab::{RedteamOptions, Watch};
+use std::sync::atomic::AtomicBool;
 
 const fn lamp(changes: &'static [(&'static str, &'static str)]) -> Case {
     Case { hardware: LAMP, changes, defines: &[] }
@@ -27,7 +29,7 @@ fn without_connector() {
     ]);
     let r = soldered.attacked(&[]);
     assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
-    assert_eq!(kinds(&r), ["supply", "power-loss", "temperature", "tolerance"]);
+    assert_eq!(kinds(&r), ["supply", "power-loss", "temperature", "second-blow", "tolerance"]);
     assert!(r.attacks.iter().all(|a| !a.name.contains("reversed") && !a.name.contains("at 9V")));
 }
 
@@ -669,8 +671,100 @@ fn unknown_names_are_refused() {
     let mut w = nihilo_lab::Watch { progress: &mut |_| {}, cancel: &false.into() };
     let refused = nihilo_lab::redteam(&p, &d, &options, &mut w).unwrap_err();
     assert_eq!(refused.0.len(), 1);
-    assert_eq!((refused.0[0].code.as_str(), refused.0[0].help.as_deref()), ("E040", Some("did you mean `esd`?")));
+    let help = "did you mean `esd`? kinds of attacks: first, supply, esd, miswire, bus, serial, power-loss, temperature, operator, \
+                second-blow, tolerance, stimulus; `nihilo redteam --list` names every single one";
+    assert_eq!((refused.0[0].code.as_str(), refused.0[0].help.as_deref()), ("E040", Some(help)));
     assert_eq!(attack(&p, &d, &["supply power reversed"]).attacks.len(), 1);
+}
+
+/// One spark for each contact, and one wire that slips from each to the next one: with no more
+/// than that a board of twenty contacts is asked in a minute.
+#[test]
+fn the_cheap_ones_that_kill() {
+    let changes = &[
+        ("use passive\n", "use passive\nuse diode/smf5v0a\n"),
+        ("    ldo: Ap2112k33", "    plug.P3 -- tap: Smf5v0a -- GND\n    plug.P3 -- rtap: Res(10k) -- V3V3\n    ldo: Ap2112k33"),
+    ];
+    let r = lamp(changes).attacked(&["first"]);
+    let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+    // P4 leads nowhere, P1 is ground. P3 lies beside the 5 V of P2, and not beside ground.
+    let all = ["supply power reversed", "esd +8kV on plug.P2 at rest", "esd +8kV on plug.P3 at rest", "miswire plug.P3 to VIN (5V) for 1s"];
+    assert_eq!(names, all);
+}
+
+/// Why there are second blows at all: each of the two alone leaves this device unharmed.
+#[test]
+fn one_blow_does_not_show_it() {
+    let r = Case { hardware: HEALTHY, changes: &[], defines: &["TELLS_OF_ONE_TROUBLE"] }.attacked(&["temperature", "operator"]);
+    assert!(r.attacks.len() > 5 && bad(&r).is_empty(), "{}", tell(&bad(&r)));
+}
+
+const PADS: &str =
+    "    footprint \"X\" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }\n    body 1mm x 1mm x 1mm\n}\n\n";
+
+/// Cells that a person puts into a holder go in the wrong way round one day.
+#[test]
+fn cells_the_wrong_way_round() {
+    // The harness puts the cells in, or the part brings its own.
+    let holder = "part Holder {\n    class battery\n    pin 1 PLUS passive\n    pin 2 MINUS passive\n";
+    let cells = "part Cells {\n    class battery\n    pin 1 PLUS passive\n    pin 2 MINUS passive\n    \
+                 model { supply s PLUS MINUS volts 5V ohms 0.3ohm }\n";
+    let own = |part: &str| -> &'static str { Box::leak(format!("{part}{PADS}device Lamp {{").into_boxed_str()) };
+    const PLUG: (&str, &str) = ("    plug: Header4\n    plug.P1 -- GND\n", "    cells: Holder\n    cells.MINUS -- GND\n");
+    const LEAD: &str = "    plug.P2 -- rin: Res(22) -- din: Diode4148 -- VIN\n";
+    const BENCH: &str = "        power: BenchSupply\n        power.P -- plug.P2\n        power.N -- GND\n";
+    let plugged = ("power.P -- plug.P2", "power.P -- cells.PLUS");
+    let fed = (LEAD, "    cells.PLUS -- VIN\n");
+    let alone = ("    plug: Header4\n    plug.P1 -- GND\n", "    cells: Cells\n    cells.MINUS -- GND\n");
+    let changes: [Vec<(&'static str, &'static str)>; 3] = [
+        vec![("device Lamp {", own(holder)), PLUG, fed, plugged],
+        vec![("device Lamp {", own(cells)), alone, fed, ("    harness {\n", ""), (BENCH, ""), ("    }\n\n    board", "\n    board")],
+        // A diode keeps them away.
+        vec![("device Lamp {", own(holder)), PLUG, (LEAD, "    cells.PLUS -- din: Diode4148 -- VIN\n"), plugged],
+    ];
+    let [there, own, guarded] = changes.map(|c| lamp(Box::leak(c.into_boxed_slice())).attacked(&["supply"]));
+    assert_eq!(verdict(&there, "supply power reversed"), Verdict::Damaged);
+    assert_eq!(verdict(&own, "supply cells reversed"), Verdict::Damaged);
+    assert!(verdict(&guarded, "supply power reversed") < Verdict::Damaged, "{}", tell(&bad(&guarded)));
+    // Another number of volts does not fit into a holder.
+    assert!(there.attacks.iter().all(|a| !a.name.contains("at 9V")));
+}
+
+/// Pads that wires of the harness end on are contacts, whatever their class says: whoever calls them
+/// something else is told that they were spared.
+#[test]
+fn pads_that_nobody_strikes() {
+    let own = |class: &str| -> &'static str {
+        let part = format!("part Pads {{\n    class {class}\n    pin 1 P1 passive\n    pin 2 P2 passive\n{PADS}device Lamp {{");
+        Box::leak(part.into_boxed_str())
+    };
+    let made = |class: &str, only: &[&str]| {
+        let changes: Vec<(&'static str, &'static str)> =
+            vec![("device Lamp {", own(class)), ("    plug: Header4\n", "    plug: Pads\n"), ("-- din: Diode4148 -- VIN", "-- VIN")];
+        lamp(Box::leak(changes.into_boxed_slice())).attacked(only)
+    };
+    let said = |r: &RedteamReport| {
+        let all = r.attacks.iter().flat_map(|a| &a.findings).filter(|f| f.code == "R009");
+        all.map(|f| f.message.clone()).collect::<Vec<_>>().join("\n")
+    };
+    let (struck, spared) = (made("connector", &["first"]), made("other", &[]));
+    assert!(kinds(&struck).contains(&"esd") && !kinds(&spared).contains(&"esd"));
+    assert!(!said(&struck).contains("other"), "{}", said(&struck));
+    let text = said(&spared);
+    assert!(text.contains("plug.P2") && text.contains("class `other`"), "{text}");
+}
+
+/// A supply whose stimulus ends at 3 V cannot be taken away: the advice is about that range, and not
+/// about the circuit.
+#[test]
+fn a_range_that_ends_too_early() {
+    let narrow = "part Narrow {\n    class harness\n    pin 1 P power-out\n    pin 2 N ground\n    \
+                  stimulus volts 5V 3V..5.5V \"voltage of the cells\"\n    model { supply s P N volts volts ohms 0.05ohm }\n}\n\ndevice Lamp {";
+    let changes = Box::leak(Box::new([("device Lamp {", narrow), ("power: BenchSupply", "power: Narrow")]));
+    let r = lamp(changes).attacked(&["supply power sags to 500mV"]);
+    let f = r.attacks[0].findings.iter().find(|f| f.code == "R007").unwrap_or_else(|| panic!("{}", tell(&[&r.attacks[0]])));
+    let help = f.help.as_deref().unwrap();
+    assert!(help.contains("`volts` of `Narrow`") && help.contains("500mV..5.5V") && !help.contains("simplify"), "{help}");
 }
 
 /// A battery and a motor that belong to the device and hang on its plug.
@@ -743,4 +837,73 @@ fn with_its_own_battery() {
     assert!(has("supply pack") && has("miswire plug.P3 and plug.P4 exchanged"), "{:?}", kinds(&r));
     // 4.8 V over 10 ohms, without the transistor in the way.
     assert_eq!(verdict(&r, "miswire plug.P4 to VBAT (5V) for 1s"), Verdict::Damaged);
+}
+
+/// An electronic load can be a short circuit. That the source takes one along does not say that its
+/// device has to bear that, only what its scenarios make of the load does.
+#[test]
+fn what_an_instrument_is_never_told() {
+    const LOADED: &[(&str, &str)] = &[
+        ("use world/terminal", "use world/terminal\nuse world/bench-load"),
+        (
+            "        term: Terminal(115200baud)",
+            "        load: BenchLoad\n        load.P -- V3V3\n        load.N -- GND\n        term: Terminal(115200baud)",
+        ),
+        ("    ambient 23C\n", "    ambient 23C\n    at 50ms set load.amps 5mA\n    at 100ms set load.amps 2mA\n"),
+    ];
+    let case = Case { hardware: HEALTHY, changes: LOADED, defines: &[] };
+    let (p, d) = case.compile();
+    let mut w = Watch { progress: &mut |_| {}, cancel: &AtomicBool::new(false) };
+    let all = nihilo_lab::attacks(&p, &d, 1, &mut w).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+    let of_load: Vec<&str> = all.iter().map(|a| a.name.as_str()).filter(|n| n.contains(" load.")).collect();
+    assert_eq!(of_load, ["stimulus load.amps at 5mA"]);
+    // The world itself is turned as before, and what is listed can be asked for.
+    assert!(all.iter().any(|a| a.name == "stimulus host.flipped at 1") && all.iter().any(|a| a.first));
+    let r = attack(&p, &d, &["stimulus load.amps at 5mA"]);
+    assert_eq!(r.attacks.len(), 1);
+    let r = attack(&p, &d, &["stimulus"]);
+    let notes: Vec<&Diag> = r.attacks.iter().flat_map(|a| &a.findings).filter(|f| f.code == "R018").collect();
+    assert_eq!(notes.len(), 1);
+    assert_eq!(notes[0].data["stimuli"], serde_json::json!(["load.shorted"]));
+    let options = RedteamOptions { seed: 1, only: vec!["short".into()] };
+    let wrong = nihilo_lab::redteam(&p, &d, &options, &mut w).unwrap_err();
+    let help = wrong.0[0].help.as_deref().unwrap_or_default();
+    assert!(help.contains("supply, esd, miswire") && help.contains("nihilo redteam --list"), "{help}");
+}
+
+/// Once the plug was out, a converter that began once its supply stood holds the supply down for good. The
+/// regulator gets hot, but what is wrong is said to be the net.
+#[test]
+fn a_supply_that_stays_down() {
+    const HELD: &[(&str, &str)] = &[
+        (
+            "device Healthy {",
+            "part Converter {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model {
+        diode d P a is 1e-9 n 1
+        resistor r a g ohms 10k
+        capacitor c g N farads 10u
+        load l P m amps 300mA volts_min 1V
+        nmos on m g N vto 1.5 kp 30
+    }
+}
+
+device Healthy {",
+        ),
+        (
+            "        term: Terminal(115200baud)",
+            "        load: Converter\n        load.P -- V3V3\n        load.N -- GND\n        term: Terminal(115200baud)",
+        ),
+    ];
+    let r = Case { hardware: HEALTHY, changes: HELD, defines: &[] }.attacked(&["stimulus host.connected at 0"]);
+    let hot: Vec<&Diag> = r.attacks[0].findings.iter().filter(|f| f.code == "R003").collect();
+    assert!(!hot.is_empty(), "{:?}", r.attacks[0].findings);
+    for f in hot {
+        assert!(f.message.contains("; V3V3 has hung at ") && f.message.ends_with(" instead of 3.3V since then"), "{}", f.message);
+        assert!(f.help.as_ref().is_some_and(|h| h.contains("V3V3") && !h.contains("larger part")), "{:?}", f.help);
+        assert_eq!(f.data["hung"]["net"], "V3V3");
+    }
 }

@@ -49,6 +49,44 @@ pub fn rect(p: &Placement, r: &RectMm) -> Shape {
 /// number is known for screws, where Murata only says as far as possible.
 pub const BEND_MM: f64 = 5.0;
 
+/// So far a spark may run through copper from a contact to the part that takes it. An estimate:
+/// a track has about 1 nH per millimetre, and with 30 A within a nanosecond (IEC 61000-4-2, 8 kV)
+/// each of them adds 30 V, 300 V in all. The papers of the makers say as close as possible and name
+/// no number.
+pub const SPARK_MM: f64 = 10.0;
+
+/// A net on which sparks come in, with the plugs on it and the parts that take them.
+pub struct Struck {
+    pub net: NetId,
+    pub plugs: Vec<PartId>,
+    pub clamps: Vec<PartId>,
+}
+
+/// Every net that has both, in the order of the nets.
+pub fn struck(d: &Design) -> Vec<Struck> {
+    let one = |net: NetId| {
+        let of = |is: &dyn Fn(PartId) -> bool| {
+            let mut all: Vec<PartId> = d.pins_on(net).map(|(r, _)| r.part).filter(|p| d.def(*p).on_board() && is(*p)).collect();
+            all.sort_unstable();
+            all.dedup();
+            all
+        };
+        let plug = |p: PartId| d.def(p).class == PartClass::Connector;
+        Struck { net, plugs: of(&plug), clamps: of(&|p| !plug(p) && takes_sparks(d, p)) }
+    };
+    let signals = (0..d.nets.len()).filter(|n| d.nets[*n].kind != NetKind::Ground).map(one);
+    signals.filter(|s| !s.plugs.is_empty() && !s.clamps.is_empty()).collect()
+}
+
+/// A part to ground whose datasheet names the spark that it takes, or a diode for pulses alone:
+/// one that rectifies has a current for ever as well.
+fn takes_sparks(d: &Design, part: PartId) -> bool {
+    let def = d.def(part);
+    let pulses = def.class == PartClass::Diode && def.ratings.peak_amps.is_some() && def.ratings.amps.is_none();
+    let grounded = d.parts[part].pins.iter().flatten().any(|n| d.nets[*n].kind == NetKind::Ground);
+    grounded && (pulses || def.ratings.esd_contact_volts.is_some())
+}
+
 /// Whether a part cracks when the board bends: a capacitor of a ceramic that loses capacitance
 /// under voltage, as long as a 1206 or longer. Shorter ones bend with the board.
 pub fn is_brittle(d: &Design, part: PartId) -> bool {
@@ -108,6 +146,26 @@ pub fn fixed(d: &Design, part: PartId) -> Option<Placement> {
         PlacementHint::Edge { side, at_mm: Some(along) } => Some(at_edge(d, part, side, along)),
         _ => None,
     })
+}
+
+/// The chip that reads the end of a shaft, and the middle of a round board, where that shaft ends:
+/// its magnet turns above the chip, and a tenth of a millimetre beside the axis is an error of the
+/// angle. None if the source puts the chip somewhere, if there is another that might be meant, and
+/// if the shaft goes through the board.
+pub fn axis(d: &Design) -> Option<(PartId, Point)> {
+    let b = &d.board;
+    let middle = (b.width_mm / 2.0, b.height_mm / 2.0);
+    let is_round = b.outline.is_empty() && (b.width_mm - b.height_mm).abs() < 1e-9 && b.corner_mm >= middle.0 - 1e-9;
+    let reads = |p: &PartId| {
+        let def = d.def(*p);
+        def.class == PartClass::Sensor && def.ports.iter().any(|x| x.interface == Interface::Shaft)
+    };
+    let mut all = d.real_parts().map(|(p, _)| p).filter(reads);
+    let (part, other) = (all.next()?, all.next());
+    let is_given = |h: &PlacementHint| !matches!(h, PlacementHint::Bottom);
+    let open = b.cutouts.iter().map(cutout).any(|c| c.distance_to(middle) == 0.0)
+        || b.holes.iter().any(|h| Shape::disc((h.x_mm, h.y_mm), h.drill_mm).distance_to(middle) == 0.0);
+    (is_round && other.is_none() && !open && !d.parts[part].hints.iter().any(is_given)).then_some((part, middle))
 }
 
 /// What parts leave free along the edge of the board: their pads end [`EXCESS_MM`] inside

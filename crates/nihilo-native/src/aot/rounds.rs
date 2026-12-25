@@ -120,10 +120,13 @@ impl Search<'_> {
             self.patience -= 1;
             let inst = &code.inst;
             let copied = code.copied.and_then(|bits| Some((self.about.memory.ram(at, inst.length)?, bits)));
-            let step = |does| Step { at, inst: inst.clone(), copied, does };
             let mut then = known;
             inst.ops.iter().for_each(|op| then.after(op));
             let to = inst.jump().map(|(to, _)| then.of(to));
+            // Through a register it always jumps there in this loop, and the round is paid for as a whole.
+            let crosses = |to: u32| to % 4 == 2 && insts.get(&to).is_some_and(|c| c.inst.length == 4);
+            let across = if to.flatten().is_some_and(crosses) { self.about.across } else { 0 };
+            let step = |does| Step { at, inst: Inst { across, ..inst.clone() }, copied, does };
             if at == self.last {
                 self.way.push(step(true));
                 self.found = (to == Some(Some(self.head))).then(|| self.way.clone()).or(self.found.take());
@@ -158,7 +161,8 @@ impl Search<'_> {
             Op::Set { .. } | Op::Math { .. } | Op::Test { .. } | Op::Compare { .. } | Op::Choose { .. } => true,
             Op::Pure { .. } | Op::Load { .. } | Op::Jump { .. } => true,
             Op::When(_) => i == 0,
-            Op::Store { .. } | Op::Special { .. } | Op::Divisor(_) | Op::Event { .. } => false,
+            // Rounds have to take the same time, or there is no saying when the next one looks.
+            Op::Store { .. } | Op::Special { .. } | Op::Divisor(_) | Op::Limit(_) | Op::Zeros { .. } | Op::Event { .. } => false,
         });
         // The stack pointer is under observation.
         let still = inst.ops.iter().all(|op| op.result() != Some(self.about.roles.stack));
@@ -393,7 +397,9 @@ fn foresee(op: &Op, line: &dyn Fn(Value) -> String, needed: bool, does: bool, co
         }
         Op::Choose { ref when, yes, no, .. } => format!("nh_fixed({})", choose_text(when, &only, yes, no)),
         Op::Pure { name, of: [a, b, c], .. } => format!("nh_fixed({name}({}, {}, {}))", only(a), only(b), only(c)),
-        Op::Jump { .. } | Op::Store { .. } | Op::Special { .. } | Op::Divisor(_) | Op::Event { .. } => return None,
+        Op::Jump { .. } | Op::Store { .. } | Op::Special { .. } | Op::Divisor(_) | Op::Limit(_) | Op::Zeros { .. } | Op::Event { .. } => {
+            return None;
+        }
     };
     op.result().map(|to| format!("r_{} = {value};", name(to)))
 }

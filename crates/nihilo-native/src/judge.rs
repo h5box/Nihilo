@@ -92,19 +92,19 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     let mut out = Diags::default();
     let mut worst: BTreeMap<(String, &str), (&SimReport, Overload)> = BTreeMap::new();
     for r in runs {
-        let mut told = BTreeSet::new();
+        let (mut told, mut nowhere) = (BTreeSet::new(), BTreeSet::new());
         for c in r.checks.iter().filter(|c| !c.passed) {
             let mut broken = missed(d, r, c);
+            let node = r.nodes.get(c.node);
             // Often it is the reason, and once is enough.
+            if let Some(lost) = node.filter(|n| !nowhere.contains(&c.node) && undriven(d, r, n, c)).and_then(|n| into_nowhere(d, n)) {
+                broken.message += &lost;
+                nowhere.insert(c.node);
+            }
             if told.insert(c.node)
-                && let Some(n) = r.nodes.get(c.node)
+                && let Some(remarks) = node.and_then(remarks)
             {
-                if let Some(lost) = into_nowhere(d, n) {
-                    broken.message += &lost;
-                }
-                if let Some(remarks) = remarks(n) {
-                    broken.help = broken.help.map(|help| format!("{help}; {remarks}"));
-                }
+                broken.help = broken.help.map(|help| format!("{help}; {remarks}"));
             }
             out.push(broken);
         }
@@ -130,6 +130,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     fed_through_signals(d, runs, &mut out);
     floating(d, runs, &mut out);
     unwatched(d, runs, &mut out);
+    too_fine(d, runs, &mut out);
     runs.iter().for_each(|r| bitten(d, r, &mut out));
     out
 }
@@ -155,8 +156,13 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
     let help = match checks.filter(|e| e.text == c.text).map(|e| &e.check).next() {
         Some(Expectation::Received { part, .. } | Expectation::NotReceived { part, .. }) => {
             let path = &d.parts[*part].path;
+            let display = d.def(*part).class == PartClass::Display;
             let said = r.nodes.get(c.node).and_then(|n| n.consoles.get(path)).map_or("", String::as_str);
             match said.lines().rfind(|l| !l.trim().is_empty()) {
+                Some(line) if display => {
+                    format!("the last that stood on `{path}` is `{}`; `{sim}` shows what came before", ending(line.trim()))
+                }
+                None if display => format!("nothing that can be read stood on `{path}`; `{sim} --frames` shows its pictures"),
                 Some(line) => format!("the last that `{path}` received is `{}`; `{sim}` shows what came before", ending(line.trim())),
                 None => format!("`{path}` received nothing at all"),
             }
@@ -167,6 +173,14 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
             | Expectation::Color { part, .. }
             | Expectation::ColorThroughout { part, .. },
         ) => format!("`{sim} --frames` shows what `{}` looks like whenever it changes", d.parts[*part].path),
+        Some(Expectation::Fault { part, .. }) => {
+            let path = &d.parts[*part].path;
+            let log = r.nodes.get(c.node).map_or(&[][..], |n| &n.log);
+            match log.iter().find(|l| l.fault && l.part == *path) {
+                Some(l) => format!("`{path}` reported `{}` at {}", l.text, format_si(l.at, Unit::Second)),
+                None => format!("`{path}` reported no fault"),
+            }
+        }
         Some(Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. }) => {
             format!("`{sim} --wave {}` shows what it does, and when", d.nets[*net].name)
         }
@@ -176,6 +190,35 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
         .at_opt(c.span.as_ref())
         .help(help)
         .data(serde_json::json!({ "scenario": r.scenario, "node": c.node, "at": c.at }))
+}
+
+/// Whether no controller has ever driven or pulled a net from which what a promise is about could be reached, supplies
+/// left aside. Otherwise an output that leads nowhere is not the reason why the promise is broken.
+fn undriven(d: &Design, r: &SimReport, n: &NodeReport, c: &CheckResult) -> bool {
+    let checks = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
+    let Some(check) = checks.filter(|e| e.text == c.text).map(|e| &e.check).next() else { return false };
+    let mut open: Vec<NetId> = match check {
+        Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => vec![*net],
+        Expectation::Received { part, .. }
+        | Expectation::NotReceived { part, .. }
+        | Expectation::Fault { part, .. }
+        | Expectation::Amps { part, .. }
+        | Expectation::Lit { part, .. }
+        | Expectation::LitThroughout { part, .. }
+        | Expectation::Color { part, .. }
+        | Expectation::ColorThroughout { part, .. } => d.parts[*part].pins.iter().flatten().copied().collect(),
+    };
+    open.retain(|net| d.nets[*net].kind == NetKind::Signal);
+    let mut reached: BTreeSet<NetId> = open.iter().copied().collect();
+    while let Some(net) = open.pop() {
+        for (pin, _) in d.pins_on(net).filter(|(pin, _)| d.def(pin.part).class != PartClass::Mcu) {
+            let behind = d.parts[pin.part].pins.iter().flatten().filter(|n| d.nets[**n].kind == NetKind::Signal);
+            open.extend(behind.filter(|n| reached.insert(**n)));
+        }
+    }
+    let drives = |s: &PinStress| s.held && d.def(s.pin.part).class == PartClass::Mcu;
+    let nets = n.pins.iter().filter(|s| drives(s)).filter_map(|s| d.parts[s.pin.part].pins[s.pin.pin]);
+    !reached.is_empty() && !nets.into_iter().any(|net| reached.contains(&net))
 }
 
 /// Outputs of the firmware that nothing receives.
@@ -447,7 +490,38 @@ fn bitten(d: &Design, r: &SimReport, out: &mut Diags) {
     }
 }
 
-/// Inputs whose level nothing guarantees.
+/// Pins that tell less apart than the simulation knows of their nets. As long as the supply rests, it
+/// knows all of it.
+fn too_fine(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// V by which a supply that rests is seen to move.
+    const RESTS: f64 = 100e-6;
+    let moves = |rail: NetId| {
+        let nets = runs.iter().flat_map(|r| r.nodes.iter().filter_map(move |n| n.nets.get(rail).map(|s| (s, r))));
+        let mut far = nets.map(|(s, r)| (s.settled_max_volts - s.settled_min_volts, r)).filter(|(far, _)| *far > RESTS);
+        far.next().map(|(_, r)| r)
+    };
+    let mut told = BTreeSet::new();
+    for f in crate::circuit::followers(d) {
+        let Some(r) = moves(f.rail) else { continue };
+        if !told.insert(f.pin) {
+            continue;
+        }
+        let path = d.pin_path(f.pin);
+        let [off, fine] = [f.volts, f.resolution].map(|v| format_si(v, Unit::Volt));
+        let rail = &d.nets[f.rail].name;
+        out.push(
+            Diag::warning("S025", format!("{path} tells {fine} apart, and its net is only computed to {off} while {rail} moves, as in `{}`", r.scenario))
+                .at_opt(d.parts[f.pin.part].origin.as_ref())
+                .about(path)
+                .help(format!(
+                    "do not believe the last digits that `nihilo sim` shows; measure against a reference that does not move, or in proportion to {rail}"
+                ))
+                .data(serde_json::json!({ "resolution": f.resolution, "volts": f.volts, "supply": rail, "scenario": r.scenario })),
+        );
+    }
+}
+
+/// Inputs whose level nothing guarantees. One that is tied to a supply of its own chip comes and goes with that.
 fn doubts(d: &Design, runs: &[SimReport], out: &mut Diags) {
     let mut worst: BTreeMap<PinRef, (u64, &SimReport)> = BTreeMap::new();
     for (s, r) in runs.iter().flat_map(|r| r.nodes.iter().flat_map(move |n| n.pins.iter().map(move |s| (s, r)))) {
@@ -456,6 +530,8 @@ fn doubts(d: &Design, runs: &[SimReport], out: &mut Diags) {
             *seen = (s.doubtful, r);
         }
     }
+    let powers = |net: NetId, part: PartId| d.pins_on(net).any(|(r, def)| r.part == part && def.kind == PinKind::PowerIn);
+    worst.retain(|pin, _| !d.parts[pin.part].pins[pin.pin].is_some_and(|net| powers(net, pin.part)));
     for (pin, (count, r)) in worst.into_iter().filter(|(_, (count, _))| *count > 0) {
         let path = d.pin_path(pin);
         let text = format!("{path} left the guaranteed level {count} times in `{}` without switching", r.scenario);
@@ -673,5 +749,20 @@ mod tests {
         r.nodes[0].firmware[0].ram_bytes = 2052;
         pin(&d, &mut r, "env.SDA").doubtful = 3;
         assert_eq!(codes(&d, &[r]), ["S004 ", "S005 ", "S006 env.SDA"]);
+    }
+
+    /// Of its address pin, tied to its own supply, the sensor says nothing when both fall.
+    #[test]
+    fn an_input_on_its_own_supply() {
+        let mut d = sample();
+        let at = |d: &Design, name: &str| {
+            let id = d.part_by_path("env").unwrap();
+            PinRef { part: id, pin: d.def(id).pins.iter().position(|p| p.name == name).unwrap() }
+        };
+        let (sda, own) = (at(&d, "SDA"), d.supply_net(at(&d, "SDA")).unwrap());
+        d.parts[sda.part].pins[sda.pin] = Some(own);
+        let mut r = quiet(&d, "boot", 1);
+        pin(&d, &mut r, "env.SDA").doubtful = 3;
+        assert_eq!(codes(&d, &[r]), [""; 0]);
     }
 }

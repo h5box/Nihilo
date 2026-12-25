@@ -178,3 +178,52 @@ fn firmware_for_what_is_no_controller() {
     let e = nihilo_native::build_with(&p, &d, &firmware).unwrap_err();
     assert_eq!(e.0.iter().map(|d| d.code.as_str()).collect::<Vec<_>>(), ["C050"], "{:?}", e.0);
 }
+
+/// Something that happens with every cycle of the cores and slowly gets out of step with them, so that
+/// sooner or later it comes a picosecond after one of them has its turn while the other is on its way.
+const TICKER: &str = r#"
+#include "nh_model.h"
+static void again(nh_part *p, void *state) {
+    uint32_t *ticks = state;
+    nh_drive(p, PIN_TICK, ++*ticks % 2 ? NH_HIGH : NH_LOW);
+    nh_wake_at(p, nh_now(p) + 20833 + (*ticks % 3 == 0) + (*ticks % 60 == 0));
+}
+static void start(nh_part *p, void *state, bool on) {
+    if (on)
+        again(p, state);
+}
+const nh_model ticker = {.name = "ticker", .state_size = sizeof(uint32_t), .power = start, .wake = again};
+"#;
+const BLINK: &str = r#"
+#include "board.h"
+#include "hal.h"
+int main(void) {
+    hal_pin_mode(PIN, HAL_OUT);
+    for (int n = 0;; n++) {
+        hal_pin_write(PIN, n % 5 < 2);
+        hal_pin_write(PIN, n % MANY == 0);
+    }
+}
+"#;
+
+#[test]
+fn a_moment_right_after_that_of_a_core() {
+    let mut p = board("cores-moment", "Ch32v003", "");
+    for (chip, net, many) in [("hub", "BOARD_ONE", "7"), ("radio", "BOARD_TWO", "3")] {
+        std::fs::write(p.root.join(format!("fw/{chip}.c")), BLINK.replace("PIN", net).replace("MANY", many)).unwrap();
+    }
+    let mut package = p.registry.get("mcu/ch32v003").unwrap().clone();
+    let text = package.text("package.nhl").unwrap();
+    let ticker = "part Ticker {\n    class harness\n    brief \"Ticks\"\n    pin 1 TICK output\n    pin 2 GND ground\n    \
+                  behavior \"ticker.c\" { symbol ticker }\n}\n";
+    package.files.insert("package.nhl".into(), format!("{text}\n{ticker}").into_bytes().into());
+    package.files.insert("ticker.c".into(), TICKER.as_bytes().to_vec().into());
+    p.registry.insert(package);
+    let main = p.overlay.values_mut().next().unwrap();
+    let harness = "z: Ticker\n        z.GND -- GND\n        z.TICK -- TICK\n        x: Terminal";
+    let nets = "net ONE\n    net TWO\n    net TICK\n    hub.out(one) -- ONE\n    radio.out(two) -- TWO\n    ONE -- r1: Res(10kohm) -- GND\n    TWO -- r2: Res(10kohm) -- GND\n    harness {";
+    *main = main.replace("x: Terminal", harness).replace("harness {", nets).replace("for 30ms", "for 60ms");
+    let (d, image) = made(&p);
+    let r = fake::run(&image, &d, "talk");
+    assert!(r.nodes[0].firmware.iter().all(|f| f.instructions > 10_000), "{:?}", r.nodes[0].firmware);
+}

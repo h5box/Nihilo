@@ -5,6 +5,7 @@
 //! adds a [`Layout`], and everything a stage wants to complain about is a
 //! [`Diag`]. Electrical values are SI base units (`f64`); geometry is in
 //! millimetres and every such field says so with an `_mm` suffix.
+#![deny(clippy::disallowed_methods)]
 
 pub mod assembly;
 pub mod base64;
@@ -17,9 +18,11 @@ mod diag;
 pub mod gear;
 mod layout;
 pub mod machine;
+pub mod math;
 mod part;
 mod plastic;
 mod report;
+mod safety;
 mod scenario;
 pub mod series;
 pub mod sheet;
@@ -36,6 +39,7 @@ pub use layout::*;
 pub use part::*;
 pub use plastic::*;
 pub use report::*;
+pub use safety::*;
 pub use scenario::*;
 pub use stackup::*;
 pub use units::*;

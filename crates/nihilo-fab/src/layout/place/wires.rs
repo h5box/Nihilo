@@ -4,6 +4,7 @@
 use super::model::{Contact, Model, Net};
 use super::near::{Grid, Set};
 use super::room::Block;
+use super::tree::Tree;
 use nihilo_geom::Point;
 
 /// Two tracks that cross need a via or a detour.
@@ -55,8 +56,10 @@ struct Trial {
     bounds: Vec<Block>,
     crossed: Vec<(usize, u32)>,
     ends: Vec<Contact>,
-    /// Ends that are not yet in the tree: which, how far, and from which.
-    rest: Vec<(usize, f64, usize)>,
+    /// Of every end of every net whether it moves, and which do.
+    moves: Vec<bool>,
+    moving: Vec<(usize, usize)>,
+    tree: Tree,
     /// Wires that are new, and those that are gone.
     fresh: Vec<Wire>,
     gone: Vec<Wire>,
@@ -83,7 +86,13 @@ impl<'m> Wiring<'m> {
             crosses: vec![(Set::new(count), 0); count],
             grid: Grid::new(count, m.board.width, m.board.height),
             loads: vec![0.0; wires + count],
-            trial: Trial { touched: vec![false; count], saving: vec![0.0; count], near: Set::new(count), ..Trial::default() },
+            trial: Trial {
+                touched: vec![false; count],
+                saving: vec![0.0; count],
+                moves: vec![false; wires + count],
+                near: Set::new(count),
+                ..Trial::default()
+            },
         };
         // All nets are new.
         w.trial.nets = (0..count).collect();
@@ -124,6 +133,8 @@ impl<'m> Wiring<'m> {
                 t.nets.push(n);
             }
             t.saving[n] += self.loads[self.first[n] + n + end];
+            t.moves[self.first[n] + n + end] = true;
+            t.moving.push((n, end));
         }
         t.nets.sort_unstable_by_key(|n| (self.nets[*n].ends.len(), *n));
         let count = self.nets.len();
@@ -155,31 +166,26 @@ impl<'m> Wiring<'m> {
     /// where a contact of an item is.
     fn connect(&mut self, k: usize, at: &impl Fn(usize, usize) -> Contact) -> f64 {
         let t = &mut self.trial;
-        let Net { ends, weight } = &self.nets[t.nets[k]];
+        let n = t.nets[k];
+        let Net { ends, weight } = &self.nets[n];
         t.ends.clear();
         t.ends.extend(ends.iter().map(|(item, contact)| at(*item, *contact)));
         let at = &t.ends;
         let way = |i: usize, j: usize| weight * if ends[i].0 == ends[j].0 { octile(at[i].at, at[j].at) } else { run(&at[i], &at[j]) };
-        // Prim's algorithm.
-        t.rest.clear();
-        t.rest.extend((1..ends.len()).map(|i| (i, f64::INFINITY, 0)));
-        let (mut last, mut sum) = (0, 0.0);
-        while !t.rest.is_empty() {
-            let (mut next, mut least) = (0, f64::INFINITY);
-            for (k, r) in t.rest.iter_mut().enumerate() {
-                let d = way(last, r.0);
-                if d < r.1 {
-                    (r.1, r.2) = (d, last);
-                }
-                if r.1 < least {
-                    (next, least) = (k, r.1);
-                }
-            }
-            let (end, length, from) = t.rest.swap_remove(next);
-            t.wires.push(Wire { from: at[from].at, to: at[end].at, ends: (from.min(end), from.max(end)), length });
-            sum += length;
-            last = end;
+        // Where only a few of many have moved most of the tree is known. The first tree of all has
+        // none before it, and nothing that moves.
+        const MANY: usize = 10;
+        const SHARE: usize = 3;
+        let moves = &t.moves[self.first[n] + n..][..ends.len()];
+        let moving = moves.iter().filter(|m| **m).count();
+        if ends.len() >= MANY && (1..=ends.len() / SHARE).contains(&moving) {
+            let old = self.wires[self.first[n]..self.first[n + 1]].iter().map(|w| (w.ends.0, w.ends.1, w.length));
+            t.tree.mend(ends.len(), old, moves, way);
+        } else {
+            t.tree.grow(ends.len(), way);
         }
+        let sum = t.tree.edges.iter().map(|e| e.length).sum();
+        t.wires.extend(t.tree.edges.iter().map(|e| Wire { from: at[e.a].at, to: at[e.b].at, ends: (e.a, e.b), length: e.length }));
         t.bounds.push(hull_of(&t.wires[t.first[k]..]));
         t.first.push(t.wires.len());
         t.lengths.push(sum);
@@ -269,19 +275,23 @@ impl<'m> Wiring<'m> {
         for n in &self.trial.nets {
             self.trial.touched[*n] = false;
         }
+        for (n, end) in self.trial.moving.drain(..) {
+            self.trial.moves[self.first[n] + n + end] = false;
+        }
     }
 }
 
-/// Wires that are only in `new`, and those that are only in `old`.
+/// Wires that are new, and those that are gone. A mended tree has what stays in its old order and
+/// the rest behind it. Of another one a wire may be in both, which adds what it takes away.
 fn changes(old: &[Wire], new: &[Wire], fresh: &mut Vec<Wire>, gone: &mut Vec<Wire>) {
-    let same = |a: &Wire, b: &Wire| a.ends == b.ends && (a.from, a.to) == (b.from, b.to) || (a.from, a.to) == (b.to, b.from);
+    let same = |a: &Wire, b: &Wire| a.ends == b.ends && (a.from, a.to) == (b.from, b.to);
     fresh.clear();
     gone.clear();
-    // Trees grow in the same order for as long as nothing has changed.
-    let head = old.iter().zip(new).take_while(|(a, b)| same(a, b)).count();
-    let (old, new) = (&old[head..], &new[head..]);
-    fresh.extend(new.iter().filter(|n| !old.iter().any(|o| same(o, n))));
-    gone.extend(old.iter().filter(|o| !new.iter().any(|n| same(o, n))));
+    let mut stays = 0;
+    for o in old {
+        if new.get(stays).is_some_and(|n| same(o, n)) { stays += 1 } else { gone.push(*o) }
+    }
+    fresh.extend_from_slice(&new[stays..]);
 }
 
 fn apart(a: &Block, b: &Block) -> bool {

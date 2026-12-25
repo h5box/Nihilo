@@ -115,6 +115,12 @@ pub struct PartDef {
     /// What one piece weighs.
     #[serde(default)]
     pub mass_g: Option<f64>,
+    /// How it breaks, where the package says more than its elements do.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fails: Vec<crate::WayToFail>,
+    /// Its model says how warm it is.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tells_temperature: bool,
     #[serde(default)]
     pub span: Option<Span>,
 }
@@ -212,8 +218,13 @@ pub struct PinDef {
     /// What the pin's protection may carry for good; 5 mA where nothing is said.
     pub clamp_max_amps: Option<f64>,
     pub farads: Option<f64>,
+    /// The smallest difference that the part tells here, V: a count of a converter or its noise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolution: Option<f64>,
     /// Must be connected for the part to work even though nothing drives it.
     pub required: bool,
+    /// Of a connector: ends inside its housing, behind a transformer or at a lamp, where no plug reaches it.
+    pub inside: bool,
 }
 
 /// A named bundle of pins that speaks a known interface.
@@ -489,6 +500,12 @@ pub enum Need {
         pins: (usize, usize),
         farads: f64,
     },
+    /// The part runs from a crystal between these pins as soon as its parameter, an index into
+    /// [`PartDef::params`], says at which frequency. At 0 Hz the pins are like any other.
+    Crystal {
+        pins: (usize, usize),
+        param: usize,
+    },
     /// The first pin never lies more than `reverse` volts below the second: electrolytics, cells.
     Polarity {
         pins: (usize, usize),
@@ -543,10 +560,26 @@ pub struct StimulusDef {
     /// Somebody at the harness does it now and then, and undoes it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub passing: bool,
+    /// What an instrument of the bench is told to do. It says nothing about the world but what
+    /// scenarios make of it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub instrument: bool,
     pub brief: String,
     /// It is the same for every board on the bench, and a person can tell what it is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ask: Option<Ask>,
+    /// A person at a test bench can bring it about, and so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hand: Option<Hand>,
+}
+
+/// What a person at a test bench is told to do. `{}` stands for the value, with its unit.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Hand {
+    /// "Hold the magnet {} away from the sensor."
+    pub does: String,
+    /// The same in Chinese.
+    pub does_zh: String,
 }
 
 /// What a person at a test bench is asked to measure.
@@ -594,6 +627,9 @@ pub struct MemoryCache {
     pub line: u32,
     /// In how many places a line can stand.
     pub ways: u32,
+    /// What came first has to go first, not what was used least recently.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub oldest: bool,
 }
 
 /// What the instructions of a RISC-V core take, in cycles without waiting for memory. Those that are
@@ -613,6 +649,13 @@ pub struct CoreCycles {
     /// The upper half of a product.
     pub multiply_high: u8,
     pub divide: u8,
+    /// On top of it for every zero in front of the highest one of the divisor, which is taken without its sign.
+    pub divisor_zeros: u8,
+    /// On top of a load or a store that reaches into a second word. 0 if one at an address that is no
+    /// multiple of its bytes raises an exception.
+    pub unaligned: u8,
+    /// On top of a jump that is taken to an instruction of 4 bytes that begins in the middle of a word.
+    pub across: u8,
     /// A register of the core that the standard knows; those of the maker take one.
     pub csr: u8,
 }
@@ -625,7 +668,21 @@ impl CoreCycles {
 impl Default for CoreCycles {
     /// Taken for granted where nobody says anything; `rt/nh_cpu.h` compares them with a chip.
     fn default() -> Self {
-        CoreCycles { load: 2, load_use: 0, store: 2, unit_load: 2, unit_store: 2, jump: 3, branch: 3, multiply_high: 1, divide: 1, csr: 1 }
+        CoreCycles {
+            load: 2,
+            load_use: 0,
+            store: 2,
+            unit_load: 2,
+            unit_store: 2,
+            jump: 3,
+            branch: 3,
+            multiply_high: 1,
+            divide: 1,
+            divisor_zeros: 0,
+            unaligned: 0,
+            across: 0,
+            csr: 1,
+        }
     }
 }
 
@@ -984,6 +1041,9 @@ pub struct Sourcing {
     pub bake: bool,
     /// What to mind when soldering it by hand.
     pub fitting: Option<String>,
+    /// Whoever builds the device has it already: nobody buys it, and the assembler does not get it.
+    #[serde(default)]
+    pub owned: bool,
 }
 
 /// How the assembler's drawing of a part number lies on our land pattern: its
@@ -1082,6 +1142,9 @@ mod tests {
         let so = [row(-2.7, 1, 4), row(2.7, 5, 4)].concat();
         let below = [pad("9", (0.0, 0.0), (2.4, 3.1)), pad("9", (0.0, 0.0), (1.8, 1.8))];
         assert_eq!(which([so.clone(), below.to_vec()].concat()), ["9", "9"]);
+        // A large one takes its paste through several windows, each hardly larger than a pin.
+        let windows = [-0.8, 0.8].map(|y| pad("9", (0.0, y), (1.4, 0.7)));
+        assert_eq!(which([so.clone(), below[..1].to_vec(), windows.to_vec()].concat()), ["9", "9", "9"]);
         assert_eq!(which(so), [""; 0]);
         // The middle pin of three is between others, but no larger; the tab of a transistor
         // has pins on one side only.

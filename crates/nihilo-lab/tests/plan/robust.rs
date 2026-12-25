@@ -247,6 +247,19 @@ part Eye {
     }
     body 1.6mm x 0.8mm x 0.55mm
 }
+part Shaded {
+    class sensor
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    stimulus ohms 100 100..1000000 "darkness" hand "Cover the sensor until it has {}." "遮住传感器，直到 {}。"
+    model { resistor r A B ohms ohms }
+    footprint "0603" {
+        pad 1 rect 0.65mm x 0.8mm at -0.75mm 0mm
+        pad 2 rect 0.65mm x 0.8mm at 0.75mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.55mm
+}
 "#;
 
 /// Notes of one kind.
@@ -381,6 +394,56 @@ fn scenarios_that_no_jig_can_play() {
     assert!(commands.0.contains("`commands`") && commands.0.contains("`set eye.ohms 200`"), "{commands:?}");
     assert!(commands.1.contains("scenario of its own"), "{commands:?}");
     assert!(night.0.contains("`night`") && night.0.contains("further than 1s") && !night.1.contains("scenario of its own"), "{night:?}");
+}
+
+/// Where the package says what a hand does, the operator is told so and the scenario goes on.
+#[test]
+fn what_a_hand_can_do() {
+    const TELLS: &str = r#"
+#include "board.h"
+#include "hal.h"
+
+int main(void) {
+    bool was = true;
+    hal_pin_mode(BOARD_KEY, HAL_IN);
+    hal_uart_init(BOARD_SERIAL, 115200);
+    hal_uart_puts(BOARD_SERIAL, "hello\n");
+    for (;;) {
+        bool now = hal_pin_read(BOARD_KEY);
+        if (was != now)
+            hal_uart_puts(BOARD_SERIAL, now ? "light\n" : "dark\n");
+        was = now;
+        hal_sleep_ms(5);
+    }
+}
+"#;
+    let eye = |part: &str| format!("    V3V3 -- eye: {part} -- mcu.in(key)\n    mcu.in(key) -- rs: Res(1k) -- GND\n");
+    let scenario = "scenario night for 2s {\n    expect term \"hello\" by 200ms\n    at 1s set eye.ohms 900000\n    \
+                    expect term \"dark\" by 1.1s\n}\n";
+    let (_, plan, _) = chip(&eye("Shaded"), scenario, TELLS);
+    assert_eq!(notes(&plan, "Q011"), Vec::<&Diag>::new());
+    let told = |s: &TestStep| match &s.action {
+        TestAction::Operator { prompt, prompt_zh, .. } => Some((prompt.clone(), prompt_zh.clone())),
+        _ => None,
+    };
+    let at = plan.steps.iter().position(|s| told(s).is_some_and(|t| t.0.contains("Cover the sensor until it has 900k")));
+    let at = at.unwrap_or_else(|| panic!("{:#?}", plan.steps));
+    assert!(told(&plan.steps[at]).unwrap().1.contains("遮住传感器"), "{:?}", plan.steps[at]);
+    assert!(plan.steps[at + 1..].iter().any(|s| s.name.contains("dark")), "{:#?}", plan.steps);
+}
+
+/// A year on batteries hangs on a current that the supply of the jig does not show.
+#[test]
+fn what_it_takes_asleep() {
+    let scenario = |most: &str| {
+        format!("scenario night for 1s {{\n    expect term \"hello\" by 200ms\n    expect current bench ..{most} from 500ms to 900ms\n}}\n")
+    };
+    let (_, plan, _) = chip("", &scenario("30uA"), ECHO);
+    let told = notes(&plan, "Q012");
+    let [one] = told[..] else { panic!("{told:?}") };
+    assert!(one.message.contains("at most 30uA from `bench` in scenario `night`"), "{one:?}");
+    let (_, plan, _) = chip("", &scenario("50mA"), ECHO);
+    assert_eq!(notes(&plan, "Q012"), Vec::<&Diag>::new());
 }
 
 /// Good boards read anything between nothing and all of it, so the step says nothing.

@@ -1,0 +1,116 @@
+# One system of platforms.yml: the finished program, and what a clean machine makes of it.
+name: Platform
+on:
+  workflow_call:
+    inputs:
+      target: { required: true, type: string }
+      # An older system to build on, so that its C library is not too new for others.
+      build: { required: true, type: string }
+      try: { required: true, type: string }
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  build:
+    name: build
+    runs-on: ${{ inputs.build }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      # Without the DLLs that only computers with Visual Studio have.
+      RUSTFLAGS: ${{ contains(inputs.target, 'windows') && '-C target-feature=+crt-static' || '' }}
+    steps:
+      - uses: actions/checkout@v6
+      - run: rustup toolchain install 1.100.0 --profile minimal && rustup default 1.100.0
+      - run: cargo build --release --locked -p nihilo
+      - run: cargo test --release --locked -p nihilo-ir --lib math
+      # With the clang that this image has. Linux has all tests in CI.
+      - if: runner.os == 'Windows'
+        run: cargo test --release --locked -p nihilo-native --test host
+      - name: Archive
+        run: |
+          python=$(command -v python3 || command -v python)
+          name=nihilo-${{ inputs.target }}
+          mkdir "$name"
+          "$python" -I tools/notices.py ${{ inputs.target }} "$name/THIRD-PARTY.txt"
+          cp README.md "$name/"
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp target/release/nihilo.exe "$name/"
+            7z a "$name.zip" "$name"
+          else
+            cp target/release/nihilo "$name/"
+            tar czf "$name.tar.gz" "$name"
+          fi
+      - uses: actions/upload-artifact@v6
+        with:
+          name: nihilo-${{ inputs.target }}
+          path: nihilo-${{ inputs.target }}.*
+          retention-days: 5
+          if-no-files-found: error
+
+  # As somebody has it who has just unpacked the archive: no source, no Rust, clang as the hint says.
+  try:
+    name: try
+    needs: build
+    runs-on: ${{ inputs.try }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Only the examples.
+      - uses: actions/checkout@v6
+        with:
+          path: source
+          sparse-checkout: |
+            examples
+            .github
+      - uses: actions/download-artifact@v7
+        with:
+          name: nihilo-${{ inputs.target }}
+      - name: Unpack and install clang
+        run: |
+          case "$RUNNER_OS" in
+            Windows) 7z x nihilo-*.zip; ls "/c/Program Files/LLVM/bin/clang.exe" ;;
+            macOS) tar xzf nihilo-*.tar.gz; brew install llvm lld ;;
+            Linux) tar xzf nihilo-*.tar.gz; sudo apt-get update; sudo apt-get install -y --no-install-recommends clang lld ;;
+          esac
+          here=$PWD
+          # Programs of Windows do not know the paths of this shell.
+          if [ "$RUNNER_OS" = Windows ]; then here=$(cygpath -w "$PWD"); fi
+          echo "$here/nihilo-${{ inputs.target }}" >> "$GITHUB_PATH"
+      - run: nihilo --version
+      - run: nihilo init first
+      - run: nihilo check
+        working-directory: first
+      - run: nihilo sim
+        working-directory: first
+      # What a chip is flashed with comes from clang, and another version makes something else of it. So
+      # the systems are compared with the same one.
+      - name: clang 18
+        run: |
+          case "$RUNNER_OS" in
+            Windows)
+              choco install llvm --version=18.1.8 --allow-downgrade -y --no-progress
+              clang='C:\Program Files\LLVM\bin\clang.exe' ;;
+            macOS)
+              brew install llvm@18
+              clang=$(brew --prefix llvm@18)/bin/clang ;;
+            Linux) clang=clang-18 ;;
+          esac
+          "$clang" --version
+          echo "NIHILO_CLANG=$clang" >> "$GITHUB_ENV"
+      - run: $(command -v python3 || command -v python) -I source/.github/platforms.py run results
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: results-${{ inputs.target }}
+          path: results
+          retention-days: 5

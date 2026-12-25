@@ -8,8 +8,8 @@ part Touch {
     param ohms resistance 0.1ohm
     pin 1 P passive
     pin 2 N ground
-    stimulus volts 24V -1000V..1000V "voltage behind the contact"
-    stimulus touching 0 0..1 "whether the contact is closed"
+    stimulus volts 24V -1000V..1000V instrument "voltage behind the contact"
+    stimulus touching 0 0..1 instrument "whether the contact is closed"
     model {
         supply s inner N volts volts ohms ohms
         switch contact inner P ron 1mohm roff 1Gohm closed touching
@@ -28,5 +28,27 @@ part Source {
     model {
         supply s inner N volts volts ohms ohms
         switch contact inner P ron 1mohm roff 1Gohm closed plugged
+    }
+}
+
+// A strong supply at the end of a metre of cable, 1 uH and 42 mohm there and back as in `world/adapter`: with a capacitor at
+// the device it swings when it is plugged in live, and it swings below ground when it is shorted at the device.
+part Cable {
+    class harness
+    brief "Strong supply behind a plug and a metre of cable"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 24V -1000V..1000V "voltage before the plug"
+    stimulus plugged 1 0..1 "whether the plug is in"
+    stimulus shorted 0 0..1 "a short at the far end of the cable"
+    model {
+        supply s inner N volts volts ohms 10mohm
+        switch contact inner line ron 1mohm roff 1Gohm closed plugged
+        // What the cable still carries when the plug is pulled goes on through the spark. Here it comes from N as soon as
+        // the end of the cable is 60 V away from it.
+        diode spark line middle is 1e-12A bv 60V rbv 1ohm cj 20pF
+        diode back N middle is 1e-12A bv 60V rbv 1ohm cj 20pF
+        inductor wire line P henries 1uH dcr 42mohm
+        switch short P N ron 5mohm roff 1Gohm closed shorted
     }
 }

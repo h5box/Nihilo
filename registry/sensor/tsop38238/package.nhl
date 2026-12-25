@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "Receiver for the infrared light of remote controls"
+use passive
+
+part IrReceiver {
+    class sensor
+    brief "Vishay TSOP38238, 38 kHz, its output is low while a burst lasts"
+    // Datasheet 82491, revision 2.1. The maker recommends the TSOP38438 for the NEC code, which bears more
+    // disturbance and has the same pins; this one is easier to buy.
+    // 30 kohm to the supply are inside. At 0.5 mA it is 0.1 V at most.
+    pin 1 OUT open-drain supply VS over-supply 0.3V absolute -0.3V.. drive 200ohm pull 30k max 5mA
+    pin 2 GND ground
+    pin 3 VS power-in operating 2V..5.5V absolute -0.3V..6V
+    // The maker recommends a resistor and a capacitor at the supply where that has "strong ripple or spikes", and
+    // names no values.
+    need decoupling VS 100nF within 10mm
+
+    rating { watts 10mW; junction ..100C; ambient -25C..85C }
+    // The remote control in front of it.
+    stimulus pressed 0 0..1 "a key of the remote control, as long as it is held"
+    stimulus key 1 0..255 "code of that key"
+    stimulus address 0 0..255 "code of the device that the remote control is made for"
+    stimulus light 2 0..30000 bench 0.25..30000 "what arrives of its light, in mW/m2: 0.25 are enough for every receiver"
+    // What one receiver differs from another in.
+    stimulus stretch 0 -1..1 bench -1..1 "1: its pulses are 5 periods too long and come early, -1: too short and late"
+    // From which voltage on it works is an estimate.
+    behavior "tsop38238.c" { symbol tsop38238; supply VS on 1.9V off 1.7V }
+    driver "ir_nec.c" "ir_nec.h"
+    source {
+        maker "Vishay"; mpn "TSOP38238"; lcsc "C141632"
+        cpl 0deg; look-for "the round side looks to where the remote control is, pin 1 on the left"
+        price 0.6385USD; price 0.5095USD from 10; price 0.445USD from 30; price 0.3821USD from 250; price 0.3424USD from 500; price 0.3226USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.vishay.com/docs/82491/tsop382.pdf"
+    }
+    // From above, the round side in front, which is below here. Leads of at most 0.7 x 0.5 mm, 0.86 mm across.
+    footprint "VISHAY-MINICAST" {
+        pad 1 tht rect 1.6mm x 1.6mm at -2.54mm 0mm drill 1mm
+        pad 2 tht oval 1.6mm x 1.6mm at 0mm 0mm drill 1mm
+        pad 3 tht oval 1.6mm x 1.6mm at 2.54mm 0mm drill 1mm
+        pin1 -3.8mm 0mm
+    }
+    body 5mm x 4.8mm x 8.25mm at 0mm -0.95mm 0mm leads 3mm color "#202020"
+}

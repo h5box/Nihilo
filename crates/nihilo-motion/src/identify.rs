@@ -6,6 +6,7 @@
 //! (least squares, Levenberg and Marquardt). That needs no speeds and no accelerations, which nobody measures.
 
 use crate::model::*;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Diag, Diags};
 use serde::{Deserialize, Serialize};
 
@@ -61,6 +62,9 @@ pub struct Shown {
     /// N m at rest: the angle asks for no more, as when the whole supply is at the motor. What the damping takes comes off
     /// it. `None` if the record shows no such limit.
     pub most: Option<Known>,
+    /// Share of what the gear passes on that it loses from the motor to the joint, and
+    /// taken to be the same on the way back. `None` if the record shows none.
+    pub loss: Option<Known>,
     /// Of the winding, and V per rad/s of the joint, which is N m per ampere too; from volts and amperes.
     pub ohms: Option<Known>,
     pub constant: Option<Known>,
@@ -69,22 +73,36 @@ pub struct Shown {
 }
 
 /// Values of each joint in the order of `replay.c`.
-const VALUES: usize = 8;
+const VALUES: usize = 9;
 const KP: usize = 0;
 const DAMPING: usize = 1;
 const FRICTION: usize = 2;
 const ROTOR: usize = 3;
 const DELAY: usize = 4;
-/// 1 / rate, 1 / change and 1 / most: 0 is no limit.
+/// 1 / rate, 1 / change and 1 / most: 0 is no limit. The last is the share that the gear loses.
 const SLOW: usize = 5;
 const LAZY: usize = 6;
 const WEAK: usize = 7;
-const LIMITS: [usize; 3] = [SLOW, LAZY, WEAK];
-const NAMES: [&str; VALUES] =
-    ["the stiffness", "the damping", "the friction", "the rotor", "the delay", "the rate", "the acceleration", "the greatest torque"];
+const LOSS: usize = 8;
+/// What a joint may do without.
+const EXTRA: [usize; 4] = [SLOW, LAZY, WEAK, LOSS];
+/// More than this no gear loses that anybody would use.
+const WORST: f64 = 0.9;
+const NAMES: [&str; VALUES] = [
+    "the stiffness",
+    "the damping",
+    "the friction",
+    "the rotor",
+    "the delay",
+    "the rate",
+    "the acceleration",
+    "the greatest torque",
+    "the loss of the gear",
+];
 
-/// No value is so many times what is usual.
-const FAR: f64 = 1e3;
+/// No value is so many times what is usual. What is usual comes from the mass of the links, and a motor behind a jaw that weighs
+/// nothing is easily a thousand times that.
+const FAR: f64 = 1e6;
 
 /// Plays a question for `replay.c`; `None` if the program failed.
 pub type Player<'a> = dyn Fn(&[u8]) -> Option<Vec<u8>> + Sync + 'a;
@@ -191,7 +209,7 @@ fn winding(time: &[f64], motor: &[[f64; 2]], angle: impl Fn(usize) -> f64) -> Op
     // Neighbours err against each other: the angle between them is the end of one and the start of the other.
     let part = |f: &dyn Fn(&[f64; 3]) -> f64| {
         let each: Vec<f64> = rows.iter().map(|x| f(x) * (x[2] - r * x[0] - k * x[1])).collect();
-        each.chunks(5).map(|c| c.iter().sum::<f64>().powi(2)).sum::<f64>().sqrt() / det
+        each.chunks(5).map(|c| c.iter().sum::<f64>().powi_(2)).sum::<f64>().sqrt() / det
     };
     let known = |value: f64, sigma: f64| Known { value, sigma };
     Some((known(r, part(&|x| bb * x[0] - ab * x[1])), known(k, part(&|x| aa * x[1] - ab * x[0]))))
@@ -199,6 +217,16 @@ fn winding(time: &[f64], motor: &[[f64; 2]], angle: impl Fn(usize) -> f64) -> Op
 
 /// One set of values: `VALUES` for each joint.
 type Set = Vec<f64>;
+
+/// What a value may be, given how large it usually is.
+fn within(i: usize, x: f64, usual: f64) -> f64 {
+    let most = match i % VALUES {
+        DELAY => LATEST,
+        LOSS => WORST,
+        _ => FAR * usual,
+    };
+    x.clamp(0.0, most)
+}
 
 struct Search<'a> {
     record: &'a Record,
@@ -321,7 +349,7 @@ impl Search<'_> {
         for (&k, s) in free.iter().zip(step) {
             let (i, most) = (used[k], 0.7 * x[used[k]].max(0.3 * self.scale[used[k]]));
             let to = x[i] + (s * self.scale[i]).clamp(-most, most);
-            next[i] = to.clamp(0.0, if i % VALUES == DELAY { LATEST } else { FAR * self.scale[i] });
+            next[i] = within(i, to, self.scale[i]);
         }
         next
     }
@@ -444,8 +472,8 @@ impl Search<'_> {
     }
 
     /// The same with a finer step, whose error is that of the first one no more. Every joint by itself goes there first: a delay of
-    /// one coarse step may have made up for its error, and is also tried as inertia. The slopes of all together hardly depend on the step and are taken with the
-    /// coarse one, only the rest with the fine one.
+    /// one coarse step may have made up for its error, and is also tried as inertia. The slopes of all together hardly depend on the step and are at first taken with
+    /// the coarse one, only the rest with the fine one.
     fn refine(&mut self, mut x: Set, used: &[usize]) -> Option<Set> {
         let longest = x.iter().skip(DELAY).step_by(VALUES).fold(0f64, |a, b| a.max(*b));
         let fine = (longest / LATE).max(FINE);
@@ -457,8 +485,9 @@ impl Search<'_> {
         let starts = [self.each_downhill(x, used, 1e-4)?, self.each_downhill(heavy, used, 1e-4)?];
         let pick = |c: usize, j: usize, v: &mut [f64]| v.copy_from_slice(&starts[c][j * VALUES..][..VALUES]);
         x = self.choose(starts[0].clone(), starts.len(), pick)?;
-        for _ in 0..2 {
-            self.step = STEP;
+        let sum = |r: &Rest| r.iter().map(|x| x * x).sum::<f64>();
+        for of_slopes in [STEP, STEP, fine] {
+            self.step = of_slopes;
             let basis = self.basis(&x, used)?;
             self.step = fine;
             for _ in 0..3 {
@@ -466,16 +495,25 @@ impl Search<'_> {
                 let (normal, right) = equations(&basis.slopes, &rest);
                 let step = solve(firm(normal), right);
                 let changed = |k: usize| self.scale[basis.used[k]] * basis.ways.iter().zip(&step).map(|(w, s)| w[k] * s).sum::<f64>();
-                // Where the record hardly shows anything a step may lead far astray.
+                // Where the record hardly shows anything a step may lead far astray. That holds back this joint, not the others.
                 let share = |k: usize| (changed(k) / x[basis.used[k]].max(0.1 * self.scale[basis.used[k]])).abs();
-                let short = (0.5 / (0..basis.used.len()).map(share).fold(0.0, f64::max)).min(1.0);
-                let mut next = x.clone();
-                (0..basis.used.len()).for_each(|k| next[basis.used[k]] = (x[basis.used[k]] + short * changed(k)).max(0.0));
-                let sum = |r: &Rest| r.iter().map(|x| x * x).sum::<f64>();
-                if sum(&self.rests(std::slice::from_ref(&next))?[0]) >= sum(&rest) {
+                let mut most = vec![0f64; self.joints()];
+                (0..basis.used.len()).for_each(|k| most[basis.used[k] / VALUES] = most[basis.used[k] / VALUES].max(share(k)));
+                let tries: Vec<Set> = [1.0, 0.5, 0.2, 0.05]
+                    .map(|part| {
+                        let mut next = x.clone();
+                        for (k, &i) in basis.used.iter().enumerate() {
+                            next[i] = within(i, x[i] + part * (0.5 / most[i / VALUES]).min(1.0) * changed(k), self.scale[i]);
+                        }
+                        next
+                    })
+                    .into();
+                let sums: Vec<f64> = self.rests(&tries)?.iter().map(sum).collect();
+                let best = (0..tries.len()).min_by(|&a, &b| sums[a].total_cmp(&sums[b]))?;
+                if sums[best] >= sum(&rest) * (1.0 - 1e-7) {
                     break;
                 }
-                x = next;
+                x.clone_from(&tries[best]);
             }
         }
         Some(x)
@@ -500,7 +538,8 @@ impl Search<'_> {
         Some(used.iter().enumerate().map(one).collect())
     }
 
-    /// Covariance of the values that these slopes belong to: N^-1 M N^-1 with M from stretches of the record.
+    /// Covariance of the values that these slopes belong to, from what each stretch of the record moves them by: how far they
+    /// go when it is left out. That counts in full what only one stretch shows.
     fn spread(&self, slopes: &[Rest], rest: &Rest) -> Vec<Vec<f64>> {
         let (normal, _) = equations(slopes, rest);
         let n = slopes.len();
@@ -511,13 +550,14 @@ impl Search<'_> {
             let to = (from + stretch).min(rest.len());
             // Each joint has errors of its own.
             for j in 0..self.joints() {
-                let part = |s: &Rest| (from + j..to).step_by(self.joints()).map(|i| s[i] * rest[i]).sum::<f64>();
-                each.push(solve(firm(normal.clone()), slopes.iter().map(part).collect()));
+                let part = |s: &Rest| (from + j..to).step_by(self.joints()).map(|i| s[i]).collect::<Vec<f64>>();
+                let (own, right) = equations(&slopes.iter().map(part).collect::<Vec<_>>(), &part(rest));
+                let others = normal.iter().zip(&own).map(|(all, own)| all.iter().zip(own).map(|(a, b)| a - b).collect()).collect();
+                each.push(solve(firm(others), right));
             }
         }
-        // The values have been fitted to the same stretches, which makes these look better than they are.
-        let more = stretches as f64 / (stretches as f64 - VALUES as f64).max(1.0);
-        (0..n).map(|a| (0..n).map(|b| more * each.iter().map(|e| e[a] * e[b]).sum::<f64>()).collect()).collect()
+        let less = (stretches as f64 - 1.0) / stretches as f64;
+        (0..n).map(|a| (0..n).map(|b| less * each.iter().map(|e| e[a] * e[b]).sum::<f64>()).collect()).collect()
     }
 }
 
@@ -627,8 +667,8 @@ pub fn identify(b: &Bodies, record: &Record, play: &Player) -> Result<(Vec<Shown
     let mut from = Vec::new();
     for &(inertia, torque, speed) in &natures {
         let kp = 20.0 * torque;
-        scale.extend([kp, (kp * inertia).sqrt(), 0.1 * torque, inertia, 0.02, 1.0 / speed, 1.0 / (30.0 * speed), 0.2 / torque]);
-        from.extend([kp, 0.0, 0.02 * torque, 0.3 * inertia, 0.0, 0.0, 0.0, 0.0]);
+        scale.extend([kp, (kp * inertia).sqrt(), 0.1 * torque, inertia, 0.02, 1.0 / speed, 1.0 / (30.0 * speed), 0.2 / torque, 0.3]);
+        from.extend([kp, 0.0, 0.02 * torque, 0.3 * inertia, 0.0, 0.0, 0.0, 0.0, 0.0]);
     }
     let mut search = Search { record, links, scale, play, step: STEP };
     let failed = || {
@@ -691,7 +731,21 @@ pub fn identify(b: &Bodies, record: &Record, play: &Player) -> Result<(Vec<Shown
     // in the place of the other, and all torques once more larger and smaller.
     let mut limited = limited;
     for _ in 0..2 {
-        let mut starts = vec![limited.clone()];
+        // Many machines have the same motor at several joints, so what fits one of them is tried at all.
+        // Its own values are not among them: near a false end they look better than what leads out of it.
+        let of_other = |c: usize, j: usize, v: &mut [f64]| {
+            let other = (j + 1 + c) % n;
+            v.copy_from_slice(&limited[other * VALUES..][..VALUES]);
+        };
+        let same = search.choose(limited.clone(), n.max(2) - 1, of_other).ok_or_else(failed)?;
+        let mut starts = vec![limited.clone(), search.each_downhill(same, &all, 1e-5).ok_or_else(failed)?];
+        // A limit that is never reached has no slope that would lead to it, so it is set where the joint is so many radians behind.
+        let within_reach = |c: usize, _: usize, v: &mut [f64]| {
+            v[WEAK] = 1.0 / (v[KP] * [0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.7][c % 8]);
+            v[LOSS] = [v[LOSS], 0.4][c / 8];
+        };
+        let reached = search.choose(limited.clone(), 16, within_reach).ok_or_else(failed)?;
+        starts.push(search.each_downhill(reached, &all, 1e-5).ok_or_else(failed)?);
         for way in 0..4 {
             let mut set = limited.clone();
             for (j, v) in set.chunks_mut(VALUES).enumerate() {
@@ -718,34 +772,41 @@ pub fn identify(b: &Bodies, record: &Record, play: &Player) -> Result<(Vec<Shown
             break;
         }
     }
+    // A joint that a loop without limits and a gear without losses explain as well has these.
+    let rests = search.rests(&[simple.clone(), limited.clone()]).ok_or_else(failed)?;
+    let (without, with) = (search.costs(&rests[0]), search.costs(&rests[1]));
+    let plainly: Vec<bool> = (0..n).map(|j| with[j] >= 0.9 * without[j]).collect();
+    for j in (0..n).filter(|&j| plainly[j]) {
+        limited[j * VALUES..][..VALUES].copy_from_slice(&simple[j * VALUES..][..VALUES]);
+    }
     // Each of them in turn is taken away and the rest fitted again: one that brings less than 5 % only follows the noise.
     let mut x = limited;
-    let mut used = all;
+    let mut used: Vec<usize> = all.into_iter().filter(|i| i % VALUES < SLOW || !plainly[i / VALUES]).collect();
     let gone = |used: &[usize], out: &dyn Fn(usize) -> bool| used.iter().copied().filter(|i| !out(*i)).collect::<Vec<_>>();
-    for limit in LIMITS {
+    for extra in EXTRA {
         // One so far above all that happened is none either.
         for j in 0..n {
-            let i = j * VALUES + limit;
+            let i = j * VALUES + extra;
             // How far the joint was behind its command at most sets what the loop can have asked for.
             let far = |(c, a): (&Vec<f64>, &Vec<f64>)| (c[j] - a[j]).abs();
             let behind = record.command.iter().zip(&record.angle).map(far).fold(0.0, f64::max);
-            let least = if limit == WEAK { 0.8 / (x[j * VALUES + KP] * behind) } else { 0.02 * search.scale[i] };
+            let least = if extra == WEAK { 0.8 / (x[j * VALUES + KP] * behind) } else { 0.02 * search.scale[i] };
             if x[i] < least {
                 x[i] = 0.0;
             }
         }
         let mut free = x.clone();
-        (0..n).for_each(|j| free[j * VALUES + limit] = 0.0);
-        let less = gone(&used, &|i| i % VALUES == limit);
+        (0..n).for_each(|j| free[j * VALUES + extra] = 0.0);
+        let less = gone(&used, &|i| i % VALUES == extra);
         let free = search.each_downhill(free, &less, 1e-5).ok_or_else(failed)?;
         let rests = search.rests(&[free.clone(), x.clone()]).ok_or_else(failed)?;
         let (without, with) = (search.costs(&rests[0]), search.costs(&rests[1]));
-        let none: Vec<bool> = (0..n).map(|j| x[j * VALUES + limit] == 0.0).collect();
+        let none: Vec<bool> = (0..n).map(|j| x[j * VALUES + extra] == 0.0).collect();
         let idle = |j: usize| none[j] || with[j] >= 0.9 * without[j];
         for j in (0..n).filter(|&j| with[j] >= 0.9 * without[j]) {
             x[j * VALUES..][..VALUES].copy_from_slice(&free[j * VALUES..][..VALUES]);
         }
-        used = gone(&used, &|i| i % VALUES == limit && idle(i / VALUES));
+        used = gone(&used, &|i| i % VALUES == extra && idle(i / VALUES));
     }
     let x = search
         .each_downhill(x, &used, 1e-6)
@@ -765,7 +826,7 @@ pub fn identify(b: &Bodies, record: &Record, play: &Player) -> Result<(Vec<Shown
         // 1 / x, whose error is that of x / x2
         let inverse = |v: usize| {
             let k = known(v);
-            (k.value > 1e-3 * search.scale[j * VALUES + v]).then(|| Known { value: 1.0 / k.value, sigma: k.sigma / k.value.powi(2) })
+            (k.value > 1e-3 * search.scale[j * VALUES + v]).then(|| Known { value: 1.0 / k.value, sigma: k.sigma / k.value.powi_(2) })
         };
         let vague: Vec<&str> = (0..VALUES)
             .filter(|&v| {
@@ -799,6 +860,7 @@ pub fn identify(b: &Bodies, record: &Record, play: &Player) -> Result<(Vec<Shown
             rate: inverse(SLOW),
             change: inverse(LAZY),
             most: inverse(WEAK),
+            loss: Some(known(LOSS)).filter(|k| k.value > 0.0),
             apart: costs[j].sqrt(),
         });
     }
@@ -812,14 +874,25 @@ impl Bodies {
         for s in joints {
             let Some(a) = self.joint(&s.joint).and_then(|i| out.links[i].joint.axis_mut()) else { continue };
             let old = a.motor.take().unwrap_or_default();
-            // A limit of the loop does not hold back what slows the motor down, so that counts as the joint's then.
-            let (own, kd) = if s.most.is_some() { (s.damping.value, 0.0) } else { (0.0, s.damping.value) };
-            a.damping = own;
-            a.friction = s.friction.value;
-            let rotor = s.rotor.value / old.ratio.powi(2);
+            // A limit of the loop does not hold back what slows the motor down.
+            let (damping, kd) = if s.most.is_some() { (s.damping.value, 0.0) } else { (0.0, s.damping.value) };
+            (a.damping, a.friction) = (0.0, 0.0);
+            let rotor = s.rotor.value / old.ratio.powi_(2);
             let servo = Some(Servo { kp: s.kp.value, kd });
             let torque = s.most.map(|m| m.value / old.ratio.abs());
-            a.motor = Some(Motor { rotor, servo, torque, delay: s.delay.value, efficiency: 1.0, efficiency_back: 1.0, gear: None, ..old });
+            let efficiency = 1.0 - s.loss.map_or(0.0, |l| l.value);
+            a.motor = Some(Motor {
+                rotor,
+                damping,
+                friction: s.friction.value,
+                servo,
+                torque,
+                delay: s.delay.value,
+                efficiency,
+                efficiency_back: efficiency,
+                gear: None,
+                ..old
+            });
         }
         out
     }

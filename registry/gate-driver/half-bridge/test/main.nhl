@@ -25,7 +25,7 @@ device Drivers {
     ir2104s.VCC -- V12
     ir2104s.COM -- GND
     V12 -- c2: Cap(1uF) -- GND
-    ir2104s.VB -- c3: Cap(100nF, volts: 25V) -- ir2104s.VS
+    // Nobody has drawn its bootstrap capacitor: the package asks for it, and it is put there.
 
     ucc27211t: Ucc27211a
     ucc27211t.VDD -- V12
@@ -40,7 +40,7 @@ device Drivers {
     ucc27211s.VSS -- GND
     ucc27211s.PAD -- GND
     V12 -- c5: Cap(1uF) -- GND
-    ucc27211s.HB -- c6: Cap(100nF, volts: 25V) -- ucc27211s.HS
+    ucc27211s.HB -- c6: Cap(100nF, volts: 25V) { near ucc27211s.HB } -- ucc27211s.HS
 
     fd6288: Fd6288q
     fd6288.VCC -- V12
@@ -51,7 +51,7 @@ device Drivers {
     fd6288.VB1 -- V12
     fd6288.VS3 -- GND
     fd6288.VB3 -- V12
-    fd6288.VB2 -- c8: Cap(100nF, volts: 25V) -- fd6288.VS2
+    fd6288.VB2 -- c8: Cap(100nF, volts: 25V) { near fd6288.VB2 } -- fd6288.VS2
 
     eg2134: Eg2134
     eg2134.VCC -- V12
@@ -61,7 +61,7 @@ device Drivers {
     eg2134.VB1 -- V12
     eg2134.VS3 -- GND
     eg2134.VB3 -- V12
-    eg2134.VB2 -- c10: Cap(100nF, volts: 25V) -- eg2134.VS2
+    eg2134.VB2 -- c10: Cap(100nF, volts: 25V) { near eg2134.VB2 } -- eg2134.VS2
 
     drv8300: Drv8300d
     drv8300.GVDD -- V12
@@ -72,7 +72,7 @@ device Drivers {
     drv8300.BSTA -- V12
     drv8300.SHC -- GND
     drv8300.BSTC -- V12
-    drv8300.BSTB -- c12: Cap(100nF, volts: 25V) -- drv8300.SHB
+    drv8300.BSTB -- c12: Cap(100nF, volts: 25V) { near drv8300.BSTB } -- drv8300.SHB
 
     ucc27524: Ucc27524
     ucc27524.VDD -- V12

@@ -287,6 +287,7 @@ impl<'m, 'd> Search<'m, 'd> {
             Freedom::Edge(rails) => {
                 rails.iter().flat_map(|r| rows(0.0, if r.upright { b.height } else { b.width }).map(|v| r.at(v))).collect()
             }
+            Freedom::Axis(x, y) => (0..4).map(|turn| Pose { x: *x, y: *y, turn }).collect(),
             Freedom::Beside(_) => (0..self.now.m.items[i].stances.len() / 4).map(|k| self.labelled(i, k)).collect(),
             Freedom::Fixed => Vec::new(),
         }
@@ -306,6 +307,7 @@ impl<'m, 'd> Search<'m, 'd> {
                 let rail = rails.iter().find(|r| r.start.turn == p.turn).unwrap_or(&rails[0]);
                 steps().map(|v| rail.at(v + if rail.upright { p.y } else { p.x })).collect()
             }
+            Freedom::Axis(x, y) => (0..4).map(|turn| Pose { x: *x, y: *y, turn }).collect(),
             Freedom::Beside(_) | Freedom::Fixed => Vec::new(),
         }
     }
@@ -391,6 +393,7 @@ impl<'m, 'd> Search<'m, 'd> {
                 r.at(if r.upright { y } else { x })
             }
             Freedom::Free => Pose { x, y, turn },
+            Freedom::Axis(x, y) => Pose { x: *x, y: *y, turn },
             Freedom::Fixed | Freedom::Beside(_) => self.now.poses[i],
         }
     }
@@ -487,6 +490,7 @@ fn anywhere(m: &Model, i: usize, earlier: &[Pose], r: &mut Random) -> Pose {
             r.at(if r.upright { y } else { x })
         }
         Freedom::Free => Pose { x, y, turn },
+        Freedom::Axis(x, y) => Pose { x: *x, y: *y, turn },
         Freedom::Beside(part) => earlier[*part],
     }
 }
@@ -501,7 +505,7 @@ fn followers(m: &Model) -> Vec<Vec<usize>> {
         }
     };
     for t in &m.ties {
-        if matches!(t.kind, TieKind::Reach { .. } | TieKind::Close { .. }) {
+        if matches!(t.kind, TieKind::Reach { .. } | TieKind::Close { .. } | TieKind::Loop { .. }) {
             follow(t.b, t.a);
         }
         if matches!(t.kind, TieKind::Ring { .. }) {

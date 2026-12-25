@@ -1,0 +1,101 @@
+/* hal_mcu.h - the handles of hal.h for the RP2350, and what is special here.
+ *
+ * Clock: 150 MHz from the crystal at XIN and XOUT, which the part is told in the source, `crystal 12MHz`.
+ * It has to be there: the oscillator inside is anywhere from half to twice its frequency. 12, 15, 20, 25
+ * and 30 MHz work.
+ *
+ * Pins: outputs have the strength that the datasheet calls 12 mA.
+ *
+ * Only one of the two cores is used.
+ *
+ * hal_idle(): returns after a millisecond at the latest.
+ *
+ * UART: HAL_UART_BUFFER received bytes wait for hal_uart_get(), besides the 32 that the hardware keeps;
+ * those that come when there is no room are lost, and so are bytes with a broken frame. 143 Bd to 9.3 MBd.
+ *
+ * PWM: changes take effect when the running period ends. 9 Hz to 75 MHz; a call with less does nothing. The
+ * pins 2n and 2n + 1 belong to one slice, and so do 16 pins higher: they have one frequency, that of the last call.
+ *
+ * ADC: 12 bits, GPIO26 to GPIO29. The chip has no reference beside its supply ADC_AVDD, so there is no
+ * hal_supply_mv().
+ *
+ * Beat (hal_timer.h): TIMER1, in steps of 6.7 ns. 1 Hz to 150 kHz.
+ *
+ * Watchdog: 1 to 16777 ms. It resets everything but the oscillators.
+ *
+ * A program that crashes starts the core anew, and hal_init() then resets all blocks. WATCHDOG_SCRATCH3 holds
+ * a mark by which hal_reset_reason() knows that: leave it alone.
+ *
+ * Without drivers so far: I2C, SPI, USB, PIO, DMA, hal_pulses(). A program that calls their functions is not
+ * linked.
+ */
+#ifndef HAL_MCU_H
+#define HAL_MCU_H
+
+#include <stdint.h>
+
+#define HAL_UART_BUFFER 256
+
+#define HAL_HAS_TIMER
+
+/* The number of the GPIO */
+typedef uint8_t hal_pin;
+enum { HAL_NO_PIN = 0xff };
+enum { HAL_UART0, HAL_UART1, HAL_SERIAL_PORTS };
+
+typedef struct {
+    hal_pin tx, rx;
+    uint8_t unit;
+} hal_uart;
+/* The slice and its output follow from the pin. */
+typedef struct {
+    hal_pin pin;
+} hal_pwm;
+typedef struct {
+    hal_pin pin;
+} hal_adc;
+/* hal.h names this one. */
+typedef struct {
+    hal_pin sda, scl;
+    uint8_t unit;
+} hal_i2c;
+
+#define HAL_PIN(pin) ((hal_pin)HAL_##pin)
+#define HAL_UART(tx, rx, unit) ((hal_uart){HAL_##tx, HAL_##rx, HAL_##unit})
+#define HAL_PWM(pin, timer, channel, complementary) ((hal_pwm){HAL_##pin})
+#define HAL_ADC(pin, channel) ((hal_adc){HAL_##pin})
+
+enum {
+    HAL_GPIO0,
+    HAL_GPIO1,
+    HAL_GPIO2,
+    HAL_GPIO3,
+    HAL_GPIO4,
+    HAL_GPIO5,
+    HAL_GPIO6,
+    HAL_GPIO7,
+    HAL_GPIO8,
+    HAL_GPIO9,
+    HAL_GPIO10,
+    HAL_GPIO11,
+    HAL_GPIO12,
+    HAL_GPIO13,
+    HAL_GPIO14,
+    HAL_GPIO15,
+    HAL_GPIO16,
+    HAL_GPIO17,
+    HAL_GPIO18,
+    HAL_GPIO19,
+    HAL_GPIO20,
+    HAL_GPIO21,
+    HAL_GPIO22,
+    HAL_GPIO23,
+    HAL_GPIO24,
+    HAL_GPIO25,
+    HAL_GPIO26,
+    HAL_GPIO27,
+    HAL_GPIO28,
+    HAL_GPIO29,
+};
+
+#endif

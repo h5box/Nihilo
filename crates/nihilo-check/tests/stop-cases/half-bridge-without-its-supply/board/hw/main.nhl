@@ -1,0 +1,28 @@
+use gate-driver/half-bridge
+use transistor/mosfet
+use diode/1n4148w
+use case/parts
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V12 12V
+    net VCC 12V
+    net VB
+    net PH
+    net GND ground
+    harness { main: BenchSupply; main.P -- V12; main.N -- GND }
+    // The button takes the supply of the driver away; resistors hold both gates at their sources.
+    V12 -- stop: Mushroom -- VCC
+    u: Ir2104s; u.VCC -- VCC; u.COM -- GND; u.VS -- PH; u.VB -- VB
+    u.IN -- VCC; u.SD -- VCC
+    VCC -- d: Diode4148 -- VB; VB -- c: Cap(1uF) -- PH
+    high: Aod4184a; high.D -- V12; high.S -- PH; high.G -- u.HO
+    high.G -- rh: Res(10k) -- PH
+    low: Aod4184a; low.D -- PH; low.S -- GND; low.G -- u.LO
+    low.G -- rl: Res(10k) -- GND
+    PH -- load: Res(2.2k) -- GND
+    // The bootstrap capacitor that the driver asks for: without this it gets a second one.
+    board { place c near u.VB }
+}

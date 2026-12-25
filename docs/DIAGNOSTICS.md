@@ -22,6 +22,8 @@ you.
 | `M` | enclosure and jig |
 | `P` | heat, copper, edges, emissions |
 | `R` | red team |
+| `H` | hazards: what happens when one part breaks, `nihilo faults` |
+| `H` | hazards: what happens when one part breaks, `nihilo faults` |
 | `Q` | production test |
 | `D` | decompiling |
 | `B` | bodies and joints |
@@ -508,8 +510,10 @@ Above three quarters routing gets hard, above one the parts do not fit. Enlarge
 ### C032 - The device exceeds the limit on its size
 
 `limits { size .. }` is the outer size. Walls and gaps count; so do the tallest part and
-what stands out of the lid, such as the plunger of a button. Without an enclosure it is the
-size of the board with everything that stands on it.
+what stands out of the lid, such as the plunger of a button, and out of a wall, such as an antenna. Without an enclosure it is the
+size of the board with everything that stands on it or reaches over its edges. `check` knows what the source says; once the parts have
+their places, `fab`, `fab --draft` and `view` measure again, and if there is an `assembly` with the device in it, the last such one with all that it
+puts together. The message names what reaches out farthest at both ends.
 
 ### C033 - A connector is not at an edge
 
@@ -600,6 +604,22 @@ What is not seen: a fuse in the cable, and a short behind an inductor or a resis
 Two or more connectors for cables sit at the edge of a board without a hole and without an enclosure.
 Whoever pulls at one cable pulls at the other. Write `screws "M3" inset 4mm` in `board`. A note, since
 some boards are glued or clamped.
+
+### C065 - A chip and its crystal do not know each other
+
+A parameter such as `hse: 8MHz` tells the microcontroller, and the program on it, that a crystal of this frequency is
+between two of its pins. An error where there is none, for the program waits for it for ever, and
+where the one that is there has another frequency, for then every baud rate and every delay is wrong. A
+warning where there is a crystal and the parameter is missing: the chip runs from its own clock, which is less
+exact, and other functions may get the two pins. A resistor between chip and crystal does not matter.
+
+### C066 - The device may be too heavy
+
+`limits { mass 80g }` holds for board, parts, case and what the last `assembly` with the device in it puts around it, or without
+one for all solids. `fab`, `fab --draft` and `view` weigh it once the parts have their places. Prints count as full. Few
+datasheets tell the mass of a part, so there are two numbers: one with what is known for sure, and one in which every other part is
+as heavy as its body filled with 6 g/cm3 (an estimate that no part should reach), every layer all copper, and the screws of the case
+count. An error if the first is above the limit, a warning if only the second is, or if something has neither mass nor size.
 
 ## Static laws: purchase
 
@@ -730,32 +750,90 @@ The shaft that a `drive` takes is the slow side of a gear in the device, a part 
 the ports `in` and `out`, and the `drive` has a `ratio` of its own. Both count. That is right for a belt
 behind a gearbox, and wrong if both say the same gear.
 
+### J018 - A link and its solids weigh something else
+
+`body Base` in a link says what it is made of, and its `mass`, `centre` and `inertia` are what the machine is moved with. They differ by
+more than 2 % of the mass, 1 mm, or 5 % of the largest moment of inertia. The help is the line to write. Prints count as full.
+
+### J019 - The whole body and the links are not the same
+
+`body Arm` in the machine is the assembly in the order in which somebody builds it, with all joints at 0 and in the axes of the link that
+stands still. The links stand where the joints put them. A solid of a link is not in the assembly, or more than 0.2 mm from its
+place there; or the assembly has one that is made and in no link. Mostly `at` or `turn` of a joint is wrong. What is bought and only in the assembly,
+such as a pivot, is no mistake.
+
 ### J020 - A stop that is not proved to cut
 
-Something can still feed a net that the stop has to cut. Assumed is the worst: every pin of a
-controller or another chip has any voltage up to that of its supply, whatever the firmware is, unless it
-can only pull down (and the supply up to 1.1 times what `net V3V3 3.3V` says, where it says so);
-every other contact is open or closed; a transistor conducts unless its gate is proved to stay
-below half of its threshold, a regulator unless its enable pin does. The message names the way from
+Something can still give a net a voltage that `cuts` does not allow, above it or below. Assumed is the worst:
+
+- every pin of a controller or another chip has any voltage up to that of its supply, whatever the firmware is, unless it can
+  only pull down; the supply has up to 1.1 times what `net V3V3 3.3V` says, where it says so;
+- every other contact is open or closed, and what a `stimulus` sets has the worst value of its range;
+- a transistor conducts unless its gate is proved to stay below a quarter of the threshold in its model, a regulator likewise with
+  its enable pin, a bipolar transistor below 0.3 V; an N channel lifts its source no higher than its gate less that quarter;
+- a coil with a transistor or a pin at its end that switches has any voltage there, as in a step-up converter: that of a relay or
+  a motor too. One of a regulator has not;
+- a capacitor with an end that something moves, a pin, a contact or transistors that keep each other going, is a pump: with two
+  diodes a pin that toggles holds a gate up for ever. Each end counts as lifted and lowered by the highest voltage there is.
+  Beside ground or a supply a capacitor does nothing, and what lives on one supply alone cannot lift that one;
+- a diode lets back four times the current of its model, as on a board 20 degrees warmer: at 1 Mohm that of a Schottky diode opens a gate;
+  a zener lets all through that is behind it, because microamperes come long before its voltage;
+- a pin has a diode to its supply, to each one of the chip if its package does not say which, and a regulator one from its output
+  to its input. These may be there or not: they lift a net, and never hold one down;
+- a passive pin of a chip that its package says nothing about is joined with the others of that kind;
+- boards whose grounds no wire joins may have any voltage against each other.
+
+Resistors count with the value that the source gives them. The message names the way from
 the source to the net, the help what keeps it open. What usually works is the contact of the button
 in the supply itself, or between the gate of the switch and all that turns it on, with a resistor
 that turns it off. A pin that measures the net can feed it too, and needs a resistor to ground
 beside it. A button that only the controller sees proves nothing.
 
-A chip can stand in the way too, if its package says which outputs it holds low while an input is low: an AND gate
-with `low-while-low` `Y: A B`. That input has to stay below 0.5 V, held by a resistor. The output then
-pulls down with its own resistance, so whatever else pushes the net up may still win: a pin of a controller,
-for instance, that has no resistor between itself and the net.
+A chip can stand in the way too, if its package says so (docs/LANGUAGE.md, "Parameters that the proof of a stop reads"):
+an AND gate with `low-while-low` `Y: A B` holds its output low while an input is low. That input has to stay below 0.5 V, held by
+a resistor. The output then pulls down with twice the resistance in its package, so whatever else pushes the net up may still win:
+a pin of a controller, for instance, that has no resistor between itself and the net.
+It pulls only while the chip has its supply. That counts as there if it comes from outside through wires, diodes and plugs, and
+through regulators and transistors that nothing moves: their inputs hang on supplies and resistors alone. If a
+pin of the controller can switch it off, the output holds nothing, and a resistor to ground has to.
+An inverter (`inverts` `Y: A`) turns low into high, and a second one turns it back. High counts between them only if both have
+the same supply and nothing but inputs hangs on that net: a pin of a controller, a resistor or a plug there could pull it down.
+A load switch (`open-while-low`) and a relay (`contacts`) are open while their input is low or their coil has no voltage.
 
-A net may be alive in the proof and dead on the bench, because no firmware does what is assumed.
+A pin gives no more than its absolute maximum. A switching regulator with its coil keeps the net that it feeds at 1.1 times what the
+source says of it, if nothing but resistors comes to the pin that measures; J021 then says so.
+
+Where the numbers do not settle, a net counts as alive. A net may be alive in the proof and dead on the bench, because no firmware
+does what is assumed.
 The other way round is an error in Nihilo.
 
 ### J021 - What a stop rests on
 
-The stop cuts its nets whatever the firmware does. That is about the voltages that stay: how long
-capacitors hold theirs, and what a motor feeds back while it turns, is not in it, and neither is what
-leaks through open contacts and transistors that are off. The help lists each contact, transistor,
-chip and wire that keeps the net alive if it fails alone.
+The stop cuts its nets for good in the circuit as it is drawn, whatever its pins do. That is a statement about a drawing and
+no certificate: somebody who knows safety still has to look at the machine. Never looked at are
+
+- how long it takes: capacitors keep their voltage for a while, and a motor that turns feeds back;
+- what leaks through open contacts and through transistors that are off;
+- the voltage lost in the wires between boards, but for the sentence about grounds below;
+- a jumper, a test clip or a foreign plug on contacts that the drawing leaves open, and solder where it does not belong;
+- a contact that welds, a part that ages or breaks: the help says which ones matter, and two failures at once are not looked at;
+- water, dust, sparks, heat, lightning, radio and what comes through the air from one trace to the next;
+- numbers in a package or a source that are wrong.
+
+The help lists all that keeps the net alive if it fails alone:
+contacts that stay closed, transistors, diodes and resistors that break or become a wire, chips ("and its supply": also if only that is
+gone), wires and plugs of cables that open, and the insulation between two wires beside each other.
+
+"Counted is that ..." names what nobody can see in the source and was taken for granted: that a supply that somebody
+sets gives no more than a tenth above what its net is named for, that a switching regulator keeps its net, that the supply of a
+chip that holds something is there, that nothing is put into a plug or on a row of pins that is empty in this machine and joined
+with what is cut, and that the grounds of two boards differ by less than so much where one holds a gate of the other: 7 A in 10 m of
+0.75 mm2 are 1.6 V, and open a transistor.
+
+### J022 - A stop that takes nothing away
+
+Whatever firmware does, the net stays within what `cuts` allows before the button is pressed, too. So finding it there afterwards
+proves nothing, and J021 does not come. Mostly another net is meant, or the supply that feeds it is missing in the machine.
 
 ### J030 - A pair the wrong way round
 
@@ -840,9 +918,9 @@ more times that); so is the time in which the supply of the input comes up or go
 
 ### S007 - An expectation that nothing judges yet
 
-The scenario of a machine says something that the simulation does not look at, today the
-temperature of a part. Nobody knows whether it came true, and the scenario is `NOT JUDGED` even if
-all else held. How warm a part gets is computed for its device alone: `nihilo fab` there does it.
+The scenario of a machine expects a temperature that nobody can tell: the part is not on a board and
+its model does not say how warm it is, or the board cannot be laid out. Nobody knows whether it came
+true, and the scenario is `NOT JUDGED` even if all else held.
 
 ### S008 - A motion that was not solved to the end
 
@@ -919,8 +997,10 @@ for what draws the current, or a pair of wires: RS-485 bears 7 V between the gro
 ### S020 - The simulation cannot go on
 
 The equations of the circuit have no solution at this moment, whatever the step. The
-message names the nets. Usual causes are two ideal sources against each other, or an
-element with an absurd value. The session answers nothing else from then on, but it can go
+message names some nets of the part of the circuit where that happens, and the parts whose
+currents do not settle: look at these first. Usual causes are two ideal sources against each other, or an
+element with an absurd value. It also ends when a model tells the circuit of something later than its own
+moment and the next one is earlier: "asked to go back". That is a mistake of the model or of Nihilo. The session answers nothing else from then on, but it can go
 back to a snapshot that was taken before.
 
 ### S021 - The simulation died or answered nonsense
@@ -961,6 +1041,14 @@ starts again from the beginning, perhaps again and again, and a scenario that on
 same. The message names the first moments and the last one. A scenario that tries the watchdog on purpose says so with an
 `expect` of a text that arrives after the last reset, such as what the program prints when it starts; then there is no
 warning. A supervisor beside the controller that pulls its reset pin is not counted.
+
+### S025 - A pin tells less apart than the simulation knows of its net
+
+The package of a converter says with `resolution` how small a difference it tells apart, and its net is solved
+that finely. But what the net has from a supply that moves, for example through a divider, it hears of only when that is off by
+50 µV, or by the resolution if that is more. The message says how much of that reaches the pin, or the difference
+to the pin that follows the supply most alike: a bridge does not notice it. It counts the way
+through resistors and switches only and says nothing where a diode, a transistor or an amplifier is part of the net. `--exact` changes nothing about it.
 
 ## Layout, enclosure, physics
 
@@ -1109,7 +1197,8 @@ docs/FAB.md says how. Either no width and gap within `rules` gives so many ohms,
 3 mm of the way for each of their pads are laid otherwise. Let the pads of both ends face each
 other in the same order, with room between them: `place` with `at` and `rot` for the parts at both
 ends and for what lies between. Where edges take longer than the way there and back, as
-those of USB at 12 Mbit/s over a few centimetres, nothing comes of it: leave `pair` out.
+those of USB at 12 Mbit/s over a few centimetres, nothing comes of it: leave `pair` out. Where a
+controller speaks that and neither track is longer than 100 mm, F023 and F025 to F027 are warnings.
 
 ### F024 - A voltage taken at the wrong place
 
@@ -1153,10 +1242,28 @@ judges the currents of a run. More room helps: a larger board, `layers 4`, `copp
 
 ### F030 - Dearer than the limit
 
-One device at the quantity in `limits` costs more than `limits { cost .. }` allows: parts, bare
+One device at the quantity in `limits`, or at that of `cost .. from ..`, costs more than `limits { cost .. }` allows: parts, bare
 board, assembly, enclosure and screws, as docs/FAB.md adds them up. Setting up the line is
 shared by all pieces, so small quantities are expensive. Of printed plastic only the material counts:
 a service that prints for you asks for its work as well, and the limit does not know it.
+
+### F031 - The scenarios need more copper than the source says
+
+In a scenario a net carries more than its `net .. amps ..` states, or it states nothing and more
+flows than a track of `power-track` carries. The board has room for it all the same: the amperes in
+the note are those that the layout was made for, a current of a second counted as the smaller lasting
+one that asks for as much copper. What no scenario shows nobody knows, a motor that blocks for
+instance. Whoever knows it writes the line of the note into the source, with the larger number.
+
+### F032 - A spark has a long way to what takes it
+
+A TVS diode, or another part whose datasheet names the spark that it takes, is connected to a contact
+of a connector, but more than 10 mm of copper lie between the two. A spark rises to 30 A within a
+nanosecond, a millimetre of track has about 1 nH, so each adds about 30 V to what the part lets
+through, and everything connected there gets them. The red team reckons without these millimetres:
+its R002 holds for a part right at the contact. The compiler puts such parts there on its own, unless
+the source or the room does not let it. The distance is an estimate; where an area leads there, the
+straight line counts. Whether the track passes the part before it reaches the chip is not checked.
 
 ### F040 - The package is not what was verified
 
@@ -1183,6 +1290,8 @@ The message names the place, the help says what to change and by how much. The r
   plug: `above` raises it. Or the floor is too thin for the heads of the screws.
 - The holes of the board are for two kinds of screw, or so close to each other that the heads
   do not fit side by side.
+- A part that nobody plugs into or presses reaches through a wall, such as the antenna of a module: `gap` makes room inside,
+  `stands-out` allows it.
 - An opening would cut through a screw post, break the edge or a corner of the case, or leave
   less than 0.8 mm to the next one.
 - Walls, screws and other openings would hide more than half of a light, a vent or a sound hole.
@@ -1193,6 +1302,10 @@ The message names the place, the help says what to change and by how much. The r
   no room, or the hole over it is too narrow for a plunger. Or its package puts the button lower
   than the body around it.
 - A part stands where the case needs a screw post, the ring around a screw head or a wall.
+- A `text` or a `magnet` runs into an opening, a screw or the edge, the letters are smaller than a printer can make them (4.8 mm), or the magnet
+  reaches into a part or the board: `below` or `above` makes room.
+- A `door` runs into a wall, a screw or an opening, is narrower than its own tabs, or its screws reach the board or a part: `below` or
+  `above` makes room.
 - `ears` have a hole that no usual screw fits, find no room between the corners, or lie where a plug goes in:
   lower the floor with `below`, or name other sides.
 - What is left of a wall between all this would be thinner than 0.8 mm, hang in the air while it
@@ -1258,7 +1371,7 @@ or made from a `sheet`.
 
 - It is larger than the machine.
 - A wall is thinner than a part of this size needs: for prints 1 to 2.5 mm, for metal 0.8 mm (an
-  error below 0.5), for milled plastic 1.5 mm (below 1).
+  error below 0.5), for milled plastic 1.5 mm (below 1). `thin NAME 0.6mm` allows less beside a feature.
 - Milled: no tool reaches a face along x, y or z, from either end. Or two walls meet in a sharp inner corner,
   and an end mill is round: a corner so deep needs a tenth of its depth plus 0.5 mm as radius.
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
@@ -1301,7 +1414,7 @@ their middle; the feature is no round hole, or the screw does not go through it.
 In a step of an `assembly` a part would stand in another one, or something is in its way there. The message says which two, and how deep they
 are in one another along the way it comes. Up to 0.03 mm count as touching. Put it `at` another place, make room, change the order of
 the steps, or say from which side it comes: `from x`, `from back z`. A part that is meant to be larger than its seat is
-`pressed 0.02mm`.
+`pressed 0.02mm`. Pieces of the device are not held against one another: `solids` says from where to where each of them reaches.
 
 Lines about half a millimetre apart look for that, and closer ones for small parts: a corner that is thinner may slip through. Only straight ways
 are known. What has to be turned or tilted in cannot be said.
@@ -1320,6 +1433,20 @@ means the bore of the solid that stands for it.
 At the end of an `assembly` a part can leave the way it came: no screw goes through it and nothing stands before it. Add `screws`, or say that it is
 `glued` or `pressed`. The part that was there first is not asked, and nobody looks at the other directions.
 
+### M012 - A sounder is far from its holes
+
+Between a sounder and the lid is so much air that the way sideways into the case is wider than the opening of the sounder itself: a
+ring as wide as the opening has more surface than the opening once it is higher than a quarter of the width. What goes there does not
+come out of the holes. How many decibels that costs depends on the whole cavity, and nobody computes it. A ring of foam or a tube from
+the sounder to the lid keeps the sound together; it is not seen here, so the note stays.
+
+### M013 - Metal lies close to bare contacts
+
+In an `assembly` a solid of metal, something bought, or a screw lies less than 1 mm before contacts of different nets on the board, with nothing
+between them. Solder stands up, prints warp and screws pull a plate crooked: whoever touches both makes a short. Leave more air, or put a sheet of
+plastic between, as a `solid` of its own or as the case. The millimetre is an estimate. Looked at are the pads of the board, straight up
+from them, and the ends of leads; not the metal caps of the parts, which stand higher, nor whether paint or anodising would insulate.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in
@@ -1331,6 +1458,9 @@ that sounds until somebody comes, write a scenario in which it does.
 Parts that heat themselves want more copper around their pads, less power, or a larger
 package. Parts that heat nothing are warmed by their neighbours or by the air in the
 enclosure.
+
+More than three parts that something else heats are told as one finding: whom it hurts most, and where
+the heat comes from. All of them stand in `parts` of the JSON.
 
 ### P002 - A supply loses too much voltage
 
@@ -1454,6 +1584,14 @@ worse contact and hotter still. Take a larger connector, or share the current am
 Where the source does not say which connector a cable of the `harness` is plugged into, its current
 is taken to divide equally, and the finding is a warning: write `lamp.PLUS -- out.P1`, not the net.
 
+### P013 - The current a net is made for never flowed
+
+The source states a current for the net (`net MOTOR 24V amps 10A`), and no scenario brings half of it.
+What `fab` says of heat, lost volts and copper follows from the currents of the runs, so it holds for the
+small load only: ten amperes heat copper four times as much as five. Write a scenario in which
+the load is as large as it may get, two seconds long or more. The width of copper is laid out for the
+stated current either way.
+
 ## Reading boards back
 
 `nihilo decompile` tells with these what it could not read, what it assumed and what is left to
@@ -1480,14 +1618,17 @@ matters, give it the name that its layer usually has: `.GTL` and `.GBL` for copp
 ### D004 - A layer is missing or not clear
 
 Two files claim to be the same layer, or none is a layer that is needed. Without copper or holes
-the board is refused, because its nets would be wrong. Without the solder mask the pads are taken
+the board is refused, because its nets would be wrong. A layer inside that joins nothing may be a plane whose file shows
+what is cut out of it, and does not say so. Without the solder mask the pads are taken
 from the copper, without the outline the size is a guess, without the silkscreen directions cannot
 be checked: the message says what it costs.
 
-### D005 - More than two layers of copper
+### D005 - Layers inside of the board are missing
 
-Boards with inner layers cannot be read back yet. The list of nets without them would be wrong, so
-they are refused, not ignored.
+The names or attributes of the files count more layers of copper than are there, or a hole ends at a layer that
+nothing names. The list of nets without them would be wrong, so the board is refused: give the files of all
+layers. Blind and buried holes are understood only from files with attributes (Gerber X2). A warning says that many
+vias lead nowhere, which looks like a layer of which no file tells.
 
 ### D006 - A file cannot be read to its end
 
@@ -1500,14 +1641,14 @@ The holes should meet the pads. If the file does not state its unit or format, o
 another corner, that is found out and noted. If nothing makes them fit, the file belongs to another
 board or to another version of this one. A hole without plating has to keep away from copper: where
 it does not, a screw may join nets, and a track may be cut. Where two holes for screws overlap, one
-is wrong.
+is wrong. A layer inside of the board whose pads do not lie on the holes is mirrored or belongs to another board.
 
 ### D008 - An outline or hole that Nihilo cannot make
 
-A board is a rectangle, with round corners if wanted, and holes for screws are M2, M2.5 or M3.
-Whatever else the old board has - another shape, cut-outs, slots, several boards in a panel - is
-named here and not in the source. Several boards beside each other are refused: give the files of
-one.
+A board is a rectangle, a circle or made of straight lines and arcs, 200 corners at most. Holes for screws are
+M2, M2.5 or M3; what is cut out is a circle, a slot or a rectangle with round corners, 1 mm wide or more. Whatever
+else the old board has is named here and not in the source. A note says where a sharp inner corner became
+as round as the cutter makes it. Several boards beside each other are refused: give the files of one.
 
 ### D009 - Copper and names of nets contradict each other
 
@@ -1604,6 +1745,12 @@ other part could be meant. Parts of a type that fits on as many places as there 
 no designator. A designator may stand nearer to a neighbour than to its own part: compare the values
 with the old board before you build. All others are named by D010.
 
+### D023 - Parts that stand where nobody wants them
+
+A data sheet or a package wants a part near another one, such as a capacitor at its supply pin, and the old board has
+it farther away. The source keeps the place, and `nihilo fab` refuses it (F001). Remove the `place` lines of the parts
+that are named, and the compiler looks for better ones.
+
 ## Attacks
 
 ### R001 - An attack did more harm than it may
@@ -1611,6 +1758,12 @@ with the old board before you build. All others are named by D010.
 The device did not survive as well as it has to: most attacks may disturb it for a moment, but
 it has to recover by itself, and nothing may be damaged. `nihilo redteam NAME` repeats a single
 attack and shows its waves.
+
+What is cheap, common and often deadly is made before everything else: a spark of 8 kV into each
+contact, wires that slip to the contact beside, a supply the wrong way round. `nihilo redteam first`
+makes only these, and `nihilo redteam --list` names all that can be asked for. `nihilo fab` makes them even when the board has errors of its own, such as copper that
+gets too hot, so that whoever changes the board hears of all that has to change; the other attacks
+wait until the board has none.
 
 ### R002 - A spark destroys something
 
@@ -1636,6 +1789,10 @@ A cable that is plugged in with the voltage already on it swings against ceramic
 twice the supply. The cable is taken for 1 uH, an estimate. From 12 V on this counts as damage. At 5 V
 it is a warning: it lasts microseconds, no datasheet says what that does, and many boards are
 built that way.
+
+A regulator may only be the victim: a load that takes its current at any voltage can hold a supply down
+that comes back from 0 V, and the regulator then turns all it can give into heat. Then the finding says
+where the supply has hung since, and the advice is about the load.
 
 ### R004 - The device does not find back to work
 
@@ -1680,7 +1837,8 @@ once each way; that alone is not told.
 
 The simulator gave up, for the reason given, or the attack has nothing to take hold of: a
 supply of the harness without a source whose voltage could be changed. The device has not
-survived this attack; nobody knows.
+survived this attack; nobody knows. A frequent reason is a `stimulus` whose range is that of good
+days: cells `3V..4.95V` cannot be taken out. Let it begin at 0 V.
 
 ### R008 - Nobody can say whether the device works
 
@@ -1702,6 +1860,11 @@ them.
 A spark into ground lifts the whole device above its surroundings, which a simulation of the
 device alone cannot show. Contacts on nothing lead nowhere as long as the board isolates
 them. Both are left to a measurement on the finished device.
+
+Only parts of `class connector` are contacts for the attacks. Pads for wires, a holder of cells and a
+board of others that the harness is wired to are named here instead, with their class: nothing was
+tried there, neither a spark nor a wrong wire. Say `class connector` in the package if hands or
+cables reach them. Cells of `class battery` are put in the wrong way round all the same.
 
 ### R010 - A part complains during an attack
 
@@ -1738,6 +1901,136 @@ The same is said when the supply is another one than in the scenario and a numbe
 a device that measures its battery is right to say `4.2 V` when that is what it gets. One whose
 converter takes the supply for its reference is not, and may say the wrong pressure for the same
 reason. Look which of the two it is.
+
+### R015 - An attack makes a joint go beyond its limits
+
+A cable of a machine broke, a joint was held or a stop was pressed, and for 10 ms or longer a joint was more
+than 2 % faster than its `speed`, or its gear gave more than its `torque`. It is an error if the drive did work on the joint
+meanwhile: nobody commands it any more, and it goes on, or it runs away. A joint that only falls gets
+a warning; a brake, a drive that damps, or a counterweight keeps it slower. What the same scenario shows without any
+attack is told once, as R013. A joint without `speed` and `torque` cannot exceed them.
+
+### R016 - A stop does not take the force from a drive
+
+After the time that `within` allows a net of the stop is outside its range, or a drive that the stop cuts goes on working:
+it gave the joint more than its rotor held at that moment and more than its torque does over one degree. A drive that only
+damps takes work and is no finding. J020 and J021 prove the same from the circuit; this one looks at the motion.
+
+### R017 - A machine does not go on after a loose plug
+
+All wires of a cable were open for 10 ms, as a plug is that somebody hits, and what the scenario promises for the time
+from 100 ms later on does not come true. A device that lost its supply has to start again by itself, one that lost its
+partner has to listen again, and whoever commands them has to notice that they begin anew.
+
+### R018 - What no scenario asks for
+
+An instrument of the harness, such as `BenchLoad`, can do more than anybody wants of the device: draw
+100 A, short its output. The attacks turn a stimulus that its package calls `instrument` only as far as
+the scenarios of the source do, and one that no scenario sets not at all. It is named here. If the
+device has to live with it, a short circuit of its output for instance, say so in a scenario.
+
+## Records of real devices
+
+`nihilo replay FILE` plays what the black box of a device has written (`firmware/black-box`) to the
+simulated one.
+
+### H021 - A record that cannot be read
+
+The file has no complete box: lines are missing or changed, or it is from a newer version. The number after
+`@end` tells whether each character has arrived. Ask the device for its box once more and save everything
+from `@box` to `@end`. The lines before and after do no harm; of several boxes the last one counts. Without
+a file, `nihilo replay` looks for `*.box` in `records` of the project.
+
+The box knows what the firmware noted, not that a supply was at 24 V or a plug was in. If the harness does not start that
+way by itself, `--like SCENARIO` begins as that scenario does at 0 s; a record that is kept remembers it. A box that
+came over CAN is a list of frames as `candump` writes them, `702#1122` or `702##11122` at the end of a line: the
+characters in the frames of one identifier are put together.
+
+### H022 - The record names something that the design does not have
+
+An input of the box is called like the knob of the part it comes from, `sw.pressed` or `env.temperature`,
+or `ambient`; a command like the terminal in the harness from which it came. Only then does the replay know
+whom to give it to. The same code stands for a value outside the range of the knob: note it in the unit of
+the knob, and tell with `per_unit` how many of the noted numbers one unit is.
+
+### H023 - The record is from another firmware
+
+The channels of the box in the record are not those of the box in this project. Check out the state
+of the project that is in the device and replay the record there. Two programs with the same channels
+cannot be told apart by their boxes.
+
+### H024 - The simulated device does not give out its box
+
+It was sent the line that the record names as the one which asks for the box, at the terminal from which the
+record has commands, or the first in the harness, and did not print a complete one within 20 seconds.
+
+### H025 - The device does something else than the simulation
+
+The message has the first moment at which the two part, counted from the start of the program, the channel, and
+both values. Everything before that was the same. Then the replay asks what in the design would have to be
+different for the simulated device to do what the real one did: a supply, its cable, a resistor, a capacitor, a coil, a
+motor, a knob that the box does not note, the air. It tries one at a time, with all other parts
+anywhere within their tolerances, and names those that explain it, the best first. Several can explain it equally well,
+the two halves of a divider for example. Measure them at the device.
+
+When none explains it to the end, it asks the same of every solder joint of a part with more than two pins, and of solder
+or dirt between each net and the ground, the supply, and its neighbours on the same part.
+
+When nothing explains it, it may be two things at once, a crack that several parts share, something that lasted only a
+moment, such as a supply that dipped, or something that the simulation leaves out. A quantity that is `never noted` in one of
+the two is a difference as well: a sensor that does not answer.
+
+### H026 - A difference that tolerances explain
+
+The device is not like the simulated one with its nominal values, but like one whose parts deviate as much as they are
+allowed to. It is one of the pieces that this design makes; the report says how one such device deviates. If it
+should not do that, ask for closer parts.
+
+### H027 - The box has forgotten the beginning
+
+Its ring was full, and the oldest changes were overwritten. The simulated device starts a second before the
+oldest change that is left, with the inputs of that moment. What the program had already counted or stored then
+is not in the simulated one. Give the box more room, or let it leave out smaller changes with a
+larger `step`.
+
+### H028 - Inputs that come at another time
+
+The replay moves each input until the simulated firmware notes it at the moment the real one did. Here that did
+not succeed within 25 ms. Note an input where the firmware reads it, each time it reads it.
+
+### H029 - The record begins too late to be judged
+
+A state of the program is another one than in the simulated device from the first moment that the box still knows.
+What brought the device there, a command or a count, came before and is overwritten, so nobody can tell a defect
+from a past that is not known. Give the box more room, or stop it earlier, and record it once more.
+
+## Hazards: one part breaks
+
+### H001 - Nothing says what has to hold when a part breaks
+
+`safety { .. }` is there, or a `when` in it, but without a promise. One line that fits this device is
+enough: `temperature any ..150C`, or `when press stop { current motor ..50mA within 100ms }`.
+`nihilo explain language` has all of them under "When a part breaks".
+
+### H005 - There is no such fault
+
+An exclusion or the command names a fault that this device cannot have. `nihilo faults` lists all it
+can, in the words that `exclude` takes: a part and what it does, `q always-on`, or two pins that
+touch, `u.P1 to u.P2`. The path of a part alone means all of its faults. A harness part does not
+break by itself unless its package says how: `fails stuck at 1 "its contacts weld"`.
+
+### H007 - Nobody knows this temperature
+
+A promise about the temperature of a part needs somebody who knows it. The model of a harness part
+tells it with `nh_tell(p, NH_TEMPERATURE, celsius)`, and `tells temperature` in its package says that
+it does. Of a real part it is computed from its heat and the thermal resistance that its datasheet
+gives, `rating { theta-ja 60C/W }`.
+
+### H013 - A device that heats or moves something has no `safety`
+
+A motor, a servo or a part that tells its temperature is in the device, and nothing says what must
+hold even when a part of it is broken. It is a note: not every motor can hurt somebody. One line of
+`safety { .. }` answers it.
 
 ## Production test
 
@@ -1854,7 +2147,8 @@ brings.
 ### Q011 - A scenario that the jig cannot play to its end
 
 The steps of the test come from the scenarios. At the jig there is a person and a terminal: they
-type a line, press a button, blow hot air or breath on a sensor. At the first thing that is none of
+type a line, press a button, blow hot air or breath on a sensor, and do what a package says that a hand
+can do: `stimulus gap .. hand "Hold the magnet at {}." "把磁铁放在 {} 处。"`. At the first thing that is none of
 that, a light set to 200 lx, a supply that sags, a cable that is pulled, the test leaves the scenario,
 for what comes later may depend on it. The message names it. If commands or touches follow,
 give them a scenario of their own:
@@ -1868,6 +2162,14 @@ scenario commands for 2s {
 
 What a voltage of the harness is from the start, `at 0s`, does not matter: the jig feeds the board
 as the source says. `nihilo explain fab` has all of it under "Production test".
+
+### Q012 - The current asleep is not tested
+
+A scenario promises that the device takes less than 1 mA from its supply for a while, and no step of
+the test tells a board that keeps this from one that does not: the supply of the jig shows tenths of a
+milliampere, and nobody waits there until the device sleeps. A capacitor that leaks or a chip that is
+damaged can empty the cells in weeks and pass. Read the current on some boards of every batch with a
+meter for microamperes in the lead of the supply, or on all of them if a year on batteries is promised.
 
 ## Bodies and joints
 
@@ -1942,14 +2244,21 @@ The message carries the reason given by the operating system.
 ### T002 - The device cannot run live
 
 `nihilo sim --live` opens a pseudo terminal for every serial cable that ends at a computer, and
-runs one device or one machine at a time. The message says what is in the way: this computer has no pseudo
-terminals, or the scenario has several devices.
+runs one device or one machine at a time. On Windows it listens on a TCP port of 127.0.0.1 instead. The message
+says what is in the way: this computer has no pseudo terminals, something forbids to listen, or the scenario has
+several devices.
 
 ### T010 - clang is missing
 
 Nihilo compiles firmware and simulations with clang and lld, version 18 or later; older
 ones do not know the smallest RISC-V cores. Install them, or let the environment variable
 `NIHILO_CLANG` name the program.
+
+- Ubuntu 24.04: `sudo apt install clang lld`
+- Windows: `winget install LLVM.LLVM`, or `LLVM-...-win64.exe` from the releases of llvm-project on GitHub.
+  Nothing else is needed. It is found in `C:\Program Files\LLVM`; if it lies elsewhere,
+  `NIHILO_CLANG` names `clang.exe`, with `lld-link.exe`, `ld.lld.exe` and `..\lib\clang` where the archive has them.
+- macOS: `brew install llvm lld`. The clang of Xcode knows no microcontrollers.
 
 ### T011 - Interrupted
 
@@ -1970,8 +2279,10 @@ names.
 ### T014 - A record or its tolerances cannot be read
 
 `nihilo compare` reads what a real device has written to its terminal, and `tolerances.txt`, which says
-what may differ. Of a record count the lines that are a name and a number, `loop_cycles 1042`; there has to be one.
-Lines like that which are indented belong to the one above them. A line of the tolerances is a name, in which `*`
+what may differ. Of a record count the lines that are a name and one or more numbers, `loop_cycles 1042`, or with a colon behind a
+name of several words, `4 of lw and add: 12017`; there has to be one.
+The first `cycles` of the record is held against the first that the simulated device says, the second against the
+second, so the scenarios have to ask for things in the order of the record. A line of the tolerances is a name, in which `*`
 stands for anything, and `1%` of what the real device says, `10` for so much more or less, or `ignore`;
 what stands behind `#` is the reason. Later lines count more than earlier ones. It is a warning if a line is for a
 name that nobody says.

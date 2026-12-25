@@ -4,6 +4,7 @@ use crate::excellon::Hole;
 use crate::geometry::distance;
 use crate::lands::{Land, deviation, drawn};
 use nihilo_geom::{Grid, Point, Rect};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Face, Footprint, Pad, PadKind, Placement, sin_cos_deg};
 
 /// How far pads may be from where the pattern has them, and how much larger or
@@ -98,7 +99,7 @@ impl<'a> Field<'a> {
 
     /// Every way the pattern lies on pads that `free` allows.
     pub fn fits(&self, pattern: &Footprint, slack: Slack, place: Where, free: &dyn Fn(usize) -> bool) -> Vec<Fit> {
-        let pads: Vec<(usize, &Pad)> = pattern.pads.iter().enumerate().filter(|(_, p)| p.kind.is_land()).collect();
+        let pads: Vec<(usize, &Pad)> = pattern.pads.iter().enumerate().filter(|(i, _)| is_seen(pattern, *i)).collect();
         // The pad furthest out and the one furthest from it: that fixes the angle best.
         let Some((first, second)) = anchors(&pads) else { return Vec::new() };
         let mut out: Vec<Fit> = Vec::new();
@@ -106,7 +107,7 @@ impl<'a> Field<'a> {
             Where::Anywhere => (0..self.lands.len()).collect(),
             Where::Near(p, reach) => self.near(p, reach),
             Where::At(p, off) => {
-                let (far, off) = (first.x.hypot(first.y), off + slack.place);
+                let (far, off) = (first.x.hypot_(first.y), off + slack.place);
                 let on_circle = |l: &usize| (distance(self.lands[*l].at, p) - far).abs() <= off;
                 self.near(p, far + off).into_iter().filter(on_circle).collect()
             }
@@ -142,18 +143,18 @@ impl<'a> Field<'a> {
         };
         let mirror = if layer == Face::Bottom { -1.0 } else { 1.0 };
         let v = (mirror * (second.x - first.x), second.y - first.y);
-        let length = v.0.hypot(v.1);
+        let length = v.0.hypot_(v.1);
         let mut out = Vec::new();
         for b in self.near(at, length + slack.place) {
             let to = (self.lands[b].at.0 - at.0, self.lands[b].at.1 - at.1);
             if b == a
-                || (to.0.hypot(to.1) - length).abs() > 2.0 * slack.place
+                || (to.0.hypot_(to.1) - length).abs() > 2.0 * slack.place
                 || !free(b)
                 || !alike(&self.lands[b], second, slack, self.holes)
             {
                 continue;
             }
-            out.push((to.1.atan2(to.0) - v.1.atan2(v.0)).to_degrees().rem_euclid(360.0));
+            out.push((to.1.atan2_(to.0) - v.1.atan2_(v.0)).to_degrees().rem_euclid(360.0));
         }
         out
     }
@@ -175,8 +176,8 @@ impl<'a> Field<'a> {
         let loose = 2.0 * slack.place + 0.01;
         let mut lands: Vec<Option<usize>> = Vec::with_capacity(pattern.pads.len());
         let mut pairs = Vec::new();
-        for p in &pattern.pads {
-            if !p.kind.is_land() {
+        for (i, p) in pattern.pads.iter().enumerate() {
+            if !is_seen(pattern, i) {
                 lands.push(None);
                 continue;
             }
@@ -204,7 +205,9 @@ impl<'a> Field<'a> {
             if slack.round && one_size([p.w, p.h, self.lands[*l].form.w, self.lands[*l].form.h]) {
                 continue;
             }
-            let far = slack.shape + distance(expected, self.lands[*l].at);
+            // The pattern has a simple shape in the place of an odd one, and so its twin differs from it as much.
+            let odd = if slack.round { self.lands[*l].form.error } else { 0.0 };
+            let far = slack.shape + odd + distance(expected, self.lands[*l].at);
             if quick_gap(&self.lands[*l], p, spin) > far || deviation(&self.lands[*l].ring, &shape) > far {
                 return None;
             }
@@ -243,16 +246,24 @@ pub fn turn(from: f64, to: f64) -> f64 {
     (to - from + 180.0).rem_euclid(360.0) - 180.0
 }
 
+/// Whether a pad of a pattern is one on the board. Several within a large one, which divide its solder paste, are not.
+pub fn is_seen(f: &Footprint, i: usize) -> bool {
+    let p = &f.pads[i];
+    let holds = |q: &Pad| (q.x - p.x).abs() + p.w / 2.0 < q.w / 2.0 + 0.001 && (q.y - p.y).abs() + p.h / 2.0 < q.h / 2.0 + 0.001;
+    let within = |q: &Pad| q.num == p.num && q.drill.is_none() && q.kind.is_land() && q.w * q.h > p.w * p.h && holds(q);
+    p.kind.is_land() && (p.drill.is_some() || !f.pads.iter().any(within))
+}
+
 fn anchors<'p>(pads: &[(usize, &'p Pad)]) -> Option<(&'p Pad, Option<&'p Pad>)> {
     let first = pads
         .iter()
         .max_by(|a, b| {
-            (a.1.x.hypot(a.1.y), std::cmp::Reverse(a.0))
-                .partial_cmp(&(b.1.x.hypot(b.1.y), std::cmp::Reverse(b.0)))
+            (a.1.x.hypot_(a.1.y), std::cmp::Reverse(a.0))
+                .partial_cmp(&(b.1.x.hypot_(b.1.y), std::cmp::Reverse(b.0)))
                 .unwrap_or(std::cmp::Ordering::Equal)
         })?
         .1;
-    let far = |p: &Pad| (p.x - first.x).hypot(p.y - first.y);
+    let far = |p: &Pad| (p.x - first.x).hypot_(p.y - first.y);
     let second = pads.iter().map(|(_, p)| *p).max_by(|a, b| far(a).total_cmp(&far(b))).filter(|p| far(p) > 0.05);
     Some((first, second))
 }
@@ -307,7 +318,7 @@ fn best_pose(pairs: &[(Point, Point)], rot: f64, layer: Face) -> (Point, f64) {
         dot += p.0 * q.0 + p.1 * q.1;
         cross += p.0 * q.1 - p.1 * q.0;
     }
-    let rot = if dot.hypot(cross) < 1e-6 { rot } else { cross.atan2(dot).to_degrees() };
+    let rot = if dot.hypot_(cross) < 1e-6 { rot } else { cross.atan2_(dot).to_degrees() };
     let rot = tidy(rot, pairs);
     let (s, c) = sin_cos_deg(rot);
     ((to.0 - (c * from.0 - s * from.1), to.1 - (s * from.0 + c * from.1)), rot)
@@ -333,17 +344,24 @@ mod tests {
 
     /// Pads as the reader would find them for a pattern at a place.
     pub fn stamp(f: &Footprint, at: Point, rot: f64, layer: Face, lands: &mut Vec<Land>, holes: &mut Vec<Hole>) {
-        for p in &f.pads {
+        for (i, p) in f.pads.iter().enumerate() {
             let q = placed(at, rot, layer, (p.x, p.y));
             let spin = if layer == Face::Bottom { rot + 180.0 } else { rot };
             let hole = p.drill.map(|(w, h)| {
                 let (long, d) = ((w - h).abs() / 2.0, w.min(h));
                 let (x, y) = if w > h { (long, 0.0) } else { (0.0, long) };
                 let end = |s: f64| placed(at, rot, layer, (p.x + s * x, p.y + s * y));
-                holes.push(Hole { from: end(-1.0), to: end(1.0), diameter: d, plated: Some(p.kind.is_plated()), function: None });
+                holes.push(Hole {
+                    from: end(-1.0),
+                    to: end(1.0),
+                    diameter: d,
+                    plated: Some(p.kind.is_plated()),
+                    function: None,
+                    span: None,
+                });
                 holes.len() - 1
             });
-            if !p.kind.is_land() {
+            if !is_seen(f, i) {
                 continue;
             }
             let ring = drawn(p.shape, q, p.w, p.h, spin).polygon(0.001);
@@ -362,7 +380,8 @@ mod tests {
         for t in &library.types {
             for f in &t.def.footprints {
                 for (rot, layer) in [(0.0, Face::Top), (90.0, Face::Bottom), (37.0, Face::Top), (213.7, Face::Bottom), (315.0, Face::Top)] {
-                    let at = (40.0 * f64::floor(n / 12.0) + 0.123, 40.0 * (n % 12.0) - 0.456);
+                    // So far apart that nothing within reach belongs to a neighbour.
+                    let at = (100.0 * f64::floor(n / 12.0) + 0.123, 100.0 * (n % 12.0) - 0.456);
                     stamp(f, at, rot, layer, &mut lands, &mut holes);
                     truth.push((f, at, rot, layer));
                     n += 1.0;
@@ -371,7 +390,9 @@ mod tests {
         }
         let field = Field::new(&lands, &holes);
         for (f, at, rot, layer) in truth {
-            let found = field.fits(f, SAME, Where::Near(at, 20.0), &|_| true);
+            // The holder of three cells has both of its pads at one end, 27 mm from the middle.
+            let reach = f.pads.iter().map(|p| p.x.hypot_(p.y) + 1.0).fold(20.0, f64::max);
+            let found = field.fits(f, SAME, Where::Near(at, reach), &|_| true);
             // Plated holes are the same from both sides.
             // A round pad has no angle.
             let round = f.pads.len() == 1;

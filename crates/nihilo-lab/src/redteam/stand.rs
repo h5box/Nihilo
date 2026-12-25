@@ -5,7 +5,7 @@ use super::acts::{Act, acts, reach};
 use super::attack::{Attack, Cause, During, Move, Start, volts};
 use super::bench::{Bench, Run};
 use super::device::{Feed, rails};
-use super::harm;
+use super::harm::{self, Harm, Hung};
 use super::proof::{Eye, Held, Proof};
 use crate::Watch;
 use nihilo_ir::*;
@@ -157,7 +157,7 @@ impl<'a> Stand<'a> {
             self.sound(*start, |run| row.iter().map(|p| one(run, p)).collect::<Result<Vec<_>, Diag>>())
         };
         let mut seen = Vec::new();
-        for ((start, row), runs) in rows.iter().zip(w.each(&rows, play, |_, _| None)?) {
+        for ((start, row), runs) in rows.iter().zip(w.each_of_few("the undisturbed device", &rows, play)?) {
             seen.extend(row.iter().zip(runs?).map(|(p, run)| (p.scenario.name.clone(), *start, run)));
         }
         for p in &mut proofs {
@@ -198,7 +198,7 @@ impl<'a> Stand<'a> {
                 Ok(p.kept(d, &p.run(d, run, &turned)?))
             })
         };
-        let seen = w.each(&runs, play, |_, _| None)?;
+        let seen = w.each_of_few("what the device does by itself when the world changes", &runs, play)?;
         for ((i, start, turned), kept) in runs.iter().zip(seen) {
             let p = &mut calm[*i].1;
             let mut kept = kept?;
@@ -227,7 +227,7 @@ impl<'a> Stand<'a> {
                 self.proof.run(d, run, &moves)
             })
         };
-        let seen = w.each(&runs, play, |_, _| None)?.into_iter().collect::<Result<Vec<_>, Diag>>()?;
+        let seen = w.each_of_few("the device at other supplies", &runs, play)?.into_iter().collect::<Result<Vec<_>, Diag>>()?;
         let mut fed = self.proof.clone();
         for (run, reports) in runs.chunks(3).zip(seen.chunks(3)) {
             let ((start, f, _), [usual, high, low]) = (&run[0], reports) else { continue };
@@ -292,7 +292,7 @@ impl<'a> Stand<'a> {
     fn during(&self, a: &Attack, run: &mut Run, seen: &mut Seen) -> Result<(bool, bool), Diag> {
         let (proof, origin) = (self.meanwhile(a), run.s.now());
         // What is owed all the time is looked at, however short the scenario.
-        if a.length < BRIEF && a.during == During::Nothing {
+        if (a.length < BRIEF || a.is_alone()) && a.during == During::Nothing {
             run.s.reset_stats()?;
             run.play(origin, &a.moves, a.length)?;
             for n in run.s.report()? {
@@ -560,11 +560,16 @@ impl<'a> Stand<'a> {
 
     /// What the attack does that no datasheet allows, from a run with fine tolerances. The
     /// run takes at least so many seconds: a device may harm itself when all is over.
-    pub fn damage(&self, a: &Attack, late: f64) -> Result<(Vec<Overload>, f64), Diag> {
+    pub fn damage(&self, a: &Attack, late: f64) -> Result<(Vec<Harm>, f64), Diag> {
         let own = self.own_loads()?;
         self.from(a.start, Fidelity::Exact, |run| {
-            let found = if a.is_spark() { self.strike(a, run)? } else { self.load(a, late, run)? };
-            Ok((harm::worst(found.into_iter().filter(|o| harm::is_news(o, own))), run.simulated))
+            let (found, hung) = if a.is_spark() { (self.strike(a, run)?, Vec::new()) } else { self.load(a, late, run)? };
+            let worst = harm::worst(found.into_iter().filter(|o| harm::is_news(o, own)));
+            let told = |load: Overload| {
+                let same = |(o, _): &&(Overload, Hung)| (&o.subject, o.what, o.value) == (&load.subject, load.what, load.value);
+                Harm { hung: hung.iter().find(same).map(|x| x.1), load }
+            };
+            Ok((worst.into_iter().map(told).collect(), run.simulated))
         })
     }
 
@@ -583,21 +588,25 @@ impl<'a> Stand<'a> {
 
     /// Averages are taken second by second, so that a short overload does not hide in
     /// a long attack. When a supply comes back or a short goes away, that belongs to it.
-    fn load(&self, a: &Attack, late: f64, run: &mut Run) -> Result<Vec<Overload>, Diag> {
+    fn load(&self, a: &Attack, late: f64, run: &mut Run) -> Result<Loads, Diag> {
         let (d, origin) = (&self.bench.d, run.s.now());
         self.meanwhile(a).begin(d, run, a.celsius(), &[])?;
         let mut moves: &[(f64, Move)] = &a.moves;
-        let mut found = Vec::new();
+        let (mut found, mut hung) = (Vec::new(), Vec::new());
         let (mut at, end) = (0.0, late.max(a.length + AFTERMATH));
         while at < end {
             let next = (at + harm::HEAT_SECONDS).min(end);
             moves = run.play(origin, moves, next)?;
             let seconds = if a.is_state() { harm::HEAT_SECONDS } else { next - at };
-            found.extend(run.s.report()?.iter().flat_map(|n| harm::loaded(d, n, seconds, a.hottest)));
+            for n in run.s.report()? {
+                let loads = harm::loaded(d, &n, seconds, a.hottest);
+                hung.extend(loads.iter().filter_map(|o| Some((o.clone(), harm::hung(d, &n, o.part)?))));
+                found.extend(loads);
+            }
             run.s.reset_stats()?;
             at = next;
         }
-        Ok(found)
+        Ok((found, hung))
     }
 }
 
@@ -673,6 +682,9 @@ impl States {
         Ok(())
     }
 }
+
+/// All loads of a run, and those of them that a part bore whose supply hung.
+type Loads = (Vec<Overload>, Vec<(Overload, Hung)>);
 
 /// A device that was switched on so long ago is at work, whatever its scenario says.
 const SETTLED: f64 = 1.0;

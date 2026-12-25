@@ -7,6 +7,7 @@ use crate::network::Network;
 use crate::sheet::{Groups, Lattice, Sheet};
 use crate::stack::{Foil, foils};
 use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, intersect, place, point_segment};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
     BoardSpec, Copper, CopperName, Design, Layout, NetId, NetKind, PartClass, PartId, Paths, PinKind, PinRef, Placement, Polygon, RailDrop,
     RectMm, SimReport, ViaLoad,
@@ -608,7 +609,7 @@ impl Mesh {
             for block in blocks(sheet, (SMOOTH_MM / self.lattice.cell).round().max(1.0) as usize) {
                 let sum = |f: &dyn Fn(usize) -> f64| block.iter().map(|p| f(*p)).sum::<f64>();
                 let (x, y) = (sum(&|p| carried[p].0), sum(&|p| carried[p].1));
-                let density = x.hypot(y) / sum(&|p| sheet.pieces[p].area);
+                let density = x.hypot_(y) / sum(&|p| sheet.pieces[p].area);
                 let strain = density / self.foils[layer].um;
                 let closest = block.iter().map(|p| close[*p]).max().unwrap_or(0) as usize;
                 if closest < 2 && strain > largest[closest].0 {
@@ -736,5 +737,5 @@ fn overlap(a: &[Point], b: &[Point]) -> bool {
 }
 
 fn perimeter(shape: &Shape) -> f64 {
-    sides(&shape.polygon(TOLERANCE_MM / 10.0)).map(|(a, b)| (b.0 - a.0).hypot(b.1 - a.1)).sum()
+    sides(&shape.polygon(TOLERANCE_MM / 10.0)).map(|(a, b)| (b.0 - a.0).hypot_(b.1 - a.1)).sum()
 }

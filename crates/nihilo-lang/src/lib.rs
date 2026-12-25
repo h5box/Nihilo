@@ -7,6 +7,7 @@
 //!     println!("{} parts, {} nets", design.parts.len(), design.nets.len());
 //! }
 //! ```
+#![deny(clippy::disallowed_methods)]
 
 mod assembly;
 mod device;
@@ -24,14 +25,15 @@ pub mod pins;
 mod project;
 mod read;
 mod registry;
+mod safety;
 mod scenario;
 mod solid;
 
 pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, RowInfo, brief, describe};
-pub use machine::{CompiledMachine, Used, compile_machine};
+pub use machine::{Bodies, CompiledMachine, Used, compile_machine};
 pub use project::{
     DeviceSection, FirmwareSection, Found, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, MachineProject, MachineSection, Manifest,
-    Project, replace_file,
+    Project, real_path, replace_file, touch,
 };
 pub use read::{closest, distance};
 pub use registry::{Package, Registry, TESTS, read_file};
@@ -97,6 +99,9 @@ pub fn compile(project: &Project) -> Compiled {
                         }
                         d.scenarios.push(s);
                     }
+                }
+                if let Some(n) = e.safety.take() {
+                    d.safety = Some(safety::safety(&n, &d, |s| scenario::source_text(&sources, s), &mut e.diags));
                 }
                 e.sources = sources;
                 d.notes = inferred.notes.clone();

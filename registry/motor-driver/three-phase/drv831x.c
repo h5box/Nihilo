@@ -23,7 +23,6 @@
 #define PUMP_LOW 2.4
 #define PUMP_BACK 2.5
 #define AVDD_LOW 2.65
-#define FULL_OHMS 0.0475
 #else
 #define BY_SPI 0
 #define NAME "drv8317h"
@@ -36,7 +35,6 @@
 #define PUMP_LOW 2.6
 #define PUMP_BACK 2.8
 #define AVDD_LOW 2.7
-#define FULL_OHMS 0.065
 #endif
 #define WAKES NH_MS
 #define RETRY (5 * NH_MS)
@@ -90,6 +88,7 @@ typedef struct drv {
     uint8_t bits;
     bool selected, locked;
     nh_time clock_at;
+    ignored ignored;
 } drv;
 
 static void show(nh_part *p, drv *d) {
@@ -131,7 +130,6 @@ static void set_up(drv *d) {
                 : (d->reg[CTRL4] & 3) == IGNORES ? 0
                 : d->reg[CTRL4] & OCP_LVL        ? 24
                                                  : 16,
-        .ohms = FULL_OHMS,
     };
 }
 
@@ -351,6 +349,20 @@ static nh_time work(nh_part *p, drv *d) {
     return earlier(next, d->retry_at);
 }
 
+static nh_time ignores(nh_part *p, drv *d) {
+    static const char *const WHY[] = {0, "nSLEEP is low", "DRVOFF is high", "DRV_OFF is set",
+                                      "an overcurrent is latched"};
+    bool asks = false, pin = false, bit = false;
+    for (int k = 0; k < PHASES; k++)
+        asks |= nh_level(p, INH[k]);
+#if BY_SPI
+    pin = nh_level(p, PIN_DRVOFF);
+    bit = d->reg[CTRL4] & DRV_OFF;
+#endif
+    unsigned why = !nh_level(p, PIN_NSLEEP) ? 1 : pin ? 2 : bit ? 3 : d->stopped && d->retry_at == NH_NEVER ? 4 : 0;
+    return ignored_ask(p, &d->ignored, asks, why, WHY);
+}
+
 static void go_on(nh_part *p, drv *d) {
     nh_time now = nh_now(p), next = NH_NEVER;
     if (d->mode != ASLEEP && d->low_at != NH_NEVER && now >= d->low_at + SLEEPS)
@@ -386,7 +398,7 @@ static void go_on(nh_part *p, drv *d) {
 #endif
     if (d->mode != ASLEEP && d->low_at != NH_NEVER)
         next = earlier(next, d->low_at + SLEEPS);
-    nh_wake_at(p, next);
+    nh_wake_at(p, earlier(next, ignores(p, d)));
 }
 
 /* ------------------------------------------------------------------------ SPI, [8.5] */
@@ -503,7 +515,13 @@ static void power(nh_part *p, void *state, bool on) {
     sleep(p, d);
     if (!on)
         return;
+    static const int DOWN[] = {PIN_NSLEEP, PIN_INHA, PIN_INLA, PIN_INHB, PIN_INLB, PIN_INHC, PIN_INLC};
+    for (unsigned i = 0; i < sizeof DOWN / sizeof *DOWN; i++)
+        nh_pull(p, DOWN[i], NH_LOW);
 #if BY_SPI
+    nh_pull(p, PIN_DRVOFF, NH_LOW);
+    nh_pull(p, PIN_SDI, NH_LOW);
+    nh_pull(p, PIN_SCLK, NH_LOW);
     nh_listen(p, PORT_SPI, &(nh_msg){.bits = 1, .flags = NH_CPHA});
 #endif
     if (nh_level(p, PIN_NSLEEP))

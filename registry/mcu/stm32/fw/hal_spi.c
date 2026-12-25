@@ -1,4 +1,4 @@
-/* hal_spi.c - hal_spi.h with SPI1 to SPI3 (RM chapter 42). */
+/* hal_spi.c - hal_spi.h with SPI1 to SPI3 (RM chapter 42, RM0444 chapter 35). */
 #include "hal_spi.h"
 #include "stm32.h"
 
@@ -22,20 +22,22 @@ static const struct {
 } units[HAL_SPI_BUSES] = {
     [HAL_SPI1] = {0x40013000, RCC_APB2ENR, 12},
     [HAL_SPI2] = {0x40003800, RCC_APB1ENR1, 14},
+#ifndef STM32G031
     [HAL_SPI3] = {0x40003c00, RCC_APB1ENR1, 15},
+#endif
 };
 
 static uint32_t gaps[HAL_SPI_BUSES]; /* cycles */
 
 int hal_spi_init(hal_spi bus, uint32_t hertz, int mode) {
-    /* RM 42.9.1: HCLK / 4 to HCLK / 256; half of it would be 85 MHz, and 75 are allowed (DS12589 table 83). */
-    uint32_t br = 1;
+    /* RM 42.9.1: HCLK / 2 to HCLK / 256. Of an STM32G4 half of it would be 85 MHz, and 75 are allowed
+     * (DS12589 table 83); of an STM32G031 it is the 32 MHz that are allowed (DS12992 table 70). */
+    uint32_t br = HERTZ / 2 > 75000000;
     while (HERTZ >> (br + 1) > hertz)
         if (++br > 7)
             return HAL_ERANGE;
     uint32_t s = units[bus.unit].base;
-    io_set(units[bus.unit].enable, BIT(units[bus.unit].bit));
-    io_get(units[bus.unit].enable);
+    clocks_on(units[bus.unit].enable, BIT(units[bus.unit].bit));
     io_put(CR1(s), 0);
     io_put(CR2(s), BYTES | FRXTH);
     io_put(CR1(s), (uint32_t)(mode & 3) | MSTR | SSM | SSI | br << 3);

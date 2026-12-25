@@ -6,6 +6,7 @@
 #ifndef H_BRIDGE_H
 #define H_BRIDGE_H
 
+#include "model/ignored/ignored.h"
 #include "nh_model.h"
 #include <math.h>
 
@@ -21,7 +22,6 @@ enum { NONE = -1 };
 typedef struct leg {
     int high_closed, low_closed; /* parameters of the switches */
     int out, top, bottom;        /* pins */
-    double high_ohms, low_ohms;
 } leg;
 
 typedef struct kind {
@@ -64,6 +64,11 @@ static inline void leg_set(nh_part *p, const leg *l, uint8_t state) {
     nh_tune(p, l->low_closed, state == LOW);
 }
 
+/* Whether these two states of the legs would drive a motor. */
+static inline bool drives_with(uint8_t one, uint8_t two) {
+    return one != two && one != OFF && two != OFF;
+}
+
 static inline nh_time earlier(nh_time a, nh_time b) {
     return a < b ? a : b;
 }
@@ -95,9 +100,9 @@ static inline double bridge_amps(nh_part *p, const kind *k, const bridge *b) {
             continue;
         double out = nh_volts(p, l->out);
         if (b->is[i] == HIGH)
-            most = fmax(most, (nh_volts(p, l->top) - out) / l->high_ohms);
+            most = fmax(most, (nh_volts(p, l->top) - out) / nh_param(p, PARAM_HIGH_OHMS));
         if (b->is[i] == LOW)
-            most = fmax(most, (out - nh_volts(p, l->bottom)) / l->low_ohms);
+            most = fmax(most, (out - nh_volts(p, l->bottom)) / nh_param(p, PARAM_LOW_OHMS));
     }
     return most;
 }
@@ -125,20 +130,23 @@ static inline nh_time bridge_step(nh_part *p, const kind *k, bridge *b) {
     if (looks) {
         double share = k->share && drives && !b->chopping ? k->share(p) : 0;
         double amps = k->trip > 0 ? bridge_amps(p, k, b) / k->trip : 0;
-        if (share > 0.9995) {
+        /* A short is more than the limit, too, and that would start its time again and again. */
+        if (share > 0.9995 && amps < 1) {
             b->chopping = true;
             b->chop_since = now;
             b->chop_ends = k->cycle ? NH_NEVER : k->clock ? (now / k->clock + 1) * k->clock : now + k->off;
         }
         if (amps < 1) {
             b->short_since = 0;
-        } else if (!b->short_since) {
-            b->short_since = now;
-            next = now + k->deglitch;
-        } else if (now >= b->short_since + k->deglitch) {
-            b->shorted = true;
-            b->short_since = 0;
-            b->short_ends = now + k->retry;
+        } else {
+            if (!b->short_since)
+                b->short_since = now;
+            next = b->short_since + k->deglitch;
+            if (now >= next) {
+                b->shorted = true;
+                b->short_since = 0;
+                b->short_ends = now + k->retry;
+            }
         }
         double most = fmax(share, amps), rise = most - b->seen;
         nh_time wait = apart;

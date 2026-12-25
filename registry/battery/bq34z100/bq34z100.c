@@ -151,7 +151,7 @@ static double real(chip *c, unsigned subclass, unsigned offset) {
 /* ------------------------------------------------------------------- results */
 
 static void put(chip *c, unsigned at, double number) {
-    long v = (long)(number + (number < 0 ? -0.5 : 0.5));
+    int64_t v = (int64_t)(number + (number < 0 ? -0.5 : 0.5));
     v = v > 65535 ? 65535 : v < -32768 ? -32768 : v;
     c->ram[at] = (uint8_t)v;
     c->ram[at + 1] = (uint8_t)(v >> 8);
@@ -184,8 +184,9 @@ static double temperature(nh_part *p, chip *c) {
         double at = nh_volts(p, PIN_P6_TS), ohms = PULL_DOWN * (nh_volts(p, PIN_REG25) / (at > 1e-3 ? at : 1e-3) - 1);
         kelvin = 1 / (1 / 298.15 + nh_log(ohms > 1 ? ohms / 10e3 : 1e-4) / 3435);
     }
-    /* 25 C are 2981.5: the last digits of the circuit's solution shall not decide which way that is rounded. */
-    return kelvin * 10 + 0.001;
+    /* 25 C are 2981.5: the last digits of the circuit's solution shall not decide which way that is rounded.
+     * It is good to 0.1 mV at best, which are 3 mK. */
+    return kelvin * 10 + 0.03;
 }
 
 /* Section 3.7, by a current that has become small. */

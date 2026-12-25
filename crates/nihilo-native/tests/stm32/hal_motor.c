@@ -5,6 +5,7 @@
 #include "hal_timer.h"
 
 #include <math.h>
+#include <stm32_io.h>
 #include <string.h>
 
 #define HERTZ 170e6
@@ -34,7 +35,10 @@ static struct {
     void (*act)(void);
 } seen;
 
+static bool quiet;
 static void step(void *context, const hal_motor_sample *now) {
+    if (quiet)
+        return;
     CHECK(seen.count < SEEN);
     seen.at[seen.count] = bench_now(b);
     seen.sample[seen.count++] = *now;
@@ -223,6 +227,42 @@ static void each_from_its_pin(void) {
             rig_end();
         }
     }
+}
+
+/* The amplifiers of the chip, RM table 204, at every pin that they and no output of the bridge can have */
+static void amplified(void) {
+    static const struct {
+        int n;
+        hal_adc from[3];
+        int pin[3];
+    } wirings[] = {
+        {3, {HAL_ADC(PA1, 2), HAL_ADC(PA7, 4), HAL_ADC(PB0, 15)}, {PIN_PA1, PIN_PA7, PIN_PB0}},
+        {3, {HAL_ADC(PB0, 15), HAL_ADC(PA3, 4), HAL_ADC(PA7, 4)}, {PIN_PB0, PIN_PA3, PIN_PA7}}, /* the third is given */
+        {3, {HAL_ADC(PA7, 4), HAL_ADC(PB0, 15), HAL_ADC(PA1, 2)}, {PIN_PA7, PIN_PB0, PIN_PA1}},
+        {2, {HAL_ADC(PA1, 2), HAL_ADC(PA7, 4)}, {PIN_PA1, PIN_PA7}},
+        {2, {HAL_ADC(PA7, 4), HAL_ADC(PA1, 2)}, {PIN_PA7, PIN_PA1}},
+        {2, {HAL_ADC(PB0, 15), HAL_ADC(PA3, 4)}, {PIN_PB0, PIN_PA3}},
+    };
+    for (int i = 0; i < 6; i++)
+        for (uint8_t gain = 2; gain <= 64; gain *= 2) {
+            hal_motor_setup setup = usual;
+            setup.gain = gain;
+            setup.currents = (uint8_t)wirings[i].n;
+            memcpy(setup.current, wirings[i].from, sizeof setup.current);
+            setup.input[1] = (hal_adc)HAL_ADC(PA2, 3);
+            motor_starts(&setup);
+            for (int k = 0; k < wirings[i].n; k++)
+                bench_volts(b, wirings[i].pin[k], (0.5 + 0.8 * k) / gain);
+            bench_volts(b, PIN_PA4, 1);
+            bench_volts(b, PIN_PA2, 2);
+            program_runs(60 * NH_US);
+            const hal_motor_sample *s = &seen.sample[seen.count - 1];
+            for (int k = 0; k < 3; k++)
+                CHECK_NEAR(s->current[k], k < wirings[i].n ? 65535 * (0.5 + 0.8 * k) / 3.3 : 0, 24);
+            CHECK_NEAR(s->input[0], 65535 / 3.3, 20);
+            CHECK_NEAR(s->input[1], 65535 * 2 / 3.3, 20);
+            rig_end();
+        }
 }
 
 /* Once per period, with the bridge off as well, and first after half a period. */
@@ -484,8 +524,93 @@ static void missed_periods(void) {
     }
 }
 
+/* Duties said after the period they were for has begun are reported with the next sample, those in time are not. */
+static void works_and_says(void) {
+    if (seen.count > LATE)
+        return;
+    program_works(work);
+    says_duty();
+}
+static void late_duties(void) {
+    /* The callback comes 0.13 of a period behind the middle, so 0.37 are left. */
+    static const struct {
+        double took;
+        int late;
+    } cases[] = {{0, 0}, {0.3, 0}, {0.42, 1}, {0.8, 1}, {1.3, 1}, {2.0, 1}};
+    for (int i = 0; i < 6; i++) {
+        motor_starts(&usual);
+        seen.act = works_and_says;
+        work = (uint32_t)(cases[i].took * period_of(40000) / STEP);
+        program_runs(1500 * NH_US);
+        CHECK(seen.count > LATE + 2 && !seen.sample[0].late);
+        for (int k = 1; k <= LATE; k++)
+            CHECK(seen.sample[k].late == cases[i].late);
+        /* main() has no period to be in time for. */
+        CHECK(!seen.sample[LATE + 1].late);
+        hal_motor_duty(bridge, 1, 2, 3);
+        program_runs(30 * NH_US);
+        CHECK(!seen.sample[seen.count - 1].late);
+        rig_end();
+    }
+}
+
 static int with(const hal_motor_setup *setup) {
     return hal_motor_init(bridge, setup, step, NULL);
+}
+
+/* Interrupts that are off for about a period: the next samples come while the handler starts on those before. */
+static void taken_just_before_the_next(void) {
+    for (int early = 0; early < 90; early += 2) {
+        motor_starts(&usual);
+        program_runs(100 * NH_US);
+        nh_time period = (nh_time)period_of(40000), last = seen.at[seen.count - 1];
+        uint32_t old = io_irq_off();
+        program_runs_to(last + 2 * period - (nh_time)(early * STEP));
+        int before = seen.count;
+        io_irq_restore(old);
+        program_runs(100 * NH_US);
+        int periods = 0;
+        for (int i = before; i < seen.count; i++)
+            periods += 1 + seen.sample[i].missed;
+        CHECK(periods == lround((double)(seen.at[seen.count - 1] - last) / (double)period));
+        CHECK(seen.sample[before].missed <= 1);
+        for (int i = before + 1; i < seen.count; i++)
+            CHECK(!seen.sample[i].missed);
+        rig_end();
+    }
+}
+
+/* hal_adc_read() at the highest frequency that is taken, hal_supply_mv() at the one that hal_mcu.h names */
+static void readings_between(void) {
+    hal_motor_setup fast = usual, busy = usual;
+    fast.currents = 2;
+    fast.inputs = 0;
+    fast.pwm_hertz = 700000;
+    quiet = true;
+    motor_starts(&usual);
+    while (with(&fast) != HAL_OK)
+        fast.pwm_hertz -= 1000;
+    CHECK(fast.pwm_hertz > 250000);
+    bench_volts(b, PIN_PA3, 1.1);
+    bench_volts(b, PIN_PA5, 2.2);
+    CHECK_NEAR(hal_adc_read((hal_adc)HAL_ADC(PA3, 4)), 65535 / 3.0, 20);
+    CHECK_NEAR(hal_adc_read((hal_adc)HAL_ADC(PA5, 13)), 65535 / 1.5, 20);
+    busy.pwm_hertz = 65000;
+    busy.inputs = 4;
+    busy.input[2] = (hal_adc)HAL_ADC(PB1, 12);
+    busy.input[3] = (hal_adc)HAL_ADC(PB14, 5);
+    CHECK(with(&busy) == HAL_OK);
+    CHECK_NEAR(hal_supply_mv(), 3300, 3);
+    busy.pwm_hertz = 100000; /* no period has room for it: it says so, soon, and nothing is left behind */
+    CHECK(with(&busy) == HAL_OK);
+    nh_time from = bench_now(b);
+    CHECK(hal_supply_mv() == 0);
+    CHECK(bench_now(b) - from < 1100 * NH_US);
+    CHECK_NEAR(hal_adc_read((hal_adc)HAL_ADC(PA3, 4)), 65535 / 3.0, 20);
+    busy.pwm_hertz = 20000;
+    CHECK(with(&busy) == HAL_OK);
+    CHECK_NEAR(hal_supply_mv(), 3300, 3);
+    quiet = false;
 }
 
 static void impossible(void) {
@@ -509,6 +634,12 @@ static void impossible(void) {
     WRONG(s.current[1] = (hal_adc)HAL_ADC(PA3, 4), s.current[0] = (hal_adc)HAL_ADC(PA2, 3)); /* both only on ADC1 */
     WRONG(s.current[1] = (hal_adc){HAL_PIN(PB13), 5});                                       /* no input */
     WRONG(s.trip = HAL_PIN(PA3));
+    WRONG(s.gain = 2); /* no amplifier hears PA0 */
+    WRONG(s.gain = 3, s.current[0] = (hal_adc)HAL_ADC(PA3, 4), s.current[2] = (hal_adc)HAL_ADC(PA7, 4));
+    WRONG(s.gain = 128, s.current[0] = (hal_adc)HAL_ADC(PA3, 4), s.current[2] = (hal_adc)HAL_ADC(PA7, 4));
+    /* Two that only have amplifiers at the same converter */
+    WRONG(s.gain = 2, s.currents = 2, s.current[0] = (hal_adc)HAL_ADC(PB0, 15),
+          s.current[1] = (hal_adc)HAL_ADC(PB14, 5));
     CHECK(bench_drives(b, PIN_PA8) == NH_Z);
     CHECK(with(&usual) == HAL_OK);
     hal_motor_setup other = usual; /* and once more with something else */
@@ -516,6 +647,14 @@ static void impossible(void) {
     other.trip = HAL_NO_PIN;
     program_runs(110 * NH_US);
     CHECK(with(&other) == HAL_OK);
+    memset(&seen, 0, sizeof seen);
+    program_runs(1000 * NH_US);
+    CHECK(seen.count == 20);
+    /* What is refused leaves alone what runs. */
+    other.current[0] = (hal_adc)HAL_ADC(PA4, 17); /* the other converter would be the last */
+    other.current[2] = (hal_adc)HAL_ADC(PA6, 3);
+    other.trip = HAL_PIN(PA3);
+    CHECK(with(&other) == HAL_ERANGE);
     memset(&seen, 0, sizeof seen);
     program_runs(1000 * NH_US);
     CHECK(seen.count == 20);
@@ -529,6 +668,7 @@ int main(void) {
     RUN(never_and_always);
     RUN(samples_in_the_middle);
     RUN(each_from_its_pin);
+    RUN(amplified);
     RUN(once_per_period);
     RUN(main_converts_too);
     RUN(duties_count_from_the_next_period);
@@ -539,6 +679,9 @@ int main(void) {
     RUN(tripped_from_the_start);
     RUN(falling_supply);
     RUN(missed_periods);
+    RUN(late_duties);
+    RUN(taken_just_before_the_next);
+    RUN(readings_between);
     RUN(impossible);
     return verdict();
 }

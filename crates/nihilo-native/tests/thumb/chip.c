@@ -44,7 +44,10 @@ static void start(nh_part *p, void *state, nh_cortex_reason why) {
 static const nh_cortex_chip arm = {
     .kind = KIND,
     .irqs = 32,
-    .priority_bits = KIND == NH_CORTEX_M4F ? 4 : 2,
+    .priority_bits = KIND == NH_CORTEX_M0PLUS ? 2 : 4,
+    .vectors = FLASH_BASE,
+    .cpuid = 0x410fd213,
+    .secure = true,
     .read = bus_read,
     .write = bus_write,
     .reset = start,

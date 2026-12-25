@@ -30,6 +30,8 @@ enum Template {
     Blank,
     /// The climate monitor from the documentation, complete
     Sentinel,
+    /// A machine: two boards, a cable and a lever on a hinge
+    Lever,
 }
 
 type Files = &'static [(&'static str, &'static str)];
@@ -39,7 +41,7 @@ const COMMON: Files = &[
     ("AGENTS.md", include_str!("../templates/blank/AGENTS.md")),
     ("CLAUDE.md", "@AGENTS.md\n"),
     (".mcp.json", include_str!("../templates/blank/mcp.json")),
-    (".gitignore", "/build/\n"),
+    (".gitignore", "build/\n"),
 ];
 const BLANK: Files = &[
     ("nihilo.toml", include_str!("../templates/blank/nihilo.toml")),
@@ -54,6 +56,16 @@ const SENTINEL: Files = &[
     ("fw/screen.h", include_str!("../../../examples/sentinel/fw/screen.h")),
     ("fw/text.c", include_str!("../../../examples/sentinel/fw/text.c")),
     ("fw/text.h", include_str!("../../../examples/sentinel/fw/text.h")),
+];
+const LEVER: Files = &[
+    ("nihilo.toml", include_str!("../../../examples/lever/nihilo.toml")),
+    ("hw/main.nhl", include_str!("../../../examples/lever/hw/main.nhl")),
+    ("hub/nihilo.toml", include_str!("../../../examples/lever/hub/nihilo.toml")),
+    ("hub/hw/main.nhl", include_str!("../../../examples/lever/hub/hw/main.nhl")),
+    ("hub/fw/main.c", include_str!("../../../examples/lever/hub/fw/main.c")),
+    ("tip/nihilo.toml", include_str!("../../../examples/lever/tip/nihilo.toml")),
+    ("tip/hw/main.nhl", include_str!("../../../examples/lever/tip/hw/main.nhl")),
+    ("tip/fw/main.c", include_str!("../../../examples/lever/tip/fw/main.c")),
 ];
 
 impl Init {
@@ -74,6 +86,7 @@ impl Init {
         let project = match self.from {
             Template::Blank => BLANK,
             Template::Sentinel => SENTINEL,
+            Template::Lever => LEVER,
         };
         let shown = if root == Path::new(".") { "this directory".into() } else { root.display().to_string() };
         if let Some((taken, _)) = project.iter().find(|(f, _)| root.join(f).exists()) {
@@ -86,9 +99,13 @@ impl Init {
                 continue; // Such as a .gitignore the repository already has.
             }
             let text = text.replace("{{name}}", &name).replace("{{Name}}", &type_name(&name));
-            // In the sample: its manifest, and what it says when it starts.
-            let text =
-                text.replace("\"sentinel", &format!("\"{name}")).replace("device Sentinel ", &format!("device {} ", type_name(&name)));
+            // In the samples: their manifests, and what the device says when it starts.
+            let own = match self.from {
+                Template::Lever => ["\"lever", "machine Lever "],
+                _ => ["\"sentinel", "device Sentinel "],
+            };
+            let kind = own[1].split(' ').next().unwrap_or_default();
+            let text = text.replace(own[0], &format!("\"{name}")).replace(own[1], &format!("{kind} {} ", type_name(&name)));
             let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, text));
             if let Err(e) = made {
                 return fail(io(&path, e));

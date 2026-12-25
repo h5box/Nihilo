@@ -1,0 +1,34 @@
+// C004
+use passive
+use power/tps60403
+use bench
+use world/bench-supply
+use world/bench-load
+
+// 6 V at an input that bears 5.5 V.
+device Wrong {
+    net MAIN 6V
+    net NEG -6V
+    net UP
+    net DOWN
+    net GND ground
+    u: Tps60403
+    u.IN -- MAIN -- cin: Cap(1uF, volts: 50V, footprint: "0805") -- GND
+    u.GND -- GND
+    u.CFLY_P -- UP -- cfly: Cap(1uF, volts: 50V, footprint: "0805") -- DOWN -- u.CFLY_N
+    u.OUT -- NEG -- cout: Cap(1uF, volts: 50V, footprint: "0805") -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- GND
+        load.N -- NEG
+        // Pulls the output further below ground.
+        motor: BenchMotor
+        motor.P -- GND
+        motor.N -- NEG
+
+        back: BenchLoad
+    }
+}

@@ -228,8 +228,7 @@ int hal_can_init(hal_can bus, uint32_t bit_rate, uint32_t data_rate) {
         (data_rate && (data_rate < bit_rate || !divide(data_rate, 32, 32, 16, &fast))))
         return HAL_ERANGE;
     io_change(RCC_CCIPR, 3u << 24, 2u << 24); /* PCLK1 */
-    io_set(RCC_APB1ENR1, BIT(25));
-    io_get(RCC_APB1ENR1);
+    clocks_on(RCC_APB1ENR1, BIT(25));
     io_set(CCCR(n), INIT);
     if (!turns(CCCR(n), INIT, INIT, 1000))
         return HAL_EBUS;

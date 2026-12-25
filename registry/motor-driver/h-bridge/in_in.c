@@ -10,7 +10,10 @@ typedef struct in_in {
     bridge b;
     bool powered, awake;
     nh_time wakes_at, idle_since;
+    ignored ignored;
 } in_in;
+
+static const char *const WHY[] = {0, "it sleeps"};
 
 static void go_on(nh_part *p, in_in *s) {
     nh_time now = nh_now(p);
@@ -42,8 +45,9 @@ static void go_on(nh_part *p, in_in *s) {
         CHECK(p);
 #endif
     }
+    nh_time told = ignored_ask(p, &s->ignored, one != two, sleeps, WHY);
     if (!s->awake) {
-        nh_wake_at(p, s->wakes_at ? s->wakes_at : NH_NEVER);
+        nh_wake_at(p, s->wakes_at ? s->wakes_at : told);
         return;
     }
     bridge_ask(p, &KIND, &s->b,
@@ -67,6 +71,11 @@ static void power(nh_part *p, void *state, bool on) {
     bridge_off(p, &KIND, &s->b);
     if (!on)
         return;
+    nh_pull(p, PIN_IN1, NH_LOW);
+    nh_pull(p, PIN_IN2, NH_LOW);
+#ifdef PIN_NSLEEP
+    nh_pull(p, PIN_NSLEEP, NH_LOW);
+#endif
     nh_load(p, SUPPLY, ASLEEP);
     go_on(p, s);
 }

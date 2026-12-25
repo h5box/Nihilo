@@ -138,6 +138,8 @@ const PART_WORDS: &[&str] = &[
     "opening",
     "through",
     "driver",
+    "fails",
+    "tells",
 ];
 
 /// The files that a part may name.
@@ -277,6 +279,8 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             accessories: Vec::new(),
             off_board: false,
             mass_g: None,
+            fails: Vec::new(),
+            tells_temperature: false,
             span: Some(name.span.clone()),
         },
         params: Vec::new(),
@@ -382,7 +386,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 return Ok(true);
             }
             "need" => {
-                let need = need(&mut a, def)?;
+                let need = need(&mut a, def, &t.params)?;
                 def.needs.push(need);
             }
             "rating" => {
@@ -421,6 +425,14 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     let text = "only what is done to a part of the harness can be `passing`: a device has to live with its own parts";
                     return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
                 }
+                let instrument = a.eat("instrument");
+                if instrument && (passing || def.class != PartClass::Harness) {
+                    let text =
+                        "`instrument` is for what an instrument of the harness is told: the attacks leave it as the scenarios have it";
+                    return Err(Diag::error("E021", text)
+                        .at(&n.head.span)
+                        .help("say `class harness` before it and not `passing`, or leave the word out"));
+                }
                 if a.peek().is_none() {
                     return Err(lacks("words that say what it means"));
                 }
@@ -442,7 +454,14 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 } else {
                     None
                 };
-                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, brief, ask });
+                let hand = if a.eat("hand") {
+                    let does = a.string("what a person does, in English")?.to_string();
+                    let does_zh = a.string("the same in Chinese")?.to_string();
+                    Some(Hand { does, does_zh })
+                } else {
+                    None
+                };
+                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, instrument, brief, ask, hand });
             }
             "off-board" => def.off_board = true,
             "mass" => def.mass_g = Some(a.positive(Unit::Gram)?),
@@ -496,11 +515,30 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             "driver" => {
                 def.drivers.extend(drivers(&mut a, files)?);
             }
+            // Both look at elements, stimuli and the model, which may stand below them.
+            "fails" | "tells" => return Ok(true),
             _ => return Ok(false),
         }
         a.done()?;
         Ok(true)
     });
+    if !diags.0[before..].iter().any(Diag::is_error) {
+        let of_failure = [of("fails"), of("tells")].concat();
+        each_node(&of_failure, "a part", PART_WORDS, diags, |n, _, _| {
+            if n.head.text == "tells" {
+                crate::safety::tells(n, names(&program, "nh_tell"))?;
+                t.def.tells_temperature = true;
+                return Ok(true);
+            }
+            for f in crate::safety::failures(n, &t.def, &t.elements)? {
+                if t.def.fails.iter().any(|g| (&g.of, g.mode) == (&f.of, f.mode)) {
+                    return Err(Diag::error("E041", format!("`{}` of {} is given twice", f.mode.name(), f.of)).at(&n.head.span));
+                }
+                t.def.fails.push(f);
+            }
+            Ok(true)
+        });
+    }
 
     // A role that takes `any` pin has none so far.
     let outputs = t.def.functions.iter().find(|f| f.interface == Interface::Output);
@@ -564,6 +602,10 @@ fn missing_file(file: &str, arg: &Arg, pkg: &Package) -> Diag {
 /// Cross-field sanity: things that would otherwise surface as wrong hardware.
 fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags) {
     let def = &mut t.def;
+    if let Some(p) = def.pins.iter().find(|p| p.inside && def.class != PartClass::Connector) {
+        let text = format!("pin {} is said to end inside a connector, and {} is none", p.name, def.name);
+        diags.push(Diag::error("E022", text).at(&name.span).help("leave out `inside`, or say `class connector`"));
+    }
     let mut complain = |code: &str, m: String, span: Option<&Span>| diags.push(Diag::error(code, m).at(span.unwrap_or(&name.span)));
     // A network in the air is there without a wire.
     if def.pins.is_empty() && !(def.is_virtual() && def.behavior.is_some()) {
@@ -797,8 +839,10 @@ pub const PIN_ATTRS: &[&str] = &[
     "max",
     "leakage",
     "clamp-max",
+    "resolution",
     "capacitance",
     "required",
+    "inside",
 ];
 
 const OPENINGS: &Words<OpeningKind> = &[
@@ -885,7 +929,9 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
         "leakage" => p.leakage_amps = Some(a.quantity(Unit::Ampere)?),
         "clamp-max" => p.clamp_max_amps = Some(a.positive(Unit::Ampere)?),
         "capacitance" => p.farads = Some(a.quantity(Unit::Farad)?),
+        "resolution" => p.resolution = Some(a.positive(Unit::Volt)?),
         "required" => p.required = true,
+        "inside" => p.inside = true,
         _ => return Ok(false),
     }
     Ok(true)
@@ -1215,7 +1261,7 @@ fn function(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Resul
     Ok(FunctionDef { interface, roles, maps })
 }
 
-fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
+fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
     let arg = a.next("what is needed")?;
     let what = arg.word().unwrap_or("");
     Ok(match what {
@@ -1254,6 +1300,17 @@ fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
         "pull-down" => Need::PullDown { pin: pin_arg(a.next("a pin")?, &def.pins)?, ohms: a.positive(Unit::Ohm)? },
         // need load X1 X2 12pF
         "load" => Need::Load { pins: two_pins(a, def)?, farads: a.positive(Unit::Farad)? },
+        // need crystal XI XO hse
+        "crystal" => {
+            let pins = two_pins(a, def)?;
+            let arg = a.next("the parameter that holds its frequency")?;
+            let known = |p: &Param| p.unit == Some(Unit::Hertz) && arg.word() == Some(&p.name);
+            let param = params.iter().position(known).ok_or_else(|| {
+                wrong(arg, "the parameter that holds its frequency")
+                    .help("a line above it such as `param hse frequency 0Hz`, and its name here")
+            })?;
+            Need::Crystal { pins, param }
+        }
         // need polarity PLUS MINUS 1V
         "polarity" => {
             let pins = two_pins(a, def)?;
@@ -1265,7 +1322,7 @@ fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
             Need::Tie { pin, to }
         }
         "access" => Need::Access { pin: pin_arg(a.next("a pin")?, &def.pins)? },
-        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, polarity, tie or access")),
+        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, crystal, polarity, tie or access")),
     })
 }
 
@@ -1388,7 +1445,8 @@ fn behavior(n: &Syntax, file: &str, text: &str, def: &PartDef) -> Result<Behavio
         kind: BehaviorKind::Device,
         file: file.into(),
         symbol: String::new(),
-        shows_text: names(text, "nh_console"),
+        // A terminal says it letter by letter, a display lets it be read.
+        shows_text: names(text, "nh_console") || names(text, ".font"),
         takes_text: names(text, ".console"),
         supply: None,
         supply_on: 0.0,
@@ -1436,6 +1494,9 @@ const CYCLES: &Words<Field> = &[
     ("branch", |c| &mut c.branch),
     ("multiply-high", |c| &mut c.multiply_high),
     ("divide", |c| &mut c.divide),
+    ("divisor-zeros", |c| &mut c.divisor_zeros),
+    ("unaligned", |c| &mut c.unaligned),
+    ("across", |c| &mut c.across),
     ("csr", |c| &mut c.csr),
 ];
 
@@ -1513,7 +1574,8 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 a.eat("line");
                 let line = a.count("the bytes of a line")?;
                 a.eat("ways");
-                let cache = Some(MemoryCache { bytes, line, ways: a.count("a number of places")? });
+                let ways = a.count("a number of places")?;
+                let cache = Some(MemoryCache { bytes, line, ways, oldest: a.eat("oldest-first") });
                 *(if x.head.text == "cache" { &mut m.cache } else { &mut m.data_cache }) = cache;
             }
             // cycles load 1 store 1 jump 2; the others as they are without a word
@@ -2273,10 +2335,17 @@ mod tests {
         ] {
             assert_eq!(read(&format!("lux 0 0..65535 \"light on it\" {wrong}")).unwrap_err().code, "E021", "{wrong}");
         }
+        let held = read(r#"gap 60 5..100 "to the magnet" hand "Hold the magnet at {}." "把磁铁放在 {} 处。""#).unwrap().hand.unwrap();
+        assert_eq!((&held.does[..], &held.does_zh[..]), ("Hold the magnet at {}.", "把磁铁放在 {} 处。"));
+        assert_eq!(read(r#"gap 60 5..100 "to the magnet" hand "Hold it.""#).unwrap_err().code, "E021");
         assert!(!light.passing);
         assert_eq!(read(r#"lux 0 0..1 passing "a hand over it""#).unwrap_err().code, "E021");
         let (host, _) = template(r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing "its program runs" }"#, &[]);
         assert!(host.def.stimuli[0].passing);
+        assert_eq!(read(r#"lux 0 0..1 instrument "a lamp""#).unwrap_err().code, "E021");
+        let (load, _) =
+            template(r#"part Load { class harness; pin 1 A passive; stimulus amps 0A 0A..9A instrument "what it draws" }"#, &[]);
+        assert!(load.def.stimuli[0].instrument && !load.def.stimuli[0].passing);
         for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");
         }

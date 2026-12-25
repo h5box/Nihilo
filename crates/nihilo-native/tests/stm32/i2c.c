@@ -24,7 +24,6 @@ enum {
     ARLO = 512,
     BUSY = 1 << 15
 };
-enum { IRQ_I2C1_EV = 31, IRQ_I2C1_ER = 32 };
 enum { SCL = PIN_PB8, SDA = PIN_PB7 };
 #define BYTES(n) ((uint32_t)(n) << 16)
 #define TO (TARGET_ADDRESS << 1)
@@ -39,8 +38,8 @@ static void ready(uint32_t timing) {
     set(RCC_CCIPR, 2 << 12); /* HSI16 */
     set_bits(RCC_APB1ENR, BIT(21));
     set_bits(OTYPER(B), BIT(7) | BIT(8));
-    set(AFR(B, 7), 4u << 28);
-    set(AFR(B, 8), 4);
+    set(AFR(B, 7), (uint32_t)AF_I2C1 << 28);
+    set(AFR(B, 8), AF_I2C1);
     set(MODER(B), (get(MODER(B)) & ~(15u << 14)) | 10u << 14);
     set(TIMINGR_, timing);
     set(CR1_, PE);

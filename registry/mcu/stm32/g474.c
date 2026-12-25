@@ -7,12 +7,17 @@
 #define SOC_(function) stm32g474##function
 #define SOC_DECLARE() NH_SOC_DECLARE(stm32g474)
 #define CHIP_NAME "STM32G474"
+#define CORE NH_CORTEX_M4F
+#define PRIORITY_BITS 4
+#define DEVICE_ID (0x2003u << 16 | 0x469) /* revision X, the last that RM 47.6.1 names */
 #define PADS_FILE "pads_g474.h"
+#define NRST PG10
+#define BOOT0 PB8
 #define PIN_VDD PIN_VDD_16 /* of four, joined on the board */
 
 enum { SRAM1_BYTES = 0x14000, SRAM2_BYTES = 0x4000, CCM_BYTES = 0x8000, FLASH_BYTES = 0x10000, FLASH_PAGE = 2048 };
-enum { FLASH_BANKS = 2, FLASH_KIB = 128 }; /* of which FLASH_BYTES are the first bank */
-enum { ADCS = 5, TIMERS = 12, OPAMPS = 6, COMPARATORS = 7, DACS = 4, DMA_CHANNELS = 8 };
+enum { FLASH_BANKS = 2, FLASH_KIB = 128, HAS_BOOST = 1, CHIP_PORTS = 7 }; /* of which FLASH_BYTES are the first bank */
+enum { ADCS = 5, TIMERS = 12, OPAMPS = 6, COMPARATORS = 7, DACS = 4, DMAS = 2, DMA_CHANNELS = 8 };
 
 /* name, position in the vector table */
 /* The program for layouts finds another one for such a list each time. */
@@ -80,17 +85,17 @@ enum { IRQS = 102 };
     B(HRTIM1, 0x40016800, 0x1000, APB2, 26, absent, 0)                                                                 \
     B(SPI4, 0x40013c00, 0x400, APB2, 15, absent, 0)                                                                    \
     B(COMP, 0x40010200, 0x100, APB2, 0, comp_kind, 0)                                                                  \
-    B(OPAMP, 0x40010300, 0x100, APB2, 0, absent, 0)                                                                    \
+    B(OPAMP, 0x40010300, 0x100, APB2, 0, opamp_kind, 0)                                                                \
     B(CORDIC, 0x40020c00, 0x400, AHB1, 3, cordic_kind, 0)                                                              \
-    B(FMAC, 0x40021400, 0x400, AHB1, 4, absent, 0)                                                                     \
-    B(CRC, 0x40023000, 0x400, AHB1, 12, absent, 0)                                                                     \
+    B(FMAC, 0x40021400, 0x400, AHB1, 4, fmac_kind, 0)                                                                  \
+    B(CRC, 0x40023000, 0x400, AHB1, 12, crc_kind, 0)                                                                   \
     B(RNG, 0x50060800, 0x400, AHB2, 26, absent, 0)                                                                     \
     B(LPTIM1, 0x40007c00, 0x400, APB1, 31, absent, 0)                                                                  \
     B(SAI1, 0x40015400, 0x400, APB2, 21, absent, 0)                                                                    \
     B(UCPD1, 0x4000a000, 0x400, APB1_2, 8, absent, 0)                                                                  \
     B(CRS, 0x40002000, 0x400, APB1, 8, crs_kind, 0)                                                                    \
     B(TAMP, 0x40002400, 0x400, APB1, 10, absent, 0)                                                                    \
-    B(RTC, 0x40002800, 0x400, APB1, 10, absent, 0)
+    B(RTC, 0x40002800, 0x400, APB1, 10, rtc_kind, 0)
 
 /* name, channels, of these with a complementary output, breaks, bits of RCR, 32 bits, centre-aligned mode,
  * slave modes; interrupts for a break, an update, a trigger, a compare; DMA requests of its channel 1,
@@ -124,6 +129,7 @@ enum { IRQS = 102 };
 /* clang-format on */
 #define CHIP_ADCS(W) W(ADC1, adc_due, 0) W(ADC2, adc_due, 1) W(ADC3, adc_due, 2) W(ADC4, adc_due, 3) W(ADC5, adc_due, 4)
 
+#define CHIP_OTHERS(W) W(DMA2, dma_due, 1) W(CORDIC, cordic_due, 0) W(FMAC, fmac_due, 0)
 /* Pads + 1 at the channels of the converters, DS table 12 */
 /* The program for layouts finds another one for such a list each time. */
 /* clang-format off */
@@ -138,11 +144,9 @@ enum { IRQS = 102 };
 /* clang-format on */
 #define adc_irq(n) ((n) < 2 ? IRQ_ADC1_2 : (n) == 2 ? IRQ_ADC3 : IRQ_ADC4 + (n) - 3)
 #define adc_request(n) ((n) ? DMA_ADC2 + (n) - 1 : DMA_ADC1)
-/* Channel k of a DMA controller, whose first has the interrupt `first`: the last ones lie apart. */
-#define dma_irq(first, k)                                                                                              \
-    ((first) == IRQ_DMA2_CH1 ? (k) < 5 ? (first) + (k) : IRQ_DMA2_CH6 + (k) - 5                                        \
-     : (k) < 7               ? (first) + (k)                                                                           \
-                             : IRQ_DMA1_CH8)
+/* The interrupt of channel k of a DMA controller, 0 for DMA1: the last ones lie apart. */
+#define dma_irq(unit, k)                                                                                               \
+    (unit ? (k) < 5 ? IRQ_DMA2_CH1 + (k) : IRQ_DMA2_CH6 + (k) - 5 : (k) < 7 ? IRQ_DMA1_CH1 + (k) : IRQ_DMA1_CH8)
 #define REQUESTS_FILE "requests_g4.h"
 
 #include "soc.c"

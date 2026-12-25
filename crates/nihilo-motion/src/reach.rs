@@ -4,6 +4,7 @@
 use crate::model::*;
 use crate::space::*;
 use crate::touch::Touch;
+use nihilo_ir::math::Exact as _;
 use std::array::from_fn;
 use std::f64::consts::PI;
 
@@ -164,9 +165,9 @@ impl Bodies {
                         let a = (none + half) / 2.0;
                         let (b, c) = (none - a, quarter - a);
                         // slope + c cos q - b sin q = 0
-                        let r = b.hypot(c);
+                        let r = b.hypot_(c);
                         if r > 0.0 && slope.abs() <= r {
-                            let (middle, aside) = ((-b).atan2(c), (-slope / r).acos());
+                            let (middle, aside) = ((-b).atan2_(c), (-slope / r).acos_());
                             for q in [middle + aside, middle - aside] {
                                 let turns = ((low - q) / (2.0 * PI)).ceil();
                                 candidates.extend((0..).map(|k| q + 2.0 * PI * (turns + k as f64)).take_while(|&q| q <= high));
@@ -212,10 +213,7 @@ impl Bodies {
             let (up, down) = (side(1.0), side(-1.0));
             let (torque, angles) = if down.0 > up.0 { down } else { up };
             let torque = torque.abs(); // without the sign of a zero
-            let shaft = a.motor.as_ref().map(|m| {
-                let within = m.gear.map_or(0.0, |g| g.friction);
-                ((torque + a.friction) / m.efficiency + within) / m.ratio.abs()
-            });
+            let shaft = a.motor.as_ref().map(|m| ((torque + a.friction) / m.efficiency + m.friction) / m.ratio.abs());
             let lasting = a.motor.as_ref().and_then(|m| m.lasting);
             let share = shaft.zip(lasting).map(|(needs, can)| needs / can);
             out.push(Hold { joint: i, torque, angles, shaft, share });
@@ -275,7 +273,7 @@ impl Bodies {
             Way::Along(own, wanted) => {
                 let is = now.turn.apply(own);
                 let axis = cross(is, wanted);
-                let angle = norm(axis).atan2(dot(is, wanted));
+                let angle = norm(axis).atan2_(dot(is, wanted));
                 // Exactly the wrong way round every axis across is as good.
                 let any = || cross(is, if is[0].abs() < 0.7 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] });
                 match unit(axis) {
@@ -287,7 +285,7 @@ impl Bodies {
             Way::As(wanted) => {
                 let [w, x, y, z] = wanted.carry(now.turn.back()).0;
                 let (w, v) = if w < 0.0 { (-w, [-x, -y, -z]) } else { (w, [x, y, z]) };
-                unit(v).map_or([0.0; 3], |axis| scale(axis, 2.0 * norm(v).atan2(w)))
+                unit(v).map_or([0.0; 3], |axis| scale(axis, 2.0 * norm(v).atan2_(w)))
             }
         };
         [sub(goal.at, now.at), turn]

@@ -4,7 +4,7 @@
 use super::packages::Packages;
 use nihilo_ir::{Diag, Diags, Span};
 use nihilo_lang::Project;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub struct Sources {
     /// Text by path relative to the project: what is compiled, and everything
@@ -27,6 +27,14 @@ impl Sources {
             c.read(&file);
         }
         if c.wrong.has_errors() { Err(c.wrong) } else { Ok(c.found) }
+    }
+
+    /// Last names of all that these files include and that is none of them.
+    pub fn wanted(&self) -> BTreeSet<&str> {
+        let lines = self.files.values().flat_map(|t| t.lines());
+        let names = lines.filter_map(|l| if let Include::Quoted(name) = include(l) { Some(name) } else { None });
+        let own = |name: &str| self.files.keys().any(|f| f.rsplit('/').next() == name.rsplit('/').next());
+        names.filter(|n| !n.contains('/') && !own(n)).collect()
     }
 
     pub fn texts(&self) -> impl Iterator<Item = &str> {

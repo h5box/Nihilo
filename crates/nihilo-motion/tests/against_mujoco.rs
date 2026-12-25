@@ -159,10 +159,12 @@ fn a_written_robot_moves_alike() {
     let elbow = b.joint("elbow_flex").unwrap();
     let m = b.links[elbow].joint.axis_mut().unwrap().motor.as_mut().unwrap();
     // 50:1, one degree of play
-    let gear = Gear { stiffness: 300.0, damping: 0.3, backlash: 0.0175, friction: 0.02, rotor_damping: 0.1 };
+    let gear = Gear { stiffness: 300.0, damping: 0.3, backlash: 0.0175 };
     *m = Motor {
         ratio: 50.0,
         rotor: 0.01 / 2500.0,
+        friction: 0.02,
+        damping: 0.1,
         torque: Some(0.06),
         gear: Some(gear),
         servo: Some(Servo { kp: 200.0, kd: 2.0 }),

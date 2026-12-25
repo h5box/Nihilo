@@ -22,11 +22,23 @@ use sensor/sgp40
 use sensor/sht30
 use sensor/shtc3
 use sensor/bmp581
+use amplifier/pam8302a
+use amplifier/lm386
+use world/speaker
+use sensor/bmp388
+use sensor/tsop38238
+use sensor/bme688
 use sensor/ds18b20
 use sensor/max31855
 use sensor/mlx90614
 use sensor/max31865
+use display/tft
 use display/tsc2046
+use radio/ra-01sh
+use radio/ra-02
+use comms/w5500
+use world/lan
+use world/lora-node
 use switch/ec11e
 use relay/hf2150
 use relay/srd
@@ -88,6 +100,12 @@ device Parts {
     kiln: Max31855K
     kiln.VCC -- V3
     kiln.GND -- GND
+    lora: Ra01sh
+    lora.3V3 -- V3
+    lora.GND -- GND
+    lora_433: Ra02
+    lora_433.3V3 -- V3
+    lora_433.GND -- GND
     screen: Tsc2046
     screen.VCC -- V3
     screen.IOVDD -- V3
@@ -141,6 +159,44 @@ device Parts {
     weather.SDO -- GND
     weather.GND -- GND
     weather.GND2 -- GND
+    scent: Bme688
+    scent.VDD -- V3
+    scent.VDDIO -- V3
+    scent.CSB -- V3
+    scent.SDO -- GND
+    scent.GND -- GND
+    scent.GND2 -- GND
+    window_096: Tft096
+    window_096.VDD -- V3
+    window_096.GND -- GND
+    window_096.CS -- V3
+    window_096.RESET -- V3
+    window_096.SCL -- GND
+    window_096.SDA -- GND
+    window_096.RS -- GND
+    window_096.LEDA -- GND
+    window_096.LEDK -- GND
+    window_114: Tft114
+    window_114.VDD -- V3
+    window_114.GND -- GND
+    window_114.CS -- V3
+    window_114.RESET -- V3
+    window_114.SCL -- GND
+    window_114.SDA -- GND
+    window_114.RS -- GND
+    window_114.LEDA -- GND
+    window_114.LEDK -- GND
+    remote: IrReceiver
+    remote.VS -- V3
+    remote.GND -- GND
+    summit: Bmp388
+    summit.VDD -- V3
+    summit.VDDIO -- V3
+    summit.CSB -- V3
+    summit.SDO -- GND
+    summit.VSS -- GND
+    summit.VSS2 -- GND
+    summit.VSS3 -- GND
     baro: Bmp581
     baro.VDD -- V3
     baro.VDDIO -- V3
@@ -162,12 +218,27 @@ device Parts {
     slide.COM -- GND
     knob: Knob
     knob.C -- GND
+    loud: Pam8302a
+    loud.VDD -- V5
+    loud.GND -- GND
+    loud.SD -- V5
+    old: Lm386
+    old.VS -- V5
+    old.GND -- GND
+    old.INN -- GND
     strong: Hf2150
     strong.COIL1 -- V5
     strong.COIL2 -- GND
     small: Srd05
     small.COIL1 -- V5
     small.COIL2 -- GND
+
+    ether: W5500
+    ether.VDD -- V3
+    ether.AVDD -- V3
+    ether.GND -- GND
+    ether.AGND -- GND
+    ether.RSVD -- GND
 
     reg: Ap2112k33
     reg.VIN -- V5
@@ -183,6 +254,10 @@ device Parts {
     high.G -- low.D
 
     harness {
+        ear: Speaker
+        far: LoraNode
+        lan: Lan
+        caller: LanClient
         host: UsbHost
         term: Terminal(115200baud)
         term.GND -- GND

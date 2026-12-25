@@ -26,6 +26,20 @@ enum {
     TIM_CCR1 = 0x34,
     TIM_CCR4 = 0x40,
     TIM_BDTR = 0x44,
+#ifdef CHIP_IS_G0
+    /* RM0444 21.4.30, 22.4.27, 23.4.14 and 25.6.21 */
+    TIM_DCR = 0x48,
+    TIM_DMAR = 0x4c,
+    TIM_OR1 = 0x50,
+    TIM_CCMR3 = 0x54,
+    TIM_CCR5 = 0x58,
+    TIM_CCR6 = 0x5c,
+    TIM_AF1 = 0x60,
+    TIM_AF2 = 0x64,
+    TIM_TISEL = 0x68,
+    TIM_DTR2 = 0x400, /* behind the end of the block: not in this family, and so is the next */
+    TIM_ECR = 0x404,
+#else
     TIM_CCR5 = 0x48,
     TIM_CCR6 = 0x4c,
     TIM_CCMR3 = 0x50,
@@ -34,8 +48,10 @@ enum {
     TIM_TISEL = 0x5c,
     TIM_AF1 = 0x60,
     TIM_AF2 = 0x64,
+    TIM_OR1 = 0x68,
     TIM_DCR = 0x3dc,
     TIM_DMAR = 0x3e0,
+#endif
 };
 /* CR1 */
 #define CEN BIT(0)
@@ -66,6 +82,7 @@ enum { TI1_EDGES = 4, TI1_LEVEL, TI2_LEVEL, FROM_ETR }; /* TS; the others are ti
 #define COMIF BIT(5)
 #define TIF BIT(6)
 #define BIF BIT(7)
+#define SBIF BIT(13)
 #define B2IF BIT(8)
 #define CCOF(channel) BIT(9 + (channel))
 #define FLAGS 0x0003ffffu
@@ -446,9 +463,29 @@ static uint32_t master_mode(const timer *t, bool second) {
     return second ? t->cr2 >> 20 & 15 : (t->cr2 >> 4 & 7) | (t->cr2 >> 22 & 8);
 }
 
-/* Tables 267, 291 and 307: the timers that are triggers of others, by number of the input. TIM16 and
- * TIM17 give their output 1. */
-static int trigger_input(int n) {
+/* A timer with one channel has no trigger output: others follow its output 1. */
+static int told_to_others(int n) {
+    return traits[n].channels == 1 ? 0 : TELLS_TRGO;
+}
+
+#ifdef CHIP_IS_G0
+/* RM0444 tables 87, 91 and 92: the number of the input of a slave that brings another timer, or -1 */
+static int trigger_input(int slave, int n) {
+    int from = traits[n].block;
+    switch (traits[slave].block) {
+    case B_TIM1:
+        return from == B_TIM2 ? 1 : from == B_TIM3 ? 2 : from == B_TIM17 ? 3 : -1;
+    case B_TIM2:
+        return from == B_TIM1 ? 0 : from == B_TIM3 ? 2 : from == B_TIM14 ? 3 : -1;
+    case B_TIM3:
+        return from == B_TIM1 ? 0 : from == B_TIM2 ? 1 : from == B_TIM14 ? 3 : -1;
+    }
+    return -1;
+}
+#else
+/* Tables 267, 291 and 307: the timers that are triggers of others, by number of the input */
+static int trigger_input(int slave, int n) {
+    (void)slave;
     switch (traits[n].block) {
     case B_TIM1:
         return 0;
@@ -475,11 +512,12 @@ static int trigger_input(int n) {
     }
     return -1;
 }
+#endif
 
 /* Whether timer `slave` listens to timer n */
 static bool follows(const chip *c, int slave, int n) {
     const timer *t = &c->tim[slave];
-    int input = trigger_input(n);
+    int input = trigger_input(slave, n);
     uint32_t source = trigger_source(t);
     return input >= 0 && slave != n && slave_mode(t) && (int)(source < 8 ? source : source - 4) == input &&
            (source < 4 || source >= 8);
@@ -489,8 +527,10 @@ static void timer_trigger(nh_part *p, chip *c, int n, bool high);
 
 static void tell(nh_part *p, chip *c, int n, int which, uint32_t edges) {
     adc_hears(p, c, n, which, edges);
+#ifndef CHIP_IS_G0
     dac_hears(p, c, n, which, edges);
-    if (which != (trigger_input(n) >= 7 ? 0 : TELLS_TRGO))
+#endif
+    if (which != told_to_others(n))
         return;
     for (int s = 0; s < TIMERS; s++) {
         if (!follows(c, s, n))
@@ -504,10 +544,13 @@ static void tell(nh_part *p, chip *c, int n, int which, uint32_t edges) {
 
 /* Which things that a timer tells somebody listens to, as bits */
 static uint32_t listeners(const chip *c, int n) {
-    uint32_t to = adc_listens(c, n) | dac_listens(c, n);
+    uint32_t to = adc_listens(c, n);
+#ifndef CHIP_IS_G0
+    to |= dac_listens(c, n);
+#endif
     for (int s = 0; s < TIMERS; s++)
         if (follows(c, s, n))
-            to |= BIT(trigger_input(n) >= 7 ? 0 : TELLS_TRGO);
+            to |= BIT(told_to_others(n));
     return to;
 }
 
@@ -699,8 +742,10 @@ static void timer_note(nh_part *p, chip *c, int n, uint32_t what) {
         if (i < has->complementary)
             pad_out(p, c, has->block, SIG_CH1N + i);
     }
+#ifndef CHIP_IS_G0
     if ((what >> 25 & 63) & comp_blanks(c, n))
         comp_tells(p, c);
+#endif
     bool was_on = t->told_cen;
     t->told_cen = t->cr1 & CEN;
     uint8_t was = t->oc;
@@ -735,7 +780,7 @@ static void timer_pads(nh_part *p, chip *c, int n) {
 /* Some interrupts serve two timers. */
 static void timer_irqs(nh_part *p, chip *c, int n) {
     const timer_traits *has = &traits[n];
-    uint32_t on = c->tim[n].flags & c->tim[n].dier, breaks = c->tim[n].dier & BIF ? BIF | B2IF : 0;
+    uint32_t on = c->tim[n].flags & c->tim[n].dier, breaks = c->tim[n].dier & BIF ? BIF | B2IF | SBIF : 0;
     const uint8_t irq[] = {has->irq_break, has->irq_update, has->irq_trigger, has->irq_compare};
     const uint32_t what[] = {c->tim[n].flags & breaks, on & UIF, on & (TIF | COMIF), on & CCIFS};
     for (int i = 0; i < 4; i++) {
@@ -778,7 +823,10 @@ static uint32_t watched(const chip *c, int n) {
         else if (comes_back)
             watch |= UIF;
     }
-    return (watch | REFS(comp_blanks(c, n))) & ~ANEW;
+#ifndef CHIP_IS_G0
+    watch |= REFS(comp_blanks(c, n));
+#endif
+    return watch & ~ANEW;
 }
 
 /* When the next event that is watched takes place. It tries on a copy, for as long as it takes until
@@ -986,7 +1034,7 @@ static bool trigger_level(const chip *c, int n) {
             continue;
         const timer *master = &c->tim[m];
         uint32_t mode = master_mode(master, false);
-        if (trigger_input(m) >= 7)
+        if (told_to_others(m) != TELLS_TRGO)
             return master->oc & 1;
         return mode == 1 ? master->cr1 & CEN : mode >= 4 && mode < 8 && (master->refc >> (mode - 4) & 1);
     }
@@ -1024,7 +1072,7 @@ static void external_edge(nh_part *p, chip *c, int n, bool high) {
 
 /* In TIMx_AF1 and TIMx_AF2: the comparators as sources of a break, and all of them with their polarities */
 #define COMP_BREAKS ((BIT(COMPARATORS) - 1) << 1)
-#define BREAK_SOURCES (BIT(0) | COMP_BREAKS | BIT(9) | 15u << 10)
+#define BREAK_SOURCES (BIT(0) | COMP_BREAKS | BIT(9) | (COMPARATORS ? 15u << 10 : 0))
 
 /* 29.3.18: the outputs go off at once, whatever the core does. */
 static void stop_outputs(nh_part *p, chip *c, int n, uint32_t flag) {
@@ -1035,6 +1083,53 @@ static void stop_outputs(nh_part *p, chip *c, int n, uint32_t flag) {
     timer_pads(p, c, n);
     timer_note(p, c, n, flag);
 }
+
+#ifdef CHIP_IS_G0
+static bool input_line(const chip *c, int n, int input) {
+    return pad_seen(c, traits[n].block, SIG_CH1 + input);
+}
+#else
+/* The clock security system is a source of a break that BKE alone lets through, figure 343. */
+static void timers_lose_clock(nh_part *p, chip *c) {
+    for (int n = 0; n < TIMERS; n++)
+        if (traits[n].breaks && (c->tim[n].bdtr & BKE)) {
+            timer_sync(p, c, n);
+            stop_outputs(p, c, n, SBIF);
+        }
+}
+
+/* What TIMx_TISEL can choose besides the pin, tables 263 to 266, 287 to 290, 305 and 306. The comparators are 1
+ * to 7. */
+enum { FROM_PIN, FROM_COMP1 = 1, FROM_COMP7 = 7, FROM_LSI, FROM_LSE, FROM_HSE, FROM_MCO, FROM_RTC, FROM_NOTHING };
+static uint32_t input_source(const chip *c, int n, int input) {
+    static const uint8_t sources[BLOCKS][4][11] = {
+        [B_TIM1] = {{0, 1, 2, 3, 4}},
+        [B_TIM8] = {{0, 1, 2, 3, 4}},
+        [B_TIM2] = {{0, 1, 2, 3, 4, 5, 6, 7}, {0, 1, 2, 3, 4, 6}, {0, 4}, {0, 1, 2}},
+        [B_TIM3] = {{0, 1, 2, 3, 4, 5, 6, 7}, {0, 1, 2, 3, 4, 5, 6, 7}, {0, 3}},
+        [B_TIM4] = {{0, 1, 2, 3, 4, 5, 6, 7}, {0, 1, 2, 3, 4, 5, 6, 7}, {0, 5}, {0, 6}},
+        [B_TIM15] = {{0, FROM_LSE, 1, 2, 5, 7}, {0, 2, 3, 6, 7}},
+        [B_TIM16] = {{0, 6, FROM_MCO, FROM_HSE, FROM_RTC, FROM_LSE, FROM_LSI}},
+        [B_TIM17] = {{0, 5, FROM_MCO, FROM_HSE, FROM_RTC, FROM_LSE, FROM_LSI}},
+#ifdef CHIP_IS_BIG
+        [B_TIM5] = {{0, FROM_LSI, FROM_LSE, FROM_RTC, 1, 2, 3, 4, 5, 6, 7}, {0, 1, 2, 3, 4, 5, 6, 7}},
+        [B_TIM20] = {{0, 1, 2, 3, 4}},
+#endif
+    };
+    uint32_t select = c->tim[n].tisel >> 8 * input & 15;
+    uint32_t source = select <= 10 ? sources[traits[n].block][input][select] : 0;
+    return source > COMPARATORS && source <= FROM_COMP7 ? FROM_NOTHING : select && !source ? FROM_NOTHING : source;
+}
+
+static bool input_line(const chip *c, int n, int input) {
+    uint32_t source = input_source(c, n, input);
+    if (source == FROM_PIN)
+        return pad_seen(c, traits[n].block, SIG_CH1 + input);
+    if (source <= FROM_COMP7)
+        return c->comp[source - 1].told;
+    return source <= FROM_HSE && c->slow[source - FROM_LSI].high;
+}
+#endif
 
 /* What stands before the filter of a break input: figure 343. BKINE and BKCMPxE say which sources count, BKINP and
  * BKCMPxP turn the pin and the first four comparators round before BKP. One active source is enough. A pin
@@ -1047,9 +1142,11 @@ static bool break_line(const chip *c, int n, bool second) {
         bool pin = pad_seen(c, traits[n].block, second ? SIG_BKIN2 : SIG_BKIN);
         active = (pin != ((af & BIT(9)) != 0)) == high;
     }
+#ifndef CHIP_IS_G0
     for (int i = 0; i < COMPARATORS; i++)
         if (af & BIT(1 + i))
             active |= (c->comp[i].told != (i < 4 && (af & BIT(10 + i)))) == high;
+#endif
     return active == high;
 }
 
@@ -1125,11 +1222,55 @@ static void breaks_change(nh_part *p, chip *c, int n) {
         timer_input(p, c, n, INPUT_BREAK + k, break_line(c, n, k));
 }
 
+#ifndef CHIP_IS_G0
+static void timers_hear(nh_part *p, chip *c, uint32_t source) {
+    for (int n = 0; n < TIMERS; n++)
+        for (int i = 0; c->tim[n].tisel && i < traits[n].channels; i++)
+            if (input_source(c, n, i) == source)
+                timer_input(p, c, n, i, input_line(c, n, i));
+}
+
 static void timers_hear_comp(nh_part *p, chip *c, int comp) {
     for (int n = 0; n < TIMERS; n++)
         if ((c->tim[n].af1 | c->tim[n].af2) & BIT(1 + comp))
             breaks_change(p, c, n);
+    timers_hear(p, c, FROM_COMP1 + (uint32_t)comp);
 }
+
+static nh_time slow_half(const chip *c, int k, uint32_t *rest) {
+    uint64_t period = k == 2 ? c->rcc.period[O_HSE] * 32 : c->rcc.period[k ? O_LSE : O_LSI];
+    uint64_t half = period / 2 + *rest;
+    *rest = (uint32_t)(half % 1000);
+    return (nh_time)(half / 1000);
+}
+
+/* An edge of LSI, LSE or HSE / 32 */
+static void slow_due(nh_part *p, chip *c, int k) {
+    c->slow[k].high = !c->slow[k].high;
+    wait_time(c, WAIT_SLOW_LSI + k, c->now + slow_half(c, k, &c->slow[k].rest));
+    timers_hear(p, c, FROM_LSI + (uint32_t)k);
+}
+
+/* These clocks have edges here only while a timer looks at them. */
+static void slow_plan(chip *c) {
+    static const uint8_t from[] = {O_LSI, O_LSE, O_HSE};
+    for (int k = 0; k < 3; k++) {
+        bool wanted = false;
+        for (int n = 0; n < TIMERS; n++)
+            if (c->tim[n].tisel && c->tim[n].clocked && (k < 2 || c->tim[n].or1 & BIT(0)))
+                wanted |= input_source(c, n, 0) == FROM_LSI + (uint32_t)k;
+        wanted = wanted && oscillator_ready(c, from[k]);
+        if (!wanted)
+            wait_time(c, WAIT_SLOW_LSI + k, NEVER);
+        else if (c->due[WAIT_SLOW_LSI + k] == NEVER)
+            wait_time(c, WAIT_SLOW_LSI + k, c->now + slow_half(c, k, &c->slow[k].rest));
+    }
+}
+#else
+static void slow_plan(chip *c) {
+    (void)c;
+}
+#endif
 
 /* A pad has another level, or brings a signal to the timer or away from it. */
 static void timer_in(nh_part *p, chip *c, int n, int signal, bool high) {
@@ -1141,7 +1282,7 @@ static void timer_in(nh_part *p, chip *c, int n, int signal, bool high) {
     if (input >= INPUT_BREAK)
         breaks_change(p, c, n);
     else if (input >= 0 && (input >= traits[n].channels ? input >= INPUT_ETR : true))
-        timer_input(p, c, n, input, high);
+        timer_input(p, c, n, input, input < INPUT_ETR ? input_line(c, n, input) : high);
     if (signal <= SIG_CH4N && c->tim[n].clocked) {
         timer_sync(p, c, n);
         timer_plan(p, c, n);
@@ -1151,13 +1292,12 @@ static void timer_in(nh_part *p, chip *c, int n, int signal, bool high) {
 /* -------------------------------------------------------------- registers */
 
 static uint32_t input_levels(const chip *c, int n) {
-    static const uint8_t signals[INPUT_BREAK] = {SIG_CH1, SIG_CH2, SIG_CH3, SIG_CH4, SIG_ETR};
     uint32_t levels = 0;
     for (int k = 0; k < traits[n].breaks; k++)
         levels |= (uint32_t)break_line(c, n, k) << (INPUT_BREAK + k);
-    for (int i = 0; i < INPUT_BREAK; i++)
-        levels |= (uint32_t)pad_seen(c, traits[n].block, signals[i]) << i;
-    return levels;
+    for (int i = 0; i < INPUT_ETR; i++)
+        levels |= (uint32_t)input_line(c, n, i) << i;
+    return levels | (uint32_t)pad_seen(c, traits[n].block, SIG_ETR) << INPUT_ETR;
 }
 
 static void timer_reset(nh_part *p, chip *c, int n) {
@@ -1170,6 +1310,7 @@ static void timer_reset(nh_part *p, chip *c, int n) {
     t->arr = t->arr_now = t->top;
     for (int i = 0; i < INPUTS; i++)
         t->settles[i] = NEVER;
+    slow_plan(c);
     timer_pads(p, c, n);
     timer_plan(p, c, n);
 }
@@ -1184,6 +1325,7 @@ static void timer_clock(nh_part *p, chip *c, int n) {
     t->clocked = on;
     t->tick = t->tick / t->divider * divider;
     t->divider = divider;
+    slow_plan(c);
     if (on) {
         /* What the pads have done in the meantime comes as if it happened now. */
         uint8_t levels = (uint8_t)input_levels(c, n);
@@ -1199,13 +1341,20 @@ static uint64_t count_at(const timer *t, uint64_t counts) {
     return runs(t) ? time_of_count(t, counts) : NEVER;
 }
 
+/* A timer such as TIM14 has a channel, but no output that needs to be switched on, no slave modes and
+ * no requests to the DMA. */
+static bool is_plain(const timer_traits *has) {
+    return has->channels && !has->breaks && !has->slave;
+}
+
 /* Which registers a timer has */
 static bool timer_has(const timer_traits *has, uint32_t reg) {
     if (reg >= TIM_CCR1 && reg <= TIM_CCR4)
         return (reg - TIM_CCR1) / 4 < has->channels;
     switch (reg) {
-    case TIM_CR1:
     case TIM_CR2:
+        return !is_plain(has);
+    case TIM_CR1:
     case TIM_DIER:
     case TIM_SR:
     case TIM_EGR:
@@ -1218,11 +1367,18 @@ static bool timer_has(const timer_traits *has, uint32_t reg) {
     case TIM_CCMR1:
     case TIM_CCER:
     case TIM_TISEL:
+        return has->channels;
     case TIM_AF1:
     case TIM_AF2:
     case TIM_DCR:
     case TIM_DMAR:
-        return has->channels;
+        return has->channels && !is_plain(has);
+    case TIM_OR1:
+#ifdef CHIP_IS_G0
+        return has->slave;
+#else
+        return has->channels == 1; /* 31.8.19, of TIM16 and TIM17 */
+#endif
     case TIM_CCMR2:
         return has->channels > 2;
     case TIM_RCR:
@@ -1275,6 +1431,10 @@ static uint32_t timer_word(const timer *t, uint32_t reg) {
         return t->bdtr;
     case TIM_DTR2:
         return t->dtr2;
+    case TIM_TISEL:
+        return t->tisel;
+    case TIM_OR1:
+        return t->or1;
     case TIM_AF1:
         return t->af1;
     case TIM_AF2:
@@ -1287,7 +1447,9 @@ static uint32_t timer_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) 
     timer *t = &c->tim[n];
     uint32_t word = reg & ~3u;
     if (!timer_has(&traits[n], word)) {
-        no_register(p, traits[n].name, reg);
+        /* ST's library looks at SMCR of every timer whose TRGO it sets, and writes it only where there is one. */
+        if (word != TIM_SMCR)
+            no_register(p, traits[n].name, reg);
         return 0;
     }
     bool calm = count_at(t, counts_to_event(t)) > c->cycle; /* nothing happens in timer_sync() */
@@ -1307,7 +1469,7 @@ static void write_cr1(nh_part *p, timer *t, const timer_traits *has, uint32_t va
     if (value & DITHEN)
         refuse(p, "dithering of a timer (DITHEN in TIMx_CR1)");
     if ((t->cr1 & CEN) && !(t->cr1 & CMS) && (value & CMS))
-        nh_fault(p, "%s is switched to centre-aligned mode while it runs (RM 29.6.1)", has->name);
+        nh_fault(p, "%s is switched to centre-aligned mode while it runs (" CITE("29.6.1", "21.4.1") ")", has->name);
     if (!has->centred)
         value &= ~(CMS | DIR);
     t->cr1 = value & 0x0bff;
@@ -1320,7 +1482,7 @@ static void write_cr1(nh_part *p, timer *t, const timer_traits *has, uint32_t va
 
 static void write_cr2(nh_part *p, timer *t, const timer_traits *has, uint32_t value) {
     if (((value ^ t->cr2) & 0x5ff00) && (t->bdtr >> 8 & 3))
-        nh_fault(p, "the idle levels in %s_CR2 are locked (RM 29.6.2)", has->name);
+        nh_fault(p, "the idle levels in %s_CR2 are locked (" CITE("29.6.2", "21.4.2") ")", has->name);
     if (((value >> 4 & 7) | (value >> 22 & 8)) >= 8)
         refuse(p, "the clock of an encoder as trigger output (MMS in TIMx_CR2)");
     t->cr2 = value & (has->breaks > 1 ? 0x02f5fffdu : has->breaks ? 0x020007fdu : 0x020000f8u);
@@ -1337,7 +1499,8 @@ static void write_smcr(nh_part *p, chip *c, int n, uint32_t value) {
     if (value & BIT(3))
         refuse(p, "clearing OCxREF by ETR (OCCS in TIMx_SMCR)");
     if (slave_mode(t) && mode && source != trigger_source(t))
-        nh_fault(p, "TS in %s_SMCR changes while a slave mode is selected (RM 29.6.3)", traits[n].name);
+        nh_fault(p, "TS in %s_SMCR changes while a slave mode is selected (" CITE("29.6.3", "21.4.3") ")",
+                 traits[n].name);
     t->smcr = next.smcr;
     if (mode >= RESTART && (source < 4 || source >= 8)) {
         bool found = false;
@@ -1365,7 +1528,7 @@ static void write_ccmr(nh_part *p, timer *t, int half, uint32_t value) {
         if (half == 2 && (now & CC_SELECT))
             refuse(p, "a capture on channel 5 or 6 of a timer");
         if (((now ^ before) & CC_SELECT) && (t->ccer >> 4 * i & CCE))
-            nh_fault(p, "CC%dS in TIMx_CCMRx changes while the channel is on (RM 29.6.7)", i + 1);
+            nh_fault(p, "CC%dS in TIMx_CCMRx changes while the channel is on (" CITE("29.6.7", "21.4.7") ")", i + 1);
         if ((now & CC_SELECT) == CC_SELECT)
             refuse(p, "TRC as input of a capture channel (CCxS = 11b)");
         if (now & CC_SELECT)
@@ -1388,7 +1551,7 @@ static void write_ccer(nh_part *p, timer *t, const timer_traits *has, uint32_t v
     if (has->breaks > 1)
         mask |= 0x330000;
     if (((value ^ t->ccer) & 0xaaaa) && (t->bdtr >> 8 & 3) >= 2)
-        nh_fault(p, "the polarities in %s_CCER are locked (RM 29.6.11)", has->name);
+        nh_fault(p, "the polarities in %s_CCER are locked (" CITE("29.6.11", "21.4.11") ")", has->name);
     t->ccer = value & mask;
     t->ccer_now = t->cr2 & CCPC ? (t->ccer & ~OC_ENABLES) | (t->ccer_now & OC_ENABLES) : t->ccer;
     for (int i = 0; i < 4; i++)
@@ -1403,7 +1566,7 @@ static void write_bdtr(nh_part *p, chip *c, int n, uint32_t value) {
     if (value & (BIT(28) | BIT(29)))
         refuse(p, "a break input that is an output as well (BKBID in TIMx_BDTR)");
     if (traits[n].breaks > 1 && (value & BK2E) && (value & (OSSI | OSSR)) != (OSSI | OSSR))
-        nh_fault(p, "%s uses its second break without OSSI and OSSR (RM 29.6.20)", traits[n].name);
+        nh_fault(p, "%s uses its second break without OSSI and OSSR (" CITE("29.6.20", "21.4.20") ")", traits[n].name);
     value &= traits[n].breaks > 1 ? 0x03ffffff : 0x000fffff;
     if (lock)
         fixed |= 3 << 8;
@@ -1412,7 +1575,8 @@ static void write_bdtr(nh_part *p, chip *c, int n, uint32_t value) {
     if (lock >= 2)
         fixed |= OSSR | OSSI;
     if ((value ^ t->bdtr) & fixed & ~(3u << 8))
-        nh_fault(p, "%s_BDTR is locked at level %u and keeps some bits (RM 29.6.20)", traits[n].name, (unsigned)lock);
+        nh_fault(p, "%s_BDTR is locked at level %u and keeps some bits (" CITE("29.6.20", "21.4.20") ")",
+                 traits[n].name, (unsigned)lock);
     bool was_on = t->bdtr & MOE;
     t->bdtr = (value & ~fixed) | (t->bdtr & fixed);
     if (was_on && !(t->bdtr & MOE))
@@ -1454,11 +1618,36 @@ static void write_compare(timer *t, int channel, uint32_t value) {
         t->ccr_now[channel] = value & t->top;
 }
 
+static void write_tisel(nh_part *p, chip *c, int n, uint32_t value) {
+#ifdef CHIP_IS_G0
+    (void)c;
+    (void)n;
+    if (value)
+        refuse(p, "another input of a timer than its pin (TIMx_TISEL)");
+}
+#else
+    timer *t = &c->tim[n];
+    t->tisel = value & 0x0f0f0f0f >> 8 * (4 - traits[n].channels);
+    for (int i = 0; i < traits[n].channels; i++) {
+        uint32_t source = input_source(c, n, i);
+        if (source == FROM_NOTHING)
+            nh_fault(p, "TI%dSEL in %s_TISEL chooses an input that is reserved", i + 1, traits[n].name);
+        else if (source > FROM_HSE)
+            refuse(p, "MCO or the calendar as input of a timer (TIMx_TISEL)");
+    }
+    slow_plan(c);
+    for (int i = 0; i < traits[n].channels; i++)
+        timer_input(p, c, n, i, input_line(c, n, i));
+}
+#endif
+
 static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
     timer *t = &c->tim[n];
     const timer_traits *has = &traits[n];
     uint32_t word = reg & ~3u;
     if (!timer_has(has, word)) {
+        if (word == TIM_SMCR && !value)
+            return; /* as ST's library does with every timer */
         no_register(p, has->name, reg);
         return;
     }
@@ -1480,7 +1669,11 @@ static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
     case TIM_DIER:
         if (value & 0x00f00000)
             refuse(p, "interrupts of the encoder's index and errors (TIMx_DIER)");
-        t->dier = value & (has->breaks > 1 ? 0x7fff : has->breaks ? 0x23e7 | 0x4040 : has->channels ? 0x5f5f : 0x101);
+        t->dier = value & (has->breaks > 1 ? 0x7fff
+                           : has->breaks   ? 0x23e7 | 0x4040
+                           : is_plain(has) ? 3
+                           : has->channels ? 0x5f5f
+                                           : 0x101);
         for (int i = 0; i < 7; i++)
             if (!(t->dier >> (8 + i) & 1))
                 dma_forget(c, timer_request(has, i));
@@ -1536,21 +1729,30 @@ static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
             refuse(p, "the index and the pulses of an encoder (TIMx_ECR)");
         break;
     case TIM_TISEL:
-        if (value)
-            refuse(p, "another input of a timer than its pin (TIMx_TISEL)");
+        write_tisel(p, c, n, value);
         break;
     case TIM_AF1:
     case TIM_AF2:
         if (value & ~BREAK_SOURCES)
-            refuse(p, word == TIM_AF1 ? "another source of a timer's ETR than its pin (ETRSEL in TIMx_AF1)"
+            refuse(p, word == TIM_AF1 ? "another source of a timer's break or ETR than these (TIMx_AF1)"
                                       : "a comparator that clears OCxREF (OCRSEL in TIMx_AF2)");
         if (((value ^ (word == TIM_AF1 ? t->af1 : t->af2)) & BREAK_SOURCES) && (t->bdtr >> 8 & 3)) {
-            nh_fault(p, "%s_AF1 and AF2 are locked by LOCK in TIMx_BDTR (RM 29.6.27)", traits[n].name);
+            nh_fault(p, "%s_AF1 and AF2 are locked by LOCK in TIMx_BDTR (" CITE("29.6.27", "21.4.27") ")",
+                     traits[n].name);
             break;
         }
         *(word == TIM_AF1 ? &t->af1 : &t->af2) = value & BREAK_SOURCES;
         breaks_change(p, c, n);
         timer_breaks(p, c, n);
+        break;
+    case TIM_OR1:
+#ifdef CHIP_IS_G0
+        if (value)
+            refuse(p, "a comparator that clears OCxREF (TIMx_OR1)");
+#else
+        t->or1 = value & BIT(0);
+        slow_plan(c);
+#endif
         break;
     case TIM_DCR:
     case TIM_DMAR:

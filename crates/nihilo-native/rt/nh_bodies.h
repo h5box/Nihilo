@@ -53,13 +53,14 @@ typedef struct nh_link {
      * the other way round. 0: no motor. */
     double ratio;
     double rotor; /* kg m2 of all that turns with the shaft, at the shaft */
+    /* N m, dry, and N m s of the same, before the gear, but as seen at the joint. */
+    double rotor_friction, rotor_damping;
     /* Part of the power that arrives, up to 1: from the motor to the joint, and back. Below
      * 0 back the gear locks itself: the motor has to help to let a load down. */
     double efficiency, efficiency_back;
     /* Between rotor and joint, as seen at the joint. With stiffness 0 the gear is rigid
      * and has no play; otherwise the rotor moves by itself. */
     double stiffness, gear_damping, backlash; /* N m/rad; N m s; rad from end to end */
-    double rotor_friction, rotor_damping;     /* as seen at the joint, used with stiffness only */
 } nh_link;
 
 /* What can touch: a ball on a link, or with radius 0 a corner. It gives way like a spring, and
@@ -156,9 +157,13 @@ void nh_bodies_feel(const nh_machine *m, const nh_bodies *b, double seconds, dou
 /* The same as a shaft on its own, lent to a circuit for a step: it starts with this angle and speed, has this
  * inertia with its rotor in it, and besides the motor this torque acts on it all the time. When the step is
  * over, the circuit says how fast its shaft turns, and before nh_bodies_step the motor gets the mean of what
- * the circuit did to it. Room for as many as there are links; inertia 0 where there is no motor. */
+ * the circuit did to it. Room for as many as there are links; inertia 0 where there is no motor.
+ *
+ * `load` and `load_inertia` are what gears feel whose friction grows with their load: without the blow of a stop of the
+ * link itself, which is hundreds of Nm for a moment and goes into the frame, but with the force that leans on the stop.
+ */
 typedef struct {
-    double angle, speed, inertia, torque;
+    double angle, speed, inertia, torque, load_inertia, load;
 } nh_lent;
 void nh_bodies_lend(const nh_machine *m, const nh_bodies *b, double seconds, nh_lent *out);
 void nh_bodies_take(nh_bodies *b, double seconds, int link, const nh_lent *lent, double speed);

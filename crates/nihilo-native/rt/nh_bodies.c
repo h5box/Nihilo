@@ -544,6 +544,12 @@ static bool settle(moment *n, const double diag[NH_DOFS], const double right[NH_
     return false;
 }
 
+/* Of what rubs at one place the part of one cause, which takes at most `part` of `up` or `down`. */
+static double share(double part, double rubbed, double up, double down) {
+    double all = rubbed > 0 ? down : up;
+    return all > 0 ? part / all * rubbed : 0;
+}
+
 /* Dry friction of a gear grows with what it passes on. `given` comes from the motor, `passed` is
  * what the joint gets; both are those of the last step. */
 static void losses(const nh_link *l, const nh_link_state *s, double *up, double *down) {
@@ -707,17 +713,19 @@ typedef struct {
     double v[NH_DOFS];
     row rows[NH_ROWS];
     int rub[NH_LINKS], wall[NH_LINKS], gear[NH_LINKS]; /* rows of a link, -1: none */
+    int turn[NH_LINKS];                                /* what rubs at its rotor */
     double up[NH_LINKS], down[NH_LINKS];               /* most that rubs at a joint */
+    double turn_up[NH_LINKS], turn_down[NH_LINKS];     /* and at its rotor */
     contact contacts[NH_TOUCHING];
     int touching;
 } coming;
 
-/* False if the equations were not solved to the end. */
-static bool foresee(const nh_machine *m, const nh_bodies *b, double h, coming *c) {
+/* False if the equations were not solved to the end. The stops of the link `without` are taken away; -1: of none. */
+static bool foresee(const nh_machine *m, const nh_bodies *b, double h, int without, coming *c) {
     moment *n = &c->n;
     double right[NH_DOFS], diag[NH_DOFS] = {0}, none[NH_DOFS] = {0};
     row *rows = c->rows;
-    int count = 0, *rub = c->rub, *wall = c->wall, *gear = c->gear;
+    int count = 0, *rub = c->rub, *wall = c->wall, *gear = c->gear, *turn = c->turn;
     look(m, b, n);
     memcpy(c->v, n->v, sizeof(double) * (size_t)n->dofs);
     times(n, none, n->v, right);
@@ -728,7 +736,7 @@ static bool foresee(const nh_machine *m, const nh_bodies *b, double h, coming *c
         const nh_link *l = &m->link[k];
         const nh_link_state *s = &b->link[k];
         int d = n->first[k];
-        rub[k] = wall[k] = gear[k] = -1;
+        rub[k] = wall[k] = gear[k] = turn[k] = -1;
         if (!moves(l))
             continue;
         int driven = elastic(l) ? d + 1 : d;
@@ -740,9 +748,12 @@ static bool foresee(const nh_machine *m, const nh_bodies *b, double h, coming *c
         if (elastic(l)) {
             double rotor_up = l->rotor_friction, rotor_down = rotor_up;
             losses(l, s, &rotor_up, &rotor_down);
+            c->turn_up[k] = rotor_up, c->turn_down[k] = rotor_down;
             diag[d + 1] += h * l->rotor_damping;
-            if (rotor_up > 0 || rotor_down > 0)
+            if (rotor_up > 0 || rotor_down > 0) {
+                turn[k] = count;
                 rows[count++] = (row){.kind = NH_RUB, .dof = d + 1, .less = -1, .up = rotor_up, .down = rotor_down};
+            }
             /* The rotor ahead by more than half the play pushes the joint up, so the rotor down. */
             double ahead = s->rotor_angle - s->angle, half = 0.5 * l->backlash;
             double give = h * l->stiffness, slow = give + l->gear_damping;
@@ -757,14 +768,19 @@ static bool foresee(const nh_machine *m, const nh_bodies *b, double h, coming *c
                 rows[count++] = (row){NH_WALL, d + 1, d, 0, 0, -l->stiffness * ahead, slow, 0, NULL};
             }
         } else if (l->ratio != 0) {
+            up += l->rotor_friction, down += l->rotor_friction;
             losses(l, s, &up, &down);
+            diag[d] += h * l->rotor_damping;
+            c->turn_up[k] = up, c->turn_down[k] = down;
         }
         c->up[k] = up, c->down[k] = down;
         if (up > 0 || down > 0) {
             rub[k] = count;
+            if (!elastic(l))
+                turn[k] = count;
             rows[count++] = (row){.kind = NH_RUB, .dof = d, .less = -1, .up = up, .down = down};
         }
-        if (l->lower < l->upper) {
+        if (l->lower < l->upper && k != without) {
             /* Only the stop that is nearer can be reached in one step. */
             int side = s->angle < 0.5 * (l->lower + l->upper) ? 1 : -1;
             double from = side > 0 ? l->lower - s->angle : l->upper - s->angle;
@@ -787,7 +803,7 @@ static bool foresee(const nh_machine *m, const nh_bodies *b, double h, coming *c
 
 void nh_bodies_step(const nh_machine *m, nh_bodies *b, double h) {
     coming c;
-    if (!foresee(m, b, h, &c))
+    if (!foresee(m, b, h, -1, &c))
         b->unsolved++;
     const double *v = c.v;
     const row *rows = c.rows;
@@ -826,7 +842,9 @@ void nh_bodies_step(const nh_machine *m, nh_bodies *b, double h) {
         s->rubbed = c.rub[k] < 0 ? 0 : pushes(&rows[c.rub[k]], v, c.n.dofs);
         s->stopped = c.wall[k] < 0 ? 0 : pushes(&rows[c.wall[k]], v, c.n.dofs);
         int driven = elastic(l) ? d + 1 : d;
-        s->given = s->motor * l->ratio - rotor_of(l, s) * (v[driven] - c.n.v[driven]) / h;
+        double turned = c.turn[k] < 0 ? 0 : pushes(&rows[c.turn[k]], v, c.n.dofs);
+        s->given = s->motor * l->ratio - rotor_of(l, s) * (v[driven] - c.n.v[driven]) / h -
+                   l->rotor_damping * v[driven] + share(l->rotor_friction, turned, c.turn_up[k], c.turn_down[k]);
         s->speed = v[d];
         s->angle += h * v[d];
         if (elastic(l)) {
@@ -839,15 +857,28 @@ void nh_bodies_step(const nh_machine *m, nh_bodies *b, double h) {
             s->rotor_speed = s->speed;
             s->rotor_angle = s->angle;
             /* Of what rubs only the losses of the gear are its own. */
-            double all = s->rubbed > 0 ? c.down[k] : c.up[k], own = all > 0 ? 1 - (l->friction + s->block) / all : 0;
-            s->passed = l->ratio != 0 ? s->given + own * s->rubbed : 0;
+            double others = share(l->friction + s->block + l->rotor_friction, s->rubbed, c.up[k], c.down[k]);
+            s->passed = l->ratio != 0 ? s->given + s->rubbed - others : 0;
         }
     }
 }
 
-void nh_bodies_feel(const nh_machine *m, const nh_bodies *b, double h, double *inertia, double *acceleration) {
+/* How the rotor of link k answers its motor; the matrix of `c` is factored. */
+static void answers(const nh_link *l, const nh_bodies *b, const coming *c, double h, int k, double *inertia,
+                    double *acceleration) {
+    int driven = elastic(l) ? c->n.first[k] + 1 : c->n.first[k];
+    double x[NH_DOFS] = {0};
+    x[driven] = 1;
+    solve(&c->n, x);
+    *inertia = 1 / (x[driven] * l->ratio * l->ratio);
+    *acceleration = l->ratio * (c->v[driven] - c->n.v[driven]) / h - b->link[k].motor / *inertia;
+}
+
+/* `out` is for lending and may be NULL. */
+static void feel(const nh_machine *m, const nh_bodies *b, double h, double *inertia, double *acceleration,
+                 nh_lent *out) {
     coming c;
-    foresee(m, b, h, &c);
+    foresee(m, b, h, -1, &c);
     /* What is left in the matrix is what the last speeds were found with. */
     factor(&c.n);
     for (int k = 0; k < m->links; k++) {
@@ -855,20 +886,33 @@ void nh_bodies_feel(const nh_machine *m, const nh_bodies *b, double h, double *i
         inertia[k] = acceleration[k] = 0;
         if (!moves(l) || l->ratio == 0)
             continue;
-        int driven = elastic(l) ? c.n.first[k] + 1 : c.n.first[k];
-        double x[NH_DOFS] = {0};
-        x[driven] = 1;
-        solve(&c.n, x);
-        inertia[k] = 1 / (x[driven] * l->ratio * l->ratio);
-        acceleration[k] = l->ratio * (c.v[driven] - c.n.v[driven]) / h - b->link[k].motor / inertia[k];
+        answers(l, b, &c, h, k, &inertia[k], &acceleration[k]);
+        if (!out)
+            continue;
+        double load = inertia[k], pace = acceleration[k], rests = 0;
+        /* Behind a gear that gives way the motor feels the stop through the gear. */
+        if (!elastic(l) && c.wall[k] >= 0 && pushes(&c.rows[c.wall[k]], c.v, c.n.dofs) != 0) {
+            const row *stop = &c.rows[c.wall[k]];
+            rests = stop->side * stop->start > 0 ? stop->start / l->ratio : 0;
+            coming free;
+            foresee(m, b, h, k, &free);
+            factor(&free.n);
+            answers(l, b, &free, h, k, &load, &pace);
+        }
+        out[k].load_inertia = load, out[k].load = load * pace + rests;
     }
+}
+
+void nh_bodies_feel(const nh_machine *m, const nh_bodies *b, double h, double *inertia, double *acceleration) {
+    feel(m, b, h, inertia, acceleration, NULL);
 }
 
 void nh_bodies_lend(const nh_machine *m, const nh_bodies *b, double h, nh_lent *out) {
     double inertia[NH_LINKS], acceleration[NH_LINKS];
-    nh_bodies_feel(m, b, h, inertia, acceleration);
+    memset(out, 0, sizeof(nh_lent) * (size_t)m->links);
+    feel(m, b, h, inertia, acceleration, out);
     for (int k = 0; k < m->links; k++) {
-        out[k] = (nh_lent){.inertia = inertia[k], .torque = inertia[k] * acceleration[k]};
+        out[k].inertia = inertia[k], out[k].torque = inertia[k] * acceleration[k];
         nh_bodies_shaft(m, b, k, &out[k].angle, &out[k].speed);
     }
 }
@@ -1029,6 +1073,8 @@ int nh_bodies_acceleration(const nh_machine *m, const nh_bodies *b, double *out)
             continue;
         x[elastic(l) ? d + 1 : d] += s->motor * l->ratio;
         x[d] -= l->spring * (s->angle - l->rest) + l->damping * s->speed;
+        if (!elastic(l))
+            x[d] -= l->rotor_damping * s->speed;
         if (elastic(l)) {
             double ahead = s->rotor_angle - s->angle, half = 0.5 * l->backlash, passed = 0;
             double off = ahead > half ? ahead - half : ahead < -half ? ahead + half : 0;

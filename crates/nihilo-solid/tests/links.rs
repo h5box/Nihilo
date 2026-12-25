@@ -48,12 +48,91 @@ fn servo(name: &str, second_disc: bool) -> SolidSpec {
     block(name, &blocks, &discs)
 }
 
+/// The machine in its README has the masses of the assemblies, and stands as they do.
+fn what_the_package_tells_a_machine(all: &[nihilo_solid::Assembled]) {
+    let guide = include_str!("../../../registry/link/arm-mj5208/README.md");
+    let text = guide.split("```\n").nth(1).unwrap();
+    let dir = std::env::temp_dir().join(format!("nihilo-arm-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("nihilo.toml"), "[machine]\nname = \"arm\"\n").unwrap();
+    let nihilo_lang::Found::Machine(mut project) = nihilo_lang::Found::load(&dir).unwrap() else { panic!("no machine") };
+    std::fs::remove_dir_all(&dir).unwrap();
+    project.overlay.insert(project.manifest.hardware.clone(), text.into());
+    let c = nihilo_lang::compile_machine(&project);
+    assert!(c.diags.0.is_empty(), "{:#?}", c.diags.0);
+    let machine = c.machine.unwrap();
+    let mut compared = 0;
+    for link in &machine.links {
+        let line = text.lines().find(|l| l.trim_start().starts_with(&format!("link {} ", link.name))).unwrap();
+        let name = line.rsplit("// ").next().unwrap();
+        let Some(m) = all.iter().find(|a| a.name == name).map(|a| a.mass.as_ref().unwrap()) else { continue };
+        // As the guide rounds them.
+        assert!((link.mass_kg - m.kg).abs() < 6e-4, "{name}: {} kg", m.kg);
+        assert!((0..3).all(|k| (link.centre_mm[k] - m.centre_mm[k]).abs() < 0.06), "{name}: {:?}", m.centre_mm);
+        let most = m.inertia.iter().fold(0.0_f64, |a, b| a.max(b.abs()));
+        assert!((0..6).all(|k| (link.inertia[k] - m.inertia[k]).abs() < 0.006 * most), "{name}: {:?}", m.inertia);
+        compared += 1;
+    }
+    assert_eq!(compared, 6);
+}
+
 #[test]
 fn an_arm_can_be_put_together() {
-    let arm = common::assembled(&compiled("use link/arm-mj5208"));
+    let mut all = common::all_assembled(&compiled("use link/arm-mj5208"));
+    what_the_package_tells_a_machine(&all);
+    let arm = all.pop().unwrap();
     assert_eq!(arm.name, "Arm");
     let count = |name: &str| arm.bought.iter().filter(|x| x.0.starts_with(name)).map(|x| x.1).sum::<usize>();
     assert_eq!([count("motor"), count("servo"), count("bearing 61811")], [3, 3, 6]);
+}
+
+/// Somebody puts the board of `examples/joint24` behind the drive, and its plugs in.
+#[test]
+fn the_board_and_its_plugs_have_room() {
+    // Of that source: a circle of 76 mm, M3 on a circle of 68 mm, power at the top, the bus on the left and right.
+    let source = include_str!("../../../examples/joint24/hw/main.nhl");
+    for line in ["circle 76mm", "screws \"M3\" circle 68mm count 4 from 45deg", "place power edge top", "place in at 3.5mm 38mm rot 270deg"]
+    {
+        assert!(source.contains(line), "the board is not the one of this test any more: {line}");
+    }
+    let c = compiled("use gear/cycloid-mj5208\nuse link/arm-mj5208");
+    let bodies = Bodies::new("board");
+    for spec in c.solids.iter().filter(|s| ["Foot", "Stand", "BackPlate"].contains(&s.name.as_str())) {
+        bodies.put(&build(spec).unwrap());
+    }
+    // In the axes of the board: the middle at 0, z up from the side that looks at the motor, power along y. An XT30 is 11.5 mm x
+    // 6.5 mm with the hand's room that its package gives it, and comes in straight. The housing of a GH looks out by 3.1 mm of its
+    // header, measured in the maker's drawing (eGH.pdf, page 2, 4.05 mm are the header), and 3 mm are for wires to bend.
+    let mut board = block(
+        "board",
+        &[
+            ([-5.75, 30.0, 1.6 + 2.5 - 3.25], [5.75, 90.0, 1.6 + 2.5 + 3.25]),
+            ([-43.1, -4.2, 1.6], [-30.0, 4.2, 6.1]),
+            ([30.0, -4.2, 1.6], [43.1, 4.2, 6.1]),
+        ],
+        &[(76.0, 0.0, 1.6)],
+    );
+    let screws: Vec<Pose> = (0..4).map(|i| on_ring(4, 68.0, i, PI / 4.0, -8.0)).collect();
+    // On spacers of 3 mm, and as thick as the hole for the tap.
+    board = board.add("screws", Form::Cylinder { radius: 1.24, height: 9.0 }, &screws);
+    bodies.put(&build(&board).unwrap());
+    let half = std::f64::consts::FRAC_1_SQRT_2;
+    let plate = [0.0, 0.0, 34.0];
+    // Upside down below the plate of the base, and upright behind the stand.
+    let in_foot = Pose { at_mm: [0.0, 0.0, 34.0 - 3.0], quat: [0.0, 0.0, 1.0, 0.0] };
+    let behind = Pose { at_mm: [-44.0 - 3.0, 0.0, 74.0], quat: [half, 0.0, -half, 0.0] };
+    let turned = about_z(-PI / 2.0).then(&behind);
+    let upright = Pose { at_mm: [-44.0, 0.0, 74.0], quat: [half, 0.0, half, 0.0] };
+    let pairs = [
+        json!([bodies.at("board", &in_foot), bodies.at("Foot", &Pose::default())]),
+        json!([bodies.at("board", &in_foot), bodies.at("BackPlate", &Pose { at_mm: plate, ..Pose::default() })]),
+        json!([bodies.at("board", &turned), bodies.at("Stand", &Pose::default())]),
+        json!([bodies.at("board", &turned), bodies.at("BackPlate", &upright)]),
+        // It does reach the plate: a tenth of a turn, and its screws are in the metal.
+        json!([bodies.at("board", &about_z(0.2).then(&in_foot)), bodies.at("BackPlate", &Pose { at_mm: plate, ..Pose::default() })]),
+    ];
+    let Some(found) = shared(&pairs) else { return };
+    assert!(found[..4].iter().all(|v| v.abs() < 1e-6) && found[4] > 10.0, "{found:?}");
 }
 
 #[test]

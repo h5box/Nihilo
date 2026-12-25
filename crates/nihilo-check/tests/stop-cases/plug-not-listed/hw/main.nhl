@@ -1,0 +1,14 @@
+use board, panel
+
+machine M {
+    b: Board
+    p: Panel
+    cable line from b/j to p/j { length 500mm; section 0.25mm2; wire P1 to P1; wire P2 to P2; wire P3 to P3; wire P4 to P4 }
+    stop halt { press p/stop; cuts b/OUT ..1V; within 50ms }
+}
+
+scenario pulled for 300ms {
+    at 50ms cut line
+    at 100ms stop halt
+    expect volts b/OUT ..1V from 200ms
+}

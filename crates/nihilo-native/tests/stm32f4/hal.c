@@ -115,6 +115,31 @@ static void late_beats_are_left_out(void) {
         CHECK_NEAR((double)(beat_at[i] - beat_at[i - 1]), 0.4e9, 0.1e6);
 }
 
+/* Main and an interrupt switch on clocks that stand in the same register: both run afterwards. */
+static void drives_once(void *context) {
+    (void)context;
+    if (!beats++)
+        hal_pwm_set((hal_pwm)HAL_PWM(PA7, TIM3, 2, 0), 20000, 500);
+}
+static void clocks_of_two(void) {
+    int within = 0;
+    for (int cycles = 0; cycles < 240; cycles += 3) {
+        program_start();
+        beats = 0;
+        CHECK(hal_every(10000, drives_once, NULL) == HAL_OK);
+        nh_time due = bench_now(b) + 100 * NH_US;
+        program_runs_to(due - (nh_time)(cycles / 168e6 * 1e12));
+        within += !beats;
+        hal_uart_init((hal_uart)HAL_UART(PA2, PA3, USART2), 115200);
+        within -= !beats;
+        program_runs(200 * NH_US);
+        CHECK(get(RCC_APB1ENR) & BIT(1));  /* TIM3 */
+        CHECK(get(RCC_APB1ENR) & BIT(17)); /* USART2 */
+        rig_end();
+    }
+    CHECK(within > 20); /* so often the beat came meanwhile */
+}
+
 /* ------------------------------------------------------------------- pins */
 
 static void pins(void) {
@@ -295,6 +320,38 @@ static void pulse_outputs(void) {
     }
 }
 
+/* An output that begins without pulses has them soon after it is told to, on a timer of 32 bits as well. */
+static void first_nothing(void) {
+    static const uint32_t hertz[] = {20000, 0};
+    for (int i = 0; i < COUNT_OF(outputs); i++)
+        for (int k = 0; k < 2; k++) {
+            program_start();
+            hal_pwm_set(outputs[i].out, hertz[k], 0);
+            program_runs(5 * NH_MS);
+            nh_time from = bench_now(b);
+            CHECK(!bench_level(b, outputs[i].pin) && edge_after(outputs[i].pin, true, 0) == NH_NEVER);
+            hal_pwm_set(outputs[i].out, 20000, 500);
+            program_runs(2 * NH_MS);
+            CHECK(edge_after(outputs[i].pin, true, from) - from < NH_MS);
+            rig_end();
+        }
+}
+
+/* Two on one timer have the frequency of the last call, and each its own duty. */
+static void shared_timer(void) {
+    program_start();
+    hal_pwm one = HAL_PWM(PB4, TIM3, 1, 0), two = HAL_PWM(PB5, TIM3, 2, 0);
+    static const uint32_t hertz[] = {20000, 1000, 50, 20000};
+    hal_pwm_set(one, 5000, 250);
+    for (int i = 0; i < 4; i++) {
+        hal_pwm_set(two, hertz[i], i & 1 ? 0 : 600);
+        program_runs(25 * NH_MS);
+        shows(PIN_PB4, false, hertz[i], 0.25);
+        if (!(i & 1))
+            shows(PIN_PB5, false, hertz[i], 0.6);
+    }
+}
+
 /* Whenever the duty changes, every pulse has one of the two lengths and every period its own. */
 static void no_broken_pulse(void) {
     program_start();
@@ -410,11 +467,14 @@ int main(void) {
     RUN(waits);
     RUN(every);
     RUN(late_beats_are_left_out);
+    RUN(clocks_of_two);
     RUN(pins);
     RUN(reset_reasons);
     RUN(serial_ports);
     RUN(full_ring);
     RUN(pulse_outputs);
+    RUN(first_nothing);
+    RUN(shared_timer);
     RUN(no_broken_pulse);
     RUN(converters);
     RUN(supply);

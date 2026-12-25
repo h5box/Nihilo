@@ -31,6 +31,8 @@ impl Show {
             design: &self.design,
             layout: self.layout.as_ref(),
             enclosure: self.enclosure.as_ref(),
+            around: &[],
+            size_mm: None,
             runs: &self.runs,
             physics: self.physics.as_ref(),
             cost: self.cost.as_ref(),
@@ -237,7 +239,7 @@ pub fn case(d: &Design, l: &Layout) -> Enclosure {
         }
     }
     let screws = Screws { count: b.holes.len() as u32, thread_mm: thread, length_mm: 10.0 };
-    Enclosure { base, lid, plungers, screws }
+    Enclosure { base, lid, plungers, screws, doors: Vec::new(), door_screws: None, notes: Default::default() }
 }
 
 // ---------------------------------------------------------------------------
@@ -350,6 +352,7 @@ pub fn run(d: &Design, sc: &Scenario) -> SimReport {
             Expectation::Received { by, .. } if !passed => (format!("only at {:.2}s", by * 0.1), Some(*by)),
             Expectation::Received { by, .. } => (format!("at {:.2}s", by * 0.6), Some(by * 0.6)),
             Expectation::NotReceived { .. } => ("not received".to_string(), None),
+            Expectation::Fault { by, .. } => (format!("reported at {:.2}s", by * 0.6), Some(by * 0.6)),
             Expectation::Volts { range, to, .. } => {
                 (format!("{:.2}V..{:.2}V", range.min.max(-9.0) + 0.08, range.min.max(-9.0) + 0.11), Some(*to))
             }
@@ -627,6 +630,7 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         ten_minutes: None,
         rails: rails.collect(),
         shunts: Vec::new(),
+        stated: Vec::new(),
         hot_loops: Vec::new(),
         spacings: Vec::new(),
         contacts: Vec::new(),
@@ -652,7 +656,7 @@ pub fn cost(d: &Design) -> CostReport {
         item("x-ray pictures", 0.0033, "one kind of part whose joints nobody can see; prices of 2026-12-23"),
     ];
     let total_usd = parts_usd + extras.iter().map(|x| x.usd).sum::<f64>();
-    CostReport { quantity, lines, parts_usd, extras, total_usd, as_of: Some("2026-12-23".into()) }
+    CostReport { quantity, lines, parts_usd, extras, total_usd, judged: None, as_of: Some("2026-12-23".into()) }
 }
 
 pub fn attacks(d: &Design) -> RedteamReport {
@@ -713,7 +717,7 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
     let plug = (0..d.nets.len()).max_by(|a, b| volts(a).total_cmp(&volts(b))).unwrap_or(d.ground);
     let button = (0..d.parts.len()).find(|p| d.def(*p).class == PartClass::Switch);
     let mut steps = vec![
-        step("no short", TestAction::MeasureOhms { from: plug, to: d.ground, min: 400.0, max: f64::INFINITY }),
+        step("no short", TestAction::MeasureOhms { from: plug, to: d.ground, min: 400.0, max: f64::INFINITY, after_seconds: 2.0 }),
         step("supply", TestAction::Power { net: plug, volts: 5.0, limit_amps: 0.15 }),
         step("regulator", TestAction::MeasureVolts { net: net("V3V3"), min: 3.2, max: 3.4 }),
         step("current", TestAction::MeasureSupplyAmps { min: 0.004, max: 0.04 }),

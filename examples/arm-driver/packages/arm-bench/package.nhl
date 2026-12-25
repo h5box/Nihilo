@@ -42,6 +42,7 @@ part Leader {
     stimulus connected 1 0..1 "cable plugged in"
     stimulus open 1 0..1 "a program has opened the serial port and reads it"
     stimulus restart 0 0..1 "RTS without DTR, with which programs that load firmware reset the device"
+    stimulus asleep 0 0..1 "it sleeps: the bus is still, and the device is to stay on it"
     stimulus program 1 0..1 "0: the serial port is for whoever sits at the terminal"
     stimulus go 0 0..1 "1 while it moves the arm: from where it is up and back again in 2 s"
     stimulus tell 0 0..1 "1 while it says every goal, in steps from 0 to 4095"

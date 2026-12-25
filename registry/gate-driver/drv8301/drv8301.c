@@ -5,9 +5,13 @@
  *
  * The gates are driven by the circuit elements of the package, whose currents are set here.
  *
- * Not in here: the buck converter, which is said when somebody switches it on; the temperature of the
+ * The buck converter of both is in buck.h.
+ *
+ * Not in here: the temperature of the
  * chip, and with it OTW and OTSD; ripple of the pump; offset of the amplifiers, and so what
  * their calibration is for. */
+#include "buck.h"
+#include "model/ignored/ignored.h"
 #include "nh_model.h"
 
 #ifdef PIN_NSCS
@@ -117,6 +121,10 @@ typedef struct driver {
     uint8_t bits;
     bool selected;
     nh_time clock_at;
+
+    buck buck;
+    nh_time next; /* when all but the buck converter is due */
+    ignored ignored;
 } driver;
 
 static nh_time sooner(nh_time a, nh_time b) {
@@ -336,13 +344,6 @@ static void watch_supplies(nh_part *p, driver *d) {
     show(p, d);
 }
 
-/* It is on if EN_BUCK is open. */
-static void refuse_buck(nh_part *p) {
-    if (nh_volts(p, PIN_PVDD2) > 2.5 && nh_volts(p, PIN_EN_BUCK) > 1.25)
-        nh_fault(p, "the buck converter is on: this model does not have it. Tie EN_BUCK to ground, or leave PVDD2 "
-                    "without a supply");
-}
-
 /* ----------------------------------------------------------------- operation */
 
 static void read_pins(nh_part *p, driver *d) {
@@ -404,7 +405,13 @@ static void get_ready(nh_part *p, driver *d) {
     d->count = 0;
     d->inputs = read_inputs(p);
     read_pins(p, d);
-    refuse_buck(p);
+}
+
+static nh_time ignores(nh_part *p, driver *d) {
+    static const char *const WHY[] = {0, "EN_GATE is low", "GVDD was too high, until EN_GATE has been low",
+                                      "an overcurrent is latched, until EN_GATE has been low"};
+    unsigned why = !nh_level(p, PIN_EN_GATE) ? 1 : d->high_rail ? 2 : d->latched ? 3 : 0;
+    return ignored_ask(p, &d->ignored, read_inputs(p) != 0, why, WHY);
 }
 
 static void go_on(nh_part *p, driver *d) {
@@ -450,7 +457,9 @@ static void go_on(nh_part *p, driver *d) {
         next = sooner(next, d->warned_to);
     else
         show(p, d);
-    nh_wake_at(p, next);
+    next = sooner(next, ignores(p, d));
+    d->next = next;
+    nh_wake_at(p, sooner(next, buck_go_on(p, &d->buck)));
 }
 
 static void enable(nh_part *p, driver *d, bool high) {
@@ -572,10 +581,18 @@ static void power(nh_part *p, void *state, bool on) {
     for (int g = 0; g < GATES; g++)
         hold(p, d, g, true, false);
     stop(p, d);
+    buck_off(p, &d->buck);
     if (!on)
         return;
-    refuse_buck(p);
+    /* All but that of EN_GATE only while it is high, but in standby nobody looks at them. */
+    static const int DOWN[] = {PIN_EN_GATE, PIN_DC_CAL, PIN_INH_A, PIN_INL_A,
+                               PIN_INH_B,   PIN_INL_B,  PIN_INH_C, PIN_INL_C};
+    for (unsigned i = 0; i < sizeof DOWN / sizeof *DOWN; i++)
+        nh_pull(p, DOWN[i], NH_LOW);
 #if BY_SPI
+    nh_pull(p, PIN_NSCS, NH_LOW);
+    nh_pull(p, PIN_SDI, NH_LOW);
+    nh_pull(p, PIN_SCLK, NH_LOW);
     nh_listen(p, PORT_SPI, &(nh_msg){.bits = 1, .flags = NH_CPHA});
 #endif
     if (nh_level(p, PIN_EN_GATE))
@@ -584,7 +601,11 @@ static void power(nh_part *p, void *state, bool on) {
 }
 
 static void wake(nh_part *p, void *state) {
-    go_on(p, state);
+    driver *d = state;
+    if (nh_now(p) < d->next)
+        nh_wake_at(p, sooner(d->next, buck_go_on(p, &d->buck)));
+    else
+        go_on(p, d);
 }
 
 static void edge(nh_part *p, void *state, int pin, bool high) {
@@ -600,8 +621,6 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     if (d->mode == READY && (pin == PIN_M_PWM || pin == PIN_M_OC || pin == PIN_GAIN))
         read_pins(p, d);
 #endif
-    if (pin == PIN_EN_BUCK)
-        refuse_buck(p);
     if (pin == PIN_EN_GATE)
         enable(p, d, high);
     for (int g = 0; g < GATES; g++) {

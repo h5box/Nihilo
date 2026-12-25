@@ -1,0 +1,5 @@
+kind = alarm
+press = set b/stop.pressed 1
+net = b/OUT
+limit = 1V
+why = a pin counts as if it had no resistance; the advice is a resistor to ground, but one between pin and button is what helps

@@ -688,6 +688,17 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
     return volts_at(c, net, t);
 }
 
+/* No pair of transistors goes by its mean here: all of them follow their gates. */
+bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half *how) {
+    (void)c, (void)t, (void)high, (void)low, (void)how;
+    return false;
+}
+
+bool nh_circuit_half_now(const nh_circuit *c, nh_time t, int high, nh_half_now *now) {
+    (void)c, (void)t, (void)high, (void)now;
+    return false;
+}
+
 double nh_circuit_ambient_now(const nh_circuit *c, nh_time t) {
     return at(&c->ambient, t);
 }
@@ -835,6 +846,12 @@ void nh_circuit_count(const nh_circuit *c, int net, double *rises, double *falls
 void nh_circuit_trace(nh_circuit *c, nh_time t, int net, bool on) {
     (void)t;
     traced_of(c)[net] = on;
+}
+
+/* Its nets stay where they are put. */
+void nh_circuit_rest(const nh_circuit *c, nh_time t, int net, void (*point)(void *to, nh_time t, double volts),
+                     void *to) {
+    point(to, t, nh_circuit_volts(c, t, net));
 }
 
 /* All of it costs next to nothing. */

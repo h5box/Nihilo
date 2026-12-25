@@ -2,6 +2,7 @@
 //! follow from the netlist alone.
 
 use crate::facts::{Facts, Role};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -52,6 +53,8 @@ struct Path {
     volts: f64,
     ohms: f64,
     pin: Option<PinRef>,
+    /// The chip whose own switch it leads through, the one next to the source.
+    switch: Option<PartId>,
 }
 
 /// What a pin carries as long as it is high or low: from its own level to a supply or to ground.
@@ -104,14 +107,14 @@ fn own_ohms(f: &Facts, pin: PinRef) -> f64 {
 fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -> Vec<Path> {
     let n = &f.d.nets[net];
     if let Some(v) = n.volts {
-        return vec![Path { volts: v, ohms: 0.0, pin: None }];
+        return vec![Path { volts: v, ohms: 0.0, pin: None, switch: None }];
     }
     let mut out = Vec::new();
     for (r, pin, role) in f.digital(net) {
         let drives = role == Role::Drives || (role == Role::Sinks && !high);
         if let (true, Some(v)) = (drives, f.cell_volts(r)) {
             let ohms = pin.drive_ohms.unwrap_or(DRIVE_OHMS);
-            out.push(Path { volts: if high { v } else { 0.0 }, ohms, pin: Some(r) });
+            out.push(Path { volts: if high { v } else { 0.0 }, ohms, pin: Some(r), switch: None });
         }
     }
     if depth == 0 {
@@ -128,9 +131,18 @@ fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -
             ElementKind::Nmos | ElementKind::Pmos => w.element.params["rds"],
             _ => continue,
         };
-        out.extend(sources(f, w.to, high, w.part, depth - 1).into_iter().map(|p| Path { ohms: p.ohms + ohms, ..p }));
+        let switch = (w.element.kind == ElementKind::Switch).then_some(w.part);
+        let on = sources(f, w.to, high, w.part, depth - 1).into_iter();
+        out.extend(on.map(|p| Path { ohms: p.ohms + ohms, switch: p.switch.or(switch), ..p }));
     }
     out
+}
+
+/// Whether a full bridge is wired to turn one way only: an input of its own lies at ground. Which of its
+/// switches never close together then, its model knows and the simulation shows.
+fn is_strapped(f: &Facts, bridge: PartId) -> bool {
+    let grounds = f.d.nets.iter().filter(|n| n.kind == NetKind::Ground);
+    grounds.flat_map(|n| &n.pins).any(|r| r.part == bridge && f.role(*r) == Role::Reads)
 }
 
 fn diode<'a>(f: &Facts, id: PartId, e: &'a Element, a: NetId, k: NetId, loads: &mut Loads<'a>, out: &mut Diags) {
@@ -159,6 +171,9 @@ fn diode<'a>(f: &Facts, id: PartId, e: &'a Element, a: NetId, k: NetId, loads: &
     let mut worst: Option<(f64, Path, Path)> = None;
     for up in sources(f, a, true, id, 3) {
         for down in sources(f, k, false, id, 3) {
+            if up.switch.is_some_and(|bridge| down.switch == Some(bridge) && is_strapped(f, bridge)) {
+                continue;
+            }
             let i = diode_current(e, up.volts - down.volts, up.ohms + down.ohms);
             if worst.as_ref().is_none_or(|w| i > w.0) {
                 worst = Some((i, up.clone(), down));
@@ -296,7 +311,7 @@ fn diode_current(e: &Element, v: f64, ohms: f64) -> f64 {
     let (mut lo, mut hi) = (0.0, v / r);
     for _ in 0..60 {
         let i = 0.5 * (lo + hi);
-        if n * VT * (i / is).ln_1p() + r * i > v { hi = i } else { lo = i }
+        if n * VT * (i / is).ln_1p_() + r * i > v { hi = i } else { lo = i }
     }
     lo
 }
@@ -386,7 +401,7 @@ fn resistor(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
 fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Diags) {
     let (Some(max), ohms) = (f.d.def(id).ratings.watts, e.params["ohms"]) else { return };
     let ends = [a, b].map(|n| [true, false].map(|high| sources(f, n, high, id, 3)));
-    let watts = |up: &Path, down: &Path| ((up.volts - down.volts).max(0.0) / (up.ohms + ohms + down.ohms)).powi(2) * ohms;
+    let watts = |up: &Path, down: &Path| ((up.volts - down.volts).max(0.0) / (up.ohms + ohms + down.ohms)).powi_(2) * ohms;
     let between = |up: &[Path], down: &[Path]| up.iter().flat_map(|u| down.iter().map(move |d| watts(u, d))).fold(0.0, f64::max);
     let most = between(&ends[0][0], &ends[1][1]).max(between(&ends[1][0], &ends[0][1]));
     if most > max {
@@ -501,7 +516,7 @@ mod tests {
             bind: Default::default(),
         };
         let i = diode_current(&e, 3.3, 1000.0);
-        let v = 2.0 * VT * (i / 1e-20f64).ln_1p() + 1005.0 * i;
+        let v = 2.0 * VT * (i / 1e-20f64).ln_1p_() + 1005.0 * i;
         assert!((v - 3.3).abs() < 1e-9, "{v}");
         assert_eq!(diode_current(&e, -1.0, 10.0), 0.0);
     }

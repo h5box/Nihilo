@@ -1,7 +1,10 @@
 //! All results of `fab` in words.
 
 use crate::fab::Results;
+use crate::outside::Outside;
 use crate::redteam::{judged, word};
+use crate::weight::Weight;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::fmt::Write as _;
 
@@ -22,11 +25,8 @@ pub fn short(d: &Design, r: &Results) -> String {
         let _ = writeln!(s, "          {l}");
     });
     s.push_str(&warmest(d, &r.physics));
-    let _ = writeln!(s, "test      finds {:.0} % of {} assembly mistakes", 100.0 * r.coverage.share(), r.coverage.faults.len());
-    if let Some(line) = unnoticed(d, &r.coverage) {
-        let _ = writeln!(s, "          {line}");
-    }
-    s + &size_and_cost(d, &r.cost, r.enclosure.is_some())
+    s += &found_by_test(d, &r.coverage);
+    s + &size_and_cost(d, &r.cost, r.outside.as_ref(), r.weight.as_ref(), r.enclosure.is_some())
 }
 
 /// Whole parts that a board may lack and pass all the same, by their names in the source. Of
@@ -44,9 +44,18 @@ fn unnoticed(d: &Design, c: &Coverage) -> Option<String> {
     (!names.is_empty()).then(|| format!("a board passes even without {}{rest}", names[..names.len() - more].join(", ")))
 }
 
+/// What the test of finished boards is worth.
+pub fn found_by_test(d: &Design, c: &Coverage) -> String {
+    let mut s = format!("test      finds {:.0} % of {} assembly mistakes\n", 100.0 * c.share(), c.faults.len());
+    if let Some(line) = unnoticed(d, c) {
+        let _ = writeln!(s, "          {line}");
+    }
+    s
+}
+
 /// Outer size, where there is an enclosure, and price. `housed`: the enclosure could be
 /// made, so its price is in it.
-pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
+pub fn size_and_cost(d: &Design, c: &CostReport, outside: Option<&Outside>, weight: Option<&Weight>, housed: bool) -> String {
     let mut s = String::new();
     if let Some((x, y, z)) = d.outer_mm() {
         let _ = write!(s, "outside   {x:.1} x {y:.1} x {z:.1} mm{}", standing_out(d));
@@ -63,6 +72,13 @@ pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
         s += &hidden_lights(d).unwrap_or_default();
         s.push('\n');
     }
+    if let Some(o) = outside.filter(|o| o.with.is_some() || o.differs(d)) {
+        let with = o.with.as_ref().map_or("with all that stands over its edges".into(), |a| format!("as {a} is put together"));
+        let _ = writeln!(s, "size      {} mm {with}", o.shown());
+    }
+    if let Some(w) = weight {
+        let _ = writeln!(s, "weight    {}", w.shown());
+    }
     let missing = match &d.enclosure {
         Some(_) if !housed => "its enclosure, ",
         // Of a print only the plastic is in the price: at home nobody pays for the work, a service asks for it.
@@ -70,25 +86,42 @@ pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
         None => "",
     };
     let _ = writeln!(s, "cost      {:.2} USD per device at {} pieces, {missing}shipping and taxes not included", c.total_usd, c.quantity);
+    if let Some((pieces, usd)) = c.judged {
+        let limit = d.limits.cost_usd.map(|l| format!(", the limit is {l:.2} USD")).unwrap_or_default();
+        let _ = writeln!(s, "          {usd:.2} USD at {pieces} pieces{limit}");
+    }
     let items = std::iter::once(("parts", c.parts_usd)).chain(c.extras.iter().map(|x| (x.what.as_str(), x.usd)));
     let worth_a_word = items.filter(|(_, usd)| *usd >= 0.01).map(|(what, usd)| format!("{what} {usd:.2}"));
     let _ = writeln!(s, "          {}", worth_a_word.collect::<Vec<_>>().join(", "));
+    for x in c.extras.iter().filter(|x| x.what == nihilo_fab::OWNED) {
+        let _ = writeln!(s, "          {}: {}", x.what, x.basis);
+    }
     s
 }
 
 /// What is not in the size of the enclosure.
 fn standing_out(d: &Design) -> String {
-    match d.stands_out_mm() {
+    let mut out = match d.stands_out_mm() {
         0.0 => String::new(),
         mm => format!(", and {mm:.1} mm stand out of the lid"),
+    };
+    let through = d.out_of_walls_mm();
+    for (part, side, mm) in &through {
+        let side = format!("{side:?}").to_lowercase();
+        let _ = write!(out, ", {} stands {mm:.1} mm out of the {side} wall", d.parts[*part].path);
     }
+    if !through.is_empty() {
+        let (x, y, z) = d.size_mm();
+        let _ = write!(out, ": {x:.1} x {y:.1} x {z:.1} mm with all of it");
+    }
+    out
 }
 
 /// Who looks from the side at a light at the bottom of a hole does not see it. About the
 /// lights that hide first.
 fn hidden_lights(d: &Design) -> Option<String> {
     let lights: Vec<(PartId, f64, f64)> = d.lights_mm().into_iter().filter(|l| l.1 > 0.0).collect();
-    let steep = |l: &(PartId, f64, f64)| (l.2 / 2.0 / l.1).atan().to_degrees();
+    let steep = |l: &(PartId, f64, f64)| (l.2 / 2.0 / l.1).atan_().to_degrees();
     let (part, deep, hole) = *lights.iter().min_by(|a, b| steep(a).total_cmp(&steep(b)))?;
     let degrees = steep(&(part, deep, hole));
     let alike = lights.iter().filter(|l| steep(l) < degrees + 0.5).count() - 1;
@@ -189,7 +222,7 @@ fn board(d: &Design, r: &Results, s: &mut String) {
     let (b, l) = (&d.board, &r.layout);
     let _ = writeln!(
         s,
-        "\n## Board\n\n{} x {} x {} mm, {} layers of {}, {} parts, {} vias. All rules in the package's KiCad project hold.",
+        "\n## Board\n\n{} x {} x {} mm, {} layers of {}, {} parts, {} vias. Our own check found no error against the rules that the package's KiCad project states, letters included; KiCad itself was not asked.",
         b.width_mm,
         b.height_mm,
         b.thickness_mm,
@@ -484,8 +517,12 @@ mod tests {
         };
         let pin = PinRef { part: part("mcu"), pin: 0 };
         Results {
+            laid: d.clone(),
             layout: Layout::default(),
             enclosure: None,
+            assembled: Vec::new(),
+            outside: None,
+            weight: None,
             firmware: Vec::new(),
             runs: vec![run, again],
             physics: PhysicsReport {
@@ -523,6 +560,7 @@ mod tests {
                     paths: Paths::Fed,
                 }],
                 shunts: Vec::new(),
+                stated: Vec::new(),
                 hot_loops: Vec::new(),
                 spacings: Vec::new(),
                 contacts: Vec::new(),
@@ -633,7 +671,7 @@ mod tests {
         ] {
             assert!(short(&d, &r).contains(line), "{line}");
         }
-        let printed = size_and_cost(&d, &r.cost, true);
+        let printed = size_and_cost(&d, &r.cost, None, None, true);
         assert!(printed.contains(" at 100 pieces, the work of printing, shipping and taxes not included\n"), "{printed}");
         // What a busy second leads to is said where it is more than usual.
         assert!(!text.contains("lasting"));

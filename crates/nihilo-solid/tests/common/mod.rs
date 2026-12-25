@@ -34,12 +34,16 @@ pub fn bearing(name: &str, [bore, outer, width]: [f64; 3]) -> Solid {
 
 /// Whether all assemblies of the source go together, with the last of them.
 pub fn assembled(c: &Compiled) -> nihilo_solid::Assembled {
+    all_assembled(c).pop().unwrap()
+}
+
+pub fn all_assembled(c: &Compiled) -> Vec<nihilo_solid::Assembled> {
     let solids: Vec<_> = c.solids.iter().map(|s| (s, build(s).unwrap())).collect();
     let parts: Vec<_> = solids.iter().map(|(a, b)| (*a, b)).collect();
-    let (mut all, diags) = nihilo_solid::assemble(&c.assemblies, &parts);
+    let (all, diags) = nihilo_solid::assemble(&c.assemblies, &parts, Vec::new());
     assert!(diags.0.is_empty(), "{:#?}", diags.0);
     assert_eq!(all.len(), c.assemblies.len());
-    all.pop().unwrap()
+    all
 }
 
 pub fn inverse(p: &Pose) -> Pose {

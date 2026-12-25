@@ -27,6 +27,9 @@ const HAL: &[(&str, &str)] = &[
     ("bus.c", include_str!("models/bus.c")),
 ];
 
+/// What reads displays in a finished program.
+const EYE: &[(&str, &str)] = &[("eye.h", include_str!("../rt/eye.h")), ("eye.c", include_str!("../rt/eye.c"))];
+
 struct Rig {
     project: Project,
     design: Design,
@@ -177,6 +180,22 @@ fn button() {
 }
 
 #[test]
+fn amplifiers() {
+    let tone = |_: &Rig, _| vec![("tone.h".into(), include_str!("models/tone.h").into())];
+    check_with("loud", "pam8302a.c", include_str!("models/pam8302a.c"), tone);
+    check_with("old", "lm386.c", include_str!("models/lm386.c"), tone);
+    fuzz("loud", 1, 3, 200);
+    fuzz("old", 1, 3, 200);
+}
+
+#[test]
+fn speaker() {
+    let tone = |_: &Rig, _| vec![("tone.h".into(), include_str!("models/tone.h").into())];
+    check_with("ear", "speaker.c", include_str!("models/speaker.c"), tone);
+    fuzz("ear", 1, 3, 200);
+}
+
+#[test]
 fn relays() {
     check("strong", "relay.c", include_str!("models/relay.c"));
     check("small", "relay.c", &["#define CHANGES_OVER\n", include_str!("models/relay.c")].concat());
@@ -275,6 +294,58 @@ fn bme280_driver() {
 }
 
 #[test]
+fn bme688() {
+    check("scent", "bme688.c", include_str!("models/bme688.c"));
+    fuzz("scent", 1, 10, 1000);
+}
+
+#[test]
+fn bme688_driver() {
+    let driver = ["bme688_drv.c", "bme688_drv.h"];
+    check_with("scent", "bme688_drv.c", include_str!("models/bme688_drv.c"), |rig, part| rig.driver(part, &driver));
+}
+
+#[test]
+fn tsop38238() {
+    let driver = ["ir_nec.c", "ir_nec.h"];
+    let files = |rig: &Rig, part| {
+        let mut files = rig.driver(part, &driver);
+        files.retain(|(name, _)| !name.starts_with("bus."));
+        files
+    };
+    check_with("remote", "tsop38238.c", include_str!("models/tsop38238.c"), files);
+    fuzz("remote", 1, 10, 1000);
+}
+
+#[test]
+fn tft() {
+    let glasses = [("window_096", "TFT_096", "tft096", "2e-3"), ("window_114", "TFT_114", "tft114", "8e-3")];
+    for (part, glass, model, amps) in glasses {
+        let define = format!("#define GLASS {glass}\n#define GLASS_MODEL {model}\n#define GLASS_AMPS {amps}\n");
+        let driver = |rig: &Rig, part| {
+            let mut files = rig.driver(part, &["tft.c", "tft.h"]);
+            files.retain(|(name, _)| !name.starts_with("bus."));
+            files.extend(rig.driver_in("display/oled-096", &["font8x8.h"]).into_iter().take(1));
+            [files, owned(PINS), owned(&[("hal_spi.h", include_str!("../fw/hal_spi.h"))])].concat()
+        };
+        check_with(part, "tft.c", &format!("{define}{}", include_str!("models/tft.c")), driver);
+        fuzz(part, 1, 10, 1000);
+    }
+}
+
+#[test]
+fn bmp388() {
+    check("summit", "bmp388.c", include_str!("models/bmp388.c"));
+    fuzz("summit", 1, 10, 1000);
+}
+
+#[test]
+fn bmp388_driver() {
+    let driver = ["bmp388_drv.c", "bmp388_drv.h"];
+    check_with("summit", "bmp388_drv.c", include_str!("models/bmp388_drv.c"), |rig, part| rig.driver(part, &driver));
+}
+
+#[test]
 fn bmp581() {
     check("baro", "bmp581.c", include_str!("models/bmp581.c"));
     fuzz("baro", 1, 10, 1000);
@@ -344,6 +415,41 @@ fn max31865() {
     let driver = |rig: &Rig, part| by_hand(rig, part, &["max31865_drv.c", "max31865_drv.h"]);
     check_with("oven", "max31865.c", include_str!("models/max31865.c"), driver);
     fuzz("oven", 1, 10, 1000);
+}
+
+#[test]
+fn ra_01sh() {
+    let driver = |rig: &Rig, part| by_hand(rig, part, &["sx126x_drv.c", "sx126x_drv.h"]);
+    check_with("lora", "ra_01sh.c", include_str!("models/ra_01sh.c"), driver);
+    fuzz("lora", 1, 10, 1000);
+}
+
+#[test]
+fn ra_02() {
+    let driver = |rig: &Rig, part| by_hand(rig, part, &["sx1278_drv.c", "sx1278_drv.h"]);
+    check_with("lora_433", "ra_02.c", include_str!("models/ra_02.c"), driver);
+    fuzz("lora_433", 1, 10, 1000);
+}
+
+#[test]
+fn w5500() {
+    let driver = |rig: &Rig, part| by_hand(rig, part, &["w5500_drv.c", "w5500_drv.h"]);
+    check_with("ether", "w5500.c", include_str!("models/w5500.c"), driver);
+    fuzz("ether", 1, 10, 1000);
+}
+
+#[test]
+fn wired_network() {
+    check("lan", "lan.c", include_str!("models/lan.c"));
+    check("caller", "lan_client.c", include_str!("models/lan_client.c"));
+    fuzz("lan", 1, 10, 1000);
+    fuzz("caller", 1, 10, 1000);
+}
+
+#[test]
+fn lora_node() {
+    check("far", "lora_node.c", include_str!("models/lora_node.c"));
+    fuzz("far", 1, 10, 1000);
 }
 
 #[test]
@@ -473,7 +579,8 @@ fn buzzer_driver() {
 #[test]
 fn oled_driver() {
     let driver = ["oled.c", "oled.h", "font8x8.h"];
-    let exe = check_with("oled", "oled.c", include_str!("models/oled.c"), |rig, part| rig.driver(part, &driver));
+    let files = |rig: &Rig, part| [rig.driver(part, &driver), owned(EYE)].concat();
+    let exe = check_with("oled", "oled.c", include_str!("models/oled.c"), files);
     let known = [("characters", include_str!("models/characters.txt")), ("sizes", include_str!("models/sizes.txt"))];
     for (name, picture) in known {
         let shown = String::from_utf8(succeed(&exe, &[name]).stdout).unwrap();
@@ -510,6 +617,22 @@ const FUZZED: &[Fuzzed] = &[
         volts: &[3.3],
         words: &[0x88, 0xd0, 0xe0, 0xb6, 0xf2, 0xf3, 0xf4, 0xf5, 0xf7, 0x27, 0x25, 5],
     },
+    Fuzzed { part: "ear", times: &[40e-6, 0.5e-3], volts: &[0.0, 3.3], words: &[] },
+    Fuzzed { part: "old", times: &[20e-6, 0.5e-3], volts: &[0.0, 0.4, 3.3, 5.0], words: &[] },
+    Fuzzed { part: "loud", times: &[16e-6, 0.5e-3, 10e-3], volts: &[0.0, 1.2, 3.3, 5.0], words: &[] },
+    Fuzzed {
+        part: "scent",
+        times: &[2e-3, 9e-3, 25e-3, 115e-3],
+        volts: &[3.3],
+        words: &[0x1d, 0x2c, 0x5a, 0x64, 0x59, 0x70, 0x71, 0x20, 0x72, 0x74, 0x25, 0x75, 0xe0, 0xb6],
+    },
+    Fuzzed { part: "remote", times: &[5e-4, 9e-3, 108e-3], volts: &[3.3, 5.0], words: &[] },
+    Fuzzed {
+        part: "summit",
+        times: &[2e-3, 2.5e-3, 5e-3, 19e-3, 80e-3],
+        volts: &[3.3],
+        words: &[0x03, 0x04, 0x11, 0x19, 0x46, 0x1b, 0x13, 0x33, 0x1c, 0x1d, 0x1f, 0x31, 0x7e, 0xb6],
+    },
     Fuzzed {
         part: "baro",
         times: &[0.105e-3, 2e-3, 2.5e-3, 4e-3, 15e-3],
@@ -524,6 +647,22 @@ const FUZZED: &[Fuzzed] = &[
         words: &[6, 7, 0x22, 0x24, 0x2e, 0xf0, 0xff, 0x07, 0xc8, 0x48, 0xe8, 0],
     },
     Fuzzed { part: "kiln", times: &[1e-6, 1e-3, 0.1], volts: &[0.0, 0.6, 0.62, 3.3], words: &[] },
+    Fuzzed {
+        part: "ether",
+        times: &[1e-6, 500e-6, 1e-3, 0.1, 1.8],
+        volts: &[0.0, 3.3],
+        words: &[0x00, 0x01, 0x02, 0x03, 0x04, 0x08, 0x0c, 0x0f, 0x10, 0x20, 0x24, 0x28, 0x2e, 0x40, 0x80],
+    },
+    Fuzzed { part: "lan", times: &[1e-3, 0.1024], volts: &[], words: &[] },
+    Fuzzed { part: "caller", times: &[5e-3, 0.2, 1.0], volts: &[], words: &[] },
+    Fuzzed { part: "far", times: &[1e-3, 40e-3, 1.0], volts: &[], words: &[] },
+    Fuzzed { part: "lora", times: &[1e-6, 100e-6, 4e-3, 40e-3], volts: &[-0.5, 0.0, 1.8, 3.3], words: &[] },
+    Fuzzed {
+        part: "lora_433",
+        times: &[1e-6, 100e-6, 11e-3, 40e-3],
+        volts: &[-0.5, 0.0, 1.8, 3.3],
+        words: &[0x81, 0x08, 0x88, 0x8b, 0x8d, 0x8e, 0x8f, 0x80, 0x9e, 0x74],
+    },
     Fuzzed { part: "screen", times: &[1e-6, 100e-6, 1e-3], volts: &[-0.5, 0.0, 0.5, 1.0, 2.0, 3.3, 5.0], words: &[] },
     Fuzzed { part: "oven", times: &[1e-6, 100e-6, 1e-3, 21e-3], volts: &[-0.5, 0.0, 0.5, 1.0, 2.0, 3.3, 5.0], words: &[] },
     Fuzzed { part: "boiler", times: &[1e-6, 15e-6, 60e-6, 480e-6, 10e-3], volts: &[3.3], words: &[] },
@@ -566,6 +705,8 @@ const FUZZED: &[Fuzzed] = &[
     Fuzzed { part: "reg", times: &[10e-3], volts: &[0.0, 2.5, 5.0], words: &[0] },
     Fuzzed { part: "low", times: &[10e-3], volts: &[0.0, 0.65, 1.2, 1.45], words: &[0] },
     Fuzzed { part: "high", times: &[10e-3], volts: &[5.0, 4.0, 3.7], words: &[0] },
+    Fuzzed { part: "window_096", times: &[3e-6, 5e-3, 0.12], volts: &[0.0, 3.3], words: &[0x11, 0x29, 0x2a, 0x2c, 0x36, 0x3a] },
+    Fuzzed { part: "window_114", times: &[3e-6, 5e-3, 0.12], volts: &[0.0, 3.3], words: &[0x11, 0x29, 0x2a, 0x2c, 0x36, 0x3a] },
     Fuzzed { part: "host", times: &[5e-3, 0.2], volts: &[0.0, 0.95, 4.6, 4.98], words: &[0] },
     Fuzzed {
         part: "env",

@@ -717,7 +717,8 @@ static struct {
     bool waits;
     nh_event event;
 } aside;
-static nh_time limit; /* of the run under way */
+static nh_time limit; /* of the run under way: before this a core has to stop, */
+static nh_time last;  /* and up to this everything else may happen */
 
 /* Whether a chip can be told of an event now. Nobody looks on when an edge may come again. */
 static bool chip_hears(nh_device *d, int core, const nh_event *e) {
@@ -951,16 +952,24 @@ static nh_time others_turn(const nh_device *d, int core) {
     return turn_until(core, other, reach_of(d, other));
 }
 
+bool nh_core_lets_by(nh_device *d, int core) {
+    return d->due[earliest(d)] <= reach_of(d, core) || next_core(d) != core;
+}
+
 static inline nh_time sooner(nh_time a, nh_time b) {
     return a < b ? a : b;
 }
 
 /* Lets a core go up to `stop` while that of `waiting` has nothing to do before `end`. */
 static void between(nh_device *d, int core, int waiting, nh_time end, nh_time stop) {
-    nh_time outer = limit;
+    nh_time outer = limit, before = last;
     limit = sooner(outer, turn_until(core, waiting, end));
+    /* That may be a picosecond later, for its turn at this very moment, but the other one has its
+     * own then, and time does not go back. */
+    last = sooner(before, end);
     nh_core_run(d, core, sooner(sooner(stop, others_turn(d, core)), limit));
     limit = outer;
+    last = before;
     if (aside.waits) {
         listen_again(d);
     }
@@ -1010,8 +1019,11 @@ void nh_core_more(nh_part *p, uint64_t quiet, bool looks) {
         if (aside.waits) {
             listen_again(d);
         }
-        stop = aside.waits ? stop : meanwhile(d, sooner(reach, limit), core);
+        stop = aside.waits ? stop : meanwhile(d, sooner(reach, last), core);
         places[core] = HERE;
+    }
+    if (!aside.waits && d->now > nh_time_at(c, cycle + (int64_t)quiet)) {
+        nh_die("the runtime went past the moment at which `%s` goes on", nh_parts[nh_chips[core]].path);
     }
     d->running = true;
     d->core = core;
@@ -1021,7 +1033,7 @@ void nh_core_more(nh_part *p, uint64_t quiet, bool looks) {
 }
 
 static void run_device(nh_device *d, nh_time until) {
-    limit = until;
+    limit = last = until;
     for (;; nh_breathe()) {
         if (aside.waits) {
             listen_again(d);
@@ -1162,14 +1174,27 @@ void nh_wake_at(nh_part *p, nh_time t) {
     }
 }
 
+/* Whether firmware had a say in what a chip tells its pins: before its first instruction the chip itself, or the
+ * program in its ROM, has set them. */
+static bool has_run(nh_device *d, int pin) {
+    for (int core = 0; core < nh_board.cores; core++) {
+        const nh_part_info *info = &nh_parts[nh_chips[core]];
+        if (pin >= info->first_pin && pin < info->first_pin + info->pins) {
+            return nh_core_at(d, core)->instructions > 0 || (d->running && d->core == core);
+        }
+    }
+    return true;
+}
+
 /* Remembers what a pin was told, and that it has held its net; false when it is told the same again. */
 static bool tell(nh_device *d, int pin, int mask, int bits) {
     uint8_t *told = &outs_of(d)[pin], was = *told;
     *told = (uint8_t)((was & ~mask) | bits | ((bits & (OUT | PULL)) != 0 ? HELD : 0));
-    if (mask == OUT && bits == NH_HIGH) {
+    bool news = ((*told ^ was) & mask) != 0;
+    if (news && mask == OUT && bits == NH_HIGH && !(was & RAISED) && has_run(d, pin)) {
         *told |= RAISED;
     }
-    return ((*told ^ was) & mask) != 0;
+    return news;
 }
 
 bool nh_has_held(nh_device *d, int pin) {
@@ -1274,6 +1299,22 @@ double nh_amps(nh_part *p, int element) {
                info->path);
     }
     return amps;
+}
+
+bool nh_half_bridge(nh_part *p, int high, int low, const nh_half *how) {
+    nh_device *d = device_of(p);
+    const nh_part_info *info = &nh_parts[p->index];
+    high = numbered(p, "nh_half_bridge", high, info->first_pin, info->pins);
+    low = numbered(p, "nh_half_bridge", low, info->first_pin, info->pins);
+    return nh_circuit_half(nh_circuit_at(d), nh_time_of(d), high, low, how);
+}
+
+void nh_half_bridge_now(nh_part *p, int high, nh_half_now *now) {
+    nh_device *d = device_of(p);
+    const nh_part_info *info = &nh_parts[p->index];
+    high = numbered(p, "nh_half_bridge_now", high, info->first_pin, info->pins);
+    if (!nh_circuit_half_now(nh_circuit_at(d), nh_time_of(d), high, now))
+        nh_die("`%s`: nh_half_bridge_now() of transistors that are switched by their gates", info->path);
 }
 
 double nh_ambient(nh_part *p) {

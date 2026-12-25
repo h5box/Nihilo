@@ -1,0 +1,4 @@
+package "1.0.0"
+brief "The LoRa side of Semtech's SX1261 and SX1262, for modules with one of them; and its driver"
+use model/spi
+use model/lora

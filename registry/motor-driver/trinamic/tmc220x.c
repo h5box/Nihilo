@@ -43,7 +43,6 @@ static const chopper CHOPPERS[2] = {
     {{{ELEM_HA1_CLOSED, ELEM_LA1_CLOSED, PIN_OA1}, {ELEM_HA2_CLOSED, ELEM_LA2_CLOSED, PIN_OA2}},
      PIN_VS,
      PIN_BRA,
-     RON,
      2.5,
      2,
      SHORT_TIME,
@@ -52,7 +51,6 @@ static const chopper CHOPPERS[2] = {
     {{{ELEM_HB1_CLOSED, ELEM_LB1_CLOSED, PIN_OB1}, {ELEM_HB2_CLOSED, ELEM_LB2_CLOSED, PIN_OB2}},
      PIN_VS,
      PIN_BRB,
-     RON,
      2.5,
      2,
      SHORT_TIME,
@@ -71,6 +69,7 @@ typedef struct chip {
     int size;                 /* of a step */
     nh_time stepped, period;  /* the last step, and the time between it and the one before; 0: unknown */
     double automatic, offset; /* of the voltage chopper: PWM_SCALE_AUTO and PWM_OFS_AUTO */
+    ignored ignored;
 } chip;
 
 static uint32_t bits(uint32_t value, int low, int count) {
@@ -132,7 +131,7 @@ static double full_scale(nh_part *p, const chip *s) {
 static double measure(nh_part *p, const chip *s, int which) {
     const chopper *k = &CHOPPERS[which];
     const coil *c = &s->c[which];
-    double amps = coil_amps(p, k, c), sign = c->is[0] == HIGH ? 1 : -1;
+    double amps = coil_amps(p, k, c, nh_param(p, PARAM_LOW_OHMS)), sign = c->is[0] == HIGH ? 1 : -1;
     if (s->gconf & 2) {
         double wanted = 3000 * fmax(nh_volts(p, PIN_VREF), 0) / 450 * (bits(s->chopconf, 17, 1) ? 0.55 : 1);
         return sign * amps / fmax(wanted, 0.01);
@@ -282,7 +281,7 @@ static void go_on(nh_part *p, chip *s) {
     if (s->c[0].shorted || s->c[1].shorted)
         s->gstat |= 2;
     show(p, s, on);
-    nh_wake_at(p, next);
+    nh_wake_at(p, earlier(next, ignored_steps(p, &s->ignored, WHY)));
 }
 
 static void step(nh_part *p, chip *s) {
@@ -412,6 +411,9 @@ static void wire_write(nh_part *p, void *state, uint8_t reg, uint32_t value) {
 static void power(nh_part *p, void *state, bool on) {
     chip *s = state;
     s->live = false;
+    static const int DOWN[] = {PULLED_DOWN};
+    for (unsigned i = 0; i < sizeof DOWN / sizeof *DOWN; i++)
+        nh_pull(p, DOWN[i], NH_LOW);
     if (on)
         go_on(p, s);
 }
@@ -428,18 +430,14 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         s->w.address = ADDRESS(p);
         wire_edge(p, &s->w, high);
     } else if (pin == PIN_STEP && !s->vactual && (high || s->chopconf >> 29 & 1)) {
+        ignored_step(p, &s->ignored,
+                     ASLEEP(p)                            ? SLEEPS
+                     : nh_level(p, PIN_ENN)               ? DISABLED
+                     : !bits(s->chopconf, 0, 4)           ? NO_TOFF
+                     : s->c[0].shorted || s->c[1].shorted ? SHORTED
+                                                          : WORKS);
         step(p, s);
     }
-    go_on(p, s);
-}
-
-static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
-    chip *s = state;
-    (void)port;
-    if (!s->live)
-        return;
-    s->w.address = ADDRESS(p);
-    wire_heard(p, &s->w, m, s);
     go_on(p, s);
 }
 
@@ -455,5 +453,4 @@ const nh_model tmc220x_model = {
     .wake = wake,
     .edge = edge,
     .stimulus = stimulus,
-    .heard = heard,
 };

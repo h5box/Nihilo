@@ -1,6 +1,7 @@
 //! What signals do, as the runs have shown it.
 
 use nihilo_ir::bus::i2c_rise_limit;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 
 /// Simulated edges are timed from 30 to 70 % of the swing; the whole of a straight
@@ -134,14 +135,14 @@ pub(crate) struct Signal {
 pub(crate) fn signals(d: &Design, runs: &[SimReport]) -> Vec<Signal> {
     let links = links(d);
     let (bursts, ohms) = (bursts(d, &links), source_ohms(d));
-    let untimed = |net: NetId| USUAL_EDGE.hypot(lag(d, net, if ohms[net].is_finite() { ohms[net] } else { USUAL_OHMS }));
+    let untimed = |net: NetId| USUAL_EDGE.hypot_(lag(d, net, if ohms[net].is_finite() { ohms[net] } else { USUAL_OHMS }));
     let mut found: Vec<Option<Signal>> = (0..d.nets.len()).map(|net| counted(d, runs, net, bursts[net], untimed(net))).collect();
     for _ in 0..d.nets.len() {
         let known = found.clone();
         for l in links.iter().filter(|l| known[l.to].is_none()) {
             let (volts, amps) = strongest(d, runs, l.to);
             if let Some(from) = known[l.from].filter(|_| volts > 0.0) {
-                found[l.to] = Some(Signal { net: l.to, volts, amps, edges: from.edges, ramp: from.ramp.hypot(lag(d, l.to, l.ohms)) });
+                found[l.to] = Some(Signal { net: l.to, volts, amps, edges: from.edges, ramp: from.ramp.hypot_(lag(d, l.to, l.ohms)) });
             }
         }
         if found == known {

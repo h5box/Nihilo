@@ -1,0 +1,91 @@
+// C001
+// Without a divider at TS the cell counts as too cold and is never charged.
+use passive
+use mcu/ch32v003
+use battery/bq25895
+use bench
+use world/bench-load
+use world/bench-supply
+use world/terminal
+
+device WrongBq25895 {
+    // It keeps its own die below 120 C whatever the room; the check would add the difference to that.
+    limits { ambient 10C..25C }
+    net VBUS 5V
+    net PMID
+    net SW
+    net SYS
+    net BAT
+    net REGN
+    net ILIM
+    net BTST
+    net QON
+    net STAT
+    net INT
+    net DSEL
+    net OTG
+    net TERM
+    net IN
+    net V3 3.3V
+    net GND ground
+
+    u: Bq25895
+    u.VBUS -- VBUS -- c1: Cap(1uF, volts: 50V) -- GND
+    u.PMID -- PMID -- c2: Cap(10uF, volts: 50V) -- GND
+    PMID -- c3: Cap(10uF, volts: 50V) -- GND
+    PMID -- c4: Cap(10uF, volts: 50V) -- GND
+    PMID -- c5: Cap(10uF, volts: 50V) -- GND
+    u.SW -- SW
+    u.BTST -- BTST -- c6: Cap(47nF) -- SW
+    u.SYS -- SYS -- c7: Cap(22uF, volts: 25V) -- GND
+    SYS -- c8: Cap(22uF, volts: 25V) -- GND
+    u.BAT -- BAT -- c9: Cap(10uF, volts: 25V) -- GND
+    u.REGN -- REGN -- c10: Cap(4.7uF, volts: 25V) -- GND
+    u.PGND -- GND
+    u.ILIM -- ILIM -- r1: Res(120) -- GND
+    u.CE -- GND
+    u.OTG -- OTG
+    u.QON -- QON
+    V3 -- r3: Res(10k) -- OTG
+    V3 -- r4: Res(10k) -- STAT -- u.STAT
+    V3 -- r5: Res(10k) -- INT -- u.INT
+    V3 -- r6: Res(10k) -- DSEL -- u.DSEL
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- c11: Cap(100nF) -- GND
+    mcu.i2c(bus) -- u.i2c
+    mcu.uart(serial).tx -- r7: Res(1k) -- TERM
+    IN -- r8: Res(1k) -- mcu.uart(serial).rx
+
+    harness {
+        coil: BenchCoil(2.2uH)
+        coil.A -- SW
+        coil.B -- SYS
+        port: BenchPort
+        port.VBUS -- VBUS
+        port.GND -- GND
+        port.DP -- u.DP
+        port.DM -- u.DM
+        cell: BenchCell
+        cell.P -- BAT
+        cell.N -- GND
+        load: BenchLoad
+        load.P -- SYS
+        load.N -- GND
+        phone: BenchLoad
+        phone.P -- VBUS
+        phone.N -- GND
+        key: BenchKey
+        key.A -- QON
+        key.B -- GND
+        logic: BenchSupply
+        logic.P -- V3
+        logic.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- TERM
+        term.TX -- IN
+    }
+}

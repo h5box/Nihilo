@@ -1,0 +1,51 @@
+package "1.0.0"
+brief "Linear charger for one lithium cell, 4.2 V, 0.1 to 0.5 A set by a resistor, SOT-23-5"
+use passive
+use model/charger
+
+// Top Power TP4054, no revision or date printed, pages 2 to 14. Typical values. Up to 0.15 A the current is 1000 V over
+// the resistor at PROG, above 1200 V over it and 1333 ohm: 1.66 kohm make 400 mA, 2 kohm 360. The document also names
+// 800 mA, once with 1.25 kohm; the table, the formula and the maker's own board (page 13, 450 mA with 1 kohm) do not
+// agree with that, and this part keeps to them. A cell below 2.9 V gets 25 mA with 10 kohm and 58 mA with 2 kohm, from the
+// graph on page 5; between them it is an estimate. The charge ends at a tenth. The voltage falls by 24 mohm with the
+// current, from the graph on page 4. It holds its die below some 120 C by giving less; 125 C/W is what pages 5 and 10
+// take, on a board with copper around the part.
+// CHRG is low while it charges, sinks 20 uA when the cell is full or PROG is open, and is open when the input is too low.
+part Tp4054 {
+    class other
+    brief "TP4054-42-SOT25R, 4.2 V, 0.5 A, SOT-23-5"
+    pin 1 CHRG open-drain supply VCC drive 60ohm absolute -0.3V..10V
+    pin 2 GND ground
+    pin 3 BAT power-out operating 0V..4.242V absolute -0.3V..7V
+    pin 4 VCC power-in operating 4V..9V absolute -0.3V..10V
+    pin 5 PROG analog supply VCC over-supply 0.3V required
+    need decoupling VCC 1uF within 10mm
+    model {
+        supply run enable GND volts 0V ohms 1kohm
+        ldo pass VCC BAT GND enable volts 4.2V dropout_ohms 650mohm limit 0.01A iq 0A en_volts 1V out_ohms 24mohm line 0
+        supply prog PROG GND volts 0V ohms 1kohm
+        // At rest. Charging takes more.
+        load rest VCC GND amps 45uA volts_min 0.5V
+        load leak BAT GND amps 2.5uA volts_min 0.5V
+        load weak CHRG GND amps 0A volts_min 0.2V
+    }
+    behavior "tp4054.c" { symbol tp4054; supply VCC on 3.6V off 3.4V }
+    rating { amps 800mA; theta-ja 125C/W; junction ..145C; ambient -40C..85C }
+    source {
+        maker "Top Power ASIC"; mpn "TP4054-42-SOT25R"; lcsc "C32574"
+        cpl 180deg
+        price 0.1418USD from 5; price 0.1142USD from 50; price 0.1004USD from 150
+        price 0.09USD from 500; price 0.0784USD from 3000; price 0.0743USD from 6000
+        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C32574.pdf"
+    }
+    // The maker's land pattern, page 12: 0.95 mm apart, 2.62 mm between the rows.
+    footprint "SOT-23-5" {
+        pad 1 rect 1.22mm x 0.62mm at -1.31mm 0.95mm
+        pad 2 rect 1.22mm x 0.62mm at -1.31mm 0mm
+        pad 3 rect 1.22mm x 0.62mm at -1.31mm -0.95mm
+        pad 4 rect 1.22mm x 0.62mm at 1.31mm -0.95mm
+        pad 5 rect 1.22mm x 0.62mm at 1.31mm 0.95mm
+        pin1 -2.2mm 1.4mm
+    }
+    body 1.6mm x 2.9mm x 1mm color "#202020"
+}

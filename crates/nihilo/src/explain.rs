@@ -2,7 +2,7 @@
 
 use crate::{Context, Done, Outcome, card, check, fail};
 use nihilo_ir::{Diag, Diags};
-use nihilo_lang::{Project, brief, describe};
+use nihilo_lang::{Found, Project, brief, describe};
 use serde_json::json;
 use std::fmt::Write as _;
 
@@ -50,6 +50,8 @@ const TOPICS: &[Topic] = &[
             "\n",
             include_str!("../../nihilo-native/fw/hal_store.h"),
             "\n",
+            include_str!("../../nihilo-native/fw/hal_sleep.h"),
+            "\n",
             include_str!("../../nihilo-native/fw/hal_dac.h"),
         ),
     },
@@ -84,22 +86,43 @@ const TOPICS: &[Topic] = &[
         text: DIAGNOSTICS,
     },
     Topic { name: "status", file: "docs/STATUS.md", about: "what a green run does not say", text: include_str!("../../../docs/STATUS.md") },
+    Topic {
+        name: "truth",
+        file: "docs/TRUTH.md",
+        about: "what a real chip said to the simulation",
+        text: include_str!("../../../docs/TRUTH.md"),
+    },
 ];
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
-    /// A code (C013), the beginning of codes (C), a package (sensor/sht40), a type (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a header firmware includes (board.h as this project generates it, hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, fab, physics, diagnostics, status); nothing lists what there is
+    /// A code (C013), the beginning of codes (C), a package (sensor/sht40), a type (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a header firmware includes (board.h as this project generates it, hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, fab, physics, diagnostics, status, truth); nothing lists what there is
     #[serde(default)]
     what: Option<String>,
 }
 
 impl Explain {
+    /// The first device of the machine here that knows this, or the standard packages. `board.h` belongs to one device.
+    fn of_a_machine(&self, ctx: &Context) -> Option<Project> {
+        let Ok(Found::Machine(m)) = Found::load(&ctx.dir) else { return None };
+        let what = self.what.as_deref().unwrap_or_default();
+        if what == BOARD {
+            return None;
+        }
+        let devices = Found::Machine(m.clone()).devices().into_iter().filter_map(|place| Project::load(&m.root.join(place)).ok());
+        let knows = |p: &Project| p.registry.get(what).is_some() || package_of(p, what).is_some() || header(p, what).is_some();
+        Some(devices.into_iter().find(knows).unwrap_or_else(Project::detached))
+    }
+
     pub fn run(&self, ctx: &mut Context) -> Done {
         // Inside a project its own packages count too.
         let (project, missing) = match ctx.project() {
             Ok(p) => (p, None),
-            Err(why) => (Project::detached(), Some(why)),
+            Err(why) => match self.of_a_machine(ctx) {
+                Some(p) => (p, None),
+                None => (Project::detached(), Some(why)),
+            },
         };
         let Some(what) = &self.what else { return Ok(contents(&project)) };
         if what == BOARD {
@@ -176,7 +199,7 @@ fn board(project: &Project) -> Done {
     Ok(Outcome { result: json!({ "text": text }), text, diags, sources: compiled.sources, ..Outcome::default() })
 }
 
-/// A header that comes with a part.
+/// A header that comes with a part or a package.
 struct Header {
     /// As firmware includes it.
     name: String,
@@ -190,6 +213,13 @@ fn headers(project: &Project) -> Vec<Header> {
     let mut all: Vec<Header> = Vec::new();
     for path in project.registry.paths() {
         let Ok(info) = describe(project, path) else { continue };
+        // What it brings without a part.
+        for file in info.drivers.iter().filter(|f| f.ends_with(".h")) {
+            if let Some((of, text)) = project.registry.file(path, file).and_then(|(of, name)| Some((of, of.text(name)?))) {
+                let name = file.rsplit('/').next().unwrap_or(file).to_string();
+                all.push(Header { is_own: project.owns(&of.path), name, text: text.into(), package: of.path.clone() });
+            }
+        }
         for h in info.parts.iter().flat_map(|p| nihilo_native::headers(project, &p.def)) {
             // Several packages may use the driver of one.
             if all.iter().any(|x| x.package == h.package && x.name == h.name) {
@@ -298,7 +328,19 @@ fn blocks(text: &str) -> Vec<&str> {
 /// Whether all these words stand in the code of a block; the rest of a text is prose.
 fn uses(block: &str, words: &str, is_code: bool) -> bool {
     let is_part = |c: char| c.is_alphanumeric() || c == '_' || c == '-';
-    let code: Vec<&str> = if is_code || block.starts_with("```") { vec![block] } else { block.split('`').skip(1).step_by(2).collect() };
+    let quoted = |prose: &str| prose.split('`').skip(1).step_by(2).map(String::from).collect::<Vec<_>>();
+    let code: Vec<String> = if is_code {
+        // The comments of a header are prose as well.
+        let pieces = block.split("/*").enumerate().flat_map(|(i, piece)| {
+            let (comment, rest) = if i == 0 { ("", piece) } else { piece.split_once("*/").unwrap_or((piece, "")) };
+            quoted(comment).into_iter().chain([rest.to_string()])
+        });
+        pieces.collect()
+    } else if block.starts_with("```") {
+        vec![block.to_string()]
+    } else {
+        quoted(block)
+    };
     let there = |w: &str| code.iter().any(|c| c.split(|c| !is_part(c)).any(|x| x == w));
     let mut words = words.split(|c| !is_part(c)).filter(|w| !w.is_empty()).peekable();
     words.peek().is_some() && words.all(there)
@@ -404,7 +446,7 @@ mod tests {
     #[test]
     fn no_text_points_to_a_file_that_users_do_not_have() {
         // In every project and package.
-        let there = ["AGENTS.md", "order.md", "report.md", "jig.md"];
+        let there = ["AGENTS.md", "order.md", "report.md", "jig.md", "machine.md"];
         let mut wrong = Vec::new();
         for t in TOPICS {
             let text = if t.text == DIAGNOSTICS { readable(t.text) } else { t.read() };
@@ -449,6 +491,7 @@ mod tests {
             assert!(text.len() < 12_000, "{word}: {} bytes", text.len());
         }
         assert!(found("expect lit").len() < found("expect").len());
+        assert!(!found("place").contains("hal_can.h"), "a word of the prose in a comment");
         assert!(found("hal_millis").contains("from `nihilo explain hal`"));
         assert!(found("nh_wake_at").contains("from `nihilo explain model`"));
         for none in ["lorem", "", " ", "`"] {
@@ -492,8 +535,12 @@ mod tests {
                 }
             }
         }
-        let documented: std::collections::BTreeSet<String> =
+        let sections: Vec<String> =
             DIAGNOSTICS.lines().filter_map(|l| Some(l.strip_prefix("### ")?.split(' ').next()?.to_string())).collect();
+        let documented: std::collections::BTreeSet<String> = sections.iter().cloned().collect();
+        // Two branches may take the same number, and a merge joins them without a word.
+        let twice: Vec<_> = documented.iter().filter(|c| sections.iter().filter(|s| s == c).count() > 1).collect();
+        assert!(twice.is_empty(), "two meanings: {twice:?}");
         let missing: Vec<_> = used.difference(&documented).collect();
         let stale: Vec<_> = documented.difference(&used).collect();
         assert!(missing.is_empty() && stale.is_empty(), "undocumented: {missing:?}, stale: {stale:?}");

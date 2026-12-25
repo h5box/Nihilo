@@ -6,4 +6,5 @@
 # A device beside a package shows what the package of today does.
 /registry/**/test/**/nihilo.lock
 /examples/lever/**/nihilo.lock
+/examples/truth/**/nihilo.lock
 __pycache__/

@@ -5,6 +5,7 @@
 mod data;
 pub mod machine;
 mod model;
+pub use model::{Around, board};
 mod pack;
 mod runs;
 mod shapes;
@@ -55,6 +56,10 @@ pub struct Scene<'a> {
     pub design: &'a Design,
     pub layout: Option<&'a Layout>,
     pub enclosure: Option<&'a Enclosure>,
+    /// What an assembly puts beside the device.
+    pub around: &'a [Around],
+    /// Of all that, as far as it was measured.
+    pub size_mm: Option<[f64; 3]>,
     pub runs: &'a [SimReport],
     pub physics: Option<&'a PhysicsReport>,
     pub cost: Option<&'a CostReport>,
@@ -206,6 +211,8 @@ fn nothing(d: &Design) -> Scene<'_> {
         design: d,
         layout: None,
         enclosure: None,
+        around: &[],
+        size_mm: None,
         runs: &[],
         physics: None,
         cost: None,
@@ -222,7 +229,7 @@ fn nothing(d: &Design) -> Scene<'_> {
 fn draft(mut s: Sound, w: &mut Watch) -> Done {
     let mut k = Known::new(&s.design);
     k.simulate(&s, Fidelity::Fast, w);
-    k.lay_out(&mut s, &LayoutOptions::default(), w);
+    k.lay_out(&s, &LayoutOptions::default(), w);
     s.answered(&k.runs, k.physics.is_some());
     if w.cancel.load(Ordering::Relaxed) {
         return Err(Diag::error("T011", "interrupted").into());

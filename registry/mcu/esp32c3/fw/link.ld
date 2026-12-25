@@ -61,8 +61,17 @@ SECTIONS {
         _ebss = .;
     } > RAM :data
 
+    /* Keeps what it holds over a reset, but not over a loss of the supply. */
+    .noinit (NOLOAD) : {
+        *(.noinit .noinit.*)
+        . = ALIGN(4);
+        _enoinit = .;
+    } > RAM :data
+
     _estack = ORIGIN(RAM) + LENGTH(RAM);
-    ASSERT(_estack - _ebss >= 4096, "static data leaves less than 4 KiB of RAM for the stack")
+    ASSERT(_estack - _enoinit >= 4096, "static data leaves less than 4 KiB of RAM for the stack")
+    /* Measured on a chip of revision 0.4: the program in the ROM uses what is above. */
+    ASSERT(SIZEOF(.noinit) == 0 || _enoinit <= 0x3fcde400, "what a reset has to leave alone lies where the ROM writes")
 
     /DISCARD/ : { *(.eh_frame .comment .note.*) }
 }

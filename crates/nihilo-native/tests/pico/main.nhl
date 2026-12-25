@@ -1,0 +1,77 @@
+// The pins of main.c, which the SDK of the maker is built with.
+use mcu/rp2350
+use led/indicator
+use passive
+use rig
+use world/bench-supply
+use world/terminal
+
+device Sdk {
+    board { rules { clearance 0.18mm } }
+    net V3V3 3.3V
+    net V1V1 1.1V
+    net QUIET 3.3V
+    net GND ground
+    net LAMP
+    net KEY
+    net TONE
+    net LEVEL
+    mcu: Rp2354a(crystal: 12MHz)
+    mcu.IOVDD_1 -- V3V3
+    mcu.IOVDD_11 -- V3V3
+    mcu.IOVDD_20 -- V3V3
+    mcu.IOVDD_30 -- V3V3
+    mcu.IOVDD_38 -- V3V3
+    mcu.IOVDD_45 -- V3V3
+    mcu.QSPI_IOVDD -- V3V3
+    mcu.USB_OTP_VDD -- V3V3
+    mcu.ADC_AVDD -- V3V3
+    mcu.VREG_VIN -- V3V3
+    // The datasheet has 33 ohm here; the next that the registry has loses 10 mV.
+    mcu.VREG_AVDD -- QUIET -- filter: Res(47ohm) -- V3V3
+    mcu.VREG_LX -- coil: Coil3u3 -- V1V1
+    mcu.VREG_FB -- V1V1
+    mcu.DVDD_6 -- V1V1
+    mcu.DVDD_23 -- V1V1
+    mcu.DVDD_39 -- V1V1
+    mcu.VREG_PGND -- GND
+    mcu.GND -- GND
+    // The crystal has no model that swings: these only keep its pins free.
+    mcu.XIN -- c1: Cap(100pF) -- GND
+    mcu.XOUT -- c2: Cap(100pF) -- GND
+    mcu.GPIO25 -- LAMP -- r: Res(1k) -- d: Led(red) -- GND
+    mcu.GPIO15 -- KEY -- rest: Res(10k) -- GND
+    mcu.GPIO16 -- TONE -- load: Res(10k) -- GND
+    mcu.GPIO28 -- LEVEL -- tied: Res(10k) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        hand: BenchSupply
+        hand.P -- KEY
+        source: BenchSupply
+        source.P -- LEVEL
+        source.N -- GND
+        hand.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial, tx: GPIO0, rx: GPIO1)
+    }
+}
+
+scenario runs for 400ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    at 0s set source.volts 1.5V
+    expect term "first start, clk_sys 150000 kHz" by 60ms
+    at 120ms set hand.volts 3.3V
+    at 140ms set hand.volts 0V
+    at 160ms set hand.volts 3.3V
+    at 200ms send term "?"
+    expect term "2 presses, 1.500 V, 0." from 200ms to 210ms
+    expect frequency LAMP 99.9Hz..100.1Hz from 100ms to 230ms
+    expect frequency TONE 999Hz..1001Hz from 100ms to 230ms
+    at 240ms send term "!"
+    expect term "watchdog start, clk_sys 150000 kHz" from 250ms to 330ms
+}

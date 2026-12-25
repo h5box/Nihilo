@@ -15,7 +15,7 @@
 /* BIG: the chip has what those of category 3 have, RM 1.5. */
 #ifdef BIG
 #define PIN_VDD PIN_VDD_16
-#else
+#elif !defined STM32G031
 #define PIN_VDD PIN_VDD_24
 #endif
 
@@ -57,6 +57,8 @@ void wfi(void);
 void rig_primask(uint32_t value);
 /* The RAM of the chip; from now on the state of the model does not move any more. */
 uint8_t *rig_ram(void);
+/* Its flash, as a programmer sees it */
+uint8_t *rig_flash(void);
 
 /* Interrupts, by their number in the vector table of the chip */
 void enable(int irq);
@@ -69,6 +71,9 @@ void leave(void);
 
 /* The core stands still until then, for it needs the flash: see nh_flash_waits(). */
 nh_time rig_stalled(void);
+/* What the chip drew when it said so. In a circuit the clock of the core is ahead from that moment on: what the
+ * chip changed later would happen at the end of the wait. */
+double rig_stalled_amps(void);
 /* The supply fails, and comes back: the flash keeps what it has. */
 void rig_off(void);
 void rig_on(void);
@@ -76,9 +81,15 @@ void rig_on(void);
 /* The core as the model sees it, and its clock. */
 nh_cortex *core(void);
 double rig_hertz(void);
+/* How long it took to go on the last time it did */
+nh_time rig_late(void);
 int rig_wait(void);
 /* What a line costs that the cache for instructions lacks; whether anything is in there */
 int rig_fill(void);
+/* The same for what the program reads, and what a read costs without that cache */
+int rig_data_fill(void);
+int rig_data_wait(void);
+bool rig_data_cached(void);
 void rig_fetches(void);
 bool rig_cached(void);
 bool rig_runs(void);
@@ -99,7 +110,7 @@ void test(const char *name);
 int verdict(void);
 
 /* 170 MHz from HSI through the PLL in range 1 boost mode, with the clocks of all ports and SYSCFG
- * on: the steps of RM 6.1.5. */
+ * on: the steps of RM 6.1.5. An STM32G0 gets its 64 MHz. */
 void rig_fast(void);
 
 uint32_t random_below(uint32_t *seed, uint32_t n);

@@ -148,16 +148,18 @@ static void add_up(nh_device *d, int net) {
  * smallest motors is 0.1 ms, and speeds take much longer. */
 #define SPIN_FAST (50 * NH_US)
 #define SPIN_EXACT (20 * NH_US)
-void nh_shaft_lend(nh_device *d, int net, double angle, double speed, double inertia, double torque) {
+void nh_shaft_lend(nh_device *d, int net, const nh_lent *lent) {
     nh_shaft *s = shaft_at(d, net);
     s->fastest = nh_shaft_look(d, net).fastest;
-    note_speed(s, speed);
+    note_speed(s, lent->speed);
     s->at = nh_time_of(d);
-    s->angle = angle;
-    s->speed = speed;
+    s->angle = lent->angle;
+    s->speed = lent->speed;
     s->lent = true;
-    s->lent_inertia = inertia;
-    s->lent_torque = torque;
+    s->lent_inertia = lent->inertia;
+    s->lent_torque = lent->torque;
+    s->load_inertia = lent->load_inertia;
+    s->load = lent->load;
     add_up(d, net);
 }
 
@@ -270,8 +272,8 @@ nh_shaft_load nh_on_shaft(nh_part *p, int pin) {
     const nh_shaft *s = shaft_at(d, nh_pins[n].net);
     if (s->lent) {
         /* The bodies count the inertia of all parts, this one's too. */
-        all.torque += s->lent_torque;
-        all.inertia = s->lent_inertia - turner_at(d, n)->inertia;
+        all.torque += s->load;
+        all.inertia = s->load_inertia - turner_at(d, n)->inertia;
     }
     return all;
 }

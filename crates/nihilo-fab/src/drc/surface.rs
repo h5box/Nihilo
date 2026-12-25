@@ -5,8 +5,9 @@ use super::factory;
 use super::fault::{Fault, Faults, Owner, short};
 use super::scene::{Copper, EPS_MM, Scene, What, depth, grid, pad_name, pad_path, shape_gap};
 use nihilo_geom::copper::Origin;
-use nihilo_geom::surface::{INK_GAP_MM, Ink, Mark, Opening, ink, openings, printed};
+use nihilo_geom::surface::{INK_GAP_MM, Ink, Mark, Opening, ink, openings, printed, unprintable};
 use nihilo_geom::{Grid, Point, Shape, classes};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 
 /// Between an opening of the mask and copper beside it that has to stay covered.
@@ -163,7 +164,7 @@ pub fn silk(s: &Scene, out: &mut Faults) {
     for layer in Face::ALL {
         let all = ink(s.d, s.l, layer);
         let left = printed(s.d, s.l, layer);
-        let openings = openings(s.d, s.l, layer);
+        let openings = unprintable(s.d, s.l, layer);
         dots(s, layer, &all, &openings, out);
         cut(s, layer, &all, &left, &openings, out);
         crossed(s, &all, out);
@@ -244,7 +245,7 @@ fn opening_name(s: &Scene, o: &Opening) -> String {
 fn cut(s: &Scene, layer: Face, all: &[Ink], left: &[Ink], openings: &[Opening], out: &mut Faults) {
     let length = |ink: &[Ink], i: usize| -> (usize, f64) {
         let own = ink.iter().filter(|x| x.mark == Mark::Text(i));
-        own.fold((0, 0.0), |(n, sum), x| (n + 1, sum + (x.to.0 - x.from.0).hypot(x.to.1 - x.from.1)))
+        own.fold((0, 0.0), |(n, sum), x| (n + 1, sum + (x.to.0 - x.from.0).hypot_(x.to.1 - x.from.1)))
     };
     for (i, t) in s.l.texts.iter().enumerate().filter(|(_, t)| t.face == layer) {
         let (whole, rest) = (length(all, i), length(left, i));

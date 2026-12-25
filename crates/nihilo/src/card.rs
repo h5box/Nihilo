@@ -12,7 +12,13 @@ pub fn package(info: &PackageInfo, registry: &Registry) -> String {
     for p in &info.parts {
         part(&mut s, p);
     }
-    for h in info.headers() {
+    // A package that names no driver has all its files for firmware, if it has nothing else.
+    let bare = info.parts.is_empty() && info.modules.is_empty() && info.drivers.is_empty();
+    let own: Vec<_> = info.files.iter().filter(|f| bare && f.ends_with(".h")).collect();
+    if !info.drivers.is_empty() || !own.is_empty() {
+        s.push_str("\nFor firmware, without a part: after this `use` it may include the headers below.\n");
+    }
+    for h in info.headers().chain(own) {
         if let Some(text) = registry.file(&info.path, h).and_then(|(p, name)| p.text(name)) {
             let _ = write!(s, "\n---- {h}\n{text}");
         }
@@ -214,6 +220,9 @@ fn pin(x: &PinDef) -> String {
     if x.required {
         add("must be wired".into());
     }
+    if x.inside {
+        add("out of reach of a plug".into());
+    }
     s
 }
 
@@ -250,6 +259,9 @@ fn need(d: &PartDef, n: &Need) -> String {
                 d.pins[a].name,
                 d.pins[b].name
             )
+        }
+        Need::Crystal { pins: (a, b), param } => {
+            format!("a crystal between {} and {} as soon as `{}` says its frequency", d.pins[a].name, d.pins[b].name, d.params[param])
         }
         Need::Polarity { pins: (a, b), reverse } if reverse > 0.0 => {
             format!("{} no more than {} below {}", d.pins[a].name, format_si(reverse, Unit::Volt), d.pins[b].name)

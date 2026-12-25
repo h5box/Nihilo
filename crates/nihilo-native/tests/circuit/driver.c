@@ -135,12 +135,34 @@ static bool execute(nh_time t, char *text) {
         nh_circuit_load(circuit, t, index, x);
     } else if (!strcmp(verb, "param") && sscanf(args, "%d %lf %llu %d", &index, &x, &end, &other) == 4) {
         nh_circuit_param(circuit, t, index, x, end, other);
+    } else if (!strcmp(verb, "ahead") && sscanf(args, "%llu %d %lf", &end, &index, &x) == 3) {
+        nh_circuit_param(circuit, t + end, index, x, t + end, 0);
     } else if (!strcmp(verb, "ambient") && sscanf(args, "%lf %llu", &x, &end) == 2) {
         nh_circuit_ambient(circuit, t, x, end);
     } else if (!strcmp(verb, "turn") && sscanf(args, "%d %lf %lf", &index, &x, &y) == 3) {
         nh_circuit_turn(circuit, t, index, x, y, 0);
+    } else if (!strcmp(verb, "half")) {
+        /* Both sides are driven in the same way. */
+        nh_half h = {0};
+        double volts = 0, up = 0, down = 0, ohms = 0;
+        sscanf(args, "%d %d %lf %lf %lf %lf %lf %lf %lf", &index, &other, &h.hertz, &h.on[0], &h.on[1], &volts, &up,
+               &down, &ohms);
+        for (int i = 0; i < 2; i++) {
+            h.volts[i] = volts;
+            h.up_amps[i] = up;
+            h.down_amps[i] = down;
+            h.up_ohms[i] = h.down_ohms[i] = ohms;
+        }
+        printf("half %llu %d %d\n", (unsigned long long)t, index, nh_circuit_half(circuit, t, index, other, &h));
+    } else if (!strcmp(verb, "now") && sscanf(args, "%d", &index) == 1) {
+        nh_half_now n;
+        bool even = nh_circuit_half_now(circuit, t, index, &n);
+        printf("now %llu %d %d %.12g %.12g %.12g %.12g %.12g %.12g\n", (unsigned long long)t, index, even, n.amps,
+               n.drop[0], n.drop[1], n.source, n.coulombs[0], n.coulombs[1]);
     } else if (!strcmp(verb, "torque") && sscanf(args, "%d", &index) == 1) {
         printf("torque %llu %d %.12g\n", (unsigned long long)t, index, nh_circuit_torque(circuit, t, index));
+    } else if (!strcmp(verb, "amps") && sscanf(args, "%d", &index) == 1) {
+        printf("amps %llu %d %.12g\n", (unsigned long long)t, index, nh_circuit_amps(circuit, t, index));
     } else if (!strcmp(verb, "charge") && sscanf(args, "%d", &index) == 1) {
         printf("charge %llu %d %.12g\n", (unsigned long long)t, index, nh_circuit_charge(circuit, t, index));
     } else if (!strcmp(verb, "inject")) {
@@ -310,6 +332,11 @@ int main(int argc, char **argv) {
         nh_time next = nh_circuit_next(circuit);
         if (nh_circuit_error(circuit)) {
             printf("error %s\n", nh_circuit_error(circuit));
+            break;
+        }
+        if (next < now) {
+            printf("error at %llu the circuit asks for a moment that is over: %llu\n", (unsigned long long)now,
+                   (unsigned long long)next);
             break;
         }
         nh_time t = i < command_count && commands[i].at < next ? commands[i].at : next;

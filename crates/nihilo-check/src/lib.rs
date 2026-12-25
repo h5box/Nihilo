@@ -3,6 +3,7 @@
 //!
 //! What only shows up in motion - inrush, ripple, firmware that enables the
 //! wrong pull-up - is left to simulation.
+#![deny(clippy::disallowed_methods)]
 
 mod board;
 mod bus;
@@ -13,6 +14,7 @@ mod labels;
 mod load;
 mod machine;
 mod power;
+mod safety;
 mod signal;
 mod stop;
 mod traffic;
@@ -32,6 +34,7 @@ pub fn check(d: &Design) -> Diags {
     board::check(&f, &mut out);
     labels::check(&f, &mut out);
     commerce::check(&f, &mut out);
+    safety::check(&f, &mut out);
     out.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
     out
 }

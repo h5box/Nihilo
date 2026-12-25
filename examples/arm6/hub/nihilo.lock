@@ -2,7 +2,7 @@
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "d71d9befc358ce514009b07ab911ea120dc54ec0aae6417cc65ee373b660af7c"
+sha256 = "47de4bf9f7e7567345ff99c42120d3807eb8962d46b93f33a27cfcd2ef611f7b"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -18,7 +18,7 @@ sha256 = "c9e5d816056f9d739283a3af892423046caaa5090fdcd1b166569b154dfcd03d"
 
 [packages."connector/spox"]
 version = "1.0.0"
-sha256 = "5af297a2c7cf1d770e6ff73a8e8da54925dbc6fd924fc7ec54f7ebe9e21bab73"
+sha256 = "23b3be258666193a583ce80f1e94ea2d12087fe20feb7ac8d1a40de9c4d6e305"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
@@ -54,7 +54,7 @@ sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
 
 [packages."diode/tvs"]
 version = "1.0.0"
-sha256 = "3c5792d90318f651c363b698c7ef0a5cfdfa0a04cda72df9715cb4e42ad210e8"
+sha256 = "49413d18a5aa9b87c3340af6124b90eb4870244bae6bcaa0778673df37ca86a7"
 
 [packages."diode/tvs-both"]
 version = "1.0.0"
@@ -102,15 +102,15 @@ sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
 
 [packages."logic/gate"]
 version = "1.0.0"
-sha256 = "50120d4f410eb3ff38023e78bc40deb182da8fdf6a1a82711219e73de7a6aea7"
+sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "c2eccb90729667071b39c3bcf3dcfd5936d0d7c404351bdd57d6a8847e74f591"
+sha256 = "2a78bfcb0aadb435d5a566ee7794ba8fa57734803aa9ff50959a2b0980e95d39"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "f0cbc978f2b2d74a82ed8c520a2e7cc02c7073027c6569cab2da3a6eeb6c0d17"
+sha256 = "4510958e204aa61965056bc0cbebf0dd459af7f70b96125cd3970552861dbd4d"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -118,15 +118,15 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina228"]
 version = "1.0.0"
-sha256 = "47f0c09968175a4f1a30cc0dae27f41ad6e1f23e811d259226cd389c23a90667"
+sha256 = "7db3bcb128510c744a6e1b5ac001b736a06e2f8df06a2c513f4fbc0669b4ecfd"
 
 [packages."monitor/ina237"]
 version = "1.0.0"
-sha256 = "e36615c7d44ffae6127af065a5c71148c60a1edc3c9805c2c397dfac6396e8d2"
+sha256 = "7b5efe180839c654028ae293eab10f9eaec28260e2aa834d32cb3048d9948075"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "14b4f6241bbbbfb8f36e94c012516a32ddb7d6294c1a30b8ddc44c7b9e8e84ef"
+sha256 = "a9c5b9af63ef6ef78fd8173ffe7ee1a4d9aeb056b8966f542f4c0b062492d4c4"
 
 [packages."passive/electrolytic"]
 version = "1.0.0"
@@ -154,7 +154,7 @@ sha256 = "e93348de0260ce0243ef839fcae2dd187760f88e019d078398df487e81f99475"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "dd1fcc88aede66e17a9e6be073555cc68e419185daa14f8d800ed93972e31394"
+sha256 = "37ad125e755abf5d6811694396a3aaec7372cda6863d9461e83bc58172a71a2a"
 
 [packages.stop-button]
 version = "1.0.0"
@@ -166,11 +166,11 @@ sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
 
 [packages."world/bench-load"]
 version = "1.0.0"
-sha256 = "d636bbd12625faa7150c354ee04b9e548323c34a948a9ca2aeaa8192ab4ee7de"
+sha256 = "aea7e746ab4aa23f98ede2696e536b9dcce8158fc67b0085a2282e27c6475d6a"
 
 [packages."world/computer"]
 version = "1.0.0"
-sha256 = "c566bd5da7fbe7053ce72b4eb46c00cc5520ef0199d2b80099b7261c2d28ea16"
+sha256 = "d85cd468666cf251ce8f65990dd70a8704c7fb2933fe4e3218d995e8a71f87e9"
 
 [packages."world/usb-host"]
 version = "1.0.0"

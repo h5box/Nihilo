@@ -203,6 +203,36 @@ fn what_cannot_be_a_pair() {
         let l = laid(name, &d);
         assert_eq!(audit::audit(&d, &l), [""; 0], "{name}");
         assert_eq!(l.unrouted, [], "{name}");
-        assert!(drc(&d, &l).0.iter().any(|f| f.code == "F023"), "{name}");
+        assert!(drc(&d, &l).0.iter().any(|f| f.code == "F023" && f.is_error()), "{name}");
     }
+}
+
+/// USB of a small controller: 12 Mbit/s do not mind, as long as the way is short.
+#[test]
+fn slow_edges_only_get_a_word() {
+    let askew = LINE.replace("28mm rot 90deg", "28mm rot 107deg");
+    let mut d = device("Swapped", "pair DP DN 90ohm", &format!("layers 4; {askew}; {ASIDE}"));
+    let l = laid("slow", &d);
+    let u = d.parts.iter().position(|p| p.path == "u").unwrap();
+    let pin = |name: &str| d.def(u).pins.iter().position(|p| p.name == name).unwrap();
+    d.functions.push(PinFunction {
+        part: u,
+        label: "pc".into(),
+        interface: Interface::Usbfs,
+        pins: vec![("dp".into(), pin("DP")), ("dm".into(), pin("DN"))],
+        peripheral: "USB".into(),
+        channel: None,
+        remap: Default::default(),
+        attrs: Default::default(),
+        origin: None,
+    });
+    let codes = |l: &Layout| drc(&d, l).0.iter().filter(|f| f.code == "F023").map(Diag::is_error).collect::<Vec<_>>();
+    assert_eq!(codes(&l), [false]);
+    // The same with 100 mm of wire more, there and back along the longest of its tracks.
+    let mut long = l.clone();
+    let length = |t: &Track| (t.from.0 - t.to.0).hypot(t.from.1 - t.to.1);
+    let own = long.tracks.iter().filter(|t| d.pairs[0].nets.contains(&t.net));
+    let t = *own.max_by(|a, b| length(a).total_cmp(&length(b))).unwrap();
+    long.tracks.extend(vec![t; (100.0 / length(&t)).ceil() as usize]);
+    assert_eq!(codes(&long), [true]);
 }

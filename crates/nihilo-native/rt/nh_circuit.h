@@ -104,6 +104,11 @@ double nh_circuit_torque(const nh_circuit *c, nh_time t, int param);
 /* The integral of that since the last question, N m s: what switches do between two questions is in it. */
 double nh_circuit_impulse(nh_circuit *c, nh_time t, int param);
 
+/* See nh_half_bridge(). `high` and `low` are pins of the design. The answer to the second is
+ * false when that pair is switched by its gates. */
+bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half *how);
+bool nh_circuit_half_now(const nh_circuit *c, nh_time t, int high, nh_half_now *now);
+
 /* -------------------------------------------------------- measurements */
 
 typedef struct nh_net_stats {
@@ -153,6 +158,10 @@ void nh_circuit_count(const nh_circuit *c, int net, double *rises, double *falls
  * none after the last advance or change. */
 void nh_circuit_trace(nh_circuit *c, nh_time t, int net, bool on);
 void nh_trace(nh_circuit *c, int net, nh_time t, double volts);
+/* What of the curve of a traced net is still to be told up to t: a net to which nothing happens is only drawn when
+ * something does. Changes nothing, and what is told here comes through nh_trace() later all the same. */
+void nh_circuit_rest(const nh_circuit *c, nh_time t, int net, void (*point)(void *to, nh_time t, double volts),
+                     void *to);
 
 /* What the circuit has done since the start, in units of about a hundred instructions: as
  * good as the processor time that it took, but the same on every machine and in every run

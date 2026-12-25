@@ -3,6 +3,7 @@
 #define PIN_AWAKE PIN_NSLEEP
 #define PIN_CLEAR PIN_NRESET
 #define PIN_OFF PIN_NENBL
+#define PULLED_DOWN PIN_NRESET, PIN_NSLEEP, PIN_DIR, PIN_NENBL, PIN_STEP, PIN_MODE0, PIN_MODE1, PIN_MODE2
 #define WAKE (1700 * NH_US)
 #define PULSE (1900 * NH_NS)
 #define SETUP (650 * NH_NS)
@@ -15,8 +16,6 @@ static const kind KIND = {
              {{ELEM_HB1_CLOSED, ELEM_LB1_CLOSED, PIN_BOUT1}, {ELEM_HB2_CLOSED, ELEM_LB2_CLOSED, PIN_BOUT2}}},
     .supply = {PIN_VMA, PIN_VMB},
     .sense = {PIN_ISENA, PIN_ISENB},
-    .high_ohms = 0.2,
-    .low_ohms = 0.2,
     .dead = 400 * NH_NS, /* an estimate */
     .blank = 3750 * NH_NS,
     .beat = NH_S / 30000,

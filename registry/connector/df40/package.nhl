@@ -1,0 +1,224 @@
+package "1.0.0"
+brief "Socket between two boards, 100 contacts, 0.4 mm apart"
+
+part Df40Socket100 {
+    class connector
+    brief "Hirose DF40C-100DS-0.4V(51), 100 contacts, 0.3 A each; with the plug DF40C-100DP-0.4V the boards are 1.5 mm apart"
+    // Catalogue of the DF40 series, 2020.2. It numbers no contact, and warns that the plug goes in
+    // both ways. The numbers here are our own: from above, odd ones in the lower row and even ones
+    // in the upper row, both from the left. Compare them with the sheet of what is plugged in.
+    // The catalogue wants two boards screwed together, and holds for 30 matings.
+    pin 1 P1 passive max 300mA
+    pin 2 P2 passive max 300mA
+    pin 3 P3 passive max 300mA
+    pin 4 P4 passive max 300mA
+    pin 5 P5 passive max 300mA
+    pin 6 P6 passive max 300mA
+    pin 7 P7 passive max 300mA
+    pin 8 P8 passive max 300mA
+    pin 9 P9 passive max 300mA
+    pin 10 P10 passive max 300mA
+    pin 11 P11 passive max 300mA
+    pin 12 P12 passive max 300mA
+    pin 13 P13 passive max 300mA
+    pin 14 P14 passive max 300mA
+    pin 15 P15 passive max 300mA
+    pin 16 P16 passive max 300mA
+    pin 17 P17 passive max 300mA
+    pin 18 P18 passive max 300mA
+    pin 19 P19 passive max 300mA
+    pin 20 P20 passive max 300mA
+    pin 21 P21 passive max 300mA
+    pin 22 P22 passive max 300mA
+    pin 23 P23 passive max 300mA
+    pin 24 P24 passive max 300mA
+    pin 25 P25 passive max 300mA
+    pin 26 P26 passive max 300mA
+    pin 27 P27 passive max 300mA
+    pin 28 P28 passive max 300mA
+    pin 29 P29 passive max 300mA
+    pin 30 P30 passive max 300mA
+    pin 31 P31 passive max 300mA
+    pin 32 P32 passive max 300mA
+    pin 33 P33 passive max 300mA
+    pin 34 P34 passive max 300mA
+    pin 35 P35 passive max 300mA
+    pin 36 P36 passive max 300mA
+    pin 37 P37 passive max 300mA
+    pin 38 P38 passive max 300mA
+    pin 39 P39 passive max 300mA
+    pin 40 P40 passive max 300mA
+    pin 41 P41 passive max 300mA
+    pin 42 P42 passive max 300mA
+    pin 43 P43 passive max 300mA
+    pin 44 P44 passive max 300mA
+    pin 45 P45 passive max 300mA
+    pin 46 P46 passive max 300mA
+    pin 47 P47 passive max 300mA
+    pin 48 P48 passive max 300mA
+    pin 49 P49 passive max 300mA
+    pin 50 P50 passive max 300mA
+    pin 51 P51 passive max 300mA
+    pin 52 P52 passive max 300mA
+    pin 53 P53 passive max 300mA
+    pin 54 P54 passive max 300mA
+    pin 55 P55 passive max 300mA
+    pin 56 P56 passive max 300mA
+    pin 57 P57 passive max 300mA
+    pin 58 P58 passive max 300mA
+    pin 59 P59 passive max 300mA
+    pin 60 P60 passive max 300mA
+    pin 61 P61 passive max 300mA
+    pin 62 P62 passive max 300mA
+    pin 63 P63 passive max 300mA
+    pin 64 P64 passive max 300mA
+    pin 65 P65 passive max 300mA
+    pin 66 P66 passive max 300mA
+    pin 67 P67 passive max 300mA
+    pin 68 P68 passive max 300mA
+    pin 69 P69 passive max 300mA
+    pin 70 P70 passive max 300mA
+    pin 71 P71 passive max 300mA
+    pin 72 P72 passive max 300mA
+    pin 73 P73 passive max 300mA
+    pin 74 P74 passive max 300mA
+    pin 75 P75 passive max 300mA
+    pin 76 P76 passive max 300mA
+    pin 77 P77 passive max 300mA
+    pin 78 P78 passive max 300mA
+    pin 79 P79 passive max 300mA
+    pin 80 P80 passive max 300mA
+    pin 81 P81 passive max 300mA
+    pin 82 P82 passive max 300mA
+    pin 83 P83 passive max 300mA
+    pin 84 P84 passive max 300mA
+    pin 85 P85 passive max 300mA
+    pin 86 P86 passive max 300mA
+    pin 87 P87 passive max 300mA
+    pin 88 P88 passive max 300mA
+    pin 89 P89 passive max 300mA
+    pin 90 P90 passive max 300mA
+    pin 91 P91 passive max 300mA
+    pin 92 P92 passive max 300mA
+    pin 93 P93 passive max 300mA
+    pin 94 P94 passive max 300mA
+    pin 95 P95 passive max 300mA
+    pin 96 P96 passive max 300mA
+    pin 97 P97 passive max 300mA
+    pin 98 P98 passive max 300mA
+    pin 99 P99 passive max 300mA
+    pin 100 P100 passive max 300mA
+    rating { amps 300mA; volts 30V; ambient -35C..85C }
+    source {
+        maker "Hirose"; mpn "DF40C-100DS-0.4V(51)"; lcsc "C597931"
+        cpl 0deg; look-for "fits both ways: nothing on it tells contact 1"
+        price 1.0006USD; price 0.8823USD from 10; price 0.7706USD from 30
+        price 0.6884USD from 100; price 0.6539USD from 500; price 0.6375USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/64263735f593df7939d34534ad34b7d6.pdf"
+    }
+    footprint "DF40C-100DS" {
+        pad 1 rect 0.2mm x 0.7mm at -9.8mm -1.54mm
+        pad 2 rect 0.2mm x 0.7mm at -9.8mm 1.54mm
+        pad 3 rect 0.2mm x 0.7mm at -9.4mm -1.54mm
+        pad 4 rect 0.2mm x 0.7mm at -9.4mm 1.54mm
+        pad 5 rect 0.2mm x 0.7mm at -9mm -1.54mm
+        pad 6 rect 0.2mm x 0.7mm at -9mm 1.54mm
+        pad 7 rect 0.2mm x 0.7mm at -8.6mm -1.54mm
+        pad 8 rect 0.2mm x 0.7mm at -8.6mm 1.54mm
+        pad 9 rect 0.2mm x 0.7mm at -8.2mm -1.54mm
+        pad 10 rect 0.2mm x 0.7mm at -8.2mm 1.54mm
+        pad 11 rect 0.2mm x 0.7mm at -7.8mm -1.54mm
+        pad 12 rect 0.2mm x 0.7mm at -7.8mm 1.54mm
+        pad 13 rect 0.2mm x 0.7mm at -7.4mm -1.54mm
+        pad 14 rect 0.2mm x 0.7mm at -7.4mm 1.54mm
+        pad 15 rect 0.2mm x 0.7mm at -7mm -1.54mm
+        pad 16 rect 0.2mm x 0.7mm at -7mm 1.54mm
+        pad 17 rect 0.2mm x 0.7mm at -6.6mm -1.54mm
+        pad 18 rect 0.2mm x 0.7mm at -6.6mm 1.54mm
+        pad 19 rect 0.2mm x 0.7mm at -6.2mm -1.54mm
+        pad 20 rect 0.2mm x 0.7mm at -6.2mm 1.54mm
+        pad 21 rect 0.2mm x 0.7mm at -5.8mm -1.54mm
+        pad 22 rect 0.2mm x 0.7mm at -5.8mm 1.54mm
+        pad 23 rect 0.2mm x 0.7mm at -5.4mm -1.54mm
+        pad 24 rect 0.2mm x 0.7mm at -5.4mm 1.54mm
+        pad 25 rect 0.2mm x 0.7mm at -5mm -1.54mm
+        pad 26 rect 0.2mm x 0.7mm at -5mm 1.54mm
+        pad 27 rect 0.2mm x 0.7mm at -4.6mm -1.54mm
+        pad 28 rect 0.2mm x 0.7mm at -4.6mm 1.54mm
+        pad 29 rect 0.2mm x 0.7mm at -4.2mm -1.54mm
+        pad 30 rect 0.2mm x 0.7mm at -4.2mm 1.54mm
+        pad 31 rect 0.2mm x 0.7mm at -3.8mm -1.54mm
+        pad 32 rect 0.2mm x 0.7mm at -3.8mm 1.54mm
+        pad 33 rect 0.2mm x 0.7mm at -3.4mm -1.54mm
+        pad 34 rect 0.2mm x 0.7mm at -3.4mm 1.54mm
+        pad 35 rect 0.2mm x 0.7mm at -3mm -1.54mm
+        pad 36 rect 0.2mm x 0.7mm at -3mm 1.54mm
+        pad 37 rect 0.2mm x 0.7mm at -2.6mm -1.54mm
+        pad 38 rect 0.2mm x 0.7mm at -2.6mm 1.54mm
+        pad 39 rect 0.2mm x 0.7mm at -2.2mm -1.54mm
+        pad 40 rect 0.2mm x 0.7mm at -2.2mm 1.54mm
+        pad 41 rect 0.2mm x 0.7mm at -1.8mm -1.54mm
+        pad 42 rect 0.2mm x 0.7mm at -1.8mm 1.54mm
+        pad 43 rect 0.2mm x 0.7mm at -1.4mm -1.54mm
+        pad 44 rect 0.2mm x 0.7mm at -1.4mm 1.54mm
+        pad 45 rect 0.2mm x 0.7mm at -1mm -1.54mm
+        pad 46 rect 0.2mm x 0.7mm at -1mm 1.54mm
+        pad 47 rect 0.2mm x 0.7mm at -0.6mm -1.54mm
+        pad 48 rect 0.2mm x 0.7mm at -0.6mm 1.54mm
+        pad 49 rect 0.2mm x 0.7mm at -0.2mm -1.54mm
+        pad 50 rect 0.2mm x 0.7mm at -0.2mm 1.54mm
+        pad 51 rect 0.2mm x 0.7mm at 0.2mm -1.54mm
+        pad 52 rect 0.2mm x 0.7mm at 0.2mm 1.54mm
+        pad 53 rect 0.2mm x 0.7mm at 0.6mm -1.54mm
+        pad 54 rect 0.2mm x 0.7mm at 0.6mm 1.54mm
+        pad 55 rect 0.2mm x 0.7mm at 1mm -1.54mm
+        pad 56 rect 0.2mm x 0.7mm at 1mm 1.54mm
+        pad 57 rect 0.2mm x 0.7mm at 1.4mm -1.54mm
+        pad 58 rect 0.2mm x 0.7mm at 1.4mm 1.54mm
+        pad 59 rect 0.2mm x 0.7mm at 1.8mm -1.54mm
+        pad 60 rect 0.2mm x 0.7mm at 1.8mm 1.54mm
+        pad 61 rect 0.2mm x 0.7mm at 2.2mm -1.54mm
+        pad 62 rect 0.2mm x 0.7mm at 2.2mm 1.54mm
+        pad 63 rect 0.2mm x 0.7mm at 2.6mm -1.54mm
+        pad 64 rect 0.2mm x 0.7mm at 2.6mm 1.54mm
+        pad 65 rect 0.2mm x 0.7mm at 3mm -1.54mm
+        pad 66 rect 0.2mm x 0.7mm at 3mm 1.54mm
+        pad 67 rect 0.2mm x 0.7mm at 3.4mm -1.54mm
+        pad 68 rect 0.2mm x 0.7mm at 3.4mm 1.54mm
+        pad 69 rect 0.2mm x 0.7mm at 3.8mm -1.54mm
+        pad 70 rect 0.2mm x 0.7mm at 3.8mm 1.54mm
+        pad 71 rect 0.2mm x 0.7mm at 4.2mm -1.54mm
+        pad 72 rect 0.2mm x 0.7mm at 4.2mm 1.54mm
+        pad 73 rect 0.2mm x 0.7mm at 4.6mm -1.54mm
+        pad 74 rect 0.2mm x 0.7mm at 4.6mm 1.54mm
+        pad 75 rect 0.2mm x 0.7mm at 5mm -1.54mm
+        pad 76 rect 0.2mm x 0.7mm at 5mm 1.54mm
+        pad 77 rect 0.2mm x 0.7mm at 5.4mm -1.54mm
+        pad 78 rect 0.2mm x 0.7mm at 5.4mm 1.54mm
+        pad 79 rect 0.2mm x 0.7mm at 5.8mm -1.54mm
+        pad 80 rect 0.2mm x 0.7mm at 5.8mm 1.54mm
+        pad 81 rect 0.2mm x 0.7mm at 6.2mm -1.54mm
+        pad 82 rect 0.2mm x 0.7mm at 6.2mm 1.54mm
+        pad 83 rect 0.2mm x 0.7mm at 6.6mm -1.54mm
+        pad 84 rect 0.2mm x 0.7mm at 6.6mm 1.54mm
+        pad 85 rect 0.2mm x 0.7mm at 7mm -1.54mm
+        pad 86 rect 0.2mm x 0.7mm at 7mm 1.54mm
+        pad 87 rect 0.2mm x 0.7mm at 7.4mm -1.54mm
+        pad 88 rect 0.2mm x 0.7mm at 7.4mm 1.54mm
+        pad 89 rect 0.2mm x 0.7mm at 7.8mm -1.54mm
+        pad 90 rect 0.2mm x 0.7mm at 7.8mm 1.54mm
+        pad 91 rect 0.2mm x 0.7mm at 8.2mm -1.54mm
+        pad 92 rect 0.2mm x 0.7mm at 8.2mm 1.54mm
+        pad 93 rect 0.2mm x 0.7mm at 8.6mm -1.54mm
+        pad 94 rect 0.2mm x 0.7mm at 8.6mm 1.54mm
+        pad 95 rect 0.2mm x 0.7mm at 9mm -1.54mm
+        pad 96 rect 0.2mm x 0.7mm at 9mm 1.54mm
+        pad 97 rect 0.2mm x 0.7mm at 9.4mm -1.54mm
+        pad 98 rect 0.2mm x 0.7mm at 9.4mm 1.54mm
+        pad 99 rect 0.2mm x 0.7mm at 9.8mm -1.54mm
+        pad 100 rect 0.2mm x 0.7mm at 9.8mm 1.54mm
+        pin1 -10.6mm -2.1mm
+        courtyard 23.2mm x 4.4mm
+    }
+    body 22.6mm x 2.9mm x 1.5mm color "#202020"
+}

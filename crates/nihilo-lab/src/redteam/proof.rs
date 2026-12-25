@@ -5,6 +5,7 @@ use super::acts::{What, acts_of};
 use super::attack::{CONNECTED, Move};
 use super::bench::Run;
 use super::device::{Feed, at_start, untouched};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_native::RunOptions;
 
@@ -276,6 +277,7 @@ pub fn about(e: &Expectation) -> Option<String> {
     Some(match e {
         Expectation::Received { part, .. } => format!("text {part}"),
         Expectation::NotReceived { .. } => return None,
+        Expectation::Fault { part, .. } => format!("fault {part}"),
         Expectation::Volts { net, .. } => format!("volts {net}"),
         Expectation::Amps { part, .. } => format!("amps {part}"),
         Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => format!("edges {net}"),
@@ -318,6 +320,7 @@ fn excused(d: &Design, e: &Expectation, c: &CheckResult, n: &NodeReport) -> bool
         Expectation::Lit { .. } => !e.suits_the_dead() && c.measured != "0 pixels",
         Expectation::Color { .. } => !e.suits_the_dead() && c.measured != Rgb::BLACK.to_string(),
         Expectation::Amps { .. }
+        | Expectation::Fault { .. }
         | Expectation::Frequency { .. }
         | Expectation::Pulses { .. }
         | Expectation::LitThroughout { .. }
@@ -375,7 +378,7 @@ fn number(text: &str) -> Option<(f64, f64, usize)> {
     if fraction > 0 {
         end += 1 + fraction;
     }
-    Some((text[..end].parse().ok()?, 0.1f64.powi(fraction as i32), end))
+    Some((text[..end].parse().ok()?, 0.1f64.powi_(fraction as i32), end))
 }
 
 /// A bare 0 or 1.

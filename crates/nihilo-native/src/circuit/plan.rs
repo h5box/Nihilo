@@ -29,6 +29,7 @@ pub struct Plan<'d> {
     pub watches: Vec<Watch>,
     pub ties: Vec<Tie>,
     pub loads: Vec<Load>,
+    pub pairs: Vec<Pair>,
     pub meters: Vec<Meter>,
     /// Supply nodes that others draw from.
     pub taps: Vec<NodeId>,
@@ -60,7 +61,16 @@ pub struct Cluster {
     /// Several voltages that have one together: those of its nets, and those inside its
     /// capacitors if these have series resistance. 0 for every other cluster.
     pub states: usize,
+    /// It is solved, and has come to rest, when no voltage in it moves by more, V.
+    pub still: f64,
 }
+
+/// `NH_STILL` in `rt/circuit_tables.h`.
+pub const STILL: f64 = 10e-6;
+/// Less than this share of what a pin tells apart, and never less than so much, V: of a net at 10 V
+/// a number has 15 digits.
+const UNTOLD: f64 = 0.1;
+const FINEST: f64 = 1e-9;
 
 impl Cluster {
     pub fn positions(&self) -> usize {
@@ -88,8 +98,39 @@ pub struct PlacedElement {
     /// What keeps the current of a bridge flowing: a coil or a motor, by number. Of such a one:
     /// the first bridge that leads to it.
     pub choke: Option<usize>,
+    /// A switch that lets no more than some current through.
+    pub limited: bool,
+    /// The terminal of the choke on the side of the bridge, which may lie behind a resistor.
+    pub choke_end: usize,
+    /// Of a bridge whose coil meets others in a star: how many they are. 0: it does not.
+    pub arms: usize,
+    /// Of a supply: the coil behind which it stands. The rest of the circuit sees what it does as the
+    /// slope of a current only.
+    pub behind: Option<usize>,
     /// The next bridge with the same choke, round in a ring.
     pub mate: Option<usize>,
+    /// It stands for these two transistors while their driver says how they switch, and is in no
+    /// design.
+    pub pair: Option<usize>,
+}
+
+/// To one rail and to the other: more does nobody try at a time.
+pub const CONTACTS: usize = 2;
+
+/// Two transistors between a supply and something, with a coil or a motor at their middle, whose
+/// gates one part drives. Elements are given by number.
+pub struct Pair {
+    pub bridge: usize,
+    /// The upper one and the lower one, here and below.
+    pub fets: [usize; 2],
+    /// Of the driver.
+    pub pins: [PinRef; 2],
+    /// In series with the gate.
+    pub resistors: [Option<usize>; 2],
+    /// The resistor between the lower transistor and ground.
+    pub shunt: Option<usize>,
+    /// Lead to further coils at the middle, such as wires that may touch it.
+    pub contacts: [Option<usize>; CONTACTS],
 }
 
 pub struct PlacedPin {
@@ -182,6 +223,9 @@ pub enum MeterKind {
     Source,
     Power,
     Heat(PartId),
+    /// What `Steep` shows of a transistor whose bridge goes by its mean and what does not flow on
+    /// the average, by number of the element.
+    Idle(usize),
     /// Through an element that is steep, by number.
     Steep(usize),
     Volts(PartId),
@@ -242,6 +286,7 @@ impl<'d> Plan<'d> {
             watches: Vec::new(),
             ties: Vec::new(),
             loads: Vec::new(),
+            pairs: Vec::new(),
             meters: Vec::new(),
             taps: Vec::new(),
             home: Vec::new(),
@@ -249,6 +294,7 @@ impl<'d> Plan<'d> {
         };
         plan.names = net_names(design, &plan.numbers);
         plan.place_elements();
+        plan.find_pairs();
         plan.place_pins();
         plan.find_loads();
         plan.form_clusters();
@@ -261,6 +307,10 @@ impl<'d> Plan<'d> {
         self.home[n]
     }
     /// Supply nodes: the free nodes of cluster 0.
+    /// Of a node that is not held: that of ground is none.
+    pub fn home_of(&self, n: NodeId) -> Option<usize> {
+        self.home[n].map(|(k, _)| k)
+    }
     pub fn is_supply(&self, n: NodeId) -> bool {
         matches!(self.home[n], Some((0, _)))
     }
@@ -295,7 +345,7 @@ impl<'d> Plan<'d> {
     }
     /// Current into this end of an element enters its part at the supply pin.
     pub fn is_supply_terminal(&self, e: &PlacedElement, terminal: usize) -> bool {
-        self.fed_at(e.part).is_some_and(|pin| self.definition(e).nodes[terminal] == Node::Pin(pin))
+        e.pair.is_none() && self.fed_at(e.part).is_some_and(|pin| self.definition(e).nodes[terminal] == Node::Pin(pin))
     }
 
     fn place_elements(&mut self) {
@@ -323,11 +373,148 @@ impl<'d> Plan<'d> {
                     nodes,
                     cluster: None,
                     measured,
+                    limited: e.kind == ElementKind::Switch && (e.params["limit"] != 0.0 || e.bind.contains_key("limit")),
                     choke: None,
+                    choke_end: 0,
+                    arms: 0,
+                    behind: None,
                     mate: None,
+                    pair: None,
                 });
             }
         }
+    }
+
+    /// Only where the mean over a period says all: a second transistor beside one of them, a
+    /// capacitor that is charged with every edge or a gate that opens and closes in different
+    /// ways leaves the two as they are.
+    fn find_pairs(&mut self) {
+        use ElementKind::*;
+        let count = self.elements.len();
+        let at = |n: NodeId, terminal: usize| -> Vec<usize> {
+            (0..count).filter(|i| self.elements[*i].kind == Nmos && self.elements[*i].nodes[terminal] == n).collect()
+        };
+        let mut found = Vec::new();
+        for low in (0..count).filter(|i| self.elements[*i].kind == Nmos) {
+            let (middle, source) = (self.elements[low].nodes[0], self.elements[low].nodes[2]);
+            let [high] = at(middle, 2)[..] else { continue };
+            let rail = self.elements[high].nodes[0];
+            if middle == self.ground || at(middle, 0).len() != 1 || [rail, source].contains(&middle) || rail == source {
+                continue;
+            }
+            let Some(shunt) = self.shunt_of(source) else { continue };
+            if (shunt.is_some() && at(source, 2).len() != 1) || self.is_charged(middle) || self.is_counted(middle) {
+                continue;
+            }
+            let own = [high, low].iter().any(|i| self.behaviour_supply(self.elements[*i].part).is_some());
+            let Some((pins, resistors)) = self.gate_driver([high, low]) else { continue };
+            let Some(contacts) = self.contacts_at([rail, middle, source]) else { continue };
+            if !own {
+                found.push((Pair { bridge: 0, fets: [high, low], pins, resistors, shunt, contacts }, vec![rail, middle, source]));
+            }
+        }
+        for (pair, nodes) in found {
+            self.elements.push(PlacedElement {
+                part: self.elements[pair.fets[0]].part,
+                index: usize::MAX,
+                kind: Bridge,
+                harness: false,
+                nodes,
+                cluster: None,
+                measured: false,
+                limited: false,
+                choke: None,
+                choke_end: 0,
+                arms: 0,
+                behind: None,
+                mate: None,
+                pair: Some(self.pairs.len()),
+            });
+            self.pairs.push(Pair { bridge: self.elements.len() - 1, ..pair });
+        }
+    }
+
+    /// The ripple is that of one coil. Others are allowed behind contacts that are open.
+    fn contacts_at(&self, bridge: [NodeId; 3]) -> Option<[Option<usize>; CONTACTS]> {
+        let behind = |(coil, end): (usize, usize)| {
+            let e = &self.elements[coil];
+            let far = (e.kind == ElementKind::Inductor).then(|| e.nodes[1 - end])?;
+            let mut there = (0..self.elements.len()).filter(|i| *i != coil && self.elements[*i].nodes.contains(&far));
+            there.next().filter(|i| self.elements[*i].kind == ElementKind::Switch && there.next().is_none())
+        };
+        let (coils, contacts): (Vec<_>, Vec<_>) = self.find_chokes(bridge).into_iter().partition(|c| behind(*c).is_none());
+        let fits = coils.len() == 1 && contacts.len() <= CONTACTS;
+        fits.then(|| std::array::from_fn(|i| contacts.get(i).and_then(|c| behind(*c))))
+    }
+
+    /// What lies between the lower transistor and ground: nothing, one resistor, or something else.
+    fn shunt_of(&self, source: NodeId) -> Option<Option<usize>> {
+        if source == self.ground {
+            return Some(None);
+        }
+        let to_ground = |e: &PlacedElement| e.kind == ElementKind::Resistor && e.nodes.contains(&source) && e.nodes.contains(&self.ground);
+        let found: Vec<usize> = (0..self.elements.len()).filter(|i| to_ground(&self.elements[*i])).collect();
+        if let [one] = found[..] { Some(Some(one)) } else { None }
+    }
+
+    /// A capacitor follows this node, directly or behind a resistor that leads to no coil.
+    fn is_charged(&self, node: NodeId) -> bool {
+        use ElementKind::*;
+        let meets = |n: NodeId, kinds: &[ElementKind]| self.elements.iter().any(|e| kinds.contains(&e.kind) && e.nodes.contains(&n));
+        let behind = self.elements.iter().filter(|e| e.kind == Resistor && e.nodes.contains(&node)).flat_map(|e| e.nodes.iter().copied());
+        meets(node, &[Capacitor])
+            || behind
+                .filter(|n| *n != node && *n != self.ground)
+                .any(|n| meets(n, &[Capacitor]) && !meets(n, &[Supply, Inductor, Pmsm, Dcmotor]))
+    }
+
+    /// A digital input follows this node: somebody waits for its edges.
+    fn is_counted(&self, node: NodeId) -> bool {
+        let on_it = |part: PartId, pin: usize| self.numbers.net(PinRef { part, pin }) == node;
+        (0..self.design.parts.len()).any(|part| {
+            let pins = &self.design.def(part).pins;
+            (0..self.design.parts[part].pins.len()).any(|pin| pins[pin].kind == PinKind::Input && on_it(part, pin))
+        })
+    }
+
+    /// The pins of one part that lead to both gates, and the resistors on the way.
+    fn gate_driver(&self, fets: [usize; 2]) -> Option<([PinRef; 2], [Option<usize>; 2])> {
+        let [high, low] = fets.map(|i| self.ways_to_gate(i));
+        let one = |of: &[(PinRef, Option<usize>)], part| {
+            let mut fits = of.iter().filter(|(pin, _)| pin.part == part);
+            fits.next().filter(|_| fits.next().is_none()).copied()
+        };
+        let parts: BTreeSet<PartId> = high.iter().map(|(pin, _)| pin.part).collect();
+        let found: Vec<_> = parts.into_iter().filter_map(|part| Some((one(&high, part)?, one(&low, part)?))).collect();
+        let [((a, x), (b, y))] = found[..] else { return None };
+        Some(([a, b], [x, y]))
+    }
+
+    fn ways_to_gate(&self, fet: usize) -> Vec<(PinRef, Option<usize>)> {
+        use ElementKind::*;
+        let gate = self.elements[fet].nodes[1];
+        let mut ways = Vec::new();
+        for (net, resistor) in std::iter::once((gate, None)).chain(self.elements.iter().enumerate().filter_map(|(i, e)| {
+            let far = e.nodes.iter().copied().find(|n| !self.elements[fet].nodes.contains(n))?;
+            (e.kind == Resistor && e.nodes.contains(&gate)).then_some((far, Some(i)))
+        })) {
+            for (part, p) in self.design.parts.iter().enumerate() {
+                let (def, whole) = (self.design.def(part), self.design.parts[part].pins.len());
+                let on = (0..whole).filter(|pin| self.numbers.net(PinRef { part, pin: *pin }) == net);
+                if def.behavior.is_none() || def.is_virtual() || net == self.ground || part == self.elements[fet].part {
+                    continue;
+                }
+                let drives = p.elements.iter().any(|e| e.kind == Load);
+                let strange = |n: NodeId| {
+                    let on_it = self.elements.iter().enumerate().filter(|(i, e)| *i != fet && e.part != part && e.nodes.contains(&n));
+                    on_it.into_iter().any(|(_, e)| e.kind != Resistor)
+                };
+                if drives && !strange(net) && !strange(gate) {
+                    ways.extend(on.map(|pin| (PinRef { part, pin }, resistor)));
+                }
+            }
+        }
+        ways
     }
 
     fn place_pins(&mut self) {
@@ -518,17 +705,40 @@ impl<'d> Plan<'d> {
         for (e, k) in self.elements.iter_mut().zip(clusters) {
             e.cluster = k;
         }
-        self.elements.sort_by_key(|e| (e.cluster.unwrap_or(usize::MAX), e.part, e.index));
+        let place = |e: &PlacedElement| (e.cluster.unwrap_or(usize::MAX), e.part, e.index, e.pair);
+        let mut order: Vec<usize> = (0..self.elements.len()).collect();
+        order.sort_by_key(|i| place(&self.elements[*i]));
+        self.elements.sort_by_key(place);
+        let now = |before: usize| order.iter().position(|i| *i == before).expect("it is still there");
+        for p in &mut self.pairs {
+            p.bridge = now(p.bridge);
+            p.fets = p.fets.map(now);
+            p.resistors = p.resistors.map(|r| r.map(now));
+            p.shunt = p.shunt.map(now);
+            p.contacts = p.contacts.map(|c| c.map(now));
+        }
         for (k, c) in self.clusters.iter_mut().enumerate() {
             c.elements = range_of(&self.elements, |e| e.cluster == Some(k));
             c.coils = c.elements.clone().flat_map(|i| std::iter::repeat_n(i, currents(self.elements[i].kind))).collect();
         }
         for i in 0..self.elements.len() {
-            if let Some(choke) = self.find_choke(i) {
+            let e = &self.elements[i];
+            if e.kind != ElementKind::Bridge {
+                continue;
+            }
+            if let Some((choke, end)) = self.find_choke([e.nodes[0], e.nodes[1], e.nodes[2]]) {
                 self.elements[i].choke = Some(choke);
-                let first = *self.elements[choke].choke.get_or_insert(i);
+                self.elements[i].choke_end = end;
+                // Coils that meet in a star share their ripple like the phases of a motor.
+                let star = self.star_of(choke, end);
+                self.elements[i].arms = if star.len() > 1 { star.len() } else { 0 };
+                let own = *self.elements[choke].choke.get_or_insert(i);
+                let first = star.iter().filter_map(|coil| self.elements[*coil].choke).min().unwrap_or(own);
                 self.elements[i].mate = if first == i { Some(i) } else { self.elements[first].mate.replace(i) };
             }
+        }
+        for i in 0..self.elements.len() {
+            self.elements[i].behind = self.coil_before(i);
         }
         for (number, p) in self.pins.iter().enumerate() {
             if let (true, Some((k, _))) = (has_cell(self.pin_def(p.r)), self.home[p.net]) {
@@ -540,28 +750,83 @@ impl<'d> Plan<'d> {
         }
     }
 
-    /// The first coil or motor that the middle of a bridge leads to, directly or through
-    /// resistors.
-    fn find_choke(&self, bridge: usize) -> Option<usize> {
+    /// The coil that lies between a supply and everything else. A resistor beside it may stand for its iron.
+    fn coil_before(&self, supply: usize) -> Option<usize> {
         use ElementKind::*;
-        let e = &self.elements[bridge];
-        if e.kind != Bridge {
-            return None;
+        let own = &self.elements[supply];
+        let of = |n: NodeId| {
+            let there = (0..self.elements.len()).filter(|i| *i != supply && self.elements[*i].nodes.contains(&n));
+            let (coils, others): (Vec<_>, Vec<_>) = there.partition(|i| self.elements[*i].kind == Inductor);
+            let [coil] = coils[..] else { return None };
+            let far = self.elements[coil].nodes.iter().copied().find(|x| *x != n)?;
+            let beside = |i: &usize| self.elements[*i].kind == Resistor && self.elements[*i].nodes.contains(&far);
+            // Nothing outside of the part is there.
+            (n >= self.numbers.net_count() && others.iter().all(beside)).then_some(coil)
+        };
+        (own.kind == Supply).then(|| own.nodes.iter().find_map(|n| of(*n))).flatten()
+    }
+
+    /// All coils that meet behind this one at a point that nothing holds, itself included. There may be a
+    /// resistor or a source on the way.
+    fn star_of(&self, coil: usize, end: usize) -> Vec<usize> {
+        use ElementKind::*;
+        if self.elements[coil].kind != Inductor {
+            return Vec::new();
         }
-        let ends = |n: NodeId| n == self.ground || e.nodes[0] == n || e.nodes[2] == n;
-        let mut nodes = vec![e.nodes[1]];
-        let mut next = 0;
+        let middles: Vec<NodeId> = self.elements.iter().filter(|e| e.kind == Bridge).map(|e| e.nodes[1]).collect();
+        let mut nodes = vec![self.elements[coil].nodes[1 - end]];
+        let (mut next, mut found) = (0, BTreeSet::new());
         while let Some(n) = nodes.get(next).copied() {
             next += 1;
+            if n == self.ground || middles.contains(&n) {
+                return Vec::new();
+            }
             for (i, x) in self.elements.iter().enumerate().filter(|(_, x)| x.nodes.contains(&n)) {
                 match x.kind {
-                    Inductor | Pmsm | Dcmotor => return Some(i),
+                    Inductor => drop(found.insert(i)),
+                    Resistor | Supply => {
+                        let more = x.nodes.iter().filter(|far| !nodes.contains(far) && !middles.contains(far));
+                        nodes.extend(more.copied().collect::<Vec<_>>());
+                    }
+                    _ => return Vec::new(),
+                }
+            }
+        }
+        found.into_iter().collect()
+    }
+
+    /// The first coil or motor that the middle of a bridge leads to, directly or through
+    /// resistors.
+    fn find_choke(&self, bridge: [NodeId; 3]) -> Option<(usize, usize)> {
+        let all = self.find_chokes(bridge);
+        let contact = |e: &PlacedElement, n: NodeId| e.kind == ElementKind::Switch && e.nodes.contains(&n);
+        let opens = |(i, end): (usize, usize)| {
+            let e = &self.elements[i];
+            e.kind == ElementKind::Inductor && self.elements.iter().any(|x| contact(x, e.nodes[1 - end]))
+        };
+        all.iter().find(|c| !opens(**c)).or(all.first()).copied()
+    }
+
+    /// Whatever keeps a current through the middle flowing, and which of its terminals is on that side.
+    fn find_chokes(&self, [high, middle, low]: [NodeId; 3]) -> Vec<(usize, usize)> {
+        use ElementKind::*;
+        let ends = |n: NodeId| n == self.ground || high == n || low == n;
+        let mut nodes = vec![middle];
+        let (mut next, mut found) = (0, Vec::new());
+        while let Some(n) = nodes.get(next).copied() {
+            next += 1;
+            for (i, x) in self.elements.iter().enumerate() {
+                let Some(end) = x.nodes.iter().position(|x| *x == n) else { continue };
+                match x.kind {
+                    // Its other end may be reached as well, through a resistor beside it.
+                    Inductor | Pmsm | Dcmotor if found.iter().any(|(known, _)| *known == i) => {}
+                    Inductor | Pmsm | Dcmotor => found.push((i, end)),
                     Resistor => nodes.extend(x.nodes.iter().filter(|n| !ends(**n) && !nodes.contains(n)).copied().collect::<Vec<_>>()),
                     _ => {}
                 }
             }
         }
-        None
+        found
     }
 
     /// Paths whose far end is no fixed voltage.
@@ -709,6 +974,17 @@ impl<'d> Plan<'d> {
         for k in 0..self.clusters.len() {
             self.clusters[k].simple = self.is_simple(k);
             self.clusters[k].states = if self.is_straight(k) { self.states(k) } else { 0 };
+            self.clusters[k].still = STILL;
+        }
+        // Whoever reads microvolts must not be told that a net has stopped ten of them too early.
+        for (part, p) in self.design.parts.iter().enumerate() {
+            for (pin, net) in p.pins.iter().enumerate() {
+                let Some((net, fine)) = net.zip(self.design.def(part).pins[pin].resolution) else { continue };
+                if let Some((k, _)) = self.home[net] {
+                    let c = &mut self.clusters[k];
+                    c.still = c.still.min((UNTOLD * fine).max(FINEST));
+                }
+            }
         }
     }
 
@@ -718,7 +994,7 @@ impl<'d> Plan<'d> {
         use ElementKind::*;
         let c = &self.clusters[k];
         let fits = |e: &PlacedElement| match e.kind {
-            Resistor | Switch => e.nodes[0] != e.nodes[1],
+            Resistor | Switch => e.nodes[0] != e.nodes[1] && !e.limited,
             Capacitor => e.nodes[0] != e.nodes[1] && e.nodes.contains(&self.ground),
             _ => false,
         };
@@ -743,7 +1019,7 @@ impl<'d> Plan<'d> {
         let c = &self.clusters[k];
         let is_no_supply = |n: &NodeId| *n == self.ground || c.nodes.contains(n);
         let fits = |e: &PlacedElement| match e.kind {
-            Resistor | Switch => e.nodes[0] != e.nodes[1] && !self.is_fed_by_signal(e),
+            Resistor | Switch => e.nodes[0] != e.nodes[1] && !e.limited && !self.is_fed_by_signal(e),
             Capacitor => e.nodes[0] != e.nodes[1] && e.nodes.iter().all(is_no_supply) && !self.is_fed_by_signal(e),
             Diode => e.nodes[0] != e.nodes[1] && e.nodes.contains(&self.ground) && !self.is_fed_by_signal(e),
             _ => false,
@@ -768,6 +1044,9 @@ impl<'d> Plan<'d> {
             let mut kinds: BTreeSet<MeterKind> = c.rails.iter().map(|r| MeterKind::Draw(*r)).collect();
             for (number, e) in c.elements.clone().map(|i| (i, &self.elements[i])) {
                 kinds.insert(MeterKind::Heat(e.part));
+                if let Some(pair) = e.pair {
+                    kinds.extend(self.pairs[pair].fets.map(MeterKind::Idle));
+                }
                 if e.is_steep() {
                     kinds.insert(MeterKind::Steep(number));
                 } else if e.measured {
@@ -852,7 +1131,7 @@ impl PlacedElement {
     /// loses capacitance under bias is a matter of values, so any may bend.
     pub fn bends(&self) -> bool {
         use ElementKind::*;
-        matches!(self.kind, Capacitor | Diode | Nmos | Pmos | Npn | Pnp | Ldo | Load | Bridge | Opamp | Sense | Battery)
+        self.limited || matches!(self.kind, Capacitor | Diode | Nmos | Pmos | Npn | Pnp | Ldo | Load | Bridge | Opamp | Sense | Battery)
     }
     /// The current grows exponentially with a voltage, somewhere.
     pub fn is_steep(&self) -> bool {
@@ -898,6 +1177,11 @@ fn ground_net(d: &Design, numbers: &Numbers, part: PartId) -> NodeId {
     wired.or_else(|| grounds().next()).map_or(d.ground, |pin| numbers.net(PinRef { part, pin }))
 }
 
+/// Whether a pin is the input of a comparator: its low level lies no lower than what it is supplied with.
+pub fn compares(pin: &PinDef) -> bool {
+    pin.vil.is_some_and(|low| low.ratio >= 1.0)
+}
+
 /// Pins that see levels in between without anybody's fault: the acknowledge on a bus
 /// makes some, and whoever measures a voltage expects any. So does a comparator: no output on its
 /// supply gives the level of an input that is still low at that supply.
@@ -908,7 +1192,6 @@ fn lenient_pins(d: &Design) -> BTreeSet<PinRef> {
     });
     let functions = d.functions.iter().filter(|f| matches!(f.interface, Interface::I2c | Interface::Adc));
     let of_functions = functions.flat_map(|f| f.pins.iter().map(|(_, pin)| PinRef { part: f.part, pin: *pin }));
-    let compares = |pin: &PinDef| pin.vil.is_some_and(|low| low.ratio >= 1.0);
     let of_comparators = (0..d.parts.len()).flat_map(|part| {
         let pins = d.def(part).pins.iter().enumerate().filter(|(_, pin)| compares(pin));
         pins.map(move |(pin, _)| PinRef { part, pin })

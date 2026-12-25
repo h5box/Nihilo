@@ -168,6 +168,17 @@ fn capacitors_stay_as_large_as_the_datasheet_wants_them() {
     assert_eq!(added(10e-9), ["C015 mcu.c_vdd has 10nF, but mcu.VDD asks for 100nF"]);
 }
 
+/// A chip whose ground is not that of the device has its capacitor there, and that one is judged.
+#[test]
+fn a_capacitor_is_judged_at_the_ground_of_its_chip() {
+    let low = "net low\nmcu: Tiny\nmcu.VDD -- V3\nmcu.VSS -- low\nlow -- shunt: Res(1k) -- GND";
+    let mut d = design(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{low}\n}}"));
+    let c = d.part_by_path("mcu.c_vdd").unwrap();
+    d.parts[c].value.as_mut().unwrap().value = 10e-9;
+    let found = nihilo_check::check(&d).0;
+    assert!(found.iter().any(|x| x.code == "C015" && x.message.contains("mcu.c_vdd has 10nF")), "{found:?}");
+}
+
 #[test]
 fn capacitors_are_of_the_kind_that_the_datasheet_names() {
     let picky = "p: Picky\np.VCC -- V3\np.GND -- GND\n";
@@ -215,6 +226,26 @@ fn a_crystal_gets_the_load_it_is_made_for() {
     assert_eq!(quartz("XI -- ca: Small(8.2pF) -- XO"), [""; 0]);
 }
 
+/// RM0440, 7.2.1: software that has set HSEON waits for HSERDY, and without a crystal that never comes.
+#[test]
+fn a_chip_and_its_crystal_know_each_other() {
+    let on = |chip: &str, wires: &str| {
+        let found = with(&format!("m: Clocked{chip}\nm.VCC -- V3\nm.GND -- GND\nnet XI\nnet XO\nm.XI -- XI\n{wires}"));
+        found.into_iter().filter(|c| c == "C065").collect::<Vec<_>>()
+    };
+    let loads = "XI -- ca: Small(15pF) -- GND\nXO -- cb: Small(15pF) -- GND";
+    let straight = format!("m.XO -- XO\nXI -- y: Quartz -- XO\n{loads}");
+    let spared = format!("m.XO -- rx: Res(1k) -- XO\nXI -- y: Quartz -- XO\n{loads}");
+    assert_eq!(on("(hse: 8MHz)", &straight), [""; 0]);
+    assert_eq!(on("(hse: 8MHz)", &spared), [""; 0]);
+    assert_eq!(on("", &format!("m.XO -- XO\n{loads}")), [""; 0]);
+    // Not told, told of another one, not there, and with only one end at the chip
+    assert_eq!(on("", &straight), ["C065"]);
+    assert_eq!(on("(hse: 16MHz)", &straight), ["C065"]);
+    assert_eq!(on("(hse: 8MHz)", &format!("m.XO -- XO\n{loads}")), ["C065"]);
+    assert_eq!(on("(hse: 8MHz)", &format!("XI -- y: Quartz -- XO\n{loads}")), ["C065"]);
+}
+
 #[test]
 fn signals() {
     assert_eq!(with("g2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\ng2.A -- V3\ng.Y -- g2.Y"), ["C007"]);
@@ -245,18 +276,25 @@ fn a_test_point_with_a_price() {
 /// Some chips have a ground of their own beside that of the device, and inputs are set by tying them to it.
 #[test]
 fn what_a_chip_holds_itself() {
-    let tied = |line: &str| {
+    let found = |line: &str| {
         let extra =
             format!("g2: Efuse\ng2.VCC -- V3\ng2.GND -- GND\ng3: Efuse\ng3.VCC -- V3\ng3.GND -- GND\ng3.SET -- GND\nnet OWN\n{line}");
-        let part = "part Efuse { class other; pin 1 VCC power-in operating 3V..4V; pin 2 GND ground; pin 3 SET input vih 1.2V vil 1.1V; pin 4 RTN analog; footprint \"F\" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm rect }; body 3mm x 3mm x 1mm }";
-        let found = codes(&format!("use checked\n{part}\ndevice T {{ {BASE}\n{extra}\n}}"));
-        found.contains(&"C011".to_string())
+        let part = "part Efuse { class other; pin 1 VCC power-in operating 3V..4V; pin 2 GND ground; pin 3 SET input vih 1.2V vil 1.1V absolute -0.3V..4V; pin 4 RTN analog; footprint \"F\" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm rect }; body 3mm x 3mm x 1mm }";
+        codes(&format!("use checked\n{part}\ndevice T {{ {BASE}\n{extra}\n}}"))
     };
+    let tied = |line: &str| found(line).contains(&"C011".to_string());
     assert!(!tied("g2.SET -- OWN -- g2.RTN"));
     assert!(!tied("g2.SET -- r: Res(1k) -- OWN -- g2.RTN"));
     // That of another chip says nothing about it.
     assert!(tied("g2.SET -- OWN -- g3.RTN"));
     assert!(tied("g2.SET -- OWN"));
+    // What a divider leaves over it is not the whole supply.
+    let divided = |low: &str| {
+        let found = found(&format!("VIN -- r1: Watt(10k) -- g2.SET -- r2: Watt(4.7k) -- OWN\n{low}"));
+        found.contains(&"C010".to_string())
+    };
+    assert!(!divided("OWN -- g2.RTN"));
+    assert!(divided("OWN -- g3.RTN"));
 }
 
 #[test]
@@ -267,6 +305,27 @@ fn dividers() {
     assert_eq!(halves("22k"), [""; 0]);
     assert_eq!(halves("68k"), ["C010"]);
     assert_eq!(halves("4.7k"), ["C009"]);
+}
+
+/// A diode across the load of a full bridge is a short for one of the two directions, unless the bridge is wired
+/// never to take that.
+#[test]
+fn a_diode_across_a_bridge() {
+    let two = |second: &str| {
+        with(&format!("b: Bridge\nb.VM -- VIN\nb.GND -- GND\nb.IN1 -- g.Y\nb.IN2 -- {second}\nb.OUT2 -- d: Freewheel -- b.OUT1"))
+    };
+    assert_eq!(two("GND"), [""; 0]);
+    assert_eq!(two("g.Y"), ["C020"]);
+}
+
+/// An input that watches for too much voltage is low as long as all is well. What lies between its two
+/// thresholds is no level, and what logic makes of it still has to be read.
+#[test]
+fn a_divider_for_too_much() {
+    let watches = |low: &str| with(&format!("w: Guard\nw.GND -- GND\nVIN -- t: Watt(10k) -- w.OVLO -- b: Watt({low}) -- GND"));
+    assert_eq!(watches("2.2k"), [""; 0]); // 0.9 V of 5 V
+    assert_eq!(watches("3k"), ["C009"]); // 1.15 V
+    assert_eq!(with("w: Guard\nw.GND -- GND\ng.Y -- t: Watt(10k) -- w.OVLO -- b: Watt(2.2k) -- GND"), ["C009"]);
 }
 
 /// A resistor in series with a button divides what the pull-up leaves.
@@ -696,6 +755,20 @@ fn chips_that_nobody_listens_to() {
     assert_eq!(half("logic", "h.DP -- r: Res(1k) -- GND"), [nothing]);
 }
 
+/// The bare chips can stand on a board with the rules that a source has if it says nothing.
+#[test]
+fn footprints_of_the_microcontrollers_keep_the_rules() {
+    let chips = [("ch32v003", "Ch32v003"), ("stm32", "Stm32g031g8"), ("stm32", "Stm32g431cb"), ("stm32", "Stm32g474rb")];
+    for (package, chip) in chips {
+        let mut project = Project::detached();
+        project.overlay.insert("hw/main.nhl".into(), format!("use mcu/{package}\ndevice T {{\nnet GND ground\nmcu: {chip}\n}}\n"));
+        let c = compile(&project);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let wrong: Vec<_> = nihilo_check::check(&d).0.into_iter().filter(|d| d.code == "C037").collect();
+        assert!(wrong.is_empty(), "{chip}: {wrong:?}");
+    }
+}
+
 /// The same as the rule check of the finished board says, only earlier.
 /// What a package draws finer than the factory makes it is known before there is a layout.
 #[test]
@@ -781,11 +854,12 @@ fn enclosure() {
     let screws = "test-points none; screws \"M2.5\" inset 3.5mm;";
     assert_eq!(shell(screws, "enclosure { }"), [""; 0]);
     assert_eq!(shell(screws, "enclosure { }\nlimits { size 41mm x 60mm x 60mm }"), ["C032"]);
-    // Without an enclosure the board has to keep to it.
+    // Without an enclosure the board has to keep to it, with the jack, which reaches 2 mm over an edge.
     let bare = |size: &str| codes(&changed("limits {", &format!("limits {{ size {size};")));
-    assert_eq!(bare("40mm x 40mm x 60mm"), [""; 0]);
+    assert_eq!(bare("42mm x 42mm x 60mm"), [""; 0]);
+    assert_eq!(bare("41.9mm x 41.9mm x 60mm"), ["C032"]);
     assert_eq!(bare("39.99mm x 40mm x 60mm"), ["C032"]);
-    assert_eq!(bare("40mm x 40mm x 1.6mm"), ["C032"]);
+    assert_eq!(bare("42mm x 42mm x 1.6mm"), ["C032"]);
     // Exactly as high as allowed, however the sum is rounded.
     let source = |wall: u32, limit: &str| {
         let device = changed("test-points none;", screws);
@@ -949,4 +1023,15 @@ fn a_board_that_nothing_holds() {
     assert_eq!(board(two, ""), [nihilo_ir::Severity::Note]);
     assert!(board(two, "screws \"M3\" inset 4mm").is_empty());
     assert!(board("a: Jack\na.P -- V\na.N -- GND", "").is_empty());
+}
+
+/// What moves something and says nothing about the day on which a part of it breaks.
+#[test]
+fn nobody_said_what_must_hold() {
+    let motor = "use checked\nuse chip/tiny\ndevice T { BASE\n m: Spins\n m.P -- V3\n m.N -- GND\n SAFETY }".replace("BASE", BASE);
+    let found = check(&motor.replace("SAFETY", ""));
+    let note = found.0.iter().find(|d| d.code == "H013").unwrap();
+    assert_eq!((note.severity, &note.subject[..]), (nihilo_ir::Severity::Note, &["m".to_string()][..]));
+    assert!(!codes(&motor.replace("SAFETY", "safety { volts V3 ..4V }")).contains(&"H013".into()));
+    assert!(!with("").contains(&"H013".into()));
 }

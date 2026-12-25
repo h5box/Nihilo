@@ -1,0 +1,31 @@
+// S002
+// COM is open: when the coil is switched off, nothing holds the voltage at the output.
+use transistor/darlington
+use world/bench-supply
+use rig
+
+device Drivers {
+    net V24 24V
+    net GND ground
+    seven: Uln2003a
+    seven.E -- GND
+    harness {
+        main: BenchSupply
+        main.P -- V24
+        main.N -- GND
+        relay: Relay
+        relay.P -- V24
+        relay.M -- seven."2C"
+        drive: Channel
+        drive.V -- V24
+        drive.GND -- GND
+        drive.B -- seven."2B"
+    }
+}
+
+scenario it-shows for 12ms {
+    set main.volts 24V
+    set drive.held 1
+    set drive.volts 5V
+    at 6ms set drive.volts 0V
+}

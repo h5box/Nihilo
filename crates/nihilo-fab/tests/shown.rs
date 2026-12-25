@@ -54,28 +54,30 @@ fn bridges(layers: u8, copper_um: u32) -> Design {
     boards::device(&format!("use passive, connector/header, transistor/mosfet\n{parts}\ndevice T {{\n{s}\n{board}\n}}"))
 }
 
+/// These parts carry the current, all others nothing.
+fn run(d: &Design, on: &[&str]) -> SimReport {
+    let mut node = NodeReport {
+        parts: vec![PartStress::default(); d.parts.len()],
+        nets: vec![NetStress::default(); d.nets.len()],
+        ..NodeReport::default()
+    };
+    for path in on {
+        node.parts[d.part_by_path(path).unwrap()].avg_amps = AMPS;
+    }
+    SimReport {
+        scenario: on.concat(),
+        fidelity: Fidelity::Exact,
+        passed: true,
+        seconds: 5.0,
+        host_seconds: 0.0,
+        checks: Vec::new(),
+        nodes: vec![node],
+    }
+}
+
 /// The load is driven one way and the other.
 fn runs(d: &Design) -> Vec<SimReport> {
-    let one = |on: [&str; 3]| {
-        let mut node = NodeReport {
-            parts: vec![PartStress::default(); d.parts.len()],
-            nets: vec![NetStress::default(); d.nets.len()],
-            ..NodeReport::default()
-        };
-        for path in on {
-            node.parts[d.part_by_path(path).unwrap()].avg_amps = AMPS;
-        }
-        SimReport {
-            scenario: on.concat(),
-            fidelity: Fidelity::Exact,
-            passed: true,
-            seconds: 5.0,
-            host_seconds: 0.0,
-            checks: Vec::new(),
-            nodes: vec![node],
-        }
-    };
-    vec![one(["h0", "l1", "r1"]), one(["h1", "l0", "r0"])]
+    vec![run(d, &["h0", "l1", "r1"]), run(d, &["h1", "l0", "r0"])]
 }
 
 /// What is wrong with the board that comes out, by the rules and by the physics.
@@ -111,13 +113,62 @@ fn wrong(layers: u8, copper_um: u32, seed: u64) -> Vec<String> {
 #[test]
 fn a_run_tells_what_flows() {
     std::thread::scope(|s| {
-        for (layers, seed) in [(2, 2), (4, 0)] {
+        for (layers, copper_um, seed) in [(2, 35, 3), (4, 70, 0)] {
             s.spawn(move || {
-                let found = wrong(layers, 70, seed);
+                let found = wrong(layers, copper_um, seed);
                 assert!(found.is_empty(), "{layers} layers: {found:#?}");
             });
         }
     });
+}
+
+/// A supply that goes through the board to a motor, with the bench on both plugs as in a scenario.
+const STRIP: &str = "use connector/screw-terminal, world/bench-supply, world/bench-load, passive
+device Strip {
+    net VIN 12V; net GND ground
+    in: Screw2; out: Screw2; in.P1 -- VIN; in.P2 -- GND; out.P1 -- VIN; out.P2 -- GND
+    VIN -- c: Cap(100nF) -- GND
+    harness {
+        supply: BenchSupply; supply.P -- in.P1; supply.N -- in.P2
+        motor: BenchLoad; motor.P -- out.P1; motor.N -- out.P2
+    }
+    board { size 40mm x 30mm; test-points none; place in edge left; place out edge right }
+}";
+
+/// Without what the run shows the way to the motor is a track, and it gets too hot. What needs no
+/// more than a track changes nothing at all.
+#[test]
+fn ten_amps_nobody_wrote_down() {
+    let d = boards::device(STRIP);
+    let o = LayoutOptions { seed: 1, effort: 1 };
+    for (amps, too_hot) in [(10.0, true), (0.5, false)] {
+        let mut run = run(&d, &["supply", "motor"]);
+        run.nodes[0].parts.iter_mut().filter(|p| p.avg_amps > 0.0).for_each(|p| p.avg_amps = amps);
+        let shown = Shown::by(&d, &demands(&d, std::slice::from_ref(&run)));
+        let vin = d.net_by_name("VIN").unwrap();
+        assert_eq!(shown.nets, if too_hot { vec![(vin, amps)] } else { Vec::new() });
+        let [blind, seeing] = [&Shown::default(), &shown].map(|s| layout_for(&d, s, &o, &mut |_| {}).unwrap());
+        let hot = |l: &Layout| {
+            let rails = warmed(&d, l, std::slice::from_ref(&run), rails(&d, l, std::slice::from_ref(&run)));
+            let found = findings(&d, &PhysicsReport { rails, ..PhysicsReport::default() }).0;
+            found.iter().any(|f| f.code == "P003" && f.severity == Severity::Error)
+        };
+        assert_eq!((hot(&blind), hot(&seeing)), (too_hot, false), "{amps} A");
+        let same = serde_json::to_string(&blind).unwrap() == serde_json::to_string(&seeing).unwrap();
+        assert_eq!(same, !too_hot, "{amps} A");
+    }
+}
+
+/// The larger of what the source says and of what a run shows counts.
+#[test]
+fn a_stated_current_is_a_least() {
+    for (said, wanted) in [("4A", Some(10.0)), ("20A", None)] {
+        let d = boards::device(&STRIP.replace("VIN 12V", &format!("VIN 12V amps {said}")));
+        let mut run = run(&d, &["supply", "motor"]);
+        run.nodes[0].parts.iter_mut().filter(|p| p.avg_amps > 0.0).for_each(|p| p.avg_amps = 10.0);
+        let shown = Shown::by(&d, &demands(&d, &[run]));
+        assert_eq!((shown.nets.first().map(|n| n.1), shown.most.len()), (wanted, 0), "{said}");
+    }
 }
 
 /// `cargo test --release --test shown more -- --ignored --nocapture`

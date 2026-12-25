@@ -25,7 +25,7 @@ behaves like the finished device, and the files a factory needs to build it.
 | `nihilo-mech` | enclosure and jig solids, STEP and STL | ir, geom |
 | `nihilo-solid` | parts that carry load: exact solids from named features, mass, STEP and STL | ir |
 | `nihilo-physics` | steady heat, copper drop, edge quality, emission estimate | ir, geom |
-| `nihilo-lab` | whatever needs many simulations: evolve, redteam, test plan and its coverage | ir, geom, lang, native, check, mech |
+| `nihilo-lab` | whatever needs many simulations: evolve, redteam, replay, test plan and its coverage | ir, geom, lang, native, check, mech |
 | `nihilo-decompile` | factory files → source | ir, geom, lang |
 | `nihilo` | the CLI, the MCP server, the viewer, order packages, `init` | all |
 
@@ -91,6 +91,15 @@ that went into them, so an edit recompiles only what it touches:
 Part *values* are data, not code: a `Session` takes them from the `Design` it is
 started with. Changing a resistor recompiles nothing, unless the firmware uses its
 value.
+
+### The system below
+
+The process of a session asks the system for five things: bytes from and to the other side, a cry on
+standard error, a tick for each quarter of a second it has computed, and a word before it dies of a crash.
+`rt/host.h` names them; `host_posix.c` and `host_windows.c` do them, and nothing else in `rt/` knows a system.
+`session/line.rs` is the other end. On Windows clang has no C library. `src/host.rs` therefore brings the
+declarations that models may use (`rt/windows/*.h`), links with `ucrtbase.dll`, which belongs to the system,
+and adds what that has not (`rt/windows/base.c`). A model that includes another header does not compile there.
 
 ### Device state
 
@@ -210,6 +219,11 @@ there or not, that a password is wrong, that bytes come in order or a connection
 802.11 or segments of TCP. Models that want to be told apart in the air bring a number of their own, for a
 model cannot know which part it is.
 
+A gate driver that knows how its two transistors switch says so with `nh_half_bridge`, and the
+circuit takes their mean over a period instead of a dozen edges. It answers false where that would
+not be the same, and the driver makes the edges. `gate-driver/drv8323` is the example: how it finds the
+beat of the pulses, when it begins and what ends it.
+
 ### Shafts
 
 What turns together is a net of `shaft` ports. `rt/shaft.c` adds up torques, moments of inertia,
@@ -284,7 +298,7 @@ is the minimum of a convex function; Newton's method finds it in one or two roun
 is the motion itself, with an error proportional to the step.
 
 Dry friction is ideal but for a speed of 1e-6 rad/s that it lets through. A stop is as good as rigid and does
-not bounce. A gear loses a share of what it passes on, `1 - efficiency` when the motor drives and
+not bounce. Friction and damping of the motor come before the gear. The gear loses a share of what they leave, `1 - efficiency` when the motor drives and
 `1 - efficiency_back` when the load does, as dry friction that follows the torque of the step
 before. With `Gear` the rotor moves by itself behind a spring with play.
 
@@ -298,6 +312,10 @@ A circuit takes many steps within one of the bodies. `nh_bodies_lend` gives it t
 an angle, a speed, an inertia and a constant torque with everything in them that hangs on it, rubs or stands at a
 stop. `nh_bodies_take` turns the speed that the circuit ends with into the mean torque of the motor, and after the step the
 shaft has that speed.
+
+A model that turns a shaft tells what drives as `nh_torque` and what rubs, losses of a gear among it, as `nh_friction`. Friction
+that a model works out itself and tells as a torque holds until it looks again, and by then the joint may have run against its stop: it
+is then thrown back.
 
 The arm of `registry/world/so101` does the same in a device: its six joints are shafts, on which servos hang, and the
 engine is asked every millisecond.
@@ -336,14 +354,29 @@ world and its z points up. `Moving::acts` takes `block`, `release`, `load` and `
 Outside of the crate places are `nihilo_ir::solid::Pose` in millimetres, inside `space::Pose` in metres; `From` in `space.rs` is the only
 way between them. Beware: `solid::Pose::then` goes from the inside out, `space::Pose::carry` from the outside in.
 
-`identify` finds stiffness, damping, friction, rotor, delay and the limits of the target of every joint from a record of
-commands and angles alone, as a real machine gives them. The links weigh what the description says. The whole machine is played
+`identify` finds stiffness, damping, friction, rotor and delay of every joint from a record of
+commands and angles alone, as a real machine gives them, and if the record shows them the limits of the target, the most torque that the loop
+asks for and what the gear loses. The links weigh what the description says. The whole machine is played
 to the commands (`c/replay.c`) with other values until its angles are those of the record; as the joints hardly disturb each other, one replay
 tries a value of each at once until the last few rounds. Volts and amperes of a motor, if there, give its resistance and its constant from sums over
-stretches of 0.1 s, so that no angle has to be differentiated. The uncertainty takes stretches of the record as independent, not samples.
+stretches of 0.1 s, so that no angle has to be differentiated. The uncertainty is that of leaving out one stretch of the record after the other.
 From 16 s of an SO-101 that MuJoCo moved, seen 50 times a second through an encoder of 4096 steps, it finds the
-stiffness and damping of the five joints that carry something within 5 %, friction and rotor within 10 %, in some twenty seconds,
-and nothing is off by more than four times its stated uncertainty. The last corrections play in steps of 0.1 ms, and slopes are taken
+stiffness and damping of the five joints that carry something within 5 %, friction and rotor within 10 %, in two to four minutes,
+and nothing is off by more than four times its stated uncertainty. With motors that give out at 2 N m, it finds that, stiffness,
+damping and rotor of the four that carry most within 1 %. From 12 s of the arm of `examples/arm-driver`, whose firmware, board and
+six STS3215 were simulated, the three joints that carry the arm come to within 0.12 degrees (root mean square), and to these values:
+
+| | of the servo's model | lift, elbow, wrist |
+|---|---|---|
+| stiffness | 18.2 N m/rad | 17.9, 17.7, 16.8 |
+| damping | 1.26 N m s/rad | 1.18, 1.17, 1.10 |
+| friction | 0.20 N m | 0.19, 0.19, 0.18 |
+| rotor | 0.028 kg m2 | 0.024, 0.023, 0.022 |
+| loss of the gear | 52 % | 52, 52, 48 |
+| most torque of the loop | 6.4 N m | 6.0, 6.0, 5.6 |
+| acceleration of the target | 39.0 rad/s2 | 39.0, 38.7, 38.9 |
+
+The valleys of such a search are long and have false ends, so it starts from several places, also from what fits another joint. The last corrections play in steps of 0.1 ms, and slopes are taken
 along directions that differ (`Search::basis`): on a jaw that weighs nothing all values could grow together unseen, and the
 uncertainty has to say so.
 
@@ -411,8 +444,8 @@ firmware can include the freestanding headers, and `fw/builtins.c` and
 `fw/softfloat.c` supply multiplication, division, memory functions and floating
 point where the chip has none, `fw/math.c` `sqrtf` and `fmaf`.
 
-For a Cortex-M the target is `thumbv6m-none-eabi`, or `thumbv7em-none-eabihf` with
-`-mcpu=cortex-m4 -mfpu=fpv4-sp-d16`. `fw/arm.c` gives those routines the names and the ways of passing
+For a Cortex-M the target is `thumbv6m-none-eabi`, `thumbv7em-none-eabihf` with
+`-mcpu=cortex-m4 -mfpu=fpv4-sp-d16`, or `thumbv8m.main-none-eabihf` with `-mcpu=cortex-m33 -mfpu=fpv5-sp-d16`. `fw/arm.c` gives those routines the names and the ways of passing
 values that Arm's run-time ABI asks for. What starts such a chip is the same for all of them:
 `fw/cortex.c` from reset to `main()`, `fw/cortex.ld` with the sections, `fw/cortex.h` for the
 vectors, the interrupt controller and code in fast memory. A package adds its memories and
@@ -435,7 +468,8 @@ that the program copies to RAM is translated, too: each block is
 compared with what stands in RAM before it runs, and what has changed is interpreted. If it is an
 instruction that stands anywhere in the image, that has an entry already. For RISC-V
 `interp_rv32.h` decodes what does not; on other processors code that is made at run time is a fault
-that is told.
+that is told, apart from the few instructions that `InstructionSet::composed` names because a known library makes
+them: the SDK of the RP2350 writes jumps into RAM to chain the handlers of an interrupt.
 
 A chip has one flash and one RAM; `McuInfo.windows` names the other addresses at which parts of them
 are seen: tightly coupled RAM, flash that is mapped twice. `aot/memory.rs` turns an address into a place
@@ -445,7 +479,7 @@ A model is not asked about addresses in windows. Of the flash only the image has
 tables; what is erased behind it is one directive for the assembler, so that 4 MiB cost no time.
 
 With `McuInfo.cache` each line of flash from which code is fetched goes through a cache that replaces the
-line used least recently, translated and interpreted alike: `NH_LINE` stands in a block where a line
+line used least recently, or the one that came first, translated and interpreted alike: `NH_LINE` stands in a block where a line
 begins, `through_cache()` in front of an interpreted instruction. A line that is not there costs what
 the model has said; a run may end there, or the core would get further ahead than 64 cycles. Loops
 that only wait are left out only while all their lines are there. What is read from flash as data is paid
@@ -478,10 +512,19 @@ Every fault is told with what the firmware did, also if the firmware has a handl
 A bus error comes after the instruction that caused it: `BFAR` is right, the saved `pc` may be a few
 instructions late. Entering a handler takes the cycles Arm names for memory without
 wait states: 12 (M4), 15 (M0+), 6 from one handler into the next, 29 when floating-point
-registers are stored at once; the way back takes 8, which is an estimate. The memory protection
+registers are stored at once; the way back takes 8, which is an estimate, and so is everything about the time
+of the M33, for which Arm publishes no cycles: it counts like the M4. The memory protection
 unit, trace and debugging are not modelled, and firmware that switches them on is told.
 
-`src/thumb.rs` decodes Armv6-M and Armv7E-M with single precision floating point, and
+An exception that finds no memory for its frame, or no room above the limit of the stack, has not begun: it and the
+fault compete, and the more important one comes first (`tests/thumb/nowhere.c`, `tests/thumb/limits.c`).
+
+The limits of the two stacks came with Armv8-M. Whatever moves the stack pointer there says so first with an
+`Op::Limit`; the model puts the limit in force into `x[16]` of `nh_cpu` and sets `NH_TRAP_STACK` while there is one.
+A Cortex-M33 with the Security Extension (`secure` in its `nh_cortex_chip`) runs everything in the secure state, in
+which it starts.
+
+`src/thumb.rs` decodes Armv6-M, Armv7E-M with single precision floating point and Armv8-M Mainline with the same, and
 `src/thumb/lower.rs` says what each instruction does in the operations of `src/ops.rs`. What an
 encoding must not be by Arm's manual (UNPREDICTABLE) is no instruction here. An IT hands its
 conditions on as the context of the next instruction. Data that looks like an IT may stand in front of
@@ -498,7 +541,9 @@ have the same output as under QEMU, translated and interpreted (`tests/thumb/tra
 
 ### STM32
 
-All of them are one package, `registry/mcu/stm32`. `g431.c` and `g474.c` are tables of what one chip has:
+Those of the families G4 and G0, whose blocks are nearly the same by the headers of ST, are one package,
+`registry/mcu/stm32`; the STM32F405, whose blocks have those names and other registers, is `registry/mcu/stm32f4`, made
+the same way. `g431.c`, `g474.c` and `g031.c` are tables of what one chip has:
 blocks of registers with address, clock enable and kind, interrupts, timers with their
 abilities, inputs of the converters. Each includes `soc.c`, which knows no chip, and that the kinds of
 blocks in `soc/`. A block gets reads and writes by offset only while its clock runs; outside of that
@@ -506,7 +551,9 @@ the access is a fault, as in silicon nobody would answer. A block that is in the
 model says so when firmware touches it. Blocks that work in time have an alarm each; the one
 wake-up of the part is the earliest of all and of the core. Timers go from event to event, never
 cycle by cycle, and are compared at random with a second, slow description that does
-(`tests/stm32/timer.c`). All test programs run for each chip; `BIG` names the pads of the G474.
+(`tests/stm32/timer.c`). What the families do in different ways lies in
+files of its own, `clock_g0.c` beside `clock_g4.c`. All test programs run for each chip that has what they
+test; `BIG` names the pads of the G474.
 
 The drivers in `fw/` reach registers through `stm32_io.h` only. The tests of `nihilo-native` put
 another file of that name in front of it and so run the same drivers on this computer against the
@@ -518,6 +565,23 @@ program, which knows `hal.h` and no chip. A new chip is one entry in `CHIPS` of 
 and how it gets its supplies. What a chip lacks its `hal_mcu.h` does not define as `HAL_HAS_..`; the
 suite then leaves the case out and says so. A second test compares the headers with the cases, so that no
 function is without one unnoticed. `NIHILO_DRIVERS=uart,stm32g431` runs only what is named.
+
+### A further chip
+
+There are the CH32V003 for the smallest things, the ESP32-C3 for radio, the STM32G031 as a cheap node, the STM32G431
+and STM32G474 for motors and CAN FD, and the STM32F405, which many published motor controllers have. A further one is
+worth its work if it brings what none of these has. It needs a core whose instructions `src/rv32.rs` or `src/thumb.rs`
+decodes (the double precision of an STM32H7 and the Armv8-M of an RP2350 are more than that), and then, each compared with something that
+is not ours:
+
+1. The part: pins, pads and alternate functions by a generator in `tools/` from the maker's own data, never typed.
+2. The model from the reference manual, block by block: clocks and their limits, flash and its wait states, pins with their
+   interrupts, resets first. What is not modelled is in the table of blocks all the same, so that it is refused by name.
+3. Start-up code, linker script and the drivers behind `hal.h`, with a `hal_mcu.h` that says what they cannot do.
+4. Its entry in `CHIPS` of `drivers.rs`. The chip is there when that suite passes with nothing left out that it has.
+5. A witness: a finished image that says the same on a board which QEMU plays, if it plays one, and a program on the
+   library of the maker (`tests/stm32_library.rs`). The library has found faults that our own tests had not: it does
+   things in another order, and other people's firmware does as it does.
 
 ### Rust interface
 
@@ -638,10 +702,10 @@ pub fn factory_files_with(d: &Design, l: &Layout, beside: &Beside) -> Vec<(Strin
 /// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`; `<name>.kicad_dru` where the
 /// voltage of a net asks for distances of its own.
 pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
-/// `plastic_cm3`: volume of the printed parts of one device.
-pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostReport;
+/// `Bodies`: the volume of the enclosure of one device, and its solids.
+pub fn cost(d: &Design, l: &Layout, bodies: &Bodies, devices: u32) -> CostReport;
 /// Several kinds of board in one machine: an order for each, and one table of all parts.
-pub struct Job<'a> { pub name: &'a str, pub d: &'a Design, pub l: &'a Layout, pub plastic_cm3: f64, pub each: u32 }
+pub struct Job<'a> { pub name: &'a str, pub d: &'a Design, pub l: &'a Layout, pub bodies: Bodies, pub each: u32 }
 pub fn machine_cost(jobs: &[Job], machines: u32) -> MachineCost;
 /// `order.md`. `purchase.csv` among the factory files is for `limits.quantity` devices.
 pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String;
@@ -673,7 +737,9 @@ impl Solid {
 /// What each load of the source does, and M007 where it is too much.
 pub fn strength(spec: &SolidSpec, solid: &Solid) -> Result<(Vec<Holds>, Diags), Diag>;
 /// The steps of each assembly in words, its mass and lists, and M009 to M011 where it does not go together.
-pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)]) -> (Vec<Assembled>, Diags);
+pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)], ready: Vec<Assembled>) -> (Vec<Assembled>, Diags);
+/// The device or a piece of it as something that `assemble` can put: `ready`.
+pub fn device(name: &str, bodies: Vec<Piece>) -> Assembled;
 
 // nihilo-physics
 /// The heat of every part in the scenario that heats it most.
@@ -728,17 +794,21 @@ there is room; analog nets count more than others, those of a shunt still more
 and those of a crystal most, so that it gets the place at its pins. These distances are
 taste, no rule: nothing reports when they are not kept. Around a chip with a pitch of 0.5 mm or
 less and a pad for the heat below it, room for a row of vias stays free, because its tracks leave
-it only outwards. Large ceramic capacitors keep away from edge and screws (F028). The ways of
+it only outwards. Large ceramic capacitors keep away from edge and screws (F028).
+What takes sparks is drawn to the plugs that it is connected to (F032): `nihilo_geom::place::struck`
+says which parts these are, for the placer and for the rule. The ways of
 nets whose `amps` need an area cost more by the millimetre, and so does what the pads of others
 take from their width. Whether the copper is wide enough shows only once it is there: `layout`
 sends the stated current from every contact of such a net to every other but capacitors and asks the
 rule of P003 (`layout/warm.rs`). While a place gets too warm it routes the same arrangement again
 with that in mind (`layout/cool.rs`), and then tries twelve others at most.
-Where the source states nothing, the runs do: `nihilo_physics::demands` finds what flows
+Where the source states less, the runs count: `nihilo_physics::demands` finds what flows
 in them, `Shown` turns it into `amps` of the net and the most that each part gives or takes, and
-from the layout on the design of `fab` and `view` states these currents, so that the rules, KiCad
-and the report see the same as the router. The amperes are rounded up to two digits: a run that
-differs a little gives the same board. `fab --draft` runs nothing, knows only `amps`, and says so.
+the rules, KiCad and the report judge the design with these currents, as the router did. The device
+itself stays what the source says, so that attacks and test plans need not run again (F031 tells
+the difference). The amperes are rounded up to two digits: a run that differs a little gives the
+same board. `fab --draft` runs nothing; it takes the currents that `fab` has found for the same
+source, and says so if there are none.
 
 If the best attempt leaves a few connections open, `layout` searches again with two, three and
 four and a half times the room between parts until none is open. Such a board takes several times
@@ -826,7 +896,7 @@ Enclosures and jigs stay with the slabs of `nihilo-mech`, which are faster and s
 ### The bench of whole boards
 
 What a change of the placer or the router is worth shows only on whole boards.
-`crates/nihilo-fab/tests/bench.rs` lays out ten of our own with 48 parts and more, and those
+`crates/nihilo-fab/tests/bench.rs` lays out eleven of our own with 48 parts and more, and those
 of [PCBench](https://github.com/PCBench/PCBench) that `bench/chosen.txt` names. The boards of
 PCBench belong to many people and none of them is in this repository.
 
@@ -900,6 +970,8 @@ pub fn evolve(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Resu
 /// `evolve`, with an account of what was left out.
 pub fn explore(p: &Project, d: &Design, o: &EvolveOptions, w: &mut Watch) -> Result<Evolution, Diags>;
 pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags>;
+pub fn replay(p: &Project, d: &Design, record: &str, o: &ReplayOptions, w: &mut Watch) -> Result<ReplayReport, Diags>;
+pub fn assault(s: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags>;   // on a machine
 pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<TestPlan, Diags>;
 pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmware], w: &mut Watch) -> Result<Coverage, Diags>;
 ```
@@ -952,7 +1024,11 @@ first one, with their own values from `Session::start`. Runs at the ends of a to
 always keep the image, because that is what will be flashed. Verdicts without findings
 are kept.
 
-**redteam** derives its attacks from the device: every connector is touched, reversed and
+**redteam** makes first what is cheap and often deadly (`Attack::first`: a spark into each contact, a
+wire that slips to the contact beside, a supply the wrong way round) and `fab` makes these even for a board
+with errors of its own. A second blow (`twice.rs`) falls while the device deals with the first, and no
+scenario plays meanwhile, for it might take the device out of the state in which the blow has to find it.
+It derives its attacks from the device: every connector is touched, reversed and
 hit by sparks, every supply sags, every bus is disturbed, power fails at every moment of
 the start. An undisturbed run tells which moments hurt: the bits of a transfer, the voltages
 at which parts wake up, how long a supply takes to fall to each of them, and when to cut it so
@@ -969,6 +1045,27 @@ contact meets more volts than the plug brings. Where a source of the harness sta
 than ground, as a cell behind its protection, that contact is only touched with ground: any voltage
 there is a short of the source. Contacts on ground are not struck and are listed
 as not tested. What could not be simulated is `Unknown`.
+
+**replay** holds a record of a real device against the simulated one. Both run the same firmware with the same black box, so
+the two records are made by the same lines of C: what is noted, when, and what is left out as too small. Inputs
+and commands of the record become stimuli. The firmware notices them a little after they happen, and how
+much later depends on where its loop is; so the script is played up to six times, each input moved by what the last
+run was late. Contacts do not bounce by themselves, as every bounce that was seen is in the record.
+Measured values are equal if they are within two steps of what the other had within the slack around that moment,
+states if the other had the same one, events if they come in order; of a count, which goes on over a reset, only
+how far it has gone since the record began. Then:
+
+1. Another piece of the same design? Each value with a tolerance, and each supply, is moved alone and the record of
+   that kept. Least squares within the tolerances give the one set of deviations that comes closest
+   for the whole record, and a device with it is simulated. If it agrees, that is all (H026). The corners of the
+   tolerances would not do: between them lies much that no single piece does.
+2. One number that is wrong? Every candidate is tried at values far from its own, over the record up to two seconds
+   after the parting, and judged by what the least squares of step 1 leave of the difference. The best eight are narrowed down
+   in five rounds. Named are those that leave at most twice as much as the best, and none that leaves 30 % of the
+   difference. If some agree until the end of the record, only those are named.
+3. A joint or a bridge? Only if no number explains all: each joint is a resistor in a circuit of its own, all bridges are
+   resistors in one circuit, and the search is that of step 2. A device that takes four times the work of the sound one is
+   given up, and the report has the number of those.
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.
 Before any attack one of them is tried on an undisturbed one, at four moments that have nothing
@@ -1049,6 +1146,11 @@ Where no package says how much pieces differ, redteam assumes: capacitors 20 %, 
 4.75 V to 5.5 V at the plug, other supplies 5 %. A connector that is no USB socket lets people
 plug in the next common voltages (5, 9, 12, 24 V) and exchange neighbouring wires.
 
+**assault** is the same for a machine. An undisturbed run of each scenario tells when each joint is fastest; the attacks are steps
+(`MachineAction`) put into the scenario at that moment, which then goes on for 0.3 s at least, and 1.1 s while a joint is held, since currents that heat
+count over a second. Only a loose plug leaves the promises of the scenario standing, moved to 110 ms after it. The work that a gear does to
+its joint tells a drive that pushes from one that brakes. A finding that the undisturbed run has as well is not the attack's.
+
 ### Steps from outside
 
 `nihilo step` lets a program outside close a loop around a device or a machine: a policy that is trained, a
@@ -1073,6 +1175,12 @@ What cannot be done is answered with `error`, a list of diagnostics, and the nex
 `python/nihilo_gym` speaks this in Python. Its `MachineEnv` is an environment of Gymnasium: a task says what an action
 is on the wire and what is seen of the answer, the rest, with values drawn from the seed of `reset`, is there. The
 checker of Gymnasium judges it in `crates/nihilo/tests/step.rs`.
+
+Bodies can also be those of another simulator. The part `Limbs` of `world/limbs` has up to fourteen shafts for servos or gears in a
+device. 10 us before each full millisecond it writes angle, speed and the mean torque that each shaft got from its motor; whoever is outside
+moves its bodies with these torques and sends back, for each shaft, the inertia that the bodies put on it and the torque
+with which they turn it. `Limbs` in `python/nihilo_gym/limbs.py` does that with MuJoCo, contacts included: the bodies there have the last word about
+where a joint is, and the shafts are led after them within 0.01 degrees. The joints feel each other a millisecond late. `examples/walker` walks this way.
 
 ## Production test
 
@@ -1237,8 +1345,10 @@ land patterns of the registry the parts, the registry their meaning. Positions o
 are matched with the pads, so unit, origin, side and sense of rotation of the list do not
 matter. Parts of a list without positions are found by the designators printed beside pads that
 fit them. A module of the registry is used where the board has exactly its parts with exactly
-its wires. Two layers only: a board with more is refused, because its nets would be wrong. Nothing
-relies on how a program draws: pads may be flashed or painted with lines, slots routed or
+its wires. Every layer of copper takes part in the nets, planes also when the file shows what is cut out of
+them, and a board of which one is missing is refused, because its nets would be wrong. The line around the
+board is taken apart into straight lines and arcs, and passes for an outline of the language only if what that
+draws lies within 0.02 mm of it. Nothing relies on how a program draws: pads may be flashed or painted with lines, slots routed or
 drilled hole by hole, and the strokes of a text come in any order.
 
 Whatever is not known is marked in the new source: `ASSUMED` where something was taken for

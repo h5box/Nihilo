@@ -6,6 +6,7 @@ typedef struct two {
     bridge b[2];
     bool powered, awake;
     nh_time wakes_at;
+    ignored ignored;
 } two;
 
 static void rails(nh_part *p, bool on) {
@@ -15,6 +16,8 @@ static void rails(nh_part *p, bool on) {
 #endif
     nh_load(p, SUPPLY, on ? AWAKE : ASLEEP);
 }
+
+static const char *const WHY[] = {0, "it sleeps"};
 
 static void go_on(nh_part *p, two *s) {
     nh_time now = nh_now(p), next = NH_NEVER;
@@ -34,9 +37,11 @@ static void go_on(nh_part *p, two *s) {
     } else if (!s->awake && now >= s->wakes_at) {
         s->awake = true;
     }
+    uint8_t to[2][2];
+    inputs(p, to);
+    bool asks = drives_with(to[0][0], to[0][1]) || drives_with(to[1][0], to[1][1]);
+    next = ignored_ask(p, &s->ignored, asks, !nh_level(p, ENABLE), WHY);
     if (s->awake) {
-        uint8_t to[2][2];
-        inputs(p, to);
         for (int i = 0; i < 2; i++) {
             bridge_ask(p, &KIND[i], &s->b[i], to[i][0], to[i][1]);
             next = earlier(next, bridge_step(p, &KIND[i], &s->b[i]));
@@ -57,6 +62,9 @@ static void power(nh_part *p, void *state, bool on) {
         bridge_off(p, &KIND[i], &s->b[i]);
     if (!on)
         return;
+    static const int DOWN[] = {PULLED_DOWN};
+    for (unsigned i = 0; i < sizeof DOWN / sizeof *DOWN; i++)
+        nh_pull(p, DOWN[i], NH_LOW);
     rails(p, false);
     go_on(p, s);
 }

@@ -89,6 +89,41 @@ fn a_converter_against_switches() {
     }
 }
 
+/// The controller of a converter thinks anew every few periods. What stands for the mean of the periods goes to where
+/// the new share puts it and does not follow an edge that is not there, picosecond by picosecond.
+#[test]
+fn a_share_that_changes_all_the_time() {
+    let leg = Leg { name: "x", high: "vin", mid: "sw", duty: &[0.3], hertz: 500e3, ohms: [0.03, 0.02], vf: 0.8, dead: 20e-9 };
+    let mut b = buck(&leg, 1.0);
+    // The capacitor for its upper gate, and what the gate takes.
+    b.element("boot", Capacitor, &["BOOT", "SW"], &[("farads", 100e-9), ("esr", 0.01)]);
+    b.resistor("gate", "BOOT", "SW", 1e4);
+    let d = Device::of(&b);
+    let (duty, out) = (d.param("leg.e.duty"), d.net("OUT"));
+    let (steps, each) = (300, 6e-6);
+    let mut text = String::new();
+    for n in 0..steps {
+        let t = f64::from(n) * each;
+        let share = 0.3 + 0.02 * (2.0 * PI * 2e3 * t).sin();
+        text += &format!("{} param {duty} {share:?} 0 1\n{} volts {out}\n", ps(t), ps(t + 0.99 * each));
+    }
+    text += &format!("{} end\n", ps(f64::from(steps) * each));
+    let (exact, fast) = (d.run(&text, &["exact"]), d.run(&text, &["fast", "time"]));
+    assert_eq!((exact.error(), fast.error()), (None, None));
+    // Not while the output comes up from nothing.
+    let course = |r: &Run| r.volts().iter().skip(100).map(|v| v.1[0]).collect::<Vec<_>>();
+    let (want, got) = (course(&exact), course(&fast));
+    let (low, high) = want.iter().fold((f64::MAX, f64::MIN), |(a, b), v| (a.min(*v), b.max(*v)));
+    assert!(high - low > 0.3, "{low} V to {high} V");
+    // The mean goes without the ripple of 10 mV, half of which may be there at any moment.
+    for (n, (got, want)) in got.iter().zip(&want).enumerate() {
+        close(&format!("V after step {n}"), *got, *want, 0.02);
+    }
+    let solves = fast.time().solves / f64::from(steps);
+    println!("{solves:.1} calls of a solver for each");
+    assert!(solves < 20.0, "{solves} calls of a solver for each");
+}
+
 /// A chip that holds its high side closed loses its supply: the switches open with it, and nothing goes through any
 /// more. Closed for good there is no edge to come at which that could be noticed.
 #[test]
@@ -583,5 +618,32 @@ fn a_battery_while_nothing_happens() {
             assert!((r.volts()[0].1[0] - want).abs() < 2e-4, "{way}: {:?} instead of {want}", r.volts());
             assert!(r.time().solves < 2e5, "{way}: {:?}, {farads:?}", r.time());
         }
+    }
+}
+
+/// Highest voltage at a capacitor of 1 uF that is plugged into 18 V behind 1.5 uH.
+fn plugged_in(half: f64, floor: f64, fidelity: &str) -> f64 {
+    let mut b = Bench::new();
+    b.supply("BENCH", 18.0).supply("VIN", 18.0).source("bench", "BENCH", 18.0, 1e-3);
+    b.element("plug", Switch, &["BENCH", "A"], &[("ron", 0.22), ("roff", 1e9), ("closed", 0.0)]);
+    b.element("cable", Inductor, &["A", "VIN"], &[("henries", 1.5e-6)]);
+    b.element("c", Capacitor, &["VIN", "GND"], &[("farads", 1e-6), ("v_half", half), ("floor", floor)]);
+    let d = Device::of(&b);
+    let mut script = Script::default();
+    script.at(1e-6, Change::Param { param: d.param("plug.e.closed"), value: 1.0, until: 0.0, tuned: false });
+    let r = d.run(&asking(&script, 0.0, 60e-6, &[]), &[fidelity]);
+    assert!(r.error().is_none(), "{:?}", r.error());
+    r.part(d.part("c")).peak_volts
+}
+
+/// Texas Instruments, SLLY019: 18 V through a metre of cable of some 1.5 uH onto 1 uF. The one for
+/// 100 V rings to 32.67 V, one for 50 V to 56.31 V. Which one that was is not said: the two that the
+/// catalogue has lie on both sides of it. 0.22 Ohm fit the first.
+#[test]
+fn a_ceramic_in_a_live_cable() {
+    for way in BOTH {
+        close(way, plugged_in(0.0, 0.0, way), 32.67, 0.05);
+        let [large, small] = [plugged_in(29.65, 0.042, way), plugged_in(6.85, 0.045, way)];
+        assert!(large < 56.31 && 56.31 < small && small < 1.35 * 56.31, "{way}: {large:.1} V in 0805, {small:.1} V in 0603");
     }
 }

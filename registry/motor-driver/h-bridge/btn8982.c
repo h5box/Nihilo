@@ -4,8 +4,8 @@
  * slopes of the output, and that the limit of the current moves with how fast it rises. */
 #include "h_bridge.h"
 
-#define HIGH_OHMS 5.3e-3
-#define LOW_OHMS 4.7e-3
+#define HIGH_OHMS nh_param(p, PARAM_HIGH_OHMS)
+#define LOW_OHMS nh_param(p, PARAM_LOW_OHMS)
 #define LIMIT 77.0
 #define TURNED (115 * NH_US) /* tCLS */
 #define RATIO 19.5e3
@@ -20,7 +20,7 @@ static double share(nh_part *p) {
 }
 
 static const kind KIND = {
-    .legs = {{ELEM_HIGH_CLOSED, ELEM_LOW_CLOSED, PIN_OUT, PIN_VS, PIN_GND, HIGH_OHMS, LOW_OHMS}, {.out = NONE}},
+    .legs = {{ELEM_HIGH_CLOSED, ELEM_LOW_CLOSED, PIN_OUT, PIN_VS, PIN_GND}, {.out = NONE}},
     .blank = 2 * NH_US, /* an estimate: "internal filter circuitry" */
     .off = TURNED,
     .flips = true,
@@ -28,14 +28,18 @@ static const kind KIND = {
     .share = share,
 };
 
+/* Times and no `kind`: that has the address of a function, and a state goes on in another program. */
 typedef struct btn {
-    kind kind;
+    nh_time delay, later, dead, longer;
     bridge b;
     bool powered, awake;
     nh_time error_ends;
     int looks;
     double mean;
+    ignored ignored;
 } btn;
+
+static const char *const WHY[] = {0, "INH is low"};
 
 /* Between and beyond the three resistances of section 5.2.3. */
 static nh_time by_resistor(double ohms, double none, double some, double most) {
@@ -54,34 +58,39 @@ static void set_up(nh_part *p, btn *s) {
     }
     nh_time high_off = by_resistor(ohms, 2.4, 3.4, 9), low_off = by_resistor(ohms, 1.5, 2.4, 7);
     nh_time high_on = by_resistor(ohms, 3.4, 5.2, 15), low_on = by_resistor(ohms, 4.2, 6, 16);
-    s->kind = KIND;
-    s->kind.delay = low_off;
-    s->kind.later = high_off - low_off;
-    s->kind.dead = low_on - high_off;
-    s->kind.longer = high_on - low_off - s->kind.dead;
+    s->delay = low_off;
+    s->later = high_off - low_off;
+    s->dead = low_on - high_off;
+    s->longer = high_on - low_off - s->dead;
 }
 
 static void go_on(nh_part *p, btn *s) {
     nh_time now = nh_now(p);
     if (!s->powered)
         return;
+    nh_time told = ignored_ask(p, &s->ignored, nh_level(p, PIN_IN), !nh_level(p, PIN_INH), WHY);
     if (!nh_level(p, PIN_INH)) {
         bridge_off(p, &KIND, &s->b);
         s->awake = false;
         nh_load(p, PIN_VS, 7e-6);
         nh_tune(p, ELEM_SENSE_AMPS, 0);
-        nh_wake_at(p, NH_NEVER);
+        nh_wake_at(p, told);
         return;
     }
     if (!s->awake) {
         s->awake = true;
         s->error_ends = 0;
         nh_load(p, PIN_VS, 2.2e-3);
-        set_up(p, s);
     }
-    bridge_ask(p, &s->kind, &s->b, nh_level(p, PIN_IN) ? HIGH : LOW, OFF);
+    set_up(p, s); /* every time: when power comes the pin has not settled yet */
+    kind k = KIND;
+    k.delay = s->delay;
+    k.later = s->later;
+    k.dead = s->dead;
+    k.longer = s->longer;
+    bridge_ask(p, &k, &s->b, nh_level(p, PIN_IN) ? HIGH : LOW, OFF);
     bool turned = s->b.chopping, high = s->b.is[0] == HIGH;
-    nh_time next = bridge_step(p, &s->kind, &s->b);
+    nh_time next = bridge_step(p, &k, &s->b);
     if (s->b.chopping && !turned)
         s->error_ends = now + 2 * TURNED;
     /* The solver knows a voltage of 12 V to within 6 mV, and that is an ampere here: the mean of
@@ -108,6 +117,8 @@ static void power(nh_part *p, void *state, bool on) {
     *s = (btn){.powered = on};
     bridge_off(p, &KIND, &s->b);
     nh_tune(p, ELEM_SENSE_AMPS, 0);
+    nh_pull(p, PIN_IN, NH_LOW);
+    nh_pull(p, PIN_INH, NH_LOW);
     go_on(p, s);
 }
 

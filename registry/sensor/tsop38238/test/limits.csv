@@ -1,0 +1,10 @@
+# Vishay 82491, revision 2.1, 27-May-2025. Its largest supply current, 3 mA on page 2, is more than it ever draws.
+part,what,pin,low,high,page
+IrReceiver,absolute,VS,-0.3V,6V,2
+IrReceiver,absolute,OUT,-0.3V,,2
+IrReceiver,over-supply,OUT,,0.3V,2
+IrReceiver,operating,VS,2V,5.5V,3
+IrReceiver,max,OUT,,5mA,2
+IrReceiver,ambient,,-25C,85C,2
+IrReceiver,junction,,,100C,2
+IrReceiver,watts,,,10mW,2

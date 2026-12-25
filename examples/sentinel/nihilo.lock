@@ -22,7 +22,7 @@ sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
 
 [packages."display/oled-096"]
 version = "1.0.0"
-sha256 = "984dc23f2d51f5ad9884f83c9dda8ef14e23bece56434fd4edf4dd52590bb86d"
+sha256 = "5643a37a16fa90d8044319a867532da13279ef871a1870da917338c2387a15e9"
 
 [packages."led/indicator"]
 version = "1.0.0"
@@ -30,11 +30,11 @@ sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "d40fbe5582e3a2cb7fb7ec23b1c0b72633efb417b39fd4a9446596cc74a47b22"
+sha256 = "db12b7b85d5986ac8ac231c0dd575c73428b4b30722f1d3d5754cc203688dd96"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "4ada5ae091c37d5027c25060f48aff5f8566e7bcd33114a0bbd7871752158670"
+sha256 = "a9c5b9af63ef6ef78fd8173ffe7ee1a4d9aeb056b8966f542f4c0b062492d4c4"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
@@ -54,15 +54,15 @@ sha256 = "a6e57f9b7ce16d0ba025ef6a162232da00b50bfa90447d84561c084af397b468"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
-sha256 = "3ec13c5f003db5358beaed11367d49d1caac7f25c1a9affbe2356266c573eed6"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
 
 [packages."transistor/ao3400a"]
 version = "1.0.0"
-sha256 = "17132e8ead1c460fb72a8878cbbf5b6739311c91022a6dfbac86f85059ad87c1"
+sha256 = "8d09d75234e16fca7dd688fe50225d0c424cd99c307111efca601fa3a5abaceb"
 
 [packages."world/terminal"]
 version = "1.0.0"
-sha256 = "95fe430aee4170713708f6152210e0142e36135687e7256e7dd37eaff0631e3f"
+sha256 = "2128dca370bc13033ec3b7139995f2a8cc42140e91de22dbb4b28d151e785dcc"
 
 [packages."world/usb-host"]
 version = "1.0.0"

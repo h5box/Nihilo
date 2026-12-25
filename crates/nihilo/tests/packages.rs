@@ -6,7 +6,9 @@
 
 use nihilo_ir::{Diag, Fidelity, Footprint, Need, Pad, PadKind, PartClass, PartDef, PinKind, Severity, Sourcing};
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
-use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
+use nihilo_native::build::build_for;
+use nihilo_native::cc::Cc;
+use nihilo_native::{Host, RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -154,6 +156,33 @@ fn devices_do_what_their_datasheets_say() {
     println!("{} devices", all.len());
 }
 
+/// On Windows our own headers stand in for the C library, and clang and lld make its programs on any system: what they lack
+/// is found here, and not by somebody who has only that computer.
+#[test]
+fn models_compile_for_windows() {
+    // The one that belongs to clang, which need not be on the path.
+    let clang = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
+    let linker = std::process::Command::new(clang).arg("-print-prog-name=lld-link").output().unwrap();
+    let linker = String::from_utf8(linker.stdout).unwrap();
+    if !std::process::Command::new(linker.trim()).arg("--version").output().is_ok_and(|o| o.status.success()) {
+        eprintln!("lld-link is not installed, nothing was tested");
+        return;
+    }
+    let registry = registry();
+    let all: Vec<Trial> = trials(&chosen(&registry)).into_iter().filter(|t| t.wrong.is_none()).collect();
+    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("windows")).unwrap();
+    let failures = on_all_cores(&all, |t| {
+        let mut project = Project::load(&t.dir).unwrap();
+        project.registry = registry.clone();
+        project.registry.add_dir(&t.dir.join("packages"));
+        // What is wrong with it otherwise, the test above says.
+        let Some(d) = compile(&project).design else { return Vec::new() };
+        let said = build_for(Host::Windows, &cc, &project, &d).err().unwrap_or_default();
+        said.0.iter().map(|d| format!("{}: {}", t.package, shown(d))).collect()
+    });
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
 // ------------------------------------------------------------------- what a package says
 
 /// Packages from the time before there were two readers. The list only gets shorter.
@@ -248,6 +277,7 @@ fn two_readers_agree_about_the_pins() {
 /// Footprints that do not count around the case counter-clockwise, and why.
 const NOT_AROUND: &[(&str, &str, &str)] = &[
     ("sensor/bme280", "LGA-8-2.5x2.5", "Bosch counts clockwise; KiCad has it as Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering"),
+    ("sensor/bme688", "LGA-8-3x3", "Bosch counts clockwise; KiCad has it as Bosch_LGA-8_3x3mm_P0.8mm_ClockwisePinNumbering"),
     ("imu/six-axis", "LGA-16 3x4.5", "Bosch counts the BMI088 clockwise, figure 11 of its datasheet"),
     ("relay/hf2150", "RELAY-HF2150-1A", "the maker gives the pins of the relay no order around the case"),
 ];

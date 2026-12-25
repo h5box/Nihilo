@@ -6,6 +6,16 @@
 # Dw01a absolute OC: VCC-24V to VCC+0.3V, page 3
 # Dw01a absolute OD: -0.3V to VCC+0.3V, page 3
 # Dw01a absolute VM: VCC-24V to VCC+0.3V, page 3
+# No lowest absolute voltage is printed for VCC: -0.3 V is the estimate of the package.
 part,what,pin,low,high,page
-Dw01a,absolute,VCC,,10V,3
+Dw01a,absolute,VCC,-0.3V,10V,3
 Dw01a,ambient,,-40C,85C,3
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Dw01a,operating,VCC,,,-
+# no operating supply range given
+Dw01a,over-supply,OC,,0.3V,3
+# lower end is VDD-24 V
+Dw01a,over-supply,OD,,0.3V,3
+# lower end is VSS-0.3 V
+Dw01a,over-supply,VM,,0.3V,3
+# pin is called CS in the ratings table; lower end is VDD-24 V

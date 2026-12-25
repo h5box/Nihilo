@@ -4,7 +4,7 @@
 use super::model::{Item, Pose, at_origin};
 use super::room::{Block, blocks};
 use nihilo_geom::place::{self, Claim};
-use nihilo_geom::{Point, classes};
+use nihilo_geom::{Point, classes, length};
 use nihilo_ir::*;
 
 /// Per millimetre that the pads of a part take from the width of a way. Of 48 boards with
@@ -78,7 +78,7 @@ impl Lanes {
     pub fn way(&self, lane: usize, poses: &[Pose]) -> (Vec<Piece>, f64) {
         let lane = &self.lanes[lane];
         let at: Vec<Point> = lane.stops.iter().map(|s| shifted(s.at[poses[s.item].turn], &poses[s.item])).collect();
-        let far = |a: Point, b: Point| (a.0 - b.0).hypot(a.1 - b.1);
+        let far = |a: Point, b: Point| length((a.0 - b.0, a.1 - b.1));
         let mut rest: Vec<(usize, f64, usize)> = (1..at.len()).map(|i| (i, far(at[0], at[i]), 0)).collect();
         let (mut pieces, mut sum) = (Vec::with_capacity(rest.len()), 0.0);
         while let Some(k) = (0..rest.len()).min_by(|a, b| rest[*a].1.total_cmp(&rest[*b].1)) {
@@ -101,8 +101,7 @@ impl Lanes {
     /// What an item costs that stands beside or in the way.
     pub fn taken(&self, lane: usize, way: &[Piece], item: usize, p: &Pose, hull: &Block) -> f64 {
         let lane = &self.lanes[lane];
-        // Letters take no copper, and the parts of a pair none from it.
-        let Some(stance) = lane.others[item].get(p.turn) else { return 0.0 };
+        let stance = &lane.others[item][p.turn];
         let near = |w: &&Piece| hull.apart(&w.bounds()) < lane.half;
         let missing = |w: &Piece| {
             // On the side where more is free.
@@ -116,11 +115,13 @@ impl Lanes {
     }
 }
 
-/// Copper through which a large current gets from a part into the board, if there is enough.
+/// Copper through which a large current gets from a part into the board, if there is enough. What
+/// is wired to the board, or stands beside it in a simulation, has none.
 pub fn contact_mm2(d: &Design, part: PartId, net: NetId) -> Option<f64> {
-    // What is plugged in from outside has no pads.
-    let footprint = d.def(part).footprints.get(d.parts[part].footprint)?;
-    let pads = footprint.pads.iter().filter(|p| d.pad_net(part, p) == Some(net));
+    if !d.def(part).on_board() {
+        return None;
+    }
+    let pads = d.footprint(part).pads.iter().filter(|p| d.pad_net(part, p) == Some(net));
     Some(pads.map(|p| p.w * p.h).sum()).filter(|copper| *copper >= CONTACT_MM2)
 }
 
@@ -153,8 +154,10 @@ impl Lane {
         };
         let found: Vec<Stop> = items.iter().enumerate().filter_map(stop).collect();
         let others = |i: &Item| {
-            // A pair passes the pins between its own, as those of a protector: they do not part it.
-            let Some(part) = i.part.filter(|p| nets.len() == 1 || !stops(*p)) else { return Vec::new() };
+            // Letters lie on the solder mask and take no copper, and a pair passes the pins between its own, as
+            // those of a protector: they do not part it.
+            let part = i.part.filter(|p| nets.len() == 1 || !stops(*p));
+            let Some(part) = part else { return turns(i).map(|_| Default::default()).collect() };
             let on = |turn: usize, face: Face| {
                 let pads = d.footprint(part).pads.iter().filter(|p| !own(part, p));
                 let pads = pads.filter(|p| p.kind != PadKind::Smd || face == i.layer);
@@ -202,7 +205,7 @@ impl Piece {
         let length = (d.0 * d.0 + d.1 * d.1).max(f64::MIN_POSITIVE);
         let corner = |x: f64, y: f64| {
             let t = (((x - o.0) * d.0 + (y - o.1) * d.1) / length).clamp(0.0, 1.0);
-            (o.0 + t * d.0 - x).hypot(o.1 + t * d.1 - y)
+            nihilo_geom::length((o.0 + t * d.0 - x, o.1 + t * d.1 - y))
         };
         let corners = [(b.x0, b.y0), (b.x1, b.y0), (b.x1, b.y1), (b.x0, b.y1)].map(|(x, y)| corner(x, y));
         let sharp = Block { round: 0.0, ..*b };

@@ -297,7 +297,7 @@ impl<'d> Netlist<'d> {
                 );
             }
             ElementKind::Capacitor => {
-                let (farads, esr, half) = (first("farads"), first("esr"), first("v_half"));
+                let (farads, esr, half, floor) = (first("farads"), first("esr"), first("v_half"), first("floor"));
                 let mut from = at[0].clone();
                 if let Some(g) = &presence {
                     from = self.contact(&at[0], esr.max(1e-5), g);
@@ -309,7 +309,7 @@ impl<'d> Netlist<'d> {
                     self.capacitor(&from, &at[1], farads);
                 } else {
                     let name = self.name("C");
-                    self.line(&format!("{name} {from} {b} Q = '{farads:e} * {half:e} * atan(V({from}, {b}) / {half:e})'", b = at[1]));
+                    self.line(&format!("{name} {from} {b} Q = '{farads:e} * ({floor:e} * V({from}, {b}) + (1 - {floor:e}) * {half:e} * atan(V({from}, {b}) / {half:e}))'", b = at[1]));
                 }
             }
             ElementKind::Inductor if presence.is_some() => {
@@ -340,7 +340,10 @@ impl<'d> Netlist<'d> {
                     g.0.push((*t, 1.0 / ohms.max(LEAST_OHMS)));
                 }
                 let g = self.over_time(&g);
-                self.current(&at[0], &at[1], &format!("(V({}) - V({})) * {g}{gate}", at[0], at[1]));
+                let limit = first("limit");
+                let free = format!("(V({}) - V({})) * {g}{gate}", at[0], at[1]);
+                let amps = if limit > 0.0 { format!("min(max({free}, {:e}), {limit:e})", -limit) } else { free };
+                self.current(&at[0], &at[1], &amps);
             }
             ElementKind::Supply => {
                 let (volts, ohms) = (self.over_time(&c["volts"]), self.over_time(&c["ohms"]));

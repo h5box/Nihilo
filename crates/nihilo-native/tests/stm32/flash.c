@@ -1,5 +1,5 @@
 /* flash.c - keys, erasing, programming, their errors and their time, seen by a program in RAM. RM chapter 5,
- * DS table 46. */
+ * DS table 46; of the STM32G031 table 44. */
 #include "rig.h"
 
 #include <string.h>
@@ -11,7 +11,21 @@
 #define PAGE(n) (0x08000000u + PAGE_BYTES * (n))
 enum { EOP = 1, OPERR = 2, PROGERR = 8, PGAERR = 0x20, SIZERR = 0x40, PGSERR = 0x80 };
 enum { PG = 1, PER = 2, MER1 = 4 };
+#ifdef STM32G031 /* RM0444 3.7.4: CFGBSY as well */
+#define BSY (BIT(16) | BIT(18))
+#define WORD_LASTS 85.0e-6
+#define PAGE_LASTS 22.00e-3
+#define WRITES 3.0e-3
+#define ALL_LASTS 22.10e-3
+enum { IRQ_FLASH = 3 };
+#else
 #define BSY BIT(16)
+#define WORD_LASTS 81.7e-6
+#define PAGE_LASTS 22.02e-3
+#define WRITES 3.5e-3
+#define ALL_LASTS 22.13e-3
+enum { IRQ_FLASH = 4 };
+#endif
 #define STRT BIT(16)
 #define LOCKS (BIT(31) | BIT(30))
 #define OPTLOCK BIT(30)
@@ -28,7 +42,7 @@ static nh_time lasts(void) {
 }
 static void program(uint32_t at, uint32_t low, uint32_t high) {
     set(at, low);
-    CHECK(!(get(FLASH_SR) & BSY)); /* one word alone does nothing */
+    CHECK(!(get(FLASH_SR) & BIT(16))); /* one word alone does nothing */
     started_at = bench_now(b);
     set(at + 4, high);
 }
@@ -73,11 +87,11 @@ TEST(a_double_word) {
     set_bits(FLASH_CR, PG);
     program(PAGE(10), 0x11223344, 0x55667788);
     CHECK(get(FLASH_SR) == BSY);
-    CHECK_NEAR((double)lasts() / NH_S, 81.7e-6, 0.2e-6);
+    CHECK_NEAR((double)lasts() / NH_S, WORD_LASTS, 0.2e-6);
     CHECK(get(PAGE(10)) == 0x11223344 && get(PAGE(10) + 4) == 0x55667788);
     CHECK(get(PAGE(10) + 8) == ~0u);
     CHECK(get(FLASH_SR) == 0); /* EOP only with its interrupt, RM 5.7.5 */
-    CHECK(rig_stalled() == started_at + 81700 * NH_NS);
+    CHECK(rig_stalled() == started_at + (nh_time)(WORD_LASTS * NH_S + 0.5));
 }
 
 TEST(a_page) {
@@ -93,8 +107,9 @@ TEST(a_page) {
     erase(21);
     CHECK(get(FLASH_CR) & STRT);
     double busy = bench_load(b, PIN_VDD);
-    CHECK_NEAR((double)lasts() / NH_S, 22.02e-3, 1e-6);
-    CHECK_NEAR(busy - bench_load(b, PIN_VDD), 3.5e-3, 1e-6);
+    CHECK(rig_stalled_amps() == busy);
+    CHECK_NEAR((double)lasts() / NH_S, PAGE_LASTS, 1e-6);
+    CHECK_NEAR(busy - bench_load(b, PIN_VDD), WRITES, 1e-6);
     CHECK(!(get(FLASH_CR) & STRT));
     for (uint32_t at = PAGE(21); at < PAGE(22); at += 4)
         CHECK(get(at) == ~0u);
@@ -107,7 +122,7 @@ TEST(everything) {
     set_bits(FLASH_CR, MER1);
     started_at = bench_now(b);
     set_bits(FLASH_CR, STRT);
-    CHECK_NEAR((double)lasts() / NH_S, 22.13e-3, 1e-6);
+    CHECK_NEAR((double)lasts() / NH_S, ALL_LASTS, 1e-6);
     CHECK(get(PAGE(0)) == ~0u && get(PAGE(2)) == ~0u);
 }
 
@@ -156,17 +171,17 @@ TEST(mistakes) {
 
 TEST(interrupts) {
     open();
-    enable(4);
+    enable(IRQ_FLASH);
     set_bits(FLASH_CR, PG | BIT(24) | BIT(25));
     program(PAGE(10), 1, 2);
     CHECK(entered() == NO_HANDLER);
     lasts();
-    CHECK(entered() == 4 && get(FLASH_SR) == EOP);
+    CHECK(entered() == IRQ_FLASH && get(FLASH_SR) == EOP);
     set(FLASH_SR, EOP);
     leave();
     CHECK(entered() == NO_HANDLER);
     set8(PAGE(10), 1);
-    CHECK(entered() == 4 && get(FLASH_SR) == (SIZERR | OPERR));
+    CHECK(entered() == IRQ_FLASH && get(FLASH_SR) == (SIZERR | OPERR));
     set(FLASH_SR, OPERR | SIZERR);
     leave();
     CHECK(entered() == NO_HANDLER);

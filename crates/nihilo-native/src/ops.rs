@@ -29,6 +29,8 @@ use std::collections::BTreeSet;
 /// | [`TEMP`] | temporaries of one instruction |
 pub type Reg = u8;
 
+/// Where cores of Arm have no register: a limit for the stack pointer, set by the model of the chip.
+pub const LIMIT: Reg = 16;
 pub const FLOAT: Reg = 32;
 pub const FLAG: Reg = 64;
 pub const N: Reg = FLAG;
@@ -227,6 +229,16 @@ pub enum Op {
     /// The divisor of a division that follows. If it is 0 and the model has asked for it (`traps` of
     /// `nh_cpu`), an event comes instead of the instruction.
     Divisor(Value),
+    /// What the stack pointer is about to become. If the model watches it (`traps` of `nh_cpu`) and that is
+    /// below the limit, which stands in register [`LIMIT`], an event comes instead of the instruction.
+    Limit(Address),
+    /// The instruction takes `each` more cycles for every zero in front of the highest one of a value,
+    /// of its amount if it is `signed`.
+    Zeros {
+        of: Value,
+        signed: bool,
+        each: u8,
+    },
     /// Everything after it in this instruction happens only if the condition holds. As the first
     /// operation it is the guard of the instruction: a branch is a guarded jump, and a guard that does
     /// not hold saves cycles.
@@ -287,6 +299,9 @@ pub struct Inst {
     /// nothing. For the conditions that an `it` hands out.
     pub context: u8,
     pub table: Option<Table>,
+    /// Cycles on top if it jumps to where it always jumps, see [`InstructionSet::across`]. Set by whoever
+    /// sees that place, 0 from the decoder.
+    pub across: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -313,6 +328,8 @@ pub struct Costs {
     /// On top for each load or store that finds no memory but a unit of the chip.
     pub unit_load: u32,
     pub unit_store: u32,
+    /// On top for each load or store that reaches into a second word of memory.
+    pub unaligned: u32,
     pub special: u32,
     pub barrier: u32,
     pub event: u32,
@@ -359,10 +376,19 @@ pub trait InstructionSet: Send + Sync {
     fn elf(&self) -> (u32, u32);
     /// Of the address of an instruction: 2 or 4.
     fn alignment(&self) -> u32;
+    /// Cycles on top of a jump to an instruction of 4 bytes that begins in the middle of a word.
+    fn across(&self) -> u32 {
+        0
+    }
     /// Files in `rt/` with the functions behind [`Op::Pure`], by name. The translated code includes them
     /// all; each belongs into `aot::FILES`.
     fn headers(&self) -> &'static [&'static str] {
         &[]
+    }
+    /// Instructions of two bytes that programs are known to put together in RAM at run time. They are
+    /// understood there also when they stand nowhere in the image, unlike all others.
+    fn composed(&self) -> Vec<u16> {
+        Vec::new()
     }
 }
 
@@ -509,7 +535,14 @@ impl Op {
             Op::Set { to, .. } | Op::Math { to, .. } | Op::Test { to, .. } => Some(to),
             Op::Choose { to, .. } | Op::Pure { to, .. } | Op::Load { to, .. } => Some(to),
             Op::Special { to, .. } => to,
-            Op::Compare { .. } | Op::Store { .. } | Op::Divisor(_) | Op::When(_) | Op::Jump { .. } | Op::Event { .. } => None,
+            Op::Compare { .. }
+            | Op::Store { .. }
+            | Op::Divisor(_)
+            | Op::Limit(_)
+            | Op::Zeros { .. }
+            | Op::When(_)
+            | Op::Jump { .. }
+            | Op::Event { .. } => None,
         }
     }
     /// The registers it reads, some of them more than once.
@@ -522,7 +555,8 @@ impl Op {
             Op::Load { at, .. } => registers([at.base]),
             Op::Store { from, at, .. } => registers([*from, at.base]),
             Op::Special { value, .. } => registers([*value]),
-            Op::Divisor(by) => registers([*by]),
+            Op::Divisor(by) | Op::Zeros { of: by, .. } => registers([*by]),
+            Op::Limit(at) => registers([at.base]),
             Op::When(c) => c.reads(),
             Op::Jump { to, .. } => registers([*to]),
             Op::Event { arg, .. } => registers([*arg]),
@@ -536,7 +570,7 @@ impl Op {
 
 impl Inst {
     pub fn new(length: u32, class: Class, ops: Vec<Op>) -> Inst {
-        Inst { length, class, ops, context: 0, table: None }
+        Inst { length, class, ops, context: 0, table: None, across: 0 }
     }
     /// What has to hold for it to do anything.
     pub fn guard(&self) -> Option<Condition> {
@@ -569,6 +603,16 @@ impl Inst {
         self.ops.iter().any(|op| op.reads().into_iter().chain(op.writes()).any(unit))
     }
 
+    /// So many cycles it may take beyond those of its class, as its registers have it.
+    pub fn may_add(&self, costs: &Costs) -> u32 {
+        let more = |op: &Op| match op {
+            Op::Zeros { each, .. } => 32 * u32::from(*each),
+            Op::Load { aligned: false, bytes: 2.., .. } | Op::Store { aligned: false, bytes: 2.., .. } => costs.unaligned,
+            _ => 0,
+        };
+        self.ops.iter().map(more).sum()
+    }
+
     /// What is wrong with it by the rules above, for the tests of a decoder.
     pub fn check(&self) -> Result<(), String> {
         if !matches!(self.length, 2 | 4) {
@@ -586,7 +630,7 @@ impl Inst {
             if let Some(r) = op.reads().into_iter().find(|r| *r >= TEMP && !held.contains(r)) {
                 return Err(format!("{op:?} reads temporary {} before it is written", r - TEMP));
             }
-            if (op.may_reach_out() && !out || matches!(op, Op::Divisor(_))) && lasting {
+            if (op.may_reach_out() && !out || matches!(op, Op::Divisor(_) | Op::Limit(_))) && lasting {
                 return Err(format!("{op:?} may be put off after a register was written"));
             }
             out |= op.may_reach_out();

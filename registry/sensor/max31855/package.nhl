@@ -8,8 +8,8 @@ part Max31855K {
     brief "Maxim MAX31855K, 0.25 C steps, 2 C from -200 to 700 C, SPI"
     pin 1 GND ground
     // Never to ground: the chip gives this wire a voltage of its own.
-    pin 2 TM analog supply VCC over-supply 0.3V absolute -0.3V..
-    pin 3 TP analog supply VCC over-supply 0.3V absolute -0.3V..
+    pin 2 TM analog supply VCC over-supply 0.3V absolute -0.3V.. resolution 10uV
+    pin 3 TP analog supply VCC over-supply 0.3V absolute -0.3V.. resolution 10uV
     pin 4 VCC power-in operating 3V..3.6V absolute -0.3V..4V
     // 0.8 V and 2.1 V with any supply that it may have.
     pin 5 SCK input supply VCC vih 0.7 vil 0.22 over-supply 0.3V absolute -0.3V.. leakage 1uA capacitance 8pF

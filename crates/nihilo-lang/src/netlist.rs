@@ -303,7 +303,12 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
             def: d,
             value: r.value,
             pins: (0..def.pins.len()).map(|pin| g.of_pin(e, old, pin)).collect(),
-            source: r.source.clone(),
+            source: Sourcing {
+                owned: p.owned,
+                // The assembler does not get it.
+                by_hand: r.source.by_hand || p.owned,
+                ..r.source.clone()
+            },
             footprint: r.footprint,
             elements: r.elements.clone(),
             params: r.params.clone(),
@@ -395,6 +400,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         name: m.name.clone(),
         version: m.version.clone(),
         brief: e.brief.clone(),
+        used: e.used(),
         defs,
         parts,
         nets,
@@ -413,6 +419,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         libraries: e.libraries.iter().map(|(package, drivers)| Library { package: package.clone(), drivers: drivers.clone() }).collect(),
         scenarios: Vec::new(),
         search: SearchSpace::default(),
+        safety: None,
         notes: Vec::new(),
     };
     let mut told: BTreeSet<String> = BTreeSet::new();

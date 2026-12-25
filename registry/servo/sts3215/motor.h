@@ -27,6 +27,10 @@ typedef struct motor {
     double angle, speed;  /* rad, rad/s */
     double amps;          /* in the winding */
     double winding, body; /* C */
+    /* What the last step was made of: the torque of the winding, and what rubs, which only slows down. */
+    double drive;   /* Nm */
+    double dry;     /* Nm, at most */
+    double viscous; /* Nm s/rad, with what the winding brakes by itself */
 } motor;
 
 /* What hangs on the shaft. */
@@ -72,10 +76,12 @@ static void motor_step(const motor_kind *k, motor *m, const shaft_load *l, bridg
                        double dt) {
     double ohms = motor_ohms(k, m), closed = b == BRIDGE_DRIVES ? 1 / ohms : 0;
     double drive = k->kt * volts * closed, brake = k->kt * k->kt * closed;
-    double dry = motor_friction(k, drive - brake * m->speed, l->torque, m->speed);
+    m->drive = drive;
+    m->dry = motor_friction(k, drive - brake * m->speed, l->torque, m->speed);
+    m->viscous = brake + k->viscous;
     /* What would turn it without the friction, which only takes away. */
     double mass = (k->inertia + l->inertia) / dt, push = mass * m->speed + drive + l->torque;
-    m->speed = fabs(push) <= dry ? 0 : copysign(fabs(push) - dry, push) / (mass + brake + k->viscous);
+    m->speed = fabs(push) <= m->dry ? 0 : copysign(fabs(push) - m->dry, push) / (mass + m->viscous);
     m->angle += m->speed * dt;
     if (m->angle < l->low || m->angle > l->high) {
         m->angle = m->angle < l->low ? l->low : l->high;

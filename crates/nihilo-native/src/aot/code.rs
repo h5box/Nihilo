@@ -254,7 +254,7 @@ impl<'a> Chunk<'a> {
         let _ = writeln!(out, "    goto enter;\ngo:\n    NH_FIND({number})\nenter:\n    switch (where & 0xffff) {{");
         out.push_str(&body);
         out.push_str("    default:\n        goto leave;\n    }\n");
-        let undoes = uses(&["NH_FRAME(", "NH_WHOLE(", "NH_UNIT(", "NH_DIVISOR(", "NH_ALONE(", "NH_APART("]);
+        let undoes = uses(&["NH_FRAME(", "NH_WHOLE(", "NH_UNIT(", "NH_DIVISOR(", "NH_LIMIT(", "NH_ALONE(", "NH_APART("]);
         let misses = uses(&["NH_LINE("]);
         let calls = uses(&["NH_LOAD(", "NH_POLL(", "NH_STORE(", "NH_CSR(", "NH_OUT_"]);
         if undoes {
@@ -603,6 +603,9 @@ impl<'a> Chunk<'a> {
             }
             Op::Pure { to, name, of: [a, b, c] } => self.set(to, &format!("{name}({}, {}, {})", value(a), value(b), value(c)), true),
             Op::Jump { to: Value::Const(to), .. } => format!("{}{}", self.ahead(here.at), self.go(to)),
+            Op::Jump { to, .. } if self.from.about.across > 0 => {
+                format!("pc = {}; left -= nh_across(c, pc) * NH_CYCLE; goto go;", value(to))
+            }
             Op::Jump { to, .. } => format!("pc = {}; goto go;", value(to)),
             Op::Load { ref at, bytes, .. } | Op::Store { ref at, bytes, .. }
                 if self.address(at, known).is_some_and(|a| self.in_ram(a, bytes)) =>
@@ -638,6 +641,8 @@ impl<'a> Chunk<'a> {
                 Some(1..) => String::new(),
                 _ => format!("NH_DIVISOR({}, {place})", value(by)),
             },
+            Op::Limit(at) => format!("NH_LIMIT({}, {place})", plus(&value(at.base), at.plus)),
+            Op::Zeros { of, signed, each } => format!("left -= (int64_t)nh_zeros({}, {signed}) * {each} * NH_CYCLE;", value(of)),
             Op::When(_) | Op::Event { .. } => unreachable!("guards stand elsewhere, and events belong to no block"),
         }
     }

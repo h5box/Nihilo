@@ -15,8 +15,8 @@ static double share(nh_part *p) {
 }
 
 static const kind KIND = {
-    .legs = {{ELEM_H1_CLOSED, ELEM_L1_CLOSED, PIN_OUT1, PIN_VM, PIN_PGND, 0.35, 0.35},
-             {ELEM_H2_CLOSED, ELEM_L2_CLOSED, PIN_OUT2, PIN_VM, PIN_PGND, 0.35, 0.35}},
+    .legs = {{ELEM_H1_CLOSED, ELEM_L1_CLOSED, PIN_OUT1, PIN_VM, PIN_PGND},
+             {ELEM_H2_CLOSED, ELEM_L2_CLOSED, PIN_OUT2, PIN_VM, PIN_PGND}},
     .delay = 650 * NH_NS,
     .dead = 300 * NH_NS,
     .blank = 1700 * NH_NS, /* with the deglitch time */
@@ -28,14 +28,18 @@ static const kind KIND = {
     .share = share,
 };
 
+/* What the pins say and no `kind`: that has the address of a function, and a state goes on in another program. */
 typedef struct drv {
-    kind kind[2]; /* the second is used when the half bridges go their own ways */
+    bool cycle, latches;
     bridge b[2];
     bool powered, awake, halves, phase;
     nh_time wakes_at, sleeps_at;
     bool low[2];
     nh_time low_since[2];
+    ignored ignored;
 } drv;
+
+static const char *const WHY[] = {0, "it sleeps", "it is off after an overcurrent, until it has slept"};
 
 static void rails(nh_part *p, bool on) {
     nh_load(p, PIN_VM, on ? 3e-3 : 0.75e-6);
@@ -58,15 +62,22 @@ static void set_up(nh_part *p, drv *s) {
     double mode = nh_volts(p, PIN_PMODE), response = nh_volts(p, PIN_IMODE);
     s->halves = mode > 0.8 && mode < 1.35;
     s->phase = mode <= 0.8;
-    s->kind[0] = KIND;
-    s->kind[0].cycle = response > 0.6 && response < 2.2;
-    if (response > 1.5)
-        s->kind[0].retry = 0;
+    s->cycle = response > 0.6 && response < 2.2;
+    s->latches = response > 1.5;
+}
+
+/* The second is used when the half bridges go their own ways. */
+static void kinds(const drv *s, kind k[2]) {
+    k[0] = KIND;
+    k[0].cycle = s->cycle;
+    if (s->latches)
+        k[0].retry = 0;
+    if (s->halves)
+        k[0].share = 0;
+    k[1] = k[0];
     if (s->halves) {
-        s->kind[0].share = 0;
-        s->kind[1] = s->kind[0];
-        s->kind[1].legs[0] = KIND.legs[1];
-        s->kind[0].legs[1].out = s->kind[1].legs[1].out = NONE;
+        k[1].legs[0] = KIND.legs[1];
+        k[0].legs[1].out = k[1].legs[1].out = NONE;
     }
 }
 
@@ -79,7 +90,7 @@ static double mirrored(nh_part *p, drv *s) {
             s->low_since[i] = nh_now(p);
         s->low[i] = is == LOW;
         if (is == LOW && nh_now(p) >= s->low_since[i] + SENSES)
-            amps += fmax((nh_volts(p, l->out) - nh_volts(p, l->bottom)) / l->low_ohms, 0);
+            amps += fmax((nh_volts(p, l->out) - nh_volts(p, l->bottom)) / nh_param(p, PARAM_LOW_OHMS), 0);
     }
     return amps * MIRROR;
 }
@@ -105,24 +116,26 @@ static void go_on(nh_part *p, drv *s) {
     }
     if (s->awake) {
         bool one = nh_level(p, PIN_EN_IN1), two = nh_level(p, PIN_PH_IN2), fault;
+        kind k[2];
+        kinds(s, k);
         if (s->halves) {
-            bridge_ask(p, &s->kind[0], &s->b[0], one ? HIGH : LOW, OFF);
-            bridge_ask(p, &s->kind[1], &s->b[1], two ? HIGH : LOW, OFF);
-            next = earlier(bridge_step(p, &s->kind[0], &s->b[0]), bridge_step(p, &s->kind[1], &s->b[1]));
+            bridge_ask(p, &k[0], &s->b[0], one ? HIGH : LOW, OFF);
+            bridge_ask(p, &k[1], &s->b[1], two ? HIGH : LOW, OFF);
+            next = earlier(bridge_step(p, &k[0], &s->b[0]), bridge_step(p, &k[1], &s->b[1]));
         } else {
             if (s->phase)
-                bridge_ask(p, &s->kind[0], &s->b[0], one && two ? HIGH : LOW, one && !two ? HIGH : LOW);
+                bridge_ask(p, &k[0], &s->b[0], one && two ? HIGH : LOW, one && !two ? HIGH : LOW);
             else
-                bridge_ask(p, &s->kind[0], &s->b[0],
+                bridge_ask(p, &k[0], &s->b[0],
                            one   ? (two ? LOW : HIGH)
                            : two ? LOW
                                  : OFF,
                            two   ? (one ? LOW : HIGH)
                            : one ? LOW
                                  : OFF);
-            next = bridge_step(p, &s->kind[0], &s->b[0]);
+            next = bridge_step(p, &k[0], &s->b[0]);
         }
-        fault = s->b[0].shorted || s->b[1].shorted || (s->kind[0].cycle && s->b[0].chopping);
+        fault = s->b[0].shorted || s->b[1].shorted || (s->cycle && s->b[0].chopping);
         nh_drive(p, PIN_NFAULT, fault ? NH_LOW : NH_Z);
         nh_tune(p, ELEM_MIRROR_AMPS, mirrored(p, s));
         nh_tune(p, ELEM_TOP_VOLTS, fmax(nh_volts(p, PIN_VREF), 0));
@@ -133,6 +146,10 @@ static void go_on(nh_part *p, drv *s) {
         if (s->wakes_at)
             next = s->wakes_at;
     }
+    bool one = nh_level(p, PIN_EN_IN1), two = nh_level(p, PIN_PH_IN2), stuck = s->latches && s->awake;
+    stuck = stuck && (s->b[0].shorted || s->b[1].shorted);
+    bool asks = s->phase ? one : one != two;
+    next = earlier(next, ignored_ask(p, &s->ignored, asks, !nh_level(p, PIN_NSLEEP) ? 1 : stuck ? 2 : 0, WHY));
     nh_wake_at(p, next);
 }
 
@@ -143,6 +160,9 @@ static void power(nh_part *p, void *state, bool on) {
     nh_drive(p, PIN_NFAULT, NH_Z);
     if (!on)
         return;
+    static const int DOWN[] = {PIN_NSLEEP, PIN_EN_IN1, PIN_PH_IN2};
+    for (unsigned i = 0; i < sizeof DOWN / sizeof *DOWN; i++)
+        nh_pull(p, DOWN[i], NH_LOW);
     rails(p, false);
     go_on(p, s);
 }

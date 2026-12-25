@@ -16,6 +16,8 @@ pub const CORE_SEV: u32 = 1;
 pub const CORE_MRS: u32 = 2;
 pub const CORE_MSR: u32 = 3;
 pub const CORE_FLOAT_MODE: u32 = 4;
+pub const CORE_TEST_TARGET: u32 = 5;
+pub const CORE_COPROCESSOR: u32 = 0x80;
 
 /// Rounding, subnormals and NaNs in FPSCR, all of which have to stay 0.
 const MODES: u32 = 0x07c0_0000;
@@ -187,6 +189,9 @@ impl Lower {
         if matches!(op, Data::Sub | Data::Rsb | Data::Cmp) {
             let (a, b) = if op == Data::Rsb { (b, n) } else { (n, b) };
             let r = (op != Data::Cmp).then(|| if s || d == PC { self.math(Math::Sub, a, b) } else { self.direct(d, a, b) });
+            if let Some(base) = r.filter(|r| d == SP && *r != R(SP)) {
+                self.limited(Address { base, plus: 0 });
+            }
             if s {
                 self.ops.push(Op::Compare { a, b });
             }
@@ -200,7 +205,14 @@ impl Lower {
             arithmetic = Some((c, v));
             r
         };
-        if op == Data::Add && !s && d == SP && n == R(SP) && matches!(b, Const(by) if by % 4 == 0) {
+        if op == Data::Add
+            && !s
+            && d == SP
+            && n == R(SP)
+            && let Const(by) = b
+            && by % 4 == 0
+        {
+            self.limited(Address::of(SP, by as i32));
             self.ops.push(Op::Math { to: SP, math: Math::Add, a: n, b });
             return;
         }
@@ -226,6 +238,9 @@ impl Lower {
             }
             Data::Sub | Data::Rsb | Data::Cmp => unreachable!("done above"),
         };
+        if d == SP {
+            self.limited(Address { base: r, plus: 0 });
+        }
         if s {
             self.negative_and_zero(r);
             match arithmetic {
@@ -246,6 +261,13 @@ impl Lower {
         }
     }
 
+    /// The limits of the stacks came with Armv8-M, for all that moves the pointer but a load of it and MSR.
+    fn limited(&mut self, sp: Address) {
+        if self.core == Core::M33 {
+            self.ops.push(Op::Limit(sp));
+        }
+    }
+
     /// `d = r`, where `d` may be PC, which makes it a jump, or SP, whose lowest two bits are always 0.
     fn result(&mut self, d: Reg, r: Value, kind: JumpKind) {
         match d {
@@ -260,7 +282,12 @@ impl Lower {
 
     /// Of a stack pointer that stays a multiple of 4 it is one operation, as compilers move it.
     fn direct(&mut self, d: Reg, a: Value, b: Value) -> Value {
-        if d == SP && a == R(SP) && matches!(b, Const(by) if by % 4 == 0) {
+        if d == SP
+            && a == R(SP)
+            && let Const(by) = b
+            && by % 4 == 0
+        {
+            self.limited(Address::of(SP, by.wrapping_neg() as i32));
             self.ops.push(Op::Math { to: SP, math: Math::Sub, a, b });
             return R(SP);
         }
@@ -457,6 +484,9 @@ impl Lower {
                 (self.add(R(at.n), m), 0)
             }
         };
+        if at.back && at.n == SP {
+            self.limited(Address { base, plus: by });
+        }
         let back = at.back.then(|| self.add(base, Const(by as u32)));
         (Address { base, plus: if at.before { by } else { 0 } }, back)
     }
@@ -490,6 +520,9 @@ impl Lower {
     fn load_many(&mut self, n: Reg, registers: u16, down: bool, back: bool) {
         let total = 4 * registers.count_ones() as i32;
         let total = if down { -total } else { total };
+        if back && n == SP {
+            self.limited(Address::of(n, total));
+        }
         let mut at = Address::of(n, total.min(0));
         if registers >> n & 1 != 0 {
             let base = self.temp();
@@ -515,6 +548,9 @@ impl Lower {
 
     fn store_many(&mut self, n: Reg, registers: u16, down: bool, back: bool) {
         let total = 4 * registers.count_ones() as i32;
+        if back && n == SP {
+            self.limited(Address::of(n, if down { -total } else { total }));
+        }
         let mut at = Address::of(n, if down { -total } else { 0 });
         for r in (0..PC).filter(|r| registers >> r & 1 != 0) {
             self.store(R(r), 4, at, true);
@@ -771,12 +807,21 @@ impl Lower {
                 class = Class::Store(registers.count_ones() as u8);
                 self.store_many(n, registers, down, back);
             }
-            Insn::LoadExclusive { size, t, n, plus } => {
+            // One core sees its accesses in their order anyway; these want an address that is aligned.
+            Insn::LoadOrdered { size, t, n } => {
+                class = Class::Load(1);
+                self.load(t, size.bytes(), false, Address::of(n, 0), size != Size::Byte);
+            }
+            Insn::StoreOrdered { size, t, n } => {
+                class = Class::Store(1);
+                self.store(R(t), size.bytes(), Address::of(n, 0), size != Size::Byte);
+            }
+            Insn::LoadExclusive { size, t, n, plus, .. } => {
                 class = Class::Load(1);
                 self.load(t, size.bytes(), false, Address::of(n, plus as i32), size != Size::Byte);
                 self.set(MONITOR, Const(1));
             }
-            Insn::StoreExclusive { size, d, t, n, plus } => {
+            Insn::StoreExclusive { size, d, t, n, plus, .. } => {
                 class = Class::Store(1);
                 self.store_exclusive(size, d, t, n, plus);
             }
@@ -845,6 +890,15 @@ impl Lower {
                     self.special(None, number, access, Const(1), true);
                 }
             }
+            Insn::Coprocessor(w) => {
+                class = Class::Event;
+                self.event(Event::Core, CORE_COPROCESSOR | w >> 28 & 1 | !w >> 24 & 2 | w << 8);
+            }
+            Insn::TestTarget { d, n, user, other } => {
+                class = Class::Event;
+                let form = u32::from(user) | u32::from(other) << 1;
+                self.event(Event::Core, CORE_TEST_TARGET | form << 8 | u32::from(d) << 16 | u32::from(n) << 20);
+            }
             Insn::Mrs { d, from } => {
                 class = Class::Special;
                 self.mrs(d, from);
@@ -887,6 +941,8 @@ impl Lower {
                 let d0 = if matches!(op, Float3::Fnma | Float3::Fnms) { self.negated(d0) } else { d0 };
                 (self.pure("nh_ffma", [d0, n, m]), Class::FloatChain)
             }
+            Float3::Maxnm => (self.pure2("nh_fmaxnm", n, m), Class::Float),
+            Float3::Minnm => (self.pure2("nh_fminnm", n, m), Class::Float),
         };
         self.set(FLOAT + d, r);
         class
@@ -903,6 +959,10 @@ impl Lower {
             Convert::ToInt { signed: false, zero: true } => self.pure2("nh_to_unsigned", m, Const(0)),
             Convert::ToInt { signed: true, zero: false } => self.pure2("nh_round_signed", m, Const(0)),
             Convert::ToInt { signed: false, zero: false } => self.pure2("nh_round_unsigned", m, Const(0)),
+            Convert::Rounded { signed, round } => {
+                let whole = self.rounded(m, round);
+                self.pure2(if signed { "nh_to_signed" } else { "nh_to_unsigned" }, whole, Const(0))
+            }
             Convert::FromFixed { signed: true, bits, fraction } => fixed(self, "nh_from_fixed", bits, fraction),
             Convert::FromFixed { signed: false, bits, fraction } => fixed(self, "nh_from_fixed_unsigned", bits, fraction),
             Convert::ToFixed { signed: true, bits, fraction } => fixed(self, "nh_to_fixed", bits, fraction),
@@ -923,6 +983,18 @@ impl Lower {
         self.set(FLOAT + d, r);
     }
 
+    /// FPSCR rounds to the nearest: the model of the core refuses other modes.
+    fn rounded(&mut self, v: Value, round: Round) -> Value {
+        let name = match round {
+            Round::A => "nh_frinta",
+            Round::N | Round::R | Round::X => "nh_frintn",
+            Round::P => "nh_frintp",
+            Round::M => "nh_frintm",
+            Round::Z => "nh_frintz",
+        };
+        self.pure2(name, v, Const(0))
+    }
+
     fn float_many(&mut self, what: Singles, at: Address, load: bool) {
         for i in 0..what.count {
             let (s, at) = (FLOAT + what.first + i, Address { plus: at.plus + 4 * i32::from(i), ..at });
@@ -940,11 +1012,17 @@ impl Lower {
                     Float2::Abs => self.math(Math::And, v, Const(0x7fff_ffff)),
                     Float2::Neg => self.negated(v),
                     Float2::Sqrt => self.pure2("nh_fsqrt", v, Const(0)),
+                    Float2::Round(round) => self.rounded(v, round),
                 };
                 self.set(FLOAT + d, r);
                 return if op == Float2::Sqrt { Class::FloatDivide } else { Class::Float };
             }
             Insn::FloatImm { d, bits } => self.set(FLOAT + d, Const(bits)),
+            Insn::FloatChoose { condition, d, n, m } => {
+                let when = Condition::Flags(condition_of(condition).expect("one of four"));
+                let v = self.choose(when, R(FLOAT + n), R(FLOAT + m));
+                self.set(FLOAT + d, v);
+            }
             Insn::FloatCompare { d, m, .. } => {
                 let flags = self.pure2("nh_fcmp", R(FLOAT + d), m.map_or(Const(0), |m| R(FLOAT + m)));
                 let rest = self.math(Math::And, R(FPSCR), Const(0x0fff_ffff));
@@ -968,6 +1046,9 @@ impl Lower {
                 let load = matches!(insn, Insn::FloatLoadMany { .. });
                 let total = 4 * i32::from(what.count);
                 let total = if down { -total } else { total };
+                if back && n == SP {
+                    self.limited(Address::of(n, total));
+                }
                 self.float_many(what, Address::of(n, total.min(0)), load);
                 if back {
                     self.set_sum(n, total);
@@ -1019,5 +1100,5 @@ pub fn lower(core: Core, insn: &Insn, length: u32, at: u32, state: u8) -> Inst {
     }
     let (class, table) = l.one(insn);
     let context = if let Insn::It { state } = insn { *state } else { advanced(state) };
-    Inst { length, class, ops: l.ops, context, table }
+    Inst { length, class, ops: l.ops, context, table, across: 0 }
 }

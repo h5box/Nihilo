@@ -1,12 +1,16 @@
 //! What `fab` and `view` find out about a device, stage by stage.
 
-use crate::stages::{Played, Sound, built, laid_out, played};
-use crate::view;
-use nihilo_fab::{LayoutOptions, Shown};
+use crate::outside::{Outside, outside};
+use crate::pieces::{self, Placed};
+use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_out, played};
+use crate::weight::{Weight, weight};
+use crate::{solids, view};
+use nihilo_fab::{Bodies, LayoutOptions, Shown};
 use nihilo_ir::*;
 use nihilo_lab::Watch;
 use nihilo_mech::{Enclosure, Solid, enclosure};
 use nihilo_native::{Firmware, Image};
+use nihilo_solid::Assembled;
 use serde_json::json;
 
 /// Long enough for the copper of a board to get warm, and as long as devices are tried under load.
@@ -22,11 +26,22 @@ pub struct Known {
     /// The simulator.
     pub image: Option<Image>,
     pub runs: Vec<SimReport>,
+    /// Large currents that the runs have shown. The rules, KiCad and the report judge what was laid
+    /// for them; whatever is kept under the name of the device goes by the source alone.
+    pub shown: Shown,
     pub layout: Option<Layout>,
     pub enclosure: Option<Enclosure>,
+    /// All assemblies, also those with the device in them.
+    pub assembled: Vec<Assembled>,
+    pub outside: Option<Outside>,
+    pub weight: Option<Weight>,
+    /// What the last of them puts beside the device.
+    pub around: Vec<view::Around>,
     pub physics: Option<PhysicsReport>,
     pub cost: Option<CostReport>,
     pub attacks: Option<RedteamReport>,
+    /// Those that are made before all others, if there were no more.
+    pub first: Option<RedteamReport>,
     pub plan: Option<TestPlan>,
     pub jig: Vec<Solid>,
     pub coverage: Option<Coverage>,
@@ -62,58 +77,48 @@ impl Known {
             w.say(format!("nothing has changed for {} since an earlier run, so it was not repeated", kept.join(", ")));
         }
         self.runs = runs;
+        // Those of a package, to the last digit.
+        if fidelity == Fidelity::Exact && !self.runs.is_empty() {
+            keep_currents(&s.project, &shown_by(d, &self.runs));
+        }
         self.found.extend(nihilo_native::findings(d, &self.runs));
         self.image = Some(image);
     }
 
     /// The board, what is made of plastic, what one device costs, and what the runs mean
-    /// for this board. From then on the design states the currents that the runs have shown where
-    /// the source says none: the rules, KiCad and the report judge what was laid for them.
-    pub fn lay_out(&mut self, s: &mut Sound, o: &LayoutOptions, w: &mut Watch) {
-        let shown = Shown::by(&s.design, &nihilo_physics::demands(&s.design, &self.runs));
-        self.layout = take(laid_out(&s.project, &s.design, &shown, o, w), &mut self.found);
-        // What the source says itself. The rest is judged by the runs, below.
-        self.found.extend(self.layout.as_ref().map(|l| nihilo_fab::remarks(&s.design, l)).unwrap_or_default());
-        s.design = shown.stated(&s.design);
+    /// for this board.
+    pub fn lay_out(&mut self, s: &Sound, o: &LayoutOptions, w: &mut Watch) {
+        self.shown = match self.runs.is_empty() {
+            true => currents_of(&s.project).unwrap_or_default(),
+            false => shown_by(&s.design, &self.runs),
+        };
+        self.found.extend(unsaid(&s.design, &self.shown).map(Diags::from).unwrap_or_default());
         let d = &s.design;
+        self.layout = take(laid_out(&s.project, d, &self.shown, o, w), &mut self.found);
         let layout = self.layout.as_ref();
         if let Some(l) = layout {
             w.say("checking the board");
-            self.found.extend(nihilo_fab::drc(d, l));
+            self.found.extend(nihilo_fab::drc(&self.shown.stated(d), l));
+            // What the source says itself. The rest is judged by the runs, below.
+            self.found.extend(nihilo_fab::remarks(d, l));
             self.enclosure = take(enclosure(d, l), &mut self.found).flatten();
-            let cost = nihilo_fab::cost(d, l, plastic_cm3(self.enclosure.as_ref()), d.limits.quantity);
+            self.found.extend(self.enclosure.as_ref().map(|e| e.notes.clone()).unwrap_or_default());
+            let there = Placed { design: d, layout: l, enclosure: self.enclosure.as_ref() };
+            self.assembled = pieces::finished(&s.assemblies, &s.solids, there, &s.diags, &mut self.found);
+            self.around = pieces::around(&self.assembled, &s.solids);
+            self.outside = outside(&there, &self.assembled);
+            self.found.extend(self.outside.as_ref().and_then(|o| o.too_large(d)).map(Diags::from).unwrap_or_default());
+            let weight = weight(&there, &s.assemblies, &s.solids, &self.assembled);
+            self.found.extend(weight.against(d.limits.mass_g).map(Diags::from).unwrap_or_default());
+            self.weight = Some(weight);
+            let cost = priced(d, l, &bodies(self.enclosure.as_ref(), &s.solids, &self.assembled));
             self.found.extend(too_dear(d, &cost).map(Diags::from).unwrap_or_default());
             self.cost = Some(cost);
         }
         if self.runs.is_empty() {
             return;
         }
-        let runs = &self.runs;
-        let copper = |lasting| layout.map(|l| nihilo_physics::copper_heat(d, l, runs, lasting)).unwrap_or_default();
-        let (usual, late) = (copper(false), copper(true));
-        let all = |c: &[nihilo_physics::CopperHeat]| c.iter().map(|c| c.watts).sum::<f64>();
-        let growing = [false, true].map(|lasting| nihilo_physics::growing(d, runs, lasting));
-        let watts = nihilo_physics::watts(d, runs);
-        let before = nihilo_physics::Heats { watts: &watts, growing: &growing[0], copper: &usual };
-        let heat = |l, heats| nihilo_physics::heat_with(d, l, heats, d.limits.ambient_c.max);
-        // Copper may be the only thing that a busy second warms more.
-        let late_watts = nihilo_physics::lasting_watts(d, runs).or_else(|| (all(&late) > 1.02 * all(&usual)).then(|| watts.clone()));
-        let then = late_watts.as_ref().map(|watts| nihilo_physics::Heats { watts, growing: &growing[1], copper: &late });
-        let lasting = layout.and_then(|l| Some(heat(l, then.as_ref()?)));
-        let physics = PhysicsReport {
-            thermal: layout.map(|l| heat(l, &before)),
-            endurance: layout.and_then(|l| Some(nihilo_physics::endurance(d, l, &before, then.as_ref()?, lasting.as_ref()?))),
-            ten_minutes: layout
-                .and_then(|l| Some(nihilo_physics::heat_after(d, l, &before, then.as_ref()?, d.limits.ambient_c.max, TEN_MINUTES))),
-            lasting,
-            rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
-            shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
-            hot_loops: layout.map(|l| nihilo_physics::hot_loops(d, l, runs)).unwrap_or_default(),
-            spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),
-            contacts: nihilo_physics::contacts(d, runs),
-            edges: nihilo_physics::edges(d, runs),
-            emissions: layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default(),
-        };
+        let physics = physics(d, layout, &self.runs);
         self.found.extend(nihilo_physics::findings(d, &physics));
         self.physics = Some(physics);
     }
@@ -124,6 +129,8 @@ impl Known {
             design: d,
             layout: self.layout.as_ref(),
             enclosure: self.enclosure.as_ref(),
+            around: &self.around,
+            size_mm: self.outside.as_ref().map(|o| o.mm),
             runs: &self.runs,
             physics: self.physics.as_ref(),
             cost: self.cost.as_ref(),
@@ -136,25 +143,124 @@ impl Known {
     }
 }
 
+/// What the runs mean for a board: heat, copper, contacts, edges.
+pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> PhysicsReport {
+    let copper = |lasting| layout.map(|l| nihilo_physics::copper_heat(d, l, runs, lasting)).unwrap_or_default();
+    let (usual, late) = (copper(false), copper(true));
+    let all = |c: &[nihilo_physics::CopperHeat]| c.iter().map(|c| c.watts).sum::<f64>();
+    let growing = [false, true].map(|lasting| nihilo_physics::growing(d, runs, lasting));
+    let watts = nihilo_physics::watts(d, runs);
+    let before = nihilo_physics::Heats { watts: &watts, growing: &growing[0], copper: &usual };
+    let heat = |l, heats| nihilo_physics::heat_with(d, l, heats, d.limits.ambient_c.max);
+    // Copper may be the only thing that a busy second warms more.
+    let late_watts = nihilo_physics::lasting_watts(d, runs).or_else(|| (all(&late) > 1.02 * all(&usual)).then(|| watts.clone()));
+    let then = late_watts.as_ref().map(|watts| nihilo_physics::Heats { watts, growing: &growing[1], copper: &late });
+    let lasting = layout.and_then(|l| Some(heat(l, then.as_ref()?)));
+    PhysicsReport {
+        thermal: layout.map(|l| heat(l, &before)),
+        endurance: layout.and_then(|l| Some(nihilo_physics::endurance(d, l, &before, then.as_ref()?, lasting.as_ref()?))),
+        ten_minutes: layout
+            .and_then(|l| Some(nihilo_physics::heat_after(d, l, &before, then.as_ref()?, d.limits.ambient_c.max, TEN_MINUTES))),
+        lasting,
+        rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
+        stated: nihilo_physics::stated(d, runs),
+        shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
+        hot_loops: layout.map(|l| nihilo_physics::hot_loops(d, l, runs)).unwrap_or_default(),
+        spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),
+        contacts: nihilo_physics::contacts(d, runs),
+        edges: nihilo_physics::edges(d, runs),
+        emissions: layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default(),
+    }
+}
+
+/// Currents that runs have shown, by the rules of the physics.
+pub fn shown_by(d: &Design, runs: &[SimReport]) -> Shown {
+    Shown::by(d, &nihilo_physics::demands(d, runs))
+}
+
+/// What the runs know better than the source, with the line that says it.
+fn unsaid(d: &Design, shown: &Shown) -> Option<Diag> {
+    let say = |&(net, amps): &(NetId, f64)| {
+        let n = &d.nets[net];
+        let volts = match (n.kind, n.volts) {
+            (NetKind::Power, Some(v)) => format!(" {}", format_si(v, Unit::Volt)),
+            _ => String::new(),
+        };
+        format!("`net {}{volts} amps {}`", n.name, format_si(amps, Unit::Ampere))
+    };
+    let lines: Vec<String> = shown.nets.iter().map(say).collect();
+    let first = shown.nets.first()?;
+    let text = match lines.len() {
+        1 => format!(
+            "{} needs copper for {} by the scenarios, and the source does not say so",
+            d.nets[first.0].name,
+            format_si(first.1, Unit::Ampere)
+        ),
+        n => format!("{n} nets need more copper by the scenarios than the source says"),
+    };
+    let help = format!("the board has room for it. Whoever knows of more writes it down: {}", lines.join(", "));
+    let nets: Vec<_> = shown.nets.iter().map(|(n, amps)| json!({ "net": d.nets[*n].name, "amps": amps })).collect();
+    let about = shown.nets.iter().fold(Diag::note("F031", text), |x, (n, _)| x.about(d.nets[*n].name.clone()));
+    Some(about.help(help).data(json!(nets)))
+}
+
 pub fn take<T>(r: Result<T, Diags>, found: &mut Diags) -> Option<T> {
     r.map_err(|diags| found.extend(diags)).ok()
 }
 
-pub fn plastic_cm3(e: Option<&Enclosure>) -> f64 {
-    e.into_iter().flat_map(printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3
+/// What one device has besides its boards and parts.
+pub fn bodies(e: Option<&Enclosure>, solids: &[solids::Made], together: &[Assembled]) -> Bodies {
+    let case_cm3 = e.into_iter().flat_map(Enclosure::printed).map(Solid::volume).sum::<f64>() / MM3_PER_CM3;
+    Bodies { case_cm3, solids: solids::bodies(solids, together) }
 }
 
-pub fn printed(e: &Enclosure) -> impl Iterator<Item = &Solid> {
-    [&e.base, &e.lid].into_iter().chain(&e.plungers)
+/// The price of one device at the quantity to order, and at that for which the limit is meant.
+fn priced(d: &Design, l: &Layout, bodies: &Bodies) -> CostReport {
+    let mut cost = nihilo_fab::cost(d, l, bodies, d.limits.quantity);
+    let judged = d.limits.cost_usd.map(|_| d.limits.judged_pieces()).filter(|n| *n != cost.quantity);
+    cost.judged = judged.map(|n| (n, nihilo_fab::cost(d, l, bodies, n).total_usd));
+    cost
 }
 
 fn too_dear(d: &Design, cost: &CostReport) -> Option<Diag> {
-    let limit = d.limits.cost_usd.filter(|l| cost.total_usd > *l)?;
-    let text = format!("one device costs {:.2} USD at {} pieces; `limits` allows {limit:.2}", cost.total_usd, cost.quantity);
+    let (pieces, usd) = cost.judged.unwrap_or((cost.quantity, cost.total_usd));
+    let limit = d.limits.cost_usd.filter(|l| usd > *l)?;
+    let text = format!("one device costs {usd:.2} USD at {pieces} pieces; `limits` allows {limit:.2}");
     let mut items: Vec<(f64, String)> = cost.extras.iter().map(|x| (x.usd, x.what.clone())).collect();
     items.push((cost.parts_usd, "parts".into()));
     items.sort_by(|a, b| b.0.total_cmp(&a.0));
     let largest: Vec<String> = items.iter().take(3).map(|(usd, what)| format!("{what} {usd:.2}")).collect();
-    let help = format!("the largest items are {}; more pieces share the cost of setting up", largest.join(", "));
-    Some(Diag::error("F030", text).help(help).data(json!({ "usd": cost.total_usd, "limit": limit })))
+    let help = format!(
+        "the largest items are {} at {} pieces; more pieces share the cost of setting up. If the limit is meant for a series say so: `cost {limit}USD from 100`",
+        largest.join(", "),
+        cost.quantity
+    );
+    Some(Diag::error("F030", text).help(help).data(json!({ "usd": usd, "pieces": pieces, "limit": limit })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::{Project, compile};
+
+    /// The limit of the example is meant for a hundred. Five of them cost more each, and are
+    /// refused unless the source says for how many it is meant.
+    #[test]
+    fn a_limit_for_a_series_lets_five_be_ordered() {
+        let sample = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel");
+        let mut d = compile(&Project::load(sample.as_ref()).unwrap()).design.unwrap();
+        let l = nihilo_fab::layout(&d, &LayoutOptions { seed: 1, effort: 1 }).unwrap();
+        assert!(too_dear(&d, &priced(&d, &l, &Bodies::default())).is_none());
+        d.limits.quantity = 5;
+        let told = too_dear(&d, &priced(&d, &l, &Bodies::default())).expect("five are dearer");
+        assert!(told.help.unwrap().ends_with("`cost 8USD from 100`"));
+        d.limits.cost_pieces = Some(100);
+        let cost = priced(&d, &l, &Bodies::default());
+        let hundred = nihilo_fab::cost(&d, &l, &Bodies::default(), 100).total_usd;
+        assert_eq!((cost.quantity, cost.judged), (5, Some((100, hundred))));
+        assert!(too_dear(&d, &cost).is_none());
+        // And one that is too low for a hundred is still too low.
+        d.limits.cost_usd = Some(hundred - 0.01);
+        assert_eq!(too_dear(&d, &cost).unwrap().data["pieces"], 100);
+    }
 }

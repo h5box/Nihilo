@@ -18,7 +18,7 @@ fn some(r: &mut Random) -> Vec<Label> {
         choices.sort_by(|a, b| a.cost.total_cmp(&b.cost));
         let row = if k < in_row { (0..in_row).filter(|n| n.abs_diff(k) == 1).collect() } else { Vec::new() };
         let layer = if k < in_row { Face::Top } else { Face::ALL[r.below(2)] };
-        Label { text: String::new(), layer, worth: WORTH[1 + r.below(2)], choices, home, row }
+        Label { text: String::new(), layer, worth: WORTH[1 + r.below(3)], choices, home, row }
     };
     (0..6).map(|k| label(k, r)).collect()
 }
@@ -238,4 +238,37 @@ fn the_name_of_a_pad_on_the_other_side_finds_a_place() {
     let found = letters(&d, &Layout { placements, ..Layout::default() });
     let text = found.texts.iter().find(|t| t.text == "N97").expect("it is printed");
     assert!(found.lost == 0 && (text.x_mm - 23.0).abs() < 4.0 && (text.y_mm - 16.75).abs() < 4.0, "{text:?}");
+}
+
+/// Round boards, corners that are not there and slots: a name that lies over nothing is gone.
+#[test]
+fn names_stay_on_the_board() {
+    let boards = [
+        "circle 40mm",
+        "outline { at 0mm 0mm; at 40mm 0mm; at 40mm 40mm; at 20mm 40mm; at 20mm 20mm; at 0mm 20mm }",
+        "size 40mm x 40mm; cutout 4mm x 30mm at 20mm 20mm",
+    ];
+    let mut r = Random::new(7);
+    for board in boards {
+        let source = Recipe { dividers: 8, lights: 4, ..Recipe::default() }.source((40.0, 40.0));
+        let d = design_of(&source.replace("size 40mm x 40mm", board).replace("corner 1mm", ""));
+        let (mut count, mut near) = (0, 0);
+        for _ in 0..5 {
+            let mut l = Layout { placements: scattered(&d, &mut r), ..Layout::default() };
+            l.texts = letters(&d, &l).texts;
+            let gone = place::gone(&d.board);
+            for t in &l.texts {
+                let strokes: Vec<nihilo_geom::Shape> =
+                    surface::letters(t, &d.board.rules).into_iter().map(|(a, b)| nihilo_geom::Shape::stroke(a, b, 0.15)).collect();
+                let gap = strokes.iter().flat_map(|s| gone.iter().map(|g| g.distance(s))).fold(f64::INFINITY, f64::min);
+                // To the rim of the rectangle with round corners, which is the circle too.
+                let within =
+                    |rim: f64| strokes.iter().flat_map(|s| s.polygon(0.01)).all(|p| place::outline(&d.board, rim).distance_to(p) == 0.0);
+                assert!(gap > 0.1 && within(0.1), "{t:?} on a board with {board}");
+                count += 1;
+                near += usize::from(gap < 1.0 || !within(1.0));
+            }
+        }
+        assert!(count > 20 && near > 0, "{near} of {count} close to {board}");
+    }
 }

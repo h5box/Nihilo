@@ -1,0 +1,50 @@
+package "1.0.0"
+brief "Charge pump that turns 1.8 to 5.25 V into as much below ground, 60 mA, SOT-23-5"
+use passive
+
+// Texas Instruments SLVS324 (TPS60403), pages 1 to 10. Typical values. It is no regulator: the output is the input less
+// some 8 ohm times the current at 5 V, 14 ohm at 1.8 V. What part of that the four switches have follows from figure 11
+// and 1 uF at 250 kHz. Every pulse is computed, in `fast` as well. While the output is above -1.3 V it goes on with 50 kHz
+// (block diagram, which says -1 V; the voltage is that of the jump in figure 15): that is how it starts, and all that
+// keeps a short to some 0.2 A. The table of absolute limits allows OUT -5 V, which 5.25 V at the input do not keep; here
+// it is -5.5 V, an estimate.
+// Left out: what it does below 1.6 V.
+part Tps60403 {
+    class regulator
+    brief "TPS60403DBVR, minus the input, 60 mA, SOT-23-5"
+    pin 1 OUT power-out absolute -5.5V..0.3V
+    pin 2 IN power-in operating 1.8V..5.25V absolute -0.3V..5.5V
+    // 1 uF between the two.
+    pin 3 CFLY_N analog absolute -5.8V..0.3V required
+    pin 4 GND ground
+    pin 5 CFLY_P analog absolute -0.3V..5.8V over-supply 0.3V supply IN required
+    need decoupling IN 1uF within 5mm
+    need decoupling OUT 1uF within 5mm
+    model {
+        switch fill_p IN CFLY_P ron 1.425ohm roff 100Mohm
+        switch fill_n CFLY_N GND ron 0.075ohm roff 10Mohm
+        switch give_p CFLY_P GND ron 1.425ohm roff 100Mohm
+        switch give_n CFLY_N OUT ron 0.075ohm roff 100Mohm
+        // 425 uA at 5 V, and in proportion to the input after figure 7.
+        resistor self IN GND ohms 11.8kohm
+    }
+    behavior "pump.c" { symbol pump; supply IN on 1.6V off 1.5V }
+    rating { amps 60mA; watts 0.437W; theta-ja 286C/W; junction -40C..150C; ambient -40C..85C }
+    source {
+        maker "Texas Instruments"; mpn "TPS60403DBVR"; lcsc "C11338"
+        cpl 180deg
+        price 1.2726USD; price 1.146USD from 10; price 1.026USD from 30
+        price 0.9355USD from 100; price 0.9207USD from 500; price 0.9026USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps60403.pdf"
+    }
+    // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
+    footprint "SOT-23-5" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

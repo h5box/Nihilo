@@ -180,16 +180,16 @@ pulse with a dead time of 200. `registry/motor/brushless/test` holds the motor
 against its maker's numbers: torque, saturation, voltage without a load, friction, and heat over ten minutes, which are
 calculated in six seconds with a hundredth of the heat capacity.
 
-`examples/joint24` as a whole, with the firmware on the simulated STM32G431, has run in a trial with stand-ins for
-the parts that are missing (docs/STATUS.md). In seven seconds of its time it calibrated itself over the bus: 50.6 mohm and
-28.7 uH, 7 pairs, 0.2 degrees beside the electrical zero, 419 ns lost of each pulse, against 49.4, 28.6, 7, 0 and about
-406. With 4.88 A at stall it pushed with 0.1332 Nm where kt times current is 0.1333. That was with shunts of 1 mohm. As the
-board stands now, with a calibration given over the bus, a brake that feels 0.0129 Nm of friction less than the magnets give:
+`examples/joint24` as a whole, with the firmware on the simulated STM32G431, has run in a trial with a newer
+simulator (docs/STATUS.md). In five seconds of its time it calibrated itself over the bus: 53.5 mohm and 28.6 uH, 7
+pairs, 0.04 degrees beside the electrical zero, 391 ns lost of each pulse, against 50.4 mohm of winding, transistor and
+shunt at 25 C, 28.6 uH, 7, 0 and about 406. With a calibration given over the bus, a brake that feels 0.0129 Nm of friction less
+than the magnets give:
 
 | | expected | at the brake |
 |---|---|---|
-| 10 A at stall, 4.1 Nm at the joint | 0.260 Nm | 0.259 to 0.260 Nm |
-| 20 A at stall, 8 Nm at the joint | 0.520 Nm | 0.518 to 0.519 Nm |
+| 10 A at stall, 4.1 Nm at the joint | 0.260 Nm | 0.260 to 0.261 Nm |
+| 20 A at stall, 8 Nm at the joint | 0.520 Nm | 0.520 to 0.521 Nm |
 | plug pulled at 240 rad/s of the motor, then a stop | supply below 34 V | 30.6 V |
 
 The same control, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred
@@ -208,10 +208,39 @@ overshoots.
 
 - a magnet, magnetized across, on the axis of the motor, 0.5 to 2.5 mm above the encoder and within 0.5 mm of its middle;
 - a fuse of 15 A in the cable of the supply: nothing on the board switches off a supply that feeds a broken transistor;
-- pin 4 of the bus is the ground of the board. Supply and bus of a chain must have one ground, joined where the supply
-  comes from, so that no current of a motor finds its way through the thin wire of the bus;
+- pin 4 of the bus is the ground the bus is measured against, and no path for power. Supply and bus of a chain have one
+  ground, joined where the supply comes from. Between pin 4 and the minus of its own plug each joint has a resettable
+  fuse, 0.5 A and 0.9 ohm at most: were that minus to open, 10 A of the motor would go home through the thin wire of
+  the bus. The simulated fuse does not open, it tells when more flows than it holds;
+- while joints brake, the 24 V may stand at 32 V: a joint gives everything back up to 27 V, less and less above, and
+  nothing from 32 V on. Whatever else hangs on the same 24 V works up to 33 V, and no clamp conducts below that;
 - the line of the emergency stop is closed, 3.3 V against pin 4, while the machine may move. Open or cut takes the gates away.
   It is a single line through a single gate: a machine that can hurt somebody needs a switch in its supply as well.
+
+The lamp, in each second:
+
+| lamp | |
+|---|---|
+| one short flash | awake, off |
+| two short flashes | a fault, the answer on the bus says which |
+| steady | running or calibrating |
+| ten flashes | the bus of the encoder, that of the hub or the timer of the motor did not start: nothing answers |
+| dark | no supply, or no firmware |
+
+### First switch-on
+
+1. Without a motor, 24 V from a supply of the laboratory, limited to 0.5 A. Against the middle pad of the row on the side of the
+   motor (3.3 V, SWDIO, ground, SWCLK, reset): 3.3 V at the first pad; 5 V and 24 V at the capacitors of the converter.
+   Anything else: switch off and look for it, there is no point in writing firmware.
+2. Connect a probe for SWD to the same row. `nihilo firmware` builds the firmware and says which command writes it. The lamp
+   then gives one short flash a second.
+3. **Number the joints one at a time.** Every new board is node 1, and two of the same number answer over each other: errors on
+   the bus, and neither can be reached. So: only this joint and the hub on the bus, with the terminating switch at 1; write
+   parameter 1, `node`, a number from 1 to 127; save (action 5); switch off; the next one. A new board that joins an old
+   chain first gets its number alone, too.
+4. Close the line of the emergency stop, connect the motor, its shaft free, the limit of the supply at 3 A. Calibrate (action 2): it
+   takes some seconds, turns the shaft and saves itself. Fault 11 to 14 says what it did not like.
+5. Set the reference (action 3 or 4), then command a small torque. The limit of the supply goes up last.
 
 Not shown, not modelled:
 

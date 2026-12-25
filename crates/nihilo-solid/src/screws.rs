@@ -7,6 +7,7 @@
 use crate::fem::V;
 use crate::rays::{add, cross, dot, length, scale, sub};
 use nihilo_ir::solid::{Form, Material, Screwed, SolidSpec, Work};
+use serde::{Deserialize, Serialize};
 
 /// Tensile strength of the class, MPa, and how much of it counts across the thread: ISO 898-1 and ISO 3506-1,
 /// EN 1993-1-8 table 3.4 and EN 1993-1-4. For 12.9, which these leave out, that of 10.9.
@@ -28,7 +29,7 @@ const TOGETHER: f64 = 1.4;
 const SHEAR: f64 = 0.577;
 
 /// What gives way first.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Weakest {
     /// The screw itself.
     Screw,
@@ -38,7 +39,7 @@ pub enum Weakest {
     Hole,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ScrewsHold {
     pub load: String,
     pub on: String,
@@ -190,11 +191,12 @@ pub(crate) fn hold(spec: &SolidSpec, s: &Screwed, load: &str, pulls: &[Pull]) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nihilo_ir::math::Exact as _;
     use nihilo_ir::solid::Pose;
 
     fn ring(n: u32, radius: f64, way: Pose) -> Pattern {
         let place = |i: u32| {
-            let (s, c) = (std::f64::consts::TAU * f64::from(i) / f64::from(n) + 0.3).sin_cos();
+            let (s, c) = (std::f64::consts::TAU * f64::from(i) / f64::from(n) + 0.3).sin_cos_();
             way.point([radius * c, radius * s, 0.0])
         };
         Pattern::new((0..n).map(place).collect(), way.direction([0.0, 0.0, 1.0]))
@@ -234,7 +236,7 @@ mod tests {
         let each = pattern.share(&[Pull { force: [0.0, -1000.0, 0.0], at: [200.0, 0.0, 0.0], moment: [0.0; 3] }]).unwrap();
         let turning = 1000.0 * 200.0 / (4.0 * 3200.0);
         let most = each.iter().map(|e| length(e.1)).fold(0.0, f64::max);
-        let want = (250.0f64 + turning * 40.0).hypot(turning * 40.0);
+        let want = (250.0f64 + turning * 40.0).hypot_(turning * 40.0);
         assert!((most - want).abs() < 1e-9 && each.iter().all(|e| e.0.abs() < 1e-9), "{most} {want}");
         // Standing off the wall it pulls at the upper ones: P z y / sum y2.
         let each = pattern.share(&[Pull { force: [0.0, -1000.0, 0.0], at: [0.0, 0.0, 100.0], moment: [0.0; 3] }]).unwrap();
