@@ -223,6 +223,8 @@ overshoots.
   the bus. The simulated fuse does not open, it tells when more flows than it holds;
 - while joints brake, the 24 V may stand at 32 V: a joint gives everything back up to 27 V, less and less above, and
   nothing from 32 V on. Whatever else hangs on the same 24 V works up to 33 V, and no clamp conducts below that;
+- nobody turns the motor faster from outside than it goes by itself, some 120 turns in a second with 24 V, 8 of the joint behind the
+  gear: above that it feeds the supply through the transistors, whatever the firmware does;
 - the two lines of the bus may touch 24 V by mistake. From 28 V on the clamp that takes sparks conducts: a wire of the bus
   that lies on the supply while joints brake costs that clamp. Each clamp loads a line with 25 pF;
 - the line of the emergency stop is closed, 3.3 V against pin 4, while the machine may move. Open or cut takes the gates away.

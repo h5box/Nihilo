@@ -20,7 +20,6 @@ use diode/smbj33a
 use diode/tvs-both
 use diode/bus-clamp
 use crystal/smd3225
-use diode/esd5z5v0
 use diode/zener
 use diode/schottky
 use inductor/fxl0630
@@ -222,7 +221,8 @@ device Joint24 {
     edge.GND -- GND
     edge.A -- ropen: Res(470k) -- GND
     edge.A -- cstop: Cap(1nF) -- GND
-    edge.A -- dstop: Esd5z5v0 -- GND
+    // 24 V by mistake on the line come through 47 kohm, and the inverter bears 6.5 V.
+    edge.A -- dstop: Diode4148 -- V3V3
     again: SchmittInverter
     again.VCC -- V3V3
     again.GND -- GND
@@ -235,7 +235,7 @@ device Joint24 {
     mcu.in(permit) -- PERMIT
     PERMIT -- rlost: Res(1M) -- GND
     PERMIT -- cwatch: Cap(100pF) -- GND
-    PERMIT -- dwatch: Esd5z5v0 -- GND
+    PERMIT -- dwatch: Diode4148 -- V3V3
 
     V3V3 -- rfault: Res(10k) -- FAULT -- drv.nFAULT
     // The brake input of the timer.
