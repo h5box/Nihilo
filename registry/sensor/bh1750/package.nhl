@@ -6,7 +6,7 @@ part Bh1750 {
     class sensor
     brief "ROHM BH1750FVI, light as the eye sees it, 20 %, I2C"
     // Technical note 2011.11, Rev.D.
-    pin 1 VCC power-in operating 2.4V..3.6V absolute 0V..4.5V
+    pin 1 VCC power-in draws 190uA operating 2.4V..3.6V absolute 0V..4.5V  // draws: p2, measuring at 100 lx, VCC 3.0V, 25C
     // Tied to ground: with another level it has another address than the one below.
     pin 2 ADDR input supply VCC vih 0.7 vil 0.3
     pin 3 GND ground

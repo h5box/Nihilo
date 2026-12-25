@@ -23,7 +23,7 @@ part Drv8837 {
     pin 5 IN2 input cell logic pull 100k operating 0V..5.5V
     pin 6 IN1 input cell logic pull 100k operating 0V..5.5V
     pin 7 nSLEEP input cell logic pull 100k operating 0V..5.5V
-    pin 8 VCC power-in operating 1.8V..7V absolute -0.3V..7V
+    pin 8 VCC power-in draws 1.5mA operating 1.8V..7V absolute -0.3V..7V  // draws: p5, 50kHz PWM, VCC 3V
     pin EP PAD ground
     need decoupling VM 100nF within 4mm
     need decoupling VCC 100nF within 4mm
@@ -197,7 +197,7 @@ part A4950 {
     footprint "SOIC-8-EP" {
         dual 8 pitch 1.27mm span 5.6mm pad 1.75mm x 0.65mm
         pad EP rect 2.41mm x 3.3mm at 0mm 0mm
-        pin1 -3.1mm 2.55mm
+        pin1 -3.1mm 2.6mm
     }
     body 3.9mm x 4.9mm x 1.7mm color "#202020"
 }
@@ -293,7 +293,7 @@ part Tb6612fng {
     pin 17 BIN1 input cell logic pull 200k
     pin 18 GND ground
     pin 19 STBY input cell logic pull 200k
-    pin 20 Vcc power-in operating 2.7V..5.5V absolute -0.3V..6V
+    pin 20 Vcc power-in draws 2.2mA operating 2.7V..5.5V absolute -0.3V..6V  // draws: p5, Vcc 5.5V, STBY high
     pin 21 AIN1 input cell logic pull 200k
     pin 22 AIN2 input cell logic pull 200k
     pin 23 PWMA input cell logic pull 200k
@@ -336,7 +336,7 @@ part Tb6612fng {
     // The datasheet draws the case and no land pattern: this is IPC-7351 for its leads.
     footprint "SSOP-24" {
         dual 24 pitch 0.65mm span 7.1mm pad 1.5mm x 0.35mm
-        pin1 -4.3mm 3.575mm
+        pin1 -4.65mm 3.6mm
     }
     body 5.6mm x 7.8mm x 1.4mm color "#202020"
 }

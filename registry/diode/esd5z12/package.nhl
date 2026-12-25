@@ -12,7 +12,7 @@ part Esd5z12 {
     // meets the guaranteed 25 V at 9.6 A. The voltage is an estimate: as far above the guaranteed one
     // as with diode/esd5z5v0, whose forward side this is too: one datasheet, one sentence for all.
     model { diode d A K is 6.3e-14A n 1.2 rs 0.3ohm cj 55pF bv 15.2V rbv 1.02ohm }
-    rating { peak-amps 9.6A; watts 0.5W; theta-ja 250C/W; junction -55C..150C; ambient -55C..150C; esd-contact 30kV }
+    rating { standoff 12V; peak-amps 9.6A; watts 0.5W; theta-ja 250C/W; junction -55C..150C; ambient -55C..150C; esd-contact 30kV }
     source {
         maker "onsemi"; mpn "ESD5Z12T1G"; lcsc "C233383"
         cpl 0deg alike

@@ -174,6 +174,12 @@ fn a_part_that_cannot_be_meant() {
         package(&PART.replace(old, new), ("eye.csv", rows))
     };
     assert!(said("class", "class", ROWS).is_empty(), "{:#?}", said("class", "class", ROWS));
+    // A flag that only pulls down needs no levels; what is read through it does.
+    let flag = "open-drain drive 100ohm";
+    assert!(said("input supply VCC vih 0.7 vil 0.3", flag, ROWS).is_empty());
+    let read = format!("{flag}\nport bus I2C {{ sda IN; scl IN; address 0x40 }}");
+    let told = said("input supply VCC vih 0.7 vil 0.3", &read, ROWS);
+    assert!(told.iter().any(|d| d.message == "pin IN needs a `supply`, or `vih` and `vil` in volts"), "{told:#?}");
     for (old, new, code, line, says) in [
         (
             "vih 0.7 vil 0.3",
@@ -191,6 +197,15 @@ fn a_part_that_cannot_be_meant() {
             "pin IN takes 1.4V for high and 1.5V for low with 2V at VCC, the wrong way round",
         ),
         ("vih 0.7 vil 0.3", "vih 0.5V", "E021", 7, "pin IN takes 500mV for high and 600mV for low with 2V at VCC, the wrong way round"),
+        (
+            "operating 2V..5V",
+            "operating 2V..5V per cells",
+            "E022",
+            5,
+            "pin VCC works at so much `per cells`, and the part has no parameter cells that is a number",
+        ),
+        ("pin 2 GND ground", "pin 2 GND ground optional", "E021", 6, "`optional` does not go with a ground or a `no-connect` pin"),
+        ("vil 0.3", "vil 0.3 optional required", "E021", 7, "`optional` does not go with `required`"),
         ("class sensor\n", "", "E022", 2, "part Eye has no class"),
         ("GND ground", "GND ground inside", "E022", 2, "pin GND is said to end inside a connector, and Eye is none"),
         ("package \"1.0.0\"\n", "", "E022", 1, "the package a/b has no version"),
@@ -344,6 +359,21 @@ fn level_shifter_appears_between_domains() {
     // One that dies of the 12 V is no help: `check` says that the level is too low.
     let d = design(&device(&format!("{MCU} net V12 12V\ns: Driver\nV12 -- s.VDD\nGND -- s.VSS\nmcu.out(data) -- s.IN")));
     assert!(d.part_by_path("s.shift_in").is_none());
+}
+
+/// An output sags by what the net takes: 3.3 V is enough for an input that asks for 3 V, unless
+/// something else on the wire takes a current that nobody knows, or one of many milliamperes.
+#[test]
+fn an_output_that_carries_nothing_reaches_its_supply() {
+    let shifted = |more: &str| {
+        let d = design(&device(&format!("{MCU} s: Easy\nV5 -- s.VDD\nGND -- s.VSS\nmcu.out(data) -- s.IN\n{more}")));
+        d.part_by_path("s.shift_in").is_some()
+    };
+    assert!(!shifted(""));
+    assert!(!shifted("mcu.out(data) -- r: Res(10k) -- GND"));
+    // 13 mA out of 40 ohm.
+    let four: Vec<String> = (0..4).map(|i| format!("mcu.out(data) -- r{i}: Res(1k) -- GND")).collect();
+    assert!(shifted(&four.join("\n")));
 }
 
 #[test]

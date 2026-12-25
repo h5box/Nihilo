@@ -249,6 +249,32 @@ impl Design {
         let same_both_ways = [PartClass::Resistor, PartClass::Capacitor, PartClass::Inductor, PartClass::Fuse];
         !same_both_ways.contains(&self.def(part).class) || self.footprint(part).pin1_mark.is_some()
     }
+    /// Whether the part lies as well on its pads when it is turned, by a half or a quarter, and is wired wrongly then.
+    pub fn fits_turned(&self, part: PartId) -> bool {
+        const SAME_MM: f64 = 0.05;
+        // Where the pads lie to each other, not to the frame: that is not always their middle.
+        let pads: Vec<&crate::Pad> = self.footprint(part).pads.iter().collect();
+        let n = pads.len().max(1) as f64;
+        let (cx, cy) = (pads.iter().map(|p| p.x).sum::<f64>() / n, pads.iter().map(|p| p.y).sum::<f64>() / n);
+        let near = |a: f64, b: f64| (a - b).abs() < SAME_MM;
+        [(-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)].into_iter().any(|(cos, sin): (f64, f64)| {
+            let lands = pads.iter().map(|p| {
+                let (x, y) = (p.x - cx, p.y - cy);
+                let (x, y) = (cx + x * cos - y * sin, cy + x * sin + y * cos);
+                let (w, h) = if sin == 0.0 { (p.w, p.h) } else { (p.h, p.w) };
+                let on = |q: &&&crate::Pad| {
+                    near(q.x, x)
+                        && near(q.y, y)
+                        && near(q.w, w)
+                        && near(q.h, h)
+                        && q.kind == p.kind
+                        && q.drill.is_some() == p.drill.is_some()
+                };
+                pads.iter().find(on).map(|q| self.pad_net(part, p) != self.pad_net(part, q))
+            });
+            lands.collect::<Option<Vec<bool>>>().is_some_and(|wrong| wrong.contains(&true))
+        })
+    }
     /// Parts that exist on the board: neither the simulated harness nor what is off the board.
     pub fn real_parts(&self) -> impl Iterator<Item = (PartId, &Part)> {
         self.parts.iter().enumerate().filter(|(id, _)| self.def(*id).on_board())
@@ -300,11 +326,22 @@ impl Design {
         behind.chain([net]).flat_map(|n| self.pins_on(n)).filter_map(|(r, _)| self.supply_net(r)).collect()
     }
 
+    /// Whether a part is nothing but copper of the board: a place for a needle that nobody has to buy. One with a number or
+    /// a price is bought like all others.
+    pub fn is_bare(&self, part: PartId) -> bool {
+        let s = &self.parts[part].source;
+        self.def(part).class == PartClass::TestPoint
+            && s.mpn.is_empty()
+            && s.lcsc.is_none()
+            && s.price_usd.is_empty()
+            && self.def(part).accessories.is_empty()
+    }
+
     /// Whether the factory can solder a part: it knows it by its number, somebody told how
     /// it lies in its frame, and it is not meant for a pair of hands.
     pub fn fitted_by_factory(&self, part: PartId) -> bool {
         let s = &self.parts[part].source;
-        self.def(part).on_board() && self.def(part).class != PartClass::TestPoint && !s.by_hand && s.lcsc.is_some() && s.cpl.is_some()
+        self.def(part).on_board() && !self.is_bare(part) && !s.by_hand && s.lcsc.is_some() && s.cpl.is_some()
     }
 }
 
@@ -1280,6 +1317,10 @@ pub struct Limits {
     pub lasts: Vec<(f64, String)>,
 }
 
+/// How much warmer than the air of the device it may be around a part, for the choice between two that
+/// do the same. Only the map of the heat knows it better, and that comes last.
+pub const BOARD_WARMS_K: f64 = 25.0;
+
 impl Default for Limits {
     fn default() -> Self {
         Limits {
@@ -1380,6 +1421,25 @@ impl Net {
 }
 
 impl PinDef {
+    /// How far below its supply this output stays while it is high, V, when it gives so many amperes. CMOS that
+    /// gives next to nothing comes within 0.1 V, as the makers state it; under a load of milliamperes, or one that
+    /// nobody knows, 0.4 V is the usual figure.
+    pub fn sag(&self, amps: Option<f64>) -> f64 {
+        const IDLE: f64 = 0.1;
+        const LOADED: f64 = 0.4;
+        const NOTHING_AMPS: f64 = 100e-6;
+        match (amps, self.drive_ohms) {
+            (Some(i), Some(ohms)) => (i * ohms).clamp(IDLE, LOADED),
+            (Some(i), None) if i <= NOTHING_AMPS => IDLE,
+            _ => LOADED,
+        }
+    }
+
+    /// The most that this pin takes from a wire at such a voltage, amperes, if it is one of logic.
+    pub fn takes(&self, volts: f64) -> Option<f64> {
+        self.kind.is_digital().then(|| self.pull_ohms.map_or(0.0, |ohms| volts / ohms) + self.leakage_amps.unwrap_or(0.0))
+    }
+
     /// A pin with only a name, a pad and a kind.
     pub fn new(name: &str, pad: &str, kind: PinKind) -> PinDef {
         PinDef {
@@ -1388,6 +1448,7 @@ impl PinDef {
             kind,
             supply: None,
             operating: None,
+            per: None,
             absolute: None,
             absolute_over_supply: None,
             vih: None,
@@ -1401,6 +1462,7 @@ impl PinDef {
             farads: None,
             resolution: None,
             required: false,
+            optional: false,
             inside: false,
         }
     }

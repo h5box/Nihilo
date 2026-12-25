@@ -171,6 +171,7 @@ fn end(name: String) -> PinDef {
         kind: PinKind::Passive,
         supply: None,
         operating: None,
+        per: None,
         absolute: None,
         absolute_over_supply: None,
         vih: None,
@@ -178,12 +179,14 @@ fn end(name: String) -> PinDef {
         drive_ohms: None,
         pull_ohms: None,
         max_amps: None,
+        draws_amps: None,
         leakage_amps: None,
         clamp_max_amps: None,
         farads: None,
         draws_amps: None,
         resolution: None,
         required: false,
+        optional: false,
     }
 }
 

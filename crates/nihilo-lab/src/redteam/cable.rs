@@ -136,6 +136,7 @@ fn ends(leads: usize) -> Vec<PinDef> {
         kind: PinKind::Passive,
         supply: None,
         operating: None,
+        per: None,
         absolute: None,
         absolute_over_supply: None,
         vih: None,
@@ -149,6 +150,7 @@ fn ends(leads: usize) -> Vec<PinDef> {
         farads: None,
         resolution: None,
         required: false,
+        optional: false,
         inside: false,
     };
     (0..leads).flat_map(|n| [pin(format!("H{n}")), pin(format!("D{n}"))]).collect()

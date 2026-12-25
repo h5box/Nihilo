@@ -100,6 +100,10 @@ fn tells_parts_apart(unit: Unit) -> bool {
     matches!(unit, Ohm | Farad | Henry | Volt | Ampere | Watt | Hertz | Baud)
 }
 
+fn is_called_by_value(class: PartClass) -> bool {
+    matches!(class, PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Crystal)
+}
+
 /// A template with its arguments filled in.
 #[derive(Clone, Debug)]
 pub struct Resolved {
@@ -614,6 +618,12 @@ fn missing_file(file: &str, arg: &Arg, pkg: &Package) -> Diag {
 
 /// Cross-field sanity: things that would otherwise surface as wrong hardware.
 fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags) {
+    for (p, at) in t.def.pins.iter().zip(pins_at) {
+        if let Some(per) = p.per.as_ref().filter(|per| !t.params.iter().any(|x| x.name == **per && x.unit == Some(Unit::One))) {
+            let text = format!("pin {} works at so much `per {per}`, and the part has no parameter {per} that is a number", p.name);
+            diags.push(Diag::error("E022", text).at(at).help(format!("`param {per} number 4` in the part")));
+        }
+    }
     let def = &mut t.def;
     if let Some(p) = def.pins.iter().find(|p| p.inside && def.class != PartClass::Connector) {
         let text = format!("pin {} is said to end inside a connector, and {} is none", p.name, def.name);
@@ -639,7 +649,10 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
             // The defaults are fractions of the supply.
             None => {
                 let fixed = |t: Option<Threshold>| t.is_some_and(|t| t.ratio == 0.0);
-                if p.kind.has_input() && !(fixed(p.vih) && fixed(p.vil)) {
+                // A flag that only pulls down has no levels, unless something is read there.
+                let read = def.ports.iter().any(|x| x.roles.iter().any(|(_, pin)| *pin == i));
+                let only_pulls = p.kind == PinKind::OpenDrain && p.vih.is_none() && p.vil.is_none() && !read;
+                if p.kind.has_input() && !only_pulls && !(fixed(p.vih) && fixed(p.vil)) {
                     complain("E022", format!("pin {} needs a `supply`, or `vih` and `vil` in volts", p.name), None);
                 }
             }
@@ -885,6 +898,7 @@ pub const PIN_ATTRS: &[&str] = &[
     "resolution",
     "capacitance",
     "required",
+    "optional",
     "inside",
 ];
 
@@ -947,6 +961,11 @@ fn pin(n: &Syntax, cells: &BTreeMap<String, PinDef>) -> Result<PinDef, Diag> {
     p.name = name;
     p.pads = pads;
     p.kind = kind;
+    if p.optional && (p.required || matches!(kind, PinKind::Ground | PinKind::NoConnect)) {
+        let other = if p.required { "`required`" } else { "a ground or a `no-connect` pin" };
+        let text = format!("`optional` does not go with {other}");
+        return Err(Diag::error("E021", text).at(&n.head.span).help("`optional` says that the maker allows this pin to stay open"));
+    }
     Ok(p)
 }
 
@@ -961,7 +980,10 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
             let arg = a.next("a pin name")?;
             p.supply = Some(arg.called().ok_or_else(|| wrong(arg, "a pin name"))?.into());
         }
-        "operating" => p.operating = Some(a.range(Unit::Volt)?),
+        "operating" => {
+            p.operating = Some(a.range(Unit::Volt)?);
+            p.per = if a.eat("per") { Some(a.word("a parameter, the number of cells")?.to_string()) } else { None };
+        }
         "absolute" => p.absolute = Some(a.range(Unit::Volt)?),
         "over-supply" => p.absolute_over_supply = Some(a.quantity(Unit::Volt)?),
         "vih" => p.vih = Some(threshold(a)?),
@@ -980,6 +1002,7 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
         "capacitance" => p.farads = Some(a.quantity(Unit::Farad)?),
         "resolution" => p.resolution = Some(a.positive(Unit::Volt)?),
         "required" => p.required = true,
+        "optional" => p.optional = true,
         "inside" => p.inside = true,
         _ => return Ok(false),
     }
@@ -1377,8 +1400,16 @@ fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
             let (pin, to) = two_pins(a, def)?;
             Need::Tie { pin, to }
         }
+        // need idle A B 200mV
+        "idle" => Need::Idle { pins: two_pins(a, def)?, volts: a.positive(Unit::Volt)? },
+        // need limit IN OUT by ISET 5100V..8500V
+        "limit" => {
+            let pins = two_pins(a, def)?;
+            a.eat("by");
+            Need::Limit { pins, by: pin_arg(a.next("the pin with the resistor")?, &def.pins)?, volts: a.range(Unit::Volt)? }
+        }
         "access" => Need::Access { pin: pin_arg(a.next("a pin")?, &def.pins)? },
-        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, crystal, polarity, tie or access")),
+        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, crystal, polarity, tie, idle, limit or access")),
     })
 }
 
@@ -1715,7 +1746,11 @@ pub fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
                     PadKind::Smd
                 };
                 let shape = a.one_of("a pad shape", PAD_SHAPES)?;
-                let (w, h) = a.size2()?;
+                let w = a.size()?;
+                // `circle 2.8mm at ..`: once is enough for what is round.
+                let once = shape == PadShape::Circle && a.peek().and_then(Arg::word) == Some("at");
+                a.eat("x");
+                let h = if once { w } else { a.size()? };
                 round(shape, w, h, n)?;
                 a.eat("at");
                 let (x, y) = (a.mm()?, a.mm()?);
@@ -1819,6 +1854,11 @@ impl PartTemplate {
     fn resolve(&self, args: &[Arg], at: &Span, minimums: &BTreeMap<String, f64>) -> Result<Resolved, Diag> {
         let given = self.bind_args(args, at)?;
         self.resolve_values(given, at, minimums)
+    }
+
+    /// It is ordered by one number, whatever its parameters are.
+    fn has_own_number(&self) -> bool {
+        self.catalog.columns.is_empty() && !self.source.mpn.is_empty()
     }
 
     /// What the CSV file has to say: a value for every parameter it lists, and at
@@ -1984,7 +2024,7 @@ impl PartTemplate {
                     .at(at)
                     .help(format!("add a column `{}` to the catalog", p.name)));
             }
-            let i = self.pick(&env, at)?;
+            let i = self.pick(&env, minimums.get("ambient").copied(), at)?;
             let row = &self.catalog.rows[i];
             picked = Some(i);
             for (k, v) in row {
@@ -2007,11 +2047,12 @@ impl PartTemplate {
         let elements = self.elements(&env, at)?;
         let num = |v: &ParamValue| if let ParamValue::Num(q) = v { Some(*q) } else { None };
         Ok(Resolved {
-            // Nobody asks for a microcontroller by its crystal.
+            // Nobody asks for a microcontroller by its crystal, or for a chip with one order number by a delay
+            // of its model.
             value: self
                 .params
                 .first()
-                .filter(|_| self.def.class != PartClass::Mcu)
+                .filter(|_| self.def.class != PartClass::Mcu && (is_called_by_value(self.def.class) || !self.has_own_number()))
                 .and_then(|p| env.get(&p.name))
                 .and_then(num)
                 .filter(|q| tells_parts_apart(q.unit)),
@@ -2045,8 +2086,9 @@ impl PartTemplate {
     }
 
     /// The best row that satisfies every parameter: one still recommended by its
-    /// maker, stocked on the assembly line, cheap - in this order.
-    fn pick(&self, env: &Row, at: &Span) -> Result<usize, Diag> {
+    /// maker, stocked on the assembly line, cheap - in this order. Before all that comes whether it
+    /// bears `hot` around it, in °C. If none does, those that bear the most are left, and `check` judges it.
+    fn pick(&self, env: &Row, hot: Option<f64>, at: &Span) -> Result<usize, Diag> {
         let at_least = |k: &str| self.params.iter().any(|p| p.name == k && p.at_least);
         let fits = |row: &Row| {
             env.iter().filter(|(k, _)| self.catalog.columns.contains(k)).all(|(k, wanted)| match (row.get(k), wanted) {
@@ -2063,9 +2105,14 @@ impl PartTemplate {
         };
         let aged = |r: &Row| matches!(r.get("lifecycle"), Some(ParamValue::Text(t)) if t != "active");
         let stocked = |r: &Row| matches!(r.get("basic"), Some(ParamValue::Num(q)) if q.value != 0.0);
-        let best = self.catalog.rows.iter().enumerate().filter(|(_, r)| fits(r)).min_by(|(_, a), (_, b)| {
+        // How far it falls short.
+        let too_hot = |i: usize| {
+            let bears = self.variants.get(i).and_then(|def| def.ratings.ambient_c);
+            hot.zip(bears).map_or(0.0, |(hot, bears)| (hot - bears.max).max(0.0))
+        };
+        let best = self.catalog.rows.iter().enumerate().filter(|(_, r)| fits(r)).min_by(|(i, a), (j, b)| {
             let class = |r: &Row| (aged(r), !stocked(r));
-            class(a).cmp(&class(b)).then(price(a).total_cmp(&price(b)))
+            too_hot(*i).total_cmp(&too_hot(*j)).then(class(a).cmp(&class(b))).then(price(a).total_cmp(&price(b)))
         });
         best.map(|(i, _)| i).ok_or_else(|| {
             let wanted: Vec<String> = env
@@ -2369,6 +2416,15 @@ mod tests {
         assert!(d.0.is_empty(), "{:#?}", d.0);
         let r = t.resolve(&args(""), &at(), &BTreeMap::new()).unwrap();
         assert_eq!((r.value, r.params["value"].to_string()), (None, "33%".into()));
+        // A resistor is called by its value, a chip with a number of its own by that number.
+        let own = RES.replace("catalog \"c.csv\"", "").replace("cpl 0deg", "cpl 0deg; mpn \"ONE\"");
+        let value = |text: &str| {
+            let (t, d) = template(text, &[]);
+            assert!(d.0.is_empty(), "{:#?}", d.0);
+            t.resolve(&args("1k"), &at(), &BTreeMap::new()).unwrap().value.map(|q| q.to_string())
+        };
+        assert_eq!(value(&own), Some("1kΩ".into()));
+        assert_eq!(value(&own.replace("class resistor", "class other")), None);
     }
 
     /// Whether somebody has seen it in the preview belongs to one number, not to its family.
@@ -2547,6 +2603,23 @@ mod tests {
         assert!(d.0.is_empty(), "{:#?}", d.0);
         let p: Vec<(f64, f64)> = t.def.footprints[0].pads.iter().map(|p| (p.x, p.y)).collect();
         assert_eq!(p, [(-2.5, 0.5), (-2.5, -0.5), (2.5, -0.5), (2.5, 0.5)]);
+    }
+
+    #[test]
+    fn a_circle_has_one_diameter() {
+        let pad = |size: &str| {
+            let text = RES.replace(
+                "pad 1 roundrect 1mm x 1.4mm at -0.9mm 0mm",
+                &format!("body 2mm x 1.2mm x 1mm leads 3mm; pad 1 tht {size} at -0.9mm 0mm drill 0.6mm"),
+            );
+            assert_ne!(text, RES);
+            let (t, d) = template(&text, &[("c.csv", CSV)]);
+            let told: Vec<String> = d.0.iter().map(|d| d.message.clone()).collect();
+            (told, t.def.footprints[1].pads.first().map(|p| (p.w, p.h, p.x)))
+        };
+        assert_eq!(pad("circle 1.2mm"), (vec![], Some((1.2, 1.2, -0.9))));
+        assert_eq!(pad("circle 1.2mm x 1.2mm"), pad("circle 1.2mm"));
+        assert!(!pad("rect 1.2mm").0.is_empty());
     }
 
     #[test]

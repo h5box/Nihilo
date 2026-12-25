@@ -16,7 +16,7 @@ part LithiumPack {
     param cells number 4
     param amp_hours number 5
     param lead length 0.2m
-    pin 1 P power-out
+    pin 1 P power-out operating 3V..4.2V per cells
     pin 2 N ground
     stimulus connected 1 0..1 "plug in the device"
     stimulus charge 1 0..1 passing "how full it is at the start"

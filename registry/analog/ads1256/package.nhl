@@ -16,7 +16,7 @@ part Ads1256 {
     cell out { supply DVDD; drive 130ohm; max 5mA }
     cell io { supply DVDD; vih 0.8; vil 0.2; over-supply 0.3V; absolute -0.3V..; drive 130ohm; max 5mA; leakage 10uA }
     cell ana { supply AVDD; over-supply 0.3V; absolute -0.3V.. }
-    pin 1 AVDD power-in operating 4.75V..5.25V absolute -0.3V..6V
+    pin 1 AVDD power-in draws 50mA operating 4.75V..5.25V absolute -0.3V..6V  // draws: p4, PGA 64, buffer on, -40C..85C
     pin 2 17 GND ground
     pin 3 VREFN analog cell ana
     pin 4 VREFP analog cell ana
@@ -31,7 +31,7 @@ part Ads1256 {
     pin 13 AIN7 analog cell ana resolution 9nV
     pin 14 SYNC input cell in required
     pin 15 RESET input cell in required
-    pin 16 DVDD power-in operating 1.8V..3.6V absolute -0.3V..3.6V
+    pin 16 DVDD power-in draws 2mA operating 1.8V..3.6V absolute -0.3V..3.6V  // draws: p4, normal mode, CLKOUT off, DVDD 3.3V
     // 1 kohm is an estimate; a crystal needs 1 Mohm beside it, so that XTAL1 lies somewhere.
     pin 18 XTAL2 output supply DVDD drive 1kohm
     pin 19 XTAL1 input cell in required

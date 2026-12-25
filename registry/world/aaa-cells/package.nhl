@@ -15,7 +15,7 @@ part AaaCells {
     class harness
     brief "Alkaline cells of size AAA in series"
     param cells number 3
-    pin 1 P power-out
+    pin 1 P power-out operating 0.9V..1.52V per cells
     pin 2 N ground
     stimulus connected 1 0..1 "put the cells in"
     stimulus turned 0 0..1 passing "put them in the wrong way round"

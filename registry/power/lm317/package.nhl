@@ -14,7 +14,7 @@ part Lm317 {
     class regulator
     brief "LM317AG-TN3, adjustable from 1.25 V, 1.5 A, DPAK"
     pin 1 ADJ analog required
-    pin 2 VOUT power-out operating 1.2V..37V
+    pin 2 VOUT power-out operating 1.2V..37V required
     pin 3 VIN power-in operating 4.25V..40V
     need decoupling VIN 100nF within 6mm
     model { ldo reg VIN made ADJ VIN volts 1.25V dropout_volts 1.5V dropout_ohms 0.35ohm limit 2.2A iq 50uA out_ohms 1.3mohm line 0.0001; resistor lead made VOUT ohms 2mohm }
