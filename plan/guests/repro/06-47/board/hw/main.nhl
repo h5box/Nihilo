@@ -1,0 +1,43 @@
+use diode/schottky
+use inductor/fxl0630
+use logic/gate
+use mcu/ch32v003
+use passive
+use power/lmr16030
+use resistor/shunt
+use switch/np2-bs542
+use transistor/ao3400a
+use transistor/ao3401a
+use world/adapter
+use world/bench-supply
+device Board {
+    net V12 12V; net V3 3.3V; net V3L 3.3V; net LOGIC 3.3V; net OUT 3.3V; net GATE; net PGATE; net KILL; net MID amps 5A; net GND ground
+    harness { s12: BenchSupply; s12.P -- V12; s12.N -- GND }
+    harness { s3: Adapter(3.3V, 1A); s3.P -- V3; s3.N -- GND }
+    V12 -- cin: Cap(10uF, volts: 25V) -- GND
+    buck: Lmr16030
+    buck.VIN -- V12; buck.EN -- V12; buck.GND -- GND; buck.EP -- GND
+    buck.RT_SYNC -- r_rt: Res(47k) -- GND
+    buck.BOOT -- c_boot: Cap(100nF) -- buck.SW
+    GND -- d_catch: Schottky(3A, volts: 40V) -- buck.SW
+    buck.SW -- l1: PowerInductor(10uH, amps: 3A) -- V3L
+    V3L -- cout: Cap(22uF, volts: 10V) -- GND
+    V3L -- rfb1: Res(33k) -- buck.FB -- rfb2: Res(10k) -- GND
+    buck.PGOOD -- r_pg: Res(100k) -- V3
+    V3L -- rsep: Res(1ohm) -- LOGIC
+    LOGIC -- r_l: Res(10k) -- GND
+    mcu: Ch32v003
+    mcu.VDD -- V3; mcu.VSS -- GND
+    V3 -- c_m: Cap(100nF) -- GND
+    mcu.out(kill) -- KILL; KILL -- rk: Res(10k) -- GND
+    V3L -- rshort: Shunt(10mohm) -- MID
+    q1: Ao3400a; q1.G -- KILL; q1.D -- MID; q1.S -- GND
+    V3 -- rsw: Res(1k) -- sw: EmergencyStop -- u.A
+    u: And2; u.VCC -- LOGIC; u.GND -- GND; u.B -- LOGIC
+    u.A -- ra: Res(10k) -- GND
+    u.Y -- GATE; V3 -- rpu: Res(10k) -- GATE
+    qn: Ao3400a; qn.G -- GATE; qn.S -- GND; qn.D -- PGATE
+    V3 -- rpg: Res(10k) -- PGATE
+    qp: Ao3401a; qp.S -- V3; qp.G -- PGATE; qp.D -- OUT
+    OUT -- rl: Res(1k) -- GND
+}

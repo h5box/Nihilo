@@ -1,0 +1,40 @@
+use diode/m7
+use diode/schottky
+use inductor/fnr
+use logic/gate
+use passive
+use power/lmr16030
+use switch/np2-bs542
+use transistor/ao3400a
+use transistor/ao3401a
+use world/adapter
+use world/bench-supply
+device Board {
+    net V12 12V; net V12A 12V; net V12B 12V; net V12C 12V; net V12D 12V; net EN
+    net V3 3.3V; net V3L 3.3V; net LOGIC 3.3V; net OUT 3.3V; net GATE; net PGATE; net GND ground
+    harness { s12: BenchSupply; s12.P -- V12; s12.N -- GND }
+    harness { s3: Adapter(3.3V, 1A); s3.P -- V3; s3.N -- GND }
+    V12 -- cin: Cap(10uF, volts: 25V) -- GND
+    V12 -- d1: M7 -- V12A -- d2: M7 -- V12B -- d3: M7 -- V12C -- d4: M7 -- V12D
+    V12D -- rbleed: Res(2.2k) -- GND
+    V12D -- rtop: Res(82k) -- EN -- rbot: Res(10k) -- GND
+    buck: Lmr16030
+    buck.VIN -- V12; buck.EN -- EN; buck.GND -- GND; buck.EP -- GND
+    buck.RT_SYNC -- r_rt: Res(47k) -- GND
+    buck.BOOT -- c_boot: Cap(100nF) -- buck.SW
+    GND -- d_catch: Schottky(3A, volts: 40V) -- buck.SW
+    buck.SW -- l1: ShieldedInductor(22uH) -- V3L
+    V3L -- cout: Cap(22uF, volts: 10V) -- GND
+    V3L -- rfb1: Res(33k) -- buck.FB -- rfb2: Res(10k) -- GND
+    buck.PGOOD -- r_pg: Res(100k) -- V3
+    V3L -- rsep: Res(1ohm) -- LOGIC
+    LOGIC -- r_l: Res(10k) -- GND
+    V3 -- rsw: Res(2.2k) -- sw: EmergencyStop -- u.A
+    u: And2; u.VCC -- LOGIC; u.GND -- GND; u.B -- LOGIC
+    u.A -- ra: Res(10k) -- GND
+    u.Y -- GATE; V3 -- rpu: Res(10k) -- GATE
+    qn: Ao3400a; qn.G -- GATE; qn.S -- GND; qn.D -- PGATE
+    V3 -- rpg: Res(10k) -- PGATE
+    qp: Ao3401a; qp.S -- V3; qp.G -- PGATE; qp.D -- OUT
+    OUT -- rl: Res(2.2k) -- GND
+}
