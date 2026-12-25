@@ -122,6 +122,8 @@ scenario shorted for 40ms {
     at 12ms set load.shorted 1
     at 20ms set load.shorted 0
     expect volts VOUT -20mV..0.7V from 12.5ms to 20ms
+    // 9.5 A, the largest limit of the current (page 5), make 0.55 V in this diode. No pulse may bring more.
+    expect volts SW -0.55V..25V from 0ms
     expect volts VOUT ..6V from 0ms
     expect volts VOUT 4.974V..5.034V from 34ms
 }
