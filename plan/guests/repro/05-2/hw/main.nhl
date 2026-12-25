@@ -1,0 +1,63 @@
+use passive
+use connector/dc-jack
+use transistor/mosfet
+use world/bench-supply
+
+// High-side Si2301CDS P-MOS (Vishay, Vgs abs max +/-8 V) on a 15 V rail whose
+// gate is pulled straight to GND (Vgs = -15 V, almost 2x absolute maximum) for
+// 5 ms between the ~10 ms polling wakes of transistor/mosfet/gate.c.
+// `check`, `sim`, and `sim --exact` all pass with 0 errors and 0 warnings.
+device Repro052 {
+    brief "Si2301CDS (+/-8 V Vgs max) pulsed to Vgs = -15 V for 5 ms"
+
+    net V15 15V
+    net VLOAD 15V
+    net GATE
+    net NGATE
+    net GND ground
+
+    j_in: DcJack
+    j_in.CENTRE -- V15
+    j_in.SLEEVE -- GND
+
+    q: Si2301cds
+    q.S -- V15
+    q.D -- VLOAD
+    q.G -- GATE
+    V15 -- rgpu: Res(10k) -- GATE
+
+    qn: M2n7002
+    qn.D -- GATE
+    qn.S -- GND
+    qn.G -- NGATE
+    NGATE -- rpd: Res(100k) -- GND
+
+    VLOAD -- rload: PowerRes(10k) -- GND
+
+    harness {
+        psu: BenchSupply
+        psu.P -- j_in.CENTRE
+        psu.N -- j_in.SLEEVE
+        drv: BenchSupply
+        drv.P -- NGATE
+        drv.N -- GND
+    }
+
+    board {
+        size 45mm x 35mm
+        screws "M2.5" inset 3.5mm
+        place j_in edge bottom
+    }
+
+    limits { ambient 0C..40C; supply-current 100mA }
+}
+
+scenario pulse_5ms for 40ms {
+    at 0s set psu.volts 15V
+    at 0s set drv.volts 0V
+    // 5 ms pulse from 12 ms to 17 ms lies between the ~10 ms and ~21 ms polls of gate.c.
+    at 12ms set drv.volts 5V
+    at 17ms set drv.volts 0V
+    expect volts GATE ..0.2V from 13ms to 16ms
+    expect volts VLOAD 14.5V..15.5V from 13ms to 16ms
+}

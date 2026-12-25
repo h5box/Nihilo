@@ -1,0 +1,56 @@
+use passive
+use connector/dc-jack
+use power/l78m05
+use world/adapter
+use world/bench-load
+
+// Valid 12 V -> 5 V linear supply powered by `world/adapter` (`Adapter`).
+// Because `registry/world/adapter/package.nhl` declares `stimulus mains 1 0..1`
+// without `passing`, `redteam` turns AC mains OFF (`psu.mains = 0`) and requires
+// the device to keep its normal output voltage promises while unplugged from the
+// wall (error[R005]: stimulus psu.mains at 0: the device has to work all the time).
+device Repro056 {
+    brief "Valid L78M05 board on world/adapter refused by redteam when AC mains is turned off"
+
+    net V12 12V
+    net V5 5V
+    net GND ground
+
+    j_in: DcJack
+    j_in.CENTRE -- V12
+    j_in.SLEEVE -- GND
+
+    reg: L78m05
+    reg.INPUT -- V12
+    reg.GND -- GND
+    reg.OUTPUT -- V5
+    V12 -- cin: Cap(1uF, volts: 50V) -- GND
+    V5 -- cout: Cap(100nF, volts: 25V) -- GND
+
+    j_out: DcJack
+    j_out.CENTRE -- V5
+    j_out.SLEEVE -- GND
+
+    harness {
+        psu: Adapter(12V, 1A)
+        psu.P -- j_in.CENTRE
+        psu.N -- j_in.SLEEVE
+        load: BenchLoad
+        load.P -- j_out.CENTRE
+        load.N -- j_out.SLEEVE
+    }
+
+    board {
+        size 45mm x 35mm
+        screws "M2.5" inset 3.5mm
+        place j_in edge left
+        place j_out edge right
+    }
+
+    limits { ambient 0C..40C; supply-current 200mA }
+}
+
+scenario run for 100ms {
+    at 0s set load.amps 100mA
+    expect volts V5 4.75V..5.25V from 20ms
+}

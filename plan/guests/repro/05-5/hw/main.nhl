@@ -1,0 +1,41 @@
+use passive
+use connector/dc-jack
+use world/adapter
+
+// Minimal 4-part board powered by `world/adapter` (`Adapter`). `nihilo sim` finishes
+// in <1 s, and replacing `Adapter` with `BenchSupply` lets `nihilo fab --draft`
+// finish in ~12 s. With `Adapter`, `nihilo fab --draft` hangs indefinitely at
+// ~100% CPU inside `test plan: contacts and good boards` (>240 s without S023).
+device Repro055 {
+    brief "Minimal board with world/adapter that hangs nihilo fab --draft in test plan"
+
+    net V12 12V
+    net GND ground
+
+    j: DcJack
+    j.CENTRE -- V12
+    j.SLEEVE -- GND
+    V12 -- r: Res(10k) -- GND
+    V12 -- tp1: TestPoint
+    GND -- tp2: TestPoint
+
+    harness {
+        psu: Adapter(12V, 1A)
+        psu.P -- j.CENTRE
+        psu.N -- j.SLEEVE
+    }
+
+    board {
+        size 45mm x 35mm
+        screws "M2.5" inset 3.5mm
+        place j edge bottom at 15mm
+        place tp1 at 35mm 25mm
+        place tp1 bottom
+        place tp2 at 35mm 15mm
+        place tp2 bottom
+    }
+}
+
+scenario run for 50ms {
+    expect volts V12 11V..13V from 20ms
+}

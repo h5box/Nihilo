@@ -1,0 +1,70 @@
+use passive
+use connector/dc-jack
+use power/l78m05
+use analog/comparator
+use world/bench-supply
+
+// LM339 powered from 5 V comparing a 6.00 V divider input (12 V / 2) against a
+// 2.50 V reference. Per onsemi LM339/D rev. 23 p. 2 (Note 1) and TI SLCS005,
+// PNP inputs have no clamp diode to VCC and allow inputs up to +36 V regardless
+// of VCC as long as one input is inside common mode (0..VCC-1.5 V).
+// Because registry/analog/comparator/package.nhl declares `over-supply 0V`,
+// Nihilo inserts a nonexistent 2 ohm clamp to VCC and drags VSIG to 5.657 V.
+device Repro053 {
+    brief "Valid LM339 circuit with 6 V input on 5 V supply clamped by bogus over-supply 0V"
+
+    net V12 12V
+    net V5 5V
+    net VSIG
+    net VREF
+    net OUT1
+    net GND ground
+
+    j_in: DcJack
+    j_in.CENTRE -- V12
+    j_in.SLEEVE -- GND
+
+    reg: L78m05
+    reg.INPUT -- V12
+    reg.GND -- GND
+    reg.OUTPUT -- V5
+    V12 -- cin: Cap(1uF, volts: 50V) -- GND
+    V5 -- cout: Cap(100nF, volts: 25V) -- GND
+
+    V12 -- r1: Res(10k) -- VSIG -- r2: Res(10k) -- GND
+    V5 -- r3: Res(10k) -- VREF -- r4: Res(10k) -- GND
+
+    cmp: Lm339
+    cmp.VCC -- V5
+    cmp.GND -- GND
+    cmp.IN1P -- VSIG
+    cmp.IN1N -- VREF
+    cmp.IN2P -- GND
+    cmp.IN2N -- GND
+    cmp.IN3P -- GND
+    cmp.IN3N -- GND
+    cmp.IN4P -- GND
+    cmp.IN4N -- GND
+    cmp.OUT1 -- OUT1
+    V5 -- rpu: Res(10k) -- OUT1
+
+    harness {
+        psu: BenchSupply
+        psu.P -- j_in.CENTRE
+        psu.N -- j_in.SLEEVE
+    }
+
+    board {
+        size 50mm x 38mm
+        screws "M2.5" inset 3.5mm
+        place j_in edge bottom
+    }
+
+    limits { ambient 0C..40C; supply-current 100mA }
+}
+
+scenario compare for 50ms {
+    at 0s set psu.volts 12V
+    expect volts VSIG 5.9V..6.1V from 10ms
+    expect volts OUT1 4.8V..5.2V from 10ms
+}

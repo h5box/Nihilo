@@ -1,0 +1,52 @@
+use passive
+use passive/electrolytic
+use connector/dc-jack
+use power/l78m05
+use world/bench-supply
+
+// L78M05 with a 470 uF output capacitor and no reverse-protection diode from
+// OUTPUT to INPUT (STMicroelectronics DS0425 / TI LM317 SLVS044 Section 9.2.2).
+// When INPUT is shorted to 0 V at 50 ms, OUTPUT stays 5 V above INPUT with no
+// reverse current modeled and no diagnostic in check, sim, or sim --exact.
+device Repro054 {
+    brief "L78M05 with 470 uF output capacitor and no reverse protection diode"
+
+    net V12 12V
+    net V5 5V
+    net GND ground
+
+    j_in: DcJack
+    j_in.CENTRE -- V12
+    j_in.SLEEVE -- GND
+
+    reg: L78m05
+    reg.INPUT -- V12
+    reg.GND -- GND
+    reg.OUTPUT -- V5
+    V12 -- cin: Cap(1uF, volts: 50V) -- GND
+    V5 -- cout: Cap(100nF, volts: 25V) -- GND
+    V5 -- cbulk: Bulk470u25 -- GND
+    V5 -- rload: Res(1k) -- GND
+
+    harness {
+        psu: BenchSupply
+        psu.P -- j_in.CENTRE
+        psu.N -- j_in.SLEEVE
+    }
+
+    board {
+        size 45mm x 35mm
+        screws "M2.5" inset 3.5mm
+        place j_in edge bottom
+    }
+
+    limits { ambient 0C..40C; supply-current 200mA }
+}
+
+scenario vin_short for 120ms {
+    at 0s set psu.volts 12V
+    at 50ms set psu.volts 0V
+    expect volts V5 4.75V..5.25V from 15ms to 45ms
+    // At 55 ms VIN is 0 V while V5 is still > 4.5 V across the unprotected regulator.
+    expect volts V5 4.5V..5.25V from 55ms to 60ms
+}
