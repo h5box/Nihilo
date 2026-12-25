@@ -83,6 +83,7 @@ definition of a part that is a name and no number. One with other signs stands i
 use passive
 use mcu/ch32v003, sensor/sht40, display/oled-096
 use led/indicator, led/ws2812b
+use diode/1n4148w
 use sounder/mlt8530
 use switch/ts1187a
 use connector/header
@@ -131,7 +132,8 @@ device Sentinel {
     mcu.i2c(bus) -- oled.i2c                        // the same function once more
 
     rgb: Ws2812b
-    rgb.VDD -- usb.vbus
+    net VRGB 4.4V
+    usb.vbus -- drgb: Diode4148 -- VRGB -- rgb.VDD  // it bears 5.3 V, and USB may bring 5.5 V
     rgb.VSS -- GND
     mcu.pwm(colors) -- rgb.DIN
     V3V3 -- c1: Cap(100nF) -- GND
