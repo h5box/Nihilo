@@ -70,9 +70,9 @@ part Drv8870 {
     pin 3 IN1 input cell logic pull 100k operating 0V..5.5V
     pin 4 VREF analog operating 0.3V..5V absolute -0.3V..6V required
     pin 5 VM power-in operating 6.5V..45V absolute -0.3V..50V
-    pin 6 OUT1 passive
+    pin 6 OUT1 passive supply VM absolute -0.7V.. over-supply 0.7V
     pin 7 ISEN passive absolute -0.5V..1V required
-    pin 8 OUT2 passive
+    pin 8 OUT2 passive supply VM absolute -0.7V.. over-supply 0.7V
     pin EP PAD ground
     need decoupling VM 100nF within 5mm
     // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 307 mohm above and 258 mohm below are typical.
@@ -117,9 +117,9 @@ part Drv8871 {
     // A resistor of at least 15 kiloohms to ground: 64 kV / R is the current limit.
     pin 4 ILIM analog required
     pin 5 VM power-in operating 6.5V..45V absolute -0.3V..50V
-    pin 6 OUT1 passive
+    pin 6 OUT1 passive supply VM absolute -0.7V.. over-supply 0.7V
     pin 7 PGND ground
-    pin 8 OUT2 passive
+    pin 8 OUT2 passive supply VM absolute -0.7V.. over-supply 0.7V
     pin EP PAD ground
     need decoupling VM 100nF within 5mm
     // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 307 mohm above and 258 mohm below are typical.
@@ -279,12 +279,12 @@ part Tb6612fng {
     class other
     brief "Toshiba TB6612FNG, two full bridges for 1.2 A at 13.5 V, SSOP-24"
     cell logic { supply Vcc; vih 0.7; vil 0.3; absolute -0.2V..6V }
-    pin 1 2 AO1 passive
+    pin 1 2 AO1 passive absolute ..15V
     pin 3 4 PGND1 ground
-    pin 5 6 AO2 passive
-    pin 7 8 BO2 passive
+    pin 5 6 AO2 passive absolute ..15V
+    pin 7 8 BO2 passive absolute ..15V
     pin 9 10 PGND2 ground
-    pin 11 12 BO1 passive
+    pin 11 12 BO1 passive absolute ..15V
     // All three are the same supply: VM1 feeds bridge A and VM2 feeds bridge B.
     pin 13 VM2 power-in operating 2.5V..13.5V absolute -0.3V..15V
     pin 14 VM3 power-in operating 2.5V..13.5V absolute -0.3V..15V
@@ -402,17 +402,17 @@ part Drv8876 {
     pin 5 VREF analog operating 0V..3.6V absolute -0.3V..5.75V required
     // A milliampere for each ampere through a transistor to ground. With VREF over its resistor the
     // current is limited.
-    pin 6 IPROPI analog absolute -0.3V..5.75V required max 3mA
+    pin 6 IPROPI analog supply VM absolute -0.3V..5.75V over-supply 0.3V required max 3mA
     // To ground, over 20k or 62k to ground, or open: how the current is limited, and whether the chip
     // tries again after a short.
     pin 7 IMODE analog absolute -0.3V..5.75V
-    pin 8 OUT1 passive
+    pin 8 OUT1 passive supply VM absolute -0.9V.. over-supply 0.9V
     pin 9 PGND ground
-    pin 10 OUT2 passive
+    pin 10 OUT2 passive supply VM absolute -0.9V.. over-supply 0.9V
     pin 11 VM power-in operating 4.5V..37V absolute -0.3V..40V
-    pin 12 VCP power-out required
-    pin 13 CPH passive required
-    pin 14 CPL passive required
+    pin 12 VCP power-out supply VM over-supply 7V required
+    pin 13 CPH passive supply VM over-supply 7V required
+    pin 14 CPL passive supply VM absolute -0.3V.. over-supply 0.3V required
     pin 15 GND ground
     // Low: phase and enable. High: two inputs. Open: two half bridges.
     pin 16 PMODE analog absolute -0.3V..5.75V operating 0V..5.5V

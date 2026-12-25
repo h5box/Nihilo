@@ -1,0 +1,39 @@
+// C004
+// TI SLVSDS7B Section 6.1 p. 4 limits DRV8876 CPL to -0.3 V..VM + 0.3 V and IPROPI to
+// min(5.75 V, VM + 0.3 V); 5.5 V on IPROPI with VM = 5 V exceeds the 5.3 V ceiling.
+use motor-driver/h-bridge
+use passive
+use world/bench-supply
+
+device CplOverVm {
+    net VM 5V
+    net V5V5 5.5V
+    net V3V3 3.3V
+    net GND ground
+
+    drv: Drv8876
+    drv.VM -- VM
+    drv.GND -- GND
+    drv.PGND -- GND
+    drv.PAD -- GND
+    drv.VREF -- V3V3
+    drv.nSLEEP -- V3V3
+    drv."EN/IN1" -- GND
+    drv."PH/IN2" -- GND
+    drv.IPROPI -- V5V5
+    drv.CPH -- cfly: Cap(22nF) -- drv.CPL
+    drv.VCP -- cvcp: Cap(100nF) -- VM
+
+    harness {
+        s5: BenchSupply
+        s5.P -- VM
+        s5.N -- GND
+        s55: BenchSupply
+        s55.P -- V5V5
+        s55.N -- GND
+        s33: BenchSupply
+        s33.P -- V3V3
+        s33.N -- GND
+    }
+    board { test-points none }
+}
