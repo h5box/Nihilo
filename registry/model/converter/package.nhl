@@ -1,2 +1,11 @@
 package "1.0.0"
 brief "Model of a switching converter that regulates the current in its coil, for parts that differ in their numbers"
+
+// The input of a converter that hangs on a cable: when the plug goes in while the adapter runs, the inductance of the wire and
+// a ceramic capacitor swing, and as the ceramic loses its capacitance with the voltage, to more than twice that of the
+// adapter. In `exact`, `world/adapter` with 1 m or 2 m of cable and one or two `Cap(10uF, volts: 50V)` reach
+//     12 V: 34 V to 38 V;  with `Electrolytic(100uF, 50V)` beside them 21 V to 25 V;  with `Hybrid(56uF)` 14 V to 14.2 V
+//     24 V: 80 V to 86 V;  45 V to 56 V;  27.6 V to 27.9 V
+// So an input of 12 V and more that can be plugged in live needs the hybrid capacitor. It has a polarity: where the
+// input may be connected the wrong way round it stands behind the protection.
+// Above its 50 V the curve of the ceramic is an extrapolation. `test` has the plug, the cable and an LMR33630.

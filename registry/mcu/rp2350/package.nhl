@@ -104,6 +104,11 @@ part Rp2354a {
         map UART0 { tx GPIO0 GPIO12 GPIO16 GPIO28 GPIO2 GPIO14 GPIO18; rx GPIO1 GPIO13 GPIO17 GPIO29 GPIO3 GPIO15 GPIO19 }
         map UART1 { tx GPIO4 GPIO8 GPIO20 GPIO24 GPIO6 GPIO10 GPIO22 GPIO26; rx GPIO5 GPIO9 GPIO21 GPIO25 GPIO7 GPIO11 GPIO23 GPIO27 }
     }
+    // Function 7: two of the state machines of PIO1 are a port, see fw/hal_half.c.
+    function half data {
+        map PIO1_A { data GPIO2 GPIO3 GPIO4 GPIO5 GPIO6 GPIO7 GPIO8 GPIO9 GPIO10 GPIO11 GPIO12 GPIO13 GPIO14 GPIO15 GPIO16 GPIO17 GPIO18 GPIO19 GPIO20 GPIO21 GPIO22 GPIO23 GPIO24 GPIO25 GPIO0 GPIO1 GPIO26 GPIO27 GPIO28 GPIO29 }
+        map PIO1_B { data GPIO2 GPIO3 GPIO4 GPIO5 GPIO6 GPIO7 GPIO8 GPIO9 GPIO10 GPIO11 GPIO12 GPIO13 GPIO14 GPIO15 GPIO16 GPIO17 GPIO18 GPIO19 GPIO20 GPIO21 GPIO22 GPIO23 GPIO24 GPIO25 GPIO0 GPIO1 GPIO26 GPIO27 GPIO28 GPIO29 }
+    }
     // Function 1
     function spi sck mosi miso cs {
         map SPI0 { sck GPIO18 GPIO22 GPIO2 GPIO6; mosi GPIO19 GPIO23 GPIO3 GPIO7; miso GPIO16 GPIO20 GPIO0 GPIO4; cs any }
@@ -136,7 +141,7 @@ part Rp2354a {
     function usbfs dp dm {
         map USB { dp USB_DP; dm USB_DM }
     }
-    function adc in {
+    function adc in against ADC_AVDD {
         map GPIO26 ADC channel 0
         map GPIO27 ADC channel 1
         map GPIO28 ADC channel 2
@@ -169,8 +174,9 @@ part Rp2354a {
     // Low during a reset: the chip takes a new program over USB.
     need access QSPI_SS
 
-    // Table 1670 has the thermal resistance of the RP2350A; that of the RP2354A is still to come.
-    rating { theta-ja 40.5C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    // Table 1670 has the thermal resistance of the RP2350A; that of the RP2354A is still to come. It names
+    // 12.6 C/W to the board and 14.3 C/W to the case, without the side: the higher one.
+    rating { theta-ja 40.5C/W; theta-jb 14.3C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
 
     // The model of the chip sets the first two: what the regulator makes, and what it takes for that. RUN and the
     // pins of the debugger have pull-up resistors that nothing switches off (table 1677).
@@ -202,7 +208,7 @@ part Rp2354a {
         window 2048KiB at 0x14000000 of 0x10000000
         cache 16KiB line 8 ways 2
         rewritable 32KiB
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_spi.c" "fw/hal_i2c.c" "fw/hal_store.c" "fw/hal_usb.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_half.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_spi.c" "fw/hal_i2c.c" "fw/hal_store.c" "fw/hal_usb.c"
         linker-script "fw/rp2354a.ld"
         include "fw"
         cflags "-Os"

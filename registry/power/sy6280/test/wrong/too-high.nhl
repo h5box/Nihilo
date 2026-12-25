@@ -1,0 +1,22 @@
+// C004
+// A tenth more than the switch bears.
+use passive
+use power/sy6280
+use world/bench-supply
+
+device Wrong {
+    net MAIN 6.6V
+    net OUT 6.6V
+    net GND ground
+    u: Sy6280
+    u.IN -- MAIN
+    u.EN -- MAIN
+    u.GND -- GND
+    u.OUT -- OUT -- r1: Res(1k) -- GND
+    u.ISET -- r2: Res(6.8k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+}

@@ -1,0 +1,220 @@
+package "1.0.0"
+brief "Ethernet for a controller that has none: W5500, and the socket with everything around it"
+use passive
+use model/spi
+use connector/rj45
+use crystal/x322525
+
+// WIZnet, "W5500 Datasheet", version 1.1.0 of 17 December 2022.
+// The chip does TCP itself: a controller writes bytes to one of eight sockets and reads what has come.
+// It has no auto-MDIX (page 62): at a switch or computer that has it every cable will do, two W5500 on
+// one cable want a crossed one.
+// Each one needs a hardware address of its own, and there is none in the chip: a number from a block that has
+// been bought, or one with the second-lowest bit of its first byte set, which is for local use.
+part W5500 {
+    class logic
+    brief "WIZnet W5500, Ethernet 10/100 Mbit/s with TCP in the chip, eight sockets, SPI, LQFP-48"
+    // Inputs bear 5 V whatever the supply is. 77 kohm are typical, 50 to 112 kohm the range.
+    cell in { vih 2V; vil 0.8V; absolute -0.5V..6V; leakage 1uA }
+    // At 8 mA no more than 0.4 V low, no less than 2.4 V high: the worse of both, at 3.3 V.
+    cell out { supply VDD; drive 112ohm; max 8mA; absolute -0.5V..4.6V }
+    pin 1 TXN analog
+    pin 2 TXP analog
+    pin 5 RXN analog
+    pin 6 RXP analog
+    pin 3 9 14 16 19 48 AGND ground
+    pin 29 GND ground
+    pin 4 8 11 15 17 21 AVDD power-in operating 2.97V..3.63V absolute -0.5V..4.6V
+    pin 28 VDD power-in operating 2.97V..3.63V absolute -0.5V..4.6V
+    pin 7 DNC no-connect
+    pin 12 13 46 47 NC no-connect
+    // 12.4 kohm, 1 %, to ground: it sets the currents of the drivers of the cable.
+    pin 10 EXRES1 analog
+    // Its 1.2 V reference, to be left open.
+    pin 18 VBG analog
+    // 4.7 uF to ground, near.
+    pin 20 TOCAP analog
+    // 10 nF to ground, and nothing else: its own 1.2 V.
+    pin 22 1V2O power-out operating 1.2V..1.2V
+    // To ground, although it is pulled down inside.
+    pin 23 RSVD input cell in
+    pin 24 SPDLED output cell out
+    pin 25 LINKLED output cell out
+    pin 26 DUPLED output cell out
+    pin 27 ACTLED output cell out
+    // 25 MHz, 30 ppm, 18 pF.
+    pin 30 XI analog
+    pin 31 XO analog
+    pin 32 SCSn input cell in pull 77k
+    pin 33 SCLK input cell in
+    pin 34 MISO output cell out
+    pin 35 MOSI input cell in
+    pin 36 INTn output cell out
+    // Low for at least 500 us, and 1 ms later it works.
+    pin 37 RSTn input cell in pull 77k
+    pin 38 39 40 41 42 OPEN no-connect
+    // All open: everything it can, agreed upon with the other end.
+    pin 43 PMODE2 input cell in pull 77k
+    pin 44 PMODE1 input cell in pull 77k
+    pin 45 PMODE0 input cell in pull 77k
+    // By design 80 MHz, guaranteed 33.3.
+    port spi SPI { sck SCLK; mosi MOSI; miso MISO; cs SCSn; max 33.3MHz }
+    need decoupling AVDD 100nF within 5mm
+    need decoupling VDD 100nF within 5mm
+    need decoupling TOCAP 4.7uF within 8mm
+    need decoupling 1V2O 10nF within 5mm
+    // How much its own regulator gives is not said; it is for itself alone. Both numbers are estimates.
+    model { ldo core VDD 1V2O GND VDD volts 1.2V dropout_ohms 5ohm limit 150mA }
+    // The datasheet has no thermal resistance; 60 C/W is what is usual for an LQFP-48 of 7 mm.
+    rating { theta-ja 60C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    // Where it starts and stops is not said either: both are estimates.
+    behavior "w5500.c" { symbol w5500; supply VDD on 2.8V off 2.6V }
+    driver "w5500_drv.c" "w5500_drv.h"
+    driver "model/spi/spi_hand.c" "model/spi/spi_hand.h"
+    source {
+        maker "WIZnet"; mpn "W5500"; lcsc "C32843"
+        cpl 0deg; look-for "the dot of pin 1 is at the corner that the board marks"
+        price 2.7195USD; price 2.3613USD from 10; price 2.1066USD from 30
+        price 1.8749USD from 100; price 1.7681USD from 500; price 1.7238USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/30476b02c653bde72f85075618aea7c4.pdf"
+    }
+    // The datasheet draws the case, 9 mm over its leads, and no pads: these are 0.35 mm longer outwards than the
+    // lead and 0.25 mm inwards, like those of other makers for this case.
+    footprint "LQFP-48" {
+        pad 1 roundrect 1.2mm x 0.3mm at -4.25mm 2.75mm
+        pad 2 roundrect 1.2mm x 0.3mm at -4.25mm 2.25mm
+        pad 3 roundrect 1.2mm x 0.3mm at -4.25mm 1.75mm
+        pad 4 roundrect 1.2mm x 0.3mm at -4.25mm 1.25mm
+        pad 5 roundrect 1.2mm x 0.3mm at -4.25mm 0.75mm
+        pad 6 roundrect 1.2mm x 0.3mm at -4.25mm 0.25mm
+        pad 7 roundrect 1.2mm x 0.3mm at -4.25mm -0.25mm
+        pad 8 roundrect 1.2mm x 0.3mm at -4.25mm -0.75mm
+        pad 9 roundrect 1.2mm x 0.3mm at -4.25mm -1.25mm
+        pad 10 roundrect 1.2mm x 0.3mm at -4.25mm -1.75mm
+        pad 11 roundrect 1.2mm x 0.3mm at -4.25mm -2.25mm
+        pad 12 roundrect 1.2mm x 0.3mm at -4.25mm -2.75mm
+        pad 13 roundrect 0.3mm x 1.2mm at -2.75mm -4.25mm
+        pad 14 roundrect 0.3mm x 1.2mm at -2.25mm -4.25mm
+        pad 15 roundrect 0.3mm x 1.2mm at -1.75mm -4.25mm
+        pad 16 roundrect 0.3mm x 1.2mm at -1.25mm -4.25mm
+        pad 17 roundrect 0.3mm x 1.2mm at -0.75mm -4.25mm
+        pad 18 roundrect 0.3mm x 1.2mm at -0.25mm -4.25mm
+        pad 19 roundrect 0.3mm x 1.2mm at 0.25mm -4.25mm
+        pad 20 roundrect 0.3mm x 1.2mm at 0.75mm -4.25mm
+        pad 21 roundrect 0.3mm x 1.2mm at 1.25mm -4.25mm
+        pad 22 roundrect 0.3mm x 1.2mm at 1.75mm -4.25mm
+        pad 23 roundrect 0.3mm x 1.2mm at 2.25mm -4.25mm
+        pad 24 roundrect 0.3mm x 1.2mm at 2.75mm -4.25mm
+        pad 25 roundrect 1.2mm x 0.3mm at 4.25mm -2.75mm
+        pad 26 roundrect 1.2mm x 0.3mm at 4.25mm -2.25mm
+        pad 27 roundrect 1.2mm x 0.3mm at 4.25mm -1.75mm
+        pad 28 roundrect 1.2mm x 0.3mm at 4.25mm -1.25mm
+        pad 29 roundrect 1.2mm x 0.3mm at 4.25mm -0.75mm
+        pad 30 roundrect 1.2mm x 0.3mm at 4.25mm -0.25mm
+        pad 31 roundrect 1.2mm x 0.3mm at 4.25mm 0.25mm
+        pad 32 roundrect 1.2mm x 0.3mm at 4.25mm 0.75mm
+        pad 33 roundrect 1.2mm x 0.3mm at 4.25mm 1.25mm
+        pad 34 roundrect 1.2mm x 0.3mm at 4.25mm 1.75mm
+        pad 35 roundrect 1.2mm x 0.3mm at 4.25mm 2.25mm
+        pad 36 roundrect 1.2mm x 0.3mm at 4.25mm 2.75mm
+        pad 37 roundrect 0.3mm x 1.2mm at 2.75mm 4.25mm
+        pad 38 roundrect 0.3mm x 1.2mm at 2.25mm 4.25mm
+        pad 39 roundrect 0.3mm x 1.2mm at 1.75mm 4.25mm
+        pad 40 roundrect 0.3mm x 1.2mm at 1.25mm 4.25mm
+        pad 41 roundrect 0.3mm x 1.2mm at 0.75mm 4.25mm
+        pad 42 roundrect 0.3mm x 1.2mm at 0.25mm 4.25mm
+        pad 43 roundrect 0.3mm x 1.2mm at -0.25mm 4.25mm
+        pad 44 roundrect 0.3mm x 1.2mm at -0.75mm 4.25mm
+        pad 45 roundrect 0.3mm x 1.2mm at -1.25mm 4.25mm
+        pad 46 roundrect 0.3mm x 1.2mm at -1.75mm 4.25mm
+        pad 47 roundrect 0.3mm x 1.2mm at -2.25mm 4.25mm
+        pad 48 roundrect 0.3mm x 1.2mm at -2.75mm 4.25mm
+        pin1 -4.25mm 3.3mm
+    }
+    body 7mm x 7mm x 1.6mm color "#1c1c20"
+}
+
+// WIZnet's own drawing, "W5500-Ref-RJ45WithMag" of 25 September 2015, but for the bead between the two supplies:
+// both are one here. And 22 pF at the crystal instead of 18: with what tracks add, a crystal for 18 pF
+// is nearer to its frequency.
+module Ethernet {
+    brief "Network socket and W5500: 3.3 V and SPI in, a cable out"
+    port v3v3 3.3V
+    port gnd ground
+    port spi SPI { sck chip.SCLK; mosi chip.MOSI; miso chip.MISO; cs chip.SCSn }
+    port reset
+    port ready
+    // The metal of the socket and, over 1 nF inside, the ends of the cable: to a metal case. WIZnet has 1 nF
+    // for 2 kV from here to the ground; without a case the ground itself is usual.
+    port shield
+
+    net TXP
+    net TXN
+    net TCT
+    net RXP
+    net RXN
+    net RCT
+    net V12 1.2V
+    chip: W5500
+    chip.VDD -- v3v3
+    chip.AVDD -- v3v3
+    chip.GND -- gnd
+    chip.AGND -- gnd
+    chip.RSVD -- gnd
+    chip.RSTn -- reset
+    chip.INTn -- ready
+    chip.EXRES1 -- bias: Res(12.4k) -- gnd
+    chip.TOCAP -- ctocap: Cap(4.7uF) -- gnd
+    chip.1V2O -- V12
+    V12 -- c1v2: Cap(10nF) -- gnd
+    chip.XI -- crystal: X322525
+    crystal.X2 -- chip.XO
+    crystal.GND -- gnd
+    chip.XI -- feedback: Res(1M) -- chip.XO
+    chip.XI -- cxi: Cap(22pF) -- gnd
+    chip.XO -- cxo: Cap(22pF) -- gnd
+
+    v3v3 -- bulk: Cap(10uF) -- gnd
+    v3v3 -- cd: Cap(100nF) -- gnd
+    // One at each pin of AVDD.
+    v3v3 -- ca1: Cap(100nF) -- gnd
+    v3v3 -- ca2: Cap(100nF) -- gnd
+    v3v3 -- ca3: Cap(100nF) -- gnd
+    v3v3 -- ca4: Cap(100nF) -- gnd
+    v3v3 -- ca5: Cap(100nF) -- gnd
+    v3v3 -- ca6: Cap(100nF) -- gnd
+
+    jack: Rj45
+    jack.CHASSIS -- shield
+    jack.SHELL -- shield
+    chip.TXP -- TXP
+    chip.TXN -- TXN
+    jack.TDP -- TXP
+    jack.TDN -- TXN
+    v3v3 -- rtp: Res(49.9) -- TXP
+    v3v3 -- rtn: Res(49.9) -- TXN
+    v3v3 -- rtc: Res(10) -- TCT
+    TCT -- ctc: Cap(22nF) -- gnd
+    jack.TCT -- TCT
+    chip.RXP -- RXP
+    chip.RXN -- RXN
+    RXP -- crp: Cap(6.8nF) -- jack.RDP
+    RXN -- crn: Cap(6.8nF) -- jack.RDN
+    RXP -- rrp: Res(49.9) -- RCT
+    RXN -- rrn: Res(49.9) -- RCT
+    RCT -- crc: Cap(10nF) -- gnd
+    jack.RCT -- RCT
+
+    // Green: there is a link. Yellow: something moves on the cable. WIZnet has 330 ohm at each cathode and nothing
+    // at the anodes; with both sides behind a resistor no contact of the socket leads straight to the supply. About 1 mA.
+    v3v3 -- rgreen: Res(330) -- jack.GREEN_A
+    v3v3 -- ryellow: Res(330) -- jack.YELLOW_A
+    jack.GREEN_K -- rlink: Res(1k) -- chip.LINKLED
+    jack.YELLOW_K -- ract: Res(1k) -- chip.ACTLED
+
+    layout {
+        place crystal near chip.XI within 8mm
+        place bias near chip.EXRES1 within 6mm
+        place chip near jack within 30mm
+    }
+}

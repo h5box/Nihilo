@@ -165,7 +165,7 @@ static void start(hal_uart port, uint32_t presc, uint32_t brr, uint32_t cr3) {
     if (io_get(CR1(u)) & TE) /* what has been written goes out at the old rate */
         while (!(io_get(ISR(u)) & TC)) {
         }
-    io_clear(CR1(u), UE); /* RM 40.8.1: the others change only while it is off */
+    io_clear(CR1(u), UE); /* first and alone: FIFOEN cannot change with it */
     io_put(CR1(u), 0);
     s->head = s->tail = s->damaged = 0;
     s->deaf = false;

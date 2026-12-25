@@ -1,8 +1,9 @@
 //! `nihilo sim`
 
 use crate::check::checked_machine;
+use crate::hits::Hits;
 use crate::live::{self, Lived, live};
-use crate::stages::{Played, built, by_name, played, sound, write_all};
+use crate::stages::{Played, building, built, by_name, played, running, write_all};
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineScenario, MachineStep};
@@ -12,7 +13,9 @@ use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
 use nihilo_motion::film::Film;
 use nihilo_motion::space::Pose;
 use nihilo_motion::{Shape, Solid};
-use nihilo_native::{At, Motion, RunOptions, Session, Stand, findings};
+use nihilo_native::judge::lasting;
+use nihilo_native::who::{Share, Way, Who, who};
+use nihilo_native::{At, Motion, RunOptions, Session, Stand, findings, name_places};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -22,12 +25,14 @@ use std::path::Path;
 const LOOK_EVERY: f64 = 0.1;
 /// Pictures handed to an agent; all of them are files.
 const SHOWN: usize = 6;
+/// Seconds after which somebody who waited is told what for.
+const LONG: f64 = 5.0;
 /// Of a longer text only so many lines from either end are shown, and of a longer line so many
 /// characters. All of it is a file.
 const LINES: usize = 40;
 const CHARS: usize = 200;
 
-#[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Debug, Default, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Sim {
     /// Scenarios to run; all of them when none is named
@@ -38,18 +43,31 @@ pub struct Sim {
     #[arg(long, value_name = "NET")]
     #[serde(default)]
     wave: Vec<String>,
+    /// Say who takes how much current from a net and who gives it, on average over the scenario and over its last
+    /// second, the most first: what empties the battery of a device that sleeps. May be repeated
+    #[arg(long, value_name = "NET", conflicts_with = "live")]
+    #[serde(default)]
+    who: Vec<String>,
     /// Show what lights and displays look like whenever it changes: colours of lights in the
     /// text, pictures of displays in build/sim
     #[arg(long)]
     #[serde(default)]
     frames: bool,
-    /// Use the finer tolerances `fab` and `redteam` insist on
+    /// Use finer tolerances, and compute every pulse of a converter or a motor's bridge
     #[arg(long)]
     #[serde(default)]
     exact: bool,
+    /// Use the tolerances of `exact`, but the mean of such pulses: what `fab` and `redteam` do where there are any. `fab` does not
+    /// play again what has been played so, or with `exact` where a device has no such pulses, and has not changed since
+    #[arg(long, conflicts_with = "exact")]
+    #[serde(default)]
+    fine: bool,
     /// Keep pace with the clock on the wall until it is interrupted, or for so many seconds, and
     /// open a pseudo terminal, on Windows a TCP port, for each serial cable to a computer. With a
-    /// scenario its steps happen, without one nothing does
+    /// scenario its steps happen, without one nothing does. `build/live/control` is one more such
+    /// port: write `press sw` or `set env.temperature 45C over 2s` into it, as a scenario says it,
+    /// and it answers `ok` or why not. `list` tells what can be set, `watch PART` shows what a part
+    /// reports, `help` the rest
     #[arg(long, value_name = "SECONDS", num_args = 0..=1, require_equals = true, conflicts_with_all = ["wave", "frames"])]
     #[serde(skip)]
     live: Option<Option<f64>>,
@@ -60,12 +78,16 @@ fn told(lived: &Lived) -> (String, Value) {
     let text = format!("{} s simulated, {:.2} times the pace of the clock\n", short(lived.seconds), lived.pace());
     let port = |(part, at): &(String, std::path::PathBuf)| (part.clone(), json!(at));
     let ports: serde_json::Map<String, Value> = lived.ports.iter().map(port).collect();
-    (text, json!({ "seconds": lived.seconds, "pace": lived.pace(), "ports": ports }))
+    (text, json!({ "seconds": lived.seconds, "pace": lived.pace(), "ports": ports, "control": lived.control }))
 }
 
 impl Sim {
     fn fidelity(&self) -> Fidelity {
-        if self.exact { Fidelity::Exact } else { Fidelity::Fast }
+        match (self.exact, self.fine) {
+            (true, _) => Fidelity::Exact,
+            (_, true) => Fidelity::Fine,
+            _ => Fidelity::Fast,
+        }
     }
 
     /// The scenario that runs live; `None` when none was named.
@@ -81,7 +103,7 @@ impl Sim {
         if let Found::Machine(m) = Found::load(&ctx.dir)? {
             return self.machine(&m, ctx);
         }
-        let mut s = match sound(ctx)? {
+        let mut s = match running(ctx)? {
             Ok(s) => s,
             Err(outcome) => return Ok(outcome),
         };
@@ -95,10 +117,10 @@ impl Sim {
         let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
         let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
         let waves = by_name("net", &self.wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
+        self.asked(d)?;
 
-        ctx.watch().say("building the simulator");
         let mut found = Diags::default();
-        let image = match built(&s, &mut found) {
+        let image = match built(&s, &mut found, &mut ctx.watch()) {
             Ok((_, image)) => image,
             // Errors in the firmware are findings like any other.
             Err(diags) => return Ok(s.outcome(diags)),
@@ -108,7 +130,7 @@ impl Sim {
             let folder = s.project.build_dir().join("live");
             let mut run = || {
                 let mut session = live::device(&image, d, sc, self.fidelity())?;
-                live(&mut session, d, seconds, &folder, &mut |_| Ok(()), &mut ctx.watch())
+                live(&mut session, d, live::Runs::Device(d), seconds, &folder, &mut |_| Ok(()), &mut ctx.watch())
             };
             let lived = match run() {
                 Ok(lived) => lived,
@@ -118,10 +140,20 @@ impl Sim {
             return Ok(crate::Outcome { text, result, ..s.outcome(found) });
         }
         let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &d.scenarios[i]).collect();
-        let options = RunOptions { waves, frames_every: self.frames.then_some(LOOK_EVERY) };
         let fidelity = self.fidelity();
+        let mut options = RunOptions { waves: waves.clone(), frames_every: self.frames.then_some(LOOK_EVERY) };
+        if fidelity != Fidelity::Fast {
+            // As `fab` plays them, which then need not do it again.
+            options = crate::view::recording(d);
+            options.waves.extend(waves.iter().filter(|w| !options.waves.contains(w)).copied().collect::<Vec<_>>());
+        }
         let Played { mut runs, kept } = played(&s, &image, &scenarios, fidelity, &options, &mut found, &mut ctx.watch());
         for n in runs.iter_mut().flat_map(|r| &mut r.nodes) {
+            n.waves.retain(|w| waves.contains(&w.net));
+            n.waves.sort_by_key(|w| waves.iter().position(|net| *net == w.net));
+            if !self.frames {
+                n.frames.clear();
+            }
             only_changes(&mut n.frames);
         }
 
@@ -130,12 +162,47 @@ impl Sim {
         if !kept.is_empty() {
             let _ = writeln!(text, "nothing has changed for {} since an earlier run, so it was not repeated", kept.join(", "));
         }
-        let (result, files) = (json!({ "runs": digest(d, &runs), "kept": kept }), files(d, &runs));
+        let (mut result, files) = (json!({ "runs": digest(d, &runs), "kept": kept }), files(d, &runs));
+        self.tell_who(d, &runs, &mut text, &mut result)?;
         let images = shown(&files);
         found.extend(findings(d, &runs));
+        found.extend(nihilo_physics::overloaded_contacts(d, &runs));
         write_runs(&s.project.build_dir(), &runs, &files)?;
         s.answered(&runs, false);
         Ok(crate::Outcome { text, result, images, ..s.outcome(found) })
+    }
+
+    /// The nets of `--who`.
+    fn asked(&self, d: &Design) -> Result<Vec<NetId>, Diags> {
+        let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
+        let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
+        by_name("net", &self.who.iter().map(called).collect::<Vec<_>>(), &nets)
+    }
+
+    fn tell_who(&self, d: &Design, runs: &[SimReport], text: &mut String, result: &mut Value) -> Result<(), Diags> {
+        let nets = self.asked(d)?;
+        let mut all = Vec::new();
+        for r in runs {
+            for (i, n) in r.nodes.iter().enumerate() {
+                for &net in &nets {
+                    let who = who(d, n, net);
+                    text.push_str(&takers(d, r, i, n, net, &who));
+                    let named = |s: &Share| {
+                        let to = s.to.map(|n| &d.nets[n].name);
+                        json!({ "part": d.parts[s.part].path, "way": s.way, "to": to, "amps": s.amps, "at_end": s.at_end })
+                    };
+                    let uncounted: Vec<&String> = who.uncounted.iter().map(|p| &d.parts[*p].path).collect();
+                    all.push(json!({
+                        "scenario": r.scenario, "node": i, "net": d.nets[net].name, "end_seconds": n.end.as_ref().map(|e| e.seconds),
+                        "shares": who.shares.iter().map(named).collect::<Vec<_>>(), "uncounted": uncounted, "rest": who.rest,
+                    }));
+                }
+            }
+        }
+        if !all.is_empty() {
+            result["who"] = json!(all);
+        }
+        Ok(())
     }
 
     /// `more`: for each run of a machine what it has besides.
@@ -156,7 +223,9 @@ impl Sim {
                 let sign = if c.passed { "ok  " } else { "FAIL" };
                 let _ = writeln!(out, "  {sign}  {:width$}  {}", c.text, c.measured);
             }
+            out.extend(patience(d, r));
             more.open.iter().for_each(|text| out.extend(["  ?     ", text, "  not judged\n"]));
+            more.cut.iter().for_each(|(good, text)| out.extend([if *good { "  ok    " } else { "  FAIL  " }, text, "\n"]));
             more.joints.iter().for_each(|j| out.extend(["  ", &j.line(), "\n"]));
             if detailed {
                 for (i, n) in r.nodes.iter().enumerate() {
@@ -174,11 +243,23 @@ impl Sim {
         let amps = |a: f64| format_si(rounded(a), Unit::Ampere);
         let _ = writeln!(
             out,
-            "  supply    {} on average, {} at most, at {}",
+            "  supply    {} on average, {} at most, at {}{}",
             amps(n.supply.avg_amps),
             amps(n.supply.peak_amps),
-            format_si(rounded(n.supply.peak_at), Unit::Second)
+            format_si(rounded(n.supply.peak_at), Unit::Second),
+            unsettled(d, n).map_or(String::new(), |name| format!(", before {name} has come up"))
         );
+        for b in &n.batteries {
+            let _ = write!(out, "  battery   {}: {} on average", d.parts[b.part].path, amps(b.amps));
+            if let Some(lasts) = b.lasts() {
+                let _ = write!(out, ", a full one lasts {}", lasting(lasts));
+                // Coming up or a sleep in the end: the mean says little about either.
+                if b.at_end > 0.0 && !(0.8..1.25).contains(&(b.at_end / b.amps)) {
+                    let _ = write!(out, "; {} at the {} of the end", lasting(b.coulombs / b.at_end), amps(b.at_end));
+                }
+            }
+            out.push('\n');
+        }
         for f in &n.firmware {
             let whose = if n.firmware.len() > 1 { format!("{}: ", d.parts[f.chip].path) } else { String::new() };
             let _ = writeln!(
@@ -247,7 +328,17 @@ impl Sim {
 pub struct Moved {
     /// Expectations that nothing judges, as they are written.
     pub open: Vec<String>,
+    /// What the nets had that a stop cuts, and whether it may be so.
+    pub cut: Vec<(bool, String)>,
     joints: Vec<Travel>,
+}
+
+/// The supply that is the first to have come up after the highest current, and soon: it charged the capacitors there.
+fn unsettled<'a>(d: &'a Design, n: &NodeReport) -> Option<&'a str> {
+    let late = d.nets.iter().zip(&n.nets).filter(|(net, _)| net.kind == NetKind::Power);
+    let soon = |t: &f64| (0.0..10e-3).contains(&(t - n.supply.peak_at)) && *t > n.supply.peak_at;
+    let late = late.filter_map(|(net, s)| Some((s.settled_at.filter(soon)?, net.name.as_str())));
+    late.min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, name)| name)
 }
 
 /// How far a joint went, how fast, and what its gear gave at most.
@@ -323,7 +414,7 @@ fn motion_table(m: &Machine, stand: &Stand, motion: &Motion) -> String {
 impl Sim {
     /// All units together, with their cables and what their motors move.
     fn machine(&self, project: &MachineProject, ctx: &mut Context) -> Done {
-        let (c, mut diags) = checked_machine(project, false)?;
+        let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
         diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
         let mut out = crate::Outcome { diags, sources: c.sources.clone(), ..crate::Outcome::default() };
         let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
@@ -352,7 +443,7 @@ impl Sim {
                 let mut session = live::machine(&stand, sc, self.fidelity())?;
                 // Nobody asks for the way of the joints, and it would only grow.
                 let mut look = |s: &mut Session| stand.moved(s).map(drop);
-                live(&mut session, &stand.whole.design, seconds, &folder, &mut look, &mut ctx.watch())
+                live(&mut session, &stand.whole.design, live::Runs::Machine(&stand, sc), seconds, &folder, &mut look, &mut ctx.watch())
             };
             match run() {
                 Ok(lived) => (out.text, out.result) = told(&lived),
@@ -362,7 +453,7 @@ impl Sim {
         }
         let scenarios: Vec<&MachineScenario> = chosen.iter().map(|&i| &m.scenarios[i]).collect();
         let fidelity = self.fidelity();
-        let played = together(&project.root, &c, m, &scenarios, &self.wave, self.frames, fidelity, false, ctx)?;
+        let played = together(&project.root, &c, m, &scenarios, &self.wave, self.frames, Some(fidelity), false, ctx)?;
         let Together { design: d, runs, more, mut tables, diags, .. } = match played {
             Ok(played) => played,
             Err(diags) => {
@@ -378,6 +469,7 @@ impl Sim {
         let mut files = files(&d, &runs);
         for (i, r) in runs.iter().enumerate() {
             told[i]["not_judged"] = json!(more[i].open);
+            told[i]["cut"] = more[i].cut.iter().map(|(good, text)| json!({ "passed": good, "text": text })).collect();
             told[i]["joints"] = json!(more[i].joints);
             if !more[i].joints.is_empty() {
                 told[i]["motion"] = json!(format!("build/sim/{}/motion.csv", r.scenario));
@@ -387,6 +479,7 @@ impl Sim {
         write_runs(&project.root.join("build"), &runs, &files)?;
         out.images = shown(&files);
         out.result = json!({ "runs": told });
+        self.tell_who(&d, &runs, &mut out.text, &mut out.result)?;
         Ok(out)
     }
 }
@@ -461,9 +554,8 @@ pub fn told_from_here(c: &CompiledMachine, m: &Machine, whole: &Design, x: &mut 
 
 /// The simulator of a machine, or what is wrong with its firmware.
 pub fn stand(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -> Result<Stand, Diags> {
-    ctx.watch().say("building the simulator");
     let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
-    Stand::build(m, root, &projects).map_err(|mut wrong| {
+    building("building the simulator", &mut ctx.watch(), || Stand::build(m, root, &projects)).map_err(|mut wrong| {
         for d in &mut wrong.0 {
             let unit = d.subject.first().cloned().unwrap_or_default();
             from_here(c, m, &unit, &mut d.span);
@@ -472,7 +564,8 @@ pub fn stand(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -
     })
 }
 
-/// Plays scenarios of a machine side by side, and with `loads` tells what that does to its boards. The inner `Err` is what is wrong with its firmware.
+/// Plays scenarios of a machine side by side, without a fidelity with that of the final word, and with `loads` tells what that
+/// does to its boards. The inner `Err` is what is wrong with its firmware.
 #[allow(clippy::too_many_arguments)]
 pub fn together(
     root: &Path,
@@ -481,7 +574,7 @@ pub fn together(
     scenarios: &[&MachineScenario],
     wave: &[String],
     frames: bool,
-    fidelity: Fidelity,
+    fidelity: Option<Fidelity>,
     loads: bool,
     ctx: &mut Context,
 ) -> Result<Result<Together, Diags>, Diags> {
@@ -506,9 +599,12 @@ pub fn together(
         true if p.checks.iter().any(Option::is_none) => "not judged",
         true => "passed",
     };
+    let fidelity = fidelity.unwrap_or_else(|| nihilo_native::final_word(&d));
     let run = |i: usize, at: At| stand.play_while(&mut stand.start(fidelity)?, scenarios[i], &options, at);
     let all = side_by_side(&long, run, verdict, &mut ctx.watch())?;
     let (mut runs, mut more, mut tables, mut films) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let hits = Hits::new(m, &stand.moving, c.bodies.as_ref());
+    diags.extend(hits.notes.clone());
     let mut boards = Boards::new(c, m, &stand.whole);
     for (sc, p) in scenarios.iter().zip(all) {
         let mut p = match p {
@@ -527,20 +623,45 @@ pub fn together(
             diags.push(Diag::warning("S007", text).at_opt(e.origin.as_ref()).help(help));
             open.push(e.text.clone());
         }
+        let mut cut = Vec::new();
+        for x in &p.cut {
+            let (stop, net) = (&m.stops[x.stop], m.net_name(x.unit, x.net));
+            let (pressed, within) = (format_si(rounded(x.at), Unit::Second), format_si(stop.within, Unit::Second));
+            cut.push((x.check.passed, format!("{} at {pressed} cuts {net} within {within}  {}", stop.name, x.check.measured)));
+            if !x.check.passed {
+                let range =
+                    stop.cuts.iter().find(|c| (c.unit, c.net) == (x.unit, x.net)).map_or_else(String::new, |c| c.range.show(Unit::Volt));
+                let text = format!(
+                    "{}: {} is pressed at {pressed}, and from {within} later on {net} has {} where `cuts` allows {range}",
+                    sc.name, stop.name, x.check.measured
+                );
+                let help = "do not trust a J021 of `nihilo check` here. It does not look at capacitors, which may hold the net: see how it \
+                            falls with `--wave`, and give it a resistor or the stop more time";
+                diags.push(Diag::error("J023", text).at_opt(stop.origin.as_ref()).about(net).help(help));
+            }
+        }
         if p.motion.unsolved > 0 {
             let text = format!("{}: in {} steps the motion was not solved to the end", sc.name, p.motion.unsolved);
             let help = "look at build/sim before you believe it: joints far beyond their range, or links almost without mass";
             diags.push(Diag::warning("S008", text).at_opt(sc.origin.as_ref()).help(help));
         }
+        diags.extend(hits.judge(sc, &p.motion));
         let checks: Vec<CheckResult> = p.checks.into_iter().flatten().collect();
-        let mut r = SimReport { passed: p.report.passed && checks.iter().all(|c| c.passed), checks, ..p.report };
+        let mut r = SimReport {
+            passed: p.report.passed && checks.iter().all(|c| c.passed) && p.cut.iter().all(|x| x.check.passed),
+            checks,
+            ..p.report
+        };
         r.nodes.iter_mut().for_each(|n| only_changes(&mut n.frames));
         runs.push(r);
-        more.push(Moved { open, joints: travels(m, &stand, &p.motion) });
+        more.push(Moved { open, cut, joints: travels(m, &stand, &p.motion) });
         tables.push(motion_table(m, &stand, &p.motion));
         films.push(with_boards(m, &stand, stand.film(&p.motion)));
     }
 
+    for (id, unit) in m.units.iter().enumerate() {
+        name_places(&c.devices[unit.design].project, &m.device(id), &format!("{}/", unit.name), &mut runs);
+    }
     let mut found = findings(&d, &runs);
     for x in found.0.iter_mut().filter(|x| x.code == "S001") {
         let sc = scenarios.iter().find(|sc| x.data["scenario"] == sc.name.as_str());
@@ -570,6 +691,23 @@ fn write_runs(build: &Path, runs: &[SimReport], files: &[(String, Vec<u8>)]) -> 
 }
 
 /// How much faster than the clock on the wall it went.
+/// Where the time goes, for a run that somebody has waited for.
+fn patience(d: &Design, r: &SimReport) -> Option<String> {
+    let most = r.nodes.iter().filter_map(|n| n.laborious.as_ref()).max_by(|a, b| a.pace.total_cmp(&b.pace))?;
+    if r.host_seconds < LONG {
+        return None;
+    }
+    let who: Vec<_> = most.bridges.iter().map(|&p| format!("`{}`", d.parts[p].path)).collect();
+    let who = if who.is_empty() { String::new() } else { format!(" with {}", who.join(" and ")) };
+    let help = if r.fidelity == Fidelity::Exact && !most.bridges.is_empty() { "; `--fine` takes the mean of its pulses" } else { "" };
+    Some(format!(
+        "  slow      {:.0} % of the work on circuits is that around {}{who}: about {:.1} s of a processor for a second{help}\n",
+        100.0 * most.share,
+        d.nets[most.net].name,
+        most.pace
+    ))
+}
+
 fn pace(r: &SimReport) -> String {
     let speed = r.seconds / r.host_seconds.max(1e-9);
     if speed < 9.95 { format!("{speed:.1}") } else { format!("{speed:.0}") }
@@ -643,6 +781,48 @@ fn console_file(r: &SimReport, node: usize, part: &str) -> String {
     format!("build/sim/{}/{part}.txt", folder(r, node))
 }
 
+/// Shares of a current that are smaller than this part of the largest are told by their number only.
+const SMALL_SHARE: f64 = 1e-4;
+
+/// The answer to `--who` as a table: over the scenario, and at its end.
+fn takers(d: &Design, r: &SimReport, node: usize, n: &NodeReport, net: NetId, who: &Who) -> String {
+    let amps = |a: f64| format_si(rounded(a), Unit::Ampere);
+    let name = &d.nets[net].name;
+    let on = if r.nodes.len() > 1 { format!(" of node {node}") } else { String::new() };
+    let end = n.end.as_ref().map(|e| format!(", and in its last {}", format_si(rounded(e.seconds), Unit::Second)));
+    let mut out = format!("{name}{on} in {}: on average{}\n", r.scenario, end.unwrap_or_default());
+    let size = |s: &Share| s.amps.abs().max(s.at_end.unwrap_or(0.0).abs());
+    let most = who.shares.iter().map(size).fold(0.0, f64::max);
+    let (told, small): (Vec<&Share>, Vec<&Share>) = who.shares.iter().partition(|s| size(s) > SMALL_SHARE * most);
+    let width = told.iter().map(|s| d.parts[s.part].path.chars().count()).max().unwrap_or(0);
+    for s in &told {
+        let way = match s.way {
+            Way::Takes => "takes",
+            Way::Gives => "gives",
+            Way::Either => "bears",
+        };
+        let to = s.to.filter(|_| s.way == Way::Takes).map_or(String::new(), |n| format!("  to {}", d.nets[n].name));
+        let at_end = s.at_end.map_or(String::new(), amps);
+        let line = format!("  {way}  {:width$}  {:>9}  {at_end:>9}{to}", d.parts[s.part].path, amps(s.amps));
+        out.extend([line.trim_end(), "\n"]);
+    }
+    if told.is_empty() {
+        out.push_str("  no part of this net has a current that is counted\n");
+    }
+    if !small.is_empty() {
+        let _ = writeln!(out, "  {} more with less than {}", small.len(), amps(SMALL_SHARE * most));
+    }
+    if let Some((whole, end)) = who.rest {
+        let end = end.map_or(String::new(), |e| format!(", {} in the end", amps(e)));
+        let _ = writeln!(out, "  not told apart: {}{end}: pins of signals, capacitors, inner branches of parts", amps(whole));
+    }
+    if !who.uncounted.is_empty() {
+        let names: Vec<&str> = who.uncounted.iter().map(|p| d.parts[*p].path.as_str()).collect();
+        let _ = writeln!(out, "  gives, but how much is not counted: {}", names.join(", "));
+    }
+    out
+}
+
 /// What terminals received, waves as tables, frames as pictures, by path below `build/sim`.
 fn files(d: &Design, runs: &[SimReport]) -> Vec<(String, Vec<u8>)> {
     let mut out = Vec::new();
@@ -689,8 +869,10 @@ pub fn digest(d: &Design, runs: &[SimReport]) -> Vec<Value> {
             true => json!({ "part": d.parts[f.part].path, "at": f.at, "file": frame_file(d, r, i, f) }),
             false => json!({ "part": d.parts[f.part].path, "at": f.at, "colour": picture::colour(f) }),
         };
+        let battery = |b: &BatteryUse| json!({ "part": d.parts[b.part].path, "used": b, "lasts_seconds": b.lasts() });
+        let batteries: Vec<Value> = n.batteries.iter().map(battery).collect();
         json!({
-            "consoles": consoles, "console_files": files, "log": n.log, "supply": n.supply, "firmware": n.firmware,
+            "consoles": consoles, "console_files": files, "log": n.log, "supply": n.supply, "batteries": batteries, "firmware": n.firmware,
             "parts": parts, "nets": nets, "waves": waves, "frames": n.frames.iter().map(frame).collect::<Vec<_>>(),
         })
     };
@@ -728,7 +910,10 @@ mod tests {
             all.sort_by_key(|(part, _)| *part);
             all
         });
+        let mut nets = vec![NetStress::default(); d.nets.len()];
+        nets[rail].settled_at = Some(0.157);
         let node = NodeReport {
+            nets,
             consoles: [("term".to_string(), "sentinel\nT=23.0\n".to_string())].into(),
             supply: SupplyUse { avg_amps: 0.0123456, peak_amps: 0.05, peak_at: 0.155, joules: 0.1, ..SupplyUse::default() },
             waves: vec![Wave::new(rail, vec![(0.0, 0.0), (0.1, 3.3), (1.0, 3.3)])],
@@ -748,14 +933,25 @@ mod tests {
         let runs = [run];
         let mute = SimReport { scenario: "mute".into(), passed: true, checks: Vec::new(), nodes: Vec::new(), ..runs[0].clone() };
 
-        let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), frames: true, exact: false, live: None };
+        let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), who: Vec::new(), frames: true, exact: false, fine: false, live: None };
         // Nobody should take it for a proof.
         assert!(sim.text(&d, &[mute], &[], false).starts_with("mute         expects nothing   2.5 s simulated"));
+        // Only somebody who has waited is told what for.
+        let mut slow = SimReport { host_seconds: 90.0, fidelity: Fidelity::Exact, ..runs[0].clone() };
+        slow.nodes[0].laborious = Some(Laborious { net: rail, bridges: vec![0], share: 0.973, pace: 35.2 });
+        let waited = sim.text(&d, std::slice::from_ref(&slow), &[], false);
+        let line = format!(
+            "  slow      97 % of the work on circuits is that around {} with `{}`: about 35.2 s of a processor for a second; `--fine` takes the mean of its pulses\n",
+            d.nets[rail].name, d.parts[0].path
+        );
+        assert!(waited.contains(&line), "{waited}");
+        slow.host_seconds = 0.1;
+        assert!(!sim.text(&d, &[slow], &[], false).contains("slow"));
         let text = sim.text(&d, &runs, &[], true);
         for line in [
             "boot         FAILED   2.5 s simulated, 100 times real time",
             "  FAIL  lit oled 200..  1",
-            "  supply    12.35mA on average, 50mA at most",
+            "  supply    12.35mA on average, 50mA at most, at 155ms, before V3V3 has come up",
             "    | T=23.0",
             "  0V..3.3V  build/sim/boot/V3V3.csv  lowest at 0s, highest at 100ms",
             "  oled at 0.3 s  build/sim/boot/oled-0.3s.png",
@@ -764,6 +960,10 @@ mod tests {
         ] {
             assert!(text.contains(line), "{line}\n{text}");
         }
+        // A rail that is switched on much later has nothing to do with it.
+        let mut later = runs[0].clone();
+        later.nodes[0].nets[rail].settled_at = Some(0.4);
+        assert!(sim.text(&d, &[later], &[], true).contains("50mA at most, at 155ms\n"));
         let files = files(&d, &runs);
         assert_eq!(
             files.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(),

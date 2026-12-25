@@ -14,10 +14,11 @@ use crate::joints;
 use crate::number::Numbers;
 use crate::run::{At, run_while};
 use crate::session::{RunOptions, Session, SessionOptions};
-use nihilo_ir::machine::{Cable, CableId, Machine, MachineAction, MachineExpectation, MachineScenario, UnitId, Wire};
+use nihilo_ir::machine::{Cable, CableId, Machine, MachineAction, MachineExpectation, MachineScenario, StopId, UnitId, Wire};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
-    Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, Expect, Expectation, Fidelity, FirmwareSpec, Limits, Net,
-    NetId, NetKind, Node, NodeReport, Part, PartClass, PartDef, PartId, PartStress, PinDef, PinFunction, PinKind, PinRef, PinStress,
+    Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, End, Expect, Expectation, Fidelity, FirmwareSpec, Limits,
+    Net, NetId, NetKind, Node, NodeReport, Part, PartClass, PartDef, PartId, PartStress, PinDef, PinFunction, PinKind, PinRef, PinStress,
     Quantity, Range, Ratings, Scenario, SimReport, Sourcing, Step, StimulusDef, Unit, Warmth, format_si,
 };
 use nihilo_lang::Project;
@@ -31,7 +32,7 @@ pub struct Whole {
     pub machine: Machine,
     pub design: Design,
     /// With the packages of all devices.
-    project: Project,
+    pub(crate) project: Project,
     /// By unit and part of its device; `None` for what the machine replaces.
     parts: Vec<Vec<Option<PartId>>>,
     /// By unit and net of its device.
@@ -54,6 +55,19 @@ pub struct Played {
     pub checks: Vec<Option<CheckResult>>,
     /// What the link of each joint did; [`Moving::joints`] says which it is.
     pub motion: Motion,
+    /// What the nets had that a stop cuts, each time its button was pressed, whatever the scenario expects.
+    pub cut: Vec<Cutting>,
+}
+
+/// One net after one press of a button.
+#[derive(Clone, Debug)]
+pub struct Cutting {
+    pub stop: StopId,
+    pub unit: UnitId,
+    pub net: NetId,
+    /// When the button was pressed.
+    pub at: f64,
+    pub check: CheckResult,
 }
 
 /// A [`Whole`] that is ready to run.
@@ -83,7 +97,7 @@ fn wrong(text: impl Into<String>) -> Diag {
 /// Inductance of a wire and its return beside it, H/m.
 fn henries_per_metre(w: &Wire) -> f64 {
     let diameter = 2.0 * (w.section_mm2 / std::f64::consts::PI).sqrt();
-    MU_PI * ((diameter + 2.0 * INSULATION_MM) / diameter).acosh()
+    MU_PI * ((diameter + 2.0 * INSULATION_MM) / diameter).acosh_()
 }
 
 fn is_ground(m: &Machine, (unit, part): (UnitId, PartId), pin: usize) -> bool {
@@ -230,6 +244,7 @@ impl Builder<'_> {
                 range: Some(Range::new(0.0, 1.0)),
                 bench: None,
                 passing: false,
+                instrument: false,
                 brief: format!("whether wire {} of the cable is whole", i + 1),
                 ask: None,
                 hand: None,
@@ -264,6 +279,7 @@ impl Builder<'_> {
             // Nothing that lies on a board.
             class: PartClass::Harness,
             off_board: false,
+            plug: None,
             mass_g: None,
             fails: Vec::new(),
             tells_temperature: false,
@@ -350,7 +366,13 @@ impl Whole {
             supply: n.supply,
             parts: parts.iter().map(|p| p.map_or(PartStress::default(), |p| n.parts[p])).collect(),
             busy: n.busy.iter().map(|amps| parts.iter().map(|p| p.map_or(0.0, |p| amps[p])).collect()).collect(),
+            end: n.end.as_ref().map(|e| End {
+                amps: parts.iter().map(|p| p.map_or(0.0, |p| e.amps[p])).collect(),
+                volts: nets.iter().map(|net| e.volts[*net]).collect(),
+                ..e.clone()
+            }),
             pins: n.pins.iter().filter_map(|s| Some(PinStress { pin: PinRef { part: own[s.pin.part]?, ..s.pin }, ..*s })).collect(),
+            hanging: n.hanging.iter().filter_map(|p| Some(PinRef { part: own[p.part]?, ..*p })).collect(),
             nets: nets.iter().map(|net| n.nets[*net]).collect(),
             warmth: n.warmth.iter().filter_map(|w| Some(Warmth { part: own[w.part]?, ..*w })).collect(),
             ..NodeReport::default()
@@ -494,6 +516,7 @@ impl Whole {
             ambient_c: sc.ambient_c,
             nodes: 1,
             chain: None,
+            judge: false,
             steps,
             expects: expects.collect::<Result<_, _>>()?,
             origin: sc.origin.clone(),
@@ -516,6 +539,11 @@ impl Whole {
         Ok(out)
     }
 
+    /// The bodies, and what on the boards moves them.
+    pub(crate) fn driven(&self, moving: &Moving) -> Result<Driven, Diag> {
+        Ok(Driven { bodies: moving.bodies.clone(), shafts: self.shafts(moving)? })
+    }
+
     fn there(&self, unit: UnitId, part: PartId) -> Result<PartId, Diag> {
         self.parts[unit][part].ok_or_else(|| wrong(format!("`{}` is not in the machine", self.machine.part_name(unit, part))))
     }
@@ -526,7 +554,7 @@ impl Whole {
             MachineAction::Unit { unit, action } => {
                 let mut action = action.clone();
                 match &mut action {
-                    Action::Set { part, .. } | Action::Pulse { part, .. } | Action::Send { part, .. } => {
+                    Action::Set { part, .. } | Action::Pulse { part, .. } | Action::Send { part, .. } | Action::Hang { part } => {
                         *part = self.there(*unit, *part)?
                     }
                     Action::Ambient { .. } => return Err(wrong("all units of a machine are in the same air")),
@@ -591,6 +619,20 @@ impl Whole {
         Ok(steps)
     }
 
+    /// What has to be seen of each net that a stop cuts, wherever the scenario presses the button for long enough: which stop and
+    /// which of its cuts, and when it was pressed.
+    fn cutting(&self, sc: &MachineScenario) -> Vec<((StopId, usize), f64, Expect)> {
+        let mut all = Vec::new();
+        for (stop, from, until) in self.machine.presses(sc) {
+            let s = &self.machine.stops[stop];
+            for (i, cut) in s.cuts.iter().enumerate().filter(|_| until > from + s.within) {
+                let check = Expectation::Volts { net: self.net(cut.unit, cut.net), range: cut.range, from: from + s.within, to: until };
+                all.push(((stop, i), from, Expect { node: None, check, text: s.name.clone(), origin: s.origin.clone() }));
+            }
+        }
+        all
+    }
+
     fn expectation(&self, unit: UnitId, check: &Expectation) -> Result<Expectation, Diag> {
         let mut check = check.clone();
         match &mut check {
@@ -616,8 +658,7 @@ impl Stand {
         let whole = Whole::of(m, root, projects)?;
         let firmware = whole.firmware(projects)?;
         let (moving, notes) = Moving::new(m, |d| rotor(m, d));
-        let shafts = whole.shafts(&moving)?;
-        let driven = Driven { bodies: moving.bodies.clone(), shafts };
+        let driven = whole.driven(&moving)?;
         let image = build_driven(&whole.project, &whole.design, &firmware, Some(&driven))?;
         Ok(Stand { whole, moving, image, notes })
     }
@@ -634,14 +675,25 @@ impl Stand {
 
     /// The same, with somebody who hears how far it is and may end it; see [`run_while`].
     pub fn play_while(&self, s: &mut Session, sc: &MachineScenario, o: &RunOptions, at: At) -> Result<Played, Diag> {
-        let report = run_while(s, &self.whole.design, &self.whole.scenario(sc)?, o, &self.moves(sc), at)?;
+        let mut whole = self.whole.scenario(sc)?;
+        let own = whole.expects.len();
+        let cutting = self.whole.cutting(sc);
+        whole.expects.extend(cutting.iter().map(|(_, _, e)| e.clone()));
+        let mut report = run_while(s, &self.whole.design, &whole, o, &self.moves(sc), at)?;
+        let seen = report.checks.split_off(own.min(report.checks.len()));
         let motion = self.motion(s)?;
         let mut told = report.checks.iter().cloned();
         let of_unit = |e: &nihilo_ir::machine::MachineExpect| matches!(e.check, MachineExpectation::Unit { .. });
         let of_joint = |e| joints::judge(&self.whole.machine, &self.moving.joints, &motion, e);
         let checks: Vec<_> = sc.expects.iter().map(|e| if of_unit(e) { told.next() } else { of_joint(e) }).collect();
+        let stops = &self.whole.machine.stops;
+        let cut = cutting.iter().zip(seen).map(|((of, at, _), check)| {
+            let cut = stops[of.0].cuts[of.1];
+            Cutting { stop: of.0, unit: cut.unit, net: cut.net, at: *at, check }
+        });
+        let cut: Vec<Cutting> = cut.collect();
         let passed = report.passed && checks.iter().flatten().all(|c| c.passed);
-        Ok(Played { report: SimReport { passed, ..report }, checks, motion })
+        Ok(Played { report: SimReport { passed, ..report }, checks, motion, cut })
     }
 
     /// How everything moved since the scenario began.

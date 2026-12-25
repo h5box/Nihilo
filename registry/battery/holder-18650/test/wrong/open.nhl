@@ -1,0 +1,17 @@
+// C001
+// The minus contact of the holder forgotten.
+use passive
+use battery/holder-18650
+use battery/cells
+
+device WrongHolder {
+    net CELL 3.6V
+    net GND ground
+    h: Holder18650
+    h.PLUS -- CELL
+    cell: Inr18650P30b
+    cell.PLUS -- CELL
+    cell.MINUS -- GND
+    CELL -- r1: Res(1k) -- GND
+    board { size 100mm x 40mm }
+}

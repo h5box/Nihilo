@@ -8,6 +8,8 @@ part Serial {
     param baud baud 115200baud
     param own baud 0baud // rate of the receiver; 0: takes what comes
     param mode number 0  // flags of both
+    param from time 0s   // the receiver is off until then
+    param more number 0  // is added to what is typed, for bytes that no text has
     param volts voltage 3.3V
     pin 1 TX output drive 50ohm
     pin 2 RX input vih 2V vil 0.8V
@@ -138,6 +140,7 @@ part BitTerminal {
     class harness
     brief "8N1 terminal that makes and reads every bit"
     param baud baud 115200baud
+    param more number 0  // is added to what is typed, for bytes that no text has
     param volts voltage 3.3V
     pin 1 TX output
     pin 2 RX input vih 2V vil 0.8V
@@ -255,6 +258,47 @@ part SpiPart {
     pin 5 GND ground
     port spi spi { sck SCK; mosi MOSI; miso MISO; cs CS; max 10MHz }
     behavior "talk.c" { symbol spipart }
+}
+
+part SoundHost {
+    class harness
+    brief "A controller of I2S"
+    param frames frequency 50kHz
+    param bits number 32
+    param volts voltage 3.3V
+    pin 1 BCK output drive 50ohm
+    pin 2 WS output drive 50ohm
+    pin 3 PLAY output drive 50ohm
+    pin 4 RECORD input vih 2V vil 0.8V pull 45kohm
+    pin 5 GND ground
+    port sound i2s { bck BCK; ws WS; play PLAY; record RECORD }
+    behavior "talk.c" { symbol soundhost }
+}
+
+part SoundPart {
+    class harness
+    brief "Says each frame upside down during the next, in the channels that it is given: 1 left, 2 right, 3 both"
+    param channels number 3
+    param volts voltage 3.3V
+    pin 1 BCK input vih 2V vil 0.8V
+    pin 2 WS input vih 2V vil 0.8V
+    pin 3 PLAY input vih 2V vil 0.8V
+    pin 4 RECORD bidir vih 2V vil 0.8V drive 50ohm
+    pin 5 GND ground
+    port sound i2s { bck BCK; ws WS; play PLAY; record RECORD; max 5MHz }
+    behavior "talk.c" { symbol soundpart }
+}
+
+part SoundEdges {
+    class harness
+    brief "Puts channels together from the edges of the clock"
+    param slot number 0
+    param volts voltage 3.3V
+    pin 1 BCK input vih 2V vil 0.8V
+    pin 2 WS input vih 2V vil 0.8V
+    pin 3 PLAY input vih 2V vil 0.8V
+    pin 4 GND ground
+    behavior "talk.c" { symbol soundedges }
 }
 
 // The same answers from a part whose model knows nothing of messages.

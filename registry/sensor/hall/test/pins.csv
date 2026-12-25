@@ -5,3 +5,6 @@ Drv5055a3,3,GND,ground
 Drv5032fa,1,VCC,power-in
 Drv5032fa,2,OUT,output
 Drv5032fa,3,GND,ground
+DoorSwitch,1,VCC,power-in
+DoorSwitch,2,OUT,open-drain
+DoorSwitch,3,GND,ground

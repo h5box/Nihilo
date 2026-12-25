@@ -11,3 +11,9 @@ Tlv75533,amps,,,500mA,4
 Tlv75533,theta-ja,,,231.1C/W,5
 Tlv75533,junction,,-40C,125C,4
 Tlv75533,esd-hbm,,,1kV,4
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Tlv75533,ambient,,-40C,125C,28
+# only as Op Temp in the ordering table; the recommended conditions give TJ -40..125 C (p. 4)
+Tlv75533,operating,OUT,3.2505V,3.3495V,5
+# +-1.5 % over TJ -40..125 C; +-1 % for DBV/DRV up to 85 C: 3.267..3.333 V (computed from the printed percentages)
+Tlv75533,watts,,,,-

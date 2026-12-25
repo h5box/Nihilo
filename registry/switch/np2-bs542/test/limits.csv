@@ -1,0 +1,7 @@
+# CHINT, NP2 Series Pushbuttons, page 430
+# 5.5 A: 66 W, which DC-13 allows at 110 V, at 12 V; an estimate
+part,what,pin,low,high,page
+EmergencyStop,max,A B,,5.5A,430
+EmergencyStop,amps,,,5.5A,430
+EmergencyStop,volts,,,250V,430
+EmergencyStop,ambient,,-30C,70C,430

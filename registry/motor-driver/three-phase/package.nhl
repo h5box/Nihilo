@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Three half bridges in one chip for a brushless motor: DRV8313, DRV8316C, DRV8317H"
+use model/ignored
 
 // After the datasheet ZHCSAD6A, revised November 2012. Its table of pins calls pin 12 a ground;
 // drawing, table of the comparator and typical wiring make it COMPP, and 14, 20 and 28 the grounds.
@@ -45,19 +46,26 @@ part Drv8313 {
     port motor phases { u OUT1; v OUT2; w OUT3 }
     need decoupling VM 10uF within 10mm
     need decoupling V3P3OUT 1uF within 5mm
+    // Page 3: CP1 for 100 V, VCP for 16 V.
+    need decoupling CP1 to CP2 10nF within 5mm
+    need decoupling VCP to VM 100nF within 5mm
+    // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 240 mohm are typical.
+    // The datasheet has it at 85 C, by the typical growth.
+    param high-ohms resistance 323mohm
+    param low-ohms resistance 323mohm
     // Estimates: the resistances of the body diodes, of the regulator and of the charge pump, and
     // the pump's 10 V.
     model {
-        switch h1 VM OUT1 ron 240mohm roff 1e8ohm
-        switch l1 OUT1 PGND1 ron 240mohm roff 1e8ohm
+        switch h1 VM OUT1 ron high-ohms roff 1e8ohm
+        switch l1 OUT1 PGND1 ron low-ohms roff 1e8ohm
         diode dh1 OUT1 VM is 1e-12A rs 100mohm
         diode dl1 PGND1 OUT1 is 1e-12A rs 100mohm
-        switch h2 VM OUT2 ron 240mohm roff 1e8ohm
-        switch l2 OUT2 PGND2 ron 240mohm roff 1e8ohm
+        switch h2 VM OUT2 ron high-ohms roff 1e8ohm
+        switch l2 OUT2 PGND2 ron low-ohms roff 1e8ohm
         diode dh2 OUT2 VM is 1e-12A rs 100mohm
         diode dl2 PGND2 OUT2 is 1e-12A rs 100mohm
-        switch h3 VM OUT3 ron 240mohm roff 1e8ohm
-        switch l3 OUT3 PGND3 ron 240mohm roff 1e8ohm
+        switch h3 VM OUT3 ron high-ohms roff 1e8ohm
+        switch l3 OUT3 PGND3 ron low-ohms roff 1e8ohm
         diode dh3 OUT3 VM is 1e-12A rs 100mohm
         diode dl3 PGND3 OUT3 is 1e-12A rs 100mohm
         supply pump VCP VM volts 0V ohms 1k
@@ -133,21 +141,27 @@ part Drv8316c {
     need decoupling AVDD 1uF within 4mm
     need decoupling "VREF/ILIM" 100nF within 4mm
     need decoupling FB_BK 22uF within 10mm
+    // Page 19: CPL for twice VM, CP for 16 V.
+    need decoupling CPH to CPL 47nF within 5mm
+    need decoupling CP to VM 1uF within 5mm
     need pull-up nFAULT 5.1k
     need pull-up SDO 5.1k
+    // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 47.5 mohm are typical.
+    param high-ohms resistance 60mohm
+    param low-ohms resistance 60mohm
     // Estimates: the resistances of the body diodes, of the charge pump and of the amplifiers' outputs.
     model {
         supply on enabled AGND volts 0V ohms 1k
-        switch ha VM OUTA ron 47.5mohm roff 1e8ohm
-        switch la OUTA PGND ron 47.5mohm roff 1e8ohm
+        switch ha VM OUTA ron high-ohms roff 1e8ohm
+        switch la OUTA PGND ron low-ohms roff 1e8ohm
         diode dha OUTA VM is 1e-12A rs 25mohm
         diode dla PGND OUTA is 1e-12A rs 25mohm
-        switch hb VM OUTB ron 47.5mohm roff 1e8ohm
-        switch lb OUTB PGND ron 47.5mohm roff 1e8ohm
+        switch hb VM OUTB ron high-ohms roff 1e8ohm
+        switch lb OUTB PGND ron low-ohms roff 1e8ohm
         diode dhb OUTB VM is 1e-12A rs 25mohm
         diode dlb PGND OUTB is 1e-12A rs 25mohm
-        switch hc VM OUTC ron 47.5mohm roff 1e8ohm
-        switch lc OUTC PGND ron 47.5mohm roff 1e8ohm
+        switch hc VM OUTC ron high-ohms roff 1e8ohm
+        switch lc OUTC PGND ron low-ohms roff 1e8ohm
         diode dhc OUTC VM is 1e-12A rs 25mohm
         diode dlc PGND OUTC is 1e-12A rs 25mohm
         supply pump CP VM volts 0V ohms 100ohm
@@ -264,7 +278,7 @@ part Drv8317h {
     pin 30 SLEW analog absolute -0.3V..6V
     pin 31 MODE analog absolute -0.3V..6V
     // Half of it stands at SOA, SOB and SOC when no current flows.
-    pin 33 CSAREF power-in absolute -0.3V..4V
+    pin 33 CSAREF power-in draws 20uA absolute -0.3V..4V  // draws: p10, 3.0V
     pin 34 SOC analog absolute -0.3V..4V
     pin 35 SOB analog absolute -0.3V..4V
     pin 36 SOA analog absolute -0.3V..4V
@@ -275,20 +289,26 @@ part Drv8317h {
     need decoupling VIN_AVDD 100nF within 4mm
     need decoupling AVDD 2.2uF within 4mm
     need decoupling CSAREF 100nF within 4mm
+    // Pages 4 and 18: CPL for twice VM, CP for 16 V. The drawings on pages 55 and 59 have 47 nF and 100 nF.
+    need decoupling CPH to CPL 100nF within 5mm
+    need decoupling CP to VM 1uF within 5mm
     need pull-up nFAULT 5.1k
+    // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 65 mohm are typical.
+    param high-ohms resistance 78.5mohm
+    param low-ohms resistance 78.5mohm
     // Estimates: the resistances of the body diodes, of the charge pump and of the amplifiers' outputs.
     model {
         supply on enabled AGND volts 0V ohms 1k
-        switch ha VM OUTA ron 65mohm roff 1e8ohm
-        switch la OUTA PGND ron 65mohm roff 1e8ohm
+        switch ha VM OUTA ron high-ohms roff 1e8ohm
+        switch la OUTA PGND ron low-ohms roff 1e8ohm
         diode dha OUTA VM is 1e-12A rs 35mohm
         diode dla PGND OUTA is 1e-12A rs 35mohm
-        switch hb VM OUTB ron 65mohm roff 1e8ohm
-        switch lb OUTB PGND ron 65mohm roff 1e8ohm
+        switch hb VM OUTB ron high-ohms roff 1e8ohm
+        switch lb OUTB PGND ron low-ohms roff 1e8ohm
         diode dhb OUTB VM is 1e-12A rs 35mohm
         diode dlb PGND OUTB is 1e-12A rs 35mohm
-        switch hc VM OUTC ron 65mohm roff 1e8ohm
-        switch lc OUTC PGND ron 65mohm roff 1e8ohm
+        switch hc VM OUTC ron high-ohms roff 1e8ohm
+        switch lc OUTC PGND ron low-ohms roff 1e8ohm
         diode dhc OUTC VM is 1e-12A rs 35mohm
         diode dlc PGND OUTC is 1e-12A rs 35mohm
         supply pump CP VM volts 0V ohms 100ohm

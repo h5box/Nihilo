@@ -1,6 +1,7 @@
 /* Says hello to the computer, counts, and sends back what it hears. */
 #include "board.h"
 #include "hal.h"
+#include "hal_sleep.h"
 #include "hal_timer.h"
 #include "hal_usb.h"
 
@@ -63,6 +64,20 @@ static void count_beats(void) {
         hal_usb_puts(BOARD_HOST, "no 3 MHz\r\n");
 }
 
+/* A quarter of a second in the cache, then one in which each load brings a new line of 32 bytes: 16 KiB of cache
+ * against 512 KiB. As in examples/truth/stairs, which a real chip has run with a meter in its cable. */
+static void work(void) {
+    for (uint32_t began = hal_micros(); hal_micros() - began < 250000;)
+        for (int i = 0; i < 200; i++)
+            __asm__ volatile(".rept 64\n nop\n .endr");
+    uint32_t at = 0;
+    for (uint32_t began = hal_micros(); hal_micros() - began < 250000;)
+        for (int i = 0; i < 100; i++) {
+            (void)*(const volatile uint32_t *)(0x3c000000u + at);
+            at = (at + 32) & 0x7ffff;
+        }
+}
+
 int main(void) {
     static const hal_pin beat = BOARD_BEAT;
     hal_pin_mode(beat, HAL_OUT);
@@ -70,19 +85,21 @@ int main(void) {
     hal_every(10000, tick, (void *)&beat);
     hal_pin_mode(BOARD_LAMP, HAL_OUT);
     hal_usb_init(BOARD_HOST);
-    bool greeted = false, lost = false;
-    uint32_t alone = 0; /* tenths of a second without a computer */
-    for (uint32_t ticks = 0, next = hal_millis();; hal_idle()) {
+    bool greeted = false, lost = false, watched = false, sleepy = false;
+    for (uint32_t ticks = 0, next = hal_millis();;) {
+        if (sleepy)
+            hal_sleep_deep(50);
+        else
+            hal_idle();
         if ((int32_t)(hal_millis() - next) >= 0) {
             next += 100;
             ticks++;
             hal_pin_write(BOARD_LAMP, ticks & 1);
             if (!hal_usb_connected(BOARD_HOST)) {
-                /* It may have given up when a wire was shorted. */
-                if (++alone % 30 == 0)
+                /* A wire was shorted. */
+                if (hal_usb_given_up(BOARD_HOST))
                     hal_usb_replug(BOARD_HOST);
             } else {
-                alone = 0;
                 if (!greeted) {
                     greeted = !hal_usb_puts(BOARD_HOST, "hello, reset ");
                     number(hal_reset_reason());
@@ -95,6 +112,8 @@ int main(void) {
                 hal_usb_puts(BOARD_HOST, "\r\n");
             }
         }
+        if (watched)
+            hal_watchdog_feed();
         /* Together, for the computer may fetch only a few packets a millisecond. */
         uint8_t heard[64];
         size_t count = 0;
@@ -103,6 +122,14 @@ int main(void) {
                 much();
             } else if (c == '*') {
                 count_beats();
+            } else if (c == '~') {
+                work();
+            } else if (c == '_') {
+                hal_every(0, NULL, NULL);
+                sleepy = true;
+            } else if (c == '%') {
+                hal_watchdog_start(500);
+                watched = true;
             } else if (c == '!') {
                 hal_watchdog_start(100);
                 for (;;) {

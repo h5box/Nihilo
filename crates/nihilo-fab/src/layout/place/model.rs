@@ -11,13 +11,14 @@ use super::room::{Block, blocks};
 use super::support::{Shade, Supports};
 use crate::layout::letters::names_pin;
 use crate::layout::letters::spots::{self, Area, Spot};
+use nihilo_geom::classes::{Between, spacing_mm, volts_between};
 use nihilo_geom::place::{self, Claim};
 use nihilo_geom::plug::{self, Way};
 use nihilo_geom::plunger::Plunger;
 use nihilo_geom::surface::{self, INK_GAP_MM};
 use nihilo_geom::{Point, Shape, font};
 use nihilo_ir::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Width and height.
 type Size = (f64, f64);
@@ -73,6 +74,9 @@ pub struct Stance {
     pub ink: Vec<Block>,
     /// Of the solder mask, per layer.
     pub openings: [Vec<Block>; 2],
+    /// Pads and their nets, per layer, if any net of the board has a voltage that asks for more
+    /// room than parts leave each other.
+    pub live: [Vec<(Block, NetId)>; 2],
     /// The dot beside pin 1, with the room it needs to be printed whole.
     pub dot: Option<Block>,
     pub contacts: Vec<Contact>,
@@ -175,8 +179,12 @@ pub struct Pair {
     pub apart: f64,
     /// So far had one better stand from the other, which it disturbs.
     pub aloof: f64,
+    /// So much room the pins of one of them need.
+    pub escape: f64,
     /// They look good in line.
     pub row: bool,
+    /// The most that the volts between a pad of one and a pad of the other ask for.
+    pub volts: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -264,6 +272,8 @@ pub struct Model<'a> {
     pub lanes: Lanes,
     /// What a millimetre counts that is missing of the wished gap between two parts.
     pub tight: f64,
+    /// Room around the pads of every part.
+    pub excess: f64,
     pairs: Vec<Pair>,
     /// Of every pair, for a quick look.
     reaches: Vec<f64>,
@@ -320,6 +330,7 @@ impl<'a> Model<'a> {
             alike: alike(d, &items),
             lanes: Lanes::new(d, &items),
             tight: TIGHT,
+            excess: place::excess_mm(&d.board),
             pairs: Vec::new(),
             reaches: Vec::new(),
             everywhere: Vec::new(),
@@ -376,6 +387,11 @@ impl<'a> Model<'a> {
         Some(m)
     }
 
+    /// So far apart have bare pads of two nets to be, for the volts between them.
+    pub fn volts_mm(&self, a: NetId, b: NetId) -> f64 {
+        if a == b { 0.0 } else { spacing_mm(volts_between(self.d, a, b), Between::Bare) }
+    }
+
     pub fn pair(&self, a: usize, b: usize) -> &Pair {
         &self.pairs[a * self.items.len() + b]
     }
@@ -409,7 +425,7 @@ impl<'a> Model<'a> {
         });
         let dot = |i: &Item, s: &Stance| s.dot.map(|_| i.layer.index());
         let apart = if !same_side || tied { 0.0 } else { i.apron + j.apron };
-        let aloof = if tied { 0.0 } else { society.distance(one, other) };
+        let (aloof, escape) = if tied { (0.0, 0.0) } else { (society.distance(one, other), society.escape(one, other)) };
         let row = same_side && i.small && j.small && !tied;
         let lamps = |s: &Stance| s.holes.iter().all(|(_, kind)| *kind == OpeningKind::Light);
         let holes = same_side && !s.holes.is_empty() && !t.holes.is_empty() && !(lamps(s) && lamps(t));
@@ -428,6 +444,10 @@ impl<'a> Model<'a> {
             self.d.enclosure.is_some() && i.part != j.part && !t.body.is_empty() && s.ways.iter().any(|w| w.meets(stands))
         };
         let barred = [bars((i, s), (j, t)), bars((j, t), (i, s))];
+        let live = |s: &Stance| s.live.iter().flatten().map(|(_, n)| *n).collect::<BTreeSet<NetId>>();
+        let (own, others) = (live(s), live(t));
+        let volts = own.iter().flat_map(|a| others.iter().map(|b| self.volts_mm(*a, *b))).fold(0.0, f64::max);
+        let volts = if volts > 2.0 * self.excess { volts } else { 0.0 };
         let widest = s.ways.iter().chain(&t.ways).map(|w| w.along.1 - w.along.0 + w.mouth.abs()).fold(0.0, f64::max);
         let beside = air.unwrap_or(0.0);
         let reaches = [
@@ -435,7 +455,8 @@ impl<'a> Model<'a> {
             (holes, place::WALL_MM),
             (plungers, rooms),
             (true, beside),
-            (true, aloof),
+            (true, aloof.max(escape)),
+            (true, volts),
             (barred != [false; 2], widest + place::PLUG_AIR_MM),
             (plugs.is_some() || mouths != [false; 2], f64::INFINITY),
         ];
@@ -456,7 +477,9 @@ impl<'a> Model<'a> {
             asked: false,
             apart,
             aloof,
+            escape,
             row,
+            volts,
         }
     }
 
@@ -603,6 +626,17 @@ impl Stance {
             blocks.collect::<Vec<Block>>()
         };
         let openings = Face::ALL.map(opening);
+        let live = |layer: Face| {
+            let of = |p: &Pad| {
+                let area = RectMm { x0: p.x - p.w / 2.0, y0: p.y - p.h / 2.0, x1: p.x + p.w / 2.0, y1: p.y + p.h / 2.0 };
+                blocks(at, &Claim { area, corner_mm: place::corner(p) })
+            };
+            let seen = fp.pads.iter().filter(|p| layer == at.face || p.kind != PadKind::Smd);
+            let of_nets = seen.filter_map(|p| Some((p, d.pad_net(at.part, p)?)));
+            of_nets.flat_map(|(p, n)| of(p).into_iter().map(move |b| (b, n))).collect::<Vec<_>>()
+        };
+        let is_high = |n: &nihilo_ir::Net| spacing_mm(n.reaches_volts().unwrap_or(0.0).abs(), Between::Bare) > 0.0;
+        let live = if d.nets.iter().any(is_high) { Face::ALL.map(live) } else { Default::default() };
         let hole = |o: &Opening| {
             let ((x, y, _), (w, h)) = (o.at_mm, o.size_mm);
             let is_round = matches!(o.kind, OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound);
@@ -631,6 +665,7 @@ impl Stance {
             floor,
             body,
             open,
+            live,
             holes,
             plungers,
             ways: plug::ways(d, at).collect(),
@@ -662,7 +697,7 @@ impl Stance {
 }
 
 /// Letters that have to find room: texts of the source, and the designators of
-/// what is soldered by hand.
+/// connectors and of what is soldered by hand. The others are too many for a search.
 fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) -> Vec<Item> {
     let mut out = Vec::new();
     let mut add = |freedom: Freedom, layer: Face, home: Pose, stances: Vec<Stance>, asked: bool| {
@@ -718,7 +753,8 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
     }
     for (i, item) in parts.iter().enumerate() {
         let part = &d.parts[item.part.expect("only parts so far")];
-        if part.source.by_hand {
+        let is_sought = part.source.by_hand || d.def(item.part.expect("only parts so far")).class == PartClass::Connector;
+        if is_sought {
             add(Freedom::Beside(i), item.layer, nowhere, name(item, size(&part.refdes), item.layer), false);
         }
     }
@@ -870,6 +906,7 @@ fn ties(d: &Design, parts: &[PartId], index: &dyn Fn(PartId) -> Option<usize>) -
             }
         }
     }
+    out.extend(clamps(d, index));
     /// Of the way around, against a millimetre of any other track.
     const RINGS: f64 = 2.0;
     for ring in rings(d, parts) {
@@ -878,6 +915,30 @@ fn ties(d: &Design, parts: &[PartId], index: &dyn Fn(PartId) -> Option<usize>) -
         // The upper switch leads the others.
         let (a, b) = (stops[0].0, stops[1].0);
         out.push(Tie { a, b, others: stops[2..].iter().map(|s| s.0).collect(), kind: TieKind::Ring { stops, weight: RINGS } });
+    }
+    out
+}
+
+/// What takes sparks, each tied to a plug. Where several plugs share one, it is tied to all; where
+/// there are more of them than plugs, all are used.
+fn clamps(d: &Design, index: &dyn Fn(PartId) -> Option<usize>) -> Vec<Tie> {
+    /// Of the way there and back, against a millimetre of any other track.
+    const SPARKS: f64 = 3.0;
+    let mut out = Vec::new();
+    for s in place::struck(d) {
+        for k in 0..s.plugs.len().max(s.clamps.len()) {
+            let (clamp, plug) = (s.clamps[k % s.clamps.len()], s.plugs[k % s.plugs.len()]);
+            let said = |h: &PlacementHint| matches!(h, PlacementHint::Near { part, pin: Some(pin), .. } if *part == plug && d.parts[plug].pins[*pin] == Some(s.net));
+            if d.parts[clamp].hints.iter().any(said) {
+                continue;
+            }
+            let (Some(a), Some(b)) = (index(clamp), index(plug)) else { continue };
+            let ends = |net: NetId| (pads_on(d, clamp, Some(net)), pads_on(d, plug, Some(net)));
+            let (there, home) = (ends(s.net), ends(d.ground));
+            // Some plugs have no ground of their own.
+            let back = if home.0.is_empty() || home.1.is_empty() { there.clone() } else { home };
+            out.push(Tie { a, b, others: Vec::new(), kind: TieKind::Loop { out: there, back, weight: SPARKS } });
+        }
     }
     out
 }

@@ -244,18 +244,17 @@ static registers registers_of(uint32_t w) {
     return (registers){has_rd ? rd : 0, has_rs1 ? rs1 : 0, has_rs2 ? rs2 : 0, legal};
 }
 
-/* What stands behind this one, if it is an instruction. */
-static registers behind(nh_cpu *c, fetched f) {
-    registers none = {0};
+/* What stands behind this one, or 0 if that is no instruction. */
+static uint32_t behind(nh_cpu *c, fetched f) {
     spot m = code_at(c->pc + f.length);
     if (!m.in)
-        return none;
+        return 0;
     uint32_t room = (m.in == IN_RAM ? NH_RAM_SIZE : NH_FLASH_SIZE) - m.from;
     uint32_t length = NH_COMPRESSED && (stands(c, m, 1) & 3) != 3 ? 2 : 4;
     if (room < length)
-        return none;
-    uint32_t raw = stands(c, m, (int)length), w = length == 2 ? expand(raw) : (raw & 3) == 3 ? raw : 0;
-    return registers_of(w);
+        return 0;
+    uint32_t raw = stands(c, m, (int)length);
+    return length == 2 ? expand(raw) : (raw & 3) == 3 ? raw : 0;
 }
 
 /* Carries out the instruction at c->pc. */
@@ -312,7 +311,7 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
         value = function < 2 ? extend(value, 8 * bytes) : value;
         cycles = NH_TAKES_LOAD;
         if (NH_TAKES_LOAD_USE && rd) {
-            registers next_has = behind(c, f);
+            registers next_has = registers_of(behind(c, f));
             cycles += next_has.rs1 == rd || next_has.rs2 == rd ? NH_TAKES_LOAD_USE : 0;
         }
         break;
@@ -339,6 +338,7 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
             cycles += NH_TAKES_DIVISOR_ZEROS * nh_zeros(b, !(function & 1));
         break;
     case FENCE:
+        cycles = NH_TAKES_FENCE;
         break;
     default:
         if (function == 0) {
@@ -361,8 +361,8 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
         if (c->budget <= 0)
             return STAY;
         value = control(p, c, (int)(w >> 20), op, function < 4 ? a : rs1, write);
-        /* From 0x7c0 to 0x7ff are those of the maker of the core. */
-        cycles = w >> 26 == 0x7c0 >> 6 ? 1 : NH_TAKES_CSR;
+        /* From 0x7c0 to 0x7ff are those of the maker of the core, and 0x340 is mscratch. */
+        cycles = w >> 26 == 0x7c0 >> 6 || w >> 20 == 0x340 ? 1 : NH_TAKES_CSR;
     }
     if (!NH_COMPRESSED && jumped && next % 4 != 0)
         return event(p, c, f, NH_CPU_BAD_FETCH, next);
@@ -370,6 +370,10 @@ static outcome step_rv32(nh_part *p, nh_cpu *c) {
         c->x[rd] = value;
         if (rd == 2 && opcode != LUI && opcode != AUIPC && value < c->sp_min)
             c->sp_min = value;
+    }
+    if (NH_TAKES_JUMP_USE && !jumped && has.rd) {
+        uint32_t jump = behind(c, f);
+        cycles += (jump & 0x7f) == JALR && registers_of(jump).rs1 == rd ? NH_TAKES_JUMP_USE : 0;
     }
     if (jumped)
         cycles = opcode == BRANCH ? NH_TAKES_BRANCH : NH_TAKES_JUMP;

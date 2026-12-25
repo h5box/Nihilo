@@ -4,6 +4,7 @@
 use crate::sheet::{Adjacent, Lattice, Sheet};
 use crate::stack::foils;
 use nihilo_geom::{Point, Rect, copper, place, point_segment};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Design, Layout, NetId, PinKind, PinRef};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -191,7 +192,7 @@ impl<'a> Returns<'a> {
             let beside = lines.iter().map(|(a, b)| point_segment(p, *a, *b)).fold(f64::INFINITY, f64::min);
             // Right below a track is what it crosses, wherever in the cell it does.
             let beside = if below > 0.0 && beside <= self.ground[0].lattice.cell / 2.0 { 0.0 } else { beside };
-            least = least.min(beside.hypot(below));
+            least = least.min(beside.hypot_(below));
         }
         least
     }
@@ -236,7 +237,7 @@ impl<'a> Returns<'a> {
         } else {
             (b.width_mm, p.0 - b.width_mm / 2.0)
         };
-        let from_middle = (2.0 * off / width).powi(2).min(1.0);
+        let from_middle = (2.0 * off / width).powi_(2).min(1.0);
         (width, 1.0 / (1.0 - (1.0 - 2.0 * gap / width).clamp(0.0, 1.0) * from_middle).max(1e-3).sqrt())
     }
 
@@ -296,7 +297,7 @@ impl<'a> Returns<'a> {
                     let cell = y as usize * l.columns + x as usize;
                     let beside = if away == 0 { 0.0 } else { length(l.centre(cell), p) };
                     for below in (0..self.ground.len()).filter(|other| !self.ground[*other].pieces_of(cell).is_empty()) {
-                        least = least.min(beside.hypot(self.apart(below, layer)));
+                        least = least.min(beside.hypot_(self.apart(below, layer)));
                     }
                 }
             }
@@ -322,5 +323,5 @@ impl<'a> Returns<'a> {
 }
 
 fn length(a: Point, b: Point) -> f64 {
-    (b.0 - a.0).hypot(b.1 - a.1)
+    (b.0 - a.0).hypot_(b.1 - a.1)
 }

@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "Holder for one 18650 cell, soldered flat onto the board"
+
+// MYOUNG BH-18650-B1BA002, drawing WD-CP-0088 A/0: 86.03 mm over the contacts, 77.05 x 20.65 x 14.86 mm the housing, a peg
+// of 1.57 mm that goes into a hole of 2.4 mm, and lands of 7.77 x 7.35 mm, 79.26 mm from middle to middle. The drawing calls
+// its land pattern a view from below, but plus, minus and the peg stand in it as in the view of the holder from above and
+// mirrored to the one from below: it is the side of the parts.
+// The cell is `Inr18650P30b(contacts: 30mohm)` of `battery/cells`. The drawing allows 30 mohm for the contacts; it does
+// not say whether for one or for both, and names no current: 3 A make 0.27 W there.
+// The two contacts are alike, so a person can put the cell in the wrong way round: what hangs on it has to survive -4.2 V.
+part Holder18650 {
+    class battery
+    brief "MYOUNG BH-18650-B1BA002, one 18650 cell, SMD"
+    pin 1 PLUS passive required
+    pin 2 MINUS passive required
+    rating { ambient -25C..85C }
+    source {
+        maker "MYOUNG"; mpn "BH-18650-B1BA002"; lcsc "C2988620"
+        cpl 0deg
+        look-for "the peg and the plus sign in the housing stand at the end with the small hole"
+        fitting "no cell in it while the board is soldered"
+        price 1.4831USD; price 1.2946USD from 10; price 1.1607USD from 30
+        price 1.0235USD from 90; price 0.9672USD from 510; price 0.9457USD from 990
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/5f2599547507c2c2cd861970e69d32be.pdf"
+    }
+    footprint "BH-18650-B1BA002" {
+        pad 1 rect 7.77mm x 7.35mm at 39.63mm 0mm
+        pad 2 rect 7.77mm x 7.35mm at -39.63mm 0mm
+        hole 2.4mm at 35.84mm -8mm
+        courtyard 88.4mm x 21.8mm
+        silk -38.5mm -10.3mm to 38.5mm -10.3mm
+        silk 38.5mm -10.3mm to 38.5mm 10.3mm
+        silk 38.5mm 10.3mm to -38.5mm 10.3mm
+        silk -38.5mm 10.3mm to -38.5mm -10.3mm
+        pin1 41mm 6mm
+    }
+    // The housing. That a cell in it ends no higher than 21 mm is an estimate.
+    body 77.05mm x 20.65mm x 14.86mm color "#101010"
+}

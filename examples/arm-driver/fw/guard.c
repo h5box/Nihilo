@@ -96,6 +96,7 @@ static void enter(guard *g, guard_state state, uint32_t now) {
         board_servo_supply(false);
         g->known = g->find = 0;
         g->good_since = g->leaks_since = 0;
+        g->lost = g->regrips = false;
     }
 }
 
@@ -122,7 +123,6 @@ static void loosen(uint8_t id) {
 }
 
 /* A program may have made it weaker than it could be, so that a gripper crushes nothing. */
-
 static void weaken(guard *g, uint32_t now) {
     uint32_t gone = (now - g->entered) / 1000;
     uint32_t left = gone >= SINK_MS ? 0 : SINK_MS - gone;
@@ -139,12 +139,36 @@ static void hold(guard *g, guard_why why, uint8_t who, uint32_t now) {
         return;
     enter(g, GUARD_HOLD, now);
     for (uint8_t i = 0; i < g->known; i++)
-        g->servos[i].to_hold = true;
+        g->servos[i].to_hold = true, g->servos[i].runs = 0;
 }
 
 static void cut(guard *g, guard_why why, uint8_t who, uint32_t now) {
     blame(g, why, who);
     enter(g, GUARD_OFF, now);
+}
+
+/* The plug is out. What holds now holds again when it is back; what sinks does not. */
+static void supply_gone(guard *g, uint32_t now) {
+    const bool comes_back = g->state != GUARD_SINK;
+    for (size_t i = 0; i < sizeof g->held && !g->regrips; i++)
+        g->held[i] = 0;
+    for (uint8_t i = 0; i < g->known; i++)
+        if (g->servos[i].torque)
+            g->held[g->servos[i].id / 8] |= (uint8_t)(1u << g->servos[i].id % 8);
+    if (g->why == WHY_NOTHING)
+        blame(g, WHY_LOW, 0);
+    enter(g, GUARD_OFF, now);
+    g->lost = comes_back;
+}
+
+/* Servos that have just got their supply have no torque and need a moment until they listen. */
+static void regrip(guard *g) {
+    g->regrips = false;
+    for (uint16_t id = 0; id < SERVO_EVERYBODY; id++) {
+        guard_servo *s = g->held[id / 8] >> id % 8 & 1 ? meet(g, (uint8_t)id) : NULL;
+        if (s)
+            s->grips = s->to_hold = true;
+    }
 }
 
 /* --------------------------------------------------------- what is wrong */
@@ -162,11 +186,10 @@ static void about_supply(guard *g, bool on, uint32_t now) {
         cut(g, WHY_SHORT, 0, now); /* had the monitor been awake it would be open already */
     } else if (on && broke_down(g, now)) {
         cut(g, WHY_GAVE_UP, 0, now);
-    } else if (past(g->gone_since, SUPPLY_LOW_MS, now) && (g->why == WHY_LOW || (on && g->why == WHY_NOTHING))) {
-        /* Unplugged. Plugged in again it starts again, as if USB did not keep the board awake. */
-        enter(g, GUARD_OFF, now);
-        g->why = WHY_NOTHING;
-    } else if (past(g->high_since, SUPPLY_HIGH_MS, now) && (on || g->why == WHY_NOTHING || g->why == WHY_WEAK)) {
+    } else if (on && past(g->gone_since, SUPPLY_LOW_MS, now)) {
+        supply_gone(g, now);
+    } else if (past(g->high_since, SUPPLY_HIGH_MS, now) &&
+               (on || g->lost || g->why == WHY_NOTHING || g->why == WHY_WEAK)) {
         cut(g, WHY_HIGH, 0, now);
     } else if (g->state == GUARD_RUN && past(g->strong_since, RAIL_MS, now)) {
         hold(g, WHY_CURRENT, 0, now);
@@ -176,6 +199,7 @@ static void about_supply(guard *g, bool on, uint32_t now) {
         hold(g, WHY_CONTACT, 0, now);
     } else if (!on && g->why != WHY_STUCK && past(g->leaks_since, LEAK_MS, now)) {
         blame(g, WHY_STUCK, 0);
+        g->lost = false;
     } else if (!on && g->why == WHY_NOTHING && past(g->weak_since, CLOSED_MS, now)) {
         blame(g, WHY_WEAK, 0);
     } else if (!on && g->why == WHY_WEAK && !g->weak_since) {
@@ -197,10 +221,33 @@ static void about_servo(guard *g, const guard_servo *s, uint32_t now) {
         hold(g, WHY_GARBLED, s->id, now);
     else if (s->temperature >= SERVO_HOT)
         hold(g, WHY_HOT, s->id, now);
-    else if (past(s->strong_since, SERVO_MS, now))
+    else if (s->id != g->gripper && past(s->strong_since, SERVO_MS, now))
         hold(g, WHY_BLOCKED, s->id, now);
-    else if (s->faults)
+    else if (s->faults & ~(s->id == g->gripper ? SERVO_FAULT_OVERLOAD : 0))
         hold(g, WHY_FAULT, s->id, now);
+}
+
+/* Lets the gripper press less, and as before once it has got where it should. Its own protection from
+ * overload does the same. */
+static void ease(const guard *g, guard_servo *s, uint32_t now) {
+    if (s->id != g->gripper || g->state != GUARD_RUN)
+        return;
+    const int32_t way = servo_signed(s->goal) - servo_signed(s->position);
+    const bool there = way <= GRIP_NEAR && way >= -GRIP_NEAR;
+    if (there && s->before) {
+        tell(s->id, SERVO_REG_TORQUE_LIMIT, s->before);
+        s->before = 0;
+        return;
+    }
+    const uint16_t most = there                                  ? UINT16_MAX
+                          : s->temperature >= GRIP_WARM          ? GRIP_WARM_LIMIT
+                          : past(s->strong_since, SERVO_MS, now) ? GRIP_LIMIT
+                                                                 : UINT16_MAX;
+    if (s->limit <= most)
+        return;
+    if (!s->before)
+        s->before = s->limit;
+    tell(s->id, SERVO_REG_TORQUE_LIMIT, most);
 }
 
 /* Rest alone does not help: whoever goes on in GUARD_HOLD gets warmer or takes the supply down. */
@@ -214,6 +261,9 @@ static bool gets_worse(const guard *g) {
 static void clear(guard *g, uint32_t now) {
     if (g->state == GUARD_SINK || g->state == GUARD_RUN || g->why == WHY_STUCK)
         return; /* first it comes to rest */
+    if (g->lost && !g->good_since)
+        return; /* or it would start by itself after all */
+    g->lost = g->regrips = false;
     if (g->state == GUARD_HOLD)
         enter(g, GUARD_RUN, now);
     g->why = WHY_NOTHING;
@@ -254,6 +304,8 @@ static void answer(guard *g, const uint8_t *packet, uint32_t now) {
         obey(g, data[1], now);
     else if (code == SERVO_WRITE && bytes == 2 && data[0] == GUARD_REG_SOCKETS && data[1] >= 1 && data[1] <= 8)
         g->sockets = data[1];
+    else if (code == SERVO_WRITE && bytes == 2 && data[0] == GUARD_REG_GRIPPER)
+        g->gripper = data[1];
     else if (code == SERVO_READ && bytes == 2)
         at = data[0], n = data[1];
     else if (code != SERVO_PING)
@@ -273,6 +325,7 @@ static void answer(guard *g, const uint8_t *packet, uint32_t now) {
         reg[GUARD_REG_BEHIND] = (uint8_t)(reg[GUARD_REG_BEHIND] + (g->servos[i].behind && g->servos[i].wanted));
     }
     reg[GUARD_REG_SOCKETS] = g->sockets;
+    reg[GUARD_REG_GRIPPER] = g->gripper;
     reg[GUARD_REG_MILLIVOLTS] = (uint8_t)g->mv;
     reg[GUARD_REG_MILLIVOLTS + 1] = (uint8_t)(g->mv >> 8);
     uint16_t amps = g->ma > 0 ? (uint16_t)(g->ma / 10) : 0;
@@ -350,6 +403,8 @@ static bool catches_up(guard *g, const written *w) {
                 return false;
         return true;
     }
+    if (s && covers(w, SERVO_REG_TORQUE_LIMIT, 2))
+        s->before = 0; /* the program has decided */
     if (!s || !s->behind)
         return true;
     if (covers(w, SERVO_REG_TORQUE, 1) && w->data[SERVO_REG_TORQUE - w->at] != 1)
@@ -468,6 +523,14 @@ static void poll(guard *g, uint32_t now) {
             ask(g, packet, servo_read(packet, g->servos[i].id, POLL_AT, POLL_BYTES), OURSELVES, 1, now);
             return;
         }
+    for (uint8_t i = 1; i <= g->known && g->state == GUARD_HOLD; i++) {
+        const uint8_t turn = (uint8_t)((g->next + i) % g->known);
+        if (g->servos[turn].runs && !silent(&g->servos[turn])) {
+            g->next = turn;
+            ask(g, packet, servo_read(packet, g->servos[turn].id, POLL_AT, POLL_BYTES), OURSELVES, 1, now);
+            return;
+        }
+    }
     if (now - g->polled < POLL_MS * 1000u)
         return;
     /* Who is there, also before a program asks, and whether it bears this supply. */
@@ -499,13 +562,30 @@ static void poll(guard *g, uint32_t now) {
 }
 
 /* It holds what it held, or stops turning. In the other modes a goal is a distance or a voltage. */
-static void rest(const guard_servo *s) {
+static void rest(const guard_servo *s, int32_t place) {
     if (s->mode == SERVO_MODE_POSITION)
-        tell(s->id, SERVO_REG_GOAL, s->position);
+        tell(s->id, SERVO_REG_GOAL, as_word(place));
     else if (s->mode == SERVO_MODE_SPEED)
         tell(s->id, SERVO_REG_GOAL_SPEED, 0);
     else
         loosen(s->id);
+}
+
+/* One that is told to stay where it is seen runs on, for its electronics lead it by a ramp of their own, and is thrown
+ * back. So the place goes with it as long as it goes the way it went, or the way it was about to go. */
+static void settle(const guard *g, guard_servo *s, int32_t speed, uint32_t now) {
+    const uint32_t gone = now - g->entered;
+    const int32_t at = servo_signed(s->position), ahead = servo_signed(s->goal) - at;
+    const int8_t way = speed > SETTLED ? 1 : speed < -SETTLED ? -1 : 0;
+    if (s->to_hold) {
+        s->runs = way ? way : ahead > 0 ? 1 : -1;
+        rest(s, s->place = at);
+        return;
+    }
+    if ((at - s->place) * s->runs > 0)
+        rest(s, s->place = at);
+    if (gone > RUNS_MOST_MS * 1000u || (way != s->runs && gone > RUNS_LEAST_MS * 1000u))
+        s->runs = 0;
 }
 
 static void learn(guard *g, const uint8_t *packet, uint32_t now) {
@@ -529,6 +609,7 @@ static void learn(guard *g, const uint8_t *packet, uint32_t now) {
     s->torque = reg[SERVO_REG_TORQUE] == 1;
     s->limit = servo_word(reg + SERVO_REG_TORQUE_LIMIT);
     s->position = servo_word(reg + SERVO_REG_POSITION);
+    s->goal = servo_word(reg + SERVO_REG_GOAL);
     if (!s->wanted)
         s->sent = servo_signed(s->position);
     s->temperature = reg[SERVO_REG_TEMPERATURE];
@@ -536,10 +617,11 @@ static void learn(guard *g, const uint8_t *packet, uint32_t now) {
     s->moving = reg[SERVO_REG_MOVING];
     s->ma = (uint16_t)((amps < 0 ? -amps : amps) * 13 / 2);
     s->missed = s->damaged = 0;
-    if (s->to_hold && s->torque)
-        rest(s);
-    s->to_hold = false;
+    if (g->state == GUARD_HOLD && (s->to_hold ? s->torque || s->grips : s->runs))
+        settle(g, s, servo_signed(servo_word(reg + SERVO_REG_SPEED)), now);
+    s->to_hold = s->grips = false;
     since(&s->strong_since, s->ma > SERVO_MA, now);
+    ease(g, s, now);
     about_servo(g, s, now);
 }
 
@@ -560,7 +642,7 @@ static void give_up(guard *g, uint32_t now) {
 /* --------------------------------------------------------- what is called */
 
 void guard_start(guard *g, bool again, uint32_t now) {
-    *g = (guard){.polled = now, .walked = now, .sockets = 1, .stopped = again};
+    *g = (guard){.polled = now, .walked = now, .sockets = 1, .gripper = GRIPPER, .stopped = again};
     enter(g, GUARD_OFF, now);
     if (again)
         blame(g, WHY_RESTART, 0);
@@ -664,6 +746,17 @@ void guard_step(guard *g, bool stop_ok, bool computer, uint32_t now) {
         g->supplied_at = now;
         g->find = 1;
     }
+    /* The supply is back. */
+    if (g->state == GUARD_OFF && g->lost && stop_ok && !g->leaks_since && past(g->good_since, SETTLE_MS, now)) {
+        enter(g, GUARD_HOLD, now);
+        board_servo_supply(true);
+        g->supplied_at = now;
+        g->find = 1;
+        g->lost = false;
+        g->regrips = true;
+    }
+    if (g->state == GUARD_HOLD && g->regrips && now - g->supplied_at >= FIND_MS * 1000u)
+        regrip(g);
     if (g->state == GUARD_HOLD &&
         ((past(stamp(g->entered), HOLD_MS, now) && gets_worse(g)) || past(stamp(g->entered), HOLD_MOST_MS, now)))
         enter(g, GUARD_SINK, now);

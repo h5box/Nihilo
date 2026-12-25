@@ -43,6 +43,8 @@ enum { CLK_REF = 4, CLK_SYS, CLK_PERI, CLK_HSTX, CLK_USB, CLK_ADC };
 #define PLL_USB 0x40058000u
 #define UART0 0x40070000u
 #define UART1 0x40078000u
+#define UART_FR(u) ((u) + 0x18)
+#define UART_BUSY BIT(3)
 #define SPI0 0x40080000u
 #define SPI1 0x40088000u
 #define ADC_CS 0x400a0000u
@@ -69,6 +71,7 @@ enum {
     RESET_ADC = 0,
     RESET_IO_BANK0 = 6,
     RESET_PADS_BANK0 = 9,
+    RESET_PIO1 = 12,
     RESET_PLL_SYS = 14,
     RESET_PLL_USB = 15,
     RESET_PWM = 16,
@@ -110,5 +113,8 @@ void block_on(int reset);
 bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us);
 enum { NO_PULL = 0, PULL_DOWN = BIT(2), PULL_UP = BIT(3) };
 void pin_function(hal_pin pin, uint32_t function, uint32_t pull);
+
+/* hal_uart.c. DS 12.1.7.1: a bit is 16 times the divider, which has 6 bits behind the point. 0: there is none. */
+uint32_t uart_divider(uint32_t baud);
 
 #endif

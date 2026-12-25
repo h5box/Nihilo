@@ -1,0 +1,65 @@
+// It is the clock of a CAN controller, which divides it by ten and says whether it has one.
+use passive
+use clock/oscillator
+use comms/can-controller
+use world/bench-supply
+use world/bench-touch
+use world/spi-node
+
+device Clocked {
+    net V3V3 3.3V
+    net GND ground
+    net CLOCK
+    net TENTH
+    net ENABLE
+    x: Oscillator40MHz
+    x.VDD -- V3V3
+    x.GND -- GND
+    x.OUT -- CLOCK
+    x.OE -- ENABLE
+    can: Mcp2518fd
+    can.VDD -- V3V3
+    can.VSS -- GND
+    can.OSC1 -- CLOCK
+    can.CLKO -- TENTH
+    can.INT0 -- TENTH  // somebody has to read it for its edges to be counted
+    can.TXCAN -- can.RXCAN
+    harness {
+        s: BenchSupply
+        s.P -- V3V3
+        s.N -- GND
+        off: Touch
+        off.P -- ENABLE
+        off.N -- GND
+        spi: SpiNode(8MHz)
+        spi.GND -- GND
+        spi.SCK -- can.SCK
+        spi.MOSI -- can.SDI
+        spi.MISO -- can.SDO
+        spi.CS -- can.CS
+    }
+    board { test-points none }
+}
+
+// 3 ms after the supply, and not before. OE, left open, is high.
+scenario starts for 6ms {
+    at 0s set s.volts 3.3V
+    expect volts ENABLE 3.2V..3.4V from 1ms
+    expect pulses TENTH 0 from 0s to 2.9ms
+    expect frequency TENTH 3.99MHz..4.01MHz from 3.5ms to 4.5ms
+    // OSCRDY is bit 10 of the register at 0xE00.
+    at 2ms send spi "3E 00 00 00 00 00\n"
+    expect spi "00 00 60 00 00 00" by 2.1ms
+    at 5ms send spi "3E 00 00 00 00 00\n"
+    expect spi "00 00 60 04 00 00" by 5.1ms
+}
+
+// OE low takes the clock away, and it comes back.
+scenario held for 12ms {
+    at 0s set s.volts 3.3V
+    at 5ms { set off.volts 0V; set off.touching 1 }
+    at 7ms set off.touching 0
+    expect frequency TENTH 3.99MHz..4.01MHz from 4ms to 4.9ms
+    expect pulses TENTH 0 from 5.1ms to 9.9ms
+    expect frequency TENTH 3.99MHz..4.01MHz from 10.5ms to 11.5ms
+}

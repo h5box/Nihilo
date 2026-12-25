@@ -65,7 +65,7 @@ device SerialNodeTest {
 scenario talk for 6ms {
     at 0s set s.volts 3.3V
     at 1ms send w1 "FF ff 01\n"
-    at 2ms send w2 "2A\n"
+    at 2ms send w2 "2A"
     at 1ms send p1 "hello"
     at 3ms send p2 "6f 6B\n"
     at 1ms send c1 "U"

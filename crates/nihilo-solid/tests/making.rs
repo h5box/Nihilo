@@ -50,6 +50,15 @@ fn walls_are_as_thick_as_they_are() {
         &[Pose::at(20.0, 10.0, 0.7)],
     );
     one(&pocket, Severity::Warning, "Part/pocket", "a wall of 0.70 mm");
+    // A window that is meant, but no thinner than it was meant, and only there.
+    let window = |mm: f64| SolidSpec { thin: vec![("pocket".into(), mm)], ..pocket.clone() };
+    assert_eq!(said(&window(0.7)), []);
+    one(&window(0.8), Severity::Warning, "Part/pocket", "a wall of 0.70 mm");
+    let two = window(0.7).cut("bore", round(10.0, 10.0), &[Pose::at(6.2, 20.0, 0.0)]);
+    one(&two, Severity::Warning, "Part/bore", "a wall of 1.20 mm");
+    // What no mill leaves standing stays an error.
+    let milled = SolidSpec { thin: vec![("bore".into(), 0.3)], ..near("6061", Made::Milled, 0.4) };
+    one(&milled, Severity::Error, "Part/bore", "a wall of 0.40 mm");
     let wedge = from("PA12", Made::Printed).add(
         "cone",
         Form::Turned { outline: nihilo_ir::solid::Loop::polygon(&[[0.0, 0.0], [20.0, 0.0], [0.0, 20.0]]).into() },

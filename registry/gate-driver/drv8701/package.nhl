@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Gate driver for one full bridge of 6 V to 45 V, for motors with brushes"
+use model/ignored
 
 // After the datasheet SLVSCX5B of March 2015, revised in July 2015.
 
@@ -9,7 +10,7 @@ part Drv8701e {
     class other
     brief "TI DRV8701E, phase and enable, one shunt amplifier, current regulation, VQFN-24"
     cell logic { vih 1.5V; vil 0.8V; absolute -0.3V..5.75V }
-    pin 1 VM power-in operating 5.9V..45V absolute -0.3V..47V
+    pin 1 VM power-in draws 9.5mA operating 5.9V..45V absolute -0.3V..47V  // draws: p7, nSLEEP high, VM 24V
     pin 2 VCP power-out operating 0V..54.5V absolute -0.3V..59V required
     pin 3 CPH passive required
     pin 4 CPL passive required
@@ -43,6 +44,9 @@ part Drv8701e {
     need decoupling VM 10uF within 15mm
     need decoupling AVDD 1uF within 4mm
     need decoupling DVDD 1uF within 4mm
+    // Page 4: CPL for the voltage of VM, VCP for 16 V, both as close as possible.
+    need decoupling CPH to CPL 100nF within 5mm
+    need decoupling VCP to VM 1uF within 5mm
     need pull-up nFAULT 10k
     need pull-up SNSOUT 10k
 

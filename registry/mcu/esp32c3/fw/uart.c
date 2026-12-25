@@ -52,12 +52,18 @@ int uart_open(int n, uint32_t baud) {
     uint32_t before = 40000000 / baud / 4096 + 1;
     uint32_t sixteenths = (uint32_t)((16ull * 40000000 / before + baud / 2) / baud);
 
+    /* What is on its way goes out first. That may be the last of the greeting of the ROM, which does not wait for it.
+     */
+    uint32_t bits = n ? PERIP_UART1 : PERIP_UART0;
+    if ((SYSTEM_PERIP_CLK_EN0 & bits) && !(SYSTEM_PERIP_RST_EN0 & bits))
+        while ((UART_STATUS(n) >> 16 & 0x3ff) || (UART_FSM_STATUS(n) >> 4 & 15)) {
+        }
+
     CPU_INT_ENABLE &= ~BIT(IRQ_UART0 + n);
     received[n].head = received[n].tail = 0;
     received[n].damaged = 0;
 
     /* TRM 26.4.1: the core of the unit has to be in reset as well. */
-    uint32_t bits = n ? PERIP_UART1 : PERIP_UART0;
     SYSTEM_PERIP_CLK_EN0 |= PERIP_UART_MEM | bits;
     SYSTEM_PERIP_RST_EN0 &= ~(PERIP_UART_MEM | bits);
     UART_CLK_CONF(n) |= RST_CORE;

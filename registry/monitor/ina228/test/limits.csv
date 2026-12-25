@@ -5,8 +5,9 @@
 # Ina228 operating IN_P: -0.3V to 85V, page 4
 # Ina228 operating IN_N: -0.3V to 85V, page 4
 # Ina228 operating VBUS: 0V to 85V, page 5
+# No lowest absolute voltage is printed for VS: -0.3 V is the estimate of the package.
 part,what,pin,low,high,page
-Ina228,absolute,VS,,6V,3
+Ina228,absolute,VS,-0.3V,6V,3
 Ina228,absolute,IN_P,-0.3V,85V,3
 Ina228,absolute,IN_N,-0.3V,85V,3
 Ina228,absolute,VBUS,-0.3V,85V,3
@@ -17,3 +18,10 @@ Ina228,theta-ja,,,177.6C/W,4
 Ina228,junction,,,150C,3
 Ina228,ambient,,-40C,125C,4
 Ina228,esd-hbm,,,2kV,4
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Ina228,max,ALERT,,10mA,3
+# absolute, digital output current; VOL tested at 3 mA
+Ina228,max,SDA,,10mA,3
+# absolute, digital output current; VOL tested at 3 mA
+Ina228,over-supply,ALERT,,0.3V,3
+# above VS; low end -0.3 V

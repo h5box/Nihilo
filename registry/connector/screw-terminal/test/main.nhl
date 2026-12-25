@@ -16,7 +16,19 @@ device Test {
     j3: Screw2Wide
     V3 -- j3.P1
     j3.P2 -- GND
+    net V4 24V
+    j4: PluggableSide4
+    V4 -- j4.P1
+    j4.P2 -- GND
+    j4.P3 -- a: TestPoint
+    j4.P4 -- b: TestPoint
     harness {
+        s4: BenchSupply
+        s4.P -- V4
+        s4.N -- GND
+        l4: Drain7
+        l4.P -- V4
+        l4.N -- GND
         s3: BenchSupply
         s3.P -- V3
         s3.N -- GND
@@ -41,6 +53,7 @@ device Test {
         screws "M2.5" inset 3.5mm
         place j1 edge bottom
         place j3 edge right
+        place j4 edge top
     }
     enclosure { above 2mm }
 }
@@ -72,6 +85,8 @@ scenario loaded for 50ms {
     at 0s set s1.volts 24V
     at 0s set s2.volts 24V
     at 0s set s3.volts 24V
+    at 0s set s4.volts 24V
+    expect volts V4 21.2V..26.4V from 10ms
     expect volts V3 21V..26.4V from 10ms
     expect volts V1 20.7V..26.4V from 10ms
     expect volts V2 21.2V..26.4V from 10ms

@@ -26,8 +26,12 @@ build/fab/
   test/                 test plan, script for the operator, jig: .step and .stl, jig.md
 ```
 
-It is written completely or not at all. An error at any stage, a scenario that
-fails, an attack that is not tolerated: no package.
+An error at any stage, a scenario that fails, an attack that is not tolerated: no package.
+It is written as soon as the board has passed all of this. What is in `test/` and the share of mistakes that
+the test finds take longest, and the board does not depend on them: they are added when they are done, and
+until then the report, the page, `manifest.json` and `nihilo deploy` say what is lacking.
+With the test comes, at the end of `order.md`, what it does not find: the three largest groups of possible
+mistakes and the parts to look at.
 
 ## Board files
 
@@ -112,7 +116,7 @@ The factory places what is in both files, parts with leads included. Parts fitte
 hand, their accessories, parts without an LCSC number and parts of which nobody has said
 how the factory draws them are in neither; test points are bare copper.
 
-`purchase.csv` lists everything there is to buy for the quantity of the device: who fits
+`purchase.csv` lists everything there is to buy for the quantity of the device, and with 0 pieces to buy what is `owned`: who fits
 it, `assembler` or `you`, how many a device needs, how many have to be bought, the price
 and its day, maker, numbers and data sheet. If both fit the same part, it is there twice,
 because they do not buy together. The screws of the enclosure are in it, with their length.
@@ -210,6 +214,13 @@ Beyond the tables:
   them, and every placement wish of the source is kept. Without `bottom` a part stands
   on the component side. Bodies keep 0.3 mm of air, above and beside each other: that much
   larger than drawn some are made.
+- Pads and bodies of two parts are `part-gap` of `rules` apart, 0.5 mm without a word. The least
+  that a board may ask for is 0.15 mm, what the factory recommends between chips up to 0402. Its
+  table wants more beside larger parts: 0.18 mm for 0603, 0.2 mm beside a SOT, 0.4 mm beside an SO,
+  0.5 mm beside a QFP, 1 mm beside a QFN or BGA. That is not checked: many boards that were made
+  have less.
+- Between pads of two parts on nets that can have more than 30 V between them the placer keeps the
+  distance of the table below, too. Tracks and areas only know `clearance`.
 - A part whose footprint has an `edge` reaches through an edge of the board, wished or not:
   it faces the edge and ends at most 0.2 mm inside it, as exactly as outlines are milled.
 - A wish that the board cannot keep even for the parts alone that it is about is F001: there is
@@ -221,6 +232,11 @@ Beyond the tables:
   of this pin than to any other pad of the part.
 - A part that is soldered by hand has its designator printed on its side. Where there is no room
   for it, `drc` says so as a note, F021.
+- Letters give way in this order: first the designators of parts with two contacts that a machine
+  solders, then those of its larger parts, then those of parts soldered by hand, last the texts of
+  the source. The placement leaves room for the names of connectors. `fab` names the parts whose designator
+  found no room; the machine goes by the placement list and does not miss it. Letters never get
+  smaller than `silk-text`.
 - The dot beside pin 1 and letters are never cut, and letters lie over nothing else that
   is printed. With a `mask-margin` the dot makes way for the larger openings of its part. Lines
   of a footprint may be cut.
@@ -262,9 +278,13 @@ spoke, there is none; a via of the net less than 0.12 mm beside such a pad gets 
 own. Curves become polygons that err by at most 0.005 mm, away from other
 copper.
 
-**High currents.** A net whose `amps`, stated or found in the scenarios, need more than one supply
+**High currents.** A net whose `amps` ask for more than `track` is laid like a supply, whether the
+source gives it a voltage or not; only an area in the layer for supplies belongs to those with
+a voltage, as a node that switches must not be spread there. A net whose `amps`, stated or found in the scenarios, need more than one supply
 track gets an area on the layers outside. Before anything is routed, room is set aside for it along the ways between its contacts
-that get least warm: parts with at least 1.5 mm2 of pads on the net. The room is a tenth wider
+that get least warm: parts with at least 1.5 mm2 of pads on the net, and smaller ones whose
+package says that they pass more than a supply track carries (`max` of the pins, or `amps` in
+`rating` for a pin of a supply or one between which and another a current flows for good). The room is a tenth wider
 than IPC-2221 asks for 10 K, up to 10 mm, for all of `amps` or for what the contacts beyond it are
 made for (`max` of their pins), and goes to both sides where one is too narrow, with
 as many vias as the current needs around the pads where it changes the side. Tracks of others may
@@ -312,6 +332,13 @@ side of the board. What cannot be made is refused with M001, which says what to 
 - **Ears** (`ears`) lie level with the floor and are 3 mm thick, or as thick as the floor if that is thicker.
   The hole is its own width and 0.5 mm away from the wall, 3 mm of plastic are around it. Above them it is free, so that a
   screwdriver gets there. `limits` counts them.
+- **Words** (`text`) are cut 0.4 mm deep with strokes of 0.8 mm, so a capital letter is at least 4.8 mm high. What is too narrow for
+  the nozzle between two strokes is cut away with them. They keep 0.8 mm away from whatever goes through the wall.
+- **Magnets** (`magnet`) sit in a round seat that is 0.2 mm wider than they are and 0.1 mm deeper, behind a skin of 0.8 mm and with a wall of 0.8 mm
+  around them. No bridge is needed for that, the magnet pulls itself onto the skin, and it cannot get lost.
+- **Doors** (`door`) are plates as thick as the wall with 0.2 mm of air around, and a tab at both ends of the longer side. Each tab is pulled by a
+  screw against a boss, with its head sunk in, and only the tabs lie on something: a ledge around the hole would hang in the printer. The screws cut
+  their thread into the plastic, at least one diameter deep, and two where there is room.
 - **Openings** follow the parts, on whichever side these stand: what is on the solder side
   looks out through the floor. Plugs go through the side wall. Their openings are as large as
   the package says, which includes the grip of the cable, so those of two sockets must not
@@ -346,7 +373,7 @@ firmware and of a person comes from the scenarios, and only from these:
 | in a scenario | at the jig |
 |---|---|
 | `expect term "..."` before anything is done | the board has to say it after its start |
-| `at .. send term "..."` | the jig types it, to the terminal that the scenarios have most to do with |
+| `at .. send term "..."` | the jig types it, to the terminal that the scenarios have most to do with; a `SerialNode` or a `PairNode` (RS-485) of `world/serial-node` counts as one. If the board says nothing by itself, the jig waits before the first line as long as the scenario does |
 | `at .. press sw`, `set sw.pressed` | the operator does it |
 | `set` of a temperature above 35 °C, of a humidity above the usual | hot air, or a breath, on that sensor |
 | `set` of a stimulus whose package says `hand "Hold the magnet at {}." "..."` | the operator does that |
@@ -356,10 +383,21 @@ firmware and of a person comes from the scenarios, and only from these:
 - `at 0s set` of a part of `harness`, and `ambient` at 0 s, are skipped: the jig feeds the board.
 - Anything else ends the scenario for the test, and what comes after it is lost (`Q011`). So
   commands belong into scenarios that do nothing but `send` and `press`.
+- A resistance that climbs, because something behind a diode or a transistor fills, says after how many
+  seconds to read it. Its limits hold from then on, however late it is read; where the climb has no
+  end in sight there is no upper limit, and the step finds shorts only.
 - `expect volts` gives no step: contacts are measured anyway.
 - Of a scenario with several devices the test takes one line that the first passes to the second.
 - A step stays only if all good boards pass it (`Q005`), if it finds a mistake that no other one
   finds, and if there is time for it (`Q006`).
+- A part that complains on good boards and not on the usual one is named (`Q013`).
+
+The jig talks through a serial adapter at two contacts. If no scenario expects or sends anything at a
+`Terminal`, but at a `Computer` that opens the serial port the board has over USB, a cable goes into the
+socket of the board and stays there during the whole test. Cut its 5 V wire: the jig feeds the board, and must
+see all of its current. `test.py` takes the port that was not there before the board had power, or the one
+under `port` in station.json, finds it again after a reset, and starts the clock of a step when the port is open.
+The other row of contacts of a USB-C socket, and those of its plug that carry no data, stay untested.
 
 Machines type without a pause, one line right after the answer to the last. A device that needs
 a while in between should answer when it is ready, not before.
@@ -416,9 +454,20 @@ written, without a jig.
   | 300 V | 0.2 mm | 0.8 mm | 1.25 mm |
   | 500 V | 0.25 mm | 1.6 mm | 2.5 mm |
 
+  The router and the areas keep these distances of their own accord; other nets stay at `clearance`.
+  They go by the voltage and the `volts` of a net in the source, and by more if a scenario has shown it, rounded up to two
+  digits; F010 and KiCad's rules hold the board to the source, P011 to the scenarios.
+  Pins of one part are as close as their maker made them, and so may be the tracks that leave them:
+  within 0.25 mm of its own pad a track needs only `clearance` to the pins beside it. The placer
+  does not know of it yet: where pads of two parts come too close, F010 says so.
+
   This is about sparks and leakage on a working board. It is not the insulation that protects
   people from mains voltage; no device here has any. The KiCad project has the same distances as
   rules of its own; a test holds both checks against each other, 0.01 mm to either side of the limit.
+  For the tracks at the pins KiCad's rule is wider than ours: it cannot measure from the pin, and
+  takes all tracks that touch the courtyard of the part.
+- **Filled again in KiCad** the copper areas can get necks that KiCad's own check then calls `connection_width`. They
+  are KiCad's: the areas in the files that we hand over have none, and a test asks its check about every one of them.
 - **Pairs**: the potential is solved in the cross section, for each layer on its own, with an
   unbroken plane on the next layer, inside on both next ones,
   ground beside the pair as far away as `clearance`, and the solder mask as 0.02 mm with a
@@ -510,7 +559,9 @@ with the price of 2024 is as old as that. Gold on four layers and a build that i
 one are named as unknown.
 
 **Plastic** is counted as if it were printed solid, material only: PLA 1.24 g/cm3 at
-19.99 a kilogram, PETG 1.27 at 20.99, ABS 1.04 at 19.99, ASA 1.07 at 29.99. **Screws**
+19.99 a kilogram, PETG 1.27 at 20.99, ABS 1.04 at 19.99, ASA 1.07 at 29.99. Every `solid` of the source
+counts the same if it is printed in one of these, as often as the assemblies have it; for the others no price is known, and the
+report names them. **Screws**
 cost 0.0069 from 50, the smallest order, 0.0064 from 500, 0.0054 from 10,000.
 
 **A machine of several boards** is an order for each kind of board, with as many pieces as the
@@ -535,6 +586,10 @@ those that are needed, because orders with a remark wait longer:
 - "Solder mask bridge is required." when any web is narrower than 0.2 mm;
 - for the Standard service, which two edges may carry the rails, namely those over which
   no part reaches.
+
+What no factory of boards makes stands in a table of its own: the printed case, each `solid` and the screws of an
+`assembly`, with file, material and pieces. Nobody quotes a price for them; the cost has the plastic of printed ones
+and names the rest.
 
 It asks for "Confirm Parts Placement". Parts with a direction are listed by how sure
 their angle is, first those that nobody has seen in the preview, each with what to look
@@ -575,6 +630,7 @@ JLCPCB: [capabilities](https://jlcpcb.com/capabilities/pcb-capabilities),
 [preparing Gerber files](https://jlcpcb.com/help/article/gerber-files-preparation),
 [Gerber and drill files from KiCad](https://jlcpcb.com/help/article/how-to-generate-gerber-and-drill-files-in-kicad-9),
 [BOM and CPL](https://jlcpcb.com/help/article/advice-for-bom-and-cpl-files-preparation),
+[room between parts](https://jlcpcb.com/help/article/minimum-spacing-for-smd-components),
 [terms of assembly](https://jlcpcb.com/help/article/terms-and-conditions-of-jlcpcb-assembly-service),
 [quote page](https://cart.jlcpcb.com/quote).
 Ucamco: [Gerber format 2026.05](https://www.ucamco.com/files/downloads/file_en/554/gerber-layer-format-specification-revision-2026-05_en.pdf),

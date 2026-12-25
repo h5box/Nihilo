@@ -1,0 +1,87 @@
+package "1.0.0"
+brief "One lithium cell: charged from 5 V, protected, counted, and the device runs on meanwhile"
+use battery/bq24074
+use battery/bq34z100
+use battery/dw01a
+use battery/fs8205a
+use passive
+use resistor/shunt
+
+// The three circuits of the datasheets in a row: TI SLUS810K figure 37 for the charger, PUOLOP DW01A Rev B page 1
+// for the protector in the minus of the cell, TI SLUSF37 for the gauge across 10 mohm behind it. Cell and
+// protector stay together when the charger fails, which holds the cell even then between 2.5 V and 4.3 V.
+//
+// `out` is 4.4 V while there is 5 V at `vin`, and else what the cell has, 3.0 V to 4.2 V, less some 0.1 ohm. The device
+// comes first and the cell gets what is left of the input current.
+// More than 3 A to 4 A from the cell for 7 ms, or a short, and the protector cuts it off. It stays so, as its datasheet has it,
+// while anything still draws: with a device that is always on, until 5 V are plugged in.
+//     charge:   890 V / amps:  2.2 kohm 0.40 A, 1 kohm 0.89 A. Not more than the cell allows, mostly half its ampere-hours.
+//     input:   1610 V / amps:  1.5 kohm 1.07 A, 3.3 kohm 0.49 A for a plain USB port.
+module LiCell {
+    brief "Charger, protection and gauge for one cell of 4.2 V, 2 A out. vin 4.35 to 6.4 V from USB, bears 28 V. out is 4.4 V while vin is there, else the cell less 0.1 ohm, 3.0 to 4.2 V. charge sets 890 V / ohm, 2.2 kohm 0.4 A, 1 kohm 0.89 A: no more than the cell allows, mostly half its ampere-hours. input limits what vin gives, 1610 V / ohm: 3.3 kohm 0.49 A for a plain port, 1.5 kohm 1.07 A. The cell between cell_plus and cell_minus, which is not gnd. ts wants the thermistor of the cell, 10 kohm B 3380 K, to gnd, or 10 kohm. Below 2.5 V, above 4.3 V, with more than 3 to 4 A or a short the cell is cut off, until 5 V come to vin. A cell with less than 0.12 ohm gives a short more than the 24 A that the switches bear: it needs a fuse in its lead. gauge is I2C at 0x55 and wants pull-ups. charging and plugged are low when true, open drain up to 7 V"
+    param charge resistance 2.2k
+    param input resistance 3.3k
+    port vin 5V
+    port gnd ground
+    port out 4.4V
+    // The two leads of the cell. The minus is not `gnd`: the protector lies in between.
+    port cell_plus
+    port cell_minus
+    // A thermistor of 10 kohm with B = 3380 K or so in the cell to `gnd`: no charge below 0 C and above 50 C. If it has none,
+    // a resistor of 10 kohm.
+    port ts
+    // The gauge, address 0x55; driver bq34z100_drv.h, whose `pack` is 1 cell, 5000 mV and 10000 microohms. It comes set for
+    // a cell of 1 Ah.
+    port gauge I2C { sda meter.P3_SDA; scl meter.P4_SCL }
+    // Low while it charges, and while there is an input. Open drains, for up to 7 V.
+    port charging
+    port plugged
+
+    net sense
+
+    charger: Bq24074
+    charger.IN -- vin
+    charger.OUT -- out
+    charger.BAT -- cell_plus
+    charger.VSS -- gnd
+    charger.CE -- gnd
+    // The limit is that of `input`.
+    charger.EN1 -- gnd
+    charger.EN2 -- out
+    charger.TS -- ts
+    charger.ISET -- r_charge: Res(charge) -- gnd
+    charger.ILIM -- r_input: Res(input) -- gnd
+    charger.CHG -- charging
+    charger.PGOOD -- plugged
+
+    // The gauge stands on the far side of the shunt, less than 40 mV from `gnd`.
+    net pack_minus amps 3A
+    pack_minus -- shunt: Shunt(10mohm) -- gnd
+    meter: Bq34z100
+    meter.REGIN -- cell_plus
+    meter.CE -- cell_plus
+    meter.BAT -- cell_plus
+    meter.VSS -- pack_minus
+    meter.SRP -- pack_minus
+    meter.SRN -- gnd
+    // Says 25 C to the gauge; the thermistor of the cell belongs to the charger.
+    meter.REG25 -- r_cool: Res(10k) -- meter.P6_TS
+
+    guard: Dw01a
+    pair: Fs8205a
+    cell_plus -- r_guard: Res(100) -- guard.VCC
+    net kept 3.7V
+    guard.VCC -- kept
+    guard.GND -- cell_minus
+    guard.VM -- sense
+    sense -- r_sense: Res(1k) -- pack_minus
+    guard.OD -- pair.G1
+    guard.OC -- pair.G2
+    pair.S1 -- cell_minus
+    pair.S2 -- pack_minus
+
+    layout {
+        place shunt near meter.SRP within 8mm
+        place pair near guard within 8mm
+    }
+}

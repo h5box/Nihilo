@@ -197,9 +197,12 @@ pub struct MachineSection {
     pub version: String,
     #[serde(default = "default_hardware")]
     pub hardware: String,
+    /// Where devices are that do not lie below the machine: a name for `use`, and the directory seen from here.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub devices: BTreeMap<String, String>,
 }
 
-/// The project of a machine. Its devices are projects of their own in directories below it.
+/// The project of a machine. Its devices are projects of their own in directories below it, or where its manifest says.
 #[derive(Clone, Debug)]
 pub struct MachineProject {
     pub root: PathBuf,
@@ -209,11 +212,33 @@ pub struct MachineProject {
 }
 
 impl MachineProject {
+    /// The directory of a device that the source calls so. None for one outside that the manifest does not name.
+    pub fn device_dir(&self, place: &str) -> Option<PathBuf> {
+        match self.manifest.devices.get(place) {
+            Some(dir) => Some(self.root.join(dir)),
+            None => stays_inside(place).then(|| self.root.join(place)),
+        }
+    }
+
     pub fn source(&self, path: &str) -> Result<String, Diag> {
         match self.overlay.get(path) {
             Some(text) => Ok(text.clone()),
             None => read_text(&self.root.join(path)).map_err(|e| Diag::error("T001", format!("cannot read {path}: {e}"))),
         }
+    }
+}
+
+impl MachineProject {
+    /// Whether a project of a device lies there.
+    pub fn has_device(&self, place: &str) -> bool {
+        stays_inside(place) && self.root.join(place).join(MANIFEST_FILE).is_file()
+    }
+
+    /// The packages that the bodies of the machine may come from, its own ones among them.
+    pub fn packages(&self) -> Result<Project, Diags> {
+        let mut p = Project { root: self.root.clone(), ..Project::detached() };
+        p.registry.add_dir(&self.root.join(OWN_PACKAGES));
+        if p.registry.problems.0.is_empty() { Ok(p) } else { Err(p.registry.problems) }
     }
 }
 
@@ -234,7 +259,7 @@ impl Found {
             StmtKind::Node(n) if n.head.text == "use" => Some(n),
             _ => None,
         });
-        nodes.flat_map(|n| n.package_paths(|_| {})).map(|(place, _)| place).collect()
+        nodes.flat_map(|n| n.package_paths(|_| {})).map(|(place, _)| place).filter(|place| m.has_device(place)).collect()
     }
 
     /// Loads what contains `dir`, looking upwards.
@@ -256,6 +281,13 @@ impl Found {
         if !stays_inside(&manifest.hardware) {
             let text = format!("`hardware` in {MANIFEST_FILE}: `{}` does not lie in the project", manifest.hardware);
             return fail(Diag::error("E002", text).help("copy it into the project"));
+        }
+        // Names are directories of what is written for the machine.
+        if let Some(name) =
+            manifest.devices.keys().find(|n| n.is_empty() || !Path::new(n).components().all(|c| matches!(c, Component::Normal(_))))
+        {
+            let text = format!("`devices` in {MANIFEST_FILE}: `{name}` is no name for a device");
+            return fail(Diag::error("E002", text).help("the name stands on the left, its directory on the right: joint = \"../joint\""));
         }
         Ok(Found::Machine(MachineProject { root, manifest, overlay: BTreeMap::new() }))
     }

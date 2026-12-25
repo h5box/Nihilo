@@ -1,0 +1,30 @@
+// C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// The chip bears 3.9 V, and gets a tenth more.
+use radio/ra-02
+use world/bench-supply
+
+device Wrong {
+    net VIN 4.3V
+    net GND ground
+    t: Ra02
+    t.3V3 -- VIN
+    t.GND -- GND
+    t.DIO0 -- d0: TestPoint
+    t.DIO1 -- d1: TestPoint
+    t.DIO2 -- d2: TestPoint
+    t.DIO3 -- d3: TestPoint
+    t.DIO4 -- d4: TestPoint
+    t.DIO5 -- d5: TestPoint
+    t.MISO -- miso: TestPoint
+    t.RESET -- VIN
+    t.NSS -- VIN
+    t.SCK -- GND
+    t.MOSI -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

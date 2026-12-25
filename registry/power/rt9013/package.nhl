@@ -8,6 +8,7 @@ use passive
 // as are the shutdown at 170 C and that a switched-off RT9193 empties its output, for which the
 // maker states no resistance.
 
+// The datasheet names no lowest voltage for EN and VIN; -0.3 V, where a diode begins to conduct, is an estimate.
 part Rt901333 {
     class regulator
     brief "RT9013-33GB, 3.3 V, 500 mA, SOT-23-5"

@@ -4,6 +4,7 @@
 //! Lengths are millimetres. Outer rings run counter-clockwise, holes clockwise,
 //! as in [`nihilo_ir::Polygon`]. Everything is deterministic: set operations run
 //! on integers, one nanometre apart.
+#![deny(clippy::disallowed_methods)]
 
 pub mod classes;
 pub mod copper;

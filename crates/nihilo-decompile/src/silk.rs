@@ -9,6 +9,7 @@
 use crate::gerber::{Form, Image};
 use crate::nets::Joined;
 use nihilo_geom::{Grid, Point, Rect, font, point_segment, segments};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{DesignRules, Face, sin_cos_deg};
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
@@ -284,7 +285,7 @@ fn near(a: &Piece, b: &Piece) -> bool {
     let dx = gap(p.min.0, q.max.0).max(gap(q.min.0, p.max.0));
     let dy = gap(p.min.1, q.max.1).max(gap(q.min.1, p.max.1));
     // The dot of an i is small, its neighbour is not.
-    dx.hypot(dy) < 1.8 * size(p).max(size(q)).max(6.0 * a.width)
+    dx.hypot_(dy) < 1.8 * size(p).max(size(q)).max(6.0 * a.width)
 }
 
 /// Directions that a text may have: letters stand on lines, so it is one that most
@@ -292,8 +293,8 @@ fn near(a: &Piece, b: &Piece) -> bool {
 fn angles(run: &[Piece]) -> Vec<f64> {
     let mut found: Vec<(f64, f64)> = Vec::new();
     for (a, b) in run.iter().flat_map(|p| &p.lines) {
-        let length = (b.0 - a.0).hypot(b.1 - a.1);
-        let angle = (b.1 - a.1).atan2(b.0 - a.0).to_degrees().rem_euclid(90.0);
+        let length = (b.0 - a.0).hypot_(b.1 - a.1);
+        let angle = (b.1 - a.1).atan2_(b.0 - a.0).to_degrees().rem_euclid(90.0);
         let off = |x: f64| ((x - angle + 45.0).rem_euclid(90.0) - 45.0).abs();
         match found.iter_mut().find(|f| off(f.0) < 0.3) {
             Some(f) => f.1 += length,
@@ -395,7 +396,7 @@ impl Glyph {
 }
 
 fn length(lines: &[Line]) -> f64 {
-    lines.iter().map(|(a, b)| (b.0 - a.0).hypot(b.1 - a.1)).sum()
+    lines.iter().map(|(a, b)| (b.0 - a.0).hypot_(b.1 - a.1)).sum()
 }
 
 /// Distance from a point to the nearest of some strokes.
@@ -407,7 +408,7 @@ fn to_lines(p: Point, lines: &[Line]) -> f64 {
 fn samples(lines: &[Line]) -> Vec<Point> {
     let mut out = Vec::new();
     for (p, q) in lines {
-        let steps = ((q.0 - p.0).hypot(q.1 - p.1) / 0.08).ceil().max(1.0) as usize;
+        let steps = ((q.0 - p.0).hypot_(q.1 - p.1) / 0.08).ceil().max(1.0) as usize;
         out.extend((0..=steps).map(|k| k as f64 / steps as f64).map(|t| (p.0 + t * (q.0 - p.0), p.1 + t * (q.1 - p.1))));
     }
     out
@@ -906,7 +907,7 @@ mod tests {
             let found = read(&crate::gerber::read(file), Face::Top);
             assert_eq!(found.iter().map(|w| w.text.as_str()).collect::<Vec<_>>(), texts.iter().map(|t| t.0).collect::<Vec<_>>());
             for (w, (text, at, rot, height)) in found.iter().zip(texts) {
-                assert!(w.exact && (w.at.0 - at.0).hypot(w.at.1 - at.1) < 0.01 && w.rot == *rot, "{text}: {w:?}");
+                assert!(w.exact && (w.at.0 - at.0).hypot_(w.at.1 - at.1) < 0.01 && w.rot == *rot, "{text}: {w:?}");
                 assert!((w.height - height).abs() < 0.01, "{text}: {w:?}");
             }
         };
@@ -945,7 +946,7 @@ mod tests {
             assert_eq!(names, ["IOREF", "RESET", "ANALOG IN", "C12", "R7"], "{layer:?}");
             for (w, (text, at, rot, _)) in found.iter().zip(&texts) {
                 assert!(
-                    w.exact && (w.at.0 - at.0).hypot(w.at.1 - at.1) < 0.01 && crate::search::turn(w.rot, *rot).abs() < 0.05,
+                    w.exact && (w.at.0 - at.0).hypot_(w.at.1 - at.1) < 0.01 && crate::search::turn(w.rot, *rot).abs() < 0.05,
                     "{text}: {w:?}"
                 );
             }
@@ -1007,7 +1008,7 @@ mod tests {
         // Outlines of parts: a frame, a frame with a notch, corners, a circle of
         // lines, a cross.
         let ring: Vec<Point> =
-            (0..=16).map(|k| (30.0 + (f64::from(k) * 22.5).to_radians().cos(), 0.0 + (f64::from(k) * 22.5).to_radians().sin())).collect();
+            (0..=16).map(|k| (30.0 + (f64::from(k) * 22.5).to_radians().cos_(), 0.0 + (f64::from(k) * 22.5).to_radians().sin_())).collect();
         let lines: [&[Point]; 6] = [
             &[(0.0, 0.0), (2.0, 0.0), (2.0, 1.0), (0.0, 1.0), (0.0, 0.0)],
             &[(10.0, 0.0), (14.0, 0.0), (14.0, 6.0), (12.5, 6.0), (12.0, 5.5), (11.5, 6.0), (10.0, 6.0), (10.0, 0.0)],

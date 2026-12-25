@@ -7,14 +7,14 @@
 
 没有画图界面。智能体改文本、看诊断、再编译；人只看结果，决定要不要花钱下单。
 
-**还没有一块板子真的进过工厂。** 固件在一块买来的 ESP32-C3 开发板上跑过，和仿真差在哪里都量了出来，记在 [examples/truth](examples/truth/README.md)；其余结论来自仿真，以及和第三方软件、和别人公布的测量的比对。哪些没有建模、哪些数字是假设的，都写在 [docs/STATUS.md](docs/STATUS.md)，下单前请先读它。
+**还没有一块板子真的进过工厂。** 固件在一块买来的 ESP32-C3 开发板上跑过，和仿真差在哪里都量了出来，记在 [docs/TRUTH.md](docs/TRUTH.md)；其余结论来自仿真，以及和第三方软件、和别人公布的测量的比对。哪些没有建模、哪些数字是假设的，都写在 [docs/STATUS.md](docs/STATUS.md)，下单前请先读它。
 
 > **In English.** Nihilo is a compiler for hardware, made for AI agents. One text source describes a device, or a machine of several boards, motors and joints: circuit, board, enclosure, brackets,
 > firmware and what it has to do. It compiles to a native program that behaves like the finished thing, and to the files a factory needs to build it. There is no editor to draw in. No board of ours
 > has been built yet. Its firmware has run on one real chip, an ESP32-C3 on a bought board; everything else comes from simulation, from comparing with other programs and from measurements that others
-> have published. Today it knows five microcontrollers (CH32V003, ESP32-C3, STM32G431, STM32G474, STM32F405), some 480 order numbers in 375 packages, boards of two, four or six layers after the
+> have published. Today it knows seven microcontrollers (CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, RP2354A), some 480 order numbers in 375 packages, boards of two, four or six layers after the
 > rules of JLCPCB, and printed enclosures. The documentation is in English:
-> [language](docs/LANGUAGE.md), [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md).
+> [language](docs/LANGUAGE.md), [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md), [what a real chip said](docs/TRUTH.md).
 
 ## 装
 
@@ -74,7 +74,7 @@ too-hot      passed   5 s simulated, 3.6 times real time
   ...
 ```
 
-布局布线、外壳、攻击测试、产线测试，全部通过才会写出工厂文件。这一条要几分钟；只想先看看板子，用 `nihilo fab --draft`，它也说产线测试能查出百分之几的装配错误：
+布局布线、外壳、攻击测试、产线测试，全部通过才会写出工厂文件。这一条要几分钟；只想先看看板子，用 `nihilo fab --draft`，电路板、图片和价格先出来，产线测试能查出百分之几的装配错误，一分钟内算得完才顺便算，算不完就说要多久：
 
 ```bash
 nihilo fab
@@ -105,20 +105,21 @@ nihilo view
 
 | 命令 | 做什么 |
 |---|---|
-| `init` | 新建项目：一台已经能跑的小设备，加一份写给智能体的说明 |
+| `init` | 新建项目：一台已经能跑的小设备，加一份写给智能体的说明；`--from wifi` 从一盏联网的灯开始 |
 | `add` | 从元件库加一个元件，电源和总线按电气类型自动接好 |
 | `check` | 静态检查：电压、电流、总线、引脚、尺寸 |
 | `sim` | 真实固件跑在仿真电路上，逐条核对要求 |
 | `evolve` | 在允许的范围里换元件、换数值，列出没有被别的方案全面胜过的那些 |
 | `redteam` | 攻击仿真设备：电源波动、静电、冷热、断电、总线干扰、接错线；对整机则是断线、松脱、卡住关节、按急停 |
 | `replay` | 把真机黑匣子的记录放给仿真设备重演，指出从哪一刻、哪个量开始不一样，以及设计里哪个数字最能解释 |
-| `faults` | 列出每个零件各自能怎样坏；逐个仿真还没做完 |
+| `faults` | 让每个零件各坏一次，看 `safety` 里的承诺破没破、有没有人被告知 |
 | `fab` | 从布局到治具全部做完、全部检查，然后写出工厂文件 |
 | `firmware` | 只编译固件，写出镜像和烧录命令：给手上已经有的板子用 |
 | `compare` | 把真机串口打印的记录和仿真逐项对比，列出不一致的 |
 | `deploy` | 核对工厂文件确实是检查过的那一份，并准备下单说明；下单由人来做 |
 | `decompile` | 把一块现有电路板的工厂文件还原成项目 |
 | `view` | 给人看的网页 |
+| `diff` | 比较一个项目的两个版本：哪些承诺变松、变紧或没了，价格、尺寸、元件、接线、固件各变了什么；`--measured` 再把两边都仿真一遍，对比实测数字 |
 | `parts` | 按类别和参数找元件：`nihilo parts "transistor volts>=60V amps>=20A"` |
 | `solids` | 把源文件里的支架、连杆、外壳做成 STEP 和 STL |
 | `fit` | 从机器人的运行记录（指令和角度）反推关节的刚度、摩擦、惯量、延时，并给出不确定度 |

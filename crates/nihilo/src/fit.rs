@@ -1,6 +1,7 @@
 //! `nihilo fit`
 
 use crate::{Context, Done, Outcome};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Diag, Diags};
 use nihilo_motion::identify::{Known, REPLAY, Record, Shown, identify};
 use nihilo_motion::reduced::REDUCED;
@@ -70,7 +71,7 @@ impl Fit {
             std::fs::write(out, written).map_err(|e| Diag::error("T001", format!("cannot write {}: {e}", out.display())))?;
             let _ = writeln!(text, "\nThe robot with these joints: {}", out.display());
         }
-        let result = json!({ "joints": joints, "seconds": record.time.last().zip(record.time.first()).map(|(b, a)| b - a), "out": out });
+        let result = json!({ "joints": joints, "seconds": record.time.last().zip(record.time.first()).map(|(b, a)| b - a), "out": out.as_deref().map(crate::answered) });
         Ok(Outcome { diags, text, result, ..Outcome::default() })
     }
 }
@@ -116,7 +117,7 @@ fn table(joints: &[Shown]) -> String {
     // As many digits as the uncertainty leaves: two of its own.
     let show = |k: Known, by: f64| {
         let (value, sigma) = (k.value * by, k.sigma * by);
-        let digits = if sigma > 0.0 { (1.0 - sigma.log10().floor()).clamp(0.0, 9.0) as usize } else { 4 };
+        let digits = if sigma > 0.0 { (1.0 - sigma.log10_().floor()).clamp(0.0, 9.0) as usize } else { 4 };
         format!("{value:.digits$} +- {sigma:.digits$}")
     };
     for j in joints {
@@ -162,7 +163,7 @@ mod tests {
             if t < 0.5 {
                 0.0
             } else if t % 3.0 < 1.5 {
-                0.6 * (2.0 * t).sin()
+                0.6 * (2.0 * t).sin_()
             } else {
                 ((t * 1.7) as i64 % 3 - 1) as f64 * 0.5
             }
@@ -181,7 +182,7 @@ mod tests {
                 let _ = writeln!(text, "{t:.3},{:.5},{:.4},{volts:.3},{amps:.3}", command.to_degrees(), angle.to_degrees());
             }
             // It hangs down at 0.
-            let torque = constant * amps - damping * speed - 9.81 * 0.3 * angle.sin();
+            let torque = constant * amps - damping * speed - 9.81 * 0.3 * angle.sin_();
             let next = speed + h * torque / inertia;
             let rub = h * friction / inertia;
             speed = if next.abs() <= rub { 0.0 } else { next - rub * next.signum() };

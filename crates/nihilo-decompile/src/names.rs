@@ -1,5 +1,6 @@
 //! What a file name says about the layer in it.
 
+use crate::inner::Inside;
 use nihilo_ir::Face;
 
 /// What a file is for.
@@ -8,7 +9,7 @@ pub enum Role {
     Copper(Face),
     /// Copper with a number; the first and the last are outside.
     Numbered(u32),
-    Inner,
+    Inner(Inside),
     Mask(Face),
     Paste(Face),
     Silk(Face),
@@ -82,7 +83,7 @@ pub fn role(name: &str, common: &str) -> Option<Role> {
     }
     let digits = extension.trim_start_matches("gp").trim_start_matches('g');
     if digits.len() < extension.len() && !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) {
-        return Some(Role::Inner);
+        return Some(Role::Inner(Inside { number: digits.parse().unwrap_or(0), plane: extension.starts_with("gp") }));
     }
     if extension.strip_prefix("gm").is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit())) {
         return Some(Role::Other);
@@ -116,8 +117,9 @@ fn by_words(name: &str) -> Option<Role> {
     if has(&["silk", "legend", "overlay", "symbol", "slk", "posi", "screen"]) || is(&["sst", "ssb"]) {
         return side.map(Role::Silk);
     }
-    if has(&["inner", "innerlayer"]) {
-        return Some(Role::Inner);
+    if has(&["inner", "midlayer", "internalplane"]) {
+        let number = words.iter().rev().find_map(|w| w.parse().ok()).unwrap_or(0);
+        return Some(Role::Inner(Inside { number, plane: compact.contains("internalplane") }));
     }
     // `L2`, `lyr3`, `Conductive-1`, `In1_Cu`, `group1`
     let number = words.windows(2).find_map(|w| {
@@ -127,7 +129,7 @@ fn by_words(name: &str) -> Option<Role> {
             .then_some((w[0].as_str(), number))
     });
     match (number, side) {
-        (Some(("in", _)), _) => Some(Role::Inner),
+        (Some(("in", number)), _) => Some(Role::Inner(Inside { number, plane: false })),
         (_, Some(side)) if is(&["cu", "copper", "etch", "top", "bottom", "bot", "front", "back", "layer"]) || number.is_some() => {
             Some(Role::Copper(side))
         }
@@ -160,6 +162,18 @@ pub fn plated(name: &str, common: &str) -> Option<bool> {
     } else {
         None
     }
+}
+
+/// Whether the name of a drill file says that its holes end inside of a board with so many layers.
+pub fn ends_inside(name: &str, common: &str, layers: usize) -> bool {
+    let own = name.strip_prefix(common).filter(|n| !n.is_empty()).unwrap_or(name);
+    let words = words(own);
+    if words.iter().any(|w| ["blind", "buried", "microvia"].contains(&w.as_str())) {
+        return true;
+    }
+    let layer = |w: &[String]| ["l", "in", "inner", "layer", "lyr"].contains(&w[0].as_str()).then(|| w[1].parse::<usize>().ok())?;
+    let named: Vec<usize> = words.windows(2).filter_map(layer).collect();
+    !named.is_empty() && named != [1, layers]
 }
 
 /// Parts between signs, between a small and a capital letter, and between letters
@@ -200,6 +214,7 @@ mod tests {
 
     #[test]
     fn names_of_many_programs() {
+        let inner = |number| Role::Inner(Inside { number, plane: false });
         let expected = [
             (
                 Role::Copper(Top),
@@ -235,7 +250,10 @@ mod tests {
                 "x-Edge_Cuts.gbr x-Edge.Cuts.gm1 x.GKO x.GM1 profile.gbr Gerber_BoardOutline.GKO Gerber_BoardOutlineLayer.GKO mainboard_BoardOutline.gbr x.outline.gbr BoardOutlline.gdo x.Outline dimension.gbr ko",
             ),
             (Role::Drill, "x-PTH-drl.gbr Drill.gbr drl.gbr ThruHolePlated-drill.gbr"),
-            (Role::Inner, "x-In1_Cu.gbr In2.Cu.gbr x.G1 x.G12 x.GP2 Gerber_InnerLayer1.G1 copper_inner_l2.gbr"),
+            (inner(1), "x-In1_Cu.gbr In1.Cu.gbr x.G1 Gerber_InnerLayer1.G1 x_MidLayer1.gbr"),
+            (inner(2), "copper_inner_l2.gbr In2.Cu.gbr"),
+            (inner(12), "x.G12"),
+            (Role::Inner(Inside { number: 2, plane: true }), "x.GP2 InternalPlane2.gbr"),
             (Role::Numbered(2), "Layer2.pho LAYER_2.art l2_gnd.art MinnowMax_lyr2.art Conductive-2.fph x.group2.gbr"),
             (
                 Role::Other,
@@ -265,5 +283,11 @@ mod tests {
         assert_eq!(plated("x.unplated-drill.cnc", ""), Some(false));
         assert_eq!(plated("ThruHoleNonPlated.ncd", ""), Some(false));
         assert_eq!(plated("x.drl", ""), None);
+        for name in ["x-L1-L2.drl", "x-front-in1.drl", "x_blind.txt", "x-L2-L3.drl"] {
+            assert!(ends_inside(name, "", 4), "{name}");
+        }
+        for name in ["x-PTH.drl", "x-L1-L4.drl", "drill_1_16.xln", "x.drl"] {
+            assert!(!ends_inside(name, "", 4), "{name}");
+        }
     }
 }

@@ -1,0 +1,22 @@
+// C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// The microphone bears 3.63 V, and gets a tenth more.
+use sensor/ics43434
+use passive
+use world/bench-supply
+
+device Wrong {
+    net VIN 4V
+    net GND ground
+    ear: Ics43434
+    ear.VDD -- VIN
+    ear.GND -- ear.LR -- GND
+    ear.SCK -- ear.WS -- GND
+    ear.SD -- rest: Res(100k) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

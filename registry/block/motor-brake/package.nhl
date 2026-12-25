@@ -1,0 +1,87 @@
+package "1.0.0"
+brief "Burns in a resistor what motors feed back into a supply of 24 V that cannot take it"
+use passive
+use analog/comparator
+use power/cj431
+use diode/zener
+use diode/schottky
+use gate-driver/half-bridge
+use transistor/mosfet
+use capacitor/hybrid
+
+// onsemi LM393/D rev. 25, pages 2 and 3; JSCJ CJ431, M, page 2; TI SLUSAQ3F (UCC27524), pages 4 and 5.
+module MotorBrake {
+    brief "Keeps bus below 31.5 V, with a resistor from bus to resistor, on wires of up to 1 m: 3 ohm, that is 10 A, for 10 s at a time; 5 ohm or more for good. It closes at 30.3 V, 29.4 to 31.1 V over all pieces, and opens 1.2 V lower, so a supply of up to 28 V is left alone. It switches at up to 15 kHz, and brings its own capacitors for that. The resistor must bear 31 V for good, or have a thermal cut-out in series: this block does not know how hot it is, and a supply that stays above 30 V heats it for ever, as a switch that failed does. A short of the resistor or its wires ends the switch: a fuse belongs into the supply of bus. Without the resistor nothing holds the bus. braking is low while it closes; its pull-up, up to 5 V, belongs to who reads it. No reversed voltage at bus: the diodes and capacitors in it conduct then, so it stands behind what protects the plug. One for each bus, however many motors. 6 cm2 of copper at the switch for 10 A"
+    port bus 24V amps 11A
+    port gnd ground
+    port resistor amps 11A
+    port braking
+
+    // 12 V for the chips, 4.7 mA at 28 V. The two resistors share 0.11 W.
+    net own 12V
+    bus -- r_own: Res(6.8k) -- own
+    bus -- r_own_2: Res(6.8k) -- own
+    own -- z_own: Zener(12V) -- gnd
+    own -- c_own: Cap(1uF, volts: 25V) -- gnd
+
+    net ref
+    own -- r_ref: Res(6.8k) -- ref
+    source: Cj431
+    source.CATHODE -- ref
+    source.REF -- ref
+    source.ANODE -- gnd
+
+    // 2.5 V * (1 + 100k/10k + 100k/100k + 100k/1M) = 30.3 V, and 12 V * 100k/1M less once it is closed.
+    net sense
+    net asks
+    bus -- r_top: Res(100k) -- sense
+    sense -- r_low: Res(10k) -- gnd
+    sense -- r_low_2: Res(100k) -- gnd
+    sense -- r_less: Res(1M) -- asks
+    judge: Lm393
+    judge.VCC -- own
+    judge.GND -- gnd
+    judge.INAP -- sense
+    judge.INAN -- ref
+    judge.OUTA -- asks
+    asks -- r_asks: Res(10k) -- own
+    judge.INBP -- ref
+    judge.INBN -- sense
+    judge.OUTB -- braking
+
+    drive: Ucc27524
+    drive.VDD -- own
+    drive.GND -- gnd
+    drive.PAD -- gnd
+    drive.INA -- asks
+    drive.INB -- gnd
+    net gate
+    drive.OUTA -- r_gate: Res(4.7) -- gate
+    // Holds it open while there is no supply for the driver, of which its datasheet says nothing.
+    gate -- r_off: Res(10k) -- gnd
+    switch: Hyg025n06
+    switch.G -- gate
+    switch.S -- gnd
+    switch.D -- resistor
+    // What flows in pulses comes from here, 5 A of them at the worst with 3 ohm and
+    // 1 A for each with 5 ohm: they bear 1.4 A at 100 kHz for good. With 0.1 ohm more it would fall by more than the
+    // 1.2 V with each pulse, and it would open and close without end.
+    bus -- c_1: Hybrid(56uF) -- gnd
+    bus -- c_2: Hybrid(56uF) -- gnd
+    bus -- c_3: Hybrid(56uF) -- gnd
+    // The resistor and its wires are a coil too: what flows in it goes on here.
+    resistor -- freewheel: Schottky(5A) -- bus
+
+    layout {
+        place c_1 near switch.S within 15mm
+        place c_2 near switch.S within 20mm
+        place c_3 near switch.S within 25mm
+        place freewheel near switch.D within 10mm
+        place r_gate near switch.G within 8mm
+        place drive near switch.G within 12mm
+        place c_own near drive.VDD within 4mm
+        place r_low near judge.INAP within 6mm
+        place r_top near judge.INAP within 8mm
+        place source near judge.INAN within 8mm
+    }
+}

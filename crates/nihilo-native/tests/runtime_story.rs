@@ -155,14 +155,19 @@ fn volts() {
             (volts(key, 0.1, f64::INFINITY, MS, up), (false, "0V..5V", Some(up))),
         ],
     );
-    // Four digits would hide that the value lies outside.
-    let mut sc = fake::scenario(&d, "stage").clone();
-    let check = volts(vdd, 4.5, 5.0, MS, 55.0 * MS + 2.0 * NS);
-    sc.expects = vec![Expect { node: None, check, text: String::new(), origin: None }];
-    let r = run_scenario(&mut fake::start(&image, &d, &sc), &d, &sc, &RunOptions::default()).unwrap();
-    assert!(!r.checks[0].passed);
-    let low: f64 = r.checks[0].measured.split_once("V..").unwrap().0.parse().unwrap();
-    assert!((low - 4.4999999).abs() < 1e-12, "{}", r.checks[0].measured);
+    // A microvolt beside a limit is no more than the simulation knows. Behind that it lies outside, and four digits would
+    // hide it.
+    let judged = |nanoseconds: f64| {
+        let mut sc = fake::scenario(&d, "stage").clone();
+        let check = volts(vdd, 4.5, 5.0, MS, 55.0 * MS + nanoseconds * NS);
+        sc.expects = vec![Expect { node: None, check, text: String::new(), origin: None }];
+        run_scenario(&mut fake::start(&image, &d, &sc), &d, &sc, &RunOptions::default()).unwrap().checks.remove(0)
+    };
+    assert!(judged(2.0).passed);
+    let c = judged(21.0);
+    assert!(!c.passed);
+    let low: f64 = c.measured.split_once("V..").unwrap().0.parse().unwrap();
+    assert!((low - 4.499998).abs() < 1e-12, "{}", c.measured);
 }
 
 #[test]
@@ -875,6 +880,7 @@ fn steps_and_requests() {
                 Action::Pulse { part, stimulus, value, hold } => s.pulse(None, *part, stimulus, *value, *hold),
                 Action::Ambient { celsius, over } => s.ambient(None, *celsius, *over),
                 Action::Send { part, bytes } => s.send(None, *part, bytes),
+                Action::Hang { part } => s.break_part(None, *part, nihilo_native::Broken::Hangs),
             }
             .unwrap();
         }

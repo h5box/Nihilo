@@ -1,6 +1,7 @@
 //! What the current, the voltage and the impedance of a net ask of its copper.
 
 use crate::impedance::Section;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{BoardSpec, Copper, Design, NetClass, NetId, NetPair, Pad, PartId};
 use std::sync::{Mutex, PoisonError};
 
@@ -9,11 +10,15 @@ pub const WARMER_K: f64 = 10.0;
 /// From this on the voltage between two nets asks for more than any factory does.
 pub const HIGH_VOLTS: f64 = 30.0;
 
+/// Up to so far from its own pad a track that leaves a pin may be closer to the pins beside it than
+/// their volts ask for: as close as `clearance` allows, for the maker put the pins no farther apart.
+pub const PIN_RELIEF_MM: f64 = 0.25;
+
 /// Width at which a track gets [`WARMER_K`] warmer than the board, by IPC-2221: amperes
 /// = k x kelvin^0.44 x (square mils)^0.725, with half the k for a track inside.
 pub fn width_for_mm(board: &BoardSpec, layer: Copper, amps: f64) -> f64 {
     let k = if board.face(layer).is_some() { 0.048 } else { 0.024 };
-    let square_mils = (amps / (k * WARMER_K.powf(0.44))).powf(1.0 / 0.725);
+    let square_mils = (amps / (k * WARMER_K.powf_(0.44))).powf_(1.0 / 0.725);
     square_mils * 0.0254 * 0.0254 / (board.copper_um_of(layer) * 1e-3)
 }
 
@@ -39,6 +44,12 @@ pub fn is_solid(board: &BoardSpec, class: &NetClass) -> bool {
     let r = &board.rules;
     let spoke = r.power_track_mm.max(r.track_mm);
     class.amps.is_some_and(|amps| width_for_mm(board, Copper::TOP, amps) > spoke)
+}
+
+/// Whether a net carries more than a track for signals does. It is laid like a supply then, whether
+/// anybody knows its voltage or not.
+pub fn is_heavy(board: &BoardSpec, class: &NetClass) -> bool {
+    class.amps.is_some_and(|amps| width_for_mm(board, Copper::TOP, amps) > board.rules.track_mm)
 }
 
 /// Whether narrow holes may go through a pad, though solder runs into them: one that leads heat

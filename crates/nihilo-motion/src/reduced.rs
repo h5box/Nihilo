@@ -3,6 +3,7 @@
 
 use crate::identify::solve;
 use crate::model::{Motor, Servo};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Diag, Diags};
 use serde::{Deserialize, Serialize};
 use std::fmt::Write as _;
@@ -247,7 +248,7 @@ impl Reduced {
                 angle += dt * (before + speed) / 2.0 + own;
             }
             for (ours, theirs) in self.torques(run).zip(&run.torque) {
-                torques += (ours - theirs).powi(2);
+                torques += (ours - theirs).powi_(2);
                 out.torque = out.torque.max(theirs.abs());
             }
         }
@@ -365,7 +366,7 @@ fn scattered(runs: &[Run], open: bool, torque: f64, speed: f64) -> Vec<[f64; 9]>
     let place = |i: u32| {
         let mut x: [f64; 9] = std::array::from_fn(|k| {
             let (low, high): (f64, f64) = ranges[k];
-            low * (high / low).powf(halton(i, [2, 3, 5, 7, 11, 13, 17, 19, 23][k]))
+            low * (high / low).powf_(halton(i, [2, 3, 5, 7, 11, 13, 17, 19, 23][k]))
         });
         x[1] *= x[0];
         (left(runs, open, &x).1, x)
@@ -423,7 +424,7 @@ fn left(runs: &[Run], open: bool, x: &[f64; 9]) -> (Vec<f64>, f64) {
 fn downhill(runs: &[Run], open: bool, from: [f64; 9], used: &[usize]) -> (f64, [f64; 9]) {
     let moved = |x: &[f64; 9], i: usize, by: f64| {
         let mut out = *x;
-        out[i] = (x[i] * by.exp()).clamp(1e-9, 1e9);
+        out[i] = (x[i] * by.exp_()).clamp(1e-9, 1e9);
         out
     };
     let mut x = from;
@@ -477,7 +478,7 @@ fn heat(runs: &[Run]) -> (f64, f64) {
         let stretch = (r.warm.len() / 50).max(1);
         for start in (0..r.warm.len().saturating_sub(stretch)).step_by(stretch) {
             let part = start..start + stretch;
-            let a: f64 = part.clone().map(|i| r.torque[i].powi(2) * (1.0 + COPPER * r.warm[i])).sum::<f64>() * r.every;
+            let a: f64 = part.clone().map(|i| r.torque[i].powi_(2) * (1.0 + COPPER * r.warm[i])).sum::<f64>() * r.every;
             let b: f64 = part.map(|i| -(r.warm[i] + r.warm[i + 1]) / 2.0).sum::<f64>() * r.every;
             let rise = r.warm[start + stretch] - r.warm[start];
             for (s, x) in sums.iter_mut().zip([a * a, a * b, b * b, a * rise, b * rise]) {

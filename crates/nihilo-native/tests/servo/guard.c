@@ -476,18 +476,123 @@ static void supply_sags(void) {
     run(0.1);
     command(COMMAND_CLEAR);
     CHECK(g.state == GUARD_RUN);
-    /* The plug is out and comes back: like a new start. */
-    volts = 0;
-    run(0.5);
-    CHECK(g.state == GUARD_OFF && !rail);
-    volts = 12;
-    run(0.5);
-    CHECK(g.state == GUARD_RUN && rail);
+    command(COMMAND_CLEAR);
+    run(0.2);
     volts = 15;
     run(0.02);
     CHECK(g.state == GUARD_OFF && !rail && g.why == WHY_HIGH);
     run(1);
     CHECK(!rail);
+}
+
+/* The plug is out for a second while a program moves the arm and goes on talking. Nothing may move by itself when it is
+ * back, but the arm does not hang without torque either. */
+static void the_plug_is_out(void) {
+    moving(6);
+    servos[5].s.reg[STS_TORQUE] = 0; /* this one was led by hand */
+    run(0.15);
+    volts = 0;
+    run(0.15);
+    teach(1);
+    CHECK(g.state == GUARD_OFF && !rail && g.why == WHY_LOW);
+    /* The button lets nothing go that has no supply. */
+    guard_button(&g, (uint32_t)(now / US));
+    CHECK(g.why == WHY_LOW);
+    volts = 12;
+    teach(0.6);
+    CHECK(rail);
+    rests(WHY_LOW, 0);
+    for (int i = 0; i < 6; i++)
+        CHECK(servos[i].s.reg[STS_TORQUE] == (i < 5));
+    teach(3);
+    CHECK(g.state == GUARD_HOLD && rail);
+    guard_button(&g, (uint32_t)(now / US));
+    CHECK(teach(2) == 0 && g.state == GUARD_RUN);
+    /* With the stop pressed meanwhile it is a stop like any other. */
+    volts = 0;
+    run(0.3);
+    stop_ok = false;
+    run(0.1);
+    stop_ok = true;
+    volts = 12;
+    run(1);
+    CHECK(!rail && g.why == WHY_STOP);
+}
+
+/* One joint jumps by 90 degrees as fast as it can when the board takes hold. */
+static void holds_where_it_comes_to_rest(void) {
+    static const uint8_t P[] = {16, 32};
+    static const double AFTER[] = {0.08, 0.15, 0.25, 0.32, 0.38};
+    double worst = 0;
+    for (size_t p = 0; p < 2; p++)
+        for (size_t t = 0; t < 5; t++)
+            for (int with = 0; with < 2; with++) {
+                start(6);
+                for (int i = 0; i < 6; i++) {
+                    servos[i].s.reg[STS_P] = P[p];
+                    servos[i].s.reg[STS_ACCELERATION] = 254;
+                    servos[i].load.torque = with ? -1 : 0;
+                    servos[i].load.low = -2;
+                }
+                insist(0, 1);
+                uint8_t packet[SERVO_PACKET];
+                say(packet, goals(packet, 90));
+                run(AFTER[t]);
+                const double speed = servos[0].s.m.speed * 180 / 3.14159265358979;
+                usb = false;
+                run(0.002);
+                CHECK(g.state == GUARD_HOLD && g.why == WHY_COMPUTER);
+                const double from = DEGREES(servos[0].s);
+                double most[6] = {-1e9, -1e9, -1e9, -1e9, -1e9, -1e9};
+                for (uint64_t end = now + 1000000 * US; now < end;) {
+                    turn();
+                    for (int i = 0; i < 6; i++)
+                        most[i] = fmax(most[i], DEGREES(servos[i].s));
+                }
+                for (int i = 0; i < 6; i++)
+                    worst = fmax(worst, most[i] - DEGREES(servos[i].s));
+                printf("P %d load %d: held at %.0f deg/s, runs on %.1f, back %.1f\n", P[p], with, speed, most[0] - from,
+                       most[0] - DEGREES(servos[0].s));
+            }
+    CHECK(worst < 4); /* 1 Nm alone bend a servo with P 16, which gives 18 Nm/rad, by 3.2 degrees */
+}
+
+/* The jaws meet something and the goal lies 23 degrees behind it: a minute of that, while the others work. */
+static void a_gripper_presses(void) {
+    moving(6);
+    CHECK(read_board(GUARD_REG_GRIPPER) == 6);
+    const double at = servos[5].s.m.angle;
+    double hottest = 0, late = 0;
+    for (int again = 0; again < 2; again++) {
+        servos[5].load.low = at - 0.01, servos[5].load.high = at + 0.01;
+        for (int i = 0; i < 3000; i++) {
+            uint8_t packet[SERVO_PACKET], id = 6, data[2];
+            const int goal = 2048 + (int)(at / STS_RADIANS) - 262;
+            data[0] = (uint8_t)goal, data[1] = (uint8_t)(goal >> 8);
+            count = 5;
+            say(packet, goals(packet, 30 * sin(i * 0.0314)));
+            count = 6;
+            say(packet, servo_sync_write(packet, &id, 1, SERVO_REG_GOAL, data, 2));
+            run(0.02);
+            hottest = fmax(hottest, servos[5].s.m.body);
+            if (i == 2999)
+                late = fabs(servos[5].s.m.amps);
+            CHECK(g.state == GUARD_RUN);
+        }
+        printf("gripper after a minute: %.2f A, %.0f degrees C\n", late, hottest);
+        CHECK(late > 0.4 && hottest < SERVO_HOT);
+        /* It lets go, and is as strong as before. */
+        servos[5].load.low = -1e6, servos[5].load.high = 1e6;
+        teach(2);
+        CHECK(g.state == GUARD_RUN && sts_word(&servos[5].s, STS_TORQUE_LIMIT) == 1000);
+    }
+    /* Another servo that does the same is blocked. */
+    uint8_t packet[SERVO_PACKET], none = 0;
+    question(packet, servo_write(packet, GUARD_ID, GUARD_REG_GRIPPER, &none, 1), 6);
+    servos[5].load.low = at - 0.01, servos[5].load.high = at + 0.01;
+    say(packet, goals(packet, 60));
+    run(2);
+    CHECK(g.state == GUARD_HOLD && g.why == WHY_BLOCKED && g.who == 6);
 }
 
 static void stop_in_motion(void) {
@@ -815,6 +920,9 @@ int main(void) {
     two_with_one_number_that_answer_in_turn();
     one_gets_hot();
     supply_sags();
+    the_plug_is_out();
+    holds_where_it_comes_to_rest();
+    a_gripper_presses();
     stop_in_motion();
     computer_goes_away();
     short_circuit();

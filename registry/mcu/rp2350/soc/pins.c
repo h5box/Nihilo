@@ -67,6 +67,12 @@ static bool overridden(uint32_t over, bool was) {
     return over == OVER_NOTHING ? was : over == OVER_INVERT ? !was : over == OVER_HIGH;
 }
 
+/* The receiver of a UART that hears a line at rest, whatever the pad does */
+static bool is_deaf(const chip *c, int pad) {
+    int signal = pad_signal(c, pad);
+    return signal < SIG_SPI0_RX && signal % 4 == 1 && INOVER(c->io.ctrl[pad]) == OVER_HIGH;
+}
+
 /* Several pads that bring in the same signal are joined by OR, so without a pad it is 0 (DS 9.4). */
 static bool signal_in(const chip *c, int signal) {
     bool high = false;
@@ -286,6 +292,11 @@ static const block_kind pads_kind = {.read = pads_read, .write = pads_write, .re
 
 enum { IO_SUMMARY = 0x200, IO_INTR0 = 0x230, IO_INTE0 = 0x248, IO_INTF0 = 0x260, IO_INTS0 = 0x278, IO_OTHERS = 0x290 };
 
+/* Of UART and SPI whole messages go to the runtime, which does not know of overrides. */
+static bool crosses_whole(int signal) {
+    return signal < SIG_SPI0_RX ? signal % 4 < 2 : signal < SIG_I2C0_SDA;
+}
+
 static void function_select(nh_part *p, chip *c, int pad, uint32_t ctrl) {
     int was = pad_signal(c, pad);
     uint32_t function = ctrl & FUNCSEL;
@@ -305,6 +316,9 @@ static void function_select(nh_part *p, chip *c, int pad, uint32_t ctrl) {
         nh_fault(p, "GPIO%d has no function %u (DS table 678)", pad, (unsigned)function);
     if (other && now == SIG_OTHER)
         nh_fault(p, "the function %u of GPIO%d is not modelled", (unsigned)function, pad);
+    if (crosses_whole(now) && ctrl & (3u << 12 | 3u << 14 | 3u << 16) && !(is_deaf(c, pad) && !(ctrl & 15u << 12)))
+        nh_fault(p, "an override of GPIO%d (IO_CTRL = 0x%x) is not modelled while UART or SPI has the pin", pad,
+                 (unsigned)ctrl);
     pad_sort(c, pad);
     pad_out(p, c, pad);
     if (was != now && was < SIGNALS)

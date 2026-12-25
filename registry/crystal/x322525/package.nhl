@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "Crystal for chips, 25 MHz, 18 pF"
+
+// YXC, YSX321SL; X322525MRB4SI is 25 MHz, 18 pF, 10 ppm.
+part X322525 {
+    class crystal
+    brief "YXC X322525MRB4SI, 25 MHz, 18 pF, 10 ppm, 3.2 mm x 2.5 mm"
+    pin 1 X1 passive
+    pin 3 X2 passive
+    // The lid.
+    pin 2 4 GND ground
+    through X1 X2
+    // It wants 18 pF between its ends: about 27 pF from each to ground, less what tracks and pins have.
+    // The simulated one does not swing: it is the largest capacitance that it has at rest. A real one has up to 50 ohm
+    // then, bears 200 uW, and is up to 20 ppm off between -40 C and 85 C besides.
+    model { capacitor c0 X1 X2 farads 3pF }
+    rating { ambient -40C..85C }
+    source {
+        maker "YXC Crystal Oscillators"; mpn "X322525MRB4SI"; lcsc "C70593"
+        cpl 0deg
+        price 0.0964USD from 5; price 0.0763USD from 50; price 0.0663USD from 150
+        price 0.0587USD from 500; price 0.0483USD from 3000; price 0.0453USD from 6000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a84bd8d530dd46e4b0f6d0ee59d8a89c.pdf"
+    }
+    // "Top View Suggested Layout". Half a turn is the same.
+    footprint "SMD3225-4P" {
+        pad 1 rect 1.4mm x 1.2mm at -1.1mm -0.85mm
+        pad 2 rect 1.4mm x 1.2mm at 1.1mm -0.85mm
+        pad 3 rect 1.4mm x 1.2mm at 1.1mm 0.85mm
+        pad 4 rect 1.4mm x 1.2mm at -1.1mm 0.85mm
+    }
+    body 3.2mm x 2.5mm x 0.7mm color "#c8c8cc"
+}

@@ -2,7 +2,8 @@
 
 use super::layout::real;
 use nihilo_decompile::Recovered;
-use nihilo_ir::{Design, Diags, Face, Layout, PadKind, Placement, PlacementHint, Severity, TextPlace};
+use nihilo_geom::edge;
+use nihilo_ir::{Design, Diags, Face, Footprint, Layout, Pad, PadKind, Placement, PlacementHint, Severity, TextPlace};
 use nihilo_lang::{Compiled, Package, Project, compile};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -88,10 +89,29 @@ pub fn pads(design: &Design) -> Vec<PadThere> {
     out
 }
 
+fn alike(a: &[(f64, f64)], b: &[(f64, f64)]) -> bool {
+    let off = |p: &(f64, f64), ring: &[(f64, f64)]| {
+        let sides = ring.iter().zip(ring.iter().cycle().skip(1));
+        sides.map(|(a, b)| nihilo_geom::point_segment(*p, *a, *b)).fold(f64::INFINITY, f64::min)
+    };
+    a.iter().all(|p| off(p, b) < 0.03) && b.iter().all(|p| off(p, a) < 0.03)
+}
+
+fn same_pads(a: &Footprint, b: &Footprint) -> bool {
+    let near = |a: f64, b: f64| (a - b).abs() < 0.01;
+    let drill = |a: &Pad, b: &Pad| a.drill.zip(b.drill).map_or(a.drill == b.drill, |(a, b)| near(a.0, b.0) && near(a.1, b.1));
+    let same = |a: &Pad, b: &Pad| {
+        a.kind == b.kind && [(a.x, b.x), (a.y, b.y), (a.w, b.w), (a.h, b.h)].iter().all(|(a, b)| near(*a, *b)) && drill(a, b)
+    };
+    a.pads.len() == b.pads.len() && a.pads.iter().all(|a| b.pads.iter().any(|b| same(a, b)))
+}
+
 /// The first thing in which two devices differ: parts by type, value, product,
 /// place and angle, wires, outline, holes.
 pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
-    let (ours, theirs) = (real(old), real(new));
+    // What hangs on a cable is not on the board, and its files say nothing of it.
+    let ours: Vec<usize> = real(old).into_iter().filter(|p| !old.def(*p).footprints.is_empty()).collect();
+    let theirs = real(new);
     if let Some(p) = new.parts.iter().find(|p| p.inferred.is_some()) {
         return Some(format!("{} was added", p.path));
     }
@@ -107,10 +127,22 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
         };
         let Some(q) = theirs.iter().find(near).copied() else { return Some(format!("nothing at the place of {name}: {p:?}")) };
         let (a, b) = (&old.parts[part], &new.parts[q]);
-        if old.def(part).name != new.def(q).name {
+        // The same module with other firmware in it is the same thing to the factory.
+        let same_product = a.source.lcsc.is_some() && a.source.lcsc == b.source.lcsc;
+        if a.source.lcsc.is_none() && old.def(part).package.is_empty() {
+            // The source itself says what it is. The files have its pads and nothing else.
+            if !same_pads(old.footprint(part), new.footprint(q)) {
+                return Some(format!("{name} has other pads than {}", new.def(q).name));
+            }
+            twin.insert(part, q);
+            continue;
+        }
+        if old.def(part).name != new.def(q).name && !same_product {
             return Some(format!("{name} is a {}, not a {}", old.def(part).name, new.def(q).name));
         }
-        if a.source.lcsc != b.source.lcsc || a.source.mpn != b.source.mpn || a.value != b.value || a.footprint != b.footprint {
+        // Where two packages have one product, only one of them may call something in it a value.
+        let same_value = a.value == b.value || same_product && old.def(part).name != new.def(q).name;
+        if a.source.lcsc != b.source.lcsc || a.source.mpn != b.source.mpn || !same_value || a.footprint != b.footprint {
             return Some(format!("{name}: {:?} {:?} became {:?} {:?}", a.value, a.source.lcsc, b.value, b.source.lcsc));
         }
         let turned = (place(new, q).unwrap().2 - p.rot_deg + 180.0).rem_euclid(360.0) - 180.0;
@@ -120,15 +152,20 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
         twin.insert(part, q);
     }
     let wires = |d: &Design, name: &dyn Fn(usize) -> Option<usize>| {
-        let own = d.nets.iter().map(|n| n.pins.iter().filter_map(|r| Some((name(r.part)?, r.pin))).collect::<BTreeSet<_>>());
+        // By their pads, for one product may be two parts that count their pins differently.
+        let pad = |r: &nihilo_ir::PinRef| d.def(r.part).pins[r.pin].pads.first().cloned();
+        let own = d.nets.iter().map(|n| n.pins.iter().filter_map(|r| Some((name(r.part)?, pad(r)?))).collect::<BTreeSet<_>>());
         own.filter(|s| s.len() > 1).collect::<BTreeSet<_>>()
     };
     let (a, b) = (wires(old, &|p| twin.get(&p).copied()), wires(new, &|p| twin.values().any(|q| *q == p).then_some(p)));
     if let Some(net) = a.symmetric_difference(&b).next() {
-        let pins: Vec<String> = net.iter().map(|(p, pin)| format!("{}.{}", new.parts[*p].path, new.def(*p).pins[*pin].name)).collect();
+        let pins: Vec<String> = net.iter().map(|(p, pad)| format!("{}, pad {pad}", new.parts[*p].path)).collect();
         return Some(format!("the wire {} is on one side only", pins.join(" ")));
     }
     let (x, y) = (&old.board, &new.board);
+    if x.layers != y.layers {
+        return Some(format!("{} layers of copper became {}", x.layers, y.layers));
+    }
     if (x.width_mm - y.width_mm).abs() > 0.01 || (x.height_mm - y.height_mm).abs() > 0.01 || (x.corner_mm - y.corner_mm).abs() > 0.05 {
         return Some(format!(
             "the outline {} x {} corner {} became {} x {} corner {}",
@@ -138,6 +175,14 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
     let same = |a: &nihilo_ir::BoardHole, b: &nihilo_ir::BoardHole| {
         (a.x_mm - b.x_mm).abs() < 0.01 && (a.y_mm - b.y_mm).abs() < 0.01 && a.drill_mm == b.drill_mm
     };
+    if x.outline.is_empty() != y.outline.is_empty() || (!x.outline.is_empty() && !alike(&edge::polygon(x).outer, &edge::polygon(y).outer)) {
+        return Some(format!("the outline {:?} became {:?}", x.outline, y.outline));
+    }
+    // Turned by half a circle, or by a quarter with its sides exchanged, it is the same.
+    let around = |c: &nihilo_ir::Cutout| nihilo_geom::place::cutout(c).polygon(0.001);
+    if x.cutouts.len() != y.cutouts.len() || !x.cutouts.iter().all(|a| y.cutouts.iter().any(|b| alike(&around(a), &around(b)))) {
+        return Some(format!("the cut-outs {:?} became {:?}", x.cutouts, y.cutouts));
+    }
     if x.holes.len() != y.holes.len() || !x.holes.iter().all(|a| y.holes.iter().any(|b| same(a, b))) {
         return Some(format!("the holes {:?} became {:?}", x.holes, y.holes));
     }

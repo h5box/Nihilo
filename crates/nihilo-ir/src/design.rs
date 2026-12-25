@@ -1,8 +1,10 @@
 //! The elaborated device: a flat list of parts and nets plus every constraint
 //! the source put on it. This is what all back ends compile from.
 
+use crate::math::Exact as _;
 use crate::{
-    Body, Diag, Face, Interface, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, RectMm, Scenario, Side, Sourcing, Span,
+    Body, Diag, Face, Interface, Opening, OpeningKind, PartClass, PartDef, PinDef, PinKind, Quantity, Range, RectMm, Scenario, Side,
+    Sourcing, Span,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -167,15 +169,64 @@ impl Design {
             [OpeningKind::Light, OpeningKind::Window].into_iter().flat_map(|kind| self.behind_the_lid(kind)).map(|(_, deep, _)| -deep);
         buttons.chain(own).fold(0.0, f64::max)
     }
+    /// Which parts reach over the edges of the board, and how far, as the source places them.
+    pub fn over_edges_mm(&self) -> Vec<(PartId, Side, f64)> {
+        let mut out = Vec::new();
+        for (part, p) in self.real_parts() {
+            let ((w, h, _), (x, y, _)) = (self.body(part).size_mm, self.body(part).offset_mm);
+            for hint in &p.hints {
+                match *hint {
+                    PlacementHint::Edge { side, .. } => {
+                        let Some(e) = self.footprint(part).edge else { continue };
+                        let (middle, size) = match e.faces {
+                            Side::Left => (-x, w),
+                            Side::Right => (x, w),
+                            Side::Top => (y, h),
+                            Side::Bottom => (-y, h),
+                        };
+                        out.push((part, side, middle + size / 2.0 - e.offset_mm));
+                    }
+                    PlacementHint::At { x_mm, y_mm, rot_deg } => {
+                        let face = if self.is_below(part) { Face::Bottom } else { Face::Top };
+                        let at = crate::Placement { part, x_mm, y_mm, rot_deg, face };
+                        let corners = [(-w, -h), (w, -h), (w, h), (-w, h)].map(|c| at.apply((x + c.0 / 2.0, y + c.1 / 2.0)));
+                        let most = |f: &dyn Fn((f64, f64)) -> f64| corners.iter().map(|c| f(*c)).fold(f64::NEG_INFINITY, f64::max);
+                        out.push((part, Side::Left, most(&|c| -c.0)));
+                        out.push((part, Side::Right, most(&|c| c.0) - self.board.width_mm));
+                        out.push((part, Side::Bottom, most(&|c| -c.1)));
+                        out.push((part, Side::Top, most(&|c| c.1) - self.board.height_mm));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        out.retain(|o| o.2 > 1e-6);
+        out
+    }
+    /// The same beyond the walls of the enclosure.
+    pub fn out_of_walls_mm(&self) -> Vec<(PartId, Side, f64)> {
+        let Some(e) = &self.enclosure else { return Vec::new() };
+        let mut out = self.over_edges_mm();
+        out.iter_mut().for_each(|o| o.2 -= e.gap_mm + e.wall_mm);
+        out.retain(|o| o.2 > 1e-6);
+        out
+    }
+    /// Whether something of the part is meant to be reached through a wall: a socket or a button.
+    pub fn looks_out(&self, part: PartId) -> bool {
+        let opened = |o: &Opening| matches!(o.kind, OpeningKind::Plug | OpeningKind::Button);
+        self.def(part).class == PartClass::Connector || self.body(part).openings.iter().any(opened)
+    }
     /// Outside of what is delivered (x, y, z): the enclosure with its ears and what stands out of its
-    /// lid, or the bare board with everything that stands on it.
+    /// lid and walls, or the bare board with everything that stands on it and reaches over its edges.
     pub fn size_mm(&self) -> (f64, f64, f64) {
         let ears = self.enclosure.as_ref().and_then(|e| e.ears.as_ref());
-        let along = |sides: [Side; 2]| ears.map_or(0.0, |e| e.reach_mm() * sides.iter().filter(|s| e.sides.contains(s)).count() as f64);
-        let closed = self
-            .outer_mm()
-            .map(|(x, y, z)| (x + along([Side::Left, Side::Right]), y + along([Side::Top, Side::Bottom]), z + self.stands_out_mm()));
-        closed.unwrap_or_else(|| {
+        let out = if self.enclosure.is_some() { self.out_of_walls_mm() } else { self.over_edges_mm() };
+        let on = |side: Side| {
+            let ear = ears.filter(|e| e.sides.contains(&side)).map_or(0.0, Ears::reach_mm);
+            out.iter().filter(|o| o.1 == side).map(|o| o.2).fold(ear, f64::max)
+        };
+        let (x, y) = (on(Side::Left) + on(Side::Right), on(Side::Top) + on(Side::Bottom));
+        self.outer_mm().map(|(w, h, z)| (w + x, h + y, z + self.stands_out_mm())).unwrap_or_else(|| {
             let b = &self.board;
             let (mut above, mut below) = (0.0f64, 0.0f64);
             for (id, _) in self.real_parts() {
@@ -184,7 +235,7 @@ impl Design {
                 *own = own.max(body.top_mm());
                 *other = other.max(body.leads_mm - b.thickness_mm);
             }
-            (b.width_mm, b.height_mm, b.thickness_mm + above + below)
+            (b.width_mm + x, b.height_mm + y, b.thickness_mm + above + below)
         })
     }
     /// Whether what is delivered is larger than `limits` allow.
@@ -197,6 +248,32 @@ impl Design {
     pub fn has_direction(&self, part: PartId) -> bool {
         let same_both_ways = [PartClass::Resistor, PartClass::Capacitor, PartClass::Inductor, PartClass::Fuse];
         !same_both_ways.contains(&self.def(part).class) || self.footprint(part).pin1_mark.is_some()
+    }
+    /// Whether the part lies as well on its pads when it is turned, by a half or a quarter, and is wired wrongly then.
+    pub fn fits_turned(&self, part: PartId) -> bool {
+        const SAME_MM: f64 = 0.05;
+        // Where the pads lie to each other, not to the frame: that is not always their middle.
+        let pads: Vec<&crate::Pad> = self.footprint(part).pads.iter().collect();
+        let n = pads.len().max(1) as f64;
+        let (cx, cy) = (pads.iter().map(|p| p.x).sum::<f64>() / n, pads.iter().map(|p| p.y).sum::<f64>() / n);
+        let near = |a: f64, b: f64| (a - b).abs() < SAME_MM;
+        [(-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)].into_iter().any(|(cos, sin): (f64, f64)| {
+            let lands = pads.iter().map(|p| {
+                let (x, y) = (p.x - cx, p.y - cy);
+                let (x, y) = (cx + x * cos - y * sin, cy + x * sin + y * cos);
+                let (w, h) = if sin == 0.0 { (p.w, p.h) } else { (p.h, p.w) };
+                let on = |q: &&&crate::Pad| {
+                    near(q.x, x)
+                        && near(q.y, y)
+                        && near(q.w, w)
+                        && near(q.h, h)
+                        && q.kind == p.kind
+                        && q.drill.is_some() == p.drill.is_some()
+                };
+                pads.iter().find(on).map(|q| self.pad_net(part, p) != self.pad_net(part, q))
+            });
+            lands.collect::<Option<Vec<bool>>>().is_some_and(|wrong| wrong.contains(&true))
+        })
     }
     /// Parts that exist on the board: neither the simulated harness nor what is off the board.
     pub fn real_parts(&self) -> impl Iterator<Item = (PartId, &Part)> {
@@ -249,11 +326,22 @@ impl Design {
         behind.chain([net]).flat_map(|n| self.pins_on(n)).filter_map(|(r, _)| self.supply_net(r)).collect()
     }
 
+    /// Whether a part is nothing but copper of the board: a place for a needle that nobody has to buy. One with a number or
+    /// a price is bought like all others.
+    pub fn is_bare(&self, part: PartId) -> bool {
+        let s = &self.parts[part].source;
+        self.def(part).class == PartClass::TestPoint
+            && s.mpn.is_empty()
+            && s.lcsc.is_none()
+            && s.price_usd.is_empty()
+            && self.def(part).accessories.is_empty()
+    }
+
     /// Whether the factory can solder a part: it knows it by its number, somebody told how
     /// it lies in its frame, and it is not meant for a pair of hands.
     pub fn fitted_by_factory(&self, part: PartId) -> bool {
         let s = &self.parts[part].source;
-        self.def(part).on_board() && self.def(part).class != PartClass::TestPoint && !s.by_hand && s.lcsc.is_some() && s.cpl.is_some()
+        self.def(part).on_board() && !self.is_bare(part) && !s.by_hand && s.lcsc.is_some() && s.cpl.is_some()
     }
 }
 
@@ -570,10 +658,12 @@ impl ElementKind {
                 ("line", Some(0.001)),
                 ("soft_start", Some(0.0)),
             ],
-            Self::Switch => &[("ron", Some(0.05)), ("roff", Some(1e9)), ("closed", Some(0.0))],
+            // `limit` is the current that a load switch lets through in either direction at most; 0 means
+            // without limit.
+            Self::Switch => &[("ron", Some(0.05)), ("roff", Some(1e9)), ("closed", Some(0.0)), ("limit", Some(0.0))],
             Self::Supply => &[("volts", None), ("ohms", Some(0.1))],
             Self::Load => &[("amps", None), ("volts_min", Some(1.0))],
-            // Ebers and Moll with the Early voltage; `vaf` 0 means none.
+            // Ebers and Moll with the Early voltage; `vaf` 0 means none. `tc_v` is that of a diode.
             Self::Npn | Self::Pnp => &[
                 ("is", None),
                 ("bf", None),
@@ -582,6 +672,7 @@ impl ElementKind {
                 ("rb", Some(0.0)),
                 ("cbe", Some(0.0)),
                 ("cbc", Some(0.0)),
+                ("tc_v", Some(-0.002)),
             ],
             // `gain` without feedback and `gbw`, the frequency at which it is down to 1. `slew` is
             // in V/s, 0 means without limit. `ohms` is the resistance of the output, which stays
@@ -655,6 +746,8 @@ impl ElementKind {
             "tc" | "tc_v" | "volts" | "volts_min" | "vos" | "ib" => (!value.is_finite()).then_some("a number"),
             // Some N-channel transistors conduct until their gate is negative.
             "vto" if self == Self::Nmos => (!value.is_finite()).then_some("a number"),
+            // 0 is no limit.
+            "limit" if self == Self::Switch => (!(value >= 0.0 && value.is_finite())).then_some("zero or more"),
             "duty" | "charge" | "floor" => (!(0.0..=1.0).contains(&value)).then_some("between 0 and 1"),
             "poles" => (!(value >= 2.0 && value % 2.0 == 0.0 && value.is_finite())).then_some("an even number: twice the pairs of poles"),
             "ohms" | "farads" | "henries" | "is" | "kp" | "limit" | "roff" | "bf" | "br" | "gain" | "gbw" | "hertz" | "kt" | "coulombs" => {
@@ -847,6 +940,28 @@ impl BoardSpec {
             ..LIMIT
         }
     }
+    /// Rules that leave more room, for the price of the usual ones: nothing asks for more before
+    /// `unlike_quoted` in nihilo-fab does. None if the board has them already.
+    pub fn finer(&self) -> Option<DesignRules> {
+        const ROOMY: DesignRules = DesignRules { track_mm: 0.15, clearance_mm: 0.15, via_mm: 0.5, via_drill_mm: 0.3, ..DesignRules::LIMIT };
+        let (now, least) = (&self.rules, self.finest());
+        // Thicker copper is etched less finely.
+        let better = |now: f64, roomy: f64, least: f64| now.min(roomy.max(least));
+        let (via_mm, via_drill_mm) = if now.via_mm > ROOMY.via_mm {
+            (ROOMY.via_mm, ROOMY.via_drill_mm.max(least.via_drill_mm))
+        } else {
+            (now.via_mm, now.via_drill_mm)
+        };
+        let finer = DesignRules {
+            track_mm: better(now.track_mm, ROOMY.track_mm, least.track_mm),
+            clearance_mm: better(now.clearance_mm, ROOMY.clearance_mm, least.clearance_mm),
+            via_mm,
+            via_drill_mm,
+            ..*now
+        };
+        let gained = now.track_mm - finer.track_mm + now.clearance_mm - finer.clearance_mm + now.via_mm - finer.via_mm;
+        (gained > 1e-6).then_some(finer)
+    }
     /// Between an unplated hole and the edge: outlines are milled to 0.2 mm, holes drilled to
     /// 0.075 mm, and a wall has to be left.
     pub const HOLE_TO_EDGE_MM: f64 = 0.3;
@@ -855,7 +970,7 @@ impl BoardSpec {
         let r = self.corner_mm;
         // From the centre of the nearest corner towards the outside.
         let (dx, dy) = (r - x.min(self.width_mm - x), r - y.min(self.height_mm - y));
-        if dx > 0.0 && dy > 0.0 { r - dx.hypot(dy) } else { r - dx.max(dy) }
+        if dx > 0.0 && dy > 0.0 { r - dx.hypot_(dy) } else { r - dx.max(dy) }
     }
 }
 
@@ -967,6 +1082,9 @@ pub struct DesignRules {
     pub hole_to_hole_mm: f64,
     /// Copper to unplated hole.
     pub hole_clearance_mm: f64,
+    /// Between the pads and bodies of two parts, for the nozzle that sets them and the iron
+    /// that repairs them.
+    pub part_gap_mm: f64,
     /// How much larger than the pad the opening in the solder mask is.
     pub mask_margin_mm: f64,
     pub silk_width_mm: f64,
@@ -985,6 +1103,7 @@ impl Default for DesignRules {
             hole_to_hole_mm: 0.5,
             // The land patterns of USB sockets leave no more than the factory's limit.
             hole_clearance_mm: 0.2,
+            part_gap_mm: Self::PART_GAP_MM,
             mask_margin_mm: 0.0,
             silk_width_mm: 0.15,
             silk_text_mm: 1.0,
@@ -1004,6 +1123,8 @@ impl DesignRules {
         edge_mm: 0.2,
         hole_to_hole_mm: 0.45,
         hole_clearance_mm: 0.2,
+        // Between chips up to 0402. Its table asks more beside larger parts, 1 mm beside a QFN.
+        part_gap_mm: 0.15,
         mask_margin_mm: 0.0,
         silk_width_mm: 0.15,
         silk_text_mm: 1.0,
@@ -1013,8 +1134,17 @@ impl DesignRules {
     pub const INNER_TO_PAD_HOLE_MM: f64 = 0.3;
     /// Between surface pads the factory wants more than between tracks.
     pub const PAD_TO_PAD_MM: f64 = 0.15;
+    /// Without a word in the source.
+    pub const PART_GAP_MM: f64 = 0.5;
+
+    /// How a source asks for tracks, gaps and vias like these.
+    pub fn words(&self) -> String {
+        let [track, clearance, via, drill] =
+            [self.track_mm, self.clearance_mm, self.via_mm, self.via_drill_mm].map(|mm| (mm * 1000.0).round() / 1000.0);
+        format!("rules {{ track {track}mm; clearance {clearance}mm; via {via}mm drill {drill}mm }}")
+    }
     /// All rules with their words in the source.
-    pub fn named(&self) -> [(&'static str, f64); 11] {
+    pub fn named(&self) -> [(&'static str, f64); 12] {
         [
             ("track", self.track_mm),
             ("power-track", self.power_track_mm),
@@ -1024,6 +1154,7 @@ impl DesignRules {
             ("edge", self.edge_mm),
             ("hole-to-hole", self.hole_to_hole_mm),
             ("hole-clearance", self.hole_clearance_mm),
+            ("part-gap", self.part_gap_mm),
             ("mask-margin", self.mask_margin_mm),
             ("silk-width", self.silk_width_mm),
             ("silk-text", self.silk_text_mm),
@@ -1068,6 +1199,51 @@ pub struct EnclosureSpec {
     /// To screw it onto something.
     #[serde(default)]
     pub ears: Option<Ears>,
+    /// Parts that may stand out of a wall though nobody plugs or presses anything there, such as an antenna.
+    #[serde(default)]
+    pub stands_out: Vec<PartId>,
+    #[serde(default)]
+    pub texts: Vec<CaseText>,
+    #[serde(default)]
+    pub magnets: Vec<Magnet>,
+    pub doors: Vec<Door>,
+}
+
+/// Words cut into the outside of an enclosure.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CaseText {
+    pub text: String,
+    /// The lid, or for [`Face::Bottom`] the base. It is read from there.
+    pub face: Face,
+    /// Its middle, in the axes of the board.
+    pub x_mm: f64,
+    pub y_mm: f64,
+    /// Counter-clockwise, seen from the component side, as for a part.
+    pub rot_deg: f64,
+    /// Height of a capital letter.
+    pub size_mm: f64,
+}
+
+/// A plate that is screwed over a hole in the enclosure, so that what lies behind it can be changed.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Door {
+    /// Of the hole, between which nothing stands.
+    pub wide_mm: f64,
+    pub high_mm: f64,
+    pub face: Face,
+    pub x_mm: f64,
+    pub y_mm: f64,
+}
+
+/// A round magnet that is glued into an enclosure from inside, behind a skin of plastic.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Magnet {
+    pub across_mm: f64,
+    pub thick_mm: f64,
+    /// The lid, or for [`Face::Bottom`] the base.
+    pub face: Face,
+    pub x_mm: f64,
+    pub y_mm: f64,
 }
 
 /// Ears on the floor of an enclosure with a hole each, two on a side that is long enough and else one.
@@ -1104,6 +1280,10 @@ impl Default for EnclosureSpec {
             material: "PLA".into(),
             color: "#2b2f36".into(),
             ears: None,
+            stands_out: Vec::new(),
+            texts: Vec::new(),
+            magnets: Vec::new(),
+            doors: Vec::new(),
         }
     }
 }
@@ -1126,10 +1306,20 @@ pub struct Limits {
     pub supply_amps: Option<f64>,
     /// Maximum outer size (x, y, z).
     pub size_mm: Option<(f64, f64, f64)>,
+    /// Of what is delivered, grams.
+    #[serde(default)]
+    pub mass_g: Option<f64>,
     /// Maximum junction temperature margin is taken from each part; this caps
     /// the hottest spot on the board surface.
     pub board_c: Option<f64>,
+    /// How long a full battery has to last, s, at what this scenario draws on average.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lasts: Vec<(f64, String)>,
 }
+
+/// How much warmer than the air of the device it may be around a part, for the choice between two that
+/// do the same. Only the map of the heat knows it better, and that comes last.
+pub const BOARD_WARMS_K: f64 = 25.0;
 
 impl Default for Limits {
     fn default() -> Self {
@@ -1140,7 +1330,9 @@ impl Default for Limits {
             ambient_c: Range::new(0.0, 40.0),
             supply_amps: None,
             size_mm: None,
+            mass_g: None,
             board_c: None,
+            lasts: Vec::new(),
         }
     }
 }
@@ -1229,6 +1421,25 @@ impl Net {
 }
 
 impl PinDef {
+    /// How far below its supply this output stays while it is high, V, when it gives so many amperes. CMOS that
+    /// gives next to nothing comes within 0.1 V, as the makers state it; under a load of milliamperes, or one that
+    /// nobody knows, 0.4 V is the usual figure.
+    pub fn sag(&self, amps: Option<f64>) -> f64 {
+        const IDLE: f64 = 0.1;
+        const LOADED: f64 = 0.4;
+        const NOTHING_AMPS: f64 = 100e-6;
+        match (amps, self.drive_ohms) {
+            (Some(i), Some(ohms)) => (i * ohms).clamp(IDLE, LOADED),
+            (Some(i), None) if i <= NOTHING_AMPS => IDLE,
+            _ => LOADED,
+        }
+    }
+
+    /// The most that this pin takes from a wire at such a voltage, amperes, if it is one of logic.
+    pub fn takes(&self, volts: f64) -> Option<f64> {
+        self.kind.is_digital().then(|| self.pull_ohms.map_or(0.0, |ohms| volts / ohms) + self.leakage_amps.unwrap_or(0.0))
+    }
+
     /// A pin with only a name, a pad and a kind.
     pub fn new(name: &str, pad: &str, kind: PinKind) -> PinDef {
         PinDef {
@@ -1237,6 +1448,7 @@ impl PinDef {
             kind,
             supply: None,
             operating: None,
+            per: None,
             absolute: None,
             absolute_over_supply: None,
             vih: None,
@@ -1246,9 +1458,12 @@ impl PinDef {
             max_amps: None,
             leakage_amps: None,
             clamp_max_amps: None,
+            draws_amps: None,
             farads: None,
             resolution: None,
             required: false,
+            optional: false,
+            inside: false,
         }
     }
 }
