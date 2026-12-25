@@ -1,0 +1,47 @@
+package "1.0.0"
+brief "Hen-house door, 12 V 40 rpm gearmotor, toothed rack, rails and two limit switches"
+
+// Physical model of the hen-house door from the wish:
+//   - Door: 30 cm travel (0.00 m closed to 0.30 m open), mass 1.0 kg, guided in rails.
+//   - Pinion: 2 cm diameter (r = 0.01 m), drives rack both up and down.
+//   - Gearmotor: 12 V, 40 rpm (4.189 rad/s), 0.6 A rated; stalls lifting 7 kg (68.67 N, 0.6867 Nm)
+//     at 1.7 A. From these four numbers:
+//       Ra = 12 V / 1.7 A = 7.0588 ohm (at 20 C, copper tc 0.00393/K)
+//       Ke = (12 - 0.6 * 7.0588) / 4.1888 = 1.8537 V*s/rad
+//       I0 = 0.18 A no-load drag current (estimate for a 12 V 0.6 A high-ratio gearmotor)
+//       Kf = 68.67 N / (1.7 - 0.18) A = 45.18 N/A at the rack
+//       La = 5 mH (typical 370-size 12 V brushed motor; estimate)
+//   - Self-locking high-ratio gearbox holds the 1 kg door in place when power is removed.
+//   - Winding thermal model: Cth = 40 J/K, Rth = 12 K/W to ambient (estimate); faults above 110 C.
+//   - Hen obstacle: compliant spring-damper at `hen_pos`; faults if downward force exceeds 20.5 N (~2.09 kg).
+
+part CoopDoor {
+    class harness
+    brief "Simulated hen-house door, gearmotor, limit switches, hen obstacle and jam"
+
+    pin 1 M1 passive
+    pin 2 M2 passive
+    pin 3 TOP passive
+    pin 4 BOT passive
+    pin 5 GND ground
+
+    // Normal world variation tested by redteam as well: rail friction varies from smooth to sticky.
+    stimulus rail_drag 1.5 0.5..4.0 "door rail friction in newtons at 20 C"
+
+    // Scenario-controlled test conditions (instrument: only varied as far as scenarios ask).
+    stimulus start_pos 0 0..0.30 instrument "initial door height in metres (0 closed, 0.30 open)"
+    stimulus hen_pos -1 -1..0.30 instrument "height of a hen under the door in metres (<0: none)"
+    stimulus hen_stiff 3000 500..20000 instrument "hen/obstacle stiffness in N/m"
+    stimulus jammed 0 0..1 instrument "1: door is frozen or jammed by a branch"
+    stimulus top_broken 0 0..1 instrument "1: wire to the top limit switch is broken"
+    stimulus bot_broken 0 0..1 instrument "1: wire to the bottom limit switch is broken"
+
+    model {
+        inductor coil M1 mid henries 5mH
+        resistor wind mid emf ohms 7.0588ohm tc 0.00393
+        supply backemf emf M2 volts 0V ohms 1mohm
+        switch sw_top TOP GND ron 0.2ohm roff 1e9ohm closed 0
+        switch sw_bot BOT GND ron 0.2ohm roff 1e9ohm closed 0
+    }
+    behavior "door.c" { symbol coop_door }
+}

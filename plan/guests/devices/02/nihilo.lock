@@ -1,0 +1,105 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."connector/dc-jack"]
+version = "1.0.0"
+sha256 = "1680f06899fd82fa9a4739a5138a974160c272ca7e300830a39a3b4c85d05db6"
+
+[packages."connector/header"]
+version = "1.0.0"
+sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
+
+[packages."connector/screw-terminal"]
+version = "1.0.0"
+sha256 = "20631c732291a1a3193f18a4ee0f32253dd0bd9d095aa4dfa630b8e0ffc8d588"
+
+[packages."coop/door"]
+version = "1.0.0"
+sha256 = "d5e9da69a690a3a26c73122ef09008da1ddb95eca4d9ea49afb82675cf73fd37"
+
+[packages."coop/light"]
+version = "1.0.0"
+sha256 = "74cf52dfb71f2a74ff7b490a0530f4aa6d4762c56ac83dcf1fe16d946f59c23f"
+
+[packages."diode/esd5z12"]
+version = "1.0.0"
+sha256 = "0554ee9d029dc48b923511703826e304e913350c5e929c0dfef8abcfe6007b61"
+
+[packages."diode/esd5z5v0"]
+version = "1.0.0"
+sha256 = "80b4acbe21a2baff02e7d5a23798e361f06c82a362746fe0b4eeb9b75cd71155"
+
+[packages."diode/schottky"]
+version = "1.0.0"
+sha256 = "ee9cb6218e2451269172961a540d939b7edad12af4a99380e561c8cb60fac351"
+
+[packages."diode/smbj"]
+version = "1.0.0"
+sha256 = "4580b39d9fa4054b0b27ea8f2188c4c46b2dc22965e4019c94ce9d73a8cf7d51"
+
+[packages."diode/tvs"]
+version = "1.0.0"
+sha256 = "1d5984beb05072caa7144903d27e1630c8b8a89ea37419600af572ff608478fa"
+
+[packages."fuse/0451"]
+version = "1.0.0"
+sha256 = "3f9ad498e86f31e2038068ee241545056218d9ee6b9633da071ade948ea5f69f"
+
+[packages."led/lamp-5mm"]
+version = "1.0.0"
+sha256 = "a5257673dc47604031364db70fdbe11a8e8afb9b67ed9e998cbdf8b9131f32d0"
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "db12b7b85d5986ac8ac231c0dd575c73428b4b30722f1d3d5754cc203688dd96"
+
+[packages."model/ignored"]
+version = "1.0.0"
+sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
+
+[packages."model/regmap"]
+version = "1.0.0"
+sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
+
+[packages."motor-driver/h-bridge"]
+version = "1.0.0"
+sha256 = "a866cce0c31b434bb5d07aef92a09e9c55a1a54b22529fb982c7e0a4f8cea41d"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "b22381cae9261af12dd204be0165efcb416cde4e6ef162ba8490f9e1c0e01b30"
+
+[packages."passive/electrolytic"]
+version = "1.0.0"
+sha256 = "d1ea7774b5bf1c90e4fa6300ea50fb26db9e3263adcd20908eae5fd29e59a59a"
+
+[packages."power/ht75xx"]
+version = "1.0.0"
+sha256 = "cbcbfd9dfa8e31e79adb9ff312e02924022c0802a63bc2452ea76ef1c7406641"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+
+[packages."world/adapter"]
+version = "1.0.0"
+sha256 = "d8ad4356c0cef85d71bb5a6d1318892685e68867629efbfbf88ec80b58024f99"
+
+[packages."world/terminal"]
+version = "1.0.0"
+sha256 = "2128dca370bc13033ec3b7139995f2a8cc42140e91de22dbb4b28d151e785dcc"
+
+[pins]
+"mcu.bus" = ["PC1", "PC2"]
+"mcu.button" = ["PC5"]
+"mcu.drv_fault" = ["PC4"]
+"mcu.force_low" = ["PD0"]
+"mcu.led_green" = ["PC0"]
+"mcu.led_red" = ["PC3"]
+"mcu.motor_dir" = ["PD4"]
+"mcu.motor_en" = ["PD2"]
+"mcu.motor_i" = ["PA1"]
+"mcu.motor_sleep" = ["PD3"]
+"mcu.serial" = ["PD5", "PD6"]
+"mcu.sw_bot" = ["PC6"]
+"mcu.sw_top" = ["PC7"]
+"mcu.v12_sense" = ["PA2"]

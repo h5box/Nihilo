@@ -1,0 +1,48 @@
+package "1.0.0"
+brief "Lite-On LTR-303ALS-01 light sensor with an enclosure skylight window"
+use passive
+use model/regmap
+
+// Identical electrical/mechanical definition to registry/sensor/ltr303 (Lite-On BNS-OD-FC002/A4),
+// except adding an 8 mm x 8 mm lid window so the 3D-printed opaque enclosure does not blind the sensor.
+part Ltr303Window {
+    class sensor
+    brief "Lite-On LTR-303ALS-01, 0.01 to 64 000 lx, I2C, with lid window"
+    pin 1 VDD power-in operating 2.4V..3.6V absolute 0V..3.8V
+    pin 2 NC no-connect
+    pin 3 GND ground
+    pin 4 SCL input vih 1.2V vil 0.6V absolute -0.5V..3.8V
+    // How low the two outputs get is not in the sheet: 100 ohm is an estimate, 0.3 V at 3 mA.
+    pin 5 INT open-drain supply VDD drive 100ohm max 20mA absolute -0.5V..3.8V
+    pin 6 SDA open-drain vih 1.2V vil 0.6V drive 100ohm max 20mA absolute -0.5V..3.8V
+    port i2c I2C { sda SDA; scl SCL; address 0x29; max 400kHz }
+    need decoupling VDD 1uF within 5mm
+
+    rating { ambient -30C..70C }
+    stimulus light 300 0..64000 "light on the sensor, in lux, of a cold white LED"
+    stimulus deviation 0 -1..1 bench -1..1 "1: counts high by all the datasheet allows, 30 %"
+    param start-up time 100ms
+    // The sheet does not say from which voltage on it works; these are estimates.
+    behavior "ltr303.c" { symbol ltr303; supply VDD on 2.3V off 1.8V }
+    driver "ltr303_drv.c" "ltr303_drv.h"
+    source {
+        maker "Lite-On"; mpn "LTR-303ALS-01"; lcsc "C364577"
+        cpl 0deg; look-for "the marked corner at pin 1"
+        price 0.531USD; price 0.4188USD from 10; price 0.371USD from 30
+        price 0.31USD from 100; price 0.277USD from 500; price 0.2606USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e082d25eee9d8954f5ed8e86defb8a71.pdf"
+        bake
+    }
+    footprint "LTR-303ALS" {
+        pad 1 rect 0.3mm x 0.65mm at -0.65mm -0.9mm
+        pad 2 rect 0.3mm x 0.65mm at 0mm -0.9mm
+        pad 3 rect 0.3mm x 0.65mm at 0.65mm -0.9mm
+        pad 4 rect 0.3mm x 0.65mm at 0.65mm 0.9mm
+        pad 5 rect 0.3mm x 0.65mm at 0mm 0.9mm
+        pad 6 rect 0.3mm x 0.65mm at -0.65mm 0.9mm
+        pin1 -1.3mm -1mm
+    }
+    body 2mm x 2mm x 0.7mm color "#d8dcd8"
+    // Window in the opaque lid above the photodiode; builder seals with a clear polycarbonate pane.
+    opening window 8mm x 8mm at 0mm 0mm 0.7mm
+}

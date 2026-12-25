@@ -1,0 +1,43 @@
+use passive
+use mcu/ch32v003
+use sensor/ltr303
+use power/usb-c-3v3
+use world/usb-host
+
+device BlindLight {
+    brief "Minimal repro: LTR-303 light sensor inside an opaque enclosure gets no lid opening"
+
+    net V3V3 3.3V
+    net GND ground
+
+    usb: UsbPower
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    als: Ltr303
+    als.VDD -- V3V3
+    als.GND -- GND
+    mcu.i2c(bus) -- als.i2c
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+    }
+
+    board {
+        size 35mm x 28mm
+        screws "M2.5" inset 3.5mm
+        place usb.j edge bottom at 17.5mm
+        place als at 17.5mm 18mm
+    }
+
+    enclosure { wall 2mm; gap 0.4mm; below 3mm; above 1mm; material "PLA" }
+}
+
+scenario boot for 500ms {
+    expect volts V3V3 3.2V..3.4V from 100ms
+}
