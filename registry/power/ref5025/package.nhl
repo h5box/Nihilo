@@ -11,9 +11,9 @@ part Ref5025 {
     brief "REF5025AID, 2.5 V, 0.1 %, SOIC-8"
     pin 1 8 DNC no-connect
     pin 2 VIN power-in operating 2.7V..18V absolute -0.3V..18V
-    pin 3 TEMP analog
+    pin 3 TEMP analog optional
     pin 4 GND ground
-    pin 5 TRIM_NR analog
+    pin 5 TRIM_NR analog optional
     pin 6 VOUT power-out operating 2.4975V..2.5025V absolute -0.3V..5.5V
     pin 7 NC no-connect
     need decoupling VIN 1uF within 5mm

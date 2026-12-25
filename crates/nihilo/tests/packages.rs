@@ -277,6 +277,78 @@ fn two_readers_agree_about_the_pins() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+/// Open drains at which the part listens too: buses, lines with one wire, a reset that others may pull. Every other one that no
+/// port of the part reads only speaks.
+const LISTENS: &[&str] = &["SDA", "SCL", "SDI", "SDIO", "DIO", "DQ", "RST", "LIN"];
+/// Packages whose pins that only speak still have input levels, or which nobody has asked yet whether they listen. Such a
+/// pin gets S006 for a slow supply behind its resistor. Whoever repairs one takes it away here.
+const SPEAKS_AND_HAS_LEVELS: &[&str] = &[
+    "battery/bq24074",
+    "battery/bq24650",
+    "battery/bq25756",
+    "battery/bq25895",
+    "battery/bq27220",
+    "battery/bq34z100",
+    "battery/max17048",
+    "connector/raspberry-cm5",
+    "encoder/magnetic",
+    "gate-driver/drv8301",
+    "gate-driver/drv8323",
+    "imu/bmi270",
+    "imu/bno055",
+    "imu/icm20948",
+    "imu/lsm6dsv16x",
+    "imu/six-axis",
+    "motor-driver/h-bridge",
+    "motor-driver/stepper",
+    "motor-driver/tmc2240",
+    "power/ch221k",
+    "power/ch224a",
+    "power/fusb302b",
+    "power/lm5069",
+    "power/lm5146",
+    "power/lm5164",
+    "power/lmr16030",
+    "power/lmr33630",
+    "power/stusb4500",
+    "power/tps25940",
+    "power/tps259474",
+    "power/tps26600",
+    "power/tps62130",
+    "power/tps63020",
+    "power/tps63802",
+    "protection/tpd2s701",
+    "sensor/magnetometer",
+];
+
+/// `vih` and `vil` belong to an input. A pin that only speaks has none, so nothing can leave its guaranteed level there.
+#[test]
+fn a_pin_that_only_speaks_has_no_input_levels() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        let reads = |def: &PartDef, i: usize| def.ports.iter().any(|x| x.roles.iter().any(|(_, pin)| *pin == i));
+        let speaks = |def: &PartDef, i: usize| match def.pins[i].kind {
+            PinKind::Output => true,
+            PinKind::OpenDrain => !LISTENS.contains(&def.pins[i].name.as_str()) && !reads(def, i),
+            _ => false,
+        };
+        let odd = |def: &PartDef| -> Vec<String> {
+            let levels = |i: &usize| def.pins[*i].vih.is_some() || def.pins[*i].vil.is_some();
+            let pins = (0..def.pins.len()).filter(|i| speaks(def, *i) && levels(i));
+            pins.map(|i| format!("{path}: {}.{} only speaks and has `vih` or `vil`", def.name, def.pins[i].name)).collect()
+        };
+        let found: Vec<String> = info.parts.iter().flat_map(|part| odd(&part.def)).collect();
+        match (found.is_empty(), SPEAKS_AND_HAS_LEVELS.contains(&path.as_str())) {
+            (false, false) => wrong.extend(found),
+            (true, true) => wrong.push(format!("{path} is repaired: take it out of SPEAKS_AND_HAS_LEVELS")),
+            _ => {}
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// Footprints that do not count around the case counter-clockwise, and why.
 const NOT_AROUND: &[(&str, &str, &str)] = &[
     ("sensor/bme280", "LGA-8-2.5x2.5", "Bosch counts clockwise; KiCad has it as Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering"),
@@ -632,6 +704,26 @@ fn pads_run_counter_clockwise() {
 /// Every land pattern alone in the middle of a board that is large enough, through the rules of the
 /// factory: pads, holes, the web of the solder mask, the dot at pin 1. What no device could be made
 /// with is found here and not by the first who orders it.
+/// A capacitor with a side that is plus bursts the other way round, and only `need polarity` lets `check` say so.
+#[test]
+fn every_capacitor_with_a_plus_says_so() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let (mut seen, mut silent) = (0, Vec::new());
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        for def in info.parts.iter().map(|p| &p.def).filter(|d| d.class == nihilo_ir::PartClass::Capacitor) {
+            if def.pins.iter().any(|p| p.name == "PLUS") {
+                seen += 1;
+                if !def.needs.iter().any(|n| matches!(n, nihilo_ir::Need::Polarity { .. })) {
+                    silent.push(format!("{path}: {}", def.name));
+                }
+            }
+        }
+    }
+    println!("{seen} capacitors with a plus");
+    assert!(silent.is_empty(), "{silent:?}");
+}
+
 #[test]
 fn every_land_pattern_can_be_made() {
     let mut project = Project { registry: registry(), ..Project::detached() };

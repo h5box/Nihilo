@@ -10,9 +10,10 @@ part Ads1115 {
     brief "TI ADS1115, 16 bits, 8 to 860 conversions per second, 2 V to 5.5 V, VSSOP-10"
     cell in { supply VDD; over-supply 0.3V; absolute -0.3V..; clamp-max 10mA }
     cell bus { supply VDD; vih 0.7; vil 0.3; absolute -0.3V..5.5V; leakage 10uA }
+    cell says { supply VDD; absolute -0.3V..5.5V; leakage 10uA }
     // Tied to ground: with another level it has another address than the one below.
     pin 1 ADDR input cell bus required
-    pin 2 ALERT open-drain cell bus drive 133ohm max 3mA
+    pin 2 ALERT open-drain cell says drive 133ohm max 3mA
     pin 3 GND ground
     pin 4 AIN0 analog cell in resolution 7.8uV
     pin 5 AIN1 analog cell in resolution 7.8uV

@@ -1,0 +1,18 @@
+// C018
+use passive/electrolytic
+use passive
+use world/bench-supply
+
+device Bulk {
+    net VIN 12V
+    net TOP 12V
+    net GND ground
+    VIN -- r: Res(100ohm) -- TOP
+    GND -- c: Bulk470u25 -- TOP
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

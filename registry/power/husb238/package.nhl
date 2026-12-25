@@ -18,8 +18,8 @@ part Husb238 {
     pin 6 SDA bidir vih 1.4V vil 0.4V drive 200ohm absolute -0.3V..6V
     pin 7 SCL bidir vih 1.4V vil 0.4V drive 200ohm absolute -0.3V..6V
     // Open they mean the most: 20 V and 3.25 A.
-    pin 8 VSET analog absolute -0.3V..6V
-    pin 9 ISET analog absolute -0.3V..6V
+    pin 8 VSET analog absolute -0.3V..6V optional
+    pin 9 ISET analog absolute -0.3V..6V optional
     // For the gate of a p-channel transistor in the way of VBUS.
     pin 10 GATE open-drain supply VIN drive 100ohm max 10mA absolute -0.3V..30V
     pin 11 GND ground

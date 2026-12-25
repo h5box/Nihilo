@@ -233,8 +233,8 @@ static void spi_reset(nh_part *p, chip *c, int n) {
 static void spi_check_rate(nh_part *p, const chip *c, int n) {
     double hertz = hclk(c) / 2 / (double)spi_half(c, n), top = c->pwr.range2 ? 13e6 : 75e6;
     if (hertz > top * 1.02)
-        nh_fault(p, "SCK of %s runs at %.1f MHz, but %.0f MHz is the most (DS table 83)", SPI_NAME, hertz / 1e6,
-                 top / 1e6);
+        nh_fault(p, "SCK of %s runs at %.1f MHz, but %.0f MHz is the most (DS table %d)", SPI_NAME, hertz / 1e6,
+                 top / 1e6, DS_TABLE(83));
 }
 
 static void spi_clock(nh_part *p, chip *c, int n) {

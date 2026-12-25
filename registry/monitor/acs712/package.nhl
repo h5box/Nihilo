@@ -12,12 +12,12 @@ use passive
 part Acs712x20 {
     class sensor
     brief "ACS712ELCTR-20A-T, 20 A, 100 mV/A, SOIC-8"
-    pin 1 2 IP_P passive
-    pin 3 4 IP_N passive
+    pin 1 2 IP_P passive required
+    pin 3 4 IP_N passive required
     pin 5 GND ground
     pin 6 FILTER analog required
     // It bears 4.7 kohm and 10 nF.
-    pin 7 VIOUT analog absolute -0.1V..8V
+    pin 7 VIOUT analog absolute -0.1V..8V required
     pin 8 VCC power-in operating 4.5V..5.5V absolute -0.1V..8V
     through IP_P IP_N
     need decoupling VCC 100nF within 5mm

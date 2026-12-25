@@ -852,7 +852,8 @@ fn shafts(m: &Machine, out: &mut Diags) {
 /// Whether each drive can hold what hangs on its joint, in the pose in which that is hardest.
 fn held(m: &Machine, out: &mut Diags) -> Vec<Hold> {
     let mut all = Vec::new();
-    let (Moving { bodies, .. }, _) = Moving::new(m, |d| rotor(m, d));
+    let (Moving { bodies, .. }, light) = Moving::new(m, |d| rotor(m, d));
+    out.extend(light);
     for mut h in bodies.hardest() {
         // What sines and cosines leave of nothing.
         if h.torque < 1e-9 {

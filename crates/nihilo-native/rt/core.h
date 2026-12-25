@@ -176,6 +176,25 @@ typedef struct nh_telling {
     double now, low, high;
 } nh_telling;
 
+/* A pin that firmware has taken away from the debugger. */
+#define NH_DEBUG_PINS 8
+typedef struct nh_debug {
+    int32_t pin; /* of all parts */
+    bool off;
+    nh_time after; /* since the chip began */
+} nh_debug;
+
+/* Memory that is written again and again. When all places are taken, the one that has rested longest goes. */
+#define NH_WEARS 64
+#define NH_WEAR_TIMES 4
+typedef struct nh_wear {
+    int32_t part;
+    uint32_t at, bytes;
+    uint64_t times; /* 0: free */
+    double cycles;
+    nh_time last[NH_WEAR_TIMES]; /* the latest at the end */
+} nh_wear;
+
 /* A net that somebody holds from outside. */
 typedef struct nh_touch {
     double volts, siemens;
@@ -272,7 +291,7 @@ static inline bool nh_of_pixels(const nh_check *k) {
 typedef struct nh_layout {
     size_t size, parts, knobs, buses, alarms, values, outs, circuit;
     size_t talkers, ways, chatty, touches, trains, shafts, turners, bodies;
-    size_t cores, tellings;
+    size_t cores, tellings, begins, debugs, wears;
     size_t *states; /* by part; that of a chip begins with an nh_cpu */
     size_t *cpus;   /* the same by core */
     size_t *pages;  /* of the flash, by core; see nh_flash.h */
@@ -348,6 +367,14 @@ bool nh_break(nh_device *d, int part, nh_ailment how, const char **why);
 static inline nh_telling *nh_telling_at(const nh_device *d, int part) {
     return (nh_telling *)((uint8_t *)(uintptr_t)d + nh_at.tellings) + part;
 }
+static inline nh_debug *nh_debug_at(const nh_device *d, int i) {
+    return (nh_debug *)((uint8_t *)(uintptr_t)d + nh_at.debugs) + i;
+}
+static inline nh_wear *nh_wear_at(const nh_device *d, int i) {
+    return (nh_wear *)((uint8_t *)(uintptr_t)d + nh_at.wears) + i;
+}
+/* A chip begins anew: after a reset the debugger has its pins again. */
+void nh_chip_begins(nh_device *d, int part);
 /* The least and the most that parts have told begins with what they told last. */
 void nh_reset_tellings(nh_device *d);
 

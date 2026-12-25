@@ -14,9 +14,9 @@ part Acs758x100 {
     pin 1 VCC power-in operating 3V..5.5V absolute -0.5V..8V
     pin 2 GND ground
     // It bears 4.7 kohm and 10 nF.
-    pin 3 VIOUT analog absolute -0.5V..28V
-    pin 4 IP_P passive
-    pin 5 IP_N passive
+    pin 3 VIOUT analog absolute -0.5V..28V required
+    pin 4 IP_P passive required
+    pin 5 IP_N passive required
     through IP_P IP_N
     need decoupling VCC 100nF within 5mm
     stimulus offset 0V -35mV..35mV "output without a current, off the middle"

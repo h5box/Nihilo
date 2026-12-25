@@ -118,6 +118,41 @@ fn solids_are_written() {
     assert!(files().is_empty());
 }
 
+/// A scale for honey, printed: two screws hold its disc to the bar, through a post that nobody drilled.
+#[test]
+fn screws_that_go_nowhere() {
+    let dir = Dir::new("tray");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let check = |text: &str| {
+        std::fs::write(&main, format!("{device}\n{text}")).unwrap();
+        nihilo(&dir.0, &["check"])
+    };
+    let tray = |hole: &str, deep: &str| {
+        format!(
+            "solid Tray {{ material \"PA12\"; cylinder disc 100mm x 4mm; box post 25mm x 12mm x 12.3mm at 0mm 0mm 3mm\n\
+             hole {hole} 4.4mm in disc.bottom {deep} grid 2 x 1 by 15mm x 1mm }}\n"
+        )
+    };
+    let bar = "solid Bar { bought \"bar\" 30g; box body 30mm x 12mm x 12mm; hole threads 3.3mm in body.bottom through grid 2 x 1 by 15mm x 1mm }\n";
+    let nut = "solid Screw { bought \"screw M4 x 20\" 2g; cylinder body 4mm x 20mm }\n";
+    let found = check(&tray("screws", "through"));
+    assert_eq!(codes(&found), ["M014", "M015"], "{found:#}");
+    let text = |i: usize| found["diagnostics"][i]["message"].as_str().unwrap().to_string();
+    assert!(text(0).contains("ends 4.0 mm deep: behind it lie 11.3 mm more, as far as post"), "{}", text(0));
+    assert!(text(1).contains("Tray") && text(1).contains("screws"), "{}", text(1));
+    assert_eq!(codes(&check(&tray("cable", "through"))), ["M014"]);
+    // Drilled through, and still nobody says what for.
+    assert_eq!(codes(&check(&tray("screws", "depth 15.3mm"))), ["M015"]);
+    // The screw is bought, whatever the hole is called.
+    let found = check(&(tray("eyes", "depth 15.3mm") + nut));
+    assert!(codes(&found) == ["M015"] && found["diagnostics"][0]["message"].as_str().unwrap().contains("\"screw M4 x 20\""), "{found:#}");
+    let whole = "assembly Scale { put Bar; put Tray at 0mm 0mm 27.3mm turn x 180deg; screws hold \"M4\" 25mm in Tray.screws }\n";
+    let found = check(&(tray("screws", "depth 15.3mm") + bar + whole));
+    assert_eq!(codes(&found), [""; 0], "{found:#}");
+}
+
 /// Computed once, told each time, beside the line where the load stands now.
 #[test]
 fn what_a_solid_holds() {
@@ -313,6 +348,32 @@ fn the_size_has_what_stands_out_of_the_case() {
     assert!(told.iter().zip(&size).all(|(a, b)| (a - b).abs() < 1e-3), "{told:?} {size:?}");
 }
 
+/// A module of 53 mm was 61.5 mm long with the plug in its socket. The drawing of this plug: 16.3 mm long, 6.7 mm of it go in.
+#[test]
+fn the_size_with_the_plug_in() {
+    let dir = Dir::new("plugged");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let device = device
+        .replacen("use led/indicator", "use led/indicator\nuse connector/plug-3mm81", 1)
+        .replacen("    harness {", "    j: Plug2\n    j.P1 -- V3V3\n    j.P2 -- GND\n\n    harness {", 1)
+        .replacen("place usb.j edge bottom", "place usb.j edge bottom\n        place j edge right", 1)
+        .replacen("enclosure { wall 2mm }", "", 1);
+    std::fs::write(&main, device).unwrap();
+    let v = nihilo(&dir.0, &["fab", "--draft"]);
+    let read = |key: &str| {
+        let all = v["result"][key].as_array().unwrap_or_else(|| panic!("{key} {v:#}"));
+        all.iter().map(|x| x.as_f64().unwrap()).collect::<Vec<_>>()
+    };
+    let (alone, with) = (read("size_mm"), read("plugged_mm"));
+    assert!((with[0] - alone[0] - (16.3 - 6.7)).abs() < 0.01 && with[1..] == alone[1..], "{alone:?} {with:?}");
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(["fab", "--draft"]).output().unwrap();
+    let said = String::from_utf8(out.stdout).unwrap();
+    assert!(said.contains("mm with the plugs in j, without their cables"), "{said}");
+    assert!(said.contains("without what is plugged into usb.j"), "{said}");
+}
+
 /// Whoever orders by the sheet has everything, and hears what the picture and the price lack.
 #[test]
 fn what_is_drawn_is_ordered() {
@@ -342,6 +403,33 @@ fn what_is_drawn_is_ordered() {
     assert!(cost.contains("the sum lacks these") && cost.contains("Bar (milled, 6061)") && cost.contains("screw M4 x 12"), "{cost}");
     let page = std::fs::read_to_string(dir.0.join("build/view.html")).unwrap();
     assert!(page.contains("{\"gap\":\"unseen\",\"names\":\"Bar, Cap\"}"));
+}
+
+/// Between two screw holes side by side the clamp has no wall. The test needs contacts all the same, and nobody should look for
+/// the parts to print.
+#[test]
+fn a_package_without_a_jig_says_so() {
+    let dir = Dir::new("no-jig");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let holes = "corner 2mm\n        hole \"M2.5\" at 8mm 15mm\n        hole \"M2.5\" at 11.2mm 15mm";
+    std::fs::write(&main, device.replacen("corner 2mm", holes, 1).replacen("enclosure { wall 2mm }", "", 1)).unwrap();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).arg("fab").output().unwrap();
+    let said = String::from_utf8(out.stdout).unwrap();
+    assert!(said.contains("THERE IS NO JIG"), "{said}{}", String::from_utf8_lossy(&out.stderr));
+    assert!(said.contains("without what is plugged into usb.j"), "{said}");
+    let read = |file: &str| std::fs::read_to_string(dir.0.join("build/fab").join(file)).unwrap();
+    assert!(read("order.md").contains("**There is no jig for this test.**"));
+    let sheet = read("test/jig.md");
+    for line in ["There is no test jig for", "Either change the board", "Or hold the contacts by hand", "| P1 |"] {
+        assert!(sheet.contains(line), "{line}\n{sheet}");
+    }
+    assert!(!dir.0.join("build/fab/test/jig-bed.stl").exists());
+    let plan: Value = serde_json::from_str(&read("test/plan.json")).unwrap();
+    assert!(plan["no_jig"].as_array().is_some_and(|why| !why.is_empty()));
+    let script = include_str!("../operator/test.py");
+    assert!(script.contains("need_no_jig") && read("test/test.py") == script);
 }
 
 /// Between two bounds, the lower of which is what can be worked out by hand.
@@ -931,8 +1019,6 @@ fn with_hardware(dir: &Dir, text: &str) -> Value {
     nihilo(&dir.0, &["check"])
 }
 
-/// One mistake can make a hundred thousand. They are not compared with each other until
-/// the next morning.
 /// A key is let go, and nothing happens afterwards: the table shows an edge there and no slope until the end of the run.
 #[test]
 fn an_edge_is_drawn_as_one() {
@@ -1088,6 +1174,9 @@ scenario rests for 4s {
     assert!((seconds(0) / 2880.0 - 1.0).abs() < 2e-3, "{}", seconds(0));
     // Half of the time nothing but 0.37 mA flows.
     assert!((seconds(1) / 5760.0 - 1.0).abs() < 2e-3, "{}", seconds(1));
+    // It is the battery that feeds the device.
+    let supply = |run: usize| v["result"]["runs"][run]["nodes"][0]["supply"]["avg_amps"].as_f64().unwrap();
+    assert!((supply(0) / 1.3504 - 1.0).abs() < 1e-3 && (supply(1) / 0.6754 - 1.0).abs() < 1e-3, "{} {}", supply(0), supply(1));
     let end = v["result"]["runs"][1]["nodes"][0]["batteries"][0]["used"]["at_end"].as_f64().unwrap();
     assert!((3e-4..5e-4).contains(&end), "{end}");
 
@@ -1097,6 +1186,8 @@ scenario rests for 4s {
     assert_eq!(wrong["help"], "did you mean `same-heat`?");
 }
 
+/// One mistake can make a hundred thousand. They are not compared with each other until
+/// the next morning.
 #[test]
 fn a_file_full_of_mistakes() {
     let dir = Dir::new("full-of-mistakes");
@@ -1333,6 +1424,11 @@ fn a_machine_is_played_as_a_whole() {
     assert_eq!(v["result"]["runs"][0]["not_judged"], serde_json::json!(["expect temperature hub/term 0C..90C"]));
     change("hub/term 0C..90C", "tip/mcu 0C..90C");
     assert!(runs[1]["checks"][0]["text"] == "expect angle pivot 55deg..60deg by 2s" && runs[1]["checks"][0]["passed"] == true);
+    // It begins at 10 degrees: there it would be if it were nailed to the wall.
+    change("55deg..60deg by 2s", "5deg..15deg by 2s");
+    let v = nihilo(&dir.0, &["sim", "falls"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec!["S033"]), "{v:#}");
+    change("5deg..15deg by 2s", "55deg..60deg by 2s");
 
     // A scenario says itself what it cut.
     change("    at 200ms press tip/touch for 100ms\n", "    at 100ms cut lead.P2\n    at 200ms press tip/touch for 100ms\n");
@@ -1644,3 +1740,40 @@ scenario runs for 20ms {
     expect volts VIN 11V..12.5V from 5ms
 }
 ";
+
+/// Whoever compares two moments is right for 49.7 days.
+#[test]
+fn a_clock_begins_anew() {
+    let dir = Dir::new("clock-begins-anew");
+    std::fs::create_dir_all(dir.0.join("fw")).unwrap();
+    std::fs::write(
+        dir.0.join("nihilo.toml"),
+        "[device]\nname = \"anew\"\nversion = \"0.1.0\"\nhardware = \"main.nhl\"\nfirmware = [\"fw/main.c\"]\n",
+    )
+    .unwrap();
+    let device = "use mcu/ch32v003\nuse passive, world/bench-supply\ndevice Anew {\nnet V 3.3V\nnet GND ground\nmcu: Ch32v003\nmcu.VDD -- V\n\
+                  mcu.VSS -- GND\nV -- c: Cap(100nF) -- GND\nmcu.out(beat) -- r: Res(10k) -- GND\nharness {\nsupply: BenchSupply\nsupply.P -- V\n\
+                  supply.N -- GND\n}\n}\nscenario beats for 1s {\nat 0s set supply.volts 3.3V\nexpect frequency beat 9.8Hz..10.2Hz from 0.1s\n}\n";
+    std::fs::write(dir.0.join("main.nhl"), device).unwrap();
+    let program = |begin: &str, asks: &str| {
+        let c = format!(
+            "#include \"board.h\"\n#include \"hal.h\"\nint main(void) {{\nhal_pin_mode(BOARD_BEAT, HAL_OUT);\nbool on = false;\n\
+             for (uint32_t then = {begin};;)\nif ({asks}) {{\nthen += 50;\nhal_pin_write(BOARD_BEAT, on = !on);\n}}\n}}\n"
+        );
+        std::fs::write(dir.0.join("fw/main.c"), c).unwrap();
+    };
+    let ok = |args: &[&str]| nihilo(&dir.0, args)["ok"].as_bool().unwrap();
+    program("hal_millis()", "hal_millis() - then >= 50");
+    assert!(ok(&["sim"]) && ok(&["sim", "--wrap", "0.5"]));
+    program("hal_millis() + 50", "hal_millis() >= then");
+    assert!(ok(&["sim"]) && !ok(&["sim", "--wrap", "0.5"]));
+    for seconds in ["0", "5e6", "nan"] {
+        let v = nihilo(&dir.0, &["sim", "--wrap", seconds]);
+        assert_eq!(codes(&v), ["T002"], "{seconds}: {v:#}");
+    }
+    // Nor is anything claimed where the clock is not ours.
+    std::fs::write(dir.0.join("nihilo.toml"), "[device]\nname = \"anew\"\nversion = \"0.1.0\"\nhardware = \"main.nhl\"\nfirmware = []\n")
+        .unwrap();
+    let v = nihilo(&dir.0, &["sim", "--wrap", "0.5"]);
+    assert_eq!(codes(&v).last(), Some(&"T002"), "{v:#}");
+}

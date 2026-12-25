@@ -62,6 +62,8 @@ pub struct Scene<'a> {
     pub unseen: &'a [String],
     /// Of all that, as far as it was measured.
     pub size_mm: Option<[f64; 3]>,
+    /// The same with plugs in, and in which sockets.
+    pub plugged: Option<&'a ([f64; 3], Vec<String>)>,
     pub runs: &'a [SimReport],
     pub physics: Option<&'a PhysicsReport>,
     pub cost: Option<&'a CostReport>,
@@ -218,6 +220,7 @@ fn nothing(d: &Design) -> Scene<'_> {
         around: &[],
         unseen: &[],
         size_mm: None,
+        plugged: None,
         runs: &[],
         physics: None,
         cost: None,

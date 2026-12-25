@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "soc/chip.h"
+#include "soc/rom_names.h"
 
 enum {
     U_GPIO,

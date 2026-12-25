@@ -1,0 +1,86 @@
+// A body of 9 K/W and 0.1 J/K, so 0.9 s, behind a switch to ground. At 12 V its 12 ohm make 12 W, 108 degrees for good.
+use rig
+use passive
+use transistor/ao3400a
+use world/bench-supply
+use world/heated-body
+
+device Test {
+    net V12 12V
+    net GND ground
+    net SENSE
+    net SLOW
+    net WARM
+    net HOT
+    q: Ao3400a
+    q.S -- GND
+    V12 -- r: Res(100k) -- SENSE
+    V12 -- r2: Res(100k) -- SLOW
+    harness {
+        bench: BenchSupply
+        bench.P -- V12
+        bench.N -- GND
+        gate: Square
+        gate.OUT -- q.G
+        gate.GND -- GND
+        body: HeatedBody(ohms: 12, joules_per_kelvin: 0.1, lag: 0s)
+        V12 -- body.H1
+        body.H2 -- q.D
+        SENSE -- body.T1
+        body.T2 -- GND
+        body.C -- WARM
+        body.GND -- GND
+        always: HeatedBody(ohms: 12, joules_per_kelvin: 0.1, lag: 0.9s)
+        V12 -- always.H1
+        GND -- always.H2
+        SLOW -- always.T1
+        always.T2 -- GND
+        always.C -- HOT
+        always.GND -- GND
+    }
+    board { size 20mm x 20mm }
+}
+
+// By the formula in the package, with the 11.9 W that the 0.05 ohm of the supply leave: 25 C + 107.1 C (1 - exp(-t / 0.9 s))
+// for the body, and with a thermistor of the same 0.9 s 25 C + 107.1 C (1 - (1 + t / 0.9 s) exp(-t / 0.9 s)) for that.
+// Its volts are 11.95 V R / (R + 100k) with R = 100k exp(3950 (1/T - 1/298.15)). One degree beside each.
+scenario warms for 4500ms {
+    at 0s set bench.volts 12V
+    expect volts WARM 0.249V..0.251V from 1ms
+    expect volts SENSE 5.93V..6V from 1ms
+    expect volts HOT 0.917V..0.937V from 899ms to 901ms
+    expect volts SLOW 2.75V..2.97V from 899ms to 901ms
+    expect volts HOT 1.166V..1.186V from 1799ms to 1801ms
+    expect volts SLOW 1.02V..1.08V from 1799ms to 1801ms
+    expect volts HOT 1.304V..1.324V from 4400ms
+}
+
+// Half of the time at a thousand and at ten thousand switchings a second: half of the heat. While both bodies are on the supply
+// has 11.9 V left, and the switch takes 25 mohm: 11.75 W, so 25 C + 52.9 C.
+// Then twice the loss in a draught, half of the way at half of the time constant: 51.4 C, and
+// 27.6 C exp(-1.4 / 0.45) = 1.2 C to go. After 1.9 s without heat
+// 25 C + 27.4 C exp(-1.9 / 0.9) = 28.3 C, and a thermistor that has come off shows the air.
+scenario switched for 9s {
+    at 0s set bench.volts 12V
+    at 0s set gate.hertz 1000
+    expect volts WARM 0.574V..0.594V from 899ms to 901ms
+    expect volts WARM 0.769V..0.789V from 4900ms to 5s
+    at 5s set gate.hertz 10000
+    expect volts WARM 0.769V..0.789V from 5s to 5500ms
+    at 5500ms set gate.hertz 1000
+    at 5500ms set body.draught 2
+    expect volts WARM 0.516V..0.536V from 6900ms to 7s
+    at 7s set body.loose 1
+    expect volts SENSE 5.9V..6V from 7010ms
+    at 7s set body.draught 1
+    at 7s set gate.hertz 0
+    expect volts WARM 0.272V..0.292V from 8899ms to 8901ms
+}
+
+// A wire that breaks heats nothing: 25 C + 105.9 C exp(-0.9 / 0.9) = 64 C.
+scenario broken for 5s {
+    at 0s set bench.volts 12V
+    at 4s set always.burnt 1
+    expect volts HOT 1.29V..1.324V from 3900ms to 4s
+    expect volts HOT 0.63V..0.65V from 4899ms to 4901ms
+}

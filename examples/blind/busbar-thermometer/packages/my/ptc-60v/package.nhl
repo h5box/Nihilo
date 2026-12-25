@@ -1,0 +1,25 @@
+package "1.0.0"
+brief "Resettable fuse, 100 mA, 60 V, 1206"
+
+part Ptc60v {
+    class fuse
+    brief "TECHFUSE nSMD010, holds 0.1 A, trips at 0.25 A"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // 1.6 ohm at least as delivered, 15 ohm at most after it has tripped once (JLCPCB's table for C70065). It carries less in the
+    // heat: the same class of Bourns, MF-NSMF010/60X, holds 60 mA at 60 C and 50 mA at 70 C; those of the maker could not be
+    // read, so the rating is Bourns' at 70 C.
+    model { resistor r A B ohms 4ohm }
+    rating { amps 50mA; volts 60V; ambient -40C..85C }
+    source {
+        maker "TECHFUSE"; mpn "nSMD010"; lcsc "C70065"; cpl 0deg
+        price 0.0305USD; as-of "2026-12-24"; datasheet "https://jlcpcb.com/partdetail/nSMD010/C70065"
+    }
+    // Land pattern and size of MF-NSMF010/60X, bourns.com/docs/product-datasheets/mf-nsmf.pdf: pads 1.0 x 1.6 mm, 2.0 mm apart
+    footprint "1206-PTC" {
+        pad 1 rect 1mm x 1.6mm at -1.5mm 0mm
+        pad 2 rect 1mm x 1.6mm at 1.5mm 0mm
+    }
+    body 3.2mm x 1.6mm x 1.1mm color "#2f6f3f"
+}

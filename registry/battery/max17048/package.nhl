@@ -14,7 +14,7 @@ part Max17048 {
     brief "MAX17048G+T10, TDFN-8"
     pin 1 CTG ground
     // Inside not connected in this chip; the maker wants the cell there.
-    pin 2 CELL passive absolute -0.3V..12V
+    pin 2 CELL passive absolute -0.3V..12V optional
     pin 3 VDD power-in operating 2.5V..4.5V absolute -0.3V..6V
     pin 4 9 GND ground
     // 0.4 V at 4 mA.

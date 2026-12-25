@@ -66,12 +66,12 @@ impl<'a> Pieces<'a> {
             add(nominal, x.value, AT_LEAST * nominal.abs(), knob);
         }
         for (i, f) in surface.feeds.iter().enumerate() {
-            if f.element.is_some() && f.knob.as_ref().is_none_or(|k| !script.plays(f.part, k)) {
+            if !f.inside && f.knob.as_ref().is_none_or(|k| !script.plays(f.part, k)) {
                 add(f.volts, f.range(), 0.0, Knob::Feed(i));
             }
         }
         for k in surface.knobs.iter().filter(|k| !script.plays(k.part, &k.stimulus)) {
-            if !matches!(d.def(k.part).class, PartClass::Sensor | PartClass::Switch | PartClass::Harness) && k.stimulus != "temperature" {
+            if k.differs && k.stimulus != "temperature" {
                 add(k.default, k.range, 0.0, Knob::Set { part: k.part, stimulus: k.stimulus.clone() });
             }
         }
@@ -80,7 +80,7 @@ impl<'a> Pieces<'a> {
 
     /// Finds out what each deviation does to the simulated device. Those that do nothing go.
     pub fn learn(&mut self, stage: &Stage, script: &Script, rules: &Rules, nominal: &Course, w: &mut Watch) -> Result<(), Diags> {
-        let jobs: Vec<Move> = self.all.iter().filter_map(|x| self.turn(x, x.tried)).collect();
+        let jobs: Vec<Move> = self.all.iter().map(|x| self.turn(x, x.tried)).collect();
         let found = w.each(&jobs, |m| stage.play(script, std::slice::from_ref(m), script.end).map(|f| f.course()), |_, _| None)?;
         for (x, course) in self.all.iter_mut().zip(found) {
             // One that does not run is no small step from the design.
@@ -100,17 +100,16 @@ impl<'a> Pieces<'a> {
         }
     }
 
-    /// `new` lists no battery, so there is always something to turn.
-    fn turn(&self, x: &Deviation, value: f64) -> Option<Move> {
-        Some(match &x.knob {
+    fn turn(&self, x: &Deviation, value: f64) -> Move {
+        match &x.knob {
             Knob::Param { part, element, param } => Move::Param { part: *part, element: element.clone(), param: param.clone(), value },
             Knob::Set { part, stimulus } => Move::Set { part: *part, stimulus: stimulus.clone(), value, over: 0.0 },
-            Knob::Feed(i) => return self.surface.feeds[*i].volts(value, 0.0),
-        })
+            Knob::Feed(i) => self.surface.feeds[*i].turned(value, 0.0),
+        }
     }
 
     pub fn moves(&self, shares: &[f64]) -> Vec<Move> {
-        self.all.iter().zip(shares).filter_map(|(x, s)| self.turn(x, x.nominal + s * (x.tried - x.nominal))).collect()
+        self.all.iter().zip(shares).map(|(x, s)| self.turn(x, x.nominal + s * (x.tried - x.nominal))).collect()
     }
 
     /// The deviations of such a piece that do most, in words.

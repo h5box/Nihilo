@@ -12,7 +12,7 @@ part Ina3221 {
     class sensor
     brief "INA3221AIRGVR, three channels, VQFN-16"
     pin 1 IN3_N analog absolute -0.3V..26V required
-    pin 2 IN3_P analog absolute -0.3V..26V
+    pin 2 IN3_P analog absolute -0.3V..26V optional
     pin 3 GND ground
     pin 4 VS power-in operating 2.7V..5.5V absolute ..6V
     // Tied to ground: with another level it has another address than the one below.
@@ -25,11 +25,11 @@ part Ina3221 {
     // Its pull-up is inside, to VPU. The document gives it no size; 100 kohm are an estimate.
     pin 10 PV open-drain supply VS drive 133ohm max 10mA absolute ..6V
     pin 11 IN1_N analog absolute -0.3V..26V required
-    pin 12 IN1_P analog absolute -0.3V..26V
+    pin 12 IN1_P analog absolute -0.3V..26V optional
     pin 13 TC open-drain supply VS drive 333ohm max 10mA absolute ..26V
     pin 14 IN2_N analog absolute -0.3V..26V required
-    pin 15 IN2_P analog absolute -0.3V..26V
-    pin 16 VPU analog absolute ..26V
+    pin 15 IN2_P analog absolute -0.3V..26V optional
+    pin 16 VPU analog absolute ..26V optional
     pin 17 EP ground
     port i2c I2C { sda SDA; scl SCL; address 0x40; max 400kHz }
     need decoupling VS 100nF within 5mm
