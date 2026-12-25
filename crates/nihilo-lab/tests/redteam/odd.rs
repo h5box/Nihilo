@@ -622,14 +622,14 @@ fn with_several_devices_in_a_row() {
 
 /// A load that takes its current from the net of the supply hangs at another connector. When
 /// the supply is pulled it stays there, and nothing comes back through it and the diode that
-/// protects its switch.
+/// protects its switch. The regulator takes nothing once its enable has fallen with the supply, so a resistor empties it.
 #[test]
 fn a_load_beside_the_supply() {
     let loaded = lamp(&[
         ("use world/bench-supply", "use world/bench-supply\nuse world/bench-load\nuse connector/header"),
         (
             "plug.P2 -- rin: Res(22) -- din: Diode4148 -- VIN",
-            "plug.P2 -- VIN\n    out: Header4\n    out.P1 -- VIN\n    out.P2 -- dfly: Diode4148 -- VIN",
+            "plug.P2 -- VIN\n    VIN -- drain: Res(10k) -- GND\n    out: Header4\n    out.P1 -- VIN\n    out.P2 -- dfly: Diode4148 -- VIN",
         ),
         ("power.N -- GND", "power.N -- GND\n        load: BenchLoad\n        out.P1 -- load -- out.P2"),
         ("scenario shine for 200ms {", "scenario shine for 200ms {\n    at 0s set load.amps 20mA"),
