@@ -9,7 +9,7 @@ brief "Gate drivers for half bridges and low sides"
 part Ir2104s {
     class other
     brief "Infineon IR2104S, gate driver for a half bridge up to 600 V, one input, SOIC-8"
-    cell logic { supply VCC; vih 3V; vil 0.8V; over-supply 0.3V }
+    cell logic { supply VCC; vih 3V; vil 0.8V; over-supply 0.3V; absolute -0.3V.. }
     pin 1 VCC power-in draws 270uA operating 10V..20V absolute -0.3V..25V  // draws: p3, quiescent, input at 0V or 5V, 25C, VCC 15V
     pin 2 IN input cell logic pull 1.67M
     pin 3 SD input cell logic pull 1.67M
@@ -50,7 +50,7 @@ part Ir2104s {
 part Fd6288q {
     class other
     brief "Fortior FD6288Q, gate driver for three half bridges up to 250 V, QFN-24"
-    cell logic { supply VCC; vih 2.7V; vil 0.8V; over-supply 0.3V }
+    cell logic { supply VCC; vih 2.7V; vil 0.8V; over-supply 0.3V; absolute -0.3V.. }
     pin 1 LIN1 input cell logic pull 200k
     pin 2 LIN2 input cell logic pull 200k
     pin 3 LIN3 input cell logic pull 200k
@@ -150,7 +150,7 @@ part Fd6288q {
 part Eg2134 {
     class other
     brief "EG Micro EG2134, gate driver for three half bridges up to 300 V, TSSOP-20"
-    cell logic { supply VCC; vih 2.5V; vil 1V; over-supply 0.3V }
+    cell logic { supply VCC; vih 2.5V; vil 1V; over-supply 0.3V; absolute -0.3V.. }
     pin 1 HIN1 input cell logic pull 240k
     pin 2 HIN2 input cell logic pull 240k
     pin 3 HIN3 input cell logic pull 240k
@@ -217,13 +217,13 @@ part Eg2134 {
 part Drv8300d {
     class other
     brief "TI DRV8300D, gate driver for three half bridges up to 100 V with bootstrap diodes, VQFN-24"
-    cell logic { supply GVDD; vih 2V; vil 0.8V; over-supply 0.3V }
+    cell logic { supply GVDD; vih 2V; vil 0.8V; over-supply 0.3V; absolute -0.3V.. }
     pin 1 INLA input cell logic pull 200k
     pin 2 INLB input cell logic pull 200k
     pin 3 INLC input cell logic pull 200k
     pin 4 GVDD power-in draws 1.4mA operating 5V..20V absolute -0.3V..21.5V  // draws: p7, inputs at 20kHz, no FETs connected
     // Open: GLx follows INLx. At GVDD: it is the opposite.
-    pin 5 MODE input supply GVDD vih 3.7V vil 0.6V pull 200k over-supply 0.3V
+    pin 5 MODE input supply GVDD vih 3.7V vil 0.6V pull 200k over-supply 0.3V absolute -0.3V..
     pin 6 GND ground
     pin 7 8 NC no-connect
     pin 9 GLC passive absolute -0.3V.. supply GVDD over-supply 0.3V

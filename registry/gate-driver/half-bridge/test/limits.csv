@@ -168,3 +168,10 @@ Drv8300d,over-supply,BSTA BSTB BSTC,,21.5V,6
 Ucc27211a,over-supply,LO HO,,0.3V,4
 Ucc27211a,over-supply,HB,,20V,4
 Ucc27524,over-supply,OUTA OUTB,,0.3V,3
+# The lower end of the logic pins.
+Ir2104s,absolute,IN SD,-0.3V,,2
+Fd6288q,absolute,HIN1 HIN2 HIN3 LIN1 LIN2 LIN3,-0.3V,,10
+Eg2134,absolute,HIN1 HIN2 HIN3,-0.3V,,8
+Eg2134,absolute,LIN1 LIN2 LIN3,-0.3V,,9
+Drv8300d,absolute,INHA INHB INHC INLA INLB INLC MODE,-0.3V,,6
+# HO1 HO2 HO3 and HO count downwards from the phase, VS - 0.3 V; the package cannot say that and has no lower end for them
