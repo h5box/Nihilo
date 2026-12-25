@@ -64,6 +64,7 @@ static const int ios[4] = {PIN_D0, PIN_D1, PIN_D2, PIN_D3};
 typedef struct chip {
     nh_time due;          /* what the converter does ends then, or NH_NEVER */
     nh_time last;         /* the last edge of SCLK */
+    nh_time up;           /* when it rose last */
     double hertz;         /* at XTAL1, or 0 */
     nh_time rose, period; /* of that clock, when it comes edge by edge */
     double value;         /* the last, as a share of the full scale */
@@ -79,7 +80,9 @@ typedef struct chip {
     bool half, in_turn, result; /* SCLK is high; RDATAC; a result goes out */
     bool ready, raised;         /* DRDY is low; it has gone up before the next result */
     bool blurred;               /* the last result is such a one */
-    bool told, told_early, told_word, told_mixed, told_rate;
+    bool asked;                 /* a command is over whose answer nobody has begun to read */
+    uint8_t rests;              /* cycles between the last command and the next one, t11 */
+    bool told, told_early, told_word, told_mixed, told_rate, told_gap, told_rests, told_fast, told_cs;
 } chip;
 
 static nh_time cycles(nh_part *p, const chip *c, double n) {
@@ -357,6 +360,7 @@ static void command(nh_part *p, chip *c, uint8_t v) {
         c->told_early = true;
         nh_fault(p, "command %02x comes before the calibration is over: wait until DRDY goes low", v);
     }
+    c->rests = v == SYNC ? 24 : v >> 4 == RREG || v >> 4 == WREG || v == RDATA ? 4 : 0;
     if (v >> 4 == RREG || v >> 4 == WREG) {
         c->first = v;
     } else if (v == WAKEUP || v == WAKEUP2) {
@@ -373,6 +377,7 @@ static void command(nh_part *p, chip *c, uint8_t v) {
         }
         c->in_turn = v == RDATAC;
         put_result(c);
+        c->asked = true;
     } else if (v >= SELFCAL && v <= SYSGCAL) {
         calibrate(p, c, v);
     } else if (v == SYNC || v == STANDBY) {
@@ -401,6 +406,7 @@ static void take(nh_part *p, chip *c, uint8_t v) {
             for (int i = 0; i < c->length; i++)
                 c->out[i] = turned(c, read_register(p, c, (place + i) % REGISTERS));
             c->at = 0;
+            c->asked = true;
         }
         c->first = 0;
     } else if (!c->length || c->in_turn) {
@@ -421,7 +427,38 @@ static void quiet(nh_part *p, chip *c) {
     if (c->wrote)
         written(p, c);
     c->bits = c->first = c->writing = c->at = c->length = 0;
-    c->half = c->result = false;
+    c->half = c->result = c->asked = false;
+}
+
+/* The first edge of a byte comes so long after the last one of SCLK. True if it asks for an answer before t6 is over.
+ * What comes then no document says; here it is the opposite of what is right, so that nobody takes it for a result. */
+static bool begins(nh_part *p, chip *c, nh_time since) {
+    bool early = c->asked && since < cycles(p, c, 49.5);
+    if (early && !c->told_gap) {
+        c->told_gap = true;
+        nh_fault(
+            p,
+            "SCLK goes on %.2f us after the command, the answer is there after 50 cycles, %.2f us: what is read is "
+            "wrong",
+            (double)since / (double)NH_US, (double)cycles(p, c, 50) / (double)NH_US);
+    }
+    if (!c->length && !c->first && !c->writing && c->rests && since < cycles(p, c, c->rests - 0.5) && !c->told_rests) {
+        c->told_rests = true;
+        nh_fault(p, "a command comes %.2f us after the one before, which needs %d cycles, %.2f us",
+                 (double)since / (double)NH_US, c->rests, (double)cycles(p, c, c->rests) / (double)NH_US);
+    }
+    c->asked = false;
+    return early;
+}
+
+/* t1 and t2: a period of 4 cycles, and 200 ns for each half of it. */
+static void hurries(nh_part *p, chip *c, nh_time period, nh_time half) {
+    if (c->told_fast || (period >= cycles(p, c, 3.95) && half >= 195 * NH_NS))
+        return;
+    c->told_fast = true;
+    double most = fmin(2.5e6, (double)NH_S / (double)cycles(p, c, 4));
+    nh_fault(p, "SCLK has %.2f MHz, or a half of its period is too short: %.2f MHz are allowed with this clock",
+             (double)NH_S / (double)period / 1e6, most / 1e6);
 }
 
 static void clock(nh_part *p, chip *c, bool high) {
@@ -431,13 +468,14 @@ static void clock(nh_part *p, chip *c, bool high) {
         if (since > cycles(p, c, 32 * HERTZ / speeds[rate(p, c)].hertz))
             quiet(p, c);
         if (!c->bits) {
-            if (c->length && !c->at && !c->in_turn && since < cycles(p, c, 49.5) && !c->told_early) {
-                c->told_early = true;
-                nh_fault(p, "SCLK goes on %.1f us after the command, the answer is there after 50 cycles, %.1f us",
-                         (double)since / (double)NH_US, (double)cycles(p, c, 50) / (double)NH_US);
-            }
+            bool early = begins(p, c, since);
             c->in = c->at < c->length ? c->out[c->at++] : 0;
+            if (early)
+                c->in = (uint8_t)~c->in;
+        } else {
+            hurries(p, c, now - c->up, since);
         }
+        c->up = now;
         c->half = true;
         nh_drive(p, PIN_DOUT, !c->length ? NH_Z : c->in & 0x80 ? NH_HIGH : NH_LOW);
         return;
@@ -445,6 +483,7 @@ static void clock(nh_part *p, chip *c, bool high) {
     if (!c->half)
         return;
     c->half = false;
+    hurries(p, c, NH_S, since);
     c->in = (uint8_t)(c->in << 1 | nh_level(p, PIN_DIN));
     if (++c->bits < 8)
         return;
@@ -502,6 +541,12 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
             convert(p, c);
         }
     } else if (pin == PIN_CS) {
+        nh_time since = nh_now(p) - c->last;
+        if (high && c->last && since < cycles(p, c, 7.5) && !c->told_cs) {
+            c->told_cs = true;
+            nh_fault(p, "CS goes high %.2f us after the last edge of SCLK, 8 cycles are needed, %.2f us",
+                     (double)since / (double)NH_US, (double)cycles(p, c, 8) / (double)NH_US);
+        }
         quiet(p, c);
         if (high)
             nh_drive(p, PIN_DOUT, NH_Z);
@@ -510,19 +555,32 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     }
 }
 
+/* In mode 1 the last edge of SCLK is in the middle of the last bit. */
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     chip *c = state;
     if (!bits)
         nh_listen(p, port, &(nh_msg){.flags = NH_CPHA});
     if (!nh_level(p, PIN_RESET) || !nh_level(p, PIN_SYNC))
         return 0;
-    if (bits)
+    if (bits) {
+        nh_when w = nh_when_of(p, port);
+        nh_time since = w.from - c->last;
+        if (since > cycles(p, c, 32 * HERTZ / speeds[rate(p, c)].hertz))
+            quiet(p, c);
+        begins(p, c, since);
+        if (w.bit_ps)
+            hurries(p, c, w.bit_ps, w.bit_ps / 2);
+        c->last = w.until - w.bit_ps / 2;
         take(p, c, (uint8_t)in);
+    }
     if (c->in_turn && !c->told_word) {
         c->told_word = true;
         nh_fault(p, "RDATAC works here with wires that firmware moves, not through a port");
     }
-    return c->at < c->length ? c->out[c->at++] : 0;
+    uint8_t out = c->at < c->length ? c->out[c->at++] : 0;
+    if (c->asked)
+        nh_answer_from(p, port, c->last + cycles(p, c, 49.5), (uint8_t)~out);
+    return out;
 }
 
 static void power(nh_part *p, void *state, bool on) {

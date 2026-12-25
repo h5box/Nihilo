@@ -46,9 +46,9 @@ machine Arm6 {
 
     hub: Arm6Hub { on base at 0mm 110mm 5mm; without accident base shoulder elbow end }
     // Each board sits behind the motor that it turns, which the link weighs already. 40 g are an estimate.
-    j1: Joint24(NUMBER: 1, REVERSED: 1, SPEED_MAX: 2.2) { on base at 0mm 0mm 20mm; mass 40g; without source plug minus chain brake bare hub }
-    j2: Joint24(NUMBER: 2, REVERSED: 1, SPEED_MAX: 2.2) { on turret at 0mm 0mm 74mm; mass 40g; without source plug minus chain brake bare hub }
-    j3: Joint24(NUMBER: 3, REVERSED: 1, SPEED_MAX: 2.2) { on upper at 120mm 0mm -60mm; mass 40g; without source plug minus chain brake bare hub; set end.position 1 }
+    j1: Joint24(NUMBER: 1, REVERSED: 1, SPEED_MAX: 2.15) { on base at 0mm 0mm 20mm; mass 40g; without source plug minus chain brake bare hub }
+    j2: Joint24(NUMBER: 2, REVERSED: 1, SPEED_MAX: 2.15) { on turret at 0mm 0mm 74mm; mass 40g; without source plug minus chain brake bare hub }
+    j3: Joint24(NUMBER: 3, REVERSED: 1, SPEED_MAX: 2.15) { on upper at 120mm 0mm -60mm; mass 40g; without source plug minus chain brake bare hub; set end.position 1 }
 
     cable p1 from hub/joints to j1/power { length 250mm; gauge 16; wire PLUS to PLUS; wire MINUS to MINUS }
     cable p2 from hub/joints2 to j2/power { length 450mm; gauge 16; over turn; wire PLUS to PLUS; wire MINUS to MINUS }
@@ -64,13 +64,15 @@ machine Arm6 {
     bus joints on hub/CANH { rate 1MHz; fast 5MHz; frames 6 of 16 bytes every 2ms }
 }
 
-// Each scenario begins like a real arm: 24 V come, the computer finds the hub after 0.32 s and gives each joint what
+// Each scenario begins like a real arm: 24 V come, somebody presses the button once and lets it go, the computer finds the hub after 0.32 s and gives each joint what
 // its calibration has found, here for the motor as its package says it. Then it says where they stand, starts and moves all six. What a scenario
 // adds follows after the empty line. Computing one takes four to eight minutes of one core.
 
 // To a pose and back. crates/nihilo/tests/arm6.rs moves the same bodies in MuJoCo.
 scenario move for 1900ms {
     set hub/source.volts 24V
+    at 60ms set hub/estop.pressed 1
+    at 80ms set hub/estop.pressed 0
     at 325ms { send hub/pc "set 1 64 3d4a57a8\n"; send hub/pc "set 2 64 3d4a57a8\n"; send hub/pc "set 3 64 3d4a57a8\n" }
     at 329ms { send hub/pc "set 1 65 37efea08\n"; send hub/pc "set 2 65 37efea08\n"; send hub/pc "set 3 65 37efea08\n" }
     at 333ms { send hub/pc "set 1 66 7\n"; send hub/pc "set 2 66 7\n"; send hub/pc "set 3 66 7\n" }
@@ -80,6 +82,7 @@ scenario move for 1900ms {
     at 349ms { send hub/pc "do 1 6 0\n"; send hub/pc "do 2 6 0\n"; send hub/pc "do 3 6 0\n" }
     at 381ms send hub/pc "here 0 0 0\n"
     at 399ms send hub/pc "start\n"
+    at 410ms send hub/pc "speed 100\n"
     at 420ms send hub/pc "go 20 25 -30 20 15 30\n"
 
     expect hub/pc "there" by 1150ms
@@ -96,6 +99,8 @@ scenario move for 1900ms {
 // Something holds the elbow on the way. The hub gives up, and everything rests.
 scenario blocked for 1200ms {
     set hub/source.volts 24V
+    at 60ms set hub/estop.pressed 1
+    at 80ms set hub/estop.pressed 0
     at 325ms { send hub/pc "set 1 64 3d4a57a8\n"; send hub/pc "set 2 64 3d4a57a8\n"; send hub/pc "set 3 64 3d4a57a8\n" }
     at 329ms { send hub/pc "set 1 65 37efea08\n"; send hub/pc "set 2 65 37efea08\n"; send hub/pc "set 3 65 37efea08\n" }
     at 333ms { send hub/pc "set 1 66 7\n"; send hub/pc "set 2 66 7\n"; send hub/pc "set 3 66 7\n" }
@@ -105,10 +110,14 @@ scenario blocked for 1200ms {
     at 349ms { send hub/pc "do 1 6 0\n"; send hub/pc "do 2 6 0\n"; send hub/pc "do 3 6 0\n" }
     at 381ms send hub/pc "here 0 0 0\n"
     at 399ms send hub/pc "start\n"
+    at 410ms send hub/pc "speed 100\n"
     at 420ms send hub/pc "go 20 25 -30 20 15 30\n"
 
     at 620ms block elbow
     expect hub/pc "stopped: joint 3 is held by something" by 900ms
+    expect speed turn -2.2rad/s..2.2rad/s
+    expect speed shoulder -2.2rad/s..2.2rad/s
+    expect speed elbow -2.2rad/s..2.2rad/s
     // They hold. That is no rest: what the current trembles moves the base over its dry friction, a tenth of a degree in a second.
     expect speed turn -1deg/s..1deg/s from 1050ms
     expect speed shoulder -1deg/s..1deg/s from 1050ms
@@ -118,10 +127,11 @@ scenario blocked for 1200ms {
     expect speed roll -1deg/s..1deg/s from 1050ms
 }
 
-// The bus breaks between base and shoulder. The base and the wrist come to rest and hold; shoulder and elbow hear nobody any
-// more and let go: the shoulder falls.
-scenario cable-cut for 1100ms {
+// A hand holds the elbow for a moment. All wait for it, and once it is let go nothing jumps and the way goes on.
+scenario let-go for 1500ms {
     set hub/source.volts 24V
+    at 60ms set hub/estop.pressed 1
+    at 80ms set hub/estop.pressed 0
     at 325ms { send hub/pc "set 1 64 3d4a57a8\n"; send hub/pc "set 2 64 3d4a57a8\n"; send hub/pc "set 3 64 3d4a57a8\n" }
     at 329ms { send hub/pc "set 1 65 37efea08\n"; send hub/pc "set 2 65 37efea08\n"; send hub/pc "set 3 65 37efea08\n" }
     at 333ms { send hub/pc "set 1 66 7\n"; send hub/pc "set 2 66 7\n"; send hub/pc "set 3 66 7\n" }
@@ -131,6 +141,35 @@ scenario cable-cut for 1100ms {
     at 349ms { send hub/pc "do 1 6 0\n"; send hub/pc "do 2 6 0\n"; send hub/pc "do 3 6 0\n" }
     at 381ms send hub/pc "here 0 0 0\n"
     at 399ms send hub/pc "start\n"
+    at 410ms send hub/pc "speed 100\n"
+    at 420ms send hub/pc "go 20 25 -30 20 15 30\n"
+
+    at 620ms block elbow
+    at 690ms release elbow
+    expect speed turn -2.2rad/s..2.2rad/s
+    expect speed shoulder -2.2rad/s..2.2rad/s
+    expect speed elbow -2.2rad/s..2.2rad/s
+    expect hub/pc "there" by 1400ms
+    expect hub/pc never "stopped"
+    expect angle elbow -30.5deg..-29.5deg from 1420ms
+}
+
+// The bus breaks between base and shoulder. The base and the wrist come to rest and hold; shoulder and elbow hear nobody any
+// more and let go: the shoulder falls.
+scenario cable-cut for 1100ms {
+    set hub/source.volts 24V
+    at 60ms set hub/estop.pressed 1
+    at 80ms set hub/estop.pressed 0
+    at 325ms { send hub/pc "set 1 64 3d4a57a8\n"; send hub/pc "set 2 64 3d4a57a8\n"; send hub/pc "set 3 64 3d4a57a8\n" }
+    at 329ms { send hub/pc "set 1 65 37efea08\n"; send hub/pc "set 2 65 37efea08\n"; send hub/pc "set 3 65 37efea08\n" }
+    at 333ms { send hub/pc "set 1 66 7\n"; send hub/pc "set 2 66 7\n"; send hub/pc "set 3 66 7\n" }
+    at 337ms { send hub/pc "set 1 67 bf800000\n"; send hub/pc "set 2 67 bf800000\n"; send hub/pc "set 3 67 bf800000\n" }
+    at 341ms { send hub/pc "set 1 68 0\n"; send hub/pc "set 2 68 0\n"; send hub/pc "set 3 68 0\n" }
+    at 345ms { send hub/pc "set 1 69 34d9f837\n"; send hub/pc "set 2 69 34d9f837\n"; send hub/pc "set 3 69 34d9f837\n" }
+    at 349ms { send hub/pc "do 1 6 0\n"; send hub/pc "do 2 6 0\n"; send hub/pc "do 3 6 0\n" }
+    at 381ms send hub/pc "here 0 0 0\n"
+    at 399ms send hub/pc "start\n"
+    at 410ms send hub/pc "speed 100\n"
     at 420ms send hub/pc "go 20 25 -30 20 15 30\n"
 
     at 700ms cut b2
@@ -142,6 +181,8 @@ scenario cable-cut for 1100ms {
 // The button takes the force from all six, and the arm falls.
 scenario stop for 1100ms {
     set hub/source.volts 24V
+    at 60ms set hub/estop.pressed 1
+    at 80ms set hub/estop.pressed 0
     at 325ms { send hub/pc "set 1 64 3d4a57a8\n"; send hub/pc "set 2 64 3d4a57a8\n"; send hub/pc "set 3 64 3d4a57a8\n" }
     at 329ms { send hub/pc "set 1 65 37efea08\n"; send hub/pc "set 2 65 37efea08\n"; send hub/pc "set 3 65 37efea08\n" }
     at 333ms { send hub/pc "set 1 66 7\n"; send hub/pc "set 2 66 7\n"; send hub/pc "set 3 66 7\n" }
@@ -151,6 +192,7 @@ scenario stop for 1100ms {
     at 349ms { send hub/pc "do 1 6 0\n"; send hub/pc "do 2 6 0\n"; send hub/pc "do 3 6 0\n" }
     at 381ms send hub/pc "here 0 0 0\n"
     at 399ms send hub/pc "start\n"
+    at 410ms send hub/pc "speed 100\n"
     at 420ms send hub/pc "go 20 25 -30 20 15 30\n"
 
     at 700ms stop estop

@@ -1,5 +1,6 @@
 package "1.0.0"
-brief "Reads where a shaft stands, 12 bits in one turn, and tells when its magnet is gone or its cable off"
+// Draft: its own scenarios pass, but no device that uses it has ended a whole `nihilo fab` with 0.
+brief "Draft. Reads where a shaft stands, 12 bits in one turn, and tells when its magnet is gone or its cable off"
 use encoder/magnetic
 use diode/srv05-4
 use passive

@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = 5 V do not come through a Zener diode for 6.8 V

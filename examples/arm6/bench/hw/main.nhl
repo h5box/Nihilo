@@ -1,0 +1,48 @@
+// The first time, before there is an arm: the hub and one drive as it comes from the factory, its motor on the bench without a gear. The
+// scenario types what examples/arm6/README.md says under "The first time", steps 2 to 4, word by word.
+use hub
+use joint24
+
+machine Bench {
+    brief "The hub of the arm and one joint on a bench"
+    link base { mass 2kg; inertia 0.01kgm2 0.01kgm2 0.01kgm2 }
+    // A strip of tape on the rotor, to see it turn.
+    link flag { mass 1g; inertia 1e-7kgm2 1e-7kgm2 1e-7kgm2 }
+    joint rotor from base to flag {
+        hinge z; at 0mm 0mm 100mm; endless
+        drive j2/m.SHAFT; safe coast; speed 40rad/s; torque 1Nm
+    }
+    hub: Arm6Hub { on base; without accident base shoulder elbow end }
+    j2: Joint24 { on base at 200mm 0mm 0mm; without source plug minus chain brake bare hub; set end.position 1 }
+    cable power from hub/joints2 to j2/power { length 450mm; gauge 16; wire PLUS to PLUS; wire MINUS to MINUS }
+    cable bus from hub/bus to j2/in { length 250mm; gauge 26; wire P1 to P1; wire P2 to P2; wire P3 to P3; wire P4 to P4 }
+    stop estop { press hub/estop; cuts j2/drv.ENABLE -2V..0.8V; within 5ms }
+}
+
+scenario first-time for 10200ms {
+    set hub/source.volts 24V
+    // Before the button has opened once, the hub gives nobody a supply.
+    at 60ms set hub/estop.pressed 1
+    at 80ms set hub/estop.pressed 0
+    // Step 2: it comes as number 1.
+    at 400ms send hub/pc "set 1 14 1\n"
+    at 420ms send hub/pc "set 1 4 4009999a\n"
+    at 440ms send hub/pc "set 1 1 2\n"
+    at 500ms send hub/pc "do 2 5 0\n"
+    expect hub/pc never "no:"
+    // Step 3.
+    at 600ms send hub/pc "do 2 2 0\n"
+    expect hub/pc "calibration: joint 2 is done" by 9200ms
+    at 9300ms send hub/pc "get 2 64\n"
+    // Step 4.
+    at 9350ms send hub/pc "do 2 3 0\n"
+    at 9400ms send hub/pc "start 2\n"
+    at 9450ms send hub/pc "go 0 30 0 0 0 0\n"
+    expect speed rotor -4rad/s..-1rad/s from 9600ms to 9640ms
+    at 9650ms stop estop
+    expect hub/pc "stopped: the stop is pressed" by 9670ms
+    expect speed rotor -0.1rad/s..0.1rad/s from 9800ms
+    at 9950ms send hub/pc "clear\n"
+    at 10s set hub/estop.pressed 0
+    expect hub/pc "stop: released" by 10050ms
+}

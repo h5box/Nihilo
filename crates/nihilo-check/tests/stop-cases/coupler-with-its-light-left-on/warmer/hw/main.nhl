@@ -1,0 +1,14 @@
+use isolator/ltv817s
+use passive
+use switch/np2-bs542
+use world/bench-supply
+
+device Warmer {
+    net GND ground
+    net BUS 5V
+    harness { bench: BenchSupply; bench.P -- BUS; bench.N -- GND }
+    net HEAT 5V
+    BUS -- knob: EmergencyStop -- HEAT -- plate: Res(2.2k) -- GND
+    opto: Ltv817s; BUS -- ra: Res(270ohm) -- opto.A; opto.K -- GND
+    opto.C -- BUS; opto.E -- HEAT
+}

@@ -33,6 +33,10 @@ pub fn openings(d: &Design, l: &Layout, face: Face) -> Vec<Opening> {
             out.extend(shape.map(|shape| Opening { shape, origin: Origin::Pad(p.part, i) }));
         }
     }
+    for (i, s) in l.spots.iter().enumerate().filter(|(_, s)| s.face == face) {
+        let shape = Shape::disc((s.x_mm, s.y_mm), s.diameter_mm).grown(d.board.rules.mask_margin_mm);
+        out.push(Opening { shape, origin: Origin::Spot(i) });
+    }
     for (i, h) in d.board.holes.iter().enumerate() {
         let shape = Shape::disc((h.x_mm, h.y_mm), h.drill_mm + 2.0 * HOLE_MARGIN_MM);
         out.push(Opening { shape, origin: Origin::Screw(i) });

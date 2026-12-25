@@ -45,3 +45,11 @@ scenario shorted for 60ms {
     expect volts OUT_A 48mV..52mV from 18ms to 19ms
     expect volts OUT_A 3.234V..3.366V from 50ms
 }
+
+// The input is shorted: the output does not stay above it.
+scenario input-shorted for 40ms {
+    set bench_a.volts 4.3V
+    at 30ms set bench_a.volts 0V
+    expect volts OUT_A 1.7V..5.6V from 25ms to 30ms
+    expect volts OUT_A -10mV..0.9V from 30.1ms
+}

@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = the wire that the contact opens enables the regulator of the buffer that is to answer

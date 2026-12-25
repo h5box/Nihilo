@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = 10 A through a diode for 1 A: it burns, and nobody feeds LOG any more

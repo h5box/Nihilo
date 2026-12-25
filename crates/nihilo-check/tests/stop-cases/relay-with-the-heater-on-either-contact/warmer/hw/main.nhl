@@ -1,0 +1,16 @@
+use passive
+use relay/srd
+use switch/np2-bs542
+use world/bench-supply
+
+device Warmer {
+    net GND ground
+    net BUS 5V
+    harness { bench: BenchSupply; bench.P -- BUS; bench.N -- GND }
+    net COIL
+    BUS -- knob: EmergencyStop -- COIL
+    k: Srd05; k.COIL1 -- COIL; k.COIL2 -- GND
+    net HEAT 5V
+    k.COM -- HEAT; k.NO -- BUS; k.NC -- BUS
+    HEAT -- plate: Res(330ohm) -- GND
+}

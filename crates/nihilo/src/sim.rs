@@ -6,7 +6,7 @@ use crate::live::{self, Lived, live};
 use crate::stages::{Played, Sound, building, built, by_name, played, running, write_all};
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
-use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep};
+use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep, REST_SPEED};
 use nihilo_ir::*;
 use nihilo_lab::side_by_side;
 use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
@@ -418,6 +418,30 @@ fn travels(m: &Machine, stand: &Stand, motion: &Motion) -> Vec<Travel> {
     moving(m, stand).map(one).collect()
 }
 
+/// What was held or stopped although nothing had moved until then: the scenario passes and has tried nothing.
+fn stood(m: &Machine, stand: &Stand, sc: &MachineScenario, motion: &Motion) -> Diags {
+    let still = |link: usize, until: f64| {
+        let before = motion.at.iter().zip(&motion.links[link].speed).take_while(|(t, _)| **t <= until);
+        before.fold(0.0, |most: f64, (_, v)| most.max(v.abs())) < REST_SPEED
+    };
+    let driven: Vec<usize> = moving(m, stand).filter(|(j, _)| j.drive.is_some()).map(|(_, link)| link).collect();
+    let stopped = sc.expects.iter().any(|e| matches!(e.check, MachineExpectation::Rest { .. }));
+    let mut out = Diags::default();
+    for s in sc.steps.iter().filter(|s| s.at > 0.0) {
+        let what = match s.action {
+            MachineAction::Block { joint, .. } if still(stand.moving.joints[joint], s.at) => format!("{} is held", m.joints[joint].name),
+            MachineAction::Stop { stop } if stopped && !driven.is_empty() && driven.iter().all(|link| still(*link, s.at)) => {
+                format!("{} is pressed", m.stops[stop].name)
+            }
+            _ => continue,
+        };
+        let text = format!("{}: {what} at {}, and nothing has moved until then", sc.name, format_si(rounded(s.at), Unit::Second));
+        let help = "if it was meant to be moving, the scenario passes without having tried that: `expect speed` before it tells";
+        out.push(Diag::note("S032", text).at_opt(sc.origin.as_ref()).help(help));
+    }
+    out
+}
+
 /// What every joint did, as a table.
 fn motion_table(m: &Machine, stand: &Stand, motion: &Motion) -> String {
     let mut out = String::from("time");
@@ -677,6 +701,7 @@ pub fn together(
             let help = "look at build/sim before you believe it: joints far beyond their range, or links almost without mass";
             diags.push(Diag::warning("S008", text).at_opt(sc.origin.as_ref()).help(help));
         }
+        diags.extend(stood(m, &stand, sc, &p.motion));
         diags.extend(hits.judge(sc, &p.motion));
         let checks: Vec<CheckResult> = p.checks.into_iter().flatten().collect();
         let mut r = SimReport {

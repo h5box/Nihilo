@@ -8,24 +8,23 @@ docs/STATUS.md and in the report to the user.
 
 ## Who runs it
 
-Nobody accepts what they have written. The guests of `plan/guests/` run these lines, for they have written nothing of it; whoever wrote it repairs, and only that. The commit is
-that of the eleventh train; `plan/guests/answers.md` names it when GitHub has tested it, about 11:45 UTC on 25 December. A fresh clone in a new directory, a release build, an empty `NIHILO_CACHE`,
-`tools/setup.sh`'s Python, and nothing but the commands of the line. The answer goes to `plan/guests/results/NN-acceptance.md`, 25 lines at most: commit, commands, exit codes,
-how long, the numbers asked for, and everything that surprised you, also what the page of the example promises and does not keep. By 13:45 UTC. A whole `fab` of a large board takes one
-to two hours of four cores: start it first.
+Nobody accepts what they have written. Sessions of ours run these lines that had no hand in it; whoever wrote it repairs, and only that. The commit is that of the eleventh train as it was pushed; the coordinator names it by
+letter, about 12:00 UTC on 25 December. A fresh clone in a new directory, a release build, an empty `NIHILO_CACHE`, `tools/setup.sh`'s Python, and nothing but the commands of the line. The answer is a letter to the coordinator, 25 lines at
+most: commit, commands, exit codes, how long, the numbers asked for, and everything that surprised you, also what the page of the example promises and does not keep. By 13:45 UTC. A whole `fab` of a large board takes one to two hours of
+four cores: start it first. The guests may run the same lines as a second opinion.
 
-| guest | line |
+| session | line |
 |---|---|
-| 01 | README.md on an empty machine; `nihilo init` for each chip there is, changed by one wish, to a draft package; `explain` for every topic and code, and forty commands typed wrongly: does each answer lead on? `redteam` and `fab` of `examples/room-climate`, `wifi-lamp`, `sentinel` |
-| 02 | C `examples/arm6`: `fab` and `solids` |
-| 03 | `examples/walker` and `python/nihilo_gym` by their own pages; `examples/lever`: `sim`, with the wire cut, `fab` |
-| 04 | `examples/brain`: `check`, `sim`, `redteam mad`, `fab`, KiCad over the package |
-| 05 | B ten minutes at 10 A; `sim` against `sim --exact` on every device of `examples/`: every number that differs by more than docs/STATUS.md says |
-| 06 | C `examples/arm6`: `check`, `motion` with MuJoCo, `sim` with every scenario, the proof of the stop against `plan/stop`'s list and against your own machines |
-| 07 | B `examples/joint24`: `check`, `sim`, `redteam`, `fab`, KiCad over the package; `decompile` of the factory files of `examples/sentinel` and of one board of others, the result through `check` |
-| 08 | B the published image of KRC turns the motor; `examples/truth`: every page followed as far as one gets without the boards; your own list of foreign firmware |
-| 09 | A `examples/arm-driver`: `check`, `sim`, `redteam`, `redteam mad`, `fab` |
-| 10 | A its README.md step by step with an unmodified LeRobot, then the four trials without a runaway |
+| `cortex` | README.md on an empty machine; `nihilo init` for each chip there is, changed by one wish, to a draft package; `explain` for every topic and code, and forty commands typed wrongly: does each answer lead on? `redteam` and `fab` of `examples/room-climate`, `wifi-lamp`, `sentinel` |
+| `parts-motion` | C `examples/arm6`: `fab` and `solids` |
+| `parts-signal` | `examples/walker` and `python/nihilo_gym` by their own pages; `examples/lever`: `sim`, with the wire cut, `fab` |
+| `stm32-motor` | `examples/brain`: `check`, `sim`, `redteam mad`, `fab`, KiCad over the package |
+| `parts-power` | B ten minutes at 10 A; `sim` against `sim --exact` on every device of `examples/`: every number that differs by more than docs/STATUS.md says |
+| `reader-sim` | C `examples/arm6`: `check`, `motion` with MuJoCo, `sim` with every scenario, the check of the stop against `plan/stop`'s list and against six machines of your own |
+| `parts-base` | B `examples/joint24`: `check`, `sim`, `redteam`, `fab`, KiCad over the package; `decompile` of the factory files of `examples/sentinel` and of one board of others, the result through `check` |
+| `parts-io` | B the published image of KRC turns the motor; `examples/truth`: every page followed as far as one gets without the boards; ten foreign firmware images that are free to use |
+| `runtime` | A `examples/arm-driver`: `check`, `sim`, `redteam`, `redteam mad`, `fab` |
+| `stm32-comms` | A its README.md step by step with an unmodified LeRobot, then the four trials without a runaway |
 
 Parts, drivers on every chip and instructions against QEMU: GitHub. The packages for four systems, both exams, the blind devices, the same bytes twice here and once on GitHub: the coordinator.
 

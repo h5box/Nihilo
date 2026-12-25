@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = the net behind the coil says no voltage: the chip is no longer known as a converter either, and its pin SW counts as standing still
