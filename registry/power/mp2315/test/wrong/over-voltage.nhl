@@ -1,0 +1,31 @@
+// C003
+// 25 V on IN exceeds MP2315's 24 V maximum operating input voltage (still within 50 V cap derating).
+use passive
+use power/mp2315
+use world/bench-supply
+
+device Wrong {
+    net V25 25V
+    net SW
+    net GND ground
+    u: Mp2315
+    u.IN -- V25
+    u.GND -- GND
+    u.EN_SYNC -- GND
+    u.AAM -- ra: Res(75k) -- GND
+    u.SW -- SW -- rsw: Res(10k) -- GND
+    u.BST -- cb: Cap(100nF, volts: 50V) -- SW
+    u.VCC -- cv: Cap(100nF, volts: 16V) -- GND
+    u.FB -- rfb: Res(7.5k) -- GND
+    V25 -- cin: Cap(10uF, volts: 50V) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V25
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s.volts 25V
+}

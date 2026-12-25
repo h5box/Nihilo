@@ -1,0 +1,101 @@
+package "1.0.0"
+brief "TI TPS61088, 2.7 to 12 V input, 4.5 to 12.6 V output, 10 A synchronous boost converter, VQFN-20"
+use passive
+use model/boost
+
+// After Texas Instruments TPS61088 / TPS61088-Q1 (SLVSE52A, Rev. A, November 2018; RHL-20 silicon matches
+// commercial TPS61088RHLR with -40 to +85 C ambient, -40 to +125 C junction).
+// Uses model/boost with adaptive frequency measured from RFREQ (FSW to SW, 200 kHz to 2.2 MHz) and peak
+// current limit measured from RILIM (ILIM to AGND). Checks that RFREQ and RILIM are populated and that
+// VOUT stays within the 13.2 V OVP threshold.
+// Estimates: switching transition time (12 ns) and gate charge (10 nC) fitted to Figure 1/2 efficiency
+// curves (pp. 7-8); internal loop gain/lag tuned to the Figure 13 (p. 15) 3.6 V to 9 V / 2 A reference.
+// Left out: external COMP pole-zero dynamics (loop gain is fixed in boost.h) and thermal shutdown.
+part Tps61088 {
+    class regulator
+    brief "TI TPS61088RHLR, 10 A synchronous boost converter, 2.7-12 V in, 4.5-12.6 V out, VQFN-20"
+
+    pin 1 VCC power-out absolute -0.3V..7V
+    pin 2 EN input vih 1.2V vil 0.4V pull 800k absolute -0.3V..7V required
+    pin 3 FSW analog absolute -0.3V..14.5V required
+    pin 4 5 6 7 SW passive absolute -0.3V..14.5V required
+    // Datasheet Section 7.1 (p. 5): -0.3 V to SW + 7 V (21.5 V at SW = 14.5 V).
+    pin 8 BOOT passive absolute -0.3V..21.5V required
+    pin 9 VIN power-in operating 2.7V..12V absolute -0.3V..14.5V
+    pin 10 SS analog absolute -0.3V..7V
+    // Internally unconnected; datasheet p. 4 recommends tying to ground plane for heat spreading.
+    pin 11 12 NC no-connect
+    pin 13 MODE input vih 4V vil 1.5V pull 800k absolute -0.3V..7V
+    pin 14 15 16 VOUT power-out operating 4.5V..12.6V absolute -0.3V..14.5V
+    pin 17 FB analog absolute -0.3V..3.6V required
+    pin 18 COMP analog absolute -0.3V..7V required
+    pin 19 ILIM analog absolute -0.3V..3.6V required
+    pin 20 AGND ground
+    // Exposed thermal pad (TI pin 21) is the sole PGND return of the internal low-side switch.
+    pin EP PGND ground
+
+    need decoupling VIN 10uF within 5mm
+    need decoupling VOUT 22uF within 5mm
+    need decoupling VCC 1uF within 5mm
+    need decoupling BOOT to SW 100nF within 5mm
+
+    model {
+        // Section 7.5 (p. 6): HS RDS(on) = 19.5 mohm typ, LS RDS(on) = 18.0 mohm typ.
+        bridge stage INNER HALF PGND hertz 600kHz ron_high 19.5mohm ron_low 18mohm vf 0.7V on 0
+        resistor sense SW HALF ohms 1mohm
+        resistor pass INNER VOUT ohms 1000Mohm
+        // Switch-node parasitic capacitance, an estimate.
+        capacitor node SW PGND farads 200pF esr 30ohm
+        load self VIN PGND amps 1uA volts_min 1V
+        load held VOUT PGND amps 0A volts_min 1V
+        // Internal 5.8 V LDO (p. 6), EN pull-down (800 k), MODE pull-up (800 k), and programming sense biases.
+        supply vcc_reg VCC AGND volts 5.8V ohms 10ohm
+        supply ilim_ref ILIM AGND volts 0.6V ohms 100ohm
+        supply fsw_ref FSW SW volts 0.5V ohms 1kohm
+        resistor en_pd EN AGND ohms 800k
+        resistor mode_pu VCC MODE ohms 800k
+        resistor boot_r BOOT SW ohms 1Mohm
+        supply ss_src SS AGND volts 1.204V ohms 240k
+        resistor comp_r COMP AGND ohms 1Mohm
+    }
+    behavior "boost.c" { symbol boost; supply VIN on 2.6V off 2.4V }
+
+    // Section 7.4 (p. 5): JEDEC RthJA = 36.4 C/W, RthJB = 14.2 C/W; ESD HBM 2 kV (Sec 7.2).
+    // Commercial TPS61088RHLR ambient is -40 to +85 C; TJ recommended is -40 to +125 C.
+    rating { amps 10A; theta-ja 36.4C/W; theta-jb 14.2C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS61088RHLR"; lcsc "C87357"
+        cpl 0deg; look-for "pin 1 dot near VCC corner"
+        price 1.4441USD; price 1.259USD from 10; price 1.0839USD from 30
+        price 0.955USD from 100; price 0.9022USD from 500; price 0.8757USD from 1000
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/tps61088-q1.pdf"
+    }
+
+    // TI RHL0020A example land pattern (SLVSE52A p. 33): 3.3 mm X span, 4.3 mm Y span, 0.5 mm side pitch,
+    // 1.5 mm end pitch, 0.6 x 0.24 mm signal pads, 2.05 x 3.05 mm exposed PGND pad.
+    footprint "VQFN-20-RHL" {
+        pad 1 rect 0.24mm x 0.6mm at -0.75mm 2.15mm
+        pad 2 rect 0.6mm x 0.24mm at -1.65mm 1.75mm
+        pad 3 rect 0.6mm x 0.24mm at -1.65mm 1.25mm
+        pad 4 rect 0.6mm x 0.24mm at -1.65mm 0.75mm
+        pad 5 rect 0.6mm x 0.24mm at -1.65mm 0.25mm
+        pad 6 rect 0.6mm x 0.24mm at -1.65mm -0.25mm
+        pad 7 rect 0.6mm x 0.24mm at -1.65mm -0.75mm
+        pad 8 rect 0.6mm x 0.24mm at -1.65mm -1.25mm
+        pad 9 rect 0.6mm x 0.24mm at -1.65mm -1.75mm
+        pad 10 rect 0.24mm x 0.6mm at -0.75mm -2.15mm
+        pad 11 rect 0.24mm x 0.6mm at 0.75mm -2.15mm
+        pad 12 rect 0.6mm x 0.24mm at 1.65mm -1.75mm
+        pad 13 rect 0.6mm x 0.24mm at 1.65mm -1.25mm
+        pad 14 rect 0.6mm x 0.24mm at 1.65mm -0.75mm
+        pad 15 rect 0.6mm x 0.24mm at 1.65mm -0.25mm
+        pad 16 rect 0.6mm x 0.24mm at 1.65mm 0.25mm
+        pad 17 rect 0.6mm x 0.24mm at 1.65mm 0.75mm
+        pad 18 rect 0.6mm x 0.24mm at 1.65mm 1.25mm
+        pad 19 rect 0.6mm x 0.24mm at 1.65mm 1.75mm
+        pad 20 rect 0.24mm x 0.6mm at 0.75mm 2.15mm
+        pad EP rect 2.05mm x 3.05mm at 0mm 0mm
+        pin1 -1.1mm 2.7mm
+    }
+    body 3.5mm x 4.5mm x 0.9mm color "#202020"
+}

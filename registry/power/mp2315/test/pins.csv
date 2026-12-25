@@ -1,0 +1,10 @@
+# Independent reader verification of MPS MP2315 (Rev. 1.01, 1/8/2014, TSOT23-8 p. 2 & p. 8).
+pad,name,kind
+1,AAM,analog
+2,IN,power-in
+3,SW,power-out
+4,GND,ground
+5,BST,passive
+6,EN/SYNC,input
+7,VCC,power-out
+8,FB,analog

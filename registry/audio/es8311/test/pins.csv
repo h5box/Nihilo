@@ -1,0 +1,24 @@
+# Independent reader verification of Everest Semiconductor ES8311 (Rev. 7.0, January 2020, QFN-20 pp. 3-4, 11).
+# CDATA is open-drain I2C bidirectional (p. 3 table lists I/O; pp. 5-6 confirm open-drain I2C).
+pad,name,kind
+1,CCLK,input
+2,MCLK,input
+3,PVDD,power-in
+4,DVDD,power-in
+5,DGND,ground
+6,SCLK/DMIC_SCL,bidir
+7,ASDOUT,output
+8,LRCK,bidir
+9,DSDIN,input
+10,AGND,ground
+11,AVDD,power-in
+12,OUTP,analog
+13,OUTN,analog
+14,DACVREF,analog
+15,ADCVREF,analog
+16,VMID,analog
+17,MIC1N,analog
+18,MIC1P/DMIC_SDA,analog
+19,CDATA,open-drain
+20,CE,input
+EP,PGND,ground

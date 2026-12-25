@@ -1,0 +1,130 @@
+package "1.0.0"
+brief "Everest Semiconductor ES7210, 4-channel 24-bit I2S/TDM audio ADC with I2C control, QFN-32"
+use passive
+use model/regmap
+
+// After Everest Semiconductor ES7210 Datasheet Rev. 26.0 (October 2026) and ES7210 Register Datasheet Rev. 2.0.
+// Models I2C control (addresses 0x40..0x43 selected by AD1/AD0 per Rev. 26.0 p. 4-5), register map 0x00..0x4C
+// (including Chip ID 0x3D=0x72, 0x3E=0x10), MICBIAS12 / MICBIAS34 analog bias outputs (checking for shorts to
+// GNDA when powered on), and 24-bit I2S stereo capture of MIC1/MIC2 on SDOUT1 scaled by PGA gains (0x43/0x44)
+// and mute bits (0x15).
+// Left out: TDM cascading across SDOUT2/TDMIN, channels 3-4 TDM slots, DMIC mode, ALC, and EQ biquads.
+part Es7210 {
+    class sensor
+    brief "Everest ES7210, 4-channel 24-bit audio ADC, I2C + I2S/TDM, QFN-32"
+
+    // Section 6 (pp. 8-9): digital pins GNDD-0.3 to VDDP+0.3, VIH 0.7*VDDP, VIL 0.5 V;
+    // analog pins GNDA-0.3 to VDDA+0.3.
+    cell dig_in { supply VDDP; vih 0.7; vil 0.5V; absolute -0.3V..; over-supply 0.3V }
+    cell dig_io { supply VDDP; vih 0.7; vil 0.5V; drive 100ohm; absolute -0.3V..; over-supply 0.3V }
+    cell ana { supply VDDA; absolute -0.3V..; over-supply 0.3V }
+
+    pin 1 AD0 input cell dig_in required
+    pin 2 AD1 input cell dig_in required
+    pin 3 CDATA open-drain cell dig_io
+    pin 4 CCLK input cell dig_in
+    pin 5 MCLK input cell dig_in
+    pin 6 VDDP power-in operating 1.6V..3.6V absolute -0.3V..3.6V
+    pin 7 VDDD power-in operating 1.6V..3.6V absolute -0.3V..3.6V
+    pin 8 GNDD ground
+    pin 9 SCLK bidir cell dig_io
+    pin 10 LRCK bidir cell dig_io
+    pin 11 SDOUT1_TDMOUT output cell dig_io
+    pin 12 SDOUT2_TDMIN bidir cell dig_io
+    // Page 4 Note 5: INT requires an external pull-up resistor.
+    pin 13 INT open-drain cell dig_io
+    pin 14 DMIC_CLK output cell dig_io
+    pin 15 MIC1N analog cell ana
+    pin 16 MIC1P_DMIC_SDA analog cell ana
+    pin 17 REFP12 analog cell ana
+    pin 18 REFQ12 analog cell ana
+    pin 19 MIC2P analog cell ana
+    pin 20 MIC2N analog cell ana
+    pin 21 GNDA ground
+    pin 22 VDDA power-in operating 1.6V..3.6V absolute -0.3V..3.6V
+    pin 23 VDDM power-in operating 1.6V..3.6V absolute -0.3V..3.6V
+    pin 24 MICBIAS12 analog cell ana
+    pin 25 REFQM analog cell ana
+    pin 26 MICBIAS34 analog cell ana
+    pin 27 MIC4N analog cell ana
+    pin 28 MIC4P analog cell ana
+    pin 29 REFP34 analog cell ana
+    pin 30 REFQ34 analog cell ana
+    pin 31 MIC3P_DMIC_SDA analog cell ana
+    pin 32 MIC3N analog cell ana
+    // Page 4 Note 4 & p. 12: exposed thermal pad (pin 33 PGND) must be electrically tied to ground.
+    pin EP PGND ground
+
+    port i2c I2C { sda CDATA; scl CCLK; address 0x40; max 400kHz }
+    port sound i2s { bck SCLK; ws LRCK; record SDOUT1_TDMOUT; max 26MHz }
+
+    // Page 4 Typical Application Circuit: 1 uF on VDDA/VDDM, 0.1 uF on VDDD/VDDP.
+    need decoupling VDDA 1uF within 5mm
+    need decoupling VDDM 1uF within 5mm
+    need decoupling VDDD 100nF within 5mm
+    need decoupling VDDP 100nF within 5mm
+
+    stimulus mic1_level 0 0..120 "MIC1 acoustic level, dB SPL (94 dB SPL = -26 dBFS at 0 dB PGA)"
+    stimulus mic1_hertz 1000Hz 20Hz..20kHz "MIC1 test tone frequency"
+    stimulus mic2_level 0 0..120 "MIC2 acoustic level, dB SPL"
+    stimulus mic2_hertz 400Hz 20Hz..20kHz "MIC2 test tone frequency"
+
+    model {
+        // Section 6 (p. 8): 63 mW typ at 3.3 V (~19 mA), 10 uA power-down.
+        load self VDDA GNDA amps 10uA volts_min 1.5V
+        // Programmable microphone bias outputs (REG 0x41/0x42, default 2.87 V when enabled).
+        supply mb12 MICBIAS12 GNDA volts 0V ohms 100ohm
+        supply mb34 MICBIAS34 GNDA volts 0V ohms 100ohm
+    }
+    behavior "es7210.c" { symbol es7210_model; supply VDDD on 1.55V off 1.5V }
+    driver "es7210_drv.c" "es7210_drv.h"
+
+    // Section 6 (p. 8): TA -40..+125 C. TJ, thermal resistances, max currents, and ESD are not published in Rev. 26.0.
+    rating { ambient -40C..125C }
+    source {
+        maker "Everest Semiconductor"; mpn "ES7210"; lcsc "C365743"
+        cpl 0deg; look-for "pin 1 dot near AD0 corner"
+        price 0.8905USD; price 0.7459USD from 10; price 0.4847USD from 500; price 0.4683USD from 1000
+        as-of "2026-12-25"; datasheet "https://www.everest-semi.com/pdf/ES7210%20PB.pdf"
+    }
+
+    // Section 8 Land Pattern (p. 12, ASME Y14.5M): QFN-32 4x4 mm, 4.05 mm pad-row span, 0.40 mm pitch,
+    // 0.65 x 0.25 mm pads, 2.80 x 2.80 mm exposed pad (pin 33).
+    footprint "QFN-32-4x4" {
+        pad 1 rect 0.65mm x 0.25mm at -2.025mm 1.4mm
+        pad 2 rect 0.65mm x 0.25mm at -2.025mm 1.0mm
+        pad 3 rect 0.65mm x 0.25mm at -2.025mm 0.6mm
+        pad 4 rect 0.65mm x 0.25mm at -2.025mm 0.2mm
+        pad 5 rect 0.65mm x 0.25mm at -2.025mm -0.2mm
+        pad 6 rect 0.65mm x 0.25mm at -2.025mm -0.6mm
+        pad 7 rect 0.65mm x 0.25mm at -2.025mm -1.0mm
+        pad 8 rect 0.65mm x 0.25mm at -2.025mm -1.4mm
+        pad 9 rect 0.25mm x 0.65mm at -1.4mm -2.025mm
+        pad 10 rect 0.25mm x 0.65mm at -1.0mm -2.025mm
+        pad 11 rect 0.25mm x 0.65mm at -0.6mm -2.025mm
+        pad 12 rect 0.25mm x 0.65mm at -0.2mm -2.025mm
+        pad 13 rect 0.25mm x 0.65mm at 0.2mm -2.025mm
+        pad 14 rect 0.25mm x 0.65mm at 0.6mm -2.025mm
+        pad 15 rect 0.25mm x 0.65mm at 1.0mm -2.025mm
+        pad 16 rect 0.25mm x 0.65mm at 1.4mm -2.025mm
+        pad 17 rect 0.65mm x 0.25mm at 2.025mm -1.4mm
+        pad 18 rect 0.65mm x 0.25mm at 2.025mm -1.0mm
+        pad 19 rect 0.65mm x 0.25mm at 2.025mm -0.6mm
+        pad 20 rect 0.65mm x 0.25mm at 2.025mm -0.2mm
+        pad 21 rect 0.65mm x 0.25mm at 2.025mm 0.2mm
+        pad 22 rect 0.65mm x 0.25mm at 2.025mm 0.6mm
+        pad 23 rect 0.65mm x 0.25mm at 2.025mm 1.0mm
+        pad 24 rect 0.65mm x 0.25mm at 2.025mm 1.4mm
+        pad 25 rect 0.25mm x 0.65mm at 1.4mm 2.025mm
+        pad 26 rect 0.25mm x 0.65mm at 1.0mm 2.025mm
+        pad 27 rect 0.25mm x 0.65mm at 0.6mm 2.025mm
+        pad 28 rect 0.25mm x 0.65mm at 0.2mm 2.025mm
+        pad 29 rect 0.25mm x 0.65mm at -0.2mm 2.025mm
+        pad 30 rect 0.25mm x 0.65mm at -0.6mm 2.025mm
+        pad 31 rect 0.25mm x 0.65mm at -1.0mm 2.025mm
+        pad 32 rect 0.25mm x 0.65mm at -1.4mm 2.025mm
+        pad EP rect 2.8mm x 2.8mm at 0mm 0mm
+        pin1 -2.7mm 2.0mm
+    }
+    body 4mm x 4mm x 0.75mm color "#202020"
+}

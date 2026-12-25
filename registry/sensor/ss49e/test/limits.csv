@@ -1,4 +1,4 @@
-# Read independently from Honeywell SS39ET/SS49E/SS59ET, 005850-4-EN IL50, Feb 2015.
+# Honeywell SS39ET/SS49E/SS59ET, 005850-4-EN IL50, Feb 2015.
 # Table 1 p. 3 gives operating output sourcing current 1.0..1.5 mA (Table 2 absolute max is 10 mA).
 part,what,pin,low,high,page
 Ss49e,absolute,VS,-5V,8V,3

@@ -1,0 +1,46 @@
+// C004 C050
+// 5 V on AVDD exceeds ES8311's 3.6 V absolute maximum. C050: no MCU for test firmware.
+use passive
+use audio/es8311
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net V3 3.3V
+    net GND ground
+    c: Es8311
+    c.AVDD -- V5
+    c.DVDD -- V3
+    c.PVDD -- V3
+    c.AGND -- GND
+    c.DGND -- GND
+    c.PGND -- GND
+    c.CE -- GND
+    c.MCLK -- GND
+    c.CCLK -- V3
+    c.CDATA -- V3
+    c.SCLK_DMIC_SCL -- GND
+    c.LRCK -- GND
+    c.DSDIN -- GND
+    c.ASDOUT -- tp_as: TestPoint
+    V5 -- c1: Cap(1uF) -- GND
+    V3 -- c2: Cap(100nF) -- GND
+    V3 -- c3: Cap(100nF) -- GND
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+    }
+    board {
+        test-points none
+        rules { clearance 0.18mm }
+    }
+}
+
+scenario it-shows for 1ms {
+    set s5.volts 5V
+    set s3.volts 3.3V
+}

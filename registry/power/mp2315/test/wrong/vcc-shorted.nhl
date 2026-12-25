@@ -1,0 +1,62 @@
+// S002
+// Shorting internal VCC bias output through 1 ohm trips the MP2315 VCC short-circuit fault.
+use passive
+use power/mp2315
+use bench
+use world/bench-supply
+
+device Wrong {
+    net VIN 12V
+    net VOUT 5V
+    net SW
+    net BST
+    net FB
+    net AAM
+    net VCC_N
+    net EN 3.3V
+    net GND ground
+
+    u: Mp2315
+    u.IN -- VIN
+    u.GND -- GND
+    u.SW -- SW
+    u.BST -- BST
+    u.FB -- FB
+    u.AAM -- AAM
+    u.VCC -- VCC_N
+    u.EN_SYNC -- EN
+
+    VIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    VCC_N -- cvcc: Cap(100nF, volts: 16V) -- GND
+    VCC_N -- bad: Res(1) -- GND
+    BST -- cbst: Cap(100nF, volts: 25V) -- SW
+
+    harness {
+        coil: BenchCoil(5.5uH, ohms: 25mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(40.2k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(7.5k)
+        lower.A -- FB
+        lower.B -- GND
+        raam: BenchOhms(75k)
+        raam.A -- AAM
+        raam.B -- GND
+        vin_s: BenchSupply
+        vin_s.P -- VIN
+        vin_s.N -- GND
+        en_s: BenchSupply
+        en_s.P -- EN
+        en_s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 2ms {
+    set vin_s.volts 12V
+    set en_s.volts 3.3V
+    expect volts VIN 11.8V..12.2V from 0.5ms
+}

@@ -1,4 +1,4 @@
-# Read independently from Taiyo Yuden MSASH32NSC7475KTCA01 (HMK325C7475KN-TE), 2023.09.04.
+# Taiyo Yuden MSASH32NSC7475KTCA01 (HMK325C7475KN-TE), 2023.09.04.
 part,what,pin,low,high,page
-Cap100v4u7,volts,,,100V,1
-Cap100v4u7,ambient,,-55C,125C,1
+HMK325C7475KN-TE,volts,,,100V,1
+HMK325C7475KN-TE,ambient,,-55C,125C,1

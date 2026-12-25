@@ -1,0 +1,71 @@
+// S002
+// Shorting ILIM to ground (10 ohm instead of >= 45 kohm) trips the programming-resistor check.
+use passive
+use power/tps61088
+use bench
+
+device Wrong {
+    net CELL 3.6V
+    net VOUT 9V
+    net SW
+    net BOOT
+    net FB
+    net FSW
+    net VCC_N
+    net COMP
+    net ILIM
+    net EN 3.6V
+    net GND ground
+
+    u: Tps61088
+    u.VIN -- CELL
+    u.AGND -- GND
+    u.PGND -- GND
+    u.SW -- SW
+    u.BOOT -- BOOT
+    u.VOUT -- VOUT
+    u.FB -- FB
+    u.FSW -- FSW
+    u.VCC -- VCC_N
+    u.COMP -- COMP
+    u.ILIM -- ILIM
+    u.EN -- EN
+
+    CELL -- cin: Cap(10uF, volts: 25V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    VCC_N -- cvcc: Cap(2.2uF, volts: 16V) -- GND
+    BOOT -- cboot: Cap(100nF, volts: 25V) -- SW
+
+    harness {
+        coil: BenchCoil(1.2uH, ohms: 7mohm)
+        coil.A -- CELL
+        coil.B -- SW
+        rfreq: BenchOhms(255k)
+        rfreq.A -- FSW
+        rfreq.B -- SW
+        rilim: BenchOhms(10ohm)
+        rilim.A -- ILIM
+        rilim.B -- GND
+        upper: BenchOhms(360k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(56k)
+        lower.A -- FB
+        lower.B -- GND
+        rcomp: BenchOhms(10k)
+        rcomp.A -- COMP
+        rcomp.B -- GND
+        cell: BenchCell
+        cell.P -- CELL
+        cell.N -- GND
+        enable: BenchCell
+        enable.P -- EN
+        enable.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 2ms {
+    set enable.volts 3.6V
+    expect volts CELL 3.5V..3.7V from 0.5ms
+}

@@ -1,0 +1,63 @@
+package "1.0.0"
+brief "MPS MP2315, 4.5 to 24 V input, 3 A, 500 kHz synchronous step-down converter, TSOT23-8"
+use passive
+use model/converter
+
+// After Monolithic Power Systems MP2315 Rev. 1.01 (1/8/2014). Typical electrical values from p. 3:
+// 500 kHz fixed peak current mode, 90 mohm HS / 40 mohm LS, VFB = 0.791 V, ILIMIT = 5.5 A typ (4.5 A min),
+// 1.5 ms internal soft-start, 4.9 V internal VCC regulator, 6.2 uA AAM light-load threshold bias.
+// Checks that VCC is not shorted and that AAM is connected (resistor to GND or tied to VCC for FCCM).
+// Estimates: switching transition time (12 ns), gate charge (5 nC), and internal loop gain/lag tuned to
+// Figure 9 (p. 16: 19 V to 5 V / 3 A) and efficiency curves (pp. 4-5).
+// Left out: external clock synchronization on EN/SYNC, thermal shutdown, and continuous AAM PFM threshold tuning.
+part Mp2315 {
+    class regulator
+    brief "MPS MP2315GJ-Z, 24 V, 3 A, 500 kHz synchronous buck converter, TSOT23-8"
+
+    pin 1 AAM analog absolute -0.3V..6V required
+    pin 2 IN power-in operating 4.5V..24V absolute -0.3V..28V
+    // Page 2: -0.3 V DC (-5 V for < 10 ns) to 28 V DC (30 V for < 10 ns).
+    pin 3 SW power-out absolute -5V..28V required
+    pin 4 GND ground
+    // Page 2: VSW + 6 V (34 V at SW = 28 V).
+    pin 5 BST passive absolute -0.3V..34V required
+    // Page 3: VEN_RISING = 1.4 V typ (1.2-1.6 V), hyst 150 mV; p. 10: clamp pull-up current <= 100 uA.
+    pin 6 EN_SYNC input vih 1.6V vil 1.2V absolute -0.3V..6V max 100uA
+    pin 7 VCC power-out absolute -0.3V..6V
+    pin 8 FB analog absolute -0.3V..6V required
+
+    need decoupling IN 10uF within 5mm
+    need decoupling BST to SW 100nF within 5mm
+    need decoupling VCC 100nF within 5mm
+
+    model {
+        bridge stage IN HALF GND hertz 500kHz ron_high 90mohm ron_low 40mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        // Switch-node parasitic capacitance, an estimate.
+        capacitor node SW GND farads 120pF esr 200ohm
+        load self IN GND amps 1uA volts_min 1V
+        resistor boot BST SW ohms 1Mohm
+        // Page 3: VCC regulates at 4.9 V typ (4.65-5.15 V); AAM sources 6.2 uA typ into external resistor.
+        supply vcc_reg VCC GND volts 4.9V ohms 50ohm
+        supply aam_src AAM GND volts 4.9V ohms 790k
+    }
+    behavior "buck.c" { symbol buck; supply IN on 3.9V off 3.25V }
+
+    // Page 2: PD = 1.25 W at TA = 25 C, theta-JA = 100 C/W (JESD51-7 4-layer), TJ = -40..125 C.
+    // Ambient range and ESD ratings are not published in Rev. 1.01.
+    rating { amps 3A; peak-amps 4.5A; watts 1.25W; theta-ja 100C/W; junction -40C..125C }
+    source {
+        maker "Monolithic Power Systems"; mpn "MP2315GJ-Z"; lcsc "C45889"
+        cpl 0deg; look-for "pin 1 mark at lower left reading top mark"
+        price 2.2783USD; price 2.0784USD from 50; price 1.8521USD from 100
+        price 1.6522USD from 500; price 1.519USD from 1000; price 1.4256USD from 3000
+        as-of "2026-12-25"; datasheet "https://www.monolithicpower.com/en/documentview/productdocument/index/version/2/document_type/Datasheet/lang/en/sku/MP2315/document_id/1984"
+    }
+
+    // Page 18 TSOT23-8 recommended land pattern: 0.65 mm pitch, 2.60 mm center-to-center span, 1.20 x 0.40 mm pads.
+    footprint "TSOT23-8" {
+        dual 8 pitch 0.65mm span 2.6mm pad 1.2mm x 0.4mm rect
+        pin1 -2.1mm 1.4mm
+    }
+    body 1.6mm x 2.9mm x 0.9mm color "#202020"
+}

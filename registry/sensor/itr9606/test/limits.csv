@@ -1,4 +1,4 @@
-# Read independently from Everlight ITR9606-F, DRX-0000176 Rev.5, 2019/07/20, p. 2.
+# Everlight ITR9606-F, DRX-0000176 Rev.5, 2019/07/20, p. 2.
 # Per-die pair limits enforced inside itr9606.c (no GND reference pin on the 4-pin opto interrupter):
 # not in the package (pair): Itr9606,max,A,,50mA,2
 # not in the package (pair): Itr9606,absolute,A,-5V,,2

@@ -1,0 +1,36 @@
+# Independent reader verification of Everest Semiconductor ES7210 (Rev. 26.0, Oct 2026, QFN-32 pp. 3-4, 12).
+# CDATA is open-drain I2C bidirectional (p. 3 lists I/O; p. 5 confirms open-drain I2C).
+pad,name,kind
+1,AD0,input
+2,AD1,input
+3,CDATA,open-drain
+4,CCLK,input
+5,MCLK,input
+6,VDDP,power-in
+7,VDDD,power-in
+8,GNDD,ground
+9,SCLK,bidir
+10,LRCK,bidir
+11,SDOUT1/TDMOUT,output
+12,SDOUT2/TDMIN,bidir
+13,INT,open-drain
+14,DMIC_CLK,output
+15,MIC1N,analog
+16,MIC1P/DMIC_SDA,analog
+17,REFP12,analog
+18,REFQ12,analog
+19,MIC2P,analog
+20,MIC2N,analog
+21,GNDA,ground
+22,VDDA,power-in
+23,VDDM,power-in
+24,MICBIAS12,analog
+25,REFQM,analog
+26,MICBIAS34,analog
+27,MIC4N,analog
+28,MIC4P,analog
+29,REFP34,analog
+30,REFQ34,analog
+31,MIC3P/DMIC_SDA,analog
+32,MIC3N,analog
+EP,PGND,ground

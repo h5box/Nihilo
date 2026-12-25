@@ -1,0 +1,23 @@
+# Independent reader verification of TI TPS61088 (SLVSE52A Rev. A, Nov 2018, RHL0020A p. 4 & pp. 32-33).
+pad,name,kind
+1,VCC,power-out
+2,EN,input
+3,FSW,analog
+4,SW,passive
+5,SW,passive
+6,SW,passive
+7,SW,passive
+8,BOOT,passive
+9,VIN,power-in
+10,SS,analog
+11,NC,no-connect
+12,NC,no-connect
+13,MODE,input
+14,VOUT,power-out
+15,VOUT,power-out
+16,VOUT,power-out
+17,FB,analog
+18,COMP,analog
+19,ILIM,analog
+20,AGND,ground
+EP,PGND,ground

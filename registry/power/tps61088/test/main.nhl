@@ -1,0 +1,90 @@
+use passive
+use power/tps61088
+use bench
+use world/bench-load
+
+// TI SLVSE52A Figure 13 (p. 15): 3.6 V lithium battery boosted to 9 V / 2 A at ~600 kHz.
+// R1 = 360k, R2 = 56k -> VOUT = 1.204 * (1 + 360/56) = 8.94 V.
+device Tps61088Test {
+    net CELL 3.6V
+    net VOUT 9V
+    net SW
+    net BOOT
+    net FB
+    net FSW
+    net VCC_N
+    net COMP
+    net COMP_Z
+    net ILIM
+    net SS
+    net EN 3.6V
+    net GND ground
+
+    u: Tps61088
+    u.VIN -- CELL
+    u.AGND -- GND
+    u.PGND -- GND
+    u.SW -- SW
+    u.BOOT -- BOOT
+    u.VOUT -- VOUT
+    u.FB -- FB
+    u.FSW -- FSW
+    u.VCC -- VCC_N
+    u.COMP -- COMP
+    u.ILIM -- ILIM
+    u.SS -- SS
+    u.EN -- EN
+
+    CELL -- cin: Cap(10uF, volts: 25V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c2: Cap(22uF, volts: 25V) -- GND
+    VCC_N -- cvcc: Cap(2.2uF, volts: 16V) -- GND
+    BOOT -- cboot: Cap(100nF, volts: 25V) -- SW
+    SS -- css: Cap(47nF, volts: 16V) -- GND
+
+    harness {
+        coil: BenchCoil(1.2uH, ohms: 7mohm)
+        coil.A -- CELL
+        coil.B -- SW
+        rfreq: BenchOhms(255k)
+        rfreq.A -- FSW
+        rfreq.B -- SW
+        rilim: BenchOhms(49.9k)
+        rilim.A -- ILIM
+        rilim.B -- GND
+        upper: BenchOhms(360k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(56k)
+        lower.A -- FB
+        lower.B -- GND
+        rcomp: BenchOhms(10k)
+        rcomp.A -- COMP
+        rcomp.B -- COMP_Z
+        ccomp: BenchFarads(10nF)
+        ccomp.A -- COMP_Z
+        ccomp.B -- GND
+        cell: BenchCell
+        cell.P -- CELL
+        cell.N -- GND
+        enable: BenchCell
+        enable.P -- EN
+        enable.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario start-and-step for 6ms {
+    set enable.volts 0V
+    set load.amps 0A
+    at 1ms set enable.volts 3.6V
+    at 3ms set load.amps 1A
+    at 4.5ms set load.amps 2A over 20us
+    expect volts VOUT -50mV..50mV to 1ms
+    expect volts VOUT 8.7V..9.2V from 3.5ms to 4.4ms
+    expect volts VOUT 8.4V..9.3V from 4.5ms
+    expect volts VOUT 8.7V..9.2V from 5.2ms
+}

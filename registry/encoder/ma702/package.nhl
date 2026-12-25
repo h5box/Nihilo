@@ -42,7 +42,7 @@ part Ma702 {
     stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
     stimulus field 60 0..150 bench 0..150 "field of the magnet at the chip in mT"
     stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip"
-    stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip, as a share of what its datasheet allows"
+    stimulus linearity 0.5 -1..1 bench -1..1 "INL of this piece as a share of the datasheet typical 0.7 deg at 25 C (Rev. 1.2 publishes no max)"
 
     // 11.7 mA typical at 3.3 V (page 4).
     model { load self VDD GND amps 11.7mA volts_min 2.5V }

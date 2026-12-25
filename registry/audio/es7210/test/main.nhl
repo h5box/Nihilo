@@ -1,0 +1,73 @@
+// ESP32-C3 configuring ES7210 over I2C via es7210_drv (addr 0x41: AD1=0, AD0=1) and recording stereo MIC1/MIC2 over I2S.
+use passive
+use mcu/esp32c3
+use audio/es7210
+use world/bench-supply
+use world/terminal
+
+device Es7210Test {
+    net V3 3.3V
+    net MB12_V
+    net GND ground
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3
+    mcu.GND -- GND
+    V3 -- ren: Res(10k) -- mcu.EN
+    mcu.EN -- cen: Cap(1uF) -- GND
+    V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    V3 -- bulk: Cap(10uF) -- GND
+    V3 -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    V3 -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+
+    adc: Es7210
+    adc.VDDA -- V3
+    adc.VDDM -- V3
+    adc.VDDD -- V3
+    adc.VDDP -- V3
+    adc.GNDA -- GND
+    adc.GNDD -- GND
+    adc.PGND -- GND
+    // Page 4 Note 2: strap AD0/AD1 via external resistors (AD1=0, AD0=0 -> I2C address 0x40).
+    GND -- rad0: Res(10k) -- adc.AD0
+    GND -- rad1: Res(10k) -- adc.AD1
+    adc.MCLK -- GND
+    V3 -- rint: Res(100k) -- adc.INT
+    V3 -- ca: Cap(1uF) -- GND
+    V3 -- cm: Cap(1uF) -- GND
+    V3 -- cd: Cap(100nF) -- GND
+    V3 -- cp: Cap(100nF) -- GND
+    adc.MICBIAS12 -- MB12_V -- cmb12: Cap(1uF) -- GND
+    adc.MICBIAS34 -- cmb34: Cap(1uF) -- GND
+
+    mcu.i2c(bus) -- adc.i2c
+    mcu.i2s(sound) -- adc.sound
+    mcu.i2s(sound).play -- tplay: TestPoint
+
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board {
+        test-points none
+        place mcu edge bottom
+        rules { clearance 0.15mm }
+    }
+}
+
+scenario mic-array for 500ms {
+    set s.volts 3.3V
+    set adc.mic1_level 94
+    set adc.mic1_hertz 1000Hz
+    set adc.mic2_level 94
+    set adc.mic2_hertz 500Hz
+    expect volts MB12_V 2.7V..3.0V from 120ms
+    expect term "id=29200" by 120ms
+    expect term "ch12=1" by 450ms
+    expect term never "ERR"
+}

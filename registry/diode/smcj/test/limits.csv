@@ -1,9 +1,12 @@
-# Read independently from Vishay SMCJ5.0A thru SMCJ188CA, Doc 88394, Rev 09-Jan-2024.
+# Vishay SMCJ5.0A thru SMCJ188CA, Doc 88394, Rev 09-Jan-2024.
 # Page 1 states PD = 6.5 W on an infinite heatsink (TA = 50 C) and does not state a still-air watts rating;
 # the package derives 1.67 W from RthetaJA = 75 C/W (p. 3) and TJ max = 150 C (p. 1).
 part,what,pin,low,high,page
 SMCJ48A-M3/57T,peak-amps,,,19.4A,2
+SMCJ48A-M3/57T,watts,,,,-
+SMCJ48A-M3/57T,theta-ja,,,75C/W,3
+SMCJ48A-M3/57T,junction,,-55C,150C,1
 SMCJ58A-M3/57T,peak-amps,,,16A,2
-Smcj,watts,,,,-
-Smcj,theta-ja,,,75C/W,3
-Smcj,junction,,-55C,150C,1
+SMCJ58A-M3/57T,watts,,,,-
+SMCJ58A-M3/57T,theta-ja,,,75C/W,3
+SMCJ58A-M3/57T,junction,,-55C,150C,1

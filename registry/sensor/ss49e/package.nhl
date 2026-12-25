@@ -1,7 +1,8 @@
 package "1.0.0"
 brief "Honeywell SS49E ratiometric linear Hall-effect sensor in flat TO-92"
 
-// Honeywell SS39ET/SS49E/SS59ET Series Datasheet, 005850-4-EN IL50, February 2015.
+// Honeywell SS39ET/SS49E/SS59ET Series Datasheet, 005850-4-EN IL50, February 2015
+// (Honeywell hosts revision 005850-4-EN IL50 at the 005850-3-en-ciid-50359.pdf URL below; a -4- URL returns 404).
 // Operating characteristics and absolute maximum ratings page 3, performance curves page 4,
 // flat TO-92 mounting dimensions and pinout page 6, order guide page 8.
 // Positive magnetic flux enters the back face (or south pole facing the branded/sloped front face)

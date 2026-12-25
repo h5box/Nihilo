@@ -1,0 +1,45 @@
+// C004 C050
+// 5 V on VDDA exceeds ES7210's 3.6 V absolute maximum. C050: no MCU for test firmware.
+use passive
+use audio/es7210
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net V3 3.3V
+    net GND ground
+    a: Es7210
+    a.VDDA -- V5
+    a.VDDM -- V3
+    a.VDDD -- V3
+    a.VDDP -- V3
+    a.GNDA -- GND
+    a.GNDD -- GND
+    a.PGND -- GND
+    a.AD0 -- GND
+    a.AD1 -- GND
+    a.CCLK -- V3
+    a.CDATA -- V3
+    a.MCLK -- GND
+    V5 -- c1: Cap(1uF) -- GND
+    V3 -- c2: Cap(1uF) -- GND
+    V3 -- c3: Cap(100nF) -- GND
+    V3 -- c4: Cap(100nF) -- GND
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+    }
+    board {
+        test-points none
+        rules { clearance 0.15mm }
+    }
+}
+
+scenario it-shows for 1ms {
+    set s5.volts 5V
+    set s3.volts 3.3V
+}

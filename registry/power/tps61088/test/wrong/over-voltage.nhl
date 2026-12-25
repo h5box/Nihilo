@@ -1,0 +1,37 @@
+// C004
+// 16 V on VIN exceeds TPS61088's 14.5 V absolute maximum.
+use passive
+use power/tps61088
+use world/bench-supply
+
+device Wrong {
+    net V16 16V
+    net VOUT 9V
+    net SW
+    net GND ground
+    u: Tps61088
+    u.VIN -- V16
+    u.AGND -- GND
+    u.PGND -- GND
+    u.EN -- GND
+    u.SW -- SW
+    u.FSW -- rf: Res(220k) -- SW
+    u.BOOT -- cb: Cap(100nF, volts: 50V) -- SW
+    u.VCC -- cv: Cap(2.2uF, volts: 16V) -- GND
+    u.VOUT -- VOUT
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    u.FB -- rfb: Res(56k) -- GND
+    u.COMP -- rc: Res(10k) -- GND
+    u.ILIM -- ri: Res(49.9k) -- GND
+    V16 -- cin: Cap(10uF, volts: 50V) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V16
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s.volts 16V
+}

@@ -3,13 +3,15 @@ brief "Unidirectional 1500 W surge clamps in SMC (DO-214AB) for 48 V rails"
 
 // Vishay General Semiconductor SMCJ5.0A thru SMCJ188CA, Document Number 88394, Rev. 09-Jan-2024.
 // Maximum ratings page 1, electrical table page 2, thermal table page 3, curves page 4, outline and
-// mounting pad layout page 5.
+// mounting pad layout page 5. Uses the same catalog column names as diode/tvs so the family can merge.
 part Smcj {
     class diode
     brief "Vishay SMCJ unidirectional 1500 W TVS, SMC (DO-214AB)"
     // Highest continuous reverse voltage at which leakage stays <= 1 uA (page 2).
     // Note: clamping voltage at peak pulse current is much higher (93.6 V for 58 V standoff).
     param standoff voltage 58V
+    // Of a 10/1000 us pulse (page 1).
+    param pulse power at-least 1500W
     catalog "smcj.csv"
     pin 1 K passive
     pin 2 A passive
@@ -25,8 +27,8 @@ part Smcj {
     rating {
         standoff standoff
         peak-amps ipp
-        watts 1.67W
-        theta-ja 75C/W
+        watts watts
+        theta-ja theta
         theta-jb 15C/W
         junction -55C..150C
     }
@@ -35,7 +37,6 @@ part Smcj {
         maker "Vishay"
         supplier "DigiKey"
         as-of "2026-12-25"
-        datasheet "https://www.vishay.com/docs/88394/smcj.pdf"
     }
     // Page 5, "Mounting Pad Layout": outer span 0.320" (8.13 mm) REF, inner gap 0.185" (4.69 mm) MAX,
     // pad length 0.060" (1.52 mm) MIN, pad width 0.126" (3.20 mm) MIN.

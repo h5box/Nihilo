@@ -1,0 +1,72 @@
+// ESP32-C3 configuring ES8311 over I2C via es8311_drv and capturing 24-bit I2S audio tone.
+use passive
+use mcu/esp32c3
+use audio/es8311
+use world/bench-supply
+use world/terminal
+
+device Es8311Test {
+    net V3 3.3V
+    net VMID_V
+    net GND ground
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3
+    mcu.GND -- GND
+    V3 -- ren: Res(10k) -- mcu.EN
+    mcu.EN -- cen: Cap(1uF) -- GND
+    V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    V3 -- bulk: Cap(10uF) -- GND
+    V3 -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    V3 -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+
+    codec: Es8311
+    codec.AVDD -- V3
+    codec.DVDD -- V3
+    codec.PVDD -- V3
+    codec.AGND -- GND
+    codec.DGND -- GND
+    codec.PGND -- GND
+    codec.CE -- GND
+    codec.MCLK -- GND
+    V3 -- cav: Cap(1uF) -- GND
+    V3 -- cdv: Cap(100nF) -- GND
+    V3 -- cpv: Cap(100nF) -- GND
+    codec.VMID -- VMID_V -- cvmid: Cap(1uF) -- GND
+    codec.ADCVREF -- cadc: Cap(1uF) -- GND
+    codec.DACVREF -- cdac: Cap(1uF) -- GND
+    codec.MIC1P_DMIC_SDA -- tp_mp: TestPoint
+    codec.MIC1N -- tp_mn: TestPoint
+    codec.OUTP -- tp_op: TestPoint
+    codec.OUTN -- tp_on: TestPoint
+
+    mcu.i2c(bus) -- codec.i2c
+    mcu.i2s(sound) -- codec.sound
+
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board {
+        test-points none
+        place mcu edge bottom
+        rules { clearance 0.18mm }
+    }
+}
+
+scenario codec-record for 500ms {
+    set s.volts 3.3V
+    set codec.mic_level 94
+    set codec.mic_hertz 1000Hz
+    // VMID rises to AVDD/2 = 1.65 V once es8311_init powers up analog core.
+    expect volts VMID_V 1.55V..1.75V from 120ms
+    expect term "id=33553" by 120ms
+    // 94 dB SPL (-26 dBFS = 50/1000) + 12 dB PGA (+4x) -> ~200/1000 full scale at 1000 Hz.
+    expect term "tone=1" by 450ms
+    expect term never "ERR"
+}

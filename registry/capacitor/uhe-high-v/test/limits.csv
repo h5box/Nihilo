@@ -1,4 +1,4 @@
-# Read independently from Nichicon UHE Series, CAT.8100K (PDF pages 1, 5, 6).
+# Nichicon UHE Series, CAT.8100K (PDF pages 1, 5, 6).
 # Rated ripple current at 105 C, 100 kHz.
 part,what,pin,low,high,page
 UheBulk,ambient,,-40C,105C,1

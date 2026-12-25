@@ -3,9 +3,12 @@ brief "High-capacitance 100 V X7S 1210 ceramic capacitor for 48 V power rails"
 
 // Taiyo Yuden Spec Sheet 2023.09.04 (22U2A07): MSASH32NSC7475KTCA01 (previous PN: HMK325C7475KN-TE).
 // Characteristics and dimensions on page 1, DC bias and impedance/ESR curves on page 2.
+// Uses the same catalog column names as capacitor/x7r-100v so the family can merge.
 part Cap100v4u7 {
     class capacitor
     brief "Taiyo Yuden 4.7 uF +/-10% 100 V X7S MLCC, 1210 (HMK325C7475KN-TE / MSASH32NSC7475KTCA01)"
+    param value capacitance 4.7uF
+    catalog "x7r.csv"
     pin 1 A passive
     pin 2 B passive
     through A B
@@ -13,19 +16,12 @@ part Cap100v4u7 {
     // using C(V) = C0 * (floor + (1 - floor) / (1 + (V / v_half)^2)): v_half = 34 V, floor = 0.06
     // matches within 2% across 0..100 V (leaving ~1.8 uF effective at 48 V).
     // ESR = 5 mohm read at ~500 kHz..1 MHz from page 2 "Impedance,ESR Freq." (8 mohm at 100 kHz, 4 mohm min at 1 MHz).
-    model { capacitor c A B farads 4.7uF esr 5mohm v_half 34V floor 0.06 }
+    model { capacitor c A B farads value esr esr v_half half floor 0.06 }
     rating { volts 100V; ambient -55C..125C }
     source {
         maker "Taiyo Yuden"
-        mpn "HMK325C7475KN-TE"
-        lcsc "C697607"
         cpl 0deg
-        price 0.1461USD from 50
-        price 0.1267USD from 150
-        price 0.1008USD from 2000
-        price 0.0981USD from 4000
         as-of "2026-12-25"
-        datasheet "https://datasheet.lcsc.com/datasheet/pdf/ea73194d99600beef402ab5f441574a8.pdf"
     }
     // Page 1 external dimensions: L = 3.2 +/-0.30 mm, W = 2.5 +/-0.20 mm, T = 1.9 +/-0.20 mm, e = 0.60 +/-0.30 mm.
     // IPC-7351B nominal 1210 land pattern: 1.10 x 2.60 mm pads at +/-1.55 mm (outer span 4.20 mm, inner gap 2.00 mm).

@@ -1,0 +1,108 @@
+package "1.0.0"
+brief "Everest Semiconductor ES8311, low-power mono 24-bit I2S/PCM audio CODEC with I2C control, QFN-20"
+use passive
+use model/regmap
+
+// After Everest Semiconductor ES8311 Datasheet Rev. 7.0 (January 2020) and ES8311 User Guide Rev. 1.11.
+// Models I2C control (address 0x18 when CE=0, 0x19 when CE=1), full register map (0x00..0x45 plus chip
+// ID 0xFD=0x83, 0xFE=0x11), VMID / ADCVREF / DACVREF reference generation (checking for shorts to AGND
+// when powered on), 24-bit I2S mono ADC streaming (scaled by PGA gain 0x14 and digital volume 0x17),
+// and I2S mono DAC playback driving differential OUTP/OUTN (scaled by DAC volume 0x32).
+// Left out: digital microphone (DMIC) mode, ALC/DRC dynamics, biquad EQ filters (0x1E..0x30, 0x38..0x43),
+// and I2S master clock generation (tested in I2S slave mode).
+part Es8311 {
+    class sounder
+    brief "Everest ES8311, low-power mono 24-bit audio CODEC, I2C + I2S, QFN-20"
+
+    // Section 7 (pp. 8-9): digital pins DGND-0.3 to PVDD+0.3, VIH 0.7*PVDD, VIL 0.5 V; analog pins AGND-0.3 to AVDD+0.3.
+    cell dig_in { supply PVDD; vih 0.7; vil 0.5V; absolute -0.3V..; over-supply 0.3V }
+    cell dig_io { supply PVDD; vih 0.7; vil 0.5V; drive 100ohm; absolute -0.3V..; over-supply 0.3V }
+    cell ana { supply AVDD; absolute -0.3V..; over-supply 0.3V }
+
+    pin 1 CCLK input cell dig_in
+    pin 2 MCLK input cell dig_in
+    pin 3 PVDD power-in operating 1.6V..3.6V absolute -0.3V..3.6V
+    pin 4 DVDD power-in operating 1.6V..3.6V absolute -0.3V..3.6V
+    pin 5 DGND ground
+    pin 6 SCLK_DMIC_SCL bidir cell dig_io
+    pin 7 ASDOUT output cell dig_io
+    pin 8 LRCK bidir cell dig_io
+    pin 9 DSDIN input cell dig_in
+    pin 10 AGND ground
+    // Section 7 (p. 8): AVDD min is 1.7 V (vs 1.6 V for DVDD and PVDD).
+    pin 11 AVDD power-in operating 1.7V..3.6V absolute -0.3V..3.6V
+    pin 12 OUTP analog cell ana
+    pin 13 OUTN analog cell ana
+    pin 14 DACVREF analog cell ana
+    pin 15 ADCVREF analog cell ana
+    pin 16 VMID analog cell ana
+    pin 17 MIC1N analog cell ana
+    pin 18 MIC1P_DMIC_SDA analog cell ana
+    pin 19 CDATA open-drain cell dig_io
+    pin 20 CE input cell dig_in required
+    // Typical Application Circuit (p. 4) labels exposed thermal pad pin 21 PGND, tied to AGND.
+    pin EP PGND ground
+
+    port i2c I2C { sda CDATA; scl CCLK; address 0x18; max 400kHz }
+    port sound i2s { bck SCLK_DMIC_SCL; ws LRCK; play DSDIN; record ASDOUT; max 26MHz }
+
+    // Typical Application Circuit (p. 4): 1 uF on AVDD, 0.1 uF on DVDD/PVDD, 1 uF on VMID/ADCVREF/DACVREF.
+    need decoupling AVDD 1uF within 5mm
+    need decoupling DVDD 100nF within 5mm
+    need decoupling PVDD 100nF within 5mm
+
+    stimulus mic_level 0 0..120 "microphone tone level, dB SPL (94 dB SPL = -26 dBFS at 0 dB PGA)"
+    stimulus mic_hertz 1000Hz 20Hz..20kHz "microphone test tone frequency"
+
+    model {
+        // Section 7 (p. 8): 8 mA typ active, ~0 uA power-down.
+        load self AVDD AGND amps 10uA volts_min 1.5V
+        // Internal analog bias references (VMID = AVDD/2, ADCVREF/DACVREF = AVDD/2), switched on via REG 0x0D.
+        supply vmid_src VMID AGND volts 0V ohms 500ohm
+        supply adcref_src ADCVREF AGND volts 0V ohms 500ohm
+        supply dacref_src DACVREF AGND volts 0V ohms 500ohm
+        // Differential analog DAC outputs centered at VMID when enabled.
+        supply outp_drv OUTP AGND volts 0V ohms 100ohm
+        supply outn_drv OUTN AGND volts 0V ohms 100ohm
+    }
+    behavior "es8311.c" { symbol es8311_model; supply DVDD on 1.55V off 1.5V }
+    driver "es8311_drv.c" "es8311_drv.h"
+
+    // Section 7 (p. 8): TA -40..+105 C. TJ, thermal resistances, and ESD are not published in Rev. 7.0.
+    rating { ambient -40C..105C }
+    source {
+        maker "Everest Semiconductor"; mpn "ES8311"; lcsc "C962342"
+        cpl 0deg; look-for "pin 1 dot on corner near CCLK"
+        price 0.5574USD; price 0.4275USD from 10; price 0.3634USD from 30
+        price 0.3075USD from 100; price 0.2845USD from 500; price 0.2763USD from 1000
+        as-of "2026-12-25"; datasheet "https://www.everest-semi.com/pdf/ES8311%20PB.pdf"
+    }
+
+    // Derived from Section 8 QFN-20 mechanical drawing (p. 11: 3.0 x 3.0 x 0.55 mm body, 0.40 mm pitch,
+    // 0.20 mm lead width, 0.30 mm lead length, 1.70 x 1.70 mm EP; IPC-7351 nominal 0.22 x 0.60 mm pads on 2.95 mm span).
+    footprint "QFN-20-3x3" {
+        pad 1 rect 0.6mm x 0.22mm at -1.475mm 0.8mm
+        pad 2 rect 0.6mm x 0.22mm at -1.475mm 0.4mm
+        pad 3 rect 0.6mm x 0.22mm at -1.475mm 0mm
+        pad 4 rect 0.6mm x 0.22mm at -1.475mm -0.4mm
+        pad 5 rect 0.6mm x 0.22mm at -1.475mm -0.8mm
+        pad 6 rect 0.22mm x 0.6mm at -0.8mm -1.475mm
+        pad 7 rect 0.22mm x 0.6mm at -0.4mm -1.475mm
+        pad 8 rect 0.22mm x 0.6mm at 0mm -1.475mm
+        pad 9 rect 0.22mm x 0.6mm at 0.4mm -1.475mm
+        pad 10 rect 0.22mm x 0.6mm at 0.8mm -1.475mm
+        pad 11 rect 0.6mm x 0.22mm at 1.475mm -0.8mm
+        pad 12 rect 0.6mm x 0.22mm at 1.475mm -0.4mm
+        pad 13 rect 0.6mm x 0.22mm at 1.475mm 0mm
+        pad 14 rect 0.6mm x 0.22mm at 1.475mm 0.4mm
+        pad 15 rect 0.6mm x 0.22mm at 1.475mm 0.8mm
+        pad 16 rect 0.22mm x 0.6mm at 0.8mm 1.475mm
+        pad 17 rect 0.22mm x 0.6mm at 0.4mm 1.475mm
+        pad 18 rect 0.22mm x 0.6mm at 0mm 1.475mm
+        pad 19 rect 0.22mm x 0.6mm at -0.4mm 1.475mm
+        pad 20 rect 0.22mm x 0.6mm at -0.8mm 1.475mm
+        pad EP rect 1.7mm x 1.7mm at 0mm 0mm
+        pin1 -2.0mm 1.3mm
+    }
+    body 3mm x 3mm x 0.55mm color "#202020"
+}

@@ -1,4 +1,4 @@
-# Read independently from Vishay SMCJ5.0A thru SMCJ188CA, Doc 88394, Rev 09-Jan-2024, pp. 1, 5.
+# Vishay SMCJ5.0A thru SMCJ188CA, Doc 88394, Rev 09-Jan-2024, pp. 1, 5.
 pad,name,kind
 1,K,passive
 2,A,passive

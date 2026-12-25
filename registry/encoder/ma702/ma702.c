@@ -127,7 +127,7 @@ static void show_abz(nh_part *p, ma702 *m, double turns, double hertz) {
     if (!m->pulses)
         m->abz.at = (long long)floor(turns * per_turn);
     /* Page 5: ABZ hysteresis up to 0.7 deg; modelled as 0.15 steps at full resolution. */
-    steps_follow(p, &m->abz, turns, hertz, per_turn, 0.0);
+    steps_follow(p, &m->abz, turns, hertz, per_turn, 0.15);
     steps_show(p, &m->abz, PIN_A, PIN_B);
     nh_drive(p, PIN_Z, steps_within(&m->abz, per_turn) == 0 ? NH_HIGH : NH_LOW);
 }

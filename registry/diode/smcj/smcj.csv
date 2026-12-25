@@ -1,5 +1,4 @@
-# Vishay SMCJ series, Document 88394, Rev. 09-Jan-2024, page 2 & Fig. 4 page 4.
-# DigiKey prices read 2026-12-25.
-mpn,standoff,bv,rbv,cj,ipp,usd,basic
-SMCJ48A-M3/57T,48V,56.1V,1.098ohm,380pF,19.4A,0.3085,0
-SMCJ58A-M3/57T,58V,67.8V,1.613ohm,320pF,16A,0.3085,0
+# Vishay SMCJ series, Document 88394, Rev. 09-Jan-2024, pp. 1-4. DigiKey prices read 2026-12-25.
+mpn,standoff,pulse,bv,rbv,cj,ipp,theta,watts,footprint,usd,datasheet,basic
+SMCJ48A-M3/57T,48V,1500W,56.1V,1.098ohm,380pF,19.4A,75C/W,1.67W,SMC,0.3085,https://www.vishay.com/docs/88394/smcj.pdf,0
+SMCJ58A-M3/57T,58V,1500W,67.8V,1.613ohm,320pF,16A,75C/W,1.67W,SMC,0.3085,https://www.vishay.com/docs/88394/smcj.pdf,0

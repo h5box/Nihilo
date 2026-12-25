@@ -1,0 +1,22 @@
+# TI TPS61088 / TPS61088-Q1 (SLVSE52A Rev. A, Nov 2018; commercial TPS61088RHLR TA -40..85 C).
+# BOOT absolute max is -0.3 V to SW + 7 V (21.5 V at SW = 14.5 V); RthetaJB = 14.2 C/W (p. 5).
+part,what,pin,low,high,page
+Tps61088,absolute,VCC,-0.3V,7V,5
+Tps61088,absolute,EN,-0.3V,7V,5
+Tps61088,absolute,FSW,-0.3V,14.5V,5
+Tps61088,absolute,SW,-0.3V,14.5V,5
+Tps61088,absolute,BOOT,-0.3V,21.5V,5
+Tps61088,absolute,VIN,-0.3V,14.5V,5
+Tps61088,operating,VIN,2.7V,12V,5
+Tps61088,absolute,SS,-0.3V,7V,5
+Tps61088,absolute,MODE,-0.3V,7V,5
+Tps61088,absolute,VOUT,-0.3V,14.5V,5
+Tps61088,operating,VOUT,4.5V,12.6V,5
+Tps61088,absolute,FB,-0.3V,3.6V,5
+Tps61088,absolute,COMP,-0.3V,7V,5
+Tps61088,absolute,ILIM,-0.3V,3.6V,5
+Tps61088,amps,,,10A,1
+Tps61088,theta-ja,,,36.4C/W,5
+Tps61088,junction,,-40C,125C,5
+Tps61088,ambient,,-40C,85C,1
+Tps61088,esd-hbm,,,2kV,5

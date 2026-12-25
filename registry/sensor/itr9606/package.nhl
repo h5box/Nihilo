@@ -18,10 +18,10 @@ part Itr9606 {
     stimulus gain 2 0.5..10 bench 0.5..10 "collector current in mA at IF = 20 mA and VCE = 5 V when unblocked"
     stimulus temperature 25C -25C..85C "ambient temperature at the interrupter"
 
-    // LED fitted to VF = 1.2 V typ at IF = 20 mA (page 2) and page 3 IF-VF curve (~1.5 V at 100 mA).
+    // LED fitted to VF = 1.20 V typ at IF = 20 mA (page 2) and page 3 IF-VF curve (1.50 V at 100 mA).
     // Phototransistor VCE(sat) <= 0.4 V at IC = 2 mA (page 2), dark current <= 100 nA at VCE = 20 V.
     model {
-        diode led A K is 4e-17A n 1.25 rs 2.5ohm
+        diode led A K is 2.9e-15A n 1.5 rs 3ohm
         load detector C E amps 10nA volts_min 0.4V
     }
     behavior "itr9606.c" { symbol itr9606_model }

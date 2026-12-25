@@ -1,0 +1,64 @@
+// S002
+// Shorting VMID to ground through 1 ohm trips the ES8311 reference short-circuit fault on analog startup.
+use passive
+use mcu/esp32c3
+use audio/es8311
+use world/bench-supply
+use world/terminal
+
+device Wrong {
+    net V3 3.3V
+    net GND ground
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3
+    mcu.GND -- GND
+    V3 -- ren: Res(10k) -- mcu.EN
+    mcu.EN -- cen: Cap(1uF) -- GND
+    V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    V3 -- bulk: Cap(10uF) -- GND
+    V3 -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    V3 -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+
+    codec: Es8311
+    codec.AVDD -- V3
+    codec.DVDD -- V3
+    codec.PVDD -- V3
+    codec.AGND -- GND
+    codec.DGND -- GND
+    codec.PGND -- GND
+    codec.CE -- GND
+    codec.MCLK -- GND
+    V3 -- cav: Cap(1uF) -- GND
+    V3 -- cdv: Cap(100nF) -- GND
+    V3 -- cpv: Cap(100nF) -- GND
+    codec.VMID -- bad: Res(1) -- GND
+    codec.ADCVREF -- cadc: Cap(1uF) -- GND
+    codec.DACVREF -- cdac: Cap(1uF) -- GND
+    mcu.i2c(bus) -- codec.i2c
+    mcu.i2s(sound) -- codec.sound
+
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        en_s: BenchSupply
+        en_s.P -- mcu.EN
+        en_s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board {
+        test-points none
+        place mcu edge bottom
+        rules { clearance 0.18mm }
+    }
+}
+
+scenario it-shows for 150ms {
+    set s.volts 3.3V
+    set en_s.volts 3.3V
+    expect volts V3 3.2V..3.4V from 10ms
+}

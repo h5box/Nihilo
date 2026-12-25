@@ -1,0 +1,17 @@
+# MPS MP2315 (Rev. 1.01, 1/8/2014, TSOT23-8).
+# SW p. 2 allows -0.3 V DC (-5 V for < 10 ns); BST abs max is VSW + 6 V (34 V at SW = 28 V). Ambient range and ESD ratings are not published in Rev. 1.01.
+part,what,pin,low,high,page
+Mp2315,absolute,AAM,-0.3V,6V,2
+Mp2315,absolute,IN,-0.3V,28V,2
+Mp2315,operating,IN,4.5V,24V,2
+Mp2315,absolute,SW,-5V,28V,2
+Mp2315,absolute,BST,-0.3V,34V,2
+Mp2315,absolute,EN/SYNC,-0.3V,6V,2
+Mp2315,max,EN/SYNC,,100uA,10
+Mp2315,absolute,VCC,-0.3V,6V,2
+Mp2315,absolute,FB,-0.3V,6V,2
+Mp2315,amps,,,3A,1
+Mp2315,peak-amps,,,4.5A,3
+Mp2315,watts,,,1.25W,2
+Mp2315,theta-ja,,,100C/W,2
+Mp2315,junction,,-40C,125C,2
