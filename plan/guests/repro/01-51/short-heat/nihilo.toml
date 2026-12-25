@@ -1,0 +1,4 @@
+[device]
+name = "repro-short-heat"
+version = "0.1.0"
+firmware = ["fw/main.c"]

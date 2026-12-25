@@ -1,0 +1,52 @@
+use mcu/ch32v003
+use power/ams1117
+use transistor/bipolar
+use passive
+use world/adapter
+
+device ReproMadHeat {
+    net V12 12V
+    net V3V3 3.3V
+    net DRIVE
+    net BEAT
+    net BASE
+    net MID
+    net COL
+    net GND ground
+
+    reg: Ams1117_33
+    reg.VIN -- V12
+    reg.VOUT -- V3V3
+    reg.GROUND -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    mcu.out(drive) -- DRIVE -- rpd: Res(10k) -- GND
+    mcu.out(beat) -- BEAT -- rbeat: Res(10k) -- GND
+    DRIVE -- rb: Res(6.8k) -- BASE
+
+    q: Mmbt3904
+    q.B -- BASE
+    q.E -- GND
+    q.C -- COL
+    V12 -- rload1: PowerRes(47, 1W) -- MID -- rload2: PowerRes(47, 1W) -- COL
+
+    safety {
+        temperature q ..150C
+    }
+
+    board { size 40mm x 30mm }
+    harness {
+        psu: Adapter(12V, cable: 0m)
+        psu.P -- V12
+        psu.N -- GND
+    }
+}
+
+scenario run for 1.2s {
+    expect volts V3V3 3.2V..3.4V from 20ms
+    expect volts BEAT 2.5V..3.4V from 70ms to 85ms
+    expect volts BEAT 0V..0.5V from 120ms to 135ms
+    expect volts BEAT 2.5V..3.4V from 170ms to 185ms
+}

@@ -1,0 +1,59 @@
+use passive
+use diode/zener
+use transistor/ao3400a
+use transistor/ao3401a
+use world/bench-supply
+
+device Cascade {
+    brief "Repro for faults play_chain ways[0] dropping cascading safety failures"
+
+    net V12 12V
+    net VCTRL 3.3V
+    net GND ground
+    net PGATE
+    net SW12
+    net MID
+    net OUT
+
+    q_en: Ao3400a
+    VCTRL -- r_in: Res(1k) -- q_en.G
+    q_en.G -- r_pd: Res(10k) -- GND
+    q_en.S -- GND
+
+    q_hi: Ao3401a
+    q_hi.S -- V12
+    q_hi.D -- SW12
+    V12 -- r_pu: Res(10k) -- PGATE
+    PGATE -- r_g: Res(10k) -- q_en.D
+    q_hi.G -- PGATE
+
+    SW12 -- r_drop1: PowerRes(47, 1W) -- MID -- r_drop2: PowerRes(10, 1W) -- OUT
+    OUT -- d_clamp: Zener(5.1V) -- GND
+    OUT -- r_bleed: Res(100k) -- GND
+
+    board {
+        size 40mm x 30mm
+        test-points none
+    }
+
+    harness {
+        ps: BenchSupply
+        ps.P -- V12
+        ps.N -- GND
+        ctrl: BenchSupply
+        ctrl.P -- VCTRL
+        ctrl.N -- GND
+    }
+
+    safety {
+        volts OUT ..7V
+    }
+}
+
+scenario pulse for 2s {
+    set ps.volts 12V
+    set ctrl.volts 3.3V
+    at 100ms set ctrl.volts 0V
+    expect volts OUT 4.5V..6V from 20ms to 80ms
+    expect volts OUT ..0.5V from 200ms
+}

@@ -1,0 +1,57 @@
+use mcu/ch32v003
+use power/ams1117
+use transistor/ao3400a
+use transistor/ao3401a
+use passive
+use world/adapter
+
+device ReproMadOvervolt {
+    net V12 12V
+    net V3V3 3.3V
+    net DRIVE
+    net BEAT
+    net PGATE
+    net SWOUT
+    net GND ground
+
+    reg: Ams1117_33
+    reg.VIN -- V12
+    reg.VOUT -- V3V3
+    reg.GROUND -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    mcu.out(drive) -- DRIVE -- rpd: Res(10k) -- GND
+    mcu.out(beat) -- BEAT -- rbeat: Res(10k) -- GND
+
+    q1: Ao3400a
+    q1.G -- DRIVE
+    q1.S -- GND
+    q1.D -- PGATE
+    V12 -- rpu: Res(10k) -- PGATE
+
+    hs: Ao3401a
+    hs.S -- V12
+    hs.G -- PGATE
+    hs.D -- SWOUT
+
+    SWOUT -- c_low: Cap(10uF, 6.3V) -- GND
+    SWOUT -- r_bleed: Res(10k) -- GND
+
+    safety {
+        temperature q1 ..150C
+    }
+
+    board { size 40mm x 30mm }
+    harness {
+        psu: Adapter(12V, cable: 0m)
+        psu.P -- V12
+        psu.N -- GND
+    }
+}
+
+scenario run for 1.2s {
+    expect volts V3V3 3.2V..3.4V from 20ms
+    expect frequency BEAT 8Hz..12Hz from 100ms
+}
