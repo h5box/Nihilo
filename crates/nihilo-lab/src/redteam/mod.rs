@@ -150,7 +150,7 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w
     let sparks = o.only.is_empty() || o.only.iter().any(|x| x == FIRST);
     let teller = report.attacks.iter().position(|a| a.category == "esd").or(sparks.then_some(0));
     if let Some(a) = teller.and_then(|i| report.attacks.get_mut(i)) {
-        a.findings.extend(explain::untouched(surface));
+        a.findings.extend(explain::untouched(&surface.spared));
     }
     if o.only.is_empty() || o.only.iter().any(|x| x == "stimulus") {
         report.attacks.last_mut().into_iter().for_each(|a| {

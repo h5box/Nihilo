@@ -72,7 +72,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         origin: Some(n.head.span.clone()),
     };
     once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes", "judge"], diags);
-    const WORDS: &[&str] = &["ambient", "nodes", "judge", "at", "set", "pulse", "press", "send", "expect"];
+    const WORDS: &[&str] = &["before", "ambient", "nodes", "judge", "at", "set", "pulse", "press", "send", "hang", "expect"];
     each_node(n.block.as_deref().unwrap_or(&[]), "a scenario", WORDS, diags, |x, span, _| {
         match x.head.text.as_str() {
             // Sets the starting temperature; later changes use `at`.
@@ -127,7 +127,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                     }
                 }
             }
-            "set" | "pulse" | "press" | "send" => s.steps.push(step(0.0, x, d)?),
+            "set" | "pulse" | "press" | "send" | "hang" => s.steps.push(step(0.0, x, d)?),
             "expect" => {
                 let (node, check) = expect(x, d, duration)?;
                 s.expects.push(Expect { node, check, text: sources(span), origin: Some(span.clone()) });
@@ -147,6 +147,24 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
     }
     s.steps.sort_by(|a, b| a.at.total_cmp(&b.at));
     Some(s)
+}
+
+/// One action as a scenario writes it, such as `set env.temperature 45C over 2s`, for a device that runs already.
+pub fn action(text: &str, d: &Design) -> Result<Action, Diag> {
+    device_step(0.0, &alone(text)?, d)
+}
+
+/// The one statement of a line that nobody finds in a file.
+pub(crate) fn alone(text: &str) -> Result<Syntax, Diag> {
+    let mut diags = Diags::default();
+    let mut all = crate::parser::parse("", text, &mut diags);
+    if let Some(e) = diags.0.into_iter().next() {
+        return Err(e);
+    }
+    match (all.pop().map(|s| s.kind), all.is_empty()) {
+        (Some(StmtKind::Node(n)), true) => Ok(n),
+        _ => Err(Diag::error("E020", "expected one action, such as `set env.temperature 45C`")),
+    }
 }
 
 /// What can happen to a device, for one of a machine.
@@ -213,12 +231,21 @@ fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
             takes_text(d, part, arg)?;
             Action::Send { part, bytes: a.string("the text to send")?.as_bytes().to_vec() }
         }
+        // hang mcu
+        "hang" => {
+            let arg = a.next("a microcontroller")?;
+            let part = find_part(d, arg)?;
+            if d.def(part).class != PartClass::Mcu || d.def(part).behavior.is_none() {
+                return Err(wrong(arg, "a microcontroller"));
+            }
+            Action::Hang { part }
+        }
         "ambient" => {
             let celsius = celsius(&mut a)?;
             let over = if a.eat("over") { a.positive(Unit::Second)? } else { 0.0 };
             Action::Ambient { celsius, over }
         }
-        _ => return Err(unknown(&n.head, "an action", &["set", "pulse", "press", "send", "ambient", "node"])),
+        _ => return Err(unknown(&n.head, "an action", &["set", "pulse", "press", "send", "hang", "ambient", "node"])),
     };
     a.done()?;
     Ok(Step { at, node: None, action })
@@ -448,6 +475,23 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
                 Seen::Once(by) => Expectation::Color { part, range, by },
                 Seen::Always(from, to) => Expectation::ColorThroughout { part, range, from, to },
             }
+        }
+        // expect fault adc "beyond its range" from 1s by 2s
+        "fault" => {
+            let arg = a.next("a part")?;
+            let part = find_part(d, arg)?;
+            if d.def(part).behavior.is_none() {
+                let e = Diag::error("E070", format!("nothing in {} reports a fault", d.parts[part].path)).at(&arg.span);
+                return Err(e.help("the model of a part does, written in C; what a part bears is judged without being asked"));
+            }
+            let quoted = a.peek().is_some_and(|x| matches!(x.value, Value::Str(_)));
+            let text = if quoted { a.string("a text")?.to_string() } else { String::new() };
+            let from = if a.eat("from") { moment(&mut a, duration)? } else { 0.0 };
+            let by = if a.eat("by") || a.eat("to") { moment(&mut a, duration)? } else { duration };
+            if from >= by {
+                return Err(Diag::error("E070", "this window is empty").at(&n.head.span));
+            }
+            Expectation::Fault { part, text, from, by }
         }
         // expect term "T=25" by 1s
         _ => {

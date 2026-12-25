@@ -23,13 +23,16 @@ enum {
 };
 #define ST_UPDATE BIT(30)
 #define ST_VALID BIT(29)
+/* From the request to the edge at which a value may be read: with 50 to 150 ns hal_micros() takes the 55 cycles of a
+ * real chip. */
+#define VALID_AFTER 100000
 #define PERIOD_MODE BIT(30)
 #define UNIT_SEL BIT(31)
 #define UNIT_ON(n) BIT(30 - (n))
 #define TARGET_ON(n) BIT(24 - (n))
 
 static const reg systimer_regs[] = {
-    {ST_OP, 2, PLAIN, 0, ST_UPDATE | ST_VALID, "SYSTIMER_UNITn_OP_REG"},
+    {ST_OP, 2, SHOWN, 0, ST_UPDATE | ST_VALID, "SYSTIMER_UNITn_OP_REG"},
     {ST_VALUE_HI, 4, PLAIN, 0, 0, "SYSTIMER_UNITn_VALUE_REG"},
     {ST_CONF, 1, PLAIN, 0x46000000, 0xffc00000, "SYSTIMER_CONF_REG"},
     {ST_LOAD_HI, 4, PLAIN, 0, ~0u, "SYSTIMER_UNITn_LOAD_REG"},
@@ -50,6 +53,18 @@ static bool unit_counts(const chip *c, int unit) {
 static uint64_t unit_count(const chip *c, int unit) {
     uint64_t more = unit_counts(c, unit) ? (c->now - c->systimer.since[unit]) / SYSTIMER_PS : 0;
     return (c->systimer.count[unit] + more) & COUNT_MASK;
+}
+
+/* The 16 MHz are made from the crystal of 40 MHz, so that their edges lie two and three of its periods apart. */
+static nh_time systimer_edge(nh_time from) {
+    nh_time pair = from / (2 * SYSTIMER_PS) * (2 * SYSTIMER_PS), into = from - pair;
+    return pair + (into == 0 ? 0 : into <= 50000 ? 50000 : 2 * SYSTIMER_PS);
+}
+
+static uint32_t systimer_reads(const chip *c, uint32_t at) {
+    if (at - ST_OP < 2)
+        return c->systimer.valid[at - ST_OP] <= c->now ? ST_VALID : 0;
+    return c->systimer.r[ST_RAW] & c->systimer.r[ST_ENA];
 }
 
 static int unit_of_target(const chip *c, int n) {
@@ -121,11 +136,12 @@ static void systimer_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint3
     } else if (at - ST_OP < 2) {
         int unit = (int)(at - ST_OP);
         r[at] = old;
-        if (value & ST_UPDATE) { /* TRM 10.5.1; the few cycles that this takes are left out */
+        if (value & ST_UPDATE) { /* TRM 10.5.1 */
             uint64_t count = unit_count(c, unit);
             r[ST_VALUE_HI + 2 * unit] = (uint32_t)(count >> 32);
             r[ST_VALUE_HI + 2 * unit + 1] = (uint32_t)count;
-            r[at] = ST_VALID;
+            c->systimer.valid[unit] = systimer_edge(c->now + VALID_AFTER);
+            r[at] = 0;
         }
         return;
     } else if (at - ST_TARGET_CONF < 3) {

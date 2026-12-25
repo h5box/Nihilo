@@ -23,7 +23,7 @@ enum {
 #define BOARD_ENABLE ((hal_pin)PIN_ENABLE)
 #define BOARD_ZERO ((hal_pin)PIN_ZERO)
 #define BOARD_PERMIT ((hal_pin)PIN_PERMIT)
-#define BOARD_FAULT ((hal_pin)PIN_FAULT)
+#define BOARD_TRIP ((hal_pin)PIN_FAULT)
 #define BOARD_LED ((hal_pin)PIN_LED)
 #define BOARD_ENC_CS ((hal_pin)PIN_CS)
 #define BOARD_AMPS_U ((hal_adc){PIN_AMPS_U})

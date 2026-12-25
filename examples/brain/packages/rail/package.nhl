@@ -1,0 +1,14 @@
+package "1.0.0"
+brief "The 24 V of a robot whose joints brake"
+
+// The battery or the adapter gives 24 V, 7 cells between 21 V and 29.4 V. Joints that brake give their energy back
+// and fade out at 32 V, as `firmware/foc` has it: every board on the rail works up to 33 V. Down to
+// nothing, because a cell runs empty and a plug is pulled.
+part Rail {
+    class harness
+    brief "24 V, lifted to 33 V by joints that brake"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 24V 0V..33V "voltage at the plug"
+    model { supply s P N volts volts ohms 0.05ohm }
+}

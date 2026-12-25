@@ -8,6 +8,7 @@ use super::moments::Moment;
 use super::random::Random;
 use super::stop::Cut;
 use super::unseen::Unseen;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_native::Injection;
 use std::collections::BTreeMap;
@@ -149,13 +150,11 @@ impl Facts<'_> {
             if (f.contact.is_some() || f.cells) && !f.usb {
                 self.wrong_supply(f, out);
             }
-            for share in [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1] {
+            for share in [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1].into_iter().filter(|_| turns) {
                 let v = f.volts * share;
                 let a = new(format!("sags to {}", volts(v))).speaks(share == 0.5);
                 out.push(a.volts(0.0, f, v).volts(0.3, f, f.volts));
             }
-            let a = new("falls and rises slowly".into());
-            out.push(ramp(ramp(a, f, f.volts, 0.0, 0.0, SLOWLY), f, 0.0, f.volts, SLOWLY, SLOWLY));
             for ohms in [0.25, 1.0, 3.0] {
                 let owed = if f.usb && ohms <= USB_CABLE_OHMS { During::Everything } else { During::Nothing };
                 let a = new(format!("behind {} of cable", format_si(ohms, Unit::Ohm))).owes(owed);
@@ -403,7 +402,7 @@ impl Facts<'_> {
             }
             // While it starts: at moments spread evenly over the orders of magnitude,
             // and shortly after something has begun.
-            let mut starts: Vec<f64> = (0..STARTS).map(|i| 1e-5 * (self.seconds / 1e-5).powf(i as f64 / STARTS as f64)).collect();
+            let mut starts: Vec<f64> = (0..STARTS).map(|i| 1e-5 * (self.seconds / 1e-5).powf_(i as f64 / STARTS as f64)).collect();
             starts.extend(self.events.iter().map(|t| t + 50e-6));
             starts.sort_by(f64::total_cmp);
             let cuts = [20e-6, 1e-3, 5e-3, 20e-3, 0.1, 0.5];
@@ -541,14 +540,21 @@ impl Facts<'_> {
     /// Whether the knobs of a part say how pieces of it differ, not what happens
     /// around it.
     fn is_piece(&self, part: PartId) -> bool {
-        !matches!(self.d.def(part).class, PartClass::Sensor | PartClass::Switch | PartClass::Harness)
+        !matches!(self.handled(part), PartClass::Sensor | PartClass::Switch | PartClass::Harness)
+    }
+
+    /// The class of a part, by who has it in hands. A battery that is wired to the device is delivered with it, but is
+    /// plugged, turned round, emptied and filled by people, like what the harness brings.
+    fn handled(&self, part: PartId) -> PartClass {
+        let def = self.d.def(part);
+        if def.class == PartClass::Battery && !def.on_board() { PartClass::Harness } else { def.class }
     }
 
     /// What the device owes while this knob is turned.
     fn owed(&self, k: &Knob) -> During {
         let def = self.d.def(k.part);
-        let is_plug = def.class == PartClass::Harness && k.stimulus == CONNECTED;
-        match def.class {
+        let is_plug = self.handled(k.part) == PartClass::Harness && k.stimulus == CONNECTED;
+        match self.handled(k.part) {
             _ if is_plug || def.stimuli.iter().any(|s| s.name == k.stimulus && s.passing) => During::Nothing,
             // Either way round.
             PartClass::Harness if is_usb(self.d, k.part) => During::Everything,

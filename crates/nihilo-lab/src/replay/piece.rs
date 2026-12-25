@@ -66,7 +66,7 @@ impl<'a> Pieces<'a> {
             add(nominal, x.value, AT_LEAST * nominal.abs(), knob);
         }
         for (i, f) in surface.feeds.iter().enumerate() {
-            if f.knob.as_ref().is_none_or(|k| !script.plays(f.part, k)) {
+            if !f.inside && f.knob.as_ref().is_none_or(|k| !script.plays(f.part, k)) {
                 add(f.volts, f.range(), 0.0, Knob::Feed(i));
             }
         }
@@ -109,7 +109,7 @@ impl<'a> Pieces<'a> {
     }
 
     pub fn moves(&self, shares: &[f64]) -> Vec<Move> {
-        self.all.iter().zip(shares).map(|(x, s)| self.turn(x, x.nominal + s * (x.tried - x.nominal))).collect()
+        self.all.iter().zip(shares).filter_map(|(x, s)| self.turn(x, x.nominal + s * (x.tried - x.nominal))).collect()
     }
 
     /// The deviations of such a piece that do most, in words.

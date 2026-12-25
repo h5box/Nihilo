@@ -1,5 +1,6 @@
 //! The native back end: compiles a design and its firmware into an executable
 //! that behaves like the finished device. See docs/ARCHITECTURE.md.
+#![deny(clippy::disallowed_methods)]
 
 pub mod aot;
 pub mod board;
@@ -14,6 +15,7 @@ pub mod host;
 mod joints;
 pub mod judge;
 pub mod machine;
+pub mod mad;
 pub mod names;
 pub mod number;
 pub mod ops;
@@ -28,6 +30,7 @@ pub use firmware::{Firmware, board_header, build_firmware, firmware_files, heade
 pub use host::Host;
 pub use judge::{Overload, findings, junction_watts, overloads};
 pub use machine::{Played, Stand, Whole};
+pub use mad::{Does, Mad, MadChip};
 pub use run::{At, Seconds, run_scenario, run_while};
 pub use session::{Broken, Heard, Injection, RunOptions, Session, SessionOptions, Snapshot};
 

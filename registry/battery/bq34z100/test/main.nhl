@@ -39,8 +39,9 @@ device Test {
     d.BAT -- SENSE
     VBAT -- r1: Res(100k) -- r2: Res(100k) -- r3: Res(100k) -- r4: Res(100k) -- SENSE -- r5: Res(22k) -- GND
     SENSE -- c1: Cap(100nF) -- GND
-    // Stands for the thermistor of the battery, at 25 C.
-    V25 -- rt: Res(10k) -- d.P6_TS
+    // Stands for the thermistor of the battery, at 27.4 C. At 25 C it had 2981.5 tenths of a kelvin, and
+    // the last bit decided whether the gauge says 2981 or 2982.
+    V25 -- rt: Res(9.1k) -- d.P6_TS
     mcu.i2c(bus) -- d.i2c
 
     j: Header4
@@ -78,9 +79,9 @@ device Test {
 // take 1.39 mAh a second, and leave 14.95 V, read as 14.911 V.
 scenario counts for 24s {
     at 0ms set bench.volts 15.2V
-    expect term "% 42 mAh 210 of 500 mV 15161 mA 0 dC 250 min 65535" by 6s
+    expect term "% 42 mAh 210 of 500 mV 15161 mA 0 dC 274 min 65535" by 6s
     at 8s set load.amps 5A
-    expect term "mV 14911 mA -5000 dC 250" by 12s
+    expect term "mV 14911 mA -5000 dC 274" by 12s
     // 210 mAh less 15 s of 5 A, and no more than 16 s of it.
     expect term "% 38 mAh 189" by 24s
     expect term never "mAh 187"

@@ -1,0 +1,3 @@
+[device]
+name = "usb-c-5v"
+hardware = "main.nhl"

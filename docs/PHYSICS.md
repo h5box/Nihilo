@@ -42,7 +42,9 @@ layer to layer through laminate and plated holes, and leaves through the surface
   current makes it in the resistance of its channel: mean times largest current, the only two that
   a run keeps, times the resistance at the gate voltage of the run, but no more than all its heat.
   The product is no less than the mean square, so this errs to the warm side. Heat of a
-  transistor that is not driven to the end stays, and that at its edges. The report states the
+  transistor that is not driven to the end stays, and that at its edges. A chip that switches a load through transistors
+  of its own, up to 2 ohm each and without a linear regulator beside them, tells only the current of its supply: the
+  square of the largest counts, which mostly makes all of its heat grow. DRV8871 draws 1.55 times at 125 C. The report states the
   watts at the temperature found. Growth ends at 1083 C, where copper melts: a transistor that runs
   away gets a temperature that no part has.
 - **Currents** warm the copper that they pass: `t E^2` of the field that "Voltage lost in copper"

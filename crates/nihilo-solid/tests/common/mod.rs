@@ -40,7 +40,7 @@ pub fn assembled(c: &Compiled) -> nihilo_solid::Assembled {
 pub fn all_assembled(c: &Compiled) -> Vec<nihilo_solid::Assembled> {
     let solids: Vec<_> = c.solids.iter().map(|s| (s, build(s).unwrap())).collect();
     let parts: Vec<_> = solids.iter().map(|(a, b)| (*a, b)).collect();
-    let (all, diags) = nihilo_solid::assemble(&c.assemblies, &parts);
+    let (all, diags) = nihilo_solid::assemble(&c.assemblies, &parts, Vec::new());
     assert!(diags.0.is_empty(), "{:#?}", diags.0);
     assert_eq!(all.len(), c.assemblies.len());
     all

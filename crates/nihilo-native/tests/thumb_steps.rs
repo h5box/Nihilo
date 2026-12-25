@@ -32,8 +32,26 @@ struct Chip {
     target: &'static str,
     cpu: &'static str,
 }
+impl Chip {
+    /// For the parts of ways.s.
+    fn symbol(&self) -> &'static str {
+        match self.core {
+            Core::M0Plus => "-Wa,-defsym,SMALL=1",
+            Core::M4F => "-Wa,-defsym,LARGE=1",
+            Core::M33 => "-Wa,-defsym,LATER=1",
+        }
+    }
+    fn isa(&self) -> &'static str {
+        match self.core {
+            Core::M0Plus => "cortex-m0plus",
+            Core::M4F => "cortex-m4",
+            Core::M33 => "cortex-m33",
+        }
+    }
+}
 const M4: Chip = Chip { core: Core::M4F, target: "thumbv7em-none-eabihf", cpu: "cortex-m4" };
 const M0: Chip = Chip { core: Core::M0Plus, target: "thumbv6m-none-eabi", cpu: "cortex-m0" };
+const M33: Chip = Chip { core: Core::M33, target: "thumbv8m.main-none-eabihf", cpu: "cortex-m33" };
 
 /// An instruction as it is written, the first half in the upper bits of a long one.
 #[derive(Clone, Copy)]
@@ -76,7 +94,7 @@ impl Writer<'_> {
     /// Puts a value into a register, by way of a low one if there is no other.
     fn set(&mut self, r: Reg, v: u32) {
         let low = if r == 13 || (r > 7 && self.chip.core == Core::M0Plus) { 7 } else { r };
-        if self.chip.core == Core::M4F {
+        if self.chip.core != Core::M0Plus {
             for (op, v) in [(0xf240_0000, v & 0xffff), (0xf2c0_0000, v >> 16)] {
                 let (imm4, i, imm3, imm8) = (v >> 12, v >> 11 & 1, v >> 8 & 7, v & 0xff);
                 self.put(long(op | i << 26 | imm4 << 16 | imm3 << 12 | u32::from(low) << 8 | imm8));
@@ -193,7 +211,12 @@ impl Writer<'_> {
             // These choose the way, stand in ways.s, or belong to the model of the core.
             Insn::Branch { .. } | Insn::Call { .. } | Insn::Bx { .. } | Insn::Blx { .. } | Insn::Table { .. } | Insn::Cbz { .. } => None,
             Insn::It { .. } | Insn::Svc(_) | Insn::Bkpt(_) | Insn::Udf(_) | Insn::Cps { .. } | Insn::Mrs { .. } | Insn::Msr { .. } => None,
+            Insn::Coprocessor(_) | Insn::TestTarget { .. } => None,
             Insn::LoadExclusive { .. } | Insn::StoreExclusive { .. } | Insn::ClearExclusive => None,
+            Insn::LoadOrdered { size, n, .. } | Insn::StoreOrdered { size, n, .. } => {
+                let at = self.address(size.bytes());
+                base(n, at)
+            }
             Insn::Hint(Hint::Wfe | Hint::Wfi | Hint::Sev) => None,
             // QEMU collects exceptions in FPSCR and we do not.
             Insn::Vmsr { .. } => None,
@@ -223,7 +246,7 @@ impl Writer<'_> {
     fn one(&mut self, kinds: &[Vec<Raw>]) {
         let kind = self.random.below(kinds.len() as u32) as usize;
         let raw = *self.random.pick(&kinds[kind]);
-        let conditional = self.chip.core == Core::M4F && self.random.below(6) == 0;
+        let conditional = self.chip.core != Core::M0Plus && self.random.below(6) == 0;
         // The state of an IT for one instruction.
         let state = if conditional { (self.random.below(14) << 4 | 8) as u8 } else { 0 };
         let Some(insn) = self.decoded(raw, self.at(), state) else { return };
@@ -267,12 +290,12 @@ impl Writer<'_> {
     fn branch(&mut self) {
         let (by, condition) = (self.random.below(7), self.random.below(14));
         match self.random.below(4) {
-            0 if self.chip.core == Core::M4F => {
+            0 if self.chip.core != Core::M0Plus => {
                 self.put(long(0xf000_8000 | condition << 22 | by));
                 (0..by).for_each(|_| self.put(short(0xbf00)));
                 return;
             }
-            1 if self.chip.core == Core::M4F => {
+            1 if self.chip.core != Core::M0Plus => {
                 let (not, n) = (self.random.below(2), self.random.below(8));
                 self.put(short(0xb100 | not << 11 | by << 3 | n));
             }
@@ -305,10 +328,12 @@ fn kinds(core: Core, random: &mut Random) -> Vec<Vec<Raw>> {
     let shorts = (0..0xe800).map(short);
     let longs: Vec<Raw> = (0..1_500_000).map(|_| long(0xe800_0000 | random.next())).filter(|r| r.bits >> 27 != 0x1c).collect();
     // What is rare among all numbers: VCVT, VSQRT and the like, products, parallel additions
+    let kinds_of = if core == Core::M33 { 4 } else { 3 };
     let rare: Vec<Raw> = (0..400_000)
         .map(|i| {
             let any = random.next();
-            long([0xeeb0_0a00 | any & 0x007f_f0ff, 0xfa80_f000 | any & 0x007f_0fff, 0xfb00_0000 | any & 0x00ff_ffff][i % 3])
+            let later = 0xfe00_0a00 | any & 0x00ff_f0ef;
+            long([0xeeb0_0a00 | any & 0x007f_f0ff, 0xfa80_f000 | any & 0x007f_0fff, 0xfb00_0000 | any & 0x00ff_ffff, later][i % kinds_of])
         })
         .collect();
     for raw in shorts.chain(longs).chain(rare) {
@@ -471,7 +496,7 @@ fn c(at: u32, inst: &ops::Inst) -> String {
                 format!("store({} + {:#x}u, {}, {bytes}, {});", value(at.base), at.plus as u32, value(*from), u8::from(*aligned))
             }
             // Nobody sets the trap here.
-            Op::Divisor(_) => String::new(),
+            Op::Divisor(_) | Op::Limit(_) => String::new(),
             Op::Zeros { .. } => panic!("no core by Arm says so: {op:?}"),
             Op::When(c) => {
                 open += 1;
@@ -495,7 +520,7 @@ fn compare(chip: &Chip, name: &str, seed: u64, size: usize) {
 
     // The part written by hand, which is linked to stand behind the numbers in front.
     let source = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/thumb/ways.s");
-    let small = if chip.core == Core::M0Plus { "-Wa,-defsym,SMALL=1" } else { "-Wa,-defsym,LARGE=1" };
+    let small = chip.symbol();
     let shift = format!("-Wl,-Ttext={:#x}", CODE as usize + AROUND);
     let (cpu, target) = (format!("-mcpu={}", chip.cpu), format!("--target={}", chip.target));
     let options = [&target, &cpu, small, "-nostdlib", "-fuse-ld=lld", &shift, "-Wl,-e,0", source, "-o"];
@@ -513,7 +538,7 @@ fn compare(chip: &Chip, name: &str, seed: u64, size: usize) {
     while w.code.len() < end {
         match w.random.below(20) {
             0 => w.branch(),
-            1 if chip.core == Core::M4F => w.block(&kinds),
+            1 if chip.core != Core::M0Plus => w.block(&kinds),
             _ => w.one(&kinds),
         }
     }
@@ -635,6 +660,11 @@ fn large_core() {
     compare(&M4, "steps-m4", 1, 20_000);
 }
 
+#[test]
+fn later_core() {
+    compare(&M33, "steps-m33", 1, 20_000);
+}
+
 /// `SEEDS=5..50` takes others.
 #[test]
 #[ignore = "takes minutes"]
@@ -643,6 +673,7 @@ fn campaign() {
     let (from, to) = seeds.split_once("..").expect("a range");
     for seed in from.parse::<u64>().unwrap()..to.parse().unwrap() {
         compare(&M4, "steps-campaign-m4", seed, 40_000);
+        compare(&M33, "steps-campaign-m33", seed, 40_000);
         compare(&M0, "steps-campaign-m0", seed, 10_000);
     }
 }

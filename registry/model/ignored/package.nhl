@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Lets the model of a driver say that it is asked to move something while it sleeps, is switched off or has a fault"

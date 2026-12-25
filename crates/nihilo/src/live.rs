@@ -1,6 +1,6 @@
 //! `nihilo sim --live`: the device keeps pace with the clock on the wall, and every serial cable
 //! that ends at a computer ends at a pseudo terminal of this one, which programs of others open like
-//! the port of a USB adapter. Windows has none, so there it ends at a port of TCP.
+//! the port of a USB adapter. One more takes what a scenario would do. Windows has none, so there it ends at a port of TCP.
 
 use nihilo_ir::machine::MachineScenario;
 use nihilo_ir::*;
@@ -11,12 +11,16 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
+#[path = "live/control.rs"]
+mod control;
 #[cfg(unix)]
 #[path = "live/terminal.rs"]
 mod end;
 #[cfg(windows)]
 #[path = "live/tcp.rs"]
 mod end;
+use control::Control;
+pub use control::Runs;
 use end::End;
 
 /// The device is never further behind without an answer to what has been typed, s. Also how much
@@ -34,8 +38,12 @@ const ASK: f64 = 0.2;
 const SLOW: f64 = 0.98;
 /// Of a terminal that has no rate, such as a USB port: bytes per second.
 const USB: f64 = 1e6;
+/// The terminal at which one does to the device what a scenario does.
+const CONTROL: &str = "control";
 /// Seconds, 46 days: how long a session can be.
 const LONGEST: f64 = 4e6;
+/// Whoever has said `quit` can read the answer for so long: with this process its terminal is gone, and all that is in it.
+const FAREWELL: Duration = Duration::from_millis(200);
 
 /// How it went.
 pub struct Lived {
@@ -44,6 +52,8 @@ pub struct Lived {
     pub on_the_wall: f64,
     /// Where each terminal was: its path in the device, and that of this computer.
     pub ports: Vec<(String, PathBuf)>,
+    /// And that at which the device is told what happens to it.
+    pub control: PathBuf,
 }
 
 impl Lived {
@@ -107,13 +117,13 @@ impl Port {
 
 /// A name that is the same the next time: `build/live/term` for the terminal `term`, and `build/live/hub/term`
 /// for that of the unit `hub`.
-fn link(folder: &Path, port: &Port) -> Result<PathBuf, Diag> {
-    let at = folder.join(&port.path);
+fn link(folder: &Path, name: &str, end: &End) -> Result<PathBuf, Diag> {
+    let at = folder.join(name);
     let cannot = |e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", at.display()));
     std::fs::create_dir_all(at.parent().unwrap_or(folder)).map_err(cannot)?;
     match std::fs::remove_file(&at) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(cannot(e)),
-        _ => port.end.leave(&at).map_err(cannot)?,
+        _ => end.leave(&at).map_err(cannot)?,
     }
     Ok(at)
 }
@@ -163,21 +173,30 @@ pub fn machine(stand: &Stand, sc: Option<&MachineScenario>, fidelity: Fidelity) 
 pub fn live(
     s: &mut Session,
     d: &Design,
+    runs: Runs,
     seconds: Option<f64>,
     folder: &Path,
     look: &mut dyn FnMut(&mut Session) -> Result<(), Diag>,
     w: &mut Watch,
 ) -> Result<Lived, Diag> {
     let mut ports = s.terminals().into_iter().map(|p| Port::open(d, p)).collect::<Result<Vec<_>, _>>()?;
-    let mut lived = Lived { seconds: 0.0, on_the_wall: 0.0, ports: Vec::new() };
+    let mut lived = Lived { seconds: 0.0, on_the_wall: 0.0, ports: Vec::new(), control: PathBuf::new() };
     for p in &ports {
-        let at = link(folder, p)?;
+        let at = link(folder, &p.path, &p.end)?;
         w.say(format!("`{}` is {}, also {}", p.path, p.end.name(), at.display()));
         lived.ports.push((p.path.clone(), at));
     }
     if ports.is_empty() {
         w.say("there is no serial cable to a computer; notes come here");
     }
+
+    // The name belongs to a terminal of the device if it has one that is called so.
+    let name = if ports.iter().any(|p| p.path == CONTROL) { "nihilo-control" } else { CONTROL };
+    let end = End::open(None)?;
+    let at = link(folder, name, &end)?;
+    w.say(format!("{} takes `set PART.STIMULUS VALUE` and `help`, {} is the same", at.display(), end.name()));
+    lived.control = at.clone();
+    let mut control = Control::new(end, at, runs);
 
     let begun = Instant::now();
     // Wall time that has been given up, and at the last look: the device's time and the clock's.
@@ -187,7 +206,7 @@ pub fn live(
     loop {
         let wall = begun.elapsed().as_secs_f64();
         (lived.seconds, lived.on_the_wall) = (s.now(), wall);
-        if w.cancel.load(Ordering::Relaxed) || wall >= until || s.now() + STRIDE >= LONGEST {
+        if control.over || w.cancel.load(Ordering::Relaxed) || wall >= until || s.now() + STRIDE >= LONGEST {
             break;
         }
         let due = wall - lost;
@@ -202,15 +221,18 @@ pub fn live(
                 s.send(None, p.part, &bytes)?;
             }
         }
-        s.run_until(due.min(s.now() + STRIDE))?;
+        control.act(s)?;
+        control.serve(s)?.iter().for_each(|text| w.say(text));
+        s.run_until(due.min(s.now() + STRIDE).min(control.next()))?;
         for heard in s.hear()? {
             for l in heard.log {
                 let sign = if l.fault { "FAULT " } else { "" };
                 w.say(format!("{:.6} s  {sign}{}: {}", l.at, l.part, l.text));
             }
             for (part, bytes) in heard.text {
-                if let Some(p) = ports.iter_mut().find(|p| p.part == part) {
-                    p.end.write(&bytes)?;
+                match ports.iter_mut().find(|p| p.part == part) {
+                    Some(p) => p.end.write(&bytes)?,
+                    None => control.hears(part, &bytes)?.iter().for_each(|text| w.say(text)),
                 }
             }
         }
@@ -229,6 +251,9 @@ pub fn live(
             look(s)?;
             ports.iter_mut().filter_map(Port::complaint).for_each(|text| w.say(&text));
         }
+    }
+    if control.over {
+        std::thread::sleep(FAREWELL);
     }
     Ok(lived)
 }

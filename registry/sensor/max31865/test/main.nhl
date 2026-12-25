@@ -1,6 +1,4 @@
 // A PT100 that a small processor asks for its temperature.
-// Nothing protects the terminal: sparks there, and 5 V while the supply is off, go on to REFINM and
-// ISENSOR, which bear less than the pins for the sensor.
 use mcu/ch32v003
 use sensor/max31865
 use connector/screw-terminal
@@ -24,27 +22,17 @@ device Test {
     mcu: Ch32v003
     mcu.VDD -- V3
     mcu.VSS -- GND
-    t: Max31865
-    t.VDD -- V3
-    t.DVDD -- V3
-    t.GND1 -- GND
-    t.GND2 -- GND
-    t.DGND -- GND
-    t.PAD -- GND
-    mcu.out(cs) -- t.CS
-    mcu.out(sclk) -- t.SCLK
-    mcu.out(sdi) -- t.SDI
-    mcu.in(sdo) -- t.SDO
-    t.DRDY -- ready: TestPoint
-    // 400 ohm, four times what a PT100 has at 0 C.
-    t.BIAS -- t.REFINP -- ref1: Res(100) -- ref2: Res(100) -- ref3: Res(100) -- ref4: Res(100) -- t.REFINM
-    t.REFINM -- t.ISENSOR
-    // Two wires.
+    t: Pt100
+    t.v3v3 -- V3
+    t.gnd -- GND
+    mcu.out(cs) -- t.chip.CS
+    mcu.out(sclk) -- t.chip.SCLK
+    mcu.out(sdi) -- t.chip.SDI
+    mcu.in(sdo) -- t.chip.SDO
+    t.ready -- ready: TestPoint
     k: Screw2
-    k.P1 -- t.FORCEP -- t.RTDINP
-    k.P2 -- t.FORCEM -- t.RTDINM
-    t.FORCE2 -- GND
-    t.RTDINP -- ci: Cap(100nF) -- t.RTDINM
+    k.P1 -- t.plus
+    k.P2 -- t.minus
 
     j: Header4
     j.P1 -- GND
@@ -67,8 +55,10 @@ device Test {
         place usb.j edge bottom
         place j edge right
         place k edge left
-        place t near k within 25mm
-        place t away usb.ldo 12mm
+        place t.dp near k.P1 within 8mm
+        place t.dm near k.P2 within 8mm
+        place t.chip near k within 25mm
+        place t.chip away usb.ldo 12mm
         place dtx near j.P2 within 6mm
     }
     limits { quantity 100 }

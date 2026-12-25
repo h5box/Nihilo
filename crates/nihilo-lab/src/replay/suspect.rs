@@ -99,7 +99,7 @@ pub fn all(d: &Design, surface: &Surface, played: &[(Option<PartId>, String)], a
     let mut out = Vec::new();
     for f in &surface.feeds {
         let one = |name: String, nominal, unit, tries, turn| Suspect { name, part: None, nominal, unit, tries, stray: None, turn };
-        if f.knob.as_deref().is_none_or(|k| !is_played(f.part, k)) {
+        if !f.inside && f.knob.as_deref().is_none_or(|k| !is_played(f.part, k)) {
             let tries = VOLTS.iter().map(|s| s * f.volts).collect();
             out.push(one(format!("voltage of the supply `{}`", f.name), f.volts, Unit::Volt, tries, Turn::Volts(f.clone().into())));
         }

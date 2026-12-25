@@ -16,8 +16,6 @@ static const kind KIND = {
              {{ELEM_HB1_CLOSED, ELEM_LB1_CLOSED, PIN_BOUT1}, {ELEM_HB2_CLOSED, ELEM_LB2_CLOSED, PIN_BOUT2}}},
     .supply = {PIN_VMA, PIN_VMB},
     .sense = {PIN_ISENA, PIN_ISENB},
-    .high_ohms = 0.2,
-    .low_ohms = 0.2,
     .dead = 400 * NH_NS, /* an estimate */
     .blank = 3750 * NH_NS,
     .beat = NH_S / 30000,

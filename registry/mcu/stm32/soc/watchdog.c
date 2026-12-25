@@ -111,10 +111,11 @@ static void iwdg_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value,
             iwdg_counts(c, w->count);
         }
     } else if (what && !w->open) {
-        nh_fault(p, "a register of IWDG is written without the key 0x5555 before it (RM 35.3.5): it keeps its value");
+        nh_fault(p, "a register of IWDG is written without the key 0x5555 before it (" CITE(
+                        "35.3.5", "28.3.4") "): it keeps its value");
     } else if (what & w->updating) {
         nh_fault(p, "a register of IWDG is written while IWDG_SR says that it is still taking over the value before "
-                    "(RM 35.4.4)");
+                    "(" CITE("35.4.4", "28.4.4") ")");
     } else if (what) {
         if (what == PVU)
             w->next.pr = value & 7;

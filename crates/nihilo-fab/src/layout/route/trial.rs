@@ -55,6 +55,13 @@ pub fn device() -> Design {
     c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
 }
 
+/// The same with 48 V instead of 5 V.
+pub fn high() -> Design {
+    let mut d = device();
+    d.nets.iter_mut().filter(|n| n.name == "V5").for_each(|n| n.volts = Some(48.0));
+    d
+}
+
 /// Parts anywhere, at any angle, also over each other and over the edge.
 pub fn scattered(d: &Design, r: &mut Random) -> Vec<Placement> {
     let place = |(part, _)| Placement {

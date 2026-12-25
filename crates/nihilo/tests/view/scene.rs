@@ -31,6 +31,8 @@ impl Show {
             design: &self.design,
             layout: self.layout.as_ref(),
             enclosure: self.enclosure.as_ref(),
+            around: &[],
+            size_mm: None,
             runs: &self.runs,
             physics: self.physics.as_ref(),
             cost: self.cost.as_ref(),
@@ -237,7 +239,7 @@ pub fn case(d: &Design, l: &Layout) -> Enclosure {
         }
     }
     let screws = Screws { count: b.holes.len() as u32, thread_mm: thread, length_mm: 10.0 };
-    Enclosure { base, lid, plungers, screws }
+    Enclosure { base, lid, plungers, screws, doors: Vec::new(), door_screws: None, notes: Default::default() }
 }
 
 // ---------------------------------------------------------------------------

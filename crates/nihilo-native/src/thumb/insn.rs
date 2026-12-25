@@ -1,4 +1,4 @@
-//! The instructions of Armv6-M and Armv7E-M, by the names of Arm's manuals.
+//! The instructions of Armv6-M, Armv7E-M and Armv8-M, by the names of Arm's manuals.
 
 /// R0 to R15.
 pub type Reg = u8;
@@ -196,6 +196,9 @@ pub enum Float3 {
     Fms,
     Fnma,
     Fnms,
+    /// The larger or the smaller one, and the number where the other is none.
+    Maxnm,
+    Minnm,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -204,6 +207,26 @@ pub enum Float2 {
     Abs,
     Neg,
     Sqrt,
+    /// To a whole number: VRINTZ and its like. `X` differs from `R` only in the exceptions it collects.
+    Round(Round),
+}
+
+/// Where a number goes that is not whole.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Round {
+    /// To the nearest, and away from 0 if two are.
+    A,
+    /// To the nearest, and to the even one of two.
+    N,
+    /// Up.
+    P,
+    /// Down.
+    M,
+    /// As FPSCR says.
+    R,
+    X,
+    /// Towards 0.
+    Z,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -215,6 +238,11 @@ pub enum Convert {
     ToInt {
         signed: bool,
         zero: bool,
+    },
+    /// Rounded as the instruction says.
+    Rounded {
+        signed: bool,
+        round: Round,
     },
     /// In place: 16 or 32 bits, so many of them behind the point.
     FromFixed {
@@ -436,6 +464,8 @@ pub enum Insn {
         t: Reg,
         n: Reg,
         plus: u32,
+        /// LDAEX: nothing behind it is seen before it.
+        ordered: bool,
     },
     StoreExclusive {
         size: Size,
@@ -443,6 +473,19 @@ pub enum Insn {
         t: Reg,
         n: Reg,
         plus: u32,
+        ordered: bool,
+    },
+    /// LDA
+    LoadOrdered {
+        size: Size,
+        t: Reg,
+        n: Reg,
+    },
+    /// STL
+    StoreOrdered {
+        size: Size,
+        t: Reg,
+        n: Reg,
     },
     ClearExclusive,
     /// PLD, PLI: nothing here.
@@ -495,6 +538,16 @@ pub enum Insn {
         d: Reg,
         from: u8,
     },
+    /// CDP, MCR, MRC, MCRR and MRRC with their second forms, for the coprocessors 0 to 7: the instruction itself.
+    /// What it means the maker of the chip has decided.
+    Coprocessor(u32),
+    /// TT, TTT, TTA and TTAT: what the memory at an address allows. `user` is T, `other` is A.
+    TestTarget {
+        d: Reg,
+        n: Reg,
+        user: bool,
+        other: bool,
+    },
     /// `mask`: 2 for N Z C V Q, 1 for GE
     Msr {
         to: u8,
@@ -516,6 +569,13 @@ pub enum Insn {
     FloatImm {
         d: Single,
         bits: u32,
+    },
+    /// VSEL: `n` where the condition holds, else `m`.
+    FloatChoose {
+        condition: u8,
+        d: Single,
+        n: Single,
+        m: Single,
     },
     /// Without `m` with 0. `signals`: every NaN is an invalid operation (VCMPE).
     FloatCompare {
@@ -595,6 +655,7 @@ impl Insn {
             Float3 { .. }
                 | Float2 { .. }
                 | FloatImm { .. }
+                | FloatChoose { .. }
                 | FloatCompare { .. }
                 | Convert { .. }
                 | FloatLoad { .. }

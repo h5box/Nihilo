@@ -1,0 +1,270 @@
+package "0.1.0"
+brief "RP2350: a microcontroller with Cortex-M33 cores, the variant with 2 MiB of flash inside"
+use passive
+
+// From the RP2350 datasheet of 19 November 2026: tables and figures without another name are its own.
+// No document that is at hand tells what the assembler's drawing looks like: the angle is calculated.
+
+part Rp2354a {
+    class mcu
+    brief "Raspberry Pi RP2354A: Cortex-M33, 150 MHz, 2 MiB flash, 520 KiB RAM, QFN-60"
+    // The crystal at XIN and XOUT, which the source connects itself with its two capacitors. It has to be
+    // there: the oscillator inside is anywhere from half to twice its frequency.
+    param crystal frequency 12MHz
+
+    // Tables 1680, 1683 and 1684. The output resistance is what the greatest loss at 12 mA comes to: 0.5 V. 5 V are
+    // only allowed while the chip has its supply: without one a pin stands 3.63 V.
+    cell ft {
+        supply IOVDD_1; vih 2V; vil 0.8V; absolute -0.5V..5.5V
+        drive 40ohm; pull 50k; max 12mA; leakage 1uA; capacitance 5pF
+    }
+    cell analog {
+        supply IOVDD_1; vih 2V; vil 0.8V; absolute -0.5V..3.63V; over-supply 0.3V
+        drive 40ohm; pull 50k; max 12mA; leakage 1uA; capacitance 5pF
+    }
+    cell flash { supply QSPI_IOVDD; vih 2V; vil 0.8V; absolute -0.5V..3.63V; drive 40ohm; max 12mA; capacitance 5pF }
+    cell usb { supply USB_OTP_VDD; vih 2V; vil 0.8V; absolute -0.5V..3.63V; drive 45ohm; max 12mA; capacitance 5pF }
+    // The levels at the pins above are those for 3.3 V.
+    cell io-supply { operating 2.97V..3.63V; absolute -0.5V..3.63V }
+    cell flash-supply { operating 2.97V..3.63V; absolute -0.5V..3.63V }
+    cell adc-supply { operating 1.62V..3.63V; absolute -0.5V..3.63V }
+    cell analog-supply { operating 3.135V..3.63V; absolute -0.5V..3.63V }
+    cell core { operating 1.05V..1.16V; absolute -0.5V..1.21V }
+    cell regulator { operating 2.7V..5.5V; absolute -0.5V..5.5V }
+
+    // Figure 2 and table 1
+    pin 1 IOVDD_1 power-in cell io-supply
+    pin 2 GPIO0 bidir cell ft
+    pin 3 GPIO1 bidir cell ft
+    pin 4 GPIO2 bidir cell ft
+    pin 5 GPIO3 bidir cell ft
+    pin 6 DVDD_6 power-in cell core
+    pin 7 GPIO4 bidir cell ft
+    pin 8 GPIO5 bidir cell ft
+    pin 9 GPIO6 bidir cell ft
+    pin 10 GPIO7 bidir cell ft
+    pin 11 IOVDD_11 power-in cell io-supply
+    pin 12 GPIO8 bidir cell ft
+    pin 13 GPIO9 bidir cell ft
+    pin 14 GPIO10 bidir cell ft
+    pin 15 GPIO11 bidir cell ft
+    pin 16 GPIO12 bidir cell ft
+    pin 17 GPIO13 bidir cell ft
+    pin 18 GPIO14 bidir cell ft
+    pin 19 GPIO15 bidir cell ft
+    pin 20 IOVDD_20 power-in cell io-supply
+    pin 21 XIN analog absolute -0.5V..3.63V required
+    pin 22 XOUT analog absolute -0.5V..3.63V
+    pin 23 DVDD_23 power-in cell core
+    pin 24 SWCLK input cell ft
+    pin 25 SWDIO bidir cell ft
+    pin 26 RUN input cell ft
+    pin 27 GPIO16 bidir cell ft
+    pin 28 GPIO17 bidir cell ft
+    pin 29 GPIO18 bidir cell ft
+    pin 30 IOVDD_30 power-in cell io-supply
+    pin 31 GPIO19 bidir cell ft
+    pin 32 GPIO20 bidir cell ft
+    pin 33 GPIO21 bidir cell ft
+    pin 34 GPIO22 bidir cell ft
+    pin 35 GPIO23 bidir cell ft
+    pin 36 GPIO24 bidir cell ft
+    pin 37 GPIO25 bidir cell ft
+    pin 38 IOVDD_38 power-in cell io-supply
+    pin 39 DVDD_39 power-in cell core
+    pin 40 GPIO26 bidir cell analog
+    pin 41 GPIO27 bidir cell analog
+    pin 42 GPIO28 bidir cell analog
+    pin 43 GPIO29 bidir cell analog
+    pin 44 ADC_AVDD power-in cell adc-supply
+    pin 45 IOVDD_45 power-in cell io-supply
+    pin 46 VREG_AVDD power-in cell analog-supply
+    pin 47 VREG_PGND ground
+    pin 48 VREG_LX power-out
+    pin 49 VREG_VIN power-in cell regulator
+    pin 50 VREG_FB analog absolute -0.5V..3.63V
+    pin 51 USB_DM bidir cell usb
+    pin 52 USB_DP bidir cell usb
+    pin 53 USB_OTP_VDD power-in cell analog-supply
+    pin 54 QSPI_IOVDD power-in cell flash-supply
+    pin 55 QSPI_SD3 bidir cell flash
+    pin 56 QSPI_SCLK bidir cell flash
+    pin 57 QSPI_SD0 bidir cell flash
+    pin 58 QSPI_SD2 bidir cell flash
+    pin 59 QSPI_SD1 bidir cell flash
+    pin 60 QSPI_SS bidir cell flash
+    pin 61 GND ground
+
+    // Table 678; the functions 2 and 11
+    function uart tx rx {
+        map UART0 { tx GPIO0 GPIO12 GPIO16 GPIO28 GPIO2 GPIO14 GPIO18; rx GPIO1 GPIO13 GPIO17 GPIO29 GPIO3 GPIO15 GPIO19 }
+        map UART1 { tx GPIO4 GPIO8 GPIO20 GPIO24 GPIO6 GPIO10 GPIO22 GPIO26; rx GPIO5 GPIO9 GPIO21 GPIO25 GPIO7 GPIO11 GPIO23 GPIO27 }
+    }
+    // Twelve slices, of which this package has the pins of eight; the channels 1 and 2 are A and B of the datasheet.
+    function pwm out {
+        map PWM0 channel 1 { out GPIO0 GPIO16 }
+        map PWM0 channel 2 { out GPIO1 GPIO17 }
+        map PWM1 channel 1 { out GPIO2 GPIO18 }
+        map PWM1 channel 2 { out GPIO3 GPIO19 }
+        map PWM2 channel 1 { out GPIO4 GPIO20 }
+        map PWM2 channel 2 { out GPIO5 GPIO21 }
+        map PWM3 channel 1 { out GPIO6 GPIO22 }
+        map PWM3 channel 2 { out GPIO7 GPIO23 }
+        map PWM4 channel 1 { out GPIO8 GPIO24 }
+        map PWM4 channel 2 { out GPIO9 GPIO25 }
+        map PWM5 channel 1 { out GPIO10 GPIO26 }
+        map PWM5 channel 2 { out GPIO11 GPIO27 }
+        map PWM6 channel 1 { out GPIO12 GPIO28 }
+        map PWM6 channel 2 { out GPIO13 GPIO29 }
+        map PWM7 channel 1 { out GPIO14 }
+        map PWM7 channel 2 { out GPIO15 }
+    }
+    function adc in {
+        map GPIO26 ADC channel 0
+        map GPIO27 ADC channel 1
+        map GPIO28 ADC channel 2
+        map GPIO29 ADC channel 3
+    }
+    // Those of the converter and of the first serial port come last.
+    function out pin { map { pin GPIO2 GPIO3 GPIO4 GPIO5 GPIO6 GPIO7 GPIO8 GPIO9 GPIO10 GPIO11 GPIO12 GPIO13 GPIO14 GPIO15 GPIO16 GPIO17 GPIO18 GPIO19 GPIO20 GPIO21 GPIO22 GPIO23 GPIO24 GPIO25 GPIO0 GPIO1 GPIO26 GPIO27 GPIO28 GPIO29 } }
+    function in pin { map { pin GPIO2 GPIO3 GPIO4 GPIO5 GPIO6 GPIO7 GPIO8 GPIO9 GPIO10 GPIO11 GPIO12 GPIO13 GPIO14 GPIO15 GPIO16 GPIO17 GPIO18 GPIO19 GPIO20 GPIO21 GPIO22 GPIO23 GPIO24 GPIO25 GPIO0 GPIO1 GPIO26 GPIO27 GPIO28 GPIO29 } }
+
+    // 6.3.7 and figure 25: the regulator gives the core its 1.1 V through 3.3 uH at VREG_LX. Its analog
+    // supply comes through 33 ohm.
+    need decoupling VREG_VIN 4.7uF within 3mm
+    need decoupling VREG_AVDD 4.7uF within 5mm
+    need decoupling VREG_FB 4.7uF within 10mm
+    need decoupling DVDD_6 100nF within 3mm
+    need decoupling DVDD_23 4.7uF within 5mm
+    need decoupling DVDD_39 100nF within 3mm
+    need decoupling IOVDD_1 100nF within 3mm
+    need decoupling IOVDD_11 100nF within 3mm
+    need decoupling IOVDD_20 100nF within 3mm
+    need decoupling IOVDD_30 100nF within 3mm
+    need decoupling IOVDD_38 100nF within 3mm
+    need decoupling IOVDD_45 100nF within 3mm
+    need decoupling QSPI_IOVDD 100nF within 3mm
+    need decoupling USB_OTP_VDD 100nF within 3mm
+    need decoupling ADC_AVDD 100nF within 3mm
+    need access SWCLK
+    need access SWDIO
+    need access RUN
+    // Low during a reset: the chip takes a new program over USB.
+    need access QSPI_SS
+
+    // Table 1670 has the thermal resistance of the RP2350A; that of the RP2354A is still to come. It names
+    // 12.6 C/W to the board and 14.3 C/W to the case, without the side: the higher one.
+    rating { theta-ja 40.5C/W; theta-jb 14.3C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+
+    // The model of the chip sets the first two: what the regulator makes, and what it takes for that. RUN and the
+    // pins of the debugger have pull-up resistors that nothing switches off (table 1677).
+    model {
+        supply buck VREG_LX VREG_PGND volts 0V ohms 1e6ohm
+        load buck_in VREG_VIN VREG_PGND amps 0
+        resistor run_up IOVDD_1 RUN ohms 50k
+        resistor swclk_up IOVDD_1 SWCLK ohms 50k
+        resistor swdio_up IOVDD_1 SWDIO ohms 50k
+    }
+
+    stimulus clock-error 0% -0.1%..0.1% bench -0.005%..0.005% "deviation of the crystal"
+    stimulus rosc-error 0% -50%..100% bench -50%..100% "deviation of the oscillator that the chip starts with"
+    behavior "rp2350.c" { symbol rp2350; supply IOVDD_1 on 2V off 1.5V }
+    mcu {
+        isa cortex-m33
+        flash 2048KiB at 0x10000000
+        ram 520KiB at 0x20000000
+        // The same without the cache
+        window 2048KiB at 0x14000000 of 0x10000000
+        cache 16KiB line 8 ways 2
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c"
+        linker-script "fw/rp2354a.ld"
+        include "fw"
+        cflags "-Os"
+        // Its pins are SWDIO, SWCLK and GND: https://openocd.org
+        program "openocd -f interface/cmsis-dap.cfg -f target/rp2350.cfg -c 'program {image} verify reset exit'" "Raspberry Pi Debug Probe"
+    }
+
+    source {
+        maker "Raspberry Pi"; mpn "RP2354A"; lcsc "C41378174"
+        cpl 270deg
+        price 1.24USD
+        as-of "2026-12-24"; datasheet "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf"
+    }
+
+    // Figure 148
+    footprint "QFN-60" {
+        pad 1 roundrect 0.875mm x 0.2mm at -3.4375mm 2.8mm
+        pad 2 roundrect 0.875mm x 0.2mm at -3.4375mm 2.4mm
+        pad 3 roundrect 0.875mm x 0.2mm at -3.4375mm 2.0mm
+        pad 4 roundrect 0.875mm x 0.2mm at -3.4375mm 1.6mm
+        pad 5 roundrect 0.875mm x 0.2mm at -3.4375mm 1.2mm
+        pad 6 roundrect 0.875mm x 0.2mm at -3.4375mm 0.8mm
+        pad 7 roundrect 0.875mm x 0.2mm at -3.4375mm 0.4mm
+        pad 8 roundrect 0.875mm x 0.2mm at -3.4375mm 0.0mm
+        pad 9 roundrect 0.875mm x 0.2mm at -3.4375mm -0.4mm
+        pad 10 roundrect 0.875mm x 0.2mm at -3.4375mm -0.8mm
+        pad 11 roundrect 0.875mm x 0.2mm at -3.4375mm -1.2mm
+        pad 12 roundrect 0.875mm x 0.2mm at -3.4375mm -1.6mm
+        pad 13 roundrect 0.875mm x 0.2mm at -3.4375mm -2.0mm
+        pad 14 roundrect 0.875mm x 0.2mm at -3.4375mm -2.4mm
+        pad 15 roundrect 0.875mm x 0.2mm at -3.4375mm -2.8mm
+        pad 16 roundrect 0.2mm x 0.875mm at -2.8mm -3.4375mm
+        pad 17 roundrect 0.2mm x 0.875mm at -2.4mm -3.4375mm
+        pad 18 roundrect 0.2mm x 0.875mm at -2.0mm -3.4375mm
+        pad 19 roundrect 0.2mm x 0.875mm at -1.6mm -3.4375mm
+        pad 20 roundrect 0.2mm x 0.875mm at -1.2mm -3.4375mm
+        pad 21 roundrect 0.2mm x 0.875mm at -0.8mm -3.4375mm
+        pad 22 roundrect 0.2mm x 0.875mm at -0.4mm -3.4375mm
+        pad 23 roundrect 0.2mm x 0.875mm at 0.0mm -3.4375mm
+        pad 24 roundrect 0.2mm x 0.875mm at 0.4mm -3.4375mm
+        pad 25 roundrect 0.2mm x 0.875mm at 0.8mm -3.4375mm
+        pad 26 roundrect 0.2mm x 0.875mm at 1.2mm -3.4375mm
+        pad 27 roundrect 0.2mm x 0.875mm at 1.6mm -3.4375mm
+        pad 28 roundrect 0.2mm x 0.875mm at 2.0mm -3.4375mm
+        pad 29 roundrect 0.2mm x 0.875mm at 2.4mm -3.4375mm
+        pad 30 roundrect 0.2mm x 0.875mm at 2.8mm -3.4375mm
+        pad 31 roundrect 0.875mm x 0.2mm at 3.4375mm -2.8mm
+        pad 32 roundrect 0.875mm x 0.2mm at 3.4375mm -2.4mm
+        pad 33 roundrect 0.875mm x 0.2mm at 3.4375mm -2.0mm
+        pad 34 roundrect 0.875mm x 0.2mm at 3.4375mm -1.6mm
+        pad 35 roundrect 0.875mm x 0.2mm at 3.4375mm -1.2mm
+        pad 36 roundrect 0.875mm x 0.2mm at 3.4375mm -0.8mm
+        pad 37 roundrect 0.875mm x 0.2mm at 3.4375mm -0.4mm
+        pad 38 roundrect 0.875mm x 0.2mm at 3.4375mm 0.0mm
+        pad 39 roundrect 0.875mm x 0.2mm at 3.4375mm 0.4mm
+        pad 40 roundrect 0.875mm x 0.2mm at 3.4375mm 0.8mm
+        pad 41 roundrect 0.875mm x 0.2mm at 3.4375mm 1.2mm
+        pad 42 roundrect 0.875mm x 0.2mm at 3.4375mm 1.6mm
+        pad 43 roundrect 0.875mm x 0.2mm at 3.4375mm 2.0mm
+        pad 44 roundrect 0.875mm x 0.2mm at 3.4375mm 2.4mm
+        pad 45 roundrect 0.875mm x 0.2mm at 3.4375mm 2.8mm
+        pad 46 roundrect 0.2mm x 0.875mm at 2.8mm 3.4375mm
+        pad 47 roundrect 0.2mm x 0.875mm at 2.4mm 3.4375mm
+        pad 48 roundrect 0.2mm x 0.875mm at 2.0mm 3.4375mm
+        pad 49 roundrect 0.2mm x 0.875mm at 1.6mm 3.4375mm
+        pad 50 roundrect 0.2mm x 0.875mm at 1.2mm 3.4375mm
+        pad 51 roundrect 0.2mm x 0.875mm at 0.8mm 3.4375mm
+        pad 52 roundrect 0.2mm x 0.875mm at 0.4mm 3.4375mm
+        pad 53 roundrect 0.2mm x 0.875mm at 0.0mm 3.4375mm
+        pad 54 roundrect 0.2mm x 0.875mm at -0.4mm 3.4375mm
+        pad 55 roundrect 0.2mm x 0.875mm at -0.8mm 3.4375mm
+        pad 56 roundrect 0.2mm x 0.875mm at -1.2mm 3.4375mm
+        pad 57 roundrect 0.2mm x 0.875mm at -1.6mm 3.4375mm
+        pad 58 roundrect 0.2mm x 0.875mm at -2.0mm 3.4375mm
+        pad 59 roundrect 0.2mm x 0.875mm at -2.4mm 3.4375mm
+        pad 60 roundrect 0.2mm x 0.875mm at -2.8mm 3.4375mm
+        // Two thirds of the centre get paste.
+        pad 61 rect 3.4mm x 3.4mm at 0mm 0mm no-paste
+        pad 61 rect 0.92mm x 0.92mm at -1.1mm -1.1mm
+        pad 61 rect 0.92mm x 0.92mm at -1.1mm 0mm
+        pad 61 rect 0.92mm x 0.92mm at -1.1mm 1.1mm
+        pad 61 rect 0.92mm x 0.92mm at 0mm -1.1mm
+        pad 61 rect 0.92mm x 0.92mm at 0mm 0mm
+        pad 61 rect 0.92mm x 0.92mm at 0mm 1.1mm
+        pad 61 rect 0.92mm x 0.92mm at 1.1mm -1.1mm
+        pad 61 rect 0.92mm x 0.92mm at 1.1mm 0mm
+        pad 61 rect 0.92mm x 0.92mm at 1.1mm 1.1mm
+        pin1 -3.9mm 3.4mm
+    }
+    body 7mm x 7mm x 0.85mm color "#202020"
+}

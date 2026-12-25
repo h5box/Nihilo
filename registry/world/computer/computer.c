@@ -5,7 +5,10 @@
  * How many packets it fetches in a frame, and how long a port stays away whose device was reset, are measured with one
  * computer that runs Windows and a real ESP32-C3: 4096 bytes in 32.5 ms, and 0.5 to 0.6 s.
  *
- * Simpler than a real one: no hubs, no suspend, and a device that has said nothing for 2 ms is asked once
+ * It can go to sleep: then the bus is still, which a device sees after 3 ms, and nothing on it says whether the
+ * computer sleeps or has crashed. Waking it over USB is left out.
+ *
+ * Simpler than a real one: no hubs, and a device that has said nothing for 2 ms is asked once
  * in a frame and not all the time, so what it says then may come up to a millisecond later. */
 #include <string.h>
 
@@ -15,7 +18,8 @@
 #define DEBOUNCE (100 * NH_MS) /* 7.1.7.3 */
 #define RESET (50 * NH_MS)     /* 7.1.7.5, of a root port */
 #define RECOVERY (10 * NH_MS)
-#define SETTLE (2 * NH_MS) /* 9.2.6.3, after an address */
+#define SETTLE (2 * NH_MS)  /* 9.2.6.3, after an address */
+#define RESUME (20 * NH_MS) /* 7.1.7.7, as short as is allowed; RECOVERY comes after it */
 /* A device begins its answer within 18 bits. Heard is only its end, after 64 bytes at the latest. */
 #define ANSWER (200 * NH_US)
 /* What is sent without an answer is over by then; only two packets fit into the queue. */
@@ -30,7 +34,7 @@
 #define GONE (450 * NH_MS)
 enum { TRIES = 3, ATTEMPTS = 3, TYPED = 4096 };
 
-typedef enum { ALONE, SETTLING, RESETTING, WAITING, ASKING, READY, GIVEN_UP } phase;
+typedef enum { ALONE, SETTLING, RESETTING, WAITING, ASKING, READY, ASLEEP, RESUMING, RECOVERING, GIVEN_UP } phase;
 
 /* What is asked for, in this order */
 typedef enum {
@@ -148,12 +152,24 @@ static void fails(nh_part *p, host *h, const char *why) {
     to_phase(p, h, GIVEN_UP, 0);
 }
 
+static bool wants_sleep(nh_part *p) {
+    return nh_stimulus(p, STIM_ASLEEP) >= 0.5;
+}
+
 static void look(nh_part *p, host *h) {
     bool plugged = nh_stimulus(p, STIM_CONNECTED) >= 0.5;
     bool there = plugged && (nh_level(p, PIN_DP) || nh_level(p, PIN_DM));
-    if (h->phase == RESETTING && plugged)
+    if ((h->phase == RESETTING || h->phase == RESUMING) && plugged)
         return;
-    if (there && h->phase == ALONE) {
+    if (h->phase == ASLEEP && plugged && !there)
+        nh_fault(p, "the device leaves the bus while the computer sleeps: some computers wake up from that");
+    if (h->phase == ASLEEP && there && !wants_sleep(p)) {
+        to_phase(p, h, RESUMING, RESUME);
+        nh_drive(p, PIN_DP, NH_LOW);
+        nh_drive(p, PIN_DM, NH_HIGH);
+        return;
+    }
+    if (there && h->phase == ALONE && !wants_sleep(p)) {
         h->attempts = 0;
         to_phase(p, h, SETTLING, DEBOUNCE);
     } else if (!there && h->phase != ALONE) {
@@ -440,9 +456,13 @@ static void act(nh_part *p, host *h) {
     }
 }
 
+static bool has_frames(const host *h) {
+    return h->phase == WAITING || h->phase == ASKING || h->phase == READY || h->phase == RECOVERING;
+}
+
 static void plan(nh_part *p, host *h) {
     nh_time next = h->until;
-    if (h->phase == WAITING || h->phase == ASKING || h->phase == READY) {
+    if (has_frames(h)) {
         next = h->frame < next ? h->frame : next;
         if (h->busy != QUIET)
             next = h->deadline;
@@ -476,6 +496,13 @@ static void phase_over(nh_part *p, host *h) {
         h->question = FIRST_BYTES;
         to_phase(p, h, WAITING, RECOVERY);
         h->frame = nh_now(p);
+    } else if (h->phase == RESUMING) {
+        nh_drive(p, PIN_DP, NH_Z);
+        nh_drive(p, PIN_DM, NH_Z);
+        to_phase(p, h, RECOVERING, RECOVERY);
+        h->frame = nh_now(p);
+    } else if (h->phase == RECOVERING) {
+        to_phase(p, h, READY, 0);
     } else if (h->phase == WAITING && !nh_level(p, PIN_DP)) {
         to_phase(p, h, ALONE, 0); /* it was pulled out during the reset */
     } else if (h->phase == WAITING) {
@@ -491,8 +518,9 @@ static void wake(nh_part *p, void *state) {
         silent(p, h);
     if (h->until <= now)
         phase_over(p, h);
-    bool frames = h->phase == WAITING || h->phase == ASKING || h->phase == READY;
-    if (frames && h->busy == QUIET && h->frame <= now)
+    if (h->phase == READY && h->busy == QUIET && !h->asks && wants_sleep(p))
+        to_phase(p, h, ASLEEP, 0);
+    if (has_frames(h) && h->busy == QUIET && h->frame <= now)
         begin_frame(p, h);
     act(p, h);
     plan(p, h);

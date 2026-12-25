@@ -8,15 +8,15 @@
 #define ENABLE PIN_STBY
 static const kind KIND[2] = {
     {
-        .legs = {{ELEM_HA1_CLOSED, ELEM_LA1_CLOSED, PIN_AO1, PIN_VM1, PIN_PGND1, 0.25, 0.25},
-                 {ELEM_HA2_CLOSED, ELEM_LA2_CLOSED, PIN_AO2, PIN_VM1, PIN_PGND1, 0.25, 0.25}},
+        .legs = {{ELEM_HA1_CLOSED, ELEM_LA1_CLOSED, PIN_AO1, PIN_VM1, PIN_PGND1},
+                 {ELEM_HA2_CLOSED, ELEM_LA2_CLOSED, PIN_AO2, PIN_VM1, PIN_PGND1}},
         .delay = 100 * NH_NS, /* an estimate */
         .dead = 230 * NH_NS,
         .blank = NH_US,
     },
     {
-        .legs = {{ELEM_HB1_CLOSED, ELEM_LB1_CLOSED, PIN_BO1, PIN_VM2, PIN_PGND2, 0.25, 0.25},
-                 {ELEM_HB2_CLOSED, ELEM_LB2_CLOSED, PIN_BO2, PIN_VM2, PIN_PGND2, 0.25, 0.25}},
+        .legs = {{ELEM_HB1_CLOSED, ELEM_LB1_CLOSED, PIN_BO1, PIN_VM2, PIN_PGND2},
+                 {ELEM_HB2_CLOSED, ELEM_LB2_CLOSED, PIN_BO2, PIN_VM2, PIN_PGND2}},
         .delay = 100 * NH_NS, /* an estimate */
         .dead = 230 * NH_NS,
         .blank = NH_US,

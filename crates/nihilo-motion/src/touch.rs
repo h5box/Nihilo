@@ -2,6 +2,7 @@
 
 use crate::model::*;
 use crate::space::*;
+use nihilo_ir::math::Exact as _;
 use std::f64::consts::PI;
 
 /// Two solids that touch or stand in each other.
@@ -29,7 +30,7 @@ impl Shape {
             Shape::Ball { .. } => [0.0; 3],
             Shape::Capsule { half, .. } => [0.0, 0.0, side(d[2], half)],
             Shape::Cylinder { radius, half } => {
-                let out = d[0].hypot(d[1]);
+                let out = d[0].hypot_(d[1]);
                 let [x, y] = if out > 0.0 { [d[0] / out * radius, d[1] / out * radius] } else { [0.0; 2] };
                 [x, y, side(d[2], half)]
             }
@@ -44,7 +45,7 @@ impl Shape {
         match self {
             Shape::Box { half } => norm(half),
             Shape::Ball { radius } => radius,
-            Shape::Cylinder { radius, half } => radius.hypot(half),
+            Shape::Cylinder { radius, half } => radius.hypot_(half),
             Shape::Capsule { radius, half } => radius + half,
             Shape::Ellipsoid { half } => half.iter().fold(0.0, |m, x| x.max(m)),
         }

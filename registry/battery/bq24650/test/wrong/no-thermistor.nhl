@@ -1,0 +1,113 @@
+// C001
+use passive
+use battery/bq24650
+use diode/1n4148w
+use transistor/mosfet
+use bench
+
+// Nobody measures the battery: TS is open.
+device Wrong {
+    net SUN 21V
+    net VIN 21V
+    net VCC 21V
+    net MPP
+    net REF
+    net REGN
+    net BOOT
+    net GH
+    net GL
+    net PH amps 3A
+    net SRP
+    net BAT 12.6V
+    net FB
+    net TS
+    net TERM
+    net STAT1
+    net STAT2
+    net GND ground
+
+    u: Bq24650
+    VCC -- u.VCC
+    VCC -- c2: Cap(1uF, volts: 50V) -- GND
+    u.GND -- GND
+    u.MPPSET -- MPP
+    u.VREF -- REF -- c3: Cap(1uF) -- GND
+    u.TERM_EN -- TERM
+    u.REGN -- REGN -- c4: Cap(1uF, volts: 25V) -- GND
+    d2: Diode4148
+    REGN -- d2.A
+    d2.K -- BOOT -- u.BTST
+    BOOT -- c5: Cap(100nF, volts: 50V) -- PH
+    u.PH -- PH
+    u.HIDRV -- GH
+    u.LODRV -- GL
+    q1: Aon7544
+    q1.D -- VIN
+    q1.G -- GH
+    q1.S -- PH
+    q2: Aon7544
+    q2.D -- PH
+    q2.G -- GL
+    q2.S -- GND
+    u.SRP -- SRP -- c7: Cap(100nF, volts: 50V) -- BAT -- u.SRN
+    u.VFB -- FB -- r1: Res(100k) -- GND
+    REF -- r7: Res(10k) -- STAT1 -- u.STAT1
+    REF -- r8: Res(10k) -- STAT2 -- u.STAT2
+
+    harness {
+        panel: BenchPanel
+        panel.P -- SUN
+        panel.N -- GND
+        d1: BenchRectifier
+        d1.A -- SUN
+        d1.K -- VIN
+        c1: BenchCan(2.2uF, 2ohm)
+        c1.A -- SUN
+        c1.B -- GND
+        c6: BenchCan(10uF, 5mohm)
+        c6.A -- VIN
+        c6.B -- GND
+        r6: BenchOhms(10)
+        r6.A -- VIN
+        r6.B -- VCC
+        r3: BenchOhms(499k)
+        r3.A -- SUN
+        r3.B -- MPP
+        r4: BenchOhms(36k)
+        r4.A -- MPP
+        r4.B -- GND
+        coil: BenchCoil(10uH)
+        coil.A -- PH
+        coil.B -- SRP
+        rsr: BenchOhms(20mohm)
+        rsr.A -- SRP
+        rsr.B -- BAT
+        c8: BenchCan(14.7uF, 5mohm)
+        c8.A -- BAT
+        c8.B -- GND
+        r2: BenchOhms(499k)
+        r2.A -- BAT
+        r2.B -- FB
+        c10: BenchCan(22pF, 1ohm)
+        c10.A -- BAT
+        c10.B -- FB
+        r9: BenchOhms(5.23k)
+        r9.A -- REF
+        r9.B -- TS
+        r10: BenchOhms(30.1k)
+        r10.A -- TS
+        r10.B -- GND
+        warm: BenchThermistor
+        warm.A -- TS
+        warm.B -- GND
+        ends: BenchLevel
+        ends.P -- TERM
+        ends.N -- GND
+        pack: BenchPack
+        pack.P -- BAT
+        pack.N -- GND
+        motor: BenchMotor
+        motor.P -- BAT
+        motor.N -- GND
+    }
+}

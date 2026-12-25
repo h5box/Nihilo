@@ -34,7 +34,11 @@
 
 #define CAN_HERTZ 1000000
 #define CAN_FAST_HERTZ 5000000
-#define FIRST_NODE 1
+// Its number on the bus until somebody stores another one. A machine gives each joint its own.
+#ifndef NUMBER
+#define NUMBER 1
+#endif
+#define FIRST_NODE NUMBER
 
 static const joint_config CONFIG = {
     .hertz = PWM_HERTZ,
@@ -272,7 +276,7 @@ static void save(void) {
     node.save = false;
 }
 
-/* On: running. Two short flashes a second: a fault. One: off. */
+/* On: running. Two short flashes a second: a fault. One: off. Ten: something did not start. */
 static void light(uint32_t ms) {
     uint32_t at = ms % 1000;
     joint_state s = the_joint.state;
@@ -300,7 +304,7 @@ int main(void) {
         .inputs = 3,
         .current = {BOARD_AMPS_U, BOARD_AMPS_V, BOARD_AMPS_W},
         .input = {BOARD_SUPPLY, BOARD_BOARD_NTC, BOARD_MOTOR_NTC},
-        .trip = BOARD_FAULT,
+        .trip = BOARD_TRIP,
         .trip_high = false,
     };
     int wrong = hal_spi_init(BOARD_ENC, 10000000, 1);
@@ -316,8 +320,8 @@ int main(void) {
     }
     if (wrong) {
         /* Pins or clocks that this chip does not have: a board that was never right. */
-        hal_pin_write(BOARD_LED, true);
         for (;;) {
+            hal_pin_write(BOARD_LED, hal_millis() % 100 < 50);
             hal_idle();
         }
     }

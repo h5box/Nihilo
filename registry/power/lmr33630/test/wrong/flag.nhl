@@ -26,7 +26,6 @@ device Wrong {
     u.VCC -- VCC
     VCC -- cvcc: Cap(1uF, volts: 25V) -- GND
     u.BOOT -- BOOT
-    BOOT -- cboot: Cap(100nF) -- SW
     MAIN -- up: Res(100k) -- GOOD
     u.PG -- GOOD
     MAIN -- cin: Cap(10uF, volts: 50V) -- GND

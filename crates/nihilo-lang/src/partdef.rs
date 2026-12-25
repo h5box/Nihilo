@@ -23,6 +23,8 @@ pub struct PartTemplate {
     pub variants: Rc<Vec<PartDef>>,
     /// The columns that it names.
     pub differ_in: Rc<BTreeSet<String>>,
+    /// The stimuli that begin with the value of a parameter, and its name.
+    pub starts: Vec<(usize, String)>,
     /// What a solid must look like where the part sits, see `solid.rs`.
     pub mount: Option<Vec<Stmt>>,
     /// There are complaints about its definition: what uses it adds none.
@@ -289,6 +291,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
         source: Sourcing::default(),
         variants: Rc::default(),
         differ_in: Rc::default(),
+        starts: Vec::new(),
         mount: None,
         broken: false,
     };
@@ -386,7 +389,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 return Ok(true);
             }
             "need" => {
-                let need = need(&mut a, def)?;
+                let need = need(&mut a, def, &t.params)?;
                 def.needs.push(need);
             }
             "rating" => {
@@ -396,7 +399,14 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             "stimulus" => {
                 let name = a.word("a stimulus name")?.to_string();
                 let arg = a.next("a default value")?;
-                let default = arg.num().ok_or_else(|| wrong(arg, "a default value"))?;
+                let param = t.params.iter().find(|p| arg.word() == Some(&p.name));
+                let default = match param.map(|p| &p.default) {
+                    Some(Some(ParamValue::Num(q))) => Some(*q),
+                    Some(_) => return Err(wrong(arg, "a parameter with a number of its own, which counts where none is given")),
+                    None => arg.num(),
+                };
+                let default = default.ok_or_else(|| wrong(arg, "a value to begin with, or a parameter that stands above it"))?;
+                t.starts.extend(param.map(|p| (def.stimuli.len(), p.name.clone())));
                 let lacks = |what: &str| {
                     let help = "for example `stimulus lux 0 0..65535 \"light on it\"`: scenarios, attacks and the test of finished boards go by it";
                     Diag::error("E022", format!("stimulus {name} needs {what}")).at(&n.head.span).help(help)
@@ -421,8 +431,9 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     None
                 };
                 let passing = a.eat("passing");
-                if passing && def.class != PartClass::Harness {
-                    let text = "only what is done to a part of the harness can be `passing`: a device has to live with its own parts";
+                if passing && !(def.class == PartClass::Harness || def.class == PartClass::Battery && def.off_board) {
+                    let text = "only what is done to a part of the harness or to an `off-board` battery can be `passing`: a device has to \
+                                live with its own parts";
                     return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
                 }
                 let instrument = a.eat("instrument");
@@ -602,6 +613,10 @@ fn missing_file(file: &str, arg: &Arg, pkg: &Package) -> Diag {
 /// Cross-field sanity: things that would otherwise surface as wrong hardware.
 fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags) {
     let def = &mut t.def;
+    if let Some(p) = def.pins.iter().find(|p| p.inside && def.class != PartClass::Connector) {
+        let text = format!("pin {} is said to end inside a connector, and {} is none", p.name, def.name);
+        diags.push(Diag::error("E022", text).at(&name.span).help("leave out `inside`, or say `class connector`"));
+    }
     let mut complain = |code: &str, m: String, span: Option<&Span>| diags.push(Diag::error(code, m).at(span.unwrap_or(&name.span)));
     // A network in the air is there without a wire.
     if def.pins.is_empty() && !(def.is_virtual() && def.behavior.is_some()) {
@@ -838,6 +853,7 @@ pub const PIN_ATTRS: &[&str] = &[
     "resolution",
     "capacitance",
     "required",
+    "inside",
 ];
 
 const OPENINGS: &Words<OpeningKind> = &[
@@ -923,9 +939,16 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
         "max" => p.max_amps = Some(a.positive(Unit::Ampere)?),
         "leakage" => p.leakage_amps = Some(a.quantity(Unit::Ampere)?),
         "clamp-max" => p.clamp_max_amps = Some(a.positive(Unit::Ampere)?),
+        "draws" => {
+            if let (true, Some(arg)) = (p.kind != PinKind::PowerIn, a.peek()) {
+                return Err(wrong(arg, "`draws` at a `power-in` pin only"));
+            }
+            p.draws_amps = Some(a.positive(Unit::Ampere)?);
+        }
         "capacitance" => p.farads = Some(a.quantity(Unit::Farad)?),
         "resolution" => p.resolution = Some(a.positive(Unit::Volt)?),
         "required" => p.required = true,
+        "inside" => p.inside = true,
         _ => return Ok(false),
     }
     Ok(true)
@@ -1255,7 +1278,7 @@ fn function(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Resul
     Ok(FunctionDef { interface, roles, maps })
 }
 
-fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
+fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
     let arg = a.next("what is needed")?;
     let what = arg.word().unwrap_or("");
     Ok(match what {
@@ -1272,7 +1295,7 @@ fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
                 }
             }
             let farads = a.positive(Unit::Farad)?;
-            let (mut within_mm, mut at_most, mut esr) = (NEAR_MM, None, None);
+            let (mut within_mm, mut at_most, mut esr, mut volts) = (NEAR_MM, None, None, None);
             while let Some(arg) = a.peek() {
                 match arg.word() {
                     Some("within") if a.eat("within") => within_mm = a.size()?,
@@ -1285,15 +1308,28 @@ fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
                         at_most = Some(v);
                     }
                     Some("esr") if a.eat("esr") => esr = Some(a.range(Unit::Ohm)?),
-                    _ => return Err(wrong(arg, "within, at-most or esr")),
+                    // As the datasheet asks for it: a flying capacitor sees less than its nets.
+                    Some("volts") if a.eat("volts") => volts = Some(a.positive(Unit::Volt)?),
+                    _ => return Err(wrong(arg, "within, at-most, esr or volts")),
                 }
             }
-            Need::Decoupling { pin, to, farads, within_mm, at_most, esr }
+            Need::Decoupling { pin, to, farads, within_mm, at_most, esr, volts }
         }
         "pull-up" => Need::PullUp { pin: pin_arg(a.next("a pin")?, &def.pins)?, ohms: a.positive(Unit::Ohm)? },
         "pull-down" => Need::PullDown { pin: pin_arg(a.next("a pin")?, &def.pins)?, ohms: a.positive(Unit::Ohm)? },
         // need load X1 X2 12pF
         "load" => Need::Load { pins: two_pins(a, def)?, farads: a.positive(Unit::Farad)? },
+        // need crystal XI XO hse
+        "crystal" => {
+            let pins = two_pins(a, def)?;
+            let arg = a.next("the parameter that holds its frequency")?;
+            let known = |p: &Param| p.unit == Some(Unit::Hertz) && arg.word() == Some(&p.name);
+            let param = params.iter().position(known).ok_or_else(|| {
+                wrong(arg, "the parameter that holds its frequency")
+                    .help("a line above it such as `param hse frequency 0Hz`, and its name here")
+            })?;
+            Need::Crystal { pins, param }
+        }
         // need polarity PLUS MINUS 1V
         "polarity" => {
             let pins = two_pins(a, def)?;
@@ -1305,7 +1341,7 @@ fn need(a: &mut Args, def: &PartDef) -> Result<Need, Diag> {
             Need::Tie { pin, to }
         }
         "access" => Need::Access { pin: pin_arg(a.next("a pin")?, &def.pins)? },
-        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, polarity, tie or access")),
+        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, crystal, polarity, tie or access")),
     })
 }
 
@@ -1321,7 +1357,7 @@ fn two_pins(a: &mut Args, def: &PartDef) -> Result<(usize, usize), Diag> {
 pub const NEAR_MM: f64 = 3.0;
 
 const RATING_WORDS: &[&str] =
-    &["watts", "volts", "amps", "peak-amps", "surge", "theta-ja", "theta-jb", "junction", "ambient", "esd-hbm", "esd-contact"];
+    &["watts", "volts", "amps", "peak-amps", "surge", "theta-ja", "theta-jb", "junction", "ambient", "esd-hbm", "esd-contact", "standoff"];
 
 fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
     let mut a = Args::new(n);
@@ -1329,6 +1365,7 @@ fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
         "watts" => r.watts = Some(a.positive(Unit::Watt)?),
         "volts" => r.volts = Some(a.positive(Unit::Volt)?),
         "amps" => r.amps = Some(a.positive(Unit::Ampere)?),
+        "standoff" => r.standoff_volts = Some(a.positive(Unit::Volt)?),
         "peak-amps" => r.peak_amps = Some(a.positive(Unit::Ampere)?),
         "surge" => r.surge_seconds = Some(a.positive(Unit::Second)?),
         "theta-ja" => r.theta_ja = Some(a.positive(Unit::CelsiusPerWatt)?),
@@ -1912,6 +1949,14 @@ impl PartTemplate {
                 footprint = self.def.footprints.iter().position(|f| f.name == *name).unwrap_or(0);
             }
         }
+        for (s, name) in self.starts.iter().map(|(s, name)| (&self.def.stimuli[*s], name)) {
+            if let (Some(ParamValue::Num(q)), Some(range)) = (env.get(name), s.range)
+                && !range.contains(q.value)
+            {
+                let text = format!("`{name}` of {} is {q}, and `{}` begins with it", self.def.name, s.name);
+                return Err(Diag::error("E021", text).at(at).help(format!("it can be {}", range.show(s.default.unit))));
+            }
+        }
         let elements = self.elements(&env, at)?;
         let num = |v: &ParamValue| if let ParamValue::Num(q) = v { Some(*q) } else { None };
         Ok(Resolved {
@@ -1941,6 +1986,15 @@ impl PartTemplate {
             Some(def) if *def != self.def => Rc::new(PartTemplate { def: def.clone(), ..PartTemplate::clone(self) }),
             _ => self.clone(),
         }
+    }
+
+    /// The same part with stimuli that begin where the parameters of one instance say.
+    pub fn with_starts(self: &Rc<Self>, params: &BTreeMap<String, Quantity>) -> Rc<Self> {
+        let mut def = self.def.clone();
+        for (s, name) in &self.starts {
+            def.stimuli[*s].default.value = params.get(name).map_or(def.stimuli[*s].default.value, |q| q.value);
+        }
+        if def == self.def { self.clone() } else { Rc::new(PartTemplate { def, ..PartTemplate::clone(self) }) }
     }
 
     /// The best row that satisfies every parameter: one still recommended by its
@@ -2083,7 +2137,11 @@ impl PartTemplate {
                         match (stimulus, env.get(name)) {
                             (Some(s), _) => {
                                 bind.insert(key.clone(), name.clone());
-                                s.default.value
+                                let from = self.starts.iter().find(|(i, _)| self.def.stimuli[*i].name == *name);
+                                match from.and_then(|(_, param)| env.get(param)) {
+                                    Some(ParamValue::Num(q)) => q.value,
+                                    _ => s.default.value,
+                                }
                             }
                             (None, Some(ParamValue::Num(q))) => q.value,
                             _ => {
@@ -2157,7 +2215,20 @@ fn row_source(row: &Row, s: &mut Sourcing) -> Result<(), String> {
         Some(ParamValue::Num(q)) if matches!(q.unit, Unit::Degree | Unit::One) => {
             s.cpl = Some(CplFrame { rot_deg: q.value, ..Default::default() });
         }
-        Some(v) => return Err(format!("`{v}` is no angle for the column `cpl`")),
+        Some(v) => {
+            // `90deg seen`
+            let words = v.to_string();
+            let read = words.split_once(' ').and_then(|(angle, proof)| {
+                let proof = match proof.trim() {
+                    "seen" => CplProof::Seen,
+                    "alike" => CplProof::Alike,
+                    _ => return None,
+                };
+                let q = Quantity::parse(angle).ok().filter(|q| matches!(q.unit, Unit::Degree | Unit::One))?;
+                Some(CplFrame { rot_deg: q.value, proof, ..Default::default() })
+            });
+            s.cpl = Some(read.ok_or_else(|| format!("`{v}` is no angle for the column `cpl`, such as `90deg` or `90deg seen`"))?);
+        }
         None => {}
     }
     if let Some(v) = text("lifecycle") {
@@ -2253,6 +2324,25 @@ mod tests {
         assert_eq!((r.value, r.params["value"].to_string()), (None, "33%".into()));
     }
 
+    /// Whether somebody has seen it in the preview belongs to one number, not to its family.
+    #[test]
+    fn a_row_says_who_has_seen_its_angle() {
+        let csv = |cpl: [&str; 3]| {
+            let mut lines = CSV.lines().zip(["cpl", cpl[0], cpl[1], cpl[2]]).map(|(l, c)| format!("{l},{c}\n"));
+            lines.by_ref().collect::<String>()
+        };
+        let (t, d) = template(RES, &[("c.csv", &csv(["0deg seen", "90deg alike", "270deg"]))]);
+        assert!(d.0.is_empty(), "{:#?}", d.0);
+        let angle = |what: &str| t.resolve(&args(what), &at(), &BTreeMap::new()).unwrap().source.cpl.map(|c| (c.rot_deg, c.proof));
+        assert_eq!(angle("1k"), Some((0.0, CplProof::Seen)));
+        assert_eq!(angle("1k, watts: 120mW"), Some((90.0, CplProof::Alike)));
+        assert_eq!(angle("4.7k"), Some((270.0, CplProof::Compared)));
+        for wrong in ["seen", "0deg sene", "0deg seen alike", "1mm seen", "upright"] {
+            let (_, d) = template(RES, &[("c.csv", &csv(["0deg", "0deg", wrong]))]);
+            assert!(d.0.len() == 1 && d.0[0].code == "E023", "{wrong}: {:#?}", d.0);
+        }
+    }
+
     #[test]
     fn a_catalog_says_nothing_that_nobody_understands() {
         for (from, to, told) in [
@@ -2279,6 +2369,37 @@ mod tests {
         assert_eq!(t.resolve(&args("3V"), &at(), &BTreeMap::new()).unwrap_err().code, "E021");
         assert_eq!(t.resolve(&args("1k, wats: 1W"), &at(), &BTreeMap::new()).unwrap_err().code, "E031");
         assert_eq!(t.resolve(&args(""), &at(), &BTreeMap::new()).unwrap_err().code, "E031");
+    }
+
+    /// What an adapter gives until somebody changes it is what it was bought for.
+    #[test]
+    fn a_stimulus_begins_with_a_parameter() {
+        let part = |start: &str| {
+            template(
+                &format!(
+                    r#"part Brick {{ class harness; pin 1 P power-out; pin 2 N ground
+                       param volts voltage 12V
+                       param name text
+                       stimulus level {start} 0V..60V "its voltage"
+                       model {{ supply s P N volts level ohms 1ohm }} }}"#
+                ),
+                &[],
+            )
+        };
+        let (t, d) = part("volts");
+        assert!(d.0.is_empty(), "{:#?}", d.0);
+        let t = Rc::new(t);
+        let of = |given: &str| t.resolve(&args(given), &at(), &BTreeMap::new());
+        for (given, volts) in [("12V, name: \"a\"", 12.0), ("24V, name: \"a\"", 24.0)] {
+            let r = of(given).unwrap();
+            assert_eq!((r.elements[0].params["volts"], r.elements[0].bind["volts"].as_str()), (volts, "level"));
+            assert_eq!(t.with_starts(&r.params).def.stimuli[0].default.value, volts);
+        }
+        let e = of("90V, name: \"a\"").unwrap_err();
+        assert!(e.code == "E021" && e.message.contains("`level` begins with it"), "{e:?}");
+        for wrong in ["amps", "name"] {
+            assert_eq!(part(wrong).1.0[0].code, "E021", "{wrong}");
+        }
     }
 
     #[test]
@@ -2330,6 +2451,11 @@ mod tests {
         let (load, _) =
             template(r#"part Load { class harness; pin 1 A passive; stimulus amps 0A 0A..9A instrument "what it draws" }"#, &[]);
         assert!(load.def.stimuli[0].instrument && !load.def.stimuli[0].passing);
+        let cell = |off: &str| {
+            format!("part Cell {{ class battery; {off} pin 1 A passive; stimulus turned 0 0..1 passing \"the wrong way round\" }}")
+        };
+        assert!(template(&cell("off-board;"), &[]).0.def.stimuli[0].passing);
+        assert_eq!(template(&cell(""), &[]).1.0[0].code, "E021");
         for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");
         }

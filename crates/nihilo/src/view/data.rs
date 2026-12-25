@@ -160,7 +160,7 @@ fn facts(s: &Scene) -> Facts {
     let promises = (!s.runs.is_empty()).then(|| Share::of(checks().filter(|c| c.passed).count(), checks().count()));
     let attacks = s.attacks.map(|r| Share::of(r.attacks.iter().filter(|a| a.verdict <= a.tolerated).count(), r.attacks.len()));
     let test = s.coverage.map(|c| Share::of(c.faults.iter().filter(|f| f.1.is_some()).count(), c.faults.len()));
-    Facts { cost: s.cost.map(|c| cost_fact(d, c)), size: size(d), supply, hottest, tightest, promises, attacks, test }
+    Facts { cost: s.cost.map(|c| cost_fact(d, c)), size: size(d, s.size_mm), supply, hottest, tightest, promises, attacks, test }
 }
 
 /// The part of which `much` says most; the first of several.
@@ -180,10 +180,10 @@ fn cost_fact(d: &Design, c: &CostReport) -> CostFact {
     }
 }
 
-fn size(d: &Design) -> SizeFact {
+fn size(d: &Design, measured: Option<[f64; 3]>) -> SizeFact {
     let limit_mm = d.limits.size_mm.map(|(x, y, z)| [x, y, z]);
-    let (x, y, z) = d.size_mm();
-    SizeFact { mm: [x, y, z], limit_mm, enclosed: d.enclosure.is_some() }
+    let mm = measured.unwrap_or_else(|| d.size_mm().into());
+    SizeFact { mm, limit_mm, enclosed: d.enclosure.is_some() }
 }
 
 // ---------------------------------------------------------------------------
@@ -205,6 +205,8 @@ pub struct PartText<'a> {
     pub outside: bool,
     /// Bought and soldered by whoever orders.
     pub own: bool,
+    /// Whoever orders has it already.
+    pub owned: bool,
     pub below: bool,
     /// Price of one piece in this order, accessories included.
     pub usd: Option<f64>,
@@ -247,6 +249,7 @@ fn parts<'a>(s: &Scene<'a>) -> Vec<PartText<'a>> {
             lcsc: p.source.lcsc.as_deref(),
             outside,
             own: own.contains_key(&p.refdes),
+            owned: p.source.owned,
             below: s.layout.and_then(|l| l.placement(id)).map_or(d.is_below(id), |p| p.face == Face::Bottom),
             usd: if outside { None } else { price(&lines, &p.refdes) },
             heat: warm.get(&id).copied(),
@@ -746,7 +749,7 @@ pub fn data<'a>(s: &Scene<'a>) -> Data<'a> {
         found,
         parts: parts(s),
         nets: d.nets.iter().map(|n| NetText { name: &n.name, kind: n.kind, volts: n.volts }).collect(),
-        model: s.layout.map(|l| model(d, l, s.enclosure, &pixels)),
+        model: s.layout.map(|l| model(d, l, s.enclosure, s.around, &pixels)),
         runs: runs(s),
         unplayed: unplayed(s),
         signals: signals(s),

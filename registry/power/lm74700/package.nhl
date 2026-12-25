@@ -23,6 +23,7 @@ part Lm74700 {
     pin 5 GATE output supply ANODE absolute -65V..80V
     pin 6 ANODE power-in operating 4V..60V absolute -65V..65V
     need decoupling ANODE 100nF within 6mm
+    need decoupling VCAP to ANODE 100nF within 5mm
     model {
         supply pump top ANODE volts 13V ohms 100ohm
         load charge top VCAP amps 0A volts_min 0.5V

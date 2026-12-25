@@ -32,12 +32,15 @@ pub struct ReplayOptions {
     /// The scenario that begins as it was around the device. What it sets at its beginning holds, unless the
     /// record knows better.
     pub like: Option<String>,
+    /// The start of the program with which it begins, the first is 1: one that came from outside. It goes on to the
+    /// next one that did. The last one if nothing is said.
+    pub start: Option<usize>,
 }
 
 impl Default for ReplayOptions {
     fn default() -> Self {
         // The clocks of small chips are off by up to 2 %, and a loop looks every few milliseconds.
-        ReplayOptions { slack: 0.025, like: None }
+        ReplayOptions { slack: 0.025, like: None, start: None }
     }
 }
 
@@ -59,6 +62,8 @@ pub struct ReplayReport {
     pub record: Record,
     /// The boot with which the replay begins, and the moment in it.
     pub from_boot: usize,
+    /// The other starts from outside, counted from 1, with which one could begin.
+    pub elsewhere: Vec<usize>,
     pub zero: f64,
     /// Simulated seconds of the replay itself.
     pub seconds: f64,
@@ -66,6 +71,8 @@ pub struct ReplayReport {
     pub off: f64,
     pub scenario: Vec<Step>,
     pub parting: Option<Parting>,
+    /// The same for each channel that is compared.
+    pub each: Vec<(usize, Option<Parting>)>,
     /// It is there from the first moment, in a state of the program of whose making the box knows nothing any more.
     pub forgotten: bool,
     /// A device within the tolerances of its parts does that as well.
@@ -97,7 +104,22 @@ const AIR: f64 = 25.0;
 const AFTER: f64 = 2.0;
 
 pub fn replay(p: &Project, d: &Design, text: &str, o: &ReplayOptions, w: &mut Watch) -> Result<ReplayReport, Diags> {
-    let record = Record::read(text)?;
+    let mut record = Record::read(text)?;
+    let mut elsewhere: Vec<usize> = record.beginnings().iter().map(|i| i + 1).collect();
+    let start = o.start.or(elsewhere.last().copied()).unwrap_or(1);
+    let Some(i) = elsewhere.iter().position(|e| *e == start) else {
+        let known = elsewhere.iter().map(usize::to_string).collect::<Vec<_>>().join(", ");
+        let text = format!("the record cannot be played from start {start} of the program: it has {}", record.boots.len());
+        let help =
+            format!("what a program leaves behind for its next start is not in the box, so begin where it came from outside: {known}");
+        return Err(Diag::error("H022", text).help(help).into());
+    };
+    elsewhere.remove(i);
+    let away = record.put_away().map(<[u8]>::to_vec);
+    if let Some(next) = elsewhere.get(i) {
+        record.boots.truncate(next - 1);
+        record.stopped = false;
+    }
     w.say("building the device");
     let firmware = build_firmware(p, d)?;
     let mut surface = Surface::of(d);
@@ -108,7 +130,7 @@ pub fn replay(p: &Project, d: &Design, text: &str, o: &ReplayOptions, w: &mut Wa
     let image = build_with(p, &wired, &firmware)?;
     let options = SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None };
     let terminals = Session::start(&image, &wired, &options)?.terminals();
-    let script = Script::new(&wired, &surface, &record, &terminals, &around)?;
+    let script = Script::new(&wired, &surface, &record, &terminals, &around, away.as_deref())?;
     let stage = Stage::new(&wired, &image, &record, w.cancel);
     let device = Course::new(&record, script.boot, script.zero);
     let rules = Rules { record: &record, slack: o.slack };
@@ -119,11 +141,13 @@ pub fn replay(p: &Project, d: &Design, text: &str, o: &ReplayOptions, w: &mut Wa
     let simulated = found.course();
     let mut report = ReplayReport {
         from_boot: script.boot,
+        elsewhere,
         zero: script.zero,
         seconds: script.simulated(end),
         off,
         scenario: script.steps(),
         parting: rules.part(&device, &simulated, end),
+        each: rules.each(&device, &simulated, end),
         forgotten: false,
         tolerated: false,
         deviations: Vec::new(),

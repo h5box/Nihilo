@@ -1,4 +1,4 @@
-/* hal_i2c.c - the I2C controller of hal.h with I2C1 to I2C4 (RM chapter 39). */
+/* hal_i2c.c - the I2C controller of hal.h with I2C1 to I2C4 (RM chapter 39, RM0444 chapter 32). */
 #include "stm32.h"
 
 #define CR1(port) ((port) + 0x00)
@@ -30,7 +30,9 @@ static const struct {
 } units[HAL_I2C_BUSES] = {
     [HAL_I2C1] = {0x40005400, RCC_APB1ENR1, 21},
     [HAL_I2C2] = {0x40005800, RCC_APB1ENR1, 22},
+#ifndef STM32G031
     [HAL_I2C3] = {0x40007800, RCC_APB1ENR1, 30},
+#endif
 #ifdef STM32G474
     [HAL_I2C4] = {0x40008400, RCC_APB1ENR2, 1},
 #endif
@@ -60,8 +62,7 @@ void hal_i2c_init(hal_i2c bus, uint32_t hertz) {
     uint32_t port = units[bus.unit].base;
     hertz = hertz > 400000 ? 400000 : hertz < 21000 ? 21000 : hertz;
     halves[bus.unit] = 500000 / hertz + 1;
-    io_set(units[bus.unit].enable, BIT(units[bus.unit].bit));
-    io_get(units[bus.unit].enable);
+    clocks_on(units[bus.unit].enable, BIT(units[bus.unit].bit));
     io_put(CR1(port), 0);
     io_put(TIMINGR(port), timing(hertz));
     io_get(CR1(port)); /* PE stays 0 for three cycles, RM 39.9.1 */

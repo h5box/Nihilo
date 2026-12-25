@@ -57,10 +57,14 @@ enum { NH_FLAG_N, NH_FLAG_Z, NH_FLAG_C, NH_FLAG_V, NH_FLAG_Q, NH_FLAG_GE, NH_FPS
  * NH_CPU_LOAD_MISALIGNED or NH_CPU_STORE_MISALIGNED */
 #define NH_TRAP_DIVISION 1u
 #define NH_TRAP_UNALIGNED 2u
+/* A stack pointer below x[NH_LIMIT_REGISTER], which a SoC sets, where the core has limits for it. */
+#define NH_TRAP_STACK 4u
+#define NH_LIMIT_REGISTER 16
 
 typedef struct nh_cpu {
     uint32_t x[32]; /* RISC-V: x[0] is always 0, RV32E uses the first sixteen.
-                       Arm: r0 to r12, sp, lr; the others stay 0 */
+                       Arm: r0 to r12, sp, lr, and in x[16] a limit for sp, see
+                       NH_TRAP_STACK; the others stay 0 */
     uint32_t pc;
     uint32_t asleep; /* set by the SoC on WFI; cleared by nh_core_resume() */
     uint32_t s[32];  /* of a floating-point unit, by their bits */
@@ -173,6 +177,7 @@ typedef enum {
     NH_CPU_CORE,   /* Event::Core of src/ops.rs; pc points behind it */
     NH_CPU_FLOAT,  /* a floating-point instruction, see no_float; it is looked at again if pc stays */
     NH_CPU_DIVIDE, /* by 0, while NH_TRAP_DIVISION is set; nothing is written */
+    NH_CPU_STACK,  /* arg: what sp would have become, while NH_TRAP_STACK is set; nothing is written */
 } nh_cpu_event;
 
 /* Implemented by the SoC model, called by translated code:
@@ -209,11 +214,12 @@ typedef struct nh_firmware {
                              reaches static data" */
     /* Executes until the budget is used up or the core sleeps. */
     void (*run)(nh_part *p, void *state);
-    uint32_t stack;      /* the number of the stack pointer in x[] */
-    size_t cache;        /* the size of its NH_CACHE, 0 if the chip has none */
-    uint32_t image_size; /* so many bytes of the flash are the image, and never change */
-    uint32_t pages;      /* and so many NH_PAGE_BYTES of the others can */
-    size_t data_cache;   /* the size of the second NH_CACHE, 0 if the chip has none */
+    uint32_t stack;               /* the number of the stack pointer in x[] */
+    size_t cache;                 /* the size of its NH_CACHE, 0 if the chip has none */
+    uint32_t image_size;          /* so many bytes of the flash are the image, and never change */
+    uint32_t pages;               /* and so many NH_PAGE_BYTES of the others can */
+    size_t data_cache;            /* the size of the second NH_CACHE, 0 if the chip has none */
+    uint8_t *(*ram)(void *state); /* <soc>_ram() */
 } nh_firmware;
 #define NH_PAGE_BYTES 1024
 extern const nh_firmware nh_image;

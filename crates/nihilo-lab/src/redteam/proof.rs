@@ -5,6 +5,7 @@ use super::acts::{What, acts_of};
 use super::attack::{CONNECTED, Move};
 use super::bench::Run;
 use super::device::{Feed, at_start, untouched};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_native::RunOptions;
 
@@ -505,7 +506,7 @@ fn number(text: &str) -> Option<(f64, f64, usize)> {
     if fraction > 0 {
         end += 1 + fraction;
     }
-    Some((text[..end].parse().ok()?, 0.1f64.powi(fraction as i32), end))
+    Some((text[..end].parse().ok()?, 0.1f64.powi_(fraction as i32), end))
 }
 
 /// A bare 0 or 1.

@@ -4,6 +4,7 @@
 use crate::copper::warmer;
 use crate::hotloop::net_of;
 use crate::losses::{Fet, channel_ohms};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -11,6 +12,9 @@ use std::collections::{BTreeMap, BTreeSet};
 /// Two scenarios are alike for a net if no pin differs by more than this share of
 /// its whole current.
 const ALIKE: f64 = 0.02;
+
+/// A switch inside a chip that has more ohms carries a signal.
+const SWITCHES_A_LOAD: f64 = 2.0;
 
 /// Heat of every part, by id, in the scenario that heats it most.
 pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64> {
@@ -56,6 +60,8 @@ impl Growing {
 /// of a transistor what its current can make in the resistance of its channel. Only the mean and
 /// the largest magnitude of the current are known; their product is no less than its mean square.
 /// A transistor that is not driven to the end has its heat set by what surrounds it: that stays.
+/// Of a chip that switches a load through its own transistors only the current of its supply is known,
+/// which may be that of the load for a part of the time: the largest counts, and no more than all its heat.
 pub fn growing(d: &Design, runs: &[SimReport], lasting: bool) -> Vec<Growing> {
     let one = |p: PartId, n: &NodeReport| -> (f64, Growing) {
         let s = &n.parts[p];
@@ -71,7 +77,7 @@ pub fn growing(d: &Design, runs: &[SimReport], lasting: bool) -> Vec<Growing> {
                 let ohms = switched_ohms(d, p, e, n, s.peak_amps).unwrap_or(0.0);
                 Growing { channel: (amps * s.peak_amps * ohms).min(watts), ..Growing::default() }
             }
-            _ => Growing::default(),
+            _ => Growing { channel: (s.peak_amps.powi_(2) * inner_ohms(elements)).min(watts), ..Growing::default() },
         };
         (watts, growing)
     };
@@ -80,6 +86,14 @@ pub fn growing(d: &Design, runs: &[SimReport], lasting: bool) -> Vec<Growing> {
         nodes.fold((0.0, Growing::default()), |most, x| if x.0 > most.0 { x } else { most }).1
     };
     (0..d.parts.len()).map(all).collect()
+}
+
+/// Ohms of the transistors with which a chip switches a load, one behind the other. 0 for one that takes volts away
+/// and turns them into heat, as a linear regulator does.
+fn inner_ohms(elements: &[Element]) -> f64 {
+    let regulates = elements.iter().any(|e| matches!(e.kind, ElementKind::Ldo | ElementKind::Nmos | ElementKind::Pmos));
+    let switches = elements.iter().filter(|e| e.kind == ElementKind::Switch && !regulates);
+    switches.filter_map(|e| e.params.get("ron").copied()).filter(|ohms| *ohms <= SWITCHES_A_LOAD).sum()
 }
 
 /// Ohms of a transistor that is on, its source at the end of its swing that a switch at the supply

@@ -121,7 +121,9 @@ pub fn instruction_set(mcu: &McuInfo) -> Result<Box<dyn InstructionSet>, Diag> {
     }
     let arm = || thumb::Core::parse(&mcu.isa).map(|core| Box::new(core) as Box<dyn InstructionSet>);
     arm().ok_or_else(|| {
-        unknown().help("known are rv32i and rv32e with the extensions m, c, zicsr and zifencei, and the cores cortex-m0plus and cortex-m4")
+        unknown().help(
+            "known are rv32i and rv32e with the extensions m, c, zicsr and zifencei, and the cores cortex-m0plus, cortex-m4 and cortex-m33",
+        )
     })
 }
 
@@ -359,7 +361,7 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk], table: &Tabl
     let data = if mcu.data_cache.is_some() { "sizeof(nh_data)" } else { "0" };
     let _ = writeln!(
         out,
-        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES, {data}}};",
+        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES, {data}, NH_CALL(ram)}};",
         f.image.len()
     );
     out
@@ -386,6 +388,7 @@ impl Tables {
     fn of(about: &About, found: &Finder, in_ram: &[(&Segment, Finder)]) -> Result<Tables, Diag> {
         let mut table = Table::new(about, !decodes(about.mcu));
         let flash = table.read(found, true);
+        table.expect(found.isa);
         let (mut pieces, mut copied) = (Vec::new(), Vec::new());
         for (segment, finder) in in_ram {
             let entries = table.read(finder, false);

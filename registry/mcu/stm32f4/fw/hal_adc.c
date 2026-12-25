@@ -29,8 +29,7 @@ void adc_on(void) {
     static const uint32_t all[] = {ADC1, ADC2, ADC3};
     if (io_get(RCC_APB2ENR) & BIT(8))
         return;
-    io_set(RCC_APB2ENR, 7 * BIT(8));
-    io_get(RCC_APB2ENR);
+    clocks_on(RCC_APB2ENR, 7 * BIT(8));
     io_put(ADC_CCR, TSVREFE | 1u << 16); /* a quarter of the clock of the bus, 21 MHz */
     for (int i = 0; i < 3; i++) {
         for (uint32_t channel = 0; channel < 16; channel++)

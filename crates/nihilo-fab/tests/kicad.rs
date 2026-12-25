@@ -297,6 +297,26 @@ fn a_finished_board_comes_back_as_it_was() {
     }
 }
 
+/// The ground of a board with 400 parts has as many corners. KiCad reads no line with more than a
+/// million characters.
+#[test]
+fn kicad_opens_an_area_with_many_corners() {
+    if !installed() {
+        return;
+    }
+    let (scratch, mut b) = (Scratch::new("corners"), bench::bench());
+    let turn = |i: u32| std::f64::consts::TAU * f64::from(i) / 60_000.0;
+    // A gear: on a smooth round the corners would be too close to be told apart.
+    let far = |i: u32| if i.is_multiple_of(2) { 9.0 } else { 8.9 };
+    let outer: Vec<Point> = (0..60_000).map(|i| (20.0 + far(i) * turn(i).cos(), 15.0 + far(i) * turn(i).sin())).collect();
+    let polygons = vec![Polygon { outer, holes: Vec::new() }];
+    b.l.tracks.clear();
+    b.l.pours = vec![Pour { net: b.d.ground, layer: Copper::TOP, polygons: polygons.clone() }];
+    let read = script("read.py", &[&scratch.export(&b.d, &b.l, "gear")]);
+    let theirs = filled(&b.d.board, &read, &b.d.nets[b.d.ground].name, Copper::TOP, &[]);
+    assert!(seam(&polygons, &theirs) < SEAM_MM);
+}
+
 /// Copper of a net on a layer, as KiCad has it in its areas, without what is drilled away.
 fn filled(b: &BoardSpec, read: &Value, net: &str, layer: Copper, holes: &[Polygon]) -> Vec<Polygon> {
     let all = read["areas"].as_array().unwrap().iter();
@@ -364,13 +384,48 @@ fn kicad_plots_the_board_without_a_complaint() {
     }
 }
 
-/// Area of what only one of two pours has. KiCad keeps a strip that is just as wide as the
-/// narrowest one allowed, the crude pour of these tests drops it, and both may.
-fn disputed(d: &Design, pieces: &[Polygon]) -> f64 {
-    let half = d.board.rules.track_mm / 2.0;
-    let inside = |p: &Polygon, by: f64| area(&grow(std::slice::from_ref(p), -by)) > 1e-9;
-    let sure = pieces.iter().filter(|p| !inside(p, 0.9 * half) || inside(p, 1.02 * half));
-    sure.map(|p| area(std::slice::from_ref(p))).sum()
+/// Area of what `one` pour has and the `other` lacks. KiCad keeps a strip that is just as wide as
+/// the narrowest one allowed, the crude pour of these tests drops it, and with it what hangs on the
+/// rest by such a strip alone. Both may. What was joined widely counts, and what hangs on nothing.
+fn disputed(track_mm: f64, one: &[Polygon], other: &[Polygon]) -> f64 {
+    let half = track_mm / 2.0;
+    let open = |p: &Polygon, by: f64| grow(&grow(std::slice::from_ref(p), -by), by);
+    let joined = |pieces: &[Polygon]| {
+        let wider = grow(pieces, 0.1 * half);
+        area(&wider) - area(&subtract(&wider, other)) > 1e-6
+    };
+    let may = |p: &Polygon| {
+        let strip = open(p, 0.9 * half);
+        joined(&strip) && !joined(&open(p, 1.02 * half))
+    };
+    subtract(one, other).iter().filter(|p| !may(p)).map(|p| area(std::slice::from_ref(p))).sum()
+}
+
+/// Area of what hangs on the largest piece by less than the narrowest strip allowed.
+fn behind_necks(track_mm: f64, all: &[Polygon]) -> f64 {
+    let by = track_mm / 2.0 - 0.002;
+    let mut pieces: Vec<f64> = grow(all, -by).iter().map(|p| area(&grow(std::slice::from_ref(p), by))).collect();
+    pieces.sort_by(f64::total_cmp);
+    pieces.pop();
+    pieces.iter().sum()
+}
+
+#[test]
+fn only_what_hangs_on_a_strip_is_disputed() {
+    let rect = |x0: f64, y0: f64, x1: f64, y1: f64| Polygon { outer: vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1)], holes: vec![] };
+    let whole = vec![rect(0.0, 0.0, 10.0, 10.0)];
+    let with = |more: &[Polygon]| union(&[&whole[..], more].concat(), &[]);
+    let pocket = rect(11.0, 4.0, 12.0, 5.0);
+    let found = |more: &[Polygon]| disputed(0.2, &with(more), &whole);
+    assert_eq!(found(&[rect(10.0, 4.0, 11.0, 4.2)]), 0.0, "a strip from side to side");
+    assert_eq!(found(&[rect(10.0, 4.0, 11.0, 4.2), pocket.clone()]), 0.0, "a pocket on a strip");
+    assert!((found(std::slice::from_ref(&pocket)) - 1.0).abs() < 1e-3, "an island");
+    assert!((found(&[rect(10.0, 4.0, 11.0, 4.3), pocket.clone()]) - 1.3).abs() < 1e-3, "a pocket on a wider strip");
+    assert!((found(&[rect(10.0, 4.0, 11.0, 4.1), pocket]) - 1.1).abs() < 0.2, "a pocket on what is too narrow");
+    assert!((found(&[rect(10.0, 4.0, 11.0, 5.0)]) - 1.0).abs() < 1e-3, "a piece of the edge");
+    let hanging = |wide: f64| behind_necks(0.2, &with(&[rect(10.0, 4.0, 11.0, 4.0 + wide), rect(11.0, 4.0, 12.0, 5.0)]));
+    assert_eq!(hanging(0.2), 0.0);
+    assert!((hanging(0.15) - 1.0).abs() < 0.02, "a neck");
 }
 
 #[test]
@@ -388,7 +443,7 @@ fn filling_the_areas_again_changes_hardly_anything() {
         for p in &l.pours {
             let name = &d.nets[p.net].name;
             let (a, b) = (filled(&d.board, &old, name, p.layer, &holes), filled(&d.board, &new, name, p.layer, &holes));
-            let (more, less) = (disputed(d, &subtract(&b, &a)), disputed(d, &subtract(&a, &b)));
+            let (more, less) = (disputed(d.board.rules.track_mm, &b, &a), disputed(d.board.rules.track_mm, &a, &b));
             println!("{name} on {:?}: {:.2} mm2, {more:.3} more, {less:.3} less", p.layer, area(&a));
             assert!(more + less < 1e-3 * area(&a), "{more} mm2 more and {less} less");
             // KiCad leaves out spokes that lead nowhere, which are smaller.
@@ -396,8 +451,16 @@ fn filling_the_areas_again_changes_hardly_anything() {
             assert_eq!(pieces(&a), pieces(&b), "{name} on {:?} falls into other pieces", p.layer);
         }
         let list = scratch.dir.join(format!("{i}.txt"));
-        std::fs::write(&list, format!("{}\n", after.display())).unwrap();
-        assert_eq!(script("check.py", &[&list]), serde_json::json!([[]]));
+        std::fs::write(&list, format!("{}\n{}\n", before.display(), after.display())).unwrap();
+        let found = script("check.py", &[&list]);
+        assert_eq!(found[0], json!([]), "{i}: the areas as we made them");
+        // Beside a spoke KiCad's own filling can be narrower than its own rule: 0.139 mm for 0.2 mm on
+        // the round board, where ours keeps its shape until 0.1 mm are taken from its rim.
+        let own_neck = |x: &&Value| {
+            x[0] == "connection_width" && x[3].as_array().unwrap().iter().all(|at| at[2].as_str().unwrap().starts_with("Zone ["))
+        };
+        let bad: Vec<&Value> = found[1].as_array().unwrap().iter().filter(|x| !own_neck(x)).collect();
+        assert!(bad.is_empty(), "{i}: {bad:?}");
     }
 }
 
@@ -551,10 +614,82 @@ fn kicad_measures_distances_by_voltage() {
     assert!(!b.codes().contains(&"F010".to_string()));
     files.push(scratch.export(&b.d, &b.l, "one-part"));
     told.push(("pads of one part", false));
+    // Neither are the tracks that leave its pins; one that comes from elsewhere has room.
+    for (what, wrong) in [("tracks from its pins", false), ("a track between the pins of another part", true)] {
+        let mut b = bench();
+        volts(&mut b, S, 48.0);
+        b.comb(0).pads[1..3].iter_mut().for_each(|p| p.h = 3.7);
+        b.cut(G);
+        match wrong {
+            false => b.lay(G, Face::Top, &[(10.0, 14.8), (10.7, 14.8), (10.7, G), (30.0, G)]),
+            true => {
+                b.lay(G, Face::Top, &[(10.0, G), (28.0, G), (28.0, 14.8), (32.0, 14.8), (32.0, G)]);
+                b.comb(1).pads[2].h = 3.7;
+                b.comb(1).pads[1].h = 1.0;
+                b.comb(1).courtyard = RectMm { x0: -1.0, y0: -1.0, x1: 1.0, y1: 1.0 };
+            }
+        }
+        assert_eq!(b.codes().contains(&"F010".to_string()), wrong, "{what}, ours: {:?}", b.found());
+        files.push(scratch.export(&b.d, &b.l, &format!("pins-{wrong}")));
+        told.push((what, wrong));
+    }
     let list = scratch.dir.join("boards.txt");
     std::fs::write(&list, files.iter().map(|f| format!("{}\n", f.display())).collect::<String>()).unwrap();
     for ((what, wrong), found) in told.iter().zip(script("check.py", &[&list]).as_array().unwrap()) {
         let close = found.as_array().unwrap().iter().any(|x| x[0] == "clearance");
         assert_eq!(close, *wrong, "{what}: {found}");
+    }
+}
+
+/// `n` pairs of resistors around openings in the board: names have to stand close to them.
+fn crowded(n: usize, board: &str) -> Design {
+    let pairs: String = (0..n).map(|i| format!("V -- r{i}: Res(1kohm) -- n{i}: Res(1kohm) -- GND\n")).collect();
+    compiled(format!(
+        "use connector/screw-terminal, passive
+        device Strip {{
+            net V 5V
+            net GND ground
+            in: Screw2
+            in.P1 -- V
+            in.P2 -- GND
+            {pairs}
+            board {{ test-points none; {board} }}
+        }}"
+    ))
+}
+
+/// The sentence in the report, that all rules in the KiCad project of the package hold, with
+/// boards as `nihilo fab` lays them out and with KiCad as the judge. Names that ran into a slot were
+/// 21 errors for it.
+#[test]
+fn kicad_finds_no_error_around_openings() {
+    if !installed() {
+        return;
+    }
+    let boards = [
+        crowded(14, "circle 40mm; cutout 14mm x 4mm at 20mm 26mm; cutout 2mm x 9mm at 11mm 18mm; cutout circle 6mm at 27mm 15mm"),
+        crowded(16, "size 44mm x 34mm; cutout 26mm x 2mm at 24mm 17mm corner 1mm; cutout 2mm x 9mm at 36mm 9mm rot 20deg"),
+        crowded(
+            12,
+            "outline {\nat 0mm 0mm corner 2mm\nat 48mm 0mm\nat 48mm 18mm\nat 22mm 18mm corner 1mm\nat 22mm 40mm\nat 0mm 40mm\n}\ncutout 3mm x 14mm at 12mm 26mm\n",
+        ),
+    ];
+    let scratch = Scratch::new("openings");
+    let mut list = String::new();
+    for (i, d) in boards.iter().enumerate() {
+        let l =
+            nihilo_fab::layout(d, &nihilo_fab::LayoutOptions { seed: 1, effort: 1 }).unwrap_or_else(|e| panic!("{i}: {}", e.0[0].message));
+        let own = nihilo_fab::drc(d, &l);
+        assert!(l.unrouted.is_empty() && !own.has_errors(), "{i}: {}", own.render(&Default::default()));
+        let names = l.texts.iter().filter(|t| t.text.starts_with('R')).count();
+        assert!(names > 8, "{i}: {names} names are too few to try anything");
+        list += &format!("{}\n", scratch.export(d, &l, &i.to_string()).display());
+    }
+    let paths = scratch.dir.join("boards.txt");
+    std::fs::write(&paths, list).unwrap();
+    for (i, found) in script("check.py", &[&paths]).as_array().unwrap().iter().enumerate() {
+        let is_bad = |x: &&Value| x[1] == "error" || x[0].as_str().unwrap().starts_with("silk");
+        let bad: Vec<&Value> = found.as_array().unwrap().iter().filter(is_bad).collect();
+        assert!(bad.is_empty(), "{i}: {bad:?}");
     }
 }

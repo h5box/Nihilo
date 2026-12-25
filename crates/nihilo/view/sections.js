@@ -269,9 +269,10 @@ function putStage(view) {
 }
 
 function stateSwitch(view) {
-  if (stage === false || !DATA.model.items.some((i) => i.kind === "lid")) return null;
+  const has = (kind) => DATA.model.items.some((i) => i.kind === kind);
+  if (stage === false || !(has("lid") || has("solid"))) return null;
   const mode = stage?.mode ?? "closed";
-  return choice("state", [["closed", "closed"], ["opened", "opened"], ["board", "board_only"]], mode, (m) => stage?.show(m));
+  return choice("state", [["closed", "closed"], ...(has("lid") ? [["opened", "opened"]] : []), ["board", "board_only"]], mode, (m) => stage?.show(m));
 }
 
 /** A row of buttons of which one is down. */
@@ -345,7 +346,7 @@ function partCard(id) {
       !bare && p.mpn && row("number", raw(`${path}.maker`), " ", raw(`${path}.mpn`, { class: "whole" })),
       row("side", say(p.below ? "side_below" : "side_above"))),
     p.heat && el("p", { class: "muted small" }, say("heat_room", { ambient: num("heat.ambient_c", "celsius") })),
-    p.own && el("p", { class: "own" }, el("strong", null, say("own")), colon(), say("own_note")),
+    p.own && el("p", { class: "own" }, el("strong", null, say("own")), colon(), say(p.owned ? "owned_note" : "own_note")),
     bare && el("p", { class: "muted small" }, say("bare_copper")),
   ];
 }
@@ -477,6 +478,7 @@ function eventText(e, path) {
   const to = () => el("span", null, space(), e.device != null && run().devices.length > 1 && say("to_device", { n: live(plain(e.device + 1)) }));
   if (e.do === "ambient") return [say("event_room", { value: num(`${path}.celsius`, "celsius"), time }), to()];
   if (e.do === "send") return [say("event_send", { part, text: quote(`${path}.text`) }), to()];
+  if (e.do === "hang") return [say("event_hang", { part }), to()];
   // A finger, a plug: things that are one way or the other.
   const turned = `event_${e.stimulus}_${e.value ? "on" : "off"}`;
   if (has(turned) && [0, 1].includes(e.value)) return [say(turned, { part, time }), to()];
@@ -920,7 +922,7 @@ function costSection() {
     x.basis && el("span", { class: "muted small basis" }, raw(`cost.items.${i}.${lang === "zh" && x.basis_zh ? "basis_zh" : "basis"}`)));
   /** Names the designators if the factory fits the others of the line. */
   const mark = (l, path) => l.own.length > 0 && [" ", el("span", { class: "badge" },
-    l.own.length < l.refdes.length && [l.own.map((_, k) => [k ? ", " : "", raw(`${path}.own.${k}`)]), colon()], say("own_mark"))];
+    l.own.length < l.refdes.length && [l.own.map((_, k) => [k ? ", " : "", raw(`${path}.own.${k}`)]), colon()], say(l.source.owned ? "owned_mark" : "own_mark"))];
   const line = (l, i) => {
     const path = `cost.lines.${i}`;
     return { cells: [

@@ -13,7 +13,7 @@ a program and a list of steps, and gets the record back within minutes.
 - A program of 200 KB with constants and code beyond the first pages of 64 KiB, and marks at 512 KiB, 2 MiB and 4 MiB:
   all of the flash stands in both windows after a direct start, page by page in its order.
 - `make_truth.py` here: it writes a program that measures its own chip and says `name value`. The same image ran in the
-  simulation and on the chip. `records/` holds what both said, `compare.py` puts them side by side.
+  simulation and on the chip. `examples/truth/records/` holds what both said, `compare.py` puts them side by side.
 
 ## What the chip has told
 
@@ -57,11 +57,11 @@ kept, then eleven refused in a row, for the old block stays, and with it its bit
 | the same with the buffer set to "busy" before every question, `../patches/store-busy.patch` | 80 | 0 | 0 |
 
 An erase of a blank sector took 33.5 ms, of a used one 34.6 and 36.0; 64 bytes took 168 us. All questions are dropped until the
-flash is ready: no answer ever said "busy". `records/store-revision-0.4.txt` holds every number.
+flash is ready: no answer ever said "busy". `examples/truth/records/store-revision-0.4.txt` holds every number.
 
 ## The flash can be read seven to twelve times faster
 
-`speed/` tries every way to read it, `records/flash-reading-revision-0.4.txt` is what came out. Cycles of a core of
+`speed/` tries every way to read it, `examples/truth/records/flash-reading-revision-0.4.txt` is what came out. Cycles of a core of
 80 MHz for a line of 32 bytes that the cache lacks, some 10 of them the loop that measures:
 
 | | 20 MHz | 26.7 | 40 | 80 MHz | |
@@ -99,7 +99,7 @@ What to write, from code in RAM, without interrupts, SPI0 at 0x60003000; names f
 
 ## Second round: the repaired drivers, and more questions
 
-Run at 15:05 UTC with the drivers of 4b36c31f; `more/` is the program, `records/more-*` what came out.
+Run at 15:05 UTC with the drivers of 4b36c31f; `more/` is the program, `examples/truth/records/more-*` what came out.
 
 - Settings: `hal_store_write()` gave 0 and all 200 bytes came back, in 40 ms. That was luck, see above.
 - **The flash is read with 80 MHz over two lines from the first line of `main()` on:** 168 to 172 cycles for a line instead of 1171.
@@ -127,7 +127,7 @@ How even a beat of 20 kHz is, in cycles between two calls of `hal_every()`; 4000
 
 ## Third round: a CAN controller alone, and the signal for lamps
 
-`third/`, 15:13 UTC, `records/third-revision-0.4.txt`.
+`third/`, 15:13 UTC, `examples/truth/records/third-revision-0.4.txt`.
 
 - **CAN with nobody else on the bus** (TX and RX on one pin): the counter for errors while sending grows by 8 with every attempt, stays at 128,
   the controller is "error passive", goes on trying for ever and never leaves the bus, as ISO 11898 wants it. In the simulation the
@@ -145,13 +145,13 @@ of the flash right, and 11 of 17 stores refused, see above. It runs again with t
 watchdog bites, and asks for the box. What the port says from `@box` to `@end` goes into a file, and in `plan/truth/box`
 `nihilo replay FILE` plays it to the simulated chip.
 
-`records/box-revision-0.4.txt` is what a chip of revision 0.4 answered to the first version of that program (without `look`
+`examples/truth/records/box-revision-0.4.txt` is what a chip of revision 0.4 answered to the first version of that program (without `look`
 and `keep`, and with `starts` as a state). The box outlived a reset over USB and one by the watchdog, with all three starts
 in it. Played to the simulated chip it differs in one thing: `work`, 20000 rounds of multiply and add, took 1752 us each
 time and 1502 us in the simulation. The loop jumps to an instruction of 4 bytes that does not lie at a multiple of 4, for
 which the chip needs one cycle more each round.
 
-`records/box-2-revision-0.4.txt` is from the program as it is now, twice the same but for 1 us at the end, with five starts in one
+`examples/truth/records/box-2-revision-0.4.txt` is from the program as it is now, twice the same but for 1 us at the end, with five starts in one
 box. `nihilo replay` finds all presses, states and starts at the same moments, and three durations that are other ones:
 
 | | chip | simulation | |
@@ -165,7 +165,7 @@ bridges does that, and `nihilo replay` says so: it is the model of the processor
 
 ## Fifth round: when a UART begins to listen
 
-`fifth/`, `records/fifth-revision-0.4.txt`. UART0 listens to a pin that UART1 drives; its input is switched from a constant 1 to the pin
+`fifth/`, `examples/truth/records/fifth-revision-0.4.txt`. UART0 listens to a pin that UART1 drives; its input is switched from a constant 1 to the pin
 at a chosen time after the falling edge of the start bit.
 
 - **A receiver that comes late still gets the character right, as long as it comes in the first half of the start bit.** At 115200 Bd: 40 of 40
@@ -180,7 +180,7 @@ at a chosen time after the falling edge of the start bit.
 
 ## What instructions cost
 
-`cost/` and `cost-more/`, `records/cost-*`; each sequence a thousand times, in flash that the cache holds. Cycles on the chip, and in the
+`cost/` and `cost-more/`, `examples/truth/records/cost-*`; each sequence a thousand times, in flash that the cache holds. Cycles on the chip, and in the
 simulation of 955b8c72 where that differs:
 
 | | chip | simulation |
@@ -214,7 +214,7 @@ Lamps at IO8 or IO10, I2C and CAN with a partner, the converter against a known 
 
 ## A black box that has been in the flash
 
-`box-flash/`, `records/box-flash-revision-0.4.txt`: the box of `diag/black-box` with two starts in it is written into the flash, the program
+`box-flash/`, `examples/truth/records/box-flash-revision-0.4.txt`: the box of `diag/black-box` with two starts in it is written into the flash, the program
 hangs on purpose, the watchdog bites, and the box is read from the flash and printed: whole, its sum is right. Writing it takes
 44 ms on the chip (43 the time before) and 77 in the simulation: the erase is modelled too slow, for a sector that is in use.
 The RAM of the box outlives the reset by the control lines, which the ROM calls 0x15, and that by the watchdog. A computer notices
@@ -222,7 +222,7 @@ only 2.1 s after the bite that the port was gone, and says nothing until then: w
 
 ## What a computer does with the port
 
-`asleep/`, `records/asleep-port-revision-0.4.txt`. Windows 11, after the chip has started anew:
+`asleep/`, `examples/truth/records/asleep-port-revision-0.4.txt`. Windows 11, after the chip has started anew:
 
 - It resets the bus **twice**: the frames begin 72 ms after the first reset, stop 61 ms later with the second, and are back 72 ms after that.
   The simulated computer resets once and sends frames after 50 ms.
@@ -232,7 +232,7 @@ only 2.1 s after the bite that the port was gone, and says nothing until then: w
 
 ## What it draws
 
-`stairs/`, 24 December, with a meter for USB (POWER-Z KM003C, a mean each half second) between the cable and the board; `records/current-revision-0.4.csv` holds all
+`stairs/`, 24 December, with a meter for USB (POWER-Z KM003C, a mean each half second) between the cable and the board; `examples/truth/records/current-revision-0.4.csv` holds all
 means of 140 s, `stairs/steps.py` makes the table of them. The board has a linear regulator, a red light that is always on and a blue one at IO8. Three rounds, 5.038 V;
 the rounds lie within 0.05 mA of each other.
 
@@ -249,7 +249,7 @@ the rounds lie within 0.05 mA of each other.
 | text to a computer where nobody reads | 18.09 | | |
 | writes 200 bytes into the flash each half second | 18.29 | | |
 
-The chip alone is the board less 0.8 mA: with the button RST held the whole board takes 0.98 mA (0.95 to 1.04, `records/current-held-in-reset-revision-0.4.csv`),
+The chip alone is the board less 0.8 mA: with the button RST held the whole board takes 0.98 mA (0.95 to 1.04, `examples/truth/records/current-held-in-reset-revision-0.4.csv`),
 and some 0.2 to 0.3 mA of that may flow only then, through the pull-up of EN. So the simulation is 4 % too high at rest, 7 to 9 % in plain work, 5 % too low with RAM and
 **22 % too low where a program lives from flash that the cache does not hold**. Not measured: the radio, any sleep, pins with something at them, another temperature than that of a room.
 
@@ -275,7 +275,7 @@ The simulation cannot show it: its reset clears the setting for every cause, and
 
 ## Switched off by its computer
 
-`records/asleep-disabled-revision-0.4.txt`: Windows switches the USB device of the board off and on again, three times, with `examples/truth/asleep` on the chip. Off
+`examples/truth/records/asleep-disabled-revision-0.4.txt`: Windows switches the USB device of the board off and on again, three times, with `examples/truth/asleep` on the chip. Off
 means: no more frames, at once, and nothing else; on again is two resets, 105 ms apart, with frames in between and after them. Frames go on without any program at
 the port; the first question for data (`asked`) comes only when somebody opens it.
 
@@ -287,12 +287,12 @@ Whether a computer that sleeps looks the same as one that switches the device of
 
 ## How a computer finds a device, and when it gives one up
 
-`records/found-revision-0.4.txt`: what the words of the endpoints show while Windows finds the port again after the chip has pulled its plug. A reset of 71 ms; 59 ms
+`examples/truth/records/found-revision-0.4.txt`: what the words of the endpoints show while Windows finds the port again after the chip has pulled its plug. A reset of 71 ms; 59 ms
 later the first question; right after the answer a second reset of 71 ms; 59 ms later the address, and 0.48 s after the first reset it is done. The mark of a reset
 comes at its beginning, and from there until the first question the word at 0x38 (`out0`) reads 0. **After the first question it never reads 0 again until the next reset**: that is
 the sign for "found since the last reset", without any program at the port.
 
-`records/found-mute-revision-0.4.txt`: a device that never answers. Windows resets it four times, 0.10, 0.73, 1.43 and 2.14 s after the plug, each time for 71 ms, and 2.34 s after
+`examples/truth/records/found-mute-revision-0.4.txt`: a device that never answers. Windows resets it four times, 0.10, 0.73, 1.43 and 2.14 s after the plug, each time for 71 ms, and 2.34 s after
 the plug the bus moves for the last time: nothing more for the 37.7 s that the chip kept quiet. Then the chip pulled its plug again and answered, and was found at once. A computer that
 gives up looks the same on the wires as one that sleeps or switches the device off; only what was asked before tells them apart.
 
@@ -300,7 +300,7 @@ The first reset came 2.0 s after the plug in the first of the two runs and 0.1 s
 
 ## Crashes, and the watchdog that no longer keeps programs out
 
-`records/crash-revision-0.4.txt`, 25 December 2026. The driver of 37269646 lets a computer load a new program: ten times out of ten over a firmware with a watchdog of
+`examples/truth/records/crash-revision-0.4.txt`, 25 December 2026. The driver of 37269646 lets a computer load a new program: ten times out of ten over a firmware with a watchdog of
 500 ms, where the driver before had failed seven times out of seven. A program that hangs is freed after the time that was asked for, and the port stays; if the clock
 of that watchdog is off, the one of the RTC frees it after eight seconds.
 

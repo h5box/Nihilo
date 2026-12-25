@@ -401,6 +401,63 @@ fn what_cannot_be_simulated() {
     assert!(f.code == "R007" && f.message.contains("no part of the harness feeds the device"), "{}", tell(&[&r.attacks[0]]));
 }
 
+/// What a device hangs on outside of a laboratory: a brick with a cable, and cells. The brick is given other
+/// voltages and begins at the one it was bought for. The voltage of cells is that of their charge, which is a
+/// stimulus; they are plugged in and put in the wrong way round like any other source.
+#[test]
+fn supplies_from_a_shop() {
+    let fed = |part: &str| {
+        let used = format!("use world/{part}");
+        let of = match part {
+            "adapter" => "power: Adapter(5V)",
+            "battery-pack" => "power: LithiumPack(cells: 1)",
+            _ => "power: AaaCells(cells: 3)",
+        };
+        let changes = [
+            ("use world/bench-supply", used.leak() as &str),
+            ("power: BenchSupply", of),
+            ("net VIN 5V", "net VIN 5V\n    net PLUG 4.5V"),
+            ("plug.P2 -- rin", "plug.P2 -- PLUG -- rin"),
+        ];
+        lamp(Box::leak(Box::new(changes))).attacked(&["supply"])
+    };
+    for part in ["adapter", "battery-pack", "aaa-cells"] {
+        let r = fed(part);
+        let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+        let has = |what: &str| names.iter().any(|n| n.contains(what));
+        assert!(r.attacks.iter().flat_map(|a| &a.findings).all(|f| f.code != "R007"), "{part}: {}", tell(&bad(&r)));
+        assert!(has("plugged in under voltage") && has("reversed") && has("of cable"), "{part}: {names:?}");
+        assert_eq!(has("sags to 2.5V") && has("at 9V") && has("falls and rises slowly"), part == "adapter", "{part}: {names:?}");
+    }
+}
+
+/// A cell that is ordered with the device is no piece of it that comes out empty or the wrong way round: people empty
+/// it, take it out and turn it round, and afterwards the device has to work again.
+#[test]
+fn a_cell_that_comes_with_the_device() {
+    const HARDWARE: &str = "use passive\nuse battery/cells\n
+device Lantern {
+    net BAT 3.6V
+    net GND ground
+    cell: Lp503035
+    cell.PLUS -- BAT
+    cell.MINUS -- GND
+    BAT -- r: Res(10k) -- GND
+}
+
+scenario rest for 100ms {
+    expect volts BAT 4.1V..4.21V from 20ms
+}
+";
+    for part in ["Lp503035", "Inr18650P30b"] {
+        let changes = Box::leak(Box::new([("Lp503035", part)]));
+        let r = Case { hardware: HARDWARE, changes, defines: &[] }.attacked(&["tolerance", "stimulus"]);
+        let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+        assert!(names.contains(&"stimulus cell.charge at 0") && names.contains(&"stimulus cell.connected at 0"), "{names:?}");
+        assert!(bad(&r).is_empty(), "{part}: {}", tell(&bad(&r)));
+    }
+}
+
 /// Two supplies, each through a diode: what happens to one of them does not matter.
 #[test]
 fn with_two_supplies() {
