@@ -229,6 +229,7 @@ mod tests {
             end: None,
             batteries: Vec::new(),
             nowhere: Vec::new(),
+            hanging: Vec::new(),
             consoles: Default::default(),
             lines: Default::default(),
             log: Vec::new(),

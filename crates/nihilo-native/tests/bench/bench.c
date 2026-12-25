@@ -49,7 +49,7 @@ struct bench {
     nh_out wire[MAX_PINS], drive[MAX_PINS], pull[MAX_PINS];
     bool hears_pulses[MAX_PINS];
     bench_train train[MAX_PINS];
-    bool pulled_up[MAX_PINS], level[MAX_PINS], told[MAX_PINS];
+    bool hangs[MAX_PINS], pulled_up[MAX_PINS], level[MAX_PINS], told[MAX_PINS];
     double volts[MAX_PINS], load[MAX_PINS];
     double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES], amps[MAX_VALUES];
     bench_shaft shaft[MAX_PINS];
@@ -209,6 +209,10 @@ void bench_pull_up(bench *b, int pin) {
 
 void bench_volts(bench *b, int pin, double volts) {
     b->volts[pin] = volts;
+}
+
+void bench_hangs(bench *b, int pin, bool hangs) {
+    b->hangs[pin] = hangs;
 }
 
 void bench_amps(bench *b, int element, double amps) {
@@ -563,6 +567,10 @@ bool nh_level(nh_part *p, int pin) {
 double nh_volts(nh_part *p, int pin) {
     double v = p->b->volts[pin];
     return isnan(v) ? (p->b->level[pin] ? 3.3 : 0) : v;
+}
+bool nh_hangs(nh_part *p, int pin) {
+    const bench *b = p->b;
+    return b->hangs[pin] && b->drive[pin] == NH_Z && b->pull[pin] == NH_Z;
 }
 double nh_amps(nh_part *p, int element) {
     return p->b->amps[element];

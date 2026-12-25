@@ -371,6 +371,7 @@ impl Whole {
                 ..e.clone()
             }),
             pins: n.pins.iter().filter_map(|s| Some(PinStress { pin: PinRef { part: own[s.pin.part]?, ..s.pin }, ..*s })).collect(),
+            hanging: n.hanging.iter().filter_map(|p| Some(PinRef { part: own[p.part]?, ..*p })).collect(),
             nets: nets.iter().map(|net| n.nets[*net]).collect(),
             warmth: n.warmth.iter().filter_map(|w| Some(Warmth { part: own[w.part]?, ..*w })).collect(),
             ..NodeReport::default()

@@ -76,6 +76,9 @@ pub struct NodeReport {
     /// Pins of controllers which the firmware has driven high and to which nothing is connected.
     #[serde(default)]
     pub nowhere: Vec<PinRef>,
+    /// Inputs of controllers that hung between the levels while the chip slept.
+    #[serde(default)]
+    pub hanging: Vec<PinRef>,
     /// Per net, parallel to `Design::nets`.
     pub nets: Vec<NetStress>,
     pub frames: Vec<Frame>,

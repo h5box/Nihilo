@@ -224,7 +224,7 @@ static void put_stats(nh_device *d) {
     put(&s, sizeof s);
     put(q, parts * sizeof *q);
     for (int i = 0; i < nh_board.pins; i++) {
-        put_u32((nh_has_held(d, i) ? 1 : 0) | (nh_has_raised(d, i) ? 2 : 0));
+        put_u32((nh_has_held(d, i) ? 1 : 0) | (nh_has_raised(d, i) ? 2 : 0) | (nh_has_hung(d, i) ? 4 : 0));
     }
     put(p, pins * sizeof *p);
     put(n, nets * sizeof *n);
