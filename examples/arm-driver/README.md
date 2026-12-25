@@ -23,6 +23,7 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
   more for some seconds. Spread them over more sockets and write their number into register 33 of the board, number 200.
 - **The first firmware** goes in through USB. If the computer finds no serial port, hold the pad `tboot` to the pad `tgnd` while
   you plug the cable in.
+- **Every later firmware** needs that too: while the board's own runs, its watchdog resets the chip in the middle of the loading.
 - It speaks to servos at 1 Mbit/s only and refuses to set another rate.
 
 When the computer lost the board and does not find it again, though the cable is in, the button makes it look anew.

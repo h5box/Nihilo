@@ -2,7 +2,7 @@
 
 [packages.arm-bench]
 version = "1.0.0"
-sha256 = "658ec5544e005693829e65ab69c22467e71a9f07a4107ee4f0187d7c6f25c29b"
+sha256 = "5087db2b066d62dec7b4277fceb84e1a1edfe50dd097e5ddcc2f5ec3d534000f"
 
 [packages."connector/amass"]
 version = "1.0.0"
