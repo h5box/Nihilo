@@ -215,3 +215,45 @@ fn a_failed_tool_call_sets_is_error() {
     assert_eq!(chk_json["structuredContent"]["ok"], false, "{chk_json}");
     assert_eq!(chk_json["isError"], true, "failed check (json): {chk_json}");
 }
+
+#[test]
+fn pipelined_calls_are_answered_before_eof_exit() {
+    let dir = std::env::temp_dir().join(format!("nihilo-mcp-{}-eof", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_nihilo"))
+        .arg("mcp")
+        .current_dir(&dir)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    {
+        let mut stdin = child.stdin.take().unwrap();
+        for (id, what) in [(1, "C013"), (2, "C014"), (3, "C015")] {
+            let req = json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "method": "tools/call",
+                "params": modern(json!({ "name": "explain", "arguments": { "what": what } })),
+            });
+            writeln!(stdin, "{req}").unwrap();
+        }
+        // Close stdin immediately after writing all requests.
+    }
+    let out = child.wait_with_output().unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(out.status.success(), "{:?}", out.status);
+    let stdout = String::from_utf8(out.stdout).unwrap();
+    let mut ids: Vec<u64> = stdout
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| serde_json::from_str::<Value>(l).unwrap_or_else(|e| panic!("{e}: {l}")))
+        .map(|v| {
+            assert_eq!(v["result"]["isError"], false, "{v}");
+            v["id"].as_u64().unwrap()
+        })
+        .collect();
+    ids.sort();
+    assert_eq!(ids, vec![1, 2, 3], "stdout was:\n{stdout}");
+}

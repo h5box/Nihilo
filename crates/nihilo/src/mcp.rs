@@ -54,14 +54,21 @@ struct Server {
     out: Mutex<Box<dyn Write + Send>>,
     /// Tool calls under way, by request id.
     running: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    /// Worker threads for in-flight tool calls, joined before the server exits.
+    workers: Mutex<Vec<std::thread::JoinHandle<()>>>,
     /// Calls that edit source files take turns.
     source: Mutex<()>,
 }
 
-/// Serves until standard input ends.
+/// Serves until standard input ends and every call already started has answered.
 pub fn serve(dir: PathBuf) {
-    let server =
-        Arc::new(Server { dir, out: Mutex::new(Box::new(std::io::stdout())), running: Mutex::default(), source: Mutex::default() });
+    let server = Arc::new(Server {
+        dir,
+        out: Mutex::new(Box::new(std::io::stdout())),
+        running: Mutex::default(),
+        workers: Mutex::default(),
+        source: Mutex::default(),
+    });
     let mut initialized = false;
     for line in std::io::stdin().lock().split(b'\n') {
         let Ok(line) = line else { break };
@@ -75,9 +82,10 @@ pub fn serve(dir: PathBuf) {
             Err(e) => server.reply(Value::Null, Err(error(PARSE_ERROR, format!("not a JSON message: {e}")))),
         }
     }
-    // The client is gone. Simulations notice when their input ends with ours.
-    for cancel in server.running.lock().unwrap().values() {
-        cancel.store(true, Ordering::Relaxed);
+    // Wait for calls already started so pipelined requests do not lose their answers on EOF.
+    let workers = std::mem::take(&mut *server.workers.lock().unwrap());
+    for worker in workers {
+        let _ = worker.join();
     }
 }
 
@@ -199,9 +207,18 @@ impl Server {
                 server.reply(id, Ok(finish(result, era)));
             }
         });
-        if let Err(e) = started {
-            self.running.lock().unwrap().remove(&listed);
-            self.reply(asked, Err(error(INTERNAL_ERROR, format!("too much is running at once: {e}"))));
+        match started {
+            Ok(handle) => {
+                let mut workers = self.workers.lock().unwrap();
+                while let Some(i) = workers.iter().position(|h| h.is_finished()) {
+                    let _ = workers.swap_remove(i).join();
+                }
+                workers.push(handle);
+            }
+            Err(e) => {
+                self.running.lock().unwrap().remove(&listed);
+                self.reply(asked, Err(error(INTERNAL_ERROR, format!("too much is running at once: {e}"))));
+            }
         }
     }
 
@@ -219,9 +236,16 @@ impl Server {
     }
 
     fn send(&self, message: &Value) {
-        let mut out = self.out.lock().unwrap();
-        // If nobody reads any more, the input ends soon as well.
-        let _ = writeln!(out, "{message}").and_then(|()| out.flush());
+        let failed = {
+            let mut out = self.out.lock().unwrap();
+            writeln!(out, "{message}").and_then(|()| out.flush()).is_err()
+        };
+        if failed {
+            // Nobody is reading answers any more; cancel running work.
+            for cancel in self.running.lock().unwrap().values() {
+                cancel.store(true, Ordering::Relaxed);
+            }
+        }
     }
 }
 
