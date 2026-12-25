@@ -9,7 +9,7 @@ device TestHy2213 {
     net MID 4.2V
     net GND ground
     net V1 4.2V
-    net V2
+    net V2 8.4V
     net G1
     net G2
     net D1

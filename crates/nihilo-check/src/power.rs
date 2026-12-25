@@ -54,6 +54,12 @@ fn silent(f: &Facts, id: PartId, out: &mut Diags) {
     }
 }
 
+/// Whether a supply of the part lies on a net that is told to have more than `volts`.
+fn supplied_above(f: &Facts, id: PartId, volts: f64) -> bool {
+    let pins = f.d.def(id).pins.iter().zip(&f.d.parts[id].pins);
+    pins.filter(|(p, _)| p.kind == PinKind::PowerIn).any(|(_, n)| n.is_some_and(|n| f.d.nets[n].volts.is_some_and(|v| v > volts)))
+}
+
 fn unconnected(f: &Facts, out: &mut Diags) {
     for (id, p) in f.d.delivered_parts() {
         let def = f.d.def(id);
@@ -74,7 +80,8 @@ fn unconnected(f: &Facts, out: &mut Diags) {
                             .help("wire it, even if another pin of the same part is wired already"),
                     );
                 }
-                (PinKind::Ground, Some(n)) if f.d.nets[*n].volts.is_some_and(|v| v != 0.0) => {
+                // What watches the upper of two cells stands on the lower one, and its supply lies above that.
+                (PinKind::Ground, Some(n)) if f.d.nets[*n].volts.is_some_and(|v| v != 0.0 && !supplied_above(f, id, v)) => {
                     let net = &f.d.nets[*n];
                     let text = format!("{name} is on {}, which has {}", net.name, format_si(net.volts.unwrap_or(0.0), Unit::Volt));
                     out.push(f.about(Diag::error("C001", text), id).about(name).about(&net.name).help("wire it to ground"));
