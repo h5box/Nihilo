@@ -509,7 +509,8 @@ scenario hot for 2s {
     expect pc "board holding: servo 2 is hot" by 1900ms
 }
 
-// In a worn cable the data touches the 12 V beside it while the arm moves. The arm stands, nothing breaks, and once
+// Whether the servos outlive this nobody can say: their maker does not publish what the data wire bears. This judges the board.
+// In a worn cable the data touches the 12 V beside it while the arm moves. The arm stands, nothing on the board breaks, and once
 // the cable is whole again it goes on.
 scenario worn-cable for 4s {
     at 0s set supply.volts 12V

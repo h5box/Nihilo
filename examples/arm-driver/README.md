@@ -19,6 +19,8 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
   the fuse stops a short circuit.
 - It has one channel and belongs to no safety category. If the switching transistor dies with a short, or the two wires of
   the stop's cable touch, it stops nothing. The board notices the first and says so (reason 16), not the second. Press it before each use.
+- What voltage destroys a servo its maker does not publish. 12 V or 24 V on its data wire, or 24 V on its supply, are judged for this board
+  only: afterwards look at every servo.
 - The supply needs a limit of its own, 9 V to 12.6 V, 5 A or more. The fuse on the board, 15 A,
   is soldered in: once it has melted the board is broken anyway. It breaks 300 A at 24 V; a battery that gives more needs one in its wire.
 - **For good the board carries 3 A per socket and 8 A in all.** Above 8 A it holds the arm after half a second, above 3 A times

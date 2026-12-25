@@ -128,6 +128,8 @@ stop for a small arm on a table, not a safety function of any standard.
   has no ground and lets go. Pull on each wire before you use it.
 - **The bus** goes from joint to joint, `CANH` and `CANL` twisted. The resistor of 120 ohm at its far end is switched on in the last joint
   only.
+- **24 V on a wire of the servos** the hub is built to outlive. Whether the servos do nobody can say, for their maker publishes no limit:
+  look at each of them afterwards.
 - **One source for the line of the stop.** The hub feeds it with 5 V, and other boards may do the same, such as one with a computer for the robot. Two on one cable hold it
   high for each other: the button would stop nothing. Only one of them on contact 3 of the bus.
 
