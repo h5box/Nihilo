@@ -99,8 +99,8 @@ jobs:
           sudo apt-get update
           # llvm-18 has the disassembler: without it nothing is compared with QEMU either.
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 \
-            ngspice atlc qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos gerbv poppler-utils \
-            libsdl2-2.0-0 libslirp0 libpixman-1-0
+            ngspice atlc qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos kicad-footprints gerbv \
+            poppler-utils libsdl2-2.0-0 libslirp0 libpixman-1-0
           sudo tools/qemu-esp.sh
           python3 -m venv .venv
           .venv/bin/pip install -r tools/python.txt
@@ -149,7 +149,7 @@ jobs:
             command -v "$program"
           done
           /opt/nihilo-qemu-esp/bin/qemu-system-riscv32 --version
-          ls -d /usr/share/kicad/demos
+          ls -d /usr/share/kicad/demos /usr/share/kicad/footprints
           /usr/bin/python3 -c 'import pcbnew'
           .venv/bin/python -c 'import gerbonara, mujoco, networkx, numpy, OCP, PIL, scipy, skfem, trimesh'
           node -e "require('fs').accessSync(require('playwright').chromium.executablePath())"
