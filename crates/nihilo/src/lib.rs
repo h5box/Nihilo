@@ -74,6 +74,7 @@ macro_rules! commands {
             }
 
             pub fn run(&self, ctx: &mut Context) -> Outcome {
+                nihilo_lab::kept::begins();
                 let done = match self {
                     $(Command::$name(c) => c.run(ctx),)*
                 };

@@ -5,10 +5,12 @@ use super::bad::resolution;
 use super::bench::{Bench, Reading, Room, Stand, volts_text};
 use super::draft::Candidate;
 use super::limits::{self, passes};
+use super::plain;
 use super::spread::{self, Factor, Spread};
 use super::station;
 use crate::Watch;
 use crate::crew::Clock;
+use crate::kept::Keep;
 use nihilo_ir::*;
 
 /// What to do about a device that needs a while between two steps.
@@ -85,6 +87,7 @@ pub fn ranges(
     around: &Surroundings,
     all: &mut Vec<Candidate>,
     notes: &mut Vec<Diag>,
+    keep: &Keep,
     w: &mut Watch,
 ) -> Result<(Ranges, f64), Diags> {
     let factors = around.factors;
@@ -110,9 +113,17 @@ pub fn ranges(
         let (readings, pace) = tried(good, factors, if spread::one_of_few(board, runs) { &steps } else { &steps[..quick] }, edge)?;
         Ok((readings.into_iter().map(|r| vec![r]).collect(), pace))
     };
-    let mut clock = Clock::new(boards.len());
-    let news = |n: usize, _: &_| clock.strikes(n, 16).then(|| format!("test plan: {n} of {} good boards{}", boards.len(), clock.left(n)));
-    let done = w.each(&boards, one, news)?;
+    // Which step comes last for whom depends on the candidates.
+    let asked = plain(&(&steps, quick));
+    let jobs: Vec<(usize, Board)> = boards.into_iter().enumerate().collect();
+    let done = w.each_kept(
+        &jobs,
+        keep,
+        |(i, _)| format!("good {i} {asked}"),
+        |(_, board)| one(board),
+        16,
+        |n, of| format!("test plan: {n} of {of} good boards"),
+    )?;
     let (done, paces): (Vec<_>, Vec<f64>) = done.into_iter().collect::<Result<Vec<_>, Diag>>()?.into_iter().unzip();
     let pace = paces.into_iter().fold(0.0, f64::max);
     let mut done = done.into_iter();

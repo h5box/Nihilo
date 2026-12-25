@@ -128,12 +128,15 @@ impl Fab {
             let done = tested(&s, &mut k, &mut ctx.watch()).is_some();
             touched = self::touched(&s, &source, &mut k.found)?;
             if done && !k.found.has_errors() {
-                return packed(s, k, &source);
+                let taken = s.taken.told();
+                let mut out = packed(s, k, &source)?;
+                out.text += &taken;
+                return Ok(out);
             }
             if early {
                 let help = "`nihilo fab` goes on where it was: all but the test is known";
                 k.found.push(Diag::note("F040", format!("build/fab holds the board, {NO_TEST}")).help(help));
-                let text = format!("build/fab: the board can be ordered, {NO_TEST}\n");
+                let text = format!("build/fab: the board can be ordered, {NO_TEST}\n{}", s.taken.told());
                 return Ok(Outcome { text, ..s.outcome(k.found) });
             }
         }
@@ -162,6 +165,7 @@ impl Fab {
                 result["attacked_first"] = json!({ "attacks": r.attacks.len(), "harmful": bad });
             }
         }
+        text += &s.taken.told();
         Ok(Outcome { text, result, ..s.outcome(k.found) })
     }
 }
@@ -344,6 +348,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     if let Some(paths) = drawn {
         let _ = writeln!(text, "{paths}");
     }
+    text += &s.taken.told();
     Outcome { text, result: b, images, ..s.outcome(k.found) }
 }
 

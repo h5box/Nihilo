@@ -84,7 +84,7 @@ impl Known {
         };
         self.found.extend(unsaid(&s.design, &self.shown).map(Diags::from).unwrap_or_default());
         let d = &s.design;
-        self.layout = take(laid_out(&s.project, d, &self.shown, o, w), &mut self.found);
+        self.layout = take(laid_out(&s.project, d, &self.shown, o, &s.taken, w), &mut self.found);
         let layout = self.layout.as_ref();
         if let Some(l) = layout {
             w.say("checking the board");

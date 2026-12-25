@@ -9,12 +9,18 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
-use std::time::SystemTime;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{OnceLock, PoisonError};
+use std::time::{Duration, SystemTime};
 
-/// All results of one kind take no more room than this. The runs of a large device come to most
-/// of it with their waves, and those of one command must not throw each other out.
-const MOST_BYTES: u64 = 1 << 30;
+/// All results together take no more room than this, in megabytes, unless [`SIZE`] says so. The runs of a
+/// large device come to most of it with their waves.
+const MOST_MB: u64 = 1024;
+/// The variable of the environment that says how many megabytes instead.
+pub const SIZE: &str = "NIHILO_CACHE_MB";
+/// Clocks of files go in steps, and may lie behind that of the program by one.
+const STEP: Duration = Duration::from_secs(1);
 /// For smaller ones room is made when the next command begins: of these there are thousands, and
 /// each would have to look at all others.
 const LARGE_BYTES: usize = 1 << 20;
@@ -24,24 +30,83 @@ pub struct Kept {
     /// Named after this program, because another version may come to other results. `None`
     /// when nothing can be kept.
     dir: Option<PathBuf>,
+    /// Of the results of all kinds.
+    root: PathBuf,
+}
+
+/// When the command began that runs now.
+static BEGAN: Mutex<Option<SystemTime>> = Mutex::new(None);
+
+/// A command begins: what it uses or makes from now on stays, even if that is more than there is room for.
+/// Otherwise a command would throw out what it needs in the end.
+pub fn begins() {
+    *BEGAN.lock().unwrap_or_else(PoisonError::into_inner) = Some(SystemTime::now());
+}
+
+/// How many bytes all results may take, or what is wrong with [`SIZE`].
+pub fn room() -> Result<u64, Diag> {
+    let Some(text) = std::env::var_os(SIZE) else { return Ok(MOST_MB << 20) };
+    let megabytes = text.to_str().and_then(|t| t.trim().parse::<u64>().ok()).and_then(|mb| mb.checked_mul(1 << 20));
+    megabytes.ok_or_else(|| {
+        let text = format!("{SIZE} is `{}`, which is no number of megabytes", text.to_string_lossy());
+        Diag::error("T015", text).help(format!("a whole number such as `{SIZE}=4096`, or leave it out for {MOST_MB}"))
+    })
+}
+
+/// Where the results of a row of jobs go, and what all of them follow from.
+pub struct Keep<'a> {
+    pub store: &'a Kept,
+    under: String,
+    known: AtomicUsize,
+    of: AtomicUsize,
+}
+
+impl Keep<'_> {
+    /// `under` names everything that the jobs have in common.
+    pub fn new(store: &Kept, under: String) -> Keep<'_> {
+        Keep { store, under, known: AtomicUsize::new(0), of: AtomicUsize::new(0) }
+    }
+
+    pub(crate) fn name(&self, job: &str) -> String {
+        name(&[&self.under, job])
+    }
+
+    pub(crate) fn count(&self, known: usize, of: usize) {
+        self.known.fetch_add(known, Ordering::Relaxed);
+        self.of.fetch_add(of, Ordering::Relaxed);
+    }
+
+    /// How many results were there already, and how many were asked for.
+    pub fn taken(&self) -> (usize, usize) {
+        (self.known.load(Ordering::Relaxed), self.of.load(Ordering::Relaxed))
+    }
 }
 
 impl Kept {
     pub fn new(p: &Project, kind: &str) -> Kept {
         let root = std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from);
-        let (all, Some(program)) = (root.join(kind), program(&root)) else { return Kept { dir: None } };
+        let (all, Some(program)) = (root.join(kind), program(&root)) else { return Kept::nowhere() };
         // What other versions left behind is of no use to anybody.
         for old in fs::read_dir(&all).into_iter().flatten().flatten().filter(|e| e.file_name() != **program) {
             let _ = fs::remove_dir_all(old.path()).or_else(|_| fs::remove_file(old.path()));
         }
         let dir = all.join(program);
-        make_room(&dir, MOST_BYTES);
-        Kept { dir: Some(dir) }
+        let kept = Kept { dir: Some(dir), root };
+        kept.make_room();
+        kept
     }
 
     /// Keeps nothing.
     pub fn nowhere() -> Kept {
-        Kept { dir: None }
+        Kept { dir: None, root: PathBuf::new() }
+    }
+
+    fn make_room(&self) {
+        // Whoever began the command has heard of a wrong size.
+        let most = room().unwrap_or(MOST_MB << 20);
+        let began = BEGAN.lock().unwrap_or_else(PoisonError::into_inner);
+        // Outside of a command nothing is in use.
+        make_room(&self.root, most, began.map_or(SystemTime::now() + STEP, |began| began - STEP));
     }
 
     pub fn get<T: DeserializeOwned>(&self, name: &str) -> Option<T> {
@@ -107,7 +172,7 @@ impl Kept {
             let _ = fs::remove_file(&beside);
         }
         if large {
-            make_room(dir, MOST_BYTES);
+            self.make_room();
         }
     }
 }
@@ -116,21 +181,29 @@ fn number(bytes: &[u8]) -> f64 {
     f64::from_le_bytes(bytes.try_into().expect("eight bytes"))
 }
 
-/// Throws away what has not been used for longest, until the rest fits. What is too large alone
-/// takes nothing else with it.
-fn make_room(dir: &Path, most: u64) {
-    let all = fs::read_dir(dir).into_iter().flatten().flatten();
-    let mut all: Vec<(SystemTime, u64, PathBuf)> =
-        all.filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.metadata().ok()?.len(), e.path()))).collect();
+/// Throws away what has not been used for longest, of whatever kind, until the rest fits. What is
+/// too large alone takes nothing else with it, and what was used after `since` stays.
+fn make_room(root: &Path, most: u64, since: SystemTime) {
+    let inside = |dir: &Path| fs::read_dir(dir).into_iter().flatten().flatten();
+    // Beside the results lie the firmware and the simulators that were compiled; those are not named after a program.
+    let programs = inside(root).flat_map(|kind| inside(&kind.path())).filter(|e| is_hash(&e.file_name()));
+    let files = programs.flat_map(|program| inside(&program.path()));
+    let mut all: Vec<(SystemTime, u64, PathBuf)> = files
+        .filter_map(|e| e.metadata().ok().filter(|m| m.is_file()).and_then(|m| Some((m.modified().ok()?, m.len(), e.path()))))
+        .collect();
     all.sort_by(|a, b| b.cmp(a));
     let mut sum = 0;
-    for (_, bytes, path) in all {
-        if sum + bytes > most {
+    for (when, bytes, path) in all {
+        if when < since && sum + bytes > most {
             let _ = fs::remove_file(path);
         } else {
             sum += bytes;
         }
     }
+}
+
+fn is_hash(name: &std::ffi::OsStr) -> bool {
+    name.to_str().is_some_and(|n| n.len() == 64 && n.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 /// Names a result by everything it follows from.
@@ -241,7 +314,7 @@ mod tests {
     #[test]
     fn kept_and_found() {
         let dir = std::env::temp_dir().join(format!("nihilo-kept-{}", std::process::id()));
-        let k = Kept { dir: Some(dir.clone()) };
+        let k = Kept { dir: Some(dir.clone()), root: dir.clone() };
         let numbers = vec![0.1 + 0.2, 1.0 / 3.0, f64::MIN_POSITIVE, 27.099999999999998];
         assert_eq!(k.get::<Vec<f64>>("a"), None);
         k.put("a", &numbers);
@@ -256,7 +329,7 @@ mod tests {
         assert_eq!(k.get::<Vec<f64>>("a"), None);
         fs::remove_dir_all(&dir).unwrap();
         // Without a place to keep anything everybody goes on all the same.
-        let nowhere = Kept { dir: None };
+        let nowhere = Kept::nowhere();
         nowhere.put("a", &1);
         assert_eq!(nowhere.get::<i32>("a"), None);
     }
@@ -298,30 +371,44 @@ mod tests {
         assert_eq!(v, serde_json::json!({ "params": { "span": { "value": 0.01, "unit": "m" } }, "all": [{}] }));
     }
 
+    /// Of all kinds together the oldest go, and never what the command that runs has used.
     #[test]
     fn what_is_of_use_stays_longest() {
-        let dir = std::env::temp_dir().join(format!("nihilo-room-{}", std::process::id()));
-        let k = Kept { dir: Some(dir.clone()) };
-        for (i, name) in ["a", "b", "c", "d"].iter().enumerate() {
+        let root = std::env::temp_dir().join(format!("nihilo-room-{}", std::process::id()));
+        let program = "0123456789abcdef".repeat(4);
+        let kind = |kind: &str| Kept { dir: Some(root.join(kind).join(&program)), root: root.clone() };
+        let (runs, plans) = (kind("runs"), kind("plan"));
+        let place = |k: &Kept, name: &str| k.dir.as_ref().unwrap().join(name);
+        let old = SystemTime::now() - Duration::from_secs(1000);
+        for (i, (k, name)) in [(&runs, "a"), (&plans, "b"), (&runs, "c"), (&plans, "d")].into_iter().enumerate() {
             k.put(name, &"x".repeat(33));
-            let when = SystemTime::now() - Duration::from_secs(100 - i as u64);
-            fs::File::open(dir.join(name)).unwrap().set_modified(when).unwrap();
+            fs::File::open(place(k, name)).unwrap().set_modified(old + Duration::from_secs(i as u64)).unwrap();
         }
-        assert!(k.get::<String>("a").is_some());
-        make_room(&dir, 250);
-        assert_eq!(["a", "b", "c", "d"].map(|name| dir.join(name).exists()), [true, false, false, true]);
+        // What is compiled lies beside the results and is not counted.
+        let compiled = root.join("cc").join("firmware.o");
+        fs::create_dir_all(compiled.parent().unwrap()).unwrap();
+        fs::write(&compiled, [0; 1000]).unwrap();
+        let there = || [(&runs, "a"), (&plans, "b"), (&runs, "c"), (&plans, "d")].map(|(k, name)| place(k, name).exists());
+        assert!(runs.get::<String>("a").is_some());
+        let now = SystemTime::now() + Duration::from_secs(1);
+        make_room(&root, 250, now);
+        assert_eq!(there(), [true, false, false, true]);
         // One that does not fit at all.
-        k.put("e", &"x".repeat(333));
-        make_room(&dir, 250);
-        assert_eq!(["a", "d", "e"].map(|name| dir.join(name).exists()), [true, true, false]);
-        fs::remove_dir_all(&dir).unwrap();
+        plans.put("e", &"x".repeat(333));
+        make_room(&root, 250, now);
+        assert_eq!((there(), place(&plans, "e").exists()), ([true, false, false, true], false));
+        // `a` was used since then, and there is room for nothing.
+        make_room(&root, 0, old + Duration::from_secs(100));
+        assert_eq!(there(), [true, false, false, false]);
+        assert!(compiled.exists());
+        fs::remove_dir_all(&root).unwrap();
     }
 
     /// Every number comes back as it was, and half of them are none.
     #[test]
     fn a_run_with_waves() {
         let dir = std::env::temp_dir().join(format!("nihilo-waves-{}", std::process::id()));
-        let k = Kept { dir: Some(dir.clone()) };
+        let k = Kept { dir: Some(dir.clone()), root: dir.clone() };
         let wave = |net, points: &[(f64, f64)]| nihilo_ir::Wave { net, points: points.to_vec(), pulses: None };
         let odd = [(0.0, -0.0), (1.0 / 3.0, 0.1 + 0.2), (27.099999999999998, f64::MIN_POSITIVE)];
         let waves = vec![wave(3, &odd), wave(5, &[]), wave(7, &odd[1..])];

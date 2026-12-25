@@ -43,7 +43,7 @@ pub struct Sim {
     #[arg(long)]
     #[serde(default)]
     frames: bool,
-    /// Use the finer tolerances `fab` and `redteam` insist on
+    /// Use the finer tolerances `fab` and `redteam` insist on; what has run with them `fab` does not play again
     #[arg(long)]
     #[serde(default)]
     exact: bool,
@@ -118,11 +118,22 @@ impl Sim {
             return Ok(crate::Outcome { text, result, ..s.outcome(found) });
         }
         let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &d.scenarios[i]).collect();
-        let options = RunOptions { waves, frames_every: self.frames.then_some(LOOK_EVERY) };
+        // `fab` plays with the same tolerances: it finds what it needs, unless something else was asked for.
+        let for_fab = self.exact && waves.is_empty() && !self.frames;
+        let options = match for_fab {
+            true => crate::view::recording(d),
+            false => RunOptions { waves, frames_every: self.frames.then_some(LOOK_EVERY) },
+        };
         let fidelity = self.fidelity();
         let Played { mut runs, kept } = played(&s, &image, &scenarios, fidelity, &options, &mut found, &mut ctx.watch());
         for n in runs.iter_mut().flat_map(|r| &mut r.nodes) {
             only_changes(&mut n.frames);
+            if for_fab {
+                n.waves.clear();
+                // Of each display the last look, as without a recording.
+                let last: BTreeMap<PartId, usize> = n.frames.iter().enumerate().map(|(i, f)| (f.part, i)).collect();
+                n.frames = last.into_values().map(|i| n.frames[i].clone()).collect();
+            }
         }
 
         let detailed = runs.len() == 1 || self.frames || !self.wave.is_empty();

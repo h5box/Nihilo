@@ -5,10 +5,11 @@ use super::bench::{Bench, Reading, Room, Stand};
 use super::draft::Candidate;
 use super::faults::{absent, damaged, wiring};
 use super::limits::{self, passes};
+use super::plain;
 use super::spread::Spread;
 use super::story::Line;
 use crate::Watch;
-use crate::crew::Clock;
+use crate::kept::Keep;
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::Firmware;
@@ -46,6 +47,7 @@ pub struct Shop<'a> {
     /// Of a good board, see [`Bench::pace`].
     pub pace: f64,
     pub cases: Vec<Case>,
+    pub keep: &'a Keep<'a>,
     /// For each case what it read at the first steps.
     pub readings: Vec<Vec<Reading>>,
 }
@@ -74,10 +76,17 @@ impl Shop<'_> {
         };
         // Without a step there is nothing to build a board for.
         let jobs: Vec<usize> = (0..self.cases.len()).filter(|c| wanted[*c] && count > 0).collect();
-        let mut clock = Clock::new(jobs.len());
-        let news =
-            |n: usize, _: &_| clock.strikes(n, 10).then(|| format!("test plan: {n} of {} faulty boards{}", jobs.len(), clock.left(n)));
-        let done = w.each(&jobs, one, news)?;
+        // With one step more, or a limit that lies elsewhere, a board may be tried for longer.
+        let steps: Vec<_> = self.all[..count].iter().zip(&widest).map(|(c, widest)| (&c.step.action, c.needed, widest)).collect();
+        let steps = plain(&(steps, self.pace));
+        let done = w.each_kept(
+            &jobs,
+            self.keep,
+            |case| format!("faulty {case} {steps}"),
+            one,
+            10,
+            |n, of| format!("test plan: {n} of {of} faulty boards"),
+        )?;
         for (case, r) in jobs.into_iter().zip(done) {
             self.readings[case] = r.unwrap_or_else(|e| vec![Reading::Lost(e.message)]);
         }

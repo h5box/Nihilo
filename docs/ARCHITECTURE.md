@@ -902,10 +902,13 @@ Layouts, runs of scenarios, attacks, the test of finished boards with what it fi
 verdicts of `evolve` can be repeated to the last digit, so `build/cache` keeps each under
 the hash of all it follows from, this very program included (`nihilo_lab::kept`). A change
 of the board plays no scenario again, a change of one scenario only that one, and neither
-firmware nor scenarios route anything again. Of the attacks each is kept as soon as it is
-over, so that whoever was interrupted goes on where he was; the places in the source at
-which findings point are not kept but found again. All kinds have room for 1 GB each; what
-has not been used for longest goes first. Whatever is kept there carries a hash of its own:
+firmware nor scenarios route anything again. Each scenario, each attack and each
+good or faulty board on which the test is tried is kept as soon as it is over
+(`Watch::each_kept`), so that whoever was interrupted, or killed, goes on there; the last line
+of `fab` says how much was taken over. The places in the source at which findings point are
+not kept but found again. All results together have room for 1 GB, or for `NIHILO_CACHE_MB`
+megabytes; what has not been used for longest goes first, and never what the running command
+has used. What clang made is beside them and not counted. Whatever is kept there carries a hash of its own:
 what a full disk, a crash or a hand has changed is made again.
 
 The package is written beside the old one and then takes its place, completely or not at

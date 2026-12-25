@@ -7,6 +7,7 @@ use crate::crew::mistrust;
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, Image, Injection, RunOptions, Session, SessionOptions, Snapshot, build_with};
+use serde::{Deserialize, Serialize};
 
 /// Seconds between two looks at what the terminal has received.
 const POLL: f64 = 0.02;
@@ -20,7 +21,7 @@ const TOOL_PULL: f64 = 1000.0;
 const TOOL_DRIVE: f64 = 50.0;
 
 /// What a step showed.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Reading {
     /// Ohms, farads, volts or amperes.
     Number(f64),
