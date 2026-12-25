@@ -135,15 +135,24 @@ pub fn sheet(a: &Assembled) -> String {
     out
 }
 
-/// Its files by name; what is bought has none.
+/// Its files by name; what is bought has none. What came from a file goes out as it came in.
 pub fn files(m: &Made) -> Result<Vec<(String, Vec<u8>)>, Diags> {
     if m.spec.stock.is_some() {
         return Ok(Vec::new());
     }
     let name = &m.solid.name;
-    let step = m.solid.step()?.into_bytes();
-    let stl = m.solid.mesh(ERROR_MM)?.stl(name);
-    Ok(vec![(format!("{name}.step"), step), (format!("{name}.stl"), stl)])
+    let mut out = Vec::new();
+    if m.solid.is_exact() {
+        let step = m.spec.drawn().map_or_else(|| m.solid.step().map(String::into_bytes), |d| Ok(d.data.clone()))?;
+        out.push((format!("{name}.step"), step));
+    }
+    // Whoever prints an STL takes its numbers for millimetres.
+    let stl = match m.spec.drawn() {
+        Some(d) if d.unit_mm == Some(1.0) => d.data.clone(),
+        _ => m.solid.mesh(ERROR_MM)?.stl(name),
+    };
+    out.push((format!("{name}.stl"), stl));
+    Ok(out)
 }
 
 /// For the bill: how many of each there are in what is put together, and one of each that nobody puts anywhere.
@@ -164,6 +173,7 @@ pub fn bodies(all: &[Made], together: &[Assembled]) -> Vec<OwnSolid> {
             material: m.spec.material.clone(),
             printed: m.spec.made == Way::Printed && m.spec.stock.is_none(),
             bought: m.spec.stock.is_some(),
+            exact: m.solid.is_exact(),
         }
     };
     // What an assembly turns in is no solid, and has to be bought all the same.
@@ -178,6 +188,7 @@ pub fn bodies(all: &[Made], together: &[Assembled]) -> Vec<OwnSolid> {
         material: String::new(),
         printed: false,
         bought: true,
+        exact: false,
     };
     all.iter().map(one).chain(screws.into_iter().map(screw)).collect()
 }
@@ -203,7 +214,8 @@ pub fn how(m: &Made) -> String {
         Way::Milled => "milled",
         Way::Sheet => "cut from a sheet",
     };
-    if m.spec.material.is_empty() { way.into() } else { format!("{way}, {}", m.spec.material) }
+    let from = m.spec.drawn().map_or(String::new(), |d| format!(", as in {}", d.file));
+    if m.spec.material.is_empty() { format!("{way}{from}") } else { format!("{way}, {}{from}", m.spec.material) }
 }
 
 pub fn size(m: &Made) -> [f64; 3] {
@@ -502,6 +514,8 @@ fn of_machine(project: &MachineProject) -> Done {
         text += &skipped;
         if let Some(step) = frame.step(m)? {
             out.put("machine.step", step.into_bytes())?;
+        }
+        if m.links.iter().any(|l| l.body.is_some()) {
             out.put("machine.md", frame.sheet(m).into_bytes())?;
         }
     }

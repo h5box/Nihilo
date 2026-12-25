@@ -3,7 +3,7 @@
 use crate::parser::{Arg, Node, StmtKind, Word};
 use crate::read::{Args, quantity, unknown, wrong};
 use crate::solid::{CLASSES, axis, path, point};
-use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, PIECES, Put, Screws, Step};
+use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, OPENINGS_MM, PIECES, Put, Screws, Skin, Step};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Pose, SolidSpec, THREADS, Work};
 use nihilo_ir::{Diag, Diags, Span, Unit};
@@ -44,14 +44,22 @@ pub(crate) fn assembly(
         diags.push(Diag::error("E041", format!("there is a solid or an assembly {name} already")).at(&n.head.span));
         return None;
     }
-    let mut r =
-        Reader { solids, before, device, out: AssemblySpec { name: name.into(), steps: Vec::new(), span: Some(n.head.span.clone()) } };
+    let mut r = Reader {
+        solids,
+        before,
+        device,
+        out: AssemblySpec { name: name.into(), steps: Vec::new(), skin: None, span: Some(n.head.span.clone()) },
+    };
     let errors = diags.0.len();
     for s in n.block.as_deref().unwrap_or(&[]) {
         let step = match &s.kind {
             StmtKind::Node(n) if n.head.text == "put" => r.put(n, &s.span).map(Step::Put),
             StmtKind::Node(n) if n.head.text == "screws" => r.screws(n, &s.span).map(Step::Screws),
-            StmtKind::Node(n) => Err(unknown(&n.head, "an assembly", &["put", "screws"])),
+            StmtKind::Node(n) if n.head.text == "skin" => {
+                r.skin(n, &s.span).unwrap_or_else(|d| diags.push(d));
+                continue;
+            }
+            StmtKind::Node(n) => Err(unknown(&n.head, "an assembly", &["put", "screws", "skin"])),
             _ => Err(Diag::error("E020", "an assembly has only steps").at(&s.span).help("such as `put Cover at 0mm 0mm 40mm`")),
         };
         match step {
@@ -234,6 +242,40 @@ impl<'a> Reader<'a> {
         let one = |m: &[f64; 3], [x, y]: [f64; 2]| Pose { at_mm: Pose { at_mm: *m, ..turn }.point([x, y, 0.0]), ..turn }.then(&outer);
         put.places = middles.iter().flat_map(|m| pattern.iter().map(move |p| one(m, *p))).collect();
         Ok(put)
+    }
+
+    /// `skin Front Back shows Horn Foot openings 60mm`
+    fn skin(&mut self, n: &Node, span: &Span) -> Read<()> {
+        if self.out.skin.is_some() {
+            return Err(Diag::error("E041", "`skin` is given twice").at(span).help("name all of them in one: `skin Front Back`"));
+        }
+        let mut a = Args::new(n);
+        let mut skin = Skin { of: Vec::new(), shows: Vec::new(), openings_mm: OPENINGS_MM, span: Some(span.clone()) };
+        let mut shown = false;
+        while let Some(at) = a.peek() {
+            if a.eat("openings") {
+                skin.openings_mm = a.size()?;
+                break;
+            }
+            if !shown && a.eat("shows") {
+                shown = true;
+                continue;
+            }
+            let at = a.next("what was put").unwrap_or(at);
+            let name =
+                path(at).ok_or_else(|| wrong(at, "the name of what was put before").help("for example `skin Front Back shows Horn`"))?;
+            let (_, _, rest) = self.follow(at, &name)?;
+            if let Some(more) = rest.first() {
+                return Err(Diag::error("E021", format!("{more} is inside of a solid, and all of it is skin or not")).at(&at.span));
+            }
+            if shown { skin.shows.push(name) } else { skin.of.push(name) }
+        }
+        a.done()?;
+        if skin.of.is_empty() || (shown && skin.shows.is_empty()) {
+            return Err(Diag::error("E022", "`skin` names nothing").at(span).help("for example `skin Front Back shows Horn`"));
+        }
+        self.out.skin = Some(skin);
+        Ok(())
     }
 
     /// `screws rim "M3" 16mm [button] ["8.8"] in Plate.rim [back]`

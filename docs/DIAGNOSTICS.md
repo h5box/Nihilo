@@ -1967,7 +1967,8 @@ or made from a `sheet`.
 
 - It is larger than the machine.
 - A wall is thinner than a part of this size needs: for prints 1 to 2.5 mm, for metal 0.8 mm (an
-  error below 0.5), for milled plastic 1.5 mm (below 1). `thin NAME 0.6mm` allows less beside a feature.
+  error below 0.5), for milled plastic 1.5 mm (below 1). A print below 0.6 mm, one line of the usual nozzle, is an error as well (an estimate:
+  no maker names a floor). `thin NAME 0.6mm` allows less beside a feature, `thin file 0.6mm` in a solid from a file.
 - Milled: no tool reaches a face along x, y or z, from either end. Or two walls meet in a sharp inner corner,
   and an end mill is round: a corner so deep needs a tenth of its depth plus 0.5 mm as radius.
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
@@ -2055,6 +2056,26 @@ A solid has a hole whose name begins with `screw` or `bolt`, or a part of the de
 something `bought`, and no `assembly` puts the solid anywhere. So nobody has looked whether they reach a thread, are too long or cannot be turned: write
 the `assembly`. Not said of holes of which `hold .. with` says what sits in them, of holes that a motor brings along, and of a solid
 that an `assembly` has; there `M010` and `M011` speak.
+
+### M016 - A file of a solid cannot be used
+
+`solid Trunk { file "skins/trunk.stl" in mm }` takes its form from a file: STL, whose unit the source has to say, or STEP, which brings its own. It is an
+error if it cannot be read, has a gap or an edge at which more than two triangles meet, is inside out or runs through itself, or is
+smaller than 2 mm or larger than 2 m, which says that the unit is wrong. The place of the first gap stands beside it. Whatever drew the file can
+usually close and turn it; in a program for meshes it is called "make manifold" or "repair".
+
+What is in a file is taken as it is: holes, roundings and loads on it are refused, and so is a STEP file of free forms that this reader does not
+finish, for which STL is the way. A solid of triangles is not written as STEP. As a note: seams of the file were closed.
+
+### M017 - Something sticks out of the skin
+
+`skin Front Back shows Horn` in an `assembly` says that all the rest lies behind `Front` and `Back`, except `Horn`. The finding has the
+part, how many millimetres it lies beyond the skin where it does most, and the place in the axes of the assembly. Boards that a `machine` mounts on
+a link with such a body are looked at too, as bare plates.
+
+Outside is where a ball as wide as `openings` can roll to, 50 mm if nothing is said: what lies behind a wider opening counts as outside. It is
+computed in cells of a 150th of the skin's length, at least 0.4 and at most 2 mm; less than one cell or 1 mm is not told. That a part lies in
+the wall says `M009`. Screws and cables are not looked at.
 
 ### P001 - Too hot
 

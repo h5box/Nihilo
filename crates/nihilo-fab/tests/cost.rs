@@ -413,6 +413,7 @@ fn case(case_cm3: f64) -> Bodies {
 fn solids_cost_their_plastic() {
     let (d, l) = sentinel_board();
     let solid = |name: &str, count, cm3, material: &str, printed| OwnSolid {
+        exact: true,
         name: name.into(),
         how: format!("made of {material}"),
         count,

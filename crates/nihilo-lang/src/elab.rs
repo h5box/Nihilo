@@ -473,7 +473,8 @@ impl<'p> Elab<'p> {
                     Err(Diag::error("E021", format!("{} is a circuit, and no part to put into a solid", name.text)).at(&name.span))
                 }
             };
-            if let Some(s) = crate::solid::solid(&n, &find, gears, &mut diags) {
+            let read = |file: &str, at: &nihilo_ir::Span| self.file_beside(file, at);
+            if let Some(s) = crate::solid::solid(&n, &find, &read, gears, &mut diags) {
                 if out.iter().any(|x| x.name == s.name) {
                     diags.push(Diag::error("E041", format!("solid {} is defined twice", s.name)).at(&n.head.span));
                 }
@@ -482,6 +483,21 @@ impl<'p> Elab<'p> {
             self.diags.extend(diags);
         }
         out
+    }
+
+    /// What is in a file that a source names: one of its package, or of the project.
+    fn file_beside(&self, file: &str, at: &nihilo_ir::Span) -> Result<Vec<u8>, Diag> {
+        let package = self.files.get(&at.file).map_or("", |f| &f.package);
+        if package.is_empty() {
+            let help = "a file of the project, named from the directory that `nihilo.toml` is in";
+            return self.project.bytes(file).map_err(|d| d.at(at).help(help));
+        }
+        let data = self.project.registry.get(package).and_then(|p| p.files.get(file));
+        data.map(|d| d.to_vec()).ok_or_else(|| {
+            Diag::error("E030", format!("the package {package} has no file {file}"))
+                .at(at)
+                .help("it is named from the directory of the package")
+        })
     }
 
     /// How the solids go together.
