@@ -571,6 +571,20 @@ fn pressed(stand: &Stand, mad: &Mad, stop: StopId, cancel: &AtomicBool, at: &mut
         fed.extend(doubtful.iter().zip(&nets).filter(|(_, n)| n.beyond.is_some()).map(|((net, _), _)| *net));
         loaded = Some(rest);
     }
+    // What is beyond its limit only for leaks have charged a gate in the air, and not if it is held where it was, low or high.
+    let mut charged: BTreeSet<NetId> = BTreeSet::new();
+    let hang = if doubtful.is_empty() { Hanging::new() } else { hanging(stand, &mut run, &rest, &before.all)? };
+    for high in [false, true].into_iter().filter(|_| !hang.is_empty()) {
+        run.back(&rest)?;
+        for (net, (least, most)) in &hang {
+            run.s.inject(None, *net, Injection::Source { volts: if high { *most } else { *least }, ohms: AIR })?;
+        }
+        let nets = run.round(&all, &doubtful, 0, 0)?.nets;
+        charged.extend(doubtful.iter().zip(&nets).filter(|(_, n)| n.beyond.is_none()).map(|((net, _), _)| *net));
+    }
+    let names = gates(&stand.whole.design);
+    let hung: BTreeSet<&str> = hang.keys().flat_map(|net| &names[net]).copied().collect();
+    let hung: Vec<String> = hung.into_iter().map(String::from).collect();
     // Nobody presses any more: first the pins rest, then they move all together.
     run.back(&rest)?;
     run.s.stimulus(None, button, "pressed", 0.0, 0.0)?;
@@ -609,7 +623,9 @@ fn pressed(stand: &Stand, mad: &Mad, stop: StopId, cancel: &AtomicBool, at: &mut
     for (i, cut) in halt.cuts.iter().enumerate() {
         let (net, seen) = (m.net_name(cut.unit, cut.net), &after.nets[i]);
         let mut data = json!({ "net": net, "stop": halt.name, "low": seen.low, "high": seen.high, "before": [before.nets[i].low, before.nets[i].high], "let_go": let_go(i).word(), "untouched": untouched, "held": after.longest, "moving": moving });
-        let finding = if let Some((first, worst)) = seen.beyond {
+        let finding = if let Some((_, worst)) = seen.beyond.filter(|_| charged.contains(&cuts[i].0)) {
+            floats(&halt.name, &net, cut.range, worst, &hung)
+        } else if let Some((first, worst)) = seen.beyond {
             let strong = fed.contains(&cuts[i].0);
             let rest = loaded.as_ref().filter(|_| strong).unwrap_or(&rest);
             let suspects = suspects(mad);
@@ -765,18 +781,7 @@ fn in_the_air(
     holds: &[bool],
     before: &[(f64, f64)],
 ) -> Result<Option<Chance>, Diag> {
-    let d = &stand.whole.design;
-    let mut gates: BTreeMap<NetId, BTreeSet<&str>> = BTreeMap::new();
-    for p in &d.parts {
-        for e in p.elements.iter().filter(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos)) {
-            if let Some(Node::Pin(pin)) = e.nodes.get(1)
-                && let Some(net) = p.pins[*pin]
-                && net != d.ground
-            {
-                gates.entry(net).or_default().insert(&p.path);
-            }
-        }
-    }
+    let gates = gates(&stand.whole.design);
     let mut drawn = |which: &[NetId], high: bool| -> Result<Vec<Option<f64>>, Diag> {
         run.back(rest)?;
         for net in which {
@@ -805,6 +810,45 @@ fn in_the_air(
         return Ok(Some((alone.into_iter().map(String::from).collect(), volts)));
     }
     Ok(None)
+}
+
+/// Nets with gates, and the transistors that these belong to.
+fn gates(d: &Design) -> BTreeMap<NetId, BTreeSet<&str>> {
+    let mut gates: BTreeMap<NetId, BTreeSet<&str>> = BTreeMap::new();
+    for p in &d.parts {
+        for e in p.elements.iter().filter(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos)) {
+            if let Some(Node::Pin(pin)) = e.nodes.get(1)
+                && let Some(net) = p.pins[*pin]
+                && net != d.ground
+            {
+                gates.entry(net).or_default().insert(&p.path);
+            }
+        }
+    }
+    gates
+}
+
+/// Gates that nothing holds after the press but leaks, while all pins are low: their nets, with the lowest and the highest voltage
+/// that they had before.
+type Hanging = BTreeMap<NetId, (f64, f64)>;
+
+fn hanging(stand: &Stand, run: &mut Run, rest: &(Snapshot, State), before: &[(f64, f64)]) -> Result<Hanging, Diag> {
+    let nets: Vec<NetId> = gates(&stand.whole.design).into_keys().collect();
+    let mut drawn = |high: bool| -> Result<Vec<f64>, Diag> {
+        run.back(rest)?;
+        for net in &nets {
+            let volts = if high { before[*net].1 } else { before[*net].0 };
+            run.s.inject(None, *net, Injection::Source { volts, ohms: AIR })?;
+        }
+        run.go(Pattern::All(Does::Low), LONG)?;
+        nets.iter().map(|net| run.s.volts(0, *net)).collect()
+    };
+    let (low, high) = (drawn(false)?, drawn(true)?);
+    let follows = |(i, net): (usize, &NetId)| {
+        let span = before[*net].1 - before[*net].0;
+        (span > 0.0 && high[i] - low[i] > span / 2.0).then_some((*net, before[*net]))
+    };
+    Ok(nets.iter().enumerate().filter_map(follows).collect())
 }
 
 /// From what the package of a transistor says: "the gate rests at -0.67 V: the threshold is anywhere from -0.50 V to -1.30 V, ..".
@@ -864,7 +908,7 @@ fn some(parts: &[String]) -> String {
 
 fn floats(stop: &str, net: &str, range: Range, v: f64, parts: &[String]) -> Diag {
     let text = format!(
-        "{net} still gets {} after `{stop}`, and {} is the limit, if the gate of {} keeps the charge that it had: nothing holds it",
+        "{net} still gets {} after `{stop}`, and {} is the limit, if the gate of {} keeps the charge that it had, or leaks give it one: nothing holds it",
         volts(v),
         limit(range, v),
         some(parts)

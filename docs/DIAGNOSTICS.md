@@ -1116,7 +1116,7 @@ once more with a tenth more and once with a tenth less from all supplies of the 
   than `within`, or a smaller resistor beside them.
 - A warning: the net gets there only while nothing draws from it, and 10 kohm to ground keep it within its limit: it may just keep its
   charge. Or the gate of a transistor hangs in the air after the press, so that 10 Mohm draw it back to where it was: the machine may
-  stop, or not for as long as the gate keeps its charge. Or it gets there for a moment only, never longer than 20 us at a stretch and in no pattern for more than a hundredth of its
+  stop, or not for as long as the gate keeps its charge. The same holds if such a gate is only on because leaks have charged it: held where it was by 10 Mohm the net stays within its limit. Or it gets there for a moment only, never longer than 20 us at a stretch and in no pattern for more than a hundredth of its
   time; the message has the peak, the longest time and the share, for whoever reads it to judge. The 10 kohm, the 10 Mohm, the 20 us and the
   hundredth are estimates of ours and no rule of any standard. A rail that jumps when a short on it opens can take the gate of a
   P channel along.
