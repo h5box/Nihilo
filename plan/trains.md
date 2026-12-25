@@ -15,9 +15,10 @@ hour before it starts. So from now on GitHub belongs to the trains, and the four
 |---|---|---|
 | eighth | closed at 03:30 | |
 | ninth | 05:45 | all that is ready; the whole arm first |
-| tenth | closed at 09:30, pushed about 10:30 | repairs of what strangers found (`reviews/blind`, `exam.md`, `stop`, the acceptances), blocks that hold; its last commit splits docs/STATUS.md into STATUS, LIMITS and ESTIMATES (script of `router`) |
-| eleventh | 11:15 | our own repairs of what the guests found, each with a test of our own; from its commit on we accept. From 11:45 on `docs/`, README.md and AGENTS.md belong to one editor: lines for them go to the coordinator by letter |
-| twelfth | 13:30 | repairs and documents, nothing else; it also takes `plan/` away, except what the guests still need |
+| tenth | closed at 09:30, pushed at 10:47, again about 11:20 with two repairs | repairs of what strangers found (`reviews/blind`, `exam.md`, `stop`, the acceptances), blocks that hold; its last commit splits docs/STATUS.md into STATUS, LIMITS and ESTIMATES (script of `router`) |
+| eleventh | 11:15 (the group of joints and the whole arm 11:35), pushed when the tests of the tenth are through, about 12:10 | our own repairs of what the guests found, each with a test of our own; from its commit on we accept. From 11:45 on `docs/`, README.md and AGENTS.md belong to one editor: lines for them go to the coordinator by letter |
+| twelfth | 12:50, pushed about 13:15 | code only: small repairs that are verified, the red team that plays other pieces in every scenario, `fab` that judges a converter pulse by pulse |
+| thirteenth | 13:50, pushed about 14:15 | documents, nothing else; it also takes `plan/` away, except what the guests still need |
 
 **Nothing of the guests gets on a train** (`guests/answers.md`, first paragraph): no commit of a branch `guest/*`, no file out of `plan/guests/repro` on them, no changed copy of either. Before a branch is handed over its owner looks for that; the
 coordinator compares all branches with theirs, file by file and line by line.
