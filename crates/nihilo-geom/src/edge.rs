@@ -132,6 +132,36 @@ pub fn polygon(b: &BoardSpec) -> Polygon {
     out.into()
 }
 
+/// The corners by which the cutter of the factory leaves something standing that is not to be there, one for each
+/// such place. The outline has no [`fault`].
+pub fn unmilled(b: &BoardSpec) -> Vec<usize> {
+    if b.outline.is_empty() {
+        return Vec::new();
+    }
+    // What a cutter reaches that runs around outside, and what it leaves standing.
+    let (w, h, cutter) = (b.width_mm, b.height_mm, Cutout::CUTTER_MM / 2.0);
+    let far = 4.0 * cutter;
+    let around: Polygon = vec![(-far, -far), (w + far, -far), (w + far, h + far), (-far, h + far)].into();
+    let outside = region::subtract(&[around], &[polygon(b)]);
+    let milled = crate::grow(&crate::grow(&outside, -(cutter - 0.01)), cutter);
+    let left = region::subtract(&outside, &milled);
+    left.iter()
+        .filter_map(|left| {
+            const UNSEEN_MM2: f64 = 0.005;
+            let r = crate::bounds(std::slice::from_ref(left))?;
+            let (x, y) = ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0);
+            // The frame around it all has corners as well, which nobody mills.
+            let on_board = (0.0..=w).contains(&x) && (0.0..=h).contains(&y);
+            if !on_board || crate::area(std::slice::from_ref(left)) <= UNSEEN_MM2 {
+                return None;
+            }
+            // Of two as near, the first one, whatever the last digits say.
+            let far = |c: &Corner| ((c.x_mm - x).hypot_(c.y_mm - y) * 100.0).round();
+            (0..b.outline.len()).min_by(|i, k| far(&b.outline[*i]).total_cmp(&far(&b.outline[*k])))
+        })
+        .collect()
+}
+
 /// The convex pieces that are missing between the outline and the rectangle around it. None for
 /// an outline with a [`fault`].
 pub fn missing(b: &BoardSpec) -> Vec<Shape> {

@@ -11,9 +11,9 @@ use crate::parts::{self, Found};
 use crate::silk::{self, Writing};
 use crate::source::{Look, ScrewHole, Text};
 use crate::wiring::Wiring;
-use nihilo_geom::Point;
+use nihilo_geom::{Point, Rect, Shape, font};
 use nihilo_ir::math::Exact as _;
-use nihilo_ir::{Cutout, Diag, Diags, Face};
+use nihilo_ir::{Cutout, Diag, Diags, Face, Pad, PadKind};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// What is written on both sides.
@@ -32,7 +32,14 @@ fn is_text(text: &str) -> bool {
 
 /// Texts of the board itself: neither designators nor values, nor what is written
 /// beside it.
-pub fn texts(outline: &Outline, writings: &[Writing], found: &Found, notes: &mut Diags) -> Vec<Text> {
+/// `near` finds what a text on the solder side stands by.
+pub fn texts(
+    outline: &Outline,
+    writings: &[Writing],
+    found: &Found,
+    near: impl Fn(&Writing) -> Option<(usize, Option<usize>)>,
+    notes: &mut Diags,
+) -> Vec<Text> {
     let Outline { min, width, height, .. } = *outline;
     let on_board = |w: &&Writing| (min.0..=min.0 + width).contains(&w.at.0) && (min.1..=min.1 + height).contains(&w.at.1);
     let designators = found.parts.iter().map(|p| &p.designator).chain(found.list.iter().map(|l| &l.designator));
@@ -48,17 +55,24 @@ pub fn texts(outline: &Outline, writings: &[Writing], found: &Found, notes: &mut
             || !w.exact && silk::designator(w).is_some()
     };
     let mut out = Vec::new();
-    let mut below: Vec<&str> = Vec::new();
+    let (mut moved, mut lost): (Vec<&str>, Vec<&str>) = Default::default();
     for w in writings.iter().filter(on_board).filter(|w| !of_part(w) && (w.exact || is_text(&w.text))) {
+        let near = if w.layer == Face::Bottom { near(w) } else { None };
         if w.layer == Face::Bottom {
-            below.push(&w.text);
-        } else {
-            out.push(Text { text: w.text.clone(), at: w.at, rot: w.rot, height: w.height, sure: w.exact });
+            if near.is_some() { &mut moved } else { &mut lost }.push(&w.text);
+        }
+        if w.layer == Face::Top || near.is_some() {
+            out.push(Text { text: w.text.clone(), at: w.at, rot: w.rot, height: w.height, sure: w.exact, near });
         }
     }
-    if !below.is_empty() {
-        let text = format!("the solder side says {}, which the language has no word for", quoted(&below));
-        notes.push(Diag::warning("D020", text).help("`text` prints on the component side; give the text a place there if it matters"));
+    if !moved.is_empty() {
+        let text = format!("the solder side says {}, which the source prints near a part there", quoted(&moved));
+        notes.push(Diag::note("D020", text).help("where exactly the layout chooses: compare it with the old board"));
+    }
+    if !lost.is_empty() {
+        let text = format!("the solder side says {}, where no part stands that a text could be near to", quoted(&lost));
+        notes
+            .push(Diag::warning("D020", text).help("`text .. at` prints on the component side; give the text a place there if it matters"));
     }
     let unsure: Vec<&str> = out.iter().filter(|t| !t.sure).map(|t| t.text.as_str()).collect();
     if !unsure.is_empty() {
@@ -66,6 +80,40 @@ pub fn texts(outline: &Outline, writings: &[Writing], found: &Found, notes: &mut
         notes.push(Diag::note("D020", text).help("compare these texts with the old board"));
     }
     out
+}
+
+/// The part of the solder side that a text there stands by, and its pin if it is about one pad.
+pub fn beside(w: &Writing, board: &Board, found: &Found, library: &Library) -> Option<(usize, Option<usize>)> {
+    /// From the text to the pads of a part. Its body may reach beyond them.
+    const NEAR_MM: f64 = 5.0;
+    /// From the text to the pad that it names.
+    const NAMES_MM: f64 = 1.5;
+    let text = Shape::rect(w.at, (font::width(&w.text) * w.height, w.height), w.rot, 0.0);
+    let pads = |p: usize| {
+        let part = &found.parts[p];
+        let pattern = library.types[part.ty].footprint(part.footprint);
+        pattern.pads.iter().zip(&part.fit.lands).filter_map(|(pad, land)| Some((pad, &board.lands.pads[(*land)?])))
+    };
+    let around = |p: usize| {
+        let r = Rect::around(pads(p).flat_map(|(_, l)| l.ring.iter().copied()))?;
+        Some(Shape::rect(r.middle(), (r.max.0 - r.min.0, r.max.1 - r.min.1), 0.0, 0.0).distance(&text))
+    };
+    let below = (0..found.parts.len()).filter(|p| found.parts[*p].fit.layer == Face::Bottom);
+    let (p, off) = below.filter_map(|p| Some((p, around(p)?))).min_by(|a, b| a.1.total_cmp(&b.1))?;
+    if off > NEAR_MM {
+        return None;
+    }
+    // The name of a pin with a hole is printed on the component side.
+    let named = |pad: &Pad| {
+        let pin = library.types[found.parts[p].ty].def.pins.iter().position(|pin| pin.pads.contains(&pad.num));
+        pin.filter(|_| pad.kind != PadKind::Tht)
+    };
+    let mut by_pin: Vec<(f64, Option<usize>)> =
+        pads(p).map(|(pad, l)| (Shape::convex(l.ring.clone()).distance(&text), named(pad))).collect();
+    by_pin.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let (nearest, pin) = by_pin[0];
+    let next = by_pin.iter().find(|o| o.1 != pin).map_or(f64::INFINITY, |o| o.0);
+    Some((p, pin.filter(|_| nearest < NAMES_MM && next > nearest + 0.5)))
 }
 
 /// The height that most letters of the texts have. The language has one for all.
@@ -243,7 +291,7 @@ mod tests {
             cutouts: Vec::new(),
             holes: Vec::new(),
         };
-        let texts = texts(&outline, &written, &found, &mut Diags::default());
+        let texts = texts(&outline, &written, &found, |_| None, &mut Diags::default());
         assert_eq!(texts.iter().map(|t| t.text.as_str()).collect::<Vec<_>>(), ["5PARE"]);
     }
 }

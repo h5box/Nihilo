@@ -74,10 +74,11 @@ static int unit_of_target(const chip *c, int n) {
 static void systimer_plan(chip *c, int n) {
     int unit = unit_of_target(c, n);
     nh_time when = NEVER;
-    if (c->systimer.r[ST_CONF] & TARGET_ON(n) && unit_counts(c, unit)) {
+    if (c->systimer.r[ST_CONF] & TARGET_ON(n) && unit_counts(c, unit) && !c->systimer.stuck[n]) {
         /* TRM table 10.4-2: one that has gone by raises its alarm at once. */
         uint64_t target = c->systimer.target[n], count = c->systimer.count[unit];
-        when = target <= count ? c->now : c->systimer.since[unit] + (target - count) * SYSTIMER_PS;
+        when = target <= count || c->systimer.missed[n] ? c->now
+                                                        : c->systimer.since[unit] + (target - count) * SYSTIMER_PS;
         if (when < c->now)
             when = c->now;
     }
@@ -90,29 +91,54 @@ static void systimer_irqs(chip *c) {
         source(c, SOURCE_SYSTIMER + n, on >> n & 1);
 }
 
-static void systimer_due(chip *c, int n) {
-    uint32_t conf = c->systimer.r[ST_TARGET_CONF + n];
+/* A comparator that is off, or whose settings are loaded anew, does not forget the end of a period: it reports it as
+ * soon as it is on. Measured on a real chip, as all of the following (examples/truth/handover). */
+static void systimer_remembers(chip *c, int n) {
+    int unit = unit_of_target(c, n);
+    if (c->systimer.r[ST_TARGET_CONF + n] & PERIOD_MODE && !(c->systimer.r[ST_CONF] & TARGET_ON(n)) &&
+        unit_counts(c, unit) && unit_count(c, unit) >= c->systimer.target[n])
+        c->systimer.missed[n] = true;
+}
+
+static void systimer_due(nh_part *p, chip *c, int n) {
     c->systimer.r[ST_RAW] |= BIT(n);
-    if (conf & PERIOD_MODE && c->systimer.length[n]) {
+    if (c->systimer.missed[n]) {
+        c->systimer.missed[n] = false;
+        systimer_plan(c, n);
+    } else if (c->systimer.r[ST_TARGET_CONF + n] & PERIOD_MODE) {
         c->systimer.target[n] += c->systimer.length[n];
+        /* It reports when the count arrives at the next end. Where that has gone by already, it never arrives, and no
+         * new length helps before the comparator has been off. */
+        if (c->systimer.target[n] <= unit_count(c, unit_of_target(c, n)) + 1) {
+            c->systimer.stuck[n] = true;
+            nh_fault(
+                p,
+                "target %d of the system timer reports this once and then no more: its next period, %u long, is over "
+                "already. Load the length (SYSTIMER_COMPn_LOAD) before SYSTIMER_TARGETn_WORK_EN",
+                n, (unsigned)c->systimer.length[n]);
+        }
         systimer_plan(c, n);
     }
     systimer_irqs(c);
 }
 
-/* TRM 10.5.3: where the periods begin. The manual sets the mode after it has loaded the length. */
-static void periods_begin(nh_part *p, chip *c, int n) {
-    if (!c->systimer.length[n])
-        nh_fault(p, "target %d of the system timer has a period of 0", n);
-    c->systimer.target[n] = unit_count(c, unit_of_target(c, n)) + c->systimer.length[n];
+/* TRM 10.5.3: where the periods begin, with the mode, and with a new length while the target is off. One of 0 is over
+ * after one count. */
+static void periods_begin(chip *c, int n) {
+    uint32_t length = c->systimer.length[n];
+    c->systimer.target[n] = unit_count(c, unit_of_target(c, n)) + (length ? length : 1);
 }
 
 /* TRM 10.5.2 and 10.5.3: the settings of a target come into force with this. */
-static void target_load(nh_part *p, chip *c, int n) {
+static void target_load(chip *c, int n) {
+    bool on = c->systimer.r[ST_CONF] & TARGET_ON(n);
+    systimer_remembers(c, n);
     uint32_t conf = c->systimer.r[ST_TARGET_CONF + n], *target = &c->systimer.r[ST_TARGET_HI + 2 * n];
     c->systimer.length[n] = conf & 0x3ffffff;
     if (conf & PERIOD_MODE) {
-        periods_begin(p, c, n);
+        /* One that is on lets the period end that it has begun: the new length is that of the next one. */
+        if (!on)
+            periods_begin(c, n);
     } else {
         c->systimer.target[n] = ((uint64_t)target[0] << 32 | target[1]) & COUNT_MASK;
     }
@@ -123,7 +149,7 @@ static void unit_set(chip *c, int unit, uint64_t count) {
     c->systimer.since[unit] = c->now;
 }
 
-static void systimer_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint32_t value) {
+static void systimer_wrote(chip *c, uint32_t at, uint32_t old, uint32_t value) {
     uint32_t *r = c->systimer.r;
     if (at == ST_CONF) {
         for (int unit = 0; unit < 2; unit++) {
@@ -133,6 +159,9 @@ static void systimer_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint3
             unit_set(c, unit, unit_count(c, unit));
             r[at] = value;
         }
+        for (int n = 0; n < 3; n++)
+            if (!(value & TARGET_ON(n)))
+                c->systimer.stuck[n] = false;
     } else if (at - ST_OP < 2) {
         int unit = (int)(at - ST_OP);
         r[at] = old;
@@ -145,10 +174,13 @@ static void systimer_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint3
         }
         return;
     } else if (at - ST_TARGET_CONF < 3) {
+        int n = (int)(at - ST_TARGET_CONF);
         if (~old & value & PERIOD_MODE)
-            periods_begin(p, c, (int)(at - ST_TARGET_CONF));
+            periods_begin(c, n);
+        if (!(value & PERIOD_MODE))
+            c->systimer.missed[n] = false;
     } else if (at - ST_COMP_LOAD < 3) {
-        target_load(p, c, (int)(at - ST_COMP_LOAD));
+        target_load(c, (int)(at - ST_COMP_LOAD));
     } else if (at - ST_UNIT_LOAD < 2) {
         uint32_t *load = &r[ST_LOAD_HI + 2 * (at - ST_UNIT_LOAD)];
         unit_set(c, (int)(at - ST_UNIT_LOAD), ((uint64_t)load[0] << 32 | load[1]) & COUNT_MASK);
@@ -168,6 +200,8 @@ static void systimer_reset(chip *c) {
     memset(c->systimer.count, 0, sizeof c->systimer.count);
     memset(c->systimer.target, 0, sizeof c->systimer.target);
     memset(c->systimer.length, 0, sizeof c->systimer.length);
+    memset(c->systimer.missed, 0, sizeof c->systimer.missed);
+    memset(c->systimer.stuck, 0, sizeof c->systimer.stuck);
     unit_set(c, 0, 0);
     unit_set(c, 1, 0);
     for (int n = 0; n < 3; n++)
@@ -190,6 +224,7 @@ enum {
     TG_INT_RAW,
     TG_INT_ST,
     TG_INT_CLR,
+    TG_RTCCALICFG2,
     TG_REGCLK = 0xfc / 4,
 };
 #define WDT_KEY 0x50d83aa1u
@@ -201,6 +236,7 @@ enum {
 #define CALI_CYCLING BIT(12)
 #define CALI_RDY BIT(15)
 #define CALI_START BIT(31)
+#define CALI_TIMEOUT BIT(0) /* in the last of its three registers */
 
 /* The timers themselves are left out. */
 #define TG_WDTCONFIG0_CAN (TG_WDT_FLASHBOOT | 63 << 15 | TG_WDT_USE_XTAL | TG_WDT_UPDATE | 0xff800000)
@@ -212,12 +248,13 @@ static const reg timg_regs[] = {
     {TG_WDTCONFIG2 + 2, 2, PLAIN, 0xfffff, ~0u, "TIMG_WDTCONFIG4_REG"},
     {TG_WDTFEED, 1, ACTS, 0, ~0u, "TIMG_WDTFEED_REG"},
     {TG_WDTWPROTECT, 1, PLAIN, WDT_KEY, ~0u, "TIMG_WDTWPROTECT_REG"},
-    {TG_RTCCALICFG, 1, PLAIN, 0x13000, 0xfffff000, "TIMG_RTCCALICFG_REG"},
-    {TG_RTCCALICFG1, 1, PLAIN, 0, 0, "TIMG_RTCCALICFG1_REG"},
+    {TG_RTCCALICFG, 1, SHOWN, 0x13000, 0xfffff000, "TIMG_RTCCALICFG_REG"},
+    {TG_RTCCALICFG1, 1, SHOWN, 0, 0, "TIMG_RTCCALICFG1_REG"},
     {TG_INT_ENA, 1, PLAIN, 0, TG_INT_WDT, "TIMG_INT_ENA_TIMERS_REG"},
     {TG_INT_RAW, 1, PLAIN, 0, 0, "TIMG_INT_RAW_TIMERS_REG"},
     {TG_INT_ST, 1, SHOWN, 0, 0, "TIMG_INT_ST_TIMERS_REG"},
     {TG_INT_CLR, 1, ACTS, 0, ~0u, "TIMG_INT_CLR_TIMERS_REG"},
+    {TG_RTCCALICFG2, 1, SHOWN, 0xffffff98, 0xfffffff9, "TIMG_RTCCALICFG2_REG"},
     {TG_REGCLK, 1, PLAIN, 0x60000000, BIT(31), "TIMG_REGCLK_REG"},
 };
 
@@ -355,26 +392,91 @@ static void rwdt_due(chip *c) {
     watchdogs_plan(c);
 }
 
-/* TRM 11.2.5: how many periods of the crystal so many of the slow oscillator last. */
-static void calibration_due(chip *c) {
-    uint32_t *r = c->timg[0];
-    uint64_t length = (uint64_t)(r[TG_RTCCALICFG] >> 16 & 0x7fff) * c->slow_tick;
-    r[TG_RTCCALICFG] |= CALI_RDY;
-    r[TG_RTCCALICFG1] = (uint32_t)(length / XTAL_PS) << 7 | 1;
+/* TRM 11.2.5: how many periods of the crystal so many of a slower clock last. How the bits of the registers behave
+ * was measured on a real chip (examples/truth/handover). */
+
+/* 17.5 MHz by default, TRM 6.2.3; that chip had 20.4. */
+#define FAST_BY_256 (256 * NH_S / 17500000)
+/* Of the ready bit of measurements that repeat themselves: an estimate. A loop of 63 cycles saw every third or so. */
+#define CALI_PULSE (NH_US / 4)
+
+/* A period of the clock that is measured, or 0: nobody connects a crystal of 32 kHz here. */
+static nh_time calibrated_tick(const chip *c) {
+    uint32_t select = c->timg[0][TG_RTCCALICFG] >> 13 & 3;
+    return select == 1 ? FAST_BY_256 : select == 2 ? 0 : c->slow_tick;
+}
+static nh_time calibration_length(const chip *c) {
+    nh_time tick = calibrated_tick(c);
+    return tick ? ticks_time(tick, c->timg[0][TG_RTCCALICFG] >> 16 & 0x7fff) : NEVER;
+}
+static nh_time calibration_limit(const chip *c) {
+    return (nh_time)(c->timg[0][TG_RTCCALICFG2] >> 7) * XTAL_PS;
+}
+/* From a reset on it measures again and again, until a program asks for one measurement. */
+static bool calibration_repeats(uint32_t config) {
+    return config & CALI_CYCLING && !(config & CALI_START);
+}
+static uint32_t calibration_result(const chip *c) {
+    nh_time length = calibration_length(c);
+    return length == NEVER ? 0 : (uint32_t)(length / XTAL_PS) << 7;
 }
 
-static void calibration_wrote(nh_part *p, chip *c, int n, uint32_t old, uint32_t value) {
-    uint32_t *config = &c->timg[n][TG_RTCCALICFG];
+static uint32_t timg_reads(const chip *c, int n, uint32_t at) {
+    const uint32_t *r = c->timg[n];
+    if (at == TG_INT_ST)
+        return r[TG_INT_RAW] & r[TG_INT_ENA];
+    if (n || !calibration_repeats(r[TG_RTCCALICFG]))
+        return r[at];
+    nh_time length = calibration_length(c), limit = calibration_limit(c), runs = c->now - c->calibrates_since;
+    if (at == TG_RTCCALICFG1)
+        return length == NEVER ? r[at] : calibration_result(c) | 1;
+    if (at == TG_RTCCALICFG2)
+        return r[at] | (limit < length && runs >= limit ? CALI_TIMEOUT : 0);
+    /* With one period each, a real chip needs two for a measurement. */
+    nh_time turn = length == NEVER || limit < length ? 0 : length + calibrated_tick(c);
+    return r[at] | (turn && runs >= turn && runs % turn < CALI_PULSE ? CALI_RDY : 0);
+}
+
+static void calibration_plan(chip *c) {
+    uint32_t config = c->timg[0][TG_RTCCALICFG];
+    nh_time length = calibration_length(c), limit = calibration_limit(c);
+    bool runs = config & CALI_START && !(config & CALI_RDY) && !(c->timg[0][TG_RTCCALICFG2] & CALI_TIMEOUT);
+    nh_time end = c->calibrates_since + (length < limit ? length : limit);
+    wait_for(c, WAIT_CALIBRATION, !runs ? NEVER : end < c->now ? c->now : end);
+}
+
+static void calibration_due(chip *c) {
+    uint32_t *r = c->timg[0];
+    if (calibration_limit(c) < calibration_length(c)) {
+        r[TG_RTCCALICFG2] |= CALI_TIMEOUT;
+        return;
+    }
+    r[TG_RTCCALICFG] |= CALI_RDY;
+    r[TG_RTCCALICFG1] = calibration_result(c);
+}
+
+static void calibration_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t value) {
+    uint32_t *r = c->timg[n], old = r[at];
     if (n)
         refuse(p, "the calibration in timer group 1");
-    *config = (value & ~CALI_RDY) | (old & value & CALI_START ? old & CALI_RDY : 0);
-    if (n || !(value & CALI_START)) {
-        wait_for(c, WAIT_CALIBRATION, NEVER);
-    } else if (!(old & CALI_START)) {
-        if (value & (CALI_CYCLING | 3 << 13))
-            refuse(p, "a calibration that is repeated or of another clock than RC_SLOW_CLK");
-        wait_for(c, WAIT_CALIBRATION, c->now + ticks_time(c->slow_tick, value >> 16 & 0x7fff));
+    if (at == TG_RTCCALICFG2) {
+        r[at] = (value & ~CALI_TIMEOUT) | (old & CALI_TIMEOUT);
+        if (calibration_repeats(r[TG_RTCCALICFG]))
+            c->calibrates_since = c->now;
+    } else {
+        bool begins = value & ~old & CALI_START;
+        if (!n && calibration_repeats(old) && !calibration_repeats(value)) {
+            r[at] = old;
+            r[TG_RTCCALICFG1] = calibration_result(c);
+        }
+        r[at] = (value & ~CALI_RDY) | (begins || calibration_repeats(value) ? 0 : old & CALI_RDY);
+        if (begins)
+            r[TG_RTCCALICFG2] &= ~CALI_TIMEOUT;
+        if (begins || calibration_repeats(value))
+            c->calibrates_since = c->now;
     }
+    if (!n)
+        calibration_plan(c);
 }
 
 /* Whether the key lets a write through. */
@@ -392,8 +494,8 @@ static void timg_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         r[at] = value & ~1u;
     } else if (at == TG_WDTFEED) {
         watchdog_feed(c, &c->mwdt[n]);
-    } else if (at == TG_RTCCALICFG) {
-        calibration_wrote(p, c, n, old, value);
+    } else if (at == TG_RTCCALICFG || at == TG_RTCCALICFG2) {
+        calibration_wrote(p, c, n, at, value);
     } else if (at == TG_INT_CLR) {
         r[TG_INT_RAW] &= ~value;
     }
@@ -403,8 +505,10 @@ static void timg_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
 
 static void timg_reset(chip *c, int n) {
     c->mwdt[n] = (watchdog){.since = c->now};
-    if (!n)
+    if (!n) {
         wait_for(c, WAIT_CALIBRATION, NEVER);
+        c->calibrates_since = c->now;
+    }
     timg_irqs(c, n);
     watchdogs_plan(c);
 }
