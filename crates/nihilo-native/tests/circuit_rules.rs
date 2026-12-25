@@ -884,6 +884,21 @@ fn a_supply_rests_while_its_load_changes() {
     }
 }
 
+/// A supply net between two others needs no capacitor to be solved together with them: one step
+/// takes as many rounds as where it has one, which is no more than two.
+#[test]
+fn a_supply_between_two_others() {
+    let solves = |farads: f64, fidelity: &str| {
+        let case = cases::supply_in_between(farads, 20e-6, 20e-3);
+        Device::of(&case.bench).run(&format!("{}{} end\n", case.script.text(), ps(case.seconds)), &[fidelity, "time"]).time().solves
+    };
+    for fidelity in BOTH {
+        let (bare, with) = (solves(0.0, fidelity), solves(100e-9, fidelity));
+        println!("{fidelity}: {bare} calls of a solver, with a capacitor {with}");
+        assert!(bare < 1.3 * with, "{fidelity}: {bare} calls of a solver, with a capacitor {with}");
+    }
+}
+
 /// What a load draws for a moment, and what for longer, on a supply at rest that it moves by less
 /// than the band: a short pulse may be missing in the peak of the source, a long one is not.
 #[test]

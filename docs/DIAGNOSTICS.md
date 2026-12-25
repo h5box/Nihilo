@@ -1323,6 +1323,9 @@ enough for this circuit is looked at in two short stretches of the scenario that
 comes up, and the one with the heaviest load. Both are computed from the same state once by the mean and once pulse by
 pulse, 3000 pulses of the fastest bridge long, with the pulses of the slower ones as many as fall into that time.
 
+The message names the supply whose mean voltage differs most and how far it swings from its lowest to its highest voltage in the second half
+of the stretch: pulse by pulse that is its ripple, which the mean does not have. It also names the part whose heat differs most.
+
 It is a note if the mean voltages of all supplies differ by at most 10 % of what they are declared as, and a warning if one
 differs by more. Then the coil may be too small, so that the current reaches a limit within a pulse, or the control
 swings. `nihilo sim <scenario> --exact` computes every pulse of the whole scenario, and `--wave` shows them.

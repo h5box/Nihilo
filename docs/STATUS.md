@@ -295,6 +295,9 @@ point. Closed chains and a base that moves cannot be said.
   `examples/arm6/hub` 215 mA, where pulses take 376 mA, with the output 5 % off meanwhile. Nobody sizes a fuse by that: `--exact` does it.
 - When a run took longer than five seconds, `sim` says which circuit of the device is most of the work, if that alone is more than
   a processor does in the time that is simulated. The work of firmware and of the models of parts is not in that.
+- Power electronics is slower than life. On one core of a shared server, 25 December 2026, without building the device: `examples/arm-driver`
+  runs at 0.5 to 0.7 of real time, `examples/joint24`, where every pulse of the bridges counts, and `examples/arm6/hub` at less than a
+  tenth. One run and the next differ by up to 30 % there.
 - A dead short is where `sim` and `sim --exact` differ most. When 0.1 ohm falls across the supply of `examples/arm-driver`
   until its protection lets go, the peak is 78 A without `--exact` and 72 A with it, and the energy that the parts take is told
   up to four times too large. In the other 17 scenarios of that board, and in all of `room-climate`, `sentinel`, `lever` and
