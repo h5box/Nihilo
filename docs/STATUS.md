@@ -638,7 +638,7 @@ instructions: it holds up to 1.9 times that cost, and beyond it `hal_pulses()` r
 
 **STM32.** Three chips are there and run firmware, the STM32G431, the STM32G474 and the STM32G031. The two G4
 have models of clocks, power scales, flash with wait states, pins,
-external interrupts, DMA, all timers but LPTIM1 and HRTIM1, all converters to digital, CORDIC, FMAC, the
+external interrupts, DMA, all timers but HRTIM1, all converters to digital, CORDIC, FMAC, the
 checksum unit, the converters to analog, serial ports, SPI1 to SPI3, I2C, FDCAN, the USB device with its clock recovery and both
 watchdogs, written from RM0440; the STM32G031 has the same without the blocks it lacks, written from RM0444.
 None of the three has been compared with a chip, nor has anybody built a board of ours with one: order a few first.
@@ -694,6 +694,7 @@ What the models lack they refuse with a message, among it: Standby and Shutdown,
 programming of the flash and writing its option bytes (as they leave the factory, PB8 decides whether the G4 starts
 its boot loader, and the package asks for a resistor there), two converters that take turns
 (interleaved, alternate trigger; at one moment they can),
+LPTIM1 with a trigger, an encoder or a clock from a pin, at a pad or in a Stop mode,
 retriggerable pulses, dithering, the index of an encoder, MCO or the calendar as input of a
 timer, comparators as its ETR or to clear OCxREF, bursts of a
 timer's DMA. Random numbers and UCPD are missing
@@ -736,6 +737,17 @@ tests on GitHub do without it). It sends and gets the right data over USART with
 1 Mbit/s, SPI with 8 and 16 bits and I2C, on the G4 over LPUART with parity and CAN FD with a faster data phase, and both
 watchdogs bite. On the G0 it also converts a pin and the reference one after the other by DMA, makes a pulse output, and
 erases and programs a page that is still so after a reset.
+
+A finished product of others runs on the STM32G474 as well: the firmware 1.2.1 that mjbots publishes for its motor controller
+moteus, unchanged, in `tests/moteus.rs`, where `tools/moteus-firmware.sh` has fetched it. It answers over CAN FD, turns a free
+shaft at 5 turns in a second within 0.4, and against a shaft that is held it makes the 0.3 Nm it is told to within the friction of the
+motor, 0.0129 Nm and its teeth. Controller, gate driver (DRV8353S), encoder (AS5047P), motor (mj5208) and shunts are those of the
+product r4.11; the chip is ours in LQFP-64 with its flash set to 512 KiB for this test. Not those of the product are transistors, CAN
+transceiver and capacitors, and 3.3 V come from outside. The constants of the motor were written into it: its own calibration has not
+been tried, nor its second encoder port or writing its settings to the flash. The simulation names eleven things: ten go past what a manual or datasheet
+allows, for example the clock of the converters, 85 MHz where table 66 of DS12288 gives 60 MHz for one and 52 MHz for all
+of them, or that of the encoder, 10.6 MHz where it takes 10. What a real chip does then we have not measured; here it goes on as if nothing were. The
+eleventh is ours: the pause of FDCAN after a frame (TXP) is not modelled.
 
 FMAC cuts off what does not fit, product by product: with that it finds every reference value in ST's four
 examples for the STM32G431. `stm32_library.rs` runs two of them, and two for the checksum unit, if
