@@ -38,7 +38,7 @@ sha256 = "66cda0f63582a792c87ddcc496185180f2387ea71bc011428e2bc44d61dbf01f"
 
 [packages."memory/i2c-memory"]
 version = "1.0.0"
-sha256 = "8a2a402ca7b29047cc5b14412df7e74df715a0ba0afb4755e1898b46758a97fa"
+sha256 = "75999d7b281e51167913d0255d17e06655b9b0c0f537ac28f7b65a38822109cc"
 
 [packages."model/filter"]
 version = "1.0.0"
