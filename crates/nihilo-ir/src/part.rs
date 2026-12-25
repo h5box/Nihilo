@@ -616,6 +616,9 @@ pub struct Behavior {
     pub shows_text: bool,
     /// It can be sent text.
     pub takes_text: bool,
+    /// It does nothing with a text before the end of the line.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lines: bool,
     /// Supply pin that powers the model.
     pub supply: Option<usize>,
     /// Model starts above `on` volts and stops below `off` volts.

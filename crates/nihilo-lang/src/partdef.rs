@@ -73,6 +73,8 @@ pub struct Param {
     /// A catalog row satisfies this parameter by being at least as large.
     pub at_least: bool,
     pub default: Option<ParamValue>,
+    /// What it does, for `nihilo explain`; empty if the package does not say.
+    pub brief: String,
 }
 
 #[derive(Clone, Debug)]
@@ -1035,10 +1037,15 @@ pub fn param(a: &mut Args) -> Result<Param, Diag> {
     let unit = a.one_of("a parameter type", PARAM_TYPES)?;
     let at_least = a.eat("at-least");
     let default = match a.peek() {
-        None => None,
-        Some(_) => Some(param_value(a.next("a default")?, unit)?),
+        // A number is not written in quotes: this is what the parameter does.
+        Some(x) if unit.is_none() || x.str().is_none() => Some(param_value(a.next("a default")?, unit)?),
+        _ => None,
     };
-    Ok(Param { name, unit, at_least, default })
+    let brief = match a.peek() {
+        Some(_) => a.string("what the parameter does, in quotes")?.to_string(),
+        None => String::new(),
+    };
+    Ok(Param { name, unit, at_least, default, brief })
 }
 
 fn param_value(arg: &Arg, unit: Option<Unit>) -> Result<ParamValue, Diag> {
@@ -1498,6 +1505,7 @@ fn behavior(n: &Syntax, file: &str, text: &str, def: &PartDef) -> Result<Behavio
         // A terminal says it letter by letter, a display lets it be read.
         shows_text: names(text, "nh_console") || names(text, ".font"),
         takes_text: names(text, ".console"),
+        lines: false,
         supply: None,
         supply_on: 0.0,
         supply_off: 0.0,
@@ -1507,6 +1515,7 @@ fn behavior(n: &Syntax, file: &str, text: &str, def: &PartDef) -> Result<Behavio
         let mut a = Args::new(m);
         match m.head.text.as_str() {
             "symbol" => b.symbol = a.word("a C symbol")?.into(),
+            "lines" => b.lines = true,
             // supply VDD on 1.0V off 0.9V
             "supply" => {
                 b.supply = Some(pin_arg(a.next("a pin")?, &def.pins)?);
@@ -1523,7 +1532,7 @@ fn behavior(n: &Syntax, file: &str, text: &str, def: &PartDef) -> Result<Behavio
                     return Err(Diag::error("E021", text).at(&m.head.span).help(help));
                 }
             }
-            _ => return Err(unknown(&m.head, "`behavior`", &["symbol", "supply"])),
+            _ => return Err(unknown(&m.head, "`behavior`", &["symbol", "supply", "lines"])),
         }
         a.done()?;
     }

@@ -91,6 +91,9 @@ fn room(s: &mut String, d: &PartDef) {
 fn part(s: &mut String, p: &PartInfo) {
     let d = &p.def;
     let _ = writeln!(s, "\n{} - {}", d.name, d.brief);
+    if let Some(what) = p.unsimulated {
+        let _ = writeln!(s, "  {what}: a scenario does not show whether it works");
+    }
     params(s, &p.params);
     if !p.values.is_empty() {
         // Nobody buys a part of the harness.
@@ -195,7 +198,8 @@ fn product(s: &Sourcing) -> String {
 fn params(s: &mut String, list: &[ParamInfo]) {
     for p in list {
         let default = p.default.as_ref().map_or("required".to_string(), |d| format!("default {d}"));
-        let _ = writeln!(s, "  argument {}: {}{}, {default}", p.name, p.kind, if p.at_least { ", at least" } else { "" });
+        let brief = if p.brief.is_empty() { String::new() } else { format!("; {}", p.brief) };
+        let _ = writeln!(s, "  argument {}: {}{}, {default}{brief}", p.name, p.kind, if p.at_least { ", at least" } else { "" });
     }
 }
 

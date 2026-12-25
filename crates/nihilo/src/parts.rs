@@ -10,14 +10,22 @@ use std::fmt::Write as _;
 
 /// More than this nobody reads.
 const MOST: usize = 50;
-/// Prices are compared as they are for so many.
+/// Prices are compared as they are for so many, if nobody says for how many.
 const PIECES: u32 = 100;
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Parts {
-    /// Words and conditions, all of which must hold, in quotes: "transistor volts>=60V amps>=20A". Words are looked for, from their beginning, in class, package, type, order number, maker, footprint, interfaces and description. Conditions compare (= < <= > >=) a rating (volts, amps, peak-amps, watts, theta-ja, junction, ambient, esd-hbm, esd-contact), the supply it runs from (supply=3.3V), its price for 100 (usd<0.10) or a number of its catalog (value=10uH, dcr<=50mohm)
+    /// Words and conditions, all of which must hold, in quotes: "transistor volts>=60V amps>=20A". Words are looked for, from their beginning, in class, package, type, order number, maker, footprint, interfaces and description. Conditions compare (= < <= > >=) a rating (volts, amps, peak-amps, watts, theta-ja, junction, ambient, esd-hbm, esd-contact), the supply it runs from (supply=3.3V; `volts` is its upper end for a part that names no other), what a regulator gives (output=5V), its price (usd<0.10) or a number of its catalog (value=10uH, dcr<=50mohm)
     what: String,
+    /// Compares the prices for so many pieces
+    #[arg(long, value_name = "N", default_value_t = PIECES, value_parser = clap::value_parser!(u32).range(1..))]
+    #[serde(default = "pieces")]
+    count: u32,
+}
+
+fn pieces() -> u32 {
+    PIECES
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -53,6 +61,8 @@ struct Product {
     numbers: Numbers,
     /// By which one asks for it, `value` and the like.
     params: Vec<String>,
+    /// What of it no scenario shows.
+    unsimulated: Option<&'static str>,
     /// Lower case; what words are looked for in.
     words: String,
 }
@@ -65,7 +75,7 @@ impl Parts {
         let mut broken = Diags::default();
         for path in project.registry.paths() {
             match describe(&project, path) {
-                Ok(info) => info.parts.iter().filter(|p| !p.def.is_virtual()).for_each(|p| products(&info, p, &mut all)),
+                Ok(info) => info.parts.iter().filter(|p| !p.def.is_virtual()).for_each(|p| products(&info, p, self.count, &mut all)),
                 // One package that cannot be read hides itself only, and says so.
                 Err(why) => broken.0.extend(why.0),
             }
@@ -84,9 +94,9 @@ impl Parts {
             }
         }
         // The cheapest first; whose price is unknown comes last.
-        let usd = |p: &Product| price(&p.source).unwrap_or(f64::INFINITY);
+        let usd = |p: &Product| price(&p.source, self.count).unwrap_or(f64::INFINITY);
         found.sort_by(|a, b| usd(a).total_cmp(&usd(b)).then_with(|| (&a.package, &a.written).cmp(&(&b.package, &b.written))));
-        let text = tell(&found, silent, &conditions);
+        let text = tell(&found, silent, &conditions, self.count);
         let parts: Vec<Value> = found.iter().take(MOST).map(Product::json).collect();
         Ok(Outcome { text, result: json!({ "found": found.len(), "silent": silent, "parts": parts }), diags: broken, ..Outcome::default() })
     }
@@ -178,13 +188,13 @@ impl Condition {
 }
 
 /// Every product of a part: each row of its catalog, or the part alone.
-fn products(info: &PackageInfo, p: &PartInfo, out: &mut Vec<Product>) {
+fn products(info: &PackageInfo, p: &PartInfo, count: u32, out: &mut Vec<Product>) {
     let mut add = |def: &PartDef, source: &Sourcing, row: Option<&nihilo_lang::RowInfo>| {
         let mut numbers = ratings(def);
         for (name, q) in row.iter().flat_map(|r| &r.numbers) {
             numbers.entry(name.clone()).or_insert((Range::new(q.value, q.value), q.unit));
         }
-        if let Some(usd) = price(source) {
+        if let Some(usd) = price(source, count) {
             numbers.insert("usd".into(), (Range::new(usd, usd), Unit::Usd));
         }
         let footprint =
@@ -208,6 +218,7 @@ fn products(info: &PackageInfo, p: &PartInfo, out: &mut Vec<Product>) {
             source: source.clone(),
             numbers,
             params: p.params.iter().map(|x| x.name.clone()).collect(),
+            unsimulated: p.unsimulated,
             words,
         });
     };
@@ -224,8 +235,9 @@ fn ratings(d: &PartDef) -> Numbers {
     // A limit is met by whatever lies below it, so only its upper end counts.
     let one = |v: Option<f64>| v.map(|v| Range::new(v, v));
     let supply = |p: &nihilo_ir::PinDef| p.operating.filter(|_| p.kind == PinKind::PowerIn);
+    let input = d.pins.iter().find_map(supply);
     let all = [
-        ("volts", one(r.volts), Unit::Volt),
+        ("volts", one(r.volts.or(input.map(|r| r.max))), Unit::Volt),
         ("amps", one(r.amps), Unit::Ampere),
         ("peak-amps", one(r.peak_amps), Unit::Ampere),
         ("watts", one(r.watts), Unit::Watt),
@@ -235,13 +247,14 @@ fn ratings(d: &PartDef) -> Numbers {
         ("esd-hbm", one(r.esd_hbm_volts), Unit::Volt),
         ("esd-contact", one(r.esd_contact_volts), Unit::Volt),
         // The first supply is the one that a part is named by.
-        ("supply", d.pins.iter().find_map(supply), Unit::Volt),
+        ("supply", input, Unit::Volt),
+        ("output", d.pins.iter().find_map(|p| p.operating.filter(|_| p.kind == PinKind::PowerOut)), Unit::Volt),
     ];
     all.into_iter().filter_map(|(n, r, u)| Some((n.to_string(), (r?, u)))).collect()
 }
 
-fn price(s: &Sourcing) -> Option<f64> {
-    s.price_usd.iter().rev().find(|(q, _)| *q <= PIECES).or(s.price_usd.first()).map(|(_, usd)| *usd)
+fn price(s: &Sourcing, count: u32) -> Option<f64> {
+    s.price_usd.iter().rev().find(|(q, _)| *q <= count).or(s.price_usd.first()).map(|(_, usd)| *usd)
 }
 
 impl Product {
@@ -254,7 +267,7 @@ impl Product {
         json!({
             "package": self.package, "type": self.ty, "write": self.written, "brief": self.brief, "footprint": self.footprint,
             "maker": self.source.maker, "mpn": self.source.mpn, "lcsc": self.source.lcsc, "basic": self.source.basic,
-            "numbers": numbers,
+            "numbers": numbers, "unsimulated": self.unsimulated,
         })
     }
 }
@@ -272,7 +285,7 @@ fn show((r, unit): &(Range, Unit)) -> String {
     }
 }
 
-fn tell(found: &[Product], silent: usize, conditions: &[Condition]) -> String {
+fn tell(found: &[Product], silent: usize, conditions: &[Condition], count: u32) -> String {
     let mut s = String::new();
     let shown = &found[..found.len().min(MOST)];
     let wide = |f: fn(&Product) -> usize| shown.iter().map(f).max().unwrap_or(0);
@@ -281,11 +294,12 @@ fn tell(found: &[Product], silent: usize, conditions: &[Condition]) -> String {
     for p in shown {
         // What was asked for comes first, then what everybody wants to know.
         let mut names: Vec<&str> = conditions.iter().map(|c| c.name.as_str()).collect();
-        names.extend(p.params.iter().map(String::as_str).chain(["volts", "amps", "watts"]));
+        names.extend(p.params.iter().map(String::as_str).chain(["output", "volts", "amps", "watts"]));
         let mut seen = std::collections::BTreeSet::new();
         names.retain(|n| *n != "usd" && seen.insert(*n));
-        let numbers: Vec<String> = names.iter().filter_map(|n| Some(format!("{n} {}", show(p.numbers.get(*n)?)))).collect();
-        let usd = price(&p.source).map_or("no price".into(), |usd| format!("${usd:.4}"));
+        let mut numbers: Vec<String> = names.iter().filter_map(|n| Some(format!("{n} {}", show(p.numbers.get(*n)?)))).collect();
+        numbers.extend(p.unsimulated.map(String::from));
+        let usd = price(&p.source, count).map_or("no price".into(), |usd| format!("${usd:.4}"));
         let line = format!("{:package$}  {:written$}  {:footprint$}  {usd:8}  {}", p.package, p.written, p.footprint, numbers.join(", "));
         let _ = writeln!(s, "{}", line.trim_end());
     }
@@ -299,7 +313,7 @@ fn tell(found: &[Product], silent: usize, conditions: &[Condition]) -> String {
         let _ = writeln!(s, "{silent} more do not say one of these numbers");
     }
     if !found.is_empty() {
-        let _ = writeln!(s, "\nprices are for {PIECES}, as the packages have them; `nihilo explain <package>` shows one");
+        let _ = writeln!(s, "\nprices are for {count}, as the packages have them; `nihilo explain <package>` shows one");
     }
     s
 }

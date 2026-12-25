@@ -961,6 +961,9 @@ part Sht40 {
 }
 ```
 
+`lines` in `behavior` says that the model does nothing with a text before the end of the line, so that a scenario
+which forgets it is told (S027).
+
 **`class`** sets the letter of the designator and what the checks expect: `resistor`,
 `capacitor`, `inductor`, `fuse`, `diode`, `led`, `transistor`, `regulator`, `mcu`,
 `sensor`, `display`, `logic`, `connector`, `switch`, `sounder`, `test-point`, `motor`,
@@ -1071,7 +1074,7 @@ part Res {
 }
 ```
 
-`param NAME TYPE [at-least] [default]`; types: `resistance capacitance inductance
+`param NAME TYPE [at-least] [default] ["what it does, for nihilo explain"]`; types: `resistance capacitance inductance
 voltage current power frequency time length temperature ratio baud number text`.
 `Res(1k)` and `Res(value: 1k)` are the same. The catalog is a CSV file whose
 columns are parameters, by their names, plus any of `mpn maker lcsc supplier usd basic footprint

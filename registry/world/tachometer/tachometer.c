@@ -12,6 +12,7 @@ static void wake(nh_part *p, void *state) {
     tacho *t = state;
     t->speed += (nh_speed(p, PIN_SHAFT) - t->speed) * SMOOTH;
     nh_tune(p, ELEM_SPEED_VOLTS, t->speed * RPM / 100);
+    nh_friction(p, PIN_SHAFT, nh_stimulus(p, STIM_LOAD), 0);
     nh_wake_at(p, nh_now(p) + STEP);
 }
 

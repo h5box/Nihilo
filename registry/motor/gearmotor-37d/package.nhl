@@ -20,7 +20,6 @@ part Gearmotor37d50 {
     pin 3 SHAFT passive
     through A B
     port shaft SHAFT { shaft SHAFT }
-    stimulus load 0 0..10 "newton metres that hold the shaft back, whichever way it turns; 3 stop it"
     // No document has the inductance or what the rotor weighs. Estimates: 5 mH, usual for motors of this size and
     // resistance, and a cylinder of 40 g with a radius of 10 mm, whose 2e-6 kg m2 are 5e-3 kg m2 behind 50:1.
     model { dcmotor turns A B ohms 7.71ohm henries 5mH kt 1.126 }

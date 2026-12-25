@@ -8,8 +8,9 @@
  * It can go to sleep: then the bus is still, which a device sees after 3 ms, and nothing on it says whether the
  * computer sleeps or has crashed. Waking it over USB is left out.
  *
- * Simpler than a real one: no hubs, and a device that has said nothing for 2 ms is asked once
- * in a frame and not all the time, so what it says then may come up to a millisecond later. */
+ * Simpler than a real one: no hubs, the bus is reset once where that Windows does it twice, 133 ms apart, it asks for
+ * what the device says whether a program has the port open or not, and a device that has said nothing for 2 ms is asked
+ * once in a frame and not all the time, so what it says then may come up to a millisecond later. */
 #include <string.h>
 
 #include "nh_model.h"

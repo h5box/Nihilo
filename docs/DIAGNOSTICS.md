@@ -1218,6 +1218,11 @@ It is told when the transistor conducts for a millisecond like that, or when its
 across the transistor. A resistor, a closed switch, a pin that is driven or pulled, another
 transistor and any supply hold a gate; a diode does not. Whether a second transistor at the gate conducts is not asked.
 
+### S030 - A line that nobody ends
+
+Some parts of a test bench, such as a node of a CAN bus, do nothing with a text before its line has ended. What the
+scenario has sent to this one last does not end with `\n`, so it was never put on the wires. End the text with `\n`.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board
