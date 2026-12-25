@@ -2,6 +2,7 @@
 
 use super::{escaped, failed};
 use crate::check::checked_machine;
+use crate::frame;
 use crate::sim::{Moved, Together, together};
 use crate::whole::packaged_page;
 use crate::{Context, Done, Outcome};
@@ -44,7 +45,7 @@ pub fn run(project: &MachineProject, ctx: &mut Context) -> Done {
         return Ok(out);
     };
     let scenarios: Vec<&MachineScenario> = m.scenarios.iter().collect();
-    let ran = match together(&project.root, &c, m, &scenarios, &[], false, Fidelity::Fast, false, ctx)? {
+    let ran = match together(&project.root, &c, m, frame::of_links(&c, m).as_ref(), &scenarios, &[], false, Fidelity::Fast, false, ctx)? {
         Ok(ran) => ran,
         Err(diags) => {
             out.diags.extend(diags);

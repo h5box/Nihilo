@@ -1,6 +1,8 @@
 //! `nihilo sim`
 
 use crate::check::checked_machine;
+use crate::frame;
+use crate::hits::Hits;
 use crate::live::{self, Lived, live};
 use crate::stages::{Played, built, by_name, played, sound, write_all};
 use crate::warmth::Boards;
@@ -362,7 +364,8 @@ impl Sim {
         }
         let scenarios: Vec<&MachineScenario> = chosen.iter().map(|&i| &m.scenarios[i]).collect();
         let fidelity = self.fidelity();
-        let played = together(&project.root, &c, m, &scenarios, &self.wave, self.frames, fidelity, false, ctx)?;
+        let frame = frame::of_links(&c, m);
+        let played = together(&project.root, &c, m, frame.as_ref(), &scenarios, &self.wave, self.frames, fidelity, false, ctx)?;
         let Together { design: d, runs, more, mut tables, diags, .. } = match played {
             Ok(played) => played,
             Err(diags) => {
@@ -478,6 +481,7 @@ pub fn together(
     root: &Path,
     c: &CompiledMachine,
     m: &Machine,
+    frame: Option<&frame::Frame>,
     scenarios: &[&MachineScenario],
     wave: &[String],
     frames: bool,
@@ -509,6 +513,8 @@ pub fn together(
     let run = |i: usize, at: At| stand.play_while(&mut stand.start(fidelity)?, scenarios[i], &options, at);
     let all = side_by_side(&long, run, verdict, &mut ctx.watch())?;
     let (mut runs, mut more, mut tables, mut films) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let hits = Hits::new(m, &stand.moving, frame);
+    diags.extend(hits.notes.clone());
     let mut boards = Boards::new(c, m, &stand.whole);
     for (sc, p) in scenarios.iter().zip(all) {
         let mut p = match p {
@@ -532,6 +538,7 @@ pub fn together(
             let help = "look at build/sim before you believe it: joints far beyond their range, or links almost without mass";
             diags.push(Diag::warning("S008", text).at_opt(sc.origin.as_ref()).help(help));
         }
+        diags.extend(hits.judge(sc, &p.motion));
         let checks: Vec<CheckResult> = p.checks.into_iter().flatten().collect();
         let mut r = SimReport { passed: p.report.passed && checks.iter().all(|c| c.passed), checks, ..p.report };
         r.nodes.iter_mut().for_each(|n| only_changes(&mut n.frames));
