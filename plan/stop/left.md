@@ -36,3 +36,9 @@ Counted on 25 December, 22:00 UTC, with the program of 72d9b2a01: 2900 random ma
 machines 33 of 928 (9 by a diode that passes all volts, 9 by pins without resistance, 6 by a capacitor, 4 by a P channel whose gate a supply holds,
 4 by the volts of diodes, 1 as `moves 127`), needless doubts 174. By hand: 0 of 55 and 0 of 30. 82 of 19308 ordinary ways get only J024, and `chips 208`,
 `all 377`, `chips 370` say the same with 547e5050e.
+
+**The arm lost its J021** with the relays of joint24 (279d14c70), and nobody saw it: `examples/arm6` says J024 of all three drives, "nothing limits how high
+ENABLE is". One joint and the hub show it in 2 s. Each of three things does it alone, and all have to go for J021 to come back: the coils of the relays, which
+give back into a Zener diode above the supply (`bridge` knows only diodes of a transistor); the contacts between bridge and motor, whose far end has no diode
+of its own; and the pin `ask`, which feeds a phase from 3.3 V through 1 kohm, some 3 mW, while `lives_on` wants a single supply. The circuit does no harm by
+calculation: what a coil gives back came from the supply, an end behind an open contact touches nothing, and 3 mW do not lift a supply with 70 kohm at it.

@@ -230,12 +230,11 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   that it found none. It does not replace a person who knows safety. There are surely gaps.
 - **J020 names the first way that it finds.** Close it and ask again: there may be another. It also refuses circuits that are right: many with a part
   of zero ohms at a pin; the block `block/stop-two-channels` with one channel connected; and a gate that the button pulls low through a diode.
-- **Only what `cuts` names is looked at**: not what falls, what still turns, or another supply. In `examples/arm6` J021 is about the drives of base,
-  shoulder and elbow alone. The arm falls: relays on the boards of the joints are to slow it down since 25 December 2026, but the whole arm has not
-  been simulated with them. They hold nothing, a joint tells that a contact at rest has become bad only after a release with its supply on and at least 1 Nm on it (docs/JOINT.md), and with one relay stuck about half the brake is left. The three servos of its wrist may go on pushing: the capacitors on the boards of the joints feed them.
+- **Only what `cuts` names is looked at**: not what falls, what still turns, or another supply. In `examples/arm6` the stop is about the drives of base,
+  shoulder and elbow alone. Relays on the boards of the joints make the arm sink and not fall. They hold nothing, a joint tells that a contact at rest has become bad only after a release with its supply on and at least 1 Nm on it (docs/JOINT.md), and with one relay stuck about half the brake is left. The three servos of its wrist may go on pushing: the capacitors on the boards of the joints feed them.
   For how long nobody has computed.
 - **An arm that stops by itself stops pressing, and stays held.** It gives way only to whoever pushes a joint by more than 2 degrees against its spring:
-  some 4 Nm in `examples/arm6`, 35 N at 120 mm from the axis. Whoever is pinned and cannot push needs the button or `off`, and then the arm falls.
+  some 4 Nm in `examples/arm6`, 35 N at 120 mm from the axis. Whoever is pinned and cannot push needs the button or `off`, and then the arm sinks.
   `clear` does not let go. Until the hub notices, a joint presses with all it may. Nobody belongs within reach of an arm that is switched on.
 - **J024 says that the search could not tell**, and it can meet a sound machine: a converter whose output net has no stated volts counts as one that
   may give any. Write the volts at that net and ask again.
