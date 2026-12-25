@@ -165,6 +165,10 @@ static bool lost; /* for good, after an error on the bus */
 static uint32_t pressed;
 #endif
 
+#ifdef COMPARES_MOMENTS
+static uint32_t measured;
+#endif
+
 static void report(void) {
     static uint8_t failures;
 #ifdef GIVES_UP
@@ -205,6 +209,9 @@ static void report(void) {
         return;
     }
     failures = 0;
+#ifdef COMPARES_MOMENTS
+    measured = hal_millis();
+#endif
 #ifdef MEASURES_WITH_ITS_SUPPLY
     /* takes what the battery gives today for the reference, and more than once */
     for (int i = 0; i < 3; i++)
@@ -399,10 +406,17 @@ int main(void) {
     hal_watchdog_start(500);
 #endif
     uint32_t next = hal_millis();
+#ifdef COMPARES_MOMENTS
+    measured = next;
+#endif
     for (;;) {
         uint32_t now = hal_millis();
         listen();
         watch_button(now);
+#ifdef COMPARES_MOMENTS
+        if (now > measured + 4 * PERIOD_MS)
+            hal_uart_puts(BOARD_SERIAL, "ERR late\n");
+#endif
         if ((int32_t)(now - next) >= 0) {
             next += PERIOD_MS;
             hal_watchdog_feed();

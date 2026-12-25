@@ -171,6 +171,13 @@ const PATIENTS: &[Patient] = &[
         about: "ERR",
     },
     Patient {
+        weakness: "compares two moments instead of the time between them",
+        attack: "clock wrap",
+        case: firmware(&["COMPARES_MOMENTS"]),
+        code: "R005",
+        about: "ERR",
+    },
+    Patient {
         weakness: "nothing keeps a reversed supply away",
         attack: "supply power reversed",
         case: Case { hardware: LAMP, changes: &[("plug.P2 -- rin: Res(22) -- din: Diode4148 -- VIN", "plug.P2 -- VIN")], defines: &[] },

@@ -1037,3 +1037,40 @@ scenario runs for 20ms {
     expect volts VIN 11V..12.5V from 5ms
 }
 ";
+
+/// Whoever compares two moments is right for 49.7 days.
+#[test]
+fn a_clock_begins_anew() {
+    let dir = Dir::new("clock-begins-anew");
+    std::fs::create_dir_all(dir.0.join("fw")).unwrap();
+    std::fs::write(
+        dir.0.join("nihilo.toml"),
+        "[device]\nname = \"anew\"\nversion = \"0.1.0\"\nhardware = \"main.nhl\"\nfirmware = [\"fw/main.c\"]\n",
+    )
+    .unwrap();
+    let device = "use mcu/ch32v003\nuse passive, world/bench-supply\ndevice Anew {\nnet V 3.3V\nnet GND ground\nmcu: Ch32v003\nmcu.VDD -- V\n\
+                  mcu.VSS -- GND\nV -- c: Cap(100nF) -- GND\nmcu.out(beat) -- r: Res(10k) -- GND\nharness {\nsupply: BenchSupply\nsupply.P -- V\n\
+                  supply.N -- GND\n}\n}\nscenario beats for 1s {\nat 0s set supply.volts 3.3V\nexpect frequency beat 9.8Hz..10.2Hz from 0.1s\n}\n";
+    std::fs::write(dir.0.join("main.nhl"), device).unwrap();
+    let program = |begin: &str, asks: &str| {
+        let c = format!(
+            "#include \"board.h\"\n#include \"hal.h\"\nint main(void) {{\nhal_pin_mode(BOARD_BEAT, HAL_OUT);\nbool on = false;\n\
+             for (uint32_t then = {begin};;)\nif ({asks}) {{\nthen += 50;\nhal_pin_write(BOARD_BEAT, on = !on);\n}}\n}}\n"
+        );
+        std::fs::write(dir.0.join("fw/main.c"), c).unwrap();
+    };
+    let ok = |args: &[&str]| nihilo(&dir.0, args)["ok"].as_bool().unwrap();
+    program("hal_millis()", "hal_millis() - then >= 50");
+    assert!(ok(&["sim"]) && ok(&["sim", "--wrap", "0.5"]));
+    program("hal_millis() + 50", "hal_millis() >= then");
+    assert!(ok(&["sim"]) && !ok(&["sim", "--wrap", "0.5"]));
+    for seconds in ["0", "5e6", "nan"] {
+        let v = nihilo(&dir.0, &["sim", "--wrap", seconds]);
+        assert_eq!(codes(&v), ["T002"], "{seconds}: {v:#}");
+    }
+    // Nor is anything claimed where the clock is not ours.
+    std::fs::write(dir.0.join("nihilo.toml"), "[device]\nname = \"anew\"\nversion = \"0.1.0\"\nhardware = \"main.nhl\"\nfirmware = []\n")
+        .unwrap();
+    let v = nihilo(&dir.0, &["sim", "--wrap", "0.5"]);
+    assert_eq!(codes(&v).last(), Some(&"T002"), "{v:#}");
+}

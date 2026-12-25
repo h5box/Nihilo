@@ -30,7 +30,8 @@ enum {
 /* Clocks, time base, pin remapping. main() is entered after this ran. */
 void hal_init(void);
 
-/* Milliseconds and microseconds since start; both wrap around. */
+/* Milliseconds and microseconds since start; they begin anew at 0 after 49.7 days and after 72 minutes. So compare how
+ * much time has gone by, hal_millis() - since >= 500, and never two moments with each other. */
 uint32_t hal_millis(void);
 uint32_t hal_micros(void);
 /* Core stays busy. */

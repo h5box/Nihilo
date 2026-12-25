@@ -97,6 +97,10 @@ impl<'a> Stand<'a> {
         Ok(Stand { bench, feeds, proof, others, calm: Vec::new(), fed: None, acts, fast, exact: OnceLock::new(), moments: Vec::new() })
     }
 
+    pub fn feeds(&self) -> &[Feed] {
+        &self.feeds
+    }
+
     /// Moments that fine runs will be asked for.
     pub fn keep(&mut self, moments: Vec<Start>) {
         self.moments = moments;

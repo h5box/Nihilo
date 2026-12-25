@@ -662,6 +662,9 @@ What it does not do:
   Latch-up is not modelled, nor what the field of a spark does to a chip nearby.
 - Water, dust, falls, vibration, radio, lightning, ageing and parts that fail by themselves are
   no attacks yet.
+- `clock wrap` and `sim --wrap` compile the firmware again with another `HAL_BEGINS_MS`: one number differs from what is flashed. The clock begins anew
+  once, in the middle of the scenario by which the attacks are judged. What a program keeps for days, runs out of or adds up is not looked for, nor does
+  a clock of its own begin anew, nor one in a finished image. `sim --wrap` is for single devices, not for machines.
 - One thing at a time, or two of these four after each other and at once: heat, a supply away and back,
   one with a USB plug away and back, a button (the one a scenario presses, else the first). The second
   comes half a second after the first. That a motor turns faster afterwards than it ever did is not

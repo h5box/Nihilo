@@ -988,6 +988,9 @@ are kept.
 wire that slips to the contact beside, a supply the wrong way round) and `fab` makes these even for a board
 with errors of its own. A second blow (`twice.rs`) falls while the device deals with the first, and no
 scenario plays meanwhile, for it might take the device out of the state in which the blow has to find it.
+`clock wrap` (`wrap.rs`) is another device: its firmware is compiled with a `HAL_BEGINS_MS` that lets `hal_millis()` begin anew in the middle of the
+scenario. A third one, whose clock begins far from both ends, says which promises hang on a clock that begins at 0: those do not count. Where no firmware has
+`hal_millis()` in it the hashes are the same, and there is no such attack; where one has it and never asks, the attack shows nothing. Every hal.c adds `HAL_BEGINS_MS`, 0 unless somebody says otherwise.
 It derives its attacks from the device: every connector is touched, reversed and
 hit by sparks, every supply sags, every bus is disturbed, power fails at every moment of
 the start. An undisturbed run tells which moments hurt: the bits of a transfer, the voltages

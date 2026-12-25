@@ -112,6 +112,8 @@ pub enum Cause {
         supply: bool,
     },
     Pieces,
+    /// Of the firmware.
+    Clock,
     Knob {
         name: String,
         part: PartId,
@@ -131,6 +133,7 @@ impl fmt::Display for Cause {
             Cause::Finger { button } => write!(f, "{button}"),
             Cause::Twice { what, .. } => write!(f, "{what}"),
             Cause::Pieces => write!(f, "tolerances"),
+            Cause::Clock => write!(f, "clock"),
             Cause::Knob { name, .. } => write!(f, "{name}"),
         }
     }

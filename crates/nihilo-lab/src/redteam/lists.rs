@@ -12,8 +12,8 @@ use nihilo_native::Injection;
 use std::collections::BTreeMap;
 
 /// In the order of the report.
-pub const CATEGORIES: [&str; 11] =
-    ["supply", "esd", "miswire", "bus", "serial", "power-loss", "temperature", "operator", "second-blow", "tolerance", "stimulus"];
+pub const CATEGORIES: [&str; 12] =
+    ["supply", "esd", "miswire", "bus", "serial", "power-loss", "temperature", "operator", "second-blow", "tolerance", "stimulus", "clock"];
 
 /// A clamp, a wire, a soldering iron.
 const WIRE_OHMS: f64 = 0.1;
