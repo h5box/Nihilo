@@ -127,6 +127,9 @@ class Factory:
 async def turns():
     """5 turns in a second for one second, by the library that programs use. What it says of itself at the end."""
     controller = moteus.Controller()
+    # From the factory it stays within a hundredth of a turn, docs/protocol/registers.md, fault 39.
+    for limit in ("position_min", "position_max"):
+        await moteus.Stream(controller).command(f"conf set servopos.{limit} nan".encode())
     await controller.set_stop()
     for _ in range(50):
         state = await controller.set_position(position=float("nan"), velocity=5.0, query=True)

@@ -46,16 +46,21 @@ fn its_tool_finds_the_controller() {
 /// It measures the motor that registry/motor/brushless describes, and the controller turns with what it has kept in
 /// its flash while the supply was away.
 #[test]
-#[ignore = "takes ten minutes and more"]
+#[ignore = "takes half an hour"]
 fn its_tool_calibrates_the_motor() {
     let Some(said) = tool("calibrate") else { return };
     let v: Value = serde_json::from_str(said.lines().last().unwrap()).unwrap_or_else(|e| panic!("{e}: {said}"));
     let near = |what: &str, is: f64, by: f64| {
         let found = v.pointer(what).and_then(Value::as_f64).unwrap_or_else(|| panic!("no {what} in {v:#}"));
-        assert!((found - is).abs() < by, "{what}: {found} is not {is}, {v:#}");
+        assert!((found - is).abs() < by, "{what}: {found} is not {is}, {said}");
     };
     near("/report/calibration/poles", 14.0, 0.1);
-    near("/report/kv", 304.0, 0.01 * 304.0);
+    // Kv is 60 s over sqrt(3) times the volts for a turn in a second, 2 pi 1.5^-1 kt by induction and what the drag that
+    // grows with the speed loses at the resistance. The tool takes five readings of the speed at each of three voltages,
+    // and the error of the encoder, half of what its datasheet allows, makes the speed swing: that is up to 1 %.
+    let volts = std::f64::consts::TAU * 0.0273 / 1.5 + 0.0001469 / 0.0273 * 0.061;
+    let kv = 60.0 / (3f64.sqrt() * volts);
+    near("/report/kv", kv, 0.012 * kv);
     // The winding, one transistor of 13 mohm at 25 °C and a shunt that carries the current half of the time.
     let ohms = 0.047 + 0.0135 + 0.0005;
     near("/report/winding_resistance", ohms, 0.08 * ohms);
