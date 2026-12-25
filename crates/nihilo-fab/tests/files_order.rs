@@ -172,9 +172,9 @@ fn five_of_the_example() {
     assert!(board("Surface Finish").contains("LeadFree HASL"));
     assert_eq!(board("Outer Copper Weight"), "1 oz");
     assert_eq!(board("Min via hole size/diameter"), "0.3 mm / (0.4/0.45 mm)");
-    // The contacts of the USB socket are 0.2 mm apart, less twice 0.05 mm of margin.
+    // With 0 mm mask margin every copper-to-copper pad web on J2 is 0.20 mm, so no remark is needed.
     let web = s.flat("Choose the board");
-    assert!(web.contains("between pads of J2 is only 0.10 mm") && web.contains("Solder mask bridge is required."), "{web}");
+    assert!(web.contains("remark for the board (*PCB Remark*) empty"), "{web}");
 
     let assembly = |field: &str| s.choice("Switch on the assembly", field);
     assert_eq!(assembly("type of assembly"), "**Economic**");
@@ -569,4 +569,22 @@ fn solder_side_text_checked_on_solder_side() {
     assert!(top[1].contains("\"TOP\"") && !top[1].contains("\"BOT\""), "component side row wrong: {top:?}");
     let bot = rows.iter().find(|r| r[0] == "solder side" && r[1].contains("the words")).expect("missing solder side row");
     assert!(bot[1].contains("\"BOT\"") && !bot[1].contains("\"TOP\""), "solder side row wrong: {bot:?}");
+}
+
+/// Solder mask bridge remarks apply only to copper pads of different nets, never to unplated
+/// locating holes (such as J2's NPTH pegs) or pads on the same net.
+#[test]
+fn mask_web_remark_ignores_npth_and_checks_copper_pads() {
+    let (d, l) = sentinel_board();
+    // Default sentinel has 0.0 mm mask margin; every copper-to-copper pad web on J2 is 0.20 mm,
+    // while J2.A1B12 to its unplated 0.6 mm locating hole is 0.10 mm and cannot bridge solder.
+    let plain = Read::new(order_sheet(d, l, 5)).flat("Choose the board");
+    assert!(plain.contains("remark for the board (*PCB Remark*) empty"), "false mask remark: {plain}");
+    assert!(!plain.contains("Solder mask bridge is required."), "false mask remark: {plain}");
+
+    // With 0.05 mm mask margin, J2's copper contacts really have a 0.10 mm web between distinct nets.
+    let mut tight = d.clone();
+    tight.board.rules.mask_margin_mm = 0.05;
+    let narrow = Read::new(order_sheet(&tight, l, 5)).flat("Choose the board");
+    assert!(narrow.contains("between pads of J2 is only 0.10 mm") && narrow.contains("Solder mask bridge is required."), "{narrow}");
 }

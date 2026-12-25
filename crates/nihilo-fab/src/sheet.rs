@@ -291,29 +291,41 @@ impl<'a> Sheet<'a> {
         }
     }
 
-    /// The narrowest web of solder mask that has to be asked for, and between whose
-    /// pads it is.
+    /// The narrowest web of solder mask between copper pads of different nets that has
+    /// to be asked for, and between whose pads it is.
     fn narrowest_web(&self) -> Option<(f64, String)> {
-        let mut found: Option<(f64, [Origin; 2])> = None;
+        let pad_of = |o: &nihilo_geom::surface::Opening, layer: Face| -> Option<(PartId, usize)> {
+            let Origin::Pad(part, i) = o.origin else { return None };
+            let pad = &self.d.footprint(part).pads[i];
+            self.l.placement(part).filter(|p| p.pad_faces(pad).contains(&layer)).map(|_| (part, i))
+        };
+        let mut found: Option<(f64, [PartId; 2])> = None;
         for layer in Face::ALL {
             let all = openings(self.d, self.l, layer);
-            let near: Vec<Rect> = all.iter().map(|o| o.shape.bounds().grown(PLAIN_WEB_MM / 2.0)).collect();
-            for (i, a) in all.iter().enumerate() {
-                for (k, b) in all.iter().enumerate().skip(i + 1) {
-                    let web = if near[i].touches(&near[k]) { a.shape.distance(&b.shape) } else { f64::MAX };
+            let pads: Vec<(PartId, usize, usize)> =
+                all.iter().enumerate().filter_map(|(idx, o)| pad_of(o, layer).map(|(p, i)| (p, i, idx))).collect();
+            let near: Vec<Rect> = pads.iter().map(|&(_, _, idx)| all[idx].shape.bounds().grown(PLAIN_WEB_MM / 2.0)).collect();
+            for (i, &(pa, ia, oa)) in pads.iter().enumerate() {
+                let pada = &self.d.footprint(pa).pads[ia];
+                let (na, pina) = (self.d.pad_net(pa, pada), self.d.pad_pin(pa, pada));
+                for (k, &(pb, ib, ob)) in pads.iter().enumerate().skip(i + 1) {
+                    if !near[i].touches(&near[k]) {
+                        continue;
+                    }
+                    let padb = &self.d.footprint(pb).pads[ib];
+                    let (nb, pinb) = (self.d.pad_net(pb, padb), self.d.pad_pin(pb, padb));
+                    if (na.is_some() && na == nb) || (pina.is_some() && pina == pinb) {
+                        continue;
+                    }
+                    let web = all[oa].shape.distance(&all[ob].shape);
                     if web > HAIR_MM && web < found.map_or(PLAIN_WEB_MM - HAIR_MM, |f| f.0) {
-                        found = Some((web, [a.origin, b.origin]));
+                        found = Some((web, [pa, pb]));
                     }
                 }
             }
         }
-        let (web, origins) = found?;
-        let [a, b] = origins.map(|o| match o {
-            Origin::Pad(part, _) => self.d.parts[part].refdes.clone(),
-            Origin::Cutout(_) => "a cut-out".into(),
-            Origin::Beyond(_) => "the edge".into(),
-            _ => "a screw hole".into(),
-        });
+        let (web, [pa, pb]) = found?;
+        let (a, b) = (self.d.parts[pa].refdes.clone(), self.d.parts[pb].refdes.clone());
         Some((web, if a == b { a } else { format!("{a} and {b}") }))
     }
 
