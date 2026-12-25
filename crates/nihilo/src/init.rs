@@ -146,8 +146,16 @@ impl Init {
             }
             written.push(*file);
         }
-        let text =
-            format!("{name}: {}\n\nnext: `nihilo check`, `nihilo sim`, then make it yours; AGENTS.md says how\n", written.join(", "));
+        let enter = if root == Path::new(".") {
+            String::new()
+        } else {
+            let dir = root.display().to_string();
+            if dir.chars().any(char::is_whitespace) { format!("`cd \"{dir}\"`, ") } else { format!("`cd {dir}`, ") }
+        };
+        let text = format!(
+            "{name}: {}\n\nnext: {enter}`nihilo check`, `nihilo sim`, then make it yours; AGENTS.md says how\n",
+            written.join(", ")
+        );
         Ok(Outcome { text, result: json!({ "name": name, "root": root, "files": written }), ..Outcome::default() })
     }
 }

@@ -145,7 +145,8 @@ impl Explain {
         let written = passages(&project, what).filter(|_| !what.contains('/'));
         let (mut text, mut result) = match called(&project, what) {
             Called::Package(path) => {
-                let info = describe(&project, &path)?;
+                let mut info = describe(&project, &path)?;
+                card::plain_params(&mut info);
                 let assumed = assumed::about(&info);
                 let mut result = json!(info);
                 result["assumed"] = assumed.trim().into();
@@ -247,6 +248,7 @@ fn steps(a: &str, b: &str) -> usize {
 
 /// One part of a package, how to write it, and the names of the others.
 fn one(project: &Project, mut info: PackageInfo, name: &str) -> (String, serde_json::Value) {
+    card::plain_params(&mut info);
     let others: Vec<String> = info.types().filter(|t| *t != name).map(String::from).collect();
     info.parts.retain(|p| p.def.name == name);
     info.modules.retain(|m| m.name == name);

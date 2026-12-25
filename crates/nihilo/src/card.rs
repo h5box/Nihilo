@@ -222,9 +222,64 @@ fn product(s: &Sourcing) -> String {
     format!("{} {}{lcsc}: {} USD each{least}, {} USD from 100 ({as_of})", s.maker, s.mpn, price(1), price(100))
 }
 
+/// Rewrites `a plain number` defaults without SI prefixes (`4.617k` -> `4617`, `900m` -> `0.9`).
+pub fn plain_params(info: &mut PackageInfo) {
+    let fix = |list: &mut [ParamInfo]| {
+        for p in list.iter_mut().filter(|p| p.kind == Unit::One.noun()) {
+            if let Some(d) = &mut p.default {
+                *d = plain_number(d);
+            }
+        }
+    };
+    info.parts.iter_mut().for_each(|p| fix(&mut p.params));
+    info.modules.iter_mut().for_each(|m| fix(&mut m.params));
+}
+
+fn plain_number(text: &str) -> String {
+    let (num, scale) = match text.as_bytes().last().copied() {
+        Some(b'G') => (&text[..text.len() - 1], 1e9),
+        Some(b'M') => (&text[..text.len() - 1], 1e6),
+        Some(b'k') => (&text[..text.len() - 1], 1e3),
+        Some(b'm') => (&text[..text.len() - 1], 1e-3),
+        Some(b'u') => (&text[..text.len() - 1], 1e-6),
+        Some(b'n') => (&text[..text.len() - 1], 1e-9),
+        Some(b'p') => (&text[..text.len() - 1], 1e-12),
+        _ => (text, 1.0),
+    };
+    let Ok(base) = num.parse::<f64>() else { return text.to_string() };
+    let v = base * scale;
+    if !v.is_finite() {
+        return text.to_string();
+    }
+    if v == 0.0 {
+        return "0".into();
+    }
+    let mag = v.abs();
+    if !(1e-9..1e12).contains(&mag) {
+        return format!("{v}");
+    }
+    // Strip IEEE-754 representation tails while keeping the four significant digits from `format_si`.
+    let (mut m, mut exp) = (mag, 0i32);
+    while m >= 10.0 {
+        m *= 0.1;
+        exp += 1;
+    }
+    while m < 1.0 {
+        m *= 10.0;
+        exp -= 1;
+    }
+    let decimals = (5 - exp).clamp(0, 12) as usize;
+    let s = format!("{v:.decimals$}");
+    if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.').to_string() } else { s }
+}
+
 fn params(s: &mut String, list: &[ParamInfo]) {
     for p in list {
-        let default = p.default.as_ref().map_or("required".to_string(), |d| format!("default {d}"));
+        let default = match &p.default {
+            None => "required".to_string(),
+            Some(d) if p.kind == Unit::One.noun() => format!("default {}", plain_number(d)),
+            Some(d) => format!("default {d}"),
+        };
         let brief = if p.brief.is_empty() { String::new() } else { format!("; {}", p.brief) };
         let _ = writeln!(s, "  argument {}: {}{}, {default}{brief}", p.name, p.kind, if p.at_least { ", at least" } else { "" });
     }
@@ -362,5 +417,17 @@ mod tests {
             supply.contains("  layout rcc1 near j.CC1 within 6mm\n") && supply.contains("  layout ldo near j within 15mm\n"),
             "{supply}"
         );
+    }
+
+    #[test]
+    fn plain_number_defaults_have_no_si_prefix() {
+        let stm = card("mcu/stm32f4");
+        assert!(stm.contains("argument usb-vendor: a plain number, default 4617\n"), "{stm}");
+        let wlan = card("world/wlan");
+        assert!(wlan.contains("argument port: a plain number, default 8080;"), "{wlan}");
+        assert!(wlan.contains("argument port: a plain number, default 1883;"), "{wlan}");
+        let gear = card("gear/reducer");
+        assert!(gear.contains("argument efficiency: a plain number, default 0.9\n"), "{gear}");
+        assert!(gear.contains("argument in-inertia: a plain number, default 0.000005\n"), "{gear}");
     }
 }

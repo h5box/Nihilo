@@ -1262,6 +1262,22 @@ fn a_directory_is_named_as_people_do() {
 }
 
 #[test]
+fn init_hint_names_the_new_directory() {
+    let dir = Dir::new("init-hint");
+    let run = |args: &[&str]| {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(args).output().unwrap();
+        assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let sub = run(&["init", "my-lamp"]);
+    assert!(sub.contains("next: `cd my-lamp`, `nihilo check`"), "{sub}");
+    let spaced = run(&["init", "my lamp"]);
+    assert!(spaced.contains("next: `cd \"my lamp\"`, `nihilo check`"), "{spaced}");
+    let here = run(&["init", ".", "--name", "here"]);
+    assert!(here.contains("next: `nihilo check`") && !here.contains("`cd "), "{here}");
+}
+
+#[test]
 fn a_failed_init_leaves_no_half_project() {
     let dir = Dir::new("half");
     // A regular file where `fw/` has to be created makes init fail after writing nihilo.toml and hw/main.nhl.
