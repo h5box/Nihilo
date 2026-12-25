@@ -1,0 +1,3 @@
+part,what,pin,low,high,page
+C4a235sl350,ambient,,-51C,80C,1
+Cea250usa350,ambient,,-45C,65C,2

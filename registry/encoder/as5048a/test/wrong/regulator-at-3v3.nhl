@@ -1,0 +1,43 @@
+// S002
+// 3.3 V on VDD5V with VDD3V left on a capacitor instead of tied to VDD5V drops out the internal LDO.
+use passive
+use mcu/esp32c3
+use encoder/as5048a
+use world/bench-supply
+use world/terminal
+
+device Wrong {
+    net V3 3.3V
+    net GND ground
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3
+    mcu.GND -- GND
+    V3 -- ren: Res(10k) -- mcu.EN
+    mcu.EN -- cen: Cap(1uF) -- GND
+    V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    V3 -- bulk: Cap(10uF) -- GND
+
+    enc: As5048a
+    enc.VDD5V -- V3
+    enc.VDD3V -- c3: Cap(10uF) -- GND
+    enc.GND -- GND
+    enc.TEST -- GND
+    V3 -- c1: Cap(100nF) -- GND
+    mcu.spi(bus) -- enc.spi
+
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { place mcu edge bottom; test-points none }
+}
+
+scenario it-shows for 40ms {
+    set s.volts 3.3V
+}

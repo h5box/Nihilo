@@ -1,0 +1,34 @@
+// S002
+// Single 5 V supply is below INA849's 8 V minimum supply span (SBOS945B p. 4).
+use passive
+use analog/ina849
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    net MID
+    net O
+
+    u: Ina849
+    u.VCC -- V5
+    u.VEE -- GND
+    u.INP -- MID
+    u.INN -- MID
+    u.REF -- MID
+    u.OUT -- O -- rl: Res(10k) -- GND
+    V5 -- c1: Cap(100nF) -- GND
+
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        m: BenchSupply
+        m.P -- MID
+        m.N -- GND
+    }
+}
+
+scenario it-shows for 5ms {
+    at 0s { set s.volts 5V; set m.volts 2.5V }
+}

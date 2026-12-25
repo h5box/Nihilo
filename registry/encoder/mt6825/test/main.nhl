@@ -1,0 +1,54 @@
+// ESP32-C3 testing MT6825 18-bit SPI Mode 3 burst read, PC1/PC2 even parity, No_Mag and Over_Speed alarms.
+use passive
+use mcu/esp32c3
+use encoder/mt6825
+use world/bench-supply
+use world/terminal
+
+device Mt6825Test {
+    net V3 3.3V
+    net GND ground
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3
+    mcu.GND -- GND
+    V3 -- ren: Res(10k) -- mcu.EN
+    mcu.EN -- cen: Cap(1uF) -- GND
+    V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    V3 -- bulk: Cap(10uF) -- GND
+
+    enc: Mt6825
+    enc.VDD -- V3
+    enc.VSS -- GND
+    enc.TEST -- GND
+    enc.HVPP -- GND
+    V3 -- c1: Cap(100nF) -- GND
+    mcu.spi(bus) -- enc.spi
+    mcu.in(err) -- enc.ERROR
+
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- mcu.uart(serial).tx
+    }
+    board { test-points none }
+}
+
+scenario angle-and-alarms for 240ms {
+    set s.volts 3.3V
+    set enc.angle 90deg
+    set enc.field 60
+    set enc.linearity 0
+    // MT6825GT-STD increases CCW: +90 deg -> 65536 / 262144.
+    expect term "a0=65536" by 80ms
+    expect term "s0=0" by 85ms
+    at 95ms set enc.angle 225deg
+    expect term "a1=163840" by 145ms
+    at 155ms set enc.field 15
+    expect term "nomag=1" by 205ms
+    expect term never "ERR"
+}

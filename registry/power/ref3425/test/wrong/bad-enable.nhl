@@ -1,0 +1,34 @@
+// S002
+// EN held at 1.0 V sits inside REF3425's forbidden 0.5 V..1.6 V threshold band.
+use passive
+use power/ref3425
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    net EN_BAD
+    net VREF 2.5V
+    u: Ref3425
+    u.IN -- V5
+    u.GND_F -- GND
+    u.GND_S -- GND
+    u.EN -- EN_BAD
+    u.OUT_F -- VREF
+    u.OUT_S -- VREF
+    V5 -- ci: Cap(1uF) -- GND
+    VREF -- co: Cap(1uF) -- GND
+    VREF -- r: Res(1k) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        e: BenchSupply
+        e.P -- EN_BAD
+        e.N -- GND
+    }
+}
+
+scenario it-shows for 10ms {
+    at 0s { set s.volts 5V; set e.volts 1V }
+}

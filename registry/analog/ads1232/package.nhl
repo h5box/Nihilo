@@ -1,0 +1,74 @@
+package "1.0.0"
+brief "TI ADS1232, 24-bit 2-channel delta-sigma bridge ADC with PGA (1/2/64/128), 10/80 SPS, and 2-wire readout, TSSOP-24"
+use passive
+
+// After Texas Instruments datasheet ADS123x, SBAS350H (June 2005 - Revised June 2025).
+// All settings are pin-strapped (GAIN0/1, SPEED, A0, TEMP, PDWN) and conversions are read over
+// the 2-wire SCLK / DRDY_DOUT interface (24 clocks = data, 25th forces DRDY high, 26th runs
+// internal offset calibration). CLKIN tied LOW selects the internal 4.9152 MHz oscillator.
+// Left out: external crystal/clock scaling, sinc4 transient settling over 4 cycles beyond fixed
+// settling delay, and RMS noise floor below 100 nV.
+
+part Ads1232 {
+    class other
+    brief "TI ADS1232IPWR, 24-bit 2-ch bridge ADC, PGA 1/2/64/128, 10/80 SPS, TSSOP-24"
+
+    // Page 5 and 8: digital pins DGND-0.3 V to DVDD+0.3 V, VIH >= 0.7*DVDD, VIL <= 0.3*DVDD, max +/-10 mA.
+    cell dig { supply DVDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; leakage 10uA }
+    // VOL <= 0.4 V at 3 mA gives ~130 ohm drive (p. 8).
+    cell out { supply DVDD; over-supply 0.3V; absolute -0.3V..; drive 130ohm; max 10mA }
+    cell ana { supply AVDD; over-supply 0.3V; absolute -0.3V.. }
+
+    pin 1 DVDD power-in draws 130uA operating 2.7V..5.3V absolute -0.3V..6V  // draws: p8, max normal IDVDD
+    pin 2 5 6 DGND ground
+    // Tie LOW to use the internal 4.9152 MHz oscillator (p. 3).
+    pin 3 CLKIN input cell dig required
+    pin 4 XTAL2 analog optional
+    pin 7 TEMP input cell dig required
+    pin 8 A0 input cell dig required
+    // Connect 0.1 uF PGA bypass capacitor across CAP1 (pin 9) and CAP2 (pin 10), p. 4.
+    pin 9 CAP1 analog
+    pin 10 CAP2 analog
+    pin 11 AINP1 analog cell ana resolution 17nV required
+    pin 12 AINN1 analog cell ana resolution 17nV required
+    pin 13 AINN2 analog cell ana resolution 17nV optional
+    pin 14 AINP2 analog cell ana resolution 17nV optional
+    pin 15 REFN analog cell ana required
+    pin 16 REFP analog cell ana required
+    pin 17 AGND ground
+    pin 18 AVDD power-in draws 2.5mA operating 2.7V..5.3V absolute -0.3V..6V  // draws: p8, max IAVDD at G=64/128
+    pin 19 GAIN0 input cell dig required
+    pin 20 GAIN1 input cell dig required
+    pin 21 SPEED input cell dig required
+    pin 22 PDWN input cell dig required
+    pin 23 SCLK input cell dig required
+    pin 24 DRDY_DOUT output cell out
+
+    need decoupling AVDD 100nF within 5mm
+    need decoupling DVDD 100nF within 5mm
+    need decoupling CAP2 to CAP1 100nF within 5mm
+
+    stimulus offset 0V -50uV..50uV bench 0V..0V "input-referred offset voltage before offset calibration (26th SCLK zeroes it)"
+    stimulus gain_error 0 -0.001..0.001 bench 0..0 "gain error within +/-0.1% max at G=128 (p. 7)"
+
+    model {
+        resistor ref_in REFP REFN ohms 500Mohm
+    }
+    behavior "ads1232.c" { symbol ads1232_model; supply DVDD on 2.5V off 2.3V }
+    driver "ads1232_drv.c" "ads1232_drv.h"
+
+    // Page 5-6: RthetaJA 82.4 C/W, TJ max 150 C, TA -40..105 C, HBM 750 V.
+    rating { theta-ja 82.4C/W; junction ..150C; ambient -40C..105C; esd-hbm 750V }
+    source {
+        maker "Texas Instruments"; mpn "ADS1232IPWR"; lcsc "C27919"
+        cpl 270deg; look-for "the pin 1 dot near pad 1"
+        price 7.548USD from 1; price 6.153USD from 100; price 4.836USD from 250; price 4.102USD from 1000
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/ads1232.pdf"
+    }
+    // TI PW0024A recommended land pattern, page 41 (TSSOP-24, 0.65 mm pitch, 5.80 mm span, 1.50 x 0.45 mm pads).
+    footprint "TSSOP-24-PW" {
+        dual 24 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
+        pin1 -4.05mm 4.15mm
+    }
+    body 4.4mm x 7.8mm x 1.2mm color "#202020"
+}

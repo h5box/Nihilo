@@ -1,0 +1,27 @@
+// C004
+// 15 V on IN exceeds REF3425's 13 V absolute maximum rating.
+use passive
+use power/ref3425
+use world/bench-supply
+
+device Wrong {
+    net V15 15V
+    net GND ground
+    net VREF 2.5V
+    u: Ref3425t
+    u.IN -- V15
+    u.GND -- GND
+    u.VOUT -- VREF
+    V15 -- ci: Cap(1uF) -- GND
+    VREF -- co: Cap(1uF) -- GND
+    VREF -- r: Res(1k) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V15
+        s.N -- GND
+    }
+}
+
+scenario it-shows for 5ms {
+    set s.volts 15V
+}

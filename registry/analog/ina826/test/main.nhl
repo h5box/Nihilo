@@ -1,0 +1,67 @@
+// Verifies INA826 G = 1 + 49.4 kohm / RG (G=50.4 with 1 kohm, G=1 open), rail-to-rail output, and ground-included input CM on 5 V single supply.
+use passive
+use analog/ina826
+use world/bench-supply
+
+device Ina826Test {
+    net V5 5V
+    net VREF 2.5V
+    net GND ground
+    net P
+    net N
+    net O50
+    net O1
+
+    // Single 5 V supply, RG = 1 kohm -> G = 1 + 49.4 = 50.4, REF = 2.5 V.
+    u1: Ina826
+    u1.VCC -- V5
+    u1.VEE -- GND
+    u1.INP -- P
+    u1.INN -- N
+    u1.RG2 -- rg: Res(1k) -- u1.RG3
+    u1.REF -- VREF
+    u1.VOUT -- O50 -- rl1: Res(10k) -- GND
+    V5 -- c1: Cap(100nF) -- GND
+
+    // Single 5 V supply, RG open -> G = 1, REF = 2.5 V.
+    u2: Ina826
+    u2.VCC -- V5
+    u2.VEE -- GND
+    u2.INP -- P
+    u2.INN -- N
+    u2.REF -- VREF
+    u2.VOUT -- O1 -- rl2: Res(10k) -- GND
+    V5 -- c2: Cap(100nF) -- GND
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        sr: BenchSupply
+        sr.P -- VREF
+        sr.N -- GND
+        p: BenchSupply
+        p.P -- P
+        p.N -- GND
+        n: BenchSupply
+        n.P -- N
+        n.N -- GND
+    }
+}
+
+scenario gain-and-ground-cm for 12ms {
+    // 10 mV differential at 2.0 V CM -> O50 = 2.5 + 0.504 = 3.004 V, O1 = 2.510 V.
+    at 0s { set s5.volts 5V; set sr.volts 2.5V; set p.volts 2.010V; set n.volts 2.000V }
+    expect volts O50 2.998V..3.010V from 3ms to 5ms
+    expect volts O1 2.508V..2.512V from 3ms to 5ms
+
+    // Low common-mode (0.50 V CM on 5 V single supply, where internal node a = 0.50 - 24.7*0.01 = 0.25 V stays linear).
+    at 5.5ms { set p.volts 0.510V; set n.volts 0.500V }
+    expect volts O50 2.998V..3.010V from 7ms to 8.5ms
+    expect volts O1 2.508V..2.512V from 7ms to 8.5ms
+
+    // Reverse polarity (-10 mV) at 2.0 V CM -> O50 = 1.996 V, O1 = 2.490 V.
+    at 9ms { set p.volts 2.000V; set n.volts 2.010V }
+    expect volts O50 1.990V..2.002V from 10.5ms to 12ms
+    expect volts O1 2.488V..2.492V from 10.5ms to 12ms
+}

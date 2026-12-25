@@ -1,0 +1,9 @@
+pad,name,kind
+1,INN,analog
+2,RG2,analog
+3,RG3,analog
+4,INP,analog
+5,VEE,power-in
+6,REF,analog
+7,VOUT,analog
+8,VCC,power-in

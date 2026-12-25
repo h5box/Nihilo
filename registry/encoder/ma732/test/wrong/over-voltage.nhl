@@ -1,0 +1,30 @@
+// C004 C050
+// 5 V on VDD exceeds MA732's 4.6 V absolute maximum. C050: no MCU for test firmware.
+use passive
+use encoder/ma732
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    enc: Ma732
+    enc.VDD -- V5
+    enc.GND -- GND
+    enc.PAD -- GND
+    enc.TEST -- GND
+    enc.CS -- V5
+    enc.SCLK -- GND
+    enc.MOSI -- GND
+    enc.MISO -- m: TestPoint
+    V5 -- c1: Cap(1uF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s.volts 5V
+}

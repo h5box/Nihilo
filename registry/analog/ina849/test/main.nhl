@@ -1,0 +1,79 @@
+// Verifies INA849 G = 1 + 6 kohm / RG (G=61 with 100 ohm, G=1 open), CMRR, polarity reversal, and single-supply 12 V operation.
+use passive
+use analog/ina849
+use world/bench-supply
+
+device Ina849Test {
+    net VP 15V
+    net VM -15V
+    net V12 12V
+    net VREF 5V
+    net GND ground
+    net P
+    net N
+    net O61
+    net O1
+
+    // Dual +/-15 V supply, RG = 100 ohm -> G = 1 + 6000 / 100 = 61, REF = GND.
+    u1: Ina849
+    u1.VCC -- VP
+    u1.VEE -- VM
+    u1.INP -- P
+    u1.INN -- N
+    u1.RG2 -- rg: Res(100) -- u1.RG3
+    u1.REF -- GND
+    u1.OUT -- O61 -- rl1: Res(10k) -- GND
+    VP -- c1p: Cap(100nF) -- GND
+    VM -- c1m: Cap(100nF) -- GND
+
+    // Single 12 V supply, RG open -> G = 1, REF = 5 V low-impedance source.
+    u2: Ina849
+    u2.VCC -- V12
+    u2.VEE -- GND
+    u2.INP -- P
+    u2.INN -- N
+    u2.REF -- VREF
+    u2.OUT -- O1 -- rl2: Res(10k) -- GND
+    V12 -- c2p: Cap(100nF) -- GND
+
+    harness {
+        sp: BenchSupply
+        sp.P -- VP
+        sp.N -- GND
+        sm: NegativeSupply
+        sm.N -- VM
+        sm.P -- GND
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        sr: BenchSupply
+        sr.P -- VREF
+        sr.N -- GND
+        p: BenchSupply
+        p.P -- P
+        p.N -- GND
+        n: BenchSupply
+        n.P -- N
+        n.N -- GND
+    }
+}
+
+scenario gain-and-cmrr for 12ms {
+    // 10 mV differential at 5 V common-mode (valid on both +/-15 V and single 12 V).
+    at 0s {
+        set sp.volts 15V; set sm.volts -15V; set s12.volts 12V; set sr.volts 5V
+        set p.volts 5.010V; set n.volts 5.000V
+    }
+    expect volts O61 0.606V..0.614V from 3ms to 5ms
+    expect volts O1 5.008V..5.012V from 3ms to 5ms
+
+    // Shift common mode up +2 V (7 V CM) -> output holds steady.
+    at 5.5ms { set p.volts 7.010V; set n.volts 7.000V }
+    expect volts O61 0.606V..0.614V from 7ms to 8.5ms
+    expect volts O1 5.008V..5.012V from 7ms to 8.5ms
+
+    // Reverse differential polarity (-10 mV).
+    at 9ms { set p.volts 5.000V; set n.volts 5.010V }
+    expect volts O61 -0.614V..-0.606V from 10.5ms to 12ms
+    expect volts O1 4.988V..4.992V from 10.5ms to 12ms
+}

@@ -1,0 +1,46 @@
+// C004 C050
+// 7 V on AVDD exceeds ADS1232's 6 V absolute maximum rating. C050: no MCU for test firmware.
+use passive
+use analog/ads1232
+use world/bench-supply
+
+device Wrong {
+    net V7 7V
+    net V3 3.3V
+    net GND ground
+
+    adc: Ads1232
+    adc.AVDD -- V7
+    adc.DVDD -- V3
+    adc.AGND -- GND
+    adc.DGND -- GND
+    adc.CLKIN -- GND
+    adc.TEMP -- GND
+    adc.A0 -- GND
+    adc.GAIN0 -- GND
+    adc.GAIN1 -- GND
+    adc.SPEED -- GND
+    adc.PDWN -- V3
+    adc.SCLK -- GND
+    adc.CAP1 -- ccap: Cap(100nF) -- adc.CAP2
+    adc.REFP -- V3
+    adc.REFN -- GND
+    adc.AINP1 -- GND
+    adc.AINN1 -- GND
+    V7 -- ca: Cap(100nF) -- GND
+    V3 -- cd: Cap(100nF) -- GND
+
+    harness {
+        s7: BenchSupply
+        s7.P -- V7
+        s7.N -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 5ms {
+    at 0s { set s7.volts 7V; set s3.volts 3.3V }
+}

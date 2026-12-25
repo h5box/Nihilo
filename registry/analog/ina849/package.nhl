@@ -1,0 +1,69 @@
+package "1.0.0"
+brief "TI INA849, ultra-low-noise (1 nV/rtHz), 28 MHz high-bandwidth instrumentation amplifier, 8 V to 36 V, SOIC-8"
+use passive
+
+// After Texas Instruments datasheet INA849, SBOS945B (November 2020 - Revised April 2021).
+// Gain is set by RG between pins 2 and 3: G = 1 + 6 kohm / RG (open for G = 1).
+// Supply span (+VS - (-VS)) is 8 V to 36 V (dual +/-4 V to +/-18 V, or single 8 V to 36 V).
+// Left out: 1/f and broadband noise density, CMRR frequency rolloff, and current-feedback gain-peaking details.
+
+part Ina849 {
+    class other
+    brief "TI INA849DR, 1 nV/rtHz, 28 MHz instrumentation amplifier, 8 V to 36 V (+/-4 V to +/-18 V), SOIC-8"
+
+    param floor voltage 2.5V
+    param headroom voltage 2.5V
+    param least voltage 8V
+    param most voltage 36V
+
+    // Page 4 Sec. 7.1: signal inputs, REF, and OUT absolute max (-VS) - 0.5 V to (+VS) + 0.5 V, input current +/-10 mA.
+    cell in { supply VCC; over-supply 0.5V; absolute -20.5V..40.5V }
+    cell out { supply VCC; over-supply 0.5V; absolute -20.5V..40.5V }
+
+    pin 1 INN analog cell in required
+    pin 2 RG2 analog cell out optional
+    pin 3 RG3 analog cell out optional
+    pin 4 INP analog cell in required
+    pin 5 VEE power-in operating -18V..0V absolute -20V..
+    pin 6 REF analog cell in required
+    pin 7 OUT analog cell out required
+    pin 8 VCC power-in draws 8.9mA operating 4V..36V absolute ..40V  // draws: p7, max IQ over -40C..125C
+
+    // Page 17: 0.1 uF low-ESR ceramic decoupling capacitor on each supply pin.
+    need decoupling VCC 100nF within 5mm
+
+    // Page 5: VOSI max 35 uV at 25 C (75 uV over temp); VOSO max 500 uV at 25 C (2 mV over temp).
+    stimulus offset 0V -75uV..75uV "input-stage offset voltage VOSI"
+    stimulus late 0V -1mV..1mV "half of output-stage offset VOSO (doubled by the difference stage)"
+
+    // Three-amplifier instrumentation topology (p. 17):
+    // Internal feedback resistors 3 kohm each -> G = 1 + 6 kohm / RG; 5 kohm difference bridge -> RIN(REF) = 10 kohm.
+    // IQ = 6.2 mA typ total (~2.07 mA per stage), IB = 6 nA typ, SR = 35 V/us, ISC = 34 mA, swing within 0.15 V of rails.
+    model {
+        opamp minus INN RG2 a VCC VEE gain 1e6 gbw 250MHz slew 35e6 ib 6nA ohms 2ohm low 0.15V high 0.15V amps 34mA iq 2.07mA
+        opamp plus INP RG3 b VCC VEE gain 1e6 gbw 250MHz slew 35e6 vos offset ib 6nA ohms 2ohm low 0.15V high 0.15V amps 34mA iq 2.07mA
+        resistor r1 a RG2 ohms 3kohm
+        resistor r2 b RG3 ohms 3kohm
+        resistor r3 a m ohms 5kohm
+        resistor r4 m OUT ohms 5kohm
+        resistor r5 b n ohms 5kohm
+        resistor r6 n REF ohms 5kohm
+        opamp last n m OUT VCC VEE gain 1e6 gbw 28MHz slew 35e6 vos late ohms 2ohm low 0.15V high 0.15V amps 34mA iq 2.07mA
+    }
+    behavior "ina849.c" { symbol ina849_model; supply VCC on 3.8V off 3.5V }
+
+    // Page 4-5: RthetaJA 119.6 C/W, TJ max 175 C, TA -40..125 C, HBM 2 kV.
+    rating { theta-ja 119.6C/W; junction ..175C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "INA849DR"
+        cpl 270deg; look-for "the pin 1 dot near pad 1"
+        price 9.163USD from 1; price 7.470USD from 100; price 5.871USD from 250; price 4.980USD from 1000
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/ina849.pdf"
+    }
+    // TI D0008A recommended land pattern, page 36 (SOIC-8, 1.27 mm pitch, 5.40 mm span, 1.55 x 0.60 mm pads).
+    footprint "SOIC-8-D" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -3.85mm 2.55mm
+    }
+    body 3.91mm x 4.9mm x 1.75mm color "#202020"
+}

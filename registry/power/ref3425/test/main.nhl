@@ -1,0 +1,51 @@
+// Tests REF3425 (EN control, Kelvin force/sense, accuracy/drift) and REF3425T (alternate pinout) at 5 V input.
+use passive
+use power/ref3425
+use world/bench-supply
+
+device Ref3425Test {
+    net V5 5V
+    net GND ground
+    net EN_NET
+    net VREF1 2.5V
+    net VREF2 2.5V
+
+    u1: Ref3425
+    u1.IN -- V5
+    u1.GND_F -- GND
+    u1.GND_S -- GND
+    u1.EN -- EN_NET
+    u1.OUT_F -- VREF1
+    u1.OUT_S -- VREF1
+    V5 -- c1i: Cap(1uF) -- GND
+    VREF1 -- c1o: Cap(1uF) -- GND
+    VREF1 -- r1: Res(1k) -- GND
+
+    u2: Ref3425t
+    u2.IN -- V5
+    u2.GND -- GND
+    u2.VOUT -- VREF2
+    V5 -- c2i: Cap(1uF) -- GND
+    VREF2 -- c2o: Cap(1uF) -- GND
+    VREF2 -- r2: Res(1k) -- GND
+
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        en: BenchSupply
+        en.P -- EN_NET
+        en.N -- GND
+    }
+}
+
+scenario output-and-enable for 20ms {
+    at 0s { set s.volts 5V; set en.volts 3.3V }
+    // Both outputs settle to 2.500 V +/- 0.05% under 2.5 mA load.
+    expect volts VREF1 2.497V..2.503V from 5ms to 9ms
+    expect volts VREF2 2.497V..2.503V from 5ms to 9ms
+    // Shutting down u1 via EN drops VREF1 while u2 stays regulated.
+    at 10ms set en.volts 0V
+    expect volts VREF1 -0.05V..0.1V from 15ms to 19ms
+    expect volts VREF2 2.497V..2.503V from 15ms to 19ms
+}

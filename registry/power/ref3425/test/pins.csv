@@ -1,0 +1,13 @@
+part,pad,name,kind
+Ref3425,1,GND_F,ground
+Ref3425,2,GND_S,ground
+Ref3425,3,EN,input
+Ref3425,4,IN,power-in
+Ref3425,5,OUT_S,analog
+Ref3425,6,OUT_F,power-out
+Ref3425t,1,NC,no-connect
+Ref3425t,2,GND,ground
+Ref3425t,3,NC,no-connect
+Ref3425t,4,IN,power-in
+Ref3425t,5,NC,no-connect
+Ref3425t,6,VOUT,power-out

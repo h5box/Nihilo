@@ -1,0 +1,38 @@
+// S002
+// INP at 4.5 V on a 5 V supply exceeds INA826's linear common-mode limit (VCC - 1 V = 4.0 V).
+use passive
+use analog/ina826
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net VREF 2.5V
+    net GND ground
+    net HI
+    net O
+
+    u: Ina826
+    u.VCC -- V5
+    u.VEE -- GND
+    u.INP -- HI
+    u.INN -- VREF
+    u.REF -- VREF
+    u.VOUT -- O -- rl: Res(10k) -- GND
+    V5 -- c1: Cap(100nF) -- GND
+
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        r: BenchSupply
+        r.P -- VREF
+        r.N -- GND
+        h: BenchSupply
+        h.P -- HI
+        h.N -- GND
+    }
+}
+
+scenario it-shows for 5ms {
+    at 0s { set s.volts 5V; set r.volts 2.5V; set h.volts 4.5V }
+}

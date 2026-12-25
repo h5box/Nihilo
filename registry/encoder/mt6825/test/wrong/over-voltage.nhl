@@ -1,0 +1,30 @@
+// C004 C050
+// 7 V on VDD exceeds MT6825's 6.5 V absolute maximum. C050: no MCU for test firmware.
+use passive
+use encoder/mt6825
+use world/bench-supply
+
+device Wrong {
+    net V7 7V
+    net GND ground
+    enc: Mt6825
+    enc.VDD -- V7
+    enc.VSS -- GND
+    enc.TEST -- GND
+    enc.HVPP -- GND
+    enc.CSN -- GND
+    enc.SCK -- GND
+    enc.MOSI -- GND
+    enc.MISO -- m: TestPoint
+    V7 -- c1: Cap(100nF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V7
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s.volts 7V
+}

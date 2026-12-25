@@ -1,0 +1,59 @@
+// ESP32-C3 testing MA732 14-bit angle, RD direction, BCT side-shaft trim, and magnetic field flags.
+use passive
+use mcu/esp32c3
+use encoder/ma732
+use world/bench-supply
+use world/terminal
+
+device Ma732Test {
+    net V3 3.3V
+    net GND ground
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3
+    mcu.GND -- GND
+    V3 -- ren: Res(10k) -- mcu.EN
+    mcu.EN -- cen: Cap(1uF) -- GND
+    V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    V3 -- bulk: Cap(10uF) -- GND
+
+    enc: Ma732
+    enc.VDD -- V3
+    enc.GND -- GND
+    enc.PAD -- GND
+    enc.TEST -- GND
+    V3 -- c1: Cap(1uF) -- GND
+    mcu.spi(bus) -- enc.spi
+    mcu.in(mgl) -- enc.MGL
+    mcu.in(mgh) -- enc.MGH
+
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- mcu.uart(serial).tx
+    }
+    board { test-points none }
+}
+
+scenario angle-bct-and-field for 320ms {
+    set s.volts 3.3V
+    set enc.angle 45deg
+    set enc.field 60
+    set enc.linearity 0
+    // Default CW: +45 deg CCW -> 315 deg -> 14336 / 16384.
+    expect term "a0=14336" by 75ms
+    expect term "f0=0" by 80ms
+    // RD=0x80 (CCW): +45 deg -> 2048 / 16384.
+    expect term "a1=2048" by 125ms
+    // BCT=129 with ETX=1 halves X gain: atan2(1, 0.5) = 63.435 deg -> 2887 / 16384.
+    expect term "bct=2887" by 195ms
+    at 205ms set enc.field 15
+    expect term "f1=1" by 250ms
+    at 260ms set enc.field 140
+    expect term "f2=2" by 305ms
+    expect term never "ERR"
+}

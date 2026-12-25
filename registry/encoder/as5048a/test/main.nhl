@@ -1,0 +1,55 @@
+// ESP32-C3 testing AS5048A 14-bit SPI Mode 1 angle, even parity, zero-offset registers, and AGC diagnostics.
+use passive
+use mcu/esp32c3
+use encoder/as5048a
+use world/bench-supply
+use world/terminal
+
+device As5048aTest {
+    net V3 3.3V
+    net GND ground
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3
+    mcu.GND -- GND
+    V3 -- ren: Res(10k) -- mcu.EN
+    mcu.EN -- cen: Cap(1uF) -- GND
+    V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    V3 -- bulk: Cap(10uF) -- GND
+
+    enc: As5048a
+    enc.VDD5V -- V3
+    enc.VDD3V -- V3
+    enc.GND -- GND
+    enc.TEST -- GND
+    V3 -- c1: Cap(100nF) -- GND
+    mcu.spi(bus) -- enc.spi
+
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- mcu.uart(serial).tx
+    }
+    board { test-points none }
+}
+
+scenario angle-zero-and-diag for 220ms {
+    set s.volts 3.3V
+    set enc.angle 90deg
+    set enc.field 50
+    set enc.linearity 0
+    // CW positive: +90 deg CCW -> 270 deg -> 12288 / 16384.
+    expect term "a0=12288" by 75ms
+    expect term "d0=256" by 80ms
+    // Zero offset 4096 (90 deg) shifts reading from 12288 to 8192 (180 deg).
+    expect term "a1=8192" by 95ms
+    at 110ms set enc.field 20
+    expect term "weak=1" by 155ms
+    at 165ms set enc.field 90
+    expect term "strong=1" by 210ms
+    expect term never "ERR"
+}

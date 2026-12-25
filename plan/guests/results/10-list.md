@@ -7,23 +7,23 @@ Forty stocked, datasheet-backed parts not currently in `registry/`, covering the
 2. **TI `LM5106MMX/NOPB`** (`gate-driver/lm5106`) — 100 V half-bridge gate driver with single-PWM input and resistor-programmable dead-time (`RDT`) for joint power legs and active brakes.
 3. **Toshiba `TPH2R608NH`** (`transistor/tph2r608nh`) — 75 V, 150 A, 2.6 mΩ SOP-Advance N-MOSFET minimizing conduction loss in 48 V / 40 A hip and knee inverters.
 4. **ST `STL110N10F7`** (`transistor/stl110n10f7`) — 100 V, 80 A, 4.8 mΩ PowerFLAT 5×6 N-MOSFET giving 100 V headroom for 13S–16S regenerative-braking bus spikes.
-5. **Vishay `WSK2512`** (`resistor/wsk2512`: 1/2/5 mΩ) — 4-terminal Kelvin-sense metal-strip shunts eliminating solder-joint resistance error in 40 A FOC phase-current measurement.
+5. **Vishay `WSK2512`** (`resistor/wsk2512`: 2/20 mΩ stocked) — 4-terminal Kelvin-sense metal-strip shunts eliminating solder-joint resistance error in 40 A FOC phase-current measurement.
 6. **TI `INA241A1IDR`** (`monitor/ina241a`) — -5 V to +110 V bidirectional enhanced-PWM-rejection current-sense amplifier surviving 48 V regenerative spikes beyond `INA240`'s 80 V limit.
 7. **TI `DRV110APWR`** (`motor-driver/drv110`) — Peak-and-hold PWM solenoid driver cutting electromagnetic joint-brake holding power and coil temperature rise by over 60 %.
 8. **TI `TPS1H100BQPWPRQ1`** (`power/tps1h100`) — 40 V, 4 A smart high-side switch with adjustable current limit and open-load/short diagnostics for 24 V joint brakes and sub-rails.
 
 ## 2. Absolute encoders for hollow shafts
-9. **MPS `MA732GQ-P`** (`encoder/ma732`) — 14-bit SPI/ABZ/PWM magnetic angle sensor with `BCT` side-shaft elliptical correction for hollow-shaft humanoid joints.
+9. **MPS `MA732GQ-Z`** (`encoder/ma732`) — 14-bit SPI/ABZ/PWM magnetic angle sensor with `BCT` side-shaft elliptical correction for hollow-shaft humanoid joints (`MA732GQ-Z` stocked; `-P` out of stock).
 10. **ams-OSRAM `AS5048A-HTSP-500`** (`encoder/as5048a`) — 14-bit daisy-chainable SPI + PWM magnetic rotary encoder for redundant gearbox-output angle sensing.
-11. **MagnTek `MT6825GT-STD`** (`encoder/mt6825`) — 18-bit (`0.0014 deg`) SPI/ABZ/UVW magnetic encoder for zero-backlash harmonic and cycloid actuator output shafts.
+11. **MagnTek `MT6825GT-STD-R`** (`encoder/mt6825`) — 18-bit (`0.0014 deg`) SPI/ABZ/UVW magnetic encoder for zero-backlash harmonic and cycloid actuator output shafts.
 
 ## 3. Strain gauges and bridge front-ends
-12. **Vishay Micro-Measurements `C4A-06-235SLA-350-39P` & `CEA-06-250USA-350`** (`sensor/strain-gauge`) — 350 Ω linear bending and 45° dual-grid shear/torsion metal-foil strain gauges for link and shaft torque sensing.
-13. **TI `INA333AIDGKR`** (`analog/ina333`) — Micro-power zero-drift (`25 uV` offset, `G = 1..1000`) instrumentation amplifier for precision joint-torque Wheatstone bridges.
-14. **TI `INA826AIDR`** (`analog/ina826`) — Wide-supply (`2.7..36 V`) instrumentation amplifier with ±40 V input over-voltage protection for rugged limb and ankle strain bridges.
+12. **Vishay Micro-Measurements `C4A-06-235SLA-350-39P` & `CEA-06-250USA-350`** (`sensor/strain-gauge`) — 350 Ω linear bending and 4-element 45° shear/torsion full-bridge metal-foil strain gauges for link and shaft torque sensing.
+13. **TI `INA849DR`** (`analog/ina849`, replacing `INA333` which is already in `analog/instrumentation`) — Ultra-low-noise (`1 nV/rtHz`), 28 MHz high-bandwidth (`8..36 V`) instrumentation amplifier for fast dynamic 6-axis force/torque bridges.
+14. **TI `INA826AIDR`** (`analog/ina826`) — Wide-supply (`3..36 V`) instrumentation amplifier with ±40 V input over-voltage protection for rugged limb and ankle strain bridges.
 15. **TI `ADS1232IPWR`** (`analog/ads1232`) — 24-bit 2-channel bridge delta-sigma ADC with integrated 128× PGA and 80 SPS mode for dual-axis wrist and ankle torque cells.
-16. **TI `ADS124S08IRHBR`** (`analog/ads124s08`) — 24-bit 12-channel 4 kSPS multiplexed PGA ADC with dual programmable IDACs for 6-axis force/torque (F/T) sensor arrays.
-17. **TI `REF3425IDBVR`** (`power/ref3425`) — 2.5 V, ±0.05 %, 6 ppm/°C series voltage reference providing low-drift ratiometric excitation for strain bridges and 24-bit ADCs.
+16. **TI `ADS124S08IRHBR`** (`analog/ads124s08`) — 24-bit 12-channel 4 kSPS multiplexed PGA ADC with internal 2.5 V reference and dual programmable IDACs for 6-axis force/torque (F/T) sensor arrays.
+17. **TI `REF3425IDBVR` & `REF3425TIDBVR`** (`power/ref3425`) — 2.5 V, ±0.05 %, 6 ppm/°C series voltage references (both EN/Kelvin and LT1790-compatible pinouts) for low-drift ratiometric strain bridges and 24-bit ADCs.
 
 ## 4. Contact and pressure under a foot and in a finger
 18. **Interlink Electronics `30-81794` (FSR 402)** (`sensor/fsr402`) — 12.7 mm circular force-sensing resistor (`0.2..20 N`) for fingertip grasp and light-touch contact detection.

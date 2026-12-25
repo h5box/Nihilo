@@ -1,0 +1,61 @@
+// Verifies resistance change under tension/compression on C4a235sl350 and differential bridge output on Cea250usa350.
+use passive
+use sensor/strain-gauge
+use world/bench-supply
+
+device StrainGaugeTest {
+    net VEXC 5V
+    net GND ground
+    net LIN_MID
+    net SH_P
+    net SH_N
+
+    // Quarter-bridge divider with C4a235sl350 (350 ohm + 0.6 ohm lead resistance) against 330 ohm top resistor.
+    VEXC -- rtop: Res(330) -- LIN_MID
+    lin: C4a235sl350
+    lin.TAB_A -- LIN_MID
+    lin.TAB_B1 -- GND
+    lin.TAB_B2 -- GND
+
+    // Full-bridge shear/torque gauge: TAB3 = EXC+, TAB2 & TAB4 = GND, read SH_P (TAB5) and SH_N (TAB1).
+    sh: Cea250usa350
+    sh.TAB3 -- VEXC
+    sh.TAB2 -- GND
+    sh.TAB4 -- GND
+    sh.TAB5 -- SH_P
+    sh.TAB1 -- SH_N
+
+    harness {
+        s: BenchSupply
+        s.P -- VEXC
+        s.N -- GND
+    }
+}
+
+scenario linear-and-shear for 10ms {
+    at 0s {
+        set s.volts 5V
+        set lin.strain 0
+        set sh.strain 0
+    }
+    // Zero strain: divider sits near 5 * 350.6 / (330 + 350.6) = 2.5757 V; bridge balanced at 2.500 V.
+    expect volts LIN_MID 2.573V..2.579V from 1ms to 2.5ms
+    expect volts SH_P 2.499V..2.501V from 1ms to 2.5ms
+    expect volts SH_N 2.499V..2.501V from 1ms to 2.5ms
+
+    // +2000 microstrain (GF=2.08 -> dR/R = +0.416%):
+    // Linear divider: 5 * 352.056 / (330 + 352.056) = 2.5808 V.
+    // Shear full bridge: SH_P = 2.5 * (1 + 0.00416) = 2.5104 V, SH_N = 2.5 * (1 - 0.00416) = 2.4896 V.
+    at 3ms {
+        set lin.strain 2000
+        set sh.strain 2000
+    }
+    expect volts LIN_MID 2.579V..2.583V from 4ms to 6ms
+    expect volts SH_P 2.509V..2.512V from 4ms to 6ms
+    expect volts SH_N 2.488V..2.491V from 4ms to 6ms
+
+    // Reverse torque (-2000 microstrain) flips bridge polarity.
+    at 6.5ms set sh.strain -2000
+    expect volts SH_P 2.488V..2.491V from 7.5ms to 9.5ms
+    expect volts SH_N 2.509V..2.512V from 7.5ms to 9.5ms
+}

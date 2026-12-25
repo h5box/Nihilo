@@ -1,0 +1,30 @@
+// C004 C022 C050
+// 8 V on VDD5V exceeds AS5048A's 7 V absolute maximum (C004) and 15 mA current limit (C022). C050: no MCU for test firmware.
+use passive
+use encoder/as5048a
+use world/bench-supply
+
+device Wrong {
+    net V8 8V
+    net GND ground
+    enc: As5048a
+    enc.VDD5V -- V8
+    enc.VDD3V -- c3: Cap(10uF) -- GND
+    enc.GND -- GND
+    enc.TEST -- GND
+    enc.CSn -- GND
+    enc.CLK -- GND
+    enc.MOSI -- GND
+    enc.MISO -- m: TestPoint
+    V8 -- c1: Cap(100nF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V8
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s.volts 8V
+}

@@ -1,0 +1,84 @@
+// ESP32-C3 testing ADS1232 dual-supply (AVDD=5V, DVDD=3.3V) 24-bit readout at G=128, 80 SPS, and 26-pulse offset calibration.
+use passive
+use mcu/esp32c3
+use analog/ads1232
+use world/bench-supply
+use world/terminal
+
+device Ads1232Test {
+    net V5 5V
+    net V3 3.3V
+    net VREF 2.5V
+    net GND ground
+    net INP1
+    net INN1
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3
+    mcu.GND -- GND
+    V3 -- ren: Res(10k) -- mcu.EN
+    mcu.EN -- cen: Cap(1uF) -- GND
+    V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    V3 -- bulk: Cap(10uF) -- GND
+
+    adc: Ads1232
+    adc.AVDD -- V5
+    adc.DVDD -- V3
+    adc.AGND -- GND
+    adc.DGND -- GND
+    adc.CLKIN -- GND
+    adc.TEMP -- GND
+    adc.A0 -- GND
+    adc.GAIN0 -- V3
+    adc.GAIN1 -- V3
+    adc.SPEED -- V3
+    adc.CAP1 -- ccap: Cap(100nF) -- adc.CAP2
+    adc.REFP -- VREF
+    adc.REFN -- GND
+    adc.AINP1 -- INP1
+    adc.AINN1 -- INN1
+    V5 -- ca: Cap(100nF) -- GND
+    V3 -- cd: Cap(100nF) -- GND
+    mcu.out(sclk) -- adc.SCLK
+    mcu.in(dout) -- adc.DRDY_DOUT
+    mcu.out(pdwn) -- adc.PDWN
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+        sr: BenchSupply
+        sr.P -- VREF
+        sr.N -- GND
+        ip: BenchSupply
+        ip.P -- INP1
+        ip.N -- GND
+        in1: BenchSupply
+        in1.P -- INN1
+        in1.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- mcu.uart(serial).tx
+    }
+    board { test-points none }
+}
+
+scenario bridge-and-calibrate for 260ms {
+    at 0s {
+        set s5.volts 5V
+        set s3.volts 3.3V
+        set sr.volts 2.5V
+        set ip.volts 2.505V
+        set in1.volts 2.500V
+        set adc.offset 50uV
+    }
+    // Before cal: (5.00 mV + 50 uV) / (0.5 * 2.5 V / 128) * 8388607 = 4337916.
+    expect term "c0=4337916" by 120ms
+    // After 26th-SCLK offset calibration (~101.3 ms at 80 SPS): 5.00 mV exact -> 4294967.
+    expect term "c1=4294967" by 250ms
+    expect term never "ERR"
+}

@@ -1,0 +1,72 @@
+package "1.0.0"
+brief "TI INA826, precision 200 uA, 3 V to 36 V instrumentation amplifier with +/-40 V input OVP and rail-to-rail output, SOIC-8"
+use passive
+
+// After Texas Instruments datasheet INA826, SBOS562G (August 2011 - Revised June 2020).
+// Gain is set by RG between pins 2 and 3: G = 1 + 49.4 kohm / RG (open for G = 1).
+// Supply span (+VS - (-VS)) is 3 V to 36 V (single 3 V to 36 V, or dual +/-1.5 V to +/-18 V).
+// Signal inputs (+IN, -IN) survive +/-40 V beyond the supply rails without damage; linear CM range
+// is (-VS) to (+VS) - 1 V. Left out: noise spectral density, RFI filter rolloff, and phase reversal
+// below (-VS) - 2 V without series protection resistors.
+
+part Ina826 {
+    class other
+    brief "TI INA826AIDR, 200 uA, 3 V to 36 V instrumentation amplifier, +/-40 V input OVP, SOIC-8"
+
+    param floor voltage 0V
+    param headroom voltage 1V
+    param least voltage 3V
+    param most voltage 36V
+
+    // Page 5 Sec. 7.1: +IN/-IN withstand (-VS) - 40 V to (+VS) + 40 V; REF is +/-20 V.
+    cell in { supply VCC; over-supply 40V; absolute -40V.. }
+    cell ref { absolute -20V..20V }
+
+    pin 1 INN analog cell in required
+    pin 2 RG2 analog optional
+    pin 3 RG3 analog optional
+    pin 4 INP analog cell in required
+    pin 5 VEE power-in operating -18V..0V absolute -20V..
+    pin 6 REF analog cell ref required
+    pin 7 VOUT analog required
+    pin 8 VCC power-in draws 300uA operating 1.5V..36V absolute ..40V  // draws: p7, max IQ over -40C..125C
+
+    // Page 24: 0.1 uF decoupling capacitor on each supply pin.
+    need decoupling VCC 100nF within 5mm
+
+    // Page 6: VOSI max 150 uV at 25 C; VOSO max 700 uV at 25 C.
+    stimulus offset 0V -150uV..150uV "input-stage offset voltage VOSI"
+    stimulus late 0V -350uV..350uV "half of output-stage offset VOSO (doubled by the difference stage)"
+
+    // Three-amplifier topology (p. 20):
+    // Internal feedback resistors 24.7 kohm each -> G = 1 + 49.4 kohm / RG; 50 kohm bridge -> RIN(REF) = 100 kohm.
+    // IQ = 200 uA typ (~67 uA per stage), IB = 35 nA typ, SR = 1 V/us, ISC = 16 mA, RRO within 0.1 V / 0.15 V.
+    // GBW = 6 MHz on input stages (60 kHz @ G=100) and 1 MHz on output stage (1 MHz @ G=1).
+    model {
+        opamp minus INN RG2 a VCC VEE gain 1e6 gbw 6MHz slew 1e6 ib 35nA ohms 10ohm low 0.1V high 0.15V amps 16mA iq 67uA
+        opamp plus INP RG3 b VCC VEE gain 1e6 gbw 6MHz slew 1e6 vos offset ib 35nA ohms 10ohm low 0.1V high 0.15V amps 16mA iq 67uA
+        resistor r1 a RG2 ohms 24.7kohm
+        resistor r2 b RG3 ohms 24.7kohm
+        resistor r3 a m ohms 50kohm
+        resistor r4 m VOUT ohms 50kohm
+        resistor r5 b n ohms 50kohm
+        resistor r6 n REF ohms 50kohm
+        opamp last n m VOUT VCC VEE gain 1e6 gbw 1MHz slew 1e6 vos late ohms 10ohm low 0.1V high 0.15V amps 16mA iq 67uA
+    }
+    behavior "ina826.c" { symbol ina826_model; supply VCC on 1.4V off 1.2V }
+
+    // Page 5: RthetaJA 141.4 C/W, TJ max 175 C, TA -40..125 C specified, HBM 2.5 kV.
+    rating { theta-ja 141.4C/W; junction ..175C; ambient -40C..125C; esd-hbm 2.5kV }
+    source {
+        maker "Texas Instruments"; mpn "INA826AIDR"; lcsc "C38433"
+        cpl 270deg; look-for "the pin 1 dot near pad 1"
+        price 5.005USD from 1; price 4.080USD from 100; price 3.207USD from 250
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/ina826.pdf"
+    }
+    // TI D0008A recommended land pattern, page 49 (SOIC-8, 1.27 mm pitch, 5.40 mm span, 1.55 x 0.60 mm pads).
+    footprint "SOIC-8-D" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -3.85mm 2.55mm
+    }
+    body 3.91mm x 4.9mm x 1.75mm color "#202020"
+}

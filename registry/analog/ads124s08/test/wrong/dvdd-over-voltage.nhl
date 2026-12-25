@@ -1,0 +1,41 @@
+// C004 C050
+// 5 V on DVDD exceeds ADS124S08's 3.9 V absolute maximum rating (DVDD is 2.7..3.6 V, unlike IOVDD/AVDD). C050: no MCU for test firmware.
+use passive
+use analog/ads124s08
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net GND ground
+
+    adc: Ads124s08
+    adc.AVDD -- V5
+    adc.DVDD -- V5
+    adc.IOVDD -- V5
+    adc.AVSS -- GND
+    adc.AVSS_SW -- GND
+    adc.DGND -- GND
+    adc.REFCOM -- GND
+    adc.EP -- GND
+    adc.CLK -- GND
+    adc.START -- GND
+    adc.RESET -- V5
+    adc.CS -- V5
+    adc.SCLK -- GND
+    adc.DIN -- GND
+    adc.DOUT -- m: TestPoint
+    V5 -- ca: Cap(1uF) -- GND
+    V5 -- cd: Cap(100nF) -- GND
+    V5 -- cio: Cap(100nF) -- GND
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 5ms {
+    set s5.volts 5V
+}

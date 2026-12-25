@@ -1,0 +1,132 @@
+package "1.0.0"
+brief "TI ADS124S08, 24-bit 12-channel 4-kSPS delta-sigma ADC with PGA, 2.5 V reference, and dual IDACs, SPI, VQFN-32"
+use passive
+
+// After Texas Instruments datasheet ADS124S0x, SBAS660C (August 2016 - Revised June 2017).
+// Unipolar analog supply (AVSS = DGND = ground); bipolar AVSS down to -2.625 V is not modelled here.
+// CLK tied to DGND selects the internal 4.096 MHz oscillator. SPI mode 1 only (CPOL=0, CPHA=1).
+// Left out: external clock scaling, GPIO mode on AIN8..11, VBIAS/SYS_MON modes, global-chop cycle
+// timing, and digital filter settling beyond single conversion period.
+
+part Ads124s08 {
+    class other
+    brief "TI ADS124S08IRHBR, 24-bit 12-ch 4-kSPS MUX/PGA/IDAC/VREF ADC, SPI Mode 1, VQFN-32 5x5"
+
+    cell dig { supply IOVDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; leakage 10uA }
+    // VOL <= 0.2*IOVDD at 3 mA gives ~100 ohm drive (p. 12); abs max +/-10 mA (p. 7).
+    cell out { supply IOVDD; over-supply 0.3V; absolute -0.3V..; drive 100ohm; max 10mA }
+    cell ana { supply AVDD; over-supply 0.3V; absolute -0.3V.. }
+
+    pin 1 AINCOM analog cell ana resolution 19nV optional
+    pin 2 AIN5 analog cell ana resolution 19nV optional
+    pin 3 AIN4 analog cell ana resolution 19nV optional
+    pin 4 AIN3 analog cell ana resolution 19nV optional
+    pin 5 AIN2 analog cell ana resolution 19nV optional
+    pin 6 AIN1 analog cell ana resolution 19nV optional
+    pin 7 AIN0 analog cell ana resolution 19nV optional
+    pin 8 START input cell dig required
+    pin 9 CS input cell dig required
+    pin 10 DIN input cell dig required
+    pin 11 SCLK input cell dig required
+    pin 12 DOUT output cell out
+    pin 13 DRDY output cell out
+    pin 14 DGND ground
+    pin 15 IOVDD power-in draws 100uA operating 2.7V..5.25V absolute -0.3V..5.5V  // draws: p13, part of digital+IO current
+    pin 16 DVDD power-in draws 300uA operating 2.7V..3.6V absolute -0.3V..3.9V    // draws: p13, max conversion IDVDD
+    // Connect to DGND to use internal 4.096 MHz oscillator (p. 6).
+    pin 17 CLK input cell dig required
+    pin 18 RESET input cell dig required
+    pin 19 AIN11 analog cell ana resolution 19nV optional
+    pin 20 AIN10 analog cell ana resolution 19nV optional
+    pin 21 AIN9 analog cell ana resolution 19nV optional
+    pin 22 AIN8 analog cell ana resolution 19nV optional
+    // Internal 2.5 V reference output; decouple with 1 uF..47 uF to REFCOM when enabled (p. 6).
+    pin 23 REFOUT analog cell ana optional
+    pin 24 REFCOM ground
+    pin 25 NC no-connect
+    pin 26 AVDD power-in draws 600uA operating 2.7V..5.25V absolute -0.3V..5.5V   // draws: p13, PGA + internal ref + buffers
+    pin 27 AVSS ground
+    pin 28 AVSS_SW ground
+    pin 29 REFN0 analog cell ana optional
+    pin 30 REFP0 analog cell ana optional
+    pin 31 AIN7 analog cell ana resolution 19nV optional
+    pin 32 AIN6 analog cell ana resolution 19nV optional
+    // Page 6: RHB thermal power pad, connect to AVSS.
+    pin EP EP ground
+
+    port spi SPI { sck SCLK; mosi DIN; miso DOUT; cs CS; max 10MHz }
+    // Page 6: >= 330 nF on AVDD (470 nF is the nearest larger stocked catalog value), >= 100 nF on DVDD and IOVDD.
+    need decoupling AVDD 470nF within 5mm
+    need decoupling DVDD 100nF within 5mm
+    need decoupling IOVDD 100nF within 5mm
+
+    stimulus offset 0V -20uV..20uV bench 0V..0V "input-referred offset voltage at gain 1"
+    stimulus gain_error 0 -0.001..0.001 bench 0..0 "PGA gain error"
+
+    model {
+        supply ref_src REFOUT REFCOM volts 0V ohms 10ohm
+        load into_ain0 AVDD AIN0 amps 0A volts_min 0.6V
+        load into_ain1 AVDD AIN1 amps 0A volts_min 0.6V
+        load into_ain2 AVDD AIN2 amps 0A volts_min 0.6V
+        load into_ain3 AVDD AIN3 amps 0A volts_min 0.6V
+        load into_ain4 AVDD AIN4 amps 0A volts_min 0.6V
+        load into_ain5 AVDD AIN5 amps 0A volts_min 0.6V
+        load into_ain6 AVDD AIN6 amps 0A volts_min 0.6V
+        load into_ain7 AVDD AIN7 amps 0A volts_min 0.6V
+        load into_ain8 AVDD AIN8 amps 0A volts_min 0.6V
+        load into_ain9 AVDD AIN9 amps 0A volts_min 0.6V
+        load into_ain10 AVDD AIN10 amps 0A volts_min 0.6V
+        load into_ain11 AVDD AIN11 amps 0A volts_min 0.6V
+        load into_aincom AVDD AINCOM amps 0A volts_min 0.6V
+    }
+    behavior "ads124s08.c" { symbol ads124s08_model; supply DVDD on 2.5V off 2.3V }
+    driver "ads124s08_drv.c" "ads124s08_drv.h"
+
+    // Page 7-8: RthetaJA 45.2 C/W, RthetaJC(bot) 2.3 C/W to exposed thermal pad (mapped to theta-jb), TJ 150 C, TA -50..125 C, HBM 2.5 kV.
+    rating { theta-ja 45.2C/W; theta-jb 2.3C/W; junction ..150C; ambient -50C..125C; esd-hbm 2.5kV }
+    source {
+        maker "Texas Instruments"; mpn "ADS124S08IRHBR"
+        cpl 0deg; look-for "the pin 1 dot on the corner near pad 1"
+        price 12.750USD from 1; price 11.137USD from 100; price 8.587USD from 250; price 7.681USD from 1000
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/ads124s08.pdf"
+    }
+
+    // TI RHB0032M recommended land pattern, page 113 (VQFN-32 5x5mm, 0.50 mm pitch, 4.80 mm span, 0.60 x 0.25 mm pads, 2.10 x 2.10 mm EP).
+    footprint "VQFN-32-5x5-RHB" {
+        pad 1 rect 0.6mm x 0.25mm at -2.4mm 1.75mm
+        pad 2 rect 0.6mm x 0.25mm at -2.4mm 1.25mm
+        pad 3 rect 0.6mm x 0.25mm at -2.4mm 0.75mm
+        pad 4 rect 0.6mm x 0.25mm at -2.4mm 0.25mm
+        pad 5 rect 0.6mm x 0.25mm at -2.4mm -0.25mm
+        pad 6 rect 0.6mm x 0.25mm at -2.4mm -0.75mm
+        pad 7 rect 0.6mm x 0.25mm at -2.4mm -1.25mm
+        pad 8 rect 0.6mm x 0.25mm at -2.4mm -1.75mm
+        pad 9 rect 0.25mm x 0.6mm at -1.75mm -2.4mm
+        pad 10 rect 0.25mm x 0.6mm at -1.25mm -2.4mm
+        pad 11 rect 0.25mm x 0.6mm at -0.75mm -2.4mm
+        pad 12 rect 0.25mm x 0.6mm at -0.25mm -2.4mm
+        pad 13 rect 0.25mm x 0.6mm at 0.25mm -2.4mm
+        pad 14 rect 0.25mm x 0.6mm at 0.75mm -2.4mm
+        pad 15 rect 0.25mm x 0.6mm at 1.25mm -2.4mm
+        pad 16 rect 0.25mm x 0.6mm at 1.75mm -2.4mm
+        pad 17 rect 0.6mm x 0.25mm at 2.4mm -1.75mm
+        pad 18 rect 0.6mm x 0.25mm at 2.4mm -1.25mm
+        pad 19 rect 0.6mm x 0.25mm at 2.4mm -0.75mm
+        pad 20 rect 0.6mm x 0.25mm at 2.4mm -0.25mm
+        pad 21 rect 0.6mm x 0.25mm at 2.4mm 0.25mm
+        pad 22 rect 0.6mm x 0.25mm at 2.4mm 0.75mm
+        pad 23 rect 0.6mm x 0.25mm at 2.4mm 1.25mm
+        pad 24 rect 0.6mm x 0.25mm at 2.4mm 1.75mm
+        pad 25 rect 0.25mm x 0.6mm at 1.75mm 2.4mm
+        pad 26 rect 0.25mm x 0.6mm at 1.25mm 2.4mm
+        pad 27 rect 0.25mm x 0.6mm at 0.75mm 2.4mm
+        pad 28 rect 0.25mm x 0.6mm at 0.25mm 2.4mm
+        pad 29 rect 0.25mm x 0.6mm at -0.25mm 2.4mm
+        pad 30 rect 0.25mm x 0.6mm at -0.75mm 2.4mm
+        pad 31 rect 0.25mm x 0.6mm at -1.25mm 2.4mm
+        pad 32 rect 0.25mm x 0.6mm at -1.75mm 2.4mm
+        pad EP rect 2.1mm x 2.1mm at 0mm 0mm
+        pin1 -3.05mm 2.15mm
+    }
+    body 5mm x 5mm x 1mm color "#202020"
+}

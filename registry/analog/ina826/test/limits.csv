@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+Ina826,absolute,VCC,,40V,5
+Ina826,operating,VCC,1.5V,36V,5
+Ina826,absolute,VEE,-20V,,5
+Ina826,operating,VEE,-18V,0V,5
+Ina826,absolute,INN,-40V,,5
+Ina826,over-supply,INN,,40V,5
+Ina826,absolute,INP,-40V,,5
+Ina826,over-supply,INP,,40V,5
+Ina826,absolute,REF,-20V,20V,5
+Ina826,theta-ja,,,141.4C/W,5
+Ina826,junction,,,175C,5
+Ina826,ambient,,-40C,125C,5
+Ina826,esd-hbm,,,2.5kV,5

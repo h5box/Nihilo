@@ -1,0 +1,81 @@
+package "1.0.0"
+brief "Bonded metal-foil 350 ohm strain gauges: linear bending and 4-element 45-degree shear/torque full bridge"
+
+// After Micro-Measurements (VPG) datasheets:
+// - Doc. 11409 Rev. 02-May-2019 (235SL linear pattern, C4A-XX-235SL-350-39P)
+// - Doc. 2601-EN Rev. 15-May-2020 (250US/250USA 4-element shear/torque full-bridge pattern, CEA-XX-250USA-350)
+// - Doc. 11506 Rev. 07-Sep-2017 (Gage Series Technical Data, CEA series)
+
+part C4a235sl350 {
+    class sensor
+    off-board
+    mass 10g
+    brief "Micro-Measurements C4A-06-235SLA-350-39P, 350 ohm +/-0.3% linear strain gauge, +/-3%, 3-wire 9 ft lead"
+
+    // 3-wire quarter-bridge leadwire-compensation cable (-39P: 3 wires, 9 ft): TAB_A connects to one
+    // grid tab, TAB_B1 and TAB_B2 are commoned on the opposite tab. Lead resistance 0.4 ohm/wire is an estimate.
+    pin 1 TAB_A passive required
+    pin 2 TAB_B1 passive required
+    pin 3 TAB_B2 passive optional
+
+    stimulus strain 0 -35000..35000 bench -3000..3000 "longitudinal strain along the grid axis in microstrain (um/m), positive in tension"
+    stimulus gf 2.08 1.9..2.3 bench 2.08..2.08 "lot-calibrated Constantan gauge factor (typical ~2.08; stamped per lot on package)"
+    stimulus tolerance 0 -0.003..0.003 bench 0..0 "initial resistance tolerance within +/-0.3% (Doc. 11409 p. 1)"
+
+    model {
+        resistor wire_a TAB_A tab_a_int ohms 0.4ohm
+        resistor wire_b1 TAB_B1 tab_b_int ohms 0.4ohm
+        resistor wire_b2 TAB_B2 tab_b_int ohms 0.4ohm
+        resistor grid tab_a_int tab_b_int ohms 350ohm
+    }
+    behavior "linear.c" { symbol linear_gauge }
+    // Doc. 11409 p. 1: -60 F to +180 F (-51 C to +80 C).
+    rating { ambient -51C..80C }
+    source {
+        maker "Micro-Measurements (VPG)"; mpn "C4A-06-235SLA-350-39P"; supplier "DigiKey"
+        // Sold in packs of 10 ($195.11/pack -> $19.51/gauge).
+        price 19.51USD
+        as-of "2026-12-25"; datasheet "https://docs.micro-measurements.com/?id=12140"
+        fitting "Bond matrix (10.4 mm x 4.9 mm, 5.97 mm grid) directly to flexure with cyanoacrylate or epoxy adhesive; route 3-wire cable to quarter-bridge completion."
+    }
+}
+
+part Cea250usa350 {
+    class sensor
+    off-board
+    mass 0.5g
+    brief "Micro-Measurements CEA-06-250USA-350, 350 ohm +/-0.4% 4-element +/-45 deg shear/torque full-bridge gauge, +/-5%"
+
+    // Five numbered copper-coated solder tabs from Doc. 2601-EN p. 1 foil pattern (center tab 3 marked with triangle):
+    //   r_tl (-45 deg, +strain): TAB1 -- TAB3
+    //   r_bl (+45 deg, -strain): TAB1 -- TAB2
+    //   r_tr (+45 deg, -strain): TAB5 -- TAB3
+    //   r_br (-45 deg, +strain): TAB5 -- TAB4
+    // Tie TAB2 and TAB4 together as EXC-, apply EXC+ to TAB3, and read V(TAB5) - V(TAB1) = Vexc * GF * strain.
+    pin 1 TAB1 passive required
+    pin 2 TAB2 passive required
+    pin 3 TAB3 passive required
+    pin 4 TAB4 passive required
+    pin 5 TAB5 passive required
+
+    stimulus strain 0 -55000..55000 bench -3000..3000 "principal +/-45 deg shear strain in microstrain (um/m); positive stretches -45 deg grids and compresses +45 deg grids"
+    stimulus gf 2.08 1.9..2.3 bench 2.08..2.08 "lot-calibrated Constantan gauge factor (typical ~2.08; stamped per lot on package)"
+    stimulus tolerance 0 -0.004..0.004 bench 0..0 "initial resistance tolerance within +/-0.4% (Doc. 2601-EN p. 1)"
+
+    model {
+        resistor r_tl TAB1 TAB3 ohms 350ohm
+        resistor r_bl TAB1 TAB2 ohms 350ohm
+        resistor r_tr TAB5 TAB3 ohms 350ohm
+        resistor r_br TAB5 TAB4 ohms 350ohm
+    }
+    behavior "shear.c" { symbol shear_bridge }
+    // Doc. 11506 p. 2: Best Static Range -45 C to +65 C (normal static -75 C to +175 C in Doc. 2601-EN p. 1, with higher thermal output below -45 C and creep above +125 C).
+    rating { ambient -45C..65C }
+    source {
+        maker "Micro-Measurements (VPG)"; mpn "CEA-06-250USA-350"; supplier "DigiKey"
+        // Sold in packs of 5 ($453.04/pack -> $90.61/gauge).
+        price 90.61USD
+        as-of "2026-12-25"; datasheet "https://docs.micro-measurements.com/?id=2601"
+        fitting "Bond 24.4 mm x 20.3 mm polyimide matrix onto torque shaft aligned with shaft axis so the four 6.35 mm grids sit at +/-45 deg; solder leads directly to the five 4.1 x 2.5 mm tabs."
+    }
+}

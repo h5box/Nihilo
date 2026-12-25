@@ -1,0 +1,9 @@
+part,pad,name,kind
+C4a235sl350,1,TAB_A,passive
+C4a235sl350,2,TAB_B1,passive
+C4a235sl350,3,TAB_B2,passive
+Cea250usa350,1,TAB1,passive
+Cea250usa350,2,TAB2,passive
+Cea250usa350,3,TAB3,passive
+Cea250usa350,4,TAB4,passive
+Cea250usa350,5,TAB5,passive

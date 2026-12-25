@@ -1,0 +1,17 @@
+pad,name,kind
+1,U,output
+2,V,output
+3,W,output
+4,HVPP,input
+5,MISO,output
+6,MOSI,bidir
+7,SCK,input
+8,CSN,input
+9,VDD,power-in
+10,OUT,output
+11,TEST,ground
+12,VSS,ground
+13,ERROR,output
+14,Z,output
+15,B,output
+16,A,output

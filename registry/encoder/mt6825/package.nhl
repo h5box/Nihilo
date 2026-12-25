@@ -1,0 +1,68 @@
+package "1.0.0"
+brief "MagnTek (Novosense) MT6825, 18-bit high-speed AMR magnetic rotary encoder with SPI, ABZ, UVW, and PWM"
+use encoder/magnetic
+
+// After MagnTek (Novosense) datasheet MT6825, Rev. 1.8 of March 2022 (MT6825GT-STD defaults).
+part Mt6825 {
+    class sensor
+    brief "MagnTek MT6825GT-STD, 18-bit magnetic angle encoder, SPI Mode 3 + ABZ + UVW + PWM, TSSOP-16"
+
+    // Page 5 and 8: digital inputs -0.5 V..VDD, VIH >= 0.7*VDD, VIL <= 0.3*VDD.
+    cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0V; absolute -0.5V.. }
+    // Page 5 and 8: VOH >= VDD - 0.25 V and VOL <= 0.25 V at 2 mA (125 ohm), abs max +/-20 mA.
+    cell out { supply VDD; drive 125ohm; max 20mA; over-supply 0V; absolute -0.5V.. }
+    cell io { supply VDD; vih 0.7; vil 0.3; drive 125ohm; max 20mA; over-supply 0V; absolute -0.5V.. }
+
+    pin 1 U output cell out
+    pin 2 V output cell out
+    pin 3 W output cell out
+    // MTP programming supply (7.0-7.2 V only when programming; connect to GND in normal operation, p. 11).
+    pin 4 HVPP input supply VDD vih 0.7 vil 0.3 pull 150k absolute -0.5V..8V
+    pin 5 MISO output cell out
+    pin 6 MOSI bidir cell io
+    pin 7 SCK input cell in required
+    // Page 8: internal pull-down (-100..+1 uA); 50 kohm is an estimate.
+    pin 8 CSN input cell in pull 50k required
+    pin 9 VDD power-in draws 15mA operating 3V..5.5V absolute -0.5V..6.5V  // draws: p7, max supply current
+    pin 10 OUT output cell out
+    // Pages 11 and 20: factory test pin connected directly to GND in all reference circuits.
+    pin 11 TEST ground
+    pin 12 VSS ground
+    pin 13 ERROR output cell out
+    pin 14 Z output cell out
+    pin 15 B output cell out
+    pin 16 A output cell out
+    pin M SHAFT analog optional
+
+    port spi SPI { sck SCK; mosi MOSI; miso MISO; cs CSN; max 15.625MHz }
+    port shaft SHAFT { shaft SHAFT }
+    // Pages 11 and 20: 0.1 uF decoupling capacitor close to VDD-VSS.
+    need decoupling VDD 100nF within 3mm
+
+    stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
+    stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
+    stimulus field 60 0..1000 bench 0..1000 "in-plane magnetic field at the chip in mT"
+    stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip"
+    stimulus linearity 0.5 -1..1 bench -1..1 "error of this piece as a share of the datasheet +/-0.5 deg typ INL"
+
+    // 10 mA typical supply current (page 7).
+    model { load self VDD VSS amps 10mA volts_min 2.5V }
+    behavior "mt6825.c" { symbol mt6825_model; supply VDD on 2.9V off 2.8V }
+    driver "mt6825_drv.c" "mt6825_drv.h"
+
+    // Page 5 and 7: ambient -40..125 C, HBM 2 kV, CDM 1 kV (not a rating keyword). Thermal resistance not published.
+    rating { amps 15mA; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "MagnTek (Novosense)"; mpn "MT6825GT-STD-R"; lcsc "C5144620"
+        cpl 270deg; look-for "the pin 1 dot near pad 1"
+        price 5.3356USD from 1; price 4.5084USD from 10; price 4.0058USD from 30; price 3.5824USD from 100
+        as-of "2026-12-25"; datasheet "https://www.novosns.com/en/static/upload/file/20240529/MT6825_Rev.1.8.pdf"
+    }
+
+    // JEDEC MO-153 / IPC-7351 TSSOP-16 (0.65 mm pitch, 6.40 mm span; datasheet p. 29 draws package only).
+    footprint "TSSOP-16" {
+        dual 16 pitch 0.65mm span 5.75mm pad 1.55mm x 0.4mm
+        pin1 -4.05mm 2.75mm
+    }
+    body 4.4mm x 5mm x 1.15mm color "#202020"
+}

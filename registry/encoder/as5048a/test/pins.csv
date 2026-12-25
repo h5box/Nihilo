@@ -1,0 +1,15 @@
+pad,name,kind
+1,CSn,input
+2,CLK,input
+3,MISO,output
+4,MOSI,input
+5,TEST,ground
+6,TEST_OPEN,no-connect
+7,TEST_OPEN,no-connect
+8,TEST_OPEN,no-connect
+9,TEST_OPEN,no-connect
+10,TEST_OPEN,no-connect
+11,VDD5V,power-in
+12,VDD3V,power-out
+13,GND,ground
+14,PWM,output

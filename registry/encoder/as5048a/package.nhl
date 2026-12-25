@@ -1,0 +1,64 @@
+package "1.0.0"
+brief "ams-OSRAM AS5048A, 14-bit magnetic rotary encoder with daisy-chainable SPI and PWM output"
+use encoder/magnetic
+
+// After ams Datasheet AS5048A/AS5048B [v1-11] of 29 January 2018.
+part As5048a {
+    class sensor
+    brief "ams AS5048A, 14-bit magnetic rotary encoder, SPI Mode 1 + PWM, TSSOP-14"
+
+    cell in { supply VDD5V; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; leakage 1uA }
+    // VOL <= 0.4 V at 4 mA gives 100 ohm drive (p. 7 Fig. 9).
+    cell out { supply VDD5V; drive 100ohm; max 4mA; over-supply 0.3V; absolute -0.3V.. }
+
+    pin 1 CSn input cell in required
+    pin 2 CLK input cell in required
+    pin 3 MISO output cell out
+    pin 4 MOSI input cell in required
+    // Page 4 Fig. 5: pin 5 TEST connect to GND; pins 6..10 TEST leave open during normal operation.
+    pin 5 TEST ground
+    pin 6 7 8 9 10 TEST_OPEN no-connect
+    pin 11 VDD5V power-in draws 15mA operating 3V..5.5V absolute -0.3V..7V  // draws: p7, max supply current
+    // Internal 3.3 V LDO output: tie to VDD5V for 3.3 V mode, or decouple with 10 uF to GND for 5 V mode (p. 10).
+    pin 12 VDD3V power-out operating 3V..3.6V absolute -0.3V..5V required
+    pin 13 GND ground
+    pin 14 PWM output cell out
+    pin M SHAFT analog optional
+
+    port spi SPI { sck CLK; mosi MOSI; miso MISO; cs CSn; max 10MHz }
+    port shaft SHAFT { shaft SHAFT }
+    // Page 10: 100 nF close to VDD5V-GND.
+    need decoupling VDD5V 100nF within 3mm
+
+    stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
+    stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
+    stimulus field 50 0..150 bench 0..150 "perpendicular magnetic field Bz at the chip in mT"
+    stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip"
+    stimulus linearity 0.5 -1..1 bench -1..1 "error of this piece as a share of the datasheet +/-0.8 deg INL limit"
+
+    // Two diodes model the internal 3.3 V LDO in 5 V mode (3.4 V drop from 5 V) while staying inactive when VDD3V is tied to VDD5V at 3.3 V.
+    model {
+        diode reg1 VDD5V middle is 3e-18A rs 5ohm
+        diode reg2 middle VDD3V is 3e-18A rs 5ohm
+        resistor bleed VDD3V GND ohms 100k
+        resistor draw VDD5V GND ohms 330ohm
+    }
+    behavior "as5048a.c" { symbol as5048a_model; supply VDD5V on 2.9V off 2.8V }
+    driver "as5048a_drv.c" "as5048a_drv.h"
+
+    // Page 6-7: PT <= 150 mW, HBM +/-2 kV, ambient -40..150 C (5 V mode; 125 C max in 3.3 V mode, enforced in behavior). Thermal resistance not published.
+    rating { amps 15mA; watts 0.15W; ambient -40C..150C; esd-hbm 2kV }
+    source {
+        maker "ams-OSRAM"; mpn "AS5048A-HTSP-500"; lcsc "C2655181"
+        cpl 270deg; look-for "the pin 1 dot near pad 1"
+        price 15.30USD from 1; price 14.674USD from 10
+        as-of "2026-12-25"; datasheet "https://www.laskakit.cz/user/related_files/as5048.pdf"
+    }
+
+    // JEDEC MO-153 / IPC-7351 TSSOP-14 (0.65 mm pitch, 6.40 mm lead-tip span; datasheet p. 34 draws package only).
+    footprint "TSSOP-14" {
+        dual 14 pitch 0.65mm span 5.75mm pad 1.55mm x 0.4mm
+        pin1 -4.05mm 2.45mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

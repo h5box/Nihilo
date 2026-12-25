@@ -1,0 +1,26 @@
+// S002
+// 35000 microstrain (3.5%) exceeds C4A-235SL's +/-3% static strain limit.
+use passive
+use sensor/strain-gauge
+use world/bench-supply
+
+device Wrong {
+    net VEXC 5V
+    net GND ground
+    net MID
+    VEXC -- rtop: Res(330) -- MID
+    lin: C4a235sl350
+    lin.TAB_A -- MID
+    lin.TAB_B1 -- GND
+    lin.TAB_B2 -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VEXC
+        s.N -- GND
+    }
+}
+
+scenario it-shows for 5ms {
+    set s.volts 5V
+    set lin.strain 35000
+}
