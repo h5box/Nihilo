@@ -2,15 +2,6 @@ battery/bq76930
 battery/bq76940
 battery/bq76952
 gate-driver/drv8301
-gate-driver/drv8323
-gate-driver/drv8701
-gate-driver/half-bridge
-motor-driver/h-bridge
-motor-driver/stepper
-motor-driver/three-phase
-motor-driver/tmc2240
-motor-driver/tmc5160
-motor-driver/trinamic
 power/ap63205
 power/lm5146
 power/lm5164

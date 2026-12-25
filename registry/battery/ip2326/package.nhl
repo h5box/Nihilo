@@ -50,6 +50,7 @@ part Ip2326 {
     pin 24 VBAT_GND analog
     pin 25 GND ground
     need decoupling VIN 10uF within 3mm
+    need decoupling BST to LX 100nF within 5mm
     need decoupling VSYS 22uF within 3mm
     need decoupling VOUT 10uF within 3mm
     model {
@@ -72,7 +73,8 @@ part Ip2326 {
         switch lower VBATM VBAT_GND ron 2ohm roff 1e9ohm
     }
     behavior "ip2326.c" { symbol ip2326; supply VIN on 4V off 3.7V }
-    rating { amps 1.5A; theta-ja 60C/W; junction -40C..150C; esd-hbm 4kV }
+    // The document says nothing about the way to the pad: 10 C/W is an estimate, on the bad side of cases like this.
+    rating { amps 1.5A; theta-ja 60C/W; theta-jb 10C/W; junction -40C..150C; esd-hbm 4kV }
     source {
         maker "Injoinic"; mpn "IP2326"; lcsc "C2832094"
         cpl 90deg
@@ -108,7 +110,7 @@ part Ip2326 {
         pad 23 rect 0.28mm x 0.8mm at -0.75mm 1.95mm
         pad 24 rect 0.28mm x 0.8mm at -1.25mm 1.95mm
         pad 25 rect 2.5mm x 2.5mm at 0mm 0mm
-        pin1 -2.6mm 1.25mm
+        pin1 -2.75mm 1.25mm
     }
     body 4mm x 4mm x 0.75mm color "#202020"
 }

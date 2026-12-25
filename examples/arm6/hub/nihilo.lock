@@ -2,7 +2,7 @@
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "47de4bf9f7e7567345ff99c42120d3807eb8962d46b93f33a27cfcd2ef611f7b"
+sha256 = "76abc8330b13392e02bb052dde74d6d05a6db6fd6d4c3d4c69fd5d77628453aa"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -22,7 +22,7 @@ sha256 = "23b3be258666193a583ce80f1e94ea2d12087fe20feb7ac8d1a40de9c4d6e305"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
-sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
+sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
 
 [packages."crystal/yxc-3225"]
 version = "1.0.0"
@@ -38,7 +38,7 @@ sha256 = "cc8fb6ed851e9697f814f5be2d9061dea11e65e643ccac23223e5ca9a61a8063"
 
 [packages."diode/esd5z12"]
 version = "1.0.0"
-sha256 = "0554ee9d029dc48b923511703826e304e913350c5e929c0dfef8abcfe6007b61"
+sha256 = "f725b8fc7faa991de6a1841e94728b100bc74501bc22db682c4472cb833d1d8c"
 
 [packages."diode/schottky"]
 version = "1.0.0"
@@ -46,23 +46,23 @@ sha256 = "ee9cb6218e2451269172961a540d939b7edad12af4a99380e561c8cb60fac351"
 
 [packages."diode/smbj"]
 version = "1.0.0"
-sha256 = "4580b39d9fa4054b0b27ea8f2188c4c46b2dc22965e4019c94ce9d73a8cf7d51"
+sha256 = "1eb722ca3b9b552af3fd700f2b36b2b4e2507cff77ee815940a795bfb5ab6d9c"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
-sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
+sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
 
 [packages."diode/tvs"]
 version = "1.0.0"
-sha256 = "49413d18a5aa9b87c3340af6124b90eb4870244bae6bcaa0778673df37ca86a7"
+sha256 = "1d5984beb05072caa7144903d27e1630c8b8a89ea37419600af572ff608478fa"
 
 [packages."diode/tvs-both"]
 version = "1.0.0"
-sha256 = "b952ea965c0dde712ac7e21655e83bbb23ddd89e41f4490f60dbea4ebca017e6"
+sha256 = "25d9c1cb0a6f091de4b5e782ef679ebafaa4a5e6d442909673c1e9dc5aa1f712"
 
 [packages."diode/zener"]
-version = "1.0.0"
-sha256 = "b2483fc0b7e48d866907c92fcdae637af28253a9594954faa0e2d5cc04f822af"
+version = "1.1.0"
+sha256 = "7a20b0ee05ffb87954529b008be216c22ed153d97ae4e7311de1d4084461b7c7"
 
 [packages."firmware/foc"]
 version = "1.0.0"
@@ -85,8 +85,8 @@ version = "1.0.0"
 sha256 = "b5257c1d0dc778afad31f64f505fd5fe9a7e1ea38dbce6dc05cdc754e93febc4"
 
 [packages."fuse/0451"]
-version = "1.0.0"
-sha256 = "3f9ad498e86f31e2038068ee241545056218d9ee6b9633da071ade948ea5f69f"
+version = "1.1.0"
+sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages.hub-bench]
 version = "1.0.0"
@@ -98,11 +98,11 @@ sha256 = "88687daaafd34089917a77e7a613519d0e26380415db84650863856e460d2e51"
 
 [packages."led/indicator"]
 version = "1.0.0"
-sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
+sha256 = "d09865fda9733020b76eda9df16de8a37090dc0a52706c3fa974c48955df5fc6"
 
 [packages."logic/gate"]
 version = "1.0.0"
-sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
+sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
@@ -118,15 +118,15 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina228"]
 version = "1.0.0"
-sha256 = "7db3bcb128510c744a6e1b5ac001b736a06e2f8df06a2c513f4fbc0669b4ecfd"
+sha256 = "0dac4612dacdcc849fa2365ca21a769cd76aa0bac887ac9726ba38b6a327e1d6"
 
 [packages."monitor/ina237"]
 version = "1.0.0"
-sha256 = "7b5efe180839c654028ae293eab10f9eaec28260e2aa834d32cb3048d9948075"
+sha256 = "9c6db20b11b8d8da67797be1f9ce0105b29b182bed87ae3c8976586df8785dcb"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "a9c5b9af63ef6ef78fd8173ffe7ee1a4d9aeb056b8966f542f4c0b062492d4c4"
+sha256 = "323d1d7ae7b72148dc532b7ed788636a62036482d6e673d2061892e5bea4e1df"
 
 [packages."passive/electrolytic"]
 version = "1.0.0"
@@ -142,7 +142,7 @@ sha256 = "f8a11f02bace4b3cb4fd82068b95695dda0eb2d64b4c06bc1eac985ece20a2bf"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "286e4a2a8153b7e9467d6fef045490157685bc34a0de87c5fd98a1944d56584a"
+sha256 = "46b01f198d960916be212d2d63ec6f2c4b69af2aa035fe77a21143159046d756"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
@@ -150,7 +150,7 @@ sha256 = "2990be2dbe6b15fe869c4c033dc031ce49ed25d5a283916d145bdd38663c99f5"
 
 [packages."protection/tpd2s701"]
 version = "1.0.0"
-sha256 = "e93348de0260ce0243ef839fcae2dd187760f88e019d078398df487e81f99475"
+sha256 = "c333dac78eda49260b1b95b9c1a8fdafd31eb08f6f4e462fdd1d8ad5c6190d8f"
 
 [packages."servo/sts3215"]
 version = "1.0.0"

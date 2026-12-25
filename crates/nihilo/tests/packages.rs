@@ -520,12 +520,14 @@ const NO_BOOST: &str = include_str!("packages/boost.txt");
 
 /// Whether makers call a pin so that carries a supply above the highest or below the lowest: its capacitor goes to another
 /// pin and never to ground.
-fn is_boosted(p: &PinDef) -> bool {
+fn is_boosted(def: &PartDef, p: &PinDef) -> bool {
     const PUMPS: [&str; 13] = ["CP", "CP1", "CP2", "CPH", "CPL", "CPI", "CPO", "VCP", "CB1", "CB2", "CAP2", "CAP3", "VB"];
     let name = p.name.as_str();
     let starts = ["BST", "BOOT", "VBST", "CFLY"].iter().any(|x| name.starts_with(x));
     let phase = name.strip_prefix("VB").is_some_and(|x| x.parse::<u8>().is_ok());
-    matches!(p.kind, PinKind::Analog | PinKind::Passive | PinKind::PowerOut) && (starts || phase || PUMPS.contains(&name))
+    // A monitor of many cells calls the pins that balance them so.
+    let balances = def.pins.iter().any(|x| x.name == "CB3");
+    !balances && matches!(p.kind, PinKind::Analog | PinKind::Passive | PinKind::PowerOut) && (starts || phase || PUMPS.contains(&name))
 }
 
 /// With this capacitor on ground no upper transistor turns on, and in the simulation of a package that keeps still about it
@@ -540,7 +542,7 @@ fn a_boosted_supply_names_both_ends_of_its_capacitor() {
         for def in info.parts.iter().map(|p| &p.def) {
             let named =
                 |i: usize| def.needs.iter().any(|n| matches!(n, Need::Decoupling { pin, to: Some(to), .. } if *pin == i || *to == i));
-            for (_, p) in def.pins.iter().enumerate().filter(|(i, p)| is_boosted(p) && !named(*i)) {
+            for (_, p) in def.pins.iter().enumerate().filter(|(i, p)| is_boosted(def, p) && !named(*i)) {
                 lacks.push(format!("{path}: {}: `need decoupling {} to ..` is missing", def.name, p.name));
             }
         }
