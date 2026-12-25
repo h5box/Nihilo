@@ -15,8 +15,8 @@ hour before it starts. So from now on GitHub belongs to the trains, and the four
 |---|---|---|
 | eighth | closed at 03:30 | |
 | ninth | 05:45 | all that is ready; the whole arm first |
-| tenth | 08:15 | repairs of what strangers found (`reviews/blind`, `exam.md`, `stop`, the acceptances), blocks that hold |
-| eleventh | 10:30 | the last new behaviour; from its commit on we accept |
+| tenth | 08:15 | repairs of what strangers found (`reviews/blind`, `exam.md`, `stop`, the acceptances), blocks that hold; its last commit splits docs/STATUS.md into STATUS, LIMITS and ESTIMATES (script of `router`) |
+| eleventh | 10:30 | the last new behaviour; from its commit on we accept. From 10:00 on `docs/`, README.md and AGENTS.md belong to one editor: lines for them go to the coordinator by letter |
 | twelfth | 12:15 | repairs and documents, nothing else |
 
 ## Before a train goes to GitHub
