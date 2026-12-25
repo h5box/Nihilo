@@ -350,6 +350,14 @@ fn decoupled(f: &Facts, out: &mut Diags) {
             let is_end = |n: NetId| to.map_or_else(|| is_own_ground(f, id, n), |to| p.pins[to] == Some(n));
             let (name, show) = (f.d.pin_path(PinRef { part: id, pin }), |x| format_si(x, Unit::Farad));
             if let Some(to) = to {
+                if p.pins[to] == Some(net) {
+                    let other = f.d.pin_path(PinRef { part: id, pin: to });
+                    let text =
+                        format!("{name} and {other} are on the same net ({}), so no capacitor can lie between them", f.d.nets[net].name);
+                    let help = format!("give {name} its own net and put {} between {name} and {other}", show(farads));
+                    out.push(f.about(Diag::error("C015", text), id).about(name).about(other).about(&f.d.nets[net].name).help(help));
+                    continue;
+                }
                 astray(f, (id, pin, to), farads, out);
             }
             let all: Vec<(PartId, f64)> = capacitors(f, net, is_end).collect();
@@ -778,5 +786,126 @@ fn unfed(f: &Facts, out: &mut Diags) {
             };
             out.push(Diag::error("C006", format!("nothing feeds {}", net.name)).at_opt(net.origin.as_ref()).about(&net.name).help(help));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use nihilo_ir::Design;
+    use nihilo_lang::{Project, compile};
+    use std::path::Path;
+
+    fn design(source: &str) -> Design {
+        let mut project = Project::detached();
+        project.registry.add_dir(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry")));
+        project.overlay.insert("hw/main.nhl".into(), source.into());
+        let c = compile(&project);
+        c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
+    }
+
+    #[test]
+    fn decoupling_refuses_same_net() {
+        let buck_short = design(
+            r#"
+            use passive
+            use connector/screw-terminal
+            use power/ap63205
+            use inductor/fxl0630
+            device BuckShort {
+                net V12 12V
+                net V5 5V
+                net SW
+                net GND ground
+                j: Screw2
+                j.P1 -- V12
+                j.P2 -- GND
+                u: Ap63205
+                u.VIN -- V12
+                u.EN -- V12
+                u.GND -- GND
+                u.SW -- SW
+                u.BST -- SW
+                u.FB -- V5
+                SW -- coil: PowerInductor(4.7uH, amps: 3A) -- V5
+                V5 -- cout: Cap(22uF, volts: 25V) -- GND
+                board { size 50mm x 40mm; test-points none }
+            }
+            "#,
+        );
+        let d1 = crate::check(&buck_short);
+        assert!(
+            d1.0.iter().any(|x| x.code == "C015" && x.message.contains("u.BST") && x.message.contains("u.SW")),
+            "expected C015 for u.BST shorted to u.SW, got: {d1:?}"
+        );
+
+        let pump_short = design(
+            r#"
+            use passive
+            use connector/screw-terminal
+            use motor-driver/h-bridge
+            device PumpShort {
+                net V12 12V
+                net V3V3 3.3V
+                net CP_SHORT
+                net VCP
+                net IPROPI
+                net GND ground
+                j: Screw2
+                j.P1 -- V12
+                j.P2 -- GND
+                u: Drv8876
+                u.VM -- V12
+                u.PGND -- GND
+                u.GND -- GND
+                u.PAD -- GND
+                u.CPH -- CP_SHORT
+                u.CPL -- CP_SHORT
+                u.VCP -- VCP
+                u.nSLEEP -- V3V3
+                u."EN/IN1" -- V3V3
+                u."PH/IN2" -- GND
+                u.VREF -- V3V3
+                u.IPROPI -- IPROPI -- rip: Res(1.5k) -- GND
+                board { size 50mm x 40mm; test-points none }
+            }
+            "#,
+        );
+        let d2 = crate::check(&pump_short);
+        assert!(
+            d2.0.iter().any(|x| x.code == "C015" && x.message.contains("u.CPH") && x.message.contains("u.CPL")),
+            "expected C015 for u.CPH shorted to u.CPL, got: {d2:?}"
+        );
+
+        // Properly separated BST / SW stays quiet on C015.
+        let buck_ok = design(
+            r#"
+            use passive
+            use connector/screw-terminal
+            use power/ap63205
+            use inductor/fxl0630
+            device BuckOk {
+                net V12 12V
+                net V5 5V
+                net SW
+                net BST
+                net GND ground
+                j: Screw2
+                j.P1 -- V12
+                j.P2 -- GND
+                u: Ap63205
+                u.VIN -- V12
+                u.EN -- V12
+                u.GND -- GND
+                u.SW -- SW
+                u.BST -- BST -- cbst: Cap(100nF, volts: 16V) -- SW
+                u.FB -- V5
+                SW -- coil: PowerInductor(4.7uH, amps: 3A) -- V5
+                V5 -- cout: Cap(22uF, volts: 25V) -- GND
+                board { size 50mm x 40mm; test-points none }
+            }
+            "#,
+        );
+        let d3 = crate::check(&buck_ok);
+        assert!(!d3.0.iter().any(|x| x.code == "C015"), "unexpected C015 on valid buck: {d3:?}");
     }
 }

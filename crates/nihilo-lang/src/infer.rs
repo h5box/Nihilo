@@ -181,6 +181,9 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
                 continue; // `check` reports the missing supply.
             }
             let other = to.map_or(Some(own_ground(e, &g, part, ground)), |to| g.of_pin(e, part, to));
+            if net.is_some() && net == other {
+                continue; // `check` refuses a decoupling capacitor whose two ends lie on one net.
+            }
             // Capacitors between the right two nets that the source wrote.
             let candidates: Vec<usize> = (0..written)
                 .filter(|&c| e.parts[c].template.def.class == PartClass::Capacitor)
@@ -687,5 +690,92 @@ fn test_points(e: &mut Elab, notes: &mut Vec<Diag>) {
         let t = e.pin_terminal(p, 0);
         e.connect(t, on, &at);
         notes.push(Diag::note("I005", format!("added a test point on {name}")).at_opt(span.as_ref()).about(path).help(why));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Project, compile};
+    use std::path::Path;
+
+    fn compile_inline(source: &str) -> crate::Compiled {
+        let mut project = Project::detached();
+        project.registry.add_dir(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry")));
+        project.overlay.insert("hw/main.nhl".into(), source.into());
+        compile(&project)
+    }
+
+    #[test]
+    fn decoupling_skips_same_net() {
+        let bad = compile_inline(
+            r#"
+            use passive
+            use power/ap63205
+            use motor-driver/h-bridge
+            device Shorted {
+                net V12 12V
+                net V5 5V
+                net V3V3 3.3V
+                net SW
+                net CP_SHORT
+                net VCP
+                net IPROPI
+                net GND ground
+                u: Ap63205
+                u.VIN -- V12
+                u.EN -- V12
+                u.GND -- GND
+                u.SW -- SW
+                u.BST -- SW
+                u.FB -- V5
+                d: Drv8876
+                d.VM -- V12
+                d.PGND -- GND
+                d.GND -- GND
+                d.PAD -- GND
+                d.CPH -- CP_SHORT
+                d.CPL -- CP_SHORT
+                d.VCP -- VCP
+                d.nSLEEP -- V3V3
+                d."EN/IN1" -- V3V3
+                d."PH/IN2" -- GND
+                d.VREF -- V3V3
+                d.IPROPI -- IPROPI -- rip: Res(1.5k) -- GND
+                board { size 50mm x 40mm; test-points none }
+            }
+            "#,
+        );
+        let design = bad.design.as_ref().unwrap_or_else(|| panic!("{}", bad.diags.render(&bad.sources)));
+        let i001: Vec<&str> = bad.diags.0.iter().filter(|d| d.code == "I001").map(|d| d.message.as_str()).collect();
+        assert!(!i001.iter().any(|m| m.contains("u.BST")), "must not add shorted cap across u.BST..u.SW: {i001:?}");
+        assert!(!i001.iter().any(|m| m.contains("d.CPH")), "must not add shorted cap across d.CPH..d.CPL: {i001:?}");
+        for (_, p) in design.real_parts() {
+            if design.def(design.part_by_path(&p.path).unwrap()).class == nihilo_ir::PartClass::Capacitor {
+                assert!(p.pins.len() < 2 || p.pins[0] != p.pins[1], "shorted capacitor added: {}", p.path);
+            }
+        }
+        // Distinct nets still receive inferred decoupling capacitors.
+        let good = compile_inline(
+            r#"
+            use passive
+            use power/ap63205
+            device Good {
+                net V12 12V
+                net V5 5V
+                net SW
+                net BST
+                net GND ground
+                u: Ap63205
+                u.VIN -- V12
+                u.EN -- V12
+                u.GND -- GND
+                u.SW -- SW
+                u.BST -- BST
+                u.FB -- V5
+                board { size 50mm x 40mm; test-points none }
+            }
+            "#,
+        );
+        assert!(good.diags.0.iter().any(|d| d.code == "I001" && d.message.contains("u.BST to u.SW")), "{:?}", good.diags);
     }
 }
