@@ -167,7 +167,8 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
         if let Some(junction) = r.junction_c {
             let hot = if let Some(theta_jb) = r.theta_jb.filter(|_| !sinks.is_empty()) {
                 let own_share = watts / sinks.len() as f64;
-                let mut g = r.theta_ja.filter(|t| *t > 0.0).map_or(0.0, |t| 1.0 / t);
+                // theta-ja already includes the board path; behind a heat sink only the sink path conducts.
+                let mut g = 0.0;
                 let mut heat_in = watts;
                 for (si, s) in &sinks {
                     let r_path = theta_jb + s.through + s.to_air;
@@ -1650,10 +1651,12 @@ mod tests {
             codes(d, &[r])
         };
 
-        // AMS1117-3.3 (theta-jb 15 C/W, theta-ja 90 C/W, Tj_max 125 C) on 8 C/W sink through 1 C/W pad:
-        // R_eff = 90 || (15 + 1 + 8) = 18.95 C/W -> 1.41 W gives Tj = 66.7 C (safe), 5.0 W gives 134.7 C (too hot).
+        // AMS1117-3.3 (theta-jb 15 C/W, Tj_max 125 C) on 8 C/W sink through 1 C/W pad:
+        // R_eff = 15 + 1 + 8 = 24 C/W (theta-ja is not placed in parallel, as it already includes the board path).
+        // 1.41 W gives Tj = 73.8 C (safe); 4.0 W gives 136.0 C (too hot, would wrongly pass at 115.8 C with 90 || 24).
         let on_sink = board_with("28mm 19mm", "heatsink bottom 24mm x 24mm at 28mm 19mm 8C/W through 1C/W");
         assert_eq!(try_watts(&on_sink, "reg", 1.41), [""; 0]);
+        assert_eq!(try_watts(&on_sink, "reg", 4.0), ["S003 reg"]);
         assert_eq!(try_watts(&on_sink, "reg", 5.0), ["S003 reg"]);
         // A resistor without theta-jb / junction_c is still held to its bare wattage limit.
         assert_eq!(try_watts(&on_sink, "r1", 0.15), ["S003 r1"]);
