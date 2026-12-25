@@ -25,6 +25,11 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
 - **The first firmware** goes in through USB. If the computer finds no serial port, hold the pad `tboot` to the pad `tgnd` while
   you plug the cable in.
 - **Every later firmware** needs that too: while the board's own runs, its watchdog resets the chip in the middle of the loading.
+- The narrowest copper of the servos' 12 V carries 1.4 A per mm of width at 7.8 A. `nihilo fab` computes 22 K above the board
+  at the nominal 16 A, which makes 5 K at 7.8 A by the square of the current; the formula of IPC-2221 for an outer strip of that
+  density, 5.6 mm of 35 µm copper, gives 9 K. Neither has been measured.
+- A spark into a servo's socket runs through up to 45 mm of copper before a clamp takes it, where 10 mm are wanted. What
+  reaches the parts behind it is not computed: touch metal before you plug in a servo.
 - It speaks to servos at 1 Mbit/s only and refuses to set another rate.
 
 When the computer lost the board and does not find it again, though the cable is in, the button makes it look anew.
