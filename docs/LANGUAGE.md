@@ -212,7 +212,7 @@ board {
     heatsink bottom 30mm x 30mm at 25mm 20mm 4C/W through 0.5C/W   // see below
     copper 35um                          // 35 (1 oz), 70, 87.5, 122.5 or 157.5um
     color green;  finish hasl            // or leaded-hasl, enig
-    test-points auto                     // or none
+    test-points auto                     // or none: no test points, and no spots of bare copper for the jig
     rules { track 0.2mm; power-track 0.4mm; clearance 0.2mm; via 0.6mm drill 0.3mm; edge 0.5mm }
 
     place usb.j edge bottom at 14mm      // or left, right, top; `at` runs along the edge

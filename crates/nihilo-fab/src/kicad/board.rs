@@ -59,6 +59,9 @@ pub fn board(d: &Design, l: &Layout) -> String {
     for (i, h) in d.board.holes.iter().enumerate() {
         b.screw(i, h);
     }
+    for (i, s) in l.spots.iter().enumerate() {
+        b.spot(i, s);
+    }
     b.outline();
     for (i, c) in d.board.cutouts.iter().enumerate() {
         b.cutout(i, c);
@@ -443,6 +446,24 @@ impl Board<'_> {
     fn points(&self, ring: &[Point]) -> String {
         let some = |some: &[Point]| some.iter().map(|p| format!("(xy {})", self.sheet.xy(*p))).collect::<Vec<_>>().join(" ");
         ring.chunks(POINTS).map(some).collect::<Vec<_>>().join("\n      ")
+    }
+
+    /// Bare copper for a contact of the jig. No sheet of the circuit has it.
+    fn spot(&mut self, i: usize, s: &Spot) {
+        let at = Placement { part: 0, x_mm: s.x_mm, y_mm: s.y_mm, rot_deg: 0.0, face: s.face };
+        let name = format!("spot/{i}");
+        self.begin(&format!("Spot-{}", mm(s.diameter_mm)), &at, &name, "bare copper for the contact of a jig");
+        self.out.push_str("    (attr board_only exclude_from_pos_files exclude_from_bom)\n");
+        self.names(&at, &name, &format!("P{}", i + 1), &self.d.nets[s.net].name);
+        let _ = writeln!(
+            self.out,
+            "    (pad \"1\" smd circle (at 0 0) (size {size} {size}) (property pad_prop_testpoint) (layers \"{side}.Cu\" \"{side}.Mask\"){} (tstamp {}))",
+            self.net(Some(s.net)),
+            id(&format!("{name}/pad")),
+            size = mm(s.diameter_mm),
+            side = side(s.face),
+        );
+        self.out.push_str("  )\n");
     }
 
     /// A hole for a screw, and the room for its head on both sides.
