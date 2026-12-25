@@ -128,6 +128,15 @@ scenario restarted for 2s {
     expect pc "tick 12" by 2s
 }
 
+// A computer that sleeps finds the same device again, and need not ask who it is.
+scenario sleeps for 2s {
+    at 700ms set pc.asleep 1
+    at 1.5s set pc.asleep 0
+    expect pc "tick 5" by 700ms
+    expect pc never "tick" from 710ms to 1.52s
+    expect pc "tick 17" by 1.9s
+}
+
 // A program is loaded over the cable while a short watchdog runs. The device has to stay in its loader for as long as
 // the computer wants, here 3 s, and it runs again only when that has restarted it.
 scenario loaded for 6s {
@@ -148,4 +157,17 @@ scenario draws for 1.2s {
     expect current mcu 20.5mA..23.5mA from 620ms to 840ms
     expect current mcu 28mA..32mA from 860ms to 1.09s
     expect current mcu 17mA..20mA from 1.13s
+}
+
+// While a computer is there a deep sleep is none, or it would lose the port; a real one did not even see the device go, and
+// waited for answers for good. Without it the chip sleeps, and is found when the cable comes back. The lamp blinks on.
+scenario dozes for 6s {
+    at 600ms send pc "_"
+    expect pc "tick 15" by 1.65s
+    expect pc never "not fetched"
+    at 2s set pc.connected 0
+    // Awake for 2 ms of 50; five inputs that hang between the levels would add 0.45 mA.
+    expect current mcu 100uA..2.2mA from 2.2s to 4s
+    at 4s set pc.connected 1
+    expect pc "tick 5" from 4.1s to 6s
 }

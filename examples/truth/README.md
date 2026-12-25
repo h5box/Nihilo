@@ -1,6 +1,6 @@
 # Is the simulation true? Programs that ask a real chip
 
-Each directory here is a device: a bare ESP32-C3 on its USB cable, with firmware that measures its own chip and says
+Each directory here is a device: a bare ESP32-C3 on its USB cable, or in `stm32g4` an STM32G431, with firmware that measures its own chip and says
 `name value`. The same image runs in the simulation and on a board from a shop, and `nihilo compare` lays the two beside
 each other. `records/` holds what real chips have answered, all of revision 0.4, on 24 December 2026.
 
@@ -34,7 +34,7 @@ is what counts.
 | `cost`, `cost-more` | what short sequences of instructions take | `cost-*` |
 | `fifth` | when a UART begins to listen: a start bit that is already there, an answer that follows at once | `fifth-*` |
 | `asleep` | what the computer does with the port while it has the device disabled or sleeps, and whether the driver takes that for giving up; one record is of a port that is opened and closed, one of a computer that switches the device off, no computer has slept yet | `asleep-*` |
-| `sleeps` | how long `hal_sleep_deep()` really sleeps, and whether clocks, pins and the converter are all right afterwards (`steps.json`); three sleeps of 10 s for a meter in the cable (`long.json`) | - |
+| `sleeps` | how long `hal_sleep_deep()` really sleeps, and whether clocks, pins and the converter are all right afterwards (`steps.json`); three sleeps of 10 s for a meter in the cable (`long.json`); whether the port stays when a program wants to sleep with the plug in (`port.json`) | `sleeps-*` |
 | `found` | what the unit of the port shows while a computer finds the device (`steps.json`), and what the computer does with one that never answers (`mute.json`: a computer with a screen says that it does not know the device). **The simulation refuses it**: it does not know the words of the endpoints | `found-*` |
 | `box` | the black box of `firmware/black-box`: pressed twice, hung until the watchdog bites, read out. `nihilo replay FILE` in its directory plays what stands from `@box` to `@end` | `box-*` |
 | `box-flash` | the same box, written into the flash and read back after the watchdog has bitten | `box-flash-*` |
@@ -44,6 +44,7 @@ is what counts.
 | `box` | what a black box keeps over a hung program, a watchdog and a reset, and what noting costs. `nihilo replay ../records/box-2-revision-0.4.txt` in `box` plays the chip's own record | `box-*` |
 | `box-flash` | whether a box that was put into the flash comes back whole after the watchdog, and how long that keeps the program. In `box-flash`, `nihilo replay` plays the chip's own record, without the times before its lines | `box-flash-*` |
 | `speed` | every way to read the flash, and how fast it is. **The simulation refuses most of them**: it knows those that our own start-up code uses | `flash-reading-*` |
+| `stm32g4` | **an STM32G431**: cycles of instructions, the flash with and without its caches, a step of motor control from flash and from RAM, into an interrupt, the converter's scatter, the slow oscillator | none yet |
 | `soak` | hours of work: clock, beat, flash, settings, port; `PYTHONPATH=.. python soak.py LOG HOURS` listens | - |
 | `loader` | not a device: `watch.py` shows how long a chip stays in its loader over USB, `calm.py` stops its watchdogs in time (`PYTHONPATH=..`) | - |
 | `stairs` | what the chip draws in ten kinds of work, three seconds each, with a meter in the cable; `steps.py` averages the meter's file | `current-*` |
@@ -52,8 +53,26 @@ is what counts.
 A record whose name says `simulated` is what the simulation of that commit answered. `fourth-revision-0.4.txt` holds two runs one after the
 other, so in a comparison everything of the second is "not said".
 
+A chip whose port has died can be started anew without a hand at the board: `esptool` resets it into its loader, which hears what it is told even when its answers
+are lost. Four writes to registers then let the watchdog of the RTC restart it (TRM chapter 12): 0x50d83aa1 to RTC_CNTL_WDTWPROTECT_REG, 2000 to WDTCONFIG1, and
+`1<<31 | 5<<28 | 1<<8 | 2` to WDTCONFIG0. It was done so after the first try of `sleeps`.
+
 `board.py` resets the chip through the two control lines of its USB port. The driver of Windows passes RTS on only when
 DTR is set as well, and a write to a quiet port needs a time limit there: `lines.py`.
+
+## Ask an STM32G431
+
+The image of `stm32g4` runs on a NUCLEO-G431RB as it comes: the chip clocks itself, and PA2 and PA3 lead to the computer
+through the ST-LINK. No real chip has been asked yet, so the first record is worth the most.
+
+    cd examples/truth/stm32g4
+    nihilo firmware                                           # and the command that writes it, by st-flash of stlink-org
+    python ../board.py play steps.json log.json
+    python ../show.py --said log.json > record.txt
+    nihilo compare record.txt
+
+Differences to expect: the simulation counts no prefetch, so code that is not in the cache yet takes longer there (`all_code_2k_*`),
+and none of what a register behind the bridge to a slower bus costs (`ldr_tim6`); divisions always take their longest time (`udiv_*`).
 
 ## Which board to buy
 

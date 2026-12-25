@@ -5,6 +5,7 @@ use crate::gerber::Problem;
 use crate::inner::Span;
 use nihilo_geom::Point;
 use nihilo_geom::exact::Edge;
+use nihilo_ir::math::Exact as _;
 use std::collections::BTreeMap;
 
 const MAX_HOLES: usize = 200_000;
@@ -412,7 +413,7 @@ impl Reader {
             // The shorter of the two arcs with this radius.
             Some(r) => {
                 let (dx, dy) = (to.0 - from.0, to.1 - from.1);
-                let half = dx.hypot(dy) / 2.0;
+                let half = dx.hypot_(dy) / 2.0;
                 if half == 0.0 || half > r + 0.01 {
                     return Err("an arc whose radius does not fit its ends".into());
                 }
@@ -464,7 +465,7 @@ impl Reader {
             let sign = if value.starts_with('-') { -1.0 } else { 1.0 };
             let number: f64 = digits.parse().map_err(|_| format!("`{}` is no coordinate", shown(value)))?;
             let behind = if f.trailing_omitted { digits.len() as i32 - f.whole as i32 } else { f.fraction as i32 };
-            sign * number * 10f64.powi(-behind) * f.mm
+            sign * number * 10f64.powi_(-behind) * f.mm
         };
         if mm.abs() > 1e5 { Err(format!("coordinate `{}` lies outside any board", shown(value))) } else { Ok(mm) }
     }

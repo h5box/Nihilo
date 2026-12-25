@@ -14,7 +14,7 @@ from bam.simulate import Simulator
 from bam.testbench import Pendulum
 
 DT = 1e-3
-FIT = {"12V": ("feetech_sts3215_12V", "m1"), "7.4V": ("feetech_sts3215_7_4V", "m5")}
+FIT = {"12V": ("feetech_sts3215_12V", "m6"), "7.4V": ("feetech_sts3215_7_4V", "m6")}
 
 
 def is_the_fit(volts, row):
@@ -24,13 +24,22 @@ def is_the_fit(volts, row):
         "kt": p.actuator.model.kt.value,
         "ohms": p.R.value,
         "inertia": p.armature.value,
-        "friction": p.friction_base.value,
         "viscous": p.friction_viscous.value,
+        "friction": p.friction_base.value,
+        "by_motor": p.load_friction_motor.value,
+        "by_load": p.load_friction_external.value,
+        "still": p.friction_stribeck.value,
+        "still_by_motor": p.load_friction_motor_stribeck.value,
+        "still_by_load": p.load_friction_external_stribeck.value,
+        "still_by_motor2": p.load_friction_motor_quad.value,
+        "still_by_load2": p.load_friction_external_quad.value,
+        "slow": p.dtheta_stribeck.value,
+        "steep": p.alpha.value,
         "gain": p.error_gain_ratio.value * p.actuator.error_gain,
         "speed": p.max_velocity.value,
     }
     for name, value in found.items():
-        assert abs(row[name] - value) < 1e-3 * value, (volts, name, row[name], value)
+        assert abs(row[name] - value) < 1e-3 * value + 1e-6, (volts, name, row[name], value)
 
 
 def goals(random, n):
@@ -45,17 +54,19 @@ def goals(random, n):
     return random.uniform(0.2, 1.2) * np.sin(2 * np.pi * random.uniform(0.2, 2) * t)
 
 
-def compare(program, volts, random, acceleration):
+ROW = "kt ohms inertia viscous friction by_motor by_load still still_by_motor still_by_load still_by_motor2 still_by_load2 slow steep"
+
+
+def compare(program, volts, row, gear, random, acceleration):
     log = {"mass": random.uniform(0.05, 0.6), "arm_mass": 0.05, "length": random.uniform(0.1, 0.2)}
     start = random.uniform(-0.5, 0.5)
-    model = load_model(motor_name=FIT[volts][0], model="m1")
+    model = load_model(motor_name=FIT[volts][0], model=FIT[volts][1])
     model.actuator.testbench = Pendulum(log)
     model.actuator.vin = supply = float(volts[:-1])
     model.actuator.profile_acceleration = model.actuator.register_acceleration(0, acceleration, 1)
     model.q_offset.value = 0.0
-    kt, gain = model.kt.value, model.error_gain_ratio.value * model.actuator.error_gain
-    first = [kt, model.R.value, model.armature.value, model.friction_base.value, model.friction_viscous.value, gain]
-    first += [model.max_velocity.value, supply, log["mass"], log["arm_mass"], log["length"], start]
+    first = [row[name] for name in ROW.split()] + [gear, row["gain"], row["speed"]]
+    first += [supply, log["mass"], log["arm_mass"], log["length"], start]
     wanted = goals(random, 3000)
     text = " ".join(repr(float(x)) for x in first) + f" {acceleration}\n" + "\n".join(repr(float(x)) for x in wanted)
     ours = np.array(subprocess.run([program], input=text, capture_output=True, text=True, check=True).stdout.split(), float)
@@ -75,11 +86,17 @@ def main(program, table):
     for volts, row in servos.items():
         is_the_fit(volts, row)
         # Register 85: as LeRobot sets it, and as the factory does.
-        errors = [compare(program, volts, random, a) for a in [254] * 15 + [50] * 5]
-        most, mean = max(e.max() for e in errors), np.mean(errors)
-        print(f"{volts}: {len(errors)} runs of 3 s, {mean:.3f} deg apart on the average, {most:.3f} deg at most")
+        def apart(gear):
+            errors = [compare(program, volts, row, gear, random, a) for a in [254] * 15 + [50] * 5]
+            most, mean = max(e.max() for e in errors), np.mean(errors)
+            print(f"{volts}, gear {gear}: {len(errors)} runs of 3 s, {mean:.3f} deg apart on the average, {most:.3f} at most")
+            return most, mean
+
         # A step of the encoder, which BAM does not have, is 0.088 deg.
+        most, mean = apart(0)
         assert most < 1.0 and mean < 0.1
+        # What the package adds to BAM for the stall. The servo for 7.4 V throws these pendulums with all that it has.
+        apart(row["gear"])
 
 
 if __name__ == "__main__":

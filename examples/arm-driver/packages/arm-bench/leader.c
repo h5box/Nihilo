@@ -20,6 +20,7 @@ static void leader_wakes(nh_part *p, void *state, nh_time at);
 
 /* No constant of an enum: it is more than an int holds, and on Windows an enum is no larger. */
 #define CYCLE (20 * NH_MS)
+#define SLOW (5 * NH_MS) /* for an answer of the board */
 
 enum {
     SERVOS = 6,
@@ -48,7 +49,9 @@ typedef struct {
     bool answered[SERVOS + 1], silent[SERVOS + 1];
     bool going;
     uint32_t round_from;
-    int board[3]; /* state, why, servo as last told */
+    int board[3];  /* state, why, servo as last told */
+    nh_time asked; /* the board, how it is */
+    bool slow;     /* it took longer than SLOW */
 } leader;
 
 static void say(nh_part *p, const char *text) {
@@ -174,6 +177,15 @@ static void told_by_board(nh_part *p, leader *l, const uint8_t *data) {
     say(p, text);
 }
 
+static void answers_after(nh_part *p, leader *l, nh_time took) {
+    if ((took > SLOW) == l->slow)
+        return;
+    char text[80];
+    l->slow = !l->slow;
+    snprintf(text, sizeof text, "board answers %s, after %.1f ms", l->slow ? "late" : "in time", (double)took / NH_MS);
+    say(p, text);
+}
+
 static void leader_hears(nh_part *p, void *state, uint8_t byte) {
     leader *l = state;
     if (nh_stimulus(p, STIM_PROGRAM) < 0.5) {
@@ -202,6 +214,7 @@ static void leader_hears(nh_part *p, void *state, uint8_t byte) {
     uint8_t id = l->packet[2], n = (uint8_t)(l->packet[3] - 2);
     const uint8_t *data = l->packet + 5;
     if (id == BOARD && n == 3) {
+        answers_after(p, l, nh_now(p) - l->asked);
         told_by_board(p, l, data);
     } else if (id >= 1 && id <= SERVOS && n == 2) {
         int at = data[0] | data[1] << 8, off = abs(at - l->goal[id]);
@@ -240,8 +253,10 @@ static void cycle(nh_part *p, leader *l) {
         lead(p, l);
     if (go)
         ask_where(p, l);
-    if (l->cycle % BOARD_EVERY == 0)
+    if (l->cycle % BOARD_EVERY == 0) {
+        l->asked = nh_now(p);
         send(p, l, BOARD, 2, (const uint8_t[]){BOARD_STATE, 3}, 2);
+    }
     l->cycle++;
 }
 

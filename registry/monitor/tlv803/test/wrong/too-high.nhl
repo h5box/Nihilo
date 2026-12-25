@@ -1,0 +1,20 @@
+// C004 C010
+// A tenth more than it bears.
+use passive
+use monitor/tlv803
+use world/bench-supply
+
+device Wrong {
+    net MAIN 7.7V
+    net OUT
+    net GND ground
+    u: Tlv803s
+    u.VDD -- MAIN
+    u.GND -- GND
+    u.RESET -- OUT -- r1: Res(10k) -- MAIN
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+}

@@ -11,6 +11,7 @@ use model/converter
 // 10 ns times input voltage and current and 0.5 nC in each period, from figure 16 with 21 mohm in the coil.
 // Left out: the thermal shutdown, the 50 us from EN to the first pulse, that VOS holds the output at 7.4 V when FB
 // comes off, that FSW must be low at the start.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Tps62130 {
     class regulator
     brief "TPS62130RGTR, 3 A, 2.5 MHz, QFN-16"

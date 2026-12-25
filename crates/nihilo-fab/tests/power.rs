@@ -92,6 +92,24 @@ fn pin(d: &Design, part: &str, name: &str) -> PinRef {
     PinRef { part, pin: d.def(part).pins.iter().position(|p| p.name == name).unwrap() }
 }
 
+/// Half of the common transistors have drain pins of their own that touch the tab. Its vias keep
+/// away from them, as from any pad where solder is needed.
+#[test]
+fn vias_of_a_tab_spare_the_pins_that_touch_it() {
+    let parts = "net VIN 24V amps 10A\nnet OUT amps 10A\nnet GND ground\nin: Header4\nin.P1 -- VIN\nin.P2 -- VIN\nin.P3 -- GND\nin.P4 -- GND\nout: Header4\nout.P1 -- OUT\nout.P2 -- OUT\nout.P3 -- GND\nout.P4 -- GND\nq: Bsc014n06ns\nq.D -- VIN\nq.S -- OUT\nq.G -- r: Res(10k) -- OUT";
+    let d = boards::device(&format!(
+        "use passive, connector/header, transistor/mosfet\ndevice T {{\n{parts}\nboard {{ size 40mm x 30mm; layers 4; test-points none; rules {{ track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.3mm }} }}\n}}"
+    ));
+    let l = layout(&d, &LayoutOptions { seed: 0, effort: 1 }).unwrap_or_else(|e| panic!("{}", e.0[0].message));
+    let found: Vec<String> = drc(&d, &l).0.into_iter().filter(|f| f.code == "F018").map(|f| f.message).collect();
+    assert!(found.is_empty(), "{found:#?}");
+    let q = l.placements.iter().find(|p| d.parts[p.part].path == "q").unwrap();
+    let tab = q.pads(d.footprint(q.part)).filter(|(pad, ..)| pad.num == "EP").map(|(pad, at, _)| (pad.w * pad.h, at));
+    let (_, at) = tab.max_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
+    let within = l.vias.iter().filter(|v| (v.x_mm - at.0).abs() < 2.1 && (v.y_mm - at.1).abs() < 2.1).count();
+    assert_eq!(within, 4 * 5, "one for each millimetre of 3.85 mm x 4.52 mm");
+}
+
 /// What the rule of the product refuses, whichever bridge carries all of the current.
 fn too_hot(d: &Design, l: &Layout, phases: usize, amps: f64) -> Vec<String> {
     let mut hot: Vec<String> = Vec::new();
@@ -178,14 +196,68 @@ fn what_is_plugged_in_has_no_copper() {
     assert!(l.unrouted.is_empty() && remarks(&d, &l).0.iter().all(|f| f.code != "F029"));
 }
 
+/// A chip that switches 2.5 A through pads of 0.7 square millimetres each, between two terminals.
+/// `volts` stands after the current of both nets.
+fn small_switch(volts: &str) -> Design {
+    let parts = "a: Screw2\na.P1 -- VIN\na.P2 -- GND\nb: Screw2\nb.P1 -- OUT\nb.P2 -- GND\nu: Tps259474\nu.IN -- VIN\nu.OUT -- OUT\nu.GND -- GND\nu.PGTH -- GND\nu.OVLO -- GND\nVIN -- up: Res(1M) -- u.EN_UVLO\nu.ILM -- limit: Res(1.5k) -- GND\nu.ITIMER -- timer: Cap(22nF) -- GND\nVIN -- cin: Cap(1uF, 50V) -- GND\nOUT -- led: Res(10k) -- shown: Led(green) -- GND";
+    boards::device(&format!(
+        "use passive, connector/screw-terminal, power/tps259474, led/indicator\ndevice T {{\nnet VIN amps 2.5A{volts}\nnet OUT amps 2.5A{volts}\nnet GND ground\n{parts}\nboard {{ size 40mm x 30mm; layers 2; test-points none }}\n}}"
+    ))
+}
+
+/// The current decides about the copper, whether the source says a voltage or not, also where it
+/// ends at a chip with small pads.
+#[test]
+fn a_current_gets_its_copper_without_a_voltage() {
+    let [mut told, silent] = [" volts 14V", ""].map(small_switch);
+    // As `net VIN 14V amps 2.5A` says it.
+    for net in &mut told.nets {
+        if net.class.amps.is_some() {
+            (net.kind, net.volts) = (NetKind::Power, Some(14.0));
+        }
+    }
+    let placed = layout(&silent, &LayoutOptions { seed: 0, effort: 1 }).unwrap_or_else(|e| panic!("{}", e.0[0].message));
+    let copper = |d: &Design| {
+        let l = nihilo_fab::route(d, placed.placements.clone(), 0);
+        assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
+        for (from, to) in [(pin(d, "a", "P1"), pin(d, "u", "IN")), (pin(d, "u", "OUT"), pin(d, "b", "P1"))] {
+            let net = d.parts[from.part].pins[from.pin].unwrap();
+            let hot = heat_of(d, &l, net, from, to, 2.5);
+            assert!(hot.iter().all(|f| f.severity != Severity::Error), "{hot:#?}");
+        }
+        serde_json::to_string(&(l.tracks, l.vias, l.pours)).unwrap()
+    };
+    assert_eq!(copper(&told), copper(&silent));
+}
+
+/// Copper too thin for what the source says is told, also where the current ends at small pads.
+#[test]
+fn thin_copper_to_a_small_chip_is_told() {
+    let d = small_switch("");
+    let mut thin = d.clone();
+    thin.nets.iter_mut().for_each(|n| n.class.amps = None);
+    let l = layout(&thin, &LayoutOptions { seed: 0, effort: 1 }).unwrap_or_else(|e| panic!("{}", e.0[0].message));
+    let told = remarks(&d, &l).0.into_iter().find(|f| f.code == "F029");
+    // 25 K by the physics: more than the 10 K from which it speaks, less than the 30 K of an error.
+    let (severity, rise) = told.map(|f| (f.severity, f.data["rise_kelvin"].as_f64().unwrap())).expect("2.5 A in tracks for signals");
+    assert!(severity == Severity::Note && (10.0..30.0).contains(&rise), "{severity:?} {rise}");
+}
+
 /// More than there is room for: it is told why the search goes on, and in the end that it was in
 /// vain. A net that carries little is no reason for either.
 #[test]
 fn what_does_not_fit_is_told() {
+    // On a slow machine it also says that it is alive.
+    let is_reason = |what: &str| !what.contains(" attempts done, ");
     let try_with = |amps: f64| {
         let d = bridge(2, 1, amps, false);
         let mut said = Vec::new();
-        let l = layout_for(&d, &Shown::default(), &LayoutOptions { seed: 0, effort: 1 }, &mut |what| said.push(what.to_string())).unwrap();
+        let l = layout_for(&d, &Shown::default(), &LayoutOptions { seed: 0, effort: 1 }, &mut |what| {
+            if is_reason(what) {
+                said.push(what.to_string());
+            }
+        })
+        .unwrap();
         let warm = remarks(&d, &l).0.into_iter().find(|f| f.code == "F029");
         (said, warm.map(|f| (f.severity, f.message)))
     };
@@ -266,4 +338,27 @@ fn currents_get_areas() {
     for (name, found) in paper::kicad(&dir).into_iter().flatten() {
         assert!(found.is_empty(), "KiCad on {name}: {found:#?}");
     }
+}
+
+/// At 48 V copper outside keeps 0.3 mm (IPC-2221, table 6-1) where 0.2 mm do for everybody else,
+/// but at the pins of a chip that stand closer. How far parts are apart is up to the placer.
+/// Pins that measure at a shunt keep it as well, on their way out of its pad and everywhere else.
+#[test]
+fn high_volts_get_their_distance() {
+    std::thread::scope(|s| {
+        for (layers, phases, amps, places) in BOARDS {
+            s.spawn(move || {
+                let mut d = bridge(layers, phases, amps, true);
+                for n in d.nets.iter_mut().filter(|n| ["VBUS", "PH", "LOW"].iter().any(|x| n.name.starts_with(x))) {
+                    n.volts = Some(48.0);
+                }
+                let l = route_cool(&d, serde_json::from_str(places).unwrap(), 0);
+                assert!(l.unrouted.is_empty(), "{layers} layers, {amps} A: {:?}", l.unrouted);
+                let two_pads = |f: &Diag| f.message.matches("pad ").count() == 2;
+                let found: Vec<String> =
+                    drc(&d, &l).0.into_iter().filter(|f| f.severity == Severity::Error && !two_pads(f)).map(|f| f.message).collect();
+                assert!(found.is_empty(), "{layers} layers, {amps} A: {found:#?}");
+            });
+        }
+    });
 }

@@ -35,7 +35,7 @@ typedef struct talker {
 
 typedef struct bench_shaft {
     nh_time at;
-    double angle, speed, torque, inertia, low, high;
+    double angle, speed, torque, inertia, dry, viscous, low, high;
     bool stops;
 } bench_shaft;
 
@@ -49,13 +49,15 @@ struct bench {
     nh_out wire[MAX_PINS], drive[MAX_PINS], pull[MAX_PINS];
     bool hears_pulses[MAX_PINS];
     bench_train train[MAX_PINS];
-    bool pulled_up[MAX_PINS], level[MAX_PINS], told[MAX_PINS];
+    bool hangs[MAX_PINS], pulled_up[MAX_PINS], level[MAX_PINS], told[MAX_PINS];
     double volts[MAX_PINS], load[MAX_PINS];
     double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES], amps[MAX_VALUES];
     bench_shaft shaft[MAX_PINS];
     double ambient;
     bool settling;
     int moves;  /* of the state, one for each call of the model */
+    int stays;  /* so many calls yet before it moves */
+    int seldom; /* calls from one move to the next, 0 for a move with each */
     bool fixed; /* it stays where it is: translated code is under way */
     int edges, room, faults;
     bench_edge *edge;
@@ -63,6 +65,8 @@ struct bench {
     talker talker[MAX_PORTS];
     nh_out sends[MAX_PINS]; /* a message under way, which goes before `drive` */
     char said[MAX_TEXT], log[MAX_TEXT];
+    uint8_t aired[NH_RADIO_BYTES];
+    size_t air; /* bytes of the last packet */
 };
 
 bench *bench_new(const nh_model *m, int pins) {
@@ -87,11 +91,16 @@ void bench_free(bench *b) {
     free(b);
 }
 
+void bench_moves_every(bench *b, int calls) {
+    b->seldom = calls - 1;
+}
+
 /* The state at a new address, the old one spoiled. */
 static void *moved(bench *b) {
     b->moves++;
-    if (b->fixed)
+    if (b->fixed || b->stays-- > 0)
         return b->state;
+    b->stays = b->seldom;
     void *next = malloc(b->m->state_size + 1);
     memcpy(next, b->state, b->m->state_size);
     memset(b->state, 0xa5, b->m->state_size);
@@ -200,6 +209,10 @@ void bench_pull_up(bench *b, int pin) {
 
 void bench_volts(bench *b, int pin, double volts) {
     b->volts[pin] = volts;
+}
+
+void bench_hangs(bench *b, int pin, bool hangs) {
+    b->hangs[pin] = hangs;
 }
 
 void bench_amps(bench *b, int element, double amps) {
@@ -377,6 +390,20 @@ void bench_tell(bench *b, int port, const nh_msg *m) {
     told(b, port, m);
     settle(b);
 }
+
+uint32_t bench_spi(bench *b, int port, uint32_t in, int bits) {
+    bench_check(b->on && b->m->spi, "the model answers on SPI", __FILE__, __LINE__);
+    uint32_t out = b->m->spi(&b->part, moved(b), port, in, bits);
+    settle(b);
+    return out;
+}
+unsigned bench_sound(bench *b, int port, uint32_t left, uint32_t right, int bits, double frames, uint32_t out[2]) {
+    bench_check(b->on && b->m->sound, "the model hears I2S", __FILE__, __LINE__);
+    nh_msg m = nh_sound_frame(left, right, bits, (uint32_t)(1e12 / frames / 2 / bits + 0.5));
+    unsigned puts = b->m->sound(&b->part, moved(b), port, &m, out);
+    settle(b);
+    return puts;
+}
 const nh_msg *bench_listens(const bench *b, int port) {
     return b->talker[port].listens ? &b->talker[port].as : NULL;
 }
@@ -537,9 +564,17 @@ bench_train bench_pulses(const bench *b, int pin) {
 bool nh_level(nh_part *p, int pin) {
     return p->b->level[pin];
 }
+bool nh_wired(const nh_part *p, int pin) {
+    (void)p, (void)pin;
+    return true;
+}
 double nh_volts(nh_part *p, int pin) {
     double v = p->b->volts[pin];
     return isnan(v) ? (p->b->level[pin] ? 3.3 : 0) : v;
+}
+bool nh_hangs(nh_part *p, int pin) {
+    const bench *b = p->b;
+    return b->hangs[pin] && b->drive[pin] == NH_Z && b->pull[pin] == NH_Z;
 }
 double nh_amps(nh_part *p, int element) {
     return p->b->amps[element];
@@ -555,8 +590,14 @@ static bench_shaft *shaft_of(nh_part *p, int pin) {
     s->at = p->b->now;
     if (!(s->inertia > 0))
         return s;
-    double faster = s->torque / s->inertia, to = s->angle + (s->speed + faster * t / 2) * t;
-    s->speed += faster * t;
+    /* Friction slows down and never turns back: pieces of 10 us, their friction at the end of each. */
+    int pieces = (int)ceil(t / 1e-5);
+    double h = pieces ? t / pieces : 0, to = s->angle;
+    for (int i = 0; i < pieces; i++) {
+        double mass = s->inertia / h, pushed = mass * s->speed + s->torque, before = s->speed;
+        s->speed = copysign(fmax(fabs(pushed) - s->dry, 0), pushed) / (mass + s->viscous);
+        to += (before + s->speed) / 2 * h;
+    }
     bool stands = s->stops && (to < s->low || to > s->high);
     s->angle = !stands ? to : to < s->low ? s->low : s->high;
     s->speed = stands ? 0 : s->speed;
@@ -573,6 +614,13 @@ void nh_torque(nh_part *p, int pin, double newton_metres) {
 }
 void nh_inertia(nh_part *p, int pin, double kgm2) {
     shaft_of(p, pin)->inertia = kgm2;
+}
+void nh_friction(nh_part *p, int pin, double dry, double viscous) {
+    bench_shaft *s = shaft_of(p, pin);
+    bench_check(dry >= 0 && viscous >= 0, "friction does not drive, for which the runtime ends otherwise", __FILE__,
+                __LINE__);
+    s->dry = dry;
+    s->viscous = viscous;
 }
 void nh_stops(nh_part *p, int pin, double lowest, double highest) {
     bench_shaft *s = shaft_of(p, pin);
@@ -653,6 +701,20 @@ void nh_console(nh_part *p, uint8_t byte) {
         p->b->said[n] = (char)byte;
 }
 
+void nh_radio(nh_part *p, const void *bytes, size_t length) {
+    p->b->air = length < NH_RADIO_BYTES ? length : NH_RADIO_BYTES;
+    memcpy(p->b->aired, bytes, p->b->air);
+}
+const void *bench_aired(const bench *b, size_t *length) {
+    *length = b->air;
+    return b->aired;
+}
+void bench_radio(bench *b, const void *bytes, size_t length) {
+    if (b->on && b->m->radio)
+        b->m->radio(&b->part, moved(b), bytes, length);
+    settle(b);
+}
+
 static void add_line(bench *b, const char *mark, const char *format, va_list args) {
     size_t n = strlen(b->log);
     n += (size_t)snprintf(b->log + n, MAX_TEXT - n, "%.9f %s", (double)b->now * 1e-12, mark);
@@ -663,6 +725,13 @@ static void add_line(bench *b, const char *mark, const char *format, va_list arg
 }
 
 void nh_note(nh_part *p, const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    add_line(p->b, "", format, args);
+    va_end(args);
+}
+
+void nh_note_once(nh_part *p, const char *format, ...) {
     va_list args;
     va_start(args, format);
     add_line(p->b, "", format, args);

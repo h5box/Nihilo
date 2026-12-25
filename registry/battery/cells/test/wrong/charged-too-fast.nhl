@@ -1,0 +1,41 @@
+// S002 S003
+use passive
+use battery/cells
+use world/bench-supply
+use world/bench-load
+
+// A supply of 5 V straight at two lithium cells: 1 A for one that bears 0.5 A, 12 A for one that bears 9 A.
+device Wrong {
+    net GND ground
+    net POUCH 3.7V
+    net ROUND 3.6V
+    net HIGH 5V
+    pouch: Lp503035
+    pouch.PLUS -- POUCH
+    pouch.MINUS -- GND
+    round: Inr18650P30b
+    round.PLUS -- ROUND
+    round.MINUS -- GND
+    POUCH -- r1: Res(100k) -- GND
+    ROUND -- r2: Res(100k) -- GND
+    HIGH -- r3: Res(10k) -- GND
+    harness {
+        high: BenchSupply
+        high.P -- HIGH
+        high.N -- GND
+        fill: BenchLoad
+        fill.P -- HIGH
+        fill.N -- POUCH
+        refill: BenchLoad
+        refill.P -- HIGH
+        refill.N -- ROUND
+    }
+}
+
+scenario fill for 0.5s {
+    set high.volts 5V
+    set pouch.charge 0.5
+    set round.charge 0.5
+    set fill.amps 1A
+    set refill.amps 12A
+}

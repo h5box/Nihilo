@@ -134,8 +134,8 @@ def findings(name, tip, base):
             text = line[1:]
             (added if line[0] == "+" else removed).append(text)
             asserts[path] += len(re.findall(r"\bassert\w*!|\bexpect ", text)) * (1 if line[0] == "+" else -1)
-            # The rules themselves, and this list, may name what they forbid.
-            if line[0] == "+" and not path.startswith(("plan/", "tools/")) and path != "CLAUDE.md":
+            # The rules themselves, this list and our own licence may name what they forbid.
+            if line[0] == "+" and not path.startswith(("plan/", "tools/")) and path not in ("CLAUDE.md", "LICENSE", "NOTICE", "README.md"):
                 out += [(what, path, text.strip()) for what, p in SUSPECT if re.search(p, text)]
     close()
     out += [("fewer assertions", p, f"{n}") for p, n in asserts.items() if n < 0]

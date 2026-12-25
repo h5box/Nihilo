@@ -1,0 +1,149 @@
+package "1.0.0"
+brief "Small colour screens for SPI"
+use model/spi
+use display/oled-096
+
+// Both sheets are of Wisevision Optronics: N096-1608TBBIG11-H13, revision B of 6 December 2019, and
+// N114-2413THBIG01-H13, revision A of 8 May 2020. Of the controllers they only name the type; limits of time and of
+// levels are in "ST7735S", version 2.1, and "ST7789V", version 1.3, of Sitronix.
+//
+// Nowhere stands at which place of the controller's memory the glass begins, in which order its colours stand and
+// whether it shows the negative. The model and the driver take the middle of the memory and what is usual for such
+// glass: an estimate, and the first thing to look at on the first real one. `tft_glass` in tft.h says how to repair it.
+//
+// The light is one white LED without a resistor: 3.0 V at 20 mA, 2.9 to 3.1 V. From 3.3 V it wants a resistor of
+// 22 ohm and, for whoever wants to dim it, a transistor behind LEDK. With 15 ohm it could be more than its 20 mA.
+
+part Tft096 {
+    class display
+    brief "0.96 inch IPS screen, 80 x 160 pixels in colour, ST7735S, SPI, tail to be soldered"
+    // The controller's share of the supply. Its own supply for the levels has no finger: it is taken to be VDD.
+    cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; leakage 1uA }
+    pin 1 2 9 NC no-connect
+    // The controller would answer on it, too. Neither model nor driver asks it anything.
+    pin 3 SDA bidir cell in
+    pin 4 SCL input cell in
+    // Low with a command, high with data.
+    pin 5 RS input cell in
+    // Low for at least 10 us after VDD has come.
+    pin 6 RESET input cell in
+    pin 7 CS input cell in
+    pin 8 13 GND ground
+    pin 10 VDD power-in operating 2.5V..3.3V absolute -0.3V..4.6V
+    pin 11 LEDK passive
+    pin 12 LEDA passive max 20mA
+    // A period of 66 ns for writing.
+    port spi SPI { sck SCL; mosi SDA; cs CS; max 15.15MHz }
+    need decoupling VDD 100nF within 10mm
+    model {
+        // 2 mA are typical while it shows something. The model tells it when it sleeps.
+        load self VDD GND amps 20uA volts_min 1V
+        // The typical voltage at 20 mA; how steep the curve is, is an estimate.
+        diode light LEDA K is 1.6e-21 n 2.5 rs 7.1ohm
+        // 0.9 ohm together. Through the coil goes a tenth of the current, smoothed over 20 ms as by an eye.
+        resistor shunt K LEDK ohms 1ohm
+        inductor eye K LEDK henries 0.2H dcr 9ohm
+    }
+    rating { ambient -20C..70C }
+    // Where it starts and stops is not said: both are estimates.
+    behavior "tft096.c" { symbol tft096; supply VDD on 2.2V off 2V }
+    driver "tft.c" "tft.h" "display/oled-096/font8x8.h"
+    source {
+        maker "Wisevision"; mpn "N096-1608TBBIG11-H13"; lcsc "C2890616"
+        by-hand; fitting "Lay the screen face down below its place, fingers of the tail on the pads, finger 1 at the dot; solder them, then fold the screen up over its tail."
+        price 1.8544USD; price 1.5552USD from 10; price 1.2462USD from 56
+        price 1.0594USD from 112; price 0.9768USD from 504; price 0.9404USD from 840
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/2fcf1691a36c56b1ed6d83dcbd39868e.pdf"
+    }
+    // The sheet has the tail and no pads: these are as wide as its fingers and a little, begin 0.5 mm before their bare
+    // end and go on for 1 mm beyond the tail, for the iron. The middle is that of the screen.
+    footprint "TFT096" {
+        pad 1 rect 0.4mm x 3.5mm at 4.2mm -1.425mm
+        pad 2 rect 0.4mm x 3.5mm at 3.5mm -1.425mm
+        pad 3 rect 0.4mm x 3.5mm at 2.8mm -1.425mm
+        pad 4 rect 0.4mm x 3.5mm at 2.1mm -1.425mm
+        pad 5 rect 0.4mm x 3.5mm at 1.4mm -1.425mm
+        pad 6 rect 0.4mm x 3.5mm at 0.7mm -1.425mm
+        pad 7 rect 0.4mm x 3.5mm at 0mm -1.425mm
+        pad 8 rect 0.4mm x 3.5mm at -0.7mm -1.425mm
+        pad 9 rect 0.4mm x 3.5mm at -1.4mm -1.425mm
+        pad 10 rect 0.4mm x 3.5mm at -2.1mm -1.425mm
+        pad 11 rect 0.4mm x 3.5mm at -2.8mm -1.425mm
+        pad 12 rect 0.4mm x 3.5mm at -3.5mm -1.425mm
+        pad 13 rect 0.4mm x 3.5mm at -4.2mm -1.425mm
+        // The screen lies over all of this, and its fold sticks out below.
+        courtyard 13.9mm x 28.95mm at 0mm -0.3mm
+        pin1 4.95mm -0.025mm
+    }
+    // On its tail and the solder; 0.5 mm for both is an estimate.
+    body 13.5mm x 27.95mm x 1.5mm at 0mm 0mm 0.5mm color "#101216"
+    // What can be seen, and 0.3 mm around it, as the sheet asks for.
+    opening window 11.4mm x 22.3mm at 0mm 1.425mm 2mm
+}
+
+part Tft114 {
+    class display
+    brief "1.14 inch IPS screen, 135 x 240 pixels in colour, ST7789V, SPI, tail to be soldered"
+    // The controller's share of the supply. Its own supply for the levels has no finger: it is taken to be VDD.
+    cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; leakage 1uA }
+    pin 1 2 9 NC no-connect
+    // The controller would answer on it, too. Neither model nor driver asks it anything.
+    pin 3 SDA bidir cell in
+    pin 4 SCL input cell in
+    // Low with a command, high with data.
+    pin 5 RS input cell in
+    // Low for at least 10 us after VDD has come.
+    pin 6 RESET input cell in
+    pin 7 CS input cell in
+    pin 8 13 GND ground
+    pin 10 VDD power-in operating 2.4V..3.3V absolute -0.3V..4.6V
+    pin 11 LEDK passive
+    pin 12 LEDA passive
+    // A period of 66 ns for writing.
+    port spi SPI { sck SCL; mosi SDA; cs CS; max 15.15MHz }
+    need decoupling VDD 100nF within 10mm
+    model {
+        // 8 mA are typical while it shows something. The model tells it when it sleeps.
+        load self VDD GND amps 20uA volts_min 1V
+        // The typical voltage at 20 mA; how steep the curve is, is an estimate.
+        diode light LEDA K is 1.6e-21 n 2.5 rs 7.1ohm
+        // 0.9 ohm together. Through the coil goes a tenth of the current, smoothed over 20 ms as by an eye.
+        resistor shunt K LEDK ohms 1ohm
+        inductor eye K LEDK henries 0.2H dcr 9ohm
+    }
+    rating { ambient -20C..70C }
+    // Where it starts and stops is not said: both are estimates.
+    behavior "tft114.c" { symbol tft114; supply VDD on 2.2V off 2V }
+    driver "tft.c" "tft.h" "display/oled-096/font8x8.h"
+    source {
+        maker "Wisevision"; mpn "N114-2413THBIG01-H13"; lcsc "C2890618"
+        by-hand; fitting "Lay the screen face down below its place, fingers of the tail on the pads, finger 1 at the dot; solder them, then fold the screen up over its tail."
+        price 2.5663USD; price 2.1696USD from 10; price 1.921USD from 48
+        price 1.6675USD from 96; price 1.5523USD from 480; price 1.5029USD from 1440
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f64ec1f732b5f9f63f9ce122eb641484.pdf"
+    }
+    // The sheet has the tail and no pads: these are as wide as its fingers and a little, begin 0.5 mm before their bare
+    // end and go on for 1 mm beyond the tail, for the iron. The middle is that of the screen.
+    footprint "TFT114" {
+        pad 1 rect 0.4mm x 3.5mm at 4.26mm -2.4mm
+        pad 2 rect 0.4mm x 3.5mm at 3.56mm -2.4mm
+        pad 3 rect 0.4mm x 3.5mm at 2.86mm -2.4mm
+        pad 4 rect 0.4mm x 3.5mm at 2.16mm -2.4mm
+        pad 5 rect 0.4mm x 3.5mm at 1.46mm -2.4mm
+        pad 6 rect 0.4mm x 3.5mm at 0.76mm -2.4mm
+        pad 7 rect 0.4mm x 3.5mm at 0.06mm -2.4mm
+        pad 8 rect 0.4mm x 3.5mm at -0.64mm -2.4mm
+        pad 9 rect 0.4mm x 3.5mm at -1.34mm -2.4mm
+        pad 10 rect 0.4mm x 3.5mm at -2.04mm -2.4mm
+        pad 11 rect 0.4mm x 3.5mm at -2.74mm -2.4mm
+        pad 12 rect 0.4mm x 3.5mm at -3.44mm -2.4mm
+        pad 13 rect 0.4mm x 3.5mm at -4.14mm -2.4mm
+        // The screen lies over all of this, and its fold sticks out below.
+        courtyard 18mm x 32mm at 0mm -0.3mm
+        pin1 5.01mm -1mm
+    }
+    // On its tail and the solder; 0.5 mm for both is an estimate.
+    body 17.6mm x 31mm x 1.6mm at 0mm 0mm 0.5mm color "#101216"
+    // What can be seen, and 0.3 mm around it, as the sheet asks for.
+    opening window 15.46mm x 25.51mm at 0mm 1.45mm 2.1mm
+}

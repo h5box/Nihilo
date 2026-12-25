@@ -46,6 +46,7 @@ typedef enum {
     JOINT_NO_MOTOR,       /* calibration: a phase is open, or the resistance cannot be */
     JOINT_NO_TURN,        /* calibration: the rotor did not follow the field */
     JOINT_WRONG_MOTOR,    /* calibration: other pole pairs than `poles` */
+    JOINT_UNGUARDED,      /* one of two ways to stop does not work: see `unguarded` */
 } joint_fault;
 
 typedef enum {
@@ -119,9 +120,11 @@ typedef struct {
     float bus;        /* V */
     uint32_t encoder; /* fraction of a turn */
     bool encoder_ok;
-    bool tripped; /* the gate driver has switched off by itself */
-    bool asleep;  /* something else, such as an emergency stop, has taken the gate driver's enable
-                   * or its supply away, or it is waking up: `amps` say nothing */
+    bool tripped;   /* the gate driver has switched off by itself */
+    bool asleep;    /* something else, such as an emergency stop, has taken the gate driver's enable
+                     * or its supply away, or it is waking up: `amps` say nothing */
+    bool unguarded; /* an emergency stop has not come through on every way that it has. The joint stays
+                     * off for as long as this is so */
 } joint_sense;
 
 typedef struct {

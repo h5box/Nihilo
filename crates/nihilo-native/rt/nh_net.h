@@ -23,30 +23,35 @@ typedef enum {
     NH_NET_WRONG_WORD,
     /* Either of them ends it. An access point says so, too, to one that it does not know. */
     NH_NET_LEAVE,
-    /* A station that has nothing to say shows that it is still there. */
+    /* A station that has nothing to say shows that it is still there. Who is on the wire itself asks so for a
+     * connection, and the other side answers with the same, or with CLOSE if it knows of none. */
     NH_NET_ALIVE,
     /* A connection to `port` at `address`, or at the host `name` if that is not empty. */
     NH_NET_OPEN,
     NH_NET_OPENED,
     NH_NET_REFUSED,
     NH_NET_NO_HOST, /* nobody knows the name; for an address that nobody has there is no answer */
-    /* `length` bytes of `data`, and that there is room for the next ones. */
+    /* `length` bytes of `data`, and that there is room for the next ones. Who is on the wire itself says so for
+     * every packet and waits for it; a station of an access point sends without. */
     NH_NET_DATA,
     NH_NET_TAKEN,
     NH_NET_CLOSE,
 } nh_net_kind;
 
 #define NH_NET_BEACON (102400 * NH_US) /* what access points are usually set to, 100 units of 1024 us */
-#define NH_NET_BYTES 1460              /* of data in a packet: what TCP has in one of Ethernet */
+#define NH_NET_ON_WIRE 0x8000
+#define NH_NET_BYTES 1460 /* of data in a packet: what TCP has in one of Ethernet */
 
 typedef struct nh_packet {
     uint8_t kind;
     /* Between the access point and a computer behind it, which hears nothing else. The access point passes
      * on what goes to and fro, from OPEN on, for the stations that it knows. */
     bool wired;
-    uint16_t network, station; /* instead of their hardware addresses */
+    /* Instead of their hardware addresses. From NH_NET_ON_WIRE on it is a connection of somebody who is on the wire
+     * without an access point: every one has a number of its own. */
+    uint16_t network, station;
     uint16_t port, length;
-    uint32_t address, gateway, mask; /* 192.168.3.1 is 0xc0a80301 */
+    uint32_t address, gateway, mask; /* 192.168.3.1 is 0xc0a80301; with OPEN `gateway` is who calls, or 0 */
     char name[65], word[65];         /* end with a 0 */
     uint8_t data[NH_NET_BYTES];
 } nh_packet;

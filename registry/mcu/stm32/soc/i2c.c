@@ -62,6 +62,11 @@ enum { ACK_CLOCK = 8, STOP_CLOCK, RESTART_CLOCK };
 enum { ADDRESS_BYTE, WRITTEN_BYTE, READ_BYTE };
 
 #define I2C_NAME blocks[i2c_blocks[n]].name
+#ifdef CHIP_IS_G0
+static const uint8_t i2c_blocks[I2CS] = {B_I2C1, B_I2C2};
+static const uint8_t i2c_irqs[I2CS][2] = {{IRQ_I2C1, IRQ_I2C1}, {IRQ_I2C2, IRQ_I2C2}};
+static const uint8_t i2c_requests[I2CS] = {DMA_I2C1_RX, DMA_I2C2_RX};
+#else
 static const uint8_t i2c_blocks[I2CS] = {B_I2C1, B_I2C2, B_I2C3, COMMS_BIG(B_I2C4)};
 static const uint8_t i2c_irqs[I2CS][2] = {{IRQ_I2C1_EV, IRQ_I2C1_ER},
                                           {IRQ_I2C2_EV, IRQ_I2C2_ER},
@@ -69,6 +74,7 @@ static const uint8_t i2c_irqs[I2CS][2] = {{IRQ_I2C1_EV, IRQ_I2C1_ER},
                                           COMMS_BIG({IRQ_I2C4_EV, IRQ_I2C4_ER})};
 static const uint8_t i2c_requests[I2CS] = {DMA_I2C1_RX, DMA_I2C2_RX, DMA_I2C3_RX,
                                            COMMS_BIG(DMA_I2C4_RX)}; /* TX is the next */
+#endif
 
 static nh_time i2c_clocks(const chip *c, int n, uint64_t count) {
     return (count * kernel_fs(c, i2c_blocks[n]) + 999) / 1000;
@@ -103,7 +109,7 @@ static void i2c_tell(nh_part *p, chip *c, int n) {
                      (on & I2C_ERRIE) && (v & (I2C_BERR | I2C_ARLO))};
     for (int i = 0; i < 2; i++) {
         if (calls[i] != b->calls[i])
-            irq_line(p, c, i2c_irqs[n][i], calls[i]);
+            irq_share(p, c, i2c_irqs[n][i], i, calls[i]);
         b->calls[i] = calls[i];
     }
 }
@@ -417,7 +423,7 @@ static void i2c_write_cr1(nh_part *p, chip *c, int n, uint32_t value) {
     if (value & I2C_CR1_REFUSED)
         refuse(p, "I2C as a target of others, SMBus or waking up from Stop (I2C_CR1)");
     if ((old & value & I2C_PE) && ((old ^ value) & (I2C_ANFOFF | 0xf00)))
-        nh_fault(p, "the filters of %s change while PE = 1 (RM 39.9.1)", I2C_NAME);
+        nh_fault(p, "the filters of %s change while PE = 1 (" CITE("39.9.1", "32.9.1") ")", I2C_NAME);
     b->cr1 = value & 0xdfff & ~I2C_CR1_REFUSED;
     if (!(value & I2C_PE))
         i2c_off(p, c, n);
@@ -428,7 +434,8 @@ static void i2c_write_cr2(nh_part *p, chip *c, int n, uint32_t value) {
     if (value & I2C_CR2_REFUSED)
         refuse(p, "I2C with 10 bits of address or with a checksum (I2C_CR2)");
     if ((b->cr2 & I2C_START) && ((b->cr2 ^ value) & 0x00ff07ff))
-        nh_fault(p, "address, direction or NBYTES of %s change while START = 1 (RM 39.9.2)", I2C_NAME);
+        nh_fault(p, "address, direction or NBYTES of %s change while START = 1 (" CITE("39.9.2", "32.9.2") ")",
+                 I2C_NAME);
     /* START, STOP and NACK are only set here, and only with PE = 1 do they mean anything. */
     uint32_t set = b->cr1 & I2C_PE ? I2C_START | I2C_STOP | I2C_NACK : 0;
     b->cr2 = (value & 0x03ff07ff) | ((b->cr2 | value) & set);
@@ -452,7 +459,7 @@ static void i2c_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         break;
     case I2C_TIMINGR:
         if (b->cr1 & I2C_PE)
-            nh_fault(p, "%s_TIMINGR is written while PE = 1 (RM 39.9.5)", I2C_NAME);
+            nh_fault(p, "%s_TIMINGR is written while PE = 1 (" CITE("39.9.5", "32.9.5") ")", I2C_NAME);
         b->timingr = merged(b->timingr, value, at, bytes) & 0xf0ffffff;
         break;
     case I2C_OAR1:
@@ -460,7 +467,8 @@ static void i2c_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         uint32_t which = (reg - I2C_OAR1) >> 2, *own = &b->own[which];
         value = merged(*own, value, at, bytes) & (which ? 0x87fe : 0x87ff);
         if ((*own & value & OWN_ON) && *own != value)
-            nh_fault(p, "%s_OAR%u changes while its address is on (RM 39.9.3)", I2C_NAME, (unsigned)which + 1);
+            nh_fault(p, "%s_OAR%u changes while its address is on (" CITE("39.9.3", "32.9.3") ")", I2C_NAME,
+                     (unsigned)which + 1);
         *own = value;
         break;
     }
@@ -479,7 +487,7 @@ static void i2c_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         break;
     case I2C_TXDR:
         if (b->tx_full)
-            nh_fault(p, "%s_TXDR is written while TXE = 0 (RM 39.9.11)", I2C_NAME);
+            nh_fault(p, "%s_TXDR is written while TXE = 0 (" CITE("39.9.11", "32.9.11") ")", I2C_NAME);
         b->txdr = (uint8_t)value;
         b->tx_full = b->cr1 & I2C_PE;
         b->flags &= ~I2C_TXIS;

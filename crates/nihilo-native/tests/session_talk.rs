@@ -3,7 +3,7 @@
 
 use nihilo_ir::{Fidelity, SimReport};
 use nihilo_lang::{FirmwareSection, Project, compile};
-use nihilo_native::{RunOptions, Session, SessionOptions, build, run_scenario};
+use nihilo_native::{RunOptions, Session, SessionOptions, build, findings, run_scenario};
 
 /// A controller behind a transceiver that hears only while it does not talk.
 fn node(name: &str) -> String {
@@ -181,5 +181,128 @@ scenario up for 5ms {
         // A capacitor behind a resistor takes ln(7/3) of their product from 30 to 70 %.
         let exact = (7.0f64 / 3.0).ln() * 1e3 * 100e-12;
         assert!((1.0..1.2).contains(&(line.rise_seconds / exact)), "{fidelity:?}: {} s, {exact} s", line.rise_seconds);
+    }
+}
+
+/// It listens with BAUD and answers what it hears, and says once what its converter reads.
+const DEAF: &str = r#"
+#include "board.h"
+#include "hal.h"
+int main(void) {
+    hal_init();
+    hal_uart_init(BOARD_LINK, BAUD);
+    if (hal_adc_read(BOARD_LEVEL) > 60000)
+        hal_uart_puts(BOARD_LINK, "full\n");
+    for (;;) {
+        int got = hal_uart_get(BOARD_LINK);
+        if (got == '?')
+            hal_uart_puts(BOARD_LINK, "here\n");
+    }
+}
+"#;
+
+/// What `mcu` says when DEAF runs on it, and the help beside the broken promise. `name` only has to be its own.
+fn deaf(name: &str, chip: &str, wires: &str, baud: u32, volts: &str) -> (Vec<String>, Option<String>) {
+    let mut p = Project::detached();
+    p.root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    p.manifest.device.name = "deaf".into();
+    p.manifest.device.firmware = vec!["fw/main.c".into()];
+    std::fs::create_dir_all(p.root.join("fw")).unwrap();
+    std::fs::write(p.root.join("fw/main.c"), format!("#define BAUD {baud}\n{DEAF}")).unwrap();
+    let source = "use mcu/@M, passive, world/bench-supply, world/terminal
+device Deaf {
+    net V3V3 3.3V
+    net GND ground
+    net SENSE
+    mcu: @C
+@W
+    mcu.adc(level) -- SENSE
+    harness {
+        bench: BenchSupply
+        bench.P -- V3V3
+        bench.N -- GND
+        cell: BenchSupply
+        cell.P -- SENSE
+        cell.N -- GND
+        pc: Terminal
+        pc.GND -- GND
+        pc.uart -- mcu.uart(link)
+    }
+}
+scenario asked for @Ems {
+    at 0ms { set bench.volts 3.3V; set cell.volts @V }
+    at @Tms send pc \"status? \"
+    expect pc \"here\"
+}
+";
+    // The program in the ROM of the ESP32-C3 takes its time.
+    let asked = if chip.starts_with("Esp") { 430 } else { 30 };
+    let source = source.replace("@T", &asked.to_string()).replace("@E", &(asked + 30).to_string());
+    let package = ["ch32v003", "stm32f4", "stm32", "esp32c3"].into_iter().find(|m| chip.to_lowercase().starts_with(m)).unwrap();
+    let source = source.replace("@M", package).replace("@C", chip).replace("@W", wires).replace("@V", volts);
+    p.overlay.insert(p.manifest.device.hardware.clone(), source);
+    let c = compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&Default::default())));
+    let image = build(&p, &d).unwrap_or_else(|e| panic!("{:#?}", e.0));
+    let options = SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None };
+    let mut s = Session::start(&image, &d, &options).unwrap();
+    let r = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap();
+    let log: Vec<String> = r.nodes[0].log.iter().filter(|l| l.part == "mcu").map(|l| l.text.clone()).collect();
+    let help = findings(&d, &[r]).0.into_iter().find(|f| f.code == "S001").and_then(|f| f.help);
+    println!("{name}: {log:#?} {help:?}");
+    (log, help)
+}
+
+/// Whether the line names these two rates, to 1 %.
+fn tells_rates(line: &str, own: f64, comes: f64) -> bool {
+    let near = |text: &str, baud: f64| (text.parse::<f64>().unwrap() / baud - 1.0).abs() < 0.01;
+    let (a, b) = line.split_once(" listens with ").and_then(|(_, l)| l.split_once(" baud, but what comes has ")).unwrap();
+    near(a, own) && near(b.strip_suffix(" baud").unwrap(), comes)
+}
+
+/// Whoever reads that an answer has not come reads beside it what only the simulation sees.
+#[test]
+fn why_nobody_answers() {
+    let told = |name: &str, baud, volts: &str| {
+        deaf(name, "Ch32v003", "mcu.VDD -- V3V3\nmcu.VSS -- GND\nV3V3 -- c: Cap(100nF) -- GND", baud, volts)
+    };
+    assert_eq!(told("deaf-not", 115200, "3.2V"), (Vec::new(), None));
+    // 1.5 % is what a serial port forgives.
+    assert_eq!(told("deaf-near", 117000, "3.33V"), (Vec::new(), None));
+    let (log, help) = told("deaf-both", 57600, "3.5V");
+    assert_eq!(log.len(), 2, "each once: {log:#?}");
+    assert!(log[0].ends_with("has 3.50 V, but its converter reads 3.30 V at most"), "{log:#?}");
+    assert!(tells_rates(&log[1], 57600.0, 115200.0), "{log:#?}");
+    let help = help.unwrap();
+    assert!(log.iter().all(|l| help.contains(l)), "{help}");
+    // Slower than it listens
+    let (log, _) = told("deaf-fast", 230400, "3.2V");
+    assert!(log.len() == 1 && tells_rates(&log[0], 230400.0, 115200.0), "{log:#?}");
+}
+
+#[test]
+fn why_nobody_answers_on_other_chips() {
+    let f405 = "mcu.VBAT -- V3V3\nmcu.VDD_19 -- V3V3\nmcu.VDD_32 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDD_64 -- V3V3
+mcu.VDDA -- V3V3\nmcu.VSS_18 -- GND\nmcu.VSS_63 -- GND\nmcu.VSSA -- GND";
+    let g431 = "mcu.VBAT -- V3V3\nmcu.VDD_24 -- V3V3\nmcu.VDD_36 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDDA -- V3V3
+mcu.VREF -- V3V3\nmcu.VSS_23 -- GND\nmcu.VSS_35 -- GND\nmcu.VSS_47 -- GND\nmcu.VSSA -- GND";
+    let c3 = "mcu.3V3 -- V3V3\nmcu.GND -- GND\nV3V3 -- ren: Res(10k) -- mcu.EN\nV3V3 -- r8: Res(10k) -- mcu.IO8";
+    // The C3 converts up to about 3 V; what its datasheet promises ends at 2.5 V.
+    let chips = [
+        ("Stm32f405rg", f405, "3.2V", "but its converter reads 3.30 V at most"),
+        ("Stm32g431cb", g431, "3.2V", "but its converter reads 3.30 V at most"),
+        ("Esp32c3Mini1", c3, "2.4V", "which is more than its converter can tell"),
+    ];
+    for (chip, wires, fits, above) in chips {
+        let (log, help) = deaf(&format!("{chip}-hears"), chip, wires, 115200, fits);
+        assert!(log.iter().all(|l| !l.contains(" listens with ") && !l.contains("converter")), "{chip}: {log:#?}");
+        assert_eq!(help, None, "{chip}");
+        let (log, help) = deaf(&format!("{chip}-deaf"), chip, wires, 57600, "3.5V");
+        let help = help.unwrap();
+        for text in [" has 3.50 V, ", above, " listens with "] {
+            assert_eq!(log.iter().filter(|l| l.contains(text)).count(), 1, "{chip}, `{text}`: {log:#?}");
+            assert!(help.contains(text), "{chip}: {help}");
+        }
+        assert!(tells_rates(log.iter().find(|l| l.contains(" listens with ")).unwrap(), 57600.0, 115200.0), "{chip}: {log:#?}");
     }
 }

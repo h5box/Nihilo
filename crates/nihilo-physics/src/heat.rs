@@ -1,5 +1,6 @@
 //! Temperatures of board and parts.
 
+use nihilo_ir::math::Exact as _;
 mod later;
 
 pub use later::{endurance, heat_after};
@@ -72,6 +73,23 @@ pub(crate) fn by_currents(d: &Design, l: &Layout, copper: &[Vec<CopperHeat>]) ->
         nodes.map(|n| model.rise[n]).fold(0.0, f64::max)
     };
     copper.iter().map(warmest).collect()
+}
+
+/// The same for a board that is asked about many currents, one after the other: it is looked at
+/// only once.
+pub struct Warmer<'a>(Model<'a>);
+
+impl<'a> Warmer<'a> {
+    pub fn new(d: &'a Design, l: &'a Layout) -> Warmer<'a> {
+        Warmer(Model::new(d, l, &[], d.limits.ambient_c.max + KELVIN, cell(d) / 2.0))
+    }
+
+    /// Kelvin above the room of the warmest copper that makes heat, when nothing else does.
+    pub fn by(&mut self, copper: &[CopperHeat]) -> f64 {
+        self.0.load(&Heats { copper, ..Heats::default() });
+        self.0.settle();
+        copper.iter().filter_map(|h| self.0.copper_at(h)).map(|n| self.0.rise[n]).fold(0.0, f64::max)
+    }
 }
 
 /// Millimetres of a cell of the report.
@@ -364,8 +382,8 @@ impl<'a> Model<'a> {
             return firm;
         } else if wide {
             // The edge of a plane.
-            let ratio = LAMINATE_ALONG / LAMINATE_ACROSS * (slice * 1e3 / cell).powi(2);
-            let decay = 1.0 + 2.0 / ratio - ((1.0 + 2.0 / ratio).powi(2) - 1.0).sqrt();
+            let ratio = LAMINATE_ALONG / LAMINATE_ACROSS * (slice * 1e3 / cell).powi_(2);
+            let decay = 1.0 + 2.0 / ratio - ((1.0 + 2.0 / ratio).powi_(2) - 1.0).sqrt();
             let rim = piece.rim / cell;
             let covered = piece.area / (cell * cell) + rim * (0.25 - decay / (2.0 * (1.0 - decay)));
             LAMINATE_ALONG * slice / (2.0 * decay.sqrt()) * rim * covered.max(0.0) / (1.0 - covered)
@@ -373,8 +391,8 @@ impl<'a> Model<'a> {
             // A strip of width w is as good as a wire of radius w / 4, a node of a grid
             // as one of 0.14 times the diagonal of its mesh (Peaceman 1983), in lengths
             // scaled to the conductivities.
-            let mesh = cell.hypot(slice * 1e3 * (LAMINATE_ALONG / LAMINATE_ACROSS).sqrt());
-            let narrowing = (4.0 * 0.1403 * mesh * cell / piece.area).ln();
+            let mesh = cell.hypot_(slice * 1e3 * (LAMINATE_ALONG / LAMINATE_ACROSS).sqrt());
+            let narrowing = (4.0 * 0.1403 * mesh * cell / piece.area).ln_();
             PI * (LAMINATE_ALONG * LAMINATE_ACROSS).sqrt() * piece.rim / 2.0 * 1e-3 / narrowing
         };
         // Neither formula has anything to correct where it turns negative.
@@ -787,11 +805,11 @@ mod tests {
             // The ends give off heat, too: as a strip longer by A / P would.
             let (end, land) = (4.0 * 1.6e-6 / (2.0 * 5.6e-3), 1e-3f64);
             let length = 0.1 + 2.0 * end;
-            let source = ((m * (end + land)).sinh() - (m * end).sinh()) / (m * land);
-            let far = source / (m * across * (m * length).sinh());
+            let source = ((m * (end + land)).sinh_() - (m * end).sinh_()) / (m * land);
+            let far = source / (m * across * (m * length).sinh_());
             for x in [10.0, 30.0, 60.0, 95.0] {
                 let column = (x / cell) as usize;
-                let exact = far * (m * (length - end - (column as f64 + 0.5) * 1e-3 * cell)).cosh();
+                let exact = far * (m * (length - end - (column as f64 + 0.5) * 1e-3 * cell)).cosh_();
                 let found = rise[columns + column];
                 println!("{cell} {x}: {found:.3} {exact:.3}");
                 assert!((found / exact - 1.0).abs() < 0.007, "{cell} {x}: {found} {exact}");
@@ -827,7 +845,7 @@ mod tests {
         let across = 4e-3 * SHEETS;
         let k = (2.0 / 40.0 / 60e-3 / across).sqrt();
         for x in [10.5f64, 30.5, 45.5, 60.5, 95.5] {
-            let at = |x: f64| (k * (0.1 - x)).cosh() / (across * k * (k * 0.06).sinh());
+            let at = |x: f64| (k * (0.1 - x)).cosh_() / (across * k * (k * 0.06).sinh_());
             let exact = if x > 40.0 { at(x * 1e-3) } else { at(0.04) + (0.04 - x * 1e-3) / across };
             let found = f64::from(r.board_c[r.columns + x as usize]) - r.sinks[0].sink_c;
             println!("{x}: {found:.3} {exact:.3}");
@@ -842,10 +860,10 @@ mod tests {
             (0..=n).map(|i| f(i as f64 * step) * if i % n == 0 { 0.5 } else { 1.0 }).sum::<f64>() * step
         };
         [
-            sum(&|t| (x * t.cos()).exp(), PI, 200) / PI,
-            sum(&|t| (x * t.cos()).exp() * t.cos(), PI, 200) / PI,
-            sum(&|t| (-x * t.cosh()).exp(), 12.0, 4000),
-            sum(&|t| (-x * t.cosh()).exp() * t.cosh(), 12.0, 4000),
+            sum(&|t| (x * t.cos_()).exp_(), PI, 200) / PI,
+            sum(&|t| (x * t.cos_()).exp_() * t.cos_(), PI, 200) / PI,
+            sum(&|t| (-x * t.cosh_()).exp_(), 12.0, 4000),
+            sum(&|t| (-x * t.cosh_()).exp_() * t.cosh_(), 12.0, 4000),
         ]
     }
 
@@ -870,7 +888,7 @@ mod tests {
             for r in [5.0, 10.0, 15.0, 18.0] {
                 let (column, row) = (((20.0 + r) / cell) as usize, columns / 2);
                 let at = |i: usize| (i as f64 + 0.5) * cell - 20.0;
-                let [i0, _, k0, _] = bessel(m * at(column).hypot(at(row)) * 1e-3);
+                let [i0, _, k0, _] = bessel(m * at(column).hypot_(at(row)) * 1e-3);
                 let exact = a * (i0 + ratio * k0);
                 let found = rise[row * columns + column];
                 println!("{cell} {r}: {found:.3} {exact:.3}");
@@ -901,7 +919,7 @@ mod tests {
                 .collect();
             m.settle();
             let ours = 1.0 / m.report(0.0, 1.0, 0.0).parts[0].board_c / (long * 1e-3);
-            let k = (PI * width / (4.0 * 0.2104 * (LAMINATE_ALONG / LAMINATE_ACROSS).sqrt())).tanh();
+            let k = (PI * width / (4.0 * 0.2104 * (LAMINATE_ALONG / LAMINATE_ACROSS).sqrt())).tanh_();
             // The complete elliptic integral by the mean of Gauss.
             let whole = |k: f64| {
                 let (mut a, mut b) = (1.0f64, (1.0 - k * k).sqrt());

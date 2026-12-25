@@ -57,7 +57,7 @@ part Husb238 {
     footprint "DFN-10" {
         dual 10 pitch 0.5mm span 2.85mm pad 0.75mm x 0.28mm rect
         pad 11 rect 1.7mm x 2.4mm at 0mm 0mm
-        pin1 -1.9mm 1.4mm
+        pin1 -1.9mm 1.5mm
     }
     body 3mm x 3mm x 0.75mm color "#202020"
 }

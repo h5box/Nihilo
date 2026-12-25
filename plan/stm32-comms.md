@@ -23,5 +23,3 @@ First: serial port and SPI (the encoder of the joint hangs on it), then FDCAN, t
 
 Renode has models for the USART, I2C, DMA, ADC and timers that G0 and G4 share: the same firmware can run
 there as a second opinion. Its CAN is not the one of these chips.
-
-Facts: `plan/facts/chips.md`, sections 2, 5, 6, 8 and 9.

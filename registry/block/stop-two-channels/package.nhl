@@ -1,0 +1,97 @@
+package "1.0.0"
+brief "Takes the supply from motors in two ways when a stop is pressed, one of them without a program, and lets each be tried"
+use diode/zener
+use passive
+use power/lm74502
+use transistor/mosfet
+
+// Texas Instruments ZHCSO25A (LM74502), pages 5, 10 and 12; HUAYI HYG025N06LS1C2; both by their packages. The structure
+// is that which ISO 13849-1 calls category 3: two channels, a comparison, and each tried before it is needed. No
+// performance level was computed, and nobody has judged it.
+module StopTwoChannels {
+    brief "vout is vin, 9 to 28 V and 10 A, while both contacts of a stop are closed and run is high: contact a_out to a_in opens the first transistor without any program within 1 ms, contact b_out to b_in is told to the program at closed, low while it is closed, which has to take run away. Both contacts open when pressed. Either way alone ends it, also with a contact that sticks, a transistor that has failed closed, a program that hangs, or a wire of the stop on up to 5 m of cable that touches 28 V. The program has to ask whether both work: before run goes high, with try high the first transistor is open, and once end is below half of vin, 0.5 s per 100 uF at vout without a load, middle must be below it too, for the diode in the second transistor holds middle up to end; then with try low middle is there and end must not rise within 30 ms; closed and middle must agree within 50 ms while try is low; anything else means run stays low until somebody has repaired it. A released stop must not start anything by itself, nor with a start button that is held or sticks. middle, end and before are vin, the voltage between the transistors and vout by 11, for a converter up to 3.3 V. run and try: 3 to 5 V, open is off. vout jumps to 4 V for 0.2 ms if vin is plugged in without a slope, and has voltage until the first trial if the second transistor has failed closed. It rises by 2.7 V/ms, for up to 470 uF, and loads above 1 A only then. No limit of the current: a fuse of up to 15 A belongs in front of vin, and a short at vout ends at it. A reversed vin passes through, so what protects the plug stands before it. Motors run out, they are not braked, and what they feed back goes through to vin. 10 cm2 of copper at the transistors for 10 A. Not certified: a machine that can hurt somebody needs a judgement of its own"
+    port vin 24V amps 11A
+    port gnd ground
+    port vout 24V amps 11A
+    port a_out
+    port a_in
+    port b_out
+    port b_in
+    port run
+    port try
+    port closed
+    port before
+    port middle
+    port end
+
+    net between 24V amps 11A
+    // Channel 1: 1 mA at 9 V and 3 mA at 28 V through the contact, which it needs to stay clean. 4.7 kohm bear 28 V.
+    net first_on
+    vin -- r_a: PowerRes(4.7k) -- a_out
+    a_in -- r_a_load: PowerRes(4.7k) -- gnd
+    a_in -- r_a_in: Res(10k) -- first_on
+    first_on -- r_a_low: Res(5.6k) -- gnd
+    first_on -- c_a: Cap(100nF, volts: 50V) -- gnd
+    // `try` can only open it.
+    tries: M2n7002
+    first_on -- r_tries: Res(100) -- tries.D
+    tries.S -- gnd
+    try -- r_try: Res(1k) -- tries.G
+    tries.G -- r_try_low: Res(100k) -- gnd
+    first: Lm74502
+    first.VS -- vin
+    first.GND -- gnd
+    first.EN_UVLO -- first_on
+    first.OV -- gnd
+    first.SRC -- between
+    vin -- c_first: Cap(100nF, volts: 50V) -- first.VCAP
+    upper: Hyg025n06
+    upper.D -- vin
+    upper.G -- first.GATE
+    upper.S -- between
+    // The pump stands on the supply: with the source at 0 V the gate would get 36 V, and it bears 20 V.
+    upper.G -- z_upper: Zener(12V) -- between
+
+    // Channel 2: the contact speaks to the program, and that to the second transistor.
+    net told
+    vin -- r_b: PowerRes(4.7k) -- b_out
+    b_in -- r_b_load: PowerRes(4.7k) -- gnd
+    // 2.8 V at 9 V, where the transistor needs 2.5 V; 18 V if 28 V touch the wire, and it bears 20 V.
+    b_in -- r_b_in: Res(10k) -- told
+    told -- r_b_low: Res(18k) -- gnd
+    told -- c_b: Cap(10nF, volts: 50V) -- gnd
+    tells: M2n7002
+    tells.G -- told
+    tells.S -- gnd
+    tells.D -- closed
+    net second_on
+    run -- r_run: Res(1k) -- second_on
+    second_on -- r_run_low: Res(100k) -- gnd
+    second: Lm74502
+    // On what the first lets through: it falls with it.
+    second.VS -- between
+    second.GND -- gnd
+    second.EN_UVLO -- second_on
+    second.OV -- gnd
+    second.SRC -- vout
+    between -- c_second: Cap(100nF, volts: 50V) -- second.VCAP
+    lower: Hyg025n06
+    lower.D -- between
+    lower.G -- second.GATE
+    lower.S -- vout
+    lower.G -- z_lower: Zener(12V) -- vout
+    // 60 uA into it: 2.7 V/ms. The resistor keeps what it holds out of the Zener diode when vout falls at once.
+    lower.G -- c_slow: Cap(22nF, volts: 50V) -- r_slow: Res(1k) -- gnd
+
+    // Without a load the output has to fall, or the first transistor cannot be tried: 0.5 s for 100 uF.
+    vout -- r_bleed: PowerRes(4.7k) -- gnd
+    vin -- r_before: Res(100k) -- before -- r_before_low: Res(10k) -- gnd
+    between -- r_middle: Res(100k) -- middle -- r_middle_low: Res(10k) -- gnd
+    vout -- r_end: Res(100k) -- end -- r_end_low: Res(10k) -- gnd
+
+    layout {
+        place first near upper.G within 10mm
+        place second near lower.G within 10mm
+        place upper near lower within 15mm
+    }
+}

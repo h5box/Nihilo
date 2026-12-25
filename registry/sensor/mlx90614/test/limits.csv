@@ -8,3 +8,9 @@ Mlx90614,max,SDA,,25mA,7
 Mlx90614,max,SCL,,25mA,7
 Mlx90614,ambient,,-40C,85C,7
 Mlx90614,esd-hbm,,,2kV,7
+Mlx90614Bcc,absolute,VDD,-0.4V,5V,7
+Mlx90614Bcc,operating,VDD,2.6V,3.6V,11
+Mlx90614Bcc,max,SDA,,25mA,7
+Mlx90614Bcc,max,SCL,,25mA,7
+Mlx90614Bcc,ambient,,-40C,85C,7
+Mlx90614Bcc,esd-hbm,,,2kV,7

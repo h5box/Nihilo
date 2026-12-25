@@ -1,0 +1,25 @@
+package "1.0.0"
+brief "A stop button and a motor"
+
+part StopButton {
+    class harness
+    brief "Emergency stop with two contacts that open when it is pressed"
+    pin 1 A1 passive
+    pin 2 A2 passive
+    pin 3 B1 passive
+    pin 4 B2 passive
+    stimulus out 1 0..1 "1: nobody has pressed it, both contacts are closed"
+    model {
+        switch a A1 A2 ron 50mohm roff 1Gohm closed out
+        switch b B1 B2 ron 50mohm roff 1Gohm closed out
+    }
+}
+
+part Motor {
+    class harness
+    brief "A motor of 12 V, 2 A, as long as nobody asks how it turns"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    model { resistor winding P N ohms 6ohm }
+}

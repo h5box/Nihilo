@@ -1,0 +1,55 @@
+//! hal_uart_format, hal_uart_damaged
+use world/serial-node
+device Format {
+    @bare
+    harness {
+        // Three that take turns at the only serial port that every chip has
+        term: SerialNode(115200baud, parity: 2)
+        term.GND -- GND
+        term.RX -- mcu.uart(serial).tx
+        term.TX -- mcu.uart(serial).rx
+        odd: SerialNode(115200baud, parity: 1, stop: 2)
+        odd.GND -- GND
+        odd.RX -- mcu.uart(serial).tx
+        odd.TX -- mcu.uart(serial).rx
+        plain: SerialNode(115200baud)
+        plain.GND -- GND
+        plain.RX -- mcu.uart(serial).tx
+        plain.TX -- mcu.uart(serial).rx
+    }
+}
+scenario it for 200ms {
+    @on
+    at 0s set odd.connected 0
+    at 0s set plain.connected 0
+    expect term "even 0 ok\n" by 40ms
+    at 41ms send term "a"
+    expect term "got a 0\n" by 50ms
+    // An odd and no parity bit: the program gets neither, and counts both.
+    at 51ms set term.connected 0
+    at 51ms set odd.connected 1
+    at 52ms send odd "x"
+    at 53ms set odd.connected 0
+    at 53ms set plain.connected 1
+    // 0x66 has four ones, and the stop bit stands where a 0 belongs.
+    at 54ms send plain "f"
+    at 55ms set plain.connected 0
+    at 55ms set term.connected 1
+    at 56ms send term "b"
+    expect term "got b 2\n" by 65ms
+    at 66ms send term "o"
+    at 80ms set term.connected 0
+    at 80ms set odd.connected 1
+    expect odd "odd ok\n" from 85ms to 140ms
+    at 141ms send odd "c"
+    expect odd "got c 2\n" by 150ms
+    at 151ms send odd "n"
+    at 158ms set odd.connected 0
+    at 158ms set plain.connected 1
+    expect plain "plain ok\n" from 160ms to 190ms
+    // Before that the ROM of an ESP32-C3 speaks, without parity.
+    expect term never "?" from 41ms to 200ms
+    expect odd never "?"
+    expect plain never "?"
+    expect term never "x"
+}

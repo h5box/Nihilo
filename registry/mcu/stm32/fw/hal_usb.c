@@ -22,6 +22,11 @@
 #define BCDR (USB_ + 0x58)
 #define PACKETS 0x40006000u
 #define CRS_CR 0x40002000u
+#define CRS_ISR (CRS_CR + 8)
+#define CRS_ICR (CRS_CR + 12)
+#define AUTOTRIMEN BIT(6)
+#define CEN BIT(5)
+#define SYNCWARN BIT(1) /* also its enable and its clear */
 #define RCC_CRRCR (RCC_ + 0x98)
 
 /* EPR */
@@ -49,7 +54,7 @@ enum { DISABLED, STALL, NAK, VALID };
 #define FRES BIT(0)
 #define EVENTS (CTR | WKUP | SUSP | RESET)
 
-enum { IRQ_USB_LP = 20 };
+enum { IRQ_USB_LP = 20, IRQ_CRS = 75 };
 enum { CONTROL, DATA, NOTIFY, ENDPOINTS };
 enum { PACKET = 64 };
 #define PATIENCE_US 20000u
@@ -359,6 +364,25 @@ void USB_LP_IRQHandler(void) {
     io_barrier();
 }
 
+/* CRS trims two steps with a frame at the most, 0.2 %, and a computer that leaves the 10 ms of USB 2.0, 7.1.7.5,
+ * would be answered by a clock that is still wrong. The counter of HSI48 tells how far off it is, of 48000 (RM 8.4.5).
+ */
+void CRS_IRQHandler(void);
+void CRS_IRQHandler(void) {
+    enum { STEP = 48000 * 18 / 10000 }; /* 0.18 % at the most (DS12589 table 43), so that it never goes too far */
+    uint32_t isr = io_get(CRS_ISR), cr = io_get(CRS_CR), steps = (isr >> 16) / STEP;
+    io_put(CRS_ICR, SYNCWARN);
+    if (isr & SYNCWARN && steps > 2) { /* which two are done */
+        uint32_t trim = cr >> 8 & 127, more = steps - 2, room = isr & BIT(15) ? 127 - trim : trim;
+        more = more < room ? more : room;
+        cr &= ~(127u << 8 | AUTOTRIMEN);
+        io_clear(CRS_CR, AUTOTRIMEN); /* while it is set TRIM is read-only */
+        io_put(CRS_CR, cr | (isr & BIT(15) ? trim + more : trim - more) << 8);
+        io_set(CRS_CR, AUTOTRIMEN);
+    }
+    io_barrier();
+}
+
 /* ----------------------------------------------------------------- hal_usb.h */
 
 void hal_usb_init(hal_usb port) {
@@ -366,10 +390,10 @@ void hal_usb_init(hal_usb port) {
     io_set(RCC_CRRCR, BIT(0));
     turns(RCC_CRRCR, BIT(1), BIT(1), 1000);
     io_change(RCC_CCIPR, 3u << 26, 0);
-    io_set(RCC_APB1ENR1, BIT(8) | BIT(23));
-    io_get(RCC_APB1ENR1);
+    clocks_on(RCC_APB1ENR1, BIT(8) | BIT(23));
     /* HSI48 may be 3 % off (DS12589 table 43), and 0.25 % are allowed: the frames of the computer trim it. */
-    io_put(CRS_CR, 64u << 8 | BIT(6) | BIT(5));
+    io_put(CRS_CR, 64u << 8 | AUTOTRIMEN | CEN | SYNCWARN);
+    irq_enable(IRQ_CRS, FIRST_BUSES);
     io_put(CNTR, FRES);
     hal_delay_us(1); /* for the transceiver to start; no document of this chip gives a time */
     io_put(CNTR, 0);

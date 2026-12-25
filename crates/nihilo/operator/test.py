@@ -13,7 +13,9 @@ or later and nothing else; if pyserial is installed it is used.
 Settings are asked for once and kept in station.json:
 
     "lang"         "en" or "zh"
-    "port"         serial port of the USB-serial adapter: COM5, /dev/ttyUSB0
+    "port"         serial port of the USB-serial adapter: COM5, /dev/ttyUSB0. Where the
+                   board has a port of its own over USB it is found by itself; this
+                   names it if something else comes and goes at the same time
     "flash"        command that writes the firmware; {image} stands for the file:
                    "wlink flash {image}"
     "instruments"  Python file that reads your instruments, see below
@@ -33,6 +35,9 @@ those it does not define you are asked. A contact is the name of a probe, "P1",
 If the board tells something about the air around it, you are asked once what that is.
 Whoever cannot measure it presses Enter: the board is then only held against what it may
 be anywhere, and the list says "not compared".
+
+Where a number climbs for a while, the function is called again and again until it is time
+to read; the last answer counts.
 
 What lies outside the limits is read a second time. If a function fails, or returns
 no number, you are asked after all, and told to switch the supply off yourself.
@@ -69,6 +74,9 @@ OPEN = 1e9
 GRACE_SECONDS = 1.5
 # So long the rest of a line may take. An adapter passes it on in pieces.
 REST_SECONDS = 0.3
+# A computer may take so long until it shows the serial port that a board has over USB. Windows
+# takes longest, the first time.
+PORT_SECONDS = 15.0
 
 # ---------------------------------------------------------------- words
 
@@ -86,7 +94,15 @@ TEXT = {
         "电阻档测试电压低于 0.3 V 的万用表（确认方法见 test.py --help）",
     ),
     "need_serial": ("a USB-serial adapter ({baud} baud)", "USB 转串口线（{baud} 波特）"),
+    "need_pair": (
+        "a USB adapter for RS-485 ({baud} baud) that switches between talking and listening by itself",
+        "USB 转 RS-485 转换器（{baud} 波特，自动收发切换）",
+    ),
     "need_serial_volts": ("a USB-serial adapter for {volts} ({baud} baud)", "{volts} 电平的 USB 转串口线（{baud} 波特）"),
+    "need_cable": (
+        "a USB cable for data whose 5 V wire (red) is cut: the jig feeds the board, not the computer",
+        "一根剪断了 5 V 线（红线）的 USB 数据线：板子由治具供电，不由电脑供电",
+    ),
     "need_tool": ("the programming tool", "烧录器"),
     "need_hot": ("a hair dryer", "电吹风"),
     "need_around": (
@@ -114,8 +130,16 @@ TEXT = {
     "picture_above": ("P1, P2.. are spring contacts on top of the board.", "P1、P2……是板子上方的探针。"),
     "picture_both": ("Spring contacts under the board: {below}; on top: {above}.", "板子下方的探针：{below}；上方：{above}。"),
     "wires": ("P1.. carry these signals:", "各探针对应的信号："),
+    "wire_pair": (
+        "RS-485 adapter: its A (D+) to {a}, its B (D-) to {b}, its GND to {gnd}. If no board answers, swap A and B: makers do not agree on the names.",
+        "RS-485 转换器：A（D+）接 {a}，B（D-）接 {b}，GND 接 {gnd}。如果每块板子都没有回答，把 A 和 B 对调：各厂家的叫法不一致。",
+    ),
     "wire_serial": ("Serial adapter: its RX to {tx}, its TX to {rx}, its GND to {gnd}.", "串口线：RX 接 {tx}，TX 接 {rx}，GND 接 {gnd}。"),
     "wire_listen": ("Serial adapter: its RX to {tx}, its GND to {gnd}. Its TX stays free.", "串口线：RX 接 {tx}，GND 接 {gnd}。TX 不接。"),
+    "wire_cable": (
+        "USB cable: from this computer into {plug} of the board, before the test begins. It stays there until the board leaves the jig.",
+        "USB 线：开始测试前，从本电脑接到板上的 {plug}，直到板子离开治具再拔。",
+    ),
     "wire_flash": ("Programming tool: its data line to {pin}, its GND to {gnd}. Do not let it feed the board.", "烧录器：数据线接 {pin}，GND 接 {gnd}。不要让它给板子供电。"),
     "keys": ("At any question: ? helps, stop ends this board.", "任何提问处：输入 ? 看帮助，输入 stop 结束这块板子。"),
     "serial_no": ("Put the next board into the jig. Its number", "把下一块板子放进治具。板子编号"),
@@ -160,6 +184,10 @@ TEXT = {
     "written": (
         "Left out: this is measured on an empty chip, and this board got its firmware in an earlier test.",
         "跳过：这一步只对空芯片有效，这块板子在之前的测试中已写入固件。",
+    ),
+    "climbs": (
+        "The number climbs for a while. Keep the leads there for {seconds} s at least, then read it.",
+        "读数会慢慢上升。表笔保持接触至少 {seconds} 秒后再读。",
     ),
     "measure_again": (
         "{value} is not within {range}. See that the board sits right and the leads touch, and measure once more (Enter if it still shows the same): ",
@@ -215,6 +243,10 @@ TEXT = {
     "port_number": ("Number or name: ", "输入序号或名称："),
     "port_bad": ("I cannot open {port}: {why}", "无法打开 {port}：{why}"),
     "port_gone": ("The serial cable came off ({why}). Plug it in again and press Enter. This board starts over.", "串口线断开了（{why}）。请重新插好后按回车，这块板子从头再测。"),
+    "cable_none": (
+        "no serial port of the board has appeared in {seconds:.0f} s (USB cable in {plug}?)",
+        "{seconds:.0f} 秒内没有出现板子的串口（USB 线插在 {plug} 上了吗？）",
+    ),
     "power_cycle": ("Switch the supply off first.", "请先关掉电源。"),
     "instruments_bad": ("The instrument does not answer ({why}). Do this step by hand.", "仪器没有响应（{why}）。这一步请手动完成。"),
     "not_saved": (
@@ -641,8 +673,11 @@ def by_number(name):
 class Listener:
     """Collects what the board sends, from another thread."""
 
-    def __init__(self, port):
+    def __init__(self, port, line):
         self.port = port
+        # Bytes that are no text are written as numbers, as the plan has them: "01 0A FF ".
+        self.hex = line.get("hex", False)
+        self.pair = line.get("pair", False)
         self.text = ""
         self.lock = threading.Lock()
         self.error = None
@@ -660,7 +695,7 @@ class Listener:
                 return
             if data:
                 with self.lock:
-                    self.text += data.decode("latin-1")
+                    self.text += "".join("%02X " % b for b in data) if self.hex else data.decode("latin-1")
 
     def heard(self):
         if self.error is not None:
@@ -674,11 +709,14 @@ class Listener:
 
     def write(self, text):
         try:
-            self.port.write(text.encode("latin-1", "replace"))
+            self.port.write(bytes.fromhex(text) if self.hex else text.encode("latin-1", "replace"))
         except Exception as e:
             raise CableGone(e)
 
     def hold_low(self, low):
+        # A bus belongs to all that are on it, and an adapter that listens feeds nobody.
+        if self.pair:
+            return
         # An idle line feeds the board through its input while it has no power.
         try:
             self.port.hold_low(low)
@@ -692,6 +730,70 @@ class Listener:
             self.port.close()
         except Exception:
             pass
+
+
+class OwnPort:
+    """The serial port that a board has over USB: it comes with the firmware and goes with every reset."""
+
+    def __init__(self, name=None):
+        self.name = name
+        # What is there without the board belongs to something else.
+        self.others = [] if name else list_ports()
+        self.line = None
+        self.text = ""
+
+    def look(self):
+        """Takes the port once it is there, and again after the board has begun anew."""
+        if self.line is not None:
+            if self.line.error is None:
+                return
+            self.leave()
+        for name in [self.name] if self.name else [n for n in list_ports() if n not in self.others]:
+            try:
+                # The speed means nothing on such a port.
+                self.line = Listener(open_port(name, 115200))
+                return
+            except Exception:  # Not there yet, or the system still looks at it.
+                pass
+
+    def leave(self):
+        if self.line is not None:
+            with self.line.lock:
+                self.text += self.line.text
+            self.line.close()
+            self.line = None
+
+    def appears(self):
+        end = time.monotonic() + PORT_SECONDS
+        self.look()
+        while self.line is None and time.monotonic() < end:
+            time.sleep(0.05)
+            self.look()
+        return self.line is not None
+
+    def heard(self):
+        self.look()
+        if self.line is None:
+            return self.text
+        with self.line.lock:
+            return self.text + self.line.text
+
+    def forget(self):
+        """Lets the port go: who writes the firmware may need it."""
+        self.leave()
+        self.text = ""
+
+    def write(self, text):
+        self.look()
+        if self.line is None:
+            raise CableGone("no port")
+        self.line.write(text)
+
+    def hold_low(self, low):
+        pass
+
+    def close(self):
+        self.leave()
 
 
 # ---------------------------------------------------------------- talking to the operator
@@ -772,6 +874,12 @@ def understood(entry, answer):
     return value
 
 
+def climbs(a):
+    """Tells whoever reads the meter to wait, if that matters."""
+    if a.get("after_seconds"):
+        print("    " + say("climbs", seconds="%g" % a["after_seconds"]))
+
+
 class Bench:
     """The real thing: a person with a meter, a serial port, a programming tool."""
 
@@ -836,17 +944,25 @@ class Bench:
         if self.plan.data.get("serial"):
             self.connect()
             self.line.hold_low(True)
+        elif self.plan.data.get("usb"):
+            if self.line is not None:
+                self.line.close()
+            self.line = OwnPort(self.station.get("port"))
+
+    def listens(self):
+        """False if the board never shows the serial port that it has over USB."""
+        return not isinstance(self.line, OwnPort) or self.line.appears()
 
     def connect(self):
         if self.line is not None:
             self.line.close()
             self.line = None
-        baud = self.plan.data["serial"]["baud"]
+        line = self.plan.data["serial"]
         refused = None
         while True:
             port = self.station.get("port") or self.choose_port(refused)
             try:
-                self.line = Listener(open_port(port, baud))
+                self.line = Listener(open_port(port, line["baud"]), line)
                 self.station.set("port", port)
                 return
             except Exception as e:
@@ -881,14 +997,21 @@ class Bench:
         net = a.get("from", a.get("net"))
         contacts = () if net is None else (self.plan.contact(net), self.plan.contact(self.plan.ground))
         value = self.instrument(entry, *contacts)
+        # What fills up behind a diode takes its time.
+        ready = time.monotonic() + a.get("after_seconds", 0)
+        while value is not None and time.monotonic() < ready:
+            time.sleep(min(0.1, max(0.0, ready - time.monotonic())))
+            value = self.instrument(entry, *contacts)
         if value is not None:
             return value, True
         print("    " + say(entry, **(self.plan.names(net) if net is not None else {})))
+        climbs(a)
         return self.type_number(say("ask_" + entry), usual, signed=unit == "V"), False
 
     def read_again(self, a, _step, value, shown, wanted):
         """The first reading was bad: contacts do not always touch."""
         unit, usual, _ = METERS[a["do"]]
+        climbs(a)
         question = "    " + say("measure_again", value=shown, range=wanted)
         return self.type_number(question, usual, value, first="", signed=unit == "V")
 
@@ -1050,6 +1173,7 @@ class PracticeBench(Bench):
         unit, usual, entry = METERS[a["do"]]
         net = a.get("from", a.get("net"))
         print("    " + say(entry, **(self.plan.names(net) if net is not None else {})))
+        climbs(a)
         shown = show(self.typical(a), unit)
         if self.fails(step):
             # A supply in its limit gives that much and no voltage.
@@ -1078,6 +1202,9 @@ class PracticeBench(Bench):
         bad = self.fails(step)
         print("    " + say("practise_flash_bad" if bad else "practise_flash"))
         return not bad, ""
+
+    def listens(self):
+        return True
 
     def expecting(self, a, step):
         """The board says what a good one would, or what is written about the bad one."""
@@ -1189,6 +1316,9 @@ class Test:
             self.expect(i, a)
         elif kind == "send":
             print("    " + say("send"))
+            if not self.bench.practice:
+                time.sleep(a.get("after_seconds", 0))
+            self.port(i)
             self.from_now()
             self.bench.send(a["text"])
         elif kind == "operator":
@@ -1196,9 +1326,14 @@ class Test:
         else:
             raise Problem(say("plan_bad", why=kind))
 
+    def port(self, i):
+        if not self.bench.listens():
+            self.note(i, "")
+            raise Verdict(say("cable_none", seconds=PORT_SECONDS, plug=self.plan.data["usb"]["plug"]))
+
     def from_now(self):
         """What the board has said before somebody did something is no answer to that."""
-        if self.plan.data.get("serial"):
+        if self.plan.data.get("serial") or self.plan.data.get("usb"):
             self.read_to = len(self.bench.heard())
 
     def note(self, i, value):
@@ -1228,6 +1363,7 @@ class Test:
         print("    " + say("expect"))
         if self.bench.practice:
             self.bench.expecting(a, i)
+        self.port(i)
         ranges = a.get("numbers", [])
         end = time.monotonic() + a["within_seconds"] + (0 if self.bench.practice else GRACE_SECONDS)
         # When the text was there for the first time.
@@ -1481,9 +1617,13 @@ def introduce(plan, practice):
         things.append(say("need_meter"))
     if plan.does("flash"):
         things.append(say("need_tool"))
-    if data.get("serial"):
+    if data.get("serial") and data["serial"].get("pair"):
+        things.append(say("need_pair", baud=data["serial"]["baud"]))
+    elif data.get("serial"):
         volts = data.get("serial_volts")
         things.append(say("need_serial_volts" if volts else "need_serial", baud=data["serial"]["baud"], volts=show(volts or 0, "V")))
+    if data.get("usb"):
+        things.append(say("need_cable"))
     if any("hair dryer" in a["prompt"] for a in plan.does("operator")):
         things.append(say("need_hot"))
     for a in plan.around:
@@ -1503,10 +1643,14 @@ def introduce(plan, practice):
     ground = plan.contact(plan.ground)
     if data.get("serial"):
         port = data["serial"]
-        if port["rx"] is None:
+        if port.get("pair"):
+            print("  " + say("wire_pair", a=plan.contact(port["tx"]), b=plan.contact(port["rx"]), gnd=ground))
+        elif port["rx"] is None:
             print("  " + say("wire_listen", tx=plan.contact(port["tx"]), gnd=ground))
         else:
             print("  " + say("wire_serial", tx=plan.contact(port["tx"]), rx=plan.contact(port["rx"]), gnd=ground))
+    if data.get("usb"):
+        print("  " + say("wire_cable", plug=data["usb"]["plug"]))
     for a in plan.does("flash"):
         print("  " + say("wire_flash", pin=plan.contact(a["net"]), gnd=ground))
     print("\n" + say("keys"))

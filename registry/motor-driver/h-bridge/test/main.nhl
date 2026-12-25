@@ -471,6 +471,12 @@ scenario outputs-joined for 40ms {
     set r76.ohms 1.5k
     set r76b.ohms 1.5k
     set rsr.ohms 1ohm
+    set h76.on 1
+    set h76.one 100%
+    set i76.ohms 100mohm
+    set i76.henries 1uH
+    // 7.3.3.1: clamped with respect to VREF, so that it does no harm to an input of 5 V.
+    expect volts drv8876.IPROPI ..3.6V
     set h71.one 100%
     set i71.ohms 100mohm
     set i71.henries 1uH

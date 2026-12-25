@@ -1,5 +1,5 @@
 package "1.0.0"
-brief "Two made-up chips with the memories of machines that QEMU knows: mps2-an386 and microbit"
+brief "Made-up chips with the memories of machines that QEMU knows: mps2-an386, mps2-an505 and microbit"
 
 part Large {
     class mcu
@@ -12,6 +12,22 @@ part Large {
         ram 64KiB at 0x20000000
         startup "fw/vectors.c"
         linker-script "fw/large.ld"
+        include "fw"
+    }
+    footprint "so2" { dual 2 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm }
+}
+
+part Later {
+    class mcu
+    pin 1 VDD power-in operating 2.7V..5.5V
+    pin 2 VSS ground
+    behavior "soc.c" { symbol test_arm; supply VDD on 2.5V off 2.4V }
+    mcu {
+        isa cortex-m33
+        flash 256KiB at 0x10000000
+        ram 64KiB at 0x38000000
+        startup "fw/vectors.c"
+        linker-script "fw/later.ld"
         include "fw"
     }
     footprint "so2" { dual 2 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm }

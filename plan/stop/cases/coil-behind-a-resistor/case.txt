@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 6V
+why = that a coil is switched is seen only where the transistor hangs right at its end; one resistor in between, and it makes no voltage any more

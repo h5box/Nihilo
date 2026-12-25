@@ -51,8 +51,8 @@ impl<'a> Surroundings<'a> {
         (0..self.all.len()).flat_map(of).collect()
     }
 
-    /// All steps on a board with nominal values in such a place, and its pace.
-    pub fn run(&self, good: &Stand, steps: &[TestAction], place: &[f64]) -> Result<(Vec<Reading>, f64), Diag> {
+    /// All steps on a board with nominal values in such a place, and what else there is to know about it.
+    pub fn run(&self, good: &Stand, steps: &[TestAction], place: &[f64]) -> Result<(Vec<Reading>, good::Aside), Diag> {
         let own: Vec<Factor> = self.own.iter().map(|f| self.factors[*f].clone()).collect();
         good::tried(good, &own, steps, |f| place[f])
     }

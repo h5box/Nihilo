@@ -1,6 +1,7 @@
 //! `test/jig.md`: how the test jig is printed, put together, wired and used.
 
 use nihilo_fab::markdown::Page;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_lab::plan::{serial_volts, to_people, tool, unfelt};
 use nihilo_mech::{Solid, how_to_print};
@@ -123,9 +124,14 @@ fn instruments(d: &Design, plan: &TestPlan) -> Vec<String> {
     } else if actions().any(|a| matches!(a, TestAction::MeasureFarads { .. } | TestAction::MeasureVolts { .. })) {
         out.push("a multimeter".into());
     }
-    if plan.serial.is_some() {
+    if plan.serial.is_some_and(|s| s.pair) {
+        out.push("a USB adapter for RS-485 that switches between talking and listening by itself".into());
+    } else if plan.serial.is_some() {
         let level = serial_volts(d).map_or(String::new(), |v| format!(" for signals of {}", format_si(v, Unit::Volt)));
         out.push(format!("a USB-serial adapter{level}"));
+    }
+    if let Some(usb) = &plan.usb {
+        out.push(format!("a USB cable for data from the computer into {}, whose 5 V wire (red) is cut: the jig feeds the board", usb.plug));
     }
     if actions().any(|a| matches!(a, TestAction::Flash { .. })) {
         let tool = tool(d).and_then(|(command, with)| Some((command.split_whitespace().next()?, with)));
@@ -145,7 +151,7 @@ fn instruments(d: &Design, plan: &TestPlan) -> Vec<String> {
 
 /// What a contact touches, by the name that is printed beside it.
 fn pad(d: &Design, l: &Layout, probe: &Probe) -> String {
-    let here = |at: (f64, f64)| (at.0 - probe.at_mm.0).hypot(at.1 - probe.at_mm.1) < 0.01;
+    let here = |at: (f64, f64)| (at.0 - probe.at_mm.0).hypot_(at.1 - probe.at_mm.1) < 0.01;
     for p in &l.placements {
         if let Some((pad, ..)) = p.pads(d.footprint(p.part)).find(|(pad, at, _)| here(*at) && d.pad_net(p.part, pad) == Some(probe.net)) {
             let name = &d.parts[p.part].refdes;
@@ -168,8 +174,9 @@ fn leads_to(d: &Design, plan: &TestPlan, net: NetId) -> Vec<String> {
     });
     out.extend(fed.map(|volts| format!("plus of the supply, {}", format_si(volts, Unit::Volt))));
     if let Some(s) = &plan.serial {
-        out.extend((s.tx == net).then(|| "RX of the serial adapter".into()));
-        out.extend((s.rx == Some(net)).then(|| "TX of the serial adapter".into()));
+        let (hears, tells) = if s.pair { ("A (D+)", "B (D-)") } else { ("RX", "TX") };
+        out.extend((s.tx == net).then(|| format!("{hears} of the serial adapter")));
+        out.extend((s.rx == Some(net)).then(|| format!("{tells} of the serial adapter")));
     }
     for a in actions() {
         if let TestAction::Flash { net: data, clock, .. } = a {
@@ -211,7 +218,7 @@ mod tests {
         let step = |action| TestStep { name: String::new(), action };
         let plan = TestPlan {
             probes: nets.iter().enumerate().map(probe).collect(),
-            serial: Some(SerialPort { tx, rx: Some(rx), baud: 115200 }),
+            serial: Some(SerialPort { tx, rx: Some(rx), baud: 115200, pair: false, hex: false }),
             steps: vec![
                 step(TestAction::Power { net: nets[1], volts: 5.0, limit_amps: 0.2 }),
                 step(TestAction::MeasureVolts { net: nets[2], min: 3.2, max: 3.4 }),
@@ -255,7 +262,7 @@ mod tests {
         assert!(!flat.contains("resistances with less than"), "nobody measures any here: {text}");
         // One that is reached from above only needs no bed with contacts, and who only measures
         // resistances needs a meter for that and nothing else.
-        let ohms = step(TestAction::MeasureOhms { from: nets[1], to: nets[0], min: 1e3, max: 1e6 });
+        let ohms = step(TestAction::MeasureOhms { from: nets[1], to: nets[0], min: 1e3, max: 1e6, after_seconds: 0.0 });
         let above = TestPlan { probes: plan.probes[3..4].to_vec(), steps: vec![ohms], serial: None, ..plan };
         let text = sheet(&d, &l, &above, &c, &[]);
         assert!(text.contains("Lay the bed into the foot."));

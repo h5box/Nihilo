@@ -21,8 +21,8 @@ part Bq76920 {
     pin 6 TS1 analog absolute -0.3V..3.6V required
     pin 7 CAP1 analog absolute -0.3V..3.6V required
     pin 8 REGOUT power-out absolute -0.3V..3.6V
-    pin 9 REGSRC power-in operating 6V..25V absolute -0.3V..36V
-    pin 10 BAT power-in operating 6V..25V absolute -0.3V..36V
+    pin 9 REGSRC power-in draws 120uA operating 6V..25V absolute -0.3V..36V  // draws: p10, NORMAL mode, coulomb counter on, -40C..85C
+    pin 10 BAT power-in draws 100uA operating 6V..25V absolute -0.3V..36V  // draws: p10, NORMAL mode, ADC on, ALERT active
     pin 11 NC no-connect
     pin 12 VC5 analog absolute -0.3V..36V required
     pin 13 VC4 analog absolute -0.3V..28.8V required
@@ -38,6 +38,7 @@ part Bq76920 {
     need decoupling REGSRC 1uF within 10mm
     need decoupling REGOUT 1uF within 10mm
     need decoupling BAT 1uF within 10mm
+    need decoupling CAP1 1uF within 5mm
     // What one piece differs from another in.
     stimulus deviation 0 -1..1 bench -1..1 "1: reads every cell 10 mV too high, as much as is typical at 25 C"
     stimulus upset 0 0..1 "1: a transient has upset the chip: DEVICE_XREADY"
@@ -79,6 +80,7 @@ part Bq76920 {
     // The maker's land pattern PW0020A.
     footprint "TSSOP-20" {
         dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm
+        pin1 -3.2mm 3.55mm
         courtyard 7.8mm x 7mm
     }
     body 4.4mm x 6.5mm x 1.2mm color "#202020"

@@ -74,8 +74,8 @@ static void usb_forget(chip *c) {
 /* The pull-up at D+ tells the computer that somebody is there. */
 static void usb_wires(nh_part *p, chip *c) {
     uint32_t conf = c->usb[USB_CONF0];
-    bool pulls = c->enabled && conf & USB_DP_UP && conf & (USB_PADS | USB_PULLS_SET);
-    bool attached = pulls && conf & USB_PADS;
+    /* A real one with its pads off, USB_PADS, stayed there for the computer, which got no answers: docs/TRUTH.md. */
+    bool attached = c->enabled && conf & USB_DP_UP, pulls = attached;
     if (pulls != c->port.pulls)
         nh_tune(p, ELEM_USB_PULL_CLOSED, pulls);
     c->port.pulls = pulls;
@@ -320,7 +320,7 @@ static void usb_out(nh_part *p, chip *c, const nh_msg *m) {
 static void usb_heard(nh_part *p, chip *c, const nh_msg *m) {
     usb_port *u = &c->port;
     uint32_t pid = m->id & 0xff, token = m->id >> 8;
-    if (m->flags & NH_BAD) {
+    if (m->flags & NH_BAD || c->dozes || !(c->usb[USB_CONF0] & USB_PADS)) {
         u->token = 0;
         return;
     }

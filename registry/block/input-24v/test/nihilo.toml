@@ -1,0 +1,3 @@
+[device]
+name = "input-24v"
+hardware = "main.nhl"

@@ -15,8 +15,7 @@ void hal_dac_write(hal_dac out, uint16_t value) {
     static const uint32_t bases[] = {[HAL_DAC1] = 0x50000800, [HAL_DAC2] = 0x50000c00};
     uint32_t dac = bases[out.unit], k = out.channel - 1u, code = (value * 4095u + 32767) / 65535;
     uint32_t mask = irqs_off(); /* the other channel has the same registers */
-    io_set(RCC_AHB2ENR, BIT(16 + out.unit));
-    io_get(RCC_AHB2ENR);
+    clocks_on(RCC_AHB2ENR, BIT(16 + out.unit));
     bool on = io_get(DAC_CR(dac)) >> 16 * k & 1;
     if (!on) {
         io_set(GPIO_MODER(out.pin), 3u << 2 * (out.pin & 15)); /* analog */

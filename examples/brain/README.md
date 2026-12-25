@@ -8,7 +8,7 @@ Linux, and between it and the joints a board of one's own.
 | CAN FD bus `left` | SPI0, GPIO8 to 11, interrupt GPIO25 | 1 and 5 Mbit/s; the 120 ohm of this end are on the board |
 | CAN FD bus `right` | SPI1, GPIO18 to 21, interrupt GPIO24 | the same |
 | Inertial sensor LSM6DSV16X | SPI3, GPIO4 to 7, interrupt GPIO22 | up to 10 MHz |
-| Supply | - | 24 V at `input`; it works from 15 to 33 V, bears a reversed plug, and makes 5 V, 3 A |
+| Supply | - | 24 V at `input`, a fuse of 5 A; it works from 15 to 33 V, opens at some 35 V, bears a reversed plug, and makes 5 V, 3 A |
 | Stop | GPIO23 reads the line, GPIO27 high pulls it down | the button in `halt` opens it without the module |
 | Console | GPIO14 and 15 | 3.3 V, 115200 baud |
 | USB 2.0 | USB_P, USB_N | for writing the module, and as a device of a computer beside it |
@@ -18,18 +18,37 @@ The module takes 0.9 A at 5 V when it works, 2.5 A at most. The converter gives 
 
 The cables to the joints are those of `examples/joint24`: CANH, CANL, stop, ground.
 
+**One source for the stop.** The line of the emergency stop is fed either by this board or by the hub of an arm
+(`examples/arm6/hub`), never by both on one cable: with two sources one button is not enough. If the hub does it, `halt` stays
+empty here. The same goes for the 120 ohm at the end of the bus.
+
+## First switch-on
+
+1. Without a module: 24 V at `input`, from a supply that is limited to 0.3 A. Measure against a pad GND: 24 V at VIN24 and V24,
+   5.0 V at V5, nothing yet at V3V3, for that comes from the module. If it draws more than 0.1 A switch it off.
+2. Switch off, press the module into both sockets, screw its cooler on.
+3. To write the module: hold `boot`, switch 24 V on, let go, and connect `usb` to a computer on which `rpiboot` runs. Then
+   its memory shows up as a drive.
+4. Switch off and on. 3.3 V are at V3V3, `lact` blinks, and the console says at 115200 baud what the module does.
+5. With the button at `halt` closed there are some 3 V between STOP and ground at both plugs, with it open none.
+6. The two buses, with the lines below and a joint at the far end. `power` wakes the module after `poweroff`.
+
 ## Nothing of ours runs on it
 
 Linux has a driver for every part. In `/boot/firmware/config.txt`, with the overlays that Raspberry Pi
 [documents](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm/boot/dts/overlays/README):
 
-    dtparam=spi=on
+    dtparam=uart0_console
+    dtoverlay=spi0-1cs
     dtoverlay=spi1-1cs
     dtoverlay=spi3-1cs-pi5
     dtoverlay=mcp251xfd,spi0-0,oscillator=40000000,interrupt=25
     dtoverlay=mcp251xfd,spi1-0,oscillator=40000000,interrupt=24
 
-and then, once for each bus:
+`spi0-1cs` instead of `spi=on`: with two selects SPI0 would take GPIO7, which is the clock of SPI3 here, and the kernel
+would refuse one of the two.
+
+And then, once for each bus:
 
     ip link set can0 up type can bitrate 1000000 dbitrate 5000000 fd on
 
@@ -42,7 +61,24 @@ and `spi3` of the harness speak on its wires. The scenarios write into the regis
 what a driver writes. With `nihilo sim --live` they wait for a program on your computer: one line of
 hexadecimal bytes is one transfer, and the answer is another line.
 
-The fine simulation of the converter is slow: `nihilo fab` takes an hour or more on four cores. `nihilo sim` takes seconds.
+## What `nihilo fab` said
+
+On 24 December 2026 it wrote the files:
+
+| | |
+|---|---|
+| Board | 100 x 80 mm, 4 layers, 91 parts |
+| Time | 1 h 50 min on four cores that had other work beside it: the fine simulation of the converter and of the 40 MHz clock is slow. `nihilo sim` takes seconds |
+| Scenarios, attacks | 7 of 7 pass, 311 of 311 are survived |
+| KiCad on the board | no violation, no open connection, no wrong footprint |
+| Test at the factory | finds 19 % of 783 mistakes of the assembly |
+| Price of a device | 135.39 USD if five are made, 115.63 USD if fifty are |
+
+99.35 USD of each price are the module with 2 GB (92.50) and its cooler (6.85), which you buy and put on yourself; the factory's
+board is the rest: 36.04 or 16.28 USD. Not in it: shipping, taxes, what gold on the pads may cost more, the supply of
+24 V, cables and their plugs, a case, a button for `halt`. The bare boards for fifty are an estimate from a price of 2024.
+
+The warnings that stand are printed at each run; the ones that matter are below.
 
 ## What nobody has checked
 
@@ -51,12 +87,19 @@ The fine simulation of the converter is slow: `nihilo fab` takes an hour or more
   that is ordered like this one.
 - Whether the data rate of 480 Mbit/s gets through: length, impedance and plane are as they should be, eyes are not
   calculated.
+- The oscillator of the CAN controllers. Its sheet says 1.8 V to 3.3 V and no more; the 3.3 V of the module may be
+  3.465 V. `check` warns of it (C003).
 - The radio of a module that has one. The board keeps copper from below the antenna, and nothing more.
 - The clamps on the bus and at the socket are those of their datasheets; a spark into ground needs a real device.
 - How warm the module gets with its cooler is an estimate, since the maker gives no thermal resistance: 82 C of 85 C
   allowed, in a room of 40 C and at 0.9 A. That is a margin of 3 C. When it works harder or the room is
   warmer Linux slows it down; plan for moving air then.
-- What a long cable does when it is plugged in under voltage. The switch and the clamp behind the plug are there for it.
-- The test of the factory finds 18 % of the mistakes that assembly makes, for no program of ours runs on the board. Put a
+- The sensor gets 11 K warmer than the room when the device works hardest, by calculation: what it says about temperature
+  is too high by that much.
+- The diode `catch` of the converter gets 108 C of 125 C allowed, in a room of 40 C, by calculation.
+- Copper with 33 V between it lies 0.15 mm apart at six places, where 0.3 mm are advised (P011). The factory can make it, but a
+  hole in the mask and dirt could join it.
+- What a long cable does when it is plugged in under voltage. The fuse, the clamp and the switch behind the plug are there for it.
+- The test of the factory finds 19 % of the mistakes that assembly makes, for no program of ours runs on the board. Put a
   module on each one and let Linux speak to both buses and the sensor before it goes into a robot.
 - No joint listens to the stop of this board in a simulation: that takes the whole machine.

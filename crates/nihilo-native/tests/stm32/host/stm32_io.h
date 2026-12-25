@@ -15,7 +15,9 @@ uint32_t io_address(const volatile void *variable);
 uint32_t io_irq_off(void);
 void io_irq_restore(uint32_t old);
 void io_sleep(void);
+void io_wait(void);
 void io_barrier(void);
 void io_give_up(void);
+void io_launch(uint32_t vectors);
 
 #endif

@@ -1,0 +1,109 @@
+// An RP2354A with its regulator, its crystal and its drivers: it blinks, answers at one serial port and hears
+// itself at another, keeps a word in a memory on SPI, reads a thermometer on I2C and sets a lamp, with real
+// instructions on the model of the chip.
+use mcu/rp2350
+use led/indicator
+use led/ws2812b
+use memory/spi-flash
+use passive
+use sensor/tmp112
+use world/bench-supply
+use world/terminal
+
+device Rp2350Test {
+    board { rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm } }
+    net V3V3 3.3V
+    net GND ground
+    net LX
+    brain: Rp2354aCore
+    brain.v3v3 -- V3V3
+    brain.gnd -- GND
+    brain.mcu.VREG_LX -- LX
+    brain.mcu.out(blink) -- r: Res(1k) -- d: Led(red) -- GND
+    net KEY
+    brain.mcu.in(key) -- KEY
+    brain.mcu.uart(near, tx: GPIO4, rx: GPIO5).tx -- brain.mcu.uart(near).rx
+
+    memory: W25q16
+    memory.VCC -- V3V3
+    memory.GND -- GND
+    brain.mcu.spi(bus, sck: GPIO10, cs: GPIO9) -- memory.spi
+
+    probe: Tmp112
+    probe.VDD -- V3V3
+    probe.GND -- GND
+    probe.ADD0 -- GND
+    brain.mcu.i2c(cold) -- probe.i2c
+
+    net HALF
+    KEY -- upper: Res(1k) -- HALF -- lower: Res(1k) -- GND
+    brain.mcu.adc(level) -- KEY
+    brain.mcu.adc(half) -- HALF
+    brain.mcu.pwm(tone) -- load: Res(10k) -- GND
+    lamp: Ws2812b
+    lamp.VDD -- V3V3
+    lamp.VSS -- GND
+    brain.mcu.pwm(lights) -- lamp.DIN
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        hand: BenchSupply
+        hand.P -- KEY
+        hand.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- brain.mcu.uart(serial, tx: GPIO0, rx: GPIO1)
+    }
+}
+
+scenario talks for 300ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    // Of that the ROM takes 3 ms, clearing 504 KiB of RAM at 44 MHz most of the rest, and the crystal 4 ms.
+    expect term "ready after power\r\n" by 40ms
+    // The program writes and reads nearly all of the RAM.
+    expect term "memory good\r\n" by 60ms
+    // Instructions that it puts together in RAM
+    expect term "chain good\r\n" by 60ms
+    at 100ms send term "abc\r"
+    expect term "heard abc" from 100ms to 110ms
+    at 130ms set hand.volts 3.3V
+    expect term "key 1" from 130ms to 135ms
+    expect frequency blink 99.9Hz..100.1Hz from 80ms
+    // DS table 1689: 3 % around 1.1 V
+    expect volts brain.core 1.067V..1.133V from 5ms
+}
+
+scenario drives for 200ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 2V
+    at 0s set probe.temperature 21.5C
+    expect term "memory good\r\n" by 60ms
+    at 100ms send term "?\r"
+    // A step of the converter is 0.8 mV of a supply that the current of the lamp lowers a little.
+    expect term "level 2001 half 1000 mV near good memory good 21.5 C" from 100ms to 115ms
+    expect color lamp "#200a03" from 60ms
+    expect frequency tone 999Hz..1001Hz from 80ms
+}
+
+// A supply that breaks down for a moment
+scenario browns-out for 200ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    expect term "ready after power\r\n" by 40ms
+    at 100ms set supply.volts 0.5V over 1ms
+    at 120ms set supply.volts 3.3V over 1ms
+    // What flows in the coil when the regulator stops goes on through the chip.
+    expect volts LX -1.5V..5V from 1ms
+    expect term "ready after power\r\n" from 120ms to 150ms
+}
+
+// A program that hangs is started again by the watchdog.
+scenario hangs for 400ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    at 100ms send term "!\r"
+    expect term "ready after watchdog\r\n" from 150ms to 260ms
+}

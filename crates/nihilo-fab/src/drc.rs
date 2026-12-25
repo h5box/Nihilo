@@ -12,6 +12,7 @@ mod pairs;
 mod parts;
 mod scene;
 pub(crate) mod sound;
+mod sparks;
 mod surface;
 pub(crate) mod width;
 
@@ -39,6 +40,7 @@ pub fn drc(d: &Design, l: &Layout) -> Diags {
     nets::check(&s, &mut faults, &mut out);
     nets::taps(&s, &mut out);
     pairs::check(&s, &mut out);
+    sparks::check(&s, &mut out);
     gaps::holes(&s, &mut faults);
     gaps::edge(&s, &mut faults);
     gaps::holes_at_the_edge(&s, &mut faults);

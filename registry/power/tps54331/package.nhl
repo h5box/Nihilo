@@ -10,6 +10,7 @@ use model/converter
 // cost 15 ns times input voltage and current and 6 nC in each period, from figure 15.
 // Left out: the thermal shutdown, the lockout of BOOT, the ramp against subharmonic oscillation and with it that the
 // limit falls as the share of the high side grows.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Tps54331 {
     class regulator
     brief "TPS54331DR, 3 A, SOIC-8"
@@ -23,6 +24,7 @@ part Tps54331 {
     // It needs the cathode of a Schottky diode from ground.
     pin 8 PH power-out absolute -0.6V..30V required
     need decoupling VIN 10uF within 5mm
+    need decoupling BOOT to PH 100nF within 5mm
     model {
         bridge stage VIN HALF FOOT hertz 570kHz ron_high 75mohm ron_low 50mohm vf 3V on 0
         // The diode on the board, for `fast`: 0.38 V and the 50 mohm of the low side.

@@ -1,5 +1,8 @@
 # XunPu DC-005-AXXX drawing, REV A, page 1
-pad,name,kind
-2,SLEEVE,passive
-3,SWITCH,passive
-4,CENTRE,passive
+# G-Switch DC-S016C-D025-15A, rev. A0: item 3 is the pin in the middle, item 4 the contact at the side; it has no numbers
+part,pad,name,kind
+DcJack,2,SLEEVE,passive
+DcJack,3,SWITCH,passive
+DcJack,4,CENTRE,passive
+DcJackWires,1,CENTRE,passive
+DcJackWires,2,SLEEVE,passive

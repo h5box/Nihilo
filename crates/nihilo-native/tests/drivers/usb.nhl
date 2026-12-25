@@ -16,10 +16,11 @@ device Usb {
         fault.N -- GND
     }
 }
+// OTG_FS of the STM32F405 has to be left alone for 25 ms of its hal_usb_init(), says RM0090 34.16.2.
 // 100 ms until the computer believes in the plug, 50 ms of reset, then questions.
 scenario echoes for 700ms {
     @on
-    expect term "init\n" by 30ms
+    expect term "init\n" by 40ms
     expect term "there\n" by 250ms
     expect pc "hello" by 260ms
     at 300ms send pc "the quick brown fox jumps over the lazy dog, and then it does the same once more\n"
@@ -55,7 +56,7 @@ scenario closed for 1.2s {
 scenario alone for 400ms {
     @on
     set pc.connected 0
-    expect term "init\n" by 30ms
+    expect term "init\n" by 40ms
     expect term never "there"
     expect term never "given up"
     expect term "time-out -2 in 20 ms\n" by 200ms

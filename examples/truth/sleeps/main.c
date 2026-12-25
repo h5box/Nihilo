@@ -1,8 +1,10 @@
 /* How a chip sleeps with hal_sleep.h: how long, how well its clocks and its converter do afterwards, and whether a pin
- * keeps its level. The port is gone meanwhile, so the program keeps what it finds and tells it later: lines `name
- * value`, then `done`. Sent an 'a' it sleeps many times and briefly, sent a 'c' three times for 10 s, for a meter in
- * the cable. If it hangs in a sleep, the watchdog of the RTC starts it anew after 8 s, or 40 s, and it tells where that
- * was. IO4 and IO5 are driven, nothing else. */
+ * keeps its level. While a computer is at the port the driver does not sleep deep, so the program pulls its plug first,
+ * keeps what it finds and tells it later: lines `name value`, then `done`. Sent an 'a' it sleeps many times and
+ * briefly, sent a 'c' three times for 10 s, for a meter in the cable. Sent a 'p' it asks for sleeps of 1 s with the
+ * plug in, and the port has to stay; how it is right after the start, before the computer has come, it always tries. If
+ * it hangs in a sleep, the watchdog of the RTC starts it anew after 8 s, or 40 s, and it tells where that was. IO4 and
+ * IO5 are driven, nothing else. */
 #include "board.h"
 #include "esp32c3.h"
 #include "hal.h"
@@ -110,6 +112,22 @@ static void many(void) {
     hal_pin_write(5, 0);
 }
 
+/* As if the cable were pulled out */
+static void plug(bool in) {
+    if (in)
+        hal_usb_init(BOARD_HOST);
+    else
+        USB_CONF0 = (USB_CONF0 & ~(DP_PULLUP | USB_PAD_ENABLE)) | PAD_PULL_OVERRIDE;
+    hal_sleep_ms(200);
+}
+
+/* The core counts while it is awake: some 2 ms for a deep sleep, a few microseconds of each millisecond otherwise. */
+static void awake(const char *name, uint32_t ms) {
+    uint32_t from = hal_cycles();
+    hal_sleep_deep(ms);
+    keep(name, hal_cycles() - from);
+}
+
 static void tell(uint32_t before) {
     line("reset", hal_reset_reason());
     line("step_before_reset", before);
@@ -124,16 +142,24 @@ int main(void) {
     uint32_t before = hal_reset_reason() == HAL_RESET_POWER ? 0 : step;
     step = 0;
     hal_usb_init(BOARD_HOST);
+    hal_sleep_ms(5); /* until what the ROM says is out, for which a deep sleep waits */
+    awake("cycles_at_start_50ms", 50);
     for (bool watched = false;;) {
         if (watched)
             hal_watchdog_feed();
         int asked = hal_usb_get(BOARD_HOST);
         if (asked == 'l')
             tell(before);
+        if (asked == 'p')
+            for (int i = 0; i < 5; i++) {
+                awake("cycles_plugged_in_1000ms", 1000);
+                line("still_here_ms", hal_millis());
+            }
         if (asked != 'a' && asked != 'c')
             continue;
         hal_usb_puts(BOARD_HOST, "good night\r\n");
         hal_sleep_ms(200);
+        plug(false);
         /* The one behind it counts on in a sleep: for 8 s at least, or for twice as long. */
         hal_watchdog_start(asked == 'a' ? 1500 : 20000);
         watched = true;
@@ -145,6 +171,7 @@ int main(void) {
             hal_sleep_ms(3000);
         }
         hal_watchdog_start(20000);
+        plug(true);
         step = 0;
     }
 }

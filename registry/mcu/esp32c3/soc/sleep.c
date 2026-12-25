@@ -8,6 +8,18 @@ enum { WAKE_GPIO = 4, WAKE_TIMER = 8 }; /* TRM table 9.4-2 */
 /* Datasheet table 5-9 says 130 uA with VDD_SPI off. A flash that waits with its supply on draws some 15 uA more, which
  * is an estimate: the datasheet does not name the one in the module. */
 #define LIGHT_SLEEP_AMPS (130e-6 + 15e-6)
+/* What an input takes that hangs between the levels: five free pins, measured with one chip, docs/TRUTH.md */
+#define FREE_INPUT_AMPS 90e-6
+
+static double sleep_amps(nh_part *p, const chip *c) {
+    double amps = LIGHT_SLEEP_AMPS;
+    for (int pad = 0; pad < PADS; pad++)
+        if (BONDED & BIT(pad) && (c->mux[MUX_PAD + pad] & (FUN_IE | FUN_WPU | FUN_WPD)) == FUN_IE &&
+            c->drive[pad] == NH_Z && !(c->port.attached && (pad == DM_PAD || pad == DP_PAD)) &&
+            !nh_wired(p, pin_of_pad[pad]))
+            amps += FREE_INPUT_AMPS;
+    return amps;
+}
 
 /* What of the sources that a program has chosen asks at this moment */
 static uint32_t wakers(const chip *c) {
@@ -66,7 +78,9 @@ static void sleep_rests(nh_part *p, const chip *c) {
     if (c->twai.attached)
         nh_fault(p, "the CAN controller is on the bus when the chip goes to sleep");
     if (c->port.attached)
-        nh_fault(p, "the USB port is on when the chip goes to sleep, and answers the computer no more");
+        nh_fault(p,
+                 "D+ of the USB port is pulled up when the chip goes to sleep: a computer takes it for a device that "
+                 "answers no more, and finds it again only when it was unplugged");
     if (from_pll(c))
         nh_fault(p, "the core runs from the PLL when the chip goes to sleep, which goes off");
 }

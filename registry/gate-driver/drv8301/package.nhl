@@ -44,7 +44,7 @@ part Drv8301 {
     pin 26 SO2 analog
     pin 27 AVDD power-out operating 5.5V..7V absolute -0.3V..8V required
     pin 28 AGND ground
-    pin 29 PVDD1 power-in operating 6V..60V absolute -0.3V..65V
+    pin 29 PVDD1 power-in draws 10mA operating 6V..60V absolute -0.3V..65V  // draws: p8, EN_GATE high, gates not switching, PVDD1 8V
     // The ground side of the shunt belongs to SPx.
     pin 30 SP2 analog absolute -0.6V..0.6V required
     pin 31 SN2 analog absolute -0.6V..0.6V required
@@ -214,7 +214,7 @@ part Drv8302 {
     pin 26 SO2 analog
     pin 27 AVDD power-out operating 6V..7V absolute -0.3V..8V required
     pin 28 AGND ground
-    pin 29 PVDD1 power-in operating 8V..60V absolute -0.3V..65V
+    pin 29 PVDD1 power-in draws 11mA operating 8V..60V absolute -0.3V..65V  // draws: p7, EN_GATE high, gates not switching, PVDD1 8V
     // The ground side of the shunt belongs to SPx.
     pin 30 SP2 analog absolute -0.6V..0.6V required
     pin 31 SN2 analog absolute -0.6V..0.6V required

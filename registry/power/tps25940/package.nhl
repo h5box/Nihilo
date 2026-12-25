@@ -13,6 +13,7 @@ use passive
 // backwards, where the real one lets 1.6 A for a microsecond.
 // Left out: the limit falls by up to 5 % above 10 W, the leakage, and that the delays at EN_UVLO and OVP are 2 us and
 // not up to 50 us as here.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Tps25940 {
     class other
     brief "TPS25940AQRVCRQ1, tries again, 42 mohm, WQFN-20"

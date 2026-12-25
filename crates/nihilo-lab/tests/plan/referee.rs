@@ -204,10 +204,10 @@ impl Judge<'_> {
     fn passes(&mut self, action: &TestAction) -> bool {
         let within = |v: f64, min: f64, max: f64| (min..=max).contains(&v);
         match action {
-            TestAction::MeasureOhms { from, min, max, .. } => {
+            TestAction::MeasureOhms { from, min, max, after_seconds, .. } => {
                 let net = self.net(*from);
                 self.feed(net, 0.2, 1000.0);
-                self.wait(1.5);
+                self.wait(after_seconds.max(1.5));
                 let v = self.s.volts(0, net).unwrap();
                 let ohms = 1000.0 * v / (0.2 - v).max(1e-12);
                 // A meter shows no number at all beyond some megohms.
@@ -273,7 +273,7 @@ impl Judge<'_> {
                     }
                 }
             }
-            TestAction::Send { text } => {
+            TestAction::Send { text, .. } => {
                 let t = self.d.part_by_path("term").unwrap();
                 self.s.send(None, t, format!("{text}\n").as_bytes()).unwrap();
                 true

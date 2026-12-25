@@ -340,7 +340,10 @@ impl<'d> Netlist<'d> {
                     g.0.push((*t, 1.0 / ohms.max(LEAST_OHMS)));
                 }
                 let g = self.over_time(&g);
-                self.current(&at[0], &at[1], &format!("(V({}) - V({})) * {g}{gate}", at[0], at[1]));
+                let limit = first("limit");
+                let free = format!("(V({}) - V({})) * {g}{gate}", at[0], at[1]);
+                let amps = if limit > 0.0 { format!("min(max({free}, {:e}), {limit:e})", -limit) } else { free };
+                self.current(&at[0], &at[1], &amps);
             }
             ElementKind::Supply => {
                 let (volts, ohms) = (self.over_time(&c["volts"]), self.over_time(&c["ohms"]));
@@ -485,7 +488,10 @@ impl<'d> Netlist<'d> {
                 if far { (high.clone(), taken.clone().unwrap_or("0".into())) } else { (format!("V({ground})"), ground.clone()) };
             self.current(&from, &net, &format!("({level} - V({net})) / {ohms:e} * {on}{gate}"));
         }
-        if let (true, Some(leak)) = (q.kind.is_digital(), q.leakage_amps) {
+        // A gate keeps its charge, whatever its datasheet promises at most.
+        let mos = |e: &&Element| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos);
+        let gate_of_one = self.design.parts[r.part].elements.iter().filter(mos).any(|e| e.nodes[1] == Node::Pin(r.pin));
+        if let (true, Some(leak), false) = (q.kind.is_digital(), q.leakage_amps, gate_of_one) {
             let nominal = supply.and_then(|pin| self.design.parts[r.part].pins[pin]).and_then(|n| self.design.nets[n].volts);
             self.resistor(&net, "0", nominal.filter(|v| *v > 0.0).unwrap_or(3.3) / leak);
         }

@@ -8,6 +8,7 @@ use crate::layers::{Layers, SIDES};
 use crate::locate::Locator;
 use crate::nets::Nets;
 use nihilo_geom::{Grid, Point, Rect, Shape, area, bounds, grow, intersect, union};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Face, PadShape, Polygon};
 
 /// Part of a flash that has to be free of solder mask to be a pad. Some pads are
@@ -512,11 +513,11 @@ fn smallest_box(ring: &[Point]) -> Option<(f64, f64, f64, Point)> {
     let mut best: Option<(f64, (f64, f64, f64, Point))> = None;
     let sides = hull.iter().zip(hull.iter().cycle().skip(1));
     // Long sides are drawn exactly, short ones belong to arcs.
-    let mut directions: Vec<(f64, f64)> = sides.map(|(a, b)| (distance(*a, *b), (b.1 - a.1).atan2(b.0 - a.0))).collect();
+    let mut directions: Vec<(f64, f64)> = sides.map(|(a, b)| (distance(*a, *b), (b.1 - a.1).atan2_(b.0 - a.0))).collect();
     directions.sort_by(|a, b| b.0.total_cmp(&a.0));
     directions.insert(0, (0.0, 0.0));
     for (_, angle) in directions {
-        let (s, c) = angle.sin_cos();
+        let (s, c) = angle.sin_cos_();
         let r = Rect::around(hull.iter().map(|p| (c * p.0 + s * p.1, c * p.1 - s * p.0)))?;
         let (w, h) = (r.max.0 - r.min.0, r.max.1 - r.min.1);
         if best.as_ref().is_none_or(|(a, _)| w * h < a * (1.0 - 1e-6)) {
@@ -635,7 +636,7 @@ mod tests {
             let lines: String = points.iter().map(|p| format!("{}D01*\n", at(p.0, p.1))).collect();
             format!("G36*\n{}D02*\n{lines}G37*\n", at(points[points.len() - 1].0, points[points.len() - 1].1))
         };
-        let round = (12..=348).step_by(6).map(|deg| f64::from(deg).to_radians()).map(|a| (-1.75 * a.cos(), 1.75 * a.sin()));
+        let round = (12..=348).step_by(6).map(|deg| f64::from(deg).to_radians()).map(|a| (-1.75 * a.cos_(), 1.75 * a.sin_()));
         let pour: Vec<Point> = round.chain([(-1.95, -0.36), (-1.95, 0.36)]).collect();
         let heat = [(8.5, -1.5), (11.5, -1.5), (11.5, 1.5), (8.5, 1.5)];
         let head = "%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,3.5*%\n%ADD11C,0.6*%\nG01*\n";

@@ -829,6 +829,26 @@ static void test_asleep(void) {
     bench_run(&B, &J, 0.01);
     IS("goes on when it is told to", J.state, JOINT_RUNNING);
 
+    /* Of two ways to stop one does not work. */
+    joint_command off = {.kind = JOINT_COMMAND_OFF};
+    joint_order(&J, &off);
+    bench_run(&B, &J, 0.01);
+    joint_sense in;
+    joint_drive out;
+    bench_sense(&B, &in);
+    in.unguarded = true;
+    joint_step(&J, &in, &out);
+    IS("unguarded", J.fault, JOINT_UNGUARDED);
+    joint_clear(&J);
+    joint_step(&J, &in, &out);
+    IS("for as long as this is so", J.fault, JOINT_UNGUARDED);
+    IS("bridge", out.on, false);
+    joint_clear(&J);
+    wake();
+    torque(2);
+    bench_run(&B, &J, 0.01);
+    IS("goes on when it is over", J.state, JOINT_RUNNING);
+
     /* A joint that holds after silence lets go, and does not begin again by itself. */
     J.silence = 1000000;
     bench_step(&B, &J);

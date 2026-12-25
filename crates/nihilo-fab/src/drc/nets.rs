@@ -4,8 +4,8 @@
 use super::fault::{Fault, Faults, Owner, list, short, side, spot};
 use super::scene::{Area, Scene, closest, pad_name, pad_path};
 use super::width::{Neck, necks, sturdy};
-use crate::gerber::number;
 use nihilo_geom::Point;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Copper, *};
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
@@ -226,14 +226,14 @@ fn unrouted(net: &Net, pieces: &[Piece], id: NetId) -> Missing {
     if let Some((u, from, to)) = open.first() {
         let more =
             if open.len() > 1 { format!(", and {} more connections of this net are missing", open.len() - 1) } else { String::new() };
-        let length = (u.from.0 - u.to.0).hypot(u.from.1 - u.to.1);
+        let length = (u.from.0 - u.to.0).hypot_(u.from.1 - u.to.1);
         let mut text = format!("{name} is not connected from {from} at {} to {to} at {}{more}", spot(u.from, None), spot(u.to, None));
         text += &open.iter().find_map(|(u, ..)| u.obstacle.as_ref()).map_or(String::new(), |o| in_the_way(d, o));
         let ways: Vec<_> =
             open.iter().map(|(u, a, b)| json!({ "from": u.from, "to": u.to, "between": [a, b], "obstacle": u.obstacle })).collect();
         let mut help = String::from("give the net more room: move parts apart, or let a part turn or change sides");
-        if let Some(rules) = finer(&d.board) {
-            help += &format!("; finer copper that costs no more: `{rules}`");
+        if let Some(rules) = d.board.finer() {
+            help += &format!("; finer copper that costs no more: `{}`", rules.words());
         }
         out.found.push(Diag::error("F002", text).about(name.clone()).help(help).data(json!({ "missing": ways, "length_mm": length })));
     }
@@ -243,22 +243,6 @@ fn unrouted(net: &Net, pieces: &[Piece], id: NetId) -> Missing {
         out.found.push(Diag::error("F003", text).about(name.clone()).help("make the layout again").data(json!({ "count": idle })));
     }
     out
-}
-
-/// Rules for `board` that leave more room, for the price of the usual ones: nothing asks for more
-/// before `cost::unlike_quoted` does. None if the board has them already.
-fn finer(board: &BoardSpec) -> Option<String> {
-    const ROOMY: DesignRules = DesignRules { track_mm: 0.15, clearance_mm: 0.15, via_mm: 0.5, via_drill_mm: 0.3, ..DesignRules::LIMIT };
-    let (now, least) = (&board.rules, board.finest());
-    // Thicker copper is etched less finely.
-    let better = |now: f64, roomy: f64, least: f64| now.min(roomy.max(least));
-    let track = better(now.track_mm, ROOMY.track_mm, least.track_mm);
-    let clearance = better(now.clearance_mm, ROOMY.clearance_mm, least.clearance_mm);
-    let (via, drill) =
-        if now.via_mm > ROOMY.via_mm { (ROOMY.via_mm, ROOMY.via_drill_mm.max(least.via_drill_mm)) } else { (now.via_mm, now.via_drill_mm) };
-    let gained = now.track_mm - track + now.clearance_mm - clearance + now.via_mm - via;
-    let [track, clearance, via, drill] = [track, clearance, via, drill].map(number);
-    (gained > 1e-6).then(|| format!("rules {{ track {track}mm; clearance {clearance}mm; via {via}mm drill {drill}mm }}"))
 }
 
 /// Where a way would first meet others, and whom.
@@ -280,7 +264,7 @@ fn in_the_way(d: &Design, o: &Obstacle) -> String {
 /// The piece whose pad is closest to a point, and the name of the pad.
 fn closest_pad(net: &Net, pieces: &[Piece], p: Point) -> (usize, String) {
     let all = pieces.iter().enumerate().flat_map(|(i, x)| x.pads.iter().map(move |k| (i, *k)));
-    let far = |k: usize| (net.pads[k].1.0 - p.0).hypot(net.pads[k].1.1 - p.1);
+    let far = |k: usize| (net.pads[k].1.0 - p.0).hypot_(net.pads[k].1.1 - p.1);
     let best = all.min_by(|a, b| far(a.1).total_cmp(&far(b.1)));
     best.map_or((0, "nothing".into()), |(i, k)| (i, pad_name(net.s.d, net.pads[k].0.0, net.pads[k].0.1)))
 }
@@ -381,7 +365,7 @@ fn shortest(net: &Net, piece: &Piece, all: &[&Piece], down: bool) -> Option<Way>
                     let around = nihilo_geom::Rect::around([a, b]).expect("two points").grown(reach);
                     for (c, e) in there.near(&around) {
                         let (p, q) = closest(a, b, c, e);
-                        let mm = (p.0 - q.0).hypot(p.1 - q.1);
+                        let mm = (p.0 - q.0).hypot_(p.1 - q.1);
                         if best.as_ref().is_none_or(|w| mm < w.mm) {
                             best = Some(Way { from: (p, *layer), to: (q, to_layer), mm });
                         }
@@ -417,7 +401,6 @@ fn by_a_thread(net: &Net, pieces: &[Piece], id: NetId) -> Diag {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::cost::unlike_quoted;
     use nihilo_lang::{Project, compile};
 
@@ -435,11 +418,11 @@ mod tests {
         };
         for usual in ["layers 2", "copper 70um; rules { track 0.2mm }", "thickness 2mm; rules { via 0.8mm drill 0.4mm }"] {
             let b = board(usual);
-            let better = finer(&b).expect(usual);
+            let better = b.finer().expect(usual).words();
             let with = board(&format!("{}; {better}", usual.split("; rules").next().unwrap()));
             assert!(with.rules.track_mm <= b.rules.track_mm && with.rules.via_mm < b.rules.via_mm, "{usual}: {better}");
             assert_eq!(unlike_quoted(&with).len(), unlike_quoted(&b).len(), "{usual}: {better}");
-            assert_eq!(finer(&with), None, "{usual}: {better}");
+            assert_eq!(with.finer(), None, "{usual}: {better}");
         }
     }
 }

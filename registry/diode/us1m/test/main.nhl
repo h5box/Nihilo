@@ -1,0 +1,26 @@
+use diode/us1m
+use world/bench-supply
+use world/bench-load
+
+device Rectifier {
+    net VIN 12V
+    net OUT 10.5V
+    net GND ground
+    VIN -- d: Us1m -- OUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        OUT -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+// 1.7 V are allowed at 1 A; the typical curve has 1 V at 0.1 A and 1.5 V at 1 A, the model lies some 0.2 V above both.
+scenario drop for 40ms {
+    at 0s set supply.volts 12V
+    at 5ms set load.amps 100mA over 1ms
+    expect volts OUT 10.7V..10.85V from 10ms to 19ms
+    at 20ms set load.amps 1A over 1ms
+    expect volts OUT 10.25V..10.35V from 25ms
+}

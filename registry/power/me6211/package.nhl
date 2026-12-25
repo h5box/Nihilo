@@ -6,6 +6,7 @@ use passive
 // of dropout and 80 mohm at the output follow the curves up to 500 mA. The maker states 500 mA as
 // the largest current and 150 mA into a short, not where the limit begins; 600 mA is an estimate.
 
+// The datasheet names no lowest voltage for VIN; -0.3 V, where a diode begins to conduct, is an estimate.
 part Me6211c33 {
     class regulator
     brief "ME6211C33M5G, 3.3 V, 500 mA, SOT-23-5"

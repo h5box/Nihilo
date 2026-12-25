@@ -56,8 +56,8 @@ device ValveTest {
     board { size 60mm x 40mm; place plug edge bottom; place coil edge bottom }
 }
 
-// Both ends of the supply. 24 ohm and 0.57 ohm in the bridge; the current grows to its end within 25 ms, and off it dies
-// away through the diode without lifting the supply.
+// Both ends of the supply. 24 ohm, and with 0.68 ohm in the bridge and 0.06 before it 27.16 V of 28 V; the current grows to its
+// end within 25 ms, and off it dies away through the diode without lifting the supply.
 scenario switches for 200ms {
     at 0s { set s.volts 0V; set pin.volts 3.3V }
     at 1ms set s.volts 7V over 1ms
@@ -65,7 +65,7 @@ scenario switches for 200ms {
     expect volts SEEN -0.01V..0.01V from 3ms to 10ms
     expect volts SEEN 6.7V..6.9V from 40ms to 50ms
     at 50ms set s.volts 28V over 1ms
-    expect volts SEEN 27.2V..27.5V from 80ms to 90ms
+    expect volts SEEN 27.1V..27.25V from 80ms to 90ms
     at 90ms { set pin.volts 0V; set s.volts 28V }
     expect volts SEEN -0.01V..0.4V from 125ms to 200ms
     expect volts VIN 27.9V..28.1V from 52ms
@@ -87,7 +87,7 @@ scenario shorts for 200ms {
     at 90ms set low.touching 0
     at 120ms set high.touching 1
     at 130ms set high.touching 0
-    expect volts SEEN 27.2V..27.5V from 170ms
+    expect volts SEEN 27.1V..27.25V from 170ms
 }
 
 // Nobody holds the pin; the plug goes out under current and comes back.
@@ -97,7 +97,7 @@ scenario loose for 150ms {
     at 20ms set pin.touching 1
     at 60ms set valve.plugged 0
     at 70ms set valve.plugged 1
-    expect volts SEEN 27.2V..27.5V from 110ms
+    expect volts SEEN 27.1V..27.25V from 110ms
 }
 
 // The supply goes out while 1.1 A flow in the coil, 60 mJ: they stay in the coil and do not lift what is left there.
@@ -107,5 +107,5 @@ scenario supply-lost for 150ms {
     expect volts VIN ..29V
     expect volts SEEN -0.01V..1V from 80ms to 100ms
     at 100ms { set s.plugged 1; set pin.touching 1 }
-    expect volts SEEN 27.2V..27.5V from 140ms
+    expect volts SEEN 27.1V..27.25V from 140ms
 }

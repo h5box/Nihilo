@@ -1,8 +1,13 @@
 //! All results of `fab` in words.
 
+use crate::assumed;
 use crate::fab::Results;
+use crate::outside::Outside;
 use crate::redteam::{judged, word};
+use crate::weight::Weight;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 /// Lines of the tables of heat, edges and emissions.
@@ -21,9 +26,15 @@ pub fn short(d: &Design, r: &Results) -> String {
     judged(&r.attacks).lines().for_each(|l| {
         let _ = writeln!(s, "          {l}");
     });
+    if let Some(f) = &r.faults {
+        let _ = writeln!(s, "faults    {}", f.summary().lines().nth(1).unwrap_or_default());
+    }
     s.push_str(&warmest(d, &r.physics));
-    s += &found_by_test(d, &r.coverage);
-    s + &size_and_cost(d, &r.cost, r.enclosure.is_some())
+    match &r.test {
+        Some(t) => s += &found_by_test(d, &t.coverage),
+        None => s += "test      not worked out yet\n",
+    }
+    s + &size_and_cost(d, &r.cost, r.outside.as_ref(), r.weight.as_ref(), r.enclosure.is_some())
 }
 
 /// Whole parts that a board may lack and pass all the same, by their names in the source. Of
@@ -41,6 +52,57 @@ fn unnoticed(d: &Design, c: &Coverage) -> Option<String> {
     (!names.is_empty()).then(|| format!("a board passes even without {}{rest}", names[..names.len() - more].join(", ")))
 }
 
+/// The mistakes that the test does not find, by what a person looks at to find them: the three largest groups,
+/// each with the parts that have most of them.
+pub fn unfound(d: &Design, c: &Coverage) -> Vec<String> {
+    const GROUPS: usize = 3;
+    const NAMED: usize = 8;
+    let looks = [
+        ("Contacts of plugs that are loose or soldered together", "Plug a real cable into"),
+        ("Capacitors that are missing or not soldered, which others beside them hide", "Look at"),
+        ("Parts against surges that are missing, turned around or not soldered", "Look at"),
+        ("Solder between two leads", "Look at"),
+        ("Leads that are not soldered", "Look at"),
+        ("Other parts that are missing or turned around", "Look at"),
+    ];
+    type Group = ((&'static str, &'static str), BTreeMap<PartId, usize>);
+    let mut groups: Vec<Group> = looks.into_iter().map(|look| (look, BTreeMap::new())).collect();
+    for (i, (fault, step)) in c.faults.iter().enumerate() {
+        if step.is_some() || c.harmless.contains(&i) {
+            continue;
+        }
+        let class = |part: PartId| d.def(part).class;
+        let is_plug = |part: PartId| class(part) == PartClass::Connector;
+        let (group, part) = match *fault {
+            Fault::Open { pin } if is_plug(pin.part) => (0, pin.part),
+            Fault::Bridge { a, b } if is_plug(a.part) || is_plug(b.part) => (0, if is_plug(a.part) { a.part } else { b.part }),
+            Fault::Bridge { a, .. } => (3, a.part),
+            Fault::Missing { part } | Fault::Reversed { part } | Fault::Open { pin: PinRef { part, .. } } => {
+                let guard = class(part) == PartClass::Diode && d.def(part).ratings.esd_contact_volts.is_some();
+                let group = match (class(part), fault) {
+                    (PartClass::Capacitor, _) => 1,
+                    _ if guard => 2,
+                    (_, Fault::Open { .. }) => 4,
+                    _ => 5,
+                };
+                (group, part)
+            }
+        };
+        *groups[group].1.entry(part).or_default() += 1;
+    }
+    let all = |parts: &BTreeMap<PartId, usize>| parts.values().sum::<usize>();
+    groups.retain(|g| !g.1.is_empty());
+    groups.sort_by_key(|g| std::cmp::Reverse(all(&g.1)));
+    let told = |((what, look), parts): &Group| {
+        let mut most: Vec<(PartId, usize)> = parts.iter().map(|(part, n)| (*part, *n)).collect();
+        most.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+        let names: Vec<&str> = most.iter().take(NAMED).map(|(part, _)| d.parts[*part].refdes.as_str()).collect();
+        let rest = if most.len() > NAMED { format!(" and {} more", most.len() - NAMED) } else { String::new() };
+        format!("{what}: {} possible mistakes. {look} {}{rest}.", all(parts), names.join(", "))
+    };
+    groups.iter().take(GROUPS).map(told).collect()
+}
+
 /// What the test of finished boards is worth.
 pub fn found_by_test(d: &Design, c: &Coverage) -> String {
     let mut s = format!("test      finds {:.0} % of {} assembly mistakes\n", 100.0 * c.share(), c.faults.len());
@@ -52,7 +114,7 @@ pub fn found_by_test(d: &Design, c: &Coverage) -> String {
 
 /// Outer size, where there is an enclosure, and price. `housed`: the enclosure could be
 /// made, so its price is in it.
-pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
+pub fn size_and_cost(d: &Design, c: &CostReport, outside: Option<&Outside>, weight: Option<&Weight>, housed: bool) -> String {
     let mut s = String::new();
     if let Some((x, y, z)) = d.outer_mm() {
         let _ = write!(s, "outside   {x:.1} x {y:.1} x {z:.1} mm{}", standing_out(d));
@@ -69,6 +131,13 @@ pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
         s += &hidden_lights(d).unwrap_or_default();
         s.push('\n');
     }
+    if let Some(o) = outside.filter(|o| o.with.is_some() || o.differs(d)) {
+        let with = o.with.as_ref().map_or("with all that stands over its edges".into(), |a| format!("as {a} is put together"));
+        let _ = writeln!(s, "size      {} mm {with}", o.shown());
+    }
+    if let Some(w) = weight {
+        let _ = writeln!(s, "weight    {}", w.shown());
+    }
     let missing = match &d.enclosure {
         Some(_) if !housed => "its enclosure, ",
         // Of a print only the plastic is in the price: at home nobody pays for the work, a service asks for it.
@@ -83,22 +152,35 @@ pub fn size_and_cost(d: &Design, c: &CostReport, housed: bool) -> String {
     let items = std::iter::once(("parts", c.parts_usd)).chain(c.extras.iter().map(|x| (x.what.as_str(), x.usd)));
     let worth_a_word = items.filter(|(_, usd)| *usd >= 0.01).map(|(what, usd)| format!("{what} {usd:.2}"));
     let _ = writeln!(s, "          {}", worth_a_word.collect::<Vec<_>>().join(", "));
+    for x in c.extras.iter().filter(|x| x.what == nihilo_fab::OWNED) {
+        let _ = writeln!(s, "          {}: {}", x.what, x.basis);
+    }
     s
 }
 
 /// What is not in the size of the enclosure.
 fn standing_out(d: &Design) -> String {
-    match d.stands_out_mm() {
+    let mut out = match d.stands_out_mm() {
         0.0 => String::new(),
         mm => format!(", and {mm:.1} mm stand out of the lid"),
+    };
+    let through = d.out_of_walls_mm();
+    for (part, side, mm) in &through {
+        let side = format!("{side:?}").to_lowercase();
+        let _ = write!(out, ", {} stands {mm:.1} mm out of the {side} wall", d.parts[*part].path);
     }
+    if !through.is_empty() {
+        let (x, y, z) = d.size_mm();
+        let _ = write!(out, ": {x:.1} x {y:.1} x {z:.1} mm with all of it");
+    }
+    out
 }
 
 /// Who looks from the side at a light at the bottom of a hole does not see it. About the
 /// lights that hide first.
 fn hidden_lights(d: &Design) -> Option<String> {
     let lights: Vec<(PartId, f64, f64)> = d.lights_mm().into_iter().filter(|l| l.1 > 0.0).collect();
-    let steep = |l: &(PartId, f64, f64)| (l.2 / 2.0 / l.1).atan().to_degrees();
+    let steep = |l: &(PartId, f64, f64)| (l.2 / 2.0 / l.1).atan_().to_degrees();
     let (part, deep, hole) = *lights.iter().min_by(|a, b| steep(a).total_cmp(&steep(b)))?;
     let degrees = steep(&(part, deep, hole));
     let alike = lights.iter().filter(|l| steep(l) < degrees + 0.5).count() - 1;
@@ -116,6 +198,7 @@ pub fn full(d: &Design, r: &Results, remarks: &Diags) -> String {
     physics(d, &r.physics, &mut s);
     cost(&r.cost, &mut s);
     test(d, r, &mut s);
+    s.push_str(&assumed::section(d));
     if !remarks.0.is_empty() {
         s.push_str("\n## Remarks\n\n");
         s.extend(remarks.0.iter().map(|x| format!("- {}: {}\n", x.code, x.message)));
@@ -199,7 +282,7 @@ fn board(d: &Design, r: &Results, s: &mut String) {
     let (b, l) = (&d.board, &r.layout);
     let _ = writeln!(
         s,
-        "\n## Board\n\n{} x {} x {} mm, {} layers of {}, {} parts, {} vias. All rules in the package's KiCad project hold.",
+        "\n## Board\n\n{} x {} x {} mm, {} layers of {}, {} parts, {} vias. Our own check found no error against the rules that the package's KiCad project states, letters included; KiCad itself was not asked.",
         b.width_mm,
         b.height_mm,
         b.thickness_mm,
@@ -379,24 +462,31 @@ fn cost(c: &CostReport, s: &mut String) {
 }
 
 fn test(d: &Design, r: &Results, s: &mut String) {
-    let steps = r.plan.steps.len();
-    let share = 100.0 * r.coverage.share();
+    let Some(t) = &r.test else {
+        s.push_str(
+            "\n## Production test\n\nNot worked out yet, and what it finds is not counted yet: this was written as soon as the board had passed \
+             everything. `nihilo fab` adds the test when it is run to its end.\n",
+        );
+        return;
+    };
+    let (steps, coverage) = (t.plan.steps.len(), &t.coverage);
+    let share = 100.0 * coverage.share();
     let _ = writeln!(
         s,
         "\n## Production test\n\n{steps} steps, {} contacts. The test finds {share:.0} % of {} mistakes of an assembly line.",
-        r.plan.probes.len(),
-        r.coverage.faults.len()
+        t.plan.probes.len(),
+        coverage.faults.len()
     );
-    if let Some(line) = unnoticed(d, &r.coverage) {
+    if let Some(line) = unnoticed(d, coverage) {
         let _ = writeln!(s, "\nWhole parts are among the rest: {line}.");
     }
-    let missed = r.coverage.faults.iter().enumerate().filter(|(_, (_, step))| step.is_none());
-    let (idle, passes): (Vec<_>, Vec<_>) = missed.partition(|(i, _)| r.coverage.harmless.contains(i));
+    let missed = coverage.faults.iter().enumerate().filter(|(_, (_, step))| step.is_none());
+    let (idle, passes): (Vec<_>, Vec<_>) = missed.partition(|(i, _)| coverage.harmless.contains(i));
     if !passes.is_empty() {
         s.push_str("\nA board with one of these passes:\n\n");
     }
     for (i, (f, _)) in passes {
-        let why = r.coverage.reasons.get(i).filter(|why| !why.is_empty()).map_or(String::new(), |why| format!(": {why}"));
+        let why = coverage.reasons.get(i).filter(|why| !why.is_empty()).map_or(String::new(), |why| format!(": {why}"));
         let _ = writeln!(s, "- {}{why}", fault(d, f));
     }
     if !idle.is_empty() {
@@ -416,6 +506,7 @@ pub fn fault(d: &Design, f: &Fault) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fab::Tested;
     use nihilo_lang::{Project, compile};
 
     /// A board that only carries a computer has none that could have run.
@@ -449,6 +540,46 @@ mod tests {
         let many = d.real_parts().map(|(part, _)| (Fault::Missing { part }, None)).collect();
         let many = unnoticed(&d, &Coverage { faults: many, ..Coverage::default() }).unwrap();
         assert!(many.split(", ").count() == 6 && many.ends_with(" more"), "{many}");
+    }
+
+    /// Whoever holds a board that passed looks where most mistakes are left.
+    #[test]
+    fn what_the_test_does_not_find_has_places() {
+        let sample = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel");
+        let d = compile(&Project::load(sample.as_ref()).unwrap()).design.unwrap();
+        let of = |class: PartClass| d.real_parts().map(|(id, _)| id).find(|id| d.def(*id).class == class).unwrap();
+        let (plug, cap, chip) = (of(PartClass::Connector), of(PartClass::Capacitor), d.mcus().next().unwrap());
+        let open = |part, pin| Fault::Open { pin: PinRef { part, pin } };
+        let bridge = |pin| Fault::Bridge { a: PinRef { part: chip, pin }, b: PinRef { part: chip, pin: pin + 1 } };
+        let faults = vec![
+            (Fault::Missing { part: cap }, None),
+            (open(plug, 0), None),
+            (open(plug, 1), None),
+            (open(chip, 3), None),
+            (open(chip, 4), Some(2)),
+            (bridge(1), None),
+            (bridge(2), None),
+            (bridge(3), None),
+            (bridge(4), None),
+            (open(cap, 0), None),
+            (open(cap, 1), None),
+        ];
+        let c = Coverage { reasons: vec![String::new(); faults.len()], faults, harmless: vec![8] };
+        let told = unfound(&d, &c);
+        let name = |part: PartId| d.parts[part].refdes.as_str();
+        assert_eq!(told.len(), 3, "{told:?}");
+        assert!(
+            told[0].starts_with("Capacitors that are missing or not soldered, which others beside them hide: 3 ")
+                && told[0].ends_with(&format!("{}.", name(cap))),
+            "{told:?}"
+        );
+        assert!(told[1].starts_with("Solder between two leads: 3 ") && told[1].ends_with(&format!("{}.", name(chip))), "{told:?}");
+        assert!(
+            told[2].starts_with("Contacts of plugs that are loose or soldered together: 2 ")
+                && told[2].ends_with(&format!("{}.", name(plug))),
+            "{told:?}"
+        );
+        assert!(unfound(&d, &Coverage::default()).is_empty());
     }
 
     fn results(d: &Design) -> Results {
@@ -489,6 +620,7 @@ mod tests {
             verdict: Verdict::Recovered,
             tolerated: Verdict::Recovered,
             findings: Vec::new(),
+            at: 0.0,
             reproduce: String::new(),
             waves: Vec::new(),
         };
@@ -497,6 +629,9 @@ mod tests {
             laid: d.clone(),
             layout: Layout::default(),
             enclosure: None,
+            assembled: Vec::new(),
+            outside: None,
+            weight: None,
             firmware: Vec::new(),
             runs: vec![run, again],
             physics: PhysicsReport {
@@ -535,6 +670,7 @@ mod tests {
                 }],
                 shunts: Vec::new(),
                 stated: Vec::new(),
+                from_nowhere: Vec::new(),
                 hot_loops: Vec::new(),
                 spacings: Vec::new(),
                 contacts: Vec::new(),
@@ -561,6 +697,7 @@ mod tests {
                 as_of: Some("2026-12-23".into()),
                 ..CostReport::default()
             },
+            faults: None,
             attacks: RedteamReport {
                 attacks: vec![attack],
                 seconds: 5.0,
@@ -568,18 +705,21 @@ mod tests {
                 judged_by: Some("start".into()),
                 judged_seconds: 1.0,
                 passed_over: Vec::new(),
+                at_work: Vec::new(),
             },
-            plan: TestPlan::default(),
-            coverage: Coverage {
-                faults: vec![
-                    (Fault::Missing { part: part("mcu") }, Some(1)),
-                    (Fault::Open { pin }, None),
-                    (Fault::Bridge { a: pin, b: PinRef { pin: 1, ..pin } }, None),
-                ],
-                reasons: vec!["no text".into(), "every step reads the same".into(), "nothing is connected there".into()],
-                harmless: vec![2],
-            },
-            jig: Vec::new(),
+            test: Some(Tested {
+                plan: TestPlan::default(),
+                coverage: Coverage {
+                    faults: vec![
+                        (Fault::Missing { part: part("mcu") }, Some(1)),
+                        (Fault::Open { pin }, None),
+                        (Fault::Bridge { a: pin, b: PinRef { pin: 1, ..pin } }, None),
+                    ],
+                    reasons: vec!["no text".into(), "every step reads the same".into(), "nothing is connected there".into()],
+                    harmless: vec![2],
+                },
+                jig: Vec::new(),
+            }),
         }
     }
 
@@ -645,7 +785,7 @@ mod tests {
         ] {
             assert!(short(&d, &r).contains(line), "{line}");
         }
-        let printed = size_and_cost(&d, &r.cost, true);
+        let printed = size_and_cost(&d, &r.cost, None, None, true);
         assert!(printed.contains(" at 100 pieces, the work of printing, shipping and taxes not included\n"), "{printed}");
         // What a busy second leads to is said where it is more than usual.
         assert!(!text.contains("lasting"));
