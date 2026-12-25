@@ -155,6 +155,16 @@ fn supplies_have_one_voltage_and_one_source() {
     assert_eq!(silent, ["J005 nobody says what x, y may draw from hub/V, so its cables are not judged"]);
 }
 
+/// A driver of transistors makes a voltage above its supply, as DRV8323 does at VCP. That feeds its gates and not the supply.
+#[test]
+fn what_a_chip_makes_does_not_feed_it() {
+    let part = "part Pumps { class other; pin 1 VM power-in operating 4V..60V; pin 2 G ground; pin 3 UP power-out operating 4V..80V\n\
+                model { supply s UP VM volts 11V }\nfootprint \"U\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm\n\
+                pad 3 circle 1mm x 1mm at 4mm 0mm } }\n";
+    let leaf = LEAF.replace("a: Plug\n", "u: Pumps\nu.VM -- V\nu.G -- GND\nnet UP\nu.UP -- UP\na: Plug\n");
+    assert_eq!(told(found_in("pumps", &(PARTS.to_string() + part), &[("hub", HUB), ("leaf", &leaf)], GOOD)), [""; 0]);
+}
+
 /// Both leaves draw their current through the first cable: 2 A there and back through a metre
 /// of 1 mm2, 17.24 mOhm (IEC 60028), and 1 A through the second. That makes 103 mV.
 #[test]

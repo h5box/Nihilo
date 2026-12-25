@@ -266,13 +266,18 @@ fn levels(m: &Machine, w: &Wiring, out: &mut Diags) {
 /// Parts that can stand in the way of a supply without ending it, and where they lead.
 fn onward<'a>(m: &Machine, unit: UnitId, f: &Facts<'a>, net: NetId) -> Vec<Way<'a>> {
     let mut ways = f.ways(net);
+    // What a chip makes of its supply does not feed that.
+    let made = |w: &Way| {
+        let has = |kind: PinKind, on: NetId| f.d.pins_on(on).any(|(r, p)| r.part == w.part && p.kind == kind);
+        has(PinKind::PowerOut, net) && has(PinKind::PowerIn, w.to)
+    };
     ways.retain(|w| {
         let passes = match w.element.kind {
             ElementKind::Diode => w.forward,
             ElementKind::Resistor => w.element.params["ohms"] <= 100.0,
             _ => true,
         };
-        passes && f.d.nets[w.to].kind != NetKind::Ground && !m.units[unit].replaced.contains(&w.part)
+        passes && !made(w) && f.d.nets[w.to].kind != NetKind::Ground && !m.units[unit].replaced.contains(&w.part)
     });
     ways
 }
