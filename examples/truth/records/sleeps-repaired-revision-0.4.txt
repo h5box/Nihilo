@@ -1,0 +1,148 @@
+A real ESP32-C3, revision v0.4, on the USB cable of a computer with Windows 11, 25 December 2026, 02:53 UTC, program: examples/truth/sleeps
+of 7903c90a as it is, built with the registry of that commit; the image has 9444 bytes. No plug was pulled by hand. In the column of the time stand
+seconds after a reset over USB; lines with ## say what the harness did or saw.
+
+port.json: the computer is at the port, so no deep sleep
+   0.000 ESP-ROM:esp32c3-api1-20210207
+   0.000 Build:Feb  7 2021
+   0.000 rst:0x15 (USB_UART_CHIP_RESET),boot:0xd (SPI_FAST_FLASH_BOOT)
+   0.000 Saved PC:0x420003a6
+   1.001 ## sent=p
+   2.002 still_here_ms 2045
+   3.002 still_here_ms 3046
+   4.003 still_here_ms 4046
+   5.003 still_here_ms 5047
+   6.003 still_here_ms 6047
+   7.000 ## sent=l
+   7.001 reset 1
+   7.001 step_before_reset 0
+   7.001 cycles_at_start_50ms 87751
+   7.001 cycles_plugged_in_1000ms 709312
+   7.001 cycles_plugged_in_1000ms 709303
+   7.002 cycles_plugged_in_1000ms 709321
+   7.002 cycles_plugged_in_1000ms 709303
+   7.003 cycles_plugged_in_1000ms 709249
+   7.003 now_ms 7047
+   7.003 done
+
+steps.json: the program pulls its plug itself, sleeps, and comes back
+   0.000 ESP-ROM:esp32c3-api1-20210207
+   0.000 Build:Feb  7 2021
+   0.000 rst:0x15 (USB_UART_CHIP_RESET),boot:0xd (SPI_FAST_FLASH_BOOT)
+   0.000 Saved PC:0x420003a0
+   1.001 ## sent=a
+   1.002 good night
+   1.202 ## did=the port is gone
+   5.860 ## did=the port is back
+   9.001 ## sent=l
+   9.001 reset 1
+   9.002 step_before_reset 0
+   9.002 cycles_at_start_50ms 87751
+   9.002 io2_mv_before 2876
+   9.002 slept_1ms_us 1006
+   9.002   said_ms 1
+   9.003   slow_ticks 164
+   9.003   cycles_100us 8095
+   9.004 slept_3ms_us 3005
+   9.004   said_ms 3
+   9.004   slow_ticks 461
+   9.004   cycles_100us 8093
+   9.005 slept_10ms_us 10717
+   9.005   said_ms 11
+   9.005   slow_ticks 1604
+   9.005   cycles_100us 8104
+   9.006 slept_10ms_us 10023
+   9.006   said_ms 10
+   9.006   slow_ticks 1502
+   9.006   cycles_100us 8086
+   9.006 slept_10ms_us 10021
+   9.007   said_ms 10
+   9.007   slow_ticks 1501
+   9.007   cycles_100us 8104
+   9.007 slept_10ms_us 10020
+   9.008   said_ms 10
+   9.008   slow_ticks 1502
+   9.008   cycles_100us 8095
+   9.008 slept_10ms_us 10026
+   9.009   said_ms 10
+   9.009   slow_ticks 1502
+   9.009   cycles_100us 8095
+   9.009 slept_100ms_us 100022
+   9.010   said_ms 100
+   9.010   slow_ticks 14836
+   9.010   cycles_100us 8086
+   9.010 slept_100ms_us 100027
+   9.011   said_ms 100
+   9.011   slow_ticks 14836
+   9.011   cycles_100us 8086
+   9.011 slept_100ms_us 100021
+   9.011   said_ms 100
+   9.012   slow_ticks 14848
+   9.012   cycles_100us 8095
+   9.012 slept_100ms_us 100020
+   9.012   said_ms 100
+   9.013   slow_ticks 14847
+   9.013   cycles_100us 8086
+   9.014 slept_100ms_us 100025
+   9.014   said_ms 100
+   9.014   slow_ticks 14848
+   9.014   cycles_100us 8104
+   9.014 slept_1000ms_us 1000022
+   9.014   said_ms 1000
+   9.015   slow_ticks 148297
+   9.015   cycles_100us 8095
+   9.016 slept_1000ms_us 1000021
+   9.016   said_ms 1000
+   9.016   slow_ticks 148416
+   9.016   cycles_100us 8086
+   9.016 slept_1000ms_us 1000020
+   9.017   said_ms 1000
+   9.017   slow_ticks 148415
+   9.017   cycles_100us 8095
+   9.017 high_stays 1
+   9.018 low_stays 0
+   9.018 io2_mv_after 2876
+   9.019 with_beat_100ms_us 100026
+   9.019   said_ms 100
+   9.019   slow_ticks 14873
+   9.019   cycles_100us 8095
+   9.020 beats_asleep 2
+   9.020 beats_100ms_later 102
+   9.020 still_100ms_us 100024
+   9.020   said_ms 100
+   9.021   slow_ticks 14872
+   9.021   cycles_100us 8095
+   9.021 changed_100ms_us 6
+   9.021   said_ms 0
+   9.021   slow_ticks 16
+   9.021   cycles_100us 8095
+   9.022 now_ms 9068
+   9.022 done
+
+long.json: three sleeps of 10 s
+   0.000 ESP-ROM:esp32c3-api1-20210207
+   0.000 Build:Feb  7 2021
+   0.000 rst:0x15 (USB_UART_CHIP_RESET),boot:0xd (SPI_FAST_FLASH_BOOT)
+   0.000 Saved PC:0x40380cd0
+   1.001 ## sent=c
+   1.001 good night
+   3.212 ## did=the port is gone
+  41.101 ## did=the port is back
+  43.001 ## sent=l
+  43.001 reset 1
+  43.002 step_before_reset 0
+  43.002 cycles_at_start_50ms 87751
+  43.002 slept_10s_us 10000722
+  43.002   said_ms 10001
+  43.003   slow_ticks 1483647
+  43.003   cycles_100us 8095
+  43.003 slept_10s_us 10000022
+  43.004   said_ms 10000
+  43.004   slow_ticks 1488352
+  43.004   cycles_100us 8095
+  43.004 slept_10s_us 10000028
+  43.005   said_ms 10000
+  43.005   slow_ticks 1490107
+  43.005   cycles_100us 8095
+  43.005 now_ms 43089
+  43.006 done

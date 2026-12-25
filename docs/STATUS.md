@@ -383,8 +383,8 @@ ours too; what the chip says about itself is compared with a listing from a real
 no hubs and no suspend, and leaves a device alone after three attempts, until it is plugged in again. That it fetches two packets a
 millisecond and loses a device that was reset for half a second was measured with one computer; others may differ. That one
 sometimes noticed a watchdog's reset only 1 to 3 s later, and what the chip said meanwhile was lost; `world/computer` always notices at once.
-`hal_sleep_deep()` is the mode Light-sleep. It was tried on one real chip with its plug pulled, docs/TRUTH.md; that the driver now stays awake while a computer
-is at the port, and switches free inputs off, has only been simulated. The current is the 130 uA of the datasheet and an estimate
+`hal_sleep_deep()` is the mode Light-sleep. It was tried on one real chip, docs/TRUTH.md, with nothing but a computer at it: a charger, a hub and a pin that ends
+a sleep under way have only been simulated or not tried at all. The current is the 130 uA of the datasheet and an estimate
 of 15 for the flash, and 90 uA for each input that is on, has no pull and leads to no other pin, measured with one chip. An input that is wired but that nobody drives is not
 charged for. What the driver writes into the regulators and the PLL is that of ESP-IDF 5.3, whose registers the manual leaves out in part, and other values are
 refused. That the PLL is ready after 300 us held on that chip; that the crystal needs the time that the program gives it is an assumption.
