@@ -2469,6 +2469,7 @@ with the others high, high with the others low, and at 1 kHz with the others hig
 Judged are scenarios with one device that `safety` does not call accidents, and only if something is promised in this sense; a promise after `when` only in scenarios
 in which that act comes. Currents and frequencies are averages over a second, or with `within` over a hundredth of a second and less. That nothing is found does not mean that there is nothing: a
 circuit that wants a beat may need another one than 1 kHz, two pins against all others are not tried, and firmware is mad from the beginning, not in the midst of its work.
+
 ### R022 - No scenario shows whether the device notices this
 
 A stimulus of the world outside was turned to both ends of its range in every scenario, and each promise found what it found
