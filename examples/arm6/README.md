@@ -28,7 +28,7 @@ It takes about 24 minutes of one core, 770 times as long as the arm itself needs
 | Scenario | What happens | What came out |
 |---|---|---|
 | `move` | to 20, 25, -30, 20, 15, 30 degrees and back | there after 0.7 s, each joint within 0.35 degrees of what it was told; back within 0.3 |
-| `blocked` | something holds the elbow on the way | 110 ms later `stopped: joint 3 is held by something`; the others come to rest and hold |
+| `blocked` | something holds the elbow on the way | 110 ms later `stopped: joint 3 is held by something`; the others hold within 0.3 s, and the base creeps on by 0.1 degrees in a second |
 | `cable-cut` | the bus breaks between base and shoulder | 36 ms later `stopped: joint 2 says nothing`; base and wrist hold, shoulder and elbow let go: the shoulder falls from 9 to 63 degrees in 0.4 s |
 | `stop` | the button is pressed on the way | reported after 2.5 ms; all six let go, and the shoulder falls from 9 to 62 degrees in 0.4 s |
 
@@ -42,8 +42,8 @@ differences on the whole way:
 | | base | shoulder | elbow | wrist nods | aside | rolls | hand |
 |---|---|---|---|---|---|---|---|
 | `move` | 0.05° | 0.05° | 0.06° | 0.07° | 0.08° | 0.10° | 0.5 mm |
-| `cable-cut` | 0.08° | 0.20° | 0.07° | 0.07° | 0.08° | 0.09° | 1.4 mm |
-| `stop` | 0.04° | 0.25° | 0.08° | 0.07° | 0.15° | 0.24° | 1.8 mm |
+| `cable-cut` | 0.08° | 0.26° | 0.09° | 0.07° | 0.08° | 0.09° | 1.9 mm |
+| `stop` | 0.05° | 0.31° | 0.09° | 0.07° | 0.15° | 0.24° | 2.3 mm |
 
 That says that boards and firmware do what they are told, and that the bodies move by the laws. It does not say that the masses, the friction or the
 gears of a real arm are those of the source: both sides read them from there.

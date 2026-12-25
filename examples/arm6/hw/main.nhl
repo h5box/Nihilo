@@ -109,7 +109,13 @@ scenario blocked for 1200ms {
 
     at 620ms block elbow
     expect hub/pc "stopped: joint 3 is held by something" by 900ms
-    expect rest by 1200ms
+    // They hold. That is no rest: what the current trembles moves the base over its dry friction, a tenth of a degree in a second.
+    expect speed turn -1deg/s..1deg/s from 1000ms
+    expect speed shoulder -1deg/s..1deg/s from 1000ms
+    expect speed elbow -1deg/s..1deg/s from 1000ms
+    expect speed nod -1deg/s..1deg/s from 1000ms
+    expect speed aside -1deg/s..1deg/s from 1000ms
+    expect speed roll -1deg/s..1deg/s from 1000ms
 }
 
 // The bus breaks between base and shoulder. The base and the wrist come to rest and hold; shoulder and elbow hear nobody any
