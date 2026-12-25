@@ -1,0 +1,47 @@
+// C004 C050
+// TI BQ76952 Table 7.1 p. 7 limits TS1/TS3/SRP/SRN to -0.3 V..VREG18 + 0.3 V;
+// 2.0 V on TS1 with REG18 = 1.6 V exceeds the 1.9 V ceiling (previously allowed up to 2.1 V).
+use battery/bq76952
+use passive
+use world/bench-supply
+
+device Ts1OverReg18 {
+    net VBAT 24V
+    net V3V3 3.3V
+    net VREG18 1.6V
+    net V2 2V
+    net GND ground
+
+    d: Bq76952
+    d.VSS -- GND
+    d.BAT -- VBAT
+    d.REGIN -- V3V3
+    d.REG18 -- VREG18
+    VREG18 -- c18: Cap(2.2uF) -- GND
+    d.TS1 -- V2
+    d.CP1 -- ccp: Cap(1uF, volts: 25V) -- VBAT
+    d.RST_SHUT -- GND
+    d.SRP -- GND
+    d.SRN -- GND
+    d.VC0 -- GND
+    d.VC1 -- GND
+    d.VC2 -- GND
+    d.VC15 -- VBAT
+    d.VC16 -- VBAT
+
+    harness {
+        sb: BenchSupply
+        sb.P -- VBAT
+        sb.N -- GND
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- GND
+    }
+    board {
+        rules { clearance 0.15mm }
+        test-points none
+    }
+}

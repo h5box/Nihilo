@@ -94,15 +94,15 @@ Bq76952,ambient,,-40C,85C,10
 Bq76952,esd-hbm,,,1kV,8
 # From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
 Bq76952,absolute,SRN,-0.3V,2.1V,7
-# upper end is VREG18+0.3 V
+Bq76952,over-supply,SRN,,0.3V,7
 Bq76952,absolute,SRP,-0.3V,2.1V,7
-# upper end is VREG18+0.3 V
+Bq76952,over-supply,SRP,,0.3V,7
 Bq76952,absolute,TS1,-0.3V,2.1V,7
-# upper end is VREG18+0.3 V
+Bq76952,over-supply,TS1,,0.3V,7
 Bq76952,absolute,TS2,-0.3V,6V,8
 # as output for the wake-up function; as thermistor or ADC input the upper end is VREG18+0.3 V (p. 7)
 Bq76952,absolute,TS3,-0.3V,2.1V,7
-# upper end is VREG18+0.3 V
+Bq76952,over-supply,TS3,,0.3V,7
 Bq76952,max,ALERT,,5mA,11
 # test condition of VOL (0.77 V, driving from REG1 at 5 V), no current rating stated
 Bq76952,max,CFETOFF,,5mA,11
