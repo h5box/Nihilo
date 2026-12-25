@@ -1247,8 +1247,8 @@ static void check_speed(nh_device *d, int to, uint32_t bit_ps) {
 }
 
 /* A part that hears nonsense because its port is set to another rate cannot know that; whoever looks for the reason
- * why the device is silent should. Terminals and their like say it themselves, but not when the characters are too short
- * for them to be seen: then they hear `nothing`. Zeros at a lower rate are how a break is sent. */
+ * why the device is silent should. Terminals and their like say it themselves, but not when the characters are too
+ * short for them to be seen: then they hear `nothing`. Zeros at a lower rate are how a break is sent. */
 static void tell_rates(nh_device *d, int to, const nh_msg *as, const nh_msg *m, bool nothing) {
     static const char *const FORMAT = "its serial input %s listens with %.0f baud, but what comes has %.0f baud";
     const nh_talker_info *info = &nh_talkers[to];
