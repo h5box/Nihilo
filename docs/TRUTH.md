@@ -144,6 +144,8 @@ So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and n
   The simulated one resets once and sends frames after 50 ms. Both ask for data only while a program has the port open. So nothing told the
   driver that a computer had found the device while nobody opened the port, and when that computer switched it off 2.3 s later,
   `hal_usb_given_up()` was wrong. It now counts the attempts, and takes frames for longer than a second after the second one for a sign that all is well.
+  That fits what `found` showed since: the same computer is done 0.48 s after its first reset, the second included. A device that never answers it resets four
+  times, 0.7 s apart, and then leaves it alone for good, until the chip pulls its plug: `hal_usb_replug()` cures that. `world/computer` gives up after three.
 
 ## What was not asked
 

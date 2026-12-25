@@ -34,7 +34,7 @@ is what counts.
 | `cost`, `cost-more` | what short sequences of instructions take | `cost-*` |
 | `fifth` | when a UART begins to listen: a start bit that is already there, an answer that follows at once | `fifth-*` |
 | `asleep` | what the computer does with the port while it has the device disabled or sleeps, and whether the driver takes that for giving up; one record is of a port that is opened and closed, one of a computer that switches the device off, no computer has slept yet | `asleep-*` |
-| `found` | what the unit of the port shows while a computer finds the device (`steps.json`), and what the computer does with one that never answers (`mute.json`: a computer with a screen says that it does not know the device). **The simulation refuses it**: it does not know the words of the endpoints yet | - |
+| `found` | what the unit of the port shows while a computer finds the device (`steps.json`), and what the computer does with one that never answers (`mute.json`: a computer with a screen says that it does not know the device). **The simulation refuses it**: it does not know the words of the endpoints | `found-*` |
 | `box` | the black box of `firmware/black-box`: pressed twice, hung until the watchdog bites, read out. `nihilo replay FILE` in its directory plays what stands from `@box` to `@end` | `box-*` |
 | `box-flash` | the same box, written into the flash and read back after the watchdog has bitten | `box-flash-*` |
 | `crash` | what the core says when a program loads, stores or jumps where nothing is, and whether the driver starts it anew. **The simulation reports each of them as a mistake** and then does what the chip did, but for a jump into the data RAM, which hangs the chip | `crash-*` |
