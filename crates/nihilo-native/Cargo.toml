@@ -4,6 +4,7 @@ description = "Compiles a design and its firmware into a native executable that 
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [lints]

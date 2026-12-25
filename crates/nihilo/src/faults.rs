@@ -1,9 +1,12 @@
 //! `nihilo faults`
 
 use crate::check::checked;
+use crate::stages::write_all;
 use crate::{Context, Done, Outcome};
 use nihilo_ir::*;
 use nihilo_lab::faults::list::{self, Case, Fault};
+use nihilo_lab::faults::{self, FaultsOptions, FaultsReport, ROUNDS};
+use nihilo_lab::kept::Kept;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -14,6 +17,18 @@ pub struct Faults {
     /// Only these: faults such as `q always-on`, or parts, which means all of theirs
     #[serde(default)]
     faults: Vec<String>,
+    /// Name them and play none
+    #[arg(long)]
+    #[serde(default)]
+    list: bool,
+    /// Stop after the first moment (1), all moments (2) or second faults (3); what is excluded comes last
+    #[arg(long, default_value_t = ROUNDS as u8, value_parser = clap::value_parser!(u8).range(1..=ROUNDS as i64))]
+    #[serde(default = "rounds")]
+    rounds: u8,
+}
+
+fn rounds() -> u8 {
+    ROUNDS as u8
 }
 
 impl Faults {
@@ -41,6 +56,9 @@ impl Faults {
         }
         let cases = list::cases(&d, &all);
         let shown = |c: &&Case| wanted.is_empty() || c.faults.iter().any(|f| wanted.contains(f));
+        if !self.list {
+            return self.play(ctx, &d, diags, sources, &cases, &wanted);
+        }
         let mut text = String::new();
         for c in cases.iter().filter(shown) {
             line(&all, c, &excluded, &mut text);
@@ -52,6 +70,48 @@ impl Faults {
         let result = json!({ "faults": faults, "circuits": cases.len(), "parts": parts });
         Ok(Outcome { diags, sources, text, result, ..Outcome::default() })
     }
+}
+
+impl Faults {
+    fn play(
+        &self,
+        ctx: &mut Context,
+        d: &Design,
+        mut diags: Diags,
+        sources: BTreeMap<String, String>,
+        cases: &[Case],
+        wanted: &[usize],
+    ) -> Done {
+        if d.safety.is_none() {
+            let text = "nothing says what has to hold when a part breaks";
+            diags.push(
+                Diag::error("H001", text)
+                    .help("write `safety { .. }` in the device, with one line that fits it; docs/LANGUAGE.md, \"Safety\""),
+            );
+            return Ok(Outcome { diags, sources, ..Outcome::default() });
+        }
+        let only = (0..cases.len()).filter(|c| cases[*c].faults.iter().any(|f| wanted.contains(f))).collect();
+        let options = FaultsOptions { only, rounds: usize::from(self.rounds) };
+        let project = ctx.project()?;
+        let report = match faults::faults(&project, d, &options, &Kept::new(&project, "faults"), &mut ctx.watch()) {
+            Ok(r) => r,
+            Err(e) => {
+                diags.extend(e);
+                return Ok(Outcome { diags, sources, ..Outcome::default() });
+            }
+        };
+        let files = [("faults.md".to_string(), report.page().into_bytes()), ("faults.json".to_string(), json_bytes(&report))];
+        write_all(&project.build_dir(), "faults", &files)?;
+        diags.extend(report.diags.clone());
+        let text = format!("{}build/faults/faults.md has every row\n", report.summary());
+        Ok(Outcome { diags, sources, text, result: json!(report), ..Outcome::default() })
+    }
+}
+
+fn json_bytes(r: &FaultsReport) -> Vec<u8> {
+    let mut text = serde_json::to_string_pretty(r).unwrap_or_default();
+    text.push('\n');
+    text.into_bytes()
 }
 
 /// `q open`, then what comes to the same, and why it cannot happen here.

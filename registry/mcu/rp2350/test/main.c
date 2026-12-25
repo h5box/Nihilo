@@ -1,5 +1,6 @@
 #include "board.h"
 #include "hal.h"
+#include "hal_spi.h"
 #include "hal_timer.h"
 
 #include <stdbool.h>
@@ -60,6 +61,30 @@ static void beat(void *context) {
         hal_pin_write(BOARD_BLINK, !hal_pin_read(BOARD_BLINK));
 }
 
+/* A memory of its own on SPI: erased cells are 1, and what is written stays. More bytes than the FIFOs hold */
+static bool flash_is_good(void) {
+    enum { WRITE = 2, READ, STATUS = 5, ENABLE, HEAD = 4 };
+    static const uint8_t enable = ENABLE, status[2] = {STATUS};
+    static uint8_t out[HEAD + 28] = {WRITE, 0, 1, 0, 'r', 'o', 'u', 'n', 'd', ' ', 'i', 't', ' ', 'g', 'o', 'e', 's'};
+    uint8_t in[sizeof out], busy[2];
+    hal_pin_write(BOARD_BUS_CS, true);
+    hal_pin_mode(BOARD_BUS_CS, HAL_OUT);
+    if (hal_spi_init(BOARD_BUS, 20000000, 0) != HAL_OK)
+        return false;
+    hal_spi_exchange(BOARD_BUS, BOARD_BUS_CS, &enable, NULL, 1);
+    hal_spi_exchange(BOARD_BUS, BOARD_BUS_CS, out, NULL, 17);
+    do
+        hal_spi_exchange(BOARD_BUS, BOARD_BUS_CS, status, busy, 2);
+    while (busy[1] & 1);
+    out[0] = READ;
+    hal_spi_exchange(BOARD_BUS, BOARD_BUS_CS, out, in, sizeof in);
+    for (uint32_t i = HEAD; i < sizeof in; i++)
+        if (in[i] != (i < 17 ? out[i] : 0xff))
+            return false;
+    /* The status again, as one word of 16 bits */
+    return hal_spi_exchange16(BOARD_BUS, BOARD_BUS_CS, STATUS << 8) % 256 == 0;
+}
+
 /* The other port hears itself, and floating-point hardware computes the voltages. */
 static void reports(void) {
     float volts = (float)hal_adc_read(BOARD_LEVEL) * (3.3f / 65535);
@@ -72,7 +97,18 @@ static void reports(void) {
     hal_sleep_ms(2);
     for (uint32_t i = 0; i < sizeof sent - 1; i++)
         good = good && hal_uart_get(BOARD_NEAR) == sent[i];
-    hal_uart_puts(BOARD_SERIAL, good ? " mV near good\r\n" : " mV near bad\r\n");
+    hal_uart_puts(BOARD_SERIAL, good ? " mV near good" : " mV near bad");
+    hal_uart_puts(BOARD_SERIAL, flash_is_good() ? " memory good" : " memory bad");
+    /* The thermometer measures by itself; 1/16 degree in the upper twelve bits */
+    static const uint8_t temperature = 0;
+    uint8_t raw[2];
+    if (hal_i2c_write_read(BOARD_COLD, BOARD_PROBE_ADDRESS, &temperature, 1, raw, 2) == HAL_OK) {
+        uint32_t tenths = (uint32_t)(raw[0] << 8 | raw[1]) / 16 * 10 / 16;
+        put_number(" ", tenths / 10);
+        put_number(".", tenths % 10);
+        hal_uart_puts(BOARD_SERIAL, " C");
+    }
+    hal_uart_puts(BOARD_SERIAL, "\r\n");
 }
 
 int main(void) {
@@ -84,12 +120,14 @@ int main(void) {
     hal_pin_mode(BOARD_KEY, HAL_IN);
     hal_uart_init(BOARD_SERIAL, 115200);
     hal_uart_init(BOARD_NEAR, 1000000);
+    hal_i2c_init(BOARD_COLD, 400000);
     hal_uart_puts(BOARD_SERIAL, "ready after ");
     hal_uart_puts(BOARD_SERIAL, reasons[hal_reset_reason()]);
     hal_uart_puts(BOARD_SERIAL, "\r\n");
     hal_uart_puts(BOARD_SERIAL, memory_is_good() ? "memory good\r\n" : "memory bad\r\n");
     hal_uart_puts(BOARD_SERIAL, chain_is_good() ? "chain good\r\n" : "chain bad\r\n");
     hal_pwm_set(BOARD_TONE, 1000, 250);
+    hal_pulses(BOARD_LIGHTS, (const uint8_t[]){0x0a, 0x20, 0x03}, 3, 350, 650, 1300);
     if (hal_every(1000, beat, NULL) != HAL_OK)
         hal_uart_puts(BOARD_SERIAL, "no beat\r\n");
     hal_watchdog_start(50);

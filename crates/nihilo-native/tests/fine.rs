@@ -40,7 +40,7 @@ fn a_kitchen_scale() {
     }
 }
 
-/// 12 V behind 50 mohm on VIN, and an eye that tells `fine` on nets P and N apart and brings the rest
+/// 12 V behind 50 mohm on VIN, two more supplies S and L, and an eye that tells `fine` on nets P and N apart and brings the rest
 /// of the circuit along.
 fn bench(fine: &str, model: &str) -> (Session, Design) {
     bench_at(fine, model, Fidelity::Fast)
@@ -49,12 +49,12 @@ fn bench_at(fine: &str, model: &str, fidelity: Fidelity) -> (Session, Design) {
     let mut p = Project::detached();
     let eye = format!(
         "package \"1.0.0\"\npart Eye {{\n class harness\n pin 1 VIN passive\n pin 2 G passive\n pin 3 P analog resolution {fine}\n \
-         pin 4 N analog resolution {fine}\n stimulus drain 12kohm 1ohm..1Mohm \"what it draws\"\n model {{ {model} }}\n}}\n"
+         pin 4 N analog resolution {fine}\n pin 5 S passive\n pin 6 L passive\n stimulus drain 12kohm 1ohm..1Mohm \"what it draws\"\n model {{ {model} }}\n}}\n"
     );
     p.registry.insert(Package { path: "lab/eye".into(), files: [("package.nhl".to_string(), eye.into_bytes().into())].into() });
-    let source = "use lab/eye\nuse world/bench-supply\ndevice X {\n net VIN 12V\n net GND ground\n net P\n net N\n \
+    let source = "use lab/eye\nuse world/bench-supply\ndevice X {\n net VIN 12V\n net GND ground\n net P\n net N\n net S 12V\n net L 12V\n \
                   harness { supply: BenchSupply; supply.P -- VIN; supply.N -- GND; eye: Eye; eye.VIN -- VIN; eye.G -- GND; \
-                  eye.P -- P; eye.N -- N }\n}\nscenario still for 300ms { set supply.volts 12V }\n\
+                  eye.P -- P; eye.N -- N; eye.S -- S; eye.L -- L }\n}\nscenario still for 300ms { set supply.volts 12V }\n\
                   scenario moves for 300ms {\n set supply.volts 12V\n at 200ms set eye.drain 900ohm\n}\n";
     p.overlay.insert(p.manifest.device.hardware.clone(), source.into());
     let c = compile(&p);
@@ -156,13 +156,19 @@ fn a_divider_on_a_supply_that_moves() {
 /// Where a net is not known as well as the pin reads it, somebody has to be told, and nobody else.
 #[test]
 fn what_is_not_computed_is_told() {
-    let divider = "resistor top VIN P ohms 10kohm; resistor low P G ohms 10kohm; resistor short N G ohms 1kohm; \
+    let alone = "resistor top VIN P ohms 10kohm; resistor low P G ohms 10kohm; resistor short N G ohms 1kohm; \
+                 resistor load VIN G ohms drain; capacitor c VIN G farads 1mF";
+    let divider = "resistor top VIN mid ohms 10kohm; resistor low mid G ohms 10kohm; resistor in mid P ohms 1kohm; resistor short N G ohms 1kohm; \
                    resistor load VIN G ohms drain; capacitor c VIN G farads 1mF";
     let bridge = "resistor a VIN P ohms 1000ohm; resistor b P G ohms 1001ohm; resistor e VIN N ohms 1000ohm; \
                   resistor f N G ohms 1000ohm; resistor load VIN G ohms drain; capacitor c VIN G farads 1mF";
-    for (fine, model, moves, wanted) in
-        [("7.8uV", divider, true, 1), ("7.8uV", divider, false, 0), ("40uV", divider, true, 0), ("50nV", bridge, true, 0)]
-    {
+    for (fine, model, moves, wanted) in [
+        ("7.8uV", alone, true, 0),
+        ("7.8uV", divider, true, 1),
+        ("7.8uV", divider, false, 0),
+        ("40uV", divider, true, 0),
+        ("50nV", bridge, true, 0),
+    ] {
         let (mut s, d) = bench(fine, model);
         let sc = d.scenarios.iter().find(|sc| sc.name == if moves { "moves" } else { "still" }).unwrap();
         let r = run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap();
@@ -171,5 +177,49 @@ fn what_is_not_computed_is_told() {
         if wanted > 0 {
             assert!(found[0].starts_with("eye.P tells 7.8uV apart, and its net is only computed to 25uV while VIN moves"), "{found:?}");
         }
+    }
+}
+
+/// A shunt between two supplies, 10 ohm before each input of what looks at it, and a leak so small that
+/// the common voltage takes seconds to climb. The two inputs must not hear of that one after the other:
+/// S lies between supplies, switch here and diode there, and is solved with them, as P behind it is; N is not.
+/// 0.5 mV between them are 250 mA at 2 mohm (plan/accept-a, B1: "transistor dead", and it never started).
+#[test]
+fn two_pins_that_belong_together() {
+    let model = "switch off VIN S ron 1mohm roff 20Mohm closed 0; resistor shunt S L ohms 2mohm; diode back L S is 1nA n 1 rs 10mohm; capacitor big L G farads 1uF; \
+                 resistor pp S P ohms 22ohm; resistor pn L N ohms 22ohm; resistor load VIN G ohms drain";
+    for fidelity in FIDELITIES {
+        let (mut s, d) = bench_at("2.5uV", model, fidelity);
+        s.stimulus(None, d.part_by_path("supply").unwrap(), "volts", 12.0, 5e-3).unwrap();
+        let (mut worst, mut last): (f64, f64) = (0.0, 0.0);
+        for _ in 0..2000 {
+            s.run_until(s.now() + 0.71e-3).unwrap();
+            let (p, n) = (volts(&mut s, &d, "P"), volts(&mut s, &d, "N"));
+            worst = worst.max((p - n).abs());
+            last = n;
+        }
+        println!("{fidelity:?}: {last} V, worst {:.3} uV", worst * 1e6);
+        assert!(last > 0.5, "it does not climb");
+        assert!(worst < 2.5e-6, "{fidelity:?}: {worst} V");
+    }
+}
+
+/// A shunt between supplies which a load moves without end, by the current through it. What two pins tell
+/// apart is no reason to solve all supplies as finely: the arm board got ten times slower by that.
+#[test]
+fn a_shunt_between_supplies() {
+    let model = "switch on VIN S ron 10mohm roff 1Gohm closed 1; resistor shunt S L ohms 2mohm; diode back L S is 1nA n 1 rs 10mohm; capacitor big L G farads 1mF esr 10mohm; \
+                 resistor pp S P ohms 22ohm; resistor pn L N ohms 22ohm; resistor load L G ohms drain";
+    let (mut s, d) = bench("2.5uV", model);
+    let eye = d.part_by_path("eye").unwrap();
+    s.stimulus(None, d.part_by_path("supply").unwrap(), "volts", 12.0, 5e-3).unwrap();
+    s.run_until(0.1).unwrap();
+    for ohms in [12e3, 6.0, 12.0, 1200.0, 3.0, 12e3] {
+        s.stimulus(None, eye, "drain", ohms, 0.0).unwrap();
+        s.run_until(s.now() + 0.05).unwrap();
+        let (p, n) = (volts(&mut s, &d, "P"), volts(&mut s, &d, "N"));
+        let wanted = volts(&mut s, &d, "L") / ohms * 2e-3;
+        println!("{ohms} ohm: {:.3} uV, wanted {:.3} uV", (p - n) * 1e6, wanted * 1e6);
+        assert!((p - n - wanted).abs() < 2.5e-6, "{ohms} ohm: {} V, wanted {wanted} V", p - n);
     }
 }

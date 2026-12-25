@@ -16,7 +16,7 @@ part Bme280 {
     pin 5 SDO input supply VDDIO vih 0.8 vil 0.2 over-supply 0.3V
     pin 6 VDDIO power-in operating 1.2V..3.6V absolute -0.3V..4.25V
     pin 7 GND2 ground
-    pin 8 VDD power-in operating 1.71V..3.6V absolute -0.3V..4.25V
+    pin 8 VDD power-in draws 714uA operating 1.71V..3.6V absolute -0.3V..4.25V  // draws: p8, measuring pressure, greatest at -40C
     port i2c I2C { sda SDI; scl SCK; address 0x76; max 400kHz }
     need decoupling VDD 100nF within 5mm
     need decoupling VDDIO 100nF within 5mm

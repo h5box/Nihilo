@@ -49,7 +49,7 @@ def main(program, project, xml, place):
         spec.delete(actuator)
     model = spec.compile()
     model.dof_damping[:], model.dof_frictionloss[:] = 0, 0
-    model.dof_armature[:] = 0.02798  # `inertia` of the servo
+    model.dof_armature[:] = 0.023423  # `inertia` of the servo
     model.opt.timestep = 5e-4
     model.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONTACT
     device.write(place, np.degrees(FOLDED))

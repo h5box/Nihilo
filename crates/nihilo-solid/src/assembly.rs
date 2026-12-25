@@ -23,6 +23,7 @@ const STEEL: f64 = 7.85;
 /// Names, and how many there are.
 pub type List = Vec<(String, usize)>;
 
+#[derive(Clone)]
 pub struct Assembled {
     pub name: String,
     pub steps: Vec<Done>,
@@ -57,6 +58,7 @@ pub struct Piece {
 }
 
 /// A step in words.
+#[derive(Clone)]
 pub struct Done {
     pub name: String,
     pub text: String,

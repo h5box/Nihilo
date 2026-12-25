@@ -1,4 +1,5 @@
-/* Tries both channels, feeds the motors once somebody has asked for it, and lets go of them at any doubt. */
+/* Tries both channels, feeds the motors once somebody has asked for it, and
+ * lets go of them at any doubt. */
 #include "board.h"
 #include "hal.h"
 
@@ -22,12 +23,14 @@ int main(void) {
     state now = TRY_FIRST;
     uint32_t since = hal_millis(), agreed = since;
     int at_first = 0;
+    bool was_open = false; /* the start button, since it was last heeded */
     for (;;) {
         hal_watchdog_feed();
         bool closed = !hal_pin_read(BOARD_CLOSED), start = !hal_pin_read(BOARD_START);
         int supply = hal_adc_read(BOARD_BEFORE), middle = hal_adc_read(BOARD_MIDDLE), end = hal_adc_read(BOARD_END);
         bool there = middle > supply / 2;
         uint32_t time = hal_millis(), lasts = time - since;
+        was_open = was_open || !start;
         state next = now;
         /* Without a supply there is nothing to be judged: 9 V / 11 of 5 V. */
         if (supply < 9000) {
@@ -54,7 +57,8 @@ int main(void) {
             }
         } else if (now == WAITS && !closed) {
             next = TRY_FIRST;
-        } else if (now == WAITS && start) {
+        } else if (now == WAITS && start && was_open) {
+            was_open = false;
             say("runs\n");
             next = RUNS;
         } else if (now == RUNS && !(closed && there)) {

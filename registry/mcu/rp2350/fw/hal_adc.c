@@ -12,7 +12,11 @@ uint16_t hal_adc_read(hal_adc in) {
         if (!turns(ADC_CS, READY, READY, 1000))
             io_give_up();
     }
-    hal_pin_mode(in.pin, HAL_ANALOG);
+    /* A pin that did something else until now needs a moment. */
+    if ((io_get(IO_CTRL(in.pin)) & 31) != 31) {
+        hal_pin_mode(in.pin, HAL_ANALOG);
+        hal_delay_us(10);
+    }
     io_put(ADC_CS, EN | START_ONCE | (in.pin - 26u) << 12);
     if (!turns(ADC_CS, READY, READY, 1000))
         io_give_up();

@@ -212,7 +212,7 @@ static const reg timg_regs[] = {
     {TG_WDTCONFIG2 + 2, 2, PLAIN, 0xfffff, ~0u, "TIMG_WDTCONFIG4_REG"},
     {TG_WDTFEED, 1, ACTS, 0, ~0u, "TIMG_WDTFEED_REG"},
     {TG_WDTWPROTECT, 1, PLAIN, WDT_KEY, ~0u, "TIMG_WDTWPROTECT_REG"},
-    {TG_RTCCALICFG, 1, PLAIN, 0x13000, 0xffff7000, "TIMG_RTCCALICFG_REG"},
+    {TG_RTCCALICFG, 1, PLAIN, 0x13000, 0xfffff000, "TIMG_RTCCALICFG_REG"},
     {TG_RTCCALICFG1, 1, PLAIN, 0, 0, "TIMG_RTCCALICFG1_REG"},
     {TG_INT_ENA, 1, PLAIN, 0, TG_INT_WDT, "TIMG_INT_ENA_TIMERS_REG"},
     {TG_INT_RAW, 1, PLAIN, 0, 0, "TIMG_INT_RAW_TIMERS_REG"},
@@ -244,19 +244,38 @@ static nh_time mwdt_end(const chip *c, int n) {
 /* Offsets / 4 in RTC_CNTL */
 enum {
     RTC_OPTIONS0,
-    RTC_RESET_STATE = 0x38 / 4,
+    RTC_SLP_TIMER0,
+    RTC_SLP_TIMER1,
+    RTC_TIME_UPDATE,
+    RTC_TIME_LOW0,
+    RTC_TIME_HIGH0,
+    RTC_STATE0,
+    RTC_TIMER1,
+    RTC_TIMER5 = 0x2c / 4,
+    RTC_ANA_CONF = 0x34 / 4,
+    RTC_RESET_STATE,
+    RTC_WAKEUP_STATE,
     RTC_INT_ENA = 0x40 / 4,
     RTC_INT_RAW,
     RTC_INT_ST,
     RTC_INT_CLR,
     RTC_STORE = 0x50 / 4,
-    RTC_WDTCONFIG0 = 0x90 / 4,
+    RTC_REJECT_CONF = 0x68 / 4,
+    RTC_CLK_CONF = 0x70 / 4,
+    RTC_SDIO_CONF = 0x78 / 4,
+    RTC_BIAS_CONF,
+    RTC_REGULATOR,
+    RTC_DIG_PWC = 0x88 / 4,
+    RTC_DIG_ISO,
+    RTC_WDTCONFIG0,
     RTC_WDTCONFIG1,
     RTC_WDTFEED = 0xa4 / 4,
     RTC_WDTWPROTECT,
     RTC_SWD_CONF,
     RTC_SWD_WPROTECT,
     RTC_STORE4 = 0xb8 / 4,
+    RTC_REJECT_CAUSE = 0xf0 / 4,
+    RTC_WAKEUP_CAUSE = 0xf8 / 4,
 };
 #define RTC_WDT_FLASHBOOT BIT(12)
 #define SWD_KEY 0x8f1d312au
@@ -283,8 +302,8 @@ static void watchdogs_plan(chip *c) {
     /* Those of the start from the flash, which end when it has succeeded, are not the program's. */
     uint32_t on = c->timg[0][TG_WDTCONFIG0] | c->timg[1][TG_WDTCONFIG0] | c->rtc[RTC_WDTCONFIG0];
     c->cpu.watched |= (on & WDT_EN) != 0;
-    wait_for(c, WAIT_MWDT, mwdt_end(c, 0));
-    wait_for(c, WAIT_MWDT + 1, mwdt_end(c, 1));
+    for (int n = 0; n < 2 && !c->dozes; n++) /* their clock stands still in a sleep */
+        wait_for(c, WAIT_MWDT + n, mwdt_end(c, n));
     wait_for(c, WAIT_RWDT, rwdt_end(c));
     bool fed = c->rtc[RTC_SWD_CONF] & (SWD_AUTO_FEED | SWD_DISABLE);
     wait_for(c, WAIT_SWD, fed ? NEVER : c->swd_fed + SWD_TIME);
@@ -396,10 +415,27 @@ static void timg_reset(chip *c, int n) {
 #define SW_CPU_RST BIT(5)
 /* The low bits are about a reset of the whole chip, which bit 8 would allow, and about sleep. */
 #define WDTCONFIG0_CAN (0x2ff | RTC_WDT_FLASHBOOT | 63 << 13 | 0xfff << 19 | 0x80000000)
-/* Sleep and everything that belongs to it is left out. */
+/* What the manual does not name of them is as in ESP-IDF, rtc_cntl_reg.h. */
 static const reg rtc_regs[] = {
-    {RTC_OPTIONS0, 1, PLAIN, 0x1c00a000, SW_SYS_RST | SW_CPU_RST, "RTC_CNTL_OPTIONS0_REG"},
-    {0x34 / 4, 1, PLAIN, 0xc40000, BIT(22), "RTC_CNTL_ANA_CONF_REG"}, /* power of the bus to the ADC */
+    {RTC_OPTIONS0, 1, PLAIN, 0x1c00a000, SW_SYS_RST | SW_CPU_RST | BIT(13) | 0x540, "RTC_CNTL_OPTIONS0_REG"},
+    {RTC_SLP_TIMER0, 1, PLAIN, 0, ~0u, "RTC_CNTL_SLP_TIMER0_REG"},
+    {RTC_SLP_TIMER1, 1, PLAIN, 0, 0x1ffff, "RTC_CNTL_SLP_TIMER1_REG"},
+    {RTC_TIME_UPDATE, 1, ACTS, 0, BIT(31), "RTC_CNTL_TIME_UPDATE_REG"},
+    {RTC_TIME_LOW0, 2, PLAIN, 0, 0, "RTC_CNTL_TIME_LOW0_REG"},
+    {RTC_STATE0, 1, PLAIN, 0, BIT(31), "RTC_CNTL_STATE0_REG"},
+    {RTC_TIMER1, 1, PLAIN, 0x28140403, 0xffffffc0, "RTC_CNTL_TIMER1_REG"},
+    {RTC_TIMER5, 1, PLAIN, 0x8000, 0xff00, "RTC_CNTL_TIMER5_REG"},
+    {RTC_ANA_CONF, 1, PLAIN, 0xc40000, BIT(22) | BIT(18), "RTC_CNTL_ANA_CONF_REG"}, /* 22: the bus to the ADC */
+    {RTC_WAKEUP_STATE, 1, PLAIN, 12u << 15, 12u << 15, "RTC_CNTL_WAKEUP_STATE_REG"},
+    {RTC_REJECT_CONF, 1, PLAIN, 0, BIT(30) | 12u << 12, "RTC_CNTL_SLP_REJECT_CONF_REG"},
+    {RTC_CLK_CONF, 1, PLAIN, 0x11583218, BIT(28) | BIT(26) | BIT(16), "RTC_CNTL_CLK_CONF_REG"},
+    {RTC_SDIO_CONF, 1, PLAIN, 0x0ab0be0a, BIT(22) | BIT(21), "RTC_CNTL_SDIO_CONF_REG"},
+    {RTC_BIAS_CONF, 1, PLAIN, 0x10800, 0x3ffc1ff, "RTC_CNTL_BIAS_CONF_REG"},
+    {RTC_REGULATOR, 1, PLAIN, 0xa0000000, 0xf0000000, "RTC_CNTL_REG"},
+    {RTC_DIG_PWC, 1, PLAIN, 0x555010, 0xf8000000 | 3 << 17 | 3 << 11, "RTC_CNTL_DIG_PWC_REG"},
+    {RTC_DIG_ISO, 1, PLAIN, 0xaa805080, 3 << 28 | 3 << 22, "RTC_CNTL_DIG_ISO_REG"},
+    {RTC_REJECT_CAUSE, 1, PLAIN, 0, 0, "RTC_CNTL_SLP_REJECT_CAUSE_REG"},
+    {RTC_WAKEUP_CAUSE, 1, PLAIN, 0, 0, "RTC_CNTL_SLP_WAKEUP_CAUSE_REG"},
     {RTC_RESET_STATE, 1, SHOWN, 0, 0, "RTC_CNTL_RESET_STATE_REG"},
     {RTC_INT_ENA, 1, PLAIN, 0, RTC_INT_WDT, "RTC_CNTL_INT_ENA_RTC_REG"},
     {RTC_INT_RAW, 1, PLAIN, 0, 0, "RTC_CNTL_INT_RAW_RTC_REG"},
@@ -417,6 +453,34 @@ static const reg rtc_regs[] = {
     {RTC_STORE4, 4, PLAIN, 0, ~0u, "RTC_CNTL_STOREn_REG"},
 };
 
+#define SLEEP_EN BIT(31)
+#define RTC_INT_WAKEUP BIT(0)
+#define RTC_INT_REJECT BIT(1)
+#define RTC_INT_TIMER BIT(10)
+#define TIMER_ALARM_EN BIT(16)
+#define LIGHT_REJECT_EN BIT(30)
+#define XTL_FORCE_PU BIT(13)
+#define PLL_FORCE_PD (BIT(10) | BIT(8) | BIT(6))
+
+/* Runs since the supply came, whatever is reset. */
+static uint64_t rtc_count(const chip *c) {
+    return c->rtc_counted + (c->now - c->rtc_since) / c->slow_tick;
+}
+
+/* The oscillator changes its speed. */
+static void rtc_clock(chip *c, nh_time tick) {
+    c->rtc_counted = rtc_count(c);
+    c->rtc_since = c->now;
+    c->slow_tick = tick;
+}
+
+static void rtc_alarm_plan(chip *c) {
+    uint32_t high = c->rtc[RTC_SLP_TIMER1];
+    uint64_t target = (uint64_t)(high & 0xffff) << 32 | c->rtc[RTC_SLP_TIMER0];
+    bool on = high & TIMER_ALARM_EN && target > rtc_count(c);
+    wait_for(c, WAIT_RTC_TIMER, on ? c->rtc_since + ticks_time(c->slow_tick, target - c->rtc_counted) : NEVER);
+}
+
 static bool rtc_open(const chip *c, uint32_t at) {
     if (at >= RTC_WDTCONFIG0 && at <= RTC_WDTFEED)
         return c->rtc[RTC_WDTWPROTECT] == WDT_KEY;
@@ -429,10 +493,12 @@ static uint32_t rtc_reads(const chip *c, uint32_t at) {
     return c->rtc[RTC_INT_RAW] & c->rtc[RTC_INT_ENA];
 }
 
-static void rtc_wrote(chip *c, uint32_t at, uint32_t old, uint32_t value) {
+static void rtc_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint32_t value) {
     uint32_t *r = c->rtc;
     if (at == RTC_OPTIONS0) {
-        r[at] = old;
+        r[at] = value & ~(SW_SYS_RST | SW_CPU_RST);
+        if (value & 0x540)
+            c->pll_set = false;
         if (value & SW_SYS_RST)
             ask_reset(c, RESET_SOFTWARE);
         else if (value & SW_CPU_RST)
@@ -448,6 +514,17 @@ static void rtc_wrote(chip *c, uint32_t at, uint32_t old, uint32_t value) {
             c->swd_fed = c->now;
     } else if (at == RTC_INT_CLR) {
         r[RTC_INT_RAW] &= ~value;
+    } else if (at == RTC_SLP_TIMER0 || at == RTC_SLP_TIMER1) {
+        rtc_alarm_plan(c);
+        if (at == RTC_SLP_TIMER1 && value & ~old & TIMER_ALARM_EN && c->due[WAIT_RTC_TIMER] == NEVER)
+            nh_fault(p,
+                     "the alarm of the RTC timer is set to a time that has gone by; no document says what comes then");
+    } else if (at == RTC_TIME_UPDATE) {
+        r[RTC_TIME_LOW0] = (uint32_t)rtc_count(c);
+        r[RTC_TIME_HIGH0] = (uint32_t)(rtc_count(c) >> 32);
+    } else if (at == RTC_STATE0 && value & ~old & SLEEP_EN) {
+        c->dozing = true;
+        wait_for(c, WAIT_CORE, c->now);
     }
     rtc_irqs(c);
     watchdogs_plan(c);

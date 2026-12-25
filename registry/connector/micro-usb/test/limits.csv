@@ -4,3 +4,5 @@ MicroUsb,amps,,,1.8A,1
 MicroUsb,max,VBUS DN DP ID,,1.8A,1
 MicroUsb,volts,,,30V,1
 MicroUsb,ambient,,-30C,80C,3
+# What may stand there is no matter of the socket: USB 2.0 and 3.1 want 4.75 V to 5.5 V at the connector.
+MicroUsb,operating,VBUS,,,-

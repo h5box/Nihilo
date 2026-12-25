@@ -20,5 +20,9 @@ void program_runs(nh_time t);
 void program_runs_to(nh_time t);
 /* Cycles that code takes */
 void program_works(uint32_t cycles);
+/* Calls f(); after `t` the supply fails. True if f() had come to its end. */
+bool program_cut(void (*f)(void), nh_time t);
+/* The supply is back after a second, and the program starts again. */
+void program_again(void);
 
 #endif

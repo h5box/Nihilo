@@ -10,6 +10,7 @@ use super::station;
 use crate::Watch;
 use crate::crew::Clock;
 use nihilo_ir::*;
+use std::collections::BTreeMap;
 
 /// What to do about a device that needs a while between two steps.
 const TOO_SOON: &str = "let the device answer only once it has settled, or `expect` something after the step before, so that the jig waits \
@@ -23,8 +24,23 @@ pub fn run(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn(u
     Ok(tried(good, factors, steps, at)?.0)
 }
 
-/// The same, and the [pace](Bench::pace) of the board.
-pub fn tried(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn(usize) -> f64) -> Result<(Vec<Reading>, f64), Diag> {
+/// What else there is to know about a board that went through the test.
+#[derive(Debug, Default)]
+pub struct Aside {
+    /// Its [pace](Bench::pace).
+    pub pace: f64,
+    /// By the path of a part, the first of its [complaints](Bench::complaints).
+    pub complaints: BTreeMap<String, String>,
+}
+
+impl Aside {
+    fn of(b: &mut Bench) -> Result<Aside, Diag> {
+        Ok(Aside { pace: b.pace()?, complaints: b.complaints()? })
+    }
+}
+
+/// The same, and what else there is to know.
+pub fn tried(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn(usize) -> f64) -> Result<(Vec<Reading>, Aside), Diag> {
     let rests = |s: &&TestAction| matches!(s, TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
     let (still, room) = spread::board(&good.design, factors, true, &at);
     let mut b = Bench::new(good, &still, room)?;
@@ -32,15 +48,14 @@ pub fn tried(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn
     let (board, room) = spread::board(&good.design, factors, false, &at);
     let mut b = Bench::new(good, &board, room)?;
     readings.extend(steps.iter().skip(readings.len()).map(|s| b.step(s)));
-    let pace = b.pace()?;
-    Ok((readings, pace))
+    Ok((readings, Aside::of(&mut b)?))
 }
 
 /// What a board with nominal values reads for somebody who takes his time: at each step
 /// the readings of all moments at which he may come to it. Instruments are read all the
 /// time after the last step that every plan has, and what else is left as much later as
-/// the steps before take him. And the [pace](Bench::pace) of the board.
-fn unhurried(good: &Stand, all: &[Candidate], room: Room) -> Result<(Vec<Vec<Reading>>, f64), Diag> {
+/// the steps before take him.
+fn unhurried(good: &Stand, all: &[Candidate], room: Room) -> Result<(Vec<Vec<Reading>>, Aside), Diag> {
     let action = |i: usize| &all[i].step.action;
     let meter = |i: &usize| matches!(action(*i), TestAction::MeasureVolts { .. } | TestAction::MeasureSupplyAmps { .. });
     let still = |i: &usize| matches!(action(*i), TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
@@ -62,7 +77,26 @@ fn unhurried(good: &Stand, all: &[Candidate], room: Room) -> Result<(Vec<Vec<Rea
             b.idle(all[i].seconds);
         }
     }
-    Ok((read, b.pace()?))
+    Ok((read, Aside::of(&mut b)?))
+}
+
+/// Parts whose models complain on boards that differ from the usual one in nothing but their
+/// tolerances. `boards` has the run of each. A reading that all limits have room for hides that.
+fn complaints(d: &Design, factors: &[Factor], usual: &Aside, boards: &[(usize, Aside)]) -> Vec<Diag> {
+    let mut by_part: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (part, text) in boards.iter().flat_map(|(_, a)| &a.complaints) {
+        by_part.entry(part).or_default().push(text);
+    }
+    let own = by_part.into_iter().filter(|(part, _)| !usual.complaints.contains_key(*part));
+    let one = |(part, texts): (&str, Vec<&str>)| {
+        let who: Vec<(usize, bool)> = boards.iter().map(|(run, a)| (*run, a.complaints.contains_key(part))).collect();
+        let who = spread::culprit(d, factors, &who).map_or(String::new(), |who| format!(", those with {who}"));
+        let text = format!("on {} of {} good boards{who}, `{part}` says: {}", texts.len(), boards.len(), texts[0]);
+        let help = "either the device leaves a part no room for its tolerances, or the model of the part takes its own for a fault: \
+                    until that is known, the limits of the test are wider than they need be";
+        Diag::note("Q013", text).help(help)
+    };
+    own.map(one).collect()
 }
 
 /// What to do with a good board.
@@ -109,20 +143,22 @@ pub fn ranges(
             Board::Unhurried => return unhurried(good, all, Room::USUAL),
             Board::Opened(opens) => return unhurried(good, all, Room { opens: *opens, ..Room::USUAL }),
             Board::Placed(place) => {
-                let (readings, pace) = around.run(good, &steps, place)?;
-                return Ok((readings.into_iter().map(|r| vec![r]).collect(), pace));
+                let (readings, aside) = around.run(good, &steps, place)?;
+                return Ok((readings.into_iter().map(|r| vec![r]).collect(), aside));
             }
             Board::Run(board) => *board,
         };
         let edge = |f: usize| if spread::at_high_edge(board, f) { 1.0 } else { 0.0 };
-        let (readings, pace) = tried(good, factors, if spread::one_of_few(board, runs) { &steps } else { &steps[..quick] }, edge)?;
-        Ok((readings.into_iter().map(|r| vec![r]).collect(), pace))
+        let (readings, aside) = tried(good, factors, if spread::one_of_few(board, runs) { &steps } else { &steps[..quick] }, edge)?;
+        Ok((readings.into_iter().map(|r| vec![r]).collect(), aside))
     };
     let mut clock = Clock::new(boards.len());
     let news = |n: usize, _: &_| clock.strikes(n, 16).then(|| format!("test plan: {n} of {} good boards{}", boards.len(), clock.left(n)));
     let done = w.each(&boards, one, news)?;
-    let (done, paces): (Vec<_>, Vec<f64>) = done.into_iter().collect::<Result<Vec<_>, Diag>>()?.into_iter().unzip();
-    let pace = paces.into_iter().fold(0.0, f64::max);
+    let (done, mut asides): (Vec<_>, Vec<Aside>) = done.into_iter().collect::<Result<Vec<_>, Diag>>()?.into_iter().unzip();
+    let pace = asides.iter().map(|a| a.pace).fold(0.0, f64::max);
+    let of_runs: Vec<(usize, Aside)> = asides.split_off(1 + computers + placed).into_iter().enumerate().collect();
+    notes.extend(complaints(&good.design, factors, &asides[0], &of_runs));
     let mut done = done.into_iter();
     let slow = done.next().unwrap_or_default();
     let opened: Vec<Vec<Vec<Reading>>> = done.by_ref().take(computers).collect();
@@ -197,6 +233,7 @@ pub fn ranges(
         };
         let mut spreads: Vec<Spread> = (0..count).map(one).collect();
         if let (true, TestAction::MeasureOhms { from, to, after_seconds, .. }) = (climbs.contains(&i), action) {
+            w.say(format!("test plan: where {} ends, which climbs for seconds, on {runs} good boards", c.step.name));
             let jobs: Vec<usize> = (0..runs).collect();
             let later = |run: &usize| {
                 let edge = |f: usize| if spread::at_high_edge(*run, f) { 1.0 } else { 0.0 };

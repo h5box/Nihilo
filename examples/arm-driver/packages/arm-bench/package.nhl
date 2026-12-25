@@ -16,8 +16,17 @@ part Touch {
     brief "Two wires that lie beside each other and may touch"
     pin 1 A passive
     pin 2 B passive
-    stimulus closed 0 0..1 "1 while they do"
+    stimulus closed 0 0..1 passing "1 while they do"
     model { switch s A B ron 50mohm roff 10Gohm closed closed }
+}
+
+part Leak {
+    class harness
+    brief "What a transistor that is off lets through"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus leaks 0 0..1 "1: 12 Mohm, 1 uA at 12 V"
+    model { switch s A B ron 12Mohm roff 100Gohm closed leaks }
 }
 
 part Mains {
@@ -43,6 +52,7 @@ part Leader {
     stimulus open 1 0..1 "a program has opened the serial port and reads it"
     stimulus restart 0 0..1 "RTS without DTR, with which programs that load firmware reset the device"
     stimulus asleep 0 0..1 "it sleeps: the bus is still, and the device is to stay on it"
+    stimulus loader 0 0..1 "a program that loads firmware holds the device in its loader, and restarts it at the end"
     stimulus program 1 0..1 "0: the serial port is for whoever sits at the terminal"
     stimulus go 0 0..1 "1 while it moves the arm: from where it is up and back again in 2 s"
     stimulus tell 0 0..1 "1 while it says every goal, in steps from 0 to 4095"

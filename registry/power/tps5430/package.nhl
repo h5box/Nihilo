@@ -11,6 +11,7 @@ use model/converter
 // alone, where it carries the current itself. How long the limit lasts before the pause, 0.2 ms, is an estimate, as is
 // the smallest pulse.
 // Left out: the thermal shutdown, the pauses in which BOOT is charged again.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Tps5430 {
     class regulator
     brief "TPS5430DDAR, 36 V, 3 A, HSOIC-8"

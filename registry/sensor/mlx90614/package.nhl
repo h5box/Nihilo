@@ -19,8 +19,12 @@ part Mlx90614 {
     need decoupling VDD 100nF within 10mm
 
     rating { ambient -40C..85C; esd-hbm 2kV }
-    // The mean of what it sees within 90 degrees.
+    // It tells the mean of all that it sees, and what is beside the target counts with it.
     stimulus surface 25C -70C..380C "temperature of what it looks at"
+    stimulus width 10000 1..10000 "mm from side to side of what it looks at; 10000: all of its view"
+    stimulus length 10000 1..10000 "mm from end to end of it"
+    stimulus distance 25 1..10000 "mm from the front of the can to it"
+    stimulus around 25C -40C..380C "temperature of what stands beside it, as far as that is seen"
     stimulus temperature 25C -40C..85C "temperature of the sensor itself" ask "temperature of the air beside the jig" "治具旁的气温" within 3C
     // Bare metal shows hardly any of its own temperature, and that of its surroundings instead.
     stimulus emissivity 1 0.1..1 bench 0.95..1 "how much of a black body the surface is"
@@ -45,4 +49,53 @@ part Mlx90614 {
     }
     body 9.2mm x 9.2mm x 4.1mm leads 3mm color "#b8b8b0"
     opening window 10mm x 10mm at 0mm 0mm 4.1mm
+}
+
+// Figures 30 and 42 of revision 21; its table 12: 0.18 C of noise instead of 0.05.
+part Mlx90614Bcc {
+    class sensor
+    brief "Melexis MLX90614ESF-BCC, one zone, 35 degrees wide, 3 V, I2C"
+    // As above, with a longer can and optics that see less than half as wide. Outputs of pulses and of a switch are left out: they are
+    // turned on in the EEPROM, and the maker delivers it with I2C.
+    // SCL and SDA are read as high only 0.1 V below VDD: their pull-ups go to VDD itself,
+    // and are better 2.2 kilohm than 4.7. The sheet
+    // names no limit for their voltage, but diodes to VDD that bear 25 mA.
+    pin 1 SCL input supply VDD vih 0.97 vil 0.17 max 25mA
+    pin 2 SDA open-drain supply VDD vih 0.97 vil 0.17 drive 125ohm max 25mA
+    pin 3 VDD power-in operating 2.6V..3.6V absolute -0.4V..5V
+    // Connected to the case, which touches nothing else.
+    pin 4 VSS ground
+    port i2c I2C { sda SDA; scl SCL; address 0x5a; max 100kHz }
+    need decoupling VDD 100nF within 10mm
+
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    stimulus surface 25C -70C..380C "temperature of what it looks at"
+    stimulus width 10000 1..10000 "mm from side to side of what it looks at; 10000: all of its view"
+    stimulus length 10000 1..10000 "mm from end to end of it"
+    stimulus distance 25 1..10000 "mm from the front of the can to it"
+    stimulus around 25C -40C..380C "temperature of what stands beside it, as far as that is seen"
+    stimulus temperature 25C -40C..85C "temperature of the sensor itself" ask "temperature of the air beside the jig" "治具旁的气温" within 3C
+    // Bare metal shows hardly any of its own temperature, and that of its surroundings instead.
+    stimulus emissivity 1 0.1..1 bench 0.95..1 "how much of a black body the surface is"
+    // What one sensor differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads high by all the datasheet allows, 0.5 C in a room"
+    behavior "mlx90614_bcc.c" { symbol mlx90614; supply VDD on 1.75V off 1.7V }
+    driver "mlx90614_drv.c" "mlx90614_drv.h"
+    source {
+        maker "Melexis"; mpn "MLX90614ESF-BCC-000-TU"; lcsc "C7501763"
+        cpl 0deg; look-for "the tab of the case stands between pins 1 and 4"
+        price 8.5104USD; price 7.2838USD from 10; price 6.5357USD from 47; price 5.9076USD from 94
+        as-of "2026-12-25"; datasheet "https://media.melexis.com/-/media/files/documents/datasheets/mlx90614-datasheet-melexis.pdf"
+    }
+    // The sheet gives the leads, d 0.45 mm on a circle of 5.08 mm, and no holes for them.
+    // Its figure 2 shows the pins from below; this is the view from above, with the tab at the top.
+    footprint "TO-39-4" {
+        pad 1 tht rect 1.4mm x 1.4mm at -1.796mm 1.796mm drill 0.8mm
+        pad 2 tht oval 1.4mm x 1.4mm at -1.796mm -1.796mm drill 0.8mm
+        pad 3 tht oval 1.4mm x 1.4mm at 1.796mm -1.796mm drill 0.8mm
+        pad 4 tht oval 1.4mm x 1.4mm at 1.796mm 1.796mm drill 0.8mm
+        pin1 -5mm 1.796mm
+    }
+    body 10.2mm x 10.2mm x 8.1mm leads 3mm color "#b8b8b0"
+    opening window 11mm x 11mm at 0mm 0mm 8.1mm
 }
