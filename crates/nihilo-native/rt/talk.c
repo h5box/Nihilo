@@ -1246,14 +1246,15 @@ static void check_speed(nh_device *d, int to, uint32_t bit_ps) {
     }
 }
 
-/* A controller that hears nonsense because its port is set to another rate cannot know that; whoever looks for the
- * reason why the device is silent should. Terminals and their like say it themselves. */
+/* A part that hears nonsense because its port is set to another rate cannot know that; whoever looks for the reason
+ * why the device is silent should. Terminals and their like say it themselves, and zeros at a lower rate are how a
+ * break is sent. */
 static void tell_rates(nh_device *d, int to, const nh_msg *as, const nh_msg *m) {
     static const char *const FORMAT = "its serial input %s listens with %.0f baud, but what comes has %.0f baud";
     const nh_talker_info *info = &nh_talkers[to];
     double off = (double)as->bit_ps / m->bit_ps - 1;
     int pin[2];
-    if (nh_parts[info->part].core < 0 || fabs(off) < 0.03 || !nh_first_time(d, info->part, FORMAT)) {
+    if (nh_parts[info->part].harness || !nh_value(m) || fabs(off) < 0.03 || !nh_first_time(d, info->part, FORMAT)) {
         return;
     }
     ends_of(talker_at(d, to), false, pin);
