@@ -1,0 +1,75 @@
+package "1.0.0"
+brief "Test harness parts for the robot leg cable and breakable load-cell wires"
+
+// Robot leg power cable: 24 V nominal battery (up to 31 V braking spikes), ~1.5 m leg harness
+// (1.6 uH loop inductance, 50 mohm total loop resistance) with a live hot-plug contact and an
+// IEC 61000-4-5 surge injector.
+part LiveLegBus {
+    class harness
+    brief "Robot leg 24 V battery bus with 1.6 uH cable inductance and hot-plug switch"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 24V -60V..60V "leg battery bus voltage (24 V nominal, up to 31 V braking)"
+    stimulus plugged 1 0..1 "1: XT30(2+2) cable plugged in, 0: unplugged"
+    stimulus surge 0V -1000V..1000V "IEC 61000-4-5 surge voltage behind 42 ohm"
+    stimulus striking 0 0..1 "1: surge active"
+    model {
+        supply s far N volts volts ohms 0.04ohm
+        inductor cable far near henries 1.6uH dcr 0.01ohm
+        switch contact near P ron 0.01ohm roff 1Mohm closed plugged
+        supply burst struck N volts surge ohms 42ohm
+        switch strike struck P ron 0.01ohm roff 1Gohm closed striking
+    }
+}
+
+// Four thin wires between a DYMH-103 load cell and its JST GH connector on the sole PCB.
+// Any wire can be broken independently (set intact_* to 0), or EXC+ can be pinched to EXC-.
+part Breakable4 {
+    class harness
+    brief "4-wire load cell cable with independent wire-break and short-circuit fault switches"
+    pin 1 BOARD_EP passive
+    pin 2 BOARD_SP passive
+    pin 3 BOARD_SN passive
+    pin 4 BOARD_EN passive
+    pin 5 CELL_EP passive
+    pin 6 CELL_SP passive
+    pin 7 CELL_SN passive
+    pin 8 CELL_EN passive
+    stimulus intact_ep 1 0..1 "1: EXC+ (red) wire intact, 0: broken open"
+    stimulus intact_sp 1 0..1 "1: SIG+ (green) wire intact, 0: broken open"
+    stimulus intact_sn 1 0..1 "1: SIG- (white) wire intact, 0: broken open"
+    stimulus intact_en 1 0..1 "1: EXC- (black) wire intact, 0: broken open"
+    stimulus short_exc 0 0..1 "1: pinched cable shorting EXC+ to EXC- on board side"
+    model {
+        // 28 AWG thin cable (~0.22 ohm/m, ~0.3 ohm total per conductor including contact).
+        switch w_ep BOARD_EP CELL_EP ron 0.3ohm roff 1Gohm closed intact_ep
+        switch w_sp BOARD_SP CELL_SP ron 0.3ohm roff 1Gohm closed intact_sp
+        switch w_sn BOARD_SN CELL_SN ron 0.3ohm roff 1Gohm closed intact_sn
+        switch w_en BOARD_EN CELL_EN ron 0.3ohm roff 1Gohm closed intact_en
+        switch pinch BOARD_EP BOARD_EN ron 0.1ohm roff 1Gohm closed short_exc
+    }
+}
+
+// Switchable 120 ohm CAN bus terminator for the robot computer / downstream end of the leg cable.
+part BusTerm {
+    class harness
+    brief "Switchable 120 ohm CAN bus end termination in the test harness"
+    pin 1 H passive
+    pin 2 L passive
+    stimulus enabled 1 0..1 "1: 120 ohm connected across H and L, 0: open"
+    model {
+        switch term H L ron 120ohm roff 1Gohm closed enabled
+    }
+}
+
+// Downstream leg actuator load plugged into j_out when this foot is NOT the end of the cable.
+part LegDownstream {
+    class harness
+    brief "Downstream leg load connected to j_out (simulates pass-through battery current)"
+    pin 1 P power-in
+    pin 2 N ground
+    stimulus amps 0A 0A..15A "downstream leg bus current passing through the foot PCB"
+    model {
+        load draw P N amps amps volts_min 2V
+    }
+}

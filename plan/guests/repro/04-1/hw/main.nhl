@@ -1,0 +1,66 @@
+use passive
+use mcu/stm32
+use analog/ads1256
+use world/bench-supply
+use world/terminal
+
+device AdsSpi {
+    net V5 5V
+    net V3V3 3.3V
+    net VREF 2.5V
+    net GND ground
+    net INP
+    net INN
+
+    mcu: Stm32g431cb
+    V3V3 -- mcu.VDD_24
+    V3V3 -- mcu.VDD_36
+    V3V3 -- mcu.VDD_48
+    V3V3 -- mcu.VBAT
+    V3V3 -- mcu.VDDA
+    V3V3 -- mcu.VREF
+    GND -- mcu.VSS_23
+    GND -- mcu.VSS_35
+    GND -- mcu.VSS_47
+    GND -- mcu.VSSA
+
+    u: Ads1256
+    u.AVDD -- V5
+    u.DVDD -- V3V3
+    u.GND -- GND
+    u.SYNC -- V3V3
+    u.RESET -- V3V3
+    u.XTAL1 -- rfb: Res(1M) -- u.XTAL2
+    u.VREFP -- VREF
+    u.VREFN -- GND
+    u.AINCOM -- GND
+    VREF -- r1: Res(1k) -- INP -- r2: Res(1k) -- GND
+    VREF -- r3: Res(1k) -- INN -- r4: Res(1k) -- GND
+    INN -- r5: Res(100k) -- GND
+    u.AIN0 -- INP
+    u.AIN1 -- INN
+
+    mcu.spi(adc) -- u.spi
+    mcu.in(drdy) -- u.DRDY
+
+    harness {
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        sr: BenchSupply
+        sr.P -- VREF
+        sr.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(ser)
+    }
+}
+scenario check_spi for 40ms {
+    set s3.volts 3.3V
+    set s5.volts 5V
+    set sr.volts 2.5V
+    expect term "done" by 35ms
+}

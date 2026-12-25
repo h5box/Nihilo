@@ -1,0 +1,91 @@
+# A hardware project
+
+The device in this directory exists as text. `hw/main.nhl` holds the circuit, the
+board, the enclosure, the limits and the scenarios; `fw/` holds the firmware in C.
+`nihilo` compiles both into a native program that behaves like the device, and
+into the files a factory needs to build it. There is nothing to draw.
+
+## From a wish to a device
+
+1. **Write the wish down so that it can fail.** Budgets go into `limits`: cost,
+   size, supply current, ambient temperature, quantity. Everything the device must
+   do becomes a `scenario`. Do this first and show it to whoever asked: it is the
+   contract. What the person will do with it belongs there, too: whatever your note for
+   them says ("press the button, then set the weight on it") is played by a scenario,
+   step by step and with the pauses a person makes. A scale once passed everything and
+   refused the first weight, because nobody had played its own instructions.
+2. **Choose parts.** `nihilo explain` lists the packages, `nihilo explain
+   sensor/sht40` shows one: pins, limits, price, driver. `nihilo parts "transistor
+   volts>=60V amps>=20A"` finds them by what they stand, the cheapest first. `nihilo add
+   sensor/sht40 --name env` brings one in and wires supply, ground and bus. A circuit that
+   many devices need is a package, too, and says what it holds: `nihilo explain block/rs485`.
+3. **Write circuit and firmware.** `nihilo explain language` is the reference.
+   Firmware includes `board.h`, which is generated: a function wired as
+   `mcu.pwm(tone)` is `BOARD_TONE` there. Never write a pin name into firmware.
+   `nihilo explain board.h` prints it. `nihilo explain hal` has the functions firmware
+   may call; `nihilo explain button.h` shows the header a part brings, and
+   `nihilo explain button_held` where a name comes from.
+4. **`nihilo check`** after every edit. It takes milliseconds. `nihilo explain
+   C013` tells what a code means and what to do about it.
+5. **`nihilo sim`** runs the real firmware on the whole circuit, for every
+   scenario. `nihilo sim boot --wave V3V3 --frames` shows what happened.
+6. **`nihilo evolve`** tries the variants the `evolve` block allows and lists those
+   that no other beats.
+7. **`nihilo redteam`** attacks the device: reversed and noisy supply, sparks, heat,
+   cold, cut power, garbage on the buses. Fix what breaks and run it again.
+   Most attacks are judged by one scenario: the one that promises most, and of equals the
+   shortest. Hundreds of attacks each last as long as it does, so put into it what the device
+   does within seconds, and what takes a night into a scenario of its own. Only parts of
+   `class connector` are struck and miswired; R009 names what was spared.
+8. **`nihilo fab`** lays out the board, builds the enclosure and the test jig, and
+   writes everything to `build/fab/`. It refuses while anything above fails.
+   `nihilo fab --draft` only lays out the board and shows it, with its size, its cost and
+   the share of assembly mistakes that the test of finished boards finds: soon enough to
+   give that test more to go by. It takes a minute or two. `nihilo explain fab` tells what the factory makes and what it costs.
+9. **`nihilo deploy`** prepares the order. Ordering costs money: a person decides.
+
+`nihilo view` writes one page that shows the result to people. Every command takes
+`--json`. The same commands exist as MCP tools (`nihilo mcp`).
+
+`nihilo sim --live` keeps pace with the clock on the wall and lends the device's serial cable to
+other programs. `nihilo firmware` compiles for a board that is there already.
+
+When a real device misbehaves: put `firmware/black-box` into the firmware (its header says how), save what
+the device prints, and `nihilo replay FILE` tells when it leaves the simulation and what explains it.
+
+For machines and what is not a board:
+
+- `nihilo solids` makes the brackets, links and housings of the source, as STEP and STL.
+- `nihilo motion` tells what each joint of a machine has to hold, and writes its bodies as
+  MJCF and URDF for other simulators.
+- `nihilo compare record.txt` holds the simulation against what the real device wrote to its
+  terminal, value by value; `tolerances.txt` says what may differ.
+- `nihilo fit` finds stiffness, friction and delay of a robot's joints in a record of it.
+
+"Machines" in `nihilo explain language` joins several devices, cables and moving links
+into one; `check`, `sim`, `view`, `fab` and `deploy` take such a project like any other.
+
+## From an old board
+
+`nihilo decompile FILES --out DIR` turns the files a factory once got (Gerber, drill,
+BOM, placement list) into a project. It does not read photos. If a photo or the board
+itself is all there is, look at it yourself: read the markings, find the parts with
+`nihilo explain`, write circuit and board into a new project, and let `check` and `sim`
+tell whether it makes sense. Ask for what a picture cannot show, such as tracks under a
+part or the value of a capacitor.
+
+## Rules
+
+- The scenarios are a promise. Do not weaken or delete an expectation to turn a run
+  green. If one is wrong, say so and why.
+- Fix causes. An added pull-up that silences C013 on a bus that is wired to the
+  wrong pin helps nobody.
+- If the registry lacks a part, write a package of your own. For a light sensor that is
+  the file `packages/my/level/package.nhl`, and `hw/main.nhl` says
+  `use my/level` as for any other. "Packages" in the language reference tells what
+  goes into it, `nihilo explain model` has the interface of its behaviour,
+  `nihilo explain circuit` the equations of its electrical model. Take every number from
+  the datasheet, link it, and say in a comment what you had to assume.
+- Report what was not verified. `nihilo explain status` lists what the simulation
+  does not cover.
+- Commit `nihilo.lock`; do not commit `build/`.

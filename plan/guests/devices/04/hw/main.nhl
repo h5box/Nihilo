@@ -1,0 +1,511 @@
+// SoleSense: 4-corner sole force and Center-of-Pressure (CoP) board for a 90 cm, 14 kg walking robot.
+//
+// Reads four 20 kg DYMH-103 button load cells at 500 Hz via a ratiometric 24-bit ADS1256 (V_EXC = VREFP),
+// detects any single or multi-wire load-cell break within 2 ms via symmetrical open-wire pull-ups and
+// common-mode sensing (never sending a wrong weight), compensates temperature across 15..55 C with TMP112
+// + auto-SELFOCAL + flash-stored tare/calibration, and streams weight + CoP over a 1 Mbps daisy-chained
+// 4-wire leg bus (24 V nominal, 31 V regenerative braking spikes, hot-pluggable, switchable 120 ohm termination).
+
+use passive
+use capacitor/x7r-100v
+use crystal/yxc-3225
+use mcu/stm32
+use analog/ads1256
+use sensor/tmp112
+use comms/can
+use power/tps26600
+use power/lmr16030
+use power/lp5907
+use power/lp5907-25
+use fuse/0451
+use diode/tvs-both
+use diode/schottky
+use diode/srv05-4
+use inductor/fnr
+use connector/amass
+use connector/jst-gh
+use switch/msk12c02
+use switch/sk12d07
+use led/indicator
+use sensor/dymh103
+use world/can-node
+use world/foot-rig
+
+// Five bare SMD pads for SWD flashing and bench bring-up (0 mm tall, shock-proof).
+part Probe {
+    class test-point
+    brief "Five pads in a row: 3.3 V, SWDIO, GND, SWCLK, NRST"
+    pin 1 VCC passive
+    pin 2 DIO passive
+    pin 3 GND passive
+    pin 4 CLK passive
+    pin 5 RST passive
+    footprint "PROBE-5" {
+        pad 1 rect 1.5mm x 2mm at -5.08mm 0mm no-paste
+        pad 2 circle 1.6mm x 1.6mm at -2.54mm 0mm no-paste
+        pad 3 circle 1.6mm x 1.6mm at 0mm 0mm no-paste
+        pad 4 circle 1.6mm x 1.6mm at 2.54mm 0mm no-paste
+        pad 5 circle 1.6mm x 1.6mm at 5.08mm 0mm no-paste
+    }
+}
+
+// Per-cell front-end: locking JST GH 4-pin header, 8 kV ESD clamp, symmetrical 1 Mohm open-wire pull-ups,
+// 7.96 kHz anti-aliasing filter (fast 0.64 ms open-SIG saturation), and symmetrical 470k/1nF common-mode
+// tap to an MCU ADC pin (detects EXC+ open, EXC- open, SIG open, and full unplug in < 1 ms).
+module CellFrontEnd {
+    brief "Load cell input with ESD clamp, fast AAF, and 4-wire break detection"
+    port v_exc 1.83V
+    port gnd ground
+    port ain_p
+    port ain_n
+    port cm_out
+    port ext_ep
+    port ext_sp
+    port ext_sn
+    port ext_en
+
+    j: Gh4
+    j.P1 -- ext_ep
+    j.P2 -- ext_sp
+    j.P3 -- ext_sn
+    j.P4 -- ext_en
+
+    j.P1 -- v_exc
+    j.P4 -- gnd
+
+    net sig_p
+    net sig_n
+    j.P2 -- sig_p
+    j.P3 -- sig_n
+
+    // ProTek SRV05-4 ESD clamp (basic part, 8 kV contact). REF floats to internal 6.7 V TVS diode.
+    esd: Srv05
+    esd.GND -- gnd
+    esd.IO1 -- v_exc
+    esd.IO2 -- sig_p
+    esd.IO3 -- sig_n
+    esd.IO4 -- gnd
+
+    // Symmetrical 1 Mohm pull-ups to V_EXC: zero common-mode offset in normal use; pulls open SIG to V_EXC
+    // (saturating ADS1256 in 0.64 ms and lifting CM to 0.75 * V_EXC) and full unplug to 1.00 * V_EXC.
+    v_exc -- r_upp: Res(1M) -- sig_p
+    v_exc -- r_upn: Res(1M) -- sig_n
+
+    // Differential anti-aliasing filter (fc = 7.96 kHz, > 48 dB rejection at 2 MHz modulator clock)
+    // and residual ESD current limiting (1 kohm limits post-clamp current to ~10 mA).
+    sig_p -- r_fp: Res(1k) -- ain_p
+    sig_n -- r_fn: Res(1k) -- ain_n
+    ain_p -- c_diff: Cap(10nF, volts: 50V) -- ain_n
+    ain_p -- c_cmp: Cap(1nF, volts: 50V) -- gnd
+    ain_n -- c_cmn: Cap(1nF, volts: 50V) -- gnd
+
+    // Symmetrical common-mode sense tap to STM32G4 ADC: normal ratio cm_out/V_EXC = 0.50;
+    // EXC+ break -> 0.00, EXC- break -> 1.00, SIG break -> 0.75, full unplug -> 1.00 (tau < 0.75 ms).
+    sig_p -- r_cmp: Res(470k) -- cm_out
+    sig_n -- r_cmn: Res(470k) -- cm_out
+    cm_out -- c_cm: Cap(1nF, volts: 50V) -- gnd
+
+    layout {
+        place esd near j within 8mm
+        place r_fp near j within 12mm
+        place r_fn near j within 12mm
+        place c_diff near r_fp within 6mm
+        place c_cm near r_cmp within 6mm
+    }
+}
+
+device SoleSense {
+    brief "4-corner 500 Hz sole force and CoP board, 24 V (31 V brake) hot-plug daisy-chained CAN"
+
+    // ------------------------------------------------------------- power nets
+    // Pass-through leg bus carries battery current to downstream joints on the non-end leg.
+    net VBAT_BUS 24V amps 10A
+    net V_FUSED 24V amps 1A
+    net VBUS 24V amps 1A
+    net EF_RTN amps 1A
+    net V5 5V amps 0.3A
+    net V5A 5V amps 0.1A
+    net V3V3 3.3V amps 0.15A
+    net V2V5 2.5V amps 0.1A
+    net V_EXC 1.83V amps 0.1A
+    net GND ground
+    net CANH
+    net CANL
+
+    // ------------------------------------------------------ daisy-chain ports
+    // Amass XT30PW(2+2)-M (5.2 mm tall, 1.9 mm leads -> 7.1 mm total <= 8 mm): standard robot leg
+    // hybrid power+CAN connector mated with female-to-female XT30(2+2)-F cables.
+    // On the end-of-cable foot, fit an insulated dummy XT30(2+2)-F dust cap on j_out.
+    j_in: Xt30Signal
+    j_out: Xt30Signal
+    j_in.PLUS -- VBAT_BUS -- j_out.PLUS
+    j_in.MINUS -- GND -- j_out.MINUS
+    j_in.S1 -- CANH -- j_out.S1
+    j_in.S2 -- CANL -- j_out.S2
+
+    // -------------------------------------------------- 24 V eFuse protection
+    // 5 A very fast fuse isolates the sole board from the leg battery bus on any pre-eFuse fault.
+    VBAT_BUS -- fuse: Fuse0451 -- V_FUSED
+
+    // Dual SMBJ40CA bidirectional TVS: zero leakage at 31 V braking spikes, survives -42 V reverse
+    // polarity, clamps 500 V / 42 ohm IEC 61000-4-5 surge below the 60 V limit of TPS26600.
+    V_FUSED -- tvs1: TvsBoth40 -- GND
+    V_FUSED -- tvs2: TvsBoth40 -- GND
+    V_FUSED -- cin_ef: Cap100v(100nF) -- GND
+
+    // RC damper suppresses live hot-plug LC ringing from the leg cable inductance (< 42 V peak).
+    net d_2 amps 0.3A
+    net d_3 amps 0.3A
+    net d_cap amps 0.3A
+    V_FUSED -- rd1: PowerRes(0.56ohm) -- d_2 -- rd2: PowerRes(0.56ohm) -- d_3 -- rd3: PowerRes(0.56ohm) -- d_cap
+    d_cap -- cd1: Cap100v(1uF) -- GND
+    d_cap -- cd2: Cap100v(1uF) -- GND
+
+    // TI TPS26600 eFuse: reverse-polarity blocking, controlled inrush ramp, 0.55 A current limit,
+    // custom OVP at 37.3 V rising / 34.4 V falling so 31 V regenerative braking spikes never interrupt operation.
+    efuse: Tps26600
+    efuse.IN -- V_FUSED
+    efuse.OUT -- VBUS
+    efuse.GND -- GND
+    efuse.RTN -- EF_RTN
+    efuse.POWERPAD -- EF_RTN
+    // UVLO: 1.19 V * (47 + 10) / 10 = 6.78 V rising, 6.27 V falling.
+    V_FUSED -- r_uv1: Res(47k) -- efuse.UVLO -- r_uv2: Res(10k) -- EF_RTN
+    // OVP: 1.19 V * (100 + 3.3) / 3.3 = 37.25 V rising, 34.43 V falling (rides through 31 V braking).
+    // At 60 V surge, V_OVP = 1.92 V << 5 V abs max.
+    V_FUSED -- r_ov1: Res(100k) -- efuse.OVP -- r_ov2: Res(3.3k) -- EF_RTN
+    // ILIM: 12 kV / 22 kohm = 0.545 A continuous (1.03 A fast trip); MODE open = auto-retry breaker.
+    efuse.ILIM -- r_ilim: Res(22k) -- EF_RTN
+    // DVDT: 47 nF -> ~2.4 V/ms soft-start (24 V reached in 10 ms, < 50 mA inrush into VBUS caps).
+    efuse.DVDT -- c_dvdt: Cap(47nF, volts: 50V) -- EF_RTN
+    efuse.IMON -- r_imon: Res(10k) -- EF_RTN
+    efuse.FLT -- r_flt: Res(100k) -- VBUS
+
+    // --------------------------------------------------- 5 V step-down (60 V)
+    // TI LMR16030 (60 V, 3 A) with 526 kHz switching, low-profile 3 mm FNR4030S shielded inductor,
+    // 100 V SS210 Schottky diode, all-ceramic output caps (lightweight, shock-proof).
+    VBUS -- c_bin1: Cap(10uF, volts: 50V) -- GND
+    VBUS -- c_bin2: Cap(100nF, volts: 50V) -- GND
+    buck: Lmr16030
+    buck.VIN -- VBUS
+    buck.EN -- VBUS
+    buck.GND -- GND
+    buck.EP -- GND
+    buck.RT_SYNC -- r_rt: Res(47k) -- GND
+    buck.BOOT -- c_boot: Cap(100nF, volts: 50V) -- buck.SW
+    GND -- d_buck: Schottky(2A, volts: 100V) -- buck.SW
+    buck.SW -- l_buck: ShieldedInductor(22uH, amps: 1A) -- V5
+    V5 -- c_bo1: Cap(22uF, volts: 10V) -- GND
+    V5 -- c_bo2: Cap(22uF, volts: 10V) -- GND
+    // V5 = 0.75 V * (1 + 47 / (6.8 + 1.5)) = 4.997 V.
+    net fb_mid
+    V5 -- r_fb_up: Res(47k) -- buck.FB -- r_fb_lo1: Res(6.8k) -- fb_mid -- r_fb_lo2: Res(1.5k) -- GND
+
+    // ----------------------------------------- 3.3 V, 5 V analog, 2.5 V exc
+    // 3.3 V digital rail (TI LP5907-3.3: 250 mA, ceramic-cap stable 1..10 uF, 82 dB PSRR).
+    ldo33: Lp590733
+    ldo33.IN -- V5
+    ldo33.EN -- V5
+    ldo33.GND -- GND
+    ldo33.OUT -- V3V3
+    V5 -- c_33in: Cap(4.7uF, volts: 25V) -- GND
+    V3V3 -- c_33out: Cap(4.7uF, volts: 25V) -- GND
+
+    // Quiet 5 V analog supply for ADS1256 AVDD: 1 ohm (1206 basic) + 10 uF forms a 16 kHz RC filter
+    // (> 30 dB rejection of 526 kHz buck ripple, only 36 mV drop at 36 mA -> AVDD = 4.96 V).
+    V5 -- r_avdd: PowerRes(1) -- V5A
+    V5A -- c_avdd1: Cap(10uF, volts: 10V) -- GND
+    V5A -- c_avdd2: Cap(100nF, volts: 50V) -- GND
+
+    // Ultra-low-noise 2.5 V bridge excitation (TI LP5907-2.5: 6.5 uVrms, 82 dB PSRR).
+    // Current-limiting 32 ohm (PowerRes 22 + PowerRes 10, both basic 250 mW) sits BEFORE the V_EXC / VREFP
+    // node: normal 4-cell excitation is 1.83 V (inside 0.5..2.6 V VREFP range), 100% ratiometric
+    // (bridge R tempco and LDO drift cancel identically), and a permanent EXC+ short to GND dissipates
+    // <= 134 mW in PowerRes(22) and <= 195 mW in LP5907-2.5 (Tj < 93 C at 55 C ambient).
+    ldo25: Lp590725
+    ldo25.IN -- V5
+    ldo25.EN -- V5
+    ldo25.GND -- GND
+    ldo25.OUT -- V2V5
+    V5 -- c_25in: Cap(4.7uF, volts: 25V) -- GND
+    V2V5 -- c_25out: Cap(4.7uF, volts: 25V) -- GND
+    net exc_mid amps 0.1A
+    V2V5 -- r_exc1: PowerRes(22) -- exc_mid -- r_exc2: PowerRes(10) -- V_EXC
+    V_EXC -- c_vexc: Cap(10uF, volts: 10V) -- GND
+
+    // --------------------------------------------------------- microcontroller
+    mcu: Stm32g431cb(hse: 16MHz)
+    V3V3 -- mcu.VDD_24
+    V3V3 -- mcu.VDD_36
+    V3V3 -- mcu.VDD_48
+    V3V3 -- mcu.VBAT
+    V3V3 -- mcu.VDDA
+    V3V3 -- mcu.VREF
+    GND -- mcu.VSS_23
+    GND -- mcu.VSS_35
+    GND -- mcu.VSS_47
+    GND -- mcu.VSSA
+
+    // 16 MHz crystal (basic part, 9 pF load -> 2 x 12 pF caps with ~3 pF stray) for CAN timing accuracy.
+    xtal: Crystal3225(16MHz)
+    xtal.X1 -- mcu.PF0
+    xtal.X2 -- mcu.PF1
+    xtal.GND -- GND
+    xtal.X1 -- cx1: Cap(12pF, volts: 50V) -- GND
+    xtal.X2 -- cx2: Cap(12pF, volts: 50V) -- GND
+
+    probe: Probe
+    probe.VCC -- V3V3
+    probe.DIO -- mcu.PA13
+    probe.GND -- GND
+    probe.CLK -- mcu.PA14
+    probe.RST -- mcu.PG10
+
+    // Status LEDs: green = healthy 500 Hz stream, red = wire-break or excitation fault.
+    mcu.out(led_ok) -- r_lok: Res(1k) -- d_ok: Led(green) -- GND
+    mcu.out(led_err) -- r_lerr: Res(1k) -- d_err: Led(red) -- GND
+
+    // Foot ID switch: position 0 = Left foot (CAN base 0x300), position 1 = Right foot (0x310).
+    id_sw: SlideSwitch
+    id_sw.FRAME -- GND
+    id_sw.ONE -- GND
+    net foot_id_n
+    V3V3 -- r_idpu: Res(10k) -- foot_id_n -- id_sw.COM
+    mcu.in(foot_id) -- foot_id_n
+
+    // Supply monitors: VBUS (15.71:1 -> 37 V = 2.36 V) and V_EXC (direct via 10k).
+    VBUS -- r_vbat_hi: Res(100k) -- mcu.adc(vbat_mon) -- r_vbat_lo: Res(6.8k) -- GND
+    mcu.adc(vbat_mon) -- c_vbat_mon: Cap(10nF, volts: 50V) -- GND
+    V_EXC -- r_vexc_mon: Res(10k) -- mcu.adc(vexc_mon)
+    mcu.adc(vexc_mon) -- c_vexc_mon: Cap(10nF, volts: 50V) -- GND
+
+    // -------------------------------------------------------------- CAN bus
+    // NXP TJA1051T/3: +/-58 V bus fault tolerance (survives direct short to 24..31 V leg battery)
+    // and +/-8 kV IEC 61000-4-2 ESD on CANH/CANL without a 24 V clamp that would burn on battery short.
+    can: Tja1051t3
+    can.VCC -- V5
+    can.VIO -- V3V3
+    can.GND -- GND
+    can.S -- GND
+    V5 -- c_can_hold: Cap(10uF, volts: 10V) -- GND
+    mcu.can(bus) -- can.can
+    can.CANH -- CANH
+    can.CANL -- CANL
+
+    // Switchable 122 ohm termination (ISO 11898-2 allows 108..132 ohm): 50 V / 500 mA slide switch
+    // in series with two basic 1206 250 mW resistors (100 + 22 ohm = 500 mW total, zero asymmetry when OFF).
+    // Position 0 = pass-through leg (unterminated), position 1 = end-of-cable leg (terminated).
+    term_sw: SlideSwitchBig
+    term_sw.FRAME -- GND
+    term_sw.COM -- CANH
+    net term_a
+    net term_mid
+    term_sw.ONE -- term_a -- r_term1: PowerRes(100) -- term_mid -- r_term2: PowerRes(22) -- CANL
+
+    // ---------------------------------------------------- temperature sensor
+    // TI TMP112A (+/-0.5 C over 0..65 C) on I2C for board/sole temperature reporting, automatic
+    // ADS1256 SELFOCAL on delta-T >= 5 C, and optional per-cell thermal drift compensation.
+    temp: Tmp112
+    temp.VDD -- V3V3
+    temp.GND -- GND
+    temp.ADD0 -- GND
+    mcu.i2c(i2c) -- temp.i2c
+    V3V3 -- r_sda_pu: Res(4.7k) -- temp.SDA
+    V3V3 -- r_scl_pu: Res(4.7k) -- temp.SCL
+
+    // ------------------------------------------------------- 24-bit ADC + 4x
+    // TI ADS1256: 4 differential pairs, PGA=64 (+/-4 nV/C offset drift, +/-0.8 ppm/C gain drift),
+    // BUFEN=1 (10 Mohm input impedance, 0..3.0 V input range covers all normal and broken-wire states),
+    // ratiometric VREFP = V_EXC, clocked at 8 MHz by STM32G4 PWM output.
+    adc: Ads1256(crystal: 8.5MHz)
+    adc.AVDD -- V5A
+    adc.DVDD -- V3V3
+    adc.GND -- GND
+    adc.VREFP -- V_EXC
+    adc.VREFN -- GND
+    adc.AINCOM -- GND
+    adc.SYNC -- V3V3
+    adc.RESET -- V3V3
+    mcu.pwm(adc_clk) -- adc.XTAL1
+    mcu.out(adc_cs) -- adc.CS
+    V3V3 -- r_adc_cs: Res(10k) -- adc.CS
+    mcu.out(adc_sclk) -- adc.SCLK
+    mcu.out(adc_din) -- adc.DIN
+    mcu.in(adc_dout) -- adc.DOUT
+    mcu.in(adc_drdy) -- adc.DRDY
+
+    // Four corner load-cell channels: FL (0), FR (1), RL (2), RR (3).
+    ch0: CellFrontEnd
+    ch0.v_exc -- V_EXC
+    ch0.gnd -- GND
+    ch0.ain_p -- adc.AIN0
+    ch0.ain_n -- adc.AIN1
+    ch0.cm_out -- mcu.adc(cm0)
+
+    ch1: CellFrontEnd
+    ch1.v_exc -- V_EXC
+    ch1.gnd -- GND
+    ch1.ain_p -- adc.AIN2
+    ch1.ain_n -- adc.AIN3
+    ch1.cm_out -- mcu.adc(cm1)
+
+    ch2: CellFrontEnd
+    ch2.v_exc -- V_EXC
+    ch2.gnd -- GND
+    ch2.ain_p -- adc.AIN4
+    ch2.ain_n -- adc.AIN5
+    ch2.cm_out -- mcu.adc(cm2, in: PB0)
+
+    ch3: CellFrontEnd
+    ch3.v_exc -- V_EXC
+    ch3.gnd -- GND
+    ch3.ain_p -- adc.AIN6
+    ch3.ain_n -- adc.AIN7
+    ch3.cm_out -- mcu.adc(cm3, in: PB1)
+
+    // --------------------------------------------------- off-board load cells
+    // Bought separately ("at most 25 dollars each without the load cells"); kept in circuit & order list.
+    cell_fl: Dymh103 { owned }
+    cell_fr: Dymh103 { owned }
+    cell_rl: Dymh103 { owned }
+    cell_rr: Dymh103 { owned }
+
+    // --------------------------------------------------------------- harness
+    harness {
+        leg: LiveLegBus
+        leg.P -- j_in.PLUS
+        leg.N -- j_in.MINUS
+
+        // Robot computer on the 1 Mbps CAN bus (with its own 120 ohm termination at the computer end).
+        host: CanNode(rate: 1MHz)
+        host.H -- j_in.S1
+        host.L -- j_in.S2
+        host.GND -- j_in.MINUS
+        host_term: BusTerm
+        host_term.H -- j_in.S1
+        host_term.L -- j_in.S2
+
+        // Downstream leg bus (used when this foot is NOT the end of the cable: term_sw=0, far_term=1).
+        far_term: BusTerm
+        far_term.H -- j_out.S1
+        far_term.L -- j_out.S2
+        downstream: LegDownstream
+        downstream.P -- j_out.PLUS
+        downstream.N -- j_out.MINUS
+
+        // Downstream leg load / bus termination when this foot is NOT the end of the cable.
+        // Represented by a 120 ohm bus end resistor toggled off/on via cable switch if needed,
+        // or a second bus stub on j_out.
+        w_fl: Breakable4
+        w_fl.BOARD_EP -- ch0.ext_ep
+        w_fl.BOARD_SP -- ch0.ext_sp
+        w_fl.BOARD_SN -- ch0.ext_sn
+        w_fl.BOARD_EN -- ch0.ext_en
+        w_fl.CELL_EP -- cell_fl.RED
+        w_fl.CELL_SP -- cell_fl.GREEN
+        w_fl.CELL_SN -- cell_fl.WHITE
+        w_fl.CELL_EN -- cell_fl.BLACK
+
+        w_fr: Breakable4
+        w_fr.BOARD_EP -- ch1.ext_ep
+        w_fr.BOARD_SP -- ch1.ext_sp
+        w_fr.BOARD_SN -- ch1.ext_sn
+        w_fr.BOARD_EN -- ch1.ext_en
+        w_fr.CELL_EP -- cell_fr.RED
+        w_fr.CELL_SP -- cell_fr.GREEN
+        w_fr.CELL_SN -- cell_fr.WHITE
+        w_fr.CELL_EN -- cell_fr.BLACK
+
+        w_rl: Breakable4
+        w_rl.BOARD_EP -- ch2.ext_ep
+        w_rl.BOARD_SP -- ch2.ext_sp
+        w_rl.BOARD_SN -- ch2.ext_sn
+        w_rl.BOARD_EN -- ch2.ext_en
+        w_rl.CELL_EP -- cell_rl.RED
+        w_rl.CELL_SP -- cell_rl.GREEN
+        w_rl.CELL_SN -- cell_rl.WHITE
+        w_rl.CELL_EN -- cell_rl.BLACK
+
+        w_rr: Breakable4
+        w_rr.BOARD_EP -- ch3.ext_ep
+        w_rr.BOARD_SP -- ch3.ext_sp
+        w_rr.BOARD_SN -- ch3.ext_sn
+        w_rr.BOARD_EN -- ch3.ext_en
+        w_rr.CELL_EP -- cell_rr.RED
+        w_rr.CELL_SP -- cell_rr.GREEN
+        w_rr.CELL_SN -- cell_rr.WHITE
+        w_rr.CELL_EN -- cell_rr.BLACK
+    }
+
+    // ----------------------------------------------------------------- board
+    board {
+        size 106mm x 56mm
+        corner 3mm
+        screws "M3" inset 5mm
+        layers 4
+        copper 35um
+        rules { track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.3mm }
+
+        // Leg bus connectors and configuration switches along the top (inboard/ankle) edge.
+        place j_in at 32mm 44.8mm rot 180deg
+        place j_out at 54mm 44.8mm rot 180deg
+        place term_sw at 74mm 53.3mm rot 180deg
+        place id_sw at 88mm 54.05mm rot 180deg
+
+        // Four corner load-cell locking headers on left (FL, RL) and right (FR, RR) edges.
+        place ch0.j at 3.2mm 38mm rot 270deg
+        place ch2.j at 3.2mm 18mm rot 270deg
+        place ch1.j at 102.8mm 38mm rot 90deg
+        place ch3.j at 102.8mm 18mm rot 90deg
+
+        // Keep noisy power switching near j_in, quiet analog ADC & excitation near the load cells.
+        place efuse at 24mm 28mm
+        place buck at 40mm 28mm
+        place can at 66mm 36mm
+        place mcu at 56mm 18mm
+        place adc at 24mm 14mm
+        place ldo25 at 14mm 26mm
+        place temp at 86mm 24mm
+        place probe bottom
+        place probe at 56mm 6mm
+
+        place tvs1 near fuse within 10mm
+        place tvs2 near tvs1 within 6mm
+        place cin_ef near efuse.IN within 6mm
+        place rd1 near efuse.IN within 12mm
+        place cd1 near rd3 within 6mm
+        place cd2 near rd3 within 8mm
+        place c_bin1 near buck.VIN within 6mm
+        place c_boot near buck.BOOT within 5mm
+        place d_buck near buck.SW within 8mm
+        place l_buck near buck.SW within 8mm
+        place c_bo1 near l_buck within 8mm
+        place c_can_hold near can.VCC within 10mm
+        place c_33in near ldo33.IN within 4mm
+        place c_33out near ldo33.OUT within 4mm
+        place c_25in near ldo25.IN within 4mm
+        place c_25out near ldo25.OUT within 4mm
+        place c_avdd1 near adc.AVDD within 18mm
+        place c_avdd2 near adc.AVDD within 5mm
+        place c_vexc near adc.VREFP within 10mm
+    }
+
+    limits {
+        quantity 10
+        cost 25USD
+        ambient 15C..55C
+        size 110mm x 60mm x 8mm
+    }
+}
+
+scenario boot for 60ms {
+    set leg.volts 24V
+    set leg.plugged 1
+    set term_sw.position 1
+    set far_term.enabled 0
+    expect volts VBUS 23.5V..24.5V from 25ms
+    expect volts V5 4.85V..5.15V from 30ms
+    expect volts V3V3 3.2V..3.4V from 30ms
+    expect volts V_EXC 1.7V..2.0V from 30ms
+    expect host "300#" from 30ms
+}

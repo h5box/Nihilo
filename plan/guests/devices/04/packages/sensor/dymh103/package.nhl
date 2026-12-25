@@ -1,0 +1,49 @@
+package "1.0.0"
+brief "20 kg miniature stainless-steel button load cell, 350 ohm, 4-wire"
+
+// DAYSENSOR DYMH-103 (20 kg range), manufacturer datasheet:
+// https://www.caskorea.co.kr/data/item//1795232160/DYMH103.pdf
+// Rated capacity: 20 kg (safe overload 150% = 30 kg, ultimate 200% = 40 kg).
+// Sensitivity: 1.0 to 1.5 mV/V (+/-10%); modeled around 1.5 mV/V nominal.
+// Input/output resistance: 350 ohm +/- 10%. Excitation: 0 to 10 V DC.
+// Zero balance: +/-2% FS. Non-linearity: +/-0.3% FS. Creep: +/-0.1% FS / 30 min.
+// Temperature effect on zero: +/-0.1% FS / 10 C. Temperature effect on output: +/-0.1% FS / 10 C.
+// Operating temperature: -20 C to +80 C. Dynamic response: 1 kHz.
+// Dimensions: diameter 20 mm x height 12 mm (button). 4-wire shielded cable:
+//   Red = EXC+, Black = EXC-, Green = SIG+, White = SIG-.
+// Estimate: bridge resistance tempco +300 ppm/C (typical foil gauge modulus compensation)
+// and creep time constant 600 s (95% reached in 30 min).
+part Dymh103 {
+    class sensor
+    off-board
+    mass 25g
+    brief "DAYSENSOR DYMH-103 20 kg button load cell, 1.5 mV/V, 350 ohm, dia 20 mm x 12 mm"
+
+    pin 1 RED passive
+    pin 2 GREEN passive
+    pin 3 BLACK passive
+    pin 4 WHITE passive
+
+    stimulus load 0 -5000..40000 "grams pressing on the button"
+    stimulus temperature 25C -20C..80C "temperature of the load cell body"
+    stimulus gain_error 0 -1..1 bench -1..1 "1: +10% sensitivity, -1: -10% sensitivity"
+    stimulus zero 0 -1..1 bench -1..1 "initial zero offset as a share of +/-2% FS"
+    stimulus creep 0 -1..1 bench -1..1 "creep as a share of +/-0.1% FS over 30 min"
+    stimulus bend 0 -1..1 bench -1..1 "non-linearity at half range as a share of +/-0.3% FS"
+    stimulus gain_drift 0 -1..1 bench -1..1 "span temp drift as a share of +/-0.1% FS per 10 C"
+    stimulus zero_drift 0 -1..1 bench -1..1 "zero temp drift as a share of +/-0.1% FS per 10 C"
+
+    model {
+        resistor a RED GREEN ohms 350ohm
+        resistor b GREEN BLACK ohms 350ohm
+        resistor c RED WHITE ohms 350ohm
+        resistor d WHITE BLACK ohms 350ohm
+    }
+    behavior "dymh103.c" { symbol dymh103 }
+    source {
+        maker "DAYSENSOR"; mpn "DYMH-103-20kg"; supplier "industrial sensor distributors / AliExpress"
+        price 14.00USD; as-of "2026-12-25"
+        datasheet "https://www.caskorea.co.kr/data/item//1795232160/DYMH103.pdf"
+        fitting "Mount flat at the four sole corners under the force plate; crimp the four wires into a JST GHR-04V-S housing (1=Red EXC+, 2=Green SIG+, 3=White SIG-, 4=Black EXC-)."
+    }
+}

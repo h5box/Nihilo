@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "250 mA ultra-low-noise 2.5 V LDO regulator, SOT-23-5"
+use passive
+use power/tlv755
+
+// Texas Instruments SNVS798Q (LP5907, Rev. Q, July 2025), pages 3 to 6.
+// LP5907MFX-2.5/NOPB: fixed 2.5 V output (+/-2% over line, load, and temperature),
+// < 6.5 uVrms noise (10 Hz to 100 kHz), 82 dB PSRR at 1 kHz, stable with 0.7 to 10 uF ceramic caps
+// (5 to 500 mohm ESR). Internal 1 Mohm pulldown on EN and 230 ohm active output discharge when off.
+// Dropout: 250 mV max at 250 mA in SOT-23-5 (50 mV typ at 100 mA).
+// Left out: ground current rise to 250 uA at full load, thermal shutdown at 160 C, output noise.
+part Lp590725 {
+    class regulator
+    brief "LP5907MFX-2.5, 2.5 V, 250 mA, ultra-low-noise LDO, SOT-23-5"
+    pin 1 IN power-in operating 2.75V..5.5V absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 EN input vih 1.2V vil 0.4V absolute -0.3V..6V required
+    pin 4 NC no-connect
+    pin 5 OUT power-out operating 2.45V..2.55V absolute -0.3V..6V
+    need decoupling IN 1uF within 4mm
+    need decoupling OUT 1uF within 4mm
+    model {
+        ldo reg IN OUT GND EN volts 2.5V dropout_ohms 1ohm limit 500mA iq 12uA en_volts 0.8V out_ohms 25mohm line 0.0005 soft_start 80us
+        resistor en_pull EN GND ohms 1M
+        switch discharge OUT GND ron 230ohm roff 1Gohm
+    }
+    behavior "power/tlv755/discharge.c" { symbol ldo_discharge }
+    rating { amps 250mA; watts 0.51W; theta-ja 193.4C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "LP5907MFX-2.5/NOPB"; lcsc "C165132"
+        cpl 180deg
+        price 0.25USD from 5; price 0.20USD from 50; price 0.16USD from 150
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/lp5907.pdf"
+    }
+    // DBV (SOT-23-5): five leads 0.95 mm pitch, IPC-7351 nominal, matching registry/power/lp5907.
+    footprint "SOT-23-5" {
+        pad 1 rect 1.4mm x 0.6mm at -1.15mm 0.95mm
+        pad 2 rect 1.4mm x 0.6mm at -1.15mm 0mm
+        pad 3 rect 1.4mm x 0.6mm at -1.15mm -0.95mm
+        pad 4 rect 1.4mm x 0.6mm at 1.15mm -0.95mm
+        pad 5 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
+        pin1 -1.6mm 1.6mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
