@@ -1492,7 +1492,7 @@ and one on another board are not looked at.
 
 ### S039 - A part does not say how finely it measures
 
-A model read a voltage of less than 5 mV, against ground or against the closest other pin that it read at the same moment, and never a larger one in any of these runs.
+A model read a voltage of less than 5 mV and never a larger one in any of these runs: against ground, or against a pin whose name differs in one letter, such as `AINP` and `AINN`.
 The package of the part has no `resolution` behind these pins, so their nets are solved as all others are, to some 10 uV. That is
 too much for a load cell, a thermocouple or a shunt: a scale showed 482 g for 500 g. Write `resolution` behind the inputs in the
 package, with one step of the converter at its largest gain or its noise if that is more, and the nets are solved to a tenth of it. Whoever does measure no finer

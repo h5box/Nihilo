@@ -958,6 +958,11 @@ fn untold(d: &Design, runs: &[SimReport], out: &mut Diags) {
         let measures = measures && tells(d.def(p.part)) && !feeds(p);
         (measures && !resolves(net)).then_some(net)
     };
+    // Two pins that happen to have the same voltage are no difference that the part measures: those have one name but for a letter.
+    let pair = |a: PinRef, b: PinRef| {
+        let [a, b] = [a, b].map(|p| d.def(p.part).pins[p.pin].name.as_bytes());
+        a.len() == b.len() && a.iter().zip(b).filter(|(x, y)| x != y).count() == 1
+    };
     let mut most: BTreeMap<PinRef, (Read, &SimReport)> = BTreeMap::new();
     for r in runs {
         for (pin, read) in r.nodes.iter().flat_map(|n| &n.pins).filter_map(|s| Some((s.pin, s.read?))) {
@@ -971,7 +976,7 @@ fn untold(d: &Design, runs: &[SimReport], out: &mut Diags) {
         if !(NOTHING..FEW).contains(&read.apart)
             || told.contains(&pin)
             || coarse(pin).is_none()
-            || read.from.is_some_and(|p| coarse(p).is_none())
+            || read.from.is_some_and(|p| coarse(p).is_none() || !pair(pin, p))
         {
             continue;
         }
