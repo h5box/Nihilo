@@ -651,6 +651,28 @@ fn plungers_go_with_their_half() {
     );
 }
 
+/// A kind of part without its words stops the page where it is named.
+#[test]
+fn every_kind_of_part_has_its_words() {
+    let source = include_str!("../../nihilo-ir/src/part.rs");
+    let kinds = source.split_once("pub enum PartClass {").unwrap().1.split_once("\n}").unwrap().0;
+    let kinds: Vec<String> = kinds.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("//")).map(snake).collect();
+    assert!(kinds.len() > 25 && kinds.contains(&"test_point".into()), "{kinds:?}");
+    for language in include_str!("../view/texts.js").split("\n  zh: {") {
+        let without: Vec<&String> = kinds
+            .iter()
+            .filter(|k| !language.contains(&format!(" class_{k}: \"")) || !language.contains(&format!(" class_{k}_does: \"")))
+            .collect();
+        assert!(without.is_empty(), "{without:?}");
+    }
+}
+
+/// `TestPoint,` as `test_point`.
+fn snake(name: &str) -> String {
+    let parts = name.trim_end_matches(',').chars().map(|c| if c.is_uppercase() { format!("_{}", c.to_lowercase()) } else { c.to_string() });
+    parts.collect::<String>().trim_start_matches('_').into()
+}
+
 /// Of two texts with the same name one would never be seen.
 #[test]
 fn every_text_has_a_name_of_its_own() {
