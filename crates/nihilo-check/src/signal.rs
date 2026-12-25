@@ -405,7 +405,7 @@ fn unsent(f: &Facts, out: &mut Diags) {
         };
         if let (false, Some((to, _))) = (pulled, f.d.pins_on(net).find(|(r, _)| passes_on(r))) {
             let name = &f.d.nets[net].name;
-            let text = format!("{name} floats until the firmware runs, and {} makes characters of what it catches", f.d.pin_path(to));
+            let text = format!("{name} floats until the firmware runs, and what {} catches then may go on as characters", f.d.pin_path(to));
             let pin = f.d.pin_path(PinRef { part: x.part, pin: *pin });
             let high = f.d.supply_net(to).map_or("its supply", |n| &f.d.nets[n].name);
             let help = format!(

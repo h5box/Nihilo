@@ -383,6 +383,7 @@ fn pin(name: String, pad: String) -> PinDef {
         draws_amps: None,
         farads: None,
         resolution: None,
+        rests_high: None,
         required: false,
         optional: false,
         inside: false,

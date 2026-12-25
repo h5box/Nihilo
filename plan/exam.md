@@ -110,12 +110,12 @@ has looked. **13 are caught (4 by `check`, 8 by `sim`, 1 by `redteam` alone), 3 
 
 | what gets through | why it matters | whose |
 |---|---|---|
-| a CAN bus without any 120 ohm; one with three | works on the table, not in the machine | a rule that counts the ends of a bus: `parts-base`, for cables between units `machine` |
+| a CAN bus without any 120 ohm; one with three | works on the table, not in the machine | done by `parts-base`: C071; for cables between units J031 counted them already |
 | the text of a flash read in SPI mode 1 | eight models take a word without looking at its mode (W25Q, MCP2515, MCP2518FD, ADS1220, ADS1256, ADS131M04, DAC8552, MAX7219) | `stm32-comms` |
-| two parts drive MISO at once | the bus reads nonsense, and both outputs heat | `parts-base`, who drives a net: `reader-sim` |
+| two parts drive MISO at once | the bus reads nonsense, and both outputs heat | done for `check` by `parts-base`: C072; who drives a net: `reader-sim` |
 | the driver of an RS-485 pair is never released | nobody else can speak | `runtime` |
-| DE of an RS-485 driver without a resistor | the bus is jammed while the chip is in reset | `parts-base` |
-| TX of a serial line stays open for 200 ms after reset, into a level shifter | the far end receives rubbish | `parts-base` |
+| DE of an RS-485 driver without a resistor | the bus is jammed while the chip is in reset | done by `parts-base`: C029 |
+| TX of a serial line stays open for 200 ms after reset, into a level shifter | the far end receives rubbish | done by `parts-base`: a note, C013 |
 | a sensor whose supply is off lives on through the pull-ups of I2C | hangs the bus, is damaged in the long run | `runtime` |
 | firmware turns the pin of the debugger into an output | the second programming fails | the chips: `cortex`, `stm32-comms`, `esp32` |
 | an EEPROM is written every 10 ms | worn out within hours | `parts-signal` |
@@ -125,4 +125,4 @@ has looked. **13 are caught (4 by `check`, 8 by `sim`, 1 by `redteam` alone), 3 
 | a GPS receiver at the wrong baud rate | nothing comes, nothing is said | `runtime` |
 
 Beside them: a CAN controller behind a transceiver that sleeps is told that its frames were sent (`runtime`), C013 does not count capacitors that are drawn (330 pF at each
-wire with 4.7 kohm pass, `parts-base`), and the documented way to share an SPI bus is refused with C007 (`stm32-comms`).
+wire with 4.7 kohm pass, `parts-base`; counted now, by the bus and by the resistors that are added to it), and the documented way to share an SPI bus is refused with C007 (`stm32-comms`).

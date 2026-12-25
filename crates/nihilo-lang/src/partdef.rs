@@ -982,12 +982,12 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
         "resolution" => p.resolution = Some(a.positive(Unit::Volt)?),
         "rests" => {
             if let (false, Some(arg)) = (p.kind == PinKind::Input, a.peek()) {
-                return Err(wrong(arg, "`rests` at an `input` pin only"));
+                return Err(wrong(arg, "`rests` at an `input` pin only").help("it says at which level of an input the part keeps still"));
             }
             p.rests_high = Some(match a.next("`low` or `high`")? {
                 x if x.word() == Some("low") => false,
                 x if x.word() == Some("high") => true,
-                other => return Err(wrong(other, "`low` or `high`")),
+                other => return Err(wrong(other, "`low` or `high`").help("the level at which the part keeps still: `rests low`")),
             });
         }
         "required" => p.required = true,
