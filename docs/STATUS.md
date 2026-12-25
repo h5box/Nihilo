@@ -337,7 +337,8 @@ point. Closed chains and a base that moves cannot be said.
 - `nh_pwm` tells the duty only through resistors. Towards the gate of a transistor there are edges.
 
 **Shafts.** Stiff, without play. What runs into a stop stays there. Dry friction is the same at
-rest and in motion.
+rest and in motion. What the model of a part gives to its shaft leaves it and is not counted as its heat, its own friction is.
+Power that leaves a part as light, sound or radio still counts as heat in it.
 
 **Processor.** WCH does not publish how long an instruction takes. The simulator counts one
 cycle, one more for an access to memory, two more for a jump, and the wait states of the

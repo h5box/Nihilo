@@ -375,7 +375,10 @@ void nh_half_bridge_now(nh_part *p, int high, nh_half_now *now);
  * The pin of a `shaft` port turns. All on one net have the same angle; torques, moments of inertia and
  * friction add up. Angles are in rad and are counted on over full turns, positive ones are the
  * same way round for all. What a part says about its shaft holds until it says otherwise, and
- * ends when its supply goes: one that has no supply says it in power(). */
+ * ends when its supply goes: one that has no supply says it in power().
+ *
+ * What a part gives to its shaft, torque times the way turned less its own friction, is no heat in it: that is what it
+ * takes from the circuit less this. */
 double nh_angle(nh_part *p, int pin);
 double nh_speed(nh_part *p, int pin); /* rad/s */
 void nh_torque(nh_part *p, int pin, double newton_metres);
