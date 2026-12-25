@@ -528,6 +528,26 @@ fn a_word_begins_together_with_cs() {
     }
 }
 
+/// A target whose answer needs a time after each word, zeros until then: the controller reads ones from the first bit on
+/// that begins after it. The times of its words hold also when two of them are one of the controller.
+#[test]
+fn an_answer_that_needs_a_time() {
+    let answers = |host: &str, late: &str, text: &str| {
+        let heard = spi(host, &format!("8, late: {late}"), FOUR, text);
+        // What it says first belongs to the moment when the supply comes.
+        (of(&heard, "h").iter().map(|s| s.to_string()).collect::<Vec<_>>(), heard["t"][1..].to_vec())
+    };
+    // Selected at 1000 us, and the first bit begins at 1001 us; the second word begins without a pause.
+    let (read, words) = answers("1MHz", "2.9us", "ab");
+    assert_eq!(read, ["got 3f", "got 1f"]);
+    assert!(words[0].starts_with("from 1000.001 to 1000.001, bits of 0"), "{words:?}");
+    assert!(words[1].starts_with("from 1001.000 to 1009.000, bits of 1000000"), "{words:?}");
+    let (read, words) = answers("1MHz, bits: 16", "4us", "ab");
+    assert_eq!(read, ["got 0f0f"]);
+    assert!(words[1].starts_with("from 1001.000 to 1009.000, bits of 1000000"), "{words:?}");
+    assert!(words[2].starts_with("from 1009.000 to 1017.000, bits of 1000000"), "{words:?}");
+}
+
 #[test]
 fn spi_with_faults() {
     let swapped = "h.SCK -- t.SCK\nh.MOSI -- t.MISO\nh.MISO -- t.MOSI\nh.CS -- t.CS\n";

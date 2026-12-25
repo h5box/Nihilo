@@ -50,7 +50,7 @@ pub fn spread(action: &TestAction, readings: &[f64], factors: usize) -> Spread {
         return seen;
     }
     match action {
-        TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. } => {
+        TestAction::MeasureOhms { .. } | TestAction::MeasurePlugs { .. } | TestAction::MeasureFarads { .. } => {
             // A meter that shows "open" on some boards shows no number to reckon with.
             if seen.high >= OPEN_OHMS {
                 return seen;
@@ -114,15 +114,19 @@ pub fn limited(action: &TestAction, good: &[Spread], resolution: &[f64], bad: &[
     let mut action = action.clone();
     let others = |i: usize| bad.iter().filter_map(move |b| b.get(i).copied());
     match &mut action {
-        TestAction::MeasureOhms { min, max, .. } => {
+        TestAction::MeasureOhms { min, max, .. } | TestAction::MeasurePlugs { min, max, .. } => {
             // Beyond that a meter shows the same for all of them.
             let shown = |v: f64| v.min(station::OPEN);
             (*min, *max) = bounds((shown(good[0].0), shown(good[0].1)), Scale::Log, station::ohms_error, others(0).map(shown));
             if good[0].1 >= station::OPEN {
                 *max = OPEN_OHMS;
             }
+            if good[0].0 <= station::ohms_error(0.0) {
+                *min = 0.0;
+            }
         }
         TestAction::MeasureFarads { min, max, .. } => (*min, *max) = bounds(good[0], Scale::Log, station::farads_error, others(0)),
+        TestAction::MeasureDrop { min, max, .. } => (*min, *max) = bounds(good[0], Scale::Linear, station::drop_error, others(0)),
         TestAction::MeasureVolts { min, max, .. } => (*min, *max) = bounds(good[0], Scale::Linear, station::volts_error, others(0)),
         TestAction::MeasureSupplyAmps { min, max } => {
             (*min, *max) = bounds(good[0], Scale::Linear, |i| station::amps_error(i) + CHIPS * i, others(0));
@@ -188,6 +192,8 @@ fn outward(v: f64, up: bool) -> f64 {
 pub fn ranges(action: &TestAction) -> Vec<(f64, f64)> {
     match action {
         TestAction::MeasureOhms { min, max, .. }
+        | TestAction::MeasurePlugs { min, max, .. }
+        | TestAction::MeasureDrop { min, max, .. }
         | TestAction::MeasureFarads { min, max, .. }
         | TestAction::MeasureVolts { min, max, .. }
         | TestAction::MeasureSupplyAmps { min, max } => vec![(*min, *max)],
@@ -201,6 +207,8 @@ pub fn passes(action: &TestAction, r: &Reading) -> bool {
     let within = |v: f64, min: f64, max: f64| v >= min && v <= max;
     match (action, r) {
         (TestAction::MeasureOhms { min, max, .. }, Reading::Number(v)) => within(*v, *min, *max),
+        (TestAction::MeasurePlugs { min, max, .. }, Reading::Number(v)) => within(*v, *min, *max),
+        (TestAction::MeasureDrop { min, max, .. }, Reading::Number(v)) => within(*v, *min, *max),
         (TestAction::MeasureFarads { min, max, .. }, Reading::Number(v)) => within(*v, *min, *max),
         (TestAction::MeasureVolts { min, max, .. }, Reading::Number(v)) => within(*v, *min, *max),
         (TestAction::MeasureSupplyAmps { min, max }, Reading::Number(v)) => within(*v, *min, *max),
@@ -222,8 +230,9 @@ pub fn passes(action: &TestAction, r: &Reading) -> bool {
 /// `4.97 V`, as an instrument would show it.
 pub fn amount(action: &TestAction, v: f64) -> String {
     let unit = match action {
-        TestAction::MeasureOhms { .. } if v >= OPEN_OHMS => return "open".into(),
-        TestAction::MeasureOhms { .. } => Unit::Ohm,
+        TestAction::MeasureOhms { .. } | TestAction::MeasurePlugs { .. } if v >= OPEN_OHMS => return "open".into(),
+        TestAction::MeasureOhms { .. } | TestAction::MeasurePlugs { .. } => Unit::Ohm,
+        TestAction::MeasureDrop { .. } => Unit::Volt,
         TestAction::MeasureFarads { .. } => Unit::Farad,
         TestAction::MeasureVolts { .. } => Unit::Volt,
         TestAction::MeasureSupplyAmps { .. } => Unit::Ampere,
@@ -281,7 +290,7 @@ mod tests {
     fn both_limits_count() {
         let (min, max) = (2.0, 3.0);
         let steps = [
-            TestAction::MeasureOhms { from: 1, to: 0, min, max, after_seconds: 0.0 },
+            TestAction::MeasureOhms { from: 1, to: 0, min, max, after_seconds: 0.0, held: None },
             TestAction::MeasureFarads { net: 1, min, max },
             TestAction::MeasureVolts { net: 1, min, max },
             TestAction::MeasureSupplyAmps { min, max },
@@ -296,7 +305,7 @@ mod tests {
     #[test]
     fn an_open_net_is_no_short() {
         let open = Spread { low: OPEN_OHMS, high: OPEN_OHMS, top: Vec::new() };
-        let action = TestAction::MeasureOhms { from: 1, to: 0, min: 0.0, max: 0.0, after_seconds: 0.0 };
+        let action = TestAction::MeasureOhms { from: 1, to: 0, min: 0.0, max: 0.0, after_seconds: 0.0, held: None };
         let TestAction::MeasureOhms { min, max, .. } = limited(&action, &[open], &[], &[vec![0.05]]) else { panic!() };
         assert!(min > 1e6 && min < station::OPEN && max == OPEN_OHMS, "{min} to {max}");
     }

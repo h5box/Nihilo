@@ -11,7 +11,8 @@ use nihilo_ir::machine::{
 };
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
-    AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, NetId, PartId, RedteamReport, SimReport, Unit, Verdict, format_si,
+    Action, AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, NetId, PartId, RedteamReport, SimReport, Unit, Verdict,
+    format_si,
 };
 use nihilo_lang::closest;
 use nihilo_motion::machine::rotor;
@@ -259,6 +260,13 @@ fn attacked(m: &Machine, a: &Attack) -> MachineScenario {
         }
         What::Stop(stop) => {
             let stop = &m.stops[stop];
+            // Whoever pulls the button out again in the scenario does not do so here: the stop is to last.
+            sc.steps.retain(|s| match &s.action {
+                MachineAction::Unit { unit, action: Action::Set { part, .. } | Action::Pulse { part, .. } } => {
+                    s.at <= a.at || (*unit, *part) != (stop.unit, stop.part)
+                }
+                _ => true,
+            });
             sc.expects = Vec::new();
             for cut in &stop.cuts {
                 let check = Expectation::Volts { net: cut.net, range: cut.range, from: a.at + stop.within, to: sc.duration };
@@ -489,8 +497,7 @@ fn reached(m: &Machine, stop: &Stop) -> BTreeSet<UnitId> {
 fn left_of(m: &Machine, stop: StopId, joint: JointId, link: usize, motion: &Motion, at: f64) -> Option<Diag> {
     let (stops, stop, j) = (&m.stops, &m.stops[stop], &m.joints[joint]);
     let drive = j.drive.as_ref()?;
-    let here = reached(m, stop);
-    let mine = here.contains(&drive.unit);
+    let mine = reached(m, stop).contains(&drive.unit);
     if !mine && stops.iter().any(|s| reached(m, s).contains(&drive.unit)) {
         return None;
     }
@@ -515,9 +522,7 @@ fn left_of(m: &Machine, stop: StopId, joint: JointId, link: usize, motion: &Moti
             return told(Diag::error, text, "what the stop cuts has to take the current from this drive");
         }
         let help = "let the stop cut what this drive lives on, and say so in its `cuts`; or give the drive a stop of its own";
-        // A stop may be there for one of several drives, but not for none.
-        let some = m.joints.iter().filter_map(|j| j.drive.as_ref()).any(|d| here.contains(&d.unit));
-        return told(if some { Diag::warning } else { Diag::error }, format!("{text}; no stop cuts anything at it"), help);
+        return told(Diag::error, format!("{text}; no stop cuts anything at it"), help);
     }
     let moved = work(motion, link, at - AFTER, at).fold(0.0, |a: f64, w| a.max(w.abs()));
     if mine || moved > torque * LEFT {

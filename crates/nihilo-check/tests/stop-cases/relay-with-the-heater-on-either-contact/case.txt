@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = at rest the relay joins the heater with the supply as well

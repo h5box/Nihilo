@@ -95,7 +95,7 @@ fn compare(d: &Design, l: &Layout, read: &Value) {
     assert_eq!(nets, theirs);
 
     let parts = read["parts"].as_array().unwrap();
-    assert_eq!(parts.len(), l.placements.len() + b.holes.len());
+    assert_eq!(parts.len(), l.placements.len() + b.holes.len() + l.spots.len());
     for p in &l.placements {
         let part = &d.parts[p.part];
         let found = parts.iter().find(|x| x["refdes"] == part.refdes.as_str());
@@ -110,6 +110,19 @@ fn compare(d: &Design, l: &Layout, read: &Value) {
         assert!(seam(&[Shape::disc((h.x_mm, h.y_mm), h.drill_mm).polygon(1e-5).into()], &[hole.into()]) < SEAM_MM);
         let head = Shape::disc((h.x_mm, h.y_mm), h.keepout_mm);
         assert!(Face::ALL.iter().all(|layer| is(&head, &x["yard"][format!("{layer:?}")])));
+    }
+
+    // Bare copper for the jig is one round pad, open to the contact and without paste.
+    for (i, s) in l.spots.iter().enumerate() {
+        let x = parts.iter().find(|x| x["refdes"] == format!("P{}", i + 1)).unwrap();
+        assert!(close(point(&x["at"]), (s.x_mm, s.y_mm)));
+        let pads = x["pads"].as_array().unwrap();
+        let (pad, side) = (&pads[0], format!("{:?}", s.face));
+        assert!(pads.len() == 1 && pad["hole"].is_null() && pad["test"] == true, "{pad}");
+        assert_eq!((&pad["net"], &pad["mask"], &pad["paste"]), (&json!(d.nets[s.net].name), &json!([side]), &json!([])));
+        let copper = pad["copper"].as_object().unwrap();
+        let disc = Shape::disc((s.x_mm, s.y_mm), s.diameter_mm);
+        assert!(copper.len() == 1 && is(&disc, &copper[&called(b, b.copper(s.face))]), "{pad}");
     }
 
     let name = |n: NetId| d.nets[n].name.as_str();

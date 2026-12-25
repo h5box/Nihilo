@@ -72,6 +72,7 @@ def answer(*call):
 def ohms(contact, ground): return answer("ohms", contact, ground)
 def farads(contact, ground): return answer("farads", contact, ground)
 def volts(contact, ground): return answer("volts", contact, ground)
+def drop(plus, minus): return answer("drop", plus, minus)
 def amps(): return answer("amps")
 def power_on(contact, volts, limit): return answer("power_on", contact, volts, limit)
 def power_off(): answer("power_off")
@@ -109,8 +110,11 @@ class Station:
         with open(self.tool, "w") as f:
             f.write(TOOL)
         self.port = os.path.join(self.top, "port")
-        self.serial = None
-        self.plug()
+        self.serial = self.end = None
+        # A port that the board has over USB comes with its firmware.
+        self.own = self.plan.get("usb") is not None
+        if not self.own:
+            self.plug()
         self.options = ["--port", self.port, "--lang", lang, *options]
         if tool:
             self.options += ["--flash", '"%s" "%s" write {image}' % (sys.executable, self.tool)]
@@ -154,8 +158,27 @@ class Station:
 
     def unplug(self):
         os.close(self.serial)
+        if self.end is not None:
+            os.close(self.end)
+        self.serial = self.end = None
+
+    def appear(self):
+        """The port of the board itself. Nobody else holds it open, which shows when the script does."""
+        self.plug()
         os.close(self.end)
-        self.serial = None
+        self.end = None
+
+    def vanish(self):
+        if self.serial is not None:
+            self.unplug()
+        if os.path.lexists(self.port):
+            os.remove(self.port)
+
+    def is_open(self):
+        """Whether somebody holds the port of the board."""
+        ask = select.poll()
+        ask.register(self.serial, 0)
+        return not ask.poll(0)
 
     def start(self):
         self.keys, end = pty.openpty()
@@ -198,7 +221,8 @@ class Station:
         while time.time() < end:
             if board is not None:
                 board.live()
-            wires = [self.keys] + ([self.serial] if board is not None and self.serial is not None else [])
+            hears = board is not None and self.serial is not None and (not self.own or self.is_open())
+            wires = [self.keys] + ([self.serial] if hears else [])
             ready, _, _ = select.select(wires, [], [], 0.02)
             if self.serial in ready:
                 board.hear(os.read(self.serial, 4096).decode("latin-1"))
@@ -241,13 +265,13 @@ class Station:
 
 def as_a_meter_shows(kind, value):
     """What somebody types who reads the meter."""
-    if kind == "measure_ohms" and value >= 5e6:
+    if kind in ("measure_ohms", "measure_plugs") and value >= 5e6:
         return "OL"
-    if kind == "measure_ohms":
+    if kind in ("measure_ohms", "measure_plugs"):
         for scale, letter in ((1e6, "M"), (1e3, "k"), (1, "")):
             if value >= scale or scale == 1:
                 return "%.4g%s" % (value / scale, letter)
-    scale = {"measure_farads": 1e6, "measure_volts": 1, "measure_supply_amps": 1e3}[kind]
+    scale = {"measure_farads": 1e6, "measure_volts": 1, "measure_drop": 1, "measure_supply_amps": 1e3}[kind]
     return "%.4g" % (value * scale) if value * scale >= 1e-4 else "0"
 
 
@@ -262,6 +286,10 @@ class Board:
         self.sent = -1
         # The step that made the board speak last: the firmware, a line, an act.
         self.woken = None
+        # Since when the script has the port of the board open, which may be a moment before it listens.
+        self.heard_since = None
+        if station.own:
+            station.vanish()
         self.written = os.path.join(station.top, "written")
         flash = [r for s, r in zip(self.steps, data["readings"]) if s["action"]["do"] == "flash"]
         with open(os.path.join(station.top, "chip"), "w") as f:
@@ -275,6 +303,16 @@ class Board:
                 assert f.read() == self.station.image, "another file was written into the chip"
             os.remove(self.written)
             self.woken = next(i for i, s in enumerate(self.steps) if s["action"]["do"] == "flash")
+            # A board that never says anything shows no port either.
+            if self.station.own and any(r.get("line") for r in self.data["readings"]):
+                self.station.appear()
+        if self.station.own and self.woken is not None:
+            if self.station.serial is None or not self.station.is_open():
+                self.heard_since = None
+                return
+            self.heard_since = self.heard_since or time.time()
+            if time.time() < self.heard_since + 0.2:
+                return
         step = self.station.step()
         if self.woken is None or step is None or step <= self.sent or self.steps[step]["action"]["do"] != "expect":
             return
@@ -364,7 +402,8 @@ def every_board(folder, boards):
     end = station.read()
     good = sum(1 for b in boards if b["step"] is None)
     check("%d good, %d bad" % (good, len(boards) - good) in end, "the sum is wrong", end)
-    check("Plug a real cable into each of them on every finished device" in end, "nobody hears of the cable", end)
+    if station.plan["unfelt"]:
+        check("Plug a real cable into each of them on every finished device" in end, "nobody hears of the cable", end)
     check(station.process.returncode == 0, "it ends with %s" % station.process.returncode)
     check(len(station.rows()) == len(boards) + 1, "not one line for each board")
     station.close()
@@ -545,7 +584,7 @@ def calls(station, good):
     """For each step that an instrument can do: its number, what the instrument is asked,
     and what it answers on a good board."""
     contact = {}
-    for p in station.plan["probes"]:
+    for p in station.plan["probes"] + station.plan.get("in_plugs", []):
         contact.setdefault(p["net"], p["name"])
     ground = contact[station.plan["ground"]]
     names = {"measure_ohms": "ohms", "measure_farads": "farads", "measure_volts": "volts"}
@@ -553,7 +592,11 @@ def calls(station, good):
     for i, (s, r) in enumerate(zip(station.steps, good)):
         a = s["action"]
         if a["do"] in names:
-            found.append((i, [names[a["do"]], contact[a.get("from", a.get("net"))], ground], r["number"]))
+            found.append((i, [names[a["do"]], contact[a.get("from", a.get("net"))], contact[a.get("to", station.plan["ground"])]], r["number"]))
+        elif a["do"] == "measure_plugs":
+            found.append((i, ["ohms", a["at"], a.get("against") or ground], r["number"]))
+        elif a["do"] == "measure_drop":
+            found.append((i, ["drop", ground, contact[a["net"]]], r["number"]))
         elif a["do"] == "measure_supply_amps":
             found.append((i, ["amps"], r["number"]))
         elif a["do"] == "power":
@@ -573,7 +616,7 @@ def instruments(folder, boards):
     good = good[: powered + 1] + live + good[powered + 1:]
     plan = calls(station, good)
     ask, tell = [c[1] for c in plan], [c[2] for c in plan]
-    check({c[0] for c in ask} == {"ohms", "farads", "power_on", "amps", "volts"}, "not every instrument is asked: %s" % ask)
+    check({c[0] for c in ask} >= {"ohms", "farads", "power_on", "amps", "volts"}, "not every instrument is asked: %s" % ask)
     before = sum(1 for c in plan if c[0] < powered)
     by_hand = "Switch the supply off"
 
@@ -599,7 +642,7 @@ def instruments(folder, boards):
     # A contact that touches at the second try.
     play("late", None, good, [math.inf] + tell + [None], ask[:1] + ask + [["power_off"]])
     # It is bad at the second try, too, and never gets any power.
-    play("bad", plan[0][0], [{"number": 1.0}], [1.0, 1.0], ask[:1] * 2)
+    play("bad", plan[0][0], good[: plan[0][0]] + [{"number": 1.0}], [1.0, 1.0], ask[:1] * 2)
     # The supply gives up and is switched off at once.
     dead = good[:powered] + [{"done": False}]
     text = play("short", powered, dead, tell[:before] + [False, None], ask[: before + 1] + [["power_off"]])

@@ -9,6 +9,8 @@ use power/tlv755
 // The output takes 0.7 to 10 uF with 5 to 500 mohm in series, the input likewise (page 6): ceramics, no more
 // than 10 uF of them at OUT.
 // Left out: that the ground current rises to 250 uA at full load; the shutdown at 160 C.
+// From output to input when the input collapses first: the body diode of the pass transistor. The document allows OUT to be
+// 0.3 V above IN; its resistance is an estimate.
 
 part Lp590733 {
     class regulator
@@ -21,7 +23,7 @@ part Lp590733 {
     need decoupling IN 1uF within 4mm
     need decoupling OUT 1uF within 4mm
     model {
-        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 1ohm limit 500mA iq 12uA en_volts 0.8V out_ohms 33mohm line 0.00066 soft_start 80us
+        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 1ohm limit 500mA iq 12uA en_volts 0.8V out_ohms 33mohm line 0.00066 soft_start 80us; diode back OUT IN is 1e-12A rs 0.7ohm
         resistor en_pull EN GND ohms 1M
         switch discharge OUT GND ron 230ohm roff 1Gohm
     }

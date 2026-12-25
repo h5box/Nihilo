@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = the wire that the contact opens also keeps the P channel open that feeds LOG

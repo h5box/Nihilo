@@ -24,7 +24,7 @@ struct Place {
 pub struct Places(Vec<Place>);
 
 impl Places {
-    /// Test points, and round plated holes from the side the part does not cover.
+    /// Test points, bare copper, and round plated holes from the side the part does not cover.
     pub fn of(d: &Design, l: &Layout) -> Places {
         let mut all = Vec::new();
         for p in &l.placements {
@@ -43,6 +43,11 @@ impl Places {
                 let blocked = obstacle(d, l, &Probe { name: "the contact".into(), net, at_mm, from_below: below });
                 all.push(Place { net, at_mm, below, test_point, lead_mm, blocked });
             }
+        }
+        for s in &l.spots {
+            let (net, at_mm, below) = (s.net, (s.x_mm, s.y_mm), s.face == Face::Bottom);
+            let blocked = obstacle(d, l, &Probe { name: "the contact".into(), net, at_mm, from_below: below });
+            all.push(Place { net, at_mm, below, test_point: true, lead_mm: 0.0, blocked });
         }
         Places(all)
     }

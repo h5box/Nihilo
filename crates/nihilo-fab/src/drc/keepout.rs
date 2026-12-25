@@ -62,7 +62,7 @@ fn footprint(s: &Scene, p: &Placement, k: &Keepout, out: &mut Faults) {
         let kept_out = match c.what {
             // On its own side the courtyard keeps other parts away.
             What::Pad(q, _) => k.through && layer != own && q != p.part,
-            What::Track(_) => k.tracks,
+            What::Track(_) | What::Spot(_) => k.tracks,
             What::Via(_) => k.vias,
             What::Area(..) => k.pour,
         };

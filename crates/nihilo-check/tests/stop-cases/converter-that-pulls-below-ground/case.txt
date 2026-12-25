@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = an isolated converter has its plus at ground, and its minus draws HEAT down through a diode and 47 ohm

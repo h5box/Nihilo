@@ -148,6 +148,17 @@ int main(void) {
     swap(0x08);
     us = wait();
     CHECK_NEAR(us, 2121, 1);
+    /* The timeout is the same for whole bytes: 14000 modulator cycles of 16, 109 ms with this clock. */
+    bench_wire(b, PIN_CS, NH_HIGH);
+    bench_wire(b, PIN_CS, NH_LOW);
+    bench_spi(b, PORT_SPI, 0, 0);
+    bench_word(b, PORT_SPI, 0x43, 8, NH_US);
+    later(100 * NH_MS);
+    bench_word(b, PORT_SPI, 0x11, 8, NH_US);
+    bench_word(b, PORT_SPI, 0x43, 8, NH_US);
+    later(130 * NH_MS);
+    bench_word(b, PORT_SPI, 0x20, 8, NH_US);
+    CHECK(bench_word(b, PORT_SPI, 0, 8, NH_US) == 0x11);
     bench_free(b);
     return 0;
 }

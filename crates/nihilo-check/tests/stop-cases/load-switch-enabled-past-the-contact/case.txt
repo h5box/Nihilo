@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = 18k beside the contact leave 2.3 V at ON, which is high from 1 V on

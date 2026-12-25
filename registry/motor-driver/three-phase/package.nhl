@@ -26,8 +26,9 @@ part Drv8313 {
     pin 8 OUT2 passive max 2.5A
     pin 9 OUT3 passive max 2.5A
     pin 10 PGND3 passive operating -0.5V..0.5V absolute -0.6V..0.6V required
-    pin 12 COMPP analog operating 0V..5V absolute -0.5V..7V
-    pin 13 COMPN analog operating 0V..5V absolute -0.5V..7V
+    // A comparator.
+    pin 12 COMPP analog resolution 1mV operating 0V..5V absolute -0.5V..7V
+    pin 13 COMPN analog resolution 1mV operating 0V..5V absolute -0.5V..7V
     pin 14 20 28 GND ground
     // It works in sleep too, and wants at least 470 nF.
     pin 15 V3P3OUT power-out operating 3.1V..3.52V max 10mA required
