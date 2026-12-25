@@ -145,6 +145,39 @@ static void calendar(void) {
     }
 }
 
+#ifndef STM32F405
+/* RM 7.2.5: LSERDY comes when the crystal swings, DS table 42: after 2 s, typically. */
+static void watch_crystal(void) {
+    enum { LSEON = 1, LSERDY = 2, DRIVE = 3 << 3, FROM_LSE = 1 << 8 };
+    rig_start();
+    bench_param(b, PARAM_LSE, 32768);
+    set_bits(RCC_APB1ENR, CLOCKS);
+    set_bits(PWR, BIT(8));
+    set(RCC_BDCR, DRIVE);
+    set(RCC_BDCR, DRIVE | LSEON);
+    run_for(NH_S);
+    CHECK(get(RCC_BDCR) == (DRIVE | LSEON));
+    run_for(NH_S + NH_MS);
+    CHECK(get(RCC_BDCR) == (DRIVE | LSEON | LSERDY));
+    set(RCC_BDCR, DRIVE | LSEON | FROM_LSE | RTCEN);
+    CHECK(wait_bits(STATUS, RSF, RSF, NH_S));
+    CHECK(get(TR) == 0);
+    get(DR);
+    /* The dividers after a reset make a second of 32768 periods. */
+    run_for(10 * (nh_time)NH_S + NH_MS);
+    CHECK(get(TR) == 0x10); /* BCD */
+    no_fault();
+
+    /* A board that has none: whoever waits does so for good. */
+    rig_start();
+    set_bits(RCC_APB1ENR, CLOCKS);
+    set_bits(PWR, BIT(8));
+    set(RCC_BDCR, LSEON);
+    run_for(6 * (nh_time)NH_S);
+    CHECK(get(RCC_BDCR) == LSEON);
+}
+#endif
+
 static void protection(void) {
     starts();
     set(WPR, 0);
@@ -315,6 +348,9 @@ static void refusals(void) {
 
 int main(void) {
     RUN(calendar);
+#ifndef STM32F405
+    RUN(watch_crystal);
+#endif
     RUN(protection);
     RUN(wakeup_timer);
     RUN(stop);
