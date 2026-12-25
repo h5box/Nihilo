@@ -1174,14 +1174,27 @@ void nh_wake_at(nh_part *p, nh_time t) {
     }
 }
 
+/* Whether firmware had a say in what a chip tells its pins: before its first instruction the chip itself, or the
+ * program in its ROM, has set them. */
+static bool has_run(nh_device *d, int pin) {
+    for (int core = 0; core < nh_board.cores; core++) {
+        const nh_part_info *info = &nh_parts[nh_chips[core]];
+        if (pin >= info->first_pin && pin < info->first_pin + info->pins) {
+            return nh_core_at(d, core)->instructions > 0 || (d->running && d->core == core);
+        }
+    }
+    return true;
+}
+
 /* Remembers what a pin was told, and that it has held its net; false when it is told the same again. */
 static bool tell(nh_device *d, int pin, int mask, int bits) {
     uint8_t *told = &outs_of(d)[pin], was = *told;
     *told = (uint8_t)((was & ~mask) | bits | ((bits & (OUT | PULL)) != 0 ? HELD : 0));
-    if (mask == OUT && bits == NH_HIGH) {
+    bool news = ((*told ^ was) & mask) != 0;
+    if (news && mask == OUT && bits == NH_HIGH && !(was & RAISED) && has_run(d, pin)) {
         *told |= RAISED;
     }
-    return ((*told ^ was) & mask) != 0;
+    return news;
 }
 
 bool nh_has_held(nh_device *d, int pin) {

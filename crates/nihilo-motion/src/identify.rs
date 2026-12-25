@@ -6,6 +6,7 @@
 //! (least squares, Levenberg and Marquardt). That needs no speeds and no accelerations, which nobody measures.
 
 use crate::model::*;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Diag, Diags};
 use serde::{Deserialize, Serialize};
 
@@ -208,7 +209,7 @@ fn winding(time: &[f64], motor: &[[f64; 2]], angle: impl Fn(usize) -> f64) -> Op
     // Neighbours err against each other: the angle between them is the end of one and the start of the other.
     let part = |f: &dyn Fn(&[f64; 3]) -> f64| {
         let each: Vec<f64> = rows.iter().map(|x| f(x) * (x[2] - r * x[0] - k * x[1])).collect();
-        each.chunks(5).map(|c| c.iter().sum::<f64>().powi(2)).sum::<f64>().sqrt() / det
+        each.chunks(5).map(|c| c.iter().sum::<f64>().powi_(2)).sum::<f64>().sqrt() / det
     };
     let known = |value: f64, sigma: f64| Known { value, sigma };
     Some((known(r, part(&|x| bb * x[0] - ab * x[1])), known(k, part(&|x| aa * x[1] - ab * x[0]))))
@@ -825,7 +826,7 @@ pub fn identify(b: &Bodies, record: &Record, play: &Player) -> Result<(Vec<Shown
         // 1 / x, whose error is that of x / x2
         let inverse = |v: usize| {
             let k = known(v);
-            (k.value > 1e-3 * search.scale[j * VALUES + v]).then(|| Known { value: 1.0 / k.value, sigma: k.sigma / k.value.powi(2) })
+            (k.value > 1e-3 * search.scale[j * VALUES + v]).then(|| Known { value: 1.0 / k.value, sigma: k.sigma / k.value.powi_(2) })
         };
         let vague: Vec<&str> = (0..VALUES)
             .filter(|&v| {
@@ -876,7 +877,7 @@ impl Bodies {
             // A limit of the loop does not hold back what slows the motor down.
             let (damping, kd) = if s.most.is_some() { (s.damping.value, 0.0) } else { (0.0, s.damping.value) };
             (a.damping, a.friction) = (0.0, 0.0);
-            let rotor = s.rotor.value / old.ratio.powi(2);
+            let rotor = s.rotor.value / old.ratio.powi_(2);
             let servo = Some(Servo { kp: s.kp.value, kd });
             let torque = s.most.map(|m| m.value / old.ratio.abs());
             let efficiency = 1.0 - s.loss.map_or(0.0, |l| l.value);

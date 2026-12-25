@@ -8,11 +8,13 @@ impl Design {
     /// orderable component. Bare copper for a needle is not listed.
     pub fn bom(&self, devices: u32) -> Vec<BomLine> {
         // The assembler buys what it fits, somebody else what is fitted by hand.
-        let mut lines: BTreeMap<(bool, String, String, String), BomLine> = BTreeMap::new();
+        let mut lines: BTreeMap<([bool; 2], String, String, String), BomLine> = BTreeMap::new();
         let mut add = |refdes: String, pieces: u32, line: BomLine| {
             // Without a part number, only equals in type and value are the same.
             let what = if line.source.mpn.is_empty() { format!("{} {:?}", line.description, line.value) } else { String::new() };
-            let l = lines.entry((line.source.by_hand, line.source.maker.clone(), line.source.mpn.clone(), what)).or_insert(line);
+            let l = lines
+                .entry(([line.source.by_hand, line.source.owned], line.source.maker.clone(), line.source.mpn.clone(), what))
+                .or_insert(line);
             l.refdes.push(refdes);
             l.count += pieces;
         };
@@ -37,9 +39,7 @@ impl Design {
         let mut lines: Vec<BomLine> = lines.into_values().collect();
         for l in &mut lines {
             l.refdes.sort_by_key(|r| natural(r));
-            l.buy = l.source.buy(l.count.saturating_mul(devices));
-            l.unit_usd = l.source.unit_price(l.buy);
-            l.usd = l.unit_usd.map(|u| u * f64::from(l.buy));
+            l.price(devices);
         }
         lines.sort_by_key(|l| natural(&l.refdes[0]));
         lines
@@ -50,6 +50,21 @@ impl Design {
         let all: Option<f64> = self.bom(devices).iter().map(|l| l.usd).sum();
         // The sum of nothing is -0.0.
         Some(all? / f64::from(devices.max(1)) + 0.0)
+    }
+}
+
+impl BomLine {
+    /// Fills in how many pieces have to be bought for `devices` devices and what they cost. What is there already
+    /// costs nothing, and its price only says what it is worth.
+    pub fn price(&mut self, devices: u32) {
+        let needed = self.count.saturating_mul(devices);
+        if self.source.owned {
+            (self.buy, self.unit_usd, self.usd) = (0, self.source.unit_price(needed), Some(0.0));
+            return;
+        }
+        self.buy = self.source.buy(needed);
+        self.unit_usd = self.source.unit_price(self.buy);
+        self.usd = self.unit_usd.map(|u| u * f64::from(self.buy));
     }
 }
 

@@ -1,6 +1,7 @@
 //! Result of placement and routing. Board coordinates: millimetres, lower-left
 //! corner of the outline at (0, 0), y up, seen from the component side.
 
+use crate::math::Exact as _;
 use crate::{BoardSpec, CplFrame, Footprint, NetId, Pad, PadKind, PartId};
 use serde::{Deserialize, Serialize};
 
@@ -272,7 +273,7 @@ pub fn sin_cos_deg(deg: f64) -> (f64, f64) {
     } else if d == 270.0 {
         (-1.0, 0.0)
     } else {
-        d.to_radians().sin_cos()
+        d.to_radians().sin_cos_()
     }
 }
 

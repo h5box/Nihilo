@@ -7,6 +7,7 @@ use model/regmap
 // shunt outside, 81.92 mV at most.
 // Where a short circuit of the load draws a large current, its edge can destroy the inputs: 10 ohm in series with each
 // protect them up to 40 V and hardly change the result (page 14).
+// The datasheet names no lowest voltage for VS; -0.3 V, where a diode begins to conduct, is an estimate.
 part Ina226 {
     class sensor
     brief "INA226AIDGSR, 16 bits, VSSOP-10"
@@ -14,8 +15,8 @@ part Ina226 {
     pin 1 A1 input supply VS vih 0.7 vil 0.3
     pin 2 A0 input supply VS vih 0.7 vil 0.3
     // 0.4 V at 3 mA at most.
-    pin 3 ALERT open-drain supply VS drive 133ohm max 3mA absolute -0.3V..6V
-    pin 4 SDA bidir supply VS vih 0.7 vil 0.3 drive 133ohm max 3mA absolute -0.3V..6V
+    pin 3 ALERT open-drain supply VS drive 133ohm max 10mA absolute -0.3V..6V
+    pin 4 SDA bidir supply VS vih 0.7 vil 0.3 drive 133ohm max 10mA absolute -0.3V..6V
     pin 5 SCL input supply VS vih 0.7 vil 0.3 over-supply 0.3V
     pin 6 VS power-in draws 420uA operating 2.7V..5.5V absolute -0.3V..6V  // draws: p6, operating, 3.3V, 25C
     pin 7 GND ground
@@ -36,7 +37,7 @@ part Ina226 {
     }
     behavior "ina226.c" { symbol ina226; supply VS on 2V off 1.9V }
     driver "ina226_drv.c" "ina226_drv.h"
-    rating { theta-ja 171.4C/W; junction -65C..150C; ambient -40C..125C; esd-hbm 2.5kV }
+    rating { theta-ja 171.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 2.5kV }
     source {
         maker "Texas Instruments"; mpn "INA226AIDGSR"; lcsc "C49851"
         cpl 270deg

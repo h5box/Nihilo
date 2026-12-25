@@ -149,7 +149,7 @@ fn talks_on_a_can_bus() {
     assert_eq!(chip, all, "{log:#?}");
 }
 
-/// As plan/truth/records/third-revision-0.4.txt has it from a chip: 8 more for every attempt, which takes some 120 bits,
+/// As examples/truth/records/third-revision-0.4.txt has it from a chip: 8 more for every attempt, which takes some 120 bits,
 /// until 128, and there it stays, "error passive", and goes on trying.
 #[test]
 fn nobody_acknowledges_a_controller_that_is_alone() {
@@ -261,6 +261,150 @@ fn fetches_as_fast_as_the_flash_reads() {
     let (said, log, _) = simulated_with("slow", &device, fetch, Some(&packages));
     assert!(said.contains("slow\r\n") && !log.iter().any(|l| l.contains("SPI0")), "{said} {log:#?}");
     assert!((cycles(&said) / 1175.0 - 1.0).abs() < 0.01, "{said}");
+}
+
+/// A program of examples/truth, in a scenario.
+fn asked(program: &str, scenario: &str) -> String {
+    let from = truth().join(program);
+    let mut p = fake::project(&std::fs::read_to_string(from.join("main.nhl")).unwrap());
+    p.root = fake::own_file(&format!("{program}-{scenario}"));
+    std::fs::create_dir_all(&p.root).unwrap();
+    std::fs::copy(from.join("main.c"), p.root.join("main.c")).unwrap();
+    p.manifest.device.firmware = vec!["main.c".into()];
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+    let sc = fake::scenario(&d, scenario);
+    let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+    report.nodes[0].consoles["pc"].replace('\r', "")
+}
+
+fn truth() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth")
+}
+
+fn recorded(name: &str) -> String {
+    std::fs::read_to_string(truth().join("records").join(name)).unwrap().replace('\r', "")
+}
+
+/// Short sequences of instructions, a thousand times each.
+#[test]
+fn instructions_take_what_they_take_on_a_real_chip() {
+    // What docs/TRUTH.md names as still different
+    let known = [
+        "from flash",
+        "hal_micros()",
+        "auipc, addi, jr",
+        "mscratch",
+        "fences",
+        "a register that keeps",
+        "the system registers",
+        "the map of interrupts",
+        "ram: 4 lw",
+        "ram: sw and 3 nop",
+        "ram: 4 of lw and what uses it",
+        "rem by -3",
+    ];
+    let of = |text: &str| -> Vec<(String, f64)> {
+        text.lines().filter_map(|l| l.rsplit_once(": ")).filter_map(|(n, v)| Some((n.to_string(), v.parse().ok()?))).collect()
+    };
+    let mut right = 0;
+    for program in ["cost", "cost-more"] {
+        let ours = of(&asked(program, "times"));
+        for (name, was) in of(&recorded(&format!("{program}-revision-0.4.txt"))) {
+            if name.starts_with("box_note()") || known.iter().any(|k| name.contains(k)) {
+                continue;
+            }
+            let is = ours.iter().find(|(n, _)| *n == name).unwrap_or_else(|| panic!("no {name}")).1;
+            assert!((is / was - 1.0).abs() < 0.01, "{name}: {is}, and {was} on the chip");
+            right += 1;
+        }
+    }
+    assert!(right > 70, "{right}");
+}
+
+/// A program that measures its own chip, and what a real one of revision 0.4 said.
+#[test]
+fn measures_what_a_real_chip_measured() {
+    let real = recorded("fourth-revision-0.4.txt");
+    // The chip was asked in this order; the first line of each answer, and of the next.
+    let mut compared = 0;
+    for (scenario, first) in [
+        ("jumps", "ram_branch_even_2"),
+        ("levels", "adc_pin 0"),
+        ("serial", "greeting_bytes"),
+        ("words", "spi_mode 0"),
+        ("wires", "i2c_nobody"),
+    ] {
+        let ours = asked("fourth", scenario);
+        let of = |text: &str| -> Vec<(String, i64)> {
+            let text = &text[text.find(first).unwrap_or_else(|| panic!("no {first} in {text}"))..];
+            let pairs = text.lines().take_while(|l| *l != "done").flat_map(|l| {
+                let words: Vec<&str> = l.split_whitespace().collect();
+                words.chunks(2).map(|w| (w[0].to_string(), w[1].parse().unwrap())).collect::<Vec<_>>()
+            });
+            pairs.collect()
+        };
+        let (ours, real) = (of(&ours), of(&real));
+        assert_eq!(ours.len(), real.len(), "{scenario}");
+        let (mut topic, mut rate) = (String::new(), 0);
+        for ((name, is), (its, was)) in ours.iter().zip(&real) {
+            assert_eq!(name, its);
+            match name.as_str() {
+                "adc_pin" | "uart" | "spi_mode" => topic = format!("{name} {is}"),
+                "i2c_nobody" | "i2c_sda_low" | "i2c_scl_low" => topic.clone_from(name),
+                "baud" | "hertz" => rate = *is,
+                _ => {}
+            }
+            let left_out = match name.as_str() {
+                // Its errors, and what leaks into a pin that nobody holds; IO2 has a resistor to 3.3 V on that board.
+                "open" | "open_mv" | "pulled_down" | "driven_low" => true,
+                // So fast that the program counts, and which of its lines the cache holds.
+                "cycles_for_one" | "cycles_until_last" => rate == 5_000_000,
+                // The first word waited for the flash there.
+                "cycles_for_word" => topic == "spi_mode 0" && rate == 1_000_000,
+                // So does what an error leads to.
+                "cycles" => topic == "i2c_scl_low",
+                _ => false,
+            };
+            if left_out {
+                continue;
+            }
+            let (part, more) = match name.as_str() {
+                // A thousand jumps each, and how the first of them begins
+                _ if scenario == "jumps" => (0.0, 7.0),
+                // Now and then blocks took 3 to 6 % longer there than they did at other times.
+                "cycles" | "cycles_until_last" => (0.06, 100.0),
+                // A handler starts later there, whose instructions may have to come from the flash.
+                _ if name.starts_with("cycles") => (0.01, 150.0),
+                _ => (0.0, 0.0),
+            };
+            let off = (is - was).abs() as f64;
+            assert!(off <= part * *was as f64 + more, "{scenario}, {topic} at {rate}: {name} {is}, and {was} on the chip");
+            compared += 1;
+        }
+    }
+    assert!(compared > 150, "{compared}");
+}
+
+/// The serial port of the ROM holds IO21 high from the start. Only what the program itself drives counts as its doing.
+#[test]
+fn the_rom_is_not_the_firmware() {
+    let board = include_str!("esp32c3/alone.nhl");
+    let silent = board.lines().filter(|l| !l.contains("term")).collect::<Vec<_>>().join("\n");
+    for (name, sets, wanted) in [("quiet", "", ""), ("sets", "hal_pin_mode(HAL_IO4, HAL_OUT);\nhal_pin_write(HAL_IO4, true);", "mcu.IO4")] {
+        let mut p = fake::project(&silent);
+        p.root = fake::own_file(name);
+        std::fs::create_dir_all(&p.root).unwrap();
+        let program = format!("#include \"hal.h\"\nint main(void) {{\n{sets}\nfor (;;)\nhal_idle();\n}}\n");
+        std::fs::write(p.root.join("main.c"), program).unwrap();
+        p.manifest.device.firmware = vec!["main.c".into()];
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+        let sc = fake::scenario(&d, "talks");
+        let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        let driven: Vec<String> = report.nodes[0].nowhere.iter().map(|pin| d.pin_path(*pin)).collect();
+        assert_eq!(driven.join(" "), wanted, "{name}");
+    }
 }
 
 /// Every scenario of a device in registry/mcu/esp32c3.

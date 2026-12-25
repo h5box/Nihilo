@@ -44,7 +44,10 @@ impl<'a> Field<'a> {
         let copper =
             |shape, on, net| Thing { shape, on, net, tracks: gap, vias: gap, drills: None, soldered: false, pad: None, is_gap: false };
         for (i, p) in s.pads.iter().enumerate() {
-            things.push(Thing { soldered: p.kind == Kind::Surface, pad: Some(i), ..copper(p.shape.clone(), p.on, p.net) });
+            // Pairs carry few volts: what their neighbours ask for counts.
+            let gap = Some(s.apart.at_via(p.net, p.net));
+            let pad = copper(p.shape.clone(), p.on, p.net);
+            things.push(Thing { tracks: gap, vias: gap, soldered: p.kind == Kind::Surface, pad: Some(i), ..pad });
         }
         for h in &s.holes {
             let net = h.net.filter(|_| h.plated);

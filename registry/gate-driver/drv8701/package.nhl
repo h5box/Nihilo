@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Gate driver for one full bridge of 6 V to 45 V, for motors with brushes"
+use model/ignored
 
 // After the datasheet SLVSCX5B of March 2015, revised in July 2015.
 
@@ -43,6 +44,9 @@ part Drv8701e {
     need decoupling VM 10uF within 15mm
     need decoupling AVDD 1uF within 4mm
     need decoupling DVDD 1uF within 4mm
+    // Page 4: CPL for the voltage of VM, VCP for 16 V, both as close as possible.
+    need decoupling CPH to CPL 100nF within 5mm
+    need decoupling VCP to VM 1uF within 5mm
     need pull-up nFAULT 10k
     need pull-up SNSOUT 10k
 

@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Motion controller and gate driver for large stepping motors, over SPI, one wire or on its own"
+use model/ignored
 use motor-driver/trinamic
 
 // After Trinamic's datasheet, revision 1.13 of November 2019.
@@ -80,6 +81,13 @@ part Tmc5160a {
     need decoupling VCC 470nF within 3mm
     need decoupling "5VOUT" 2.2uF within 5mm
     need decoupling "12VOUT" 2.2uF within 5mm
+    // Pages 13 and 15: CPO for 100 V, VCP for 16 V; for the bridges 220 nF up to a gate charge of 20 nC, 470 nF beyond.
+    need decoupling CPO to CPI 22nF within 5mm
+    need decoupling VCP to VS 100nF within 5mm
+    need decoupling CA1 to BMA1 220nF within 5mm
+    need decoupling CA2 to BMA2 220nF within 5mm
+    need decoupling CB1 to BMB1 220nF within 5mm
+    need decoupling CB2 to BMB2 220nF within 5mm
     // With the clock inside. On one wire, let SDO_CFG0 lead to the next chip or to a resistor: the check misses it
     // otherwise.
     port spi SPI { sck SCK_CFG2; mosi SDI_CFG1; miso SDO_CFG0; cs CSN_CFG3; max 4MHz }

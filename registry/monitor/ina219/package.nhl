@@ -7,6 +7,7 @@ use model/regmap
 // shunt outside, 40 to 320 mV at most. The bus voltage is that at IN_N.
 // Where a short circuit of the load draws a large current, its edge can destroy the inputs: 10 ohm in series with each
 // protect them up to 26 V and hardly change the result (page 11).
+// The datasheet names no lowest voltage for VS; -0.3 V, where a diode begins to conduct, is an estimate.
 part Ina219 {
     class sensor
     brief "INA219AIDCNR, 12 bits, SOT-23-8"
@@ -16,7 +17,7 @@ part Ina219 {
     pin 4 VS power-in draws 1mA operating 3V..5.5V absolute -0.3V..6V  // draws: p6, operating, -40C..85C
     pin 5 SCL input supply VS vih 0.7 vil 0.3 over-supply 0.3V
     // 0.15 V at 3 mA, 0.4 V at most.
-    pin 6 SDA bidir supply VS vih 0.7 vil 0.3 drive 50ohm max 3mA absolute -0.3V..6V
+    pin 6 SDA bidir supply VS vih 0.7 vil 0.3 drive 50ohm max 10mA absolute -0.3V..6V
     // Both tied to ground: with other levels it has another address than the one below.
     pin 7 A0 input supply VS vih 0.7 vil 0.3
     pin 8 A1 input supply VS vih 0.7 vil 0.3
@@ -32,7 +33,7 @@ part Ina219 {
     }
     behavior "ina219.c" { symbol ina219; supply VS on 2V off 1.9V }
     driver "ina219_drv.c" "ina219_drv.h"
-    rating { theta-ja 135.4C/W; junction -40C..150C; ambient -25C..85C; esd-hbm 4kV }
+    rating { theta-ja 135.4C/W; junction ..150C; ambient -25C..85C; esd-hbm 4kV }
     source {
         maker "Texas Instruments"; mpn "INA219AIDCNR"; lcsc "C87469"
         cpl 180deg

@@ -206,6 +206,7 @@ fn a_part_that_cannot_be_meant() {
         ("pin 2 GND ground", "pin 2 GND ground optional", "E021", 6, "`optional` does not go with a ground or a `no-connect` pin"),
         ("vil 0.3", "vil 0.3 optional required", "E021", 7, "`optional` does not go with `required`"),
         ("class sensor\n", "", "E022", 2, "part Eye has no class"),
+        ("GND ground", "GND ground inside", "E022", 2, "pin GND is said to end inside a connector, and Eye is none"),
         ("package \"1.0.0\"\n", "", "E022", 1, "the package a/b has no version"),
         ("circle 1mm x 1mm", "circle 1mm x 2mm", "E021", 12, "a circle of 1 x 2 mm is none"),
         (" \"light on it\"", "", "E022", 8, "stimulus light needs words that say what it means"),

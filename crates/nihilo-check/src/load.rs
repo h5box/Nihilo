@@ -3,6 +3,7 @@
 
 use crate::facts::{Facts, Role};
 use crate::power::SUPPLY_OHMS;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -346,7 +347,7 @@ fn diode_current(e: &Element, v: f64, ohms: f64) -> f64 {
     let (mut lo, mut hi) = (0.0, v / r);
     for _ in 0..60 {
         let i = 0.5 * (lo + hi);
-        if n * VT * (i / is).ln_1p() + r * i > v { hi = i } else { lo = i }
+        if n * VT * (i / is).ln_1p_() + r * i > v { hi = i } else { lo = i }
     }
     lo
 }
@@ -452,7 +453,7 @@ fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
     // The two transistors of a half bridge never conduct at once: what the resistor below them
     // carries is up to the motor, and nobody has said how much that is.
     let watts = |up: &Path, down: &Path| match up.transistors + down.transistors {
-        0 | 1 => ((up.volts - down.volts).max(0.0) / (up.ohms + ohms + down.ohms)).powi(2) * ohms,
+        0 | 1 => ((up.volts - down.volts).max(0.0) / (up.ohms + ohms + down.ohms)).powi_(2) * ohms,
         _ => 0.0,
     };
     let between = |up: &[Path], down: &[Path]| up.iter().flat_map(|u| down.iter().map(move |d| watts(u, d))).fold(0.0, f64::max);
@@ -682,7 +683,7 @@ mod tests {
             bind: Default::default(),
         };
         let i = diode_current(&e, 3.3, 1000.0);
-        let v = 2.0 * VT * (i / 1e-20f64).ln_1p() + 1005.0 * i;
+        let v = 2.0 * VT * (i / 1e-20f64).ln_1p_() + 1005.0 * i;
         assert!((v - 3.3).abs() < 1e-9, "{v}");
         assert_eq!(diode_current(&e, -1.0, 10.0), 0.0);
     }

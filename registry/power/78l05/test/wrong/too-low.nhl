@@ -1,0 +1,20 @@
+// C003 C024
+// 5 V in: it keeps 1.7 V for itself.
+use passive
+use power/78l05
+use world/bench-supply
+
+device Wrong {
+    net MAIN 5V
+    net OUT 5V
+    net GND ground
+    u: Ua78l05
+    u.INPUT -- MAIN
+    u.GND -- GND
+    u.OUTPUT -- OUT -- r1: Res(1k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+}

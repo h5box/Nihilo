@@ -19,6 +19,8 @@ part Ir2104s {
     pin 7 HO passive
     pin 8 VB passive absolute -0.3V..625V required
     need decoupling VCC 1uF within 5mm
+    // The document draws the capacitor without a value: an estimate.
+    need decoupling VB to VS 100nF within 5mm
     // The resistances are those with which 1 nF rises and falls as fast as the datasheet says.
     model {
         switch h_up VB HO ron 45ohm roff 1e8ohm
@@ -74,6 +76,10 @@ part Fd6288q {
     // net other than COM.
     pin EP PAD passive
     need decoupling VCC 10uF within 5mm
+    // Page 4 asks for a ceramic or tantalum capacitor close to the pins, without a value: an estimate.
+    need decoupling VB1 to VS1 100nF within 5mm
+    need decoupling VB2 to VS2 100nF within 5mm
+    need decoupling VB3 to VS3 100nF within 5mm
     // The resistances are those with which 1 nF rises and falls as fast as the datasheet says.
     model {
         switch h1_up VB1 HO1 ron 5.5ohm roff 1e8ohm
@@ -166,6 +172,10 @@ part Eg2134 {
     pin 19 HO1 passive
     pin 20 VB1 passive absolute -0.3V..300V required
     need decoupling VCC 1uF within 5mm
+    // Page 8 draws C3 without a value: an estimate.
+    need decoupling VB1 to VS1 100nF within 5mm
+    need decoupling VB2 to VS2 100nF within 5mm
+    need decoupling VB3 to VS3 100nF within 5mm
     // The resistances are those with which 1 nF rises and falls as fast as the datasheet says.
     model {
         switch h1_up VB1 HO1 ron 11.4ohm roff 1e8ohm
@@ -235,6 +245,11 @@ part Drv8300d {
     pin 24 INHC input cell logic pull 200k
     pin EP PAD ground
     need decoupling GVDD 10uF within 5mm
+    // Page 19: at least the charge of the gate and 11 nC at 20 kHz, over the volt it may sag; 100 nF for the 48 nC of its
+    // example, and at most 1 uF (page 6).
+    need decoupling BSTA to SHA 100nF within 5mm
+    need decoupling BSTB to SHB 100nF within 5mm
+    need decoupling BSTC to SHC 100nF within 5mm
     // The resistances are those with which 1 nF rises and falls as fast as the datasheet says.
     // How it measures the resistor at DT is an estimate.
     model {
@@ -318,6 +333,8 @@ part Ucc27211a {
     pin 8 LO passive
     pin EP PAD ground
     need decoupling VDD 1uF within 4mm
+    // Page 3: 22 to 100 nF, more for larger gates.
+    need decoupling HB to HS 22nF within 5mm
     // The resistances are those with which 1 nF rises and falls as fast as the datasheet says.
     model {
         switch h_up HB HO ron 3.3ohm roff 1e8ohm

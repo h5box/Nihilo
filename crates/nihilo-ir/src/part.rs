@@ -233,6 +233,8 @@ pub struct PinDef {
     /// Its maker allows that nothing is wired to it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub optional: bool,
+    /// Of a connector: ends inside its housing, behind a transformer or at a lamp, where no plug reaches it.
+    pub inside: bool,
 }
 
 /// A named bundle of pins that speaks a known interface.
@@ -511,6 +513,12 @@ pub enum Need {
         pins: (usize, usize),
         farads: f64,
     },
+    /// The part runs from a crystal between these pins as soon as its parameter, an index into
+    /// [`PartDef::params`], says at which frequency. At 0 Hz the pins are like any other.
+    Crystal {
+        pins: (usize, usize),
+        param: usize,
+    },
     /// The first pin never lies more than `reverse` volts below the second: electrolytics, cells.
     Polarity {
         pins: (usize, usize),
@@ -581,6 +589,10 @@ pub struct StimulusDef {
     /// Somebody at the harness does it now and then, and undoes it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub passing: bool,
+    /// What an instrument of the bench is told to do. It says nothing about the world but what
+    /// scenarios make of it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub instrument: bool,
     pub brief: String,
     /// It is the same for every board on the bench, and a person can tell what it is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1058,6 +1070,9 @@ pub struct Sourcing {
     pub bake: bool,
     /// What to mind when soldering it by hand.
     pub fitting: Option<String>,
+    /// Whoever builds the device has it already: nobody buys it, and the assembler does not get it.
+    #[serde(default)]
+    pub owned: bool,
 }
 
 /// How the assembler's drawing of a part number lies on our land pattern: its

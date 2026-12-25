@@ -6,6 +6,11 @@ enum { FLASH_BYTES = 0x80000, EVENTS = 256, WATCHERS = 4, STEADY = 32, VECTORS =
 #define START 0x08000200u
 #define HANDLERS 0x08001000u
 #define HANDLER 16
+#ifdef STM32G031
+#define STACK 0x20002000u
+#else
+#define STACK 0x20005800u
+#endif
 
 bench *b;
 
@@ -45,6 +50,7 @@ static struct {
     int promised, moves;
 
     nh_time stalled; /* until then */
+    nh_time late;    /* what the last nh_core_resume() was given */
     double draws;    /* from the supply when that was said, A */
 
     bool lags, behind, sent_back; /* see nh_core_lags() */
@@ -86,7 +92,7 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
 }
 void nh_core_resume(nh_part *p, nh_time delay) {
     (void)p;
-    (void)delay;
+    r.late = delay;
     CHECK(!r.behind);
     r.stands = false;
     core()->cpu.asleep = 0;
@@ -195,6 +201,9 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     free(before);
 }
 
+nh_time rig_late(void) {
+    return r.late;
+}
 double rig_hertz(void) {
     return 1e15 / (double)r.period_fs;
 }
@@ -352,6 +361,10 @@ void rig_primask(uint32_t value) {
     played();
 }
 
+uint8_t *rig_flash(void) {
+    return r.flash;
+}
+
 uint8_t *rig_ram(void) {
     b->fixed = true;
     return JOINED(CHIP, _ram)(b->state);
@@ -380,7 +393,12 @@ void enable(int irq) {
     set(NVIC_ISER + 4 * (uint32_t)(irq / 32), 1u << irq % 32);
 }
 void priority(int irq, int priority) {
+#ifdef STM32G031 /* two bits, and only words can be written */
+    uint32_t word = NVIC_IPR + (uint32_t)(irq & ~3), at = 8 * (uint32_t)(irq & 3);
+    set(word, (get(word) & ~(255u << at)) | (uint32_t)priority << (at + 6));
+#else
     set8(NVIC_IPR + (uint32_t)irq, (uint32_t)priority << 4);
+#endif
 }
 int entered(void) {
     uint32_t n = core()->ipsr;
@@ -418,18 +436,24 @@ void rig_new(void) {
     model = CHIP;
     model.edge = edge;
     b = bench_new(&model, PINS);
+#ifdef STM32G031
+    static const int supplies[] = {PIN_VDD};
+#else
     static const int supplies[] = {PIN_VDD, PIN_VDDA, PIN_VREF, PIN_VBAT};
-    for (int i = 0; i < 4; i++) {
+#endif
+    for (size_t i = 0; i < sizeof supplies / sizeof *supplies; i++) {
         bench_volts(b, supplies[i], 3.3);
         bench_wire(b, supplies[i], NH_HIGH);
     }
     bench_stimulus(b, STIM_CLOCK_ERROR, 0);
     bench_stimulus(b, STIM_SLOW_CLOCK, 32e3);
     bench_stimulus(b, STIM_REFERENCE, 1.212);
+#ifndef STM32G031
     for (int i = STIM_ADC_OFFSET; i <= STIM_ADC_NOISE; i++) /* codes can be foretold; adc.c tries the errors */
         bench_stimulus(b, i, 0);
+#endif
     memset(r.flash, 0xff, sizeof r.flash);
-    vector(0, 0x20005800);
+    vector(0, STACK);
     vector(1, START | 1);
     for (uint32_t n = 2; n < VECTORS; n++)
         vector(n, (HANDLERS + HANDLER * n) | 1);
@@ -446,7 +470,11 @@ void rig_start(void) {
 }
 void rig_start_with(double crystal) {
     rig_new();
+#ifdef STM32G031
+    CHECK(!crystal); /* It has no pins for one. */
+#else
     bench_param(b, PARAM_HSE, crystal);
+#endif
     rig_on();
 }
 
@@ -495,6 +523,22 @@ int verdict(void) {
     return 0;
 }
 
+#ifdef STM32G031
+void rig_fast(void) {
+    enum { PLL = 2 };
+    set(FLASH_ACR, 0x700 | 2);
+    CHECK((get(FLASH_ACR) & 7) == 2);
+    set(RCC_PLLCFGR, 2 | 8 << 8 | BIT(28) | 1 << 29); /* 16 MHz * 8 / 2 */
+    set_bits(RCC_CR, BIT(24));
+    CHECK(wait_bits(RCC_CR, BIT(25), BIT(25), NH_MS));
+    set(RCC_CFGR, PLL);
+    CHECK(wait_bits(RCC_CFGR, 7 << 3, PLL << 3, NH_MS));
+    set(RCC_IOPENR, 0x2f);
+    set_bits(RCC_APB1ENR, BIT(28)); /* PWR */
+    set_bits(RCC_APB2ENR, BIT(0));
+    CHECK_NEAR(rig_hertz(), 64e6, 200);
+}
+#else
 void rig_fast(void) {
     enum { DIVIDED = 8 << 4, PLL = 3 };
     set_bits(RCC_APB1ENR, BIT(28)); /* PWR */
@@ -513,3 +557,4 @@ void rig_fast(void) {
     set_bits(RCC_APB2ENR, BIT(0));
     CHECK_NEAR(rig_hertz(), 170e6, 500);
 }
+#endif

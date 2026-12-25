@@ -50,7 +50,7 @@ part Lm5069 {
         load self VIN GND amps 480uA volts_min 1V
     }
     behavior "hotswap.c" { symbol hotswap; supply VIN on 7.6V off 7.5V }
-    rating { theta-ja 156C/W; junction -65C..150C; ambient -40C..125C; esd-hbm 2kV }
+    rating { theta-ja 156C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "LM5069MM-2/NOPB"; lcsc "C111822"
         cpl 270deg

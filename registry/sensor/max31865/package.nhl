@@ -53,6 +53,7 @@ part Max31865 {
         resistor leak_minus RTDINM GND1 ohms 1000Mohm
         resistor leak_two FORCE2 GND1 ohms 1000Mohm
     }
+    // Of the TQFN, page 2: 2 K/W to the case, which is the land below it.
     rating { theta-ja 29C/W; theta-jb 2C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
     // What one chip differs from another in.
     stimulus offset 0 -3..3 bench -3..3 "error, in steps of the converter"

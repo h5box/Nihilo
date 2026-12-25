@@ -6,6 +6,7 @@ use passive
 // 3 ppm per mA. The dropout follows the graph on page 1: 50 mV at 5 mA, 100 mV at 10 mA, 300 mV at 25 mA. It delivers current and cannot take any.
 // Left out: the drift with temperature, 35 ppm per degree, and noise.
 
+// The datasheet names no lowest voltage for IN; -0.3 V, where a diode begins to conduct, is an estimate.
 part Ref3030 {
     class regulator
     brief "REF3030AIDBZR, 3V, 0.2 %, SOT-23"
@@ -14,7 +15,7 @@ part Ref3030 {
     pin 3 GND ground
     need decoupling IN 100nF within 5mm
     model { ldo reg IN OUT GND IN volts 3V dropout_ohms 11ohm limit 45mA iq 42uA out_ohms 9mohm line 0.00012 soft_start 120us }
-    rating { amps 25mA; watts 0.34W; theta-ja 297.3C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 4kV }
+    rating { amps 25mA; watts 0.34W; theta-ja 297.3C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
     source {
         maker "Texas Instruments"; mpn "REF3030AIDBZR"; lcsc "C38423"
         cpl 180deg
@@ -40,7 +41,7 @@ part Ref3033 {
     pin 3 GND ground
     need decoupling IN 100nF within 5mm
     model { ldo reg IN OUT GND IN volts 3.3V dropout_ohms 11ohm limit 45mA iq 42uA out_ohms 9mohm line 0.00013 soft_start 120us }
-    rating { amps 25mA; watts 0.34W; theta-ja 297.3C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 4kV }
+    rating { amps 25mA; watts 0.34W; theta-ja 297.3C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
     source {
         maker "Texas Instruments"; mpn "REF3033AIDBZR"; lcsc "C36658"
         cpl 180deg

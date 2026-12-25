@@ -1,16 +1,14 @@
-# The supplies stop while the controller of a joint writes its flash
+# The hub of the arm and one real joint
 
-The hub of the arm and one joint, joined by two cables. `nihilo -C plan/repro/arm-one-joint sim moves` reports 1.8 kV
-on 3.3 V; with a scenario of 2.2 s in place of 433 ms it ends with S020 at 0.433058164 s.
+Board, firmware and motor of one joint behind the hub, joined by two cables; the other two joints are played on the
+bench. `nihilo -C plan/repro/arm-one-joint sim moves stops`: the hub gives the joint its calibration, the joint saves it, turns
+30 degrees and stands at 29.87; with the button pressed in motion it stands 0.1 s later. One simulated second takes some
+ten minutes, for the four converters switch for real.
 
-What happens, as printed in `converter_wake()` of `registry/model/converter/converter.h`:
+Until runtime's 0a5cd8e6 this ended in 1.8 kV on 3.3 V: while the joint wrote its flash, the clock went on inside one
+call of the chip's model, and every other part stood still for 22 ms while the converters' models asked for more.
 
-- 410 ms: `do 1 6 0` makes the joint save its calibration. Its values stand still from 410.55 to 432.41 ms, most
-  likely the time in which its core waits for the flash (not measured).
-- From then on `nh_volts()` and `nh_amps()` give each of the three converters the very same values, to the last digit:
-  `hub/buck5` 35.6 mA and 0.7364 V at FB, less than its 0.75 V. So it asks for more in each period, with
-  `nh_tune(p, ELEM_STAGE_DUTY, ..)` from 0.231 to 0.970. SW stays at 4.941 V all the time.
-- 432.407296 ms: something wakes the supplies, and the 0.970 act at once: 21 V at SW, 3 A in the coils, and from there
-  it goes wrong.
+A joint that saves is deaf for these 22 ms, and what the hub asks meanwhile is lost without a word: `here` came too
+early at 430 ms and works at 480 ms.
 
-`joint24` has the converter of the hub in place of its `Buck5`, which is not in the repository.
+`joint24` has the converter of the hub in place of its `Buck5`, which was not in the repository then.

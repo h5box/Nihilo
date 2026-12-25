@@ -5,7 +5,7 @@
  *
  * With an efficiency e, friction at the input is what the load needs there times 1 / e - 1. The input
  * then has to push with load / (ratio e) to turn the output, and a load that turns the input comes through
- * with 2 - 1 / e: below one half the gear holds by itself.
+ * with 2 - 1 / e: below one half the gear holds by itself. To that comes friction that is there without a load.
  *
  * Left out: heat, wear, stiffness that grows with the load, the ripple of the discs. */
 #include "nh_model.h"
@@ -31,7 +31,8 @@ static void wake(nh_part *p, void *state) {
         load = fmin(nh_param(p, PARAM_STIFFNESS) * (twist + slack) + nh_param(p, PARAM_DAMPING) * rate, 0);
     nh_torque(p, PIN_OUT, load);
     nh_torque(p, PIN_IN, -load / ratio);
-    nh_friction(p, PIN_IN, fabs(load / ratio) * (1 / nh_param(p, PARAM_EFFICIENCY) - 1), 0);
+    double share = 1 / nh_param(p, PARAM_EFFICIENCY) - 1;
+    nh_friction(p, PIN_IN, (fabs(load) * share + nh_param(p, PARAM_FRICTION)) / fabs(ratio), 0);
     if (fabs(load) > nh_param(p, PARAM_MOST) && !g->broken) {
         g->broken = true;
         nh_fault(p, "%.1f Nm at the output, above the %.0f Nm it was tried with", fabs(load), nh_param(p, PARAM_MOST));

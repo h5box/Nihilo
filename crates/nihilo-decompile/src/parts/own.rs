@@ -10,6 +10,7 @@ use crate::search::turn;
 use crate::tables::Listed;
 use crate::values;
 use nihilo_geom::{Point, Rect};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Body, Face, Footprint, Pad, PadKind, PartClass, PartDef, PinDef, PinKind, Ratings, RectMm, Sourcing, sin_cos_deg};
 use std::collections::BTreeMap;
 
@@ -56,7 +57,7 @@ fn direction(lands: &[&Land]) -> f64 {
         // Round pads: along the shortest line between two.
         let pairs = lands.iter().enumerate().flat_map(|(i, a)| lands[..i].iter().map(move |b| (a.at, b.at)));
         let nearest = pairs.min_by(|a, b| distance(a.0, a.1).total_cmp(&distance(b.0, b.1)));
-        return nearest.map_or(0.0, |(a, b)| tidy(quarter((b.1 - a.1).atan2(b.0 - a.0).to_degrees())));
+        return nearest.map_or(0.0, |(a, b)| tidy(quarter((b.1 - a.1).atan2_(b.0 - a.0).to_degrees())));
     }
     angles.sort_by(f64::total_cmp);
     let votes = |a: f64| angles.iter().filter(|b| quarter(a - **b).abs() < 0.5).count();
@@ -228,7 +229,7 @@ fn counted(lands: &[&Land], points: &[Point], first: Option<usize>) -> Vec<Strin
         let within = |p: Point| seen(p).0.abs().max(seen(p).1.abs()) <= 0.6;
         by(&mut order, &|p| {
             let (x, y) = seen(p);
-            (f64::from(within(p)), (y.atan2(x).to_degrees() - 135.0).rem_euclid(360.0))
+            (f64::from(within(p)), (y.atan2_(x).to_degrees() - 135.0).rem_euclid(360.0))
         });
         around = points.iter().filter(|p| !within(**p)).count();
     }
@@ -287,7 +288,7 @@ pub fn row(l: &Listed, class: PartClass) -> Row {
         }
     };
     if let Some(r) = values::of_class(&l.value, class) {
-        set("value", r.value.map_or(String::new(), |v| values::written(v, class)));
+        set("value", r.value.map_or(String::new(), |v| values::written(if v == 0.0 { values::LINK_OHM } else { v }, class)));
         set("volts", r.volts.map_or(String::new(), |v| format!("{v}V")));
         set("tolerance", r.tolerance.map_or(String::new(), |v| format!("{}%", v * 100.0)));
     }
@@ -383,6 +384,7 @@ fn pin(name: String, pad: String) -> PinDef {
         resolution: None,
         required: false,
         optional: false,
+        inside: false,
     }
 }
 

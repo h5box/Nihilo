@@ -2,19 +2,19 @@
 
 [packages."connector/usb-c"]
 version = "1.0.0"
-sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
+sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
-sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
+sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "01907929855d513df4046a5e4459fc20addba478dc57dcd2bf0f94ff2bd393f5"
+sha256 = "db12b7b85d5986ac8ac231c0dd575c73428b4b30722f1d3d5754cc203688dd96"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "c4c5b422e27e1a157a804037c642610aa110a703f3eb28ee287a52d594d5cc2c"
+sha256 = "a9c5b9af63ef6ef78fd8173ffe7ee1a4d9aeb056b8966f542f4c0b062492d4c4"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
@@ -30,7 +30,7 @@ sha256 = "28176c5d14b91e4c4a260d1d6a2b2facc4ddd10eccee3ae613888cb10215a7d0"
 
 [packages."sensor/sht40"]
 version = "1.0.0"
-sha256 = "3e37d813fc9a02fbf95e6ffbb921be48ea4ca13da7e31f2eacfcc613f4c2c1ef"
+sha256 = "24a0abd0e042e9ed41076acab31e7e74167817851ac9b0a27d93f64e7fdc2995"
 
 [packages."world/usb-host"]
 version = "1.0.0"
@@ -38,7 +38,7 @@ sha256 = "e3ffd13c3d000b75c31c0baba8d54af0b4225e80bd6d8930cc2c03e49012720c"
 
 [packages."world/wlan"]
 version = "1.0.0"
-sha256 = "87f2ecc38113d159c4f12ae55df49e5fbdaa21b7c6ce318bf315744cf239cc22"
+sha256 = "f54489ab5891741f57a1dc11b43c058e9461fcb0522441d977dd72d0d227bdca"
 
 [pins]
 "mcu.bus" = ["PC1", "PC2"]

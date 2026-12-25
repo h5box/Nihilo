@@ -17,7 +17,7 @@ use crate::packages::plain;
 use crate::parts::Found;
 use crate::wiring::{Kind, Wiring};
 use chains::Written;
-use nihilo_ir::{Interface, PartClass};
+use nihilo_ir::{Cutout, Interface, PartClass};
 use std::collections::{BTreeSet, VecDeque};
 use std::fmt::Write;
 
@@ -32,6 +32,8 @@ pub struct Sheet<'a> {
     pub title: String,
     pub names: Names,
     pub holes: Vec<ScrewHole>,
+    /// Holes and slots of the drill files that are none for screws.
+    pub cutouts: Vec<Cutout>,
     pub texts: Vec<Text>,
     pub look: Look,
     /// Files name an image for the microcontroller.

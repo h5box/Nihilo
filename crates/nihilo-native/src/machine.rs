@@ -15,6 +15,7 @@ use crate::number::Numbers;
 use crate::run::{At, run_while};
 use crate::session::{RunOptions, Session, SessionOptions};
 use nihilo_ir::machine::{Cable, CableId, Machine, MachineAction, MachineExpectation, MachineScenario, UnitId, Wire};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
     Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, Expect, Expectation, Fidelity, FirmwareSpec, Limits, Net,
     NetId, NetKind, Node, NodeReport, Part, PartClass, PartDef, PartId, PartStress, PinDef, PinFunction, PinKind, PinRef, PinStress,
@@ -83,7 +84,7 @@ fn wrong(text: impl Into<String>) -> Diag {
 /// Inductance of a wire and its return beside it, H/m.
 fn henries_per_metre(w: &Wire) -> f64 {
     let diameter = 2.0 * (w.section_mm2 / std::f64::consts::PI).sqrt();
-    MU_PI * ((diameter + 2.0 * INSULATION_MM) / diameter).acosh()
+    MU_PI * ((diameter + 2.0 * INSULATION_MM) / diameter).acosh_()
 }
 
 fn is_ground(m: &Machine, (unit, part): (UnitId, PartId), pin: usize) -> bool {
@@ -230,6 +231,7 @@ impl Builder<'_> {
                 range: Some(Range::new(0.0, 1.0)),
                 bench: None,
                 passing: false,
+                instrument: false,
                 brief: format!("whether wire {} of the cable is whole", i + 1),
                 ask: None,
                 hand: None,

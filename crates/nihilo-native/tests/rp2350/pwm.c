@@ -1,0 +1,150 @@
+/* pwm.c - the slices of PWM: periods and edges to a cycle. DS 12.5. */
+#include "rig.h"
+
+enum { EN = 1, PH_CORRECT = 2, A_INV = 4, B_INV = 8, LEVEL = 1 << 4, RISE = 2 << 4, R_PWM = 16, IRQ_WRAP0 = 8 };
+
+static void ready(void) {
+    rig_start();
+    rig_fast();
+    unreset(BIT(6) | BIT(9) | BIT(R_PWM));
+}
+static void out(uint32_t pin) {
+    set(PADS_GPIO(pin), 0x40);
+    set(IO_CTRL(pin), 4);
+}
+
+/* Cycles of clk_sys between the last edges of a pin: a whole period, and how long it was high */
+static void look(int pin, double *period, double *high) {
+    const bench_edge *edges;
+    int n = bench_edges(b, &edges);
+    nh_time rise = 0, fall = 0, before = 0;
+    for (int i = n - 1; i >= 0; i--) {
+        if (edges[i].pin != pin)
+            continue;
+        if (!edges[i].high && !rise && !fall)
+            fall = edges[i].at;
+        else if (edges[i].high && fall && !rise)
+            rise = edges[i].at;
+        else if (edges[i].high && rise) {
+            before = edges[i].at;
+            break;
+        }
+    }
+    CHECK(rise && fall && before);
+    *period = (double)(rise - before) * 150e-6;
+    *high = (double)(fall - rise) * 150e-6;
+}
+
+/* DS 12.5.2.1: a period has TOP + 1 steps, of which the output is high for CC. */
+TEST(edge_aligned) {
+    ready();
+    out(4);
+    out(5);
+    set(PWM_TOP(2), 999);
+    set(PWM_CC(2), 750 << 16 | 250);
+    set(PWM_DIV(2), 16);
+    set(PWM_CSR(2), EN);
+    run_for(500 * NH_US); /* the first period has the TOP of the reset, 65535 */
+    double period, high;
+    look(PIN_GPIO4, &period, &high);
+    CHECK_NEAR(period, 1000, 0.1);
+    CHECK_NEAR(high, 250, 0.1);
+    look(PIN_GPIO5, &period, &high);
+    CHECK_NEAR(period, 1000, 0.1);
+    CHECK_NEAR(high, 750, 0.1);
+    set(PWM_CSR(2), EN | A_INV);
+    run_for(20 * NH_US);
+    look(PIN_GPIO4, &period, &high);
+    CHECK_NEAR(high, 750, 0.1);
+    /* DS 12.5.2.1: 0 % and 100 % without a glitch */
+    set(PWM_CSR(2), EN);
+    set(PWM_CC(2), 1000);
+    run_for(20 * NH_US);
+    const bench_edge *edges;
+    int n = bench_edges(b, &edges);
+    run_for(NH_MS);
+    CHECK(bench_edges(b, &edges) == n);
+    CHECK(bench_drives(b, PIN_GPIO4) == NH_HIGH && bench_drives(b, PIN_GPIO5) == NH_LOW);
+}
+
+/* DS 12.5.2.3: twice as long, and centred */
+TEST(phase_correct) {
+    ready();
+    out(6);
+    out(7);
+    set(PWM_TOP(3), 99);
+    set(PWM_CC(3), 60 << 16 | 20);
+    set(PWM_CTR(3), 0);
+    set(PWM_CSR(3), EN | PH_CORRECT);
+    run_for(NH_MS);
+    double period, high, other;
+    look(PIN_GPIO6, &period, &high);
+    CHECK_NEAR(period, 200, 0.1);
+    CHECK_NEAR(high, 40, 0.1);
+    look(PIN_GPIO7, &period, &other);
+    CHECK_NEAR(other, 120, 0.1);
+}
+
+/* DS 12.5.2.6: 8 bits and 4 behind the point */
+TEST(divides) {
+    ready();
+    out(0);
+    set(PWM_TOP(0), 99);
+    set(PWM_CC(0), 50);
+    set(PWM_DIV(0), 2 << 4 | 8);
+    set(PWM_CSR(0), EN);
+    run_for(2 * NH_MS);
+    double period, high;
+    look(PIN_GPIO0, &period, &high);
+    CHECK_NEAR(period, 250, 0.1);
+    CHECK_NEAR(high, 125, 0.1);
+}
+
+/* DS 12.5.2.4 */
+TEST(counts_edges_at_b) {
+    ready();
+    bench_wire(b, PIN_GPIO3, NH_LOW);
+    out(3);
+    set(PWM_CSR(1), EN | RISE);
+    for (int i = 0; i < 7; i++) {
+        bench_wire(b, PIN_GPIO3, NH_HIGH);
+        run_for(NH_US);
+        bench_wire(b, PIN_GPIO3, NH_LOW);
+        run_for(NH_US);
+    }
+    CHECK(get(PWM_CTR(1)) == 7);
+    set(PWM_CTR(1), 0);
+    set(PWM_CSR(1), EN | LEVEL);
+    bench_wire(b, PIN_GPIO3, NH_HIGH);
+    run_for(10 * NH_US);
+    bench_wire(b, PIN_GPIO3, NH_LOW);
+    run_for(10 * NH_US);
+    CHECK_NEAR(get(PWM_CTR(1)), 1500, 1);
+}
+
+TEST(interrupts) {
+    ready();
+    enable(IRQ_WRAP0);
+    set(PWM_TOP(9), 14999);
+    set(PWM_CSR(9), EN);
+    run_for(500 * NH_US);
+    set(PWM_INTR, BIT(9));
+    set(PWM_IRQ0_INTE, BIT(9));
+    set(PWM_CTR(9), 0);
+    run_for(99 * NH_US);
+    CHECK(entered() == NO_HANDLER);
+    run_for(2 * NH_US);
+    CHECK(entered() == IRQ_WRAP0);
+    set(PWM_INTR, BIT(9));
+    leave();
+    CHECK(entered() == NO_HANDLER);
+}
+
+int main(void) {
+    RUN(edge_aligned);
+    RUN(phase_correct);
+    RUN(divides);
+    RUN(counts_edges_at_b);
+    RUN(interrupts);
+    return verdict();
+}

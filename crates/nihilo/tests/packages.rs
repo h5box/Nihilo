@@ -9,7 +9,9 @@ use nihilo_ir::{
     PinRef, Placement, Severity, Sourcing,
 };
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
-use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
+use nihilo_native::build::build_for;
+use nihilo_native::cc::Cc;
+use nihilo_native::{Host, RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -155,6 +157,33 @@ fn devices_do_what_their_datasheets_say() {
     });
     assert!(failures.is_empty(), "{} of {} devices:\n{}", failures.len(), all.len(), failures.join("\n"));
     println!("{} devices", all.len());
+}
+
+/// On Windows our own headers stand in for the C library, and clang and lld make its programs on any system: what they lack
+/// is found here, and not by somebody who has only that computer.
+#[test]
+fn models_compile_for_windows() {
+    // The one that belongs to clang, which need not be on the path.
+    let clang = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
+    let linker = std::process::Command::new(clang).arg("-print-prog-name=lld-link").output().unwrap();
+    let linker = String::from_utf8(linker.stdout).unwrap();
+    if !std::process::Command::new(linker.trim()).arg("--version").output().is_ok_and(|o| o.status.success()) {
+        eprintln!("lld-link is not installed, nothing was tested");
+        return;
+    }
+    let registry = registry();
+    let all: Vec<Trial> = trials(&chosen(&registry)).into_iter().filter(|t| t.wrong.is_none()).collect();
+    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("windows")).unwrap();
+    let failures = on_all_cores(&all, |t| {
+        let mut project = Project::load(&t.dir).unwrap();
+        project.registry = registry.clone();
+        project.registry.add_dir(&t.dir.join("packages"));
+        // What is wrong with it otherwise, the test above says.
+        let Some(d) = compile(&project).design else { return Vec::new() };
+        let said = build_for(Host::Windows, &cc, &project, &d).err().unwrap_or_default();
+        said.0.iter().map(|d| format!("{}: {}", t.package, shown(d))).collect()
+    });
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 // ------------------------------------------------------------------- what a package says

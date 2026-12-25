@@ -9,6 +9,7 @@ use passive
 // downwards as OD; and that at 4.3 V only a short circuit counts, as the load then draws
 // through the body diode of the other transistor. Left out: the power-down below 2.5 V, whose current
 // is hardly less, and TD, which shortens the delays for a test.
+// The datasheet names no lowest voltage for VCC; -0.3 V, where a diode begins to conduct, is an estimate.
 part Dw01a {
     class other
     brief "DW01A, 4.3 V, 2.5 V, SOT-23-6"

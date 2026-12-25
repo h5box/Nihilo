@@ -6,6 +6,7 @@
 #ifndef PHASES_H
 #define PHASES_H
 
+#include "model/ignored/ignored.h"
 #include "nh_model.h"
 
 #define LOOK (5 * NH_US)
@@ -24,7 +25,6 @@ typedef struct guard {
     nh_time blank;    /* no current is looked at so soon after a change */
     nh_time deglitch; /* how long it has to be too high */
     double trip;      /* amperes; 0: nobody watches */
-    double ohms;      /* of one transistor */
 } guard;
 
 enum { QUEUE = 8 };
@@ -89,8 +89,8 @@ static inline nh_time phases_watch(nh_part *p, const leg legs[PHASES], const gua
     s->over = 0;
     for (int k = 0; k < PHASES; k++) {
         double before = s->amps[k], out = nh_volts(p, legs[k].out);
-        s->amps[k] = s->is[k] == HIGH  ? (all - out) / g->ohms
-                     : s->is[k] == LOW ? (nh_volts(p, legs[k].bottom) - out) / g->ohms
+        s->amps[k] = s->is[k] == HIGH  ? (all - out) / nh_param(p, PARAM_HIGH_OHMS)
+                     : s->is[k] == LOW ? (nh_volts(p, legs[k].bottom) - out) / nh_param(p, PARAM_LOW_OHMS)
                                        : 0;
         if (s->is[k] == OPEN)
             continue;

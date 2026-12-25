@@ -10,16 +10,18 @@
  *     off               no torque; the arm falls
  *     clear             off, and what stopped it is forgotten
  *     where             the degrees of all, and the state
+ *     power             the voltages of the supply, behind the switch and at the servos
  *     watch MS          from now on the arm rests if no line comes for so long; 0: never
  *     do J WHAT V       an action of docs/JOINT.md at joint J, and with `set J INDEX V` and `get J INDEX`
  *                       its parameters; V is 32 bits in hexadecimal. Only while off
  *
- * Each line is answered by "ok ..." or "no: ...". When something stops the arm, "stopped: ..." comes
- * by itself. */
+ * Each line is answered by "ok ..." or "no: ...", also when the joint that it is for says nothing. When something stops
+ * the arm, "stopped: ..." comes by itself. */
 #ifndef HUB_H
 #define HUB_H
 
 #include "joint_group.h"
+#include "rail.h"
 #include "sts_servo.h"
 
 enum {
@@ -33,7 +35,12 @@ typedef struct {
     joint_group group;
     float patience_s; /* 0: without */
     bool stop_open, travels;
-    bool lively; /* the servos may accelerate as the way asks, not as gently as the factory wants */
+    rail rail;
+    rail_state rail_told;
+    rail_sight seen;
+    int32_t servos_mv;
+    uint8_t waits[HUB_ON_CAN]; /* ticks that a request may still wait for its answer */
+    bool lively;               /* the servos may accelerate as the way asks, not as gently as the factory wants */
     joint_group_state told;
 
     servo_reader bus;
@@ -45,8 +52,9 @@ typedef struct {
 } hub;
 
 void hub_init(hub *h);
-/* HUB_HERTZ times a second. `closed`: the line of the emergency stop, which has cut the power by itself. */
-void hub_tick(hub *h, bool closed);
+/* HUB_HERTZ times a second. The line of the emergency stop has cut the power by itself when it opens. Returns whether
+ * the switch of the power shall be closed. */
+bool hub_tick(hub *h, const rail_sight *see);
 void hub_frame(hub *h, const joint_can_frame *in);
 void hub_servo_byte(hub *h, uint8_t byte);
 void hub_char(hub *h, char c);

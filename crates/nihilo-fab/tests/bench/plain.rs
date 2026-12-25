@@ -66,6 +66,7 @@ fn pin(num: &str) -> PinDef {
         resolution: None,
         required: false,
         optional: false,
+        inside: false,
     }
 }
 

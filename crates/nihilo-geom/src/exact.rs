@@ -15,6 +15,7 @@ use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::i_float::int::point::IntPoint;
 use i_overlay::segm::boolean::ShapeCountBoolean;
 use nihilo_ir::Polygon;
+use nihilo_ir::math::Exact as _;
 use std::collections::HashMap;
 use std::f64::consts::{PI, TAU};
 
@@ -55,7 +56,7 @@ impl Edge {
     /// Angle an arc covers, positive when counter-clockwise; 0 for a line.
     pub fn sweep(&self) -> f64 {
         let Some((c, ccw)) = self.arc else { return 0.0 };
-        let angle = |p: Point| (p.1 - c.centre.1).atan2(p.0 - c.centre.0);
+        let angle = |p: Point| (p.1 - c.centre.1).atan2_(p.0 - c.centre.0);
         let turn = (angle(self.to) - angle(self.from)).rem_euclid(TAU);
         if ccw { turn } else { turn - TAU }
     }
@@ -63,7 +64,7 @@ impl Edge {
     /// The middle of an arc.
     pub fn middle(&self) -> Option<Point> {
         let (c, _) = self.arc?;
-        let start = (self.from.1 - c.centre.1).atan2(self.from.0 - c.centre.0);
+        let start = (self.from.1 - c.centre.1).atan2_(self.from.0 - c.centre.0);
         Some(on(c, start + self.sweep() / 2.0))
     }
 
@@ -73,7 +74,7 @@ impl Edge {
         let Some((c, _)) = self.arc else { return vec![self.from] };
         let sweep = self.sweep();
         let steps = (sweep.abs() / chord_angle(c.radius, error)).ceil().max(1.0);
-        let start = (self.from.1 - c.centre.1).atan2(self.from.0 - c.centre.0);
+        let start = (self.from.1 - c.centre.1).atan2_(self.from.0 - c.centre.0);
         let at = |k: usize| on(c, start + sweep * k as f64 / steps);
         std::iter::once(self.from).chain((1..steps as usize).map(at)).collect()
     }
@@ -169,16 +170,16 @@ pub fn intersect(a: &[Area], b: &[Area]) -> Vec<Area> {
 }
 
 fn chord_angle(radius: f64, error: f64) -> f64 {
-    2.0 * (1.0 - (error / radius).min(0.5)).acos()
+    2.0 * (1.0 - (error / radius).min(0.5)).acos_()
 }
 
 fn on(c: Circle, angle: f64) -> Point {
-    (c.centre.0 + c.radius * angle.cos(), c.centre.1 + c.radius * angle.sin())
+    (c.centre.0 + c.radius * angle.cos_(), c.centre.1 + c.radius * angle.sin_())
 }
 
 fn ring_area(r: &Ring) -> f64 {
     let part = |e: &Edge| {
-        let bow = e.arc.map_or(0.0, |(c, _)| c.radius * c.radius * (e.sweep() - e.sweep().sin()));
+        let bow = e.arc.map_or(0.0, |(c, _)| c.radius * c.radius * (e.sweep() - e.sweep().sin_()));
         (cross(e.from, e.to) + bow) / 2.0
     };
     r.iter().map(part).sum()
@@ -430,7 +431,7 @@ impl Track {
         match self.carrier {
             Carrier::Line { through, along } => dot(sub(p, through), along),
             Carrier::Circle(c) => {
-                let turn = (p.1 - c.centre.1).atan2(p.0 - c.centre.0) / TAU;
+                let turn = (p.1 - c.centre.1).atan2_(p.0 - c.centre.0) / TAU;
                 turn.rem_euclid(1.0) * self.chords
             }
         }

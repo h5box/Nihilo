@@ -313,6 +313,10 @@ an angle, a speed, an inertia and a constant torque with everything in them that
 stop. `nh_bodies_take` turns the speed that the circuit ends with into the mean torque of the motor, and after the step the
 shaft has that speed.
 
+A model that turns a shaft tells what drives as `nh_torque` and what rubs, losses of a gear among it, as `nh_friction`. Friction
+that a model works out itself and tells as a torque holds until it looks again, and by then the joint may have run against its stop: it
+is then thrown back.
+
 The arm of `registry/world/so101` does the same in a device: its six joints are shafts, on which servos hang, and the
 engine is asked every millisecond.
 
@@ -440,8 +444,8 @@ firmware can include the freestanding headers, and `fw/builtins.c` and
 `fw/softfloat.c` supply multiplication, division, memory functions and floating
 point where the chip has none, `fw/math.c` `sqrtf` and `fmaf`.
 
-For a Cortex-M the target is `thumbv6m-none-eabi`, or `thumbv7em-none-eabihf` with
-`-mcpu=cortex-m4 -mfpu=fpv4-sp-d16`. `fw/arm.c` gives those routines the names and the ways of passing
+For a Cortex-M the target is `thumbv6m-none-eabi`, `thumbv7em-none-eabihf` with
+`-mcpu=cortex-m4 -mfpu=fpv4-sp-d16`, or `thumbv8m.main-none-eabihf` with `-mcpu=cortex-m33 -mfpu=fpv5-sp-d16`. `fw/arm.c` gives those routines the names and the ways of passing
 values that Arm's run-time ABI asks for. What starts such a chip is the same for all of them:
 `fw/cortex.c` from reset to `main()`, `fw/cortex.ld` with the sections, `fw/cortex.h` for the
 vectors, the interrupt controller and code in fast memory. A package adds its memories and
@@ -464,7 +468,8 @@ that the program copies to RAM is translated, too: each block is
 compared with what stands in RAM before it runs, and what has changed is interpreted. If it is an
 instruction that stands anywhere in the image, that has an entry already. For RISC-V
 `interp_rv32.h` decodes what does not; on other processors code that is made at run time is a fault
-that is told.
+that is told, apart from the few instructions that `InstructionSet::composed` names because a known library makes
+them: the SDK of the RP2350 writes jumps into RAM to chain the handlers of an interrupt.
 
 A chip has one flash and one RAM; `McuInfo.windows` names the other addresses at which parts of them
 are seen: tightly coupled RAM, flash that is mapped twice. `aot/memory.rs` turns an address into a place
@@ -507,10 +512,19 @@ Every fault is told with what the firmware did, also if the firmware has a handl
 A bus error comes after the instruction that caused it: `BFAR` is right, the saved `pc` may be a few
 instructions late. Entering a handler takes the cycles Arm names for memory without
 wait states: 12 (M4), 15 (M0+), 6 from one handler into the next, 29 when floating-point
-registers are stored at once; the way back takes 8, which is an estimate. The memory protection
+registers are stored at once; the way back takes 8, which is an estimate, and so is everything about the time
+of the M33, for which Arm publishes no cycles: it counts like the M4. The memory protection
 unit, trace and debugging are not modelled, and firmware that switches them on is told.
 
-`src/thumb.rs` decodes Armv6-M and Armv7E-M with single precision floating point, and
+An exception that finds no memory for its frame, or no room above the limit of the stack, has not begun: it and the
+fault compete, and the more important one comes first (`tests/thumb/nowhere.c`, `tests/thumb/limits.c`).
+
+The limits of the two stacks came with Armv8-M. Whatever moves the stack pointer there says so first with an
+`Op::Limit`; the model puts the limit in force into `x[16]` of `nh_cpu` and sets `NH_TRAP_STACK` while there is one.
+A Cortex-M33 with the Security Extension (`secure` in its `nh_cortex_chip`) runs everything in the secure state, in
+which it starts.
+
+`src/thumb.rs` decodes Armv6-M, Armv7E-M with single precision floating point and Armv8-M Mainline with the same, and
 `src/thumb/lower.rs` says what each instruction does in the operations of `src/ops.rs`. What an
 encoding must not be by Arm's manual (UNPREDICTABLE) is no instruction here. An IT hands its
 conditions on as the context of the next instruction. Data that looks like an IT may stand in front of
@@ -527,7 +541,9 @@ have the same output as under QEMU, translated and interpreted (`tests/thumb/tra
 
 ### STM32
 
-All of them are one package, `registry/mcu/stm32`. `g431.c` and `g474.c` are tables of what one chip has:
+Those of the families G4 and G0, whose blocks are nearly the same by the headers of ST, are one package,
+`registry/mcu/stm32`; the STM32F405, whose blocks have those names and other registers, is `registry/mcu/stm32f4`, made
+the same way. `g431.c`, `g474.c` and `g031.c` are tables of what one chip has:
 blocks of registers with address, clock enable and kind, interrupts, timers with their
 abilities, inputs of the converters. Each includes `soc.c`, which knows no chip, and that the kinds of
 blocks in `soc/`. A block gets reads and writes by offset only while its clock runs; outside of that
@@ -535,7 +551,9 @@ the access is a fault, as in silicon nobody would answer. A block that is in the
 model says so when firmware touches it. Blocks that work in time have an alarm each; the one
 wake-up of the part is the earliest of all and of the core. Timers go from event to event, never
 cycle by cycle, and are compared at random with a second, slow description that does
-(`tests/stm32/timer.c`). All test programs run for each chip; `BIG` names the pads of the G474.
+(`tests/stm32/timer.c`). What the families do in different ways lies in
+files of its own, `clock_g0.c` beside `clock_g4.c`. All test programs run for each chip that has what they
+test; `BIG` names the pads of the G474.
 
 The drivers in `fw/` reach registers through `stm32_io.h` only. The tests of `nihilo-native` put
 another file of that name in front of it and so run the same drivers on this computer against the
@@ -547,6 +565,23 @@ program, which knows `hal.h` and no chip. A new chip is one entry in `CHIPS` of 
 and how it gets its supplies. What a chip lacks its `hal_mcu.h` does not define as `HAL_HAS_..`; the
 suite then leaves the case out and says so. A second test compares the headers with the cases, so that no
 function is without one unnoticed. `NIHILO_DRIVERS=uart,stm32g431` runs only what is named.
+
+### A further chip
+
+There are the CH32V003 for the smallest things, the ESP32-C3 for radio, the STM32G031 as a cheap node, the STM32G431
+and STM32G474 for motors and CAN FD, and the STM32F405, which many published motor controllers have. A further one is
+worth its work if it brings what none of these has. It needs a core whose instructions `src/rv32.rs` or `src/thumb.rs`
+decodes (the double precision of an STM32H7 and the Armv8-M of an RP2350 are more than that), and then, each compared with something that
+is not ours:
+
+1. The part: pins, pads and alternate functions by a generator in `tools/` from the maker's own data, never typed.
+2. The model from the reference manual, block by block: clocks and their limits, flash and its wait states, pins with their
+   interrupts, resets first. What is not modelled is in the table of blocks all the same, so that it is refused by name.
+3. Start-up code, linker script and the drivers behind `hal.h`, with a `hal_mcu.h` that says what they cannot do.
+4. Its entry in `CHIPS` of `drivers.rs`. The chip is there when that suite passes with nothing left out that it has.
+5. A witness: a finished image that says the same on a board which QEMU plays, if it plays one, and a program on the
+   library of the maker (`tests/stm32_library.rs`). The library has found faults that our own tests had not: it does
+   things in another order, and other people's firmware does as it does.
 
 ### Rust interface
 
@@ -667,10 +702,10 @@ pub fn factory_files_with(d: &Design, l: &Layout, beside: &Beside) -> Vec<(Strin
 /// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`; `<name>.kicad_dru` where the
 /// voltage of a net asks for distances of its own.
 pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
-/// `plastic_cm3`: volume of the printed parts of one device.
-pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostReport;
+/// `Bodies`: the volume of the enclosure of one device, and its solids.
+pub fn cost(d: &Design, l: &Layout, bodies: &Bodies, devices: u32) -> CostReport;
 /// Several kinds of board in one machine: an order for each, and one table of all parts.
-pub struct Job<'a> { pub name: &'a str, pub d: &'a Design, pub l: &'a Layout, pub plastic_cm3: f64, pub each: u32 }
+pub struct Job<'a> { pub name: &'a str, pub d: &'a Design, pub l: &'a Layout, pub bodies: Bodies, pub each: u32 }
 pub fn machine_cost(jobs: &[Job], machines: u32) -> MachineCost;
 /// `order.md`. `purchase.csv` among the factory files is for `limits.quantity` devices.
 pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String;
@@ -702,7 +737,9 @@ impl Solid {
 /// What each load of the source does, and M007 where it is too much.
 pub fn strength(spec: &SolidSpec, solid: &Solid) -> Result<(Vec<Holds>, Diags), Diag>;
 /// The steps of each assembly in words, its mass and lists, and M009 to M011 where it does not go together.
-pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)]) -> (Vec<Assembled>, Diags);
+pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)], ready: Vec<Assembled>) -> (Vec<Assembled>, Diags);
+/// The device or a piece of it as something that `assemble` can put: `ready`.
+pub fn device(name: &str, bodies: Vec<Piece>) -> Assembled;
 
 // nihilo-physics
 /// The heat of every part in the scenario that heats it most.
@@ -757,7 +794,9 @@ there is room; analog nets count more than others, those of a shunt still more
 and those of a crystal most, so that it gets the place at its pins. These distances are
 taste, no rule: nothing reports when they are not kept. Around a chip with a pitch of 0.5 mm or
 less and a pad for the heat below it, room for a row of vias stays free, because its tracks leave
-it only outwards. Large ceramic capacitors keep away from edge and screws (F028). The ways of
+it only outwards. Large ceramic capacitors keep away from edge and screws (F028).
+What takes sparks is drawn to the plugs that it is connected to (F032): `nihilo_geom::place::struck`
+says which parts these are, for the placer and for the rule. The ways of
 nets whose `amps` need an area cost more by the millimetre, and so does what the pads of others
 take from their width. Whether the copper is wide enough shows only once it is there: `layout`
 sends the stated current from every contact of such a net to every other but capacitors and asks the
@@ -799,7 +838,8 @@ lie: about 0.1 mm apart, moved so that one leads out of every pin of a fine pitc
 together where chips do not agree. `Role` in `layout/route/scene.rs` says what
 a layer of the board is for, `Prices` in `search.rs` what a step on it and a via cost; a layer for
 ground is shut for tracks. Tracks of different nets may first run over each other for a price
-that grows, until none does. `layout/route/rooms.rs` sets places aside for nets that carry
+that grows, until none does. Nets of more than 30 V have a grid of their own over the same
+nodes, in which everybody is farther away (`layout/route/apart.rs`). `layout/route/rooms.rs` sets places aside for nets that carry
 much; others pay to pass. `layout/route/taps.rs` makes nets of
 their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then
 computes the areas from exact shapes, not from the grid. `layout/route/missing.rs` reads from the
@@ -856,7 +896,7 @@ Enclosures and jigs stay with the slabs of `nihilo-mech`, which are faster and s
 ### The bench of whole boards
 
 What a change of the placer or the router is worth shows only on whole boards.
-`crates/nihilo-fab/tests/bench.rs` lays out six of our own with 48 parts and more, and those
+`crates/nihilo-fab/tests/bench.rs` lays out eleven of our own with 48 parts and more, and those
 of [PCBench](https://github.com/PCBench/PCBench) that `bench/chosen.txt` names. The boards of
 PCBench belong to many people and none of them is in this repository.
 
@@ -1024,7 +1064,7 @@ how far it has gone since the record began. Then:
    in five rounds. Named are those that leave at most twice as much as the best, and none that leaves 30 % of the
    difference. If some agree until the end of the record, only those are named.
 3. A joint or a bridge? Only if no number explains all: each joint is a resistor in a circuit of its own, all bridges are
-   resistors in one circuit, and the search is that of step 2. A device that takes ten times the work of the sound one is
+   resistors in one circuit, and the search is that of step 2. A device that takes four times the work of the sound one is
    given up, and the report has the number of those.
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.
@@ -1305,8 +1345,10 @@ land patterns of the registry the parts, the registry their meaning. Positions o
 are matched with the pads, so unit, origin, side and sense of rotation of the list do not
 matter. Parts of a list without positions are found by the designators printed beside pads that
 fit them. A module of the registry is used where the board has exactly its parts with exactly
-its wires. Two layers only: a board with more is refused, because its nets would be wrong. Nothing
-relies on how a program draws: pads may be flashed or painted with lines, slots routed or
+its wires. Every layer of copper takes part in the nets, planes also when the file shows what is cut out of
+them, and a board of which one is missing is refused, because its nets would be wrong. The line around the
+board is taken apart into straight lines and arcs, and passes for an outline of the language only if what that
+draws lies within 0.02 mm of it. Nothing relies on how a program draws: pads may be flashed or painted with lines, slots routed or
 drilled hole by hole, and the strokes of a text come in any order.
 
 Whatever is not known is marked in the new source: `ASSUMED` where something was taken for

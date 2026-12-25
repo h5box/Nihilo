@@ -158,7 +158,7 @@ static void flash_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
     }
     /* What comes while the flash erases or programs a chip of revision 0.4 drops: the bits of the command go away at
      * once, nothing goes to the flash, and the buffer stays as it is
-     * (plan/truth/records/store-revision-0.4.txt). Whoever waits for the flash does so on purpose. */
+     * (examples/truth/records/store-revision-0.4.txt). Whoever waits for the flash does so on purpose. */
     c->flash.dropped = c->flash.bytes;
     if (c->flash.dropped) {
         if ((r[MEM_USER2] & 0xff) != 0x05)
@@ -200,8 +200,8 @@ static void spi1_due(nh_part *p, chip *c) {
 
 /* How long the core waits for 32 bytes that the cache does not hold, or 0 if the registers of SPI0 ask for something
  * that is not modelled or that a chip of revision 0.4 did not read right. It took the clocks of the flash and some
- * cycles more, within 1 % for all that is let through here (plan/truth/records/flash-reading-revision-0.4.txt). Before
- * the PLL is on the clock comes from the crystal. */
+ * cycles more, within 1 % for all that is let through here (examples/truth/records/flash-reading-revision-0.4.txt).
+ * Before the PLL is on the clock comes from the crystal. */
 static uint32_t line_wait(const chip *c) {
     const uint32_t *r = c->spi0;
     const uint32_t high = MEM_DUMMY_OUT | MEM_D_POL | MEM_Q_POL;

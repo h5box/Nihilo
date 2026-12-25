@@ -2,7 +2,7 @@
 
 use super::fault::{Fault, Faults, Owner, same_place, short};
 use super::scene::{Copper, EPS_MM, Form, Gap, Scene, What, depth, grid, middle, shape_gap};
-use nihilo_geom::classes::{Between, spacing_mm, volts_between};
+use nihilo_geom::classes::{Between, PIN_RELIEF_MM, spacing_mm, volts_between};
 use nihilo_geom::copper::{Hole, Origin};
 use nihilo_geom::place::{Clash, Footing};
 use nihilo_geom::{Grid, Point};
@@ -39,8 +39,12 @@ pub fn copper(s: &Scene, out: &mut Faults) {
             if s.related(a, b) {
                 return;
             }
-            let must = clearance(s, a, b, layer);
+            let plain = clearance(s, a, b);
+            let must = plain.max(voltage(s, a, b, layer).map_or(0.0, |(mm, _)| mm));
             let Some(gap) = a.gap(b, must - EPS_MM) else { return };
+            if gap.mm >= plain - EPS_MM && (leaves_pin(s, a, b, must, layer) || leaves_pin(s, b, a, must, layer)) {
+                return;
+            }
             // Tracks before pads, areas last: what is easiest to move comes first.
             let (a, b) = if order(a) <= order(b) { (a, b) } else { (b, a) };
             let mut sides = [a, b].map(|c| c.net.map_or(Side::Alone(c.what), Side::Net));
@@ -61,11 +65,26 @@ enum Side {
     Alone(What),
 }
 
-fn clearance(s: &Scene, a: &Copper, b: &Copper, layer: nihilo_ir::Copper) -> f64 {
+/// Whatever its volts are.
+fn clearance(s: &Scene, a: &Copper, b: &Copper) -> f64 {
     let surface = |c: &Copper| matches!(c.what, What::Pad(part, i) if s.d.footprint(part).pads[i].kind == PadKind::Smd);
     let must = s.d.board.rules.clearance_mm;
-    let must = if surface(a) && surface(b) { must.max(PAD_TO_PAD_MM) } else { must };
-    must.max(voltage(s, a, b, layer).map_or(0.0, |(mm, _)| mm))
+    if surface(a) && surface(b) { must.max(PAD_TO_PAD_MM) } else { must }
+}
+
+/// Whether a track comes closer than `must` to a pad only where it leaves a pin of the same part.
+fn leaves_pin(s: &Scene, track: &Copper, pad: &Copper, must: f64, layer: nihilo_ir::Copper) -> bool {
+    const LOOK_MM: f64 = 0.01;
+    let (What::Track(i), What::Pad(part, _), Form::Solid(shape)) = (track.what, pad.what, &pad.form) else { return false };
+    let t = &s.l.tracks[i];
+    let pins = s.copper[layer.index()].iter().filter(|c| c.net == track.net && matches!(c.what, What::Pad(p, _) if p == part));
+    let pins: Vec<&Form> = pins.map(|c| &c.form).collect();
+    let (dx, dy) = (t.to.0 - t.from.0, t.to.1 - t.from.1);
+    let steps = (nihilo_geom::length((dx, dy)) / LOOK_MM).ceil().max(1.0) as usize;
+    (0..=steps).map(|k| k as f64 / steps as f64).map(|k| (t.from.0 + k * dx, t.from.1 + k * dy)).all(|q| {
+        let at_pin = |f: &&Form| matches!(f, Form::Solid(own) if own.distance_to(q) <= PIN_RELIEF_MM);
+        shape.distance_to(q) - t.width_mm / 2.0 >= must - EPS_MM || pins.iter().any(at_pin)
+    })
 }
 
 /// What the volts between two nets ask for, if that is anything. Between the pads of one part

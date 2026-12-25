@@ -3,6 +3,7 @@
 use crate::geometry::{filled, mapped, moved, turned};
 use nihilo_geom::{Point, Shape, TOLERANCE_MM, subtract, union};
 use nihilo_ir::Polygon;
+use nihilo_ir::math::Exact as _;
 use std::collections::BTreeMap;
 
 /// Deepest nesting of parentheses.
@@ -215,7 +216,7 @@ pub fn rect(centre: Point, size: (f64, f64)) -> Vec<Polygon> {
 /// A line with square ends, which end at its two points.
 fn line(a: Point, b: Point, width: f64) -> Vec<Polygon> {
     let (dx, dy) = (b.0 - a.0, b.1 - a.1);
-    let length = dx.hypot(dy);
+    let length = dx.hypot_(dy);
     if length <= 0.0 || width <= 0.0 {
         return Vec::new();
     }

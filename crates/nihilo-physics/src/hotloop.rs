@@ -8,6 +8,7 @@ use crate::losses::{Fet, MOST_MOVE, MOST_STEPS, VT, settle};
 use crate::sheet::{Lattice, Sheet};
 use crate::stack::foils;
 use nihilo_geom::{Rect, TOLERANCE_MM, copper, intersect, place, union};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::BTreeSet;
 use std::f64::consts::PI;
@@ -154,7 +155,7 @@ fn pairs<'a>(d: &Design, l: &Layout, all: &[Switch<'a>]) -> Vec<(Switch<'a>, Swi
 fn distance(l: &Layout, a: PartId, b: PartId) -> f64 {
     let at = |p: PartId| l.placement(p).map_or((0.0, 0.0), |p| (p.x_mm, p.y_mm));
     let (a, b) = (at(a), at(b));
-    (a.0 - b.0).hypot(a.1 - b.1)
+    (a.0 - b.0).hypot_(a.1 - b.1)
 }
 
 /// The two nets and the value of a part that is one element of this kind.
@@ -229,7 +230,7 @@ impl Junction {
     /// The current after a step of an inductance that carried `before`, with `push` across both;
     /// `reach` is the step divided by the inductance. Solves `i = before + reach (push - u(i))`.
     fn after(&self, before: f64, push: f64, reach: f64) -> f64 {
-        let miss = |i: f64| i - before - reach * (push - self.n * VT * (i / self.is).ln_1p() - self.rs * i);
+        let miss = |i: f64| i - before - reach * (push - self.n * VT * (i / self.is).ln_1p_() - self.rs * i);
         if miss(0.0) >= 0.0 {
             return 0.0;
         }

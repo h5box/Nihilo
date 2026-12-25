@@ -10,6 +10,7 @@ use model/charger
 // 1.2 V (figure 6-3), on a board with more copper: 130 C/W or better, says the note.
 // STAT, VBAT and PROG may lie 0.3 V beyond VSS and VDD; 7.3 V below is that at the highest VDD.
 // STAT is low while it charges, high when the cell is full and open without a cell.
+// The datasheet names no lowest voltage for VDD; -0.3 V, where a diode begins to conduct, is an estimate.
 part Mcp73831 {
     class other
     brief "MCP73831T-2ACI/OT, 4.2 V, 500 mA, SOT-23-5"

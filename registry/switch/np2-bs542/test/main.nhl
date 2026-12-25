@@ -1,0 +1,54 @@
+// Somebody hits the button that feeds a motor.
+use switch/np2-bs542
+use connector/screw-terminal
+use world/bench-supply
+
+device Test {
+    net GND ground
+    net V12 12V amps 6A
+    net CUT amps 6A volts 14V
+    feed: Screw2
+    feed.P1 -- V12
+    feed.P2 -- GND
+    to: Screw2
+    to.P1 -- V12
+    to.P2 -- CUT
+    stop: EmergencyStop
+    to.P1 -- stop -- to.P2
+    // What the load leaves when it is off.
+    CUT -- r: Res(10k) -- GND
+    out: Screw2
+    out.P1 -- CUT
+    out.P2 -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V12
+        s.N -- GND
+        m: Motor
+        m.P -- CUT
+        m.N -- GND
+    }
+    board {
+        size 60mm x 40mm
+        place feed edge left
+        place to edge top
+        place out edge right
+    }
+}
+
+part Motor {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { resistor r P N ohms 2.4ohm }
+}
+
+// 5 A, off within the bouncing of its contact, and on again only after somebody has turned it.
+scenario hit for 1s {
+    at 0s set s.volts 12V
+    expect volts CUT 11V..12.5V from 20ms to 200ms
+    at 200ms set stop.pressed 1
+    expect volts CUT -50mV..50mV from 221ms to 700ms
+    at 700ms set stop.pressed 0
+    expect volts CUT 11V..12.5V from 721ms
+}

@@ -3,6 +3,7 @@
 //!
 //! What only shows up in motion - inrush, ripple, firmware that enables the
 //! wrong pull-up - is left to simulation.
+#![deny(clippy::disallowed_methods)]
 
 mod board;
 mod bus;
