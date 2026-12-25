@@ -47,7 +47,9 @@ fn joined(d: &Design, l: &Layout, f: &[Firmware], cable: Option<PartId>, notes: 
     let speaks = terminal(d).map(|part| lines(d, part)).unwrap_or_default();
     let first: Vec<NetId> = supplies.chain(programs(d, f)).chain(speaks.iter().map(|line| line.0)).collect();
     places.settle(d, l, &wanted, &first);
-    let (wanted, closed) = probes::reachable(d, &places);
+    let (mut wanted, mut closed) = probes::reachable(d, &places);
+    wanted.retain(|n| !in_a_socket.contains(n));
+    closed.retain(|c| !in_a_socket.contains(&c.0));
     let mut nets: Vec<NetId> = probes::probes(&places, &wanted, &first).into_iter().map(|p| p.net).collect();
     for net in wanted.iter().filter(|n| !nets.contains(n)) {
         let text = format!("no room for a contact on {}: it would stand less than 2.4 mm from another", d.nets[*net].name);

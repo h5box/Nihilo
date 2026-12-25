@@ -541,7 +541,7 @@ mod tests {
         settle(&good, &mut all, &mut found, &mut notes).unwrap();
         assert_eq!(all.iter().map(|c| c.step.name.as_str()).collect::<Vec<_>>(), ["V on", "V"]);
         assert_eq!((found.0.len(), found.1.len()), (2, 2));
-        assert_eq!(notes.iter().map(|n| n.code).collect::<Vec<_>>(), ["Q005"]);
+        assert_eq!(notes.iter().map(|n| n.code.as_str()).collect::<Vec<_>>(), ["Q005"]);
         assert!(notes[0].message.contains("`LATE`"), "{}", notes[0].message);
 
         // Where it reads what it has by then, all of them stay.
