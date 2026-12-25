@@ -338,8 +338,7 @@ uint32_t ch32v003_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t v
     case 0xf13:
         constant = 0xdc688001;
         break;
-    case 0xf14: /* mhartid. QK does not name it; RISC-V, volume II, 3.1.5: every core has it, and one of them reads 0.
-                 */
+    case 0xf14: /* mhartid. QK does not name it, but RISC-V, volume II, 3.1.5, asks for it. */
         break;
     default:
         nh_fault(p, "CSR 0x%03x is not documented for this core", (unsigned)csr);

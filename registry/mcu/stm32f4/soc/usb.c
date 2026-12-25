@@ -1027,8 +1027,7 @@ static void usb_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     case USB_DIEPEMPMSK:
         u->diepempmsk = value & 0xf;
         break;
-    case USB_DEACHMSK: /* ST's library takes the bits of an endpoint out when it closes one, whichever controller it is
-                        */
+    case USB_DEACHMSK: /* ST's library clears bits here for whichever controller. */
         if (value)
             no_register(p, "OTG_FS", reg);
         return;
