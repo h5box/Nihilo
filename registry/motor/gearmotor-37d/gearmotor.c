@@ -17,7 +17,7 @@ static void wake(nh_part *p, void *state) {
     (void)state;
     double push = fabs(nh_amps(p, ELEMENT_TURNS)) * KT - IDLE_NM;
     double lost = push > 0 ? push * (1 - PASSES) : 0;
-    nh_friction(p, PIN_SHAFT, IDLE_NM + lost + nh_stimulus(p, STIM_LOAD), 0);
+    nh_friction(p, PIN_SHAFT, IDLE_NM + lost, 0);
     nh_wake_at(p, nh_now(p) + STEP);
 }
 

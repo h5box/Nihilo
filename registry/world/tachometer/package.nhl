@@ -1,5 +1,5 @@
 package "1.0.0"
-brief "Tells how fast a shaft turns, as a voltage that a scenario can ask for"
+brief "Tells how fast a shaft turns, as a voltage that a scenario can ask for, and holds it back"
 
 // Ideal, and it weighs nothing. The mean of a millisecond.
 part Tachometer {
@@ -9,6 +9,7 @@ part Tachometer {
     pin 2 RPM passive
     pin 3 GND ground
     port shaft SHAFT { shaft SHAFT }
+    stimulus load 0 0..10 passing "newton metres that hold the shaft back, whichever way it turns"
     model { supply speed RPM GND volts 0V ohms 1ohm }
     behavior "tachometer.c" { symbol tachometer }
 }
