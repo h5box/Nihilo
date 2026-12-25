@@ -4,7 +4,8 @@
 use crate::crew::interrupted;
 use nihilo_ir::machine::{Machine, MachineAction, MachineScenario, Stop, StopId, UnitId};
 use nihilo_ir::{
-    Action, AttackResult, Diag, Diags, ElementKind, Fidelity, NetId, NetStress, PartId, PinRef, Range, Severity, Unit, Verdict, format_si,
+    Action, AttackResult, Diag, Diags, ElementKind, Fidelity, NetId, NetStress, Node, PartId, PinRef, Range, Severity, Unit, Verdict,
+    format_si,
 };
 use nihilo_native::{Does, Injection, Mad, MadChip, RunOptions, Session, Snapshot, Stand};
 use serde_json::json;
@@ -33,6 +34,9 @@ const SHARE: f64 = 0.01;
 /// Hung on a net that is beyond its limit, ohm, before that is called an error: a net that is cut off, and from which nothing draws,
 /// keeps its charge for seconds. A choice of ours.
 const LOAD: f64 = 1e4;
+/// A gate that this resistance, ohm, brings back to where it was hangs in the air: nothing but leaks holds it, and in the machine it may
+/// as well keep the charge that it had. An estimate of ours: resistors that hold gates have a tenth of it at most.
+const AIR: f64 = 1e7;
 /// Supplies are tried with this share more and less as well: a tenth, as the proof takes it for granted.
 const ENDS: f64 = 0.1;
 /// The time is measured in pieces of this length, s, and a piece counts whole.
@@ -316,6 +320,7 @@ impl<'a> Run<'a> {
         let nothing = Extremes { low: f64::INFINITY, high: f64::NEG_INFINITY, beyond: None, jolt: None };
         let mut seen = vec![nothing; cuts.len()];
         let mut ran = BTreeSet::new();
+        let mut everywhere: Vec<(f64, f64)> = Vec::new();
         for (i, &(p, seconds)) in all.iter().enumerate() {
             if i >= least && ran.len() >= chips && seen.iter().all(|x| x.beyond.is_some()) {
                 break;
@@ -325,6 +330,10 @@ impl<'a> Run<'a> {
             self.pattern(p, seconds)?;
             ran.extend((0..self.alive.len()).filter(|i| self.alive[*i]));
             let nodes = self.s.counts()?;
+            everywhere.resize(nodes[0].nets.len(), (f64::INFINITY, f64::NEG_INFINITY));
+            for ((low, high), n) in everywhere.iter_mut().zip(&nodes[0].nets) {
+                (*low, *high) = (low.min(n.min_volts), high.max(n.max_volts));
+            }
             for ((net, range), seen) in cuts.iter().zip(&mut seen) {
                 let now = &nodes[0].nets[*net];
                 (seen.low, seen.high) = (seen.low.min(now.min_volts), seen.high.max(now.max_volts));
@@ -349,7 +358,7 @@ impl<'a> Run<'a> {
                 }
             }
         }
-        Ok(Round { nets: seen, ran })
+        Ok(Round { nets: seen, all: everywhere, ran })
     }
 
     /// The least that brings this net beyond its limit, tried one by one from the same moment.
@@ -366,6 +375,8 @@ impl<'a> Run<'a> {
 
 struct Round {
     nets: Vec<Extremes>,
+    /// Of every net of the machine, lowest and highest.
+    all: Vec<(f64, f64)>,
     /// Chips whose firmware ran at the end of some pattern.
     ran: BTreeSet<usize>,
 }
@@ -456,6 +467,7 @@ fn pressed(stand: &Stand, mad: &Mad, stop: StopId, cancel: &AtomicBool, seconds:
     } else {
         at_the_ends(|share| Run::begin(stand, mad, cancel, duration, share), &all, button, halt.within, &cuts)?
     };
+    let air = in_the_air(stand, &mut run, &rest, halt.within, &cuts, &before.all)?;
     let let_go = |i: usize| match (itself.nets[i].beyond, moved.nets[i].beyond) {
         (Some(_), _) => LetGo::Itself,
         (None, Some(_)) => LetGo::Firmware,
@@ -482,6 +494,8 @@ fn pressed(stand: &Stand, mad: &Mad, stop: StopId, cancel: &AtomicBool, seconds:
             let more = if share > 0.0 { "more" } else { "less" };
             let when = format!("with {:.0} % {more} from every supply, seen first with {}", share.abs() * 100.0, said(stand, mad, first));
             alive(&halt.name, &net, cut.range, v, &when)
+        } else if let Some((parts, v)) = air.as_ref().and_then(|(parts, volts)| Some((parts, volts[i]?))) {
+            floats(&halt.name, &net, cut.range, v, parts)
         } else if let Some(j) = seen.jolt {
             jumps(&halt.name, &net, cut.range, &j, &said(stand, mad, j.first))
         } else {
@@ -571,6 +585,57 @@ fn by_chance(stand: &Stand, run: &mut Run, rest: &(Snapshot, State), within: f64
     Ok(volts.iter().any(Option::is_some).then_some((parts, volts)))
 }
 
+/// What transistors do whose gates nothing holds after the press: each gate is drawn to the lowest or the highest voltage that it had
+/// before, by no more than [`AIR`]. Those that suffice alone, else all that were drawn.
+fn in_the_air(
+    stand: &Stand,
+    run: &mut Run,
+    rest: &(Snapshot, State),
+    within: f64,
+    cuts: &[(NetId, Range)],
+    before: &[(f64, f64)],
+) -> Result<Option<Chance>, Diag> {
+    let d = &stand.whole.design;
+    let mut gates: BTreeMap<NetId, BTreeSet<&str>> = BTreeMap::new();
+    for p in &d.parts {
+        for e in p.elements.iter().filter(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos)) {
+            if let Some(Node::Pin(pin)) = e.nodes.get(1)
+                && let Some(net) = p.pins[*pin]
+                && net != d.ground
+            {
+                gates.entry(net).or_default().insert(&p.path);
+            }
+        }
+    }
+    let mut drawn = |which: &[NetId], high: bool| -> Result<Vec<Option<f64>>, Diag> {
+        run.back(rest)?;
+        for net in which {
+            let volts = if high { before[*net].1 } else { before[*net].0 };
+            run.s.inject(None, *net, Injection::Source { volts, ohms: AIR })?;
+        }
+        run.go(Pattern::All(Does::Open), within.max(LONG))?;
+        cuts.iter().map(|(net, range)| Ok(Some(run.s.volts(0, *net)?).filter(|v| !range.contains(*v)))).collect()
+    };
+    let every: Vec<NetId> = gates.keys().copied().collect();
+    for high in [true, false] {
+        let volts = if every.is_empty() { Vec::new() } else { drawn(&every, high)? };
+        if volts.iter().all(Option::is_none) {
+            continue;
+        }
+        let mut alone: BTreeSet<&str> = BTreeSet::new();
+        for (net, parts) in &gates {
+            if drawn(&[*net], high)?.iter().any(Option::is_some) {
+                alone.extend(parts);
+            }
+        }
+        if alone.is_empty() {
+            alone.extend(gates.values().flatten());
+        }
+        return Ok(Some((alone.into_iter().map(String::from).collect(), volts)));
+    }
+    Ok(None)
+}
+
 /// From what the package of a transistor says: "the gate rests at -0.67 V: the threshold is anywhere from -0.50 V to -1.30 V, ..".
 fn least_threshold(text: &str) -> Option<f64> {
     let (_, range) = text.strip_prefix("the gate rests at ")?.split_once(" from ")?;
@@ -620,12 +685,26 @@ fn jumps(stop: &str, net: &str, range: Range, j: &Jolt, when: &str) -> Diag {
     Diag::warning("J025", text).help(help)
 }
 
-fn pieces(stop: &str, net: &str, range: Range, v: f64, parts: &[String]) -> Diag {
+fn some(parts: &[String]) -> String {
     let more = parts.len().saturating_sub(NAMED);
-    let mut names = parts[..parts.len() - more].join(", ");
-    if more > 0 {
-        names += &format!(" and {more} more");
-    }
+    let names = parts[..parts.len() - more].join(", ");
+    if more > 0 { format!("{names} and {more} more") } else { names }
+}
+
+fn floats(stop: &str, net: &str, range: Range, v: f64, parts: &[String]) -> Diag {
+    let text = format!(
+        "{net} still gets {} after `{stop}`, and {} is the limit, if the gate of {} keeps the charge that it had: nothing holds it",
+        volts(v),
+        limit(range, v),
+        some(parts)
+    );
+    let help = "how long a gate in the air keeps its charge depends on dirt and weather: a resistor of 100 kohm or less between gate and \
+                source turns the transistor off";
+    Diag::warning("J025", text).help(help)
+}
+
+fn pieces(stop: &str, net: &str, range: Range, v: f64, parts: &[String]) -> Diag {
+    let names = some(parts);
     let text = format!(
         "{net} still gets {} after `{stop}`, and {} is the limit, if the board has pieces of {names} with the lowest threshold of their datasheet",
         volts(v),

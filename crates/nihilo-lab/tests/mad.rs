@@ -196,6 +196,20 @@ fn a_pin_that_shorts_the_supply() {
     assert!(verdict == Verdict::Damaged && said[0].message.contains("p/mcu.PC1 high"), "{}", said[0].message);
 }
 
+/// Without the 100k at its gate the switch of the good machine has nothing that turns it off but leaks.
+#[test]
+fn a_gate_in_the_air() {
+    let root = machine("air", "", "L");
+    let board = root.join("board/hw/main.nhl");
+    let text = std::fs::read_to_string(&board).unwrap();
+    assert!(text.contains("; q2.G -- r3: Res(100k) -- GND"));
+    std::fs::write(&board, text.replace("; q2.G -- r3: Res(100k) -- GND", "")).unwrap();
+    let r = attacked(&root, &[]);
+    let (verdict, said) = halt(&r);
+    assert_eq!((verdict, said[0].severity), (Verdict::Recovered, Severity::Warning), "{}", said[0].message);
+    assert!(said[0].message.contains("if the gate of b/q2 keeps the charge that it had"), "{}", said[0].message);
+}
+
 /// 377 ohm beside the switch, 100 ohm and the 1k of the board behind it: 0.97 V of 5 V, 1.06 V of 5.5 V, and 1 V is allowed.
 #[test]
 fn a_supply_that_gives_a_tenth_more() {

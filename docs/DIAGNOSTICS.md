@@ -819,8 +819,9 @@ once more with a tenth more and once with a tenth less from all supplies of the 
   datasheet as well, and the message then names it. If the net falls while all pins rest, it says so: then capacitors need longer
   than `within`, or a smaller resistor beside them.
 - A warning: the net gets there only while nothing draws from it, and 10 kohm to ground keep it within its limit: it may just keep its
-  charge. Or it gets there for a moment only, never longer than 20 us at a stretch and in no pattern for more than a hundredth of its
-  time; the message has the peak, the longest time and the share, for whoever reads it to judge. The 10 kohm, the 20 us and the
+  charge. Or the gate of a transistor hangs in the air after the press, so that 10 Mohm draw it back to where it was: the machine may
+  stop, or not for as long as the gate keeps its charge. Or it gets there for a moment only, never longer than 20 us at a stretch and in no pattern for more than a hundredth of its
+  time; the message has the peak, the longest time and the share, for whoever reads it to judge. The 10 kohm, the 10 Mohm, the 20 us and the
   hundredth are estimates of ours and no rule of any standard. A rail that jumps when a short on it opens can take the gate of a
   P channel along.
 - A note: the highest voltage that the net had. If it was as low before the button was pressed, the message says that this shows nothing.
@@ -831,8 +832,7 @@ once more with a tenth more and once with a tenth less from all supplies of the 
 J023 is the same thing seen in a scenario that presses the button.
 
 That firmware gone mad found no way does not mean that there is none. It cannot see a beat that comes from outside, boards whose
-grounds no wire joins or only a thin one, a gate that hangs on the line of another board and keeps its charge, and chips without
-a model. A pin that needs another rhythm, a resistor at the end of its tolerance or a transistor whose package does not know the
+grounds no wire joins or only a thin one, and chips without a model. A pin that needs another rhythm, a resistor at the end of its tolerance or a transistor whose package does not know the
 range of its threshold stay unseen, too. So the proof and this both have to be content. `untouched` in the data names the wired pins that this firmware cannot move, such as those of a debugger.
 
 ### J030 - A pair the wrong way round
