@@ -1284,6 +1284,19 @@ fn a_battery_beside_a_socket() {
     assert_eq!(found("net VU 5V\ns.VBUS -- VU\nVU -- e: Rectifier -- VIN\nVB -- d: Rectifier -- VIN"), [""; 0]);
 }
 
+/// A charger for 0.5 A in a device that takes 2 A: the cell beside it gives the rest.
+#[test]
+fn a_charger_carries_no_more_than_it_has() {
+    let base = BASE.replace("supply-current 100mA", "supply-current 3A");
+    let found = |more: &str| {
+        let charger = "net VB 4.2V amps 2A\nc: Charger\nc.IN -- VIN\nc.GND -- GND\nc.BAT -- VB\nVB -- r: Watt(1k) -- GND";
+        let all = severity(&format!("use checked\ndevice T {{ {base}\n{charger}\n{more}\n}}"));
+        all.into_iter().filter(|c| c.starts_with("C024")).collect::<Vec<_>>()
+    };
+    assert_eq!(found(""), ["C024?"]);
+    assert_eq!(found("h: Holder\nh.PLUS -- VB\nh.MINUS -- GND"), [""; 0]);
+}
+
 /// The two transistors of a half bridge are never on at once.
 #[test]
 fn a_shunt_under_a_half_bridge() {
