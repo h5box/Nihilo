@@ -1,0 +1,39 @@
+use passive
+use battery/cells
+use power/usb-c-3v3
+use world/usb-host
+
+device CellDirectC016 {
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    // Non-rechargeable CR2032 wired directly to 3.3 V LDO output (no C016).
+    coin: Cr2032
+    coin.PLUS -- V3V3
+    coin.MINUS -- GND
+
+    // Bare 18650 Li-ion cell wired directly to 5 V USB VBUS (no C016).
+    cell: Inr18650P30b
+    cell.PLUS -- VBUS
+    cell.MINUS -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+    }
+
+    board {
+        size 45mm x 35mm
+        place usb.j edge left
+    }
+}
+
+scenario run for 200ms {
+    expect volts V3V3 3V..3.6V from 25ms
+}
