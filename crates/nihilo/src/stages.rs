@@ -7,6 +7,7 @@ use crate::{Context, Outcome, pieces};
 use nihilo_fab::{LayoutOptions, Shown};
 use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
+use nihilo_lab::faults::{self, FaultsOptions, FaultsReport};
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lab::{RedteamOptions, Watch, coverage, play, redteam_kept, test_plan};
 use nihilo_lang::{Project, closest};
@@ -266,6 +267,20 @@ pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> 
     Ok(r)
 }
 
+/// What broken parts do to the device: all that `nihilo faults` has found out before, or else what comes of
+/// each at its first moment. None when the device promises nothing for that.
+pub fn broken(s: &Sound, w: &mut Watch) -> Result<Option<FaultsReport>, Diags> {
+    let (store, d) = (Kept::new(&s.project, "faults"), &s.design);
+    if d.safety.is_none() {
+        return Ok(None);
+    }
+    if let Some(r) = faults::known(&s.project, d, &FaultsOptions::default(), &store)? {
+        return Ok(Some(r));
+    }
+    let first = FaultsOptions { rounds: 1, ..FaultsOptions::default() };
+    faults::faults(&s.project, d, &first, &store, w).map(Some)
+}
+
 /// Currents by the state of the whole source: what flows is up to the firmware as well.
 fn of_source(p: &Project) -> Option<String> {
     let source = source_state(p).ok()?;
@@ -316,6 +331,12 @@ pub fn planned(s: &Sound, image: &Image, l: &Layout, f: &[Firmware], w: &mut Wat
     let plan = test_plan(&s.project, d, l, f, w)?;
     store.put(&name, &(&plan, kept::whose(d, &plan.notes)));
     Ok(plan)
+}
+
+/// Whether the test of these boards was planned before, and what it finds.
+pub fn tested_before(s: &Sound, image: &Image, l: &Layout, f: &[Firmware]) -> bool {
+    let plan = Kept::new(&s.project, "plan").get::<(TestPlan, Vec<Option<PartId>>)>(&tested(s, image, l, f, &TestPlan::default()));
+    plan.is_some_and(|(plan, _)| Kept::new(&s.project, "coverage").get::<Coverage>(&tested(s, image, l, f, &plan)).is_some())
 }
 
 /// What a test finds of all that can be wrong with a board, unless that is known.

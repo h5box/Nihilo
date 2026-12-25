@@ -202,9 +202,12 @@ typedef struct nh_shaft {
     double lowest, highest;
     double rotor;   /* what the parts say of the inertia */
     double fastest; /* rad/s either way, since the statistics began */
+    /* rad that it went either way, and the integral of the squared speed where something is viscous. */
+    double path, square;
     /* It belongs to bodies: then all that hangs on it has this inertia, with the rotor, and this torque. */
     bool lent;
     double lent_inertia, lent_torque;
+    double load_inertia, load; /* the same without the stops of the link */
 } nh_shaft;
 /* What one pin adds to its shaft. */
 typedef struct nh_turner {
@@ -212,6 +215,9 @@ typedef struct nh_turner {
     /* Torque of the motor among the elements of the part until it is asked again, and what it was at that moment. */
     double drive, seen;
     bool stops;
+    /* J that the part has given to the shaft, without that motor and less its own friction, up to the moment at
+     * which the shaft was at `angle` after `path` and `square`. */
+    double work, angle, path, square;
 } nh_turner;
 
 typedef enum { NH_SET, NH_PULSE, NH_AMBIENT, NH_SEND, NH_PARAM, NH_HANG } nh_deed_kind;
@@ -352,6 +358,7 @@ void nh_put(nh_device *d, int pin, nh_out out);
 bool nh_has_held(nh_device *d, int pin);
 /* It has ever driven its net high, by itself or in a train of pulses. */
 bool nh_has_raised(nh_device *d, int pin);
+bool nh_has_hung(nh_device *d, int pin);
 /* A train of pulses does so. */
 void nh_raises(nh_device *d, int pin);
 /* A change that the circuit heard of. */
@@ -603,6 +610,8 @@ void nh_talk_edge(nh_device *d, int part, int pin, bool high);
 void nh_talk_pin(nh_device *d, int pin);
 void nh_talk_param(nh_device *d, int param);
 void nh_talk_touch(nh_device *d, int net, const nh_injection *what);
+/* See nh_hangs(). */
+bool nh_talk_hangs(const nh_device *d, int pin);
 /* The pin is told something else. */
 void nh_train_ends(nh_device *d, int pin);
 /* Whether pulses or a character are under way at an output, and the level that it has at this moment. */
@@ -632,9 +641,11 @@ void nh_shaft_start(nh_device *d);
 nh_shaft nh_shaft_look(const nh_device *d, int net); /* as it is now */
 void nh_shaft_reset_stats(nh_device *d);
 /* From now on it goes on from here, with this inertia, and with this torque besides that of the parts. */
-void nh_shaft_lend(nh_device *d, int net, double angle, double speed, double inertia, double torque);
+void nh_shaft_lend(nh_device *d, int net, const nh_lent *lent);
 /* What a part has said about its shafts is gone with its supply. */
 void nh_shaft_power(nh_device *d, int part);
+/* J that has left this part through its shafts since the statistics began; less than 0 if they have brought it some. */
+double nh_shaft_work(const nh_device *d, int part);
 /* Motors and shafts tell each other what they do. */
 void nh_shaft_due(nh_device *d);
 

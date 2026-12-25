@@ -119,7 +119,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 10;
+const PROTOCOL: u32 = 12;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -498,6 +498,28 @@ impl Session {
         let (values, rest) = answer.as_chunks::<8>();
         let all: Vec<_> = all.zip(values).map(|((p, s), v)| (p, s, f64::from_ne_bytes(*v))).collect();
         if rest.is_empty() && all.len() == values.len() { Ok(all) } else { Err(self.link.distrust()) }
+    }
+
+    /// Parts that are a battery, what a full one holds, A s, and how full it is.
+    pub fn batteries(&mut self, node: usize) -> Result<Vec<(PartId, f64, f64)>, Diag> {
+        let d = &self.known.design;
+        let first = |p: &nihilo_ir::Part| p.elements.first().filter(|e| e.kind == nihilo_ir::ElementKind::Battery).map(|e| e.name.clone());
+        let named = d.parts.iter().enumerate().filter_map(|(id, p)| Some((id, first(p)?)));
+        let found: Vec<_> = named.filter_map(|(id, e)| Some((id, self.known.numbers.param(d, id, &e, "coulombs")?))).collect();
+        if found.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut w = Writer::default();
+        w.index(self.known.node(Some(node))?);
+        w.u32(2 * found.len());
+        for &(_, param) in &found {
+            w.index(Some(param));
+            w.0.extend((-1 - param as i32).to_ne_bytes());
+        }
+        let answer = self.ask(Request::Params, &w)?;
+        let mut r = Reader(&answer);
+        let read = |(part, _): &(PartId, usize)| Some((*part, r.f64()?, r.f64()?));
+        found.iter().map(read).collect::<Option<Vec<_>>>().ok_or_else(|| self.link.distrust())
     }
 
     /// Keeps the core from starting, as on a chip nobody has programmed yet. When

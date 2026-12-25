@@ -953,7 +953,8 @@ Layouts, runs of scenarios, attacks, the test of finished boards with what it fi
 verdicts of `evolve` can be repeated to the last digit, so `build/cache` keeps each under
 the hash of all it follows from, this very program included (`nihilo_lab::kept`). A change
 of the board plays no scenario again, a change of one scenario only that one, and neither
-firmware nor scenarios route anything again. Of the attacks each is kept as soon as it is
+firmware nor scenarios route anything again. The proof of a stop of a machine is kept as well, under
+what it reads of it (`read_by_a_proof`): parts, nets, cables and the stop itself. Of the attacks each is kept as soon as it is
 over, so that whoever was interrupted goes on where he was; the places in the source at
 which findings point are not kept but found again. All kinds have room for 1 GB each; what
 has not been used for longest goes first. Whatever is kept there carries a hash of its own:
@@ -1034,6 +1035,12 @@ A variant gets an image of its own if its firmware would read something else in
 first one, with their own values from `Session::start`. Runs at the ends of a tolerance
 always keep the image, because that is what will be flashed. Verdicts without findings
 are kept.
+
+**faults** puts each fault of `list.rs` into a running device. Values are set by `Session::param`, pins open
+and touch by switches of which `image.rs` puts up to 16 into one image, so that 25 circuits need one. Each image plays every story once sound:
+that gives the snapshots from which the faults begin and what they are compared with. `watch.rs` judges the promises step by
+step, `told.rs` whether anybody could notice, `moments.rs` chooses when. The rounds: one moment, the
+other moments, the next start with second faults and accidents, what is excluded.
 
 **redteam** makes first what is cheap and often deadly (`Attack::first`: a spark into each contact, a
 wire that slips to the contact beside, a supply the wrong way round) and `fab` makes these even for a board
@@ -1180,6 +1187,12 @@ firmware and gives it the wired pins. What each pin does stands in its RAM, and 
 RAM proves that it runs: a pattern counts only for as long as all controllers do that still can. After the press all pins are low, so that nothing
 from before is taken for something new, and a snapshot of that moment lets each pin be tried alone.
 
+A single device (`nihilo-lab/src/redteam/mad.rs`) plays its scenarios with that firmware, once for each way to hold the pins, from the start and
+without what `Send` and the promises to a terminal would mean to sound firmware. The run stops every 10 ms, or ten times in the shortest `within`,
+for its numbers and to tell the pins again. A promise with `within` is broken by pieces that were outside from beginning to end and
+last longer together; without it an extreme decides, and for currents and frequencies the average of the last second. Pins move at 1 kHz there, because an edge
+costs as much as a millisecond of rest.
+
 ### Steps from outside
 
 `nihilo step` lets a program outside close a loop around a device or a machine: a policy that is trained, a
@@ -1221,7 +1234,9 @@ programming pin and the line on which the board sends (`Q008` names the net that
 without). `SerialPort::rx` is empty if no contact reaches the line on which the board listens:
 then the jig hears the firmware and does not talk to it. With several controllers each needs the
 programming tool on a contact of its own; the jig writes one after the other, and the board runs
-only when the last has its firmware. The line it listens to is the one that leads to a terminal.
+only when the last has its firmware. The line it listens to is the one that leads to a terminal, or to a
+node of `world/serial-node`: with `SerialPort::pair` `tx` and `rx` are wires A and B of an RS-485 bus, with `hex` texts are
+bytes written as numbers.
 
 `TestPlan` says what happens, in the order that protects the board: resistances and
 capacitances while it is off, power with a current limit, voltages, supply current, firmware,
@@ -1241,7 +1256,9 @@ of simulations:
    shares), in the room (15 to 35 °C), in the supply of the jig (±2 %) and in what else the
    world does to them: anything within `StimulusDef::bench`, or where a package does not say
    what there is on a test bench, within the whole range. What a scenario changes and no package
-   says anything about stays as it starts, and the plan says so (`Q010`). As many boards as
+   says anything about stays as it starts, and the plan says so (`Q010`). What a switch lets through
+   (`operating` from 0 V on) is no scatter of a voltage that it makes. The current limit of the supply is twice what the
+   nominal board takes, or what it takes with those states at their ends. As many boards as
    the next power of two are simulated, each value at one edge or the other as a Hadamard
    matrix says. That gives the effect of every value by itself, their sum the worst board, and
    the two boards at the ends of every chosen reading are simulated as well. What follows

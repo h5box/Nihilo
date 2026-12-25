@@ -1,0 +1,204 @@
+// The electronics of the moteus controller r4.11, https://github.com/mjbots/moteus, after hw/controller/r4.11, as far as
+// its firmware can tell the difference: other transistors, another transceiver, less capacitance, no second encoder,
+// and 3.3 V from outside. The motor is the one that its maker sells with it.
+use mcu/stm32e // mcu/stm32 with a flash of 512 KiB, see tests/moteus.rs
+use passive
+use encoder/magnetic
+use motor/brushless
+use transistor/mosfet
+use gate-driver/drv8323
+use comms/can
+use world/bench-supply
+use world/can-node
+use moteus-bench
+
+device Controller {
+    net V3V3 3.3V
+    net VBUS 24V
+    net GND ground
+    net CANH
+    net CANL
+    net TORQUE
+    mcu: Stm32g474rb
+    mcu.VBAT -- V3V3
+    mcu.VDD_16 -- V3V3
+    mcu.VDD_32 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDD_64 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VREF -- V3V3
+    mcu.VSS_15 -- GND
+    mcu.VSS_31 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSS_63 -- GND
+    mcu.VSSA -- GND
+    V3V3 -- c1: Cap(100nF) -- GND
+    V3V3 -- c2: Cap(1uF) -- GND
+    mcu.PG10 -- cr: Cap(100nF) -- GND
+    // hardware revision 4.10 and 4.11
+    mcu.PA10 -- GND
+
+    u: Drv8353s
+    u.VM -- VBUS
+    u.VDRAIN -- VBUS
+    u.GND -- GND
+    u.AGND -- GND
+    u.EP -- GND
+    u.VREF -- V3V3
+    u.CPL -- cfly: Cap(100nF, volts: 50V) -- u.CPH
+    u.VCP -- cvcp: Cap(1uF, volts: 25V) -- VBUS
+    u.DVDD -- cdvdd: Cap(1uF) -- GND
+    u.VGLS -- cvgls: Cap(1uF, volts: 25V) -- GND
+    VBUS -- cb1: Cap(10uF, volts: 50V) -- GND
+    VBUS -- cb2: Cap(10uF, volts: 50V) -- GND
+    VBUS -- cb3: Cap(10uF, volts: 50V) -- GND
+    VBUS -- cb4: Cap(10uF, volts: 50V) -- GND
+    mcu.PB6 -- u.nFAULT
+    mcu.PA5 -- u.SCLK
+    mcu.PA6 -- u.SDO
+    mcu.PA7 -- u.SDI
+    mcu.PC4 -- u.nSCS
+    mcu.PA3 -- u.ENABLE
+    net HIZ
+    mcu.PB7 -- HIZ
+    u.INLA -- HIZ
+    u.INLB -- HIZ
+    u.INLC -- HIZ
+    mcu.PA0 -- u.INHA
+    mcu.PA1 -- u.INHB
+    mcu.PA2 -- u.INHC
+    mcu.PB12 -- c57: Cap(10nF) -- GND
+    V3V3 -- r7: Res(10k) -- mcu.PA8
+
+    mcu.PB0 -- c58: Cap(1nF) -- GND
+    mcu.PB1 -- c59: Cap(1nF) -- GND
+    mcu.PB2 -- c60: Cap(1nF) -- GND
+    V3V3 -- rl1: Res(10k) -- mcu.PF0
+    V3V3 -- rl2: Res(10k) -- mcu.PF1
+    t: Tcan3414
+    t.VCC -- V3V3
+    t.GND -- GND
+    t.SHDN -- GND
+    t.STB -- GND
+    t.TXD -- mcu.PA12
+    t.RXD -- mcu.PA11
+    t.CANH -- CANH
+    t.CANL -- CANL
+    CANH -- t1: Res(120ohm) -- CANL
+    CANH -- t2: Res(120ohm) -- CANL
+
+    qah: Tpn19008qm
+    qal: Tpn19008qm
+    qah.D -- VBUS
+    qah.S -- u.SHA
+    qal.D -- u.SHA
+    qal.S -- u.SPA
+    u.SNA -- GND
+    qbh: Tpn19008qm
+    qbl: Tpn19008qm
+    qbh.D -- VBUS
+    qbh.S -- u.SHB
+    qbl.D -- u.SHB
+    qbl.S -- u.SPB
+    u.SNB -- GND
+    qch: Tpn19008qm
+    qcl: Tpn19008qm
+    qch.D -- VBUS
+    qch.S -- u.SHC
+    qcl.D -- u.SHC
+    qcl.S -- u.SPC
+    u.SNC -- GND
+
+    m: Mj5208
+    enc: As5047p
+    enc.VDD -- V3V3
+    enc.VDD3V3 -- V3V3
+    enc.GND -- GND
+    enc.Test -- GND
+    enc.CSn -- mcu.PB11
+    enc.CLK -- mcu.PB13
+    enc.MISO -- mcu.PB14
+    enc.MOSI -- mcu.PB15
+    enc.A -- mcu.PB5
+    enc.B -- mcu.PB4
+    m.SHAFT -- enc.SHAFT
+    m.U -- u.SHA
+    m.V -- u.SHB
+    m.W -- u.SHC
+    harness {
+        V3V3 -- rfault: Ohms(ohms: 2k) -- u.nFAULT
+        V3V3 -- rsdo: Ohms(ohms: 2k) -- u.SDO
+        u.SOA -- r15: Ohms(ohms: 22ohm) -- mcu.PB0
+        u.SOB -- r16: Ohms(ohms: 22ohm) -- mcu.PB1
+        u.SOC -- r17: Ohms(ohms: 22ohm) -- mcu.PB2
+        VBUS -- r5: Ohms(ohms: 100k) -- mcu.PB12 -- r6: Ohms(ohms: 4.7k) -- GND
+        V3V3 -- r8: Ohms(ohms: 47k) -- mcu.PA9 -- r9: Ohms(ohms: 10k) -- GND
+        u.GHA -- rgah: Ohms(ohms: 7.5ohm) -- qah.G
+        u.GLA -- rgal: Ohms(ohms: 7.5ohm) -- qal.G
+        u.GHB -- rgbh: Ohms(ohms: 7.5ohm) -- qbh.G
+        u.GLB -- rgbl: Ohms(ohms: 7.5ohm) -- qbl.G
+        u.GHC -- rgch: Ohms(ohms: 7.5ohm) -- qch.G
+        u.GLC -- rgcl: Ohms(ohms: 7.5ohm) -- qcl.G
+        u.SPA -- sa: Ohms(ohms: 0.5mohm) -- GND
+        u.SPB -- sb: Ohms(ohms: 0.5mohm) -- GND
+        u.SPC -- sc: Ohms(ohms: 0.5mohm) -- GND
+        logic: BenchSupply
+        logic.P -- V3V3
+        logic.N -- GND
+        source: BenchSupply
+        source.P -- VBUS
+        source.N -- GND
+        brake: Brake
+        brake.TORQUE -- TORQUE
+        brake.GND -- GND
+        m.SHAFT -- brake.SHAFT
+        hub: CanNode(rate: 1MHz, fast: 5MHz)
+        hub.H -- CANH
+        hub.L -- CANL
+        hub.GND -- GND
+    }
+}
+
+// Frames after docs/protocol of moteus: from node 0 to node 1, which shall answer.
+scenario turns for 640ms {
+    at 0s set logic.volts 3.3V
+    at 0s set source.volts 24V
+    // 40 01: a line for its console. What the motor is, and that it may turn for ever.
+    // conf set motor.poles 14
+    at 40ms send hub "00008001##1400118636F6E6620736574206D6F746F722E706F6C65732031340A5050505050\n"
+    // conf set motor.resistance_ohm 0.047
+    at 44ms send hub "00008001##1400124636F6E6620736574206D6F746F722E726573697374616E63655F6F686D20302E3034370A505050505050505050\n"
+    // conf set motor.inductance_d_H 0.0000286
+    at 48ms send hub "00008001##1400128636F6E6620736574206D6F746F722E696E64756374616E63655F645F4820302E303030303238360A5050505050\n"
+    // conf set motor.inductance_q_H 0.0000286
+    at 52ms send hub "00008001##1400128636F6E6620736574206D6F746F722E696E64756374616E63655F715F4820302E303030303238360A5050505050\n"
+    // conf set motor.Kv 304
+    at 56ms send hub "00008001##1400116636F6E6620736574206D6F746F722E4B76203330340A50505050505050\n"
+    // conf set servopos.position_min nan
+    at 60ms send hub "00008001##1400123636F6E662073657420736572766F706F732E706F736974696F6E5F6D696E206E616E0A50505050505050505050\n"
+    // conf set servopos.position_max nan
+    at 64ms send hub "00008001##1400123636F6E662073657420736572766F706F732E706F736974696F6E5F6D6178206E616E0A50505050505050505050\n"
+    // 01 00 0A: position mode. 0C 06 20: position (none), velocity, feedforward torque, scales of kp and kd, most torque
+    // of 0.5 Nm. 1F 01 and 1D 0F: tell position, velocity, torque and fault. A command is good for 100 ms.
+    // First 5 turns in a second with a free shaft ...
+    at 80ms send hub "00008001##101000A0C06200000C07F0000A040000000000000803F0000803F0000003F1F011D0F5050505050505050505050505050\n"
+    at 120ms send hub "00008001##101000A0C06200000C07F0000A040000000000000803F0000803F0000003F1F011D0F5050505050505050505050505050\n"
+    at 160ms send hub "00008001##101000A0C06200000C07F0000A040000000000000803F0000803F0000003F1F011D0F5050505050505050505050505050\n"
+    at 200ms send hub "00008001##101000A0C06200000C07F0000A040000000000000803F0000803F0000003F1F011D0F5050505050505050505050505050\n"
+    at 240ms send hub "00008001##101000A0C06200000C07F0000A040000000000000803F0000803F0000003F1F011D0F5050505050505050505050505050\n"
+    at 280ms send hub "00008001##101000A0C06200000C07F0000A040000000000000803F0000803F0000003F1F011D0F5050505050505050505050505050\n"
+    at 320ms send hub "00008001##101000A0C06200000C07F0000A040000000000000803F0000803F0000003F1F011D0F5050505050505050505050505050\n"
+    at 360ms send hub "00008001##101000A0C06200000C07F0000A040000000000000803F0000803F0000003F1F011D0F5050505050505050505050505050\n"
+    // ... then the shaft is held, and it pushes with 0.3 Nm, and the other way.
+    at 400ms set brake.drives 1
+    at 400ms send hub "00008001##101000A0C06200000C07F000000009A99993E00000000000000000000003F1F011D0F5050505050505050505050505050\n"
+    at 440ms send hub "00008001##101000A0C06200000C07F000000009A99993E00000000000000000000003F1F011D0F5050505050505050505050505050\n"
+    at 480ms send hub "00008001##101000A0C06200000C07F000000009A99993E00000000000000000000003F1F011D0F5050505050505050505050505050\n"
+    at 520ms send hub "00008001##101000A0C06200000C07F000000009A9999BE00000000000000000000003F1F011D0F5050505050505050505050505050\n"
+    at 560ms send hub "00008001##101000A0C06200000C07F000000009A9999BE00000000000000000000003F1F011D0F5050505050505050505050505050\n"
+    at 600ms send hub "00008001##101000A0C06200000C07F000000009A9999BE00000000000000000000003F1F011D0F5050505050505050505050505050\n"
+    // Its angles grow clockwise, as those of the encoder do. The motor itself takes 0.0129 Nm for its friction, and
+    // its teeth up to 0.005 Nm.
+    expect volts TORQUE -2.93V..-2.81V from 480ms to 515ms
+    expect volts TORQUE 2.81V..2.93V from 600ms
+}

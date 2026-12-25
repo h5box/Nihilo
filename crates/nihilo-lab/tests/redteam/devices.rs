@@ -49,6 +49,24 @@ part Coil {
 }
 ";
 
+/// A motor whose shaft somebody may hold.
+const FAN: &str = "package \"1.0.0\"
+brief \"A fan\"
+part Fan {
+    class motor
+    brief \"Takes 5 mA, and 20 mA when something holds it\"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    stimulus held 0 0..1 \"whether something holds the shaft\"
+    model { resistor turns A B ohms 660ohm; switch s A B ron 220ohm roff 10M closed held }
+    footprint \"fan\" {
+        pad 1 rect 1mm x 1mm at -1mm 0mm
+        pad 2 rect 1mm x 1mm at 1mm 0mm
+    }
+}
+";
+
 /// `hardware` with every `from` replaced, and the firmware with macros set.
 pub struct Case {
     pub hardware: &'static str,
@@ -75,8 +93,10 @@ impl Case {
             p.manifest.device.defines = self.defines.iter().map(|d| (d.to_string(), "1".to_string())).collect();
             p.overlay.insert("fw/main.c".into(), FIRMWARE.into());
         }
-        let files = [("package.nhl".to_string(), CONTACT.as_bytes().into())].into();
-        p.registry.insert(Package { path: "lab/contact".into(), files });
+        for (path, text) in [("lab/contact", CONTACT), ("lab/fan", FAN)] {
+            let files = [("package.nhl".to_string(), text.as_bytes().into())].into();
+            p.registry.insert(Package { path: path.into(), files });
+        }
         p.overlay.insert(p.manifest.device.hardware.clone(), text);
         let c = compile(&p);
         let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));

@@ -1,6 +1,7 @@
 //! `nihilo sim`
 
 use crate::check::checked_machine;
+use crate::hits::Hits;
 use crate::live::{self, Lived, live};
 use crate::stages::{Played, building, built, by_name, played, running, write_all};
 use crate::warmth::Boards;
@@ -12,6 +13,8 @@ use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
 use nihilo_motion::film::Film;
 use nihilo_motion::space::Pose;
 use nihilo_motion::{Shape, Solid};
+use nihilo_native::judge::lasting;
+use nihilo_native::who::{Share, Way, Who, who};
 use nihilo_native::{At, Motion, RunOptions, Session, Stand, findings, name_places};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -29,7 +32,7 @@ const LONG: f64 = 5.0;
 const LINES: usize = 40;
 const CHARS: usize = 200;
 
-#[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Debug, Default, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Sim {
     /// Scenarios to run; all of them when none is named
@@ -40,6 +43,11 @@ pub struct Sim {
     #[arg(long, value_name = "NET")]
     #[serde(default)]
     wave: Vec<String>,
+    /// Say who takes how much current from a net and who gives it, on average over the scenario and over its last
+    /// second, the most first: what empties the battery of a device that sleeps. May be repeated
+    #[arg(long, value_name = "NET", conflicts_with = "live")]
+    #[serde(default)]
+    who: Vec<String>,
     /// Show what lights and displays look like whenever it changes: colours of lights in the
     /// text, pictures of displays in build/sim
     #[arg(long)]
@@ -109,6 +117,7 @@ impl Sim {
         let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
         let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
         let waves = by_name("net", &self.wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
+        self.asked(d)?;
 
         let mut found = Diags::default();
         let image = match built(&s, &mut found, &mut ctx.watch()) {
@@ -153,13 +162,47 @@ impl Sim {
         if !kept.is_empty() {
             let _ = writeln!(text, "nothing has changed for {} since an earlier run, so it was not repeated", kept.join(", "));
         }
-        let (result, files) = (json!({ "runs": digest(d, &runs), "kept": kept }), files(d, &runs));
+        let (mut result, files) = (json!({ "runs": digest(d, &runs), "kept": kept }), files(d, &runs));
+        self.tell_who(d, &runs, &mut text, &mut result)?;
         let images = shown(&files);
         found.extend(findings(d, &runs));
         found.extend(nihilo_physics::overloaded_contacts(d, &runs));
         write_runs(&s.project.build_dir(), &runs, &files)?;
         s.answered(&runs, false);
         Ok(crate::Outcome { text, result, images, ..s.outcome(found) })
+    }
+
+    /// The nets of `--who`.
+    fn asked(&self, d: &Design) -> Result<Vec<NetId>, Diags> {
+        let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
+        let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
+        by_name("net", &self.who.iter().map(called).collect::<Vec<_>>(), &nets)
+    }
+
+    fn tell_who(&self, d: &Design, runs: &[SimReport], text: &mut String, result: &mut Value) -> Result<(), Diags> {
+        let nets = self.asked(d)?;
+        let mut all = Vec::new();
+        for r in runs {
+            for (i, n) in r.nodes.iter().enumerate() {
+                for &net in &nets {
+                    let who = who(d, n, net);
+                    text.push_str(&takers(d, r, i, n, net, &who));
+                    let named = |s: &Share| {
+                        let to = s.to.map(|n| &d.nets[n].name);
+                        json!({ "part": d.parts[s.part].path, "way": s.way, "to": to, "amps": s.amps, "at_end": s.at_end })
+                    };
+                    let uncounted: Vec<&String> = who.uncounted.iter().map(|p| &d.parts[*p].path).collect();
+                    all.push(json!({
+                        "scenario": r.scenario, "node": i, "net": d.nets[net].name, "end_seconds": n.end.as_ref().map(|e| e.seconds),
+                        "shares": who.shares.iter().map(named).collect::<Vec<_>>(), "uncounted": uncounted, "rest": who.rest,
+                    }));
+                }
+            }
+        }
+        if !all.is_empty() {
+            result["who"] = json!(all);
+        }
+        Ok(())
     }
 
     /// `more`: for each run of a machine what it has besides.
@@ -200,11 +243,23 @@ impl Sim {
         let amps = |a: f64| format_si(rounded(a), Unit::Ampere);
         let _ = writeln!(
             out,
-            "  supply    {} on average, {} at most, at {}",
+            "  supply    {} on average, {} at most, at {}{}",
             amps(n.supply.avg_amps),
             amps(n.supply.peak_amps),
-            format_si(rounded(n.supply.peak_at), Unit::Second)
+            format_si(rounded(n.supply.peak_at), Unit::Second),
+            unsettled(d, n).map_or(String::new(), |name| format!(", before {name} has come up"))
         );
+        for b in &n.batteries {
+            let _ = write!(out, "  battery   {}: {} on average", d.parts[b.part].path, amps(b.amps));
+            if let Some(lasts) = b.lasts() {
+                let _ = write!(out, ", a full one lasts {}", lasting(lasts));
+                // Coming up or a sleep in the end: the mean says little about either.
+                if b.at_end > 0.0 && !(0.8..1.25).contains(&(b.at_end / b.amps)) {
+                    let _ = write!(out, "; {} at the {} of the end", lasting(b.coulombs / b.at_end), amps(b.at_end));
+                }
+            }
+            out.push('\n');
+        }
         for f in &n.firmware {
             let whose = if n.firmware.len() > 1 { format!("{}: ", d.parts[f.chip].path) } else { String::new() };
             let _ = writeln!(
@@ -276,6 +331,14 @@ pub struct Moved {
     /// What the nets had that a stop cuts, and whether it may be so.
     pub cut: Vec<(bool, String)>,
     joints: Vec<Travel>,
+}
+
+/// The supply that is the first to have come up after the highest current, and soon: it charged the capacitors there.
+fn unsettled<'a>(d: &'a Design, n: &NodeReport) -> Option<&'a str> {
+    let late = d.nets.iter().zip(&n.nets).filter(|(net, _)| net.kind == NetKind::Power);
+    let soon = |t: &f64| (0.0..10e-3).contains(&(t - n.supply.peak_at)) && *t > n.supply.peak_at;
+    let late = late.filter_map(|(net, s)| Some((s.settled_at.filter(soon)?, net.name.as_str())));
+    late.min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, name)| name)
 }
 
 /// How far a joint went, how fast, and what its gear gave at most.
@@ -351,7 +414,7 @@ fn motion_table(m: &Machine, stand: &Stand, motion: &Motion) -> String {
 impl Sim {
     /// All units together, with their cables and what their motors move.
     fn machine(&self, project: &MachineProject, ctx: &mut Context) -> Done {
-        let (c, mut diags) = checked_machine(project, false)?;
+        let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
         diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
         let mut out = crate::Outcome { diags, sources: c.sources.clone(), ..crate::Outcome::default() };
         let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
@@ -416,6 +479,7 @@ impl Sim {
         write_runs(&project.root.join("build"), &runs, &files)?;
         out.images = shown(&files);
         out.result = json!({ "runs": told });
+        self.tell_who(&d, &runs, &mut out.text, &mut out.result)?;
         Ok(out)
     }
 }
@@ -539,6 +603,8 @@ pub fn together(
     let run = |i: usize, at: At| stand.play_while(&mut stand.start(fidelity)?, scenarios[i], &options, at);
     let all = side_by_side(&long, run, verdict, &mut ctx.watch())?;
     let (mut runs, mut more, mut tables, mut films) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let hits = Hits::new(m, &stand.moving, c.bodies.as_ref());
+    diags.extend(hits.notes.clone());
     let mut boards = Boards::new(c, m, &stand.whole);
     for (sc, p) in scenarios.iter().zip(all) {
         let mut p = match p {
@@ -579,6 +645,7 @@ pub fn together(
             let help = "look at build/sim before you believe it: joints far beyond their range, or links almost without mass";
             diags.push(Diag::warning("S008", text).at_opt(sc.origin.as_ref()).help(help));
         }
+        diags.extend(hits.judge(sc, &p.motion));
         let checks: Vec<CheckResult> = p.checks.into_iter().flatten().collect();
         let mut r = SimReport {
             passed: p.report.passed && checks.iter().all(|c| c.passed) && p.cut.iter().all(|x| x.check.passed),
@@ -714,6 +781,48 @@ fn console_file(r: &SimReport, node: usize, part: &str) -> String {
     format!("build/sim/{}/{part}.txt", folder(r, node))
 }
 
+/// Shares of a current that are smaller than this part of the largest are told by their number only.
+const SMALL_SHARE: f64 = 1e-4;
+
+/// The answer to `--who` as a table: over the scenario, and at its end.
+fn takers(d: &Design, r: &SimReport, node: usize, n: &NodeReport, net: NetId, who: &Who) -> String {
+    let amps = |a: f64| format_si(rounded(a), Unit::Ampere);
+    let name = &d.nets[net].name;
+    let on = if r.nodes.len() > 1 { format!(" of node {node}") } else { String::new() };
+    let end = n.end.as_ref().map(|e| format!(", and in its last {}", format_si(rounded(e.seconds), Unit::Second)));
+    let mut out = format!("{name}{on} in {}: on average{}\n", r.scenario, end.unwrap_or_default());
+    let size = |s: &Share| s.amps.abs().max(s.at_end.unwrap_or(0.0).abs());
+    let most = who.shares.iter().map(size).fold(0.0, f64::max);
+    let (told, small): (Vec<&Share>, Vec<&Share>) = who.shares.iter().partition(|s| size(s) > SMALL_SHARE * most);
+    let width = told.iter().map(|s| d.parts[s.part].path.chars().count()).max().unwrap_or(0);
+    for s in &told {
+        let way = match s.way {
+            Way::Takes => "takes",
+            Way::Gives => "gives",
+            Way::Either => "bears",
+        };
+        let to = s.to.filter(|_| s.way == Way::Takes).map_or(String::new(), |n| format!("  to {}", d.nets[n].name));
+        let at_end = s.at_end.map_or(String::new(), amps);
+        let line = format!("  {way}  {:width$}  {:>9}  {at_end:>9}{to}", d.parts[s.part].path, amps(s.amps));
+        out.extend([line.trim_end(), "\n"]);
+    }
+    if told.is_empty() {
+        out.push_str("  no part of this net has a current that is counted\n");
+    }
+    if !small.is_empty() {
+        let _ = writeln!(out, "  {} more with less than {}", small.len(), amps(SMALL_SHARE * most));
+    }
+    if let Some((whole, end)) = who.rest {
+        let end = end.map_or(String::new(), |e| format!(", {} in the end", amps(e)));
+        let _ = writeln!(out, "  not told apart: {}{end}: pins of signals, capacitors, inner branches of parts", amps(whole));
+    }
+    if !who.uncounted.is_empty() {
+        let names: Vec<&str> = who.uncounted.iter().map(|p| d.parts[*p].path.as_str()).collect();
+        let _ = writeln!(out, "  gives, but how much is not counted: {}", names.join(", "));
+    }
+    out
+}
+
 /// What terminals received, waves as tables, frames as pictures, by path below `build/sim`.
 fn files(d: &Design, runs: &[SimReport]) -> Vec<(String, Vec<u8>)> {
     let mut out = Vec::new();
@@ -760,8 +869,10 @@ pub fn digest(d: &Design, runs: &[SimReport]) -> Vec<Value> {
             true => json!({ "part": d.parts[f.part].path, "at": f.at, "file": frame_file(d, r, i, f) }),
             false => json!({ "part": d.parts[f.part].path, "at": f.at, "colour": picture::colour(f) }),
         };
+        let battery = |b: &BatteryUse| json!({ "part": d.parts[b.part].path, "used": b, "lasts_seconds": b.lasts() });
+        let batteries: Vec<Value> = n.batteries.iter().map(battery).collect();
         json!({
-            "consoles": consoles, "console_files": files, "log": n.log, "supply": n.supply, "firmware": n.firmware,
+            "consoles": consoles, "console_files": files, "log": n.log, "supply": n.supply, "batteries": batteries, "firmware": n.firmware,
             "parts": parts, "nets": nets, "waves": waves, "frames": n.frames.iter().map(frame).collect::<Vec<_>>(),
         })
     };
@@ -799,7 +910,10 @@ mod tests {
             all.sort_by_key(|(part, _)| *part);
             all
         });
+        let mut nets = vec![NetStress::default(); d.nets.len()];
+        nets[rail].settled_at = Some(0.157);
         let node = NodeReport {
+            nets,
             consoles: [("term".to_string(), "sentinel\nT=23.0\n".to_string())].into(),
             supply: SupplyUse { avg_amps: 0.0123456, peak_amps: 0.05, peak_at: 0.155, joules: 0.1, ..SupplyUse::default() },
             waves: vec![Wave::new(rail, vec![(0.0, 0.0), (0.1, 3.3), (1.0, 3.3)])],
@@ -819,7 +933,7 @@ mod tests {
         let runs = [run];
         let mute = SimReport { scenario: "mute".into(), passed: true, checks: Vec::new(), nodes: Vec::new(), ..runs[0].clone() };
 
-        let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), frames: true, exact: false, fine: false, live: None };
+        let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), who: Vec::new(), frames: true, exact: false, fine: false, live: None };
         // Nobody should take it for a proof.
         assert!(sim.text(&d, &[mute], &[], false).starts_with("mute         expects nothing   2.5 s simulated"));
         // Only somebody who has waited is told what for.
@@ -837,7 +951,7 @@ mod tests {
         for line in [
             "boot         FAILED   2.5 s simulated, 100 times real time",
             "  FAIL  lit oled 200..  1",
-            "  supply    12.35mA on average, 50mA at most",
+            "  supply    12.35mA on average, 50mA at most, at 155ms, before V3V3 has come up",
             "    | T=23.0",
             "  0V..3.3V  build/sim/boot/V3V3.csv  lowest at 0s, highest at 100ms",
             "  oled at 0.3 s  build/sim/boot/oled-0.3s.png",
@@ -846,6 +960,10 @@ mod tests {
         ] {
             assert!(text.contains(line), "{line}\n{text}");
         }
+        // A rail that is switched on much later has nothing to do with it.
+        let mut later = runs[0].clone();
+        later.nodes[0].nets[rail].settled_at = Some(0.4);
+        assert!(sim.text(&d, &[later], &[], true).contains("50mA at most, at 155ms\n"));
         let files = files(&d, &runs);
         assert_eq!(
             files.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(),

@@ -24,3 +24,7 @@ UsbC6,volts,,,20V,1
 UsbC6,ambient,,-30C,80C,1
 # Nor how many share these 5 A.
 UsbC6,max,VBUS,,,-
+# What may stand there is no matter of the socket: USB 2.0 and 3.1 want 4.75 V to 5.5 V at the connector.
+UsbC,operating,VBUS,,,-
+UsbC5V,operating,VBUS,,,-
+UsbC6,operating,VBUS,,,-

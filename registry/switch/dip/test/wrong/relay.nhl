@@ -1,0 +1,26 @@
+// S003
+// 60 mA through a contact that is made for 25 mA.
+use switch/dip
+use world/bench-supply
+use world/bench-load
+
+device Relay {
+    net V5 5V
+    net OUT
+    net GND ground
+    d: Dip4
+    d.A1 -- V5
+    d.B1 -- OUT
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+        OUT -- load: BenchLoad -- GND
+    }
+}
+
+scenario on for 100ms {
+    at 0s set supply.volts 5V
+    at 0s set d.number 1
+    at 5ms set load.amps 60mA over 1ms
+}

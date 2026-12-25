@@ -1,0 +1,162 @@
+package "1.0.0"
+brief "Small slide switches in a row, 1.27 mm apart, for an address"
+
+// Kingtek's page of the DSHP series: size, land pattern, 25 mA at 24 V while switching, 50 milliohm at most when new.
+// The drawing of DSHP06TSGET has the temperatures and the pins as well. All levers come OFF.
+// The switches bounce, and the model does not: read them once after the start, not as buttons.
+
+part Dip4 {
+    class switch
+    brief "Kingtek DSHP04TSGET, four switches, 25 mA at 24 V"
+    pin 1 A1 passive
+    pin 2 A2 passive
+    pin 3 A3 passive
+    pin 4 A4 passive
+    pin 5 B4 passive
+    pin 6 B3 passive
+    pin 7 B2 passive
+    pin 8 B1 passive
+    stimulus number 0 0..15 bench 0..0 "sum of the levers that are ON: 1 for the first, 2 for the second, 4, 8 and so on" hand "Set the levers of the switch to {}: the first counts 1, the second 2, each next one twice as much." "把四位拨码拨成 {}：第一位算 1，第二位算 2，往后每位加倍。"
+    model {
+        switch s1 A1 B1 ron 50mohm roff 100Mohm
+        switch s2 A2 B2 ron 50mohm roff 100Mohm
+        switch s3 A3 B3 ron 50mohm roff 100Mohm
+        switch s4 A4 B4 ron 50mohm roff 100Mohm
+    }
+    behavior "dip.c" { symbol dip }
+    rating { volts 24V; amps 25mA; ambient -40C..85C }
+    source {
+        maker "Kingtek"; mpn "DSHP04TSGET"; lcsc "C40736"
+        cpl 0deg; look-for "ON stands on the side away from pin 1"
+        price 0.5403USD; price 0.4221USD from 10; price 0.363USD from 30
+        price 0.2973USD from 69; price 0.2825USD from 483; price 0.2743USD from 966
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e6712018caedadf4d8b6d09e71411ce5.pdf"
+    }
+    footprint "DSHP04" {
+        pad 1 rect 0.76mm x 1.27mm at -1.905mm -3.81mm
+        pad 2 rect 0.76mm x 1.27mm at -0.635mm -3.81mm
+        pad 3 rect 0.76mm x 1.27mm at 0.635mm -3.81mm
+        pad 4 rect 0.76mm x 1.27mm at 1.905mm -3.81mm
+        pad 5 rect 0.76mm x 1.27mm at 1.905mm 3.81mm
+        pad 6 rect 0.76mm x 1.27mm at 0.635mm 3.81mm
+        pad 7 rect 0.76mm x 1.27mm at -0.635mm 3.81mm
+        pad 8 rect 0.76mm x 1.27mm at -1.905mm 3.81mm
+        pin1 -3.005mm -3.81mm
+    }
+    body 6.66mm x 5.4mm x 2.3mm color "#202020"
+    opening window 6.66mm x 5.4mm at 0mm 0mm 2.3mm
+}
+
+part Dip6 {
+    class switch
+    brief "Kingtek DSHP06TSGET, six switches, 25 mA at 24 V"
+    pin 1 A1 passive
+    pin 2 A2 passive
+    pin 3 A3 passive
+    pin 4 A4 passive
+    pin 5 A5 passive
+    pin 6 A6 passive
+    pin 7 B6 passive
+    pin 8 B5 passive
+    pin 9 B4 passive
+    pin 10 B3 passive
+    pin 11 B2 passive
+    pin 12 B1 passive
+    stimulus number 0 0..63 bench 0..0 "sum of the levers that are ON: 1 for the first, 2 for the second, 4, 8 and so on" hand "Set the levers of the switch to {}: the first counts 1, the second 2, each next one twice as much." "把六位拨码拨成 {}：第一位算 1，第二位算 2，往后每位加倍。"
+    model {
+        switch s1 A1 B1 ron 50mohm roff 100Mohm
+        switch s2 A2 B2 ron 50mohm roff 100Mohm
+        switch s3 A3 B3 ron 50mohm roff 100Mohm
+        switch s4 A4 B4 ron 50mohm roff 100Mohm
+        switch s5 A5 B5 ron 50mohm roff 100Mohm
+        switch s6 A6 B6 ron 50mohm roff 100Mohm
+    }
+    behavior "dip.c" { symbol dip }
+    rating { volts 24V; amps 25mA; ambient -40C..85C }
+    source {
+        maker "Kingtek"; mpn "DSHP06TSGET"; lcsc "C40737"
+        cpl 0deg; look-for "ON stands on the side away from pin 1"
+        price 0.672USD; price 0.5554USD from 10; price 0.4535USD from 50
+        price 0.3944USD from 100; price 0.3615USD from 500; price 0.3434USD from 1000
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0031e810b69f463ab86bf7feadc66a06.pdf"
+    }
+    footprint "DSHP06" {
+        pad 1 rect 0.76mm x 1.27mm at -3.175mm -3.81mm
+        pad 2 rect 0.76mm x 1.27mm at -1.905mm -3.81mm
+        pad 3 rect 0.76mm x 1.27mm at -0.635mm -3.81mm
+        pad 4 rect 0.76mm x 1.27mm at 0.635mm -3.81mm
+        pad 5 rect 0.76mm x 1.27mm at 1.905mm -3.81mm
+        pad 6 rect 0.76mm x 1.27mm at 3.175mm -3.81mm
+        pad 7 rect 0.76mm x 1.27mm at 3.175mm 3.81mm
+        pad 8 rect 0.76mm x 1.27mm at 1.905mm 3.81mm
+        pad 9 rect 0.76mm x 1.27mm at 0.635mm 3.81mm
+        pad 10 rect 0.76mm x 1.27mm at -0.635mm 3.81mm
+        pad 11 rect 0.76mm x 1.27mm at -1.905mm 3.81mm
+        pad 12 rect 0.76mm x 1.27mm at -3.175mm 3.81mm
+        pin1 -4.275mm -3.81mm
+    }
+    body 9.2mm x 5.4mm x 2.3mm color "#202020"
+    opening window 9.2mm x 5.4mm at 0mm 0mm 2.3mm
+}
+
+part Dip8 {
+    class switch
+    brief "Kingtek DSHP08TSGET, eight switches, 25 mA at 24 V"
+    pin 1 A1 passive
+    pin 2 A2 passive
+    pin 3 A3 passive
+    pin 4 A4 passive
+    pin 5 A5 passive
+    pin 6 A6 passive
+    pin 7 A7 passive
+    pin 8 A8 passive
+    pin 9 B8 passive
+    pin 10 B7 passive
+    pin 11 B6 passive
+    pin 12 B5 passive
+    pin 13 B4 passive
+    pin 14 B3 passive
+    pin 15 B2 passive
+    pin 16 B1 passive
+    stimulus number 0 0..255 bench 0..0 "sum of the levers that are ON: 1 for the first, 2 for the second, 4, 8 and so on" hand "Set the levers of the switch to {}: the first counts 1, the second 2, each next one twice as much." "把八位拨码拨成 {}：第一位算 1，第二位算 2，往后每位加倍。"
+    model {
+        switch s1 A1 B1 ron 50mohm roff 100Mohm
+        switch s2 A2 B2 ron 50mohm roff 100Mohm
+        switch s3 A3 B3 ron 50mohm roff 100Mohm
+        switch s4 A4 B4 ron 50mohm roff 100Mohm
+        switch s5 A5 B5 ron 50mohm roff 100Mohm
+        switch s6 A6 B6 ron 50mohm roff 100Mohm
+        switch s7 A7 B7 ron 50mohm roff 100Mohm
+        switch s8 A8 B8 ron 50mohm roff 100Mohm
+    }
+    behavior "dip.c" { symbol dip }
+    rating { volts 24V; amps 25mA; ambient -40C..85C }
+    source {
+        maker "Kingtek"; mpn "DSHP08TSGET"; lcsc "C40738"
+        cpl 0deg; look-for "ON stands on the side away from pin 1"
+        price 0.7558USD; price 0.6227USD from 10; price 0.534USD from 39
+        price 0.4683USD from 117; price 0.4289USD from 507; price 0.4075USD from 1014
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/1ebe3516832b46d986251f12af1146fe.pdf"
+    }
+    footprint "DSHP08" {
+        pad 1 rect 0.76mm x 1.27mm at -4.445mm -3.81mm
+        pad 2 rect 0.76mm x 1.27mm at -3.175mm -3.81mm
+        pad 3 rect 0.76mm x 1.27mm at -1.905mm -3.81mm
+        pad 4 rect 0.76mm x 1.27mm at -0.635mm -3.81mm
+        pad 5 rect 0.76mm x 1.27mm at 0.635mm -3.81mm
+        pad 6 rect 0.76mm x 1.27mm at 1.905mm -3.81mm
+        pad 7 rect 0.76mm x 1.27mm at 3.175mm -3.81mm
+        pad 8 rect 0.76mm x 1.27mm at 4.445mm -3.81mm
+        pad 9 rect 0.76mm x 1.27mm at 4.445mm 3.81mm
+        pad 10 rect 0.76mm x 1.27mm at 3.175mm 3.81mm
+        pad 11 rect 0.76mm x 1.27mm at 1.905mm 3.81mm
+        pad 12 rect 0.76mm x 1.27mm at 0.635mm 3.81mm
+        pad 13 rect 0.76mm x 1.27mm at -0.635mm 3.81mm
+        pad 14 rect 0.76mm x 1.27mm at -1.905mm 3.81mm
+        pad 15 rect 0.76mm x 1.27mm at -3.175mm 3.81mm
+        pad 16 rect 0.76mm x 1.27mm at -4.445mm 3.81mm
+        pin1 -5.545mm -3.81mm
+    }
+    body 11.74mm x 5.4mm x 2.3mm color "#202020"
+    opening window 11.74mm x 5.4mm at 0mm 0mm 2.3mm
+}

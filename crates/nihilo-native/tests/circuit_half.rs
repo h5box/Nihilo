@@ -120,6 +120,58 @@ fn held(d: &Device, c: &Case) -> String {
 const DEAD: f64 = 200e-9 * HERTZ;
 const BASE: Case = Case { on: [0.5 - DEAD, 0.5 - DEAD], against: 11.0, up: 0.26, down: 0.52, gate_ohms: 0.001 };
 
+/// 24 V over what is in the way of the current through both, for as long as both gates are up.
+#[test]
+fn both_at_once() {
+    let on = [
+        ("vto", 2.0),
+        ("kp", 400.0),
+        ("rds", 1e-3),
+        ("cgs", 20e-12),
+        ("cgd", 1e-12),
+        ("cds", 5e-12),
+        ("body_is", 1e-10),
+        ("body_n", 1.1),
+        ("body_rs", 1e-3),
+    ];
+    for upper in [Nmos, Pmos] {
+        let mut b = Bench::new();
+        b.supply("VM", 24.0).source("source", "VM", 24.0, 50e-3);
+        b.capacitor("bulk", "VM", "GND", 100e-6);
+        let (idle, active) = if upper == Nmos { (0.0, 40.0) } else { (24.0, -20.0) };
+        b.element("high", upper, &if upper == Nmos { ["T", "GH", "SH"] } else { ["SH", "GH", "T"] }, &on);
+        b.element("low", Nmos, &["SH", "GL", "GND"], &on);
+        b.resistor("way", "VM", "T", 0.5);
+        // It flows into the middle all the time, and through one of them only.
+        b.element("coil", Inductor, &["SH", "X"], &[("henries", 1e-3)]);
+        b.outside("back", Supply, &["X", "GND"], &[("volts", 1.0), ("ohms", 1.0)]);
+        b.outside("gh", Supply, &["GH", "GND"], &[("volts", idle), ("ohms", 1.0)]);
+        b.outside("gl", Supply, &["GL", "GND"], &[("volts", 0.0), ("ohms", 1.0)]);
+        let d = Device::of(&b);
+        let mut s = Script::default();
+        let mut go = |at: f64, name: &str, value: f64| {
+            s.at(at, Change::Param { param: d.param(&format!("{name}.e.volts")), value, until: 0.0, tuned: false });
+        };
+        for n in 0..20 {
+            let t = 1e-3 + f64::from(n) * 20e-6;
+            go(t, "gh", active);
+            go(t + 10e-6, "gl", 10.0);
+            go(t + 10.34e-6, "gh", idle);
+            go(t + 15e-6, "gl", 0.0);
+        }
+        let run = d.run(&(s.text() + &format!("{t} stats\n{t} end\n", t = ps(2e-3))), &["exact"]);
+        let seen = run.part(d.part("high")).together;
+        println!("{upper:?}: {seen:?}");
+        assert_eq!((seen.times, seen.with), (20.0, d.part("low") as f64));
+        assert_eq!(run.part(d.part("low")).together.times, 0.0, "it is told once");
+        close("ns", seen.seconds * 1e9, 340.0, 5.0);
+        close("A", seen.amps, 24.0 / 0.502, 0.6);
+        // Both together are some milliohms.
+        let ohms = seen.joules / (20.0 * 340e-9) / seen.amps.powi(2);
+        assert!(ohms > 2e-3 && ohms < 8e-3, "{ohms}");
+    }
+}
+
 /// Currents within 2 %, heat within 5 %, and what lies below 50 mA and 2.5 mW is not looked at.
 #[test]
 fn as_if_switched() {
@@ -157,6 +209,9 @@ fn as_if_switched() {
         let (want, got) = (mean(&exact), mean(&fast));
         close(&format!("{c:?}: A"), got, want, 0.02 * want.abs() + 0.05);
         let watts = |r: &Run, name| r.part(d.part(name)).joules / (to - from);
+        for r in [&exact, &fast] {
+            assert_eq!(r.part(d.part("high")).together.times, 0.0, "{c:?}: the pause is long enough");
+        }
         for name in ["high", "low", "shunt"] {
             let (want, got) = (watts(&exact, name), watts(&fast, name));
             close(&format!("{c:?}: W in {name}"), got, want, 0.05 * want + 2.5e-3);

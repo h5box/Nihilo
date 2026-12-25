@@ -8,10 +8,16 @@
  *
  * Only one of the two cores is used.
  *
+ * The program is executed out of the flash through a cache of 16 KiB; one that runs for the first time is slower, by
+ * tens of microseconds for a driver. A function with HAL_IN_RAM before it is not; what it calls may still be in flash.
+ *
  * hal_idle(): returns after a millisecond at the latest.
  *
  * UART: HAL_UART_BUFFER received bytes wait for hal_uart_get(), besides the 32 that the hardware keeps;
  * those that come when there is no room are lost, and so are bytes with a broken frame. 143 Bd to 9.3 MBd.
+ *
+ * hal_half.h: `mcu.half(..)` takes any pin, twice in a device, and belongs to PIO1: 300 Bd to 18 MBd. With a
+ * transceiver it is an `mcu.uart(..)`. HAL_UART_BUFFER bytes wait here too.
  *
  * PWM: changes take effect when the running period ends. 9 Hz to 75 MHz; a call with less does nothing. The
  * pins 2n and 2n + 1 belong to one slice, and so do 16 pins higher: they have one frequency, that of the last call.
@@ -42,17 +48,20 @@
  * number of the chip. The pull-up stands whether the cable has its 5 V or not: a device with a supply of its own
  * that must not feed a computer that is off calls hal_usb_init() once it sees them.
  *
- * Without drivers so far: USB as a host, PIO, DMA. A program works the last two by their registers.
+ * Without drivers so far: USB as a host, DMA, PIO0. A program works the last two by their registers.
  */
 #ifndef HAL_MCU_H
 #define HAL_MCU_H
 
 #include <stdint.h>
 
+#define HAL_IN_RAM __attribute__((section(".ramcode"), noinline))
+
 #define HAL_UART_BUFFER 256
 
 #define HAL_HAS_TIMER
 #define HAL_HAS_PULSES
+#define HAL_HAS_HALF
 #define HAL_HAS_SPI
 #define HAL_HAS_STORE
 #define HAL_HAS_USB
@@ -65,12 +74,14 @@ enum { HAL_NO_PIN = 0xff };
 enum { HAL_I2C0, HAL_I2C1 };
 enum { HAL_SPI0, HAL_SPI1, HAL_SPI_BUSES };
 enum { HAL_USB };
-enum { HAL_UART0, HAL_UART1, HAL_SERIAL_PORTS };
+enum { HAL_UART0, HAL_UART1, HAL_SERIAL_PORTS, HAL_PIO1_A = HAL_SERIAL_PORTS, HAL_PIO1_B };
 
 typedef struct {
     hal_pin tx, rx;
     uint8_t unit;
 } hal_uart;
+/* Of a PIO1 the two pins are the same. */
+typedef hal_uart hal_half;
 /* The slice and its output follow from the pin. */
 typedef struct {
     hal_pin pin;
@@ -95,6 +106,8 @@ typedef struct {
 
 #define HAL_PIN(pin) ((hal_pin)HAL_##pin)
 #define HAL_UART(tx, rx, unit) ((hal_uart){HAL_##tx, HAL_##rx, HAL_##unit})
+#define HAL_HALF(data, unit) ((hal_half){HAL_##data, HAL_##data, HAL_##unit})
+#define HAL_HALF_OF(port) (port)
 #define HAL_I2C(sda, scl, unit) ((hal_i2c){HAL_##sda, HAL_##scl, HAL_##unit})
 #define HAL_SPI(sck, mosi, miso, unit) ((hal_spi){HAL_##sck, HAL_##mosi, HAL_##miso, HAL_##unit})
 #define HAL_USBFS(dp, dm, unit) ((hal_usb){HAL_##unit})

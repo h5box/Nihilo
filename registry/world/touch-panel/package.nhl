@@ -6,8 +6,8 @@ part TouchPanel {
     class harness
     brief "Resistive touch screen with four wires"
     // From one end of a foil to the other. Estimates: no maker of a screen was asked.
-    param across resistance 300ohm
-    param along resistance 600ohm
+    param across resistance 300ohm "from left to right"
+    param along resistance 600ohm "from top to bottom"
     pin 1 XP passive
     pin 2 YP passive
     pin 3 XN passive

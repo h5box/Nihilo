@@ -141,7 +141,7 @@ mod tests {
 
     fn step(seconds: f64, needed: bool, after: Option<usize>) -> Candidate {
         Candidate {
-            step: TestStep { name: String::new(), action: TestAction::Send { text: String::new() } },
+            step: TestStep { name: String::new(), action: TestAction::Send { text: String::new(), after_seconds: 0.0 } },
             seconds,
             needed,
             after,
