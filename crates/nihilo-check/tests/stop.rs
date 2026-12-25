@@ -895,6 +895,18 @@ fn a_regulator_that_is_off() {
     assert!(!off.starts_with("J021") && !off.starts_with("J022"), "{off}");
 }
 
+/// The datasheet of a servo at 12 V says that a high of its data line has 2 V to 5 V. A push-pull pin of which nobody says that
+/// gives all that its supply has.
+#[test]
+fn a_pin_that_gives_less_than_its_supply() {
+    let servo =
+        "V -- stop: Nc -- OUT\ns: Sts3215C018\ns.VCC -- V\ns.GND -- GND\ns.SIGNAL -- r: Res(1k) -- OUT\nOUT -- load: Res(10k) -- GND\n";
+    let said = said_with("servo", "use servo/sts3215", servo, "b/stop", "", "5.5V");
+    assert!(said.starts_with("J021"), "{said}");
+    let tight = said_with("servo-tight", "use servo/sts3215", servo, "b/stop", "", "4V");
+    assert!(tight.starts_with("J020"), "{tight}");
+}
+
 /// Two capacitors side by side are one with more farads. They are no charge pump, which takes two in different places.
 #[test]
 fn capacitors_side_by_side() {

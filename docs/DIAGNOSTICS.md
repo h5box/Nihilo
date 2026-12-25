@@ -818,7 +818,8 @@ An inverter (`inverts` `Y: A`) turns low into high, and a second one turns it ba
 the same supply and nothing but inputs hangs on that net: a pin of a controller, a resistor or a plug there could pull it down.
 A load switch (`open-while-low`) and a relay (`contacts`) are open while their input is low or their coil has no voltage.
 
-A pin gives no more than its absolute maximum. A switching regulator with its coil keeps the net that it feeds at 1.1 times what the
+A pin gives no more than its absolute maximum, and an `output` or `bidir` no more than 1.1 times the highest voltage of its
+`operating`. A switching regulator with its coil keeps the net that it feeds at 1.1 times what the
 source says of it, if nothing but resistors comes to the pin that measures; J021 then says so.
 
 Where the numbers do not settle, a net counts as alive. A net may be alive in the proof and dead on the bench, because no firmware

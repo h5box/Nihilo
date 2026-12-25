@@ -1774,8 +1774,11 @@ impl Circuit {
                 PinKind::PowerOut => !touched.contains(&i),
                 _ => silent,
             };
-            // It gives no more than it bears itself.
-            let cap = pin.absolute.filter(|_| feet.is_empty()).map_or(f64::INFINITY, |r| r.max);
+            // It gives no more than it bears itself, and an output no more than its datasheet says.
+            let bears = pin.absolute.map_or(f64::INFINITY, |r| r.max);
+            let made =
+                pin.operating.filter(|_| matches!(pin.kind, PinKind::Output | PinKind::Bidir)).map_or(f64::INFINITY, |r| r.max * RAIL);
+            let cap = if feet.is_empty() { bears.min(made) } else { f64::INFINITY };
             let source = Source { at: pins[i], cap, pushes: pin.kind != PinKind::Analog, ..Source::none((unit, r)) };
             // What lifts the ground of a chip lifts its pins: through a diode, or because it drives them low.
             let lifted_by = if self.small && pin.kind != PinKind::Ground { &feet[..] } else { &[] };

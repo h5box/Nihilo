@@ -154,7 +154,7 @@ sha256 = "e93348de0260ce0243ef839fcae2dd187760f88e019d078398df487e81f99475"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "3238b42dcc8cef6b07fd4fdb3ae7e3021dfd9e40eb0ec80ec7a57dc46db51c76"
+sha256 = "0c0fe03be2e76504823310ab603a5897ec47f6156f916175f215beb8d3046896"
 
 [packages.stop-button]
 version = "1.0.0"
