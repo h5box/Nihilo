@@ -257,6 +257,9 @@ point. Closed chains and a base that moves cannot be said.
   What hangs on a supply that moves hears of it when that is off by 1 mV, with `--exact` 0.1 mV; the net of a
   pin with `resolution` when it is off by that, but by no less than 50 µV. `S025` tells when that is too coarse for
   the pin, as far as resistors and switches decide.
+- Memory never fails because it is worn. `S033` counts how often firmware writes the same place and warns if a year of that is
+  too much; it sees only what goes on evenly within a scenario, and a year is fixed. `S032` warns when firmware takes the
+  pins of the debugger within a second of its start: that a probe gets in within this second is an assumption.
 - No resistance is below 10 µΩ, and none before the base of a transistor below 0.1 Ω: smaller values
   count as these.
 - In the circuit every transistor inside a chip has its resistance of 25 °C, however hot the chip gets: a motor bridge gives a

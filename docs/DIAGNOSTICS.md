@@ -1169,6 +1169,29 @@ that finely. But what the net has from a supply that moves, for example through 
 to the pin that follows the supply most alike: a bridge does not notice it. It counts the way
 through resistors and switches only and says nothing where a diode, a transistor or an amplifier is part of the net. `--exact` changes nothing about it.
 
+### S032 - Firmware takes a pin away from the debugger
+
+SWDIO or SWCLK of an STM32, or the one wire of the CH32V003, has another job from the firmware within a second of its start, and
+still has it at the end of the scenario. The first program gets into the empty chip, the second does not in the usual way:
+when the probe asks, the pin has already gone. All pins analog to save current does the same. Take another pin,
+or let the firmware wait for a second before it takes this one, which lets a probe in after every reset. Otherwise
+the probe has to hold the chip in reset while it connects, so its reset pin must be within reach. A
+program that gives the pin back is not blamed.
+
+Not asked of the ESP32-C3: its ROM takes a new program over the serial port or USB when IO9 is low at a reset,
+whatever the firmware does with the pins of USB. The RP2350 has pins for the debugger alone.
+
+### S033 - Memory that is worn out within a year
+
+Each erase wears flash, each write an EEPROM, and datasheets promise a number of them: 10 000 for a page of
+flash in an STM32, 100 000 for a sector of a flash chip or of the ESP32-C3, about a million for an EEPROM. Firmware that writes the same
+place every 10 ms has used up a million in 2.8 hours. The warning comes if the same place was written at least four times
+at even distances until the end of the scenario, nothing has happened to the device since the first of these four, and it
+would not last for a year of this. Write only what has changed, gather it, or go round over many places.
+
+Writes that come more seldom than that a scenario sees four, and those that follow what somebody does, are not judged.
+Of an EEPROM four bytes are one place, of flash what is erased at once.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board

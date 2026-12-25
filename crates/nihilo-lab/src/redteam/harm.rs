@@ -227,6 +227,8 @@ mod tests {
         parts[part] = load;
         NodeReport {
             nowhere: Vec::new(),
+            undebugged: Vec::new(),
+            worn: Vec::new(),
             consoles: Default::default(),
             lines: Default::default(),
             log: Vec::new(),

@@ -137,6 +137,8 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     unwatched(d, runs, &mut out);
     too_fine(d, runs, &mut out);
     runs.iter().for_each(|r| bitten(d, r, &mut out));
+    undebugged(d, runs, &mut out);
+    worn(d, runs, &mut out);
     out
 }
 
@@ -588,6 +590,95 @@ fn too_fine(d: &Design, runs: &[SimReport], out: &mut Diags) {
                     "do not believe the last digits that `nihilo sim` shows; measure against a reference that does not move, or in proportion to {rail}"
                 ))
                 .data(serde_json::json!({ "resolution": f.resolution, "volts": f.volts, "supply": rail, "scenario": r.scenario })),
+        );
+    }
+}
+
+/// So long after its start a chip still lets a debugger in: programs and people get the probe through in this time, seconds.
+const TIME_TO_CONNECT: f64 = 1.0;
+
+/// Pins of the debugger that firmware needs for something else right after its start. The first program gets into the
+/// chip, the second does not.
+fn undebugged(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let mut soonest: BTreeMap<PinRef, (f64, &SimReport)> = BTreeMap::new();
+    for (u, r) in runs.iter().flat_map(|r| r.nodes.iter().flat_map(move |n| n.undebugged.iter().map(move |u| (u, r)))) {
+        let seen = soonest.entry(u.pin).or_insert((u.after, r));
+        if u.after < seen.0 {
+            *seen = (u.after, r);
+        }
+    }
+    for (pin, (after, r)) in soonest.into_iter().filter(|(_, (after, _))| *after < TIME_TO_CONNECT) {
+        let path = d.pin_path(pin);
+        let used = d.functions.iter().find(|f| f.part == pin.part && f.pins.iter().any(|(_, p)| *p == pin.pin));
+        let what = used.map_or(String::new(), |f| format!(" for `{}`", f.label));
+        let text = format!(
+            "the firmware takes {path} away from the debugger{what}, {} after its start: a second program will not get into the chip in the usual way",
+            format_si(after, Unit::Second)
+        );
+        let help = "use another pin, or let the firmware wait for a second before it takes this one; otherwise the probe has to hold the chip in reset while it connects, so its reset pin must be within reach";
+        out.push(
+            Diag::warning("S032", text)
+                .at_opt(used.and_then(|f| f.origin.as_ref()).or(d.parts[pin.part].origin.as_ref()))
+                .about(path)
+                .help(help)
+                .data(serde_json::json!({ "scenario": r.scenario, "after": after, "function": used.map(|f| &f.label) })),
+        );
+    }
+}
+
+const YEAR: f64 = 365.0 * 86400.0;
+
+/// How often the same memory is written, in seconds, if that goes on by itself: four times as evenly as a clock, the last of them
+/// a moment ago, and nothing has happened to the device since the first.
+fn rhythm(d: &Design, r: &SimReport, node: usize, w: &Wear) -> Option<f64> {
+    let gaps = [w.last[1] - w.last[0], w.last[2] - w.last[1], w.last[3] - w.last[2]];
+    let (least, most) = (gaps.iter().copied().fold(f64::INFINITY, f64::min), gaps.iter().copied().fold(0.0, f64::max));
+    let even = w.times >= 4 && least > 0.0 && most <= 1.5 * least && r.seconds - w.last[3] <= 1.5 * most;
+    let ends = |s: &Step| match s.action {
+        Action::Set { over, .. } | Action::Ambient { over, .. } => s.at + over,
+        Action::Pulse { hold, .. } => s.at + hold,
+        _ => s.at,
+    };
+    let steps = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.steps);
+    let touched = steps.filter(|s| s.node.is_none_or(|n| n == node)).any(|s| ends(s) > w.last[0]);
+    (even && !touched).then_some((w.last[3] - w.last[0]) / 3.0)
+}
+
+/// Memory that would not last for a year.
+fn worn(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let mut worst: BTreeMap<PartId, (f64, &Wear, &SimReport)> = BTreeMap::new();
+    for r in runs {
+        for (node, n) in r.nodes.iter().enumerate() {
+            for w in &n.worn {
+                let Some(every) = rhythm(d, r, node, w).filter(|every| every * w.cycles < YEAR) else { continue };
+                let seen = worst.entry(w.part).or_insert((every, w, r));
+                if every * w.cycles < seen.0 * seen.1.cycles {
+                    *seen = (every, w, r);
+                }
+            }
+        }
+    }
+    for (part, (every, w, r)) in worst {
+        let path = &d.parts[part].path;
+        let life = every * w.cycles;
+        let long = if life < 2.0 * 86400.0 { format!("{:.1} hours", life / 3600.0) } else { format!("{:.0} days", life / 86400.0) };
+        let place = if w.bytes == 1 { format!("0x{:x}", w.at) } else { format!("0x{:x} to 0x{:x}", w.at, w.at + (w.bytes - 1)) };
+        let text = format!(
+            "the memory of `{path}` at {place} is written every {} in `{}`, and that goes on: worn out after {long}, for its datasheet promises {} times",
+            format_si(every, Unit::Second),
+            r.scenario,
+            w.cycles
+        );
+        let help = format!(
+            "write only what has changed, and gather it; for a year it may be every {} at most, or each time at another place",
+            format_si(YEAR / w.cycles, Unit::Second)
+        );
+        out.push(
+            Diag::warning("S033", text)
+                .at_opt(d.parts[part].origin.as_ref())
+                .about(path)
+                .help(help)
+                .data(serde_json::json!({ "scenario": r.scenario, "at": w.at, "bytes": w.bytes, "every": every, "cycles": w.cycles, "seconds": life })),
         );
     }
 }

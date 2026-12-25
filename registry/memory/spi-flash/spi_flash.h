@@ -148,6 +148,9 @@ static void begin(nh_part *p, flash *f, int typical, int longest) {
     double t = nh_param(p, typical), slow = nh_stimulus(p, STIM_SLOWNESS);
     t += (nh_param(p, longest) - t) * slow;
     f->doing = f->command;
+    if (f->doing == ERASE_SECTOR || f->doing == ERASE_BLOCK32 || f->doing == ERASE_BLOCK64 || f->doing == ERASE_CHIP ||
+        f->doing == ERASE_CHIP60)
+        nh_wears(p, f->at & ~(extent(f->doing) - 1), extent(f->doing), nh_param(p, PARAM_CYCLES));
     f->ready = nh_now(p) + (nh_time)(t * 1e12 + 0.5);
     f->status[0] |= BUSY;
 }
