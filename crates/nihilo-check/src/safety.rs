@@ -4,7 +4,7 @@ use crate::facts::Facts;
 use nihilo_ir::*;
 
 /// Diagnostic code for an emergency stop that neither `safety` nor a machine's `stop` section judges.
-pub const UNGUARDED_STOP: &str = "J029";
+pub const UNGUARDED_STOP: &str = "J039";
 
 /// A part that moves or heats something, and which of the two.
 pub fn acts(f: &Facts) -> Option<(PartId, &'static str)> {

@@ -1743,7 +1743,7 @@ scenario runs for 20ms {
 
 #[test]
 fn emergency_stop_checked_in_device_and_machine() {
-    let dir = Dir::new("estop-j029");
+    let dir = Dir::new("estop-j039");
     let write = |rel: &str, text: &str| {
         let p = dir.0.join(rel);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
@@ -1766,22 +1766,22 @@ fn emergency_stop_checked_in_device_and_machine() {
     write("board/nihilo.toml", "[device]\nname = \"board\"\n");
     write("board/hw/main.nhl", &dev(""));
     let dev_bare = nihilo(&dir.0.join("board"), &["check"]);
-    assert_eq!(codes(&dev_bare).iter().filter(|c| **c == "J029").count(), 1, "{dev_bare:#}");
+    assert_eq!(codes(&dev_bare).iter().filter(|c| **c == "J039").count(), 1, "{dev_bare:#}");
 
     write("board/hw/main.nhl", &dev("safety { when set sw.pressed 1 { volts OUT ..1V within 50ms } }"));
     let dev_guarded = nihilo(&dir.0.join("board"), &["check"]);
-    assert!(!codes(&dev_guarded).contains(&"J029"), "{dev_guarded:#}");
+    assert!(!codes(&dev_guarded).contains(&"J039"), "{dev_guarded:#}");
 
     // As a unit in a machine (without device `safety`), only the machine's `stop` section counts.
     write("board/hw/main.nhl", &dev(""));
     write("nihilo.toml", "[machine]\nname = \"m\"\n");
     write("hw/main.nhl", "use board\nmachine M {\n    b: Board\n}\n");
     let m_bare = nihilo(&dir.0, &["check"]);
-    assert_eq!(codes(&m_bare).iter().filter(|c| **c == "J029").count(), 1, "{m_bare:#}");
+    assert_eq!(codes(&m_bare).iter().filter(|c| **c == "J039").count(), 1, "{m_bare:#}");
 
     write("hw/main.nhl", "use board\nmachine M {\n    b: Board\n    stop halt { press b/sw; cuts b/OUT ..1V; within 50ms }\n}\n");
     let m_guarded = nihilo(&dir.0, &["check"]);
-    assert!(!codes(&m_guarded).contains(&"J029"), "{m_guarded:#}");
+    assert!(!codes(&m_guarded).contains(&"J039"), "{m_guarded:#}");
 }
 
 /// Whoever compares two moments is right for 49.7 days.

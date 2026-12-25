@@ -1764,15 +1764,15 @@ fn unguarded_emergency_stop() {
         ))
     };
     let bare = with_part("");
-    let note = bare.0.iter().find(|d| d.code == "J029").unwrap_or_else(|| panic!("expected J029, got {bare:?}"));
+    let note = bare.0.iter().find(|d| d.code == "J039").unwrap_or_else(|| panic!("expected J039, got {bare:?}"));
     assert_eq!(note.severity, nihilo_ir::Severity::Note);
     assert!(note.help.as_deref().unwrap_or_default().contains("when set sw.pressed 1"), "{note:?}");
     // An unconditional `safety` line does not judge the stop either.
     let always_only = with_part("safety { volts V3 ..4V }");
-    assert!(always_only.0.iter().any(|d| d.code == "J029"), "{always_only:?}");
+    assert!(always_only.0.iter().any(|d| d.code == "J039"), "{always_only:?}");
     // Naming the stop in `safety { when set ... }` answers the note.
     let guarded = with_part("safety { when set sw.pressed 1 { volts OUT ..1V within 50ms } }");
-    assert!(!guarded.0.iter().any(|d| d.code == "J029"), "{guarded:?}");
+    assert!(!guarded.0.iter().any(|d| d.code == "J039"), "{guarded:?}");
 
     // The same for a module marked `emergency-stop` (such as `block/stop-two-channels`).
     let with_mod = |safety: &str| {
@@ -1783,11 +1783,11 @@ fn unguarded_emergency_stop() {
         ))
     };
     let mod_bare = with_mod("");
-    let mod_note = mod_bare.0.iter().find(|d| d.code == "J029").unwrap_or_else(|| panic!("expected J029, got {mod_bare:?}"));
+    let mod_note = mod_bare.0.iter().find(|d| d.code == "J039").unwrap_or_else(|| panic!("expected J039, got {mod_bare:?}"));
     assert_eq!(mod_note.severity, nihilo_ir::Severity::Note);
     assert!(mod_note.help.as_deref().unwrap_or_default().contains("safety {"), "{mod_note:?}");
     let mod_guarded = with_mod("safety { when set btn.pressed 1 { volts OUT ..1V within 50ms } }");
-    assert!(!mod_guarded.0.iter().any(|d| d.code == "J029"), "{mod_guarded:?}");
+    assert!(!mod_guarded.0.iter().any(|d| d.code == "J039"), "{mod_guarded:?}");
 
     // The real registry packages `switch/np2-bs542` and `block/stop-two-channels` both carry `emergency-stop`.
     let real = |source: &str| {
@@ -1802,11 +1802,11 @@ fn unguarded_emergency_stop() {
          device T { net V5 5V; net OUT 5V; net GND ground; harness { s: BenchSupply; s.P -- V5; s.N -- GND }\n\
          V5 -- estop: EmergencyStop -- OUT; OUT -- rl: Res(1k) -- GND }",
     );
-    assert!(np2.0.iter().any(|d| d.code == "J029"), "{np2:?}");
+    assert!(np2.0.iter().any(|d| d.code == "J039"), "{np2:?}");
     let two_ch = real(
         "use block/stop-two-channels\nuse passive\nuse world/bench-supply\n\
          device T { net VIN 24V; net VOUT 24V; net GND ground; harness { s: BenchSupply; s.P -- VIN; s.N -- GND }\n\
          x: StopTwoChannels; x.vin -- VIN; x.vout -- VOUT; x.gnd -- GND }",
     );
-    assert!(two_ch.0.iter().any(|d| d.code == "J029"), "{two_ch:?}");
+    assert!(two_ch.0.iter().any(|d| d.code == "J039"), "{two_ch:?}");
 }

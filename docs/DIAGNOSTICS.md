@@ -1118,13 +1118,6 @@ As a note: two joints at the ends of what each can reach alone, all others at re
 What is not looked at: three and more joints away from rest, and what lies between the ends of two. No point goes farther than 2 mm between two looks,
 and less than 0.1 mm counts as touching, so a gap that is too small for a screw head or a cable is not told.
 
-### J029 - An emergency stop that nothing judges
-
-A part or module whose package marks it with `emergency-stop` (such as `switch/np2-bs542` or `block/stop-two-channels`) is in the
-device, and nothing says what has to be dead once it is pressed: neither a `when` promise in the device's `safety` block nor, in a
-machine, a `stop` section that names it. Without that promise neither `nihilo faults` nor `nihilo redteam mad` tests whether the
-stop works. The hint prints the `safety` or `stop` lines to add.
-
 ### J030 - A pair the wrong way round
 
 A cable joins the first wire of a CAN or RS-485 pair with the second one of another board. Compare
@@ -1167,6 +1160,13 @@ noise as bytes. Either resistors hold the wires apart, in one unit only: with 12
 3.3 V, 390 ohms from the first wire to the supply and from the second to ground make 0.24 V. Or every
 receiver is of the kind whose datasheet promises a high output at 0 V. The voltage is computed from the
 resistors on all boards, without what the receivers take.
+
+### J039 - An emergency stop that nothing judges
+
+A part or module whose package marks it with `emergency-stop` (such as `switch/np2-bs542` or `block/stop-two-channels`) is in the
+device, and nothing says what has to be dead once it is pressed: neither a `when` promise in the device's `safety` block nor, in a
+machine, a `stop` section that names it. Without that promise neither `nihilo faults` nor `nihilo redteam mad` tests whether the
+stop works. The hint prints the `safety` or `stop` lines to add.
 
 ## Firmware and simulation
 
