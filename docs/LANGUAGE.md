@@ -152,7 +152,8 @@ error, always. Every device needs exactly one `ground` net.
 every such net at its lower end and with every one at its upper, and says at which end something is wrong. Capacitors that are added
 are chosen for the upper end, and so are the distances of the copper. What it really has in a scenario comes from the
 source in the harness, as always, and `board.h` has no number for it. At the port of a module a range says what the module can do
-with: `port vin 8V..30V` takes a net of 24 V, and one of 12 V..36 V is an error.
+with: `port vin 8V..30V` takes a net of 24 V, and one of 12 V..36 V is an error. Nets inside of the module that are declared so
+have, behind a fuse, a coil, a diode or a switch, what stands at the port.
 
 A net may say what its copper has to stand, and two of them that they belong together:
 

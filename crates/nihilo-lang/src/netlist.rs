@@ -23,6 +23,8 @@ pub struct GroupNet {
     pub class: NetClass,
     pub pins: Vec<(usize, usize)>,
     pub span: Option<Span>,
+    /// Declared in a module as a range: what the module can do with, not what is there.
+    pub takes_range: bool,
 }
 
 impl Groups {
@@ -78,7 +80,10 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
                         .at(span)
                         .about(&x.name)
                         .about(&y.name)
-                        .help("different supplies stay separate; put a regulator, a switch or a level shifter between them"),
+                        .help(match [x, y].iter().any(|d| d.class.varies_to_volts.is_some()) && x.depth != y.depth {
+                            true => "a module says at its port what it can do with, all of it: `port vin 8V..30V`. Outside of that it needs a regulator in front",
+                            false => "different supplies stay separate; put a regulator, a switch or a level shifter between them",
+                        }),
                 );
             }
             // Joined, they would only cause complaints elsewhere.
@@ -116,6 +121,7 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
             class: NetClass { varies_to_volts: declared.and_then(|d| d.class.varies_to_volts), ..NetClass::default() },
             pins: Vec::new(),
             span: None,
+            takes_range: declared.is_some_and(|d| d.depth > 0 && d.class.varies_to_volts.is_some()),
         };
         let mut best = u32::MAX;
         for &t in m {
@@ -194,6 +200,64 @@ fn same_supply(a: &DeclaredNet, b: &DeclaredNet) -> bool {
 /// Of several names for one supply the net of the device says what it is, and of two ports the one with a single voltage.
 fn outermost(d: &DeclaredNet) -> (usize, bool) {
     (d.depth, d.class.varies_to_volts.is_some())
+}
+
+/// Behind a fuse, a coil or a switch a module has what stands in front of it, not all that it could do with: of
+/// `vin 8V..30V -- fuse -- fused` on a net of 24 V both have 24 V.
+fn follow(nets: &mut [Net], g: &Groups, defs: &[PartDef], parts: &[Part]) {
+    const PASSES_OHMS: f64 = 100.0;
+    let mut ways: Vec<Vec<NetId>> = vec![Vec::new(); nets.len()];
+    for p in parts.iter().filter(|p| !defs[p.def].is_virtual()) {
+        for e in &p.elements {
+            let other = match e.kind {
+                ElementKind::Resistor if e.params.get("ohms").is_some_and(|x| *x <= PASSES_OHMS) => 1,
+                ElementKind::Inductor | ElementKind::Diode | ElementKind::Switch => 1,
+                ElementKind::Nmos | ElementKind::Pmos => 2,
+                ElementKind::Ldo => match (e.nodes.get(1), e.params.get("volts")) {
+                    (Some(Node::Pin(out)), Some(volts)) if defs[p.def].passes_on(*out, *volts) => 1,
+                    _ => continue,
+                },
+                _ => continue,
+            };
+            let net = |i: usize| match e.nodes.get(i) {
+                Some(Node::Pin(pin)) => p.pins[*pin].filter(|n| nets[*n].kind == NetKind::Power),
+                _ => None,
+            };
+            if let (Some(a), Some(b)) = (net(0), net(other)) {
+                ways[a].push(b);
+                ways[b].push(a);
+            }
+        }
+    }
+    let ends = |n: &Net| Some((n.volts?, n.most_volts()?));
+    let mut found = Vec::new();
+    for start in (0..nets.len()).filter(|n| g.nets[*n].takes_range) {
+        let Some((least, most)) = ends(&nets[start]) else { continue };
+        let (mut seen, mut open, mut outer) = (BTreeSet::from([start]), vec![start], Vec::new());
+        while let Some(at) = open.pop() {
+            for &to in &ways[at] {
+                if seen.insert(to) {
+                    if g.nets[to].takes_range { open.push(to) } else { outer.extend(ends(&nets[to])) }
+                }
+            }
+        }
+        // A supply that this one cannot have does not feed it.
+        outer.retain(|(a, b)| a * least > 0.0 && a.abs() <= most.abs() && b.abs() >= least.abs());
+        let near = outer.iter().map(|x| x.0).min_by(|a, b| a.abs().total_cmp(&b.abs()));
+        let far = outer.iter().map(|x| x.1).max_by(|a, b| a.abs().total_cmp(&b.abs()));
+        if let (Some(near), Some(far)) = (near, far) {
+            let near = if near.abs() < least.abs() { least } else { near };
+            let far = if far.abs() > most.abs() { most } else { far };
+            found.push((start, near, far));
+        }
+    }
+    for (id, near, far) in found {
+        let n = &mut nets[id];
+        let written = n.class.peak_volts.filter(|p| Some(*p) != n.class.varies_to_volts);
+        n.volts = Some(near);
+        n.class.varies_to_volts = Some(far).filter(|far| *far != near);
+        n.class.peak_volts = written.or(n.class.varies_to_volts);
+    }
 }
 
 /// `BUZZ`, `BUS_SDA`: what the net of a function is called unless the source
@@ -353,7 +417,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         });
     }
 
-    let nets: Vec<Net> = g
+    let mut nets: Vec<Net> = g
         .nets
         .iter()
         .map(|n| {
@@ -362,6 +426,8 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
             Net { name: n.name.clone(), kind: n.kind, volts: n.volts, class: n.class, pins, origin: n.span.clone() }
         })
         .collect();
+
+    follow(&mut nets, &g, &defs, &parts);
 
     let pairs = pairs(e, &g);
     let taps = taps(e, &g, &new_id);
