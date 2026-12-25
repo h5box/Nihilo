@@ -9,6 +9,7 @@ mod board;
 mod bus;
 mod commerce;
 mod currents;
+mod ends;
 mod facts;
 mod inlet;
 mod labels;
@@ -36,6 +37,7 @@ pub fn check(d: &Design) -> Diags {
     mates::check(&f, &mut out);
     measure::check(&f, &mut out);
     signal::check(&f, &mut out);
+    ends::check(&f, &mut out);
     leaks::check(&f, &mut out);
     load::check(&f, &mut out);
     currents::check(&f, &mut out);

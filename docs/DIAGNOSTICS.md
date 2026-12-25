@@ -690,6 +690,14 @@ The first is a warning. The second is a note with the voltage at which it begins
 regulator makes; for higher ones it does not matter. Reported where the package says what the converter
 compares with (`function adc in against VDDA`), and for dividers of two plain resistors.
 
+### C071 - The ends of a CAN bus
+
+The wires of a CAN bus need 120 ohm between them at both ends of the line. Without any they hardly get back to rest after a bit,
+and what works with 20 cm on the table fails in the machine. A third one takes so much from the level that a driver need not reach
+it: it is made for 45 ohm and more. Everything between the two wires counts, resistors in a row and split ones too, and those of
+the harness; one behind a switch may be there or not. If the bus leaves the board through a connector and nobody ends it, that is only
+a note, for the ends may be elsewhere. Between the units of a machine J031 says it.
+
 ### C070 - A warm diode against a resistor
 
 A Schottky diode lets a few microamperes through backwards at 25 °C, and a hundred times as much at 100 °C. Beside a pull-up of

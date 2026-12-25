@@ -1215,6 +1215,10 @@ fn a_bridged_regulator_feeds_nobody() {
     let found = |wires: &str| with(&format!("b: Bridged\nb.GND -- GND\n{wires}"));
     assert_eq!(found("b.VDD -- V3\nb.V3 -- V3"), [""; 0]);
     assert_eq!(found("b.VDD -- VIN\nb.V3 -- V3"), ["C016"]);
+    // A small resistor in front of both, or of one.
+    let filtered = |wires: &str| found(&format!("net VB 3.3V\nV3 -- r: Sense(1ohm) -- VB\n{wires}"));
+    assert_eq!(filtered("b.VDD -- VB\nb.V3 -- VB"), [""; 0]);
+    assert_eq!(filtered("b.VDD -- VB\nb.V3 -- V3"), [""; 0]);
 }
 
 #[test]
@@ -1300,6 +1304,30 @@ fn a_battery_beside_a_socket() {
     assert_eq!(found("s.VBUS -- VIN\nVIN -- e: Rectifier -- V3"), ["s feeds V3 through e, and with it reg"]);
     // One for each of them.
     assert_eq!(found("net VU 5V\ns.VBUS -- VU\nVU -- e: Rectifier -- VIN\nVB -- d: Rectifier -- VIN"), [""; 0]);
+}
+
+/// The wires of a CAN bus are joined by 120 ohm at both ends, and nowhere else.
+#[test]
+fn the_ends_of_a_can_bus() {
+    let found = |more: &str| {
+        let nodes =
+            "a: CanChip\nb: CanChip\na.VCC -- V3\nb.VCC -- V3\na.GND -- GND\nb.GND -- GND\na.H -- CH\nb.H -- CH\na.L -- CL\nb.L -- CL";
+        let all = check(&format!("use checked\ndevice T {{ {BASE}\nnet CH\nnet CL\n{nodes}\n{more}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C071").map(|d| (d.severity, d.message)).collect::<Vec<_>>()
+    };
+    let end = |n: usize| format!("CH -- r{n}: Sense(120ohm) -- CL\n");
+    let open = "nothing ends the CAN bus between a, b: no 120 ohm from one wire to the other";
+    assert_eq!(found(""), [(nihilo_ir::Severity::Warning, open.to_string())]);
+    // Where it leaves the board, the ends may be elsewhere.
+    assert_eq!(found("p: Plug\np.P -- CH\np.N -- CL"), [(nihilo_ir::Severity::Note, open.to_string())]);
+    assert_eq!(found(&(end(1) + &end(2))), []);
+    assert_eq!(found(&end(1)), []);
+    // Split in two, with a capacitor in the middle.
+    let split = "net M\nCH -- s1: Sense(60ohm) -- M\nM -- s2: Sense(60ohm) -- CL\nM -- c: Bulk(4.7uF) -- GND\n";
+    assert_eq!(found(&(end(1) + split)), []);
+    let three = found(&(end(1) + &end(2) + split));
+    let text = "r1, r2, s1 with s2 make 40Ω between the wires of the CAN bus of a, and its drivers are made for 45Ω and more";
+    assert_eq!(three, [(nihilo_ir::Severity::Warning, text.to_string())]);
 }
 
 /// A Schottky diode lets a hundred times as much through when it is hot.

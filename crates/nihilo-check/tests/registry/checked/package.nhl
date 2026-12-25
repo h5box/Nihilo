@@ -764,3 +764,15 @@ part Leaks {
     source { mpn "LEAKS"; price 0.1USD }
     footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -4mm 4mm }
 }
+
+// The side of a transceiver that lies on the bus.
+part CanChip {
+    class logic
+    pin 1 VCC power-in operating 2.7V..5.5V draws 5mA
+    pin 2 GND ground
+    pin 3 H analog
+    pin 4 L analog
+    port wires canbus { h H; l L }
+    source { mpn "CANCHIP"; price 0.2USD }
+    footprint "row" { dual 4 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm; pin1 -4mm 4mm }
+}
