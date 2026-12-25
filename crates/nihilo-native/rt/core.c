@@ -1272,6 +1272,18 @@ void nh_tune(nh_part *p, int param, double value) {
     }
 }
 
+void nh_lean(nh_part *p, int param, double by) {
+    nh_device *d = nh_acting(p, "nh_lean");
+    const nh_part_info *info = &nh_parts[p->index];
+    int n = numbered(p, "nh_lean", param, info->first_param, info->params);
+    finite(p, "nh_lean", by);
+    if (p->on) {
+        nh_circuit_lean(nh_circuit_at(d), nh_time_of(d), n, by);
+        nh_talk_param(d, n);
+        nh_disturbed(d);
+    }
+}
+
 bool nh_level(nh_part *p, int pin) {
     int n = pin_number(p, "nh_level", pin);
     if (!nh_pins[n].input) {
