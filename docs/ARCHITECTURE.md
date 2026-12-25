@@ -565,10 +565,10 @@ function is without one unnoticed. `NIHILO_DRIVERS=uart,stm32g431` runs only wha
 ### A further chip
 
 There are the CH32V003 for the smallest things, the ESP32-C3 for radio, the STM32G031 as a cheap node, the STM32G431
-and STM32G474 for motors and CAN FD, and the STM32F405, which many published motor controllers have. A further one is
-worth its work if it brings what none of these has. It needs a core whose instructions `src/rv32.rs` or `src/thumb.rs`
-decodes (the double precision of an STM32H7 and the Armv8-M of an RP2350 are more than that), and then, each compared with something that
-is not ours:
+and STM32G474 for motors and CAN FD, the STM32F405, which many published motor controllers have, and the RP2354A, a
+Cortex-M33 that calculates with doubles. A further one is worth its work if it brings what none of these has. It needs a
+core whose instructions `src/rv32.rs` or `src/thumb.rs` decodes (the double precision of an STM32H7 is more than that),
+and then, each compared with something that is not ours:
 
 1. The part: pins, pads and alternate functions by a generator in `tools/` from the maker's own data, never typed.
 2. The model from the reference manual, block by block: clocks and their limits, flash and its wait states, pins with their
