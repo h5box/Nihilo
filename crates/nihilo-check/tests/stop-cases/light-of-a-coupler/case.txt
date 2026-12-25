@@ -1,0 +1,3 @@
+kind = proof
+net = b/OUT
+why = the transistor of the coupler carries ten milliamperes while its light is on, whatever its model begins with

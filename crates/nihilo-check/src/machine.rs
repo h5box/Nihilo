@@ -72,6 +72,7 @@ pub fn check_machine_with(m: &Machine, proof: &mut dyn FnMut(&Machine) -> Diags)
     benches(m, &mut out);
     bodies(m, &mut out);
     shafts(m, &mut out);
+    lets_go(m, &mut out);
     held(m, &mut out);
     crate::bus::buses(m, &w, &mut out);
     busy(m, &w, &mut out);
@@ -782,8 +783,12 @@ struct Turning {
 fn turning(m: &Machine, drive: &Drive) -> Vec<Turning> {
     let d = m.design(drive.unit);
     let gone = &m.units[drive.unit].replaced;
-    let mut found: Vec<Turning> = Vec::new();
+    // The shaft that moves the joint may be wired to nothing on the board.
+    let mut found = vec![Turning { part: drive.part, turns: 1.0 }];
     let mut open: Vec<(Option<NetId>, f64)> = vec![(d.parts[drive.part].pins[drive.pin], 1.0)];
+    if let Some((ratio, outside, other)) = gear(d, drive.part, drive.pin) {
+        open.push((d.parts[drive.part].pins[other], if outside { ratio } else { 1.0 / ratio }));
+    }
     while let Some((net, turns)) = open.pop() {
         for pin in net.map_or(&[][..], |n| &d.nets[n].pins) {
             if gone.contains(&pin.part) || found.iter().any(|t| t.part == pin.part) {
@@ -794,9 +799,6 @@ fn turning(m: &Machine, drive: &Drive) -> Vec<Turning> {
                 open.push((d.parts[pin.part].pins[other], if outside { turns * ratio } else { turns / ratio }));
             }
         }
-    }
-    if found.is_empty() {
-        found.push(Turning { part: drive.part, turns: 1.0 });
     }
     found
 }
@@ -818,6 +820,69 @@ fn brakes(m: &Machine, drive: &Drive) -> Option<f64> {
     each.reduce(|a, b| a + b).map(|all| all * drive.ratio.abs())
 }
 
+/// The chips without which no current can brake a motor: what its windings and the gates of the transistors at them hang on. None if a
+/// relay or a switch sits at the windings, which may short them without anybody's help.
+fn moves(d: &Design, motors: &BTreeSet<PartId>) -> Option<BTreeSet<PartId>> {
+    let runs = |n: &NetId| d.nets[*n].kind != NetKind::Ground && d.nets[*n].volts.is_none();
+    let nets_of = |part: PartId| d.parts[part].pins.iter().flatten().copied().filter(runs).collect::<BTreeSet<NetId>>();
+    let feeds = |part: PartId| d.def(part).pins.iter().any(|p| p.kind == PinKind::PowerIn);
+    let mut chips: BTreeSet<PartId> = motors.iter().copied().filter(|p| feeds(*p)).collect();
+    let windings: BTreeSet<NetId> = motors.iter().flat_map(|p| nets_of(*p)).collect();
+    let mut seen = windings.clone();
+    let mut next: Vec<NetId> = windings.into_iter().collect();
+    while let Some(net) = next.pop() {
+        for pin in &d.nets[net].pins {
+            let def = d.def(pin.part);
+            let more: BTreeSet<NetId> = match def.class {
+                PartClass::Relay | PartClass::Switch => return None,
+                _ if def.is_virtual() || motors.contains(&pin.part) => continue,
+                PartClass::Transistor => {
+                    let gates = d.parts[pin.part].elements.iter().filter(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos));
+                    let gates = gates.filter_map(|e| if let Node::Pin(i) = e.nodes[1] { d.parts[pin.part].pins[i] } else { None });
+                    gates.filter(runs).collect()
+                }
+                // What stands in series with a gate, or measures a current.
+                PartClass::Resistor => nets_of(pin.part),
+                PartClass::Mcu => continue,
+                _ if feeds(pin.part) => {
+                    let drives = |k: PinKind| matches!(k, PinKind::Output | PinKind::PowerOut | PinKind::Passive);
+                    if drives(def.pins[pin.pin].kind) {
+                        chips.insert(pin.part);
+                    }
+                    continue;
+                }
+                _ => continue,
+            };
+            next.extend(more.into_iter().filter(|n| seen.insert(*n)));
+        }
+    }
+    Some(chips)
+}
+
+/// Joints that are to brake or to hold when something is wrong, by a drive from which the stop takes what it needs for that.
+fn lets_go(m: &Machine, out: &mut Diags) {
+    for j in m.joints.iter().filter(|j| matches!(j.safe, Safe::Damp | Safe::Hold)) {
+        let Some(drive) = &j.drive else { continue };
+        let d = m.design(drive.unit);
+        let motors = turning(m, drive).into_iter().map(|t| t.part).collect();
+        let Some(chips) = moves(d, &motors) else { continue };
+        for s in &m.stops {
+            let taken = |pin: &&PinRef| {
+                chips.contains(&pin.part) && matches!(d.def(pin.part).pins[pin.pin].kind, PinKind::Input | PinKind::PowerIn)
+            };
+            let lost = s.cuts.iter().filter(|c| c.unit == drive.unit).find_map(|c| d.nets[c.net].pins.iter().find(taken));
+            let Some(pin) = lost else { continue };
+            let (word, does) = if j.safe == Safe::Damp { ("damp", "slows it down") } else { ("hold", "holds it") };
+            let (chip, pin) = (m.part_name(drive.unit, pin.part), &d.def(pin.part).pins[pin.pin].name);
+            let text =
+                format!("joint {} says `safe {word}`, and {} takes {chip}.{pin} away, so nothing {does}: it turns freely", j.name, s.name);
+            let help = "`safe coast` says what happens; `sim` shows how far and how hard it falls. To brake after the stop, short the motor with \
+                        a relay that closes without current, or put a brake on the shaft that a spring closes: `safe brake`";
+            out.push(Diag::warning("J028", text).at_opt(j.origin.as_ref()).about(&j.name).about(&s.name).help(help));
+        }
+    }
+}
+
 /// Brakes that are not there, gears that count twice, and what the bench has left on a shaft.
 fn shafts(m: &Machine, out: &mut Diags) {
     for j in &m.joints {
@@ -830,8 +895,9 @@ fn shafts(m: &Machine, out: &mut Diags) {
                         its package says with `param holds number 2` how many Nm it holds";
             out.push(Diag::error("J016", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
         }
+        let own = [PinRef { part: drive.part, pin: drive.pin }];
         let net = d.parts[drive.part].pins[drive.pin];
-        for pin in net.map_or(&[][..], |n| &d.nets[n].pins) {
+        for pin in net.map_or(&own[..], |n| &d.nets[n].pins) {
             let (path, param) = (&d.parts[pin.part].path, |name: &str| d.parts[pin.part].params.contains_key(name));
             if unit.replaced.contains(&pin.part) {
                 continue;
@@ -919,10 +985,9 @@ fn held(m: &Machine, out: &mut Diags) -> Vec<Hold> {
         let unit = if j.kind == JointKind::Slide { Unit::Newton } else { Unit::NewtonMetre };
         all.push(Hold { joint: j.name.clone(), torque: h.torque, most: j.max_torque, unit });
         if j.safe == Safe::Brake
-            && j.kind != JointKind::Slide
             && let Some(brake) = brakes(m, drive).filter(|b| h.torque > *b)
         {
-            let nm = |v| format_si(v, Unit::NewtonMetre);
+            let nm = |v| format_si(v, unit);
             let text = format!("without supply {} has to hold {} against gravity, and its brake holds {}", j.name, nm(h.torque), nm(brake));
             let help = "a stronger brake, or one before a gear with more turns";
             out.push(Diag::error("J016", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));

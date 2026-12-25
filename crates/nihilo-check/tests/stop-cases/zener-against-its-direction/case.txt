@@ -1,0 +1,3 @@
+kind = proof
+net = b/OUT
+why = 5 V do not break down a Zener diode for 12 V: the logic has no supply while q3 is off, and 10k open q2

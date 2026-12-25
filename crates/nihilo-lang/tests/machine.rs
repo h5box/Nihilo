@@ -116,6 +116,8 @@ fn a_whole_machine() {
     let c = &m.cables[0];
     assert_eq!((c.wires.len(), &c.over[..], c.length_mm), (3, &[0][..], 1000.0));
     assert_eq!(m.stops[0].within, 0.05);
+    // One volt below ground is as far as one above.
+    assert_eq!((m.stops[0].cuts[0].range.min, m.stops[0].cuts[0].range.max), (-1.0, 1.0));
 
     let s = &m.scenarios[0];
     near(s.pose[&0], std::f64::consts::FRAC_PI_4);

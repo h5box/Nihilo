@@ -864,6 +864,7 @@ the firmware does, and within what time. It may have several lines `cuts ..`, an
 every pin of a controller at its worst, and says on which contacts, transistors and wires that rests
 (J021), that it is not so (J020), or that nobody can tell (J024). The range after `cuts` is that in which nothing moves any
 more, not that of an empty net: 24 V for motors that do nothing below 5 V are `0V..5V`, and then a leak is no finding.
+`..1V` without a lower end means as far below ground as above, -1 V to 1 V.
 
 Scenarios of a machine know what those of a device do, with the unit in front, and what moves:
 

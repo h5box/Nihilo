@@ -1,0 +1,16 @@
+package "1.0.0"
+
+// The pins and the path of a TPS259474 (Texas Instruments, SLVSFC9C).
+part Fuse {
+    class other
+    param open-while-low text "IN OUT: EN"
+    pin 1 EN input vih 1.2V vil 1.09V absolute -0.3V..6.5V required
+    pin 2 IN power-in operating 2.7V..23V absolute -15V..28V
+    pin 3 OUT power-out operating 0V..23V absolute -0.3V..28V
+    pin 4 GND ground
+    model { ldo pass IN OUT GND RUN volts 30V dropout_ohms 28.2mohm limit 5A en_volts 1V; supply on RUN GND volts 0V ohms 1kohm }
+    footprint "F" {
+        pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm
+        pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm
+    }
+}

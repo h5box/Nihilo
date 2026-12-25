@@ -1027,7 +1027,12 @@ impl Builder<'_> {
                 "cuts" => {
                     let unit = self.of_unit(&mut a, "a net of a unit, such as power/VSERVO")?;
                     let net = find_net(self.m.design(unit), a.next("a net")?)?;
-                    cuts.push(Cut { unit, net, range: a.range(Measure::Volt)? });
+                    let mut range = a.range(Measure::Volt)?;
+                    // `..1V` allows as much below ground as above.
+                    if range.min == f64::NEG_INFINITY && range.max >= 0.0 {
+                        range.min = -range.max;
+                    }
+                    cuts.push(Cut { unit, net, range });
                 }
                 "within" => within = Some(a.positive(Measure::Second)?),
                 _ => return Ok(false),

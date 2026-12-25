@@ -850,7 +850,7 @@ signal of a servo, turns nothing. The hint names the shafts of the unit.
 
 `safe brake` promises that the joint stays where it is without any supply. That takes a brake that a
 spring closes, on the shaft of the drive or behind a gear on it: a part with `param holds`, the Nm that it
-holds without supply. A motor whose wires are shorted is no brake: it slows a fall down and holds
+holds without supply; on a joint that slides they count as `lead` makes newtons of them. A motor whose wires are shorted is no brake: it slows a fall down and holds
 nothing, which is `safe damp`. The brake also has to hold the arm in its hardest pose, see J014; the
 friction of the gear is not counted.
 
@@ -946,7 +946,7 @@ The other way round is an error in Nihilo.
 
 ### J021 - What a stop rests on
 
-The stop cuts its nets as long as its button is pressed, in the circuit as it is drawn and whatever its pins do. Whether the button
+The stop cuts its nets as long as its button is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching. Whether the button
 stays pressed by itself is a matter of the button. That is a statement about a drawing and
 no certificate: somebody who knows safety still has to look at the machine. Never looked at are
 
@@ -955,12 +955,14 @@ no certificate: somebody who knows safety still has to look at the machine. Neve
 - the voltage lost in the wires between boards, but for the sentence about grounds below;
 - a jumper, a test clip or a foreign plug on contacts that the drawing leaves open, and solder where it does not belong;
 - a contact that welds, a part that ages or breaks: the help says which ones matter, and two failures at once are not looked at;
+- that two pins beside each other or two wires of a plug touch: a stop with two ways that hang on one wire has one, and the proof does
+  not tell;
 - water, dust, sparks, heat, lightning, radio and what comes through the air from one trace to the next;
 - numbers in a package or a source that are wrong.
 
 The help lists all that keeps the net alive if it fails alone:
 contacts that stay closed, transistors, resistors that break, diodes and capacitors that become a wire, chips ("and its supply": also if only that is
-gone), wires and plugs of cables that open, and the insulation between two wires beside each other.
+gone, for example because a capacitor beside the chip has become a wire), wires and plugs of cables that open, and the insulation between two wires beside each other.
 
 "Counted is that ..." names what nobody can see in the source and was taken for granted: that a supply that somebody
 sets gives no more than a tenth above what its net is named for, that a switching regulator keeps its net, that the supply of a
@@ -1007,7 +1009,9 @@ No way through ordinary parts leads to the net after the press, but a small one 
   which the package does not say what is between them;
 - a capacitor or a coil that something moves, which is every kind of pump;
 - what a diode or a zener lets back;
-- a gate or an input that no resistor holds: it keeps what it had.
+- a gate or an input that no resistor holds: it keeps what it had;
+- a chip with an input that the button lets go of, where its package has neither `open-while-low` nor `low-while-low` for what that input
+  does, and a part without a supply through which its program lets what it likes, such as the transistor of a coupler;
 - a way through ordinary parts of which only the bounds say that so much gets through. They count a pin, a transistor and a diode as
   firm whatever hangs behind them. Where at most some dozen parts have a say, the circuit is solved as it is for every place of its
   contacts, pins and supplies, each on or off, with the resistance that the package of a chip gives for its outputs. If the net stays
@@ -1061,6 +1065,14 @@ joint a smaller `range`, take another way, or make a link shorter. A table is a 
 - No point goes farther than 2 mm between two looks, so what is thinner can pass a corner unseen. Less than 0.1 mm counts as touching.
 - "Not judged" as a note: solids that stand in each other while all joints are at rest, and links of which nobody says what shape they have.
 - As a warning: something moves more than 5 mm from one recorded moment to the next, and nobody knows its way in between.
+
+### J028 - A joint that is to brake, and a stop that takes the brake away
+
+`safe damp` says that the shorted windings of the motor slow the joint down, and `safe hold` that its drive holds it. Both take a driver that is
+awake: a stop whose `cuts` names an input or the supply of that driver opens all its transistors, and the joint turns freely, an arm down
+to the table. Looked at is the chip whose outputs lead to the windings, or to the gates of the transistors at them, and a servo itself.
+With a relay or a switch at the windings nothing is said, for that may short them. `safe coast` is the honest word for such a joint;
+`safe brake` needs a brake (J016).
 
 ### J030 - A pair the wrong way round
 

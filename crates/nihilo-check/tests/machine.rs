@@ -350,6 +350,45 @@ fn on_the_shaft(name: &str, more: &str, change: &[(&str, &str)]) -> Vec<String> 
     told(found(name, HUB, &leaf, &machine))
 }
 
+/// A bridge whose driver a stop puts to sleep brakes nothing: what was said of an arm that fell down at 4 m/s.
+#[test]
+fn a_stop_that_takes_the_brake_away() {
+    let bridge = "part Motor { class motor; pin 1 A passive; pin 2 B passive; pin 3 S passive; port shaft SHAFT { shaft S }; footprint \"M\" { \
+        pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
+        part Drives { class other; pin 1 VM power-in; pin 2 G ground; pin 3 EN input vih 2V vil 0.8V; pin 4 Q output; pin 5 P output; pin 6 LAMP output; footprint \"D\" { \
+        pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm; \
+        pad 5 circle 1mm x 1mm at 8mm 0mm; pad 6 circle 1mm x 1mm at 10mm 0mm } }\n\
+        part Fet { class transistor; pin 1 D passive; pin 2 G passive; pin 3 S passive; model { nmos m D G S vto 1.4V kp 40 }; footprint \"T\" { \
+        pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n\
+        part Short { class relay; pin 1 A passive; pin 2 B passive; footprint \"R\" { \
+        pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
+        part Nc { class switch; pin 1 A passive; pin 2 B passive; through A B; stimulus pressed 0 0..1 \"a hand\"; model { switch nc A B closed 1 }; \
+        footprint \"K\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
+    let board = |more: &str| {
+        format!(
+            "use a/parts\nuse passive\ndevice Drive {{\nnet V 12V\nnet EN\nnet GND ground\nharness {{ b: Bench\nb.P -- V\nb.N -- GND }}\n\
+             V -- stop: Nc -- EN -- r: Res(10k) -- GND\nd: Drives\nd.VM -- V\nd.G -- GND\nd.EN -- EN\nm: Motor\nq: Fet\nq.D -- m.A\nq.S -- GND\n\
+             d.Q -- rg: Res(10) -- q.G\nm.B -- V\nnet AXLE\nm.S -- AXLE\n{more}\n}}\n"
+        )
+    };
+    let said = |name: &str, safe: &str, cut: &str, more: &str| {
+        let machine = format!(
+            "use drive\nmachine M {{\nlink base {{ mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }}\nlink arm {{ mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }}\n\
+             joint turn from base to arm {{ hinge z; range -90deg..90deg; drive u/m.S ratio 10; safe {safe}; speed 60rpm; torque 1Nm }}\n\
+             u: Drive {{ on base }}\nstop halt {{ press u/stop; cuts u/{cut} ..0.4V; within 50ms }}\n}}\n"
+        );
+        let found = found_in(name, &format!("{PARTS}{bridge}"), &[("drive", &board(more))], &machine);
+        told(found.into_iter().filter(|d| d.code == "J028").collect())
+    };
+    let free = "J028 joint turn says `safe damp`, and halt takes u/d.EN away, so nothing slows it down: it turns freely";
+    assert_eq!(said("damp", "damp", "EN", ""), [free]);
+    assert_eq!(said("hold", "hold", "EN", ""), [free.replace("damp", "hold").replace("slows it down", "holds it")]);
+    assert_eq!(said("coast", "coast", "EN", ""), [""; 0]);
+    // Another net, and a relay across the motor.
+    assert_eq!(said("other", "damp", "SIDE", "net SIDE\nd.LAMP -- SIDE\nSIDE -- r9: Res(10k) -- GND"), [""; 0]);
+    assert_eq!(said("shorted", "damp", "EN", "k: Short\nk.A -- m.A\nk.B -- m.B"), [""; 0]);
+}
+
 #[test]
 fn a_brake_is_a_part_that_holds() {
     let brake = ("safe damp", "safe brake");
@@ -367,11 +406,32 @@ fn a_brake_is_a_part_that_holds() {
     assert_eq!(weak, ["J016! without supply turn has to hold 981mNm against gravity, and its brake holds 500mNm"]);
     let more = [&heavy[..], &[("ratio 10", "ratio -20"), ("torque 1Nm", "torque 2Nm")]].concat();
     assert_eq!(on_the_shaft("more-turns", "k: Brake\nk.S -- AXLE", &more), [""; 0]);
+    // 50 kg are 490.5 N, and 0.05 Nm at 100 mm for a turn hold 3.14 N: 2 pi over the lead.
+    let lift = |kg: &'static str| {
+        [
+            brake,
+            ("hinge z; range -90deg..90deg", "slide z; range 0mm..500mm"),
+            ("ratio 10", "lead 100mm"),
+            ("speed 60rpm; torque 1Nm", "speed 0.5m/s; force 1000N"),
+            ("link arm { mass 1kg", kg),
+        ]
+    };
+    let falls = on_the_shaft("lift", "k: Brake\nk.S -- AXLE", &lift("link arm { mass 49.98kg"));
+    assert_eq!(falls, ["J016! without supply turn has to hold 490.5N against gravity, and its brake holds 3.142N"]);
+    assert_eq!(on_the_shaft("light-lift", "k: Brake\nk.S -- AXLE", &lift("link arm { mass 200g")), [""; 0]);
     // Before a gear of 15:1 it holds 0.75 Nm behind it.
     let geared = "net SLOW\ng: Gears\ng.I -- AXLE\ng.O -- SLOW\nk: Brake\nk.S -- AXLE\ns: Turner\ns.S -- SLOW";
     let slow = [&heavy[..], &[("x/t.S ratio 10", "x/s.S"), ("torque 1Nm", "torque 2Nm")]].concat();
     let said = on_the_shaft("behind-a-gear", geared, &slow);
     assert_eq!(said, ["J016! without supply turn has to hold 981mNm against gravity, and its brake holds 750mNm"]);
+    // The same when the slow shaft of the gear is wired to nothing: the joint is what it moves.
+    let bare = "g: Gears\ng.I -- AXLE\nk: Brake\nk.S -- AXLE";
+    let slow = [&heavy[..], &[("x/t.S ratio 10", "x/g.O"), ("torque 1Nm", "torque 2Nm")]].concat();
+    let said = on_the_shaft("behind-a-bare-gear", bare, &slow);
+    assert_eq!(said, ["J016! without supply turn has to hold 981mNm against gravity, and its brake holds 750mNm"]);
+    let twice = [&heavy[..], &[("x/t.S ratio 10", "x/g.O ratio 15"), ("torque 1Nm", "torque 2Nm")]].concat();
+    let said = on_the_shaft("a-bare-gear-twice", bare, &twice);
+    assert_eq!(said, ["J017 between the motor and joint turn are two gears: x/g with 15:1 and the `drive` with 15:1, together 225:1"]);
 }
 
 #[test]

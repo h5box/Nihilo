@@ -125,7 +125,7 @@ fn a_contact_in_the_supply() {
     let good = alone("contact", "stop: Nc\nstop.A -- V\nstop.B -- OUT");
     assert_eq!(
         good,
-        "J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn and whatever its pins do; this rests on the contacts of b/stop; if one of them fails, the stop does"
+        "J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; this rests on the contacts of b/stop; if one of them fails, the stop does"
     );
     let beside = alone("beside", "stop: Nc\nstop.A -- V\nstop.B -- OUT\nother: No\nother.A -- V\nother.B -- OUT");
     assert!(
@@ -143,7 +143,7 @@ fn a_transistor_that_the_button_turns_off() {
     let good = alone("rail", &format!("{RAIL}stop: Nc\nstop.A -- q1.G\nstop.B -- q2.D"));
     assert_eq!(
         good,
-        "J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn and whatever its pins do; this rests on the contacts of b/stop, b/q1, b/r1; if one of them fails, the stop does"
+        "J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; this rests on the contacts of b/stop, b/q1, b/r1; if one of them fails, the stop does"
     );
     // The controller sees the button and is trusted to do something.
     let trusting = alone("trusting", &format!("{RAIL}q1.G -- q2.D\nstop: No\nmcu.in(stop) -- stop -- GND"));
@@ -188,7 +188,7 @@ fn a_button_at_the_end_of_a_cable() {
     let good = said("far", &format!("{RAIL}q1.G -- j.A\nq2.D -- j.B"), "p/stop", cable);
     assert_eq!(
         good,
-        "J021 halt cuts b/OUT as long as p/stop is pressed, in the circuit as it is drawn and whatever its pins do; this rests on the contacts of p/stop, b/q1, b/r1, \
+        "J021 halt cuts b/OUT as long as p/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; this rests on the contacts of p/stop, b/q1, b/r1, \
          the insulation of line between b/j.A and b/j.B; if one of them fails, the stop does"
     );
 }
@@ -344,7 +344,9 @@ fn a_gate_that_takes_the_enable_away() {
     let rests = "this rests on the contacts of b/stop, b/u, b/r; if one of them fails, the stop does";
     assert_eq!(
         good,
-        format!("J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn and whatever its pins do; {rests}")
+        format!(
+            "J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; {rests}"
+        )
     );
     let open = gate("gate-open", "");
     assert!(
@@ -409,7 +411,9 @@ fn two_inverters_before_the_gate() {
     let rests = "this rests on the contacts of b/stop, b/u, b/w, b/r; if one of them fails, the stop does";
     assert_eq!(
         good,
-        format!("J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn and whatever its pins do; {rests}")
+        format!(
+            "J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; {rests}"
+        )
     );
     let open = pair("inverters-open", "w.VCC -- V3");
     assert!(open.contains("from b/w.Y; an input of b/u may be high: no resistor holds"), "{open}");
@@ -474,9 +478,10 @@ fn a_diode_that_has_little_to_give() {
     assert!(one.starts_with("J020 b/OUT can still have 6V after halt"), "{one}");
 }
 
-/// Machines of a reader who took no part in the proof, each with the netlist that ngspice solved (`truth.cir`): `proof` is
+/// Machines of readers who took no part in the proof, each with the netlist that ngspice solved (`truth.cir`): `proof` is
 /// alive although the first version of the proof called it dead, `alarm` is good and was refused, and in `list` something was
-/// left out of what the proof rests on.
+/// left out of what the proof rests on. `doubt` is good as well, but what makes it so no package says. Those without a netlist
+/// were judged by `nihilo sim`, and `why` tells the reckoning.
 #[test]
 fn machines_of_another_reader() {
     let cases = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/stop-cases");
@@ -496,6 +501,7 @@ fn machines_of_another_reader() {
         let right = match field("kind") {
             Some("proof") => !["J021", "J022"].contains(&d.code.as_str()),
             Some("alarm") => d.code == "J021",
+            Some("doubt") => d.code == "J024",
             _ => d.code == "J021" && field("names").is_some_and(|n| help.contains(n)),
         };
         println!("{name}: {} {}; {help}", d.code, d.message);
@@ -503,7 +509,7 @@ fn machines_of_another_reader() {
             wrong.push(name.into_owned());
         }
     }
-    assert!(wrong.is_empty() && all.len() == 44, "{wrong:?} of {}", all.len());
+    assert!(wrong.is_empty() && all.len() == 61, "{wrong:?} of {}", all.len());
 }
 
 /// Cutting a net that never has a voltage is no stop.
