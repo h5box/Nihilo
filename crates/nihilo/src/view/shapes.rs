@@ -519,17 +519,43 @@ impl Subject<'_> {
         for p in self.pads(PadKind::Tht) {
             let hole = p.drill.unwrap_or((p.w / 2.0, p.h / 2.0));
             let lead = 0.62 * hole.0.min(hole.1);
-            self.pin((p.x, p.y), lead, top, tin, s);
+            self.pin(p, lead, top, tin, s);
             self.joint(p, lead, s, tin);
         }
     }
 
-    fn pin(&self, at: Point, thick: f64, top: f64, stuff: u8, s: &mut Shape) {
+    /// A lead in the hole of a pad, a flat one in a slot. It ends at `top` below the body or in
+    /// it; beside the body it goes up to half the height of that and from there into its side.
+    fn pin(&self, p: &Pad, thick: f64, top: f64, stuff: u8, s: &mut Shape) {
+        let hole = p.drill.unwrap_or((p.w / 2.0, p.h / 2.0));
+        let short = hole.0.min(hole.1);
+        let size = (thick + hole.0 - short, thick + hole.1 - short);
         let end = -self.body.leads_mm.max(0.2);
-        let ring =
-            |w: f64, z: f64| rounded(RectMm { x0: at.0 - w / 2.0, y0: at.1 - w / 2.0, x1: at.0 + w / 2.0, y1: at.1 + w / 2.0 }, 0.0, z);
         let tip = 0.3 * thick;
-        s.loft(&[ring(0.6 * thick, end), ring(thick, end + tip), ring(thick, top - tip), ring(0.6 * thick, top)], stuff);
+        let around = RectMm { x0: p.x - size.0 / 2.0, y0: p.y - size.1 / 2.0, x1: p.x + size.0 / 2.0, y1: p.y + size.1 / 2.0 };
+        let ring = |less: f64, z: f64| rounded(inside(around, less), 0.0, z);
+        let mut rings = vec![ring(0.2 * thick, end), ring(0.0, end + tip)];
+        let height = self.body.size_mm.2;
+        let to = (p.x.clamp(self.plan.x0, self.plan.x1), p.y.clamp(self.plan.y0, self.plan.y1));
+        let (dx, dy) = (to.0 - p.x, to.1 - p.y);
+        let gap = dx.hypot_(dy);
+        if height <= 0.0 || gap <= 0.0 {
+            rings.extend([ring(0.0, top - tip), ring(0.2 * thick, top)]);
+            return s.loft(&rings, stuff);
+        }
+        let middle = self.low + height / 2.0;
+        let half = 0.5 * thick.min(0.8 * height);
+        rings.push(ring(0.0, middle + half));
+        s.loft(&rings, stuff);
+        let out = (dx / gap, dy / gap);
+        // A corner is reached aslant, where neither side of a flat lead lies across.
+        let (deep, wide) = match (dx == 0.0, dy == 0.0) {
+            (_, true) => size,
+            (true, _) => (size.1, size.0),
+            _ => (thick, thick),
+        };
+        let into = 0.25 * self.plan.width().min(self.plan.height());
+        s.strip((p.x, p.y), out, wide, 2.0 * half, &[(-deep / 2.0, middle), (gap + into, middle)], stuff);
     }
 
     /// Solder around a lead on the side opposite to the part.
@@ -574,7 +600,7 @@ impl Subject<'_> {
         for p in &pins {
             let hole = p.drill.map_or(0.8, |d| d.0.min(d.1));
             let lead = (0.6 * hole).min(0.7);
-            self.pin((p.x, p.y), lead, if open { self.top } else { self.low + 0.3 }, gold, &mut s);
+            self.pin(p, lead, if open { self.top } else { self.low + 0.3 }, gold, &mut s);
             self.joint(p, lead, &mut s, tin);
         }
         self.legs(&mut s, stuffs);
@@ -731,7 +757,7 @@ impl Subject<'_> {
         }
         for p in self.pads(PadKind::Tht) {
             let lead = 0.6 * p.drill.map_or(1.0, |d| d.0.min(d.1));
-            self.pin((p.x, p.y), lead, if raised { self.top } else { pane }, gold, &mut s);
+            self.pin(p, lead, if raised { self.top } else { pane }, gold, &mut s);
             self.joint(p, lead, &mut s, tin);
             if raised {
                 let h = 1.27;
@@ -814,6 +840,58 @@ mod tests {
             }
         }
         assert!(closed > 150, "{closed}");
+    }
+
+    /// Whether every lead in a hole hangs together with the body: the band around a battery in two slots
+    /// far beside it, a resistor that stands or lies above the board, a hole off the corner.
+    #[test]
+    fn every_lead_reaches_its_body() {
+        type Room = [(i64, i64); 3];
+        let part = |name: &str, class: &str, pads: &str, body: &str| {
+            format!(
+                "part {name} {{ class {class}; pin 1 A passive; pin 2 B passive
+                     footprint \"F{name}\" {{ {pads} }}
+                     body {body} leads 3mm color \"#c9c9c4\" }}\n"
+            )
+        };
+        let round = |x: f64, y: f64| {
+            format!("pad 1 tht circle 1.8mm x 1.8mm at 0mm 0mm drill 0.9mm; pad 2 tht circle 1.8mm x 1.8mm at {x}mm {y}mm drill 0.9mm")
+        };
+        let slots = "pad 1 tht oval 3mm x 12mm at -12.5mm 0mm drill 2mm x 11mm; pad 2 tht oval 3mm x 12mm at 12.5mm 0mm drill 2mm x 11mm";
+        let text = part("Band", "other", slots, "19mm x 10mm x 1.5mm at 0mm 0mm 22mm")
+            + &part("Lying", "resistor", &round(10.16, 0.0), "6.3mm x 2.5mm x 2.5mm at 5.08mm 0mm 1mm")
+            + &part("Standing", "resistor", &round(0.0, 2.54), "2.5mm x 2.5mm x 6.3mm at 0mm 0mm 1mm")
+            + &part("Corner", "other", &round(9.0, 7.0), "6mm x 4mm x 3mm at 0mm 0mm 5mm")
+            + &part("Plug", "connector", &round(0.0, 6.0), "6mm x 4mm x 6mm at 0mm 0mm 0mm")
+            + "device X { net GND ground; net V 5V; a: Band; b: Lying; c: Standing; d: Corner; e: Plug\n
+                 a.A -- V; a.B -- GND; b.A -- V; b.B -- GND; c.A -- V; c.B -- GND; d.A -- V; d.B -- GND; e.A -- V; e.B -- GND }";
+        let mut p = Project::detached();
+        p.overlay.insert("hw/main.nhl".into(), text);
+        let c = compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        for (id, part) in d.real_parts() {
+            let boxes: Vec<Room> = pieces(&shape(&d, id, &mut Palette::default()))
+                .iter()
+                .map(|piece| {
+                    let along = |i: usize| piece.iter().flatten().map(move |p| p[i]);
+                    [0, 1, 2].map(|i| (along(i).min().unwrap(), along(i).max().unwrap()))
+                })
+                .collect();
+            let (leads, mut hangs): (Vec<&Room>, Vec<&Room>) = boxes.iter().partition(|b| b[2].0 < -26_000);
+            // From the largest piece, the body, to whatever touches it.
+            hangs.sort_by_key(|b| std::cmp::Reverse(b.iter().map(|(low, high)| i128::from(high - low)).product::<i128>()));
+            let touch = |a: &Room, b: &Room| (0..3).all(|i| a[i].0 <= b[i].1 && b[i].0 <= a[i].1);
+            assert_eq!(leads.len(), 2, "{}", part.path);
+            for lead in leads {
+                let joined = |b: &&Room| touch(lead, b) && touch(hangs[0], b);
+                assert!(hangs.iter().any(joined), "{}: a lead ends beside the body, at {:?}", part.path, lead[2]);
+            }
+        }
+        // As wide as the slot lets it be, not a wire.
+        let band = d.real_parts().find(|(_, x)| x.path == "a").unwrap().0;
+        let s = shape(&d, band, &mut Palette::default());
+        let widest = s.points.iter().filter(|p| p[2] < -2.0).map(|p| p[1].abs()).fold(0.0, f32::max);
+        assert!((5.0..5.5).contains(&widest), "{widest}");
     }
 
     /// Only what has a shell of metal is drawn with one. Terminals for wires are plastic, with

@@ -126,11 +126,11 @@ sha256 = "cef692aca2588c2bacfe119ec6a86b9d80ae64998f962fcdc64064f89f30a952"
 
 [packages."switch/msk12c02"]
 version = "1.0.0"
-sha256 = "035fb0721cbc75141a279a57d85e7d059097ca44a93deb3047a9421f0589799e"
+sha256 = "51b6185ed00ed6e708678f5331877c71095fc828c1e3e64fb8ac258a07319af5"
 
 [packages."switch/sk12d07"]
 version = "1.0.0"
-sha256 = "5d67c55e1c7455eeb18e9d9fd78eb445a1feda401e2db856797a506fa8e85d63"
+sha256 = "752d628953ffc8f67ddc60560e1db72ebf30d09648d3e448f63948846814cebc"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"

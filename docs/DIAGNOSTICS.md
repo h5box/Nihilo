@@ -655,6 +655,14 @@ The enclosure is as high as its tallest part needs. A part whose package has no 
 counts as flat, so the lid may not close over it. Take width, depth and height from the
 datasheet: `body 3mm x 3mm x 0.9mm`.
 
+### C075 - A body that its leads do not reach
+
+`body W x D x H at X Y ABOVE` puts the body so far above the board that leads going straight up from
+their holes pass beside it. Mostly the package was drawn wrong: a width instead of a length, or a height
+that belongs to something else. Compare it with the datasheet. Where the leads really are bent towards the
+body, as those of a band around a battery, this note changes nothing; the picture shows them bent. Nothing
+is said of a body that lies no higher than its leads are beside it, like a resistor held off the board.
+
 ### C060 - Nobody presses such a board
 
 Boards of four and six layers are made of sheets that the factory has, and `thickness`,
