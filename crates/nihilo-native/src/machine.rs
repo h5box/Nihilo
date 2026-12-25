@@ -279,6 +279,7 @@ impl Builder<'_> {
             // Nothing that lies on a board.
             class: PartClass::Harness,
             off_board: false,
+            plug: None,
             mass_g: None,
             fails: Vec::new(),
             tells_temperature: false,

@@ -707,3 +707,31 @@ part HarnessMotor {
     pin 2 N passive
     model { dcmotor m P N ohms 2ohm henries 1mH kt 0.01 }
 }
+
+// A cell with leads, and two headers that look alike.
+part Leads {
+    class battery
+    off-board
+    plug "PHR-2"
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    source { mpn "LEADS"; supplier "A shop"; price 0.1USD }
+}
+
+part Narrow {
+    class connector
+    plug "PHR-2"
+    pin 1 P1 passive
+    pin 2 P2 passive
+    source { mpn "NARROW"; price 0.1USD }
+    footprint "row" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -3mm 3mm }
+}
+
+part Wide {
+    class connector
+    plug "XHP-2"
+    pin 1 P1 passive
+    pin 2 P2 passive
+    source { mpn "WIDE"; price 0.1USD }
+    footprint "row" { pad 1 rect 1mm x 1mm at -1.25mm 0mm; pad 2 rect 1mm x 1mm at 1.25mm 0mm; pin1 -3mm 3mm }
+}

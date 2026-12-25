@@ -112,6 +112,9 @@ pub struct PartDef {
     /// battery, a cable.
     #[serde(default)]
     pub off_board: bool,
+    /// The housing on its leads, or the one that goes into it, as its maker numbers that: `PHR-2`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plug: Option<String>,
     /// What one piece weighs.
     #[serde(default)]
     pub mass_g: Option<f64>,

@@ -311,6 +311,7 @@ pub fn extra_def(name: &str, pins: Vec<PinDef>) -> PartDef {
         drivers: Vec::new(),
         accessories: Vec::new(),
         off_board: false,
+        plug: None,
         mass_g: None,
         fails: Vec::new(),
         tells_temperature: false,

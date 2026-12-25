@@ -1036,7 +1036,8 @@ below a magnet, has a number of its own and no pad.
 soldered to it: a motor, a servo, a battery, a cable, a bearing. It stands in the device, not in
 `harness`, is simulated, judged by its limits, and listed in the order, and it has no footprint
 and no place in the layout. Its `source` needs the `supplier` that sells it. Wire it to the nets
-that lead to its connector. Any part may say what a piece weighs, `mass 17.5g`.
+that lead to its connector. Any part may say what a piece weighs, `mass 17.5g`. `plug "PHR-2"` names the housing its leads
+end in, by the maker's number, and at a connector the housing that goes into it: `check` compares them (C068).
 
 ```
 part Motor {

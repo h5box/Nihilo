@@ -1284,6 +1284,21 @@ fn a_battery_beside_a_socket() {
     assert_eq!(found("net VU 5V\ns.VBUS -- VU\nVU -- e: Rectifier -- VIN\nVB -- d: Rectifier -- VIN"), [""; 0]);
 }
 
+/// A pack with a plug of 2.0 mm goes into no socket of 2.5 mm.
+#[test]
+fn a_plug_goes_into_its_socket() {
+    let found = |more: &str| {
+        let all =
+            check(&format!("use checked\ndevice T {{ {BASE}\nnet VB 4.2V\ncell: Leads\ncell.PLUS -- VB\ncell.MINUS -- GND\n{more}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C068").map(|d| d.message).collect::<Vec<_>>()
+    };
+    let wide = "w: Wide\nw.P1 -- VB\nw.P2 -- GND\n";
+    assert_eq!(found(wide), ["cell has the plug PHR-2, and w takes XHP-2"]);
+    assert_eq!(found(&format!("{wide}n: Narrow\nn.P1 -- VB\nn.P2 -- GND")), [""; 0]);
+    // Another socket, for something else.
+    assert_eq!(found("w: Wide\nw.P1 -- VIN\nw.P2 -- GND"), [""; 0]);
+}
+
 /// A charger for 0.5 A in a device that takes 2 A: the cell beside it gives the rest.
 #[test]
 fn a_charger_carries_no_more_than_it_has() {

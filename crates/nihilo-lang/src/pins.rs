@@ -526,6 +526,7 @@ mod tests {
             drivers: vec![],
             accessories: Vec::new(),
             off_board: false,
+            plug: None,
             mass_g: None,
             fails: Vec::new(),
             tells_temperature: false,

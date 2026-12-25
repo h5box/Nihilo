@@ -657,8 +657,6 @@ datasheets tell the mass of a part, so there are two numbers: one with what is k
 as heavy as its body filled with 6 g/cm3 (an estimate that no part should reach), every layer all copper, and the screws of the case
 count. An error if the first is above the limit, a warning if only the second is, or if something has neither mass nor size.
 
-## Static laws: purchase
-
 ### C067 - A USB inlet that some sources do not feed
 
 A device with a USB-C socket is found by 5.1 kohm from each of the two contacts CC1 and CC2 to ground, two resistors.
@@ -668,6 +666,15 @@ the first Raspberry Pi 4. A chip on these contacts, one that asks for 9 V for ex
 And who is plugged in may take the charge of 10 uF at 5 V: a computer switches a socket off that is shorted for longer.
 The capacitors on the inlet and behind fuses, inductors, diodes and resistors up to 1 ohm are added up, ceramic ones with what they have left
 at 5 V. Put more behind a load switch or a regulator that starts slowly.
+
+### C068 - A plug that does not go into its socket
+
+A part that is delivered with the device says with `plug "PHR-2"` which housing its leads end in, and the connector
+that carries all of its nets takes another one. Housings of 2.0 mm and 2.5 mm look alike on a drawing. Both words come
+from the packages and are compared letter by letter, so two makers' numbers for one shape are told as well. Where
+either says nothing, nothing is judged.
+
+## Static laws: purchase
 
 ### C040 - Discontinued, or about to be
 

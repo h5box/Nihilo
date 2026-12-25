@@ -117,12 +117,13 @@ pub struct Resolved {
 
 /// Those of which a part has one.
 const PART_ONCE: &[&str] =
-    &["brief", "class", "off-board", "mass", "catalog", "source", "rating", "model", "behavior", "mcu", "body", "through", "mount"];
+    &["brief", "class", "off-board", "plug", "mass", "catalog", "source", "rating", "model", "behavior", "mcu", "body", "through", "mount"];
 
 const PART_WORDS: &[&str] = &[
     "brief",
     "class",
     "off-board",
+    "plug",
     "mass",
     "param",
     "catalog",
@@ -284,6 +285,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             drivers: Vec::new(),
             accessories: Vec::new(),
             off_board: false,
+            plug: None,
             mass_g: None,
             fails: Vec::new(),
             tells_temperature: false,
@@ -479,6 +481,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, instrument, brief, ask, hand });
             }
             "off-board" => def.off_board = true,
+            "plug" => def.plug = Some(a.string("the number of the housing in quotes, like \"PHR-2\"")?.to_string()),
             "mass" => def.mass_g = Some(a.positive(Unit::Gram)?),
             "model" => {
                 for s in n.block.iter().flatten() {
