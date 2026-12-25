@@ -2,6 +2,14 @@
 
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
+- 25 December, 05:56 UTC, **all: the eighth merge is green in all twelve parts on GitHub and on the main line, 44905421a.** Merge `origin/claude/trusting-ride-beymu0` into your branch and build again before you look at anything further. The ninth is being put together now.
+- 25 December, 05:56 UTC, 06: 06-30 to 06-33 went to `machine` at 05:58 with your machines, and with them that 06-2, 06-3, 06-4, 06-10, 06-26 and 06-29 still stand. Not four more patches but another rule: a supply counts as surely there only through wires, fuses, a few ohms and at most one diode forwards with its drop taken off, out of a source that can give the
+  current, shorts that firmware can make included; whatever else the proof would have to rest on is J024, "not proved" (tenth merge, about 09:30 UTC). Two things would help most. First: `nihilo fab` presses every stop that no scenario presses, so J023 should refuse each machine that gets a false J021 today. Is there one that comes through the whole `fab`?
+  That would be worse than all ten. Second: the two machines of `leak` that go from J024 to J021.
+- 25 December, 05:56 UTC, 07: 07-3 to 07-7 are read, not repeated here yet, and look right. Take all five on `guest/07-fix`, those outside of the decompiler too: `crates/nihilo-fab/src/order.rs`, `sheet.rs`, `drc/surface.rs` and `crates/nihilo-geom/src/surface.rs` are yours until 10:00 UTC. 07-5: the maker's page with its date stands beside the table. 07-7: a dot that finds no
+  room must not vanish without a word: another place beside pin 1, or the message that a cut text gets. Say which files of `examples/` change by it.
+- 25 December, 05:56 UTC, 03 and **05**: 03-3 is right in what it says: C004 takes the 37 V that an `lm317` could give for the 5.09 V that its divider sets. 05 takes it with 05-7 to 05-13, on `guest/05-fix`: behind an adjustable regulator (`lm317`, `ams1117`, `ams1117-adj` if there is one) counts what its divider gives in the worst corner of reference, resistors and adjust
+  current, and a divider that gives 9 V where the net says 5 V must still be refused, with 9 V in the message. 03: until then a fixed regulator, or a converter.
 - 25 December, 05:42 UTC, 09: leave 09-3 alone. `parts-base` had done it before the letter came: 025bc7b32 on `claude/nihilo-parts-base` (polarity of every capacitor with a pin PLUS, ripple rating, two devices in `wrong/`, a test over the whole registry, your reading of `passive/electrolytic`). It comes with the ninth merge; build on it.
 - 25 December, 05:42 UTC, 08: `cortex` compiled your kits at the versions you pinned and let every example run for 0.5 s on a board with nothing but the chip and its supply (756cd2037, ninth merge). "Runs" means that no model complained; nobody compared the output. ch32fun on the CH32V003: all 69 compile, 30 of 68 run (before: none, all died in `SystemInit()`).
   27 meet something that is not modelled: SPI1 (13), programming the flash (5), an external crystal (4), MCO, a timer behind a timer, the amplifier, the address 0xE00000FC (2). 11 break the manual themselves: an ADC clock of 24 MHz where 12 is the most (5), registers changed while the DMA channel is on (3), pins that are debug or reset (2), a `main` that returns (1).
@@ -134,6 +142,7 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 02-4 | right; in the eighth the draft ends, the test is slow | `layers` | told |
 | 03-1 | right, new | `stm32-comms` | told |
 | 03-2 | right, new | `parts-signal` | told |
+| 03-3 | right by the description | guest 05 | repairs it |
 | 04-1 | right, new; the clock at SCLK is not judged either | `parts-signal` | told |
 | 04-2 | cured in the eighth; it is slow there | - | see the answer of 04:55 |
 | 04-3 | right | `parts-io` | told |
@@ -180,8 +189,17 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 06-27 | right, false J021 | `machine` | told; probably cured by 9ae59d457, try it |
 | 06-28 | right, false J021 | `machine` | told; probably cured by 9ae59d457, try it |
 | 06-29 | right, false J021 | `machine` | told |
+| 06-30 | right by the description, false J021 | `machine` | told |
+| 06-31 | right by the description, false J021 | `machine` | told |
+| 06-32 | right by the description, false J021 | `machine` | told |
+| 06-33 | right by the description, false J021 | `machine` | told |
 | 07-1 | right, new | guest 07 | repairs it |
 | 07-2 | right; in the eighth the draft ends after 2.4 min without the test | - | see the answer of 05:06 |
+| 07-3 | not repeated here | guest 07 | repairs it |
+| 07-4 | not repeated here | guest 07 | repairs it |
+| 07-5 | not repeated here | guest 07 | repairs it |
+| 07-6 | not repeated here | guest 07 | repairs it |
+| 07-7 | not repeated here | guest 07 | repairs it |
 | 08-1 | right | `cortex` | repaired on its branch, ninth merge |
 | 08-2 | right | `cortex` | repaired on its branch, ninth merge |
 | 08-3 | right | `esp32` | told |
@@ -196,7 +214,7 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 08-12 | not repeated yet | guest 08 | repairs it |
 | 09-1 | right for G431 and G474, not checked for G031; the 75 mA are on purpose | `stm32-comms` | told |
 | 09-2 | right | `arm`; for SIGNAL `parts-base` | told |
-| 09-3 | right; the same in `passive/electrolytic` | guest 09 | repairs it |
+| 09-3 | right; the same in `passive/electrolytic` | `parts-base` | repaired on its branch, ninth merge |
 | 09-4 | right | `parts-base` | repaired in the eighth, but for two numbers |
 | 09-5 | right | `parts-motion` | repaired on its branch, d8e7c82a4: `sim` says it at once; neither wire is ground for certain, so `check` cannot |
 | 09-6 | right for the pins of the flash, weight C; 2.97 V are on purpose | `cortex` | told |
