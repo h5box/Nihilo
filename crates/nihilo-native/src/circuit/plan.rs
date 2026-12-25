@@ -465,7 +465,10 @@ impl<'d> Plan<'d> {
         let behind = |(coil, end): (usize, usize)| {
             let e = &self.elements[coil];
             let far = (e.kind == ElementKind::Inductor).then(|| e.nodes[1 - end])?;
-            let mut there = (0..self.elements.len()).filter(|i| *i != coil && self.elements[*i].nodes.contains(&far));
+            // The losses of a wire are a resistor beside it.
+            let beside = |x: &PlacedElement| x.kind == ElementKind::Resistor && x.nodes.iter().all(|n| e.nodes.contains(n));
+            let ends_there = |x: &PlacedElement| x.nodes.contains(&far) && !beside(x);
+            let mut there = (0..self.elements.len()).filter(|i| *i != coil && ends_there(&self.elements[*i]));
             there.next().filter(|i| self.elements[*i].kind == ElementKind::Switch && there.next().is_none())
         };
         let chokes = self.find_chokes(bridge);
@@ -477,7 +480,6 @@ impl<'d> Plan<'d> {
         (coils == 1 && contacts.len() <= CONTACTS).then(|| std::array::from_fn(|i| contacts.get(i).copied()))
     }
 
-    /// What lies between the lower transistor and ground: nothing, one resistor, or something else.
     /// What may hold the gate of a transistor on the board. `None` for one that something holds always.
     fn loose_gate(&self, element: usize) -> Option<Gate> {
         use ElementKind::*;
@@ -576,6 +578,7 @@ impl<'d> Plan<'d> {
         out
     }
 
+    /// What lies between the lower transistor and ground: nothing, one resistor, or something else.
     fn shunt_of(&self, source: NodeId) -> Option<Option<usize>> {
         if source == self.ground {
             return Some(None);
