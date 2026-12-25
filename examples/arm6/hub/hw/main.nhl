@@ -230,6 +230,7 @@ device Arm6Hub {
     // 3.3 V.
     net HELD
     STOP -- rheld: Res(22k) -- HELD
+    // No Schottky: the proof of the stop does not hold with what leaks through one from 3.3 V into the line.
     held: SeriesPair("BAV99,215")
     held.AK -- HELD
     held.K -- V3V3

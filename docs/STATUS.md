@@ -1253,7 +1253,8 @@ attacked and not built. `hub.c` has also moved three joints with their own firmw
 firmware. Two seconds of it have been simulated: it moves, meets something that holds it, loses its bus, is stopped. On the whole way its joints are
 within 0.3 degrees of MuJoCo, except where something holds the elbow, which nobody compared. Both sides take masses, friction and
 gears from the same packages, and these are estimates in part. Not done: minutes of work and the heat of them, the calibration of a joint that hangs in the arm, an attack on the whole, play and springiness of the gears,
-the ground that a cable lifts. Its cables have lengths that nobody has laid. Nobody has built any of it.
+the ground that a cable lifts. Its cables have lengths that nobody has laid. Nobody has built any of it. What comes next: a relay on
+the board of a joint that shorts the motor when it has no supply, so that a stopped arm sinks instead of falling; how exact the hand is, with the play of the gears.
 
 ## New firmware over the bus
 
