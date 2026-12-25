@@ -75,8 +75,9 @@ Each of these states can be used and is described: whoever comes later can go on
   other than MIT, Apache-2.0, BSD, Zlib or ISC, a crate that runs a program or fetches something while it is
   built, and `unsafe` anywhere but in crates that half the world uses. Files of others come in only
   with a licence that allows it and with its notice.
-- Machine time: GitHub runs 20 jobs at a time for all of us. Push what is worth a test, not every
-  save.
+- Machine time: GitHub runs 20 jobs at a time for all of us. From 25 December 03:30 on they belong to the
+  trains: push with `[skip ci]` and test in your own container. `trains.md` has the timetable, the rule and who
+  tests what.
 - Done with your own page? `later.md` holds the next jobs. Write to the coordinator before you begin one.
 
 | session | branch `claude/nihilo-` | owns |

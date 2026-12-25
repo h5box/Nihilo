@@ -28,7 +28,10 @@ SMALL = set("""beat-from-outside boost-converter chip-without-a-model clamp-of-a
 doubler-on-a-supply feedback-through-a-regulator gate-line-from-a-panel ground-line-of-a-reader internal-pull
 leak-of-a-diode multiplexer-feeds-its-supply pump-at-a-converter pump-at-a-held-supply pump-beside-a-minus-supply
 pump-of-a-pin random-corner-of-a-zener random-rail-above-its-name relay-coil-as-a-boost slow-gate-and-pulsed-supply
-zener-below-its-voltage""".split())
+zener-below-its-voltage p-channel-behind-pulses n-channel-behind-pulses n-channel-on-a-moving-source
+heater-in-pulses-and-a-slow-gate rail-that-sags-as-a-pump coil-behind-a-resistor pin-behind-a-resistor-at-a-dead-regulator
+coil-fed-through-a-resistor boost-converter-fed-through-a-resistor pump-at-a-converter-with-a-shunt
+pump-at-a-converter-without-a-named-voltage boost-converter-with-a-shunt coil-at-a-bridge-with-a-shunt""".split())
 
 def run(*words, cwd):
     r = subprocess.run(["nice", "-n", "10", *words], cwd=cwd, env=ENV, capture_output=True, text=True)
