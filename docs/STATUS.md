@@ -268,8 +268,8 @@ point. Closed chains and a base that moves cannot be said.
   capacitor hangs on that net, the pin gets the supplies as they are when it looks. `S025` tells when that is too coarse for
   the pin, as far as resistors and switches decide. A supply itself is solved to 10 µV whoever reads it; the difference
   between two supplies on both sides of a shunt is right to 0.2 µV in our tests.
-- Memory never fails because it is worn. `S033` counts how often firmware writes the same place and warns if a year of that is
-  too much; it sees only what goes on evenly within a scenario, and a year is fixed. `S032` warns when firmware takes the
+- Memory never fails because it is worn. `S036` counts how often firmware writes the same place and warns if a year of that is
+  too much; it sees only what goes on evenly within a scenario, and a year is fixed. `S035` warns when firmware takes the
   pins of the debugger within a second of its start: that a probe gets in within this second is an assumption.
 - No resistance is below 10 µΩ, and none before the base of a transistor below 0.1 Ω: smaller values
   count as these.

@@ -1,4 +1,4 @@
-//! What firmware does for a minute on the bench and may not do for long: S032 and S033.
+//! What firmware does for a minute on the bench and may not do for long: S035 and S036.
 
 use nihilo_ir::{Diag, Fidelity, Severity};
 use nihilo_lang::{Project, compile};
@@ -55,7 +55,7 @@ scenario runs {story}
     let r = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap();
     let faults: Vec<_> = r.nodes[0].log.iter().filter(|l| l.fault).collect();
     assert!(faults.is_empty(), "{name}: {faults:?}");
-    findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S032" || x.code == "S033").collect()
+    findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S035" || x.code == "S036").collect()
 }
 
 const LAMP: &str = "LAMP -- r: Res(1k) -- GND";
@@ -71,7 +71,7 @@ fn a_lamp_on_the_pin_of_the_debugger() {
         let parts = format!("{chip}\n    mcu.{pin} -- LAMP\n    {LAMP}");
         let story = |ms: u32| format!("for {ms}ms {{\n    at 0s set b.volts 3.3V\n}}");
         let told = said(&format!("{name}-at-once"), &parts, out, &story(20));
-        assert!(told.len() == 1 && told[0].code == "S032" && told[0].severity == Severity::Warning, "{told:?}");
+        assert!(told.len() == 1 && told[0].code == "S035" && told[0].severity == Severity::Warning, "{told:?}");
         assert!(told[0].message.contains(&format!("takes mcu.{pin} away")) && told[0].help.is_some(), "{told:?}");
         // Who waits for a second lets the probe in, and who does not touch the pin always.
         let later = said(&format!("{name}-later"), &parts, &format!("    hal_sleep_ms(1100);\n{out}"), &story(1300));
@@ -96,7 +96,7 @@ fn an_eeprom_that_is_written_again_and_again() {
         "{begin}    for (uint32_t due = hal_millis();; n++) {{\n        while (hal_millis() < due)\n            ;\n        due += 20;\n        {WRITE}, 0x21, &n, 1);\n    }}"
     );
     let told = said("eeprom-ever", &parts, &ever, quiet);
-    assert!(told.len() == 1 && told[0].code == "S033" && told[0].severity == Severity::Warning, "{told:?}");
+    assert!(told.len() == 1 && told[0].code == "S036" && told[0].severity == Severity::Warning, "{told:?}");
     assert!(told[0].message.contains("`store` at 0x20 to 0x23") && told[0].message.contains("1200000 times"), "{told:?}");
     // 1.2 million times 20 ms, by the clock of a chip that is off by 2 % at most (CH32V003, HSI).
     let seconds = told[0].data["seconds"].as_f64().unwrap();
@@ -118,5 +118,5 @@ fn an_eeprom_that_is_written_again_and_again() {
 fn settings_that_are_kept_all_the_time() {
     let main = "    uint32_t n = 0;\n    for (;; hal_sleep_ms(50))\n        n++, hal_store_write(&n, sizeof n);";
     let told = said("store", G431, main, "for 1500ms {\n    at 0s set b.volts 3.3V\n}");
-    assert!(told.len() == 1 && told[0].code == "S033" && told[0].message.contains("10000 times"), "{told:?}");
+    assert!(told.len() == 1 && told[0].code == "S036" && told[0].message.contains("10000 times"), "{told:?}");
 }

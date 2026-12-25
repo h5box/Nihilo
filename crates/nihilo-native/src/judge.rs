@@ -817,7 +817,7 @@ fn undebugged(d: &Design, runs: &[SimReport], out: &mut Diags) {
         );
         let help = "use another pin, or let the firmware wait for a second before it takes this one; otherwise the probe has to hold the chip in reset while it connects, so its reset pin must be within reach";
         out.push(
-            Diag::warning("S032", text)
+            Diag::warning("S035", text)
                 .at_opt(used.and_then(|f| f.origin.as_ref()).or(d.parts[pin.part].origin.as_ref()))
                 .about(path)
                 .help(help)
@@ -874,7 +874,7 @@ fn worn(d: &Design, runs: &[SimReport], out: &mut Diags) {
             format_si(YEAR / w.cycles, Unit::Second)
         );
         out.push(
-            Diag::warning("S033", text)
+            Diag::warning("S036", text)
                 .at_opt(d.parts[part].origin.as_ref())
                 .about(path)
                 .help(help)

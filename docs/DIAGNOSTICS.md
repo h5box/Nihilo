@@ -1347,7 +1347,7 @@ of them `HAL_IN_PULLDOWN`, `HAL_IN_PULLUP`, `HAL_OUT` or `HAL_ANALOG`. How much
 current that is stands in no datasheet we know of; docs/STATUS.md says what the model of the chip takes for it. What stays unknown is not reported: pins of
 parts without a model, and circuits with amplifiers.
 
-### S032 - Firmware takes a pin away from the debugger
+### S035 - Firmware takes a pin away from the debugger
 
 SWDIO or SWCLK of an STM32, or the one wire of the CH32V003, has another job from the firmware within a second of its start, and
 still has it at the end of the scenario. The first program gets into the empty chip, the second does not in the usual way:
@@ -1359,7 +1359,7 @@ program that gives the pin back is not blamed.
 Not asked of the ESP32-C3: its ROM takes a new program over the serial port or USB when IO9 is low at a reset,
 whatever the firmware does with the pins of USB. The RP2350 has pins for the debugger alone.
 
-### S033 - Memory that is worn out within a year
+### S036 - Memory that is worn out within a year
 
 Each erase wears flash, each write an EEPROM, and datasheets promise a number of them: 10 000 for a page of
 flash in an STM32, 100 000 for a sector of a flash chip or of the ESP32-C3, about a million for an EEPROM. Firmware that writes the same
