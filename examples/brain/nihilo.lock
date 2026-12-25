@@ -6,7 +6,7 @@ sha256 = "443735cd79afbdd4487ddce193922f711760f9a2dd65ffc0bd877fdcb9997198"
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "13f440a1a65d7beca6e54843bc3bf5c0685bcd3d9dbf96de943869d45e986cc9"
+sha256 = "f6cfe956d8f5455b7009caa8f6c358cdac0d9c5e9b758b4ee7b2d8a6c9da3a4e"
 
 [packages."comms/can-controller"]
 version = "1.0.0"
