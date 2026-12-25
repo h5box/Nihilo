@@ -29,6 +29,7 @@
 #ifndef HUB_H
 #define HUB_H
 
+#include "arm_weight.h"
 #include "joint_group.h"
 #include "rail.h"
 #include "sts_servo.h"
@@ -73,6 +74,9 @@ typedef struct {
     uint8_t length;
     bool too_long;
 } hub;
+
+/* The links of the arm that the hub sits on, from the turret to the hand. */
+extern const arm_link HUB_LINKS[HUB_JOINTS];
 
 void hub_init(hub *h);
 /* HUB_HERTZ times a second. The line of the emergency stop has cut the power by itself when it opens. Returns whether

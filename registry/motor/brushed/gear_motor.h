@@ -8,6 +8,7 @@
  *
  * Left out: warm copper, which has more resistance; the angle that a gear can move before its teeth touch; the bars of
  * the commutator; wear. */
+#include "nh_math.h"
 #include "nh_model.h"
 #include <math.h>
 
@@ -62,7 +63,7 @@ static void wake(nh_part *p, void *state) {
     m->stepped = nh_now(p);
 
     double amps = nh_amps(p, ELEMENT_TURNS), before = m->amps;
-    m->amps += (amps - m->amps) * (1 - exp(-seconds / SMOOTH));
+    m->amps += (amps - m->amps) * (1 - nh_exp(-seconds / SMOOTH));
     double torque = nh_param(p, PARAM_KT) * m->amps, load = fabs(nh_on_shaft(p, PIN_SHAFT).torque);
     /* Whoever runs into a stop pushes with any force for a moment: the gear feels no more than breaks it. */
     double through = fmax(fabs(torque), fmin(load, 2 * most));

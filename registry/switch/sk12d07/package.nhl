@@ -10,7 +10,7 @@ part SlideSwitchBig {
     pin 2 COM passive
     pin 3 THREE passive
     pin 4 5 FRAME passive
-    stimulus position 0 0..1 "0: the lever at the side of pin 3 joins COM with THREE, 1: at that of pin 1 with ONE"
+    stimulus position 0 0..1 bench 0..0 "0: the lever at the side of pin 3 joins COM with THREE, 1: at that of pin 1 with ONE" hand "Slide the lever of the switch to the side of pin 3 if this is 0, to that of pin 1 if it is 1: {}." "把拨动开关拨到这一边（0 是 3 脚那边，1 是 1 脚那边）：{}。"
     // Estimates: the specification gives no times.
     stimulus travel 5ms 0ms..100ms bench 5ms..5ms "time in which the lever moves"
     stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time the contact bounces"

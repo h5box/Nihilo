@@ -6,6 +6,7 @@
  * say, and is an estimate: that the chip follows its losses within 0.1 s, that its protection trips at 3 A and tries
  * again after 10 ms, and the share of the losses by switching, 2 % of what it delivers, which brings the efficiency to
  * the typical 85 %. */
+#include "nh_math.h"
 #include "nh_model.h"
 
 #include <math.h>
@@ -34,7 +35,7 @@ typedef struct bridge {
 /* The chip after it has lost so many watts since it was looked at last. */
 static double celsius(nh_part *p, bridge *c, double watts) {
     double gone = (double)(nh_now(p) - c->felt) / (double)NH_S, end = watts * THETA;
-    c->warmer = end + (c->warmer - end) * exp(-gone / WARMS_IN);
+    c->warmer = end + (c->warmer - end) * nh_exp(-gone / WARMS_IN);
     c->felt = nh_now(p);
     return nh_ambient(p) + c->warmer;
 }

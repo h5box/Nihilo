@@ -3,15 +3,15 @@
 
     parts.py <branch> <commit of the main line>
 
-The main line and the merge train get everything. Any other branch gets one machine and on it
-only the crates and packages that it touched itself; whom else it breaks, the train finds.
+`main` and the main line, where branches are merged, get everything. Any other branch gets one machine and
+on it only the crates and packages that it touched itself; whom else it breaks, the merge finds.
 """
 import json
 import pathlib
 import subprocess
 import sys
 
-EVERYTHING = ("main", "claude/trusting-ride-beymu0", "claude/nihilo-campaigns")
+EVERYTHING = ("main", "claude/trusting-ride-beymu0")
 
 # What runs side by side, each part on a machine of its own. "" is the program, whose tests
 # are the longest and stand apart.
@@ -31,7 +31,6 @@ CHIPS = ["drivers", "models", "krc", "machine_bus", "stm32_library"]
 PACKAGES = "packages"
 # Machines that share the devices of the registry, the longest of all.
 SHARES = 3
-TRAIN = "origin/claude/nihilo-campaigns"
 
 TEST = "cargo test --locked --no-fail-fast"
 # What a test that passes has said: ci.yml looks whether it had what it compares with.
@@ -143,9 +142,9 @@ def changed(line):
 def main(branch, main_line):
     include = everything()
     if branch not in EVERYTHING:
-        # What a branch has from the train is tested there.
-        lists = [files for line in (main_line, TRAIN) if (files := changed(line)) is not None]
-        commands = touched(min(lists, key=len)) if lists else None
+        # What a branch has from the main line is tested there.
+        files = changed(main_line)
+        commands = None if files is None else touched(files)
         if commands is not None:
             include = [{"part": "what it touched", "run": both(commands)}] if commands else []
     print(json.dumps({"include": include}))

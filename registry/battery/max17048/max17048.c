@@ -5,6 +5,7 @@
 
 #define REGMAP_NEXT 1
 #include "model/regmap/regmap.h"
+#include "nh_math.h"
 
 enum {
     VCELL = 0x02,
@@ -121,7 +122,7 @@ static void sample(nh_part *p, chip *c) {
     regmap_set(p, &c->map, VCELL, (uint64_t)round(volts / VCELL_STEP));
     double seconds = (double)(now - c->sampled) / NH_S, before = charge_of(c->rest);
     c->sampled = now;
-    c->rest += (volts - c->rest) * (1 - exp(-seconds / FOLLOWS));
+    c->rest += (volts - c->rest) * (1 - nh_exp(-seconds / FOLLOWS));
     double rate = seconds > 0 ? (charge_of(c->rest) - before) / seconds * 3600 : 0;
     tell(p, c, rate);
 

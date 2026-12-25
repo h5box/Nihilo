@@ -98,9 +98,10 @@ scenario works for 1.6s {
     expect master "uV/V 2" by 1.02s
 }
 
-// All that the cell can bear, and less than nothing.
+// All that the cell can bear, and less than nothing. Below it are 200, up to 67 more or less for the chip (0.2 mV of 3 V),
+// so the first digit speaks of one certain chip.
 scenario ends for 1.6s {
-    at 0s { set host.volts 5V; set load.load 2 }
+    at 0s { set host.volts 5V; set load.load 2; set input.chip.offset 0V }
     at 600ms send master "?"
     expect master "end of range" by 620ms
     at 700ms set load.load -0.1
@@ -109,7 +110,8 @@ scenario ends for 1.6s {
 }
 
 scenario broken for 2s {
-    at 0s { set host.volts 5V; set load.load 0.5 }
+    // 1100, as above: at 1000 the first digit would be a matter of the chip.
+    at 0s { set host.volts 5V; set load.load 0.55 }
     at 600ms set load.plus_wire 0
     at 1s send master "?"
     expect master "end of range" by 1.02s

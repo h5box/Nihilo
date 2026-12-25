@@ -18,6 +18,7 @@
 
 enum { JOINT_GROUP_MOST = 8 };
 #define JOINT_GROUP_WAIT_S 0.1f
+#define JOINT_GROUP_LATE_S 0.3f
 
 typedef struct {
     uint8_t node;         /* 1..127; 0: not on this bus, and yours to drive by g.order */
@@ -31,6 +32,9 @@ typedef struct {
      * otherwise let go a spring that `kp` winds up. For JOINT_GROUP_WAIT_S, then it counts as held. What it
      * always lags behind, as under a weight, does not count. 0: nobody waits for it. */
     float give;
+    /* rad. So near to its goal it has arrived. Further off for JOINT_GROUP_LATE_S after its time, or pushed off later,
+     * it counts as held. 0: only the time is looked at. */
+    float arrives;
 } joint_group_member;
 
 typedef struct {
@@ -42,9 +46,11 @@ typedef struct {
 } joint_group_config;
 
 typedef enum {
-    JOINT_GROUP_OFF,     /* the joints get no torque; their answers are heard */
-    JOINT_GROUP_ON,      /* on the way to the goal, or held there */
-    JOINT_GROUP_STOPPED, /* at rest or about to be, held, and takes no goals */
+    JOINT_GROUP_OFF, /* the joints get no torque; their answers are heard */
+    JOINT_GROUP_ON,  /* on the way to the goal, or held there */
+    /* At rest or about to be, held, and takes no goals. Held as by a clutch: one that something pushes away by `give`
+     * more than its load does stays where it is pushed. */
+    JOINT_GROUP_STOPPED,
 } joint_group_state;
 
 /* The first one is kept, with the joint in `who`. */
@@ -90,6 +96,9 @@ typedef struct {
     bool goes;                     /* to `to`, and not to rest */
     int waits_for;                 /* a joint, or -1 */
     uint32_t waited, since_start;
+    bool eases[JOINT_GROUP_MOST]; /* yields as soon as it has braked */
+    uint32_t since_yield[JOINT_GROUP_MOST];
+    uint16_t late[JOINT_GROUP_MOST]; /* ticks that it has been beside its goal after its time */
 } joint_group;
 
 /* False, and nothing is done, if the configuration makes no sense. */

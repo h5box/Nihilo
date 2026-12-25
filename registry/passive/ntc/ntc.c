@@ -1,4 +1,5 @@
 /* A thermistor by its maker's table of resistances: Murata, catalogue R44E, page 14, NCPxxXH103. */
+#include "nh_math.h"
 #include "nh_model.h"
 
 #include <math.h>
@@ -10,7 +11,7 @@
 
 static void warm(nh_part *p, double celsius) {
     double x = 1 / (celsius + 273.15) - 1 / 298.15;
-    nh_tune(p, ELEM_R_OHMS, nh_param(p, PARAM_OHMS) * exp(x * (B + C * x)));
+    nh_tune(p, ELEM_R_OHMS, nh_param(p, PARAM_OHMS) * nh_exp(x * (B + C * x)));
 }
 
 static void power(nh_part *p, void *state, bool on) {

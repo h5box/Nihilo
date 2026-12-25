@@ -22,6 +22,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
     fixed(f, out);
     size(f, out);
     enclosure(f, out);
+    hanging(f, out);
     heights(f, out);
     for (id, p) in f.d.real_parts() {
         let placed = p.hints.iter().any(|h| matches!(h, PlacementHint::Edge { .. } | PlacementHint::At { .. }));
@@ -485,6 +486,36 @@ fn heights(f: &Facts, out: &mut Diags) {
     let text = format!("the height of {} is not known, so the enclosure may be too low", names.join(", "));
     let help = "add `body WIDTH x DEPTH x HEIGHT` to the part in its package, as its datasheet draws it";
     out.push(f.about(Diag::warning("C039", text).help(help), *first));
+}
+
+/// A body far above the board whose leads, straight up from their holes, pass beside it. Leads of a resistor
+/// that lies a little above the board do that as well, so only a body higher up than its leads are beside it
+/// is told of.
+fn hanging(f: &Facts, out: &mut Diags) {
+    let mut told: Vec<&str> = Vec::new();
+    for (id, _) in f.d.real_parts() {
+        let (name, body) = (f.d.def(id).name.as_str(), f.d.body(id));
+        let ((x, y, low), (w, h, height)) = (body.offset_mm, body.size_mm);
+        if height <= 0.0 || told.contains(&name) {
+            continue;
+        }
+        let beside = |p: &Pad| {
+            let hole = p.drill.unwrap_or((0.0, 0.0));
+            ((p.x - x).abs() - (w + hole.0) / 2.0).max((p.y - y).abs() - (h + hole.1) / 2.0)
+        };
+        let leads = f.d.footprint(id).pads.iter().filter(|p| p.kind == PadKind::Tht).map(beside);
+        let Some(gap) = leads.max_by(f64::total_cmp).filter(|gap| *gap > 0.0 && low > *gap) else { continue };
+        told.push(name);
+        let text = format!(
+            "the body of {} hangs {low} mm above the board, and a lead that goes straight up passes {gap:.1} mm beside it",
+            f.path(id)
+        );
+        let help = format!(
+            "compare `body` and the pads of {name} with the drawing in its datasheet: the body may be wider, lower or elsewhere \
+             (`at X Y ABOVE`); if its leads are bent there, all is well"
+        );
+        out.push(f.about(Diag::note("C075", text).help(help), id));
+    }
 }
 
 fn size(f: &Facts, out: &mut Diags) {

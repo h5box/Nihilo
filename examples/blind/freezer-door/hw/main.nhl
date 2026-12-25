@@ -143,6 +143,8 @@ scenario ajar-in-front for 80s {
 // "Closed, it stops at once": two beeps of the first group are over, 840 pulses each, and the third
 // has been sounding for 35 ms when the door closes. 0.15 s are two looks of the slowest sensor.
 scenario stops-at-once for 380s {
+    // The middle of a beep a minute after the door was opened: the clock of another controller would be a second away from it.
+    at 0s { set mcu.clock-error 0%; set mcu.slow-clock 128kHz }
     at 0s set magnet.sampling 75ms
     at 310s set magnet.gap 60mm
     at 373.33s set magnet.gap 3.7mm
@@ -203,6 +205,8 @@ scenario good-cells for 900s {
 // empty cells the piezo gets as much current, that is as much voltage, as with new ones at 25 C.
 scenario hot-and-empty for 2s {
     ambient 45C
+    // The current tells the voltage only of a disc whose capacitance is known.
+    at 0s set horn.capacitance 12nF
     at 0s set cells.volts 3.1V
     expect current horn 1.6mA.. from 150ms to 250ms
 }

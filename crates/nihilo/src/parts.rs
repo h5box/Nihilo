@@ -265,6 +265,7 @@ fn ratings(d: &PartDef) -> Numbers {
         ("ambient", r.ambient_c, Unit::Celsius),
         ("esd-hbm", one(r.esd_hbm_volts), Unit::Volt),
         ("esd-contact", one(r.esd_contact_volts), Unit::Volt),
+        ("esd-bus", one(r.esd_bus_volts), Unit::Volt),
         // The first supply is the one that a part is named by.
         ("supply", input, Unit::Volt),
         ("output", d.pins.iter().find_map(|p| p.operating.filter(|_| p.kind == PinKind::PowerOut)), Unit::Volt),

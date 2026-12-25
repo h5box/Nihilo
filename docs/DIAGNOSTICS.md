@@ -133,6 +133,9 @@ input without a `supply` or thresholds in volts, plated holes without the length
 a part without `class`, a `stimulus` without its range or without words that say what it
 means, a file that does not begin with `package "1.0.0"`.
 
+A warning: the model of a part calls `nh_tell(p, NH_TEMPERATURE, ..)`, but its package has neither `tells temperature` nor a thermal
+resistance, so `safety` refuses a promise about its temperature and `redteam` does not hear of it.
+
 ### E023 - A package refers to a file that is missing or malformed
 
 Catalogs are CSV with a header line; models and drivers lie in the package directory, or in
@@ -652,6 +655,14 @@ The enclosure is as high as its tallest part needs. A part whose package has no 
 counts as flat, so the lid may not close over it. Take width, depth and height from the
 datasheet: `body 3mm x 3mm x 0.9mm`.
 
+### C075 - A body that its leads do not reach
+
+`body W x D x H at X Y ABOVE` puts the body so far above the board that leads going straight up from
+their holes pass beside it. Mostly the package was drawn wrong: a width instead of a length, or a height
+that belongs to something else. Compare it with the datasheet. Where the leads really are bent towards the
+body, as those of a band around a battery, this note changes nothing; the picture shows them bent. Nothing
+is said of a body that lies no higher than its leads are beside it, like a resistor held off the board.
+
 ### C060 - Nobody presses such a board
 
 Boards of four and six layers are made of sheets that the factory has, and `thickness`,
@@ -1133,6 +1144,8 @@ No way through ordinary parts leads to the net after the press, but a small one 
 The message names the source, the way and the highest voltage, the help what would end it. The net may well be dead, and often is:
 these are the worst numbers of parts that mostly do better. Nothing is stopped by it, and nothing is promised: `order.md` and the
 page of the machine begin with it. A resistor of some kilohms from the net or the gate to ground is often enough to get J021 instead.
+Hundreds of volts in a circuit of 24 V are a sign of a converter with a coil whose output no net gives a voltage: nobody says then where it
+ends. The help names the converter; `net MADE 12V` between the coil and what follows, a diode for instance, tells it.
 
 With J020 the help names at its end how high the net can come through both kinds of ways, if that is more.
 
@@ -1503,6 +1516,9 @@ of the stretch: pulse by pulse that is its ripple, which the mean does not have.
 It is a note if the mean voltages of all supplies differ by at most 10 % of what they are declared as, and a warning if one
 differs by more. Then the coil may be too small, so that the current reaches a limit within a pulse, or the control
 swings. `nihilo sim <scenario> --exact` computes every pulse of the whole scenario, and `--wave` shows them.
+
+A part that gets more than its rating in the pulses, and not in their mean, is `S003`: that is an error, and nothing is packed for a
+factory. The diode of a converter is the usual one.
 
 ### S027 - Nothing holds a gate
 
@@ -2373,7 +2389,9 @@ attack and shows its waves.
 
 What is cheap, common and often deadly is made before everything else: a spark of 8 kV into each
 contact, wires that slip to the contact beside, a supply the wrong way round. `nihilo redteam first`
-makes only these, and `nihilo redteam --list` names all that can be asked for. `nihilo fab` makes them even when the board has errors of its own, such as copper that
+makes only these, and `nihilo redteam --list` names all that can be asked for. It is no matter of seconds where scenarios are long: the
+undisturbed device plays each of them once to find the one that sees most, and a short between a serial line and the ground
+beside it is judged after a whole scenario. `nihilo fab` makes them even when the board has errors of its own, such as copper that
 gets too hot, so that whoever changes the board hears of all that has to change; the other attacks
 wait until the board has none.
 
@@ -2383,7 +2401,8 @@ A contact discharge of 4 or 8 kV into a contact of a connector (IEC 61000-4-2: 1
 330 ohm) drives more current or more charge through the protection of a pin than the pin is
 rated for: `esd-hbm` volts across 1500 ohm, and the charge of 100 pF at that voltage; 2 kV
 where the datasheet says nothing. Or it exceeds the `absolute` voltage of a pin without
-protection, or the `esd-contact` rating of a part that is there to take it. A TVS diode from
+protection, as one that may go far below ground, or the `gate` rating of a transistor, or the `esd-contact` rating of a part that is there to take it, or `esd-bus` of a transceiver whose wires bear it
+themselves. A TVS diode from
 the contact to ground, right at the connector, takes the spark: `diode/esd5z5v0` for signals, `diode/esd5z12` for those in one plug with 12 V, as CC1 and CC2 of USB-C,
 `diode/smf5v0a` or one of `diode/tvs` for supplies, whose capacitance would be too much for a signal. A series
 resistor behind it keeps the rest away from the chip. `data.value` and `data.limit` are the
@@ -2580,11 +2599,14 @@ the limits are narrower than the device needs, and `expect` should give them the
 something behind that should not stay. It counts as a failure until the source says which. A promise missed by
 more, or a text that does not come, is `R004`.
 
-### R020 - More volts across a resistor than anybody has tested
+### R020 - More volts than anybody has tested
 
 A spark is over in some hundred nanoseconds, and while it lasts a resistor behind a contact has thousands of volts across
 it. Its datasheet gives a limit for good and, by IEC 60115-1, one of two and a half times that for some seconds; most say
-nothing of nanoseconds. In truth the spark may jump over the chip, and its value change. Neither harm nor
+nothing of nanoseconds. In truth the spark may jump over the chip, and its value change. With a ceramic capacitor it is the
+same: it is tested at two and a half times its voltage (IEC 60384-22), KEMET has one for 16 V that bears 12 kV of a charged
+person, and another may be pierced. And a pin may go higher than anything that its package says of the part, without a limit
+of its own (`absolute`) and without a supply that its protection leads to. Neither harm nor
 safety is claimed, so this is a note and the verdict of the attack is that of the other parts. A clamp right at the contact, in
 front of the resistor, is the usual way out.
 
@@ -2655,8 +2677,12 @@ not tell its temperature, such as a row of resistors, is not recognised as one.
 `differs` at a stimulus says that every piece has a value of its own. A device with another piece is another device: scenarios are
 played with it as `nihilo sim` plays them, from the first moment without any charge and with every step, and every promise that the usual piece
 keeps has to hold. That is done with each such stimulus at either end, with all of them at the lower and at the upper ends (`tolerance every piece
-low`), and with two corners and two random devices of `tolerance`, in each scenario that finds a difference. One that is longer than a minute and
-than ten times the usual one is left out, unless no shorter one finds how some piece differs; this names it. A stimulus that the scenario sets itself
+low`), in each scenario that finds a difference. Every
+device has resistors and capacitors that differ, whether its source says `differs` anywhere or not: two corners of `tolerance`, everything low and everything
+high, and two random devices are played through every scenario. That may take as many simulated seconds as all other attacks together, or five minutes: the
+shorter scenarios come first, and what no longer fits is left out. One that is longer than a minute and
+than ten times the usual one is left out, unless no shorter one finds how some piece differs, and so is one with another number of
+devices; this names it. The other corners and random devices are judged by the usual scenario alone. A stimulus that the scenario sets itself
 keeps that value, for that one is about a certain piece, and the supply is what the scenario says.
 To see such a run, write `set PART.STIMULUS VALUE` as the first line of that scenario and call `nihilo sim`: it is the same run.
 
@@ -2666,6 +2692,14 @@ An attack finds the device at work and does not switch it off: what a scenario d
 with a button may find that it was pressed long ago. A scenario that does not keep then what it keeps from power-up on, or from which such a step was left out and which finds
 nothing, is no witness of what the world does. These are named if nothing else shows it. Write a scenario that begins with a device at work and promises the
 same, or say `differs` if it is no event but how pieces differ: those are played as they are written.
+
+### R028 - A supply below ground, and nobody says what the part bears
+
+The attack takes a supply pin more than 0.3 V below ground, as a supply does that is put in the wrong way round, and the package
+names no lower limit (`absolute ..18V`), mostly because the document has none. Most chips are a diode in that direction and die of the
+current. That the device works again in the simulation is no proof then: the verdict stands beside this warning and says nothing
+about the part. A diode or a transistor against wrong polarity keeps it away; a lower limit in the package, from the datasheet,
+makes it a matter of R003.
 
 ## Records of real devices
 
