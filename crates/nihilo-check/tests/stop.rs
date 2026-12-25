@@ -1072,6 +1072,10 @@ fn a_supply_that_may_be_missing() {
     let low = "net LOW 1.2V\nharness { w: Bench(1.2V); w.P -- LOW; w.N -- GND }\nn.A -- LOW";
     is("half-high", &format!("{feeds}{low}"), "J020");
     is("high", &format!("{feeds}n.A -- V3"), "J021");
+    // 3.3 V behind 10k, and a diode takes the input down to 1.4 V, where nobody knows the output. One that leads to the supply does not.
+    let clamped = |to: &str| format!("{feeds}V3 -- p: Res(10k) -- n.A\nd: Rect\nd.A -- n.A\nd.B -- {to}");
+    is("high-but-for-a-diode", &format!("net LOW 0.7V\nharness {{ w: Bench(0.7V); w.P -- LOW; w.N -- GND }}\n{}", clamped("LOW")), "J020");
+    is("high-beside-a-diode", &clamped("V3"), "J021");
     // Right at the drain, and with a transistor beside it that shorts it.
     let right = feeds.replace("f.D -- fed: Res(2.2ohm) -- LOGIC", "f.D -- LOGIC");
     is("right-at-the-drain", &format!("{right}n.A -- V3"), "J021");
@@ -1096,6 +1100,13 @@ fn a_supply_that_may_be_missing() {
     is("a-half-bridge", &both("Half", "w.M -- GND"), "J021");
     is("a-half-bridge-let-loose", &both("Half", "w.M -- V3"), "J024");
     is("a-half-bridge-and-a-third", &both("Half", "w.M -- GND\ne: Nfet\ne.D -- MID\ne.S -- GND\nmcu.out(third) -- e.G"), "J024");
+    // Never both high: that keeps a P channel at the one and an N channel at the other from nothing.
+    let mixed = both("Half", "w.M -- GND").replace("h: Nfet\nh.D -- LOGIC\nh.S -- MID", "h: Pfet\nh.S -- LOGIC\nh.D -- MID");
+    is("a-half-bridge-of-both-kinds", &mixed, "J024");
+    is("a-half-bridge-with-a-pin-at-its-gate", &both("Half", "w.M -- GND\nmcu.out(third) -- h.G"), "J024");
+    is("a-half-bridge-with-a-pin-behind-a-diode", &both("Half", "w.M -- GND\nd: Rect\nmcu.out(third) -- d.A\nd.B -- h.G"), "J024");
+    is("a-half-bridge-whose-one-output-lifts-both", &both("Half", "w.M -- GND\nd: Rect\nw.Q -- d.A\nd.B -- h.G"), "J024");
+    is("a-half-bridge-whose-one-output-moves-both", &both("Half", "w.M -- GND\nd: Res(100ohm)\nw.Q -- d.A\nd.B -- h.G"), "J024");
     // 12 V through 62k and 9.1k are 1.54 V, more than the 1.5 V that EN needs. Behind three diodes it is 0.2 V less.
     let behind = |ohms: &str| {
         format!(
