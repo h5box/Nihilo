@@ -325,7 +325,7 @@ fn costs(options: &Fab, m: &Machine, devices: &[Used], ctx: &mut Context) -> Res
             None => {
                 let mut k = Known::default();
                 if let Ok(s) = sound(&inner)? {
-                    k.simulate(&s, Fidelity::Exact, &mut inner.watch());
+                    k.simulate(&s, nihilo_native::final_word(&s.design), &mut inner.watch());
                 }
                 shown_by(d, &k.runs)
             }
