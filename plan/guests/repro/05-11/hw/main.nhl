@@ -1,0 +1,88 @@
+use passive
+use connector/screw-terminal
+use fuse/0451
+use diode/smbj33a
+use diode/schottky
+use capacitor/hybrid
+use power/lmr14050
+use inductor/fxl0630
+use world/bench-supply
+use world/bench-load
+
+// Valid textbook LMR14050 24 V -> 5 V buck (TI SNVSAA6A, rated 5 A output, 7.5 A
+// peak switch current limit) starting into a 2 A load with a 10 uH inductor.
+// During frequency-foldback startup (`time_pulses()` + `model/converter/converter.h`):
+// - `sim` surges to 12.39 A and 8.46 V before regulating V5 to 5.02 V;
+// - `sim --exact` surges to 23.88 A (>3x the 7.5 A switch limit!) and rockets V5 to
+//   33.35 V (above the 24 V input!), blowing both 25 V output caps, then collapses
+//   and stays dead at 17..48 mV (-99% vs `sim`).
+device Repro0511 {
+    brief "Valid LMR14050 24 V -> 5 V 2 A buck surges to 23.88 A / 33.35 V in sim --exact and diverges from sim"
+
+    net V24 24V amps 1A
+    net V5 5V amps 2A
+    net SW
+    net BOOT
+    net FB
+    net MID
+    net SS
+    net GND ground
+
+    j_in: Screw2
+    j_in.P1 -- f1: Fuse0451 -- V24
+    j_in.P2 -- GND
+    V24 -- tvs: Smbj33a -- GND
+    V24 -- bulk: Hybrid(56uF) -- GND
+
+    u: Lmr14050
+    u.VIN -- V24
+    u.EN -- V24
+    u.GND -- GND
+    u.EP -- GND
+    V24 -- cin1: Cap(10uF, volts: 50V) -- GND
+    V24 -- cin2: Cap(100nF, volts: 50V) -- GND
+
+    u.SW -- SW
+    u.BOOT -- BOOT -- cboot: Cap(100nF, volts: 16V) -- SW
+    u.SS -- SS -- css: Cap(47nF, volts: 25V) -- GND
+    d: Schottky(3A, volts: 40V)
+    d.A -- GND
+    d.K -- SW
+    coil: PowerInductor(10uH, amps: 3A)
+    coil.A -- SW
+    coil.B -- V5
+
+    V5 -- c1: Cap(22uF, volts: 25V) -- GND
+    V5 -- c2: Cap(22uF, volts: 25V) -- GND
+    V5 -- r1: Res(47k) -- MID -- r2: Res(10k) -- FB -- r3: Res(10k) -- GND
+    u.FB -- FB
+    u.RT_SYNC -- rt: Res(47k) -- GND
+
+    j_out: Screw2
+    j_out.P1 -- V5
+    j_out.P2 -- GND
+
+    harness {
+        psu: BenchSupply
+        psu.P -- j_in.P1
+        psu.N -- j_in.P2
+        load: BenchLoad
+        load.P -- j_out.P1
+        load.N -- j_out.P2
+    }
+
+    board {
+        size 60mm x 45mm
+        screws "M3" inset 4mm
+        place j_in edge left
+        place j_out edge right
+    }
+
+    limits { ambient 0C..40C; supply-current 1A }
+}
+
+scenario loaded for 30ms {
+    at 0s set psu.volts 24V
+    at 0s set load.amps 2A
+    expect volts V5 4.8V..5.2V from 15ms
+}

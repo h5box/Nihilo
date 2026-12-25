@@ -1,0 +1,70 @@
+use passive
+use connector/screw-terminal
+use fuse/0451
+use motor-driver/h-bridge
+use world/bench-supply
+
+// DRV8876 H-bridge motor driver (TI SLVSDX6B Section 7.3.1 / 8.2.2) with its
+// charge-pump flying capacitor omitted (CPH shorted directly to CPL). A real IC
+// enters charge-pump UVLO and cannot turn on its high-side N-MOS FETs; here I001
+// adds a shorted 22 nF cap across CP_SHORT..CP_SHORT, `check` passes, and `sim` /
+// `sim --exact` still pump VCP to 17 V (VM + 5 V) and drive 12 V onto OUT1.
+device Repro059 {
+    brief "DRV8876 with CPH shorted to CPL still pumps VCP and drives 12 V load"
+
+    net V12 12V amps 1A
+    net V3V3 3.3V
+    net CP_SHORT
+    net VCP
+    net IPROPI
+    net OUT1
+    net OUT2
+    net GND ground
+
+    j_in: Screw2
+    j_in.P1 -- f1: Fuse0451 -- V12
+    j_in.P2 -- GND
+
+    u: Drv8876
+    u.VM -- V12
+    u.PGND -- GND
+    u.GND -- GND
+    u.PAD -- GND
+    // Mistake: CPH and CPL shorted together (no 22 nF flying capacitor!).
+    u.CPH -- CP_SHORT
+    u.CPL -- CP_SHORT
+    u.VCP -- VCP -- cvcp: Cap(100nF, volts: 25V) -- V12
+    u.nSLEEP -- V3V3
+    u."EN/IN1" -- V3V3
+    u."PH/IN2" -- GND
+    u.VREF -- V3V3
+    u.IPROPI -- IPROPI -- rip: Res(1.5k) -- GND
+    u.OUT1 -- OUT1
+    u.OUT2 -- OUT2
+    OUT1 -- rload: PowerRes(1k) -- OUT2
+    V12 -- cin: Cap(10uF, volts: 50V) -- GND
+
+    harness {
+        psu: BenchSupply
+        psu.P -- j_in.P1
+        psu.N -- j_in.P2
+        p3: BenchSupply
+        p3.P -- V3V3
+        p3.N -- GND
+    }
+
+    board {
+        size 50mm x 38mm
+        screws "M3" inset 4mm
+        place j_in edge left
+    }
+
+    limits { ambient 0C..40C; supply-current 1A }
+}
+
+scenario drive for 15ms {
+    at 0s set psu.volts 12V
+    at 0s set p3.volts 3.3V
+    expect volts VCP 16V..18V from 5ms
+    expect volts OUT1 11.5V..12.5V from 5ms
+}

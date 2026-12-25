@@ -1,0 +1,69 @@
+use passive
+use connector/screw-terminal
+use fuse/0451
+use power/ap63205
+use inductor/fxl0630
+use world/bench-supply
+use world/bench-load
+
+// AP63205 synchronous buck converter (Diodes Inc. AP63205 Section "Bootstrap Capacitor")
+// with BST shorted directly to SW (no bootstrap capacitor at all). Because I001/C015
+// never check that the two pins of `need decoupling BST to SW` are distinct nets, I001
+// adds a shorted 100 nF cap across SW..SW, and because the converter model never checks
+// V(BST)-V(SW), `check`, `sim`, and `sim --exact` all pass and regulate V5 to 5.0 V.
+device Repro058 {
+    brief "AP63205 buck with BST shorted straight to SW passes check, sim, and sim --exact"
+
+    net V12 12V amps 1A
+    net V5 5V amps 1A
+    net SW
+    net GND ground
+
+    j_in: Screw2
+    j_in.P1 -- f1: Fuse0451 -- V12
+    j_in.P2 -- GND
+
+    u: Ap63205
+    u.VIN -- V12
+    u.EN -- V12
+    u.GND -- GND
+    u.SW -- SW
+    // Mistake: BST shorted directly to SW (zero bootstrap capacitor!).
+    u.BST -- SW
+    u.FB -- V5
+    V12 -- cin: Cap(10uF, volts: 50V) -- GND
+
+    coil: PowerInductor(4.7uH, amps: 3A)
+    coil.A -- SW
+    coil.B -- V5
+    V5 -- c1: Cap(22uF, volts: 25V) -- GND
+    V5 -- c2: Cap(22uF, volts: 25V) -- GND
+
+    j_out: Screw2
+    j_out.P1 -- V5
+    j_out.P2 -- GND
+
+    harness {
+        psu: BenchSupply
+        psu.P -- j_in.P1
+        psu.N -- j_in.P2
+        load: BenchLoad
+        load.P -- j_out.P1
+        load.N -- j_out.P2
+    }
+
+    board {
+        size 50mm x 38mm
+        screws "M3" inset 4mm
+        place j_in edge left
+        place j_out edge right
+    }
+
+    limits { ambient 0C..40C; supply-current 1A }
+}
+
+scenario run for 20ms {
+    at 0s set psu.volts 12V
+    at 0s set load.amps 0.5A
+    expect volts V5 4.8V..5.2V from 10ms
+}

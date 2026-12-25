@@ -1,0 +1,52 @@
+use passive
+use passive/hybrid
+use capacitor/hybrid
+use connector/dc-jack
+use world/bench-supply
+
+// Two polarized aluminium polymer-hybrid capacitors on 24 V:
+// 1. c_rev (Hybrid100u50, Rubycon 50PFV) is wired backwards (MINUS on +24 V,
+//    PLUS on GND) and passes `check` because passive/hybrid (and passive/electrolytic)
+//    omits `need polarity PLUS MINUS`.
+// 2. c_fwd (Hybrid(56uF), Panasonic ZC, which DOES declare `need polarity`) has no
+//    reverse-polarity protection, yet `redteam 'supply psu reversed'` applies -24 V
+//    backwards across it and reports `recovered` (rc=0) because the simulator ignores
+//    capacitor polarity completely (IEC 60384-4 / Rubycon PFV / Panasonic ZC).
+device Repro057 {
+    brief "Reversed Hybrid100u50 and unprotected Hybrid(56uF) pass check, sim, and redteam reversal"
+
+    net V24 24V
+    net GND ground
+
+    j_in: DcJack
+    j_in.CENTRE -- V24
+    j_in.SLEEVE -- GND
+
+    // Backwards polarized hybrid electrolytic: MINUS on +24 V, PLUS on GND.
+    c_rev: Hybrid100u50
+    c_rev.MINUS -- V24
+    c_rev.PLUS -- GND
+
+    // Forward polarized hybrid electrolytic with no reverse-polarity protection.
+    V24 -- c_fwd: Hybrid(56uF) -- GND
+    V24 -- rload: Res(10k) -- GND
+
+    harness {
+        psu: BenchSupply
+        psu.P -- j_in.CENTRE
+        psu.N -- j_in.SLEEVE
+    }
+
+    board {
+        size 50mm x 38mm
+        screws "M2.5" inset 3.5mm
+        place j_in edge left
+    }
+
+    limits { ambient 0C..40C; supply-current 500mA }
+}
+
+scenario powered for 30ms {
+    at 0s set psu.volts 24V
+    expect volts V24 23V..25V from 10ms
+}

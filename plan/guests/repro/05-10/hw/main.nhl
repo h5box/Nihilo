@@ -1,0 +1,64 @@
+use passive
+use connector/dc-jack
+use analog/comparator
+use world/bench-supply
+
+// LM339 powered from 12 V (Vcm_max = VCC - 1.5 V = 10.5 V) with BOTH inputs above
+// Vcm_max yet strictly below VCC (IN1P = 11.42 V, IN1N = 10.91 V; IN1P > IN1N).
+// Per onsemi LM339/D rev. 23 p. 2 Note 1 and TI SNOA35 Section 2.3 & 6, classic
+// LM339/LM393 outputs LOW regardless of input polarity when both inputs exceed
+// VCC - 1.5 V. Nihilo's comparator.c continues comparing IN1P > IN1N, drives OUT1
+// HIGH (12.0 V), and passes `sim` and `sim --exact` with only an advisory note.
+device Repro0510 {
+    brief "LM339 with both inputs above VCC - 1.5 V still compares IN+ > IN- and passes"
+
+    net V12 12V
+    net VP
+    net VN
+    net OUT1
+    net GND ground
+
+    j_in: DcJack
+    j_in.CENTRE -- V12
+    j_in.SLEEVE -- GND
+
+    // Both inputs strictly inside 10.5 V..12 V (no over-supply clamping):
+    // VP = 12 * 100 / 105.1 = 11.42 V; VN = 12 * 100 / 110 = 10.91 V.
+    V12 -- r1: Res(5.1k) -- VP -- r2: Res(100k) -- GND
+    V12 -- r3: Res(10k) -- VN -- r4: Res(100k) -- GND
+
+    cmp: Lm339
+    cmp.VCC -- V12
+    cmp.GND -- GND
+    cmp.IN1P -- VP
+    cmp.IN1N -- VN
+    cmp.IN2P -- GND
+    cmp.IN2N -- GND
+    cmp.IN3P -- GND
+    cmp.IN3N -- GND
+    cmp.IN4P -- GND
+    cmp.IN4N -- GND
+    cmp.OUT1 -- OUT1
+    V12 -- rpu: Res(10k) -- OUT1
+    V12 -- cdec: Cap(100nF, volts: 25V) -- GND
+
+    harness {
+        psu: BenchSupply
+        psu.P -- j_in.CENTRE
+        psu.N -- j_in.SLEEVE
+    }
+
+    board {
+        size 45mm x 35mm
+        screws "M2.5" inset 3.5mm
+        place j_in edge left
+    }
+
+    limits { ambient 0C..40C; supply-current 100mA }
+}
+
+scenario over_vcm for 40ms {
+    at 0s set psu.volts 12V
+    // Naive expectation that IN1P > IN1N stays HIGH; real classic LM339 pulls OUT1 LOW!
+    expect volts OUT1 11.5V..12.5V from 10ms
+}

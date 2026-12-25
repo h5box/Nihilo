@@ -1,0 +1,55 @@
+use passive
+use connector/dc-jack
+use power/ams1117
+use world/bench-supply
+use world/bench-load
+
+// Valid AMS1117-3.3 (theta-jb 15 C/W, theta-ja 90 C/W, Tj_max 125 C) dissipating
+// 1.406 W (12 V -> 3.3 V at 150 mA + quiescent) mounted directly over a 24 x 24 mm
+// 8 C/W bottom heatsink through a 1 C/W thermal pad: Tj <= 40 + 1.406 * (15 + 1 + 8)
+// = 73.7 C. `nihilo sim` (`nihilo-native/src/judge.rs`) ignores `board { heatsink ... }`
+// and rejects the design with `error[S003]` using bare-air theta-ja (166.5 C > 125 C)
+// and bare-air watts (1.406 W > 1.2 W), blocking `fab` from running its heatsink model.
+device Repro0513 {
+    brief "Valid heatsinked AMS1117-3.3 (1.41 W, ~74 C) rejected by sim S003 using bare-air theta-ja"
+
+    net V12 12V
+    net V3V3 3.3V
+    net GND ground
+
+    j_in: DcJack
+    j_in.CENTRE -- V12
+    j_in.SLEEVE -- GND
+
+    reg: Ams1117_33
+    reg.VIN -- V12
+    reg.GROUND -- GND
+    reg.VOUT -- V3V3
+    V12 -- cin: Cap(10uF, volts: 25V) -- GND
+    V3V3 -- cout: Cap(22uF, volts: 16V) -- GND
+
+    harness {
+        psu: BenchSupply
+        psu.P -- j_in.CENTRE
+        psu.N -- j_in.SLEEVE
+        load: BenchLoad
+        load.P -- V3V3
+        load.N -- GND
+    }
+
+    board {
+        size 50mm x 38mm
+        screws "M2.5" inset 3.5mm
+        place j_in edge left
+        place reg at 28mm 19mm
+        heatsink bottom 24mm x 24mm at 28mm 19mm 8C/W through 1C/W
+    }
+
+    limits { ambient 0C..40C; supply-current 200mA }
+}
+
+scenario run for 30ms {
+    at 0s set psu.volts 12V
+    at 0s set load.amps 150mA
+    expect volts V3V3 3.15V..3.45V from 10ms
+}

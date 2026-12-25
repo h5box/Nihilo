@@ -1,0 +1,46 @@
+use passive
+use connector/dc-jack
+use power/cj431
+use world/bench-supply
+
+// Valid 2.5 V shunt reference using CJ431 (JSCJ CJ431 datasheet / TI TL431 SLVS543P
+// Figure 22) biased at ~5.3 mA from 5 V through 470 ohm. `nihilo check` refuses it
+// with `error[C006]: nothing feeds VREF` because `power.rs::held()` only recognizes
+// Zener diodes behind >100 ohm resistors, not shunt regulator ICs (Tl431ac / Cj431).
+device Repro0512 {
+    brief "Valid CJ431 2.5 V shunt reference biased through 470 ohm refused with C006"
+
+    net V5 5V
+    net VREF 2.5V
+    net GND ground
+
+    j_in: DcJack
+    j_in.CENTRE -- V5
+    j_in.SLEEVE -- GND
+
+    V5 -- rbias: Res(470) -- VREF
+    u: Cj431
+    u.CATHODE -- VREF
+    u.REF -- VREF
+    u.ANODE -- GND
+    VREF -- rload: Res(10k) -- GND
+
+    harness {
+        psu: BenchSupply
+        psu.P -- j_in.CENTRE
+        psu.N -- j_in.SLEEVE
+    }
+
+    board {
+        size 40mm x 30mm
+        screws "M2.5" inset 3.5mm
+        place j_in edge left
+    }
+
+    limits { ambient 0C..40C; supply-current 50mA }
+}
+
+scenario steady for 20ms {
+    at 0s set psu.volts 5V
+    expect volts VREF 2.45V..2.55V from 5ms
+}
