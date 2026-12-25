@@ -656,6 +656,7 @@ typedef struct nh_mover {
     bool (*place)(nh_device *d, int link, double angle);
     bool (*has)(int link);
     void (*act)(nh_device *d, const nh_act *a); /* from now on, whatever the scenario says */
+    void (*rotor)(nh_device *d);                /* a part on a lent shaft changed its inertia */
     void (*forget)(nh_device *d);               /* all recorded moments but the last */
     uint32_t (*unsolved)(nh_device *d);         /* steps that were not solved to the end */
 } nh_mover;

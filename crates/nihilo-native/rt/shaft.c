@@ -233,6 +233,7 @@ void nh_shaft_reset_stats(nh_device *d) {
 
 void nh_shaft_power(nh_device *d, int part) {
     const nh_part_info *info = &nh_parts[part];
+    bool changed = false;
     for (int pin = info->first_pin; pin < info->first_pin + info->pins; pin++) {
         nh_turner *t = turner_at(d, pin);
         /* Magnets need no supply. */
@@ -245,14 +246,24 @@ void nh_shaft_power(nh_device *d, int part) {
         left.path = t->path;
         left.square = t->square;
         if (memcmp(t, &left, sizeof left) != 0) {
+            bool weighed = t->inertia != 0;
             close_sums(d, pin);
             left.work = t->work;
             left.angle = t->angle;
             left.path = t->path;
             left.square = t->square;
             memcpy(t, &left, sizeof left);
-            add_up(d, nh_pins[pin].net);
+            int net = nh_pins[pin].net;
+            if (net >= 0) {
+                add_up(d, net);
+                if (weighed && shaft_at(d, net)->lent) {
+                    changed = true;
+                }
+            }
         }
+    }
+    if (changed && nh_moves) {
+        nh_moves->rotor(d);
     }
 }
 
@@ -358,8 +369,18 @@ void nh_inertia(nh_part *p, int pin, double kgm2) {
     int n = pin_of(p, "nh_inertia", pin);
     check(p, "nh_inertia", kgm2, 0);
     if (p->on) {
-        turner_at(d, n)->inertia = kgm2;
-        add_up(d, nh_pins[n].net);
+        nh_turner *t = turner_at(d, n);
+        if (t->inertia == kgm2) {
+            return;
+        }
+        t->inertia = kgm2;
+        int net = nh_pins[n].net;
+        if (net >= 0) {
+            add_up(d, net);
+            if (shaft_at(d, net)->lent && nh_moves) {
+                nh_moves->rotor(d);
+            }
+        }
     }
 }
 

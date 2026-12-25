@@ -338,3 +338,81 @@ fn a_hand_from_outside() {
         assert_eq!(other.move_bodies(&wrong).unwrap_err().code, "S022");
     }
 }
+
+/// A rotor that only the model's power() knows must already count during the first 500 us step, and
+/// a change of nh_inertia() mid-step must take hold at once rather than at the next body step.
+#[test]
+fn a_rotor_told_by_the_model_counts_from_the_start() {
+    let package = r#"package "1.0.0"
+brief "A motor whose rotor inertia is only known to its model"
+part Brushed {
+    class harness
+    brief "Turns a shaft"
+    pin 1 P passive
+    pin 2 N passive
+    pin 3 SHAFT analog
+    port out shaft { shaft SHAFT }
+    model { resistor r P N ohms 1Mohm }
+    behavior "brushed.c" { symbol brushed }
+}
+"#;
+    let model = r#"#include "nh_model.h"
+static void power(nh_part *p, void *state, bool on) {
+    (void)state;
+    if (on) {
+        nh_inertia(p, PIN_SHAFT, 0.0125);
+    }
+}
+const nh_model brushed = {.name = "brushed", .power = power};
+"#;
+    let machine = r#"use drive
+machine M {
+    link base { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }
+    link arm { mass 10g; inertia 10gcm2 10gcm2 10gcm2 }
+    joint pivot from base to arm {
+        hinge z
+        at 0mm 0mm 0mm
+        endless
+        drive drive/m.SHAFT
+        safe coast
+    }
+    drive: Drive { on base }
+}
+scenario at_start for 5ms {
+    at 0s load pivot 0.1Nm for 0.5ms
+}
+scenario after_step for 5ms {
+    at 1ms load pivot 0.1Nm for 0.5ms
+}
+"#;
+    // J_tot = I_arm + J_rotor = 1e-6 + 0.0125 = 0.012501 kg m2; omega = tau * dt / J_tot = 0.00399968 rad/s.
+    let expected = 0.1 * 5e-4 / (1e-6 + 0.0125);
+    let made = swing("rotor_at_start", machine, package, model);
+    let link = made.stand.moving.joints[0];
+    for name in ["at_start", "after_step"] {
+        let p = made.play(&made.with(name, &[]), Fidelity::Fast, &[]);
+        let peak = p.motion.links[link].speed.iter().copied().fold(0.0, f64::max);
+        assert!((peak - expected).abs() < 1e-5, "{name}: peak {peak} rad/s, expected {expected} rad/s");
+    }
+
+    // Mid-step nh_inertia() change at 0.2 ms: 0.1 Nm for 0.2 ms on 1.01e-4 kg m2, then 0.3 ms on 1.0001e-2 kg m2.
+    let mid_model = r#"#include "nh_model.h"
+static void wake(nh_part *p, void *state) {
+    (void)state;
+    nh_inertia(p, PIN_SHAFT, 0.01);
+}
+static void power(nh_part *p, void *state, bool on) {
+    (void)state;
+    if (on) {
+        nh_inertia(p, PIN_SHAFT, 1e-4);
+        nh_wake_at(p, 200 * NH_US);
+    }
+}
+const nh_model brushed = {.name = "brushed", .power = power, .wake = wake};
+"#;
+    let mid_expected = 0.1 * 2e-4 / (1e-6 + 1e-4) + 0.1 * 3e-4 / (1e-6 + 0.01);
+    let mid = swing("rotor_mid_step", machine, package, mid_model);
+    let p = mid.play(&mid.with("at_start", &[]), Fidelity::Fast, &[]);
+    let peak = p.motion.links[mid.stand.moving.joints[0]].speed.iter().copied().fold(0.0, f64::max);
+    assert!((peak - mid_expected).abs() < 1e-3, "mid_step: peak {peak} rad/s, expected {mid_expected} rad/s");
+}

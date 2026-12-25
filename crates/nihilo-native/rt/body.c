@@ -199,6 +199,11 @@ static void act(nh_device *d, const nh_act *a) {
     begin_step(d);
 }
 
+static void rotor(nh_device *d) {
+    end_step(d);
+    begin_step(d);
+}
+
 static void forget(nh_device *d) {
     nh_tape *t = nh_tape_at(d, NH_MOTION);
     size_t moment = one_moment();
@@ -213,4 +218,4 @@ static uint32_t unsolved(nh_device *d) {
     return bodies_of(d)->unsolved;
 }
 
-const nh_mover nh_body = {size, start, begin, due, place, has, act, forget, unsolved};
+const nh_mover nh_body = {size, start, begin, due, place, has, act, rotor, forget, unsolved};
