@@ -178,7 +178,11 @@ of joints, ratings of parts and what the stops promise decide. Shorts between wi
 tolerance and other moments are not tried; what connectors and supplies of a device have to bear is tried on the device alone.
 Firmware gone mad (J025) reaches the pins that `hal.h` has. It leaves alone reset and debugger pins and on some chips one that
 chooses how the chip starts (PB8 of the STM32G4, PB2 of the STM32F405, IO9 of the ESP32-C3), and names those that are wired only in
-the data of J025. Pins are open, high, low, pulled up or toggle at 25 kHz: no analog output, no other frequency and no bus. A chip
+the data of J025. Pins are open, high, low, pulled up or toggle at 25 kHz: no analog output, no other frequency and no bus.
+They move all alike, every other one against the rest, or one against all others; no other combination is tried. Pins that rest are held for 2 ms, or
+until nets behind a resistor and a capacitor rest too, 500 ms at most, and pins that toggle for 2 ms, all together for 50 ms at the end.
+So a gate that a resting pin opens only after more than 500 ms, or a toggling one after more than 50 ms, is not seen, nor one that moves by less than 1 mV in
+2 ms; the message names nets that still moved after the 500 ms. A chip
 without a model does nothing, parts have the values of their models, except for the threshold of a transistor whose gate
 rests in between, no part breaks from what the pins do to it, and all boards have one ground. Of 74 machines made to
 fool the search of J021 58 are alive after the stop by what a datasheet allows, and this finds 54. Every stop is tried
@@ -234,6 +238,7 @@ J024 where nobody can tell. How
 long a net takes to fall is seen only where a scenario presses the button (J023), with the parts as they are drawn and no fault.
 J020 shows one way to the net, the first that it finds, and that need not be the one that somebody has just opened. `block/stop-two-channels`
 with one channel only is refused, though it is right: no package says that the LM74502 holds its gate at the source while EN is low.
+A switching regulator that names neither a `limit` nor `amps`, as the MT3608L, counts as able to give all that is asked of it.
 The search counts every single failure of a part, a wire and an insulation: with three motor boards that takes up to five minutes on
 four cores. The answer is kept until something changes that it reads.
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; whether the
@@ -456,6 +461,8 @@ that out: see on the first boards by how much.
 - Outlines of up to 200 straight lines and arcs, and what is cut out of them if it is a circle, a slot or a
   rectangle with round corners, 1 mm wide or more. Of anything else the source holds the rectangle around it, or
   the cut-out is named and left out. Sharp inner corners become as round as the cutter makes them.
+  One without the room for that stays sharp and is named, and `check` refuses it.
+- Texts on the solder side come back near the part they stood by, not at their old place; where no part is near they are named and left out.
 - Nets follow from copper and holes and can be relied on. Parts and values come from the
   lists. A part that the registry does not know comes back with its pads, its pins and
   questions, and does nothing in the simulation until somebody answers them.

@@ -3,11 +3,6 @@
 # REGIN from 2.45 V to 2.7 V is allowed without flash writes. theta-JA is for a high-K board. No junction limit; functional temperature -40 to 100 C.
 # HBM: the absolute maximum table says 1.5 kV for BAT and 2 kV for all other pins, the ESD table 2 kV.
 # Limits that hang on another pin, or that the package has no word for:
-# Bq34z100 absolute P1: -0.3V to REG25+0.3V, page 4
-# Bq34z100 absolute P2: -0.3V to REG25+0.3V, page 4
-# Bq34z100 absolute SRP: -0.3V to REG25+0.3V, page 4
-# Bq34z100 absolute SRN: -0.3V to REG25+0.3V, page 4
-# Bq34z100 operating P6_TS: -0.05V to 1V, page 5
 # Bq34z100 operating BAT: -0.125V to 5V, page 5
 # Bq34z100 operating SRP: -0.125V to 0.125V, page 5
 # Bq34z100 operating SRN: -0.125V to 0.125V, page 5
@@ -38,3 +33,10 @@ Bq34z100,max,VEN,,3mA,4
 # test condition of VOL (0.4 V), no current rating stated
 Bq34z100,operating,REG25,2.3V,2.7V,5
 # LDO output, TA -40..85 C, 2.7 V <= VREGIN <= 4.5 V, IOUT <= 16 mA
+Bq34z100,absolute,P1,-0.3V,2.8V,4
+Bq34z100,over-supply,P1,,0.3V,4
+Bq34z100,absolute,P2,-0.3V,2.8V,4
+Bq34z100,over-supply,P2,,0.3V,4
+Bq34z100,over-supply,SRP,,0.3V,4
+Bq34z100,over-supply,SRN,,0.3V,4
+Bq34z100,operating,P6_TS,-0.05V,1V,5

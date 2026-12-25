@@ -149,10 +149,12 @@ static void update(nh_part *p, chip *c) {
     nh_wake_at(p, first);
 }
 
+/* The status of a source that is not enabled is not there to be read: section 4.7.1. */
 static void flag(nh_part *p, chip *c, unsigned bits) {
-    bool enabled = bits & get(p, c, INT_SOURCE);
+    if (!(bits &= get(p, c, INT_SOURCE)))
+        return;
     regmap_set(p, &c->map, INT_STATUS, get(p, c, INT_STATUS) | bits);
-    if (!(get(p, c, INT_CONFIG) & LATCHED) && enabled && c->pulse == NH_NEVER && c->silent == NH_NEVER)
+    if (!(get(p, c, INT_CONFIG) & LATCHED) && c->pulse == NH_NEVER && c->silent == NH_NEVER)
         c->pulse = nh_now(p) + PULSE;
 }
 

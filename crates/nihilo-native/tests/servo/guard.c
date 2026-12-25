@@ -372,6 +372,9 @@ static void one_is_blocked(void) {
     while (g.state == GUARD_RUN && now < begun + 5000000 * US)
         turn();
     printf("blocked servo: held after %.2f s\n", (double)(now - begun) * 1e-12);
+    /* A goal that swings to and fro comes back after a second, and would press again and again without being noticed.
+     */
+    CHECK(now - begun < 950000 * US);
     rests(WHY_BLOCKED, 3);
     CHECK(amps < 1);
     run(5);

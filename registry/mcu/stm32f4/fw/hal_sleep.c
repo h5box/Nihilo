@@ -19,7 +19,7 @@
 #define SLEEPDEEP BIT(2)
 
 #define RTC_TR 0x40002800u
-#define RTC_SSR 0x40002808u
+#define RTC_SSR 0x40002828u
 #define RTC_ISR 0x4000280cu
 #define WUTWF BIT(2)
 #define INITF BIT(6)
@@ -27,7 +27,7 @@
 #define WUTF BIT(10)
 #define RTC_PRER 0x40002810u
 #define RTC_WUTR 0x40002814u
-#define RTC_CR 0x40002818u
+#define RTC_CR 0x40002808u
 #define BYPSHAD BIT(5)
 #define WUTE BIT(10)
 #define WUTIE BIT(14)

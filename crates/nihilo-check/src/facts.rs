@@ -149,6 +149,39 @@ impl<'a> Facts<'a> {
         pin.operating.map(|range| Range::new(range.min * times, range.max * times))
     }
 
+    /// What a regulator makes at its output. One that two resistors set can make all that its `operating` says and makes
+    /// what they say, as much more or less as its reference may differ: the least it can make is that reference at its
+    /// lowest. `None` where something else than two resistors sets it.
+    pub fn makes(&self, r: PinRef) -> Option<Range> {
+        let (p, def) = (&self.d.parts[r.part], self.d.def(r.part));
+        let set = p.elements.iter().filter(|e| e.kind == ElementKind::Ldo).find_map(|e| match e.nodes[2] {
+            Node::Pin(foot) if def.pins[foot].kind == PinKind::Analog => Some((e, foot)),
+            _ => None,
+        });
+        let able = self.works_at(r)?;
+        let Some((ldo, foot)) = set else { return Some(able) };
+        let (out, foot, reference) = (p.pins[r.pin]?, p.pins[foot]?, ldo.params["volts"]);
+        let is_ground = |net: NetId| self.d.nets[net].kind == NetKind::Ground;
+        let volts = if is_ground(foot) {
+            reference
+        } else {
+            let (mut up, mut down) = (0.0, 0.0);
+            for (_, ohms, to) in self.resistors(foot) {
+                match to {
+                    to if to == out => up += 1.0 / ohms,
+                    to if is_ground(to) => down += 1.0 / ohms,
+                    _ => return None,
+                }
+            }
+            if up == 0.0 || down == 0.0 {
+                return None;
+            }
+            reference + (reference * up + ldo.params["iq"]) / down
+        };
+        let least = able.min / reference;
+        Some(Range::new(volts * least, volts * (2.0 - least)))
+    }
+
     /// Whether a cell gives its current at this pin, whatever its package calls the pin.
     pub fn is_plus(&self, r: PinRef) -> bool {
         let (p, def) = (&self.d.parts[r.part], self.d.def(r.part));

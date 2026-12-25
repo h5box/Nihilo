@@ -29,7 +29,7 @@ part EspAtC3Mini1 {
 
     // As in mcu/esp32c3.
     cell io {
-        supply 3V3; vih 0.75; vil 0.25; over-supply 0.3V
+        supply 3V3; vih 0.75; vil 0.25; absolute -0.3V..; over-supply 0.3V
         drive 33ohm; pull 45k; max 20mA; leakage 50nA; capacitance 2pF
     }
 
@@ -37,10 +37,10 @@ part EspAtC3Mini1 {
     pin 3 3V3 power-in operating 3V..3.6V absolute -0.3V..3.6V
     pin 1 2 11 14 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 GND ground
     pin 4 7 9 10 15 17 24 25 28 29 32 33 34 35 NC no-connect
-    pin 8 EN input supply 3V3 vih 0.75 vil 0.25 over-supply 0.3V leakage 50nA capacitance 2pF required
+    pin 8 EN input supply 3V3 vih 0.75 vil 0.25 absolute -0.3V.. over-supply 0.3V leakage 50nA capacitance 2pF required
     // The firmware listens at IO6 and answers at IO7. IO5 and IO4 are its CTS and RTS when flow
     // control has been switched on, which it is not by itself. New firmware comes in at IO20 and goes out at IO21.
-    pin 20 IO6 input supply 3V3 vih 0.75 vil 0.25 over-supply 0.3V leakage 50nA capacitance 2pF required
+    pin 20 IO6 input supply 3V3 vih 0.75 vil 0.25 absolute -0.3V.. over-supply 0.3V leakage 50nA capacitance 2pF required
     pin 21 IO7 output supply 3V3 drive 33ohm max 20mA
     pin 5 IO2 bidir cell io
     pin 6 IO3 bidir cell io
@@ -76,6 +76,7 @@ part EspAtC3Mini1 {
         // pins, pads and limits, with revision 1.1 of the chip, for which the firmware is made, too (user guide,
         // "Released Firmware"). Nothing here has been compared with either.
         maker "Espressif Systems"; mpn "ESP32-C3-MINI-1-N4"; lcsc "C2838502"
+        lifecycle not-recommended
         cpl 0deg
         price 3.11USD; price 2.75USD from 10; price 2.2USD from 100
         look-for "the antenna has to look over the edge of the board; the firmware ESP-AT for the ESP32-C3-MINI-1 has to be written into it before it can do anything"

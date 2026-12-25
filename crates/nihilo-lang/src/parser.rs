@@ -196,6 +196,8 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
     let mut out: Vec<Lexed> = Vec::new();
     let span = |l0: u32, c0: u32, l1: u32, c1: u32| Span { file: file.to_string(), line: l0, col: c0, end_line: l1, end_col: c1 };
     let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    // CR LF counts at its LF; CR alone ends a line, too.
+    let ends = |i: usize| chars[i] == '\n' || chars[i] == '\r' && chars.get(i + 1) != Some(&'\n');
     // Some editors put a mark for the byte order in front of the text.
     if chars.first() == Some(&'\u{feff}') {
         i = 1;
@@ -203,7 +205,7 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
     while i < chars.len() {
         let c = chars[i];
         let (l0, c0) = (line, col);
-        if c == '\n' {
+        if ends(i) {
             out.push(Lexed { tok: Tok::Newline, span: span(l0, c0, l0, c0 + 1) });
             i += 1;
             line += 1;
@@ -216,7 +218,7 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
             continue;
         }
         if c == '/' && chars.get(i + 1) == Some(&'/') {
-            while i < chars.len() && chars[i] != '\n' {
+            while i < chars.len() && !ends(i) {
                 i += 1;
             }
             continue;
@@ -226,7 +228,7 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
             i += 1;
             col += 1;
             let mut closed = false;
-            while i < chars.len() && chars[i] != '\n' {
+            while i < chars.len() && !ends(i) {
                 let c = chars[i];
                 i += 1;
                 col += 1;

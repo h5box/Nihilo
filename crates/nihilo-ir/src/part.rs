@@ -621,7 +621,8 @@ pub struct Ratings {
     /// What a typical diode lets through backwards at some 5 V, amperes: at 25 °C and at 100 °C.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub leaks_amps: Option<Range>,
-    /// How far the gate of a field-effect transistor may stand from its source, either way.
+    /// How far the gate of a field-effect transistor may stand from its source, either way; how far the base of a
+    /// bipolar one from its emitter, which only the way backwards can reach.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gate_volts: Option<f64>,
 }

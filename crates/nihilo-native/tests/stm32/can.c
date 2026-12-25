@@ -32,6 +32,7 @@ enum { RXF0S = 0x90, RXF0A = 0x94, RXF1S = 0x98, RXF1A = 0x9c, TXBC = 0xc0, TXFQ
 enum { TXBAR = 0xcc, TXBCR = 0xd0, TXBTO = 0xd4, TXBCF = 0xd8, TXBTIE = 0xdc, TXBCIE = 0xe0, TXEFS = 0xe4 };
 enum { TXEFA = 0xe8, CKDIV = 0x100 };
 enum { INIT = 1, CCE = 2, MON = 1 << 5, DAR = 1 << 6, TESTS = 1 << 7, FDOE = 1 << 8, BRSE = 1 << 9 };
+enum { TXP = 1 << 14 };
 enum { TC = 1 << 7, TCF = 1 << 8, TFE = 1 << 9, EP = 1 << 17, EW = 1 << 18, BO = 1 << 19, PEA = 1 << 21 };
 #define XTD (1u << 30)
 #define RTR (1u << 29)
@@ -201,6 +202,60 @@ TEST(send_fifo) {
     put(TXBAR, 2);
     set(RAM_ + 0x278 + 72, 0);
     expect_fault("buffer 1 of FDCAN");
+}
+
+/* RM 44.3.4, "Transmit pause": after one of its own that went well it leaves the bus alone for two bits more than the
+ * three that part all frames; nothing else is held up. */
+TEST(transmit_pause) {
+    open(TXP);
+    CHECK(reg(CCCR) == TXP);
+    fill(0, STANDARD(30), 0, "");
+    fill(1, STANDARD(20), 0, "");
+    fill(2, STANDARD(10), 0, "");
+    put(TXBAR, 3);
+    CHECK(sends() == 30);
+    bench_over(b, PORT, true);
+    CHECK((int)sends() == NOTHING && reg(TXBTO) == 1 && reg(TXBRP) == 2);
+    CHECK((reg(PSR) >> 3 & 3) == 1); /* idle */
+    run_for(49 * BIT_1M / 10);
+    CHECK((int)sends() == NOTHING);
+    run_for(2 * BIT_1M / 10);
+    CHECK(sends() == 20);
+    /* Not after one that nobody has acknowledged */
+    bench_over(b, PORT, false);
+    CHECK(sends() == 20);
+    bench_over(b, PORT, true);
+    /* What is asked for in the pause waits for its end, and one asked for later does not wait. */
+    run_for(2 * BIT_1M);
+    put(TXBAR, 4);
+    CHECK((int)sends() == NOTHING);
+    run_for(31 * BIT_1M / 10);
+    CHECK(sends() == 10);
+    bench_over(b, PORT, true);
+    run_for(20 * BIT_1M);
+    fill(0, STANDARD(5), 0, "");
+    put(TXBAR, 1);
+    CHECK(sends() == 5);
+    /* INIT ends the pause too; then it waits for eleven bits like everybody. */
+    bench_over(b, PORT, true);
+    put(CCCR, TXP | INIT);
+    fill(1, STANDARD(6), 0, "");
+    put(CCCR, TXP);
+    put(TXBAR, 2);
+    run_for(10 * BIT_1M);
+    CHECK((int)sends() == NOTHING);
+    run_for(2 * BIT_1M);
+    CHECK(sends() == 6);
+    /* The bit is protected like the others, and without it there is no pause. */
+    put(CCCR, 0);
+    expect_fault("TXP");
+    CHECK(reg(CCCR) == TXP);
+    open(0);
+    fill(0, STANDARD(30), 0, "");
+    fill(1, STANDARD(20), 0, "");
+    put(TXBAR, 3);
+    bench_over(b, PORT, true);
+    CHECK(sends() == 20);
 }
 
 /* RM 44.3.6, "Tx queue": the lowest identifier first, standard before extended, then the lowest buffer.
@@ -596,6 +651,7 @@ int main(void) {
         node = &nodes[i];
         RUN(sending);
         RUN(send_fifo);
+        RUN(transmit_pause);
         RUN(send_queue);
         RUN(cancelling);
         RUN(filters);

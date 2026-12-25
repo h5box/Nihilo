@@ -101,6 +101,14 @@ fn a_crystal_keeps_its_pins() {
     let c = run("Stm32g431cb(hse: 8MHz)", "mcu.out(led, pin: PF1) -- r: Res(1k) -- GND");
     let told = c.diags.0.iter().find(|d| d.code == "E060").unwrap_or_else(|| panic!("{:#?}", c.diags.0));
     assert!(told.message.contains("PF1 is for the crystal of `hse`"), "{}", told.message);
+    // The slow crystal keeps two others, beside the first one if there is one.
+    let both = pins(&run("Stm32g431cb(hse: 8MHz, lse: 32.768kHz)", &ask(&[("out(LABEL)", 27)])));
+    assert!(!both.iter().any(|p| ["PF0", "PF1", "PC14", "PC15"].contains(&p.as_str())), "{both:?}");
+    for chip in ["Stm32g431cb", "Stm32g474rb", "Stm32g031g8"] {
+        let c = run(&format!("{chip}(lse: 32.768kHz)"), "mcu.in(key, pin: PC15) -- r: Res(1k) -- GND");
+        let told = c.diags.0.iter().find(|d| d.code == "E060").unwrap_or_else(|| panic!("{chip} {:#?}", c.diags.0));
+        assert!(told.message.contains("PC15 is for the crystal of `lse`"), "{}", told.message);
+    }
 }
 
 /// Its drivers read the crystal under one name, whatever the source calls the chip.
@@ -113,8 +121,9 @@ fn drivers_know_the_crystal() {
             assert!(told.iter().any(|x| x.name == name && x.value == hertz), "{name} {told:#?}");
         }
         let id = d.mcus().next().unwrap();
-        // The second pair is the crystal that breaks in a scenario.
-        assert_eq!(d.value_macros(id), ["MCU_HSE_HERTZ", "CHIP_HSE_HERTZ", "MCU_HSE_LASTS_MICROSECONDS", "CHIP_HSE_LASTS_MICROSECONDS"]);
+        // The second pair is the crystal that breaks in a scenario, the third the slow one of the calendar.
+        let names = ["HSE_HERTZ", "HSE_LASTS_MICROSECONDS", "LSE_HERTZ"].map(|n| [format!("MCU_{n}"), format!("CHIP_{n}")]);
+        assert_eq!(d.value_macros(id), names.as_flattened());
         // It is not what one orders it by.
         assert_eq!(d.parts[id].value, None);
     }

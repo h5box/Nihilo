@@ -26,7 +26,7 @@ sha256 = "544c5a208bb2ec8f854a113469cade43762595490e75d82ef10b0224736e9ac2"
 
 [packages."diode/esd5z12"]
 version = "1.0.0"
-sha256 = "f725b8fc7faa991de6a1841e94728b100bc74501bc22db682c4472cb833d1d8c"
+sha256 = "bafd5a743d0a2b4a022fb4b0c31c9f54df887b0fa864f668ac59d228b8694b08"
 
 [packages."diode/m7"]
 version = "1.0.0"
@@ -38,7 +38,7 @@ sha256 = "2657674f90f54576b11d406320b3bc58d49ea1c60cac4a1a1de6dcc6314ec7ed"
 
 [packages."diode/smbj"]
 version = "1.0.0"
-sha256 = "1eb722ca3b9b552af3fd700f2b36b2b4e2507cff77ee815940a795bfb5ab6d9c"
+sha256 = "deda73d169af0a18e290be0251b5aa6a3908aa58b021dd7176155a9f4e58e561"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
@@ -66,7 +66,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "580e3451ea8913b00e8b864e7adb58d4a104a48aa217bc1b287a73fc3f2447d4"
+sha256 = "d4a162d5b66b566c6c66287ac4f7309ab7f66b860cbd3d8b475deb35384a49e5"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -74,15 +74,15 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina226"]
 version = "1.0.0"
-sha256 = "97044b90e659bcf2dac32db4acc72f8ccf009712eb319167efd459cedb29bf82"
+sha256 = "b082cc8f2c2a8d8678b1ae02e6cdc18e917219578f075f2bc3cfecaf83335fad"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
-sha256 = "4fee59a9a1db751909eb75528e5c32ea9bc3cca579c748e364fba6738c7d0d09"
+sha256 = "0594558817e5ee2bb912acb64d78979bdecd48a3b7d225992db04748497d68da"
 
 [packages."monitor/tps3823"]
 version = "1.0.0"
-sha256 = "00b9074ab9094c3c4160429411fc64478ebe1d212157d6f568a683b5b8a0c836"
+sha256 = "5f2e668dbea460131fad8c61daaa9fdd2a9c90a11f0d2f83634462e9369c0bc0"
 
 [packages.passive]
 version = "1.0.0"
@@ -114,7 +114,7 @@ sha256 = "1a9c4ee8b96bd14dce159b55b57346e2d71bbf0d3f0bbd3866a6cdd449da6497"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "286bd3cb4012ab740f258215ed3c5b72032421fd72e7cad516e0f3407248646f"
+sha256 = "d13bb9d7713106afce0ba3428e90be40049651093821bf3725c98b226fef65ed"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"

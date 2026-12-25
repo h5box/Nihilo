@@ -11,6 +11,7 @@
  * chip, and with it OTW and OTSD; ripple of the pump; offset of the amplifiers, and so what
  * their calibration is for. */
 #include "buck.h"
+#include "model/flying/flying.h"
 #include "model/ignored/ignored.h"
 #include "nh_model.h"
 
@@ -109,6 +110,7 @@ typedef struct driver {
     uint8_t latched;           /* phases, one bit each */
     nh_time warned_to;         /* nOCTW is low until then */
     double pump_volts;
+    flying flying;
 
     change line[CHANGES]; /* inputs on their way through the chip */
     uint8_t first, count;
@@ -297,7 +299,7 @@ static void amplify(nh_part *p, const driver *d) {
 /* Twice PVDD1 less 1.5 V, an estimate that leaves the 8.8 V of 6.5 at 6 V and 15 mA. */
 static void run_pump(nh_part *p, driver *d) {
     double volts = 0, change;
-    if (d->mode != ASLEEP && !d->high_rail && !d->low_supply)
+    if (d->mode != ASLEEP && !d->high_rail && !d->low_supply && d->flying.good)
         volts = 2 * nh_volts(p, PIN_PVDD1) - 1.5;
     volts = volts < 0 ? 0 : volts > PUMP_VOLTS ? PUMP_VOLTS : volts;
     change = volts - d->pump_volts;
@@ -377,6 +379,7 @@ static void start(nh_part *p, driver *d) {
     d->warned_to = 0;
     d->reply = 0;
     nh_tune(p, ELEM_ON_VOLTS, 5);
+    flying_begin(p, &d->flying, ELEM_LIFT_VOLTS);
     for (int g = 0; g < GATES; g += 2)
         if (nh_volts(p, SOURCE[g]) > NODE_MOST)
             nh_fault(p,
@@ -394,6 +397,7 @@ static void stop(nh_part *p, driver *d) {
     d->warned_to = 0;
     d->selected = false;
     nh_tune(p, ELEM_ON_VOLTS, 0);
+    flying_end(p, &d->flying, ELEM_LIFT_VOLTS);
     nh_tune(p, ELEM_SO_1_VOLTS, 0);
     nh_tune(p, ELEM_SO_2_VOLTS, 0);
     run_pump(p, d);
@@ -421,6 +425,11 @@ static void go_on(nh_part *p, driver *d) {
             stop(p, d);
         else
             next = d->low_at + FULL;
+    }
+    if (d->mode != ASLEEP && d->flying.at != FLYING_DONE) {
+        next = sooner(next, flying_look(p, &d->flying, ELEM_LIFT_VOLTS, PIN_CP2, "CP1 and CP2"));
+        if (d->flying.good)
+            d->look_at = now;
     }
     if (d->mode == STARTING && now >= d->until)
         get_ready(p, d);

@@ -1,0 +1,40 @@
+// C009
+// A divider that shall switch it on at 5 V gives EN 1.02 V. That is enough for a typical one; the maker promises 1.2 V.
+use passive
+use power/tlv62569
+use bench
+use world/bench-supply
+
+device Wrong {
+    net MAIN 5V
+    net VOUT 1.8V
+    net SW
+    net FB
+    net EN
+    net GND ground
+
+    u: Tlv62569
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.SW -- SW
+    u.FB -- FB
+    MAIN -- up: Res(39k) -- EN -- down: Res(10k) -- GND
+    u.EN -- EN
+    MAIN -- cin: Cap(4.7uF, volts: 25V) -- GND
+    VOUT -- c1: Cap(10uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(2.2uH, ohms: 40mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(200k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(100k)
+        lower.A -- FB
+        lower.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+}

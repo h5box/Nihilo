@@ -37,3 +37,10 @@ Bq25756,theta-ja,,,29.4C/W,9
 Bq25756,junction,,-40C,125C,8
 Bq25756,ambient,,-40C,105C,8
 Bq25756,esd-hbm,,,2kV,8
+Bq25756,absolute,HIDRV1,-0.3V,99V,8
+Bq25756,over-supply,HIDRV1,,14V,8
+Bq25756,over-supply,BTST1,,14V,8
+Bq25756,absolute,HIDRV2,-0.3V,99V,8
+Bq25756,over-supply,HIDRV2,,14V,8
+Bq25756,over-supply,BTST2,,14V,8
+# HIDRV and BTST: 14 V above SW, which bears 85 V.

@@ -3,6 +3,7 @@ part,what,pin,low,high,page
 # The only statement is "Max. voltage on any pin: VSS-0.3 V ... VDD+0.3 V": no absolute maximum in volts for VDD itself.
 Sht40,absolute,VDD,-0.3V,-,10
 Sht40,operating,VDD,1.08V,3.6V,9
+Sht40,absolute,SDA SCL,-0.3V,,10
 Sht40,over-supply,SDA SCL,,0.3V,10
 # No limit stated; largest consumption 100 mA max with the 200 mW heater (p9).
 Sht40,amps,,,,-

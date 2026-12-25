@@ -6,8 +6,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Notes of one device. Faults are kept in any case; there is one of each. */
+/* Notes of one device. Faults are kept in any case; there are few of each kind. */
 #define LINES_KEPT 10000
+/* Texts that one format makes for one part; the rest is counted. */
+#define FAULTS_OF_A_KIND 4
 /* Bytes of pictures. When there are more, looks become rarer. */
 #define PICTURES_KEPT ((size_t)32 << 20)
 /* Points of all curves together. When there are more, the longest is thinned out. */
@@ -124,20 +126,49 @@ void nh_write_line(nh_device *d, nh_time at, int part, bool fault, const char *t
     d->lines++;
 }
 
-bool nh_first_time(nh_device *d, int part, const char *format) {
+/* A text that a part has said, or a kind of fault: a format and how many different texts it has made. */
+typedef struct told {
+    uint64_t key;
+    uint64_t kept, hushed;
+} told;
+
+static told *told_before(nh_device *d, int who, const char *text) {
     uint64_t key = 14695981039346656037u;
-    for (const char *c = format; *c; c++) {
+    for (const char *c = text; *c; c++) {
         key = (key ^ (uint8_t)*c) * 1099511628211u;
     }
-    key = (key ^ (uint64_t)part) * 1099511628211u;
+    key = (key ^ (uint64_t)who) * 1099511628211u;
     nh_tape *t = nh_tape_at(d, NH_TOLD);
-    for (size_t i = 0; i < t->length; i += sizeof key) {
-        if (!memcmp(t->bytes + i, &key, sizeof key)) {
-            return false;
+    told *all = (told *)(void *)t->bytes;
+    size_t count = t->length / sizeof *all;
+    for (size_t i = 0; i < count; i++) {
+        if (all[i].key == key) {
+            return &all[i];
         }
     }
-    nh_add(t, &key, sizeof key);
-    return true;
+    told fresh = {key, 0, 0};
+    nh_add(t, &fresh, sizeof fresh);
+    return (told *)(void *)t->bytes + count;
+}
+
+bool nh_first_time(nh_device *d, int part, const char *text) {
+    return told_before(d, part, text)->kept++ == 0;
+}
+
+/* Two faults of one format are two if a number or a name in them differs, but not without end. */
+bool nh_new_fault(nh_device *d, int part, const char *format, const char *text) {
+    if (told_before(d, part, text)->kept) {
+        return false;
+    }
+    /* The complement is no part, so a format without numbers is not its own text. */
+    told *kind = told_before(d, ~part, format);
+    if (kind->kept == FAULTS_OF_A_KIND) {
+        kind->hushed++;
+        nh_part_at(d, part)->hushed++;
+        return false;
+    }
+    kind->kept++;
+    return nh_first_time(d, part, text);
 }
 
 /* A byte of a console, which may end a line. */

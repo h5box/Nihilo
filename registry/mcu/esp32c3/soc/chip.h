@@ -319,8 +319,11 @@ typedef struct chip {
         nh_time since[2];
         uint64_t target[3]; /* in force; with PERIOD_MODE the next one */
         nh_time valid[2];   /* when what a unit was asked for can be read */
+        bool missed[3];     /* a period ended while the target was off */
+        bool stuck[3];      /* its next period had ended before it was asked for */
     } systimer;
     uint32_t timg[2][TIMG_WORDS];
+    nh_time calibrates_since;
     struct {
         uint32_t r[LEDC_WORDS];
         ledc_timer timers[LEDC_TIMERS];

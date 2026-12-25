@@ -187,7 +187,7 @@ pub fn brief(text: &str) -> String {
 
 /// What stands at a place that does not go over several lines.
 fn written(text: &str, at: &Span) -> String {
-    let line = text.trim_start_matches('\u{feff}').lines().nth(at.line as usize - 1).unwrap_or_default();
+    let line = nihilo_ir::lines(text.trim_start_matches('\u{feff}')).nth(at.line as usize - 1).unwrap_or_default();
     let from = at.col as usize - 1;
     let to = if at.end_line == at.line { at.end_col as usize - 1 } else { usize::MAX };
     line.chars().take(to).skip(from).collect()

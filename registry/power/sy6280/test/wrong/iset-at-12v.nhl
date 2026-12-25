@@ -1,0 +1,26 @@
+// C004
+// ISET is wired to 12 V for the greatest limit: every pin bears 6 V.
+use passive
+use power/sy6280
+use world/bench-supply
+
+device Wrong {
+    net MAIN 5V
+    net HIGH 12V
+    net OUT 5V
+    net GND ground
+    u: Sy6280
+    u.IN -- MAIN
+    u.EN -- MAIN
+    u.GND -- GND
+    u.OUT -- OUT -- r1: Res(1k) -- GND
+    u.ISET -- HIGH
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        high: BenchSupply
+        high.P -- HIGH
+        high.N -- GND
+    }
+}

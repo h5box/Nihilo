@@ -37,6 +37,7 @@ part Bmp388 {
     driver "bmp388_drv.c" "bmp388_drv.h"
     source {
         maker "Bosch Sensortec"; mpn "BMP388"; lcsc "C779278"
+        lifecycle not-recommended // Bosch Sensortec's engineers say in its forum that it is discontinued and followed by the BMP390; no page of the product says so.
         cpl 0deg; look-for "the hole in the lid lies at the corner beside pins 1 and 10"
         price 6.3067USD; price 5.7033USD from 10; price 5.317USD from 30; price 4.439USD from 100
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9f1b7ccc847944f5cb8d590a639a71c2.pdf"

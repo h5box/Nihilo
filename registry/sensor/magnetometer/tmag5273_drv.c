@@ -25,8 +25,18 @@ int tmag5273_start(hal_i2c bus, uint8_t address) {
 }
 
 int tmag5273_read(hal_i2c bus, uint8_t address, field_sample *out) {
-    uint8_t in[6];
-    int e = get(bus, address, 0x12, in, sizeof in);
+    /* A conversion that ends during the transfer leaves bytes of two of them, and the part does not prevent
+     * it. The count of conversions behind the results, bits 7 to 5, tells. */
+    uint8_t in[7], before = 0, torn = 1;
+    int e = 0;
+    for (int i = 0; !e && torn && i < 8; i++) {
+        e = get(bus, address, 0x18, &before, 1);
+        if (!e)
+            e = get(bus, address, 0x12, in, sizeof in);
+        torn = !e && (before ^ in[6]) >> 5;
+    }
+    if (!e && torn)
+        e = HAL_ETIMEOUT;
     /* 410 counts are 1 mT */
     for (int i = 0; !e && i < 3; i++)
         out->nanotesla[i] = (int16_t)(in[2 * i] << 8 | in[2 * i + 1]) * 2439;

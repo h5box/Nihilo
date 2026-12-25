@@ -13,7 +13,7 @@ part Smbj33a {
     // 11.3 A; the lowest breakdown is 36.7 V. Forward: 3.5 V at 25 A is a figure of the same type by another maker.
     // Capacitance read from figure 4 at 0 V.
     model { diode d A K is 1.74e-11A n 1.36 rs 0.1ohm cj 700pF bv 40.6V rbv 1.124ohm }
-    rating { standoff 33V; peak-amps 11.3A; watts 1.25W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C }
+    rating { standoff 33V; peak-amps 11.3A; watts 1.25W; theta-ja 100C/W; junction -65C..150C; ambient -65C..150C }
     source {
         maker "MDD"; mpn "SMBJ33A"; lcsc "C173526"
         cpl 0deg; look-for "the band, which is the cathode, at the end with the dot"

@@ -8,7 +8,7 @@ part Icm45686 {
     brief "TDK InvenSense ICM-45686, 32 g and 4000 degrees/s with little noise, SPI or I2C, LGA-14"
 
     // The datasheet calls the pull-ups weak and gives no size: 50 k is an estimate.
-    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 100ohm; max 3mA; over-supply 0.5V; pull 50k }
+    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 100ohm; max 3mA; over-supply 0.5V; absolute -0.5V..; pull 50k }
     // With I2C it chooses the lowest bit of the address: on ground for the one below. Open it is high.
     pin 1 "AP_SDO/AP_AD0" bidir cell io
     // For a camera or another sensor, which the model does not know.

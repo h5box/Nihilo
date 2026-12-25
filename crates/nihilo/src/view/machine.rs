@@ -17,14 +17,15 @@ const HTML: &str = include_str!("../../view/machine.html");
 /// Puts a player into every place that waits for one.
 const START: &str = r#"
 document.documentElement.lang = { en: "en-US", zh: "zh-CN" }[filmLanguage()];
-JSON.parse(document.getElementById("data").textContent).forEach((film, i) => document.getElementById(`film-${i}`).replaceChildren(filmPlayer(film).node));
+const { shapes, films } = JSON.parse(document.getElementById("data").textContent);
+films.forEach((film, i) => document.getElementById(`film-${i}`).replaceChildren(filmPlayer({ ...film, shapes }).node));
 "#;
 
 pub fn run(project: &MachineProject, ctx: &mut Context) -> Done {
     let write = |page: &[u8]| {
         let (dir, file) = (project.root.join("build"), project.root.join("build/view.html"));
         std::fs::create_dir_all(&dir).map_err(|e| failed(&dir, &e))?;
-        std::fs::write(&file, page).map_err(|e| failed(&file, &e))
+        nihilo_lang::replace_file(&file, page).map_err(|e| failed(&file, &e))
     };
     if let Some(page) = packaged_page(project)? {
         write(&page)?;
@@ -53,8 +54,9 @@ pub fn run(project: &MachineProject, ctx: &mut Context) -> Done {
         }
     };
     write(page(m, &ran, &doubts, false).as_bytes())?;
-    out.diags.extend(ran.diags);
     out.text = "build/view.html shows a draft: nothing is verified before `nihilo fab` has made a package\n".into();
+    out.text += &ran.dressed.told();
+    out.diags.extend(ran.diags);
     out.result = json!({ "page": "build/view.html", "package": false });
     Ok(out)
 }
@@ -107,7 +109,9 @@ pub fn page(m: &Machine, ran: &Together, doubts: &[String], package: bool) -> St
         false => both("A draft: not ready to be ordered.", "草稿：还不能下单。"),
     };
     // Inside a script element only `<` could end it.
-    let data = serde_json::to_string(&films).expect("a film is plain data").replace('<', "\\u003c");
+    let data = serde_json::to_string(&json!({ "shapes": ran.dressed.shapes, "films": films }))
+        .expect("a film is plain data")
+        .replace('<', "\\u003c");
     super::fill(HTML, |name| match name {
         "policy" => policy.clone(),
         "title" => format!("{} {}", escaped(&m.name), escaped(&m.version)),

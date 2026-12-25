@@ -132,6 +132,11 @@ fn attempt(t: &Trial, registry: &Registry) -> Result<(), Vec<String>> {
         }
         found.extend(findings(d, &played).0);
     }
+    // A test shows what a part does, also after its maker has given it up; whoever puts one into a device is told.
+    // Any other part in the test has to be one that can be bought.
+    let own: BTreeSet<&str> =
+        design.iter().flat_map(|d| d.parts.iter().filter(|p| d.defs[p.def].package == t.package).map(|p| p.path.as_str())).collect();
+    found.retain(|d| d.code != "C040" || !d.subject.iter().any(|s| own.contains(s.as_str())));
     if t.wrong.is_none() {
         let errors: Vec<String> = found.iter().filter(|d| d.is_error()).map(shown).collect();
         return if errors.is_empty() { Ok(()) } else { Err(errors) };
@@ -701,9 +706,51 @@ fn pads_run_counter_clockwise() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// Every land pattern alone in the middle of a board that is large enough, through the rules of the
-/// factory: pads, holes, the web of the solder mask, the dot at pin 1. What no device could be made
-/// with is found here and not by the first who orders it.
+/// Pins with a highest voltage above their supply, and no fixed lowest one in the document: package, part, pins (none for all of
+/// them), and where it does not say so.
+const NO_FLOOR: &[(&str, &str, &[&str], &str)] = &[
+    ("analog/timer", "Ne555", &[], "TI SLFS022K, page 4: the lowest input voltage is left blank"),
+    ("analog/comparator", "Lmv331", &["OUT1"], "TI SLCS136V, page 4: no output voltage in the table"),
+    ("encoder/magnetic", "As5047p", &[], "datasheet v2-00, page 5: the lowest voltage is left blank"),
+    ("encoder/magnetic", "Mt6701", &[], "page 6 has VDD alone"),
+    ("encoder/magnetic", "Mt6701qt", &[], "page 6 has VDD alone"),
+    ("encoder/magnetic", "Mt6816", &["CSN"], "page 6 does not name the pin"),
+    ("gate-driver/drv8301", "Drv8301", &["SDO"], "TI SLOS719F, page 6: a highest voltage alone"),
+    ("imu/six-axis", "Lsm6ds3trc", &[], "page 29 prints 0.3 to Vdd_IO + 0.3, without a sign"),
+    ("mcu/esp32c3", "Esp32c3Mini1", &[], "ESP32-C3-MINI-1 V2.3, table 6-1, page 21: VDD33 alone; -0.3 V stands under working conditions"),
+    ("monitor/cc6920", "Cc6920x5", &["VZCR"], "page 3 has VOUT alone"),
+    ("sensor/tmp112", "Tmp112", &["ALERT"], "TI SBOS473L, table 5.1, page 5: the lowest voltage is left blank"),
+    ("sensor/tmp112", "Tmp102", &["ALERT"], "TI SBOS397I, page 4: the lowest voltage is left blank"),
+    ("gate-driver/half-bridge", "Ir2104s", &["HO"], "the lowest is VS - 0.3 V, and no word counts from a pin that moves"),
+    ("gate-driver/half-bridge", "Fd6288q", &["HO1", "HO2", "HO3"], "the lowest is VS - 0.3 V, as above"),
+    ("gate-driver/half-bridge", "Eg2134", &["HO1", "HO2", "HO3"], "the lowest is VS - 0.3 V, as above"),
+    ("gate-driver/half-bridge", "Ucc27211a", &["HO"], "the lowest is counted from HS, as above"),
+    ("motor-driver/h-bridge", "Drv8876", &["VCP", "CPH"], "the lowest is VM - 0.3 V, and no word counts down from a supply"),
+    ("imu/icm45686", "Icm45686", &["INT1/INT", "RESV/AUX1_SDO"], "page 26 does not name the pins"),
+];
+
+/// A pin that bears so much more than its supply has a lowest voltage in the same table, and `check` needs it.
+#[test]
+fn what_is_counted_from_the_supply_has_a_floor() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let (mut seen, mut open) = (0, Vec::new());
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        for def in info.parts.iter().map(|p| &p.def) {
+            let counted: Vec<_> = def.pins.iter().filter(|p| p.absolute_over_supply.is_some()).collect();
+            seen += counted.len();
+            let row = NO_FLOOR.iter().find(|(p, part, ..)| *p == path && *part == def.name);
+            let known = |pin: &str| row.is_some_and(|(_, _, pins, _)| pins.is_empty() || pins.contains(&pin));
+            let bare: Vec<&str> = counted.iter().filter(|p| p.absolute.is_none()).map(|p| p.name.as_str()).filter(|p| !known(p)).collect();
+            if !bare.is_empty() {
+                open.push(format!("{path}: {}: {}", def.name, bare.join(" ")));
+            }
+        }
+    }
+    println!("{seen} pins");
+    assert!(open.is_empty(), "{} parts:\n{}", open.len(), open.join("\n"));
+}
+
 /// A converter that needs a diode outside has to ask for it, or `check` passes a board without one.
 #[test]
 fn every_converter_with_a_diode_outside_asks_for_it() {
@@ -746,6 +793,9 @@ fn every_capacitor_with_a_plus_says_so() {
     assert!(silent.is_empty(), "{silent:?}");
 }
 
+/// Every land pattern alone in the middle of a board that is large enough, through the rules of the
+/// factory: pads, holes, the web of the solder mask, the dot at pin 1. What no device could be made
+/// with is found here and not by the first who orders it.
 #[test]
 fn every_land_pattern_can_be_made() {
     let mut project = Project { registry: registry(), ..Project::detached() };

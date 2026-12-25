@@ -13,6 +13,12 @@ use std::collections::BTreeMap;
 
 /// Seconds between two looks at what the terminal has received.
 const POLL: f64 = 0.02;
+/// What `world/computer` says of the port of a board, at the beginning of a line.
+const PORT_FOUND: &str = "a serial port: ";
+const PORT_GONE: &str = "the serial port is gone";
+/// So many seconds after a computer usually finds it, a port that is not there will not come: it asks three times, for half a
+/// second each. The script waits longer, for computers that are slow.
+const APPEARS: f64 = 2.0;
 /// So long the script waits for the rest of a line, which may tell of a problem.
 const REST: f64 = 0.3;
 /// A programming tool answers bits of 1 us and more, so its pin has to follow
@@ -259,6 +265,8 @@ pub struct Bench<'a> {
     lost: Option<String>,
     /// The station has the port of the board open, where it has one over USB.
     opened: bool,
+    /// The computer has said that it found that port, and not that it is gone.
+    found: bool,
     /// Largest supply current of a step so far, averaged over the step.
     pub most_amps: f64,
 }
@@ -286,6 +294,7 @@ impl<'a> Bench<'a> {
             look: None,
             lost: None,
             opened: false,
+            found: false,
             most_amps: 0.0,
         })
     }
@@ -312,6 +321,7 @@ impl<'a> Bench<'a> {
     /// Statistics begin anew, and with them goes what parts have said.
     fn forget(&mut self) -> Result<(), Diag> {
         self.complaints()?;
+        self.look_for_port()?;
         self.s.reset_stats()
     }
 
@@ -683,18 +693,39 @@ impl<'a> Bench<'a> {
         Ok(format!("{}{now}", self.heard))
     }
 
-    /// Opens the serial port that the board has over USB, once it has had the time to appear.
-    fn open(&mut self) -> Result<(), Diag> {
+    /// What the computer has said about the port since statistics began.
+    fn look_for_port(&mut self) -> Result<bool, Diag> {
+        if let Some(t) = self.stand.terminal.filter(|_| self.stand.usb) {
+            let path = &self.stand.design.parts[t].path;
+            let log = self.s.report()?.pop().map_or(Vec::new(), |n| n.log);
+            for line in log.iter().filter(|line| line.part == *path) {
+                self.found = !line.text.starts_with(PORT_GONE) && (self.found || line.text.starts_with(PORT_FOUND));
+            }
+        }
+        Ok(self.found)
+    }
+
+    /// Opens the serial port that the board has over USB, once it has had the time to appear. Says why not if it does not.
+    fn open(&mut self) -> Result<Option<Reading>, Diag> {
         if let Some(t) = self.stand.terminal.filter(|_| self.stand.usb && !self.opened) {
             self.go(self.room.opens)?;
+            let start = self.s.now();
+            while !self.look_for_port()? {
+                if self.s.now() - start >= APPEARS {
+                    return Ok(Some(Reading::Refused("no serial port of the board has appeared".into())));
+                }
+                self.go(POLL)?;
+            }
             self.s.stimulus(None, t, "open", 1.0, 0.0)?;
             self.opened = true;
         }
-        Ok(())
+        Ok(None)
     }
 
     fn expect(&mut self, wanted: &str, within: f64, never: &[String]) -> Result<Reading, Diag> {
-        self.open()?;
+        if let Some(none) = self.open()? {
+            return Ok(none);
+        }
         let start = self.s.now();
         // When the text was there for the first time.
         let mut came = None;
@@ -724,7 +755,9 @@ impl<'a> Bench<'a> {
         let Some(t) = self.stand.terminal.filter(|_| self.stand.talks) else {
             return Ok(Reading::Refused("the jig cannot talk to the board".into()));
         };
-        self.open()?;
+        if let Some(none) = self.open()? {
+            return Ok(none);
+        }
         self.read = self.listen()?.len();
         self.s.send(None, t, format!("{text}\n").as_bytes())?;
         Ok(Reading::Done)

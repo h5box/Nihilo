@@ -5,7 +5,7 @@ use monitor/tlv803
 use world/bench-supply
 
 device Wrong {
-    net MAIN 7.7V
+    net MAIN 7.15V
     net OUT
     net GND ground
     u: Tlv803s

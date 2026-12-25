@@ -4,6 +4,7 @@
  *
  * Not in here: the temperature of the chip, and with it TSD; the ripple of the charge pump; the
  * time that the amplifier takes to settle. */
+#include "model/flying/flying.h"
 #include "model/ignored/ignored.h"
 #include "nh_model.h"
 
@@ -92,6 +93,7 @@ typedef struct driver {
 
     gate gates[GATES];
     nh_time look_at;
+    flying flying;
     ignored ignored;
 } driver;
 
@@ -291,7 +293,7 @@ static double pump_goal(double vm) {
 }
 
 static void set_pump(nh_part *p, driver *d, bool on) {
-    double volts = on ? pump_goal(nh_volts(p, PIN_VM)) : 0, change = volts - d->pump_volts;
+    double volts = on && d->flying.good ? pump_goal(nh_volts(p, PIN_VM)) : 0, change = volts - d->pump_volts;
     if (volts != 0 && change < PUMP_STEP && change > -PUMP_STEP)
         return;
     d->pump_volts = volts;
@@ -305,6 +307,10 @@ static void set_analog(nh_part *p, driver *d, bool on) {
 }
 
 static void set_supplies(nh_part *p, driver *d, bool on) {
+    if (on)
+        flying_begin(p, &d->flying, ELEM_LIFT_VOLTS);
+    else
+        flying_end(p, &d->flying, ELEM_LIFT_VOLTS);
     set_analog(p, d, on);
     nh_tune(p, ELEM_LOGIC_ON_VOLTS, on ? 5 : 0);
     nh_load(p, PIN_VM, on ? ACTIVE_AMPS : SLEEP_AMPS);
@@ -451,8 +457,9 @@ static void go_on(nh_part *p, driver *d) {
         return;
     }
     if (d->mode == WAKING) {
+        nh_time looks = flying_look(p, &d->flying, ELEM_LIFT_VOLTS, PIN_CPL, "CPH and CPL");
         set_pump(p, d, true);
-        nh_wake_at(p, sooner(d->until, now + WAKE_LOOK));
+        nh_wake_at(p, sooner(looks, sooner(d->until, now + WAKE_LOOK)));
         return;
     }
     nh_wake_at(p, sooner(d->until, told));

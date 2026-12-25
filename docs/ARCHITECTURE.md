@@ -172,7 +172,8 @@ they are conductances into the same node.
 - Every net carries the capacitance of its pins (5 pF where the datasheet is
   silent, nothing for passives) plus 2 pF for each pin's share of the trace.
 - Digital and analog pins have protection that conducts beyond the supplies. What
-  goes through it is recorded per pin.
+  goes through it is recorded per pin. A pin whose `over-supply` is more than 1 V has
+  none towards its supply: with an `absolute` it conducts to ground 3 V above that.
 - A behavioural model is off, high-impedance and draws nothing until its supply
   exceeds `supply_on`; it stops below `supply_off` and starts from zeroed state,
   10 us later at the earliest. After less than 1 ms of life the pause is twice as long
@@ -397,7 +398,9 @@ rests are 13 kB of JSON and put no link off by more than 0.2 mm. A page multipli
 `Film::page` is a file that plays it (`crates/nihilo-motion/page/film.js`, WebGL, nothing loaded); `film::PLAYER` and `film::STYLE`
 put the same player into another page. `Film::curve` adds what a joint went through (torque, force, current, voltage, temperature, with
 its limit): one chart for each quantity, a pointer in it moves the machine to that moment, and a table says every value at it.
-`Film::dress` gives a link its real shape as triangles in millimetres, such as `nihilo-solid` makes them, instead of simple solids. In Chromium its poses agree with those of `Film::poses` to 1e-12, and every link drawn alone
+`Film::dress` gives a link its real shape instead of simple solids: numbers of `Film::shapes`, triangles such as `nihilo-solid` makes them, each at its
+place, so what several links wear is there once. In the page of a machine the shapes stand beside all its films. `nihilo::dressed` makes them once and keeps
+them in the cache. In Chromium its poses agree with those of `Film::poses` to 1e-12, and every link drawn alone
 fills the box that its solids should fill to a pixel.
 
 The judge is MuJoCo 4.2.0 (`crates/nihilo-motion/tests`). Accelerations of 300 random states of the SO-101
@@ -991,6 +994,29 @@ megabytes; what has not been used for longest goes first, and never what the run
 has used. What clang made is beside them and not counted. Whatever is kept there carries a hash of its own:
 what a full disk, a crash or a hand has changed is made again.
 
+### The proof of a stop
+
+`crates/nihilo-check/src/stop.rs` answers `stop` (J020, J021, J022, J024); what the answers mean stands in docs/DIAGNOSTICS.md, what they
+leave out in docs/LIMITS.md. Everything is a bound upwards: a way that nobody proves shut is open. For whoever changes it:
+
+- **Order.** `stops` first builds each circuit with all ways, small ones included (`Circuit::new`, `small`). Dead there: once more with every
+  supply gone that is only taken as there (`strict`), then J022 if nothing was alive before the press, else J021, for which `rests_on` breaks
+  each part, wire and gap between pads (`faults`). That last step takes nearly all of the time. Alive: again with ordinary ways alone, and then
+  J020, unless `stop/witness.rs` solves the circuit and finds the net where it should be; everything else is J024.
+- **Within `Circuit::new`** the order counts: parts, then `stand` (what a supply holds), `regulated` (converters whose net names its volts),
+  `boost` (coils that are switched), `feed_surely` and `feed_through_chips` (which chips have a supply for sure), `pump` (capacitors), `slow`.
+  A chip pulls low only if its supply is in `sure`, so a doubt about a supply shows up as a net far away that is alive.
+- **Two directions of error.** Whatever goes into `sure`, `firm` or `kept_apart` can make a false J021, and that is the dangerous one. An
+  additional way or a higher voltage only makes a false J020 or J024.
+- **Constants** stand at the head of the file, each with its reason. Those called an estimate or our own choice come from no document, above all
+  `SURELY_OFF`, `SURELY_ON`, `SCATTERS`, `CHIP_AMPS`, `CONVERTS`, `LINE_BURNS`, `BURNS` and `SAGS`. `ANY_VOLTS` is no voltage but "nobody knows".
+- **What only a datasheet knows** is a word in the package (`keeps-apart`, `low-while-low`, ..; docs/LANGUAGE.md), never the name of a part here.
+- **A new rule** begins with a case in `tests/stop.rs` that is wrong before, and beside it a circuit that differs in one part and has to be
+  answered the other way. A machine that fooled the search goes into `tests/stop-cases` as well: `mad` of `nihilo-lab` runs firmware gone mad on it.
+- **Tests, in this order:** `cargo test -p nihilo-check --test stop` (a minute); `plan/stop/tools/judge.sh PROGRAM REGISTRY minutes=6`, both paths absolute, with a
+  release build, 84 machines by hand and then random ones, whose false proofs have to be 0; `check` in `examples/arm6` (ten minutes, J021); then
+  `cargo test -p nihilo-lab --test mad` (half an hour). plan/stop/left.md lists the right machines that are still refused.
+
 The package is written beside the old one and then takes its place, completely or not at
 all: not while any stage reports an error, a scenario fails or an attack does more than it
 may. Files that somebody added to the old one, such as the results of tested boards, move
@@ -1359,6 +1385,8 @@ for the operator (an alarm sounds until somebody stops it), averaged over half a
 rounded up, at least 50 mA. The resistances come first, so a short never gets any power that
 way; one that shows only under power gets `volts · limit_amps` at most, and for 0.1 s if the
 voltage does not come up.
+Where a good board with unlucky tolerances does not come up with that, the limit goes up to the next mark until all do: a
+charger that ends above the voltage of a full cell takes all that a small supply has.
 
 `Coverage` is what the finished plan finds, one fault at a time: every part missing, every
 part that does not fit both ways turned by 180°, every wired joint open, every two

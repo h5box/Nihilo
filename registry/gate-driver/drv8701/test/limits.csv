@@ -8,9 +8,9 @@
 part,what,pin,low,high,page
 Drv8701e,absolute,VM,-0.3V,47V,5
 Drv8701e,absolute,VCP,-0.3V,-,5
-# not in the package (end): Drv8701e,absolute,CPH,-0.3V,,5
+Drv8701e,absolute,CPH,-0.3V,,5
 # Drv8701e: absolute VCP, CPH: up to VM+12V, page 5
-# not in the package (end): Drv8701e,absolute,CPL,-0.3V,,5
+Drv8701e,absolute,CPL,-0.3V,,5
 # Drv8701e: absolute CPL: up to VM, page 5
 Drv8701e,absolute,DVDD,-0.3V,3.8V,5
 Drv8701e,absolute,AVDD,-0.3V,5.75V,5
@@ -68,3 +68,7 @@ Drv8701e,operating,SNSOUT nFAULT,0V,5.5V,5
 Drv8701e,operating,VCP,-,-,7
 # Drv8701e: 0.3 V to AVDD; note 1: it works from 0 V, less exactly
 Drv8701e,operating,VREF,0V,-,5
+# Absolute maxima that count from VM. SH1, SH2: continuous
+Drv8701e,over-supply,VCP CPH GH1 GH2,,12V,5
+Drv8701e,over-supply,CPL,,0V,5
+Drv8701e,over-supply,SH1 SH2,,1.2V,5

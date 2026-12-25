@@ -1,12 +1,15 @@
 # Bosch Sensortec BST-BME280-DS001-23, Revision 1.23, January 2022
-# Not below -0.3V, with a limit above the supply: the package has no word for the lower end alone: Bme280.CSB Bme280.SDI Bme280.SCK Bme280.SDO
 # SDO gives 1 mA with SPI, which the package does not offer; with I2C it is an input.
 part,what,pin,low,high,page
 Bme280,absolute,VDD,-0.3V,4.25V,13
 Bme280,absolute,VDDIO,-0.3V,4.25V,13
+Bme280,absolute,CSB,-0.3V,,13
 Bme280,over-supply,CSB,,0.3V,13
+Bme280,absolute,SDI,-0.3V,,13
 Bme280,over-supply,SDI,,0.3V,13
+Bme280,absolute,SCK,-0.3V,,13
 Bme280,over-supply,SCK,,0.3V,13
+Bme280,absolute,SDO,-0.3V,,13
 Bme280,over-supply,SDO,,0.3V,13
 Bme280,operating,VDD,1.71V,3.6V,8
 Bme280,operating,VDDIO,1.2V,3.6V,8

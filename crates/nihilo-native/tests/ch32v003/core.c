@@ -178,6 +178,12 @@ TEST(numbers_of_the_core) {
     rig_play(0);
     /* QK chapter 7 and RM 18.2 */
     CHECK(csr(0xf12) == 0xdc68d841 && csr(0xf13) == 0xdc688001 && csr(0x301) == 0x40800014);
+    /* The number of the hart: the privileged architecture of RISC-V, 1.12, 3.1.5, asks for it, and for one that is 0.
+     */
+    CHECK(csr(0xf14) == 0);
+    set_csr(0xf14, 1);
+    fault("CSR 0xf14 is read-only");
+    no_fault();
     set_csr(0xf12, 1);
     fault("CSR 0xf12 is read-only");
     set_csr(0xf13, 1);

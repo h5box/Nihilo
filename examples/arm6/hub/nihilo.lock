@@ -1,8 +1,12 @@
 # Written by nihilo. Commit it; do not edit it.
 
+[packages."capacitor/x7r-100v"]
+version = "1.0.0"
+sha256 = "24fbc98447bc7dd182bf12aedfb852351adde037353066fc5ef0bb22b95b18fd"
+
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "f6cfe956d8f5455b7009caa8f6c358cdac0d9c5e9b758b4ee7b2d8a6c9da3a4e"
+sha256 = "5c41ccaee039c0fb708619373cec643a9f5d1a965d8df29cb94fb1d4bffa9f4e"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -38,7 +42,7 @@ sha256 = "cc8fb6ed851e9697f814f5be2d9061dea11e65e643ccac23223e5ca9a61a8063"
 
 [packages."diode/esd5z12"]
 version = "1.0.0"
-sha256 = "f725b8fc7faa991de6a1841e94728b100bc74501bc22db682c4472cb833d1d8c"
+sha256 = "bafd5a743d0a2b4a022fb4b0c31c9f54df887b0fa864f668ac59d228b8694b08"
 
 [packages."diode/schottky"]
 version = "1.0.0"
@@ -50,7 +54,11 @@ sha256 = "2657674f90f54576b11d406320b3bc58d49ea1c60cac4a1a1de6dcc6314ec7ed"
 
 [packages."diode/smbj"]
 version = "1.0.0"
-sha256 = "1eb722ca3b9b552af3fd700f2b36b2b4e2507cff77ee815940a795bfb5ab6d9c"
+sha256 = "deda73d169af0a18e290be0251b5aa6a3908aa58b021dd7176155a9f4e58e561"
+
+[packages."diode/smbj33a"]
+version = "1.0.0"
+sha256 = "17a17f6105dc325161a079c427953bb91a7c676b0890f84ab332f5b13fa9f176"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
@@ -110,11 +118,11 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "be0d652302b51bdd036de33ea17e33df4dc6a90d1bbb9442a9cd8baf4f9f233e"
+sha256 = "7219279d14fb45f47a7609540dce75a1c3dd04321e985d9b67acbafeb54f73db"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "391a00df0da285d3518b3e21bdbee6955de8a410f578e8d740c4b8ace507d327"
+sha256 = "f81567d17f4d4535c7ec7023f43cc8ae7e89dfc1b2a58aae972202b6f87cb221"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -122,11 +130,11 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina228"]
 version = "1.0.0"
-sha256 = "7a69929c10bc55549459f914a6254585a29ab336d37011702840ae0d93fe4fdd"
+sha256 = "903a0a17e60ff0838153ee549eca76b558ec1e842f141a879e3652a560dc9a10"
 
 [packages."monitor/ina237"]
 version = "1.0.0"
-sha256 = "a60b05e5583ee932598eeb2475ae1a5690b2e30517a9ff46bc9d458f5a9d3a97"
+sha256 = "55fe36b1833cb88acdddcf111955504b77bb0e2693ea728c2b4adba95dc16548"
 
 [packages.passive]
 version = "1.0.0"
@@ -158,7 +166,7 @@ sha256 = "1a9c4ee8b96bd14dce159b55b57346e2d71bbf0d3f0bbd3866a6cdd449da6497"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "286bd3cb4012ab740f258215ed3c5b72032421fd72e7cad516e0f3407248646f"
+sha256 = "d13bb9d7713106afce0ba3428e90be40049651093821bf3725c98b226fef65ed"
 
 [packages.stop-button]
 version = "1.0.0"
