@@ -71,6 +71,9 @@ device ThreePhase {
     small.AVDD -- rs2: Res(5.1k) -- small.nFAULT
 
     harness {
+        reader: Reader
+        reader.IN -- small.nFAULT
+        reader.GND -- GND
         supply24: BenchSupply
         supply24.P -- V24
         supply24.N -- GND
