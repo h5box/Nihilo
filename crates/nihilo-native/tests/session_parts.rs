@@ -2,7 +2,8 @@
 
 mod fake;
 
-use nihilo_native::{RunOptions, findings, run_scenario};
+use nihilo_ir::Fidelity;
+use nihilo_native::{RunOptions, Session, SessionOptions, findings, run_scenario};
 
 const SWITCHED_OFF: &str = r#"
 use power/ap2112k, passive, world/bench-supply
@@ -401,4 +402,43 @@ scenario runs for 20ms { }
     // 15.3 V that there are in the end the extremes of both nets prove 12 V - 0 V.
     let more = found(3.3, 12.0);
     assert!(more.iter().any(|m| m.contains("u.VCC: voltage of 12V") && m.contains("the limit is 5V")), "{more:?}");
+}
+
+/// 100 ohm and 56 uF from 3.3 V. A window that opens after 5.55 ms sees nothing of what was before, however long the step
+/// of the solver is in which it opens.
+#[test]
+fn a_window_opens_within_a_step() {
+    let source = "use passive, capacitor/hybrid, world/bench-supply
+device Bulk {
+    net VIN 3.3V
+    net TOP 3.3V
+    net GND ground
+    VIN -- r: Res(100ohm) -- TOP
+    TOP -- c: Hybrid(56uF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+}
+scenario fills for 60ms {
+    at 0s set s.volts 3.3V
+    expect volts TOP 0V..1V from 5.55ms to 5.65ms
+    expect volts TOP 0V..1V from 10ms to 10.1ms
+}
+";
+    let p = fake::project(source);
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let sc = &d.scenarios[0];
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+        let r = run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap();
+        for (c, from) in r.checks.iter().zip([5.55e-3, 10e-3]) {
+            let (low, high) = c.measured.split_once("V..").unwrap();
+            let seen = [low, high.trim_end_matches('V')].map(|v| v.parse::<f64>().unwrap());
+            let formula = [from, from + 0.1e-3].map(|t: f64| 3.3 * (1.0 - (-t / 5.6e-3).exp()));
+            assert!(seen.iter().zip(formula).all(|(a, b)| (a - b).abs() < 5e-3), "{fidelity:?}: {seen:?}, not {formula:?}");
+        }
+    }
 }

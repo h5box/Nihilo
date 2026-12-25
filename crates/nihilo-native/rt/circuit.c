@@ -569,6 +569,7 @@ typedef struct queued {
 typedef struct window_state {
     bool open;
     int net;
+    nh_time since;
     double min, max;
 } window_state;
 
@@ -2773,14 +2774,17 @@ static void trace_to(nh_circuit *c, int k, int p, int net, nh_time to) {
     send_point(c, net, to, value_at(c, k, p, to));
 }
 
-static void follow_windows(nh_circuit *c, int net, double v) {
+/* `at`: what a net was before a window opened, in the step in which it opens, does not belong to it. */
+static void follow_windows(nh_circuit *c, int net, nh_time at, double v) {
     for (int i = 0, left = net_of(c)[net].windows; left > 0; i++) {
         window_state *w = &c->window[i];
         if (!w->open || w->net != net)
             continue;
+        left--;
+        if (at < w->since)
+            continue;
         w->min = smaller(w->min, v);
         w->max = larger(w->max, v);
-        left--;
     }
 }
 
@@ -2798,8 +2802,9 @@ static void follow_net(nh_circuit *c, int k, int p, int net, nh_time from, nh_ti
         n->min = smaller(n->min, low);
         n->max = larger(n->max, high);
         if (n->windows) {
-            follow_windows(c, net, low);
-            follow_windows(c, net, high);
+            if (is_supply(k))
+                follow_windows(c, net, from, v0);
+            follow_windows(c, net, to, v1);
         }
         if (d->volts > 0)
             follow_supply(c, k, p, net, from, to, v0, v1);
@@ -3917,7 +3922,7 @@ static void follow_closed(nh_circuit *c, int k, nh_time from, nh_time to, double
     if (d->volts > 0)
         follow_supply(c, k, p, net, from, to, v0, v1);
     if (n->windows)
-        follow_windows(c, net, v1);
+        follow_windows(c, net, to, v1);
     if (n->traced) {
         settle_form(c, k, s->form);
         trace_to(c, k, p, net, to);
@@ -8449,6 +8454,7 @@ void nh_circuit_open(nh_circuit *c, nh_time t, int slot, int net) {
     net_of(c)[net].windows++;
     w->open = true;
     w->net = net;
+    w->since = t;
     w->min = w->max = nh_circuit_volts(c, t, net);
 }
 
