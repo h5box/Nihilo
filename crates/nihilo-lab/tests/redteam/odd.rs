@@ -871,6 +871,24 @@ fn what_an_instrument_is_never_told() {
     assert!(help.contains("supply, esd, miswire") && help.contains("nihilo redteam --list"), "{help}");
 }
 
+/// A short that a scenario makes with an instrument takes the supply away. No device works meanwhile, but this one
+/// does afterwards.
+#[test]
+fn an_instrument_that_shorts_the_supply() {
+    const SHORTED: &[(&str, &str)] = &[
+        ("use world/terminal", "use world/terminal\nuse world/bench-load"),
+        (
+            "        term: Terminal(115200baud)",
+            "        load: BenchLoad\n        load.P -- V3V3\n        load.N -- GND\n        term: Terminal(115200baud)",
+        ),
+        ("    ambient 23C\n", "    ambient 23C\n    at 50ms set load.shorted 1\n    at 51ms set load.shorted 0\n"),
+    ];
+    let r = Case { hardware: HEALTHY, changes: SHORTED, defines: &[] }.attacked(&["stimulus load.shorted at 1"]);
+    let codes: Vec<_> = r.attacks[0].findings.iter().filter(|f| f.code == "R005" || f.code == "R004").collect();
+    assert!(codes.is_empty(), "{codes:?}");
+    assert_eq!(r.attacks[0].verdict, Verdict::Recovered);
+}
+
 /// Once the plug was out, a converter that began once its supply stood holds the supply down for good. The
 /// regulator gets hot, but what is wrong is said to be the net.
 #[test]

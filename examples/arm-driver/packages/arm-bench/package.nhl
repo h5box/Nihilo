@@ -16,7 +16,7 @@ part Touch {
     brief "Two wires that lie beside each other and may touch"
     pin 1 A passive
     pin 2 B passive
-    stimulus closed 0 0..1 "1 while they do"
+    stimulus closed 0 0..1 passing "1 while they do"
     model { switch s A B ron 50mohm roff 10Gohm closed closed }
 }
 

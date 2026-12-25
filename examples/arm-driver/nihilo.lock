@@ -2,7 +2,7 @@
 
 [packages.arm-bench]
 version = "1.0.0"
-sha256 = "907d41df4b91db27bdb15dba769bf5612f1854429dc3bdfac5938a9fc5de9604"
+sha256 = "0a13abae93a5d55cf6823d1d734ae2d984f9afdec5ec0a43cb0c309f765cd166"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -126,7 +126,7 @@ sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
 
 [packages."world/bench-load"]
 version = "1.0.0"
-sha256 = "aea7e746ab4aa23f98ede2696e536b9dcce8158fc67b0085a2282e27c6475d6a"
+sha256 = "290ddc6f95030f9a109b885a816aa7032cb2733d80063af7d170c4fbf22a70b8"
 
 [packages."world/computer"]
 version = "1.0.0"
