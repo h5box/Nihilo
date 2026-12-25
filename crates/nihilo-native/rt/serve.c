@@ -190,15 +190,34 @@ void nh_say_busy(void) {
 /* ------------------------------------------------------------------ report */
 
 static void put_log(nh_device *d) {
-    const nh_tape *t = nh_tape_at(d, NH_LOG);
+    const nh_tape *t = nh_tape_at(d, NH_LOG), *kinds = nh_tape_at(d, NH_KINDS);
     nh_line line;
-    put_u64(d->lines);
+    nh_told_kind k;
+    uint64_t more = 0;
+    for (size_t i = 0; i < kinds->length; i += sizeof k) {
+        memcpy(&k, kinds->bytes + i, sizeof k);
+        more += k.suppressed > 0;
+    }
+    put_u64(d->lines + more);
     for (size_t i = 0; i < t->length; i += sizeof line + line.length) {
         memcpy(&line, t->bytes + i, sizeof line);
         put_u64(line.at);
         put_u32((uint32_t)line.part);
         put_u32(line.fault);
         put_text(t->bytes + i + sizeof line, line.length);
+    }
+    for (size_t i = 0; i < kinds->length; i += sizeof k) {
+        memcpy(&k, kinds->bytes + i, sizeof k);
+        if (!k.suppressed) {
+            continue;
+        }
+        char text[220];
+        int n = snprintf(text, sizeof text, "%llu more of the same kind are not shown (like: %s)",
+                         (unsigned long long)k.suppressed, k.sample);
+        put_u64(k.last_at);
+        put_u32((uint32_t)k.part);
+        put_u32(0);
+        put_text(text, n < (int)sizeof text ? (size_t)n : sizeof text - 1);
     }
     put_u64(d->lines_lost);
 }

@@ -538,6 +538,7 @@ static void trace(nh_device *d, bool on) {
 void nh_forget_words(nh_device *d) {
     nh_tape_at(d, NH_LOG)->length = 0;
     d->lines = d->lines_lost = d->last_line = 0;
+    nh_clear_suppressed(d);
     for (int part = 0; part < nh_board.parts; part++) {
         nh_console_at(d, part)->length = nh_lines_at(d, part)->length = 0;
         nh_part_at(d, part)->read = 0;
@@ -554,8 +555,8 @@ void nh_clear_story(nh_device *d) {
         }
     }
     trace(d, false);
-    static const int cleared[] = {NH_TOLD,   NH_PICTURES, NH_STEPS, NH_TEXTS, NH_CHECKS,
-                                  NH_TRACED, NH_SEEN,     NH_ACTS,  NH_MOTION};
+    static const int cleared[] = {NH_TOLD,   NH_KINDS,  NH_PICTURES, NH_STEPS, NH_TEXTS,
+                                  NH_CHECKS, NH_TRACED, NH_SEEN,     NH_ACTS,  NH_MOTION};
     for (size_t i = 0; i < sizeof cleared / sizeof *cleared; i++) {
         nh_tape_at(d, cleared[i])->length = 0;
     }

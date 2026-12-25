@@ -124,12 +124,20 @@ void nh_write_line(nh_device *d, nh_time at, int part, bool fault, const char *t
     d->lines++;
 }
 
-bool nh_first_time(nh_device *d, int part, const char *format) {
+/* Distinct texts of one (part, fault, format) kind shown before a single summary line counts the rest. */
+#define SAME_KIND_KEPT 10
+
+static uint64_t hash_key(int part, bool fault, const char *text) {
     uint64_t key = 14695981039346656037u;
-    for (const char *c = format; *c; c++) {
+    for (const char *c = text; *c; c++) {
         key = (key ^ (uint8_t)*c) * 1099511628211u;
     }
     key = (key ^ (uint64_t)part) * 1099511628211u;
+    return (key ^ (uint64_t)fault) * 1099511628211u;
+}
+
+bool nh_first_time(nh_device *d, int part, const char *format) {
+    uint64_t key = hash_key(part, false, format);
     nh_tape *t = nh_tape_at(d, NH_TOLD);
     for (size_t i = 0; i < t->length; i += sizeof key) {
         if (!memcmp(t->bytes + i, &key, sizeof key)) {
@@ -138,6 +146,60 @@ bool nh_first_time(nh_device *d, int part, const char *format) {
     }
     nh_add(t, &key, sizeof key);
     return true;
+}
+
+bool nh_say_first(nh_device *d, nh_time at, int part, bool fault, const char *format, const char *text) {
+    uint64_t text_key = hash_key(part, fault, text);
+    nh_tape *told = nh_tape_at(d, NH_TOLD);
+    for (size_t i = 0; i < told->length; i += sizeof text_key) {
+        if (!memcmp(told->bytes + i, &text_key, sizeof text_key)) {
+            return false;
+        }
+    }
+    uint64_t kind_key = hash_key(part, fault, format);
+    nh_tape *kinds = nh_tape_at(d, NH_KINDS);
+    nh_told_kind k;
+    size_t place = kinds->length;
+    for (size_t i = 0; i < kinds->length; i += sizeof k) {
+        memcpy(&k, kinds->bytes + i, sizeof k);
+        if (k.key == kind_key) {
+            place = i;
+            break;
+        }
+    }
+    if (place == kinds->length) {
+        memset(&k, 0, sizeof k);
+        k.key = kind_key;
+        k.part = part;
+        k.fault = fault;
+        size_t len = strlen(text);
+        if (len >= sizeof k.sample) {
+            len = sizeof k.sample - 1;
+        }
+        memcpy(k.sample, text, len);
+        k.sample[len] = '\0';
+        nh_add(kinds, &k, sizeof k);
+    }
+    if (k.shown < SAME_KIND_KEPT) {
+        nh_add(told, &text_key, sizeof text_key);
+        k.shown++;
+        memcpy(kinds->bytes + place, &k, sizeof k);
+        return true;
+    }
+    k.suppressed++;
+    k.last_at = at;
+    memcpy(kinds->bytes + place, &k, sizeof k);
+    return false;
+}
+
+void nh_clear_suppressed(nh_device *d) {
+    nh_tape *kinds = nh_tape_at(d, NH_KINDS);
+    nh_told_kind k;
+    for (size_t i = 0; i < kinds->length; i += sizeof k) {
+        memcpy(&k, kinds->bytes + i, sizeof k);
+        k.suppressed = 0;
+        memcpy(kinds->bytes + i, &k, sizeof k);
+    }
 }
 
 /* A byte of a console, which may end a line. */

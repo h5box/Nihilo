@@ -708,6 +708,7 @@ typedef struct nh_tape {
 enum {
     NH_LOG,
     NH_TOLD,
+    NH_KINDS,
     NH_PICTURES,
     NH_LINK,
     NH_AIR,
@@ -738,9 +739,20 @@ typedef struct nh_line {
     uint32_t fault;
     uint64_t length; /* of the text behind it */
 } nh_line;
+/* One kind of deduplicated line (part, fault, format), capped so varying numbers do not flood the log. */
+typedef struct nh_told_kind {
+    uint64_t key, shown, suppressed;
+    nh_time last_at;
+    int32_t part;
+    uint32_t fault;
+    char sample[120];
+} nh_told_kind;
 void nh_write_line(nh_device *d, nh_time at, int part, bool fault, const char *text, size_t length);
 /* False: this part has said the same before. */
 bool nh_first_time(nh_device *d, int part, const char *format);
+/* Deduplicates on the formatted text while capping distinct messages that share one format string. */
+bool nh_say_first(nh_device *d, nh_time at, int part, bool fault, const char *format, const char *text);
+void nh_clear_suppressed(nh_device *d);
 
 /* A byte on its way to a terminal. */
 typedef struct nh_letter {

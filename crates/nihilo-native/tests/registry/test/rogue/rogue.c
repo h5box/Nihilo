@@ -116,6 +116,14 @@ static void act(nh_part *p, state *s) {
     case 25: /* it takes a while */
         nh_wake_at(p, nh_now(p) + NH_US);
         break;
+    case 26: /* distinct messages with one format, repeated identical message, then a flood of addresses */
+        nh_fault(p, "%s is not modelled", "alpha");
+        nh_fault(p, "%s is not modelled", "alpha");
+        nh_fault(p, "%s is not modelled", "beta");
+        for (int i = 0; i < 20; i++) {
+            nh_fault(p, "address 0x%04x is not modelled", 0x1000 + 4 * i);
+        }
+        break;
     case 20: /* too large a picture, and acting where it should only look */
     case 21:
         break;

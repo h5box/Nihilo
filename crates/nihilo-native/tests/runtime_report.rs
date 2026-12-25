@@ -191,6 +191,35 @@ fn a_log_that_is_full() {
     // The rogue says three times that it is still here.
     let notes = 1 + (15_000_000_000 - on) / 1_000_000 + 3;
     let rest = format!("{} more notes are not shown", notes - 10_000);
-    assert_eq!(faults, [("complaint 0", true), ("something else", true), (&rest, false)]);
-    assert_eq!((log[10_001].at, log[10_002].at), (0.012000001, 0.015));
+    assert_eq!(
+        faults,
+        [
+            ("complaint 0", true),
+            ("complaint 1", true),
+            ("something else", true),
+            ("complaint 2", true),
+            ("complaint 3", true),
+            ("complaint 4", true),
+            ("complaint 5", true),
+            (&rest, false),
+        ]
+    );
+    assert_eq!((log[10_002].at, log[10_007].at), (0.012000001, 0.015));
+}
+
+/// 08-17: nh_fault() tells messages apart by what they say rather than by their format string,
+/// keeps exact duplicates quiet, and caps a flood of one kind with a count of what was left out.
+#[test]
+fn distinct_faults_with_one_format_are_kept_and_floods_are_capped() {
+    let device = TALKATIVE.replace("w: Witness(1us)", "w: Witness(1s)").replace("mood 22", "mood 26");
+    let (d, image) = fake::bench(&device, None);
+    let r = run_scenario(&mut alone(&d, &image), &d, &d.scenarios[0], &RunOptions::default()).unwrap();
+    let rogue: Vec<(&str, bool)> = r.nodes[0].log.iter().filter(|l| l.part == "rogue").map(|l| (l.text.as_str(), l.fault)).collect();
+    let mut expected: Vec<(String, bool)> = vec![("alpha is not modelled".into(), true), ("beta is not modelled".into(), true)];
+    for i in 0..10 {
+        expected.push((format!("address 0x{:04x} is not modelled", 0x1000 + 4 * i), true));
+    }
+    expected.push(("10 more of the same kind are not shown (like: address 0x1000 is not modelled)".into(), false));
+    let got: Vec<(String, bool)> = rogue.into_iter().map(|(s, f)| (s.to_string(), f)).collect();
+    assert_eq!(got, expected);
 }
