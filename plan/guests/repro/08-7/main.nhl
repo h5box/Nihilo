@@ -1,0 +1,45 @@
+// Repro 08-7: STM32G4 refuses clearing any bit in RCC_xSMENR even in Run mode,
+// breaking all ChibiOS STM32G4 firmware inside stm32_clock_init() before main().
+use mcu/stm32
+use passive
+use world/bench-supply
+use world/terminal
+
+device Repro08_7 {
+    brief "STM32G4 RCC_APB1SMENR1 clear in Run mode"
+
+    net V3V3 3.3V
+    net GND ground
+
+    mcu: Stm32g431cb
+    mcu.VBAT -- V3V3
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VREF -- V3V3
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSSA -- GND
+    mcu.PB8 -- rboot: Res(10k) -- GND
+    mcu.uart(host, tx: PA2, rx: PA3).tx -- tx: TestPoint
+    mcu.uart(host).rx -- rx: TestPoint
+
+    board { size 35mm x 35mm }
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        pc: Terminal
+        pc.GND -- GND
+        pc.RX -- mcu.uart(host).tx
+        pc.TX -- mcu.uart(host).rx
+    }
+}
+
+scenario run for 50ms {
+    at 0s set supply.volts 3.3V
+    expect pc "ok" by 40ms
+}

@@ -1,0 +1,30 @@
+# Guest 08: Third-Party Firmware Evaluation Matrix
+
+Nihilo commit: `5aad5d6b` (`origin/claude/trusting-ride-beymu0`).
+All images below were compiled unmodified using each upstream project's own build system and flashed via `firmware = ["...bin"]`.
+
+Legend: **PASS** = observed output matches README / manual / QEMU; **FAIL (bug)** = Nihilo model defect (repro linked); **OMIT** = cleanly refused documented omission in `docs/STATUS.md`; **FW-BUG** = real defect in upstream example caught by Nihilo; **PARTIAL** = ran without fault, detailed functional check pending.
+
+| Example | Kit & Commit | Chip | Result | First register / instruction | Repro / Notes |
+|---|---|---|---|---|---|
+| `blink` + 13 other default examples | `ch32fun` `b199fa5` | `Ch32v003` | **FAIL (bug)** | `RCC_CTLR.CSSON` (`0x40021000` bit 19), then `DMDATA1` (`0xE00000F8`) | `repro/08-1`, `repro/08-2`; 18/18 hit CSSON, 14/18 lock up on DMDATA1 before `main()` |
+| `uartdemo`, `usart_dma_rx_circular` | `ch32fun` `b199fa5` | `Ch32v003` | **FAIL (bug)** | `RCC_CTLR.CSSON` (`0x40021000` bit 19) | `repro/08-1`; UART prints (`Count: 0..4` / `Invalid cmd`) only because `FUNCONF_USE_DEBUGPRINTF=0` avoids `08-2` |
+| `GPIO_Toggle`, `USART_Printf`, `WWDG` | WCH `ch32v003` EVT `4e1b743` | `Ch32v003` | **OMIT** | `AFIO_PCFR1.PA1PA2_RM` (default HSE 48 MHz) | Falls back to HSI 24 MHz and prints `SystemClk:24000000\r\nChipID:00300500` |
+| `hello_world`, `blink` | `esp32c3-direct-boot` `bac08da` | `Esp32c3Mini1` | **FAIL (bug)** | `0x42000024: jalr` -> `0x40000358` (ROM `memcpy`) | `repro/08-3`; Espressif QEMU prints `Hello, world!` repeatedly |
+| `usart`, `usart_irq`, `adc-dac-printf`, `usb_cdcacm`, `usb_msc` | `libopencm3-examples` `15637e2` | `Stm32f405rg` | **FAIL (bug)** | `GPIOA_MODER` (`0x40020000`) written before `GPIOA_AFR` | `repro/08-4`; `usart`/`usart_irq`/`usb_cdcacm` still exchange expected bytes despite AF0 fault |
+| `miniblink`, `fancyblink`, `tick_blink`, `timer`, `button`, `dac-dma` | `libopencm3-examples` `15637e2` | `Stm32f405rg` | **PASS** | — | LED toggles match; `dac-dma` drives `DAC_OUT` 142.2 Hz 0.20–2.60 V |
+| `DAC/DAC_SignalsGeneration2` | `STM32CubeG4` `140db64` | `Stm32g474rb` | **FAIL (bug)** | `DAC_STMODR` (`0x50000860`), then `TIM6 + 0x20` (`CCER`) | `repro/08-6`, `repro/08-5` |
+| `OPAMP/OPAMP_PGA` | `STM32CubeG4` `140db64` | `Stm32g474rb` | **FAIL (bug)** | `DAC_STMODR` (`0x50000860`) in `HAL_DAC_ConfigChannel` | `repro/08-6`; `DAC_SampleAndHold=DISABLE`, `DAC_Trigger2=NONE`, `WAVE=00` |
+| `NIL-STM32G474RE-NUCLEO64`, `RT-XHAL-STM32G474RE-NUCLEO64` | `ChibiOS` `fd2e59c` | `Stm32g474rb` | **FAIL (bug)** | `RCC_APB1SMENR1` (`0x40021078`) in `stm32_clock_init` | `repro/08-7`; fails at 5.06 ms before `main()` |
+| `RT-STM32F407-DISCOVERY` | `ChibiOS` `fd2e59c` | `Stm32f405rg` | **FW-BUG + OMIT** | `PC7 AF6` (I2S), `DWT->CYCCNT` before `DEMCR.TRCENA`, `USART_CR2.LBDIE` | Caught real ChibiOS bug: `chSysInit` calls `__tm_calibration_object_init` before `port_init` sets `TRCENA` |
+| `GPIO_IOToggle`, `GPIO_EXTI`, `TIM_ComplementarySignals`, `TIM_PWMOutput`, `UART_Printf`, `ADC_GainCompensation`, `CORDIC_Sin_DMA`, `DMA_FLASHToRAM` | `STM32CubeG4` `140db64` | `Stm32g474rb` | **PASS** | — | LED toggle 4 Hz/2 Hz, TIM1 comp 10 kHz, TIM1 PWM 85 kHz, UART 7O1 exact, ADC/CORDIC/DMA LED on |
+| `TIM_DMA`, `TIM_Encoder`, `ADC_OffsetCompensation`, `FLASH_EraseProgram` | `STM32CubeG4` `140db64` | `Stm32g474rb` | **PARTIAL** | — | Ran fault-free; longer duration / stimulus checks needed to verify final output |
+| `IWDG_Reset`, `WWDG_Example` | `STM32CubeG4` `140db64` | `Stm32g474rb` | **OMIT / TEST** | `PA8 AF0` / `MCO`; button ISR intentionally writes `0x00040001` / `0xA0003000` | Verify watchdog refresh loop without fault button |
+| `PWR_STOP1_RTC` | `STM32CubeG4` `140db64` | `Stm32g474rb` | **OMIT** | `RTC_CR` alarm/tamper bits | Documented RTC omission in `STATUS.md` |
+| `GPIO_IOToggle`, `CORTEXM_SysTick`, `CORTEXM_ProcessStack`, `CORTEXM_ModePrivilege`, `DMA_FLASHToRAM`, `TIM_PWMOutput`, `ADC_ContinuousConversion_TriggerSW`, `WWDG_Example` | `STM32CubeG0` `51075a5` | `Stm32g031g8` | **PASS** | — | LED frequencies (4.44/10/20 Hz, 319.7 kHz) and solid-on states verified; TIM_PWMOutput 24.02 kHz |
+| `FLASH_EraseProgram`, `PWR_LPRUN`, `TIM_TimeBase` | `STM32CubeG0` `51075a5` | `Stm32g031g8` | **PARTIAL** | `FLASH_EraseProgram` hits documented `rewritable` page limit after verifying | `PWR_LPRUN` (>5 s) and `TIM_TimeBase` (>2 s) need longer windows |
+| `IWDG_Reset`, `RCC_LSIConfig`, `CRC`, `RTC_Alarm`, `I2C_TwoBoards_ComPolling` | `STM32CubeG0` `51075a5` | `Stm32g031g8` | **OMIT** | `TIMx_TISEL`, `MCO`, G0 `CRC`, `RTC` alarm, 10-bit `I2C` | Cleanly refused documented omissions |
+| `DAC_SignalsGeneration` | `STM32CubeF4` `fedbbfd` | `Stm32f405rg` | **FW-BUG + OMIT** | `HAL_DAC_MspDeInit` touches DMA1 before clock enable; DAC triangle wave | Caught genuine ST HAL example bug + documented DAC wave omission |
+| `GPIO_EXTI`, `DMA_FLASHToRAM`, `TIM_TimeBase`, `TIM_PWMInput`, `ADC_RegularConversion_DMA`, `FLASH_EraseProgram`, `HAL_TimeBase_TIM`, `PWR_CurrentConsumption`, `SPI`, `I2C`, `UART` | `STM32CubeF4` `fedbbfd` | `Stm32f405rg` | **PARTIAL** | — | Ran fault-free; verifying actual LED/UART/QEMU outputs next |
+| `blink`, `blink_simple`, `hello_serial`, `uart_advanced`, `pwm_led_fade`, `pwm_measure_duty_cycle`, `hello_adc`, `onboard_temperature`, `read_vsys`, `adc_console`, `hello_timer`, `timer_lowlevel`, `periodic_sampler`, `hello_gpio_irq`, `hello_uart`, `hello_pwm`, `hello_watchdog`, `hello_48MHz`, `detached_clk_peri`, `hello_divider`, `hello_dcp`, `hello_reset` | `pico-examples` `0d62f75` / `pico-sdk` `079c6f3` (2.3.1) | `Rp2354a` | **PASS** | — | Verified serial text, caesar RX IRQ, 0/10/50/90/100% PWM duty measure, 1.650 V ADC, 25.27 C temp, watchdog reboot, alarms |
+| `adc_dma_capture`, `hello_multicore`, `hello_dma`, `i2c_bus_scan`, `spi_master`, `hello_pio`, `hello_gpout`, `hello_resus` | `pico-examples` `0d62f75` | `Rp2354a` | **OMIT** | Core 1, DMA, I2C0, SPI0, PIO2, GPOUT, CLOCKS IRQ | Cleanly refused documented omissions in `STATUS.md` |
