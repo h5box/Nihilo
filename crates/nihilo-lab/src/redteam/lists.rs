@@ -667,7 +667,7 @@ const EMPTIES_OHMS: f64 = 10.0;
 const RIPPLE_PERIODS: f64 = 2000.0;
 /// Stronger than any driver on the board, and still nothing that a chip drives
 /// against at more than its rating: only low levels are forced on open drains.
-const STRONG_OHMS: f64 = 10.0;
+pub const STRONG_OHMS: f64 = 10.0;
 const NOISE_PULSES: usize = 60;
 pub const LONG_CUT: f64 = 1.0;
 /// The supply comes back so soon after a processor stopped: other parts have not

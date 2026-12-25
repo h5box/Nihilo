@@ -2314,6 +2314,20 @@ measures and tells is not held against it, for no scenario says what would be ri
 well afterwards. A thermometer that shows 65531 for -5 degrees passes. This note names how far the scenarios go. For
 values that the device will meet beyond that, write one that promises what it says and does there.
 
+### R024 - What goes on while a bus is held
+
+While a bus is held a device owes nothing, for it cannot know what its sensors would say. This tells what it does in that time: the data
+line of each I2C bus is low for a second, in the usual scenario and in those in which something else takes power, and the
+second half of that second is compared with the same device left alone.
+
+- A warning: a controller that has time to rest otherwise does nothing but wait in a loop. A sensor that is dead stays so, and then
+  this device is dead as well, however happy its watchdog is. Give up after some milliseconds, say so, go on with the rest.
+- A note, or part of that warning: a load of the harness, a motor or a servo went on with half of its power or more. A
+  fan may do that. A heater that this sensor watches may not: switch it off once nobody answers, write into `safety` what
+  has to hold then, and `nihilo faults` breaks the sensor for good and holds it against that.
+
+A core that is never at rest is not told from one that waits, and a bus of another kind is not held.
+
 ## Records of real devices
 
 `nihilo replay FILE` plays what the black box of a device has written (`firmware/black-box`) to the

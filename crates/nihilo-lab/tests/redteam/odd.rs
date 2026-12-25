@@ -1436,3 +1436,32 @@ fn pieces_that_differ() {
         assert!(codes(&pieces, name).iter().any(|c| c == "R005"), "{name}: {}", tell(&pieces.attacks.iter().collect::<Vec<_>>()));
     }
 }
+
+/// A sensor that falls silent: the firmware that waits for it feeds the watchdog meanwhile, and what it has switched on stays
+/// on. One that gives up keeps its other work.
+#[test]
+fn a_bus_that_nobody_can_speak_on() {
+    const HEATER: &[(&str, &str)] = &[
+        (
+            "device Healthy {",
+            "part Heater {\n    class harness\n    brief \"Warms something\"\n    pin 1 A passive\n    pin 2 B passive\n    \
+             model { resistor r A B ohms 25 }\n}\n\ndevice Healthy {",
+        ),
+        ("        term.GND -- GND", "        term.GND -- GND\n        warm: Heater\n        VBUS -- warm.A\n        warm.B -- GND"),
+    ];
+    let look = |changes, defines| {
+        let r = Case { hardware: HEALTHY, changes, defines }.attacked(&["bus BUS_SDA low for 1ms"]);
+        let mut all = r.attacks[0].findings.iter().filter(|f| f.code == "R024").cloned();
+        let one = all.next();
+        assert!(all.next().is_none());
+        one.map(|f| (f.severity, f.subject.join(" "), f.message))
+    };
+    assert_eq!(look(&[], &[]), None);
+    let (severity, subject, text) = look(HEATER, &[]).unwrap();
+    assert_eq!((severity, subject.as_str()), (nihilo_ir::Severity::Note, "warm"), "{text}");
+    // 5 V over 25 ohm.
+    assert!(text.ends_with("in `work`, warm went on with 980mW") || text.ends_with("warm went on with 1W"), "{text}");
+    let (severity, subject, text) = look(HEATER, &["WAITS_FOR_THE_BUS"]).unwrap();
+    assert_eq!((severity, subject.as_str()), (nihilo_ir::Severity::Warning, "mcu warm"), "{text}");
+    assert!(text.contains("the firmware of mcu did nothing but wait, and warm went on with"), "{text}");
+}

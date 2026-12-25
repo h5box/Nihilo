@@ -5,6 +5,7 @@
 mod acts;
 pub(crate) mod attack;
 pub(crate) mod bench;
+mod blind;
 pub(crate) mod cable;
 mod chargers;
 pub(crate) mod device;
@@ -186,6 +187,11 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watc
     let teller = report.attacks.iter().position(|a| a.category == "esd").or(sparks.then_some(0));
     if let Some(a) = teller.and_then(|i| report.attacks.get_mut(i)) {
         a.findings.extend(explain::untouched(&surface.spared));
+    }
+    let holds = |a: &AttackResult| a.category == "bus";
+    if crew.mute.is_none() && report.attacks.iter().any(holds) {
+        let all = blind::look(&crew.main, &surface.buses, &report.at_work, w)?;
+        report.attacks.iter_mut().rfind(|a| holds(a)).into_iter().for_each(|a| a.findings.extend(blind::told(crew.facts.d, &all)));
     }
     if o.only.is_empty() || o.only.iter().any(|x| x == "stimulus") {
         report.attacks.last_mut().into_iter().for_each(|a| {
