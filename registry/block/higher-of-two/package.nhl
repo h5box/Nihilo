@@ -1,5 +1,6 @@
 package "2.0.0"
-brief "Two supplies of 9 V to 28 V of which the higher one feeds, 5 A, and neither feeds the other"
+// Draft: its own scenarios pass, but no device that uses it has ended a whole `nihilo fab` with 0.
+brief "Draft. Two supplies of 9 V to 28 V of which the higher one feeds, 5 A, and neither feeds the other"
 use capacitor/hybrid
 use capacitor/x7r-100v
 use diode/tvs

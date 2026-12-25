@@ -13,14 +13,12 @@ use power/tlv702
 use passive/hybrid
 use passive/ntc
 use passive/shunt
-use fuse/ptc-1210
 use power/lm74502
 use diode/1n4148w
 use diode/smbj33a
 use diode/tvs-both
 use diode/bus-clamp
 use crystal/smd3225
-use diode/esd5z5v0
 use diode/zener
 use diode/schottky
 use inductor/fxl0630
@@ -142,7 +140,6 @@ device Joint24 {
     buck.RT_SYNC -- rrate: Res(47k) -- GND
     VBUS -- cbuck: Cap(10uF, volts: 50V) -- GND
     buck.SW -- lbuck: PowerInductor(10uH) -- V5
-    buck.BOOT -- cboot: Cap(100nF) -- buck.SW
     GND -- dbuck: Schottky(2A, volts: 60V) -- buck.SW
     V5 -- co1: Cap(22uF, volts: 10V) -- GND
     V5 -- co2: Cap(22uF, volts: 10V) -- GND
@@ -194,8 +191,6 @@ device Joint24 {
     drv.AGND -- GND
     drv.EP -- GND
     drv.VREF -- V3V3
-    drv.CPL -- cfly: Cap(47nF, volts: 50V) -- drv.CPH
-    drv.VCP -- cvcp: Cap(1uF, volts: 25V) -- VBUS
     // Six inputs. GAIN open is 20 V/V, IDRIVE open 120 mA up and 240 mA down.
     drv.MODE -- GND
     // High for a moment after waking up, so that the amplifiers find their zero.
@@ -222,7 +217,8 @@ device Joint24 {
     edge.GND -- GND
     edge.A -- ropen: Res(470k) -- GND
     edge.A -- cstop: Cap(1nF) -- GND
-    edge.A -- dstop: Esd5z5v0 -- GND
+    // 24 V by mistake on the line come through 47 kohm, and the inverter bears 6.5 V.
+    edge.A -- dstop: Diode4148 -- V3V3
     again: SchmittInverter
     again.VCC -- V3V3
     again.GND -- GND
@@ -235,7 +231,7 @@ device Joint24 {
     mcu.in(permit) -- PERMIT
     PERMIT -- rlost: Res(1M) -- GND
     PERMIT -- cwatch: Cap(100pF) -- GND
-    PERMIT -- dwatch: Esd5z5v0 -- GND
+    PERMIT -- dwatch: Diode4148 -- V3V3
 
     V3V3 -- rfault: Res(10k) -- FAULT -- drv.nFAULT
     // The brake input of the timer.
@@ -368,8 +364,12 @@ device Joint24 {
     end.FRAME -- GND
 
     // Pin 4 is the ground of the other boards on the bus. Were the minus of the plug to open, 10 A of the motor would go
-    // home through the thin wire of the bus.
-    BUS_GND -- thin: Ptc1210v30 -- GND
+    // home through the thin wire of the bus: with 220 ohm in the way the board goes off instead, and no more than 0.7 W
+    // come out of 24 V, whatever it draws. Edges take the capacitors, and so does the wire of a minus when a plug that
+    // bounces breaks the 88 A of capacitors that fill again: 0.5 uH at that current are 1.9 mJ.
+    BUS_GND -- thin: PowerRes(220, bears: 1W) -- GND
+    BUS_GND -- cthin1: Cap(1uF, volts: 100V) -- GND
+    BUS_GND -- cthin2: Cap(1uF, volts: 100V) -- GND
 
     in: Gh4
     in.P1 -- CANH
@@ -438,8 +438,8 @@ device Joint24 {
         copper 35um
         // Forty pins of the gate driver look for a way out between shunts and capacitors. Finer costs more.
         rules { track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.3mm }
-        place calm near can.CANH within 12mm
-        place spark near in.P3 within 12mm
+        place calm near in.P1 within 5mm
+        place spark near in.P3 within 5mm
         place enc bottom
         place enc at 38mm 38mm
         place in at 3.5mm 38mm rot 270deg
@@ -468,6 +468,11 @@ device Joint24 {
         place shunt_w at 53mm 39.1mm
         place out_w at 60.5mm 50mm
         place drv at 38mm 31mm rot 180deg
+        // Its own capacitors, out of the way of the gates' tracks, the one of phase W above all, and of the six inputs.
+        place drv.c_cph at 43mm 28.2mm rot 270deg
+        place drv.c_vcp at 44.8mm 29.9mm rot 90deg
+        place drv.c_dvdd at 35.4mm 26.6mm rot 180deg
+        place drv.c_vm bottom
         place mcu at 38mm 15mm rot 90deg
     }
 }

@@ -8,7 +8,8 @@
  *   MODEL     name of the nh_model
  *
  * Its contents outlast the supply: the part has no `supply` in its `behavior`, so this model runs all
- * the time and looks at the voltage itself. It is empty in the beginning, 0xff everywhere.
+ * the time and looks at the voltage itself. It is empty in the beginning, 0xff everywhere, unless a scenario
+ * fills it, from address 0 on.
  *
  * Columns: `cycles`, so many writes the datasheet promises where it is hottest; `write_time` of a page, `quiet` and
  * `writing`, the supply currents; `least`, the voltage from which on it works.
@@ -30,6 +31,8 @@ typedef struct memory {
     uint8_t position; /* in the transfer, up to POINTER */
     uint8_t left;     /* looks until the page is written; 0: at rest */
     bool wired_told, protected_told;
+    uint32_t filled; /* bytes that a scenario has put into it at the moment `filling` */
+    nh_time filling;
 } memory;
 
 static bool works(nh_part *p) {
@@ -153,6 +156,18 @@ static void wake(nh_part *p, void *state) {
     rest(p, m);
 }
 
+static void fill(nh_part *p, void *state, uint8_t byte) {
+    memory *m = state;
+    if (m->filling != nh_now(p))
+        m->filled = 0;
+    m->filling = nh_now(p);
+    if (m->filled < BYTES)
+        m->inverted[m->filled] = (uint8_t)~byte;
+    else if (m->filled == BYTES)
+        nh_fault(p, "it is filled with more than the %d bytes that it has", BYTES);
+    m->filled++;
+}
+
 const nh_model MODEL = {
     .name = "i2c_memory",
     .state_size = sizeof(memory),
@@ -162,4 +177,5 @@ const nh_model MODEL = {
     .i2c_write = take,
     .i2c_read = give,
     .i2c_stop = stop,
+    .console = fill,
 };

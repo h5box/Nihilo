@@ -1,0 +1,19 @@
+use mcu/ch32v003
+use passive
+use switch/np2-bs542
+use transistor/mosfet
+use world/bench-supply
+
+device Warmer {
+    net GND ground
+    net BUS 5V
+    harness { bench: BenchSupply; bench.P -- BUS; bench.N -- GND }
+    chip: Ch32v003; chip.VDD -- BUS; chip.VSS -- GND
+    net HEAT 5V
+    BUS -- knob: EmergencyStop -- HEAT -- plate: Res(10k) -- GND
+    net SWING
+    net SLOW
+    chip.out(swing) -- SWING
+    side: Si2301cds; side.S -- SWING; side.G -- SLOW; side.D -- HEAT
+    SWING -- rs: Res(220k) -- SLOW -- cs: Cap(470nF) -- GND
+}

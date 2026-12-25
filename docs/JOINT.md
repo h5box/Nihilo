@@ -225,11 +225,12 @@ overshoots.
 - a magnet, magnetized across, on the axis of the motor, 0.5 to 2.5 mm above the encoder and within 0.5 mm of its middle;
 - a fuse of 15 A in the cable of the supply: nothing on the board switches off a supply that feeds a broken transistor;
 - pin 4 of the bus is the ground the bus is measured against, and no path for power. Supply and bus of a chain have one
-  ground, joined where the supply comes from. Between pin 4 and the minus of its own plug each joint has a resettable
-  fuse, 0.5 A and 0.9 ohm at most: were that minus to open, 10 A of the motor would go home through the thin wire of
-  the bus. The simulated fuse does not open, it tells when more flows than it holds;
+  ground, joined where the supply comes from. Between pin 4 and the minus of its own plug each joint has 220 ohm
+  and 2 uF: were that minus to open, 10 A of the motor would go home through the thin wire of the bus. So the joint goes off;
 - while joints brake, the 24 V may stand at 32 V: a joint gives everything back up to 27 V, less and less above, and
   nothing from 32 V on. Whatever else hangs on the same 24 V works up to 33 V, and no clamp conducts below that;
+- nobody turns the motor faster from outside than it goes by itself, some 120 turns in a second with 24 V, 8 of the joint behind the
+  gear: above that it feeds the supply through the transistors, whatever the firmware does;
 - the two lines of the bus may touch 24 V by mistake. From 28 V on the clamp that takes sparks conducts: a wire of the bus
   that lies on the supply while joints brake costs that clamp. Each clamp loads a line with 25 pF;
 - the line of the emergency stop is closed, 3.3 V against pin 4, while the machine may move. Open or cut takes the gates away.

@@ -7,6 +7,8 @@ use passive
 // noise. Page 7 asks for 1 uF of tantalum at the output or 2.2 uF of an electrolytic capacitor and says nothing of
 // ceramics, whose resistance is far lower: ask the maker before you rely on one.
 // Left out: that the ground current rises to 6.5 mA at full load.
+// From output to input when the input collapses first: the pass transistor, the other way round. The document says
+// nothing: an estimate.
 
 part Spx381933 {
     class regulator
@@ -19,7 +21,7 @@ part Spx381933 {
     need decoupling VIN 1uF within 4mm
     need decoupling VOUT 1uF within 4mm
     model {
-        ldo reg VIN VOUT GND EN volts 3.3V dropout_volts 0.1V dropout_ohms 0.48ohm limit 800mA iq 90uA en_volts 1.2V out_ohms 3.3mohm line 0.0013
+        ldo reg VIN VOUT GND EN volts 3.3V dropout_volts 0.1V dropout_ohms 0.48ohm limit 800mA iq 90uA en_volts 1.2V out_ohms 3.3mohm line 0.0013; diode back VOUT VIN is 1e-12A rs 0.35ohm
     }
     rating { amps 500mA; watts 0.52W; theta-ja 191C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
     source {

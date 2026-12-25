@@ -26,6 +26,7 @@ const LIT: u8 = 5;
 const LIT_THROUGHOUT: u8 = 6;
 const COLOR: u8 = 7;
 const COLOR_THROUGHOUT: u8 = 8;
+const WARMTH: u8 = 9;
 
 /// What happens to a device, without its time.
 pub struct Step<'a> {
@@ -100,7 +101,7 @@ impl Known {
         w.u32(to_watch().count());
         for (source, e) in to_watch() {
             let about = |d: Diag| d.at_opt(e.origin.as_ref());
-            let c = self.check(e, sc.duration).map_err(about)?;
+            let c = self.check(e, sc).map_err(about)?;
             let node = self.node(e.node).map_err(about)?;
             if c.kind == VOLTS {
                 windows.push((node, c.from, c.to));
@@ -121,7 +122,8 @@ impl Known {
         }
     }
 
-    fn check<'a>(&self, e: &'a Expect, duration: f64) -> Result<Check<'a>, Diag> {
+    fn check<'a>(&self, e: &'a Expect, sc: &Scenario) -> Result<Check<'a>, Diag> {
+        let duration = sc.duration;
         let time = |s: f64| picoseconds(s).filter(|_| s <= duration).ok_or_else(|| wrong(format!("{s} s is not within the scenario")));
         let window = |kind, index, from: f64, to: f64| {
             let (from, to) = (time(from)?, time(to)?);
@@ -145,6 +147,10 @@ impl Known {
             Expectation::Fault { .. } => Err(wrong("a fault is not watched by the runtime")),
             Expectation::Volts { net, from, to, .. } => window(VOLTS, self.net(*net)?, *from, *to),
             Expectation::Amps { part, from, to, .. } => window(AMPS, self.part(*part)?, *from, *to),
+            Expectation::Temperature { part, from, to, .. } => {
+                let theta = self.design.def(self.part(*part)?).ratings.theta_ja.unwrap_or(-1.0);
+                Ok(Check { low: sc.warmest_c(), high: theta, ..window(WARMTH, *part, *from, *to)? })
+            }
             Expectation::Frequency { net, from, to, .. } | Expectation::Pulses { net, from, to, .. } => {
                 window(EDGES, self.net(*net)?, *from, *to)
             }
@@ -167,7 +173,7 @@ struct Check<'a> {
     index: usize,
     from: u64,
     to: u64,
-    /// Numbers of lit pixels that will do, or colours as `0xrrggbb`.
+    /// Numbers of lit pixels that will do, or colours as `0xrrggbb`; of a temperature the ambient and the K/W to it.
     low: f64,
     high: f64,
     text: &'a str,
@@ -196,7 +202,7 @@ pub struct Outcome {
     from: u64,
     /// When it was decided.
     at: u64,
-    /// What was seen: volts; coulombs; rises and falls; pixels; colours; when a text came
+    /// What was seen: volts; coulombs; rises and falls; pixels; colours; degrees; when a text came
     /// too early.
     a: f64,
     b: f64,
@@ -280,6 +286,8 @@ impl Outcome {
                 (room.contains(self.a) && room.contains(self.b), show(r, self.a, self.b, Unit::Volt))
             }
             Expectation::Amps { range: r, .. } => range(r, self.a / length, self.a / length, Unit::Ampere),
+            Expectation::Temperature { .. } if self.a > self.b => (false, "its model has told no temperature".into()),
+            Expectation::Temperature { range: r, .. } => range(r, self.a, self.b, Unit::Celsius),
             Expectation::Frequency { range: r, .. } => {
                 let hertz = (self.a + self.b) / 2.0 / length;
                 range(r, hertz, hertz, Unit::Hertz)

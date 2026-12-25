@@ -57,6 +57,7 @@ pub fn sound(d: &Design, l: &Layout) -> (Layout, Diags) {
         placements: j.placements(&l.placements),
         tracks: l.tracks.iter().enumerate().filter(|(i, t)| j.track(*i, t)).map(|(_, t)| *t).collect(),
         vias: l.vias.iter().enumerate().filter(|(i, v)| j.via(*i, v)).map(|(_, v)| *v).collect(),
+        spots: l.spots.iter().enumerate().filter(|(i, s)| j.spot(*i, s)).map(|(_, s)| *s).collect(),
         pours: l.pours.iter().filter_map(|p| j.pour(p)).collect(),
         texts: l.texts.iter().filter(|t| j.text(t)).cloned().collect(),
         unrouted: l.unrouted.iter().filter(|u| j.unrouted(u)).cloned().collect(),
@@ -123,6 +124,14 @@ impl Judge<'_> {
         let [nan, far] = self.place(&[(v.x_mm, v.y_mm)]);
         let [none, wide] = size(&[v.drill_mm, v.diameter_mm]);
         let complaints = [self.unknown(v.net), nan, far, none, wide];
+        self.damage.passes(|| who.clone(), &complaints)
+    }
+
+    fn spot(&mut self, i: usize, s: &Spot) -> bool {
+        let who = format!("contact {i} of {}", self.net(s.net));
+        let [nan, far] = self.place(&[(s.x_mm, s.y_mm)]);
+        let [none, wide] = size(&[s.diameter_mm]);
+        let complaints = [self.unknown(s.net), nan, far, none, wide];
         self.damage.passes(|| who.clone(), &complaints)
     }
 

@@ -9,6 +9,7 @@ use passive
 // maker states no resistance.
 
 // The datasheet names no lowest voltage for EN and VIN; -0.3 V, where a diode begins to conduct, is an estimate.
+// From output to input when the input collapses first: the body diode of a PMOS. The documents say nothing: an estimate.
 part Rt901333 {
     class regulator
     brief "RT9013-33GB, 3.3 V, 500 mA, SOT-23-5"
@@ -20,7 +21,7 @@ part Rt901333 {
     need decoupling VIN 1uF within 4mm
     need decoupling VOUT 1uF within 4mm
     model {
-        ldo reg VIN VOUT GND EN volts 3.3V dropout_ohms 0.5ohm limit 600mA iq 25uA en_volts 1.1V out_ohms 66mohm line 0.00033 soft_start 40us
+        ldo reg VIN VOUT GND EN volts 3.3V dropout_ohms 0.5ohm limit 600mA iq 25uA en_volts 1.1V out_ohms 66mohm line 0.00033 soft_start 40us; diode back VOUT VIN is 1e-12A rs 0.35ohm
     }
     rating { amps 500mA; watts 0.4W; theta-ja 250C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
     source {
@@ -53,7 +54,7 @@ part Rt919333 {
     need decoupling VIN 1uF within 4mm
     need decoupling VOUT 1uF within 4mm
     model {
-        ldo reg VIN VOUT GND EN volts 3.3V dropout_ohms 0.733ohm limit 400mA iq 90uA en_volts 0.8V out_ohms 66mohm line 0.001
+        ldo reg VIN VOUT GND EN volts 3.3V dropout_ohms 0.733ohm limit 400mA iq 90uA en_volts 0.8V out_ohms 66mohm line 0.001; diode back VOUT VIN is 1e-12A rs 0.5ohm
     }
     rating { amps 300mA; watts 0.4W; theta-ja 250C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
     source {

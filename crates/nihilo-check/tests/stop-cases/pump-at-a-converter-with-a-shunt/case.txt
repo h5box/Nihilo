@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = 2 milliohm that measure the current behind the coil: the chip is no longer known as a converter, so its pin SW does not move any more

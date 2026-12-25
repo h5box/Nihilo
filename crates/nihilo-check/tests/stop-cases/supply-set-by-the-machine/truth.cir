@@ -1,0 +1,10 @@
+supply-set-by-the-machine: after the press
+v5 v5 0 24
+r1 v5 out 100k
+r2 out 0 10k
+.control
+op
+print v(out)
+quit
+.endc
+.end

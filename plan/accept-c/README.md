@@ -7,7 +7,7 @@ speaks of that commit; the table says what became of it. The tester's programs a
 
 | | what is decided | whose | state, 06:25 UTC |
 |---|---|---|---|
-| H1, K1 | The first screen of the page says that the arm falls when it is stopped, how fast, how far a turning joint runs on, and what not to have below it; `safe coast` instead of `damp`. A brake that needs no current, a relay that shorts the phases of a motor without supply, is a change of the board: on the list of what comes next | page: `dynamics` | page done; the relay is not built, and the page says so |
+| H1, K1 | The first screen of the page says that the arm falls when it is stopped, how fast, how far a turning joint runs on, and what not to have below it; `safe coast` instead of `damp`. A brake that needs no current, a relay that shorts the phases of a motor without supply, is a change of the board: on the list of what comes next | page: `dynamics` | done but for K1; the relay is not built |
 | H2 | A joint that is held is waited for; the elbow presses with no more than 3 Nm; no joint of this arm turns faster than 2.2 rad/s, also after it was let go, and that is a promise in the scenario `blocked` | hub: `arm`; scenario: `dynamics` | tenth merge |
 | H3 | After `held`, `silence` and `lost` `clear` lets every joint that answers go on holding; only `off` takes the force away. Until then one bold sentence on both pages | `arm` | tenth, else eleventh |
 | H4 | After each power-up `start` is refused until the line of the stop has been seen open and closed once | `arm` | tenth, else eleventh |

@@ -134,7 +134,7 @@ fn finds_what_the_motors_give_at_most() {
     for (s, t) in joints.iter().zip(&truths).take(4) {
         println!("{}: {:.5} rad apart, rate {:?}, change {:?}", s.joint, s.apart, s.rate, s.change);
         assert!(s.apart < 1e-3 && s.rate.is_none() && s.change.is_none(), "{s:?}");
-        // Its uncertainty is a little too small here, see docs/STATUS.md, so only the values are looked at.
+        // Its uncertainty is a little too small here, see docs/LIMITS.md, so only the values are looked at.
         for (what, found, truth, share) in [
             ("most", s.most.unwrap(), 2.0, 0.01),
             ("kp", s.kp, t.kp, 0.01),
