@@ -720,6 +720,7 @@ programming or somebody clears EMPTY in FLASH_ACR (RM0444 2.5.4). The command of
 programmers may not. In a scenario the flash is never empty, and while the factory test still has it so, the chip leaves all its
 pins alone, where the real boot loader sets up some for its serial ports. No real chip has been programmed with the command.
 
+SPI of the three has no pulse of NSS between two words: NSSP in SPI_CR2, which STM32CubeMX sets unless told otherwise, stops with a message.
 Their serial ports, SPI and CAN send and hear whole characters, words and frames, never edges. So a
 serial port has a character when its stop bit is over, half a bit later than the chip; the flags for
 an idle line and for the timeout of the receiver come later by a character; the flags for noise and
