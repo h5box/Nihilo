@@ -1,0 +1,7 @@
+[machine]
+name = "repro-06-48"
+version = "0.1.0"
+
+[machine.devices]
+hub = "../../../../examples/arm6/hub"
+joint24 = "../../../../examples/joint24"
