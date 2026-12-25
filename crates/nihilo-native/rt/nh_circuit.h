@@ -97,6 +97,9 @@ void nh_circuit_inject(nh_circuit *c, nh_time t, int net, const nh_injection *wh
 
 bool nh_circuit_level(const nh_circuit *c, int pin);
 double nh_circuit_volts(const nh_circuit *c, nh_time t, int net);
+/* The same for a pin that a model reads, and it is kept how far that is from what the part reads elsewhere at the
+ * same moment, see nh_pin_stats.apart. */
+double nh_circuit_read(nh_circuit *c, nh_time t, int pin);
 double nh_circuit_ambient_now(const nh_circuit *c, nh_time t);
 /* Share of its charge that a battery has left. `param` is any parameter of it. */
 double nh_circuit_charge(const nh_circuit *c, nh_time t, int param);
@@ -138,6 +141,9 @@ typedef struct nh_pin_stats {
     double drive_amps;
     double clamp_amps, clamp_sustained_amps, clamp_coulombs;
     double doubtful;
+    /* From what the part read here to the closest it read at another net at the same moment, or to ground, V: the most
+     * of all moments, and at that one the other pin, or -1 for ground. 0 if it never read. */
+    double apart, apart_from;
 } nh_pin_stats;
 
 typedef struct nh_part_stats {

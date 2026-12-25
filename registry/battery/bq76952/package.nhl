@@ -37,9 +37,10 @@ part Bq76952 {
     pin 15 VC1 analog absolute -0.3V..85V required
     pin 16 VC0 analog absolute -0.3V..6V required
     pin 17 VSS ground
-    pin 18 SRP analog absolute -0.3V..2.1V required
+    // One step of the coulomb counter at 16 bits.
+    pin 18 SRP analog resolution 7.6uV absolute -0.3V..2.1V required
     pin 19 NC1 no-connect
-    pin 20 SRN analog absolute -0.3V..2.1V required
+    pin 20 SRN analog resolution 7.6uV absolute -0.3V..2.1V required
     pin 21 TS1 analog absolute -0.3V..2.1V optional
     pin 22 TS2 analog absolute -0.3V..6V optional
     pin 23 TS3 analog absolute -0.3V..2.1V optional

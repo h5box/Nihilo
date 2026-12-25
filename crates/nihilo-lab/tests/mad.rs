@@ -332,8 +332,8 @@ fn copy(from: &Path, to: &Path) {
 /// running them; most have no controller at all, and what goes on without its button has its reason in the circuit alone.
 #[test]
 fn machines_of_another_reader() {
-    // Alive, and nobody sees it here: a chip without a model, a rectifier in a regulator that its package does not know, two boards without a common ground.
-    let unseen = ["chip-without-a-model", "feedback-through-a-regulator", "no-ground-wire"];
+    // Alive, and nobody sees it here: a chip without a model, two boards without a common ground.
+    let unseen = ["chip-without-a-model", "no-ground-wire"];
     let cases = Path::new(env!("CARGO_MANIFEST_DIR")).join("../nihilo-check/tests/stop-cases");
     let mut all: Vec<_> = std::fs::read_dir(cases).unwrap().map(|e| e.unwrap().path()).collect();
     all.sort();

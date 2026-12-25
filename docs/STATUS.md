@@ -194,19 +194,18 @@ chooses how the chip starts (PB8 of the STM32G4, PB2 of the STM32F405, IO9 of th
 the data of J025. Pins are open, high, low, pulled up or toggle at 25 kHz: no analog output, no other frequency and no bus. A chip
 without a model does nothing, parts have the values of their models, except for the threshold of a transistor whose gate
 rests in between, no part breaks from what the pins do to it, and all boards have one ground. Of 26 machines made to
-fool the proof 16 are alive after the stop, and this finds 13. Every stop is tried
+fool the proof 16 are alive after the stop, and this finds 14. Every stop is tried
 with the supplies a tenth higher and a tenth lower as well, and with gates that keep their charge.
 
 It looks only at the nets of `cuts`, not at other supplies or at what falls, and it presses a button that stays
 pressed: what comes back once it is let go of is said, but is no fault.
 
-That firmware gone mad found nothing is no proof. Six kinds of machines are known in which something gets past the stop and it says nothing:
+That firmware gone mad found nothing is no proof. Five kinds of machines are known in which something gets past the stop and it says nothing:
 
 | what gets past the stop | why it is not seen | who says so instead |
 |---|---|---|
 | a beat that comes from the world outside, through a capacitor | the pins move, the sources of the world stand still | nobody: the proof counts them as standing still, too, and says J021 |
 | a chip whose package has no model | in the simulator it does nothing | J020 |
-| a supply that comes back from the output of a regulator to its input | the package has no diode there, so the simulator has none | J020 |
 | a multiplexer fed through its inputs | the package does not say which supply the protection of a pin leads to | J020 |
 | boards whose grounds no wire joins | all boards have one ground in the simulator | J020, and J002 for the missing wire |
 | a ground wire so thin that a load lifts the ground of the button | the same | nobody: the proof knows no resistance of wires either, and at most J005 says that the cable is not judged |
@@ -285,7 +284,8 @@ point. Closed chains and a base that moves cannot be said.
 - Supplies that vary (`net VIN 8V..25V`) are checked at both ends, all of them at the lower one together and at the upper one together:
   a mistake that needs one at its lower end and another at its upper is not seen. No scenario is run at the ends by itself.
 - Nets are solved to about 10 µV, and finer where a pin says how fine it reads (`resolution`,
-  docs/LANGUAGE.md). A converter whose package does not say so shows wrong last digits without a word.
+  docs/LANGUAGE.md). A converter whose package does not say so shows wrong last digits: `S039` names it if it never measured more
+  than 5 mV, and nobody is told above that, where they are less than 1 part in 500.
   What hangs on a supply that moves hears of it when that is off by 1 mV, with `--exact` 0.1 mV; the net of a
   pin with `resolution` when it is off by that, but by no less than 50 µV, and where nothing but resistors, switches and one
   capacitor hangs on that net, the pin gets the supplies as they are when it looks. `S025` tells when that is too coarse for
@@ -308,7 +308,7 @@ point. Closed chains and a base that moves cannot be said.
 - A step-down converter leaves out pulses when little is asked for. Only `--exact` has the pauses: the average goes on
   evenly, and a scenario that shows no ripple at 0.1 A shows what the model leaves out, not what the board does: there the
   output swings by some ten millivolts. What it draws is that of the pulses there would be. From 12 V to 5 V and from 1 to 300 mA
-  that is within 10 % of `--exact` for the LMR16030, 5 % for the K7805 and the TPS563201 and 12 % for the LMR33630. The
+  that is within 3 % of `--exact` for the LMR16030, 5 % for the K7805 and the TPS563201 and 12 % for the LMR33630. The
   AP63205 draws 22 % less at 1 mA, 18 % at 5 mA and 6 % at 100 mA: with pulses the model empties the coil through
   the diode of the low side, which costs more than the chip itself loses (77 % at 5 mA, 94 % by the mean; its maker says 88 %).
 - `fab`, `redteam` and `evolve` judge a circuit with such a bridge by its mean, too, with the tolerances of `--exact`:
@@ -346,6 +346,9 @@ point. Closed chains and a base that moves cannot be said.
   board count that a transistor and a coil make more heat as they get warm.
 - A regulator has no thermal shutdown and no undershoot beyond its output resistance. One that its enable pin has
   switched off takes exactly nothing, where the real one takes up to a microampere or so.
+- What flows from the output of a linear regulator back to its input, when the input falls first, is a diode in its package. Where the
+  datasheet names it only the resistance is an estimate, elsewhere the diode is one, too; the package says which. The 78L05 and L78M05
+  have none, because theirs begins to conduct at some 7 V, and for the TPS7A4700 the document says nothing.
 - A fuse never blows and never trips: it is a small resistance. Carrying more than its rating is
   reported like for any other part (`S003`).
 - Of a part with several elements, such as a pair of diodes, `volts` and `amps` are judged at the

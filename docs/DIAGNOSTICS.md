@@ -1512,6 +1512,16 @@ and the answer to a question is lost. Only drivers that firmware switches are lo
 supply is meant to talk alone. Take `DE` low when the stop bit of the last character is out, not when the last
 character has been handed over.
 
+### S039 - A part does not say how finely it measures
+
+A model read a voltage of less than 5 mV and never a larger one in any of these runs: against ground, or against its other half. Only pins that have one are looked at: `INP` and `INN`, `T+` and `T-`, `AIN0` and `AIN1`.
+The package of the part has no `resolution` behind these pins, so their nets are solved as all others are, to some 10 uV. That is
+too much for a load cell, a thermocouple or a shunt: a scale showed 482 g for 500 g. Write `resolution` behind the inputs in the
+package, with one step of the converter at its largest gain or its noise if that is more, and the nets are solved to a tenth of it. Whoever does measure no finer
+than 10 uV writes that, and the message is gone. Asked
+of parts that hear and answer on digital pins, and not of a pin that the part feeds itself: an amplifier or the output of a
+converter from numbers to volts reads back what it does, and nobody computes with that. S025 tells when `resolution` is there and the simulation cannot keep up with it.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board

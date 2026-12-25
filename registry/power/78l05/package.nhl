@@ -8,6 +8,9 @@ use passive
 // output; beyond that the real one falls, to 100 mA at 33 V, which is left out.
 
 // The datasheet names no lowest voltage for INPUT; -0.3 V, where a diode begins to conduct, is an estimate.
+// Nothing flows from output to input as long as the output is no more than some 7 V above it: then the emitter-base
+// junction of the pass transistor breaks down (Texas Instruments, SLVS059, "Reverse current", for the uA78M). With
+// 5 V at the output that does not happen, so the model has no such way.
 part Ua78l05 {
     class regulator
     brief "UTC 78L05G-AB3, 5 V, 100 mA, SOT-89"
