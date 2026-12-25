@@ -92,7 +92,9 @@ int mcp2518fd_start(const mcp2518fd *d, uint32_t clock, uint32_t rate, uint32_t 
     begin(d, 0, 0);
     end(d);
     put_byte(d, OSC, multiply ? 0x61 : 0x60);
-    e = wait(d, OSC, 0x400, 0x400);
+    /* OSCRDY is the crystal; the clock times ten has a bit of its own, PLLRDY, and the memory needs it. */
+    uint32_t ready = multiply ? 0x500 : 0x400;
+    e = wait(d, OSC, ready, ready);
     if (e)
         return e;
     /* The memory is checked from now on, so it has to hold something. */
