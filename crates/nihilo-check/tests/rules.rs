@@ -1290,11 +1290,10 @@ fn a_charger_carries_no_more_than_it_has() {
     let base = BASE.replace("supply-current 100mA", "supply-current 3A");
     let found = |more: &str| {
         let charger = "net VB 4.2V amps 2A\nc: Charger\nc.IN -- VIN\nc.GND -- GND\nc.BAT -- VB\nVB -- r: Watt(1k) -- GND";
-        let all = severity(&format!("use checked\ndevice T {{ {base}\n{charger}\n{more}\n}}"));
-        all.into_iter().filter(|c| c.starts_with("C024")).collect::<Vec<_>>()
+        let all = check(&format!("use checked\ndevice T {{ {base}\n{charger}\n{more}\n}}")).0;
+        all.into_iter().filter(|d| d.code == "C024" && d.message.starts_with("c ")).map(|d| d.message).collect::<Vec<_>>()
     };
-    // More than it gives, and more than its input leaves it.
-    assert_eq!(found(""), ["C024?", "C024?"]);
+    assert_eq!(found(""), ["c limits at 500mA, what is behind it may draw 2A"]);
     assert_eq!(found("h: Holder\nh.PLUS -- VB\nh.MINUS -- GND"), [""; 0]);
 }
 
