@@ -10,7 +10,7 @@ use passive
 part Ina180a3 {
     class sensor
     brief "INA180A3IDBV, 100 V/V, 150 kHz, SOT-23-5"
-    pin 1 OUT analog supply VS over-supply 0.3V
+    pin 1 OUT analog supply VS over-supply 0.3V required
     pin 2 GND ground
     pin 3 IN_P analog absolute -0.3V..26V required
     pin 4 IN_N analog absolute -0.3V..26V required
@@ -39,5 +39,6 @@ part Ina180a3 {
         pad 5 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
         pin1 -1.6mm 1.6mm
     }
+    // No opening: it measures voltages at its pins.
     body 1.6mm x 2.9mm x 1.45mm color "#202020"
 }

@@ -1,0 +1,4 @@
+[device]
+name = "busbar-temp"
+version = "0.1.0"
+firmware = ["fw/main.c", "fw/modbus.c", "fw/kelvin.c"]

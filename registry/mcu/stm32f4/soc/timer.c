@@ -937,6 +937,8 @@ static uint32_t timer_word(const timer *t, uint32_t reg) {
         return (t->cr1 & ~DIR) | (t->down ? DIR : 0);
     case TIM_CR2:
         return t->cr2;
+    case TIM_DCR:
+        return t->dcr;
     case TIM_SMCR:
         return t->smcr;
     case TIM_DIER:
@@ -967,8 +969,8 @@ static uint32_t timer_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) 
     timer *t = &c->tim[n];
     uint32_t word = reg & ~3u;
     if (!timer_has(&traits[n], word)) {
-        /* Reserved, and read as 0. ST's library looks at SMCR of every timer whose TRGO it sets, and at CCER of each
-         * that it stops, also of those without channels. */
+        /* ST's library looks at SMCR of every timer whose TRGO it sets, and writes it only where there is one; and at
+         * CCER of every timer that it switches off. */
         if (word != TIM_SMCR && word != TIM_CCER)
             no_register(p, traits[n].name, reg);
         return 0;
@@ -976,6 +978,8 @@ static uint32_t timer_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) 
     bool calm = count_at(t, counts_to_event(t)) > c->cycle; /* nothing happens in timer_sync() */
     timer_sync(p, c, n);
     timer_plan(p, c, n);
+    if (word == TIM_DMAR && (t->dcr || t->cr1)) /* 17.4.20: without a setting it shows CR1 */
+        refuse(p, "a burst of a timer's DMA requests (TIMx_DMAR)");
     bool capture_read = word >= TIM_CCR1 && word <= TIM_CCR4 && is_input(t, (int)(word - TIM_CCR1) / 4);
     if (calm && !capture_read)
         stays(p, c, count_at(t, word == TIM_CNT ? 1 : counts_to_event(t)));
@@ -1023,6 +1027,17 @@ static void write_smcr(nh_part *p, chip *c, int n, uint32_t value) {
     }
 }
 
+/* 17.4.7: OCxFE lets a trigger act on an output sooner. It says nothing where no trigger is chosen. */
+static void quick_outputs(nh_part *p, const timer *t) {
+    if (!(t->smcr & 0x77))
+        return;
+    for (int i = 0; i < 4; i++) {
+        uint32_t mode = t->ccmr[i / 2] >> 8 * (i & 1);
+        if (!(mode & CC_SELECT) && mode & OCFE)
+            refuse(p, "an output that a trigger speeds up (OCxFE in TIMx_CCMRx)");
+    }
+}
+
 static void write_ccmr(nh_part *p, timer *t, int half, uint32_t value) {
     uint32_t old = t->ccmr[half];
     t->ccmr[half] = value;
@@ -1035,11 +1050,12 @@ static void write_ccmr(nh_part *p, timer *t, int half, uint32_t value) {
             refuse(p, "TRC as input of a capture channel (CCxS = 11b)");
         if (now & CC_SELECT)
             continue;
-        if (now & (OCFE | OCCE))
-            refuse(p, "OCxFE and OCxCE in TIMx_CCMRx");
+        if (now & OCCE)
+            refuse(p, "OCxCE in TIMx_CCMRx");
         if (!(now & OCPE))
             t->ccr_now[i] = t->ccr[i] & t->top;
     }
+    quick_outputs(p, t);
     uint32_t kept = t->cr2 & CCPC ? OC_MODES : 0;
     t->ccmr_now[half] = (value & ~kept) | (t->ccmr_now[half] & kept);
 }
@@ -1129,6 +1145,7 @@ static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         break;
     case TIM_SMCR:
         write_smcr(p, c, n, value);
+        quick_outputs(p, t);
         t->trigger = trigger_level(c, n);
         break;
     case TIM_DIER:
@@ -1174,10 +1191,11 @@ static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         if (has->block == B_TIM11 ? (value & 3) == 2 : value & (has->block == B_TIM2 ? 0xc00 : 0xc0))
             refuse(p, "another source of a trigger or an input of a timer (TIMx_OR)");
         break;
-    case TIM_DCR:
+    case TIM_DCR: /* 17.4.19: what it says counts once somebody uses TIMx_DMAR */
+        t->dcr = value & 0x1f1f;
+        break;
     case TIM_DMAR:
-        if (value)
-            refuse(p, "a burst of a timer's DMA requests (TIMx_DCR)");
+        refuse(p, "a burst of a timer's DMA requests (TIMx_DMAR)");
         break;
     default:
         write_compare(t, (int)(word - TIM_CCR1) / 4, value);

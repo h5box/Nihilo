@@ -167,7 +167,7 @@ fn a_plate_that_nobody_speaks_of() {
     let d = compile(&p).design.unwrap();
     let cancel = AtomicBool::new(false);
     let r = redteam(&p, &d, &RedteamOptions::default(), &mut Watch { progress: &mut |_| {}, cancel: &cancel }).unwrap();
-    let told: Vec<&Diag> = r.attacks.iter().flat_map(|a| &a.findings).filter(|f| f.code == "R022").collect();
+    let told: Vec<&Diag> = r.attacks.iter().flat_map(|a| &a.findings).filter(|f| f.code == "R025").collect();
     assert!(
         told.len() == 1 && told[0].severity == Severity::Warning && told[0].message.contains("`plate` can move or get warm"),
         "{told:?}"

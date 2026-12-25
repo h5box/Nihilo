@@ -470,7 +470,7 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             nh_fault(p, "RCC_BDCR is written while DBP in PWR_CR protects it (RM 7.3.20)");
             break;
         }
-        if ((value & 0x300) == 0x300)
+        if ((value & 0x300) == 0x300 && value & BIT(15))
             refuse(p, "RTC with the clock of HSE");
         if (c->rcc.bdcr & 0x300 && (value ^ c->rcc.bdcr) & 0x300 && !(value & BDRST)) {
             nh_fault(p, "RTC gets another clock only after a reset of its domain, BDRST in RCC_BDCR (RM 7.3.20)");

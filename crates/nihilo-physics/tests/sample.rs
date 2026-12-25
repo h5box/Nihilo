@@ -145,6 +145,14 @@ fn a_sensor_that_feels_its_own_device() {
     assert_eq!(busy.len(), 1, "{busy:?}");
     assert!(busy[0].severity == Severity::Warning && busy[0].subject == ["env"], "{busy:?}");
     assert!((2.6..6.9).contains(&rise(&busy[0])), "{busy:?}");
+    // One that watches the regulator is there for this, and one that watches a part without heat is not.
+    let (env, cold) = (part(&s.d, "env"), s.watts.iter().position(|w| *w == 0.0).unwrap());
+    let ldo = part(&s.d, "usb.ldo");
+    for (watched, told) in [(ldo, 0), (cold, 1)] {
+        s.d.parts[env].hints.push(PlacementHint::Feels { part: watched });
+        assert_eq!(found(&s).len(), told);
+        s.d.parts[env].hints.pop();
+    }
     // Half of the heat, half of the rise; a tenth of it nobody notices.
     s.watts.iter_mut().for_each(|w| *w /= 2.0);
     let quiet = found(&s);

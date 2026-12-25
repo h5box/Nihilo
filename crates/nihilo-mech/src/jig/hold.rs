@@ -1,7 +1,7 @@
 //! Where the board rests, where it is pressed down, and what keeps it from lying
 //! in the jig in a wrong way.
 
-use super::{AIR_MM, CLEAR_MM, Column, Jig, Plate, contacts, frame};
+use super::{AIR_MM, CLEAR_MM, Column, Jig, Plate, SPARE_MM, contacts, frame};
 use crate::device::{Block, Item, between, joins, meets, nearest, spot};
 use crate::print::WALL_MM;
 use nihilo_geom::exact::{self, Area, polygon, rounded_rect};
@@ -13,7 +13,7 @@ use nihilo_ir::{BoardHole, Design, Polygon};
 const PILLAR_MM: f64 = 1.5;
 /// Around a screw the board rests on a ring this much smaller than what is free of
 /// parts there: the least air that `inspect` wants beside a part.
-const INSIDE_MM: f64 = 0.5 * AIR_MM;
+const INSIDE_MM: f64 = SPARE_MM;
 /// Farther than this from a contact the board has to be held at another place, as
 /// close as there is one: it would bend.
 const REACH_MM: f64 = 12.0;

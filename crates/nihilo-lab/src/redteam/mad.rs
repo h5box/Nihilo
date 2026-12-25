@@ -3,7 +3,7 @@
 
 use super::harm::{HEAT_SECONDS, worst};
 use crate::crew::{Clock, interrupted};
-use crate::kept::{self, Kept};
+use crate::kept::{self, Keep};
 use crate::mad::{AT_ONCE, PER_SECOND, word};
 use crate::{RedteamOptions, Watch};
 use nihilo_ir::*;
@@ -72,7 +72,7 @@ pub fn untried(d: &Design) -> Option<Diag> {
     let line = if def.tells_temperature { format!("temperature {path} ..60C") } else { format!("current {path} ..2A") };
     let help = format!("write it into the device with your own number, such as `safety {{ {line} }}`, and a scenario in which it works");
     let names: Vec<&str> = strong.iter().map(|(p, _)| p.path.as_str()).collect();
-    Some(Diag::warning("R022", text).help(help).data(json!({ "moves": names })))
+    Some(Diag::warning("R025", text).help(help).data(json!({ "moves": names })))
 }
 
 fn runs(d: &Design, part: PartId) -> bool {
@@ -350,7 +350,7 @@ fn said(mad: &Mad, d: &Design, pattern: &Pattern) -> String {
 }
 
 /// Every scenario with something to judge, and what it took. Nothing if the device promises nothing that firmware gone mad could break.
-pub fn gone(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watch) -> Result<Vec<(AttackResult, f64)>, Diags> {
+pub fn gone(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch) -> Result<Vec<(AttackResult, f64)>, Diags> {
     let stories: Vec<Story> = stories(d).into_iter().filter(|s| wanted(o, &name(s))).collect();
     if stories.is_empty() {
         return Ok(Vec::new());
@@ -365,33 +365,31 @@ pub fn gone(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut W
     let place = |s: &Story| kept::name(&[mad.hash(), &device, CATEGORY, &s.sc.name]);
     let mut out: Vec<Option<(AttackResult, f64)>> = Vec::new();
     for s in &stories {
-        out.push(store.get::<(AttackResult, f64, Vec<Option<PartId>>)>(&place(s)).map(|(mut r, seconds, whose)| {
+        out.push(keep.store.get::<(AttackResult, f64, Vec<Option<PartId>>)>(&place(s)).map(|(mut r, seconds, whose)| {
             kept::put_back(d, &mut r.findings, &whose);
             (r, seconds)
         }));
     }
-    let missing = (0..stories.len()).filter(|i| out[*i].is_none());
-    let jobs: Vec<(usize, usize)> = missing.flat_map(|i| (0..patterns.len()).map(move |p| (i, p))).collect();
-    let total = jobs.len();
+    let missing: Vec<usize> = (0..stories.len()).filter(|i| out[*i].is_none()).collect();
+    keep.count(stories.len() - missing.len(), stories.len());
+    let total = missing.len() * patterns.len();
     if total > 0 {
         w.say(format!("firmware gone mad: {} ways to hold the pins, {total} runs", patterns.len()));
     }
     let mut clock = Clock::new(total);
-    let cancel = w.cancel;
-    let news = |done: usize, _: &Result<Seen, Diag>| clock.strikes(done, 20).then(|| format!("{done}/{total} runs{}", clock.left(done)));
-    let runs = w.each(&jobs, |(i, k)| play(&mad, d, &stories[*i], &patterns[*k], cancel), news)?;
-    let mut of: BTreeMap<usize, Vec<Ran>> = BTreeMap::new();
-    for ((i, k), run) in jobs.into_iter().zip(runs) {
-        if let Err(e) = &run
-            && e.code == "T011"
-        {
+    let (cancel, all) = (w.cancel, Vec::from_iter(0..patterns.len()));
+    // One story after the other, so that each is kept as soon as it is over.
+    for (before, i) in missing.into_iter().enumerate() {
+        let news = |done: usize, _: &Result<Seen, Diag>| {
+            let done = before * patterns.len() + done;
+            clock.strikes(done, 20).then(|| format!("{done}/{total} runs{}", clock.left(done)))
+        };
+        let runs = w.each(&all, |k| play(&mad, d, &stories[i], &patterns[*k], cancel), news)?;
+        if let Some(e) = runs.iter().filter_map(|r| r.as_ref().err()).find(|e| e.code == "T011") {
             return Err(e.clone().into());
         }
-        of.entry(i).or_default().push((k, run));
-    }
-    for (i, runs) in of {
-        let (r, seconds) = told(&mad, d, &stories[i], &patterns, runs);
-        store.put(&place(&stories[i]), &(&r, seconds, kept::whose(d, &r.findings)));
+        let (r, seconds) = told(&mad, d, &stories[i], &patterns, runs.into_iter().enumerate().collect());
+        keep.store.put(&place(&stories[i]), &(&r, seconds, kept::whose(d, &r.findings)));
         out[i] = Some((r, seconds));
     }
     Ok(out.into_iter().flatten().collect())
@@ -408,6 +406,7 @@ fn told(mad: &Mad, d: &Design, story: &Story, patterns: &[Pattern], runs: Vec<Ra
         reproduce: format!("nihilo redteam '{name}'"),
         waves: Vec::new(),
         at: 0.0,
+        judged_by: None,
     };
     let how = |k: usize| said(mad, d, &patterns[k]);
     let seen: Vec<(usize, &Seen)> = runs.iter().filter_map(|(k, run)| Some((*k, run.as_ref().ok()?))).collect();

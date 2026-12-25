@@ -75,6 +75,29 @@ TEST(current) {
     CHECK_NEAR(bench_load(b, PIN_VDD), 12e-3, 1e-6);
 }
 
+/* RM 7.3.18: the bits count while the core sleeps, and only for a block that is on. */
+static void sleeps_without_wwdg(void) {
+    enum { WWDG_BIT = 1 << 11, LPENR = RCC_APB1ENR + 0x20 };
+    uint32_t all = get(LPENR);
+    set(LPENR, all & ~(uint32_t)WWDG_BIT);
+    CHECK(get(LPENR) == (all & ~(uint32_t)WWDG_BIT));
+    no_fault();
+    wfi();
+}
+
+TEST(block_that_sleeps) {
+    rig_start();
+    set(RCC_APB1ENR, 1 << 11);
+    sleeps_without_wwdg();
+    expect_fault("a block whose clock is on and stops while the core sleeps");
+}
+
+TEST(block_that_is_off_anyway) {
+    rig_start();
+    sleeps_without_wwdg();
+    no_fault();
+}
+
 /* RM table 11 */
 TEST(too_few_wait_states) {
     rig_start();
@@ -335,6 +358,8 @@ int main(void) {
     RUN(dividers);
     RUN(at_full_speed);
     RUN(current);
+    RUN(block_that_sleeps);
+    RUN(block_that_is_off_anyway);
     RUN(too_few_wait_states);
     RUN(without_a_cache);
     RUN(too_fast_for_the_voltage);

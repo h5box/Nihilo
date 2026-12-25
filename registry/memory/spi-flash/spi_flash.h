@@ -378,8 +378,9 @@ static uint8_t answer(flash *f) {
 
 static uint32_t word(nh_part *p, void *state, int port, uint32_t in, int bits) {
     flash *f = state;
-    (void)port;
     if (!bits) {
+        /* Modes 0 and 3: the level at which the clock rests tells them apart. */
+        nh_listen(p, port, &(nh_msg){.flags = nh_level(p, PIN_CLK) ? NH_CPOL | NH_CPHA : 0});
         f->count = 0;
         f->command = 0;
         look(p, f);

@@ -12,7 +12,7 @@ part Screw2 {
     brief "Kefa KF301-5.0-2P, screw terminal, 2 wires of 0.33 to 2 mm2, 5.0 mm, 16 A"
     pin 1 P1 passive max 16A
     pin 2 P2 passive max 16A
-    rating { amps 16A; volts 250V; ambient -30C..120C }
+    rating { amps 16A; volts 250V; ambient -30C..120C; wires 0.32mm2..2.1mm2 } // AWG 22 to 14 after UL; IEC lets it hold 1.5 mm2
     source {
         maker "Cixi Kefa Electronics"; mpn "KF301-5.0-2P"; lcsc "C474881"
         cpl 0deg
@@ -36,7 +36,7 @@ part Screw2Wide {
     // 10 A after UL, use groups B and D; IEC allows 24 A.
     pin 1 P1 passive max 10A
     pin 2 P2 passive max 10A
-    rating { amps 10A; volts 250V; ambient -40C..105C }
+    rating { amps 10A; volts 250V; ambient -40C..105C; wires 0.32mm2..3.4mm2 } // AWG 22 to 12 after UL; IEC lets it hold 2.5 mm2
     source {
         maker "Cixi Kefa Electronics"; mpn "KF128-5.08-2P-AA"; lcsc "C474952"
         cpl 0deg
@@ -59,7 +59,7 @@ part Pluggable2 {
     brief "Kefa KF2EDGV-3.81-2P, upright header for a plug with screws, 2 wires, 3.81 mm, 7 A"
     pin 1 P1 passive max 7A
     pin 2 P2 passive max 7A
-    rating { amps 7A; volts 160V; ambient -40C..105C }
+    rating { amps 7A; volts 160V; ambient -40C..105C; wires 0.08mm2..1.5mm2 } // KF2EDGK-3.81, the plug: AWG 28 to 16 and 1.5 mm2 in its table; its case says AWG 22 to 16
     source {
         maker "Cixi Kefa Electronics"; mpn "KF2EDGV-3.81-2P"; lcsc "C441332"
         cpl 0deg
@@ -90,7 +90,7 @@ part PluggableSide4 {
     pin 2 P2 passive max 7A
     pin 3 P3 passive max 7A
     pin 4 P4 passive max 7A
-    rating { amps 7A; volts 160V; ambient -40C..105C }
+    rating { amps 7A; volts 160V; ambient -40C..105C; wires 0.08mm2..1.5mm2 } // its plug: AWG 28 to 16, 1.5 mm2
     source {
         maker "Ningbo Kangnex"; mpn "WJ15EDGRC-3.81-04P-14-00A"; lcsc "C7245"
         cpl 0deg

@@ -186,13 +186,12 @@ static uint32_t dac_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
 static void dac_control(nh_part *p, chip *c, uint32_t value) {
     dac *d = &c->dac;
     uint32_t old = d->cr;
-    if (value & (DAC_WAVE | DAC_WAVE << 16)) {
-        refuse(p, "noise and triangles of the DAC (WAVE in DAC_CR)");
-        value &= ~(DAC_WAVE | DAC_WAVE << 16);
-    }
     d->cr = value & 0x3fff3fff;
     for (int k = 0; k < DAC_CHANNELS; k++) {
         uint32_t was = dac_half(old, k), is = dac_half(d->cr, k);
+        /* 14.5.1: only used with a trigger */
+        if (is & DAC_WAVE && is & DAC_TEN && is & DAC_EN)
+            refuse(p, "noise and triangles of the DAC (WAVE in DAC_CR)");
         if (was & is & DAC_EN && DAC_TSEL(was) != DAC_TSEL(is))
             nh_fault(p, "TSEL%d of the DAC is changed while the channel is on (RM 14.3.6)", k + 1);
         if (is & ~was & DAC_EN) {

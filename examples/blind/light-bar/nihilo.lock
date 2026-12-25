@@ -6,7 +6,7 @@ sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
 
 [packages."diode/m7"]
 version = "1.0.0"
-sha256 = "45e4a191341954a8ea8f2f1b7768120c2888cd2cb939dc7537ddf404e09967f6"
+sha256 = "58d42d8ff52e6f3ddbe51791d6441c75adcb996e3da0a3fc3c86d7dfbe017802"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
@@ -18,7 +18,7 @@ sha256 = "1c38c562187a20afd6fa87c1a629be3aa054ad46a1d8e81553803c481631d210"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "5f9d64e76688c705d8fa53803334c425a7fe7445b6fab42ad1b37ea0d5e7cc77"
+sha256 = "17fc9f2293a95ba239f0b9262ca53e553a5d1965392b4d84a76ab1f2406ca893"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
@@ -42,7 +42,7 @@ sha256 = "8e423d8183706c71468c03f64ba26cfd41223d208c98a90a53947b7d15d4e512"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
@@ -50,7 +50,7 @@ sha256 = "f8a11f02bace4b3cb4fd82068b95695dda0eb2d64b4c06bc1eac985ece20a2bf"
 
 [packages."protection/tpd2s701"]
 version = "1.0.0"
-sha256 = "c333dac78eda49260b1b95b9c1a8fdafd31eb08f6f4e462fdd1d8ad5c6190d8f"
+sha256 = "1a9c4ee8b96bd14dce159b55b57346e2d71bbf0d3f0bbd3866a6cdd449da6497"
 
 [packages."world/bench-load"]
 version = "1.0.0"

@@ -4,7 +4,7 @@ use super::Heard;
 use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
-    BITES_TOLD, Design, ElementKind, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass, PartId,
+    BITES_TOLD, Design, ElementKind, Fight, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass, PartId,
     PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Together, Undebugged, Warmth, Wave, Wear,
 };
 use std::ops::Range;
@@ -69,6 +69,7 @@ impl Layout<'_> {
         for net in 0..self.numbers.net_count() {
             let stress = net_stress(r, span, origin)?;
             work.push(r.f64()?);
+            let stress = NetStress { fight: self.fight(r, seconds)?, ..stress };
             if net < self.d.nets.len() {
                 n.nets.push(stress);
             }
@@ -111,6 +112,18 @@ impl Layout<'_> {
             n.waves.push(wave(r, step, seconds)?);
         }
         Some((n, seen(Reader(r.text()?))?))
+    }
+
+    fn fight(&self, r: &mut Reader, moment: impl Fn(u64) -> f64) -> Option<Option<Fight>> {
+        let (times, seconds, longest, from) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?);
+        let (high, low, volts, amps) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?);
+        if times == 0.0 {
+            return Some(None);
+        }
+        let all = |part: PartId| (0..self.d.parts[part].pins.len()).map(move |pin| PinRef { part, pin });
+        let pin = |number: f64| (0..self.d.parts.len()).flat_map(all).nth(number as usize);
+        let (high, low, from) = (pin(high)?, pin(low)?, moment(from as u64));
+        Some(Some(Fight { times: times as u64, seconds, longest, from, high, low, volts, amps }))
     }
 
     /// The circuit that takes most of the work, if that is more than a processor does in the same time. All nets of
@@ -211,8 +224,9 @@ fn part(r: &mut Reader, mean: impl Fn(f64) -> f64, moment: impl Fn(u64) -> f64) 
     let together = (times > 0.0).then(|| Together { with: with as usize, times: times as u64, seconds, amps, watts: mean(heat) });
     let (seconds, from, volts, across, on) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?, r.f64()?);
     let loose = (seconds > 0.0).then(|| Loose { from: moment(from as u64), seconds, volts, across, on: on > 0.0 });
+    let gate_volts = Some(r.f64()?).filter(|v| *v > 0.0);
     let (avg_amps, avg_watts) = (mean(coulombs), mean(joules));
-    Some(PartStress { avg_amps, peak_amps, peak_volts, avg_watts, peak_watts, together, loose, ..PartStress::default() })
+    Some(PartStress { avg_amps, peak_amps, peak_volts, avg_watts, peak_watts, together, loose, gate_volts, ..PartStress::default() })
 }
 
 fn pin_stress(r: &mut Reader, pin: PinRef) -> Option<PinStress> {
@@ -253,6 +267,7 @@ fn net_stress(r: &mut Reader, span: f64, origin: u64) -> Option<NetStress> {
         settled_min_volts,
         settled_max_volts,
         fastest: 0.0,
+        fight: None,
     })
 }
 

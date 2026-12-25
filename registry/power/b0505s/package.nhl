@@ -16,7 +16,7 @@ part B0505s {
     // A ground of its own: 1 Gohm and 20 pF to the other one.
     pin 3 GND_OUT ground
     // The page has no rating for it: 9 V are an estimate.
-    pin 4 VOUT power-out absolute -0.3V..9V
+    pin 4 VOUT power-out absolute -0.3V..9V required
     need decoupling VIN 4.7uF within 10mm
     model {
         load take VIN GND amps 0A volts_min 1V

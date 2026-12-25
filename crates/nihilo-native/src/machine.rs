@@ -244,6 +244,7 @@ impl Builder<'_> {
                 range: Some(Range::new(0.0, 1.0)),
                 bench: None,
                 passing: false,
+                differs: false,
                 instrument: false,
                 brief: format!("whether wire {} of the cable is whole", i + 1),
                 ask: None,
@@ -368,6 +369,7 @@ impl Whole {
             busy: n.busy.iter().map(|amps| parts.iter().map(|p| p.map_or(0.0, |p| amps[p])).collect()).collect(),
             end: n.end.as_ref().map(|e| End {
                 amps: parts.iter().map(|p| p.map_or(0.0, |p| e.amps[p])).collect(),
+                watts: parts.iter().map(|p| p.map_or(0.0, |p| e.watts[p])).collect(),
                 volts: nets.iter().map(|net| e.volts[*net]).collect(),
                 ..e.clone()
             }),

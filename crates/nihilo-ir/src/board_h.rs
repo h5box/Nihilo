@@ -85,7 +85,8 @@ impl Design {
             }
         }
         for n in self.nets.iter().filter(|n| n.kind == NetKind::Power) {
-            if let Some(v) = n.volts {
+            // Of one that varies firmware knows nothing before it has measured.
+            if let (Some(v), None) = (n.volts, n.class.varies_to_volts) {
                 add(&format!("{}_millivolts", n.name), format!("{:.0}", v * 1e3), &format!("net {}", n.name), n.origin.as_ref());
             }
         }
