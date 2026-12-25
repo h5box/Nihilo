@@ -18,6 +18,9 @@ stands in [first-train.md](first-train.md) and [findings.md](findings.md) with t
 | three exams | 127 devices with a mistake: 101 refused, 12 only mentioned, 2 named in LIMITS.md, 10 missed, 2 not judged. Of 29 that were meant to be right 12 are refused; seven of those do have a small fault that their author had not seen, five are refused for no good reason |
 | devices from a wish | 6 of 7 fit. **The seventh passed and should not have** |
 | the search behind a stop | 7,096 random machines and 84 by hand: nothing missed; 73 of 2,384 right places refused |
+| the same bytes twice | two whole `fab` of `examples/sentinel` with empty caches, the second on one processor: 51 files, no byte differs |
+| one computer with Windows 11 | 13 steps like a user's: 201 files as on Linux, byte for byte |
+| a real ESP32-C3 | five programs of `examples/truth` say what the simulation says or what stands in docs/TRUTH.md; 14.1 hours in six runs without a wrong answer |
 
 ## What was asked for
 
