@@ -26,4 +26,5 @@ device Wrong {
     b.TS -- TS -- r2: Res(10k) -- GND
     b.CTRC -- GND
     b.CTRD -- GND
+    b.PRES -- r3: Res(10k) -- PACK
 }

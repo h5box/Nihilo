@@ -35,6 +35,8 @@
 
 typedef struct nh_circuit nh_circuit;
 size_t nh_circuit_size(void);
+/* To be called by whoever writes the bytes of a circuit himself, such as those of a snapshot. */
+void nh_circuit_changed(void);
 
 /* NH_FINE: the tolerances of NH_EXACT and the mean bridges of NH_FAST. */
 typedef enum { NH_FAST, NH_EXACT, NH_FINE } nh_fidelity;
@@ -71,6 +73,8 @@ void nh_circuit_load(nh_circuit *c, nh_time t, int pin, double amps);
  * `end` is not after t. `tuned` marks a change by the part's own model: it covers
  * the value given from outside until the part goes off. */
 void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time end, bool tuned);
+/* The part's own model adds `by` to the value given from outside; 0 uncovers that again. */
+void nh_circuit_lean(nh_circuit *c, nh_time t, int param, double by);
 void nh_circuit_ambient(nh_circuit *c, nh_time t, double celsius, nh_time end);
 
 /* A motor stands at angle 0 until this says how its shaft turns from t on: at `angle` then, rad,
@@ -123,6 +127,10 @@ typedef struct nh_net_stats {
     double rise, fall;               /* slowest 30-70 %, seconds; 0: none */
     double rises, falls;             /* seen by the first input on the net */
     double work;                     /* of the circuit around it, that of all its nets, see nh_circuit_work() */
+    /* While one output drove it high and another one low: how often, seconds in all, and of the longest time its
+     * seconds, when it began, in ps, the two pins, the volts of the net at its end and what flowed from one to the
+     * other. */
+    double fights, fought, fight_seconds, fight_from, fight_high, fight_low, fight_volts, fight_amps;
 } nh_net_stats;
 
 typedef struct nh_pin_stats {
@@ -141,6 +149,7 @@ typedef struct nh_part_stats {
     /* Of a transistor whose gate nothing held: the longest time, or the longest in which it conducted all the
      * same, when that began, in ps, the volts from source to gate and to drain at its end, and whether it did. */
     double loose_seconds, loose_from, loose_volts, loose_across, loose_on;
+    double gate_volts; /* between gate and source, either way, where the part has a limit for it */
 } nh_part_stats;
 
 typedef struct nh_supply_stats {

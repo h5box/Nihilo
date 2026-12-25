@@ -548,6 +548,7 @@ fn hint(d: &Design, h: &PlacementHint) -> String {
             format!("within {within_mm} mm of {}{pin}", d.parts[*part].path)
         }
         PlacementHint::Away { part, at_least_mm } => format!("{at_least_mm} mm away from {}", d.parts[*part].path),
+        PlacementHint::Feels { part } => format!("feels the heat of {}", d.parts[*part].path),
         PlacementHint::Bottom => "on the solder side".into(),
     }
 }

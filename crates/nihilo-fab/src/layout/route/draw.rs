@@ -17,6 +17,10 @@ const ROUNDING: f64 = 1e-7;
 const SHORT_MM: f64 = 1e-6;
 /// Between places of a line that are looked at one by one.
 const LOOK_MM: f64 = 0.02;
+/// Two tracks that are no farther apart than this touch.
+const TOUCH_MM: f64 = 1e-3;
+/// So many widths of a track around such a place other copper may join them.
+const BESIDE: f64 = 3.0;
 
 /// Tracks on one side that follow each other.
 struct Run {
@@ -34,6 +38,7 @@ pub fn draw(r: &Router, l: &mut Layout) {
     let mut s = Sheet { scene: r.scene, runs: runs(r), vias: &l.vias };
     s.move_ends();
     l.tracks = s.runs.iter().flat_map(Run::tracks).collect();
+    l.tracks.extend(s.seams());
 }
 
 /// All paths, each with the net it belongs to.
@@ -271,6 +276,57 @@ impl Sheet<'_> {
             .all(|q| p.shape.distance_to(q) >= gap - ROUNDING || beside.iter().any(|o| o.shape.distance_to(q) < PIN_RELIEF_MM))
     }
 
+    /// Tracks of one net lie as close to each other as they like. Two that only just touch would make
+    /// copper narrower than any track; a third one on the seam makes one piece of them.
+    fn seams(&self) -> Vec<Track> {
+        let s = self.scene;
+        let mut out: Vec<Track> = Vec::new();
+        let pieces: Vec<(&Run, Track)> = self.runs.iter().flat_map(|run| run.tracks().map(move |t| (run, t))).collect();
+        for (i, (run, a)) in pieces.iter().enumerate() {
+            for (j, (_, b)) in pieces[i + 1..].iter().enumerate().filter(|(_, (_, b))| (b.net, b.layer) == (a.net, a.layer)) {
+                let least = a.width_mm.min(b.width_mm);
+                let deep = (a.width_mm + b.width_mm) / 2.0 - segments(a.from, a.to, b.from, b.to);
+                if deep < -TOUCH_MM || lens(least / 2.0, deep.max(0.0)) >= s.board.rules.track_mm {
+                    continue;
+                }
+                let (from, to) = seam(a, b);
+                let covered = |p: &Terminal| {
+                    p.net == Some(a.net) && p.on.has(a.layer.index()) && [from, to].iter().all(|q| p.shape.distance_to(*q) == 0.0)
+                };
+                if self.joined(&pieces, i, i + 1 + j, between(from, to, 0.5)) {
+                    continue;
+                }
+                let known = out.iter().any(|t| (t.net, t.layer, t.from, t.to) == (a.net, a.layer, from, to));
+                if !known && !s.pads.iter().any(covered) && self.clear(run, from, to, least) {
+                    out.push(Track { net: a.net, layer: a.layer, width_mm: least, from, to });
+                }
+            }
+        }
+        out
+    }
+
+    /// Whether other copper joins two pieces close to a place where they touch, as at every bend: then
+    /// nothing depends on that place.
+    fn joined(&self, pieces: &[(&Run, Track)], i: usize, j: usize, at: Point) -> bool {
+        let (a, near) = (&pieces[i].1, BESIDE * self.scene.board.rules.track_mm);
+        let same = |t: &Track| (t.net, t.layer) == (a.net, a.layer) && point_segment(at, t.from, t.to) <= near;
+        let around: Vec<usize> = (0..pieces.len()).filter(|k| same(&pieces[*k].1)).collect();
+        let pads = self.scene.pads.iter().filter(|p| p.net == Some(a.net) && p.on.has(a.layer.index()) && p.shape.distance_to(at) <= near);
+        let pads: Vec<&Terminal> = pads.collect();
+        let (mut seen, mut left) = (vec![i], vec![i]);
+        while let Some(k) = left.pop() {
+            let t = &pieces[k].1;
+            let through = |o: &Track| {
+                segments(t.from, t.to, o.from, o.to) < SHORT_MM
+                    || pads.iter().any(|p| [t, o].iter().all(|t| p.shape.distance_to_segment(t.from, t.to) == 0.0))
+            };
+            let next: Vec<usize> = around.iter().copied().filter(|o| !seen.contains(o) && through(&pieces[*o].1)).collect();
+            seen.extend(&next);
+            left.extend(next);
+        }
+        seen.contains(&j)
+    }
+
     /// Whether a track of the net of `run` may lie here.
     fn clear(&self, run: &Run, a: Point, b: Point, width: f64) -> bool {
         let (s, r, half, side) = (self.scene, &self.scene.board.rules, width / 2.0, run.layer.index());
@@ -298,6 +354,37 @@ impl Sheet<'_> {
                     .into_iter()
                     .all(|(p, w)| far(segments(p[0], p[1], a, b), half + w / 2.0 + s.apart.between(Some(o.net), Some(run.net), side)))
             })
+    }
+}
+
+/// How wide the common part of two discs is that reach so deep into each other.
+fn lens(radius: f64, deep: f64) -> f64 {
+    2.0 * (radius * deep - deep * deep / 4.0).max(0.0).sqrt()
+}
+
+/// The line that a third track takes to cover the place where two touch: along them if they run side
+/// by side, from one to the other otherwise.
+fn seam(a: &Track, b: &Track) -> (Point, Point) {
+    let onto = |p: Point, t: &Track| {
+        let (dx, dy) = (t.to.0 - t.from.0, t.to.1 - t.from.1);
+        let at = ((p.0 - t.from.0) * dx + (p.1 - t.from.1) * dy) / (dx * dx + dy * dy);
+        between(t.from, t.to, at.clamp(0.0, 1.0))
+    };
+    let least = segments(a.from, a.to, b.from, b.to);
+    // The closest places of two lines that do not cross are at an end of one of them.
+    let ends = [(a.from, onto(a.from, b)), (a.to, onto(a.to, b)), (onto(b.from, a), b.from), (onto(b.to, a), b.to)];
+    let mut touching: Vec<(Point, Point)> = Vec::new();
+    for (p, q) in ends {
+        if nihilo_geom::length((p.0 - q.0, p.1 - q.1)) <= least + TOUCH_MM
+            && !touching.iter().any(|(o, _)| nihilo_geom::length((o.0 - p.0, o.1 - p.1)) < SHORT_MM)
+        {
+            touching.push((p, q));
+        }
+    }
+    match touching[..] {
+        [(p, q), (v, w), ..] => (between(p, q, 0.5), between(v, w, 0.5)),
+        [(p, q)] => (p, q),
+        [] => (a.from, a.from),
     }
 }
 
@@ -402,5 +489,49 @@ mod tests {
                 assert!(!above(&a) || !above(&b) || gap >= d.board.rules.clearance_mm, "{a:?} and {b:?} are {gap} apart");
             }
         }
+    }
+
+    /// Tracks of one net that only just touch become one piece, side by side and with an end at a side:
+    /// the rule check measures no neck.
+    #[test]
+    fn nothing_hangs_by_a_hair() {
+        let d = device();
+        let mut scene = Scene::new(&d, &[], &Care::default());
+        scene.pads.clear();
+        let run = |points: &[Point], width: f64| Run {
+            net: 0,
+            layer: Copper::TOP,
+            points: points.to_vec(),
+            widths: vec![width; points.len() - 1],
+            pads: [None, None],
+        };
+        let cases = [
+            // Out of two pins 0.5 mm apart, moved to each other by 0.05 mm each, and only for a short way.
+            [run(&[(8.0, 8.0), (8.0, 11.0), (7.0, 12.0)], 0.4), run(&[(9.4, 9.96), (8.4, 10.96), (8.4, 14.0)], 0.4)],
+            [run(&[(8.0, 8.0), (8.0, 14.0)], 0.4), run(&[(12.0, 11.0), (8.4, 11.0)], 0.4)],
+            [run(&[(8.0, 8.0), (8.0, 14.0)], 0.4), run(&[(12.0, 11.0), (8.39, 11.0)], 0.4)],
+            [run(&[(6.0, 6.0), (10.0, 10.0)], 0.4), run(&[(10.4, 10.0), (14.0, 10.0)], 0.4)],
+        ];
+        let narrow = |tracks: Vec<Track>| {
+            let l = Layout { tracks, ..Layout::default() };
+            crate::drc(&d, &l).0.iter().filter(|x| x.code == "F014").count()
+        };
+        for (i, runs) in cases.into_iter().enumerate() {
+            let s = Sheet { scene: &scene, runs: runs.into(), vias: &[] };
+            let tracks: Vec<Track> = s.runs.iter().flat_map(Run::tracks).collect();
+            assert!(narrow(tracks.clone()) > 0, "case {i} is none");
+            assert_eq!(narrow(tracks.into_iter().chain(s.seams()).collect()), 0, "case {i}: {:?}", s.seams());
+        }
+        // Bends, a branch and two tracks out of one pad are one piece already.
+        let bend = run(&[(8.0, 8.0), (8.0, 9.0), (8.1, 9.1), (8.1, 9.2), (8.3, 9.4), (8.3, 12.0)], 0.2);
+        let branch = run(&[(8.3, 11.0), (8.4, 11.1), (8.4, 11.3), (9.0, 11.9)], 0.2);
+        assert!(Sheet { scene: &scene, runs: vec![bend, branch], vias: &[] }.seams().is_empty());
+        scene.pads = vec![pad(0, (8.2, 8.0), (0.8, 0.8))];
+        let runs = vec![run(&[(8.0, 8.0), (8.0, 14.0)], 0.4), run(&[(8.4, 8.0), (8.4, 8.7), (10.0, 10.3)], 0.4)];
+        assert!(Sheet { scene: &scene, runs, vias: &[] }.seams().is_empty());
+        scene.pads.clear();
+        // With room between them they stay two.
+        let runs = vec![run(&[(8.0, 8.0), (8.0, 14.0)], 0.4), run(&[(8.5, 8.0), (8.5, 14.0)], 0.4)];
+        assert!(Sheet { scene: &scene, runs, vias: &[] }.seams().is_empty());
     }
 }

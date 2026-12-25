@@ -17,7 +17,7 @@ device HigherOfTwoTest {
     // What the device has at its input.
     VOUT -- hold: Cap(10uF, volts: 50V) -- GND
     harness {
-        a: Cable
+        a: ShortedCable
         a.P -- IN_A
         a.N -- GND
         b: Cable

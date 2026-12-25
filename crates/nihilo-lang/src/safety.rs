@@ -109,7 +109,7 @@ fn promise(n: &Syntax, span: &Span, d: &Design, sources: &impl Fn(&Span) -> Stri
         "volts" => (Promised::Volts { net: find_net(d, first)? }, Unit::Volt),
         "frequency" => {
             let net = find_net(d, first)?;
-            if !d.pins_on(net).any(|(_, p)| p.kind.has_input()) {
+            if !d.pins_on(net).any(|(r, _)| d.def(r.part).listens(r.pin)) {
                 let text = format!("no input is on {}, so nobody counts its edges", d.nets[net].name);
                 return Err(Diag::error("E070", text).at(&first.span));
             }

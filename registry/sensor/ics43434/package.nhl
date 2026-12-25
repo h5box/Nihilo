@@ -61,5 +61,6 @@ part Ics43434 {
         hole 0.5mm at 0mm -0.71mm
         pin1 -1.6mm 1.4mm
     }
+    // No opening: it hears through the board. The case needs a hole below it, which only the device can say.
     body 2.65mm x 3.5mm x 0.98mm color "#c0c0c0"
 }

@@ -25,5 +25,6 @@ part Ntc10k {
         pad 1 rect 0.7mm x 0.8mm at -0.7mm 0mm
         pad 2 rect 0.7mm x 0.8mm at 0.7mm 0mm
     }
+    // No opening: it has the temperature of the board, or of what its case or its leads touch; for the air of the room, take a part that has a `vent`.
     body 1.6mm x 0.8mm x 0.8mm color "#2c2c30"
 }

@@ -139,9 +139,13 @@ static void lsi_due(nh_part *p, chip *c) {
     awu_plan(c);
 }
 
+/* RM 3.4.1 and 3.4.2: CSSON watches the external oscillator once that is ready, HSEBYP says what it is and PLLSRC
+ * who drives the PLL. Without HSEON, and while the PLL is off, they do nothing but keep what is written. */
 static void rcc_write_ctlr(nh_part *p, chip *c, uint32_t value) {
-    if (value & (HSEON | HSEBYP | CSSON))
-        refuse(p, "the external oscillator (HSEON, HSEBYP, CSSON in RCC_CTLR)");
+    if (value & HSEON)
+        refuse(p, "the external oscillator (HSEON in RCC_CTLR)");
+    if (value & PLLON && c->cfgr0 & PLLSRC)
+        refuse(p, "the external oscillator as source of the PLL");
     bool pll = (c->cfgr0 & SWS) >> 2 == SW_PLL;
     /* RM 3.4.1: what drives the system clock stays on. */
     if (!(value & HSION))
@@ -149,7 +153,8 @@ static void rcc_write_ctlr(nh_part *p, chip *c, uint32_t value) {
     if (pll && !(value & PLLON))
         nh_fault(p, "PLLON in RCC_CTLR is cleared while the PLL drives the system clock");
     uint32_t old = c->rcc_ctlr;
-    c->rcc_ctlr = (old & (PLLRDY | 0xff00)) | (value & (HSITRIM | PLLON)) | (pll ? PLLON : 0) | HSION | HSIRDY;
+    c->rcc_ctlr =
+        (old & (PLLRDY | 0xff00)) | (value & (HSITRIM | PLLON | HSEBYP | CSSON)) | (pll ? PLLON : 0) | HSION | HSIRDY;
     if (!(c->rcc_ctlr & PLLON)) {
         c->rcc_ctlr &= ~PLLRDY;
         wait_for(c, WAIT_PLL, NEVER);
@@ -162,14 +167,14 @@ static void rcc_write_ctlr(nh_part *p, chip *c, uint32_t value) {
 static void rcc_write_cfgr0(nh_part *p, chip *c, uint32_t value) {
     if (value & MCO)
         refuse(p, "the clock output MCO");
-    if (value & PLLSRC)
+    if (value & PLLSRC && c->rcc_ctlr & PLLON)
         refuse(p, "the external oscillator as source of the PLL");
     if ((value & SW) == SW_HSE)
         refuse(p, "the external oscillator as system clock");
     if ((value & SW) == 3)
         nh_fault(p, "SW in RCC_CFGR0 is set to 3, which RM 3.4.2 does not allow");
     adc_clock_changes(p, c, value);
-    uint32_t can = SW | HPRE | ADCPRE;
+    uint32_t can = SW | HPRE | ADCPRE | PLLSRC;
     bool other = ((value & SW) << 2) != (c->cfgr0 & SWS);
     c->cfgr0 = (c->cfgr0 & SWS) | (value & can);
     wait_for(c, WAIT_SWITCH, other ? c->cycle + SWITCH_CYCLES : NEVER);
@@ -206,8 +211,6 @@ static void rcc_reset_units(nh_part *p, chip *c) {
 /* Clocks of peripherals come and go. Their work is settled up to now before it
  * and planned anew after it. */
 static void units_switched(nh_part *p, chip *c, uint32_t ahb, uint32_t apb2, uint32_t apb1) {
-    if (!(ahb & AHB_SRAM))
-        refuse(p, "a RAM that stops in Sleep (SRAMEN in RCC_AHBPCENR)");
     timer_sync(p, c, 0);
     timer_sync(p, c, 1);
     wwdg_sync(p, c);

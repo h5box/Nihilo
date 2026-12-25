@@ -1247,14 +1247,15 @@ static void check_speed(nh_device *d, int to, uint32_t bit_ps) {
 }
 
 /* A part that hears nonsense because its port is set to another rate cannot know that; whoever looks for the reason
- * why the device is silent should. Terminals and their like say it themselves, and zeros at a lower rate are how a
- * break is sent. */
-static void tell_rates(nh_device *d, int to, const nh_msg *as, const nh_msg *m) {
+ * why the device is silent should. Terminals and their like say it themselves, but not when the characters are too
+ * short for them to be seen: then they hear `nothing`. Zeros at a lower rate are how a break is sent. */
+static void tell_rates(nh_device *d, int to, const nh_msg *as, const nh_msg *m, bool nothing) {
     static const char *const FORMAT = "its serial input %s listens with %.0f baud, but what comes has %.0f baud";
     const nh_talker_info *info = &nh_talkers[to];
     double off = (double)as->bit_ps / m->bit_ps - 1;
     int pin[2];
-    if (nh_parts[info->part].harness || !nh_value(m) || fabs(off) < 0.03 || !nh_first_time(d, info->part, FORMAT)) {
+    if ((nh_parts[info->part].harness && !nothing) || !nh_value(m) || fabs(off) < 0.03 ||
+        !nh_first_time(d, info->part, FORMAT)) {
         return;
     }
     ends_of(talker_at(d, to), false, pin);
@@ -1281,11 +1282,13 @@ static void deliver_character(nh_device *d, int from, int to, const nh_msg *m, b
     nh_time begun = talker_at(d, from)->begun;
     double at = t->hears > begun ? (double)(t->hears - begun) : 0;
     bool low = at > 0 && as.flags & NH_FROM_LOW;
-    for (int i = 0; i < 16 && receive(&w, &as, &at, low, &out); i++) {
+    int heard = 0;
+    while (heard < 16 && receive(&w, &as, &at, low, &out)) {
+        heard++;
         low = false;
         out.flags |= damaged ? NH_BAD : 0;
         if (out.flags & NH_BAD || out.length != m->length || memcmp(out.data, m->data, out.length) != 0) {
-            tell_rates(d, to, &as, m);
+            tell_rates(d, to, &as, m, false);
         }
         if (out.flags & NH_BAD) {
             out.bit_ps = m->bit_ps;
@@ -1295,6 +1298,9 @@ static void deliver_character(nh_device *d, int from, int to, const nh_msg *m, b
         if (talker_at(d, to)->deaf) {
             return;
         }
+    }
+    if (!heard) {
+        tell_rates(d, to, &as, m, true);
     }
 }
 
