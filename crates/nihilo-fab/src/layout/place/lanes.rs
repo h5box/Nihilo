@@ -150,7 +150,7 @@ impl Lane {
             let middle = (middle(|p| p.x), middle(|p| p.y));
             let through = pads.iter().any(|p| p.kind != PadKind::Smd);
             let faces = Face::ALL.map(|f| through || f == i.layer);
-            Some(Stop { item, at: turns(i).map(|t| at_origin(d, part, t).apply(middle)).collect(), faces })
+            Some(Stop { item, at: turns(i).map(|t| at_origin(d, part, i.lean_deg, t).apply(middle)).collect(), faces })
         };
         let found: Vec<Stop> = items.iter().enumerate().filter_map(stop).collect();
         let others = |i: &Item| {
@@ -164,7 +164,7 @@ impl Lane {
                 let grown = pads.flat_map(|p| {
                     let (w, h) = (p.w / 2.0, p.h / 2.0);
                     let area = RectMm { x0: p.x - w, y0: p.y - h, x1: p.x + w, y1: p.y + h };
-                    blocks(&at_origin(d, part, turn), &Claim { area, corner_mm: place::corner(p) })
+                    blocks(&at_origin(d, part, i.lean_deg, turn), &Claim { area, corner_mm: place::corner(p) })
                 });
                 grown.map(|b| Block { round: b.round + d.board.rules.clearance_mm, ..b }).collect()
             };

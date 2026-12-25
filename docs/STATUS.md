@@ -45,14 +45,15 @@ way there:
   `crates/nihilo-fab/tests/dense.rs` makes them.
 - Boards of 48 to 410 parts, ten made up ones, two layers or four, with 129 to 1076 pads, were all
   complete, and KiCad found nothing on them. On four
-  cores 178 parts took 42 to 102 seconds, 410 took 244. They consist of small chips with a pitch of
+  cores of a Xeon at 2.8 GHz that did nothing else 178 parts took 100 to 232 seconds, 294 took 331 and
+  410 took 775. They consist of small chips with a pitch of
   0.65 mm or more, plugs and what goes with them, in several copies: no memory, no chip with hundreds of
   pins, no pairs. Boards by others from PCBench are not in these numbers. That 300 parts do not fit took five
   minutes to find out.
 - What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
   and the rule check holds the distances and looks at pairs (F010, F023, F025 to
   F027). The router reads `amps`, lays pairs and keeps the larger distances by
-  voltage; the placer does not know them, and pads of two parts can stand too close for more than 30 V. A part whose pads are too small or too crowded for its current gets the width that there
+  voltage, and the placer keeps them between pads of two parts; areas only know `clearance`. A part whose pads are too small or too crowded for its current gets the width that there
   is room for; P003 tells how warm that becomes, and only where a run or `amps` lets it know the
   current. Of 12 made up boards with one or three half bridges and shunts for 3 to 10 A, laid out by
   our own placer, all were complete, without a fault, and no copper got more than 30 K warmer than
@@ -797,7 +798,10 @@ that out: see on the first boards by how much.
 - The placer keeps loops of power stages small if their switches are transistors or diodes with a
   model. The switches inside a converter chip it does not see: say with `place .. near` where its
   capacitor belongs. What has to stay away from noise and heat it guesses from the kinds of pins,
-  and it does not know how many watts a part turns into heat.
+  and it does not know how many watts a part turns into heat. Hot parts are not kept apart from
+  each other.
+- Around the antenna of a module only what its package says stays free (`keepout`, `edge`). What the maker
+  wants beyond that is neither kept nor checked.
 - A text on the board is compared with the net beside it only where it stands `near` a pin, and only
   words for ground, the ends of a supply and voltages are understood.
 - Ceramic capacitors of 1206 and larger keep 5 mm from edge and screws. That number is an estimate,
