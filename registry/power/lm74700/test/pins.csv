@@ -4,5 +4,5 @@ pad,name,kind
 2,GND,ground
 3,EN,input
 4,CATHODE,input
-5,GATE,output
+5,GATE,analog
 6,ANODE,power-in

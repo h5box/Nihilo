@@ -5,7 +5,7 @@ part UsbHost {
     class harness
     brief "USB-C source, 5 V, switches on after it has seen a device, and off when more is taken than it offers"
     // What the resistors on CC promise: 500 mA is a port of a computer, the others chargers.
-    param offers current 1.5A
+    param offers current 1.5A "how much current its port says it can give"
     catalog "offers.csv"
     pin 1 VBUS power-out
     pin 2 GND ground

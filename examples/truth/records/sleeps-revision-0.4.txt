@@ -1,0 +1,26 @@
+A real ESP32-C3, revision v0.4, on the USB cable of a computer with Windows 11, 25 December 2026, program: examples/truth/sleeps of e989cc60,
+but with the plug pulled for the whole test (DP_PULLUP off, PAD_PULL_OVERRIDE on). As written, with only USB_PAD_ENABLE off in the sleeps, the
+computer did not notice that the device was gone, and its open port stayed dead until the device was found anew.
+A summary of the lines that the program told, not a listing for `nihilo compare`.
+
+hal_sleep_deep(), microseconds by the system timer of the chip
+1 ms         1006
+3 ms         3005
+10 ms        10713 10020 10021 10023 10024
+100 ms       100020 100021 100023 100024 100018
+1000 ms      1000023 1000022 1000024
+10 s         10000715 10000022 10000020
+100 ms with hal_every() at 1 kHz: 100021, 2 beats asleep and 102 after 100 ms more
+100 ms with a pin that wakes: 100024 while it is still, 5 when it has changed before, and 0 ms are told
+
+cycles of 100 us right after a sleep: 8086, 8095 or 8104
+slow oscillator: 148.5 kHz
+high_stays 1, low_stays 0, io2_mv 2876 before and after
+By the clock of the computer the chip is 22 to 29 ms ahead after three sleeps of 10 s: each is 0.1 % shorter than the chip believes.
+
+The whole board at 5.04 V, sleeps of 6 s, means over their last 4 s, milliamperes
+pins as a reset leaves them                       1.55
+IO3, IO4, IO5, IO7, IO10 HAL_ANALOG               1.11
+IO0, IO1, IO6, IO20, IO21 as well                 1.11
+IO2, IO8, IO9 as well                             1.11
+held in reset, with what the pull-up at EN takes  0.98

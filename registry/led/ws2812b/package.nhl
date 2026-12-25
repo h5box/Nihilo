@@ -5,7 +5,8 @@ use passive
 part Ws2812b {
     class led
     brief "WS2812B-V6, 24 bit colour, one-wire chain"
-    pin 1 VDD power-in operating 3.3V..5.3V absolute -0.3V..5.3V
+    // Each colour is switched on and off with 12 mA, page 4: the three at once. The model takes the mean of it.
+    pin 1 VDD power-in draws 36mA operating 3.3V..5.3V absolute -0.3V..5.3V
     pin 2 DOUT output supply VDD drive 100ohm
     pin 3 VSS ground
     pin 4 DIN input supply VDD vih 0.55 vil 0.7V over-supply 0.7V capacitance 15pF leakage 1uA

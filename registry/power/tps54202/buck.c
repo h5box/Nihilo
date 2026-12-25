@@ -23,6 +23,8 @@ static const converter_numbers NUMBERS = {
     .off = 2e-6,
     .transition = 23e-9,
     .charge = 3.4e-9,
+    .high = 0.143,
+    .low = 0.073,
     .pull = 4e6,
     .pull_more = 1.24e6,
 };

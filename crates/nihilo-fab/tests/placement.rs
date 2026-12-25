@@ -206,3 +206,67 @@ fn large_ceramics_stay_away_from_the_edge() {
     let d = bulky(there, "0V");
     assert_eq!(bends(&d, &laid_out(&d, 1)), None);
 }
+
+/// 0.22 mm between the pads of two chips are more than the factory needs, and less than we
+/// leave without being asked. What a package keeps free for a finger stays free.
+#[test]
+fn a_board_says_how_close_parts_may_stand() {
+    let of = |rules: &str, courtyard: &str, y: f64| {
+        devices::design_of(&format!(
+            "part Chip {{
+                class resistor
+                brief \"Two pads\"
+                pin 1 A passive
+                pin 2 B passive
+                through A B
+                footprint \"0402\" {{
+                    pad 1 rect 0.6mm x 0.6mm at -0.5mm 0mm
+                    pad 2 rect 0.6mm x 0.6mm at 0.5mm 0mm
+                    {courtyard}
+                }}
+                body 1mm x 0.5mm x 0.35mm color \"#202020\"
+            }}
+            device Close {{
+                net V 5V
+                net GND ground
+                V -- a: Chip -- GND
+                V -- b: Chip -- GND
+                board {{ place a at 10mm 10mm; place b at 10mm {y}mm; size 20mm x 20mm; test-points none; rules {{ {rules} }} }}
+            }}"
+        ))
+    };
+    let code = |d: &Design| layout(d, &LayoutOptions { effort: 1, seed: 1 }).err().map(|e| e.0[0].code.clone());
+    assert_eq!(code(&of("track 0.2mm", "", 10.82)).as_deref(), Some("F001"));
+    assert_eq!(code(&of("part-gap 0.24mm", "", 10.82)).as_deref(), Some("F001"));
+    laid_out(&of("part-gap 0.2mm", "", 10.82), 1);
+    // More than usual is kept as well.
+    assert_eq!(code(&of("track 0.2mm", "", 11.12)), None);
+    assert_eq!(code(&of("part-gap 0.6mm", "", 11.12)).as_deref(), Some("F001"));
+    let finger = "courtyard 2.1mm x 1.6mm";
+    assert_eq!(code(&of("part-gap 0.2mm", finger, 11.5)).as_deref(), Some("F001"));
+    assert_eq!(code(&of("part-gap 0.2mm", finger, 11.62)), None);
+}
+
+/// 48 V need 0.64 mm between bare pads, more than parts leave between each other. No track can
+/// make up for what the places miss.
+#[test]
+fn pads_of_a_high_voltage_stand_apart() {
+    let dividers: String = (0..8).map(|i| format!("VM -- a{i}: Res(100k) -- b{i}: Res(10k) -- GND\n")).collect();
+    let d = devices::design_of(&format!(
+        "use passive, connector/header
+        device High {{
+            net VM 48V
+            net GND ground
+            feed: Header4
+            feed.P1 -- VM
+            feed.P4 -- GND
+            {dividers}
+            board {{ size 14mm x 12mm; place feed edge left; test-points none; rules {{ clearance 0.3mm }} }}
+        }}"
+    ));
+    for seed in 1..=6 {
+        let l = layout(&d, &LayoutOptions { effort: 2, seed }).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+        let near = drc(&d, &l).0.into_iter().filter(|f| f.code == "F010").map(|f| f.message).collect::<Vec<_>>();
+        assert!(near.is_empty(), "{seed}: {near:?}");
+    }
+}

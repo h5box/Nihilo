@@ -1,0 +1,48 @@
+// The motor at 24 V and at 12 V against the lines of the maker's graphs, pages 31 and 32.
+use motor/gearmotor-37d
+use world/tachometer
+use world/bench-supply
+
+device Motor {
+    net GND ground
+    net VM
+    net RPM
+    m: Gearmotor37d50
+    m.A -- VM
+    m.B -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VM
+        s.N -- GND
+        t: Tachometer
+        t.SHAFT -- m.SHAFT
+        t.RPM -- RPM
+        t.GND -- GND
+    }
+}
+
+// 100 kg mm are 0.981 Nm: 115 turns a minute and 1.355 A. 50 kg mm: 157.5 and 0.705 A.
+scenario lines for 2s {
+    set s.volts 24V
+    expect volts RPM 1.98V..2.02V from 400ms to 490ms
+    expect current m 50mA..60mA from 400ms to 490ms
+    at 500ms set t.load 0.4903
+    expect volts RPM 1.55V..1.6V from 900ms to 990ms
+    expect current m 0.69A..0.72A from 900ms to 990ms
+    at 1s set t.load 0.9807
+    expect volts RPM 1.13V..1.17V from 1400ms to 1490ms
+    expect current m 1.32A..1.39A from 1400ms to 1490ms
+    // Held: 3 A, and the maker says that this burns it within seconds.
+    at 1500ms set t.load 10
+    expect volts RPM -10mV..10mV from 1900ms
+    expect current m 3A..3.2A from 1900ms
+}
+
+// 100 turns a minute; at 50 kg mm the maker has 61.5 and 0.652 A, and the constants for 24 V give 55.4 and 0.705 A.
+scenario half for 1s {
+    set s.volts 12V
+    expect volts RPM 0.96V..1.04V from 400ms to 490ms
+    at 500ms set t.load 0.4903
+    expect volts RPM 0.55V..0.62V from 900ms
+    expect current m 0.63A..0.72A from 900ms
+}

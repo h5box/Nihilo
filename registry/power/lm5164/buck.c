@@ -21,6 +21,8 @@ static const converter_numbers NUMBERS = {
     .off = 3e-6,
     .transition = 33e-9,
     .charge = 10e-9,
+    .high = 0.72,
+    .low = 0.335,
 };
 #define RON_OHMS 100e3   /* behind the pin, and 1 V */
 #define HERTZ_OHMS 2.5e9 /* for each volt at the output */

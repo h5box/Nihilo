@@ -1,0 +1,24 @@
+// S003
+// 0.15 A: one piece holds that, another does not.
+use fuse/ptc-1206
+use world/bench-supply
+use world/bench-load
+
+device Trips {
+    net RAIL 24V
+    net FED 24V
+    net GND ground
+    RAIL -- f: Ptc1206v60 -- FED
+    harness {
+        supply: BenchSupply
+        supply.P -- RAIL
+        supply.N -- GND
+        FED -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+scenario on for 100ms {
+    at 0s set supply.volts 24V
+    at 1ms set load.amps 0.15A over 1ms
+}

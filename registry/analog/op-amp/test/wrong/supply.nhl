@@ -1,0 +1,25 @@
+// C004
+// An MCP6001 bears 7 V.
+use passive
+use analog/op-amp
+use world/bench-supply
+
+device Wrong {
+    net VIN 8V
+    net GND ground
+    u: Mcp6001
+    u.VCC -- VIN
+    u.GND -- GND
+    u.IN1P -- r1: Res(10k) -- VIN
+    u.IN1P -- r2: Res(10k) -- GND
+    u.OUT1 -- u.IN1N
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s set s.volts 8V
+}
