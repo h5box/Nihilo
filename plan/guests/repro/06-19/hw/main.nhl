@@ -1,0 +1,47 @@
+use logic/gate
+use mcu/esp32c3
+use power/ap2112k, power/lm74502
+use transistor/mosfet
+use diode/zener
+use switch/np2-bs542
+use passive
+use world/adapter
+
+// Exact e-stop gate stage of examples/arm-driver/hw/main.nhl:142-157:
+// clean.Y connects directly to mcu.in(chain) AND both.A without a series resistor.
+device ArmDriverEstop {
+    net VIN 12V
+    net V5 5V
+    net V3V3 3.3V
+    net VSERVO 12V
+    net GND ground
+    harness { sup: Adapter(12V, 5A); sup.P -- VIN; sup.N -- GND }
+
+    // Board 3.3V supply
+    reg5: Ap2112k33; reg5.VIN -- V5; reg5.EN -- V5; reg5.GND -- GND; reg5.VOUT -- V3V3
+    harness { sup5: Adapter(5V, 1A); sup5.P -- V5; sup5.N -- GND }
+    mcu: Esp32c3Mini1; mcu.3V3 -- V3V3; mcu.GND -- GND; mcu.EN -- r_en: Res(10k) -- V3V3
+
+    // E-stop switch chain (examples/arm-driver/hw/main.nhl:126-157)
+    net HELD
+    V3V3 -- estop: EmergencyStop -- HELD -- r_pd: Res(3k) -- GND
+    clean: SchmittBuffer; clean.VCC -- V3V3; clean.GND -- GND; clean.A -- HELD
+    clean.Y -- mcu.in(chain)
+    clean.Y -- both.A
+    net ALLOWED
+    mcu.out(supply) -- rsupply: Res(1k) -- ALLOWED -- roff: Res(10k) -- GND
+    both: And2; both.VCC -- V3V3; both.GND -- GND; both.B -- ALLOWED
+
+    high: Lm74502; high.VS -- VIN; high.GND -- GND; high.SRC -- VSERVO; high.OV -- GND
+    high.EN_UVLO -- both.Y
+    VIN -- c_pump: Cap(100nF, volts: 50V) -- high.VCAP
+    qsw: Bsc014n06ns; qsw.D -- VIN; qsw.G -- high.GATE; qsw.S -- VSERVO
+    qsw.G -- z_g: Zener(12V) -- VSERVO
+    VSERVO -- r_load: Res(10k) -- GND
+    board { place mcu edge bottom }
+}
+
+scenario mad_chain for 300ms {
+    at 100ms set estop.pressed 1
+    expect volts VSERVO ..1V from 200ms
+}

@@ -1,0 +1,7 @@
+package "1.0.0"
+brief "Motor without inertia"
+part BareMotor {
+    class motor; off-board; brief "Bare motor"
+    pin 1 SHAFT passive; port shaft SHAFT { shaft SHAFT }
+    source { maker "Example"; mpn "M0"; supplier "catalogue" }
+}

@@ -1,0 +1,3 @@
+[device]
+name = "arm_driver_estop"
+firmware = ["fw/main.c"]

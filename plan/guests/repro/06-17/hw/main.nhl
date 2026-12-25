@@ -1,0 +1,16 @@
+use board
+machine M {
+    link base { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }
+    link arm { mass 5kg; centre 0mm 0mm -500mm; inertia 1gcm2 1gcm2 1gcm2 }
+    joint swing from base to arm {
+        hinge x; at 0mm 0mm 0mm; range -180deg..180deg
+        speed 300rpm; torque 40Nm
+        drive b/m.SHAFT ratio 50 efficiency 35%
+        safe coast
+    }
+    b: Board { on base }
+}
+scenario rest for 200ms {
+    pose swing 90deg
+    expect torque swing -40Nm..40Nm
+}

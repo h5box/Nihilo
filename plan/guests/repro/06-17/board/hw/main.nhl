@@ -1,0 +1,8 @@
+use nodrv
+use passive
+use world/bench-supply
+device Board {
+    net V5 5V; net GND ground
+    harness { sup: BenchSupply; sup.P -- V5; sup.N -- GND }
+    m: BareMotor; V5 -- r1: Res(10k) -- GND
+}

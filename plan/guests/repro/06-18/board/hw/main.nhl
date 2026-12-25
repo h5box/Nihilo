@@ -1,0 +1,15 @@
+use motor/brushless
+use servo/sts3215
+use passive
+use world/bench-supply
+device Board {
+    net V12 12V; net GND ground
+    harness { sup: BenchSupply; sup.P -- V12; sup.N -- GND }
+    m: Mj5208
+    m.U -- r_u: Res(100k) -- GND
+    m.V -- r_v: Res(100k) -- GND
+    m.W -- r_w: Res(100k) -- GND
+    s: Sts3215C018(id: 1)
+    s.VCC -- V12; s.GND -- GND
+    V12 -- r_sig: Res(10k) -- s.SIGNAL
+}
