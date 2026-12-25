@@ -387,7 +387,7 @@ static void power(nh_part *p, void *state, bool on) {
 }
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     (void)state;
-    nh_word w = nh_word_of(p, port);
+    nh_when w = nh_when_of(p, port);
     double late = nh_param(p, PARAM_LATE);
     if (late > 0) {
         nh_note(p, "from %.3f to %.3f, bits of %u", (double)w.from / NH_US, (double)w.until / NH_US,

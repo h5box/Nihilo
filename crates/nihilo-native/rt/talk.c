@@ -1664,7 +1664,7 @@ static void select_target(nh_device *d, int to, bool on) {
     t->got = 0;
     t->in = 0;
     if (on) {
-        t->word = (nh_word){.from = nh_time_of(d), .until = nh_time_of(d)};
+        t->word = (nh_when){.from = nh_time_of(d), .until = nh_time_of(d)};
         t->settles = 0;
         uint32_t out = ask_target(d, to, 0, 0);
         talker_at(d, to)->out = out;
@@ -2411,9 +2411,9 @@ void nh_listen(nh_part *p, int port, const nh_msg *as) {
     }
 }
 
-nh_word nh_word_of(nh_part *p, int port) {
+nh_when nh_when_of(nh_part *p, int port) {
     int i;
-    return port_of(nh_acting(p, "nh_word_of"), p, "nh_word_of", port, &i)->word;
+    return port_of(nh_acting(p, "nh_when_of"), p, "nh_when_of", port, &i)->word;
 }
 
 void nh_answer_from(nh_part *p, int port, nh_time when, uint32_t before) {

@@ -444,7 +444,7 @@ static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     chip *c = state;
     c->words = true;
     if (bits) {
-        nh_word w = nh_word_of(p, port);
+        nh_when w = nh_when_of(p, port);
         /* What this byte has read was there before: only the next ones find the interface as after CS. */
         if ((c->writing || c->reading) && w.from - c->began > cycles(c, 16.0 * TIMEOUT))
             quiet(c);

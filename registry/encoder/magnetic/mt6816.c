@@ -169,7 +169,7 @@ static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     if (!nh_level(p, PIN_HVPP))
         return 1;
     if (bits) {
-        nh_time from = nh_word_of(p, port).from;
+        nh_time from = nh_when_of(p, port).from;
         begins(p, m, from);
         m->edge_at = from;
         take(p, m, in);

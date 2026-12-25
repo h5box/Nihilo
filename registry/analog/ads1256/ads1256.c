@@ -561,7 +561,7 @@ static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     if (!nh_level(p, PIN_RESET) || !nh_level(p, PIN_SYNC))
         return 0;
     if (bits) {
-        nh_word w = nh_word_of(p, port);
+        nh_when w = nh_when_of(p, port);
         nh_time since = w.from - c->last;
         if (since > cycles(p, c, 32 * HERTZ / speeds[rate(p, c)].hertz))
             quiet(p, c);

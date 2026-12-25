@@ -499,7 +499,7 @@ static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     chip *c = state;
     if (c->starting)
         return 0;
-    nh_word w = nh_word_of(p, port);
+    nh_when w = nh_when_of(p, port);
     if (w.bit_ps && w.bit_ps < 61 * NH_NS && nh_volts(p, PIN_DVDD) < 2.65 && !c->told_fast) {
         c->told_fast = true;
         nh_fault(p, "SCLK has %.1f MHz: below 2.7 V at DVDD 15.6 MHz are allowed", 1e6 / w.bit_ps);

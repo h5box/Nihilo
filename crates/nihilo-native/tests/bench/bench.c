@@ -21,7 +21,7 @@ typedef struct talker {
     bool listens;
     bool heard; /* what nh_hearing() says */
     nh_msg as;
-    nh_word word; /* of a target */
+    nh_when word; /* of a target */
     nh_time settles;
     uint32_t before, out;
     nh_msg queue[NH_QUEUE];
@@ -394,7 +394,7 @@ void bench_tell(bench *b, int port, const nh_msg *m) {
     settle(b);
 }
 
-static uint32_t word_came(bench *b, int port, uint32_t in, int bits, nh_word word) {
+static uint32_t word_came(bench *b, int port, uint32_t in, int bits, nh_when word) {
     talker *t = &b->talker[port];
     bench_check(b->on && b->m->spi, "the model answers on SPI", __FILE__, __LINE__);
     t->word = word;
@@ -404,7 +404,7 @@ static uint32_t word_came(bench *b, int port, uint32_t in, int bits, nh_word wor
     return t->out;
 }
 uint32_t bench_spi(bench *b, int port, uint32_t in, int bits) {
-    return word_came(b, port, in, bits, (nh_word){.from = b->now, .until = b->now});
+    return word_came(b, port, in, bits, (nh_when){.from = b->now, .until = b->now});
 }
 uint32_t bench_word(bench *b, int port, uint32_t in, int bits, nh_time bit) {
     const talker *t = &b->talker[port];
@@ -413,7 +413,7 @@ uint32_t bench_word(bench *b, int port, uint32_t in, int bits, nh_time bit) {
     for (int i = 0; i < bits; i++)
         read = read << 1 | ((from + i * bit < t->settles ? t->before : t->out) >> (bits - 1 - i) & 1);
     bench_run(b, from + bits * bit);
-    word_came(b, port, in, bits, (nh_word){.from = from, .until = b->now, .bit_ps = (uint32_t)bit});
+    word_came(b, port, in, bits, (nh_when){.from = from, .until = b->now, .bit_ps = (uint32_t)bit});
     return read;
 }
 unsigned bench_sound(bench *b, int port, uint32_t left, uint32_t right, int bits, double frames, uint32_t out[2]) {
@@ -690,7 +690,7 @@ void nh_listen(nh_part *p, int port, const nh_msg *as) {
     else
         t->hears = false;
 }
-nh_word nh_word_of(nh_part *p, int port) {
+nh_when nh_when_of(nh_part *p, int port) {
     return p->b->talker[port].word;
 }
 void nh_answer_from(nh_part *p, int port, nh_time when, uint32_t before) {

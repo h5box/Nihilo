@@ -134,7 +134,7 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
 
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     chip *c = state;
-    uint32_t bit = nh_word_of(p, port).bit_ps;
+    uint32_t bit = nh_when_of(p, port).bit_ps;
     if (bit && bit < 47 * NH_NS && nh_volts(p, PIN_VDD) < 3.5 && !c->told_fast) {
         c->told_fast = true;
         nh_fault(p, "SCLK has %.1f MHz: up to 3.6 V at VDD 20 MHz are allowed", 1e6 / bit);

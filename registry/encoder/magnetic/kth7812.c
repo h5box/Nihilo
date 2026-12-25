@@ -251,7 +251,7 @@ static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
         return 1;
     if (bits) {
         /* In mode 3 the last edge is in the middle of the bit. */
-        nh_word w = nh_word_of(p, port);
+        nh_when w = nh_when_of(p, port);
         m->rise_at = w.until - w.bit_ps / 2;
         take(p, m, in);
     }

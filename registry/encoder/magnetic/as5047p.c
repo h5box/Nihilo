@@ -338,7 +338,7 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     as5047p *a = state;
     if (bits) {
-        nh_time from = nh_word_of(p, port).from;
+        nh_time from = nh_when_of(p, port).from;
         begins(p, a, from);
         a->edge_at = from;
         take(p, a, in);
