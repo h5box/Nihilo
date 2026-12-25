@@ -54,7 +54,11 @@ scenario falls for 400ms {{
 }
 
 fn found(v: &Value) -> Vec<&Value> {
-    v["diagnostics"].as_array().unwrap().iter().filter(|d| d["code"] == "J026").collect()
+    coded(v, "J026")
+}
+
+fn coded<'a>(v: &'a Value, code: &str) -> Vec<&'a Value> {
+    v["diagnostics"].as_array().unwrap().iter().filter(|d| d["code"] == code).collect()
 }
 
 /// The lower corner of the tip is on the table when `high = 100 sin q + 5 cos q`.
@@ -90,6 +94,59 @@ fn a_millimetre_is_enough() {
     let most = table.lines().skip(1).map(|l| l.split(',').nth(column).unwrap().parse::<f64>().unwrap()).fold(0.0, f64::max);
     assert!(most > 1.6, "{most}");
     assert_eq!(found(&dir.run(&arm(100.0, true), "sim")).len(), 1);
+}
+
+/// Nobody plays a scenario, and yet no angle beyond these can be reached: the lower corner of a bar of `long` mm is on the table
+/// when `60 = long sin q + 5 cos q`.
+#[test]
+fn a_range_that_no_joint_reaches() {
+    let lies = |long: f64| (60.1_f64 / long.hypot(5.0)).asin() - (5.0 / long).atan();
+    for solids in [false, true] {
+        let dir = Dir::new(if solids { "ranges-solid" } else { "ranges-box" });
+        let v = dir.run(&arm(60.0, solids), "check");
+        let all: Vec<&Value> = coded(&v, "J027").into_iter().filter(|d| d["severity"] == "error").collect();
+        assert_eq!(all.len(), 2, "{v:#}");
+        for (d, joint, long) in [(all[0], "shoulder", 160.0), (all[1], "elbow", 100.0)] {
+            assert_eq!(d["data"]["joint"], joint);
+            let end = &d["data"]["ends"][0];
+            assert!((end["from"].as_f64().unwrap() - lies(long)).abs() < 2e-4, "{joint} {} {d:#}", lies(long));
+            assert!(end["end"].as_f64().unwrap() > 1.5 && d["data"]["ends"].as_array().unwrap().len() == 1, "{d:#}");
+            let most = lies(long).to_degrees().floor();
+            assert!(d["help"].as_str().unwrap().contains(&format!("..{most}deg` is free")), "{d:#}");
+        }
+        assert_eq!(coded(&dir.run(&arm(60.0, solids), "check"), "J027"), coded(&v, "J027"), "what is kept says the same");
+        // With what the help says the errors are gone, and that both joints together reach the table is a note.
+        let limit = |long: f64| lies(long).to_degrees().floor();
+        let source = arm(60.0, solids)
+            .replace("range -90deg..90deg", &format!("range -90deg..{}deg", limit(160.0)))
+            .replace("range -170deg..170deg", &format!("range -170deg..{}deg", limit(100.0)));
+        let v = dir.run(&source, "check");
+        let left = coded(&v, "J027");
+        assert!(left.len() == 1 && left[0]["severity"] == "note", "{left:#?}");
+        assert!(left[0]["message"].as_str().unwrap().contains(&format!("shoulder {}deg and elbow {}deg", limit(160.0), limit(100.0))));
+    }
+}
+
+/// Both links on one joint: a lever of 40 x 10 mm turns against a post beside its shaft, 20 mm from it.
+#[test]
+fn a_joint_turns_against_its_own_carrier() {
+    let source = "machine Reach {
+    link base { box 60mm x 60mm x 5mm at 0mm 0mm -10mm; box 4mm x 4mm x 30mm at 0mm 22mm -5mm; cylinder 6mm x 20mm at 0mm 0mm -5mm; material aluminium }
+    link lever { box 40mm x 10mm x 5mm at 15mm 0mm 0mm; material aluminium }
+    joint turn from base to lever { hinge z; at 0mm 0mm 0mm; range RANGE }
+}
+";
+    let dir = Dir::new("carrier");
+    let v = dir.run(&source.replace("RANGE", "-80deg..80deg"), "check");
+    let all = coded(&v, "J027");
+    assert_eq!(all.len(), 1, "{v:#}");
+    // The long side is 5 mm from the axis, and the corner at 2, 20 is a tenth of a millimetre behind it.
+    let ends = all[0]["data"]["ends"].as_array().unwrap();
+    assert_eq!(ends.len(), 1, "{ends:#?}");
+    let reached = ends[0]["from"].as_f64().unwrap();
+    let want = (20.0_f64).atan2(2.0) - (4.9_f64 / 2.0_f64.hypot(20.0)).asin();
+    assert!((reached - want).abs() < 2e-4, "{reached} {want} {all:#?}");
+    assert!(coded(&dir.run(&source.replace("RANGE", "-80deg..60deg"), "check"), "J027").is_empty());
 }
 
 /// Four links with boxes and cylinders fall over each other and through the table: MuJoCo, given the same way of the joints,

@@ -1,6 +1,6 @@
 //! `nihilo check`
 
-use crate::{Context, Done, Outcome, assumed, frame, pieces, solids};
+use crate::{Context, Done, Outcome, assumed, frame, hits, pieces, solids};
 use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lang::{Compiled, CompiledMachine, Found, MachineProject, Project, compile, compile_machine};
@@ -121,6 +121,7 @@ impl Check {
             diags.extend(f.compared(m));
             f
         });
+        diags.extend(hits::ranges(m, c.bodies.as_ref()));
         let mut text = machine_summary(m);
         text.push_str(&told(&numbers));
         if let Some((b, f)) = c.bodies.as_ref().zip(frame) {

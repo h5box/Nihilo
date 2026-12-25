@@ -1038,6 +1038,19 @@ joint a smaller `range`, take another way, or make a link shorter. A table is a 
 - "Not judged" as a note: solids that stand in each other while all joints are at rest, and links of which nobody says what shape they have.
 - As a warning: something moves more than 5 mm from one recorded moment to the next, and nobody knows its way in between.
 
+### J027 - A range that no joint reaches
+
+`check`, `solids` and `fab` turn every joint of a machine from rest to both ends of its `range`, all others at rest, and look at the solids of
+`body`, or at the `box` and `cylinder` of a link without one, as J026 does. The error names the first angle at which two links stand in each
+other, how deep they get, and where they are free again, if they are. The hint has the widest range around rest that is free. A joint without a `range` is turned
+by 180° both ways. Links on both sides of one joint are compared here as well, but for solids that are in one another at rest, as a shaft in its hub, or hit each other within 1° or 1 mm of it,
+as two boxes that only show what turns.
+
+As a note: two joints at the ends of what each can reach alone, all others at rest, and links stand in each other. No `range` prevents that.
+
+What is not looked at: three and more joints away from rest, and what lies between the ends of two. No point goes farther than 2 mm between two looks,
+and less than 0.1 mm counts as touching, so a gap that is too small for a screw head or a cable is not told.
+
 ### J030 - A pair the wrong way round
 
 A cable joins the first wire of a CAN or RS-485 pair with the second one of another board. Compare

@@ -443,6 +443,7 @@ fn of_machine(project: &MachineProject) -> Done {
     }
     if let Some(m) = &c.machine {
         diags.extend(frame.compared(m));
+        diags.extend(crate::hits::ranges(m, Some(bodies)));
         if let Some(step) = frame.step(m)? {
             out.put("machine.step", step.into_bytes())?;
             out.put("machine.md", frame.sheet(m).into_bytes())?;
