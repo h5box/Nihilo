@@ -1,0 +1,22 @@
+use passive
+use passive/hybrid
+use world/bench-supply
+
+// Rubycon 50PFV100M10X10.5 (polarized hybrid electrolytic) wired backwards on 24V passes check and sim with 0 errors.
+device Repro093 {
+    net V24 24V
+    net GND ground
+    c: Hybrid100u50
+    c.MINUS -- V24
+    c.PLUS -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V24
+        s.N -- GND
+    }
+}
+
+scenario reversed for 10ms {
+    at 0ms set s.volts 24V
+    expect volts V24 23V..25V from 5ms
+}

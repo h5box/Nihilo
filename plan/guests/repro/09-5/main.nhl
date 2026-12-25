@@ -1,0 +1,29 @@
+use passive
+use sensor/weighing-bar
+use world/bench-supply
+
+// Sensorcon SC133-3kg datasheet p. 1 specifies Excitation voltage 3..10 VDC, temp -10..+40 C.
+// Powered at 24 V it passes `check` and `sim` silently because the package has no `rating {}`.
+device Repro095 {
+    net V24 24V
+    net GND ground
+    net SIGP
+    net SIGN
+    lc: Sc133
+    lc.RED -- V24
+    lc.BLACK -- GND
+    lc.GREEN -- SIGP
+    lc.WHITE -- SIGN
+    SIGP -- r1: Res(100k) -- GND
+    SIGN -- r2: Res(100k) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V24
+        s.N -- GND
+    }
+}
+
+scenario overexcited for 10ms {
+    at 0ms set s.volts 24V
+    expect volts V24 23V..25V from 5ms
+}

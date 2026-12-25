@@ -1,0 +1,22 @@
+use passive
+use diode/smbj
+use diode/esd5z12
+use world/bench-supply
+
+// SMBJ14A (14V standoff, R+O p. 2) on a 16V rail and ESD5Z12T1G (12V standoff, onsemi p. 3) on a 14V rail
+// pass `nihilo check` with 0 errors because both packages omit `standoff` in `rating {}`.
+device Repro094 {
+    net V16 16V
+    net V14 14V
+    net GND ground
+    V16 -- tvs1: Smbj14a -- GND
+    V14 -- tvs2: Esd5z12 -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V16
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V14
+        s2.N -- GND
+    }
+}

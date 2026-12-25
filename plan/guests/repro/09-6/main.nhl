@@ -1,0 +1,50 @@
+use passive
+use mcu/rp2350
+use world/bench-supply
+
+// RP2354A QSPI_SS pulled to 3.6V while QSPI_IOVDD is 3.0V (0.6V over-supply):
+// RP2350 Datasheet Table 1680 p. 1335 limits Standard IO to QSPI_IOVDD + 0.5V
+// (Table 1683 p. 1336 VIH max to QSPI_IOVDD + 0.3V), but cell flash omits over-supply.
+device Repro096 {
+    net V3V0 3.0V
+    net V3V3 3.3V
+    net V3V6 3.6V
+    net V1V1 1.1V
+    net GND ground
+    net BOOT
+    net CLK
+    mcu: Rp2354a
+    mcu.GND -- GND
+    mcu.VREG_PGND -- GND
+    mcu.IOVDD_1 -- V3V0
+    mcu.IOVDD_11 -- V3V0
+    mcu.IOVDD_20 -- V3V0
+    mcu.IOVDD_30 -- V3V0
+    mcu.IOVDD_38 -- V3V0
+    mcu.IOVDD_45 -- V3V0
+    mcu.QSPI_IOVDD -- V3V0
+    mcu.ADC_AVDD -- V3V0
+    mcu.VREG_VIN -- V3V3
+    mcu.VREG_AVDD -- V3V3
+    mcu.USB_OTP_VDD -- V3V3
+    mcu.DVDD_6 -- V1V1
+    mcu.DVDD_23 -- V1V1
+    mcu.DVDD_39 -- V1V1
+    V3V0 -- rxin: Res(10k) -- CLK -- mcu.XIN
+    V3V6 -- rboot: Res(10k) -- BOOT -- mcu.QSPI_SS
+    harness {
+        s30: BenchSupply
+        s30.P -- V3V0
+        s30.N -- GND
+        s33: BenchSupply
+        s33.P -- V3V3
+        s33.N -- GND
+        s36: BenchSupply
+        s36.P -- V3V6
+        s36.N -- GND
+        s11: BenchSupply
+        s11.P -- V1V1
+        s11.N -- GND
+    }
+    board { rules { clearance 0.15mm } }
+}

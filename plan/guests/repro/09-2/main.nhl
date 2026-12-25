@@ -1,0 +1,23 @@
+use passive
+use servo/sts3215
+use world/bench-supply
+
+// STS3215-C018: Waveshare datasheet specifies 6V..12.6V operating (Feetech p. 8: SIGNAL 2V..5V).
+// 13.8V on VCC and 12V pulled onto SIGNAL both pass check with 0 errors.
+device Repro092 {
+    net V138 13.8V
+    net V12 12V
+    net GND ground
+    s: Sts3215C018
+    s.VCC -- V138
+    s.GND -- GND
+    V12 -- r: Res(1k) -- s.SIGNAL
+    harness {
+        s1: BenchSupply
+        s1.P -- V138
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V12
+        s2.N -- GND
+    }
+}

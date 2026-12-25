@@ -1,0 +1,23 @@
+use passive
+use mcu/stm32
+use world/bench-supply
+
+// STM32G031G8 PF2-NRST pulled up to 5V: DS12992 Rev 4 Table 21 p. 46 limits RST to VDD+0.3V (Table 18 p. 45: 4.0V abs max).
+device Repro091 {
+    net V3V3 3.3V
+    net V5 5V
+    net GND ground
+    net NRST
+    mcu: Stm32g031g8
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    V5 -- rpu: Res(10k) -- NRST -- mcu.PF2
+    harness {
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+    }
+}

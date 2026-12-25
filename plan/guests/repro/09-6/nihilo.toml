@@ -1,0 +1,3 @@
+[device]
+name = "repro-09-6"
+hardware = "main.nhl"
