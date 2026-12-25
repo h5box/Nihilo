@@ -94,6 +94,7 @@ enum {
     WAIT_RTC_TIMER,
     WAIT_RISE,  /* the end of a sleep: the crystal swings again */
     WAIT_START, /* the program in the ROM goes on */
+    WAIT_ROM,   /* a function of the ROM does */
     WAIT_CORE,  /* a reset, a trap or an interrupt has to be looked at */
     WAITS,
 };
@@ -177,7 +178,8 @@ typedef struct usb_port {
     uint8_t token, endpoint; /* of the transaction under way; 0: none for this device */
     uint8_t in[64], out[64]; /* to and from the computer */
     uint8_t in_count, out_first, out_count;
-    bool in_ready; /* the computer may fetch it */
+    bool in_ready; /* the computer may fetch it, since: */
+    nh_time ready_since;
     bool toggle_in, toggle_out, toggle_control;
     enum { CONTROL_IDLE, CONTROL_SENDS, CONTROL_TAKES, CONTROL_AGREES, CONTROL_STALLS } control;
     uint8_t reply[128], reply_count, reply_at, sent;
@@ -287,6 +289,8 @@ typedef struct chip {
     uint32_t lines;   /* interrupts of the core that a source asks for */
     uint32_t latched; /* rising edges of those, for the type `edge` */
     enum { AWAKE, IN_WFI, HALTED } sleep;
+    /* The core is in a function of the ROM: it computes, or waits for a moment, or for room for what it sends */
+    enum { ROM_NOTHING, ROM_WORKS, ROM_WAITS, ROM_SENDS } rom;
 
     /* The mode Light-sleep: the core is HALTED in it */
     enum { NO_DOZE, DOZING, RISING } dozes;

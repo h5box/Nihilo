@@ -411,7 +411,7 @@ fn measures_what_a_real_chip_measured() {
 #[test]
 fn a_call_of_the_rom_is_named() {
     for (at, wanted) in [
-        ("0x40000358", "memcpy() of the ROM, at 0x40000358, is not modelled"),
+        ("0x40000434", "qsort() of the ROM, at 0x40000434, is not modelled"),
         ("0x400018b4", "a function for the radio"),
         ("0x4000035a", "where no function begins"),
         ("0x3ff00000", "where there is no code"),
@@ -420,6 +420,74 @@ fn a_call_of_the_rom_is_named() {
             format!("#define CARELESS\n#include \"hal.h\"\nint main(void) {{\n((void (*)(void)){at}u)();\nfor (;;)\nhal_idle();\n}}\n");
         let (_, faults, _) = simulated("calls-the-rom", include_str!("esp32c3/alone.nhl"), &program);
         assert!(faults.iter().any(|f| f.contains(wanted)), "{at}: {faults:?}");
+    }
+}
+
+/// What the model does instead of the functions of the ROM: the emulator has the true ROM.
+#[test]
+fn the_functions_of_the_rom_are_as_in_the_emulator() {
+    for part in ["PRINTS", "STRINGS", "SUMS"] {
+        let program = format!("#define {part}\n{}", include_str!("../../../examples/truth/rom/main.c"));
+        let (ours, log, image) = simulated(&format!("rom-{part}"), include_str!("esp32c3/alone.nhl"), &program);
+        assert!(!log.iter().any(|l| l.contains("ROM")), "{part}: {log:#?}");
+        if !Path::new(EMULATOR).exists() {
+            eprintln!("skipped: {EMULATOR} is not installed");
+            return;
+        }
+        let flash = fake::own_file(&format!("{part}.bin"));
+        std::fs::write(&flash, flash_of(&image)).unwrap();
+        let true_rom = emulated(&flash, |said| said.contains("done\r\n"));
+        // Both begin anew after a pause.
+        let once = |said: &str| said.split_inclusive("done\r\n").next().unwrap().to_string();
+        assert_eq!(once(&comparable(&ours)), once(&true_rom), "{part}");
+    }
+}
+
+/// A text that waits for the port, copying and a delay go on where an interrupt left them that calls the ROM as well.
+#[test]
+fn an_interrupt_may_call_the_rom_while_a_function_of_it_runs() {
+    let (said, log, _) = simulated("interrupted", include_str!("esp32c3/alone.nhl"), include_str!("esp32c3/interrupted.c"));
+    assert!(said.contains("delay right, beats right, wrong 0\r\n"), "{said}\n{log:#?}");
+    assert!(said.matches("<7>").count() > 5, "{said}");
+    let said = said.replace("<7>", "");
+    for i in 0..40 {
+        let line = format!("line {i:02} of a text that is longer than the buffer {:08x}\r\n", i * 0x11111);
+        assert!(said.contains(&line), "{line}: {said}");
+    }
+}
+
+/// The two examples of https://github.com/espressif/esp32c3-direct-boot-example, which know nothing of us, built as their
+/// README says: `NIHILO_ESP_DIRECT` names a directory with `hello_world.bin` and `blink.bin`.
+#[test]
+fn direct_boot_examples_of_espressif_run_as_they_are() {
+    let Some(dir) = std::env::var_os("NIHILO_ESP_DIRECT") else {
+        eprintln!("skipped: NIHILO_ESP_DIRECT is not set");
+        return;
+    };
+    for name in ["hello_world", "blink"] {
+        let image = std::fs::read(Path::new(&dir).join(format!("{name}.bin"))).unwrap();
+        let mut p =
+            fake::project(&include_str!("esp32c3/alone.nhl").replace("expect term \"done\"", "expect term \"SPI_FAST_FLASH_BOOT\""));
+        p.root = fake::own_file(name);
+        std::fs::create_dir_all(&p.root).unwrap();
+        std::fs::write(p.root.join("theirs.bin"), &image).unwrap();
+        p.manifest.device.firmware = vec!["theirs.bin".into()];
+        let d = fake::compile(&p);
+        let built = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+        let sc = fake::scenario(&d, "talks");
+        let report = run_scenario(&mut fake::start(&built, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        let ours = comparable(&report.nodes[0].consoles["term"]);
+        assert!(report.passed, "{name}: {ours} {:#?}", report.nodes[0].log);
+        // Neither feeds the super watchdog, which the emulator does not have.
+        let ours = ours.split("ESP-ROM:").nth(1).unwrap();
+        assert_eq!(ours.matches("Hello, world!\n").count() >= 9, name == "hello_world", "{ours}");
+        if Path::new(EMULATOR).exists() {
+            let flash = fake::own_file(&format!("{name}.flash"));
+            std::fs::write(&flash, flash_of(&image)).unwrap();
+            let long = ours.len() + "ESP-ROM:".len();
+            let theirs = emulated(&flash, |said| said.len() >= long);
+            assert!(theirs.contains(ours), "{name}: {ours}\n{theirs}");
+        }
     }
 }
 

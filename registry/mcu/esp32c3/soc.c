@@ -1,6 +1,7 @@
 /* soc.c - ESP32-C3: everything around its core. soc/chip.h says what the model is written after;
  * the other files of soc/ hold the peripherals. This one has the time, the buses and the functions
  * the runtime calls. */
+#include <math.h>
 #include <string.h>
 
 #include "soc/chip.h"
@@ -37,6 +38,11 @@ static void units_reset(nh_part *p, chip *c);
 static void unit_values(chip *c, int n);
 static void watchdogs_silence(chip *c);
 static bool resets_rtc(uint32_t cause);
+static void bus_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int bytes);
+static bool rom_called(nh_part *p, chip *c, uint32_t at);
+static void rom_left(chip *c);
+static void rom_variables(nh_part *p, chip *c);
+static void rom_due(nh_part *p, chip *c);
 
 static uint32_t assemble(const uint8_t *from, int bytes) {
     uint32_t v = 0;
@@ -62,6 +68,7 @@ static uint32_t assemble(const uint8_t *from, int bytes) {
 #include "soc/adc.c"
 #include "soc/sleep.c"
 #include "soc/power.c"
+#include "soc/rom.c"
 /* clang-format on */
 
 static void refuse(nh_part *p, const char *what) {
@@ -178,6 +185,9 @@ static void happens(nh_part *p, chip *c, int what) {
         break;
     case WAIT_START:
         start_due(p, c);
+        break;
+    case WAIT_ROM:
+        rom_due(p, c);
         break;
     }
 }
