@@ -26,7 +26,7 @@ finished, and pass on what concerns yours.
    through still air.
 9. **Prices are those of one day**, which the package names. Four and six layers and assembly are estimates. Machined parts, cables, screws and your
    time are not in them.
-10. **It is slow where motors turn.** A small device runs several times faster than the clock, a machine of six motors about 200 times slower.
+10. **It is slow where motors turn.** A small device runs several times faster than the clock, a machine of six motors about 100 times slower.
 
 ## What this version does not do
 

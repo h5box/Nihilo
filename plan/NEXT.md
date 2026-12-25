@@ -40,8 +40,8 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 1. **A machine without a fixed base.** The bodies of `examples/walker` live in MuJoCo, and only board and servos here, at 0.3 times real time. The first small
    step is a car: two wheels, a gyroscope, a table with an edge. [examples/walker/README.md; OLD/reviews/blind/README.md, 109]
-2. **Speed.** A second of the arm takes some 200 s of one core, so nobody has played ten minutes of work, in which motors get warm. Steps of their own length
-   for units on one supply wait in first-train.md, 2: six joints in 35 s instead of 70. `nihilo fit` finds a joint without circuit and firmware
+2. **Speed.** A second of the arm takes some 100 s of one core, so nobody has played ten minutes of work, in which motors get warm. Units take steps
+   of their own length, also behind the switch of a stop, and no single cluster is half of the work any more. `nihilo fit` finds a joint without circuit and firmware
    (`nh_reduced`), and no machine can be played with such joints yet. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
 3. **More joints.** `joint-group` takes eight, and one bus reaches eight 700 times a second at 80 % load. A humanoid needs several buses that keep one time.
    [registry/firmware/joint-group/joint_group.h; docs/JOINT.md]

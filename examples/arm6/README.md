@@ -32,7 +32,7 @@ The simulation runs the firmware of all four boards, each on its own chip in its
 
     nihilo -C examples/arm6 sim move
 
-It is slow: about 200 s of one core for a second of the arm (25 December 2026, a shared server with four cores). The first four together took 10 minutes there, and the first time some more, while the
+It is slow: about 100 s of one core for a second of the arm (25 December 2026, a shared server with four cores), and the first time some more, while the
 simulator is built and `check` looks for ways around the stop.
 
 | Scenario | What happens | What came out |
