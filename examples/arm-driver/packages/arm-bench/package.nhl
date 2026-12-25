@@ -55,6 +55,7 @@ part Leader {
     stimulus program 1 0..1 "0: the serial port is for whoever sits at the terminal"
     stimulus go 0 0..1 "1 while it moves the arm: from where it is up and back again in 2 s"
     stimulus tell 0 0..1 "1 while it says every goal, in steps from 0 to 4095"
+    stimulus sockets 1 1..8 instrument "over so many sockets it tells the board that the servos are spread"
     stimulus clear 0 0..1 "tells the board to go on after a stop"
     model {
         resistor rdp DP GND ohms 15k

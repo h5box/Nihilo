@@ -229,6 +229,7 @@ static void leader_hears(nh_part *p, void *state, uint8_t byte) {
 }
 
 static void cycle(nh_part *p, leader *l) {
+    l->got = 0; /* LeRobot begins anew with every question, too: half a packet eats no answers */
     bool go = nh_stimulus(p, STIM_GO) >= 0.5;
     if (l->going && l->cycle > l->round_from) {
         sum_up(p, l);
@@ -294,6 +295,8 @@ static void leader_stimulus(nh_part *p, void *state, int index, double value) {
     leader *l = state;
     if (index == STIM_CLEAR && value >= 0.5)
         clear_board(p, l);
+    if (index == STIM_SOCKETS)
+        send(p, l, BOARD, 3, (const uint8_t[]){33, (uint8_t)value}, 2);
     if (index == STIM_CONNECTED && value < 0.5)
         l->board[0] = -1; /* asked once more afterwards */
     usb_port.stimulus(p, &l->usb, index, value);

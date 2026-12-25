@@ -246,7 +246,9 @@ device ArmDriver {
     buffer.1Y -- mcu.uart(bus).rx
     V3V3 -- rquiet: Res(10k) -- buffer.1Y
     V3V3 -- rrest: Res(22k) -- SERVO
-    SERVO -- dbus: Esd5z12 -- GND
+    // One for each row of sockets: a spark is not to cross the board before it ends.
+    SERVO -- dbus: Esd5z12 { near j2.P1 within 15mm } -- GND
+    SERVO -- dbus2: Esd5z12 { near j6.P1 within 15mm } -- GND
 
     // Datasheet of the socket: the signal is at the bevelled corner, contact 1.
     j1: Spox3
@@ -598,6 +600,17 @@ scenario grips for 8s {
     at 6s set pc.go 1
     expect pc never "board holding"
     expect current gripper 0.4A..0.7A from 4s to 6s // out of the supply; 1.1 A in its motor
+}
+
+// The most that the board lets flow for longer than half a second, from its start to its end: what has to bear that for
+// good is judged by this.
+scenario most for 3s {
+    at 0s set supply.volts 12V
+    at 600ms set pc.sockets 3
+    at 700ms set accident.amps 7.6A
+    expect volts VSERVO 10.5V..12V from 1s
+    expect current shunt 7.5A..8A from 1s
+    expect pc never "board holding"
 }
 
 // 0.1 ohm between the contacts of a socket.
