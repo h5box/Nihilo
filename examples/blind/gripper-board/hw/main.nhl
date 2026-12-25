@@ -387,6 +387,8 @@ scenario finger_cable_off for 4s {
 // `fab` judges by this how warm sockets, switch and copper get.
 scenario largest_load for 4s {
     ambient 40C
+    // What a switch lets through differs from piece to piece, 1.9 to 2.4 A here, and this load is that of the usual one.
+    set power.share 1
     at 300ms send pc "set open 75 set closed 0\n"
     at 500ms press open
     at 1s set push.on 1

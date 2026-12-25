@@ -151,8 +151,10 @@ scenario too-hot for 5s {
 scenario left-alone for 10s {
     ambient 50C
     expect term "ALARM" by 1s
-    expect frequency tone 2.6kHz..2.8kHz from 9.35s to 9.45s
-    expect frequency tone ..1Hz from 9.60s to 9.90s
+    expect frequency tone 2.6kHz..2.8kHz from 1.32s to 1.42s
+    expect frequency tone ..1Hz from 1.60s to 1.90s
+    // The oscillator may be 2.2 % off, so after nine seconds nobody knows when it sounds, but how much: 540 in a second.
+    expect pulses tone 950..1210 from 7.5s to 9.5s
     expect term never "OK"
 }
 

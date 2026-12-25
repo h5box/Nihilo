@@ -316,6 +316,8 @@ names the pin whose voltage a converter compares with (C069).
 - `theta-ja 180C/W`; `theta-jb 0.8C/W`: from the chip to the copper below the pads, or theta-JC of a die pad that is soldered down
 - `junction -40C..125C`, `ambient -40C..85C`, `charge-ambient 0C..45C` for charging a cell
 - `esd-hbm 2kV`: a charged person touches the bare part; `esd-contact 8kV`: a protected contact, IEC 61000-4-2
+- `esd-bus 12kV`: the same discharge into the pins of a transceiver for wires that lead outside, those that may go below -1 V: they bear it
+  themselves and protect nothing beside them
 - `standoff 5V`: of a surge clamp, the highest voltage at which it does nothing
 - `gate 20V`: how far a gate may stand from its source, either way (C073, S003); `base 6V`: how far the base of a bipolar transistor may be
   pulled backwards against its emitter (S003)
