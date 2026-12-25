@@ -69,7 +69,7 @@ No factory has made a board from these files. The ten most important things, and
 - **Starting.** A converter that starts into empty capacitors takes more than its mean, 376 mA and not 215 mA in `examples/arm6/hub`. Size fuses with
   `--exact`.
 - **Little load.** A real converter then leaves out pulses: only `--exact` shows that ripple, and the mean draws up to 22 % too little (AP63205 at
-  1 mA), and is far off at the chargers IP2326 and IP5306. A battery may last less long than said.
+  1 mA) and is far off at the chargers IP2326 and IP5306. A battery may last less long than said.
 - **Hot chips.** A transistor inside a chip keeps its resistance of 25 °C: a hot motor bridge gives a little less voltage than simulated. A regulator
   has no thermal shutdown, and takes nothing while it is switched off.
 - **Enable, UVLO and OVLO pins** switch at their typical voltage, which `check` takes for guaranteed. Real pieces lie up to 15 % beside it
