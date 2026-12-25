@@ -60,6 +60,9 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     memset((char *)c + offsetof(chip, due), 0, sizeof *c - offsetof(chip, due));
     for (int i = 0; i < WAITS; i++)
         c->due[i] = NEVER;
+    /* Who asked for an interrupt has just been forgotten in c->shares, so nobody else would take it back. */
+    for (int irq = 0; irq < IRQS; irq++)
+        irq_line(p, c, irq, false);
     c->replan = true;
     c->reset_wanted = 0;
     c->core.cpu.bitten = (cause & (RESET_IWDG | RESET_WWDG)) != 0;
