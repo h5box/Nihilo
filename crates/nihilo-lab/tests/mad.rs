@@ -191,7 +191,9 @@ fn a_pin_that_shorts_the_supply() {
     let (verdict, said) = halt(&good);
     assert_eq!((verdict, said[0].severity), (Verdict::Recovered, Severity::Warning));
     assert!(said[0].message.starts_with("b/OUT jumps to 1"), "{}", said[0].message);
-    assert!(said[0].message.contains(": at most 10us at a stretch and 0.1 % of the time"), "{}", said[0].message);
+    // Measured in pieces of 2.5 us, each of which counts whole.
+    let number = |of: &str| said[0].data["jolt"][of].as_f64().unwrap();
+    assert!(number("longest") <= 10e-6 && number("share") <= 0.001, "{}", said[0].message);
     let (verdict, said) = halt(&r);
     assert!(verdict == Verdict::Damaged && said[0].message.contains("p/mcu.PC1 high"), "{}", said[0].message);
 }

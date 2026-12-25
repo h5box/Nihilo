@@ -174,8 +174,20 @@ chooses how the chip starts (PB8 of the STM32G4, PB2 of the STM32F405, IO9 of th
 the data of J025. Pins are open, high, low, pulled up or toggle at 25 kHz: no analog output, no other frequency and no bus. A chip
 without a model does nothing, parts have the values of their models, except for the threshold of a transistor whose gate
 rests in between, no part breaks from what the pins do to it, and all boards have one ground. Of 26 machines made to
-fool the proof 16 are alive after the stop, and this finds 13. It misses a chip without a model, a diode in a regulator
-that its package does not know, and boards whose grounds no wire joins.
+fool the proof 16 are alive after the stop, and this finds 13. Every stop is tried
+with the supplies a tenth higher and a tenth lower as well, and with gates that keep their charge.
+
+That firmware gone mad found nothing is no proof. Six kinds of machines are known in which something gets past the stop and it says nothing:
+
+| what gets past the stop | why it is not seen | who says so instead |
+|---|---|---|
+| a beat that comes from the world outside, through a capacitor | the pins move, the sources of the world stand still | nobody: the proof counts them as standing still, too, and says J021 |
+| a chip whose package has no model | in the simulator it does nothing | J020 |
+| a supply that comes back from the output of a regulator to its input | the package has no diode there, so the simulator has none | J020 |
+| a multiplexer fed through its inputs | the package does not say which supply the protection of a pin leads to | J020 |
+| boards whose grounds no wire joins | all boards have one ground in the simulator | J020, and J002 for the missing wire |
+| a ground wire so thin that a load lifts the ground of the button | the same | nobody: the proof knows no resistance of wires either, and at most J005 says that the cable is not judged |
+
 A machine that stands still after a cut cable counts as well behaved, even if it needs a person to go on. The runs are those of
 plain `sim`: an overload of less than about 5 % may be missed.
 
@@ -879,6 +891,11 @@ it and whether anybody was told. What it does not do:
   supply goes on, while a real one gives up and everything behind it stops.
 - A machine cannot say `safety` yet.
 - It is no certificate, and knows no failure rates and no common cause.
+
+`redteam mad` on a device (R021) replaces its firmware by one that holds its pins in 6 ways together and 3 ways each. A device that says neither `safety` nor
+what a part of its harness must never tell is not tried, also if it has a motor or a heater. Not tried are pairs of pins against the rest, any beat but
+1 kHz, firmware that goes mad in the midst of its work, several devices together, and pins that `hal.h` does not know. `limits`
+is not judged by it. The temperature of a part without a model of its own is what its worst second would make of it on the hottest day.
 
 ## Attacks and production test
 

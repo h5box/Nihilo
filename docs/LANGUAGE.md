@@ -708,7 +708,8 @@ the path of a part for all of its faults; what is excluded is played last, and t
 would have come of it. `build/faults/faults.md` has every fault in a table.
 
 What breaks while the promise of a `when` holds has as long as after the act: the time after `within`. A line without `within` must hold in
-every instant, one with it may be broken for that long at a stretch. A current is the mean of 10 ms.
+every instant, one with it may be broken for that long at a stretch. A current is the mean of 10 ms. Firmware that has
+gone mad is not among the faults: `nihilo redteam mad` holds these promises against it (R021).
 
 ## Machines
 

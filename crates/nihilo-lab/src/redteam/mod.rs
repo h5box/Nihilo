@@ -11,6 +11,7 @@ mod explain;
 mod harm;
 mod lists;
 mod loads;
+mod mad;
 pub(crate) mod moments;
 mod narrow;
 pub(crate) mod proof;
@@ -62,6 +63,40 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
 /// The same, but what single attacks showed goes into `store` at once and is taken from there.
 pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watch) -> Result<RedteamReport, Diags> {
     let started = Instant::now();
+    // Firmware gone mad needs neither the device's own firmware nor a scenario that judges it.
+    let names = mad::names(d);
+    let others: Vec<String> = o.only.iter().filter(|x| *x != mad::CATEGORY && !names.contains(x)).cloned().collect();
+    let mad_alone = !o.only.is_empty() && others.is_empty();
+    if mad_alone && names.is_empty() {
+        let help = "write what has to hold whatever happens, `safety { temperature glove ..45C }`; `nihilo explain language`, \
+                    \"When a part breaks\", shows how";
+        return Err(Diag::error("E040", "the device promises nothing that firmware gone mad could break").help(help).into());
+    }
+    let mut report = if mad_alone { nothing() } else { world(p, d, &RedteamOptions { only: others, ..o.clone() }, store, w)? };
+    if o.only.is_empty() || names.iter().any(|name| mad::wanted(o, name)) {
+        for (result, seconds) in mad::gone(p, d, o, store, w)? {
+            report.attacks.push(result);
+            report.seconds += seconds;
+        }
+    }
+    report.host_seconds = started.elapsed().as_secs_f64();
+    Ok(report)
+}
+
+fn nothing() -> RedteamReport {
+    RedteamReport {
+        attacks: Vec::new(),
+        seconds: 0.0,
+        host_seconds: 0.0,
+        judged_by: None,
+        judged_seconds: 0.0,
+        passed_over: Vec::new(),
+        at_work: Vec::new(),
+    }
+}
+
+/// What the world does to the device.
+fn world(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watch) -> Result<RedteamReport, Diags> {
     let cancel = w.cancel;
     w.say("building the device");
     let firmware = build_firmware(p, d)?;
@@ -148,7 +183,6 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w
     if o.only.is_empty() || o.only.iter().any(|x| x == "stimulus") {
         report.attacks.last_mut().into_iter().for_each(|a| a.findings.extend(explain::unasked(surface)));
     }
-    report.host_seconds = started.elapsed().as_secs_f64();
     Ok(report)
 }
 
@@ -175,7 +209,8 @@ pub fn attacks(p: &Project, d: &Design, seed: u64, w: &mut Watch) -> Result<Vec<
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
     let crew = Crew::gather(p, &wired, surface, &bench, &firmware, seed, w)?;
     let listed = |a: Attack| Listed { kind: a.category.to_string(), name: a.name, first: a.first, impossible: a.impossible };
-    Ok(crew.facts.attacks().into_iter().map(listed).collect())
+    let mad = mad::names(d).into_iter().map(|name| Listed { kind: mad::CATEGORY.into(), name, first: false, impossible: None });
+    Ok(crew.facts.attacks().into_iter().map(listed).chain(mad).collect())
 }
 
 /// Asks for those that are cheap, common and often deadly: a spark into each contact, wires that slip to
@@ -192,9 +227,13 @@ fn select(mut all: Vec<Attack>, only: &[String]) -> Result<Vec<Attack>, Diags> {
         if wanted == FIRST || CATEGORIES.contains(&wanted.as_str()) || all.iter().any(|a| a.name == *wanted) {
             continue;
         }
-        let names = CATEGORIES.into_iter().chain([FIRST]).chain(all.iter().map(|a| a.name.as_str()));
+        let names = CATEGORIES.into_iter().chain([mad::CATEGORY, FIRST]).chain(all.iter().map(|a| a.name.as_str()));
         let meant = closest(wanted, names).map_or(String::new(), |c| format!("did you mean `{c}`? "));
-        let help = format!("{meant}kinds of attacks: {FIRST}, {}; `nihilo redteam --list` names every single one", CATEGORIES.join(", "));
+        let help = format!(
+            "{meant}kinds of attacks: {FIRST}, {}, {}; `nihilo redteam --list` names every single one",
+            CATEGORIES.join(", "),
+            mad::CATEGORY
+        );
         diags.push(Diag::error("E040", format!("there is no attack `{wanted}` on this device")).help(help));
     }
     if !diags.0.is_empty() {
