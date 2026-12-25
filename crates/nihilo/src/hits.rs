@@ -5,6 +5,7 @@ use nihilo_ir::assembly::{AssemblySpec, Step};
 use nihilo_ir::machine::{JointKind, Machine, MachineScenario};
 use nihilo_ir::solid::{Form, Pose, SolidSpec};
 use nihilo_ir::{Diag, Diags, Unit, format_si};
+use nihilo_lab::kept::{self, Kept};
 use nihilo_lang::Bodies;
 use nihilo_motion::machine::Moving;
 use nihilo_motion::{Joint, space};
@@ -92,14 +93,28 @@ fn listed(all: &[String]) -> String {
 }
 
 impl<'a> Hits<'a> {
-    pub fn new(m: &'a Machine, moving: &'a Moving, bodies: Option<&Bodies>) -> Hits<'a> {
+    pub fn new<'b>(m: &'a Machine, moving: &'a Moving, bodies: Option<&'b Bodies>) -> Hits<'a> {
         let mut things = Vec::new();
         let mut bare = Vec::new();
         let within = |body: &String| bodies.map(|b| solids_of(body, &b.assemblies)).unwrap_or_default();
         let wanted: BTreeSet<String> = m.links.iter().filter_map(|l| l.body.as_ref()).flat_map(within).map(|(name, _)| name).collect();
+        // To build one takes up to a second, and it rarely changes.
+        let kept = bodies.map_or_else(Kept::nowhere, |b| Kept::new(&b.project, "triangles"));
         let made: BTreeMap<&str, Mesh> = std::thread::scope(|s| {
             let specs = bodies.iter().flat_map(|b| &b.solids).filter(|s| wanted.contains(&s.name));
-            let one = |spec| Some((spec, nihilo_solid::build(spec).ok()?.mesh(ERROR_MM).ok()?));
+            let kept = &kept;
+            let one = move |spec: &'b SolidSpec| {
+                let name = kept::name(&[&kept::without_places(spec)]);
+                let mesh = match kept.get(&name) {
+                    Some((corners, triangles)) => Mesh { corners, triangles },
+                    None => {
+                        let mesh = nihilo_solid::build(spec).ok()?.mesh(ERROR_MM).ok()?;
+                        kept.put(&name, &(&mesh.corners, &mesh.triangles));
+                        mesh
+                    }
+                };
+                Some((spec, mesh))
+            };
             let running: Vec<_> = specs.map(|spec| s.spawn(move || one(spec))).collect();
             let all = running.into_iter().map(|r| r.join().unwrap_or_else(|e| std::panic::resume_unwind(e)));
             all.flatten().map(|(spec, mesh): (&SolidSpec, Mesh)| (spec.name.as_str(), mesh)).collect()
