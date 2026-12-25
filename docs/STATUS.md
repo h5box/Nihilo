@@ -745,7 +745,11 @@ motor, 0.0129 Nm and its teeth. Controller, gate driver (DRV8353S), encoder (AS5
 product r4.11; the chip is ours in LQFP-64 with its flash set to 512 KiB for this test. Not those of the product are transistors, CAN
 transceiver and capacitors, and 3.3 V come from outside. For this
 test the constants of the motor were written into it. In `crates/nihilo/tests/moteus.rs` the maker's own tool, moteus_tool 1.1.3 and unchanged too,
-measures them (TBD). Not tried is its second encoder port. The simulation names eleven things and goes on as if nothing were; what
+measures them as its user would, over CAN FD with a free shaft: 14 poles; 299.6 rpm/V, and 302.3 with `--cal-motor-power 5`, where
+the constants of our motor come to 302.1 and the maker's page says 304; 0.060 and 0.064 ohm for a winding, a transistor and a shunt that come to 0.061; 33.1 and 33.3 uH, which is 17 % above the 28.6 uH that our motor has. By the
+formula of its way of measuring it should read about so much too high, but that has not been checked separately. That takes half an hour and is left out unless asked for:
+`NIHILO_MOTEUS=PYTHON cargo test --release --locked -p nihilo --test moteus -- --ignored`, with a Python that has
+tools/moteus.txt. Not tried is its second encoder port. The simulation names eleven things and goes on as if nothing were; what
 a real chip does then we have not measured. Looked up in RM0440 and DS12288: the converters run at 85 MHz where table 66 gives 60 MHz for one and
 52 MHz for all of them, a slow channel is sampled for 2.5 clocks where table 67 begins with 6.5, 170 MHz with the regulator not in its boost mode, whose
 register is written while its clock is off, and a converter is given its sequence after its start. After the package of
