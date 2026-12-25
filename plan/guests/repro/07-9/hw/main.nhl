@@ -1,0 +1,36 @@
+use passive
+use transistor/mosfet
+use connector/screw-terminal
+
+device Repro079 {
+    brief "Minimal repro of self-inflicted F014 pour neck around thermal vias inside a high-current room"
+
+    net V24 24V amps 2.5A
+    net PH_U amps 5A volts 24V
+    net GND ground
+
+    j_in: Screw2
+    j_in.P1 -- V24
+    j_in.P2 -- GND
+
+    q1: Bsc014n06ns
+    q1.D -- V24
+    q1.S -- PH_U
+    q1.G -- r_g: Res(10k) -- GND
+
+    V24 -- r_load: Res(10k) -- GND
+
+    j_out: Screw2
+    j_out.P1 -- PH_U
+    j_out.P2 -- GND
+
+    board {
+        size 40mm x 30mm
+        screws "M3" inset 4mm
+        layers 2
+        rules { track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.2mm }
+        place j_in edge left
+        place j_out edge right
+        test-points none
+    }
+}
