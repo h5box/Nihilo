@@ -23,6 +23,9 @@ const DEEP_MM: f64 = 0.1;
 const ERROR_MM: f64 = 0.02;
 /// Farther from one recorded moment to the next is a way that nobody knows.
 const GAP_MM: f64 = 5.0;
+/// Two links on one joint that hit each other so close to rest were not drawn to be compared.
+const DRAWN_DEG: f64 = 1.0;
+const DRAWN_MM: f64 = 1.0;
 /// Of a list so many are named.
 const NAMED: usize = 4;
 
@@ -45,6 +48,10 @@ pub struct Hits<'a> {
     things: Vec<Thing>,
     /// Two of the things each.
     pairs: Vec<(usize, usize)>,
+    /// The same for two links on one joint: made to be in one another there, but not to hit each other elsewhere.
+    joined: Vec<(usize, usize)>,
+    /// What stands in each other at rest or as good as, and links without a shape: not compared.
+    skipped: Vec<String>,
     /// What cannot be judged at all.
     pub notes: Diags,
 }
@@ -57,6 +64,58 @@ struct Hit {
     place_mm: [f64; 3],
     deep_mm: f64,
     deepest_at: f64,
+}
+
+/// How far a joint gets one way, rad or m.
+struct Reach {
+    /// Of its range.
+    end: f64,
+    /// Up to here nothing is in the way.
+    free: f64,
+    hit: Option<Block>,
+}
+
+struct Block {
+    pair: (usize, usize),
+    from: f64,
+    deep_mm: f64,
+    deepest: f64,
+    /// Where it is free again.
+    until: Option<f64>,
+}
+
+/// What [`Hits::ranges`] says about a machine, and what it did not look at, from an earlier run if nothing has changed that
+/// it reads.
+pub fn ranges(m: &Machine, bodies: Option<&Bodies>) -> (Diags, String) {
+    if m.joints.iter().all(|j| j.kind == JointKind::Fixed) {
+        return Default::default();
+    }
+    let look = || {
+        let (moving, _) = Moving::new(m, |_| None);
+        let hits = Hits::new(m, &moving, bodies);
+        let mut text = String::new();
+        if !hits.skipped.is_empty() {
+            text = format!(
+                "  not looked at: what a joint can reach with {}: in each other at rest, or without a shape\n",
+                listed(&hits.skipped)
+            );
+        }
+        (hits.ranges(), text)
+    };
+    let Some(b) = bodies else { return look() };
+    let store = Kept::new(&b.project, "ranges");
+    let parts = [kept::without_places(&(&m.links, &m.joints)), kept::without_places(&(&b.solids, &b.assemblies))];
+    let name = kept::name(&parts.each_ref().map(String::as_str));
+    let (mut found, text): (Diags, String) = store.get(&name).unwrap_or_else(|| {
+        let found = look();
+        store.put(&name, &found);
+        found
+    });
+    // The line of a joint may have moved since.
+    for d in found.0.iter_mut().filter(|d| d.code == "J028") {
+        d.span = m.joints.iter().find(|j| d.data["joint"] == *j.name).and_then(|j| j.origin.clone());
+    }
+    (found, text)
 }
 
 fn place(p: &space::Pose) -> Pose {
@@ -85,6 +144,12 @@ fn solids_of(name: &str, all: &[AssemblySpec]) -> Vec<(String, Pose)> {
         p.places.iter().flat_map(move |at| own.clone().into_iter().map(|(name, inner)| (name, inner.then(at))))
     })
     .collect()
+}
+
+/// The farthest way of any corner from one place to another.
+fn farthest(whole: &BTreeMap<usize, Ends>, a: &[Pose], b: &[Pose]) -> f64 {
+    let far = |p: [f64; 3], q: [f64; 3]| (0..3).map(|i| (p[i] - q[i]).powi_(2)).sum::<f64>().sqrt();
+    whole.iter().flat_map(|(l, ends)| corners(*ends).map(|c| far(a[*l].point(c), b[*l].point(c)))).fold(0.0, f64::max)
 }
 
 fn listed(all: &[String]) -> String {
@@ -154,19 +219,37 @@ impl<'a> Hits<'a> {
             let text = format!("not judged: {}, of which no solid can be made", listed(&lost));
             notes.push(Diag::warning("J026", text).help("`nihilo solids` tells what is wrong with it"));
         }
-        let mut out = Hits { m, moving, things, pairs: Vec::new(), notes };
-        let apart = out.apart();
-        for (i, a) in out.things.iter().enumerate() {
-            let more = out.things.iter().enumerate().skip(i + 1);
-            out.pairs.extend(more.filter(|(_, b)| apart.contains(&(a.link.min(b.link), a.link.max(b.link)))).map(|(j, _)| (i, j)));
-        }
-        if out.pairs.is_empty() {
+        let mut out = Hits { m, moving, things, pairs: Vec::new(), joined: Vec::new(), skipped: Vec::new(), notes };
+        let [apart, joined] = out.apart();
+        let of = |among: &BTreeSet<(usize, usize)>| {
+            let mut pairs = Vec::new();
+            for (i, a) in out.things.iter().enumerate() {
+                let more = out.things.iter().enumerate().skip(i + 1);
+                pairs.extend(more.filter(|(_, b)| among.contains(&(a.link.min(b.link), a.link.max(b.link)))).map(|(j, _)| (i, j)));
+            }
+            pairs
+        };
+        (out.pairs, out.joined) = (of(&apart), of(&joined));
+        if out.pairs.is_empty() && out.joined.is_empty() {
             return out;
         }
         // Whoever draws two solids in one another means something else than that they hit each other there.
         let rest = out.places(&moving.bodies.at_start());
-        let within: BTreeSet<(usize, usize)> = out.meetings(&rest).into_iter().map(|(pair, _)| pair).collect();
+        let within: BTreeSet<(usize, usize)> = out.meetings(&out.pairs, &rest).into_iter().map(|(pair, _)| pair).collect();
         out.pairs.retain(|p| !within.contains(p));
+        // A shaft in its hub is meant to be there.
+        let mut hubs: BTreeSet<(usize, usize)> = out.meetings(&out.joined, &rest).into_iter().map(|(pair, _)| pair).collect();
+        // And two boxes that touch where the joint is were drawn to show what turns, not how it is made.
+        for (j, &link) in m.joints.iter().zip(&moving.joints).filter(|(j, _)| j.kind != JointKind::Fixed) {
+            let little = if j.kind == JointKind::Slide { DRAWN_MM * 1e-3 } else { DRAWN_DEG.to_radians() };
+            for way in [-little, little] {
+                let mut angles = moving.bodies.at_start();
+                angles[link] += way;
+                hubs.extend(out.meetings(&out.joined, &out.places(&angles)).into_iter().map(|(pair, _)| pair));
+            }
+        }
+        out.joined.retain(|p| !hubs.contains(p));
+        out.skipped = within.iter().chain(&hubs).map(|p| out.named(*p)).chain(bare.iter().cloned()).collect();
         if !within.is_empty() {
             let named: Vec<String> = within.iter().map(|p| out.named(*p)).collect();
             let text = format!("not judged: {}, which stand in each other while all joints are at rest", listed(&named));
@@ -180,8 +263,9 @@ impl<'a> Hits<'a> {
         out
     }
 
-    /// Links that must not meet: all but those that are rigid with each other or on both sides of one joint. Lower index first.
-    fn apart(&self) -> BTreeSet<(usize, usize)> {
+    /// Links that must not meet: all but those that are rigid with each other or on both sides of one joint; and those on both
+    /// sides of one. Lower index first.
+    fn apart(&self) -> [BTreeSet<(usize, usize)>; 2] {
         let links = &self.moving.bodies.links;
         let mut rigid: Vec<usize> = Vec::new();
         for (i, l) in links.iter().enumerate() {
@@ -198,16 +282,18 @@ impl<'a> Hits<'a> {
                 return Some(group);
             }
         };
-        let mut out = BTreeSet::new();
+        let (mut out, mut joined) = (BTreeSet::new(), BTreeSet::new());
         for a in 0..links.len() {
             for b in a + 1..links.len() {
                 let (x, y) = (rigid[a], rigid[b]);
-                if x != y && carrier(x) != Some(y) && carrier(y) != Some(x) {
-                    out.insert((a, b));
+                if x == y {
+                    continue;
                 }
+                let across = carrier(x) == Some(y) || carrier(y) == Some(x);
+                (if across { &mut joined } else { &mut out }).insert((a, b));
             }
         }
-        out
+        [out, joined]
     }
 
     fn named(&self, (a, b): (usize, usize)) -> String {
@@ -228,11 +314,179 @@ impl<'a> Hits<'a> {
         a.hard.common(&at[a.link], &b.hard, &at[b.link]).filter(|c| c.thick_mm > DEEP_MM)
     }
 
-    /// All pairs that stand in one another.
-    fn meetings(&self, at: &[Pose]) -> Vec<((usize, usize), Common)> {
+    /// Those of the pairs that stand in one another.
+    fn meetings(&self, pairs: &[(usize, usize)], at: &[Pose]) -> Vec<((usize, usize), Common)> {
         let boxes: Vec<Ends> = self.things.iter().map(|t| around(t.ends, &at[t.link])).collect();
         let near = |(a, b): (usize, usize)| (0..3).all(|i| boxes[a].0[i] <= boxes[b].1[i] && boxes[b].0[i] <= boxes[a].1[i]);
-        self.pairs.iter().filter(|p| near(**p)).filter_map(|p| Some((*p, self.meet(*p, at)?))).collect()
+        pairs.iter().filter(|p| near(**p)).filter_map(|p| Some((*p, self.meet(*p, at)?))).collect()
+    }
+
+    /// The box around each link, whose corners go farther than anything in it.
+    fn whole(&self) -> BTreeMap<usize, Ends> {
+        let mut whole: BTreeMap<usize, Ends> = BTreeMap::new();
+        for t in &self.things {
+            let ends = whole.entry(t.link).or_insert(t.ends);
+            *ends = ([0, 1, 2].map(|i| ends.0[i].min(t.ends.0[i])), [0, 1, 2].map(|i| ends.1[i].max(t.ends.1[i])));
+        }
+        whole
+    }
+
+    /// Whether the source promises angles that a joint cannot reach: each is turned from one end of its range to the other while all
+    /// others are at rest, and then two at a time stand at their ends.
+    pub fn ranges(&self) -> Diags {
+        let turning: Vec<usize> = (0..self.m.joints.len()).filter(|j| self.m.joints[*j].kind != JointKind::Fixed).collect();
+        let all: Vec<[Reach; 2]> = std::thread::scope(|s| {
+            let running: Vec<_> = turning.iter().map(|&j| s.spawn(move || [-1.0, 1.0].map(|way| self.turned(j, way)))).collect();
+            running.into_iter().map(|r| r.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+        });
+        let mut out = Diags(turning.iter().zip(&all).filter_map(|(&j, reach)| self.promised(j, reach)).collect());
+        let ends = |i: usize| all[i].each_ref().map(|r| (turning[i], r.free));
+        let mut seen = Vec::new();
+        for a in 0..turning.len() {
+            for b in a + 1..turning.len() {
+                for (first, second) in ends(a).into_iter().flat_map(|x| ends(b).map(|y| (x, y))) {
+                    let mut angles = self.moving.bodies.at_start();
+                    for (j, value) in [first, second] {
+                        angles[self.moving.joints[j]] = value;
+                    }
+                    let at = self.places(&angles);
+                    let met = [&self.pairs, &self.joined]
+                        .iter()
+                        .flat_map(|p| self.meetings(p, &at))
+                        .max_by(|x, y| x.1.thick_mm.total_cmp(&y.1.thick_mm));
+                    seen.extend(met.map(|(pair, c)| {
+                        let of = |(j, value): (usize, f64)| format!("{} {}", self.m.joints[j].name, self.shown(j, value));
+                        format!("{} and {}: {}, {:.1} mm deep", of(first), of(second), self.named(pair), c.thick_mm)
+                    }));
+                }
+            }
+        }
+        if !seen.is_empty() {
+            let text =
+                format!("two joints at the ends of their ranges, all others at rest, and links stand in each other: {}", listed(&seen));
+            let help = "each joint alone is free there, so no `range` helps: the firmware or the computer that leads has to keep out of these poses; \
+                        `sim` tells for the way of a scenario";
+            out.push(Diag::note("J028", text).help(help));
+        }
+        out
+    }
+
+    fn shown(&self, joint: usize, value: f64) -> String {
+        let (scale, unit) = if self.m.joints[joint].kind == JointKind::Slide { (1e3, "mm") } else { (180.0 / std::f64::consts::PI, "deg") };
+        format!("{}{unit}", (value * scale * 10.0).round() / 10.0 + 0.0)
+    }
+
+    /// Turns one joint from rest to the end of its range.
+    fn turned(&self, joint: usize, way: f64) -> Reach {
+        let link = self.moving.joints[joint];
+        let start = self.moving.bodies.at_start();
+        let from = start[link];
+        let range = self.moving.bodies.links[link].joint.axis().and_then(|a| a.range);
+        let end = match range {
+            Some((low, high)) => {
+                if way < 0.0 {
+                    low
+                } else {
+                    high
+                }
+            }
+            None if self.m.joints[joint].kind == JointKind::Slide => from,
+            None => way * std::f64::consts::PI,
+        };
+        let mut reach = Reach { end, free: end, hit: None };
+        // Only what is on different sides of the joint moves against each other.
+        let links = &self.moving.bodies.links;
+        let mut moved = vec![false; links.len()];
+        for i in 0..links.len() {
+            moved[i] = i == link || links[i].parent.is_some_and(|p| moved[p]);
+        }
+        let across = |p: &&(usize, usize)| moved[self.things[p.0].link] != moved[self.things[p.1].link];
+        let pairs: Vec<(usize, usize)> = self.pairs.iter().chain(&self.joined).filter(across).copied().collect();
+        let place = |value: f64| {
+            let mut angles = start.clone();
+            angles[link] = value;
+            self.places(&angles)
+        };
+        let mut whole = self.whole();
+        whole.retain(|l, _| moved[*l]);
+        // How far a point goes at most for one radian or one metre, and so how many looks it takes.
+        let small = 1e-3;
+        let fast = farthest(&whole, &place(from), &place(from + small)) / small;
+        let steps = ((end - from).abs() * fast / STEP_MM).ceil().max(1.0) as usize;
+        if pairs.is_empty() || end == from {
+            return reach;
+        }
+        let mut last = from;
+        for k in 1..=steps {
+            let value = from + (end - from) * k as f64 / steps as f64;
+            let met = self.meetings(&pairs, &place(value)).into_iter().max_by(|x, y| x.1.thick_mm.total_cmp(&y.1.thick_mm));
+            match (&mut reach.hit, met) {
+                (None, Some((pair, c))) => {
+                    let (mut free, mut hit, mut first) = (last, value, pair);
+                    for _ in 0..20 {
+                        let middle = f64::midpoint(free, hit);
+                        match self.meetings(&pairs, &place(middle)).first() {
+                            Some(m) => (hit, first) = (middle, m.0),
+                            None => free = middle,
+                        }
+                    }
+                    reach.free = free;
+                    reach.hit = Some(Block { pair: first, from: hit, deep_mm: c.thick_mm, deepest: value, until: None });
+                }
+                (Some(h), Some((_, c))) => {
+                    if h.until.is_none() && c.thick_mm > h.deep_mm {
+                        (h.deep_mm, h.deepest) = (c.thick_mm, value);
+                    }
+                }
+                (Some(h), None) => h.until = h.until.or(Some(value)),
+                (None, None) => {}
+            }
+            last = value;
+        }
+        reach
+    }
+
+    /// The error, if one end or both cannot be reached.
+    fn promised(&self, joint: usize, reach: &[Reach; 2]) -> Option<Diag> {
+        let j = &self.m.joints[joint];
+        let mut said = Vec::new();
+        let mut about = BTreeSet::new();
+        let mut data = Vec::new();
+        for r in reach {
+            let Some(h) = &r.hit else { continue };
+            let [a, b] = [h.pair.0, h.pair.1].map(|i| self.moving.bodies.links[self.things[i].link].name.as_str());
+            about.extend([a, b]);
+            let until = h.until.map_or(String::new(), |u| format!(", and is free again only at {}", self.shown(joint, u)));
+            said.push(format!(
+                "on its way to {} {a} hits {b} from {} on: {} meet first, up to {:.1} mm deep at {}{until}",
+                self.shown(joint, r.end),
+                self.shown(joint, h.from),
+                self.named(h.pair),
+                h.deep_mm,
+                self.shown(joint, h.deepest)
+            ));
+            data.push(
+                json!({ "end": r.end, "from": h.from, "links": [a, b], "deep_mm": h.deep_mm, "deepest_at": h.deepest, "until": h.until }),
+            );
+        }
+        if said.is_empty() {
+            return None;
+        }
+        // To the next whole degree or millimetre before it.
+        let (scale, unit) = if j.kind == JointKind::Slide { (1e3, "mm") } else { (180.0 / std::f64::consts::PI, "deg") };
+        let free = |r: &Reach| if r.hit.is_some() { (r.free * scale).trunc() } else { (r.end * scale * 1e6).round() / 1e6 } + 0.0;
+        let help = format!(
+            "with all other joints at rest `range {}{unit}..{}{unit}` is free; or change the shape of one of the two",
+            free(&reach[0]),
+            free(&reach[1])
+        );
+        let text = format!("{} cannot go as far as its `range` says: {}", j.name, said.join("; and "));
+        let mut d =
+            Diag::error("J028", text).at_opt(j.origin.as_ref()).about(&*j.name).help(help).data(json!({ "joint": j.name, "ends": data }));
+        for link in about {
+            d = d.about(link);
+        }
+        Some(d)
     }
 
     /// What hits what on the way that a scenario took.
@@ -242,21 +496,13 @@ impl<'a> Hits<'a> {
             return out;
         }
         let angles = |i: usize| -> Vec<f64> { motion.links.iter().map(|t| t.angle[i]).collect() };
-        // The box around each link, whose corners go farther than anything in it.
-        let mut whole: BTreeMap<usize, Ends> = BTreeMap::new();
-        for t in &self.things {
-            let ends = whole.entry(t.link).or_insert(t.ends);
-            *ends = ([0, 1, 2].map(|i| ends.0[i].min(t.ends.0[i])), [0, 1, 2].map(|i| ends.1[i].max(t.ends.1[i])));
-        }
-        let farthest = |a: &[Pose], b: &[Pose]| {
-            let far = |p: [f64; 3], q: [f64; 3]| (0..3).map(|i| (p[i] - q[i]).powi_(2)).sum::<f64>().sqrt();
-            whole.iter().flat_map(|(l, ends)| corners(*ends).map(|c| far(a[*l].point(c), b[*l].point(c)))).fold(0.0, f64::max)
-        };
+        let whole = self.whole();
+        let farthest = |a: &[Pose], b: &[Pose]| farthest(&whole, a, b);
         let mut hits: BTreeMap<(usize, usize), Hit> = BTreeMap::new();
         let mut widest = 0.0_f64;
         let mut looked = motion.at[0];
         let mut look = |seconds: f64, at: &[Pose]| {
-            for (pair, c) in self.meetings(at) {
+            for (pair, c) in self.meetings(&self.pairs, at) {
                 let links = (self.things[pair.0].link, self.things[pair.1].link);
                 let hit = hits.entry(links).or_insert_with(|| {
                     let mut hit = Hit {

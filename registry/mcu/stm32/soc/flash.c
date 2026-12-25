@@ -30,6 +30,9 @@ enum {
 #define F_PG BIT(0)
 #define F_PER BIT(1)
 #define F_MER BIT(2)
+/* Erases that a page takes: NEND in table 47 of DS12589 (STM32G431), 48 of DS12288 (STM32G474) and 45 of DS12992
+ * STM32G031, each at least 10 kcycles up to 105 °C. */
+#define FLASH_CYCLES 10e3
 #define F_PAGE(cr) ((cr) >> 3 & 127)
 #define F_BKER BIT(11)
 #define F_MER2 BIT(15)
@@ -114,6 +117,7 @@ static void flash_erases(nh_part *p, chip *c) {
     c->flash.erases = what == F_PER ? F_PAGE(cr) * FLASH_PAGE : 0;
     c->flash.erasing = what == F_PER ? FLASH_PAGE : FLASH_BYTES;
     flash_wipes(p, c->flash.erases, c->flash.erasing, false);
+    nh_wears(p, FLASH_BASE + c->flash.erases, c->flash.erasing, FLASH_CYCLES);
     flash_starts(p, c, what == F_PER ? ERASE_TIME : MASS_ERASE_TIME);
 }
 

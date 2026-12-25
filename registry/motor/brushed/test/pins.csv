@@ -1,0 +1,12 @@
+# "Pololu 37D Metal Gearmotors", page 4, "Lead Color" and "Function". The numbers of the wires are ours.
+part,pad,name,kind
+Pololu4753,1,M1,passive
+Pololu4753,2,M2,passive
+Pololu4753,3,GND,ground
+Pololu4753,4,VCC,power-in
+Pololu4753,5,A,output
+Pololu4753,6,B,output
+Pololu4753,7,SHAFT,passive
+Pololu4743,1,M1,passive
+Pololu4743,2,M2,passive
+Pololu4743,3,SHAFT,passive

@@ -31,10 +31,29 @@ pub fn short(d: &Design, r: &Results) -> String {
     }
     s.push_str(&warmest(d, &r.physics));
     match &r.test {
-        Some(t) => s += &found_by_test(d, &t.coverage),
+        Some(t) => {
+            s += &found_by_test(d, &t.coverage);
+            if !t.no_jig.is_empty() {
+                let _ = writeln!(
+                    s,
+                    "          THERE IS NO JIG for it, and the package has none: hold the contacts by hand, see test/jig.md, or"
+                );
+                t.no_jig.iter().for_each(|x| {
+                    let _ = writeln!(s, "          {}", with_help(x));
+                });
+            }
+        }
         None => s += "test      not worked out yet\n",
     }
     s + &size_and_cost(d, &r.cost, r.outside.as_ref(), r.weight.as_ref(), r.enclosure.is_some())
+}
+
+/// What is wrong and what would help, in one line.
+pub fn with_help(x: &Diag) -> String {
+    match &x.help {
+        Some(help) => format!("{help} ({})", x.message),
+        None => x.message.clone(),
+    }
 }
 
 /// Whole parts that a board may lack and pass all the same, by their names in the source. Of
@@ -135,6 +154,17 @@ pub fn size_and_cost(d: &Design, c: &CostReport, outside: Option<&Outside>, weig
         let with = o.with.as_ref().map_or("with all that stands over its edges".into(), |a| format!("as {a} is put together"));
         let _ = writeln!(s, "size      {} mm {with}", o.shown());
     }
+    let plugged = outside.and_then(|o| o.plugged.as_ref());
+    if s.is_empty() && (plugged.is_some() || plugs(d).is_some()) {
+        let (x, y, z) = d.size_mm();
+        let _ = writeln!(s, "size      {x:.1} x {y:.1} x {z:.1} mm");
+    }
+    if let Some((mm, who)) = plugged {
+        let _ = writeln!(s, "          {} mm with the plugs in {}, without their cables", crate::outside::shown(*mm), who.join(", "));
+    }
+    if let Some(plugs) = plugs(d) {
+        let _ = writeln!(s, "          without what is plugged into {plugs}: a plug in its socket makes it larger");
+    }
     if let Some(w) = weight {
         let _ = writeln!(s, "weight    {}", w.shown());
     }
@@ -156,6 +186,16 @@ pub fn size_and_cost(d: &Design, c: &CostReport, outside: Option<&Outside>, weig
         let _ = writeln!(s, "          {}: {}", x.what, x.basis);
     }
     s
+}
+
+/// Sockets of which nobody knows how far the plug stands out, by their names in the source.
+pub fn plugs(d: &Design) -> Option<String> {
+    // The slider of a switch comes through the wall like a plug, and is in the size.
+    let socket = |id: PartId| {
+        d.def(id).class != PartClass::Switch && d.body(id).openings.iter().any(|o| o.kind == OpeningKind::Plug && o.plugged_mm.is_none())
+    };
+    let names: Vec<&str> = d.real_parts().filter(|(id, _)| socket(*id)).map(|(_, p)| p.path.as_str()).collect();
+    (!names.is_empty()).then(|| names.join(", "))
 }
 
 /// What is not in the size of the enclosure.
@@ -619,6 +659,7 @@ mod tests {
             category: "esd".into(),
             verdict: Verdict::Recovered,
             tolerated: Verdict::Recovered,
+            judged_by: None,
             findings: Vec::new(),
             at: 0.0,
             reproduce: String::new(),
@@ -719,8 +760,22 @@ mod tests {
                     harmless: vec![2],
                 },
                 jig: Vec::new(),
+                no_jig: Vec::new(),
             }),
         }
+    }
+
+    #[test]
+    fn only_sockets_take_plugs() {
+        let mut p = Project::detached();
+        let source = "use connector/jst-gh\nuse switch/msk12c02\ndevice X {\nnet A\nnet GND ground\nj: Gh3\nj.P1 -- A\nj.P2 -- GND\nj.P3 -- GND\n\
+                      s: SWITCH\nboard { size 40mm x 30mm }\n}";
+        let switch = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry/switch/msk12c02/package.nhl")).unwrap();
+        let name = switch.split("\npart ").nth(1).unwrap().split_whitespace().next().unwrap();
+        p.overlay.insert(p.manifest.device.hardware.clone(), source.replace("SWITCH", name));
+        let c = compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        assert_eq!(plugs(&d).as_deref(), Some("j"));
     }
 
     #[test]

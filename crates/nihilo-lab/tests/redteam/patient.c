@@ -165,6 +165,10 @@ static bool lost; /* for good, after an error on the bus */
 static uint32_t pressed;
 #endif
 
+#ifdef COMPARES_MOMENTS
+static uint32_t measured;
+#endif
+
 static void report(void) {
     static uint8_t failures;
 #ifdef GIVES_UP
@@ -209,6 +213,9 @@ static void report(void) {
         return;
     }
     failures = 0;
+#ifdef COMPARES_MOMENTS
+    measured = hal_millis();
+#endif
 #ifdef MEASURES_WITH_ITS_SUPPLY
     /* takes what the battery gives today for the reference, and more than once */
     for (int i = 0; i < 3; i++)
@@ -330,6 +337,27 @@ static void count_press(void) {
 }
 #endif
 
+#ifdef BRIGHTER_AND_DARKER
+/* Four steps of light. A second button takes one back; the level outlives everything but the supply. */
+static unsigned level;
+
+static void watch_darker(uint32_t now) {
+    static uint32_t since;
+    static bool stable, raw;
+    bool down = !hal_pin_read(BOARD_DARKER);
+    if (down != raw) {
+        raw = down;
+        since = now;
+    }
+    if (raw != stable && now - since >= DEBOUNCE_MS) {
+        stable = raw;
+        if (stable && level > 0)
+            level--;
+    }
+    light = level > 0;
+}
+#endif
+
 /* One flash for every press, however the contact bounces. */
 static void watch_button(uint32_t now) {
     static uint32_t since, flash;
@@ -348,8 +376,11 @@ static void watch_button(uint32_t now) {
 #ifdef COUNTS_PRESSES
             count_press();
 #endif
-#ifdef TOGGLES
+#if defined TOGGLES
             light = !light;
+#elif defined BRIGHTER_AND_DARKER
+            if (level < 4)
+                level++;
 #else
             light = false;
             flash = now;
@@ -374,6 +405,9 @@ int main(void) {
     hal_pin_mode(BOARD_HEATER, HAL_OUT);
 #endif
     hal_pin_mode(BOARD_BUTTON, HAL_IN_PULLUP);
+#ifdef BRIGHTER_AND_DARKER
+    hal_pin_mode(BOARD_DARKER, HAL_IN_PULLUP);
+#endif
     hal_uart_init(BOARD_SERIAL, 115200);
     hal_pin_write(BOARD_BUS.sda, true);
     hal_pin_write(BOARD_BUS.scl, true);
@@ -403,10 +437,20 @@ int main(void) {
     hal_watchdog_start(500);
 #endif
     uint32_t next = hal_millis();
+#ifdef COMPARES_MOMENTS
+    measured = next;
+#endif
     for (;;) {
         uint32_t now = hal_millis();
         listen();
         watch_button(now);
+#ifdef COMPARES_MOMENTS
+        if (now > measured + 4 * PERIOD_MS)
+            hal_uart_puts(BOARD_SERIAL, "ERR late\n");
+#endif
+#ifdef BRIGHTER_AND_DARKER
+        watch_darker(now);
+#endif
         if ((int32_t)(now - next) >= 0) {
             next += PERIOD_MS;
             hal_watchdog_feed();

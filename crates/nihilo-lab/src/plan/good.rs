@@ -5,10 +5,12 @@ use super::bad::resolution;
 use super::bench::{Bench, Reading, Room, Stand, volts_text};
 use super::draft::Candidate;
 use super::limits::{self, passes};
+use super::plain;
 use super::spread::{self, Factor, Spread};
 use super::station;
 use crate::Watch;
 use crate::crew::Clock;
+use crate::kept::Keep;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -25,7 +27,7 @@ pub fn run(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn(u
 }
 
 /// What else there is to know about a board that went through the test.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Aside {
     /// Its [pace](Bench::pace).
     pub pace: f64,
@@ -121,6 +123,7 @@ pub fn ranges(
     around: &Surroundings,
     all: &mut Vec<Candidate>,
     notes: &mut Vec<Diag>,
+    keep: &Keep,
     w: &mut Watch,
 ) -> Result<(Ranges, f64), Diags> {
     let factors = around.factors;
@@ -152,9 +155,17 @@ pub fn ranges(
         let (readings, aside) = tried(good, factors, if spread::one_of_few(board, runs) { &steps } else { &steps[..quick] }, edge)?;
         Ok((readings.into_iter().map(|r| vec![r]).collect(), aside))
     };
-    let mut clock = Clock::new(boards.len());
-    let news = |n: usize, _: &_| clock.strikes(n, 16).then(|| format!("test plan: {n} of {} good boards{}", boards.len(), clock.left(n)));
-    let done = w.each(&boards, one, news)?;
+    // Which step comes last for whom depends on the candidates.
+    let asked = plain(&(&steps, quick));
+    let jobs: Vec<(usize, Board)> = boards.into_iter().enumerate().collect();
+    let done = w.each_kept(
+        &jobs,
+        keep,
+        |(i, _)| format!("good {i} {asked}"),
+        |(_, board)| one(board),
+        16,
+        |n, of| format!("test plan: {n} of {of} good boards"),
+    )?;
     let (done, mut asides): (Vec<_>, Vec<Aside>) = done.into_iter().collect::<Result<Vec<_>, Diag>>()?.into_iter().unzip();
     let pace = asides.iter().map(|a| a.pace).fold(0.0, f64::max);
     let of_runs: Vec<(usize, Aside)> = asides.split_off(1 + computers + placed).into_iter().enumerate().collect();

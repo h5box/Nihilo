@@ -13,7 +13,7 @@ part M7 {
     // The simulated one stops conducting at once. It breaks down at 1200 V, an estimate.
     model { diode d A K is 1.2e-11A n 1.577 rs 73mohm cj 15pF bv 1200V rbv 1ohm }
     // `watts` is what brings the junction from 25 C to 150 C in still air.
-    rating { amps 1A; peak-amps 30A; volts 1000V; watts 1.67W; theta-ja 75C/W; junction -55C..150C; ambient -55C..150C }
+    rating { amps 1A; peak-amps 30A; surge 8.3ms; volts 1000V; watts 1.67W; theta-ja 75C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "MDD(Microdiode Semiconductor)"; mpn "M7"; lcsc "C95872"
         cpl 0deg; basic

@@ -37,5 +37,6 @@ part Srd05 {
         pad 4 tht circle 2.8mm x 2.8mm at 6.2mm 6mm drill 1.3mm
         pad 5 tht circle 2.5mm x 2.5mm at -6mm 6mm drill 1.3mm
     }
+    // No opening: its contacts are in a case of their own.
     body 19.2mm x 15.6mm x 15.8mm leads 3mm color "#1c5fa8"
 }

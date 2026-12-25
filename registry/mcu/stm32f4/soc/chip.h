@@ -108,7 +108,7 @@ enum {
     W(CAN1, can_due, 0) W(CAN2, can_due, 1) W(DAC1, dac_due, 0) W(DAC2, dac_due, 1) \
     W(FLASH, flash_due, 0) W(IWDG, iwdg_due, 0) W(IWDG_UPDATE, iwdg_updated, 0) \
     W(USB_RESET, usb_reset_due, 0) W(USB_QUIET, usb_quiet_due, 0) \
-    W(CRYSTAL, crystal_due, 0)
+    W(CRYSTAL, crystal_due, 0) W(FUNCTIONS, functions_due, 0)
 /* clang-format on */
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST(WAIT_NUMBER) WAITS };
@@ -133,7 +133,7 @@ typedef struct port {
 /* TIM1 to TIM14, counted from 0; four channels, the external trigger and the break */
 enum { TIMERS = 14, INPUTS = 6 };
 typedef struct timer {
-    uint32_t cr1, cr2, smcr, dier, flags, ccmr[2], ccer, bdtr;
+    uint32_t cr1, cr2, smcr, dier, flags, ccmr[2], ccer, bdtr, dcr;
     uint32_t cnt, psc, arr, repeat, ccr[4];
     uint32_t psc_now, arr_now, repeat_left, ccr_now[4], ccmr_now[2], ccer_now; /* preloaded ones in use */
     uint32_t top;                                                              /* the highest count it can hold */
@@ -216,7 +216,7 @@ typedef struct dac {
 
 enum { USARTS = 6 };
 typedef struct usart {
-    uint32_t cr1, cr2, cr3, brr;
+    uint32_t cr1, cr2, cr3, brr, gtpr;
     uint32_t flags;         /* those of SR that something sets; TXE and RXNE follow from the rest */
     uint32_t seen;          /* those that the first step of clearing them has read, RM 30.6.1 */
     bool calls;             /* its interrupt */
@@ -265,6 +265,7 @@ typedef struct bxcan {
     uint8_t told, calls;     /* what the runtime knows of it, and its interrupts */
     bool alone;              /* the frame on its way does not leave the chip */
     bool joined, off;        /* takes part in the bus; bus-off */
+    bool noted;              /* that it went off */
 } bxcan;
 typedef struct can_filters {
     uint32_t fmr, fm, fs, ffa, fa, bank[CAN_BANKS][2];
@@ -399,7 +400,7 @@ struct chip {
 
     struct {
         uint32_t cr, pllcfgr, cfgr, cir, bdcr, csr;
-        uint32_t reset[BUSES], on[BUSES];
+        uint32_t reset[BUSES], on[BUSES], in_sleep[BUSES];
         uint64_t sysclk, hclk; /* periods in femtoseconds */
         uint64_t period[5];    /* of the oscillators and of the VCO, see clock.c */
     } rcc;
