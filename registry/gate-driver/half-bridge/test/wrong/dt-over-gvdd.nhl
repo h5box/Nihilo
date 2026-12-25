@@ -1,0 +1,44 @@
+// C004
+// TI DRV8300 ZHCSMX4D (SLVSFG5) Table 7.1 p. 6 limits DT to -0.3 V..VGVDD + 0.3 V;
+// 15 V on DT with GVDD = 12 V exceeds the 12.3 V ceiling.
+use gate-driver/half-bridge
+use passive
+use world/bench-supply
+
+device DtOverGvdd {
+    net V12 12V
+    net V15 15V
+    net GND ground
+
+    ic: Drv8300d
+    ic.GVDD -- V12
+    ic.GND -- GND
+    ic.PAD -- GND
+    ic.MODE -- GND
+    ic.DT -- V15
+    ic.INHA -- GND
+    ic.INLA -- GND
+    ic.INHB -- GND
+    ic.INLB -- GND
+    ic.INHC -- GND
+    ic.INLC -- GND
+    ic.SHA -- GND
+    ic.SHB -- GND
+    ic.SHC -- GND
+    ic.BSTA -- c1: Cap(100nF) -- ic.SHA
+    ic.BSTB -- c2: Cap(100nF) -- ic.SHB
+    ic.BSTC -- c3: Cap(100nF) -- ic.SHC
+
+    harness {
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        s15: BenchSupply
+        s15.P -- V15
+        s15.N -- GND
+    }
+    board {
+        rules { clearance 0.15mm }
+        test-points none
+    }
+}
