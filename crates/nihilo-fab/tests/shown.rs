@@ -6,7 +6,7 @@ mod boards;
 
 use nihilo_fab::{LayoutOptions, Shown, drc, layout_for};
 use nihilo_ir::*;
-use nihilo_physics::{demands, findings, rails, shunts, warmed};
+use nihilo_physics::{findings, rails, shunts, spacings, warmed};
 
 const AMPS: f64 = 15.0;
 
@@ -84,7 +84,7 @@ fn runs(d: &Design) -> Vec<SimReport> {
 fn wrong(layers: u8, copper_um: u32, seed: u64) -> Vec<String> {
     let d = bridges(layers, copper_um);
     let runs = runs(&d);
-    let shown = Shown::by(&d, &demands(&d, &runs));
+    let shown = Shown::by(&d, &runs);
     let of = |name: &str| shown.nets.iter().find(|(n, _)| d.nets[*n].name == name).map(|x| x.1);
     assert_eq!(["VBUS", "PH0", "PH1", "LOW0", "LOW1", "V3"].map(of), [Some(AMPS), Some(AMPS), Some(AMPS), Some(AMPS), Some(AMPS), None]);
     let start = std::time::Instant::now();
@@ -122,6 +122,30 @@ fn a_run_tells_what_flows() {
     });
 }
 
+/// The source says 24 V of the supply and nothing of the bridges, and a run shows more: tracks and
+/// areas keep the distance of that.
+#[test]
+fn a_run_tells_of_high_volts() {
+    std::thread::scope(|s| {
+        for (layers, seed) in [(2, 2), (4, 0)] {
+            s.spawn(move || {
+                let d = bridges(layers, 70);
+                let mut runs = runs(&d);
+                let high = ["VBUS", "PH0", "PH1"].map(|n| d.net_by_name(n).unwrap());
+                runs.iter_mut().for_each(|r| high.iter().for_each(|n| r.nodes[0].nets[*n].max_volts = 47.3));
+                let shown = Shown::by(&d, &runs);
+                let mut nets = high.map(|n| (n, 48.0));
+                nets.sort_by_key(|n| n.0);
+                assert_eq!(shown.volts, nets);
+                let l = layout_for(&d, &shown, &LayoutOptions { seed, effort: 1 }, &mut |_| {}).unwrap();
+                assert!(l.unrouted.is_empty(), "{layers} layers: {:?}", l.unrouted);
+                let close: Vec<_> = spacings(&d, &l, &runs).into_iter().filter(|x| !x.bare).collect();
+                assert!(close.is_empty(), "{layers} layers: {close:?}");
+            });
+        }
+    });
+}
+
 /// A supply that goes through the board to a motor, with the bench on both plugs as in a scenario.
 const STRIP: &str = "use connector/screw-terminal, world/bench-supply, world/bench-load, passive
 device Strip {
@@ -144,7 +168,7 @@ fn ten_amps_nobody_wrote_down() {
     for (amps, too_hot) in [(10.0, true), (0.5, false)] {
         let mut run = run(&d, &["supply", "motor"]);
         run.nodes[0].parts.iter_mut().filter(|p| p.avg_amps > 0.0).for_each(|p| p.avg_amps = amps);
-        let shown = Shown::by(&d, &demands(&d, std::slice::from_ref(&run)));
+        let shown = Shown::by(&d, std::slice::from_ref(&run));
         let vin = d.net_by_name("VIN").unwrap();
         assert_eq!(shown.nets, if too_hot { vec![(vin, amps)] } else { Vec::new() });
         let [blind, seeing] = [&Shown::default(), &shown].map(|s| layout_for(&d, s, &o, &mut |_| {}).unwrap());
@@ -166,7 +190,7 @@ fn a_stated_current_is_a_least() {
         let d = boards::device(&STRIP.replace("VIN 12V", &format!("VIN 12V amps {said}")));
         let mut run = run(&d, &["supply", "motor"]);
         run.nodes[0].parts.iter_mut().filter(|p| p.avg_amps > 0.0).for_each(|p| p.avg_amps = 10.0);
-        let shown = Shown::by(&d, &demands(&d, &[run]));
+        let shown = Shown::by(&d, &[run]);
         assert_eq!((shown.nets.first().map(|n| n.1), shown.most.len()), (wanted, 0), "{said}");
     }
 }

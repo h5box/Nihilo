@@ -138,7 +138,8 @@ static void fault(nh_part *p, chip *c, unsigned now) {
 /* As long as nothing changes it looks at every fourth period only, which saves most of the time that all this takes. */
 static void next_period(nh_part *p, chip *c) {
     nh_time period = (nh_time)(1e12 / c->hertz) + 1, early = period / 256;
-    c->period = ((nh_now(p) + early) / period + (c->calm < 32 ? 1 : 4)) * period - early;
+    /* Upwards the coil starts from nothing when a load comes: whoever looks away finds a voltage that has fallen. */
+    c->period = ((nh_now(p) + early) / period + (c->calm < 32 || c->backs ? 1 : 4)) * period - early;
 }
 
 static void open(nh_part *p, chip *c) {
@@ -197,7 +198,9 @@ static void convert(nh_part *p, chip *c) {
     double missing = c->aim - (c->backs ? high : sys), calm = 0.001 * c->aim;
     missing = missing > calm ? missing - calm : missing < -calm ? missing + calm : 0;
     double asked = gain * missing + c->integral;
-    if ((asked < most || missing < 0) && (asked > least || missing > 0))
+    /* Down to SYS nothing of it is left when the voltage stays too high without a load, or it would wait there: the
+     * coil brings nothing back. */
+    if ((asked < most || missing < 0) && (asked > least || missing > 0 || !c->backs))
         c->integral = between(c->integral + gain * missing * step / lag, least, most);
     asked = between(asked, least, most);
     if (c->backs)
@@ -205,7 +208,7 @@ static void convert(nh_part *p, chip *c) {
     double share = high > 0.5 ? (c->against + 0.6 * HENRIES * (asked - amps) / step) / high : 0;
     share = between(share, c->backs ? 0.1 : 0, WIDEST);
     double by = share > c->share ? share - c->share : c->share - share;
-    bool changes = by > 0.002 || c->share < 0;
+    bool changes = by > 0.0005 || c->share < 0;
     c->calm = changes || missing != 0 ? 0 : c->calm + (c->calm < 32);
     next_period(p, c);
     if (changes) {

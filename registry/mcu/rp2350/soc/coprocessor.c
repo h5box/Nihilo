@@ -1,5 +1,5 @@
 /* coprocessor.c - what the Cortex-M33 has beside it: the way to the pins without the bus (DS 3.6.1) and the unit for
- * double precision (DS 3.6.2). The one for redundancy (DS 3.6.3) is missing.
+ * double precision (DS 3.6.2). The one for redundancy (DS 3.6.3) is in redundancy.c.
  *
  * The datasheet says what each instruction of the unit is for and which registers it writes. How the numbers lie
  * in there follows from the sequences of the maker's SDK (hardware_dcp, dcp_canned.inc.S), which only calculate
@@ -413,9 +413,6 @@ static bool pins_give(nh_part *p, chip *c, uint32_t opc1, uint32_t crm, bool pai
 
 /* ------------------------------------------------------- the instructions */
 
-/* DS 3.6.2: number 5 is the unit of the state that is not secure, for one who saves its registers. */
-enum { PINS_PORT = 0, DOUBLES_PORT = 4, OTHER_DOUBLES_PORT = 5 };
-
 static bool coprocessor_does(nh_part *p, void *state, uint32_t w) {
     chip *c = state;
     uint32_t *r = c->core.cpu.x, which = w >> 8 & 7, t = w >> 12 & 15, t2 = w >> 16 & 15, crm = w & 15;
@@ -424,6 +421,8 @@ static bool coprocessor_does(nh_part *p, void *state, uint32_t w) {
     uint32_t opc1 = pair ? w >> 4 & 15 : w >> 21 & 7, opc2 = w >> 5 & 7;
     uint64_t v = 0;
     c->replan = true;
+    if (which == REDUNDANCY_PORT)
+        return redundancy_does(p, c, w);
     if (second && !(gives && which != PINS_PORT)) /* only reading has a second form, which peeks */
         return false;
     if (!pair && !(w >> 4 & 1)) /* CDP has four bits here, and names registers that nobody uses */

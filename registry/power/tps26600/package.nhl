@@ -30,6 +30,7 @@ part Tps26600 {
     pin 14 FLT open-drain vih 1V vil 1V drive 85ohm absolute -60V..62V
     pin 15,16 OUT power-out operating 0V..60V absolute -60V..62V
     pin 17 POWERPAD analog absolute -60V..0.3V required
+    need limit IN OUT by ILIM 11.4kV..12.6kV
     need decoupling IN 100nF within 5mm
     stimulus share 1 0.95..1.05 "how this piece keeps the limit that the resistor asks for"
     model {

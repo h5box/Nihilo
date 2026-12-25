@@ -10,6 +10,7 @@ use model/converter
 // and 15 nC in each period, from figure 1.
 // Left out: the clock at RT/SYNC, the thermal shutdown, the pauses in which BOOT is charged again, and that the soft start
 // begins again after a short (figure 29). The voltage at RT/SYNC and what empties SS are estimates.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Lmr14050 {
     class regulator
     brief "LMR14050SDDAR, 40 V, 5 A, HSOIC-8"

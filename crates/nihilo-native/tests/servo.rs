@@ -25,6 +25,10 @@ device Two {
 }
 ";
 
+/// The numbers of the motor in the order of `motor_kind`.
+const MOTOR: &str = "kt ohms inertia viscous friction by_motor by_load still still_by_motor still_by_load still_by_motor2 \
+                     still_by_load2 slow steep gear";
+
 struct Shop {
     project: Project,
     design: nihilo_ir::Design,
@@ -49,7 +53,7 @@ impl Shop {
     fn kinds(&self) -> String {
         let row = |servo| {
             let n = |names: &str| names.split(' ').map(|p| format!("{:?}", self.number(servo, p))).collect::<Vec<_>>().join(", ");
-            format!("{{{{{}}}, {}}},\n", n("kt ohms inertia friction viscous loss"), n("gain speed volts_max idle"))
+            format!("{{{{{}}}, {}}},\n", n(MOTOR), n("gain speed volts_max idle"))
         };
         format!("static const sts_kind KINDS[] = {{\n{}{}}};\n", row("a"), row("b"))
     }

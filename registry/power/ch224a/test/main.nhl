@@ -76,6 +76,22 @@ scenario twelve for 900ms {
     expect term "mA=3000" by 0.8s
 }
 
+// A charger may be 5 % off, and one whose mains fails begins again: 0.7 s until it tries, then it finds the device, offers
+// and changes its voltage.
+scenario other-chargers for 2.6s {
+    set logic.volts 3.3V
+    set small.connected 0
+    set load.amps 0.5A
+    at 0.5s set host.level 5.5V
+    at 0.6s set host.level 4.75V
+    at 0.7s set host.level 1V
+    at 0.9s set host.level 5V
+    expect volts VBUS 12.4V..12.65V from 520ms to 590ms
+    expect volts VBUS 11.2V..11.45V from 620ms to 690ms
+    expect volts VBUS ..0.5V from 800ms to 1.3s
+    expect volts VBUS 11.8V..12.05V from 2.2s
+}
+
 // The other resistors, turned while the charger is there. 28 V are not to be had: 20 V, and PG says so.
 scenario resistors for 2s {
     set logic.volts 3.3V

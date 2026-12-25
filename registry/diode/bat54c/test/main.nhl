@@ -1,0 +1,35 @@
+// A coin cell keeps a clock alive while the main supply is off, and is not charged by it.
+use diode/bat54c
+use passive
+use world/bench-supply
+
+device Joined {
+    net V3V3 3.3V
+    net CELL 3V
+    net CLOCK 2.9V
+    net GND ground
+    both: Bat54c
+    both.A1 -- V3V3
+    both.A2 -- CELL
+    both.K -- CLOCK
+    CLOCK -- load: Res(300) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- V3V3
+        main.N -- GND
+        cell: BenchSupply
+        cell.P -- CELL
+        cell.N -- GND
+    }
+    board { test-points none }
+}
+
+// About 10 mA, at which 0.4 V are allowed.
+scenario takes-over for 30ms {
+    at 0s { set main.volts 3.3V; set cell.volts 3V }
+    expect volts CLOCK 2.9V..2.95V from 2ms to 9ms
+    // Forward 0.05 V: what the cell gives is far less than one thousandth of the load.
+    expect current cell -50uA..50uA from 2ms to 9ms
+    at 10ms set main.volts 0V
+    expect volts CLOCK 2.6V..2.65V from 15ms
+}

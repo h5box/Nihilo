@@ -308,8 +308,8 @@ fn carrying(d: &Design, loads: &[(&str, f64)]) -> SimReport {
     run
 }
 
-/// The router lays a net without a voltage as thin as a signal, whatever a transistor sends
-/// through it.
+/// The router lays a net of which the source says no current as thin as a signal, whatever a
+/// transistor sends through it.
 #[test]
 fn a_switched_load_gets_its_copper_hot() {
     for (volts, width, amps, wanted) in [
@@ -328,8 +328,10 @@ fn a_switched_load_gets_its_copper_hot() {
         assert_eq!(rails.is_empty(), volts.is_empty() && amps < 0.1);
         let found = findings(&d, &PhysicsReport { rails, ..PhysicsReport::default() }).0;
         assert_eq!(of(&found, "P003"), Vec::from_iter(wanted), "{volts} {width} {amps}: {found:?}");
-        let advice = found.iter().any(|f| f.help.as_ref().unwrap().contains("`net SW 5V`"));
-        assert_eq!(advice, wanted.is_some() && volts.is_empty());
+        // The current decides about the copper; a voltage would say something about the device.
+        let advice = |words: &str| found.iter().any(|f| f.help.as_ref().unwrap().contains(words));
+        assert_eq!(advice(&format!("`net SW amps {}`", format_si(amps, Unit::Ampere))), wanted.is_some());
+        assert!(!advice("`net SW 5V"));
         assert_eq!(of(&found, "P002"), [], "{found:?}");
     }
 }

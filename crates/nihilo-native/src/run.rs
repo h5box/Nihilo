@@ -2,7 +2,10 @@
 
 use crate::body::Moves;
 use crate::session::{RunOptions, Session};
-use nihilo_ir::{Design, Diag, NodeReport, Scenario, SimReport};
+use nihilo_ir::{BatteryUse, Design, Diag, End, NodeReport, PartId, Scenario, SimReport};
+
+/// A battery: its part, what a full one holds, A s, and how full it is.
+type Cell = (PartId, f64, f64);
 
 /// The load on every part second by second, so that a short overload does not hide in a long
 /// scenario.
@@ -14,7 +17,15 @@ pub struct Seconds {
     busy: Vec<Busy>,
     /// By device: ampere-seconds of its supply until then, and the most within a second.
     supply: Vec<[f64; 2]>,
+    /// When the end begins, and the averages until then.
+    end: Option<f64>,
+    before: Vec<NodeReport>,
+    /// By device: the batteries when the end begins, and at last.
+    batteries: [Vec<Vec<Cell>>; 2],
 }
+
+/// Length of the end of a scenario, s. Of a shorter one than two of them it is the second half.
+const END: f64 = 1.0;
 
 /// Currents that differ by less than this share of all current are alike.
 const ALIKE: f64 = 0.02;
@@ -68,9 +79,23 @@ impl Busy {
 }
 
 impl Seconds {
+    /// For a scenario of this length, whose end is to be told by itself.
+    pub fn of(duration: f64) -> Self {
+        Self { end: Some((duration - END).max(duration / 2.0)), ..Self::default() }
+    }
+
     /// Runs until so many seconds after `start`, the moment when the scenario began.
     pub fn run_until(&mut self, s: &mut Session, start: f64, to: f64) -> Result<(), Diag> {
-        while (self.counted + 1) as f64 <= to {
+        loop {
+            let next = (self.counted + 1) as f64;
+            if let Some(end) = self.end.filter(|end| *end <= next.min(to) && self.before.is_empty()) {
+                s.run_until(start + end)?;
+                self.before = s.counts()?;
+                self.batteries[0] = batteries(s, self.before.len())?;
+            }
+            if next > to {
+                break;
+            }
             self.counted += 1;
             s.run_until(start + self.counted as f64)?;
             self.count(&s.counts()?);
@@ -101,6 +126,12 @@ impl Seconds {
         }
     }
 
+    /// Before `finish`: looks at what only a session that goes on can tell.
+    pub fn last_look(&mut self, s: &mut Session) -> Result<(), Diag> {
+        self.batteries[1] = batteries(s, self.before.len())?;
+        Ok(())
+    }
+
     /// Notes the worst seconds in what `finish` returned.
     pub fn note(&self, r: &mut SimReport) {
         for (n, [_, most]) in r.nodes.iter_mut().zip(&self.supply) {
@@ -109,10 +140,30 @@ impl Seconds {
         for (n, busy) in r.nodes.iter_mut().zip(&self.busy) {
             n.busy = busy.beyond(&n.parts.iter().map(|p| p.avg_amps).collect::<Vec<_>>());
         }
+        for (n, before) in r.nodes.iter_mut().zip(&self.before) {
+            let (whole, until) = (r.seconds, self.end.unwrap_or(0.0));
+            let seconds = whole - until;
+            let since = |now: f64, then: f64| (now * whole - then * until) / seconds;
+            let amps = n.parts.iter().zip(&before.parts).map(|(p, q)| since(p.avg_amps, q.avg_amps)).collect();
+            let volts = n.nets.iter().zip(&before.nets).map(|(p, q)| since(p.avg_volts, q.avg_volts)).collect();
+            n.end = (seconds > 0.0).then_some(End { seconds, amps, volts });
+        }
+        for ((n, then), now) in r.nodes.iter_mut().zip(&self.batteries[0]).zip(&self.batteries[1]) {
+            let used = |(&(_, _, before), &(part, coulombs, left)): (&(_, _, f64), &(PartId, f64, f64))| {
+                let amps = n.parts[part].avg_amps;
+                let at_end = n.end.as_ref().map_or(amps, |e| e.amps[part]);
+                BatteryUse { part, coulombs, left, amps, at_end, charged: left > before }
+            };
+            n.batteries = then.iter().zip(now).map(used).collect();
+        }
         for (p, most) in r.nodes.iter_mut().flat_map(|n| &mut n.parts).zip(self.parts.iter().flatten()) {
             (p.second_amps, p.second_watts) = (most[2], most[3]);
         }
     }
+}
+
+fn batteries(s: &mut Session, nodes: usize) -> Result<Vec<Vec<Cell>>, Diag> {
+    (0..nodes).map(|node| s.batteries(node)).collect()
 }
 
 /// Who hears how far a run is, and may end it.
@@ -130,13 +181,14 @@ const STRIDE: f64 = 0.05;
 /// its error ends the run.
 pub fn run_while(s: &mut Session, d: &Design, sc: &Scenario, o: &RunOptions, moves: &Moves, at: At) -> Result<SimReport, Diag> {
     s.begin_moving(d, sc, o, moves)?;
-    let mut seconds = Seconds::default();
+    let mut seconds = Seconds::of(sc.duration);
     let start = s.now();
     let strides = (sc.duration / STRIDE).ceil().max(1.0) as u64;
     for n in 1..=strides {
         at(s.now() - start)?;
         seconds.run_until(s, start, if n == strides { sc.duration } else { n as f64 * STRIDE })?;
     }
+    seconds.last_look(s)?;
     let mut r = s.finish()?;
     seconds.note(&mut r);
     Ok(r)

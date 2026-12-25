@@ -131,6 +131,7 @@ jobs:
           arm-none-eabi-gcc --version
           sudo tools/st-library.sh
           sudo tools/krc-firmware.sh
+          sudo tools/moteus-firmware.sh
       # A test whose referee is missing says so and passes, but nobody reads that here.
       - name: No referee is missing
         run: |

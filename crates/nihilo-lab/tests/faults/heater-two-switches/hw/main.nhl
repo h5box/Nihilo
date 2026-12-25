@@ -78,6 +78,10 @@ device Heater {
         pad.WARMTH -- WARMTH
         pad.GND -- GND
     }
+
+    safety {
+        temperature pad ..55C
+    }
 }
 
 scenario warms for 30s {

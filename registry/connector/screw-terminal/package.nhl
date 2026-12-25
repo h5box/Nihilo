@@ -81,3 +81,39 @@ part Pluggable2 {
     body 8.42mm x 7mm x 9.2mm at 0mm -0.5mm 0mm leads 3.7mm color "#2a7a3a"
     opening window 9.4mm x 12mm at 0mm -0.5mm 9.2mm
 }
+
+part PluggableSide4 {
+    class connector
+    brief "Kangnex WJ15EDGRC-3.81-04P, lying header for a plug with screws, 4 wires of up to 1.5 mm2, 3.81 mm, 7 A"
+    // 7 A and 160 V after IEC, 8 A and 300 V after UL.
+    pin 1 P1 passive max 7A
+    pin 2 P2 passive max 7A
+    pin 3 P3 passive max 7A
+    pin 4 P4 passive max 7A
+    rating { amps 7A; volts 160V; ambient -40C..105C }
+    source {
+        maker "Ningbo Kangnex"; mpn "WJ15EDGRC-3.81-04P-14-00A"; lcsc "C7245"
+        cpl 0deg
+        price 0.0762USD from 10; price 0.062USD from 100; price 0.0525USD from 300
+        price 0.0471USD from 900; price 0.0428USD from 5100; price 0.0407USD from 9900
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e76c1f40005fdcfb29a7fd927a19562f.pdf"
+    }
+    accessory "plug with screws for four wires, WJ15EDGK-3.81-04P" {
+        maker "Ningbo Kangnex"; mpn "WJ15EDGK-3.81-04P-14-00A"; lcsc "C7244"
+        price 0.3143USD from 5; price 0.2451USD from 50; price 0.2044USD from 300
+        price 0.1743USD from 600; price 0.166USD from 2400; price 0.1611USD from 5100
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b8435c9e735f1983017bbee241b51965.pdf"
+    }
+    // The pins stand 1.2 mm before the rear face and 8 mm behind the open one. That reaches 2.4 mm over the edge, since the
+    // plug is higher than the header and goes 6.7 mm into it: it must not meet the wall of a case before it is in.
+    footprint "WJ15EDGRC-3.81-04P" {
+        pad 1 tht rect 2.4mm x 2.4mm at -5.715mm 0mm drill 1.4mm
+        pad 2 tht oval 2.4mm x 2.4mm at -1.905mm 0mm drill 1.4mm
+        pad 3 tht oval 2.4mm x 2.4mm at 1.905mm 0mm drill 1.4mm
+        pad 4 tht oval 2.4mm x 2.4mm at 5.715mm 0mm drill 1.4mm
+        edge bottom 5.6mm
+        pin1 -8.7mm 0mm
+    }
+    body 16.12mm x 9.2mm x 7.25mm at 0mm -3.4mm 0mm leads 3.5mm color "#2a7a3a"
+    opening plug 16.6mm x 7.7mm at 0mm -8mm 3.7mm
+}

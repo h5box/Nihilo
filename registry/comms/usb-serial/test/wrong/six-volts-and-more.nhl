@@ -1,0 +1,32 @@
+// C004
+// VDD5 bears 6 V, and this supply gives 6.6 V.
+use passive
+use mcu/ch32v003
+use comms/usb-serial
+use world/bench-supply
+
+device Wrong {
+    net VBUS 6.6V
+    net V3 3.3V
+    net GND ground
+    a: Ch343p
+    a.VDD5 -- VBUS
+    a.VBUS -- VBUS
+    a.VIO -- V3
+    a.V3 -- V3
+    a.GND -- GND
+    a.RXD -- r: Res(10k) -- V3
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    mcu.uart(serial).rx -- a.TXD
+    harness {
+        supply: BenchSupply
+        supply.P -- VBUS
+        supply.N -- GND
+    }
+}
+
+scenario on for 30ms {
+    at 0s set supply.volts 6.6V
+}

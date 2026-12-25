@@ -47,6 +47,7 @@ plug unplugged
 plug.P1 to plug.P2
 plug.P2 to plug.P3 = plug.P1 to plug.P2
 plug.P3 to plug.P4
+plug.P1 to plug.P4 = plug.P3 to plug.P4
 rchain open
 rchain short
 rchain half
@@ -115,6 +116,9 @@ stop unplugged
 stop.P1 to stop.P2
 stop.P2 to stop.P3
 stop.P3 to stop.P4
+stop.P1 to stop.P3
+stop.P1 to stop.P4
+stop.P2 to stop.P4
 upper open
 upper always-on
 upper through

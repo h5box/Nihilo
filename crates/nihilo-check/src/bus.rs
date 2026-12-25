@@ -42,7 +42,10 @@ pub fn buses(m: &Machine, w: &Wiring, out: &mut Diags) {
                     out.push(l.about(Diag::error("J030", text), units.iter().chain(others)).help(help));
                 }
                 Some(_) => {}
-                None => l.terminated(interface, (h, low), units, out),
+                None => {
+                    l.terminated(interface, (h, low), units, out);
+                    l.rested(interface, (h, low), units, out);
+                }
             }
         }
     }
@@ -237,6 +240,61 @@ impl Lines<'_> {
         if !twice.is_empty() && ends.len() == 2 {
             let text = format!("{} terminate the {name} besides its ends", self.names(&twice));
             warn(text, "each further one takes level from the bus: leave it out where the line goes on".into(), out);
+        }
+    }
+
+    /// Resistors to supplies and to ground hold a pair apart while nobody sends. What the receivers take
+    /// is left out: 12 kilohms or more each.
+    fn rested(&self, interface: Interface, pair: Pair, units: &BTreeSet<UnitId>, out: &mut Diags) {
+        if units.len() < 2 {
+            return;
+        }
+        let mut wants: Vec<(f64, UnitId, PartId)> = Vec::new();
+        for (unit, part, port) in self.ports(interface) {
+            let def = self.m.design(unit).def(part);
+            let on = |pin: usize| self.m.design(unit).parts[part].pins[pin].and_then(|n| self.of.get(&(unit, n)).copied());
+            let pins: Vec<usize> = def.ports[port].roles.iter().map(|(_, pin)| *pin).collect();
+            for need in &def.needs {
+                if let Need::Idle { pins: (a, b), volts } = *need
+                    && pins.contains(&a)
+                    && (on(a), on(b)) == (Some(pair.0), Some(pair.1))
+                {
+                    wants.push((volts, unit, part));
+                }
+            }
+        }
+        let Some(&(volts, unit, part)) = wants.iter().rev().max_by(|a, b| a.0.total_cmp(&b.0)) else { return };
+        // Siemens to known voltages, and the amperes that they would drive into a wire at 0 V.
+        let held = |wire: usize| {
+            let mut sum = (0.0, 0.0);
+            for (u, net) in &self.groups[wire] {
+                let d = self.m.design(*u);
+                for (_, ohms, to) in Facts::new(d).resistors(*net).filter(|(p, ..)| !self.m.units[*u].replaced.contains(p)) {
+                    let at = if d.nets[to].kind == NetKind::Ground { Some(0.0) } else { d.nets[to].volts };
+                    if let (Some(at), None) = (at, self.of.get(&(*u, to)).filter(|w| **w == pair.0 || **w == pair.1)) {
+                        sum = (sum.0 + 1.0 / ohms, sum.1 + at / ohms);
+                    }
+                }
+            }
+            sum
+        };
+        let ((ga, ia), (gb, ib)) = (held(pair.0), held(pair.1));
+        let between: f64 = self.terminations(pair).iter().map(|(_, ohms)| 1.0 / ohms).sum();
+        // Two nodes: (ga + g) a - g b = ia, (gb + g) b - g a = ib.
+        let det = ga * gb + between * (ga + gb);
+        let apart = if det > 0.0 { (ia * gb - ib * ga) / det } else { 0.0 };
+        if apart < volts * (1.0 - 1e-9) {
+            let show = |v| format_si(v, Unit::Volt);
+            let text = format!(
+                "while nobody sends the {} rests at {}, and {} needs {} to be sure of it",
+                interface.name(),
+                show(apart),
+                self.m.part_name(unit, part),
+                show(volts)
+            );
+            let help = "in one unit, a resistor from the first wire to its supply and one from the second to ground, or a receiver \
+                        that is sure of an idle bus";
+            out.push(self.about(Diag::warning("J036", text), units.iter()).help(help));
         }
     }
 }

@@ -8,10 +8,9 @@ use capacitor/rvt
 // keeps the limit, the other breaks the circuit.
 device Tps26600Test {
     net GND ground
-    // No nominal voltage: the rule C010 does not see the lower half of a divider that ends at RTN.
-    net VIN
-    net V_HOLD
-    net V_BREAK
+    net VIN 24V
+    net V_HOLD 24V
+    net V_BREAK 24V
     net RTN_HOLD
     net RTN_BREAK
     net SET_HOLD

@@ -8,6 +8,8 @@ use passive
 // estimates. So is that 8 periods in a row without a limit end the count of 128 that leads to a pause.
 // Left out: a clock at SYNCIN and the one at SYNCOUT, which stays low; the thermal shutdown; that the current out of
 // ILIM grows with the temperature.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
+// That one bears 63 V; above it something else has to hold the input down.
 part Lm5146 {
     class regulator
     brief "LM5146RGYR, VQFN-20"

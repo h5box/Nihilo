@@ -25,7 +25,7 @@ from walker import ANKLE, Gait, names, robot
 TICK = 0.02  # s from one order to the next
 HALF = 10  # ms, half of that
 STEP = 2 * math.pi / 4096  # of the encoder
-ROTOR = 0.02798  # kg m2 of a servo at its output: `inertia` in registry/servo/sts3215
+ROTOR = 0.023423  # kg m2 of a servo at its output: `inertia` in registry/servo/sts3215
 BOARD = 200  # its number on the bus: GUARD_ID in examples/arm-driver/fw/guard.h
 
 

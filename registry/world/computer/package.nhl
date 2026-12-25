@@ -7,8 +7,8 @@ part Computer {
     // Only the data lines: 5 V come from `world/usb-host`, whose cable has the same socket.
     // Its program has opened the port raw. A bare `cat /dev/ttyACM0` has not: then Linux echoes, and the device
     // hears its own lines. `send` with the same words shows what the firmware makes of that.
-    param volts voltage 3.3V
-    param packets number 2 // of 64 bytes, that it fetches in a millisecond; 0: as many as there is time for
+    param volts voltage 3.3V "what a high level of its serial side is"
+    param packets number 2 "packets of 64 bytes that it fetches in a millisecond; 0: as many as there is time for"
     pin 1 DP bidir vih 2V vil 0.8V drive 36ohm
     pin 2 DM bidir vih 2V vil 0.8V drive 36ohm
     pin 3 GND ground
@@ -17,6 +17,7 @@ part Computer {
     stimulus open 1 0..1 passing "a program has opened the serial port and reads it"
     stimulus restart 0 0..1 passing "RTS without DTR, with which programs that load firmware reset the device"
     stimulus asleep 0 0..1 passing "it sleeps: the bus is still, and the device is to stay on it"
+    stimulus loader 0 0..1 passing "a program that loads firmware holds the device in its loader, and restarts it at the end"
     model {
         // USB 2.0, table 7-7: 14.25 to 24.8 kohm
         resistor rdp DP GND ohms 15k
