@@ -165,8 +165,9 @@ do no harm, 27 no instrument shows, and 15 pass.
 - `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 252 attacks 217 leave
   it as it was, after 32 it works again, 3 nobody could judge, and none does damage. Yet a supply that ripples at 10 kHz for good, by 2.4 V, would
   overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its test of finished boards lets
-  good ones pass and finds 30 % of 888 mistakes in the assembly, for nothing in it moves the slide switch or pushes in a live plug: try the motor, the
-  bus and the stop by hand. At five places copper with 31 to 42 V lies 0.20 to 0.25 mm from other copper, under solder mask, where `fab` wants 0.3 mm.
+  good ones pass and finds 56 % of 888 mistakes in the assembly. It never moves the motor and never opens the stop, for nobody at the jig can set the
+  slide switch or push in a live plug: a board that lacks a part of the stop passes. Try the motor, the bus and the stop of every board by hand. At
+  five places copper with 31 to 42 V lies 0.20 to 0.25 mm from other copper, under solder mask, where `fab` wants 0.3 mm.
   A spark into the second plug runs through 12 cm of copper before a diode takes it. A short in the cable that several joints share was not tried, nor
   whether the stop still works when the driver, the chip, the transceiver, the encoder or a transistor is broken.
 - `examples/arm6`, an arm of six joints with a hub: it moves within 0.3 degrees of MuJoCo. Its masses, friction and gears are estimates in part.

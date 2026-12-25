@@ -9,7 +9,7 @@ stands in [first-train.md](first-train.md) and [findings.md](findings.md) with t
 |---|---|
 | README.md on an empty machine | every step works; the five beginnings pass `check` and `sim`; `sentinel`, `room-climate` and `wifi-lamp` end with a package. Of 55 commands typed wrongly 7 get an answer that leads astray (findings.md) |
 | A `examples/arm-driver` | **not kept.** `check` and `sim` pass and an unmodified LeRobot moves the arm within 0.22 degrees of MuJoCo; 2 of 472 attacks fail, so no package |
-| B `examples/joint24` | package, KiCad finds nothing, torque within 1 %, 217 of 252 attacks without a trace, 32 with a recovery, 3 not judged. One is called harmless that is not for long: ripple at 10 kHz. Its test of finished boards finds 30 % of 888 mistakes |
+| B `examples/joint24` | package, KiCad finds nothing, torque within 1 %, 217 of 252 attacks without a trace, 32 with a recovery, 3 not judged. One is called harmless that is not for long: ripple at 10 kHz. Its test of finished boards finds 56 % of 888 mistakes, and never moves the motor |
 | B ten minutes at 10 A | driver 77 °C, 79 °C for good, in a room of 40 °C |
 | C `examples/arm6` | `check` 13.5 minutes, no way past the stop found for the three large joints; `sim` keeps all promises, about 200 times slower than reality. **Not kept:** no whole `fab` of its hub has ended |
 | `examples/brain` | **not kept.** 6 of 349 attacks damage a part, and its `fab` cannot end |
