@@ -1,0 +1,59 @@
+// Minimal repro for finding 04-4:
+// Tps26600.OVP has 90 mV Schmitt-trigger hysteresis (1.19 V rising, 1.10 V falling,
+// TI SLVSDG2G Table 6.5 p. 6). On a clean monotonic 24 V -> 40 V ramp, OVP crosses 1.19 V
+// once and trips the eFuse; a sub-millivolt step on VIN/RTN right at the 1.19000 V trip point
+// causes S006 to warn "u.OVP left the guaranteed level 1 times without switching" even though
+// it switched cleanly and never approached the 1.10 V falling threshold.
+// (Also reproduces directly on registry/power/tps26600/test `too-much`.)
+
+use passive
+use power/tps26600
+use world/bench-load
+
+part RampSupply {
+    class harness
+    brief "Simple ramped voltage source"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 24V -60V..60V "supply voltage"
+    model { supply s P N volts volts ohms 0.05ohm }
+}
+
+device Repro044 {
+    net GND ground
+    net VIN 24V
+    net VOUT
+    net RTN
+    net UV
+    net OV
+    net IL
+    u: Tps26600
+    u.IN -- VIN
+    u.OUT -- VOUT
+    u.GND -- GND
+    u.RTN -- RTN
+    u.POWERPAD -- RTN
+    u.UVLO -- UV
+    u.OVP -- OV
+    u.ILIM -- IL
+    VIN -- r1: Res(100k) -- UV -- r2: Res(10k) -- RTN
+    VIN -- r3: Res(100k) -- OV -- r4: Res(3.3k) -- RTN
+    IL -- r5: Res(10k) -- RTN
+    VIN -- c1: Cap(100nF, volts: 50V) -- GND
+    VOUT -- c2: Cap(10uF, volts: 50V) -- GND
+    harness {
+        s: RampSupply
+        s.P -- VIN
+        s.N -- GND
+        ld: BenchLoad
+        ld.P -- VOUT
+        ld.N -- GND
+    }
+}
+
+scenario ramp_100us for 50ms {
+    set s.volts 24V
+    set ld.amps 0.1A
+    at 20ms set s.volts 40V over 100us
+    expect volts VOUT -0.1V..0.1V from 25ms
+}

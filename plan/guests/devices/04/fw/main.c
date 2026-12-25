@@ -68,9 +68,10 @@ void *memset(void *dst, int v, size_t n);
 #define CAL_MAGIC 0x534F4C45u /* "SOLE" */
 #define CAL_VERSION 1u
 
-/* Theoretical DYMH-103 (20 kg, 1.5 mV/V) on ADS1256 PGA=64 (full scale = 2/64 V/V = 31.25 mV/V):
- * 20,000 g / (0.0015 / 0.03125 * 8388607) = 0.049670543 g/count = 496705 * 100 ng/count. */
-#define DEFAULT_SCALE_100NG 496705
+/* Theoretical DYMH-103 (20 kg, 1.5 mV/V, 350 ohm) with per-cell 44 ohm limiter on 2.50 V VREFP
+ * and ADS1256 PGA=64 (FS = 2/64 = 31.25 mV/V): 350/394 * 349.81/350 * 0.0015 / 0.03125 * 8388607
+ * = 357491.9 counts/20kg -> 0.0559453 g/count = 559453 * 100 ng/count. */
+#define DEFAULT_SCALE_100NG 559453
 #define DEFAULT_HALF_X_01MM 480 /* +/-48.0 mm (106 mm board, M3 holes 5 mm inset) */
 #define DEFAULT_HALF_Y_01MM 230 /* +/-23.0 mm (56 mm board, M3 holes 5 mm inset) */
 
@@ -336,9 +337,12 @@ static int16_t g_temp_01c = 250; /* 25.0 C default until first conversion comple
 static int16_t g_last_cal_temp_01c = 250;
 
 static void tmp112_setup_8hz(void) {
-    /* CONFIG register (0x01): 12-bit continuous mode at 8 Hz (CR1:CR0 = 11 -> 0x60C0). */
-    const uint8_t cfg[3] = {0x01u, 0x60u, 0xC0u};
-    (void)hal_i2c_write(BOARD_I2C, BOARD_TEMP_ADDRESS, cfg, sizeof cfg);
+    /* Cycle SHUTDOWN (0x61C0) -> RUN 8 Hz (0x60C0) so the 125 ms conversion cadence starts immediately
+     * instead of waiting for the power-on 4 Hz (250 ms) timer to expire. */
+    const uint8_t sd[3] = {0x01u, 0x61u, 0xC0u};
+    const uint8_t run[3] = {0x01u, 0x60u, 0xC0u};
+    (void)hal_i2c_write(BOARD_I2C, BOARD_TEMP_ADDRESS, sd, sizeof sd);
+    (void)hal_i2c_write(BOARD_I2C, BOARD_TEMP_ADDRESS, run, sizeof run);
 }
 
 static bool tmp112_poll_fast(void) {
@@ -361,15 +365,15 @@ static bool tmp112_poll_fast(void) {
 
 static const hal_adc CM_PINS[4] = {BOARD_CM0, BOARD_CM1, BOARD_CM2, BOARD_CM3};
 
-/* Healthy common-mode ratio CM_i / V_EXC is 0.500 (window 0.38..0.62).
- * EXC+ open -> 0.00, EXC- open -> 1.00, SIG+ or SIG- open -> 0.75, full unplug -> 1.00. */
+/* Healthy common-mode ratio CM_i / V2V5 is 0.444 (window 0.33..0.56).
+ * EXC+ open or short -> 0.00, EXC- open -> 1.00, SIG+ or SIG- open -> 0.72, full unplug -> 1.00. */
 static void check_wires(uint8_t *cell_faults, uint8_t *detail, uint16_t *vexc_mv_out) {
     uint32_t vexc_adc = hal_adc_read(BOARD_VEXC_MON);
     uint32_t vexc_mv = (vexc_adc * 3300u + 32767u) / 65535u;
     if (vexc_mv_out)
         *vexc_mv_out = (uint16_t)vexc_mv;
 
-    if (vexc_mv < 1100u || vexc_mv > 2700u) {
+    if (vexc_mv < 2100u || vexc_mv > 2700u) {
         *detail |= FD_VEXC_RANGE;
         *cell_faults |= 0x0Fu;
         return;
@@ -377,10 +381,10 @@ static void check_wires(uint8_t *cell_faults, uint8_t *detail, uint16_t *vexc_mv
 
     for (uint8_t i = 0; i < 4u; i++) {
         uint32_t cm = hal_adc_read(CM_PINS[i]);
-        if (cm * 100u < vexc_adc * 38u) {
+        if (cm * 100u < vexc_adc * 33u) {
             *cell_faults |= (uint8_t)(1u << i);
             *detail |= FD_OPEN_EXCP;
-        } else if (cm * 100u > vexc_adc * 62u) {
+        } else if (cm * 100u > vexc_adc * 56u) {
             *cell_faults |= (uint8_t)(1u << i);
             *detail |= FD_OPEN_EXCN_SIG;
         }
@@ -547,9 +551,18 @@ int main(void) {
                         g_cal.scale_100ng[rx.data[1]] = sc;
                         g_last_ack = cal_save() ? CMD_SET_SCALE : (uint8_t)(CMD_SET_SCALE | 0x80u);
                     }
-                } else if (op == CMD_SET_TEMPCO && rx.length >= 6u && rx.data[1] < 4u) {
-                    g_cal.tc0_mg_per_c[rx.data[1]] = get_i16(&rx.data[2]);
-                    g_cal.tcs_ppm_per_c[rx.data[1]] = get_i16(&rx.data[4]);
+                } else if (op == CMD_SET_TEMPCO && rx.length >= 6u && (rx.data[1] < 4u || rx.data[1] == 0xFFu)) {
+                    int16_t tc0 = get_i16(&rx.data[2]);
+                    int16_t tcs = get_i16(&rx.data[4]);
+                    if (rx.data[1] == 0xFFu) {
+                        for (int i = 0; i < 4; i++) {
+                            g_cal.tc0_mg_per_c[i] = tc0;
+                            g_cal.tcs_ppm_per_c[i] = tcs;
+                        }
+                    } else {
+                        g_cal.tc0_mg_per_c[rx.data[1]] = tc0;
+                        g_cal.tcs_ppm_per_c[rx.data[1]] = tcs;
+                    }
                     g_last_ack = cal_save() ? CMD_SET_TEMPCO : (uint8_t)(CMD_SET_TEMPCO | 0x80u);
                 } else if (op == CMD_SET_GEOM && rx.length >= 5u) {
                     int16_t hx = get_i16(&rx.data[1]);
@@ -573,8 +586,8 @@ int main(void) {
         last_tick = g_tick;
         frame_count++;
 
-        /* Poll TMP112 non-blockingly at ~10 Hz (and early at boot once 12 ms conversion finishes). */
-        if (frame_count == 8u || (frame_count % 50u) == 0u) {
+        /* Poll TMP112 non-blockingly at 20 Hz (every 50 ms) and early at 36 ms after first 26 ms conversion. */
+        if (frame_count == 18u || (frame_count % 25u) == 0u) {
             if (tmp112_poll_fast()) {
                 int16_t dt = (int16_t)(g_temp_01c - g_last_cal_temp_01c);
                 if (dt >= 50 || dt <= -50) { /* >= 5.0 C shift triggers automatic ADS1256 SELFOCAL */
