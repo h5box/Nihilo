@@ -2421,8 +2421,8 @@ it gave the joint more than its rotor held at that moment and more than its torq
 damps takes work and is no finding. What a stop cuts reaches a drive on the same board, and through the wires of cables on others.
 
 A drive that no stop of the machine reaches is looked at all the same, for whoever presses the button expects that it stands. If it
-works on, that is an error if this stop reaches no drive at all, and a warning if it is there for others. If it did not work at
-that moment, a note says that it was not judged. A drive that another stop reaches is judged with that one. J020 and J021 prove the same from the circuit; this one looks at the motion.
+works on, that is an error, also if this stop is there for other drives: nobody can stop this one. If it did not work at that
+moment, a note says that it was not judged. A drive that another stop reaches is judged with that one. J020 and J021 prove the same from the circuit; this one looks at the motion.
 
 ### R017 - A machine does not go on after a loose plug
 
