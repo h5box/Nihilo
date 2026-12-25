@@ -1,0 +1,20 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."mcu/esp32c3"]
+version = "1.0.0"
+sha256 = "17fc9f2293a95ba239f0b9262ca53e553a5d1965392b4d84a76ab1f2406ca893"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[packages."world/terminal"]
+version = "1.0.0"
+sha256 = "4cf9ec5b5dd85d5e0fc0fc49fe6c122b98627166c13b426b82cecf1f2aecc79f"
+
+[pins]
+"mcu.host" = ["IO21", "IO20"]

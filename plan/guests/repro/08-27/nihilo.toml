@@ -1,0 +1,5 @@
+[device]
+name = "repro-08-27"
+version = "0.1.0"
+hardware = "main.nhl"
+firmware = ["fw/main.c"]

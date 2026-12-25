@@ -1,0 +1,42 @@
+// Repro 08-25: ESP32-C3 ROM omits rom_i2c_readReg / rom_i2c_writeReg
+// (0x40001954..0x40001960) and esp_rom_spiflash_unlock (0x40000140) even on
+// claude/nihilo-esp32 (53e9c304), breaking ESP-IDF & Rust esp-hal ADC1
+// calibration and boot flash unlock.
+use mcu/esp32c3
+use passive
+use world/bench-supply
+use world/terminal
+
+device Repro08_25 {
+    brief "ESP32-C3 ROM rom_i2c_writeReg/readReg & esp_rom_spiflash_unlock"
+    board {
+        size 35mm x 35mm
+        place mcu edge top
+    }
+
+    net V3V3 3.3V
+    net GND ground
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.uart(host).tx -- tx: TestPoint
+    mcu.uart(host).rx -- rx: TestPoint
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        pc: Terminal
+        pc.GND -- GND
+        pc.RX -- mcu.uart(host).tx
+        pc.TX -- mcu.uart(host).rx
+    }
+}
+
+scenario run for 60ms {
+    at 0s set supply.volts 3.3V
+    expect pc "ROM_I2C_OK" by 50ms
+}

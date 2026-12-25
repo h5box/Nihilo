@@ -1,0 +1,40 @@
+// Repro 08-26: STM32F405 stm32f4/soc/rtc.c:10,14 (and stm32f4/fw/hal_sleep.c:22,30)
+// place RTC_SSR at 0x08 and RTC_CR at 0x18 (STM32G4/G0 RTCv3 offsets) instead of
+// STM32F405 RM0090 Table 149 offsets RTC_CR = 0x08, RTC_CALIBR = 0x18, RTC_SSR = 0x28.
+use mcu/stm32f4
+use passive
+use world/bench-supply
+
+device Repro08_26 {
+    brief "STM32F405 RTC_CR (0x08) and RTC_SSR (0x28) hardware offsets (RM0090 Table 149)"
+    board { size 45mm x 45mm }
+
+    net V3V3 3.3V
+    net GND ground
+    net DONE
+
+    mcu: Stm32f405rg
+    mcu.VBAT -- V3V3
+    mcu.VDD_19 -- V3V3
+    mcu.VDD_32 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDD_64 -- V3V3
+    mcu.VSS_18 -- GND
+    mcu.VSS_63 -- GND
+    mcu.VDDA -- V3V3
+    mcu.VSSA -- GND
+    mcu.BOOT0 -- rboot: Res(10k) -- GND
+
+    mcu.PC7 -- DONE -- rdone: Res(10k) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+    }
+}
+
+scenario run for 50ms {
+    at 0s set supply.volts 3.3V
+    expect volts DONE 2.5V..3.6V from 25ms
+}

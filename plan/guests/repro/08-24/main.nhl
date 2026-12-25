@@ -1,0 +1,42 @@
+// Repro 08-24: ESP32-C3 time.c:435-436 refuses clearing power-on sleep-force
+// defaults in RTC_CNTL_DIG_PWC_REG (0x60008088) and RTC_CNTL_DIG_ISO_REG
+// (0x6000808C) while awake — breaking ESP-IDF rtc_init.c and Rust esp-hal
+// rtc_cntl boot even though those bits have no effect in Active mode.
+use mcu/esp32c3
+use passive
+use world/bench-supply
+use world/terminal
+
+device Repro08_24 {
+    brief "ESP32-C3 RTC_CNTL_DIG_PWC/DIG_ISO clearing sleep-force bits while awake"
+    board {
+        size 35mm x 35mm
+        place mcu edge top
+    }
+
+    net V3V3 3.3V
+    net GND ground
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.uart(host).tx -- tx: TestPoint
+    mcu.uart(host).rx -- rx: TestPoint
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        pc: Terminal
+        pc.GND -- GND
+        pc.RX -- mcu.uart(host).tx
+        pc.TX -- mcu.uart(host).rx
+    }
+}
+
+scenario run for 60ms {
+    at 0s set supply.volts 3.3V
+    expect pc "RTC_PWC_OK" by 50ms
+}

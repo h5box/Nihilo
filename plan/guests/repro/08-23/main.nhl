@@ -1,0 +1,42 @@
+// Repro 08-23: ESP32-C3 adc.c:62-65 only models EFUSE_RD_SYS_PART1_DATAn_REG
+// (0x5C..0x78) and faults on EFUSE_RD_MAC_SPI_SYS_0..5_REG (0x44..0x58), which
+// 100% of ESP-IDF and Rust esp-hal apps read at boot for chip revision
+// (WAFER_VERSION_MINOR_LO/HI, WAFER_VERSION_MAJOR), package version, and MAC.
+use mcu/esp32c3
+use passive
+use world/bench-supply
+use world/terminal
+
+device Repro08_23 {
+    brief "ESP32-C3 eFuse EFUSE_RD_MAC_SPI_SYS_0..5_REG boot read (ESP-IDF & esp-hal)"
+    board {
+        size 35mm x 35mm
+        place mcu edge top
+    }
+
+    net V3V3 3.3V
+    net GND ground
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.uart(host).tx -- tx: TestPoint
+    mcu.uart(host).rx -- rx: TestPoint
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        pc: Terminal
+        pc.GND -- GND
+        pc.RX -- mcu.uart(host).tx
+        pc.TX -- mcu.uart(host).rx
+    }
+}
+
+scenario run for 60ms {
+    at 0s set supply.volts 3.3V
+    expect pc "EFUSE_OK" by 50ms
+}
