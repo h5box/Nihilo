@@ -1448,8 +1448,21 @@ fn two_pins(a: &mut Args, def: &PartDef) -> Result<(usize, usize), Diag> {
 /// What `near` means when nothing else is said.
 pub const NEAR_MM: f64 = 3.0;
 
-const RATING_WORDS: &[&str] =
-    &["watts", "volts", "amps", "peak-amps", "surge", "theta-ja", "theta-jb", "junction", "ambient", "charge-ambient", "esd-hbm", "esd-contact", "standoff"];
+const RATING_WORDS: &[&str] = &[
+    "watts",
+    "volts",
+    "amps",
+    "peak-amps",
+    "surge",
+    "theta-ja",
+    "theta-jb",
+    "junction",
+    "ambient",
+    "charge-ambient",
+    "esd-hbm",
+    "esd-contact",
+    "standoff",
+];
 
 fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
     let mut a = Args::new(n);
