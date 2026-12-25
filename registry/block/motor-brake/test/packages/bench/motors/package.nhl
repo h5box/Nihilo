@@ -1,0 +1,28 @@
+package "1.0.0"
+brief "Motors that feed back, and a braking resistor on its wires"
+
+// Behind the bridges of a drive a braking motor is a source that wants its current in the bus, whatever voltage that takes.
+part Motors {
+    class harness
+    brief "Current out of N into P while braking"
+    pin 1 P passive
+    pin 2 N ground
+    stimulus amps 1mA 1mA..20A "fed back; it ends at 60 V"
+    model { ldo feeds SOURCE P N ON volts 60V dropout_ohms 1mohm limit amps iq 0A en_volts 1V out_ohms 1mohm line 0 soft_start 1us
+            supply far SOURCE N volts 70V ohms 1mohm
+            supply on ON N volts 5V ohms 1kohm }
+}
+
+// A wound resistor of 3 ohm: 10 uH with its metre of wire.
+part Resistor {
+    class harness
+    brief "3 ohm, 10 uH"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus there 1 0..1 "whether it is wired"
+    model {
+        resistor r A M ohms 3ohm
+        inductor l M E henries 10uH dcr 1mohm
+        switch wire E B ron 1mohm roff 100kohm closed there
+    }
+}

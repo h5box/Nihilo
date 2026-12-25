@@ -21,7 +21,6 @@ device Lmr14050Test {
     u.EP -- GND
     u.SW -- SW
     u.BOOT -- BOOT
-    BOOT -- cboot: Cap(100nF) -- SW
     u.FB -- FB
     u.EN -- MAIN
     u.RT_SYNC -- RT

@@ -25,6 +25,10 @@ const fn firmware(defines: &'static [&'static str]) -> Case {
     Case { hardware: HEALTHY, changes: &[], defines }
 }
 
+/// The healthy device with a scenario that lasts longer than any other.
+const LONG: &[(&str, &str)] =
+    &[("scenario work for 700ms {", "scenario long for 8s {\n    expect volts V3V3 3.2V..3.4V from 1s\n}\n\nscenario work for 700ms {")];
+
 const PATIENTS: &[Patient] = &[
     Patient {
         weakness: "the regulator has no headroom at the low end of the supply",
@@ -48,6 +52,13 @@ const PATIENTS: &[Patient] = &[
         weakness: "hangs when it gets hot after somebody has pressed its button, and neither alone does it",
         attack: "second-blow sw pressed, then 50C for a while",
         case: firmware(&["TELLS_OF_ONE_TROUBLE"]),
+        code: "R004",
+        about: "T=23.0",
+    },
+    Patient {
+        weakness: "looks for a lost sensor in the first six seconds only",
+        attack: "bus BUS_SDA low for 1s, 8s later",
+        case: Case { hardware: HEALTHY, changes: LONG, defines: &["TRIES_AFTER_THE_START_ONLY"] },
         code: "R004",
         about: "T=23.0",
     },
@@ -236,12 +247,20 @@ fn every_weakness_is_found() {
 fn the_healthy_devices_stand_the_same() {
     for hardware in [HEALTHY, LAMP] {
         // The healthy device has nothing on this contact.
-        let of = PATIENTS.iter().filter(|p| p.case.hardware == hardware && !p.attack.contains("link.P4"));
+        let of = PATIENTS.iter().filter(|p| p.case.hardware == hardware && !p.attack.contains("link.P4") && !p.attack.ends_with(" later"));
         let names: Vec<&str> =
             of.map(|p| p.attack).filter(|a| !["supply power at 3.8V", "temperature start and work at 80C"].contains(a)).collect();
         let r = Case { hardware, changes: &[], defines: &[] }.attacked(&names);
         assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
     }
+}
+
+#[test]
+fn the_healthy_device_stands_it_late() {
+    let r = Case { hardware: HEALTHY, changes: LONG, defines: &[] }.attacked(&["bus"]);
+    let late: Vec<_> = r.attacks.iter().filter(|a| a.name.ends_with(", 8s later")).collect();
+    assert!(!late.is_empty() && late.iter().all(|a| (8.0..11.0).contains(&a.at)), "{}", tell(&late));
+    assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
 }
 
 #[test]

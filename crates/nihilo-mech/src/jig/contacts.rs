@@ -17,6 +17,9 @@ pub(super) const BORE_MM: f64 = 1.6;
 pub(super) const RING_MM: f64 = BORE_MM / 2.0 + WALL_MM;
 /// Least distance between two contacts on the same side.
 const APART_MM: f64 = BORE_MM + WALL_MM;
+/// From that ring to a part or a lead beside it. `inspect` wants half of [`AIR_MM`] on
+/// every side of them, so at their corners 1.42 times as much.
+const BESIDE_MM: f64 = 0.36;
 /// From what the tip touches to the receptacle: as it should be, so that both kinds
 /// are pushed in by 1.5 to 2 mm, and at most, beside something high.
 const MOUTH_MM: (f64, f64) = (2.6, 3.0);
@@ -137,11 +140,11 @@ fn room(d: &Design, items: &[Item], c: &Contact) -> Result<f64, (String, String)
             };
             return Err((message, help));
         }
-        if gap < RING_MM + 0.3 {
+        if gap < RING_MM + BESIDE_MM {
             mouth = mouth.max(height + AIR_MM);
             if mouth > touches + MOUTH_MM.1 + 1e-9 {
                 let message = format!("{path} reaches {height:.1} mm out of the board and leaves no room for the receptacle of {name}");
-                return Err((message, format!("move {pad} {} mm away from {path}", far(&outline, RING_MM + 0.3))));
+                return Err((message, format!("move {pad} {} mm away from {path}", far(&outline, RING_MM + BESIDE_MM))));
             }
         }
     }

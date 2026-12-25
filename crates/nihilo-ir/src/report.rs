@@ -694,6 +694,9 @@ pub struct Artifact {
 pub struct TestPlan {
     pub probes: Vec<Probe>,
     pub serial: Option<SerialPort>,
+    /// The serial port that the board has by itself over USB, where the test talks through that.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usb: Option<UsbPort>,
     pub steps: Vec<TestStep>,
     /// What one good board costs a person who reads the meters by eye.
     #[serde(default)]
@@ -741,6 +744,16 @@ impl Compared {
         let shift: f64 = self.slopes.iter().zip(around).zip(values).map(|((slope, a), v)| slope * (v - a.usual)).sum();
         Range::new(self.range.min + shift, self.range.max + shift)
     }
+}
+
+/// A socket of the board through which a computer finds a serial port. The cable is in it during the whole
+/// test, without its 5 V: the jig feeds the board.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UsbPort {
+    /// The part of the harness for which the computer beside the jig stands.
+    pub computer: PartId,
+    /// Name of the socket, as it is printed beside it.
+    pub plug: String,
 }
 
 /// Where the jig listens to and talks to the firmware, from `Power` on.
@@ -915,6 +928,8 @@ pub enum Verdict {
     Recovered,
     /// Nobody could judge it: it could not be simulated, or no scenario would notice.
     Unknown,
+    /// Works, but something stays a little beside what a scenario promises.
+    Shifted,
     /// Needs a person: power cycle, reflash.
     Stuck,
     /// Something was driven beyond what its datasheet says it survives.
@@ -933,6 +948,9 @@ pub struct AttackResult {
     pub tolerated: Verdict,
     /// What broke and by how much.
     pub findings: Vec<Diag>,
+    /// When it begins, seconds after the supply came for the first time.
+    #[serde(default)]
+    pub at: f64,
     /// Command line that reproduces exactly this attack.
     pub reproduce: String,
     pub waves: Vec<Wave>,
@@ -953,6 +971,21 @@ pub struct RedteamReport {
     /// Scenarios that would come before that one.
     #[serde(default)]
     pub passed_over: Vec<PassedOver>,
+    /// Loads that are off all through that scenario, and for each the one that shows them at work:
+    /// some attacks are made again there.
+    #[serde(default)]
+    pub at_work: Vec<AtWork>,
+}
+
+/// A part that takes power in one scenario and next to none in that by which attacks are judged.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AtWork {
+    pub scenario: String,
+    pub part: String,
+    /// The most that it takes there, averaged over a fiftieth of the scenario.
+    pub watts: f64,
+    /// When that is, seconds after the scenario begins.
+    pub at: f64,
 }
 
 /// A scenario that attacks are not judged by although it says more.

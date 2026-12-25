@@ -41,6 +41,18 @@ only of its own functions. Two controllers may have a function of the same label
 one is `hub.led` wherever a scenario or a command names it, that of the other `radio.led`.
 In the simulator each runs its own program, all by the same clock.
 
+**A machine** has `[machine]` in place of `[device]`, with a name, a version and its source. Its devices lie in directories
+below it. Where one is that lies elsewhere, because it is a product of its own, stands in a table; the source and all
+that is written for the machine call it by the name on the left:
+
+```toml
+[machine]
+name = "arm"
+
+[machine.devices]
+joint = "../joint"
+```
+
 ## Statements
 
 There are three kinds of statement, separated by line ends or `;`.
@@ -595,6 +607,7 @@ scenario too-hot for 4s {
     expect term never "ALARM" to 1s                    // and not before
     expect term "T=" from 1s to 2s                     // once in between, whatever came earlier
     expect term never "ERR"
+    expect fault term "typed faster" by 2s             // the model of the part says so, which fails a scenario otherwise
     expect oled "500 g" by 1s                          // it stands on the display
 }
 ```
@@ -610,6 +623,7 @@ scenario too-hot for 4s {
 | `PART "text"` | what the model of a terminal shows with `nh_console`. The end of the text comes in the window; it may begin in an earlier line, as in `"ready\r\nT=2"` |
 | `DISPLAY "text"` | it stands on the display, looked at every 10 ms and at both ends of the window. The model names the letters of its driver, and they are found among the pixels in any size, place and two colours, also on a display that is turned. The text stands in one line and one size; the degree sign of `OLED_DEGREE` is a `°` here. `nihilo sim` lists what was read |
 | `PART never "text"` | it does not come in the window; of a display: at no look it stands there |
+| `fault PART "text"` | the model of the part reports a fault with this text in it for the first time in the window, or any fault without a text. Such a fault fails the scenario no more from the beginning of the window on; it stands in the report as a remark |
 
 The window is `from 1s to 2s`; without `from` it begins with the scenario and without `to` it
 ends with it. `by 2s` is for what has to happen once until then. `lit` and `color` without
@@ -631,6 +645,21 @@ dead. With 4.7 k in the line to the input and 3.3 k from the 3.3 V supply to gro
 `sentinel`, it starts. For a real start from nothing pull both cables,
 `at 1s set host.connected 0` and `at 1s set term.connected 0`.
 
+What several scenarios begin with is written once, beside them, and stands in each one that names it, as if it were written there.
+So its times count from the beginning of the scenario too:
+
+```
+before calibrated {
+    at 100ms press zero
+    at 3s set cell.load 500g
+    expect scale "calibrated" by 6s
+}
+scenario weighs for 8s {
+    before calibrated
+    at 6s set cell.load 200g
+}
+```
+
 For several devices at once, up to 64:
 
 ```
@@ -640,6 +669,9 @@ scenario relay for 3s {
     expect node 2 term "T=" by 2s
 }
 ```
+
+The word `judge` in a scenario makes it the one by which `redteam` tells whether an attack did harm (`nihilo explain R008`
+says which one it is without that). Take one in which the device does what can become dangerous.
 
 A stimulus called `temperature` follows the ambient until it is set.
 
@@ -820,7 +852,8 @@ of one wire a byte is ten bits, and pauses between frames are not counted.
 **Stops** are chains of hardware: what is pressed, which nets that takes the power from, whatever
 the firmware does, and within what time. `nihilo check` proves the first part from the circuit, with
 every pin of a controller at its worst, and says on which contacts, transistors and wires that rests
-(J020, J021).
+(J021), that it is not so (J020), or that nobody can tell (J024). The range after `cuts` is that in which nothing moves any
+more, not that of an empty net: 24 V for motors that do nothing below 5 V are `0V..5V`, and then a leak is no finding.
 
 Scenarios of a machine know what those of a device do, with the unit in front, and what moves:
 
@@ -842,7 +875,7 @@ scenario reach for 3s {
 }
 ```
 
-`set`, `pulse`, `press`, `send`, `hang` and `ambient` are those of a device. `block` holds a joint where it
+`set`, `pulse`, `press`, `send`, `hang`, `ambient` and `before` are those of a device. `block` holds a joint where it
 is until `release`, or `for` some time. `push` acts on a point of a link, in directions of the base;
 without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
 `position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,
@@ -951,6 +984,7 @@ for good in `rating { amps 500mA }`.
 | `vih 0.7`, `vih 1.4V`, `vih 0.22 0.956V` | guaranteed-high level: share of the supply, fixed, or both added; `vil` alike |
 | `drive 40ohm`, `pull 45k` | output and internal pull resistance |
 | `max 20mA`, `leakage 1uA`, `capacitance 5pF` | current it may deliver, what flows into it at most, what it adds to its net. The gate of a transistor leaks nothing in the simulation: there the worst case is that it keeps its charge |
+| `draws 12mA` | of a `power-in` pin: the most that the part takes there while it works, without what its outputs deliver; `max` there is what the pin survives |
 | `clamp-max 4mA` | what its clamp diodes bear for good; 5 mA where nothing is said |
 | `resolution 7.8uV` | the smallest difference of voltage that the part tells here: the simulator solves the net that finely |
 | `required` | must be wired even though nothing drives it |
@@ -988,7 +1022,7 @@ part is called. A port may leave out roles in parentheses:
 | `encoder` | `a b (z)` | sensor of an angle and chip |
 | `adc` | `in` | |
 | `dac` | `out` | |
-| `i2s` | `bck ws sd` | chip and sound |
+| `i2s` | `bck ws (play record)` | chip and sound; `play` leads to an amplifier, `record` comes from a microphone |
 | `step` | `step (dir)` | chip and motor driver |
 | `swio` | `swio` | programmer and chip |
 | `swd` | `swdio swclk` | programmer and Arm chip |
@@ -996,7 +1030,7 @@ part is called. A port may leave out roles in parentheses:
 | `usbfs` | `dp dm` | chip and socket |
 | `shaft` | `shaft` | things that turn together |
 
-Several parts share one `spi` or `half` as they share an `i2c`: `mcu.spi(bus) -- flash.spi`,
+Several parts share one `spi`, `i2s` or `half` as they share an `i2c`: `mcu.spi(bus) -- flash.spi`,
 `mcu.spi(bus) -- imu.spi`, `mcu.out(imu_cs) -- imu.CS`. An output that lets go while its
 chip is not selected is `bidir`: two of kind `output` on one wire are an error. For I2C a port also states the
 `address`, the highest clock `max` and any `pull-up` the part brings along. A port of one role is wired like a
@@ -1044,7 +1078,7 @@ part Res {
 voltage current power frequency time length temperature ratio baud number text`.
 `Res(1k)` and `Res(value: 1k)` are the same. The catalog is a CSV file whose
 columns are parameters, by their names, plus any of `mpn maker lcsc supplier usd basic footprint
-lifecycle datasheet as_of cpl`. Of the rows that match, those still recommended by the maker come
+lifecycle datasheet as_of cpl`, the last as `90deg`, `90deg seen` or `90deg alike`. Of the rows that match, those still recommended by the maker come
 first, then those stocked on the assembly line (`basic` is 1), then the cheapest.
 `at-least` parameters accept larger values. Further columns are for the definition, `model` and `behavior`;
 one that nothing uses is a mistake. Lines
@@ -1068,6 +1102,8 @@ Parameters that the proof of a stop reads, or columns of these names; several se
 | `open-while-low text "VIN VOUT: ON"` | nothing flows between `VIN` and `VOUT` while `ON` is low, but through the diodes of its model |
 | `contacts text "COM NO: COIL1 COIL2"` | joins `COM` and `NO` only while there is a voltage between `COIL1` and `COIL2` |
 | `releases voltage 2.4V` | the voltage of the coil below which these contacts have surely opened; 0.1 V if nobody says |
+| `pumps text "VCP: VM CPL CPH"` | lifts `VCP` above `VM` by a pump of its own; the capacitors from `VCP` to `VM` and from `CPL` to `CPH` belong to it. Several outputs may stand before the colon: `VCAP GATE: VS` |
+| `pumps-by voltage 13.5V` | by how much at the most: the absolute maximum of `VCP` above `VM`. Without it `pumps` says nothing |
 
 | type | unit in the name |
 |---|---|
@@ -1148,7 +1184,11 @@ if somebody can turn it round: what lies beyond is never tried, and an attack th
 `R007`. One called `connected` on a part of the harness is a plug: that is pulled and
 put back in, and nothing is asked of the device in between. So is every other one of the harness that is
 `passing`, which means that somebody does it now and then and undoes it: closes the program at the other
-end of a cable, or holds a button there. Afterwards the device has to work again.
+end of a cable, or holds a button there. Afterwards the device has to work again. An `off-board` battery is
+treated in the same way, for people plug, turn round, empty and fill it.
+
+START is a number, or a `param` with a number of its own that stands above the stimulus: `stimulus level volts 0V..100V`
+begins at 24 V in `Adapter(24V)`, and at what `param volts voltage 12V` says where nothing is given.
 
 `instrument` is what an instrument of the harness is told, such as the current of an electronic load. How
 far it goes says nothing about the world: the red team turns it between the values that the scenarios
@@ -1250,7 +1290,8 @@ within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`,
 `tie TEST GND` (on the net of the other pin, straight or through a resistor). A capacitor between two pins, for a
 charge pump or a driver of the upper transistor, is `decoupling CP to CN 100nF`. Behind the value stand
 `at-most 10uF`, for all capacitors between the two ends together, and `esr 5mohm..200mohm`,
-the series resistance with which the part does not swing. A crystal says
+the series resistance with which the part does not swing. `volts 16V` is the rating that the datasheet asks for: without it
+the capacitor that is added bears twice what its nets have, and those of a charge pump tell too much. A crystal says
 `load X1 X2 12pF`: the capacitance between its ends with which it swings at its frequency. A chip that can run
 from one says `crystal XI XO hse`, after `param hse frequency 0Hz`: with `hse: 8MHz` no function gets the two pins any
 more, and there has to be a crystal of that frequency between them.
@@ -1258,7 +1299,7 @@ more, and there has to be a crystal of that frequency between them.
 **`rating`** holds what the part survives: `watts volts amps peak-amps`, `theta-ja 180C/W`,
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
 theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `esd-hbm 2kV` (a charged person touches a pin of
-the bare part) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).
+the bare part) `standoff 5V` (of a surge clamp: the highest voltage at which it does nothing) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).
 
 **`source`** says where to buy it. `lifecycle` is `active`, `not-recommended` or `obsolete`.
 What the assembly line does with it: `basic` stands on the line already, `standard-only`

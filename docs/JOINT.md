@@ -9,6 +9,7 @@ on the computer that tests it.
 | `firmware/joint-can` | `joint_can.h`: the frames, for both ends of the bus. `joint_node.h`: the joint as a node, with its parameters and what it keeps in flash |
 | `firmware/motion` | `motion.h`: ways of joints within limits of speed, acceleration and jerk, several that arrive together |
 | `firmware/joint-group` | `joint_group.h`: the other end of the bus, up to eight joints as one arm |
+| `firmware/bus-loader` | `bus_loader.h`: new firmware for a board over its CAN bus, `bus_update.h`: the hub's half |
 | `motor/brushless` | motors for the harness of a device: the mjbots mj5208, with friction, cogging, saturation, heat and the thermistor beside it |
 | `gear/reducer` | gears between two shafts: a printed cycloidal gear 15:1 with the efficiency, stiffness and backlash that were measured on one |
 

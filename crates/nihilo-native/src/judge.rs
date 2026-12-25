@@ -74,10 +74,10 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
                 out.push(Overload { part: id, subject: p.path.clone(), what, value, limit, unit });
             }
         };
-        // What a Zener diode is called after it holds, and more of it is a question of its current and heat.
-        let holds = |v: f64| p.elements.iter().any(|e| e.kind == ElementKind::Diode && e.params["bv"] < 1.1 * v);
-        let named = p.params.get("volts").map(|q| q.value).filter(|v| !holds(*v));
-        above("voltage", s.peak_volts, r.volts.or(named), Unit::Volt);
+        // At its own voltage a Zener diode begins to work: heat and current end that, not a few tenths of a volt more.
+        let begins = |volts: &f64| p.elements.iter().any(|e| e.params.get("bv").is_some_and(|bv| *bv <= 1.1 * volts));
+        let rated = r.volts.or_else(|| p.params.get("volts").map(|q| q.value).filter(|v| !begins(v)));
+        above("voltage", s.peak_volts, rated, Unit::Volt);
         // A part has got hot within a second.
         let watts = s.avg_watts.max(s.second_watts);
         above("average current", s.avg_amps.max(s.second_amps), r.amps, Unit::Ampere);

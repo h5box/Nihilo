@@ -85,6 +85,15 @@ impl Check {
     fn machine(&self, project: &MachineProject) -> Done {
         let (c, mut diags) = checked_machine(project, self.locked)?;
         let Some(m) = &c.machine else { return Ok(Outcome { diags, sources: c.sources, ..Outcome::default() }) };
+        for x in diags.0.iter_mut().filter(|x| x.code == "J021") {
+            let Some(stop) = m.stops.iter().position(|s| x.subject.contains(&s.name)) else { continue };
+            let by = m.scenarios.iter().find(|sc| m.presses(sc).iter().any(|(of, ..)| *of == stop));
+            let seen = match by {
+                Some(sc) => format!("`nihilo sim {}` presses it and measures these nets", sc.name),
+                None => "no scenario presses it yet; `nihilo fab` does so once and measures these nets".into(),
+            };
+            x.help = Some(x.help.take().map_or_else(String::new, |h| h + "; ") + &seen);
+        }
         let mut result = json!({
             "machine": m.name,
             "version": m.version,

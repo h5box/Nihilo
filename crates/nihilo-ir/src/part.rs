@@ -221,6 +221,10 @@ pub struct PinDef {
     /// The smallest difference that the part tells here, V: a count of a converter or its noise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolution: Option<f64>,
+    /// Of a supply pin: the most that the part takes there while it works, amperes. `max_amps` is
+    /// what the pin survives.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub draws_amps: Option<f64>,
     /// Must be connected for the part to work even though nothing drives it.
     pub required: bool,
     /// Of a connector: ends inside its housing, behind a transformer or at a lamp, where no plug reaches it.
@@ -398,7 +402,8 @@ impl Interface {
             Interface::Encoder => const { &[must("a", Reads), must("b", Reads), may("z", Reads)] },
             Interface::Adc => const { &[must("in", Analog)] },
             Interface::Dac => const { &[must("out", Analog)] },
-            Interface::I2s => const { &[must("bck", Drives), must("ws", Drives), must("sd", Both)] },
+            // Named after what the controller does; an amplifier has no `record`, a microphone no `play`.
+            Interface::I2s => const { &[must("bck", Drives), must("ws", Drives), may("play", Drives), may("record", Reads)] },
             Interface::Step => const { &[must("step", Drives), may("dir", Drives)] },
             Interface::Swio => const { &[must("swio", Both)] },
             Interface::Swd => const { &[must("swdio", Both), must("swclk", Reads)] },
@@ -417,7 +422,7 @@ impl Interface {
     }
     /// Several parts may hang on the same wires of one controller.
     pub fn is_shared(self) -> bool {
-        matches!(self, Interface::I2c | Interface::Spi | Interface::Half)
+        matches!(self, Interface::I2c | Interface::Spi | Interface::I2s | Interface::Half)
     }
     /// Bits go over it one after another.
     pub fn is_serial(self) -> bool {
@@ -485,6 +490,9 @@ pub enum Need {
         /// Series resistance with which the part is stable, ohms.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         esr: Option<Range>,
+        /// What stands across it, where the voltages of its nets do not tell: volts.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        volts: Option<f64>,
     },
     /// Resistor from `pin` to its supply.
     PullUp {
@@ -545,6 +553,9 @@ pub struct Ratings {
     pub esd_hbm_volts: Option<f64>,
     /// Contact discharge after IEC 61000-4-2, for parts made to take it.
     pub esd_contact_volts: Option<f64>,
+    /// The highest voltage at which a surge clamp does nothing. What it clamps goes far above.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub standoff_volts: Option<f64>,
 }
 
 /// A knob the outside world turns while the device runs: a finger on a button,

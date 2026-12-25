@@ -29,6 +29,7 @@
 #define FAST_OFFSET 0.015
 
 #define ON_OHMS 0.15
+#define BEHIND_VOLTS 0.5
 #define TARGET_VOLTS 65.0 /* `volts` of the element `pass` */
 #define RAMP_AMPS 4.7e-6
 #define RAMP_GAIN 24.6
@@ -56,6 +57,8 @@ typedef struct efuse_state {
     phase phase;
     nh_time until;    /* the end of WAITING, MEASURED, BLOCKED or TRIPPED */
     nh_time overload; /* since when, or NH_NEVER */
+    nh_time begun;    /* when the output began to rise, */
+    double slope;     /* V/s, as fast as DVDT lets it */
     nh_time good;     /* when the output counts as good, or NH_NEVER */
     double farads;
     double amps;  /* the limit */
@@ -109,6 +112,13 @@ static void count(nh_part *p, efuse_state *s, bool at_limit) {
     }
 }
 
+/* Whether the limit holds the output back while it rises: then it stays behind the slope of DVDT. The current itself
+ * says nothing, as a few millivolts between two steps make it leap. */
+static bool held(nh_part *p, const efuse_state *s) {
+    double in = nh_volts(p, PIN_IN), asked = s->slope * seconds(nh_now(p) - s->begun);
+    return nh_volts(p, PIN_OUT) < (asked < in ? asked : in) - ON_OHMS * s->amps - BEHIND_VOLTS;
+}
+
 /* The fuse is closed: how much flows, and for how long already? */
 static void run(nh_part *p, efuse_state *s) {
     double ahead = nh_volts(p, PIN_IN) - nh_volts(p, PIN_OUT);
@@ -158,13 +168,15 @@ static void step(nh_part *p, efuse_state *s) {
     case MEASURED:
         if (now < s->until)
             break;
-        nh_tune(p, ELEM_PASS_SOFT_START, TARGET_VOLTS / (s->outside ? RAMP_AMPS * RAMP_GAIN / s->farads : OPEN_SLOPE));
+        s->begun = now;
+        s->slope = s->outside ? RAMP_AMPS * RAMP_GAIN / s->farads : OPEN_SLOPE;
+        nh_tune(p, ELEM_PASS_SOFT_START, TARGET_VOLTS / s->slope);
         nh_tune(p, ELEM_PASS_LIMIT, s->amps);
         enter(p, s, RISING, 0);
         break;
     case RISING:
         if (nh_volts(p, PIN_IN) - nh_volts(p, PIN_OUT) > ON_OHMS * s->amps) {
-            count(p, s, nh_amps(p, ELEMENT_PASS) >= 0.98 * s->amps);
+            count(p, s, held(p, s));
             break;
         }
         enter(p, s, RUNNING, 0);

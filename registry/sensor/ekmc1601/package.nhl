@@ -1,0 +1,100 @@
+package "1.0.0"
+brief "Motion detector for people: Panasonic PaPIRs with its lens"
+use passive
+
+// Reference specification EKMC160111, version 6.4. At 1 m/s it sees a person who is 8 K warmer than what is behind them up to 7 m
+// away, and up to 5 m with 4 K; 94 degrees wide and 82 high. Who sits still, comes straight towards it or stands behind
+// glass is not seen. For the first 30 s after the supply comes its output means nothing, and the firmware has to wait.
+//
+// Its output only pulls up, and goes on and off while somebody walks: a light that is to stay on needs a time in the
+// firmware that starts anew with each pulse. MotionSensor below has the resistor that pulls down.
+//
+// The lens has to stand at least 1.3 mm out of the lid: the outside of the lid may be 13.1 mm above the board at most, its
+// inside not lower than 10.5 mm, where the case is 9.8 mm wide and the hole 10 to 10.2. No glass or acrylic in front.
+
+part Ekmc1601111 {
+    class sensor
+    brief "Panasonic EKMC1601111, 7 m, digital output, white lens"
+    // The pads are those of page 9, from above; two notches in the edge of the case show up and down here.
+    pin 1 VDD power-in operating 3V..6V absolute -0.3V..7V
+    pin 2 OUT passive max 100uA
+    pin 3 GND ground
+    // The maker wants a capacitor against noise from the supply and names no value.
+    need decoupling VDD 100nF within 10mm
+    model {
+        // At 0.1 mA it is up to 0.5 V below the supply.
+        switch seen VDD OUT ron 5kohm roff 100Mohm closed 0
+    }
+    stimulus walks 0 0..1 "1: somebody walks past at 1 m/s"
+    stimulus metres 3 0.5..20 bench 0.5..5 "how far away they are"
+    stimulus warmer 8 0..20 bench 4..20 "how much warmer they are than what is behind them, K"
+    stimulus settles 30 0..30 bench 0..30 "how long it takes after the supply comes, s"
+    behavior "ekmc1601.c" { symbol ekmc1601; supply VDD on 2.9V off 2.7V }
+    // 200 V may destroy it, says page 8, and names no model of the spark.
+    rating { ambient -20C..60C; esd-hbm 200V }
+    source {
+        maker "Panasonic"; mpn "EKMC1601111"; lcsc "C2684441"; by-hand
+        fitting "With an iron of at most 350 C, for 3 s at most. Do not touch the pins, do not wash the board, and do not use one that fell"
+        price 7.0613USD; price 6.0768USD from 10; price 5.4773USD from 30; price 4.9751USD from 100
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/2de1193a4f2216159b07fbda07d2bfd3.pdf"
+    }
+    footprint "PAPIRS-5.08" {
+        pad 1 tht rect 1.5mm x 1.5mm at -1.796mm 1.796mm drill 0.7mm
+        pad 2 tht circle 1.5mm x 1.5mm at -1.796mm -1.796mm drill 0.7mm
+        pad 3 tht circle 1.5mm x 1.5mm at 1.796mm -1.796mm drill 0.7mm
+        courtyard 11.5mm x 11.5mm
+        pin1 -4.6mm 4.6mm
+    }
+    body 11mm x 11mm x 10.5mm leads 4.6mm color "#f0f0f0"
+    opening window 10.1mm x 10.1mm at 0mm 0mm 10.5mm
+}
+
+part Ekmc1601112 {
+    class sensor
+    brief "Panasonic EKMC1601112, 7 m, digital output, black lens"
+    // The pads are those of page 9, from above; two notches in the edge of the case show up and down here.
+    pin 1 VDD power-in operating 3V..6V absolute -0.3V..7V
+    pin 2 OUT passive max 100uA
+    pin 3 GND ground
+    // The maker wants a capacitor against noise from the supply and names no value.
+    need decoupling VDD 100nF within 10mm
+    model {
+        // At 0.1 mA it is up to 0.5 V below the supply.
+        switch seen VDD OUT ron 5kohm roff 100Mohm closed 0
+    }
+    stimulus walks 0 0..1 "1: somebody walks past at 1 m/s"
+    stimulus metres 3 0.5..20 bench 0.5..5 "how far away they are"
+    stimulus warmer 8 0..20 bench 4..20 "how much warmer they are than what is behind them, K"
+    stimulus settles 30 0..30 bench 0..30 "how long it takes after the supply comes, s"
+    behavior "ekmc1601.c" { symbol ekmc1601; supply VDD on 2.9V off 2.7V }
+    // 200 V may destroy it, says page 8, and names no model of the spark.
+    rating { ambient -20C..60C; esd-hbm 200V }
+    source {
+        maker "Panasonic"; mpn "EKMC1601112"; lcsc "C5128270"; by-hand
+        fitting "With an iron of at most 350 C, for 3 s at most. Do not touch the pins, do not wash the board, and do not use one that fell"
+        price 8.3246USD; price 7.2037USD from 10; price 6.2282USD from 30; price 5.6545USD from 100
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9ae7ac601954125e378e46c867fd2e9f.pdf"
+    }
+    footprint "PAPIRS-5.08" {
+        pad 1 tht rect 1.5mm x 1.5mm at -1.796mm 1.796mm drill 0.7mm
+        pad 2 tht circle 1.5mm x 1.5mm at -1.796mm -1.796mm drill 0.7mm
+        pad 3 tht circle 1.5mm x 1.5mm at 1.796mm -1.796mm drill 0.7mm
+        courtyard 11.5mm x 11.5mm
+        pin1 -4.6mm 4.6mm
+    }
+    body 11mm x 11mm x 10.5mm leads 4.6mm color "#202020"
+    opening window 10.1mm x 10.1mm at 0mm 0mm 10.5mm
+}
+
+module MotionSensor {
+    brief "Motion detector for people: high while somebody walks past, in pulses"
+    port supply
+    port gnd ground
+    port out
+    sensor: Ekmc1601112
+    sensor.VDD -- supply
+    sensor.GND -- gnd
+    sensor.OUT -- out
+    // 33 uA of the 100 uA that it can give
+    out -- low: Res(100k) -- gnd
+}
