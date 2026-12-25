@@ -354,9 +354,6 @@ const NOT_AROUND: &[(&str, &str, &str)] = &[
     ("sensor/bme280", "LGA-8-2.5x2.5", "Bosch counts clockwise; KiCad has it as Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering"),
     ("sensor/bme688", "LGA-8-3x3", "Bosch counts clockwise; KiCad has it as Bosch_LGA-8_3x3mm_P0.8mm_ClockwisePinNumbering"),
     ("imu/six-axis", "LGA-16 3x4.5", "Bosch counts the BMI088 clockwise, figure 11 of its datasheet"),
-    ("sensor/vl53l0x", "LGA-12-4.4x2.4", "ST counts clockwise; so does KiCad's OptoDevice:ST_VL53L0X"),
-    ("sensor/vl53l1x", "LGA-12-4.9x2.5", "ST counts clockwise; so does KiCad's Sensor_Distance:ST_VL53L1x"),
-    ("sensor/vl53l4cd", "LGA-12-4.4x2.4", "ST counts clockwise, figure 19 of DS13812 Rev 8"),
     ("relay/hf2150", "RELAY-HF2150-1A", "the maker gives the pins of the relay no order around the case"),
 ];
 
