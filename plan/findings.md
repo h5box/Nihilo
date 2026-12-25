@@ -54,7 +54,6 @@ All of these refuse programs of others that are right; none makes a false green.
 - The USB firmware of the STM32G4 reports ST's vendor number 0483: nobody may sell a product with it.
 
 ## parts
-- 05-27: B5819W and MMBT3906 let go in their model at the very 40 V of their rating, so S003 never says that they get too much: 90 V over 100 kohm, green. Run. `diode/schottky` takes 1.2 times the rating and says why.
 - 10-35, 10-11: the TSC2046 wants IOVDD no higher than VCC, the DAC8552 VREF no higher than VDD: no word for it, and no limit of survival. Read.
 - 10-28, 10-32, 10-24, 10-27, 09-35: no limit at all at the outputs and the pump of the DRV8313 (read: right), at the outputs of the BTN8982TA and TMC2209 and at the bus of the MMC5603 (not checked); none below ground at SCL and SDA of the MLX90614 (-0.4 V, read: right).
 - 09-32: the enable thresholds of 14 regulators are typical ones, and `check` and the proof of a stop take them for guaranteed. Read. ESTIMATES.md says so, and how far off they are.
@@ -65,12 +64,11 @@ All of these refuse programs of others that are right; none makes a false green.
 - 09-37: the driver of the RV-3028 writes the EEPROM while the switch to the backup supply is on, which the manual forbids, if that was set before and only the clock output changes, and says OK. registry/clock/rv3028/rv3028_drv.c:66. Run: S002 at the second `rv3028_configure`.
 - 06-21: `gear/reducer` begins with its input at 0 whatever `pose` says of the joint behind it, so a scenario away from 0 begins with a torque that no gear bears. registry/gear/reducer/reducer.c:25. Run: 10 degrees give 52 Nm at once, S002. The robots meet it first.
 - 10-7, 10-10, 10-12, 10-14, 10-23, 10-33: highest currents are missing: BQ79616 (240 mA at CB, 5 mA at RX), BQ77915 (0.5 mA at LD), TPS26600 (10 mA), LM5146 (1 and 2 mA), BQ76952 (100 mA at VC, 2 mA at FUSE), TPS25940 (DVDT). Read: right; most are of use only after 05-28. TI names no limit for HO of the LM5146.
-- 10-8, 10-22, 10-27: the DRV8302 does not ask for the pull-ups that TI requires at nFAULT and nOCTW, its sister does; W5500 (132 mA) and ADS1220 (0.5 mA) do not say what they draw. Read: right.
 - 03-6: flags that only pull down still have input levels, 53 pins in 30 packages, so a right pull-up to 1.8 V is refused with C009 (CH221K). Run. A few of them are real inputs, as LIN.
-- 10-20: ground at pin 2 of the BMI088, where Bosch wants it, is refused with C001. Run.
+- 10-8: the DRV8302 does not ask for the pull-ups that TI requires at nFAULT and nOCTW, its sister does: `need pull-up` wants a pin of the part to pull up to, and the DRV8302 has none for its logic. Run: E022.
 - 02-6: a DRV8876 that is awake with a capacitor at VREF wakes every 10 us: 3.4 s of a device take 90 s. Run. Costs time only.
 - Not known whether they are still recommended, for their makers' pages were not to be had: LSM6DS3TR-C (an ST employee in the forum: made for one customer), BTN8982TA (has a successor), IRLR7843, and the parts of Microchip and Analog Devices. All 120 parts of TI are active by the tables at the end of its datasheets; TJA1021, TJA1042, TJA1051, PCA9685 and PCF8563 by NXP's pages; FUSB302B by that of onsemi (25 December 2026).
-- 01-27, 09-38: small: the help of C002 names `mcu.i2c(bus)` for every port (crates/nihilo-check/src/power.rs:50); the IP2326 asks twice for one capacitor. Read.
+- 01-27, 09-38: small: the help of C002 names `mcu.i2c(bus)` for every port (crates/nihilo-check/src/power.rs:50). Read.
 - The thermal resistances of the LMR16030 were not held against TI's newest sheet, as those of nine others were.
 - The NP2-BS542 is rated 5.5 A though its comment says 2.7 A at 24 V.
 - `walk` in crates/nihilo-lang/build.rs embeds what tests leave below `registry/`: build from a clean `registry`.
