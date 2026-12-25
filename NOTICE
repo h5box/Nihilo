@@ -1,4 +1,12 @@
-Nihilo - parts of others in this repository
+Nihilo
+Copyright 2026 The Nihilo Authors
+
+Licensed under the Apache License, Version 2.0; the text stands in the file LICENSE.
+What follows names the parts that come from others, and their licences.
+
+
+Parts of others in this repository
+----------------------------------
 
 Section 1 names the files that were made from the work of others, with their licences. Section 2 names open
 work from which single numbers and names were taken, neither code nor text. The documents of makers from
@@ -98,7 +106,8 @@ pcb-toolkit 0.2.1 - https://docs.rs/crate/pcb-toolkit - MIT or Apache License 2.
 ============================================
 
 Cargo.lock names them with version and checksum; none of their code is in this repository. Whoever passes on
-a finished program has to pass on their licences as well, which lie in the sources of these versions.
+a finished program has to pass on their licences as well: tools/notices.py collects them from the sources of
+these versions into THIRD-PARTY.txt.
 
 
 Names of makers and their products are the property of their owners and say here only which part is meant.
