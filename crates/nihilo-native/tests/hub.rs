@@ -128,7 +128,7 @@ fn the_hub_knows_what_the_arm_weighs() {
     let Ok(Found::Machine(project)) = Found::load(&at) else { panic!("examples/arm6 is a machine") };
     let m = nihilo_lang::compile_machine(&project).machine.unwrap();
     let (moving, _) = Moving::new(&m, |_| None);
-    let poses = [[0.0; 6], [0.0, 1.5708, 0.0, 0.0, 0.0, 0.0], [2.0, 0.7, -1.1, 0.8, -0.9, 2.2], [-1.0, -1.6, 1.3, -1.5, 1.2, -0.4]];
+    let poses = [[0.0; 6], [0.0, 1.57, 0.0, 0.0, 0.0, 0.0], [2.0, 0.7, -1.1, 0.8, -0.9, 2.2], [-1.0, -1.6, 1.3, -1.5, 1.2, -0.4]];
     for pose in poses {
         let mut angles = vec![0.0; moving.bodies.links.len()];
         moving.joints.iter().zip(pose).for_each(|(&link, a)| angles[link] = a);
