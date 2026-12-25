@@ -118,7 +118,7 @@ typedef struct converter_state {
     double back;    /* volts at FB when `against` was last known */
     double amps;    /* in the coil at the last decision */
     double henries; /* of the coil */
-    double sure;    /* most volts that have told so, as a share of those at VIN */
+    double sure;    /* the most that is known about it: 1 when nothing worked against the coil */
     double least;   /* amperes below which pulses were left out at the last decision */
     bool first;     /* pulse after a pause, which began without current */
     int pulses;     /* that still have to come before the next pause */
@@ -437,14 +437,14 @@ static inline double converter_ask(nh_part *p, const converter_numbers *k, conve
  * period and has to: the first pulse after a pause tells, for it starts from nothing. */
 static inline void converter_learn(const converter_numbers *k, converter_state *s, double in, double back, double amps,
                                    double step) {
-    double across = converter_mean(s->share, in) - s->against;
-    /* With less than this the resistances decide what flows. `against` is an estimate, so a small difference to it
-     * tells little: what an output near ground has told at the start is not forgotten for that, and a mean, which can
-     * begin with almost nothing across the coil, has to have more. And a short or a load that comes within the pulse
-     * lets the current rise as if the coil were a small one. */
-    double moved = back - s->back, least = converter_is_even(s) ? 0.1 : 0.02;
-    if (across > least * in && across > 0.4 * s->sure * in && amps > 5e-3 && moved > -0.05 * k->volts) {
-        s->sure = across / in > s->sure ? across / in : s->sure;
+    double given = converter_mean(s->share, in), across = given - s->against, moved = back - s->back;
+    /* With less than this the resistances decide what flows, and a mean, which can begin with almost nothing across the
+     * coil, has to have more. `against` is an estimate that can be wrong by half: the smaller its part in what is
+     * given, the surer the answer, and what an output near ground has told at the start is not forgotten for less. And
+     * a short or a load that comes within the pulse lets the current rise as if the coil were a small one. */
+    double sure = given > 0 ? across / given : 0, least = converter_is_even(s) ? 0.1 : 0.02;
+    if (across > least * in && sure > 0.8 * s->sure && amps > 5e-3 && moved > -0.05 * k->volts) {
+        s->sure = sure > s->sure ? sure : s->sure;
         s->henries = converter_between(across * step / amps, k->henries / 10, k->henries * 10);
     }
     s->first = false;
