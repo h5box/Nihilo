@@ -36,7 +36,8 @@
 typedef struct nh_circuit nh_circuit;
 size_t nh_circuit_size(void);
 
-typedef enum { NH_FAST, NH_EXACT } nh_fidelity;
+/* NH_FINE: the tolerances of NH_EXACT and the mean bridges of NH_FAST. */
+typedef enum { NH_FAST, NH_EXACT, NH_FINE } nh_fidelity;
 
 /* Time 0: everything discharged, every part off. `param` holds the values of
  * all element parameters. Parts without a supply come on as events at time 0. */
@@ -107,6 +108,8 @@ double nh_circuit_impulse(nh_circuit *c, nh_time t, int param);
 /* See nh_half_bridge(). `high` and `low` are pins of the design. The answer to the second is
  * false when that pair is switched by its gates. */
 bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half *how);
+/* From now on no bridge goes by its mean, as with NH_EXACT: to see what the mean leaves out. */
+void nh_circuit_every_pulse(nh_circuit *c, nh_time t);
 bool nh_circuit_half_now(const nh_circuit *c, nh_time t, int high, nh_half_now *now);
 
 /* -------------------------------------------------------- measurements */
@@ -119,6 +122,7 @@ typedef struct nh_net_stats {
     double lowest_high, highest_low; /* NAN: no such level seen */
     double rise, fall;               /* slowest 30-70 %, seconds; 0: none */
     double rises, falls;             /* seen by the first input on the net */
+    double work;                     /* of the circuit around it, that of all its nets, see nh_circuit_work() */
 } nh_net_stats;
 
 typedef struct nh_pin_stats {
@@ -130,6 +134,13 @@ typedef struct nh_pin_stats {
 
 typedef struct nh_part_stats {
     double coulombs, peak_amps, peak_volts, joules, peak_watts;
+    /* Of an upper transistor that conducted together with the lower one below it, from a supply to
+     * ground: how often, the part of the lower one, the longest time in seconds, what flowed
+     * through both on the average of that time, and the heat of all of them. */
+    double together, together_with, together_seconds, together_amps, together_joules;
+    /* Of a transistor whose gate nothing held: the longest time, or the longest in which it conducted all the
+     * same, when that began, in ps, the volts from source to gate and to drain at its end, and whether it did. */
+    double loose_seconds, loose_from, loose_volts, loose_across, loose_on;
 } nh_part_stats;
 
 typedef struct nh_supply_stats {
@@ -158,6 +169,10 @@ void nh_circuit_count(const nh_circuit *c, int net, double *rises, double *falls
  * none after the last advance or change. */
 void nh_circuit_trace(nh_circuit *c, nh_time t, int net, bool on);
 void nh_trace(nh_circuit *c, int net, nh_time t, double volts);
+/* What of the curve of a traced net is still to be told up to t: a net to which nothing happens is only drawn when
+ * something does. Changes nothing, and what is told here comes through nh_trace() later all the same. */
+void nh_circuit_rest(const nh_circuit *c, nh_time t, int net, void (*point)(void *to, nh_time t, double volts),
+                     void *to);
 
 /* What the circuit has done since the start, in units of about a hundred instructions: as
  * good as the processor time that it took, but the same on every machine and in every run

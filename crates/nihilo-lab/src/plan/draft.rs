@@ -8,6 +8,7 @@ use super::story::Line;
 use super::words::{self, Words};
 use super::{station, text};
 use crate::Watch;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_native::Firmware;
 
@@ -49,6 +50,7 @@ pub struct Wires {
     /// A supply may give this much, in amperes.
     pub limit: f64,
     pub serial: Option<SerialPort>,
+    pub usb: Option<UsbPort>,
     /// Chips that get firmware, and through which contacts.
     pub program: Vec<(PartId, ToolLines)>,
     /// Nets that get a contact before others where there is no room for all, the most
@@ -199,7 +201,7 @@ fn powered(
         }
         _ => false,
     };
-    let mut player = Player::new(d, b, all, wires.serial.is_some(), notes);
+    let mut player = Player::new(d, b, all, wires.serial.is_some() || wires.usb.is_some(), notes);
     player.start()?;
     player.look()?;
     player.all.extend(fitted(d));
@@ -257,7 +259,7 @@ pub fn spare(good: &Stand, steps: &mut [TestStep], states: f64) -> Result<(), Di
 /// second: enough for every good one, and no more than a short can bear.
 fn fitting(amps: f64) -> f64 {
     let wanted = amps * HEADROOM;
-    let steps = (-2..2).flat_map(|decade| [1.0, 2.0, 5.0].map(|s| s * 10f64.powi(decade)));
+    let steps = (-2..2).flat_map(|decade| [1.0, 2.0, 5.0].map(|s| s * 10f64.powi_(decade)));
     steps.filter(|a| *a >= LEAST_LIMIT).find(|a| *a >= wanted).unwrap_or(wanted)
 }
 

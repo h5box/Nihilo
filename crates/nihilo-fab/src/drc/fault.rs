@@ -2,6 +2,7 @@
 
 use super::scene::EPS_MM;
 use nihilo_geom::Point;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -96,7 +97,7 @@ const SAME_PLACE_MM: f64 = 1.5;
 
 /// Whether two faults are at the same place of the same layer.
 pub fn same_place(a: &Fault, b: &Fault) -> bool {
-    a.layer == b.layer && (a.at.0 - b.at.0).hypot(a.at.1 - b.at.1) < SAME_PLACE_MM
+    a.layer == b.layer && (a.at.0 - b.at.0).hypot_(a.at.1 - b.at.1) < SAME_PLACE_MM
 }
 
 #[derive(Default)]

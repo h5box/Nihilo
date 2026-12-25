@@ -79,7 +79,7 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
     w.say("test plan: contacts and good boards");
     let mut notes = Vec::new();
     let mut wires = wires::wires(d, l, f, &mut notes);
-    let good = Stand::new(p, d, wires.serial, f)?;
+    let good = Stand::new(p, d, wires.line(), f)?;
     wires::feed(d, &good, &mut wires, &mut notes)?;
     let relay = wires::relay(p, d, f, wires.serial)?;
     let factors = spread::factors(d);
@@ -93,7 +93,7 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
     let faults = faults::faults(d, l);
     let cases = cases(d, &faults);
     let tried = vec![Vec::new(); cases.len()];
-    let mut shop = Shop { p, f, serial: wires.serial, all: &all, faults: &faults, pace, cases, readings: tried };
+    let mut shop = Shop { p, f, line: wires.line(), all: &all, faults: &faults, pace, cases, readings: tried };
     let budget = choose::BUDGET - station::time::LOAD - station::time::UNLOAD;
     let quick = good::quick(&all);
     shop.test(quick, ranges, &vec![true; shop.cases.len()], w)?;
@@ -118,7 +118,7 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
         });
         draft::spare(&good, &mut steps, states)?;
         let (around, compared) = around::used(around.all.clone(), compared);
-        let draft = TestPlan { serial: wires.serial, steps, around, compared, ..TestPlan::default() };
+        let draft = TestPlan { serial: wires.serial, usb: wires.usb.clone(), steps, around, compared, ..TestPlan::default() };
         let Some((step, why)) = refused(&draft, &readings(&mut Bench::new(&good, &good.design, Room::USUAL)?, &draft)) else {
             break (draft.steps, (draft.around, draft.compared));
         };
@@ -138,7 +138,7 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
     let used = nets_of(&steps, &wires);
     let probes = probes::some(d, l, &wires.nets, &used, &wires.first);
     notes.extend(probes::both_sides(d, l, &probes));
-    Ok(TestPlan { probes, serial: wires.serial, steps, seconds, notes, around, compared })
+    Ok(TestPlan { probes, serial: wires.serial, usb: wires.usb, steps, seconds, notes, around, compared })
 }
 
 /// Promises of the source about how little the device takes from its supply, on which a year on batteries
@@ -177,7 +177,7 @@ fn asleep(d: &Design, steps: &[TestStep]) -> Vec<Diag> {
 
 /// Runs the plan against boards with one fault each.
 pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmware], w: &mut Watch) -> Result<Coverage, Diags> {
-    let stand = Stand::new(p, d, plan.serial, f)?;
+    let stand = Stand::new(p, d, plan, f)?;
     let mut b = Bench::new(&stand, &stand.design, Room::USUAL)?;
     let good = readings(&mut b, plan);
     if let Some((_, why)) = refused(plan, &good) {
@@ -191,7 +191,7 @@ pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmw
         if plan.steps.is_empty() || faults::wiring(&c.design) == same {
             return Ok(good.clone());
         }
-        let stand = Stand::new(p, &c.design, plan.serial, f).map_err(first)?;
+        let stand = Stand::new(p, &c.design, plan, f).map_err(first)?;
         let mut b = Bench::new(&stand, &stand.design, Room::USUAL)?;
         b.mistrust(pace)?;
         Ok::<_, Diag>(readings(&mut b, plan))

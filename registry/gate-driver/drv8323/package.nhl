@@ -1,5 +1,7 @@
 package "1.0.0"
 brief "Three-phase gate drivers for supplies up to 100 V with current sense amplifiers"
+use model/ignored
+use model/converter
 
 // After the datasheet SLVSDJ3D, February 2017, revised March 2022.
 
@@ -9,12 +11,15 @@ part Drv8323h {
     class other
     brief "TI DRV8323H, set by resistors, three shunt amplifiers, WQFN-40"
 
+    // The absolute maximum of VCP is VM + 13.5 V.
+    param pumps text "VCP: VM CPL CPH"
+    param pumps-by voltage 13.5V
     // 100 kohm to ground inside: 7.5.
     cell logic { vih 1.5V; vil 0.8V; absolute -0.3V..5.75V }
     pin 1 CPL passive required
     pin 2 CPH passive required
     pin 3 VCP power-out operating 4V..80V required
-    pin 4 VM power-in operating 6V..60V absolute -0.3V..65V
+    pin 4 VM power-in draws 14mA operating 6V..60V absolute -0.3V..65V  // draws: p14, ENABLE high, inputs 0, VM 24V
     pin 5 VDRAIN analog absolute -0.3V..65V required
     pin 6 GHA passive absolute -5V..80V max 25mA
     pin 7 SHA analog absolute -5V..70V
@@ -34,7 +39,7 @@ part Drv8323h {
     pin 21 SOC analog supply VREF max 5mA
     pin 22 SOB analog supply VREF max 5mA
     pin 23 SOA analog supply VREF max 5mA
-    pin 24 VREF power-in operating 3V..5.5V absolute -0.3V..5.75V
+    pin 24 VREF power-in draws 3mA operating 3V..5.5V absolute -0.3V..5.75V  // draws: p17, VREF 5V
     pin 25 nFAULT open-drain supply DVDD drive 20ohm absolute -0.3V..5.75V operating 0V..5.5V max 5mA
     pin 26 MODE analog absolute -0.3V..5.75V operating 0V..5.5V
     pin 27 IDRIVE analog absolute -0.3V..5.75V operating 0V..5.5V
@@ -55,6 +60,9 @@ part Drv8323h {
     need decoupling DVDD 1uF within 4mm
     need decoupling VM 100nF within 4mm
     need decoupling VREF 100nF within 4mm
+    // Table 1 on page 31: CPL for twice VM, VCP for 25 V.
+    need decoupling CPH to CPL 47nF within 5mm
+    need decoupling VCP to VM 1uF within 5mm
     need pull-up nFAULT 10k
     port gates bridge { uh INHA; ul INLA; vh INHB; vl INLB; wh INHC; wl INLC }
 
@@ -210,6 +218,9 @@ part Drv8323s {
     need decoupling DVDD 1uF within 4mm
     need decoupling VM 100nF within 4mm
     need decoupling VREF 100nF within 4mm
+    // Table 1 on page 31: CPL for twice VM, VCP for 25 V.
+    need decoupling CPH to CPL 47nF within 5mm
+    need decoupling VCP to VM 1uF within 5mm
     need pull-up nFAULT 10k
     need pull-up SDO 1k
     port spi SPI { sck SCLK; mosi SDI; miso SDO; cs nSCS; max 10MHz }
@@ -307,6 +318,187 @@ part Drv8323s {
     body 6mm x 6mm x 0.8mm color "#202020"
 }
 
+// The same with a buck converter for 0.6 A beside it, which needs VIN and, in this model, VM too: without VM it rests.
+part Drv8323rs {
+    class other
+    brief "TI DRV8323RS, set over SPI, three shunt amplifiers, buck converter for 0.6 A, VQFN-48"
+
+    // 100 kohm to ground inside: 7.5. The two open drains read nothing; their levels are given so that any
+    // logic may pull them up.
+    cell logic { vih 1.5V; vil 0.8V; absolute -0.3V..5.75V }
+    pin 1 FB analog absolute -0.3V..7V required
+    pin 2 PGND ground
+    pin 3 CPL passive required
+    pin 4 CPH passive required
+    pin 5 VCP power-out operating 4V..80V required
+    pin 6 VM power-in operating 6V..60V absolute -0.3V..65V
+    pin 7 VDRAIN analog absolute -0.3V..65V required
+    pin 8 GHA passive absolute -5V..80V max 25mA
+    pin 9 SHA analog absolute -5V..70V
+    pin 10 GLA passive absolute -0.5V..13.5V max 25mA
+    pin 11 SPA analog absolute -1V..1V required
+    pin 12 SNA analog absolute -1V..1V required
+    pin 13 SNB analog absolute -1V..1V required
+    pin 14 SPB analog absolute -1V..1V required
+    pin 15 GLB passive absolute -0.5V..13.5V max 25mA
+    pin 16 SHB analog absolute -5V..70V
+    pin 17 GHB passive absolute -5V..80V max 25mA
+    pin 18 GHC passive absolute -5V..80V max 25mA
+    pin 19 SHC analog absolute -5V..70V
+    pin 20 GLC passive absolute -0.5V..13.5V max 25mA
+    pin 21 SPC analog absolute -1V..1V required
+    pin 22 SNC analog absolute -1V..1V required
+    pin 23 SOC analog max 5mA
+    pin 24 SOB analog max 5mA
+    pin 25 SOA analog max 5mA
+    pin 26 VREF power-in operating 3V..5.5V absolute -0.3V..5.75V
+    pin 27 DGND ground
+    pin 28 nFAULT open-drain supply DVDD vih 1.5V vil 0.8V drive 20ohm absolute -0.3V..5.75V operating 0V..5.5V max 5mA
+    pin 29 SDO open-drain supply DVDD vih 1.5V vil 0.8V drive 20ohm absolute -0.3V..5.75V operating 0V..5.5V max 5mA
+    pin 30 SDI input cell logic operating 0V..5.5V
+    pin 31 SCLK input cell logic operating 0V..5.5V
+    pin 32 nSCS input cell logic operating 0V..5.5V
+    pin 33 ENABLE input cell logic required operating 0V..5.5V
+    pin 34 CAL input cell logic operating 0V..5.5V
+    pin 35 AGND ground
+    pin 36 DVDD power-out operating 3V..3.6V max 30mA absolute -0.3V..3.8V
+    pin 37 INHA input cell logic operating 0V..5.5V
+    pin 38 INLA input cell logic operating 0V..5.5V
+    pin 39 INHB input cell logic operating 0V..5.5V
+    pin 40 INLB input cell logic operating 0V..5.5V
+    pin 41 INHC input cell logic operating 0V..5.5V
+    pin 42 INLC input cell logic operating 0V..5.5V
+    pin 43 BGND ground
+    pin 44 CB analog absolute -0.3V..72V required
+    // It needs the cathode of a Schottky diode from ground, which takes it below the -0.3 V of the table in every period: -2 V,
+    // which the table allows for 30 ns.
+    pin 45 SW power-out absolute -2V..65V required
+    pin 46 NC no-connect
+    pin 47 VIN power-in operating 4V..60V absolute -0.3V..65V
+    // Open: the converter runs. To ground: it is off.
+    pin 48 nSHDN input vih 1.38V vil 1.05V pull 1Mohm absolute -0.3V..65V operating 0V..60V
+    pin PAD EP ground
+    need decoupling DVDD 1uF within 4mm
+    need decoupling VM 100nF within 4mm
+    need decoupling VREF 100nF within 4mm
+    need decoupling VIN 1uF within 5mm
+    // Table 1 on page 31: CPL for twice VM, VCP for 25 V, CB for 16 V.
+    need decoupling CPH to CPL 47nF within 5mm
+    need decoupling VCP to VM 1uF within 5mm
+    need decoupling CB to SW 100nF within 5mm
+    need pull-up nFAULT 10k
+    need pull-up SDO 1k
+    port spi SPI { sck SCLK; mosi SDI; miso SDO; cs nSCS; max 10MHz }
+    port gates bridge { uh INHA; ul INLA; vh INHB; vl INLB; wh INHC; wl INLC }
+
+    // Loads are the current sources of the gate drivers: `drv8323.c` sets them. The
+    // resistances of the charge pump and of the amplifiers' outputs are estimates.
+    // The energy of the charge pump does not show in the current of VM.
+    model {
+        supply on enabled AGND volts 0V ohms 1k
+        ldo logic_rail VM DVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 60mA en_volts 2V out_ohms 0.5ohm soft_start 100us
+        // More than the three low gates ask for at once, 3 A at the most: with just as much nothing would be decided.
+        ldo low_rail VM vgls PGND enabled volts 11V dropout_ohms 0.5ohm limit 12A dropout_volts 1V en_volts 2V soft_start 100us
+        supply pump VCP VM volts 0V ohms 100ohm
+        load ha_up VCP GHA amps 0 volts_min 0.1V
+        load ha_down GHA SHA amps 0 volts_min 0.1V
+        load la_up vgls GLA amps 0 volts_min 0.1V
+        load la_down GLA PGND amps 0 volts_min 0.1V
+        resistor ha_off GHA SHA ohms 480k
+        resistor la_off GLA PGND ohms 150k
+        diode ha_clamp SHA GHA is 1e-14A rs 0.5ohm bv 16.5V
+        supply so_a SOA AGND volts 0V ohms 10ohm
+        load hb_up VCP GHB amps 0 volts_min 0.1V
+        load hb_down GHB SHB amps 0 volts_min 0.1V
+        load lb_up vgls GLB amps 0 volts_min 0.1V
+        load lb_down GLB PGND amps 0 volts_min 0.1V
+        resistor hb_off GHB SHB ohms 480k
+        resistor lb_off GLB PGND ohms 150k
+        diode hb_clamp SHB GHB is 1e-14A rs 0.5ohm bv 16.5V
+        supply so_b SOB AGND volts 0V ohms 10ohm
+        load hc_up VCP GHC amps 0 volts_min 0.1V
+        load hc_down GHC SHC amps 0 volts_min 0.1V
+        load lc_up vgls GLC amps 0 volts_min 0.1V
+        load lc_down GLC PGND amps 0 volts_min 0.1V
+        resistor hc_off GHC SHC ohms 480k
+        resistor lc_off GLC PGND ohms 150k
+        diode hc_clamp SHC GHC is 1e-14A rs 0.5ohm bv 16.5V
+        supply so_c SOC AGND volts 0V ohms 10ohm
+        // The converter of `buck.h`. The diode on the board flows in the part in `fast`: 0.38 V and 50 mohm, an estimate.
+        bridge stage VIN HALF FOOT hertz 700kHz ron_high 900mohm ron_low 50mohm vf 3V on 0
+        supply catch BGND FOOT volts 0.38V ohms 1mohm
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW BGND farads 60pF esr 500ohm
+        load self VIN BGND amps 1uA volts_min 1V
+        supply enable_pull nSHDN BGND volts 0V ohms 3.1Mohm
+        resistor boot CB SW ohms 1Mohm
+    }
+    behavior "drv8323.c" { symbol drv8323; supply VM on 4V off 3.5V }
+    rating { theta-ja 26.6C/W; theta-jb 2C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 3kV }
+    source {
+        maker "Texas Instruments"; mpn "DRV8323RSRGZR"; lcsc "C545497"
+        cpl 270deg
+        price 9.9657USD; price 8.6312USD from 10; price 7.8186USD from 30
+        price 7.1382USD from 100
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8323.pdf"
+    }
+    // The land pattern RGZ0048A of the datasheet.
+    // The maker draws pads 0.24 mm wide; the factory places nothing on less than 0.25 mm.
+    footprint "VQFN-48 7x7" {
+        pad 1 roundrect 0.6mm x 0.25mm at -3.4mm 2.75mm
+        pad 2 roundrect 0.6mm x 0.25mm at -3.4mm 2.25mm
+        pad 3 roundrect 0.6mm x 0.25mm at -3.4mm 1.75mm
+        pad 4 roundrect 0.6mm x 0.25mm at -3.4mm 1.25mm
+        pad 5 roundrect 0.6mm x 0.25mm at -3.4mm 0.75mm
+        pad 6 roundrect 0.6mm x 0.25mm at -3.4mm 0.25mm
+        pad 7 roundrect 0.6mm x 0.25mm at -3.4mm -0.25mm
+        pad 8 roundrect 0.6mm x 0.25mm at -3.4mm -0.75mm
+        pad 9 roundrect 0.6mm x 0.25mm at -3.4mm -1.25mm
+        pad 10 roundrect 0.6mm x 0.25mm at -3.4mm -1.75mm
+        pad 11 roundrect 0.6mm x 0.25mm at -3.4mm -2.25mm
+        pad 12 roundrect 0.6mm x 0.25mm at -3.4mm -2.75mm
+        pad 13 roundrect 0.25mm x 0.6mm at -2.75mm -3.4mm
+        pad 14 roundrect 0.25mm x 0.6mm at -2.25mm -3.4mm
+        pad 15 roundrect 0.25mm x 0.6mm at -1.75mm -3.4mm
+        pad 16 roundrect 0.25mm x 0.6mm at -1.25mm -3.4mm
+        pad 17 roundrect 0.25mm x 0.6mm at -0.75mm -3.4mm
+        pad 18 roundrect 0.25mm x 0.6mm at -0.25mm -3.4mm
+        pad 19 roundrect 0.25mm x 0.6mm at 0.25mm -3.4mm
+        pad 20 roundrect 0.25mm x 0.6mm at 0.75mm -3.4mm
+        pad 21 roundrect 0.25mm x 0.6mm at 1.25mm -3.4mm
+        pad 22 roundrect 0.25mm x 0.6mm at 1.75mm -3.4mm
+        pad 23 roundrect 0.25mm x 0.6mm at 2.25mm -3.4mm
+        pad 24 roundrect 0.25mm x 0.6mm at 2.75mm -3.4mm
+        pad 25 roundrect 0.6mm x 0.25mm at 3.4mm -2.75mm
+        pad 26 roundrect 0.6mm x 0.25mm at 3.4mm -2.25mm
+        pad 27 roundrect 0.6mm x 0.25mm at 3.4mm -1.75mm
+        pad 28 roundrect 0.6mm x 0.25mm at 3.4mm -1.25mm
+        pad 29 roundrect 0.6mm x 0.25mm at 3.4mm -0.75mm
+        pad 30 roundrect 0.6mm x 0.25mm at 3.4mm -0.25mm
+        pad 31 roundrect 0.6mm x 0.25mm at 3.4mm 0.25mm
+        pad 32 roundrect 0.6mm x 0.25mm at 3.4mm 0.75mm
+        pad 33 roundrect 0.6mm x 0.25mm at 3.4mm 1.25mm
+        pad 34 roundrect 0.6mm x 0.25mm at 3.4mm 1.75mm
+        pad 35 roundrect 0.6mm x 0.25mm at 3.4mm 2.25mm
+        pad 36 roundrect 0.6mm x 0.25mm at 3.4mm 2.75mm
+        pad 37 roundrect 0.25mm x 0.6mm at 2.75mm 3.4mm
+        pad 38 roundrect 0.25mm x 0.6mm at 2.25mm 3.4mm
+        pad 39 roundrect 0.25mm x 0.6mm at 1.75mm 3.4mm
+        pad 40 roundrect 0.25mm x 0.6mm at 1.25mm 3.4mm
+        pad 41 roundrect 0.25mm x 0.6mm at 0.75mm 3.4mm
+        pad 42 roundrect 0.25mm x 0.6mm at 0.25mm 3.4mm
+        pad 43 roundrect 0.25mm x 0.6mm at -0.25mm 3.4mm
+        pad 44 roundrect 0.25mm x 0.6mm at -0.75mm 3.4mm
+        pad 45 roundrect 0.25mm x 0.6mm at -1.25mm 3.4mm
+        pad 46 roundrect 0.25mm x 0.6mm at -1.75mm 3.4mm
+        pad 47 roundrect 0.25mm x 0.6mm at -2.25mm 3.4mm
+        pad 48 roundrect 0.25mm x 0.6mm at -2.75mm 3.4mm
+        pad PAD rect 5.15mm x 5.15mm at 0mm 0mm
+        pin1 -4mm 3.4mm
+    }
+    body 7mm x 7mm x 1mm color "#202020"
+}
+
 // After the datasheet ZHCSIN3A of the DRV835x, August 2018, revised June 2019.
 part Drv8353s {
     class other
@@ -317,7 +509,7 @@ part Drv8353s {
     // The two open drains read nothing; their levels are given so that any logic may pull them up.
     pin 1 CPL passive required
     pin 2 CPH passive required
-    pin 3 VM power-in operating 9V..75V absolute -0.3V..80V
+    pin 3 VM power-in draws 13mA operating 9V..75V absolute -0.3V..80V  // draws: p12, ENABLE high, inputs 0, VM 48V
     pin 4 VDRAIN analog operating 7V..100V absolute -0.3V..102V required
     pin 5 VCP power-out operating 9V..112V required
     pin 6 GHA passive absolute -5V..118V max 25mA
@@ -338,7 +530,7 @@ part Drv8353s {
     pin 21 SOC analog supply VREF max 5mA
     pin 22 SOB analog supply VREF max 5mA
     pin 23 SOA analog supply VREF max 5mA
-    pin 24 VREF power-in operating 3V..5.5V absolute -0.3V..5.75V
+    pin 24 VREF power-in draws 2.5mA operating 3V..5.5V absolute -0.3V..5.75V  // draws: p15, VREF 5V
     pin 25 AGND ground
     pin 26 nFAULT open-drain supply DVDD vih 1.5V vil 0.8V drive 20ohm absolute -0.3V..5.75V operating 0V..5.5V max 5mA
     pin 27 SDO open-drain supply DVDD vih 1.5V vil 0.8V drive 20ohm absolute -0.3V..5.75V operating 0V..5.5V max 5mA
@@ -361,6 +553,10 @@ part Drv8353s {
     need decoupling VM 100nF within 4mm
     need decoupling VREF 100nF within 4mm
     need decoupling VGLS 1uF within 4mm
+    // Page 34: CPL for the voltage of VDRAIN, VCP for 16 V. The table on page 67 has VCP to VM instead; the pins, the text and
+    // the layout have VDRAIN.
+    need decoupling CPH to CPL 47nF within 5mm
+    need decoupling VCP to VDRAIN 1uF within 5mm
     need pull-up nFAULT 10k
     need pull-up SDO 1k
     port spi SPI { sck SCLK; mosi SDI; miso SDO; cs nSCS; max 10MHz }

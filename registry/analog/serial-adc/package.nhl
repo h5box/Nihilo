@@ -1,9 +1,10 @@
 package "1.0.0"
 brief "Converters read bit by bit: MCP3008, and models for relatives"
 use passive
+use model/filter
 
 // The model bridge_adc.c is for load cell converters of the kind of the HX711; their parts live in
-// packages of their own and say `behavior "analog/serial-adc/bridge_adc.c" { symbol bridge_adc }`.
+// packages of their own, which say `use model/filter` and `behavior "analog/serial-adc/bridge_adc.c" { symbol bridge_adc }`.
 
 // Microchip DS21295D (2008): pins from table 3-1, levels, limits and currents from pages 3 to 5.
 // The document names no junction temperature: 150 C is an estimate.
@@ -39,7 +40,7 @@ part Mcp3008 {
     source { cpl 270deg }
     footprint "SOIC-16" {
         dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
-        pin1 -3.6mm 5mm
+        pin1 -3.6mm 5.05mm
     }
     body 3.9mm x 9.9mm x 1.75mm color "#202020"
 }

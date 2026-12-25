@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PROTOCOL 7
+#define PROTOCOL 12
 
 enum {
     START,
@@ -38,6 +38,10 @@ enum {
     HEAR,
     MOTION,
     MOVE,
+    KNOBS,
+    PARAMS,
+    MEMORY,
+    EVERY_PULSE,
     REQUESTS
 };
 enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
@@ -218,10 +222,15 @@ static void put_stats(nh_device *d) {
         nh_die("out of memory");
     }
     nh_circuit_stats(nh_circuit_at(d), d->now, n, p, q, &s);
+    for (int i = 0; i < nh_board.parts; i++) {
+        /* What goes out through a shaft does not warm the part. No model gives more than it has taken. */
+        double heat = q[i].joules - nh_shaft_work(d, i);
+        q[i].joules = heat > 0 ? heat : 0;
+    }
     put(&s, sizeof s);
     put(q, parts * sizeof *q);
     for (int i = 0; i < nh_board.pins; i++) {
-        put_u32((nh_has_held(d, i) ? 1 : 0) | (nh_has_raised(d, i) ? 2 : 0));
+        put_u32((nh_has_held(d, i) ? 1 : 0) | (nh_has_raised(d, i) ? 2 : 0) | (nh_has_hung(d, i) ? 4 : 0));
     }
     put(p, pins * sizeof *p);
     put(n, nets * sizeof *n);
@@ -304,6 +313,12 @@ static void put_pictures(nh_device *d) {
     put_u32(0);
 }
 
+static void add_point(void *to, nh_time t, double volts) {
+    nh_tape *more = to;
+    nh_point p = {t, volts};
+    nh_add(more, &p, sizeof p);
+}
+
 /* Every curve goes on to the present moment. */
 static void put_curves(nh_device *d) {
     const nh_tape *traced = nh_tape_at(d, NH_TRACED);
@@ -313,13 +328,24 @@ static void put_curves(nh_device *d) {
         int32_t net;
         memcpy(&net, traced->bytes + i, sizeof net);
         const nh_tape *t = nh_curve_at(d, net);
-        nh_point last = {d->now, nh_circuit_volts(nh_circuit_at(d), d->now, net)}, recorded;
+        nh_tape more = {NULL, 0, 0};
+        nh_circuit_rest(nh_circuit_at(d), d->now, net, add_point, &more);
+        nh_point recorded, first;
         memcpy(&recorded, t->bytes + t->length - sizeof recorded, sizeof recorded);
-        bool more = recorded.at < last.at;
+        size_t from = 0;
+        for (; from < more.length; from += sizeof first) {
+            memcpy(&first, more.bytes + from, sizeof first);
+            if (first.at > recorded.at) {
+                break;
+            }
+        }
         put_u32((uint32_t)net);
-        put_u32((uint32_t)(t->length + (more ? sizeof last : 0)));
+        put_u32((uint32_t)(t->length + more.length - from));
         put(t->bytes, t->length);
-        put(&last, more ? sizeof last : 0);
+        if (from < more.length) {
+            put(more.bytes + from, more.length - from);
+        }
+        free(more.bytes);
     }
 }
 
@@ -427,7 +453,11 @@ static const double *get_values(reader *r, int count, double **copy) {
 }
 
 static bool start(reader *r) {
-    nh_setup s = {.fidelity = get_u8(r) ? NH_EXACT : NH_FAST};
+    uint8_t fidelity = get_u8(r);
+    if (fidelity > NH_FINE) {
+        return false;
+    }
+    nh_setup s = {.fidelity = fidelity};
     uint32_t nodes = get_u32(r);
     int chain = get_i32(r);
     nh_backwards = get_u8(r);
@@ -497,6 +527,14 @@ static bool get_step(reader *r, nh_step *s, const uint8_t **text) {
         return in_range("element parameter", s->index, nh_board.params);
     case NH_AMBIENT:
         return true;
+    case NH_HANG:
+        if (!in_range("part", s->index, nh_board.parts)) {
+            return false;
+        }
+        if (nh_parts[s->index].core >= 0) {
+            return true;
+        }
+        return refuse("`%s` has no program that could hang", nh_parts[s->index].path);
     case NH_SEND:
         if (!in_range("part", s->index, nh_board.parts)) {
             return false;
@@ -754,6 +792,41 @@ static bool hold(reader *r) {
     return true;
 }
 
+/* As a debugger does while the program runs: puts these bytes into the RAM of a chip, then tells what stands there. */
+static bool memory(reader *r) {
+    int first, last;
+    if (!get_nodes(r, &first, &last)) {
+        return false;
+    }
+    int part = get_i32(r), core = 0;
+    uint32_t address = get_u32(r), told = get_u32(r), length = get_u32(r);
+    const uint8_t *bytes = get(r, length);
+    if (!complete(r) || !in_range("part", part, nh_board.parts)) {
+        return false;
+    }
+    while (core < nh_board.cores && nh_chips[core] != part) {
+        core++;
+    }
+    const nh_firmware *f = core < nh_board.cores ? nh_programs[core].firmware : NULL;
+    if (!f) {
+        return refuse("`%s` has no program", nh_parts[part].path);
+    }
+    uint32_t at = address - f->ram_base, most = told > length ? told : length;
+    if (address < f->ram_base || at > f->ram_size || most > f->ram_size - at) {
+        return refuse("`%s` has no RAM at 0x%08x", nh_parts[part].path, address);
+    }
+    for (int i = first; i <= last; i++) {
+        nh_device *d = nh_device_at(i);
+        uint8_t *ram = f->ram(nh_state_at(d, part)) + at;
+        if (length) {
+            memcpy(ram, bytes, length);
+            d->acted = d->now;
+        }
+        put(ram, told);
+    }
+    return true;
+}
+
 static bool breaks(reader *r) {
     int first, last;
     if (!get_nodes(r, &first, &last)) {
@@ -782,6 +855,39 @@ static bool volts(reader *r) {
     nh_device *d = nh_device_at(node);
     put_f64(nh_circuit_volts(nh_circuit_at(d), d->now, net));
     return true;
+}
+
+/* What each stimulus is at this moment. */
+static bool knobs(reader *r) {
+    int node = get_i32(r);
+    if (!complete(r) || !in_range("node", node, nh_nodes)) {
+        return false;
+    }
+    nh_device *d = nh_device_at(node);
+    d->acted = d->now;
+    for (int i = 0; i < nh_board.knobs; i++) {
+        put_f64(nh_knob_now(d, i));
+    }
+    return true;
+}
+
+/* What parameters of elements are at this moment, and with -1 - i in place of i how full the battery is that i belongs
+ * to. */
+static bool params(reader *r) {
+    int node = get_i32(r), count = get_i32(r);
+    if (r->bad || !in_range("node", node, nh_nodes)) {
+        return false;
+    }
+    nh_device *d = nh_device_at(node);
+    for (int k = 0; k < count; k++) {
+        int i = get_i32(r), param = i < 0 ? -1 - i : i;
+        if (r->bad || !in_range("parameter", param, nh_board.params)) {
+            return false;
+        }
+        const nh_circuit *c = nh_circuit_at(d);
+        put_f64(i < 0 ? nh_circuit_charge(c, d->now, param) : nh_circuit_param_now(c, d->now, param));
+    }
+    return complete(r);
 }
 
 static bool forget(reader *r) {
@@ -900,6 +1006,20 @@ static bool hear(reader *r) {
     return true;
 }
 
+/* The bridges leave their mean. */
+static bool every_pulse(reader *r) {
+    if (!complete(r)) {
+        return false;
+    }
+    for (int i = 0; i < nh_nodes; i++) {
+        nh_device *d = nh_device_at(i);
+        nh_circuit_every_pulse(nh_circuit_at(d), d->now);
+        nh_disturbed(d);
+        d->acted = d->now;
+    }
+    return true;
+}
+
 /* Moves bodies now. */
 static bool move(reader *r) {
     return get_poses(r) && get_acts(r, nh_device_at(0)->now, true) && complete(r);
@@ -948,10 +1068,29 @@ static void greet(void) {
 
 static void serve(void) {
     static bool (*const handlers[REQUESTS])(reader *) = {
-        [START] = start,     [RUN] = run,       [BEGIN] = begin,   [FINISH] = finish, [ACT] = act,
-        [INJECT] = inject,   [HOLD] = hold,     [BREAK] = breaks,  [VOLTS] = volts,   [SNAPSHOT] = snapshot,
-        [RESTORE] = restore, [REPORT] = report, [FORGET] = forget, [ALLOW] = allow,   [WORKED] = worked,
-        [COUNTS] = counts,   [HEAR] = hear,     [MOTION] = motion, [MOVE] = move,
+        [START] = start,
+        [RUN] = run,
+        [BEGIN] = begin,
+        [FINISH] = finish,
+        [ACT] = act,
+        [INJECT] = inject,
+        [HOLD] = hold,
+        [BREAK] = breaks,
+        [VOLTS] = volts,
+        [SNAPSHOT] = snapshot,
+        [RESTORE] = restore,
+        [REPORT] = report,
+        [FORGET] = forget,
+        [ALLOW] = allow,
+        [WORKED] = worked,
+        [COUNTS] = counts,
+        [HEAR] = hear,
+        [MOTION] = motion,
+        [MOVE] = move,
+        [KNOBS] = knobs,
+        [PARAMS] = params,
+        [MEMORY] = memory,
+        [EVERY_PULSE] = every_pulse,
     };
     uint32_t length;
     receive((uint8_t *)&length, sizeof length);

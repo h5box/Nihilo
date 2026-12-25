@@ -5,6 +5,7 @@
 mod data;
 pub mod machine;
 mod model;
+pub use model::{Around, board};
 mod pack;
 mod runs;
 mod shapes;
@@ -55,6 +56,12 @@ pub struct Scene<'a> {
     pub design: &'a Design,
     pub layout: Option<&'a Layout>,
     pub enclosure: Option<&'a Enclosure>,
+    /// What an assembly puts beside the device.
+    pub around: &'a [Around],
+    /// Solids of the source that are not in `around`.
+    pub unseen: &'a [String],
+    /// Of all that, as far as it was measured.
+    pub size_mm: Option<[f64; 3]>,
     pub runs: &'a [SimReport],
     pub physics: Option<&'a PhysicsReport>,
     pub cost: Option<&'a CostReport>,
@@ -208,6 +215,9 @@ fn nothing(d: &Design) -> Scene<'_> {
         design: d,
         layout: None,
         enclosure: None,
+        around: &[],
+        unseen: &[],
+        size_mm: None,
         runs: &[],
         physics: None,
         cost: None,

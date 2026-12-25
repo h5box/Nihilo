@@ -97,8 +97,7 @@ static void amplifiers_on(const wiring *w) {
     uint32_t code = 0;
     while (2u << code < w->gain)
         code++;
-    io_set(RCC_APB2ENR, BIT(0)); /* RM 25.3.2: the clock of SYSCFG */
-    io_get(RCC_APB2ENR);
+    clocks_on(RCC_APB2ENR, BIT(0)); /* RM 25.3.2: the clock of SYSCFG */
     for (uint32_t i = 0; i < w->currents; i++) {
         uint32_t set = OPAMP_SET | code << 14 | amp_input(w->amp[i], w->pins[i]) << 2;
         io_put(OPAMP_CSR(w->amp[i]), 0); /* RM 25.3.5: it is set up while it is off */

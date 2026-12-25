@@ -1,0 +1,273 @@
+// What the released firmware of the ODrive v3.6 for 56 V needs of its board, after the pins and values in its own sources
+// (Firmware/Board/v3 of fw-v0.5.6): processor, USB, the measurement of the supply, and one of the two axes. The other
+// one has no gate driver here, and the firmware has to notice. The layout is not that of the ODrive.
+
+use mcu/stm32f4
+use passive
+use power/usb-c-3v3
+use world/computer
+use world/usb-host
+use world/bench-supply
+use test/rotor
+use gate-driver/drv8301
+use transistor/mosfet
+
+part Shunt {
+    class resistor
+    brief "Shunt of 0.5 milliohm"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 0.5mohm }
+    source { mpn "any"; by-hand; price 0.1USD; as-of "2026-12-24" }
+    footprint "1206" {
+        pad 1 rect 1.13mm x 1.75mm at -1.46mm 0mm
+        pad 2 rect 1.13mm x 1.75mm at 1.46mm 0mm
+    }
+    body 3.1mm x 1.55mm x 0.55mm
+}
+
+module Stage {
+    port vbus 24V
+    port v3v3 3.3V
+    port gnd ground
+    port fault
+    port warn
+    port enable
+    port sck
+    port mosi
+    port miso
+    port cs
+    port ah
+    port al
+    port bh
+    port bl
+    port ch
+    port cl
+    port so1
+    port so2
+    port ma
+    port mb
+    port mc
+
+    u: Drv8301
+    u.PVDD1 -- vbus
+    u.PVDD2 -- vbus
+    u.EN_BUCK -- gnd
+    u.AGND -- gnd
+    u.GND -- gnd
+    u.REF -- v3v3
+    u.DTC -- rdtc: Res(1k) -- gnd
+    u.CP1 -- ccp: Cap(22nF, volts: 50V) -- u.CP2
+    u.GVDD -- cgvdd: Cap(2.2uF, volts: 25V) { near u.GVDD within 5mm } -- gnd
+    u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
+    u.AVDD -- cavdd: Cap(1uF, volts: 16V) { near u.AVDD within 4mm } -- gnd
+    v3v3 -- rfault: Res(10k) -- fault -- u.nFAULT
+    v3v3 -- rwarn: Res(10k) -- warn -- u.nOCTW
+    vbus -- cbus: Cap(10uF, volts: 50V) -- gnd
+    u.VDD_SPI -- v3v3
+    u.DC_CAL -- gnd
+
+    qah: Bsc014n06ns
+    qal: Bsc014n06ns
+    u.BST_A -- cba: Cap(100nF, volts: 25V) -- u.SH_A
+    qah.D -- vbus
+    qah.G -- u.GH_A
+    qah.S -- u.SH_A
+    qal.D -- u.SH_A
+    qal.G -- u.GL_A
+    qal.S -- u.SL_A
+    u.SL_A -- rsa: Shunt -- gnd
+
+    qbh: Bsc014n06ns
+    qbl: Bsc014n06ns
+    u.BST_B -- cbb: Cap(100nF, volts: 25V) -- u.SH_B
+    qbh.D -- vbus
+    qbh.G -- u.GH_B
+    qbh.S -- u.SH_B
+    qbl.D -- u.SH_B
+    qbl.G -- u.GL_B
+    qbl.S -- u.SL_B
+    u.SL_B -- rsb: Shunt -- gnd
+
+    qch: Bsc014n06ns
+    qcl: Bsc014n06ns
+    u.BST_C -- cbc: Cap(100nF, volts: 25V) -- u.SH_C
+    qch.D -- vbus
+    qch.G -- u.GH_C
+    qch.S -- u.SH_C
+    qcl.D -- u.SH_C
+    qcl.G -- u.GL_C
+    qcl.S -- u.SL_C
+    u.SL_C -- rsc: Shunt -- gnd
+    // The amplifiers look at B and C. Current that comes down through a shunt makes their outputs fall.
+    u.SN1 -- u.SL_B
+    u.SP1 -- gnd
+    u.SN2 -- u.SL_C
+    u.SP2 -- gnd
+
+    u.EN_GATE -- enable
+    u.SCLK -- sck
+    u.SDI -- mosi
+    u.SDO -- miso
+    u.nSCS -- cs
+    u.INH_A -- ah
+    u.INL_A -- al
+    u.INH_B -- bh
+    u.INL_B -- bl
+    u.INH_C -- ch
+    u.INL_C -- cl
+    u.SO1 -- so1
+    u.SO2 -- so2
+    u.SH_A -- ma
+    u.SH_B -- mb
+    u.SH_C -- mc
+}
+
+device OdriveAxis {
+    brief "One axis for the firmware of the ODrive v3.6"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+    net DCBUS 24V
+    net VSENSE
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    mcu: Stm32f405rg(hse: 8MHz)
+    mcu.VBAT -- V3V3
+    mcu.VDD_19 -- V3V3
+    mcu.VDD_32 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDD_64 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VSS_18 -- GND
+    mcu.VSS_63 -- GND
+    mcu.VSSA -- GND
+    // The registry has no crystal, and no capacitor as small as it needs: these only keep its pins free.
+    mcu.PH0 -- c1: Cap(100pF) -- GND
+    mcu.PH1 -- c2: Cap(100pF) -- GND
+    mcu.usbfs(host).dp -- usb.j.DP1 -- usb.j.DP2
+    mcu.usbfs(host).dm -- usb.j.DN1 -- usb.j.DN2
+
+    // It takes the divider for 19 to 1 (board.h).
+    DCBUS -- rt1: Res(10k) -- rt2: Res(4.7k) -- rt3: Res(3.3k) -- VSENSE
+    VSENSE -- rbot: Res(1k) -- GND
+    mcu.PA6 -- VSENSE
+
+    net NFAULT
+    net NWARN
+    m0: Stage
+    m0.vbus -- DCBUS
+    m0.v3v3 -- V3V3
+    m0.gnd -- GND
+    m0.fault -- NFAULT -- mcu.PD2
+    m0.warn -- NWARN
+    m0.enable -- mcu.PB12
+    m0.sck -- mcu.PC10
+    m0.miso -- mcu.PC11
+    m0.mosi -- mcu.PC12
+    m0.cs -- mcu.PC13
+    m0.ah -- mcu.PA8
+    m0.bh -- mcu.PA9
+    m0.ch -- mcu.PA10
+    m0.al -- mcu.PB13
+    m0.bl -- mcu.PB14
+    m0.cl -- mcu.PB15
+    m0.so1 -- mcu.PC0
+    m0.so2 -- mcu.PC1
+    // SLOS719F: above 8.5 V at SH the driver may not start when EN_GATE goes high. What leaks through the transistors
+    // would put it at half the supply.
+    m0.ma -- rpa: Res(100k) -- GND
+    m0.mb -- rpb: Res(100k) -- GND
+    m0.mc -- rpc: Res(100k) -- GND
+
+    board {
+        size 150mm x 80mm
+        rules { edge 0.3mm }
+        place mcu at 22mm 20mm
+        place usb.j edge bottom at 22mm
+    }
+
+    harness {
+        source: UsbHost
+        bus: BenchSupply
+        bus.P -- DCBUS
+        bus.N -- GND
+        source.cable -- usb.cable
+        motor: TurningMotor
+        encoder: LineEncoder
+        encoder.VCC -- V3V3
+        encoder.GND -- GND
+        encoder.A -- mcu.PB4
+        encoder.B -- mcu.PB5
+        encoder.axis -- motor.axis
+        motor.U -- m0.ma
+        motor.V -- m0.mb
+        motor.W -- m0.mc
+        pc: Computer
+        pc.GND -- GND
+        pc.DP -- usb.j.DP1
+        pc.DM -- usb.j.DN1
+    }
+}
+
+scenario answers for 2.4s {
+    set bus.volts 24V
+    at 1.5s send pc "r vbus_voltage\n"
+    at 1.6s send pc "w config.brake_resistance 0.5\n"
+    at 1.7s send pc "r config.brake_resistance\n"
+    at 1.8s send pc "r axis0.error\n"
+    at 1.9s send pc "r axis1.error\n"
+    // The supply over 19, in steps of 3.3 V / 4096: 1567 of them. No error with a gate driver, and
+    // ERROR_MOTOR_FAILED without one.
+    expect pc "23.987036\r\n0.500000\r\n0\r\n64\r\n" by 2s
+}
+
+// AXIS_STATE_MOTOR_CALIBRATION: 10 A into one phase for 3 s, half of which come back through B, then the inductance.
+scenario measures for 8.4s {
+    set bus.volts 24V
+    at 1.5s send pc "w axis0.requested_state 4\n"
+    at 3s send pc "r axis0.motor.current_meas_phB\n"
+    at 7.8s send pc "r axis0.error\n"
+    at 7.9s send pc "r axis0.motor.is_calibrated\n"
+    at 8s send pc "r axis0.motor.config.phase_resistance\n"
+    at 8.1s send pc "r axis0.motor.config.phase_inductance\n"
+}
+scenario measures-at-half for 8.4s {
+    set bus.volts 12V
+    at 1.5s send pc "w axis0.requested_state 4\n"
+    at 3s send pc "r axis0.motor.current_meas_phB\n"
+    at 7.8s send pc "r axis0.error\n"
+    at 7.9s send pc "r axis0.motor.is_calibrated\n"
+    at 8s send pc "r axis0.motor.config.phase_resistance\n"
+    at 8.1s send pc "r axis0.motor.config.phase_inductance\n"
+}
+
+// It turns the motor slowly to and fro to learn how the encoder sits on it (AXIS_STATE_ENCODER_OFFSET_CALIBRATION, on a
+// shorter way than usual), then holds 1.5 turns in a second (CLOSED_LOOP_CONTROL). `encoder` says what is true.
+scenario turns for 6.9s {
+    set bus.volts 24V
+    at 1.3s send pc "w config.dc_max_negative_current -10\n"
+    at 1.32s send pc "w axis0.motor.config.torque_constant 0.0306\n"
+    at 1.34s send pc "w axis0.motor.config.phase_resistance 0.052\n"
+    at 1.36s send pc "w axis0.motor.config.phase_inductance 0.00002\n"
+    at 1.38s send pc "w axis0.motor.config.pre_calibrated 1\n"
+    at 1.4s send pc "w axis0.encoder.config.calib_scan_distance 12.566371\n"
+    at 1.42s send pc "w axis0.encoder.config.calib_scan_omega 25.132741\n"
+    at 1.44s send pc "w axis0.controller.config.control_mode 2\n"
+    at 1.46s send pc "w axis0.controller.config.input_mode 1\n"
+    at 1.48s send pc "w axis0.requested_state 7\n"
+    at 5.5s send pc "r axis0.encoder.is_ready\n"
+    at 5.6s send pc "w axis0.controller.input_vel 1.5\n"
+    at 5.62s send pc "w axis0.requested_state 8\n"
+    at 6.5s send pc "r axis0.current_state\n"
+    at 6.52s send pc "r axis0.error\n"
+    at 6.6s send pc "r axis0.encoder.vel_estimate\n"
+    at 6.6s set encoder.look 1
+    at 6.7s set encoder.look 2
+}

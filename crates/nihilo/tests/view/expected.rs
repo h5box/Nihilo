@@ -121,6 +121,7 @@ fn verdict(v: Verdict) -> &'static str {
         Verdict::Unharmed => "unharmed",
         Verdict::Recovered => "recovered by itself",
         Verdict::Unknown => "not judged",
+        Verdict::Shifted => "beside its limits",
         Verdict::Stuck => "needed help",
         Verdict::Damaged => "damaged",
     }

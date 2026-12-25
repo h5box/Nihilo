@@ -9,7 +9,7 @@ use world/terminal
 device NoAnalogSupply {
     net V3V3 3.3V
     net GND ground
-    mcu: Stm32f405rg(hse: 8MHz)
+    mcu: Stm32f405rg
     mcu.VBAT -- V3V3
     mcu.VDD_19 -- V3V3
     mcu.VDD_32 -- V3V3

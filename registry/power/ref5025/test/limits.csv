@@ -11,3 +11,8 @@ Ref5025,theta-ja,,,115C/W,6
 Ref5025,junction,,,150C,5
 Ref5025,ambient,,-40C,125C,5
 Ref5025,esd-hbm,,,3kV,5
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Ref5025,operating,VIN,2.7V,18V,5
+# lower end printed as VOUT+0.2 V (computed); REF50xxEI: up to 42 V
+Ref5025,operating,VOUT,2.4975V,2.5025V,7
+# standard grade +-0.1 % at 25 C; high grade +-0.05 %: 2.49875..2.50125 V (computed from the printed percentages); drift comes on top

@@ -44,9 +44,6 @@ device Lm5164Test {
         more: BenchFarads(43uF)
         more.A -- VOUT
         more.B -- GND
-        cbst: BenchFarads(2.2nF)
-        cbst.A -- BST
-        cbst.B -- SW
         ra: BenchOhms(453k)
         ra.A -- SW
         ra.B -- RAMP

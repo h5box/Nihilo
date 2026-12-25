@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "Microphone that says numbers over I2S"
+use passive
+
+part Ics43434 {
+    class sensor
+    brief "TDK InvenSense ICS-43434, 24 bits, 60 Hz to 20 kHz, hears through a hole in the board"
+    // Datasheet DS-000069, revision 1.2. Each half of a frame has 32 bits, no other number (page 12). From 23 to 51.6 kHz it hears
+    // best, from 6.25 to 18.75 kHz it needs half the current; between and outside it is not specified.
+    // LR at ground: the left channel; at VDD: the right one. Two share the three wires.
+    // SD wants 100 kohm to ground, for nobody drives it in the channel of the other (page 12).
+    // No clock while it has no supply: what gets in through its protection wears it out (page 12).
+    // It hears through its own bottom: the case needs a hole or a tube to the other side of the board, below the hole of 0.5 mm.
+    // Nothing asks for it, so say it in the device. Do not wash this board (page 18).
+    cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..3.63V }
+    pin 1 WS input cell in
+    pin 2 LR input cell in required
+    pin 3 GND ground
+    pin 4 SCK input cell in
+    pin 5 VDD power-in operating 1.65V..3.63V absolute -0.3V..3.63V
+    // How strong the output is follows from 85 pF that it moves within 75 ns; an estimate.
+    pin 6 SD bidir cell in drive 200ohm
+    port sound i2s { bck SCK; ws WS; record SD; max 3.3MHz }
+    need decoupling VDD 100nF within 3mm
+    stimulus level 30 0..160 "how loud, dB SPL"
+    stimulus hertz 1000Hz 20Hz..20kHz "tone at the microphone"
+    stimulus error 0 -1..1 bench -1..1 "of its sensitivity, dB"
+    behavior "ics43434.c" { symbol ics43434; supply VDD on 1.6V off 1.55V }
+    rating { ambient -40C..85C }
+    source {
+        maker "TDK InvenSense"; mpn "ICS-43434"; lcsc "C5656610"
+        cpl 0deg; look-for "the dot on the lid at pin 1"
+        price 4.2921USD; price 3.712USD from 10; price 3.4178USD from 30
+        price 3.0212USD from 100; price 2.879USD from 500; price 2.8195USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/71ad5077f354aad3d252d8bdaf2401d5.pdf"
+    }
+    // Figure 13, with pin 1 at the upper left. The ring of 1.625 mm around 1.025 mm is made of circles which overlap;
+    // four of them get no paste, as figure 14 has it, and the hole is the smallest that page 17 recommends.
+    footprint "LGA-6-ICS43434" {
+        pad 1 rect 0.6mm x 0.522mm at -0.9mm 1.364mm
+        pad 6 rect 0.6mm x 0.522mm at 0mm 1.364mm
+        pad 5 rect 0.6mm x 0.522mm at 0.9mm 1.364mm
+        pad 2 rect 0.6mm x 0.522mm at -0.9mm 0.542mm
+        pad 4 rect 0.6mm x 0.522mm at 0.9mm 0.542mm
+        pad 3 circle 0.3mm x 0.3mm at 0.662mm -0.710mm no-paste
+        pad 3 circle 0.3mm x 0.3mm at 0.612mm -0.456mm
+        pad 3 circle 0.3mm x 0.3mm at 0.468mm -0.242mm
+        pad 3 circle 0.3mm x 0.3mm at 0.254mm -0.098mm
+        pad 3 circle 0.3mm x 0.3mm at 0.000mm -0.047mm no-paste
+        pad 3 circle 0.3mm x 0.3mm at -0.254mm -0.098mm
+        pad 3 circle 0.3mm x 0.3mm at -0.468mm -0.242mm
+        pad 3 circle 0.3mm x 0.3mm at -0.612mm -0.456mm
+        pad 3 circle 0.3mm x 0.3mm at -0.662mm -0.710mm no-paste
+        pad 3 circle 0.3mm x 0.3mm at -0.612mm -0.964mm
+        pad 3 circle 0.3mm x 0.3mm at -0.468mm -1.178mm
+        pad 3 circle 0.3mm x 0.3mm at -0.254mm -1.322mm
+        pad 3 circle 0.3mm x 0.3mm at -0.000mm -1.373mm no-paste
+        pad 3 circle 0.3mm x 0.3mm at 0.254mm -1.322mm
+        pad 3 circle 0.3mm x 0.3mm at 0.468mm -1.178mm
+        pad 3 circle 0.3mm x 0.3mm at 0.612mm -0.964mm
+        hole 0.5mm at 0mm -0.71mm
+        pin1 -1.6mm 1.4mm
+    }
+    body 2.65mm x 3.5mm x 0.98mm color "#c0c0c0"
+}

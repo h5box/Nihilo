@@ -8,7 +8,12 @@
 enum { CAN = HUB_ON_CAN, TICK = 40, REST_TICKS = 2 };
 
 /* As in registry/servo/sts3215/package.nhl. */
-static const sts_kind STS = {{2.2262, 4.0618, 0.02798, 0.2, 0.03853, 0.523}, 0.1733, 4.9398, 14, 0.03};
+static const sts_kind STS = {{2.2617, 4.1581, 0.023423, 0.037772, 0.14907, 2.265e-08, 0.1547, 3.607e-08, 0.14451,
+                              0.25712, 0.0017805, 0.00068938, 0.11593, 9.9855, 0.06767},
+                             0.17827,
+                             4.9164,
+                             14,
+                             0.03};
 
 static hub H;
 static bench B[CAN];
@@ -18,6 +23,9 @@ static double ZERO[CAN];
 static sts S[HUB_SERVOS];
 static shaft_load LOAD[HUB_SERVOS];
 static bool CUT[HUB_JOINTS], CLOSED;
+static bool SHORT, DEAD_SHORT, UNREAD; /* behind the switch; the switch itself; the monitor */
+static bool SWITCH, TRIPPED;
+static int32_t BEHIND_MV;
 static uint64_t NOW; /* ps */
 static char SAID[4000];
 static double BUSY_US; /* what the wire of the servos had to carry in the last tick */
@@ -62,7 +70,13 @@ static void run(double seconds) {
     joint_can_frame out;
     for (long n = lround(seconds * HUB_HERTZ); n > 0; n--) {
         BUSY_US = 0;
-        hub_tick(&H, CLOSED);
+        /* The monitor lets go when it is told to, before the switch closes again. */
+        TRIPPED = TRIPPED && !(H.rail.state != RAIL_SHORTED && !SWITCH);
+        const bool now = hub_tick(&H, &(rail_sight){CLOSED, !UNREAD, TRIPPED, 24000, BEHIND_MV});
+        SWITCH = now && CLOSED;
+        TRIPPED |= SWITCH && SHORT;
+        /* What is at rest behind it takes 100 V a second out of the capacitors. */
+        BEHIND_MV = DEAD_SHORT ? 23300 : SHORT ? 0 : SWITCH ? 24000 : BEHIND_MV > 200 ? BEHIND_MV - 200 : 0;
         BUSIEST_US = fmax(BUSIEST_US, BUSY_US);
         for (int i = 0; i < CAN; i++) {
             for (int k = 0; k < TICK; k++) {
@@ -122,8 +136,11 @@ static void power_joint(int i) {
 static void stand_up(void) {
     memset(CUT, 0, sizeof CUT);
     CLOSED = true;
+    SHORT = DEAD_SHORT = UNREAD = SWITCH = TRIPPED = false;
+    BEHIND_MV = 0;
     BUSIEST_US = 0;
     hub_init(&H);
+    H.servos_mv = 11800;
     for (int i = 0; i < CAN; i++)
         power_joint(i);
     for (int i = 0; i < HUB_SERVOS; i++) {
@@ -287,6 +304,61 @@ static void stop_pressed(void) {
     again();
 }
 
+/* The switch opens by the monitor, stays open, and tries again only when told to. */
+static void short_circuit(void) {
+    on_the_way();
+    SHORT = true;
+    run(0.01);
+    told("power: short circuit behind the switch: clear\n");
+    told("stopped: no power\n");
+    IS("open", SWITCH, false);
+    for (int i = 0; i < CAN; i++)
+        IS("lets go", J[i].fault, JOINT_STOPPED);
+    run(1);
+    IS("still open", SWITCH, false);
+    hears("clear", "ok\n");
+    run(0.01);
+    IS("the short is still there", H.rail.state, RAIL_SHORTED);
+    SHORT = false;
+    hears("clear", "ok\n");
+    run(0.05);
+    IS("closed again", SWITCH, true);
+}
+
+/* A transistor that died with a short: the stop is let go, and nothing closes any more. */
+static void stuck_switch(void) {
+    on_the_way();
+    DEAD_SHORT = true;
+    CLOSED = false;
+    run(2.9);
+    IS("not yet", H.rail.state, RAIL_OPEN);
+    CLOSED = true;
+    run(0.2);
+    IS("is not closed again", SWITCH, false);
+    told("power: the switch does not open: pull the plug\n");
+    hears("clear", "ok\n");
+    hears("start", "no: the switch does not open: pull the plug\n");
+    DEAD_SHORT = false;
+    run(0.2);
+    IS("it has opened after all", SWITCH, true);
+}
+
+static void unmeasured(void) {
+    on_the_way();
+    UNREAD = true;
+    run(1);
+    IS("an arm that is held is not dropped", SWITCH, true);
+    CLOSED = false;
+    run(0.3);
+    told("power: nobody measures the supply\n");
+    CLOSED = true;
+    run(1);
+    IS("open", SWITCH, false);
+    UNREAD = false;
+    run(0.1);
+    IS("closed again", SWITCH, true);
+}
+
 static void nobody_writes(void) {
     on_the_way();
     hears("watch 200", "ok\n");
@@ -302,9 +374,9 @@ static void lines(void) {
     stand_up();
     run(0.05);
     hears("", "");
-    hears("dance", "no: here, start, go, rest, off, clear, where, watch, do, set or get\n");
-    hears("starting", "no: here, start, go, rest, off, clear, where, watch, do, set or get\n");
-    hears("start now", "no: here, start, go, rest, off, clear, where, watch, do, set or get\n");
+    hears("dance", "no: here, start, go, rest, off, clear, where, power, watch, do, set or get\n");
+    hears("starting", "no: here, start, go, rest, off, clear, where, power, watch, do, set or get\n");
+    hears("start now", "no: here, start, go, rest, off, clear, where, power, watch, do, set or get\n");
     hears("start", "no: it is on\n");
     hears("go 1 2 3 4 5", "no: six numbers in degrees\n");
     hears("go 1 2 3 4 5 6 7", "no: six numbers in degrees\n");
@@ -325,6 +397,11 @@ static void lines(void) {
     hears("set 1 7 123456789", "no: a joint on CAN, a number, and what to write in hexadecimal\n");
     hears("get 1 9999", "no: joint 1 9999 refused 00000001\n");
     hears("watch -3", "no: milliseconds\n");
+    hears("power", "ok supply 24.0 joints 24.0 servos 11.8\n");
+    CUT[0] = true;
+    say("get 1 0");
+    run(0.15);
+    told("no: joint 1 does not answer\n");
     /* Any bytes at all. */
     uint32_t dice = 1;
     for (int i = 0; i < 200000; i++) {
@@ -341,7 +418,8 @@ int main(int n, char **words) {
         void (*run)(void);
     } all[] = {
         {"moves-all", moves_all}, {"servo-cut", servo_cut},         {"joint-cut", joint_cut}, {"blocked", blocked},
-        {"stop", stop_pressed},   {"nobody-writes", nobody_writes}, {"lines", lines},
+        {"stop", stop_pressed},   {"nobody-writes", nobody_writes}, {"lines", lines},         {"short", short_circuit},
+        {"stuck", stuck_switch},  {"unmeasured", unmeasured},
     };
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++)
         if (n < 2 || strcmp(words[1], all[i].name) == 0) {

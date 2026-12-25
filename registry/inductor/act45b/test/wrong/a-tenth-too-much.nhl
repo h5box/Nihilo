@@ -1,0 +1,29 @@
+// S003
+// 0.22 A, a tenth more than it bears.
+use inductor/act45b
+use world/bench-load
+use world/bench-supply
+
+device Wires {
+    net CANH 5V
+    net OUT
+    net BACK
+    net GND ground
+    l: Act45b
+    CANH -- l.A1
+    l.A2 -- OUT
+    BACK -- l.B2
+    l.B1 -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- CANH
+        supply.N -- GND
+        OUT -- load: BenchLoad -- BACK
+    }
+    board { test-points none }
+}
+
+scenario heavy for 10ms {
+    set supply.volts 5V
+    set load.amps 0.22A
+}

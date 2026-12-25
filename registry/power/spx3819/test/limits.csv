@@ -10,3 +10,10 @@ Spx381933,amps,,,500mA,1
 Spx381933,theta-ja,,,191C/W,2
 Spx381933,junction,,-40C,125C,2
 Spx381933,esd-hbm,,,2kV,2
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Spx381933,ambient,,,,-
+# only operating junction -40..125 C (p. 2, ordering table p. 4)
+Spx381933,operating,VOUT,3.234V,3.366V,2
+# +-2 % over TJ -40..125 C; +-1 % at 25 C: 3.267..3.333 V (computed from the printed percentages)
+Spx381933,watts,,,,-
+# "Internally limited" (p. 2); theta-ja SOT23-5 191, NSOIC-8 128.4, DFN-8 59 C/W; the PDF knows no SOT-223

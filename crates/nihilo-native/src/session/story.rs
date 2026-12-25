@@ -14,6 +14,7 @@ const PULSE: u8 = 1;
 const AMBIENT: u8 = 2;
 const SEND: u8 = 3;
 pub const PARAM: u8 = 4;
+const HANG: u8 = 5;
 
 /// Kinds of expectations there.
 const RECEIVED: u8 = 0;
@@ -55,6 +56,7 @@ impl Known {
             Action::Set { part, stimulus, value, over } => step(SET, self.stimulus(*part, stimulus, *value)?, *value, *over),
             Action::Pulse { part, stimulus, value, hold } => step(PULSE, self.stimulus(*part, stimulus, *value)?, *value, *hold),
             Action::Ambient { celsius, over } => step(AMBIENT, 0, self.celsius(*celsius)?, *over),
+            Action::Hang { part } => step(HANG, self.part(*part)?, 0.0, 0.0),
             Action::Send { part, bytes } => Ok(Step { act: SEND, index: self.reader(*part)?, value: 0.0, span: 0, bytes }),
         }
     }
@@ -274,7 +276,7 @@ impl Outcome {
             }
             _ if self.state == State::Waiting || length == 0.0 => (false, "not reached".into()),
             Expectation::Volts { range: r, .. } => {
-                let room = Range::new(r.min - ROUNDING_VOLTS, r.max + ROUNDING_VOLTS);
+                let room = Range::new(r.min - beside(r.min), r.max + beside(r.max));
                 (room.contains(self.a) && room.contains(self.b), show(r, self.a, self.b, Unit::Volt))
             }
             Expectation::Amps { range: r, .. } => range(r, self.a / length, self.a / length, Unit::Ampere),
@@ -303,9 +305,14 @@ fn pixels(fewest: f64, most: f64) -> String {
     if fewest < most { format!("{fewest}..{most} pixels") } else { format!("{most} pixels") }
 }
 
-/// A net at 0 V comes out some hundred picovolts beside it, and no firmware can change that. The voltages
-/// themselves are far less exact, see `rt/analog.md`.
-const ROUNDING_VOLTS: f64 = 1e-9;
+/// A net counts as solved when it moves by no more than ten times this, `NH_STILL` in `rt/circuit_tables.h`; one that is
+/// held at 0 V rests a few nanovolts beside it. How exact voltages are otherwise stands in `rt/analog.md`.
+const ROUNDING_VOLTS: f64 = 1e-6;
+
+/// How far beside this limit a voltage still counts as inside. Next to a limit of microvolts a microvolt is the signal.
+fn beside(limit: f64) -> f64 {
+    if limit == 0.0 { ROUNDING_VOLTS } else { ROUNDING_VOLTS.min(limit.abs() / 1000.0) }
+}
 
 /// To the microsecond: `1.020345s`, `30.25ms`, `7us`.
 fn moment(seconds: f64) -> String {
@@ -332,6 +339,13 @@ fn show(limits: &Range, low: f64, high: f64, unit: Unit) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Room beside a limit is for what the simulation rounds, not for what somebody measures.
+    #[test]
+    fn room_beside_limits() {
+        assert_eq!([5.0, -3.3, 1e-3, 0.0].map(beside), [1e-6; 4]);
+        assert!((beside(20e-6) - 20e-9).abs() < 1e-15 && beside(f64::INFINITY) == 1e-6);
+    }
 
     #[test]
     fn moments() {
@@ -374,8 +388,8 @@ mod tests {
             }
         };
         let (low, high) = (e(0.0, 1.0), e(-1.0, 0.0));
-        assert!(low(-308.6e-12, 0.5) && low(0.0, 1.0) && high(-0.5, 308.6e-12));
-        assert!(!low(-2e-9, 0.5) && !low(0.0, 1.000_000_002) && !high(-0.5, 2e-9));
+        assert!(low(-0.99e-6, 0.5) && low(0.0, 1.0) && high(-0.5, 0.99e-6));
+        assert!(!low(-10e-6, 0.5) && !low(0.0, 1.000_01) && !high(-0.5, 10e-6));
     }
 
     #[test]

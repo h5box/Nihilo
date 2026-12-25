@@ -1,0 +1,324 @@
+/* rtc.c - the real-time clock and the Stop mode, of all families. What day it is the C library of this computer
+ * knows; how long things take follows from LSI, 32 kHz here. RM chapters 6 and 37, RM0444 4 and 30, RM0090 5 and 26. */
+#include "rig.h"
+
+#include <time.h>
+
+#define TR 0x40002800u
+#define DR 0x40002804u
+#define SSR 0x40002808u
+#define STATUS 0x4000280cu /* RTC_ICSR or RTC_ISR */
+#define PRER 0x40002810u
+#define WUTR 0x40002814u
+#define CR 0x40002818u
+#define WPR 0x40002824u
+enum { WUTWF = 1 << 2, RSF = 1 << 5, INITF = 1 << 6, INIT = 1 << 7, BYPSHAD = 1 << 5, WUTE = 1 << 10, WUTIE = 1 << 14 };
+enum { RTCEN = 1 << 15, BDRST = 1 << 16, FROM_LSI = 2 << 8 };
+#define SCB_SCR 0xe000ed10u
+#define SYST_CSR 0xe000e010u
+#define SYST_RVR 0xe000e014u
+#define SYST_CVR 0xe000e018u
+#define IWDG_KR 0x40003000u
+
+#ifdef STM32F405
+enum { MHZ = 168, LSI_HERTZ = 32000, LINE = 22, IRQ_WAKE = 3 };
+#define CLOCKS BIT(28)
+#define PWR PWR_CR
+#define STOPS ((struct stop[]){{0, 0.45e-3, 13}, {1, 0.31e-3, 17}, {1 << 9, 0.40e-3, 105}, {1 << 9 | 1, 0.28e-3, 110}})
+#define STANDBY 2
+#define PIN_NRST_ PIN_NRST
+#define WUTF (1 << 10)
+#define FLAGS STATUS
+#define IMR EXTI_IMR
+#define EMR EXTI_EMR
+#define RTSR EXTI_RTSR
+#define PENDING EXTI_PR
+#else
+#define CLOCKS (BIT(28) | BIT(10))
+#define PWR PWR_CR1
+#define STANDBY 3
+#ifdef STM32G031
+#define PIN_NRST_ PIN_PF2
+#else
+#define PIN_NRST_ PIN_PG10
+#endif
+#define WUTF (1 << 2)
+#define FLAGS 0x40002850u
+#define SCR 0x4000285cu
+#ifdef STM32G031
+enum { LSI_HERTZ = 32000, LINE = 19, IRQ_WAKE = 2 };
+#define RCC_BDCR 0x4002105cu
+#define STOPS ((struct stop[]){{0, 101.2e-6, 2}, {1, 7.5e-6, 5}, {8, 97e-6, 5.6}, {9, 3.3e-6, 9}})
+#define IMR 0x40021880u
+#define EMR 0x40021884u
+#define RTSR 0x40021800u
+#define PENDING 0x4002180cu
+#else
+enum { LSI_HERTZ = 32000, LINE = 20, IRQ_WAKE = 3 };
+#define RCC_BDCR 0x40021090u
+#ifdef BIG
+#define STOPS ((struct stop[]){{0, 190e-6, 5.8}, {1, 80.5e-6, 9.5}})
+#else
+#define STOPS ((struct stop[]){{0, 155e-6, 5.8}, {1, 59e-6, 9.5}})
+#endif
+#define IMR EXTI_IMR1
+#define EMR EXTI_EMR1
+#define RTSR EXTI_RTSR1
+#define PENDING EXTI_PR1
+#endif
+#endif
+#ifdef STM32F405
+enum { TIM2_BY = 2 }; /* its clock is twice that of its bus */
+#else
+enum { TIM2_BY = 1 };
+#endif
+struct stop {
+    uint32_t mode;
+    double amps, us;
+};
+
+static void flag_off(void) {
+#ifdef STM32F405
+    set(STATUS, ~(uint32_t)(WUTF | INIT));
+#else
+    set(SCR, WUTF);
+#endif
+}
+
+static nh_time periods(uint32_t n) {
+    return n * (uint64_t)NH_S / LSI_HERTZ;
+}
+
+static void starts(void) {
+    rig_start();
+    set_bits(RCC_APB1ENR, CLOCKS);
+    set_bits(PWR, BIT(8));
+    set_bits(RCC_CSR, 1);
+    CHECK(wait_bits(RCC_CSR, 2, 2, NH_MS));
+    set(RCC_BDCR, FROM_LSI | RTCEN);
+    set(WPR, 0xca);
+    set(WPR, 0x53);
+}
+
+static uint32_t bcd(int n) {
+    return (uint32_t)(n / 10 << 4 | n % 10);
+}
+static uint32_t date_of(const struct tm *t) {
+    return bcd(t->tm_year - 100) << 16 | (uint32_t)(t->tm_wday ? t->tm_wday : 7) << 13 | bcd(t->tm_mon + 1) << 8 |
+           bcd(t->tm_mday);
+}
+static uint32_t time_of(const struct tm *t) {
+    return bcd(t->tm_hour) << 16 | bcd(t->tm_min) << 8 | bcd(t->tm_sec);
+}
+
+/* A second has 32000 periods: 125 * 256. */
+static void calendar_set(time_t when) {
+    struct tm t = *gmtime(&when);
+    set_bits(STATUS, INIT);
+    CHECK(!(get(STATUS) & INITF));
+    CHECK(wait_bits(STATUS, INITF, INITF, periods(3)));
+    set(PRER, 124 << 16 | 255);
+    set(TR, time_of(&t));
+    set(DR, date_of(&t));
+    set(STATUS, get(STATUS) & ~(uint32_t)INIT);
+}
+
+static void calendar(void) {
+    /* Seconds since 1970: the ends of a leap year's February, of one without a leap day, of 2026 and of the years
+     * that the chip knows but one, all half a minute before midnight */
+    static const time_t ends[] = {1709164770, 1740787170, 1798761570, 4070908770};
+    for (int i = 0; i < 4; i++) {
+        starts();
+        calendar_set(ends[i]);
+        run_for(periods(4) + periods(16000));
+        for (int s = 0; s < 60; s++) {
+            time_t now = ends[i] + s;
+            struct tm t = *gmtime(&now);
+            CHECK(wait_bits(STATUS, RSF, RSF, periods(3)));
+            CHECK_NEAR(get(SSR), 127, 1);
+            uint32_t clock = get(TR);
+            CHECK(clock == time_of(&t));
+            run_for(NH_S);
+            CHECK(get(TR) == clock); /* stays until the date is read */
+            CHECK(get(DR) == date_of(&t));
+        }
+    }
+}
+
+static void protection(void) {
+    starts();
+    set(WPR, 0);
+    set(WUTR, 5);
+    expect_fault("without the keys");
+    CHECK(get(WUTR) == 0xffff);
+    set(WPR, 0xca);
+    set(WPR, 0x53);
+    set(TR, 0x10);
+    expect_fault("INITF");
+    clear_bits(PWR, BIT(8));
+    set(CR, 0);
+    expect_fault("DBP");
+    set_bits(PWR, BIT(8));
+    set(RCC_BDCR, 1 << 8 | RTCEN);
+    expect_fault("another clock only after a reset of its domain");
+    set_bits(CR, WUTE);
+    set(WUTR, 5);
+    expect_fault("WUTWF");
+    set(RCC_BDCR, BDRST);
+    set(RCC_BDCR, 0);
+    CHECK(get(CR) == 0 && get(PRER) == 0x007f00ff && get(WUTR) == 0xffff);
+}
+
+static bool flagged(void) {
+    return get(FLAGS) & WUTF;
+}
+
+/* The first time comes up to a period of the divider early, as the G4 and the G0 say, the next ones exactly. */
+static void wakeup_timer(void) {
+    static const struct {
+        uint32_t code, wut, each;
+    } rows[] = {{3, 1, 2}, {3, 999, 2}, {2, 9, 4}, {1, 9, 8}, {0, 999, 16}, {4, 1, 32000}};
+    for (size_t i = 0; i < sizeof rows / sizeof *rows; i++) {
+        starts();
+        calendar_set(1709164770);
+        CHECK(wait_bits(STATUS, WUTWF, WUTWF, periods(3)));
+        set(WUTR, rows[i].wut);
+        run_for(periods(5) + 12345 * NH_NS); /* the calendar goes */
+        nh_time begun = bench_now(b);
+        set(CR, rows[i].code | WUTE);
+        CHECK(!(get(STATUS) & WUTWF));
+        uint32_t all = (rows[i].wut + 1) * rows[i].each;
+        CHECK(run_until(flagged, 10 * NH_S));
+        double took = (double)(bench_now(b) - begun) / (double)periods(1);
+        CHECK(took <= all + 0.01 && took >= all - rows[i].each - 1);
+        nh_time first = bench_now(b);
+        flag_off();
+        CHECK(!flagged());
+        CHECK(run_until(flagged, 10 * NH_S));
+        CHECK_NEAR((double)(bench_now(b) - first) / (double)periods(1), all, 0.01);
+        /* A system reset takes LSI away, and nothing else. */
+        flag_off();
+        set(CR, get(CR) & ~(uint32_t)WUTE);
+        CHECK(!(get(STATUS) & WUTWF));
+        CHECK(wait_bits(STATUS, WUTWF, WUTWF, periods(3)));
+        set(0xe000ed0c, 0x05fa0004);
+        CHECK(run_until(rig_runs, NH_MS));
+        CHECK(get(RCC_BDCR) == (FROM_LSI | RTCEN));
+        set_bits(RCC_APB1ENR, CLOCKS);
+        CHECK(get(WUTR) == rows[i].wut);
+    }
+}
+
+static void wfe(void) {
+    play(NH_CPU_WFE, 0);
+}
+
+/* The wake-up timer ends a Stop mode after 100 ms, as an event. */
+static void stop_for(uint32_t mode) {
+    set(CR, 0);
+    CHECK(wait_bits(STATUS, WUTWF, WUTWF, periods(3)));
+    flag_off();
+    set(WUTR, 1599);
+    set(CR, 3 | WUTE | WUTIE);
+#ifndef STM32G031
+    set_bits(RTSR, BIT(LINE));
+    set(PENDING, BIT(LINE));
+#endif
+    set_bits(EMR, BIT(LINE));
+    set_bits(PWR, mode);
+    set(SCB_SCR, 4);
+    wfe();
+}
+
+static void stop(void) {
+    for (size_t i = 0; i < sizeof STOPS / sizeof(struct stop); i++) {
+        struct stop s = STOPS[i];
+        starts();
+        rig_fast();
+        set_bits(PWR, BIT(8));
+        CHECK_NEAR(rig_hertz(), MHZ * 1e6, 1e4);
+        set(SYST_RVR, 0xffffff);
+        set(SYST_CVR, 0);
+        set(SYST_CSR, 5);
+        set_bits(RCC_APB1ENR, 1);
+        set_bits(TIM2, 1);
+        run_for(10 * NH_US);
+        nh_time begun = bench_now(b);
+        stop_for(s.mode);
+        run_for(NH_MS);
+        CHECK(!rig_runs());
+        CHECK_NEAR(bench_load(b, PIN_VDD), s.amps + (s.amps < 0.25e-3 ? 0.5e-6 : 0), 1e-9);
+        CHECK(run_until(rig_runs, 200 * NH_MS));
+        CHECK_NEAR((double)(bench_now(b) - begun) / NH_MS, 100, 0.2);
+        CHECK(flagged());
+        CHECK_NEAR((double)rig_late() / NH_US, s.us, 0.1);
+        /* The core has HSI, all others are off, and what counts cycles has not counted. */
+        CHECK_NEAR(rig_hertz(), 16e6, 1);
+        CHECK(!(get(RCC_CR) & (BIT(24) | BIT(25))));
+        CHECK_NEAR(0xffffff - get(SYST_CVR), MHZ * 10, 40);
+        CHECK_NEAR(get(TIM2 + 0x24), MHZ * 10 / TIM2_BY, 40);
+        CHECK(get(TIM2 + 0x24) < MHZ * 200);
+        run_for(NH_MS);
+        CHECK(get(TIM2 + 0x24) > 4000); /* and goes on */
+        CHECK(bench_load(b, PIN_VDD) > 1e-3);
+    }
+}
+
+/* The copy of the calendar is an old one for two periods. */
+static void after_a_stop(void) {
+    starts();
+    calendar_set(1709164770);
+    CHECK(wait_bits(STATUS, RSF, RSF, periods(8)));
+    run_for(NH_MS);
+    uint32_t before = get(SSR);
+    get(DR);
+    stop_for(1);
+    CHECK(run_until(rig_runs, 200 * NH_MS));
+    CHECK(get(SSR) - before + 1 <= 1);
+    get(DR);
+    set(STATUS, get(STATUS) & ~(uint32_t)(RSF | INIT));
+    CHECK(wait_bits(STATUS, RSF, RSF, periods(3)));
+    CHECK_NEAR(before - get(SSR), 25.6, 2);
+}
+
+static void refusals(void) {
+    /* RM 6.3.6: a pending line keeps the chip awake. */
+    starts();
+    set_bits(IMR, 1);
+#ifdef STM32G031
+    set(0x40021808u, 1);
+#else
+    set(PENDING - 4, 1);
+#endif
+    CHECK(get(PENDING) & 1);
+    set(SCB_SCR, 4);
+    wfe();
+    expect_fault("a line of EXTI is pending");
+    CHECK(run_until(rig_runs, NH_MS));
+    starts();
+    set_bits(PWR, STANDBY);
+    set(SCB_SCR, 4);
+    wfe();
+    expect_fault("Standby");
+    /* The independent watchdog goes on. */
+    starts();
+    set(IWDG_KR, 0xcccc);
+    nh_time begun = bench_now(b);
+    set(SCB_SCR, 4);
+    wfe();
+    while (bench_level(b, PIN_NRST_) && bench_now(b) - begun < NH_S)
+        run_for(100 * NH_US);
+    CHECK_NEAR((double)(bench_now(b) - begun) / NH_MS, 512, 0.3);
+    CHECK(run_until(rig_runs, NH_MS));
+    CHECK(get(RCC_CSR) & BIT(29));
+}
+
+int main(void) {
+    RUN(calendar);
+    RUN(protection);
+    RUN(wakeup_timer);
+    RUN(stop);
+    RUN(after_a_stop);
+    RUN(refusals);
+    return verdict();
+}

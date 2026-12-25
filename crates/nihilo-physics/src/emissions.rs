@@ -6,6 +6,7 @@ use crate::antenna::{DISTANCE_M, LIGHT, Plate, apart};
 use crate::returns::{Course, MU0, Returns};
 use crate::signal::{Signal, USUAL_OHMS, drivers_first, farads, signals, source_ohms};
 use nihilo_geom::Point;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Design, EmissionReport, Layout, NetId, PartClass, PartId, PinKind, SimReport};
 use std::f64::consts::{PI, SQRT_2};
 
@@ -27,7 +28,7 @@ const STEPS: usize = 200;
 pub fn emissions(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<EmissionReport> {
     let sources = sources(d, l, &signals(d, runs));
     let Some(plate) = sources.first().map(Source::plate) else { return Vec::new() };
-    let hertz = |i: usize| LOWEST_HERTZ * (HIGHEST_HERTZ / LOWEST_HERTZ).powf(i as f64 / STEPS as f64);
+    let hertz = |i: usize| LOWEST_HERTZ * (HIGHEST_HERTZ / LOWEST_HERTZ).powf_(i as f64 / STEPS as f64);
     let steps: Vec<Step> = (0..=STEPS).map(|i| Step::new(hertz(i), plate)).collect();
     sources.iter().map(|s| s.report(&steps)).collect()
 }
@@ -142,7 +143,7 @@ impl Source {
 
     fn report(&self, steps: &[Step]) -> EmissionReport {
         let at = |step: &Step| {
-            let dbuv_per_m = 20.0 * (self.field(step).max(1e-12) * 1e6).log10();
+            let dbuv_per_m = 20.0 * (self.field(step).max(1e-12) * 1e6).log10_();
             EmissionReport { net: self.signal.net, hertz: step.hertz, dbuv_per_m, limit_dbuv_per_m: limit(step.hertz) }
         };
         let over = |r: &EmissionReport| r.dbuv_per_m - r.limit_dbuv_per_m;
@@ -167,7 +168,7 @@ impl Source {
             Some(Wire::Alone) => self.plate().hanging(f, ohms) * volts,
             None => self.coupled(step, volts * wave.mean, volts * wave.drop + 2.0 * PI * f * self.henry() * load),
         };
-        loop_field(f, area, amps).hypot(cable)
+        loop_field(f, area, amps).hypot_(cable)
     }
 
     /// The track is a line with the driver's resistance at one end and the
@@ -183,11 +184,11 @@ impl Source {
         let ohms = self.henry() / length * speed;
         // What a volt at the far end takes so many radians before it. The current is
         // a quarter of a period ahead of the voltage.
-        let volts = |angle: f64| angle.cos() - ohms * siemens * angle.sin();
-        let amps = |angle: f64| (siemens * angle.cos() + angle.sin() / ohms).abs();
+        let volts = |angle: f64| angle.cos_() - ohms * siemens * angle.sin_();
+        let amps = |angle: f64| (siemens * angle.cos_() + angle.sin_() / ohms).abs();
         let (whole, driver) = (omega * length / speed, self.ohms.max(LEAST_OHMS));
-        let scale = 1f64.hypot(driver * siemens) / volts(whole).hypot(driver * amps(whole));
-        let mean = (whole.sin() - ohms * siemens * (1.0 - whole.cos())) / whole;
+        let scale = 1f64.hypot_(driver * siemens) / volts(whole).hypot_(driver * amps(whole));
+        let mean = (whole.sin_() - ohms * siemens * (1.0 - whole.cos_())) / whole;
         let most = (0..=PLACES).map(|i| amps(whole * i as f64 / PLACES as f64)).fold(0.0, f64::max);
         Wave { mean: mean.abs() * scale, drop: (volts(whole) - 1.0).abs() * scale, amps: most * scale }
     }
@@ -212,20 +213,20 @@ impl Source {
         let magnetic = c.henry / self.henry() * drop;
         // Two cables that lead away from each other take the board's voltage alike,
         // and what one of them radiates of it the other takes back.
-        (step.hanging * electric.hypot(magnetic * single)).max(step.apart * magnetic * pair)
+        (step.hanging * electric.hypot_(magnetic * single)).max(step.apart * magnetic * pair)
     }
 
     /// Inductance of the way there and back. The track's part is that above a wide
     /// ground in the nearest layer that has any.
     fn henry(&self) -> f64 {
         let x = self.course.height / self.track_mm;
-        MU0 / (2.0 * PI) * (8.0 * x + 0.25 / x).ln() * self.course.length + self.course.henry
+        MU0 / (2.0 * PI) * (8.0 * x + 0.25 / x).ln_() * self.course.length + self.course.henry
     }
 }
 
 /// Field of a small loop above a floor that reflects.
 fn loop_field(f: f64, square_metres: f64, amps: f64) -> f64 {
-    2.0 * WAVE_OHMS * PI * (f / LIGHT).powi(2) * square_metres * amps / DISTANCE_M
+    2.0 * WAVE_OHMS * PI * (f / LIGHT).powi_(2) * square_metres * amps / DISTANCE_M
 }
 
 /// How much less than the peak a quasi-peak receiver shows of pulses that come
@@ -235,7 +236,7 @@ fn weight(rate: f64) -> f64 {
     let x = rate.clamp(TABLE[0].0, TABLE[5].0);
     let i = TABLE.partition_point(|t| t.0 < x).clamp(1, 5);
     let ((x0, y0), (x1, y1)) = (TABLE[i - 1], TABLE[i]);
-    10f64.powf((y0 + (y1 - y0) * (x / x0).ln() / (x1 / x0).ln()) / 20.0)
+    10f64.powf_((y0 + (y1 - y0) * (x / x0).ln_() / (x1 / x0).ln_()) / 20.0)
 }
 
 /// Class B, for homes, at 3 m: the stricter one of CISPR 32 and 47 CFR 15.109.
@@ -294,7 +295,7 @@ mod tests {
     /// from a volt at the pins.
     fn per_volt(s: &Source, mhz: f64) -> f64 {
         let f = mhz * 1e6;
-        s.field(&Step::new(f, s.plate())) / s.line(1.0, f) / (2.0 * PI * f * s.ohms * s.farads).hypot(1.0)
+        s.field(&Step::new(f, s.plate())) / s.line(1.0, f) / (2.0 * PI * f * s.ohms * s.farads).hypot_(1.0)
     }
 
     /// A track on the solder side is found there, however many layers the board has.
@@ -421,10 +422,10 @@ mod tests {
             let (mut a, mut b) = (0.0, 0.0);
             for i in 0..steps {
                 let x = (i as f64 + 0.5) / steps as f64;
-                let (sin, cos) = (2.0 * PI * n as f64 * x).sin_cos();
+                let (sin, cos) = (2.0 * PI * n as f64 * x).sin_cos_();
                 (a, b) = (a + wave(x / hertz) * cos, b + wave(x / hertz) * sin);
             }
-            let exact = 2.0 / steps as f64 * a.hypot(b) / SQRT_2;
+            let exact = 2.0 / steps as f64 * a.hypot_(b) / SQRT_2;
             let envelope = source.line(3.3, n as f64 * hertz);
             println!("{n}: {:.2} mV, envelope {:.2} mV", exact * 1e3, envelope * 1e3);
             assert!(envelope > 0.999 * exact);

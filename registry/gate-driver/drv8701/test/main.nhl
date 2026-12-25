@@ -106,3 +106,14 @@ scenario supply-fails for 6ms {
     expect volts stage.u.GL1 3.9V..4.9V from 5ms
     expect volts stage.u.VCP 9.4V..10.4V from 5ms
 }
+
+// 7.3.12.4: a gate that has not followed after tDRIVE. Both ends of the motor lie on ground until then.
+scenario a-gate-is-stuck for 4ms {
+    set stage.bench.volts 18V
+    set stage.logic.volts 3.3V
+    set stage.reference.volts 2.05V
+    at 1ms set stage.stuck.closed 1
+    at 1.5ms set stage.cmd.awake 1
+    expect volts stage.u.nFAULT 0V..0.1V from 2.6ms to 3ms
+    expect volts stage.u.GL1 -0.5V..0.2V from 2.6ms to 3ms
+}

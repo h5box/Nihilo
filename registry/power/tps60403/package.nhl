@@ -20,6 +20,7 @@ part Tps60403 {
     pin 5 CFLY_P analog absolute -0.3V..5.8V over-supply 0.3V supply IN required
     need decoupling IN 1uF within 5mm
     need decoupling OUT 1uF within 5mm
+    need decoupling CFLY_P to CFLY_N 1uF within 5mm
     model {
         switch fill_p IN CFLY_P ron 1.425ohm roff 100Mohm
         switch fill_n CFLY_N GND ron 0.075ohm roff 10Mohm

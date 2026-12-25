@@ -1,0 +1,544 @@
+// Sixteen lithium cells with their monitor, figure 10-1 of the datasheet; a small processor says what it measures.
+use passive
+use mcu/stm32
+use battery/bq79616
+use transistor/mosfet
+use bench
+use world/bench-supply
+use world/terminal
+
+device Bq79616Test {
+    limits { ambient 10C..25C }
+    net STACK 60V
+    net COLLECTOR 60V
+    net BASE
+    net SIX 6V
+    net CVDD 5V
+    net AVDD 5V
+    net DVDD 1.8V
+    net TSREF 5V
+    net REFHP 5V
+    net NEG5V -5V
+    net NFAULT
+    net RX
+    net TX
+    net TERM
+    net FROM
+    net HOT
+    net COOL
+    net VIO 3.3V
+    net GND ground
+
+    u: Bq79616
+    net TOP 60V
+    u.BAT -- TOP -- r11: Res(22) -- STACK
+    u.AVSS -- GND
+    u.CVSS -- GND
+    u.DVSS -- GND
+    u.REFHM -- GND
+    u.NPNB -- BASE
+    u.LDOIN -- SIX
+    u.CVDD -- CVDD
+    u.AVDD -- AVDD
+    u.DVDD -- DVDD
+    u.TSREF -- TSREF
+    u.REFHP -- REFHP
+    u.NEG5V -- NEG5V
+    u.NFAULT -- NFAULT -- r1: Res(10k) -- CVDD
+    u.RX -- RX -- r2: Res(1k) -- CVDD
+    u.TX -- TX -- r3: Res(100k) -- CVDD
+    u.COMHP -- r4: Res(1k) -- u.COMHN
+    u.COMLP -- r5: Res(1k) -- u.COMLN
+    u.GPIO1 -- HOT -- r6: Res(10k) -- TSREF
+    u.GPIO2 -- COOL -- r7: Res(10k) -- TSREF
+    u.GPIO3 -- rg3: Res(10k) -- GND
+    u.GPIO4 -- rg4: Res(10k) -- GND
+    u.GPIO5 -- rg5: Res(10k) -- GND
+    u.GPIO6 -- rg6: Res(10k) -- GND
+    u.GPIO7 -- rg7: Res(10k) -- GND
+    u.GPIO8 -- rg8: Res(10k) -- GND
+
+    mcu: Stm32g431cb
+    mcu.VBAT -- VIO
+    mcu.VDD_24 -- VIO
+    mcu.VDD_36 -- VIO
+    mcu.VDD_48 -- VIO
+    mcu.VDDA -- VIO
+    mcu.VREF -- VIO
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSSA -- GND
+    // RX needs more than 3.3 V: the transistor carries what the processor pulls low.
+    mcu.PG10 -- VIO
+    level: Bss138
+    level.G -- VIO
+    mcu.uart(cells).tx -- level.S
+    level.D -- RX
+    mcu.uart(cells).rx -- TX
+    mcu.uart(serial).tx -- r8: Res(1k) -- TERM
+    FROM -- r9: Res(1k) -- mcu.uart(serial).rx
+
+    net C0
+    net V0
+    net B0
+    net C1
+    net V1
+    net B1
+    net C2
+    net V2
+    net B2
+    net C3
+    net V3
+    net B3
+    net C4
+    net V4
+    net B4
+    net C5
+    net V5
+    net B5
+    net C6
+    net V6
+    net B6
+    net C7
+    net V7
+    net B7
+    net C8
+    net V8
+    net B8
+    net C9
+    net V9
+    net B9
+    net C10
+    net V10
+    net B10
+    net C11
+    net V11
+    net B11
+    net C12
+    net V12
+    net B12
+    net C13
+    net V13
+    net B13
+    net C14
+    net V14
+    net B14
+    net C15
+    net V15
+    net B15
+    net C16
+    net V16
+    net B16
+
+    harness {
+        stack: BenchCells
+        cbat: BenchCan(10nF, 50mohm)
+        cbat.A -- u.BAT
+        cbat.B -- GND
+        ground: BenchOhms(1mohm)
+        ground.A -- C0
+        ground.B -- GND
+        top: BenchOhms(1mohm)
+        top.A -- C16
+        top.B -- STACK
+        rq: BenchOhms(300ohm)
+        rq.A -- STACK
+        rq.B -- COLLECTOR
+        cq: BenchCan(220nF, 50mohm)
+        cq.A -- COLLECTOR
+        cq.B -- GND
+        q: BenchNpn
+        q.C -- COLLECTOR
+        q.B -- BASE
+        q.E -- SIX
+        ntc: BenchKnob
+        ntc.A -- HOT
+        ntc.B -- GND
+        ntc2: BenchKnob
+        ntc2.A -- COOL
+        ntc2.B -- GND
+        short: BenchShort
+        short.A -- CVDD
+        short.B -- GND
+        bar: BenchBar
+        bar.P -- u.BBP
+        bar.N -- u.BBN
+        bar.G -- GND
+        logic: BenchSupply
+        logic.P -- VIO
+        logic.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- TERM
+        term.TX -- FROM
+        stack.C0 -- C0
+        rv0: BenchOhms(100ohm)
+        rv0.A -- C0
+        rv0.B -- V0
+        u.VC0 -- V0
+        rb0: BenchOhms(10ohm)
+        rb0.A -- C0
+        rb0.B -- B0
+        u.CB0 -- B0
+        stack.C1 -- C1
+        rv1: BenchOhms(100ohm)
+        rv1.A -- C1
+        rv1.B -- V1
+        u.VC1 -- V1
+        rb1: BenchOhms(10ohm)
+        rb1.A -- C1
+        rb1.B -- B1
+        u.CB1 -- B1
+        cv1: BenchCan(470nF, 50mohm)
+        cv1.A -- V1
+        cv1.B -- V0
+        cb1: BenchCan(470nF, 50mohm)
+        cb1.A -- B1
+        cb1.B -- B0
+        stack.C2 -- C2
+        rv2: BenchOhms(100ohm)
+        rv2.A -- C2
+        rv2.B -- V2
+        u.VC2 -- V2
+        rb2: BenchOhms(10ohm)
+        rb2.A -- C2
+        rb2.B -- B2
+        u.CB2 -- B2
+        cv2: BenchCan(470nF, 50mohm)
+        cv2.A -- V2
+        cv2.B -- V1
+        cb2: BenchCan(470nF, 50mohm)
+        cb2.A -- B2
+        cb2.B -- B1
+        stack.C3 -- C3
+        rv3: BenchOhms(100ohm)
+        rv3.A -- C3
+        rv3.B -- V3
+        u.VC3 -- V3
+        rb3: BenchOhms(10ohm)
+        rb3.A -- C3
+        rb3.B -- B3
+        u.CB3 -- B3
+        cv3: BenchCan(470nF, 50mohm)
+        cv3.A -- V3
+        cv3.B -- V2
+        cb3: BenchCan(470nF, 50mohm)
+        cb3.A -- B3
+        cb3.B -- B2
+        stack.C4 -- C4
+        rv4: BenchOhms(100ohm)
+        rv4.A -- C4
+        rv4.B -- V4
+        u.VC4 -- V4
+        rb4: BenchOhms(10ohm)
+        rb4.A -- C4
+        rb4.B -- B4
+        u.CB4 -- B4
+        cv4: BenchCan(470nF, 50mohm)
+        cv4.A -- V4
+        cv4.B -- V3
+        cb4: BenchCan(470nF, 50mohm)
+        cb4.A -- B4
+        cb4.B -- B3
+        stack.C5 -- C5
+        rv5: BenchOhms(100ohm)
+        rv5.A -- C5
+        rv5.B -- V5
+        u.VC5 -- V5
+        rb5: BenchOhms(10ohm)
+        rb5.A -- C5
+        rb5.B -- B5
+        u.CB5 -- B5
+        cv5: BenchCan(470nF, 50mohm)
+        cv5.A -- V5
+        cv5.B -- V4
+        cb5: BenchCan(470nF, 50mohm)
+        cb5.A -- B5
+        cb5.B -- B4
+        stack.C6 -- C6
+        rv6: BenchOhms(100ohm)
+        rv6.A -- C6
+        rv6.B -- V6
+        u.VC6 -- V6
+        rb6: BenchOhms(10ohm)
+        rb6.A -- C6
+        rb6.B -- B6
+        u.CB6 -- B6
+        cv6: BenchCan(470nF, 50mohm)
+        cv6.A -- V6
+        cv6.B -- V5
+        cb6: BenchCan(470nF, 50mohm)
+        cb6.A -- B6
+        cb6.B -- B5
+        stack.C7 -- C7
+        rv7: BenchOhms(100ohm)
+        rv7.A -- C7
+        rv7.B -- V7
+        u.VC7 -- V7
+        rb7: BenchOhms(10ohm)
+        rb7.A -- C7
+        rb7.B -- B7
+        u.CB7 -- B7
+        cv7: BenchCan(470nF, 50mohm)
+        cv7.A -- V7
+        cv7.B -- V6
+        cb7: BenchCan(470nF, 50mohm)
+        cb7.A -- B7
+        cb7.B -- B6
+        stack.C8 -- C8
+        rv8: BenchOhms(100ohm)
+        rv8.A -- C8
+        rv8.B -- V8
+        u.VC8 -- V8
+        rb8: BenchOhms(10ohm)
+        rb8.A -- C8
+        rb8.B -- B8
+        u.CB8 -- B8
+        cv8: BenchCan(470nF, 50mohm)
+        cv8.A -- V8
+        cv8.B -- V7
+        cb8: BenchCan(470nF, 50mohm)
+        cb8.A -- B8
+        cb8.B -- B7
+        stack.C9 -- C9
+        rv9: BenchOhms(100ohm)
+        rv9.A -- C9
+        rv9.B -- V9
+        u.VC9 -- V9
+        rb9: BenchOhms(10ohm)
+        rb9.A -- C9
+        rb9.B -- B9
+        u.CB9 -- B9
+        cv9: BenchCan(470nF, 50mohm)
+        cv9.A -- V9
+        cv9.B -- V8
+        cb9: BenchCan(470nF, 50mohm)
+        cb9.A -- B9
+        cb9.B -- B8
+        stack.C10 -- C10
+        rv10: BenchOhms(100ohm)
+        rv10.A -- C10
+        rv10.B -- V10
+        u.VC10 -- V10
+        rb10: BenchOhms(10ohm)
+        rb10.A -- C10
+        rb10.B -- B10
+        u.CB10 -- B10
+        cv10: BenchCan(470nF, 50mohm)
+        cv10.A -- V10
+        cv10.B -- V9
+        cb10: BenchCan(470nF, 50mohm)
+        cb10.A -- B10
+        cb10.B -- B9
+        stack.C11 -- C11
+        rv11: BenchOhms(100ohm)
+        rv11.A -- C11
+        rv11.B -- V11
+        u.VC11 -- V11
+        rb11: BenchOhms(10ohm)
+        rb11.A -- C11
+        rb11.B -- B11
+        u.CB11 -- B11
+        cv11: BenchCan(470nF, 50mohm)
+        cv11.A -- V11
+        cv11.B -- V10
+        cb11: BenchCan(470nF, 50mohm)
+        cb11.A -- B11
+        cb11.B -- B10
+        stack.C12 -- C12
+        rv12: BenchOhms(100ohm)
+        rv12.A -- C12
+        rv12.B -- V12
+        u.VC12 -- V12
+        rb12: BenchOhms(10ohm)
+        rb12.A -- C12
+        rb12.B -- B12
+        u.CB12 -- B12
+        cv12: BenchCan(470nF, 50mohm)
+        cv12.A -- V12
+        cv12.B -- V11
+        cb12: BenchCan(470nF, 50mohm)
+        cb12.A -- B12
+        cb12.B -- B11
+        stack.C13 -- C13
+        rv13: BenchOhms(100ohm)
+        rv13.A -- C13
+        rv13.B -- V13
+        u.VC13 -- V13
+        rb13: BenchOhms(10ohm)
+        rb13.A -- C13
+        rb13.B -- B13
+        u.CB13 -- B13
+        cv13: BenchCan(470nF, 50mohm)
+        cv13.A -- V13
+        cv13.B -- V12
+        cb13: BenchCan(470nF, 50mohm)
+        cb13.A -- B13
+        cb13.B -- B12
+        stack.C14 -- C14
+        rv14: BenchOhms(100ohm)
+        rv14.A -- C14
+        rv14.B -- V14
+        u.VC14 -- V14
+        rb14: BenchOhms(10ohm)
+        rb14.A -- C14
+        rb14.B -- B14
+        u.CB14 -- B14
+        cv14: BenchCan(470nF, 50mohm)
+        cv14.A -- V14
+        cv14.B -- V13
+        cb14: BenchCan(470nF, 50mohm)
+        cb14.A -- B14
+        cb14.B -- B13
+        stack.C15 -- C15
+        rv15: BenchOhms(100ohm)
+        rv15.A -- C15
+        rv15.B -- V15
+        u.VC15 -- V15
+        rb15: BenchOhms(10ohm)
+        rb15.A -- C15
+        rb15.B -- B15
+        u.CB15 -- B15
+        cv15: BenchCan(470nF, 50mohm)
+        cv15.A -- V15
+        cv15.B -- V14
+        cb15: BenchCan(470nF, 50mohm)
+        cb15.A -- B15
+        cb15.B -- B14
+        stack.C16 -- C16
+        rv16: BenchOhms(100ohm)
+        rv16.A -- C16
+        rv16.B -- V16
+        u.VC16 -- V16
+        rb16: BenchOhms(10ohm)
+        rb16.A -- C16
+        rb16.B -- B16
+        u.CB16 -- B16
+        cv16: BenchCan(470nF, 50mohm)
+        cv16.A -- V16
+        cv16.B -- V15
+        cb16: BenchCan(470nF, 50mohm)
+        cb16.A -- B16
+        cb16.B -- B15
+    }
+}
+
+scenario measures for 80ms {
+    set logic.volts 3.3V
+    at 0.1ms set stack.cell 3.7V over 3ms
+    set stack.third 0.1V
+    set bar.volts 0.05V
+    set ntc2.ohms 20000
+    at 60ms send term "r"
+    expect volts SIX 5.9V..6.1V from 30ms
+    expect volts CVDD 4.95V..5.05V from 30ms
+    expect term "start 0" by 60ms
+    expect term "faults 0 high 0 low 0 hot 0 cold 0 mV 3700 3800 3700 share 5000 6666 0 bar 4999 die 2" by 75ms
+}
+
+// Over 4.25 V, under 2.8 V, a warm and a cold thermistor; the faults stay until they are cleared.
+scenario limits for 260ms {
+    set logic.volts 3.3V
+    at 0.1ms set stack.cell 3.7V over 3ms
+    at 70ms set stack.third 0.6V over 1ms
+    expect volts NFAULT 4.5V.. from 60ms to 70ms
+    expect volts NFAULT 0V..0.4V from 82ms to 100ms
+    at 85ms send term "r"
+    expect term "faults 4 high 4 low 0 hot 0" by 100ms
+    at 100ms set stack.third 0V over 1ms
+    at 100ms set stack.tenth -1V over 1ms
+    at 120ms send term "c"
+    at 122ms send term "r"
+    expect term "faults 4 high 0 low 512 hot 0" by 140ms
+    at 140ms set stack.tenth 0V over 1ms
+    at 140ms set ntc.ohms 1000
+    at 140ms set ntc2.ohms 100000
+    at 165ms send term "c"
+    at 170ms send term "r"
+    expect term "faults 8 high 0 low 0 hot 1 cold 2" by 190ms
+    at 190ms set ntc.ohms 10000
+    at 190ms set ntc2.ohms 10000
+    at 210ms send term "c"
+    at 215ms send term "r"
+    expect volts NFAULT 4.5V.. from 220ms
+    expect term "faults 0 high 0 low 0 hot 0 cold 0" by 235ms
+}
+
+// 3.95 V over twice 10 ohm and 2.6 ohm are 175 mA in the first, the third and the fifth cell. The third falls
+// below 3.9 V and is done. Then two neighbours are taken by turns.
+scenario drains for 5.6s {
+    set logic.volts 3.3V
+    at 0.1ms set stack.cell 3.95V over 3ms
+    at 60ms send term "b"
+    expect current rb0 165mA..180mA from 90ms to 120ms
+    expect current rb3 165mA..180mA from 90ms to 120ms
+    expect current rb5 165mA..180mA from 90ms to 120ms
+    at 120ms set stack.third -0.1V over 1ms
+    at 200ms send term "q"
+    expect current rb3 0A..1mA from 200ms to 230ms
+    expect current rb5 165mA..180mA from 200ms to 230ms
+    expect term "drains 17" by 230ms
+    at 240ms send term "n"
+    at 260ms send term "s"
+    expect current rb0 165mA..180mA from 4.8s to 5.1s
+    expect current rb2 0A..1mA from 4.8s to 5.1s
+    expect current rb0 0A..1mA from 5.4s
+    expect current rb2 165mA..180mA from 5.4s
+}
+
+// Asleep it keeps its limits, watches, and does not answer; switched off it forgets them.
+scenario rests for 330ms {
+    set logic.volts 3.3V
+    at 0.1ms set stack.cell 3.7V over 3ms
+    expect current rq 9mA..14mA from 60ms to 65ms
+    at 70ms send term "s"
+    expect current rq 0.55mA..0.7mA from 90ms to 110ms
+    at 110ms send term "r"
+    expect term "ERR -" by 125ms
+    at 130ms set stack.third 0.6V over 1ms
+    expect volts NFAULT 0V..0.4V from 145ms to 165ms
+    at 165ms set stack.third 0V over 1ms
+    at 170ms send term "a"
+    at 180ms send term "r"
+    expect term "faults 20 high 4 low 0 hot 0 cold 0 mV 3700" by 200ms
+    at 200ms send term "o"
+    expect current rq 0A..0.05mA from 250ms to 270ms
+    at 270ms send term "i"
+    at 305ms send term "r"
+    expect term "faults 0 high 0 low 0 hot 0 cold 0 mV 3700" by 325ms
+}
+
+// A frame with a wrong checksum is not answered and shows as a fault; the next one is heard.
+scenario line for 110ms {
+    set logic.volts 3.3V
+    at 0.1ms set stack.cell 3.7V over 3ms
+    at 60ms send term "x"
+    at 65ms send term "r"
+    expect term "faults 16 high 0" by 85ms
+    at 85ms send term "c"
+    at 88ms send term "r"
+    expect term "faults 0 high 0" by 110ms
+}
+
+// The battery comes slowly, sags to half, and its wires are touched.
+scenario supply for 300ms {
+    set logic.volts 3.3V
+    at 1ms set stack.cell 3.7V over 60ms
+    at 90ms send term "i"
+    at 125ms send term "r"
+    expect term "faults 0 high 0 low 0 hot 0 cold 0 mV 3700" by 145ms
+    at 150ms set stack.cell 1.85V over 2ms
+    at 165ms send term "r"
+    expect volts CVDD 4.95V..5.05V from 90ms to 200ms
+    expect term "faults 4 high 0 low 65535 hot 0 cold 0" by 185ms
+    at 200ms set stack.cell 3.7V over 2ms
+    at 210ms set short.ohms 0.5
+    expect volts CVDD 0V..0.2V from 215ms to 230ms
+    expect current rq 55mA..80mA from 215ms to 230ms
+    at 230ms set short.ohms 10000000
+    expect volts CVDD 4.95V..5.05V from 250ms
+    at 250ms send term "i"
+    at 280ms send term "r"
+    expect term "faults 0 high 0 low 0 hot 0 cold 0 mV 3700" by 300ms
+}

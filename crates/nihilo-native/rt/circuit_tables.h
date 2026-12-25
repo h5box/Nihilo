@@ -4,8 +4,8 @@
  * Every unknown has a position in one long vector, cluster after cluster: first
  * the free nodes in the order in which they are eliminated, then the currents of
  * the coils, then a copy of every supply node the cluster sees as a fixed
- * voltage. Position 0 is ground and always holds 0. Cluster 0 is the supply
- * cluster.
+ * voltage. Position 0 is ground and always holds 0. The first clusters are those
+ * of the supplies.
  */
 #ifndef NH_CIRCUIT_TABLES_H
 #define NH_CIRCUIT_TABLES_H
@@ -45,6 +45,8 @@ typedef struct nh_step {
      * end of the step. */
     double *at_once, *after;
     double *mutual; /* and how much it falls with that of each other one, row by row; or NULL */
+    double *
+        swing; /* where the nodes were in the last round but one, and in the last, when there is no solution; or NULL */
 } nh_step;
 
 /* Newton's rounds, 0 when they did not get anywhere. */
@@ -74,7 +76,8 @@ typedef struct nh_stride {
     double *guess;                /* the forecast */
     double part;                  /* of what the solution is off from it that is the error of the step */
     const double *ohms;           /* of each coil */
-    double volts, share;          /* what is tolerated: V, and as a share of the value */
+    const double *volts;          /* what is tolerated of each unknown, V, */
+    double share;                 /* and as a share of the value */
 } nh_stride;
 
 /* Solves it, and returns the error as a share of what is tolerated, or NAN if there is no
@@ -106,7 +109,7 @@ nh_go_on(nh_stride *r, nh_solver *solve, double *past, double *siemens, double *
     if (!solve(&r->step))
         return NAN;
     for (int i = 0; i < nodes + coils; i++) {
-        double off = nh_miss(y[i], guess[i], i < nodes ? 1 : r->ohms[i - nodes], r->volts, r->share);
+        double off = nh_miss(y[i], guess[i], i < nodes ? 1 : r->ohms[i - nodes], r->volts[i], r->share);
         worst = off > worst ? off : worst;
         sum += fabs(y[i]);
     }
@@ -307,19 +310,22 @@ static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, nh_
          * with the first one that is found on the way. Where nothing else takes the current
          * the way leads over 1e10 V, and the piece is some millivolts long. */
         double from = 0, to = 1, in = at->vin, out = at->vout;
+        bool passes = false;
         for (int i = 0; i < 60; i++) {
             double half = (from + to) / 2, vin_half = in + half * (vin - in), vout_half = out + half * (vout - out);
             int between = nh_regulator_zone(l, vin_half, vout_half);
             if (between == at->zone) {
                 from = half;
-            } else if (between == z) {
-                to = half;
             } else {
+                passes |= between != z;
                 z = between;
-                vin = vin_half;
-                vout = vout_half;
-                break;
+                to = half;
             }
+        }
+        /* A longer way would lead over this piece, too, and end behind it. */
+        if (passes) {
+            vin = in + to * (vin - in);
+            vout = out + to * (vout - out);
         }
     }
     *at = (nh_footing){z, vin, vout};
@@ -337,6 +343,25 @@ static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, nh_
     default:
         return (nh_plane){0, 0, 0};
     }
+}
+
+/* A switch that lets no more than `limit` through in either direction: a resistor, and beyond that
+ * a straight line that does not rise. */
+typedef struct nh_throttle {
+    double siemens, limit;
+} nh_throttle;
+enum { NH_FRESH = 2 }; /* no piece yet: these are -1, 0 and 1 */
+static inline int nh_throttle_zone(const nh_throttle *e, double v) {
+    double i = e->siemens * v;
+    return i > e->limit ? 1 : i < -e->limit ? -1 : 0;
+}
+static inline nh_line nh_throttled(const nh_throttle *e, double v, int *at) {
+    int z = nh_throttle_zone(e, v);
+    /* From one end to the other the way leads over the resistor. */
+    if (*at != NH_FRESH && *at * z < 0)
+        z = 0;
+    *at = z;
+    return z ? (nh_line){0, z * e->limit} : (nh_line){e->siemens, 0};
 }
 
 /* Currents through the two switches of a bridge into its middle, over the voltages of `high` and
@@ -799,6 +824,7 @@ typedef struct nh_element_def {
     /* For clusters in closed form: meters for its current, the voltage across it
      * and its heat, or -1. */
     int amps, volts, heat;
+    bool limited; /* a switch that lets no more than some current through */
 } nh_element_def;
 
 /* Two transistors between a supply and something with a coil or a motor at their middle. First the
@@ -811,6 +837,17 @@ typedef struct nh_pair_def {
     int contact[2];     /* switches that lead to further coils, or -1 */
     int idle[2];        /* the meters NH_IDLE of the two, or -1 */
 } nh_pair_def;
+
+/* A transistor whose gate no resistor holds. Its net may be held through a pin, a switch or what a
+ * model draws: these follow one another in nh_design.gate_items, after them the positions that are held always. */
+typedef struct nh_gate_def {
+    int element, items, links, pins, anchors;
+} nh_gate_def;
+
+/* Two transistors one above the other between a supply and ground, whoever drives them. */
+typedef struct nh_stack_def {
+    int fet[2]; /* elements of one cluster, the upper one first */
+} nh_stack_def;
 
 /* What is measured in a cluster. The meters of a cluster stand in this order; the
  * first eight kinds are added up over time. */
@@ -864,7 +901,12 @@ typedef struct nh_cluster_def {
     int states;          /* several voltages that have one together, at most so many, or 0 */
     int modal;           /* its number among those of this kind */
     int terms;           /* and the first entry for its meters, see terms_of() */
-    double still;        /* V, NH_STILL or less where a pin tells smaller voltages apart */
+    int home; /* the supply cluster with which it may take its steps, itself for one, or -1 if it draws from several */
+    int tap, taps; /* of a supply cluster, */
+    int members;   /* and how many clusters have a home before it */
+    double still;  /* V, NH_STILL or less where a pin tells smaller voltages apart */
+    int stacks, stack_count;
+    int gates, gate_count;
 } nh_cluster_def;
 
 /* Something that switches when a voltage crosses a level: an input cell, the
@@ -934,18 +976,23 @@ typedef struct nh_part_def {
 
 /* A supply node that signal clusters or loads draw from. */
 typedef struct nh_tap_def {
-    int at;
+    int at, cluster;
     int copies, copy_count;  /* in nh_design.tap_copies: positions of the copies */
     int stores, store_count; /* in nh_design.tap_stores: capacitors on it, as elements */
     int loads, load_count;   /* in nh_design.tap_loads */
+    int sag;                 /* where its row in the table of the sags begins */
 } nh_tap_def;
 
 typedef struct nh_circuit_def {
-    int positions, clusters, elements, cards, stores, meters, gauges, ties, watches, pins, loads, nets, parts, taps;
-    int params, regulators, legs, pairs, motors, batteries, modals, terms;
+    int positions, clusters, supplies, elements, cards, stores, meters, gauges, ties, watches, pins, loads, nets, parts,
+        taps;
+    int params, regulators, legs, pairs, stacks, gates, motors, batteries, modals, terms;
     const nh_cluster_def *cluster;
     const nh_element_def *element;
     const nh_pair_def *pair;
+    const nh_stack_def *stack;
+    const nh_gate_def *gate;
+    const int *gate_items;
     const nh_meter_def *meter;
     const nh_gauge_def *gauge;
     const nh_tie_def *tie;
@@ -962,6 +1009,7 @@ typedef struct nh_circuit_def {
     const int *cluster_of;    /* cluster of each position */
     const int *tap_of;        /* tap behind each copy, or -1 */
     const int *coil_at;       /* element whose current lies at each position, or -1 */
+    const int *rings;         /* 1 for a node of nothing but the end of a coil and what every net has against ground */
     const char *const *node;  /* name of each position, for messages */
 } nh_circuit_def;
 

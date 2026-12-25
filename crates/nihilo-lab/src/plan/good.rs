@@ -55,11 +55,11 @@ pub fn tried(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn
 /// the readings of all moments at which he may come to it. Instruments are read all the
 /// time after the last step that every plan has, and what else is left as much later as
 /// the steps before take him.
-fn unhurried(good: &Stand, all: &[Candidate]) -> Result<(Vec<Vec<Reading>>, Aside), Diag> {
+fn unhurried(good: &Stand, all: &[Candidate], room: Room) -> Result<(Vec<Vec<Reading>>, Aside), Diag> {
     let action = |i: usize| &all[i].step.action;
     let meter = |i: &usize| matches!(action(*i), TestAction::MeasureVolts { .. } | TestAction::MeasureSupplyAmps { .. });
     let still = |i: &usize| matches!(action(*i), TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
-    let mut b = Bench::new(good, &good.design, Room::USUAL)?;
+    let mut b = Bench::new(good, &good.design, room)?;
     let mut read = vec![Vec::new(); all.len()];
     let steps: Vec<usize> = (0..all.len()).filter(|i| !still(i)).collect();
     for part in steps.chunk_by(|_, next| !all[*next].needed) {
@@ -102,6 +102,8 @@ fn complaints(d: &Design, factors: &[Factor], usual: &Aside, boards: &[(usize, A
 /// What to do with a good board.
 enum Board {
     Unhurried,
+    /// The same, at a computer that takes so long to open the port of the board.
+    Opened(f64),
     /// A run of the matrix.
     Run(usize),
     /// Somewhere in [`Surroundings::places`].
@@ -129,11 +131,17 @@ pub fn ranges(
     // The slow one takes longest, so it starts first.
     let places = around.places();
     let placed = places.len();
-    let boards: Vec<Board> =
-        std::iter::once(Board::Unhurried).chain(places.into_iter().map(Board::Placed)).chain((0..runs).map(Board::Run)).collect();
+    let opens = [station::OPENS_FROM, station::OPENS_BY].into_iter().filter(|_| good.usb);
+    let computers = opens.clone().count();
+    let boards: Vec<Board> = std::iter::once(Board::Unhurried)
+        .chain(opens.map(Board::Opened))
+        .chain(places.into_iter().map(Board::Placed))
+        .chain((0..runs).map(Board::Run))
+        .collect();
     let one = |board: &Board| {
         let board = match board {
-            Board::Unhurried => return unhurried(good, all),
+            Board::Unhurried => return unhurried(good, all, Room::USUAL),
+            Board::Opened(opens) => return unhurried(good, all, Room { opens: *opens, ..Room::USUAL }),
             Board::Placed(place) => {
                 let (readings, aside) = around.run(good, &steps, place)?;
                 return Ok((readings.into_iter().map(|r| vec![r]).collect(), aside));
@@ -149,10 +157,11 @@ pub fn ranges(
     let done = w.each(&boards, one, news)?;
     let (done, mut asides): (Vec<_>, Vec<Aside>) = done.into_iter().collect::<Result<Vec<_>, Diag>>()?.into_iter().unzip();
     let pace = asides.iter().map(|a| a.pace).fold(0.0, f64::max);
-    let of_runs: Vec<(usize, Aside)> = asides.split_off(1 + placed).into_iter().enumerate().collect();
+    let of_runs: Vec<(usize, Aside)> = asides.split_off(1 + computers + placed).into_iter().enumerate().collect();
     notes.extend(complaints(&good.design, factors, &asides[0], &of_runs));
     let mut done = done.into_iter();
     let slow = done.next().unwrap_or_default();
+    let opened: Vec<Vec<Vec<Reading>>> = done.by_ref().take(computers).collect();
     let mut readings = done.map(|board| board.into_iter().flatten().collect::<Vec<Reading>>());
     let placed: Vec<Vec<Reading>> = readings.by_ref().take(placed).collect();
     let readings: Vec<Vec<Reading>> = readings.collect();
@@ -193,9 +202,16 @@ pub fn ranges(
                 continue;
             }
         };
+        if let Some(r) = opened.iter().flat_map(|board| &board[i]).find(|r| !passes(action, r)) {
+            leave_out(
+                format!("with a computer that finds the port of the board sooner or later than usual, one reads {}", r.show(action)),
+                "",
+            );
+            continue;
+        }
         let count = numbers[0].len();
         let mut later = Vec::new();
-        for r in &slow[i] {
+        for r in slow[i].iter().chain(opened.iter().flat_map(|board| &board[i])) {
             later.push(limits::numbers(r).filter(|n| passes(action, r) && n.len() == count).ok_or(r));
         }
         let later: Vec<Vec<f64>> = match later.into_iter().collect() {

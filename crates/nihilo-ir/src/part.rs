@@ -112,6 +112,9 @@ pub struct PartDef {
     /// battery, a cable.
     #[serde(default)]
     pub off_board: bool,
+    /// The housing on its leads, or the one that goes into it, as its maker numbers that: `PHR-2`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plug: Option<String>,
     /// What one piece weighs.
     #[serde(default)]
     pub mass_g: Option<f64>,
@@ -202,6 +205,9 @@ pub struct PinDef {
     pub supply: Option<String>,
     /// Recommended voltage at the pin. For `PowerOut` it is the output voltage.
     pub operating: Option<Range>,
+    /// The parameter that `operating` is multiplied by: the cells in series of a battery.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per: Option<String>,
     /// Absolute maximum, relative to ground.
     pub absolute: Option<Range>,
     /// Absolute maximum above the pin's own supply (`VDD + 0.3 V` style);
@@ -218,11 +224,20 @@ pub struct PinDef {
     /// What the pin's protection may carry for good; 5 mA where nothing is said.
     pub clamp_max_amps: Option<f64>,
     pub farads: Option<f64>,
+    /// Of a supply pin: the most that the part takes there while it works, amperes. `max_amps` is
+    /// what the pin survives.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub draws_amps: Option<f64>,
     /// The smallest difference that the part tells here, V: a count of a converter or its noise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolution: Option<f64>,
     /// Must be connected for the part to work even though nothing drives it.
     pub required: bool,
+    /// Its maker allows that nothing is wired to it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub optional: bool,
+    /// Of a connector: ends inside its housing, behind a transformer or at a lamp, where no plug reaches it.
+    pub inside: bool,
 }
 
 /// A named bundle of pins that speaks a known interface.
@@ -396,7 +411,8 @@ impl Interface {
             Interface::Encoder => const { &[must("a", Reads), must("b", Reads), may("z", Reads)] },
             Interface::Adc => const { &[must("in", Analog)] },
             Interface::Dac => const { &[must("out", Analog)] },
-            Interface::I2s => const { &[must("bck", Drives), must("ws", Drives), must("sd", Both)] },
+            // Named after what the controller does; an amplifier has no `record`, a microphone no `play`.
+            Interface::I2s => const { &[must("bck", Drives), must("ws", Drives), may("play", Drives), may("record", Reads)] },
             Interface::Step => const { &[must("step", Drives), may("dir", Drives)] },
             Interface::Swio => const { &[must("swio", Both)] },
             Interface::Swd => const { &[must("swdio", Both), must("swclk", Reads)] },
@@ -415,7 +431,7 @@ impl Interface {
     }
     /// Several parts may hang on the same wires of one controller.
     pub fn is_shared(self) -> bool {
-        matches!(self, Interface::I2c | Interface::Spi | Interface::Half)
+        matches!(self, Interface::I2c | Interface::Spi | Interface::I2s | Interface::Half)
     }
     /// Bits go over it one after another.
     pub fn is_serial(self) -> bool {
@@ -435,6 +451,10 @@ pub struct FunctionDef {
     pub interface: Interface,
     pub roles: Vec<String>,
     pub maps: Vec<FunctionMap>,
+    /// The pin whose voltage a converter compares its inputs with. `None` where the chip has a reference of its own, or
+    /// where nobody has said.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub against: Option<usize>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -483,6 +503,9 @@ pub enum Need {
         /// Series resistance with which the part is stable, ohms.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         esr: Option<Range>,
+        /// What stands across it, where the voltages of its nets do not tell: volts.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        volts: Option<f64>,
     },
     /// Resistor from `pin` to its supply.
     PullUp {
@@ -498,6 +521,12 @@ pub enum Need {
         pins: (usize, usize),
         farads: f64,
     },
+    /// The part runs from a crystal between these pins as soon as its parameter, an index into
+    /// [`PartDef::params`], says at which frequency. At 0 Hz the pins are like any other.
+    Crystal {
+        pins: (usize, usize),
+        param: usize,
+    },
     /// The first pin never lies more than `reverse` volts below the second: electrolytics, cells.
     Polarity {
         pins: (usize, usize),
@@ -508,6 +537,19 @@ pub enum Need {
     Tie {
         pin: usize,
         to: usize,
+    },
+    /// While nobody sends, the first pin has to lie so many volts above the second: a receiver that
+    /// knows no rest between its thresholds.
+    Idle {
+        pins: (usize, usize),
+        volts: f64,
+    },
+    /// What goes from the first pin to the second is limited to so many volts over the resistor at `by`; the
+    /// range is what one piece differs from another.
+    Limit {
+        pins: (usize, usize),
+        by: usize,
+        volts: Range,
     },
     /// The factory must be able to touch this pin: programming, test.
     Access {
@@ -537,6 +579,9 @@ pub struct Ratings {
     pub esd_hbm_volts: Option<f64>,
     /// Contact discharge after IEC 61000-4-2, for parts made to take it.
     pub esd_contact_volts: Option<f64>,
+    /// The highest voltage at which a surge clamp does nothing. What it clamps goes far above.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub standoff_volts: Option<f64>,
 }
 
 /// A knob the outside world turns while the device runs: a finger on a button,
@@ -597,6 +642,9 @@ pub struct Behavior {
     pub shows_text: bool,
     /// It can be sent text.
     pub takes_text: bool,
+    /// It does nothing with a text before the end of the line.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lines: bool,
     /// Supply pin that powers the model.
     pub supply: Option<usize>,
     /// Model starts above `on` volts and stops below `off` volts.
@@ -648,7 +696,11 @@ pub struct CoreCycles {
     pub unaligned: u8,
     /// On top of a jump that is taken to an instruction of 4 bytes that begins in the middle of a word.
     pub across: u8,
-    /// A register of the core that the standard knows; those of the maker take one.
+    /// On top of the instruction right in front of a jump through the register that it writes.
+    #[serde(default)]
+    pub jump_use: u8,
+    pub fence: u8,
+    /// A register of the core that the standard knows; `mscratch` and those of the maker take one.
     pub csr: u8,
 }
 
@@ -673,6 +725,8 @@ impl Default for CoreCycles {
             divisor_zeros: 0,
             unaligned: 0,
             across: 0,
+            jump_use: 0,
+            fence: 1,
             csr: 1,
         }
     }
@@ -691,6 +745,13 @@ pub struct MemoryWindow {
     pub of: u32,
 }
 
+/// A memory of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemoryRange {
+    pub base: u32,
+    pub bytes: u32,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct McuInfo {
     /// Instruction set, e.g. `rv32ec`.
@@ -699,6 +760,9 @@ pub struct McuInfo {
     pub flash_bytes: u32,
     pub ram_base: u32,
     pub ram_bytes: u32,
+    /// A second RAM, which holds data and no code. The model of the chip keeps its bytes behind those of `ram`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_ram: Option<MemoryRange>,
     /// Other addresses at which the same bytes are seen.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub windows: Vec<MemoryWindow>,

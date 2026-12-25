@@ -71,11 +71,3 @@ part Counter {
     brief "Sees a voltage as high or low"
     pin 1 X input vih 2V vil 1V absolute -1V..6V
 }
-
-part Flying {
-    class harness
-    brief "22 nF, which the catalog does not have"
-    pin 1 A passive
-    pin 2 B passive
-    model { capacitor c A B farads 22nF esr 20mohm }
-}

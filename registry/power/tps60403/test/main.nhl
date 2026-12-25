@@ -14,7 +14,8 @@ device Tps60403Test {
     u: Tps60403
     u.IN -- MAIN -- cin: Cap(1uF, volts: 50V, footprint: "0805") -- GND
     u.GND -- GND
-    u.CFLY_P -- UP -- cfly: Cap(1uF, volts: 50V, footprint: "0805") -- DOWN -- u.CFLY_N
+    u.CFLY_P -- UP
+    DOWN -- u.CFLY_N
     u.OUT -- NEG -- cout: Cap(1uF, volts: 50V, footprint: "0805") -- GND
     harness {
         main: BenchSupply

@@ -1,0 +1,3 @@
+package "1.0.0"
+brief "New firmware over CAN FD: a loader for the boards on a bus, and what the hub does to bring them another program"
+driver "bus_loader.h" "bus_loader.c" "bus_loader_boot.c" "bus_loader_chip.h" "bus_loader_wire.h" "bus_update.h" "bus_update.c"

@@ -1,5 +1,6 @@
 //! Where spring contacts can touch the board.
 
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_mech::obstacle;
 
@@ -114,7 +115,7 @@ pub fn both_sides(d: &Design, l: &Layout, probes: &[Probe]) -> Option<Diag> {
 }
 
 fn distance(a: (f64, f64), b: (f64, f64)) -> f64 {
-    (a.0 - b.0).hypot(a.1 - b.1)
+    (a.0 - b.0).hypot_(a.1 - b.1)
 }
 
 #[cfg(test)]

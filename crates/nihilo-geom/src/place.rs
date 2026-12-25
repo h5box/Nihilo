@@ -6,8 +6,11 @@ use crate::{Point, Rect, Shape, edge, surface};
 use nihilo_ir::*;
 use std::fmt;
 
-/// Room between pads or body and the courtyard around them.
-pub const EXCESS_MM: f64 = 0.25;
+/// Room between pads or body and the courtyard around them: half of what two parts leave
+/// between each other.
+pub fn excess_mm(b: &BoardSpec) -> f64 {
+    b.rules.part_gap_mm / 2.0
+}
 /// Air between a raised body and what stands below it, and beside each other between
 /// bodies of the same height: parts are up to this much larger than their drawing says.
 pub const AIR_MM: f64 = 0.3;
@@ -48,6 +51,44 @@ pub fn rect(p: &Placement, r: &RectMm) -> Shape {
 /// inches from the edge, without a word on sizes; we have not seen their own paper. No maker's
 /// number is known for screws, where Murata only says as far as possible.
 pub const BEND_MM: f64 = 5.0;
+
+/// So far a spark may run through copper from a contact to the part that takes it. An estimate:
+/// a track has about 1 nH per millimetre, and with 30 A within a nanosecond (IEC 61000-4-2, 8 kV)
+/// each of them adds 30 V, 300 V in all. The papers of the makers say as close as possible and name
+/// no number.
+pub const SPARK_MM: f64 = 10.0;
+
+/// A net on which sparks come in, with the plugs on it and the parts that take them.
+pub struct Struck {
+    pub net: NetId,
+    pub plugs: Vec<PartId>,
+    pub clamps: Vec<PartId>,
+}
+
+/// Every net that has both, in the order of the nets.
+pub fn struck(d: &Design) -> Vec<Struck> {
+    let one = |net: NetId| {
+        let of = |is: &dyn Fn(PartId) -> bool| {
+            let mut all: Vec<PartId> = d.pins_on(net).map(|(r, _)| r.part).filter(|p| d.def(*p).on_board() && is(*p)).collect();
+            all.sort_unstable();
+            all.dedup();
+            all
+        };
+        let plug = |p: PartId| d.def(p).class == PartClass::Connector;
+        Struck { net, plugs: of(&plug), clamps: of(&|p| !plug(p) && takes_sparks(d, p)) }
+    };
+    let signals = (0..d.nets.len()).filter(|n| d.nets[*n].kind != NetKind::Ground).map(one);
+    signals.filter(|s| !s.plugs.is_empty() && !s.clamps.is_empty()).collect()
+}
+
+/// A part to ground whose datasheet names the spark that it takes, or a diode for pulses alone:
+/// one that rectifies has a current for ever as well.
+fn takes_sparks(d: &Design, part: PartId) -> bool {
+    let def = d.def(part);
+    let pulses = def.class == PartClass::Diode && def.ratings.peak_amps.is_some() && def.ratings.amps.is_none();
+    let grounded = d.parts[part].pins.iter().flatten().any(|n| d.nets[*n].kind == NetKind::Ground);
+    grounded && (pulses || def.ratings.esd_contact_volts.is_some())
+}
 
 /// Whether a part cracks when the board bends: a capacitor of a ceramic that loses capacitance
 /// under voltage, as long as a 1206 or longer. Shorter ones bend with the board.
@@ -130,10 +171,11 @@ pub fn axis(d: &Design) -> Option<(PartId, Point)> {
     (is_round && other.is_none() && !open && !d.parts[part].hints.iter().any(is_given)).then_some((part, middle))
 }
 
-/// What parts leave free along the edge of the board: their pads end [`EXCESS_MM`] inside
+/// What parts leave free along the edge of the board: their pads end [`excess_mm`] inside
 /// of what they need and have to keep `edge`.
 pub fn rim(d: &Design) -> f64 {
-    (d.board.rules.edge_mm - EXCESS_MM).max(EXCESS_MM)
+    let excess = excess_mm(&d.board);
+    (d.board.rules.edge_mm - excess).max(excess)
 }
 
 /// Outlines are milled as exactly as this, so nobody can ask more of what stands at one.
@@ -340,11 +382,11 @@ pub struct Needs {
 pub fn needs(d: &Design, part: PartId) -> Needs {
     let (fp, body) = (d.footprint(part), d.body(part));
     let around = |(x, y): Point, (w, h): (f64, f64)| RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 };
-    let c = &fp.courtyard;
+    let (c, excess) = (&fp.courtyard, excess_mm(&d.board));
     let mut n = Needs { own: vec![Claim { area: *c, corner_mm: 0.0 }], ..Needs::default() };
     for x in &fp.pads {
-        let area = around((x.x, x.y), (x.w + 2.0 * EXCESS_MM, x.h + 2.0 * EXCESS_MM));
-        let room = Claim { area, corner_mm: corner(x) + EXCESS_MM };
+        let area = around((x.x, x.y), (x.w + 2.0 * excess, x.h + 2.0 * excess));
+        let room = Claim { area, corner_mm: corner(x) + excess };
         let inside = area.x0 >= c.x0 && area.x1 <= c.x1 && area.y0 >= c.y0 && area.y1 <= c.y1;
         n.own.extend((!inside).then_some(room));
         n.other.extend((x.kind != PadKind::Smd).then_some(room));

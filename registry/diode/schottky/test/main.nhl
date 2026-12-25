@@ -9,11 +9,13 @@ device Rectifiers {
     net A2 12V
     net A3 12V
     net A5 12V
+    net A6 12V
     net GND ground
     VIN -- d1: Schottky(1A) -- A1
     VIN -- d2: Schottky(2A, 100V) -- A2
     VIN -- d3: Schottky(3A) -- A3
     VIN -- d5: Schottky(5A) -- A5
+    VIN -- d6: Schottky(5A, 100V) -- A6
     harness {
         supply: BenchSupply
         supply.P -- VIN
@@ -22,30 +24,35 @@ device Rectifiers {
         A2 -- l2: BenchLoad -- GND
         A3 -- l3: BenchLoad -- GND
         A5 -- l5: BenchLoad -- GND
+        A6 -- l6: BenchLoad -- GND
     }
     board { test-points none }
 }
 
-// The table's highest forward voltages: 0.55 V, and 0.85 V for the one that blocks 100 V.
+// The table's highest forward voltages: 0.55 V, and 0.85 V for those that block 100 V.
 // Figure 3 has the typical ones, up to 0.1 V lower. The pulse is short: page 1 gives these currents
 // for a lead kept at 100 C, not for a part in still air.
 scenario drop for 6ms {
     at 0s set supply.volts 12V
-    // The supply has 50 mohm: it is turned up by what 11 A lose in it.
-    at 1ms set supply.volts 12.55V over 100us
+    // The supply has 50 mohm: it is turned up by what 16 A lose in it.
+    at 1ms set supply.volts 12.8V over 100us
     at 1ms set l1.amps 1A over 100us
     at 1ms set l2.amps 2A over 100us
     at 1ms set l3.amps 3A over 100us
     at 1ms set l5.amps 5A over 100us
+    at 1ms set l6.amps 5A over 100us
     at 4ms set supply.volts 12.02V over 100us
     at 4ms set l1.amps 0.1A over 100us
     at 4ms set l2.amps 0.1A over 100us
     at 4ms set l3.amps 0.1A over 100us
     at 4ms set l5.amps 0.1A over 100us
+    at 3ms set l6.amps 0A over 100us
+    at 3ms set supply.volts 12.55V over 100us
     expect volts A1 11.4V..11.5V from 2ms to 4ms
     expect volts A2 11.1V..11.2V from 2ms to 4ms
     expect volts A3 11.4V..11.5V from 2ms to 4ms
     expect volts A5 11.4V..11.5V from 2ms to 4ms
+    expect volts A6 11.1V..11.2V from 2ms to 3ms
     expect volts A1 11.5V..11.6V from 5ms
     expect volts A3 11.6V..11.7V from 5ms
 }

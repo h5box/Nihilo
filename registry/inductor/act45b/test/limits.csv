@@ -1,0 +1,11 @@
+# TDK, Common mode filters/Chokes, ACT45B type, 20221024. Read by somebody who had not seen the package.
+part,what,pin,low,high,page
+Act45b,amps,,,0.2A,1
+Act45b,peak-amps,,,,-
+Act45b,volts,,,50V,1
+Act45b,watts,,,,-
+Act45b,theta-ja,,,,-
+Act45b,junction,,,,-
+Act45b,ambient,,-40C,150C,3
+Act45b,esd-hbm,,,,-
+Act45b,esd-contact,,,,-

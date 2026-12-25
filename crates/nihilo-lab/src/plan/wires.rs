@@ -1,6 +1,6 @@
 //! What the jig can be connected to on this board.
 
-use super::bench::{Bench, Reading, Room, Stand};
+use super::bench::{Bench, Line, Reading, Room, Stand};
 use super::draft::{ToolLines, Wires};
 use super::probes;
 use nihilo_ir::*;
@@ -40,9 +40,20 @@ pub fn wires(d: &Design, l: &Layout, f: &[Firmware], notes: &mut Vec<Diag>) -> W
         notes.push(Diag::warning("Q001", "no contact reaches ground: the jig can measure nothing and feed nothing").help(help));
         nets.clear();
     }
-    let serial = serial(d, &nets, notes);
+    let (serial, usb) = serial(d, &nets, notes);
+    if let Some(usb) = &usb {
+        // The computer hangs on these, and what it has there no document of the board says.
+        let taken = data_lines(d, usb.computer);
+        nets.retain(|n| !taken.contains(n));
+    }
     let program = program(d, f, &nets, notes);
-    Wires { nets, feeds: Vec::new(), limit: PLENTY, serial, program, first }
+    Wires { nets, feeds: Vec::new(), limit: PLENTY, serial, usb, program, first }
+}
+
+impl Wires {
+    pub fn line(&self) -> Line {
+        self.usb.as_ref().map_or(self.serial.into(), |usb| Line::Usb(usb.computer))
+    }
 }
 
 /// Finds out what the jig has to feed. `good` is a board with nominal values.
@@ -141,10 +152,40 @@ pub fn is_hex(d: &Design, terminal: PartId) -> bool {
 }
 
 /// The terminal that the scenarios listen to most, or at least talk to: the station
-/// stands in for it.
+/// stands in for it. Without one it is the computer that opens the serial port which the device has
+/// over USB.
 pub fn terminal(d: &Design) -> Option<PartId> {
-    let terminals = (0..d.parts.len()).filter(|p| on_a_line(d, *p) && talk(d, *p) != (0, 0));
-    terminals.max_by_key(|p| (talk(d, *p), std::cmp::Reverse(*p)))
+    let most = |fits: fn(&Design, PartId) -> bool| {
+        let all = (0..d.parts.len()).filter(|p| fits(d, *p) && talk(d, *p) != (0, 0));
+        all.max_by_key(|p| (talk(d, *p), std::cmp::Reverse(*p)))
+    };
+    most(on_a_line).or_else(|| most(is_computer))
+}
+
+fn is_computer(d: &Design, part: PartId) -> bool {
+    d.def(part).package == "world/computer"
+}
+
+/// The socket in which the cable of this computer ends.
+fn socket(d: &Design, computer: PartId) -> Option<PartId> {
+    let pin = PinRef { part: computer, pin: d.def(computer).pin("DP")? };
+    let on_net = d.parts[computer].pins[pin.pin].into_iter().flat_map(|net| d.pins_on(net)).map(|(r, _)| r);
+    d.plugged(pin).chain(on_net).map(|r| r.part).find(|part| d.def(*part).class == PartClass::Connector)
+}
+
+/// The two lines of USB from the socket to the chip.
+fn data_lines(d: &Design, computer: PartId) -> Vec<NetId> {
+    let mut lines: Vec<NetId> = ["DP", "DM"].iter().filter_map(|pin| d.net_of(computer, pin)).collect();
+    let of_chips = d.functions.iter().filter(|f| f.interface == Interface::Usbfs);
+    lines.extend(of_chips.flat_map(|f| ["dp", "dm"].map(|role| wire(d, f, role))).flatten());
+    // What lies between is a resistor of some ohms.
+    let beside = |net: &NetId| {
+        let resistors = d.pins_on(*net).map(|(r, _)| r.part).filter(|p| d.def(*p).class == PartClass::Resistor);
+        resistors.flat_map(|p| d.parts[p].pins.iter().flatten().copied()).collect::<Vec<_>>()
+    };
+    let more: Vec<NetId> = lines.iter().flat_map(beside).filter(|n| d.nets[*n].kind == NetKind::Signal).collect();
+    lines.extend(more);
+    lines
 }
 
 fn wire(d: &Design, f: &PinFunction, role: &str) -> Option<NetId> {
@@ -173,6 +214,9 @@ pub fn line_behind(d: &Design, terminal: PartId) -> Option<&PinFunction> {
 /// Where the board sends and, if it does, listens: at the terminal, and at the pins of
 /// the chip behind it.
 fn lines(d: &Design, terminal: PartId) -> Vec<(NetId, Option<NetId>)> {
+    if is_computer(d, terminal) {
+        return Vec::new();
+    }
     if is_pair(d, terminal) {
         let wires = d.net_of(terminal, "A").zip(d.net_of(terminal, "B"));
         return wires.map(|(a, b)| (a, Some(b))).into_iter().collect();
@@ -182,8 +226,8 @@ fn lines(d: &Design, terminal: PartId) -> Vec<(NetId, Option<NetId>)> {
     ends.into_iter().filter_map(|(tx, rx)| Some((tx?, rx))).collect()
 }
 
-/// The lines that the jig listens on and talks on.
-fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<SerialPort> {
+/// The lines that the jig listens on and talks on, or the socket that has them.
+fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> (Option<SerialPort>, Option<UsbPort>) {
     let part = terminal(d);
     if part.is_none_or(|p| talk(d, p).0 == 0) {
         let (text, help) = if d.firmware.is_empty() {
@@ -197,7 +241,16 @@ fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<SerialPor
         let note = Diag::note("Q003", text);
         notes.push(if help.is_empty() { note } else { note.help(help) });
     }
-    let part = part?;
+    let Some(part) = part else { return (None, None) };
+    if is_computer(d, part) {
+        let usb = socket(d, part).map(|plug| UsbPort { computer: part, plug: d.parts[plug].refdes.clone() });
+        if usb.is_none() {
+            let text =
+                "no connector leads to the serial port that the board has over USB: the test sees of the firmware only what a person sees";
+            notes.push(Diag::warning("Q003", text).help("wire the computer of the harness to the contacts of the socket"));
+        }
+        return (None, usb);
+    }
     let reached = |net: &NetId| nets.contains(net);
     let lines = lines(d, part);
     let whole = lines.iter().find(|(tx, rx)| reached(tx) && rx.iter().all(reached));
@@ -206,14 +259,14 @@ fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> Option<SerialPor
     let Some((tx, rx)) = whole.or_else(|| lines.iter().find(|(tx, _)| reached(tx) && !pair)) else {
         let text = "no contact reaches the line on which the board sends: the test sees of the firmware only what a person sees";
         notes.push(Diag::warning("Q003", text).help("add test points to both lines, or a connector with round holes"));
-        return None;
+        return (None, None);
     };
     if whole.is_none() {
         let text = "no contact reaches the line on which the board listens: the jig hears it and cannot talk to it";
         notes.push(Diag::note("Q003", text).help("add a test point to it, or move the one it has"));
     }
     let baud = d.parts[part].params.get("baud").map_or(115200.0, |b| b.value) as u32;
-    Some(SerialPort { tx: *tx, rx: rx.filter(reached), baud, pair, hex: is_hex(d, part) })
+    (Some(SerialPort { tx: *tx, rx: rx.filter(reached), baud, pair, hex: is_hex(d, part) }), None)
 }
 
 /// The nets through which a chip gets its firmware: SWDIO and SWCLK, or the only one.

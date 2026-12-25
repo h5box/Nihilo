@@ -1,0 +1,77 @@
+package "1.0.0"
+brief "5 V from a USB-C socket with its data lines, a circuit breaker, and 22 V from a broken charger survived"
+use connector/usb-c
+use diode/usblc6-2sc6
+use passive
+use power/tps259474
+
+// TI SLVSFC9 (TPS25947), sections 7 and 8. An electronic fuse stands between the socket and the device:
+// * It switches on from 4.26 V, off below 3.87 V (1.2 V and 1.09 V at 12 kohm over 4.7 kohm) and off above 5.9 V (1.2 V at
+//   47 kohm over 12 kohm), and stands what a broken charger gives, up to 22 V: then EN_UVLO is at 6.2 V of 6.5 V.
+// * It opens for good when more than `limit` flows for 8.4 ms (10 nF at ITIMER), or when a short has made
+//   it too hot. More than twice `limit` is cut to `limit` at once. Pulling the plug
+//   resets it.
+// * It lets the output rise within 25 ms (10 nF at DVDT). USB allows 10 uF at a socket and 50 uC at once; here 1 uF is
+//   there, and 1000 uF behind the fuse draw 0.2 A as they fill.
+// * Nothing flows back into the cable.
+// The clamp of the data lines gives what it catches to the output, which is why it never sees those 22 V.
+module UsbC5v {
+    brief "USB-C socket that asks for 5 V, and USB 2.0 data at data. vout is vbus from 4.3 to 5.9 V, off outside, and bears 22 V of a broken charger for good. More than 3334 V / limit for 8 ms or a short opens it until the plug is pulled: 6.8 kohm 0.49 A for the port of a computer, 2.2 kohm 1.5 A, 1 kohm 3.3 A for a charger that has it. Up to 1000 uF behind vout. Nothing flows from vout back into the cable, but data is clamped to vout, which has to be there for it. good is open while vout is on, else low, for a pull-up to 6 V. The plug does not say how much the charger has"
+    // 3334 V / limit: 6.8 kohm 0.49 A for the port of a computer, 2.2 kohm 1.5 A, 1 kohm 3.3 A. The socket carries 5 A.
+    param limit resistance 2.2k
+    port vout 5V
+    port gnd ground
+    port cable USB { vbus j.VBUS; gnd j.GND; cc1 j.CC1; cc2 j.CC2 }
+    // Of the device; those of the cable are `j.DP1` and `j.DN1`.
+    port data usbfs { dp clamp.IO1; dm clamp.IO2 }
+    // Open while 5 V are there, else at ground: wants a resistor to a supply of up to 6 V.
+    port good
+
+    j: UsbC
+    net vbus 5V
+    net on_at
+    net off_at
+    j.VBUS -- vbus
+    j.GND -- gnd
+    j.SHELL -- gnd
+    // A charger switches on when it finds these. One for each contact: a shared one fails with cables that have a chip.
+    j.CC1 -- rcc1: Res(5.1k) -- gnd
+    j.CC2 -- rcc2: Res(5.1k) -- gnd
+    j.DP1 -- j.DP2 -- clamp.IO1
+    j.DN1 -- j.DN2 -- clamp.IO2
+
+    clamp: Usblc6
+    clamp.VBUS -- vout
+    clamp.GND -- gnd
+
+    fuse: Tps259474
+    fuse.IN -- vbus
+    fuse.OUT -- vout
+    fuse.GND -- gnd
+    fuse.EN_UVLO -- on_at
+    fuse.PGTH -- on_at
+    fuse.OVLO -- off_at
+    fuse.PG -- good
+    fuse.ILM -- r_limit: Res(limit) -- gnd
+    fuse.DVDT -- c_slope: Cap(10nF) -- gnd
+    fuse.ITIMER -- c_time: Cap(10nF) -- gnd
+    vbus -- r_on: Res(12k) -- on_at -- r_on_low: Res(4.7k) -- gnd
+    vbus -- r_off: Res(47k) -- off_at -- r_off_low: Res(12k) -- gnd
+    vbus -- cin: Cap(1uF, volts: 50V) -- gnd
+    // Sparks of 8 kV into the data lines end up here, and without it 30 V are at the fuse.
+    vout -- cout: Cap(10uF, volts: 25V) -- gnd
+
+    layout {
+        place rcc1 near j.CC1 within 6mm
+        place rcc2 near j.CC2 within 6mm
+        place clamp near j within 12mm
+        place fuse near j within 15mm
+        place cin near fuse.IN within 4mm
+        place cout near fuse.OUT within 5mm
+        place r_limit near fuse.ILM within 5mm
+        place c_slope near fuse.DVDT within 6mm
+        place c_time near fuse.ITIMER within 6mm
+        place r_on_low near fuse.EN_UVLO within 8mm
+        place r_off_low near fuse.OVLO within 8mm
+    }
+}

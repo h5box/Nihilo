@@ -8,12 +8,13 @@ use passive
 // real one falls, to 300 mA at 35 V, which is left out. How far the output gives way under load
 // is an estimate: half of the 100 mV that are allowed from 5 to 500 mA.
 
+// The datasheet names no lowest voltage for INPUT; -0.3 V, where a diode begins to conduct, is an estimate.
 part L78m05 {
     class regulator
     brief "L78M05ABDT, 5 V, 500 mA, DPAK"
     pin 1 INPUT power-in operating 7V..25V absolute -0.3V..35V
     pin 2 GND ground
-    pin 3 OUTPUT power-out operating 4.8V..5.2V
+    pin 3 OUTPUT power-out operating 4.75V..5.25V
     need decoupling INPUT 1uF within 6mm
     need decoupling OUTPUT 100nF within 6mm
     model { ldo reg INPUT OUTPUT GND INPUT volts 5V dropout_volts 1.5V dropout_ohms 1ohm limit 700mA iq 6mA out_ohms 0.1ohm line 0.001 }

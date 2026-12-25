@@ -3,7 +3,7 @@
 use super::slit::one_outline;
 use crate::drc::{factory, keepout};
 use nihilo_geom::surface::{Ink, Mark, printed};
-use nihilo_geom::{Point, Shape, classes, contains, place, subtract, union};
+use nihilo_geom::{Point, Rect, Shape, classes, contains, place, subtract, union};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -44,6 +44,9 @@ const LAYERS: &str = r#"    (32 "B.Adhes" user "B.Adhesive")
     (49 "F.Fab" user)
   )
 "#;
+
+/// In a line. KiCad opens no file with a line of more than a million characters.
+const POINTS: usize = 5;
 
 /// `l` holds only what makes sense, see [`sound`](crate::drc::sound::sound).
 pub fn board(d: &Design, l: &Layout) -> String {
@@ -438,7 +441,8 @@ impl Board<'_> {
     }
 
     fn points(&self, ring: &[Point]) -> String {
-        ring.iter().map(|p| format!("(xy {})", self.sheet.xy(*p))).collect::<Vec<_>>().join(" ")
+        let some = |some: &[Point]| some.iter().map(|p| format!("(xy {})", self.sheet.xy(*p))).collect::<Vec<_>>().join(" ");
+        ring.chunks(POINTS).map(some).collect::<Vec<_>>().join("\n      ")
     }
 
     /// A hole for a screw, and the room for its head on both sides.
@@ -618,13 +622,27 @@ impl Board<'_> {
 /// holes on both.
 fn rooms(d: &Design, p: &Placement) -> [Vec<Polygon>; 2] {
     let fp = d.footprint(p.part);
-    let room = |x: &Pad| Polygon::from(place::pad(p, x).grown(place::EXCESS_MM - SEAM_MM).polygon(ROUND_MM));
+    let room = |x: &Pad| Polygon::from(place::pad(p, x).grown(place::excess_mm(&d.board) - SEAM_MM).polygon(ROUND_MM));
     let c = &fp.courtyard;
     let inner = RectMm { x0: c.x0 + SEAM_MM, y0: c.y0 + SEAM_MM, x1: c.x1 - SEAM_MM, y1: c.y1 - SEAM_MM };
     let yard = Polygon::from(place::rect(p, &inner).polygon(ROUND_MM));
     let own = union(&fp.pads.iter().map(room).collect::<Vec<_>>(), &[yard]);
     let other = union(&fp.pads.iter().filter(|x| matches!(x.kind, PadKind::Tht | PadKind::Npth)).map(room).collect::<Vec<_>>(), &[]);
+    let (own, other) = (without_holes(own), without_holes(other));
     if p.face == Face::Top { [own, other] } else { [other, own] }
+}
+
+/// The same area in pieces that have no holes: KiCad takes an outline that touches itself for a
+/// broken courtyard. They are apart by twice [`SEAM_MM`], where nothing has room.
+fn without_holes(all: Vec<Polygon>) -> Vec<Polygon> {
+    let Some(high) = all.iter().flat_map(|p| &p.outer).map(|q| q.1.abs()).reduce(f64::max) else { return all };
+    let cut = |hole: &Vec<Point>| -> Option<Polygon> {
+        let b = Rect::around(hole.iter().copied())?;
+        let x = (b.min.0 + b.max.0) / 2.0;
+        Some(Shape::stroke((x, -high - 1.0), (x, high + 1.0), 2.0 * SEAM_MM).polygon(ROUND_MM).into())
+    };
+    let cuts: Vec<Polygon> = all.iter().flat_map(|p| &p.holes).filter_map(cut).collect();
+    if cuts.is_empty() { all } else { subtract(&all, &cuts) }
 }
 
 /// From the board into the frame in which KiCad stores a part.

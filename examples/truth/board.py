@@ -1,9 +1,9 @@
 """Runs a program on the real board and writes down what it says, and when.
 
-board.py flash IMAGE             writes the image to the start of the flash and starts it
+board.py flash IMAGE             writes the image to the start of the flash of an ESP32-C3 and starts it
 board.py play STEPS.json LOG     plays the steps and writes every piece that arrives, with its time
 
-Steps, in seconds after the reset at the start of the run:
+Steps, in seconds after the reset at the start of the run, which an ST-LINK does not pass on:
   {"at": 0.5, "send": "text"}   {"at": 1, "close": true}   {"at": 2, "open": true}   {"at": 3, "reset": true}
   {"at": 4, "end": true}
 """

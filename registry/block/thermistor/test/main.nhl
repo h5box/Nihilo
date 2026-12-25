@@ -1,0 +1,130 @@
+// A thermistor behind a plug: all its temperatures, a broken wire, a shorted one, and one that touches 28 V.
+use connector/jst-xh
+use passive
+use power/l78m05
+use block/rail-3v3
+use block/thermistor
+use diode/b5819w
+use bench/hot-spot
+use world/bench-load
+use world/bench-touch
+
+device ThermistorTest {
+    net VIN 12V
+    net FED 12V
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net PROBE
+    net VALUE
+    x: ThermistorInput
+    x.v3v3 -- V3V3
+    x.gnd -- GND
+    x.probe -- PROBE
+    x.value -- VALUE
+    socket: Xh2
+    socket.P1 -- PROBE
+    socket.P2 -- GND
+    plug: Xh3
+    plug.P1 -- VIN
+    // A supply of 3.3 V the wrong way round would burn the diodes of the block, so there is a whole one in front of it.
+    VIN -- d: B5819w -- FED
+    down: L78m05
+    down.INPUT -- FED
+    down.GND -- GND
+    FED -- c_feed: Cap(1uF, volts: 50V) -- GND
+    down.OUTPUT -- V5
+    V5 -- c_near: Cap(100nF) -- GND
+    V5 -- c_down: Cap(10uF, volts: 10V) -- GND
+    rail: Rail3v3
+    rail.vin -- V5
+    rail.gnd -- GND
+    rail.v3v3 -- V3V3
+    plug.P2 -- VALUE
+    plug.P3 -- GND
+    // What the rest of a board takes: 7 mA.
+    V3V3 -- others: Res(470) -- GND
+    harness {
+        s: Source(0.6ohm)
+        s.P -- plug.P1
+        s.N -- plug.P3
+        hot_spot: HotSpot
+        hot_spot.A -- socket.P1
+        hot_spot.B -- socket.P2
+        short: BenchLoad
+        short.P -- PROBE
+        short.N -- GND
+        wire: Touch
+        wire.P -- PROBE
+        wire.N -- GND
+    }
+    board { size 50mm x 30mm; place socket edge right; place plug edge left }
+}
+
+// What any device with it relies on; the exact figures are below.
+scenario works for 700ms {
+    set s.volts 12V
+    expect volts FED 10V..14V from 100ms
+    expect volts V3V3 3.2V..3.4V from 100ms
+    expect volts VALUE 1.55V..1.75V from 100ms to 200ms
+    at 200ms set hot_spot.temperature 85C
+    expect volts VALUE 0.36V..0.47V from 300ms to 400ms
+    at 400ms set hot_spot.plugged 0
+    expect volts VALUE 3.1V..3.45V from 450ms to 500ms
+    at 500ms { set hot_spot.plugged 1; set hot_spot.temperature 25C }
+    expect volts VALUE 1.55V..1.75V from 600ms
+}
+
+// Shares of 3.3 V, 1 K more or less: 0.8722 at -20 C, 0.5 at 25 C, 0.1268 at 85 C, 0.0504 at 125 C; then a wire breaks.
+scenario measures for 120ms {
+    set s.volts 12V
+    at 0s set hot_spot.temperature -20C
+    expect volts VALUE 2.86V..2.895V from 18ms to 20ms
+    at 20ms set hot_spot.temperature 25C
+    expect volts VALUE 1.615V..1.685V from 38ms to 40ms
+    at 40ms set hot_spot.temperature 85C
+    expect volts VALUE 0.408V..0.429V from 58ms to 60ms
+    at 60ms set hot_spot.temperature 125C
+    expect volts VALUE 0.162V..0.17V from 78ms to 80ms
+    at 80ms set hot_spot.temperature -40C
+    expect volts VALUE 3.13V..3.145V from 98ms to 100ms
+    at 100ms set hot_spot.plugged 0
+    expect volts VALUE 3.22V..3.31V from 110ms
+}
+
+scenario shorted for 30ms {
+    set s.volts 12V
+    at 0s set hot_spot.temperature 125C
+    at 10ms set short.shorted 1
+    expect volts VALUE 0V..0.05V from 20ms
+}
+
+// A wire of the 24 V beside it, at its highest, for good; then the other way round.
+scenario touches-the-supply for 100ms {
+    set s.volts 12V
+    set wire.volts 28V
+    at 10ms set wire.touching 1
+    expect volts VALUE 3.25V..4.2V from 20ms to 40ms
+    expect volts V3V3 3.25V..3.35V from 15ms
+    at 40ms set wire.touching 0
+    expect volts VALUE 1.615V..1.685V from 58ms to 60ms
+    at 60ms { set wire.volts -28V; set wire.touching 1 }
+    expect volts VALUE -0.9V..0.05V from 70ms
+}
+
+// A spark of 28 V, 2 us long, as when a wire beside it is let go: it moves the reading by 2 K.
+scenario spark for 40ms {
+    set s.volts 12V
+    set wire.volts 28V
+    at 20ms set wire.touching 1
+    at 20.002ms set wire.touching 0
+    expect volts VALUE 1.6V..1.75V from 18ms
+}
+
+// A step takes 10 ms to settle to 1 K.
+scenario settles for 30ms {
+    set s.volts 12V
+    at 0s set hot_spot.temperature 25C
+    at 10ms set hot_spot.temperature 85C
+    expect volts VALUE 0.408V..0.43V from 20ms
+}

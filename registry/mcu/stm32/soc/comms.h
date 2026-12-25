@@ -3,12 +3,14 @@
 #ifndef COMMS_H
 #define COMMS_H
 
-#ifdef CHIP_IS_BIG
+#ifdef CHIP_IS_G0
+enum { USARTS = 3, SPIS = 2, I2CS = 2 };
+#elif defined CHIP_IS_BIG
 #define COMMS_BIG(...) __VA_ARGS__
-enum { USARTS = 6, CANS = 3, I2CS = 4 }; /* RM table 370 */
+enum { USARTS = 6, SPIS = 3, CANS = 3, I2CS = 4 }; /* RM table 370 */
 #else
 #define COMMS_BIG(...)
-enum { USARTS = 5, CANS = 1, I2CS = 3 };
+enum { USARTS = 5, SPIS = 3, CANS = 1, I2CS = 3 };
 #endif
 enum { USART_FIFO = 8 };
 
@@ -32,7 +34,7 @@ typedef struct usart {
     bool cts, awaits_idle, awaits_limit;
 } usart;
 
-enum { SPIS = 3, SPI_FIFO = 4 /* bytes */ };
+enum { SPI_FIFO = 4 /* bytes */ };
 
 typedef struct spi {
     uint32_t cr1, cr2, crcpr;
@@ -131,13 +133,37 @@ typedef struct crs {
 typedef struct comms {
     usart usart[USARTS];
     spi spi[SPIS];
-    fdcan can[CANS];
     i2c i2c[I2CS];
     iwdg iwdg;
     wwdg wwdg;
+#ifndef CHIP_IS_G0
+    fdcan can[CANS];
     usb usb;
     crs crs;
+#endif
 } comms;
+
+#ifdef CHIP_IS_G0
+/* RM0444 table 5 and chapter 5.4 */
+#define COMMS_BLOCKS(B)                                                                                                \
+    B(USART1, 0x40013800, 0x400, APB2, 14, usart_kind, 0)                                                              \
+    B(USART2, 0x40004400, 0x400, APB1, 17, usart_kind, 1)                                                              \
+    B(LPUART1, 0x40008000, 0x400, APB1, 20, usart_kind, 2)                                                             \
+    B(I2C1, 0x40005400, 0x400, APB1, 21, i2c_kind, 0)                                                                  \
+    B(I2C2, 0x40005800, 0x400, APB1, 22, i2c_kind, 1)                                                                  \
+    B(SPI1, 0x40013000, 0x400, APB2, 12, spi_kind, 0)                                                                  \
+    B(SPI2, 0x40003800, 0x400, APB1, 14, spi_kind, 1)                                                                  \
+    B(IWDG, 0x40003000, 0x400, FREE, 0, iwdg_kind, 0)                                                                  \
+    B(WWDG, 0x40002c00, 0x400, APB1, 11, wwdg_kind, 0)
+#define COMMS_CLOCKED(W) W(SPI1_END, spi_unheard, 0) W(SPI2_END, spi_unheard, 1) W(WWDG, wwdg_due, 0)
+/* The program for layouts finds another one for such a list each time. */
+/* clang-format off */
+#define COMMS_TIMED(W) \
+    W(USART1_TX, usart_send_due, 0) W(USART2_TX, usart_send_due, 1) W(LPUART1_TX, usart_send_due, 2) \
+    W(USART1_RX, usart_receive_due, 0) W(USART2_RX, usart_receive_due, 1) W(LPUART1_RX, usart_receive_due, 2) \
+    W(I2C1, i2c_due, 0) W(I2C2, i2c_due, 1) W(IWDG, iwdg_due, 0) W(IWDG_UPDATE, iwdg_updated, 0)
+/* clang-format on */
+#else
 
 #define COMMS_BLOCKS(B)                                                                                                \
     B(USART1, 0x40013800, 0x400, APB2, 14, usart_kind, 0)                                                              \
@@ -178,5 +204,6 @@ typedef struct comms {
     W(IWDG, iwdg_due, 0) W(IWDG_UPDATE, iwdg_updated, 0) \
     W(USB_FRAME, usb_frame_missed, 0) W(USB_RESET, usb_reset_due, 0) W(CRS, crs_due, 0)
 /* clang-format on */
+#endif
 
 #endif

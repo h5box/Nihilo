@@ -245,6 +245,33 @@ pub fn short_circuit() -> Case {
     Case::new(b, s, 2e-3)
 }
 
+/// A load switch with a limit: it closes onto an empty capacitor, its output is shorted for a
+/// while, and then somebody feeds the output from a higher voltage, back through it. A second one
+/// lies in a signal.
+pub fn limited_switch() -> Case {
+    let mut b = Bench::new();
+    b.supply("V5", 5.0).supply("OUT", 5.0).source("s", "V5", 5.0, 0.05);
+    b.element("cin", Capacitor, &["V5", "GND"], &[("farads", 22e-6), ("esr", 0.005)]);
+    let limits = |limit| [("ron", 0.085), ("roff", 1e8), ("limit", limit)];
+    let u = b.element("u", Switch, &["V5", "OUT"], &limits(0.6));
+    b.element("cout", Capacitor, &["OUT", "GND"], &[("farads", 47e-6), ("esr", 0.01)]);
+    b.resistor("load", "OUT", "GND", 25.0);
+    let short = b.outside("short", Switch, &["OUT", "GND"], &[("ron", 0.5), ("roff", 1e9)]);
+    let back = b.outside("back", Supply, &["B", "GND"], &[("volts", 7.0), ("ohms", 0.3)]);
+    let touch = b.outside("touch", Switch, &["B", "OUT"], &[("ron", 0.1), ("roff", 1e9)]);
+    let w = b.element("w", Switch, &["OUT", "SIG"], &limits(1e-3));
+    b.element("csig", Capacitor, &["SIG", "GND"], &[("farads", 100e-9)]);
+    b.resistor("rsig", "SIG", "GND", 10e3);
+    let mut s = Script::default();
+    let _ = back;
+    for (part, from, to) in [(u, 100e-6, 5e-3), (w, 1e-3, 5e-3), (short, 1.5e-3, 1.9e-3), (touch, 3e-3, 3.3e-3)] {
+        let param = b.numbers().param(&b.design, part, "e", "closed").unwrap();
+        s.at(from, Change::Param { param, value: 1.0, until: 0.0, tuned: false });
+        s.at(to, Change::Param { param, value: 0.0, until: 0.0, tuned: false });
+    }
+    Case::new(b, s, 6e-3)
+}
+
 /// The input sags until the regulator cannot hold its output, and comes back.
 pub fn dropout() -> Case {
     let (mut b, host) = regulator(MLCC_10U, "VBUS");

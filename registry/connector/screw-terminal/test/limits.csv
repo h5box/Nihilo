@@ -2,6 +2,7 @@
 # KEFA KF2EDGV-3.81 drawing, REV A, 21.03.15
 # The current of a contact is the one that the sheets give for the connector.
 # Cixi Kefa KF128-5.08, revision A, 13 March 2021: 10 A and 300 V after UL, 24 A and 250 V after IEC
+# Ningbo Kangnex WJ15EDGRC-3.81-XXP-1Y-00A, version A, 2024.03.10: 7 A and 160 V after IEC
 part,what,pin,low,high,page
 Screw2,amps,,,16A,1
 Screw2,max,P1 P2,,16A,1
@@ -15,3 +16,7 @@ Screw2Wide,amps,,,10A,1
 Screw2Wide,max,P1 P2,,10A,1
 Screw2Wide,volts,,,250V,1
 Screw2Wide,ambient,,-40C,105C,1
+PluggableSide4,amps,,,7A,1
+PluggableSide4,max,P1 P2 P3 P4,,7A,1
+PluggableSide4,volts,,,160V,1
+PluggableSide4,ambient,,-40C,105C,1

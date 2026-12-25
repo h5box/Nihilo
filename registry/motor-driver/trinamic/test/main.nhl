@@ -12,7 +12,7 @@ device Steppers {
     net WIRE
     net REST
 
-    quiet: Tmc2209
+    quiet: Tmc2209(high-ohms: 170mohm, low-ohms: 170mohm)
     quiet.VS -- V24
     quiet.VCC_IO -- V33
     quiet.GND -- GND
@@ -27,7 +27,7 @@ device Steppers {
     quiet.MS2_AD1 -- V33
     quiet.PDN_UART -- V33
 
-    loud: Tmc2209
+    loud: Tmc2209(high-ohms: 170mohm, low-ohms: 170mohm)
     loud.VS -- V24
     loud.VCC_IO -- V33
     loud.GND -- GND
@@ -44,7 +44,7 @@ device Steppers {
     V33 -- rwire: Res(10k) -- loud.PDN_UART
     loud.PDN_UART -- rmaster: Res(1k) -- WIRE
 
-    tmc2208: Tmc2208
+    tmc2208: Tmc2208(high-ohms: 290mohm, low-ohms: 280mohm)
     tmc2208.VS -- V24
     tmc2208.VCC_IO -- V33
     tmc2208.GND -- GND
@@ -74,9 +74,6 @@ device Steppers {
         steps.GND -- GND
         steps.STEP -- quiet.STEP
         steps.DIR -- quiet.DIR
-        quiet_c1: Flying
-        quiet_c1.A -- quiet.CPO
-        quiet_c1.B -- quiet.CPI
         quiet_1: Coil
         quiet_1.P -- quiet.OA1
         quiet_1.N -- quiet.OA2
@@ -107,9 +104,6 @@ device Steppers {
         stalls.X -- loud.DIAG
         steps.STEP -- loud.STEP
         steps.DIR -- loud.DIR
-        loud_c1: Flying
-        loud_c1.A -- loud.CPO
-        loud_c1.B -- loud.CPI
         loud_1: Coil
         loud_1.P -- loud.OA1
         loud_1.N -- loud.OA2
@@ -130,9 +124,6 @@ device Steppers {
         rloud_2.B -- GND
         steps.STEP -- tmc2208.STEP
         steps.DIR -- tmc2208.DIR
-        tmc2208_c1: Flying
-        tmc2208_c1.A -- tmc2208.CPO
-        tmc2208_c1.B -- tmc2208.CPI
         tmc2208_1: Coil
         tmc2208_1.P -- tmc2208.OA1
         tmc2208_1.N -- tmc2208.OA2

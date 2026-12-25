@@ -153,7 +153,7 @@ fn plugged(d: &Design, contact: PinRef) -> Vec<PinRef> {
 }
 
 fn element(name: &str, pin: usize, closed: bool) -> Element {
-    let params = [("ron", if closed { WIRE_OHMS } else { TOUCH_OHMS }), ("roff", AIR_OHMS), ("closed", f64::from(closed))];
+    let params = [("ron", if closed { WIRE_OHMS } else { TOUCH_OHMS }), ("roff", AIR_OHMS), ("closed", f64::from(closed)), ("limit", 0.0)];
     Element {
         name: name.into(),
         kind: ElementKind::Switch,
@@ -165,11 +165,13 @@ fn element(name: &str, pin: usize, closed: bool) -> Element {
 
 fn end(name: String) -> PinDef {
     PinDef {
+        inside: false,
         name,
         pads: Vec::new(),
         kind: PinKind::Passive,
         supply: None,
         operating: None,
+        per: None,
         absolute: None,
         absolute_over_supply: None,
         vih: None,
@@ -177,11 +179,13 @@ fn end(name: String) -> PinDef {
         drive_ohms: None,
         pull_ohms: None,
         max_amps: None,
+        draws_amps: None,
         leakage_amps: None,
         clamp_max_amps: None,
         farads: None,
         resolution: None,
         required: false,
+        optional: false,
     }
 }
 

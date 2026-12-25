@@ -1,0 +1,19 @@
+// C001
+// The divider is missing: ADJ hangs in the air.
+use passive
+use power/lm317
+use world/bench-supply
+
+device Wrong {
+    net MAIN 24V
+    net OUT
+    net GND ground
+    u: Lm317
+    u.VIN -- MAIN
+    u.VOUT -- OUT -- r1: Res(1k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+}

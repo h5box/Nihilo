@@ -32,7 +32,8 @@ device Esp32c3Test {
     mcu.GND -- GND
     V3V3 -- ren: Res(10k) -- mcu.EN
     V3V3 -- r8: Res(10k) -- mcu.IO8
-    mcu.IO9 -- tboot: TestPoint
+    // Held while the supply comes, it makes the chip wait for a program.
+    mcu.IO9 -- boot: Button -- GND
 
     mcu.in(button) -- sw: Button -- GND
     mcu.out(lamp) -- rled: Res(1k) -- dled: Led(green) -- GND
@@ -81,7 +82,6 @@ device Esp32c3Test {
         rules { edge 0.3mm } // the module's own pads come that close when its antenna looks over the edge
         place mcu edge top at 20mm
         place usb.j edge bottom at 20mm
-        place tboot bottom
     }
 
     harness {
@@ -107,6 +107,17 @@ scenario starts for 1s {
     expect term "hello, reset 0" by 400ms
     expect term "tick 5" by 900ms
     expect frequency lamp 4.9Hz..5.1Hz from 500ms
+}
+
+// Somebody holds the key while the supply comes, and lets go: the program runs only after the next power-on.
+scenario held for 4s {
+    at 1s pulse host.volts 0V for 500ms
+    at 1.2s press boot for 1s
+    expect term "waiting for download" from 1.5s to 2s
+    expect term "tick 5" by 1s
+    expect frequency lamp 0Hz..0Hz from 1.7s to 2.9s
+    at 3s pulse host.volts 0V for 300ms
+    expect frequency lamp 4.9Hz..5.1Hz from 3.7s
 }
 
 // Every byte comes back, also when they follow each other without a gap.
@@ -165,8 +176,36 @@ scenario one-wire for 1s {
 // The program stops feeding its watchdog and comes back.
 scenario watchdog for 2s {
     at 500ms send term "!"
-    expect term "rst:0x10 (RTCWDT_RTC_RST)" by 1.4s
+    expect term "rst:0x7 (TG0WDT_SYS_RST)" by 1.4s
     expect term "hello, reset 2" by 1.5s
+}
+
+// Asleep it draws what the datasheet says, and the flash with its supply on a little more. The first sleep lasts as long
+// as it was asked for, with an oscillator that is far from its nominal frequency; the second ends with a press that is
+// over before the program runs again, and its watcher hears of that. What is said meanwhile nobody hears.
+scenario sleeps for 1500ms {
+    at 0s set mcu.slow-clock 110kHz
+    at 500ms send term "<"
+    expect current mcu 100uA..200uA from 510ms to 795ms
+    at 600ms send term "lost"
+    expect term never "lost"
+    expect frequency tone 0Hz..0Hz from 510ms to 795ms
+    expect term "slept well, 300 ms" from 810ms to 820ms
+    expect term never "the beat is wrong"
+    expect term "tick" from 800ms to 910ms
+    at 1s send term "<"
+    at 1.1s press sw for 100us
+    expect term "touched" from 1.1s to 1.12s
+    expect term "woken after 100 ms" from 1.11s to 1.12s
+    expect frequency tone 9.98kHz..10.02kHz from 1.12s
+    expect frequency lamp 4.9Hz..5.1Hz from 1.2s
+}
+
+// The watchdog stands still in a sleep, and the one behind it does not.
+scenario oversleeps for 9.5s {
+    at 500ms send term ">"
+    expect term "rst:0x10 (RTCWDT_RTC_RST)" from 8.4s to 8.7s
+    expect term "hello, reset 2" by 8.8s
 }
 
 // The supply goes and comes back.

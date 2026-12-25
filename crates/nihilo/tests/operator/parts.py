@@ -37,6 +37,9 @@ class Line:
         self.start = time.monotonic()
         self.pieces = pieces
 
+    def listens(self):
+        return True
+
     def heard(self):
         return "".join(text for at, text in self.pieces if time.monotonic() - self.start >= at)
 
@@ -120,6 +123,72 @@ class Parts(unittest.TestCase):
         why, line = self.listen((0, "\x00\xff\x1b[2JT=22.5 V=3.30\x00\r\n"))
         self.assertIsNone(why)
         self.assertTrue(line.isprintable(), repr(line))
+
+    # ------------------------------------------------------------ the port a board has over USB
+
+    @contextlib.contextmanager
+    def usb(self, *visits):
+        """A computer that shows port `new` during each of these times, and what the board says then."""
+        start = time.monotonic()
+        opened = []
+
+        def now():
+            return next((v for v in visits if v[0] <= time.monotonic() - start < v[1]), None)
+
+        class Own(Port):
+            def __init__(self, name, baud):
+                self.visit = now()
+                if name != "new" or self.visit is None:
+                    raise OSError("no such port")
+                opened.append(name)
+                self.unsaid = self.visit[2].encode()
+
+            def read(self):
+                time.sleep(0.01)
+                if now() is not self.visit:
+                    raise OSError("device disconnected")
+                said, self.unsaid = self.unsaid, b""
+                return said
+
+        ports = lambda: ["other"] + (["new"] if now() else [])
+        with mock.patch.object(script, "list_ports", ports), mock.patch.object(script, "open_port", Own):
+            yield opened
+
+    def test_the_port_that_was_not_there_before(self):
+        with self.usb((0.2, 9, "T=22.5 V=3.30\r\n")) as opened:
+            line = script.OwnPort()
+            self.assertEqual(line.heard(), "")
+            self.assertTrue(line.appears())
+            time.sleep(0.1)
+            self.assertEqual((line.heard(), opened), ("T=22.5 V=3.30\r\n", ["new"]))
+            line.close()
+
+    def test_a_board_that_begins_anew_comes_back(self):
+        with self.usb((0, 0.2, "one\r\n"), (0.4, 9, "two\r\n")) as opened:
+            line = script.OwnPort("new")
+            self.assertTrue(line.appears())
+            time.sleep(0.3)
+            self.assertEqual(line.heard(), "one\r\n")
+            self.assertTrue(line.appears())
+            time.sleep(0.1)
+            self.assertEqual((line.heard(), len(opened)), ("one\r\ntwo\r\n", 2))
+            line.close()
+
+    def through_usb(self, *visits):
+        self.plan.data.update(serial=None, usb={"computer": 0, "plug": "J7"})
+        with self.usb(*visits), self.typing(), mock.patch.object(script, "PORT_SECONDS", 0.6):
+            test = script.Test(self.plan, script.Bench(self.plan, self.station()), "1")
+            test.bench.line = script.OwnPort()
+            failed = test.run()
+            test.bench.line.close()
+        return failed and failed[1]
+
+    def test_the_clock_starts_when_the_port_is_there(self):
+        # The step waits 0.3 s for the text, and the port needs 0.4 s.
+        self.assertIsNone(self.through_usb((0.4, 9, "T=22.5 V=3.30\r\n")))
+
+    def test_a_board_without_its_port_is_bad(self):
+        self.assertIn("J7", self.through_usb() or "it is good")
 
     # ------------------------------------------------------------ beside the jig
 
