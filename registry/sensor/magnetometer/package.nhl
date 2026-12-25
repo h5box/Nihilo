@@ -6,7 +6,7 @@ part Lis2mdl {
     class sensor
     brief "ST LIS2MDL, magnetometer, 0.15 uT per count up to 4.9 mT, I2C, LGA-12 2x2"
 
-    cell io { supply Vdd_IO; vih 0.7; vil 0.3; drive 50ohm; max 4mA; over-supply 0.3V }
+    cell io { supply Vdd_IO; vih 0.7; vil 0.3; drive 50ohm; max 4mA; absolute -0.3V..; over-supply 0.3V }
     pin 1 "SCL/SPC" input cell io required
     pin 2 11 12 NC no-connect
     // On Vdd_IO for I2C, the only bus of the model.
