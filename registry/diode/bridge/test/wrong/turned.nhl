@@ -1,0 +1,22 @@
+// C020
+// The output is wired to the supply and the load to the pins for AC.
+use diode/bridge
+use passive
+use world/bench-supply
+
+device Turned {
+    net VIN 12V
+    net VOUT 10V
+    net GND ground
+    b: Mb10s
+    b.MINUS -- VIN
+    b.PLUS -- GND
+    b.AC1 -- VOUT
+    VOUT -- load: PowerRes(1k) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+    board { test-points none }
+}

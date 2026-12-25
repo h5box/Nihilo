@@ -1,0 +1,26 @@
+// S003
+// 28 V at a lever that is good for 24.
+use switch/dip
+use passive
+use world/bench-supply
+
+device Lamp {
+    net HIGH 28V
+    net OUT
+    net GND ground
+    d: Dip4
+    HIGH -- d.A1
+    d.B1 -- OUT
+    OUT -- r: Res(100k) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- HIGH
+        s.N -- GND
+    }
+    board { size 40mm x 30mm }
+}
+
+scenario off for 100ms {
+    at 0s set s.volts 28V
+    expect volts OUT ..100mV from 50ms
+}

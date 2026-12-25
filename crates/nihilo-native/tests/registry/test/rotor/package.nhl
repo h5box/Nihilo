@@ -1,0 +1,26 @@
+package "1.0.0"
+brief "A motor with an encoder on its shaft"
+
+// Made up, of the size of a motor of 270 rpm/V for a model aeroplane, with seven pairs of poles.
+part TurningMotor {
+    class harness
+    pin 1 U passive
+    pin 2 V passive
+    pin 3 W passive
+    pin 4 SHAFT analog
+    port axis shaft { shaft SHAFT }
+    model { pmsm m U V W ohms 0.05 henries 20uH kt 0.0306 poles 14 }
+    behavior "rotor.c" { symbol rotor }
+}
+
+part LineEncoder {
+    class harness
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 A output supply VCC drive 100ohm
+    pin 4 B output supply VCC drive 100ohm
+    pin 5 SHAFT analog
+    port axis shaft { shaft SHAFT }
+    stimulus look 0 0..100 "says how far and how fast it turns"
+    behavior "rotor.c" { symbol line_encoder; supply VCC on 2.5V off 2V }
+}

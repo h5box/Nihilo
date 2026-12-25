@@ -49,6 +49,8 @@ static converter_numbers buck_numbers(const buck *b) {
         .off = 1.3e-6,
         .transition = 15e-9, /* with `charge` from figure 62 of the TPS54160 */
         .charge = 3e-9,
+        .high = 0.2,
+        .low = 0.05,
         .pull = 3.06e6,      /* 0.9 uA at 1.25 V */
         .pull_more = 0.72e6, /* 3.8 uA */
         .amplifier = 10000,

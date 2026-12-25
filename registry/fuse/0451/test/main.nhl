@@ -6,15 +6,18 @@ device Fused {
     net VIN 24V
     net OUT 24V
     net LARGE 24V
+    net SMALL 24V
     net GND ground
     VIN -- f: Fuse0451 -- OUT
     VIN -- g: Fuse0451015 -- LARGE
+    VIN -- h: Fuse2410(2A) -- SMALL
     harness {
         supply: BenchSupply
         supply.P -- VIN
         supply.N -- GND
         OUT -- load: BenchLoad -- GND
         LARGE -- more: BenchLoad -- GND
+        SMALL -- little: BenchLoad -- GND
     }
     board { test-points none }
 }
@@ -31,4 +34,11 @@ scenario carries-more for 100ms {
     at 0s set supply.volts 24.2V
     at 1ms set more.amps 11A over 1ms
     expect volts LARGE 23.60V..23.62V from 10ms
+}
+
+// 36.7 mohm: 55 mV at 1.5 A, and 75 mV in the supply.
+scenario carries-less for 100ms {
+    at 0s set supply.volts 24.2V
+    at 1ms set little.amps 1.5A over 1ms
+    expect volts SMALL 24.065V..24.075V from 10ms
 }

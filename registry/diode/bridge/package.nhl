@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "Bridge of four rectifiers: whichever way round the supply comes, plus is plus"
+
+// MDD, MB1S to MB10S, Rev 2024A2, pages 1 to 3.
+part Mb10s {
+    class diode
+    brief "MB10S, four diodes, 1000 V, 1 A, MBS"
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    pin 3 AC1 passive
+    pin 4 AC2 passive
+    // Two of them are always in the way: 2.2 V at 1 A at most. The slope of the typical curve between 0.1 A and 1 A, moved
+    // up to the 1.1 V that the table allows at 1 A. They are slow, and how slow the document does not say: for the mains and
+    // for a supply that may come the wrong way round, not for a converter. They break down 8 % above the rating, figure 2.
+    model {
+        diode up1 AC1 PLUS is 1.5e-10A n 1.6 rs 0.17ohm cj 13pF bv 1080V rbv 1ohm
+        diode up2 AC2 PLUS is 1.5e-10A n 1.6 rs 0.17ohm cj 13pF bv 1080V rbv 1ohm
+        diode down1 MINUS AC1 is 1.5e-10A n 1.6 rs 0.17ohm cj 13pF bv 1080V rbv 1ohm
+        diode down2 MINUS AC2 is 1.5e-10A n 1.6 rs 0.17ohm cj 13pF bv 1080V rbv 1ohm
+    }
+    // `watts` is what brings one of them from 25 C to 150 C with 14.5 cm2 of copper at every leg, and is taken for all together.
+    rating { amps 1A; peak-amps 35A; volts 1000V; watts 1.47W; theta-ja 85C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "MDD(Microdiode Semiconductor)"; mpn "MB10S-50MIL"; lcsc "C2488"
+        cpl 0deg; look-for "the plus printed on the case at the dot"
+        price 0.0272USD from 20; price 0.0213USD from 200; price 0.0187USD from 600
+        price 0.0139USD from 3000; price 0.0131USD from 9000; price 0.0126USD from 21000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/d166b641999f7c4a86c69b88af3f89c6.pdf"
+    }
+    // Page 3, "Suggested Pad Layout". Between AC and the output lies up to the mains: the rows stand 4.1 mm apart.
+    footprint "MBS" {
+        pad 1 rect 1.2mm x 1.84mm at 1.2mm 3mm
+        pad 2 rect 1.2mm x 1.84mm at -1.2mm 3mm
+        pad 3 rect 1.2mm x 1.84mm at -1.2mm -3mm
+        pad 4 rect 1.2mm x 1.84mm at 1.2mm -3mm
+        pin1 2.5mm 3mm
+    }
+    body 4.9mm x 4mm x 3mm color "#202020"
+}

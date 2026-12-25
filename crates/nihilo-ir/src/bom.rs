@@ -1,11 +1,11 @@
 //! What to buy.
 
-use crate::{BomLine, Design, PartClass};
+use crate::{BomLine, Design};
 use std::collections::BTreeMap;
 
 impl Design {
     /// Everything that has to be bought to build `devices` devices, one line per
-    /// orderable component. Test points are bare copper and not listed.
+    /// orderable component. Bare copper for a needle is not listed.
     pub fn bom(&self, devices: u32) -> Vec<BomLine> {
         // The assembler buys what it fits, somebody else what is fitted by hand.
         let mut lines: BTreeMap<([bool; 2], String, String, String), BomLine> = BTreeMap::new();
@@ -20,7 +20,7 @@ impl Design {
         };
         for (id, p) in self.delivered_parts() {
             let def = self.def(id);
-            if def.class == PartClass::TestPoint {
+            if self.is_bare(id) {
                 continue;
             }
             let own = BomLine {

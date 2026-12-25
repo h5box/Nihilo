@@ -1,0 +1,60 @@
+// Two cells at the wires of a board.
+use passive
+use world/aa-cells
+use world/bench-load
+
+device CellsTest {
+    net GND ground
+    net CELLS 3V
+    CELLS -- r1: Res(1M) -- GND
+    harness {
+        cells: AaCells(2)
+        cells.P -- CELLS
+        cells.N -- GND
+        load: BenchLoad
+        load.P -- CELLS
+        load.N -- GND
+    }
+}
+
+// Energizer E91, "Radio/clock", 43 ohm: a cell has 1.36 V after 20 hours, 1.285 V after 40 and 1.22 V after 60, which are
+// 25 %, 47 % and 69 % of 2.7 Ah. Four per cent for that, and for both together.
+scenario after-20-hours for 40ms {
+    set cells.charge 0.754
+    set load.amps 31.6mA
+    expect volts CELLS 2.61V..2.83V from 12ms
+}
+scenario after-40-hours for 40ms {
+    set cells.charge 0.526
+    set load.amps 29.9mA
+    expect volts CELLS 2.47V..2.67V from 12ms
+}
+scenario after-60-hours for 40ms {
+    set cells.charge 0.310
+    set load.amps 28.4mA
+    expect volts CELLS 2.34V..2.54V from 12ms
+}
+// "Digital audio", 100 mA: 1.22 V after 14 hours and 1.10 V after 21, 52 % and 78 %.
+scenario after-14-hours for 40ms {
+    set cells.charge 0.481
+    set load.amps 100mA
+    expect volts CELLS 2.34V..2.54V from 12ms
+}
+scenario after-21-hours for 40ms {
+    set cells.charge 0.222
+    set load.amps 100mA
+    expect volts CELLS 2.11V..2.29V from 12ms
+}
+
+scenario handled for 60ms {
+    set cells.connected 0
+    at 10ms set cells.connected 1
+    at 20ms set cells.turned 1
+    at 30ms set cells.turned 0
+    at 40ms set load.shorted 1
+    expect volts CELLS -10mV..10mV to 9ms
+    expect volts CELLS 3.05V..3.07V from 12ms to 19ms
+    expect volts CELLS -3.07V..-3.05V from 22ms to 29ms
+    // 3.06 V over 0.7 ohm.
+    expect volts CELLS 0.42V..0.45V from 42ms
+}

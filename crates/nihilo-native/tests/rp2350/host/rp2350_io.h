@@ -12,5 +12,8 @@ void io_irq_restore(uint32_t old);
 void io_sleep(void);
 void io_barrier(void);
 void io_give_up(void);
+uint32_t io_address(const uint8_t *page); /* 256 bytes, copied now */
+uint32_t io_rom(const char *code, uint32_t a, uint32_t b, uint32_t c, uint32_t d);
+int32_t io_sys_info(uint32_t *to, uint32_t words, uint32_t what);
 
 #endif

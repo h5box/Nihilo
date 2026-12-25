@@ -19,7 +19,7 @@ mod witness;
 
 use crate::machine::{Wiring, contact};
 use nihilo_ir::Unit;
-use nihilo_ir::machine::{Machine, Stop, UnitId};
+use nihilo_ir::machine::{self, Cable, Machine, Stop, UnitId};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::cell::RefCell;
@@ -183,6 +183,22 @@ impl Way {
     }
 }
 
+/// The gate, and what is joined with it otherwise than by its source.
+fn around(v: &Valve, joints: &[[usize; 2]]) -> BTreeSet<usize> {
+    let mut round = BTreeSet::from([v.gate]);
+    loop {
+        let before = round.len();
+        for [a, b] in joints.iter().filter(|ends| !ends.contains(&v.source)) {
+            if round.contains(a) || round.contains(b) {
+                round.extend([*a, *b]);
+            }
+        }
+        if round.len() == before {
+            return round;
+        }
+    }
+}
+
 /// The first pin of an element, to name it by.
 fn at_pin(e: &Element) -> usize {
     e.nodes.iter().find_map(|n| if let Node::Pin(i) = n { Some(*i) } else { None }).unwrap_or(0)
@@ -245,6 +261,9 @@ enum ValveKind {
     /// The same while it is high.
     HighInput,
 }
+
+/// Two nodes that something joins while these valves are open.
+type Joint = ([usize; 2], Vec<usize>);
 
 struct Resistor {
     ends: [usize; 2],
@@ -322,6 +341,11 @@ struct Circuit {
     switching: BTreeSet<usize>,
     /// What something moves without end.
     moving: BTreeSet<usize>,
+    /// For the gates of P channels whose sources move, by gate and source: what joins them with a capacitor, and through which valves.
+    slow: BTreeMap<(usize, usize), Vec<Joint>>,
+    /// Supplies that somebody can join with ground by hand. They have too little then for the chips that live on them, and
+    /// yet some.
+    shorted: BTreeSet<usize>,
     /// What something holds from both sides, so that nothing that switches moves it. A diode does not: it says how low a node
     /// is, and not how high.
     firm: BTreeSet<usize>,
@@ -396,7 +420,51 @@ fn too_far(cut: &nihilo_ir::machine::Cut, at: usize, high: &Levels, low: &Levels
     }
 }
 
-pub fn stops(m: &Machine, out: &mut Diags) {
+/// The machine with this stop alone, and of that only what a proof reads: whoever changes a scenario, a joint or the place of a
+/// part asks for the same proof.
+pub fn read_by_a_proof(m: &Machine, stop: &Stop) -> Machine {
+    let part = |p: &Part| Part { hints: Vec::new(), origin: None, ..p.clone() };
+    let design = |d: &Design| Design {
+        defs: d.defs.clone(),
+        parts: d.parts.iter().map(part).collect(),
+        nets: d.nets.clone(),
+        ground: d.ground,
+        ..Design::default()
+    };
+    let unit = |u: &machine::Unit| machine::Unit {
+        defines: BTreeMap::new(),
+        mount: None,
+        mass_kg: None,
+        set: Vec::new(),
+        origin: None,
+        ..u.clone()
+    };
+    Machine {
+        name: String::new(),
+        version: String::new(),
+        brief: String::new(),
+        designs: m.designs.iter().map(design).collect(),
+        places: m.places.clone(),
+        units: m.units.iter().map(unit).collect(),
+        links: Vec::new(),
+        body: None,
+        joints: Vec::new(),
+        cables: m.cables.iter().map(|c| Cable { over: Vec::new(), origin: None, ..c.clone() }).collect(),
+        stops: vec![Stop { origin: None, ..stop.clone() }],
+        buses: Vec::new(),
+        scenarios: Vec::new(),
+        limits: Default::default(),
+    }
+}
+
+/// Whether each stop does what it says: J020, J021, J022 or J024.
+pub fn proof(m: &Machine) -> Diags {
+    let mut out = Diags::default();
+    stops(m, &mut out);
+    out
+}
+
+fn stops(m: &Machine, out: &mut Diags) {
     for s in &m.stops {
         let mut proved = true;
         // Voltages count against the ground of the board that has the net.
@@ -960,6 +1028,8 @@ impl Circuit {
             set: BTreeMap::new(),
             switching: BTreeSet::new(),
             moving: BTreeSet::new(),
+            shorted: BTreeSet::new(),
+            slow: BTreeMap::new(),
             firm: BTreeSet::new(),
             contacts: Vec::new(),
             drains: Vec::new(),
@@ -1025,6 +1095,7 @@ impl Circuit {
             c.pump();
         }
         c.give_nothing_back();
+        c.slow = c.slow();
         c.most = c.highest();
         c.ways[1] = (c.ways[0].iter())
             .map(|w| Way { from: w.to, to: w.from, add: w.add, part: w.part, diode: w.diode, valves: w.valves.clone(), fed: w.fed.clone() })
@@ -1207,6 +1278,7 @@ impl Circuit {
         let highest = self.highest();
         let moved = self.moved();
         self.moving = (0..moved.len()).filter(|k| !moved[*k].is_empty()).collect();
+        self.shorted = self.contacts.iter().filter(|(ends, _)| ends.contains(&GROUND)).flat_map(|(ends, _)| *ends).collect();
         for [a, b] in self.stores.iter().map(|(ends, _)| *ends) {
             for (at, other) in [(a, b), (b, a)] {
                 if let Some(name) = self.set.get(&at).filter(|_| !self.stands(other)) {
@@ -1300,9 +1372,9 @@ impl Circuit {
             next[b].insert(a);
         }
         let mut gates = BTreeSet::new();
-        // Those side by side are one.
-        let places: BTreeSet<[usize; 2]> = self.stores.iter().map(|([a, b], _)| [*a.min(b), *a.max(b)]).collect();
-        let most = self.highest() * (places.len() + 1) as f64;
+        // Those side by side are one, here and below.
+        let places = |x: &mut dyn Iterator<Item = &[usize; 2]>| x.map(|[a, b]| [*a.min(b), *a.max(b)]).collect::<BTreeSet<_>>().len();
+        let most = self.highest() * (places(&mut self.stores.iter().map(|(ends, _)| ends)) + 1) as f64;
         let live = self.live(most);
         // An N channel at ground stays off for good when nothing but leaks lifts its gate, and all of them together do not get
         // it to its threshold through its resistor to ground.
@@ -1331,7 +1403,8 @@ impl Circuit {
         }
         let rounds: BTreeMap<usize, BTreeSet<usize>> = gates.into_iter().map(|gate| (gate, reached(gate, &next))).collect();
         for (gate, round) in &rounds {
-            let stores = places.iter().filter(|ends| self.floats(ends) && round.contains(&ends[0])).count();
+            let mut stores = self.stores.iter().map(|(ends, _)| ends).filter(|ends| self.floats(ends) && round.contains(&ends[0]));
+            let stores = places(&mut stores);
             let coil = self.ways[0].iter().any(|w| w.add >= ANY_VOLTS && (round.contains(&w.from) || round.contains(&w.to)));
             let second = rounds.iter().any(|(other, back)| other != gate && round.contains(other) && back.contains(gate));
             if stores > 1 || stores > 0 && (coil || second) {
@@ -1440,7 +1513,9 @@ impl Circuit {
         loop {
             let before = (self.sure.len(), self.firm.len());
             let steady: Vec<&Feeder> = self.feeders.iter().filter(|f| self.steady(f)).collect();
-            let mut more: Vec<usize> = steady.iter().flat_map(|f| f.feeds.iter().copied()).collect();
+            // One whose inputs keep it off holds nothing, and then such a pin moves what it feeds.
+            let fed: Vec<usize> = steady.iter().flat_map(|f| f.feeds.iter().copied().filter(|n| !self.driven(*n, f.part))).collect();
+            let mut more = fed.clone();
             let on = |v: usize| {
                 let gate = self.valves[v].gate;
                 let by_chip = steady.iter().any(|f| f.outputs.contains(&gate) && self.left_alone(gate, f.part));
@@ -1454,7 +1529,7 @@ impl Circuit {
                 w.diode.is_none() && self.firm.contains(&w.from) && transistor(w) && on(w.valves[0]) && self.untouched(w.to, w.part)
             };
             let mut firm: Vec<usize> = self.ways[0].iter().filter(holds).map(|w| w.to).collect();
-            firm.extend(steady.iter().flat_map(|f| f.feeds.iter().copied()).filter(|k| !self.switching.contains(k)));
+            firm.extend(fed.into_iter().filter(|k| !self.switching.contains(k)));
             self.firm.extend(firm);
             self.sure.extend(more.into_iter().filter(|n| *n != GROUND));
             self.feed_surely();
@@ -1462,6 +1537,13 @@ impl Circuit {
                 return;
             }
         }
+    }
+
+    /// Whether a pin of another chip than this one, which has its voltage from the supply of that chip, is right at a node.
+    fn driven(&self, node: usize, part: (UnitId, PartId)) -> bool {
+        let joined = |at: usize| at == node || self.resistors.iter().any(|r| !r.holds && r.ends.contains(&at) && r.ends.contains(&node));
+        let pins = self.sources.iter().filter(|s| s.pushes && s.most == Some(0.0) && (s.pin.0, s.pin.1.part) != part);
+        pins.into_iter().any(|s| joined(s.at))
     }
 
     fn steady(&self, f: &Feeder) -> bool {
@@ -1692,8 +1774,11 @@ impl Circuit {
                 PinKind::PowerOut => !touched.contains(&i),
                 _ => silent,
             };
-            // It gives no more than it bears itself.
-            let cap = pin.absolute.filter(|_| feet.is_empty()).map_or(f64::INFINITY, |r| r.max);
+            // It gives no more than it bears itself, and an output no more than its datasheet says.
+            let bears = pin.absolute.map_or(f64::INFINITY, |r| r.max);
+            let made =
+                pin.operating.filter(|_| matches!(pin.kind, PinKind::Output | PinKind::Bidir)).map_or(f64::INFINITY, |r| r.max * RAIL);
+            let cap = if feet.is_empty() { bears.min(made) } else { f64::INFINITY };
             let source = Source { at: pins[i], cap, pushes: pin.kind != PinKind::Analog, ..Source::none((unit, r)) };
             // What lifts the ground of a chip lifts its pins: through a diode, or because it drives them low.
             let lifted_by = if self.small && pin.kind != PinKind::Ground { &feet[..] } else { &[] };
@@ -2307,17 +2392,45 @@ impl Circuit {
         let held = |to: &[usize]| !self.small || self.holds(v.gate, to, state);
         match v.kind {
             ValveKind::Above => held(&[v.source, v.ground]) && far(Side::Up) < v.threshold,
-            ValveKind::Below => held(&[v.source]) && !self.lags(v) && far(Side::Down) < v.threshold,
+            ValveKind::Below => held(&[v.source]) && !self.lags(v, state) && far(Side::Down) < v.threshold,
             ValveKind::Coil => self.alone(v, state) || far(Side::Up) < v.threshold && far(Side::Down) < v.threshold,
             ValveKind::LowInput => held(&[v.ground]) && beyond(Side::Up, v.ground, v.gate) < v.threshold,
             ValveKind::HighInput => self.is_high(v, state),
         }
     }
 
-    /// Whether a capacitor keeps a gate where it was while its source goes up and down.
-    fn lags(&self, v: &Valve) -> bool {
-        let elsewhere = |ends: &[usize; 2]| ends.contains(&v.gate) && !ends.contains(&v.source);
-        self.moving.contains(&v.source) && self.stores.iter().any(|(ends, _)| elsewhere(ends))
+    /// Whether a capacitor keeps a gate where it was while its source goes up and down, be it through resistors.
+    fn lags(&self, v: &Valve, state: &State) -> bool {
+        self.slow.get(&(v.gate, v.source)).is_some_and(|joints| {
+            let near = joints.iter().filter(|(_, valves)| valves.iter().all(|v| state.open[*v])).map(|(ends, _)| *ends);
+            self.keeps(v, &around(v, &near.collect::<Vec<_>>()))
+        })
+    }
+
+    /// Whether a capacitor joins one of these nodes with something else than the source.
+    fn keeps(&self, v: &Valve, round: &BTreeSet<usize>) -> bool {
+        let ends = self.stores.iter().map(|(ends, _)| ends).filter(|ends| ends[0] != ends[1] && !ends.contains(&v.source));
+        ends.into_iter().any(|ends| ends.iter().any(|n| round.contains(n)))
+    }
+
+    fn slow(&self) -> BTreeMap<(usize, usize), Vec<Joint>> {
+        let mut slow = BTreeMap::new();
+        let below = self.valves.iter().filter(|v| v.kind == ValveKind::Below && self.moving.contains(&v.source)).collect::<Vec<_>>();
+        if below.is_empty() {
+            return slow;
+        }
+        let of_ways = self.ways[0].iter().map(|w| ([w.from, w.to], w.valves.clone()));
+        let joints = of_ways.chain(self.resistors.iter().filter(|r| !r.leaks).map(|r| (r.ends, Vec::new())));
+        let joints: Vec<_> = joints.filter(|(ends, _)| ends[0] != ends[1] && !ends.iter().any(|n| self.stands(*n))).collect();
+        let all: Vec<[usize; 2]> = joints.iter().map(|(ends, _)| *ends).collect();
+        for v in below {
+            let round = around(v, &all);
+            if self.keeps(v, &round) {
+                let near = joints.iter().filter(|(ends, _)| ends.iter().any(|n| round.contains(n)));
+                slow.insert((v.gate, v.source), near.cloned().collect());
+            }
+        }
+        slow
     }
 
     /// Whether one end of a coil hangs on nothing but this coil and what lies beside it, such as its diode. Then no current has a
@@ -2366,7 +2479,11 @@ impl Circuit {
     }
 
     fn there(&self, r: &Resistor, state: &State) -> bool {
-        let fed = |supply: &usize| (self.sure.contains(supply) || state.rails.up.contains(supply)) && !state.rails.gone.contains(supply);
+        let fed = |supply: &usize| {
+            (self.sure.contains(supply) || state.rails.up.contains(supply))
+                && !state.rails.gone.contains(supply)
+                && !(self.small && self.shorted.contains(supply))
+        };
         r.low.as_ref().is_none_or(|(low, supply)| state.unfed != Some(r.part) && fed(supply) && low.iter().any(|v| !state.open[*v]))
     }
 

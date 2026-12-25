@@ -46,7 +46,7 @@ part Pca9685 {
     pin 25 EXTCLK input cell in required
     pin 26 SCL input cell bus
     pin 27 SDA open-drain cell bus drive 13.3ohm max 30mA
-    pin 28 VDD power-in operating 2.3V..5.5V absolute -0.5V..6V
+    pin 28 VDD power-in draws 10mA operating 2.3V..5.5V absolute -0.5V..6V  // draws: p38, operating, no load, fSCL 1MHz, -40C..85C
     port i2c I2C { sda SDA; scl SCL; address 0x40; max 1MHz }
     need decoupling VDD 100nF within 5mm
     // The document gives no thermal resistance.

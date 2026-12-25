@@ -1,0 +1,11 @@
+# Kingtek DSHP series, page 2 of its catalogue; temperatures of the drawing DSHP06TSGET, 03/20/12
+part,what,pin,low,high,page
+Dip4,volts,,,24V,2
+Dip4,amps,,,25mA,2
+Dip4,ambient,,-40C,85C,1
+Dip6,volts,,,24V,2
+Dip6,amps,,,25mA,2
+Dip6,ambient,,-40C,85C,1
+Dip8,volts,,,24V,2
+Dip8,amps,,,25mA,2
+Dip8,ambient,,-40C,85C,1
