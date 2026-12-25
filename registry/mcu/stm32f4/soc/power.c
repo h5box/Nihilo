@@ -39,6 +39,7 @@ static uint32_t rubbish(uint32_t n) {
  * core starts once it is high again. */
 static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     uint32_t bdcr = cause & RESET_POWER ? 0 : c->rcc.bdcr; /* RM 7.1.3: RTC goes on, unless the supply was away. */
+    nh_time slow_crystal = c->due[WAIT_LSE];
     nh_core_reset(p);
     memset((char *)c + offsetof(chip, due), 0, sizeof *c - offsetof(chip, due));
     for (int i = 0; i < WAITS; i++)
@@ -58,6 +59,8 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
         wait_time(c, WAIT_RELEASE, c->now + (cause & RESET_POWER ? POWER_ON_DELAY : RESET_PULSE));
     }
     c->rcc.bdcr = bdcr;
+    if (oscillator_wanted(c, O_LSE)) /* also while it starts */
+        wait_time(c, WAIT_LSE, slow_crystal);
     if (cause & RESET_POWER)
         rtc_clear(p, c);
     rcc_reset(p, c, 0);

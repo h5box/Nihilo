@@ -352,6 +352,17 @@ part Quartz {
     footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
 }
 
+// As one that is sold with a single frequency: no parameter says it.
+part Fork {
+    class crystal
+    pin 1 X1 passive
+    pin 2 X2 passive
+    through X1 X2
+    need load X1 X2 12pF
+    source { mpn "FORK"; price 0.05USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
 // Runs from a crystal if it is told so.
 part Clocked {
     class logic

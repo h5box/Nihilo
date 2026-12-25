@@ -301,6 +301,13 @@ fn a_chip_and_its_crystal_know_each_other() {
     assert_eq!(on("(hse: 8MHz)", &straight), [""; 0]);
     assert_eq!(on("(hse: 8MHz)", &spared), [""; 0]);
     assert_eq!(on("", &format!("m.XO -- XO\n{loads}")), [""; 0]);
+    // The hint names no frequency that nobody has said: this one may be the crystal of a clock.
+    let source = format!(
+        "use checked\nuse chip/tiny\ndevice T {{ {BASE}\nm: Clocked\nm.VCC -- V3\nm.GND -- GND\nnet XI\nnet XO\nm.XI -- XI\n{}\n}}",
+        straight.replace("Quartz", "Fork")
+    );
+    let hint = check(&source).0.into_iter().find(|d| d.code == "C065").and_then(|d| d.help);
+    assert_eq!(hint.as_deref(), Some("say with `hse` what frequency it has"));
     // Not told, told of another one, not there, and with only one end at the chip
     assert_eq!(on("", &straight), ["C065"]);
     assert_eq!(on("(hse: 16MHz)", &straight), ["C065"]);

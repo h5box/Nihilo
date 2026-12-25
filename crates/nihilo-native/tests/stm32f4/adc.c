@@ -377,6 +377,30 @@ TEST(wrong_order) {
 }
 
 /* 7.3.9: one bit resets all converters. */
+/* 13.13.16: what all have in common is there with the clock of any of them, and goes with the last. */
+TEST(one_alone) {
+    for (int n = 1; n < 4; n++) {
+        rig_start();
+        rig_fast();
+        set_bits(RCC_AHB1ENR, 1);
+        set_bits(RCC_APB2ENR, 128u << n);
+        set(MODER(A), 0xa800ffff);
+        set(ADC_CCR, 1 << 16);
+        no_fault();
+        CHECK(get(ADC_CCR) == 1 << 16);
+        set(ADC_CR2(n), ADON);
+        run_for(3 * NH_US);
+        bench_volts(b, PIN_PA1, 1.0);
+        CHECK(convert(n, 1) == code_of(1.0));
+        CHECK(get(ADC_CCR - 4) == 0);
+        clear_bits(RCC_APB2ENR, 128u << n);
+        set(ADC_CCR, 0);
+        expect_fault("ADC_COMMON is used while its clock is off");
+        set_bits(RCC_APB2ENR, 128u << n);
+        CHECK(get(ADC_CCR) == 1 << 16);
+    }
+}
+
 TEST(resets) {
     start();
     set(ADC_HTR(3), 5);
@@ -399,6 +423,7 @@ int main(void) {
     RUN(watchdog);
     RUN(digital_pin);
     RUN(wrong_order);
+    RUN(one_alone);
     RUN(resets);
     return verdict();
 }
