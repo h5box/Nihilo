@@ -55,7 +55,8 @@ A crate uses no others. The packages below `registry/` ([PARTS.md](PARTS.md)) ar
 ## Same input, same bytes
 
 Every stage gives the same bytes for the same input, with any number of threads. Only the field `host_seconds` of a
-report may differ. What this asks of you:
+report may differ, and the time that `fab --draft` expects the whole `fab` to take. On another system the last digits of
+`sim` may differ too: the models of some parts still take `sin()`, `exp()` and the like from there. What this asks of you:
 
 - Take functions such as sine and logarithm from `nihilo_ir::math::Exact`, whose methods end in an underscore (`sin_`,
   `exp_`). Those of `f64` come from the C library of the system and differ in the last digit; `clippy.toml` forbids

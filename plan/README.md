@@ -43,5 +43,5 @@ gets it to files that one may order. It is reached when
 
 ## The first train of the week
 
-Seven things were finished on 25 December and stayed out of that day's last state, most of them because they make promises of our own examples
-red. [first-train.md](first-train.md) says what each does, who brings it, in which order and what is to be run.
+Ten things wait for it. Seven were finished on 25 December and stayed out of that day's last state, most of them because they make promises of our
+own examples red. [first-train.md](first-train.md) says what each does, who brings it, in which order and what is to be run.

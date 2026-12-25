@@ -62,7 +62,9 @@ from one family of language models. What it misreads everywhere alike, none of t
   of `examples/arm-driver`, for `sin()`, `exp()`, `hypot()` and the like are those of the system. `sim --live`, folders with blanks and Chinese
   letters in their names, and Ctrl+C in the middle of a run worked as well.
 - **Other systems.** The programs for macOS and for Linux on ARM have run on machines of GitHub only, and nearly all tests run on Linux with x86-64.
-  Another version of clang makes another firmware.
+  On 25 December every example was played there. Both Linux systems made the same 664 files. macOS made 627 of 633 the same, those for the factory
+  among them; the other six are the reports on `examples/arm6`, whose joints stood up to 0.003° elsewhere, for the reason above, and the blow on the
+  gear of its elbow was 26.3 Nm for 27.2 Nm. `examples/joint24` got no machine with macOS. Another version of clang makes another firmware.
 
 ### Mistakes that people make
 
