@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "Aluminium electrolytic capacitor for the rail of 48 V, 100 uF, 100 V, 12.5 x 13.5 mm"
+
+// Lelon, series VZH, catalog 2025E3, pages 115 to 117. Its resistance calms what a cable and the ceramics behind it ring
+// with. In the cold its impedance at 120 Hz is up to three times that at 20 C.
+part Vzh {
+    class capacitor
+    brief "Aluminium electrolytic capacitor, 20 %, 5000 h at 105 C"
+    param value capacitance
+    param volts voltage at-least 100V
+    param tolerance ratio 20%
+    catalog "vzh.csv"
+    // Written from the supply to ground: `V48 -- bulk: Vzh(100uF) -- GND`.
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    through PLUS MINUS
+    // The impedance at 100 kHz and 20 C.
+    model { capacitor c PLUS MINUS farads value esr esr }
+    // The ripple current from 10 kHz on, at 105 C; at 1 kHz it is 0.85 times that, at 120 Hz 0.7 times. A bridge that
+    // draws pulses of some amperes needs several of them, and ceramics beside.
+    rating { volts volts; amps amps; ambient -55C..105C }
+    need polarity PLUS MINUS
+    source { maker "Lelon"; cpl 0deg; look-for "the black bar on the top, which is minus, away from the end with the dot"; as-of "2026-12-25" }
+    // Page 115, figure 2: leads up to 1.4 mm wide from 2.2 mm to 6.85 mm. The document has no lands; these are 0.5 mm
+    // longer at the outer end and 0.3 mm at the inner one.
+    footprint "CAP-12.5x13.5" {
+        pad 1 rect 5.45mm x 2.4mm at -4.625mm 0mm
+        pad 2 rect 5.45mm x 2.4mm at 4.625mm 0mm
+        pin1 -7.95mm 0mm
+    }
+    body 13mm x 13mm x 14mm color "#c8ccd0"
+}

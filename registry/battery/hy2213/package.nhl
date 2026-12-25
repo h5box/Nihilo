@@ -13,7 +13,7 @@ part Hy2213 {
     pin 1 4 5 NC no-connect
     pin 2 VDD power-in operating 1.5V..8V absolute -0.3V..10V
     pin 3 VSS ground
-    pin 6 OUT output supply VDD over-supply 0.3V
+    pin 6 OUT output supply VDD over-supply 0.3V absolute -0.3V..
     need decoupling VDD 100nF within 5mm
     // What one piece differs from another in.
     stimulus deviation 0 -1..1 bench -1..1 "1: on at 4.225 V and off at 4.225 V, the highest that the datasheet allows"

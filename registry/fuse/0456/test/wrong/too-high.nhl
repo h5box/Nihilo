@@ -1,0 +1,18 @@
+// C004
+// It does not break the direct current of 80 V.
+use fuse/0456
+use passive
+use world/bench-supply
+
+device Wrong {
+    net VIN 80V
+    net OUT 80V
+    net GND ground
+    VIN -- f: Fuse0456030 -- OUT -- r: Res(100k) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

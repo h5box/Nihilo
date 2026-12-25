@@ -647,6 +647,24 @@ When a stop is cleared while no program sends, the servos have their supply but 
 Told to hold at full speed a joint runs on for up to 40 degrees: the ramp inside the servo, as BAM describes it, does not stop sooner.
 The numbers for pressing with the gripper (40 % after a second, 20 % from 55 C on) were chosen so that the simulated servo stays below
 40 C for two minutes; how much a real grip needs nobody has measured.
+- The charge pumps of A4988, DRV8825, DRV8876, DRV8313, DRV8316C, DRV8317H, DRV8301, DRV8302, DRV8323, DRV8353,
+  DRV8701E, TMC2208, TMC2209, TMC2240, TMC5160A: when the chip comes on, the model looks for the capacitor between
+  the two pins of the pump: without it, or with a wire in its place, the pump lifts nothing, the outputs stay open
+  and S002 says why. 3 nF to 3 µF count as a capacitor, an estimate. Left out: that a small one carries less, one
+  that fails after the look, and the swing of the pump at the two pins.
+- Limits of gate drivers, motor drivers, encoders and motion sensors that count from another pin: the upper one is
+  looked at, the lower one is not: HO of IR2104S, FD6288Q, EG2134 and UCC27211A may go 0.3 V below VS, VCP and CPH
+  of the DRV8876 0.3 V below VM. The documents give no lower limit for the signals of AS5047P, MT6701, LSM6DS3TR-C
+  (it prints one without a sign), CSN of the MT6816 and SDO of the DRV8301, so a voltage below ground is not told
+  there. The DRV8302 has no supply for its logic, so its package cannot ask for the pull-ups that nFAULT and nOCTW
+  need. CB of the DRV8323RS may stand 7 V above SW: not looked at.
+- Enable, UVLO and OVLO pins of AP63205, LM5069, LM5146, LM5164, LM74502, LMR14050, LMR16030, LMR33630, TPS259474,
+  TPS26600, TPS54202, TPS54331, TPS54360B, TPS54560B: they switch at the typical voltage in the simulation, and
+  `check` and the proof of a stop take it for guaranteed. Real pieces lie up to 15 % beside it with the LMR14050 and
+  LMR16030 (1.05 to 1.38 V), 10 % with the LM74502, 8 % with the TPS54202, TPS54331, TPS54360B and TPS54560B, 5 % or
+  less with the others: a divider needs that much to spare.
+- BOOT and BST of step-down converters, except the LM5146: only their limit against ground is checked. Against SW
+  they bear 5.5 to 8 V.
 
 ## Bodies and joints
 

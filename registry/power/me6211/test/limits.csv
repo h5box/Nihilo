@@ -2,8 +2,6 @@
 # Ambient is the "Operating Temperature Range" of the absolute maximum table; whether it is ambient or junction is not said.
 # 500 mA is the maximum output current of ME6211C33 at VIN = VOUT + 1 V; the absolute maximum table allows 600 mA. No theta-JA, junction or ESD figures.
 # Limits that hang on another pin, or that the package has no word for:
-# Me6211c33 absolute VOUT: -0.3V to VIN+0.3V, page 5
-# Me6211c33 absolute CE: -0.3V to VIN+0.3V, page 5
 # No lowest absolute voltage is printed for VIN: -0.3 V is the estimate of the package.
 part,what,pin,low,high,page
 Me6211c33,absolute,VIN,-0.3V,6.5V,5
@@ -23,3 +21,5 @@ Me6211c33,over-supply,VOUT,,0.3V,5
 Me6211c33,theta-ja,,,,-
 Me6211c33,watts,,,0.3W,5
 # SOT23, taken because the selection guide lists the 3.3 V C type as ME6211C33M5G in SOT23-5 (p. 3); SOT353 0.25 W, DFN2x2 0.3 W, SOT89 0.5 W
+Me6211c33,absolute,CE,-0.3V,,5
+Me6211c33,absolute,VOUT,-0.3V,,5
