@@ -10,8 +10,8 @@ use motor-driver/trinamic
 part Tmc2240 {
     class other
     brief "ADI Trinamic TMC2240, silent driver for a stepping motor, 2.1 A rms at 36 V, SPI or one wire, TQFN-32"
-    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.3V }
-    cell report { supply VCC_IO; vih 0.7; vil 0.3; drive 80ohm; over-supply 0.3V; max 5mA }
+    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V.. }
+    cell report { supply VCC_IO; vih 0.7; vil 0.3; drive 80ohm; over-supply 0.3V; absolute -0.3V..; max 5mA }
     // 12 to 60 kohm to ground set the range of the current: 36 A kohm divided by it, or 24, or 11.75.
     pin 1 IREF analog absolute -0.3V..2.2V supply VDD1V8 over-supply 0.3V required
     pin 2 AIN analog absolute -0.3V..2.2V supply VDD1V8 over-supply 0.3V
