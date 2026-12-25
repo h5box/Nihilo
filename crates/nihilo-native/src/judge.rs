@@ -46,7 +46,7 @@ impl Overload {
     }
 
     fn excess(&self) -> f64 {
-        (self.value / self.limit).abs()
+        if self.limit == 0.0 { self.value.abs() } else { (self.value / self.limit).abs() }
     }
 }
 
@@ -126,6 +126,27 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
         if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
             let hot = d.limits.ambient_c.max + watts * theta;
             above("chip temperature on the hottest day", hot, Some(junction.max), Unit::Celsius);
+        }
+        for need in &d.def(id).needs {
+            let Need::Polarity { pins: (plus, minus), reverse } = *need else { continue };
+            let (Some(high), Some(low)) = (p.pins[plus], p.pins[minus]) else { continue };
+            let (Some(sp), Some(sm)) = (n.nets.get(high), n.nets.get(low)) else { continue };
+            let seen = match (d.nets[high].kind == NetKind::Ground, d.nets[low].kind == NetKind::Ground) {
+                (_, true) => -sp.min_volts,
+                (true, false) => sm.max_volts,
+                (false, false) => (sm.min_volts - sp.max_volts).max(sm.avg_volts - sp.avg_volts).max(sm.final_volts - sp.final_volts),
+            };
+            // Below a millivolt is solver noise; more than the datasheet's reverse limit harms a polarized part.
+            if seen > reverse * SLACK + 1e-3 {
+                out.push(Overload {
+                    part: id,
+                    subject: p.path.clone(),
+                    what: "reverse voltage",
+                    value: seen,
+                    limit: reverse,
+                    unit: Unit::Volt,
+                });
+            }
         }
     }
     out
@@ -1457,5 +1478,82 @@ mod tests {
         let mut r = quiet(&d, "boot", 1);
         pin(&d, &mut r, "env.SDA").doubtful = 3;
         assert_eq!(codes(&d, &[r]), [""; 0]);
+    }
+
+    fn inline_design(source: &str) -> Design {
+        let mut project = Project::detached();
+        project.registry.add_dir(std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry")));
+        project.overlay.insert("hw/main.nhl".into(), source.into());
+        let c = compile(&project);
+        c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
+    }
+
+    #[test]
+    fn polarized_capacitor_reverse_voltage() {
+        let d = inline_design(
+            r#"
+            use passive
+            use passive/electrolytic
+            use passive/hybrid
+            use capacitor/hybrid
+            use capacitor/rvt
+            device Polarized {
+                net V24 24V
+                net VNEG -5V
+                net VA 12V
+                net VB 5V
+                net GND ground
+                V24 -- c_bulk: Bulk470u25 -- GND
+                V24 -- c_hyb100: Hybrid100u50 -- GND
+                V24 -- c_hyb56: Hybrid(56uF) -- GND
+                GND -- c_neg: Electrolytic(100uF) -- VNEG
+                VA -- c_float: Hybrid(56uF) -- VB
+                board { size 50mm x 40mm; test-points none }
+                limits { ambient 0C..40C; supply-current 100mA }
+            }
+            "#,
+        );
+        for name in ["c_bulk", "c_hyb100"] {
+            let id = d.part_by_path(name).unwrap();
+            assert!(d.def(id).needs.iter().any(|n| matches!(n, Need::Polarity { .. })), "{name} must declare `need polarity`");
+        }
+        let net = |name: &str| d.nets.iter().position(|n| n.name == name).unwrap();
+        let make_run = |scenario: &str, v24_min: f64, vneg_max: f64, va: (f64, f64, f64, f64), vb: (f64, f64, f64, f64)| {
+            let mut r = quiet(&d, scenario, 1);
+            r.nodes[0].nets = vec![NetStress::default(); d.nets.len()];
+            r.nodes[0].nets[net("V24")] =
+                NetStress { min_volts: v24_min, max_volts: 24.0, avg_volts: 12.0, final_volts: 24.0, ..NetStress::default() };
+            r.nodes[0].nets[net("VNEG")] =
+                NetStress { min_volts: -5.0, max_volts: vneg_max, avg_volts: -5.0, final_volts: -5.0, ..NetStress::default() };
+            r.nodes[0].nets[net("VA")] =
+                NetStress { min_volts: va.0, max_volts: va.1, avg_volts: va.2, final_volts: va.3, ..NetStress::default() };
+            r.nodes[0].nets[net("VB")] =
+                NetStress { min_volts: vb.0, max_volts: vb.1, avg_volts: vb.2, final_volts: vb.3, ..NetStress::default() };
+            r
+        };
+        // Normal operation (including synchronous ramp of VA/VB and sub-millivolt solver noise) stays quiet.
+        let ok = make_run("ok", -1e-4, 1e-4, (0.0, 12.0, 11.0, 12.0), (0.0, 5.0, 4.5, 5.0));
+        assert_eq!(codes(&d, &[ok]), [""; 0]);
+
+        // -0.8 V stays within Bulk470u25's 1 V reverse limit (KNSCHA p. 11) while tripping the 0 V hybrids.
+        let within_1v = make_run("within_1v", -0.8, 0.0, (0.0, 12.0, 11.0, 12.0), (0.0, 5.0, 4.5, 5.0));
+        assert_eq!(codes(&d, &[within_1v]), ["S003 c_hyb100", "S003 c_hyb56"]);
+
+        // Reversing V24 to -24 V (as in `redteam 'supply psu reversed'`) flags all three V24 caps,
+        // and picks the worst run (-24 V over -5 V) even when the allowed reverse voltage is 0 V.
+        let mild = make_run("mild", -5.0, 0.0, (0.0, 12.0, 11.0, 12.0), (0.0, 5.0, 4.5, 5.0));
+        let hard = make_run("hard", -24.0, 0.0, (0.0, 12.0, 11.0, 12.0), (0.0, 5.0, 4.5, 5.0));
+        let found = findings(&d, &[mild, hard]);
+        assert_eq!(
+            found.0.iter().map(|x| format!("{} {}", x.code, x.subject.join(","))).collect::<Vec<_>>(),
+            ["S003 c_bulk", "S003 c_hyb100", "S003 c_hyb56"]
+        );
+        assert!(found.0.iter().all(|x| x.message.contains("24V") && x.message.contains("`hard`")), "{found:?}");
+
+        // Negative rail pulled positive and floating polarized cap reversed are both caught.
+        let neg_bad = make_run("neg_bad", 0.0, 5.0, (0.0, 12.0, 11.0, 12.0), (0.0, 5.0, 4.5, 5.0));
+        assert_eq!(codes(&d, &[neg_bad]), ["S003 c_neg"]);
+        let float_bad = make_run("float_bad", 0.0, 0.0, (5.0, 5.0, 5.0, 5.0), (12.0, 12.0, 12.0, 12.0));
+        assert_eq!(codes(&d, &[float_bad]), ["S003 c_float"]);
     }
 }

@@ -8,7 +8,8 @@ part Bulk470u25 {
     pin 1 PLUS passive
     pin 2 MINUS passive
     through PLUS MINUS
-    need polarity PLUS MINUS
+    // KNSCHA FZ470UF25V90RV0113, p. 11: no more than 1 V in reverse.
+    need polarity PLUS MINUS 1V
     // 90 mohm at 100 kHz and 20 C at most; in the cold it is several times that.
     // The ripple is 670 mA at 100 kHz and 105 C.
     model { capacitor c PLUS MINUS farads 470uF esr 90mohm }
