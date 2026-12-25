@@ -72,13 +72,13 @@ Small devices were built with one mistake each that an errata sheet, an applicat
 | devices | refused | only mentioned | missed | refused though right |
 |---|---|---|---|---|
 | 52 small ones with a CH32V003 | 44 | 4 | 4 | 0 of 6 |
-| 45 with motors, batteries, gate drivers, cables or several boards | 36 | 3 | 2 | 6 of 15 |
+| 45 with motors, batteries, gate drivers, cables or several boards | 36 | 3 | 2 | 9 of 15 |
 | 30 with an STM32, its buses, pins and firmware | 21 | 5 | 4 | 0 of 8 |
 | 10 more of that kind | 4 | 2 | 4 | 0 of 6 |
 
 "Mentioned" is a warning, a note or a line of the log beside a green result. Of the 45, two more are among what [LIMITS.md](LIMITS.md) says is
-believed, and two got no verdict, for `redteam` cannot attack a device that pulses a motor (S023). Four of the 15 were not played to the end. The last
-column counts `check` and `sim`. One of the six is refused without a reason (J020), the others for the current of a capacitor or 0.1 V at one the
+believed, and two got no verdict, for `redteam` cannot attack a device that pulses a motor (S023). One of the 15 was not played to the end. The last
+column counts `check` and `sim`. One of the nine is refused without a reason (J020), the others for the current of a capacitor or 0.1 V at one the
 wrong way round, and for volts that fall too slowly behind the stop. `redteam` also refuses three of the first six, for 9 V in place of a lithium cell
 and 5 V held at an output. A lamp was given lights for 5.5 V, for `check` refuses a WS2812B-V6 at a USB port; the button of a wheel is pressed later,
 for its driver takes one that is down within 20 ms of the start for stuck. The first three sets led to repairs; at the first try 41, 36 and 13 had
