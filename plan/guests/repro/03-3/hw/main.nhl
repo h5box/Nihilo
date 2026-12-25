@@ -1,0 +1,33 @@
+// LM317 configured to 5.09 V (270 ohm / 820 ohm, per Unisonic QW-R101-026.G p. 3:
+// VOUT = 1.25 * (1 + 820/270) + 50 uA * 820 = 5.09 V) from a 12 V supply, feeding
+// the standard 5 V -> 3.3 V Rail3v3 block (AP2112K33, abs max 6.5 V).
+// `nihilo check` refuses this valid circuit with error[C004] claiming rail.ldo may get 37 V.
+use block/rail-3v3
+use passive
+use power/lm317
+use world/bench-supply
+
+device ReproLm317 {
+    net V12 12V amps 50mA
+    net V5 5V amps 50mA
+    net V3V3 3.3V amps 50mA
+    net GND ground
+    net ADJ
+
+    reg: Lm317
+    reg.VIN -- V12
+    reg.VOUT -- V5
+    reg.ADJ -- ADJ
+    V5 -- r1: Res(270ohm) -- ADJ -- r2: Res(820ohm) -- GND
+
+    rail: Rail3v3
+    rail.vin -- V5
+    rail.gnd -- GND
+    rail.v3v3 -- V3V3
+
+    harness {
+        sup: BenchSupply
+        sup.P -- V12
+        sup.N -- GND
+    }
+}

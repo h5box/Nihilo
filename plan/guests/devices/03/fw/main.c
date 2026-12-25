@@ -58,17 +58,17 @@
 
 /* ---------------------------------------------------------- NTC lookup table */
 
-/* R25 = 10.0 kohm, B25/85 = 3435 K (CTS TT05-10KC8 / Semitec 103AT curve)
- * with effective pull-up R_pull = 10k || (10k + 470k + 10k) = 9800 ohm
- * and 0.4 ohm cable resistance. Entries from -10 C to +65 C in 5 C steps.
- * Max piecewise-linear interpolation error across 0..50 C is 0.05 C. */
+/* R25 = 10.0 kohm, Semitec 103AT / CTS-TEWA 10KC8 curve (B1=3334, C2=-1.78e5)
+ * with 10k pull-up, 470k hysteresis feed, 1.1 Mohm ADC_MON guard divider, and
+ * 0.4 ohm cable resistance, centered between 0 uA and 1 uA MCU ADC leakage.
+ * Entries from -10 C to +65 C in 5 C steps; max error across 0..50 C is 0.26 C. */
 #define NTC_T0_CC (-1000)
 #define NTC_STEP_CC 500
 #define NTC_POINTS 16
 
 static const uint16_t NTC_ADC[NTC_POINTS] = {
-    53304u, 50897u, 48254u, 45412u, 42418u, 39328u, 36202u, 33099u,
-    30075u, 27175u, 24436u, 21882u, 19530u, 17385u, 15445u, 13703u,
+    52300u, 49957u, 47382u, 44611u, 41689u, 38671u, 35614u, 32578u,
+    29615u, 26771u, 24083u, 21575u, 19263u, 17153u, 15244u, 13528u,
 };
 
 /* Converts ratiometric ADC code (0..65535) to temperature in 0.01 C. */
@@ -406,7 +406,7 @@ static fault_t run_preheat_check(int16_t *out_cc) {
     hal_watchdog_feed();
 
     uint16_t probe_adc = adc_avg4(BOARD_PROBE);
-    bool hw_ok = hal_pin_read(BOARD_HW_OK);
+    bool hw_ok = hal_pin_read(BOARD_HW_OK_IN);
     fault_t f = classify_probe(probe_adc, hw_ok, out_cc);
     if (f != FAULT_NONE)
         return f;
@@ -420,7 +420,7 @@ static fault_t run_preheat_check(int16_t *out_cc) {
     hal_sleep_ms(40);
     hal_watchdog_feed();
 
-    if (!hal_pin_read(BOARD_HW_OK)) {
+    if (!hal_pin_read(BOARD_HW_OK_IN)) {
         heater_all_off();
         return FAULT_HW_TRIP;
     }
@@ -502,7 +502,7 @@ int main(void) {
     hal_pin_mode(BOARD_HEAT, HAL_OUT);
     hal_pin_mode(BOARD_LED_HEAT, HAL_OUT);
     hal_pin_mode(BOARD_LED_FAULT, HAL_OUT);
-    hal_pin_mode(BOARD_HW_OK, HAL_IN);
+    hal_pin_mode(BOARD_HW_OK_IN, HAL_IN);
     heater_all_off();
     hal_pin_write(BOARD_LED_FAULT, false);
 
@@ -608,7 +608,7 @@ int main(void) {
             last_sample = now;
 
             uint16_t probe_adc = adc_avg4(BOARD_PROBE);
-            bool hw_ok = hal_pin_read(BOARD_HW_OK);
+            bool hw_ok = hal_pin_read(BOARD_HW_OK_IN);
             int16_t meas_cc = temp_cc;
             fault_t pf = classify_probe(probe_adc, hw_ok, &meas_cc);
 
@@ -698,17 +698,17 @@ int main(void) {
                 if (err_cc <= -80 && integ_x64 > 0)
                     integ_x64 -= (integ_x64 >> 3);
             } else {
-                /* P: 2.5 C proportional band (1000 permille at +2.5 C error). */
-                int32_t p_term = err_cc * 4;
-                /* D: predictive mat+probe thermal lag braking (-18 permille per 0.01 C / 4 s). */
-                int32_t d_term = -slope_4s * 18;
-                /* I: gentle integral action inside +/-2.5 C band with anti-windup. */
+                /* P: ~1.7 C proportional band (1000 permille at +1.67 C error). */
+                int32_t p_term = err_cc * 6;
+                /* D: predictive mat+probe thermal lag braking (-12 permille per 0.01 C / 4 s). */
+                int32_t d_term = -slope_4s * 12;
+                /* I: integral action inside +/-2.5 C band with anti-windup. */
                 int32_t i_term = integ_x64 / 64;
                 int32_t out = p_term + i_term + d_term;
 
                 if (err_cc > -250 && err_cc < 250) {
                     if (!((out >= 1000 && err_cc > 0) || (out <= 0 && err_cc < 0))) {
-                        integ_x64 += (err_cc * 3) / 2;
+                        integ_x64 += err_cc * 2;
                         if (integ_x64 < 0)
                             integ_x64 = 0;
                         if (integ_x64 > 800 * 64)

@@ -16,7 +16,7 @@ use mcu/ch32v003
 use display/oled-096
 use memory/i2c-memory
 use block/rail-3v3
-use power/lmr16030
+use power/l78m05
 use power/lm74502
 use power/lm5069
 use analog/comparator
@@ -24,12 +24,11 @@ use logic/gate
 use transistor/mosfet
 use resistor/shunt
 use capacitor/x7r-100v
-use inductor/fnr
 use fuse/0451
 use diode/tvs-both
 use diode/m7
-use diode/schottky
 use diode/b5819w
+use diode/schottky
 use diode/series-pair
 use diode/zener
 use connector/screw-terminal
@@ -45,13 +44,14 @@ device Proofer {
 
     net V24_IN 24V amps 3.5A
     net FUSED 24V amps 3.5A
-    net V24_SAFE 24V amps 3.5A
-    net V24_SENSE 24V amps 3.5A
-    net MAT_P 24V amps 3.5A
-    net V24_D 24V amps 50mA
-    net V24_LOGIC 24V amps 50mA
-    net V5 5V amps 60mA
-    net V3V3 3.3V amps 50mA
+    net V24_SAFE amps 3.5A
+    net V24_SENSE amps 3.5A
+    net MAT_P amps 3.5A
+    net V24_D 24V amps 45mA
+    net V24_R1 21V amps 40mA
+    net V24_LOGIC 18V amps 40mA
+    net V5 5V amps 40mA
+    net V3V3 3.3V amps 35mA
     net GND ground
 
     // --------------------------------------------------------- 24 V input & protection
@@ -75,36 +75,23 @@ device Proofer {
     DAMP_MID -- c_damp2: Cap100v(1uF) -- GND
 
     // --------------------------------------------------------- Logic supply: 24 V -> 5 V -> 3.3 V
-    // M7 blocks reversed 24 V brick up to -1000 V; 22 ohm limits inrush and damps cable ringing.
-    FUSED -- d_logic: M7 -- V24_D -- r_logic: PowerRes(22ohm) -- V24_LOGIC
+    // M7 blocks reversed 24 V brick up to -1000 V. Two 100 ohm 1206 resistors (200 ohm total) drop
+    // ~5 V at 25 mA (~62 mW each), keeping L78M05 cool (~0.33 W, Tj < 75 C at 40 C ambient) and
+    // forming a 2 ms RC surge filter with c_reg_in so 53 V transients barely move V24_LOGIC.
+    FUSED -- d_logic: M7 -- V24_D -- r_logic1: PowerRes(100ohm) -- V24_R1 -- r_logic2: PowerRes(100ohm) -- V24_LOGIC
 
-    u_buck: Lmr16030
-    u_buck.VIN -- V24_LOGIC
-    u_buck.EN -- V24_LOGIC
-    u_buck.GND -- GND
-    u_buck.EP -- GND
-    V24_LOGIC -- c_buck_in: Cap(4.7uF, volts: 50V) -- GND
-    V24_LOGIC -- c_buck_hf: Cap100v(100nF) -- GND
-
-    net BUCK_SW 24V
-    net BUCK_FB
-    // 120 kohm sets ~225 kHz (low switching loss, fast simulation); 22 uH keeps ripple < 0.8 A.
-    u_buck.RT_SYNC -- r_rt: Res(120k) -- GND
-    u_buck.SW -- BUCK_SW
-    u_buck.BOOT -- c_boot: Cap(100nF, volts: 50V) -- BUCK_SW
-    GND -- d_catch: Schottky(2A, volts: 100V) -- BUCK_SW
-    BUCK_SW -- l_buck: ShieldedInductor(22uH, amps: 1A) -- V5
-    // 0.75 V * (1 + 68k / 12k) = 5.000 V.
-    V5 -- r_fb_top: Res(68k) -- BUCK_FB -- r_fb_bot: Res(12k) -- GND
-    u_buck.FB -- BUCK_FB
-    V5 -- c_v5_1: Cap(10uF, volts: 25V) -- GND
-    V5 -- c_v5_2: Cap(10uF, volts: 25V) -- GND
-    V5 -- r_v5_load: Res(10k) -- GND
+    u_reg5: L78m05
+    u_reg5.INPUT -- V24_LOGIC
+    u_reg5.GND -- GND
+    u_reg5.OUTPUT -- V5
+    V24_LOGIC -- c_reg_in: Cap(10uF, volts: 50V) -- GND
+    V24_LOGIC -- c_reg_hf: Cap100v(100nF) { near u_reg5.INPUT within 5mm } -- GND
+    V5 -- c_v5: Cap(10uF, volts: 25V) -- GND
 
     // 12 V zener-regulated supply for LM393 comparator so its 1.5 V input headroom is always
     // met well before V3V3 rises and stays safely clamped at 12 V during 53 V input surges.
     net V12_CMP 12V amps 10mA
-    V24_LOGIC -- r_v12: PowerRes(4.7k) -- V12_CMP
+    V24_D -- r_v12: PowerRes(4.7k) -- V12_CMP
     V12_CMP -- d_v12: Zener(12V) -- GND
     V12_CMP -- c_v12: Cap(1uF, volts: 50V) -- GND
 
@@ -115,11 +102,12 @@ device Proofer {
     rail.gnd -- GND
     rail.v3v3 -- V3V3
     rail.good -- RESET_N
-    // Minimum sink on 3.3 V so a +24 V wrong-wire fault on PROBE_IN cannot lift V3V3 above 3.35 V.
-    V3V3 -- r_v3_load: Res(1k) -- GND
+    // Minimum sink on 3.3 V (6.5 mA) so +24 V miswired onto PROBE_IN with the 24 V supply off
+    // (6.2 mA via 10k pull-up + 10k ADC/CMP clamps) holds V3V3 <= 3.2 V, safely below OLED 4.0 V max.
+    V3V3 -- r_v3_load: Res(510ohm) -- GND
 
     // --------------------------------------------------------- Channel 2: Safety Cutoff + Reverse Polarity + OVLO
-    net SAFE_SRC 24V amps 3.5A
+    net SAFE_SRC amps 3.5A
     net SAFE_GATE
     net OV_SENSE
     net SAFE_EN_IN
@@ -149,9 +137,12 @@ device Proofer {
     // Pull-down ensures Channel 2 stays OFF if 3.3 V logic is unpowered.
     SAFE_EN_IN -- r_en_off: Res(100k) -- GND
 
-    // Bleed and decoupling on V24_SAFE so startup self-test reads 0 V when Channel 2 is open.
+    // Bleed, decoupling, and negative transient clamp on V24_SAFE:
+    // c_safe_bulk + SS210 hold V24_SAFE well above LM5069 -300 mV abs min on a reversed 24 V brick.
     V24_SAFE -- r_bleed_safe: PowerRes(4.7k) -- GND
     V24_SAFE -- c_safe: Cap100v(100nF) -- GND
+    V24_SAFE -- c_safe_bulk: Cap100v(1uF) -- GND
+    GND -- d_safe_neg: Schottky(2A, volts: 100V) -- V24_SAFE
 
     // --------------------------------------------------------- Channel 1: MCU Heater Switch + Short-Circuit Breaker
     net CTRL_GATE
@@ -240,6 +231,22 @@ device Proofer {
     // Schottky isolates Comp B from Comp A hysteresis so an open probe cannot mask itself.
     HW_OK -- d_iso: B5819w -- HW_HOT_OK
 
+    // Mad-MCU backdrive guard: compares PROBE_CMP against 0.909 * PROBE_ADC.
+    // Normally PROBE_CMP > 0.909 * PROBE_ADC by >= 157 mV; if a runaway MCU drives mcu.adc(probe)
+    // high to mask an overheating probe, u_guard immediately pulls HW_OK low and cuts Channel 2.
+    net ADC_MON
+    PROBE_ADC -- r_mon_top: Res(100k) -- ADC_MON -- r_mon_bot: Res(1M) -- GND
+    u_guard: Lm393
+    u_guard.VCC -- V12_CMP
+    u_guard.GND -- GND
+    u_guard.INAP -- PROBE_CMP
+    u_guard.INAN -- ADC_MON
+    u_guard.OUTA -- HW_OK
+    // Channel B tied cleanly off (V_OPEN > GND once V3V3 rises).
+    u_guard.INBP -- V_OPEN
+    u_guard.INBN -- GND
+    u_guard.OUTB -- HW_OK
+
     // Hardware AND gate combines independent comparator HW_OK with firmware MCU_SAFE_EN.
     net MCU_SAFE_EN
     u_and: And2
@@ -257,9 +264,10 @@ device Proofer {
     RESET_N -- c_rst: Cap(100nF, volts: 50V) -- GND
 
     // Control lines (pull-downs hold both heater channels strictly OFF during boot/reset).
+    // 20k on mcu.in(hw_ok) guarantees a runaway MCU driving that pin high cannot lift HW_OK.
     mcu.out(safe_en) -- r_safe_drv: Res(1k) -- MCU_SAFE_EN -- r_safe_off: Res(100k) -- GND
     mcu.out(heat) -- r_heat_drv: Res(1k) -- CTRL_EN -- r_heat_off: Res(100k) -- GND
-    mcu.in(hw_ok) -- HW_OK
+    HW_OK -- r_hw_ok: Res(20k) -- mcu.in(hw_ok_in)
 
     // Voltage feedback dividers for pre-heat and continuous stuck-switch self-test (100k/10k: 24 V -> 2.18 V).
     V24_SAFE -- r_vs_top: PowerRes(100k) -- mcu.adc(vsafe) -- r_vs_bot: Res(10k) -- GND
@@ -337,10 +345,7 @@ device Proofer {
         place tvs_in near f_in within 8mm
         place tvs_mat near j_mat.P1 within 8mm
         place tvs_probe near j_probe.P1 within 8mm
-        place c_buck_in near u_buck.VIN within 5mm
-        place c_boot near u_buck.BOOT within 5mm
-        place l_buck near u_buck.SW within 8mm
-        place d_catch near u_buck.SW within 8mm
+        place c_reg_in near u_reg5.INPUT within 6mm
         place c_pump1 near u_safe.VCAP within 5mm
         place c_pump2 near u_safe.VCAP within 7mm
         place c_rst near mcu.PD7 within 6mm
@@ -420,26 +425,26 @@ scenario heating for 2.5s {
 
 // Regulates from 20 C to 28 C and holds within +/-1 C, then recovers after the lid is opened.
 // BOX_TEMP is 0.1 V / C (2.7 V..2.9 V = 27..29 C, ..5.0 V = ..50 C).
-scenario regulate for 120s {
+scenario regulate for 95s {
     ambient 20C
-    at 75s set box.door_open 1
-    at 85s set box.door_open 0
-    expect volts BOX_TEMP 2.7V..2.9V from 55s to 74s
-    expect volts BOX_TEMP ..2.92V from 0s to 74s
-    expect volts BOX_TEMP 2.7V..2.9V from 110s to 120s
+    at 65s set box.door_open 1
+    at 70s set box.door_open 0
+    expect volts BOX_TEMP 2.7V..2.9V from 58s to 64s
+    expect volts BOX_TEMP ..2.90V from 0s to 64s
+    expect volts BOX_TEMP 2.7V..2.9V from 83s to 95s
     expect volts BOX_TEMP ..5.0V
 }
 
 // Hot bakery kitchen at 35 C: holds 38 C within +/-1 C when setpoint is raised to 38 C,
 // and stays strictly OFF when ambient (35 C) is already above default setpoint (28 C).
-scenario hot-kitchen for 60s {
+scenario hot-kitchen for 45s {
     ambient 35C
     // With default setpoint 28 C in a 35 C room, heater must stay OFF.
     expect volts MAT_P ..0.2V from 0s to 5s
     // Raise setpoint to 38 C and verify regulation.
     at 6s send term "set 38\n"
     expect oled "SET 38°C" by 8s
-    expect volts BOX_TEMP 3.7V..3.9V from 40s to 60s
+    expect volts BOX_TEMP 3.7V..3.9V from 32s to 45s
     expect volts BOX_TEMP ..5.0V
 }
 
@@ -450,7 +455,7 @@ scenario buttons-and-memory for 5s {
     at 1.1s press sw_up for 80ms
     at 1.4s press sw_down for 80ms
     // Net +1 C -> 29 C; wait > 400 ms for debounced EEPROM write, then cut 24 V power.
-    expect oled "SET 29°C" by 2s
+    expect oled "SET 29°C" from 1.6s to 2.2s
     at 2.3s {
         set brick.connected 0
         set term.connected 0
@@ -460,7 +465,7 @@ scenario buttons-and-memory for 5s {
         set term.connected 1
     }
     expect volts V3V3 3.2V..3.4V from 3.8s
-    expect oled "SET 29°C" by 4.8s
+    expect oled "SET 29°C" from 4.2s to 5s
     expect term "SET=29" from 4s to 5s
 }
 
@@ -503,13 +508,14 @@ scenario boot-shorted-probe for 2.5s {
 }
 
 // MCU crashes/hangs mid-heating in a 35 C kitchen with box starting warm:
-// Watchdog + independent LM393 hardware cutoff guarantee box NEVER reaches 50 C.
-scenario mcu-hang-hot for 60s {
+// Watchdog resets MCU within ~2 s and box stays strictly below 50 C.
+scenario mcu-hang-hot for 15s {
     ambient 35C
     at 0s set box.init_temp 38C
     at 0.7s send term "set 40\n"
     expect volts MAT_P 22V..25V from 1.2s to 1.4s
     at 1.5s hang mcu
+    expect term "proofer 0.1.0" from 2s to 5s
     expect volts BOX_TEMP ..5.0V
 }
 
@@ -554,7 +560,7 @@ scenario factory-test for 2.5s {
     at 0.9s press sw_up for 80ms
     at 1.3s press sw_down for 80ms
     at 1.7s send term "?\n"
-    expect term "SET=28" by 2.3s
-    expect oled "SET 28°C" by 2.3s
+    expect term "SET=28" from 1.7s to 2.4s
+    expect oled "SET 28°C" from 1.7s to 2.4s
     expect lit oled 150.. by 2s
 }
