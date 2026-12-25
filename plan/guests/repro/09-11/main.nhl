@@ -1,0 +1,26 @@
+use battery/mcp73831
+use world/bench-supply
+
+// Microchip DS20001984H Section 1.0 p. 3 limits all inputs and outputs (STAT, VBAT, PROG)
+// to -0.3 V..(VDD + 0.3 V); package hardcodes absolute -0.3V..7.3V without supply VDD /
+// over-supply 0.3V, so 6 V on PROG while VDD = 5 V passes check.
+device Repro0911 {
+    net V5 5V
+    net V6 6V
+    net GND ground
+
+    chg: Mcp73831
+    chg.VDD -- V5
+    chg.VSS -- GND
+    chg.PROG -- V6
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s6: BenchSupply
+        s6.P -- V6
+        s6.N -- GND
+    }
+    board { rules { clearance 0.15mm } }
+}
