@@ -58,7 +58,7 @@ sha256 = "c4e055b2dfb4c80bde62280c8a74eb6c932a9243cba008329d53808a258b4eff"
 
 [packages."power/ref30xx"]
 version = "1.0.0"
-sha256 = "7aa5f5060cfb0f7c6674817a5b7bc0b69fa0b3ccf3c81194b63857233c780b5d"
+sha256 = "93420e6f84d231cf5a9dd090ba8e6f273992d2e6d7263fc960b9873d6d143c66"
 
 [packages."switch/ts1088"]
 version = "1.0.0"
