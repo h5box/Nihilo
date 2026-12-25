@@ -116,3 +116,11 @@ part Meter {
     pin 2 B analog
     pin 3 C analog
 }
+
+// Whoever reads a flag; its levels are those of a controller at 3.3 V.
+part Reader {
+    class harness
+    brief "Tells high from low"
+    pin 1 IN input vih 2V vil 0.8V
+    pin 2 GND ground
+}

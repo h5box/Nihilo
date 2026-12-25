@@ -508,3 +508,46 @@ pub fn extremes(
     }
     Ok(!failed.is_empty())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::{Project, compile};
+
+    /// A net that needs ten seconds for its voltage: a board that went through all candidates had it when it was measured, one
+    /// that goes only through those that are left has not. Neither that step nor what follows it is worth anything then.
+    #[test]
+    fn what_comes_too_soon_goes() {
+        let board = "use passive\nuse connector/header\ndevice Board {\n net V 5V\n net GND ground\n net LATE\n plug: Header4\n \
+                     plug.P1 -- V\n plug.P2 -- GND\n plug.P3 -- LATE\n plug.P4 -- GND\n \
+                     V -- r: Res(1M) -- LATE\n LATE -- c: Cap(10uF, volts: 25V) -- GND\n}\n";
+        let mut p = Project::detached();
+        p.overlay.insert(p.manifest.device.hardware.clone(), board.into());
+        let compiled = compile(&p);
+        let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
+        let good = Stand::new(&p, &d, None, &[]).unwrap();
+        let net = |name: &str| d.net_by_name(name).unwrap();
+        let volts = |name: &str| Candidate::new(name.into(), TestAction::MeasureVolts { net: net(name), min: 0.0, max: 0.0 }, 4.0);
+        let on = TestAction::Power { net: net("V"), volts: 5.0, limit_amps: 0.1 };
+        let range = |low: f64, high: f64| vec![Spread { low, high, top: Vec::new() }];
+        let begin = || {
+            let follows = Candidate { after: Some(1), ..volts("V") };
+            vec![Candidate::new("V on".into(), on.clone(), 1.0), volts("LATE"), follows, volts("V")]
+        };
+        let near = || (0..4).map(|_| vec![None]).collect::<Vec<_>>();
+
+        let (mut all, mut notes) = (begin(), Vec::new());
+        let mut found = (vec![range(0.0, 0.0), range(4.9, 5.0), range(4.9, 5.1), range(4.9, 5.1)], near());
+        settle(&good, &mut all, &mut found, &mut notes).unwrap();
+        assert_eq!(all.iter().map(|c| c.step.name.as_str()).collect::<Vec<_>>(), ["V on", "V"]);
+        assert_eq!((found.0.len(), found.1.len()), (2, 2));
+        assert_eq!(notes.iter().map(|n| n.code).collect::<Vec<_>>(), ["Q005"]);
+        assert!(notes[0].message.contains("`LATE`"), "{}", notes[0].message);
+
+        // Where it reads what it has by then, all of them stay.
+        let (mut all, mut notes) = (begin(), Vec::new());
+        let mut found = (vec![range(0.0, 0.0), range(0.0, 1.0), range(4.9, 5.1), range(4.9, 5.1)], near());
+        settle(&good, &mut all, &mut found, &mut notes).unwrap();
+        assert_eq!((all.len(), notes.len()), (4, 0));
+    }
+}

@@ -5,8 +5,8 @@
 //! `NIHILO_PACKAGES=sensor/,power/ap2112k` takes only packages whose path begins so.
 
 use nihilo_ir::{
-    Design, DesignRules, Diag, Face, Fidelity, Footprint, Layout, Need, Net, NetKind, Pad, PadKind, PartClass, PartDef, PinDef, PinKind,
-    PinRef, Placement, Severity, Sourcing,
+    Design, DesignRules, Diag, Element, ElementKind, Face, Fidelity, Footprint, Layout, Need, Net, NetKind, Pad, PadKind, PartClass,
+    PartDef, PinDef, PinKind, PinRef, Placement, Severity, Sourcing,
 };
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
 use nihilo_native::build::build_for;
@@ -751,6 +751,29 @@ fn every_land_pattern_can_be_made() {
     assert_eq!(unmakable(&seed, &def, 0), [""; 0]);
     def.footprints[0].pin1_mark = Some((pad.x, pad.y));
     assert!(unmakable(&seed, &def, 0).iter().any(|w| w.starts_with("F019")));
+}
+
+/// A diode with next to no voltage stands for a way that current takes only once. What `tc_v` says, 2 mV less for each kelvin unless
+/// it is written, is more than all of it: warm by 35 K such a diode conducts both ways.
+#[test]
+fn a_way_that_goes_only_once_stays_one_when_it_is_warm() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    // At 1 mA.
+    let volts = |e: &Element| e.params["n"] * 25.69e-3 * (1.0 + 1e-3 / e.params["is"]).ln();
+    let (mut seen, mut wrong) = (0, BTreeSet::new());
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        for part in &info.parts {
+            for e in part.elements.iter().flatten().filter(|e| e.kind == ElementKind::Diode && e.params["n"] < 0.5 && volts(e) < 0.1) {
+                seen += 1;
+                if e.params["tc_v"] != 0.0 {
+                    wrong.insert(format!("{path}: write `tc_v 0` for {} of {}", e.name, part.def.name));
+                }
+            }
+        }
+    }
+    println!("{seen} diodes with next to no voltage");
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 /// What the rules of the factory say about a part that stands alone, every pin on a net of its own.
