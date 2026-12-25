@@ -31,6 +31,9 @@ enum {
 #define WUTE BIT(10)
 #define WUTIE BIT(14)
 #define RTC_BKP BIT(18)
+/* Pad driver settings for TAMPALRM: inert while all outputs (OSEL, COE, TAMPOE, OUT2EN) are off. */
+#define RTC_TAMPALRM_PU BIT(29)
+#define RTC_TAMPALRM_TYPE BIT(30)
 #define WUTF BIT(2) /* of RTC_SR, RTC_MISR and RTC_SCR */
 
 #define DAY 86400u
@@ -289,7 +292,8 @@ static void write_icsr(nh_part *p, chip *c, uint32_t value) {
 
 static void write_rtc_cr(nh_part *p, chip *c, uint32_t value) {
     rtc *r = &c->rtc;
-    if (value & ~(WUCKSEL | BYPSHAD | WUTE | WUTIE | RTC_BKP))
+    const uint32_t allowed = WUCKSEL | BYPSHAD | WUTE | WUTIE | RTC_BKP | RTC_TAMPALRM_PU | RTC_TAMPALRM_TYPE;
+    if (value & ~allowed)
         refuse(p, "what is set in RTC_CR beside the wake-up timer, BYPSHAD and BKP");
     if ((value ^ r->cr) & WUCKSEL && !(rtc_icsr(c) & WUTWF)) {
         nh_fault(p, "WUCKSEL in RTC_CR takes a new value only while WUTWF in RTC_ICSR is set (" CITE("37.6.7",
@@ -297,7 +301,7 @@ static void write_rtc_cr(nh_part *p, chip *c, uint32_t value) {
         value = (value & ~WUCKSEL) | (r->cr & WUCKSEL);
     }
     bool was = r->cr & WUTE, bypassed = r->cr & BYPSHAD;
-    r->cr = value & (WUCKSEL | BYPSHAD | WUTE | WUTIE | RTC_BKP);
+    r->cr = value & allowed;
     if (bypassed && !(value & BYPSHAD)) {
         r->shown = rtc_count(c);
         r->fresh = rtc_soon(c);

@@ -313,6 +313,20 @@ static void refusals(void) {
     CHECK(get(RCC_CSR) & BIT(29));
 }
 
+/* 08-18: RM0440 37.6.7 / RM0444 30.6.7 — TAMPALRM_TYPE (bit 30) and TAMPALRM_PU (bit 29) only
+ * configure the output pad when an RTC output is enabled; HAL_RTC_Init() writes them with
+ * RTC_OUTPUT_DISABLE (OSEL=0, COE=0, TAMPOE=0, OUT2EN=0). */
+static void output_pad_bits_when_disabled(void) {
+    starts();
+    set(CR, BIT(30) | BIT(29));
+    CHECK(get(CR) == (BIT(30) | BIT(29)));
+    no_fault();
+    set(CR, BIT(21));
+    expect_fault("RTC_CR");
+    set(CR, BIT(31));
+    expect_fault("RTC_CR");
+}
+
 int main(void) {
     RUN(calendar);
     RUN(protection);
@@ -320,5 +334,6 @@ int main(void) {
     RUN(stop);
     RUN(after_a_stop);
     RUN(refusals);
+    RUN(output_pad_bits_when_disabled);
     return verdict();
 }
