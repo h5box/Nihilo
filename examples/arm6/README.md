@@ -38,7 +38,9 @@ simulator is built and `check` looks for ways around the stop.
 | Scenario | What happens | What came out |
 |---|---|---|
 | `move` | to 20, 25, -30, 20, 15, 30 degrees and back | there after 0.7 s, each joint within 0.35 degrees of what it was told; back within 0.3 |
-| `blocked` | something holds the elbow on the way | 0.2 s later `stopped: joint 3 is held by something`; the others stand 0.07 s after that and hold; the base creeps on by 0.1 to 0.2 degrees in a second |
+| `blocked` | something holds the elbow on the way | 0.2 s later `stopped: joint 3 is held by something`; the others stand 0.07 s after that and hold: none turns with as much as 0.1 degrees a second |
+| `caught` | something holds elbow and shoulder | 0.11 s after the first `stopped: joint 3 is held by something`; the elbow stops pressing within a tenth of a second, the shoulder only 0.29 s after the message: until then it presses with 7.7 Nm, then with 0.24 |
+| `finger` | something keeps the wrist from nodding | 0.22 s later `stopped: joint 4 is held by something`; the servo presses with 1.0 Nm for another 0.14 s, then with nothing |
 | `let-go` | the same for 70 ms, then the elbow is free again | it catches up with 2.17 rad/s at most, and all go on: `there` 0.7 s after the order |
 | `cable-cut` | the bus breaks between base and shoulder | 36 ms later `stopped: joint 2 says nothing`; base and wrist hold, shoulder and elbow let go: the shoulder falls from 9 to 62 degrees in 0.4 s |
 | `stop` | the button is pressed on the way | reported after 0.5 ms, 2.5 in another run; all six let go, and the shoulder falls from 9 to 61 degrees in 0.4 s |
@@ -77,8 +79,8 @@ The discs of the gears hold 2.9 times 8 Nm, says `nihilo solids`: once, new and 
 
 The hub refuses to send a joint beyond these ranges.
 
-A joint holds its place like a spring of 120 Nm/rad, and nothing makes up for the weight: stretched out level the shoulder stands 1.0 to 1.4 degrees too low, 6 to 9 mm at the hand,
-and 2.2 degrees with 0.5 kg at the last disc. On the way the three servos of the
+A joint holds its place like a spring of 120 Nm/rad, and the hub adds what the arm itself weighs, so that the spring does not have to give for it: in the test of the hub each joint stands
+within 0.3 degrees of its goal, where the shoulder was 1.4 too low before. What the hand carries the hub does not know: by calculation 0.5 kg at the last disc pull the stretched-out shoulder 0.8 degrees down, 5 mm at the hand. On the way the three servos of the
 wrist are up to 2.2, 1.6 and 4 degrees behind; they are right again when the arm stands.
 
 Each joint alone may go through its whole `range` without a link touching another. Two together may not everywhere: with shoulder and elbow both at -100°,

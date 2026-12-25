@@ -6,7 +6,7 @@ commit that settles it.
 
 In each part the dearest wrong answer comes first. "Run": seen with the program of the tenth train. "Read": seen in our code, or in the maker's document. "Not checked": we have not read that document.
 Where no place is named it is the `package.nhl` of the part. Line numbers are those of 25 December and may have moved.
-Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 05-19, 05-22, 06-42, 06-43, 06-48, 06-49, 10-15, 10-19 and parts of 05-24, 09-36, 10-14, 10-16 (first-train.md).
+Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 05-19, 05-22, 10-15, 10-19 and parts of 05-24, 09-36, 10-14, 10-16 (first-train.md).
 
 ## boards
 - 07-12: a board read from factory files whose paste file for one side is there but empty comes back with solder paste on the bare pads of that side: an empty file is taken for a missing one, crates/nihilo-decompile/src/lands.rs:179. Run. Harm only if it is ordered again from that source.
@@ -81,7 +81,6 @@ All of these refuse programs of others that are right; none makes a false green.
 - `walk` in crates/nihilo-lang/build.rs embeds what tests leave below `registry/`: build from a clean `registry`.
 
 ## robots
-- 06-42, 06-43, 06-48, 06-49 wait for number 6 of the first train: until the new `joint-group` is in, an arm that has stopped goes on pressing on whoever is in its way, or swings back when the push ends.
 - 06-8: a right machine with one channel of `block/stop-two-channels` is refused with J020. Run. STATUS.md says so.
 - A right machine is refused with J020: a contact that opens lets a line rise, an inverter takes the gate away. [NEXT.md, 4; `stop/cases/right-line-that-rises`]
 - Of 2,384 places in random circuits that are cut, 73 are refused as alive, 29 of them for a part of zero ohms at a pin (`stop/left.md`). None of 10,548 that are alive is missed.
