@@ -839,6 +839,8 @@ both connectors, one of them is probably turned round. Or a cable brings a suppl
 so that the current cannot come back. Two boards that only talk to each other get a warning when
 no cable joins their grounds. A net behind a fuse, a bead or a resistor of together no more than 30 ohm at ground
 counts as ground, for that is how a thin wire is kept from carrying the current of a thick one; one behind a capacitor or a diode does not.
+One behind a resistor of up to 1 kohm that nothing but plugs and capacitors touches is no mistake either, but it
+is no common ground: the boards need another wire for that.
 
 ### J003 - Two voltages on one wire
 
