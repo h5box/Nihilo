@@ -145,8 +145,16 @@ impl Init {
             }
             written.push(*file);
         }
-        let text =
-            format!("{name}: {}\n\nnext: `nihilo check`, `nihilo sim`, then make it yours; AGENTS.md says how\n", written.join(", "));
+        // Whoever types the next command stands where this one was typed.
+        let there = match &root {
+            r if r == Path::new(".") => String::new(),
+            r if shown.contains(char::is_whitespace) => format!("`cd \"{}\"`, ", r.display()),
+            r => format!("`cd {}`, ", r.display()),
+        };
+        let text = format!(
+            "{name}: {}\n\nnext: {there}`nihilo check`, `nihilo sim`, then make it yours; AGENTS.md says how\n",
+            written.join(", ")
+        );
         Ok(Outcome { text, result: json!({ "name": name, "root": root, "files": written }), ..Outcome::default() })
     }
 }

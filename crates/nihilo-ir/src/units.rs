@@ -312,6 +312,10 @@ pub fn format_si(value: f64, unit: Unit) -> String {
         return format!("{}{unit_text}", trim(value));
     }
     let mag = value.abs();
+    // It may count something or name it, and four digits are not enough for a name.
+    if unit == Unit::One && (1e3..1e6).contains(&mag) && value.fract() == 0.0 {
+        return format!("{value}");
+    }
     let steps = [(1e9, "G"), (1e6, "M"), (1e3, "k"), (1.0, ""), (1e-3, "m"), (1e-6, "u"), (1e-9, "n"), (1e-12, "p")];
     for (scale, prefix) in steps {
         if mag >= scale * 0.99995 {
@@ -396,6 +400,15 @@ mod tests {
         assert_eq!(format_si(-1e-9, Unit::Metre), "0mm");
         assert_eq!(format_si(-6e-4, Unit::Celsius), "-0.001C");
         assert_eq!(format_si(-1e-3, Unit::Volt), "-1mV");
+    }
+
+    /// Such as that of a vendor of USB devices.
+    #[test]
+    fn a_plain_number_that_may_be_a_name_keeps_its_digits() {
+        for (value, text) in [(4617.0, "4617"), (22336.0, "22336"), (-65535.0, "-65535"), (999.0, "999")] {
+            assert_eq!(format_si(value, Unit::One), text);
+        }
+        assert_eq!((&format_si(2.5e6, Unit::One)[..], &format_si(4617.0, Unit::Ohm)[..]), ("2.5M", "4.617k\u{3a9}"));
     }
 
     #[test]

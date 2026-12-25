@@ -1251,6 +1251,169 @@ fn a_part_is_explained_by_its_name() {
     assert!(help.starts_with("the nearest names are Bss138 of transistor/mosfet, ") && help.matches(" of ").count() == 3, "{help}");
 }
 
+/// What a command does is asked by its name, and a word of the language or a package of the same name does not hide it.
+#[test]
+fn every_command_is_explained_by_its_help() {
+    let said = |args: &[&str]| {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).args(args).output().unwrap();
+        assert!(out.status.success(), "{args:?}: {out:?}");
+        String::from_utf8(out.stdout).unwrap()
+    };
+    // Words of the language, a package, a directory of them, and one that is served apart from the others.
+    for name in ["deploy", "solids", "init", "motion", "firmware", "mcp"] {
+        let (help, text) = (said(&[name, "--help"]), said(&["explain", name]));
+        assert!(text.starts_with(help.trim_end()), "{name}: {text}");
+    }
+    assert!(said(&["explain", "solids"]).contains("from `nihilo explain language`:"));
+    assert!(said(&["explain", "motion"]).contains("use firmware/motion"));
+    assert!(said(&["explain", "firmware"]).contains("\n  firmware/foc "));
+}
+
+/// `world` is no package but where many are.
+#[test]
+fn a_directory_of_packages_is_explained_by_what_is_in_it() {
+    let dir = Dir::new("below");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    for (what, there) in [("world", "world/bench-supply"), ("sensor/", "sensor/sht40"), ("display", "display/tft")] {
+        let v = nihilo(&dir.0, &["explain", what]);
+        let text = v["result"]["text"].as_str().unwrap();
+        let (line, beginning) =
+            (text.lines().find(|l| l.trim_start().starts_with(&format!("{there} "))), format!("{}/", what.trim_end_matches('/')));
+        assert!(line.is_some_and(|l| l.trim().len() > there.len() + 10), "{what}: {text}");
+        let listed: Vec<&str> = text.lines().skip(1).take_while(|l| !l.is_empty()).collect();
+        assert!(listed.len() > 2 && listed.iter().all(|l| l.trim_start().starts_with(&beginning)), "{what}: {text}");
+    }
+    assert_eq!(codes(&nihilo(&dir.0, &["explain", "worl"])), ["E010"]);
+}
+
+/// Each controller has a header of this name: a project means its own, and the others can be asked for.
+#[test]
+fn a_header_of_several_controllers_is_the_one_of_the_project() {
+    let outside = Dir::new("no-project");
+    let chips = ["mcu/ch32v003", "mcu/esp32c3", "mcu/rp2350", "mcu/stm32", "mcu/stm32f4"];
+    let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/esp32c3/test");
+    let text = |at: &Path, what: &str| {
+        let v = nihilo(at, &["explain", what]);
+        assert_eq!(v["ok"], true, "{what}: {v:#}");
+        v["result"]["text"].as_str().unwrap().to_string()
+    };
+    let shown = |text: &str| chips.into_iter().filter(|c| text.contains(&format!("`hal_mcu.h` of package {c}:\n"))).collect::<Vec<_>>();
+    let own = text(&project, "hal_mcu.h");
+    assert_eq!(shown(&own), ["mcu/esp32c3"], "{own}");
+    // Nobody has to guess that there are more, here or without a project.
+    let elsewhere = text(&outside.0, "hal_mcu.h");
+    assert_eq!(shown(&elsewhere), chips, "{elsewhere}");
+    for text in [&own, &elsewhere] {
+        let head = text.split("\n\n").next().unwrap();
+        assert!(
+            chips.iter().filter(|c| !text.contains("of package mcu/esp32c3:\n\n") || **c != "mcu/esp32c3").all(|c| head.contains(c)),
+            "{head}"
+        );
+    }
+    for chip in chips {
+        assert_eq!(shown(&text(&project, &format!("{chip}/hal_mcu.h"))), [chip]);
+    }
+    // What the drivers of a controller share among themselves is not for programs.
+    let list = nihilo(&project, &["explain"]);
+    let headers: Vec<&str> = list["result"]["headers"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert!(headers.contains(&"hal_mcu.h") && headers.contains(&"button.h"));
+    for inner in ["stm32.h", "stm32_io.h", "af_g4.h", "rp2350.h", "irq.h", "uart.h", "esp32c3.h"] {
+        assert!(!headers.contains(&inner), "{inner}");
+    }
+}
+
+/// Whoever types the commands that `init` names must be where they work, and numbers that are names keep their digits.
+#[test]
+fn the_first_steps_are_told_from_where_one_stands() {
+    let dir = Dir::new("first-steps");
+    let next = |args: &[&str]| {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(args).output().unwrap();
+        let text = String::from_utf8(out.stdout).unwrap();
+        text.lines().find_map(|l| l.strip_prefix("next: ")).unwrap_or_else(|| panic!("{text}")).to_string()
+    };
+    assert!(next(&["init", "lamp"]).starts_with("`cd lamp`, `nihilo check`, "));
+    assert!(next(&["init", "my lamp"]).starts_with("`cd \"my lamp\"`, `nihilo check`, "));
+    assert!(next(&["init", "--name", "thing"]).starts_with("`nihilo check`, "));
+    let card = nihilo(&dir.0, &["explain", "mcu/stm32f4"])["result"].to_string();
+    assert!(card.contains(r#""default":"4617""#), "{card}");
+    let shown = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).args(["explain", "mcu/stm32f4"]).output().unwrap();
+    let card = String::from_utf8(shown.stdout).unwrap();
+    let vendor = card.lines().find(|l| l.contains("usb-vendor")).unwrap();
+    assert!(vendor.contains("default 4617"), "{vendor}");
+}
+
+/// `sim` finds the currents that `fab` would, if it plays all scenarios as `fab` does. Until then a draft names the command.
+#[test]
+fn a_draft_after_a_run_by_hand_knows_the_currents() {
+    for (device, how, other) in [(STRIP, "--exact", "--fine"), (STEP_DOWN, "--fine", "--exact")] {
+        let dir = Dir::new(&format!("by-hand{how}"));
+        assert_eq!(with_hardware(&dir, device)["ok"], true);
+        let cache = dir.0.join("cache");
+        let run = |args: &[&str]| nihilo_with(&dir.0, args, &[("NIHILO_CACHE", cache.to_str().unwrap())]);
+        let draft = || {
+            let mut said = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
+            said.current_dir(&dir.0).env("NIHILO_CACHE", &cache).args(["fab", "--draft", "--effort", "1"]);
+            let text = String::from_utf8(said.output().unwrap().stdout).unwrap();
+            assert!(text.contains("a draft: "), "{text}");
+            text.lines().find(|l| l.contains("`nihilo sim --")).map(String::from)
+        };
+        for args in [&["sim"][..], &["sim", other]] {
+            assert_eq!(run(args)["ok"], true);
+            let missing = draft().unwrap_or_else(|| panic!("{args:?} is not what `fab` goes by"));
+            assert!(missing.contains(&format!("`nihilo sim {how}`")), "{missing}");
+        }
+        assert_eq!(run(&["sim", how])["ok"], true);
+        assert_eq!(draft(), None, "after `sim {how}`");
+        // For the same currents `fab` need not lay it out again, and plays nothing again.
+        assert_eq!(run(&["fab", "--draft", "--effort", "1"])["result"]["currents_known"], true);
+    }
+}
+
+/// 24 V to 5 V with a bridge whose pulses `fab` takes the mean of.
+const STEP_DOWN: &str = "use connector/screw-terminal
+use world/bench-supply
+use world/bench-load
+use world/bench-touch
+use block/buck-3a
+use passive
+
+device StepDown {
+    net VIN 24V amps 2A
+    net GND ground
+    net V5 5V amps 4A
+    net GOOD
+    five: Buck5
+    five.vin -- VIN
+    five.gnd -- GND
+    five.vout -- V5
+    five.enable -- VIN
+    five.good -- GOOD
+    V5 -- up: Res(10k) -- GOOD
+    in: Screw2
+    in.P1 -- VIN
+    in.P2 -- GND
+    out: Screw2
+    out.P1 -- V5
+    out.P2 -- GND
+    harness {
+        s: Source(0.02ohm)
+        s.P -- in.P1
+        s.N -- in.P2
+        l: BenchLoad
+        l.P -- out.P1
+        l.N -- out.P2
+    }
+    limits { ambient 0C..25C }
+    board { size 60mm x 50mm; layers 4; test-points none; place in edge left; place out edge right }
+}
+
+scenario works for 12ms {
+    set s.volts 24V
+    set l.amps 1A
+    expect volts V5 4.8V..5.2V from 10ms
+}
+";
+
 /// Whatever firmware includes without having written it can be looked up.
 #[test]
 fn headers_are_explained_by_name() {

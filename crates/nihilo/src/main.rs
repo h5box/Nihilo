@@ -1,32 +1,7 @@
 use clap::Parser;
-use nihilo::{Command, Context, Outcome};
+use nihilo::{Cli, Context, Outcome, Top};
 use std::io::{ErrorKind, Write as _};
-use std::path::PathBuf;
 use std::process::ExitCode;
-
-/// Compiles hardware: one source, simulated as a native program and built as a real device
-#[derive(Parser)]
-#[command(name = "nihilo", version, propagate_version = true)]
-struct Cli {
-    /// Project directory; the current one, or the nearest one above it with a nihilo.toml
-    #[arg(long, short = 'C', global = true, value_name = "DIR", default_value = ".")]
-    dir: PathBuf,
-    /// Print one JSON object instead of text
-    #[arg(long, global = true)]
-    json: bool,
-    #[command(subcommand)]
-    command: Top,
-}
-
-#[derive(clap::Subcommand)]
-enum Top {
-    #[command(flatten)]
-    Command(Command),
-    /// Serve the commands to an agent: MCP over standard input and output
-    Mcp,
-    /// Let a program move the simulation on step by step: requests and answers as lines of JSON over standard input and output
-    Step(nihilo::step::Step),
-}
 
 /// Whoever asked for JSON gets it for a command that cannot be read, too.
 fn misread(e: &clap::Error) -> ExitCode {

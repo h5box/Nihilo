@@ -3,7 +3,7 @@
 use crate::check::checked_machine;
 use crate::hits::Hits;
 use crate::live::{self, Lived, live};
-use crate::stages::{Played, Sound, building, built, by_name, played, running, write_all};
+use crate::stages::{Played, Sound, building, built, by_name, keep_currents, played, running, write_all};
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep};
@@ -174,6 +174,10 @@ impl Sim {
             options.waves.extend(waves.iter().filter(|w| !options.waves.contains(w)).copied().collect::<Vec<_>>());
         }
         let Played { mut runs, kept } = played(&s, &image, &scenarios, fidelity, &options, &mut found, &mut ctx.watch());
+        // With another clock it is another device.
+        if usual.is_none() && self.scenarios.is_empty() {
+            keep_currents(&s, fidelity, &runs);
+        }
         for n in runs.iter_mut().flat_map(|r| &mut r.nodes) {
             n.waves.retain(|w| waves.contains(&w.net));
             n.waves.sort_by_key(|w| waves.iter().position(|net| *net == w.net));
