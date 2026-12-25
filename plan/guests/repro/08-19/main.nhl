@@ -1,0 +1,44 @@
+// Repro 08-19: ESP32-C3 time.c:148 calls periods_begin() immediately on any
+// 0->1 transition of SYSTIMER_TARGETn_CONF_REG.PERIOD_MODE (bit 30) — even
+// when TARGETn_WORK_EN=0 and before SYSTIMER_COMPn_LOAD_REG latches the period
+// — faulting "target 2 of the system timer has a period of 0".
+// Breaks esp-hal PeriodicTimer::start() (esp-hal/src/timer/mod.rs:404-406)
+// and any single-write TARGETn_CONF = PERIOD_MODE | period + COMP_LOAD sequence.
+use mcu/esp32c3
+use passive
+use world/bench-supply
+use world/terminal
+
+device Repro08_19 {
+    brief "ESP32-C3 SYSTIMER PeriodicTimer::start() PERIOD_MODE before COMP_LOAD"
+    board {
+        size 35mm x 35mm
+        place mcu edge top
+    }
+
+    net V3V3 3.3V
+    net GND ground
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.uart(host).tx -- tx: TestPoint
+    mcu.uart(host).rx -- rx: TestPoint
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        pc: Terminal
+        pc.GND -- GND
+        pc.RX -- mcu.uart(host).tx
+        pc.TX -- mcu.uart(host).rx
+    }
+}
+
+scenario run for 120ms {
+    at 0s set supply.volts 3.3V
+    expect pc "DONE" by 100ms
+}

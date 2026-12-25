@@ -1,0 +1,15 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."mcu/stm32"]
+version = "0.1.0"
+sha256 = "315519e3f5ee43c98886d9faa950f4430cee91b867d1e81daffe3064b282f0aa"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "b22381cae9261af12dd204be0165efcb416cde4e6ef162ba8490f9e1c0e01b30"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[pins]

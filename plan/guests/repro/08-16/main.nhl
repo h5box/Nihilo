@@ -1,0 +1,32 @@
+// Repro 08-16: STM32G031/G431/G474 flash.c:232 treats FLASH_CR.OPTLOCK (bit 30)
+// as R/W and refuses+drops any write with bit 30=0 (such as embassy-stm32's
+// regs::cr().write(|w| { w.set_per(true); w.set_pnb(...); })), breaking page erase
+// and programming even though OPTLOCK is set-only (rs) in hardware.
+use mcu/stm32
+use passive
+use world/bench-supply
+
+device Repro08_16 {
+    brief "STM32G031 FLASH_CR page erase written from scratch with OPTLOCK=0"
+    board { size 45mm x 45mm }
+
+    net V3V3 3.3V
+    net GND ground
+    net DONE
+
+    mcu: Stm32g031g8
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    mcu.PA5 -- DONE -- rdone: Res(10k) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+    }
+}
+
+scenario run for 60ms {
+    at 0s set supply.volts 3.3V
+    expect volts DONE 2.5V..3.6V from 45ms
+}

@@ -1,0 +1,44 @@
+// Repro 08-15: STM32F405 and STM32G4/G0 refuse USART_CR2.LBDIE (bit 6) even when
+// LINEN=0, breaking all ChibiOS STM32 serial/UART drivers (USARTv1/v2/v3).
+use mcu/stm32
+use passive
+use world/bench-supply
+use world/terminal
+
+device Repro08_15 {
+    brief "STM32G474 normal async USART2 with CR2.LBDIE=1 and LINEN=0"
+    board { size 45mm x 45mm }
+
+    net V3V3 3.3V
+    net GND ground
+
+    mcu: Stm32g474rb
+    mcu.VBAT -- V3V3
+    mcu.VDD_16 -- V3V3
+    mcu.VDD_32 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDD_64 -- V3V3
+    mcu.VSS_15 -- GND
+    mcu.VSS_31 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSS_63 -- GND
+    mcu.VDDA -- V3V3
+    mcu.VREF -- V3V3
+    mcu.VSSA -- GND
+    mcu.PB8 -- rboot: Res(10k) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        pc: Terminal(115200baud)
+        pc.GND -- GND
+        pc.RX -- mcu.PA2
+        pc.TX -- mcu.PA3
+    }
+}
+
+scenario run for 50ms {
+    at 0s set supply.volts 3.3V
+    expect pc "OK"
+}

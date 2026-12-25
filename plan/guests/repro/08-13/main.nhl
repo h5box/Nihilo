@@ -1,0 +1,40 @@
+// Repro 08-13: STM32F405 ADC_COMMON (0x40012300) checks only RCC_APB2ENR.ADC1EN
+// (bit 8) instead of (ADC1EN | ADC2EN | ADC3EN), faulting HAL_ADC_Init() for ADC2/ADC3.
+use mcu/stm32f4
+use passive
+use world/bench-supply
+
+device Repro08_13 {
+    brief "STM32F405 ADC3 using ADC_CCR without ADC1EN"
+    board { size 45mm x 45mm }
+
+    net V3V3 3.3V
+    net GND ground
+    net DONE
+
+    mcu: Stm32f405rg
+    mcu.VBAT -- V3V3
+    mcu.VDD_19 -- V3V3
+    mcu.VDD_32 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDD_64 -- V3V3
+    mcu.VSS_18 -- GND
+    mcu.VSS_63 -- GND
+    mcu.VDDA -- V3V3
+    mcu.VSSA -- GND
+    mcu.BOOT0 -- rboot: Res(10k) -- GND
+
+    V3V3 -- r1: Res(10k) -- mcu.PA0 -- r2: Res(10k) -- GND
+    mcu.PC7 -- DONE -- rdone: Res(10k) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+    }
+}
+
+scenario run for 50ms {
+    at 0s set supply.volts 3.3V
+    expect volts DONE 2.5V..3.6V from 20ms
+}

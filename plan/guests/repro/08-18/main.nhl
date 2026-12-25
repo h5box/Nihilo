@@ -1,0 +1,43 @@
+// Repro 08-18: STM32G431/G474/G031 rtc.c:292 refuses RTC_CR.TAMPALRM_TYPE
+// (bit 30, RTC_OUTPUT_TYPE_OPENDRAIN) even when all RTC outputs are disabled
+// (OSEL=00, TAMPOE=0, COE=0), faulting every STM32CubeMX / STM32CubeG4 /
+// STM32CubeG0 HAL_RTC_Init() call.
+use mcu/stm32
+use passive
+use world/bench-supply
+
+device Repro08_18 {
+    brief "STM32G474 HAL_RTC_Init writes TAMPALRM_TYPE=1 with RTC_OUTPUT_DISABLE"
+    board { size 45mm x 45mm }
+
+    net V3V3 3.3V
+    net GND ground
+    net DONE
+
+    mcu: Stm32g474rb
+    mcu.VBAT -- V3V3
+    mcu.VDD_16 -- V3V3
+    mcu.VDD_32 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDD_64 -- V3V3
+    mcu.VSS_15 -- GND
+    mcu.VSS_31 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSS_63 -- GND
+    mcu.VDDA -- V3V3
+    mcu.VREF -- V3V3
+    mcu.VSSA -- GND
+    mcu.PB8 -- rboot: Res(10k) -- GND
+    mcu.PA5 -- DONE -- rdone: Res(10k) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+    }
+}
+
+scenario run for 50ms {
+    at 0s set supply.volts 3.3V
+    expect volts DONE 2.5V..3.6V from 35ms
+}

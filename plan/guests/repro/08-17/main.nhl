@@ -1,0 +1,29 @@
+// Repro 08-17: crates/nihilo-native/rt/core.c:1383 deduplicates nh_fault() by the
+// unformatted format string ("%s is not modelled"), so after the first refuse() on
+// an MCU (here DBG), every subsequent unmodelled peripheral (here CRC) is silently
+// suppressed.
+use mcu/stm32
+use passive
+use world/bench-supply
+
+device Repro08_17 {
+    brief "STM32G031 touching two distinct unmodelled blocks (DBG then CRC)"
+    board { size 45mm x 45mm }
+
+    net V3V3 3.3V
+    net GND ground
+
+    mcu: Stm32g031g8
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+    }
+}
+
+scenario run for 20ms {
+    at 0s set supply.volts 3.3V
+}
