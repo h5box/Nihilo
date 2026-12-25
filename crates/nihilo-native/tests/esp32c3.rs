@@ -117,6 +117,29 @@ fn starts_as_in_the_emulator() {
     assert_eq!(comparable(&ours), emulated(&flash, |said| said.contains("done\r\n")));
 }
 
+/// The general timers count, stop, turn and report as in the emulator. With what they start, a divider of 1 and alarms beyond half
+/// of the range are held against the manual (TRM 11.2.1, tables 11.2-1 and 11.2-2, register 11.1): the first two are otherwise in the
+/// emulator.
+#[test]
+fn counts_with_its_general_timers() {
+    let device = include_str!("esp32c3/alone.nhl");
+    let program = include_str!("esp32c3/timers.c");
+    let (ours, log, image) = simulated("timers", device, program);
+    let wrong = |said: &str| said.lines().filter(|l| l.contains(" is ") && !l.ends_with(" right")).map(String::from).collect::<Vec<_>>();
+    assert!(ours.contains("done\r\n") && wrong(&ours).is_empty(), "{ours}\n{log:#?}");
+    let (more, log, _) = simulated("timer-tables", device, &format!("#define TABLES\n{program}"));
+    assert!(more.contains("tables\r\n") && wrong(&more).is_empty(), "{more}\n{log:#?}");
+    let (_, log, _) = simulated("timer-divider", device, &format!("#define CARELESS\n{program}"));
+    assert!(log.iter().any(|l| l.contains("divider of the timer in group 0")), "{log:#?}");
+    if !Path::new(EMULATOR).exists() {
+        eprintln!("skipped: {EMULATOR} is not installed");
+        return;
+    }
+    let flash = fake::own_file("timers.bin");
+    std::fs::write(&flash, flash_of(&image)).unwrap();
+    assert_eq!(comparable(&ours), emulated(&flash, |said| said.contains("done\r\n")));
+}
+
 #[test]
 fn exchanges_words_over_spi() {
     let (said, log, _) = simulated("spi", include_str!("esp32c3/spi.nhl"), include_str!("esp32c3/spi.c"));

@@ -139,6 +139,7 @@ static void sleep_ends(nh_part *p, chip *c) {
             wait_for(c, i, c->held[i] + gone);
     c->systimer.since[0] += gone, c->systimer.since[1] += gone;
     c->mwdt[0].since += gone, c->mwdt[1].since += gone;
+    c->timers[0].since += gone, c->timers[1].since += gone;
     for (int n = 0; n < LEDC_TIMERS; n++)
         c->ledc.timers[n].since += gone, c->ledc.timers[n].end += gone;
     c->sleep = AWAKE;

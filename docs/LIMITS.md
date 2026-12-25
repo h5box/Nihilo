@@ -119,7 +119,8 @@ were written from the same documents: where both misread one, no test shows it.
   in reset, and that they choose another clock for the RTC than the one that stands: the manual forbids both, the chip bears it. `expect fault mcu
   "TIM2 is used"` in a scenario takes such a thing as known. An example of esp-hal runs on the ESP32-C3 and is told one
   thing, that it uses the second timer group without a clock. Two things that it sets do nothing here, which a note says: no access is compared with
-  the protection of memory (PMP) or with the triggers of the core. The general timers of the ESP32-C3 (`TIMG_T0`) are not modelled.
+  the protection of memory (PMP) or with the triggers of the core. Of the general timers of the ESP32-C3 (`TIMG_T0`) three things are assumptions:
+  copying the count takes no time, a timer that stands gives no alarm, and its divider goes on where it stood. No real chip was asked.
   Programs of ESP-IDF, Zephyr and ST's own drivers have not been tried again.
 
 - **Flash without supply.** What a loss of the supply leaves half erased or half written is made up, and the error that the ECC of an STM32 raises

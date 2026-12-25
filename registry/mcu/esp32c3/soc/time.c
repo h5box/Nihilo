@@ -1,5 +1,5 @@
-/* time.c - system timer (TRM chapter 10), watchdogs (chapter 12) and the measurement of the slow
- * oscillator (11.2.5). */
+/* time.c - system timer (TRM chapter 10), general timers (chapter 11), watchdogs (chapter 12) and the measurement of
+ * the slow oscillator (11.2.5). */
 
 /* ----------------------------------------------------------- system timer */
 
@@ -227,23 +227,49 @@ enum {
     TG_RTCCALICFG2,
     TG_REGCLK = 0xfc / 4,
     TG_T0CONFIG = 0,
+    TG_T0LO,
+    TG_T0HI,
+    TG_T0UPDATE,
+    TG_T0ALARMLO,
+    TG_T0ALARMHI,
+    TG_T0LOADLO,
+    TG_T0LOADHI,
+    TG_T0LOAD,
 };
+#define T0_USE_XTAL BIT(9)
+#define T0_ALARM_EN BIT(10)
+#define T0_DIVIDER_RST BIT(12)
+#define T0_DIVIDER(config) ((config) >> 13 & 0xffff)
+#define T0_AUTORELOAD BIT(29)
+#define T0_INCREASE BIT(30)
+#define T0_EN BIT(31)
+#define T0_CONFIG_CAN (T0_USE_XTAL | T0_ALARM_EN | T0_DIVIDER_RST | 0xffffu << 13 | T0_AUTORELOAD | T0_INCREASE | T0_EN)
+#define T0_HIGH_BITS 0x3fffffu
+#define T0_MASK (BIT64(54) - 1)
+#define TIMER_CLK_IS_ACTIVE BIT(30)
 #define WDT_KEY 0x50d83aa1u
 #define TG_WDT_FLASHBOOT BIT(14)
 #define TG_WDT_USE_XTAL BIT(21)
 #define TG_WDT_UPDATE BIT(22)
 #define WDT_EN BIT(31)
+#define TG_INT_T0 BIT(0)
 #define TG_INT_WDT BIT(1)
 #define CALI_CYCLING BIT(12)
 #define CALI_RDY BIT(15)
 #define CALI_START BIT(31)
 #define CALI_TIMEOUT BIT(0) /* in the last of its three registers */
 
-/* The timers themselves are left out. */
 #define TG_WDTCONFIG0_CAN (TG_WDT_FLASHBOOT | 63 << 15 | TG_WDT_USE_XTAL | TG_WDT_UPDATE | 0xff800000)
 static const reg timg_regs[] = {
-    /* The timer itself is not modelled, only the choice of its clock. */
-    {TG_T0CONFIG, 1, PLAIN, 0x60002000, BIT(9), "TIMG_T0CONFIG_REG"},
+    {TG_T0CONFIG, 1, PLAIN, 0x60002000, T0_CONFIG_CAN, "TIMG_T0CONFIG_REG"},
+    {TG_T0LO, 2, PLAIN, 0, 0, "TIMG_T0LO_REG and TIMG_T0HI_REG"},
+    /* It says that the count has been copied, which takes no time here. */
+    {TG_T0UPDATE, 1, ACTS, 0, ~0u, "TIMG_T0UPDATE_REG"},
+    {TG_T0ALARMLO, 1, PLAIN, 0, ~0u, "TIMG_T0ALARMLO_REG"},
+    {TG_T0ALARMHI, 1, PLAIN, 0, T0_HIGH_BITS, "TIMG_T0ALARMHI_REG"},
+    {TG_T0LOADLO, 1, PLAIN, 0, ~0u, "TIMG_T0LOADLO_REG"},
+    {TG_T0LOADHI, 1, PLAIN, 0, T0_HIGH_BITS, "TIMG_T0LOADHI_REG"},
+    {TG_T0LOAD, 1, ACTS, 0, ~0u, "TIMG_T0LOAD_REG"},
     {TG_WDTCONFIG0, 1, PLAIN, 0x4c000, TG_WDTCONFIG0_CAN, "TIMG_WDTCONFIG0_REG"},
     {TG_WDTCONFIG1, 1, PLAIN, 0x10000, 0xffff0001, "TIMG_WDTCONFIG1_REG"},
     {TG_WDTCONFIG2, 1, PLAIN, 26000000, ~0u, "TIMG_WDTCONFIG2_REG"},
@@ -253,7 +279,7 @@ static const reg timg_regs[] = {
     {TG_WDTWPROTECT, 1, PLAIN, WDT_KEY, ~0u, "TIMG_WDTWPROTECT_REG"},
     {TG_RTCCALICFG, 1, SHOWN, 0x13000, 0xfffff000, "TIMG_RTCCALICFG_REG"},
     {TG_RTCCALICFG1, 1, SHOWN, 0, 0, "TIMG_RTCCALICFG1_REG"},
-    {TG_INT_ENA, 1, PLAIN, 0, TG_INT_WDT, "TIMG_INT_ENA_TIMERS_REG"},
+    {TG_INT_ENA, 1, PLAIN, 0, TG_INT_T0 | TG_INT_WDT, "TIMG_INT_ENA_TIMERS_REG"},
     {TG_INT_RAW, 1, PLAIN, 0, 0, "TIMG_INT_RAW_TIMERS_REG"},
     {TG_INT_ST, 1, SHOWN, 0, 0, "TIMG_INT_ST_TIMERS_REG"},
     {TG_INT_CLR, 1, ACTS, 0, ~0u, "TIMG_INT_CLR_TIMERS_REG"},
@@ -362,7 +388,101 @@ static void watchdog_feed(chip *c, watchdog *w) {
 }
 
 static void timg_irqs(chip *c, int n) {
-    source(c, n ? SOURCE_TG1_WDT : SOURCE_TG0_WDT, c->timg[n][TG_INT_RAW] & c->timg[n][TG_INT_ENA]);
+    uint32_t on = c->timg[n][TG_INT_RAW] & c->timg[n][TG_INT_ENA];
+    source(c, n ? SOURCE_TG1_T0 : SOURCE_TG0_T0, on & TG_INT_T0);
+    source(c, n ? SOURCE_TG1_WDT : SOURCE_TG0_WDT, on & TG_INT_WDT);
+}
+
+/* -------------------------------------------------------- general timers */
+
+/* What a count of the timer lasts as its registers stand, or 0 while it stands. TRM 11.2.1: a divider of 1 is 2. */
+static nh_time general_tick(const chip *c, int n) {
+    uint32_t config = c->timg[n][TG_T0CONFIG], divider = T0_DIVIDER(config);
+    if (!(config & T0_EN) || !(c->timg[n][TG_REGCLK] & TIMER_CLK_IS_ACTIVE))
+        return 0;
+    return (config & T0_USE_XTAL ? XTAL_PS : apb_period(c)) * (!divider ? 0x10000 : divider == 1 ? 2 : divider);
+}
+
+/* Its count is that of now. `up`: the way it went until now. */
+static void general_counts(chip *c, int n, bool up) {
+    timer *t = &c->timers[n];
+    if (!t->tick)
+        return;
+    uint64_t counts = (c->now - t->since) / t->tick;
+    t->count = (up ? t->count + counts : t->count - counts) & T0_MASK;
+    t->since += counts * t->tick;
+}
+
+static bool general_up(const chip *c, int n) {
+    return c->timg[n][TG_T0CONFIG] & T0_INCREASE;
+}
+
+/* After general_counts(): when the alarm comes. TRM tables 11.2-1 and 11.2-2: one that has gone by, by less than half
+ * of the range, comes at once. One of a timer that stands waits until it counts, which the manual does not say. */
+static void general_plan(chip *c, int n) {
+    const uint32_t *r = c->timg[n];
+    const timer *t = &c->timers[n];
+    nh_time when = NEVER;
+    if (t->tick && r[TG_T0CONFIG] & T0_ALARM_EN) {
+        uint64_t alarm = (uint64_t)r[TG_T0ALARMHI] << 32 | r[TG_T0ALARMLO];
+        uint64_t left = (general_up(c, n) ? alarm - t->count : t->count - alarm) & T0_MASK;
+        when = !left || left > BIT64(53) ? c->now : t->since + ticks_time(t->tick, left);
+    }
+    wait_for(c, WAIT_TIMER + n, when);
+}
+
+/* The clock may be another now, or may have been switched. The divider keeps what it has counted while the timer
+ * stands. */
+static void general_clocks(chip *c, int n) {
+    timer *t = &c->timers[n];
+    nh_time tick = general_tick(c, n);
+    general_counts(c, n, general_up(c, n));
+    if (tick != t->tick) {
+        nh_time into = t->tick ? c->now - t->since : t->into;
+        t->into = into;
+        t->since = c->now - (tick && into >= tick ? tick - 1 : into);
+        t->tick = tick;
+    }
+    if (!c->dozes)
+        general_plan(c, n);
+}
+
+static void general_set(chip *c, int n) {
+    const uint32_t *r = c->timg[n];
+    c->timers[n].count = (uint64_t)r[TG_T0LOADHI] << 32 | r[TG_T0LOADLO];
+}
+
+static void general_due(chip *c, int n) {
+    uint32_t *r = c->timg[n];
+    general_counts(c, n, general_up(c, n));
+    r[TG_INT_RAW] |= TG_INT_T0;
+    r[TG_T0CONFIG] &= ~T0_ALARM_EN;
+    if (r[TG_T0CONFIG] & T0_AUTORELOAD)
+        general_set(c, n);
+    timg_irqs(c, n);
+}
+
+static void general_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, uint32_t value) {
+    uint32_t *r = c->timg[n];
+    timer *t = &c->timers[n];
+    general_counts(c, n, at == TG_T0CONFIG ? old & T0_INCREASE : general_up(c, n));
+    if (at == TG_T0CONFIG) {
+        if (old & value & T0_EN && (T0_DIVIDER(old ^ value) || value & T0_DIVIDER_RST))
+            nh_fault(
+                p,
+                "the divider of the timer in group %d is changed or reset while the timer counts, and what comes of "
+                "that nobody can tell (TRM 11.2.1): clear TIMG_T0_EN first",
+                n);
+        r[at] = value & ~T0_DIVIDER_RST;
+        if (value & T0_DIVIDER_RST)
+            t->since = c->now, t->into = 0;
+    } else if (at == TG_T0UPDATE) {
+        r[TG_T0LO] = (uint32_t)t->count;
+        r[TG_T0HI] = (uint32_t)(t->count >> 32);
+    } else if (at == TG_T0LOAD) {
+        general_set(c, n);
+    }
+    general_clocks(c, n);
 }
 
 static void rtc_irqs(chip *c) {
@@ -495,7 +615,13 @@ static bool timg_open(const chip *c, int n, uint32_t at) {
 
 static void timg_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, uint32_t value) {
     uint32_t *r = c->timg[n];
-    if (at == TG_WDTCONFIG0) {
+    if (at <= TG_T0LOAD) {
+        general_wrote(p, c, n, at, old, value);
+        return;
+    }
+    if (at == TG_REGCLK) {
+        general_clocks(c, n);
+    } else if (at == TG_WDTCONFIG0) {
         r[at] = value & ~TG_WDT_UPDATE;
         if (!(old & WDT_EN) && value & WDT_EN)
             watchdog_feed(c, &c->mwdt[n]);
@@ -514,6 +640,8 @@ static void timg_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
 
 static void timg_reset(chip *c, int n) {
     c->mwdt[n] = (watchdog){.since = c->now};
+    c->timers[n] = (timer){.since = c->now};
+    general_plan(c, n);
     if (!n) {
         wait_for(c, WAIT_CALIBRATION, NEVER);
         c->calibrates_since = c->now;

@@ -60,6 +60,8 @@ static void clocks_changed(nh_part *p, chip *c) {
     uart_clock(p, c, 1);
     ledc_clock(p, c);
     watchdogs_plan(c);
+    general_clocks(c, 0);
+    general_clocks(c, 1);
 }
 
 /* What a line of 32 bytes takes from the flash into the cache, besides what the core draws: LINE_CHARGE is measured

@@ -40,7 +40,7 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 - `--test chain`, `from_nothing`, was red once on 25 December and green three times after it: cause unknown.
 
 ## chips
-- ESP32-C3: the general timers `TIMG_T0` are not modelled; schedulers for esp-hal and ESP-IDF run from them. PMP and triggers hold what is written, and nothing is compared with them.
+- ESP32-C3: PMP and triggers hold what is written, and nothing is compared with them.
 - What a temperature below zero does to a display or to what goes out by radio nobody compares (R029 looks at terminals and at the pins of controllers).
 - The USB firmware of the STM32G4 reports ST's vendor number 0483: nobody may sell a product with it.
 

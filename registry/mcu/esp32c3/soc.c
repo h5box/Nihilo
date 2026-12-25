@@ -123,6 +123,10 @@ static void happens(nh_part *p, chip *c, int what) {
     case WAIT_RECEIVE + 1:
         receive_due(c, what - WAIT_RECEIVE);
         break;
+    case WAIT_TIMER:
+    case WAIT_TIMER + 1:
+        general_due(c, what - WAIT_TIMER);
+        break;
     case WAIT_MWDT:
     case WAIT_MWDT + 1:
         mwdt_due(c, what - WAIT_MWDT);

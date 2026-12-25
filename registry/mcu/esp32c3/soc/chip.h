@@ -43,8 +43,10 @@ enum {
     SOURCE_RTC = 27,
     SOURCE_RMT = 28,
     SOURCE_I2C = 29,
-    SOURCE_TG0_WDT = 33,
-    SOURCE_TG1_WDT = 35,
+    SOURCE_TG0_T0 = 32,
+    SOURCE_TG0_WDT,
+    SOURCE_TG1_T0,
+    SOURCE_TG1_WDT,
     SOURCE_SYSTIMER = 37, /* the first of three */
     SOURCE_ADC = 43,
     SOURCE_DMA = 44, /* the first of three */
@@ -74,7 +76,8 @@ enum {
 enum {
     WAIT_SYSTIMER,
     WAIT_ALARMS = WAIT_SYSTIMER + 3,
-    WAIT_SEND = WAIT_ALARMS,
+    WAIT_TIMER = WAIT_ALARMS, /* the general timers */
+    WAIT_SEND = WAIT_TIMER + 2,
     WAIT_RECEIVE = WAIT_SEND + 2,
     WAIT_MWDT = WAIT_RECEIVE + 2,
     WAIT_RWDT = WAIT_MWDT + 2,
@@ -254,6 +257,14 @@ typedef struct watchdog {
     uint8_t stage;
 } watchdog;
 
+/* The general timer of a timer group */
+typedef struct timer {
+    uint64_t count;
+    nh_time since; /* when it had that, less what its divider had counted by then */
+    nh_time tick;  /* what a count lasts, 0 while it stands */
+    nh_time into;  /* what the divider has counted, while it stands */
+} timer;
+
 typedef struct chip {
     nh_cpu cpu; /* has to be first */
     uint8_t ram[RAM_BYTES];
@@ -371,6 +382,7 @@ typedef struct chip {
     uint8_t regulators[16], pll[16], reference[16];
     uint32_t syscon[SYSCON_WORDS], lone[LONE_REGS];
     uint32_t adc_code; /* of the conversion under way */
+    timer timers[2];
     watchdog mwdt[2], rwdt;
     nh_time swd_fed;
 } chip;
