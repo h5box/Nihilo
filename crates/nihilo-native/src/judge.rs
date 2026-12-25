@@ -186,6 +186,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     hanging(d, runs, &mut out);
     unwatched(d, runs, &mut out);
     too_fine(d, runs, &mut out);
+    untold(d, runs, &mut out);
     crossed(d, runs, &mut out);
     fights(d, runs, &mut out);
     loose(d, runs, &mut out);
@@ -924,6 +925,76 @@ fn loose(d: &Design, runs: &[SimReport], out: &mut Diags) {
     }
 }
 
+/// Pins that read a few millivolts and do not say how finely, so that nobody has computed their nets better than others.
+fn untold(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// What a net is off by when it counts as settled, and what a difference of so many of them is off by, V.
+    const OFF: f64 = 10e-6;
+    const FEW: f64 = 500.0 * OFF;
+    /// What two nets may differ by that are the same to the part, V.
+    const NOTHING: f64 = 1e-6;
+    let resolves = |net: NetId| {
+        let on = |(p, i): (PartId, usize)| d.parts[p].pins[i] == Some(net) && d.def(p).pins[i].resolution.is_some();
+        (0..d.parts.len()).flat_map(|p| (0..d.parts[p].pins.len()).map(move |i| (p, i))).any(on)
+    };
+    // A converter hears and answers on digital pins; an amplifier does not.
+    let tells = |def: &PartDef| {
+        let any = |kinds: &[PinKind]| def.pins.iter().any(|p| kinds.contains(&p.kind));
+        any(&[PinKind::Input, PinKind::Bidir]) && any(&[PinKind::Output, PinKind::OpenDrain, PinKind::Bidir])
+    };
+    // What the part puts out itself it only reads back.
+    let feeds = |p: PinRef| {
+        let out = |kind| match kind {
+            ElementKind::Supply => Some(0),
+            ElementKind::Ldo => Some(1),
+            ElementKind::Opamp | ElementKind::Sense => Some(2),
+            _ => None,
+        };
+        d.parts[p.part].elements.iter().any(|e| out(e.kind).is_some_and(|i: usize| e.nodes[i] == Node::Pin(p.pin)))
+    };
+    // The net of an input that measures, if nobody has it computed finely.
+    let coarse = |p: PinRef| {
+        let net = d.parts[p.part].pins[p.pin]?;
+        let measures = d.def(p.part).pins[p.pin].kind == PinKind::Analog && d.nets[net].kind == NetKind::Signal;
+        let measures = measures && tells(d.def(p.part)) && !feeds(p);
+        (measures && !resolves(net)).then_some(net)
+    };
+    let mut most: BTreeMap<PinRef, (Read, &SimReport)> = BTreeMap::new();
+    for r in runs {
+        for (pin, read) in r.nodes.iter().flat_map(|n| &n.pins).filter_map(|s| Some((s.pin, s.read?))) {
+            if most.get(&pin).is_none_or(|(m, _)| read.apart > m.apart) {
+                most.insert(pin, (read, r));
+            }
+        }
+    }
+    let mut told = BTreeSet::new();
+    for (&pin, (read, r)) in &most {
+        if !(NOTHING..FEW).contains(&read.apart)
+            || told.contains(&pin)
+            || coarse(pin).is_none()
+            || read.from.is_some_and(|p| coarse(p).is_none())
+        {
+            continue;
+        }
+        told.extend(read.from);
+        let path = d.pin_path(pin);
+        let from = read.from.map_or("ground".to_string(), |p| d.pin_path(p));
+        let [volts, off] = [read.apart, OFF].map(|v| format_si(v, Unit::Volt));
+        out.push(
+            Diag::warning(
+                "S039",
+                format!("{path} never measures more than {volts} against {from}, as in `{}`, and does not say how finely: the simulation only computes these nets to some {off}", r.scenario),
+            )
+            .at_opt(d.parts[pin.part].origin.as_ref())
+            .about(path)
+            .help(format!(
+                "write `resolution` behind such pins of {}: one step at the largest gain, or the noise if that is more, for example `resolution 100nV`; until then do not believe what this part measures",
+                d.def(pin.part).name
+            ))
+            .data(serde_json::json!({ "volts": read.apart, "from": from, "scenario": r.scenario })),
+        );
+    }
+}
+
 /// Transistors one above the other that conduct together again and again, in the run in which that
 /// makes the most heat.
 fn crossed(d: &Design, runs: &[SimReport], out: &mut Diags) {
@@ -1178,6 +1249,7 @@ mod tests {
                 clamp_sustained_amps: 0.0,
                 doubtful: 0,
                 held: true,
+                read: None,
             })
             .collect();
         let node = NodeReport { pins, parts: vec![PartStress::default(); d.parts.len()], ..NodeReport::default() };

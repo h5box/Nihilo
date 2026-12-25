@@ -285,7 +285,8 @@ point. Closed chains and a base that moves cannot be said.
 - Supplies that vary (`net VIN 8V..25V`) are checked at both ends, all of them at the lower one together and at the upper one together:
   a mistake that needs one at its lower end and another at its upper is not seen. No scenario is run at the ends by itself.
 - Nets are solved to about 10 µV, and finer where a pin says how fine it reads (`resolution`,
-  docs/LANGUAGE.md). A converter whose package does not say so shows wrong last digits without a word.
+  docs/LANGUAGE.md). A converter whose package does not say so shows wrong last digits: `S039` names it if it never measured more
+  than 5 mV, and nobody is told above that, where they are less than 1 part in 500.
   What hangs on a supply that moves hears of it when that is off by 1 mV, with `--exact` 0.1 mV; the net of a
   pin with `resolution` when it is off by that, but by no less than 50 µV, and where nothing but resistors, switches and one
   capacitor hangs on that net, the pin gets the supplies as they are when it looks. `S025` tells when that is too coarse for

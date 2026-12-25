@@ -1490,6 +1490,16 @@ to the supply, or a net of its own for each. Overlaps of less than 20 ns do not 
 time to let go. An open drain that lets go, a resistor that pulls and a supply are no outputs here. An output behind a resistor of its own
 and one on another board are not looked at.
 
+### S039 - A part does not say how finely it measures
+
+A model read a voltage of less than 5 mV, against ground or against the closest other pin that it read at the same moment, and never a larger one in any of these runs.
+The package of the part has no `resolution` behind these pins, so their nets are solved as all others are, to some 10 uV. That is
+too much for a load cell, a thermocouple or a shunt: a scale showed 482 g for 500 g. Write `resolution` behind the inputs in the
+package, with one step of the converter at its largest gain or its noise if that is more, and the nets are solved to a tenth of it. Whoever does measure no finer
+than 10 uV writes that, and the message is gone. Asked
+of parts that hear and answer on digital pins, and not of a pin that the part feeds itself: an amplifier or the output of a
+converter from numbers to volts reads back what it does, and nobody computes with that. S025 tells when `resolution` is there and the simulation cannot keep up with it.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board

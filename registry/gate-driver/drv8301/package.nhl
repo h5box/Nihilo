@@ -52,17 +52,18 @@ part Drv8301 {
     pin 33 SN1 analog absolute -0.6V..0.6V required
     // The document has no ratings for the pins at the transistors, and SH_x goes a diode below ground at every pulse:
     // -5 V is an estimate, what the DRV8323 bears; 65 V is what PVDD1 bears.
-    pin 34 SL_C analog required
+    // Only the drop over a transistor is compared here, in steps of some mV.
+    pin 34 SL_C analog resolution 1mV required
     pin 35 GL_C passive
     pin 36 SH_C analog absolute -5V..65V required
     pin 37 GH_C passive
     pin 38 BST_C passive required
-    pin 39 SL_B analog required
+    pin 39 SL_B analog resolution 1mV required
     pin 40 GL_B passive
     pin 41 SH_B analog absolute -5V..65V required
     pin 42 GH_B passive
     pin 43 BST_B passive required
-    pin 44 SL_A analog required
+    pin 44 SL_A analog resolution 1mV required
     pin 45 GL_A passive
     pin 46 SH_A analog absolute -5V..65V required
     pin 47 GH_A passive
@@ -222,17 +223,17 @@ part Drv8302 {
     pin 33 SN1 analog absolute -0.6V..0.6V required
     // The document has no ratings for the pins at the transistors, and SH_x goes a diode below ground at every pulse:
     // -5 V is an estimate, what the DRV8323 bears; 65 V is what PVDD1 bears.
-    pin 34 SL_C analog required
+    pin 34 SL_C analog resolution 1mV required
     pin 35 GL_C passive
     pin 36 SH_C analog absolute -5V..65V required
     pin 37 GH_C passive
     pin 38 BST_C passive required
-    pin 39 SL_B analog required
+    pin 39 SL_B analog resolution 1mV required
     pin 40 GL_B passive
     pin 41 SH_B analog absolute -5V..65V required
     pin 42 GH_B passive
     pin 43 BST_B passive required
-    pin 44 SL_A analog required
+    pin 44 SL_A analog resolution 1mV required
     pin 45 GL_A passive
     pin 46 SH_A analog absolute -5V..65V required
     pin 47 GH_A passive

@@ -288,6 +288,19 @@ pub struct PinStress {
     /// Whether the part ever drove its net here or pulled it to a side.
     #[serde(default)]
     pub held: bool,
+    /// What the model of the part has read here, if it did.
+    #[serde(default)]
+    pub read: Option<Read>,
+}
+
+/// How far from what a part reads at one pin the closest is that it reads at another net at the same moment, or
+/// ground: the moment at which that was most.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Read {
+    /// V
+    pub apart: f64,
+    /// None for ground.
+    pub from: Option<PinRef>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
