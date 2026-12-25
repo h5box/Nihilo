@@ -1,4 +1,5 @@
 use passive
+use diode/b5819w
 use power/lmr14050
 use power/ap63205
 use world/bench-supply
@@ -7,7 +8,7 @@ use world/bench-supply
 //    and BOOT to SW to 5.5 V (package uses Rev. A 7 V and omits BOOT over-supply).
 // 2) Diodes DS41326 Rev. 3-2 (AP63205) p. 4 limits BST to SW + 6.0 V, and 12 other
 //    registry/power/ bucks/controllers omit supply/over-supply on BOOT/BST/VCAP/GATE.
-// Both Lmr14050.FB = 6.5 V and Ap63205.BST = 24 V at SW = 5 V pass check on 39656822.
+// Both Lmr14050.FB = 6.5 V and Ap63205.BST = 24 V at SW = 5 V pass check on 33ef6d4b.
 device Repro0933 {
     net VIN 24V
     net V65 6.5V
@@ -28,6 +29,9 @@ device Repro0933 {
     r1.BOOT -- BOOT1
     r1.RT_SYNC -- RT1
     r1.SS -- SS1
+    d1: B5819w
+    d1.A -- GND
+    d1.K -- SW1
     SW1 -- l1: Res(1ohm) -- V5
     RT1 -- rrt: Res(49.9k) -- GND
     SS1 -- css: Cap(10nF, volts: 10V) -- GND

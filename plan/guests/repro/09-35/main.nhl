@@ -1,0 +1,31 @@
+use passive
+use sensor/mlx90614
+use world/bench-supply
+
+// Melexis MLX90614 DOC#3901090614 Rev. 021 (June 2026) Table 3 p. 7 gives
+// VREVERSE = -0.4 V on each pin (including SCL and SDA), and Table 7 p. 9 gives
+// fixed VIN_L max = 0.6 V. Both Mlx90614 and Mlx90614Bcc omit absolute -0.4V..
+// on SCL and SDA (so -1 V on SCL passes check) and use ratiometric vil 0.17.
+// Separately, Mlx90614Bcc (xCx gradient-compensated) shares mlx90614_drv.c
+// which only updates EEPROM 0x04 and omits EEPROM 0x0F (Melexis AN 390119061405).
+device Repro0935 {
+    net V3 3.3V
+    net VNEG -1V
+    net GND ground
+
+    s: Mlx90614Bcc
+    s.VDD -- V3
+    s.VSS -- GND
+    s.SCL -- VNEG
+    s.SDA -- VNEG
+
+    harness {
+        p3: BenchSupply
+        p3.P -- V3
+        p3.N -- GND
+        pneg: BenchSupply
+        pneg.P -- VNEG
+        pneg.N -- GND
+    }
+    board { rules { clearance 0.15mm } }
+}

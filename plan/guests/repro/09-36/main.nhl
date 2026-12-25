@@ -1,0 +1,65 @@
+use passive
+use power/tps55288
+use world/bench-supply
+
+// TI TPS55288 SLVSF01B (Dec 2020) Section 6.1 p. 5 limits:
+// - DRL1, SCL, SDA, ILIM, FSW, COMP, FB/INT, MODE, CDC, DITH/SYNC: -0.3..VCC+0.3 V (and 6 V)
+// - DRH1, BOOT1: SW1-0.3..SW1+6 V; BOOT2: SW2-0.3..SW2+6 V; ISP, ISN: VOUT-6..VOUT+6 V
+// All relative supply/over-supply limits are omitted in registry/power/tps55288/package.nhl,
+// so SCL/SDA = 5.8 V at VCC = 5.2 V (> 5.5 V), BOOT1 = 40 V at SW1 = 5 V (> 11 V), and
+// ISP = 20 V at VOUT = 12 V (> 18 V) all pass check cleanly.
+device Repro0936 {
+    net VIN 12V
+    net VOUT 12V
+    net VCC 5.2V
+    net V5 5V
+    net V58 5.8V
+    net V20 20V
+    net V40 40V
+    net GH
+    net GL
+    net GND ground
+
+    u: Tps55288
+    u.VIN -- VIN
+    u.PGND -- GND
+    u.AGND -- GND
+    u.VOUT -- VOUT
+    u.VCC -- VCC
+    u.EN_UVLO -- V5
+    u.SCL -- V58
+    u.SDA -- V58
+    u.DR1L -- GL -- rgl: Res(10k) -- GND
+    u.DR1H -- GH -- rgh: Res(100k) -- GND
+    u.SW1 -- V5
+    u.BOOT1 -- V40
+    u.SW2 -- VOUT
+    u.BOOT2 -- VOUT
+    u.ISP -- V20
+    u.ISN -- VOUT
+    u.DITH_SYNC -- GND
+    u.FSW -- GND
+    u.FB_INT -- GND
+    u.MODE -- GND
+    u.ILIM -- GND
+    u.COMP -- GND
+
+    harness {
+        s12: BenchSupply
+        s12.P -- VIN
+        s12.N -- GND
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s58: BenchSupply
+        s58.P -- V58
+        s58.N -- GND
+        s20: BenchSupply
+        s20.P -- V20
+        s20.N -- GND
+        s40: BenchSupply
+        s40.P -- V40
+        s40.N -- GND
+    }
+    board { rules { clearance 0.15mm } }
+}
