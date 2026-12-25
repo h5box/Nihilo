@@ -1,0 +1,42 @@
+# Blind second reading of 5 sampled products per catalog (Cap, Res, PowerRes):
+# - Samsung Electro-Mechanics MLCC product pages (product.samsungsem.com/mlcc/CL*.do; rated voltage is a part param, not a rating line)
+# - Fenghua (FH) MLCC datasheet, p. 5 (X7R -55 C..125 C, 50 V)
+# - UNI-ROYAL Thick Film Chip Resistors datasheet, pp. 4-5 (0603: 1/10 W, 75 V; 1206: 1/4 W, 200 V; 2512: 1 W, 200 V; -55 C..155 C)
+# - YAGEO RL series datasheet, p. 5 (RL1206: 1/4 W, -55 C..155 C; no 200 V working voltage stated, V = sqrt(P*R))
+# - YAGEO RC_L series datasheet, p. 6 (RC1206: 1/4 W, 200 V, -55 C..155 C)
+part,what,pin,low,high,page
+CL10C100JB8NNNC,ambient,,-55C,125C,1
+0603B222K500NT,ambient,,-55C,125C,5
+CL10A474KB8NNNC,ambient,,-55C,85C,1
+CL21B106KOQNNNE,ambient,,-55C,125C,1
+0603B682K500NT,ambient,,-55C,125C,5
+0603WAF100KT5E,watts,,,100mW,4
+0603WAF100KT5E,volts,,,75V,5
+0603WAF100KT5E,ambient,,-55C,155C,5
+0603WAF3300T5E,watts,,,100mW,4
+0603WAF3300T5E,volts,,,75V,5
+0603WAF3300T5E,ambient,,-55C,155C,5
+0603WAF5101T5E,watts,,,100mW,4
+0603WAF5101T5E,volts,,,75V,5
+0603WAF5101T5E,ambient,,-55C,155C,5
+0603WAF4702T5E,watts,,,100mW,4
+0603WAF4702T5E,volts,,,75V,5
+0603WAF4702T5E,ambient,,-55C,155C,5
+0603WAF1242T5E,watts,,,100mW,4
+0603WAF1242T5E,volts,,,75V,5
+0603WAF1242T5E,ambient,,-55C,155C,5
+RL1206FR-070R56L,watts,,,250mW,5
+RL1206FR-070R56L,volts,,,,-
+RL1206FR-070R56L,ambient,,-55C,155C,5
+25121WF100KT4E,watts,,,1W,4
+25121WF100KT4E,volts,,,200V,5
+25121WF100KT4E,ambient,,-55C,155C,5
+1206W4F1000T5E,watts,,,250mW,4
+1206W4F1000T5E,volts,,,200V,5
+1206W4F1000T5E,ambient,,-55C,155C,5
+1206W4F1001T5E,watts,,,250mW,4
+1206W4F1001T5E,volts,,,200V,5
+1206W4F1001T5E,ambient,,-55C,155C,5
+RC1206FR-07270RL,watts,,,250mW,6
+RC1206FR-07270RL,volts,,,200V,6
+RC1206FR-07270RL,ambient,,-55C,155C,6

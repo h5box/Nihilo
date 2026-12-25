@@ -1,0 +1,6 @@
+# Pololu 37D Metal Gearmotors, January 2020 - Rev 1.2:
+# p. 1 "Performance summary and table of contents" (Items #4743, #4753: 12 V rated, 5.5 A stall extrapolation; no pin/part ratings in package.nhl)
+# p. 4 "Using the encoder" (Hall-effect encoder Vcc 3.5 V to 20 V; no separate absolute maximum rating in the datasheet)
+part,what,pin,low,high,page
+Pololu4753,operating,VCC,3.5V,20V,4
+Pololu4753,absolute,VCC,,,-
