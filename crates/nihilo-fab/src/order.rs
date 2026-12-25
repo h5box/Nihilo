@@ -62,8 +62,9 @@ const ANY: &[Finish] = &[Finish::Hasl, Finish::LeadedHasl, Finish::Enig];
 /// Thickness, colours, finishes, how many.
 type Taken = (f64, &'static [&'static str], &'static [Finish], RangeInclusive<u32>);
 
-/// Boards the Economic service takes.
-const ECONOMIC: &[Taken] = &[
+/// Boards the Economic service takes, by layer count:
+/// <https://jlcpcb.com/capabilities/pcb-assembly-capabilities> (read 2026-12-25).
+const ECONOMIC_OF_TWO: &[Taken] = &[
     (0.8, &["green"], TIN, 2..=30),
     (1.0, &["green", "black"], TIN, 2..=30),
     (1.2, &["green", "black"], TIN, 2..=30),
@@ -72,8 +73,9 @@ const ECONOMIC: &[Taken] = &[
     (1.6, &["blue", "purple"], TIN, 5..=30),
     (1.6, &["red", "white"], &[Finish::LeadedHasl], 5..=30),
 ];
-/// The last row of the factory's table. It stands behind those of two and of four layers,
-/// and is the only one with gold alone, which six layers need.
+/// Four-layer rows of the same table: green only, 1.0/1.2/1.6 mm, with 1.2 mm up to 50.
+const ECONOMIC_OF_FOUR: &[Taken] = &[(1.0, &["green"], TIN, 2..=30), (1.2, &["green"], TIN, 2..=50), (1.6, &["green"], ANY, 2..=50)];
+/// Six-layer row of the same table: green and gold alone, 1.6 mm, 2..=30.
 const ECONOMIC_OF_SIX: &[Taken] = &[(1.6, &["green"], &[Finish::Enig], 2..=30)];
 /// Shorter and longer side of the smallest and the largest board, in millimetres.
 const ECONOMIC_MM: [(f64, f64); 2] = [(10.0, 10.0), (470.0, 500.0)];
@@ -107,7 +109,12 @@ impl<'a> Assembly<'a> {
             if b.layers > 2 { (format!(" of {} layers", b.layers), format!("{} 层", b.layers)) } else { (String::new(), String::new()) };
         let look = format!("{} boards{many} of {mm} mm with {}", b.color, finish(b.finish).en);
         let look_zh = format!("{mm} mm 厚的{many_zh}{}{}板", colour_zh(&b.color), finish(b.finish).zh);
-        let table = if b.layers >= 6 { ECONOMIC_OF_SIX } else { ECONOMIC };
+        let table: &[Taken] = match b.layers {
+            2 => ECONOMIC_OF_TWO,
+            4 => ECONOMIC_OF_FOUR,
+            6 => ECONOMIC_OF_SIX,
+            _ => &[],
+        };
         let taken = table.iter().find(|(mm, colors, finishes, _)| {
             (mm - b.thickness_mm).abs() < 1e-6 && colors.contains(&b.color.as_str()) && finishes.contains(&b.finish)
         });

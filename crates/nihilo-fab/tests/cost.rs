@@ -318,6 +318,34 @@ fn which_service() {
     );
 }
 
+/// Four-layer Economic PCBA is green only, 1.0/1.2/1.6 mm, with 1.2 mm up to 50 pieces.
+#[test]
+fn four_layer_economic_table() {
+    use Finish::*;
+    let (d, l) = resistors(4, 0, true);
+    for (mm, color, finish, devices, cheap) in [
+        (0.8, "green", Hasl, 5, false),
+        (1.0, "green", Hasl, 30, true),
+        (1.0, "green", Hasl, 31, false),
+        (1.0, "green", Enig, 5, false),
+        (1.0, "black", Hasl, 5, false),
+        (1.2, "green", LeadedHasl, 50, true),
+        (1.2, "green", Hasl, 51, false),
+        (1.2, "green", Enig, 5, false),
+        (1.2, "black", Hasl, 5, false),
+        (1.6, "green", Enig, 50, true),
+        (1.6, "green", Hasl, 51, false),
+        (1.6, "black", Hasl, 5, false),
+        (1.6, "blue", Hasl, 5, false),
+        (1.6, "white", LeadedHasl, 5, false),
+    ] {
+        let mut d = d.clone();
+        (d.board.layers, d.board.thickness_mm, d.board.color, d.board.finish) = (4, mm, color.into(), finish);
+        let want = if cheap { "Economic" } else { "Standard" };
+        assert_eq!(service(&d, &l, devices), want, "4L {mm} mm {color} {finish:?}, {devices} pieces");
+    }
+}
+
 /// The cheaper service takes no fewer than five blue boards. Five there cost less than
 /// three from the other one, so five are fitted, and the parts bought for them.
 #[test]
