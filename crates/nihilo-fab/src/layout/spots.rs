@@ -6,6 +6,7 @@ use super::route::Care;
 use super::route::apart::Apart;
 use super::route::scene::{CLEAR_OF_KEEPOUT, Scene};
 use crate::drc::drc;
+use nihilo_geom::place::Footing;
 use nihilo_geom::surface::ink;
 use nihilo_geom::{Grid, Point, Rect, Shape, copper, grow, subtract};
 use nihilo_ir::*;
@@ -163,6 +164,8 @@ struct Finder<'a> {
     near: Vec<Grid>,
     holes: Vec<Shape>,
     ink: Vec<Shape>,
+    /// What parts take on the side of the spots, their legs too.
+    floor: Vec<Shape>,
     /// Contacts, taken or possible, and all test points.
     contacts: Vec<Point>,
 }
@@ -192,6 +195,7 @@ impl<'a> Finder<'a> {
             near,
             laid,
             holes: copper::holes(d, l).into_iter().map(|h| h.shape).collect(),
+            floor: l.placements.iter().flat_map(|p| Footing::new(d, p).floor(Face::Bottom).to_vec()).collect(),
             ink: ink(d, l, Face::Bottom).iter().map(|i| i.shape()).collect(),
             contacts,
         }
@@ -262,8 +266,10 @@ impl<'a> Finder<'a> {
         let below = self.d.board.copper(Face::Bottom);
         // As squares: read back from its files a spot is a test point, whose courtyard is one.
         let far = |a: &Point| (a.0 - at.0).abs().max((a.1 - at.1).abs()) >= CONTACTS_APART_MM + ROUND_MM;
+        let yard = Shape::rect(at, (CONTACTS_APART_MM, CONTACTS_APART_MM), 0.0, 0.0);
         let drilled = via.map(|v| Shape::disc((v.x_mm, v.y_mm), v.drill_mm));
         let fits = self.contacts.iter().all(far)
+            && self.floor.iter().all(|f| f.distance(&yard) >= ROUND_MM)
             && self.holes.iter().chain(&drilled).all(|h| h.distance(&open) >= DAM_MM)
             && self.ink.iter().all(|i| i.distance(&open) >= nihilo_geom::surface::INK_GAP_MM)
             && self.scene.pads.iter().filter(|p| p.on.has(below.index())).all(|p| p.shape.distance(&open) >= PAD_MM)
