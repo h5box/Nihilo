@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Silent driver for stepping motors up to 2.1 A rms and 36 V that needs no sense resistors, over SPI or one wire"
+use model/flying
 use model/ignored
 use motor-driver/trinamic
 
@@ -86,6 +87,8 @@ part Tmc2240 {
         diode dlb2 EP OUT2B is 1e-12A rs 100mohm
         supply on enabled AGND volts 0V ohms 1k
         ldo core VS VDD1V8 AGND enabled volts 1.8V dropout_ohms 10ohm limit 20mA en_volts 0.5V out_ohms 0.5ohm soft_start 100us
+        supply lift CPI AGND volts 0V ohms 10ohm
+        resistor hold CPO AGND ohms 2.2kohm
         supply pump VCP VS volts 0V ohms 1k
         supply iref IREF AGND volts 0V ohms 100ohm
     }

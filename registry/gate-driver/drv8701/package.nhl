@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Gate driver for one full bridge of 6 V to 45 V, for motors with brushes"
+use model/flying
 use model/ignored
 
 // After the datasheet SLVSCX5B of March 2015, revised in July 2015.
@@ -63,6 +64,8 @@ part Drv8701e {
         ldo low_rail VM vgls GND analog_enabled volts 9.3V dropout_ohms 0.5ohm limit 1A dropout_volts 1.6V en_volts 2V soft_start 100us
         capacitor low_store vgls GND farads 1nF
         resistor low_bleed vgls GND ohms 100k
+        supply lift CPH GND volts 0V ohms 10ohm
+        resistor hold CPL GND ohms 2.2kohm
         supply pump VCP VM volts 0V ohms 50ohm
         load h1_up VCP GH1 amps 0 volts_min 0.1V
         load h1_down GH1 SH1 amps 0 volts_min 0.1V

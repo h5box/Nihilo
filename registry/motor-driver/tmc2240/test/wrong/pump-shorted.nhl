@@ -1,0 +1,47 @@
+// S002
+// A wire lies where the capacitor of the charge pump belongs: the bridges stay open, and DIAG0 says why.
+use passive
+use motor-driver/tmc2240
+use world/bench-supply
+
+device Wrong {
+    net V24 24V
+    net V33 3.3V
+    net GND ground
+    ic: Tmc2240
+    ic.VS -- V24
+    ic.VCC_IO -- V33
+    ic.EP -- GND
+    ic.AGND -- GND
+    ic.SLEEPN -- V33
+    ic.VCP -- c2: Cap(1uF, volts: 50V) { near ic.VCP within 5mm } -- V24
+    ic.CPO -- ic.CPI
+    ic.VDD1V8 -- c3: Cap(2.2uF, volts: 10V) { near ic.VDD1V8 within 4mm } -- GND
+    ic.IREF -- r: Res(12k) -- GND
+    ic.CLK -- GND
+    ic.STEP -- GND
+    ic.DIR -- GND
+    ic.ENCA -- GND
+    ic.ENCB -- GND
+    ic.ENCN -- GND
+    ic.UART_EN -- V33
+    ic.SDI_AD0 -- GND
+    ic.SCK_AD1 -- GND
+    ic.CSN_AD2 -- GND
+    ic.SDO_NAO -- rnext: Res(10k) -- GND
+    ic.DIAG1_SW -- rwire: Res(10k) -- V33
+    harness {
+        s0: BenchSupply
+        s0.P -- V24
+        s0.N -- GND
+        s1: BenchSupply
+        s1.P -- V33
+        s1.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 10ms {
+    set s1.volts 3.3V
+    set s0.volts 24V over 2ms
+}

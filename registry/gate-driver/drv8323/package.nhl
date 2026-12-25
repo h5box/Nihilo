@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Three-phase gate drivers for supplies up to 100 V with current sense amplifiers"
+use model/flying
 use model/ignored
 use model/converter
 
@@ -74,6 +75,8 @@ part Drv8323h {
         ldo logic_rail VM DVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 60mA en_volts 2V out_ohms 0.5ohm soft_start 100us
         // More than the three low gates ask for at once, 3 A at the most: with just as much nothing would be decided.
         ldo low_rail VM vgls PGND enabled volts 11V dropout_ohms 0.5ohm limit 12A dropout_volts 1V en_volts 2V soft_start 100us
+        supply lift CPH PGND volts 0V ohms 10ohm
+        resistor hold CPL PGND ohms 2.2kohm
         supply pump VCP VM volts 0V ohms 100ohm
         load ha_up VCP GHA amps 0 volts_min 0.1V
         load ha_down GHA SHA amps 0 volts_min 0.1V
@@ -234,6 +237,8 @@ part Drv8323s {
         ldo logic_rail VM DVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 60mA en_volts 2V out_ohms 0.5ohm soft_start 100us
         // More than the three low gates ask for at once, 3 A at the most: with just as much nothing would be decided.
         ldo low_rail VM vgls PGND enabled volts 11V dropout_ohms 0.5ohm limit 12A dropout_volts 1V en_volts 2V soft_start 100us
+        supply lift CPH PGND volts 0V ohms 10ohm
+        resistor hold CPL PGND ohms 2.2kohm
         supply pump VCP VM volts 0V ohms 100ohm
         load ha_up VCP GHA amps 0 volts_min 0.1V
         load ha_down GHA SHA amps 0 volts_min 0.1V
@@ -399,6 +404,8 @@ part Drv8323rs {
         ldo logic_rail VM DVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 60mA en_volts 2V out_ohms 0.5ohm soft_start 100us
         // More than the three low gates ask for at once, 3 A at the most: with just as much nothing would be decided.
         ldo low_rail VM vgls PGND enabled volts 11V dropout_ohms 0.5ohm limit 12A dropout_volts 1V en_volts 2V soft_start 100us
+        supply lift CPH PGND volts 0V ohms 10ohm
+        resistor hold CPL PGND ohms 2.2kohm
         supply pump VCP VM volts 0V ohms 100ohm
         load ha_up VCP GHA amps 0 volts_min 0.1V
         load ha_down GHA SHA amps 0 volts_min 0.1V
@@ -573,6 +580,8 @@ part Drv8353s {
         ldo low_gate VGLS low GND enabled volts 11V dropout_ohms 0.5ohm limit 12A dropout_volts 0.5V en_volts 2V
         capacitor low_c low GND farads 1nF
         resistor low_r low GND ohms 100k
+        supply lift CPH GND volts 0V ohms 10ohm
+        resistor hold CPL GND ohms 2.2kohm
         supply pump VCP VDRAIN volts 0V ohms 100ohm
         load drain_takes VDRAIN GND amps 0
         load ha_up VCP GHA amps 0 volts_min 0.1V

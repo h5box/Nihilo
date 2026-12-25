@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Three-phase gate drivers for up to 60 V with bootstrap supplies and two current amplifiers"
+use model/flying
 use model/ignored
 use model/converter
 
@@ -98,6 +99,8 @@ part Drv8301 {
         supply on enabled AGND volts 0V ohms 1k
         ldo analog_rail PVDD1 AVDD AGND enabled volts 6.5V dropout_ohms 5ohm dropout_volts 0.2V limit 20mA en_volts 2V out_ohms 0.5ohm soft_start 100us
         ldo logic_rail AVDD DVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 10mA en_volts 2V out_ohms 0.5ohm soft_start 100us
+        supply lift CP1 GND volts 0V ohms 10ohm
+        resistor hold CP2 GND ohms 2.2kohm
         supply pump GVDD GND volts 0V ohms 15ohm
         supply dead DTC AGND volts 1V ohms 100k
         resistor half_ref REF AGND ohms 100k
@@ -265,6 +268,8 @@ part Drv8302 {
         supply on enabled AGND volts 0V ohms 1k
         ldo analog_rail PVDD1 AVDD AGND enabled volts 6.5V dropout_ohms 5ohm dropout_volts 0.2V limit 20mA en_volts 2V out_ohms 0.5ohm soft_start 100us
         ldo logic_rail AVDD DVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 10mA en_volts 2V out_ohms 0.5ohm soft_start 100us
+        supply lift CP1 GND volts 0V ohms 10ohm
+        resistor hold CP2 GND ohms 2.2kohm
         supply pump GVDD GND volts 0V ohms 15ohm
         supply dead DTC AGND volts 1V ohms 100k
         resistor half_ref REF AGND ohms 100k

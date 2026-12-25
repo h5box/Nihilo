@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Three half bridges in one chip for a brushless motor: DRV8313, DRV8316C, DRV8317H"
+use model/flying
 use model/ignored
 
 // After the datasheet ZHCSAD6A, revised November 2012. Its table of pins calls pin 12 a ground;
@@ -68,6 +69,8 @@ part Drv8313 {
         switch l3 OUT3 PGND3 ron low-ohms roff 1e8ohm
         diode dh3 OUT3 VM is 1e-12A rs 100mohm
         diode dl3 PGND3 OUT3 is 1e-12A rs 100mohm
+        supply lift CP1 GND volts 0V ohms 10ohm
+        resistor hold CP2 GND ohms 2.2kohm
         supply pump VCP VM volts 0V ohms 1k
         ldo three VM V3P3OUT GND VM volts 3.3V dropout_ohms 20ohm limit 30mA en_volts 3V out_ohms 1ohm
     }
@@ -164,6 +167,8 @@ part Drv8316c {
         switch lc OUTC PGND ron low-ohms roff 1e8ohm
         diode dhc OUTC VM is 1e-12A rs 25mohm
         diode dlc PGND OUTC is 1e-12A rs 25mohm
+        supply lift CPH AGND volts 0V ohms 10ohm
+        resistor hold CPL AGND ohms 2.2kohm
         supply pump CP VM volts 0V ohms 100ohm
         ldo rail VM AVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 60mA en_volts 2V out_ohms 0.5ohm soft_start 100us
         supply buck SW_BK GND_BK volts 0V ohms 1e6ohm
@@ -311,6 +316,8 @@ part Drv8317h {
         switch lc OUTC PGND ron low-ohms roff 1e8ohm
         diode dhc OUTC VM is 1e-12A rs 35mohm
         diode dlc PGND OUTC is 1e-12A rs 35mohm
+        supply lift CPH AGND volts 0V ohms 10ohm
+        resistor hold CPL AGND ohms 2.2kohm
         supply pump CP VM volts 0V ohms 100ohm
         ldo rail VIN_AVDD AVDD AGND enabled volts 3.3V dropout_ohms 5ohm limit 125mA en_volts 2V out_ohms 0.5ohm soft_start 100us
         load reference CSAREF AGND amps 12uA

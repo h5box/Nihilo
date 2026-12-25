@@ -1,0 +1,52 @@
+// S002
+// A wire lies where the capacitor of the charge pump belongs: GVDD stays at zero.
+use passive
+use gate-driver/drv8301
+use world/bench-supply
+
+device Wrong {
+    net VM 24V
+    net V33 3.3V
+    net GND ground
+    ic: Drv8301
+    ic.PVDD1 -- VM
+    ic.PVDD2 -- VM
+    ic.EN_BUCK -- GND
+    ic.AGND -- GND
+    ic.GND -- GND
+    ic.REF -- V33
+    ic.VDD_SPI -- V33
+    ic.DTC -- r1: Res(1k) -- GND
+    ic.CP1 -- ic.CP2
+    ic.GVDD -- c1: Cap(2.2uF, volts: 25V) { near ic.GVDD within 5mm } -- GND
+    ic.DVDD -- c2: Cap(1uF, volts: 10V) { near ic.DVDD within 4mm } -- GND
+    ic.AVDD -- c3: Cap(1uF, volts: 16V) { near ic.AVDD within 4mm } -- GND
+    ic.EN_GATE -- V33
+    ic.DC_CAL -- GND
+    ic.SH_A -- GND
+    ic.SH_B -- GND
+    ic.SH_C -- GND
+    ic.SL_A -- GND
+    ic.SL_B -- GND
+    ic.SL_C -- GND
+    ic.SP1 -- GND
+    ic.SN1 -- GND
+    ic.SP2 -- GND
+    ic.SN2 -- GND
+    V33 -- r2: Res(10k) -- ic.nFAULT
+    harness {
+        supply: BenchSupply
+        supply.P -- VM
+        supply.N -- GND
+        logic: BenchSupply
+        logic.P -- V33
+        logic.N -- GND
+    }
+    board { test-points none; rules { clearance 0.15mm } }
+}
+
+scenario it-shows for 14ms {
+    set supply.volts 24V
+    set logic.volts 3.3V
+    expect volts ic.GVDD ..1V from 12ms
+}

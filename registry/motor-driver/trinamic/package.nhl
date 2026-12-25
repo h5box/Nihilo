@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Silent drivers for stepping motors that take steps or a speed on one wire: TMC2208, TMC2209"
+use model/flying
 use model/ignored
 
 // After Trinamic's datasheet TMC220X/TMC222X, revision 1.02 of 16 May 2017.
@@ -73,6 +74,8 @@ part Tmc2208 {
         diode dhb2 OB2 VS is 1e-12A rs 150mohm
         diode dlb2 BRB OB2 is 1e-12A rs 150mohm
         supply five "5VOUT" GND volts 0V ohms 1ohm
+        supply lift CPI GND volts 0V ohms 10ohm
+        resistor hold CPO GND ohms 2.2kohm
         supply pump VCP VS volts 0V ohms 1k
         supply ref VREF GND volts 0V ohms 330k
     }
@@ -199,6 +202,8 @@ part Tmc2209 {
         diode dhb2 OB2 VS is 1e-12A rs 150mohm
         diode dlb2 BRB OB2 is 1e-12A rs 150mohm
         supply five "5VOUT" GND volts 0V ohms 1ohm
+        supply lift CPI GND volts 0V ohms 10ohm
+        resistor hold CPO GND ohms 2.2kohm
         supply pump VCP VS volts 0V ohms 1k
         supply ref VREF GND volts 0V ohms 330k
     }

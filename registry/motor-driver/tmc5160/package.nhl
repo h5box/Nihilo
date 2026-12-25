@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Motion controller and gate driver for large stepping motors, over SPI, one wire or on its own"
+use model/flying
 use model/ignored
 use motor-driver/trinamic
 
@@ -100,6 +101,8 @@ part Tmc5160a {
         supply on enabled GNDA volts 0V ohms 1k
         ldo gate_rail VSA "12VOUT" GNDA enabled volts 11.5V dropout_ohms 25ohm limit 20mA en_volts 0.5V out_ohms 1ohm soft_start 100us
         ldo five VSA "5VOUT" GNDA enabled volts 5V dropout_ohms 25ohm limit 30mA en_volts 0.5V out_ohms 0.5ohm soft_start 100us
+        supply lift CPI GNDA volts 0V ohms 10ohm
+        resistor hold CPO GNDA ohms 2.2kohm
         supply pump VCP VS volts 0V ohms 100ohm
         diode boot_a1 "12VOUT" CA1 is 1e-12A rs 1ohm
         load ca1_kept VCP CA1 amps 0 volts_min 0.1V

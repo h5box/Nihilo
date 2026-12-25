@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Full bridges for motors with brushes"
+use model/flying
 use model/ignored
 
 // After TI's datasheet SLVSBA4C, revised in February 2014.
@@ -437,6 +438,8 @@ part Drv8876 {
         switch l2 OUT2 PGND ron low-ohms roff 1e8ohm
         diode dh2 OUT2 VM is 1e-12A rs 186mohm
         diode dl2 PGND OUT2 is 1e-12A rs 186mohm
+        supply lift CPH GND volts 0V ohms 10ohm
+        resistor hold CPL GND ohms 2.2kohm
         supply pump VCP VM volts 0V ohms 1k
         supply three PMODE GND volts 0V ohms 34.3k
         supply four IMODE GND volts 0V ohms 45.3k

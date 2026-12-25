@@ -1,0 +1,40 @@
+// S002
+// A wire lies where the capacitor of the charge pump belongs: nFAULT says so, and no gate is driven.
+use passive
+use gate-driver/drv8701
+use world/bench-supply
+
+device Wrong {
+    net VM 24V
+    net V33 3.3V
+    net GND ground
+    ic: Drv8701e
+    ic.VM -- VM
+    ic.GND -- GND
+    ic.VREF -- V33
+    ic.nSLEEP -- V33
+    ic.EN -- V33
+    ic.PH -- GND
+    ic.SP -- GND
+    ic.SN -- GND
+    ic.CPL -- ic.CPH
+    ic.VCP -- c2: Cap(1uF, volts: 16V) { near ic.VCP within 5mm } -- VM
+    ic.GL1 -- r2: Res(100k) -- GND
+    V33 -- r1: Res(10k) -- ic.nFAULT
+    harness {
+        supply: BenchSupply
+        supply.P -- VM
+        supply.N -- GND
+        logic: BenchSupply
+        logic.P -- V33
+        logic.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 4ms {
+    set supply.volts 24V
+    set logic.volts 3.3V
+    expect volts ic.nFAULT ..0.4V from 2ms
+    expect volts ic.GL1 ..1V from 2ms
+}
