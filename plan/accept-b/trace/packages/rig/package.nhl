@@ -1,0 +1,55 @@
+package "1.0.0"
+brief "What stands around the joint on the bench"
+
+// Turns the shaft at a speed, 0 included, however hard the motor pushes, or leaves it alone.
+part Brake {
+    class harness
+    brief "Holds a shaft, or turns it at a speed"
+    pin 1 SHAFT passive
+    pin 2 TORQUE passive
+    pin 3 GND ground
+    port shaft SHAFT { shaft SHAFT }
+    stimulus drives 0 0..1 "the shaft has the speed `hertz`"
+    stimulus hertz 0 -200..200 "turns in a second"
+    // 1 V is 0.1 Nm that the motor pushes with, seen through a filter of 1 ms.
+    model { supply torque TORQUE GND volts 0V ohms 1ohm }
+    behavior "brake.c" { symbol brake_model }
+}
+
+part Short {
+    class harness
+    brief "A wire of half a metre that should not be there"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 0 0..1 "it touches"
+    model { inductor wire A m henries 0.5uH dcr 10mohm; switch s m B ron 5mohm closed closed }
+}
+
+// A supply of either sign, behind a diode if it takes nothing back.
+part Rail {
+    class harness
+    brief "Supply from -40 V to 40 V, 20 mohm, that takes current back or does not"
+    pin 1 P passive
+    pin 2 N passive
+    stimulus volts 0V -40V..40V "voltage at the terminals"
+    stimulus takes 1 0..1 "it takes current back"
+    model { supply s m N volts volts ohms 20mohm; diode d m P is 1e-9 n 1 rs 5mohm; switch b m P ron 1mohm closed takes }
+}
+
+part Link {
+    class harness
+    brief "Joins two nets that should be apart"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 0 0..1 "it touches"
+    model { switch s A B ron 1mohm closed closed }
+}
+
+part Cut {
+    class harness
+    brief "Parts two nets that should be one"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 1 0..1 "it touches"
+    model { switch s A B ron 1mohm closed closed }
+}
