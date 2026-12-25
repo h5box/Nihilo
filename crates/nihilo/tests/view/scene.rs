@@ -34,6 +34,7 @@ impl Show {
             around: &[],
             unseen: &[],
             size_mm: None,
+            plugged: None,
             runs: &self.runs,
             physics: self.physics.as_ref(),
             cost: self.cost.as_ref(),

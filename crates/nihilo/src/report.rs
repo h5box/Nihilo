@@ -154,11 +154,15 @@ pub fn size_and_cost(d: &Design, c: &CostReport, outside: Option<&Outside>, weig
         let with = o.with.as_ref().map_or("with all that stands over its edges".into(), |a| format!("as {a} is put together"));
         let _ = writeln!(s, "size      {} mm {with}", o.shown());
     }
+    let plugged = outside.and_then(|o| o.plugged.as_ref());
+    if s.is_empty() && (plugged.is_some() || plugs(d).is_some()) {
+        let (x, y, z) = d.size_mm();
+        let _ = writeln!(s, "size      {x:.1} x {y:.1} x {z:.1} mm");
+    }
+    if let Some((mm, who)) = plugged {
+        let _ = writeln!(s, "          {} mm with the plugs in {}, without their cables", crate::outside::shown(*mm), who.join(", "));
+    }
     if let Some(plugs) = plugs(d) {
-        if s.is_empty() {
-            let (x, y, z) = d.size_mm();
-            let _ = writeln!(s, "size      {x:.1} x {y:.1} x {z:.1} mm");
-        }
         let _ = writeln!(s, "          without what is plugged into {plugs}: a plug in its socket makes it larger");
     }
     if let Some(w) = weight {
@@ -184,10 +188,12 @@ pub fn size_and_cost(d: &Design, c: &CostReport, outside: Option<&Outside>, weig
     s
 }
 
-/// Sockets whose plugs are not in any size, by their names in the source.
+/// Sockets of which nobody knows how far the plug stands out, by their names in the source.
 pub fn plugs(d: &Design) -> Option<String> {
     // The slider of a switch comes through the wall like a plug, and is in the size.
-    let socket = |id: PartId| d.def(id).class != PartClass::Switch && d.body(id).openings.iter().any(|o| o.kind == OpeningKind::Plug);
+    let socket = |id: PartId| {
+        d.def(id).class != PartClass::Switch && d.body(id).openings.iter().any(|o| o.kind == OpeningKind::Plug && o.plugged_mm.is_none())
+    };
     let names: Vec<&str> = d.real_parts().filter(|(id, _)| socket(*id)).map(|(_, p)| p.path.as_str()).collect();
     (!names.is_empty()).then(|| names.join(", "))
 }

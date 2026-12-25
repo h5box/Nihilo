@@ -311,6 +311,32 @@ fn the_size_has_what_stands_out_of_the_case() {
     assert!(told.iter().zip(&size).all(|(a, b)| (a - b).abs() < 1e-3), "{told:?} {size:?}");
 }
 
+/// A module of 53 mm was 61.5 mm long with the plug in its socket. The drawing of this plug: 16.3 mm long, 6.7 mm of it go in.
+#[test]
+fn the_size_with_the_plug_in() {
+    let dir = Dir::new("plugged");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let device = device
+        .replacen("use led/indicator", "use led/indicator\nuse connector/plug-3mm81", 1)
+        .replacen("    harness {", "    j: Plug2\n    j.P1 -- V3V3\n    j.P2 -- GND\n\n    harness {", 1)
+        .replacen("place usb.j edge bottom", "place usb.j edge bottom\n        place j edge right", 1)
+        .replacen("enclosure { wall 2mm }", "", 1);
+    std::fs::write(&main, device).unwrap();
+    let v = nihilo(&dir.0, &["fab", "--draft"]);
+    let read = |key: &str| {
+        let all = v["result"][key].as_array().unwrap_or_else(|| panic!("{key} {v:#}"));
+        all.iter().map(|x| x.as_f64().unwrap()).collect::<Vec<_>>()
+    };
+    let (alone, with) = (read("size_mm"), read("plugged_mm"));
+    assert!((with[0] - alone[0] - (16.3 - 6.7)).abs() < 0.01 && with[1..] == alone[1..], "{alone:?} {with:?}");
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(["fab", "--draft"]).output().unwrap();
+    let said = String::from_utf8(out.stdout).unwrap();
+    assert!(said.contains("mm with the plugs in j, without their cables"), "{said}");
+    assert!(said.contains("without what is plugged into usb.j"), "{said}");
+}
+
 /// Whoever orders by the sheet has everything, and hears what the picture and the price lack.
 #[test]
 fn what_is_drawn_is_ordered() {

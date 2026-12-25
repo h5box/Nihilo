@@ -1027,6 +1027,9 @@ pub struct Opening {
     /// Width and height of the opening. Of a round one the smaller of both is the
     /// diameter.
     pub size_mm: (f64, f64),
+    /// How far a plug that is in stands beyond `at_mm`, away from the part, without its cable.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plugged_mm: Option<f64>,
 }
 
 impl Opening {

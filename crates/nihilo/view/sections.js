@@ -151,6 +151,7 @@ function overview() {
       tile("device", "size", facts.size.enclosed ? "size" : "size_board", {
         value: box("facts.size.mm"),
         notes: [note(facts.size.limit_mm ? say("limit", { limit: box("facts.size.limit_mm") }) : say("no_limit"), broken("size")),
+          facts.size.plugged_mm && note(say("with_plugs", { size: box("facts.size.plugged_mm"), names: raw("facts.size.plugged") })),
           facts.size.plugs && note(say("no_plugs", { names: raw("facts.size.plugs") }))],
       }),
       tile("does", "supply", "supply", facts.supply && {

@@ -417,7 +417,7 @@ fn board(d: &Design, l: &Layout, outside: Option<&Outside>, weight: Option<&Weig
     let size: [f64; 3] = outside.map_or_else(|| d.size_mm().into(), |o| o.mm);
     let size = size.map(um);
     json!({
-        "width_mm": d.board.width_mm, "height_mm": d.board.height_mm, "outer_mm": outer, "size_mm": size, "mass_g": weight.map(|w| w.grams.map(um)), "vias": l.vias.len(),
+        "width_mm": d.board.width_mm, "height_mm": d.board.height_mm, "outer_mm": outer, "size_mm": size, "plugged_mm": outside.and_then(|o| o.plugged.as_ref()).map(|p| p.0.map(um)), "mass_g": weight.map(|w| w.grams.map(um)), "vias": l.vias.len(),
         "tallest": d.tallest().map(|p| &d.parts[p].path),
         "windows_mm": d.windows_mm().into_iter().map(window).collect::<serde_json::Map<_, _>>(),
         "lights_mm": d.lights_mm().into_iter().map(light).collect::<serde_json::Map<_, _>>(),

@@ -523,7 +523,8 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 let kind = a.one_of("an opening kind", OPENINGS)?;
                 let size_mm = a.size2()?;
                 let at_mm = if a.eat("at") { (a.mm()?, a.mm()?, a.mm()?) } else { (0.0, 0.0, 0.0) };
-                def.body.openings.push(Opening { kind, at_mm, size_mm });
+                let plugged_mm = if kind == OpeningKind::Plug && a.eat("plugged") { Some(a.size()?) } else { None };
+                def.body.openings.push(Opening { kind, at_mm, size_mm, plugged_mm });
             }
             "through" => {
                 let left = pin_arg(a.next("the left pin")?, &def.pins)?;
