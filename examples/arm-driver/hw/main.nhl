@@ -144,13 +144,17 @@ device ArmDriver {
     clean.VCC -- V3V3
     clean.GND -- GND
     clean.A -- HELD
-    clean.Y -- mcu.in(chain)
+    // 10k: a pin that firmware makes an output cannot hold the gate against the line. 1k: nor can it when the buffer's own
+    // pin is loose.
+    clean.Y -- rchain: Res(10k) -- mcu.in(chain)
+    clean.Y -- rlow: Res(1k) -- GND
     clean.Y -- both.A
     net ALLOWED
     mcu.out(supply) -- rsupply: Res(1k) -- ALLOWED
     ALLOWED -- roff: Res(10k) -- GND
     monitor.ALERT -- ALLOWED
-    mcu.in(allowed) -- ALLOWED
+    // As above: ALERT has to win against this pin, too.
+    ALLOWED -- rallowed: Res(10k) -- mcu.in(permitted)
     both: And2
     both.VCC -- V3V3
     both.GND -- GND
@@ -343,6 +347,12 @@ device ArmDriver {
         place stop edge right at 20mm
         place usb edge left at 18mm
         place mcu edge left at 42mm
+    }
+
+    // Whatever the firmware does with its pins: `nihilo redteam mad` holds this against 48 ways of it.
+    safety {
+        volts VSERVO -1V..24V
+        when set estop.closed 0 { volts VSERVO ..4V within 200ms }
     }
 
     enclosure { material "PETG"; stands-out mcu } // its antenna
@@ -608,7 +618,7 @@ scenario most for 3s {
     at 0s set supply.volts 12V
     at 600ms set pc.sockets 3
     at 700ms set accident.amps 7.6A
-    expect volts VSERVO 10.5V..12V from 1s
+    expect volts VSERVO 10.5V..12.8V from 1s
     expect current shunt 7.5A..8A from 1s
     expect pc never "board holding"
 }

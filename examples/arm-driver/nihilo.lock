@@ -2,7 +2,7 @@
 
 [packages.arm-bench]
 version = "1.0.0"
-sha256 = "ecb70def800908bb7614561a2ac8ea50f392235495affe37bff187471f66c35d"
+sha256 = "d70f94c88f40d72bb41e748ceb67329ade3db8278235a8e487e77baa3a6bec76"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -141,11 +141,11 @@ version = "1.0.0"
 sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
 
 [pins]
-"mcu.allowed" = ["IO6"]
 "mcu.bus" = ["IO21", "IO20"]
 "mcu.button" = ["IO1"]
 "mcu.chain" = ["IO4"]
 "mcu.computer" = ["IO19", "IO18"]
+"mcu.permitted" = ["IO6"]
 "mcu.sends" = ["IO7"]
 "mcu.sense" = ["IO10", "IO3"]
 "mcu.status" = ["IO0"]

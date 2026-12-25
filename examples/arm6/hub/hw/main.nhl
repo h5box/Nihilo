@@ -251,7 +251,8 @@ device Arm6Hub {
     mcu.out(supply) -- rsupply: Res(1.5k) -- ALLOWED
     ALLOWED -- roff: Res(10k) -- GND
     monitor.ALERT -- ALLOWED
-    mcu.in(allowed) -- ALLOWED
+    // As above: ALERT has to win against this pin, too.
+    ALLOWED -- rallowed: Res(10k) -- mcu.in(permitted)
     ALLOWED -- both.B
     both.Y -- high.EN_UVLO
 
@@ -408,6 +409,15 @@ device Arm6Hub {
         end: FarEnd
         end.A -- bus.P1
         end.B -- bus.P2
+    }
+
+    // Whatever the firmware does with its pins: `nihilo redteam mad` holds this against 48 ways of it.
+    safety {
+        when set estop.pressed 1 {
+            volts V24 ..1V within 500ms
+            volts VSERVO ..4V within 500ms
+            volts STOP ..0.3V within 2ms
+        }
     }
 
     board {

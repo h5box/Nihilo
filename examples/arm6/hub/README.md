@@ -81,7 +81,7 @@ from the joints, and with that 12 V go away from the servos, whose converter han
 cannot hold the switch closed, it can only open it: 24 V need the line and a program that runs. The hub keeps its own
 supply and says what happened.
 
-A monitor measures what flows behind the switch and opens it within some 0.2 ms, without the program: above 8 A while the
+A monitor measures what flows behind the switch and opens it within some 0.2 ms, without the program once that has set it up at the start: above 8 A while the
 capacitors behind it fill, above 20 A afterwards. The hub says `power: short circuit behind the switch: clear` and does not try again
 by itself. After each opening the voltage behind the switch has to fall. Where it does not within 3 s, a transistor has died with a short:
 `power: the switch does not open: pull the plug`, and it is never told to close again. `power` gives the voltages of the
