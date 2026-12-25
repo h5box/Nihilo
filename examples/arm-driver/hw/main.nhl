@@ -153,8 +153,9 @@ device ArmDriver {
     mcu.out(supply) -- rsupply: Res(1k) -- ALLOWED
     ALLOWED -- roff: Res(10k) -- GND
     monitor.ALERT -- ALLOWED
-    // As above: ALERT has to win against this pin, too.
-    ALLOWED -- rallowed: Res(10k) -- mcu.in(permitted)
+    // As above: ALERT has to win against this pin, too. No more than 3.3k, for while the chip starts it pulls the pin up with
+    // some 45k, and that is not to come above what counts as low.
+    ALLOWED -- rallowed: Res(3.3k) -- mcu.in(permitted)
     both: And2
     both.VCC -- V3V3
     both.GND -- GND

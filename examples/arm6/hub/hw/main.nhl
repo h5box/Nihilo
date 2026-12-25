@@ -411,7 +411,7 @@ device Arm6Hub {
         end.B -- bus.P2
     }
 
-    // Whatever the firmware does with its pins: `nihilo redteam mad` holds this against 48 ways of it.
+    // Whatever the firmware does with its pins: `nihilo redteam mad` holds this against 54 ways of it.
     safety {
         when set estop.pressed 1 {
             volts V24 ..1V within 500ms
