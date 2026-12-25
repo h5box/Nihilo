@@ -839,3 +839,61 @@ scenario sleeps for 2s {
     // With the pull-ups behind the switch it is dark.
     assert_eq!(found(&source.replace("@UP", "VS")), [""; 0]);
 }
+
+/// An enable that is compared with one voltage and draws 21 uA until it is above, from datasheets of supplies: a net that
+/// only rises passes the 2.5 V of the LM5069 once, and one that only falls passes them once. The levels are those where
+/// the net stays: 3.3 V, and 0 V within what the hysteresis makes of 1 kohm.
+#[test]
+fn an_enable_with_one_threshold_is_passed_once() {
+    for farads in ["", "UV -- c: Cap(1nF) -- GND"] {
+        let source = format!(
+            r#"
+use power/lm5069, passive, world/bench-source
+device Enabled {{
+    net VIN 24V
+    net GND ground
+    net UVIN
+    net UV
+    u: Lm5069
+    u.VIN -- VIN
+    u.SENSE -- VIN
+    u.GND -- GND
+    u.UVLO -- UV
+    u.OVLO -- GND
+    u.TIMER -- time: Cap(100nF) -- GND
+    u.PWR -- power: Res(100k) -- GND
+    u.OUT -- out: Res(1k) -- GND
+    UVIN -- r: Res(1k) -- UV
+    {farads}
+    harness {{ s: BenchSource(0.05ohm)
+        s.P -- VIN
+        s.N -- GND
+        knob: BenchSource(1ohm)
+        knob.P -- UVIN
+        knob.N -- GND }}
+}}
+scenario steps for 15ms {{
+    set s.volts 24V
+    set knob.volts 0V
+    at 5ms set knob.volts 3.3V
+    at 9ms set knob.volts 0V
+    at 12ms set knob.volts 3.3V
+}}
+"#
+        );
+        let p = fake::project(&source);
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+            let sc = &d.scenarios[0];
+            let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+            let r = run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap();
+            let n = &r.nodes[0].nets[d.nets.iter().position(|n| n.name == "UV").unwrap()];
+            assert_eq!(n.edges, 3, "{farads} {fidelity:?}: {n:?}");
+            assert!((n.lowest_high.unwrap() - 3.3).abs() < 5e-3, "{farads} {fidelity:?}: {n:?}");
+            assert!(n.highest_low.unwrap().abs() < 5e-3, "{farads} {fidelity:?}: {n:?}");
+            let doubts: Vec<_> = findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S006").map(|x| x.message).collect();
+            assert_eq!(doubts, [""; 0], "{farads} {fidelity:?}");
+        }
+    }
+}
