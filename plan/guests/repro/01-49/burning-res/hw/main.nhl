@@ -1,0 +1,33 @@
+use passive
+use transistor/ao3400a
+use world/bench-supply
+
+device BurningRes {
+    net VIN 12V
+    net TOP
+    net MID
+    net GND ground
+
+    VIN -- r_lim: PowerRes(10, 1W) -- TOP
+    TOP -- r_load: Res(22) -- MID
+    q: Ao3400a
+    q.D -- MID
+    q.G -- rg: Res(10k) -- GND
+    q.S -- GND
+
+    safety {
+        temperature any ..150C
+    }
+
+    harness {
+        ps: BenchSupply
+        ps.P -- VIN
+        ps.N -- GND
+    }
+}
+
+scenario idle 10ms {
+    set ps.volts 12V
+    expect volts VIN 11.5V..12.5V from 1ms
+    expect volts MID 11.5V..12.5V from 1ms
+}

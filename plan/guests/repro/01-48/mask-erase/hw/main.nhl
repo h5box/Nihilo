@@ -1,0 +1,59 @@
+use passive
+use connector/header
+use diode/m7
+use power/lm74502
+use world/adapter
+
+device MaskErase {
+    net VIN
+    net HV 42V
+    net MID
+    net GND ground
+    net VCAP
+    net GATE
+
+    j: Header4
+    j.P1 -- VIN
+    j.P2 -- GND
+    VIN -- r_in: PowerRes(22) -- d_pol: M7 -- HV
+    HV -- c_bulk: Cap(1uF, 100V) -- GND
+
+    u1: Lm74502
+    u1.VS -- HV
+    u1.EN_UVLO -- HV
+    u1.GND -- GND
+    u1.OV -- GND
+    u1.SRC -- HV
+    u1.VCAP -- VCAP
+    u1.GATE -- GATE
+    HV -- c_vs: Cap(100nF, 100V) -- GND
+    VCAP -- c_cp: Cap(100nF, 25V) -- HV
+
+    MID -- r1: PowerRes(1M) -- GATE
+    GND -- r2: PowerRes(1M) -- MID
+
+    board {
+        size 58mm x 40mm
+        rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm; part-gap 0.45mm }
+        place j at 6mm 18mm
+        place r_in at 12mm 34mm
+        place d_pol at 20mm 34mm
+        place c_bulk at 34mm 32mm
+        place u1 at 16mm 16mm
+        place c_vs at 16mm 22mm
+        place c_cp at 16mm 10mm
+        place r1 at 34mm 16mm
+        place r2 at 38.50mm 16mm
+    }
+
+    harness {
+        ps: Adapter(42V, cable: 0m)
+        ps.P -- j.P1
+        ps.N -- j.P2
+    }
+}
+
+scenario run 25ms {
+    expect volts HV 36V..47V from 15ms
+    expect volts GATE 48V..58V from 15ms
+}

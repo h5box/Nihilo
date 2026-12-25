@@ -1,0 +1,28 @@
+use passive
+use connector/header
+use diode/m7
+use world/bench-supply
+
+device PosCtrl {
+    net VP 12V
+    net MID_P
+    net GND ground
+
+    jp: Header4
+    jp.P1 -- VP
+    jp.P2 -- GND
+
+    GND -- d_pos: M7 -- VP
+    VP -- rp1: PowerRes(10k) -- MID_P -- rp2: PowerRes(10k) -- GND
+
+    harness {
+        pos: BenchSupply
+        pos.P -- jp.P1
+        pos.N -- jp.P2
+    }
+}
+
+scenario run 10ms {
+    set pos.volts 12V
+    expect volts MID_P 5.95V..6.05V from 2ms
+}

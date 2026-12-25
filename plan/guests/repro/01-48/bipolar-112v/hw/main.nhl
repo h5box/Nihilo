@@ -1,0 +1,38 @@
+use passive
+use connector/header
+use world/adapter
+
+device Bipolar112V {
+    net VP
+    net VN
+    net GND ground
+
+    j: Header4
+    j.P1 -- VP
+    j.P2 -- GND
+    j.P3 -- VN
+
+    GND -- r1: PowerRes(100k) -- VP
+    VN -- r2: PowerRes(100k) -- GND
+
+    board {
+        size 40mm x 30mm
+        place j at 6mm 15mm
+        place r1 at 20mm 15mm
+        place r2 at 24.60mm 15mm
+    }
+
+    harness {
+        pos: Adapter(56V, cable: 0m)
+        neg: Adapter(56V, cable: 0m)
+        pos.N -- j.P2
+        pos.P -- j.P1
+        neg.P -- j.P2
+        neg.N -- j.P3
+    }
+}
+
+scenario run 25ms {
+    expect volts VP 48V..64V from 15ms
+    expect volts VN -64V..-48V from 15ms
+}

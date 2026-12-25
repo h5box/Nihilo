@@ -1,0 +1,29 @@
+use passive
+use passive/hybrid
+use connector/header
+use world/bench-supply
+
+device NegUnattacked {
+    net VN -12V
+    net GND ground
+
+    j: Header4
+    j.P1 -- GND
+    j.P2 -- VN
+
+    // Polarized aluminium capacitor on -12V rail (PLUS=GND, MINUS=VN): reversed supply destroys it!
+    GND -- c_bulk: Hybrid100u50 -- VN
+    VN -- r_load: Res(10k) -- GND
+
+    harness {
+        neg: BenchSupply
+        neg.P -- j.P1
+        neg.N -- j.P2
+    }
+}
+
+scenario run 10ms {
+    set neg.volts 12V
+    // Tight +-0.1V window: would immediately fail +-5% tolerance (-12.6V..-11.4V) if `neg` were attacked!
+    expect volts VN -12.1V..-11.9V from 2ms
+}

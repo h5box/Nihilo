@@ -1,0 +1,41 @@
+use passive
+use connector/header
+use world/bench-supply
+
+device BipolarSpacing {
+    net VP
+    net VN
+    net GND ground
+
+    j: Header4
+    j.P1 -- VP
+    j.P2 -- GND
+    j.P3 -- VN
+
+    GND -- r1: Res(10k) -- VP
+    VN -- r2: Res(10k) -- GND
+
+    board {
+        size 35mm x 25mm
+        rules { part-gap 0.35mm }
+        place j at 6mm 12.5mm
+        place r1 at 20mm 12mm
+        place r2 at 22.50mm 12mm
+    }
+
+    harness {
+        ps1: BenchSupply
+        ps2: BenchSupply
+        ps1.P -- j.P1
+        ps1.N -- j.P2
+        ps2.P -- j.P2
+        ps2.N -- j.P3
+    }
+}
+
+scenario run 5ms {
+    set ps1.volts 28V
+    set ps2.volts 28V
+    expect volts VP 27V..29V from 1ms
+    expect volts VN -29V..-27V from 1ms
+}

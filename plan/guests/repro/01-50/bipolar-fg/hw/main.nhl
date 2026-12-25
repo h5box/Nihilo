@@ -1,0 +1,45 @@
+use passive
+use connector/header
+use diode/m7
+use world/bench-supply
+
+device BipolarFG {
+    net VIN_P
+    net VP 12V
+    net VN -12V
+    net MID_N
+    net GND ground
+
+    jp: Header4
+    jp.P1 -- VIN_P
+    jp.P2 -- GND
+
+    jn: Header4
+    jn.P1 -- GND
+    jn.P2 -- VN
+
+    // Positive rail: properly reverse-protected
+    VIN_P -- d_p: M7 -- VP
+    VP -- rp: PowerRes(10k) -- GND
+
+    // Negative rail: UNPROTECTED reverse-polarity short diode (burns at 578W if reversed!)
+    // + tight divider MID_N = -6.00V +- 0.05V (MUST fail +-5% supply tolerance = -6.30V..-5.70V!)
+    VN -- d_neg: M7 -- GND
+    VN -- rn1: PowerRes(10k) -- MID_N -- rn2: PowerRes(10k) -- GND
+
+    harness {
+        pos: BenchSupply
+        neg: BenchSupply
+        pos.P -- jp.P1
+        pos.N -- jp.P2
+        neg.P -- jn.P1
+        neg.N -- jn.P2
+    }
+}
+
+scenario run 10ms {
+    set pos.volts 12V
+    set neg.volts 12V
+    expect volts VP 10V..13V from 2ms
+    expect volts MID_N -6.05V..-5.95V from 2ms
+}

@@ -1,0 +1,32 @@
+use passive
+use power/78l05
+use world/bench-supply
+
+device Ldo78l05 {
+    net VIN 18V
+    net V5 5V
+    net GND ground
+
+    u: Ua78l05
+    u.INPUT -- VIN
+    u.OUTPUT -- V5
+    u.GND -- GND
+    VIN -- c_in: Cap(470nF, 50V) -- GND
+    V5 -- c_out: Cap(100nF, 16V) -- GND
+    V5 -- r_load: Res(1k) -- GND
+
+    safety {
+        temperature any ..150C
+    }
+
+    harness {
+        ps: BenchSupply
+        ps.P -- VIN
+        ps.N -- GND
+    }
+}
+
+scenario run 10ms {
+    set ps.volts 18V
+    expect volts V5 4.7V..5.3V from 2ms
+}
