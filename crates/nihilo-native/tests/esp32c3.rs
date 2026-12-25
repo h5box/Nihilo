@@ -470,3 +470,64 @@ fn the_test_device_keeps_its_promises() {
 fn the_serial_port_over_usb_keeps_its_promises() {
     keeps_its_promises("test/usb");
 }
+
+/// 08-19: ESP32-C3 TRM 10.5.3 — setting PERIOD_MODE on a disabled comparator before COMPn_LOAD
+/// latches the period (as esp-hal PeriodicTimer::start() does) must work and match Espressif QEMU,
+/// while enabling a periodic comparator with period 0 must still fault.
+#[test]
+fn systimer_period_mode_before_load() {
+    let board = include_str!("../../../registry/mcu/esp32c3/test/main.nhl");
+    let device = &board[..board.find("\nscenario ").unwrap()];
+    let scenario = "\nscenario talks for 350ms {\n    expect term \"done\" by 300ms\n}\n";
+    let program = r#"
+#include "board.h"
+#include "esp32c3.h"
+#include "hal.h"
+#define ST_BASE 0x60023000u
+#define ST_REG(off) (*(volatile uint32_t *)(ST_BASE + (off)))
+int main(void) {
+    hal_uart_init(BOARD_SERIAL, 115200);
+    /* Disable target 2, then follow esp-hal PeriodicTimer::start() order: PERIOD_MODE before load. */
+    ST_REG(0x00) &= ~(1u << 22);
+    ST_REG(0x3c) |= (1u << 30);
+    ST_REG(0x3c) = (1u << 30) | 160000u; /* 10 ms at 16 MHz */
+    ST_REG(0x58) = 1u;                   /* COMP2_LOAD */
+    ST_REG(0x6c) = 4u;                   /* INT_CLR target 2 */
+    ST_REG(0x00) |= (1u << 22);          /* TARGET2_WORK_EN */
+    for (int i = 1; i <= 5; i++) {
+        while (!(ST_REG(0x68) & 4u)) {}
+        ST_REG(0x6c) = 4u;
+        char msg[] = {'t', 'i', 'c', 'k', ' ', (char)('0' + i), '\r', '\n', 0};
+        hal_uart_puts(BOARD_SERIAL, msg);
+    }
+    hal_uart_puts(BOARD_SERIAL, "done\r\n");
+    for (;;)
+        hal_idle();
+}
+"#;
+    let (ours, _, image) = simulated("systimer-period-order", &format!("{device}{scenario}"), program);
+    for i in 1..=5 {
+        assert!(ours.contains(&format!("tick {i}\r\n")), "{ours}");
+    }
+    if Path::new(EMULATOR).exists() {
+        let flash = fake::own_file("systimer-period-order.bin");
+        std::fs::write(&flash, flash_of(&image)).unwrap();
+        assert_eq!(comparable(&ours), emulated(&flash, |said| said.contains("done\r\n")));
+    }
+    let careless = r#"
+#define CARELESS
+#include "hal.h"
+#define ST_BASE 0x60023000u
+#define ST_REG(off) (*(volatile uint32_t *)(ST_BASE + (off)))
+int main(void) {
+    ST_REG(0x00) &= ~(1u << 22);
+    ST_REG(0x3c) = (1u << 30); /* PERIOD_MODE with period 0 */
+    ST_REG(0x58) = 1u;         /* COMP2_LOAD loads 0 */
+    ST_REG(0x00) |= (1u << 22);
+    for (;;)
+        hal_idle();
+}
+"#;
+    let (_, log, _) = simulated("systimer-period-zero", include_str!("esp32c3/alone.nhl"), careless);
+    assert!(log.iter().any(|l| l.contains("target 2 of the system timer has a period of 0")), "{log:?}");
+}

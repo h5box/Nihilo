@@ -100,10 +100,14 @@ static void systimer_due(chip *c, int n) {
     systimer_irqs(c);
 }
 
-/* TRM 10.5.3: where the periods begin. The manual sets the mode after it has loaded the length. */
+/* TRM 10.5.3: where the periods begin. The manual sets the mode after it has loaded the length,
+ * while esp-hal sets PERIOD_MODE on a disabled comparator before COMPn_LOAD latches the period. */
 static void periods_begin(nh_part *p, chip *c, int n) {
-    if (!c->systimer.length[n])
-        nh_fault(p, "target %d of the system timer has a period of 0", n);
+    if (!c->systimer.length[n]) {
+        if (c->systimer.r[ST_CONF] & TARGET_ON(n))
+            nh_fault(p, "target %d of the system timer has a period of 0", n);
+        return;
+    }
     c->systimer.target[n] = unit_count(c, unit_of_target(c, n)) + c->systimer.length[n];
 }
 
@@ -132,6 +136,10 @@ static void systimer_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint3
             r[at] = old;
             unit_set(c, unit, unit_count(c, unit));
             r[at] = value;
+        }
+        for (int n = 0; n < 3; n++) {
+            if ((~old & value & TARGET_ON(n)) && (r[ST_TARGET_CONF + n] & PERIOD_MODE) && !c->systimer.length[n])
+                nh_fault(p, "target %d of the system timer has a period of 0", n);
         }
     } else if (at - ST_OP < 2) {
         int unit = (int)(at - ST_OP);
