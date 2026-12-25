@@ -267,6 +267,38 @@ fn a_slow_pass_has_no_levels_of_its_own() {
     }
 }
 
+/// The pin of a charge pump or a bootstrap stands far more above its supply than a diode leaves it: 13.3 V on the net of
+/// a pin at 3.3 V are 13.3 V where its datasheet says so, and 3.3 V + 0.65 V + 2 ohm where it says up to 1 V.
+#[test]
+fn a_pin_that_stands_far_above_its_supply() {
+    let absolute = Some(nihilo_ir::Range { min: -0.3, max: 60.0 });
+    for (over, absolute, clamped) in [
+        (Some(0.3), None, true),
+        (Some(1.0), absolute, true),
+        (Some(1.5), absolute, false),
+        (Some(10.5), absolute, false),
+        (Some(10.5), None, false),
+    ] {
+        let mut b = Bench::new();
+        b.supply("V3V3", 3.3);
+        b.source("host", "V3V3", 3.3, 0.01);
+        b.source("pump", "CP", 13.3, 1e3);
+        let pins = [
+            (pin("VDD", PinKind::PowerIn), Some("V3V3")),
+            (pin("VSS", PinKind::Ground), Some("GND")),
+            (PinDef { absolute, absolute_over_supply: over, ..io("CP", PinKind::Analog) }, Some("CP")),
+        ];
+        b.chip("u", Some("VDD"), 2.0, 1.8, &pins);
+        let d = Device::of(&b);
+        for fidelity in BOTH {
+            let run = d.run(&measured(&Script::default(), 1e-3), &[fidelity]);
+            let (volts, what) = (run.net(d.net("CP")).max, format!("{over:?} {absolute:?} {fidelity}"));
+            let amps = 9.35 / 1002.01;
+            near(&what, volts, if clamped { 13.3 - 1e3 * amps } else { 13.3 }, 5e-3);
+        }
+    }
+}
+
 /// An input is in doubt that went from a level that is sure into the band and came back: not one that has just got out
 /// of the band, or was in it when its part came on, or goes up behind its supply. One stays where it is while its
 /// supply changes: that one is.

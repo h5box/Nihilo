@@ -172,7 +172,8 @@ they are conductances into the same node.
 - Every net carries the capacitance of its pins (5 pF where the datasheet is
   silent, nothing for passives) plus 2 pF for each pin's share of the trace.
 - Digital and analog pins have protection that conducts beyond the supplies. What
-  goes through it is recorded per pin.
+  goes through it is recorded per pin. A pin whose `over-supply` is more than 1 V has
+  none towards its supply: with an `absolute` it conducts to ground 3 V above that.
 - A behavioural model is off, high-impedance and draws nothing until its supply
   exceeds `supply_on`; it stops below `supply_off` and starts from zeroed state,
   10 us later at the earliest. After less than 1 ms of life the pause is twice as long

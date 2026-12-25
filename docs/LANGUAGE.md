@@ -1000,7 +1000,7 @@ for good in `rating { amps 500mA }`.
 | `supply VDD` | the pin that powers this input/output cell |
 | `operating 3V..3.6V` | recommended voltage at the pin; for `power-out` the output voltage, for `output` and `bidir` what it gives. `operating 3V..4.2V per cells` multiplies it by a parameter of the part |
 | `absolute -0.3V..6V` | absolute maximum against ground |
-| `over-supply 0.3V` | absolute maximum above the cell's own supply; also means there are clamp diodes |
+| `over-supply 0.3V` | absolute maximum above the cell's own supply. Up to 1 V it also means that a diode leads from the pin to that supply; a pin that stands more above it, as that of a charge pump or a bootstrap, has none in the simulation |
 | `vih 0.7`, `vih 1.4V`, `vih 0.22 0.956V` | guaranteed-high level: share of the supply, fixed, or both added; `vil` alike |
 | `drive 40ohm`, `pull 45k` | output and internal pull resistance |
 | `max 20mA`, `leakage 1uA`, `capacitance 5pF` | current it may deliver, what flows into it at most, what it adds to its net. The gate of a transistor leaks nothing in the simulation: there the worst case is that it keeps its charge |
