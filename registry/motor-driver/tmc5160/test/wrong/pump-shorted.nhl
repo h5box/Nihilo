@@ -1,5 +1,5 @@
 // S002
-// A wire lies where the capacitor of the charge pump belongs: GSTAT would say uv_cp, and no gate moves.
+// 2.2 ohm join the pins between which the capacitor of the charge pump belongs: GSTAT would say uv_cp, and no gate moves.
 use passive
 use motor-driver/tmc5160
 use world/bench-supply
@@ -33,7 +33,7 @@ device Wrong {
     ic.SRBH -- GND
     ic.SRBL -- GND
     ic.VCP -- c2: Cap(100nF, volts: 25V) { near ic.VCP within 5mm } -- VMOTOR
-    ic.CPO -- ic.CPI
+    ic.CPO -- bridge: Res(2.2ohm) -- ic.CPI
     ic.SPI_MODE -- V33
     harness {
         motor: BenchSupply

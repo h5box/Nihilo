@@ -1,5 +1,5 @@
 // S002
-// A wire lies where the capacitor of the charge pump belongs: GVDD stays at zero.
+// 2.2 ohm join the pins between which the capacitor of the charge pump belongs: GVDD stays at zero.
 use passive
 use gate-driver/drv8301
 use world/bench-supply
@@ -17,7 +17,7 @@ device Wrong {
     ic.REF -- V33
     ic.VDD_SPI -- V33
     ic.DTC -- r1: Res(1k) -- GND
-    ic.CP1 -- ic.CP2
+    ic.CP1 -- bridge: Res(2.2ohm) -- ic.CP2
     ic.GVDD -- c1: Cap(2.2uF, volts: 25V) { near ic.GVDD within 5mm } -- GND
     ic.DVDD -- c2: Cap(1uF, volts: 10V) { near ic.DVDD within 4mm } -- GND
     ic.AVDD -- c3: Cap(1uF, volts: 16V) { near ic.AVDD within 4mm } -- GND

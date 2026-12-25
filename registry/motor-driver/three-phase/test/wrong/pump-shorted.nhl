@@ -1,5 +1,5 @@
 // S002
-// A wire lies where the capacitor of the charge pump belongs: no upper transistor closes.
+// 2.2 ohm join the pins between which the capacitor of the charge pump belongs: no upper transistor closes.
 use passive
 use motor-driver/three-phase
 use world/bench-supply
@@ -15,7 +15,7 @@ device Wrong {
     ic.PGND1 -- GND
     ic.PGND2 -- GND
     ic.PGND3 -- GND
-    ic.CP1 -- ic.CP2
+    ic.CP1 -- bridge: Res(2.2ohm) -- ic.CP2
     ic.VCP -- c1: Cap(100nF, volts: 16V) -- VM
     VM -- c2: Cap(100nF) -- GND
     ic.V3P3OUT -- c3: Cap(470nF) -- GND

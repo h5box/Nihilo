@@ -1,5 +1,5 @@
 // S002
-// A wire lies where the capacitor of the charge pump belongs: nFAULT says so, and no gate is driven.
+// 2.2 ohm join the pins between which the capacitor of the charge pump belongs: nFAULT says so, and no gate is driven.
 use passive
 use gate-driver/drv8323
 use world/bench-supply
@@ -29,7 +29,7 @@ device Wrong {
     ic.SNB -- GND
     ic.SPC -- GND
     ic.SNC -- GND
-    ic.CPL -- ic.CPH
+    ic.CPL -- bridge: Res(2.2ohm) -- ic.CPH
     ic.VCP -- c2: Cap(1uF) { near ic.VCP within 5mm } -- V24
     V24 -- c3: Cap(100nF, volts: 50V) -- GND
     ic.DVDD -- c4: Cap(1uF) -- GND

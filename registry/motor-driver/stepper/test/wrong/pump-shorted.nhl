@@ -1,5 +1,5 @@
 // S002
-// A wire lies where the capacitor of the charge pump belongs: no winding gets current.
+// 2.2 ohm join the pins between which the capacitor of the charge pump belongs: no winding gets current.
 use passive
 use motor-driver/stepper
 use world/bench-supply
@@ -16,7 +16,7 @@ device Wrong {
     ic.PAD -- GND
     ic.nRESET -- V33
     ic.nSLEEP -- V33
-    ic.CP1 -- ic.CP2
+    ic.CP1 -- bridge: Res(2.2ohm) -- ic.CP2
     ic.VCP -- c4: Cap(100nF) { near ic.VCP within 5mm } -- V24
     V24 -- c1: Cap(100nF) -- GND
     V24 -- c2: Cap(100nF) -- GND

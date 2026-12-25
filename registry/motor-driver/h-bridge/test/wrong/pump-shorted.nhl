@@ -1,5 +1,5 @@
 // S002
-// A wire lies where the capacitor of the charge pump belongs. The bridge is asked for current and stays open.
+// 2.2 ohm join the pins between which the capacitor of the charge pump belongs. The bridge is asked for current and stays open.
 use passive
 use motor-driver/h-bridge
 use world/bench-supply
@@ -13,7 +13,7 @@ device Wrong {
     ic.GND -- GND
     ic.PGND -- GND
     ic.PAD -- GND
-    ic.CPH -- ic.CPL
+    ic.CPH -- bridge: Res(2.2ohm) -- ic.CPL
     ic.VCP -- c1: Cap(100nF, volts: 16V) -- VM
     VM -- c2: Cap(100nF) -- GND
     ic.nSLEEP -- V33

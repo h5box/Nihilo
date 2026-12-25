@@ -1,5 +1,5 @@
 // S002
-// A wire lies where the capacitor of the charge pump belongs: DIAG says that the driver is off.
+// 2.2 ohm join the pins between which the capacitor of the charge pump belongs: DIAG says that the driver is off.
 use passive
 use motor-driver/trinamic
 use world/bench-supply
@@ -20,7 +20,7 @@ device Wrong {
     ic.DIR -- GND
     ic.BRA -- GND
     ic.BRB -- GND
-    ic.CPO -- ic.CPI
+    ic.CPO -- bridge: Res(2.2ohm) -- ic.CPI
     ic.VCP -- c2: Cap(100nF, volts: 16V) { near ic.VCP within 5mm } -- VM
     V33 -- c4: Cap(100nF, volts: 50V) -- GND
     ic."5VOUT" -- c5: Cap(4.7uF) -- GND
