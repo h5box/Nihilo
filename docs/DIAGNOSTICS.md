@@ -634,7 +634,7 @@ some boards are glued or clamped.
 
 ## Static laws: purchase
 
-### C065 - A USB inlet that some sources do not feed
+### C067 - A USB inlet that some sources do not feed
 
 A device with a USB-C socket is found by 5.1 kohm from each of the two contacts CC1 and CC2 to ground, two resistors.
 Without them a source that has a USB-C socket itself gives nothing, and only an old charger with the flat socket works.

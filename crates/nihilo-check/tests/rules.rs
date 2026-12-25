@@ -1109,7 +1109,7 @@ fn a_usb_inlet() {
     let base = base.replace("place j edge left", "place s edge top");
     let found = |wires: &str| {
         let source = format!("use checked\ndevice T {{ {base}\ns: Socket\ns.VBUS -- VIN\ns.GND -- GND\n{wires}\n}}");
-        check(&source).0.into_iter().filter(|d| d.code == "C065").map(|d| d.message).collect::<Vec<_>>()
+        check(&source).0.into_iter().filter(|d| d.code == "C067").map(|d| d.message).collect::<Vec<_>>()
     };
     let cc = "s.CC1 -- r1: Watt(5.1k) -- GND\ns.CC2 -- r2: Watt(5.1k) -- GND";
     assert_eq!(found(cc), [""; 0]);

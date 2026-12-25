@@ -1,4 +1,4 @@
-// C065 S002
+// C067 S002
 // CC1 and CC2 joined: a cable with a chip in it brings no power.
 use connector/usb-c
 use world/usb-host

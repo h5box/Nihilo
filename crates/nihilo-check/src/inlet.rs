@@ -34,7 +34,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
 fn sink(f: &Facts, id: PartId, pins: [usize; 2], out: &mut Diags) {
     let p = &f.d.parts[id];
     let name = |pin: usize| f.d.pin_path(PinRef { part: id, pin });
-    let mut warn = |text: String, help: &str| out.push(f.about(Diag::warning("C065", text).help(help), id));
+    let mut warn = |text: String, help: &str| out.push(f.about(Diag::warning("C067", text).help(help), id));
     let help = "give each its own: `usb.CC1 -- r1: Res(5.1k) -- GND` and `usb.CC2 -- r2: Res(5.1k) -- GND`";
     if let [Some(a), Some(b)] = pins.map(|pin| p.pins[pin])
         && a == b
@@ -123,6 +123,6 @@ fn inrush(f: &Facts, id: PartId, vbus: NetId, out: &mut Diags) {
             as_farads(INRUSH_COULOMBS)
         );
         let help = "put the large ones behind a load switch or a regulator that starts slowly, or take smaller ones";
-        out.push(f.about(Diag::warning("C065", text).help(help), id));
+        out.push(f.about(Diag::warning("C067", text).help(help), id));
     }
 }
