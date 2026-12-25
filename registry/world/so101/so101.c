@@ -98,8 +98,13 @@ static void so101_wake(nh_part *p, void *state) {
         nh_bodies bodies;
         char room[sizeof(nh_bodies) + LINKS * sizeof(nh_link_state)];
     } now;
-    for (int i = 0; i < JOINTS; i++)
-        link[JOINT[i]].rotor = nh_on_shaft(p, SHAFT[i]).inertia;
+    for (int i = 0; i < JOINTS; i++) {
+        nh_link *l = &link[JOINT[i]];
+        l->rotor = nh_on_shaft(p, SHAFT[i]).inertia;
+        /* The shaft stops at the ends of the travel. For the engine that would be a load, and a large one: the gears of
+         * a servo would rub under it as they do under a weight. */
+        l->lower = -1e6, l->upper = 1e6;
+    }
     nh_bodies_start(&m, &now.bodies);
     for (int i = 0; i < JOINTS; i++) {
         joint *j = &a->joint[i];
@@ -133,8 +138,12 @@ static void so101_power(nh_part *p, void *state, bool on) {
     arm *a = state;
     if (!on)
         return;
-    for (int i = 0; i < JOINTS; i++)
-        a->joint[i].from = nh_param(p, START[i]) * RADIANS;
+    for (int i = 0; i < JOINTS; i++) {
+        const nh_link *l = &machine_link[JOINT[i]];
+        joint *j = &a->joint[i];
+        j->from = nh_param(p, START[i]) * RADIANS;
+        nh_stops(p, SHAFT[i], fmin(l->lower - j->from, 0), fmax(l->upper - j->from, 0));
+    }
     a->looked = nh_now(p);
     nh_wake_at(p, nh_now(p) + FIRST);
 }

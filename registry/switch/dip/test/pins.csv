@@ -1,5 +1,4 @@
-# Kingtek DSHP04TSGET, DSHP06TSGET, DSHP08TSGET, sheet 1 of 1. The sheets number the levers, not the pads: a lever joins
-# the two pads across from each other. Not read twice.
+# Kingtek drawing DSHP06TSGET, 03/20/12: the levers 1 to 6 along the side away from ON, each joins the two leads at its ends
 part,pad,name,kind
 Dip4,1,A1,passive
 Dip4,2,A2,passive

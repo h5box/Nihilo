@@ -231,9 +231,8 @@ impl Compare {
             let help = "write a `scenario` in which it is asked for what the record holds";
             return Err(Diag::error("E040", "the device has no scenario, so it says nothing").help(help).into());
         }
-        ctx.watch().say("building the simulator");
         let mut found = Diags::default();
-        let image = match built(&s, &mut found) {
+        let image = match built(&s, &mut found, &mut ctx.watch()) {
             Ok((_, image)) => image,
             Err(diags) => return Ok(s.outcome(diags)),
         };

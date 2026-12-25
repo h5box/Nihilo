@@ -1,0 +1,104 @@
+package "1.0.0"
+brief "DRV8323SRTAR of the old board"
+
+// Read back from factory files, which tell where the pads are and little more.
+// The lists say: value DRV8323SRTAR, footprint RTA0040B.
+//
+// QUESTION: what does it do? A pin that is not known to be ground is `passive` for
+// now, which no check minds. Take names and kinds from its datasheet (`power-in`,
+// `input supply ..`, `output`) and add a `model` or a `behavior` if the simulation is
+// to know it: docs/LANGUAGE.md, "Packages".
+
+part Drv8323srtar {
+    class other
+    brief "DRV8323SRTAR of the old board"
+
+    pin 1  CPL passive
+    pin 2  CPH passive
+    pin 3  VCP passive
+    pin 4  VM passive
+    pin 5  VDRAIN passive
+    pin 6  GHA passive
+    pin 7  SHA passive
+    pin 8  GLA passive
+    pin 9  SPA passive
+    pin 10 SNA passive
+    pin 11 SNB passive
+    pin 12 SPB passive
+    pin 13 GLB passive
+    pin 14 SHB passive
+    pin 15 GHB passive
+    pin 16 GHC passive
+    pin 17 SHC passive
+    pin 18 GLC passive
+    pin 19 SPC passive
+    pin 20 SNC passive
+    pin 21 SOC passive
+    pin 22 SOB passive
+    pin 23 SOA passive
+    pin 24 VREF passive
+    pin 25 FAULT_N passive
+    pin 26 MODE_SDO passive
+    pin 27 IDRIVE_SDI passive
+    pin 28 VDS_SCLK passive
+    pin 29 GAIN_SCS_N passive
+    pin 30 ENABLE passive
+    pin 31 CAL passive
+    pin 32 AGND ground
+    pin 33 DVDD passive
+    pin 34 INHA passive
+    pin 35 INLA passive
+    pin 36 INHB passive
+    pin 37 INLB passive
+    pin 38 INHC passive
+    pin 39 INLC passive
+    pin 40 PGND ground
+    pin 41 PAD passive
+
+    footprint "RTA0040B" {
+        pad 1 oval 0.6mm x 0.23mm at -2.9mm 2.25mm
+        pad 2 oval 0.6mm x 0.23mm at -2.9mm 1.75mm
+        pad 3 oval 0.6mm x 0.23mm at -2.9mm 1.25mm
+        pad 4 oval 0.6mm x 0.23mm at -2.9mm 0.75mm
+        pad 5 oval 0.6mm x 0.23mm at -2.9mm 0.25mm
+        pad 6 oval 0.6mm x 0.23mm at -2.9mm -0.25mm
+        pad 7 oval 0.6mm x 0.23mm at -2.9mm -0.75mm
+        pad 8 oval 0.6mm x 0.23mm at -2.9mm -1.25mm
+        pad 9 oval 0.6mm x 0.23mm at -2.9mm -1.75mm
+        pad 10 oval 0.6mm x 0.23mm at -2.9mm -2.25mm
+        pad 11 oval 0.23mm x 0.6mm at -2.25mm -2.9mm
+        pad 12 oval 0.23mm x 0.6mm at -1.75mm -2.9mm
+        pad 13 oval 0.23mm x 0.6mm at -1.25mm -2.9mm
+        pad 14 oval 0.23mm x 0.6mm at -0.75mm -2.9mm
+        pad 15 oval 0.23mm x 0.6mm at -0.25mm -2.9mm
+        pad 16 oval 0.23mm x 0.6mm at 0.25mm -2.9mm
+        pad 17 oval 0.23mm x 0.6mm at 0.75mm -2.9mm
+        pad 18 oval 0.23mm x 0.6mm at 1.25mm -2.9mm
+        pad 19 oval 0.23mm x 0.6mm at 1.75mm -2.9mm
+        pad 20 oval 0.23mm x 0.6mm at 2.25mm -2.9mm
+        pad 21 oval 0.6mm x 0.23mm at 2.9mm -2.25mm
+        pad 22 oval 0.6mm x 0.23mm at 2.9mm -1.75mm
+        pad 23 oval 0.6mm x 0.23mm at 2.9mm -1.25mm
+        pad 24 oval 0.6mm x 0.23mm at 2.9mm -0.75mm
+        pad 25 oval 0.6mm x 0.23mm at 2.9mm -0.25mm
+        pad 26 oval 0.6mm x 0.23mm at 2.9mm 0.25mm
+        pad 27 oval 0.6mm x 0.23mm at 2.9mm 0.75mm
+        pad 28 oval 0.6mm x 0.23mm at 2.9mm 1.25mm
+        pad 29 oval 0.6mm x 0.23mm at 2.9mm 1.75mm
+        pad 30 oval 0.6mm x 0.23mm at 2.9mm 2.25mm
+        pad 31 oval 0.23mm x 0.6mm at 2.25mm 2.9mm
+        pad 32 oval 0.23mm x 0.6mm at 1.75mm 2.9mm
+        pad 33 oval 0.23mm x 0.6mm at 1.25mm 2.9mm
+        pad 34 oval 0.23mm x 0.6mm at 0.75mm 2.9mm
+        pad 35 oval 0.23mm x 0.6mm at 0.25mm 2.9mm
+        pad 36 oval 0.23mm x 0.6mm at -0.25mm 2.9mm
+        pad 37 oval 0.23mm x 0.6mm at -0.75mm 2.9mm
+        pad 38 oval 0.23mm x 0.6mm at -1.25mm 2.9mm
+        pad 39 oval 0.23mm x 0.6mm at -1.75mm 2.9mm
+        pad 40 oval 0.23mm x 0.6mm at -2.25mm 2.9mm
+        pad 41 rect 4.15mm x 4.15mm at 0mm 0mm
+        courtyard 6.400mm x 6.400mm at 0mm 0mm
+    }
+    // QUESTION: how large is it? This is the area of its pads, 1 mm high.
+    body 6.100mm x 6.100mm x 1mm
+}

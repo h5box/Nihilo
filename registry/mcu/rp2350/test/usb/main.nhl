@@ -1,0 +1,115 @@
+// An RP2354A on the USB cable that feeds it: a serial port of a computer.
+
+use crystal/yxc-3225
+use mcu/rp2350
+use led/indicator
+use passive
+use power/usb-c-3v3
+use world/computer
+use world/usb-host
+
+device Rp2350Usb {
+    brief "RP2354A as the serial port of a computer"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net V1V1 1.1V
+    net QUIET 3.3V
+    net DP
+    net DM
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    mcu: Rp2354a(crystal: 12MHz)
+    mcu.IOVDD_1 -- V3V3
+    mcu.IOVDD_11 -- V3V3
+    mcu.IOVDD_20 -- V3V3
+    mcu.IOVDD_30 -- V3V3
+    mcu.IOVDD_38 -- V3V3
+    mcu.IOVDD_45 -- V3V3
+    mcu.QSPI_IOVDD -- V3V3
+    mcu.USB_OTP_VDD -- V3V3
+    mcu.ADC_AVDD -- V3V3
+    mcu.VREG_VIN -- V3V3
+    mcu.VREG_AVDD -- QUIET -- filter: Res(47ohm) -- V3V3
+    mcu.VREG_LX -- coil: Rp2350Coil -- V1V1
+    mcu.VREG_FB -- V1V1
+    mcu.DVDD_6 -- V1V1
+    mcu.DVDD_23 -- V1V1
+    mcu.DVDD_39 -- V1V1
+    mcu.VREG_PGND -- GND
+    mcu.GND -- GND
+    y: Crystal3225(12MHz)
+    y.X1 -- mcu.XIN
+    y.X2 -- mcu.XOUT
+    y.GND -- GND
+    mcu.XIN -- c1: Cap(33pF) -- GND
+    mcu.XOUT -- c2: Cap(33pF) -- GND
+    mcu.out(lamp) -- rled: Res(1k) -- dled: Led(green) -- GND
+    // Datasheet, table 2, wants 27 ohm in each wire: the next that the registry has.
+    mcu.usbfs(host).dp -- rdp: Res(22ohm) -- DP
+    mcu.usbfs(host).dm -- rdm: Res(22ohm) -- DM
+    DP -- usb.j.DP1 -- usb.j.DP2
+    DM -- usb.j.DN1 -- usb.j.DN2
+
+    board {
+        size 45mm x 50mm
+        rules { edge 0.3mm; clearance 0.18mm }
+        place mcu at 22mm 20mm
+        place usb.j edge bottom at 22mm
+    }
+
+    harness {
+        source: UsbHost
+        source.cable -- usb.cable
+        pc: Computer
+        pc.GND -- GND
+        pc.DP -- usb.j.DP1
+        pc.DM -- usb.j.DN1
+    }
+}
+
+// 100 ms until the computer believes in the plug, 50 ms of reset, then questions.
+scenario appears for 1s {
+    expect pc "hello, reset 0" by 500ms
+    expect pc "tick 5" by 900ms
+}
+
+scenario echoes for 1s {
+    at 500ms send pc "the quick brown fox jumps over the lazy dog, and then it does the same once more\n"
+    expect pc "the quick brown fox jumps over the lazy dog, and then it does the same once more" by 520ms
+}
+
+// Whole packets of 64 bytes, and as many as it takes.
+scenario much for 1s {
+    at 500ms send pc "#"
+    expect pc "begin 0123456789" by 502ms
+    expect pc "end of 4096 bytes" by 600ms
+}
+
+// Nobody reads the port. The program goes on, and says so when somebody does. Until the 512 bytes of the driver
+// are full takes most of 6 s.
+scenario closed for 8s {
+    set pc.open 0
+    at 7s set pc.open 1
+    expect pc "not fetched" by 7.2s
+    expect pc "tick 72" by 7.4s
+    expect frequency lamp 4.9Hz..5.1Hz from 500ms
+}
+
+// The cable is a charger's: no data.
+scenario charger for 1s {
+    set pc.connected 0
+    expect pc never "tick"
+    expect frequency lamp 4.9Hz..5.1Hz from 500ms
+}
+
+scenario replugged for 2s {
+    at 700ms set pc.connected 0
+    at 1s set pc.connected 1
+    expect pc "tick 13" by 1.6s
+}

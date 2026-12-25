@@ -49,6 +49,12 @@ void board_to_computer(const uint8_t *bytes, size_t n) {
             pass_on();
     }
 }
+/* When something holds SCL down each word to the monitor waits 5 ms, several times in a row: too long for the computer
+ * that asks what is wrong. Nobody else speaks on this bus, so between two words SCL is up. */
+static bool reachable(void) {
+    return hal_pin_read(BOARD_SENSE.scl);
+}
+
 /* The monitor opens the switch above this by itself. */
 static bool limit(uint32_t ma) {
     if (ina226_alert_above(BOARD_SENSE, BOARD_MONITOR_ADDRESS, (int32_t)ma * SHUNT_MICROOHMS))
@@ -58,7 +64,9 @@ static bool limit(uint32_t ma) {
 }
 
 void board_servo_supply(bool on) {
-    if (on) {
+    if (on && !reachable()) {
+        watched = false;
+    } else if (on) {
         ina226_alerted(BOARD_SENSE, BOARD_MONITOR_ADDRESS); /* what was too much once is over */
         watched = limit(CLOSING_MA);
         closed_at = hal_micros();
@@ -77,16 +85,21 @@ static bool still_guards(void) {
 }
 
 static void measure(uint32_t now) {
+    static bool held; /* SCL, the last time: once may be a spark */
     int32_t mv, nv;
-    if (!watched)
+    const bool up = reachable();
+    if (!up)
+        watched &= !held;
+    else if (!watched)
         watched = start_monitor();
     else if (ina226_read(BOARD_SENSE, BOARD_MONITOR_ADDRESS, &mv, &nv))
         watched = false;
     else
         guard_supply(&arm, (uint32_t)(mv + DIODE_MV), nv / SHUNT_MICROOHMS, now);
-    if (watched && supplied && limit_ma != RAIL_SHORT_MA && now - closed_at >= CLOSING_US)
+    held = !up;
+    if (up && watched && supplied && limit_ma != RAIL_SHORT_MA && now - closed_at >= CLOSING_US)
         watched = limit(RAIL_SHORT_MA);
-    if (watched && now - looked_after >= LOOK_AFTER_US) {
+    if (up && watched && now - looked_after >= LOOK_AFTER_US) {
         looked_after = now;
         watched = still_guards();
     }

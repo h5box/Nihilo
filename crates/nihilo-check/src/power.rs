@@ -72,7 +72,7 @@ fn unconnected(f: &Facts, out: &mut Diags) {
     for (id, p) in f.d.delivered_parts() {
         let def = f.d.def(id);
         let connected = p.pins.iter().filter(|n| n.is_some()).count();
-        if connected == 0 && !f.d.is_bare(id) {
+        if connected == 0 && !def.pins.is_empty() && !f.d.is_bare(id) {
             out.push(f.about(Diag::warning("C002", format!("{} is not wired to anything", p.path)), id));
             continue;
         }
@@ -162,8 +162,12 @@ pub fn kept_at(f: &Facts, id: NetId) -> Option<(PinRef, Range)> {
             Some((one, f.works_at(one).filter(|made| made.min > 0.0)?))
         }),
         // What starts at nothing is no promise: a switch passes on what it gets, a charger follows
-        // its cell.
-        (Some(one), None) => Some((*one, f.works_at(*one).filter(|made| made.min > 0.0)?)),
+        // its cell, and may have found an empty one, but does not go below that.
+        (Some(one), None) => {
+            let made = f.works_at(*one)?;
+            let least = f.cell(id).map_or(made.min, |cell| made.min.max(cell.params["v0"]));
+            (least > 0.0).then_some((*one, Range { min: least, ..made }))
+        }
         _ => None,
     }
 }
@@ -203,23 +207,65 @@ fn bridged(f: &Facts, net: &Net, r: &PinRef) -> bool {
     net.pins.iter().any(|x| x.part == r.part && f.d.def(x.part).pins[x.pin].kind == PinKind::PowerIn)
 }
 
+/// Said once for the net, with the supply that it comes from if there is a way to one.
+fn undeclared(f: &Facts, id: NetId, out: &mut Diags) {
+    let net = &f.d.nets[id];
+    let takers: Vec<PinRef> = f.d.pins_on(id).filter(|(_, p)| p.kind == PinKind::PowerIn).map(|(r, _)| r).collect();
+    let Some(first) = takers.first() else { return };
+    let names: Vec<String> = takers.iter().map(|r| f.d.pin_path(*r)).collect();
+    let are = if names.len() > 1 { "are" } else { "is" };
+    let text = format!("{} {are} powered by {}, whose voltage is unknown", names.join(", "), net.name);
+    let mut d = f.about(Diag::warning("C005", text), first.part).about(&net.name);
+    for name in &names {
+        d = d.about(name);
+    }
+    let (example, from) = match origin_of(f, id) {
+        Some((volts, from, through)) => (
+            volts,
+            format!(
+                "; it comes from {} through {}",
+                f.d.nets[from].name,
+                through.iter().map(|p| f.path(*p)).collect::<Vec<_>>().join(", ")
+            ),
+        ),
+        None => (3.3, String::new()),
+    };
+    let example = format_si(example, Unit::Volt);
+    out.push(d.help(format!("declare it, for example `net {} {example}`{from}", net.name.replace('.', "_"))));
+}
+
+/// The nearest supply of known voltage whose current reaches this net, and the parts on the way.
+fn origin_of(f: &Facts, id: NetId) -> Option<(f64, NetId, Vec<PartId>)> {
+    let (mut seen, mut queue) = (BTreeSet::from([id]), VecDeque::from([(id, Vec::new())]));
+    while let Some((at, way)) = queue.pop_front() {
+        if let Some(volts) = f.d.nets[at].volts.filter(|v| *v > 0.0) {
+            return Some((volts, at, way));
+        }
+        for w in f.ways(at) {
+            let lets_in = match w.element.kind {
+                ElementKind::Diode => !w.forward,
+                ElementKind::Resistor => w.element.params["ohms"] <= SUPPLY_OHMS,
+                ElementKind::Inductor => true,
+                _ => false,
+            };
+            if lets_in && f.d.nets[w.to].kind != NetKind::Ground && seen.insert(w.to) {
+                queue.push_back((w.to, [vec![w.part], way.clone()].concat()));
+            }
+        }
+    }
+    None
+}
+
 fn voltages(f: &Facts, out: &mut Diags) {
     for (id, net) in f.d.nets.iter().enumerate() {
         let maker = kept_at(f, id);
+        if net.volts.is_none() {
+            undeclared(f, id, out);
+        }
         for r in &net.pins {
             let def = &f.d.def(r.part).pins[r.pin];
             let name = f.d.pin_path(*r);
-            let Some(v) = net.volts else {
-                if def.kind == PinKind::PowerIn {
-                    out.push(
-                        f.about(Diag::warning("C005", format!("{name} is powered by {}, whose voltage is unknown", net.name)), r.part)
-                            .about(name)
-                            .about(&net.name)
-                            .help(format!("declare it, for example `net {} 3.3V`", net.name.replace('.', "_"))),
-                    );
-                }
-                continue;
-            };
+            let Some(v) = net.volts else { continue };
             // All that a document says is counted from the part's own ground.
             let floor = stands_at(f, r.part);
             let v = v - floor;
@@ -516,7 +562,10 @@ fn doubled(f: &Facts, out: &mut Diags) {
     let delivers = |r: &&PinRef| {
         let def = f.d.def(r.part);
         let host = |p: &PortDef| p.interface == Interface::Usb && p.roles.iter().any(|(role, pin)| role == "vbus" && *pin == r.pin);
-        let is_source = (def.pins[r.pin].kind == PinKind::PowerOut && !passes_on(&def.pins[r.pin]))
+        // What starts at nothing passes on what it gets. Where a cell lies it is a charger, and two of them are two sources.
+        let charges = || f.d.parts[r.part].pins[r.pin].is_some_and(|net| f.cell(net).is_some());
+        let passes = def.pins[r.pin].operating.is_some_and(|made| made.min <= 0.0) && !charges();
+        let is_source = (def.pins[r.pin].kind == PinKind::PowerOut && !passes)
             || (def.class == PartClass::Connector && def.ports.iter().any(host))
             || f.is_plus(**r);
         is_source && !def.is_virtual()
@@ -527,6 +576,7 @@ fn doubled(f: &Facts, out: &mut Diags) {
         // A diode keeps what is behind it from being fed, and not the one that lies on the net itself.
         if let [only] = Vec::from_iter(&parts).as_slice()
             && let Some((other, through)) = fed_through(f, net, **only)
+            && !is_charged(f, **only, other)
         {
             let computer = if net.pins.iter().any(|r| socket(&r)) { "the computer at " } else { "" };
             let at = f.path(**only);
@@ -538,6 +588,11 @@ fn doubled(f: &Facts, out: &mut Diags) {
         let holds = |id: &PartId| f.d.def(*id).class == PartClass::Battery && !gives(f, *id);
         if parts.iter().any(|id| gives(f, *id)) {
             parts.retain(|id| !holds(id));
+        }
+        // A cell takes what its charger gives. Two cells fill each other.
+        let cells: Vec<PartId> = parts.iter().copied().filter(|p| f.d.def(*p).class == PartClass::Battery).collect();
+        if let [cell] = cells[..] {
+            parts.remove(&cell);
         }
         let Some(last) = parts.pop_last().filter(|_| !parts.is_empty()) else { continue };
         let others: Vec<&str> = parts.iter().map(|&p| f.path(p)).collect();
@@ -552,9 +607,12 @@ fn gives(f: &Facts, id: PartId) -> bool {
     f.d.parts[id].elements.iter().any(|e| e.kind == ElementKind::Battery)
 }
 
-/// What starts at nothing passes on what it gets, or charges a cell.
-fn passes_on(pin: &PinDef) -> bool {
-    pin.operating.is_some_and(|made| made.min <= 0.0)
+/// Whether one of the two is a cell and the other its charger, which starts at nothing: a fuse may lie between them.
+fn is_charged(f: &Facts, a: PartId, b: PartId) -> bool {
+    let cell = |id: PartId| f.d.def(id).class == PartClass::Battery;
+    let starts_at_nothing = |p: &PinDef| p.kind == PinKind::PowerOut && p.operating.is_some_and(|made| made.min <= 0.0);
+    let charger = |id: PartId| !cell(id) && f.d.def(id).pins.iter().any(starts_at_nothing);
+    (cell(a) && charger(b)) || (cell(b) && charger(a))
 }
 
 /// Another source whose current a diode, a coil or a small resistor lets into this net, and the
@@ -581,9 +639,7 @@ fn fed_through(f: &Facts, net: &Net, own: PartId) -> Option<(PartId, PartId)> {
             let gives = |r: PinRef, p: &PinDef| {
                 let def = f.d.def(r.part);
                 let usb = def.class == PartClass::Connector && def.ports.iter().any(|x| x.interface == Interface::Usb);
-                // The charger of a cell also stands behind its fuse.
-                let charges = f.d.def(own).class == PartClass::Battery && passes_on(p);
-                (p.kind == PinKind::PowerOut && !charges) || f.is_plus(r) || (usb && p.kind != PinKind::Ground)
+                p.kind == PinKind::PowerOut || f.is_plus(r) || (usb && p.kind != PinKind::Ground)
             };
             let source = f.d.pins_on(w.to).find(|(r, p)| r.part != own && reaches(w.to) && gives(*r, p));
             if let Some((r, _)) = source {
@@ -638,7 +694,7 @@ fn unfed(f: &Facts, out: &mut Diags) {
         let source = net.pins.iter().any(|r| {
             let def = f.d.def(r.part);
             (def.pins[r.pin].kind == PinKind::PowerOut && !passes_on(r.part)) || def.class == PartClass::Connector
-        });
+        }) || matches!(f.lives_on(id), Some((_, Ok(()))));
         if source && net.kind != NetKind::Ground && fed.insert(id) {
             queue.push_back(id);
         }
@@ -708,7 +764,10 @@ fn unfed(f: &Facts, out: &mut Diags) {
                     format_si(ohms, Unit::Ohm),
                     format_si(SUPPLY_OHMS, Unit::Ohm)
                 ),
-                None => "it needs a connector, a regulator output or a path from another supply".into(),
+                None => match f.lives_on(id) {
+                    Some((_, Err(why))) => why,
+                    _ => "it needs a connector, a regulator output or a path from another supply".into(),
+                },
             };
             out.push(Diag::error("C006", format!("nothing feeds {}", net.name)).at_opt(net.origin.as_ref()).about(&net.name).help(help));
         }

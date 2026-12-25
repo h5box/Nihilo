@@ -103,7 +103,7 @@ part Ch32v003 {
         map PD2 TIM1 channel 2 { remap TIM1 3; attr complementary 1 }
         map PC6 TIM1 channel 3 { remap TIM1 3; attr complementary 1 }
     }
-    function adc in {
+    function adc in against VDD {
         map PA2 ADC1 channel 0
         map PA1 ADC1 channel 1
         map PC4 ADC1 channel 2

@@ -615,6 +615,9 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
     let highest = f.d.nets.iter().filter_map(|n| n.volts).fold(vi, f64::max);
     let budget = f.d.limits.supply_amps.map(|i| i * highest / vi);
     let load = if silent.is_empty() { known.min(budget.unwrap_or(f64::INFINITY)) } else { budget.unwrap_or(known) };
+    // A cell on the same net gives what its charger does not.
+    let stored = f.d.pins_on(output).any(|(r, p)| f.is_plus(r) || p.kind == PinKind::PowerOut && f.d.def(r.part).is_virtual());
+    let load = if stored { load.min(e.params["limit"]) } else { load };
     // With somebody who does not say what it draws there is reason to look, and none to warn.
     let tell = |code: &str, text: String| {
         if silent.is_empty() {
@@ -649,15 +652,15 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
         );
         out.push(tell("C024", text));
     }
-    let set = e.params["volts"];
-    // A net with a cell carries its nominal voltage, and is charged to that of a full one.
-    let full = f.cell(output).map(|e| e.params["v100"]).filter(|full| *full > vo);
-    // Where no cell is to be seen, the charger says how low it goes.
-    let charges = if full.is_some() { set > vo } else { makes.is_some_and(|r| r.contains(vo)) };
-    if let Some(full) = full.filter(|full| set > 1.03 * full) {
-        let text = format!("{} delivers {}, but a full cell has {}", f.path(id), volts(set), volts(full));
-        out.push(f.about(Diag::error("C024", text), id).about(&f.d.nets[output].name));
-    } else if (set - vo).abs() > 0.03 * vo && !charges {
+    // A net with a cell carries its nominal voltage, and is charged to that of a full one. Which cell a charger
+    // without one is for is not known here: it may make what the net is said to carry.
+    let cell = f.cell(output).map(|e| e.params["v100"]);
+    if let Some(full) = cell.filter(|full| *full > vo && set > 1.03 * vo) {
+        if set > 1.03 * full {
+            let text = format!("{} delivers {}, but a full cell has {}", f.path(id), volts(set), volts(full));
+            out.push(f.about(Diag::error("C024", text), id).about(&f.d.nets[output].name));
+        }
+    } else if (set - vo).abs() > 0.03 * vo && (cell.is_some() || !makes.is_some_and(|r| r.contains(vo))) {
         out.push(
             f.about(
                 Diag::error(

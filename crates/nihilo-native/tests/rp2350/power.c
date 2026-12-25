@@ -57,6 +57,34 @@ TEST(core_resets_itself) {
     CHECK(get(CLK_SYS_CTRL) == 1);
 }
 
+/* An interrupt every millisecond wakes the core for some microseconds. What it draws meanwhile comes out of the
+ * capacitors: were the regulator told each time, no part of the circuit would ever come to rest. */
+static bool wakes(uint32_t microseconds) {
+    enum { ALARMS = 0x400b0000 };
+    play(NH_CPU_WFI, 0);
+    run_for(5 * NH_MS);
+    double volts = bench_tuned(b, ELEM_BUCK_VOLTS), amps = bench_load(b, PIN_DVDD_6);
+    set(ALARMS + 0x3c, 1);
+    set(ALARMS + 0x10, get(ALARMS + 0x28) + 1000);
+    run_for(NH_MS + 2 * NH_US);
+    CHECK(rig_runs() && bench_load(b, PIN_DVDD_6) > amps + 5e-3);
+    run_for(microseconds * NH_US);
+    bool told = bench_tuned(b, ELEM_BUCK_VOLTS) != volts;
+    set(ALARMS + 0x3c, 1);
+    leave();
+    return told;
+}
+TEST(regulator_rests) {
+    rig_start();
+    rig_fast();
+    set(0x400b0040, 1);
+    enable(0);
+    CHECK(!wakes(10));
+    CHECK(!wakes(10));
+    CHECK(wakes(25));
+    CHECK(!wakes(10));
+}
+
 /* A program without the block that DS 5.9 describes */
 TEST(needs_a_block) {
     rig_new();
@@ -91,6 +119,7 @@ int main(void) {
     RUN(run_pin);
     RUN(core_voltage);
     RUN(core_resets_itself);
+    RUN(regulator_rests);
     RUN(needs_a_block);
     RUN(finds_a_loop_of_two_blocks);
     return verdict();

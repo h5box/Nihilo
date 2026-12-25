@@ -165,10 +165,10 @@ fn element(name: &str, pin: usize, closed: bool) -> Element {
 
 fn end(name: String) -> PinDef {
     PinDef {
+        inside: false,
         name,
         pads: Vec::new(),
         kind: PinKind::Passive,
-        inside: false,
         thermistor: None,
         supply: None,
         operating: None,

@@ -89,7 +89,7 @@ typedef struct converter_numbers {
     /* That charge was read from a curve of the efficiency and contains what SW takes, which its capacitors take
      * themselves where every pulse is simulated. */
     bool charge_of_node;
-    double high, low; /* ohms of the two sides, with CONVERTER_DIODE: see `busy` in converter_run() */
+    double high, low; /* ohms of the two sides: see `heat` in converter_run() */
     double amplifier; /* volts behind the ohms of CONVERTER_COMP for each volt missing at FB */
     double amplifier_ohms;
     double hurry;     /* volts missing at FB: with more its current stays the same */
@@ -568,6 +568,7 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     if (s->averaged && asked < fewest) {
         busy *= asked / fewest;
         carries = fewest;
+        heat = (1 - busy) * ripple * ripple / 12 * (s->share * k->high + (1 - s->share) * k->low);
     }
 #endif
     double charge = k->charge_of_node && s->switches ? 0 : k->charge;

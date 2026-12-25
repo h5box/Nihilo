@@ -85,11 +85,12 @@ fn examples_are_sound() {
     let mut example = |mark: &str| blocks.find(|(_, b)| b.contains(mark)).unwrap().1.to_string();
     let device = example("device Sentinel {");
     let rest = ["board {", "enclosure {", "harness {"].map(&mut example).join("\n");
+    let day = example("scenario too-hot for");
     let mut project = Project::detached();
     // The guide shows no firmware.
     project.manifest.device.firmware = vec!["fw/main.c".into()];
     project.overlay.insert("fw/main.c".into(), String::new());
-    project.overlay.insert("hw/main.nhl".into(), format!("{}{rest}\n}}", device.trim_end().strip_suffix('}').unwrap()));
+    project.overlay.insert("hw/main.nhl".into(), format!("{}{rest}\n}}\n{day}", device.trim_end().strip_suffix('}').unwrap()));
     sound(&project);
 }
 
@@ -682,6 +683,8 @@ fn commerce_and_space() {
     let rules = |r: &str| with(&format!("board {{ rules {{ {r} }} }}"));
     assert_eq!(rules("track 0.1mm; clearance 0.1mm; via 0.26mm drill 0.16mm; edge 0.2mm"), [""; 0]);
     assert_eq!(rules("track 0.09mm"), ["C037"]);
+    assert_eq!(rules("part-gap 0.15mm"), [""; 0]);
+    assert_eq!(rules("part-gap 0.1mm"), ["C037"]);
     assert_eq!(rules("via 0.4mm drill 0.1mm"), ["C037"]);
     // Thick copper is etched less finely, and deep holes are wide.
     let of = |board: &str| check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ {board} }}\n}}"));
@@ -1121,26 +1124,26 @@ fn a_cell_and_its_charger() {
     };
     let found = |cell: &str, charger: &str, more: &str| wired("cell.P -- BAT", cell, charger, more);
     // What a cell is charged with is measured by the cell and not by its nominal voltage, and it is there to be fed.
-    assert_eq!(found("Guarded", "CellCharger", ""), [""; 0]);
-    assert_eq!(found("Guarded", "CellCharger(4.5V)", ""), ["C024 fill delivers 4.5V, but a full cell has 4.2V"]);
-    assert_eq!(found("Guarded", "CellCharger(3.3V)", ""), ["C024 fill delivers 3.3V, but BAT is declared as 3.7V"]);
-    // Two cells beside each other. A charger gives and takes nothing back, so that two of them do not feed each other.
+    assert_eq!(found("Guarded", "Fills", ""), [""; 0]);
+    assert_eq!(found("Guarded", "Fills(4.5V)", ""), ["C024 fill delivers 4.5V, but a full cell has 4.2V"]);
+    assert_eq!(found("Guarded", "Fills(3.3V)", ""), ["C024 fill delivers 3.3V, but BAT is declared as 3.7V"]);
+    // Two cells beside each other, and two chargers.
     let second = "other: Guarded\nother.P -- BAT\nother.N -- GND";
-    assert_eq!(found("Guarded", "CellCharger", second), ["C016 cell and other both feed BAT"]);
-    let second = "f2: CellCharger\nf2.IN -- VIN\nf2.OUT -- BAT\nf2.GND -- GND";
-    assert_eq!(found("Guarded", "CellCharger", second), [""; 0]);
+    assert_eq!(found("Guarded", "Fills", second), ["C016 cell, fill and other both feed BAT"]);
+    let second = "f2: Fills\nf2.IN -- VIN\nf2.OUT -- BAT\nf2.GND -- GND";
+    assert_eq!(found("Guarded", "Fills", second), ["C016 f2 and fill both feed BAT"]);
     // A holder is no cell, but it stands for one that nobody names.
-    let holder = "h: Holder\nh.PLUS -- BAT\nh.MINUS -- GND";
-    assert_eq!(found("Guarded", "CellCharger", holder), [""; 0]);
+    let holder = "h: Holder3A\nh.PLUS -- BAT\nh.MINUS -- GND";
+    assert_eq!(found("Guarded", "Fills", holder), [""; 0]);
     // Nothing limits what comes out of this one.
     let said = "C063 nothing melts between cell and r2: a short behind it gets all that the supply has";
-    assert_eq!(found("Bare", "CellCharger", ""), [said]);
+    assert_eq!(found("Bare", "Fills", ""), [said]);
     // Behind a fuse, and behind a transistor that keeps out one that was turned round.
     let fused = "net LEAD 3.7V\ncell.P -- LEAD\nLEAD -- melts: Thick -- BAT";
     let guarded = "net LEAD 3.7V\ncell.P -- LEAD\nguard: Strong\nguard.D -- LEAD\nguard.S -- BAT\nguard.G -- GND";
     for lead in [fused, guarded] {
-        assert_eq!(wired(lead, "Guarded", "CellCharger", ""), [""; 0], "{lead}");
-        assert_eq!(wired(lead, "Guarded", "CellCharger(4.5V)", ""), ["C024 fill delivers 4.5V, but a full cell has 4.2V"], "{lead}");
+        assert_eq!(wired(lead, "Guarded", "Fills", ""), [""; 0], "{lead}");
+        assert_eq!(wired(lead, "Guarded", "Fills(4.5V)", ""), ["C024 fill delivers 4.5V, but a full cell has 4.2V"], "{lead}");
     }
 }
 
@@ -1169,8 +1172,8 @@ fn a_cell_that_is_charged_in_the_cold() {
     assert_eq!(feeling("-10C..40C", behind), [""; 0]);
     // A charger without such an input, and a cell that says nothing.
     let lacks = "it has no input for a thermistor";
-    assert_eq!(found("-10C..40C", "Guarded", "CellCharger", ""), [said("-10C..40C", lacks)]);
-    assert_eq!(found("-10C..40C", "Bare", "CellCharger", ""), [""; 0]);
+    assert_eq!(found("-10C..40C", "Guarded", "Fills", ""), [said("-10C..40C", lacks)]);
+    assert_eq!(found("-10C..40C", "Bare", "Fills", ""), [""; 0]);
 }
 
 #[test]
@@ -1185,6 +1188,29 @@ fn a_board_that_nothing_holds() {
     assert_eq!(board(two, ""), [nihilo_ir::Severity::Note]);
     assert!(board(two, "screws \"M3\" inset 4mm").is_empty());
     assert!(board("a: Jack\na.P -- V\na.N -- GND", "").is_empty());
+}
+
+/// What moves something and says nothing about the day on which a part of it breaks.
+#[test]
+fn nobody_said_what_must_hold() {
+    let motor = "use checked\nuse chip/tiny\ndevice T { BASE\n m: Spins\n m.P -- V3\n m.N -- GND\n SAFETY }".replace("BASE", BASE);
+    let found = check(&motor.replace("SAFETY", ""));
+    let note = found.0.iter().find(|d| d.code == "H013").unwrap();
+    assert_eq!((note.severity, &note.subject[..]), (nihilo_ir::Severity::Note, &["m".to_string()][..]));
+    let said = codes(&motor.replace("SAFETY", "safety { volts V3 ..4V }"));
+    // And that a sentence in the source is no proof.
+    assert!(!said.contains(&"H013".into()) && said.contains(&"H014".into()), "{said:?}");
+    // A motor of the harness hangs on the board as well.
+    let outside = format!(
+        "use checked\nuse chip/tiny\npart Fan {{ class harness; brief \"f\"; pin 1 P passive; pin 2 N passive\nmodel {{ dcmotor m P N ohms 6ohm henries 1mH kt 0.01 }} }}\n\
+         device T {{ {BASE}\n harness {{ fan: Fan\n fan.P -- V3\n fan.N -- GND }} }}"
+    );
+    assert!(codes(&outside).contains(&"H013".into()), "{:?}", codes(&outside));
+    // A board that is sold without its motor.
+    let beside = "m: HarnessMotor\nm.P -- VIN\nm.N -- GND";
+    assert!(with(&format!("harness {{\n{beside}\n}}")).contains(&"H013".into()));
+    let without = with("");
+    assert!(!without.contains(&"H013".into()) && !without.contains(&"H014".into()));
 }
 
 /// Only what hangs on its output goes through a regulator, whatever a motor takes in front of it.
@@ -1350,6 +1376,84 @@ fn a_battery_beside_a_socket() {
     assert_eq!(found("net VU 5V\ns.VBUS -- VU\nVU -- e: Rectifier -- VIN\nVB -- d: Rectifier -- VIN"), [""; 0]);
 }
 
+/// One word for a net, with the way to where its voltage comes from.
+#[test]
+fn a_supply_without_a_voltage_is_named_once() {
+    let parts = "net FAR\nnet NEAR\nd: Freewheel\nd.A -- VIN\nd.K -- NEAR\nNEAR -- r: Sense(1ohm) -- FAR\nx: Sips\nx.VCC -- FAR\nx.GND -- GND\ny: Sips\ny.VCC -- FAR\ny.GND -- GND";
+    let all = check(&format!("use checked\ndevice T {{ {BASE}\n{parts}\n}}"));
+    let found: Vec<_> = all.0.into_iter().filter(|d| d.code == "C005").map(|d| (d.message, d.help.unwrap())).collect();
+    let help = "declare it, for example `net FAR 5V`; it comes from VIN through d, r";
+    assert_eq!(found, [("x.VCC, y.VCC are powered by FAR, whose voltage is unknown".to_string(), help.to_string())]);
+}
+
+/// Firmware switches a small sensor off by the pin that feeds it.
+#[test]
+fn a_pin_feeds_a_small_part() {
+    let device = |more: &str| {
+        let text = format!("use checked\ndevice T {{ {BASE}\nmcu: Talker\nmcu.VDD -- V3\nmcu.VSS -- GND\n{more}\n}}");
+        check(&text).0.into_iter().filter(|d| d.code != "C050").map(|d| (d.code, d.help.unwrap_or_default())).collect::<Vec<_>>()
+    };
+    let feeds = |part: &str, volts: &str| device(&format!("net SW {volts}\nx: {part}\nx.VCC -- SW\nx.GND -- GND\nmcu.out(on) -- SW"));
+    assert_eq!(feeds("Sips", "3.3V"), []);
+    // A resistor keeps the charge of its capacitor within the limit of the pin.
+    let through = |value: &str| device(&format!("net SW 3.3V\nx: Sips\nx.VCC -- SW\nx.GND -- GND\nmcu.out(on) -- r: Sense({value}) -- SW"));
+    assert_eq!(through("150ohm"), []);
+    assert_eq!(through("1kohm").iter().map(|(code, _)| code.as_str()).collect::<Vec<_>>(), ["C006"]);
+    let too_much = "what hangs there takes 30mA, and mcu.P4 gives 8.25mA before it breaks or loses a tenth of its voltage";
+    assert_eq!(feeds("Gulps", "3.3V"), [("C006".to_string(), too_much.to_string())]);
+    assert_eq!(feeds("Sips", "3V"), [("C006".to_string(), "mcu.P4 gives 3.3V".to_string())]);
+    // Beside another source it is a short.
+    assert!(device("x: Sips\nx.VCC -- V3\nx.GND -- GND\nmcu.out(on) -- V3").iter().any(|(code, _)| code == "C008"));
+}
+
+/// A converter compares with its supply: what moves along with that has always the same number.
+#[test]
+fn a_converter_does_not_see_its_own_supply_fall() {
+    let found = |volts: &str, more: &str| {
+        let base = BASE.replace("net VIN 5V", &format!("net VIN {volts}"));
+        let all = check(&format!("use checked\ndevice T {{ {base}\nmcu: Talker\nmcu.VDD -- V3\nmcu.VSS -- GND\n{more}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C069").map(|d| (d.severity, d.message)).collect::<Vec<_>>()
+    };
+    let divider = |top: &str| format!("{top} -- up: Res(10k) -- mcu.adc(level) -- down: Res(10k) -- GND");
+    assert_eq!(
+        found("3.7V", &divider("V3")),
+        [(nihilo_ir::Severity::Warning, "mcu.P5 always reads the same number, whatever V3 has: it is measured against itself".to_string())]
+    );
+    let sinks = "mcu.P5 no longer sees VIN fall below some 3.3V: reg makes V3 of it, which it is compared with and which falls along";
+    assert_eq!(found("3.7V", &divider("VIN")), [(nihilo_ir::Severity::Note, sinks.to_string())]);
+    // Far above, and what somebody turns or warms.
+    assert_eq!(found("12V", &divider("VIN")), []);
+    assert_eq!(found("3.7V", "V3 -- up: Res(10k) -- mcu.adc(level) -- lamp: Glow -- GND\nmcu.adc(level) -- down: Res(10k) -- GND"), []);
+}
+
+/// A pack with a plug of 2.0 mm goes into no socket of 2.5 mm.
+#[test]
+fn a_plug_goes_into_its_socket() {
+    let found = |more: &str| {
+        let all =
+            check(&format!("use checked\ndevice T {{ {BASE}\nnet VB 4.2V\ncell: Leads\ncell.PLUS -- VB\ncell.MINUS -- GND\n{more}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C068").map(|d| d.message).collect::<Vec<_>>()
+    };
+    let wide = "w: Wide\nw.P1 -- VB\nw.P2 -- GND\n";
+    assert_eq!(found(wide), ["cell has the plug PHR-2, and w takes XHP-2"]);
+    assert_eq!(found(&format!("{wide}n: Narrow\nn.P1 -- VB\nn.P2 -- GND")), [""; 0]);
+    // Another socket, for something else.
+    assert_eq!(found("w: Wide\nw.P1 -- VIN\nw.P2 -- GND"), [""; 0]);
+}
+
+/// A charger for 0.5 A in a device that takes 2 A: the cell beside it gives the rest.
+#[test]
+fn a_charger_carries_no_more_than_it_has() {
+    let base = BASE.replace("supply-current 100mA", "supply-current 3A");
+    let found = |more: &str| {
+        let charger = "net VB 4.2V amps 2A\nc: Charger\nc.IN -- VIN\nc.GND -- GND\nc.BAT -- VB\nVB -- r: Watt(1k) -- GND";
+        let all = check(&format!("use checked\ndevice T {{ {base}\n{charger}\n{more}\n}}")).0;
+        all.into_iter().filter(|d| d.code == "C024" && d.message.starts_with("c ")).map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found(""), ["c limits at 500mA, what is behind it may draw 2A"]);
+    assert_eq!(found("h: Holder\nh.PLUS -- VB\nh.MINUS -- GND"), [""; 0]);
+}
+
 /// The two transistors of a half bridge are never on at once.
 #[test]
 fn a_shunt_under_a_half_bridge() {
@@ -1472,18 +1576,4 @@ fn a_diode_across_the_supply() {
     let d = check(&format!("use checked\ndevice T {{ {BASE}\nVIN -- d: Rectifier -- GND\n}}"));
     let told: Vec<_> = d.0.iter().map(|d| (d.code.as_str(), d.help.clone().unwrap_or_default())).collect();
     assert_eq!(told, [("C020", "turn it around: its anode is on VIN, its cathode on GND".to_string())]);
-}
-
-/// What moves something and says nothing about the day on which a part of it breaks.
-#[test]
-fn nobody_said_what_must_hold() {
-    let motor = "use checked\nuse chip/tiny\ndevice T { BASE\n m: Spins\n m.P -- V3\n m.N -- GND\n SAFETY }".replace("BASE", BASE);
-    let found = check(&motor.replace("SAFETY", ""));
-    let note = found.0.iter().find(|d| d.code == "H013").unwrap();
-    assert_eq!((note.severity, &note.subject[..]), (nihilo_ir::Severity::Note, &["m".to_string()][..]));
-    assert!(!codes(&motor.replace("SAFETY", "safety { volts V3 ..4V }")).contains(&"H013".into()));
-    assert!(!with("").contains(&"H013".into()));
-    // A board that is sold without its motor.
-    let beside = "m: HarnessMotor\nm.P -- VIN\nm.N -- GND";
-    assert!(with(&format!("harness {{\n{beside}\n}}")).contains(&"H013".into()));
 }

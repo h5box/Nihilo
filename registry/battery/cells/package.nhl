@@ -22,6 +22,7 @@ part Lp503035 {
     off-board
     mass 10.5g
     brief "PKCELL LP503035, 3.7 V, 500 mAh at 100 mA down to 3 V (450 at least), protected, JST-PH plug on 102 mm of leads"
+    plug "PHR-2"
     pin 1 PLUS power-out
     pin 2 MINUS passive required
     stimulus connected 1 0..1 "plug it in"

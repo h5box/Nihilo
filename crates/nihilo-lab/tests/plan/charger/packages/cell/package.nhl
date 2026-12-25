@@ -1,0 +1,18 @@
+package "1.0.0"
+brief "Lithium cell with wires that are soldered to the board"
+
+// For the test of finished boards. Voltage and resistance are estimates for a cell of 500 mAh with nickel,
+// manganese and cobalt, the footprint is two pads for wires. The maker sends cells that are half full; what lies
+// on a shelf may be anything.
+part Cell {
+    class other
+    brief "Lithium cell, 500 mAh"
+    pin 1 P passive
+    pin 2 N passive
+    stimulus charge 1 0..1 bench 0.3..1 "how full it is"
+    model { battery cell P N v0 3V v20 3.55V v40 3.68V v60 3.82V v80 3.98V v100 4.2V ohms 100mohm coulombs 1800 charge charge }
+    footprint "Wires" {
+        pad 1 rect 2.5mm x 2.5mm at -2.5mm 0mm
+        pad 2 rect 2.5mm x 2.5mm at 2.5mm 0mm
+    }
+}

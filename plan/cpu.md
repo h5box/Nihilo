@@ -20,5 +20,3 @@ The critical path: everything Arm waits for the form between decoder and C.
 
 Proof: every instruction equal to QEMU, `aot_qemu` and `aot_torture`; sanitizers; nothing that firmware
 does makes the program crash.
-
-Facts: `plan/facts/chips.md`, section 9, lists every place that takes RISC-V or one flash for granted.

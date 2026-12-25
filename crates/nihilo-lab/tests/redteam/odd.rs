@@ -308,6 +308,19 @@ scenario heat for 700ms {
     assert!(f.code == "R005" && f.message.contains("ERR") && told, "{}", tell(&[&r.attacks[0]]));
 }
 
+/// What pulls at a shaft is not how one motor differs from the next: only the story says how much hangs there.
+#[test]
+fn what_hangs_on_a_motor() {
+    let r = lamp(&[
+        ("use power/ap2112k\n", "use power/ap2112k\nuse lab/contact\n"),
+        ("    net GND ground\n", "    net GND ground\n    V3V3 -- winch: Winch -- GND\n"),
+        ("    expect volts V3V3", "    expect current winch -100uA..100uA from 100ms\n    expect volts V3V3"),
+    ])
+    .attacked(&["stimulus winch.weight at 1", "tolerance resistors high capacitors high chips high supply high"]);
+    assert_eq!(r.attacks.len(), 2);
+    assert!(r.attacks.iter().all(|a| a.verdict == Verdict::Unharmed), "{}", tell(&r.attacks.iter().collect::<Vec<_>>()));
+}
+
 /// Every piece of the device differs from the usual one, and one of them is enough.
 #[test]
 fn the_piece_to_blame_is_named() {
@@ -646,6 +659,21 @@ fn what_the_world_outside_says() {
     assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
 }
 
+/// Who holds the shaft of a motor does something to the device; it is no piece of the motor that differs from the
+/// others. The current may be another one meanwhile, and what the device promises holds again afterwards.
+#[test]
+fn a_shaft_that_somebody_holds() {
+    const HELD: &[(&str, &str)] = &[
+        ("use world/bench-supply", "use world/bench-supply\nuse lab/fan"),
+        ("    net GND ground", "    net GND ground\n    net TURNS"),
+        ("    harness {", "    V3V3 -- rfan: Res(22) -- TURNS -- fan: Fan -- GND\n\n    harness {"),
+        ("    expect current dled 0.3mA..2mA from 50ms\n", "    expect volts TURNS 3.1V..3.3V from 50ms\n"),
+    ];
+    let r = Case { hardware: LAMP, changes: HELD, defines: &[] }.attacked(&["stimulus fan.held at 1"]);
+    assert_eq!(r.attacks.len(), 1);
+    assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+}
+
 /// A wire of 24 V may end up on any contact for wires, but in a USB socket nothing carries more
 /// than the plug of a USB cable does.
 #[test]
@@ -827,7 +855,7 @@ fn unknown_names_are_refused() {
     let refused = nihilo_lab::redteam(&p, &d, &options, &mut w).unwrap_err();
     assert_eq!(refused.0.len(), 1);
     let help = "did you mean `esd`? kinds of attacks: first, supply, esd, miswire, bus, serial, power-loss, temperature, operator, \
-                second-blow, tolerance, stimulus; `nihilo redteam --list` names every single one";
+                second-blow, tolerance, stimulus, mad; `nihilo redteam --list` names every single one";
     assert_eq!((refused.0[0].code.as_str(), refused.0[0].help.as_deref()), ("E040", Some(help)));
     assert_eq!(attack(&p, &d, &["supply power reversed"]).attacks.len(), 1);
 }
@@ -1024,6 +1052,24 @@ fn what_an_instrument_is_never_told() {
     let wrong = nihilo_lab::redteam(&p, &d, &options, &mut w).unwrap_err();
     let help = wrong.0[0].help.as_deref().unwrap_or_default();
     assert!(help.contains("supply, esd, miswire") && help.contains("nihilo redteam --list"), "{help}");
+}
+
+/// A short that a scenario makes with an instrument takes the supply away. No device works meanwhile, but this one
+/// does afterwards.
+#[test]
+fn an_instrument_that_shorts_the_supply() {
+    const SHORTED: &[(&str, &str)] = &[
+        ("use world/terminal", "use world/terminal\nuse world/bench-load"),
+        (
+            "        term: Terminal(115200baud)",
+            "        load: BenchLoad\n        load.P -- V3V3\n        load.N -- GND\n        term: Terminal(115200baud)",
+        ),
+        ("    ambient 23C\n", "    ambient 23C\n    at 50ms set load.shorted 1\n    at 51ms set load.shorted 0\n"),
+    ];
+    let r = Case { hardware: HEALTHY, changes: SHORTED, defines: &[] }.attacked(&["stimulus load.shorted at 1"]);
+    let codes: Vec<_> = r.attacks[0].findings.iter().filter(|f| f.code == "R005" || f.code == "R004").collect();
+    assert!(codes.is_empty(), "{codes:?}");
+    assert_eq!(r.attacks[0].verdict, Verdict::Recovered);
 }
 
 /// Once the plug was out, a converter that began once its supply stood holds the supply down for good. The

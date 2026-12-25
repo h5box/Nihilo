@@ -263,7 +263,7 @@ part Picky {
 
 part Talker {
     class mcu
-    cell io { supply VDD; vih 0.7; vil 0.3; drive 40ohm; over-supply 0.3V; capacitance 5pF }
+    cell io { supply VDD; vih 0.7; vil 0.3; drive 40ohm; max 20mA; over-supply 0.3V; capacitance 5pF }
     pin 1 VDD power-in operating 2.7V..5.5V
     pin 2 VSS ground
     pin 3 P0 bidir cell io
@@ -273,6 +273,7 @@ part Talker {
     pin 7 P4 bidir cell io
     pin 8 P5 bidir cell io
     function half data { map P0 UART1 }
+    function adc in against VDD { map P5 ADC1 channel 0 }
     function spi sck mosi miso { map P1 P2 P3 SPI1 }
     function out pin { map P4; map P5 }
     source { mpn "TALKER"; price 0.2USD }
@@ -605,18 +606,6 @@ part Sense {
     footprint "0603" { pad 1 rect 0.8mm x 0.8mm at -0.8mm 0mm; pad 2 rect 0.8mm x 0.8mm at 0.8mm 0mm }
 }
 
-// A lithium cell at the end of two leads. Its protection opens at a few amperes.
-part Guarded {
-    class battery
-    off-board
-    mass 10g
-    pin 1 P power-out
-    pin 2 N passive required
-    model { battery c P N v0 3V v20 3.5V v40 3.7V v60 3.8V v80 4V v100 4.2V ohms 0.1ohm coulombs 1800 }
-    rating { amps 0.5A; charge-ambient 0C..45C }
-    source { mpn "GUARDED"; supplier "Shop 1"; price 5USD }
-}
-
 part FeelingCharger {
     class other
     pin 1 IN power-in
@@ -639,30 +628,6 @@ part Feels {
     model { resistor r A B ohms 10kohm }
     source { mpn "FEELS"; price 0.1USD }
     footprint "0603" { pad 1 rect 0.8mm x 0.8mm at -0.8mm 0mm; pad 2 rect 0.8mm x 0.8mm at 0.8mm 0mm }
-}
-
-// The same without one.
-part Bare {
-    class battery
-    off-board
-    mass 10g
-    pin 1 P power-out
-    pin 2 N passive required
-    model { battery c P N v0 3V v20 3.5V v40 3.7V v60 3.8V v80 4V v100 4.2V ohms 0.1ohm coulombs 1800 }
-    rating { amps 30A }
-    source { mpn "BARE"; supplier "Shop 2"; price 5USD }
-}
-
-part CellCharger {
-    class other
-    param volts voltage 4.2V
-    pin 1 IN power-in
-    pin 2 OUT power-out operating 0V..4.6V
-    pin 3 GND ground
-    model { ldo fill IN OUT GND IN volts volts dropout_ohms 0.5ohm limit 0.4A iq 10uA }
-    source { mpn "CELLCHARGER"; price 0.1USD }
-    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
-    body 1mm x 1mm x 1mm
 }
 
 // Says what it draws.
@@ -766,4 +731,85 @@ part HarnessMotor {
     pin 1 P passive
     pin 2 N passive
     model { dcmotor m P N ohms 2ohm henries 1mH kt 0.01 }
+}
+
+// A lithium cell at the end of two leads. Its protection opens at a few amperes.
+part Guarded {
+    class battery
+    off-board
+    mass 10g
+    pin 1 P power-out
+    pin 2 N passive required
+    model { battery c P N v0 3V v20 3.5V v40 3.7V v60 3.8V v80 4V v100 4.2V ohms 0.1ohm coulombs 1800 }
+    rating { amps 0.5A; charge-ambient 0C..45C }
+    source { mpn "GUARDED"; supplier "Shop 1"; price 5USD }
+}
+
+// The same without one.
+part Bare {
+    class battery
+    off-board
+    mass 10g
+    pin 1 P power-out
+    pin 2 N passive required
+    model { battery c P N v0 3V v20 3.5V v40 3.7V v60 3.8V v80 4V v100 4.2V ohms 0.1ohm coulombs 1800 }
+    rating { amps 30A }
+    source { mpn "BARE"; supplier "Shop 2"; price 5USD }
+}
+
+part Fills {
+    class other
+    param volts voltage 4.2V
+    pin 1 IN power-in
+    pin 2 OUT power-out operating 0V..4.6V
+    pin 3 GND ground
+    model { ldo fill IN OUT GND IN volts volts dropout_ohms 0.5ohm limit 0.4A iq 10uA }
+    source { mpn "FILLS"; price 0.1USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+    body 1mm x 1mm x 1mm
+}
+
+// A cell with leads, and two headers that look alike.
+part Leads {
+    class battery
+    off-board
+    plug "PHR-2"
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    source { mpn "LEADS"; supplier "A shop"; price 0.1USD }
+}
+
+part Narrow {
+    class connector
+    plug "PHR-2"
+    pin 1 P1 passive
+    pin 2 P2 passive
+    source { mpn "NARROW"; price 0.1USD }
+    footprint "row" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -3mm 3mm }
+}
+
+part Wide {
+    class connector
+    plug "XHP-2"
+    pin 1 P1 passive
+    pin 2 P2 passive
+    source { mpn "WIDE"; price 0.1USD }
+    footprint "row" { pad 1 rect 1mm x 1mm at -1.25mm 0mm; pad 2 rect 1mm x 1mm at 1.25mm 0mm; pin1 -3mm 3mm }
+}
+
+// Two that a pin may feed, and may not.
+part Sips {
+    class sensor
+    pin 1 VCC power-in operating 2.7V..5.5V draws 1.5mA
+    pin 2 GND ground
+    source { mpn "SIPS"; price 0.2USD }
+    footprint "row" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -3mm 3mm }
+}
+
+part Gulps {
+    class sensor
+    pin 1 VCC power-in operating 2.7V..5.5V draws 30mA
+    pin 2 GND ground
+    source { mpn "GULPS"; price 0.2USD }
+    footprint "row" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -3mm 3mm }
 }

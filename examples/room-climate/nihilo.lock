@@ -10,7 +10,7 @@ sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "2028e9c33875d6813d3246a8744a40cd6c399f01a6e665872939eefbfe422efb"
+sha256 = "a04973049cbf2fae7bfed2229c641be24c4e4130b3b1e2b8ea145fc08971ae10"
 
 [packages.passive]
 version = "1.0.0"
@@ -34,11 +34,11 @@ sha256 = "3e37d813fc9a02fbf95e6ffbb921be48ea4ca13da7e31f2eacfcc613f4c2c1ef"
 
 [packages."world/usb-host"]
 version = "1.0.0"
-sha256 = "e3ffd13c3d000b75c31c0baba8d54af0b4225e80bd6d8930cc2c03e49012720c"
+sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
 
 [packages."world/wlan"]
 version = "1.0.0"
-sha256 = "f54489ab5891741f57a1dc11b43c058e9461fcb0522441d977dd72d0d227bdca"
+sha256 = "e5311bbfc72e4409637d3294dd27da318f3b993dcb6fcd5c0080094d80e0f8b1"
 
 [pins]
 "mcu.bus" = ["PC1", "PC2"]

@@ -1,0 +1,27 @@
+package "1.0.0"
+brief "Conn_01x02_Pin of the old board"
+
+// Read back from factory files, which tell where the pads are and little more.
+// The lists say: value Conn_01x02_Pin, footprint PinHeader_1x02_P2.00mm_Vertical.
+//
+// QUESTION: what does it do? A pin that is not known to be ground is `passive` for
+// now, which no check minds. Take names and kinds from its datasheet (`power-in`,
+// `input supply ..`, `output`) and add a `model` or a `behavior` if the simulation is
+// to know it: docs/LANGUAGE.md, "Packages".
+
+part Conn01x02Pin {
+    class other
+    brief "Conn_01x02_Pin of the old board"
+
+    pin 1 Pin_1 passive
+    pin 2 Pin_2 passive
+    through Pin_1 Pin_2
+
+    footprint "PinHeader_1x02_P2.00mm_Vertical" {
+        pad 1 tht rect 1.350mm x 1.350mm at 0mm 0mm drill 0.8mm
+        pad 2 tht circle 1.351mm x 1.351mm at 0mm -2mm drill 0.8mm
+        courtyard 1.352mm x 3.351mm at 0mm -1.001mm
+    }
+    // QUESTION: how large is it? This is the area of its pads, 1 mm high.
+    body 1.052mm x 3.051mm x 1mm at 0mm -1.001mm 0mm leads 1mm
+}

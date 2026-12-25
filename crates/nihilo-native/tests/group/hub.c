@@ -8,7 +8,12 @@
 enum { CAN = HUB_ON_CAN, TICK = 40, REST_TICKS = 2 };
 
 /* As in registry/servo/sts3215/package.nhl. */
-static const sts_kind STS = {{2.2262, 4.0618, 0.02798, 0.2, 0.03853, 0.523}, 0.1733, 4.9398, 14, 0.03};
+static const sts_kind STS = {{2.2617, 4.1581, 0.023423, 0.037772, 0.14907, 2.265e-08, 0.1547, 3.607e-08, 0.14451,
+                              0.25712, 0.0017805, 0.00068938, 0.11593, 9.9855, 0.06767},
+                             0.17827,
+                             4.9164,
+                             14,
+                             0.03};
 
 static hub H;
 static bench B[CAN];

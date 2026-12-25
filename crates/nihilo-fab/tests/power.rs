@@ -196,6 +196,53 @@ fn what_is_plugged_in_has_no_copper() {
     assert!(l.unrouted.is_empty() && remarks(&d, &l).0.iter().all(|f| f.code != "F029"));
 }
 
+/// A chip that switches 2.5 A through pads of 0.7 square millimetres each, between two terminals.
+/// `volts` stands after the current of both nets.
+fn small_switch(volts: &str) -> Design {
+    let parts = "a: Screw2\na.P1 -- VIN\na.P2 -- GND\nb: Screw2\nb.P1 -- OUT\nb.P2 -- GND\nu: Tps259474\nu.IN -- VIN\nu.OUT -- OUT\nu.GND -- GND\nu.PGTH -- GND\nu.OVLO -- GND\nVIN -- up: Res(1M) -- u.EN_UVLO\nu.ILM -- limit: Res(1.5k) -- GND\nu.ITIMER -- timer: Cap(22nF) -- GND\nVIN -- cin: Cap(1uF, 50V) -- GND\nOUT -- led: Res(10k) -- shown: Led(green) -- GND";
+    boards::device(&format!(
+        "use passive, connector/screw-terminal, power/tps259474, led/indicator\ndevice T {{\nnet VIN amps 2.5A{volts}\nnet OUT amps 2.5A{volts}\nnet GND ground\n{parts}\nboard {{ size 40mm x 30mm; layers 2; test-points none }}\n}}"
+    ))
+}
+
+/// The current decides about the copper, whether the source says a voltage or not, also where it
+/// ends at a chip with small pads.
+#[test]
+fn a_current_gets_its_copper_without_a_voltage() {
+    let [mut told, silent] = [" volts 14V", ""].map(small_switch);
+    // As `net VIN 14V amps 2.5A` says it.
+    for net in &mut told.nets {
+        if net.class.amps.is_some() {
+            (net.kind, net.volts) = (NetKind::Power, Some(14.0));
+        }
+    }
+    let placed = layout(&silent, &LayoutOptions { seed: 0, effort: 1 }).unwrap_or_else(|e| panic!("{}", e.0[0].message));
+    let copper = |d: &Design| {
+        let l = nihilo_fab::route(d, placed.placements.clone(), 0);
+        assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
+        for (from, to) in [(pin(d, "a", "P1"), pin(d, "u", "IN")), (pin(d, "u", "OUT"), pin(d, "b", "P1"))] {
+            let net = d.parts[from.part].pins[from.pin].unwrap();
+            let hot = heat_of(d, &l, net, from, to, 2.5);
+            assert!(hot.iter().all(|f| f.severity != Severity::Error), "{hot:#?}");
+        }
+        serde_json::to_string(&(l.tracks, l.vias, l.pours)).unwrap()
+    };
+    assert_eq!(copper(&told), copper(&silent));
+}
+
+/// Copper too thin for what the source says is told, also where the current ends at small pads.
+#[test]
+fn thin_copper_to_a_small_chip_is_told() {
+    let d = small_switch("");
+    let mut thin = d.clone();
+    thin.nets.iter_mut().for_each(|n| n.class.amps = None);
+    let l = layout(&thin, &LayoutOptions { seed: 0, effort: 1 }).unwrap_or_else(|e| panic!("{}", e.0[0].message));
+    let told = remarks(&d, &l).0.into_iter().find(|f| f.code == "F029");
+    // 25 K by the physics: more than the 10 K from which it speaks, less than the 30 K of an error.
+    let (severity, rise) = told.map(|f| (f.severity, f.data["rise_kelvin"].as_f64().unwrap())).expect("2.5 A in tracks for signals");
+    assert!(severity == Severity::Note && (10.0..30.0).contains(&rise), "{severity:?} {rise}");
+}
+
 /// More than there is room for: it is told why the search goes on, and in the end that it was in
 /// vain. A net that carries little is no reason for either.
 #[test]

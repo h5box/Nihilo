@@ -37,6 +37,7 @@ pub fn possible(d: &Design) -> Design {
         edge_mm: r.edge_mm.max(least.edge_mm),
         hole_to_hole_mm: r.hole_to_hole_mm.max(least.hole_to_hole_mm),
         hole_clearance_mm: r.hole_clearance_mm.max(least.hole_clearance_mm),
+        part_gap_mm: r.part_gap_mm.max(least.part_gap_mm),
         ..r
     };
     out

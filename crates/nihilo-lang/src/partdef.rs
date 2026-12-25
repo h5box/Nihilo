@@ -73,6 +73,8 @@ pub struct Param {
     /// A catalog row satisfies this parameter by being at least as large.
     pub at_least: bool,
     pub default: Option<ParamValue>,
+    /// What it does, for `nihilo explain`; empty if the package does not say.
+    pub brief: String,
 }
 
 #[derive(Clone, Debug)]
@@ -117,12 +119,13 @@ pub struct Resolved {
 
 /// Those of which a part has one.
 const PART_ONCE: &[&str] =
-    &["brief", "class", "off-board", "mass", "catalog", "source", "rating", "model", "behavior", "mcu", "body", "through", "mount"];
+    &["brief", "class", "off-board", "plug", "mass", "catalog", "source", "rating", "model", "behavior", "mcu", "body", "through", "mount"];
 
 const PART_WORDS: &[&str] = &[
     "brief",
     "class",
     "off-board",
+    "plug",
     "mass",
     "param",
     "catalog",
@@ -284,6 +287,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             drivers: Vec::new(),
             accessories: Vec::new(),
             off_board: false,
+            plug: None,
             mass_g: None,
             fails: Vec::new(),
             tells_temperature: false,
@@ -441,12 +445,10 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
                 }
                 let instrument = a.eat("instrument");
-                if instrument && (passing || def.class != PartClass::Harness) {
+                if instrument && def.class != PartClass::Harness {
                     let text =
                         "`instrument` is for what an instrument of the harness is told: the attacks leave it as the scenarios have it";
-                    return Err(Diag::error("E021", text)
-                        .at(&n.head.span)
-                        .help("say `class harness` before it and not `passing`, or leave the word out"));
+                    return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
                 }
                 if a.peek().is_none() {
                     return Err(lacks("words that say what it means"));
@@ -479,6 +481,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, instrument, brief, ask, hand });
             }
             "off-board" => def.off_board = true,
+            "plug" => def.plug = Some(a.string("the number of the housing in quotes, like \"PHR-2\"")?.to_string()),
             "mass" => def.mass_g = Some(a.positive(Unit::Gram)?),
             "model" => {
                 for s in n.block.iter().flatten() {
@@ -627,11 +630,15 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
         let text = format!("pin {} is said to end inside a connector, and {} is none", p.name, def.name);
         diags.push(Diag::error("E022", text).at(&name.span).help("leave out `inside`, or say `class connector`"));
     }
-    let mut complain = |code: &str, m: String, span: Option<&Span>| diags.push(Diag::error(code, m).at(span.unwrap_or(&name.span)));
-    // A network in the air is there without a wire.
-    if def.pins.is_empty() && !(def.is_virtual() && def.behavior.is_some()) {
-        complain("E022", format!("part {} has no pins", def.name), None);
+    // A network in the air is there without a wire, and a bracket stands in its holes.
+    let stands =
+        !def.footprints.is_empty() && def.footprints.iter().all(|f| !f.pads.is_empty() && f.pads.iter().all(|p| p.kind == PadKind::Npth));
+    if def.pins.is_empty() && !stands && !(def.is_virtual() && def.behavior.is_some()) {
+        let text = format!("part {} has no pins", def.name);
+        let help = "a part without any stands in holes of the board, `hole 3.2mm at 0mm 0mm` in its footprint";
+        diags.push(Diag::error("E022", text).at(&name.span).help(help));
     }
+    let mut complain = |code: &str, m: String, span: Option<&Span>| diags.push(Diag::error(code, m).at(span.unwrap_or(&name.span)));
     for (i, p) in def.pins.iter().enumerate() {
         let earlier = &def.pins[..i];
         if earlier.iter().any(|q| q.name == p.name) {
@@ -768,30 +775,63 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
             b.openings = openings.clone();
         }
         if fp.courtyard == RectMm::default() {
-            fp.courtyard = default_courtyard(fp, fp.body.as_ref().unwrap_or(&def.body));
+            fp.courtyard = around(fp, fp.body.as_ref().unwrap_or(&def.body), DesignRules::PART_GAP_MM / 2.0);
         }
-        // Nothing may hide the mark.
-        if let Some((x, y)) = fp.pin1_mark {
-            let (c, r) = (&mut fp.courtyard, PIN1_DOT_MM / 2.0);
-            *c = RectMm { x0: c.x0.min(x - r), y0: c.y0.min(y - r), x1: c.x1.max(x + r), y1: c.y1.max(y + r) };
-        }
+        show_mark(fp);
+    }
+}
+
+/// Nothing may hide the mark.
+fn show_mark(fp: &mut Footprint) {
+    if let Some((x, y)) = fp.pin1_mark {
+        let (c, r) = (&mut fp.courtyard, PIN1_DOT_MM / 2.0);
+        *c = RectMm { x0: c.x0.min(x - r), y0: c.y0.min(y - r), x1: c.x1.max(x + r), y1: c.y1.max(y + r) };
+    }
+}
+
+/// Courtyards for a board whose rules ask for another `part-gap` than the usual one. Where a
+/// package wants more than the usual room, for a nut or a finger, it keeps that.
+pub fn keep_apart(def: &mut PartDef, gap_mm: f64) {
+    const ROUNDING_MM: f64 = 1e-9;
+    let (usual, asked) = (DesignRules::PART_GAP_MM / 2.0, gap_mm / 2.0);
+    for fp in &mut def.footprints {
+        let edge = around(fp, fp.body.as_ref().unwrap_or(&def.body), 0.0);
+        let room = |is: f64| {
+            if asked > usual {
+                is.max(asked)
+            } else if is <= usual + ROUNDING_MM {
+                is.min(asked)
+            } else {
+                is
+            }
+        };
+        let c = fp.courtyard;
+        fp.courtyard = RectMm {
+            x0: edge.x0 - room(edge.x0 - c.x0),
+            y0: edge.y0 - room(edge.y0 - c.y0),
+            x1: edge.x1 + room(c.x1 - edge.x1),
+            y1: edge.y1 + room(c.y1 - edge.y1),
+        };
+        show_mark(fp);
     }
 }
 
 /// Pads and body with a margin. A body that stands on legs leaves room below.
-fn default_courtyard(fp: &Footprint, body: &Body) -> RectMm {
-    const EXCESS: f64 = 0.25;
+fn around(fp: &Footprint, body: &Body, margin_mm: f64) -> RectMm {
     let mut r = RectMm { x0: f64::MAX, y0: f64::MAX, x1: f64::MIN, y1: f64::MIN };
     let mut cover = |x: f64, y: f64, w: f64, h: f64| {
-        r.x0 = r.x0.min(x - w / 2.0 - EXCESS);
-        r.y0 = r.y0.min(y - h / 2.0 - EXCESS);
-        r.x1 = r.x1.max(x + w / 2.0 + EXCESS);
-        r.y1 = r.y1.max(y + h / 2.0 + EXCESS);
+        r.x0 = r.x0.min(x - w / 2.0 - margin_mm);
+        r.y0 = r.y0.min(y - h / 2.0 - margin_mm);
+        r.x1 = r.x1.max(x + w / 2.0 + margin_mm);
+        r.y1 = r.y1.max(y + h / 2.0 + margin_mm);
     };
-    if body.offset_mm.2 < STANDS_ON_LEGS_MM || fp.pads.is_empty() {
+    let raised = body.offset_mm.2 >= STANDS_ON_LEGS_MM;
+    if !raised || fp.pads.is_empty() {
         cover(body.offset_mm.0, body.offset_mm.1, body.size_mm.0, body.size_mm.1);
     }
-    for p in &fp.pads {
+    // The holes of a bracket lie far apart, and each takes its own room; between them there is some.
+    let (holes, pads): (Vec<&Pad>, Vec<&Pad>) = fp.pads.iter().partition(|p| raised && p.kind == PadKind::Npth);
+    for p in if pads.is_empty() { &holes[..holes.len().min(1)] } else { &pads[..] } {
         cover(p.x, p.y, p.w, p.h);
     }
     r
@@ -1030,10 +1070,15 @@ pub fn param(a: &mut Args) -> Result<Param, Diag> {
     let unit = a.one_of("a parameter type", PARAM_TYPES)?;
     let at_least = a.eat("at-least");
     let default = match a.peek() {
-        None => None,
-        Some(_) => Some(param_value(a.next("a default")?, unit)?),
+        // A number is not written in quotes: this is what the parameter does.
+        Some(x) if unit.is_none() || x.str().is_none() => Some(param_value(a.next("a default")?, unit)?),
+        _ => None,
     };
-    Ok(Param { name, unit, at_least, default })
+    let brief = match a.peek() {
+        Some(_) => a.string("what the parameter does, in quotes")?.to_string(),
+        None => String::new(),
+    };
+    Ok(Param { name, unit, at_least, default, brief })
 }
 
 fn param_value(arg: &Arg, unit: Option<Unit>) -> Result<ParamValue, Diag> {
@@ -1225,13 +1270,18 @@ pub fn known_role(interface: Interface, role: &Word) -> Result<(), Diag> {
 /// ```
 fn function(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Result<FunctionDef, Diag> {
     let interface = interface(a.next("a function")?, "a function")?;
-    let mut roles = Vec::new();
+    let (mut roles, mut against) = (Vec::new(), None);
     while a.peek().is_some() {
+        if interface == Interface::Adc && a.eat("against") {
+            against = Some(pin_arg(a.next("the pin of its reference")?, &def.pins)?);
+            break;
+        }
         let arg = a.next("a role name")?;
         let role = arg.word().ok_or_else(|| wrong(arg, "a role name"))?;
         known_role(interface, &Word { text: role.into(), span: arg.span.clone() })?;
         roles.push(role.to_string());
     }
+    a.done()?;
     if roles.is_empty() {
         return Err(Diag::error("E021", "a function needs at least one role, for example `function pwm out`").at(&n.head.span));
     }
@@ -1300,7 +1350,7 @@ fn function(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Resul
         maps.push(map);
         Ok(true)
     });
-    Ok(FunctionDef { interface, roles, maps })
+    Ok(FunctionDef { interface, roles, maps, against })
 }
 
 fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
@@ -1514,6 +1564,7 @@ fn behavior(n: &Syntax, file: &str, text: &str, def: &PartDef) -> Result<Behavio
         // A terminal says it letter by letter, a display lets it be read.
         shows_text: names(text, "nh_console") || names(text, ".font"),
         takes_text: names(text, ".console"),
+        lines: false,
         supply: None,
         supply_on: 0.0,
         supply_off: 0.0,
@@ -1523,6 +1574,7 @@ fn behavior(n: &Syntax, file: &str, text: &str, def: &PartDef) -> Result<Behavio
         let mut a = Args::new(m);
         match m.head.text.as_str() {
             "symbol" => b.symbol = a.word("a C symbol")?.into(),
+            "lines" => b.lines = true,
             // supply VDD on 1.0V off 0.9V
             "supply" => {
                 b.supply = Some(pin_arg(a.next("a pin")?, &def.pins)?);
@@ -1539,7 +1591,7 @@ fn behavior(n: &Syntax, file: &str, text: &str, def: &PartDef) -> Result<Behavio
                     return Err(Diag::error("E021", text).at(&m.head.span).help(help));
                 }
             }
-            _ => return Err(unknown(&m.head, "`behavior`", &["symbol", "supply"])),
+            _ => return Err(unknown(&m.head, "`behavior`", &["symbol", "supply", "lines"])),
         }
         a.done()?;
     }
@@ -1563,6 +1615,8 @@ const CYCLES: &Words<Field> = &[
     ("divisor-zeros", |c| &mut c.divisor_zeros),
     ("unaligned", |c| &mut c.unaligned),
     ("across", |c| &mut c.across),
+    ("jump-use", |c| &mut c.jump_use),
+    ("fence", |c| &mut c.fence),
     ("csr", |c| &mut c.csr),
 ];
 
@@ -1573,6 +1627,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         flash_bytes: 0,
         ram_base: 0,
         ram_bytes: 0,
+        data_ram: None,
         windows: Vec::new(),
         rewritable: 0,
         cache: None,
@@ -1589,6 +1644,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         "isa",
         "flash",
         "ram",
+        "data-ram",
         "window",
         "rewritable",
         "cache",
@@ -1626,6 +1682,11 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 m.ram_bytes = a.positive(Unit::Byte)? as u32;
                 a.eat("at");
                 m.ram_base = a.count("an address")?;
+            }
+            "data-ram" => {
+                let bytes = a.positive(Unit::Byte)? as u32;
+                a.eat("at");
+                m.data_ram = Some(MemoryRange { base: a.count("an address")?, bytes });
             }
             "window" => {
                 let bytes = a.positive(Unit::Byte)? as u32;
@@ -2526,6 +2587,9 @@ mod tests {
         };
         assert!(template(&cell("off-board;"), &[]).0.def.stimuli[0].passing);
         assert_eq!(template(&cell(""), &[]).1.0[0].code, "E021");
+        let both = r#"part Load { class harness; pin 1 A passive; stimulus shorted 0 0..1 passing instrument "a short" }"#;
+        let both = &template(both, &[]).0.def.stimuli[0];
+        assert!(both.instrument && both.passing);
         for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");
         }
@@ -2600,6 +2664,26 @@ mod tests {
         assert!(m.iter().any(|m| m.contains("no pad 3 for pin B")), "{m:?}");
         assert!(m.iter().any(|m| m.contains("pad 2 of footprint f belongs to no pin")), "{m:?}");
         assert!(m.iter().any(|m| m.contains("unknown supply VX")), "{m:?}");
+    }
+
+    /// A motor on its bracket, a cell under its strap.
+    #[test]
+    fn a_part_may_stand_in_holes_only() {
+        let part = |rest: &str| {
+            let text = format!(r#"part U {{ class other; {rest} }}"#);
+            template(&text, &[]).1.0.iter().map(|d| d.message.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(part(r#"footprint "f" { hole 3.2mm at -5mm 0mm; hole 3.2mm at 5mm 0mm }"#), Vec::<String>::new());
+        // Between the holes there is room below a body that hangs.
+        let room = |body: &str| {
+            let text = format!(r#"part U {{ class other; footprint "f" {{ hole 3mm at -5mm 0mm; hole 3mm at 5mm 0mm }}; body {body} }}"#);
+            template(&text, &[]).0.def.footprints[0].courtyard.width()
+        };
+        assert_eq!((room("20mm x 4mm x 5mm"), room("20mm x 4mm x 5mm at 0mm 0mm 3.5mm")), (20.5, 3.5));
+        assert!(part(r#"footprint "f" { }"#).contains(&"part U has no pins".to_string()));
+        assert!(
+            part(r#"footprint "f" { hole 3.2mm at 0mm 0mm; pad 1 rect 1mm x 1mm at 4mm 0mm }"#).contains(&"part U has no pins".to_string())
+        );
     }
 
     /// An encoder on a board sees a magnet that stands on the shaft of a motor.
