@@ -15,6 +15,7 @@ Tja1051t3,junction,,,150C,7
 Tja1051t3,theta-ja,,,155C/W,7
 # pins other than CANH and CANL; those 8 kV
 Tja1051t3,esd-hbm,,,4kV,7
+Tja1051t3,esd-contact,,,8kV,7
 # TJA1042, NXP, Rev. 10, 24 November 2017. No ambient temperature is given, only Tvj -40 C to 150 C.
 Tja1042t3,absolute,VCC,-0.3V,7V,8
 Tja1042t3,absolute,VIO,-0.3V,7V,8
@@ -31,6 +32,7 @@ Tja1042t3,junction,,,150C,8
 Tja1042t3,theta-ja,,,145C/W,8
 # pins other than CANH and CANL; those 8 kV
 Tja1042t3,esd-hbm,,,4kV,8
+Tja1042t3,esd-contact,,,8kV,8
 # TJA1050, Philips Semiconductors, 22 October 2003. No ambient temperature is given, only Tvj -40 C to 150 C.
 Tja1050,absolute,VCC,-0.3V,6V,5
 Tja1050,absolute,TXD,-0.3V,,5
@@ -74,6 +76,7 @@ Tcan1042v,ambient,,-40C,125C,1
 Tcan1042v,theta-ja,,,105.8C/W,7
 # all terminals; CANH and CANL against GND 16 kV
 Tcan1042v,esd-hbm,,,6kV,5
+Tcan1042v,esd-contact,,,8kV,7
 # TCAN1044-Q1/TCAN1044V-Q1, ZHCSIP6B (English SLLSF17), October 2021
 Tcan1044v,absolute,VCC,-0.3V,6V,4
 Tcan1044v,absolute,VIO,-0.3V,6V,4
@@ -107,6 +110,7 @@ Tcan3414,junction,,,150C,4
 Tcan3414,theta-ja,,,114.4C/W,4
 # all pins; CANH and CANL against GND 10 kV
 Tcan3414,esd-hbm,,,4kV,4
+Tcan3414,esd-contact,,,10kV,4
 # TCAN33x, SLLSEQ7F, May 2025
 Tcan332,absolute,VCC,-0.3V,5V,5
 Tcan332,absolute,TXD,-0.3V,5V,5
@@ -121,6 +125,7 @@ Tcan332,ambient,,-40C,125C,5
 Tcan332,theta-ja,,,114.4C/W,6
 # all pins except CANH and CANL; those 25 kV
 Tcan332,esd-hbm,,,4kV,5
+Tcan332,esd-contact,,,12kV,5
 # SN65HVD230/231/232, SLOS346O, April 2018. No junction limit (only thermal shutdown at 165 C); no absolute rating for RS and Vref (recommended RS: 0 V to VCC).
 Sn65hvd230,absolute,VCC,-0.3V,6V,5
 Sn65hvd230,absolute,D,-0.5V,,5

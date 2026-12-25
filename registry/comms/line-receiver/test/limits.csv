@@ -13,3 +13,4 @@ Am26lv32,ambient,,-40C,85C,4
 Am26lv32,theta-ja,,,84.6C/W,5
 # without naming pins; page 1 speaks of the bus pins
 Am26lv32,esd-hbm,,,15kV,4
+Am26lv32,esd-contact,,,8kV,4
