@@ -167,7 +167,7 @@ datasheet; `nihilo explain` lists them.
 
 Names are unique within a device or module, and types within a package. Two packages may
 define the same type as long as no file uses both. A project has one `device`, a part one
-place on the board, and a function label one meaning. `board`, `enclosure` and `limits` say
+place on the board, and a function label one meaning: `mcu.adc(cell)` makes the net `CELL`, so another net cannot be called that. `board`, `enclosure` and `limits` say
 everything once: with two sizes the second would replace the first without a word. The same
 goes for what a part has one of, such as its `class`, `source`, `rating` or `body`.
 
