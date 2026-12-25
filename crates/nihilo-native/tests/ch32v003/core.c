@@ -176,12 +176,14 @@ TEST(a_request_that_stays) {
 
 TEST(numbers_of_the_core) {
     rig_play(0);
-    /* QK chapter 7 and RM 18.2 */
-    CHECK(csr(0xf12) == 0xdc68d841 && csr(0xf13) == 0xdc688001 && csr(0x301) == 0x40800014);
+    /* QK chapter 7 and RM 18.2; 0xf14 (mhartid) per RISC-V Priv Spec 3.1.5, read by Zephyr arch/riscv/core/reset.S */
+    CHECK(csr(0xf12) == 0xdc68d841 && csr(0xf13) == 0xdc688001 && csr(0xf14) == 0 && csr(0x301) == 0x40800014);
     set_csr(0xf12, 1);
     fault("CSR 0xf12 is read-only");
     set_csr(0xf13, 1);
     fault("CSR 0xf13 is read-only");
+    set_csr(0xf14, 1);
+    fault("CSR 0xf14 is read-only");
     set_csr(0x301, 1);
     fault("CSR 0x301 is read-only");
     set_csr(MSTATUS, 0x1880);

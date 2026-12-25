@@ -338,6 +338,9 @@ uint32_t ch32v003_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t v
     case 0xf13:
         constant = 0xdc688001;
         break;
+    case 0xf14: /* mhartid: single hart 0, RISC-V Privileged Spec 3.1.5 */
+        constant = 0;
+        break;
     default:
         nh_fault(p, "CSR 0x%03x is not documented for this core", (unsigned)csr);
         return 0;
