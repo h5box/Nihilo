@@ -34,9 +34,26 @@ pub use around::agrees;
 pub use limits::passes;
 pub use sheet::{Unfelt, serial_volts, sheet, to_people, tool, unfelt};
 
+/// How much there is to simulate for a test and for what it finds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Work {
+    pub good: usize,
+    /// With one mistake each. They are tried to choose the steps, and again with the finished plan.
+    pub bad: usize,
+    /// Roughly, on this computer.
+    pub seconds: f64,
+}
+
+impl std::fmt::Display for Work {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{} good boards and {} with a mistake each, those twice", self.good, self.bad)?;
+        crew::said(self.seconds).map_or(Ok(()), |t| write!(f, ", roughly {t}"))
+    }
+}
+
 /// Whether good boards start in the jig and take their firmware, in every state they may be in. Takes seconds, and
 /// without it there is no test. Says how much work the test will be.
-pub fn starts(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<String, Diags> {
+pub fn starts(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<Work, Diags> {
     w.say("a good board in the jig");
     let mut wires = wires::wires(d, l, f, &mut Vec::new());
     let good = Stand::new(p, d, wires.serial, f)?;
@@ -46,9 +63,7 @@ pub fn starts(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch
     let tried = draft::states_tried(&factors).1.len();
     draft::hungriest(d, &good, &factors, &wires, f, w)?;
     let (good, bad) = (spread::runs(factors.len()), cases(d, &faults::faults(d, l)).len());
-    // The bad ones are tried to choose the steps, and again with the finished plan.
-    let time = crew::ahead(begun.elapsed(), tried, good + 2 * bad).map_or(String::new(), |t| format!(", roughly {t}"));
-    Ok(format!("{good} good boards and {bad} with a mistake each, those twice{time}"))
+    Ok(Work { good, bad, seconds: crew::ahead(begun.elapsed(), tried, good + 2 * bad) })
 }
 
 /// Works out the test of a finished board.

@@ -19,8 +19,8 @@ const PICTURE_PIXELS: f64 = 1200.0;
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Fab {
-    /// Only lay out the board, check it, show it and say what a test of finished boards would find:
-    /// a minute or two, and nothing is written for the factory
+    /// Only lay out the board, check it and show it: a minute or two, and nothing is written for the factory.
+    /// What a test of finished boards would find is said if it takes no longer than a minute
     #[arg(long)]
     #[serde(default)]
     pub draft: bool,
@@ -299,6 +299,12 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
         l.unrouted.len()
     );
     text.push_str(&report::size_and_cost(&s.design, cost, k.enclosure.is_some()));
+    // The board is what was asked for: it is there and can be looked at before the test is.
+    let images = pictures(&s.design, l, true);
+    let drawn = take(crate::stages::write_all(&s.project.build_dir(), "draft", &images), &mut k.found);
+    let drawn = drawn.map(|paths| paths.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join("  "));
+    w.say(format!("{text}{}", drawn.as_deref().unwrap_or_default()));
+    k.found.0.iter().filter(|x| x.severity > Severity::Note).for_each(|x| w.say(format!("{}: {}", x.code, x.message)));
     match worth(&s, l, &mut k.found, w) {
         Ok(c) => {
             text.push_str(&report::found_by_test(&s.design, &c));
@@ -317,13 +323,14 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
             "no scenario of this source has run yet: large currents have room only where `amps` states them, and `nihilo fab` may place parts otherwise\n",
         );
     }
-    let images = pictures(&s.design, l, true);
-    if let Some(paths) = take(crate::stages::write_all(&s.project.build_dir(), "draft", &images), &mut k.found) {
-        let paths: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
-        let _ = writeln!(text, "{}", paths.join("  "));
+    if let Some(paths) = drawn {
+        let _ = writeln!(text, "{paths}");
     }
     Outcome { text, result: b, images, ..s.outcome(k.found) }
 }
+
+/// Whoever asks for a draft wants to see the board, not to wait for its test.
+const DRAFT_SECONDS: f64 = 60.0;
 
 /// What the test of finished boards would find on this one, or why nobody can say. Who hears
 /// it here can still give the test more to go by.
@@ -335,6 +342,12 @@ fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Cove
     // The board is no worse for it, and `nihilo fab` says it as an error.
     let first = |why: Diags| why.0.first().map_or(String::new(), |x| x.message.clone());
     let (firmware, image) = crate::stages::built(s, found).map_err(first)?;
+    if !crate::stages::tested_before(s, &image, l, &firmware) {
+        let work = nihilo_lab::starts(&s.project, d, l, &firmware, w).map_err(first)?;
+        if work.seconds > DRAFT_SECONDS {
+            return Err(format!("it takes {work}, and `nihilo fab` does it"));
+        }
+    }
     let plan = planned(s, &image, l, &firmware, w).map_err(first)?;
     let c = covered(s, &image, l, &plan, &firmware, w).map_err(first)?;
     found.extend(Diags(plan.notes));

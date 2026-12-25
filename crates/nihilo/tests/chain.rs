@@ -39,6 +39,16 @@ fn from_nothing_to_an_order_and_back() {
     let cache = dir.0.join("cache");
     let fab = || fine(nihilo_with(&project, &["fab"], &[("NIHILO_CACHE", cache.to_str().unwrap())]));
 
+    // Whoever asks for the board alone sees it before anybody thinks of its test, and does not wait for a
+    // long one.
+    let mut out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    out.current_dir(&project).env("NIHILO_CACHE", dir.0.join("other")).args(["fab", "--draft"]);
+    let out = out.output().unwrap();
+    let [said, told] = [out.stderr, out.stdout].map(|b| String::from_utf8(b).unwrap());
+    let at = |what: &str| said.find(what).unwrap_or_else(|| panic!("{what}: {said}"));
+    assert!(at("board-top.png") < at("a good board in the jig"), "{said}");
+    assert!(told.contains("assembly mistakes") || told.contains("and `nihilo fab` does it"), "{told}");
+
     // What the test finds takes longest, and the board does not depend on it: whoever has no patience
     // for it has a board to order, and hears everywhere what it lacks.
     let mut early = started(&project, &["fab"], &[("NIHILO_CACHE", cache.to_str().unwrap())]);
