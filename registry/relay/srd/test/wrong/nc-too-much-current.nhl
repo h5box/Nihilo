@@ -1,0 +1,40 @@
+// S002
+// The normally-closed contact carries 11 A, a tenth more than it may.
+use relay/srd
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net V12 12V
+    net OUT 12V
+    net GND ground
+    k: Srd05
+    k.COIL1 -- V5
+    k.COIL2 -- GND
+    k.COM -- V12
+    k.NC -- OUT
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        t: BenchSupply
+        t.P -- V12
+        t.N -- GND
+        l: Drain
+        l.P -- OUT
+        l.N -- GND
+    }
+    board { size 60mm x 50mm }
+}
+
+part Drain {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 11 }
+}
+
+scenario carries for 2s {
+    at 0s set s.volts 0V
+    at 0s set t.volts 12V
+}

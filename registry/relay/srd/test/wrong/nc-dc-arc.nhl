@@ -1,0 +1,46 @@
+// S002
+// The normally-closed contact opens under 2 A at 48 V DC, where the DC arc may stay.
+use relay/srd
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net V24 24V
+    net V48 48V
+    net OUT 48V
+    net GND ground
+    k: Srd05
+    k.COIL1 -- V5
+    k.COIL2 -- GND
+    k.COM -- V48
+    k.NC -- OUT
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        lo: BenchSupply
+        lo.P -- V24
+        lo.N -- GND
+        hi: BenchSupply
+        hi.P -- V48
+        hi.N -- V24
+        l: Drain
+        l.P -- OUT
+        l.N -- GND
+    }
+    board { size 60mm x 50mm }
+}
+
+part Drain {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 2 }
+}
+
+scenario arc for 100ms {
+    at 0s set s.volts 0V
+    at 0s set lo.volts 24V
+    at 0s set hi.volts 24V
+    at 20ms set s.volts 5V
+}

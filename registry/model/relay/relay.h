@@ -12,6 +12,8 @@
  *     RELAY_OHMS       of the closed contact, as in the circuit
  *     RELAY_AMPS       direct current that the contact switches
  *     RELAY_DC_VOLTS   direct voltage up to which it does so: above, the arc stays
+ *     RELAY_NC_AMPS    optional: separate direct-current limit for NC (defaults to RELAY_AMPS)
+ *     RELAY_NC_DC_VOLTS optional: separate DC-voltage limit for NC (defaults to RELAY_DC_VOLTS)
  *
  * and then `const nh_model name = RELAY_MODEL("name");`.
  *
@@ -28,19 +30,36 @@
 /* Less current than this goes out by itself, whatever the voltage. */
 #define RELAY_ARC_AMPS 0.4
 
+#ifndef RELAY_NC_AMPS
+#define RELAY_NC_AMPS RELAY_AMPS
+#endif
+#ifndef RELAY_NC_DC_VOLTS
+#define RELAY_NC_DC_VOLTS RELAY_DC_VOLTS
+#endif
+
 typedef enum { RELAY_AT_REST, RELAY_PULLING, RELAY_HELD, RELAY_FALLING } relay_phase;
 
 typedef struct relay {
     uint8_t phase;
-    bool no, nc;   /* closed */
-    nh_time since; /* of the phase */
-    double amps;   /* through NO, the mean of some 100 ms: a surge heats little */
-    uint8_t said;  /* bits of the list below */
-    double broken; /* amps that flowed when NO opened, until that has been judged */
+    bool no, nc;      /* closed */
+    nh_time since;    /* of the phase */
+    double amps;      /* through NO, the mean of some 100 ms: a surge heats little */
+    double nc_amps;   /* through NC, same */
+    uint8_t said;     /* bits of the list below */
+    double broken;    /* amps that flowed when NO opened, until that has been judged */
+    double nc_broken; /* amps that flowed when NC opened, until that has been judged */
 } relay;
 
 /* Faults, each worth reading once. */
-enum { RELAY_COIL = 1, RELAY_CARRIES = 2, RELAY_BREAKS = 4, RELAY_ARC = 8 };
+enum {
+    RELAY_COIL = 1,
+    RELAY_CARRIES = 2,
+    RELAY_BREAKS = 4,
+    RELAY_ARC = 8,
+    RELAY_NC_CARRIES = 16,
+    RELAY_NC_BREAKS = 32,
+    RELAY_NC_ARC = 64
+};
 static inline bool relay_first(relay *r, uint8_t what) {
     bool is = !(r->said & what);
     r->said |= what;
@@ -55,6 +74,10 @@ static inline double relay_between(nh_part *p, int a, int b) {
 static inline void relay_contact(nh_part *p, relay *r, bool no, bool nc) {
     if (r->no && !no)
         r->broken = relay_between(p, PIN_COM, PIN_NO) / RELAY_OHMS;
+#ifdef PIN_NC
+    if (r->nc && !nc)
+        r->nc_broken = relay_between(p, PIN_COM, PIN_NC) / RELAY_OHMS;
+#endif
     r->no = no;
     r->nc = nc;
     nh_tune(p, ELEM_NO_CLOSED, no);
@@ -68,21 +91,31 @@ static inline void relay_enter(nh_part *p, relay *r, relay_phase phase) {
     r->since = nh_now(p);
 }
 
+static inline void relay_judge_contact(nh_part *p, relay *r, bool closed, int pin, double *amps, double *broken,
+                                       double max_amps, double max_volts, uint8_t f_carries, uint8_t f_breaks,
+                                       uint8_t f_arc) {
+    double across = relay_between(p, PIN_COM, pin);
+    double now = closed ? across / RELAY_OHMS : 0;
+    *amps += (now - *amps) / 400;
+    if (*amps > max_amps && relay_first(r, f_carries))
+        nh_fault(p, "%.1f A through the contact, which is made for %.0f A of direct current", *amps, max_amps);
+    if (*broken > max_amps && relay_first(r, f_breaks))
+        nh_fault(p, "it opens with %.1f A, and can break %.0f A of direct current", *broken, max_amps);
+    if (!closed && *broken > RELAY_ARC_AMPS && across > max_volts && relay_first(r, f_arc))
+        nh_fault(p, "it opens with %.1f A and then has %.1f V across: above %.0f V of direct voltage the arc may stay",
+                 *broken, across, max_volts);
+    *broken = 0;
+}
+
 static inline void relay_judge(nh_part *p, relay *r, double coil) {
     if (coil > RELAY_MOST && relay_first(r, RELAY_COIL))
         nh_fault(p, "%.1f V at the coil, which stands %.1f V", coil, (double)RELAY_MOST);
-    double across = relay_between(p, PIN_COM, PIN_NO);
-    double now = r->no ? across / RELAY_OHMS : 0;
-    r->amps += (now - r->amps) / 400;
-    if (r->amps > RELAY_AMPS && relay_first(r, RELAY_CARRIES))
-        nh_fault(p, "%.1f A through the contact, which is made for %.0f A of direct current", r->amps,
-                 (double)RELAY_AMPS);
-    if (r->broken > RELAY_AMPS && relay_first(r, RELAY_BREAKS))
-        nh_fault(p, "it opens with %.1f A, and can break %.0f A of direct current", r->broken, (double)RELAY_AMPS);
-    if (!r->no && r->broken > RELAY_ARC_AMPS && across > RELAY_DC_VOLTS && relay_first(r, RELAY_ARC))
-        nh_fault(p, "it opens with %.1f A and then has %.1f V across: above %.0f V of direct voltage the arc may stay",
-                 r->broken, across, (double)RELAY_DC_VOLTS);
-    r->broken = 0;
+    relay_judge_contact(p, r, r->no, PIN_NO, &r->amps, &r->broken, (double)RELAY_AMPS, (double)RELAY_DC_VOLTS,
+                        RELAY_CARRIES, RELAY_BREAKS, RELAY_ARC);
+#ifdef PIN_NC
+    relay_judge_contact(p, r, r->nc, PIN_NC, &r->nc_amps, &r->nc_broken, (double)RELAY_NC_AMPS,
+                        (double)RELAY_NC_DC_VOLTS, RELAY_NC_CARRIES, RELAY_NC_BREAKS, RELAY_NC_ARC);
+#endif
 }
 
 static inline void relay_wake(nh_part *p, void *state) {
@@ -129,8 +162,10 @@ static inline void relay_wake(nh_part *p, void *state) {
 static inline void relay_power(nh_part *p, void *state, bool on) {
     if (!on)
         return;
-    relay_contact(p, state, false, true);
-    ((relay *)state)->broken = 0;
+    relay *r = state;
+    relay_contact(p, r, false, true);
+    r->broken = 0;
+    r->nc_broken = 0;
     nh_wake_at(p, nh_now(p) + RELAY_LOOK);
 }
 
