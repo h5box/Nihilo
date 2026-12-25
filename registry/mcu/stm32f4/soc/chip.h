@@ -133,7 +133,7 @@ typedef struct port {
 /* TIM1 to TIM14, counted from 0; four channels, the external trigger and the break */
 enum { TIMERS = 14, INPUTS = 6 };
 typedef struct timer {
-    uint32_t cr1, cr2, smcr, dier, flags, ccmr[2], ccer, bdtr;
+    uint32_t cr1, cr2, smcr, dier, flags, ccmr[2], ccer, bdtr, dcr;
     uint32_t cnt, psc, arr, repeat, ccr[4];
     uint32_t psc_now, arr_now, repeat_left, ccr_now[4], ccmr_now[2], ccer_now; /* preloaded ones in use */
     uint32_t top;                                                              /* the highest count it can hold */
@@ -216,7 +216,7 @@ typedef struct dac {
 
 enum { USARTS = 6 };
 typedef struct usart {
-    uint32_t cr1, cr2, cr3, brr;
+    uint32_t cr1, cr2, cr3, brr, gtpr;
     uint32_t flags;         /* those of SR that something sets; TXE and RXNE follow from the rest */
     uint32_t seen;          /* those that the first step of clearing them has read, RM 30.6.1 */
     bool calls;             /* its interrupt */
@@ -400,6 +400,7 @@ struct chip {
     struct {
         uint32_t cr, pllcfgr, cfgr, cir, bdcr, csr;
         uint32_t reset[BUSES], on[BUSES];
+        uint32_t naps[BUSES];  /* bits of RCC_xLPENR that are cleared */
         uint64_t sysclk, hclk; /* periods in femtoseconds */
         uint64_t period[5];    /* of the oscillators and of the VCO, see clock.c */
     } rcc;
@@ -489,6 +490,7 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause);
 static void supply_current(nh_part *p, chip *c);
 /* The core has fallen asleep with SLEEPDEEP; and it wakes from the Stop mode, after the time returned. */
 static void stop(nh_part *p, chip *c);
+static void sleeps_partly(nh_part *p, const chip *c);
 static nh_time go_on(nh_part *p, chip *c);
 
 /* rtc.c: its domain is reset */

@@ -257,6 +257,8 @@ static nh_time core_sleeps(nh_part *p, void *state, bool on, bool deep) {
     nh_time late = 0;
     if (on && deep)
         stop(p, c);
+    else if (on)
+        sleeps_partly(p, c);
     else if (!on && c->stopped)
         late = go_on(p, c);
     supply_current(p, c);

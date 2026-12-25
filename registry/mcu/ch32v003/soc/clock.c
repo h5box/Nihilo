@@ -211,8 +211,6 @@ static void rcc_reset_units(nh_part *p, chip *c) {
 /* Clocks of peripherals come and go. Their work is settled up to now before it
  * and planned anew after it. */
 static void units_switched(nh_part *p, chip *c, uint32_t ahb, uint32_t apb2, uint32_t apb1) {
-    if (!(ahb & AHB_SRAM))
-        refuse(p, "a RAM that stops in Sleep (SRAMEN in RCC_AHBPCENR)");
     timer_sync(p, c, 0);
     timer_sync(p, c, 1);
     wwdg_sync(p, c);

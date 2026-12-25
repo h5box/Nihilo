@@ -195,6 +195,7 @@ typedef struct unit {
     U(SPI, 0x40013000, 0x28, APB2, APB2_SPI, 2, "SPI1")                  \
     U(PFIC, 0xe000e000, 0xd14, ALWAYS, 0, 1, "the interrupt controller")
 #define DATA0 0xe00000f4u
+#define EXTEN_RESET 0x400u /* RM 17.2.1 */
 /* clang-format on */
 
 #define NUMBER(name, ...) U_##name,
@@ -293,13 +294,22 @@ static uint32_t unit_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     case U_FLASH:
         return flash_read(p, c, reg);
     case U_EXTEN:
-        return 0x400; /* RM 17.2.1 */
+        return EXTEN_RESET ^ c->exten;
     case U_SPI:
         refuse(p, "SPI1");
         return 0;
     default:
         return pfic_read(p, c, reg, bytes);
     }
+}
+
+/* RM 17.2.1: the inputs of an amplifier that is off say nothing, and LKUPEN nothing until the core locks up, which is
+ * a fault here anyway. */
+static void exten_write(nh_part *p, chip *c, uint32_t value) {
+    enum { LKUPEN = 1 << 6, LDOTRIM = 1 << 10, OPA_EN = 1 << 16, OPA_NSEL = 1 << 17, OPA_PSEL = 1 << 18 };
+    if (value & OPA_EN || !(value & LDOTRIM))
+        refuse(p, "EXTEN_CTR with the operational amplifier and the core voltage");
+    c->exten = (value ^ EXTEN_RESET) & (LKUPEN | OPA_NSEL | OPA_PSEL);
 }
 
 static void unit_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
@@ -353,7 +363,7 @@ static void unit_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value,
         flash_write(p, c, reg, value);
         break;
     case U_EXTEN:
-        refuse(p, "EXTEN_CTR with the operational amplifier and the core voltage");
+        exten_write(p, c, value);
         break;
     case U_SPI:
         refuse(p, "SPI1");
