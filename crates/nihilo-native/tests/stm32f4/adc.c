@@ -386,6 +386,37 @@ TEST(resets) {
     CHECK(get(ADC_HTR(3)) == 0xfff && get(ADC_CR2(2)) == 0);
 }
 
+/* 08-13: RM0090 7.3.14, 13.13.4 — ADC_COMMON is clocked whenever any of ADC1EN, ADC2EN or ADC3EN is set.
+ * Mirrors STM32CubeF4 ADC_RegularConversion_DMA (ADC3EN only) and embassy-stm32 stm32f4/adc.rs (ADC2EN only). */
+TEST(common_clock_from_any_adc) {
+    rig_start();
+    rig_fast();
+    set_bits(RCC_AHB1ENR, BIT(0));
+    set(MODER(A), 0xa800000c); /* PA1 analog */
+    /* ADC3EN alone (bit 10): must open ADC_COMMON so ADCPRE = /4 (21 MHz <= 36 MHz) takes effect. */
+    set(RCC_APB2ENR, BIT(10));
+    set(ADC_CCR, 1 << 16);
+    CHECK(get(ADC_CCR) == (1 << 16));
+    set(ADC_CR2(3), ADON);
+    run_for(3 * NH_US);
+    bench_volts(b, PIN_PA1, 1.65);
+    CHECK(convert(3, 1) == code_of(1.65));
+    /* ADC2EN alone (bit 9) must also open ADC_COMMON. */
+    set(RCC_APB2ENR, BIT(9));
+    set(ADC_CCR, 2 << 16);
+    CHECK(get(ADC_CCR) == (2 << 16));
+    /* With ADCRST held (bit 8) while ADC3EN is set, ADC_COMMON is held in reset. */
+    set(RCC_APB2ENR, BIT(10));
+    set(RCC_APB2RSTR, BIT(8));
+    (void)get(ADC_CCR);
+    expect_fault("held in reset");
+    set(RCC_APB2RSTR, 0);
+    /* With all three ADC clocks off, ADC_COMMON still faults. */
+    set(RCC_APB2ENR, 0);
+    (void)get(ADC_CCR);
+    expect_fault("clock is off");
+}
+
 int main(void) {
     RUN(voltages);
     RUN(inner_channels);
@@ -400,5 +431,6 @@ int main(void) {
     RUN(digital_pin);
     RUN(wrong_order);
     RUN(resets);
+    RUN(common_clock_from_any_adc);
     return verdict();
 }

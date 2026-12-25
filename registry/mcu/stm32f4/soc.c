@@ -167,7 +167,7 @@ static int block_of(nh_part *p, chip *c, uint32_t addr, bool write) {
         return n;
     if (!b->kind->read)
         refuse(p, b->name);
-    else if (!(c->rcc.on[b->bus] & BIT(b->bit)))
+    else if (!(c->rcc.on[b->bus] & (n == B_ADC_COMMON ? BIT(8) | BIT(9) | BIT(10) : BIT(b->bit))))
         nh_fault(p, "%s is used while its clock is off (RM 7.3)", b->name);
     else
         nh_fault(p, "%s is used while it is held in reset", b->name);

@@ -179,7 +179,9 @@ static void blocks_open(nh_part *p, chip *c) {
     memset(c->open, 0, sizeof c->open);
     for (int n = 0; n < REGISTER_BLOCKS; n++) {
         const block *b = &blocks[n];
-        if (b->bus == FREE || (!c->stopped && c->rcc.on[b->bus] & ~c->rcc.reset[b->bus] & BIT(b->bit)))
+        /* RM 7.3.14, 13.13.4: common ADC registers are clocked while any of ADC1, ADC2 or ADC3 is. */
+        uint32_t enable = n == B_ADC_COMMON ? BIT(8) | BIT(9) | BIT(10) : BIT(b->bit);
+        if (b->bus == FREE || (!c->stopped && (c->rcc.on[b->bus] & enable) && !(c->rcc.reset[b->bus] & BIT(b->bit))))
             c->open[n / 32] |= BIT(n % 32);
     }
     nh_core_hides(p);
