@@ -51,6 +51,12 @@ way there:
   0.65 mm or more, plugs and what goes with them, in several copies: no memory, no chip with hundreds of
   pins, no pairs. Boards by others from PCBench are not in these numbers. That 300 parts do not fit took five
   minutes to find out.
+- A motor controller of others, moteus c1 of [mjbots](https://github.com/mjbots/moteus) (Apache License 2.0), was read
+  back from its factory files and laid out again: 119 parts on both sides of 38 mm x 38 mm, four layers, sensor,
+  holes, power posts and connectors where the maker has them, `part-gap 0.2mm`. With our own places for all
+  other parts no connection was missing after 16 minutes, and neither our rules nor KiCad found anything in the
+  copper; with the maker's places it takes one attempt. That is one board with the default seed. Single attempts lacked
+  0 to 30 connections.
 - What nets ask of their copper (`amps`, `volts`, `pair`) is calculated and told in `report.md`,
   and the rule check holds the distances and looks at pairs (F010, F023, F025 to
   F027). The router reads `amps`, lays pairs and keeps the larger distances by
