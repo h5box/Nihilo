@@ -51,7 +51,9 @@ fn contention(f: &Facts, net: NetId, out: &mut Diags) {
     let n = &f.d.nets[net];
     let drivers: Vec<PinRef> = f.digital(net).filter(|(_, _, role)| *role == Role::Drives).map(|(r, _, _)| r).collect();
     if n.kind != NetKind::Signal {
-        for r in &drivers {
+        // One that feeds the net is no short; whether it can is said with C006.
+        let feeds = f.lives_on(net).map(|(r, _)| r);
+        for r in drivers.iter().filter(|r| Some(**r) != feeds) {
             out.push(
                 f.about(Diag::error("C008", format!("output {} is shorted to {}", f.d.pin_path(*r), n.name)), r.part)
                     .about(f.d.pin_path(*r))

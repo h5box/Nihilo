@@ -1284,6 +1284,22 @@ fn a_battery_beside_a_socket() {
     assert_eq!(found("net VU 5V\ns.VBUS -- VU\nVU -- e: Rectifier -- VIN\nVB -- d: Rectifier -- VIN"), [""; 0]);
 }
 
+/// Firmware switches a small sensor off by the pin that feeds it.
+#[test]
+fn a_pin_feeds_a_small_part() {
+    let device = |more: &str| {
+        let text = format!("use checked\ndevice T {{ {BASE}\nmcu: Talker\nmcu.VDD -- V3\nmcu.VSS -- GND\n{more}\n}}");
+        check(&text).0.into_iter().filter(|d| d.code != "C050").map(|d| (d.code, d.help.unwrap_or_default())).collect::<Vec<_>>()
+    };
+    let feeds = |part: &str, volts: &str| device(&format!("net SW {volts}\nx: {part}\nx.VCC -- SW\nx.GND -- GND\nmcu.out(on) -- SW"));
+    assert_eq!(feeds("Sips", "3.3V"), []);
+    let too_much = "what hangs there takes 30mA, and mcu.P4 gives 8.25mA before it breaks or loses a tenth of its voltage";
+    assert_eq!(feeds("Gulps", "3.3V"), [("C006".to_string(), too_much.to_string())]);
+    assert_eq!(feeds("Sips", "3V"), [("C006".to_string(), "mcu.P4 gives 3.3V".to_string())]);
+    // Beside another source it is a short.
+    assert!(device("x: Sips\nx.VCC -- V3\nx.GND -- GND\nmcu.out(on) -- V3").iter().any(|(code, _)| code == "C008"));
+}
+
 /// A converter compares with its supply: what moves along with that has always the same number.
 #[test]
 fn a_converter_does_not_see_its_own_supply_fall() {

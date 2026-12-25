@@ -623,7 +623,7 @@ fn unfed(f: &Facts, out: &mut Diags) {
         let source = net.pins.iter().any(|r| {
             let def = f.d.def(r.part);
             (def.pins[r.pin].kind == PinKind::PowerOut && !passes_on(r.part)) || def.class == PartClass::Connector
-        });
+        }) || matches!(f.lives_on(id), Some((_, Ok(()))));
         if source && net.kind != NetKind::Ground && fed.insert(id) {
             queue.push_back(id);
         }
@@ -693,7 +693,10 @@ fn unfed(f: &Facts, out: &mut Diags) {
                     format_si(ohms, Unit::Ohm),
                     format_si(SUPPLY_OHMS, Unit::Ohm)
                 ),
-                None => "it needs a connector, a regulator output or a path from another supply".into(),
+                None => match f.lives_on(id) {
+                    Some((_, Err(why))) => why,
+                    _ => "it needs a connector, a regulator output or a path from another supply".into(),
+                },
             };
             out.push(Diag::error("C006", format!("nothing feeds {}", net.name)).at_opt(net.origin.as_ref()).about(&net.name).help(help));
         }

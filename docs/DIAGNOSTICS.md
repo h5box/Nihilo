@@ -336,6 +336,9 @@ What carries a supply on: a resistor as above, an inductor, a switch, a transist
 driven, a diode forwards, a Zener diode backwards whose voltage lies between the two nets, and a
 regulator that is fed itself. The diode that protects a regulator from its own output feeds nothing.
 
+An output of a chip feeds a net alone, so that firmware can switch a small part off, if everything there says with `draws` what it
+takes, the sum is no more than the `max` of the pin, and the resistance of the pin (`drive`) takes no more than a tenth of the voltage.
+
 ## Static laws: signals
 
 ### C007 - Two outputs on one net
@@ -345,7 +348,7 @@ or a buffer that can be switched off.
 
 ### C008 - An output is shorted
 
-A push-pull output is wired straight to a supply or to ground.
+A push-pull output is wired straight to a supply or to ground. One that is all that feeds the supply is judged by C006.
 
 ### C009 - A level that the input may not read
 
