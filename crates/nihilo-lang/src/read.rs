@@ -331,7 +331,8 @@ pub fn with_files(scenarios: &mut [Node], read: &dyn Fn(&str) -> Result<Vec<u8>,
     for n in scenarios {
         // `at 0s fill mem ".."` and `node 1 fill mem ".."` have the word among their arguments.
         let from = if n.head.text == "fill" { Some(0) } else { n.args.iter().position(|a| a.word() == Some("fill")).map(|i| i + 1) };
-        if let Some(arg) = from.and_then(|i| n.args.get_mut(i + 1))
+        // A part of a unit is more than one of them: `hub/mem`.
+        if let Some(arg) = from.and_then(|i| n.args.get_mut(i..)).and_then(|rest| rest.iter_mut().find(|a| a.str().is_some()))
             && let Some(file) = arg.str()
         {
             let bytes = read(file).unwrap_or_else(|d| {

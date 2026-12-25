@@ -589,7 +589,6 @@ scenario too-hot for 4s {
     at 2s press sw for 80ms                            // same as pulsing its `pressed`
     at 2s pulse host.volts 0V for 5ms                  // and back
     at 3s send term "status\n"
-    at 0s fill mem "test/calibration.bin"              // what a memory on the board holds, from address 0 on
     at 3s ambient 60C over 1s
 
     expect volts V3V3 3.2V..3.4V from 20ms             // `from` and `to` are optional
@@ -607,6 +606,10 @@ scenario too-hot for 4s {
     expect oled "500 g" by 1s                          // it stands on the display
 }
 ```
+
+`at 0s fill mem "test/calibration.bin"` puts a file of the project into a memory on the board, from address 0 on, as if it had been
+written before it was soldered; in a machine `fill hub/mem ..` takes a file of the machine. The parts of `memory/i2c-memory` and
+`memory/spi-flash` can be filled, and any part of the board whose model has a `.console`. More than the memory holds is a fault.
 
 | expected | what is measured |
 |---|---|
