@@ -1,0 +1,24 @@
+# Machines that the proof still calls broken although they are right
+
+For whoever goes on with `crates/nihilo-check/src/stop.rs`. All were made by `tools/stopproof` (README.md, "The judge"). To see one:
+
+    cd plan/stop && NIHILO=PROGRAM NIHILO_REGISTRY= tools/stopproof show PROFILE NUMBER
+
+(leave `NIHILO_REGISTRY` unset if the program has its packages in it). No false proof among them: these are J020 where the truth, solved
+for direct current, says that the net is dead.
+
+| machine | what the program says | why | worth a repair? |
+|---|---|---|---|
+| `all 209` | PC0 can lift EN of a regulator | the button joins EN with a pin that a transistor the wrong way round holds at one diode drop. The program lets one pin lift a node that another holds low, for it takes no divider between two pins | only together with `chips 139` |
+| `chips 139` | a pin can lift a gate through a diode | the gate hangs on the output of a logic chip that is low then, some 25 ohms against the pin. The threshold counts a quarter, 0.3 V of 1.2 V, and the divider is not told | yes: the divider between two outputs with known `drive` |
+| `all 30`, `core 55` | the transistor at the gate may stay on | the button pulls the gate low through a silicon diode: 0.6 V at a threshold of 1.2 V to 1.4 V. Only a quarter of the threshold counts as surely off | no, unless packages say the least threshold instead of a typical one |
+| `moves 127` | the pump at -12 V may keep the gate low | the contact that parts the source is known, the gate is pulled by the pump: 105.9 V is a sum of all that moves | the number, perhaps |
+| `moves 238` | the transistor at the gate may stay on | pressing joins 3.3 V with ground through two diodes in a row: a short, in which the drop at the contact is not known | no |
+| `pulses 144` | no resistor holds the gate | a capacitor holds the gate down while the source rises: each beat of a pin gives a moment of supply. The truth for direct current does not know that; the program is right | no, a fault of the judge |
+
+Needless doubts (J024 where the net is dead) that were looked at:
+
+| machine | why |
+|---|---|
+| `core 114` | the net has 3 V by a pin through a resistor and a light, but only while the same pin is low for the gate: one pin counts as high and low at once |
+| `core 42` | a voltage behind a Zener diode counts without what loads it: 1.12 V said, 0.23 V true |
