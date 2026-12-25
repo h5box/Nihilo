@@ -26,6 +26,62 @@ const IN_WORDS: &[(&str, &[&str])] = &[
     ("W25Q flash", &["memory/spi-flash"]),
     ("AT24C and FM24 memories", &["memory/i2c-memory"]),
     ("470 uF 25 V", &["passive/electrolytic"]),
+    ("Gear motor 37D 50:1", &["motor/gearmotor-37d"]),
+];
+
+/// Many packages in words. A row about one of them alone says more.
+const GROUPS: &[(&str, &[&str])] = &[
+    ("Holders of `battery/`", &["battery/aa-holder", "battery/aaa-holder", "battery/coin-holder", "battery/holder-18650"]),
+    (
+        "Linear regulators of `power/`",
+        &[
+            "power/78l05",
+            "power/ams1117",
+            "power/ams1117-umw",
+            "power/ap2112k",
+            "power/ht75xx",
+            "power/l78m05",
+            "power/lm317",
+            "power/lp5907",
+            "power/me6211",
+            "power/rt9013",
+            "power/spx3819",
+            "power/tlv702",
+            "power/tlv755",
+            "power/tps7a4700",
+            "power/xc6206",
+        ],
+    ),
+    (
+        "Switching converters of `power/`",
+        &[
+            "power/ap63205",
+            "power/k7805",
+            "power/lm2596",
+            "power/lm5146",
+            "power/lm5164",
+            "power/lmr14050",
+            "power/lmr16030",
+            "power/lmr33630",
+            "power/mp1584",
+            "power/mt3608l",
+            "power/sy8089",
+            "power/tlv62569",
+            "power/tps54202",
+            "power/tps5430",
+            "power/tps54331",
+            "power/tps54360b",
+            "power/tps54560b",
+            "power/tps55288",
+            "power/tps563201",
+            "power/tps61023",
+            "power/tps61040",
+            "power/tps62130",
+            "power/tps63020",
+            "power/tps63802",
+            "power/xl1509",
+        ],
+    ),
 ];
 
 struct Row {
@@ -57,6 +113,9 @@ fn fit(name: &str, part: &Known) -> Option<usize> {
     let below = |path: &str| part.package.strip_prefix(path).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'));
     if let Some((_, packages)) = IN_WORDS.iter().find(|(words, _)| *words == name) {
         return packages.iter().any(|p| below(p)).then_some(usize::MAX);
+    }
+    if let Some((_, packages)) = GROUPS.iter().find(|(words, _)| *words == name) {
+        return packages.iter().any(|p| below(p)).then_some(0);
     }
     if let Some(path) = name.split('`').nth(1).filter(|p| p.contains('/')) {
         return below(path.strip_prefix("registry/").unwrap_or(path)).then_some(path.len());
