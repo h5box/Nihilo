@@ -600,6 +600,9 @@ pub struct Ratings {
     pub esd_hbm_volts: Option<f64>,
     /// Contact discharge after IEC 61000-4-2, for parts made to take it.
     pub esd_contact_volts: Option<f64>,
+    /// Of a connector: the wires that its contacts hold, or those of the plug that belongs to it, m2 of copper.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wires_m2: Option<Range>,
     /// The highest voltage at which a surge clamp does nothing. What it clamps goes far above.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub standoff_volts: Option<f64>,

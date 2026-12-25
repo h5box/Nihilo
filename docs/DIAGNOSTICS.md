@@ -800,7 +800,8 @@ microcontroller, and nobody gets firmware from both places.
 
 A cable ends at a part that is no connector, two cables are plugged into the same one, or a wire
 comes to a contact that the board leaves open. Give the board a connector for each cable; what
-passes a supply on needs two.
+passes a supply on needs two. Or a wire is thinner or thicker than what the contacts hold: `section` of the cable
+against `wires` in the `rating` of the connector. Without `wires` in its package nobody compares them.
 
 ### J002 - A missing or wrong ground
 

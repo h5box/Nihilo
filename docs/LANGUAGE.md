@@ -1345,6 +1345,9 @@ theta-JC of the side with a die pad that is soldered down), `junction -40C..125C
 the bare part) `standoff 5V` (of a surge clamp: the highest voltage at which it does nothing), `gate 20V`
 (how far the gate of a field-effect transistor may stand from its source, either way), `esd-contact 8kV` (a protected contact, IEC 61000-4-2) and
 `leaks 0.22uA..40uA` (what a typical diode lets through backwards at some 5 V, at 25 °C and at 100 °C: C072).
+A connector says with
+`wires 0.32mm2..2.1mm2` what copper its contacts hold, or those of the plug that belongs to it; `check` compares the cables of a
+machine with it (J001).
 
 **`source`** says where to buy it. `lifecycle` is `active`, `not-recommended` or `obsolete`.
 What the assembly line does with it: `basic` stands on the line already, `standard-only`

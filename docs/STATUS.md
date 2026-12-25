@@ -104,6 +104,11 @@ way there:
   solutions; the solder mask in it is an estimate, no factory's test strip was measured, and such
   boards are not ordered with impedance control. No other field is solved: heat, edges and
   emissions are estimates with their basis, see below.
+- Parts that devices like these often ask for and `registry/` does not have: sensors that measure a distance with light
+  (ST gives a driver for them and no list of registers), readers for NFC, codecs and arrays of microphones (what the ES8311
+  tells is not enough for a model), motors that vibrate and their drivers, displays of electronic paper, cellular modules, and radios
+  as bare chips, where only modules for WLAN, LoRa and satellites are there. `nihilo parts` finds what there is; a part of
+  one's own goes into the project, see "Packages" in docs/LANGUAGE.md.
 - Several devices talk to each other over a serial line and run the same firmware.
 - Stock and prices are those of the day that each package states. Nothing asks a supplier.
 - No package for the converters TPS61088 and MP2315: their datasheets could not be had.
@@ -1314,6 +1319,7 @@ and the `report.md` of a package have the rows about the parts of the device.
 | ATGM336H | which sentences it sends without being asked, that they begin 50 ms after the full second, 0.1 s for 1PPS, what it draws switched off, and 10 ohm to the supply of the antenna are estimates; its calendar begins on 24 December 2026. Left out: the commands of its maker, which is told; other rates, the warm start from `VBAT`, single satellites, and the errors of a real position |
 | SHT30-DIS | left out: clock stretching, which is told; the alert with its limits, so ALERT stays low; noise, and how slowly it follows the air |
 | SHTC3 | left out: clock stretching, which is told; noise, the larger errors at the ends of the ranges, and how slowly it follows the air |
+| AHT20 | left out: noise, the larger errors at the ends of the ranges, how slowly it follows the air, and modes that the manual names without explaining; that a measurement may be done after 75 ms, and the voltage from which on it works, are estimates |
 | SGP40 | its raw signal is 30000 at 0.5 ppm of ethanol, follows the air with 5 s and comes near the end of the range below 0.3 ppm: estimates, like the error of its first value. The humidity that firmware sends changes nothing. Left out: noise and the drift of the first hour |
 | SCD40 | how long a peak of its current lasts is an estimate that gives the published mean; temperature and humidity follow at once. Left out: noise, what pressure, altitude and recalibration change, the self-calibration, and that settings outlive the supply |
 | CAN transceivers | where the datasheet has only limits, a delay or a current is their middle. Left out: the current of dominant bits of frames, so on a busy bus a transceiver takes some 5 mA here and up to 60 to 80 mA in truth: give its supply room for that; waking up by the bus, slower edges by a resistor at RS |

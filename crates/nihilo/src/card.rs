@@ -172,6 +172,10 @@ fn part(s: &mut String, p: &PartInfo) {
     if !limits.is_empty() {
         let _ = writeln!(s, "  survives {}", limits.join(", "));
     }
+    if let Some(w) = r.wires_m2 {
+        let end = |v: f64| if v.is_finite() { ((v * 1e9).round() / 1e3).to_string() } else { String::new() };
+        let _ = writeln!(s, "  holds wires of {}..{} mm2", end(w.min), end(w.max));
+    }
     if !p.source.mpn.is_empty() {
         let _ = writeln!(s, "  {}", product(&p.source));
         let line =
@@ -358,6 +362,8 @@ mod tests {
         // A larger housing has another body.
         let cap = card("passive");
         assert!(cap.contains(" of the board (0603), body ") && cap.contains(" of the board (0805), body "), "{cap}");
+        let terminal = card("connector/screw-terminal");
+        assert!(terminal.contains("  holds wires of 0.32..2.1 mm2\n"), "{terminal}");
         let host = card("world/usb-host");
         assert!(!host.contains("of the board") && host.contains("  one of: 500mA 1.5A 3A\n"), "{host}");
     }
