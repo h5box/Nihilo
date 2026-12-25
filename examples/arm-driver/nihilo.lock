@@ -10,11 +10,11 @@ sha256 = "688182fc6d7927aeaefa2bc2c5fa94de77001f3189db6da416d4ef1fe3d7af7b"
 
 [packages."connector/jst-xh"]
 version = "1.0.0"
-sha256 = "c9e5d816056f9d739283a3af892423046caaa5090fdcd1b166569b154dfcd03d"
+sha256 = "2f0f585988670fd0d03b404d7926d1184184dc58d8fbeead974a7484d2620a89"
 
 [packages."connector/spox"]
 version = "1.0.0"
-sha256 = "23b3be258666193a583ce80f1e94ea2d12087fe20feb7ac8d1a40de9c4d6e305"
+sha256 = "9e3ff2d51dc249658b7eb11913bc68f5947fe9c0c76660fedb900ea3d06df117"
 
 [packages."connector/usb-c"]
 version = "1.0.0"

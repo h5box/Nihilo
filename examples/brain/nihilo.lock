@@ -22,11 +22,11 @@ sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
 
 [packages."connector/jst-gh"]
 version = "1.0.0"
-sha256 = "03d6f9c9bd210e8470e344d349056a4c96e0820e732786498d86687144134949"
+sha256 = "8c20d36822b9c97d5beefdf6dd9c594357fbc406658913d2c9d322f8a77fecb4"
 
 [packages."connector/jst-xh"]
 version = "1.0.0"
-sha256 = "c9e5d816056f9d739283a3af892423046caaa5090fdcd1b166569b154dfcd03d"
+sha256 = "2f0f585988670fd0d03b404d7926d1184184dc58d8fbeead974a7484d2620a89"
 
 [packages."connector/raspberry-cm5"]
 version = "1.0.0"

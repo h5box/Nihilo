@@ -1344,6 +1344,84 @@ fn a_battery_beside_a_socket() {
     assert_eq!(found("net VU 5V\ns.VBUS -- VU\nVU -- e: Rectifier -- VIN\nVB -- d: Rectifier -- VIN"), [""; 0]);
 }
 
+/// One word for a net, with the way to where its voltage comes from.
+#[test]
+fn a_supply_without_a_voltage_is_named_once() {
+    let parts = "net FAR\nnet NEAR\nd: Freewheel\nd.A -- VIN\nd.K -- NEAR\nNEAR -- r: Sense(1ohm) -- FAR\nx: Sips\nx.VCC -- FAR\nx.GND -- GND\ny: Sips\ny.VCC -- FAR\ny.GND -- GND";
+    let all = check(&format!("use checked\ndevice T {{ {BASE}\n{parts}\n}}"));
+    let found: Vec<_> = all.0.into_iter().filter(|d| d.code == "C005").map(|d| (d.message, d.help.unwrap())).collect();
+    let help = "declare it, for example `net FAR 5V`; it comes from VIN through d, r";
+    assert_eq!(found, [("x.VCC, y.VCC are powered by FAR, whose voltage is unknown".to_string(), help.to_string())]);
+}
+
+/// Firmware switches a small sensor off by the pin that feeds it.
+#[test]
+fn a_pin_feeds_a_small_part() {
+    let device = |more: &str| {
+        let text = format!("use checked\ndevice T {{ {BASE}\nmcu: Talker\nmcu.VDD -- V3\nmcu.VSS -- GND\n{more}\n}}");
+        check(&text).0.into_iter().filter(|d| d.code != "C050").map(|d| (d.code, d.help.unwrap_or_default())).collect::<Vec<_>>()
+    };
+    let feeds = |part: &str, volts: &str| device(&format!("net SW {volts}\nx: {part}\nx.VCC -- SW\nx.GND -- GND\nmcu.out(on) -- SW"));
+    assert_eq!(feeds("Sips", "3.3V"), []);
+    // A resistor keeps the charge of its capacitor within the limit of the pin.
+    let through = |value: &str| device(&format!("net SW 3.3V\nx: Sips\nx.VCC -- SW\nx.GND -- GND\nmcu.out(on) -- r: Sense({value}) -- SW"));
+    assert_eq!(through("150ohm"), []);
+    assert_eq!(through("1kohm").iter().map(|(code, _)| code.as_str()).collect::<Vec<_>>(), ["C006"]);
+    let too_much = "what hangs there takes 30mA, and mcu.P4 gives 8.25mA before it breaks or loses a tenth of its voltage";
+    assert_eq!(feeds("Gulps", "3.3V"), [("C006".to_string(), too_much.to_string())]);
+    assert_eq!(feeds("Sips", "3V"), [("C006".to_string(), "mcu.P4 gives 3.3V".to_string())]);
+    // Beside another source it is a short.
+    assert!(device("x: Sips\nx.VCC -- V3\nx.GND -- GND\nmcu.out(on) -- V3").iter().any(|(code, _)| code == "C008"));
+}
+
+/// A converter compares with its supply: what moves along with that has always the same number.
+#[test]
+fn a_converter_does_not_see_its_own_supply_fall() {
+    let found = |volts: &str, more: &str| {
+        let base = BASE.replace("net VIN 5V", &format!("net VIN {volts}"));
+        let all = check(&format!("use checked\ndevice T {{ {base}\nmcu: Talker\nmcu.VDD -- V3\nmcu.VSS -- GND\n{more}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C069").map(|d| (d.severity, d.message)).collect::<Vec<_>>()
+    };
+    let divider = |top: &str| format!("{top} -- up: Res(10k) -- mcu.adc(level) -- down: Res(10k) -- GND");
+    assert_eq!(
+        found("3.7V", &divider("V3")),
+        [(nihilo_ir::Severity::Warning, "mcu.P5 always reads the same number, whatever V3 has: it is measured against itself".to_string())]
+    );
+    let sinks = "mcu.P5 no longer sees VIN fall below some 3.3V: reg makes V3 of it, which it is compared with and which falls along";
+    assert_eq!(found("3.7V", &divider("VIN")), [(nihilo_ir::Severity::Note, sinks.to_string())]);
+    // Far above, and what somebody turns or warms.
+    assert_eq!(found("12V", &divider("VIN")), []);
+    assert_eq!(found("3.7V", "V3 -- up: Res(10k) -- mcu.adc(level) -- lamp: Glow -- GND\nmcu.adc(level) -- down: Res(10k) -- GND"), []);
+}
+
+/// A pack with a plug of 2.0 mm goes into no socket of 2.5 mm.
+#[test]
+fn a_plug_goes_into_its_socket() {
+    let found = |more: &str| {
+        let all =
+            check(&format!("use checked\ndevice T {{ {BASE}\nnet VB 4.2V\ncell: Leads\ncell.PLUS -- VB\ncell.MINUS -- GND\n{more}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C068").map(|d| d.message).collect::<Vec<_>>()
+    };
+    let wide = "w: Wide\nw.P1 -- VB\nw.P2 -- GND\n";
+    assert_eq!(found(wide), ["cell has the plug PHR-2, and w takes XHP-2"]);
+    assert_eq!(found(&format!("{wide}n: Narrow\nn.P1 -- VB\nn.P2 -- GND")), [""; 0]);
+    // Another socket, for something else.
+    assert_eq!(found("w: Wide\nw.P1 -- VIN\nw.P2 -- GND"), [""; 0]);
+}
+
+/// A charger for 0.5 A in a device that takes 2 A: the cell beside it gives the rest.
+#[test]
+fn a_charger_carries_no_more_than_it_has() {
+    let base = BASE.replace("supply-current 100mA", "supply-current 3A");
+    let found = |more: &str| {
+        let charger = "net VB 4.2V amps 2A\nc: Charger\nc.IN -- VIN\nc.GND -- GND\nc.BAT -- VB\nVB -- r: Watt(1k) -- GND";
+        let all = check(&format!("use checked\ndevice T {{ {base}\n{charger}\n{more}\n}}")).0;
+        all.into_iter().filter(|d| d.code == "C024" && d.message.starts_with("c ")).map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found(""), ["c limits at 500mA, what is behind it may draw 2A"]);
+    assert_eq!(found("h: Holder\nh.PLUS -- VB\nh.MINUS -- GND"), [""; 0]);
+}
+
 /// The two transistors of a half bridge are never on at once.
 #[test]
 fn a_shunt_under_a_half_bridge() {

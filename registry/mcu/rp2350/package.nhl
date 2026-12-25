@@ -141,7 +141,7 @@ part Rp2354a {
     function usbfs dp dm {
         map USB { dp USB_DP; dm USB_DM }
     }
-    function adc in {
+    function adc in against ADC_AVDD {
         map GPIO26 ADC channel 0
         map GPIO27 ADC channel 1
         map GPIO28 ADC channel 2

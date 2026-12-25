@@ -72,7 +72,7 @@ fn unconnected(f: &Facts, out: &mut Diags) {
     for (id, p) in f.d.delivered_parts() {
         let def = f.d.def(id);
         let connected = p.pins.iter().filter(|n| n.is_some()).count();
-        if connected == 0 && !f.d.is_bare(id) {
+        if connected == 0 && !def.pins.is_empty() && !f.d.is_bare(id) {
             out.push(f.about(Diag::warning("C002", format!("{} is not wired to anything", p.path)), id));
             continue;
         }
@@ -207,23 +207,65 @@ fn bridged(f: &Facts, net: &Net, r: &PinRef) -> bool {
     net.pins.iter().any(|x| x.part == r.part && f.d.def(x.part).pins[x.pin].kind == PinKind::PowerIn)
 }
 
+/// Said once for the net, with the supply that it comes from if there is a way to one.
+fn undeclared(f: &Facts, id: NetId, out: &mut Diags) {
+    let net = &f.d.nets[id];
+    let takers: Vec<PinRef> = f.d.pins_on(id).filter(|(_, p)| p.kind == PinKind::PowerIn).map(|(r, _)| r).collect();
+    let Some(first) = takers.first() else { return };
+    let names: Vec<String> = takers.iter().map(|r| f.d.pin_path(*r)).collect();
+    let are = if names.len() > 1 { "are" } else { "is" };
+    let text = format!("{} {are} powered by {}, whose voltage is unknown", names.join(", "), net.name);
+    let mut d = f.about(Diag::warning("C005", text), first.part).about(&net.name);
+    for name in &names {
+        d = d.about(name);
+    }
+    let (example, from) = match origin_of(f, id) {
+        Some((volts, from, through)) => (
+            volts,
+            format!(
+                "; it comes from {} through {}",
+                f.d.nets[from].name,
+                through.iter().map(|p| f.path(*p)).collect::<Vec<_>>().join(", ")
+            ),
+        ),
+        None => (3.3, String::new()),
+    };
+    let example = format_si(example, Unit::Volt);
+    out.push(d.help(format!("declare it, for example `net {} {example}`{from}", net.name.replace('.', "_"))));
+}
+
+/// The nearest supply of known voltage whose current reaches this net, and the parts on the way.
+fn origin_of(f: &Facts, id: NetId) -> Option<(f64, NetId, Vec<PartId>)> {
+    let (mut seen, mut queue) = (BTreeSet::from([id]), VecDeque::from([(id, Vec::new())]));
+    while let Some((at, way)) = queue.pop_front() {
+        if let Some(volts) = f.d.nets[at].volts.filter(|v| *v > 0.0) {
+            return Some((volts, at, way));
+        }
+        for w in f.ways(at) {
+            let lets_in = match w.element.kind {
+                ElementKind::Diode => !w.forward,
+                ElementKind::Resistor => w.element.params["ohms"] <= SUPPLY_OHMS,
+                ElementKind::Inductor => true,
+                _ => false,
+            };
+            if lets_in && f.d.nets[w.to].kind != NetKind::Ground && seen.insert(w.to) {
+                queue.push_back((w.to, [vec![w.part], way.clone()].concat()));
+            }
+        }
+    }
+    None
+}
+
 fn voltages(f: &Facts, out: &mut Diags) {
     for (id, net) in f.d.nets.iter().enumerate() {
         let maker = kept_at(f, id);
+        if net.volts.is_none() {
+            undeclared(f, id, out);
+        }
         for r in &net.pins {
             let def = &f.d.def(r.part).pins[r.pin];
             let name = f.d.pin_path(*r);
-            let Some(v) = net.volts else {
-                if def.kind == PinKind::PowerIn {
-                    out.push(
-                        f.about(Diag::warning("C005", format!("{name} is powered by {}, whose voltage is unknown", net.name)), r.part)
-                            .about(name)
-                            .about(&net.name)
-                            .help(format!("declare it, for example `net {} 3.3V`", net.name.replace('.', "_"))),
-                    );
-                }
-                continue;
-            };
+            let Some(v) = net.volts else { continue };
             // All that a document says is counted from the part's own ground.
             let floor = stands_at(f, r.part);
             let v = v - floor;
@@ -642,7 +684,7 @@ fn unfed(f: &Facts, out: &mut Diags) {
         let source = net.pins.iter().any(|r| {
             let def = f.d.def(r.part);
             (def.pins[r.pin].kind == PinKind::PowerOut && !passes_on(r.part)) || def.class == PartClass::Connector
-        });
+        }) || matches!(f.lives_on(id), Some((_, Ok(()))));
         if source && net.kind != NetKind::Ground && fed.insert(id) {
             queue.push_back(id);
         }
@@ -712,7 +754,10 @@ fn unfed(f: &Facts, out: &mut Diags) {
                     format_si(ohms, Unit::Ohm),
                     format_si(SUPPLY_OHMS, Unit::Ohm)
                 ),
-                None => "it needs a connector, a regulator output or a path from another supply".into(),
+                None => match f.lives_on(id) {
+                    Some((_, Err(why))) => why,
+                    _ => "it needs a connector, a regulator output or a path from another supply".into(),
+                },
             };
             out.push(Diag::error("C006", format!("nothing feeds {}", net.name)).at_opt(net.origin.as_ref()).about(&net.name).help(help));
         }

@@ -329,7 +329,8 @@ as their nets have one.
 ### C005 - Unknown supply voltage
 
 The pin hangs on a net without declared voltage, so its limits cannot be checked.
-Declare the net: `net V3V3 3.3V`.
+Declare the net: `net V3V3 3.3V`. Said once for each net, with the supply of known voltage that it comes from through
+diodes, coils and small resistors.
 
 ### C006 - Nothing feeds a net
 
@@ -344,6 +345,11 @@ What carries a supply on: a resistor as above, an inductor, a switch, a transist
 driven, a diode forwards, a Zener diode backwards whose voltage lies between the two nets, and a
 regulator that is fed itself. The diode that protects a regulator from its own output feeds nothing.
 
+An output of a chip feeds a net alone, so that firmware can switch a small part off, if everything there says with `draws` what it
+takes, the sum is no more than the `max` of the pin, and the resistance of the pin (`drive`) takes no more than a tenth of the voltage.
+Put a resistor of some 150 ohm between them, which counts as well: a capacitor of 100 nF straight at the pin takes more than it may
+give while it is charged (S003).
+
 ## Static laws: signals
 
 ### C007 - Two outputs on one net
@@ -353,7 +359,7 @@ or a buffer that can be switched off.
 
 ### C008 - An output is shorted
 
-A push-pull output is wired straight to a supply or to ground.
+A push-pull output is wired straight to a supply or to ground. One that is all that feeds the supply is judged by C006.
 
 ### C009 - A level that the input may not read
 
@@ -486,7 +492,7 @@ warning means that it could not carry what hangs on its output: what the supply 
 resistors, or what the net is said to carry (`net V3V3 3.3V amps 200mA`), and never more than
 `limits { supply-current .. }`. Where a part does not say what it draws it is a note that names the part and counts
 all of the supply current; what really flows, only `nihilo sim` can tell. Once every scenario has passed there, the
-warning is gone.
+warning is gone. Of a charger with a cell on its output nothing is asked: the cell gives the rest.
 
 The same is told of a load switch whose limit a resistor sets. What is compared is the lowest limit that a piece of
 this part may have, and all that the parts behind it `draws` at one moment. Twelve lamps that show a faint white take
@@ -667,8 +673,6 @@ datasheets tell the mass of a part, so there are two numbers: one with what is k
 as heavy as its body filled with 6 g/cm3 (an estimate that no part should reach), every layer all copper, and the screws of the case
 count. An error if the first is above the limit, a warning if only the second is, or if something has neither mass nor size.
 
-## Static laws: purchase
-
 ### C067 - A USB inlet that some sources do not feed
 
 A device with a USB-C socket is found by 5.1 kohm from each of the two contacts CC1 and CC2 to ground, two resistors.
@@ -678,6 +682,24 @@ the first Raspberry Pi 4. A chip on these contacts, one that asks for 9 V for ex
 And who is plugged in may take the charge of 10 uF at 5 V: a computer switches a socket off that is shorted for longer.
 The capacitors on the inlet and behind fuses, inductors, diodes and resistors up to 1 ohm are added up, ceramic ones with what they have left
 at 5 V. Put more behind a load switch or a regulator that starts slowly.
+
+### C068 - A plug that does not go into its socket
+
+A part that is delivered with the device says with `plug "PHR-2"` which housing its leads end in, and the connector
+that carries all of its nets takes another one. Housings of 2.0 mm and 2.5 mm look alike on a drawing. Both words come
+from the packages and are compared letter by letter, so two makers' numbers for one shape are told as well. Where
+either says nothing, nothing is judged.
+
+### C069 - Measured against itself
+
+The converter of most controllers says how many parts of its own supply a voltage is. A divider from that supply therefore
+gives one number for ever, and a battery behind a linear regulator is seen only as long as the regulator has something to
+spare: below that both sink together and the number stands still, so firmware that waits for a lower one waits in vain.
+The first is a warning. The second is a note with the voltage at which it begins, for supplies below 1.5 times what the
+regulator makes; for higher ones it does not matter. Reported where the package says what the converter
+compares with (`function adc in against VDDA`), and for dividers of two plain resistors.
+
+## Static laws: purchase
 
 ### C040 - Discontinued, or about to be
 

@@ -96,7 +96,7 @@ device Sentinel {
 
     net V3V3 3.3V                    // a supply with its nominal voltage
     net GND ground
-    net VREF                         // a plain signal
+    net LEVEL                        // a plain signal
     net VRGB 4.4V                    // behind a diode
 
     usb: UsbPower                    // a module: socket, regulator and what they need
@@ -113,8 +113,8 @@ device Sentinel {
     mcu.i2c(bus) -- env.i2c                         // a whole interface at once
     mcu.out(led) -- rled: Res(1k) -- dled: Led(green) -- GND
     mcu.in(key) -- sw: Button -- GND
-    V3V3 -- rtop: Res(10k) -- VREF -- rbot: Res(10k) -- GND
-    mcu.adc(level) -- VREF
+    usb.vbus -- rtop: Res(10k) -- LEVEL -- rbot: Res(10k) -- GND
+    mcu.adc(level) -- LEVEL
 
     buzzer: Buzzer
     buzzer.vcc -- V3V3
@@ -1052,7 +1052,8 @@ below a magnet, has a number of its own and no pad.
 soldered to it: a motor, a servo, a battery, a cable, a bearing. It stands in the device, not in
 `harness`, is simulated, judged by its limits, and listed in the order, and it has no footprint
 and no place in the layout. Its `source` needs the `supplier` that sells it. Wire it to the nets
-that lead to its connector. Any part may say what a piece weighs, `mass 17.5g`.
+that lead to its connector. Any part may say what a piece weighs, `mass 17.5g`. `plug "PHR-2"` names the housing its leads
+end in, by the maker's number, and at a connector the housing that goes into it: `check` compares them (C068).
 
 ```
 part Motor {
@@ -1297,7 +1298,8 @@ function out pin { map { pin PB2 PB1 PA0 } }
 Two functions can coexist if they use different pins, do not claim the same
 channel, and agree on every `remap` field both mention. `attr NAME 1` in the block of a
 `map` hands anything else on to the firmware, such as `attr complementary 1` for the
-inverted output of a timer.
+inverted output of a timer. `function adc in against VDDA { .. }` names the pin whose voltage the converter compares its inputs
+with; without it the chip has a reference of its own, or nobody knows (C069).
 
 **`need`** states what the datasheet demands around the part: `decoupling PIN 100nF
 within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`,
@@ -1356,7 +1358,8 @@ footprint "USB-C" {
 A pad is `rect`, `roundrect`, `oval` or `circle`, which takes one diameter (`circle 1.7mm at ..`), and one that ends with `no-paste` gets no
 solder paste. A `keepout` without a word keeps all copper from the side on which the part lies and from the
 layers inside; the copper of the other side stays. `through` clears that as well, and no part can stand there.
-`hole 1mm x 2mm at 0mm 0mm` is a slot. A line of `silk` is 0.15 mm wide unless
+`hole 1mm x 2mm at 0mm 0mm` is a slot. A part that nothing is wired to, such as a bracket or a strap, has no pins and a
+footprint of holes only; what hangs above the board says so in its `body`, and lower parts may stand under it. A line of `silk` is 0.15 mm wide unless
 it ends with a `width 0.2mm` of its own.
 
 Rows and grids are drawn in one line, counted counter-clockwise from the upper left:
@@ -1387,7 +1390,8 @@ A `footprint` beside the parts, not in one, can be shared: `footprint "SOIC-8"` 
 takes the one of this name from the same package or from one that is used.
 
 Without `courtyard` it is the pads and the body with half of the board's `part-gap` around them; a
-body that stands 0.5 mm or more above the board leaves room for flat parts below it.
+body that stands 0.5 mm or more above the board leaves room for flat parts below it, and there each unplated hole takes
+only its own room.
 
 **`mount { .. }`** says what a solid must look like where the part sits: holes and forms as in
 "Parts that carry load", without `in`, seen from outside with the middle of the part at 0 0 and z

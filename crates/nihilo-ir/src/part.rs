@@ -112,6 +112,9 @@ pub struct PartDef {
     /// battery, a cable.
     #[serde(default)]
     pub off_board: bool,
+    /// The housing on its leads, or the one that goes into it, as its maker numbers that: `PHR-2`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plug: Option<String>,
     /// What one piece weighs.
     #[serde(default)]
     pub mass_g: Option<f64>,
@@ -448,6 +451,10 @@ pub struct FunctionDef {
     pub interface: Interface,
     pub roles: Vec<String>,
     pub maps: Vec<FunctionMap>,
+    /// The pin whose voltage a converter compares its inputs with. `None` where the chip has a reference of its own, or
+    /// where nobody has said.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub against: Option<usize>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
