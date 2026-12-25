@@ -1,0 +1,102 @@
+// A light on a cell of 500 mAh, charged from any USB-C charger, and on meanwhile. Two finished circuits of `registry/block`
+// and a controller.
+use battery/cells
+use block/li-cell
+use block/usb-c-5v
+use connector/jst-ph
+use led/indicator
+use mcu/ch32v003
+use passive
+use power/tlv755
+use world/usb-host
+
+device CellLight {
+    brief "A light that runs on a lithium cell and is charged from USB-C"
+    net V5 5V
+    net OUT 4.4V
+    net V3V3 3.3V
+    net GND ground
+    net PLUS 4.2V
+    net MINUS
+    net TS
+    net LIT
+    net PLUGGED
+    net CHARGING
+
+    // 0.6 A: the charger takes no more than 0.49 A.
+    power: UsbC5v(limit: 5.6k)
+    power.vout -- V5
+    power.gnd -- GND
+    // 0.25 A, half of what the cell holds in an hour.
+    cell: LiCell(charge: 3.6k, input: 3.3k)
+    cell.vin -- V5
+    cell.gnd -- GND
+    cell.out -- OUT
+    cell.cell_plus -- PLUS
+    cell.cell_minus -- MINUS
+    // The cell has no thermistor.
+    cell.ts -- TS -- warm: Res(10k) -- GND
+    lead: PhSide2
+    lead.P1 -- PLUS
+    lead.P2 -- MINUS
+    pouch: Lp503035
+    pouch.PLUS -- lead.P1
+    pouch.MINUS -- lead.P2
+
+    ldo: Tlv75533
+    ldo.IN -- OUT
+    ldo.EN -- OUT
+    ldo.GND -- GND
+    ldo.OUT -- V3V3
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    mcu.i2c(bus) -- cell.gauge
+    mcu.in(plugged) -- PLUGGED -- cell.plugged
+    V3V3 -- r_plugged: Res(10k) -- PLUGGED
+    mcu.out(shine) -- r_lamp: Res(150) -- LIT
+    lamp: Led(green)
+    LIT -- lamp.A
+    lamp.K -- GND
+    // Red while it charges.
+    V5 -- r_red: Res(1k) -- RED
+    net RED
+    red: Led(red)
+    RED -- red.A
+    red.K -- CHARGING -- cell.charging
+
+    harness {
+        host: UsbHost(3A)
+        host.cable -- power.cable
+    }
+    board {
+        size 60mm x 40mm
+        place power.j edge left
+        place lead edge right
+    }
+}
+
+// On a charger, with a cell that is half full.
+scenario works for 2.5s {
+    at 0s set pouch.charge 0.5
+    expect volts OUT 4.25V..4.5V from 200ms
+    expect volts V3V3 3.2V..3.4V from 200ms
+    expect volts CHARGING 0V..0.3V from 500ms
+    expect current r_lamp 3mA..6mA from 200ms
+}
+
+// The charger is pulled: the light goes on.
+scenario pulled for 2.5s {
+    at 0s set pouch.charge 0.8
+    at 700ms set host.connected 0
+    expect volts OUT 3.7V..4.1V from 800ms
+    expect volts V3V3 3.2V..3.4V from 200ms
+    expect current r_lamp 3mA..6mA from 200ms
+}
+
+// Nearly empty and without a charger: it blinks, 0.3 s off and 0.3 s on.
+scenario low for 4s {
+    at 0s set pouch.charge 0.1
+    at 500ms set host.connected 0
+    expect current r_lamp 1.5mA..2.7mA from 2.5s to 4s
+}

@@ -24,7 +24,7 @@ brief "Links of an arm: three drives gear/cycloid-mj5208 and a wrist of three se
 // `assembly Arm` tells the order. The discs at the back of the servos are held by a screw that looks out of them: take it out
 // before a fork goes over the disc, and put it in again through the hole in the fork.
 
-// Stretched out level the arm asks 2.8 Nm of the shoulder; the 3.7 Nm that the motor can give for long leave 0.24 kg
+// Stretched out level the arm asks 2.9 Nm of the shoulder; of the 3.0 Nm that a drive gives for long 0.03 kg are left
 // at the flange, 0.5 kg ask 4.6 Nm and are for a short while.
 
 // The foot stands on a table and holds the drive of the base upright by its back; the stand turns on that drive and holds
@@ -62,17 +62,18 @@ solid Stand {
         point -30mm 130mm round 20mm
         point -62mm 104mm round 4mm
     }
+    // The drive of the elbow swings past 65 mm away from the axis; these corners reach out to 63.6 mm.
     plate left 6.5mm at 0mm -62mm 0mm along y {
         point 45mm 8mm
-        point 45mm 98mm
-        point 34mm 98mm round 4mm
+        point 45mm 88mm
+        point 34mm 88mm round 4mm
         point -39mm 24mm round 4mm
         point -39mm 8mm
     }
     plate right 6.5mm at 0mm 55.5mm 0mm along y {
         point 45mm 8mm
-        point 45mm 98mm
-        point 34mm 98mm round 4mm
+        point 45mm 88mm
+        point 34mm 88mm round 4mm
         point -39mm 24mm round 4mm
         point -39mm 8mm
     }

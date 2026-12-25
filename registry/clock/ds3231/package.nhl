@@ -13,10 +13,10 @@ part Ds3231 {
     // The pull-up may lead to 5.5 V at any VCC.
     cell bus { supply VCC; vih 0.7; vil 0.3; absolute -0.3V..6V; capacitance 10pF; leakage 1uA }
     // 0.4 V at 3 mA.
-    cell low { supply VCC; vih 0.7; vil 0.3; absolute -0.3V..6V; leakage 1uA; drive 133ohm; max 3mA }
-    pin 1 CLK32 open-drain cell low
+    cell says { supply VCC; absolute -0.3V..6V; leakage 1uA; drive 133ohm; max 3mA }
+    pin 1 CLK32 open-drain cell says
     pin 2 VCC power-in operating 2.3V..5.5V absolute -0.3V..6V
-    pin 3 INT open-drain cell low
+    pin 3 INT open-drain cell says
     pin 4 RST open-drain cell bus drive 400ohm max 1mA
     // Pads 5 to 12 have no connection inside and must be connected to ground.
     pin 13 5 6 7 8 9 10 11 12 GND ground

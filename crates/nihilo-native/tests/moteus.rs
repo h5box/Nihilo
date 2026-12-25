@@ -2,50 +2,14 @@
 //! publishes it (Apache-2.0), on our models of the STM32G474, the gate driver, the transistors, the encoder and the
 //! motor. Nothing in them knows of it. `tools/moteus-firmware.sh` fetches it; nothing of it is in this repository.
 
+#[path = "moteus/bench.rs"]
+mod bench;
 mod cpu;
 
 use cpu::directory;
 use nihilo_ir::Fidelity;
 use nihilo_lang::{Project, compile};
 use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, run_scenario};
-use std::path::Path;
-
-const IMAGE: &str = "/opt/nihilo-moteus/moteus-fw.bin";
-const HERE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/moteus");
-const BRAKE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/krc/packages/krc-bench/brake.c");
-const CHIP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry/mcu/stm32");
-
-fn copy(from: &Path, to: &Path) {
-    std::fs::create_dir_all(to).unwrap();
-    for entry in std::fs::read_dir(from).unwrap() {
-        let entry = entry.unwrap();
-        let there = to.join(entry.file_name());
-        if entry.path().is_dir() {
-            copy(&entry.path(), &there);
-        } else {
-            std::fs::copy(entry.path(), there).unwrap();
-        }
-    }
-}
-
-/// The controller has the STM32G474 with 512 KiB of flash, whose two banks follow each other. The package knows the
-/// one with 128 KiB: what differs is these numbers.
-fn with_more_flash(package: &Path) {
-    let swap = |file: &str, pairs: [(&str, &str); 2]| {
-        let mut text = std::fs::read_to_string(package.join(file)).unwrap();
-        for (old, new) in pairs {
-            assert_eq!(text.matches(old).count(), 1, "{old} in {file}");
-            text = text.replace(old, new);
-        }
-        std::fs::write(package.join(file), text).unwrap();
-    };
-    swap("g474.c", [("FLASH_BYTES = 0x10000", "FLASH_BYTES = 0x80000"), ("FLASH_KIB = 128", "FLASH_KIB = 512")]);
-    // The lines above and below are those of the G474 alone.
-    let bank = "the model reaches it.\n        flash ";
-    let alias = "of 0x20018000\n        window ";
-    let of = |line: &str, kib: u32| format!("{line}{kib}KiB");
-    swap("package.nhl", [(&of(bank, 64), &of(bank, 512)), (&of(alias, 64), &of(alias, 512))]);
-}
 
 /// Position, velocity in turns per second and torque in Nm of an answer to `1F 01`, if it is one without a fault.
 fn told(line: &str) -> Option<[f32; 3]> {
@@ -59,19 +23,11 @@ fn told(line: &str) -> Option<[f32; 3]> {
 /// The scenario of main.nhl: told what its motor is, the controller turns it at a speed, then pushes with a torque.
 #[test]
 fn a_controller_of_others_turns_as_it_is_told() {
-    if !Path::new(IMAGE).exists() {
-        eprintln!("skipped: the firmware of the moteus controller is not installed, see tools/moteus-firmware.sh");
+    if !bench::fetched() {
         return;
     }
     let dir = directory("moteus");
-    copy(Path::new(HERE), &dir);
-    std::fs::copy(BRAKE, dir.join("packages/moteus-bench/brake.c")).unwrap();
-    let chip = dir.join("packages/mcu/stm32e");
-    copy(Path::new(CHIP), &chip);
-    with_more_flash(&chip);
-    std::fs::copy(IMAGE, dir.join("moteus.bin")).unwrap();
-    let manifest = "[device]\nname = \"moteus\"\nhardware = \"main.nhl\"\nfirmware = [\"moteus.bin\"]\n";
-    std::fs::write(dir.join("nihilo.toml"), manifest).unwrap();
+    bench::prepare(&dir);
 
     let p = Project::load(&dir).unwrap_or_else(|e| panic!("{:#?}", e.0));
     let compiled = compile(&p);
@@ -102,12 +58,12 @@ fn a_controller_of_others_turns_as_it_is_told() {
         "SYSCLK is 170 MHz, but range 1 normal mode",
         "restricted operation, clock stop, transmit pause",
         "SPI word of 0 bits",
-        "the ADC runs at 85.00 MHz",
+        "the ADC runs at 85.00 MHz, but 0.14 to 60 MHz are allowed here (DS table 66)",
         "TIM5 is switched to centre-aligned mode while it runs",
         "ADC1 starts a conversion with ADC2 before ADRDY",
         "ADC2 is started, but its master ADC1 starts both",
         "a register of ADC1 is written while ADSTART is set",
-        "channel 12 of ADC1 is a slow one",
+        "channel 12 of ADC1 is a slow one and needs 6.5 clocks of sampling, not 29.4 ns (DS table 67)",
         "the clock runs at 10625 kHz",
     ];
     assert_eq!(faults.len(), known.len(), "{faults:#?}");

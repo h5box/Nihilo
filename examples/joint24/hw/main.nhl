@@ -683,7 +683,7 @@ scenario strong for 290ms {
     expect hub "181##12100" from 235ms to 240ms
 }
 
-// 10 A at stall for two seconds, 2.6 Nm at the joint. `fab` reckons from its last second how warm the board is after ten minutes.
+// 10 A at stall for two seconds, 4.1 Nm at the joint. `fab` reckons from its last second how warm the board is after ten minutes.
 scenario ten-amps for 2s {
     set source.volts 24V
     set plug.closed 1

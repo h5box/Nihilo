@@ -6,7 +6,7 @@
  *
  *   drive <pin> <z|l|h>            load <pin> <amps>
  *   pull <pin> <z|l|h>             ambient <celsius> <end>
- *   param <n> <value> <end> <tuned 0|1>
+ *   param <n> <value> <end> <tuned 0|1>   lean <n> <by>
  *   inject <net> none | source <volts> <ohms> | sine <volts> <amplitude> <hertz>
  *          <ohms> | discharge <volts> <farads> <ohms>
  *   turn <param> <angle> <speed> | torque <param> | charge <param>
@@ -136,6 +136,8 @@ static bool execute(nh_time t, char *text) {
         nh_circuit_load(circuit, t, index, x);
     } else if (!strcmp(verb, "param") && sscanf(args, "%d %lf %llu %d", &index, &x, &end, &other) == 4) {
         nh_circuit_param(circuit, t, index, x, end, other);
+    } else if (!strcmp(verb, "lean") && sscanf(args, "%d %lf", &index, &x) == 2) {
+        nh_circuit_lean(circuit, t, index, x);
     } else if (!strcmp(verb, "ahead") && sscanf(args, "%llu %d %lf", &end, &index, &x) == 3) {
         nh_circuit_param(circuit, t + end, index, x, t + end, 0);
     } else if (!strcmp(verb, "ambient") && sscanf(args, "%lf %llu", &x, &end) == 2) {

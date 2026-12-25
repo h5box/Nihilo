@@ -87,6 +87,10 @@ TEXT = {
     "length": ("{steps} steps, about {seconds:.0f} seconds for a good board.", "共 {steps} 步，合格的板子约需 {seconds:.0f} 秒。"),
     "need": ("On the table you need:", "工位上需要："),
     "need_jig": ("the jig", "测试治具"),
+    "need_no_jig": (
+        "wires soldered to the contacts, or somebody who holds them: there is no jig for this board, see jig.md",
+        "焊在各触点上的导线，或有人手持表笔：这块板没有测试治具，见 jig.md",
+    ),
     "need_supply": ("a power supply that gives {volts} and can limit its current to {amps}", "可调到 {volts}、可限流到 {amps} 的直流电源"),
     "need_meter": ("a multimeter", "万用表"),
     "need_low_ohms": (
@@ -512,6 +516,19 @@ class PySerialPort:
         self.port.close()
 
 
+def port_errors():
+    """What a port does that has gone, is taken or cannot do what is asked. Anything else is a mistake of this program."""
+    # The errors of pyserial and Windows are OSErrors; a speed that an adapter does not know is a ValueError.
+    try:
+        import termios
+    except ImportError:
+        return (OSError, ValueError)
+    return (OSError, ValueError, termios.error)
+
+
+PORT_ERRORS = port_errors()
+
+
 class PosixPort:
     """Linux and macOS."""
 
@@ -681,6 +698,7 @@ class Listener:
         self.text = ""
         self.lock = threading.Lock()
         self.error = None
+        self.mistake = None
         self.open = True
         self.thread = threading.Thread(target=self.listen, daemon=True)
         self.thread.start()
@@ -689,16 +707,27 @@ class Listener:
         while self.open:
             try:
                 data = self.port.read()
-            except Exception as e:  # pyserial, termios and Windows each have their own
+            except PORT_ERRORS as e:
                 if self.open:
                     self.error = e
+                return
+            except Exception as e:  # Told by whoever asks next: nobody looks at this thread.
+                # pyserial stumbles over a port that is closed while it reads.
+                if self.open:
+                    self.mistake = e
                 return
             if data:
                 with self.lock:
                     self.text += "".join("%02X " % b for b in data) if self.hex else data.decode("latin-1")
 
+    def alive(self):
+        """False if the port has gone."""
+        if self.mistake is not None:
+            raise self.mistake
+        return self.error is None
+
     def heard(self):
-        if self.error is not None:
+        if not self.alive():
             raise CableGone(self.error)
         with self.lock:
             return self.text
@@ -710,7 +739,7 @@ class Listener:
     def write(self, text):
         try:
             self.port.write(bytes.fromhex(text) if self.hex else text.encode("latin-1", "replace"))
-        except Exception as e:
+        except PORT_ERRORS as e:
             raise CableGone(e)
 
     def hold_low(self, low):
@@ -720,7 +749,7 @@ class Listener:
         # An idle line feeds the board through its input while it has no power.
         try:
             self.port.hold_low(low)
-        except Exception:
+        except PORT_ERRORS:  # Not every adapter can.
             pass
 
     def close(self):
@@ -728,7 +757,7 @@ class Listener:
         self.thread.join(1.0)
         try:
             self.port.close()
-        except Exception:
+        except PORT_ERRORS:  # The cable is out already.
             pass
 
 
@@ -745,14 +774,14 @@ class OwnPort:
     def look(self):
         """Takes the port once it is there, and again after the board has begun anew."""
         if self.line is not None:
-            if self.line.error is None:
+            if self.line.alive():
                 return
             self.leave()
         for name in [self.name] if self.name else [n for n in list_ports() if n not in self.others]:
             try:
                 # The speed means nothing on such a port.
                 port = open_port(name, 115200)
-            except Exception:  # Not there yet, or the system still looks at it.
+            except PORT_ERRORS:  # Not there yet, or the system still looks at it.
                 continue
             self.line = Listener(port, {})
             return
@@ -853,7 +882,7 @@ def load_instruments(station):
         spec = importlib.util.spec_from_file_location("instruments", path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-    except Exception as e:
+    except Exception as e:  # The file is somebody else's program.
         raise Problem("%s: %s" % (path, e))
     found = {n: getattr(module, n) for n in INSTRUMENTS if callable(getattr(module, n, None))}
     if not found:
@@ -936,7 +965,7 @@ class Bench:
             return None
         try:
             return understood(entry, call(*values))
-        except Exception as e:
+        except Exception as e:  # So is this, and a person measures instead.
             print("    " + say("instruments_bad", why=e))
             return None
 
@@ -966,7 +995,7 @@ class Bench:
                 self.line = Listener(open_port(port, line["baud"]), line)
                 self.station.set("port", port)
                 return
-            except Exception as e:
+            except PORT_ERRORS as e:
                 print(say("port_bad", port=port, why=e))
                 self.station.set("port", None)
                 refused = port
@@ -1610,7 +1639,7 @@ def introduce(plan, practice):
     data = plan.data
     print("\n" + say("title", device=data["device"], version=data["version"]))
     print(say("length", steps=len(plan.steps), seconds=data["seconds"]))
-    things = [say("need_jig")]
+    things = [say("need_no_jig" if data.get("no_jig") else "need_jig")]
     things += [say("need_supply", volts=show(a["volts"], "V"), amps=show(a["limit_amps"], "A")) for a in plan.does("power")]
     if plan.does("measure_ohms"):
         things.append(say("need_low_ohms"))
@@ -1767,7 +1796,7 @@ def check(plan, station):
             try:
                 open_port(port, plan.data["serial"]["baud"]).close()
                 print(say("ready_port", port=port))
-            except Exception as e:
+            except PORT_ERRORS as e:
                 print(say("port_bad", port=port, why=e))
                 fine = False
         if not ports:

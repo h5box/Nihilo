@@ -1,0 +1,11 @@
+# ASAIR (Aosong) AHT20 datasheet (Chinese), July 2024
+part,what,pin,low,high,page
+Aht20,absolute,VDD,-0.3V,5.5V,9
+Aht20,absolute,SDA,-0.3V,,9
+Aht20,over-supply,SDA,,0.3V,9
+Aht20,absolute,SCL,-0.3V,,9
+Aht20,over-supply,SCL,,0.3V,9
+Aht20,operating,VDD,2.2V,5.5V,2
+Aht20,max,SDA,,4mA,9
+Aht20,ambient,,-40C,120C,3
+Aht20,esd-hbm,,,4kV,9

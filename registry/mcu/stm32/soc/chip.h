@@ -22,6 +22,14 @@
 SOC_DECLARE();
 
 #define BIT(n) (1u << (n))
+/* Tables of the datasheet have the numbers of DS12589 in here, that of the STM32G431. Those of the electrical
+ * characteristics that the messages name come six later in DS12288, that of the STM32G474. */
+#ifdef CHIP_IS_BIG
+#define DS_TABLE(n) ((n) + 6)
+#else
+#define DS_TABLE(n) (n)
+#endif
+
 /* The place in the reference manual and in the datasheet of the family at hand */
 #ifdef CHIP_IS_G0
 #define CITE(g4, g0) "RM " g0
@@ -253,8 +261,10 @@ typedef struct slow_clock {
 } slow_clock;
 
 /* DAC1 and DAC3, then DAC2 and DAC4 */
+#define DAC_IDLE 7
 typedef struct dac {
     uint32_t cr, mcr;
+    uint32_t idle[DAC_IDLE]; /* registers that act only in modes that are refused */
     uint16_t dhr[2], dor[2];
     nh_time ready[2];
     bool late[2]; /* a request for DMA came before the last one was served */
@@ -324,6 +334,7 @@ struct chip {
     bool dac_shown[DACS][2]; /* the pad is connected to the converter's source, which a reset does not undo itself */
 #endif
     rtc rtc;
+    uint32_t debug[4];     /* DBGMCU_CR and what stands still while a debugger halts the core, RM 47.16 */
     uint32_t pwr_cr5;      /* only a loss of the supply resets it, RM 6.4.22 */
     uint64_t clocked_with; /* what the core has been told: the period of HCLK and the wait states */
     uint32_t waits_with, fills_with, data_with;
@@ -340,7 +351,8 @@ struct chip {
     } rcc;
     struct {
         uint32_t cr1, cr2, cr3, cr4, cr5, sr1;
-        bool range2, changing; /* the regulator is in range 2; VOSF */
+        uint32_t pulls[2 * CHIP_PORTS]; /* PWR_PUCRA, PDCRA, PUCRB ... */
+        bool range2, changing;          /* the regulator is in range 2; VOSF */
     } pwr;
     bool stopped;        /* in a Stop mode */
     uint64_t stopped_at; /* what RTC had counted then */

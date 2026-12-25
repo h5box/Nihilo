@@ -1,0 +1,27 @@
+// S002
+// 0.9 V between gate and source: a piece with 0.5 V conducts, one with 1.3 V does not.
+use passive
+use transistor/ao3401a
+use world/bench-supply
+
+device Wrong {
+    net VDD 5V
+    net GND ground
+    net GATE
+    q: Ao3401a
+    q.S -- VDD
+    q.D -- load: Res(1k) -- GND
+    q.G -- GATE
+    VDD -- up: Res(2.2k) -- GATE -- down: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- VDD
+        main.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario rests for 80ms {
+    set main.volts 5V
+    expect volts VDD 4.9V..5.1V from 1ms
+}

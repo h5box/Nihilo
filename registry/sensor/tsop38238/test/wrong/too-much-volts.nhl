@@ -15,5 +15,5 @@ device Wrong {
         s.P -- V
         s.N -- GND
     }
-    board { size 40mm x 30mm }
+    board { size 40mm x 30mm; place t edge bottom }
 }

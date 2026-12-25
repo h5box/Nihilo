@@ -604,6 +604,7 @@ pub fn miss(d: &Design, p: &Placement, hint: &PlacementHint, other: impl Fn(Part
             Some(o) => (at_least_mm - yard(p).distance(&yard(&o))).max(0.0),
             None => 0.0,
         },
+        PlacementHint::Feels { .. } => 0.0,
         PlacementHint::Bottom => match p.face {
             Face::Bottom => 0.0,
             Face::Top => d.board.thickness_mm,

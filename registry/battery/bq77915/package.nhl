@@ -28,23 +28,23 @@ part Bq77915 {
     pin 9 VSS ground
     pin 10 SRP analog absolute -0.3V..3.6V required
     pin 11 SRN analog absolute -0.3V..3.6V required
-    pin 12 DSG analog absolute -0.3V..20V max 1mA
-    pin 13 CHG analog absolute -30V..20V max 1mA
-    pin 14 LD analog absolute -30V..20V
+    pin 12 DSG analog absolute -0.3V..20V max 1mA optional
+    pin 13 CHG analog absolute -30V..20V max 1mA optional
+    pin 14 LD analog absolute -30V..20V optional
     // To PRES of the one below.
-    pin 15 LPWR analog absolute -30V..3.6V
+    pin 15 LPWR analog absolute -30V..3.6V optional
     // Low: balance. To VSS, or through 10 kohm to CBO of the one below.
-    pin 16 CBI analog absolute -0.3V..3.6V
+    pin 16 CBI analog absolute -0.3V..3.6V optional
     // 10 Mohm to VSS say that this one stands on another; 100 kohm or nothing where not.
-    pin 17 OCDP analog absolute -0.3V..3.6V
+    pin 17 OCDP analog absolute -0.3V..3.6V optional
     // 10 kohm to VSS here.
     pin 18 TS analog absolute -0.3V..3.6V required
-    pin 19 VTB analog absolute -0.3V..3.6V
+    pin 19 VTB analog absolute -0.3V..3.6V optional
     // VSS: three cells. AVDD: four. Open: five.
-    pin 20 CCFG analog absolute -0.3V..3.6V
-    pin 21 CBO analog absolute -0.3V..36V
+    pin 20 CCFG analog absolute -0.3V..3.6V optional
+    pin 21 CBO analog absolute -0.3V..36V optional
     // Open: everything off, 2 uA.
-    pin 22 PRES analog absolute -0.3V..36V
+    pin 22 PRES analog absolute -0.3V..36V required
     // To VSS where nothing stands above, else through 10 Mohm to CHG and DSG there.
     pin 23 CTRC analog absolute -0.3V..36V required
     pin 24 CTRD analog absolute -0.3V..36V required

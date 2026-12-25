@@ -5,6 +5,11 @@
 /* All frames of a joint that is asked to clear bear this tag. */
 enum { TAG = 0x67 };
 
+/* What a weight does to a joint changes with its angle, over some tenths of a second; what blocks it comes at once. */
+static const float USUAL_S = 0.3f;
+/* After a start the springs take the weight, in some 0.1 s. */
+static const float SETTLES_S = 0.3f, SETTLING_S = 0.02f;
+
 static bool above_0(float x) {
     return x > 0 && x < 1e9f;
 }
@@ -19,7 +24,7 @@ static bool sound(const joint_group_config *c) {
             return false;
         if (!above_0(m->limits.velocity) || !above_0(m->limits.acceleration) || !above_0(m->limits.jerk))
             return false;
-        if (!above_0(m->astray))
+        if (!above_0(m->astray) || !(m->give >= 0 && m->give < m->astray))
             return false;
         if (m->node == 0)
             continue;
@@ -35,7 +40,7 @@ static bool sound(const joint_group_config *c) {
 bool joint_group_init(joint_group *g, const joint_group_config *config) {
     if (!sound(config))
         return false;
-    *g = (joint_group){.config = *config, .joints = config->joints};
+    *g = (joint_group){.config = *config, .joints = config->joints, .waits_for = -1};
     for (int i = 0; i < g->joints; i++)
         g->unheard[i] = config->missing;
     return true;
@@ -50,9 +55,15 @@ static bool within(const joint_group_member *m, float x) {
 }
 
 bool joint_group_start(joint_group *g) {
-    if (g->state != JOINT_GROUP_OFF)
+    return joint_group_start_some(g, (1u << g->joints) - 1);
+}
+
+bool joint_group_start_some(joint_group *g, uint32_t which) {
+    if (g->state != JOINT_GROUP_OFF || which == 0 || which >> g->joints != 0)
         return false;
     for (int i = 0; i < g->joints; i++) {
+        if (!(which >> i & 1))
+            continue;
         const joint_can_answer *a = &g->answer[i];
         if (g->clearing[i] || !heard(g, i) || !a->calibrated || !a->referenced || a->state != JOINT_OFF ||
             !within(&g->config.member[i], a->position))
@@ -61,11 +72,14 @@ bool joint_group_start(joint_group *g) {
     for (int i = 0; i < g->joints; i++) {
         g->idle[i] = 0;
         g->out[i] = false;
+        g->absent[i] = !(which >> i & 1);
+        g->usual[i] = 0;
         g->now[i] = (motion_state){g->answer[i].position, 0, 0};
     }
     joint_group_rest(g);
     g->state = JOINT_GROUP_ON;
     g->held = true;
+    g->since_start = 0;
     g->silent = 0;
     return true;
 }
@@ -74,25 +88,40 @@ void joint_group_alive(joint_group *g) {
     g->silent = 0;
 }
 
+static void set_out(joint_group *g) {
+    motion_limits limits[JOINT_GROUP_MOST];
+    for (int i = 0; i < g->joints; i++)
+        limits[i] = g->config.member[i].limits;
+    motion_together(g->way, g->now, g->to, limits, g->joints);
+    g->ticks = 0;
+}
+
+static void brake(joint_group *g) {
+    for (int i = 0; i < g->joints; i++)
+        motion_stop(&g->way[i], g->now[i], &g->config.member[i].limits);
+    g->ticks = 0;
+}
+
 bool joint_group_go(joint_group *g, const float *to) {
     joint_group_alive(g);
     if (g->state != JOINT_GROUP_ON)
         return false;
-    motion_limits limits[JOINT_GROUP_MOST];
-    for (int i = 0; i < g->joints; i++) {
-        if (!within(&g->config.member[i], to[i]))
+    for (int i = 0; i < g->joints; i++)
+        if (!g->absent[i] && !within(&g->config.member[i], to[i]))
             return false;
-        limits[i] = g->config.member[i].limits;
-    }
-    motion_together(g->way, g->now, to, limits, g->joints);
-    g->ticks = 0;
+    for (int i = 0; i < g->joints; i++)
+        g->to[i] = g->absent[i] ? g->now[i].position : to[i];
+    g->goes = true;
+    /* While they wait for one, it is the new goal to which they go on. */
+    if (g->waits_for < 0)
+        set_out(g);
     return true;
 }
 
 void joint_group_rest(joint_group *g) {
-    for (int i = 0; i < g->joints; i++)
-        motion_stop(&g->way[i], g->now[i], &g->config.member[i].limits);
-    g->ticks = 0;
+    g->goes = false;
+    g->waits_for = -1;
+    brake(g);
 }
 
 static void stop(joint_group *g, joint_group_reason reason, int who) {
@@ -135,13 +164,50 @@ bool joint_group_arrived(const joint_group *g) {
     for (int i = 0; i < g->joints; i++)
         if (seconds < g->way[i].seconds)
             return false;
-    return g->state == JOINT_GROUP_ON;
+    return g->state == JOINT_GROUP_ON && g->waits_for < 0;
+}
+
+/* The way of all ends where they can brake, that of the one that is held where it is: its spring holds what `give`
+ * has wound up, and no more. */
+static void wait_or_go_on(joint_group *g) {
+    const float period = g->config.period_s;
+    const float usual_s = (float)g->since_start * period < SETTLES_S ? SETTLING_S : USUAL_S;
+    if (g->since_start < UINT32_MAX)
+        g->since_start++;
+    if (g->waits_for >= 0) {
+        const int i = g->waits_for;
+        const float behind = g->answer[i].position - g->now[i].position - g->usual[i];
+        const float enough = 0.5f * g->config.member[i].give;
+        if (behind < enough && behind > -enough) {
+            g->waits_for = -1;
+            set_out(g);
+        } else if ((float)++g->waited * period >= JOINT_GROUP_WAIT_S) {
+            stop(g, JOINT_GROUP_ASTRAY, i);
+        }
+        return;
+    }
+    for (int i = 0; i < g->joints; i++) {
+        const float give = g->config.member[i].give;
+        const float off = g->answer[i].position - g->now[i].position, sudden = off - g->usual[i];
+        if (g->absent[i] || give <= 0)
+            continue;
+        if (g->goes && !joint_group_arrived(g) && (sudden > give || sudden < -give)) {
+            g->now[i].velocity = g->now[i].acceleration = 0;
+            brake(g);
+            g->waits_for = i;
+            g->waited = 0;
+            return;
+        }
+        g->usual[i] += sudden * (period / (period + usual_s));
+    }
 }
 
 static void watch(joint_group *g) {
     for (int i = 0; i < g->joints && g->state == JOINT_GROUP_ON; i++) {
         const joint_can_answer *a = &g->answer[i];
         const float off = a->position - g->now[i].position, most = g->config.member[i].astray;
+        if (g->absent[i])
+            continue;
         if (!heard(g, i))
             stop(g, JOINT_GROUP_LOST, i);
         else if (a->state == JOINT_FAULT || g->idle[i] >= g->config.missing)
@@ -151,6 +217,8 @@ static void watch(joint_group *g) {
     }
     if ((float)g->silent * g->config.period_s >= g->config.patience_s)
         stop(g, JOINT_GROUP_SILENCE, 0);
+    if (g->state == JOINT_GROUP_ON)
+        wait_or_go_on(g);
 }
 
 int joint_group_tick(joint_group *g, joint_can_frame *out) {
@@ -176,7 +244,7 @@ int joint_group_tick(joint_group *g, joint_can_frame *out) {
             if (lets_go || !heard(g, i))
                 g->out[i] = true;
         }
-        if (g->held && !g->out[i]) {
+        if (g->held && !g->out[i] && !g->absent[i]) {
             const motion_state s = g->now[i];
             c = (joint_can_command){
                 .kind = JOINT_CAN_MOVE,
@@ -203,7 +271,7 @@ int joint_group_tick(joint_group *g, joint_can_frame *out) {
         if (m->node == 0)
             continue;
         /* One that says nothing may be holding its load: off would drop that. */
-        if (g->held && g->out[i] && (!heard(g, i) || g->answer[i].state == JOINT_RUNNING))
+        if (g->held && g->out[i] && !g->absent[i] && (!heard(g, i) || g->answer[i].state == JOINT_RUNNING))
             out[frames++] = (joint_can_frame){.id = (uint16_t)(JOINT_CAN_STOP + m->node)};
         else
             joint_can_put_command(&out[frames++], m->node, &c);

@@ -52,6 +52,41 @@ device ComparatorTest {
     IN -- hi: Res(10k) -- h.IN1P -- hf: Res(100k) -- BACK
     h.OUT1 -- BACK -- ho: Res(2.2k) -- V5
 
+    // Inputs above the supply: 6 V and 5.45 V at comparators that have 5 V. One of two inputs may be there, and has no diode to
+    // the supply; with both there the output is low.
+    V12 -- r5: Res(10k) -- OVER -- r6: Res(10k) -- GND
+    V12 -- r7: Res(12k) -- LESS -- r8: Res(10k) -- GND
+    net OVER
+    net LESS
+    o: Lm393
+    o.VCC -- V5
+    o.GND -- GND
+    o.INAP -- OVER
+    o.INAN -- HALF
+    o.OUTA -- HIGH2 -- o5: Res(10k) -- V5
+    o.INBP -- HALF
+    o.INBN -- OVER
+    o.OUTB -- LOW2 -- o6: Res(10k) -- V5
+    q: Lm339
+    q.VCC -- V5
+    q.GND -- GND
+    q.IN1P -- OVER
+    q.IN1N -- HALF
+    q.OUT1 -- HIGH4 -- o7: Res(10k) -- V5
+    q.IN2P -- HALF
+    q.IN2N -- OVER
+    q.OUT2 -- LOW4 -- o8: Res(10k) -- V5
+    q.IN3P -- OVER
+    q.IN3N -- LESS
+    q.OUT3 -- BOTH -- o9: Res(10k) -- V5
+    q.IN4P -- GND
+    q.IN4N -- GND
+    net HIGH2
+    net LOW2
+    net HIGH4
+    net LOW4
+    net BOTH
+
     harness {
         s5: BenchSupply
         s5.P -- V5
@@ -103,4 +138,15 @@ scenario twice for 7ms {
     at 3ms set in.volts 2.3V
     at 5ms set in.volts 2.2V
     expect volts BACK 0V..0.2V from 5.1ms to 7ms
+}
+
+scenario above-the-supply for 4ms {
+    at 0s { set s5.volts 5V; set s12.volts 12V; set step.volts 0V; set in.volts 0V }
+    expect volts OVER 5.95V..6.05V from 1ms
+    expect volts LESS 5.4V..5.5V from 1ms
+    expect volts HIGH2 4.9V..5V from 1ms
+    expect volts LOW2 0V..0.2V from 1ms
+    expect volts HIGH4 4.9V..5V from 1ms
+    expect volts LOW4 0V..0.2V from 1ms
+    expect volts BOTH 0V..0.2V from 1ms
 }

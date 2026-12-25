@@ -108,6 +108,11 @@ pub struct SizeFact {
     pub limit_mm: Option<[f64; 3]>,
     /// Of the enclosure; otherwise of the board with its parts.
     pub enclosed: bool,
+    /// Sockets of which nobody knows how far the plug stands out.
+    pub plugs: Option<String>,
+    /// With those plugs in of which it is known, and in which sockets.
+    pub plugged_mm: Option<[f64; 3]>,
+    pub plugged: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -162,7 +167,7 @@ fn facts(s: &Scene) -> Facts {
     let promises = (!s.runs.is_empty()).then(|| Share::of(checks().filter(|c| c.passed).count(), checks().count()));
     let attacks = s.attacks.map(|r| Share::of(r.attacks.iter().filter(|a| a.verdict <= a.tolerated).count(), r.attacks.len()));
     let test = s.coverage.map(|c| Share::of(c.faults.iter().filter(|f| f.1.is_some()).count(), c.faults.len()));
-    Facts { cost: s.cost.map(|c| cost_fact(d, c)), size: size(d, s.size_mm), supply, hottest, tightest, promises, attacks, test }
+    Facts { cost: s.cost.map(|c| cost_fact(d, c)), size: size(d, s.size_mm, s.plugged), supply, hottest, tightest, promises, attacks, test }
 }
 
 /// The part of which `much` says most; the first of several.
@@ -182,10 +187,17 @@ fn cost_fact(d: &Design, c: &CostReport) -> CostFact {
     }
 }
 
-fn size(d: &Design, measured: Option<[f64; 3]>) -> SizeFact {
+fn size(d: &Design, measured: Option<[f64; 3]>, plugged: Option<&([f64; 3], Vec<String>)>) -> SizeFact {
     let limit_mm = d.limits.size_mm.map(|(x, y, z)| [x, y, z]);
     let mm = measured.unwrap_or_else(|| d.size_mm().into());
-    SizeFact { mm, limit_mm, enclosed: d.enclosure.is_some() }
+    SizeFact {
+        mm,
+        limit_mm,
+        enclosed: d.enclosure.is_some(),
+        plugs: crate::report::plugs(d),
+        plugged_mm: plugged.map(|p| p.0),
+        plugged: plugged.map(|p| p.1.join(", ")),
+    }
 }
 
 // ---------------------------------------------------------------------------

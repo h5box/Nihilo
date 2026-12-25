@@ -217,6 +217,7 @@ static void dac_line(nh_part *p, chip *c, int line) {
 
 static void dac_reset(nh_part *p, chip *c, int n) {
     memset(&c->dac[n], 0, sizeof c->dac[n]);
+    c->dac[n].idle[2] = c->dac[n].idle[3] = 0x00010001; /* SHHR and SHRR */
     for (int k = 0; k < dac_has[n].channels; k++)
         dac_shows(p, c, n, k);
     dac_irq(p, c, n);
@@ -237,8 +238,16 @@ static uint32_t dac_data(const dac *d, uint32_t reg) {
 }
 
 /* What stands in the registers of the functions that are left out, after a reset: RM 22.7.17 to 22.7.23 */
-static uint32_t dac_unused(uint32_t reg) {
-    return reg == DAC_SHHR || reg == DAC_SHRR ? 0x00010001 : 0;
+/* Registers of sample and hold and of the sawtooth. They act only with bit 2 of MODEx and with WAVEx = 11b, which are
+ * refused; ST's library writes some of them for every channel. RM 22.7.17 to 22.7.23 */
+static const uint32_t dac_idle_bits[DAC_IDLE] = {0x3ff,      0x3ff,      0x03ff03ff, 0x00ff00ff,
+                                                 0xffff1fff, 0xffff3fff, 0x0f0f0f0f};
+static int dac_idle(uint32_t reg) {
+    static const uint8_t at[DAC_IDLE] = {DAC_SHSR1, DAC_SHSR2, DAC_SHHR, DAC_SHRR, DAC_STR1, DAC_STR2, DAC_STMODR};
+    int i = 0;
+    while (at[i] != reg)
+        i++;
+    return i;
 }
 
 static uint32_t dac_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
@@ -276,7 +285,7 @@ static uint32_t dac_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
         case DAC_STR1:
         case DAC_STR2:
         case DAC_STMODR:
-            value = dac_unused(word);
+            value = d->idle[dac_idle(word)];
             break;
         default:
             no_register(p, dac_has[n].name, reg);
@@ -385,8 +394,7 @@ static void dac_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     case DAC_STR1:
     case DAC_STR2:
     case DAC_STMODR:
-        if (value != dac_unused(reg)) /* ST's library writes back what it reads */
-            refuse(p, "sample and hold, and the sawtooth of the DAC");
+        d->idle[dac_idle(reg)] = value & dac_idle_bits[dac_idle(reg)];
         break;
     default:
         no_register(p, dac_has[n].name, reg);
