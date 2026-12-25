@@ -46,7 +46,7 @@ sha256 = "7a20b0ee05ffb87954529b008be216c22ed153d97ae4e7311de1d4084461b7c7"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "80dd462a84b4a6ae1762f342ca865b2f2517bf435e0ab63633f045ea8c799b48"
+sha256 = "6bef34c425e0552ffa702e07c0fa9b4c9d3fa7fbe77b7d8ede9c844a5d8385a9"
 
 [packages."firmware/foc"]
 version = "1.0.0"

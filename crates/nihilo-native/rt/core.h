@@ -152,6 +152,9 @@ typedef struct nh_talker {
     nh_time known;            /* and hold until then */
     int32_t fed, got;         /* target: bits of the word under way, bits of its own word */
     uint32_t in, out, answer; /* `answer` is that of the targets to a controller */
+    nh_when word;             /* target: the last of its words */
+    nh_time settles;          /* bits that begin before then read `before` instead of `out`, see nh_answer_from() */
+    uint32_t before;
     /* Serial. A character that this port makes as edges: its bits from the start on, and what the
      * pin did before. */
     bool aloud;
