@@ -30,14 +30,31 @@ pub struct Sound {
 /// Compiles, checks and brings the lock file up to date. The inner `Err` is what
 /// a command answers when the device has errors.
 pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
+    looked_at(ctx, false)
+}
+
+/// The same for whoever only wants to see the circuit run: what is wrong with a printed part does not touch that. It is
+/// told all the same, and stops the package.
+pub fn running(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
+    looked_at(ctx, true)
+}
+
+fn looked_at(ctx: &Context, circuit_only: bool) -> Result<Result<Sound, Outcome>, Diags> {
     let mut project = ctx.project()?;
     let (compiled, found) = checked(&project);
     let (mut diags, sources) = (compiled.diags, compiled.sources);
     diags.extend(found);
-    let (solids, unmade) = solids::made(&compiled.solids, &project);
-    diags.extend(unmade);
-    diags.extend(solids::gears(&compiled.gears, &compiled.solids).2);
-    let (_, wrong) = pieces::assembled(&compiled.assemblies, &solids, compiled.design.as_ref(), None);
+    let (solids, mut wrong) = solids::made(&compiled.solids, &project);
+    wrong.extend(solids::gears(&compiled.gears, &compiled.solids).2);
+    let (_, apart) = pieces::assembled(&compiled.assemblies, &solids, compiled.design.as_ref(), None);
+    wrong.extend(apart);
+    if circuit_only {
+        for x in wrong.0.iter_mut().filter(|x| x.is_error()) {
+            let help = x.help.take().map_or_else(String::new, |h| h + "; ");
+            x.help = Some(help + "the circuit runs without it, `nihilo fab` does not");
+            x.severity = Severity::Warning;
+        }
+    }
     diags.extend(wrong);
     // What updates the lock file is said, all other notes are for `check`.
     diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");

@@ -90,6 +90,9 @@ void bench_tell(bench *b, int port, const nh_msg *m);
 /* One word of a controller of SPI, as the runtime hands it to a target; returns what goes out during the next.
  * `cs` is a pin of the part like the others, and has to be low. */
 uint32_t bench_spi(bench *b, int port, uint32_t in, int bits);
+/* A frame of a controller of I2S is over, `bits` clocks for each channel; returns in which channels the part puts `out`
+ * on the wire during the next one. The time is that of the test, which has to let it pass. */
+unsigned bench_sound(bench *b, int port, uint32_t left, uint32_t right, int bits, double frames, uint32_t out[2]);
 /* What the model has said with nh_listen(), or NULL */
 const nh_msg *bench_listens(const bench *b, int port);
 

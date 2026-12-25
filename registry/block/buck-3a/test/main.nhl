@@ -1,0 +1,129 @@
+// Both voltages side by side at one supply, each with its load.
+use passive
+use connector/screw-terminal
+use block/buck-3a
+use world/bench-load
+use world/bench-supply
+use world/bench-touch
+
+device Buck3aTest {
+    net VIN 24V amps 5A
+    net GND ground
+    net V5 5V amps 4A
+    net V12 12V amps 4A
+    net GOOD5
+    net GOOD12
+    net ENABLE
+    five: Buck5
+    five.vin -- VIN
+    five.gnd -- GND
+    five.vout -- V5
+    five.enable -- VIN
+    five.good -- GOOD5
+    twelve: Buck12
+    twelve.vin -- VIN
+    twelve.gnd -- GND
+    twelve.vout -- V12
+    twelve.enable -- ENABLE
+    twelve.good -- GOOD12
+    V5 -- up1: Res(10k) -- GOOD5
+    V5 -- up2: Res(10k) -- GOOD12
+    plug: Screw2
+    plug.P1 -- VIN
+    plug.P2 -- GND
+    out5: Screw2
+    out5.P1 -- V5
+    out5.P2 -- GND
+    out12: Screw2
+    out12.P1 -- V12
+    out12.P2 -- GND
+    harness {
+        s: Source(0.02ohm)
+        s.P -- plug.P1
+        s.N -- plug.P2
+        stop: BenchSupply
+        stop.P -- ENABLE
+        stop.N -- GND
+        l5: BenchLoad
+        l5.P -- out5.P1
+        l5.N -- out5.P2
+        l12: BenchLoad
+        l12.P -- out12.P1
+        l12.N -- out12.P2
+    }
+    limits { ambient 0C..25C }
+    // Twice the 40 cm2 of the brief.
+    board { size 100mm x 90mm; layers 4; test-points none; place plug edge left; place out5 edge right; place out12 edge right }
+}
+
+// 3 A at 24 V. Figure 9-7 of the datasheet has 91 % for 5 V with 20 mohm in the coil; the 48 mohm more of this one cost
+// another 0.43 W, so 88.7 % and 705 mA.
+scenario full for 30ms {
+    set s.volts 0V
+    set stop.volts 3.3V
+    at 0ms set s.volts 24V over 2ms
+    at 10ms { set l5.amps 3A; set l12.amps 3A }
+    expect volts V5 4.9V..5.1V from 15ms
+    expect volts V12 11.76V..12.24V from 15ms
+    expect volts GOOD5 4.9V..5.1V from 15ms
+    expect volts GOOD12 4.9V..5.1V from 15ms
+    expect current five.b.chip 670mA..740mA from 20ms
+}
+
+// From 1 A to 3 A and back in 2 us: 5 % for 5 V, 8 % for 12 V, whose capacitors have
+// lost more under their voltage.
+scenario stepped for 24ms {
+    set s.volts 0V
+    set stop.volts 3.3V
+    at 0ms set s.volts 24V over 2ms
+    at 10ms { set l5.amps 1A; set l12.amps 1A }
+    at 15ms { set l5.amps 3A over 2us; set l12.amps 3A over 2us }
+    at 20ms { set l5.amps 1A over 2us; set l12.amps 1A over 2us }
+    expect volts V5 4.75V..5.25V from 12ms
+    expect volts V12 11.04V..12.96V from 12ms
+}
+
+// The least that each needs, at 3 A: 7 V for 5 V, where there is no 12 V and it says so, and 18 V for that. Then 28 V and 33 V.
+scenario supplies for 60ms {
+    set s.volts 0V
+    set stop.volts 3.3V
+    at 0ms set s.volts 7V over 1ms
+    at 10ms { set l5.amps 3A; set l12.amps 0.5A }
+    expect volts V5 4.9V..5.1V from 14ms
+    expect volts GOOD12 0V..0.4V from 14ms to 20ms
+    at 20ms set s.volts 18V over 1ms
+    at 27ms set l12.amps 3A
+    expect volts V12 11.76V..12.24V from 32ms to 40ms
+    at 40ms set s.volts 28V over 1ms
+    at 50ms set s.volts 33V over 1ms
+    expect volts V12 11.76V..12.24V from 55ms
+}
+
+// The stop line lets go of the enable, and the 12 V go. Started into 1 A they swing by 4 % for 10 ms.
+scenario stopped for 60ms {
+    set s.volts 0V
+    set stop.volts 3.3V
+    at 0ms set s.volts 24V over 2ms
+    at 5ms set l12.amps 1A
+    expect volts V12 11.5V..12.6V from 15ms to 20ms
+    at 20ms set stop.volts 0V
+    expect volts V12 -0.1V..0.5V from 25ms to 40ms
+    expect volts GOOD12 0V..0.4V from 25ms to 40ms
+    expect volts V5 4.9V..5.1V from 12ms
+    at 40ms set stop.volts 3.3V
+    expect volts V12 11.76V..12.24V from 52ms
+}
+
+// Shorts at both outputs: it rests 94 ms, tries, and is back when they are gone.
+scenario shorted for 160ms {
+    set s.volts 0V
+    set stop.volts 3.3V
+    at 0ms set s.volts 28V over 2ms
+    at 10ms { set l5.amps 0.1A; set l12.amps 0.1A }
+    at 15ms { set l5.shorted 1; set l12.shorted 1 }
+    expect volts V5 -0.1V..0.5V from 25ms to 40ms
+    expect volts V12 -0.1V..0.5V from 25ms to 40ms
+    at 40ms { set l5.shorted 0; set l12.shorted 0 }
+    expect volts V5 4.9V..5.1V from 150ms
+    expect volts V12 11.76V..12.24V from 150ms
+}

@@ -13,7 +13,7 @@ part Esd5z5v0 {
     // 10 mA where the datasheet promises less than 1.1 V; the resistance is read
     // from its picture of a spark of -8 kV.
     model { diode d A K is 6.3e-14A n 1.2 rs 0.3ohm cj 80pF bv 6.7V rbv 1.27ohm }
-    rating { peak-amps 9.4A; watts 0.5W; theta-ja 250C/W; junction -55C..150C; ambient -55C..150C; esd-hbm 16kV; esd-contact 30kV }
+    rating { standoff 5V; peak-amps 9.4A; watts 0.5W; theta-ja 250C/W; junction -55C..150C; ambient -55C..150C; esd-hbm 16kV; esd-contact 30kV }
     source {
         maker "onsemi"; mpn "ESD5Z5.0T1G"; lcsc "C82044"
         cpl 0deg alike

@@ -1,0 +1,27 @@
+// S002
+// 3.3 kohm would be 3.6 A, more than the chip can limit.
+use passive
+use block/input-24v
+use world/bench-supply
+
+device TooMuch {
+    net VIN 24V
+    net VOUT 24V
+    net GND ground
+    input: Input24(limit: 3.3k)
+    input.vin -- VIN
+    input.gnd -- GND
+    input.vout -- VOUT
+    input.good -- r: Res(100k) -- VOUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario on for 60ms {
+    set supply.volts 24V
+    expect volts VOUT 23V..24.1V from 50ms
+}

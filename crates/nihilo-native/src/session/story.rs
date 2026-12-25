@@ -14,6 +14,7 @@ const PULSE: u8 = 1;
 const AMBIENT: u8 = 2;
 const SEND: u8 = 3;
 pub const PARAM: u8 = 4;
+const HANG: u8 = 5;
 
 /// Kinds of expectations there.
 const RECEIVED: u8 = 0;
@@ -55,6 +56,7 @@ impl Known {
             Action::Set { part, stimulus, value, over } => step(SET, self.stimulus(*part, stimulus, *value)?, *value, *over),
             Action::Pulse { part, stimulus, value, hold } => step(PULSE, self.stimulus(*part, stimulus, *value)?, *value, *hold),
             Action::Ambient { celsius, over } => step(AMBIENT, 0, self.celsius(*celsius)?, *over),
+            Action::Hang { part } => step(HANG, self.part(*part)?, 0.0, 0.0),
             Action::Send { part, bytes } => Ok(Step { act: SEND, index: self.reader(*part)?, value: 0.0, span: 0, bytes }),
         }
     }
@@ -303,9 +305,9 @@ fn pixels(fewest: f64, most: f64) -> String {
     if fewest < most { format!("{fewest}..{most} pixels") } else { format!("{most} pixels") }
 }
 
-/// A net at 0 V comes out some hundred picovolts beside it, and no firmware can change that. The voltages
-/// themselves are far less exact, see `rt/analog.md`.
-const ROUNDING_VOLTS: f64 = 1e-9;
+/// A net counts as solved when it moves by no more than ten times this, `NH_STILL` in `rt/circuit_tables.h`; one that is
+/// held at 0 V rests a few nanovolts beside it. How exact voltages are otherwise stands in `rt/analog.md`.
+const ROUNDING_VOLTS: f64 = 1e-6;
 
 /// To the microsecond: `1.020345s`, `30.25ms`, `7us`.
 fn moment(seconds: f64) -> String {
@@ -374,8 +376,8 @@ mod tests {
             }
         };
         let (low, high) = (e(0.0, 1.0), e(-1.0, 0.0));
-        assert!(low(-308.6e-12, 0.5) && low(0.0, 1.0) && high(-0.5, 308.6e-12));
-        assert!(!low(-2e-9, 0.5) && !low(0.0, 1.000_000_002) && !high(-0.5, 2e-9));
+        assert!(low(-0.99e-6, 0.5) && low(0.0, 1.0) && high(-0.5, 0.99e-6));
+        assert!(!low(-10e-6, 0.5) && !low(0.0, 1.000_01) && !high(-0.5, 10e-6));
     }
 
     #[test]

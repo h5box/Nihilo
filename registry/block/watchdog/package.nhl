@@ -1,0 +1,55 @@
+package "1.0.0"
+brief "Feeds 2.7 V to 23 V at up to 5 A only while a program keeps toggling a pin; breaks at a short"
+use diode/series-pair
+use passive
+use power/tps259474
+
+// The pin pumps charge through `c_pump` and two diodes into `c_hold`, and that holds an electronic fuse on (TI SLVSFC9,
+// TPS25947: on from 1.2 V at EN_UVLO, off at 1.09 V). A pin that stands high, stands low or is let go pumps nothing, and
+// 0.1 s to 0.4 s after the last edge the supply is off. It comes back when the program toggles again.
+//
+// Pulses of 3.3 V at f hertz bring c_hold to 2.7 V * n / (1 + n), n = f * 470 nF * 100 kohm: at 50 Hz, a change of the pin
+// every 10 ms, that is 1.9 V. A single edge, as a controller makes when it starts, brings 0.5 V.
+// Have the main loop do it when all that has to run has run: a timer that toggles the pin goes on while the
+// program hangs.
+//
+// The fuse opens for good when more than `limit` flows for 8.4 ms. To close it again the program lets the pin rest
+// for a second.
+module Watchdog {
+    brief "vout is vin, 2.7 to 23 V, while a program toggles beat, 3 to 5 V at 50 Hz to 20 kHz; 0.1 to 0.4 s after the last edge it is off, whether beat stays high, low or open, and it returns with the next pulses. Toggle it in the main loop, not from a timer. It also opens when more than 3334 V / limit flows for 8 ms or at a short: 1 kohm 3.3 A, 2.2 kohm 1.5 A, 680 ohm 4.9 A; to close it again rest beat for a second. No protection against a reversed vin. Up to 1000 uF behind vout. A motor behind it loses its supply and runs out, it is not braked; not a safety function by itself, for a fuse that fails closed is not noticed"
+    // 3334 V / limit: 1 kohm 3.3 A, 2.2 kohm 1.5 A, 680 ohm 4.9 A.
+    param limit resistance 1k
+    port vin 12V
+    port gnd ground
+    port vout 12V
+    // From a pin with pulses of 3 V to 5 V, 50 Hz to 20 kHz.
+    port beat
+
+    net held
+    // Without it the capacitor asks for 100 mA of the pin at each edge.
+    beat -- r_pin: Res(1k) -- c_pump: Cap(1uF) -- pump.AK
+    pump: SeriesPair("BAT54S")
+    pump.A -- gnd
+    pump.K -- held
+    held -- c_hold: Cap(2.2uF) -- gnd
+    held -- r_hold: Res(100k) -- gnd
+
+    fuse: Tps259474
+    fuse.IN -- vin
+    fuse.OUT -- vout
+    fuse.GND -- gnd
+    fuse.EN_UVLO -- held
+    fuse.PGTH -- gnd
+    fuse.OVLO -- gnd
+    fuse.ILM -- r_limit: Res(limit) -- gnd
+    fuse.DVDT -- c_slope: Cap(10nF) -- gnd
+    fuse.ITIMER -- c_time: Cap(10nF) -- gnd
+
+    layout {
+        place pump near fuse.EN_UVLO within 12mm
+        place c_hold near fuse.EN_UVLO within 8mm
+        place r_limit near fuse.ILM within 5mm
+        place c_slope near fuse.DVDT within 6mm
+        place c_time near fuse.ITIMER within 6mm
+    }
+}

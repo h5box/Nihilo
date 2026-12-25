@@ -455,14 +455,88 @@ part Bare {
     source { mpn "BARE"; supplier "Shop 2"; price 5USD }
 }
 
-part Charger {
+part CellCharger {
     class other
     param volts voltage 4.2V
     pin 1 IN power-in
     pin 2 OUT power-out operating 0V..4.6V
     pin 3 GND ground
     model { ldo fill IN OUT GND IN volts volts dropout_ohms 0.5ohm limit 0.4A iq 10uA }
-    source { mpn "CHARGER"; price 0.1USD }
+    source { mpn "CELLCHARGER"; price 0.1USD }
     footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
     body 1mm x 1mm x 1mm
+}
+
+// Says what it draws.
+part Thrifty {
+    class sensor
+    pin 1 VCC power-in operating 1.8V..5.5V absolute -0.3V..6V draws 1mA
+    pin 2 GND ground
+    source { mpn "THRIFTY"; price 0.05USD }
+    footprint "thrifty" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm }
+}
+
+// Says that it draws a lot.
+part Hungry {
+    class other
+    pin 1 VCC power-in operating 1.8V..5.5V absolute -0.3V..6V draws 400mA
+    pin 2 GND ground
+    source { mpn "HUNGRY"; price 0.05USD }
+    footprint "hungry" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm }
+}
+
+// Runs from 3.3 V when its own regulator is bridged.
+part Bridged {
+    class sensor
+    pin 1 VDD power-in operating 3V..5.5V absolute -0.3V..7V draws 15mA
+    pin 2 GND ground
+    pin 3 V3 power-out operating 3V..3.6V absolute -0.3V..5V
+    source { mpn "BRIDGED"; price 0.05USD }
+    footprint "row" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+}
+
+// A switch, modelled as a regulator that wants more than it gets.
+part Pass {
+    class regulator
+    pin 1 IN power-in operating 2.5V..12V absolute -0.3V..15V
+    pin 2 GND ground
+    pin 3 OUT power-out operating 0V..12V
+    model { ldo pass IN OUT GND IN volts 15V dropout_ohms 80mohm limit 1uA }
+    rating { theta-ja 180C/W; junction -40C..125C }
+    source { mpn "PASS"; price 0.1USD }
+    footprint "row" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+}
+
+part Charger {
+    class regulator
+    pin 1 IN power-in operating 4.5V..6V absolute -0.3V..8V
+    pin 2 GND ground
+    pin 3 BAT power-out operating 0V..4.242V
+    model { ldo charge IN BAT GND IN volts 4.2V dropout_ohms 500mohm limit 500mA }
+    source { mpn "CHARGER"; price 0.1USD }
+    footprint "row" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+}
+
+// A rectifier with a limit.
+part Rectifier {
+    class diode
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    model { diode d A K is 1e-8A n 1.1 rs 0.05ohm }
+    rating { amps 1A; volts 40V }
+    source { mpn "RECTIFIER"; price 0.02USD }
+    footprint "sma" { pad 1 rect 1mm x 1mm at -2mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }
+}
+
+// A surge clamp for supplies of up to 5 V.
+part Surge {
+    class diode
+    pin 1 K passive
+    pin 2 A passive
+    through K A
+    model { diode d A K is 1e-11A n 1.4 rs 0.06ohm bv 6.7V }
+    rating { standoff 5V; peak-amps 40A }
+    source { mpn "SURGE"; price 0.1USD }
+    footprint "sma" { pad 1 rect 1mm x 1mm at -2mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }
 }

@@ -406,7 +406,7 @@ fn end_of(acts: &[(f64, Action)]) -> f64 {
     let end = |(at, action): &(f64, Action)| match action {
         Action::Set { over, .. } | Action::Ambient { over, .. } => at + over,
         Action::Pulse { hold, .. } => at + hold,
-        Action::Send { .. } => *at,
+        Action::Send { .. } | Action::Hang { .. } => *at,
     };
     acts.iter().map(end).fold(0.0, f64::max)
 }
@@ -532,7 +532,7 @@ mod tests {
         let good = Stand::new(&p, &d, serial, &f).unwrap();
         let lines = super::super::draft::ToolLines { data: d.net_called("mcu.PD1").unwrap(), clock: None };
         let program = vec![(d.part_by_path("mcu").unwrap(), lines)];
-        let wires = Wires { nets: Vec::new(), feeds: vec![(net("VBUS"), 5.0)], limit: 1.0, serial, program, first: Vec::new() };
+        let wires = Wires { nets: Vec::new(), feeds: vec![(net("VBUS"), 5.0)], limit: 1.0, serial, usb: None, program, first: Vec::new() };
         candidates(&d, &good, &wires, &f, None, &mut Vec::new()).unwrap()
     }
 
@@ -582,7 +582,7 @@ mod tests {
         let lines = super::super::draft::ToolLines { data: d.net_called("mcu.PD1").unwrap(), clock: None };
         let program = vec![(d.part_by_path("mcu").unwrap(), lines)];
         let feeds = vec![(d.net_by_name("VBUS").unwrap(), 5.0)];
-        let wires = Wires { nets: Vec::new(), feeds, limit: 1.0, serial: None, program, first: Vec::new() };
+        let wires = Wires { nets: Vec::new(), feeds, limit: 1.0, serial: None, usb: None, program, first: Vec::new() };
         let all = candidates(&d, &good, &wires, &f, None, &mut Vec::new()).unwrap();
         let asked = all.iter().filter(|c| !c.acts.is_empty()).map(|c| match &c.step.action {
             TestAction::Operator { prompt, .. } => prompt.as_str(),

@@ -1,0 +1,104 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."analog/comparator"]
+version = "1.0.0"
+sha256 = "031a97ca7e6fc0a34e09bbf32cfd3e1b78533301c7db96a320e51717d420c223"
+
+[packages."battery/dw01a"]
+version = "1.0.0"
+sha256 = "54bac4c032b0eb2ce54fd163b49328ad84d88c7b7cdb4a2bc16fe6af5707d6ee"
+
+[packages."battery/fs8205a"]
+version = "1.0.0"
+sha256 = "2771af0c206eaec8f2915594c5e328711105d745b97be32f3dcce65f817cf42d"
+
+[packages."battery/tp4056"]
+version = "1.0.0"
+sha256 = "ae991841f6d7382fc6bdc74f92247c8fa8864dcff2e93834dead7864bc5ffdd6"
+
+[packages."connector/usb-c"]
+version = "1.0.0"
+sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
+
+[packages."diode/1n4148w"]
+version = "1.0.0"
+sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
+
+[packages."diode/smf5v0a"]
+version = "1.0.0"
+sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
+
+[packages."led/indicator"]
+version = "1.0.0"
+sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "ee3e099d8214006d70db8f5959fdecd1e9df097a32b522b830efaf1d9395b275"
+
+[packages."model/charger"]
+version = "1.0.0"
+sha256 = "845dac2c3fa1ad35da753c791a5e64e114af1f5afcd5275b443c34a107e6c084"
+
+[packages."my/cell"]
+version = "1.0.0"
+sha256 = "bef71ea53c7a60b8b2948775107d689853a0ae6b997a9a9d73e6c29f00ac80da"
+
+[packages."my/glove"]
+version = "1.0.0"
+sha256 = "95aaeb0798cbd31714960e855b62793a205e4b5a7933745da4b30e4fb67c5e6f"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
+
+[packages."passive/ntc"]
+version = "1.0.0"
+sha256 = "2e05186b7c2f153e91aaa07dd10261645015a960f3055a70f3b0927b7f57964e"
+
+[packages."power/ref30xx"]
+version = "1.0.0"
+sha256 = "cce0282a05e05c3dcd1f6b9736b6f2d1722af50a434d80623767a41a32cac7a7"
+
+[packages."switch/ts1088"]
+version = "1.0.0"
+sha256 = "e525b03d9145bc480ca34911ad9962c922858dc85a60cebd60dc38ad723ec688"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "3ec13c5f003db5358beaed11367d49d1caac7f25c1a9affbe2356266c573eed6"
+
+[packages."transistor/ao3400a"]
+version = "1.0.0"
+sha256 = "8d09d75234e16fca7dd688fe50225d0c424cd99c307111efca601fa3a5abaceb"
+
+[packages."transistor/ao3401a"]
+version = "1.0.0"
+sha256 = "003af5c879745d8d0278d61df7482849d2c56a812b83032942d2c03b579eff6e"
+
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
+
+[packages."world/terminal"]
+version = "1.0.0"
+sha256 = "2128dca370bc13033ec3b7139995f2a8cc42140e91de22dbb4b28d151e785dcc"
+
+[packages."world/usb-host"]
+version = "1.0.0"
+sha256 = "e3ffd13c3d000b75c31c0baba8d54af0b4225e80bd6d8930cc2c03e49012720c"
+
+[pins]
+"mcu.charging" = ["PD2"]
+"mcu.full" = ["PD0"]
+"mcu.green" = ["PD3"]
+"mcu.guard" = ["PA1"]
+"mcu.heat" = ["PC7"]
+"mcu.hold" = ["PC3"]
+"mcu.key" = ["PC2"]
+"mcu.plate" = ["PA2"]
+"mcu.plugged" = ["PC5"]
+"mcu.red" = ["PD4"]
+"mcu.reference" = ["PC4"]
+"mcu.sense" = ["PC6"]
+"mcu.serial" = ["PC0", "PC1"]

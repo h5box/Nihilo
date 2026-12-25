@@ -1,0 +1,26 @@
+package "1.0.0"
+brief "Ferrite beads for supplies, 120 ohm and 600 ohm at 100 MHz, 0603"
+
+// Murata, reference specification JENF243A-0003AC-01, pages 1, 4, 5 and 9.
+part FerriteBead {
+    class inductor
+    brief "Ferrite bead, 0603"
+    // At 100 MHz, 25 % either way.
+    param impedance resistance
+    param amps current at-least 500mA
+    catalog "blm18.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // Only what it does to direct current: its largest resistance when new. The documents have no impedance at other
+    // frequencies, so neither what it holds back nor how it rings with the capacitor behind it is simulated.
+    model { resistor r A B ohms ohms }
+    // The current holds up to 85 C. Both work up to 125 C, but with no more than 1 A there.
+    rating { amps amps; ambient -55C..85C }
+    source { maker "Murata"; cpl 0deg; as-of "2026-12-24" }
+    footprint "0603" {
+        pad 1 rect 0.65mm x 0.7mm at -0.675mm 0mm
+        pad 2 rect 0.65mm x 0.7mm at 0.675mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.95mm color "#404048"
+}

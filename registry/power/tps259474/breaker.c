@@ -2,6 +2,8 @@
  * and stays open once it has tripped. */
 #include "nh_model.h"
 
+#include <math.h>
+
 #define TICK (50 * NH_US)
 #define ON_DELAY (100 * NH_US)
 
@@ -20,6 +22,7 @@
 #define TIMER_AMPS 1.8e-6
 #define TIMER_VOLTS (2.57 - 1.51)
 
+#define LAG_VOLTS 1.0
 #define ON_OHMS 28.2e-3
 #define TARGET_VOLTS 30.0 /* `volts` of the element `pass` */
 #define RAMP_AMPS 2.21e-6
@@ -28,6 +31,13 @@
 #define RUN_AMPS 428e-6
 #define OFF_AMPS 73e-6
 #define SHUTDOWN_AMPS 4.4e-6
+
+/* Thermal impedance from the junction to the air as three stages in a row, so that a steady heat takes as long to the
+ * shutdown as in figure 6-37 at 25 C: 1 s at 4 W, 55 ms at 10 W, 7 ms at 23 W. Together they are theta-ja. */
+#define STAGES 3
+#define SHUTDOWN_CELSIUS 154.0
+static const double STAGE_KELVIN[STAGES] = {5.5, 13, 56}; /* K/W */
+static const double STAGE_SECONDS[STAGES] = {5e-3, 60e-3, 3};
 
 static double seconds(nh_time t) {
     return (double)t * 1e-12;
@@ -46,6 +56,11 @@ typedef struct breaker_state {
     double amps;  /* what trips it */
     bool outside; /* a capacitor sits at DVDT */
     bool reversed, limited;
+    double slope; /* V/s */
+    nh_time rises;
+    double flows;          /* A, at the last look */
+    double warmer[STAGES]; /* K */
+    nh_time heated;
 } breaker_state;
 
 /* The maker gives the ramp at 2.7, 12 and 23 V. */
@@ -68,6 +83,7 @@ static double limit(nh_part *p) {
 static void enter(nh_part *p, breaker_state *s, phase phase, nh_time wait) {
     bool on = phase == RISING || phase == RUNNING, off = phase == IDLE || phase == TRIPPED;
     s->phase = phase;
+    s->flows = 0;
     s->until = nh_now(p) + wait;
     s->limited = false;
     nh_tune(p, ELEM_ON_VOLTS, on ? 2 : 0);
@@ -84,6 +100,9 @@ static void run(nh_part *p, breaker_state *s) {
     double fast = FAST_FACTOR * s->amps < FASTEST_AMPS ? FAST_FACTOR * s->amps : FASTEST_AMPS;
     double most = s->limited || s->phase == RISING ? s->amps : fast;
     amps = amps < 0 ? 0 : amps > most ? most : amps;
+    /* As the output rises on its slope a load may take anything; if it lags behind, it takes all there is. */
+    bool lags = nh_volts(p, PIN_OUT) + LAG_VOLTS < s->slope * seconds(nh_now(p) - s->rises);
+    s->flows = s->phase == RUNNING || lags ? amps : 0;
     if (s->phase == RUNNING && amps >= fast)
         s->limited = true; /* cut, and then as after a start */
     else if (amps < 0.98 * s->amps)
@@ -95,6 +114,24 @@ static void run(nh_part *p, breaker_state *s) {
     nh_tune(p, ELEM_DRAIN_AMPS, over ? TIMER_AMPS : 0);
     if (over && nh_volts(p, PIN_ITIMER) < TIMER_VOLTS) {
         nh_note(p, "more than %.2f A for as long as ITIMER allows: off until EN_UVLO or IN resets it", s->amps);
+        enter(p, s, TRIPPED, 0);
+    }
+}
+
+/* Above 154 C it opens until it is reset, as after an overload. */
+static void heat(nh_part *p, breaker_state *s) {
+    nh_time now = nh_now(p);
+    double wait = seconds(now - s->heated), ahead = nh_volts(p, PIN_IN) - nh_volts(p, PIN_OUT), celsius = nh_ambient(p);
+    bool on = s->phase == RISING || s->phase == RUNNING;
+    double watts = on && ahead > 0 ? ahead * s->flows : 0;
+    s->heated = now;
+    for (int i = 0; i < STAGES; i++) {
+        double left = exp(-wait / STAGE_SECONDS[i]);
+        s->warmer[i] = s->warmer[i] * left + watts * STAGE_KELVIN[i] * (1 - left);
+        celsius += s->warmer[i];
+    }
+    if (on && celsius > SHUTDOWN_CELSIUS) {
+        nh_note(p, "too hot after %.1f W: off until EN_UVLO or IN resets it", watts);
         enter(p, s, TRIPPED, 0);
     }
 }
@@ -134,6 +171,8 @@ static void step(nh_part *p, breaker_state *s) {
         double slope = s->outside ? at_supply(in, SLOPE) / s->farads : at_supply(in, OPEN_SLOPE);
         nh_tune(p, ELEM_PASS_SOFT_START, TARGET_VOLTS / slope);
         nh_tune(p, ELEM_PASS_LIMIT, s->amps);
+        s->slope = slope;
+        s->rises = now;
         enter(p, s, RISING, 0);
         break;
     case RISING:
@@ -150,6 +189,7 @@ static void step(nh_part *p, breaker_state *s) {
 }
 
 static void tick(nh_part *p, breaker_state *s) {
+    heat(p, s);
     step(p, s);
     bool on = s->phase == RISING || s->phase == RUNNING;
     nh_tune(p, ELEM_PASS_IQ, on ? RUN_AMPS : nh_volts(p, PIN_EN_UVLO) > SHUTDOWN_VOLTS ? OFF_AMPS : SHUTDOWN_AMPS);
@@ -160,6 +200,7 @@ static void tick(nh_part *p, breaker_state *s) {
 static void power(nh_part *p, void *state, bool on) {
     if (!on)
         return;
+    ((breaker_state *)state)->heated = nh_now(p);
     enter(p, state, IDLE, 0);
     tick(p, state);
 }

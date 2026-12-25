@@ -64,7 +64,7 @@ pub fn act(d: &Design, action: &Action) -> Option<(Words, f64)> {
     let (id, stimulus, value, hold) = match action {
         Action::Set { part, stimulus, value, .. } => (*part, stimulus, *value, None),
         Action::Pulse { part, stimulus, value, hold } => (*part, stimulus, *value, Some(*hold)),
-        Action::Send { .. } | Action::Ambient { .. } => return None,
+        Action::Send { .. } | Action::Hang { .. } | Action::Ambient { .. } => return None,
     };
     let def = d.def(id);
     let s = def.stimuli.iter().find(|s| s.name == *stimulus)?;

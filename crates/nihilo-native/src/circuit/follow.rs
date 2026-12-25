@@ -30,13 +30,14 @@ pub fn followers(d: &Design) -> Vec<Follower> {
         let fine = |pin: usize| def.pins[pin].resolution.zip(p.pins[pin]);
         let all: Vec<_> = (0..p.pins.len()).filter_map(|pin| fine(pin).map(|(resolution, net)| (pin, resolution, net))).collect();
         for &(pin, resolution, net) in &all {
-            let Some(k) = plan.home_of(net).filter(|k| *k > 0) else { continue };
+            let home = |net: NetId| plan.home(net).map(|(k, _)| k);
+            let Some(k) = home(net).filter(|k| *k >= plan.supplies) else { continue };
             for &rail in &plan.clusters[k].rails {
-                let mut share = |net: NetId| match plan.home_of(net) {
-                    Some(k) if k > 0 && plan.clusters[k].rails.contains(&rail) => {
+                let mut share = |net: NetId| match home(net) {
+                    Some(k) if k < plan.supplies => None,
+                    Some(k) if plan.clusters[k].rails.contains(&rail) => {
                         known.entry((k, rail)).or_insert_with(|| shares(&plan, k, rail)).as_ref().and_then(|s| s.get(&net).copied())
                     }
-                    Some(0) => None,
                     _ => Some(0.0),
                 };
                 let Some(own) = share(net) else { continue };
