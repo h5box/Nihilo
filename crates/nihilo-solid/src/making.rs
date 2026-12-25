@@ -6,7 +6,8 @@
 
 use crate::Solid;
 use crate::rays::{Rays, add, cross, dot, length, scale, sub, unit};
-use nihilo_ir::solid::{Made, SolidSpec};
+use nihilo_ir::math::Exact as _;
+use nihilo_ir::solid::{Form, Loop, Made, SolidSpec, Work};
 use nihilo_ir::{Diag, Diags};
 use std::collections::BTreeMap;
 
@@ -55,25 +56,27 @@ pub(crate) struct Spot {
 
 const WAYS: [[f64; 3]; 6] = [[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, -1.0]];
 
-/// What a maker would send back, as `M006`.
+/// What a maker would send back, as `M006`, and what he would make although it cannot be meant, `M014`.
 pub fn judge(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
     // What is bought was made already.
     if spec.stock.is_some() {
         return Ok(Diags::default());
     }
+    let (mesh, owners) = solid.faceted(ERROR_MM)?;
+    let rays = Rays::new(&mesh);
+    let blocked = blocked(spec, &rays, &owners);
     if spec.made == Made::Sheet {
         let mut diags = crate::sheet::judge(spec);
+        diags.extend(blocked);
         if let Some((name, _)) = spec.thin.first() {
             let what = format!("{} is as thick as its sheet, so `thin {name}` says nothing", spec.name);
             diags.push(Diag::warning("M006", what).about(&spec.name).help("leave it out, or choose a thinner sheet"));
         }
         return Ok(diags);
     }
-    let mut diags = Diags::default();
-    let (mesh, owners) = solid.faceted(ERROR_MM)?;
+    let mut diags = blocked;
     let (low, high) = solid.bounds()?;
     let size = sub(high, low);
-    let rays = Rays::new(&mesh);
     let spots = spots(&mesh, &owners, length(size) * SPACING);
     let told = |what: String, help: &str| Diag::warning("M006", format!("{} {what}", spec.name)).about(&spec.name).help(help);
     let name = |feature: usize| format!("{}/{}", spec.name, spec.features[feature].name);
@@ -168,6 +171,75 @@ pub fn judge(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
         }
     }
     Ok(diags)
+}
+
+/// Less than this behind a hole is a rounding error.
+const SKIN_MM: f64 = 0.1;
+
+/// Radius and depth of a hole, behind the head of its screw.
+fn bore(form: &Form) -> Option<(f64, f64)> {
+    match form {
+        Form::Cylinder { radius, height } => Some((*radius, *height)),
+        Form::Turned { outline } => {
+            let Loop::Path { pieces, .. } = &outline.outer else { return None };
+            let depth = pieces.iter().map(|p| p.to[1]).reduce(f64::max)?;
+            Some((pieces.iter().filter(|p| p.to[1] == depth).map(|p| p.to[0]).fold(0.0, f64::max), depth))
+        }
+        _ => None,
+    }
+}
+
+/// Holes that are written as `through` and end before something else, or begin below it, as `M014`.
+fn blocked(spec: &SolidSpec, rays: &Rays, owners: &[(usize, usize)]) -> Diags {
+    let mut out = Diags::default();
+    for f in spec.features.iter().filter(|f| spec.through.contains(&f.name)) {
+        let Work::Cut { form, places } = &f.work else { continue };
+        let Some((radius, depth)) = bore(form) else { continue };
+        // The thickest of what stands in the way, whether that is behind the hole, and what made its far side.
+        let mut worst: Option<(f64, bool, usize)> = None;
+        for p in places {
+            let way = p.direction([0.0, 0.0, 1.0]);
+            for k in 0..8 {
+                // Beside the middle, where the corners of triangles are, and within the wall.
+                let (s, c) = (0.3 + f64::from(k) * std::f64::consts::FRAC_PI_4).sin_cos_();
+                let from = p.point([0.7 * radius * c, 0.7 * radius * s, 0.0]);
+                // From outside of everything.
+                let far = 2.0 * rays.reach(from) + 1.0;
+                let start = sub(from, scale(way, far));
+                for run in rays.through(start, way).into_iter().map(|r| r.map(|d| d - far)) {
+                    let behind = run[0] < depth + SKIN_MM && run[1] > depth + SKIN_MM;
+                    let before = run[1] > -SKIN_MM && run[0] < -SKIN_MM;
+                    let (thick, end, on) = match (behind, before) {
+                        (true, _) => (run[1] - depth, run[1], scale(way, -1.0)),
+                        (_, true) => (-run[0], run[0], way),
+                        _ => continue,
+                    };
+                    if worst.is_none_or(|w| thick > w.0) {
+                        let outside = sub(add(from, scale(way, end)), scale(on, OFF_MM));
+                        let Some((_, triangle)) = rays.first(outside, on) else { continue };
+                        worst = Some((thick, behind, owners[triangle].1));
+                    }
+                }
+            }
+        }
+        let Some((thick, behind, other)) = worst else { continue };
+        let (name, other) = (format!("{}/{}", spec.name, f.name), &spec.features[other].name);
+        let (what, help) = if behind {
+            let what = format!("{name} is `through` and ends {depth:.1} mm deep: behind it lie {thick:.1} mm more, as far as {other}");
+            let help = format!(
+                "`through` goes as far as the form it begins in; write `depth {:.1}mm` to go through both, or `depth {depth:.1}mm` if it is meant to end there",
+                depth + thick
+            );
+            (what, help)
+        } else {
+            let what = format!("{name} begins below {thick:.1} mm of the solid, as far as {other}: nothing gets into it from its side");
+            (what, format!("begin it in the side of what lies above, or add {other} after it only where the hole is not"))
+        };
+        let mut d = Diag::warning("M014", what).about(name).help(help);
+        d.span.clone_from(&f.span);
+        out.push(d);
+    }
+    out
 }
 
 /// What a mill leaves standing well, and at all.

@@ -44,7 +44,8 @@ static void look(nh_part *p, comparator *c, bool first) {
         double plus = nh_volts(p, channels[i].plus), minus = nh_volts(p, channels[i].minus);
         double above = plus - minus + nh_stimulus(p, STIM_OFFSET), moved = above - c->of[i].last;
         c->of[i].last = above;
-        if (plus > range && minus > range) {
+        bool both = plus > range && minus > range;
+        if (both) {
             /* Unused channels have both inputs at one net. */
             if (!c->of[i].noted && plus != minus)
                 nh_note(p, "both inputs of channel %d are above %.2f V, where this comparator does not work", i + 1,
@@ -53,7 +54,8 @@ static void look(nh_part *p, comparator *c, bool first) {
         } else {
             c->of[i].noted = false;
         }
-        bool wants = above == 0 ? c->of[i].wants : above > 0;
+        /* With both inputs too high its input stage is off, and the output low. */
+        bool wants = both ? false : above == 0 ? c->of[i].wants : above > 0;
         if (first) {
             c->of[i].high = c->of[i].wants = wants;
             c->of[i].change = NH_NEVER;

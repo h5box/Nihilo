@@ -18,7 +18,7 @@ part Gh3 {
     // Solder tabs that hold the housing.
     pin M1 TAB1 no-connect
     pin M2 TAB2 no-connect
-    rating { amps 1A; volts 50V; ambient -40C..105C }
+    rating { amps 1A; volts 50V; ambient -40C..105C; wires ..0.13mm2 }
     source {
         maker "JST"; mpn "SM03B-GHS-TB(LF)(SN)"; lcsc "C514175"
         cpl 180deg
@@ -50,7 +50,7 @@ part Gh4 {
     // Solder tabs that hold the housing.
     pin M1 TAB1 no-connect
     pin M2 TAB2 no-connect
-    rating { amps 1A; volts 50V; ambient -40C..105C }
+    rating { amps 1A; volts 50V; ambient -40C..105C; wires ..0.13mm2 }
     source {
         maker "JST"; mpn "SM04B-GHS-TB(LF)(SN)"; lcsc "C189895"
         cpl 180deg
@@ -85,7 +85,7 @@ part Gh6 {
     // Solder tabs that hold the housing.
     pin M1 TAB1 no-connect
     pin M2 TAB2 no-connect
-    rating { amps 1A; volts 50V; ambient -40C..105C }
+    rating { amps 1A; volts 50V; ambient -40C..105C; wires ..0.13mm2 }
     source {
         maker "JST"; mpn "SM06B-GHS-TB(LF)(SN)"; lcsc "C133065"
         cpl 180deg

@@ -29,7 +29,7 @@ part Adapter {
     pin 2 N ground
     stimulus connected 1 0..1 "plug in the device"
     stimulus level volts 0V..100V "its voltage: a mains that sags, or another adapter whose plug fits"
-    stimulus mains 1 0..1 "adapter in the socket"
+    stimulus mains 1 0..1 passing "adapter in the socket"
     model {
         supply mains RAW N volts 0V ohms 1mohm
         supply on RUN N volts 0V ohms 1kohm
@@ -38,7 +38,7 @@ part Adapter {
         load own BULK N amps 5mA volts_min 0.5V
         supply other LEVEL N volts level ohms 50mohm
         // Steep, so that it takes over some 50 mV above.
-        diode eats BULK TAKEN is 1e-9A n 0.1 rs 5mohm
+        diode eats BULK TAKEN is 1e-9A n 0.1 rs 5mohm tc_v 0
         switch sink TAKEN LEVEL ron 1mohm closed 0
         switch plug BULK LINE ron 10mohm closed 0
         // When the plug is pulled the current of the cable goes on through the spark. Here it comes from N.

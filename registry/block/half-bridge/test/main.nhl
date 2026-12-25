@@ -1,12 +1,13 @@
 use passive
 use block/half-bridge
 use connector/amass
-use connector/jst-xh
+use bench/guard
 use world/bench-supply
 use world/bench-touch
 use bench/coil
 
 device HalfBridgeTest {
+    net IN 24V amps 10A
     net VIN 24V amps 10A
     net GND ground amps 10A
     net OUT amps 10A
@@ -15,19 +16,15 @@ device HalfBridgeTest {
     net READY
     net AMPS
     plug: Xt30Plug
-    plug.PLUS -- VIN
+    plug.PLUS -- IN
     plug.MINUS -- GND
+    guard: Guard
+    guard.plug -- IN
+    guard.gnd -- GND
+    guard.vin -- VIN
     wires: Xt30Plug
     wires.PLUS -- OUT
     wires.MINUS -- GND
-    orders: Xh3
-    orders.P1 -- PULSE
-    orders.P2 -- AWAKE
-    orders.P3 -- GND
-    tells: Xh3
-    tells.P1 -- READY
-    tells.P2 -- AMPS
-    tells.P3 -- GND
     x: HalfBridge
     x.vin -- VIN
     x.gnd -- GND
@@ -46,9 +43,9 @@ device HalfBridgeTest {
         logic.N -- GND
         cmd: Commander
         cmd.VCC -- LOGIC
-        cmd.GND -- orders.P3
-        cmd.PULSE -- orders.P1
-        cmd.AWAKE -- orders.P2
+        cmd.GND -- GND
+        cmd.PULSE -- PULSE
+        cmd.AWAKE -- AWAKE
         coil: Coil
         coil.A -- wires.PLUS
         coil.B -- wires.MINUS
@@ -59,11 +56,26 @@ device HalfBridgeTest {
         high.A -- wires.PLUS
         high.B -- VIN
     }
-    board { size 80mm x 50mm; place plug edge left; place wires edge right; place orders edge bottom; place tells edge bottom }
+    board { size 100mm x 80mm; layers 4; place plug edge left; place wires edge right }
+}
+
+// 10 A for good. The input capacitors are what this is hard for: the cable swings with them.
+// READY is as high as the 3.3 V that `logic` gives, and those may be 5 % more.
+scenario works for 40ms {
+    set logic.volts 3.3V
+    set supply.volts 24V
+    set coil.ohms 1.08ohm
+    set cmd.awake 1
+    set cmd.duty 50%
+    expect current coil 9.4A..11A from 5ms
+    expect volts READY 2.7V..3.5V from 1ms
+    expect volts VIN 22V..26V from 5ms
+    expect volts AMPS 0V..1.2V from 5ms
+    expect volts AWAKE 3V..3.5V from 1ms
 }
 
 // 10 A at both ends of the supply: 0.9 times 7 V over 0.6 ohm, half of 28 V over 1.3 ohm.
-scenario works for 24ms {
+scenario at-7-and-28-volts for 24ms {
     set logic.volts 3.3V
     set supply.volts 7V
     set coil.ohms 0.55ohm
@@ -72,10 +84,10 @@ scenario works for 24ms {
     expect current coil 9.2A..11A from 8ms to 12ms
     at 12ms { set supply.volts 28V over 1ms; set coil.ohms 1.3ohm; set cmd.duty 50% }
     expect current coil 9.2A..11A from 18ms
-    expect volts READY 2.7V..3.3V from 1ms
+    expect volts READY 2.7V..3.5V from 1ms
 }
 
-// Pulled up for good: 0.17 V at rest and 51 mV for each ampere, that is 0.68 V at 10 A.
+// Pulled up for good: 0.17 V at rest and 51 mV for each ampere, that is 0.68 V at 10 A. A supply that is 5 % off moves both.
 scenario tells-its-current for 12ms {
     set logic.volts 3.3V
     set supply.volts 24V
@@ -83,8 +95,8 @@ scenario tells-its-current for 12ms {
     set cmd.awake 1
     expect volts AMPS 0.14V..0.18V from 1ms to 2ms
     at 2ms set cmd.duty 100%
-    expect current coil 9.5A..10.5A from 8ms
-    expect volts AMPS 0.62V..0.7V from 8ms
+    expect current coil 9.2A..10.8A from 8ms
+    expect volts AMPS 0.59V..0.74V from 8ms
 }
 
 // Both open: the coil runs down through a diode, and nothing flows.
@@ -114,7 +126,7 @@ scenario out-on-ground for 175ms {
     at 26ms set low.closed 0
     at 160ms set cmd.awake 0
     at 161ms set cmd.awake 1
-    expect volts READY 2.7V..3.3V from 162ms
+    expect volts READY 2.7V..3.5V from 162ms
     expect current coil 9.2A..11A from 168ms
 }
 
@@ -132,7 +144,7 @@ scenario out-on-supply for 175ms {
     at 26ms set high.closed 0
     at 160ms set cmd.awake 0
     at 161ms set cmd.awake 1
-    expect volts READY 2.7V..3.3V from 162ms
+    expect volts READY 2.7V..3.5V from 162ms
     expect current coil 9.2A..11A from 168ms
 }
 

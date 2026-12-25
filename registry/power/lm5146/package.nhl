@@ -29,11 +29,11 @@ part Lm5146 {
     // Through a resistor to the drain of the low side, or to a shunt below it.
     pin 11 ILIM analog absolute -1V..100V required
     pin 12 PGND ground
-    pin 13 LO passive
+    pin 13 LO passive required
     // 7.5 V, or up to 13 V from outside.
     pin 14 VCC power-out absolute -0.3V..14V
     pin 17 BST passive absolute -0.3V..110V required
-    pin 18 HO passive
+    pin 18 HO passive required
     pin 19 SW passive absolute -1V..100V required
     pin 20 VIN power-in operating 5.5V..100V absolute -0.3V..100V
     pin 15,21 EP ground

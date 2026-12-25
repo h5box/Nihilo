@@ -176,7 +176,7 @@ impl Lane {
             let middle = (middle(|p| p.x), middle(|p| p.y));
             let through = pads.iter().any(|p| p.kind != PadKind::Smd);
             let faces = Face::ALL.map(|f| through || f == i.layer);
-            let at: Vec<Point> = turns(i).map(|t| at_origin(d, part, t).apply(middle)).collect();
+            let at: Vec<Point> = turns(i).map(|t| at_origin(d, part, i.lean_deg, t).apply(middle)).collect();
             let of = |net: NetId| -> Vec<Point> {
                 let own = pads.iter().filter(|p| d.pad_net(part, p) == Some(net));
                 own.map(|p| (p.x, p.y)).collect()
@@ -196,8 +196,9 @@ impl Lane {
                 };
                 (far + apart(a, b) / 2.0 + JOINING_MM, nets.iter().all(|n| on(*n, 1.0) && on(*n, -1.0)))
             });
-            let order =
-                turns(i).filter_map(|t| ends.map(|((a, b), _)| unit(at_origin(d, part, t).apply(a), at_origin(d, part, t).apply(b))));
+            let order = turns(i).filter_map(|t| {
+                ends.map(|((a, b), _)| unit(at_origin(d, part, i.lean_deg, t).apply(a), at_origin(d, part, i.lean_deg, t).apply(b)))
+            });
             let order = order.collect();
             Some(Stop { item, at, faces, order, either, lead, between })
         };
@@ -213,7 +214,7 @@ impl Lane {
                 let grown = pads.flat_map(|p| {
                     let (w, h) = (p.w / 2.0, p.h / 2.0);
                     let area = RectMm { x0: p.x - w, y0: p.y - h, x1: p.x + w, y1: p.y + h };
-                    blocks(&at_origin(d, part, turn), &Claim { area, corner_mm: place::corner(p) })
+                    blocks(&at_origin(d, part, i.lean_deg, turn), &Claim { area, corner_mm: place::corner(p) })
                 });
                 grown.map(|b| Block { round: b.round + d.board.rules.clearance_mm, ..b }).collect()
             };

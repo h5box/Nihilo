@@ -62,6 +62,16 @@ pub fn board_header(d: &Design, chip: PartId) -> String {
     Header::of(d, chip).text(false)
 }
 
+/// The same device whose drivers let `hal_millis()` begin at `ms`: it counts in 32 bits, and the end of them comes
+/// after 49.7 days. A finished image knows nothing of it.
+pub fn clock_from(d: &Design, ms: u32) -> Design {
+    let mut d = d.clone();
+    for f in d.firmware.iter_mut().filter(|f| f.image().is_none()) {
+        f.defines.insert("HAL_BEGINS_MS".into(), format!("{ms}u"));
+    }
+    d
+}
+
 /// One for each controller that has any, in the order of the parts.
 pub fn build_firmware(p: &Project, d: &Design) -> Result<Vec<Firmware>, Diags> {
     let (mut all, mut wrong) = (Vec::new(), Diags::default());

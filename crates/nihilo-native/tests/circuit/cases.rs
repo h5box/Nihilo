@@ -372,6 +372,33 @@ pub fn bus_among(nets: usize) -> Case {
     x.case(10e-3)
 }
 
+/// 12 V behind a diode against wrong polarity and 22 ohm, from there 3.3 V for a load that
+/// changes all the time, `every` so many seconds. Between the diode and the resistor there is no
+/// capacitor, or one of `farads`.
+pub fn supply_in_between(farads: f64, every: f64, seconds: f64) -> Case {
+    let mut b = Bench::new();
+    b.supply("VIN", 12.0).supply("LOGIC", 12.0).supply("VLOGIC", 12.0).supply("V3V3", 3.3);
+    b.source("host", "VIN", 12.0, 0.05);
+    b.capacitor("bulk", "VIN", "GND", 10e-6);
+    b.element("d", Diode, &["VIN", "LOGIC"], D4148);
+    if farads > 0.0 {
+        b.capacitor("c", "LOGIC", "GND", farads);
+    }
+    b.resistor("r", "LOGIC", "VLOGIC", 22.0);
+    b.capacitor("in", "VLOGIC", "GND", 10e-6);
+    let regulator = [("volts", 3.3), ("dropout_ohms", 0.4), ("limit", 0.6), ("iq", 50e-6), ("out_ohms", 0.01), ("line", 0.0)];
+    b.element("reg", Ldo, &["VLOGIC", "V3V3", "GND", "VLOGIC"], &regulator);
+    b.capacitor("out", "V3V3", "GND", 10e-6);
+    let pins = [(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("VSS", PinKind::Ground), Some("GND"))];
+    let chip = b.chip("u1", Some("VDD"), 2.0, 1.8, &pins);
+    let vdd = b.numbers().first_pin(chip);
+    let mut s = Script::default();
+    for i in 0..(seconds / every) as usize {
+        s.at((i + 1) as f64 * every, Change::Load(vdd, 10e-3 + 1e-3 * (i * i % 31) as f64));
+    }
+    Case::new(b, s, seconds)
+}
+
 /// A supply net that is held by next to nothing: the outputs of the chip and its own
 /// current pull at it.
 pub fn little_capacitance(farads: f64) -> Case {

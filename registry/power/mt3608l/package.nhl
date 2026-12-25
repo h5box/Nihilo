@@ -18,7 +18,7 @@ part Mt3608l {
     pin 4 EN input vih 1.5V vil 0.6V absolute -0.3V..18V required
     pin 5 VIN power-in operating 2.2V..16V absolute -0.3V..18V
     // Open: 2.5 A. Otherwise 19 to 96 kohm to ground: 48000 V over the resistor. The maker names no limit.
-    pin 6 OC analog
+    pin 6 OC analog optional
     need decoupling VIN 10uF within 5mm
     model {
         // Only its low side is there. The supply without volts keeps its switching from being averaged.

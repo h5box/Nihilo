@@ -3,8 +3,8 @@
 Measured on 24 December 2026, branch `nihilo-arm` at `93da47ec`, a release with debug information, on four cores that
 others used as well (load 5 to 16). Even the processor time (CPU) of the same run moves by up to 31 % there, so what is
 compared below ran in turns, was counted, or differs by far more. "Again" means: nothing changed. Line numbers are those
-of that commit. In `../patches` lie `attacks.patch` (1, 2, 3, 7, 8) and `supplies.patch` (5), each with its tests. Both
-also apply to `nihilo-arm` at `b65a7100` and `nihilo-joint` at `bcb98f22`; on `nihilo-runtime` at `7b427e36` one hunk
+of that commit. The patches of then, `attacks.patch` (1, 2, 3, 7, 8) and `supplies.patch` (5), are in the tree now. Both
+also applied to `nihilo-arm` at `b65a7100` and `nihilo-joint` at `bcb98f22`; on `nihilo-runtime` at `7b427e36` one hunk
 each of `fab.rs`, `redteam/mod.rs` and `plan.rs` does not.
 
 | Device, command | wall s | CPU s | clang | simulating | the program itself |

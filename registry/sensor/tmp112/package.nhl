@@ -45,6 +45,7 @@ part Tmp112 {
         dual 6 pitch 0.5mm span 1.48mm pad 0.67mm x 0.3mm
         pin1 -1.2mm 0.95mm
     }
+    // No opening: it has the temperature of the board, or of what its case or its leads touch; for the air of the room, take a part that has a `vent`.
     body 1.2mm x 1.6mm x 0.6mm color "#202020"
 }
 

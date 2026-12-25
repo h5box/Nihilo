@@ -71,7 +71,7 @@ On 24 December 2026 it wrote the files:
 | Time | 1 h 50 min on four cores that had other work beside it: the fine simulation of the converter and of the 40 MHz clock is slow. `nihilo sim` takes seconds |
 | Scenarios, attacks | 7 of 7 pass, 311 of 311 are survived |
 | KiCad on the board | no violation, no open connection, no wrong footprint |
-| Test at the factory | finds 19 % of 783 mistakes of the assembly |
+| Test at the factory | finds 22 % of 791 mistakes of the assembly (counted again on 25 December 2026 by `nihilo fab --draft`, with the repaired model of the fuse `Tps26600`; before that 19 % of 783) |
 | Price of a device | 135.39 USD if five are made, 115.63 USD if fifty are |
 
 99.35 USD of each price are the module with 2 GB (92.50) and its cooler (6.85), which you buy and put on yourself; the factory's
@@ -100,6 +100,6 @@ The warnings that stand are printed at each run; the ones that matter are below.
 - Copper with 33 V between it lies 0.15 mm apart at six places, where 0.3 mm are advised (P011). The factory can make it, but a
   hole in the mask and dirt could join it.
 - What a long cable does when it is plugged in under voltage. The fuse, the clamp and the switch behind the plug are there for it.
-- The test of the factory finds 19 % of the mistakes that assembly makes, for no program of ours runs on the board. Put a
+- The test of the factory finds 22 % of the mistakes that assembly makes, for no program of ours runs on the board. Put a
   module on each one and let Linux speak to both buses and the sensor before it goes into a robot.
 - No joint listens to the stop of this board in a simulation: that takes the whole machine.

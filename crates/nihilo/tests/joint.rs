@@ -1,0 +1,32 @@
+//! The brushless joint with its motor, its firmware on the simulated chip: `examples/joint24`.
+
+mod cli;
+
+use cli::{Dir, nihilo};
+use std::path::Path;
+
+fn copy(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap().map(Result::unwrap).filter(|e| e.file_name() != "build") {
+        let to = to.join(e.file_name());
+        match e.file_type().unwrap().is_dir() {
+            true => copy(&e.path(), &to),
+            false => drop(std::fs::copy(e.path(), to).unwrap()),
+        }
+    }
+}
+
+/// Torque at stall within 5 % of kt times current, and what happens when the hub, the magnet, a wire of the
+/// motor, the supply or the cooling is gone. `ten-amps` is left to `fab`: two seconds of the device take minutes.
+#[test]
+fn keeps_what_it_promises() {
+    let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/joint24");
+    let source = std::fs::read_to_string(project.join("hw/main.nhl")).unwrap();
+    let names = source.lines().filter_map(|l| l.strip_prefix("scenario ")?.split(' ').next());
+    let names: Vec<&str> = names.filter(|n| *n != "ten-amps").collect();
+    assert!(names.len() > 10, "{names:?}");
+    let dir = Dir::new("joint24");
+    copy(&project, &dir.0);
+    let v = nihilo(&dir.0, &[&["sim"], &names[..]].concat());
+    assert_eq!(v["ok"], true, "{v:#}");
+}

@@ -297,6 +297,8 @@ static void leader_stimulus(nh_part *p, void *state, int index, double value) {
     leader *l = state;
     if (index == STIM_CLEAR && value >= 0.5)
         clear_board(p, l);
+    if (index == STIM_SOCKETS)
+        send(p, l, BOARD, 3, (const uint8_t[]){33, (uint8_t)value}, 2);
     if (index == STIM_CONNECTED && value < 0.5)
         l->board[0] = -1; /* asked once more afterwards */
     usb_port.stimulus(p, &l->usb, index, value);

@@ -5,6 +5,7 @@ mod blame;
 mod draw;
 mod ground;
 mod lines;
+mod mend;
 mod missing;
 mod necks;
 mod negotiate;
@@ -22,7 +23,7 @@ use super::demands::Most;
 use super::pairs;
 use super::pour::fill;
 use missing::{missing, short_cuts};
-use negotiate::Router;
+use negotiate::{Router, Way};
 use nihilo_geom::Point;
 use nihilo_ir::{Copper, Design, Layout, NetId, Placement, Pour};
 use scene::{Role, Scene};
@@ -59,23 +60,36 @@ pub fn route(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout {
 }
 
 pub fn route_with(d: &Design, placements: Vec<Placement>, care: &Care) -> Layout {
-    let first = once(d, placements, care, QUICK_TO_LEARN);
-    // Where many are missing there is no room, and a second time takes as long.
-    if first.unrouted.is_empty() || first.unrouted.len() * FEW > first.placements.iter().map(|p| d.footprint(p.part).pads.len()).sum() {
-        return first;
+    let mut best = once(d, placements, care, WAYS[0]);
+    // Where many are missing there is no room, and every other time takes as long.
+    let pads: usize = best.placements.iter().map(|p| d.footprint(p.part).pads.len()).sum();
+    if best.unrouted.len() * FEW > pads {
+        return best;
     }
-    let second = once(d, first.placements.clone(), care, SLOW_TO_LEARN);
-    if second.unrouted.len() < first.unrouted.len() { second } else { first }
+    for way in &WAYS[1..] {
+        if best.unrouted.is_empty() {
+            break;
+        }
+        let next = once(d, best.placements.clone(), care, *way);
+        if next.unrouted.len() < best.unrouted.len() {
+            best = next;
+        }
+    }
+    best
 }
 
 /// The higher, the less a place gets dearer each time that two nets fight over it. Who learns
 /// quickly gets by where many want to pass, and runs into dead ends where little is left.
 const QUICK_TO_LEARN: u32 = 2;
 const SLOW_TO_LEARN: u32 = 8;
+/// Tried one after the other until nothing is missing; the best is kept, as no way is the
+/// best on every board.
+const WAYS: [(Way, u32); 4] =
+    [(Way::OneByOne, QUICK_TO_LEARN), (Way::OneByOne, SLOW_TO_LEARN), (Way::Together, QUICK_TO_LEARN), (Way::Together, SLOW_TO_LEARN)];
 /// One of so many pads without its connection is few enough to try again.
 const FEW: usize = 25;
 
-fn once(d: &Design, placements: Vec<Placement>, care: &Care, slowness: u32) -> Layout {
+fn once(d: &Design, placements: Vec<Placement>, care: &Care, (way, slowness): (Way, u32)) -> Layout {
     let seed = care.seed;
     let mut l = Layout { placements, ..Layout::default() };
     let split = Split::new(d);
@@ -87,7 +101,7 @@ fn once(d: &Design, placements: Vec<Placement>, care: &Care, slowness: u32) -> L
     let mut router = Router::new(&scene, prices(seed, &scene.roles), &care.spots);
     let mut order: Vec<usize> = (0..router.nets.len()).collect();
     order.sort_by_key(|n| lot(seed, *n as u64));
-    router.slowness = slowness;
+    (router.way, router.slowness) = (way, slowness);
     router.run(&order);
     draw::draw(&router, &mut l);
     l.tracks.extend(laid.tracks);
