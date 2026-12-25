@@ -82,6 +82,26 @@ fn bears_surge(d: &Design, part: PartId, s: &PartStress) -> bool {
     s.burst_joules > 0.0 && s.peak_amps <= highest && s.peak_amps.powi_(2) * s.burst_joules / ohms <= rated * rated * rated_squares
 }
 
+/// Heat sinks on the opposite face of the board whose footprint covers a placed part.
+fn covering_sinks<'a>(d: &'a Design, p: &Part) -> Vec<(usize, &'a HeatSink)> {
+    let Some((x, y)) = p.hints.iter().find_map(|h| match *h {
+        PlacementHint::At { x_mm, y_mm, .. } => Some((x_mm, y_mm)),
+        _ => None,
+    }) else {
+        return Vec::new();
+    };
+    let face = if p.hints.iter().any(|h| matches!(h, PlacementHint::Bottom)) { Face::Bottom } else { Face::Top };
+    d.board
+        .heatsinks
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| {
+            let a = s.area();
+            s.side != face && x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1
+        })
+        .collect()
+}
+
 /// Everything beyond a rating in one device, protection of pins included. What
 /// lasts only as long as a spark is judged elsewhere.
 pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
@@ -103,6 +123,22 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
             out.push(Overload { part: s.pin.part, subject, what: "voltage", value: s.min_volts, limit: low, unit: Unit::Volt });
         }
     }
+    let mut sink_watts: Vec<f64> = d.board.heatsinks.iter().map(|s| s.watts).collect();
+    if !sink_watts.is_empty() {
+        for ((id, p), s) in d.parts.iter().enumerate().zip(&n.parts) {
+            if d.def(id).is_virtual() {
+                continue;
+            }
+            let watts = s.avg_watts.max(s.second_watts);
+            let sinks = covering_sinks(d, p);
+            if !sinks.is_empty() && watts > 0.0 {
+                let share = watts / sinks.len() as f64;
+                for (si, _) in sinks {
+                    sink_watts[si] += share;
+                }
+            }
+        }
+    }
     for ((id, p), s) in d.parts.iter().enumerate().zip(&n.parts) {
         let r = &d.def(id).ratings;
         if d.def(id).is_virtual() {
@@ -122,10 +158,33 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
         let watts = s.avg_watts.max(s.second_watts);
         above("average current", s.avg_amps.max(s.second_amps), r.amps, Unit::Ampere);
         above("peak current", s.peak_amps, r.peak_amps.filter(|_| !bears_surge(d, id, s)), Unit::Ampere);
-        above("heat", watts, r.watts, Unit::Watt);
-        if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
-            let hot = d.limits.ambient_c.max + watts * theta;
-            above("chip temperature on the hottest day", hot, Some(junction.max), Unit::Celsius);
+        // A datasheet's wattage is for bare air; a part seated over a heat sink is judged by its junction temperature.
+        let sinks = covering_sinks(d, p);
+        let cooled = !sinks.is_empty() && r.theta_jb.is_some() && r.junction_c.is_some();
+        if !cooled {
+            above("heat", watts, r.watts, Unit::Watt);
+        }
+        if let Some(junction) = r.junction_c {
+            let hot = if let Some(theta_jb) = r.theta_jb.filter(|_| !sinks.is_empty()) {
+                let own_share = watts / sinks.len() as f64;
+                let mut g = r.theta_ja.filter(|t| *t > 0.0).map_or(0.0, |t| 1.0 / t);
+                let mut heat_in = watts;
+                for (si, s) in &sinks {
+                    let r_path = theta_jb + s.through + s.to_air;
+                    if r_path > 0.0 {
+                        let g_s = 1.0 / r_path;
+                        let other_w = (sink_watts[*si] - own_share).max(0.0);
+                        g += g_s;
+                        heat_in += g_s * other_w * s.to_air;
+                    }
+                }
+                (g > 0.0).then(|| d.limits.ambient_c.max + heat_in / g)
+            } else {
+                r.theta_ja.map(|theta| d.limits.ambient_c.max + watts * theta)
+            };
+            if let Some(hot) = hot {
+                above("chip temperature on the hottest day", hot, Some(junction.max), Unit::Celsius);
+            }
         }
         for need in &d.def(id).needs {
             let Need::Polarity { pins: (plus, minus), reverse } = *need else { continue };
@@ -1555,5 +1614,60 @@ mod tests {
         assert_eq!(codes(&d, &[neg_bad]), ["S003 c_neg"]);
         let float_bad = make_run("float_bad", 0.0, 0.0, (5.0, 5.0, 5.0, 5.0), (12.0, 12.0, 12.0, 12.0));
         assert_eq!(codes(&d, &[float_bad]), ["S003 c_float"]);
+    }
+
+    #[test]
+    fn heatsink_cools_placed_part() {
+        let board_with = |place_reg: &str, sink: &str| {
+            inline_design(&format!(
+                r#"
+                use passive
+                use power/ams1117
+                device Cooled {{
+                    net V12 12V
+                    net V3V3 3.3V
+                    net GND ground
+                    reg: Ams1117_33
+                    reg.VIN -- V12
+                    reg.GROUND -- GND
+                    reg.VOUT -- V3V3
+                    V12 -- r1: Res(100) -- GND
+                    board {{
+                        size 50mm x 38mm
+                        test-points none
+                        place reg at {place_reg}
+                        place r1 at 28mm 19mm
+                        {sink}
+                    }}
+                    limits {{ ambient 0C..40C; supply-current 500mA }}
+                }}
+                "#
+            ))
+        };
+        let try_watts = |d: &Design, path: &str, watts: f64| {
+            let mut r = quiet(d, "run", 1);
+            r.nodes[0].parts[d.part_by_path(path).unwrap()].avg_watts = watts;
+            codes(d, &[r])
+        };
+
+        // AMS1117-3.3 (theta-jb 15 C/W, theta-ja 90 C/W, Tj_max 125 C) on 8 C/W sink through 1 C/W pad:
+        // R_eff = 90 || (15 + 1 + 8) = 18.95 C/W -> 1.41 W gives Tj = 66.7 C (safe), 5.0 W gives 134.7 C (too hot).
+        let on_sink = board_with("28mm 19mm", "heatsink bottom 24mm x 24mm at 28mm 19mm 8C/W through 1C/W");
+        assert_eq!(try_watts(&on_sink, "reg", 1.41), [""; 0]);
+        assert_eq!(try_watts(&on_sink, "reg", 5.0), ["S003 reg"]);
+        // A resistor without theta-jb / junction_c is still held to its bare wattage limit.
+        assert_eq!(try_watts(&on_sink, "r1", 0.15), ["S003 r1"]);
+
+        // Same part placed outside the heatsink is still judged in bare air.
+        let off_sink = board_with("5mm 5mm", "heatsink bottom 24mm x 24mm at 28mm 19mm 8C/W through 1C/W");
+        assert_eq!(try_watts(&off_sink, "reg", 1.41), ["S003 reg", "S003 reg"]);
+
+        // External heat on the sink (12 W * 8 C/W = +96 K) still trips Tj_max.
+        let hot_sink = board_with("28mm 19mm", "heatsink bottom 24mm x 24mm at 28mm 19mm 8C/W through 1C/W with 12W");
+        assert_eq!(try_watts(&hot_sink, "reg", 1.41), ["S003 reg"]);
+
+        // A sink on the same side as the part sits in its way and does not cool it.
+        let same_side = board_with("28mm 19mm", "heatsink top 24mm x 24mm at 28mm 19mm 8C/W through 1C/W");
+        assert_eq!(try_watts(&same_side, "reg", 1.41), ["S003 reg", "S003 reg"]);
     }
 }
