@@ -17,10 +17,12 @@ The simulation runs the firmware of all four boards, each on its own chip in its
   supply. **These boards have none.**
 - **What the button does and what nobody knows about it.** `nihilo check` looks for a way on which the gate drivers of the three big joints could stay on while the button is
   pressed, through every part and every pin whatever the firmware does with it, and finds none (J021). It lists what the stop rests on: a contact that welds or one of these parts
-  that breaks, and it stops nothing. The three servos of the wrist are not in that proof; the simulation shows that they let go. The button has one channel and belongs to no safety category. What else goes wrong with it
+  that breaks, and it stops nothing. The three servos of the wrist are not in that proof; the hub tells them to let go, but they may keep their supply for a while: count on it that the wrist still pushes. The button has one channel and belongs to no safety category. What else goes wrong with it
   stands in `hub/README.md`.
 - **It does not feel you.** A joint gives up to 8 Nm, 67 N at the end of a link of 120 mm. When something held the elbow, the hub gave up after 0.2 s; until then it
   pushed with 2.9 Nm. How hard the blow is that stops the rotor nobody has computed: `sim` takes the gears as rigid and says that its number for that is none (J027).
+- **Stopped is not let go.** After `stopped: joint 3 is held by something` only that joint gives way. Whoever also stands in the way of the shoulder goes on being pressed by it, with 7.8 Nm or
+  65 N at 120 mm in the simulation. The button or `off` frees them, and **both let the arm fall**: hold it first.
 - **It does not know its place after the supply was gone.** Somebody has to put it into a known pose and tell it. A wrong `here` is a wrong arm.
 - Nothing keeps the links from running into each other or into the table. `nihilo sim` lets them pass through each other and says so afterwards (J026); of the table it knows nothing.
 
