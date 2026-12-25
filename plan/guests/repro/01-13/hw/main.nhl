@@ -1,0 +1,30 @@
+use passive
+use mcu/ch32v003
+use power/usb-c-3v3
+use sensor/bh1750
+use world/usb-host
+
+device Repro0113 {
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    light: Bh1750
+    V3V3 -- light.VCC
+    GND -- light.GND
+    GND -- light.ADDR
+    V3V3 -- rdvi: Res(1k) -- light.DVI -- cdvi: Cap(1uF) -- GND
+    mcu.i2c(bus) -- light.i2c
+
+    harness { host: UsbHost; host.cable -- usb.cable }
+    board { place usb.j edge bottom }
+}
