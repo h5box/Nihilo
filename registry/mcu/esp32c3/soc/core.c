@@ -117,6 +117,10 @@ static void core_look(nh_part *p, chip *c) {
         chip_reset(p, c, c->reset_wanted);
         return;
     }
+    if (c->dozing) {
+        sleep_begin(p, c);
+        return;
+    }
     if (c->sleep == HALTED)
         return;
     int n = irq_first(c);

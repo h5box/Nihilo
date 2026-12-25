@@ -43,6 +43,8 @@ static nh_time apb_period(const chip *c) {
 }
 
 static void clocks_changed(nh_part *p, chip *c) {
+    if (from_pll(c) && (!c->pll_set || c->rtc[RTC_OPTIONS0] & PLL_FORCE_PD))
+        nh_fault(p, "the core is to run from the PLL, which is off or has forgotten its settings");
     if (c->system[SYS_SYSCLK_CONF] >> 11 & 1)
         refuse(p, "RC_FAST_CLK as the clock of the core (SYSTEM_SOC_CLK_SEL = 2)");
     if (c->system[SYS_CPU_PER_CONF] & 3)
@@ -63,12 +65,16 @@ static void clocks_changed(nh_part *p, chip *c) {
 /* DS table 5-8, all clocks of the peripherals on. What it takes from the crystal is an estimate.
  * Of the pins and of the radio, which stays off, nothing is in it. */
 static void supply_current(nh_part *p, chip *c) {
+    if (c->enabled && c->dozes == DOZING) {
+        nh_load(p, PIN_3V3, LIGHT_SLEEP_AMPS);
+        return;
+    }
     double amps = !c->enabled ? 1e-6 : c->sleep == IN_WFI ? 18e-3 : 22e-3;
     if (c->enabled && !from_pll(c))
         amps = c->sleep == IN_WFI ? 9e-3 : 12e-3;
     if (c->enabled)
         amps += c->line_amps;
-    if (c->sleep != IN_WFI && c->due[WAIT_LINES] == NEVER)
+    if (c->sleep != IN_WFI && !c->dozes && c->due[WAIT_LINES] == NEVER)
         wait_for(c, WAIT_LINES, c->now + LINES_SPREAD);
     nh_load(p, PIN_3V3, amps);
 }
@@ -125,6 +131,7 @@ static void digital_reset(nh_part *p, chip *c) {
     c->gpio_was = pads_seen(c);
     pads_changed(p, c);
     clocks_changed(p, c);
+    rtc_alarm_plan(c);
 }
 
 /* TRM 6.1: these reset the whole chip, all others leave the RTC as it is, with its watchdog, and the pins that say how
@@ -143,6 +150,10 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->saved_pc = c->cpu.pc;
     nh_core_reset(p);
     c->reset_wanted = 0;
+    c->dozes = NO_DOZE;
+    c->dozing = false;
+    c->pll_set = true; /* the ROM needs it for the USB port */
+    c->rtc[RTC_OPTIONS0] &= ~PLL_FORCE_PD;
     flash_reset(p, c);
     if (cause == RESET_MWDT0_CPU || cause == RESET_MWDT1_CPU || cause == RESET_RWDT_CPU || cause == RESET_SOFTWARE_CPU)
         refuse(p, "a reset of the core alone");
@@ -337,7 +348,7 @@ static void power_up(nh_part *p, chip *c) {
     for (int pad = 0; pad < PADS; pad++)
         if ((BONDED & BIT(pad)) && nh_level(p, pin_of_pad[pad]))
             c->raw |= BIT(pad);
-    c->supplied = c->now;
+    c->supplied = c->rtc_since = c->now;
     chip_reset(p, c, RESET_CHIP);
     if (nh_level(p, PIN_EN))
         enable_pin(p, c, true);

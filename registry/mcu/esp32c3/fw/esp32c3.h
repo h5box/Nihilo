@@ -62,10 +62,57 @@ enum {
     SOURCE_DMA0 = 44,
 };
 
+/* The memories stay as they are in a sleep, chapter 16 */
+#define SYSCON_MEM_POWER_UP REG(0x600260ac)
+
 /* Low-power management, chapter 9 */
 #define RTC_OPTIONS0 REG(0x60008000)
 #define SW_SYS_RST BIT(31)
 #define RTC_RESET_STATE REG(0x60008038)
+#define XTL_FORCE_PU BIT(13)
+#define PLL_FORCE_PD (BIT(10) | BIT(8) | BIT(6)) /* and of its registers */
+#define RTC_SLP_TIMER0 REG(0x60008004)
+#define RTC_SLP_TIMER1 REG(0x60008008)
+#define RTC_ALARM_EN BIT(16)
+#define RTC_TIME_UPDATE REG(0x6000800c)
+#define RTC_TIME_NOW BIT(31)
+#define RTC_TIME_LOW0 REG(0x60008010)
+#define RTC_TIME_HIGH0 REG(0x60008014)
+#define RTC_STATE0 REG(0x60008018)
+#define RTC_SLEEP_EN BIT(31)
+#define RTC_TIMER1 REG(0x6000801c)
+#define RTC_TIMER5 REG(0x6000802c)
+#define RTC_WAKEUP_STATE REG(0x6000803c)
+#define RTC_INT_RAW REG(0x60008044)
+#define RTC_INT_CLR REG(0x6000804c)
+#define RTC_INT_WAKEUP BIT(0)
+#define RTC_INT_REJECT BIT(1)
+#define RTC_INT_TIMER BIT(10)
+#define RTC_SLP_REJECT_CONF REG(0x60008068)
+#define LIGHT_SLP_REJECT_EN BIT(30)
+#define RTC_CLK_CONF REG(0x60008070)
+#define XTAL_FORCE_NOGATING BIT(28)
+#define CK8M_FORCE_PU BIT(26)
+#define CK8M_FORCE_NOGATING BIT(16)
+/* Of the next three the manual names only some bits; the others are those of ESP-IDF, rtc_cntl_reg.h. */
+#define RTC_SDIO_CONF REG(0x60008078)
+#define SDIO_FORCE BIT(22)
+#define SDIO_PD_EN BIT(21)
+#define RTC_BIAS_CONF REG(0x6000807c)
+#define BIAS_OF_SLEEP 0x3ffc1ffu
+#define BIAS_SLEEP BIT(16)
+#define PD_CUR_SLEEP BIT(14)
+#define VDD_DRV_SLEEP (BIT(8) | 254)
+#define RTC_REGULATOR REG(0x60008080)
+#define REGULATOR_FORCE_PU BIT(31)
+#define DBOOST_FORCE_PU BIT(29)
+#define DBOOST_FORCE_PD BIT(28)
+#define RTC_DIG_PWC REG(0x60008088)
+#define RADIO_FORCE_PU (BIT(18) | BIT(12)) /* Wi-Fi and Bluetooth */
+#define RADIO_FORCE_PD (BIT(17) | BIT(11))
+#define RTC_DIG_ISO REG(0x6000808c)
+#define RADIO_NOISO (BIT(29) | BIT(23))
+#define RADIO_ISO (BIT(28) | BIT(22))
 #define RTC_WDTCONFIG0 REG(0x60008090)
 #define RTC_WDT_EN BIT(31)
 #define WDT_STG0_RESET_ALL (4u << 28)
@@ -104,6 +151,8 @@ enum { ALARM, DELAY, BEAT }; /* its targets: hal_sleep_ms(), hal_delay_us(), hal
 #define SYSTIMER_UNIT0_OP REG(0x60023004)
 #define VALUE_VALID BIT(29)
 #define UPDATE BIT(30)
+#define SYSTIMER_UNIT0_LOAD_HI REG(0x6002300c)
+#define SYSTIMER_UNIT0_LOAD_LO REG(0x60023010)
 #define SYSTIMER_TARGET_HI(n) REG(0x6002301c + 8 * (n))
 #define SYSTIMER_TARGET_LO(n) REG(0x60023020 + 8 * (n))
 #define SYSTIMER_TARGET_CONF(n) REG(0x60023034 + 4 * (n))
@@ -111,6 +160,7 @@ enum { ALARM, DELAY, BEAT }; /* its targets: hal_sleep_ms(), hal_delay_us(), hal
 #define SYSTIMER_UNIT0_VALUE_HI REG(0x60023040)
 #define SYSTIMER_UNIT0_VALUE_LO REG(0x60023044)
 #define SYSTIMER_COMP_LOAD(n) REG(0x60023050 + 4 * (n))
+#define SYSTIMER_UNIT0_LOAD REG(0x6002305c)
 #define SYSTIMER_INT_ENA REG(0x60023064)
 #define SYSTIMER_INT_RAW REG(0x60023068)
 #define SYSTIMER_INT_CLR REG(0x6002306c)
@@ -126,7 +176,9 @@ enum { ALARM, DELAY, BEAT }; /* its targets: hal_sleep_ms(), hal_delay_us(), hal
 #define GPIO_PIN(n) REG(0x60004074 + 4 * (n))
 #define PAD_DRIVER_OPEN BIT(2)
 #define INT_TYPE_SHIFT 7 /* 1: rising, 2: falling, 3: any edge */
+enum { INT_TYPE_LOW = 4, INT_TYPE_HIGH };
 #define INT_TYPE_MASK (7u << 7)
+#define WAKEUP_ENABLE BIT(10)
 #define INT_ENA BIT(13)
 #define GPIO_FUNC_IN_SEL(signal) REG(0x60004154 + 4 * (signal))
 #define SIG_IN_SEL BIT(6)
@@ -214,6 +266,7 @@ enum {
 
 #define RTC_ANA_CONF REG(0x60008034)
 #define SAR_I2C_PU BIT(22)
+#define I2C_RESET_POR_FORCE_PD BIT(18)
 
 /* eFuses, chapter 4: what the factory has written into the first part of the system data */
 #define EFUSE_SYS_PART1(n) REG(0x6000885c + 4 * (n))
@@ -223,6 +276,9 @@ enum {
 #define ANA_WRITE BIT(24)
 #define ANA_BUSY BIT(25)
 #define ANA_GO BIT(26)
+#define ANA_CONF0 REG(0x6000e040)
+#define PLL_CAL_STOPS BIT(2)
+#define PLL_CAL_RUNS BIT(3)
 #define ANA_CONFIG REG(0x6000e044)
 #define ANA_CONFIG2 REG(0x6000e048)
 #define ANA_CONFIG2_HOST 0xb0u /* the ROM clears these whenever it uses the bus */

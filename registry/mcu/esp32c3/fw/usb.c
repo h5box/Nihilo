@@ -15,9 +15,7 @@ static bool there;
  * and all is well then; one that gets no answer tries again. */
 static uint32_t attempts;
 #define TOO_MANY 3u
-#define FOUND_MS                                                                                                       \
-    1000u /* a computer that got its answers takes less, so frames that go on for longer say that it did               \
-           */
+#define FOUND_MS 1000u       /* a computer that gets its answers takes half of it, so longer frames say that it did */
 static uint32_t begun, seen; /* ms: its last reset of the bus, its last frame */
 #define SETTLED_MS 6000u     /* USB 2.0, 9.2.6.1: no request takes more than 5 s */
 #define GIVEN_UP_MS 1000u    /* between two attempts of a computer it is quiet for less */
