@@ -2,7 +2,7 @@
 
 [packages.bulk]
 version = "1.0.0"
-sha256 = "9e172431170e235c4621be425478977b989601adf28e83438db1b2ab1324ce1d"
+sha256 = "ffa407ad6526fdddf59de823bc767e3850fff515217433621875f6327dcbf117"
 
 [packages."comms/can"]
 version = "1.0.0"
