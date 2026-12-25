@@ -83,5 +83,9 @@ All of these refuse programs of others that are right; none makes a false green.
 - A right machine is refused with J020: a contact that opens lets a line rise, an inverter takes the gate away. [NEXT.md, 4; `stop/cases/right-line-that-rises`]
 - Of 2,384 places in random circuits that are cut, 73 are refused as alive, 29 of them for a part of zero ohms at a pin (`stop/left.md`). None of 10,548 that are alive is missed.
 - `examples/joint24`: its package `bulk` says 135 °C and a sheet of 1 April 2022, the document that it links is one of 7 September 2018 and says 125 °C. The comment beside `cb1` says that a ripple of 2.4 V at 10 kHz drives 7 A through all three; by hand from a run it is 11.6 A. No scenario judges three attacks on `enc.angle`.
+- `examples/joint24`: its test of finished boards finds 30 % of 888 mistakes. The slide switch and the plug have no `hand` in their stimuli (docs/FAB.md, "Production test"), so every scenario ends for the jig where
+  one of them is moved, and ten more steps found no room in its time. With `hand` the operator would do it, as with `switch/dip`.
+- `examples/joint24`: which broken part takes the stop away was tried with `nihilo faults` for the parts on the two ways of the stop alone, before two diodes were added to them. The gate driver, the chip, the
+  transceiver, the encoder and the transistors are still to be broken, and the two ways once more.
 - A capacitor between gate and source of a P channel, and an output that holds EN of an LMR16030, are not understood by the search behind a stop.
 - examples/brain/README.md: its "22 %" is to be measured again.
