@@ -116,7 +116,7 @@ static void digital_reset(nh_part *p, chip *c) {
     c->mstatus = MPP;
     c->mtvec = 1;
     c->mpcer = c->mpcmr = c->mpccr = 0;
-    c->bus_error = c->latched = c->lines = 0;
+    c->latched = c->lines = 0;
     c->sources = 0;
     units_reset(p, c);
     if (c->period)
@@ -233,10 +233,10 @@ static void rom_speaks(nh_part *p, chip *c) {
     uart_irqs(c, 0);
 }
 
-/* A real chip says so after a reset over USB, and the true ROM in Espressif's emulator does not after one by software.
- * All of it is more than the FIFO holds, so this comes later. */
+/* A real chip says so after a reset over USB, by software and by the watchdog of a timer group. All of it is more than
+ * the FIFO holds, so this comes later. */
 static void rom_adds(nh_part *p, chip *c) {
-    if (c->cause != RESET_USB_UART)
+    if (resets_rtc(c->cause))
         return;
     rom_puts(p, c, "Saved PC:");
     rom_hex(p, c, c->saved_pc);
@@ -278,7 +278,7 @@ static void start_due(nh_part *p, chip *c) {
         /* TRM 7.1: only a reset of the whole chip reads the strapping pins. DS table 3-2 wants them to hold
          * their level for 3 ms after EN has risen, so they are read at the end of that. */
         if (resets_rtc(c->cause))
-            c->strapping = (c->raw >> 8 & 1) << 2 | (c->raw >> 9 & 1) << 3;
+            c->strapping = (c->raw >> 2 & 1) | (c->raw >> 8 & 1) << 2 | (c->raw >> 9 & 1) << 3;
         if (c->cause == RESET_USB_UART && c->loads) {
             nh_note(p, "the computer holds it in its loader, so it runs no program");
             c->strapping &= ~BIT(3);

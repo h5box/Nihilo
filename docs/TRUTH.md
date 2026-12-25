@@ -53,7 +53,14 @@ watchdog, and reads the box back whole. That write took 44 ms, 77 in the simulat
 **A chip that could be programmed only once.** With `hal_watchdog_start(500)` no second program went in over the USB port: seven attempts
 out of seven failed. The computer resets the chip into its loader, but the watchdog of the RTC, which the driver used, does not know that
 reset and bit 0.56 s later. In the simulation the chip forgot the setting, and it had no loader. Now it keeps the setting and is thrown out after the same 0.56 s
-with the old driver; the new one takes the watchdog of a timer group, which that reset clears. The new one has not yet been on the chip.
+with the old driver; the new one takes the watchdog of a timer group, which that reset clears. With the new one ten attempts out of ten went in.
+If a program switches off the clock of that watchdog, the one of the RTC, which stands behind it, frees the chip after 8 s; that has been tried too.
+
+**A broken program goes on.** A load from an address where nothing is raises no exception: it reads 0. A store to address 0, to the ROM or to the flash is
+lost without a word. The simulation reports each of them as a mistake of the program, and let the core take an exception, after which our
+driver started the program anew. On the chip nothing does that, so now it only reports, and goes on as the chip does. A jump to nowhere, an
+instruction that is none, `ecall` and `ebreak` do raise one, and `mcause` and `mtval` are now those of the chip. A jump into the data
+RAM hangs it until the watchdog bites; the simulation raises an exception there. (`crash`, 23 cases.)
 
 **What it draws.** A meter in the cable of a board, `stairs`, three rounds within 0.05 mA of each other; the 0.8 mA that
 the board takes without the chip are gone from the numbers. The model has the typical currents of the datasheet for "waits" and "works", and since
@@ -134,8 +141,9 @@ So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and n
 - **USB.** This computer, with Windows 11, fetched 4096 bytes in 32.5 ms. After a reset by the watchdog it noticed the port missing mostly
   at once, but sometimes 1 to 3.4 s later, and what the chip said meanwhile was lost. `world/computer` always notices at once.
   It resets the bus twice when it finds the device: frames 72 ms after the first reset, gone after 61 ms with the second, back after 72 more.
-  The simulated one resets once and sends frames after 50 ms. It asks for data only while a program has the port open, the
-  simulated one always. So `hal_usb_given_up()` learns there from the 6 s behind the last reset that all is well.
+  The simulated one resets once and sends frames after 50 ms. Both ask for data only while a program has the port open. So nothing told the
+  driver that a computer had found the device while nobody opened the port, and when that computer switched it off 2.3 s later,
+  `hal_usb_given_up()` was wrong. It now counts the attempts, and takes frames for longer than a second after the second one for a sign that all is well.
 
 ## What was not asked
 

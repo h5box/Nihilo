@@ -474,11 +474,10 @@ static void check_bus(nh_part *p, uint32_t addr, int bytes) {
                  bytes > 1 ? "s" : "", (unsigned)addr);
 }
 
-static void nowhere(nh_part *p, chip *c, uint32_t addr, uint32_t cause) {
+/* It is a mistake of the program. The chip goes on without a word: a real one raised no exception, read 0 and lost what
+ * was written (examples/truth/records/crash-revision-0.4.txt). */
+static void nowhere(nh_part *p, uint32_t addr) {
     nh_fault(p, "there is nothing at the address 0x%08x", (unsigned)addr);
-    c->bus_error = cause + 1;
-    c->bad_address = addr;
-    wait_for(c, WAIT_CORE, c->now);
 }
 
 static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
@@ -495,7 +494,7 @@ static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
             nh_flash_load(p, FLASH_CODE + at, there, (uint32_t)bytes);
         return assemble(there, bytes);
     }
-    nowhere(p, c, addr, 5);
+    nowhere(p, addr);
     return 0;
 }
 
@@ -507,7 +506,7 @@ static void bus_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int by
     check_bus(p, addr, bytes);
     uint8_t *to = memory(c, addr, bytes);
     if (!to)
-        nowhere(p, c, addr, 7);
+        nowhere(p, addr);
     for (int i = 0; to && i < bytes; i++)
         to[i] = value >> (8 * i) & 0xff;
 }

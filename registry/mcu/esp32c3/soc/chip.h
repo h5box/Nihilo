@@ -266,12 +266,10 @@ typedef struct chip {
     uint32_t mstatus, mtvec, mscratch, mepc, mcause, mtval, mpcer, mpcmr;
     uint32_t mpccr; /* count of cycles up to the time `counted_at` */
     nh_time counted_at;
-    nh_time period;     /* of the core */
-    uint64_t sources;   /* that ask, bit = number */
-    uint32_t lines;     /* interrupts of the core that a source asks for */
-    uint32_t latched;   /* rising edges of those, for the type `edge` */
-    uint32_t bus_error; /* mcause + 1 of an access to nowhere that waits to be taken */
-    uint32_t bad_address;
+    nh_time period;   /* of the core */
+    uint64_t sources; /* that ask, bit = number */
+    uint32_t lines;   /* interrupts of the core that a source asks for */
+    uint32_t latched; /* rising edges of those, for the type `edge` */
     enum { AWAKE, IN_WFI, HALTED } sleep;
 
     uint32_t system[SYSTEM_WORDS], matrix[MATRIX_WORDS], rtc[RTC_WORDS];

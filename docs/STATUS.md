@@ -384,13 +384,13 @@ no hubs and no suspend, and leaves a device alone after three attempts, until it
 millisecond and loses a device that was reset for half a second was measured with one computer; others may differ. That one
 sometimes noticed a watchdog's reset only 1 to 3 s later, and what the chip said meanwhile was lost; `world/computer` always notices at once.
 `set pc.loader 1` brings the chip into its loader and `set pc.loader 0` out of it: that shows whether it stays there, but no
-program can be loaded, since the ROM's answers are left out. The watchdog of `hal_watchdog_start()` is now the one of timer group 0, with that of the
-RTC far behind it; that it leaves the USB port alone when it bites is concluded from what a reset by software does, and has not been seen. A
+program can be loaded, since the ROM's answers are left out. A
+jump into the data RAM raises an exception here and hangs a real chip. A
 board that leads the wires straight to a socket does not pass `fab`: what a spark clamp leaves is still too much for
 the chip, and 5 V at a data line feed the board through it. `protection/tpd2s701` holds off both, as in the
 device beside the package, at 1.10 USD; whether the signal is still good behind it nobody has computed or measured. A
 program has to ask `hal_usb_given_up()` now and then, and call `hal_usb_replug()` if so. The chip does not tell a program that a computer
-has configured it: one that opens no port and falls asleep within 6 s of finding the device is taken once for one that has given up. That `hal_half_write()` lets go of the wire within 2 us
+has configured it: one that opens no port and falls asleep within 1 s of finding the device is taken once for one that has given up. One that gets no answers, begins only once or twice and sends frames for longer than 1 s after that is not noticed; what computers do there has been looked at in no real one. That `hal_half_write()` lets go of the wire within 2 us
 holds as long as no interrupt comes in between. Espressif publishes no table of instructions, so what they take is what
 a real chip of revision 0.4 said; the little that is missing stands in [TRUTH.md](TRUTH.md). The ROM leaves the flash at 20 MHz with one data
 line, 14.6 us for every 32 bytes that the cache does not hold, as that chip took. The start-up code sets 80 MHz and two lines,

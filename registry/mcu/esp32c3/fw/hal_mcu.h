@@ -57,6 +57,7 @@
  *
  * hal_usb.h: the serial port that the chip has by itself; it stays there while the program is reset by the
  * computer, by the watchdog, or because of an error of the core. hal_usb_connected() may take 1.1 ms, for it waits for the next frame.
+ * hal_usb_given_up() counts how often the computer has begun: ask for it, or for hal_usb_connected(), ten times a second.
  * After a reset of the whole chip, by EN or by the watchdog that stands behind, the port is away for a moment, and the
  * computer decides when it takes notice: the one with a real chip mostly did at once, but sometimes only 1 to 3 s
  * later, and what the program says meanwhile is lost.

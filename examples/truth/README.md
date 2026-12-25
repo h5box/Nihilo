@@ -21,6 +21,9 @@ may differ. What it lists is a mistake of ours or something about your chip, and
 the revision that `esptool chip-id` tells, and the name of the board. If the chip stays silent after flashing, it has not left its loader:
 unplug it and plug it in again.
 
+On Windows `esptool` 5.7 ends with "Cannot configure port" and exit code 1 each time, because the reset at the end takes the port away. "Hash of data verified"
+is what counts.
+
 | Program | What it asks | Record |
 |---|---|---|
 | `measure` | cycles of instructions from RAM and through the cache, way into an interrupt, delays, converter, UART, SPI, PWM, sleep, watchdog | `esp32c3-*` |
@@ -30,11 +33,11 @@ unplug it and plug it in again.
 | `boot` | what a reset leaves of the RAM and the RTC, what the ROM has not yet sent when `main` begins, how late the system timer is | `boot-*` |
 | `cost`, `cost-more` | what short sequences of instructions take | `cost-*` |
 | `fifth` | when a UART begins to listen: a start bit that is already there, an answer that follows at once | `fifth-*` |
-| `asleep` | what the computer does with the port while it has the device disabled or sleeps, and whether the driver takes that for giving up; the record is of a port that is opened and closed, no computer has slept yet | `asleep-port-*` |
+| `asleep` | what the computer does with the port while it has the device disabled or sleeps, and whether the driver takes that for giving up; one record is of a port that is opened and closed, one of a computer that switches the device off, no computer has slept yet | `asleep-*` |
 | `found` | what the unit of the port shows while a computer finds the device (`steps.json`), and what the computer does with one that never answers (`mute.json`: a computer with a screen says that it does not know the device). **The simulation refuses it**: it does not know the words of the endpoints yet | - |
 | `box` | the black box of `firmware/black-box`: pressed twice, hung until the watchdog bites, read out. `nihilo replay FILE` in its directory plays what stands from `@box` to `@end` | `box-*` |
 | `box-flash` | the same box, written into the flash and read back after the watchdog has bitten | `box-flash-*` |
-| `crash` | what the core says when a program loads, stores or jumps where nothing is, and whether the driver starts it anew. **The simulation reports each of them as a mistake** | - |
+| `crash` | what the core says when a program loads, stores or jumps where nothing is, and whether the driver starts it anew. **The simulation reports each of them as a mistake** and then does what the chip did, but for a jump into the data RAM, which hangs the chip | `crash-*` |
 | `store` | what the controller of the flash does while a sector is erased or a page written | `store-*` |
 | `store-many` | whether 80 blocks written one after the other are all kept | `store-*` |
 | `speed` | every way to read the flash, and how fast it is. **The simulation refuses most of them**: it knows those that our own start-up code uses | `flash-reading-*` |
