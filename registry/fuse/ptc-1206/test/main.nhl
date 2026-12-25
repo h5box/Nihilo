@@ -1,0 +1,24 @@
+// A sensor on a rail of 48 V takes 20 mA: 0.3 V are lost at most, and 1 mV in the supply.
+use fuse/ptc-1206
+use world/bench-supply
+use world/bench-load
+
+device Rail {
+    net RAIL 24V
+    net FED 24V
+    net GND ground
+    RAIL -- f: Ptc1206v60 -- FED
+    harness {
+        supply: BenchSupply
+        supply.P -- RAIL
+        supply.N -- GND
+        FED -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 100ms {
+    at 0s set supply.volts 24V
+    at 1ms set load.amps 20mA over 1ms
+    expect volts FED 23.69V..23.71V from 10ms
+}

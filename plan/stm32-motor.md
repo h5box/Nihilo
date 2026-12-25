@@ -27,5 +27,3 @@ nothing in them may know about it.
 
 Timers beyond 170 MHz and HRTIM of the G474 can wait. There is no referee for these blocks but the
 manual: cite its section at each behaviour that surprises.
-
-Facts: `plan/facts/chips.md`, sections 2, 5, 6, 8 and 9.

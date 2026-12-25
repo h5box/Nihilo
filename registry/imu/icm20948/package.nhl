@@ -95,7 +95,7 @@ part Icm20948 {
         pad 22 rect 0.25mm x 0.52mm at -0.2mm 1.54mm
         pad 23 rect 0.25mm x 0.52mm at -0.6mm 1.54mm
         pad 24 rect 0.25mm x 0.52mm at -1mm 1.54mm
-        pin1 -2.1mm 1mm
+        pin1 -2.15mm 1mm
         keepout 1.7mm x 1.54mm
     }
     body 3mm x 3mm x 1mm color "#202020"

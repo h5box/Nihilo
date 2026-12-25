@@ -3,9 +3,10 @@
 
 mod cli;
 
-use cli::{Dir, codes, nihilo, nihilo_with};
+use cli::{Dir, codes, nihilo, nihilo_with, started};
 use serde_json::{Value, json};
 use std::path::Path;
+use std::time::Duration;
 
 fn fine(v: Value) -> Value {
     assert_eq!(v["ok"], true, "{v:#}");
@@ -37,7 +38,38 @@ fn from_nothing_to_an_order_and_back() {
     assert_eq!(codes(&nihilo(&project, &["deploy"])), ["F040"]);
     let cache = dir.0.join("cache");
     let fab = || fine(nihilo_with(&project, &["fab"], &[("NIHILO_CACHE", cache.to_str().unwrap())]));
+
+    // Whoever asks for the board alone sees it before anybody thinks of its test, and does not wait for a
+    // long one.
+    let mut out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    out.current_dir(&project).env("NIHILO_CACHE", dir.0.join("other")).args(["fab", "--draft"]);
+    let out = out.output().unwrap();
+    let [said, told] = [out.stderr, out.stdout].map(|b| String::from_utf8(b).unwrap());
+    let at = |what: &str| said.find(what).unwrap_or_else(|| panic!("{what}: {said}"));
+    assert!(at("board-top.png") < at("a good board in the jig"), "{said}");
+    assert!(told.contains("assembly mistakes") || told.contains("and `nihilo fab` does it"), "{told}");
+
+    // What the test finds takes longest, and the board does not depend on it: whoever has no patience
+    // for it has a board to order, and hears everywhere what it lacks.
+    let mut early = started(&project, &["fab"], &[("NIHILO_CACHE", cache.to_str().unwrap())]);
+    let there = project.join("build/fab");
+    while !there.join("manifest.json").exists() {
+        assert_eq!(early.try_wait().unwrap(), None, "no package before the end");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    early.kill().unwrap();
+    early.wait().unwrap();
+    assert!(there.join("electronics/sentinel-gerber.zip").exists() && !there.join("test").exists());
+    let report = std::fs::read_to_string(there.join("report/report.md")).unwrap();
+    assert!(report.contains("not counted yet"), "{report}");
+    let gerber = std::fs::read(there.join("electronics/sentinel-gerber.zip")).unwrap();
+    let ready = fine(nihilo(&project, &["deploy"]));
+    assert_eq!((codes(&ready), &ready["result"]["state"]), (vec!["F040"], &json!("waiting for a person")));
+    assert_eq!(fine(nihilo(&project, &["view"]))["result"]["missing"], json!(["plan", "coverage"]));
+
     let packed = fab();
+    assert!(there.join("test/plan.json").exists());
+    assert!(std::fs::read(there.join("electronics/sentinel-gerber.zip")).unwrap() == gerber, "another board");
 
     // A draft says the same of the test of finished boards.
     let env = [("NIHILO_CACHE", cache.to_str().unwrap())];
@@ -192,9 +224,8 @@ fn a_machine_is_packed_with_all_its_devices() {
     assert_ne!(read("firmware/tip.bin"), read("devices/tip/firmware/lever-tip.bin"));
     assert!(text("order.md").contains("| tip | `firmware/tip.bin` | NUMBER=7 |"), "{}", text("order.md"));
     let order = text("order.md");
-    let passed =
-        order.split_once("- `touched` passed\n  - held at 200ms cuts tip/KEY within 10ms  ").and_then(|(_, rest)| rest.split_once('\n'));
-    assert!(passed.is_some_and(|(_, rest)| rest.starts_with("- `falls` passed\n")), "{order}");
+    assert!(order.contains("- `touched` passed\n  - held at 200ms cuts tip/KEY within 10ms  "), "{order}");
+    assert!(order.contains("V\n- `falls` passed\n"), "{order}");
     let pressed = ["\n## The stops\n", "- after `held` tip/KEY has at most ", "mV, whatever the pins of all controllers do; "];
     assert!(pressed.iter().all(|x| text("order.md").contains(x)), "{}", text("order.md"));
     assert!(text("order.md").contains("- on `tip` set `touch` ("), "{}", text("order.md"));

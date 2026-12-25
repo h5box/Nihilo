@@ -202,8 +202,8 @@ typedef struct nh_model {
     /* An input is given a pulse train by nh_pwm(), at the start of the first period that is as `pulses`
      * says. All that change at one moment are told one after the other before any wake() of that
      * moment. hertz 0: it has ended. False: this part wants to see the edges, now and until it calls
-     * nh_pulses_again(). They are on the wire anyway in `exact`, and if one of those who hear it has no
-     * such function. */
+     * nh_pulses_again(). They are on the wire anyway where every pulse counts, in `exact`, and if one of those who hear
+     * it has no such function. */
     bool (*pwm)(nh_part *p, void *state, int pin, const nh_pulses *pulses);
 
     /* The outside world types into a terminal. All bytes of a text come at the
@@ -242,6 +242,14 @@ void nh_pull(nh_part *p, int pin, nh_out pull);
 /* Logic level at the input cell, and the true voltage against ground. */
 bool nh_level(nh_part *p, int pin);
 double nh_volts(nh_part *p, int pin);
+/* Whether the net of the pin leads to another pin. An input at which nothing is hangs between the levels. */
+bool nh_wired(const nh_part *p, int pin);
+
+/* For an input of a chip that sleeps so deeply that the current through its input stage counts, and only then:
+ * whether this input hangs between the levels as things stand now, because nothing holds its net (less than 20 Mohm
+ * to anywhere), or because what holds it does so there. The report of the run names such a pin, S031. False as well
+ * where something is on the net of which nothing says what it does there. */
+bool nh_hangs(nh_part *p, int pin);
 
 /* Current this part draws from a supply pin to its ground, until changed. What
  * its outputs deliver comes on top by itself. */
@@ -401,7 +409,10 @@ void nh_half_bridge_now(nh_part *p, int high, nh_half_now *now);
  * The pin of a `shaft` port turns. All on one net have the same angle; torques, moments of inertia and
  * friction add up. Angles are in rad and are counted on over full turns, positive ones are the
  * same way round for all. What a part says about its shaft holds until it says otherwise, and
- * ends when its supply goes: one that has no supply says it in power(). */
+ * ends when its supply goes: one that has no supply says it in power().
+ *
+ * What a part gives to its shaft, torque times the way turned less its own friction, is no heat in it: that is what it
+ * takes from the circuit less this. */
 double nh_angle(nh_part *p, int pin);
 double nh_speed(nh_part *p, int pin); /* rad/s */
 void nh_torque(nh_part *p, int pin, double newton_metres);
@@ -469,6 +480,8 @@ void nh_console(nh_part *p, uint8_t byte);
  * command sequence the datasheet forbids; it fails the scenario. The same
  * fault from the same place is reported once. */
 void nh_note(nh_part *p, const char *format, ...) __attribute__((format(printf, 2, 3)));
+/* The same, but each `format` only once in the life of a device: for what goes on and on. */
+void nh_note_once(nh_part *p, const char *format, ...) __attribute__((format(printf, 2, 3)));
 void nh_fault(nh_part *p, const char *format, ...) __attribute__((format(printf, 2, 3)));
 
 #endif

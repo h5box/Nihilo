@@ -1,6 +1,6 @@
 //! What is right by all rules and may still surprise whoever wrote the source.
 
-use super::warm::{kelvin, too_warm};
+use super::warm::{kelvin, warm_ways};
 use nihilo_ir::*;
 use serde_json::json;
 
@@ -29,17 +29,19 @@ pub fn remarks(d: &Design, l: &Layout) -> Diags {
     out
 }
 
-/// The place where a current that the source states warms its copper most, if it is too much. A
-/// warning only: that all of it goes between these two parts is a guess, on the safe side.
+/// The place where a current that the source states warms its copper most, if the rule of the
+/// product (P003) finds it. That all of it goes between these two parts is a guess, on the safe side:
+/// a warning where the rule speaks of an error, and a note where it warns.
 fn warmest(d: &Design, l: &Layout) -> Option<Diag> {
-    let found = too_warm(d, &[], l);
+    let found: Vec<Diag> = warm_ways(d, &[], l).into_iter().map(|way| way.finding).collect();
     let first = found.first()?;
-    let more = match found.len() {
+    let ways = found.iter().filter(|f| f.severity == first.severity).count();
+    let more = match ways {
         1 => String::new(),
         n => format!("; {} more ways are too warm", n - 1),
     };
     let text = format!("with all that `amps` says, {}{more}", first.message);
+    let diag = if first.severity == Severity::Error { Diag::warning("F029", text) } else { Diag::note("F029", text) };
     let help = "leave the copper more room: a larger board, `layers 4`, `copper 70um`, or parts with this current closer together and nothing between them";
-    let diag = Diag::warning("F029", text).help(help);
-    Some(diag.data(json!({ "rise_kelvin": kelvin(first), "ways": found.len() })))
+    Some(diag.help(help).data(json!({ "rise_kelvin": kelvin(first), "ways": ways })))
 }

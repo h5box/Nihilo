@@ -9,6 +9,7 @@ brief "JST EH: low headers for cables, 2.5 mm, 3 A on each contact"
 part Eh3 {
     class connector
     brief "JST EH header, 3 pins, 2.5 mm, upright, 3 A; takes the housing EHR-3 with contacts SEH-001T-P0.6"
+    plug "EHR-3"
     pin 1 P1 passive max 3A
     pin 2 P2 passive max 3A
     pin 3 P3 passive max 3A
@@ -33,6 +34,7 @@ part Eh3 {
 part Eh4 {
     class connector
     brief "JST EH header, 4 pins, 2.5 mm, upright, 3 A; takes the housing EHR-4 with contacts SEH-001T-P0.6"
+    plug "EHR-4"
     pin 1 P1 passive max 3A
     pin 2 P2 passive max 3A
     pin 3 P3 passive max 3A

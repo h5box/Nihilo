@@ -156,6 +156,24 @@ TEST(standby_ends_by_the_wake_up_timer) {
     CHECK(get(RCC_RSTSCKR) == 3);
 }
 
+/* An input between the levels takes more than all the rest, an analog one and one with a pull do not. */
+TEST(standby_with_an_input_that_hangs) {
+    static const struct {
+        uint32_t mode;
+        double amps;
+    } modes[] = {{4, 100e-6}, {8, 7.6e-6}, {0, 7.6e-6}, {1, 7.6e-6}, {5, 100e-6}};
+    for (int i = 0; i < (int)(sizeof modes / sizeof *modes); i++) {
+        rig_play(0);
+        set(RCC_APB2PCENR, ON_PORT_C);
+        set(PORT_C + CFGLR, 0x44444044 | modes[i].mode << 8);
+        set(PORT_C + BSHR, 4); /* an open drain lets go */
+        bench_hangs(b, PIN_PC2, true);
+        bench_hangs(b, PIN_PD1, true); /* that of the debugger */
+        into_standby(0);
+        CHECK_NEAR(bench_load(b, PIN_VDD), modes[i].amps, 1e-9);
+    }
+}
+
 TEST(standby_ends_by_a_pin) {
     rig_play(0);
     set(RCC_APB2PCENR, ON_PORT_C | ON_AFIO);
@@ -269,6 +287,7 @@ int main(void) {
     RUN(reset_pin);
     RUN(supply_detector);
     RUN(standby_ends_by_the_wake_up_timer);
+    RUN(standby_with_an_input_that_hangs);
     RUN(standby_ends_by_a_pin);
     RUN(deep_sleep_needs_both_bits);
     RUN(current);

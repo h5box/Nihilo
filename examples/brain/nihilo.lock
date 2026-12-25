@@ -2,15 +2,15 @@
 
 [packages."clock/oscillator"]
 version = "1.0.0"
-sha256 = "0782f78c39625066ceb871085ab6c2ed1c8f7d06219ceed88168ccc43749eda2"
+sha256 = "443735cd79afbdd4487ddce193922f711760f9a2dd65ffc0bd877fdcb9997198"
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "47de4bf9f7e7567345ff99c42120d3807eb8962d46b93f33a27cfcd2ef611f7b"
+sha256 = "76abc8330b13392e02bb052dde74d6d05a6db6fd6d4c3d4c69fd5d77628453aa"
 
 [packages."comms/can-controller"]
 version = "1.0.0"
-sha256 = "3789c94606d36fea7f7d3528e848db238d4dc240e6ff4abe5a033aafd6845ce3"
+sha256 = "ab9b768984d373db2f4244b47e02514b24b7efbd6d6516c48ed8df901e0548af"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -22,11 +22,11 @@ sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
 
 [packages."connector/jst-gh"]
 version = "1.0.0"
-sha256 = "03d6f9c9bd210e8470e344d349056a4c96e0820e732786498d86687144134949"
+sha256 = "8c20d36822b9c97d5beefdf6dd9c594357fbc406658913d2c9d322f8a77fecb4"
 
 [packages."connector/jst-xh"]
 version = "1.0.0"
-sha256 = "c9e5d816056f9d739283a3af892423046caaa5090fdcd1b166569b154dfcd03d"
+sha256 = "2f0f585988670fd0d03b404d7926d1184184dc58d8fbeead974a7484d2620a89"
 
 [packages."connector/raspberry-cm5"]
 version = "1.0.0"
@@ -34,7 +34,7 @@ sha256 = "6c027edf0934d5707e0ccf0346abcdf8216da80624377f6b81824d8d6d88204d"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
-sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
+sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
 
 [packages."diode/b5819w"]
 version = "1.0.0"
@@ -54,15 +54,15 @@ sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
 
 [packages."diode/tvs-both"]
 version = "1.0.0"
-sha256 = "b952ea965c0dde712ac7e21655e83bbb23ddd89e41f4490f60dbea4ebca017e6"
+sha256 = "25d9c1cb0a6f091de4b5e782ef679ebafaa4a5e6d442909673c1e9dc5aa1f712"
 
 [packages."diode/usblc6-2sc6"]
 version = "1.0.0"
-sha256 = "bd437091bf91a6150cd69cb996104168c1b45c692155e39824d13da63ae8c5e0"
+sha256 = "c19a17c8fc2a6677db8ba7aec7aa47ca52dcb4fc6440808e701aa003b533b794"
 
 [packages."fuse/0451"]
-version = "1.0.0"
-sha256 = "3f9ad498e86f31e2038068ee241545056218d9ee6b9633da071ade948ea5f69f"
+version = "1.1.0"
+sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages."imu/lsm6dsv16x"]
 version = "1.0.0"
@@ -82,7 +82,7 @@ sha256 = "d09865fda9733020b76eda9df16de8a37090dc0a52706c3fa974c48955df5fc6"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "d8f18a545145e9d1bf0ad40cee927572cf79c2542a11b05b4f30ee833b2e1b78"
+sha256 = "7cd6e8acda703cd8afe2adef2c170d4a3ae52b0274693fa00abb955f1debad0d"
 
 [packages.module-pulls]
 version = "1.0.0"
@@ -90,15 +90,15 @@ sha256 = "7cd5d64dd09163d7b3a913df6b45a93a560e444c7efae490bd2f3cf81ede64ca"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "b22381cae9261af12dd204be0165efcb416cde4e6ef162ba8490f9e1c0e01b30"
+sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "325758bfe0ff862a35d5345ad563bd7560f52b92199febb7452ea94fabfb0184"
+sha256 = "bb53ce2b4f40359883cf1fe76c1f68d3ae62151199afe258578d9973f5908843"
 
 [packages."power/tps26600"]
 version = "1.0.0"
-sha256 = "c0fd3794d237cd5f955b5b1390291feb52ec12df65a117336d827c80a14fa1b8"
+sha256 = "6a33cbc674fdf648f87766cae199579409de8365007fd916b77a9cd73204dbe3"
 
 [packages.rail]
 version = "1.0.0"
@@ -118,14 +118,14 @@ sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
 
 [packages."world/bench-load"]
 version = "1.0.0"
-sha256 = "aea7e746ab4aa23f98ede2696e536b9dcce8158fc67b0085a2282e27c6475d6a"
+sha256 = "290ddc6f95030f9a109b885a816aa7032cb2733d80063af7d170c4fbf22a70b8"
 
 [packages."world/can-node"]
 version = "1.0.0"
-sha256 = "6563e1c50ec0e2b8c07ab84af8171d2513ef430e2d25c842f88ad39e03c489de"
+sha256 = "1bf1c1affba75ce3631f8eeb0b1366b2745ebd177c352e71cc943a2d625b3acd"
 
 [packages."world/spi-node"]
 version = "1.0.0"
-sha256 = "47a9aeaf9965f56b6b480917ed57218dcdc7fdb053c00facfb65a95b3650524c"
+sha256 = "2539d9113fe732f5c7bcb6c88993e1ddf01449df63f209023d977ee471e58849"
 
 [pins]

@@ -238,8 +238,13 @@ elements only is solved in closed form; everything else gets a nodal solver with
 variable step, generated for exactly this cluster. A cluster that has settled costs
 nothing.
 
-`Fidelity` sets the tolerances, not the equations: `Fast` for everyday runs and
-searching, `Exact` for attacks and the final word. Both are checked against ngspice.
+`Fidelity` sets the tolerances, and whether a bridge with a coil or a motor behind it switches or goes by the mean
+of its period: `Fast` for everyday runs and searching, `Exact` for attacks and the final word, with every pulse. A converter
+makes half a million pulses in a second, so where a circuit has such a bridge the final word is `Fine`, the
+tolerances of `Exact` with the mean. `final_word` decides that from the circuit alone, never from the time it takes.
+What the mean leaves out is measured: `windows` runs the stretch in which the supplies come up and the one with the
+heaviest load from the same snapshot by the mean and, after `Session::every_pulse`, pulse by pulse. All
+are checked against ngspice.
 
 ### Machines
 
@@ -476,7 +481,9 @@ A chip has one flash and one RAM; `McuInfo.windows` names the other addresses at
 are seen: tightly coupled RAM, flash that is mapped twice. `aot/memory.rs` turns an address into a place
 in one of the two, for the translator, and `place_at()` does it in `interp.c`. A constant address in a
 window costs nothing, one that is computed goes the slow way behind the comparison with the RAM itself.
-A model is not asked about addresses in windows. Of the flash only the image has entries in the
+`McuInfo.data_ram`, a second RAM
+for data, is such a window onto the bytes that the model keeps behind those of the first; an instruction is not fetched
+there. A model is not asked about addresses in windows. Of the flash only the image has entries in the
 tables; what is erased behind it is one directive for the assembler, so that 4 MiB cost no time.
 
 With `McuInfo.cache` each line of flash from which code is fetched goes through a cache that replaces the
@@ -570,10 +577,10 @@ function is without one unnoticed. `NIHILO_DRIVERS=uart,stm32g431` runs only wha
 ### A further chip
 
 There are the CH32V003 for the smallest things, the ESP32-C3 for radio, the STM32G031 as a cheap node, the STM32G431
-and STM32G474 for motors and CAN FD, and the STM32F405, which many published motor controllers have. A further one is
-worth its work if it brings what none of these has. It needs a core whose instructions `src/rv32.rs` or `src/thumb.rs`
-decodes (the double precision of an STM32H7 and the Armv8-M of an RP2350 are more than that), and then, each compared with something that
-is not ours:
+and STM32G474 for motors and CAN FD, the STM32F405, which many published motor controllers have, and the RP2354A, whose
+PIO speaks what no other unit does. A further one is worth its work if it brings what none of these has. It needs a
+core whose instructions `src/rv32.rs` or `src/thumb.rs` decodes (the double precision of an STM32H7 is more than that),
+and then, each compared with something that is not ours:
 
 1. The part: pins, pads and alternate functions by a generator in `tools/` from the maker's own data, never typed.
 2. The model from the reference manual, block by block: clocks and their limits, flash and its wait states, pins with their
@@ -936,7 +943,7 @@ wish to be there. Rules for width and distance are ours, not the designer's.
 ### From stages to a package
 
 `fab` runs the stages in the order of their price: laws, firmware, all scenarios in
-`Exact`, layout, rules, enclosure, physics, cost. All of these report together, so that one
+`Exact` or `Fine`, layout, rules, enclosure, physics, cost. All of these report together, so that one
 run shows everything there is to repair. Only when none has an error do the long ones
 follow: the attacks, and if they change nothing in the circuit, test plan, jig and what the
 test is worth. Whatever the stages found out is on the page `build/view.html`, with or
@@ -946,7 +953,8 @@ Layouts, runs of scenarios, attacks, the test of finished boards with what it fi
 verdicts of `evolve` can be repeated to the last digit, so `build/cache` keeps each under
 the hash of all it follows from, this very program included (`nihilo_lab::kept`). A change
 of the board plays no scenario again, a change of one scenario only that one, and neither
-firmware nor scenarios route anything again. Of the attacks each is kept as soon as it is
+firmware nor scenarios route anything again. The proof of a stop of a machine is kept as well, under
+what it reads of it (`read_by_a_proof`): parts, nets, cables and the stop itself. Of the attacks each is kept as soon as it is
 over, so that whoever was interrupted goes on where he was; the places in the source at
 which findings point are not kept but found again. All kinds have room for 1 GB each; what
 has not been used for longest goes first. Whatever is kept there carries a hash of its own:
@@ -1027,6 +1035,12 @@ A variant gets an image of its own if its firmware would read something else in
 first one, with their own values from `Session::start`. Runs at the ends of a tolerance
 always keep the image, because that is what will be flashed. Verdicts without findings
 are kept.
+
+**faults** puts each fault of `list.rs` into a running device. Values are set by `Session::param`, pins open
+and touch by switches of which `image.rs` puts up to 16 into one image, so that 25 circuits need one. Each image plays every story once sound:
+that gives the snapshots from which the faults begin and what they are compared with. `watch.rs` judges the promises step by
+step, `told.rs` whether anybody could notice, `moments.rs` chooses when. The rounds: one moment, the
+other moments, the next start with second faults and accidents, what is excluded.
 
 **redteam** makes first what is cheap and often deadly (`Attack::first`: a spark into each contact, a
 wire that slips to the contact beside, a supply the wrong way round) and `fab` makes these even for a board
@@ -1220,7 +1234,9 @@ programming pin and the line on which the board sends (`Q008` names the net that
 without). `SerialPort::rx` is empty if no contact reaches the line on which the board listens:
 then the jig hears the firmware and does not talk to it. With several controllers each needs the
 programming tool on a contact of its own; the jig writes one after the other, and the board runs
-only when the last has its firmware. The line it listens to is the one that leads to a terminal.
+only when the last has its firmware. The line it listens to is the one that leads to a terminal, or to a
+node of `world/serial-node`: with `SerialPort::pair` `tx` and `rx` are wires A and B of an RS-485 bus, with `hex` texts are
+bytes written as numbers.
 
 `TestPlan` says what happens, in the order that protects the board: resistances and
 capacitances while it is off, power with a current limit, voltages, supply current, firmware,
@@ -1240,7 +1256,9 @@ of simulations:
    shares), in the room (15 to 35 °C), in the supply of the jig (±2 %) and in what else the
    world does to them: anything within `StimulusDef::bench`, or where a package does not say
    what there is on a test bench, within the whole range. What a scenario changes and no package
-   says anything about stays as it starts, and the plan says so (`Q010`). As many boards as
+   says anything about stays as it starts, and the plan says so (`Q010`). What a switch lets through
+   (`operating` from 0 V on) is no scatter of a voltage that it makes. The current limit of the supply is twice what the
+   nominal board takes, or what it takes with those states at their ends. As many boards as
    the next power of two are simulated, each value at one edge or the other as a Hadamard
    matrix says. That gives the effect of every value by itself, their sum the worst board, and
    the two boards at the ends of every chosen reading are simulated as well. What follows

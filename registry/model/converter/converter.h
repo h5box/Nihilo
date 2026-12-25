@@ -118,7 +118,6 @@ typedef struct converter_state {
     double back;    /* volts at FB when `against` was last known */
     double amps;    /* in the coil at the last decision */
     double henries; /* of the coil */
-    double sure;    /* most volts that have told so, as a share of those at VIN */
     double least;   /* amperes below which pulses were left out at the last decision */
     bool first;     /* pulse after a pause, which began without current */
     int pulses;     /* that still have to come before the next pause */
@@ -181,10 +180,12 @@ static inline void converter_next(nh_part *p, const converter_numbers *k, conver
 }
 
 /* What is smaller is left as it is, for every change costs a new solution of the circuit: the error at
- * FB, as a share of its value, which is far less than the makers promise; the share of a period; what
- * the converter draws for itself, as a share of it. */
+ * FB, as a share of its value, which is far less than the makers promise; the share of a period, and
+ * that of the mean of many, which would swing about a small load with larger steps; what the converter
+ * draws for itself, as a share of it. */
 #define CONVERTER_CALM_VOLTS 0.0015
 #define CONVERTER_CALM_SHARE 0.003
+#define CONVERTER_CALM_MEAN 0.001
 #define CONVERTER_CALM_DRAWN 0.1
 
 static inline void converter_draw(nh_part *p, converter_state *s, double amps) {
@@ -201,8 +202,8 @@ static inline void converter_share(nh_part *p, const converter_numbers *k, conve
 #ifndef CONVERTER_DIODE
     (void)k;
 #endif
-    double change = share - s->share;
-    if (share != 0 && share != 1 && change < CONVERTER_CALM_SHARE && change > -CONVERTER_CALM_SHARE)
+    double change = share - s->share, calm = s->switches ? CONVERTER_CALM_SHARE : CONVERTER_CALM_MEAN;
+    if (share != 0 && share != 1 && change < calm && change > -calm)
         return;
     if (change != 0) {
 #ifdef CONVERTER_DIODE
@@ -391,14 +392,11 @@ static inline double converter_ask(nh_part *p, const converter_numbers *k, conve
  * period and has to: the first pulse after a pause tells, for it starts from nothing. */
 static inline void converter_learn(const converter_numbers *k, converter_state *s, double in, double back, double amps,
                                    double step) {
-    double moved = back - s->back, across = converter_mean(s->share, in) - s->against;
-    /* With less than this the resistances decide what flows. `against` is an estimate, so a small difference to it
-     * tells little: what an output near ground has told at the start is not forgotten for that. And a short or a load
-     * that comes within the pulse lets the current rise as if the coil were a small one. */
-    if (across > 0.02 * in && across > 0.4 * s->sure * in && amps > 5e-3 && moved > -0.05 * k->volts) {
-        s->sure = across / in > s->sure ? across / in : s->sure;
+    double across = converter_mean(s->share, in) - s->against;
+    /* With less than this the resistances decide what flows. And if the output has fallen within the pulse, as in a
+     * short circuit, more has flowed than its voltage before explains: the coil would seem to be a small one. */
+    if (across > 0.02 * in && amps > 5e-3 && back > s->back - 0.05 * k->volts)
         s->henries = converter_between(across * step / amps, k->henries / 10, k->henries * 10);
-    }
     s->first = false;
 }
 

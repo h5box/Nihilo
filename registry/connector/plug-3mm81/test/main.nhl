@@ -1,0 +1,84 @@
+// Every contact of the four headers carries 24 V to its neighbour's load, at the current that IEC allows.
+use connector/plug-3mm81
+use world/bench-supply
+
+part Drain7 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 7 }
+}
+
+device Test {
+    net GND ground
+    j2: Plug2
+    net V2 24V
+    j2.P1 -- V2 -- t2: TestPoint
+    j2.P2 -- GND
+    j3: Plug3
+    net V3 24V
+    j3.P1 -- V3 -- t3: TestPoint
+    j3.P2 -- GND
+    j3.P3 -- GND
+    j4: Plug4
+    net V4 24V
+    j4.P1 -- V4 -- t4: TestPoint
+    j4.P2 -- GND
+    j4.P3 -- GND
+    j4.P4 -- GND
+    j6: Plug6
+    net V6 24V
+    j6.P1 -- V6 -- t6: TestPoint
+    j6.P2 -- GND
+    j6.P3 -- GND
+    j6.P4 -- GND
+    j6.P5 -- GND
+    j6.P6 -- GND
+    harness {
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- GND
+        l2: Drain7
+        l2.P -- V2
+        l2.N -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+        l3: Drain7
+        l3.P -- V3
+        l3.N -- GND
+        s4: BenchSupply
+        s4.P -- V4
+        s4.N -- GND
+        l4: Drain7
+        l4.P -- V4
+        l4.N -- GND
+        s6: BenchSupply
+        s6.P -- V6
+        s6.N -- GND
+        l6: Drain7
+        l6.P -- V6
+        l6.N -- GND
+    }
+    board {
+        size 90mm x 70mm
+        screws "M2.5" inset 3.5mm
+        place j2 edge left
+        place j3 edge right
+        place j4 edge top
+        place j6 edge bottom
+    }
+    enclosure { above 2mm }
+}
+
+// The supply has 0.05 ohm and may be 10 % off.
+scenario loaded for 50ms {
+    at 0s set s2.volts 24V
+    expect volts V2 21.2V..26.4V from 10ms
+    at 0s set s3.volts 24V
+    expect volts V3 21.2V..26.4V from 10ms
+    at 0s set s4.volts 24V
+    expect volts V4 21.2V..26.4V from 10ms
+    at 0s set s6.volts 24V
+    expect volts V6 21.2V..26.4V from 10ms
+}

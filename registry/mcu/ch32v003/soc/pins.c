@@ -123,7 +123,9 @@ static void pad_seen(nh_part *p, chip *c, int pad, bool high) {
     int line = pad & 7;
     if (exti_port(c, line) == pad >> 3)
         exti_edge(c, line, high);
-    if (!c->standby)
+    if (c->standby)
+        supply_current(p, c);
+    else
         pins_inputs(p, c);
 }
 
@@ -184,6 +186,18 @@ static void pads_refresh(nh_part *p, chip *c) {
         port_sort(c, port);
     for (int pad = 0; pad < PADS; pad++)
         pad_refresh(p, c, pad);
+}
+
+/* Whether a pad whose Schmitt trigger is on hangs between the levels. Each is asked, because each is named. The
+ * one of the debugger does not count until the program takes it: the notes on standby of ch32fun leave it as it is and
+ * measure what the datasheet says. */
+static bool inputs_hang(nh_part *p, const chip *c) {
+    bool any = false;
+    for (int pad = 0; pad < PADS; pad++) {
+        if ((BONDED & c->digital & BIT(pad)) && c->drive[pad] == NH_Z && !(pad == PD1 && pad_taken(c, pad)))
+            any |= nh_hangs(p, pin_of_pad[pad]);
+    }
+    return any;
 }
 
 /* The input cell of a pad reports a new level. */

@@ -52,6 +52,29 @@ static void takes_time(void) {
     serve();
 }
 
+static void cut(void *arg) {
+    (void)arg;
+    dark = true;
+    rig_off();
+}
+bool program_cut(void (*f)(void), nh_time t) {
+    bool ended = false;
+    if (!setjmp(end)) {
+        at(bench_now(b) + t, cut, NULL);
+        f();
+        ended = true;
+        run_for(t);
+    }
+    return ended;
+}
+void program_again(void) {
+    dark = false;
+    running = NO_HANDLER;
+    run_for(NH_S);
+    rig_on();
+    hal_init();
+}
+
 /* An interrupt can come between reading a register and writing it. */
 uint32_t io_get(uint32_t address) {
     uint32_t value = get(address);
