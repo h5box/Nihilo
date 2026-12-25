@@ -94,6 +94,8 @@ tests! {
     a_weight_is_not_a_hand "weight"
     a_joint_is_calibrated_through_the_hub "calibrates"
     what_held_a_joint_early_is_forgotten "early"
+    three_servos_from_the_factory_get_their_numbers "number-servos"
+    the_first_way_is_a_slow_one "slowly"
     clear_lets_no_arm_fall "clear-holds"
 }
 

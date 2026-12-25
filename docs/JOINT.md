@@ -143,7 +143,8 @@ machine that cannot move without it by more than half a turn of a rotor.
 
 `firmware/joint-group` sends every joint its place, speed and torque in each tick, 500 times a second for six joints:
 at 1 and
-5 Mbit/s a frame of 16 bytes takes up to 70 us, so that the twelve of a tick fill 40 % of the bus. A goal for all of them may come at any time.
+5 Mbit/s a frame of 16 bytes takes up to 70 us, so that the twelve of a tick fill 40 % of the bus. A goal for all of them may come at any time. `pace`, from 0 to 1, slows down what the
+next goals begin.
 
 | what happens | what the group does |
 |---|---|

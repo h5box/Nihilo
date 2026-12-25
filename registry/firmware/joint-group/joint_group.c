@@ -40,7 +40,7 @@ static bool sound(const joint_group_config *c) {
 bool joint_group_init(joint_group *g, const joint_group_config *config) {
     if (!sound(config))
         return false;
-    *g = (joint_group){.config = *config, .joints = config->joints, .waits_for = -1};
+    *g = (joint_group){.config = *config, .joints = config->joints, .pace = 1, .waits_for = -1};
     for (int i = 0; i < g->joints; i++)
         g->unheard[i] = config->missing;
     return true;
@@ -106,8 +106,10 @@ void joint_group_alive(joint_group *g) {
 
 static void set_out(joint_group *g) {
     motion_limits limits[JOINT_GROUP_MOST];
-    for (int i = 0; i < g->joints; i++)
+    for (int i = 0; i < g->joints; i++) {
         limits[i] = g->config.member[i].limits;
+        limits[i].velocity *= g->pace;
+    }
     motion_together(g->way, g->now, g->to, limits, g->joints);
     g->ticks = 0;
 }

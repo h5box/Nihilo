@@ -50,7 +50,10 @@ ones at about 1 A each, for a 12 V supply of 3 A.
    silent, out of its range, has a fault or does not know its place.
    `start 1` holds only joint 1, and `start 1 3` two of them: the others stay off and need not be there. For a first test on
    a bench. `go` still takes six numbers and does not look at those of the others.
-3. `go A B C D E F` moves all six so that they arrive together; `there` follows.
+3. `go A B C D E F` moves all six so that they arrive together; `there` follows. After power-up they go with a tenth of the speeds in
+   the table above: `speed 100` allows all of it, from the next `go` on.
+   **A computer that dies stops nothing by itself**: the arm goes on to its last goal and is held there. A program should write
+   `watch 500` before its first `go` and then a line, such as `where`, at least every half second: without one the arm comes to rest.
 4. The emergency stop cuts 24 V and 12 V without the hub: that is up to the board. The hub sees the
    line, sends the stop once and says `stopped: the stop is pressed`. **Without power the arm falls, and
    nobody may stand or reach below it.** How fast this one falls is not computed here. A smaller arm of six such servos has
@@ -64,8 +67,8 @@ ones at about 1 A each, for a 12 V supply of 3 A.
 6. After any stop only `clear`, then `start`, move it again; releasing the button does not. **`clear` does not let go**: an arm
    that is held stays held until `start` or `off`, and **`off` lets it fall**. A joint that had let go by itself comes back with
    `start`, where it is by then.
-7. After the button or a loss of power the joints on CAN have forgotten their place: `where` says `?` for them, and `here A B C`
-   comes before `start` again.
+7. After the button or a loss of power the joints on CAN have forgotten their place: `where` says `?` for them. Lift the arm into a
+   pose that you know, then `clear`, `here A B C`, `start`. By eye is enough: `here` has to be right within 12°, half a turn of a rotor.
 
 `fw/hub.h` lists all lines.
 
@@ -92,7 +95,8 @@ supply and says what happened.
 
 A monitor measures what flows behind the switch and opens it within some 0.2 ms, without the program once that has set it up at the start: above 8 A while the
 capacitors behind it fill, above 20 A afterwards. The hub says `power: short circuit behind the switch: clear` and does not try again
-by itself. After each opening the voltage behind the switch has to fall. Where it does not within 3 s, a transistor has died with a short:
+by itself. A supply that jumps up by some volts at once, such as a battery that is plugged in under voltage, fills the capacitors with as
+much current and is called a short as well. After each opening the voltage behind the switch has to fall. Where it does not within 3 s, a transistor has died with a short:
 `power: the switch does not open: pull the plug`, and it is never told to close again. `power` gives the voltages of the
 supply, of the joints and of the servos.
 
@@ -109,13 +113,14 @@ stop for a small arm on a table, not a safety function of any standard.
 
 ## Cables
 
-- **The supply**: 24 V, 10 A, XT30, copper of 1.5 mm². The fuse on the board breaks 300 A at 24 V and no more: a battery that gives more
+- **The supply**: 24 V, 10 A, XT30, copper of 1.3 mm² (AWG 16) or 1.5 mm². The fuse on the board breaks 300 A at 24 V and no more: a battery that gives more
   in a short needs a fuse of its own at its terminals.
-- **To the joints**: a cable of its own for each, XT30 at both ends, with 1.5 mm² for plus and for minus, the first two at most 0.5 m
-  and that to the elbow 0.7 m. AWG 16, 1.3 mm², is the thinnest that will do: the hub's fuse of 15 A protects it, so the cables need none; thinner ones would. Never put a
+- **To the joints**: a cable of its own for each, XT30 at both ends, with 1.3 mm² (AWG 16) for plus and for minus, the first two at most 0.5 m
+  and that to the elbow 0.7 m. The hub's fuse of 15 A protects that copper, so the cables need no fuse of their own; thinner ones would. Never put a
   joint on a supply directly: nothing would protect its cable.
 - **Minus first.** Ground also runs through contact 4 of the thin bus cable. If the minus of a joint is loose in its XT30, the current
-  of its motor takes that way, 10 A through a contact for 1 A. Pull on each wire before you use it.
+  of its motor takes that way, until the resettable fuse in it on the joint's board trips at 1 A (docs/JOINT.md, "The board"): then the joint
+  has no ground and lets go. Pull on each wire before you use it.
 - **The bus** goes from joint to joint, `CANH` and `CANL` twisted. The resistor of 120 ohm at its far end is switched on in the last joint
   only.
 - **One source for the line of the stop.** The hub feeds it with 5 V, and other boards may do the same, such as one with a computer for the robot. Two on one cable hold it
@@ -131,4 +136,9 @@ Nobody has built it yet; these are the values of the simulation.
 3. The lamp blinks fast. Press the button and let it go: now it flashes once a second, and `power` says about 24, 24 and 11.8.
 4. Press the button: joints and servos go to 0 within some seconds. A voltage that stays is a fault of the board.
 5. Before the first servo put a loose lead into its header: black is ground, red 12 V, and the third is the signal.
-6. Give each joint its number with one joint at a time on the bus: all leave the factory as number 1.
+6. Give each joint on CAN its number with one joint at a time on the bus: all leave the factory as number 1.
+7. **The servos leave the factory as number 1, too**, and three with one number talk over each other. Plug in one alone, in any of the
+   three headers, and write `servo 4`; then the next one alone and `servo 5`, and the third with `servo 6`. Each is answered by `ok` within
+   0.1 s. The hub refuses when it hears two different numbers; two with the *same* number answer as one, and it cannot tell.
+8. Before the forks are screwed on: turn the shaft of servo 4 by hand to where the wrist shall be at 0° and write `middle 4`; the same for
+   5 and 6. The fork sits on 25 teeth, 14.4° apart: this takes the up to 7° that are left. The servo keeps both without a supply.

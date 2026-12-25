@@ -113,6 +113,36 @@ fn no_pin_holds_the_stop() {
     }
 }
 
+/// The hub numbers a servo as it comes out of the box, and says where its middle is, over the real wire: its own words
+/// come back on it.
+#[test]
+fn a_servo_from_the_box_gets_its_number() {
+    let dir = arm_of("examples/arm6/hub", "arm-number");
+    let path = dir.0.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let boxed = source.replace("Sts3215C018(id: 6)", "Sts3215C018(id: 1, angle: 20)");
+    let alone: Vec<&str> = boxed.lines().filter(|l| !["w4", "w5"].iter().any(|w| l.trim_start().starts_with(w))).collect();
+    assert_eq!(alone.len() + 4, source.lines().count());
+    let more = "
+scenario numbered for 1300ms {
+    set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
+    at 400ms send pc \"middle 6\\n\"
+    expect pc \"no: the servo does not say what it was told: once more\" by 600ms
+    at 600ms send pc \"servo 6\\n\"
+    at 800ms send pc \"middle 6\\n\"
+    at 1000ms send pc \"where\\n\"
+    expect pc \"ok off ? ? ? ? ? 0.\" by 1100ms
+    at 1100ms send pc \"power\\n\"
+    expect pc never \"understood\"
+}
+";
+    std::fs::write(&path, alone.join("\n") + more).unwrap();
+    let v = nihilo(&dir.0, &["sim", "numbered"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+}
+
 /// Two servos with the same number, as they come out of the box. It is no scenario of the device: the
 /// servos fight each other, and no board helps their levels.
 #[test]

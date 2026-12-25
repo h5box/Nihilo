@@ -63,6 +63,8 @@ typedef struct {
     joint_group_state state;
     joint_group_reason reason;
     int who;
+    /* 0..1 of their fastest speed for what joint_group_go() begins; yours to write. 1 after joint_group_init(). */
+    float pace;
     float feed[JOINT_GROUP_MOST]; /* Nm to add, such as against the weight; yours to write */
     joint_can_answer answer[JOINT_GROUP_MOST];
     motion_state now[JOINT_GROUP_MOST]; /* where they should be */

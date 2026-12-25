@@ -468,6 +468,7 @@ scenario moves for 3s {
     at 80ms set estop.pressed 0
     at 500ms send pc "here 0 0 0\n"
     at 600ms send pc "start\n"
+    at 650ms send pc "speed 100\n"
     at 700ms send pc "go 40 -20 30 25 -15 20\n"
     expect pc "there" by 2500ms
     at 2600ms send pc "where\n"
@@ -529,6 +530,7 @@ scenario stops for 3s {
     at 80ms set estop.pressed 0
     at 500ms send pc "here 0 0 0\n"
     at 600ms send pc "start\n"
+    at 650ms send pc "speed 100\n"
     at 700ms send pc "go 60 0 0 40 0 0\n"
     at 1s set estop.pressed 1
     expect base "lets go" by 1005ms
