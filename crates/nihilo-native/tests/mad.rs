@@ -123,7 +123,7 @@ fn every_pin_does_what_it_is_told() {
     s.run_until(0.05).unwrap();
 
     // Every pin of a chip has another word, and which one it is changes from turn to turn.
-    let words = [Does::Low, Does::High, Does::Toggles, Does::Open, Does::Opposite, Does::Low, Does::Pulled];
+    let words = [Does::Low, Does::High, Does::Toggles, Does::Open, Does::Opposite, Does::Slow, Does::Low, Does::Pulled, Does::SlowOpposite];
     let mut wrong = Vec::new();
     for turn in 0..words.len() {
         let mut turns = Vec::new();
@@ -162,6 +162,8 @@ fn every_pin_does_what_it_is_told() {
                     }
                     // 25 kHz for 2 ms have 100 edges.
                     Does::Toggles | Does::Opposite => (85..=115).contains(&n.edges),
+                    // 1 kHz has 4.
+                    Does::Slow | Does::SlowOpposite => (3..=5).contains(&n.edges),
                 };
                 if !right {
                     let name = &d.def(chip.part).pins[*pin].name;

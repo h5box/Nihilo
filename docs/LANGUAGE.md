@@ -628,7 +628,8 @@ what `expect` measures. The act of a `when` is written as in a scenario, without
 package must have `rating { theta-ja .. }`, or its model tells it (`tells temperature`, under "Packages").
 
 `nihilo faults` lists what can break and in which ways, `nihilo faults q` that of one part. `exclude` takes the same
-words, or the path of a part for all of its faults. It does not play them yet: so far nothing judges these promises.
+words, or the path of a part for all of its faults. It does not play them yet. What judges these
+promises so far is `nihilo redteam`, with firmware that has gone mad (R018).
 
 ## Machines
 

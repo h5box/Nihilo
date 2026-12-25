@@ -1151,6 +1151,12 @@ firmware and gives it the wired pins. What each pin does stands in its RAM, and 
 RAM proves that it runs: a pattern counts only for as long as all controllers do that still can. After the press all pins are low, so that nothing
 from before is taken for something new, and a snapshot of that moment lets each pin be tried alone.
 
+A single device (`nihilo-lab/src/redteam/mad.rs`) plays its scenarios with that firmware, once for each way to hold the pins, from the start and
+without what `Send` and the promises to a terminal would mean to sound firmware. The run stops every 10 ms, or ten times in the shortest `within`,
+for its numbers and to tell the pins again. A promise with `within` is broken by pieces that were outside from beginning to end and
+last longer together; without it an extreme decides, and for currents and frequencies the average of the last second. Pins move at 1 kHz there, because an edge
+costs as much as a millisecond of rest.
+
 ### Steps from outside
 
 `nihilo step` lets a program outside close a loop around a device or a machine: a policy that is trained, a

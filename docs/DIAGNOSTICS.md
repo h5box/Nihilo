@@ -1883,6 +1883,23 @@ All wires of a cable were open for 10 ms, as a plug is that somebody hits, and w
 from 100 ms later on does not come true. A device that lost its supply has to start again by itself, one that lost its
 partner has to listen again, and whoever commands them has to notice that they begin anew.
 
+### R018 - Firmware gone mad breaks a promise
+
+`nihilo redteam` (`nihilo redteam mad` for this alone) replaces the firmware of all controllers of a device by one that holds each pin in
+some way for a whole scenario: all open, pulled up, low, high, at 1 kHz, every other one against the rest, then each alone low
+with the others high, high with the others low, and at 1 kHz with the others high.
+
+- An error: something that `safety { .. }` promises does not hold then. The message has the worst value, the moment at which the promise was
+  broken for the first time, and the simplest way to hold the pins that is as bad as the worst, but for a hundredth. A second barrier
+  is often blind because a pin sits on its node: a resistor between them, large against those of the node, or a barrier of its own helps.
+- A warning: a part of the harness said what the scenario promises that it never says, such as a model of a hand that calls "over 46C". A
+  scenario may promise what only sound firmware keeps, so this decides nothing. What has to hold whatever the firmware does belongs into `safety`.
+- R003 beside it names other parts than the controller that the pins load beyond their ratings in the worst second, also as a warning.
+
+Judged are scenarios with one device that `safety` does not call accidents, and only if something is promised in this sense; a promise after `when` only in scenarios
+in which that act comes. Currents and frequencies are averages over a second, or with `within` over a hundredth of a second and less. That nothing is found does not mean that there is nothing: a
+circuit that wants a beat may need another one than 1 kHz, two pins against all others are not tried, and firmware is mad from the beginning, not in the midst of its work.
+
 ## Records of real devices
 
 `nihilo replay FILE` plays what the black box of a device has written (`firmware/black-box`) to the
