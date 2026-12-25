@@ -888,8 +888,11 @@ SO-101 make of a controller that was tuned on ideal joints has been
   dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
   that shows as the distance that is reported with it.
 - The bodies of a machine take a gear that gives way as damped by a twentieth of the critical value, which is an estimate. What is lost
-  in a gear is taken as dry friction, so one with less than half its power left locks itself. Links of a machine pass
-  through each other.
+  in a gear is taken as dry friction, so one with less than half its power left locks itself: at rest only its motor moves it, and it
+  carries what hangs on it. Links of a machine pass through each other.
+- `nihilo motion` writes the friction and the limit of each motor into MJCF and URDF. An arm of 1 kg with an Mj5208 behind 20:1 falls
+  in MuJoCo within 0.5 degrees of our own simulation over one second (25 December 2026, by hand). Cogging and friction that follows
+  the load are not in the file.
 - `nihilo step` moves a device or a machine on for a program outside, and `python/nihilo_gym` makes environments of
   Gymnasium of it. It plays bytes, stimuli, voltages and the joints of a machine, and has no camera; wires
   of cables cannot be cut there. Each environment is a process of its own, and none runs on a graphics card.
@@ -1250,7 +1253,8 @@ attacked and not built. `hub.c` has also moved three joints with their own firmw
 firmware. Two seconds of it have been simulated: it moves, meets something that holds it, loses its bus, is stopped. On the whole way its joints are
 within 0.3 degrees of MuJoCo, except where something holds the elbow, which nobody compared. Both sides take masses, friction and
 gears from the same packages, and these are estimates in part. Not done: minutes of work and the heat of them, the calibration of a joint that hangs in the arm, an attack on the whole, play and springiness of the gears,
-the ground that a cable lifts. Its cables have lengths that nobody has laid. Nobody has built any of it.
+the ground that a cable lifts. Its cables have lengths that nobody has laid. Nobody has built any of it. What comes next: a relay on
+the board of a joint that shorts the motor when it has no supply, so that a stopped arm sinks instead of falling; how exact the hand is, with the play of the gears.
 
 ## New firmware over the bus
 
@@ -1342,7 +1346,7 @@ and the `report.md` of a package have the rows about the parts of the device.
 | 74LVC, 74AHCT, 74HC, TXS, TXB | one output resistance for each family; an input between its levels keeps what it was. Left out: the current of each change, and that the TXS0108E changes its pull-ups |
 | CD4051B, CD4052B, CD74HC4067, 74LVC1G3157 | the resistance goes with the supply and not with the signal. Left out: the charge that a switch injects |
 | ADS1115, MCP3008 | no noise, no error of scale or offset. Left out: the SMBus alert response and the high-speed mode of the ADS1115 |
-| LM393, LM339, LMV331 | two delays, for a hardly enough and for a large difference; a jump out of rest is seen up to 5 us late. Left out: input currents beyond the leakage, noise, chatter at a slow input |
+| LM393, LM339, LMV331 | two delays, for a hardly enough and for a large difference; a jump out of rest is seen up to 5 us late. Left out: input currents beyond the leakage, noise, chatter at a slow input. LM393 and LM339: with both inputs less than 1.5 V below the supply the output is low, as with the classic chip and with those that TI makes now; onsemi does not say it, and some that TI made in between go high |
 | MCP6001, MCP6002, TLV9002, TLV9062, OPA333, OPA2333, LM358, LM324, LMV321, LMV358, NE5532, TL072, OP07C | one bandwidth, slew rate and output resistance at every supply, load and temperature, typical ones; one offset for all channels of a part; what they give and take at the output is one number, the lower one. Left out: noise, drift, limited rejection of common mode and supply, that an LM358 or LM324 sinks only some 50 uA below 0.2 V and distorts around zero current, that a capacitor at the output makes many of them oscillate, the diodes between the inputs of NE5532 and OP07C, the phase reversal of a TL072, the offset pins of the OP07C. Inputs outside their range are a fault, looked for every 0.1 ms once the supply rests. NE5532, TL072 and OP07C with one supply: only up to half of their highest voltage |
 | INA333, AD620 | made of their three amplifiers and their resistors, typical values. Left out: noise, drift, limited rejection of common mode, a slower output at high gain, the range of REF, the 25 V that the inputs of the AD620 bear between each other; its bandwidth at a gain of 10 is 0.7 MHz instead of 0.8 MHz |
 | ADS1256 | a result is the voltage at the end of the conversion, without the filter and without noise. RDATAC works with wires that firmware moves, not through an `spi` port. Left out: the current into the inputs without the buffer, 150 kohm by the gain; the reset by a pattern at SCLK; whether a crystal is there |
@@ -1354,7 +1358,6 @@ and the `report.md` of a package have the rows about the parts of the device.
 | DAC8552 | the output is there at once instead of after 8 us. Left out: errors other than an offset |
 | MCP4725, MCP4728 | the output is there at once instead of after 6 us and has no error |
 | W25Q flash, M24C, AT24C and FM24 memories | the output resistance of the W25Q. Left out: two and four wires, what the protection bits protect, wear. The W25Q holds at most 128 KB that are not empty, and says so |
-| LM393, LM339 | with both inputs less than 1.5 V below the supply the output is low, as with the classic chip and with those that TI makes now; onsemi does not say it, and some that TI made in between go high |
 | NE555 | its comparators see a pulse at TRIG only if it lasts 2 us. Left out: the current of each change at the output |
 | DS3231 | its oscillator runs at once, and its temperature follows at once. Left out: what the aging register changes, and the spread of the crystal |
 | PCF8563 | whether a crystal is there: it runs without one, 0.3 s after power, an estimate. Below 1.8 V, where its bus is not sure, it answers and says so; what its bus takes is not in its current. Left out, and the model says so: the test mode with a clock at CLKOUT |
@@ -1369,7 +1372,7 @@ and the `report.md` of a package have the rows about the parts of the device.
 | TS-1187A | the contact bounces for up to 10 ms, as in a comparable switch of another maker |
 | TS-1088, MSK12C02, SK12D07 | as the TS-1187A; the MSK12C02 joins nothing for 5 ms while it moves, the SK12D07 all three contacts, both estimates of the time. More than 20 mA between the outer contacts then are a fault |
 | TTP223-BA6 | 0.5 s from the supply to the first measurement, and that a finger that is there in that moment is no touch, are estimates. Left out: how electrode, capacitor and cover share the sensitivity |
-| Pololu 4743 and 4753 | inductance and the weight of the rotor; that the gear loses the same share either way; which of A and B is first; that more than 2.45 Nm is too much after 100 ms. Its copper stays cold: a motor under much load turns up to a fifth faster than the maker measured it, and takes a fifth more current when it stalls. Left out: play in the teeth, and that it burns when it stalls for seconds |
+| 4743, 4753 | motors of Pololu: inductance and the weight of the rotor; that the gear loses the same share either way; which of A and B is first; that more than 2.45 Nm is too much after 100 ms. Its copper stays cold: a motor under much load turns up to a fifth faster than the maker measured it, and takes a fifth more current when it stalls. Left out: play in the teeth, and that it burns when it stalls for seconds |
 | ATO-POB-S040 | inductance, the current that draws the spring off (0.6 of the usual) and the one that no longer holds it (0.2); that the page means milliseconds where it writes "m/s"; that it brakes a turning shaft with the 0.32 Nm of a standing one. Left out: its heat when it does |
 | EC11E18 | turns at 36 detents in a second, whoever turns it; which level signal B has in a detent is left to chance, as its maker leaves it open |
 | HF2150, HF49FD, SRD-05 | the slowest and least willing relay that the datasheet allows, at room temperature: a warm coil needs more voltage. The inductance of the coil is an estimate, for the SRD-05 the limits for direct current as well. Left out: bouncing and welding contacts, and that the armature changes the inductance |

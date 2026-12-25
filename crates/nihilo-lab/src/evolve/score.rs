@@ -65,7 +65,7 @@ pub fn unmeasurable(d: &Design, m: &Metric) -> Option<String> {
             let silent = !fed && d.parts[*part].elements.is_empty();
             silent.then(|| format!("{} has neither a supply nor an electrical model", d.parts[*part].path))
         }
-        Metric::RiseTime { net } if !d.pins_on(*net).any(|(_, p)| p.kind.has_input()) => {
+        Metric::RiseTime { net } if !d.pins_on(*net).any(|(r, _)| d.def(r.part).listens(r.pin)) => {
             Some(format!("no input is on {}, so nobody sees its edges", net_name(d, *net)))
         }
         Metric::Ripple { net } if d.nets[*net].volts.is_none() || !d.nets[*net].is_supply() => {
