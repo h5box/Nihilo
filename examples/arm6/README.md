@@ -23,8 +23,8 @@ The simulation runs the firmware of all four boards, each on its own chip in its
   while: count on it that the wrist still pushes. The button has one channel and belongs to no safety category. What else goes wrong with it stands in `hub/README.md`.
 - **It does not feel you.** A joint gives up to 8 Nm, 67 N at the end of a link of 120 mm. When something held the elbow, the hub gave up after 0.2 s; until then it
   pushed with 2.9 Nm. How hard the blow is that stops the rotor nobody has computed: `sim` takes the gears as rigid and says that its number for that is none (J027).
-- **Stopped is not let go.** After `stopped: joint 3 is held by something` only that joint gives way. Whoever also stands in the way of the shoulder goes on being pressed by it, with 7.8 Nm or
-  65 N at 120 mm in the simulation. The button or `off` frees them, and **both let the arm fall**: hold it first.
+- **Stopped is not let go.** After `stopped: joint 3 is held by something` every joint that something stands in the way of stops pressing, but the arm stays held. It gives way to whoever pushes a
+  joint by more than 2 degrees, some 4 Nm or 35 N at 120 mm. Whoever is still caught gets free with the button or `off`, and **both let the arm fall**: hold it first.
 - **It does not know its place after the supply was gone.** Somebody has to put it into a known pose and tell it. A wrong `here` is a wrong arm.
 - Nothing keeps the links from running into each other or into the table. `nihilo sim` lets them pass through each other and says so afterwards (J026); of the table it knows nothing.
 

@@ -32,6 +32,7 @@ use connector/jst-gh
 use connector/jst-xh
 use connector/spox
 use connector/usb-c
+use firmware/arm-weight
 use firmware/joint-can
 use firmware/joint-group
 use firmware/sts-servo

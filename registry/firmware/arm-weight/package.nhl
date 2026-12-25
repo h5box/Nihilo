@@ -1,0 +1,4 @@
+package "1.0.0"
+brief "What each joint of an arm has to give so that the arm does not sink: from the masses of its links and the angles of its joints"
+use firmware/foc
+driver "arm_weight.h" "arm_weight.c"
