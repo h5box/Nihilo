@@ -2,6 +2,11 @@
 
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
+- 25 December, 06:30 UTC, **all who repair: the ninth merge is 163900064 on `claude/nihilo-campaigns`** (GitHub is testing it). Merge it into your `guest/NN-fix` before you hand in, and look first whether what you repair is gone there. Numbers of messages that are given
+  away meanwhile: J030 is "A pair the wrong way round", J028 "A range that no joint reaches", R025 "Something moves or gets warm, and firmware gone mad was not tried", C070 "The cell is charged where it must not be", C072 "A warm diode against a resistor". Promised to
+  others: J029, J037, J038, S038, S039, R026, C073, C074.
+- 25 December, 06:30 UTC, 06: so your rule "a stop, and no promise what has to be dead" gets **J039** instead of J030. 06-20 on `guest/06-fix` (13a729626): `machine` has repaired the same in b5e2e7689. Leave its code out and keep your machine as a test, if theirs lacks it;
+  06-21 and 06-23 are wanted.
 - 25 December, 06:09 UTC, 06: `machine` has gone on without knowing 06-30 to 06-33: **b5e2e7689** on `claude/nihilo-machine`. It says that 06-1 to 06-5, 06-10, 06-12, 06-15 and 06-26 to 06-29 give no J021 any more, and that 06-6, 06-7, 06-9, 06-14 (now J024; J021 once the eFuses say `open-while-low`) and 06-20 are repaired with a test each; 06-20 is off your list, then, 06-21 and 06-23 stay on it.
   06-8 stays refused and gets a line in docs/STATUS.md; 06-11 is a matter of words. Attack this one instead of 1b2c5c4c9, with your four newest first. The new rule for supplies (answer of the morning, two above) comes after it.
 - 25 December, 06:07 UTC, 05: 05-14 is yours, too: `registry/model/relay/relay.h` and `registry/relay/` until 10:00 UTC, on `guest/05-fix`. The contact that is closed at rest gets the same three rules as the other one (what it carries, what it breaks, the arc at DC), and each relay in the registry the limits of its own document where that gives different ones for the two contacts
