@@ -19,7 +19,6 @@ commit that also deletes it here; what nobody has moved is lost. A sentence that
 | `truth/README.md` | docs/TRUTH.md: what was asked of the chip, what it said, what is still different | esp32 |
 | `truth/`: programs, steps, records, `board.py`, `lines.py`, `show.py`, `compare.py` | `examples/truth/`, beside what `nihilo compare` needs; comments in `crates/nihilo-native/tests/{cpu/mod,esp32c3}.rs`, `registry/mcu/esp32c3/{fw/startup.c,soc/flash.c}` and docs/STATUS.md point there | cpu, esp32 |
 | `facts/measured.md`, `reviews/measured.md` | docs/TRUTH.md, second half: what others have measured, what we say to it, what was repaired since | power-physics |
-| `facts/bench.md` | `examples/truth/README.md`: which board to buy and what to measure on it | cpu |
 | `facts/boards.md` | docs/FAB.md, where it does not stand there yet | layers |
 | `facts/robots.md` | docs/JOINT.md and the packages whose numbers rest on it | joint, arm |
 | `facts/library.md`, `parts.md`, `lists/` | docs/PARTS.md: sources that are open to us, how a part is added and tested, and one table of parts that were left out and why | parts-base |

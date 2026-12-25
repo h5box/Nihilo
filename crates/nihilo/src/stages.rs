@@ -221,9 +221,10 @@ pub fn means(s: &Sound, image: &Image, runs: &[SimReport], w: &mut Watch) -> Res
 
 fn compared(d: &Design, w: &Window) -> Option<Diag> {
     let (net, share) = w.worst(d)?;
-    let [mean, pulses] = w.nets.iter().find(|(n, _)| *n == net)?.1;
-    let text = format!(
-        "bridges went by the mean of their pulses; every pulse of `{}` from {} for {} gives {} at {} where the mean gives {} ({:.1} % of the nominal voltage, no other supply differs more), and {} from the supply, not {}",
+    let i = w.nets.iter().position(|(n, _)| *n == net)?;
+    let ([mean, pulses], [still, swing]) = (w.nets[i].1, w.swing[i]);
+    let mut text = format!(
+        "bridges went by the mean of their pulses; every pulse of `{}` from {} for {} gives {} at {} where the mean gives {} ({:.1} % of the nominal voltage, no other supply differs more), a swing of {} there, not {}, and {} from the supply, not {}",
         w.scenario,
         format_si(w.at, Unit::Second),
         format_si(w.seconds, Unit::Second),
@@ -231,10 +232,22 @@ fn compared(d: &Design, w: &Window) -> Option<Diag> {
         d.nets[net].name,
         format_si(mean, Unit::Volt),
         100.0 * share,
+        format_si(swing, Unit::Volt),
+        format_si(still, Unit::Volt),
         format_si(w.amps[1], Unit::Ampere),
         format_si(w.amps[0], Unit::Ampere),
     );
-    let data = json!({ "scenario": w.scenario, "at": w.at, "seconds": w.seconds, "share": share, "volts": [mean, pulses], "amps": w.amps });
+    let mut data = json!({ "scenario": w.scenario, "at": w.at, "seconds": w.seconds, "share": share, "volts": [mean, pulses], "swing": [still, swing], "amps": w.amps });
+    if let Some((part, watts)) = w.heat {
+        let part = &d.parts[part].path;
+        text += &format!(
+            "; the heat of `{part}` is {}, not {}, that of no other part differs more",
+            format_si(watts[1], Unit::Watt),
+            format_si(watts[0], Unit::Watt)
+        );
+        data["part"] = json!(part);
+        data["watts"] = json!(watts);
+    }
     let diag = if share > ALIKE {
         let help = format!("`nihilo sim {} --exact` computes every pulse of the whole scenario, which takes long", w.scenario);
         Diag::warning("S026", text).help(help)

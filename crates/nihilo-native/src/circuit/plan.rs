@@ -878,15 +878,19 @@ impl<'d> Plan<'d> {
     }
 
     /// Free nodes on a path of transistors, diodes, coils and switches between two
-    /// supply nets, or at the gate of a transistor between two.
+    /// supply nets, or at the gate of a transistor between two. A resistor counts where it
+    /// ends at a supply net without a capacitor, as behind the diode that feeds a regulator:
+    /// what goes through it is the current of a supply, and not that of a pull-up.
     fn between_supplies(&self, supplies: &BTreeSet<NodeId>) -> Vec<NodeId> {
         use ElementKind::*;
         let free = |n: NodeId| n != self.ground && !supplies.contains(&n);
+        let bare = |n: NodeId| free(n) && self.design.nets.get(n).is_some_and(|n| n.kind != NetKind::Signal);
         let mut strong = Groups((0..self.names.len()).collect());
         let mut touches: Vec<(NodeId, NodeId)> = Vec::new();
         let mut found = Vec::new();
         for e in &self.elements {
-            if !matches!(e.kind, Nmos | Pmos | Npn | Pnp | Diode | Inductor | Switch | Bridge | Pmsm | Dcmotor | Battery) {
+            let strongly = matches!(e.kind, Nmos | Pmos | Npn | Pnp | Diode | Inductor | Switch | Bridge | Pmsm | Dcmotor | Battery);
+            if !strongly && !(e.kind == Resistor && e.nodes.iter().any(|n| bare(*n))) {
                 continue;
             }
             if self.is_cable(e) {
