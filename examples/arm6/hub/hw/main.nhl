@@ -230,7 +230,7 @@ device Arm6Hub {
     // 3.3 V.
     net HELD
     STOP -- rheld: Res(22k) -- HELD
-    held: SeriesPair("BAT54S")
+    held: SeriesPair("BAV99,215")
     held.AK -- HELD
     held.K -- V3V3
     held.A -- GND
