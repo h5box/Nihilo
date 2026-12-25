@@ -1767,7 +1767,10 @@ once each way; that alone is not told.
 The simulator gave up, for the reason given, or the attack has nothing to take hold of: a
 supply of the harness without a source whose voltage could be changed. The device has not
 survived this attack; nobody knows. A frequent reason is a `stimulus` whose range is that of good
-days: cells `3V..4.95V` cannot be taken out. Let it begin at 0 V.
+days: cells `3V..4.95V` cannot be taken out. Let it begin at 0 V. "This takes too long" where a supply is plugged in
+under voltage comes of a converter that has only ceramic capacitors at its input: they and the cable make a circuit that
+every pulse of the converter shakes. A capacitor with some loss beside them calms it, `capacitor/hybrid` for example; the
+comment above `registry/model/converter` says what else that saves.
 
 ### R008 - Nobody can say whether the device works
 
