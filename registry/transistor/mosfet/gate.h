@@ -17,14 +17,14 @@
 #include "nh_model.h"
 
 typedef struct limits {
-    int element, vto, typical, drain, gate, source;
+    int element, vto, drain, gate, source;
     double sign, least, most;
 } limits;
 
 #define N_CHANNEL(element, drain, gate, source, least, most)                                                           \
-    { ELEMENT_##element, ELEM_##element##_VTO, PARAM_##element##_VTO, drain, gate, source, 1, least, most }
+    { ELEMENT_##element, ELEM_##element##_VTO, drain, gate, source, 1, least, most }
 #define P_CHANNEL(element, drain, gate, source, least, most)                                                           \
-    { ELEMENT_##element, ELEM_##element##_VTO, PARAM_##element##_VTO, drain, gate, source, -1, least, most }
+    { ELEMENT_##element, ELEM_##element##_VTO, drain, gate, source, -1, least, most }
 
 static const limits PIECES[] = {TRANSISTORS};
 enum { COUNT = sizeof PIECES / sizeof *PIECES };
@@ -64,16 +64,16 @@ static bool loaded(nh_part *p, const limits *l) {
 /* One step of the trial at each look. */
 static void try_source(nh_part *p, gate *g, int i, double volts) {
     const limits *l = &PIECES[i];
-    double typical = nh_param(p, l->typical), amps = fabs(nh_amps(p, l->element));
+    double amps = fabs(nh_amps(p, l->element));
     if (g->source[i] == UNKNOWN) {
         g->before[i] = volts;
         g->amps[i] = amps;
-        nh_tune(p, l->vto, typical - TRIAL);
+        nh_lean(p, l->vto, -TRIAL);
         g->source[i] = LOWERED;
     } else if (g->source[i] == LOWERED) {
         g->fell[i] = volts;
         g->more[i] = amps;
-        nh_tune(p, l->vto, typical);
+        nh_lean(p, l->vto, 0);
         g->source[i] = RAISED;
     } else if (g->source[i] == RAISED) {
         /* What drifts evenly drops out. */
@@ -90,7 +90,7 @@ static void try_source(nh_part *p, gate *g, int i, double volts) {
 
 static void forget_source(nh_part *p, gate *g, int i) {
     if (g->source[i] == LOWERED)
-        nh_tune(p, PIECES[i].vto, nh_param(p, PIECES[i].typical));
+        nh_lean(p, PIECES[i].vto, 0);
     g->source[i] = UNKNOWN;
     g->trials[i] = 0;
 }
