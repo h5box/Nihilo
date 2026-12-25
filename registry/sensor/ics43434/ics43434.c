@@ -3,6 +3,7 @@
  *
  * Left out: distortion below the level at which it clips, its filters and their delay of two frames. The noise is
  * white; its strength is that of page 4. */
+#include "nh_math.h"
 #include "nh_model.h"
 
 #include <math.h>
@@ -34,12 +35,12 @@ static double throw(ear * e) {
 }
 
 static uint32_t hears(nh_part *p, ear *e, double seconds) {
-    double loud = pow(10, (SENSITIVITY + nh_stimulus(p, STIM_LEVEL) - 94 + nh_stimulus(p, STIM_ERROR)) / 20);
+    double loud = nh_pow(10, (SENSITIVITY + nh_stimulus(p, STIM_LEVEL) - 94 + nh_stimulus(p, STIM_ERROR)) / 20);
     e->turns += nh_stimulus(p, STIM_HERTZ) * seconds;
     e->turns -= floor(e->turns);
     /* The sum of two throws has a variance of 2/3, a tone of 1/2. */
-    double noise = pow(10, NOISE_DB / 20) * sqrt(0.75) * (throw(e) + throw(e));
-    double value = FULL * (loud * sin(TURN * e->turns) + noise);
+    double noise = nh_pow(10, NOISE_DB / 20) * sqrt(0.75) * (throw(e) + throw(e));
+    double value = FULL * (loud * nh_sin(TURN * e->turns) + noise);
     value = value > FULL ? FULL : value < -FULL - 1 ? -FULL - 1 : value;
     return (uint32_t)(int32_t)lround(value) << 8;
 }

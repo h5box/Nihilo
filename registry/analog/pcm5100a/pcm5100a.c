@@ -4,6 +4,7 @@
  * Left out: noise and distortion, the filters and their delay, the emphasis, a clock at SCK and left-justified data,
  * which it reports. How long it takes to start after its sixteen frames is not in the sheet, and so it takes no time.
  */
+#include "nh_math.h"
 #include "nh_model.h"
 
 #include <math.h>
@@ -82,7 +83,7 @@ static unsigned sound(nh_part *p, void *state, int port, const nh_msg *in, uint3
     if (d->frames < LOCKS)
         return 0;
     d->down += nh_level(p, PIN_XSMT) ? (d->down > 0 ? -1 : 0) : (d->down < STEPS ? 1 : 0);
-    double share = d->down < STEPS ? pow(10, -d->down / 20.0) / 2147483648.0 : 0;
+    double share = d->down < STEPS ? nh_pow(10, -d->down / 20.0) / 2147483648.0 : 0;
     share *= FULL_SCALE * (1 + nh_stimulus(p, STIM_ERROR) / 100);
     int32_t left = (int32_t)nh_sample(in, 0), right = (int32_t)nh_sample(in, 1);
     output(p, d, share * left, share * right);

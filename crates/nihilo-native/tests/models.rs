@@ -27,6 +27,9 @@ const HAL: &[(&str, &str)] = &[
     ("bus.c", include_str!("models/bus.c")),
 ];
 
+/// Functions that models take from the runtime.
+const MATH: &[(&str, &str)] = &[("nh_math.h", include_str!("../rt/nh_math.h")), ("nh_math.c", include_str!("../rt/nh_math.c"))];
+
 /// What reads displays in a finished program.
 const EYE: &[(&str, &str)] = &[("eye.h", include_str!("../rt/eye.h")), ("eye.c", include_str!("../rt/eye.c"))];
 
@@ -56,7 +59,7 @@ impl Rig {
         let behavior = def.behavior.as_ref().unwrap();
         assert_eq!(behavior.kind, BehaviorKind::Device);
         let package = self.project.registry.get(&def.package).unwrap();
-        let mut files = [owned(HEADERS), owned(BENCH)].concat();
+        let mut files = [owned(HEADERS), owned(MATH), owned(BENCH)].concat();
         let (home, file) = self.project.registry.file(&package.path, &behavior.file).unwrap();
         for (from, name) in self.project.registry.with_includes(home, file) {
             let shown = if from.path == home.path { name.clone() } else { format!("{}/{name}", from.path) };

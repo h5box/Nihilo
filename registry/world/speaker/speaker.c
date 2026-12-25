@@ -3,6 +3,7 @@
  * It looks at the current 27 000 times in a second, so tones above some 5 kHz and pulses that only the
  * coil smooths are not heard right. Of a mixture it tells how often it goes up through
  * zero. Every tenth of a second it says what it hears, if that is something else than before. */
+#include "nh_math.h"
 #include "nh_model.h"
 
 #include <math.h>
@@ -28,7 +29,7 @@ static void say(nh_part *p, ear *e, double hertz, double watts) {
     char text[64];
     if (hertz > 0) {
         /* Steps of 2 to 5 %. */
-        double ten = pow(10, floor(log10(hertz * 1.03))), lead = hertz * 1.03 / ten;
+        double ten = nh_pow(10, floor(nh_log10(hertz * 1.03))), lead = hertz * 1.03 / ten;
         double step = ten * (lead < 2 ? 0.05 : lead < 5 ? 0.1 : 0.2);
         snprintf(text, sizeof text, "tone %.0f Hz %.2g W\n", step * floor(hertz / step + 0.5), watts);
     } else {

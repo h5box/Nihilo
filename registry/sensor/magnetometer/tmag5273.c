@@ -4,6 +4,7 @@
  * CRC, sleeping, waking up now and then, thresholds, interrupts on SCL, a trigger at INT, the
  * correction of gain and offset, another address. */
 #include "field.h"
+#include "nh_math.h"
 
 enum {
     DEVICE1 = 0x00,
@@ -71,9 +72,10 @@ static void convert(nh_part *p, tmag5273 *t) {
     if (t->own[T_CONFIG] & 1)
         put(t, RESULT, field_word(17508 + 58 * warm, -32768, 32767));
     if (angle) {
-        double one = seen[PAIR[angle][0]], two = seen[PAIR[angle][1]], turn = atan2(two, one) * 180 / 3.14159265358979;
+        double one = seen[PAIR[angle][0]], two = seen[PAIR[angle][1]],
+               turn = nh_atan2(two, one) * 180 / 3.14159265358979;
         put(t, ANGLE, (int32_t)lrint((turn < 0 ? turn + 360 : turn) * 16) % 5760);
-        t->own[ANGLE + 2] = (uint8_t)field_word(hypot(one, two) / 256, 0, 255);
+        t->own[ANGLE + 2] = (uint8_t)field_word(nh_hypot(one, two) / 256, 0, 255);
     }
     t->own[CONV_STATUS] = (uint8_t)((t->own[CONV_STATUS] + 0x20) | 1);
     uint8_t how = t->own[INT_CONFIG];

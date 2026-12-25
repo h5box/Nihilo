@@ -485,10 +485,10 @@ scenario wakes for 100ms {
     set minus.closed 1
     set chain.volts 3.3V
     expect volts V3V3 3.2V..3.4V from 50ms
-    // The capacitors have filled slowly, the controller wakes up after 20 ms. 50 ms in every second say: awake,
-    // and nothing wrong.
-    expect volts led 2.9V..3.4V from 25ms to 65ms
-    expect volts led -0.1V..0.2V from 75ms
+    // The capacitors have filled slowly, the controller wakes up after 22 ms, or 18 to 27 as `cslow` is off by 20 %.
+    // 50 ms in every second say: awake, and nothing wrong.
+    expect volts led 2.9V..3.4V from 30ms to 65ms
+    expect volts led -0.1V..0.2V from 80ms
 }
 
 // The motor pushes against a brake that does not give way.
