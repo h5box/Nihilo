@@ -153,6 +153,16 @@ impl Explain {
                 (card::package(&info, &project.registry) + &assumed, result)
             }
             Called::Part(info, name) => one(&project, *info, &name),
+            Called::Group(paths) => {
+                let mut text = String::new();
+                let mut all = serde_json::Map::new();
+                for path in paths {
+                    let about = project.registry.get(&path).and_then(|p| p.text("package.nhl")).map(brief).unwrap_or_default();
+                    let _ = writeln!(text, "  {path:22} {about}");
+                    all.insert(path, about.into());
+                }
+                (text, json!({ "packages": all }))
+            }
             Called::Several(all) => {
                 let list: String = all.iter().map(|(name, path)| format!("  {name:22} of {path}\n")).collect();
                 (format!("`{what}` is the name of several\n{list}"), json!({ "several": all }))
@@ -187,6 +197,8 @@ enum Called {
     Package(String),
     /// This one of a package that has others.
     Part(Box<PackageInfo>, String),
+    /// Every package under one group prefix (`world`, `block`, `led/`, ...).
+    Group(Vec<String>),
     /// Names, and the packages they are of.
     Several(Vec<(String, String)>),
     /// The nearest ones.
@@ -198,6 +210,16 @@ enum Called {
 fn called(project: &Project, what: &str) -> Called {
     if let Some(p) = project.registry.get(what) {
         return Called::Package(p.path.clone());
+    }
+    let small = what.to_lowercase();
+    let group_of = |prefix: &str| -> Vec<String> {
+        project.registry.paths().filter(|p| p.to_lowercase().starts_with(prefix)).map(String::from).collect()
+    };
+    if small.ends_with('/') {
+        let group = group_of(&small);
+        if !group.is_empty() {
+            return Called::Group(group);
+        }
     }
     let mut parts = Vec::new();
     for path in project.registry.paths() {
@@ -213,7 +235,6 @@ fn called(project: &Project, what: &str) -> Called {
     if let Some(found) = parts.iter().find(|(name, _)| name == what) {
         return part(found);
     }
-    let small = what.to_lowercase();
     let same = |all: &[(String, String)]| -> Vec<(String, String)> {
         all.iter().filter(|(name, path)| [name, path].iter().any(|x| x.to_lowercase() == small)).cloned().collect()
     };
@@ -223,6 +244,10 @@ fn called(project: &Project, what: &str) -> Called {
         ([one], [(_, path)]) if one.1 == *path => part(one),
         ([], [(_, path)]) => Called::Package(path.clone()),
         ([], []) => {
+            let group = group_of(&format!("{small}/"));
+            if !group.is_empty() {
+                return Called::Group(group);
+            }
             let mut all: Vec<_> = parts.into_iter().chain(packages).map(|x| (steps(&x.0.to_lowercase(), &small), x)).collect();
             all.sort();
             all.dedup_by(|a, b| a.1.1 == b.1.1 && a.1.0.eq_ignore_ascii_case(&b.1.0));

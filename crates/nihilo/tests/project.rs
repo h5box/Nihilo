@@ -1158,6 +1158,22 @@ fn a_part_is_explained_by_its_name() {
     assert!(help.starts_with("the nearest names are Bss138 of transistor/mosfet, ") && help.matches(" of ").count() == 3, "{help}");
 }
 
+#[test]
+fn explain_group_lists_its_packages() {
+    let dir = Dir::new("explain-group");
+    let world = nihilo(&dir.0, &["explain", "world"]);
+    assert_eq!(world["ok"], true, "{world:#}");
+    let pkgs = world["result"]["packages"].as_object().unwrap_or_else(|| panic!("expected packages map: {world:#}"));
+    assert!(pkgs.contains_key("world/usb-host") && pkgs.contains_key("world/wlan"), "{pkgs:#?}");
+    assert!(pkgs.keys().all(|k| k.starts_with("world/")), "{pkgs:#?}");
+    // Trailing slash also lists groups whose bare name belongs to a topic or part.
+    let led = nihilo(&dir.0, &["explain", "led/"]);
+    let led_pkgs = led["result"]["packages"].as_object().unwrap_or_else(|| panic!("expected packages map: {led:#}"));
+    assert!(led_pkgs.contains_key("led/ws2812b") && led_pkgs.keys().all(|k| k.starts_with("led/")), "{led_pkgs:#?}");
+    // Bare `model` remains the topic.
+    assert!(nihilo(&dir.0, &["explain", "model"])["result"]["text"].as_str().unwrap().contains("nh_model.h"));
+}
+
 /// Whatever firmware includes without having written it can be looked up.
 #[test]
 fn headers_are_explained_by_name() {
