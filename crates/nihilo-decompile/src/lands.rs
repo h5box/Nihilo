@@ -22,6 +22,8 @@ const LARGEST_PAD_MM: f64 = 30.0;
 const LARGEST_VIA_MM: f64 = 0.5;
 /// Holes that are wider are for screws, unless copper goes around them.
 pub const SCREW_MM: f64 = 1.5;
+/// An area up to so many times as large as the ring of a hole in it is no pad of its own.
+const LITTLE: f64 = 1.5;
 /// How far a hole may be from the middle of its ring.
 const CENTRED_MM: f64 = 0.03;
 
@@ -355,8 +357,14 @@ fn flat(side: &Side, holes: &[Hole]) -> Vec<Land> {
         let middle = o.area.first().map(|p| centroid(&p.outer));
         side.mask.is_some() && middle.is_some_and(|p| rings_at(side, p).any(|r| area(&r.area) > area(&o.area)))
     };
+    // The rest of a pour around the ring of a lead: the opening shows little of it beside the ring.
+    let around_ring = |o: &Object| {
+        let small = |r: &Object| !std::ptr::eq(r, o) && area(&o.area) < LITTLE * area(&r.area);
+        let middle = o.area.first().map(|p| centroid(&p.outer));
+        side.mask.is_some() && middle.is_some_and(|p| rings_at(side, p).any(small))
+    };
     // Rings around holes are dealt with there.
-    let open = |i: &usize| Some(&side.objects[*i]).is_some_and(|o| o.open >= OPEN && !o.ring && !in_ring(o));
+    let open = |i: &usize| Some(&side.objects[*i]).is_some_and(|o| o.open >= OPEN && !o.ring && !in_ring(o) && !around_ring(o));
     let mut lands: Vec<Land> = Vec::new();
     let candidates: Vec<usize> = (0..side.objects.len()).filter(open).collect();
     // Some programs put a pad together from several pieces, one in the middle of
@@ -616,6 +624,32 @@ mod tests {
             assert_eq!((lands.pads.len(), lands.vias.len()), (1, 4), "{lands:?}");
             assert_eq!(lands.pads[0].hole, Some(0));
         }
+    }
+
+    /// A pour of which nothing is left but the ring of a lead and the beginning of a way to it, and a pad for heat that is
+    /// drawn as an area, with a via in its middle.
+    #[test]
+    fn a_pour_as_small_as_a_ring() {
+        let hole = |at: Point, diameter: f64| Hole { from: at, to: at, diameter, plated: Some(true), function: None, span: None };
+        let region = |points: &[Point]| {
+            let lines: String = points.iter().map(|p| format!("{}D01*\n", at(p.0, p.1))).collect();
+            format!("G36*\n{}D02*\n{lines}G37*\n", at(points[points.len() - 1].0, points[points.len() - 1].1))
+        };
+        let round = (12..=348).step_by(6).map(|deg| f64::from(deg).to_radians()).map(|a| (-1.75 * a.cos(), 1.75 * a.sin()));
+        let pour: Vec<Point> = round.chain([(-1.95, -0.36), (-1.95, 0.36)]).collect();
+        let heat = [(8.5, -1.5), (11.5, -1.5), (11.5, 1.5), (8.5, 1.5)];
+        let head = "%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,3.5*%\n%ADD11C,0.6*%\nG01*\n";
+        let copper = format!("{head}{}{}D10*\n{}D03*\nD11*\n{}D03*\nM02*\n", region(&pour), region(&heat), at(0.0, 0.0), at(10.0, 0.0));
+        let mask = format!("{head}{}D10*\n{}D03*\nM02*\n", region(&heat), at(0.0, 0.0));
+        let holes = [hole((0.0, 0.0), 1.9), hole((10.0, 0.0), 0.3)];
+        let both = || layer(&[((0.0, 0.0), 3.5, None), ((10.0, 0.0), 0.6, None)]);
+        let mut layers =
+            Layers { copper: [gerber::read(&copper), both()], mask: [Some(gerber::read(&mask)), Some(layer(&[]))], ..Default::default() };
+        layers.mask[1] = Some(layer(&[((0.0, 0.0), 3.5, None)]));
+        let areas = [layers.copper[0].area(), layers.copper[1].area()];
+        let lands = find(&layers, &areas, &holes, &Nets::new(&[&areas[0], &areas[1]], &holes));
+        let pads: Vec<_> = lands.pads.iter().map(|p| (p.hole, (p.form.w * 100.0).round() / 100.0)).collect();
+        assert_eq!((pads, lands.vias), (vec![(Some(0), 3.5), (None, 3.0)], vec![1]));
     }
 
     #[test]

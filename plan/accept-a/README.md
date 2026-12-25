@@ -23,6 +23,23 @@ are refused, and the simulated arm falls far too gently.
 | B4 | docs/STATUS.md says of this board that "there is no fuse": it has one of 15 A. The data sheet named for the C018 is that of the version for 7.4 V | `arm` |
 | C1 | `nihilo sim` is silent for 41 s behind "building the simulator" | `cpu` |
 
+## The same trials with the repairs
+
+Repeated on 24 December, 22:00 to 22:50 UTC, with the same tools and the same LeRobot, on bc261a33 (A1 to A3) and 66ceb17b (A4), by somebody
+who has not made the repairs either.
+
+| | before | now |
+|---|---|---|
+| A1, 12 V gone for a second (`c4`) | six joints moved by 38 to 88 degrees by themselves | `hold`, reason "low supply"; no joint moves until the button |
+| A2, something between the jaws (`c3g`: 20 degrees wide, goal 23 degrees behind) | the whole arm stopped after 1.2 s, "servo 6 blocked" | the arm goes on, the gripper eases off |
+| A3, the line of the servos or USB lost at 280 degrees/s (`c2j`, `c5j`) | on by 19 and 38, then thrown back by 20 and 38.5 degrees at up to 224 degrees/s | no way back: 0.1 degrees of 88.7 and of 80.0 |
+| A3's rest | | a joint held at full speed still runs on by up to 39 degrees: nothing in the servo brakes harder |
+| A4, five poses at rest against MuJoCo with the published servo (`p1`, `compare_bam.py`) | up to 1.7 degrees apart, more than one degree in 2 to 5 of 30 | **up to 0.22 degrees** with BAM's best model M6, up to 0.7 with M1 and M2, 1.1 with M3; more than one degree in 0 of 30 with M6 |
+| A4, the fall after the emergency stop, from the moment the servos lose their supply (`fall_from_press.py 0.02`; the lift has sunk 10, 30, 60 degrees after) | hung in the air, or 17 to 23 degrees in 2 s | on its way 0.32, 0.51, 0.72 s, MuJoCo 0.31, 0.51, 0.74; from upright 0.23, 0.38, 0.54, MuJoCo 0.25, 0.41, 0.57; stretched out 0.18, 0.32, MuJoCo 0.19, 0.32; from the usual pose 0.30, 0.50, 0.72, MuJoCo 0.36, 0.57, 0.83 |
+
+What the elbow does after the lift has hit its stop still differs by 4 to 25 degrees: a blow is another thing for each program. And
+the arm falls: whoever presses the button should have a hand below it.
+
 To repeat a trial: a folder with `tools/`, `device/` (a copy of `examples/arm-driver`), `evidence/`, `bin/nihilo`, `cache/`, `dl/so101/so101_new_calib.xml` of
 TheRobotStudio/SO-ARM100, `dl/bam` of `better-actuator-models` 1.2.0, `.python` with the path of a Python that has LeRobot, `.mujoco` with one that has MuJoCo.
 

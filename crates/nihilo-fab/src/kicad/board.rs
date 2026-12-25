@@ -624,7 +624,23 @@ fn rooms(d: &Design, p: &Placement) -> [Vec<Polygon>; 2] {
     let yard = Polygon::from(place::rect(p, &inner).polygon(ROUND_MM));
     let own = union(&fp.pads.iter().map(room).collect::<Vec<_>>(), &[yard]);
     let other = union(&fp.pads.iter().filter(|x| matches!(x.kind, PadKind::Tht | PadKind::Npth)).map(room).collect::<Vec<_>>(), &[]);
+    let [own, other] = [own, other].map(|all| all.into_iter().flat_map(opened).collect());
     if p.face == Face::Top { [own, other] } else { [other, own] }
+}
+
+/// The same without holes: each is opened to the left by a cut of 2 um. KiCad takes a courtyard whose outline
+/// touches itself, as with a slit that has no width, for malformed.
+fn opened(room: Polygon) -> Vec<Polygon> {
+    if room.holes.is_empty() {
+        return vec![room];
+    }
+    let left = room.outer.iter().map(|q| q.0).fold(f64::INFINITY, f64::min) - 1.0;
+    let cut = |hole: &Vec<Point>| {
+        let end = hole.iter().copied().min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)))?;
+        Some(Polygon::from(Shape::stroke((left, end.1), (end.0 + 0.01, end.1), 0.002).polygon(ROUND_MM)))
+    };
+    let cuts: Vec<Polygon> = room.holes.iter().filter_map(cut).collect();
+    subtract(&[room], &cuts)
 }
 
 /// From the board into the frame in which KiCad stores a part.

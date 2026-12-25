@@ -16,7 +16,7 @@ use crate::board::Board;
 use crate::geometry::distance;
 use crate::library::{Candidate, Library};
 use crate::register::Spot;
-use crate::search::{ALIKE, Field, Fit, SAME, Slack, Where, placed};
+use crate::search::{ALIKE, Field, Fit, SAME, Slack, Where, placed, turn};
 use crate::silk::Writing;
 use crate::tables::{Listed, Lists};
 use crate::values;
@@ -56,6 +56,8 @@ pub struct Found {
 /// Farthest that a list may place a part from its pattern's middle, its origin or
 /// its first pad.
 const LIST_MM: f64 = 0.3;
+/// Farthest that a drawing which is not that of the registry may lead astray the angle of a part.
+const ASKEW_DEG: f64 = 5.0;
 
 struct Finder<'a> {
     board: &'a Board,
@@ -215,7 +217,7 @@ impl Finder<'_> {
                 let fits = self.field.fits(pattern, slack, around, &free);
                 for fit in &fits {
                     let off = place.map_or(0.0, |p| self.off(library, *ty, *footprint, fit, p));
-                    if own.is_none() && off > LIST_MM {
+                    if own.is_none() && (off > LIST_MM || !self.is_straight(i, fit)) {
                         continue;
                     }
                     let score = off + fit.off;
@@ -233,6 +235,13 @@ impl Finder<'_> {
         let Some((_, offer)) = best else { return false };
         self.take(i, certain, options, offer);
         true
+    }
+
+    /// Nobody knows yet how the list counts angles, but both signs and quarters more or less are the same lines. Pads
+    /// of several parts may lie like those of one that stands askew.
+    fn is_straight(&self, i: usize, fit: &Fit) -> bool {
+        let quarter = |angle: f64| turn(4.0 * angle, 0.0).abs() < 4.0 * ASKEW_DEG;
+        self.list[i].rot.is_none_or(|r| quarter(fit.rot - r) || quarter(fit.rot + r))
     }
 
     /// The offer is the part on the list.
@@ -347,7 +356,7 @@ impl Finder<'_> {
         let another = |l: &Listed| l.absent || !l.lcsc.is_empty() || !l.mpn.is_empty() || values::is_product(&l.value);
         let unknown = listed.is_some_and(|i| another(&self.list[i]));
         let one = types.len() == 1 && library.types[types[0].0].rows.is_empty();
-        if unknown || !one {
+        if unknown || !one || label.is_none() && self.is_placed(library, &types[0]) {
             return;
         }
         let Some((ty, footprint, poses)) = types.into_iter().next() else { return };
@@ -368,6 +377,14 @@ impl Finder<'_> {
             },
             poses,
         );
+    }
+
+    /// Whether the list has a part right there. Its number is another one, so these pads are for a part of its own.
+    fn is_placed(&self, library: &Library, (ty, footprint, poses): &Offer) -> bool {
+        self.list.iter().zip(&self.spots).enumerate().any(|(i, (l, spot))| {
+            let there = |p: Point| self.off(library, *ty, *footprint, &poses[0], p) < LIST_MM;
+            !self.done(i) && l.side.is_none_or(|s| s == poses[0].layer) && spot.at.is_some_and(there)
+        })
     }
 
     /// Whether pads that look like a pattern can be that part: they are not a piece

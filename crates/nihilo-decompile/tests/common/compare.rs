@@ -3,7 +3,7 @@
 use super::layout::real;
 use nihilo_decompile::Recovered;
 use nihilo_geom::edge;
-use nihilo_ir::{Design, Diags, Face, Layout, PadKind, Placement, PlacementHint, Severity, TextPlace};
+use nihilo_ir::{Design, Diags, Face, Footprint, Layout, Pad, PadKind, Placement, PlacementHint, Severity, TextPlace};
 use nihilo_lang::{Compiled, Package, Project, compile};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -97,6 +97,15 @@ fn alike(a: &[(f64, f64)], b: &[(f64, f64)]) -> bool {
     a.iter().all(|p| off(p, b) < 0.03) && b.iter().all(|p| off(p, a) < 0.03)
 }
 
+fn same_pads(a: &Footprint, b: &Footprint) -> bool {
+    let near = |a: f64, b: f64| (a - b).abs() < 0.01;
+    let drill = |a: &Pad, b: &Pad| a.drill.zip(b.drill).map_or(a.drill == b.drill, |(a, b)| near(a.0, b.0) && near(a.1, b.1));
+    let same = |a: &Pad, b: &Pad| {
+        a.kind == b.kind && [(a.x, b.x), (a.y, b.y), (a.w, b.w), (a.h, b.h)].iter().all(|(a, b)| near(*a, *b)) && drill(a, b)
+    };
+    a.pads.len() == b.pads.len() && a.pads.iter().all(|a| b.pads.iter().any(|b| same(a, b)))
+}
+
 /// The first thing in which two devices differ: parts by type, value, product,
 /// place and angle, wires, outline, holes.
 pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
@@ -120,10 +129,20 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
         let (a, b) = (&old.parts[part], &new.parts[q]);
         // The same module with other firmware in it is the same thing to the factory.
         let same_product = a.source.lcsc.is_some() && a.source.lcsc == b.source.lcsc;
+        if a.source.lcsc.is_none() && old.def(part).package.is_empty() {
+            // The source itself says what it is. The files have its pads and nothing else.
+            if !same_pads(old.footprint(part), new.footprint(q)) {
+                return Some(format!("{name} has other pads than {}", new.def(q).name));
+            }
+            twin.insert(part, q);
+            continue;
+        }
         if old.def(part).name != new.def(q).name && !same_product {
             return Some(format!("{name} is a {}, not a {}", old.def(part).name, new.def(q).name));
         }
-        if a.source.lcsc != b.source.lcsc || a.source.mpn != b.source.mpn || a.value != b.value || a.footprint != b.footprint {
+        // Where two packages have one product, only one of them may call something in it a value.
+        let same_value = a.value == b.value || same_product && old.def(part).name != new.def(q).name;
+        if a.source.lcsc != b.source.lcsc || a.source.mpn != b.source.mpn || !same_value || a.footprint != b.footprint {
             return Some(format!("{name}: {:?} {:?} became {:?} {:?}", a.value, a.source.lcsc, b.value, b.source.lcsc));
         }
         let turned = (place(new, q).unwrap().2 - p.rot_deg + 180.0).rem_euclid(360.0) - 180.0;

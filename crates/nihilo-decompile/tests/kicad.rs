@@ -3,7 +3,7 @@
 mod common;
 
 use common::compare::{compiled, keep, rendered};
-use common::kicad::{SETTINGS, compared, demo, demos, differences, pad_differences, plot, truth};
+use common::kicad::{SETTINGS, boards, compared, demo, differences, pad_differences, plot, truth};
 use nihilo_decompile::{Board, Recovered, decompile};
 use nihilo_ir::Severity;
 use nihilo_lang::Registry;
@@ -77,7 +77,7 @@ fn parts_of_a_board_without_names() {
 fn nets_of_all_samples_in_all_settings() {
     let mut failed = 0;
     let only = std::env::var("NIHILO_DEMO").unwrap_or_default();
-    for board in demos() {
+    for board in boards() {
         let name = board.file_stem().unwrap().to_string_lossy().into_owned();
         if !name.contains(&only) {
             continue;
@@ -191,7 +191,7 @@ fn a_bill_of_materials_without_places() {
 fn all_samples_without_places() {
     let only = std::env::var("NIHILO_DEMO").unwrap_or_default();
     let mut failed = 0;
-    for board in demos() {
+    for board in boards() {
         let name = board.file_stem().unwrap().to_string_lossy().replace(' ', "_");
         let truth = truth(&board).expect("KiCad is installed");
         // docs/STATUS.md: with 189 parts beside each other more than one place fits a line of the list.
@@ -216,7 +216,7 @@ fn projects_of_all_samples_in_all_settings() {
     let only = std::env::var("NIHILO_DEMO").unwrap_or_default();
     let settings = std::env::var("NIHILO_SETTINGS").unwrap_or("0,1,2,3,4".into());
     let mut failed = 0;
-    for board in demos() {
+    for board in boards() {
         let name = board.file_stem().unwrap().to_string_lossy().replace(' ', "_");
         let truth = truth(&board).expect("KiCad is installed");
         if !name.contains(&only) {

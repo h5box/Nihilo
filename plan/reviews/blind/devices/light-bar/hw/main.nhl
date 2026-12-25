@@ -1,0 +1,497 @@
+// A light bar for the top of a monitor. The laptop sends it lines of text over the one USB-C cable that also feeds it.
+
+use mcu/esp32c3
+use connector/usb-c
+use protection/tpd2s701
+use power/ap2112k
+use diode/smf5v0a, diode/m7
+use led/ws2812b
+use passive
+use monitor/tlv803
+use my/tps2553
+use my/boot-key
+use my/radio-load
+use world/usb-host, world/computer, world/bench-load
+
+device LightBar {
+    brief "Twelve lights on a monitor that show what a laptop tells them"
+
+    net VBUS 5V
+    net VGUARD 5V
+    net VSYS 4.2V
+    net V3V3 3.3V
+    net VLED 4.2V
+    net GND ground
+    net USB_DP
+    net USB_DM
+    net CHIP_DP
+    net CHIP_DM
+
+    // --- the socket -------------------------------------------------------------------------------------------
+    j: UsbC5V
+    j.VBUS -- VBUS
+    j.GND -- GND
+    j.SHELL -- GND
+    j.CC1 -- rcc1: Res(5.1k) { near j.CC1 within 6mm } -- GND        // "a device that takes 5 V"
+    j.CC2 -- rcc2: Res(5.1k) { near j.CC2 within 6mm } -- GND
+    j.DP1 -- USB_DP
+    j.DP2 -- USB_DP
+    j.DN1 -- USB_DM
+    j.DN2 -- USB_DM
+
+    // The cable rings when it is plugged in. The clamp and the 0.56 ohm keep that below what the parts behind stand, as in
+    // power/usb-c-3v3. VBUS has 10 uF, and 5 V leave less of them; that is what USB allows.
+    VBUS -- tvs: Smf5v0a { near j.VBUS within 8mm } -- GND
+    VBUS -- rdamp: PowerRes(0.56) { near j within 20mm } -- cdamp: Cap(10uF, volts: 10V) { near rdamp within 5mm } -- GND
+
+    // Everything is fed through this diode. A lamp stands 5.3 V and USB may bring 5.5 V; and it takes a third of the heat
+    // that the regulator would have when the radio sends.
+    VBUS -- drop: M7 { near j within 25mm } -- VSYS
+
+    VBUS -- rbus: Res(5.1k) -- GND                                   // a socket switches on again only below 0.8 V
+
+    // keeps sparks, and 5 V on a data line, away from the chip
+    guard: Tpd2s701 { near j within 8mm }
+    guard.VDP -- USB_DP
+    guard.VDM -- USB_DM
+    guard.DP -- CHIP_DP
+    guard.DM -- CHIP_DM
+    guard.GND -- GND
+    guard.EN -- GND
+    guard.MODE -- GND
+    guard.VREF -- V3V3
+    VBUS -- rguard: Res(100) -- VGUARD
+    guard.VPWR -- VGUARD
+
+    // --- the controller -----------------------------------------------------------------------------------------
+    // 600 mA: the radio of next year takes 350 mA for moments (data sheet of the module, table 6-4).
+    ldo: Ap2112k33 { near drop within 15mm }
+    ldo.VIN -- VSYS
+    ldo.EN -- VSYS
+    ldo.GND -- GND
+    ldo.VOUT -- V3V3
+    VSYS -- cin: Cap(1uF, volts: 10V) { near ldo.VIN within 3mm } -- GND
+    V3V3 -- cout: Cap(22uF) { near ldo.VOUT within 3mm } -- GND
+
+    mcu: Esp32c3Mini1
+    mcu."3V3" -- V3V3
+    mcu.GND -- GND
+    mcu.usbfs(laptop).dp -- CHIP_DP
+    mcu.usbfs(laptop).dm -- CHIP_DM
+    V3V3 -- rio2: Res(10k) -- mcu.IO2                                // table 4-1: against glitches while it starts
+    // Holds the chip in reset whenever its supply is below 2.93 V, and 0.2 s longer. Without it a dip of the 5 V may leave
+    // the chip in a state that its data sheet does not cover (table 2-11), and the lights as they are.
+    watch: Tlv803s { near mcu.EN within 12mm }
+    watch.VDD -- V3V3
+    watch.GND -- GND
+    watch.RESET -- mcu.EN
+    mcu.IO9 -- boot: BootKey -- GND                                  // held while the cable goes in: waits for a program
+
+    // --- the lights ---------------------------------------------------------------------------------------------
+    // They have no supply until the program gives it: whatever they catch up at the start, they stay dark. And
+    // whatever a program does, no more than 146 mA go this way, so that lights, chip and radio together stay
+    // below 500 mA.
+    sw: Tps2553 { near ldo within 15mm }
+    sw.IN -- VSYS
+    sw.GND -- GND
+    sw.OUT -- VLED
+    sw.ILIM -- rlim1: Res(100k) { near sw.ILIM within 5mm } -- rlim2: Res(100k) -- rlim3: Res(10k) -- rlim4: Res(10k) -- GND
+    mcu.out(lamps_on) -- sw.EN
+    mcu.out(lamps_on) -- ren: Res(10k) { near sw.EN within 8mm } -- GND
+    // The lamps switch their 12 mA per colour on and off 2000 times a second, all at once in the worst case. These
+    // six give what the 104 mA behind them do not.
+    VLED -- cled1: Cap(22uF) { near l1.VDD within 8mm } -- GND
+    VLED -- cled2: Cap(22uF) { near l3.VDD within 8mm } -- GND
+    VLED -- cled3: Cap(22uF) { near l5.VDD within 8mm } -- GND
+    VLED -- cled4: Cap(22uF) { near l7.VDD within 8mm } -- GND
+    VLED -- cled5: Cap(22uF) { near l9.VDD within 8mm } -- GND
+    VLED -- cled6: Cap(22uF) { near l11.VDD within 8mm } -- GND
+    VLED -- rbleed: Res(1k) -- GND                                   // empties them, so that the lamps begin anew
+
+    mcu.pwm(strip) -- rstrip: Res(10k) -- GND
+    mcu.pwm(strip) -- rdat: Res(100) -- l1.DIN
+    l1: Ws2812b;  l2: Ws2812b;  l3: Ws2812b;  l4: Ws2812b;   l5: Ws2812b;   l6: Ws2812b
+    l7: Ws2812b;  l8: Ws2812b;  l9: Ws2812b;  l10: Ws2812b;  l11: Ws2812b;  l12: Ws2812b
+    l1.DOUT -- l2.DIN
+    l2.DOUT -- l3.DIN
+    l3.DOUT -- l4.DIN
+    l4.DOUT -- l5.DIN
+    l5.DOUT -- l6.DIN
+    l6.DOUT -- l7.DIN
+    l7.DOUT -- l8.DIN
+    l8.DOUT -- l9.DIN
+    l9.DOUT -- l10.DIN
+    l10.DOUT -- l11.DIN
+    l11.DOUT -- l12.DIN
+    VLED -- l1.VDD
+    VLED -- l2.VDD
+    VLED -- l3.VDD
+    VLED -- l4.VDD
+    VLED -- l5.VDD
+    VLED -- l6.VDD
+    VLED -- l7.VDD
+    VLED -- l8.VDD
+    VLED -- l9.VDD
+    VLED -- l10.VDD
+    VLED -- l11.VDD
+    VLED -- l12.VDD
+    l1.VSS -- GND
+    l2.VSS -- GND
+    l3.VSS -- GND
+    l4.VSS -- GND
+    l5.VSS -- GND
+    l6.VSS -- GND
+    l7.VSS -- GND
+    l8.VSS -- GND
+    l9.VSS -- GND
+    l10.VSS -- GND
+    l11.VSS -- GND
+    l12.VSS -- GND
+
+    harness {
+        host: UsbHost(500mA)
+        host.cable -- j.usb
+        pc: Computer
+        pc.GND -- GND
+        pc.DP -- USB_DP
+        pc.DM -- USB_DM
+        radio: RadioLoad                // next year
+        V3V3 -- radio -- GND
+        fault: BenchLoad                // a broken lamp, or the pulses in which the lamps take their current
+        VLED -- fault -- GND
+    }
+
+    board {
+        size 109.6mm x 25.2mm
+        corner 1mm
+        rules { edge 0.3mm }                                         // the pads of the module lie that near to its antenna
+        hole "M2" at 3.5mm 3.5mm
+        hole "M2" at 3.5mm 21.7mm
+        hole "M2" at 90mm 3.5mm
+        place j edge left at 12.6mm
+        place mcu edge right at 7.5mm
+        place l1 at 13.6mm 21.9mm rot 180deg
+        place l2 at 20.9mm 21.9mm rot 180deg
+        place l3 at 28.2mm 21.9mm rot 180deg
+        place l4 at 35.5mm 21.9mm rot 180deg
+        place l5 at 42.8mm 21.9mm rot 180deg
+        place l6 at 50.1mm 21.9mm rot 180deg
+        place l7 at 57.4mm 21.9mm rot 180deg
+        place l8 at 64.7mm 21.9mm rot 180deg
+        place l9 at 72mm 21.9mm rot 180deg
+        place l10 at 79.3mm 21.9mm rot 180deg
+        place l11 at 86.6mm 21.9mm rot 180deg
+        place l12 at 93.9mm 21.9mm rot 180deg
+    }
+
+    enclosure { wall 1.6mm; above 1.3mm; corner 1mm; material "PETG"; color "#f2f2f2" }
+
+    limits {
+        quantity 40
+        cost 9USD
+        size 120mm x 30mm x 15mm
+        supply-current 500mA
+        ambient 10C..45C                // above a warm monitor
+    }
+}
+
+// The antenna of the module looks 3.4 mm out of the end of the housing, through a notch that the compiler leaves in the lid. This
+// cap goes over it: 6.2 mm long, so that the whole bar is 119.8 mm. It is printed as it stands here, its outer side down, and
+// glued to the lower half of the housing only: then the lid can still be taken off.
+solid AntennaCap {
+    material "PETG"
+    color "#f2f2f2"
+    box body from 0mm 0mm 0mm to 29.2mm 12.26mm 6.2mm
+    cut box room from 1.6mm 1.6mm 1.6mm to 27.6mm 10.66mm 6.2mm
+    bevel ends 1.5mm body.bottom body.left, body.bottom body.right
+}
+
+// What follows is the wish, sentence by sentence. `pc` is the laptop. Colours are the numbers that a lamp is sent; `red`
+// is 100 of 255, because more is neither needed on a monitor nor good for the socket.
+
+// "it stays dark until it is told something", "no flashing in all colours when it is plugged in". Lights are looked at every
+// 10 ms, their supply always: without one they cannot flash in between either.
+scenario plugged-in for 1800ms {
+    expect volts VLED -0.1V..0.3V
+    expect current host ..500mA from 155ms to 156ms                     // the first millisecond, in which its capacitors fill
+    expect lit l1 0 to 1800ms
+    expect lit l2 0 to 1800ms
+    expect lit l3 0 to 1800ms
+    expect lit l4 0 to 1800ms
+    expect lit l5 0 to 1800ms
+    expect lit l6 0 to 1800ms
+    expect lit l7 0 to 1800ms
+    expect lit l8 0 to 1800ms
+    expect lit l9 0 to 1800ms
+    expect lit l10 0 to 1800ms
+    expect lit l11 0 to 1800ms
+    expect lit l12 0 to 1800ms
+    expect pc never "error"
+}
+
+// "red", "green 30" and "off", and the answers
+scenario told-colours for 2300ms {
+    at 900ms send pc "red\n"
+    at 1300ms send pc "green 30\n"
+    at 1700ms send pc "off\n"
+    expect color l1 "#640000" from 940ms to 1290ms
+    expect color l2 "#640000" from 940ms to 1290ms
+    expect color l3 "#640000" from 940ms to 1290ms
+    expect color l4 "#640000" from 940ms to 1290ms
+    expect color l5 "#640000" from 940ms to 1290ms
+    expect color l6 "#640000" from 940ms to 1290ms
+    expect color l7 "#640000" from 940ms to 1290ms
+    expect color l8 "#640000" from 940ms to 1290ms
+    expect color l9 "#640000" from 940ms to 1290ms
+    expect color l10 "#640000" from 940ms to 1290ms
+    expect color l11 "#640000" from 940ms to 1290ms
+    expect color l12 "#640000" from 940ms to 1290ms
+    expect color l1 "#001e00" from 1340ms to 1690ms
+    expect color l2 "#001e00" from 1340ms to 1690ms
+    expect color l3 "#001e00" from 1340ms to 1690ms
+    expect color l4 "#001e00" from 1340ms to 1690ms
+    expect color l5 "#001e00" from 1340ms to 1690ms
+    expect color l6 "#001e00" from 1340ms to 1690ms
+    expect color l7 "#001e00" from 1340ms to 1690ms
+    expect color l8 "#001e00" from 1340ms to 1690ms
+    expect color l9 "#001e00" from 1340ms to 1690ms
+    expect color l10 "#001e00" from 1340ms to 1690ms
+    expect color l11 "#001e00" from 1340ms to 1690ms
+    expect color l12 "#001e00" from 1340ms to 1690ms
+    expect lit l1 0 from 1730ms to 2300ms
+    expect lit l2 0 from 1730ms to 2300ms
+    expect lit l3 0 from 1730ms to 2300ms
+    expect lit l4 0 from 1730ms to 2300ms
+    expect lit l5 0 from 1730ms to 2300ms
+    expect lit l6 0 from 1730ms to 2300ms
+    expect lit l7 0 from 1730ms to 2300ms
+    expect lit l8 0 from 1730ms to 2300ms
+    expect lit l9 0 from 1730ms to 2300ms
+    expect lit l10 0 from 1730ms to 2300ms
+    expect lit l11 0 from 1730ms to 2300ms
+    expect lit l12 0 from 1730ms to 2300ms
+    expect volts VLED -0.1V..0.5V from 2100ms
+    expect pc "ok red 100\r\n" by 920ms
+    expect pc "ok red 100\r\nok green 30\r\n" by 1320ms
+    expect pc "ok green 30\r\nok off\r\n" by 1720ms
+}
+
+// "can have any colour": all at once, each for itself, and other ways to write a line
+scenario any-colour for 1900ms {
+    at 900ms send pc "#FF8000 50\r\n"
+    at 1100ms send pc "  3   BLUE\r4-6 white 40\n"
+    at 1300ms send pc "3 off\n"
+    expect color l1 "#2a0800" from 940ms to 1090ms
+    expect color l2 "#2a0800" from 940ms to 1090ms
+    expect color l3 "#2a0800" from 940ms to 1090ms
+    expect color l4 "#2a0800" from 940ms to 1090ms
+    expect color l5 "#2a0800" from 940ms to 1090ms
+    expect color l6 "#2a0800" from 940ms to 1090ms
+    expect color l7 "#2a0800" from 940ms to 1090ms
+    expect color l8 "#2a0800" from 940ms to 1090ms
+    expect color l9 "#2a0800" from 940ms to 1090ms
+    expect color l10 "#2a0800" from 940ms to 1090ms
+    expect color l11 "#2a0800" from 940ms to 1090ms
+    expect color l12 "#2a0800" from 940ms to 1090ms
+    expect color l2 "#2a0800" from 1140ms
+    expect color l3 "#000064" from 1140ms to 1290ms
+    expect color l4 "#120e08" from 1140ms
+    expect color l5 "#120e08" from 1140ms
+    expect color l6 "#120e08" from 1140ms
+    expect color l7 "#2a0800" from 1140ms
+    expect color l8 "#2a0800" from 1140ms
+    expect color l9 "#2a0800" from 1140ms
+    expect color l10 "#2a0800" from 1140ms
+    expect color l11 "#2a0800" from 1140ms
+    expect color l12 "#2a0800" from 1140ms
+    expect lit l3 0 from 1340ms to 1900ms
+    expect pc "ok #ff8000 50\r\nok 3 blue 100\r\nok 4-6 white 40\r\nok 3 off\r\n" by 1320ms
+}
+
+// "the bar has to answer every line, also one that it did not understand": one answer each, in their order, and the lights stay
+scenario not-understood for 1900ms {
+    at 900ms send pc "red\n"
+    at 1s send pc "purpel\n\r\nred 101\n13 red\n"
+    at 1100ms send pc "red 30 seconds please\n4711 bottles of beer on the wall and more\ngreen 3o\n0-3 red\n"
+    at 1200ms send pc "gre"
+    at 1300ms send pc "en\nversion\nred\nblue\nred\nblue\nred\n"
+    expect pc "ok red 100\r\nerror unknown colour\r\nerror empty line\r\nerror brightness is 0 to 100\r\nerror lights are 1 to 12, one like 3 or some like 1-6\r\n" by 1050ms
+    expect pc "error too many words\r\nerror line too long\r\nerror brightness is 0 to 100\r\nerror lights are 1 to 12, one like 3 or some like 1-6\r\nok green 100\r\nok lightbar 0.1.0\r\nok red 100\r\nok blue 100\r\nok red 100\r\nok blue 100\r\nok red 100\r\n" by 1350ms
+    expect color l1 "#640000" from 940ms to 1290ms
+    expect color l12 "#640000" from 940ms to 1290ms
+    expect color l1 "#640000" from 1360ms
+    expect color l12 "#640000" from 1360ms
+}
+
+// "or the program says nothing for 30 seconds, the bar has to go dark". Every line counts, also one that is not understood, so
+// the second one is the last here. The program then stops reading as well. When it speaks again, there is light again. In the
+// end the laptop falls asleep, and is not woken up: a device that logs off and on again pulls D+ down for a moment.
+scenario silence for 37300ms {
+    at 900ms send pc "red\n"
+    at 2300ms send pc "hello?\n"
+    at 3300ms set pc.open 0
+    at 32700ms set pc.open 1
+    at 32800ms send pc "3 blue\n"
+    at 33300ms set pc.connected 0
+    expect color l1 "#640000" from 940ms to 32250ms
+    expect color l12 "#640000" from 940ms to 32250ms
+    expect lit l1 0 from 32350ms to 32790ms
+    expect lit l2 0 from 32350ms to 32790ms
+    expect lit l3 0 from 32350ms to 32790ms
+    expect lit l4 0 from 32350ms to 32790ms
+    expect lit l5 0 from 32350ms to 32790ms
+    expect lit l6 0 from 32350ms to 32790ms
+    expect lit l7 0 from 32350ms to 32790ms
+    expect lit l8 0 from 32350ms to 32790ms
+    expect lit l9 0 from 32350ms to 32790ms
+    expect lit l10 0 from 32350ms to 32790ms
+    expect lit l11 0 from 32350ms to 32790ms
+    expect lit l12 0 from 32350ms to 32790ms
+    expect pc "ok 3 blue 100\r\n" by 32820ms
+    expect color l3 "#000064" from 32840ms to 33300ms
+    expect lit l2 0 from 32790ms to 33300ms
+    expect lit l1 0 from 33500ms to 37300ms
+    expect lit l2 0 from 33500ms to 37300ms
+    expect lit l3 0 from 33500ms to 37300ms
+    expect lit l4 0 from 33500ms to 37300ms
+    expect lit l5 0 from 33500ms to 37300ms
+    expect lit l6 0 from 33500ms to 37300ms
+    expect lit l7 0 from 33500ms to 37300ms
+    expect lit l8 0 from 33500ms to 37300ms
+    expect lit l9 0 from 33500ms to 37300ms
+    expect lit l10 0 from 33500ms to 37300ms
+    expect lit l11 0 from 33500ms to 37300ms
+    expect lit l12 0 from 33500ms to 37300ms
+    expect volts VLED -0.1V..0.5V from 34s
+    expect volts USB_DP 2.7V..3.6V from 33400ms
+}
+
+// "If the laptop goes to sleep": then the frames of USB stop while the 5 V stay. The computer here cannot sleep; one that is
+// not connected any more looks the same to the bar. It must also stay dark afterwards, until it is told something.
+scenario laptop-sleeps for 3800ms {
+    at 900ms send pc "red\n"
+    at 1300ms set pc.connected 0
+    at 2300ms set pc.connected 1
+    at 3300ms send pc "green 30\n"
+    expect color l1 "#640000" from 940ms to 1350ms
+    expect lit l1 0 from 1500ms to 3300ms
+    expect lit l2 0 from 1500ms to 3300ms
+    expect lit l3 0 from 1500ms to 3300ms
+    expect lit l4 0 from 1500ms to 3300ms
+    expect lit l5 0 from 1500ms to 3300ms
+    expect lit l6 0 from 1500ms to 3300ms
+    expect lit l7 0 from 1500ms to 3300ms
+    expect lit l8 0 from 1500ms to 3300ms
+    expect lit l9 0 from 1500ms to 3300ms
+    expect lit l10 0 from 1500ms to 3300ms
+    expect lit l11 0 from 1500ms to 3300ms
+    expect lit l12 0 from 1500ms to 3300ms
+    expect current host ..25mA from 1500ms to 2200ms                    // USB asks for 2.5 mA then; the chip cannot
+    expect volts VBUS 4.6V..5.6V from 300ms
+    expect color l1 "#001e00" from 3340ms
+    expect color l12 "#001e00" from 3340ms
+}
+
+// the cable is pulled while the lights are on, and comes back
+scenario pulled for 3300ms {
+    at 900ms send pc "red\n"
+    at 1300ms { set host.connected 0; set pc.connected 0 }
+    at 1600ms { set host.connected 1; set pc.connected 1 }
+    at 2800ms send pc "green 30\n"
+    expect lit l1 0 from 1350ms to 2800ms
+    expect lit l2 0 from 1350ms to 2800ms
+    expect lit l3 0 from 1350ms to 2800ms
+    expect lit l4 0 from 1350ms to 2800ms
+    expect lit l5 0 from 1350ms to 2800ms
+    expect lit l6 0 from 1350ms to 2800ms
+    expect lit l7 0 from 1350ms to 2800ms
+    expect lit l8 0 from 1350ms to 2800ms
+    expect lit l9 0 from 1350ms to 2800ms
+    expect lit l10 0 from 1350ms to 2800ms
+    expect lit l11 0 from 1350ms to 2800ms
+    expect lit l12 0 from 1350ms to 2800ms
+    expect color l1 "#001e00" from 2840ms
+    expect color l12 "#001e00" from 2840ms
+}
+
+// "some of ours switch a socket off when more than half an ampere is taken from it": so does `host`. Everything white, and
+// the radio of next year sends without a pause: 350 mA for the whole module, of which it takes 20 mA already now. Then a
+// lamp breaks and shorts its supply. The 5 V must stay (they are gone when `host` switches off), the chip must keep a proper
+// supply and go on answering, and afterwards the lights must be right again by themselves.
+scenario next-year for 2800ms {
+    at 900ms send pc "white\n"
+    at 1300ms set radio.amps 330mA
+    at 1800ms set fault.shorted 1
+    at 2s send pc "red\n"
+    at 2300ms set fault.shorted 0
+    expect color l1 "#2c2315" from 940ms to 1790ms
+    expect color l2 "#2c2315" from 940ms to 1790ms
+    expect color l3 "#2c2315" from 940ms to 1790ms
+    expect color l4 "#2c2315" from 940ms to 1790ms
+    expect color l5 "#2c2315" from 940ms to 1790ms
+    expect color l6 "#2c2315" from 940ms to 1790ms
+    expect color l7 "#2c2315" from 940ms to 1790ms
+    expect color l8 "#2c2315" from 940ms to 1790ms
+    expect color l9 "#2c2315" from 940ms to 1790ms
+    expect color l10 "#2c2315" from 940ms to 1790ms
+    expect color l11 "#2c2315" from 940ms to 1790ms
+    expect color l12 "#2c2315" from 940ms to 1790ms
+    expect volts VBUS 4.6V..5.6V from 300ms to 1799ms
+    expect volts VBUS 4V..5.3V from 1799ms to 1810ms                    // the first moment of the short circuit
+    expect volts VBUS 4.6V..5.6V from 1810ms
+    expect volts V3V3 3.1V..3.45V from 300ms
+    expect current host ..100mA from 1s to 1300ms                        // white, and this year
+    expect current sw ..150mA from 1810ms to 2300ms
+    expect current host ..500mA from 1300ms to 1301ms
+    expect current host ..500mA from 1301ms to 1800ms
+    expect current host ..500mA from 1800ms to 1801ms
+    expect current host ..500mA from 1801ms to 2300ms
+    expect current host ..500mA from 2300ms to 2310ms
+    expect pc "ok red 100" by 2050ms
+    expect color l1 "#640000" from 2650ms
+    expect color l2 "#640000" from 2650ms
+    expect color l3 "#640000" from 2650ms
+    expect color l4 "#640000" from 2650ms
+    expect color l5 "#640000" from 2650ms
+    expect color l6 "#640000" from 2650ms
+    expect color l7 "#640000" from 2650ms
+    expect color l8 "#640000" from 2650ms
+    expect color l9 "#640000" from 2650ms
+    expect color l10 "#640000" from 2650ms
+    expect color l11 "#640000" from 2650ms
+    expect color l12 "#640000" from 2650ms
+}
+
+// "a new program must go in through the same cable without opening anything". That is what the chip can do by itself: the
+// laptop resets it over USB, and it waits for a program. What can be shown here is the reset: the bar goes dark and works again.
+scenario reset-by-laptop for 2800ms {
+    at 900ms send pc "red\n"
+    at 1300ms pulse pc.restart 1 for 100ms
+    at 2300ms send pc "green 30\n"
+    expect lit l1 0 from 1400ms to 2300ms
+    expect lit l2 0 from 1400ms to 2300ms
+    expect lit l3 0 from 1400ms to 2300ms
+    expect lit l4 0 from 1400ms to 2300ms
+    expect lit l5 0 from 1400ms to 2300ms
+    expect lit l6 0 from 1400ms to 2300ms
+    expect lit l7 0 from 1400ms to 2300ms
+    expect lit l8 0 from 1400ms to 2300ms
+    expect lit l9 0 from 1400ms to 2300ms
+    expect lit l10 0 from 1400ms to 2300ms
+    expect lit l11 0 from 1400ms to 2300ms
+    expect lit l12 0 from 1400ms to 2300ms
+    expect color l1 "#001e00" from 2340ms
+    expect color l12 "#001e00" from 2340ms
+}
+
+// The lamps take their current in pulses, 2000 a second. In the worst case all three colours of all twelve begin together:
+// at white 432 mA for 41 us, 288 mA for 27 us more, 144 mA for the last 18 us. The model of the lamp takes the average, 56 mA,
+// so here `fault` takes the 23 uC that are above it. Enough voltage must stay for the lamps, 3.3 V.
+scenario pulses for 1400ms {
+    at 900ms send pc "white\n"
+    at 1300ms pulse fault.amps 372mA for 62us
+    at 1302ms pulse fault.amps 372mA for 62us
+    at 1304ms pulse fault.amps 372mA for 62us
+    expect volts VLED 3.3V..5.3V from 1s
+    expect volts VBUS 4.6V..5.6V from 300ms
+}

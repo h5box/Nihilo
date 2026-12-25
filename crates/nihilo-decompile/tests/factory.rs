@@ -208,6 +208,20 @@ fn the_board_of_the_arm() {
     comes_back("arm-driver");
 }
 
+/// The hub of the arm: three sockets for CAN, three for servos, one stop.
+#[test]
+#[ignore = "takes minutes"]
+fn the_board_of_the_hub() {
+    comes_back("arm6/hub");
+}
+
+/// A motor joint: round, four layers, six transistors with heat pads, a hole in the middle for nothing but air.
+#[test]
+#[ignore = "takes minutes"]
+fn the_board_of_the_joint() {
+    comes_back("joint24");
+}
+
 /// NIHILO_SEEDS=10..20 picks devices.
 #[test]
 #[ignore = "takes minutes"]

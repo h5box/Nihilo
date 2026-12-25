@@ -39,9 +39,16 @@ pub const SETTINGS: [Setting; 5] = [
     ),
 ];
 
-pub fn demos() -> Vec<PathBuf> {
+const DEMOS: &str = "/usr/share/kicad/demos";
+
+/// Those of KiCad, or all below the directory that NIHILO_BOARDS names: boards that this repository may not hold.
+pub fn boards() -> Vec<PathBuf> {
+    below(std::env::var("NIHILO_BOARDS").unwrap_or(DEMOS.into()).into())
+}
+
+fn below(dir: PathBuf) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let mut dirs = vec![PathBuf::from("/usr/share/kicad/demos")];
+    let mut dirs = vec![dir];
     while let Some(dir) = dirs.pop() {
         for entry in std::fs::read_dir(dir).into_iter().flatten() {
             let path = entry.expect("the directory is readable").path();
@@ -58,7 +65,7 @@ pub fn demos() -> Vec<PathBuf> {
 
 /// None without KiCad's samples.
 pub fn demo(name: &str) -> Option<PathBuf> {
-    let all = demos();
+    let all = below(DEMOS.into());
     let found = all.iter().find(|p| p.file_stem().is_some_and(|s| s == name)).cloned();
     assert!(found.is_some() || all.is_empty(), "KiCad has no sample {name}");
     found
@@ -207,9 +214,9 @@ pub fn compared(design: &nihilo_ir::Design, truth: &Value) -> Compared {
         let name = format!("{owner}.{}", p["num"].as_str().unwrap());
         let net = p["net"].as_str().unwrap();
         let net = if net.is_empty() { format!("pad {}", p["group"]) } else { net.to_string() };
-        let at = (point(&p["at"]).0 + by.0, point(&p["at"]).1 + by.1);
         let same = |q: &super::compare::PadThere| {
-            (q.at.0 - at.0).hypot(q.at.1 - at.1) < 0.03 && (0..2).any(|s| q.sides[s] && p["layers"][s] == true)
+            let there = |at: (f64, f64)| (q.at.0 - at.0 - by.0).hypot(q.at.1 - at.1 - by.1) < 0.03;
+            (there(point(&p["at"])) || there(point(&p["middle"]))) && (0..2).any(|s| q.sides[s] && p["layers"][s] == true)
         };
         let Some(n) = new.iter().position(same) else {
             out.gone += 1;
@@ -219,7 +226,10 @@ pub fn compared(design: &nihilo_ir::Design, truth: &Value) -> Compared {
         let q = &new[n];
         // The language has no signs in the numbers of pads.
         let old_number = p["num"].as_str().unwrap().replace(|c: char| !c.is_ascii_alphanumeric(), "_");
-        if !old_number.is_empty() && q.name.rsplit('.').next() != Some(&old_number) {
+        let called = |n: &super::compare::PadThere, number: &str| n.name.rsplit('.').next() == Some(number);
+        // The registry has a word for the pad that takes the heat, others go on counting.
+        let heat = called(q, "PAD") && !new.iter().any(|n| n.part == q.part && called(n, &old_number));
+        if !old_number.is_empty() && !called(q, &old_number) && !heat {
             out.renamed.push(format!("{name} became {}", q.name));
         }
         // A pin that nothing else is on has no net in the source.

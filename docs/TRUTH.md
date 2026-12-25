@@ -45,7 +45,38 @@ wants it. The simulated one did not hear its own pin and left the bus. Repaired.
 `hal_uart_init()` waits for them now; before, it cut them short.
 
 **RAM after a reset.** The ROM leaves 0x3fc80000 to 0x3fcde3ff as it was, and uses what is above. The linker script keeps the
-section `.noinit` below that.
+section `.noinit` below 0x3fccae00, where the ROM begins when it loads over a cable.
+
+**The black box outlives a crash.** `box-flash` writes the box of `firmware/black-box` into the flash, hangs on purpose, is reset by its
+watchdog, and reads the box back whole. That write took 44 ms, 77 in the simulation, for the reason below: how long an erasure takes.
+
+**A chip that could be programmed only once.** With `hal_watchdog_start(500)` no second program went in over the USB port: seven attempts
+out of seven failed. The computer resets the chip into its loader, but the watchdog of the RTC, which the driver used, does not know that
+reset and bit 0.56 s later. In the simulation the chip forgot the setting, and it had no loader. Now it keeps the setting and is thrown out after the same 0.56 s
+with the old driver; the new one takes the watchdog of a timer group, which that reset clears. With the new one ten attempts out of ten went in.
+If a program switches off the clock of that watchdog, the one of the RTC, which stands behind it, frees the chip after 8 s; that has been tried too.
+
+**A broken program goes on.** A load from an address where nothing is raises no exception: it reads 0. A store to address 0, to the ROM or to the flash is
+lost without a word. The simulation reports each of them as a mistake of the program, and let the core take an exception, after which our
+driver started the program anew. On the chip nothing does that, so now it only reports, and goes on as the chip does. A jump to nowhere, an
+instruction that is none, `ecall` and `ebreak` do raise one, and `mcause` and `mtval` are now those of the chip. A jump into the data
+RAM hangs it until the watchdog bites; the simulation raises an exception there. (`crash`, 23 cases.)
+
+**What it draws.** A meter in the cable of a board, `stairs`, three rounds within 0.05 mA of each other; the 0.8 mA that
+the board takes without the chip are gone from the numbers. The model has the typical currents of the datasheet for "waits" and "works", and since
+this measurement 17.5 nC for each line of 32 bytes that comes from the flash into the cache. Before, a program that reads tables all the time was shown 22 % too frugal.
+
+| | chip | model |
+|---|---|---|
+| waits in `hal_idle()` | 17.3 mA | 18 mA |
+| nothing at full speed, out of the cache | 20.6 mA | 22 mA |
+| multiplies | 20.3 mA | 22 mA |
+| loads and stores in RAM | 23.2 mA | 22 mA |
+| 444 new lines from the flash in a millisecond | 28.4 mA | 29.8 mA |
+| toggles eight pins with nothing at them | 22.7 mA | 22 mA |
+| UART0 sends at 1 MBd | 20.4 mA | 22 mA |
+
+One chip, one board, one room.
 
 **Turning a wire round.** `hal_half_write()` of 8 bytes at 1 MBd took 6534 or 6535 cycles in 1998 of 2000 runs, 6400 of them the
 bits, also while the computer flooded the USB port. It lets go of the wire 6 or 7 cycles after the end was seen, and an answer that
@@ -107,8 +138,9 @@ So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and n
 
 - **What instructions take.** Of 93 short sequences in `cost` and `cost-more` 77 take the same to 1 %. The others: a constant from
   flash costs code in flash one cycle more on the chip, since both want the cache; `fence` takes 4 and not 1, a write to `mscratch` 1 and not
-  4; `jr` one more right behind the instruction that wrote its register; a register of the RTC 24, one of SYSTEM or of the map of interrupts 2, and 4 in the model as for all units; code in RAM
-  that loads or stores waits now and then for the same memory, 0.28 cycles each on average.
+  4; `jr` one more right behind the instruction that wrote its register; a register of the RTC 24, one of SYSTEM or of the map of interrupts 2, and 4 in the model as for all units;
+  the remainder of a division by -3 takes one less, which we cannot explain; code in RAM that loads or stores waits now and then for the same memory, 0.28 cycles each on
+  average. `nihilo compare ../records/cost-revision-0.4.txt` in `cost` lists them, and `cost-more` likewise.
 - **The rest of a line of the cache**: the core of the chip goes on as soon as the word is there that it waits for. In the
   model, the next lines cost a little more, up to 6 % of a program that never finds what it needs.
 - **An erasure** takes 33.5 to 36 ms on this chip. The model takes the 70 ms that the datasheet calls typical, so
@@ -119,12 +151,19 @@ So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and n
 - **A receiver that comes late.** Whoever switches the input of a UART to its pin within the first half of a start bit still gets the
   character right on the chip. The model loses it, and wants an answer 16 cycles later than the chip does.
 - **I2C with its clock held low** is told of 4 % sooner in the model.
-- **USB.** This computer fetched 4096 bytes in 32.5 ms. After a reset by the watchdog it noticed the port missing mostly at
-  once, but sometimes 1 to 3.4 s later, and what the chip said meanwhile was lost. `world/computer` always notices at once.
+- **USB.** This computer, with Windows 11, fetched 4096 bytes in 32.5 ms. After a reset by the watchdog it noticed the port missing mostly
+  at once, but sometimes 1 to 3.4 s later, and what the chip said meanwhile was lost. `world/computer` always notices at once.
+  It resets the bus twice when it finds the device: frames 72 ms after the first reset, gone after 61 ms with the second, back after 72 more.
+  The simulated one resets once and sends frames after 50 ms. Both ask for data only while a program has the port open. So nothing told the
+  driver that a computer had found the device while nobody opened the port, and when that computer switched it off 2.3 s later,
+  `hal_usb_given_up()` was wrong. It now counts the attempts, and takes frames for longer than a second after the second one for a sign that all is well.
+  Proved on the chip: switched off for 6 s, 2.3 s after it was found and with nobody at the port, it does not give up any more (`asleep-disabled-repaired`).
+  That fits what `found` showed since: the same computer is done 0.48 s after its first reset, the second included. A device that never answers it resets four
+  times, 0.7 s apart, and then leaves it alone for good, until the chip pulls its plug: `hal_usb_replug()` cures that. `world/computer` gives up after three.
 
 ## What was not asked
 
-Lamps, I2C and CAN with a partner, the converter against a known voltage, the radio, currents, heat. All of it needs a wire
+Lamps, I2C and CAN with a partner, the converter against a known voltage, the radio, heat, currents in sleep or with something at the pins. All of it needs a wire
 or an instrument.
 
 ## How to start a board after flashing

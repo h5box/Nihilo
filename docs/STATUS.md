@@ -363,7 +363,7 @@ new designs; its successor N4X has a later revision of the chip, and has not bee
 watchdogs, pins, the PWM, single conversions of ADC1, SPI2 as a controller that exchanges whole bytes,
 CAN, pulses for lamps from the RMT, erasing and programming the flash, the USB serial port and resets; every other unit and register it
 refuses with a message: 160 MHz, the I2C unit, the select lines, commands and wide modes of SPI, DMA,
-JTAG and downloads over USB, the greeting of the ROM there, sleep modes, the timers of the timer groups,
+JTAG, the greeting of the ROM over USB, every sleep but Light-sleep with the settings of our driver, the timers of the timer groups,
 user mode, drive strengths of the outputs, a reset of the core alone; of
 the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of the ADC its second
 converter, series of conversions, thresholds and attenuations other than 12 dB; of CAN the modes to
@@ -385,12 +385,18 @@ V. The USB port has been tried with `world/computer` alone, which is written aft
 ours too; what the chip says about itself is compared with a listing from a real one. The computer knows
 no hubs and no suspend, and leaves a device alone after three attempts, until it is plugged in again. That it fetches two packets a
 millisecond and loses a device that was reset for half a second was measured with one computer; others may differ. That one
-sometimes noticed a watchdog's reset only 1 to 3 s later, and what the chip said meanwhile was lost; `world/computer` always notices at once. A
+sometimes noticed a watchdog's reset only 1 to 3 s later, and what the chip said meanwhile was lost; `world/computer` always notices at once.
+`hal_sleep_deep()` is the mode Light-sleep, which has not been tried on a real chip yet. Its current is the 130 uA of the datasheet and an estimate
+of 15 for the flash; what the driver writes into the regulators and the PLL is that of ESP-IDF 5.3, whose registers the manual leaves out in part, and other values are
+refused. That the PLL is ready after 300 us is an assumption, that the crystal needs the time that the program gives it another. What pins without a level draw is left out.
+`set pc.loader 1` brings the chip into its loader and `set pc.loader 0` out of it: that shows whether it stays there, but no
+program can be loaded, since the ROM's answers are left out. A
+jump into the data RAM raises an exception here and hangs a real chip. A
 board that leads the wires straight to a socket does not pass `fab`: what a spark clamp leaves is still too much for
 the chip, and 5 V at a data line feed the board through it. `protection/tpd2s701` holds off both, as in the
 device beside the package, at 1.10 USD; whether the signal is still good behind it nobody has computed or measured. A
 program has to ask `hal_usb_given_up()` now and then, and call `hal_usb_replug()` if so. The chip does not tell a program that a computer
-has configured it: one that opens no port and falls asleep within 6 s of finding the device is taken once for one that has given up. That `hal_half_write()` lets go of the wire within 2 us
+has configured it: one that opens no port and falls asleep within 1 s of finding the device is taken once for one that has given up. One that gets no answers, begins only once or twice and sends frames for longer than 1 s after that is not noticed; Windows 11 begins four times. That `hal_half_write()` lets go of the wire within 2 us
 holds as long as no interrupt comes in between. Espressif publishes no table of instructions, so what they take is what
 a real chip of revision 0.4 said; the little that is missing stands in [TRUTH.md](TRUTH.md). The ROM leaves the flash at 20 MHz with one data
 line, 14.6 us for every 32 bytes that the cache does not hold, as that chip took. The start-up code sets 80 MHz and two lines,
@@ -809,6 +815,25 @@ that out: see on the first boards by how much.
   have two layers and parts on them, and with two that have four: every net came back. Of fifty other collections of files
   that people have published, 23 came back as projects that compile, and 27 were refused with
   a reason. Nobody has held those projects against the boards they came from.
+- Six boards of this repository come back from the files that `fab` writes with the same parts, nets, layers, outline and holes, and
+  a test asks them: `sentinel`, `room-climate`, `wifi-lamp`, `arm-driver`, the hub of `arm6` and the round one of `joint24`. Of a part that the source itself
+  defines, as the holes for wires there, only the pads can come back.
+- Four boards of others for motors have been held against their source, all from mjbots/moteus (Apache-2.0) and plotted by
+  KiCad 7: the controllers moteus c1 and r5 and an adapter with four layers, the controller x1 with six. The nets of all
+  their pads came back as KiCad has them, with and without names in the files. With names all 443 parts have the pads
+  they had; without them 418 of 423, and 416 in files that count in inches. What failed is the power plug of each controller, some of
+  whose pins stand 10 mm from the rest and became test points. What the pins do stays a question to the reader.
+  `NIHILO_BOARDS=DIR cargo test -p
+  nihilo-decompile --release --test kicad -- --ignored --nocapture` asks the same of every `.kicad_pcb` below `DIR`.
+- One of them, moteus c1 (38 x 38 mm, four layers, 119 parts on both sides), has been laid out again from the source that
+  `decompile` wrote, by a `fab --draft` of 24 December 2026, with tracks of 0.127 mm and gaps of 0.15. **With the places of its maker
+  no connection is missing**, after 5 minutes on a shared machine of 4 cores: 228 vias and 1533 mm of tracks, where the maker has 290 and
+  1405. KiCad's check finds nothing. **With places of our own, 30 connections are missing**; only the holes, the angle sensor, the power
+  posts and the connectors were given, and which side each part is on. KiCad counts the same 30.
+  What stood in the way: we want 0.25 mm of room around every pad, which cannot be changed in the source, and 55 pairs of the maker's parts
+  stand closer. The first trial ran in a program made for it, with 0.1 mm. Rings of holes and holes in the power posts that are
+  finer than we allow were changed in the packages, six net ties, the vias in the posts and the texts left out, connectors given smaller bodies.
+  No current was stated, so nothing says that these tracks carry what a motor takes, and nobody has built the board.
 
 ## Brushless joints
 
@@ -861,7 +886,7 @@ the package.
 | part | assumed |
 |---|---|
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
-| ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
+| ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, that the RAM, the UARTs and pins with nothing at them add nothing to the current (a real chip took 5 % more than the model with RAM, and up to 8 % less elsewhere), output resistance, bytes sampled in the middle of a bit |
 | ESP32-C3 with ESP-AT | all its times, see "Wireless network"; the rate of 1 Mbit/s at which it sends; how long it listens around a beacon |
 | STM32G4 | time from the end of a reset to the first instruction, time for VOSF beside the boost and for a change of the system clock, factors that the ADC's calibration finds and its error without them, output resistance of the DAC; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
 | MLT-8530 | inductance 500 uH |
@@ -929,7 +954,7 @@ the package.
 | EC11E18 | turns at 36 detents in a second, whoever turns it; which level signal B has in a detent is left to chance, as its maker leaves it open |
 | HF2150, HF49FD, SRD-05 | the slowest and least willing relay that the datasheet allows, at room temperature: a warm coil needs more voltage. The inductance of the coil is an estimate, for the SRD-05 the limits for direct current as well. Left out: bouncing and welding contacts, and that the armature changes the inductance |
 | SN74LV1T34 | its delay at 5 V holds at every supply |
-| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; register 80 as it leaves the factory; the pull-up at its wire; that with a return delay of 0 it answers after 2 us, as LeRobot 0.3.3 says |
+| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that it turns the wire round in 2 µs when no delay is asked for, as LeRobot 0.3.3 says; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; register 80 as it leaves the factory; the pull-up at its wire |
 | AS5047P, MT6701, MT6816 | which way the error of an angle goes over a turn; the magnitude that the AS5047P keeps (4700). Left out: burning settings, I2C of the MT6701 and what only it can set, U V W of the MT6816 and on the lines of the MT6701 (the MT6701QT has its own, for one pair of poles), noise on A and B, the lag of the compensated angle while the speed changes, the temperature |
 | AS5600, MT6835 | what a magnet beside the axis costs the AS5600, how far it lags behind a shaft that turns, its gain between the weakest and the strongest field and the resistance of its output; the voltage at which the MT6835 warns of its supply. Left out and reported when a program asks for it: burning settings into either, the watchdog and the magnitude of the AS5600, the calibrations of the MT6835, the speed at its OUT and other places of its pulse at Z. Left out: the fast filter and the hysteresis of the AS5600, the bandwidth of the MT6835, the temperature |
 | KTH7812 | what a magnet beside the axis costs it, the strength of its outputs and of its pull-ups; its hysteresis at A and B is not published and is 0. Left out and reported when a program asks for it: the correction for a magnet beside the chip, other shapes of the pulse at Z, a limit for the frequency at A and B. Left out: its filter of 0.51 ms, which delays no steady turning, and the temperature |

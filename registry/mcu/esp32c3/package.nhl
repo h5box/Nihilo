@@ -111,13 +111,13 @@ part Esp32c3Mini1 {
         // Constants and code in RAM, TRM 3.3.2 and 3.3.3
         window 4096KiB at 0x3c000000 of 0x42000000
         window 384KiB at 0x40380000 of 0x3fc80000
-        startup "fw/startup.c" "fw/hal.c" "fw/uart.c" "fw/half.c" "fw/i2c.c" "fw/pwm.c" "fw/adc.c" "fw/usb.c" "fw/timer.c" "fw/spi.c" "fw/can.c" "fw/rmt.c" "fw/store.c"
+        startup "fw/startup.c" "fw/hal.c" "fw/uart.c" "fw/half.c" "fw/i2c.c" "fw/pwm.c" "fw/adc.c" "fw/usb.c" "fw/timer.c" "fw/spi.c" "fw/can.c" "fw/rmt.c" "fw/store.c" "fw/sleep.c"
         linker-script "fw/link.ld"
         include "fw"
         cflags "-Os"
         // IO9 low while EN rises, then through UART0 or USB: https://github.com/espressif/esptool, version 5. Only a
         // reset by the watchdog reads IO9 again; without it a chip whose flash was blank stays with the loader.
-        program "esptool --chip esp32c3 --after watchdog-reset write-flash 0x0 {image}" "a USB cable, or an adapter from USB to 3.3 V UART"
+        program "esptool --chip esp32c3 --after watchdog-reset write-flash 0x0 {image}" "a USB cable, or an adapter from USB to 3.3 V UART. It is done when it says that the hash of data is verified: on Windows its last reset takes the port away, and it ends with an error all the same"
     }
     source {
         // Page 3 of the datasheet: not recommended for new designs. Its successor ESP32-C3-MINI-1-N4X has the same

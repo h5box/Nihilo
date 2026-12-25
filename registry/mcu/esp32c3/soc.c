@@ -25,6 +25,7 @@ enum {
     U_ADC,
     U_ANALOG,
     U_EFUSE,
+    U_SYSCON,
     U_SYSTEM,
     UNITS,
 };
@@ -32,6 +33,7 @@ enum {
 static void units_reset(nh_part *p, chip *c);
 static void unit_values(chip *c, int n);
 static void watchdogs_silence(chip *c);
+static bool resets_rtc(uint32_t cause);
 
 /* Later parts use the names of register bits that earlier ones define. */
 /* clang-format off */
@@ -46,6 +48,7 @@ static void watchdogs_silence(chip *c);
 #include "soc/rmt.c"
 #include "soc/flash.c"
 #include "soc/adc.c"
+#include "soc/sleep.c"
 #include "soc/power.c"
 /* clang-format on */
 
@@ -137,6 +140,9 @@ static void happens(nh_part *p, chip *c, int what) {
     case WAIT_SPI2:
         spi_due(c);
         break;
+    case WAIT_LINES:
+        lines_due(p, c);
+        break;
     case WAIT_SPI1:
         spi1_due(p, c);
         break;
@@ -151,6 +157,12 @@ static void happens(nh_part *p, chip *c, int what) {
         break;
     case WAIT_USB:
         usb_due(c);
+        break;
+    case WAIT_RTC_TIMER:
+        rtc_timer_due(c);
+        break;
+    case WAIT_RISE:
+        sleep_ends(p, c);
         break;
     case WAIT_START:
         start_due(p, c);
@@ -183,6 +195,7 @@ static const unit units[UNITS] = {
     [U_ADC] = UNIT(0x60040000, adc_regs, adc, BIT(28), "the ADC"),
     [U_ANALOG] = UNIT(0x6000e000, analog_regs, analog, 0, "the bus to the analog registers"),
     [U_EFUSE] = UNIT(0x60008800, efuse_regs, efuse, 0, "the eFuses"),
+    [U_SYSCON] = UNIT(0x60026000, syscon_regs, syscon, 0, "SYSCON"),
     [U_SYSTEM] = UNIT(0x600c0000, system_regs, system, 0, "SYSTEM"),
 };
 /* clang-format on */
@@ -253,6 +266,8 @@ static void unit_reset(nh_part *p, chip *c, int n) {
         break;
     case U_ANALOG:
         memset(c->sar, 0, sizeof c->sar);
+        memset(c->regulators, 0, sizeof c->regulators);
+        memset(c->pll, 0, sizeof c->pll);
         break;
     case U_EFUSE:
         efuse_init(c);
@@ -263,8 +278,8 @@ static void unit_reset(nh_part *p, chip *c, int n) {
 /* All but the RTC. The reset may cut a frame of a UART short, which is no fault. One that comes over USB
  * leaves the USB port as it is, or the computer would lose it, and so did one by software on a real chip. */
 static void units_reset(nh_part *p, chip *c) {
-    uint32_t stays =
-        BIT(U_RTC) | BIT(U_SYSTEM) | (c->cause == RESET_USB_UART || c->cause == RESET_SOFTWARE ? BIT(U_USB) : 0);
+    bool all = resets_rtc(c->cause);
+    uint32_t stays = BIT(U_RTC) | BIT(U_SYSTEM) | (all ? 0 : BIT(U_USB));
     for (int n = 0; n < 2; n++)
         uart_cut(p, c, n);
     memset(c->uarts, 0, sizeof c->uarts);
@@ -336,7 +351,7 @@ static void unit_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         mux_wrote(p, c, at, value);
         break;
     case U_RTC:
-        rtc_wrote(c, at, old, value);
+        rtc_wrote(p, c, at, old, value);
         break;
     case U_TIMG0:
     case U_TIMG1:
@@ -470,11 +485,10 @@ static void check_bus(nh_part *p, uint32_t addr, int bytes) {
                  bytes > 1 ? "s" : "", (unsigned)addr);
 }
 
-static void nowhere(nh_part *p, chip *c, uint32_t addr, uint32_t cause) {
+/* It is a mistake of the program. The chip goes on without a word: a real one raised no exception, read 0 and lost what
+ * was written (examples/truth/records/crash-revision-0.4.txt). */
+static void nowhere(nh_part *p, uint32_t addr) {
     nh_fault(p, "there is nothing at the address 0x%08x", (unsigned)addr);
-    c->bus_error = cause + 1;
-    c->bad_address = addr;
-    wait_for(c, WAIT_CORE, c->now);
 }
 
 static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
@@ -491,7 +505,7 @@ static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
             nh_flash_load(p, FLASH_CODE + at, there, (uint32_t)bytes);
         return assemble(there, bytes);
     }
-    nowhere(p, c, addr, 5);
+    nowhere(p, addr);
     return 0;
 }
 
@@ -503,7 +517,7 @@ static void bus_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int by
     check_bus(p, addr, bytes);
     uint8_t *to = memory(c, addr, bytes);
     if (!to)
-        nowhere(p, c, addr, 7);
+        nowhere(p, addr);
     for (int i = 0; to && i < bytes; i++)
         to[i] = value >> (8 * i) & 0xff;
 }
@@ -577,8 +591,9 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
     if (index != STIM_SLOW_CLOCK)
         return;
     begin(p, c);
-    c->slow_tick = (nh_time)((double)NH_S / value + 0.5);
+    rtc_clock(c, (nh_time)((double)NH_S / value + 0.5));
     watchdogs_plan(c);
+    rtc_alarm_plan(c);
     settle(p, c);
 }
 

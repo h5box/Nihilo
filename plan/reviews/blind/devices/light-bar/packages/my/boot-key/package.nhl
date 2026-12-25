@@ -1,0 +1,35 @@
+package "1.0.0"
+brief "Push button behind a hole for a paper clip"
+
+// The push button of switch/ts1187a, with its pads, numbers and price, all but one thing: the lid gets a round hole
+// of 2 mm above it in place of a plunger. Nobody presses it by mistake, and nobody has to open the housing to reach it.
+part BootKey {
+    class switch
+    brief "TS-1187A tact switch, 5.1 mm, 1.6 N, reached with a paper clip"
+    pin 1,2 A passive
+    pin 3,4 B passive
+    through A B
+    // Nobody can press it in the simulation. It is there to be held while the cable goes in, so that the chip waits for a
+    // program instead of running the one it has. The model of the chip calls that a fault (S002) whatever a scenario
+    // says about it, and the red team wants a scenario that says it. With the behaviour of switch/ts1187a in place of
+    // this line the bar did what it should: dark while it waits, and at work again after the cable was pulled.
+    model { switch contact A B ron 0.1ohm roff 100Mohm closed 0 }
+    rating { volts 12V; amps 50mA; ambient -20C..70C }
+
+    source {
+        maker "XKB Connection"; mpn "TS-1187A-B-A-B"; lcsc "C318884"; basic; cpl 0deg alike
+        price 0.0198USD; price 0.0151USD from 200
+        as-of "2026-12-23"; datasheet "https://www.helloxkb.com/public/images/pdf/TS-1187A-B-A-B.pdf"
+    }
+    footprint "SW-TS-1187A" {
+        pad 1 rect 1mm x 0.75mm at -3mm 1.875mm
+        pad 2 rect 1mm x 0.75mm at 3mm 1.875mm
+        pad 3 rect 1mm x 0.75mm at -3mm -1.875mm
+        pad 4 rect 1mm x 0.75mm at 3mm -1.875mm
+        keepout 0.9mm x 1.3mm at -2.25mm 0mm vias          // its two metal feet
+        keepout 0.9mm x 1.3mm at 2.25mm 0mm vias
+        courtyard 7.5mm x 5.7mm
+    }
+    body 5.2mm x 5.2mm x 1.58mm color "#b8bcc0"
+    opening light 2mm x 2mm at 0mm 0mm 1.58mm
+}

@@ -70,6 +70,16 @@ scenario replugged for 1s {
     at 900ms send pc "again"
     expect pc "again" by 950ms
 }
+// A computer that found the device, and on which no program has opened the port yet, goes to sleep: it has not given up.
+// The 2.3 s are those of a real one, examples/truth/records/asleep-disabled-revision-0.4.txt.
+scenario unheard for 5s {
+    @on
+    set pc.open 0
+    at 2.5s set pc.connected 0
+    expect term "there\n" by 250ms
+    expect term "gone\n" by 2.52s
+    expect term never "given up"
+}
 // The program pulls the plug itself. The computer believes in the next one 100 ms later.
 scenario anew for 1s {
     @on

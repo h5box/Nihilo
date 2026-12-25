@@ -1,0 +1,31 @@
+day          passed   10 s simulated, 62 times real time
+  ok    expect pc "saved 0" by 4s   at 3.077224s
+  ok    expect pc "@box" by 8500ms  at 8.002821s
+  ok    expect pc "@end" by 9500ms  at 8.041819s
+  supply    18.67mA on average, 5.383A at most, at 155ms
+  firmware  8928 of 4194304 bytes flash, 5704 of 393216 bytes RAM (416 of them stack), core busy 13.0 % of the time
+  pc received
+    | saved 0 in 0077 ms
+    | 
+    | @box 1 esp32c3-box-flash old
+    | @channel 0 state level 1 0 
+    | @channel 1 state pulled 1 0 
+    | @channel 2 command pc 1 0 
+    | @start 0 0
+    | @ 2015 0 0
+    | @ 9 1 0
+    | @ 815091 2 1819047280
+    | @ 0 2 0
+    | @ 20 1 1
+    | @ 4021 0 1
+    | @ 1496488 2 1819047280
+    | @ 0 2 0
+    | @ 7 1 0
+    | @ 4022 0 0
+    | @ 495488 2 1702257011
+    | @ 0 2 0
+    | @stopped 67
+    | @end 4075398376
+    330.6ms  pc: a serial port: 303a:1001 USB JTAG/serial debug unit
+     6.127s  pc: the serial port is gone: the USB device does not answer
+     6.639s  pc: a serial port: 303a:1001 USB JTAG/serial debug unit

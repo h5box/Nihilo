@@ -1,0 +1,4 @@
+[device]
+name = "handwarmer"
+version = "0.1.0"
+firmware = ["fw/main.c"]
