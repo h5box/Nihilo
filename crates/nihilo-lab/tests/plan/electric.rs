@@ -254,6 +254,24 @@ fn a_reading_that_stands_still_has_ended() {
     assert!(early > 0, "every reading was watched for a minute");
 }
 
+/// A model that computes with what the usual piece of its part has takes a good board for a bad
+/// one. No reading may tell of it, so the plan does, and names what it hangs on.
+#[test]
+fn a_part_that_complains_on_good_boards_is_heard() {
+    let (p, d) = device("scatter");
+    let l = rows(&d);
+    let plan = watched(|w| test_plan(&p, &d, &l, &[], w)).unwrap_or_else(|e| panic!("{e:?}"));
+    let said: Vec<&Diag> = plan.notes.iter().filter(|n| n.code == "Q013").collect();
+    let [note] = said[..] else { panic!("{:?}", plan.notes) };
+    for part in ["`limit` says: ", "ohm at SET set no limit", "amps of `limit` at 7uA"] {
+        assert!(note.message.contains(part), "{}", note.message);
+    }
+    // The usual board alone says nothing, and neither does a device without such a part.
+    let (p, d) = device("charger");
+    let plan = watched(|w| test_plan(&p, &d, &rows(&d), &[], w)).unwrap_or_else(|e| panic!("{e:?}"));
+    assert!(plan.notes.iter().all(|n| n.code != "Q013"), "{:?}", plan.notes);
+}
+
 /// A cell that is full takes nothing, and one that is not a third of an ampere: both are on good
 /// boards, and the supply of the jig feeds both. More than twice of what they take it does not give.
 #[test]

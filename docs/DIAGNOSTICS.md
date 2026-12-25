@@ -2106,6 +2106,20 @@ milliampere, and nobody waits there until the device sleeps. A capacitor that le
 damaged can empty the cells in weeks and pass. Read the current on some boards of every batch with a
 meter for microamperes in the lead of the supply, or on all of them if a year on batteries is promised.
 
+### Q013 - A part complains on some good boards
+
+The test is worked out on simulated boards whose parts lie at the edges of their tolerances. On the usual board
+nothing is wrong; on some of these a part says that it would not bear what happens to it, or that it cannot work
+like this. The message has its words, and names the property that all those boards share, if it is a single one.
+
+There are two reasons. The device leaves no room: a resistor sets a limit so close to the edge of what the chip
+takes that some pieces are beyond it; choose another value. Or the package is wrong: its behaviour in C
+computes with a number that belongs to an element of its `model`, such as a current of 10 uA, which is another one in
+another piece. `nh_amps(p, ELEMENT_..)` asks the element what it has.
+
+Such boards read something else than the others, so the limits of the test are wider than they need be, or a step
+is left out (Q005).
+
 ## Bodies and joints
 
 ### B001 - A robot description is not proper XML

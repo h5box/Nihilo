@@ -367,6 +367,7 @@ firmware and of a person comes from the scenarios, and only from these:
 - Of a scenario with several devices the test takes one line that the first passes to the second.
 - A step stays only if all good boards pass it (`Q005`), if it finds a mistake that no other one
   finds, and if there is time for it (`Q006`).
+- A part that complains on good boards and not on the usual one is named (`Q013`).
 
 Machines type without a pause, one line right after the answer to the last. A device that needs
 a while in between should answer when it is ready, not before.
