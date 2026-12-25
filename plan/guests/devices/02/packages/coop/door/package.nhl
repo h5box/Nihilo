@@ -46,4 +46,5 @@ part CoopDoor {
         switch sw_bot BOT GND ron 0.2ohm roff 1e9ohm closed 0
     }
     behavior "door.c" { symbol coop_door }
+    tells temperature
 }

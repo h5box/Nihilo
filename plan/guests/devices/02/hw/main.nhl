@@ -17,6 +17,7 @@ use fuse/0451
 use diode/schottky
 use diode/tvs-both
 use diode/tvs
+use diode/1n4148w
 use diode/b5819w
 use diode/series-pair
 use diode/esd5z12
@@ -26,15 +27,15 @@ use connector/dc-jack
 use connector/screw-terminal
 use world/adapter
 use world/terminal
-use coop/light
+use sensor/ltr303
 use coop/door
 
 device CoopDoorController {
     brief "Automatic 12 V hen-house door controller with anti-pinch, light debounce and manual override"
 
-    net VIN_RAW 12V amps 2A
-    net VIN_FUSED 12V amps 2A
-    net V12 12V amps 2A
+    net VIN_RAW 12V amps 1.2A
+    net VIN_FUSED 12V amps 1.2A
+    net V12 12V amps 1.2A
     net V3V3 3.3V amps 40mA
     net GND ground
 
@@ -81,23 +82,24 @@ device CoopDoorController {
     mcu.adc(v12_sense) -- V12_ADC
 
     // ------------------------------------------------------------ Ambient light sensor
-    light: Ltr303Window
+    light: Ltr303
     light.VDD -- V3V3
     light.GND -- GND
     mcu.i2c(bus) -- light.i2c
 
     // ------------------------------------------------------------ Motor H-bridge & current sense
     // TI DRV8876 in PH/EN mode (PMODE=GND) with fixed off-time hardware current chopping (IMODE=GND).
-    // R_ipropi = 1.5k gives 1.5 V/A at IPROPI.
-    // VREF is switchable by open-drain GPIO `force_low`:
-    //   UP   (force_low Hi-Z): VREF = 3.35 * 22k/(10k+22k) = 2.30 V -> 1.54 A hardware ceiling (~6.2 kg lift)
-    //   DOWN (force_low LOW):  VREF = 3.35 * (22k||2.04k)/(10k+22k||2.04k) = 0.53 V -> 0.35 A hardware ceiling
-    // This hardware-caps downward push force below 1.85 kg even before firmware anti-pinch reacts.
+    // R_ipropi = 3.0k gives 3.0 V/A at IPROPI (2x better ADC resolution on low downward current).
+    // Hardware fail-safe diode interlock ties VREF directly to motor_dir (PH/IN2):
+    //   UP   (motor_dir HIGH): d_vref_dn reverse-biased -> VREF = 3.3 * 27k/(10k+27k) = 2.41 V -> 0.80 A ceiling
+    //        (lifts ~2.5 kg vs 1 kg door; thermally safe <108 C even under infinite stall at +40 C!)
+    //   DOWN (motor_dir LOW):  d_vref_dn conducts -> VREF ~ 0.94 V -> 0.31 A ceiling (~1.4 kg max on hen)
+    // Even if firmware crashes or goes mad, the door can NEVER push down >2 kg or burn the motor!
     net VREF_NET
     net IPROPI_RAW
     net IPROPI_FILT
-    net M_OUT1 amps 2A
-    net M_OUT2 amps 2A
+    net M_OUT1 amps 1.2A
+    net M_OUT2 amps 1.2A
 
     drv: Drv8876
     drv.VM -- V12
@@ -117,12 +119,12 @@ device CoopDoorController {
     V3V3 -- r_flt: Res(10k) -- drv.nFAULT
     mcu.in(drv_fault) -- drv.nFAULT
 
-    V3V3 -- r_vref_hi: Res(10k) -- VREF_NET -- r_vref_lo: Res(22k) -- GND
-    VREF_NET -- r_vref_dn: Res(2k) -- mcu.out(force_low)
+    V3V3 -- r_vref_hi: Res(10k) -- VREF_NET -- r_vref_lo: Res(27k) -- GND
+    VREF_NET -- r_vref_dn: Res(2k) -- d_vref_dn: Diode4148 -- mcu.out(motor_dir)
     VREF_NET -- c_vref: Cap(100nF) -- GND
     drv.VREF -- VREF_NET
 
-    drv.IPROPI -- IPROPI_RAW -- r_ipropi: Res(1.5k) -- GND
+    drv.IPROPI -- IPROPI_RAW -- r_ipropi: Res(3k) -- GND
     IPROPI_RAW -- r_ifilt: Res(10k) -- IPROPI_FILT -- c_ifilt: Cap(100nF) -- GND
     mcu.adc(motor_i) -- IPROPI_FILT
 
@@ -226,6 +228,7 @@ device CoopDoorController {
         place d_m2 near j_motor.P2 within 6mm
         place d_top near j_top.P1 within 6mm
         place d_bot near j_bot.P1 within 6mm
+        place c_bulk near drv.VM within 14mm
         place light away reg 15mm
         place light away drv 15mm
 
@@ -256,11 +259,18 @@ device CoopDoorController {
         text "BTN" at 56mm 31mm size 5mm
     }
 
+    safety {
+        temperature door ..110C
+        current drv ..1.4A
+        told by term, d_red
+        accidents wrong-24v-adapter
+    }
+
     limits {
         quantity 20
         cost 15USD
         ambient -15C..40C
-        supply-current 1.8A
+        supply-current 1.5A
         size 100mm x 70mm x 30mm
         board-temperature 85C
     }

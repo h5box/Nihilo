@@ -7,8 +7,8 @@ Everything encountered while taking the hen-house door controller from the plain
 ### 02-1: Registry ambient-light sensors have no enclosure `opening`
 - **What happened**: All four registry ambient-light sensors (`sensor/bh1750`, `sensor/ltr303`, `sensor/ltr329`, `sensor/veml7700`) declare a `body` but no `opening` (`window` or `light`). Adding `enclosure { ... }` generates a solid opaque lid directly over the photodiode with zero warnings from `check` or `fab --draft`.
 - **Shortest command**: `nihilo -C plan/guests/repro/02-1 fab --draft`
-- **Workaround used in `coop-door`**: Created a local package `packages/coop/light` (`Ltr303Window`) identical to `registry/sensor/ltr303` except adding `opening window 8mm x 8mm at 0mm 0mm 0.7mm` and `bench 50..1000` on `stimulus light`.
-- **Status**: Confirmed by owners (`plan/guests/answers.md`, 2026-12-25 04:55 UTC); `parts-io` auditing all optical/audio/touch parts.
+- **Workaround initially used in `coop-door`**: Created a local package `packages/coop/light` (`Ltr303Window`) adding `opening window`; removed once `sensor/ltr303` gained `opening window` in `16390006`.
+- **Status**: Confirmed by owners (`plan/guests/answers.md`, 2026-12-25 04:55 UTC) and fixed in the ninth merge (`16390006`: all four light sensors now declare `opening window`; verified on `repro/02-1`).
 
 ## Weight B — Hangs, severe slowdowns, or broken workflows
 
@@ -25,7 +25,7 @@ Everything encountered while taking the hen-house door controller from the plain
 ### 02-5: `world/adapter` omits `passing` on `stimulus mains`, so `redteam`/`fab` refuses every mains-only `Adapter` device with `R005`
 - **What happened**: `registry/world/adapter/package.nhl` line 32 declares `stimulus mains 1 0..1 "adapter in the socket"` without `passing` (unlike `world/aa-cells`, `world/aaa-cells`, and `world/battery-pack`, which all mark `charge`/`turned` as `passing`). During `nihilo redteam`, `stimulus a.mains at 0` unplugs the wall adapter from mains power while demanding that `boot`'s `expect volts V12`/`V3V3` hold continuously (`error[R005]: the device has to work all the time here`), failing even when the device recovers cleanly (`recovered`) and even when a scenario exercises `set a.mains 0`.
 - **Shortest command**: `nihilo -C plan/guests/repro/02-5 redteam 'stimulus a.mains at 0'`
-- **Status**: Reported in `plan/guests/results/02.md` with minimal repro `plan/guests/repro/02-5/`.
+- **Status**: Confirmed by owners (`plan/guests/answers.md`, 2026-12-25 06:36 UTC) and fixed in the ninth merge (`163900064`); verified cured with `plan/guests/repro/02-5` (`1 recovered`).
 
 ## Weight C — Documentation mismatches and ergonomic friction
 

@@ -2,8 +2,9 @@
  *
  * - Opens door at dawn (>= 40 lx sustained for 180 s), closes at dusk (<= 5 lx sustained for 180 s).
  * - Rejects yard lamps and car headlights at night (1-2 min light bursts do not open the door).
- * - Dual-layer anti-pinch going down: hardware DRV8876 VREF current limit (~0.46 A) plus fast
- *   2 ms ADC IPROPI monitoring that stops and reverses up before force on a hen reaches 2 kg.
+ * - Dual-layer anti-pinch going down: fail-safe hardware diode interlock (motor_dir -> VREF) caps
+ *   downward current at ~0.31 A (~1.4 kg on hen) and upward current at ~0.80 A (<108 C continuous
+ *   stall), plus fast 2 ms ADC IPROPI monitoring that stops and reverses up before force reaches 2 kg.
  * - Retries up to 3 times on obstacle, frost/branch jam, or broken limit switch wire, then
  *   puts the H-bridge to sleep (0 A motor current) and lights the red warning LED.
  * - Recovers automatically when power returns with the door halfway.
@@ -34,18 +35,19 @@
 #define BRAKE_PAUSE_MS 80u
 #define DRV_WAKE_MS 3u
 
-/* Anti-pinch & stall thresholds in mA (from DRV8876 IPROPI = 1 mA/A across R_IPROPI).
- * Hardware VREF caps downward current at ~350 mA (~1.85 kg total on hen); software trips
- * right below that and reverses UP within ~12 ms. */
-#define DN_ABS_TRIP_MA 275u
-#define DN_DELTA_TRIP_MA 95u
-#define DN_BASE_MIN_MA 90u
-#define DN_BASE_MAX_MA 190u
+/* Anti-pinch & stall thresholds in mA (from DRV8876 IPROPI = 1 mA/A across 3k R_IPROPI).
+ * Hardware diode interlock (motor_dir -> VREF) caps downward current at ~310 mA (~1.4 kg on hen)
+ * and upward current at ~800 mA (thermally safe <108 C even at continuous stall at +40 C).
+ * Software trips below both ceilings to reverse UP in ~12 ms on a hen or sleep on stall. */
+#define DN_ABS_TRIP_MA 245u
+#define DN_DELTA_TRIP_MA 90u
+#define DN_BASE_MIN_MA 70u
+#define DN_BASE_MAX_MA 175u
 #define DN_TRIP_MS 12u
-#define UP_STALL_MA 950u
-#define UP_STALL_MS 120u
-#define UP_HARD_STALL_MA 1350u
-#define UP_HARD_STALL_MS 80u
+#define UP_STALL_MA 680u
+#define UP_STALL_MS 150u
+#define UP_HARD_STALL_MA 720u
+#define UP_HARD_STALL_MS 120u
 #define NO_LOAD_MA 20u
 #define NO_LOAD_MS 40u
 
@@ -329,7 +331,6 @@ static void motor_sleep(void) {
     hal_pwm_set(BOARD_MOTOR_EN, 0, 0);
     hal_pin_write(BOARD_MOTOR_DIR, false);
     hal_pin_write(BOARD_MOTOR_SLEEP, false);
-    hal_pin_write(BOARD_FORCE_LOW, true); /* release VREF open-drain */
     drv_awake = false;
 }
 
@@ -359,8 +360,7 @@ static void begin_move(bool up, uint32_t now) {
         motor_sleep();
         return;
     }
-    /* Set hardware VREF limit BEFORE waking/enabling the bridge. */
-    hal_pin_write(BOARD_FORCE_LOW, up ? true : false);
+    /* Direction sets hardware VREF current ceiling automatically via d_vref_dn. */
     hal_pin_write(BOARD_MOTOR_DIR, up ? true : false);
     hal_pwm_set(BOARD_MOTOR_EN, 0, 0);
     hal_pin_write(BOARD_MOTOR_SLEEP, true);
@@ -746,7 +746,6 @@ static void update_leds(uint32_t now) {
 int main(void) {
     hal_pin_mode(BOARD_MOTOR_DIR, HAL_OUT);
     hal_pin_mode(BOARD_MOTOR_SLEEP, HAL_OUT);
-    hal_pin_mode(BOARD_FORCE_LOW, HAL_OUT_OPEN_DRAIN);
     hal_pin_mode(BOARD_DRV_FAULT, HAL_IN);
     hal_pin_mode(BOARD_SW_TOP, HAL_IN);
     hal_pin_mode(BOARD_SW_BOT, HAL_IN);
