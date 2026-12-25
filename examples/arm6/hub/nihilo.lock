@@ -86,7 +86,7 @@ sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
 [packages."firmware/joint-group"]
 version = "1.0.0"
-sha256 = "ac2092cc6da9f8cbc95b8baace3e3a8823ff538a61bc3092712b5866b6922f40"
+sha256 = "d74c218087438169da950d58666092164ce35f2928d8d8a30519fa90eed49eee"
 
 [packages."firmware/motion"]
 version = "1.0.0"
@@ -166,7 +166,7 @@ sha256 = "1a9c4ee8b96bd14dce159b55b57346e2d71bbf0d3f0bbd3866a6cdd449da6497"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "286bd3cb4012ab740f258215ed3c5b72032421fd72e7cad516e0f3407248646f"
+sha256 = "d13bb9d7713106afce0ba3428e90be40049651093821bf3725c98b226fef65ed"
 
 [packages.stop-button]
 version = "1.0.0"
