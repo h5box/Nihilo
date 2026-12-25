@@ -490,11 +490,11 @@ fn machines_of_another_reader() {
         let Ok(Found::Machine(p)) = Found::load(dir) else { panic!("{name} is a machine") };
         let c = compile_machine(&p);
         let m = c.machine.as_ref().unwrap_or_else(|| panic!("{name}: {:#?}", c.diags.0));
-        let said: Vec<_> = check_machine(m).0.into_iter().filter(|d| ["J020", "J021", "J024"].contains(&d.code.as_str())).collect();
+        let said: Vec<_> = check_machine(m).0.into_iter().filter(|d| ["J020", "J021", "J022", "J024"].contains(&d.code.as_str())).collect();
         let [d] = &said[..] else { panic!("{name}: {said:#?}") };
         let help = d.help.as_deref().unwrap_or("");
         let right = match field("kind") {
-            Some("proof") => d.code != "J021",
+            Some("proof") => !["J021", "J022"].contains(&d.code.as_str()),
             Some("alarm") => d.code == "J021",
             _ => d.code == "J021" && field("names").is_some_and(|n| help.contains(n)),
         };
@@ -503,7 +503,7 @@ fn machines_of_another_reader() {
             wrong.push(name.into_owned());
         }
     }
-    assert!(wrong.is_empty() && all.len() == 26, "{wrong:?} of {}", all.len());
+    assert!(wrong.is_empty() && all.len() == 44, "{wrong:?} of {}", all.len());
 }
 
 /// Cutting a net that never has a voltage is no stop.

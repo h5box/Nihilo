@@ -791,19 +791,27 @@ Both kinds of ways are looked at with the worst that can be:
 
 - every pin of a controller or another chip has any voltage up to that of its supply, whatever the firmware is, unless it can
   only pull down; the supply has up to 1.1 times what `net V3V3 3.3V` says, where it says so;
-- every other contact is open or closed, and what a `stimulus` sets has the worst value of its range;
+- every other contact is open or closed, and what a `stimulus` sets has the worst value of its range. What a machine sets with `set` counts as
+  set; a resistance that the model of a part changes while it runs, such as that of a thermistor, may be none at all,
+  and a voltage that it changes may be all that the pin bears; a threshold that it changes in a chip counts as none. What heat takes from the
+  threshold of a single transistor is in the quarter of the next line;
 - a transistor conducts unless its gate is proved to stay below a quarter of the threshold in its model, a regulator likewise with
   its enable pin, a bipolar transistor below 0.3 V; an N channel lifts its source no higher than its gate less that quarter;
-- a coil with a transistor, a pin or a switch in a chip at its end has any voltage there, as in a step-up converter: that of a relay
-  or a motor too. One of a regulator has not, and one of which neither end has a voltage without it lifts nothing;
+- a field-effect transistor has a capacitor from its gate to each of its other ends, and whatever else moves one of those takes the gate along
+  by the share that `cgs` and `cgd` in its package give: a switch behind pulses of 24 V opens at every pulse, though a resistor holds its gate;
+- a coil with a transistor, a pin or a switch in a chip at its end, be it behind resistors, diodes or a shunt, has any voltage there, as in a
+  step-up converter: that of a relay or a motor too. One of a regulator that keeps its net has not, and one of which neither end has a voltage
+  without it lifts nothing;
 - a regulator gives its voltage above its third pin, whatever that one has, and a battery of which only a program knows the cells
   1.2 times what its net is named for;
 - a capacitor with an end that something moves, a pin, a contact, a converter or transistors that keep each other going, is a pump: with two
   diodes a pin that toggles holds a gate up for ever. Each end counts as lifted and lowered by the highest voltage there is.
-  Beside ground, a supply, a net that a few ohms join with one, or the output of a regulator that nothing switches a capacitor
-  does nothing; behind a diode nothing stands still, which is how a doubler works. What lives on one supply alone cannot lift
+  Beside ground, a supply, a net that at most 10 ohm join with one, or the output of a linear regulator that nothing switches a capacitor
+  does nothing. Those few ohms are a wire only as long as all that draws behind them takes less than half a volt away: with a lamp or a
+  transistor there the net goes up and down; behind a diode nothing stands still, which is how a doubler works. What lives on one supply alone cannot lift
   that one. What a pump inside a chip makes stands in its package (docs/LANGUAGE.md, "Parameters that the proof of a stop reads");
-- a motor or another coil between bridges, whose transistors have diodes to the supply and from ground, gives no more than that
+- a motor or another coil between bridges, whose transistors have diodes to the supply and from ground, and which gets current from
+  nowhere else, not through a resistor either, gives no more than that
   supply. That it does not lift the supply itself is counted on, and J021 says so;
 - a chip looks at everything from its own ground pin: once a contact takes that away, what lifts it lifts all pins of the chip;
 - a diode lets back four times the current of its model, as on a board 20 degrees warmer: at 1 Mohm that of a Schottky diode opens a gate;
@@ -825,7 +833,9 @@ an AND gate with `low-while-low` `Y: A B` holds its output low while an input is
 a resistor. The output then pulls down with twice the resistance in its package, so whatever else pushes the net up may still win:
 a pin of a controller, for instance, that has no resistor between itself and the net.
 It pulls only while the chip has its supply. That counts as there if it comes from outside through wires, diodes and plugs, and
-through regulators and transistors that nothing moves: their inputs hang on supplies and resistors alone. If a
+through regulators and transistors that nothing moves: their inputs hang on supplies and resistors alone. It does not if a transistor
+can join it with ground, or if a fifth of it is lost in the ohms and diodes before it by what draws there: each
+chip 50 mA, an estimate, and what hangs behind a step-down converter by its volts less, with half of the power lost in it. If a
 pin of the controller can switch it off, the output holds nothing, and a resistor to ground has to.
 An inverter (`inverts` `Y: A`) turns low into high, and a second one turns it back. High counts between them only if both have
 the same supply and nothing but inputs hangs on that net: a pin of a controller, a resistor or a plug there could pull it down.
@@ -860,7 +870,8 @@ gone), wires and plugs of cables that open, and the insulation between two wires
 "Counted is that ..." names what nobody can see in the source and was taken for granted: that a supply that somebody
 sets gives no more than a tenth above what its net is named for, that a switching regulator keeps its net, that the supply of a
 chip that holds something is there, that nothing is put into a plug or on a row of pins that is empty in this machine and joined
-with what is cut, that a resistor of at most 0.1 ohm to ground never bears more than a hundred times its power, and that the
+with what is cut, that a fuse, a shunt, a bead or a diode in the line of a supply never carries more than five times the current that it is made for,
+that a resistor of at most 0.1 ohm to ground never bears more than a hundred times its power, and that the
 grounds of two boards differ by less than so much where one holds a gate of the other: 7 A in 10 m of
 0.75 mm2 are 1.6 V, and open a transistor.
 
