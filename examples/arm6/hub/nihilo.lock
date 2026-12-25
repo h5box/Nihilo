@@ -78,7 +78,7 @@ sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
 [packages."firmware/joint-group"]
 version = "1.0.0"
-sha256 = "ac2092cc6da9f8cbc95b8baace3e3a8823ff538a61bc3092712b5866b6922f40"
+sha256 = "7d43b90186ebe65921c255203a1205b6e336d8ffc004672cac039be55016d9d1"
 
 [packages."firmware/motion"]
 version = "1.0.0"

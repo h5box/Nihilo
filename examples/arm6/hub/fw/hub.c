@@ -248,6 +248,7 @@ static void cannot_start(const hub *h, uint32_t which) {
         const joint_can_answer *a = &g->answer[i];
         const joint_group_member *m = &g->config.member[i];
         const char *why = !heard(h, i)                                         ? " says nothing"
+                          : joint_group_calibrating(g, i)                      ? " is being calibrated"
                           : a->state == JOINT_FAULT                            ? " has a fault: clear"
                           : !a->calibrated                                     ? " is not calibrated"
                           : !a->referenced                                     ? " does not know its place: here"
@@ -282,7 +283,9 @@ static void where(const hub *h) {
 
 static void request(hub *h, uint32_t joint, uint8_t operation, uint32_t index, uint32_t value) {
     joint_can_frame f;
-    joint_can_put_request(&f, (uint8_t)joint, operation, TAG_LINE, (uint16_t)index, value);
+    if (operation != JOINT_CAN_DO || index != JOINT_CAN_CALIBRATE ||
+        !joint_group_calibrate(&h->group, (int)joint - 1, TAG_LINE, &f))
+        joint_can_put_request(&f, (uint8_t)joint, operation, TAG_LINE, (uint16_t)index, value);
     h->waits[joint - 1] = ANSWER_TICKS;
     board_frame(&f);
 }
@@ -297,6 +300,31 @@ static void ask_joint(hub *h, const char *p, uint8_t operation) {
         no("only while off");
     else
         request(h, joint, operation, index, value);
+}
+
+/* What `do J 2 0` has begun, which takes some seconds. */
+static void look_at_calibrations(hub *h) {
+    for (int i = 0; i < HUB_ON_CAN; i++) {
+        const bool now = joint_group_calibrating(&h->group, i);
+        const joint_can_answer *a = &h->group.answer[i];
+        if (h->calibrates[i] && !now) {
+            words w = {0};
+            add(&w, "calibration: ");
+            add_joint(&w, i);
+            if (heard(h, i) && a->state == JOINT_OFF && a->calibrated && !h->gives_up) {
+                add(&w, " is done");
+            } else {
+                add(&w, " has not finished");
+                if (heard(h, i) && a->state == JOINT_FAULT) {
+                    add(&w, ", fault ");
+                    add_whole(&w, a->fault);
+                }
+            }
+            end(&w);
+        }
+        h->calibrates[i] = now;
+    }
+    h->gives_up = false;
 }
 
 /* What only somebody at the arm can change, or NULL. */
@@ -399,9 +427,11 @@ static void run_line(hub *h) {
         }
     } else if (next_word(&p, "off") && at_end(p)) {
         joint_group_release(g);
+        h->gives_up = true;
         ok();
     } else if (next_word(&p, "clear") && at_end(p)) {
         joint_group_clear(g);
+        h->gives_up = true;
         rail_clear(&h->rail);
         ok();
     } else if (next_word(&p, "where") && at_end(p)) {
@@ -520,6 +550,7 @@ bool hub_tick(hub *h, const rail_sight *see) {
     h->stop_open = !see->chain;
     look_at_power(h);
     forget_requests(h);
+    look_at_calibrations(h);
 
     const int n = joint_group_tick(g, out);
     for (int i = 0; i < n; i++)

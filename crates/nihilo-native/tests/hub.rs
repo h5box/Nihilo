@@ -92,6 +92,8 @@ tests! {
     the_elbow_presses_little "elbow"
     one_joint_starts_alone_and_the_button_is_named_in_any_state "one-alone"
     a_weight_is_not_a_hand "weight"
+    a_joint_is_calibrated_through_the_hub "calibrates"
+    what_held_a_joint_early_is_forgotten "early"
 }
 
 /// Once more in one go, with the sanitizers of gcc.

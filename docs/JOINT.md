@@ -159,6 +159,9 @@ every joint answers, is calibrated and referenced, and is within its range; `joi
 of the joints that it names, and leaves the others off. `cargo test -p nihilo-native --test group`
 does all of it with six simulated motors.
 
+A joint measures its motor only while nobody tells it to be off, and that is what the group tells it in every tick: `joint_group_calibrate()`
+starts it, and until it has ended the group only asks how it is, by a move with the counter of the command before.
+
 A member without a node is a joint on another bus, such as a servo in the wrist. It moves in step with the others
 and stops with them: the board drives it by `order` after each tick and says with `joint_group_heard()` how it is.
 `missing` counts for all of them, so it has to be longer than the slowest takes to answer.

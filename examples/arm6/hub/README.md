@@ -40,6 +40,8 @@ ones at about 1 A each, for a 12 V supply of 3 A.
 
 ## Starting and stopping
 
+0. Once for each joint on CAN, while it can turn freely by a turn of its rotor: `do 2 2 0` calibrates joint 2, some 5 s. Then
+   `calibration: joint 2 is done` comes, or `... has not finished` with the fault. `off`, `clear` and the button end it.
 1. Power on, stop released: everything is off. The joints on CAN do not know their place after
    power-up; `here A B C` tells it to them, in degrees.
 2. `start` holds the arm where it is. It is refused, with the joint and the reason, as long as one is

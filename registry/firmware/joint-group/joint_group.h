@@ -78,7 +78,10 @@ typedef struct {
      * its supply, it would jump there. */
     bool out[JOINT_GROUP_MOST];
     bool clearing[JOINT_GROUP_MOST];
-    bool absent[JOINT_GROUP_MOST]; /* joint_group_start_some() left it out */
+    bool absent[JOINT_GROUP_MOST];  /* joint_group_start_some() left it out */
+    uint8_t told[JOINT_GROUP_MOST]; /* the counter of its last command */
+    /* Ticks that a calibration may still take to begin; CALIBRATES once it has. 0: none is asked for. */
+    uint8_t calibrates[JOINT_GROUP_MOST];
 
     float to[JOINT_GROUP_MOST];    /* where joint_group_go() sends them */
     float usual[JOINT_GROUP_MOST]; /* rad that they lag behind, without what is sudden */
@@ -104,6 +107,12 @@ bool joint_group_go(joint_group *g, const float *to);
 void joint_group_rest(joint_group *g);
 /* The computer is still there. */
 void joint_group_alive(joint_group *g);
+/* While off: the joint measures its motor, some 5 s, for which it has to turn freely by a turn of the rotor. Any
+ * command to be off would end that, so it is only asked how it is; release, drop and clear end it. False, and `out` is
+ * not to be sent, if the group is not off or the joint has no node. */
+bool joint_group_calibrate(joint_group *g, int joint, uint8_t tag, joint_can_frame *out);
+/* It is at it, or about to begin. */
+bool joint_group_calibrating(const joint_group *g, int joint);
 /* No torque any more. An arm falls. */
 void joint_group_release(joint_group *g);
 /* Every joint does what it does in silence, at once; `out` goes to all. */

@@ -14,7 +14,8 @@
  *     power             the voltages of the supply, behind the switch and at the servos
  *     watch MS          from now on the arm rests if no line comes for so long; 0: never
  *     do J WHAT V       an action of docs/JOINT.md at joint J, and with `set J INDEX V` and `get J INDEX`
- *                       its parameters; V is 32 bits in hexadecimal. Only while off
+ *                       its parameters; V is 32 bits in hexadecimal. Only while off. `do J 2 0` calibrates, some 5 s,
+ *                       then "calibration: joint J is done" comes, or "... has not finished"; `off` ends it
  *
  * Each line is answered by "ok ..." or "no: ...", also when the joint that it is for says nothing. When something stops
  * the arm, "stopped: ..." comes by itself; while it is not on, the button says "stop: pressed", and in any state
@@ -44,6 +45,8 @@ typedef struct {
     uint8_t waits[HUB_ON_CAN]; /* ticks that a request may still wait for its answer */
     bool lively;               /* the servos may accelerate as the way asks, not as gently as the factory wants */
     joint_group_state told;
+    bool calibrates[HUB_ON_CAN];
+    bool gives_up; /* a calibration that ends now has been ended by a line */
 
     servo_reader bus;
     uint32_t ticks;

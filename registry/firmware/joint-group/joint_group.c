@@ -3,7 +3,7 @@
 #include "../foc/joint.h"
 
 /* All frames of a joint that is asked to clear bear this tag. */
-enum { TAG = 0x67 };
+enum { TAG = 0x67, CALIBRATES = 51 };
 
 /* What a weight does to a joint changes with its angle, over some tenths of a second; what blocks it comes at once. */
 static const float USUAL_S = 0.3f;
@@ -136,8 +136,26 @@ static void stop(joint_group *g, joint_group_reason reason, int who) {
     joint_group_rest(g);
 }
 
+bool joint_group_calibrate(joint_group *g, int joint, uint8_t tag, joint_can_frame *out) {
+    if (g->state != JOINT_GROUP_OFF || joint < 0 || joint >= g->joints || g->config.member[joint].node == 0)
+        return false;
+    g->calibrates[joint] = CALIBRATES - 1;
+    joint_can_put_request(out, g->config.member[joint].node, JOINT_CAN_DO, tag, JOINT_CAN_CALIBRATE, 0);
+    return true;
+}
+
+bool joint_group_calibrating(const joint_group *g, int joint) {
+    return g->calibrates[joint] != 0;
+}
+
+static void end_calibrations(joint_group *g) {
+    for (int i = 0; i < g->joints; i++)
+        g->calibrates[i] = 0;
+}
+
 void joint_group_release(joint_group *g) {
     g->held = false;
+    end_calibrations(g);
     if (g->state == JOINT_GROUP_ON)
         g->state = JOINT_GROUP_OFF;
 }
@@ -145,6 +163,7 @@ void joint_group_release(joint_group *g) {
 void joint_group_drop(joint_group *g, joint_can_frame *out) {
     *out = (joint_can_frame){.id = JOINT_CAN_STOP};
     g->held = false;
+    end_calibrations(g);
     if (g->state != JOINT_GROUP_STOPPED)
         g->reason = JOINT_GROUP_DROPPED;
     g->state = JOINT_GROUP_STOPPED;
@@ -152,6 +171,7 @@ void joint_group_drop(joint_group *g, joint_can_frame *out) {
 
 void joint_group_clear(joint_group *g) {
     g->held = false;
+    end_calibrations(g);
     g->state = JOINT_GROUP_OFF;
     g->reason = JOINT_GROUP_FINE;
     g->who = 0;
@@ -167,6 +187,10 @@ bool joint_group_arrived(const joint_group *g) {
     return g->state == JOINT_GROUP_ON && g->waits_for < 0;
 }
 
+static bool within_reach(float x, float most) {
+    return x <= most && x >= -most;
+}
+
 /* The way of all ends where they can brake, that of the one that is held where it is: its spring holds what `give`
  * has wound up, and no more. */
 static void wait_or_go_on(joint_group *g) {
@@ -177,8 +201,9 @@ static void wait_or_go_on(joint_group *g) {
     if (g->waits_for >= 0) {
         const int i = g->waits_for;
         const float behind = g->answer[i].position - g->now[i].position - g->usual[i];
-        const float enough = 0.5f * g->config.member[i].give;
-        if (behind < enough && behind > -enough) {
+        const float off = behind + g->usual[i], enough = 0.5f * g->config.member[i].give;
+        /* Where it should be it is held by nothing, whatever was usual. */
+        if (within_reach(behind, enough) || within_reach(off, enough)) {
             g->waits_for = -1;
             set_out(g);
         } else if ((float)++g->waited * period >= JOINT_GROUP_WAIT_S) {
@@ -191,7 +216,7 @@ static void wait_or_go_on(joint_group *g) {
         const float off = g->answer[i].position - g->now[i].position, sudden = off - g->usual[i];
         if (g->absent[i] || give <= 0)
             continue;
-        if (g->goes && !joint_group_arrived(g) && (sudden > give || sudden < -give)) {
+        if (g->goes && !joint_group_arrived(g) && !within_reach(sudden, give) && !within_reach(off, give)) {
             g->now[i].velocity = g->now[i].acceleration = 0;
             brake(g);
             g->waits_for = i;
@@ -258,6 +283,14 @@ int joint_group_tick(joint_group *g, joint_can_frame *out) {
             };
         }
         g->order[i] = c;
+        const bool asks = g->calibrates[i] != 0;
+        if (asks && g->calibrates[i] < CALIBRATES)
+            g->calibrates[i]--;
+        /* A move with the counter of the command before it is obeyed by nobody and answered. If the joint has started
+         * anew meanwhile, this one has no force. */
+        if (asks)
+            c = (joint_can_command){.kind = JOINT_CAN_MOVE, .counter = g->told[i], .position = g->answer[i].position};
+        g->told[i] = c.counter;
         if (g->unheard[i] < UINT16_MAX)
             g->unheard[i]++;
         const bool fault = g->answer[i].state == JOINT_FAULT;
@@ -284,6 +317,10 @@ void joint_group_heard(joint_group *g, int joint, const joint_can_answer *a) {
     g->unheard[joint] = 0;
     if (a->state == JOINT_RUNNING)
         g->idle[joint] = 0;
+    if (g->calibrates[joint] && a->state == JOINT_CALIBRATING)
+        g->calibrates[joint] = CALIBRATES;
+    else if (g->calibrates[joint] == CALIBRATES)
+        g->calibrates[joint] = 0;
 }
 
 void joint_group_hear(joint_group *g, const joint_can_frame *in) {

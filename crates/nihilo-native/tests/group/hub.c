@@ -334,6 +334,50 @@ static void weight(void) {
         }
 }
 
+/* As the first of all, by the line of the page: nothing but that and the hub's questions reaches the joint. */
+static void calibrates(void) {
+    stand_up();
+    hears("off", "ok\n");
+    run(0.1);
+    say("do 2 2 0");
+    run(0.5);
+    IS("at it", J[1].state, JOINT_CALIBRATING);
+    IS("the others wait", J[0].state, JOINT_OFF);
+    hears("start", "no: joint 2 is being calibrated\n");
+    SAID[0] = 0;
+    run(8);
+    told("calibration: joint 2 is done\n");
+    IS("off again", J[1].state, JOINT_OFF);
+    IS("calibrated", J[1].motor.valid, true);
+    NEAR("pole pairs", J[1].motor.poles, bench_truth(&B[1]).poles, 0);
+
+    say("do 2 2 0");
+    run(1);
+    IS("at it again", J[1].state, JOINT_CALIBRATING);
+    hears("off", "ok\n");
+    SAID[0] = 0;
+    run(0.05);
+    IS("`off` ends it", J[1].state, JOINT_OFF);
+    told("calibration: joint 2 has not finished\n");
+}
+
+/* Held right after the start, while the springs still settle. */
+static void early(void) {
+    stand_up();
+    hears("off", "ok\n");
+    run(0.1);
+    hears("start", "ok\n");
+    run(0.02);
+    hears(GO_FAR, "ok\n");
+    run(0.2);
+    B[2].blocked = true;
+    run(0.07);
+    B[2].blocked = false;
+    run(5);
+    told("there");
+    at_far();
+}
+
 static void one_alone(void) {
     stand_up();
     hears("off", "ok\n");
@@ -511,7 +555,8 @@ int main(int n, char **words) {
         {"blocked", blocked},       {"stop", stop_pressed},   {"nobody-writes", nobody_writes},
         {"lines", lines},           {"short", short_circuit}, {"stuck", stuck_switch},
         {"unmeasured", unmeasured}, {"let-go", let_go},       {"elbow", elbow_presses},
-        {"one-alone", one_alone},   {"weight", weight},
+        {"one-alone", one_alone},   {"weight", weight},       {"calibrates", calibrates},
+        {"early", early},
     };
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++)
         if (n < 2 || strcmp(words[1], all[i].name) == 0) {
