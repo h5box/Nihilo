@@ -1,0 +1,11 @@
+right-two-contacts: after the press
+* The contact is open, and nothing else leads to OUT.
+v12 v12 0 12
+rk v12 out 100meg
+rl out 0 10k
+.control
+op
+print v(out)
+quit
+.endc
+.end

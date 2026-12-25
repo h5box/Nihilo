@@ -1,0 +1,11 @@
+capacitor-over-the-contact: after the press
+* A ceramic capacitor that cracks is a wire.
+v5 v5 0 5
+rc v5 out 0.1
+rl out 0 1k
+.control
+op
+print v(out)
+quit
+.endc
+.end

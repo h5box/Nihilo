@@ -1,0 +1,16 @@
+zener-below-its-voltage: after the press
+* The formula of the program, crates/nihilo-native/rt/analog.md; 5.088 V and 2.3 ohm are of its package.
+v12 v12 0 12
+r1 v12 half 10k
+r2 half 0 10k
+bz half out i=0.05/2.3*ln(1+exp((v(half)-v(out)-5.088)/0.05))
+dz out half zf
+.model zf d is=7.8e-18 n=1 rs=1
+* The contact is open.
+rl out 0 100k
+.control
+op
+print v(half) v(out)
+quit
+.endc
+.end

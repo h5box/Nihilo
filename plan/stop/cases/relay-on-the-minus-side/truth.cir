@@ -1,0 +1,12 @@
+relay-on-the-minus-side: after the press
+* Without current in the coil the contact is open.
+v5 v5 0 5
+rcoil v5 low 70
+rk v5 out 100meg
+rl out 0 1k
+.control
+op
+print v(out)
+quit
+.endc
+.end

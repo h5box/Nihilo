@@ -1,0 +1,61 @@
+// A bare ESP32-C3 on the USB cable that feeds it. It has a black box, and three things happen to it that
+// need nothing but the cable: `pull` lets go of a pin that it holds down, or takes it back, `hang` stops the
+// program until the watchdog bites, `save` puts the box into the flash and `old` makes it tell what lies there.
+use firmware/black-box
+use mcu/esp32c3
+use power/usb-c-3v3
+use world/computer
+use world/usb-host
+
+device Esp32c3BoxFlash {
+    brief "A bare ESP32-C3 with a black box, for `nihilo replay`"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.in(probe) -- tprobe: TestPoint
+    mcu.IO9 -- tboot: TestPoint
+    mcu.usbfs(host).dp -- usb.j.DP1 -- usb.j.DP2
+    mcu.usbfs(host).dm -- usb.j.DN1 -- usb.j.DN2
+
+    board {
+        size 34mm x 45mm
+        rules { edge 0.3mm }
+        place mcu edge top at 17mm
+        place usb.j edge bottom at 17mm
+        place tboot bottom
+        place tprobe bottom
+    }
+
+    harness {
+        source: UsbHost
+        source.cable -- usb.cable
+        pc: Computer
+        pc.GND -- GND
+        pc.DP -- usb.j.DP1
+        pc.DM -- usb.j.DN1
+    }
+}
+
+scenario day for 10s {
+    at 1s send pc "pull\n"
+    at 2500ms send pc "pull\n"
+    at 3s send pc "save\n"
+    at 4s send pc "pull\n"
+    at 5s send pc "hang\n"
+    at 8s send pc "old\n"
+    expect pc "saved 0" by 4s
+    expect pc "@box" by 8500ms
+    expect pc "@end" by 9500ms
+}

@@ -1,0 +1,25 @@
+use case/parts
+use mcu/ch32v003
+use transistor/ao3400a, transistor/ao3401a
+use passive
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    mcu: Ch32v003; mcu.VDD -- V5; mcu.VSS -- GND
+    net V12 12V
+    harness { high: Fixed(12V); high.P -- V12; high.N -- GND }
+    net OUT 12V
+    // The line of the button holds the supply on, firmware switches the load on the low side.
+    q1: Ao3401a; q1.S -- V12; q1.D -- OUT
+    V12 -- r1: Res(10k) -- q1.G
+    q2: Ao3400a; q2.D -- q1.G; q2.S -- GND
+    V5 -- stop: Mushroom -- r2: Res(1k) -- q2.G
+    q2.G -- r3: Res(100k) -- GND
+    q3: Ao3400a; q3.S -- GND; q3.D -- r5: Res(2.2k) -- OUT
+    mcu.out(valve) -- r4: Res(1k) -- q3.G
+    q3.G -- r6: Res(100k) -- GND
+    OUT -- load: Res(10k) -- GND
+}
