@@ -17,7 +17,7 @@ speaks of that commit; the table says what became of it. The tester's programs a
 | W5 | Three cables for the servos, with length, wire and plug, on the list of what to buy | `dynamics` | tenth |
 | W8 | Spacers of 2 mm instead of 3, or a longer holder of the magnet; the grade of the magnet on both lists; the firmware refuses the angle by the magnitude that the encoder reports | `dynamics`, `joint` | tenth, else eleventh |
 | W9 | `servo N` numbers the one servo that is plugged in, `middle J` sets its zero, and a step for it in "The first time" | `arm` | tenth, else eleventh |
-| W10 | The model of the chip kept its interrupt lines high over a reset (`cortex`, fd6088e0e). To be tried again with it | `cortex`; scenario `hang`: `joint`, `arm` | repaired in the model |
+| W10 | The model of the chip kept its interrupt lines high over a reset (`cortex`, fd6088e0e). Tried again with it on the tester's own copies at 06:31: the hub is back on USB 0.51 s after its reset with 24 V on the joints, and the joint answers again after its own. `where` then says 0.0 six times, which it cannot know (F12). A scenario `hang` for the joint, the hub and the arm is still missing | `joint`, `arm` | model repaired, tenth merge; scenarios tenth, else eleventh |
 | F4, F5, F10..F12, R3, R8 | The hub's page and its lines; `?` for a joint that does not know its place | `arm` | tenth, else eleventh |
 | F9 | `permitted` belongs into the list of J021 | `machine` | tenth |
 | F13, K2, K7..K10, R1 | The places of the boards; what the arm hangs by, how the wrist lags; the slot for the wires turned by 45 degrees; threads and the second disc on the page | `dynamics` | tenth, else a sentence |
