@@ -4,7 +4,7 @@ use passive
 
 part Bh1750 {
     class sensor
-    brief "ROHM BH1750FVI, light as the eye sees it, 20 %, I2C"
+    brief "ROHM BH1750FVI, light as the eye sees it, 20 %, I2C; DVI is its reset: VCC -- Res(1k) -- DVI -- Cap(1uF) -- GND"
     // Technical note 2011.11, Rev.D.
     pin 1 VCC power-in draws 190uA operating 2.4V..3.6V absolute 0V..4.5V  // draws: p2, measuring at 100 lx, VCC 3.0V, 25C
     // Tied to ground: with another level it has another address than the one below.
@@ -16,7 +16,8 @@ part Bh1750 {
     // The level of the bus, and the reset: low for 1 us or more after VCC has come. 1 kilohm from
     // VCC and 1 uF to ground do that if VCC rises within 0.1 ms and stays off for 25 ms.
     // The pull-ups of the bus then go to VCC, in front of that resistor.
-    pin 5 DVI power-in operating 1.65V..3.6V absolute 0V..4.5V
+    // What it draws is an estimate, the note names no current for it: its input is a gate and the reset of the logic.
+    pin 5 DVI power-in draws 10uA operating 1.65V..3.6V absolute 0V..4.5V
     pin 6 SCL input supply DVI vih 0.7 vil 0.3 absolute 0V..4.5V
     port i2c I2C { sda SDA; scl SCL; address 0x23; max 400kHz }
     need decoupling VCC 100nF within 5mm
