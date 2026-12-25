@@ -238,7 +238,9 @@ Beyond the tables:
   found no room; the machine goes by the placement list and does not miss it. Letters never get
   smaller than `silk-text`.
 - The dot beside pin 1 and letters are never cut, and letters lie over nothing else that
-  is printed. With a `mask-margin` the dot makes way for the larger openings of its part. Lines
+  is printed. With a `mask-margin` the dot makes way for the larger openings of its part. It also
+  makes way for the hole of a via, to 0.1 mm beside it, up to 0.8 mm and as long as it stays at pin 1; where there is no
+  room, `order.md` names the part among what nobody has verified. Lines
   of a footprint may be cut.
 - `power-track` is what supply tracks get from 1 mm beyond a pad on. Whether that
   suffices is decided by the computed voltage drop and current density.
@@ -537,9 +539,11 @@ and brings boards to at least 70 x 70 mm. Neither puts parts on a single board. 
 order is for fewer than Economic takes, the few more are cheaper than Standard: three blue
 boards are ordered as five.
 
-Of six layers it takes 2 to 30 green ones of 1.6 mm with gold, and of four and six layers only
-the usual build. The table on its page does not say which row belongs to how many layers; this
-follows from the order of the rows, and gold is the only finish of six layers.
+That was for two layers. Of four it takes green ones only: 2 to 30 of 1.0 mm and 2 to 50 of 1.2 mm with
+tin, 2 to 50 of 1.6 mm with any finish. Of six layers it takes 2 to 30 green ones of 1.6 mm with gold, and
+of four and six layers only the usual build. The table on its page, as we read it on 2026-12-25, does not
+say which row belongs to how many layers; this follows from the order of the rows, which begin again at
+1.0 mm, and gold is the only finish of six layers.
 
 **Bare boards.** Two layers, 1.6 mm, green, quoted for 100 x 100 mm:
 
