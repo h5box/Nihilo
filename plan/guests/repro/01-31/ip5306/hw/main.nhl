@@ -1,0 +1,50 @@
+// Repro 01-31 (part 1): IP5306 (2.1 A lithium charger, no thermistor pin, ambient 0C..70C)
+// charging Lp503035 (charge-ambient 0C..45C, ambient -20C..60C) at ambient 0C..55C.
+// `nihilo check` exits 0 with zero C070 warnings (replacing Ip5306 with Tp4054 emits C070).
+use connector/usb-c
+use battery/cells
+use battery/ip5306
+use inductor/fxl0630
+use passive
+use world/usb-host
+
+device Repro0131Ip5306 {
+    brief "IP5306 charging LiPo above 45 C charge-ambient without C070"
+
+    net VBUS 5V
+    net BAT 3.0V..4.2V
+    net VOUT 5V
+    net SW
+    net GND ground
+
+    usb: UsbC
+    usb.VBUS -- VBUS
+    usb.GND -- GND
+    usb.CC1 -- rcc1: Res(5.1k) -- GND
+    usb.CC2 -- rcc2: Res(5.1k) -- GND
+
+    cell: Lp503035
+    cell.PLUS -- BAT
+    cell.MINUS -- GND
+
+    bank: Ip5306
+    bank.VIN -- VBUS
+    bank.BAT -- BAT
+    bank.SW -- SW -- l1: PowerInductor(1uH) -- BAT
+    bank.VOUT -- VOUT
+    bank.GND -- GND
+    bank.KEY -- rkey: Res(10k) -- BAT
+
+    board {
+        size 50mm x 40mm
+        place usb edge bottom
+    }
+
+    harness {
+        host: UsbHost
+        host.VBUS -- usb.VBUS
+        host.GND -- usb.GND
+    }
+
+    limits { ambient 0C..55C }
+}

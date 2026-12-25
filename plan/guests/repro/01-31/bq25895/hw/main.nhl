@@ -1,0 +1,69 @@
+// Repro 01-31 (part 2): BQ25895 with a fixed resistor divider on TS (NO thermistor)
+// at ambient -10C..50C (below 0C lithium plating limit) plus the datasheet's STAT LED
+// on REGN (TI SLUSBU2D Figure 37). Because REGN is an undeclared signal net and
+// cell.rs::feels() walks resistors to any non-R/C/TestPoint part, the STAT LED silently
+// suppresses C070. Removing the single `rstat`/`stat_led` line restores warning[C070].
+use connector/usb-c
+use battery/cells
+use battery/bq25895
+use inductor/fxl0630
+use led/indicator
+use passive
+use world/usb-host
+
+device Repro0131Bq25895 {
+    brief "BQ25895 fixed TS divider with STAT LED on REGN suppresses C070"
+
+    net VBUS 5V
+    net BAT 3.7V
+    net VSYS 4.2V
+    net REGN
+    net SW
+    net BTST
+    net PMID
+    net TS
+    net GND ground
+
+    usb: UsbC
+    usb.VBUS -- VBUS
+    usb.GND -- GND
+    usb.CC1 -- rcc1: Res(5.1k) -- GND
+    usb.CC2 -- rcc2: Res(5.1k) -- GND
+
+    cell: Inr18650P30b
+    cell.PLUS -- BAT
+    cell.MINUS -- GND
+
+    chg: Bq25895
+    chg.VBUS -- VBUS
+    chg.PMID -- PMID
+    chg.SW -- SW -- l1: PowerInductor(1uH) -- VSYS
+    chg.SYS -- VSYS
+    chg.BAT -- BAT
+    chg.BTST -- BTST -- cb: Cap(47nF, volts: 25V) -- SW
+    chg.REGN -- REGN
+    chg.TS -- TS
+    chg.PGND -- GND
+    chg.OTG -- GND
+    chg.CE -- GND
+    chg.ILIM -- rilim: Res(200ohm) -- GND
+    chg.SCL -- rscl: Res(10k) -- REGN
+    chg.SDA -- rsda: Res(10k) -- REGN
+
+    // Fixed divider (no thermistor) + TI datasheet Fig 37 STAT LED on REGN:
+    REGN -- r1: Res(10k) -- TS -- r2: Res(10k) -- GND
+    REGN -- rstat: Res(10k) -- stat_led: Led(green) -- chg.STAT
+
+    board {
+        size 50mm x 40mm
+        place usb edge bottom
+    }
+
+    harness {
+        host: UsbHost
+        host.VBUS -- usb.VBUS
+        host.GND -- usb.GND
+    }
+
+    limits { ambient -10C..50C }
+}
