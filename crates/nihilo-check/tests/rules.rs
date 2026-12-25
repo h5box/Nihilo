@@ -85,11 +85,12 @@ fn examples_are_sound() {
     let mut example = |mark: &str| blocks.find(|(_, b)| b.contains(mark)).unwrap().1.to_string();
     let device = example("device Sentinel {");
     let rest = ["board {", "enclosure {", "harness {"].map(&mut example).join("\n");
+    let day = example("scenario too-hot for");
     let mut project = Project::detached();
     // The guide shows no firmware.
     project.manifest.device.firmware = vec!["fw/main.c".into()];
     project.overlay.insert("fw/main.c".into(), String::new());
-    project.overlay.insert("hw/main.nhl".into(), format!("{}{rest}\n}}", device.trim_end().strip_suffix('}').unwrap()));
+    project.overlay.insert("hw/main.nhl".into(), format!("{}{rest}\n}}\n{day}", device.trim_end().strip_suffix('}').unwrap()));
     sound(&project);
 }
 
@@ -1053,7 +1054,7 @@ fn a_cell_and_its_charger() {
     // Two cells beside each other, and two chargers.
     let second = "other: Guarded\nother.P -- BAT\nother.N -- GND";
     assert_eq!(found("Guarded", "Fills", second), ["C016 cell, fill and other both feed BAT"]);
-    let second = "f2: Charger\nf2.IN -- VIN\nf2.OUT -- BAT\nf2.GND -- GND";
+    let second = "f2: Fills\nf2.IN -- VIN\nf2.OUT -- BAT\nf2.GND -- GND";
     assert_eq!(found("Guarded", "Fills", second), ["C016 f2 and fill both feed BAT"]);
     // Nothing limits what comes out of this one.
     let said = "C063 nothing melts between cell and r2: a short behind it gets all that the supply has";

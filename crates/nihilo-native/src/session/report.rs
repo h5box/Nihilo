@@ -4,8 +4,8 @@ use super::Heard;
 use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
-    BITES_TOLD, Design, ElementKind, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass, PartId, PartStress,
-    PinKind, PinRef, PinStress, Pulses, SupplyUse, Together, Warmth, Wave,
+    BITES_TOLD, Design, ElementKind, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass, PartId,
+    PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Together, Warmth, Wave,
 };
 use std::ops::Range;
 
