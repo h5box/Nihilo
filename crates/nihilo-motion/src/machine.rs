@@ -157,17 +157,23 @@ impl Moving {
     }
 }
 
-/// Moment of inertia of what turns with the shaft of a drive, kg m2: the sum of the parameters `inertia` of all parts on it.
+/// Moment of inertia of what turns with the shaft of a drive, kg m2: the sum of the parameters `inertia` of all parts on it, and of a gear
+/// `in-inertia` or `out-inertia`, for the side that is there.
 /// `None` if none has one. What stands for the load on the bench, and is not there in the machine, does not count.
 pub fn rotor(m: &Machine, d: &Drive) -> Option<f64> {
     let design = m.design(d.unit);
     let own = PinRef { part: d.part, pin: d.pin };
     let net = design.parts[d.part].pins[d.pin].map(|n| &design.nets[n].pins[..]);
-    let mut parts: Vec<usize> = net.unwrap_or(&[own]).iter().map(|p| p.part).collect();
-    parts.sort_unstable();
-    parts.dedup();
-    parts.retain(|p| !m.units[d.unit].replaced.contains(p));
-    let each: Vec<f64> = parts.iter().filter_map(|&p| design.parts[p].params.get("inertia")).map(|q| q.value).collect();
+    let mut pins: Vec<PinRef> = net.unwrap_or(&[own]).to_vec();
+    pins.sort_unstable_by_key(|p| (p.part, p.pin));
+    pins.dedup_by_key(|p| p.part);
+    pins.retain(|p| !m.units[d.unit].replaced.contains(&p.part));
+    let says = |p: &PinRef| {
+        let params = &design.parts[p.part].params;
+        let side = design.def(p.part).ports.iter().find(|port| port.roles.first().is_some_and(|r| r.1 == p.pin));
+        params.get("inertia").or_else(|| params.get(&format!("{}-inertia", side?.name)))
+    };
+    let each: Vec<f64> = pins.iter().filter_map(says).map(|q| q.value).collect();
     (!each.is_empty()).then(|| each.iter().sum())
 }
 
@@ -211,7 +217,7 @@ fn link(m: &Machine, id: LinkId, places: &[usize], rotor: &impl Fn(&Drive) -> Op
             let without = if gives { "a hundredth of what hangs on the joint" } else { "nothing" };
             let name = m.part_name(d.unit, d.part);
             let text = format!(
-                "nobody says how heavy the rotor of {name} is to turn: until its model does so in a simulation, it counts {without}"
+                "nobody says how heavy what turns with the shaft of {name} is: until a model does so in a simulation, it counts {without}"
             );
             let help = "give its moment of inertia in the package of the motor";
             said.push(Diag::warning("B009", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
