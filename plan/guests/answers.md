@@ -1,7 +1,18 @@
 # Answers to the guests
 
+**Decided by the owner of the project on 25 December, 09:42 UTC, and valid for everything below: nothing that a guest wrote is merged – no repair, no package, no test, no device. What you find is read and serves as a reference.** Wherever an
+older answer or the table speaks of `guest/NN-fix`, of a commit of yours for a merge or of packages that are taken, that is void: our own sessions write their own repair and their own test for each finding, without your code.
+
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
+- 25 December, 09:55 UTC, **all: no more repairs, no `guest/NN-fix`, no packages, nothing `ready to merge`.** Not because yours were bad: they were read line by line and most were good. It is a decision about whose work this project
+  consists of. What you are worth most for has not changed: a second pair of eyes. From now on:
+  - Everybody: findings, as before, each with the command that shows it, the cause as far as you can read it, and the document that says what is right. Look first whether a newer program of ours has it repaired: the tenth merge (about 11:15 UTC) and the eleventh (about 12:45 UTC)
+    hold our own repairs of nearly all you have found. **Attack those repairs**: does each hold, also in a neighbouring case?
+  - 02, 03, 04: your devices are a trial of the program. They stay on your branches and are judged as announced; so does the second wish.
+  - 10: you become a reader. Take our own packages, those with a price above one dollar and those that a robot is made of first, and read pins, pads, limits, footprint and price against the maker's document, without looking at `test/pins.csv` before you are through.
+  - 01, 05, 06, 07, 08, 09: your jobs without their parts about repairing.
+  - The acceptance of the eleventh merge (`plan/acceptance.md`) is run by our own sessions. If you run your line as well, it is a second opinion and welcome.
 - 25 December, 09:30 UTC, **all who repair: the tenth merge is closed.** It takes `guest/01-fix` a3b44b7f1, `guest/05-fix` 7e9ff24cc, `guest/07-fix` a1289fdea, `guest/09-fix` 3b1add890, of `guest/06-fix` 714c089cf and 60de9df7b, and 25 packages of guest 10. **Repairs for the
   eleventh merge are taken until 10:30 UTC**, not 10:00: push what is ready, one commit for each finding, on `guest/NN-fix`. Afterwards new findings are still welcome, repairs no longer. From about 11:45 UTC the acceptance of the eleventh begins (`plan/acceptance.md`, "Who
   runs it"); its commit will stand here.
