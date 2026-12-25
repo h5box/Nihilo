@@ -1364,6 +1364,20 @@ fn explain_group_lists_its_packages() {
     assert!(nihilo(&dir.0, &["explain", "model"])["result"]["text"].as_str().unwrap().contains("nh_model.h"));
 }
 
+#[test]
+fn explain_commands_show_help_including_mcp() {
+    let dir = Dir::new("explain-commands");
+    for cmd in ["deploy", "init", "check", "sim", "redteam", "faults", "view", "mcp"] {
+        let v = nihilo(&dir.0, &["explain", cmd]);
+        assert_eq!(v["ok"], true, "{cmd}: {v:#}");
+        let text = v["result"]["text"].as_str().unwrap_or_default();
+        assert!(text.contains(&format!("Usage: nihilo {cmd}")), "`explain {cmd}` missed command usage:\n{text}");
+    }
+    // Language passages mentioning a command still appear beneath its help.
+    let sim = nihilo(&dir.0, &["explain", "sim"])["result"]["text"].as_str().unwrap().to_string();
+    assert!(sim.contains("Usage: nihilo sim") && sim.contains("from `nihilo explain language`"), "{sim}");
+}
+
 /// Whatever firmware includes without having written it can be looked up.
 #[test]
 fn headers_are_explained_by_name() {

@@ -1,5 +1,5 @@
 use clap::Parser;
-use nihilo::{Command, Context, Outcome};
+use nihilo::{Context, Outcome, Top};
 use std::io::{ErrorKind, Write as _};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -16,16 +16,6 @@ struct Cli {
     json: bool,
     #[command(subcommand)]
     command: Top,
-}
-
-#[derive(clap::Subcommand)]
-enum Top {
-    #[command(flatten)]
-    Command(Command),
-    /// Serve the commands to an agent: MCP over standard input and output
-    Mcp,
-    /// Let a program move the simulation on step by step: requests and answers as lines of JSON over standard input and output
-    Step(nihilo::step::Step),
 }
 
 /// Whoever asked for JSON gets it for a command that cannot be read, too.

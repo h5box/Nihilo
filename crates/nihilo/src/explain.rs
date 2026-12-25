@@ -174,15 +174,18 @@ impl Explain {
                 (format!("`{what}` is the name of several\n{list}"), json!({ "several": all }))
             }
             Called::Nothing(near) => {
+                if let Some(mut text) = command(what) {
+                    if let Some(written) = written {
+                        let _ = write!(text, "\n{written}");
+                    }
+                    return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
+                }
                 if let Some(text) = written {
                     return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
                 }
                 // It may well be known to the project that cannot be read.
                 if let Some(why) = missing.filter(|why| !is_outside(why)) {
                     return Err(why);
-                }
-                if let Some(text) = command(what) {
-                    return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
                 }
                 let near: Vec<String> = near.iter().map(|(name, path)| format!("{name} of {path}")).collect();
                 let help = format!("the nearest names are {}; `nihilo explain` without arguments lists all packages", near.join(", "));
@@ -300,7 +303,7 @@ fn one(project: &Project, mut info: PackageInfo, name: &str) -> (String, serde_j
 
 /// What `--help` says of a command.
 fn command(name: &str) -> Option<String> {
-    let mut all = <crate::Command as clap::Subcommand>::augment_subcommands(clap::Command::new("nihilo"));
+    let mut all = <crate::Top as clap::Subcommand>::augment_subcommands(clap::Command::new("nihilo"));
     all.build();
     all.find_subcommand_mut(name).filter(|_| name != "help").map(|c| c.render_long_help().to_string())
 }

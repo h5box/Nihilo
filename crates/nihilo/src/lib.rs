@@ -135,6 +135,17 @@ commands! {
     parts: Parts, Effect::None;
 }
 
+/// Every command of the command line, including the servers that do not run once.
+#[derive(clap::Subcommand)]
+pub enum Top {
+    #[command(flatten)]
+    Command(Command),
+    /// Serve the commands to an agent: MCP over standard input and output
+    Mcp,
+    /// Let a program move the simulation on step by step: requests and answers as lines of JSON over standard input and output
+    Step(step::Step),
+}
+
 /// What a command changes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Effect {
