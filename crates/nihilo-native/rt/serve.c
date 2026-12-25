@@ -963,6 +963,7 @@ static bool restore(reader *r) {
     for (int i = 0; i < nh_nodes; i++) {
         load_device(r, nh_device_at(i));
     }
+    nh_circuit_changed();
     nh_recover();
     nh_count_anew();
     return true;

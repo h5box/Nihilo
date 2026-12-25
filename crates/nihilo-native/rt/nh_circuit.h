@@ -35,6 +35,8 @@
 
 typedef struct nh_circuit nh_circuit;
 size_t nh_circuit_size(void);
+/* To be called by whoever writes the bytes of a circuit himself, such as those of a snapshot. */
+void nh_circuit_changed(void);
 
 /* NH_FINE: the tolerances of NH_EXACT and the mean bridges of NH_FAST. */
 typedef enum { NH_FAST, NH_EXACT, NH_FINE } nh_fidelity;

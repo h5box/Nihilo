@@ -929,8 +929,6 @@ fn with_hardware(dir: &Dir, text: &str) -> Value {
     nihilo(&dir.0, &["check"])
 }
 
-/// One mistake can make a hundred thousand. They are not compared with each other until
-/// the next morning.
 /// A key is let go, and nothing happens afterwards: the table shows an edge there and no slope until the end of the run.
 #[test]
 fn an_edge_is_drawn_as_one() {
@@ -1095,6 +1093,8 @@ scenario rests for 4s {
     assert_eq!(wrong["help"], "did you mean `same-heat`?");
 }
 
+/// One mistake can make a hundred thousand. They are not compared with each other until
+/// the next morning.
 #[test]
 fn a_file_full_of_mistakes() {
     let dir = Dir::new("full-of-mistakes");

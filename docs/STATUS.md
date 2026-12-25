@@ -1171,10 +1171,15 @@ is an inertia: no weight, no link that shakes another, a bus that loses frames o
 a fault each joint brakes for itself, so an arm leaves its way a little.
 
 The hub of the arm with six joints, `examples/arm6/hub`, is a board and its firmware, checked and simulated with three
-real servos' models and three joints that are played: a wheel each, without motor and weight. With the board, firmware and motor of one real joint in place of a played one it has turned
-30 degrees and stopped (`plan/repro/arm-one-joint`); three have not been tried. A short of its cable is opened by a monitor; what the transistor
+real servos' models and three joints that are played: a wheel each, without motor and weight. A short of its cable is opened by a monitor; what the transistor
 bears in that 0.2 ms is judged by its heating alone, not by the safe area of its datasheet. It is not
 attacked and not built. `hub.c` has also moved three joints with their own firmware and calculated motors on the host.
+
+**The whole arm**, `examples/arm6`: hub, three boards of `examples/joint24` with their motors, three servos, bus, cables and bodies, each chip with its
+firmware. Two seconds of it have been simulated: it moves, meets something that holds it, loses its bus, is stopped. On the whole way its joints are
+within 0.3 degrees of MuJoCo, except where something holds the elbow, which nobody compared. Both sides take masses, friction and
+gears from the same packages, and these are estimates in part. Not done: minutes of work and the heat of them, the calibration of a joint that hangs in the arm, an attack on the whole, play and springiness of the gears,
+the ground that a cable lifts. Its cables have lengths that nobody has laid. Nobody has built any of it.
 
 ## New firmware over the bus
 

@@ -6427,16 +6427,11 @@ static double store_takes(const nh_circuit *c, const nh_element_def *e, double h
     return farads * h / (h + farads * store->esr);
 }
 
-/* The same for everything between position p of the supply cluster and ground. */
+/* The same for everything between position p and ground. */
 static double grounded(const nh_circuit *c, int p, double h) {
-    int u = nh_design.cluster_of[p];
-    const nh_cluster_def *d = &nh_design.cluster[u];
     double farads = farads_of(c)[p];
-    for (int i = d->elements; i < d->elements + d->element_count; i++) {
-        const nh_element_def *e = &nh_design.element[i];
-        if (e->kind == NH_CAPACITOR && e->at[0] + e->at[1] == p && (e->at[0] == 0 || e->at[1] == 0))
-            farads += store_takes(c, e, h);
-    }
+    for (int i = nh_design.first_to_ground[p]; i < nh_design.first_to_ground[p + 1]; i++)
+        farads += store_takes(c, &nh_design.element[nh_design.to_ground[i]], h);
     return farads;
 }
 
@@ -6608,23 +6603,32 @@ static void join(nh_circuit *c, int k) {
 }
 
 /* The charge with which cluster k answers a volt at one of its supplies within h
- * seconds, as a multiple of what is taken up there. */
-static double bond(const nh_circuit *c, int k, double h) {
+ * seconds, as a multiple of what is taken up there. Hundreds of clusters hang on a tap: `takes` keeps what
+ * has been found for each of those of u, and is negative for the others. */
+static double bond(const nh_circuit *c, int k, double h, int u, double *takes) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     double most = 0;
-    for (int p = d->at + d->nodes + d->coils; p < d->at + d->nodes + d->coils + d->rails; p++)
-        most = larger(most, answer(&piece_of(c)[p], h) / takes_up(c, nh_design.tap_of[p], h));
+    for (int p = d->at + d->nodes + d->coils; p < d->at + d->nodes + d->coils + d->rails; p++) {
+        int tap = nh_design.tap_of[p];
+        double *here = tap >= first_tap(u) && tap < past_tap(u) ? &takes[tap - first_tap(u)] : 0;
+        double farads = here && *here >= 0 ? *here : takes_up(c, tap, h);
+        if (here)
+            *here = farads;
+        most = larger(most, answer(&piece_of(c)[p], h) / farads);
+    }
     return most;
 }
 
 /* Everybody whose answers would keep the steps of the supplies short takes his with
  * them. Who changes at once, or hardly answers any more, goes his own way again. */
 static void choose_members(nh_circuit *c, int u) {
-    double h = smaller(cluster_of(c)[u].step, SUPPLY_SECONDS);
+    double h = smaller(cluster_of(c)[u].step, SUPPLY_SECONDS), takes[past_tap(u) - first_tap(u) + 1];
+    for (int i = 0; i < past_tap(u) - first_tap(u); i++)
+        takes[i] = -1;
     for (int i = supply_of(c)[u].joined - 1; i >= 0; i--) {
         int k = members_of(c, u)[i];
         cluster_state *s = &cluster_of(c)[k];
-        s->loose = bond(c, k, h) < LEAVES ? s->loose + 1 : 0;
+        s->loose = bond(c, k, h, u, takes) < LEAVES ? s->loose + 1 : 0;
         if (s->corner <= s->at)
             pass_corner(c, k);
         else if (s->loose > LOOSE_STEPS)
@@ -6635,7 +6639,7 @@ static void choose_members(nh_circuit *c, int u) {
         bound |= tap_of(c)[i].answer > JOINS * takes_up(c, i, at_least(cluster_of(c)[u].span1, TICK));
     for (int k = nh_design.supplies; bound && !c->stale_count && k < nh_design.clusters; k++) {
         cluster_state *s = &cluster_of(c)[k];
-        if (s->joined || nh_design.cluster[k].home != u || bond(c, k, h) < JOINS)
+        if (s->joined || nh_design.cluster[k].home != u || bond(c, k, h, u, takes) < JOINS)
             continue;
         if (s->wait)
             s->wait--;
@@ -7880,11 +7884,25 @@ static void catch_up(nh_circuit *c, nh_time t) {
     c->now = t;
 }
 
+/* A copy of a circuit that has gone on by itself, see planned_once(). It belongs to nobody's state: a snapshot has
+ * none. */
+static struct {
+    const nh_circuit *of; /* unchanged since then, or NULL */
+    nh_circuit *copy, *settled;
+    int supply; /* settled at the time `at`, or -1 */
+    nh_time at;
+} ahead;
+
+void nh_circuit_changed(void) {
+    ahead.of = 0;
+}
+
 /* ------------------------------------------------------------------- time */
 
 static void start_measuring(nh_circuit *c, nh_time t);
 
 void nh_circuit_start(nh_circuit *c, nh_fidelity f, const double *param, double ambient_c) {
+    nh_circuit_changed();
     memset(c, 0, nh_circuit_size());
     uint32_t at = (uint32_t)aligned(sizeof(nh_circuit));
 #define X(type, name, count)                                                                                           \
@@ -7964,12 +7982,15 @@ void nh_circuit_start(nh_circuit *c, nh_fidelity f, const double *param, double 
 nh_time nh_circuit_next(nh_circuit *c) {
     if (c->polled < c->queued)
         return c->now;
-    if (!is_planned(c))
+    if (!is_planned(c)) {
+        nh_circuit_changed();
         plan(c);
+    }
     return c->failed ? NH_NEVER : first_due(c);
 }
 
 void nh_circuit_advance(nh_circuit *c, nh_time t) {
+    nh_circuit_changed();
     if (c->polled == c->queued)
         c->polled = c->queued = 0;
     catch_up(c, t);
@@ -7998,6 +8019,7 @@ static const nh_pin_def *pin_named(nh_circuit *c, int pin) {
 }
 
 void nh_circuit_drive(nh_circuit *c, nh_time t, int pin, nh_out out) {
+    nh_circuit_changed();
     const nh_pin_def *d = pin_named(c, pin);
     if (!d || !part_of(c)[d->part].on)
         return;
@@ -8011,6 +8033,7 @@ void nh_circuit_drive(nh_circuit *c, nh_time t, int pin, nh_out out) {
 }
 
 void nh_circuit_pull(nh_circuit *c, nh_time t, int pin, nh_out pull) {
+    nh_circuit_changed();
     const nh_pin_def *d = pin_named(c, pin);
     if (!d || !part_of(c)[d->part].on)
         return;
@@ -8024,6 +8047,7 @@ void nh_circuit_pull(nh_circuit *c, nh_time t, int pin, nh_out pull) {
 }
 
 void nh_circuit_load(nh_circuit *c, nh_time t, int pin, double amps) {
+    nh_circuit_changed();
     const nh_pin_def *d = pin_named(c, pin);
     if (!d || !part_of(c)[d->part].on)
         return;
@@ -8037,6 +8061,7 @@ void nh_circuit_load(nh_circuit *c, nh_time t, int pin, double amps) {
 }
 
 void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time end, bool tuned) {
+    nh_circuit_changed();
     if (param < 0 || param >= nh_design.params || !is_number(value)) {
         fail(c, "element parameter %d of %d cannot be set to %g", param, nh_design.params, value);
         return;
@@ -8110,6 +8135,7 @@ static bool is_sane(const nh_half *how) {
 }
 
 bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half *how) {
+    nh_circuit_changed();
     int pair = pair_at(high);
     if (!pin_named(c, high) || !pin_named(c, low))
         return false;
@@ -8149,6 +8175,7 @@ bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half 
 }
 
 void nh_circuit_every_pulse(nh_circuit *c, nh_time t) {
+    nh_circuit_changed();
     catch_up(c, t);
     if (c->failed || !c->averaged)
         return;
@@ -8176,6 +8203,7 @@ static const nh_element_def *motor_named(nh_circuit *c, int param) {
 }
 
 void nh_circuit_turn(nh_circuit *c, nh_time t, int param, double angle, double speed, double acceleration) {
+    nh_circuit_changed();
     const nh_element_def *e = motor_named(c, param);
     if (!e || e->cluster < 0)
         return;
@@ -8209,6 +8237,7 @@ void nh_circuit_turn(nh_circuit *c, nh_time t, int param, double angle, double s
 }
 
 void nh_circuit_ambient(nh_circuit *c, nh_time t, double celsius, nh_time end) {
+    nh_circuit_changed();
     if (!is_number(celsius)) {
         fail(c, "the ambient temperature is no number");
         return;
@@ -8226,6 +8255,7 @@ void nh_circuit_ambient(nh_circuit *c, nh_time t, double celsius, nh_time end) {
 }
 
 void nh_circuit_inject(nh_circuit *c, nh_time t, int net, const nh_injection *what) {
+    nh_circuit_changed();
     bool known = net >= 0 && net < nh_design.nets;
     bool sane = is_number(what->volts) && is_number(what->amplitude) && is_number(what->ohms);
     sane &= what->kind != NH_INJ_SINE || (what->hertz > 0 && what->hertz <= 1e10);
@@ -8250,18 +8280,36 @@ bool nh_circuit_level(const nh_circuit *c, int pin) {
            watch_of(c)[nh_design.pin[pin].watch].high;
 }
 
-/* Questions about what is not computed yet are answered by a copy. */
-static nh_circuit *planned_copy(const nh_circuit *c) {
+static nh_circuit *copy_to(nh_circuit *to, const nh_circuit *c) {
     size_t size = nh_circuit_size();
-    nh_circuit *copy = malloc(size);
-    if (!copy) {
+    if (!to)
+        to = malloc(size);
+    if (!to) {
         fputs("out of memory\n", stderr);
         abort();
     }
-    memcpy(copy, c, size);
-    copy->silent = true;
+    memcpy(to, c, size);
+    to->silent = true;
+    return to;
+}
+
+static nh_circuit *planned_copy(const nh_circuit *c) {
+    nh_circuit *copy = copy_to(0, c);
+    nh_circuit_changed(); /* another one may have lain at this address */
     plan(copy);
     return copy;
+}
+
+/* Questions about what is not computed yet are answered by a copy. A machine has megabytes of state, and somebody who
+ * looks at a wire asks for all nets around it at once: the copy stays until the circuit changes. */
+static const nh_circuit *planned_once(const nh_circuit *c) {
+    if (ahead.of == c)
+        return ahead.copy;
+    ahead.copy = copy_to(ahead.copy, c);
+    plan(ahead.copy);
+    ahead.of = c;
+    ahead.supply = -1;
+    return ahead.copy;
 }
 
 /* Where one of the supplies at rest is with what is drawn now. The windows say how far it can
@@ -8299,6 +8347,21 @@ static void settle_up(nh_circuit *c, int k, nh_time t) {
         supply_to(c, k, t);
 }
 
+/* The circuit as it will be at t, for somebody who asks about cluster k. What one question settles must not show in
+ * the answer to the next, or the answers would hang on who asked before. */
+static const nh_circuit *settled_copy(const nh_circuit *c, nh_time t, int k) {
+    const nh_circuit *copy = planned_once(c);
+    if (!is_supply(k) || !supply_of(copy)[k].calm)
+        return copy;
+    if (ahead.supply != k || ahead.at != t) {
+        ahead.settled = copy_to(ahead.settled, copy);
+        settle_up(ahead.settled, k, t);
+        ahead.supply = k;
+        ahead.at = t;
+    }
+    return ahead.settled;
+}
+
 static void settle_all(nh_circuit *c, nh_time t) {
     for (int u = 0; u < nh_design.supplies; u++)
         settle_up(c, u, t);
@@ -8320,6 +8383,20 @@ static int source_of(int p) {
 
 /* s: a net that is quicker has arrived whenever somebody looks. */
 #define AT_ONCE 10e-9
+
+/* As settled_copy(), with all supplies settled that a net follows. */
+static const nh_circuit *followed_copy(const nh_circuit *c, nh_time t, int k) {
+    const nh_circuit *copy = planned_once(c);
+    if (ahead.supply != k || ahead.at != t) {
+        const nh_cluster_def *d = &nh_design.cluster[k];
+        ahead.settled = copy_to(ahead.settled, copy);
+        for (int p = d->at + 1; p < d->at + 1 + d->rails; p++)
+            settle_up(ahead.settled, source_of(p), t);
+        ahead.supply = k;
+        ahead.at = t;
+    }
+    return ahead.settled;
+}
 
 static double follow_supplies(const nh_circuit *c, nh_time t, int k) {
     const nh_cluster_def *d = &nh_design.cluster[k];
@@ -8352,14 +8429,8 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
         news |= has_news(c, t, source_of(p));
     if (!news)
         return follows ? follow_supplies(c, t, k) : net_volts(c, t, net);
-    nh_circuit *copy = planned_copy(c);
-    if (is_supply(k))
-        settle_up(copy, k, t);
-    for (int p = d->at + 1; follows && p < d->at + 1 + d->rails; p++)
-        settle_up(copy, source_of(p), t);
-    double v = follows_supplies(copy, k) ? follow_supplies(copy, t, k) : net_volts(copy, t, net);
-    free(copy);
-    return v;
+    const nh_circuit *copy = follows ? followed_copy(c, t, k) : settled_copy(c, t, k);
+    return follows_supplies(copy, k) ? follow_supplies(copy, t, k) : net_volts(copy, t, net);
 }
 
 /* What flows in one of the coils of a cluster at t. */
@@ -8381,12 +8452,8 @@ double nh_circuit_charge(const nh_circuit *c, nh_time t, int param) {
     if (e->kind != NH_BATTERY || e->cluster < 0)
         return 0;
     const cluster_state *s = &cluster_of(c)[e->cluster];
-    if (s->stale && s->at < t) {
-        nh_circuit *copy = planned_copy(c);
-        double share = nh_circuit_charge(copy, t, param);
-        free(copy);
-        return share;
-    }
+    if (s->stale && s->at < t)
+        return nh_circuit_charge(planned_once(c), t, param);
     return param_at(c, e->param + 10, t) - used_at(c, e, t) / param_at(c, e->param + 9, t);
 }
 
@@ -8397,16 +8464,13 @@ double nh_circuit_torque(const nh_circuit *c, nh_time t, int param) {
     if ((e->kind != NH_PMSM && e->kind != NH_DCMOTOR) || e->cluster < 0)
         return 0;
     const cluster_state *s = &cluster_of(c)[e->cluster];
-    if (s->stale && s->at < t) {
-        nh_circuit *copy = planned_copy(c);
-        double torque = nh_circuit_torque(copy, t, param);
-        free(copy);
-        return torque;
-    }
+    if (s->stale && s->at < t)
+        return nh_circuit_torque(planned_once(c), t, param);
     return torque_at(c, e, t);
 }
 
 double nh_circuit_impulse(nh_circuit *c, nh_time t, int param) {
+    nh_circuit_changed();
     const nh_element_def *e = motor_named(c, param);
     if (!e || e->cluster < 0)
         return 0;
@@ -8582,12 +8646,7 @@ double nh_circuit_amps(const nh_circuit *c, nh_time t, int param) {
     int element = nh_design.param_element[param], k = nh_design.element[element].cluster;
     if (k < 0 || !has_news(c, t, k))
         return k < 0 ? NAN : element_amps(c, t, element);
-    nh_circuit *copy = planned_copy(c);
-    if (is_supply(k))
-        settle_up(copy, k, t);
-    double amps = element_amps(copy, t, element);
-    free(copy);
-    return amps;
+    return element_amps(settled_copy(c, t, k), t, element);
 }
 
 bool nh_circuit_half_now(const nh_circuit *c, nh_time t, int high, nh_half_now *now) {
@@ -8596,8 +8655,7 @@ bool nh_circuit_half_now(const nh_circuit *c, nh_time t, int high, nh_half_now *
     if (pair < 0 || pair_of(c)[pair].hertz == 0)
         return false;
     const nh_element_def *e = &nh_design.element[nh_design.pair[pair].bridge];
-    nh_circuit *copy = cluster_of(c)[e->cluster].stale && cluster_of(c)[e->cluster].at < t ? planned_copy(c) : 0;
-    const nh_circuit *from = copy ? copy : c;
+    const nh_circuit *from = cluster_of(c)[e->cluster].stale && cluster_of(c)[e->cluster].at < t ? planned_once(c) : c;
     const nh_pair_def *d = &nh_design.pair[pair];
     const nh_half *how = &pair_of(c)[pair];
     double amps = choke_amps(from, t, e), volts = 0;
@@ -8611,7 +8669,6 @@ bool nh_circuit_half_now(const nh_circuit *c, nh_time t, int high, nh_half_now *
         if (volts > 0)
             now->coulombs[side] = (has.gate + has.miller) * how->volts[side] + has.miller * volts;
     }
-    free(copy);
     return true;
 }
 
@@ -8697,6 +8754,7 @@ static void start_measuring(nh_circuit *c, nh_time t) {
 }
 
 void nh_circuit_reset_stats(nh_circuit *c, nh_time t) {
+    nh_circuit_changed();
     catch_up(c, t);
     if (c->failed)
         return;
@@ -8837,6 +8895,7 @@ void nh_circuit_count(const nh_circuit *c, int net, double *rises, double *falls
 }
 
 void nh_circuit_open(nh_circuit *c, nh_time t, int slot, int net) {
+    nh_circuit_changed();
     if (slot < 0 || slot >= NH_WINDOWS || net < 0 || net >= nh_design.nets) {
         fail(c, "there is no window %d on net %d", slot, net);
         return;
@@ -8852,6 +8911,7 @@ void nh_circuit_open(nh_circuit *c, nh_time t, int slot, int net) {
 }
 
 void nh_circuit_close(nh_circuit *c, nh_time t, int slot, double *min, double *max) {
+    nh_circuit_changed();
     *min = *max = NAN;
     if (slot < 0 || slot >= NH_WINDOWS || !c->window[slot].open)
         return;
@@ -8861,9 +8921,11 @@ void nh_circuit_close(nh_circuit *c, nh_time t, int slot, double *min, double *m
     *max = larger(w->max, v);
     w->open = false;
     net_of(c)[w->net].windows--;
+    nh_circuit_changed();
 }
 
 void nh_circuit_trace(nh_circuit *c, nh_time t, int net, bool on) {
+    nh_circuit_changed();
     if (net < 0 || net >= nh_design.nets || net_of(c)[net].traced == on)
         return;
     int k = nh_design.net[net].cluster;

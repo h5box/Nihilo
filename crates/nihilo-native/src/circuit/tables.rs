@@ -160,6 +160,8 @@ impl Tables<'_, '_> {
         let p = self.plan;
         let mut rows = Vec::new();
         let (mut card, mut store, mut regulator, mut leg, mut motor, mut battery) = (0, 0, 0, 0, 0, 0);
+        let positions = 1 + p.clusters.iter().map(|c| c.nodes.len() + c.coils.len() + c.rails.len()).sum::<usize>();
+        let mut to_ground = vec![Vec::new(); positions];
         for (i, e) in p.elements.iter().enumerate() {
             let part = &p.design.parts[e.part];
             let before = values(&part.elements[..e.index.min(part.elements.len())]).count();
@@ -172,6 +174,9 @@ impl Tables<'_, '_> {
                     // Another cluster may watch the enable of a regulator.
                     let seen = p.home(*n).is_none_or(|(home, _)| home == k || p.clusters[k].rails.contains(n));
                     *a = if seen { p.position(k, *n) } else { 0 };
+                }
+                if e.kind == ElementKind::Capacitor && at[..2].contains(&0) {
+                    to_ground[at[0] + at[1]].push(i as i64);
                 }
                 slot = match e.kind {
                     ElementKind::Capacitor => store,
@@ -212,6 +217,13 @@ impl Tables<'_, '_> {
             motor += is_motor(e.kind) as i64;
         }
         self.table("nh_element_def", "elements", &rows);
+        let mut first = vec![0];
+        first.extend(to_ground.iter().scan(0, |n, x| {
+            *n += x.len() as i64;
+            Some(*n)
+        }));
+        self.numbers("first_to_ground", &first);
+        self.numbers("to_ground", &to_ground.concat());
         let mut owner = vec![0; p.numbers.param_count()];
         for (i, e) in p.elements.iter().enumerate().filter(|(_, e)| e.pair.is_none()) {
             let elements = &p.design.parts[e.part].elements;
@@ -655,6 +667,8 @@ impl Tables<'_, '_> {
             ("tap_copies", "tap_copies"),
             ("tap_stores", "tap_stores"),
             ("tap_loads", "tap_loads"),
+            ("first_to_ground", "first_to_ground"),
+            ("to_ground", "to_ground"),
             ("param_element", "param_element"),
             ("store", "stores"),
             ("net_of", "net_of"),

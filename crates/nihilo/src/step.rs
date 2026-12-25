@@ -1,8 +1,7 @@
 //! `nihilo step`: a program outside moves the simulation on, step by step, as fast as it goes. For training and
 //! for whatever wants to close a loop around the wires of a device or a machine.
 //!
-//! Requests and answers are lines of JSON, one answer for each request. docs/ARCHITECTURE.md, "Steps from outside",
-//! has the list.
+//! Requests and answers are lines of JSON, one answer for each request. docs/STEP.md has the list.
 
 use crate::Context;
 use crate::stages::{building, built, hex, sound};

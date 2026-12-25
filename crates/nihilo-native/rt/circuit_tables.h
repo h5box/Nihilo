@@ -1003,6 +1003,9 @@ typedef struct nh_circuit_def {
     const nh_part_def *part;
     const nh_tap_def *tap;
     const int *gauge_meters, *cluster_pins, *shared_meters, *tap_copies, *tap_stores, *tap_loads;
+    /* Capacitors between each position p and ground, as elements: to_ground from first_to_ground[p] to that of p + 1.
+     */
+    const int *first_to_ground, *to_ground;
     const int *param_element; /* element each parameter belongs to */
     const int *store;         /* element of each capacitor */
     const int *net_of;        /* net at each position, or -1 */

@@ -884,7 +884,8 @@ is until `release`, or `for` some time. `push` acts on a point of a link, in dir
 without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
 `position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,
 or `by` at some moment until then. `expect temperature` is read, but nothing judges it in a machine yet. `rest` means that from then on no joint, or not the one named, is
-faster than 1 mrad/s or 1 mm/s.
+faster than 1 mrad/s or 1 mm/s. What a joint says of its own `speed` and `torque` holds in every scenario without being asked for (J027). A joint that
+may run against something should say the `stiffness` of its gear: how hard a blow is hangs on nothing else so much.
 
 `nihilo check` looks at each device and then at the whole. `nihilo sim` plays the scenarios with the
 firmware of all units, their cables and what the motors move; nets and terminals have the name of

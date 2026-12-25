@@ -257,6 +257,16 @@ fn an_arm_moves_without_touching_itself() {
             pairs.extend(all[..i].iter().map(|b| json!([a, b, [lean, bend, nod, aside]])));
         }
     }
+    // Between those ends the drive of the elbow passes the side plates of the stand, which reach out of the circle on which it
+    // hangs. Left and right are alike.
+    for lean in (0..=50).map(|i| f64::from(2 * i)) {
+        let leans = about_z(holes + PI - lean.to_radians());
+        let stand = Pose { at_mm: [74.0, 0.0, behind + 44.0], quat: [half, 0.0, -half, 0.0] }.then(&leans);
+        let (housing, base) = geared(&c, GearPart::Ring, &Pose::default());
+        for part in [bodies.at(&housing, &base.then(&elbow)), bodies.at("BackPlate", &Pose::at(0.0, 0.0, behind).then(&elbow))] {
+            pairs.push(json!([bodies.at("Stand", &stand), part, [lean, 0.0, 0.0, 0.0]]));
+        }
+    }
     // A forearm 1.1 mm lower would rub on the upper arm.
     let low = Pose::at(0.0, 0.0, ring - 1.1).then(&elbow);
     pairs.push(json!([bodies.at("UpperArm", &upper), bodies.at("Forearm", &low)]));
