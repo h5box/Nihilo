@@ -54,6 +54,8 @@ TALK = [
 ]
 # How long it took is another matter.
 TIMES = {"host_seconds"}
+# What is never the fault of an example: C that does not compile on this system, a simulation that died.
+SYSTEM = {"S010", "S021"}
 # So is how long a draft says that the rest would take on this computer.
 WOULD_TAKE = re.compile(r"(?<=, roughly )[0-9.]+ (s|min|h)(?=, and `nihilo fab` does it$)")
 
@@ -80,8 +82,9 @@ def tell(nihilo, at, name, words, failed):
     print(f"{at.name}: {name} ends with {done.returncode}", flush=True)
     # 1 is what it says of an example with a mistake in it. CI of the main line asks for examples without one;
     # here it has to be the same mistake everywhere.
-    if done.returncode not in (0, 1) or said["ok"] is None:
-        failed.append(f"{at.name}: {name}: {json.dumps(said)[:2000]}")
+    ours = [d for d in said.get("diagnostics") or [] if d.get("code") in SYSTEM]
+    if done.returncode not in (0, 1) or said["ok"] is None or ours:
+        failed.append(f"{at.name}: {name}: {json.dumps(ours or said)[:2000]}")
     return done.returncode
 
 
