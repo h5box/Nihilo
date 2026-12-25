@@ -689,6 +689,15 @@ The first is a warning. The second is a note with the voltage at which it begins
 regulator makes; for higher ones it does not matter. Reported where the package says what the converter
 compares with (`function adc in against VDDA`), and for dividers of two plain resistors.
 
+### C070 - A warm diode against a resistor
+
+A Schottky diode lets a few microamperes through backwards at 25 °C, and a hundred times as much at 100 °C. Beside a pull-up of
+100 kohm that is a level lost, or a time limit made of a resistor and a capacitor that ends too soon. Reckoned with is the typical
+curve of the datasheet (`leaks` in the package) at 25 K above the highest ambient, which is an estimate of how warm it is inside,
+and named from a tenth of the voltage on. A single piece may leak ten times as much: the tables of the makers allow it.
+The simulation does not play it: backwards its diodes carry the saturation current of their forward curve, whatever stands
+in `leaks`.
+
 ## Static laws: purchase
 
 ### C040 - Discontinued, or about to be

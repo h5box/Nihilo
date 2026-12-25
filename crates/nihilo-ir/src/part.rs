@@ -582,6 +582,9 @@ pub struct Ratings {
     /// The highest voltage at which a surge clamp does nothing. What it clamps goes far above.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub standoff_volts: Option<f64>,
+    /// What a typical diode lets through backwards at some 5 V, amperes: at 25 °C and at 100 °C.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leaks_amps: Option<Range>,
 }
 
 /// A knob the outside world turns while the device runs: a finger on a button,

@@ -12,6 +12,7 @@ mod currents;
 mod facts;
 mod inlet;
 mod labels;
+mod leaks;
 mod load;
 mod machine;
 mod mates;
@@ -35,6 +36,7 @@ pub fn check(d: &Design) -> Diags {
     mates::check(&f, &mut out);
     measure::check(&f, &mut out);
     signal::check(&f, &mut out);
+    leaks::check(&f, &mut out);
     load::check(&f, &mut out);
     currents::check(&f, &mut out);
     board::check(&f, &mut out);

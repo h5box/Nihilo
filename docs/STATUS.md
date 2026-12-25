@@ -235,6 +235,8 @@ point. Closed chains and a base that moves cannot be said.
   `opamp` or `sense` has one pole, no noise and no limit to its input voltage; without a supply its
   output is held at vee by its resistance. An `npn` or `pnp` has constant capacitances, no storage
   time and the same currents at every temperature.
+- A diode carries backwards the saturation current of its forward curve. What a warm Schottky diode really lets through, a
+  hundred times as much at 100 °C as at 25 °C, only `check` knows, from the typical curve and by a rule of thumb (C070).
 - Nets are solved to about 10 µV, and finer where a pin says how fine it reads (`resolution`,
   docs/LANGUAGE.md). A converter whose package does not say so shows wrong last digits without a word;
   the `Ina226`, `Ina228` and `Ina237` are such, for their shunt lies in the supply and all of that would be solved as finely:

@@ -753,3 +753,14 @@ part Gulps {
     source { mpn "GULPS"; price 0.2USD }
     footprint "row" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -3mm 3mm }
 }
+
+part Leaks {
+    class diode
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    model { diode d A K is 1e-7A rs 50mohm bv 60V }
+    rating { amps 1A; volts 60V; leaks 0.2uA..20uA }
+    source { mpn "LEAKS"; price 0.1USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -4mm 4mm }
+}
