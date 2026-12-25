@@ -355,9 +355,12 @@ impl<'a> Plan<'a> {
 
     /// The line that selects a part on a bus of several is an output of its own.
     fn select(&mut self, port: &PortDef, def: &PartDef) {
-        let own = self.d.functions.iter().any(|f| f.interface == Interface::Spi && f.pins.iter().any(|(role, _)| role == "cs"));
         let Some((_, pin)) = port.roles.iter().find(|(role, _)| port.interface == Interface::Spi && role == "cs") else { return };
-        if !own {
+        let already_has_cs = self.d.functions.iter().any(|f| f.interface == Interface::Spi && f.pins.iter().any(|(role, _)| role == "cs"));
+        let mcu_spi_has_cs = self.sole_mcu().is_some_and(|(m, _)| {
+            self.d.def(m).functions.iter().any(|f| f.interface == Interface::Spi && f.roles.iter().any(|r| r == "cs"))
+        });
+        if already_has_cs || !mcu_spi_has_cs {
             let mcu = self.sole_mcu().map_or("mcu", |(_, p)| p);
             let line =
                 format!("{mcu}.out({}) -- {}.{}", self.free_label(&format!("{}_cs", self.name)), self.name, written(&def.pins[*pin].name));

@@ -935,6 +935,37 @@ fn add_wires_buses_to_mcu_inside_module() {
 }
 
 #[test]
+fn add_wires_spi_cs_for_second_part_not_first() {
+    let dir = Dir::new("spi-cs");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    std::fs::write(
+        &main,
+        "use power/usb-c-3v3\nuse world/usb-host\n\ndevice Thing {\n    net VBUS 5V\n    net V3V3 3.3V\n    net GND ground\n    usb: UsbPower\n    usb.vbus -- VBUS\n    usb.v3v3 -- V3V3\n    usb.gnd -- GND\n    harness { host: UsbHost; host.cable -- usb.cable }\n}\n",
+    )
+    .unwrap();
+    assert_eq!(nihilo(&dir.0, &["add", "mcu/rp2350", "--type", "Rp2354aCore", "--name", "brain"])["ok"], true);
+
+    // First SPI part uses the SPI function's own cs role; adding a separate out() shorts two MCU outputs (C007).
+    let f1 = nihilo(&dir.0, &["add", "memory/spi-flash", "--type", "W25q64", "--name", "f1"]);
+    assert_eq!(f1["ok"], true, "{f1:#}");
+    let wrote1: Vec<&str> = f1["result"]["added"][0]["wrote"].as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect();
+    assert!(wrote1.contains(&"brain.mcu.spi(spi) -- f1.spi"), "{wrote1:?}");
+    assert!(!wrote1.iter().any(|l| l.contains("f1.CS")), "first SPI part must not get duplicate CS output: {wrote1:?}");
+    let chk1 = nihilo(&dir.0, &["check"]);
+    assert_eq!(chk1["ok"], true, "{chk1:#}");
+
+    // Second SPI part on the shared bus needs its own chip-select output (elab skips cs when selects_another holds).
+    let f2 = nihilo(&dir.0, &["add", "memory/spi-flash", "--type", "W25q64", "--name", "f2"]);
+    assert_eq!(f2["ok"], true, "{f2:#}");
+    let wrote2: Vec<&str> = f2["result"]["added"][0]["wrote"].as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect();
+    assert!(wrote2.contains(&"brain.mcu.spi(spi) -- f2.spi"), "{wrote2:?}");
+    assert!(wrote2.contains(&"brain.mcu.out(f2_cs) -- f2.CS"), "second SPI part needs its own CS output: {wrote2:?}");
+    let chk2 = nihilo(&dir.0, &["check"]);
+    assert_eq!(chk2["ok"], true, "{chk2:#}");
+}
+
+#[test]
 fn what_updates_the_lock_file_says_so() {
     let dir = Dir::new("lock");
     nihilo(&dir.0, &["init", "--name", "thing"]);
