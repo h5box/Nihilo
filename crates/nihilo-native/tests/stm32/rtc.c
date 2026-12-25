@@ -6,11 +6,9 @@
 
 #define TR 0x40002800u
 #define DR 0x40002804u
-#define SSR 0x40002808u
 #define STATUS 0x4000280cu /* RTC_ICSR or RTC_ISR */
 #define PRER 0x40002810u
 #define WUTR 0x40002814u
-#define CR 0x40002818u
 #define WPR 0x40002824u
 enum { WUTWF = 1 << 2, RSF = 1 << 5, INITF = 1 << 6, INIT = 1 << 7, BYPSHAD = 1 << 5, WUTE = 1 << 10, WUTIE = 1 << 14 };
 enum { RTCEN = 1 << 15, BDRST = 1 << 16, FROM_LSI = 2 << 8 };
@@ -21,6 +19,10 @@ enum { RTCEN = 1 << 15, BDRST = 1 << 16, FROM_LSI = 2 << 8 };
 #define IWDG_KR 0x40003000u
 
 #ifdef STM32F405
+/* RM0090 26.6: CR and SSR lie elsewhere than on the later families, whose place for CR has CALIBR here. */
+#define CR 0x40002808u
+#define SSR 0x40002828u
+#define CALIBR 0x40002818u
 enum { MHZ = 168, LSI_HERTZ = 32000, LINE = 22, IRQ_WAKE = 3 };
 #define CLOCKS BIT(28)
 #define PWR PWR_CR
@@ -34,6 +36,8 @@ enum { MHZ = 168, LSI_HERTZ = 32000, LINE = 22, IRQ_WAKE = 3 };
 #define RTSR EXTI_RTSR
 #define PENDING EXTI_PR
 #else
+#define SSR 0x40002808u
+#define CR 0x40002818u
 #define CLOCKS (BIT(28) | BIT(10))
 #define PWR PWR_CR1
 #define STANDBY 3
@@ -315,6 +319,13 @@ static void after_a_stop(void) {
 }
 
 static void refusals(void) {
+#ifdef STM32F405
+    /* What the later families have for CR is the correction of the rate here. */
+    starts();
+    set(CALIBR, 3 | WUTE);
+    expect_fault("a correction of RTC");
+    CHECK(get(CR) == 0);
+#endif
     /* RM 6.3.6: a pending line keeps the chip awake. */
     starts();
     set_bits(IMR, 1);
