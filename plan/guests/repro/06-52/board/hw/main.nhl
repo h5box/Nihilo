@@ -1,0 +1,38 @@
+use gate-driver/half-bridge
+use logic/gate
+use mcu/ch32v003
+use passive
+use power/ht75xx
+use switch/np2-bs542
+use transistor/ao3400a
+use transistor/ao3401a
+use transistor/mosfet
+use world/adapter
+use world/bench-supply
+device Board {
+    net V10 10V; net V5 5V; net V3 3.3V; net LOGIC 3.3V; net OUT 3.3V
+    net GATE; net PGATE; net KILL; net HO; net LO; net MID amps 50mA; net GND ground
+    harness { s10: Adapter(10V, 1A); s10.P -- V10; s10.N -- GND }
+    harness { s5: BenchSupply; s5.P -- V5; s5.N -- GND }
+    harness { s3: Adapter(3.3V, 1A); s3.P -- V3; s3.N -- GND }
+    reg: Ht7533; reg.VIN -- V5; reg.GND -- GND; reg.VOUT -- LOGIC
+    LOGIC -- r_l: Res(10k) -- GND
+    mcu: Ch32v003; mcu.VDD -- V5; mcu.VSS -- GND
+    V5 -- c_m: Cap(100nF) -- GND
+    mcu.out(kill) -- KILL; KILL -- rk: Res(10k) -- GND
+    drv: Ir2104s; drv.VCC -- V10; drv.COM -- GND; drv.IN -- GND; drv.SD -- KILL
+    drv.VB -- V10; drv.VS -- GND; drv.HO -- HO; drv.LO -- LO
+    V10 -- cdrv: Cap(100nF) -- GND
+    HO -- rho: Res(100k) -- GND
+    LO -- rlo: Res(100k) -- GND
+    q1: Ao3415a; q1.G -- HO; q1.S -- LOGIC; q1.D -- MID
+    q2: Ao3400a; q2.G -- LO; q2.D -- MID; q2.S -- GND
+    V3 -- rsw: Res(1k) -- sw: EmergencyStop -- u.A
+    u: And2; u.VCC -- LOGIC; u.GND -- GND; u.B -- LOGIC
+    u.A -- ra: Res(10k) -- GND
+    u.Y -- GATE; V3 -- rpu: Res(10k) -- GATE
+    qn: Ao3400a; qn.G -- GATE; qn.S -- GND; qn.D -- PGATE
+    V3 -- rpg: Res(10k) -- PGATE
+    qp: Ao3401a; qp.S -- V3; qp.G -- PGATE; qp.D -- OUT
+    OUT -- rl: Res(1k) -- GND
+}
