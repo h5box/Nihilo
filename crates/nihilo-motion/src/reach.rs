@@ -212,10 +212,7 @@ impl Bodies {
             let (up, down) = (side(1.0), side(-1.0));
             let (torque, angles) = if down.0 > up.0 { down } else { up };
             let torque = torque.abs(); // without the sign of a zero
-            let shaft = a.motor.as_ref().map(|m| {
-                let within = m.gear.map_or(0.0, |g| g.friction);
-                ((torque + a.friction) / m.efficiency + within) / m.ratio.abs()
-            });
+            let shaft = a.motor.as_ref().map(|m| ((torque + a.friction) / m.efficiency + m.friction) / m.ratio.abs());
             let lasting = a.motor.as_ref().and_then(|m| m.lasting);
             let share = shaft.zip(lasting).map(|(needs, can)| needs / can);
             out.push(Hold { joint: i, torque, angles, shaft, share });

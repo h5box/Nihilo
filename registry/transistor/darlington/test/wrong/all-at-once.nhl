@@ -1,0 +1,71 @@
+// S003
+// 300 mA through each of seven outputs: figure 14 allows 65 mA for ever.
+use transistor/darlington
+use world/bench-supply
+use rig
+
+device Drivers {
+    net V24 24V
+    net GND ground
+    seven: Uln2003a
+    seven.E -- GND
+    seven.COM -- V24
+    harness {
+        main: BenchSupply
+        main.P -- V24
+        main.N -- GND
+        c1: Channel
+        c1.V -- V24
+        c1.GND -- GND
+        c1.B -- seven."1B"
+        c1.C -- seven."1C"
+        c2: Channel
+        c2.V -- V24
+        c2.GND -- GND
+        c2.B -- seven."2B"
+        c2.C -- seven."2C"
+        c3: Channel
+        c3.V -- V24
+        c3.GND -- GND
+        c3.B -- seven."3B"
+        c3.C -- seven."3C"
+        c4: Channel
+        c4.V -- V24
+        c4.GND -- GND
+        c4.B -- seven."4B"
+        c4.C -- seven."4C"
+        c5: Channel
+        c5.V -- V24
+        c5.GND -- GND
+        c5.B -- seven."5B"
+        c5.C -- seven."5C"
+        c6: Channel
+        c6.V -- V24
+        c6.GND -- GND
+        c6.B -- seven."6B"
+        c6.C -- seven."6C"
+        c7: Channel
+        c7.V -- V24
+        c7.GND -- GND
+        c7.B -- seven."7B"
+        c7.C -- seven."7C"
+    }
+}
+
+scenario it-shows for 5ms {
+    set main.volts 24V
+    set c1.base 500uA
+    set c1.amps 300mA
+    set c2.base 500uA
+    set c2.amps 300mA
+    set c3.base 500uA
+    set c3.amps 300mA
+    set c4.base 500uA
+    set c4.amps 300mA
+    set c5.base 500uA
+    set c5.amps 300mA
+    set c6.base 500uA
+    set c6.amps 300mA
+    set c7.base 500uA
+    set c7.amps 300mA
+}

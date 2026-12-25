@@ -1,0 +1,14 @@
+use case/parts
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    V5 -- rs: Res(10k) -- stop: Button -- GND
+    net SW
+    u: Buck; u.VIN -- V5; u.G -- GND; u.SW -- SW
+    SW -- load: Res(1k) -- GND
+}

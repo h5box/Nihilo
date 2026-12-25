@@ -30,9 +30,10 @@ typedef struct transceiver {
     uint8_t is, next; /* mode */
     bool blocked;     /* the time-out holds the driver off until TXD is high */
     bool dominant;    /* by a TXD that stays low */
+    bool told;        /* that its wires are too far apart */
 } transceiver;
 
-/* VIO has to be looked at, more often while it is missing. */
+/* VIO has to be looked at, more often while it is missing; so do the wires. */
 #define LOOK_WHILE_OFF (100 * NH_US)
 #define LOOK_WHILE_ON (5 * NH_MS)
 
@@ -108,6 +109,19 @@ static void turn(nh_part *p, transceiver *s, bool at_once) {
     s->ready = next == s->is ? NH_NEVER : nh_now(p) + (at_once || next == OFF ? 0 : ticks(nh_param(p, PARAM_TURN)));
 }
 
+/* The limits of the pins are against ground. */
+static void judge(nh_part *p, transceiver *s) {
+#ifdef PARAM_APART
+    double apart = nh_volts(p, PIN_CANH) - nh_volts(p, PIN_CANL), most = nh_param(p, PARAM_APART);
+    if (!s->told && (apart > most || apart < -most)) {
+        s->told = true;
+        nh_fault(p, "CANH is %.0f V away from CANL, it bears %.0f V", apart, most);
+    }
+#else
+    (void)p, (void)s;
+#endif
+}
+
 static nh_time next_look(nh_part *p, const transceiver *s) {
 #ifdef PIN_VIO
     return nh_now(p) + (s->next == OFF ? LOOK_WHILE_OFF : LOOK_WHILE_ON);
@@ -147,6 +161,7 @@ static void wake(nh_part *p, void *state) {
     transceiver *s = state;
     nh_time now = nh_now(p);
     if (s->look <= now) {
+        judge(p, s);
         turn(p, s, true);
         s->look = next_look(p, s);
     }

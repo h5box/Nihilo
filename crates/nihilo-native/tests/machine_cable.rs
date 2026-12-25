@@ -142,6 +142,15 @@ fn the_drop_in_a_cable() {
         assert!((ours / theirs - 1.0).abs() < 0.02, "{ours} V, {theirs} V");
         let above = m.stand.whole.shifts(&p.report);
         println!("{f:?}: {above:?} V between the grounds, {shift} V");
+        // Each board told as if it had run alone: 2 A for 300 us of the whole, and nothing of the other board.
+        let [feed, drain] = [0, 1].map(|unit| m.stand.whole.of_unit(unit, &p.report).nodes.remove(0));
+        let mean = 2.0 * 300e-6 / sc.duration;
+        assert!((drain.parts[load].avg_amps / mean - 1.0).abs() < 0.02, "{} A, {mean} A", drain.parts[load].avg_amps);
+        assert_eq!([feed.parts.len(), drain.parts.len()], [0, 1].map(|unit| m.machine.design(unit).parts.len()));
+        let v12 = |unit: usize, n: &nihilo_ir::NodeReport| n.nets[m.machine.design(unit).net_by_name("V12").unwrap()].avg_volts;
+        // The far end is lower, by the cable, and by less than that takes at 2 A.
+        let lost = v12(0, &feed) - v12(1, &drain);
+        assert!((0.1..4.0 * ohms).contains(&lost), "{} V, {} V", v12(0, &feed), v12(1, &drain));
         assert!(above.len() == 1 && (above[0] / shift - 1.0).abs() < 0.05, "{above:?} V, {shift} V");
     }
     // Interrupted under load: no spark of kilovolts, and the load is dead.

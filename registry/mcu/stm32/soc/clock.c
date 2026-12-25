@@ -60,6 +60,8 @@ static const oscillator oscillators[OSCILLATORS] = {
     [O_LSE] = {RCC_WORD(bdcr), BIT(0), BIT(1), BIT(1), 2 * NH_S},
 };
 
+static void slow_plan(chip *c); /* timer.c */
+
 static uint32_t *oscillator_word(chip *c, int which) {
     return (uint32_t *)((char *)c + oscillators[which].word);
 }
@@ -254,22 +256,24 @@ static void clocks_update(nh_part *p, chip *c) {
     c->rcc.hclk = period;
     c->rcc.pclk[0] = period * apb_divider(c, APB1);
     c->rcc.pclk[1] = period * apb_divider(c, APB2);
-    /* With the cache for instructions (ICEN) the wait states are paid when a line of it is filled, in
-     * CACHE_READS reads of 64 bits (RM 3.3.5 and 5.3.4). That the core takes in meanwhile what has come, and
-     * needs no longer for it than the cycles of the reads themselves, is an estimate. */
-    uint32_t fill = 0;
-    if (c->flash.acr & BIT(9)) {
-        fill = CACHE_READS * wait;
-        wait = 0;
-    }
-    if (wait > NH_WAIT_MAX) {
-        refuse(p, "code without the instruction cache of the flash (ICEN in FLASH_ACR) at so many wait states");
+    /* RM 3.3.4 and 5.3.4: a miss copies "the line read" into its cache, and that is 64 bits. It costs as many cycles
+     * as there are wait states. The chip gives up four such lines at once, those of 32 bytes in a row; here each goes
+     * by itself. */
+    bool cached = c->flash.acr & BIT(9), data_cached = c->flash.acr & BIT(10); /* ICEN, DCEN */
+    uint32_t fill = cached ? wait : 0, data = wait << 1 | data_cached;
+    if (wait > NH_WAIT_MAX && !(cached && data_cached)) {
+        refuse(p, "code without the caches of the flash (ICEN and DCEN in FLASH_ACR) at so many wait states");
         wait = NH_WAIT_MAX;
     }
     if (fill != c->fills_with || !c->clocked_with) {
         c->fills_with = fill;
         nh_core_cache(p, &c->cache, sizeof c->cache, fill);
     }
+    if (data != c->data_with || !c->clocked_with) {
+        c->data_with = data;
+        nh_core_data_cache(p, &c->data_cache, sizeof c->data_cache, data_cached ? wait : 0, data_cached ? 0 : wait);
+    }
+    wait = cached ? 0 : wait;
     if (period != c->clocked_with || wait != c->waits_with) {
         c->clocked_with = period;
         c->waits_with = wait;
@@ -344,6 +348,7 @@ static void oscillator_due(nh_part *p, chip *c, int which) {
             wait_time(c, WAIT_PLL, c->now + oscillators[O_PLL].starts);
     }
     clocks_update(p, c);
+    slow_plan(c);
     wait_cycle(c, WAIT_SWITCH, c->cycle + SWITCH_CYCLES);
 }
 
@@ -357,6 +362,7 @@ static void oscillator_switch(nh_part *p, chip *c, int which, bool on) {
     *word = on ? *word | o->on : *word & ~(o->on | o->ready);
     if (!on) {
         wait_time(c, wait, NEVER);
+        slow_plan(c);
         return;
     }
     nh_time starts = o->starts;

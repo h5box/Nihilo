@@ -45,7 +45,7 @@ fn said(dir: &Dir) -> String {
 
 fn differ(v: &Value) -> Vec<&str> {
     let all = v["result"]["values"].as_array().unwrap_or_else(|| panic!("{v:#}"));
-    all.iter().filter(|x| x["agrees"] == false).map(|x| x["name"].as_str().unwrap().strip_prefix("sixteen=16/").unwrap()).collect()
+    all.iter().filter(|x| x["agrees"] == false).map(|x| x["name"].as_str().unwrap()).collect()
 }
 
 /// The record comes from chips whose tables were bent on purpose: the comparison names each bend
@@ -61,7 +61,7 @@ fn it_finds_what_was_bent() {
     std::fs::write(ours.0.join("tolerances.txt"), "* 1 # when the counter is read\n").unwrap();
     let same = compared(&[]);
     assert_eq!((same["ok"].as_bool(), differ(&same).len()), (Some(true), 0), "{same:#}");
-    assert_eq!(same["result"]["values"].as_array().unwrap().len(), 10, "{same:#}");
+    assert_eq!(same["result"]["values"].as_array().unwrap().len(), 11, "{same:#}");
     // Its greeting and its farewell.
     assert_eq!(same["result"]["lines_not_read"], 2);
 
@@ -79,7 +79,7 @@ fn it_finds_what_was_bent() {
     }
 
     // The last record is the one of the CSR; what is allowed stands beside the program or is named.
-    std::fs::write(ours.0.join("tolerances.txt"), "* 1\n*/csr 100% # nobody has a use for it\n").unwrap();
+    std::fs::write(ours.0.join("tolerances.txt"), "* 1\ncsr 100% # nobody has a use for it\n").unwrap();
     assert_eq!(differ(&compared(&[])), [""; 0]);
     std::fs::write(ours.0.join("others.txt"), "* 1\n*csr 30\n").unwrap();
     assert_eq!(differ(&compared(&["--tolerances", "others.txt"])), ["csr"]);
@@ -89,11 +89,12 @@ fn it_finds_what_was_bent() {
     std::fs::write(ours.0.join("others.txt"), "*csr much\n").unwrap();
     assert_eq!(codes(&compared(&["--tolerances", "others.txt"])), ["T014"]);
 
-    // A line that the simulation does not have is one that differs; one more in there is told.
+    // A record may have lost what stood in front of its lines. One that the simulation does not have is one
+    // that differs; one more in there is told.
     let text = std::fs::read_to_string(&record).unwrap();
-    std::fs::write(&record, format!("{}  heat 5\r\n", text.replace("done\r\n", "").replace("  jump ", "  leap "))).unwrap();
+    std::fs::write(&record, format!("{}  heat 5\r\n", text.replace("done\r\n", "").replace("  ", "").replace("jump ", "leap "))).unwrap();
     let v = compared(&[]);
-    assert_eq!((differ(&v), v["result"]["only_simulated"][0].as_str()), (vec!["leap", "heat"], Some("sixteen=16/jump")), "{v:#}");
+    assert_eq!((differ(&v), v["result"]["only_simulated"][0].as_str()), (vec!["leap", "heat"], Some("jump")), "{v:#}");
     std::fs::write(&record, "nothing of use\n").unwrap();
     assert_eq!(codes(&compared(&[])), ["T014"]);
 }

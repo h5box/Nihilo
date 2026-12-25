@@ -585,3 +585,30 @@ fn a_battery_while_nothing_happens() {
         }
     }
 }
+
+/// Highest voltage at a capacitor of 1 uF that is plugged into 18 V behind 1.5 uH.
+fn plugged_in(half: f64, floor: f64, fidelity: &str) -> f64 {
+    let mut b = Bench::new();
+    b.supply("BENCH", 18.0).supply("VIN", 18.0).source("bench", "BENCH", 18.0, 1e-3);
+    b.element("plug", Switch, &["BENCH", "A"], &[("ron", 0.22), ("roff", 1e9), ("closed", 0.0)]);
+    b.element("cable", Inductor, &["A", "VIN"], &[("henries", 1.5e-6)]);
+    b.element("c", Capacitor, &["VIN", "GND"], &[("farads", 1e-6), ("v_half", half), ("floor", floor)]);
+    let d = Device::of(&b);
+    let mut script = Script::default();
+    script.at(1e-6, Change::Param { param: d.param("plug.e.closed"), value: 1.0, until: 0.0, tuned: false });
+    let r = d.run(&asking(&script, 0.0, 60e-6, &[]), &[fidelity]);
+    assert!(r.error().is_none(), "{:?}", r.error());
+    r.part(d.part("c")).peak_volts
+}
+
+/// Texas Instruments, SLLY019: 18 V through a metre of cable of some 1.5 uH onto 1 uF. The one for
+/// 100 V rings to 32.67 V, one for 50 V to 56.31 V. Which one that was is not said: the two that the
+/// catalogue has lie on both sides of it. 0.22 Ohm fit the first.
+#[test]
+fn a_ceramic_in_a_live_cable() {
+    for way in BOTH {
+        close(way, plugged_in(0.0, 0.0, way), 32.67, 0.05);
+        let [large, small] = [plugged_in(29.65, 0.042, way), plugged_in(6.85, 0.045, way)];
+        assert!(large < 56.31 && 56.31 < small && small < 1.35 * 56.31, "{way}: {large:.1} V in 0805, {small:.1} V in 0603");
+    }
+}

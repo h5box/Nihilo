@@ -1,10 +1,12 @@
 //! The circuit of one design as C: tables and a solver for every cluster. The
 //! equations and rules are in `rt/analog.md`.
 
+mod follow;
 mod plan;
 mod solver;
 mod tables;
 
+pub(crate) use follow::followers;
 pub(crate) use tables::{DRIVE_OHMS, PULL_OHMS};
 
 use nihilo_ir::{Design, Diags};

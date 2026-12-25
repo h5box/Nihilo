@@ -1,0 +1,11 @@
+package "1.0.0"
+brief "What stands around the part while it is tested"
+
+part BenchSource {
+    class harness
+    brief "Supply behind 20 mohm"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 5V 0V..100V "without a load"
+    model { supply s P N volts volts ohms 20mohm }
+}

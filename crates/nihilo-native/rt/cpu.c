@@ -40,6 +40,8 @@ void nh_core_reset_stats(nh_device *d) {
         k->awake_for = 0;
         k->awake_since = k->awake_since < d->now ? d->now : k->awake_since;
         k->instructions = 0;
+        k->bites = 0;
+        memset(k->bitten, 0, sizeof k->bitten);
         k->sp_min = UINT32_MAX;
         k->stack_told = false;
     }
@@ -50,6 +52,13 @@ void nh_core_slept(nh_core *k) {
         k->awake = false;
         k->awake_for += k->reach > k->awake_since ? k->reach - k->awake_since : 0;
     }
+}
+
+void nh_core_bitten(nh_device *d, int core) {
+    nh_core *k = nh_core_at(d, core);
+    nh_cpu_at(d, core)->bitten = false;
+    k->bitten[k->bites < NH_BITES_TOLD ? k->bites : NH_BITES_TOLD - 1] = nh_time_of(d);
+    k->bites++;
 }
 
 /* ----------------------------------------------------------------- running */
@@ -80,10 +89,11 @@ void nh_core_run(nh_device *d, int core, nh_time stop) {
     nh_core_stock(d, core);
     c->target = nh_cycle_of(c);
     c->budget = 0;
-    /* What starts the core anew within the run, such as an exception, has done something. */
+    /* What starts the core anew within the run, such as an exception, has done something. And while it has asked for
+     * its turn, another core may have done what comes first now, such as send a message: then it has let that by. */
     bool still =
         c->epoch == origin && c->target == start && k->awake && !c->asleep && !d->stale && k->reach == nh_core_now(c);
-    if (still && !nh_trouble()) {
+    if (still && !nh_trouble() && !nh_core_lets_by(d, core)) {
         nh_die("`%s`: the translated firmware stands still at 0x%08x", nh_parts[part].path, c->pc);
     }
     k->reach = nh_core_now(c);
@@ -234,9 +244,6 @@ void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t byt
 void nh_flash_waits(nh_part *p, nh_time until) {
     chip x = ready_chip(p, "nh_flash_waits");
     x.cpu->flash_until = until;
-    if (x.d->running && x.d->core == x.core && !x.cpu->in_ram) {
-        nh_core_awaits_flash(p);
-    }
 }
 
 void nh_core_awaits_flash(nh_part *p) {
@@ -250,6 +257,9 @@ void nh_core_awaits_flash(nh_part *p) {
     }
     c->flash_until = 0;
 }
+
+/* Cycles that the entry of an exception stays well below. */
+#define LEAD 1000
 
 void nh_core_resume(nh_part *p, nh_time delay) {
     chip x = ready_chip(p, "nh_core_resume");
@@ -266,6 +276,11 @@ void nh_core_resume(nh_part *p, nh_time delay) {
         nh_die("`%s`: nh_core_resume() before nh_core_clock()", nh_parts[p->index].path);
     }
     nh_time now = nh_time_of(x.d), reached = nh_core_now(c), from = reached > now ? reached : now;
+    /* From here on now() of the callback would be then, and whatever the model does to others would push them there. */
+    if (x.d->running && x.d->core == x.core && delay / LEAD > c->period_fs / 1000) {
+        nh_die("`%s`: nh_core_resume() %.4g us ahead while its program runs; ask for nh_wake_at() and do it there",
+               nh_parts[p->index].path, (double)delay / (double)NH_US);
+    }
     if (c->asleep) {
         k->reach = reached;
         nh_core_slept(k);

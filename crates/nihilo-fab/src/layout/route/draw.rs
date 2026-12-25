@@ -116,7 +116,7 @@ impl Run {
         let mut i = 0;
         while i < self.widths.len() {
             let (a, b) = (self.points[i], self.points[i + 1]);
-            if (a.0 - b.0).hypot(a.1 - b.1) >= SHORT_MM {
+            if nihilo_geom::length((a.0 - b.0, a.1 - b.1)) >= SHORT_MM {
                 i += 1;
                 continue;
             }
@@ -296,12 +296,13 @@ fn first(is_so: impl Fn(f64) -> bool) -> f64 {
 
 fn unit(a: Point, b: Point) -> Point {
     let (dx, dy) = (b.0 - a.0, b.1 - a.1);
-    let length = dx.hypot(dy);
+    let length = nihilo_geom::length((dx, dy));
     (dx / length, dy / length)
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::Care;
     use super::super::scene::Terminal;
     use super::super::trial::{Random, device, pad};
     use super::*;
@@ -337,7 +338,7 @@ mod tests {
         let mut rng = Random(9);
         for round in 0..5000 {
             let run = run(&mut rng);
-            let mut scene = Scene::new(&d, &[]);
+            let mut scene = Scene::new(&d, &[], &Care::default());
             scene.pads = vec![around(&mut rng, run.points[0]), around(&mut rng, run.points[run.points.len() - 1])];
             let before = run.points.clone();
             let mut s = Sheet { scene: &scene, runs: vec![run], vias: &[] };
@@ -348,7 +349,7 @@ mod tests {
                 let (dx, dy) = ((t.to.0 - t.from.0).abs(), (t.to.1 - t.from.1).abs());
                 assert!(dx.min(dy).min((dx - dy).abs()) < 1e-6, "{what}");
             }
-            assert!(tracks.windows(2).all(|w| (w[0].to.0 - w[1].from.0).hypot(w[0].to.1 - w[1].from.1) < 1e-6), "{what}");
+            assert!(tracks.windows(2).all(|w| nihilo_geom::length((w[0].to.0 - w[1].from.0, w[0].to.1 - w[1].from.1)) < 1e-6), "{what}");
             let ways: Vec<Point> = tracks.iter().map(|t| unit(t.from, t.to)).collect();
             assert!(ways.windows(2).all(|w| w[0].0 * w[1].0 + w[0].1 * w[1].1 > -1e-4), "sharp in {what}");
             if let (Some(first), Some(last)) = (tracks.first(), tracks.last()) {
@@ -361,7 +362,7 @@ mod tests {
     #[test]
     fn neighbours_stay_apart() {
         let d = device();
-        let mut scene = Scene::new(&d, &[]);
+        let mut scene = Scene::new(&d, &[], &Care::default());
         scene.pads = vec![pad(0, (7.72, 10.25), (0.76, 0.85)), pad(0, (6.775, 11.8), (0.75, 1.0)), pad(0, (8.725, 11.8), (0.75, 1.0))];
         let run = |points: [Point; 3], end| Run {
             net: 0,

@@ -2,7 +2,7 @@
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "d71d9befc358ce514009b07ab911ea120dc54ec0aae6417cc65ee373b660af7c"
+sha256 = "47de4bf9f7e7567345ff99c42120d3807eb8962d46b93f33a27cfcd2ef611f7b"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -32,10 +32,6 @@ sha256 = "fccda208a8bda9e0fb9c10e0d348c806c00e8a0fe228e5fea9bca27c778f39de"
 version = "1.0.0"
 sha256 = "31c2bdf69a1d8a48cff1b0ef83260304b8bc8dfafcb314a050ebdc820695a925"
 
-[packages."diode/tvs-both"]
-version = "1.0.0"
-sha256 = "b952ea965c0dde712ac7e21655e83bbb23ddd89e41f4490f60dbea4ebca017e6"
-
 [packages."diode/zener"]
 version = "1.0.0"
 sha256 = "1530708f43fa3c2cbdb7101d5bb553a978cfb77e7dd2d93ccb9d6570a07131b7"
@@ -52,13 +48,9 @@ sha256 = "8e97458dcde9534b591d8ace50281c443b8698d70231057cc2783924981d2603"
 version = "1.0.0"
 sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
-[packages."fuse/ptc-1210"]
-version = "1.0.0"
-sha256 = "5df8712bb2d792b2d83bf217548bbcdbcbfbc20bf02b0c2ee421249506e2bdb8"
-
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "4479e61bba0bf66d758c12976e69342690a23bae47d29d7fb7254b12ad07ad48"
+sha256 = "b5fe4b04f195cc6a79b0e9b3227d9a9aae9cc7a57e52b0720bddc87d94b336db"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -70,11 +62,11 @@ sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
 
 [packages."logic/gate"]
 version = "1.0.0"
-sha256 = "50120d4f410eb3ff38023e78bc40deb182da8fdf6a1a82711219e73de7a6aea7"
+sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "c966711be61d214da0cfcd17632729c270fb92e4eadcdbebb54963d92a6de2cc"
+sha256 = "3782d41a968eb1360b5fa9390847caf71e0c3e930fc6338dd832e72d80eed383"
 
 [packages."model/contact"]
 version = "1.0.0"
@@ -82,7 +74,7 @@ sha256 = "fd6ae9f3b0e67f3fa12c7e9da64c198decd0fc9120a8bcd72a00b5ce6c7df452"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "f0cbc978f2b2d74a82ed8c520a2e7cc02c7073027c6569cab2da3a6eeb6c0d17"
+sha256 = "29003cd48ebe0014db9ca011ef094b931134390218a1065a5d2c91312e6e7974"
 
 [packages."motor/brushless"]
 version = "1.0.0"
@@ -90,7 +82,7 @@ sha256 = "96157823b25e9dde53789b6c93a04d04cdc3f3b1d274c4d362e8ae1545472c83"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "ccd6dc816fceb01be4c86a76d923dcfb5770e996fa9fb72b534f50833f88fd75"
+sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
 
 [packages."passive/hybrid"]
 version = "1.0.0"

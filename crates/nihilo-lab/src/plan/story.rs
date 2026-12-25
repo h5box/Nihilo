@@ -62,6 +62,10 @@ pub fn stages(d: &Design, terminal: Option<PartId>, sc: &Scenario) -> Vec<Stage>
             Expectation::Received { part, text, .. } if Some(*part) == terminal => {
                 stages[i].texts.push((text.clone(), to - starts[i]));
             }
+            // Whoever is to read it is asked whether anything stands there.
+            Expectation::Received { part, .. } if d.def(*part).class == PartClass::Display => {
+                stages[i].sees.push(Expectation::Lit { part: *part, range: Range::new(1.0, f64::INFINITY), by: Some(to - starts[i]) });
+            }
             Expectation::Frequency { .. } => stages[i].sees.push(moved(&e.check, starts[i])),
             Expectation::Amps { part, .. }
             | Expectation::Lit { part, .. }
@@ -302,11 +306,11 @@ mod tests {
         let (part, stages) = touched(
             "display/oled-096",
             "it: Oled096\n it.VCC -- V3\n it.GND -- GND\n it.SDA -- A\n it.SCL -- B",
-            &["lit it 0 from 1.2s to 1.8s", "lit it 50.. by 3s", "lit it 100..200 from 4s to 5s"],
+            &["lit it 0 from 1.2s to 1.8s", "lit it 50.. by 3s", "lit it 100..200 from 4s to 5s", "it \"500 g\" by 6s", "it never \"ERR\""],
         );
         let sees: Vec<Vec<Expectation>> = stages.into_iter().map(|s| s.sees).collect();
         let lit = |min: f64, max: f64, by: f64| Expectation::Lit { part, range: Range::new(min, max), by: Some(by) };
-        assert_eq!(sees, [vec![], vec![], vec![lit(50.0, f64::INFINITY, 1.0), lit(100.0, 200.0, 3.0)]]);
+        assert_eq!(sees, [vec![], vec![], vec![lit(50.0, f64::INFINITY, 1.0), lit(100.0, 200.0, 3.0), lit(1.0, f64::INFINITY, 4.0)]]);
     }
 
     /// When to look at a light, whatever is expected of it.

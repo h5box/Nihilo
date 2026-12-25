@@ -182,8 +182,8 @@ static void spoil(nh_part *p, flash *f) {
     uint32_t size = f->doing == PROGRAM ? PAGE : extent(f->doing), first = f->at & ~(size - 1);
     if (f->doing == WRITE_STATUS1 || f->doing == WRITE_STATUS2 || f->doing == WRITE_STATUS3)
         return;
-    nh_note(p, "the supply goes while 0x%02x is at work: nobody knows what 0x%06lx to 0x%06lx hold now", f->doing,
-            (unsigned long)first, (unsigned long)(first + size - 1));
+    nh_note(p, "the supply goes while 0x%02x is at work: nobody knows what 0x%06x to 0x%06x hold now", f->doing,
+            (unsigned)first, (unsigned)(first + size - 1));
     if (f->doing == PROGRAM) {
         uint8_t *to = sector(p, f, first / SECTOR);
         for (unsigned i = 0; to && i < PAGE; i++)

@@ -116,6 +116,27 @@ static void late_beats_are_left_out(void) {
         CHECK_NEAR((double)(beat_at[i] - beat_at[i - 1]), 0.4e9, 0.1e6);
 }
 
+/* A beat that is due while interrupts are off, as in the callback of a motor, does not outlive its end. */
+static void a_beat_due_is_forgotten(void) {
+    for (int again = 0; again < 2; again++) {
+        program_start();
+        beats = 0;
+        beat_works = 0;
+        CHECK(hal_every(10000, beat, &beats) == HAL_OK);
+        program_runs(50 * NH_US);
+        uint32_t old = io_irq_off();
+        program_runs(100 * NH_US);
+        CHECK(hal_every(again ? 1000 : 0, beat, &beats) == HAL_OK);
+        nh_time from = bench_now(b);
+        io_irq_restore(old);
+        program_runs(1500 * NH_US);
+        CHECK(beats == again);
+        if (again)
+            CHECK_NEAR((double)(beat_at[0] - from), 1e9, 1e6);
+        rig_end();
+    }
+}
+
 /* ------------------------------------------------------------------- pins */
 
 static void pins(void) {
@@ -217,6 +238,41 @@ static void pulse_outputs(void) {
     }
 }
 
+/* An output that is at rest first, by its duty or without any frequency, begins within a period of being asked
+ * to. A counter that nobody has given a period goes to 2^32 on TIM2, for 25 s. */
+static void rests_first(void) {
+    static const uint32_t rests[] = {20000, 1000, 0};
+    for (int i = 0; i < 16; i++)
+        for (int k = 0; k < 3; k++) {
+            program_start();
+            hal_pwm_set(outputs[i].out, rests[k], 0);
+            program_runs(5 * NH_MS);
+            CHECK(bench_drives(b, outputs[i].pin) == NH_LOW);
+            CHECK(edge_after(outputs[i].pin, true, 0) == NH_NEVER);
+            nh_time asked = bench_now(b), before = rests[k] == 1000 ? NH_MS : 50 * NH_US;
+            hal_pwm_set(outputs[i].out, 20000, 500);
+            program_runs(before + 100 * NH_US);
+            CHECK(edge_after(outputs[i].pin, true, asked) < asked + before + NH_US);
+            shows(outputs[i].pin, 20000, 0.5);
+            rig_end();
+        }
+}
+
+/* Two on one timer have the frequency of the last call, and each its own duty. */
+static void shared_timer(void) {
+    program_start();
+    hal_pwm one = HAL_PWM(PB4, TIM3, 1, 0), two = HAL_PWM(PB5, TIM3, 2, 0);
+    static const uint32_t hertz[] = {20000, 1000, 50, 20000};
+    hal_pwm_set(one, 5000, 250);
+    for (int i = 0; i < 4; i++) {
+        hal_pwm_set(two, hertz[i], i & 1 ? 0 : 600);
+        program_runs(25 * NH_MS);
+        shows(PIN_PB4, hertz[i], 0.25);
+        if (!(i & 1))
+            shows(PIN_PB5, hertz[i], 0.6);
+    }
+}
+
 /* Whenever the duty changes, every pulse has one of the two lengths and every period its own. */
 static void no_broken_pulse(void) {
     program_start();
@@ -262,6 +318,30 @@ static void converters(void) {
     CHECK(hal_adc_read(inputs[0].in) == 65535);
     bench_volts(b, PIN_PA0, 0);
     CHECK(hal_adc_read(inputs[0].in) == 0);
+}
+
+/* DS table 60: conversions have to follow each other within 1 ms, so the first after a pause does not count. */
+static nh_time a_reading(void) {
+    nh_time from = bench_now(b);
+    hal_adc_read((hal_adc)HAL_ADC(PA0, 1));
+    return bench_now(b) - from;
+}
+static void after_a_pause(void) {
+    program_start();
+    a_reading();
+    double conversion = 60 * 6 / 170e6 * 1e12;
+    nh_time one = a_reading();
+    for (int i = 0; i < 3; i++) {
+        program_runs(1000 * NH_US);
+        CHECK_NEAR((double)(a_reading() - one), conversion, 0.4e6);
+        CHECK_NEAR((double)(a_reading() - one), 0, 0.1e6);
+    }
+}
+
+/* RM 5.7.1: DBG_SWEN. Without it nobody could write this chip a second time. */
+static void keeps_the_debugger(void) {
+    program_start();
+    CHECK(get(FLASH_ACR) & BIT(18));
 }
 
 static void supply(void) {
@@ -381,11 +461,16 @@ int main(void) {
     RUN(waits);
     RUN(every);
     RUN(late_beats_are_left_out);
+    RUN(a_beat_due_is_forgotten);
     RUN(pins);
     RUN(pulse_outputs);
+    RUN(rests_first);
+    RUN(shared_timer);
     RUN(no_broken_pulse);
     RUN(converters);
     RUN(supply);
+    RUN(after_a_pause);
+    RUN(keeps_the_debugger);
     RUN(reset_reasons);
     RUN(watchdog);
     RUN(encoders);

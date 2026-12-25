@@ -1,0 +1,114 @@
+// The maker's circuit, figure 14, with a supply for the cell.
+use passive
+use mcu/ch32v003
+use battery/max17048
+use world/bench-load
+use world/bench-supply
+use world/terminal
+
+device Max17048Test {
+    net PACK 3.8V
+    net V3 3.3V
+    net ALERT
+    net TERM
+    net GND ground
+
+    u: Max17048
+    u.VDD -- PACK
+    u.CELL -- PACK
+    u.CTG -- GND
+    u.GND -- GND
+    u.QSTRT -- GND
+    u.ALRT -- ALERT
+    V3 -- up: Res(10k) -- ALERT
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- c1: Cap(100nF) -- GND
+    mcu.i2c(bus) -- u.i2c
+    mcu.in(alert) -- ALERT
+    mcu.uart(serial).tx -- rtx: Res(1k) -- TERM
+
+    harness {
+        cell: BenchSupply
+        cell.P -- PACK
+        cell.N -- GND
+        load: BenchLoad
+        load.P -- PACK
+        load.N -- GND
+        logic: BenchSupply
+        logic.P -- V3
+        logic.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- TERM
+    }
+}
+
+// 3.8 V at rest lie between 40 and 60 %, at 57.1 %. 4 A for 5 s take 200 mV off the voltage and nothing off the charge.
+scenario sags for 12s {
+    set logic.volts 3.3V
+    set cell.volts 3.8V
+    at 4s set load.amps 4A
+    at 9s set load.amps 0A
+    expect term "% 57 mV 3800 rate 0" by 3.9s
+    expect term "% 57 mV 3600 rate -" by 7s
+    expect term "mV 3800" by 12s
+    expect term never "% 56"
+    expect term never "ERR"
+    expect current u 22uA..24uA from 1s to 3.9s
+}
+
+// 3.56 V are 21.5 %. With 3.2 V from 3 s on it goes below 20 % when the voltage at rest has passed 3.55 V,
+// 1200 s * ln(0.36 / 0.35) = 33.8 s later.
+scenario empties for 45s {
+    set logic.volts 3.3V
+    set cell.volts 3.56V
+    at 3s set cell.volts 3.2V
+    expect term "% 21 mV 3560" by 3s
+    expect volts ALERT 3.2V..3.35V from 0.1s to 36s
+    expect term "low" by 38s
+    expect volts ALERT 3.2V..3.35V from 38s
+}
+
+// Below the least voltage it says so again and again.
+scenario low-voltage for 8s {
+    set logic.volts 3.3V
+    set cell.volts 3.8V
+    at 4s set cell.volts 3.05V
+    expect volts ALERT 3.2V..3.35V from 0.1s to 4s
+    expect term "under" by 5.5s
+    expect volts ALERT -10mV..0.1V from 7.5s to 7.8s
+}
+
+// Another cell: 2.7 V are below VRESET, and the new one is measured from the beginning.
+scenario swapped for 8s {
+    set logic.volts 3.3V
+    set cell.volts 3.8V
+    at 4s set cell.volts 2.7V
+    at 5s set cell.volts 4.1V
+    expect term "% 57" by 4s
+    expect term "% 90 mV 4100" by 8s
+}
+
+// Pulled out it forgets what it was told, and says that. The new one has to be there within the 17 ms of the first look.
+scenario pulled for 9s {
+    set logic.volts 3.3V
+    set cell.volts 3.8V
+    at 4s set cell.volts 0V over 0.1s
+    at 6s set cell.volts 3.9V over 5ms
+    expect term "% 57" by 4s
+    expect term "ERR" by 6s
+    expect term "% 70 mV 3900" by 9s
+}
+
+// After 6 minutes in which nothing happens it lives on 4 uA and looks every 45 s.
+scenario hibernates for 480s {
+    set logic.volts 3.3V
+    set cell.volts 3.8V
+    at 420s set cell.volts 3.7V
+    expect current u 3.5uA..4.5uA from 365s to 420s
+    expect term "mV 3700" by 460s
+    expect current u 22uA..24uA from 460s
+}
