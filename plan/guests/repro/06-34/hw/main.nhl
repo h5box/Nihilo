@@ -1,0 +1,21 @@
+use psu
+use board
+
+machine M {
+    brief "False J021 passing check, sim, redteam mad, and whole nihilo fab"
+    link base { box 120mm x 60mm x 10mm; material PETG }
+    p: Psu { on base at -30mm 0mm 10mm }
+    b: Board { on base at 30mm 0mm 10mm; without slog_bench }
+    cable feed from p/out to b/in_log {
+        length 100mm
+        gauge 20
+        wire P1 to P1
+        wire P2 to P2
+    }
+    stop halt { press b/sw; cuts b/OUT ..1V; within 50ms }
+    limits { cable-drop 5%; mass 500g }
+}
+
+scenario press for 500ms {
+    at 300ms stop halt
+}
