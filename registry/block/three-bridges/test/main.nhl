@@ -89,7 +89,7 @@ device ThreeBridgesTest {
         high.A -- out_1.PLUS
         high.B -- VIN
     }
-    board { size 100mm x 80mm; layers 4; rules { track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.3mm }; place plug edge top; place out_1 edge right; place out_2 edge right }
+    board { size 120mm x 90mm; layers 4; rules { track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.3mm }; place plug edge top; place out_1 edge right; place out_2 edge right }
 }
 
 // 10 A into u for good, half of it out of each of the others. The motor stands, which is the worst for a transistor.
@@ -163,7 +163,7 @@ scenario phase-on-supply for 60ms {
 
 // In the middle of the lower transistors' time: 9.7 A come up through that of u, half of it goes down through that of v.
 // 2 mohm and 20 V/V make 40 mV of each ampere beside 1.65 V.
-scenario tells-its-currents for 12ms {
+scenario tells-its-currents for 40ms {
     set logic.volts 3.3V
     set supply.volts 28V
     set cmd.enable 1
@@ -174,7 +174,7 @@ scenario tells-its-currents for 12ms {
 }
 
 // All six off at 10 A: the coils give their current back into the supply. `fault` tells the timer at once.
-scenario lets-go for 12ms {
+scenario lets-go for 40ms {
     set logic.volts 3.3V
     set supply.volts 28V
     set cmd.enable 1
@@ -185,12 +185,13 @@ scenario lets-go for 12ms {
     expect volts VIN 25V..34V from 1ms
 }
 
-scenario starts-shorted for 12ms {
+scenario starts-shorted for 40ms {
     set logic.volts 3.3V
     set supply.volts 28V
     set across.closed 1
     set cmd.enable 1
     at 2ms { set cmd.run 1; set cmd.duty-a 58.5%; set cmd.duty-b 41.5%; set cmd.duty-c 41.5% }
+    at 14ms set across.closed 0
     expect volts FAULT 0V..0.1V from 2.2ms to 5ms
     expect volts VIN 10V..40V from 1ms
 }
