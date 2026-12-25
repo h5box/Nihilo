@@ -1326,7 +1326,7 @@ fn two_pins(a: &mut Args, def: &PartDef) -> Result<(usize, usize), Diag> {
 pub const NEAR_MM: f64 = 3.0;
 
 const RATING_WORDS: &[&str] =
-    &["watts", "volts", "amps", "peak-amps", "theta-ja", "theta-jb", "junction", "ambient", "esd-hbm", "esd-contact"];
+    &["watts", "volts", "amps", "peak-amps", "theta-ja", "theta-jb", "junction", "ambient", "esd-hbm", "esd-contact", "wires"];
 
 fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
     let mut a = Args::new(n);
@@ -1341,6 +1341,7 @@ fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
         "ambient" => r.ambient_c = Some(a.range(Unit::Celsius)?),
         "esd-hbm" => r.esd_hbm_volts = Some(a.positive(Unit::Volt)?),
         "esd-contact" => r.esd_contact_volts = Some(a.positive(Unit::Volt)?),
+        "wires" => r.wires_m2 = Some(a.range(Unit::SquareMetre)?),
         _ => return Ok(false),
     }
     a.done()?;

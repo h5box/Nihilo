@@ -1189,7 +1189,9 @@ the series resistance with which the part does not swing. A crystal says
 **`rating`** holds what the part survives: `watts volts amps peak-amps`, `theta-ja 180C/W`,
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
 theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `esd-hbm 2kV` (a charged person touches a pin of
-the bare part) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).
+the bare part) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2). A connector says with
+`wires 0.32mm2..2.1mm2` what copper its contacts hold, or those of the plug that belongs to it; `check` compares the cables of a
+machine with it (J001).
 
 **`source`** says where to buy it. `lifecycle` is `active`, `not-recommended` or `obsolete`.
 What the assembly line does with it: `basic` stands on the line already, `standard-only`

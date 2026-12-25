@@ -14,7 +14,7 @@ const PARTS: &str = "package \"1.0.0\"\n\
     part Brake { class harness; pin 1 S passive; port shaft SHAFT { shaft S }; param holds number 0.05 }\n\
     part Gears { class harness; pin 1 I passive; pin 2 O passive; port in SHAFT { shaft I }; port out SHAFT { shaft O }; param ratio number -15 }\n\
     part Lamp { class other; pin 1 D passive; pin 2 G passive\nfootprint \"L\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
-    part Plug { class connector; pin 1 V passive max 3A; pin 2 D passive max 3A; pin 3 G passive max 3A; pin 4 N passive\n\
+    part Plug { class connector; pin 1 V passive max 3A; pin 2 D passive max 3A; pin 3 G passive max 3A; pin 4 N passive; rating { wires 0.32mm2..2.1mm2 }\n\
     footprint \"P\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm } }\n";
 const HUB: &str = "use a/parts\ndevice Hub {\nnet V 12V\nnet GND ground\nnet D\nharness { b: Bench\nb.P -- V\nb.N -- GND }\n\
     a: Plug\na.V -- V\na.D -- D\na.G -- GND\nc: Plug\nc.V -- V\nc.D -- D\nc.G -- GND\nl: Lamp\nl.D -- D\nl.G -- GND\nlimits { supply-current 5A }\n}\n";
@@ -104,6 +104,20 @@ fn cables_and_grounds() {
             "J001 cable two brings a wire to y/a.N, where the board has nothing"
         ]
     );
+    // The terminal holds AWG 22 to 14.
+    let thin = after(
+        "thin",
+        "to y/a { length 1000mm; section 1mm2; wire V to V;",
+        "to y/a { length 1000mm; section 1mm2; wire V to V section 0.05mm2;",
+    );
+    assert_eq!(
+        thin,
+        [
+            "J001 a wire of cable two has 0.05 mm2, and the contacts of x/c hold 0.32 to 2.1 mm2",
+            "J001 a wire of cable two has 0.05 mm2, and the contacts of y/a hold 0.32 to 2.1 mm2"
+        ]
+    );
+    assert_eq!(after("gauge", "to y/a { length 1000mm; section 1mm2;", "to y/a { length 1000mm; gauge 22;"), [""; 0]);
     assert_eq!(after("no-ground", "; wire G to G }\n}", " }\n}")[0], "J002! cable two brings a supply without a ground wire");
     assert_eq!(
         after("turned", "wire V to V; wire D to D; wire G to G }\n}", "wire D to D; wire G to V; wire V to G }\n}")
