@@ -173,12 +173,23 @@ us longer than asked for, the first of a length up to 0.7 ms; by the computer's 
 | all the others as well | 1.11 |
 | the chip held in reset, and what its pull-up at EN takes, 0.33 if that has 10 kohm | 0.98 |
 
-So the chip took some 0.13 mA more than one in reset, where the model has 0.145. And two mistakes came to light, both repaired since, but the repaired driver has not run on
-the chip yet:
+So the chip took some 0.13 mA more than one in reset, where the model has 0.145. And two mistakes came to light, both repaired since:
 
 - With its pads off and the pull-up at D+ still on, that computer did not notice that the device was gone, and its open port was dead for good. `world/computer` had
   noticed at once, since our chip had taken the pull-up away with the pads. Now the driver pulls the plug, and stays awake while a computer is there.
 - Five inputs with nothing at them took 90 uA each, three times as much as the chip. The model did not count them. Now it does, and the driver switches inputs without a pull off.
+
+The repaired driver on the same chip (`sleeps-repaired`): asked for five sleeps of 1 s with the plug in, it stayed awake and kept the port. Asleep the port went
+by itself, and came back by itself. The board took 1.18, 1.16 and 1.14 mA in three sleeps of 10 s with its pins as a reset leaves them. While it waits for a computer, the core
+is awake for 709 300 cycles in each second; the model says 620 500.
+
+## The firmware of a whole device on a bare chip
+
+`examples/truth/arm-bare` puts the firmware of `examples/arm-driver`, 16308 bytes, into a board with nothing connected and into the simulation. Every answer to 27
+questions was the same, byte for byte, and of one question asked a thousand times a thousand answers were right in both. The time was not: 20.4 ms in the middle on the chip, 0.6 ms in the
+simulation, as long as 1 Mohm to 3.3 V stood for "nothing" at the two lines of I2C. With 1 Mohm to ground it is 20.0 ms there as well: the open lines rest low on the board, and each try
+to talk to the current monitor waits 5 ms for a clock that does not rise. An open pin has to be asked both ways; no simulation knows which of the two it is.
+At 50 questions a second, the pace of LeRobot, the question to the board itself was answered 0 of 50 times on the chip, 44 of 50 in the simulation with the lines low and 50 of 50 with them high.
 
 ## What was not asked
 

@@ -1,7 +1,7 @@
 // A thermistor behind a plug, at all the temperatures there are.
 use connector/jst-xh
 use block/temperature-limit
-use bench/hot-spot
+use world/hot-spot
 use world/bench-load
 use world/bench-supply
 
@@ -74,4 +74,11 @@ scenario broken for 500ms {
     at 300ms set hot_spot.plugged 0
     expect volts OK 0V..0.5V from 270ms to 299ms
     expect volts OK 0V..0.5V from 320ms to 500ms
+}
+
+// The wire is broken before the supply comes: `ok` goes low as soon as the comparators have 2.7 V.
+scenario broken-before for 100ms {
+    at 0s { set s.volts 0V; set hot_spot.plugged 0 }
+    at 10ms set s.volts 3.3V over 1ms
+    expect volts OK -0.1V..0.6V from 11ms
 }

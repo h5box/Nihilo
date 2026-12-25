@@ -1,0 +1,18 @@
+// C018
+use passive/hybrid
+use passive
+use world/bench-supply
+
+device Bulk {
+    net VIN 24V
+    net TOP 24V
+    net GND ground
+    VIN -- r: Res(100ohm) -- TOP
+    GND -- c: Hybrid100u50 -- TOP
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

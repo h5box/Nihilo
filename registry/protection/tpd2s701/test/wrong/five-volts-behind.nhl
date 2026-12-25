@@ -1,0 +1,33 @@
+// C004 C020
+// The side of the chip bears 0.3 V more than VREF, TI SLLSEY0A 6.1, and gets 5 V.
+// C020 because the clamps to VREF conduct as well.
+use passive
+use protection/tpd2s701
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    esd: Tpd2s701
+    esd.VPWR -- V5
+    esd.VREF -- V3V3
+    esd.GND -- GND
+    esd.EN -- GND
+    esd.MODE -- GND
+    esd.VDP -- rp: Res(10k) -- GND
+    esd.VDM -- rm: Res(10k) -- GND
+    esd.DP -- V5
+    esd.DM -- V5
+    V5 -- c5: Cap(1uF) -- GND
+    V3V3 -- c3: Cap(1uF) -- GND
+    harness {
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        three: BenchSupply
+        three.P -- V3V3
+        three.N -- GND
+    }
+    board { test-points none }
+}

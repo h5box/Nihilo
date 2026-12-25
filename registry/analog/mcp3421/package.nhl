@@ -40,5 +40,6 @@ part Mcp3421 {
         dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm
         pin1 -2.1mm 1.5mm
     }
+    // No opening: it measures voltages at its pins.
     body 1.6mm x 2.9mm x 1.45mm color "#202020"
 }

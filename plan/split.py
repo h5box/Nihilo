@@ -41,7 +41,12 @@ What the simulation leaves out stands in [LIMITS.md](LIMITS.md), what was assume
 
 TOPIC = """    Topic { name: "status", file: "docs/STATUS.md", about: "what a green run does not say", text: include_str!("../../../docs/STATUS.md") },
 """
-TOPICS = """    Topic { name: "status", file: "docs/STATUS.md", about: "what was tried and what was not", text: include_str!("../../../docs/STATUS.md") },
+TOPICS = """    Topic {
+        name: "status",
+        file: "docs/STATUS.md",
+        about: "what was tried and what was not",
+        text: include_str!("../../../docs/STATUS.md"),
+    },
     Topic {
         name: "limits",
         file: "docs/LIMITS.md",
@@ -71,7 +76,7 @@ TEST = """
 # Who means a section that has moved: file, old words, new words.
 WORDS = [
     ("crates/nihilo/src/explain.rs", TOPIC, TOPICS),
-    ("crates/nihilo/src/explain.rs", "diagnostics, status)", "diagnostics, status, limits, estimates)"),
+    ("crates/nihilo/src/explain.rs", "diagnostics, status, truth)", "diagnostics, status, limits, estimates, truth)"),
     ("crates/nihilo/src/explain.rs", TESTS, TESTS + TEST),
     ("crates/nihilo/src/assumed.rs", "docs/STATUS.md", "docs/ESTIMATES.md"),
     ("crates/nihilo/src/replay.rs", "simulation leaves out, docs/STATUS.md", "simulation leaves out, docs/LIMITS.md"),
@@ -83,6 +88,10 @@ WORDS = [
     ("crates/nihilo-motion/tests/identify.rs", "docs/STATUS.md", "docs/LIMITS.md"),
     ("docs/ARCHITECTURE.md", "is listed in [STATUS.md](STATUS.md)", "is listed in [LIMITS.md](LIMITS.md) and [STATUS.md](STATUS.md)"),
     ("docs/DIAGNOSTICS.md", "docs/STATUS.md says what the model of the chip takes", "docs/LIMITS.md says what the model of the chip takes"),
+    ("README.md", "都写在 [docs/STATUS.md](docs/STATUS.md)", "都写在 [docs/LIMITS.md](docs/LIMITS.md) 和 [docs/ESTIMATES.md](docs/ESTIMATES.md)"),
+    ("README.md", "没做的外设见 docs/STATUS.md", "没做的外设见 docs/LIMITS.md"),
+    ("README.md", "[status](docs/STATUS.md),", "[status](docs/STATUS.md), [limits](docs/LIMITS.md),"),
+    ("README.md", "更细的清单在 [docs/STATUS.md](docs/STATUS.md)。", "更细的清单在 [docs/STATUS.md](docs/STATUS.md) 和 [docs/LIMITS.md](docs/LIMITS.md)。"),
     ("CLAUDE.md", "docs/STATUS.md what it leaves out,", "docs/STATUS.md and docs/LIMITS.md what it leaves out,"),
     ("CLAUDE.md", "leaves out stands in docs/STATUS.md.", "leaves out stands in docs/STATUS.md or docs/LIMITS.md."),
     ("examples/arm-driver/README.md", "docs/STATUS.md", "docs/LIMITS.md"),

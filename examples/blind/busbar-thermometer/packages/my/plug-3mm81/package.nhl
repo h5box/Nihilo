@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "Lying header with four pins for a plug with screws, 3.81 mm"
+
+// Degson 15EDGRC-3.81-04P-14-00A(H), order number 10030000183, and its plug 15EDGK-3.81-04P (drawing 200083651), degson.com. Kangnex
+// makes the same shape under the same name with WJ in front; that is the one on stock at the assembler.
+part Plug4 {
+    class connector
+    brief "Kangnex WJ15EDGRC-3.81-04P-14-00A, 4 wires of 0.5 to 1.5 mm2, 3.81 mm, 7 A, 250 V"
+    pin 1 P24 passive max 7A
+    pin 2 GND passive max 7A
+    pin 3 A passive max 7A
+    pin 4 B passive max 7A
+    rating { volts 250V; amps 7A; ambient -40C..105C }
+    source {
+        maker "Kangnex"; mpn "WJ15EDGRC-3.81-04P-14-00A"; lcsc "C7245"; by-hand
+        price 0.0751USD; price 0.0517USD from 300; as-of "2026-12-24"
+        datasheet "https://jlcpcb.com/partdetail/Ningbo_KangnexElec-WJ15EDGRC_3_814P/C7245"
+        fitting "Its open side looks out over the edge of the board."
+    }
+    accessory 1 "plug with screws, 4 poles, 3.81 mm" {
+        maker "Kangnex"; mpn "WJ15EDGK-3.81-04P-14-00A"; lcsc "C7244"
+        price 0.3115USD; price 0.2026USD from 300; as-of "2026-12-24"
+        datasheet "https://jlcpcb.com/partdetail/Ningbo_KangnexElec-WJ15EDGK_3_814P/C7244"
+    }
+    // Drawing of the header: pins of 0.8 mm 3.81 mm apart, 1.2 mm in front of its rear face and 8.0 mm behind its mating
+    // face, holes of 1.4 mm. The mating face ends level with the outside of the wall, 2.4 mm beyond the edge of the board.
+    footprint "15EDGRC-3.81-04P" {
+        pad 1 tht rect 2.4mm x 2.4mm at -5.715mm 0mm drill 1.4mm
+        pad 2 tht circle 2.4mm x 2.4mm at -1.905mm 0mm drill 1.4mm
+        pad 3 tht circle 2.4mm x 2.4mm at 1.905mm 0mm drill 1.4mm
+        pad 4 tht circle 2.4mm x 2.4mm at 5.715mm 0mm drill 1.4mm
+        edge bottom 5.6mm
+        silk -8.02mm 1.35mm to 8.02mm 1.35mm
+        pin1 -7.6mm 1.9mm
+    }
+    body 16.04mm x 9.2mm x 7.3mm at 0mm -3.4mm 0mm leads 3.4mm color "#2e8b3d"
+    opening plug 16.5mm x 7.7mm at 0mm -8mm 3.75mm
+}

@@ -1,0 +1,28 @@
+// S002
+// 3 Nm on a gear that bears 2.45 Nm for a moment.
+use motor/brushed
+use world/bench-supply
+use rig
+
+device Wrong {
+    net GND ground
+    motor: Pololu4743
+    motor.M2 -- GND
+    harness {
+        source: BenchSupply
+        source.P -- motor.M1
+        source.N -- GND
+        load: Load
+        load.SHAFT -- motor.SHAFT
+        load.GND -- GND
+        speed: Meter
+        speed.X -- load.SPEED
+    }
+    board { test-points none }
+}
+
+scenario hangs for 300ms {
+    set source.volts 6V
+    set load.nm 3
+    expect volts speed.X ..0.1V
+}

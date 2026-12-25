@@ -164,7 +164,12 @@ typedef struct {
 /* So many cycles last at least n ns, also when the oscillator is 2.2 % fast (DS table 3-11). */
 #define AT_LEAST_NS(n) (((n) * (HERTZ / 1000000 * 1022ll) + 999999) / 1000000)
 
-static uint32_t milliseconds;
+/* What hal_millis() says at the start. `nihilo sim --wrap` begins shortly before the count is full, which takes 49 days
+ * otherwise. */
+#ifndef HAL_BEGINS_MS
+#define HAL_BEGINS_MS 0u
+#endif
+static uint32_t milliseconds = HAL_BEGINS_MS;
 
 /* Without the fence.i an interrupt may still be taken behind the mask, RM 6.5.2. */
 static uint32_t irq_off(void) {

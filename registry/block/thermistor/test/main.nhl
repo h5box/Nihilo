@@ -5,7 +5,7 @@ use power/l78m05
 use block/rail-3v3
 use block/thermistor
 use diode/b5819w
-use bench/hot-spot
+use world/hot-spot
 use world/bench-load
 use world/bench-touch
 

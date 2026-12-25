@@ -484,6 +484,10 @@ static void gpio_configure(nh_part *p, chip *c, int n, uint32_t *word, uint32_t 
     for (int bit = 0; bit < 16; bit++)
         if (changed >> bit & 1)
             pad_refresh(p, c, 16 * n + bit);
+    /* The two wires of SWD are the function 0 of PA13 and PA14. */
+    for (int pad = 13; n == 0 && functions_change && pad <= 14; pad++)
+        if (changed >> pad & 1)
+            nh_debugger_off(p, c->pin_of[pad], pad_mode(c, pad) != MODE_ALTERNATE || pad_function(c, pad) != 0);
     if (changed && (functions_change || word == &port->otyper))
         timers_rewired(p, c);
 }

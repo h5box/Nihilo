@@ -367,6 +367,12 @@ TEST(misuse) {
     expect_fault("USART1_CR1 changes while");
     set(USART1_ + DR, 1);
     expect_fault("while the transmitter is off");
+    /* RM 30.6.5 to 30.6.7: details of LIN, the clock and smart cards, all of them off */
+    set(USART1_ + CR2, 0x760);
+    set(USART1_ + CR3, 0x14);
+    set(USART1_ + CR3 + 4, 0x1234);
+    CHECK(get(USART1_ + CR2) == 0x760 && get(USART1_ + CR3) == 0x14 && get(USART1_ + CR3 + 4) == 0x1234);
+    no_fault();
     set(USART1_ + CR2, 1 << 14);
     expect_fault("not modelled");
     set(USART1_ + CR3, 1 << 1);

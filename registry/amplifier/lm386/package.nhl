@@ -50,5 +50,6 @@ part Lm386 {
         dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
         pin1 -2.5mm 2.8mm
     }
+    // No opening: what sounds is the loudspeaker that it drives.
     body 3.9mm x 5mm x 1.7mm color "#202020"
 }

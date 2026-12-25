@@ -36,6 +36,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         out.diags.extend(Diags(wrong.0.into_iter().chain(f.compared(m).0).filter(|x| x.severity > Severity::Note).collect()));
         f
     });
+    out.diags.extend(Diags(crate::hits::ranges(m, c.bodies.as_ref()).0.0.into_iter().filter(|x| x.severity > Severity::Note).collect()));
     let whole = frame.as_ref().map(|f| f.step(m)).transpose()?.flatten();
     // What is manufactured is the state in which the command began.
     let source = state(project, &c.devices)?;
@@ -130,8 +131,8 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     p.add("purchase.csv", "all parts of all boards, once", cost.parts_csv().into_bytes());
     p.add("report/cost.json", "what all machines cost", serde_json::to_vec_pretty(&cost).unwrap_or_default());
     if !m.joints.is_empty() {
-        let (Moving { bodies, .. }, light) = Moving::new(m, |d| rotor(m, d));
-        out.diags.extend(light);
+        // What nobody knows about a rotor stands in what `check` found.
+        let (Moving { bodies, .. }, _) = Moving::new(m, |d| rotor(m, d));
         for (end, (xml, said)) in [("xml", nihilo_motion::mjcf::write(&bodies)), ("urdf", nihilo_motion::urdf::write(&bodies))] {
             let name = format!("motion/{}.{end}", m.name);
             out.diags.extend(Diags(said.0.into_iter().map(|d| d.about(&name)).collect()));

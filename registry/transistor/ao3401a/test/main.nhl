@@ -1,0 +1,29 @@
+// A source follower towards the supply: its gate rests between the lowest and the highest threshold, 0.5 V and 1.3 V, and
+// every piece works, because the source moves along.
+use passive
+use transistor/ao3401a
+use world/bench-supply
+
+device Follows {
+    net VDD 5V
+    net GND ground
+    net GATE
+    net OUT
+    follower: Ao3401a
+    follower.D -- GND
+    follower.G -- GATE
+    VDD -- up: Res(22k) -- GATE -- down: Res(10k) -- GND
+    VDD -- load: Res(10k) -- OUT
+    follower.S -- OUT
+    harness {
+        main: BenchSupply
+        main.P -- VDD
+        main.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario every-piece-works for 200ms {
+    set main.volts 5V
+    expect volts OUT 2.56V..2.6V from 10ms
+}
