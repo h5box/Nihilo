@@ -1,0 +1,32 @@
+use diode/b5819w
+use logic/gate
+use mcu/ch32v003
+use transistor/ao3400a
+use transistor/ao3401a
+use switch/np2-bs542
+use passive
+use world/adapter
+device Board {
+    net V5 5V; net VLOG 5V; net V3V3 3.3V; net LOGIC 5V; net OUT 5V; net GATE; net PGATE; net GND ground
+    harness {
+        s5: Adapter(5V, 2A); s5.P -- V5; s5.N -- GND
+        slog: Adapter(5V, 0.5A); slog.P -- VLOG; slog.N -- GND
+        s3: Adapter(3.3V, 1A); s3.P -- V3V3; s3.N -- GND
+    }
+    mcu: Ch32v003; mcu.VDD -- V3V3; mcu.VSS -- GND
+    VLOG -- d_in: B5819w -- LOGIC
+    q_kill: Ao3400a; q_kill.D -- LOGIC; q_kill.S -- GND
+    mcu.out(pull) -- rkg1: Res(10k) -- q_kill.G
+    q_kill.G -- ckg: Cap(100nF) -- GND
+    q_kill.G -- rkg2: Res(100k) -- GND
+
+    V3V3 -- rsw: Res(1k) -- sw: EmergencyStop -- u.A
+    u: And2; u.VCC -- LOGIC; u.GND -- GND; u.B -- LOGIC
+    u.A -- ra: Res(10k) -- GND
+    u.Y -- GATE
+    V5 -- rpu: Res(10k) -- GATE
+    qn: Ao3400a; qn.G -- GATE; qn.S -- GND; qn.D -- PGATE
+    V5 -- rpg: Res(10k) -- PGATE
+    qp: Ao3401a; qp.S -- V5; qp.G -- PGATE; qp.D -- OUT
+    OUT -- rl: Res(1k) -- GND
+}

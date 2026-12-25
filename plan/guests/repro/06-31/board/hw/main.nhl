@@ -1,0 +1,29 @@
+use power/tlv702
+use logic/gate
+use transistor/ao3400a
+use transistor/ao3401a
+use switch/np2-bs542
+use passive
+use world/adapter
+device Board {
+    net V5 5V; net V3V3 3.3V; net LOGIC 5V; net OUT 5V; net GATE; net PGATE; net GND ground
+    harness {
+        s5: Adapter(5V, 2A); s5.P -- V5; s5.N -- GND
+        s3: Adapter(3.3V, 1A); s3.P -- V3V3; s3.N -- GND
+    }
+    // Permanently OFF P-FET satisfies C006; disabled Tlv70233 has NO reverse body diode (TI SBVS149G),
+    // yet stop.rs:2493 adds GUESS diode OUT->IN and feed_surely() (stop.rs:1782) walks d.guess!
+    q_off: Ao3401a; q_off.S -- V5; q_off.G -- V5; q_off.D -- LOGIC
+    ghost: Tlv70233; ghost.OUT -- V3V3; ghost.IN -- LOGIC; ghost.EN -- GND; ghost.GND -- GND
+    LOGIC -- rlog: Res(10k) -- GND
+
+    V3V3 -- rsw: Res(1k) -- sw: EmergencyStop -- u.A
+    u: And2; u.VCC -- LOGIC; u.GND -- GND; u.B -- LOGIC
+    u.A -- ra: Res(10k) -- GND
+    u.Y -- GATE
+    V5 -- rpu: Res(10k) -- GATE
+    qn: Ao3400a; qn.G -- GATE; qn.S -- GND; qn.D -- PGATE
+    V5 -- rpg: Res(10k) -- PGATE
+    qp: Ao3401a; qp.S -- V5; qp.G -- PGATE; qp.D -- OUT
+    OUT -- rl: Res(1k) -- GND
+}
