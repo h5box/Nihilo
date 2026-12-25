@@ -24,7 +24,7 @@ use crew::Crew;
 use demands::Most;
 use nihilo_ir::{Design, Diags, Layout, Placement, Track, Unit, format_si};
 use place::{Found, Placer, Random};
-use route::{Care, insist, route_quick};
+use route::{Care, FURTHER, insist, route_quick};
 use std::num::NonZero;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -264,8 +264,11 @@ impl Attempt {
             return self;
         }
         let care = Attempt::care(most, &self.found);
-        let again = |_| Attempt::new(d, most, self.found.clone(), insist(d, self.layout.clone(), &care));
-        let other = crew.all("going on with what is missing", 1, again).pop().filter(|other| other.score.unrouted < self.score.unrouted);
+        let again = |k| insist(d, &self.layout, &care, k).map(|l| Attempt::new(d, most, self.found.clone(), l));
+        let complete = |other: &Option<Attempt>| other.as_ref().is_some_and(|other| other.score.unrouted == 0);
+        let others = crew.until("beginning anew for what is missing", FURTHER, again, complete).into_iter().flatten();
+        let best = others.reduce(|a, b| if b.score < a.score { b } else { a });
+        let other = best.filter(|other| other.score.unrouted < self.score.unrouted);
         Attempt { insisted: true, ..other.unwrap_or(self) }
     }
 

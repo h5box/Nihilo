@@ -23,7 +23,7 @@ use super::demands::Most;
 use super::pairs;
 use super::pour::fill;
 use missing::{missing, short_cuts};
-use negotiate::{Router, Way};
+use negotiate::Router;
 use nihilo_geom::Point;
 use nihilo_ir::{Copper, Design, Layout, NetId, Placement, Pour};
 use scene::{Role, Scene};
@@ -57,27 +57,13 @@ pub struct Care {
 /// gives another attempt of the same quality.
 pub fn route(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout {
     let care = Care { seed, ..Care::default() };
-    insist(d, route_quick(d, placements, &care), &care)
-}
-
-/// Only the ways that usually do: enough to tell which of several arrangements is the better one.
-pub fn route_quick(d: &Design, placements: Vec<Placement>, care: &Care) -> Layout {
-    best_of(d, once(d, placements, care, QUICK[0]), care, &QUICK[1..])
-}
-
-/// Tries the other ways where few connections are missing after the quick ones.
-pub fn insist(d: &Design, quick: Layout, care: &Care) -> Layout {
-    best_of(d, quick, care, &PATIENT)
-}
-
-fn best_of(d: &Design, mut best: Layout, care: &Care, ways: &[(Way, u32)]) -> Layout {
-    let pads: usize = best.placements.iter().map(|p| d.footprint(p.part).pads.len()).sum();
-    for way in ways {
-        // Where many are missing there is no room, and every other time takes as long.
-        if best.unrouted.is_empty() || best.unrouted.len() * FEW > pads {
+    let mut best = route_quick(d, placements, &care);
+    let quick = best.clone();
+    for k in 0..FURTHER {
+        if best.unrouted.is_empty() {
             break;
         }
-        let next = once(d, best.placements.clone(), care, *way);
+        let Some(next) = insist(d, &quick, &care, k) else { break };
         if next.unrouted.len() < best.unrouted.len() {
             best = next;
         }
@@ -85,18 +71,46 @@ fn best_of(d: &Design, mut best: Layout, care: &Care, ways: &[(Way, u32)]) -> La
     best
 }
 
+/// Only the ways that usually do: enough to tell which of several arrangements is the better one.
+pub fn route_quick(d: &Design, placements: Vec<Placement>, care: &Care) -> Layout {
+    let mut best = once(d, placements, care, QUICK_TO_LEARN, false);
+    // No way is the best on every board.
+    if is_worth_it(d, &best) {
+        let other = once(d, best.placements.clone(), care, SLOW_TO_LEARN, false);
+        if other.unrouted.len() < best.unrouted.len() {
+            best = other;
+        }
+    }
+    best
+}
+
+/// So many times it is worth to begin anew where few connections are missing after the quick ways. A board that
+/// one of them does not finish another often does, and in less time than the first would need to go on.
+pub const FURTHER: usize = 8;
+
+/// One of them, which takes minutes. None where so many are missing that there is no room.
+pub fn insist(d: &Design, quick: &Layout, care: &Care, k: usize) -> Option<Layout> {
+    let care = Care { seed: lot(care.seed, FIRST_FURTHER + k as u64), ..care.clone() };
+    let slowness = if k.is_multiple_of(2) { QUICK_TO_LEARN } else { SLOW_TO_LEARN };
+    is_worth_it(d, quick).then(|| once(d, quick.placements.clone(), &care, slowness, true))
+}
+
+/// Whether something is missing, but only little: where there is no room every other time takes as long.
+fn is_worth_it(d: &Design, l: &Layout) -> bool {
+    let pads: usize = l.placements.iter().map(|p| d.footprint(p.part).pads.len()).sum();
+    !l.unrouted.is_empty() && l.unrouted.len() * FEW <= pads
+}
+
 /// The higher, the less a place gets dearer each time that two nets fight over it. Who learns
 /// quickly gets by where many want to pass, and runs into dead ends where little is left.
 const QUICK_TO_LEARN: u32 = 2;
 const SLOW_TO_LEARN: u32 = 8;
-/// Tried one after the other until nothing is missing; the best is kept, as no way is the
-/// best on every board.
-const QUICK: [(Way, u32); 2] = [(Way::OneByOne, QUICK_TO_LEARN), (Way::OneByOne, SLOW_TO_LEARN)];
-const PATIENT: [(Way, u32); 2] = [(Way::Together, QUICK_TO_LEARN), (Way::Together, SLOW_TO_LEARN)];
+/// Above the numbers of all nets, so that a new beginning draws other lots than the order of the nets did.
+const FIRST_FURTHER: u64 = 1 << 32;
 /// One of so many pads without its connection is few enough to try again.
 const FEW: usize = 25;
 
-fn once(d: &Design, placements: Vec<Placement>, care: &Care, (way, slowness): (Way, u32)) -> Layout {
+fn once(d: &Design, placements: Vec<Placement>, care: &Care, slowness: u32, thorough: bool) -> Layout {
     let seed = care.seed;
     let mut l = Layout { placements, ..Layout::default() };
     let split = Split::new(d);
@@ -108,7 +122,7 @@ fn once(d: &Design, placements: Vec<Placement>, care: &Care, (way, slowness): (W
     let mut router = Router::new(&scene, prices(seed, &scene.roles), &care.spots);
     let mut order: Vec<usize> = (0..router.nets.len()).collect();
     order.sort_by_key(|n| lot(seed, *n as u64));
-    (router.way, router.slowness) = (way, slowness);
+    (router.slowness, router.thorough) = (slowness, thorough);
     router.run(&order);
     draw::draw(&router, &mut l);
     l.tracks.extend(laid.tracks);
