@@ -802,8 +802,9 @@ circuit, a supply that breaks down under the load, a hot servo, the emergency st
 without a board adds servos for less volts, a switch that does not open, wheels and a contact that carries too much.
 The emergency stop has one channel, which goes through one transistor. In every plug
 the data wire lies beside 12 V: where the two touch, the board bears it in the simulation; whether the servos bear it no document says. Without USB a supply that gives up in a
-short circuit takes the board's memory along, which then closes the switch again each time. There are no factory
-files yet: the board routes without an error and its attacks are being gone through. The
+short circuit takes the board's memory along, which then closes the switch again each time. `fab` makes
+its factory files: 451 attacks are survived, and nobody has built the board yet. Its fuse gets 140 °C hot in a room of 40 °C if six blocked
+servos last, 125 °C are allowed; a spark into the data wire of a servo's socket runs up to 81 mm to its clamp. The
 plate that holds its housing to the arm fits the published drawing of the base; nobody has printed it. The hand that leads the arm
 while LeRobot calibrates it is a spring with limits that were chosen, not measured. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
 supply. Whether the program on the computer still lives it cannot tell: an arm whose program has crashed
