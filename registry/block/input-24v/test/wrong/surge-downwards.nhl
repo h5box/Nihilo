@@ -16,7 +16,7 @@ device SurgeDownwards {
     plug: Screw2
     plug.P1 -- VIN
     plug.P2 -- GND
-    input: Input24
+    input: Input24(limit: 6.2k)
     input.vin -- VIN
     input.gnd -- GND
     input.vout -- VOUT
