@@ -64,7 +64,7 @@ for fp in b.GetFootprints():
         "ref": ref,
         "value": val,
         "footprint": fpid,
-        "side": "T" if layer == "F.Cu" else "B",
+        "side": "B" if fp.IsFlipped() else "T",
         "x_mm": round(pcbnew.ToMM(pos.x), 4),
         "y_mm": round(pcbnew.ToMM(pos.y), 4),
         "rot_deg": round(rot, 3),
@@ -99,7 +99,7 @@ def export_kicad_factory_files(pcb_path: Path, out_dir: Path, truth: dict[str, A
     # Export Gerbers via kicad-cli
     g_cmd = ["kicad-cli", "pcb", "export", "gerbers", "--output", str(gerb_dir) + "/"]
     if not with_x2:
-        g_cmd.append("--no-x2")
+        g_cmd.extend(["--no-x2", "--no-netlist"])
     g_cmd.append(str(pcb_path))
     subprocess.run(g_cmd, capture_output=True, text=True, check=True)
 

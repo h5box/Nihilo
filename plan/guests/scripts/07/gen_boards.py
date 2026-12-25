@@ -776,25 +776,26 @@ def generate_all(out_dir: Path, seed: int = 707) -> list[str]:
     names.append("b06_2l_poly_lshape")
 
     # ------------------------------------------------------------------
-    # 07: 2L HIGH VOLTAGE (>30V: 48V net, IPC-2221 spacing & .kicad_dru export!)
+    # 07: 2L HIGH VOLTAGE (>30V: 36V net, IPC-2221 spacing & .kicad_dru export!)
     # ------------------------------------------------------------------
     u, c, h, p = usb_power_block(False)
     ul, cl, pl = led_bank("hv", 3)
     cd, pd = divider_bank("mon", 4, net_volts="volts 3.3V", cap_volts="16V")
     nhl = assemble_nhl(
-        "B07HighVolt", "2L board with 48V high-voltage section testing IPC-2221 clearances and .kicad_dru",
-        u + ul + ["connector/screw-terminal", "diode/zener"],
+        "B07HighVolt", "2L board with 36V high-voltage section testing IPC-2221 clearances and .kicad_dru",
+        u + ul + ["connector/screw-terminal", "diode/tvs-both"],
         c + cl + cd + [
-            "    net HV48 48V",
+            "    net HV36 36V",
             "    net HV_SENSE volts 5V",
             "    j_hv: Screw2Wide",
-            "    j_hv.P1 -- HV48",
+            "    j_hv.P1 -- HV36",
             "    j_hv.P2 -- GND",
-            "    HV48 -- r_hv1: Res(100k) -- r_hv2: Res(100k) -- HV_SENSE -- r_hv3: Res(10k) -- GND",
+            "    HV36 -- tvs_hv: TvsBoth40 -- GND",
+            "    HV36 -- r_hv1: Res(100k) -- r_hv2: Res(100k) -- HV_SENSE -- r_hv3: Res(10k) -- GND",
             "    HV_SENSE -- c_hv: Cap(100nF, volts: 16V) -- GND",
         ],
         h + [
-            "        hv_sup: Adapter(48V, 1A)",
+            "        hv_sup: Adapter(36V, 1A)",
             "        hv_sup.P -- j_hv.P1",
             "        hv_sup.N -- j_hv.P2",
         ],
@@ -804,13 +805,13 @@ def generate_all(out_dir: Path, seed: int = 707) -> list[str]:
             '        screws "M3" inset 4mm',
             "        layers 2",
             "        place j_hv edge right",
-            '        text "48V MAX" near j_hv.P1',
+            '        text "36V MAX" near j_hv.P1',
         ] + p + pl + pd,
         limits="limits { quantity 5 }",
         scenario=(
             "scenario wakes for 320ms {\n"
             "    expect volts V3V3 3.1V..3.5V from 260ms\n"
-            "    expect volts HV_SENSE 2.0V..2.6V from 260ms\n"
+            "    expect volts HV_SENSE 1.5V..2.0V from 260ms\n"
             "}"
         ),
     )

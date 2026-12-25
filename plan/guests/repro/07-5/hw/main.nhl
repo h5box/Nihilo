@@ -1,0 +1,35 @@
+use passive
+use connector/amass
+use world/adapter
+
+device Repro07_5 {
+    brief "Minimal 4-layer black board to verify JLCPCB Economic vs Standard PCBA eligibility"
+
+    net V5 5V
+    net GND ground
+
+    j1: Xt30Plug
+    r1: Res(10k)
+
+    V5 -- j1.PLUS
+    GND -- j1.MINUS
+    V5 -- r1 -- GND
+
+    harness {
+        sup: Adapter(5V, 1A)
+        sup.P -- j1.PLUS
+        sup.N -- j1.MINUS
+    }
+
+    board {
+        size 30mm x 25mm
+        corner 2mm
+        layers 4
+        color black
+        place j1 edge left
+    }
+}
+
+scenario steady for 20ms {
+    expect volts V5 4.5V..5.5V from 10ms
+}

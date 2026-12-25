@@ -443,7 +443,7 @@ def parse_outline(gko_path: Path) -> tuple[Polygon | None, list[Polygon], list[I
                     segments.append(LineString([(round(p.x1, 5), round(p.y1, 5)), (round(p.x2, 5), round(p.y2, 5))]))
             elif isinstance(p, gp.Arc):
                 widths.add(round(p.width, 4))
-                pts = arc_points(p.x1, p.y1, p.x2, p.y2, p.cx, p.cy, p.clockwise, steps_per_circle=128)
+                pts = arc_points(p.x1, p.y1, p.x2, p.y2, p.cx, p.cy, p.clockwise, steps_per_circle=512)
                 pts = [(round(a, 5), round(b, 5)) for a, b in pts]
                 segments.append(LineString(pts))
             else:
@@ -464,10 +464,11 @@ def parse_outline(gko_path: Path) -> tuple[Polygon | None, list[Polygon], list[I
         return None, [], issues
 
     polys.sort(key=lambda p: p.area, reverse=True)
-    outer = polys[0]
+    outer_shell = Polygon(polys[0].exterior)
+    outer = outer_shell
     cutouts = []
     for p in polys[1:]:
-        if outer.contains(p.representative_point()):
+        if outer_shell.contains(p.representative_point()):
             cutouts.append(p)
         else:
             issues.append(Issue("A", "outline", f"Outline layer has extra contour outside main board (area {p.area:.2f} mm2)"))
@@ -1365,14 +1366,22 @@ def audit_project(project_dir: Path, nihilo_bin: Path, render_dir: Path | None =
         silk_near_pad = 0
         thin_silk = 0
         silk_edge_bad = 0
+        silk_dot_on_via = 0
+        via_holes = [h for h in pth_hits if "Via" in h["purpose"]]
         for obj in gf.objects:
-            # Check stroke width
-            for p in obj.to_primitives(unit=MM):
+            # Check stroke width and pin-1/cathode dots on via drills
+            prims = list(obj.to_primitives(unit=MM))
+            for p in prims:
                 w = None
                 if isinstance(p, (gp.Line, gp.Arc)):
                     w = p.width
                 elif isinstance(p, gp.Circle):
                     w = 2.0 * p.r
+                    if 0.25 <= w <= 0.65:
+                        for vh in via_holes:
+                            if math.hypot(p.x - vh["cx"], p.y - vh["cy"]) < p.r + vh["diam"] / 2.0 - EPS:
+                                silk_dot_on_via += 1
+                                break
                 if w is not None and w < 0.15 - EPS:
                     thin_silk += 1
             sg, is_dark = obj_to_shapely(obj, quad_segs=8)
@@ -1391,6 +1400,8 @@ def audit_project(project_dir: Path, nihilo_bin: Path, render_dir: Path | None =
             issues.append(Issue("A", "silk_on_pad", f"{s_ext}: {silk_on_pad} silkscreen strokes/dots PRINT DIRECTLY ON solder mask openings (pads)!"))
         if silk_near_pad:
             issues.append(Issue("B", "silk_near_pad", f"{s_ext}: {silk_near_pad} silkscreen strokes/dots within {fac_silk_gap:.2f} mm of mask openings"))
+        if silk_dot_on_via:
+            issues.append(Issue("B", "silk_dot_on_via", f"{s_ext}: {silk_dot_on_via} pin-1/cathode silkscreen dot(s) overlap a via drill hole!"))
         if thin_silk:
             issues.append(Issue("B", "silk_width", f"{s_ext}: {thin_silk} silkscreen primitives narrower than 0.15 mm"))
         if silk_edge_bad:
@@ -1623,9 +1634,15 @@ def audit_project(project_dir: Path, nihilo_bin: Path, render_dir: Path | None =
                 if pen > 0:
                     issues.append(Issue("A", "enclosure_overlap", f"lid.stl and base.stl interpenetrate at {pen}/{n_s} interior samples!"))
             # Check screw access: cast vertical ray at each board mounting screw NPTH hole center through base & lid
+            declared_holes = [
+                (float(mx), float(my))
+                for mx, my in re.findall(r"\bhole\b[^\n]*?\bat\s+([\d.]+)mm\s+([\d.]+)mm", nhl_text)
+            ]
             for h in npth_hits:
                 if h["diam"] >= 2.0 and h["kind"] == "hole":
                     hx, hy = h["cx"], h["cy"]
+                    if declared_holes and not any(math.hypot(hx - dx, hy - dy) < 0.25 for dx, dy in declared_holes):
+                        continue
                     if base_m.is_watertight:
                         locs, _, _ = base_m.ray.intersects_location(np.array([[hx, hy, -50.0]]), np.array([[0.0, 0.0, 1.0]]), multiple_hits=True)
                         if len(locs) > 0:
