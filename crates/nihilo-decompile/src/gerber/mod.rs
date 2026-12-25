@@ -2,12 +2,12 @@
 //! programs still write.
 
 use nihilo_ir::math::Exact as _;
-mod macros;
+pub mod macros;
 
 use crate::geometry::{arc, distance, filled, mapped, moved, points, reflected, sweep, trace, turned};
-use macros::{Macro, disc, rect, regular};
+use macros::{Macro, disc, oval, rect, regular};
 use nihilo_geom::exact::{Edge, Ring};
-use nihilo_geom::{Point, Shape, TOLERANCE_MM, subtract, union};
+use nihilo_geom::{Point, subtract, union};
 use nihilo_ir::Polygon;
 use std::collections::BTreeMap;
 
@@ -359,12 +359,7 @@ impl Reader {
         let (area, hole, round) = match name {
             "C" => (disc((0.0, 0.0), at(0)), hole(1), Some(at(0))),
             "R" => (rect((0.0, 0.0), (at(0), at(1))), hole(2), None),
-            "O" => {
-                let size = (at(0), at(1));
-                let round = Shape::rect((0.0, 0.0), size, 0.0, f64::INFINITY).polygon(TOLERANCE_MM);
-                let area = if size.0 > 0.0 && size.1 > 0.0 { vec![round.into()] } else { Vec::new() };
-                (area, hole(2), None)
-            }
+            "O" => (oval((0.0, 0.0), (at(0), at(1))), hole(2), None),
             "P" => {
                 let corners = values.get(1).copied().unwrap_or(0.0);
                 if !(3.0..=12.0).contains(&corners) {

@@ -153,7 +153,7 @@ recommends it (C040); its successor, ESP32-C3-MINI-1-N4X, was not compared with 
   more slowly at high current. Motor and circuit hear of each other every 50 us, 20 us with `--exact`: one whose L/R is shorter is not right.
 - **Loads on solids** are those that you write, at rest and at room temperature. Buckling, fatigue, creep of plastics, blows, the solid's own weight
   and prints that are hollow inside are left out: a printed bracket that holds a load for months can break though `check` is content.
-- **Shapes from files** (`file` in a `solid`) are taken as full. Walls, sizes, what hangs over and what they bear are not looked at, and
+- **Shapes from files** (`file` in a `solid`) are taken as full. What they bear is not looked at, and
   where closed bodies in one file overlap, their weight counts twice. Two of neighbouring links may lie in each other around their joint: `check` tells
   where they do so farther from the axis than at rest, not whether the opening that this needs can be cut without a hole in the skin.
 - **Screws** are computed as EN 1993-1-8 does, without its safety factors, but not whether they come loose or what a threaded insert holds.

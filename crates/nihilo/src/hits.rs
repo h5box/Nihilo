@@ -170,7 +170,7 @@ fn listed(all: &[String]) -> String {
 impl<'a> Hits<'a> {
     pub fn new<'b>(m: &'a Machine, moving: &'a Moving, bodies: Option<&'b Bodies>) -> Hits<'a> {
         let given: BTreeSet<&str> =
-            (bodies.iter().flat_map(|b| &b.solids)).filter(|s| s.given.is_some() && s.stock.is_none()).map(|s| s.name.as_str()).collect();
+            (bodies.iter().flat_map(|b| &b.solids)).filter(|s| s.drawn().is_some() && s.stock.is_none()).map(|s| s.name.as_str()).collect();
         let mut things = Vec::new();
         let mut bare = Vec::new();
         let within = |body: &String| bodies.map(|b| solids_of(body, &b.assemblies)).unwrap_or_default();

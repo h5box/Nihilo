@@ -16,8 +16,25 @@ pub struct Stock {
 pub struct AssemblySpec {
     pub name: String,
     pub steps: Vec<Step>,
+    /// What everything else in it lies inside of.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skin: Option<Skin>,
     pub span: Option<Span>,
 }
+
+/// What is seen from outside, by the names of what was put.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Skin {
+    pub of: Vec<String>,
+    /// May look out of it.
+    pub shows: Vec<String>,
+    /// What is behind an opening as wide as this still counts as inside.
+    pub openings_mm: f64,
+    pub span: Option<Span>,
+}
+
+/// Wider than the opening for a plug, a servo's horn or a wrist.
+pub const OPENINGS_MM: f64 = 50.0;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Step {

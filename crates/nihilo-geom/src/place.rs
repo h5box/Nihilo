@@ -545,6 +545,17 @@ impl Footing {
     }
 }
 
+/// Whether a courtyard for which there is no part yet may lie here, as far as edges, cut-outs and screws go: the
+/// same as `Footing::clash_with_board` asks of a flat part that belongs to no edge.
+pub fn takes_yard(d: &Design, yard: &Shape) -> bool {
+    let b = &d.board;
+    let area = outline(b, rim(d));
+    let wide = yard.grown(rim(d));
+    b.holes.iter().all(|h| !meet(yard, &Shape::disc((h.x_mm, h.y_mm), h.keepout_mm)))
+        && b.cutouts.iter().map(cutout).chain(edge::missing(b)).all(|gone| !meet(&wide, &gone))
+        && yard.polygon(SLACK_MM).into_iter().all(|p| area.distance_to(p) <= 2.0 * SLACK_MM)
+}
+
 /// From and to where a body reaches, counted from the upper side of the board. `body` counts
 /// from the side it stands on.
 pub fn standing(face: Face, thickness_mm: f64, body: (f64, f64)) -> (f64, f64) {

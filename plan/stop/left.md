@@ -31,3 +31,8 @@ gate a supply holds, `all 306`, not looked at yet; 1 each as `moves 127` and `mo
 
 Told by the makers of the arm, not looked at yet: a capacitor from the gate of a P channel to its source, in a switch for the supply of
 the servos, takes the proof away ("can pull down its gate"), and so does joining `both.Y` of the hub with EN of its LMR16030.
+
+Counted on 25 December, 22:00 UTC, with the program of 72d9b2a01: 2900 random machines in twenty minutes, false proofs 0 of 4404, J020 on right
+machines 33 of 928 (9 by a diode that passes all volts, 9 by pins without resistance, 6 by a capacitor, 4 by a P channel whose gate a supply holds,
+4 by the volts of diodes, 1 as `moves 127`), needless doubts 174. By hand: 0 of 55 and 0 of 30. 82 of 19308 ordinary ways get only J024, and `chips 208`,
+`all 377`, `chips 370` say the same with 547e5050e.

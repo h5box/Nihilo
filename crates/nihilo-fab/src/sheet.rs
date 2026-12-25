@@ -786,7 +786,7 @@ impl<'a> Sheet<'a> {
             return;
         }
         p.title(2, "What else belongs to it");
-        let files = |at: &str| format!("`mechanics/{at}.stl`, `.step`");
+        let files = |at: &str, exact: bool| format!("`mechanics/{at}.stl`{}", if exact { ", `.step`" } else { "" });
         let price = |printed: bool, material: &str| match Plastic::named(material) {
             Some(_) if printed => "only its plastic is known: ask",
             _ => "no price: ask",
@@ -795,10 +795,10 @@ impl<'a> Sheet<'a> {
         let mut rows: Vec<[String; 5]> = Vec::new();
         for name in case {
             let how = if plastic.is_empty() { "printed".into() } else { format!("printed, {plastic}") };
-            rows.push([name.clone(), how, self.o.devices.to_string(), files(name), price(true, plastic).into()]);
+            rows.push([name.clone(), how, self.o.devices.to_string(), files(name, true), price(true, plastic).into()]);
         }
         let row = |b: &OwnSolid| {
-            let files = if b.bought { "none: it is bought".into() } else { files(&format!("solids/{}", b.name)) };
+            let files = if b.bought { "none: it is bought".into() } else { files(&format!("solids/{}", b.name), b.exact) };
             [b.name.clone(), b.how.clone(), (b.count * self.o.devices).to_string(), files, price(b.printed, &b.material).into()]
         };
         rows.extend(all.iter().map(row));

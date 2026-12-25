@@ -141,13 +141,15 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
             p.add(&name, "links and joints, for programs that train and plan", xml.into_bytes());
         }
     }
-    if let (Some(f), Some(step)) = (&frame, &whole) {
+    if let Some(f) = frame.as_ref().filter(|_| m.links.iter().any(|l| l.body.is_some())) {
         for m in &f.solids {
             for (name, bytes) in solids::files(m)? {
                 p.add(&format!("mechanics/{name}"), "one of the links' parts, to be made", bytes);
             }
         }
-        p.add("mechanics/machine.step", "all solids at their places, the joints at 0", step.clone().into_bytes());
+        if let Some(step) = whole {
+            p.add("mechanics/machine.step", "all solids at their places, the joints at 0", step.into_bytes());
+        }
         p.add("mechanics/machine.md", "what to have at hand, and the order in which it goes together", f.sheet(m).into_bytes());
     }
     p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played, &doubts, &stops).into_bytes());
@@ -440,7 +442,8 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[
         let _ = writeln!(s, "- `{}` joins `{}` to `{}`", j.name, m.links[j.child].name, m.links[j.parent].name);
     }
     if drawn {
-        s += "\n`mechanics/machine.md` lists what to make and to buy for them, and the steps; `mechanics/machine.step` shows all of it.\n";
+        s += "\n`mechanics/machine.md` lists what to make and to buy for them, and the steps. Where there is a \
+              `mechanics/machine.step`, it shows them at their places.\n";
     }
     s += "\n`units.csv` says on which link each unit stands, and where.\n";
     // What stands for the world in a test is not there to be set.

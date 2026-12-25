@@ -230,8 +230,13 @@ pub(crate) fn judge(spec: &SolidSpec) -> Diags {
     let (error, warning) = (Severity::Error, Severity::Warning);
     let Some(sheet) = unfold(spec) else {
         let first = spec.features.first().map(|f| f.name.as_str());
-        let help = "begin with a flat `box` or `plate` whose height is the thickness of the sheet".into();
-        tell(error, first, "is no sheet".into(), help);
+        let help = match spec.drawn() {
+            Some(_) => {
+                "a sheet is unfolded from its flanges, which a file does not name: write them here, or say `made milled` or `made printed`"
+            }
+            None => "begin with a flat `box` or `plate` whose height is the thickness of the sheet",
+        };
+        tell(error, first, "is no sheet".into(), help.into());
         return diags;
     };
     let t = sheet.thick;
@@ -287,7 +292,8 @@ fn others(spec: &SolidSpec, sheet: &Sheet, tell: &mut Tell) {
                     tell(Severity::Warning, Some(&f.name), "shapes the edge of the sheet, which a laser cuts straight".into(), help.into());
                 }
             }
-            Work::Cut { .. } => {}
+            // What comes from a file is no sheet, which was said before.
+            Work::Cut { .. } | Work::File(_) => {}
         }
     }
 }

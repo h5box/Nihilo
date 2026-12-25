@@ -236,7 +236,8 @@ and of a person comes only from these words of the scenarios:
 `at 0s set` of a part of `harness`, `ambient` at 0 s and `expect volts` give no step. Anything else ends the scenario for the test, and what
 comes after it is lost (`Q011`): give commands in scenarios that do nothing but `send` and `press`. Of several devices it takes one line
 that the first passes to the second. A step stays only if all good boards pass it (`Q005`), if it finds a mistake that no other one finds,
-and if there is time for it (`Q006`). A part that complains on good boards and not on the usual one is named (`Q013`). Mistakes that no
+and if there is time for it (`Q006`). Every button keeps one whatever that finds; `Q015` names those of which
+nothing can be seen. A part that complains on good boards and not on the usual one is named (`Q013`). Mistakes that no
 instrument shows, only a look at the solder, are counted apart.
 
 - A resistance that climbs, because something behind a diode or a transistor fills, is read after the seconds that the step names.

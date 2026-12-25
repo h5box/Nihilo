@@ -5,7 +5,7 @@
 //! could reach it.
 
 use crate::Solid;
-use crate::rays::{Rays, add, cross, dot, length, scale, sub, unit};
+use crate::rays::{Rays, V, add, cross, dot, length, scale, sub, unit};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Loop, Made, SolidSpec, Work};
 use nihilo_ir::{Diag, Diags};
@@ -39,6 +39,13 @@ fn printer(material: &str) -> Printer {
     }
 }
 
+/// The widest single line of a nozzle of 0.4 mm. An estimate: the guideline recommends, and names no least wall.
+const LEAST_PRINT_MM: f64 = 0.6;
+/// Not where two sides run together in an edge, as at the end of a feather: only between sides less than 3 degrees apart, and
+/// only if there is more of it than a printer rounds off.
+const PARALLEL: f64 = 0.9986;
+const FLIMSY_MM2: f64 = 20.0;
+
 /// Largest block, and walls that are recommended and that are the least, for metal and for plastic: JLCCNC,
 /// "CNC Machining Design Guideline" of 2025-08-20 and its ordering guidelines.
 const BLOCK_MM: [f64; 3] = [1100.0, 600.0, 500.0];
@@ -58,8 +65,20 @@ const WAYS: [[f64; 3]; 6] = [[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0],
 
 /// What a maker would send back, as `M006`, and what he would make although it cannot be meant, `M014`.
 pub fn judge(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
-    // What is bought was made already, and of a file nobody knows which feature is to blame.
-    if spec.stock.is_some() || spec.given.is_some() {
+    let mut out = Diags::default();
+    if let (Some(d), Some(healed)) = (spec.drawn(), &solid.healed) {
+        let what = format!("{} had {healed}: that was mended to close it", d.file);
+        let mut said = Diag::note("M016", what).about(format!("{}/{}", spec.name, spec.features[0].name));
+        said.span.clone_from(&spec.features[0].span);
+        out.push(said.help("look whether it still is what was drawn: `nihilo solids` says its size and volume"));
+    }
+    out.extend(sent_back(spec, solid)?);
+    Ok(out)
+}
+
+fn sent_back(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
+    // What is bought was made already.
+    if spec.stock.is_some() {
         return Ok(Diags::default());
     }
     let (mesh, owners) = solid.faceted(ERROR_MM)?;
@@ -74,12 +93,12 @@ pub fn judge(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
         }
         return Ok(diags);
     }
+    let name = |feature: usize| format!("{}/{}", spec.name, spec.features[feature].name);
     let mut diags = blocked;
     let (low, high) = solid.bounds()?;
     let size = sub(high, low);
     let spots = spots(&mesh, &owners, length(size) * SPACING);
     let told = |what: String, help: &str| Diag::warning("M006", format!("{} {what}", spec.name)).about(&spec.name).help(help);
-    let name = |feature: usize| format!("{}/{}", spec.name, spec.features[feature].name);
     let place = |p: [f64; 3]| format!("{:.1} {:.1} {:.1}", p[0], p[1], p[2]);
 
     let mut sorted = size;
@@ -106,23 +125,33 @@ pub fn judge(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
         allowed.is_some_and(|mm| thick > mm.max(least) - 2.0 * ERROR_MM)
     };
     // What was made later is what left so little.
-    let thinnest = (spots.iter())
-        .filter_map(|s| {
-            let (thick, other) = wall(&rays, s)?;
-            let other = owners[other].1;
-            (!meant(thick, [s.feature, other])).then_some((thick, s.at, s.feature.max(other)))
-        })
-        .min_by(|a, b| a.0.total_cmp(&b.0));
+    let (mut thinnest, mut flimsy) = (None::<(f64, V, usize)>, 0.0);
+    for s in &spots {
+        let Some((thick, triangle)) = wall(&rays, s) else { continue };
+        let other = owners[triangle].1;
+        if meant(thick, [s.feature, other]) {
+            continue;
+        }
+        if thick < LEAST_PRINT_MM - 2.0 * ERROR_MM && dot(rays.normal(triangle), s.out) < -PARALLEL {
+            flimsy += s.area;
+        }
+        if thinnest.is_none_or(|t| thick < t.0) {
+            thinnest = Some((thick, s.at, s.feature.max(other)));
+        }
+    }
     if let Some((thick, at, feature)) = thinnest {
         let [good, least] = match spec.made {
-            Made::Printed => [between(printer(&spec.material).walls, sorted[0]), 0.0],
+            Made::Printed => [between(printer(&spec.material).walls, sorted[0]), if flimsy > FLIMSY_MM2 { LEAST_PRINT_MM } else { 0.0 }],
             Made::Milled | Made::Sheet => least_wall(spec),
         };
         if thick < good - 2.0 * ERROR_MM {
-            let mut d = told(
-                format!("has a wall of {thick:.2} mm at {}, beside {}; a part of this size needs {good:.1} mm", place(at), name(feature)),
-                "make the form thicker or move the cut away from its edge; if it is meant, write `thin NAME 0.6mm` with the name of the feature",
-            );
+            let (beside, help) = if spec.drawn().is_some() {
+                (String::new(), "make it thicker there in the program that drew it; if it is meant, write `thin file 0.6mm`")
+            } else {
+                let help = "make the form thicker or move the cut away from its edge; if it is meant, write `thin NAME 0.6mm` with the name of the feature";
+                (format!(", beside {}", name(feature)), help)
+            };
+            let mut d = told(format!("has a wall of {thick:.2} mm at {}{beside}; a part of this size needs {good:.1} mm", place(at)), help);
             d.subject = vec![name(feature)];
             d.span.clone_from(&spec.features[feature].span);
             if thick < least {

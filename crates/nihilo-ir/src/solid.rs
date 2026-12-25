@@ -313,6 +313,41 @@ pub enum Work {
         edges: Vec<Between>,
         size: f64,
     },
+    /// Taken as another program has drawn it. It is the only feature of its solid.
+    File(Drawn),
+}
+
+/// A form in a file, STL or STEP.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Drawn {
+    /// As the source names it.
+    pub file: String,
+    /// How many millimetres a 1 in an STL is, which does not say so itself. None for STEP, which does.
+    pub unit_mm: Option<f64>,
+    /// What is in the file.
+    #[serde(with = "hex")]
+    pub data: Vec<u8>,
+}
+
+/// Bytes as two digits each: as a list of numbers they would be three times as long.
+mod hex {
+    use serde::{Deserialize as _, Deserializer, Serializer, de::Error as _};
+
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+
+    pub fn serialize<S: Serializer>(data: &[u8], s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&data.iter().flat_map(|b| [b >> 4, b & 15]).map(|d| char::from(DIGITS[usize::from(d)])).collect::<String>())
+    }
+
+    pub fn deserialize<'d, D: Deserializer<'d>>(d: D) -> Result<Vec<u8>, D::Error> {
+        let text = String::deserialize(d)?;
+        let digit = |c: u8| char::from(c).to_digit(16).ok_or_else(|| D::Error::custom("no hexadecimal digit"));
+        let (pairs, rest) = text.as_bytes().as_chunks::<2>();
+        if !rest.is_empty() {
+            return Err(D::Error::custom("half a byte"));
+        }
+        pairs.iter().map(|[a, b]| Ok((digit(*a)? << 4 | digit(*b)?) as u8)).collect()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -540,22 +575,6 @@ impl Screwed {
     }
 }
 
-/// A shape that a file brings: STL or STEP.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Given {
-    /// As the source names it.
-    pub file: String,
-    /// Of an STL, which knows no unit: how many millimetres its 1 is. None for STEP, which says it.
-    pub unit_mm: Option<f64>,
-    /// Of what is in it, so that two of them can be told apart without `bytes`.
-    pub sha256: String,
-    /// Not written anywhere: megabytes.
-    #[serde(skip)]
-    pub bytes: std::sync::Arc<Vec<u8>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub span: Option<Span>,
-}
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SolidSpec {
     pub name: String,
@@ -569,9 +588,6 @@ pub struct SolidSpec {
     /// Bought as it is, and not made.
     #[serde(default)]
     pub stock: Option<crate::assembly::Stock>,
-    /// Its whole shape, if that comes from a file; then it has no features.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub given: Option<Given>,
     /// In the order in which they are made.
     pub features: Vec<Feature>,
     /// Those of the features that a sheet was bent to.
@@ -603,6 +619,11 @@ impl SolidSpec {
 
     pub fn add(self, name: &str, form: Form, places: &[Pose]) -> SolidSpec {
         self.with(name, Work::Add { form, places: places.to_vec() })
+    }
+
+    /// Its form if that comes from a file.
+    pub fn drawn(&self) -> Option<&Drawn> {
+        self.features.iter().find_map(|f| if let Work::File(d) = &f.work { Some(d) } else { None })
     }
 
     pub fn cut(self, name: &str, form: Form, places: &[Pose]) -> SolidSpec {

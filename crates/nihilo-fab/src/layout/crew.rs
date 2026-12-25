@@ -34,7 +34,21 @@ impl<'a> Crew<'a> {
     /// Calls `f` with all numbers below `count` and returns the results in that order. The number of
     /// threads and the clock change what is said and nothing else.
     pub fn all<T: Send>(&mut self, what: &str, count: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
+        self.until(what, count, f, |_| false)
+    }
+
+    /// The same up to the first result in that order that is `enough`. What comes after it is not begun
+    /// any more, or is thrown away: which one it is must not depend on who was quicker.
+    pub fn until<T: Send>(
+        &mut self,
+        what: &str,
+        count: usize,
+        f: impl Fn(usize) -> T + Sync,
+        enough: impl Fn(&T) -> bool + Sync,
+    ) -> Vec<T> {
         let next = AtomicUsize::new(0);
+        // Who is after this one is not needed.
+        let last = AtomicUsize::new(count);
         let (send, finished) = channel();
         let mut done: Vec<(usize, T)> = Vec::with_capacity(count);
         std::thread::scope(|s| {
@@ -42,8 +56,12 @@ impl<'a> Crew<'a> {
                 let send = send.clone();
                 s.spawn(|| {
                     let send = send;
-                    while let Some(k) = Some(next.fetch_add(1, Ordering::Relaxed)).filter(|k| *k < count) {
-                        send.send((k, f(k))).expect("somebody waits until all are done");
+                    while let Some(k) = Some(next.fetch_add(1, Ordering::Relaxed)).filter(|k| *k < last.load(Ordering::Relaxed)) {
+                        let one = f(k);
+                        if enough(&one) {
+                            last.fetch_min(k, Ordering::Relaxed);
+                        }
+                        send.send((k, one)).expect("somebody waits until all are done");
                     }
                 });
             }
@@ -60,6 +78,8 @@ impl<'a> Crew<'a> {
             }
         });
         done.sort_by_key(|(k, _)| *k);
+        let last = last.into_inner();
+        done.retain(|(k, _)| *k <= last);
         done.into_iter().map(|(_, t)| t).collect()
     }
 }
@@ -74,6 +94,22 @@ mod tests {
             let mut crew = Crew::quiet(threads);
             assert_eq!(crew.all("", 20, |k| k * k), (0..20).map(|k| k * k).collect::<Vec<usize>>());
             assert!(crew.all("", 0, |k| k).is_empty());
+        }
+    }
+
+    #[test]
+    fn nobody_begins_what_is_not_needed() {
+        for threads in [1, 2, 7] {
+            let begun = AtomicUsize::new(0);
+            let mut crew = Crew::quiet(threads);
+            // The fourth is done long before the third, which is enough as well and comes first.
+            let one = |k: usize| {
+                begun.fetch_add(1, Ordering::Relaxed);
+                std::thread::sleep(Duration::from_millis(if k == 2 { 100 } else { 1 }));
+                k
+            };
+            assert_eq!(crew.until("", 1000, one, |k| *k == 2 || *k == 3), [0, 1, 2], "{threads} threads");
+            assert!(begun.into_inner() < 500);
         }
     }
 

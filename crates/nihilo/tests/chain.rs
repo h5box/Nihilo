@@ -49,6 +49,12 @@ fn from_nothing_to_an_order_and_back() {
     let at = |what: &str| said.find(what).unwrap_or_else(|| panic!("{what}: {said}"));
     assert!(at("board-top.png").max(at(" USD")) < at("a good board in the jig"), "{said}");
     assert!(told.contains("assembly mistakes") || told.contains("and `nihilo fab` does it"), "{told}");
+    // Another computer writes the same but for the one field that says how long this one would take.
+    let answer = nihilo_with(&project, &["fab", "--draft"], &[("NIHILO_CACHE", dir.0.join("other").to_str().unwrap())]);
+    let result = &answer["result"];
+    let why = result["no_coverage"].as_str();
+    assert!(why.is_none_or(|why| why == "it takes long, and `nihilo fab` does it"), "{result}");
+    assert_eq!(why.is_some(), result["host_seconds"].is_number(), "{result}");
 
     // What the test finds takes longest, and the board does not depend on it: whoever has no patience
     // for it has a board to order, and hears everywhere what it lacks.

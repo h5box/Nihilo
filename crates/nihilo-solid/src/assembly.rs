@@ -2,9 +2,10 @@
 //! part gets to its place along a straight line, whether it cuts into what is there, whether the
 //! screws are the right ones and can be reached.
 
+use crate::cover::{Cover, Out};
 use crate::rays::{Rays, V, add, dot, scale, sub};
 use crate::{Mass, Mesh, Solid, build};
-use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, Put, Screws, Step};
+use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, Put, Screws, Skin, Step};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Loop, Material, Pose, SolidSpec, THREADS, Thread, Work};
 use nihilo_ir::{Diag, Diags};
@@ -34,6 +35,8 @@ pub struct Assembled {
     pub within: Vec<String>,
     /// Without it something in it has no material and no mass.
     pub mass: Option<Mass>,
+    /// The room behind its skin, if it says which of its parts are that.
+    covers: Option<Arc<Cover>>,
     bodies: Vec<Body>,
 }
 
@@ -175,6 +178,16 @@ impl Assembled {
         self.bodies.iter().map(|b| (b.low, b.high)).reduce(join)
     }
 
+    pub fn has_skin(&self) -> bool {
+        self.covers.is_some()
+    }
+
+    /// How far something that is not in the assembly sticks out of its skin, and how to say that it may. None if it does not, or if
+    /// there is no skin.
+    pub fn sticks_out(&self, mesh: &Mesh) -> Option<Out> {
+        self.covers.as_ref()?.out(mesh)
+    }
+
     /// Each place at which the device stands with its board, as the way from the axes of the board to those here.
     pub fn boards(&self) -> Vec<Pose> {
         self.bodies.iter().filter(|b| b.plate).map(|b| b.pose).collect()
@@ -251,6 +264,7 @@ pub fn device(name: &str, bodies: Vec<Piece>) -> Assembled {
         bought: List::new(),
         within: Vec::new(),
         mass: None,
+        covers: None,
         bodies: bodies.into_iter().enumerate().map(one).collect(),
     }
 }
@@ -526,10 +540,20 @@ impl Site<'_> {
             }
         }
         self.loose();
+        let covers = self.spec.skin.as_ref().and_then(|s| self.covered(s));
         let mass = self.mass();
         let put = |s: &Step| if let Step::Put(p) = s { Some(p.what.clone()) } else { None };
         let within = self.spec.steps.iter().filter_map(put).filter(|w| self.before.iter().any(|a| a.name == *w)).collect();
-        Some(Assembled { name: self.spec.name.clone(), steps, made, bought, within, mass, bodies: std::mem::take(&mut self.bodies) })
+        Some(Assembled {
+            name: self.spec.name.clone(),
+            steps,
+            made,
+            bought,
+            within,
+            mass,
+            covers,
+            bodies: std::mem::take(&mut self.bodies),
+        })
     }
 
     fn of_device(&self, p: &Put) -> bool {
@@ -636,6 +660,33 @@ impl Site<'_> {
             let help = "add `screws`, put something in front of it, or say how it stays: `glued` or `pressed`";
             self.diags.push(Diag::warning("M011", what).about(&p.name).at_opt(p.span.as_ref()).help(help));
         }
+    }
+
+    /// What sticks out of the skin although nobody says that it may, as `M017`.
+    fn covered(&mut self, skin: &Skin) -> Option<Arc<Cover>> {
+        let is = |b: &Body, names: &[String]| {
+            let of = |n: &String| b.path.strip_prefix(n.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'));
+            names.iter().any(of)
+        };
+        let mesh = |b: &Body| Mesh { corners: b.shape.corners.clone(), triangles: b.shape.triangles.clone() }.placed(&b.pose);
+        let skins: Vec<Mesh> = self.bodies.iter().filter(|b| is(b, &skin.of)).map(mesh).collect();
+        let cover = Cover::new(&skins, skin.openings_mm)?;
+        // Of the places of one part the worst; a screw is meant to be seen from where its key comes.
+        let mut worst: Vec<(&str, Out)> = Vec::new();
+        for b in self.bodies.iter().filter(|b| (b.solid.is_some() || b.own) && !is(b, &skin.of) && !is(b, &skin.shows)) {
+            let Some(out) = cover.out(&mesh(b)) else { continue };
+            match worst.iter_mut().find(|w| w.0 == b.path) {
+                Some(w) if w.1.mm < out.mm => w.1 = out,
+                Some(_) => {}
+                None => worst.push((&b.path, out)),
+            }
+        }
+        for (path, out) in worst {
+            let text = format!("{}: {path} sticks out of the skin {}", self.spec.name, out.told());
+            let name = path.split('.').next().unwrap_or(path);
+            self.diags.push(Diag::error("M017", text).about(name).at_opt(skin.span.as_ref()).help(cover.help(name)));
+        }
+        Some(Arc::new(cover))
     }
 
     /// Of all together, about their common centre.

@@ -29,9 +29,6 @@ const GROUND_ROUNDS: usize = 3;
 pub const PUSH: u32 = 200;
 /// The pressure grows no further: a way around all others would be the cheapest then.
 const DEAREST: u32 = 300;
-/// The same for whoever goes on together.
-const LONG: usize = 40;
-const HIGH: u32 = 4000;
 /// Price of a step over or under a track of another net: its slot in the area of
 /// ground parts the return path.
 const SLOT: u16 = 8;
@@ -45,15 +42,6 @@ const SPOT_TOLL: u16 = 1500;
 /// many, and so many for each node. Most boards need a small part of it.
 const EFFORT: u64 = 36_000_000;
 const EFFORT_PER_NODE: u64 = 24;
-
-/// How nets that got no way are helped. Neither is better on every board.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Way {
-    /// All fight for a short while, and then those that are missing are helped one after the other.
-    OneByOne,
-    /// All fight for long, at prices without mercy.
-    Together,
-}
 
 pub struct Router<'a> {
     pub scene: &'a Scene<'a>,
@@ -75,7 +63,8 @@ pub struct Router<'a> {
     pub patience: u64,
     /// What the pressure is divided by for the price of a place that was fought over.
     pub slowness: u32,
-    pub way: Way,
+    /// The pieces of the ground are helped like everybody else. That takes long.
+    pub thorough: bool,
     stamps: Stamps,
     /// Where copper has come or gone, one after the other.
     changes: Vec<Field>,
@@ -130,7 +119,7 @@ impl<'a> Router<'a> {
             tolls,
             // Whatever is missing after this much more stays so.
             search: Search::new(&raster, 2 * patience),
-            way: Way::OneByOne,
+            thorough: false,
             slowness: super::QUICK_TO_LEARN,
             stamps: Stamps::new(scene, &raster),
             changes: Vec::new(),
@@ -141,19 +130,19 @@ impl<'a> Router<'a> {
     /// Routes everything. `order` lists the nets by their place in `nets`.
     pub fn run(&mut self, order: &[usize]) {
         self.settle(order, 6);
-        if self.way == Way::OneByOne {
-            self.mend(order);
-        }
+        self.mend(order);
         self.improve_all(order);
         for _ in 0..GROUND_ROUNDS {
-            let gained = match self.way {
-                Way::OneByOne => self.mend(order),
-                Way::Together => self.insist(order),
-            };
+            let gained = self.mend(order);
             if !gained & !self.join_ground(order) {
                 break;
             }
             self.improve_all(order);
+        }
+        // Mending improves the ways as well, and what gets shorter makes room.
+        if self.thorough && self.mend_all(order) {
+            self.improve_all(order);
+            self.mend_all(order);
         }
         self.prune_links();
         self.bundle();
@@ -177,17 +166,6 @@ impl<'a> Router<'a> {
         self.changes.push(Field::around(&self.raster, path.nodes.iter().copied()));
     }
 
-    /// Nets with missing connections ask the others once more to move. Tells
-    /// whether there are any.
-    fn insist(&mut self, order: &[usize]) -> bool {
-        let short = |net: &&mut Net| !net.plane && !net.missing.is_empty();
-        if self.search.effort > self.patience || self.nets.iter_mut().filter(short).map(|net| net.tried = false).count() == 0 {
-            return false;
-        }
-        self.settle(order, PUSH);
-        true
-    }
-
     fn improve_all(&mut self, order: &[usize]) {
         for _ in 0..PASSES {
             let mut better = false;
@@ -201,11 +179,7 @@ impl<'a> Router<'a> {
     }
 
     fn negotiate(&mut self, order: &[usize], mut pressure: u32) {
-        let (rounds, dearest) = match self.way {
-            Way::OneByOne => (ROUNDS, DEAREST),
-            Way::Together => (LONG, HIGH),
-        };
-        for _ in 0..rounds {
+        for _ in 0..ROUNDS {
             let mut quiet = true;
             for &n in order {
                 let fought = self.conflicts(n);
@@ -226,7 +200,7 @@ impl<'a> Router<'a> {
             if quiet || self.search.effort > self.patience {
                 break;
             }
-            pressure = (pressure * 3 / 2).min(dearest);
+            pressure = (pressure * 3 / 2).min(DEAREST);
         }
     }
 

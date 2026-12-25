@@ -228,6 +228,8 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     let d = &s.design;
     let layout = k.layout.as_ref()?;
     out_of_reach(d, layout, &k.firmware, &mut k.found, w);
+    // Whoever hears of the heat now need not wait for the end to change the board.
+    warned(&k.found, w);
     // Seconds, and without it all the minutes of the attacks would lead to no package.
     let work = take(nihilo_lab::starts(&s.project, d, layout, &k.firmware, w), &mut k.found)?;
     w.say(format!("to come: the attacks, then build/fab is written; then its test, {work}"));
@@ -238,6 +240,11 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     k.found.extend(k.faults.as_ref().map_or_else(Diags::default, |r| r.diags.clone()));
     // The test belongs to a circuit that is going to change now.
     (!k.found.has_errors()).then_some(())
+}
+
+/// Says at once what stands in the answer when all is done.
+fn warned(found: &Diags, w: &mut Watch) {
+    found.0.iter().filter(|x| x.severity > Severity::Note).for_each(|x| w.say(format!("{}: {}", x.code, x.message)));
 }
 
 /// Whoever can still move a contact hears at once which one the jig does not get to.
@@ -348,15 +355,20 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     let drawn = take(crate::stages::write_all(&s.project.build_dir(), "draft", &images), &mut k.found);
     let drawn = drawn.map(|paths| paths.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join("  "));
     w.say(format!("{text}{}", drawn.as_deref().unwrap_or_default()));
-    k.found.0.iter().filter(|x| x.severity > Severity::Note).for_each(|x| w.say(format!("{}: {}", x.code, x.message)));
+    warned(&k.found, w);
     match worth(&s, l, &mut k.found, w) {
         Ok(c) => {
             text.push_str(&report::found_by_test(&s.design, &c, None));
             b["coverage"] = json!(c.share());
         }
-        Err(why) => {
-            let _ = writeln!(text, "test      not looked at: {why}");
+        Err(Unknown { why, work }) => {
+            let roughly = work.map_or(String::new(), |work| format!(", {work}"));
+            let _ = writeln!(text, "test      not looked at: {why}{roughly}");
             b["no_coverage"] = json!(why);
+            // How quick this computer is says nothing about the board.
+            if let Some(work) = work {
+                b["host_seconds"] = json!(work.seconds);
+            }
         }
     }
     text.push_str(
@@ -388,21 +400,27 @@ fn unnamed_text(d: &Design, l: &Layout) -> String {
 /// Whoever asks for a draft wants to see the board, not to wait for its test.
 const DRAFT_SECONDS: f64 = 60.0;
 
+/// Why nobody can say what a test would find, and how much work it is where that is the reason.
+struct Unknown {
+    why: String,
+    work: Option<nihilo_lab::Work>,
+}
+
 /// What the test of finished boards would find on this one, or why nobody can say. Who hears
 /// it here can still give the test more to go by.
-fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Coverage, String> {
+fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Coverage, Unknown> {
     let d = &s.design;
     if let Some(chip) = d.mcus().find(|chip| d.firmware_of(*chip).is_none()) {
-        return Err(format!("{} has no firmware yet", d.parts[chip].path));
+        return Err(Unknown { why: format!("{} has no firmware yet", d.parts[chip].path), work: None });
     }
     // The board is no worse for it, and `nihilo fab` says it as an error.
-    let first = |why: Diags| why.0.first().map_or(String::new(), |x| x.message.clone());
+    let first = |why: Diags| Unknown { why: why.0.first().map_or(String::new(), |x| x.message.clone()), work: None };
     let (firmware, image) = crate::stages::built(s, found, w).map_err(first)?;
     out_of_reach(d, l, &firmware, found, w);
     if !crate::stages::tested_before(s, &image, l, &firmware) {
         let work = nihilo_lab::starts(&s.project, d, l, &firmware, w).map_err(first)?;
         if work.seconds > DRAFT_SECONDS {
-            return Err(format!("it takes {work}, and `nihilo fab` does it"));
+            return Err(Unknown { why: "it takes long, and `nihilo fab` does it".into(), work: Some(work) });
         }
     }
     let plan = planned(s, &image, l, &firmware, w).map_err(first)?;

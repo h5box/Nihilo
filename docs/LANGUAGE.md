@@ -441,10 +441,10 @@ A flange bends by 90 degrees or `turn`. Its length counts from where the outer f
 of the sheet if omitted. It is as wide as the side, or `wide 20mm` in its middle or `at` a place, with a slot at each side of it. Its
 sides are those it had while flat: `wall.back` is the free end, `wall.top` goes on from `base.top`; another flange can begin there.
 
-**From somewhere else.** `solid Trunk { file "skins/trunk.stl" in mm; material "PLA"; color "#f6e2a0" }` takes its shape from a file of the
-project, in the axes of the file. An STL knows no unit, so `in mm`, `cm`, `m` or `in` says it; a STEP file (`.step`, `.stp`) brings its own. It
-stands wherever a solid may, weighs what it encloses, and `solids` and `fab` hand it out as it came, an STL in mm. It has no sides with
-names: no `hole`, `cut`, `round` or `load`, and what an STL encloses is not in `machine.step`.
+**From a file.** `solid Trunk { file "skins/trunk.stl" in mm; material "PLA"; made printed; color "#f6e2a0" }` takes a form that another
+program has drawn, named from the directory of `nihilo.toml` or of its package: STL, whose unit stands behind `in` (`mm`, `cm`, `m`, `inch`), or STEP
+without. It stands wherever a solid may, and `fab` writes it out as it came in. Nothing is drilled, rounded or loaded on it; `thin file 0.6mm`
+allows thin walls. `check` looks at it: `M016`.
 
 **Loads.** `load NAME` puts a force in `N` or a torque in `Nm` on one or more sides, `along [back]` x, y or z. Loads of one name act
 together, others one at a time. `foot` alone is all its sides. `check` and `solids` say how many times the load it holds, for prints
@@ -498,6 +498,9 @@ insert is a solid that was bought.
 
 `check` and `solids` go through the steps: `M009` something is in the way, `M010` a screw is too long, too short, out of reach or
 without a thread, `M011` nothing holds it. `solids` and `fab` write the steps, mass, inertia, and what to make and to buy.
+
+`skin Front Back shows Horn Foot` says that all the rest lies behind `Front` and `Back`, only `Horn` and `Foot` may look out; `check` measures
+what does not (`M017`). `openings 60mm` at its end if one is wider than 50 mm.
 
 The device is put by its name: `put Lamp` closed, or its pieces `Lamp.board`, `Lamp.base`, `Lamp.lid`, `Lamp.buttons`, in the axes of
 the board, z from its upper face: `put Foot at 20mm 15mm -11.6mm; put Lamp glued`. Only `solids` and `fab` go through this, with boxes for

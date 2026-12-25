@@ -1,6 +1,8 @@
 //! Bodies put together, and what OpenCASCADE says about the room they share.
 #![allow(dead_code)] // no test needs all of it
 
+pub mod skin;
+
 use nihilo_ir::gear::{Cycloid, GearPart};
 use nihilo_ir::solid::{Form, Loop, Outline, Pose, SolidSpec};
 use nihilo_lang::{Compiled, Project, compile};

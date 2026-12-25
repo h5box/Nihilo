@@ -1,6 +1,7 @@
 //! Which steps are worth the operator's time.
 
 use super::draft::Candidate;
+use nihilo_ir::PartId;
 
 /// What a test of one board may cost, in seconds, putting it in and taking it
 /// out included.
@@ -24,6 +25,8 @@ pub struct Choice {
 /// `finds[step]` has a bit for every fault that the step finds. The fewest
 /// seconds that find everything there is to find, as far as a greedy search
 /// gets, no more than `budget` unless they are [`WORTH`] it, and never more than `longest`.
+/// Every button is pressed once whatever that finds and takes: solder is not all that may be wrong
+/// with it, and no list of mistakes has a spring that broke.
 pub fn choose(all: &[Candidate], finds: &[Vec<bool>], budget: f64, longest: f64) -> Choice {
     let faults = finds.first().map_or(0, Vec::len);
     let mut chosen: Vec<bool> = all.iter().map(|c| c.needed).collect();
@@ -54,6 +57,20 @@ pub fn choose(all: &[Candidate], finds: &[Vec<bool>], budget: f64, longest: f64)
         }
     };
     take(&mut chosen, f64::INFINITY, f64::INFINITY);
+    let mut buttons: Vec<PartId> = all.iter().filter(|c| c.reached).flat_map(|c| c.buttons.iter().copied()).collect();
+    buttons.sort_unstable();
+    buttons.dedup();
+    for button in buttons {
+        let presses = |s: &usize| all[*s].reached && all[*s].buttons.contains(&button);
+        if (0..all.len()).filter(presses).any(|s| chosen[s]) {
+            continue;
+        }
+        let seconds = |s: usize| with_what_it_needs(all, s, &chosen).iter().map(|s| all[*s].seconds).sum::<f64>();
+        // The first of equals.
+        let least = (0..all.len()).filter(presses).min_by(|a, b| seconds(*a).total_cmp(&seconds(*b)));
+        let extra = with_what_it_needs(all, least.expect("one presses it"), &chosen);
+        extra.iter().for_each(|s| chosen[*s] = true);
+    }
     prune(all, finds, &mut chosen);
     let mut dropped = Vec::new();
     while total(&chosen) > budget {
@@ -118,10 +135,12 @@ fn with_what_it_needs(all: &[Candidate], step: usize, chosen: &[bool]) -> Vec<us
     extra
 }
 
-/// Chosen steps that could go: nothing needs them.
+/// Chosen steps that could go: nothing needs them, and no button stays without one.
 fn free<'a>(all: &'a [Candidate], chosen: &'a [bool]) -> impl Iterator<Item = usize> + 'a {
     let leant_on = move |s: usize| (0..all.len()).any(|t| chosen[t] && all[t].after == Some(s));
-    (0..all.len()).filter(move |s| chosen[*s] && !all[*s].needed && !leant_on(*s))
+    let pressed_again = move |b: &PartId, s: usize| (0..all.len()).any(|t| t != s && chosen[t] && all[t].buttons.contains(b));
+    let spare = move |s: usize| all[s].buttons.iter().all(|b| pressed_again(b, s));
+    (0..all.len()).filter(move |s| chosen[*s] && !all[*s].needed && !leant_on(*s) && spare(*s))
 }
 
 /// Faults that no other chosen step finds.
@@ -147,19 +166,10 @@ fn prune(all: &[Candidate], finds: &[Vec<bool>], chosen: &mut [bool]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nihilo_ir::{TestAction, TestStep};
+    use nihilo_ir::TestAction;
 
     fn step(seconds: f64, needed: bool, after: Option<usize>) -> Candidate {
-        Candidate {
-            step: TestStep { name: String::new(), action: TestAction::Send { text: String::new(), after_seconds: 0.0 } },
-            seconds,
-            needed,
-            after,
-            acts: Vec::new(),
-            signs: Vec::new(),
-            line: None,
-            reached: true,
-        }
+        Candidate { needed, after, ..Candidate::new(String::new(), TestAction::Send { text: String::new(), after_seconds: 0.0 }, seconds) }
     }
 
     fn bits(s: &str) -> Vec<bool> {
@@ -204,6 +214,21 @@ mod tests {
         let mut all = all;
         all[1].reached = false;
         assert_eq!(choose(&all, &finds, 60.0, 60.0).steps, [0, 2, 3]);
+    }
+
+    /// Each keeps the cheaper of its steps, though they find nothing and there is no time, or the only one.
+    #[test]
+    fn every_button_is_pressed_once() {
+        let mut all = [step(5.0, true, None), step(9.0, false, None), step(4.0, false, None), step(4.0, false, Some(0))];
+        (all[1].buttons, all[2].buttons, all[3].buttons) = (vec![7], vec![7], vec![8]);
+        let finds = ["1000", "0000", "0000", "0000"].map(bits);
+        assert_eq!(choose(&all, &finds, 6.0, 6.0).steps, [0, 2, 3]);
+        // What finds something with the same button does for it as well.
+        let better = ["1000", "0110", "0000", "0000"].map(bits);
+        assert_eq!(choose(&all, &better, 60.0, 60.0).steps, [0, 1, 3]);
+        // The jig cannot do what would be needed for one.
+        all[3].reached = false;
+        assert_eq!(choose(&all, &finds, 6.0, 6.0).steps, [0, 2]);
     }
 
     #[test]

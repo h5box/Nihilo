@@ -1288,6 +1288,13 @@ noise as bytes. Either resistors hold the wires apart, in one unit only: with 12
 receiver is of the kind whose datasheet promises a high output at 0 V. The voltage is computed from the
 resistors on all boards, without what the receivers take.
 
+### J040 - Shapes from files stand in each other
+
+The solids of two links, each a `file`, share room while all joints are at 0. As an error: a third link with such a shape is between them, or they are on
+different legs, so nothing excuses it. As a warning: they are neighbours, and lie in each other around their joint, as outer forms do that a designer has drawn
+before hollowing them out. Two printed walls cannot be at one place: an opening is missing. How far from the axis they may do so while the joint
+turns is said by J028. Not said of what is drawn in the source, where a shaft in its hub is meant.
+
 ## Firmware and simulation
 
 ### S001 - An expectation did not come true
@@ -1973,7 +1980,8 @@ or made from a `sheet`.
 
 - It is larger than the machine.
 - A wall is thinner than a part of this size needs: for prints 1 to 2.5 mm, for metal 0.8 mm (an
-  error below 0.5), for milled plastic 1.5 mm (below 1). `thin NAME 0.6mm` allows less beside a feature.
+  error below 0.5), for milled plastic 1.5 mm (below 1). A print below 0.6 mm, one line of the usual nozzle, is an error as well (an estimate:
+  no maker names a floor). `thin NAME 0.6mm` allows less beside a feature, `thin file 0.6mm` in a solid from a file.
 - Milled: no tool reaches a face along x, y or z, from either end. Or two walls meet in a sharp inner corner,
   and an end mill is round: a corner so deep needs a tenth of its depth plus 0.5 mm as radius.
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
@@ -2062,19 +2070,25 @@ something `bought`, and no `assembly` puts the solid anywhere. So nobody has loo
 the `assembly`. Not said of holes of which `hold .. with` says what sits in them, of holes that a motor brings along, and of a solid
 that an `assembly` has; there `M010` and `M011` speak.
 
-### J040 - Shapes from files stand in each other
+### M016 - A file of a solid cannot be used
 
-The solids of two links, each a `file`, share room while all joints are at 0. As an error: a third link with such a shape is between them, or they are on
-different legs, so nothing excuses it. As a warning: they are neighbours, and lie in each other around their joint, as outer forms do that a designer has drawn
-before hollowing them out. Two printed walls cannot be at one place: an opening is missing. How far from the axis they may do so while the joint
-turns is said by J028. Not said of what is drawn in the source, where a shaft in its hub is meant.
+`solid Trunk { file "skins/trunk.stl" in mm }` takes its form from a file: STL, whose unit the source has to say, or STEP, which brings its own. It is an
+error if it cannot be read, has a gap or an edge at which more than two triangles meet, is inside out or runs through itself, or is
+smaller than 2 mm or larger than 2 m, which says that the unit is wrong. The place of the first gap stands beside it. Whatever drew the file can
+usually close and turn it; in a program for meshes it is called "make manifold" or "repair".
 
-### M016 - A file with a solid is no solid
+What is in a file is taken as it is: holes, roundings and loads on it are refused, and so is a STEP file of free forms that this reader does not
+finish, for which STL is the way. A solid of triangles is not written as STEP. As a note: seams of the file were closed.
 
-`file` in a `solid` names an STL or a STEP file, and what is in it does not enclose a volume, or cannot be read: nobody could say
-what it weighs or what it hits. The message has the number of open edges and the place of one. Not closed: triangles are missing, or some
-look the other way round; programs for meshes repair that. Inside out: all look inwards, so turn the normals round. A STEP file has to hold
-one solid, not surfaces, triangles or several. A solid that is triangles also has no sides with names and does not go into STEP files.
+### M017 - Something sticks out of the skin
+
+`skin Front Back shows Horn` in an `assembly` says that all the rest lies behind `Front` and `Back`, except `Horn`. The finding has the
+part, how many millimetres it lies beyond the skin where it does most, and the place in the axes of the assembly. Boards that a `machine` mounts on
+a link with such a body are looked at too, as bare plates.
+
+Outside is where a ball as wide as `openings` can roll to, 50 mm if nothing is said: what lies behind a wider opening counts as outside. It is
+computed in cells of a 150th of the skin's length, at least 0.4 and at most 2 mm; less than one cell or 1 mm is not told. That a part lies in
+the wall says `M009`. Screws and cables are not looked at.
 
 ### P001 - Too hot
 
@@ -3061,6 +3075,14 @@ No contact of the jig gets to this net: it has no test point, no round hole and 
 bare copper on the solder side. With one the test would find at least three mistakes more, which it
 now lets pass. Give the net a test point (`tp: TestPoint`, `tp.P --` the net, `place tp bottom`), or
 leave more room around its tracks. The test is right without it, and finds less.
+
+### Q015 - Nobody presses a button in the test
+
+Every button is pressed at least once, if there is a way to see that something comes of it. For this one there
+is none: no contact of the jig gets to its net, so nothing can be measured while it is held down, and no step
+that is left asks for it. A board whose button is broken or not soldered passes. Give its net a test
+point (`tp: TestPoint`, `tp.P --` the net), or write a scenario that presses it, `at 1s press sw`, and then
+expects what the device says or shows.
 
 ## Bodies and joints
 

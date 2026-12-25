@@ -1,8 +1,8 @@
-use crate::kernel::{Marked, Measured, Refusal, Shaped};
+use crate::drawn::{self, Read};
+use crate::kernel::{Marked, Refusal, Shaped};
 use crate::names::{self, Wanted};
-use nihilo_ir::solid::{Between, Feature, Form, Loop, Outline, Pose, SolidSpec, Work};
+use nihilo_ir::solid::{Between, Drawn, Feature, Form, Loop, Outline, Pose, SolidSpec, Work};
 use nihilo_ir::{Diag, Rgb};
-use std::sync::Arc;
 
 /// An exact solid. Millimetres.
 #[derive(Clone, Debug)]
@@ -11,18 +11,19 @@ pub struct Solid {
     /// `#rrggbb`
     pub color: String,
     shape: Shape,
+    /// What the reader of a file had to mend to close it.
+    pub(crate) healed: Option<String>,
     volume: f64,
     area: f64,
     centre: [f64; 3],
     inertia: [[f64; 3]; 3],
 }
 
-/// What it is made of.
 #[derive(Clone, Debug)]
-pub(crate) enum Shape {
+enum Shape {
     Exact(Box<Shaped>),
-    /// As a file brought them, and no more exact than that.
-    Triangles(Arc<Mesh>),
+    /// Out of a file that has no more.
+    Mesh(Mesh),
 }
 
 /// What a body weighs and how that is spread.
@@ -47,14 +48,34 @@ const SAME: f64 = 1e-9;
 
 /// Makes the features one after the other. An error names the one that cannot be made.
 pub fn build(spec: &SolidSpec) -> Result<Solid, Diag> {
-    if let Some(given) = &spec.given {
-        return crate::given::read(spec, given);
+    if let Some(d) = spec.drawn() {
+        return from_file(spec, d);
     }
     match make(spec, false) {
         // Something is wrong with the whole: look again after every feature, to say with which.
         Err(e) if e.subject.first() == Some(&spec.name) => make(spec, true),
         done => done,
     }
+}
+
+fn from_file(spec: &SolidSpec, d: &Drawn) -> Result<Solid, Diag> {
+    let [feature] = &spec.features[..] else {
+        return Err(Diag::error("M003", format!("{} is more than what is in {}", spec.name, d.file))
+            .about(&spec.name)
+            .help("a solid from a file is taken as it is: do the rest in the program that drew it"));
+    };
+    let (shape, healed, m) = match drawn::read(&spec.name, feature, d)? {
+        Read::Mesh(mesh) => {
+            let m = drawn::measure(&mesh);
+            (Shape::Mesh(mesh), None, m)
+        }
+        Read::Exact(shaped, healed) => {
+            let m = shaped.measure().map_err(|e| broken(&spec.name, &e))?;
+            (Shape::Exact(shaped), healed, m)
+        }
+    };
+    let (name, color) = (spec.name.clone(), spec.color.clone());
+    Ok(Solid { name, color, shape, healed, volume: m.volume, area: m.area, centre: m.centre, inertia: m.inertia })
 }
 
 fn make(spec: &SolidSpec, careful: bool) -> Result<Solid, Diag> {
@@ -74,6 +95,8 @@ fn make(spec: &SolidSpec, careful: bool) -> Result<Solid, Diag> {
         let done = match &f.work {
             Work::Add { form, places } => shape.add(i, form, places),
             Work::Cut { form, places } => shape.cut(i, form, places),
+            // Such a solid does not come here.
+            Work::File(d) => return Err(context.error(format!("takes {} as it is", d.file))),
             Work::Round { edges, radius: size } | Work::Bevel { edges, size } => {
                 if edges.is_empty() {
                     return Err(context.error("names no edges").help("say between which sides, such as `plate.side` and `plate.top`"));
@@ -115,7 +138,17 @@ fn make(spec: &SolidSpec, careful: bool) -> Result<Solid, Diag> {
             .about(&spec.name)
             .help("let what is added reach into the rest by a little, or make two solids of it"));
     }
-    Ok(Solid::new(spec, Shape::Exact(Box::new(shape)), m))
+    let (name, color) = (spec.name.clone(), spec.color.clone());
+    Ok(Solid {
+        name,
+        color,
+        shape: Shape::Exact(Box::new(shape)),
+        healed: None,
+        volume: m.volume,
+        area: m.area,
+        centre: m.centre,
+        inertia: m.inertia,
+    })
 }
 
 /// Whether every number is one, and every length above zero.
@@ -129,6 +162,7 @@ fn sound(work: &Work) -> bool {
     let outline = |o: &Outline| std::iter::once(&o.outer).chain(&o.holes).all(closed);
     match work {
         Work::Round { radius: size, .. } | Work::Bevel { size, .. } => above(*size),
+        Work::File(_) => true,
         Work::Add { form, places } | Work::Cut { form, places } => {
             let form = match form {
                 Form::Box { low, high } => (0..3).all(|i| above(high[i] - low[i]) && low[i].is_finite()),
@@ -142,7 +176,7 @@ fn sound(work: &Work) -> bool {
     }
 }
 
-pub(crate) fn broken(name: &str, e: &Refusal) -> Diag {
+fn broken(name: &str, e: &Refusal) -> Diag {
     let why = if let Refusal::Other(why) = e { why.lines().next().unwrap_or_default() } else { "it is empty" };
     Diag::error("M003", format!("{name} cannot be made: {why}"))
         .about(name)
@@ -226,22 +260,19 @@ impl Context<'_> {
 }
 
 impl Solid {
-    pub(crate) fn new(spec: &SolidSpec, shape: Shape, m: Measured) -> Solid {
-        let (name, color) = (spec.name.clone(), spec.color.clone());
-        Solid { name, color, shape, volume: m.volume, area: m.area, centre: m.centre, inertia: m.inertia }
-    }
-
-    /// Whether it is made of planes, cylinders and the like, and can go into a STEP file; otherwise it is triangles from a file.
+    /// Whether it has surfaces and not only triangles, as a STEP file wants them.
     pub fn is_exact(&self) -> bool {
         matches!(self.shape, Shape::Exact(_))
     }
 
     fn exact(&self) -> Result<&Shaped, Diag> {
         match &self.shape {
-            Shape::Exact(shape) => Ok(shape),
-            Shape::Triangles(_) => Err(Diag::error("M016", format!("{} is made of triangles, and this needs an exact solid", self.name))
-                .about(&self.name)
-                .help("bring it as a STEP file")),
+            Shape::Exact(s) => Ok(s),
+            Shape::Mesh(_) => {
+                Err(Diag::error("M016", format!("{} is triangles, of which no STEP file and no load can be computed", self.name))
+                    .about(&self.name)
+                    .help("save it as STEP in the program that drew it"))
+            }
         }
     }
 
@@ -274,8 +305,8 @@ impl Solid {
     /// Lowest and highest corner of the box around it.
     pub fn bounds(&self) -> Result<([f64; 3], [f64; 3]), Diag> {
         match &self.shape {
-            Shape::Exact(shape) => shape.bounds().map_err(|e| broken(&self.name, &e)),
-            Shape::Triangles(mesh) => Ok(mesh.bounds()),
+            Shape::Exact(s) => s.bounds().map_err(|e| broken(&self.name, &e)),
+            Shape::Mesh(m) => Ok(drawn::ends(m)),
         }
     }
 
@@ -285,24 +316,27 @@ impl Solid {
         self.exact()?.step(&self.name, rgb).map_err(|e| broken(&self.name, &e))
     }
 
-    /// Many exact solids in one file, in groups that have a name and a place.
+    /// Many solids in one file, in groups that have a name and a place.
     pub fn scene(name: &str, solids: &[&Solid], groups: &[Group]) -> Result<String, Diag> {
         let rgb = |s: &Solid| Rgb::parse(&s.color).map(|c| c.0.map(|part| f64::from(part) / 255.0));
-        let all: Vec<_> = solids.iter().map(|s| Some((s.exact().ok()?, s.name.clone(), rgb(s)))).collect();
+        let all: Vec<_> = solids.iter().map(|s| Ok((s.exact()?, s.name.as_str(), rgb(s)))).collect::<Result<_, Diag>>()?;
         Shaped::scene(name, &all, groups).map_err(|e| broken(name, &e))
     }
 
     /// The same, with a number for the face that each triangle lies on and the feature that the
     /// face is from.
     pub(crate) fn faceted(&self, error_mm: f64) -> Result<(Mesh, Vec<(usize, usize)>), Diag> {
-        self.exact()?.faceted(error_mm).map_err(|e| broken(&self.name, &e))
+        match &self.shape {
+            Shape::Exact(s) => s.faceted(error_mm).map_err(|e| broken(&self.name, &e)),
+            Shape::Mesh(m) => Ok((m.clone(), (0..m.triangles.len()).map(|i| (i, 0)).collect())),
+        }
     }
 
-    /// Triangles that lie no farther than `error_mm` from it; those of a file as they came.
+    /// Triangles that lie no farther than `error_mm` from it; those of a file as they are.
     pub fn mesh(&self, error_mm: f64) -> Result<Mesh, Diag> {
         match &self.shape {
-            Shape::Exact(shape) => shape.mesh(error_mm).map_err(|e| broken(&self.name, &e)),
-            Shape::Triangles(mesh) => Ok(mesh.as_ref().clone()),
+            Shape::Exact(s) => s.mesh(error_mm).map_err(|e| broken(&self.name, &e)),
+            Shape::Mesh(m) => Ok(m.clone()),
         }
     }
 }
@@ -311,13 +345,6 @@ impl Solid {
 pub type Group = (String, Pose, Vec<(usize, Pose)>);
 
 impl Mesh {
-    /// Lowest and highest corner of the box around it.
-    pub fn bounds(&self) -> ([f64; 3], [f64; 3]) {
-        self.corners.iter().fold(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]), |(low, high), p| {
-            ([0, 1, 2].map(|i| low[i].min(p[i])), [0, 1, 2].map(|i| high[i].max(p[i])))
-        })
-    }
-
     /// Cubic millimetres.
     pub fn volume(&self) -> f64 {
         let of = |t: &[u32; 3]| {

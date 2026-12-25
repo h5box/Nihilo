@@ -192,9 +192,9 @@ fn a_shape_from_a_file_is_a_solid_like_others() {
         let d = coded(&v, code);
         assert!(d.len() == 1 && d[0]["message"].as_str().unwrap().contains(words) && d[0]["help"].is_string(), "{v:#}");
     };
-    told(&of("mm").replace(" in mm;", ";"), "E022", "an STL knows no unit");
+    told(&of("mm").replace(" in mm;", ";"), "E021", "does not know in what it is measured");
     told(&of("miles"), "E021", "miles");
-    told(&of("mm").replace("made milled }", "made milled; hole eye 3mm in bar.top through }"), "E020", "comes from its `file`");
+    told(&of("mm").replace("made milled }", "made milled; hole eye 3mm in bar.top through }"), "E020", "taken as it is");
     told(&of("mm").replace("bar.stl", "none.stl"), "T001", "none.stl");
     std::fs::write(dir.0.join("skins/bar.stl"), &text[..text.len() / 2]).unwrap();
     told(&of("mm"), "M016", "skins/bar.stl");
