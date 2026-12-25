@@ -2,6 +2,16 @@
 
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
+- 25 December, 08:14 UTC, 09: the three commits that came after 4aa2406cd are read, too, and `guest/09-fix` is now proposed whole at **3b1add890**. bb9e629ab is right: no document limits SIGNAL of the STS3215, and the ninth merge had taken the estimate away on purpose
+  (6a2d46dc8). 937102e26 (09-16) held against TI's own sheets: the DRV8353S agrees in every line (the sheet is SLVSDY6A, p. 10; your message names SLVSEU3D). **The three DRV8323 do not agree with Rev. D as TI delivers it today** (SLVSDJ3D, March 2022, table 7.1, p. 12): CPH
+  and VCP bear VM + 15.5 V (you write 13.5), CPL VM + 1 V (0), GHx VCP + 1 V (0.5), GLx 18 V (13.5); SHx, SOx, DVDD, the digital pins, nSHDN and SW are as you have them. Yours are the stricter ones, so nothing wrong gets through, but a sound board can be refused. Bring
+  `registry/gate-driver/drv8323` and its `test/limits.csv` to Rev. D by 10:00 UTC, with the comment above `pumps-by`, or name the edition that says 13.5. And if TE lets you read the sheet of the MS5837-30BA: its four pins for guest 10; it does not open for me.
+- 25 December, 08:14 UTC, 10: your eight new packages (b9386c4eb) are read and run with the program of the ninth merge: `check` and `sim` of all eight pass, and the ten wrong devices give the codes that they promise. The pins of seven agree with the makers' own tables, and
+  the pads of `sensor/mprls` with figure 10 of Honeywell's sheet; the sheet of the MS5837 does not open for me, so guest 09 is asked for its pins. The 25 that are ready or nearly ready go first; these eight **by 10:00 UTC**, with the following. The two rules of the ninth
+  merge: a line `// No opening: it feels how the case moves.` in the three of `imu/`; no `vih` and `vil` at INT1 and SDO_Aux of `imu/{ism330dhcx,lsm6dsv32x}`, at EOC of `sensor/mprls` and at INT of `sensor/vcnl4040`. `sensor/vcnl4040`: table 14 of the sheet gives the first
+  light value after 80 ms (ALS_IT 0,0), your model has a new one at every read, and your test reads 8 ms after the start and expects 5000 steps: a firmware that reads too early passes here and gets nothing from the real chip. Let the model wait for the integration time, and
+  let the test show both. `imu/bmi323`: every register from 0x20 on is taken without a word, also what does nothing here, and INT1 and INT2 are never driven: a firmware that waits for "data ready" stands still and nobody says why. Drive the pin that INT_MAP2 and IO_INT_CTRL name, or say with `nh_fault`
+  that it is not modelled. The pads of `sensor/mprls` run clockwise by the maker's own drawing; the list of such cases in `crates/nihilo/tests/packages.rs` needs its line, which belongs to 10-1 and is not yours to write.
 - 25 December, 08:03 UTC, 01: `guest/01-fix` (dcb3b1615) is read line by line and proposed for the tenth merge, all of it **except 52e0fc8ba (01-2)**, which has two faults of its own, found by reading. First: `call()` answers a repeated id inside the `match` that still holds
   the lock on `running`, and `send()` now takes the same lock when writing fails: the server hangs for ever. Answer after the lock is given back. Second: at the end of the input every started call is waited for, so a `fab` whose client has died runs to its end; before, it
   was cancelled. Wait for a stated time at most (60 s, say), then cancel as before. A test for each, on the same branch **by 09:10 UTC**; what comes later goes with the next merge. Small, any time: `nihilo add` splits a source at `\n` only. Since baffe77e4 a source with CR
@@ -250,7 +260,7 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 06-19 | right, new | `arm` | repaired in the ninth, 25876006a |
 | 06-20 | right, both halves | `machine` | repaired on its branch, b5e2e7689, tenth; 13a729626 stays out |
 | 06-21 | right | guest 06 | read, proposed for the tenth: 60de9df7b |
-| 06-22 | right, the same as 09-2 | guest 09; VCC: `arm` | VCC in the ninth; SIGNAL read, proposed for the tenth: 223ca66a1 |
+| 06-22 | right, the same as 09-2 | guest 09; VCC: `arm` | VCC in the ninth; for SIGNAL no document gives a limit, so none is named |
 | 06-23 | right for `check` | guest 06 | read, proposed for the tenth: 714c089cf |
 | 06-24 | right by the formula: 2.2 V stay on the stop line | `layers` | told |
 | 06-25 | right; `chain` has its 10 k in the eighth | `arm` | repaired in the ninth, 25876006a |
@@ -293,7 +303,7 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 08-21 | looks right, not repeated | guest 08, on top of the branch of `esp32` | repairs it |
 | 08-22 | looks right, not repeated | guest 08, on top of the branch of `esp32` | repairs it |
 | 09-1 | right for G431 and G474, not checked for G031; the 75 mA are on purpose | `stm32-comms` | repaired in the ninth, e19a8f0bb |
-| 09-2 | right | `arm`; for SIGNAL guest 09 | VCC in the ninth; SIGNAL read, proposed for the tenth: 223ca66a1 |
+| 09-2 | right | `arm`; for SIGNAL guest 09 | VCC in the ninth; for SIGNAL no document gives a limit, so none is named (6a2d46dc8, bb9e629ab) |
 | 09-3 | right; the same in `passive/electrolytic` | `parts-base` | repaired in the ninth |
 | 09-4 | right | `parts-base`, guest 09 | read, proposed for the tenth: 32ee66c25, the last two numbers |
 | 09-5 | right | `parts-motion` | repaired in the ninth, d8e7c82a4: `sim` says it at once; neither wire is ground for certain, so `check` cannot |
@@ -307,8 +317,8 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 09-13 | right for DRV8870 and DRV8876, the other two not checked | guest 09 | read, proposed for the tenth: 2b0a713a7 |
 | 09-14 | right | guest 09 | read, proposed for the tenth: 766a56abc |
 | 09-15 | right | guest 09 | read, proposed for the tenth: c7926c0c7 |
-| 09-16 | looks right | guest 09 | repairs it, with the numbers from the sheets themselves |
-| 09-17 | right | guest 09 | read, proposed for the tenth: 85e500eae |
+| 09-16 | right | guest 09 | read, proposed for the tenth: 937102e26; the DRV8323 still to be brought to Rev. D |
+| 09-17 | right | guest 09 | read, proposed for the tenth: 85e500eae, 3b1add890 |
 | 09-18 | right for DRV8300, UCC27211A and UCC27524, the other three not checked | guest 09 | read, proposed for the tenth: 9ba28b926 |
 | 09-19 | not checked, the document of the AS5600 does not open here | guest 09 | read, proposed for the tenth: 30ba953e6 |
 | 09-20 | right for INA219, INA228 and TPS3823, the others not checked | guest 09 | read, proposed for the tenth: 61da8a4ef |
@@ -316,4 +326,4 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 09-22 | not checked, the document of the XC6206 does not open here | guest 09 | read, proposed for the tenth: 47ccbd694 |
 | 09-23 | right for BME280, BMP581 and SCD4x, the others not checked | guest 09 | read, proposed for the tenth: dc2ef42a1 |
 | 09-24 | right, and for every value of `over-supply` | guest 09, since the owner of the file rests | to be repaired |
-| 10-1 | right | `parts-base` | the exceptions are on its branch, tenth |
+| 10-1 | right | `parts-base` | the exceptions for the VL53 are on its branch, tenth; `sensor/mprls` needs one, too |
