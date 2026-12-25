@@ -91,7 +91,7 @@ static void works(void) {
 /* ------------------------------------------------------------------ timing */
 
 /* Every bit pattern goes over the bus, at the edges of the oscillator and of the wires. The
- * display demands 300 ns of hold time besides (facts/oled-096-i2c.json). */
+ * display demands 300 ns of hold time besides. */
 TEST(timing) {
     static const struct {
         uint32_t hertz;

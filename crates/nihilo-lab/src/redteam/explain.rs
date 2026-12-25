@@ -779,8 +779,10 @@ mod tests {
             assert!(describe(&p, package).is_ok(), "{package}");
         }
         let clamps = super::super::clamps(&p);
-        let strongest = |least: f64| clamps.iter().rev().find(|c| c.volts > least && c.volts < 1.25 * least).map(|c| c.mpn.as_deref());
-        assert_eq!(strongest(5.5), Some(Some("SMAJ5.0A")), "{clamps:?}");
-        assert_eq!(strongest(26.4), Some(Some("SMBJ24A")), "{clamps:?}");
+        let fits = |least: f64| clamps.iter().rev().find(move |c| c.volts > least && c.volts < 1.25 * least);
+        let strongest = |least: f64| fits(least).map(|c| (c.package.as_str(), c.mpn.as_deref()));
+        assert_eq!(strongest(5.5), Some(("diode/tvs", Some("SMAJ5.0A"))), "{clamps:?}");
+        // Its SMBJ24CA bears 15.5 A, the SMBJ24A of `tvs` 15.42 A.
+        assert_eq!(strongest(26.4), Some(("diode/smbj", None)), "{clamps:?}");
     }
 }

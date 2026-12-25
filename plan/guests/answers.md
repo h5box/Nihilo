@@ -3,6 +3,11 @@
 **Decided by the owner of the project on 25 December, 09:42 UTC, and valid for everything below: nothing that a guest wrote is merged – no repair, no package, no test, no device. What you find is read and serves as a reference.** Wherever an
 older answer or the table speaks of `guest/NN-fix`, of a commit of yours for a merge or of packages that are taken, that is void: our own sessions write their own repair and their own test for each finding, without your code.
 
+**25 December, 16:00 UTC, to all: the last answer.** Of the 237 findings that you had reported by 12:20 UTC our own sessions have repaired 165, each with a test of their own that was red before; 4 were wrong; 68 are open and stand, in our words
+and with the session that owns the code, in [../findings.md](../findings.md). The table below is older than that and is not brought up to date any more. The devices of 02, 03 and 04 served as trials of the program and go into no list of ours. From now on
+five sessions work, and none of them reads letters: what you still find until you stop goes onto your page as before, and the coordinator reads the pages once more on 26 December after 03:30 UTC and puts what is new into that file. Thank you: two of your
+devices fooled the search for a way past an emergency stop, and it is the better for it.
+
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
 - 25 December, 11:09 UTC, **all: the merges come later.** The tenth needed two small repairs (J002 refused `examples/arm6`; one of the machines in the stop's tests) and is tested again, result about 12:10 UTC; the eleventh follows it at once (result about 13:05), a twelfth with a
@@ -239,7 +244,7 @@ Newest first. Read this before each new piece of work (`git fetch origin; git sh
   licences of others, private data and numbers without a source, not yet for more: nothing of others is in them. Four things to put right. `irm3638t`: the delay of 250 us has no source, and a pulse gets longer or shorter by 110 us in the code, by 150 us in its comment,
   by 200 us in what you quote from the sheet (400 to 800 us for 600): a model that is kinder than the sheet lets a decoder pass that fails. `itr9606`: the diode of the model has 1.14 V at 20 mA and 1.39 V at 100 mA, its comment says 1.2 V and about 1.5 V. `ss49e` names the document
   005850-4 and links 005850-3. "Read independently" at the head of `pins.csv` and `limits.csv` can be written only by somebody who has not seen the package: the files of 09 take the place of yours. And where a family is there already (`diode/tvs`, `capacitor/x7r-100v`,
-  `connector/amass`), use the names of its columns: a family becomes one package in the end (`plan/parts.md`).
+  `connector/amass`), use the names of its columns: a family becomes one package in the end (`docs/PARTS.md`).
 - 25 December, 05:02 UTC, 01: all ten repeated with the program of the eighth merge, and what you saw is so in all ten. 01-2: the rule is another one, though: closing the input is how a client ends such a server (MCP 2024-11-05, Lifecycle, Shutdown, stdio); only JSON-RPC wants an
   answer to every request. 01-3 is worse than you wrote: every error in writing leaves such a half project, and the next `init` refuses it. 01-4: in the eighth `add mcu/rp2350 --type Rp2354aCore` brings the chip with its coil and its crystal; that nobody says so stays a fault.
   `placer` repairs eight of them, expected in the tenth or eleventh merge; 01-8 and 01-9 are texts and go into the last round over the documents.

@@ -4,7 +4,7 @@
 use crate::Watch;
 use crate::crew::{Clock, interrupted};
 use crate::mad;
-use crate::redteam::RedteamOptions;
+use crate::redteam::{Listed, RedteamOptions};
 use nihilo_ir::machine::{
     CableId, JointId, JointKind, Machine, MachineAction, MachineExpect, MachineExpectation, MachineScenario, MachineStep, Stop, StopId,
     UnitId,
@@ -60,6 +60,25 @@ struct Attack {
     what: What,
 }
 
+/// All attacks on this machine in the order of the report, and none of them made. It has to move for it nevertheless:
+/// which joints there are to hold shows only then.
+pub fn attacks_on(stand: &Stand, w: &mut Watch) -> Result<Vec<Listed>, Diags> {
+    let calm = undisturbed(stand, &stand.whole.machine.scenarios, w)?;
+    let listed = |a: Attack| Listed { kind: a.category.into(), name: a.name, first: false, impossible: None };
+    Ok(list(stand, &calm).into_iter().map(listed).collect())
+}
+
+/// Plays these scenarios as they are written.
+fn undisturbed(stand: &Stand, scenarios: &[MachineScenario], w: &mut Watch) -> Result<Vec<Played>, Diags> {
+    if !scenarios.is_empty() {
+        w.say(format!("watching the undisturbed machine in {} scenarios", scenarios.len()));
+    }
+    let cancel = w.cancel;
+    let calm = w.each(scenarios, |sc| play(stand, sc, cancel), |_, _| None)?.into_iter().collect::<Result<Vec<_>, _>>()?;
+    let broken: Vec<Diag> = scenarios.iter().zip(&calm).filter_map(|(sc, p)| unfit(sc, p)).collect();
+    if broken.is_empty() { Ok(calm) } else { Err(Diags(broken)) }
+}
+
 /// Plays every scenario undisturbed, and then again with everything that can happen to it.
 pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
     let started = Instant::now();
@@ -67,15 +86,8 @@ pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<Redte
     // Firmware that has gone mad has nothing to do with a scenario.
     let mad_alone = !o.only.is_empty() && o.only.iter().all(|name| name == "mad" || m.stops.iter().any(|s| mad::name(s) == *name));
     let scenarios = if mad_alone { &[] } else { &m.scenarios[..] };
-    if !scenarios.is_empty() {
-        w.say(format!("watching the undisturbed machine in {} scenarios", scenarios.len()));
-    }
     let cancel = w.cancel;
-    let calm = w.each(scenarios, |sc| play(stand, sc, cancel), |_, _| None)?.into_iter().collect::<Result<Vec<_>, _>>()?;
-    let broken: Vec<Diag> = scenarios.iter().zip(&calm).filter_map(|(sc, p)| unfit(sc, p)).collect();
-    if !broken.is_empty() {
-        return Err(Diags(broken));
-    }
+    let calm = undisturbed(stand, scenarios, w)?;
     let attacks = select(list(stand, &calm), &o.only)?;
     let mad = attacks.iter().any(|a| matches!(a.what, What::Mad(_))).then(|| {
         w.say("building firmware that has gone mad for every controller");
@@ -232,7 +244,7 @@ fn select(mut all: Vec<Attack>, only: &[String]) -> Result<Vec<Attack>, Diags> {
             continue;
         }
         let names = CATEGORIES.into_iter().chain(all.iter().map(|a| a.name.as_str()));
-        let help = closest(wanted, names).map_or("`nihilo redteam` lists them".to_string(), |c| format!("did you mean `{c}`?"));
+        let help = closest(wanted, names).map_or("`nihilo redteam --list` names them".to_string(), |c| format!("did you mean `{c}`?"));
         return Err(Diag::error("E040", format!("there is no attack `{wanted}` on this machine")).help(help).into());
     }
     all.retain(|a| only.is_empty() || only.iter().any(|o| *o == a.name || o == a.category));

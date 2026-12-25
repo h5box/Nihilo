@@ -8,17 +8,19 @@ The simulation runs the firmware of all four boards, each on its own chip in its
 
 - **Nobody has built it.** Every number here is computed.
 - **It falls when it is stopped, and it hits hard.** The button takes the force from all six joints, and nothing brakes them: there is no brake, and a motor without its bridge turns
-  freely. Pressed on the way of the scenario `stop`, the hand comes down on the table 0.55 s later with 4 m/s and 3.8 J, as much as 0.4 kg dropped from a metre; let go at rest 10 degrees beside upright
+  freely. Pressed on the way of the scenario `stop`, the hand comes down on the table 0.55 s later with 4 m/s and 3.8 J, as much as 0.4 kg dropped from a metre and seven times
+  what the rule for robots beside people allows a hand (ISO/TS 15066: 280 N at 75 N/mm, which is 0.5 J); let go at rest 10 degrees beside upright
   with nearly as much, stretched out level after 0.18 s with 2.4 m/s and 1.3 J. The shoulder then turns with 635 degrees/s, five times what it is ever driven with: the 2.2 rad/s that no joint passes hold as long as the arm has
-  its supply, and `nihilo redteam` tells of the fall as R015. **No hand and no face below it or beside it, ever, and least of all when you press.** So do a missing supply and a
+  its supply, and `nihilo redteam` tells of the fall as R015. How much friction there is hardly matters: with half of it the hand arrives with
+  4.3 m/s, with twice as much with 3.7. **No hand and no face below it or beside it, ever, and least of all when you press.** So do a missing supply and a
   broken cable. Hold the arm or let it rest on something before you press the button to work at it.
 - **What turns goes on turning after the stop.** The base at its 2 rad/s, with the arm stretched out, turns 35 degrees more in the next half second, 0.22 m at the hand, and is not at rest then: from a
   second model, in MuJoCo, of somebody who did not build this one. What would brake all this without any current is a relay on each joint's board that shorts the motor when it has no
-  supply. **These boards have none.**
+  supply: by calculation the hand would then come down with 0.3 m/s and 0.02 J. **These boards have none.**
 - **What the button does and what nobody knows about it.** `nihilo check` looks for a way on which the gate drivers of the three big joints could stay on while the button is
-  pressed, through every part and every pin whatever the firmware does with it, and finds none (J021). It lists what the stop rests on: a contact that welds or one of these parts
-  that breaks, and it stops nothing. The three servos of the wrist are not in that proof; the hub tells them to let go, but they may keep their supply for a while: count on it that the wrist still pushes. The button has one channel and belongs to no safety category. What else goes wrong with it
-  stands in `hub/README.md`.
+  pressed, through every part and every pin whatever the firmware does with it, and finds none (J021). That is a search and no proof. It lists what the stop rests on: a contact that
+  welds or one of these parts that breaks, and it stops nothing. The search leaves out the three servos of the wrist; the hub tells them to let go, but they may keep their supply for a
+  while: count on it that the wrist still pushes. The button has one channel and belongs to no safety category. What else goes wrong with it stands in `hub/README.md`.
 - **It does not feel you.** A joint gives up to 8 Nm, 67 N at the end of a link of 120 mm. When something held the elbow, the hub gave up after 0.2 s; until then it
   pushed with 2.9 Nm. How hard the blow is that stops the rotor nobody has computed: `sim` takes the gears as rigid and says that its number for that is none (J027).
 - **Stopped is not let go.** After `stopped: joint 3 is held by something` only that joint gives way. Whoever also stands in the way of the shoulder goes on being pressed by it, with 7.8 Nm or
@@ -31,7 +33,7 @@ The simulation runs the firmware of all four boards, each on its own chip in its
     nihilo -C examples/arm6 sim move
 
 It is slow: about 200 s of one core for a second of the arm (25 December 2026, a shared server with four cores). The first four together took 10 minutes there, and the first time some more, while the
-simulator is built and the stop is proved.
+simulator is built and `check` looks for ways around the stop.
 
 | Scenario | What happens | What came out |
 |---|---|---|
@@ -71,10 +73,12 @@ gears of a real arm are those of the source: both sides read them from there.
 `nihilo -C examples/arm6 motion` computes the last column and writes the bodies for MuJoCo and as URDF. 8 Nm are what the motor makes, times 15; the gears are
 taken to lose 22 % of it. With 10 A, which the board bears for long, 3.0 Nm come out of a gear. **Stretched out level the arm lifts itself for long and nothing else: 0.03 kg at the last disc.** With 20 A, for
 seconds, it is 6.1 Nm, and 0.5 kg leave something to speed up with. Standing still is easier, for then the friction of the gears helps.
+The discs of the gears hold 2.9 times 8 Nm, says `nihilo solids`: once, new and dry. How many blows they bear nobody has calculated.
 
 The hub refuses to send a joint beyond these ranges.
 
-A joint holds its place like a spring of 120 Nm/rad, and nothing makes up for the weight: stretched out level the shoulder stands 1.0 to 1.4 degrees too low, 6 to 9 mm at the hand. On the way the three servos of the
+A joint holds its place like a spring of 120 Nm/rad, and nothing makes up for the weight: stretched out level the shoulder stands 1.0 to 1.4 degrees too low, 6 to 9 mm at the hand,
+and 2.2 degrees with 0.5 kg at the last disc. On the way the three servos of the
 wrist are up to 2.2, 1.6 and 4 degrees behind; they are right again when the arm stands.
 
 Each joint alone may go through its whole `range` without a link touching another. Two together may not everywhere: with shoulder and elbow both at -100°,
@@ -90,7 +94,7 @@ or both at 100°, and all others at 0, the wrist goes 4 mm into the foot. Whoeve
   the bus and the encoders is not in it.
 - Motors do not get warm in two seconds. Nobody has simulated ten minutes of work.
 - The calibration of a joint is given, not found: it is the one of the motor in the simulation. `docs/JOINT.md` tells of a joint alone that found its own.
-- `docs/STATUS.md` lists the rest.
+- `docs/LIMITS.md` lists the rest.
 
 ## What to buy
 

@@ -940,6 +940,7 @@ pub const PIN_ATTRS: &[&str] = &[
     "max",
     "leakage",
     "clamp-max",
+    "draws",
     "resolution",
     "rests",
     "capacitance",
@@ -948,6 +949,9 @@ pub const PIN_ATTRS: &[&str] = &[
     "inside",
     "thermistor",
 ];
+
+/// Those of them that have no value behind them.
+pub const PIN_FLAGS: &[&str] = &["required", "optional", "inside"];
 
 const OPENINGS: &Words<OpeningKind> = &[
     ("plug", OpeningKind::Plug),

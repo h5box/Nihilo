@@ -709,6 +709,9 @@ pub fn attacks(d: &Design) -> RedteamReport {
         let note = Diag::note("R003", format!("{net} was held low for 100 ms; the firmware reset the bus after 25 ms"));
         add("bus", format!("bus stuck low on {net}"), Recovered, Recovered, vec![note]);
     }
+    // Whether it stood the second one nobody can tell.
+    add("stimulus", "stimulus env.temperature at -40C".into(), Unharmed, Recovered, vec![]);
+    add("stimulus", "stimulus env.slowness at 1ms".into(), Unknown, Unknown, vec![]);
     RedteamReport {
         attacks,
         seconds: 91.0,

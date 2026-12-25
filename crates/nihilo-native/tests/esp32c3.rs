@@ -621,15 +621,16 @@ fn an_interrupt_may_call_the_rom_while_a_function_of_it_runs() {
 }
 
 /// The two examples of https://github.com/espressif/esp32c3-direct-boot-example, which know nothing of us, built as their
-/// README says: `NIHILO_ESP_DIRECT` names a directory with `hello_world.bin` and `blink.bin`.
+/// README says by tools/esp-direct.sh.
 #[test]
 fn direct_boot_examples_of_espressif_run_as_they_are() {
-    let Some(dir) = std::env::var_os("NIHILO_ESP_DIRECT") else {
-        eprintln!("skipped: NIHILO_ESP_DIRECT is not set");
+    let dir = Path::new("/opt/nihilo-esp-direct");
+    if !dir.exists() {
+        eprintln!("skipped: the examples of Espressif are not installed, see tools/esp-direct.sh");
         return;
-    };
+    }
     for name in ["hello_world", "blink"] {
-        let image = std::fs::read(Path::new(&dir).join(format!("{name}.bin"))).unwrap();
+        let image = std::fs::read(dir.join(format!("{name}.bin"))).unwrap();
         let mut p =
             fake::project(&include_str!("esp32c3/alone.nhl").replace("expect term \"done\"", "expect term \"SPI_FAST_FLASH_BOOT\""));
         p.root = fake::own_file(name);

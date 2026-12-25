@@ -368,7 +368,7 @@ fn copy(from: &Path, to: &Path) {
     }
 }
 
-/// Machines of a reader who tried to fool the proof of a stop, each with what ngspice found. What is said here is found by
+/// Machines of a reader who tried to fool the search behind a stop, each with what ngspice found. What is said here is found by
 /// running them; most have no controller at all, and what goes on without its button has its reason in the circuit alone.
 #[test]
 fn machines_of_another_reader() {

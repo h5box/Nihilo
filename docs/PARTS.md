@@ -1,7 +1,7 @@
 # How to add a part
 
 A part is a directory below `registry/`, or below `packages/` in a project of your own. What
-may stand in it is described in docs/LANGUAGE.md, "Packages". This page says how to make one
+may stand in it is described in docs/PACKAGES.md. This page says how to make one
 that can be trusted.
 
     registry/<group>/<name>/
@@ -25,7 +25,7 @@ that can be trusted.
    the original is refused.
 2. **Choose the package.** Parts with one pin table and one model are one package with a catalog.
    Limits, currents and the height may differ from row to row: name the column where the number
-   would stand (docs/LANGUAGE.md, "Parameters and catalogs").
+   would stand (docs/PACKAGES.md, "Parameters and catalogs").
    Other pins or another behaviour: another package.
 3. **Write the pins** from the datasheet's table, with their limits. The name is the one in the
    datasheet, the pad number too. Mind drawings that show the part from below.
@@ -302,7 +302,7 @@ footprint "QFN-32" {
 
 Pads that belong together, as those of a drain, are still told one by one. What hangs on a wire, a motor or a
 battery, says `off-board`: it is ordered and simulated, but has no place on the board. The words are in
-docs/LANGUAGE.md, "Packages". Cells with their price and weight are in `battery/cells`, what they lie in is
+docs/PACKAGES.md. Cells with their price and weight are in `battery/cells`, what they lie in is
 `battery/holder-18650`, `battery/coin-holder`, `battery/aa-holder` and `battery/aaa-holder`.
 
 ## A sensor: a model in C and a driver

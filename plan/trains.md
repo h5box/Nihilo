@@ -1,30 +1,33 @@
-# The last trains, from 25 December 03:30 UTC on
+# Rules for merging
 
-GitHub runs some twenty jobs at a time for all of us, and one train is twelve of them. While fifteen branches test themselves there, a train waits an
-hour before it starts. So from now on GitHub belongs to the trains, and the four cores in every container do the rest.
+Who owns what, and when a merge is, stands in [README.md](README.md). GitHub runs some twenty jobs at a time for the whole repository, and one merge needs
+fourteen of them. So it tests merges, and every branch is tested where it is written.
 
-1. **Every push of a branch carries `[skip ci]` in the message of its last commit.** Never `WIP`: that cancels a run that is going. Runs that are already
-   going may finish. Whoever changes `.github` or needs macOS or Windows asks first.
-2. **You run your tests yourself**: what `python3 .github/parts.py claude/nihilo-NAME origin/claude/trusting-ride-beymu0` prints for your branch, before you hand over.
-3. **A hand-over is a letter of ten lines to `campaigns`**, a copy to the coordinator only if somebody else must do something: the commit, which commands ran on
-   it and what they said, what did not run. What has not run at all does not get on.
-4. **From the ninth on, a branch has merged the last tree of `campaigns` before it is handed over**, so that its owner solves the conflicts and not `campaigns`: the newest
-   commit of `claude/nihilo-campaigns` counts, also while GitHub has not tested it yet.
+## Before you hand over
 
-| train | hand-overs until | what |
-|---|---|---|
-| eighth | closed at 03:30 | |
-| ninth | 05:45 | all that is ready; the whole arm first |
-| tenth | closed at 09:30, pushed at 10:47, again about 11:20 with two repairs | repairs of what strangers found (`reviews/blind`, `exam.md`, `stop`, the acceptances), blocks that hold; its last commit splits docs/STATUS.md into STATUS, LIMITS and ESTIMATES (script of `router`) |
-| eleventh | 11:15 (the group of joints and the whole arm 11:35), pushed when the tests of the tenth are through, about 12:10 | our own repairs of what the guests found, each with a test of our own; from its commit on we accept. From 11:45 on `docs/`, README.md and AGENTS.md belong to one editor: lines for them go to the coordinator by letter |
-| twelfth | 12:50, pushed about 13:15 | code only: small repairs that are verified, the red team that plays other pieces in every scenario, `fab` that judges a converter pulse by pulse |
-| thirteenth | 13:50, pushed about 14:15 | documents, nothing else; it also takes `plan/` away, except what the guests still need |
+1. Merge the newest merged state into your branch, whether GitHub is through with it or not. Whoever knows the code solves its conflicts.
+2. Run `cargo fmt`, clippy and what `python3 .github/parts.py BRANCH origin/claude/trusting-ride-beymu0` prints.
+3. Write a letter of at most ten lines: the commit, the commands that ran on it and what they said, what did not run. What never ran does not get on.
+4. The message of the last commit of a push ends with `[skip ci]`. One that begins with `WIP` is not taken, and pushed to a branch that is being tested
+   it stops the test.
+5. A change to a type that others use says in its commit message how to follow, in two lines.
+6. Ask before you change `.github`, and when you need macOS or Windows.
 
-**Nothing of the guests gets on a train** (`guests/answers.md`, first paragraph): no commit of a branch `guest/*`, no file out of `plan/guests/repro` on them, no changed copy of either. Before a branch is handed over its owner looks for that; the
-coordinator compares all branches with theirs, file by file and line by line.
+## Who merges
 
-## Who tests a train
+1. Takes the commit that the letter names and runs `loosened.py` and `codes.py` on it ([tools/README.md](tools/README.md)). If two branches took the same
+   number for a diagnostic, the later one moves. Reads what else stands out: `unsafe`, `todo`, a path of somebody's machine, a new crate, a file with
+   somebody else's licence.
+2. Compares every branch with `guest/*`, file by file. Nothing of theirs is merged, no changed copy either.
+3. Runs `lost.py`, `reverted.py` and `links.py` on the merged tree and the lines below, and repairs before the push:
 
-GitHub, and nobody else: since 25 December, 05:45 UTC, no session runs a part of a train any more. The allowance of the sessions is short, the machines of GitHub are not. `campaigns` builds the merged
-tree, runs clippy and the tests of what it had to settle by hand, and pushes. What is red goes to its owner with the name of the test and the first ten lines of the panic; an
-owner that rests is not woken for it: whoever needs it repairs it, or the piece waits for the next train.
+       cargo fmt --check
+       git ls-files '*.c' '*.h' | grep -v font8x8.h | xargs clang-format-18 --dry-run -Werror
+       cargo +1.100.0 clippy --workspace --all-targets --locked -- -D warnings
+       cargo +1.89.0 check --workspace --locked --target-dir target/oldest
+       git grep -nE '^(<{7}|>{7}) '                                    # prints nothing
+       grep -oE '^### [A-Z][0-9]{3}' docs/DIAGNOSTICS.md | sort | uniq -d    # prints nothing
+
+4. Pushes to `claude/nihilo-campaigns`, where GitHub runs everything; nobody else tests a part of it again. A second push stops the first test.
+5. Sends what is red to its owner, with the name of the test and the first ten lines of the panic, or takes the piece out again. Only a green state goes on
+   to `claude/trusting-ride-beymu0` and `main`.

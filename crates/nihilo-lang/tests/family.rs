@@ -84,6 +84,22 @@ fn a_silent_attribute_goes_and_its_neighbours_stay() {
     assert_eq!(def.pins[0].absolute, None);
 }
 
+/// `draws` has a number like the others, and what stands behind `optional` is no number of it.
+#[test]
+fn a_silent_cell_takes_its_own_attribute_only() {
+    let part = PART
+        .replace("power-in operating supply", "power-in draws ipk operating supply")
+        .replace("analog absolute vgs", "analog optional absolute vgs");
+    let table = TABLE.replace("-20V..20V", "");
+    let d = built(&part, &table, "a: Fet(\"FET-30\")\nb: Fet(\"FET-60\")", &(wired("a") + &wired("b"))).unwrap();
+    let pins = |path: &str| &d.def(d.parts.iter().position(|p| p.path == path).unwrap()).pins;
+    let (a, b) = (pins("a"), pins("b"));
+    assert_eq!((a[3].draws_amps, b[3].draws_amps), (Some(30.0), None));
+    assert_eq!((a[3].operating, b[3].operating), (Some(Range::new(1.8, 5.5)), Some(Range::new(2.7, 3.6))));
+    assert_eq!((a[0].absolute, b[0].absolute), (Some(Range::new(-12.0, 12.0)), None));
+    assert!(a[0].optional && b[0].optional);
+}
+
 #[test]
 fn a_family_is_asked_which() {
     let said = built(PART, TABLE, "a: Fet", &wired("a")).unwrap_err();

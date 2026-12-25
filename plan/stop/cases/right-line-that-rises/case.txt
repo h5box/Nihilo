@@ -1,0 +1,5 @@
+kind = alarm
+press = set b/stop.pressed 1
+net = b/OUT
+limit = 1V
+why = refused by 9d52ced1f; the same with a buffer and a line that falls gets J021

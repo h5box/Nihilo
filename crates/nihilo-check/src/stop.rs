@@ -291,6 +291,13 @@ struct Give {
     to: usize,
 }
 
+/// Two outputs of a chip that are never high together, unless the other two pins are joined.
+struct Apart {
+    chip: (UnitId, PartId),
+    pair: [usize; 2],
+    unless: Option<[usize; 2]>,
+}
+
 /// What a voltage opens and closes.
 struct Valve {
     part: (UnitId, PartId),
@@ -469,7 +476,7 @@ struct Circuit {
     /// Chips that no program runs in, and that may pass on a supply or switch one.
     feeders: Vec<Feeder>,
     /// Pins that one chip never has high together, and two pins that end that where they are joined.
-    apart: Vec<([usize; 2], Option<[usize; 2]>)>,
+    apart: Vec<Apart>,
     /// How many pins that are no inputs are at each node.
     drivers: BTreeMap<usize, usize>,
     /// Of the board whose parts are looked at.
@@ -727,7 +734,7 @@ fn stops(m: &Machine, out: &mut Diags) {
                             told(m, s, Diag::error("J020", text)).about(net).help(advice + &more)
                         }
                         true => {
-                            let text = format!("not proved that {} cuts {net}: {text}", s.name);
+                            let text = format!("nobody can tell whether {} cuts {net}: {text}", s.name);
                             let help = match stays {
                                 Some(volts) => format!(
                                     "with every contact, pin and supply on or off it comes no further than {}, but nobody has looked at \
@@ -758,7 +765,7 @@ fn stops(m: &Machine, out: &mut Diags) {
                 let (way, _) = c.trace(m, levels, at);
                 let net = m.net_name(cut.unit, cut.net);
                 let doubts: Vec<&str> = c.doubts.iter().map(String::as_str).collect();
-                let text = format!("not proved that {} cuts {net}: it may stay alive after it, from {way}", s.name);
+                let text = format!("nobody can tell whether {} cuts {net}: it may stay alive after it, from {way}", s.name);
                 let help = format!(
                     "a chip that should hold it has no supply if {}, and nobody here can tell; so the stop may well cut it, and nothing is stopped. \
                      Look at it with whoever knows safety",
@@ -815,7 +822,7 @@ fn dead_before(m: &Machine, s: &Stop, out: &mut Diags) -> bool {
             let volts = m.design(cut.unit).nets[cut.net].volts.filter(|v| *v > cut.range.max || *v < cut.range.min);
             let unseen = volts.map_or(String::new(), |v| {
                 format!(
-                    "; it is drawn with {}, so either its supply is missing or nobody sees here how it gets there, and nothing is proved",
+                    "; it is drawn with {}, so either its supply is missing or nobody sees here how it gets there, and that no way was found after the press says nothing",
                     format_si(v, Unit::Volt)
                 )
             });
@@ -1984,18 +1991,29 @@ impl Circuit {
     /// Whether this transistor is one of two in a row that are never on together, because the package of the chip that drives both says so.
     /// What else is switched to the place between the two ends that.
     fn kept_apart(&self, valve: usize) -> bool {
-        // Through the resistor at its gate as well, if nobody else moves that.
-        let gate_of = |v: usize, pin: usize| {
-            let gate = self.valves[v].gate;
-            let through = |r: &Resistor| r.ends.contains(&gate) && r.ends.contains(&pin) && r.ohms <= GATE_OHMS;
-            gate == pin || self.resistors.iter().any(through) && !self.sources.iter().any(|s| s.at == gate)
+        // Never both high says nothing of a transistor that opens at a low gate, and nothing of a gate that something else moves as well.
+        let alone_at = |v: &Valve, pin: usize, chip: (UnitId, PartId)| {
+            let lifts = |w: &Way| w.to == v.gate && w.from != v.gate && w.from != v.source && w.from != GROUND && w.from != pin;
+            let other = |r: &Resistor| {
+                let far = r.ends[usize::from(r.ends[0] == v.gate)];
+                r.ends.contains(&v.gate) && far != pin && self.apart.iter().any(|a| a.chip == chip && a.pair.contains(&far))
+            };
+            !self.driven_far(v.gate, chip)
+                && self.still(v.gate, chip, &[v.source])
+                && !self.ways[0].iter().any(|w| w.one_way() && w.part != chip && lifts(w))
+                && !self.resistors.iter().any(other)
+        };
+        let gate_of = |v: usize, pin: usize, chip: (UnitId, PartId)| {
+            let v = &self.valves[v];
+            let through = |r: &Resistor| r.ends.contains(&v.gate) && r.ends.contains(&pin) && r.ohms <= GATE_OHMS;
+            v.kind == ValveKind::Above && (v.gate == pin || self.resistors.iter().any(through)) && alone_at(v, pin, chip)
         };
         let ways = |v: usize| self.ways[0].iter().filter(move |w| w.valves[..] == [v]).flat_map(|w| [w.from, w.to]);
-        self.apart.iter().filter(|(_, unless)| !unless.is_some_and(|[a, b]| self.joined(a, b))).any(|(pair, _)| {
-            let ours = |v: usize| pair.iter().any(|pin| gate_of(v, *pin));
-            let Some(other) = pair.iter().position(|pin| gate_of(valve, *pin)).map(|i| pair[1 - i]) else { return false };
+        self.apart.iter().filter(|a| !a.unless.is_some_and(|[a, b]| self.joined(a, b))).any(|Apart { pair, chip, .. }| {
+            let ours = |v: usize| pair.iter().any(|pin| gate_of(v, *pin, *chip));
+            let Some(other) = pair.iter().position(|pin| gate_of(valve, *pin, *chip)).map(|i| pair[1 - i]) else { return false };
             let ends: BTreeSet<usize> = ways(valve).filter(|k| *k != GROUND && !self.sure.contains(k)).collect();
-            let between = (0..self.valves.len()).filter(|v| *v != valve && gate_of(*v, other)).flat_map(ways);
+            let between = (0..self.valves.len()).filter(|v| *v != valve && gate_of(*v, other, *chip)).flat_map(ways);
             let alone = |k: usize| self.ways[0].iter().filter(|w| w.from == k || w.to == k).all(|w| w.valves.iter().all(|v| ours(*v)));
             between.into_iter().any(|k| ends.contains(&k) && alone(k))
         })
@@ -2250,6 +2268,8 @@ impl Circuit {
         let mut asks = f.inputs.iter().zip(&f.highs).filter(|(n, _)| **n == input).filter_map(|(_, high)| *high).peekable();
         match self.at_least(input, f.part) {
             Some(volts) if asks.peek().is_some() => asks.all(|high| volts >= high.at(supply)),
+            // Something that nobody has worked out sets it as well, a diode that conducts for instance: that may be too little.
+            None if asks.peek().is_some() => false,
             _ => self.surely_high(input),
         }
     }
@@ -2724,7 +2744,7 @@ impl Circuit {
                     <[usize; 2]>::try_from(at).ok()
                 };
                 let (pair, unless) = pair.split_once(':').unwrap_or((pair, ""));
-                self.apart.extend(two(pair).map(|pair| (pair, two(unless))));
+                self.apart.extend(two(pair).map(|pair| Apart { chip: id, pair, unless: two(unless) }));
             }
             self.feeders.push(Feeder {
                 part: id,

@@ -1,4 +1,4 @@
-//! A second witness for emergency stops. The proof of J020 and J021 argues from the drawing; here the machine runs,
+//! A second witness for emergency stops. The search behind J020 and J021 argues from the drawing; here the machine runs,
 //! with firmware in all of its controllers that does the worst it can with their pins, and somebody presses.
 
 use crate::crew::interrupted;
@@ -41,7 +41,7 @@ const LOAD: f64 = 1e4;
 /// A gate that this resistance, ohm, brings back to where it was hangs in the air: nothing but leaks holds it, and in the machine it may
 /// as well keep the charge that it had. An estimate of ours: resistors that hold gates have a tenth of it at most.
 const AIR: f64 = 1e7;
-/// Supplies are tried with this share more and less as well: a tenth, as the proof takes it for granted.
+/// Supplies are tried with this share more and less as well: a tenth, as that search takes it for granted.
 const ENDS: f64 = 0.1;
 /// The time is measured in pieces of this length, s, and a piece counts whole.
 const PIECE: f64 = 2.5e-6;

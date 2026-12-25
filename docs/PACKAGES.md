@@ -1,0 +1,400 @@
+# Packages
+
+For whoever writes a part. How a device is written stands in docs/LANGUAGE.md.
+
+A package is a directory with `package.nhl` and the files it names. In a project it is `packages/my/level/package.nhl`, and the device says
+`use my/level`; `packages/my/level/test/` holds a device that tries it out and is no part of it.
+
+```
+package "1.0.0"
+brief "Humidity and temperature sensor with I2C"
+use passive
+
+part Sht40 {
+    class sensor
+    brief "Sensirion SHT40-AD1B"
+
+    pin 1 SDA open-drain supply VDD vih 0.7 vil 0.3 over-supply 0.3V
+    pin 2 SCL input supply VDD vih 0.7 vil 0.3 over-supply 0.3V
+    pin 3 VDD power-in operating 1.08V..3.6V
+    pin 4 VSS ground
+    port i2c I2C { sda SDA; scl SCL; address 0x44; max 1MHz }
+    need decoupling VDD 100nF within 3mm
+
+    rating { ambient -40C..125C; esd-hbm 2kV }
+    stimulus temperature 25C -40C..125C "air temperature at the sensor" ask "temperature of the air beside the jig" "治具旁的气温" within 2C
+    stimulus humidity 45% 0%..100% bench 10%..95% "relative humidity" ask "relative humidity of the air beside the jig" "治具旁空气的相对湿度" within 8%
+    behavior "sht40.c" { symbol sht40; supply VDD on 1V off 0.9V }   // `off` is not above `on`
+    driver "sht40_drv.c" "sht40_drv.h"
+
+    source { maker "Sensirion"; mpn "SHT40-AD1B-R2"; lcsc "C2909890"; cpl 0deg
+             price 1.65USD; price 1.17USD from 100
+             as-of "2026-12-23"; datasheet "https://.." }
+
+    footprint "DFN-4" {
+        dual 4 pitch 0.8mm span 1.6mm pad 0.6mm x 0.4mm
+        pin1 -1mm 0.9mm
+        keepout 1.5mm x 1.5mm              // no copper under the sensor
+    }
+    body 1.5mm x 1.5mm x 0.59mm color "#202020"
+    opening vent 6mm x 6mm at 0mm 0mm 0.59mm
+}
+```
+
+Beside `part` may stand `module` (docs/LANGUAGE.md, "Modules"), `footprint`, `solid`, `gear`, `assembly` and a `driver` of its own.
+
+**`class`** sets the letter of the designator and what the checks expect: `resistor`, `capacitor`, `inductor`, `fuse`, `diode`, `led`,
+`transistor`, `regulator`, `mcu`, `sensor`, `display`, `logic`, `connector`, `switch`, `sounder`, `test-point`, `motor`, `servo`,
+`battery`, `gear`, `bearing`, `cable`, `relay`, `crystal`, `module` (a board of somebody else's, soldered to this one), `harness`,
+`other`. A `fuse` has a small `resistor` in its `model` and the current it carries for good in `rating { amps 500mA }`.
+
+## Pins
+
+**`pin <pads..> NAME <kind> <attributes..>`**; several pads may carry one pin. Kinds: `power-in`, `power-out`, `ground`, `input`, `output`,
+`bidir` (also an output that lets go while its chip is not selected), `open-drain`, `analog`, `passive`, `no-connect`. Attributes:
+
+- `supply VDD`: the pin that powers this one. Whatever reads a level needs it, or `vih` and `vil` in volts, but for an `open-drain` pin
+  that belongs to no `port`
+- `vih 0.7`, `vih 1.4V`, `vih 0.22 0.956V`: level that surely is high, as share of the supply, fixed, or both added; `vil` alike
+- `operating 3V..3.6V`: recommended voltage; of `power-out`, `output` and `bidir` what it gives. `operating 3V..4.2V per cells`
+  multiplies it by a parameter
+- `absolute -0.3V..6V`: absolute maximum against ground
+- `over-supply 0.3V`: the same above its supply. Up to 1 V it says that a diode leads from the pin to that supply; a pin that may stand
+  higher, as that of a charge pump, has none in the simulation. `clamp-max 4mA`: what the diodes bear for good, 5 mA if omitted
+
+- `drive 40ohm`, `pull 45k`: resistance of the output, of the internal pull
+- `max 20mA`: what it may deliver; of `power-in` what it survives
+- `draws 12mA`: of `power-in`, the most the part takes at work, without what its outputs deliver
+- `leakage 1uA`: flows into it at most. The gate of a transistor leaks nothing in the simulation: the worst case is that it keeps its charge
+- `capacitance 5pF`: adds to its net
+- `resolution 7.8uV`: smallest difference that the part tells there, for whatever tells less than 100 uV apart: one step of a converter at
+  its largest gain, or its noise if that is more. Without it a net counts as settled at 10 uV. The solver goes down to a tenth, not below 1 nV
+
+- `rests low`, `rests high`: of an `input` that switches a driver on and that the part does not hold: where it keeps still (C029)
+- `required`: must be wired even though nothing drives it
+- `optional`: may stay open, says its maker; not with `required`, `ground` or `no-connect`
+- `thermistor "on ground it charges however cold the cell is"`: where a charger looks for the thermistor of its cell, and what it does
+  without one
+- `inside`: of a connector, ends in its housing; `fab` sends no spark there and mixes up no wires
+
+`cell io { supply VDD; vih 0.7; .. }` names a set of attributes for `pin 5 PA1 bidir cell io`. **`through A B`** lets the part stand in a
+chain, entered at A and left at B.
+
+## Interfaces
+
+**`port NAME I2C { role PIN; .. }`** joins pins to an interface; docs/LANGUAGE.md, "Interfaces", lists the kinds with their roles. Roles are
+named as the controller sees them: `tx` goes to `tx` of the chip, whatever the pin is called. An I2C port states `address`, the highest
+clock `max` and a `pull-up` that the part brings along.
+
+A port of one role is wired like a pin: `port data PWM { out DIN }` takes `mcu.pwm(strip) -- lamp.data`, also through a resistor, and no
+other function straight. The `shaft` pin of a part that is soldered has a number of its own and no pad.
+
+## Parts beside the board
+
+**`off-board`** is delivered with the device and wired, but not soldered to its board: a motor, a servo, a battery, a cable, a bearing. It
+stands in the device, not in `harness`, without footprint and place. Its `source` needs a `supplier`. Wire it to the nets of its connector.
+
+```
+part Motor {
+    class motor
+    off-board
+    mass 17.5g                             // any part may say it
+    plug "PHR-2"                           // housing at its leads; at a connector the one that goes in (C068)
+    source { maker "Works"; mpn "M-130"; supplier "Motor shop"; price 1.20USD; .. }
+    ..
+}
+```
+
+## Parameters and catalogs
+
+One part stands for a series:
+
+```
+part Res {
+    class resistor
+    param value resistance
+    param tolerance ratio 1%
+    catalog "resistors.csv"
+    ..
+}
+```
+
+`param NAME TYPE [at-least] [default] ["what it does, for nihilo explain"]`. Types: `resistance capacitance inductance voltage current power
+frequency time length temperature ratio baud number text`. `at-least` accepts larger values. The first `param` is the value in parts list
+and drawing, unless `source` names one product. `Res(1k)` is `Res(value: 1k)`.
+
+The catalog is CSV. Columns are parameters, any of `mpn maker lcsc supplier usd basic footprint lifecycle datasheet as_of cpl` (`90deg`,
+`90deg seen`, `90deg alike`), and what `model`, `behavior` and other statements use; one that nothing uses is a mistake. Prices are `0.0012` or
+`100:0.0012 1000:0.0009`. `#` begins a comment. An empty cell means that the document says nothing.
+Every row is checked, also those that nobody uses. `basic` is 1 for what is stocked on the assembly line. docs/LANGUAGE.md, "Parts of a
+series", says which row a device gets, and how firmware and driver find a parameter in `board.h`.
+
+A column may stand for a number in `pin`, `cell`, `rating`, `need`, `body` and `mass`, so parts of a family with the same pins are one package:
+
+```
+part Mosfet {
+    catalog "mosfets.csv"       # mpn,vds,vgs,id,height,..
+    pin 1 G input absolute vgs             // a cell may be a range: -12V..12V
+    pin 3 D passive max id
+    rating { volts vds; amps id }
+    body 2.9mm x 1.3mm x height
+    ..
+}
+```
+
+What only the simulated part can be, such as an older revision, is a `stimulus`.
+
+Parameters that the search behind a stop reads, or columns of these names; several sets are parted by `;`. Take them from the truth table
+of the datasheet: J020 and J021 rest on them.
+
+- `stops text "pressed"`: this part is an emergency stop, pressed by that stimulus; without a promise for it `check` says J039
+- `low-while-low text "Y: A B"`: holds its output `Y` low while `A` or `B` is low
+- `inverts text "Y: A"`: `Y` is always the opposite of `A`
+- `open-while-low text "VIN VOUT: ON"`: nothing flows between the two while `ON` is low, but through the diodes of its model
+- `keeps-apart text "GHA GLA; GHB GLB: MODE DVDD"`: the chip never has `GHA` and `GLA` high together, whatever its inputs have, and so
+  never opens an N channel at each of them at once; nor `GHB` and `GLB`, unless `MODE` is joined with `DVDD`. Only where its datasheet
+  promises that: two drivers in one case do not
+- `contacts text "COM NO: COIL1 COIL2"`: joins the two only while there is a voltage between the coil's ends
+- `releases voltage 2.4V`: coil voltage below which these contacts have surely opened; 0.1 V if omitted
+- `pumps text "VCP: VM CPL CPH"`: lifts `VCP` above `VM` by a pump of its own, with capacitors from `VCP` to `VM` and from `CPL` to `CPH`;
+  several outputs: `VCAP GATE: VS`
+- `pumps-by voltage 13.5V`: by how much at most, the absolute maximum of `VCP` above `VM`; `pumps` needs it
+
+## Model
+
+**`model { .. }`** has circuit elements between pins or freely named inner nodes. A value is a number, a parameter, a column, or a stimulus of
+the part, which it then follows.
+
+```
+model {
+    resistor coil P m ohms 16ohm
+    inductor l m N henries 1mH
+}
+```
+
+Elements with their terminals and parameters; `=` gives the default:
+
+- `resistor` a b: `ohms`, `tc=0` per °C
+- `capacitor` a b: `farads`, `esr=0`; `v_half=0`: voltage that leaves half of the capacitance, 0 for constant; `floor=0`: share that stays
+  at any voltage, `v_half` then halves the rest
+- `inductor` a b: `henries`, `dcr=0`
+- `diode` anode cathode: `is`, `n=1`, `rs=0`, `cj=0`, `bv=0` (none), `rbv=1`, `tc_v=-2mV`
+- `nmos`, `pmos` drain gate source: `vto`, `kp`, `lambda=0`, `rds=0`, `cgs=0`, `cgd=0`, `cds=0`, `body_is=1e-12`, `body_n=1`, `body_rs=0.01`
+- `npn`, `pnp` collector base emitter: `is`, `bf`, `br=1`, `vaf=0` (none), `rb=0`, `cbe=0`, `cbc=0`, `tc_v=-2mV`
+
+- `ldo` in out gnd enable: `volts`, `dropout_ohms`, `dropout_volts=0`, `limit`, `short=0`: limit into a short, 0 for no foldback; `iq=0`,
+  `en_volts=0` (works from 1 V on `in`), `out_ohms=0.02`, `line=0.001`, `soft_start=0`
+- `switch` a b: `ron=0.05`, `roff=1e9`, `closed=0`, `limit=0` (none), either way
+- `supply` plus minus: `volts`, `ohms=0.1`
+- `load` plus minus: `amps`, `volts_min=1`
+- `battery` plus minus: `v0 v20 v40 v60 v80 v100` without load at this charge in percent, `ohms`, `r1=0` and `c1=0` in parallel behind them,
+  `coulombs`, `charge=1`: share at the start, `charging=1`: with 0 it takes no current. The plus comes out at a `power-out` pin
+
+- `opamp` plus minus out vcc vee: `gain=1e5`, `gbw`, `slew=0` in V/s (no limit), `vos=0`, `ib=0`, `ohms=10` of the output, `low=0` and `high=0`:
+  how far it stays from vee and vcc, `amps=0` (what `ohms` allows), `iq=0`
+- `sense` plus minus out ref vcc vee: the same, `gain` required; `gbw` is its bandwidth times `gain`; `out` is measured from `ref`
+
+- `bridge` high mid low: `duty=0`, `hertz`, `ron_high`, `ron_low`, `vf=0.8` of the body diodes at 1 A, `dead=0` in seconds, `on=1`: with 0 both
+  switches are open
+- `pmsm` u v w: `ohms`, `henries` from terminal to star point, `kt` in N m for each ampere of amplitude in the phases, `poles`, twice the pairs
+- `dcmotor` a b: `ohms`, `henries`, `kt` in N m/A, which is V s/rad. A motor turns the pin of `port NAME shaft { shaft PIN }`; its model says
+  with `nh_inertia` what that weighs, `param inertia` at the shaft or `param rotor` before `param gear` says it to `check`, attacks and `motion`
+
+**`fails r open 59%, half 18% "document"`** says how an element breaks, with its share if a document gives one; ways that it does not name do
+not exist. `fails stuck at 1 "its contacts weld"` is for a stimulus of a harness part, which without `fails` never breaks. The ways are
+those of `exclude` in docs/LANGUAGE.md, "When a part breaks".
+
+## Stimuli
+
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] [[passing] [instrument] | differs] "what it means" [ask "what" "the same in Chinese" within
+ERROR] [hand "what a person does" "the same in Chinese"]`** is what the world does to the part, or how pieces differ. Scenarios set it; the red
+team turns it to both ends of the range, a sensor for a while, any other part from first to last, and the device has to keep its promises.
+
+- The range is that of the world, not of a good day: a supply goes down to 0 V, a sensor that can be turned round has `-5V..5V`. Beyond it
+  nothing is tried (`R007`).
+- START is a number or a `param` above it: `stimulus level volts 0V..100V` begins at 24 V in `Adapter(24V)`.
+- `connected` on a harness part is a plug, pulled and put back. `turned` on a cell: what comes out of it the wrong way round, the full
+  voltage if omitted.
+
+- `passing`: somebody in the harness does it now and then and undoes it; afterwards the device works again. So is an `off-board` battery.
+- `instrument`: set on an instrument of the harness; the red team turns it between the values that scenarios set (`R018`). A short that it
+  makes is `passing instrument`.
+- `differs`: what a sensor or harness part was made with, `stimulus slot 0.5 0.4..0.6 differs "share of the disc that is cut out"`. All
+  promises hold with each end, also mixed by `tolerance`. Not for a temperature, a load or a hand, whose change passes (`R014`); other parts
+  need no such word.
+
+- `bench 100..1000`: what there is where boards are tested, `stimulus lux 0 0..65535 bench 100..1000 "light on it"`; of what pieces differ in,
+  all that the maker calls good. If omitted, the whole range, or the start value if a scenario changes the stimulus (`Q010`).
+- `ask`: what a person at the bench can measure, such as the warmth of the air. `test.py` asks once and holds every number against the
+  answer; `within` is how far that may be from what the part gets. Parts that ask for the same name share it, and so do all that ask in
+  degrees.
+- `hand "Hold the magnet {} away." "把磁铁放在 {} 外。"`: what the operator reads when a scenario sets it, with the value for `{}`. Without it
+  the test ends there (`Q011`).
+
+## Behaviour and drivers
+
+**`behavior "file.c"`** adds in C, against `nh_model.h`, what elements cannot express. `lines` in its block: the model does nothing with a text
+before the end of the line (S030). `long` has 32 bits on Windows: take `int64_t`. **`tells temperature`**: the model calls `nh_tell(p,
+NH_TEMPERATURE, celsius)` whenever it knows how warm the part is.
+
+**`driver`** lists C files that are compiled into every firmware with this part, and headers that firmware includes; other headers lie beside it
+unnamed. A device that needs only the driver of a button on another board says `use switch/ts1187a` and includes the header. A library is a
+package without parts, `driver "foc.h" "foc.c"` beside `package` and `brief`; whoever has it behind `use`, also through another package, gets
+the files.
+
+Both may name a file of a package behind `use`: `behavior "switch/ts1187a/contact.c" { symbol button }`, `driver "switch/ts1187a/button.c"
+"switch/ts1187a/button.h"`. The model then expects the names of pins, elements and stimuli of its own part. A chip that is a table of registers
+says `use model/regmap`, brings `registers.csv` and has `#include "model/regmap/regmap.h"`, see `sensor/tmp117`.
+
+## Microcontrollers
+
+**`mcu { .. }`** makes the part a processor: `isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup "a.c" "b.c"; linker-script
+"x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}" "programmer"`, the command that flashes a finished board and what to buy for
+it. `isa` is `rv32i` or `rv32e` with extensions, `cortex-m0plus`, or `cortex-m4` or `cortex-m33` with floating point. Of these three, start-up
+code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; both say what to add.
+
+- `window 10KiB at 0x10000000 of 0x20005800`: the 10 KiB from `0x10000000` on are those from `0x20005800` on.
+- `data-ram 64KiB at 0x10000000`: a second RAM without code; `nh_soc.ram` has its bytes behind those of `ram`.
+- `rewritable 8KiB`: flash behind the program that it may change, in pages of 1 KiB: what the drivers need.
+- `cache 1KiB line 32 ways 32` between flash and core: size, bytes of a line, places for a line. The line used least recently makes room, with
+  `oldest-first` at the end the one that came first. `data-cache 256B line 32 ways 8`: another one for what a program reads. The model says what
+  a missing line costs (`nh_core_cache()`, `nh_core_data_cache()`, `nh_cpu.h`).
+
+`cycles load 1 load-use 1 store 1 unit-load 4 unit-store 5 jump 2 branch 3 multiply-high 5 divide 3 divisor-zeros 1 unaligned 1 across 1
+jump-use 1 fence 4 csr 4`: what instructions of a RISC-V core take, measured or from its manual.
+
+- `load`, `store` in RAM; `unit-load`, `unit-store` at a register of the chip; `branch` if taken; `csr` but for `mscratch`, which takes 1.
+- On top: `load-use` if the next instruction needs what was read; `divisor-zeros` for each leading zero bit of the divisor; `unaligned` if a
+  load or store reaches into a second word; `across` if a jump, taken branch or return goes to an instruction of 4 bytes in the middle of a
+  word; `jump-use` if the instruction before a jump writes its register.
+- Not said: 2 for load and store, 3 for a jump or taken branch, else 1. Without `unaligned` such an access raises an exception.
+
+**`function`** lists what a microcontroller can do on which pins:
+
+```
+function pwm out {
+    map PD2 TIM1 channel 1 { remap TIM1 0 }
+    map PC6 TIM1 channel 1 { remap TIM1 1 }
+}
+```
+
+Where each role has its own choice, the best first; `any` stands for the pins of `function out`:
+
+```
+function uart tx rx {
+    map USART1 { tx PA9 PB6; rx PA10 PB7 }
+}
+function i2c sda scl {
+    map SOFT1 { sda any; scl any }
+}
+function out pin { map { pin PB2 PB1 PA0 } }
+```
+
+Two functions coexist if they use different pins, claim different channels, and agree on every `remap` field both mention. `attr complementary
+1` in the block of a `map` hands anything else to the firmware, here the inverted output of a timer. `function adc in against VDDA { .. }`
+names the pin whose voltage a converter compares with (C069).
+
+## Demands and ratings
+
+**`need`** states what the datasheet demands around the part:
+
+- `decoupling PIN 100nF within 3mm`, between two pins `decoupling CP to CN 100nF`. Behind the value: `at-most 10uF` for all capacitors between
+  the two ends, `esr 5mohm..200mohm` with which it does not swing, `volts 16V`, the rating asked for, twice the voltage of its nets if omitted
+- `pull-up PIN 10k`, `pull-down PIN 10k`; `tie TEST GND`, straight or through a resistor; `access PIN`, a contact to reach it
+- `load X1 X2 12pF`: of a crystal, the capacitance at which it swings at its frequency
+- `crystal XI XO hse`, with `param hse frequency 0Hz`: once `hse: 8MHz` is given, the pins need such a crystal and take no function
+
+- `idle A B 200mV`: while nobody sends, resistors hold the first so far above the second; judged in a machine
+- `polarity PLUS MINUS 1V`: the first is never more than 1 V below the second; without a number never below
+- `diode GND to SW under VIN`: of a step-down converter whose second switch is a diode outside, which blocks what `VIN` gets; `diode SW`: of a
+  step-up converter, from there to its output (C074)
+- `limit IN OUT by ISET 5.1kV..8.5kV`: the resistor at ISET limits what goes from IN to OUT to so many volts over it (C024)
+
+**`rating`** holds what the part survives:
+
+- `watts volts amps peak-amps`; `surge 8.3ms`: `peak-amps` of a rectifier holds for half a sine wave so long (S003)
+- `theta-ja 180C/W`; `theta-jb 0.8C/W`: from the chip to the copper below the pads, or theta-JC of a die pad that is soldered down
+- `junction -40C..125C`, `ambient -40C..85C`, `charge-ambient 0C..45C` for charging a cell
+- `esd-hbm 2kV`: a charged person touches the bare part; `esd-contact 8kV`: a protected contact, IEC 61000-4-2
+- `esd-bus 12kV`: the same discharge into the pins of a transceiver for wires that lead outside, those that may go below -1 V: they bear it
+  themselves and protect nothing beside them
+- `standoff 5V`: of a surge clamp, the highest voltage at which it does nothing
+- `gate 20V`: how far a gate may stand from its source, either way (C073, S003); `base 6V`: how far the base of a bipolar transistor may be
+  pulled backwards against its emitter (S003)
+- `leaks 0.22uA..40uA`: what a typical diode lets through backwards at some 5 V, at 25 °C and at 100 °C (C072)
+- `wires 0.32mm2..2.1mm2`: copper that the contacts of a connector or its plug hold (J001)
+
+## Where to buy it
+
+**`source`** is as in the example; `lifecycle` is `active`, `not-recommended` or `obsolete`. For the assembly line:
+
+- `basic` stands on it already, `standard-only` needs the dearer line, `by-hand` is soldered afterwards.
+- `cpl ANGLE [at X Y] [seen|alike]`, needed by all others with an `lcsc` number: how far the assembler's drawing has to be turned,
+  counter-clockwise from above, to lie on this footprint, and where its middle is then. Pin 1 at the upper left here and at the lower left there
+  is `270deg`. `seen`: somebody found this very number right in the assembler's preview; `alike`: one that is drawn alike.
+- `look-for "..."` tells what a mistake looks like in the preview, `bake` has the part dried before soldering, `fitting "..."` says what to mind
+  when soldering by hand.
+
+`accessory 2 "what it is" { .. }`, beside `source` and in its words, has to be bought along with the part.
+
+## Footprints
+
+Millimetres, y up, seen from above:
+
+```
+footprint "0603" {
+    pad 1 roundrect 0.8mm x 0.95mm at -0.825mm 0mm
+    pad 2 roundrect 0.8mm x 0.95mm at 0.825mm 0mm
+}
+footprint "USB-C" {
+    pad A4 smd rect 0.6mm x 1.45mm at -2.4mm 4.04mm
+    pad S1 tht oval 1mm x 2.1mm at -4.32mm 3.1mm drill 0.6mm x 1.7mm
+    hole 0.65mm at -2.89mm 2.6mm           // unplated; a slot: `hole 1mm x 2mm at 0mm 0mm`
+    edge bottom 3.65mm                     // the board ends here
+    keepout 6mm x 2mm at 0mm 0mm vias      // no vias here
+    keepout 6mm x 9mm at 0mm 20mm through  // no copper on any layer and no part: for an antenna
+    courtyard 11mm x 8mm at 0mm 1.5mm      // room it needs on the board
+    silk -4mm -2mm to 4mm -2mm             // 0.15 mm wide, or `width 0.2mm`
+    pin1 -3mm 5mm                          // a dot beside pin 1 or the cathode
+    body 9mm x 7.3mm x 3.2mm leads 1mm     // where it differs from the part's
+}
+```
+
+- A pad is `rect`, `roundrect`, `oval` or `circle` with one diameter, `circle 1.7mm at ..`. `no-paste` at its end: no solder paste.
+- `keepout` without a word clears the side of the part and the layers inside, not the other side.
+- Without `courtyard` it is pads and body with half of the board's `part-gap` around. Below a body 0.5 mm or more above the board flat parts may
+  stand, and each unplated hole takes only its own room.
+- A bracket that nothing is wired to has no pins and a footprint of holes only.
+- `footprint "SOIC-8"` without a block takes the one that stands beside the parts of this package or of one behind `use`.
+
+Rows and grids, counted counter-clockwise from the upper left:
+
+- `dual 20 pitch 0.65mm span S lead T x W`: two rows
+- `quad 48 pitch 0.5mm span S lead T x W`: four; not square: `quad 12 x 7 .. span 5mm x 3.5mm`, pins at the left and bottom, spans across and up
+- `sot 5 pitch 0.95mm span S lead T x W`: three left, two right; `sot 3`: two and one
+- `sot 4 pitch 2.3mm span S lead T x W tab 2.9mm..3.1mm`: all but the last left, that one wide on the right
+- `grid 8 x 6 pitch 0.5mm pad 0.25mm without A1 B2`: round pads in columns and rows, `A1` at the upper left
+
+`span`, `lead` and `tab` stand in the drawing of the case with tolerances: `5.8mm..6.2mm` from end to end of opposite leads, `0.4mm..1.27mm x
+0.31mm..0.51mm` for length on the board and width. The pads follow from IPC-7351, density level N. `flat` instead of `lead`: leads that end with
+the case, as of a QFN. Prefer the land pattern of the datasheet: `pad 1.5mm x 0.4mm` instead of `lead` is the pad, and `span` then runs between
+centres of pads. Another shape than `roundrect` stands at the end.
+
+`thermal 49 5.2mm x 5.2mm vias` is the pad below the case: paste through windows that cover 60% of it, one for some 1.6 mm, and plated holes of
+0.3 mm where the gaps cross, covered on the other side. In full: `thermal 49 5.2mm x 5.2mm at 0mm 0mm paste 3 x 3 cover 50% vias 4 x 4 pitch 1mm
+drill 0.2mm`.
+
+## Mechanics
+
+**`body W x D x H [at x y z] [leads L] [color "#rrggbb"]`**: z is the gap to the board, where lower parts may stand; `leads` is how far wires reach
+down from the surface it stands on, required for plated holes.
+
+**`opening plug|window|button|light|vent|sound W x H [at x y z]`** is what the case leaves open, z above the surface that the part stands on.
+
+- That of a `plug` is in the wall, z its middle. `plugged 9.6mm` at its end: how far the plug stands out from there, for the size that `fab` gives.
+- All others are in the lid, z the height of what lies below; no higher part may stand there. `button`, `light` and `sound` are round, as wide as
+  the smaller of W and H.
+- A sensor, display, lamp, switch or sounder without one says why: `// No opening: ..`. The case closes over it without a word.
+
+**`mount { hole collar 22mm depth 2mm; hole screws 3.2mm through grid 2 x 2 by 16mm x 19mm }`** is what a solid must look like where the part sits:
+holes and forms as in docs/LANGUAGE.md, "Parts that carry load", without `in`, seen from outside, the middle of the part at 0 0, z out of the material.
