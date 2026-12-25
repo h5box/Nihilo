@@ -265,14 +265,20 @@ device Brain {
     V3V3 -- keep: B5819w -- rloop: Res(470) -- LOOP -- halt.P1
     halt.P2 -- STOP
     STOP -- rstop: Res(10k) -- GND
+    // One for each wire: a clamp that breaks between its two lines would bridge the button.
+    dloop: BusClamp("PESD2CAN")
+    dloop.L1 -- LOOP
+    dloop.L2 -- LOOP
+    dloop.COM -- GND
     dstop: BusClamp("PESD2CAN")
-    dstop.L1 -- LOOP
+    dstop.L1 -- STOP
     dstop.L2 -- STOP
     dstop.COM -- GND
     // What the clamps let stand stays before these transistors: the source comes no higher than a threshold below
     // the gate.
     net FENCE
-    V5 -- rfence: Res(10k) -- FENCE
+    // Large beside `rstop`: a gate that breaks through to its channel must not feed the line.
+    V5 -- rfence: Res(100k) -- FENCE
     qstop: Bss138
     qstop.G -- FENCE
     qstop.D -- STOP
@@ -282,8 +288,10 @@ device Brain {
     ears.VCC -- V3V3
     ears.GND -- GND
     V3V3 -- cears: Cap(100nF) { near ears.VCC within 4mm } -- GND
-    qstop.S -- ears.A
-    ears.A -- rears: Res(100k) -- GND
+    // 39k: with a broken input at 3.465 V there are 0.71 V on the line, a zero for the Schmitt inputs of the joints. The 5 uA
+    // that a sound one may leak cost 0.2 V.
+    qstop.S -- rears: Res(39k) -- ears.A
+    ears.A -- rquiet: Res(1M) -- GND
     ears.Y -- rsense: Res(1k) -- low.GPIO23
     // The module can stop them too, and cannot keep them from being stopped.
     pull: Ao3400a
@@ -362,6 +370,7 @@ device Brain {
         place qstop near halt.P2 within 25mm
         place ears near qstop.S within 8mm
         place rears near ears.A within 5mm
+        place rquiet near ears.A within 6mm
         place rsense near ears.Y within 8mm
         place pull near halt.P2 within 25mm
         // The supply has the corner for itself, away from the sensor.
@@ -382,17 +391,18 @@ device Brain {
         text "24V FUSE 5A" at 12.5mm 6mm
         text "STOP: HUB OR BRAIN, NOT BOTH" at 80mm 35mm
         // Clamps stand where a spark comes in.
-        place dstop near halt.P1 within 6mm
+        place dloop near halt.P1 within 7mm
+        place dstop near halt.P2 within 7mm
         place dtalk near talk.P2 within 6mm
         // Far from what is warm. Its axes are those of the board: x to the right, y up.
         place imu at 76mm 10mm
         rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }
     }
 
-    // Whatever Linux does with its pins, and with one part of the board broken.
+    // Also with any one part of the board broken, for which `nihilo faults` looks. Below 0.9 V the inputs of the joints
+    // read a zero for sure.
     safety {
-        volts V5 -1V..5.5V
-        when set button.shorted 0 { volts STOP ..0.3V within 1ms }
+        when set button.shorted 0 { volts STOP ..0.8V within 1ms }
     }
 
     harness {

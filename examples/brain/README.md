@@ -101,5 +101,7 @@ The warnings that stand are printed at each run; the ones that matter are below.
 - The test of the factory finds 22 % of the mistakes that assembly makes, for no program of ours runs on the board. Put a
   module on each one and let Linux speak to both buses and the sensor before it goes into a robot.
 - What Linux does with the other pins. `nihilo redteam mad` needs a firmware of ours and does not run on this board; the
-  scenario `overruled` drives the one pin that listens to the stop.
+  scenario `overruled` drives the one pin that listens to the stop. Of the parts around the stop each was broken once,
+  15 ms after power (`nihilo faults --rounds 1 qstop ears ..`): the button wins against all of them. Two faults at once were
+  not tried, nor the rest of the board.
 - No joint listens to the stop of this board in a simulation: that takes the whole machine.
