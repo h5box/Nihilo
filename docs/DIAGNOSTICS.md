@@ -2307,6 +2307,10 @@ before, to 1 %. That the device "stood" it says nothing: it may not have looked.
 notices this, write a scenario in which it is at work and promise what it does then. If the stimulus is there for
 something else, all is well, so this is a note.
 
+For each stimulus ten times the length of the usual scenario is simulated at the most, or 4 s if that is more: scenarios that
+turn it themselves first, then the short ones. Those for which that was not enough are named in the message; whether they would
+have shown it nobody knows. A short scenario that promises the same is tried.
+
 ### R023 - Values that no scenario goes to
 
 The attacks turn what sensors measure to both ends of its range, and the air to both ends of `limits`. What the device then
@@ -2328,6 +2332,7 @@ second half of that second is compared with the same device left alone.
   fan may do that. A heater that this sensor watches may not: switch it off once nobody answers, write into `safety` what
   has to hold then, and `nihilo faults` breaks the sensor for good and holds it against that.
 
+A load that comes on later than ten times the length of the usual scenario is not waited for.
 A core that is never at rest is not told from one that waits, and a bus of another kind is not held.
 
 ## Records of real devices

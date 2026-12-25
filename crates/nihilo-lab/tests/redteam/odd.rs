@@ -1302,6 +1302,34 @@ fn a_sensor_that_the_judge_does_not_look_at() {
     assert_eq!(beyond(&r).unwrap().1, serde_json::json!([{ "stimulus": "fork.gap", "below": 1000.0, "above": null }]));
 }
 
+/// A scenario of a few seconds, among those of some tenths, is not played twice for every knob; that it was left out is said.
+/// Whoever asks for one knob does not wait for the others.
+#[test]
+fn a_story_that_is_too_long_for_every_knob() {
+    const LONG: (&str, &str) = (
+        "scenario shine",
+        "scenario forgotten for 5s {\n    at 20ms set c.closed 1\n    expect volts OUT 1.5V..1.8V from 50ms\n}\n\nscenario shine",
+    );
+    let [a, b, c, d] = FORK;
+    let changes: &'static [(&str, &str)] = Box::leak(Box::new([a, b, c, d, LONG]));
+    let unseen = |only: &[&str]| {
+        let r = lamp(changes).attacked(only);
+        r.attacks.iter().flat_map(|a| &a.findings).find(|f| f.code == "R022").cloned()
+    };
+    let f = unseen(&["stimulus"]).unwrap();
+    assert_eq!(f.data["stimuli"], serde_json::json!(["c.closed", "fork.gap", "fork.dust"]));
+    assert_eq!(f.data["too_long"], serde_json::json!(["forgotten"]));
+    assert!(f.message.contains("not every one was tried with `forgotten` (5s)"), "{}", f.message);
+
+    let (p, design) = lamp(changes).compile();
+    let mut said = Vec::new();
+    let mut w = Watch { progress: &mut |s| said.push(s.to_string()), cancel: &AtomicBool::new(false) };
+    let only = vec!["stimulus fork.gap at 2k".to_string()];
+    nihilo_lab::redteam(&p, &design, &RedteamOptions { seed: 1, only }, &mut w).unwrap();
+    // One knob is one job, and says nothing when it is done.
+    assert!(!said.iter().any(|s| s.starts_with("what the world does: 1 of")), "{said:?}");
+}
+
 /// A toy that stands still at its charger. In the scenario in which it drives nobody has plugged that in, and
 /// no attack may do so.
 #[test]

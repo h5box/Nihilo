@@ -151,10 +151,19 @@ pub fn unasked(surface: &Surface) -> Option<Diag> {
 /// What the world may do without any promise of any scenario finding anything else.
 pub fn unseen(all: &[Unseen]) -> Option<Diag> {
     let names: Vec<&str> = all.iter().filter(|u| u.shown_by.is_none()).map(|u| u.name.as_str()).collect();
-    let text = format!("turned from end to end, and no promise of any scenario finds anything else: {}", names.join(", "));
+    let mut long: Vec<&(String, f64)> = all.iter().filter(|u| u.shown_by.is_none()).flat_map(|u| &u.too_long).collect();
+    long.sort_by(|a, b| a.0.cmp(&b.0));
+    long.dedup();
+    let mut text = format!("turned from end to end, and no promise of any scenario finds anything else: {}", names.join(", "));
+    if !long.is_empty() {
+        let all: Vec<String> = long.iter().map(|(name, s)| format!("`{name}` ({})", format_si(*s, Unit::Second))).collect();
+        text += &format!("; not every one was tried with {}, which would take long", all.join(", "));
+    }
     let help = "that the device stood it says nothing about it: if it is there to notice this, write a scenario that promises what it \
                 does then; if not, all is well";
-    (!names.is_empty()).then(|| Diag::note("R022", text).help(help).data(json!({ "stimuli": names })))
+    (!names.is_empty()).then(|| {
+        Diag::note("R022", text).help(help).data(json!({ "stimuli": names, "too_long": long.iter().map(|x| &x.0).collect::<Vec<_>>() }))
+    })
 }
 
 /// Where only survival was judged.

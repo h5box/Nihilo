@@ -1119,7 +1119,9 @@ several devices in a row are left out.
 
 For the same reason what the world tells a device is turned to both ends of its range in the usual scenario before any attack
 (`redteam/unseen.rs`). Where every promise finds the same as without, to 1 %, the first other scenario in which one does not judges the
-attacks on that stimulus, those that turn it themselves being asked first; `judged_by` of the attack names it. If there is none, R022 does. What goes on while a bus
+attacks on that stimulus, those that turn it themselves being asked first; `judged_by` of the attack names it. If there is none, R022 does. The search is bounded
+by simulated seconds, not by those of the clock, so that it finds the same on every machine; what it found about a stimulus is
+kept with the attacks. What goes on while a bus
 is held is looked at once per bus and not attack by attack (`blind.rs`, R024).
 
 A scenario is played without what it does to the supply, for that would help a device that is stuck. A device with a cell and

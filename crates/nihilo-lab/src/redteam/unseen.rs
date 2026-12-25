@@ -9,7 +9,10 @@ use super::lists::Facts;
 use super::proof::{FOLLOWS_AMBIENT, Proof};
 use super::stand::Stand;
 use crate::crew::Watch;
+use crate::kept::Kept;
 use nihilo_ir::*;
+use serde::{Deserialize, Serialize};
+use std::sync::OnceLock;
 
 /// A knob whose ends make no difference to any promise of the usual scenario.
 #[derive(Clone, Debug)]
@@ -19,53 +22,119 @@ pub struct Unseen {
     pub name: String,
     /// The first one that shows it, where there is any.
     pub shown_by: Option<Scenario>,
+    /// Those that nobody looked at, because they are long, and their seconds.
+    pub too_long: Vec<(String, f64)>,
 }
 
-/// Looks for the scenarios that do show it: first at those that turn it themselves.
-pub fn look(stand: &Stand, facts: &Facts, ranked: &[&Scenario], w: &mut Watch) -> Result<Vec<Unseen>, Diags> {
+/// What was found out about one knob, by the names of scenarios.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+struct Search {
+    /// The usual one shows it.
+    usual: bool,
+    shown_by: Option<String>,
+    too_long: Vec<String>,
+}
+
+/// So many times the length of the usual scenario, but no less than some seconds, may be simulated for a knob beyond that one.
+const EFFORT: f64 = 10.0;
+const LEAST_EFFORT: f64 = 4.0;
+
+pub fn effort(stand: &Stand) -> f64 {
+    (EFFORT * stand.proof.seconds()).max(LEAST_EFFORT)
+}
+
+/// Looks for the scenarios that do show it: first at those that turn it themselves, then at the short ones. `finds` keeps
+/// what was found about a knob.
+pub fn look(
+    stand: &Stand,
+    knobs: &[&Knob],
+    ranked: &[&Scenario],
+    finds: &(impl Fn(&Knob) -> String + Sync),
+    store: &Kept,
+    w: &mut Watch,
+) -> Result<Vec<Unseen>, Diags> {
     let d = &stand.bench.d;
     let judge = &stand.proof.scenario;
     let alike = |sc: &&&Scenario| (sc.nodes, sc.chain) == (judge.nodes, judge.chain) && sc.name != judge.name;
     let others: Vec<Proof> = ranked.iter().filter(alike).map(|sc| Proof::new(d, sc, &stand.feeds)).collect();
-    let knobs: Vec<&Knob> = facts.told().collect();
     if knobs.is_empty() {
         return Ok(Vec::new());
     }
     w.say("looking for the scenarios that show what the world does");
     let all: Vec<&Proof> = std::iter::once(&stand.proof).chain(&others).collect();
-    let usual = w.each_of_few("the undisturbed device", &all, |p| run(stand, p, &[]))?.into_iter().collect::<Result<Vec<_>, _>>()?;
-    let judged = |i: usize, k: &Knob| -> Result<bool, Diag> {
+    let effort = effort(stand);
+    // Only those are played that somebody asks for.
+    let usual: Vec<OnceLock<Result<SimReport, Diag>>> = all.iter().map(|_| OnceLock::new()).collect();
+    // None if there is no time left for it.
+    let judged = |i: usize, k: &Knob, left: &mut f64| -> Result<Option<bool>, Diag> {
         let quiet = all[i].without(k.part);
+        let mut may = || {
+            let seconds = all[i].seconds();
+            let enough = seconds <= *left;
+            *left -= if enough { seconds } else { 0.0 };
+            enough
+        };
+        if i > 0 && all[i].seconds() > effort || quiet.is_some() && !may() {
+            return Ok(None);
+        }
         let own = quiet.as_ref().map(|p| run(stand, p, &[])).transpose()?;
-        let (p, usual) = (quiet.as_ref().unwrap_or(all[i]), own.as_ref().unwrap_or(&usual[i]));
-        for value in [k.range.min, k.range.max].into_iter().filter(|v| *v != k.default) {
+        let usual = match &own {
+            Some(r) => r,
+            None => usual[i].get_or_init(|| run(stand, all[i], &[])).as_ref().map_err(Clone::clone)?,
+        };
+        let p = quiet.as_ref().unwrap_or(all[i]);
+        // The end that lies further away shows most.
+        let mut ends = [k.range.min, k.range.max];
+        ends.sort_by(|a, b| (b - k.default).abs().total_cmp(&(a - k.default).abs()));
+        for value in ends.into_iter().filter(|v| *v != k.default) {
+            if !may() {
+                return Ok(None);
+            }
             let set = Move::Set { part: k.part, stimulus: k.stimulus.clone(), value, over: 0.0 };
             match run(stand, p, &[(0.0, set)]) {
                 Ok(r) if p.shows_no_difference(d, usual, &r) => {}
                 Err(e) if e.code == INTERRUPTED => return Err(e),
                 // What cannot be simulated is for the attack to say.
-                Ok(_) | Err(_) => return Ok(true),
+                Ok(_) | Err(_) => return Ok(Some(true)),
             }
         }
-        Ok(false)
+        Ok(Some(false))
     };
-    let one = |k: &&Knob| -> Result<Option<Unseen>, Diag> {
-        if judged(0, k)? {
-            return Ok(None);
+    let search = |k: &Knob| -> Result<Search, Diag> {
+        if judged(0, k, &mut f64::MAX.clone())? != Some(false) {
+            return Ok(Search { usual: true, ..Search::default() });
         }
         let turns = What::Turns(k.part, k.stimulus.clone());
         let mut order: Vec<usize> = (1..all.len()).collect();
-        order.sort_by_key(|i| !acts_of(d, &all[*i].scenario).iter().any(|a| a.what == turns));
-        let mut shown_by = None;
+        let itself = |i: usize| acts_of(d, &all[i].scenario).iter().any(|a| a.what == turns);
+        order.sort_by(|a, b| itself(*b).cmp(&itself(*a)).then(all[*a].seconds().total_cmp(&all[*b].seconds())));
+        let (mut left, mut found) = (effort, Search::default());
         for i in order {
-            if judged(i, k)? {
-                shown_by = Some(all[i].scenario.clone());
-                break;
+            let name = || all[i].scenario.name.clone();
+            match judged(i, k, &mut left)? {
+                Some(true) => return Ok(Search { shown_by: Some(name()), ..found }),
+                Some(false) => {}
+                None => found.too_long.push(name()),
             }
         }
-        Ok(Some(Unseen { part: k.part, stimulus: k.stimulus.clone(), name: k.name.clone(), shown_by }))
+        Ok(found)
     };
-    let found = w.each_of_few("what the world does", &knobs, one)?.into_iter().collect::<Result<Vec<_>, _>>()?;
+    let one = |k: &&Knob| -> Result<Option<Unseen>, Diag> {
+        let name = finds(k);
+        let found = match store.get::<Search>(&name) {
+            Some(known) => known,
+            None => {
+                let found = search(k)?;
+                store.put(&name, &found);
+                found
+            }
+        };
+        let of = |name: &String| all.iter().map(|p| &p.scenario).find(|sc| sc.name == *name).cloned();
+        let too_long = found.too_long.iter().filter_map(of).map(|sc| (sc.name, sc.duration)).collect();
+        let shown_by = found.shown_by.as_ref().and_then(of);
+        Ok((!found.usual).then(|| Unseen { part: k.part, stimulus: k.stimulus.clone(), name: k.name.clone(), shown_by, too_long }))
+    };
+    let found = w.each_of_few("what the world does", knobs, one)?.into_iter().collect::<Result<Vec<_>, _>>()?;
     Ok(found.into_iter().flatten().collect())
 }
 

@@ -7,6 +7,7 @@ use super::lists::STRONG_OHMS;
 use super::loads::{ON, SMALL, course, feeds};
 use super::proof::Proof;
 use super::stand::Stand;
+use super::unseen::effort;
 use crate::crew::Watch;
 use nihilo_ir::*;
 use serde_json::json;
@@ -44,7 +45,8 @@ pub fn look(stand: &Stand, buses: &[Wires], elsewhere: &[AtWork], w: &mut Watch)
     let c = course(stand, usual)?;
     let most = (0..d.parts.len()).filter(|p| outside(*p)).max_by(|a, b| c.most(*a).total_cmp(&c.most(*b)));
     let mut all = vec![(usual, most.map_or(0.0, |p| c.when(p)))];
-    all.extend(elsewhere.iter().filter_map(|x| Some((d.scenarios.iter().find(|s| s.name == x.scenario)?, x.at))));
+    let soon = |x: &&AtWork| x.at <= effort(stand);
+    all.extend(elsewhere.iter().filter(soon).filter_map(|x| Some((d.scenarios.iter().find(|s| s.name == x.scenario)?, x.at))));
     let cases: Vec<(&Scenario, f64, Option<&Wires>)> =
         all.iter().flat_map(|(sc, at)| std::iter::once(None).chain(buses.iter().map(Some)).map(move |b| (*sc, *at, b))).collect();
     let run = |(sc, at, bus): &(&Scenario, f64, Option<&Wires>)| {

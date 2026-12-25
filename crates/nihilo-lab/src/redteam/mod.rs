@@ -32,7 +32,7 @@ use acts::there_and_back;
 use attack::{Attack, Cause, Move, Start};
 use bench::{Bench, INTERRUPTED};
 use cable::{rewired, with_plugs};
-use device::Surface;
+use device::{Knob, Surface};
 use lists::{CATEGORIES, Clamp, Facts};
 use nihilo_ir::*;
 use nihilo_lang::{Project, closest, describe};
@@ -107,7 +107,9 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watc
     let wired = with_plugs(d, surface.feeds.iter().map(|f| f.pin));
     let image = build_with(p, &wired, &firmware)?;
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
-    let crew = Crew::gather(p, &wired, surface, &bench, &firmware, o.seed, w)?;
+    let device = format!("{} {} {}", image.hash, kept::device(&kept::circuit(d)), o.seed);
+    let wanted = Wanted { only: Some(&o.only), store, device };
+    let crew = Crew::gather(p, &wired, surface, &bench, &firmware, o.seed, &wanted, w)?;
     let attacks = select(crew.facts.attacks(), &o.only)?;
     let judges = |name: &Option<String>| crew.plugged.iter().map(|(_, s)| &s.proof.scenario).find(|sc| name.as_ref() == Some(&sc.name));
     let mut judged_by: Vec<Scenario> = vec![crew.scenario.clone()];
@@ -224,7 +226,8 @@ pub fn attacks(p: &Project, d: &Design, seed: u64, w: &mut Watch) -> Result<Vec<
     let wired = with_plugs(d, surface.feeds.iter().map(|f| f.pin));
     let image = build_with(p, &wired, &firmware)?;
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
-    let crew = Crew::gather(p, &wired, surface, &bench, &firmware, seed, w)?;
+    let wanted = Wanted { only: None, store: &Kept::nowhere(), device: String::new() };
+    let crew = Crew::gather(p, &wired, surface, &bench, &firmware, seed, &wanted, w)?;
     let listed = |a: Attack| Listed { kind: a.category.to_string(), name: a.name, first: a.first, impossible: a.impossible };
     let mad = mad::names(d).into_iter().map(|name| Listed { kind: mad::CATEGORY.into(), name, first: false, impossible: None });
     Ok(crew.facts.attacks().into_iter().map(listed).chain(mad).collect())
@@ -236,6 +239,20 @@ pub const FIRST: &str = "first";
 
 /// So many attacks come with waves.
 const RECORDED: usize = 3;
+
+/// What is asked for, for whoever would only look for that. None if nothing but names is.
+struct Wanted<'o> {
+    only: Option<&'o [String]>,
+    store: &'o Kept,
+    /// Name of the device and its program, for what is kept.
+    device: String,
+}
+
+/// Whether an attack that is asked for may turn this knob alone.
+fn turns(only: &[String], k: &Knob) -> bool {
+    let start = format!("stimulus {} ", k.name);
+    only.is_empty() || only.iter().any(|o| o == "stimulus" || o.starts_with(&start))
+}
 
 /// Those that are asked for, in the order of the list.
 fn select(mut all: Vec<Attack>, only: &[String]) -> Result<Vec<Attack>, Diags> {
@@ -298,6 +315,7 @@ impl<'a> Crew<'a> {
         bench: &impl Fn(usize, Option<PartId>) -> Bench<'a>,
         firmware: &[Firmware],
         seed: u64,
+        wanted: &Wanted,
         w: &mut Watch,
     ) -> Result<Crew<'a>, Diags> {
         chargers::learn(d, &mut surface, bench, w)?;
@@ -357,7 +375,11 @@ impl<'a> Crew<'a> {
         crew.choose_more(&ranked);
         if crew.mute.is_none() {
             crew.facts.elsewhere = loads::elsewhere(&crew.main, &crew.scenario, w)?;
-            crew.facts.unseen = unseen::look(&crew.main, &crew.facts, &ranked, w)?;
+            let asked = |k: &&Knob| wanted.only.is_some_and(|only| turns(only, k));
+            let knobs: Vec<&Knob> = crew.facts.told().filter(asked).collect();
+            let finds = |k: &Knob| kept::name(&[&wanted.device, &crew.scenario.name, &format!("unseen {k:?}")]);
+            let unseen = unseen::look(&crew.main, &knobs, &ranked, &finds, wanted.store, w)?;
+            crew.facts.unseen = unseen;
             let shows = |sc: &Scenario| crew.facts.unseen.iter().filter_map(|u| u.shown_by.as_ref()).any(|x| x.name == sc.name);
             let joins = |sc: &&&Scenario| crew.facts.elsewhere.iter().any(|x| x.scenario == sc.name) || shows(sc);
             let new: Vec<&Scenario> =
