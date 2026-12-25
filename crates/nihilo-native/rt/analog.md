@@ -238,15 +238,9 @@ A device has one supply cluster. In a machine each unit has its own, unless some
 joins two, and takes its steps at its own pace. A wire that carries current to another unit has
 inductance. It is solved with the unit that holds less charge at its supply; one with a source holds most. The
 other unit is a rail for it, like a supply for a signal cluster, and hears what the wire draws. The coil of the wire
-lies on the side of that rail, so that a jump there is no more than a bend of its current. The other unit hears of
-that current only afterwards. An error in its voltage comes back as h / (L (G + C / h)) of itself in a step of h seconds,
-with all cables of the rail side by side as L, its sources as G and its capacitors as C. Where that is more than 0.3 the
-wire reckons at once with what the rail gives way: by 1 / (G + C / h) for each ampere more than the rail has heard of,
-times the number of such wires, as if the others did the same. Then no error grows, however long the step is, and what
-is assumed too much of a unit that is alone is put right in the next steps.
-
-Nodes inside of a part that only resistors, coils, switches and sources lead to have no voltage of their own that a
-formula could get wrong, so they do not make steps shorter.
+lies on the side of that rail, so that a jump there is no more than a bend of its current. A step of h seconds is
+no longer than lets the two agree: h / (L (G + C / h)) stays below 0.75, with all cables of the rail side by side as L,
+its sources as G and its capacitors as C.
 
 What remains falls apart into **signal clusters** that share no free node. They see
 the supply nets as fixed voltages.

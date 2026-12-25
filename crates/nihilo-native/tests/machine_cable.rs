@@ -6,7 +6,6 @@ mod machines;
 use machines::{cut, made, written};
 use nihilo_ir::machine::MachineAction;
 use nihilo_ir::{Action, Fidelity};
-use nihilo_native::RunOptions;
 use std::process::Command;
 
 const FEED: &str = "use connector/header, world/bench-supply
@@ -301,54 +300,6 @@ fn nobody_shakes_the_supply_of_three() {
     println!("{low} V to {high} V, {} points", p.report.nodes[0].waves[0].points.len());
     // 0.36 A through 50 mohm.
     assert!(low > 11.98 && high < 11.984, "{low} V to {high} V");
-}
-
-/// How much work a second of `units` units on one supply is, each with a current that rises slowly all the time.
-fn work_of(units: usize) -> f64 {
-    let each = |line: &dyn Fn(usize) -> String| (1..=units).map(line).collect::<String>();
-    let feed = format!(
-        "use passive, connector/header, world/bench-supply\ndevice Feed {{\n    net V12 12V\n    net GND ground\n{}    \
-         V12 -- c: Cap(1uF) -- GND\n    harness {{ bench: BenchSupply; bench.P -- V12; bench.N -- GND }}\n    \
-         limits {{ supply-current 9A }}\n}}\n",
-        each(&|n| format!("    o{n}: Header4; o{n}.P1 -- V12; o{n}.P4 -- GND\n"))
-    );
-    let machine = format!(
-        "use feed, drain\nmachine Row {{\n    feed: Feed\n{}    limits {{ cable-drop 20% }}\n}}\n\
-         scenario loaded for 20ms {{ at 0ms set feed/bench.volts 12V }}\n",
-        each(&|n| {
-            let wires = "length 300mm; gauge 20; wire P1 to P1; wire P4 to P4";
-            format!("    u{n}: Drain {{ without bench }}\n    cable l{n} from feed/o{n} to u{n}/in {{ {wires} }}\n")
-        })
-    );
-    let root = written(
-        &format!("machine-row-{units}"),
-        &[
-            ("nihilo.toml", "[machine]\nname = \"row\"\n"),
-            ("hw/main.nhl", &machine),
-            ("feed/nihilo.toml", "[device]\nname = \"feed\"\n"),
-            ("feed/hw/main.nhl", &feed),
-            ("drain/nihilo.toml", "[device]\nname = \"drain\"\n"),
-            ("drain/hw/main.nhl", &DRAIN.replace("10uF", "100uF")),
-        ],
-    );
-    let m = made(&root);
-    let load = m.machine.design(1).part_by_path("load").unwrap();
-    let ramp = |unit| {
-        let action = Action::Set { part: load, stimulus: "amps".into(), value: 1.0, over: 18e-3 };
-        (1e-3 + unit as f64 * 1e-6, MachineAction::Unit { unit, action })
-    };
-    let steps: Vec<_> = (1..=units).map(ramp).collect();
-    let mut s = m.stand.start(Fidelity::Fast).unwrap();
-    m.stand.play(&mut s, &m.with("loaded", &steps), &RunOptions::default()).unwrap();
-    s.pace().unwrap()
-}
-
-/// Units that share nothing but a supply do not make each other's steps shorter.
-#[test]
-fn eight_units_are_four_times_the_work_of_two() {
-    let (two, eight) = (work_of(2), work_of(8));
-    println!("{two:.3e} and {eight:.3e} for each second, {:.2} times", eight / two);
-    assert!(eight < 4.0 * two, "{two} {eight}");
 }
 
 const HUB: &str = "use connector/header, world/bench-supply, mcu/ch32v003

@@ -56,7 +56,7 @@
  * to the voltage across the resistance of the capacitors is no low of the supply: they are coils by then. */
 #define SPIKE 10e-12
 /* What may come back of an error in the voltage at the other end of a cable. */
-#define ECHO 0.3
+#define ECHO 0.75
 #define GUARD_VOLTS 0.65
 #define GUARD_SIEMENS 0.5
 #define LOAD_VOLTS 1.0
@@ -435,8 +435,6 @@ typedef struct piece_state {
      * time constant in between. */
     double at_once, later, delay;
     double until; /* s for which that holds; beyond it is `later` at most */
-    /* What the supply reckons with in the step that is computed, A and A/s from its last point on. */
-    double heard, heard_slope;
 } piece_state;
 
 /* Charge on its way out of a supply node. A small amount that a net takes over its
@@ -5178,56 +5176,6 @@ static void count_solve(nh_circuit *c, int k) {
     count_work(c, k, SOLVE_WORK + d->element_count / 2 + unknown * unknown / 4);
 }
 
-/* A coil and its inductance before the supply at its other end was counted in. */
-typedef struct leaning {
-    nh_coil *coil;
-    double henries;
-} leaning;
-
-static double takes_up(const nh_circuit *c, int i, double h);
-
-/* The current through the copy p of a node of supply u that is in the voltage which that is thought to have at t. */
-static double heard_of(const nh_circuit *c, int p, const cluster_state *u, nh_time t) {
-    const piece_state *r = &piece_of(c)[p];
-    if (u->stale || u->end == NH_NEVER)
-        return r->amps + r->slope * at_least(seconds(r->at, u->at), 0);
-    return r->heard + r->heard_slope * at_least(seconds(u->at, earlier(t, u->end)), 0);
-}
-
-/* The supply at the other end of a cable gives way when more is drawn than it has heard of, and it hears that only
- * afterwards. In a short step that does not matter. In a long one each unit would answer the answers of the others,
- * more loudly every time, so it reckons with that at once, as if the supply had this resistance and all cables there
- * did what this one does: units that do the same are right then, and of one that is alone too much is assumed, which
- * the next steps put right. The resistance is written as an inductance, for which the solver has a place and which
- * takes no heat. */
-static int lean(nh_circuit *c, int k, nh_time end, double *past, leaning *out) {
-    const nh_cluster_def *d = &nh_design.cluster[k];
-    const cluster_state *s = &cluster_of(c)[k];
-    int n = 0, first = first_rail(k);
-    for (int p = d->at + d->nodes; is_supply(k) && p < first; p++) {
-        const nh_element_def *e = &nh_design.element[nh_design.coil_at[p]];
-        int side = e->at[1] >= first && e->at[1] < first + d->rails, rail = e->at[side];
-        if (e->kind != NH_INDUCTOR || rail < first || rail >= first + d->rails)
-            continue;
-        const tap_state *q = &tap_of(c)[nh_design.tap_of[rail]];
-        const cluster_state *u = &cluster_of(c)[nh_design.tap[nh_design.tap_of[rail]].cluster];
-        nh_coil *coil = (nh_coil *)(card_of(c) + e->card);
-        if (u->rest || q->per_henry == 0)
-            continue;
-        double farads = takes_up(c, nh_design.tap_of[rail], 1 / s->rate);
-        double gives = 1 / (q->siemens + s->rate * farads), others = q->per_henry * coil->henries;
-        /* What comes back of an error in the voltage if nothing is reckoned with. */
-        if (others * gives / (s->rate * coil->henries) <= ECHO)
-            continue;
-        double ohms = others * gives, more = ohms / s->rate, heard = heard_of(c, rail, u, end);
-        double own = past[p - d->at] * coil->henries + ohms * (side ? -heard : heard);
-        out[n++] = (leaning){coil, coil->henries};
-        coil->henries += more;
-        past[p - d->at] = own / coil->henries;
-    }
-    return n;
-}
-
 /* Solves cluster k for the time `end`, the supply cluster with everybody who joined
  * it. Of these the forecast is in `y`. False when there is no solution. */
 static bool solve(nh_circuit *c, int k, nh_time end, bool euler, rails from, const double *guess) {
@@ -5268,14 +5216,10 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, rails from, con
                     .after = after,
                     .mutual = from == AS_TRIED && d->rails > 1 ? mutual : 0,
                     .swing = c->hunt};
-    leaning cables[d->coils + 1];
-    int leans = from == AS_FORESEEN ? lean(c, k, end, past, cables) : 0;
-    bool moved = true, solved = true;
-    for (int i = 0; moved && solved && i < TRIES; i++) {
-        if (is_supply(k) && supply_of(c)[k].joined && !ask_members(c, k, end, euler)) {
-            solved = false;
-            break;
-        }
+    bool moved = true;
+    for (int i = 0; moved && i < TRIES; i++) {
+        if (is_supply(k) && supply_of(c)[k].joined && !ask_members(c, k, end, euler))
+            return false;
         for (int j = 0; j < d->nodes; j++) {
             siemens[j] = leak_of(c)[d->at + j] + s->rate * farads_of(c)[d->at + j];
             amps[j] = farads_of(c)[d->at + j] * past[j];
@@ -5284,19 +5228,14 @@ static bool solve(nh_circuit *c, int k, nh_time end, bool euler, rails from, con
             leads[j] = 0;
         lump(c, k, end, siemens, amps, leads);
         count_solve(c, k);
-        solved = d->solve(&step);
-        if (!solved)
-            break;
+        if (!d->solve(&step))
+            return false;
         moved = d->guarded && settle_guards(c, k, y_of(c), i < TRIES / 2 ? LATE : 1e-6);
         /* As long as the current is not there yet it does not bend the way to the corner. */
         s->turn = moved ? smaller(s->turn, first_turn(c, k)) : s->turn;
         moved |= settle_loads(c, k);
         moved |= is_supply(k) && supply_of(c)[k].joined && surprises_members(c, k, i < TRIES / 2 ? TOGETHER : d->still);
     }
-    for (int i = 0; i < leans; i++)
-        cables[i].coil->henries = cables[i].henries;
-    if (!solved)
-        return false;
     double sum = 0;
     for (int i = 0; i < unknown; i++)
         sum += fabs(y[i]);
@@ -5372,28 +5311,6 @@ static double swing_of(const nh_circuit *c, const nh_element_def *e, int k) {
     return TURN * sqrt(farads * ((const nh_coil *)(card_of(c) + e->card))->henries);
 }
 
-/* Whether what is at the terminals of an element has a memory of its own. */
-static bool only_leads(const nh_element_def *e) {
-    return e->kind == NH_RESISTOR || e->kind == NH_INDUCTOR || e->kind == NH_SUPPLY || e->kind == NH_SWITCH;
-}
-
-/* Inside of a part, such as between the resistance and the inductance of a cable, there are nodes without any
- * capacitance. Their voltage follows from the others at once: a formula for what changes over time makes no error
- * there, and what looks like one is only that nobody could foresee the supplies and the currents that lead there. */
-static void free_nodes(nh_circuit *c, int k) {
-    const nh_cluster_def *d = &nh_design.cluster[k];
-    double volts = allowed(c, k).volts;
-    for (int p = d->at; p < d->at + d->nodes; p++)
-        if (nh_design.net_of[p] < 0 && farads_of(c)[p] == 0)
-            leeway_of(c)[p] = leeway_of(c)[p + nh_design.positions] = ALWAYS;
-    for (int i = d->elements; i < d->elements + d->element_count; i++)
-        for (int j = 0; j < TERMINALS && !only_leads(&nh_design.element[i]); j++) {
-            int p = nh_design.element[i].at[j];
-            if (p >= d->at && p < d->at + d->nodes && leeway_of(c)[p] == ALWAYS)
-                leeway_of(c)[p] = leeway_of(c)[p + nh_design.positions] = volts;
-        }
-}
-
 /* What is tolerated at each position, first of every step and then of one that is shorter than such a swing. */
 static void set_leeway(nh_circuit *c) {
     for (int k = 0; k < nh_design.clusters; k++) {
@@ -5403,7 +5320,6 @@ static void set_leeway(nh_circuit *c) {
             leeway_of(c)[p] = volts;
             leeway_of(c)[p + nh_design.positions] = nh_design.rings[p] ? RING_VOLTS : volts;
         }
-        free_nodes(c, k);
         cluster_of(c)[k].swing = 0;
         for (int i = d->elements; c->averaged && i < d->elements + d->element_count; i++) {
             const nh_element_def *e = &nh_design.element[i];
@@ -5599,6 +5515,21 @@ static void set_step(cluster_state *s, double h, double wanted, bool cut, double
         s->start = at_least(h * smaller(grow, 2), 2 * TICK);
 }
 
+/* A unit behind a cable finds its step with the voltage that the other end is thought to have, and that
+ * one hears afterwards what it drew. What is wrong with the voltage comes back through the coil times
+ * h / (L (G + C / h)), so the two only agree while that is well below 1. */
+static double heard_in_time(const nh_circuit *c, int u) {
+    const nh_cluster_def *d = &nh_design.cluster[u];
+    double most = REST_SECONDS;
+    for (int p = first_rail(u); p < first_rail(u) + d->rails; p++) {
+        const tap_state *q = &tap_of(c)[nh_design.tap_of[p]];
+        double share = ECHO / at_least(q->per_henry, NOTHING), half = share * q->siemens / 2;
+        double farads = q->farads > 0 ? q->farads : LEAST_TAP;
+        most = smaller(most, half + sqrt(half * half + share * farads));
+    }
+    return most;
+}
+
 /* How long the members of a group want the next step to be. */
 static double wish_for(nh_circuit *c, int k) {
     const cluster_state *s = &cluster_of(c)[k];
@@ -5607,7 +5538,7 @@ static double wish_for(nh_circuit *c, int k) {
     double h = smaller(s->order == 0 ? s->glide : s->step, longest_step(c, k));
     if (!is_supply(k))
         return h;
-    return foreseeable(c, k, h);
+    return foreseeable(c, k, smaller(h, heard_in_time(c, k)));
 }
 
 /* The current of protection has a corner where it starts or ends, and no curve through the ends
@@ -6590,9 +6521,8 @@ static nh_time assume(nh_circuit *c, int u, double h) {
         now = amps;
         for (int j = d->copies; j < d->copies + d->copy_count; j++) {
             int p = nh_design.tap_copies[j];
-            piece_state *r = &piece_of(c)[p];
+            const piece_state *r = &piece_of(c)[p];
             double a = r->amps + r->slope * seconds(r->at, t), left;
-            r->heard_slope = 0;
             now += r->amps + r->slope * seconds(r->at, q->at);
             slope += r->slope;
             if (r->slope != 0) {
@@ -6600,14 +6530,12 @@ static nh_time assume(nh_circuit *c, int u, double h) {
                 left = end > t ? seconds(t, end) : 0;
                 if (left >= h / 4) {
                     rises += r->slope;
-                    r->heard_slope = r->slope;
                     limit = earlier(limit, end);
                 } else {
                     a += r->slope * left;
                 }
             }
             amps += a;
-            r->heard = a;
         }
         /* Added up anew, because differences leave a trace of rounding. */
         q->amps = now;
