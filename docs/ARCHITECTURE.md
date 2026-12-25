@@ -1345,6 +1345,8 @@ for the operator (an alarm sounds until somebody stops it), averaged over half a
 rounded up, at least 50 mA. The resistances come first, so a short never gets any power that
 way; one that shows only under power gets `volts · limit_amps` at most, and for 0.1 s if the
 voltage does not come up.
+Where a good board with unlucky tolerances does not come up with that, the limit goes up to the next mark until all do: a
+charger that ends above the voltage of a full cell takes all that a small supply has.
 
 `Coverage` is what the finished plan finds, one fault at a time: every part missing, every
 part that does not fit both ways turned by 180°, every wired joint open, every two
