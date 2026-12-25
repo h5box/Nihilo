@@ -353,7 +353,7 @@ static uint32_t rcc_word(nh_part *p, chip *c, uint32_t reg) {
         return c->rcc.on[bus];
     bus = bus_register(reg, RCC_AHB1LPENR);
     if (bus >= 0)
-        return bus_bits(bus);
+        return bus_bits(bus) & ~c->rcc.naps[bus];
     no_register(p, "RCC", reg);
     return 0;
 }
@@ -416,6 +416,15 @@ static void write_resets(nh_part *p, chip *c, int bus, uint32_t value) {
     }
 }
 
+/* RM 7.3.15 to 7.3.19: the bits count while the core sleeps, and only for a block that is switched on. */
+static void sleeps_partly(nh_part *p, const chip *c) {
+    for (int bus = 0; bus < BUSES; bus++)
+        if (c->rcc.on[bus] & c->rcc.naps[bus]) {
+            refuse(p, "a block whose clock stops while the core sleeps (RCC_xLPENR)");
+            return;
+        }
+}
+
 static void write_enables(nh_part *p, chip *c, int bus, uint32_t value) {
     if (value & ~bus_bits(bus))
         nh_fault(p, "a clock is switched on for a block that this chip does not have (RCC offset 0x%02x, bits 0x%08x)",
@@ -439,8 +448,7 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         return;
     }
     if (asleep >= 0) {
-        if (~value & bus_bits(asleep))
-            refuse(p, "a block whose clock stops while the core sleeps (RCC_xLPENR)");
+        c->rcc.naps[asleep] = ~value & bus_bits(asleep);
         return;
     }
     switch (word) {
@@ -469,7 +477,7 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             nh_fault(p, "RCC_BDCR is written while DBP in PWR_CR protects it (RM 7.3.20)");
             break;
         }
-        if ((value & 0x300) == 0x300)
+        if ((value & 0x300) == 0x300 && value & BIT(15))
             refuse(p, "RTC with the clock of HSE");
         if (c->rcc.bdcr & 0x300 && (value ^ c->rcc.bdcr) & 0x300 && !(value & BDRST)) {
             nh_fault(p, "RTC gets another clock only after a reset of its domain, BDRST in RCC_BDCR (RM 7.3.20)");

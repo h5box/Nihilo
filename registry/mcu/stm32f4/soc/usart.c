@@ -51,7 +51,7 @@ enum {
 #define EIE BIT(0)
 #define DMAR BIT(6)
 #define DMAT BIT(7)
-#define CR3_REFUSED 0x36u /* smart cards, IrDA */
+#define CR3_REFUSED 0x22u /* SCEN, IREN; NACK and IRLP say nothing without them */
 
 static const uint8_t usart_blocks[USARTS] = {B_USART1, B_USART2, B_USART3, B_UART4, B_UART5, B_USART6};
 static const uint8_t usart_irqs[USARTS] = {IRQ_USART1, IRQ_USART2, IRQ_USART3, IRQ_UART4, IRQ_UART5, IRQ_USART6};
@@ -350,7 +350,7 @@ static uint32_t usart_take(nh_part *p, chip *c, int n) {
 
 static uint32_t usart_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     usart *u = &c->usart[n];
-    const uint32_t words[] = {usart_status(u), 0, u->brr, u->cr1, u->cr2, u->cr3, 0};
+    const uint32_t words[] = {usart_status(u), 0, u->brr, u->cr1, u->cr2, u->cr3, u->gtpr};
     uint32_t word = reg & ~3u;
     if (word == USART_DR)
         return (reg & 3 ? 0 : usart_take(p, c, n)) & lanes(bytes);
@@ -422,11 +422,12 @@ static void usart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         break;
     case USART_CR2:
         value = merged(u->cr2, value, at, bytes);
-        if (value & 0x4840)
-            refuse(p, "LIN or a clock of a serial port (LINEN, LBDIE, CLKEN in USART_CR2)");
+        /* 30.6.5: LBDIE, LBDL and CPOL to LBCL only say how, and nothing without LINEN and CLKEN. */
+        if (value & 0x4800)
+            refuse(p, "LIN or a clock of a serial port (LINEN, CLKEN in USART_CR2)");
         if (value & BIT(12))
             refuse(p, "half a stop bit, which is for smart cards (STOP in USART_CR2)");
-        u->cr2 = value & (STOP_TWO | 0x72f);
+        u->cr2 = value & (STOP_TWO | 0x76f);
         break;
     case USART_CR3:
         value = merged(u->cr3, value, at, bytes);
@@ -435,8 +436,7 @@ static void usart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         u->cr3 = value & 0xfff & ~CR3_REFUSED;
         break;
     case USART_GTPR:
-        if (value)
-            refuse(p, "USART_GTPR, which is for smart cards and IrDA");
+        u->gtpr = 0xffff & merged(u->gtpr, value, at, bytes); /* 30.6.7: for smart cards and IrDA alone */
         return;
     default:
         no_register(p, USART_NAME, reg);
