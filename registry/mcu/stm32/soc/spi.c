@@ -41,10 +41,16 @@ enum {
 #define SPI_OVR BIT(6)
 #define SPI_BSY BIT(7)
 
+#ifdef CHIP_IS_G0
+static const uint8_t spi_blocks[SPIS] = {B_SPI1, B_SPI2};
+static const uint8_t spi_irqs[SPIS] = {IRQ_SPI1, IRQ_SPI2};
+static const uint8_t spi_requests[SPIS] = {DMA_SPI1_RX, DMA_SPI2_RX}; /* TX is the next */
+#else
 static const uint8_t spi_blocks[SPIS] = {B_SPI1, B_SPI2, B_SPI3};
 static const uint8_t spi_irqs[SPIS] = {IRQ_SPI1, IRQ_SPI2, IRQ_SPI3};
 /* Requests to the DMA for receiving; those for sending follow them. */
 static const uint8_t spi_requests[SPIS] = {DMA_SPI1_RX, DMA_SPI2_RX, DMA_SPI3_RX};
+#endif
 #define SPI_NAME blocks[spi_blocks[n]].name
 
 static uint32_t spi_bits(const spi *s) {
@@ -250,7 +256,9 @@ static uint32_t spi_take(nh_part *p, chip *c, int n, int bytes) {
     if (!s->rx_count)
         return s->last;
     if (want < spi_bytes(s) || want > s->rx_count)
-        nh_fault(p, "%s_DR is read %u bits wide while the FIFO holds %u bytes in frames of %u bits (RM 42.5.9)",
+        nh_fault(p,
+                 "%s_DR is read %u bits wide while the FIFO holds %u bytes in frames of %u bits (" CITE("42.5.9",
+                                                                                                        "35.5.9") ")",
                  SPI_NAME, (unsigned)(8 * want), (unsigned)s->rx_count, (unsigned)spi_bits(s));
     if (want > s->rx_count)
         want = s->rx_count;
@@ -309,9 +317,9 @@ static void spi_write_cr1(nh_part *p, chip *c, int n, uint32_t value) {
     if ((value & SPE) && !(value & MSTR) && !(s->flags & SPI_MODF))
         refuse(p, "SPI that is clocked by others (MSTR = 0 in SPI_CR1)");
     if (s->busy && (changed & ~(SSI | SSM)))
-        nh_fault(p, "%s_CR1 changes while a frame is on its way (RM 42.9.1)", SPI_NAME);
+        nh_fault(p, "%s_CR1 changes while a frame is on its way (" CITE("42.9.1", "35.9.1") ")", SPI_NAME);
     else if ((old & value & SPE) && (changed & (CPOL | CPHA)))
-        nh_fault(p, "CPOL or CPHA of %s changes while SPE = 1 (RM 42.5.6)", SPI_NAME);
+        nh_fault(p, "CPOL or CPHA of %s changes while SPE = 1 (" CITE("42.5.6", "35.5.6") ")", SPI_NAME);
     if (s->flags & SPI_MODF) {
         value &= ~(SPE | MSTR);
         if (s->status_read)
@@ -328,11 +336,11 @@ static void spi_write_dr(nh_part *p, chip *c, int n, uint32_t value, int bytes) 
     spi *s = &c->comms.spi[n];
     uint32_t count = bytes == 1 ? 1 : 2;
     if (s->tx_count > 2) {
-        nh_fault(p, "%s_DR is written while TXE = 0: the data are lost (RM 42.5.9)", SPI_NAME);
+        nh_fault(p, "%s_DR is written while TXE = 0: the data are lost (" CITE("42.5.9", "35.5.9") ")", SPI_NAME);
         return;
     }
     if (count < spi_bytes(s)) {
-        nh_fault(p, "%s_DR is written 8 bits wide, but a frame has %u bits (RM 42.5.6)", SPI_NAME,
+        nh_fault(p, "%s_DR is written 8 bits wide, but a frame has %u bits (" CITE("42.5.6", "35.5.6") ")", SPI_NAME,
                  (unsigned)spi_bits(s));
         return;
     }

@@ -1,0 +1,13 @@
+# What the simulation may be off by from the record of a real chip. Whatever else `nihilo compare` lists is a difference.
+vrefint_cal       ignore  # the maker's calibration, another one in each chip
+ts_cal*           ignore
+flash_optr        ignore  # option bytes: how the board was delivered
+revision_id       ignore
+supply_mv         ignore  # a NUCLEO-G431RB has its reference at 3.25 V
+reference_mean_milli ignore
+reference_least   ignore
+reference_most    ignore
+reference_variance_milli 100%
+store_ms          ignore  # DS12589 table 46: 22 ms for a page, up to 24.5
+lsi_*             8%      # DS12589 table 44: 29.5 to 34 kHz
+into_working_*    30%     # the work and the counter have no common beat

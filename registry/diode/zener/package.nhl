@@ -5,8 +5,8 @@ brief "Zener diodes, 350 mW, SOD-123"
 part Zener {
     class diode
     brief "Zener diode, 5 %, 350 mW"
-    // At 5 mA.
-    param volts voltage
+    // At 5 mA. Not called `volts`, for that would be the most that it bears.
+    param clamps voltage
     catalog "zener.csv"
     pin 2 A passive
     pin 1 K passive

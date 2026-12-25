@@ -11,3 +11,9 @@ Lm66100,amps,,,1.5A,4
 Lm66100,theta-ja,,,192C/W,4
 Lm66100,junction,,-40C,125C,4
 Lm66100,esd-hbm,,,2kV,4
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Lm66100,ambient,,-40C,125C,16
+# only as Op Temp in the ordering table: DCKR -40..125 C, DCKT -40..105 C; the specifications give only TJ -40..125 C (p. 4)
+Lm66100,operating,VOUT,0V,5.5V,4
+Lm66100,peak-amps,,,2.5A,4
+# pulse <= 120 ms, 2 % duty cycle

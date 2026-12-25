@@ -5,6 +5,7 @@ use crate::{Mesh, Solid};
 use nihilo_geom::exact::{self, Area, circle, polygon};
 use nihilo_geom::{Point, Rect, bounds, contains, edges, grow, subtract};
 use nihilo_ir::Polygon;
+use nihilo_ir::math::Exact as _;
 
 /// Thinnest wall: two passes of the nozzle.
 pub use nihilo_geom::place::WALL_MM;
@@ -30,7 +31,7 @@ pub const CORNER_MM: f64 = DISC_MM / 0.382_683;
 /// How far a piece lies, at most, from the outline of the places where the middle of
 /// the disc can be.
 pub fn farthest(piece: &Polygon, core: &[Polygon]) -> f64 {
-    let gap = |q: Point| edges(core).map(|(s, t)| foot(q, s, t)).map(|f| (f.0 - q.0).hypot(f.1 - q.1)).fold(f64::INFINITY, f64::min);
+    let gap = |q: Point| edges(core).map(|(s, t)| foot(q, s, t)).map(|f| (f.0 - q.0).hypot_(f.1 - q.1)).fold(f64::INFINITY, f64::min);
     edges(std::slice::from_ref(piece)).map(|(s, t)| gap(s).max(gap(((s.0 + t.0) / 2.0, (s.1 + t.1) / 2.0)))).fold(0.0, f64::max)
 }
 
@@ -127,7 +128,7 @@ pub fn narrow(s: &mut Solid, centre: Point, wide: f64, narrow: f64, z: (f64, f64
     let w = narrow + 0.05;
     let at = |x: f64, y: f64| (centre.0 + x, centre.1 + y);
     let rect = |x: f64, y: f64| polygon(&[at(-x, -y), at(x, -y), at(x, y), at(-x, y)]);
-    let v = w * std::f64::consts::FRAC_PI_8.tan();
+    let v = w * std::f64::consts::FRAC_PI_8.tan_();
     let octagon = [(w, -v), (w, v), (v, w), (-v, w), (-w, v), (-w, -v), (-v, -w), (v, -w)].map(|(x, y)| at(x, y));
     let up = (z.1 - z.0).signum();
     let mut cut = |a: f64, b: f64, open: &[Area]| s.cut(a.min(b), a.max(b), open);
@@ -186,7 +187,7 @@ pub fn closest<'a>(rings: impl Iterator<Item = &'a Vec<Point>>, limit: f64) -> O
                 for p in corners.iter() {
                     for (s, t) in sides(others) {
                         let q = foot(*p, s, t);
-                        let d = (p.0 - q.0).hypot(p.1 - q.1);
+                        let d = (p.0 - q.0).hypot_(p.1 - q.1);
                         if d < best.0 {
                             best = (d, Some((*p, q)));
                         }

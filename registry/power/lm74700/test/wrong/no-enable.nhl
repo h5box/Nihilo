@@ -1,0 +1,38 @@
+// C001
+// Nobody switches it on.
+use passive
+use power/lm74700
+use bench/fet
+use bench/supply
+use world/bench-load
+
+device Wrong {
+    net GND ground
+
+    // A supply that may go away, and a load with a capacitor.
+    net VIN 12V
+    net VOUT
+    net PUMP
+    net GATE
+    d: Lm74700
+    d.ANODE -- VIN
+    d.GND -- GND
+    d.CATHODE -- VOUT
+    d.VCAP -- PUMP
+    d.GATE -- GATE
+    PUMP -- pumped: Cap(100nF) -- VIN
+    VOUT -- held: Cap(10uF, volts: 25V) -- GND
+
+    harness {
+        bench: TurnedSupply
+        bench.P -- VIN
+        bench.N -- GND
+        fet: BenchFet
+        fet.G -- GATE
+        fet.S -- VIN
+        fet.D -- VOUT
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+}

@@ -143,6 +143,7 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
 
 static void console(nh_part *p, void *state, uint8_t byte) {
     adapter *t = state;
+    byte = (uint8_t)(byte + nh_param(p, PARAM_MORE));
     if (!t->plugged) {
         nh_note(p, "0x%02x typed into a terminal that is not plugged in", byte);
         return;

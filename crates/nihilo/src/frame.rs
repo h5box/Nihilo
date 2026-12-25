@@ -4,6 +4,7 @@
 use crate::pieces;
 use crate::solids::{self, Made};
 use nihilo_ir::machine::{Link, Machine};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::Pose;
 use nihilo_ir::{Design, Diag, Diags, PartClass};
 use nihilo_lang::Bodies;
@@ -92,7 +93,7 @@ impl Frame {
         let mut out = Diags::default();
         for l in &m.links {
             let Some((name, own)) = l.body.as_ref().and_then(|b| Some((b, self.mass(b)?))) else { continue };
-            let far = (0..3).map(|i| (l.centre_mm[i] - own.centre_mm[i]).powi(2)).sum::<f64>().sqrt();
+            let far = (0..3).map(|i| (l.centre_mm[i] - own.centre_mm[i]).powi_(2)).sum::<f64>().sqrt();
             let most = own.inertia.iter().fold(0.0_f64, |a, b| a.max(b.abs()));
             let turns = (0..6).map(|i| (l.inertia[i] - own.inertia[i]).abs()).fold(0.0, f64::max);
             if (l.mass_kg - own.kg).abs() > SAME * own.kg || far > SAME_MM || turns > SAME_INERTIA * most {
@@ -284,7 +285,7 @@ fn holes(d: &Design) -> String {
 fn apart(a: &Pose, b: &Pose) -> f64 {
     let far = |p: [f64; 3]| {
         let (a, b) = (a.point(p), b.point(p));
-        (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f64>().sqrt()
+        (0..3).map(|i| (a[i] - b[i]).powi_(2)).sum::<f64>().sqrt()
     };
     [[0.0; 3], [50.0, 0.0, 0.0], [0.0, 50.0, 0.0]].map(far).into_iter().fold(0.0, f64::max)
 }

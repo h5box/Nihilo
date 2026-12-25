@@ -45,6 +45,10 @@ static inline void io_irq_restore(uint32_t old) {
 static inline void io_sleep(void) {
     __asm__ volatile("dsb\n wfi\n isb" : : : "memory");
 }
+/* Sleeps until an event, which may have come since the last time already; interrupts are none. */
+static inline void io_wait(void) {
+    __asm__ volatile("dsb\n wfe\n isb" : : : "memory");
+}
 /* What was written before has arrived: a flag that is cleared, a clock that is switched on. */
 static inline void io_barrier(void) {
     __asm__ volatile("dsb" : : : "memory");

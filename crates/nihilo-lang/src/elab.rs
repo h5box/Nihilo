@@ -65,6 +65,8 @@ pub struct PartBuild {
     pub changed_at: Option<Span>,
     /// Part indices in hints are positions in `Elab::parts`.
     pub hints: Vec<PlacementHint>,
+    /// `{ owned }`: nobody has to buy it.
+    pub owned: bool,
     pub inferred: Option<String>,
     /// What the circuit demands of parameters that a catalog fulfils by "at
     /// least", filled in when the design is built.
@@ -161,6 +163,8 @@ pub struct Elab<'p> {
     /// Statements of the `device` block that need the finished netlist.
     pub deferred: Vec<Syntax>,
     pub scenarios: Vec<Syntax>,
+    /// `before NAME { .. }`: what scenarios begin with.
+    pub beginnings: Vec<Syntax>,
     /// Waits for the scenarios, which it names.
     pub safety: Option<Syntax>,
     solids: Vec<Syntax>,
@@ -211,6 +215,7 @@ impl<'p> Elab<'p> {
             requests: Vec::new(),
             deferred: Vec::new(),
             scenarios: Vec::new(),
+            beginnings: Vec::new(),
             safety: None,
             solids: Vec::new(),
             gears: Vec::new(),
@@ -267,6 +272,7 @@ impl<'p> Elab<'p> {
                 "part" | "module" => self.define(&n, "", "0"),
                 "footprint" => {}
                 "scenario" => self.scenarios.push(n),
+                "before" => self.beginnings.push(n),
                 "solid" => self.solids.push(n),
                 "gear" => self.gears.push(n),
                 "assembly" => self.assemblies.push(n),
@@ -277,7 +283,7 @@ impl<'p> Elab<'p> {
                 _ => self.diags.push(unknown(
                     &n.head,
                     &file,
-                    &["use", "device", "solid", "gear", "assembly", "scenario", "part", "module", "footprint"],
+                    &["use", "device", "solid", "gear", "assembly", "scenario", "before", "part", "module", "footprint"],
                 )),
             }
         }
@@ -744,6 +750,7 @@ impl<'p> Elab<'p> {
             at,
             changed_at: None,
             hints: Vec::new(),
+            owned: false,
             inferred: inferred.map(str::to_string),
             minimums: BTreeMap::new(),
             first_terminal,
@@ -1227,16 +1234,25 @@ impl<'p> Elab<'p> {
 
     // --------------------------------------------------------------- placement hints
 
-    /// `rs: Res(10k) { near mcu.PD2 within 2mm }`
+    /// `rs: Res(10k) { near mcu.PD2 within 2mm }`, `lamp: Ws2812b { owned }`
     fn instance_hints(&mut self, i: &Instance, scope: &Scope) {
-        if !matches!(scope.names.get(&i.name.text), Some(Entity::Part(_))) {
-            return;
-        }
+        let Some(Entity::Part(own)) = scope.names.get(&i.name.text) else { return };
+        let own = *own;
         for s in i.block.iter().flatten() {
             let StmtKind::Node(n) = &s.kind else {
                 self.diags.push(Diag::error("E020", "expected a placement hint").at(&s.span));
                 continue;
             };
+            if n.head.text == "owned" {
+                match Args::new(n).done() {
+                    Ok(()) if self.parts[own].template.def.is_virtual() => self
+                        .diags
+                        .push(Diag::error("E044", format!("{} stands in `harness`, nobody buys it", self.parts[own].path)).at(&s.span)),
+                    Ok(()) => self.parts[own].owned = true,
+                    Err(d) => self.diags.push(d),
+                }
+                continue;
+            }
             let part = Path { segs: vec![Seg { name: i.name.clone(), call: None }], span: i.name.span.clone() };
             self.places.push(Place { prefix: scope.prefix.clone(), part, hint: n.clone() });
         }
@@ -1530,7 +1546,20 @@ impl<'p> Elab<'p> {
                     }
                 })
                 .collect();
-            let taken: Vec<usize> = wired.keys().copied().collect();
+            let mut away: BTreeMap<usize, String> = wired.iter().map(|(p, at)| (*p, format!("is wired in line {}", at.line))).collect();
+            // A crystal keeps its pins, also where the source has forgotten it: the check says so then.
+            for need in &def.needs {
+                let Need::Crystal { pins: (a, b), param } = *need else { continue };
+                let param = &template.params[param];
+                if let Some(ParamValue::Num(hertz)) = self.parts[part].given.get(&param.name).or(param.default.as_ref())
+                    && hertz.value > 0.0
+                {
+                    for pin in [a, b] {
+                        away.entry(pin).or_insert_with(|| format!("is for the crystal of `{}`", param.name));
+                    }
+                }
+            }
+            let taken: Vec<usize> = away.keys().copied().collect();
             let show = |i: usize| format!("{}({})", requests[i].interface.name(), requests[i].label);
             match pins::assign(def, &requests, &taken) {
                 Ok(a) => {
@@ -1569,12 +1598,12 @@ impl<'p> Elab<'p> {
                         }
                     }
                 }
-                Err(f) => self.diags.push(self.pin_failure(def, &requests, &ids, &wired, f)),
+                Err(f) => self.diags.push(self.pin_failure(def, &requests, &ids, &away, f)),
             }
         }
     }
 
-    fn pin_failure(&self, def: &PartDef, requests: &[Request], ids: &[usize], wired: &BTreeMap<usize, &Span>, f: Failure) -> Diag {
+    fn pin_failure(&self, def: &PartDef, requests: &[Request], ids: &[usize], away: &BTreeMap<usize, String>, f: Failure) -> Diag {
         let show = |i: usize| format!("{}({})", requests[i].interface.name(), requests[i].label);
         let at = |i: usize| &self.requests[ids[i]].span;
         match f {
@@ -1586,12 +1615,12 @@ impl<'p> Elab<'p> {
                 let f = pins::function(def, r.interface).unwrap();
                 let names = |m: &FunctionMap| m.show_pins(def, "+");
                 let mut ways: Vec<String> = Vec::new();
-                let mut blocked: BTreeMap<usize, &Span> = BTreeMap::new();
+                let mut blocked: BTreeMap<usize, &str> = BTreeMap::new();
                 for m in f.maps.iter().filter(|m| pins::obeys(f, m, &r.fixed)) {
                     if !ways.contains(&names(m)) {
                         ways.push(names(m));
                     }
-                    blocked.extend(m.pins.iter().flatten().filter_map(|p| Some((*p, *wired.get(p)?))));
+                    blocked.extend(m.pins.iter().flatten().filter_map(|p| Some((*p, away.get(p)?.as_str()))));
                 }
                 if ways.is_empty() {
                     let mut all: Vec<String> = f.maps.iter().map(names).collect();
@@ -1602,8 +1631,7 @@ impl<'p> Elab<'p> {
                         all.join(", ")
                     ));
                 }
-                let in_the_way: Vec<String> =
-                    blocked.iter().map(|(p, s)| format!("{} is wired in line {}", def.pins[*p].name, s.line)).collect();
+                let in_the_way: Vec<String> = blocked.iter().map(|(p, why)| format!("{} {why}", def.pins[*p].name)).collect();
                 Diag::error("E060", format!("{} needs {}, but {}", show(request), ways.join(" or "), in_the_way.join(" and ")))
                     .at(at(request))
                     .help("free one of these pins, or ask for all functions by name and let the compiler choose")

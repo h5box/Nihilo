@@ -12,3 +12,6 @@ Lm5069,operating,VIN,9V,80V,4
 Lm5069,theta-ja,,,156C/W,4
 Lm5069,junction,,,150C,4
 Lm5069,esd-hbm,,,2kV,4
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Lm5069,ambient,,-40C,125C,32
+# only as Op Temp in the ordering table

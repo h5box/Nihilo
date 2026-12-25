@@ -23,6 +23,10 @@ typedef struct motor {
     double angle, speed;  /* rad, rad/s */
     double amps;          /* in the winding */
     double winding, body; /* C */
+    /* What the last step was made of: the torque of the winding, and what rubs, which only slows down. */
+    double drive;   /* Nm, in front of the losses */
+    double dry;     /* Nm, with what the gearbox keeps */
+    double viscous; /* Nm s/rad, with what the winding brakes by itself */
 } motor;
 
 /* What hangs on the shaft. */
@@ -47,8 +51,9 @@ static double motor_ohms(const motor_kind *k, const motor *m) {
     return k->ohms * (1 + PER_KELVIN * (m->winding - 25));
 }
 
-/* The speed after `dt` if the shaft moves towards `way`, and that is what it does: 0 if not. */
-static double moves(const motor_kind *k, const motor *m, const shaft_load *l, double drive, double drag, double way,
+/* The speed after `dt` if the shaft moves towards `way`, and that is what it does: 0 if not. Notes
+ * what rubs meanwhile. */
+static double moves(const motor_kind *k, motor *m, const shaft_load *l, double drive, double drag, double way,
                     double dt) {
     /* Torque that goes out costs more in front of the gearbox, what comes in brings less. */
     double share = 1 / (1 - k->loss), speed = 0;
@@ -56,6 +61,7 @@ static double moves(const motor_kind *k, const motor *m, const shaft_load *l, do
         double mass = (k->inertia + share * l->inertia) / dt;
         speed = (mass * m->speed + drive + share * l->torque - way * k->friction) / (mass + drag);
         double out = l->inertia * (speed - m->speed) / dt - l->torque;
+        m->dry = k->friction + fabs((share - 1) * out);
         if (way * out >= 0)
             break;
         share = 1 - k->loss;
@@ -76,6 +82,8 @@ static void motor_step(const motor_kind *k, motor *m, const shaft_load *l, bridg
     double drive = k->kt * volts * closed, drag = k->kt * k->kt * closed + k->viscous;
     double way = m->speed != 0 ? m->speed : drive + l->torque;
     way = way > 0 ? 1 : -1;
+    m->drive = drive;
+    m->viscous = drag;
     double speed = moves(k, m, l, drive, drag, way, dt);
     /* It comes to a stand on the way: then it stays there, or turns round. */
     m->speed = speed != 0 ? speed : moves(k, m, l, drive, drag, -way, dt);

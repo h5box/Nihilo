@@ -1,4 +1,4 @@
-// Three cells feed a small load through a P-channel transistor that keeps them out when they lie wrong.
+// Two cells feed a resistor, and three a small load through a P-channel transistor that keeps them out when they lie wrong.
 use passive
 use battery/aaa-holder
 use transistor/ao3401a
@@ -8,6 +8,7 @@ device HolderTest {
     net CELLS 4.5V
     net SAFE 4.5V
     net GATE
+    net PAIR 3V
     net GND ground
     h: AaaHolder3
     h.PLUS -- CELLS
@@ -16,14 +17,21 @@ device HolderTest {
     q.D -- CELLS
     q.S -- SAFE
     q.G -- GATE -- r1: Res(10k) -- GND
+    two: AaaHolder2
+    two.PLUS -- PAIR
+    two.MINUS -- GND
+    PAIR -- r3: Res(1k) -- GND
     SAFE -- r2: Res(1k) -- GND
     SAFE -- c1: Cap(10uF, volts: 25V) -- GND
     harness {
         cells: AaaCells(3)
         cells.P -- CELLS
         cells.N -- GND
+        pair: AaaCells(2)
+        pair.P -- PAIR
+        pair.N -- GND
     }
-    board { size 70mm x 50mm }
+    board { size 70mm x 80mm }
 }
 
 scenario handled for 0.4s {
@@ -35,4 +43,5 @@ scenario handled for 0.4s {
     expect volts CELLS -4.57V..-4.5V from 0.21s to 0.29s
     expect volts SAFE -0.1V..0.1V from 0.25s to 0.29s
     expect volts SAFE 4.4V..4.57V from 0.32s
+    expect volts PAIR 2.95V..3.05V from 10ms
 }

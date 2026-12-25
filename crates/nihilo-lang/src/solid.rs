@@ -8,6 +8,7 @@ use crate::partdef::PartTemplate;
 use crate::read::{Args, Words, each_node, once, quantity, unknown, wrong};
 use nihilo_ir::assembly::Stock;
 use nihilo_ir::gear::{Cycloid, GearPart};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::sheet::Flange;
 use nihilo_ir::solid::{
     Between, Bought, Feature, Flat, Form, Geared, Load, Loop, MATERIALS, Made, Material, Pose, Push, Screwed, SolidSpec, THREADS, Work,
@@ -696,7 +697,7 @@ fn places(a: &mut Args, frame: &Frame, flat: &Flat) -> Read<Vec<Pose>> {
         pattern = (0..count)
             .map(|i| {
                 let angle = (start + 360.0 * f64::from(i) / f64::from(count)).to_radians();
-                [across / 2.0 * angle.cos(), across / 2.0 * angle.sin()]
+                [across / 2.0 * angle.cos_(), across / 2.0 * angle.sin_()]
             })
             .collect();
     } else if a.eat("grid") {

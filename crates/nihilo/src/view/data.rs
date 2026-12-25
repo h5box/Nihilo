@@ -205,6 +205,8 @@ pub struct PartText<'a> {
     pub outside: bool,
     /// Bought and soldered by whoever orders.
     pub own: bool,
+    /// Whoever orders has it already.
+    pub owned: bool,
     pub below: bool,
     /// Price of one piece in this order, accessories included.
     pub usd: Option<f64>,
@@ -247,6 +249,7 @@ fn parts<'a>(s: &Scene<'a>) -> Vec<PartText<'a>> {
             lcsc: p.source.lcsc.as_deref(),
             outside,
             own: own.contains_key(&p.refdes),
+            owned: p.source.owned,
             below: s.layout.and_then(|l| l.placement(id)).map_or(d.is_below(id), |p| p.face == Face::Bottom),
             usd: if outside { None } else { price(&lines, &p.refdes) },
             heat: warm.get(&id).copied(),

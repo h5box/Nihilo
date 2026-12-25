@@ -48,6 +48,26 @@ fn it_is_bought_and_not_placed() {
     assert_eq!((line.buy, line.usd, line.source.supplier.as_deref()), (3, Some(3.0 * 1.2), Some("Motor shop")));
 }
 
+/// It stays in the circuit; nobody buys it, and what it is worth is still known.
+#[test]
+fn what_is_there_already_costs_nothing() {
+    let owned = WIRED.replace("motor: Motor", "motor: Motor { owned }").replace("v: Res(1k)", "v: Res(1k) { owned; near plug }");
+    let d = built(MOTOR, &owned, "").unwrap();
+    let bom = d.bom(3);
+    let line = bom.iter().find(|l| l.source.mpn == "M-130").unwrap();
+    assert_eq!((line.count, line.buy, line.unit_usd, line.usd), (1, 0, Some(1.2), Some(0.0)));
+    let (v, plug) = (d.part_by_path("v").unwrap(), d.part_by_path("plug").unwrap());
+    // The assembler has no way to get it.
+    assert_eq!([v, plug].map(|p| (d.parts[p].source.owned, d.fitted_by_factory(p))), [(true, false), (false, d.fitted_by_factory(plug))]);
+    let plain = built(MOTOR, WIRED, "").unwrap();
+    assert!(plain.fitted_by_factory(plain.part_by_path("v").unwrap()));
+    let resistor = plain.bom(3).iter().find(|l| l.refdes == ["R1"]).unwrap().usd.unwrap() / 3.0;
+    let saved = plain.parts_usd(3).unwrap() - d.parts_usd(3).unwrap();
+    assert!((saved - 1.2 - resistor).abs() < 1e-12, "{saved}");
+    let wrong = built(MOTOR, &WIRED.replace("motor: Motor", "motor: Motor { owned 2 }"), "").unwrap_err();
+    assert!(wrong.starts_with("E021"), "{wrong}");
+}
+
 #[test]
 fn it_has_no_place() {
     for place in ["place motor at 10mm 10mm", "place v near motor.A", "place v near motor"] {

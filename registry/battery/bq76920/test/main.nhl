@@ -48,7 +48,6 @@ device Test {
     d.REGSRC -- BAT
     d.REGSRC -- creg: Cap(1uF, 50V) -- GND
     d.REGOUT -- REG -- cout: Cap(4.7uF) -- GND
-    d.CAP1 -- ccap1: Cap(1uF) -- GND
     d.TS1 -- T1
     d.ALERT -- ALERT -- ra: Res(1M) -- GND
     d.SRP -- GND

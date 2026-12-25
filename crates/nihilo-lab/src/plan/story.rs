@@ -3,6 +3,7 @@
 
 use super::text;
 use super::words::{self, Words};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 
 /// Something happens, and then something is to be seen.
@@ -113,6 +114,7 @@ pub fn written(d: &Design, action: &Action) -> String {
             format!("set {} for {}", value(*part, stimulus, *v), format_si(*hold, Unit::Second))
         }
         Action::Send { part, bytes } => format!("send {} {:?}", d.parts[*part].path, String::from_utf8_lossy(bytes)),
+        Action::Hang { part } => format!("hang {}", d.parts[*part].path),
         Action::Ambient { celsius, .. } => format!("ambient {}", format_si(*celsius, Unit::Celsius)),
     }
 }
@@ -122,7 +124,7 @@ fn of_the_world(d: &Design, action: &Action) -> bool {
     match action {
         Action::Set { part, .. } | Action::Pulse { part, .. } => !d.def(*part).on_board(),
         Action::Ambient { .. } => true,
-        Action::Send { .. } => false,
+        Action::Send { .. } | Action::Hang { .. } => false,
     }
 }
 
@@ -233,7 +235,7 @@ impl Line {
 
     /// Worth of the last digit of every number.
     pub fn resolution(&self) -> Vec<f64> {
-        let last = |t: &str| 10f64.powi(-(t.split_once('.').map_or(0, |(_, decimals)| decimals.len()) as i32));
+        let last = |t: &str| 10f64.powi_(-(t.split_once('.').map_or(0, |(_, decimals)| decimals.len()) as i32));
         self.pieces.iter().filter(|p| p.1).map(|p| last(&p.0)).collect()
     }
 }

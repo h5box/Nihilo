@@ -3,6 +3,7 @@
 //! powers, which are straight lines there, so the process has a linear trend.
 
 use nihilo_ir::Range;
+use nihilo_ir::math::Exact as _;
 
 /// Points in the unit cube, one coordinate for each variable.
 pub type Point = Vec<f64>;
@@ -40,10 +41,10 @@ const MOST: usize = 160;
 
 impl Kernel {
     fn of(&self, a: &[f64], b: &[f64]) -> f64 {
-        let r2: f64 = a.iter().zip(b).zip(&self.lengths).map(|((x, y), l)| ((x - y) / l).powi(2)).sum();
+        let r2: f64 = a.iter().zip(b).zip(&self.lengths).map(|((x, y), l)| ((x - y) / l).powi_(2)).sum();
         let r = (5.0 * r2).sqrt();
         let trend: f64 = a.iter().zip(b).map(|(x, y)| (x - 0.5) * (y - 0.5)).sum();
-        (1.0 + r + r * r / 3.0) * (-r).exp() + TREND * trend + TREND
+        (1.0 + r + r * r / 3.0) * (-r).exp_() + TREND * trend + TREND
     }
 }
 
@@ -55,10 +56,10 @@ impl Model {
         let points: Vec<Point> = some.iter().map(|&i| points[i].clone()).collect();
         let values: Vec<f64> = some.iter().map(|&i| values[i]).collect();
         let logarithmic = values.iter().all(|v| *v > 0.0);
-        let ys: Vec<f64> = values.iter().map(|v| if logarithmic { v.ln() } else { *v }).collect();
+        let ys: Vec<f64> = values.iter().map(|v| if logarithmic { v.ln_() } else { *v }).collect();
         let n = ys.len() as f64;
         let mean = ys.iter().sum::<f64>() / n;
-        let scale = (ys.iter().map(|y| (y - mean).powi(2)).sum::<f64>() / n).sqrt();
+        let scale = (ys.iter().map(|y| (y - mean).powi_(2)).sum::<f64>() / n).sqrt();
         let scale = if scale > 1e-12 * mean.abs().max(1e-300) { scale } else { 1.0 };
         let ys: Vec<f64> = ys.iter().map(|y| (y - mean) / scale).collect();
 
@@ -118,13 +119,13 @@ impl Model {
     pub fn natural(&self, value: f64) -> f64 {
         match self.logarithmic {
             true if value <= 0.0 => f64::NEG_INFINITY,
-            true => value.ln(),
+            true => value.ln_(),
             false => value,
         }
     }
 
     pub fn back(&self, natural: f64) -> f64 {
-        if self.logarithmic { natural.exp() } else { natural }
+        if self.logarithmic { natural.exp_() } else { natural }
     }
 }
 
@@ -149,12 +150,12 @@ impl Solved {
             }
             let square: f64 = row[..i].iter().map(|a| a * a).sum();
             row[i] = (row[i] - square).max(NUGGET * 0.1).sqrt();
-            logs += row[i].ln();
+            logs += row[i].ln_();
             root.push(row);
         }
         let half = forward(&root, ys);
         let variance = (half.iter().map(|v| v * v).sum::<f64>() / n as f64).max(1e-9);
-        let likelihood = -0.5 * n as f64 * variance.ln() - logs;
+        let likelihood = -0.5 * n as f64 * variance.ln_() - logs;
         Solved { weights: backward(&root, half), root, variance, likelihood }
     }
 }
@@ -185,7 +186,7 @@ fn backward(root: &[Vec<f64>], mut b: Vec<f64>) -> Vec<f64> {
 pub fn below(x: f64) -> f64 {
     let t = 1.0 / (1.0 + 0.2316419 * x.abs());
     let poly = t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
-    let tail = (-0.5 * x * x).exp() / (2.0 * std::f64::consts::PI).sqrt() * poly;
+    let tail = (-0.5 * x * x).exp_() / (2.0 * std::f64::consts::PI).sqrt() * poly;
     if x >= 0.0 { 1.0 - tail } else { tail }
 }
 
@@ -200,21 +201,21 @@ mod tests {
     /// A law of powers, as circuits have them, from a few measurements.
     #[test]
     fn learns_powers() {
-        let law = |x: &[f64]| (3.0 * x[0] - 2.0 * x[1] - 5.0).exp();
+        let law = |x: &[f64]| (3.0 * x[0] - 2.0 * x[1] - 5.0).exp_();
         let points: Vec<Point> = grid(9).into_iter().step_by(11).collect();
         let values: Vec<f64> = points.iter().map(|p| law(p)).collect();
         let m = Model::fit(&points, &values).unwrap();
         for x in grid(9) {
             let (y, sd) = m.at(&x);
             assert!((m.back(y) / law(&x) - 1.0).abs() < 0.05, "{x:?}: {} against {}", m.back(y), law(&x));
-            assert!((y - law(&x).ln()).abs() < 3.0 * sd + 1e-3, "{x:?}: {y} within {sd} of {}", law(&x).ln());
+            assert!((y - law(&x).ln_()).abs() < 3.0 * sd + 1e-3, "{x:?}: {y} within {sd} of {}", law(&x).ln_());
         }
     }
 
     /// Certain where it has been, doubtful elsewhere, and right within its doubts.
     #[test]
     fn knows_what_it_does_not_know() {
-        let law = |x: &[f64]| 2.0 + (4.0 * x[0]).sin() * (3.0 * x[1]).cos();
+        let law = |x: &[f64]| 2.0 + (4.0 * x[0]).sin_() * (3.0 * x[1]).cos_();
         let points: Vec<Point> = grid(12).into_iter().step_by(5).collect();
         let values: Vec<f64> = points.iter().map(|p| law(p)).collect();
         let m = Model::fit(&points, &values).unwrap();
@@ -222,7 +223,7 @@ mod tests {
             let (y, sd) = m.at(p);
             assert!((m.back(y) - v).abs() < 1e-2 && sd < 0.01, "{p:?} {y} {v} {sd}");
         }
-        let wrong = grid(12).iter().filter(|x| (m.at(x).0 - law(x).ln()).abs() > 3.0 * m.at(x).1 + 1e-3).count();
+        let wrong = grid(12).iter().filter(|x| (m.at(x).0 - law(x).ln_()).abs() > 3.0 * m.at(x).1 + 1e-3).count();
         assert!(wrong <= 3, "{wrong} of 144 lie beyond three standard deviations");
         assert!(m.at(&[0.5, 0.5]).1 < m.at(&[3.0, 3.0]).1);
     }
@@ -232,7 +233,7 @@ mod tests {
     #[test]
     fn a_few_runs_prove_nothing() {
         let points: Vec<Point> = [[0.1, 0.0], [0.3, 0.3], [0.5, 0.0], [0.7, 0.3], [0.9, 0.0]].map(Vec::from).to_vec();
-        let values: Vec<f64> = points.iter().map(|p| (3.0 * p[0]).exp()).collect();
+        let values: Vec<f64> = points.iter().map(|p| (3.0 * p[0]).exp_()).collect();
         let m = Model::fit(&points, &values).unwrap();
         let sd = |x: &[f64]| m.at(x).1;
         assert!(sd(&[0.4, 1.0]) > 0.1, "{} so far away", sd(&[0.4, 1.0]));

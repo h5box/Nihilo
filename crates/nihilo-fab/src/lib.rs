@@ -1,5 +1,6 @@
 //! From a design to a board: placement, routing, design rules, factory files,
 //! cost. The rules and formats are in docs/FAB.md.
+#![deny(clippy::disallowed_methods)]
 
 mod assembly;
 mod bodies;
@@ -17,7 +18,7 @@ mod sheet;
 mod zip;
 
 pub use bodies::{Bodies, OwnSolid};
-pub use cost::cost;
+pub use cost::{OWNED, cost};
 pub use drc::drc;
 pub use kicad::kicad_project;
 pub use layout::{LayoutOptions, Shown, layout, layout_for, remarks, route, route_cool};

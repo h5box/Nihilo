@@ -13,6 +13,7 @@ use crate::search::{Fit, SAME, Slack, Where, placed, turn};
 use crate::silk::Writing;
 use crate::values::size_code;
 use nihilo_geom::Shape;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Diag, Diags, Face};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -358,7 +359,7 @@ fn patterns<T: PartialEq>(open: &[Open], of: impl Fn(Pattern) -> Option<T>) -> V
 /// Distance between two pads that lie in line with their own sides, and whether each is
 /// not longer than wide, seen from the other.
 fn across(a: &Land, b: &Land) -> Option<(f64, bool)> {
-    let angle = (b.at.1 - a.at.1).atan2(b.at.0 - a.at.0).to_degrees();
+    let angle = (b.at.1 - a.at.1).atan2_(b.at.0 - a.at.0).to_degrees();
     let mut facing = true;
     for l in [a, b] {
         let quarters = (turn(l.form.rot, angle) / 90.0).round();
@@ -374,7 +375,7 @@ fn across(a: &Land, b: &Land) -> Option<(f64, bool)> {
 /// What a part takes of the board that stands on two pads: these and its body.
 fn room(a: &Land, b: &Land, apart: &Apart) -> Vec<Shape> {
     let middle = ((a.at.0 + b.at.0) / 2.0, (a.at.1 + b.at.1) / 2.0);
-    let angle = (b.at.1 - a.at.1).atan2(b.at.0 - a.at.0).to_degrees();
+    let angle = (b.at.1 - a.at.1).atan2_(b.at.0 - a.at.0).to_degrees();
     let wide = a.form.w.max(a.form.h);
     let pads = (distance(a.at, b.at) + wide, wide);
     [Some(pads), apart.body].into_iter().flatten().map(|size| Shape::rect(middle, size, angle, 0.0)).collect()

@@ -5,6 +5,7 @@ use crate::parser::{Arg, Node as Syntax, Value};
 use crate::partdef::{ParamValue, SIDES, same};
 use crate::read::{Args, Words, each_node, quantity, range, unknown, wrong};
 use crate::scenario::{find_net, find_part};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -428,7 +429,7 @@ pub fn finish_board(b: &mut BoardSpec, stated: &Stated, diags: &mut Diags) {
             diags.push(Diag::error("C030", format!("the hole at {} {what}", spot(h))).at_opt(stated.get(&hole_name(i))).help(help));
         }
         for (k, other) in b.holes.iter().enumerate().skip(i + 1) {
-            let left = (h.x_mm - other.x_mm).hypot(h.y_mm - other.y_mm) - (h.drill_mm + other.drill_mm) / 2.0;
+            let left = (h.x_mm - other.x_mm).hypot_(h.y_mm - other.y_mm) - (h.drill_mm + other.drill_mm) / 2.0;
             if left < web - ROUNDING_MM {
                 let what = if left <= 0.0 { "run into each other".into() } else { format!("are {} mm apart", short(left)) };
                 let help = format!("the wall between them needs {web} mm: leave one of them out, or move it");

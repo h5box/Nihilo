@@ -1,8 +1,8 @@
 //! `machine` blocks: devices on bodies, with joints, cables and stops.
 
 use crate::parser::{Arg, Instance, Node as Syntax, Seg, StmtKind, Value, Word, parse};
-use crate::project::{MachineProject, Project, stays_inside};
-use crate::read::{Args, Words, closest, each_node, once, quantity, range, unknown, wrong};
+use crate::project::{MachineProject, Project};
+use crate::read::{Args, Words, closest, each_node, once, quantity, range, said_once, unknown, with_beginnings, wrong};
 use crate::scenario::{device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus};
 use crate::{Compiled, compile};
 use nihilo_ir::machine::*;
@@ -54,7 +54,7 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
     if diags.has_errors() {
         return CompiledMachine { machine: None, diags, sources, devices, bodies: None };
     }
-    let (mut machine, mut scenarios, mut packages, mut own) = (None, Vec::new(), Vec::new(), Vec::new());
+    let (mut machine, mut scenarios, mut packages, mut own, mut beginnings) = (None, Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut shelf: Option<Result<Project, Diags>> = None;
     for s in stmts {
         let StmtKind::Node(n) = s.kind else {
@@ -75,10 +75,11 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
                 }
             }
             "scenario" => scenarios.push(n),
+            "before" => beginnings.push(n),
             "solid" | "gear" | "assembly" => own.push(n),
             "machine" if machine.is_some() => diags.push(Diag::error("E041", "a project has exactly one `machine`").at(&n.head.span)),
             "machine" => machine = Some(n),
-            _ => diags.push(unknown(&n.head, &file, &["use", "machine", "scenario", "solid", "gear", "assembly"])),
+            _ => diags.push(unknown(&n.head, &file, &["use", "machine", "scenario", "before", "solid", "gear", "assembly"])),
         }
     }
     let bodies = if packages.is_empty() && own.is_empty() {
@@ -87,6 +88,7 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
         bodies(shelf.unwrap_or_else(|| project.packages()), &file, &packages, own, &mut sources, &mut diags)
     };
     let broken = devices.iter().any(|u: &Used| u.compiled.design.is_none());
+    let scenarios = with_beginnings(scenarios, beginnings, &mut diags);
     let machine = match machine {
         None => {
             diags.push(Diag::error("E022", format!("{file} has no `machine {{ .. }}` block")));
@@ -108,6 +110,7 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
             Some(b.m)
         }
     };
+    said_once(&mut diags);
     let machine = machine.filter(|_| !diags.has_errors());
     CompiledMachine { machine, diags, sources, devices, bodies }
 }
@@ -141,11 +144,14 @@ fn use_device(project: &MachineProject, place: &str, at: &Span, devices: &mut Ve
     if devices.iter().any(|u| u.place == place) {
         return diags.push(Diag::error("E041", format!("`use {place}` stands here twice")).at(at));
     }
-    let dir = project.root.join(place);
-    if !stays_inside(place) || !dir.join(crate::MANIFEST_FILE).is_file() {
+    let Some(dir) = project.device_dir(place).filter(|dir| dir.join(crate::MANIFEST_FILE).is_file()) else {
         let e = Diag::error("E010", format!("there is no device in {place}")).at(at);
-        return diags.push(e.help(format!("a machine uses projects below its own directory: {place}/{}", crate::MANIFEST_FILE)));
-    }
+        let file = crate::MANIFEST_FILE;
+        return diags.push(e.help(match project.manifest.devices.get(place) {
+            Some(dir) => format!("`devices` in {file} says that it is in {dir}, and there is no {dir}/{file}"),
+            None => format!("a machine uses projects below its own directory: {place}/{file}. `devices` in its {file} names others"),
+        }));
+    };
     match Project::load(&dir) {
         Ok(p) => {
             let compiled = compile(&p);
@@ -211,6 +217,13 @@ fn empty(p: &MachineProject, devices: &[Used]) -> Machine {
         limits: MachineLimits::default(),
         body: None,
     }
+}
+
+/// One action as a scenario of a machine writes it, such as `press hub/sw for 80ms`, for a machine that runs already.
+pub fn machine_action(text: &str, m: &Machine) -> Result<MachineAction, Diag> {
+    let one = crate::scenario::alone(text)?;
+    let builder = Builder { m: m.clone(), types: Vec::new(), bodies: Vec::new(), diags: &mut Diags::default() };
+    Ok(builder.step(0.0, &one)?.action)
 }
 
 struct Builder<'a> {
@@ -1078,7 +1091,7 @@ impl Builder<'_> {
     }
 
     fn scenario(&mut self, n: &Syntax, text: impl Fn(&Span) -> String) {
-        const KNOWN: &[&str] = &["ambient", "pose", "at", "expect"];
+        const KNOWN: &[&str] = &["ambient", "pose", "at", "expect", "before"];
         let mut a = Args::new(n);
         let head = (|| {
             let name = self.named(&mut a, "a name", self.m.scenarios.iter().map(|s| s.name.clone()).collect())?;
@@ -1200,7 +1213,7 @@ impl Builder<'_> {
                 let celsius = a.quantity(Measure::Celsius)?;
                 MachineAction::Ambient { celsius, over: if a.eat("over") { a.positive(Measure::Second)? } else { 0.0 } }
             }
-            "set" | "pulse" | "press" | "send" => {
+            "set" | "pulse" | "press" | "send" | "hang" => {
                 let arg = a.next("a part of a unit")?;
                 let e = wrong(arg, "a part of a unit");
                 return Err(e.help(format!("the unit comes first: `{} hub/..`", n.head.text)));
@@ -1328,7 +1341,7 @@ impl Builder<'_> {
     }
 }
 
-const ACTIONS: &[&str] = &["block", "release", "load", "push", "cut", "stop", "ambient", "set", "pulse", "press", "send"];
+const ACTIONS: &[&str] = &["block", "release", "load", "push", "cut", "stop", "ambient", "set", "pulse", "press", "send", "hang"];
 
 /// No further argument; the block is read by the caller.
 fn finished(a: &Args) -> Result<(), Diag> {

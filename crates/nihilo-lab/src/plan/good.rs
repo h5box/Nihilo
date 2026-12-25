@@ -40,11 +40,11 @@ pub fn tried(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn
 /// the readings of all moments at which he may come to it. Instruments are read all the
 /// time after the last step that every plan has, and what else is left as much later as
 /// the steps before take him. And the [pace](Bench::pace) of the board.
-fn unhurried(good: &Stand, all: &[Candidate]) -> Result<(Vec<Vec<Reading>>, f64), Diag> {
+fn unhurried(good: &Stand, all: &[Candidate], room: Room) -> Result<(Vec<Vec<Reading>>, f64), Diag> {
     let action = |i: usize| &all[i].step.action;
     let meter = |i: &usize| matches!(action(*i), TestAction::MeasureVolts { .. } | TestAction::MeasureSupplyAmps { .. });
     let still = |i: &usize| matches!(action(*i), TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
-    let mut b = Bench::new(good, &good.design, Room::USUAL)?;
+    let mut b = Bench::new(good, &good.design, room)?;
     let mut read = vec![Vec::new(); all.len()];
     let steps: Vec<usize> = (0..all.len()).filter(|i| !still(i)).collect();
     for part in steps.chunk_by(|_, next| !all[*next].needed) {
@@ -68,6 +68,8 @@ fn unhurried(good: &Stand, all: &[Candidate]) -> Result<(Vec<Vec<Reading>>, f64)
 /// What to do with a good board.
 enum Board {
     Unhurried,
+    /// The same, at a computer that takes so long to open the port of the board.
+    Opened(f64),
     /// A run of the matrix.
     Run(usize),
     /// Somewhere in [`Surroundings::places`].
@@ -89,16 +91,23 @@ pub fn ranges(
 ) -> Result<(Ranges, f64), Diags> {
     let factors = around.factors;
     let runs = spread::runs(factors.len());
+    let climbs = climbing(good, all)?;
     let steps: Vec<TestAction> = all.iter().map(|c| c.step.action.clone()).collect();
     let quick = quick(all);
     // The slow one takes longest, so it starts first.
     let places = around.places();
     let placed = places.len();
-    let boards: Vec<Board> =
-        std::iter::once(Board::Unhurried).chain(places.into_iter().map(Board::Placed)).chain((0..runs).map(Board::Run)).collect();
+    let opens = [station::OPENS_FROM, station::OPENS_BY].into_iter().filter(|_| good.usb);
+    let computers = opens.clone().count();
+    let boards: Vec<Board> = std::iter::once(Board::Unhurried)
+        .chain(opens.map(Board::Opened))
+        .chain(places.into_iter().map(Board::Placed))
+        .chain((0..runs).map(Board::Run))
+        .collect();
     let one = |board: &Board| {
         let board = match board {
-            Board::Unhurried => return unhurried(good, all),
+            Board::Unhurried => return unhurried(good, all, Room::USUAL),
+            Board::Opened(opens) => return unhurried(good, all, Room { opens: *opens, ..Room::USUAL }),
             Board::Placed(place) => {
                 let (readings, pace) = around.run(good, &steps, place)?;
                 return Ok((readings.into_iter().map(|r| vec![r]).collect(), pace));
@@ -116,6 +125,7 @@ pub fn ranges(
     let pace = paces.into_iter().fold(0.0, f64::max);
     let mut done = done.into_iter();
     let slow = done.next().unwrap_or_default();
+    let opened: Vec<Vec<Vec<Reading>>> = done.by_ref().take(computers).collect();
     let mut readings = done.map(|board| board.into_iter().flatten().collect::<Vec<Reading>>());
     let placed: Vec<Vec<Reading>> = readings.by_ref().take(placed).collect();
     let readings: Vec<Vec<Reading>> = readings.collect();
@@ -156,9 +166,16 @@ pub fn ranges(
                 continue;
             }
         };
+        if let Some(r) = opened.iter().flat_map(|board| &board[i]).find(|r| !passes(action, r)) {
+            leave_out(
+                format!("with a computer that finds the port of the board sooner or later than usual, one reads {}", r.show(action)),
+                "",
+            );
+            continue;
+        }
         let count = numbers[0].len();
         let mut later = Vec::new();
-        for r in &slow[i] {
+        for r in slow[i].iter().chain(opened.iter().flat_map(|board| &board[i])) {
             later.push(limits::numbers(r).filter(|n| passes(action, r) && n.len() == count).ok_or(r));
         }
         let later: Vec<Vec<f64>> = match later.into_iter().collect() {
@@ -178,7 +195,23 @@ pub fn ranges(
             let now = limits::asleep(&good.design, action, limits::spread(action, &column(k, &numbers), factors));
             limits::at_any_moment(action, now, &column(k, &later), digit(k))
         };
-        let spreads: Vec<Spread> = (0..count).map(one).collect();
+        let mut spreads: Vec<Spread> = (0..count).map(one).collect();
+        if let (true, TestAction::MeasureOhms { from, to, after_seconds, .. }) = (climbs.contains(&i), action) {
+            let jobs: Vec<usize> = (0..runs).collect();
+            let later = |run: &usize| {
+                let edge = |f: usize| if spread::at_high_edge(*run, f) { 1.0 } else { 0.0 };
+                let (board, room) = spread::board(&good.design, factors_of_all, true, edge);
+                let all = Bench::new(good, &board, room)?.lasting(*from, *to)?;
+                let all = all.into_iter().filter(|(t, _)| t >= after_seconds).map(|(_, ohms)| ohms);
+                // It may fall before it climbs.
+                Ok::<_, Diag>(all.fold((f64::INFINITY, 0.0), |(low, high), v| (v.min(low), v.max(high))))
+            };
+            let (lows, highs): (Vec<f64>, Vec<f64>) =
+                w.each(&jobs, later, |_, _| None)?.into_iter().collect::<Result<Vec<_>, Diag>>()?.into_iter().unzip();
+            let (low, high) = (limits::spread(action, &lows, factors).low, limits::spread(action, &highs, factors).high);
+            spreads[0].low = spreads[0].low.min(low);
+            spreads[0].high = if high >= station::LEAKY { OPEN_OHMS } else { spreads[0].high.max(high) };
+        }
         if c.signs.iter().zip(&spreads).any(|((_, sign), s)| !sign.holds(s.low, s.high)) {
             let who = blamed(&|k| c.signs.iter().zip(&numbers[k]).any(|((_, sign), v)| !sign.holds(*v, *v)));
             let why = match who {
@@ -216,6 +249,31 @@ pub fn ranges(
     }
     *all = only(all, &kept);
     Ok(((ranges, near), pace))
+}
+
+/// Finds the contacts at which the reading of a meter climbs long after it seems to stand
+/// still, as with a capacitor behind a diode, and says after how many seconds to read it: once
+/// it has come near its end, or soon if that takes too long. Even then a short is one.
+fn climbing(good: &Stand, all: &mut [Candidate]) -> Result<Vec<usize>, Diag> {
+    let mut found = Vec::new();
+    for (i, c) in all.iter_mut().enumerate() {
+        let TestAction::MeasureOhms { from, to, .. } = c.step.action else { continue };
+        let mut b = Bench::new(good, &good.design, Room::USUAL)?;
+        let Reading::Number(soon) = b.step(&c.step.action) else { continue };
+        let later = b.lasting(from, to)?;
+        if soon >= OPEN_OHMS || later.iter().all(|(_, v)| (v - soon).abs() <= station::ohms_error(soon)) {
+            continue;
+        }
+        let end = later.last().map_or(OPEN_OHMS, |x| x.1);
+        let near = |v: f64| v >= station::NEAR * end && v <= end / station::NEAR;
+        let wait = station::WAITS.into_iter().zip(&later).find(|(_, (_, v))| near(*v)).map_or(station::WAITS[0], |(t, _)| t);
+        if let TestAction::MeasureOhms { after_seconds, .. } = &mut c.step.action {
+            *after_seconds = wait;
+        }
+        c.seconds += wait;
+        found.push(i);
+    }
+    Ok(found)
 }
 
 /// The first step that somebody has to do something for. From there on the

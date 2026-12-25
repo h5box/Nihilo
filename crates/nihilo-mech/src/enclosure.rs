@@ -3,6 +3,7 @@
 //! To close it, lay the lid on its face, drop the plungers into their holes, the
 //! board onto the posts and the base onto the board, and drive in the screws.
 
+use nihilo_ir::math::Exact as _;
 mod buttons;
 mod doors;
 mod ears;
@@ -387,7 +388,7 @@ impl<'a> Case<'a> {
     /// is so far away that it cannot have to do with it.
     fn nearest(&self, at: Point) -> Option<PartId> {
         const FAR_MM: f64 = 10.0;
-        let gap = |i: &Item| (i.at.x_mm - at.0).hypot(i.at.y_mm - at.1) - i.body.size_mm.0.hypot(i.body.size_mm.1) / 2.0;
+        let gap = |i: &Item| (i.at.x_mm - at.0).hypot_(i.at.y_mm - at.1) - i.body.size_mm.0.hypot_(i.body.size_mm.1) / 2.0;
         let closest = |open: bool| {
             let some = self.items.iter().filter(|i| i.body.openings.is_empty() != open && gap(i) < FAR_MM);
             some.min_by(|a, b| gap(a).total_cmp(&gap(b))).map(|i| i.part)

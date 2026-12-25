@@ -7,6 +7,7 @@ use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::i_float::int::point::IntPoint;
 use i_triangle::int::triangulatable::IntTriangulatable;
 use nihilo_ir::Polygon;
+use nihilo_ir::math::Exact as _;
 
 /// Steps per millimetre: one nanometre.
 const SCALE: f64 = 1e6;
@@ -60,7 +61,7 @@ pub fn grow(a: &[Polygon], by: f64) -> Vec<Polygon> {
     // Each side sweeps a strip on the side where the area changes, up to the
     // tangents that round off the corner at its end. Strips share their corner
     // points, so an arc keeps its number of points.
-    let step = 2.0 * (r / (r + TOLERANCE_MM)).acos();
+    let step = 2.0 * (r / (r + TOLERANCE_MM)).acos_();
     let mut strips: Vec<Polygon> = Vec::new();
     for ring in a.iter().flat_map(|p| std::iter::once(&p.outer).chain(&p.holes)) {
         let n = ring.len();
@@ -73,15 +74,15 @@ pub fn grow(a: &[Polygon], by: f64) -> Vec<Polygon> {
         // first one of the strip after it.
         let corner = |i: usize| -> (Vec<Point>, Point) {
             let (q, m, k) = (ring[i], normal((i + n - 1) % n), normal(i));
-            let turn = cross(m, k).atan2(m.0 * k.0 + m.1 * k.1);
+            let turn = cross(m, k).atan2_(m.0 * k.0 + m.1 * k.1);
             if turn * by <= 0.0 {
                 return (vec![(q.0 + r * m.0, q.1 + r * m.1)], (q.0 + r * k.0, q.1 + r * k.1));
             }
             let steps = (turn.abs() / step).ceil();
-            let (start, half) = (m.1.atan2(m.0), turn / steps / 2.0);
-            let far = r / half.cos();
+            let (start, half) = (m.1.atan2_(m.0), turn / steps / 2.0);
+            let far = r / half.cos_();
             let tangents = (0..steps as usize).map(|j| start + (2 * j + 1) as f64 * half);
-            let rim: Vec<Point> = tangents.map(|t| (q.0 + far * t.cos(), q.1 + far * t.sin())).collect();
+            let rim: Vec<Point> = tangents.map(|t| (q.0 + far * t.cos_(), q.1 + far * t.sin_())).collect();
             let last = rim[rim.len() - 1];
             (rim, last)
         };

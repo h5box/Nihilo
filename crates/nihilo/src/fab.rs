@@ -7,6 +7,7 @@ use crate::stages::{Sound, attacked, covered, planned, sound};
 use crate::weight::Weight;
 use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_lab::{FIRST, RedteamOptions, Watch, sheet};
 use nihilo_lang::Found;
@@ -227,9 +228,10 @@ fn packed(s: Sound, mut k: Known, source: &Source) -> Done {
     let written = package(&s, &r, source, &page, &found)?.write(&s.project)?;
     view::write(&s.project, page.as_bytes())?;
     let text = format!(
-        "{}\nbuild/fab: {} files; order.md says how to order, `nihilo deploy` prepares it\n\
+        "{}\n{}build/fab: {} files; order.md says how to order, `nihilo deploy` prepares it\n\
          build/view.html: the page for whoever decides\n",
         report::short(d, &r),
+        unnamed_text(d, &r.layout),
         written.len()
     );
     let result = json!({ "files": written, "board": board(d, &r.layout, r.outside.as_ref(), r.weight.as_ref()), "cost": r.cost, "coverage": r.coverage.share() });
@@ -257,6 +259,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
         b["tracks_mm"].as_f64().unwrap_or(0.0),
         l.unrouted.len()
     );
+    text.push_str(&unnamed_text(&s.design, l));
     text.push_str(&report::size_and_cost(&s.design, cost, k.outside.as_ref(), k.weight.as_ref(), k.enclosure.is_some()));
     match worth(&s, l, &mut k.found, w) {
         Ok(c) => {
@@ -284,6 +287,20 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     Outcome { text, result: b, images, ..s.outcome(k.found) }
 }
 
+/// Parts whose name found no room on the board, by name.
+fn unnamed<'d>(d: &'d Design, l: &Layout) -> Vec<&'d str> {
+    let parts = l.placements.iter().map(|p| &d.parts[p.part].refdes[..]);
+    parts.filter(|name| !l.texts.iter().any(|t| t.text == *name)).collect()
+}
+
+fn unnamed_text(d: &Design, l: &Layout) -> String {
+    /// A line is enough: all of them are in what `--json` prints.
+    const SHOWN: usize = 12;
+    let all = unnamed(d, l);
+    let more = if all.len() > SHOWN { format!(" and {} more", all.len() - SHOWN) } else { String::new() };
+    if all.is_empty() { String::new() } else { format!("no room for the names of {}{more}\n", all[..all.len().min(SHOWN)].join(", ")) }
+}
+
 /// What the test of finished boards would find on this one, or why nobody can say. Who hears
 /// it here can still give the test more to go by.
 fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Coverage, String> {
@@ -302,7 +319,7 @@ fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Cove
 
 fn board(d: &Design, l: &Layout, outside: Option<&Outside>, weight: Option<&Weight>) -> Value {
     let um = |mm: f64| (mm * 1000.0).round() / 1000.0;
-    let length: f64 = l.tracks.iter().map(|t| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1)).sum();
+    let length: f64 = l.tracks.iter().map(|t| (t.to.0 - t.from.0).hypot_(t.to.1 - t.from.1)).sum();
     let place = |p: &Placement| json!({ "part": d.parts[p.part].path, "refdes": d.parts[p.part].refdes, "x_mm": um(p.x_mm), "y_mm": um(p.y_mm), "rot_deg": p.rot_deg, "layer": p.face });
     let outer = d.outer_mm().map(|(x, y, z)| [x, y, z].map(um));
     let window = |(p, deep): (PartId, f64)| (d.parts[p].path.clone(), json!(um(deep)));
@@ -314,7 +331,7 @@ fn board(d: &Design, l: &Layout, outside: Option<&Outside>, weight: Option<&Weig
         "tallest": d.tallest().map(|p| &d.parts[p].path),
         "windows_mm": d.windows_mm().into_iter().map(window).collect::<serde_json::Map<_, _>>(),
         "lights_mm": d.lights_mm().into_iter().map(light).collect::<serde_json::Map<_, _>>(),
-        "tracks_mm": um(length), "unrouted": l.unrouted.len(), "placements": l.placements.iter().map(place).collect::<Vec<_>>(),
+        "tracks_mm": um(length), "unrouted": l.unrouted.len(), "unnamed": unnamed(d, l), "placements": l.placements.iter().map(place).collect::<Vec<_>>(),
     })
 }
 

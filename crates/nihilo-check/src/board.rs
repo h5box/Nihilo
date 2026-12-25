@@ -3,6 +3,7 @@
 use crate::facts::Facts;
 use nihilo_geom::edge::{self, Fault};
 use nihilo_geom::{Shape, font, place, surface};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_mech::{AIR_MM, Reason, troubles};
 use std::collections::BTreeMap;
@@ -100,7 +101,7 @@ fn outline(d: &Design, out: &mut Diags) {
         let on_board = |p: &nihilo_geom::Point| (0.0..=w).contains(&p.0) && (0.0..=h).contains(&p.1);
         let Some((x, y)) = inside.filter(on_board).filter(|_| size > UNSEEN_MM2) else { continue };
         // Of two as near, the first one, whatever the last digits say.
-        let far = |c: &Corner| short((c.x_mm - x).hypot(c.y_mm - y));
+        let far = |c: &Corner| short((c.x_mm - x).hypot_(c.y_mm - y));
         let Some(i) = (0..b.outline.len()).min_by(|i, k| far(&b.outline[*i]).total_cmp(&far(&b.outline[*k]))) else { continue };
         let text = format!("no cutter gets into the outline at its corner {}", at(i));
         let help = format!(
@@ -392,7 +393,7 @@ fn fill(f: &Facts, out: &mut Diags) {
         let room = |p: &Pad| (p.w + 2.0 * place::EXCESS_MM) * (p.h + 2.0 * place::EXCESS_MM);
         needed[own.other().index()] += through.map(room).sum::<f64>();
     }
-    let holes: f64 = b.holes.iter().map(|h| h.keepout_mm.powi(2) * std::f64::consts::FRAC_PI_4).sum();
+    let holes: f64 = b.holes.iter().map(|h| h.keepout_mm.powi_(2) * std::f64::consts::FRAC_PI_4).sum();
     let cut: f64 = place::gone(b).iter().map(|c| nihilo_geom::area(&[c.polygon(0.01).into()])).sum();
     let usable = b.width_mm * b.height_mm - holes - cut;
     for (side, area) in [("top", needed[0]), ("bottom", needed[1])] {

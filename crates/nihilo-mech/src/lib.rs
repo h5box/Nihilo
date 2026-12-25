@@ -1,5 +1,6 @@
 //! Printed parts around the board. A part is built up in layers along z, which
 //! is also how it is printed; its side faces are planes and cylinders.
+#![deny(clippy::disallowed_methods)]
 
 mod boundary;
 mod device;

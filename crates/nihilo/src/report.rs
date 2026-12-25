@@ -4,6 +4,7 @@ use crate::fab::Results;
 use crate::outside::Outside;
 use crate::redteam::{judged, word};
 use crate::weight::Weight;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::fmt::Write as _;
 
@@ -92,6 +93,9 @@ pub fn size_and_cost(d: &Design, c: &CostReport, outside: Option<&Outside>, weig
     let items = std::iter::once(("parts", c.parts_usd)).chain(c.extras.iter().map(|x| (x.what.as_str(), x.usd)));
     let worth_a_word = items.filter(|(_, usd)| *usd >= 0.01).map(|(what, usd)| format!("{what} {usd:.2}"));
     let _ = writeln!(s, "          {}", worth_a_word.collect::<Vec<_>>().join(", "));
+    for x in c.extras.iter().filter(|x| x.what == nihilo_fab::OWNED) {
+        let _ = writeln!(s, "          {}: {}", x.what, x.basis);
+    }
     s
 }
 
@@ -117,7 +121,7 @@ fn standing_out(d: &Design) -> String {
 /// lights that hide first.
 fn hidden_lights(d: &Design) -> Option<String> {
     let lights: Vec<(PartId, f64, f64)> = d.lights_mm().into_iter().filter(|l| l.1 > 0.0).collect();
-    let steep = |l: &(PartId, f64, f64)| (l.2 / 2.0 / l.1).atan().to_degrees();
+    let steep = |l: &(PartId, f64, f64)| (l.2 / 2.0 / l.1).atan_().to_degrees();
     let (part, deep, hole) = *lights.iter().min_by(|a, b| steep(a).total_cmp(&steep(b)))?;
     let degrees = steep(&(part, deep, hole));
     let alike = lights.iter().filter(|l| steep(l) < degrees + 0.5).count() - 1;
@@ -218,7 +222,7 @@ fn board(d: &Design, r: &Results, s: &mut String) {
     let (b, l) = (&d.board, &r.layout);
     let _ = writeln!(
         s,
-        "\n## Board\n\n{} x {} x {} mm, {} layers of {}, {} parts, {} vias. All rules in the package's KiCad project hold.",
+        "\n## Board\n\n{} x {} x {} mm, {} layers of {}, {} parts, {} vias. Our own check found no error against the rules that the package's KiCad project states, letters included; KiCad itself was not asked.",
         b.width_mm,
         b.height_mm,
         b.thickness_mm,
@@ -508,6 +512,7 @@ mod tests {
             verdict: Verdict::Recovered,
             tolerated: Verdict::Recovered,
             findings: Vec::new(),
+            at: 0.0,
             reproduce: String::new(),
             waves: Vec::new(),
         };
@@ -590,6 +595,7 @@ mod tests {
                 judged_by: Some("start".into()),
                 judged_seconds: 1.0,
                 passed_over: Vec::new(),
+                at_work: Vec::new(),
             },
             plan: TestPlan::default(),
             coverage: Coverage {

@@ -13,6 +13,7 @@ use crate::purchase::{door_screws, magnets, owner, parts, screws};
 use nihilo_geom::copper::{Origin, holes};
 use nihilo_geom::surface::openings;
 use nihilo_geom::{Rect, place};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -516,7 +517,7 @@ impl<'a> Sheet<'a> {
     fn marked(&self, part: PartId) -> Option<&'a Pad> {
         let f = self.d.footprint(part);
         let (x, y) = f.pin1_mark?;
-        f.pads.iter().min_by(|a, b| (a.x - x).hypot(a.y - y).total_cmp(&(b.x - x).hypot(b.y - y)))
+        f.pads.iter().min_by(|a, b| (a.x - x).hypot_(a.y - y).total_cmp(&(b.x - x).hypot_(b.y - y)))
     }
 
     /// A pin in the words of a data sheet.
@@ -613,6 +614,7 @@ impl<'a> Sheet<'a> {
         let left = self.d.real_parts().filter(|(id, _)| self.d.def(*id).class != PartClass::TestPoint && !fitted.contains(id));
         let mut out: Vec<(PartId, &str)> = left
             .map(|(id, p)| match &p.source {
+                s if s.owned => (id, "you have it already"),
                 s if s.by_hand => (id, "fitted by hand"),
                 s if s.lcsc.is_none() => (id, "the factory has no number for it"),
                 s if s.cpl.is_none() => (id, "nobody knows how the factory draws it"),
@@ -629,16 +631,16 @@ impl<'a> Sheet<'a> {
         let own = self.own_parts();
         let beside: Vec<&str> =
             self.d.parts.iter().enumerate().filter(|(id, _)| self.d.def(*id).off_board).map(|(_, p)| p.refdes.as_str()).collect();
-        let (wired, bought): (Vec<_>, Vec<_>) = parts(&self.o)
-            .into_iter()
-            .filter(|p| !p.by_assembler)
-            .map(|p| p.line)
-            .partition(|b| b.refdes.iter().all(|r| beside.contains(&owner(r))));
+        let (there, wanted): (Vec<_>, Vec<_>) =
+            parts(&self.o).into_iter().filter(|p| !p.by_assembler).map(|p| p.line).partition(|b| b.source.owned);
+        let (wired, bought): (Vec<_>, Vec<_>) = wanted.into_iter().partition(|b| b.refdes.iter().all(|r| beside.contains(&owner(r))));
+        self.at_hand(p, &there, &beside);
         self.off_board(p, &wired);
-        if own.is_empty() && screws.is_empty() {
+        if own.is_empty() && screws.is_empty() && bought.is_empty() {
             return;
         }
-        p.title(2, "What you buy and solder yourself");
+        let buys = !bought.is_empty() || !screws.is_empty();
+        p.title(2, if buys { "What you buy and solder yourself" } else { "What you solder yourself" });
         let mut rows: Vec<[String; 5]> = Vec::new();
         for b in bought {
             let mut wanted: Vec<&str> = b.refdes.iter().map(|r| owner(r)).collect();
@@ -657,8 +659,10 @@ impl<'a> Sheet<'a> {
         for b in screws.iter().chain(&doors).chain(&magnets) {
             rows.push(["enclosure".into(), format!("{}, {}", b.description, b.source.mpn), String::new(), b.buy.to_string(), price(b)]);
         }
-        p.table(["for", "what", "number at lcsc.com", "pieces", "USD"], rows);
-        p.say(format!("That is for {}. Any shop will do.", many(self.o.devices, "device")));
+        if buys {
+            p.table(["for", "what", "number at lcsc.com", "pieces", "USD"], rows);
+            p.say(format!("That is for {}. Any shop will do.", many(self.o.devices, "device")));
+        }
         if !own.is_empty() {
             p.say("How the parts are soldered:");
             p.list(own.iter().map(|(id, _)| self.solder(*id)));
@@ -700,6 +704,26 @@ impl<'a> Sheet<'a> {
                  nothing needs supports. Nobody has printed this enclosure yet. Try it with one board before you print them all."
             ));
         }
+    }
+
+    /// What the source calls `owned`.
+    fn at_hand(&self, p: &mut Page, lines: &[BomLine], beside: &[&str]) {
+        if lines.is_empty() {
+            return;
+        }
+        p.title(2, "What you have already");
+        let row = |b: &BomLine| {
+            let name = [b.source.maker.as_str(), &b.source.mpn].join(" ");
+            let what = format!("{}{}, {}", b.value.map_or(String::new(), |v| format!("{v} ")), b.description, name.trim());
+            let goes = if b.refdes.iter().all(|r| beside.contains(&r.as_str())) { "connected to the board" } else { "soldered by you" };
+            let needed = b.count.saturating_mul(self.o.devices);
+            [b.refdes.join(", "), what.trim_end_matches([',', ' ']).into(), goes.into(), needed.to_string()]
+        };
+        p.table(["part", "what", "how", "pieces"], lines.iter().map(row).collect::<Vec<_>>());
+        p.say(format!(
+            "That is for {}, and in no price of this sheet: the source says `owned`. Count them before you order.",
+            many(self.o.devices, "device")
+        ));
     }
 
     /// Motors, batteries and cables.

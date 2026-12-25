@@ -1,0 +1,4 @@
+package "1.0.0"
+brief "The LoRa side of Semtech's SX1278, for modules with one; and its driver"
+use model/spi
+use model/lora

@@ -1,3 +1,4 @@
-# MYOUNG BH-AAA-A1AJ024, drawing WD-CP-0209 A/1
+# MYOUNG BH-AAA-A1AJ024, drawing WD-CP-0209 A/1; BH-AAA-A1AJ020, drawing WD-CP-0164 A/0
 part,what,pin,low,high,page
 AaaHolder3,ambient,,-10C,100C,1
+AaaHolder2,ambient,,-10C,80C,1

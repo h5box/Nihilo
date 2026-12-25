@@ -3,6 +3,7 @@
 use super::fault::{short, spot};
 use nihilo_geom::place::{self, Clash, MILLED_MM};
 use nihilo_geom::{Shape, surface};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use serde_json::json;
 
@@ -207,7 +208,7 @@ fn no_room(d: &Design, part: PartId, pin: Option<usize>) -> String {
     };
     let copper = d.footprint(part).pads.iter().filter(|x| x.kind != PadKind::Npth);
     let (own, others): (Vec<&Pad>, Vec<&Pad>) = copper.partition(|x| d.pad_pin(part, x) == Some(PinRef { part, pin }));
-    let gaps = own.iter().flat_map(|a| others.iter().map(move |b| (a.x - b.x).hypot(a.y - b.y)));
+    let gaps = own.iter().flat_map(|a| others.iter().map(move |b| (a.x - b.x).hypot_(a.y - b.y)));
     let pitch = gaps.fold(f64::INFINITY, f64::min);
     let instead = format!("name the part instead with `text .. near {name}`, or say where the text goes with `text .. at`");
     if pitch < high + GAP_MM {

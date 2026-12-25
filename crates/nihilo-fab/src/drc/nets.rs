@@ -6,6 +6,7 @@ use super::scene::{Area, Scene, closest, pad_name, pad_path};
 use super::width::{Neck, necks, sturdy};
 use crate::gerber::number;
 use nihilo_geom::Point;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Copper, *};
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
@@ -226,7 +227,7 @@ fn unrouted(net: &Net, pieces: &[Piece], id: NetId) -> Missing {
     if let Some((u, from, to)) = open.first() {
         let more =
             if open.len() > 1 { format!(", and {} more connections of this net are missing", open.len() - 1) } else { String::new() };
-        let length = (u.from.0 - u.to.0).hypot(u.from.1 - u.to.1);
+        let length = (u.from.0 - u.to.0).hypot_(u.from.1 - u.to.1);
         let mut text = format!("{name} is not connected from {from} at {} to {to} at {}{more}", spot(u.from, None), spot(u.to, None));
         text += &open.iter().find_map(|(u, ..)| u.obstacle.as_ref()).map_or(String::new(), |o| in_the_way(d, o));
         let ways: Vec<_> =
@@ -280,7 +281,7 @@ fn in_the_way(d: &Design, o: &Obstacle) -> String {
 /// The piece whose pad is closest to a point, and the name of the pad.
 fn closest_pad(net: &Net, pieces: &[Piece], p: Point) -> (usize, String) {
     let all = pieces.iter().enumerate().flat_map(|(i, x)| x.pads.iter().map(move |k| (i, *k)));
-    let far = |k: usize| (net.pads[k].1.0 - p.0).hypot(net.pads[k].1.1 - p.1);
+    let far = |k: usize| (net.pads[k].1.0 - p.0).hypot_(net.pads[k].1.1 - p.1);
     let best = all.min_by(|a, b| far(a.1).total_cmp(&far(b.1)));
     best.map_or((0, "nothing".into()), |(i, k)| (i, pad_name(net.s.d, net.pads[k].0.0, net.pads[k].0.1)))
 }
@@ -381,7 +382,7 @@ fn shortest(net: &Net, piece: &Piece, all: &[&Piece], down: bool) -> Option<Way>
                     let around = nihilo_geom::Rect::around([a, b]).expect("two points").grown(reach);
                     for (c, e) in there.near(&around) {
                         let (p, q) = closest(a, b, c, e);
-                        let mm = (p.0 - q.0).hypot(p.1 - q.1);
+                        let mm = (p.0 - q.0).hypot_(p.1 - q.1);
                         if best.as_ref().is_none_or(|w| mm < w.mm) {
                             best = Some(Way { from: (p, *layer), to: (q, to_layer), mm });
                         }

@@ -1,4 +1,5 @@
 use crate::{Point, Rect, cross, point_segment, segments, sub};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::sin_cos_deg;
 use std::f64::consts::{PI, TAU};
 
@@ -142,7 +143,7 @@ impl Shape {
             return self.core.clone();
         }
         // Direction in which the outside of the edge a-b lies.
-        let outward = |a: Point, b: Point| (-(b.0 - a.0)).atan2(b.1 - a.1);
+        let outward = |a: Point, b: Point| (-(b.0 - a.0)).atan2_(b.1 - a.1);
         let mut out = Vec::new();
         for i in 0..n {
             let (before, p, after) = (self.core[(i + n - 1) % n], self.core[i], self.core[(i + 1) % n]);
@@ -152,12 +153,12 @@ impl Shape {
                 _ => (outward(before, p), (outward(p, after) - outward(before, p)).rem_euclid(TAU)),
             };
             // The arc is replaced by tangents, whose corners lie outside it.
-            let widest = 2.0 * (self.radius / (self.radius + error)).acos();
+            let widest = 2.0 * (self.radius / (self.radius + error)).acos_();
             let steps = (sweep / widest).ceil().max(1.0);
             let half = sweep / steps / 2.0;
-            let far = self.radius / half.cos();
+            let far = self.radius / half.cos_();
             for k in 0..steps as usize {
-                let (s, c) = (start + (2 * k + 1) as f64 * half).sin_cos();
+                let (s, c) = (start + (2 * k + 1) as f64 * half).sin_cos_();
                 out.push((p.0 + far * c, p.1 + far * s));
             }
         }
@@ -180,9 +181,9 @@ impl Bow {
         let ((x, y), (u, v)) = (sub(self.from, m), sub(self.to, m));
         let r = crate::length((x, y));
         // Half of the angle, counted from where it begins.
-        let half = cross((x, y), (u, v)).atan2(x * u + y * v).rem_euclid(TAU) / 2.0;
-        let angle = y.atan2(x) + half;
-        Some((m.0 + r * angle.cos(), m.1 + r * angle.sin()))
+        let half = cross((x, y), (u, v)).atan2_(x * u + y * v).rem_euclid(TAU) / 2.0;
+        let angle = y.atan2_(x) + half;
+        Some((m.0 + r * angle.cos_(), m.1 + r * angle.sin_()))
     }
 }
 

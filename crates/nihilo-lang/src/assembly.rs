@@ -4,6 +4,7 @@ use crate::parser::{Arg, Node, StmtKind, Word};
 use crate::read::{Args, quantity, unknown, wrong};
 use crate::solid::{CLASSES, axis, path, point};
 use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, PIECES, Put, Screws, Step};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Pose, SolidSpec, THREADS, Work};
 use nihilo_ir::{Diag, Diags, Span, Unit};
 
@@ -165,7 +166,7 @@ impl<'a> Reader<'a> {
                         return Err(Diag::error("E021", "more than 1000 places").at(&at.span));
                     }
                     let angle = |i: u32| (start + 360.0 * f64::from(i) / f64::from(count)).to_radians();
-                    pattern = (0..count).map(|i| [across / 2.0 * angle(i).cos(), across / 2.0 * angle(i).sin()]).collect();
+                    pattern = (0..count).map(|i| [across / 2.0 * angle(i).cos_(), across / 2.0 * angle(i).sin_()]).collect();
                 }
                 Some("at") => {
                     a.eat("at");

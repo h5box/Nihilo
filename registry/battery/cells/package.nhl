@@ -1,0 +1,123 @@
+package "1.0.0"
+brief "Lithium cells that one can buy: a pouch of 500 mAh with its protection and a plug, an 18650 of 3 Ah, a CR2032"
+
+// `world/battery-pack` is a pack of any size on the bench, these are ordered with the device and wired to its connector
+// or its holder: `cell: Lp503035`, `cell.PLUS -- BAT`, `cell.MINUS -- GND`.
+// An empty cell is filled again, so `charge` is `passing`: nothing is asked of a device whose cell is empty, but it has to
+// come back. What it does with a cell that has 20 % left is for a scenario to say.
+
+// PKCELL, "Li-Polymer 503035 500mAh 3.7V", A1 of 2020-10-10: pages 3 and 8, and the drawing on page 9. The one
+// that is sold with a plug and leads of 102 mm is Adafruit's 1578, whose page gives the weight; its red lead is pin 1 of
+// the plug there, and others turn that round.
+// The protection has an S-8261 and two 8810 in the negative lead. It opens at 3.0 V, at 4.28 V and at 1 to 4 A.
+// Estimates, as no document says it: 150 mohm for cell, transistors and leads together; the voltage at rest, as in
+// `world/battery-pack`; 0.1 uH; and what the protection does in time, as is usual: it waits 8 ms at too much current, 0.4 ms
+// at 10 A, 150 ms when empty and 1.2 s when full. After too much current it stays open until the load is gone, after 3.0 V
+// until a charger comes. A board that keeps drawing a little therefore stays dark after a short circuit until the
+// plug is pulled.
+part Lp503035 {
+    class battery
+    off-board
+    mass 10.5g
+    brief "PKCELL LP503035, 3.7 V, 500 mAh, protected, JST-PH plug on 102 mm of leads"
+    pin 1 PLUS power-out
+    pin 2 MINUS passive required
+    stimulus connected 1 0..1 "plug it in"
+    stimulus charge 1 0..1 passing "how full it is at the start"
+    // What one piece differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: its protection opens at 4 A, 4.305 V and 3.05 V, -1: at 1 A, 4.255 V and 2.95 V"
+    model {
+        battery cell CELL B v0 3V v20 3.55V v40 3.68V v60 3.82V v80 3.98V v100 4.2V ohms 131mohm coulombs 1800 charge charge
+        // The two transistors, each with the diode that lets the other direction pass.
+        switch give MID B ron 1mohm roff 1Gohm closed 1
+        diode charged B MID is 1e-9A rs 10mohm
+        switch take MINUS MID ron 1mohm roff 1Gohm closed 1
+        diode drained MINUS MID is 1e-9A rs 10mohm
+        switch back MINUS B ron 100kohm roff 1Gohm
+        // What the protection draws, and how it knows the voltages: 3.5 uA, and nearly nothing across the transistors.
+        resistor self CELL B ohms 1Mohm
+        resistor sense MINUS B ohms 100Mohm
+        switch plug CELL LINE ron 1mohm closed 0
+        // When it opens, the current of the leads goes on through the spark. Here it comes from MINUS.
+        diode spark MINUS LINE is 1e-9A rs 10mohm
+        inductor line LINE PLUS henries 0.1uH dcr 16mohm
+    }
+    behavior "pouch.c" { symbol lp503035 }
+    rating { amps 500mA; ambient -20C..60C }
+    source {
+        maker "PKCELL"; mpn "LP503035"; supplier "Adafruit 1578"
+        price 7.95USD
+        as-of "2026-12-24"; datasheet "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/7155/LP503035.pdf"
+    }
+    body 38mm x 30.5mm x 5.3mm color "#b0b0b8"
+}
+
+// Molicel, "Product data sheet, model INR-18650-P30B", version 1.0, one page. The voltage at rest is the curve at 0.2 C
+// and 23 C with the 10 mV put back that 0.6 A take from it: 2.5, 3.24, 3.55, 3.77, 3.97 and 4.19 V. With 17 mohm the other
+// curves come out within 0.06 V up to 20 A; at 30 A the warm cell of the maker gives up to 0.12 V more.
+// It has NO protection: a short circuit gets a hundred amperes and more, so a board has to protect it.
+// Left out: that it warms itself, grows weak in the cold and recovers when it rests.
+part Inr18650P30b {
+    class battery
+    off-board
+    mass 47g
+    brief "Molicel INR18650-P30B, 3.6 V, 3 Ah, 30 A, bare cell without protection"
+    // What the two contacts of the holder add, together.
+    param contacts resistance 0ohm
+    pin 1 PLUS power-out
+    pin 2 MINUS passive required
+    stimulus connected 1 0..1 "put it into the holder"
+    stimulus turned 0 0..1 passing "put it in the wrong way round"
+    stimulus charge 1 0..1 passing "how full it is at the start"
+    model {
+        battery cell CELL BOTTOM v0 2.51V v20 3.25V v40 3.56V v60 3.78V v80 3.98V v100 4.2V ohms 17mohm coulombs 10800 charge charge
+        // Only so that the model can read the voltage: 0.4 uA.
+        resistor gauge CELL BOTTOM ohms 10Mohm
+        resistor ends CELL TOP ohms 1uohm
+        switch right_p TOP PLUS ron 10uohm roff 1Gohm
+        switch right_n BOTTOM MINUS ron 10uohm roff 1Gohm
+        switch wrong_p TOP MINUS ron 10uohm roff 1Gohm
+        switch wrong_n BOTTOM PLUS ron 10uohm roff 1Gohm
+    }
+    behavior "bare.c" { symbol inr18650_p30b }
+    rating { amps 30A; ambient -40C..60C }
+    source {
+        maker "Molicel"; mpn "INR18650-P30B"; supplier "18650 Battery Store"
+        price 6.99USD
+        as-of "2026-12-24"; datasheet "https://fsaeonline.com/content/INR-18650-P30B-80111.pdf"
+    }
+    body 65.2mm x 18.6mm x 18.6mm color "#2f6f4f"
+}
+
+// Panasonic, "CR2032, CR coin-type lithium battery", as of February 2026, one page. The curve at 15 kohm and 20 C with the
+// 20 mV put back that the cell keeps: 2.0, 2.82, 2.93, 2.96, 2.975 and 3 V. The voltage at half discharge falls from 2.97 V
+// at 100 kohm to 2.70 V at 1 kohm: 100 ohm, for a load that stays. A pulse finds less: that 15 of them answer at once and
+// the others within a second is an estimate, as no document of Panasonic says it.
+// In the cold it is weaker by far: at -10 C the same 1 kohm leave 2.42 V. That is left out, and so is that a cell from
+// the shop rests at 3.2 V until some percent of it are gone.
+// It cannot be charged. What the shop sends may be another maker's; the weight and the numbers are Panasonic's.
+part Cr2032 {
+    class battery
+    off-board
+    mass 2.8g
+    brief "CR2032, 3 V, 225 mAh, cannot be charged"
+    // What the contacts of the holder add, together.
+    param contacts resistance 0ohm
+    pin 1 PLUS power-out
+    pin 2 MINUS passive required
+    stimulus connected 1 0..1 "put it into the holder"
+    stimulus charge 1 0..1 passing "how full it is at the start"
+    model {
+        battery cell CELL MINUS v0 2V v20 2.82V v40 2.93V v60 2.96V v80 2.975V v100 3V ohms 15ohm r1 85ohm c1 12mF coulombs 810 charge charge
+        resistor ends CELL TOP ohms 1mohm
+        switch in TOP PLUS ron 1mohm roff 1Gohm
+    }
+    behavior "coin.c" { symbol cr2032 }
+    rating { ambient -30C..85C }
+    source {
+        maker "any"; mpn "CR2032"; supplier "Adafruit 654"
+        price 0.95USD
+        as-of "2026-12-24"; datasheet "https://energy.panasonic.com/dam/master/pdf/en/datasheet/lithium/CR2032_Datasheet_EN.pdf"
+    }
+    body 20mm x 20mm x 3.2mm color "#c8c8c8"
+}

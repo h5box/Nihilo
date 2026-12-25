@@ -12,7 +12,11 @@
  *     off      the servos have no supply
  *
  * and stays there until somebody presses the button or a program writes COMMAND_CLEAR. The program may
- * be far ahead by then: the arm follows its goals at WALK_STEPS until it has caught up.
+ * be far ahead by then: the arm follows its goals at WALK_STEPS until it has caught up. A supply that
+ * was gone is no exception: when it is back, the servos that had their torque on hold where they are.
+ *
+ * A gripper that presses on something does its work and is not blocked. Its torque goes down after
+ * SERVO_MS, and further when it gets warm, until it has reached its goal; the arm goes on.
  *
  * The board itself is on the bus as number GUARD_ID: with the same READ and WRITE a program learns
  * why the arm stopped. A ping to all does not reach it, so nobody takes it for a servo.
@@ -34,7 +38,7 @@ typedef enum { GUARD_OFF, GUARD_RUN, GUARD_HOLD, GUARD_SINK } guard_state;
 typedef enum {
     WHY_NOTHING = 0,
     WHY_STOP = 1,      /* the emergency stop is pressed or its cable is off */
-    WHY_LOW = 2,       /* supply too low */
+    WHY_LOW = 2,       /* supply too low, or it was gone */
     WHY_HIGH = 3,      /* supply too high */
     WHY_CURRENT = 4,   /* all servos together take too much */
     WHY_SHORT = 5,     /* far too much: the supply goes at once */
@@ -55,7 +59,7 @@ typedef enum {
     WHY_CONTACT = 19,  /* for too long more than the contacts of a socket bear */
 } guard_why;
 
-/* Registers of the board; words with the low byte first. Only the last two can be written. */
+/* Registers of the board; words with the low byte first. Only the last three can be written. */
 enum {
     GUARD_REG_MODEL = 3,     /* 2 */
     GUARD_REG_NUMBER = 5,    /* GUARD_ID */
@@ -70,7 +74,8 @@ enum {
     GUARD_REG_BEHIND = 26,     /* how many servos are still on their way to where the program is */
     GUARD_REG_COMMAND = 32,
     GUARD_REG_SOCKETS = 33, /* over so many sockets the servos are spread; 1 when the board starts */
-    GUARD_REGISTERS = 34,
+    GUARD_REG_GRIPPER = 34, /* the servo that may press on something, 0: none; 6 when the board starts */
+    GUARD_REGISTERS = 35,
 };
 enum { COMMAND_NOTHING = 0, COMMAND_CLEAR = 1, COMMAND_STOP = 2, COMMAND_SINK = 3 };
 
@@ -87,6 +92,11 @@ enum {
     RAIL_SHORT_MA = 20000,  /* six blocked servos take 16 A; the monitor opens the switch by itself */
     SERVO_MA = 2000,        /* a blocked one takes 2.7 A */
     SERVO_HOT = 65,         /* degrees C; at 70 the servo lets go by itself, and the arm falls */
+    GRIPPER = 6,            /* of the SO-101 */
+    GRIP_WARM = 55,         /* degrees C: from here on it presses with */
+    GRIP_WARM_LIMIT = 200,  /* 0.1 % of its torque, 0.5 A */
+    GRIP_LIMIT = 400,       /* and with this after SERVO_MS above SERVO_MA: 1.1 A */
+    GRIP_NEAR = 57,         /* steps, 5 degrees: it has got where it should */
     SUPPLY_LOW_MS = 100,
     SUPPLY_HIGH_MS = 5,
     RAIL_MS = 500,
@@ -99,6 +109,9 @@ enum {
     HOLD_MS = 3000,        /* a servo that is too hot or takes too much may cool down in rest for so long */
     HOLD_MOST_MS = 600000, /* nobody comes */
     SINK_MS = 3000,
+    SETTLED = 100,       /* steps/s, 9 degrees/s */
+    RUNS_LEAST_MS = 200, /* the ramp of a servo may be ahead of a joint that stands */
+    RUNS_MOST_MS = 1000, /* an arm that falls does not end it */
     WALK_MS = 20,
     WALK_STEPS = 7,   /* each time: 31 degrees/s, 0.2 m/s at the end of an arm of 0.4 m */
     WALK_NEAR = 28,   /* so close it has caught up */
@@ -125,8 +138,13 @@ typedef struct {
     uint16_t position; /* as in the register */
     uint16_t ma;
     uint8_t temperature, faults;
+    int8_t runs;           /* +1, -1: it still does in GUARD_HOLD, and that way */
+    int32_t place;         /* where it is to come to rest, steps */
+    bool grips;            /* held before the supply was gone */
+    uint16_t goal;         /* as in the register */
     uint16_t limit;        /* of its torque, 0.1 % */
     uint16_t strength;     /* that, when the arm began to sink */
+    uint16_t before;       /* that, before the gripper was made to press less; 0: it was not */
     bool behind;           /* goes slowly to where the program is */
     bool wanted;           /* which is known: */
     int32_t target, sent;  /* steps */
@@ -150,7 +168,10 @@ typedef struct {
     int32_t ma; /* negative: braking servos feed the supply */
     bool measured, stop_ok, computer;
     bool stopped; /* once: whoever is met has to catch up with the program */
-    uint8_t sockets;
+    uint8_t sockets, gripper;
+    bool lost;             /* off only because the supply was gone */
+    bool regrips;          /* it is back, and these are to hold again: */
+    uint8_t held[256 / 8]; /* a bit for each number */
     uint32_t measured_at;
     int64_t square; /* mean of the current's square, mA2 */
     uint32_t supplied_at, drew_at, leaks_since, weak_since;

@@ -51,10 +51,9 @@ pub fn owner(refdes: &str) -> &str {
 }
 
 /// Fills in how many pieces have to be bought for `boards` boards and what they cost.
-pub fn priced(line: BomLine, boards: u32) -> BomLine {
-    let buy = line.source.buy(line.count.saturating_mul(boards));
-    let unit_usd = line.source.unit_price(buy);
-    BomLine { buy, unit_usd, usd: unit_usd.map(|u| u * f64::from(buy)), ..line }
+pub fn priced(mut line: BomLine, boards: u32) -> BomLine {
+    line.price(boards);
+    line
 }
 
 /// What a person buys for the enclosure: the magnets that are glued into it, a line for each size. Nobody has looked up what
@@ -129,7 +128,11 @@ pub fn shopping_list(o: &Order, screw_mm: Option<f64>, door_mm: Option<f64>) -> 
     for Purchase { by_assembler, line: b } in all {
         let s = &b.source;
         out += &row([
-            if by_assembler { "assembler" } else { "you" },
+            match (by_assembler, s.owned) {
+                (true, _) => "assembler",
+                (false, true) => "you, who have it",
+                (false, false) => "you",
+            },
             &b.refdes.join(","),
             &b.value.map_or(s.mpn.clone(), |v| value(&v)),
             &b.description,
