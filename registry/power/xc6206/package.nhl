@@ -11,7 +11,7 @@ part Xc6206p332 {
     class regulator
     brief "XC6206P332MR-G, 3.3 V, 200 mA, SOT-23"
     pin 1 VSS ground
-    pin 2 VOUT power-out supply VIN over-supply 0.3V operating 3.234V..3.366V
+    pin 2 VOUT power-out supply VIN absolute -0.3V.. over-supply 0.3V operating 3.234V..3.366V
     pin 3 VIN power-in operating 1.8V..6V absolute -0.3V..7V
     need decoupling VIN 1uF within 4mm
     need decoupling VOUT 1uF within 4mm

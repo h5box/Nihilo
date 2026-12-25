@@ -1,0 +1,29 @@
+// C004
+// Silergy AN_SY6280 Rev. 0.1 p. 2 limits ISET to 6 V max;
+// 12 V on ISET exceeds the 6 V ceiling.
+use power/sy6280
+use passive
+use world/bench-supply
+
+device IsetOver6v {
+    net V5 5V
+    net V12 12V
+    net GND ground
+
+    ic: Sy6280
+    ic.IN -- V5
+    ic.EN -- V5
+    ic.GND -- GND
+    ic.ISET -- V12
+    ic.OUT -- rload: Res(100ohm) -- GND
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+    }
+    board { test-points none }
+}

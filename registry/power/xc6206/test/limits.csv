@@ -13,6 +13,7 @@ Xc6206p332,junction,,,,-
 # only operating ambient -40..85 C (p. 3)
 Xc6206p332,operating,VOUT,3.234V,3.366V,5
 # 2 % type (the last 2 of P332) at 25 C, 30 mA
+Xc6206p332,absolute,VOUT,-0.3V,,3
 Xc6206p332,over-supply,VOUT,,0.3V,3
 # low end -0.3 V
 Xc6206p332,theta-ja,,,,-

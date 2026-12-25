@@ -10,6 +10,7 @@ part,what,pin,low,high,page
 Sy6280,absolute,IN,-0.3V,6V,2
 Sy6280,absolute,OUT,-0.3V,6V,2
 Sy6280,absolute,EN,-0.3V,6V,2
+Sy6280,absolute,ISET,,6V,2
 Sy6280,operating,IN,2.4V,5.5V,2
 Sy6280,operating,OUT,0V,5.5V,2
 Sy6280,theta-ja,,,200C/W,2
