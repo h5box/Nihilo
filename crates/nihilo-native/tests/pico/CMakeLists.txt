@@ -15,10 +15,22 @@ function(program name)
 endfunction()
 
 program(sdk main.c)
-target_link_libraries(sdk hardware_adc hardware_pwm hardware_watchdog hardware_clocks)
+target_link_libraries(sdk hardware_adc hardware_pwm hardware_watchdog hardware_clocks hardware_i2c hardware_spi hardware_dma hardware_flash)
+program(pio pio.c)
+pico_generate_pio_header(pio ${CMAKE_CURRENT_SOURCE_DIR}/blocks.pio)
+target_link_libraries(pio hardware_pio hardware_dma)
+program(redundancy redundancy.c)
+target_link_libraries(redundancy hardware_rcp hardware_exception hardware_watchdog)
 program(numbers numbers.c)
 target_compile_definitions(numbers PRIVATE NUMBERS=${NUMBERS})
 target_link_libraries(numbers m)
+
+if (DEFINED ENV{PICO_TINYUSB_PATH})
+    program(usb usb.c)
+    pico_enable_stdio_uart(usb 0)
+    pico_enable_stdio_usb(usb 1)
+    target_link_libraries(usb pico_unique_id)
+endif ()
 
 # Its own tests of the coprocessor for doubles
 set(from ${PICO_SDK_PATH}/test/pico_float_test)

@@ -1,0 +1,41 @@
+package "1.0.0"
+brief "STM32F405 with its crystal and what else it cannot do without"
+use crystal/yxc-3225
+use mcu/stm32f4
+use passive
+
+// `brain: Stm32f405Core`, and then `brain.mcu.out(lamp)`, `brain.mcu.uart(serial)` as ever. The compiler adds the
+// capacitors at the supplies and at VCAP that the chip asks for, and the pads for the debugger.
+module Stm32f405Core {
+    brief "STM32F405RGT6 at 168 MHz from a crystal of 8 MHz; starts from its flash"
+    port v3v3 3.3V
+    port gnd ground
+
+    mcu: Stm32f405rg(hse: 8MHz)
+    mcu.VBAT -- v3v3
+    mcu.VDD_19 -- v3v3
+    mcu.VDD_32 -- v3v3
+    mcu.VDD_48 -- v3v3
+    mcu.VDD_64 -- v3v3
+    mcu.VDDA -- v3v3
+    mcu.VSS_18 -- gnd
+    mcu.VSS_63 -- gnd
+    mcu.VSSA -- gnd
+    // Pulled up with a wire at a test point while the chip starts, it takes a new program over USB or a serial port.
+    mcu.BOOT0 -- boot: Res(10k) -- gnd
+
+    // 15 pF each and what the copper has make the 12 pF of the crystal. With 150 ohm and 3 pF at most it asks the
+    // oscillator for 4 R (2 pi f)^2 (C0 + CL)^2 = 0.34 mA/V; table 32 of DS8626 allows 1 mA/V.
+    y: Crystal3225(8MHz)
+    y.GND -- gnd
+    y.X1 -- mcu.PH0
+    y.X2 -- mcu.PH1
+    y.X1 -- c1: Cap(15pF) -- gnd
+    y.X2 -- c2: Cap(15pF) -- gnd
+
+    layout {
+        place y near mcu.PH0 within 10mm
+        place c1 near y.X1 within 5mm
+        place c2 near y.X2 within 5mm
+    }
+}

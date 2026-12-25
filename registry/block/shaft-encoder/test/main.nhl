@@ -1,14 +1,22 @@
 // A shaft with an encoder on its own cable, and a controller that says where it stands.
 use passive
+use power/l78m05
+use diode/b5819w
+use diode/srv05-4
+use block/rail-3v3
 use connector/jst-xh
 use mcu/ch32v003
 use block/shaft-encoder
-use world/bench-supply
+use world/bench-touch
 use bench/lead
 use world/terminal
 
 device ShaftEncoderTest {
+    net VIN 12V
+    net FED 12V
+    net V5 5V
     net V3V3 3.3V
+    net SAYS
     net GND ground
     net FAR 3.3V
     net SDA
@@ -40,13 +48,31 @@ device ShaftEncoderTest {
     here.P2 -- SDA
     here.P3 -- SCL
     here.P4 -- GND
-    mcu.uart(serial).tx -- TERM
+    clamp: Srv05
+    clamp.GND -- GND
+    clamp.REF -- V3V3
+    clamp.IO1 -- SDA
+    clamp.IO2 -- SCL
+    clamp.IO3 -- TERM
+    mcu.uart(serial).tx -- SAYS -- r_says: Res(10k) -- TERM
+    VIN -- d: B5819w -- FED
+    down: L78m05
+    down.INPUT -- FED
+    down.GND -- GND
+    FED -- c_feed: Cap(1uF, volts: 50V) -- GND
+    down.OUTPUT -- V5
+    V5 -- c_near: Cap(100nF) -- GND
+    V5 -- c_down: Cap(10uF, volts: 10V) -- GND
+    rail: Rail3v3
+    rail.vin -- V5
+    rail.gnd -- GND
+    rail.v3v3 -- V3V3
     plug: Xh3
-    plug.P1 -- V3V3
+    plug.P1 -- VIN
     plug.P2 -- TERM
     plug.P3 -- GND
     harness {
-        s: BenchSupply
+        s: Source(0.6ohm)
         s.P -- plug.P1
         s.N -- plug.P3
         lead: Lead
@@ -62,12 +88,12 @@ device ShaftEncoderTest {
         term.GND -- GND
         term.RX -- plug.P2
     }
-    board { size 50mm x 30mm; place plug edge bottom; place here edge left; place there edge right }
+    board { size 60mm x 40mm; place plug edge bottom; place here edge left; place there edge right }
 }
 
 // Counter-clockwise by 45 degrees reads 315, for clockwise is up. A magnet that falls off is told, as is one that is weak.
 scenario works for 400ms {
-    set s.volts 3.3V
+    set s.volts 12V
     set e.chip.angle 45deg
     expect term "degrees 315" by 80ms
     at 100ms set e.chip.angle -90deg
@@ -76,11 +102,11 @@ scenario works for 400ms {
     expect term "degrees 180" by 260ms
     expect term never "gone"
     expect term never "magnet"
-    expect current s 8.5mA..11mA from 50ms
+    expect current e.r_feed 5mA..8mA from 50ms
 }
 
 scenario loses-its-magnet for 300ms {
-    set s.volts 3.3V
+    set s.volts 12V
     set e.chip.angle -90deg
     expect term "degrees 90" by 80ms
     at 100ms set e.chip.field 1
@@ -91,7 +117,7 @@ scenario loses-its-magnet for 300ms {
 
 // Pulled out and in again, while it is being read.
 scenario unplugged for 400ms {
-    set s.volts 3.3V
+    set s.volts 12V
     set e.chip.angle -90deg
     expect term "degrees 90" by 80ms
     at 100.3ms set lead.plugged 0

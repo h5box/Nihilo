@@ -102,11 +102,13 @@ pub fn compile(project: &Project) -> Compiled {
                         d.scenarios.push(s);
                     }
                 }
+                device::lasting(&d, &mut e.diags);
                 read::said_once(&mut e.diags);
                 if let Some(n) = e.safety.take() {
                     d.safety = Some(safety::safety(&n, &d, |s| scenario::source_text(&sources, s), &mut e.diags));
                 }
                 e.sources = sources;
+                inferred.notes.extend(device::finer_rules(&mut d, &e.stated));
                 d.notes = inferred.notes.clone();
                 design = Some(d);
             }

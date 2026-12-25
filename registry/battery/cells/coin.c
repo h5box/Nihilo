@@ -1,4 +1,5 @@
-/* A lithium coin: it lies in a holder, and must not be charged. */
+/* A lithium coin: it lies in a holder, and must not be charged. Turned round it touches both contacts of a holder with
+ * its case, and gives nothing. */
 #include "nh_model.h"
 
 #define LEAST_OHMS 1e-3
@@ -10,7 +11,7 @@ typedef struct coin_state {
 } coin_state;
 
 static void place(nh_part *p) {
-    nh_tune(p, ELEM_IN_CLOSED, nh_stimulus(p, STIM_CONNECTED) > 0.5);
+    nh_tune(p, ELEM_IN_CLOSED, nh_stimulus(p, STIM_CONNECTED) > 0.5 && nh_stimulus(p, STIM_TURNED) < 0.5);
 }
 
 static void power(nh_part *p, void *state, bool on) {

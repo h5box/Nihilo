@@ -1,5 +1,5 @@
 //! A device whose firmware is written with the drivers that packages bring: eight
-//! lamps at 5 V on a chip at 3.3 V, a button, a sounder, and a console besides.
+//! lamps at 4.2 V on a chip at 3.3 V, a button, a sounder, and a console besides.
 
 mod fake;
 
@@ -13,9 +13,9 @@ const WHEEL: [[u8; 3]; 8] =
 const BRIGHTEST: f64 = 100.0;
 
 /// The share of its supply that a lamp reads as a high level. 3.3 V are enough for the one
-/// in the registry. For one that wants more Nihilo adds a level shifter.
+/// in the registry. For one that wants more, 3.36 V of 4.2 V, Nihilo adds a level shifter.
 const THIS_LAMP: &str = "vih 0.55";
-const ANOTHER: &str = "vih 0.7";
+const ANOTHER: &str = "vih 0.8";
 
 fn device(vih: &str) -> (Design, Image) {
     static ONE: Mutex<()> = Mutex::new(());

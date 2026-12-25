@@ -60,12 +60,12 @@ part Translator1T45 {
     cell in { supply VCCA; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 4pF; leakage 2uA; required }
     cell a { supply VCCA; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 6pF; leakage 2uA; drive 23ohm; max 24mA }
     cell b { supply VCCB; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 6pF; leakage 2uA; drive 23ohm; max 24mA }
-    pin 1 VCCA power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 1 VCCA power-in draws 3uA operating 1.65V..5.5V absolute -0.5V..6.5V  // draws: p6, static, no load, inputs at a rail, -40C..85C
     pin 2 GND ground
     pin 3 A bidir cell a
     pin 4 B bidir cell b
     pin 5 DIR input cell in
-    pin 6 VCCB power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 6 VCCB power-in draws 3uA operating 1.65V..5.5V absolute -0.5V..6.5V  // draws: p6, static, no load, inputs at a rail, -40C..85C
     need decoupling VCCA 100nF within 5mm
     need decoupling VCCB 100nF within 5mm
     rating { theta-ja 215.1C/W; junction ..150C; ambient -40C..85C; esd-hbm 2kV }
@@ -86,7 +86,7 @@ part Translator8T245 {
     cell in { supply VCCA; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 4pF; leakage 2uA; required }
     cell a { supply VCCA; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 10pF; leakage 2uA; drive 23ohm; max 24mA }
     cell b { supply VCCB; vih 0.7; vil 0.22; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 10pF; leakage 2uA; drive 23ohm; max 24mA }
-    pin 1 VCCA power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 1 VCCA power-in draws 8uA operating 1.65V..5.5V absolute -0.5V..6.5V  // draws: p9, static, no load, inputs at a rail
     pin 2 DIR input cell in
     pin 3 A1 bidir cell a
     pin 4 A2 bidir cell a
@@ -106,7 +106,7 @@ part Translator8T245 {
     pin 20 B2 bidir cell b
     pin 21 B1 bidir cell b
     pin 22 OE input cell in
-    pin 23 24 VCCB power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 23 24 VCCB power-in draws 8uA operating 1.65V..5.5V absolute -0.5V..6.5V  // draws: p9, static, no load, inputs at a rail
     need decoupling VCCA 100nF within 5mm
     need decoupling VCCB 100nF within 5mm
     rating { theta-ja 100.6C/W; junction ..150C; ambient -40C..85C; esd-hbm 4kV }
@@ -133,11 +133,11 @@ part Txs0102 {
     cell b { supply VCCB; vih 1 -0.4V; vil 0.2; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 7.5pF; leakage 2uA; drive 60ohm; pull 10kohm; max 50mA }
     pin 1 B2 bidir cell b
     pin 2 GND ground
-    pin 3 VCCA power-in operating 1.65V..3.6V absolute -0.5V..4.6V
+    pin 3 VCCA power-in draws 2.4uA operating 1.65V..3.6V absolute -0.5V..4.6V  // draws: p6, static, ports at the rails, no load
     pin 4 A2 bidir cell a
     pin 5 A1 bidir cell a
     pin 6 OE input cell oe
-    pin 7 VCCB power-in operating 2.3V..5.5V absolute -0.5V..6.5V
+    pin 7 VCCB power-in draws 12uA operating 2.3V..5.5V absolute -0.5V..6.5V  // draws: p6, static, ports at the rails, no load
     pin 8 B1 bidir cell b
     need decoupling VCCA 100nF within 5mm
     need decoupling VCCB 100nF within 5mm
@@ -151,7 +151,7 @@ part Txs0102 {
     // Not the wider DGK that is sold as VSSOP-8 as well.
     footprint "VSSOP-8-DCU" {
         dual 8 pitch 0.5mm span 3.1mm pad 0.85mm x 0.3mm
-        pin1 -2mm 1.2mm
+        pin1 -2mm 1.25mm
     }
     body 2.3mm x 2mm x 0.9mm color "#202020"
 }
@@ -165,7 +165,7 @@ part Txs0108e {
     cell a { supply VCCA; vih 1 -0.4V; vil 0.2; absolute -0.5V..4.6V; clamp-max 50mA; capacitance 7pF; leakage 2uA; drive 60ohm; pull 4kohm; max 50mA }
     cell b { supply VCCB; vih 1 -0.4V; vil 0.2; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 6pF; leakage 2uA; drive 60ohm; pull 4kohm; max 50mA }
     pin 1 A1 bidir cell a
-    pin 2 VCCA power-in operating 1.4V..3.6V absolute -0.5V..4.6V
+    pin 2 VCCA power-in draws 2uA operating 1.4V..3.6V absolute -0.5V..4.6V  // draws: p7, static, ports open
     pin 3 A2 bidir cell a
     pin 4 A3 bidir cell a
     pin 5 A4 bidir cell a
@@ -182,7 +182,7 @@ part Txs0108e {
     pin 16 B4 bidir cell b
     pin 17 B3 bidir cell b
     pin 18 B2 bidir cell b
-    pin 19 VCCB power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 19 VCCB power-in draws 6uA operating 1.65V..5.5V absolute -0.5V..6.5V  // draws: p7, static, ports open
     pin 20 B1 bidir cell b
     need decoupling VCCA 100nF within 5mm
     need decoupling VCCB 100nF within 5mm
@@ -214,7 +214,7 @@ part Txb0104 {
     cell oe { supply VCCA; vih 0.65; vil 0.35; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 3pF; leakage 2uA; required }
     cell a { supply VCCA; vih 0.65; vil 0.35; absolute -0.5V..4.6V; clamp-max 50mA; capacitance 6pF; leakage 2uA; drive 50ohm; pull 4kohm; max 50mA }
     cell b { supply VCCB; vih 0.65; vil 0.35; absolute -0.5V..6.5V; clamp-max 50mA; capacitance 14pF; leakage 2uA; drive 50ohm; pull 4kohm; max 50mA }
-    pin 1 VCCA power-in operating 1.2V..3.6V absolute -0.5V..4.6V
+    pin 1 VCCA power-in draws 5uA operating 1.2V..3.6V absolute -0.5V..4.6V  // draws: p7, static, ports at a rail, no load
     pin 2 A1 bidir cell a
     pin 3 A2 bidir cell a
     pin 4 A3 bidir cell a
@@ -226,7 +226,7 @@ part Txb0104 {
     pin 11 B3 bidir cell b
     pin 12 B2 bidir cell b
     pin 13 B1 bidir cell b
-    pin 14 VCCB power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 14 VCCB power-in draws 5uA operating 1.65V..5.5V absolute -0.5V..6.5V  // draws: p7, static, ports at a rail, no load
     need decoupling VCCA 100nF within 5mm
     need decoupling VCCB 100nF within 5mm
     rating { theta-ja 121C/W; junction ..150C; ambient -40C..85C; esd-hbm 2.5kV }

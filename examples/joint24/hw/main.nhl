@@ -370,6 +370,8 @@ device Joint24 {
     // Pin 4 is the ground of the other boards on the bus. Were the minus of the plug to open, 10 A of the motor would go
     // home through the thin wire of the bus.
     BUS_GND -- thin: Ptc1210v30 -- GND
+    // A minus that bounces while it is plugged in leaves the current of its wire to `thin`, which bears 30 V.
+    BUS_GND -- cthin: Cap(1uF, volts: 50V) -- GND
 
     in: Gh4
     in.P1 -- CANH

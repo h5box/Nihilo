@@ -1,0 +1,398 @@
+// Board for the gripper of a small robot arm for students: two bus servos STS3215 (12 V), five buttons, a text
+// port on USB, and an emergency stop whose contact lies in the supply of the servos themselves.
+
+use passive
+use mcu/stm32
+use power/tps259474, power/ht75xx
+use diode/b5819w, diode/usblc6-2sc6, diode/esd5z12
+use transistor/mosfet
+use connector/usb-c, connector/dc-jack, connector/spox, connector/screw-terminal
+use switch/ts1187a
+use led/indicator
+use firmware/sts-servo
+use my/estop, my/servo, my/hand
+use world/usb-host, world/computer
+
+device Gripper {
+    brief "Opens, closes and turns a gripper of two bus servos, and never by itself"
+
+    // 2.5 A: what the switch lets through for good, 2.2 A and the 9 % by which it may err. The servos take about 1 A.
+    // The voltage stands here for the layout, too: a net without one is laid 0.2 mm wide, and 2 A made that 36 K warmer.
+    net V12 12V amps 2.5A              // from the adapter
+    net V12E 12V amps 2.5A volts 14V   // behind the contact of the emergency stop: 12 V or nothing
+    net VSERVO 12V amps 2.5A volts 14V // what the servos get: nothing until somebody asks for it
+    net VIN                      // 12 V or the 5 V of USB, whichever is higher
+    net V3V3 3.3V
+    net VBUS 5V
+    net GND ground
+
+    // ---- 12 V: adapter, emergency stop, switch, servos
+    jack: DcJack
+    jack.CENTRE -- V12
+    jack.SLEEVE -- GND
+    jack.SWITCH -- GND
+    // `cjack` takes what the inductance of the adapter's cable still brings when the emergency stop opens. The other two damp
+    // the ringing of a plug that goes in under voltage, which else reached 29 V. All ceramic: an electrolytic
+    // capacitor at the socket does not survive an adapter of the wrong polarity.
+    V12 -- cjack: Cap(1uF, 50V) -- GND
+    V12 -- rdamp: PowerRes(560mohm) -- cdamp: Cap(10uF, 50V) -- GND
+
+    stop: Screw2
+    stop.P1 -- V12
+    stop.P2 -- V12E
+    estop: EmergencyStop
+    stop.P1 -- estop -- stop.P2
+
+    power: Tps259474
+    power.IN -- V12E
+    power.OUT -- VSERVO
+    power.GND -- GND
+    power.PGTH -- GND
+    V12E -- cin: Cap(1uF, 50V) -- GND
+    mcu.out(servo_on) -- ron: Res(1k) -- power.EN_UVLO -- roff: Res(100k) -- GND
+    power.ILM -- rlimit: Res(1.5k) -- GND     // 3334 / 1500 ohm = 2.2 A
+    power.ITIMER -- ctimer: Cap(22nF) -- GND  // 1.51 V x 22 nF / 1.8 uA = 18 ms above the limit
+    power.DVDT -- cslope: Cap(2.2nF) -- GND   // 2000 / 2200 pF = 0.9 V/ms
+    // Off above 1.20 V x 1094 / 94 = 14.0 V. 1 Mohm because the datasheet wants 350 kohm or more where the adapter may
+    // be of the wrong polarity. The controller reads the same divider to see whether the emergency stop is open.
+    // `rtap` changes nothing for the circuit. Without it the program takes the 12 V above the divider for the voltage at the
+    // controller (C010), because the lower leg has two resistors.
+    V12E -- rtap: Res(1k) -- rover1: Res(1M) -- power.OVLO -- rover2: Res(47k) -- rover3: Res(47k) -- GND
+    power.OVLO -- cover: Cap(10nF) -- GND
+    mcu.adc(stop_volts) -- power.OVLO
+    VSERVO -- cout: Cap(10uF, 25V) -- GND
+    VSERVO -- rdrain: Res(4.7k) -- GND // empties it in 0.1 s, also when no servo is plugged in
+
+    // Behind the diode: an adapter of the wrong polarity does not reach the controller. 1 : 11, so that 24 V are 2.2 V.
+    VIN -- rin1: Res(100k) -- mcu.adc(input_volts)
+    mcu.adc(input_volts) -- rin2: Res(10k) -- GND
+    mcu.adc(input_volts) -- cin2: Cap(10nF) -- GND
+    VSERVO -- rsv1: Res(47k) -- mcu.adc(servo_volts)
+    mcu.adc(servo_volts) -- rsv2: Res(10k) -- GND
+    mcu.adc(servo_volts) -- csv: Cap(10nF) -- GND
+
+    // ---- the servos' wire: a transistor keeps 12 V on it away from the controller
+    bus: Spox3
+    bus.P1 -- GND
+    bus.P2 -- VSERVO
+    // The rest of a spark goes through the transistor's own diode, and a data wire that touches ground must not take more
+    // than 20 mA from the controller: 3.3 V / (220 + 50) ohm = 12 mA. An answer still comes as 0.4 V, and up to 1 V is low.
+    mcu.half(servos) -- rspark: Res(220ohm) -- shift.S
+    shift: Bss138
+    shift.G -- V3V3
+    shift.D -- bus.P3
+    V3V3 -- rbus1: Res(2.2k) -- mcu.half(servos)
+    V3V3 -- rbus2: Res(4.7k) -- shift.D
+    bus.P3 -- spark: Esd5z12 -- GND
+
+    // ---- 3.3 V from the adapter or from USB
+    V12 -- rfeed: Res(4.7ohm) -- dadapter: B5819w -- VIN // the resistor keeps the rush into the capacitors small
+    VBUS -- dusb: B5819w -- VIN
+    VBUS -- rvbus: Res(2.2k) -- GND // drains what leaks back through dusb, up to 0.2 mA
+    VBUS -- cvbus: Cap(1uF, 25V) -- GND // a spark into the socket ends here
+    logic: Ht7533
+    logic.VIN -- VIN
+    logic.VOUT -- V3V3
+    logic.GND -- GND
+
+    // ---- USB
+    usb: UsbC5V
+    usb.VBUS -- VBUS
+    usb.GND -- GND
+    usb.SHELL -- GND
+    usb.CC1 -- rcc1: Res(5.1k) -- GND
+    usb.CC2 -- rcc2: Res(5.1k) -- GND
+    clamp: Usblc6
+    clamp.GND -- GND
+    // Its rail stays free, its own Zener diode ends a spark. On VBUS the pull-up of D+ would feed a cable without supply
+    // through it, on V3V3 a data wire that touches VBUS would lift the controller's supply, and with a capacitor of its own
+    // the edges of USB run through it and radiate (P005).
+    clamp.IO1 -- usb.DP1
+    clamp.IO1 -- usb.DP2
+    clamp.IO2 -- usb.DN1
+    clamp.IO2 -- usb.DN2
+    // A spark of 8 kV leaves some volts behind the clamp: 47 ohm keep the current out of the controller.
+    mcu.usbfs(host).dp -- rdp: Res(47ohm) -- clamp.IO1
+    mcu.usbfs(host).dm -- rdm: Res(47ohm) -- clamp.IO2
+
+    // ---- controller
+    mcu: Stm32g431cb
+    mcu.VBAT -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VREF -- V3V3
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VSSA -- GND
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    // LOAD, held while USB is plugged in, starts the chip's own loader: it takes a program over USB. Only without the adapter:
+    // whoever leans on the button while the 12 V come shall get a gripper that works, not one that stays silent.
+    V3V3 -- load: Button -- rload: Res(1k) -- mcu.PB8
+    lock: Bss138
+    lock.D -- mcu.PB8
+    lock.S -- GND
+    V12 -- rlock1: Res(100k) -- lock.G -- rlock2: Res(47k) -- GND
+
+    // ---- buttons and lights
+    mcu.in(key_open) -- open: Button -- GND
+    mcu.in(key_soft) -- soft: Button -- GND
+    mcu.in(key_hard) -- hard: Button -- GND
+    mcu.in(key_left) -- left: Button -- GND
+    mcu.in(key_right) -- right: Button -- GND
+    mcu.out(lamp_on) -- r_on: Res(1k) -- on: Led(green) -- GND
+    mcu.out(lamp_stop) -- r_stop: Res(1k) -- stopped: Led(red) -- GND
+    mcu.out(lamp_finger) -- r_finger: Res(1k) -- finger_lost: Led(red) -- GND
+    mcu.out(lamp_wrist) -- r_wrist: Res(1k) -- wrist_lost: Led(red) -- GND
+
+    harness {
+        brick: OwnedAdapter
+        brick.P -- jack.CENTRE
+        brick.N -- jack.SLEEVE
+        cable: UsbHost(500mA)
+        cable.cable -- usb.usb
+        pc: Computer
+        pc.DP -- usb.DP1
+        pc.DM -- usb.DN1
+        pc.GND -- GND
+
+        // The servos hang one behind the other on their cables, which is the same circuit as this: both beside each
+        // other. A cable that is pulled between board and first servo takes both away: `lead1` and `lead2` together.
+        lead1: ServoCable
+        lead1.VCC_A -- bus.P2
+        lead1.SIG_A -- bus.P3
+        lead1.GND -- GND
+        finger: OwnedServo(id: 1, angle: 65)
+        finger.VCC -- lead1.VCC_B
+        finger.SIGNAL -- lead1.SIG_B
+        finger.GND -- GND
+        lead2: ServoCable
+        lead2.VCC_A -- bus.P2
+        lead2.SIG_A -- bus.P3
+        lead2.GND -- GND
+        wrist: OwnedServo(id: 2)
+        wrist.VCC -- lead2.VCC_B
+        wrist.SIGNAL -- lead2.SIG_B
+        wrist.GND -- GND
+        bite: PinchedCable
+        bite.VCC -- bus.P2
+        bite.GND -- GND
+        push: HeavyLoad
+        push.VCC -- bus.P2
+        push.GND -- GND
+        hand: Hand(finger_start: 65)
+        hand.FINGER -- finger.OUT
+        hand.WRIST -- wrist.OUT
+    }
+
+    board {
+        size 85mm x 54mm
+        corner 3mm
+        rules { power-track 1mm } // 2.1 A take 1 mm to stay within 10 K of the board
+        screws "M3" inset 4mm
+
+        // Supply along the upper edge, servos on the right, computer on the left, fingers in front.
+        place jack edge top at 20mm
+        place stop edge top at 42mm
+        place usb edge left at 30mm
+        place bus edge right at 36mm
+        place power near stop within 14mm
+        place cin near power within 4mm
+
+        // Sparks end at the sockets, before they get far; so does the ringing of the adapter's cable.
+        place clamp near usb within 7mm
+        place cvbus near usb within 8mm
+        place spark near bus within 6mm
+        place cjack near jack within 9mm
+        place cdamp near jack within 12mm
+        place rdamp near cdamp within 5mm
+
+        place open at 15mm 9mm
+        place soft at 28mm 9mm
+        place hard at 41mm 9mm
+        place left at 57mm 9mm
+        place right at 70mm 9mm
+        place load at 62mm 47mm         // away from the five that a user presses
+
+        // Each lamp stands beside the socket that it speaks of.
+        place on at 33mm 47mm
+        place stopped at 52mm 45mm
+        place finger_lost at 72mm 45mm
+        place wrist_lost at 72mm 40mm
+        place r_on near on within 4mm
+        place r_stop near stopped within 4mm
+        place r_finger near finger_lost within 5mm
+        place r_wrist near wrist_lost within 5mm
+
+        text "12V= 5A CENTER +" near jack
+        text "E-STOP BUTTON" near stop
+        text "SERVOS" near bus
+        text "OPEN" near open
+        text "SOFT" near soft
+        text "HARD" near hard
+        text "LEFT" near left
+        text "RIGHT" near right
+        text "LOAD" near load
+        text "ON" near on
+        text "STOPPED" near stopped
+        text "FINGER" near finger_lost
+        text "WRIST" near wrist_lost
+    }
+
+    // What has to hold even when any one part of this board is broken. The program cannot judge it yet; it stands here so
+    // that nobody who changes the board loses it.
+    safety {
+        volts VSERVO -1V..14.5V
+        when set estop.pressed 1 {
+            volts VSERVO ..2V within 100ms
+        }
+        told by pc, stopped, finger_lost, wrist_lost
+        accidents finger_cable_off
+        exclude estop stays-closed "the button itself pushes its contact open, as IEC 60947-5-5 demands"
+    }
+
+    limits {
+        quantity 10
+        cost 17.80USD      // 120 CNY at 6.71 CNY for a dollar (December 2026) are 17.88 USD
+        ambient 5C..40C    // a class room; the emergency stop is made for -5 C to 40 C
+        size 95mm x 60mm x 25mm // the board is 85 x 54 mm; sockets reach over its edge
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The nine stories that the factory's package is made with: what must never happen, what the test of finished boards
+// presses, and the largest load. All 29, one or more for each sentence of the wish, are in ../stories with the same circuit and
+// the same firmware, for `nihilo sim`: `nihilo fab` plays all that it finds here again and builds its test from it.
+// `set ..` stands for teaching the board where the fingers of this gripper are open and closed; it is done once in its
+// life. The hand says what the shafts really do.
+// ---------------------------------------------------------------------------------------------------------------
+
+// "It must never move by itself when the supply comes, whatever happens."
+scenario power_up_alone for 4s {
+    expect volts V3V3 3.2V..3.6V from 100ms
+    expect volts VSERVO 0V..0.5V
+    expect pc "gripper: nothing moves until" by 1s
+    expect hand never "moves"
+}
+
+// The same with a button that is held down or jammed while the supply comes: it does not count before it was let go.
+scenario power_up_with_button for 5s {
+    at 0s press hard for 2s
+    at 300ms send pc "set open 75 set closed 0\n"
+    at 3s press open
+    expect volts VSERVO 0V..0.5V to 3s
+    expect hand never "moves" to 3s
+    expect volts VSERVO 11V..12.6V from 3500ms
+    expect hand "finger moves" from 3s to 4s
+}
+
+// A new board does not know its gripper yet: every button and a command are heard and answered, by text and by the two
+// lamps at the servos' socket, and move nothing. This is also what the test of finished boards presses.
+scenario not_taught for 2s {
+    at 300ms press open
+    at 800ms press soft
+    at 1300ms press hard
+    expect pc "error: not taught yet" from 300ms to 800ms
+    expect pc "error: not taught yet" from 800ms to 1300ms
+    expect pc "error: not taught yet" from 1300ms
+    expect current finger_lost 0.3mA..2mA from 400ms to 1500ms
+    expect volts VSERVO 0V..0.5V
+    expect hand never "moves"
+}
+
+scenario not_taught_either for 2s {
+    at 300ms press left
+    at 800ms press right
+    at 1300ms send pc "hard\n"
+    expect pc "error: not taught yet" from 300ms to 800ms
+    expect pc "error: not taught yet" from 800ms to 1300ms
+    expect pc "error: not taught yet" from 1300ms
+    expect current wrist_lost 0.3mA..2mA from 400ms to 1500ms
+    expect volts VSERVO 0V..0.5V
+    expect hand never "moves"
+}
+
+// The red button: no supply for the servos within 50 ms. It is told as what it is, not as a short: FINGER and WRIST stay dark.
+// After it is let go nothing starts again, not by the button that was held all the time and not by a computer, until somebody
+// presses a button once more. Then both servos answer.
+scenario emergency_stop for 1700ms {
+    at 250ms send pc "set open 65 set closed 0\n"
+    at 300ms press open for 800ms
+    at 700ms set estop.pressed 1
+    at 950ms set estop.pressed 0
+    at 1s send pc "open\n"
+    at 1200ms press open
+    at 1600ms send pc "status\n"
+    expect volts SERVO_ON 3V..3.6V from 500ms to 700ms
+    expect volts LAMP_ON 3V..3.4V from 500ms to 700ms
+    expect volts VSERVO 0V..2V from 750ms to 1200ms
+    expect volts SERVO_ON 0V..0.3V from 750ms to 1200ms
+    expect hand never "moves" from 850ms to 1200ms
+    expect volts LAMP_STOP 3V..3.4V from 750ms to 950ms
+    expect volts LAMP_STOP 0V..0.3V from 1s
+    expect volts LAMP_FINGER 0V..0.3V from 700ms to 1200ms
+    expect volts LAMP_WRIST 0V..0.3V from 700ms to 1200ms
+    expect pc never "too much current"
+    expect pc "note: EMERGENCY STOP" from 700ms to 800ms
+    expect pc "servos have no supply" from 700ms to 800ms
+    expect pc "note: emergency stop released" from 950ms to 1s
+    expect pc "nothing moves until a button is pressed" from 950ms to 1s
+    expect pc "error: after an emergency stop a button" from 1s to 1100ms
+    expect volts SERVO_ON 3V..3.6V from 1450ms
+    expect volts LAMP_ON 3V..3.4V from 1450ms
+    expect pc "lost=none" from 1600ms
+}
+
+// The same while the program stands still and the pin that switches the servos on stays high.
+scenario emergency_stop_while_hung for 4s {
+    at 300ms send pc "set open 75 set closed 0\n"
+    at 500ms { press open; press right for 3s }
+    at 1s send pc "hang\n"
+    at 1050ms set estop.pressed 1
+    at 2500ms set estop.pressed 0
+    expect pc "ok: the program stands still now" from 1s to 1050ms
+    expect volts SERVO_ON 3V..3.6V from 1050ms to 1150ms
+    expect volts VSERVO 0V..2V from 1100ms
+    expect hand never "moves" from 1200ms
+    expect pc "error: the program hung and was started again" from 1200ms to 2500ms
+    expect pc "note: emergency stop released; nothing moves" from 2500ms
+}
+
+// Somebody has turned the wrist by hand while the servos were off, further than the 90 degrees that the board itself allows:
+// it stands 120 degrees to the right of its middle. RIGHT must not bring it back by turning it left, not as a tap that ends
+// before the servos are awake and not when it is held. LEFT turns it back, and only as long as it is held.
+scenario wrist_turned_by_hand for 1600ms {
+    at 250ms send pc "set open 75 set closed 0 set middle -120\n"
+    at 300ms press right for 50ms
+    at 450ms press right for 100ms
+    at 600ms press left for 300ms
+    expect hand never "moves" to 600ms
+    expect pc "note: the wrist does not turn further to this side; it stands at 120.0" from 450ms to 550ms
+    expect hand "wrist rests at -1" from 900ms
+}
+
+scenario finger_cable_off for 4s {
+    at 300ms send pc "set open 75 set closed 0\n"
+    at 500ms { press open; press right for 3s }
+    at 1s set lead1.connected 0
+    expect volts VSERVO 0V..2V from 1500ms
+    expect hand never "moves" from 1600ms
+    expect pc "error: FINGER servo does not answer" from 1s to 1500ms
+    expect volts LAMP_FINGER 3V..3.4V from 1500ms
+    expect volts LAMP_WRIST 0V..0.3V from 1500ms
+}
+
+// The servos are blocked and take as much as the switch lets through for good, on the hottest day: it must not trip, and
+// `fab` judges by this how warm sockets, switch and copper get.
+scenario largest_load for 4s {
+    ambient 40C
+    at 300ms send pc "set open 75 set closed 0\n"
+    at 500ms press open
+    at 1s set push.on 1
+    at 3800ms send pc "status\n"
+    expect volts VSERVO 11V..12.6V from 1s
+    expect current estop 1.9A..2.4A from 1100ms
+    expect pc "lost=none" from 3800ms
+    expect pc never "error"
+}

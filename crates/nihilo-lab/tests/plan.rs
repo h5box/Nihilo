@@ -529,7 +529,7 @@ fn the_port_that_the_board_has_itself() {
     assert_eq!((&usb.plug, t.d.parts[usb.computer].path.as_str(), t.plan.serial), (&t.d.parts[socket].refdes, "pc", None));
     let talk = |s: &TestStep| match &s.action {
         TestAction::Expect { text, .. } => Some(format!("< {text}")),
-        TestAction::Send { text } => Some(format!("> {text}")),
+        TestAction::Send { text, .. } => Some(format!("> {text}")),
         _ => None,
     };
     assert_eq!(t.plan.steps.iter().filter_map(talk).collect::<Vec<_>>(), ["< socket 1.0", "> test"]);

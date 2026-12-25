@@ -116,7 +116,7 @@ fn compare(d: &Design, l: &Layout, read: &Value) {
     let side = |s: &Value, layer: Copper| s == called(b, layer).as_str();
     let size = |v: &Value, mm: f64| (v.as_f64().unwrap() - mm).abs() < 6e-7;
     let web = if b.color == "white" { 0.13 } else { 0.1 };
-    for (rule, mm) in b.rules.named().into_iter().chain([("mask-web", web)]).filter(|x| x.0 != "power-track") {
+    for (rule, mm) in b.rules.named().into_iter().chain([("mask-web", web)]).filter(|x| !["power-track", "part-gap"].contains(&x.0)) {
         assert!(size(&read["rules"][rule], mm), "{rule} is {}, not {mm}", read["rules"][rule]);
     }
     same_things(&l.tracks, read["tracks"].as_array().unwrap(), |t, x| {
@@ -218,7 +218,7 @@ fn compare_part(d: &Design, p: &Placement, x: &Value) {
     }
     // On its own side the courtyard and room around all pads, on the other side where
     // holes come out.
-    let room = |x: &Pad| Polygon::from(place::pad(p, x).grown(place::EXCESS_MM).polygon(1e-5));
+    let room = |x: &Pad| Polygon::from(place::pad(p, x).grown(place::excess_mm(&d.board)).polygon(1e-5));
     let yard = Polygon::from(place::rect(p, &fp.courtyard).polygon(1e-5));
     let own = union(&fp.pads.iter().map(room).collect::<Vec<_>>(), &[yard]);
     let other = union(&fp.pads.iter().filter(|x| matches!(x.kind, PadKind::Tht | PadKind::Npth)).map(room).collect::<Vec<_>>(), &[]);
@@ -529,6 +529,38 @@ fn courtyards_may_touch() {
     assert_eq!((ours, theirs.collect::<Vec<_>>()), (vec![0, 2, 0, 2, 0, 2], vec![0, 2, 0, 2, 0, 2]));
 }
 
+/// The room around the holes of a header with a pitch of 1.27 mm leaves small gaps between four of them, at any angle
+/// and on both sides. KiCad wants an outline that does not touch itself, and still knows what is in the way.
+#[test]
+fn a_courtyard_may_have_gaps() {
+    if !installed() {
+        return;
+    }
+    let scratch = Scratch::new("gaps");
+    let mut list = String::new();
+    for (i, (rot_deg, face)) in [(0.0, Face::Top), (37.0, Face::Top), (90.0, Face::Bottom), (211.3, Face::Bottom)].into_iter().enumerate() {
+        for near in [false, true] {
+            let mut b = bench::bench();
+            b.l.tracks.clear();
+            let pin = |k: usize| (1.27 * (k % 2) as f64, 1.27 * (k / 2) as f64);
+            b.comb(0).pads =
+                (0..8).map(|k| bench::pad(&(k + 1).to_string(), PadKind::Tht, pin(k), (1.0, 1.0), Some((0.65, 0.65)))).collect();
+            b.comb(0).courtyard = RectMm { x0: 0.0, y0: 0.0, x1: 0.1, y1: 0.1 };
+            let one = Placement { part: 0, x_mm: 20.0, y_mm: 15.0, rot_deg, face };
+            let (x_mm, y_mm) = one.apply((if near { 2.9 } else { 3.2 }, 0.0));
+            b.l.placements = vec![one, Placement { part: 1, x_mm, y_mm, ..one }];
+            assert_eq!(place::clashes(&b.d, &b.l.placements).len(), usize::from(near));
+            list += &format!("{}\n", scratch.export(&b.d, &b.l, &format!("{i}-{near}")).display());
+        }
+    }
+    let boards = scratch.dir.join("boards.txt");
+    std::fs::write(&boards, list).unwrap();
+    for (i, board) in script("check.py", &[&boards]).as_array().unwrap().iter().enumerate() {
+        let of = |kind: &str| board.as_array().unwrap().iter().filter(|x| x[0] == kind).count();
+        assert_eq!((of("malformed_courtyard"), of("courtyards_overlap")), (0, i % 2), "board {i}: {board}");
+    }
+}
+
 #[test]
 fn parts_lie_on_both_sides_and_at_any_angle() {
     if !installed() {
@@ -692,4 +724,44 @@ fn kicad_finds_no_error_around_openings() {
         let bad: Vec<&Value> = found.as_array().unwrap().iter().filter(is_bad).collect();
         assert!(bad.is_empty(), "{i}: {bad:?}");
     }
+}
+
+/// Room around the pins of a fine header closes in on small holes between them. A courtyard with a
+/// hole was one line that touches itself, which KiCad calls malformed.
+#[test]
+fn courtyards_close_around_nothing() {
+    if !installed() {
+        return;
+    }
+    let pads: String = (0..8)
+        .map(|i| {
+            let (x, y) = (f64::from(i / 2) * 1.27 - 1.905, f64::from(i % 2) * 1.27 - 0.635);
+            format!("pad {} tht circle 0.9mm x 0.9mm at {x}mm {y}mm drill 0.6mm\n", i + 1)
+        })
+        .collect();
+    let pins: String = (1..9).map(|i| format!("pin {i} P{i} passive\n")).collect();
+    let d = compiled(format!(
+        "part Fine {{
+            class connector
+            brief \"Pins with a pitch of 1.27 mm\"
+            {pins}
+            footprint \"2x4\" {{
+                {pads}
+            }}
+            body 5.1mm x 2.6mm x 2mm leads 3mm color \"#202020\"
+        }}
+        device Small {{
+            net V 5V
+            net GND ground
+            in: Fine
+            in.P1 -- V
+            in.P2 -- GND
+            board {{ size 20mm x 20mm; test-points none }}
+        }}"
+    ));
+    let l = nihilo_fab::layout(&d, &nihilo_fab::LayoutOptions { seed: 1, effort: 1 }).unwrap_or_else(|e| panic!("{}", e.0[0].message));
+    let scratch = Scratch::new("fine-header");
+    let list = scratch.dir.join("boards.txt");
+    std::fs::write(&list, format!("{}\n", scratch.export(&d, &l, "fine").display())).unwrap();
+    assert_eq!(script("check.py", &[&list]), json!([[]]));
 }

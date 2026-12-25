@@ -50,6 +50,34 @@ section `.noinit` below 0x3fccae00, where the ROM begins when it loads over a ca
 **The black box outlives a crash.** `box-flash` writes the box of `firmware/black-box` into the flash, hangs on purpose, is reset by its
 watchdog, and reads the box back whole. That write took 44 ms, 77 in the simulation, for the reason below: how long an erasure takes.
 
+**A chip that could be programmed only once.** With `hal_watchdog_start(500)` no second program went in over the USB port: seven attempts
+out of seven failed. The computer resets the chip into its loader, but the watchdog of the RTC, which the driver used, does not know that
+reset and bit 0.56 s later. In the simulation the chip forgot the setting, and it had no loader. Now it keeps the setting and is thrown out after the same 0.56 s
+with the old driver; the new one takes the watchdog of a timer group, which that reset clears. With the new one ten attempts out of ten went in.
+If a program switches off the clock of that watchdog, the one of the RTC, which stands behind it, frees the chip after 8 s; that has been tried too.
+
+**A broken program goes on.** A load from an address where nothing is raises no exception: it reads 0. A store to address 0, to the ROM or to the flash is
+lost without a word. The simulation reports each of them as a mistake of the program, and let the core take an exception, after which our
+driver started the program anew. On the chip nothing does that, so now it only reports, and goes on as the chip does. A jump to nowhere, an
+instruction that is none, `ecall` and `ebreak` do raise one, and `mcause` and `mtval` are now those of the chip. A jump into the data
+RAM hangs it until the watchdog bites; the simulation raises an exception there. (`crash`, 23 cases.)
+
+**What it draws.** A meter in the cable of a board, `stairs`, three rounds within 0.05 mA of each other; the 0.8 mA that
+the board takes without the chip are gone from the numbers. The model has the typical currents of the datasheet for "waits" and "works", and since
+this measurement 17.5 nC for each line of 32 bytes that comes from the flash into the cache. Before, a program that reads tables all the time was shown 22 % too frugal.
+
+| | chip | model |
+|---|---|---|
+| waits in `hal_idle()` | 17.3 mA | 18 mA |
+| nothing at full speed, out of the cache | 20.6 mA | 22 mA |
+| multiplies | 20.3 mA | 22 mA |
+| loads and stores in RAM | 23.2 mA | 22 mA |
+| 444 new lines from the flash in a millisecond | 28.4 mA | 29.8 mA |
+| toggles eight pins with nothing at them | 22.7 mA | 22 mA |
+| UART0 sends at 1 MBd | 20.4 mA | 22 mA |
+
+One chip, one board, one room.
+
 **Turning a wire round.** `hal_half_write()` of 8 bytes at 1 MBd took 6534 or 6535 cycles in 1998 of 2000 runs, 6400 of them the
 bits, also while the computer flooded the USB port. It lets go of the wire 6 or 7 cycles after the end was seen, and an answer that
 begins with the very end of the stop bit is received whole.
@@ -108,9 +136,8 @@ So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and n
 
 ## What is still different
 
-- **What instructions take.** Of 93 short sequences in `cost` and `cost-more` 77 take the same to 1 %. The others: a constant from
-  flash costs code in flash one cycle more on the chip, since both want the cache; `fence` takes 4 and not 1, a write to `mscratch` 1 and not
-  4; `jr` one more right behind the instruction that wrote its register; a register of the RTC 24, one of SYSTEM or of the map of interrupts 2, and 4 in the model as for all units;
+- **What instructions take.** Of 93 short sequences in `cost` and `cost-more` 80 take the same to 1 %. The others: a constant from
+  flash costs code in flash one cycle more on the chip, since both want the cache; a register of the RTC 24, one of SYSTEM or of the map of interrupts 2, and 4 in the model as for all units;
   the remainder of a division by -3 takes one less, which we cannot explain; code in RAM that loads or stores waits now and then for the same memory, 0.28 cycles each on
   average. `nihilo compare ../records/cost-revision-0.4.txt` in `cost` lists them, and `cost-more` likewise.
 - **The rest of a line of the cache**: the core of the chip goes on as soon as the word is there that it waits for. In the
@@ -126,12 +153,36 @@ So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and n
 - **USB.** This computer, with Windows 11, fetched 4096 bytes in 32.5 ms. After a reset by the watchdog it noticed the port missing mostly
   at once, but sometimes 1 to 3.4 s later, and what the chip said meanwhile was lost. `world/computer` always notices at once.
   It resets the bus twice when it finds the device: frames 72 ms after the first reset, gone after 61 ms with the second, back after 72 more.
-  The simulated one resets once and sends frames after 50 ms. It asks for data only while a program has the port open, the
-  simulated one always. So `hal_usb_given_up()` learns there from the 6 s behind the last reset that all is well.
+  The simulated one resets once and sends frames after 50 ms. Both ask for data only while a program has the port open. So nothing told the
+  driver that a computer had found the device while nobody opened the port, and when that computer switched it off 2.3 s later,
+  `hal_usb_given_up()` was wrong. It now counts the attempts, and takes frames for longer than a second after the second one for a sign that all is well.
+  Proved on the chip: switched off for 6 s, 2.3 s after it was found and with nobody at the port, it does not give up any more (`asleep-disabled-repaired`).
+  That fits what `found` showed since: the same computer is done 0.48 s after its first reset, the second included. A device that never answers it resets four
+  times, 0.7 s apart, and then leaves it alone for good, until the chip pulls its plug: `hal_usb_replug()` cures that. `world/computer` gives up after three.
+
+## Deep sleep
+
+`hal_sleep_deep()` was tried with the plug of the port pulled (`sleeps-revision-0.4.txt`, the current over time in `sleeps-current-revision-0.4.csv`):
+20 sleeps from 1 ms to 1 s and three of 10 s, all ended in time, and pins, converter, beat and PLL were right afterwards. By the chip's own clock they are 18 to 24
+us longer than asked for, the first of a length up to 0.7 ms; by the computer's clock 10 s are 10 ms shorter. The slow oscillator ran at 148.5 kHz.
+
+| Whole board at 5.04 V, asleep | mA |
+|---|---|
+| pins as a reset leaves them | 1.55 |
+| IO3, IO4, IO5, IO7 and IO10 `HAL_ANALOG` | 1.11 |
+| all the others as well | 1.11 |
+| the chip held in reset, and what its pull-up at EN takes, 0.33 if that has 10 kohm | 0.98 |
+
+So the chip took some 0.13 mA more than one in reset, where the model has 0.145. And two mistakes came to light, both repaired since, but the repaired driver has not run on
+the chip yet:
+
+- With its pads off and the pull-up at D+ still on, that computer did not notice that the device was gone, and its open port was dead for good. `world/computer` had
+  noticed at once, since our chip had taken the pull-up away with the pads. Now the driver pulls the plug, and stays awake while a computer is there.
+- Five inputs with nothing at them took 90 uA each, three times as much as the chip. The model did not count them. Now it does, and the driver switches inputs without a pull off.
 
 ## What was not asked
 
-Lamps, I2C and CAN with a partner, the converter against a known voltage, the radio, currents, heat. All of it needs a wire
+Lamps, I2C and CAN with a partner, the converter against a known voltage, the radio, heat, currents with something at the pins. All of it needs a wire
 or an instrument.
 
 ## How to start a board after flashing

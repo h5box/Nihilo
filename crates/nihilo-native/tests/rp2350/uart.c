@@ -144,6 +144,21 @@ TEST(receives) {
 }
 
 /* DS 12.1.3.2.4: errors stand beside the word that has them, an overrun beside the next that fits. */
+/* DS 9.11.1, INOVER: with 3 the unit gets a 1, whatever the pad does. */
+TEST(hears_nothing) {
+    open(WLEN8 | FEN, 0);
+    set(IO_CTRL(1), 2 | 3 << 16);
+    peer_sends(0x55);
+    run_for(50 * NH_US);
+    CHECK(get(UART0_ + FR) & RXFE);
+    set(IO_CTRL(1), 2);
+    peer_sends(0x56);
+    CHECK(get(UART0_ + DR) == 0x56 && get(UART0_ + FR) & RXFE);
+    /* What is not modelled is told. */
+    set(IO_CTRL(1), 2 | 1 << 16);
+    expect_fault("an override of GPIO1");
+}
+
 TEST(tells_errors) {
     open(WLEN8 | FEN, 0);
     peer_levels(0x41 << 1, 10); /* no stop bit */
@@ -191,6 +206,7 @@ int main(void) {
     RUN(sends_with_parity);
     RUN(sends_from_the_fifo);
     RUN(receives);
+    RUN(hears_nothing);
     RUN(tells_errors);
     RUN(control_lines);
     return verdict();
