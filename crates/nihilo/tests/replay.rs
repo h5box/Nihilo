@@ -340,11 +340,12 @@ fn a_real_chip_does_the_same() {
     assert_eq!((&r["start"], &r["other_starts"], &r["steps"]), (&4.into(), &serde_json::json!([1, 2]), &4.into()));
     assert!(last["text"].as_str().is_none_or(|t| t.contains("`--start 1`, `--start 2`")), "{last:#}");
 
-    // With the watchdog: the box says nothing about how long the reset took.
+    // With the watchdog: the box says nothing about how long the reset took. `hang` comes at 5.223 s, the
+    // watchdog bites 1.001 s later, the last word is asked for 16.445 s after that, and the box begins at 0.05 s.
     let bitten = run(&dir.0, &["replay", "chip.box", "--start", "2"]);
     let r = &bitten["result"]["records"][0];
     assert_eq!((bitten["ok"].as_bool(), &r["difference"]), (Some(true), &Value::Null), "{bitten:#}");
-    assert!((23.0..23.5).contains(&r["seconds"].as_f64().unwrap()) && r["steps"] == 6, "{r:#}");
+    assert!((22.4..22.9).contains(&r["seconds"].as_f64().unwrap()) && r["steps"] == 6, "{r:#}");
     // The third began with the watchdog, so what was before belongs to it.
     assert_eq!(codes(&run(&dir.0, &["replay", "chip.box", "--start", "3"])), ["H022"]);
 

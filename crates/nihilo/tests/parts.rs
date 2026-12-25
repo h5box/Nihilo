@@ -140,15 +140,37 @@ fn prices_are_for_as_many_as_one_buys() {
 }
 
 /// Whoever chooses a controller for its price learns before, not after, that no scenario will run on it.
+/// All of the registry have a model, so this one is a package of the project's own.
 #[test]
 fn a_controller_without_a_model_says_so() {
     let dir = Dir::new("parts-unsimulated");
+    assert_eq!(nihilo(&dir.0, &["init", "--name", "thing"])["ok"], true);
+    let own = dir.0.join("packages/own/unmodelled");
+    std::fs::create_dir_all(&own).unwrap();
+    let text = r#"package "1.0.0"
+brief "A controller of which only the pins are known"
+part Unmodelled {
+    class mcu
+    brief "A controller of which only the pins are known"
+    pin 1 VDD power-in operating 2V..3.6V absolute -0.3V..4V
+    pin 2 GND ground
+    pin 3 PA0 bidir
+    source { maker "Nobody"; mpn "UNMODELLED"; price 1USD; as-of "2026-12-25" }
+    footprint "SOT-23" {
+        pad 1 rect 0.6mm x 1mm at -0.95mm 1.1mm
+        pad 2 rect 0.6mm x 1mm at 0.95mm 1.1mm
+        pad 3 rect 0.6mm x 1mm at 0mm -1.1mm
+    }
+    body 2.9mm x 1.3mm x 1mm
+}
+"#;
+    std::fs::write(own.join("package.nhl"), text).unwrap();
     let v = ask(&dir, "mcu");
     let all = v["result"]["parts"].as_array().unwrap();
     let of = |ty: &str| all.iter().find(|p| p["type"] == ty).unwrap_or_else(|| panic!("{v:#}"))["unsimulated"].clone();
-    assert_eq!(of("Stm32g031g8"), "firmware not simulated");
+    assert_eq!(of("Unmodelled"), "firmware not simulated");
     assert_eq!(of("Ch32v003"), Value::Null);
-    let told = nihilo(&dir.0, &["explain", "Stm32g031g8"]).to_string();
+    let told = nihilo(&dir.0, &["explain", "Unmodelled"]).to_string();
     assert!(told.contains("firmware not simulated"), "{told}");
 }
 

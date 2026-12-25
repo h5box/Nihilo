@@ -343,7 +343,8 @@ pub fn guide() -> Design {
         blocks.find(|(_, b)| b.contains(mark)).unwrap_or_else(|| panic!("no example with {mark:?}")).1
     };
     let device = example("device Sentinel {").trim_end().strip_suffix('}').unwrap();
-    let parts = [device, example("board {"), example("enclosure {"), example("harness {"), "}"];
+    // What the guide says about scenarios needs parts that this device has not; the limits name one of them.
+    let parts = [device, example("board {"), example("enclosure {"), example("harness {"), "}\nscenario too-hot for 4s { }"];
     design_of(&parts.join("\n"))
 }
 
