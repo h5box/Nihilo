@@ -637,6 +637,36 @@ fn add_avoids_c003_supply_warnings_and_honors_through_name() {
     assert!(open.iter().any(|l| l.contains("btn: Button")), "expected --name btn in hint: {open:?}");
 }
 
+#[test]
+fn add_takes_turns_between_concurrent_processes() {
+    let dir = Dir::new("add-race");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let jobs =
+        [["add", "sensor/sht40", "--name", "env"], ["add", "display/oled-096", "--name", "oled"], ["add", "led/ws2812b", "--name", "lamp"]];
+    let mut children: Vec<_> = jobs
+        .iter()
+        .map(|args| {
+            std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"))
+                .current_dir(&dir.0)
+                .args(args)
+                .stdout(std::process::Stdio::piped())
+                .stderr(std::process::Stdio::piped())
+                .spawn()
+                .unwrap()
+        })
+        .collect();
+    for child in children.drain(..) {
+        let out = child.wait_with_output().unwrap();
+        assert!(out.status.success(), "{}\n{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    }
+    let text = std::fs::read_to_string(dir.0.join("hw/main.nhl")).unwrap();
+    for expected in ["env: Sht40", "oled: Oled096", "lamp: Ws2812b"] {
+        assert!(text.contains(expected), "lost `{expected}` in concurrent add:\n{text}");
+    }
+    let checked = nihilo(&dir.0, &["check"]);
+    assert_eq!(checked["ok"], true, "{checked:#}");
+}
+
 /// Whoever edits a package of the project knows that it changed.
 #[test]
 fn own_packages_change_without_a_word() {

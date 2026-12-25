@@ -50,7 +50,7 @@ struct Added {
 
 impl Add {
     pub fn run(&self, ctx: &mut Context) -> Done {
-        let mut project = match ctx.project() {
+        let project = match ctx.project() {
             Err(_) if self.packages.is_empty() => Project::detached(),
             p => p?,
         };
@@ -66,6 +66,9 @@ impl Add {
             return fail(Diag::error("E021", format!("`{name}` cannot name a part")).help(help));
         }
 
+        // Two concurrent `nihilo add` processes must not race on the hardware source or lock file.
+        let _turn = crate::stages::turn(&project.build_dir());
+        let mut project = ctx.project()?;
         let file = project.manifest.device.hardware.clone();
         let (compiled, found) = checked(&project);
         let mut before = compiled.diags;
