@@ -182,6 +182,15 @@ fn is_strapped(f: &Facts, bridge: PartId) -> bool {
 }
 
 fn diode<'a>(f: &Facts, id: PartId, e: &'a Element, a: NetId, k: NetId, loads: &mut Loads<'a>, out: &mut Diags) {
+    // The way back through a regulator: a net that is to have more behind it than in front of it is C024.
+    let at = |n: &Node| if let Node::Pin(i) = n { f.d.parts[id].pins[*i] } else { None };
+    if f.d.parts[id]
+        .elements
+        .iter()
+        .any(|e| e.kind == ElementKind::Ldo && at(&e.nodes[0]) == Some(k) && at(&e.nodes[1]).is_none_or(|out| out == a))
+    {
+        return;
+    }
     // It may break down later than it is rated for.
     let rated = f.d.def(id).ratings.volts.unwrap_or(f64::INFINITY);
     let bv = match e.params["bv"] {
