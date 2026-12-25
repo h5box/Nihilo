@@ -110,7 +110,7 @@ sha256 = "71f8b49fc44b6c2ede42935192e9013c0e8b04fab88eadf4da1527877c9ae559"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "d8f18a545145e9d1bf0ad40cee927572cf79c2542a11b05b4f30ee833b2e1b78"
+sha256 = "c7ad4ba204ea7d1bf91d53d2e04bf150521270881594ea531abe5b6dc3296b33"
 
 [packages."model/regmap"]
 version = "1.0.0"

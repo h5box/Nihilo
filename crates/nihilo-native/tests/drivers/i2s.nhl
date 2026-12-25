@@ -1,0 +1,23 @@
+//! hal_i2s_init, hal_i2s_play, hal_i2s_record, hal_i2s_lost
+//! needs HAL_HAS_I2S
+use test/talk
+device I2s {
+    @chip
+    mcu.i2s(sound).bck -- left.BCK -- right.BCK
+    mcu.i2s(sound).ws -- left.WS -- right.WS
+    mcu.i2s(sound).play -- left.PLAY -- right.PLAY
+    mcu.i2s(sound).record -- left.RECORD -- right.RECORD
+    harness {
+        // Each says what it has heard in its channel upside down during the next frame.
+        left: SoundPart(channels: 1)
+        left.GND -- GND
+        right: SoundPart(channels: 2)
+        right.GND -- GND
+    }
+}
+scenario it for 600ms {
+    @on
+    expect term "none ok\ninit ok\nrate ok\n" by 200ms
+    expect term "played ok\nboth ways ok\ngaps ok\n" by 400ms
+    expect term "in time ok\nwaiting ok\nlost ok\ndone\n" by 550ms
+}
