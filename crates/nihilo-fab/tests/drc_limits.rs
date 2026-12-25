@@ -1165,6 +1165,45 @@ fn the_dot_beside_pin_1() {
 }
 
 #[test]
+fn the_dot_and_via_holes() {
+    // A single via landing right on the nominal pin-1 dot moves the dot to a nearby clear
+    // place beside pin 1 (still clear of every via hole and pad by >= 0.15 mm), and passes DRC.
+    let mut b = bench();
+    b.comb(0).pin1_mark = Some((-1.5, 0.0));
+    let at = b.l.placements[0].apply((-1.5, 0.0));
+    b.lay(V, Face::Top, &[(10.0, V), at]);
+    b.via(V, at.0, at.1);
+    let moved = nihilo_geom::surface::ink(&b.d, &b.l, Face::Top)
+        .into_iter()
+        .find(|i| matches!(i.mark, nihilo_geom::surface::Mark::Pin1(0)))
+        .expect("pin-1 dot must not vanish");
+    let dist = (moved.from.0 - at.0).hypot(moved.from.1 - at.1);
+    assert!(dist >= PIN1_DOT_MM / 2.0 + 0.15 + 0.15 - 1e-6, "dot still overlaps via hole: dist={dist:.4} mm, at={:?}", moved.from);
+    b.is_right();
+
+    // When vias surround every reachable spot beside pin 1, the dot must NOT vanish;
+    // DRC must report F019 naming the via hole.
+    let mut crowded = bench();
+    crowded.comb(0).pin1_mark = Some((-1.5, 0.0));
+    let center = crowded.l.placements[0].apply((-1.5, 0.0));
+    for ix in -3..=3 {
+        for iy in -3..=3 {
+            let (vx, vy) = (center.0 + ix as f64 * 0.65, center.1 + iy as f64 * 0.65);
+            if vx < 9.2 && vy.abs() < 25.0 {
+                crowded.l.vias.push(Via { net: crowded.d.ground, x_mm: vx, y_mm: vy, drill_mm: 0.3, diameter_mm: 0.6 });
+            }
+        }
+    }
+    let kept = nihilo_geom::surface::ink(&crowded.d, &crowded.l, Face::Top)
+        .into_iter()
+        .find(|i| matches!(i.mark, nihilo_geom::surface::Mark::Pin1(0)));
+    assert!(kept.is_some(), "blocked pin-1 dot must not vanish");
+    let diags = nihilo_fab::drc(&crowded.d, &crowded.l);
+    let dot_err = diags.0.iter().find(|d| d.code == "F019" && d.message.contains("pin 1") && d.message.contains("via"));
+    assert!(dot_err.is_some(), "expected F019 pin-1 dot vs via error, got: {diags:?}");
+}
+
+#[test]
 fn parts_and_wishes() {
     // The courtyards of the combs reach 1 mm to each side.
     for (x, right) in [(12.001, true), (11.99, false)] {

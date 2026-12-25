@@ -3,6 +3,7 @@
 
 use crate::copper::Origin;
 use crate::{Point, Shape, font, place};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 
 /// How much larger than an unplated hole the opening around it is, on each side.
@@ -93,15 +94,39 @@ impl Ink {
 
 /// The silkscreen of one side as footprints and texts describe it.
 pub fn ink(d: &Design, l: &Layout, face: Face) -> Vec<Ink> {
-    let mut out = Vec::new();
+    let mut lines = Vec::new();
     for p in l.placements.iter().filter(|p| p.face == face) {
         let fp = d.footprint(p.part);
         for (i, s) in fp.silk.iter().enumerate() {
-            out.push(Ink { from: p.apply(s.from), to: p.apply(s.to), width_mm: s.width_mm, mark: Mark::Line(p.part, i) });
+            lines.push(Ink { from: p.apply(s.from), to: p.apply(s.to), width_mm: s.width_mm, mark: Mark::Line(p.part, i) });
         }
-        if let Some(dot) = pin1_dot(d, p.part).map(|m| p.apply(m)) {
-            out.push(Ink { from: dot, to: dot, width_mm: PIN1_DOT_MM, mark: Mark::Pin1(p.part) });
-        }
+    }
+    let mut out = lines.clone();
+    let mut blocked: Option<Vec<Opening>> = None;
+    let mut fixed_texts: Option<Vec<Shape>> = None;
+    let mut placed_dots: Vec<Point> = Vec::new();
+    let dot_need = PIN1_DOT_MM / 2.0 + INK_GAP_MM - 1e-6;
+    for p in l.placements.iter().filter(|p| p.face == face) {
+        let Some(nominal) = pin1_dot(d, p.part).map(|m| p.apply(m)) else { continue };
+        let hits_via = l.vias.iter().any(|v| (nominal.0 - v.x_mm).hypot_(nominal.1 - v.y_mm) < v.drill_mm / 2.0 + dot_need);
+        let dot = if hits_via {
+            let blocked = blocked.get_or_insert_with(|| {
+                let mut all = unprintable(d, l, face);
+                all.extend(
+                    l.vias
+                        .iter()
+                        .enumerate()
+                        .map(|(i, v)| Opening { shape: Shape::disc((v.x_mm, v.y_mm), v.drill_mm), origin: Origin::Via(i) }),
+                );
+                all
+            });
+            let fixed = fixed_texts.get_or_insert_with(|| fixed_text_shapes(d, face));
+            clear_pin1_dot(d, p, nominal, blocked, &lines, fixed, &placed_dots)
+        } else {
+            nominal
+        };
+        placed_dots.push(dot);
+        out.push(Ink { from: dot, to: dot, width_mm: PIN1_DOT_MM, mark: Mark::Pin1(p.part) });
     }
     for (i, t) in l.texts.iter().enumerate().filter(|(_, t)| t.face == face) {
         out.extend(letters(t, &d.board.rules).into_iter().map(|(from, to)| Ink {
@@ -112,6 +137,81 @@ pub fn ink(d: &Design, l: &Layout, face: Face) -> Vec<Ink> {
         }));
     }
     out
+}
+
+/// Strokes of board texts with fixed coordinates on `face` (independent of `l.texts`).
+fn fixed_text_shapes(d: &Design, face: Face) -> Vec<Shape> {
+    if face != Face::Top {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for t in &d.board.texts {
+        let TextPlace::At { x_mm, y_mm, rot_deg } = t.place else { continue };
+        let st = SilkText { text: t.text.clone(), face: Face::Top, x_mm, y_mm, rot_deg };
+        out.extend(letters(&st, &d.board.rules).into_iter().map(|(a, b)| Shape::stroke(a, b, d.board.rules.silk_width_mm)));
+    }
+    out
+}
+
+/// Finds a clear place beside pin 1 when a via hole lands on the nominal pin-1 dot.
+/// Returns `nominal` unchanged if no clear place exists so DRC reports `F019` instead of
+/// dropping the dot silently.
+fn clear_pin1_dot(
+    d: &Design,
+    p: &Placement,
+    nominal: Point,
+    blocked: &[Opening],
+    lines: &[Ink],
+    fixed_texts: &[Shape],
+    dots: &[Point],
+) -> Point {
+    const MAX_SHIFT_STEPS: usize = 15;
+    const STEP_MM: f64 = 0.1;
+    let need = INK_GAP_MM + PIN1_DOT_MM / 2.0 + 0.002;
+    let inside = place::outline(&d.board, need);
+    let fp = d.footprint(p.part);
+    let pads: Vec<(&str, Shape)> = fp.pads.iter().map(|pad| (pad.num.as_str(), place::pad(p, pad))).collect();
+    let pin1_num = pads.iter().min_by(|a, b| a.1.distance_to(nominal).total_cmp(&b.1.distance_to(nominal))).map(|(num, _)| *num);
+    let mut best: Option<(f64, Point)> = None;
+    for step in 1..=MAX_SHIFT_STEPS {
+        let r = step as f64 * STEP_MM;
+        for deg in (0..360).step_by(15) {
+            let (s, c) = sin_cos_deg(deg as f64);
+            let cand = (nominal.0 + r * c, nominal.1 + r * s);
+            if inside.distance_to(cand) > 1e-6 {
+                continue;
+            }
+            if blocked.iter().any(|o| o.shape.distance_to(cand) < need) {
+                continue;
+            }
+            if dots.iter().any(|q| (cand.0 - q.0).hypot_(cand.1 - q.1) < PIN1_DOT_MM + 0.05) {
+                continue;
+            }
+            if lines.iter().any(|x| x.shape().distance_to(cand) < PIN1_DOT_MM / 2.0 + 0.02) {
+                continue;
+            }
+            if fixed_texts.iter().any(|s| s.distance_to(cand) < PIN1_DOT_MM / 2.0 + 0.02) {
+                continue;
+            }
+            let d1 = if let Some(num) = pin1_num {
+                let d1 = pads.iter().filter(|(n, _)| *n == num).map(|(_, s)| s.distance_to(cand)).fold(f64::INFINITY, f64::min);
+                let other = pads.iter().filter(|(n, _)| *n != num).map(|(_, s)| s.distance_to(cand)).fold(f64::INFINITY, f64::min);
+                if other.is_finite() && d1 >= other - 0.05 {
+                    continue;
+                }
+                d1
+            } else {
+                0.0
+            };
+            if best.is_none_or(|(bd, _)| d1 < bd) {
+                best = Some((d1, cand));
+            }
+        }
+        if let Some((_, cand)) = best {
+            return cand;
+        }
+    }
+    nominal
 }
 
 /// The middle of the dot beside pin 1, in the frame of the footprint. Packages put it as

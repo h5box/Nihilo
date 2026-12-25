@@ -210,12 +210,14 @@ fn sizes(s: &Scene, out: &mut Faults) {
 
 /// The dot beside pin 1 is printed whole or not at all: it must not need cutting.
 fn dots(s: &Scene, layer: Face, all: &[Ink], openings: &[Opening], out: &mut Faults) {
+    let vias: Vec<Shape> = s.l.vias.iter().map(|v| Shape::disc((v.x_mm, v.y_mm), v.drill_mm)).collect();
     for (dot, part) in all.iter().filter_map(|i| if let Mark::Pin1(part) = i.mark { Some((i, part)) } else { None }) {
         let shape = dot.shape();
         let near = openings.iter().filter_map(|o| Some((shape_gap(&shape, &o.shape, INK_GAP_MM - EPS_MM)?, opening_name(s, o))));
+        let via_hits = vias.iter().filter_map(|v| Some((shape_gap(&shape, v, INK_GAP_MM - EPS_MM)?, "a via hole".to_string())));
         let rim = depth(&s.d.board, dot.from) - dot.width_mm / 2.0;
         let edge = (rim < INK_GAP_MM - EPS_MM).then(|| (super::scene::Gap { mm: rim, at: dot.from }, "the edge of the board".to_string()));
-        let Some((gap, what)) = near.chain(edge).min_by(|a, b| a.0.mm.total_cmp(&b.0.mm)) else { continue };
+        let Some((gap, what)) = near.chain(via_hits).chain(edge).min_by(|a, b| a.0.mm.total_cmp(&b.0.mm)) else { continue };
         let path = s.d.parts[part].path.clone();
         out.add(Fault {
             code: "F019",
@@ -235,6 +237,7 @@ fn opening_name(s: &Scene, o: &Opening) -> String {
     match o.origin {
         Origin::Pad(part, i) if s.d.footprint(part).pads[i].kind != PadKind::Npth => pad_name(s.d, part, i),
         Origin::Pad(part, _) => format!("an unplated hole of {}", s.d.parts[part].path),
+        Origin::Via(_) => "a via hole".into(),
         Origin::Cutout(_) => "a cut-out".into(),
         Origin::Beyond(_) => "the edge".into(),
         _ => "a screw hole".into(),
