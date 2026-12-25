@@ -661,6 +661,15 @@ static void get_ready(nh_part *p, driver *d) {
 
 /* ENABLE has been low for longer than a pulse that resets faults. */
 static void close(nh_part *p, driver *d) {
+    unsigned want = wanted(d);
+    for (int k = 0; k < PHASES; k++) {
+        if (!d->pulses[k].mean)
+            continue;
+        /* Nobody would end it later: the pulses that are missed are counted only while the chip is awake. */
+        end_mean(p, d, k);
+        for (int g = 2 * k; g < 2 * k + 2; g++)
+            d->gates[g].on = want >> g & 1;
+    }
     for (int g = 0; g < GATES; g++) {
         if (d->gates[g].on)
             nh_fault(p,
