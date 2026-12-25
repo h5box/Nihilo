@@ -193,7 +193,7 @@ Firmware gone mad (J025) reaches the pins that `hal.h` has. It leaves alone rese
 chooses how the chip starts (PB8 of the STM32G4, PB2 of the STM32F405, IO9 of the ESP32-C3), and names those that are wired only in
 the data of J025. Pins are open, high, low, pulled up or toggle at 25 kHz: no analog output, no other frequency and no bus. A chip
 without a model does nothing, parts have the values of their models, except for the threshold of a transistor whose gate
-rests in between, no part breaks from what the pins do to it, and all boards have one ground. Of 73 machines made to
+rests in between, no part breaks from what the pins do to it, and all boards have one ground. Of 74 machines made to
 fool the search of J021 58 are alive after the stop by what a datasheet allows, and this finds 52. Every stop is tried
 with the supplies a tenth higher and a tenth lower as well, and with gates that keep their charge.
 
