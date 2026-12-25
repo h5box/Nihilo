@@ -58,7 +58,7 @@ sha256 = "5df8712bb2d792b2d83bf217548bbcdbcbfbc20bf02b0c2ee421249506e2bdb8"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "405a41e3c9c604ef5f5ae01270056a1ffdf0e0736afbcda01bc5638dcc6105ab"
+sha256 = "4a5fa821ff023bb2ba56c2e466a2b225dfe93e92ca6a1652e93d79d05bc4a393"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -74,7 +74,7 @@ sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "315519e3f5ee43c98886d9faa950f4430cee91b867d1e81daffe3064b282f0aa"
+sha256 = "c303fe325f5671b0436e77d6e6f40a9087aee88ffc480d2fb28334995cb3d20a"
 
 [packages."model/contact"]
 version = "1.0.0"
@@ -82,7 +82,7 @@ sha256 = "fd6ae9f3b0e67f3fa12c7e9da64c198decd0fc9120a8bcd72a00b5ce6c7df452"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "d8f18a545145e9d1bf0ad40cee927572cf79c2542a11b05b4f30ee833b2e1b78"
+sha256 = "f0bf80f7f55073d487e47c253d1bb7a90ef176efa13f21f8f3606218524c0788"
 
 [packages."model/ignored"]
 version = "1.0.0"
