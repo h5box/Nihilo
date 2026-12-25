@@ -352,6 +352,47 @@ fn colours() {
     );
 }
 
+/// The terminal holds 256 letters and complains once of those beyond.
+#[test]
+fn faults_that_are_expected() {
+    let (d, image) = stage("idle");
+    let term = part(&d, "term");
+    let run = |expects: &[(&str, f64, f64)]| {
+        let mut sc = fake::scenario(&d, "stage").clone();
+        sc.steps = vec![Step { at: 10.0 * MS, node: None, action: Action::Send { part: term, bytes: vec![b'x'; 300] } }];
+        let expect = |(text, from, by): &(&str, f64, f64)| Expect {
+            node: None,
+            check: Expectation::Fault { part: term, text: text.to_string(), from: *from, by: *by },
+            text: format!("expect fault term \"{text}\""),
+            origin: None,
+        };
+        sc.expects = expects.iter().map(expect).collect();
+        let mut s = fake::start(&image, &d, &sc);
+        s.begin(&d, &sc, &RunOptions::default()).unwrap();
+        s.run_until(0.1).unwrap();
+        s.finish().unwrap()
+    };
+    let faults = |r: &SimReport| r.nodes[0].log.iter().filter(|l| l.fault).count();
+    let bare = run(&[]);
+    assert_eq!((bare.passed, faults(&bare)), (false, 1));
+    let one = |text, from, by, passed: bool, measured: &str, left| {
+        let r = run(&[(text, from, by)]);
+        let c = &r.checks[0];
+        assert_eq!((r.passed, c.passed, c.measured.as_str(), faults(&r)), (passed, passed, measured, left), "{text} {from} {by}");
+        // It stands in the log all the same.
+        assert_eq!(r.nodes[0].log.len(), bare.nodes[0].log.len());
+        c.at
+    };
+    assert_eq!(one("typed faster", 0.0, 20.0 * MS, true, "reported at 10ms", 0), Some(10.0 * MS));
+    one("typed faster", 10.0 * MS, 10.0 * MS, true, "reported at 10ms", 0);
+    one("typed faster", 0.0, 9.0 * MS, false, "only at 10ms", 0);
+    one("typed faster", 20.0 * MS, 0.1, false, "only at 10ms", 1);
+    one("burns", 0.0, 0.1, false, "no such fault", 1);
+    // One of two that did not come fails the scenario.
+    let r = run(&[("burns", 0.0, 0.1), ("than it can send", 0.0, 0.1)]);
+    assert_eq!((r.passed, r.checks[0].passed, r.checks[1].passed, faults(&r)), (false, false, true, 0));
+}
+
 /// Picoseconds from typing a text until its letter `k` has arrived: ten bits of
 /// 8680555 ps for each before it, one and a half and eight more until its stop bit
 /// is looked at, and one on the wire.

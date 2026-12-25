@@ -205,7 +205,7 @@ static void load_defaults(chip *c) {
 /* ------------------------------------------------------------------- results */
 
 static void put(chip *c, unsigned at, double number) {
-    long v = (long)(number + (number < 0 ? -0.5 : 0.5));
+    int64_t v = (int64_t)(number + (number < 0 ? -0.5 : 0.5));
     v = v > 65535 ? 65535 : v < -32768 ? -32768 : v;
     c->ram[at] = (uint8_t)v;
     c->ram[at + 1] = (uint8_t)(v >> 8);

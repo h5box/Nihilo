@@ -1,0 +1,54 @@
+# Makes the archives of a version when its tag is pushed: v0.1.0 for the version 0.1.0 in Cargo.toml. What comes
+# out is a draft that only those see who may write here, until one of them publishes it.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: The tag names the version of the program
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::the tag is $GITHUB_REF_NAME and Cargo.toml says $version"
+            exit 1
+          fi
+
+  # Each is built, unpacked on a clean machine and tried there; then all are compared.
+  platforms:
+    needs: version
+    uses: ./.github/workflows/platforms.yml
+
+  draft:
+    needs: platforms
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: nihilo-*
+          merge-multiple: true
+          path: archives
+      - name: Four archives and their sums
+        working-directory: archives
+        run: |
+          ls -l
+          [ "$(ls nihilo-*.zip nihilo-*.tar.gz | wc -l)" = 4 ]
+          sha256sum nihilo-* > SHA256SUMS
+          cat SHA256SUMS
+      - name: Draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" archives/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "Nihilo $GITHUB_REF_NAME" --generate-notes

@@ -1,0 +1,7 @@
+# TI SLVS324, page 2, DBV
+pad,name,kind
+1,OUT,power-out
+2,IN,power-in
+3,CFLY_N,analog
+4,GND,ground
+5,CFLY_P,analog

@@ -3,7 +3,7 @@
 
 use super::acts::What;
 use super::attack::{Attack, Cause, During, Move, volts};
-use super::device::Spared;
+use super::device::{Spared, Surface, Unstruck};
 use super::harm::{self, HEAT_SECONDS};
 use super::lists::{Clamp, Facts, shown};
 use super::proof::Proof;
@@ -59,16 +59,39 @@ pub fn own_load(facts: &Facts, o: &Overload) -> Diag {
         .data(json!({ "what": o.what, "value": o.value, "limit": o.limit }))
 }
 
-pub fn not_simulated(a: &Attack, why: &Diag) -> Diag {
-    let mut d = Diag::error("R007", format!("could not be simulated: {}", why.message));
-    d.subject = why.subject.clone();
-    d.help("take it as not survived until it can be: simplify the circuit at this place, or report the message above")
-        .data(json!({ "reason": why.code, "category": a.category }))
+pub fn not_simulated(d: &Design, a: &Attack, why: &Diag) -> Diag {
+    let mut out = Diag::error("R007", format!("could not be simulated: {}", why.message));
+    out.subject = why.subject.clone();
+    let help = beyond_its_range(d, a).unwrap_or_else(|| {
+        "take it as not survived until it can be: simplify the circuit at this place, or report the message above".to_string()
+    });
+    out.help(help).data(json!({ "reason": why.code, "category": a.category }))
+}
+
+/// A supply of the harness that cannot be what the attack makes of it, because its stimulus ends before.
+fn beyond_its_range(d: &Design, a: &Attack) -> Option<String> {
+    let set = |(_, m): &(f64, Move)| match m {
+        Move::Set { part, stimulus, value, .. } => {
+            let s = d.def(*part).stimuli.iter().find(|s| s.name == *stimulus)?;
+            Some((*part, s, s.range?, *value))
+        }
+        _ => None,
+    };
+    let (part, s, range, _) = a.moves.iter().filter_map(set).find(|(.., range, value)| !range.contains(*value))?;
+    let same = a.moves.iter().filter_map(set).filter(|x| x.0 == part && x.1.name == s.name).map(|x| x.3);
+    let range = same.fold(range, |r, v| Range::new(r.min.min(v), r.max.max(v)));
+    Some(format!(
+        "let the stimulus `{}` of `{}` go from {} at least: its range is what the attacks can make of it, and a supply sags, \
+         fails and rises again",
+        s.name,
+        d.def(part).name,
+        range.show(s.default.unit)
+    ))
 }
 
 /// Contacts that no spark was sent into.
-pub fn untouched(spared: &Spared) -> Option<Diag> {
-    let Spared { grounded, loose, inside } = spared;
+pub fn untouched(surface: &Surface) -> Option<Diag> {
+    let Surface { unstruck: Unstruck { grounded, loose, inside }, spared, .. } = surface;
     let mut parts = Vec::new();
     if !grounded.is_empty() {
         parts.push(format!("{} (on ground)", grounded.join(", ")));
@@ -79,11 +102,24 @@ pub fn untouched(spared: &Spared) -> Option<Diag> {
     if !inside.is_empty() {
         parts.push(format!("{} (in the housing of the connector)", inside.join(", ")));
     }
+    // As the source writes it.
+    let class = |s: &Spared| json!(s.class).as_str().unwrap_or_default().replace('_', "-");
+    for s in spared {
+        parts.push(format!("{} (wired to the harness, but {} is of class `{}`)", s.pins.join(", "), s.part, class(s)));
+    }
     let text = format!("contacts that were not struck: {}", parts.join("; "));
+    let mut help = Vec::new();
+    if !spared.is_empty() {
+        help.push("no spark and no wrong wire was tried there: if hands or cables reach them, say `class connector` in the package");
+    }
+    if !grounded.is_empty() {
+        help.push("a spark into ground lifts the whole device, which only a measurement on the finished one can judge");
+    }
+    let named = |s: &Spared| json!({ "part": s.part, "class": class(s), "pins": s.pins });
+    let data = json!({ "ground": grounded, "open": loose, "inside": inside, "spared": spared.iter().map(named).collect::<Vec<_>>() });
     (!parts.is_empty()).then(|| {
-        Diag::note("R009", text)
-            .help("a spark into ground lifts the whole device, which only a measurement on the finished one can judge")
-            .data(json!({ "ground": grounded, "open": loose, "inside": inside }))
+        let note = Diag::note("R009", text).data(data);
+        if help.is_empty() { note } else { note.help(help.join("; ")) }
     })
 }
 
@@ -189,11 +225,16 @@ fn way_back(a: &Attack) -> String {
             "after every start assume nothing about parts that kept their supply: reset or set them up again; let a watchdog restart \
              what hangs"
         }
+        Cause::Twice { .. } => {
+            "look at what the firmware does when one comes while it still deals with the other, and let \
+             every state have a way out"
+        }
         Cause::Finger { .. } => "let the firmware wait for the contact to settle, and never wait without end for its release",
         _ => "let a watchdog restart the firmware when it does not get through its main loop, and set up all parts again",
     };
     let does = match (&a.uses, &a.cause) {
         (Some(What::Sends(_, text)), _) => format!("sends `{}`", shown(text)),
+        (Some(_), Cause::Twice { what, .. }) => format!("does this ({what})"),
         (Some(_), Cause::Finger { button }) => format!("presses {button}"),
         (Some(_), Cause::Knob { name, .. }) => format!("turns {name} so far"),
         _ => return cure.into(),

@@ -91,6 +91,7 @@ typedef struct nh_cpu {
                          than WFI, WFE, CORE and MRET */
 
     bool watched;   /* the model sets it when a watchdog that the program has started counts */
+    bool bitten;    /* the model sets it when it resets the chip because a watchdog was not fed */
     uint32_t lags;  /* see nh_core_lags() */
     int64_t charge; /* what translated code takes for a wait state */
     uint32_t last;  /* what the word that counts is in the last cycle of what is left for it */
@@ -119,7 +120,6 @@ typedef struct nh_cpu {
     /* See nh_flash_store() and nh_flash_waits(). */
     int64_t own;         /* from here to the pages of the flash that the program has changed; 0 if there are none */
     nh_time flash_until; /* the core has not waited for the flash yet, which is busy until then; else 0 */
-    uint32_t in_ram;     /* whether the store that the model is told of stands in RAM */
 } nh_cpu;
 
 /* `access` of these: so many bytes at an address. */
@@ -141,6 +141,9 @@ static inline uint64_t nh_access(uint32_t address, int bytes) {
  *
  * What a chip has fetched ahead is not counted, which errs on the slow side: docs/STATUS.md,
  * "Processor", compares with a measurement.
+ *
+ * What a package may add for the zeros of a divisor, for an access that reaches into a second word and
+ * for a jump to an instruction that does is in docs/LANGUAGE.md, `cycles`.
  *
  * An instruction that calls the SoC model pays them after the call, with the wait
  * states that are in force then. One that raises ECALL, EBREAK, ILLEGAL or a
@@ -228,8 +231,9 @@ const nh_firmware *nh_firmware_of(const nh_part *p);
  * allows (`rewritable`). */
 void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes);
 void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes);
-/* The flash is busy until `until`. The core waits as soon as it needs code or data from it: at once, if
- * the store that the SoC is told of stands in flash itself. nh_cpu.flash_until is 0 from then on: at
+/* The flash is busy until `until`. The core waits as soon as it needs code or data from it: as soon as _write
+ * returns, if the store that the SoC is told of stands in flash itself. nh_now() does not move, so the rest of
+ * the callback and its alarms are as ever. nh_cpu.flash_until is 0 once the core waits: at
  * `until` it tells the model of a chip that gets nonsense instead whether that would have happened. */
 void nh_flash_waits(nh_part *p, nh_time until);
 /* For translated code: it needs the flash now. */
@@ -246,7 +250,8 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait);
  * are given to nh_core_clock() instead.
  *
  * What stands in the cache is computed line by line, as the reference manuals say: sets of `ways`
- * lines, of which the one used least recently goes. With `fill` being the time for a whole line
+ * lines, of which the one used least recently goes, or if the package says `oldest-first`, the one that
+ * came first. With `fill` being the time for a whole line
  * the result is on the slow side, because a core goes on as soon as it has the word that it wants,
  * and a prefetch brings lines earlier. What a program reads from the flash as data goes the same
  * way, unless the package has a `data-cache` for that. While `fill` is 0, it costs the wait states
@@ -269,7 +274,9 @@ void nh_core_reset(nh_part *p);
 
 /* Ends sleep. The core goes on at cpu->pc, `delay` after now or after the point
  * it has already reached, whichever is later: start-up, wake-up and interrupt
- * entry take time. After power-up the core stands still until the first call. */
+ * entry take time. After power-up the core stands still until the first call. While the
+ * program runs, as in _event, nh_now() moves along: only the few cycles of an exception
+ * may pass there. */
 void nh_core_resume(nh_part *p, nh_time delay);
 
 /* Firmware waits by reading a register again and again. A model that says, within

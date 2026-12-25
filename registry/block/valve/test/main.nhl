@@ -1,0 +1,111 @@
+// A valve of 1 A at 24 V, 100 uF before the block, and shorts between all of its wires.
+use passive
+use block/valve
+use bench/valve
+use world/bench-load
+use world/bench-touch
+use connector/screw-terminal
+use connector/header
+use capacitor/rvt
+use fuse/0451
+
+device ValveTest {
+    net VIN 24V
+    net GND ground
+    net ON
+    net PLUS amps 1.5A
+    net MINUS amps 1.5A
+    net SEEN
+    net IN 24V
+    plug: Screw2
+    plug.P1 -- IN
+    plug.P2 -- GND
+    IN -- melts: Fuse0451 -- VIN
+    VIN -- bulk: Electrolytic(100uF, volts: 50V) -- GND
+    coil: Screw2
+    coil.P1 -- PLUS
+    coil.P2 -- MINUS
+    x: Valve
+    x.vin -- VIN
+    x.gnd -- GND
+    x.on -- ON
+    x.plus -- PLUS
+    x.minus -- MINUS
+    harness {
+        s: Source(50mohm)
+        s.P -- plug.P1
+        s.N -- plug.P2
+        pin: Touch(50ohm)
+        pin.P -- ON
+        pin.N -- GND
+        valve: Coil(24ohm)
+        valve.P -- coil.P1
+        valve.N -- coil.P2
+        valve.SEEN -- SEEN
+        valve.GND -- GND
+        across: BenchLoad
+        across.P -- PLUS
+        across.N -- MINUS
+        low: Touch
+        low.P -- PLUS
+        low.N -- GND
+        high: Touch
+        high.P -- MINUS
+        high.N -- GND
+    }
+    board { size 60mm x 40mm; place plug edge bottom; place coil edge bottom }
+}
+
+// Both ends of the supply. 24 ohm and 0.57 ohm in the bridge; the current grows to its end within 25 ms, and off it dies
+// away through the diode without lifting the supply.
+scenario switches for 200ms {
+    at 0s { set s.volts 0V; set pin.volts 3.3V }
+    at 1ms set s.volts 7V over 1ms
+    at 10ms set pin.touching 1
+    expect volts SEEN -0.01V..0.01V from 3ms to 10ms
+    expect volts SEEN 6.7V..6.9V from 40ms to 50ms
+    at 50ms set s.volts 28V over 1ms
+    expect volts SEEN 27.2V..27.5V from 80ms to 90ms
+    at 90ms { set pin.volts 0V; set s.volts 28V }
+    expect volts SEEN -0.01V..0.4V from 125ms to 200ms
+    expect volts VIN 27.9V..28.1V from 52ms
+}
+
+// 1.5 times 28 V would be 1.7 A, and the bridge keeps to 1.36 A: 32.6 V over 24 ohm.
+scenario too-high for 100ms {
+    at 0s { set s.volts 28V; set pin.volts 3.3V; set pin.touching 1 }
+    at 30ms set s.volts 42V over 1ms
+    expect volts SEEN 31V..34V from 60ms
+}
+
+// Each wire to the other one, to ground and to the supply, for 10 ms each, while it is on. Then the valve is served again.
+scenario shorts for 200ms {
+    at 0s { set low.volts 0V; set high.volts 28V; set s.volts 28V; set pin.volts 3.3V; set pin.touching 1 }
+    at 40ms set across.shorted 1
+    at 50ms set across.shorted 0
+    at 80ms set low.touching 1
+    at 90ms set low.touching 0
+    at 120ms set high.touching 1
+    at 130ms set high.touching 0
+    expect volts SEEN 27.2V..27.5V from 170ms
+}
+
+// Nobody holds the pin; the plug goes out under current and comes back.
+scenario loose for 150ms {
+    at 0s { set s.volts 28V; set pin.volts 3.3V }
+    expect volts SEEN -0.1V..0.1V to 20ms
+    at 20ms set pin.touching 1
+    at 60ms set valve.plugged 0
+    at 70ms set valve.plugged 1
+    expect volts SEEN 27.2V..27.5V from 110ms
+}
+
+// The supply goes out while 1.1 A flow in the coil, 60 mJ: they stay in the coil and do not lift what is left there.
+scenario supply-lost for 150ms {
+    at 0s { set s.volts 28V; set pin.volts 3.3V; set pin.touching 1 }
+    at 40ms { set s.plugged 0; set pin.touching 0 }
+    expect volts VIN ..29V
+    expect volts SEEN -0.01V..1V from 80ms to 100ms
+    at 100ms { set s.plugged 1; set pin.touching 1 }
+    expect volts SEEN 27.2V..27.5V from 140ms
+}

@@ -1,0 +1,3 @@
+[device]
+name = "rail-3v3"
+hardware = "main.nhl"

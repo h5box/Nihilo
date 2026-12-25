@@ -1,0 +1,244 @@
+// Every transistor is measured as its datasheet measures it: at two currents the gain, with the base current that the
+// typical curve wants, then in saturation. What is expected are the figures of the datasheets and not what the models
+// were fitted to be: 12 % either way for the gain, 20 % for the saturation voltage.
+use transistor/bipolar
+use world/bench-supply
+use rig
+
+device Transistors {
+    net V10 10V
+    net GND ground
+    qmmbt3904: Mmbt3904
+    qmmbt3906: Mmbt3906
+    qss8050: Ss8050
+    qss8550: Ss8550
+    qbc847c: Bc847c
+    qmmbt5551: Mmbt5551
+    harness {
+        main: BenchSupply
+        main.P -- V10
+        main.N -- GND
+        tmmbt3904: NpnTester
+        ammbt3904: Ammeter
+        tmmbt3904.V -- V10
+        tmmbt3904.GND -- GND
+        tmmbt3904.B -- qmmbt3904.B
+        tmmbt3904.C -- ammbt3904.P
+        ammbt3904.M -- qmmbt3904.C
+        qmmbt3904.E -- GND
+        tmmbt3906: PnpTester
+        ammbt3906: Ammeter
+        tmmbt3906.E -- qmmbt3906.E
+        tmmbt3906.GND -- GND
+        tmmbt3906.B -- qmmbt3906.B
+        tmmbt3906.C -- ammbt3906.P
+        ammbt3906.M -- qmmbt3906.C
+        tss8050: NpnTester
+        ass8050: Ammeter
+        tss8050.V -- V10
+        tss8050.GND -- GND
+        tss8050.B -- qss8050.B
+        tss8050.C -- ass8050.P
+        ass8050.M -- qss8050.C
+        qss8050.E -- GND
+        tss8550: PnpTester
+        ass8550: Ammeter
+        tss8550.E -- qss8550.E
+        tss8550.GND -- GND
+        tss8550.B -- qss8550.B
+        tss8550.C -- ass8550.P
+        ass8550.M -- qss8550.C
+        tbc847c: NpnTester
+        abc847c: Ammeter
+        tbc847c.V -- V10
+        tbc847c.GND -- GND
+        tbc847c.B -- qbc847c.B
+        tbc847c.C -- abc847c.P
+        abc847c.M -- qbc847c.C
+        qbc847c.E -- GND
+        tmmbt5551: NpnTester
+        ammbt5551: Ammeter
+        tmmbt5551.V -- V10
+        tmmbt5551.GND -- GND
+        tmmbt5551.B -- qmmbt5551.B
+        tmmbt5551.C -- ammbt5551.P
+        ammbt5551.M -- qmmbt5551.C
+        qmmbt5551.E -- GND
+    }
+}
+
+scenario gains-at-the-lower-current for 5ms {
+    set main.volts 10V
+    set tmmbt3904.held 1
+    set tmmbt3904.volts 1V
+    set tmmbt3904.base 45.45uA
+    // 10 mA at 1 V: 220 times the base current.
+    expect current ammbt3904 8.8mA..11.2mA from 2ms
+    set tmmbt3906.held 1
+    set tmmbt3906.volts 1V
+    set tmmbt3906.base 57.14uA
+    // 10 mA at 1 V: 175 times the base current.
+    expect current ammbt3906 8.8mA..11.2mA from 2ms
+    set tss8050.held 1
+    set tss8050.volts 1V
+    set tss8050.base 408.2uA
+    // 100 mA at 1 V: 245 times the base current.
+    expect current ass8050 88mA..112mA from 2ms
+    set tss8550.held 1
+    set tss8550.volts 1V
+    set tss8550.base 377.4uA
+    // 100 mA at 1 V: 265 times the base current.
+    expect current ass8550 88mA..112mA from 2ms
+    set tbc847c.held 1
+    set tbc847c.volts 5V
+    set tbc847c.base 3.448uA
+    // 2 mA at 5 V: 580 times the base current.
+    expect current abc847c 1.76mA..2.24mA from 2ms
+    set tmmbt5551.held 1
+    set tmmbt5551.volts 5V
+    set tmmbt5551.base 40.82uA
+    // 10 mA at 5 V: 245 times the base current.
+    expect current ammbt5551 8.8mA..11.2mA from 2ms
+}
+
+// Too much heat to last: a pulse of 0.2 ms.
+scenario gains-at-the-higher-current for 20ms {
+    set main.volts 10V
+    at 5ms set tmmbt3904.held 1
+    at 5.2ms set tmmbt3904.held 0
+    at 5ms set tmmbt3906.held 1
+    at 5.2ms set tmmbt3906.held 0
+    at 5ms set tss8050.held 1
+    at 5.2ms set tss8050.held 0
+    at 5ms set tss8550.held 1
+    at 5.2ms set tss8550.held 0
+    at 5ms set tbc847c.held 1
+    at 5.2ms set tbc847c.held 0
+    at 5ms set tmmbt5551.held 1
+    at 5.2ms set tmmbt5551.held 0
+    set tmmbt3904.volts 1V
+    set tmmbt3904.base 476.2uA
+    // 50 mA at 1 V: 105 times the base current.
+    expect current ammbt3904 44mA..56mA from 5.1ms to 5.2ms
+    set tmmbt3906.volts 1V
+    set tmmbt3906.base 1031uA
+    // 100 mA at 1 V: 97 times the base current.
+    expect current ammbt3906 88mA..112mA from 5.1ms to 5.2ms
+    set tss8050.volts 1V
+    set tss8050.base 5714uA
+    // 800 mA at 1 V: 140 times the base current.
+    expect current ass8050 704mA..896mA from 5.1ms to 5.2ms
+    set tss8550.volts 1V
+    set tss8550.base 5594uA
+    // 800 mA at 1 V: 143 times the base current.
+    expect current ass8550 704mA..896mA from 5.1ms to 5.2ms
+    set tbc847c.volts 5V
+    set tbc847c.base 98.23uA
+    // 50 mA at 5 V: 509 times the base current.
+    expect current abc847c 44mA..56mA from 5.1ms to 5.2ms
+    set tmmbt5551.volts 5V
+    set tmmbt5551.base 854.7uA
+    // 100 mA at 5 V: 117 times the base current.
+    expect current ammbt5551 88mA..112mA from 5.1ms to 5.2ms
+}
+
+scenario saturates-at-the-lower-current for 5ms {
+    set main.volts 10V
+    set tmmbt3904.amps 10mA
+    set tmmbt3904.base 1mA
+    // 10 mA with a base current of 1/10: 62 mV.
+    expect volts qmmbt3904.C 0.0496V..0.0744V from 2ms
+    set tmmbt3906.amps 10mA
+    set tmmbt3906.base 1mA
+    // 10 mA with a base current of 1/10: 73 mV.
+    expect volts qmmbt3906.C 9.9124V..9.9416V from 2ms
+    set tss8050.amps 100mA
+    set tss8050.base 10mA
+    // 100 mA with a base current of 1/10: 38 mV.
+    expect volts qss8050.C 0.0304V..0.0456V from 2ms
+    set tss8550.amps 100mA
+    set tss8550.base 10mA
+    // 100 mA with a base current of 1/10: 42 mV.
+    expect volts qss8550.C 9.9496V..9.9664V from 2ms
+    set tbc847c.amps 10mA
+    set tbc847c.base 0.5mA
+    // 10 mA with a base current of 1/20: 53 mV.
+    expect volts qbc847c.C 0.0424V..0.0636V from 2ms
+    set tmmbt5551.amps 10mA
+    set tmmbt5551.base 1mA
+    // 10 mA with a base current of 1/10: 45 mV.
+    expect volts qmmbt5551.C 0.036V..0.054V from 2ms
+}
+
+scenario saturates-at-the-higher-current for 5ms {
+    set main.volts 10V
+    set tmmbt3904.amps 100mA
+    set tmmbt3904.base 10mA
+    // 100 mA with a base current of 1/10: 180 mV.
+    expect volts qmmbt3904.C 0.144V..0.216V from 2ms
+    set tmmbt3906.amps 100mA
+    set tmmbt3906.base 10mA
+    // 100 mA with a base current of 1/10: 270 mV.
+    expect volts qmmbt3906.C 9.676V..9.784V from 2ms
+    set tss8050.amps 300mA
+    set tss8050.base 30mA
+    // 300 mA with a base current of 1/10: 85 mV.
+    expect volts qss8050.C 0.068V..0.102V from 2ms
+    set tss8550.amps 300mA
+    set tss8550.base 30mA
+    // 300 mA with a base current of 1/10: 110 mV.
+    expect volts qss8550.C 9.868V..9.912V from 2ms
+    set tbc847c.amps 100mA
+    set tbc847c.base 5mA
+    // 100 mA with a base current of 1/20: 155 mV.
+    expect volts qbc847c.C 0.124V..0.186V from 2ms
+    set tmmbt5551.amps 100mA
+    set tmmbt5551.base 10mA
+    // 100 mA with a base current of 1/10: 100 mV.
+    expect volts qmmbt5551.C 0.08V..0.12V from 2ms
+}
+
+// The least that each table promises at a high current: these pieces are no worse, and at most 10 % better.
+scenario the-least-gain for 20ms {
+    set main.volts 10V
+    set qmmbt3904.gain 100
+    set qmmbt3904.droop 1.29
+    set tmmbt3904.volts 1V
+    set tmmbt3904.base 0.8333mA
+    at 5ms set tmmbt3904.held 1
+    at 5.2ms set tmmbt3904.held 0
+    // 50 mA at 1 V: 60 times the base current.
+    expect current ammbt3904 50mA..55mA from 5.1ms to 5.2ms
+    set qmmbt3906.gain 100
+    set qmmbt3906.droop 4.4
+    set tmmbt3906.volts 1V
+    set tmmbt3906.base 3.333mA
+    at 5ms set tmmbt3906.held 1
+    at 5.2ms set tmmbt3906.held 0
+    // 100 mA at 1 V: 30 times the base current.
+    expect current ammbt3906 100mA..110mA from 5.1ms to 5.2ms
+    set qss8050.gain 200
+    set qss8050.droop 5.7
+    set tss8050.volts 1V
+    set tss8050.base 20mA
+    at 5ms set tss8050.held 1
+    at 5.2ms set tss8050.held 0
+    // 800 mA at 1 V: 40 times the base current.
+    expect current ass8050 800mA..880mA from 5.1ms to 5.2ms
+    set qss8550.gain 200
+    set qss8550.droop 4.4
+    set tss8550.volts 1V
+    set tss8550.base 20mA
+    at 5ms set tss8550.held 1
+    at 5.2ms set tss8550.held 0
+    // 800 mA at 1 V: 40 times the base current.
+    expect current ass8550 800mA..880mA from 5.1ms to 5.2ms
+    set qmmbt5551.gain 200
+    set qmmbt5551.droop 19
+    set tmmbt5551.volts 5V
+    set tmmbt5551.base 1mA
+    at 5ms set tmmbt5551.held 1
+    at 5.2ms set tmmbt5551.held 0
+    // 50 mA at 5 V: 50 times the base current.
+    expect current ammbt5551 50mA..55mA from 5.1ms to 5.2ms
+}

@@ -116,6 +116,11 @@ impl<'a> Facts<'a> {
         self.ways(net).into_iter().filter(|w| w.element.kind == ElementKind::Resistor).map(|w| (w.part, w.element.params["ohms"], w.to))
     }
 
+    /// Whether a chip has an analog pin on this net: a ground of its own, or a reference.
+    pub fn holds(&self, part: PartId, net: NetId) -> bool {
+        self.d.nets[net].kind == NetKind::Signal && self.d.pins_on(net).any(|(r, p)| r.part == part && p.kind == PinKind::Analog)
+    }
+
     /// Highest level this net can take, with the pin or part that puts it there.
     /// An output on the net decides alone; otherwise resistors to supplies, to
     /// ground and to nets driven high share the voltage between them.
@@ -131,6 +136,11 @@ impl<'a> Facts<'a> {
         }
         let mut pulls: Vec<(f64, f64, String)> = Vec::new();
         for (part, ohms, to) in self.resistors(net) {
+            // The lower half of a divider that ends at a ground or a reference of the chip itself: where
+            // that lies nobody has said.
+            if self.d.pins_on(net).any(|(r, _)| self.holds(r.part, to)) {
+                return None;
+            }
             match self.d.nets[to].kind {
                 NetKind::Ground => pulls.push((0.0, ohms, String::new())),
                 NetKind::Power => pulls.extend(self.d.nets[to].volts.map(|v| (v, ohms, self.d.parts[part].path.clone()))),

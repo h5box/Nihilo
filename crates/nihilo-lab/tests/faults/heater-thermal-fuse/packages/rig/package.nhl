@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "A heating mat with a sensor and a thermal fuse on it"
+
+// Figures of an imagined foil heater, all estimates: 12 V, 15 W, 6 g, still air on both sides. The
+// fuse is in series with the heating wire, inside the mat, opens at 72 C and never closes again.
+part Mat {
+    class harness
+    brief "Heating mat, 12 V, 15 W, with a thermistor of 10 kohm and a thermal fuse"
+    pin 1 H1 passive
+    pin 2 H2 passive
+    pin 3 T1 passive
+    pin 4 T2 passive
+    // How warm the mat is: 1 V is 10 C.
+    pin 5 WARMTH output drive 100ohm
+    pin 6 GND ground
+    param heats resistance 9.6ohm
+    param escape number 5            // K/W from the mat to the air
+    param store number 6             // J/K
+    param beta number 3950
+    param opens temperature 72C
+    stimulus lost 0 0..1 "the thermistor hangs in the air and no longer touches the mat"
+    stimulus stuck 0 0..1 "the fuse does not open, however warm it gets"
+    model {
+        switch fuse H1 wire ron 5mohm roff 1Gohm closed 1
+        resistor heat wire H2 ohms heats
+        resistor ntc T1 T2 ohms 10k
+        supply says WARMTH GND volts 2.5V ohms 1ohm
+    }
+    behavior "mat.c" { symbol mat_model }
+}

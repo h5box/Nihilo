@@ -200,6 +200,7 @@ impl Promise {
         let (what, of, when, time) = match check {
             Expectation::Received { part: p, text, from, by } => ("receives", format!("{} {text}", part(p)), Sometime, (*from, *by)),
             Expectation::NotReceived { part: p, text, from, to } => ("never", format!("{} {text}", part(p)), Throughout, (*from, *to)),
+            Expectation::Fault { part: p, text, from, by } => ("fault", format!("{} {text}", part(p)), Sometime, (*from, *by)),
             Expectation::Volts { net: n, from, to, .. } => ("volts", net(n), Throughout, (*from, *to)),
             Expectation::Amps { part: p, from, to, .. } => ("current", part(p), Mean, (*from, *to)),
             Expectation::Frequency { net: n, from, to, .. } => ("frequency", net(n), Mean, (*from, *to)),

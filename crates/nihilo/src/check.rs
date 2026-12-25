@@ -33,7 +33,7 @@ impl Check {
             return Ok(Outcome { diags, sources: compiled.sources, ..Outcome::default() });
         };
         diags.extend(found);
-        let (solids, unmade) = solids::made(&compiled.solids);
+        let (solids, unmade) = solids::made(&compiled.solids, &project);
         diags.extend(unmade);
         let (gears, gear_numbers, weak) = solids::gears(&compiled.gears, &compiled.solids);
         diags.extend(weak);
@@ -126,7 +126,8 @@ pub fn checked_machine(project: &MachineProject, locked: bool) -> Result<(Compil
         if let Some(d) = &used.compiled.design {
             found.extend(nihilo_check::check(d));
         }
-        found.0.retain(|x| x.severity > Severity::Note || !x.code.starts_with('I'));
+        // In a machine only its own `safety` counts.
+        found.0.retain(|x| x.severity > Severity::Note || !(x.code.starts_with('I') || x.code == "H013"));
         if used.compiled.design.is_some() && !found.has_errors() && used.project.lock != used.compiled.lock {
             if locked {
                 let text = format!("{}/{} is out of date", used.place, nihilo_lang::LOCK_FILE);

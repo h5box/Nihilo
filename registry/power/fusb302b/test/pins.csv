@@ -1,0 +1,17 @@
+# FUSB302B, Rev. 1.4, pages 3 and 4. 15 is the pad below, which the drawing has connected to GND.
+pad,name,kind
+1,CC2,bidir
+2,VBUS,analog
+3,VDD,power-in
+4,VDD,power-in
+5,INT_N,open-drain
+6,SCL,input
+7,SDA,bidir
+8,GND,ground
+9,GND,ground
+10,CC1,bidir
+11,CC1,bidir
+12,VCONN,passive
+13,VCONN,passive
+14,CC2,bidir
+15,GND,ground

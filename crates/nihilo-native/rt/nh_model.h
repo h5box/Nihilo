@@ -358,6 +358,40 @@ bool nh_pulses_heard(nh_part *p, int pin);
  * when the next period begins. */
 void nh_pulses_again(nh_part *p, int pin);
 
+/* Two n-channel transistors between a supply and something, with a coil or a motor at their middle,
+ * whose gates this part drives. Where nobody has to see every edge the circuit takes the mean over a
+ * period and needs to be told only how they switch. First the upper one, then the lower one. */
+typedef struct nh_half {
+    double hertz;                    /* 0: that is over, and the voltages at the gates count again */
+    double on[2];                    /* share of a period for which each gate is driven high: that of the
+                                      * upper one in the middle, that of the lower one around both ends */
+    double volts[2];                 /* between gate and source while it is driven high */
+    double up_amps[2], down_amps[2]; /* the most that the driver gives and takes; 0: no such limit */
+    double up_ohms[2], down_ohms[2]; /* in series with that, in the driver */
+} nh_half;
+
+/* `high` and `low` are the pins that lead to the gates, directly or through one resistor. What is
+ * left of the period is the time for which both are low, half of it at each edge. Meanwhile this
+ * part keeps both gates low, and draws nh_half_now.coulombs for each period from what feeds
+ * them. A call with other values counts at once. It ends with the supply of the part.
+ *
+ * False: nothing has changed, both have to be switched edge by edge. It is so in `exact`, where the
+ * middle leads to no coil or to two, has a capacitor or a digital input, where a gate meets something
+ * else than resistors, where only one of the two switches, and where both would conduct at once.
+ * With hertz 0 it only ends, and says whether the circuit knows the two as a pair. */
+bool nh_half_bridge(nh_part *p, int high, int low, const nh_half *how);
+
+/* What is to be seen in the middle of the pulses, where the ripple is zero. The voltages of the
+ * pins are means over the period. */
+typedef struct nh_half_now {
+    double amps;        /* out of the middle */
+    double drop[2];     /* from drain to source of each one while it conducts */
+    double source;      /* of the lower one above ground while it conducts */
+    double coulombs[2]; /* that each gate takes in a period */
+} nh_half_now;
+/* Of a pair that nh_half_bridge() has accepted. */
+void nh_half_bridge_now(nh_part *p, int high, nh_half_now *now);
+
 /* ----------------------------------------------------------------- shafts
  *
  * The pin of a `shaft` port turns. All on one net have the same angle; torques, moments of inertia and

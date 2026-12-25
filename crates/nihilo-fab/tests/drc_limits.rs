@@ -443,16 +443,20 @@ fn copper_inside_to_plated_holes() {
 /// its surface alone may run there.
 #[test]
 fn keepouts_reach_inside() {
-    let found = |all: bool, layer: u8| {
+    let found = |all: bool, through: bool, layer: u8| {
         let mut b = bench();
         four(&mut b);
         b.keepout((18.0, V + 4.5, 22.0, V + 7.5), true, all, true);
+        if through {
+            b.through();
+        }
         b.l.tracks.push(Track { net: b.net(S), layer: Copper(layer), width_mm: 0.2, from: (17.0, V + 6.0), to: (23.0, V + 6.0) });
         let found = b.found();
         found.0.iter().filter(|x| x.code == "F017").map(|x| x.data["layer"].as_str().unwrap().to_string()).collect::<Vec<_>>()
     };
-    assert_eq!([0, 1, 2, 3].map(|layer| found(true, layer)), [vec!["top"], vec!["in1"], vec!["in2"], vec![]]);
-    assert_eq!([0, 1, 2, 3].map(|layer| found(false, layer)), [vec!["top"], vec![], vec![], vec![]]);
+    assert_eq!([0, 1, 2, 3].map(|layer| found(true, false, layer)), [vec!["top"], vec!["in1"], vec!["in2"], vec![]]);
+    assert_eq!([0, 1, 2, 3].map(|layer| found(true, true, layer)), [vec!["top"], vec!["in1"], vec!["in2"], vec!["bottom"]]);
+    assert_eq!([0, 1, 2, 3].map(|layer| found(false, false, layer)), [vec!["top"], vec![], vec![], vec![]]);
 }
 
 #[test]
@@ -869,10 +873,11 @@ fn what_the_layout_says_is_missing() {
     let mut b = bench();
     b.cut(S);
     let net = b.net(S);
-    let missing = Unrouted { net, from: (10.0, S), to: (30.0, S) };
+    let missing = Unrouted::new(net, (10.0, S), (30.0, S));
     b.l.unrouted.push(missing.clone());
     let found = b.is_wrong("F002");
     assert!(found.message.contains("a.P3") && found.message.contains("b.P3"), "{}", found.message);
+    assert!(found.help.iter().any(|h| h.contains("rules { track 0.15mm")), "{:?}", found.help);
     // Said of a net that is whole, and said of another than the one in pieces.
     let mut b = bench();
     b.l.unrouted.push(missing.clone());
@@ -1010,6 +1015,28 @@ fn webs_of_solder_mask() {
     b.is_right();
 }
 
+/// The tab of a transistor through which much flows takes narrow vias, also where its paste is printed: some
+/// packages draw each window as a small pad of its own on the large one.
+#[test]
+fn vias_in_a_tab_with_windows() {
+    let tab = |amps: Option<f64>, drill_mm: f64| {
+        let mut b = bench();
+        // The last pad: all others lie on one side of it, or it would be one that leads heat away.
+        let t = b.net(T);
+        b.d.nets[t].class.amps = amps;
+        let pads = &mut b.comb(0).pads;
+        (pads[3].w, pads[3].h, pads[3].paste) = (2.4, 2.4, false);
+        pads.extend([-0.6, 0.6].map(|x| pad("4", PadKind::Smd, (x, 12.0), (0.9, 1.0), None)));
+        b.via(T, 10.6, T).drill_mm = drill_mm;
+        b
+    };
+    tab(Some(10.0), 0.3).is_right();
+    // Through a wide hole the solder runs away, and what carries little needs none there.
+    for b in [tab(Some(10.0), 0.4), tab(None, 0.3)] {
+        assert!(b.found().0.iter().any(|f| f.code == "F018" && f.message.contains("opens into pad 4 of a.P4")));
+    }
+}
+
 #[test]
 fn copper_beside_openings() {
     // The mask opens 0.12 mm beyond the pad, and copper of others has to stay below it.
@@ -1047,6 +1074,30 @@ fn lines_and_letters() {
     b.comb(0).silk.push(line(0.15));
     b.l.texts.push(text("ONE", 13.0, 11.0));
     b.is_wrong("F019");
+}
+
+/// Over a slot in the board and beyond a corner that is missing there is nothing to print on: a
+/// word that lies there whole is as lost as one that is cut.
+#[test]
+fn words_over_nothing() {
+    let slot = Cutout { x_mm: 20.0, y_mm: 25.0, w_mm: 12.0, h_mm: 4.0, corner_mm: 0.5, rot_deg: 0.0 };
+    let corner = |x_mm: f64, y_mm: f64| Corner { x_mm, y_mm, r_mm: 0.0 };
+    // 40 x 30 mm, and the upper left corner of 8 x 8 mm is not there.
+    let angle = vec![corner(0.0, 0.0), corner(40.0, 0.0), corner(40.0, 30.0), corner(8.0, 30.0), corner(8.0, 22.0), corner(0.0, 22.0)];
+    for (outline, cutouts, at, right) in [
+        (vec![], vec![slot], (20.0, 25.0), false),
+        (vec![], vec![slot], (13.0, 25.0), false),
+        (vec![], vec![slot], (31.0, 25.0), true),
+        (angle.clone(), vec![], (4.0, 26.0), false),
+        (angle.clone(), vec![], (8.0, 26.0), false),
+        (angle, vec![], (20.0, 26.0), true),
+    ] {
+        let mut b = bench();
+        (b.d.board.outline, b.d.board.cutouts) = (outline, cutouts);
+        b.is_right();
+        b.l.texts.push(SilkText { text: "OK".into(), face: Face::Top, x_mm: at.0, y_mm: at.1, rot_deg: 0.0 });
+        if right { b.is_right() } else { drop(b.is_wrong("F019")) }
+    }
 }
 
 /// Where the ink of a text ends.

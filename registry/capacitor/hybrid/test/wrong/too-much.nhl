@@ -1,0 +1,16 @@
+// C023
+use capacitor/hybrid
+use passive
+use world/bench-supply
+
+device Bulk {
+    net TOP 70V
+    net GND ground
+    TOP -- c: Hybrid(56uF, 63V) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- TOP
+        supply.N -- GND
+    }
+    board { test-points none }
+}

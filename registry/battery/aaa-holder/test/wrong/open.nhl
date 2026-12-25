@@ -1,0 +1,19 @@
+// C001
+// The holder's minus wire forgotten.
+use passive
+use battery/aaa-holder
+use world/aaa-cells
+
+device WrongHolder {
+    net CELLS 4.5V
+    net GND ground
+    h: AaaHolder3
+    h.PLUS -- CELLS
+    CELLS -- r1: Res(1k) -- GND
+    harness {
+        cells: AaaCells(3)
+        cells.P -- CELLS
+        cells.N -- GND
+    }
+    board { size 70mm x 50mm }
+}

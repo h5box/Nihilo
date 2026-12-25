@@ -12,6 +12,11 @@
  *   T    begins the next one. Duties that the callback said in time count from here on, half a
  *        period after the currents they follow from; later ones count from 2 T.
  *
+ * With a `gain` the converter gets the voltage between the pin and ground so many times larger. An amplifier
+ * knows nothing below ground, so a shunt that carries current both ways needs an offset: with a resistor r
+ * from the shunt to the pin and R from the pin to the supply, no current at all converts to gain * r / (r + R)
+ * of full scale. Aim at one half, and measure it while the bridge is off.
+ *
  * With a duty d the lower transistor has conducted for (1 - d) T / 2 when its shunt is sampled. If
  * the amplifier takes longer to settle the number is wrong: stay below that duty, or use that the
  * three currents add up to zero.
@@ -30,6 +35,7 @@ typedef struct hal_motor_setup {
     uint8_t currents;      /* 2, those of u and v, or 3 */
     uint8_t inputs;        /* 0..4 further ones: supply, temperature, .. */
     hal_adc current[3];
+    uint8_t gain;     /* 2, 4, 8, 16, 32 or 64: the chip's own amplifiers before the converters, see below; else 0 */
     hal_adc input[4]; /* hal_adc_read() still works in main() for what is not named here */
     hal_pin trip;     /* HAL_NO_PIN if there is none */
     bool trip_high;   /* the level at which it trips */
@@ -38,6 +44,7 @@ typedef struct hal_motor_setup {
 typedef struct hal_motor_sample {
     uint16_t current[3], input[4]; /* 65535 is full scale, as for hal_adc_read() */
     uint16_t missed;               /* periods left out before this one: the callback took too long */
+    bool late; /* the last callback said its duties after T, so they count a period later than they were meant to */
 } hal_motor_sample;
 
 /* Starts the beat with the bridge off and duties of 0. step(context, ..) comes once per period,

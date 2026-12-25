@@ -1,0 +1,11 @@
+# Injoinic IP5306 V1.10, page 2
+pad,name,kind
+1,VIN,power-in
+2,LED1,output
+3,LED2,output
+4,LED3,output
+5,KEY,input
+6,BAT,power-in
+7,SW,power-out
+8,VOUT,power-out
+9,GND,ground
