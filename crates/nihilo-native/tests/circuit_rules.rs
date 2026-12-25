@@ -225,6 +225,51 @@ fn levels_of_a_signal() {
     }
 }
 
+/// An input is in doubt that went from a level that is sure into the band and came back: not one that has just got out
+/// of the band, or was in it when its part came on, or goes up behind its supply. One stays where it is while its
+/// supply changes: that one is.
+#[test]
+fn levels_that_are_no_doubt() {
+    for (way, kind) in WAYS {
+        let mut b = Bench::new();
+        b.supply("V3V3", 3.3);
+        b.source("host", "V3V3", 0.0, 0.01);
+        b.capacitor("bulk", "V3V3", "GND", 1e-6);
+        b.source("hand", "IN", 1.5, 1e3);
+        b.element("c", Capacitor, &["IN", "GND"], &[("farads", 1e-10), kind[0], kind[1]]);
+        b.resistor("pull", "V3V3", "UP", 1e4);
+        b.element("cu", Capacitor, &["UP", "GND"], &[("farads", 1e-10), kind[0], kind[1]]);
+        b.source("still", "HELD", 3.3, 1e3);
+        let pins = [
+            (pin("VDD", PinKind::PowerIn), Some("V3V3")),
+            (pin("VSS", PinKind::Ground), Some("GND")),
+            (io("P", PinKind::Input), Some("IN")),
+            (io("Q", PinKind::Input), Some("UP")),
+            (io("R", PinKind::Input), Some("HELD")),
+        ];
+        b.chip("u", Some("VDD"), 2.0, 1.8, &pins);
+        let d = Device::of(&b);
+        let (host, hand) = (d.param("host.e.volts"), d.param("hand.e.volts"));
+        let mut calm = Script::default();
+        // The levels are 0.99 V and 2.31 V. It comes on with 1.5 V and goes down, crosses the upper level by a hair, falls back
+        // below it by another, and goes on.
+        calm.at(1e-6, ramp(host, 3.3, 80e-6)).at(90e-6, at_once(hand, 0.0));
+        calm.at(100e-6, at_once(hand, 2.313)).at(120e-6, at_once(hand, 2.307)).at(140e-6, at_once(hand, 3.3));
+        let mut wild = Script::default();
+        // The same with a tenth of a volt, and a supply that goes up to 5 V and back.
+        wild.at(1e-6, ramp(host, 3.3, 80e-6)).at(90e-6, at_once(hand, 0.0));
+        wild.at(100e-6, at_once(hand, 2.313)).at(120e-6, at_once(hand, 2.21)).at(140e-6, at_once(hand, 3.3));
+        wild.at(200e-6, at_once(hand, 5.0)).at(210e-6, at_once(host, 5.0)).at(250e-6, at_once(host, 3.3));
+        for fidelity in BOTH {
+            for (s, expected) in [(&calm, [0.0, 0.0, 0.0]), (&wild, [1.0, 0.0, 1.0])] {
+                let run = d.run(&measured(s, 300e-6), &[fidelity]);
+                let seen = ["u.P", "u.Q", "u.R"].map(|p| run.pin(d.pin(p)).doubtful);
+                assert_eq!(seen, expected, "{way} {fidelity}");
+            }
+        }
+    }
+}
+
 /// On its way up a supply takes its signals along; what they do then says nothing
 /// about their drivers.
 #[test]

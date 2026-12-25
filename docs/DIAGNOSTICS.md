@@ -924,7 +924,9 @@ The voltage of an input went back between `vih` and `vil` and returned without t
 switching. The simulated chip took it well; the datasheet does not promise that another
 piece does. Typical causes are slow edges, noise coupled into a long wire, a weak driver.
 Inputs that measure a voltage are left out, and those that compare it with their supply (a `vil` of 1 or
-more times that); so is the time in which the supply of the input comes up or goes down.
+more times that); so is the time in which the supply of the input comes up or goes down. An input that has just
+switched and falls back by less than a hundredth of the way between the two levels is not counted, nor one that goes
+up behind its supply; one that stays where it is while its supply rises past it is.
 
 ### S007 - An expectation that nothing judges yet
 
