@@ -1003,7 +1003,7 @@ attacked and not built. `hub.c` has also moved three joints with their own firmw
 
 **The whole arm**, `examples/arm6`: hub, three boards of `examples/joint24` with their motors, three servos, bus, cables and bodies, each chip with its
 firmware. Two seconds of it have been simulated: it moves, meets something that holds it, loses its bus, is stopped. On the whole way its joints are
-within 0.4 degrees of MuJoCo, except where something holds the elbow, which nobody compared. Both sides take masses, friction and
+within 0.3 degrees of MuJoCo, except where something holds the elbow, which nobody compared. Both sides take masses, friction and
 gears from the same packages, and these are estimates in part. Not done: minutes of work and the heat of them, the calibration of a joint that hangs in the arm, an attack on the whole, play and springiness of the gears,
 the ground that a cable lifts. Its cables have lengths that nobody has laid. Nobody has built any of it.
 
