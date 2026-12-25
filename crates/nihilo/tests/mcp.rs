@@ -189,3 +189,29 @@ fn an_older_client_starts_with_a_handshake() {
     c.send(&json!([ping(4), ping(5)]).to_string());
     assert_eq!([c.receive()["id"].clone(), c.receive()["id"].clone()], [4, 5]);
 }
+
+#[test]
+fn a_failed_tool_call_sets_is_error() {
+    let mut c = Client::new("is-error");
+    assert_eq!(c.call(1, "init", json!({ "name": "gadget" }))["isError"], false);
+    let main = c.dir.join("hw/main.nhl");
+    let orig = std::fs::read_to_string(&main).unwrap();
+
+    // A failing simulation (device errors, not a refused call) must report isError: true.
+    let broken_sim = orig.replace("0.9Hz..1.1Hz", "9Hz..11Hz");
+    assert_ne!(broken_sim, orig);
+    std::fs::write(&main, &broken_sim).unwrap();
+    let sim_text = c.call(2, "sim", json!({}));
+    assert_eq!(sim_text["isError"], true, "failed sim (text): {sim_text}");
+    let sim_json = c.call(3, "sim", json!({ "json": true }));
+    assert_eq!(sim_json["structuredContent"]["ok"], false, "{sim_json}");
+    assert_eq!(sim_json["isError"], true, "failed sim (json): {sim_json}");
+
+    // A failing check (syntax/electrical error) must also report isError: true.
+    std::fs::write(&main, "device Broken { broken\n").unwrap();
+    let chk_text = c.call(4, "check", json!({}));
+    assert_eq!(chk_text["isError"], true, "failed check (text): {chk_text}");
+    let chk_json = c.call(5, "check", json!({ "json": true }));
+    assert_eq!(chk_json["structuredContent"]["ok"], false, "{chk_json}");
+    assert_eq!(chk_json["isError"], true, "failed check (json): {chk_json}");
+}

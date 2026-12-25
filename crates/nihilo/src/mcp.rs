@@ -273,13 +273,13 @@ fn tool_result(o: &Outcome, name: &str, as_json: bool) -> Value {
     };
     if as_json {
         let v = o.json(name);
-        return json!({ "content": with_images(v.to_string()), "structuredContent": v, "isError": o.refused });
+        return json!({ "content": with_images(v.to_string()), "structuredContent": v, "isError": !o.ok() });
     }
     let mut text = o.render();
     if text.is_empty() {
         text = "ok\n".into();
     }
-    json!({ "content": with_images(text), "isError": o.refused })
+    json!({ "content": with_images(text), "isError": !o.ok() })
 }
 
 fn tools() -> Vec<Value> {
