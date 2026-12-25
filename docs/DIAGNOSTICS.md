@@ -1214,6 +1214,10 @@ source, and the highest of every step counts, however short: a transistor for 8 
 ground from 15 V does not outlast a microsecond of that for certain. A resistor between gate and source and
 one before whatever pulls divide the voltage, or a Zener diode of less than the limit holds it.
 
+A polarized capacitor (`need polarity`) is also judged here for reverse voltage: its minus pin above its plus pin
+by more than the package allows (0 V for hybrid aluminum capacitors, or the datasheet's reverse limit where one is
+given, plus 1 mV for solver noise). Turning the capacitor round or protecting the supply against a reversed plug stops it.
+
 ### S004 - More supply current than allowed
 
 The average over a scenario, or over its worst second, exceeds `limits { supply-current .. }`. It is what the sources
