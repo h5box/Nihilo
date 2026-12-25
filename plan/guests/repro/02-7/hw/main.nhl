@@ -1,0 +1,62 @@
+use passive
+use mcu/ch32v003
+use power/ht75xx
+use transistor/ao3400a
+use world/adapter
+use world/terminal
+use world/heated-body
+
+// Minimal repro for 02-7:
+// registry/world/heated-body/body.c line 45 calls `nh_tell(p, NH_TEMPERATURE, b->body);`,
+// but registry/world/heated-body/package.nhl omits `tells temperature`.
+// Result: `safety { temperature body ..140C }` fails with error[H007], and without `safety`
+// neither check (H013) nor redteam (R025) warns that a firmware-driven heater lacks safety/mad checks.
+device ReproHeatedBody {
+    brief "Minimal HeatedBody missing tells temperature repro"
+    net V12 12V
+    net V3V3 3.3V
+    net H_LO
+    net T_ADC
+    net TEMP
+    net RX
+    net GND ground
+
+    reg: Ht7533
+    reg.VIN -- V12; reg.GND -- GND; reg.VOUT -- V3V3
+    V12 -- c_in: Cap(10uF, volts: 25V) -- GND
+    V3V3 -- c_out: Cap(10uF) -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3; mcu.VSS -- GND
+
+    q: Ao3400a
+    mcu.out(heat) -- r_g: Res(100) -- q.G
+    q.G -- r_pd: Res(10k) -- GND
+    q.S -- GND
+    q.D -- H_LO
+
+    V3V3 -- r_t: Res(100k) -- T_ADC
+    mcu.adc(sense) -- T_ADC
+    RX -- r_rx: Res(4.7k) -- mcu.uart(u).rx
+
+    harness {
+        psu: Adapter(12V, 2A)
+        psu.P -- V12; psu.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND; term.RX -- mcu.uart(u).tx; term.TX -- RX
+        body: HeatedBody(joules_per_kelvin: 0.05, kelvin_per_watt: 5, lag: 10ms)
+        body.H1 -- V12; body.H2 -- H_LO
+        body.T1 -- T_ADC; body.T2 -- GND; body.C -- TEMP; body.GND -- GND
+    }
+
+    safety {
+        temperature body ..140C
+    }
+}
+
+scenario warm for 2s {
+    judge
+    ambient 25C
+    expect volts TEMP 0.50V..1.15V from 1s
+    expect term "OK" from 500ms
+}

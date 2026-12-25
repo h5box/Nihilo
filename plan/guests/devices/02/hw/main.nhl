@@ -265,7 +265,7 @@ device CoopDoorController {
         temperature door ..110C
         current drv ..1.4A
         told by term, d_red
-        accidents wrong-24v-adapter
+        accidents wrong-24v-adapter, broken-top-wire, broken-bot-wire, broken-motor-wire, frozen-jam-cold, hen-rigid-stuck
     }
 
     limits {
@@ -335,11 +335,11 @@ scenario dusk-close for 205s {
 }
 
 // Yard lamp or car headlights at night for 90 seconds must NOT open the door.
-scenario yard-lamp-ignore for 205s {
+scenario yard-lamp-ignore for 110s {
     ambient 0C
     at 0s { set light.light 0; set door.start_pos 0 }
-    at 5s set light.light 2000
-    at 95s set light.light 0
+    at 2s set light.light 2000
+    at 92s set light.light 0
     expect door never "POS=OPEN"
     expect term never "MOVING"
     expect current drv ..10mA from 200ms

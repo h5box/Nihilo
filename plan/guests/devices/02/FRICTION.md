@@ -10,6 +10,11 @@ Everything encountered while taking the hen-house door controller from the plain
 - **Workaround initially used in `coop-door`**: Created a local package `packages/coop/light` (`Ltr303Window`) adding `opening window`; removed once `sensor/ltr303` gained `opening window` in `16390006`.
 - **Status**: Confirmed by owners (`plan/guests/answers.md`, 2026-12-25 04:55 UTC) and fixed in the ninth merge (`16390006`: all four light sensors now declare `opening window`; verified on `repro/02-1`).
 
+### 02-7: `world/heated-body` calls `nh_tell(NH_TEMPERATURE)` without declaring `tells temperature`, breaking `safety` (`H007`) and blinding `H013`/`R025`
+- **What happened**: `registry/world/heated-body/body.c` line 45 calls `nh_tell(p, NH_TEMPERATURE, b->body);` (and `registry/battery/bq79616/bq79616.c` line 1066 calls `nh_tell(p, NH_TEMPERATURE, hot);`), yet neither `package.nhl` declares `tells temperature`. On `world/heated-body`, writing `safety { temperature body ..140C }` fails with `error[H007]: nobody knows the temperature of body`, and omitting `safety` produces neither `note[H013]` in `check` nor `warning[R025]` in `redteam` for a firmware-driven heater.
+- **Shortest command**: `nihilo -C plan/guests/repro/02-7 check`
+- **Status**: Reported in `plan/guests/results/02.md` with minimal repro `plan/guests/repro/02-7/`.
+
 ## Weight B — Hangs, severe slowdowns, or broken workflows
 
 ### 02-3: `nihilo redteam first` (and `--list`) runs all long scenarios uncached before starting attacks
