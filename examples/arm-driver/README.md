@@ -12,6 +12,9 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
 - **The emergency stop lets the arm fall.** It takes the supply away, and nothing brakes. So do a short circuit, a supply
   above 14 V and a reset of the board. In the simulation, stopped on its way, a joint has fallen 10 degrees after 0.32 s, 30 after
   0.51 s and 60 after 0.72 s. **Nobody may stand or reach below the arm**, and what it carries falls with it.
+- What "needs no firmware" rests on: `nihilo redteam "mad in stops"` replaces the firmware by 48 that hold the pins high, low,
+  open or against each other, and 0.2 s after the button the servos have less than 4 V with each. It does not try firmware that
+  talks to the monitor, nor broken parts beside bad firmware. Until 25 December a pin that was made an output held the stop.
 - The switch also opens by itself above 20 A, once the firmware has told the monitor to: with firmware that never does, only
   the fuse stops a short circuit.
 - It has one channel and belongs to no safety category. If the switching transistor dies with a short, or the two wires of
