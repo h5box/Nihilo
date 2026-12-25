@@ -6,7 +6,9 @@
 
 use nihilo_ir::{Diag, Fidelity, Footprint, Need, Pad, PadKind, PartClass, PartDef, PinKind, Severity, Sourcing};
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
-use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
+use nihilo_native::build::build_for;
+use nihilo_native::cc::Cc;
+use nihilo_native::{Host, RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -152,6 +154,33 @@ fn devices_do_what_their_datasheets_say() {
     });
     assert!(failures.is_empty(), "{} of {} devices:\n{}", failures.len(), all.len(), failures.join("\n"));
     println!("{} devices", all.len());
+}
+
+/// On Windows our own headers stand in for the C library, and clang and lld make its programs on any system: what they lack
+/// is found here, and not by somebody who has only that computer.
+#[test]
+fn models_compile_for_windows() {
+    // The one that belongs to clang, which need not be on the path.
+    let clang = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
+    let linker = std::process::Command::new(clang).arg("-print-prog-name=lld-link").output().unwrap();
+    let linker = String::from_utf8(linker.stdout).unwrap();
+    if !std::process::Command::new(linker.trim()).arg("--version").output().is_ok_and(|o| o.status.success()) {
+        eprintln!("lld-link is not installed, nothing was tested");
+        return;
+    }
+    let registry = registry();
+    let all: Vec<Trial> = trials(&chosen(&registry)).into_iter().filter(|t| t.wrong.is_none()).collect();
+    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("windows")).unwrap();
+    let failures = on_all_cores(&all, |t| {
+        let mut project = Project::load(&t.dir).unwrap();
+        project.registry = registry.clone();
+        project.registry.add_dir(&t.dir.join("packages"));
+        // What is wrong with it otherwise, the test above says.
+        let Some(d) = compile(&project).design else { return Vec::new() };
+        let said = build_for(Host::Windows, &cc, &project, &d).err().unwrap_or_default();
+        said.0.iter().map(|d| format!("{}: {}", t.package, shown(d))).collect()
+    });
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 // ------------------------------------------------------------------- what a package says
@@ -381,6 +410,53 @@ fn limits_do_not_contradict_each_other() {
                 let name = p.rows.get(i).map_or(&def.name, |(_, s)| &s.mpn);
                 wrong.extend(impossible(def).into_iter().map(|w| format!("{path}: {name}: {w}")));
             }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The land that takes the heat of a case with a tab or a pad below it: larger than three of the
+/// others together, and mostly under the body.
+fn heat_land(def: &PartDef) -> Option<&str> {
+    let fp = def.footprints.first()?;
+    let ((w, d, _), (x, y, _)) = (def.body.size_mm, def.body.offset_mm);
+    let shared =
+        |at: f64, size: f64, of: f64, body: f64| ((at + size / 2.0).min(of + body / 2.0) - (at - size / 2.0).max(of - body / 2.0)).max(0.0);
+    let mut lands: Vec<_> = fp.pads.iter().filter(|p| p.drill.is_none() && !p.num.is_empty()).map(|p| (p.w * p.h, p)).collect();
+    lands.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let [(area, largest), (next, _), ..] = lands[..] else { return None };
+    let under = shared(largest.x, largest.w, x, w) * shared(largest.y, largest.h, y, d);
+    (area > 3.0 * next && under > 0.5 * area).then_some(&largest.num)
+}
+
+/// Older than the law below. Nothing is added to this list; whoever writes the number of a
+/// package takes it out.
+const WITHOUT_TAB: &str = include_str!("packages/tabs.txt");
+
+/// Without the resistance from the chip to its tab the heat is taken to leave as badly as from a
+/// case that has none, and good boards are told that they get too warm.
+#[test]
+fn a_tab_says_how_well_it_takes_the_heat() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        let all = info.parts.iter().flat_map(|p| if p.variants.is_empty() { std::slice::from_ref(&p.def) } else { &p.variants[..] });
+        let mut lacks: Vec<String> = all
+            .filter(|d| d.ratings.theta_ja.is_some() && d.ratings.theta_jb.is_none())
+            .filter_map(|d| {
+                Some(format!(
+                    "{path}: {} has a large pad {} and no `theta-jb`: junction to case (bottom), or to the tab",
+                    d.name,
+                    heat_land(d)?
+                ))
+            })
+            .collect();
+        lacks.dedup();
+        match (WITHOUT_TAB.lines().any(|l| l == path), lacks.is_empty()) {
+            (true, true) => wrong.push(format!("{path}: it says how its tab takes the heat, take it out of tabs.txt")),
+            (true, false) => {}
+            (false, _) => wrong.append(&mut lacks),
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));

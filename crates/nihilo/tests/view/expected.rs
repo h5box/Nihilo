@@ -121,6 +121,7 @@ fn verdict(v: Verdict) -> &'static str {
         Verdict::Unharmed => "unharmed",
         Verdict::Recovered => "recovered by itself",
         Verdict::Unknown => "not judged",
+        Verdict::Shifted => "beside its limits",
         Verdict::Stuck => "needed help",
         Verdict::Damaged => "damaged",
     }
@@ -375,8 +376,13 @@ fn bom(c: &CostReport) -> Vec<Value> {
 fn step(d: &Design, a: &TestAction) -> String {
     let net = |n: &NetId| &d.nets[*n].name;
     match a {
-        TestAction::MeasureOhms { from, to, min, max } => {
-            format!("Without power: measure the resistance from {} to {}. It must be {}.", net(from), net(to), between(*min, *max, "Ω"))
+        TestAction::MeasureOhms { from, to, min, max, after_seconds } => {
+            let later = match *after_seconds {
+                0.0 => String::new(),
+                s => format!(" Read it {} after the contact is made, or later.", si(s, "s")),
+            };
+            let range = between(*min, *max, "Ω");
+            format!("Without power: measure the resistance from {} to {}. It must be {range}.{later}", net(from), net(to))
         }
         TestAction::MeasureFarads { net: n, min, max } => {
             format!("Without power: measure the capacitance from {} to ground. It must be {}.", net(n), between(*min, *max, "F"))

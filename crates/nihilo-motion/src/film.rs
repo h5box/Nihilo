@@ -3,6 +3,7 @@
 
 use crate::model::*;
 use crate::space::*;
+use nihilo_ir::math::Exact as _;
 use serde::{Deserialize, Serialize};
 use std::f64::consts::PI;
 
@@ -122,7 +123,7 @@ impl Film {
                     let mut last = 0.0;
                     let angle = |poses| {
                         let [w, x, y, z] = within(poses).turn.0;
-                        let q = 2.0 * dot([x, y, z], a.along).atan2(w);
+                        let q = 2.0 * dot([x, y, z], a.along).atan2_(w);
                         last = q + 2.0 * PI * ((last - q) / (2.0 * PI)).round();
                         last
                     };
@@ -157,7 +158,7 @@ impl Film {
         let (low, high) = values.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), v| (l.min(*v), h.max(*v)));
         let span = if high > low { high - low } else { high.abs().max(1e-3) };
         // A power of ten, so that its digits in the page stay few.
-        let step = 10f64.powi((span * 1e-3).log10().floor() as i32);
+        let step = 10f64.powi_((span * 1e-3).log10_().floor() as i32);
         let (after, by) = moments(values, step, span * 1e-3);
         self.curves.push(Curve { quantity, link, limit, step, after, by });
     }

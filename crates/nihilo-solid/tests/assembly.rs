@@ -49,7 +49,7 @@ fn put_together(text: &str) -> (Vec<Assembled>, Diags) {
     assert!(!c.diags.has_errors(), "{:#?}", c.diags.0);
     let solids: Vec<_> = c.solids.iter().map(|s| (s, build(s).unwrap())).collect();
     let parts: Vec<_> = solids.iter().map(|(a, b)| (*a, b)).collect();
-    assemble(&c.assemblies, &parts)
+    assemble(&c.assemblies, &parts, Vec::new())
 }
 
 #[test]

@@ -11,7 +11,7 @@ device Steppers {
     net V33 3.3V
     net GND ground
 
-    a4988: A4988
+    a4988: A4988(high-ohms: 320mohm, low-ohms: 320mohm)
     a4988.VDD -- V33
     a4988.VBB1 -- V24
     a4988.VBB2 -- V24
@@ -30,7 +30,7 @@ device Steppers {
     a4988.MS3 -- V33
     a4988.ROSC -- GND
 
-    fourths: A4988
+    fourths: A4988(high-ohms: 320mohm, low-ohms: 320mohm)
     fourths.VDD -- V33
     fourths.VBB1 -- V24
     fourths.VBB2 -- V24
@@ -48,7 +48,7 @@ device Steppers {
     fourths.MS2 -- V33
     fourths.MS3 -- GND
 
-    drv8825: Drv8825
+    drv8825: Drv8825(high-ohms: 200mohm, low-ohms: 200mohm)
     drv8825.VMA -- V24
     drv8825.VMB -- V24
     drv8825.GND -- GND
@@ -67,7 +67,7 @@ device Steppers {
     drv8825.MODE1 -- GND
     drv8825.MODE2 -- V33
 
-    full: Drv8825
+    full: Drv8825(high-ohms: 200mohm, low-ohms: 200mohm)
     full.VMA -- V24
     full.VMB -- V24
     full.GND -- GND

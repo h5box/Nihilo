@@ -3,6 +3,7 @@
 
 use crate::parser::Arg;
 use crate::read::{Args, Words, mm, too_small, wrong};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Diag, Footprint, Pad, PadKind, PadShape, PasteWindow, Range, RectMm, Unit};
 
 pub const PAD_SHAPES: &Words<PadShape> =
@@ -67,15 +68,15 @@ fn wide(r: Range) -> f64 {
 /// distance of its middle from that of the opposite one, length, width.
 fn land(span: Range, foot: Range, width: Range, goals: Goals) -> (f64, f64, f64) {
     let round = |v: f64, step: f64| (v / step).round() * step;
-    let made = BOARD_MM.powi(2) + PLACE_MM.powi(2);
+    let made = BOARD_MM.powi_(2) + PLACE_MM.powi_(2);
     // Between the heels.
     let (least, most) = (span.min - 2.0 * foot.max, span.max - 2.0 * foot.min);
     // All tolerances at their worst at once do not happen.
-    let c = (wide(span).powi(2) + 2.0 * wide(foot).powi(2)).sqrt();
+    let c = (wide(span).powi_(2) + 2.0 * wide(foot).powi_(2)).sqrt();
     let inner = most - (most - least - c) / 2.0;
-    let z = round(span.min + 2.0 * goals.toe + (wide(span).powi(2) + made).sqrt(), 0.1);
+    let z = round(span.min + 2.0 * goals.toe + (wide(span).powi_(2) + made).sqrt(), 0.1);
     let g = round(inner - 2.0 * goals.heel - (c * c + made).sqrt(), 0.1).max(0.0);
-    let x = round(width.min + 2.0 * goals.side + (wide(width).powi(2) + made).sqrt(), 0.05);
+    let x = round(width.min + 2.0 * goals.side + (wide(width).powi_(2) + made).sqrt(), 0.05);
     ((z + g) / 2.0, (z - g) / 2.0, x)
 }
 

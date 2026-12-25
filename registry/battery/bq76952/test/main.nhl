@@ -45,7 +45,7 @@ device Test {
     V18 -- c18: Cap(2.2uF) -- GND
     VBUS -- cin: Cap(1uF) -- GND
     BAT -- cbat: Cap(1uF, 50V) -- GND
-    d.CP1 -- CP -- cp: Cap(1uF, 25V) -- BAT
+    d.CP1 -- CP
     d.PACK -- PACK
     d.LD -- PACK
     d.RST_SHUT -- GND

@@ -21,7 +21,7 @@
 
 #include <stdint.h>
 
-#if !defined __ARM_ARCH_6M__ && !defined __ARM_ARCH_7M__ && !defined __ARM_ARCH_7EM__
+#if !defined __ARM_ARCH_6M__ && !defined __ARM_ARCH_7M__ && !defined __ARM_ARCH_7EM__ && !defined __ARM_ARCH_8M_MAIN__
 #error "this chip has no Cortex-M core"
 #endif
 

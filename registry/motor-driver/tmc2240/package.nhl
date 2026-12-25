@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Silent driver for stepping motors up to 2.1 A rms and 36 V that needs no sense resistors, over SPI or one wire"
+use model/ignored
 use motor-driver/trinamic
 
 // After Analog Devices' datasheet, revision 0 of February 2022, which is marked preliminary.
@@ -52,28 +53,35 @@ part Tmc2240 {
     need decoupling VS 100nF within 5mm
     need decoupling VCC_IO 100nF within 5mm
     need decoupling VDD1V8 2.2uF within 4mm
+    // Page 14: CPO for 50 V.
+    need decoupling CPO to CPI 22nF within 5mm
+    need decoupling VCP to VS 1uF within 5mm
     // On one wire, let SDO_NAO lead to the address of the next chip or to a resistor: the check misses it otherwise.
     port spi SPI { sck SCK_AD1; mosi SDI_AD0; miso SDO_NAO; cs CSN_AD2; max 10MHz }
     port wire HALF { data DIAG1_SW }
     port motion STEP { step STEP; dir DIR }
 
-    // `la1` to `lb2` follow the range of the current: 280, 150 or 110 milliohms. Estimates are the diodes of the
-    // transistors the resistances of the regulator and the charge pump, and what is behind IREF.
+    // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 120 mohm above and 280 mohm
+    // below, in the range of 1 A, are typical. The other ranges go along between their own two values.
+    param high-ohms resistance 220mohm
+    param low-ohms resistance 540mohm
+    // `la1` to `lb2` follow the range of the current: typically 280, 150 or 110 milliohms. Estimates are the
+    // diodes of the transistors, the resistances of the regulator and the charge pump, and what is behind IREF.
     model {
-        switch ha1 VS OUT1A ron 120mohm roff 1e8ohm
-        switch la1 OUT1A EP ron 280mohm roff 1e8ohm
+        switch ha1 VS OUT1A ron high-ohms roff 1e8ohm
+        switch la1 OUT1A EP ron low-ohms roff 1e8ohm
         diode dha1 OUT1A VS is 1e-12A rs 100mohm
         diode dla1 EP OUT1A is 1e-12A rs 100mohm
-        switch ha2 VS OUT2A ron 120mohm roff 1e8ohm
-        switch la2 OUT2A EP ron 280mohm roff 1e8ohm
+        switch ha2 VS OUT2A ron high-ohms roff 1e8ohm
+        switch la2 OUT2A EP ron low-ohms roff 1e8ohm
         diode dha2 OUT2A VS is 1e-12A rs 100mohm
         diode dla2 EP OUT2A is 1e-12A rs 100mohm
-        switch hb1 VS OUT1B ron 120mohm roff 1e8ohm
-        switch lb1 OUT1B EP ron 280mohm roff 1e8ohm
+        switch hb1 VS OUT1B ron high-ohms roff 1e8ohm
+        switch lb1 OUT1B EP ron low-ohms roff 1e8ohm
         diode dhb1 OUT1B VS is 1e-12A rs 100mohm
         diode dlb1 EP OUT1B is 1e-12A rs 100mohm
-        switch hb2 VS OUT2B ron 120mohm roff 1e8ohm
-        switch lb2 OUT2B EP ron 280mohm roff 1e8ohm
+        switch hb2 VS OUT2B ron high-ohms roff 1e8ohm
+        switch lb2 OUT2B EP ron low-ohms roff 1e8ohm
         diode dhb2 OUT2B VS is 1e-12A rs 100mohm
         diode dlb2 EP OUT2B is 1e-12A rs 100mohm
         supply on enabled AGND volts 0V ohms 1k

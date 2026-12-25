@@ -1,0 +1,53 @@
+use crystal/yxc-3225, mcu/stm32f4, passive, world/bench-supply, world/terminal
+// A bridge without transistors that runs from a crystal, which breaks. Nothing but the chip can switch it off then.
+device Crystal {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Stm32f405rg(hse: 8MHz, hse-lasts: 40ms)
+    mcu.VBAT -- V3V3
+    mcu.VDD_19 -- V3V3
+    mcu.VDD_32 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDD_64 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VSS_18 -- GND
+    mcu.VSS_63 -- GND
+    mcu.VSSA -- GND
+    mcu.VCAP_1 -- c1: Cap(2.2uF) -- GND
+    mcu.VCAP_2 -- c2: Cap(2.2uF) -- GND
+    mcu.BOOT0 -- boot: Res(10k) -- GND
+    net XIN
+    net XOUT
+    y: Crystal3225(8MHz)
+    y.GND -- GND
+    mcu.PH0 -- XIN -- y.X1
+    mcu.PH1 -- XOUT -- y.X2
+    XIN -- cx: Cap(15pF) -- GND
+    XOUT -- cy: Cap(15pF) -- GND
+    net V
+    net UH
+    mcu.bridge(drive).uh -- UH
+    UH -- rd: Res(1k) -- GND
+    mcu.bridge(drive).ul -- tul: TestPoint
+    mcu.bridge(drive).vh -- rv: Res(1k) -- V -- cv: Cap(100nF) -- GND
+    mcu.bridge(drive).vl -- tvl: TestPoint
+    mcu.bridge(drive).wh -- twh: TestPoint
+    mcu.bridge(drive).wl -- twl: TestPoint
+    V -- mcu.adc(amps_u)
+    GND -- mcu.adc(amps_v)
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial, tx: PB6, rx: PB7)
+    }
+}
+scenario breaks for 60ms {
+    at 0s set supply.volts 3.3V
+    expect term "start 0 drives 0\n"
+    expect volts V 1.3V..2V from 35ms to 40ms
+    expect frequency drive.uh 19.6kHz..20.4kHz from 20ms to 40ms
+    expect volts UH -0.01V..0.01V from 40.01ms
+}

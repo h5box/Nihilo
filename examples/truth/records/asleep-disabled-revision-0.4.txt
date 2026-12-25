@@ -1,0 +1,35 @@
+A real ESP32-C3, revision v0.4, on the USB cable of a computer with Windows 11, 25 December 2026, program: examples/truth/asleep of 2b09dbe3.
+The computer switched off this one USB device (Disable-PnpDevice) and on again, three times. No computer slept.
+In between nobody opened the port, but where it says so. Milliseconds of the chip, what, value.
+
+1999 reset 1         flashed, the port comes up
+2068 frames 1
+2131 frames 0
+2131 reset 1
+2202 frames 1
+2522 asked 1         the port is opened: 'l' is sent, the answer read, the port closed
+14333 frames 0       switched off for 8.4 s
+22877 reset 1        on again
+22948 frames 1
+22982 frames 0
+22982 reset 1
+23054 frames 1
+27417 asked 1        the port is opened, 'l', closed
+39792 frames 0       switched off for 3 s
+43024 reset 1        on again
+43095 frames 1
+43129 frames 0
+43129 reset 1
+43201 frames 1       nobody opens the port this time
+45513 frames 0       switched off for 6 s
+46514 given_up 1     WRONG: the computer had found the device, only no program had asked it for anything yet
+51732 reset 1        on again
+51734 given_up 0
+51803 frames 1
+51837 frames 0
+51837 reset 1
+51909 frames 1
+67315 asked 1        the port is opened after 15 s, 'l'
+now 67751
+changes 28
+done

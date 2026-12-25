@@ -1,0 +1,30 @@
+# TPS55288, SLVSF01B, December 2020
+# EN is EN_UVLO, DRH1 and DRL1 are DR1H and DR1L.
+# DR1H, BOOT1 and BOOT2 may be 6 V above SW1 and SW2; the rows add that to what these bear.
+part,what,pin,low,high,page
+Tps55288,absolute,DR1L,-0.3V,6V,5
+Tps55288,absolute,DR1H,-0.3V,46V,5
+Tps55288,absolute,VIN,-0.3V,40V,5
+Tps55288,absolute,EN_UVLO,-0.3V,20V,5
+Tps55288,absolute,SCL,-0.3V,6V,5
+Tps55288,absolute,SDA,-0.3V,6V,5
+Tps55288,absolute,DITH_SYNC,-0.3V,6V,5
+Tps55288,absolute,FSW,-0.3V,6V,5
+Tps55288,absolute,VOUT,-0.3V,25V,5
+Tps55288,absolute,ISP,-0.3V,25V,5
+Tps55288,absolute,ISN,-0.3V,25V,5
+Tps55288,absolute,FB_INT,-0.3V,6V,5
+Tps55288,absolute,MODE,-0.3V,6V,5
+Tps55288,absolute,CDC,-0.3V,6V,5
+Tps55288,absolute,ILIM,-0.3V,6V,5
+Tps55288,absolute,COMP,-0.3V,6V,5
+Tps55288,absolute,VCC,-0.3V,6V,5
+Tps55288,absolute,BOOT2,-0.3V,31V,5
+Tps55288,absolute,SW2,-0.3V,25V,5
+Tps55288,absolute,BOOT1,-0.3V,46V,5
+Tps55288,absolute,SW1,-0.3V,40V,5
+Tps55288,operating,VIN,2.7V,36V,5
+Tps55288,amps,,,16A,1
+Tps55288,theta-ja,,,47.5C/W,6
+Tps55288,junction,,-40C,150C,5
+Tps55288,esd-hbm,,,2kV,5

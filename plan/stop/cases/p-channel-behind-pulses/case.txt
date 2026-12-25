@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = a transistor has capacitors of its own: when its source jumps by 12 V, its drain keeps the gate 2 V behind, and the P channel opens at every pulse; only capacitors that are drawn are looked at

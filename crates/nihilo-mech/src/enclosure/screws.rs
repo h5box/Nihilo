@@ -9,7 +9,7 @@ use nihilo_ir::{BoardHole, Design, EnclosureSpec};
 /// Largest diameter and height of a flat round head. M3 is ISO 7380-1; smaller
 /// ones are not in the standard, but shops have them, and the largest they give
 /// are these (fastenright.com, accu-components.com, westfieldfasteners.co.uk).
-fn head(thread: f64) -> (f64, f64) {
+pub(super) fn head(thread: f64) -> (f64, f64) {
     match thread {
         2.0 => (3.5, 1.3),
         2.5 => (4.7, 1.5),
@@ -48,19 +48,19 @@ pub(super) fn apart(h: &BoardHole) -> f64 {
 }
 
 /// Around the head.
-const HEAD_AIR_MM: f64 = 0.25;
-const LENGTHS_MM: [f64; 12] = [4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 25.0, 30.0, 35.0, 40.0];
+pub(super) const HEAD_AIR_MM: f64 = 0.25;
+pub(super) const LENGTHS_MM: [f64; 12] = [4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 25.0, 30.0, 35.0, 40.0];
 /// Pilot hole for a metric screw that cuts its own thread, as a share of the
 /// thread.
-const PILOT: f64 = 0.84;
+pub(super) const PILOT: f64 = 0.84;
 /// Depth of the wider mouth of the pilot hole. Without it the first turn raises a
 /// burr that keeps the post off the board.
-const MOUTH_MM: f64 = 0.4;
+pub(super) const MOUTH_MM: f64 = 0.4;
 /// Between the tip of the screw and the end of its hole.
-const TIP_MM: f64 = 0.2;
+pub(super) const TIP_MM: f64 = 0.2;
 /// Diameters of thread in the plastic: what is wanted, and what will do for a lid
 /// that is pulled by hand.
-const GRIP: (f64, f64) = (2.0, 1.0);
+pub(super) const GRIP: (f64, f64) = (2.0, 1.0);
 /// A head sits deeper in steps of this.
 const DEEPER_MM: f64 = 0.5;
 

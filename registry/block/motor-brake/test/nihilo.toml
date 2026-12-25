@@ -1,0 +1,3 @@
+[device]
+name = "motor-brake"
+hardware = "main.nhl"

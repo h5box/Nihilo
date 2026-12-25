@@ -5,6 +5,7 @@
 
 use crate::exact::{Circle, Edge, Ring};
 use crate::{Point, Shape, cross, dot, length, region, sub};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 
 /// How far the pieces may reach into the board where its edge is an arc. Never the other way
@@ -62,8 +63,8 @@ impl Rounded {
             (d.0 / l, d.1 / l)
         };
         let (u, v) = (unit(a, p), unit(p, b));
-        let (turn, r) = (cross(u, v).atan2(dot(u, v)), c[i].r_mm);
-        let takes = r * (turn.abs() / 2.0).tan();
+        let (turn, r) = (cross(u, v).atan2_(dot(u, v)), c[i].r_mm);
+        let takes = r * (turn.abs() / 2.0).tan_();
         let from = (p.0 - takes * u.0, p.1 - takes * u.1);
         let side = r * turn.signum();
         Rounded {
@@ -115,13 +116,13 @@ pub fn polygon(b: &BoardSpec) -> Polygon {
         match e.arc {
             // Tangents instead of an arc that bends into the board: their corners lie beyond it.
             Some((c, false)) => {
-                let widest = 2.0 * (c.radius / (c.radius + ERROR_MM)).acos();
+                let widest = 2.0 * (c.radius / (c.radius + ERROR_MM)).acos_();
                 let steps = (e.sweep().abs() / widest).ceil().max(1.0);
-                let (half, start) = (e.sweep() / steps / 2.0, (e.from.1 - c.centre.1).atan2(e.from.0 - c.centre.0));
-                let far = c.radius / half.cos();
+                let (half, start) = (e.sweep() / steps / 2.0, (e.from.1 - c.centre.1).atan2_(e.from.0 - c.centre.0));
+                let far = c.radius / half.cos_();
                 out.push(e.from);
                 out.extend((0..steps as usize).map(|k| {
-                    let (s, co) = (start + (2 * k + 1) as f64 * half).sin_cos();
+                    let (s, co) = (start + (2 * k + 1) as f64 * half).sin_cos_();
                     (c.centre.0 + far * co, c.centre.1 + far * s)
                 }));
             }

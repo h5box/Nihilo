@@ -1,0 +1,24 @@
+// S003
+// 1.43 A, a tenth more than it bears.
+use inductor/blm18
+use world/bench-supply
+use world/bench-load
+
+device Chokes {
+    net VIN 5V
+    net OUT 5V
+    net GND ground
+    VIN -- l: FerriteBead(600ohm) -- OUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        OUT -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+scenario heavy for 100ms {
+    at 0s set supply.volts 5V
+    at 0s set load.amps 1.43A
+}

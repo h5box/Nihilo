@@ -43,6 +43,9 @@ fn a_kitchen_scale() {
 /// 12 V behind 50 mohm on VIN, and an eye that tells `fine` on nets P and N apart and brings the rest
 /// of the circuit along.
 fn bench(fine: &str, model: &str) -> (Session, Design) {
+    bench_at(fine, model, Fidelity::Fast)
+}
+fn bench_at(fine: &str, model: &str, fidelity: Fidelity) -> (Session, Design) {
     let mut p = Project::detached();
     let eye = format!(
         "package \"1.0.0\"\npart Eye {{\n class harness\n pin 1 VIN passive\n pin 2 G passive\n pin 3 P analog resolution {fine}\n \
@@ -57,7 +60,7 @@ fn bench(fine: &str, model: &str) -> (Session, Design) {
     let c = compile(&p);
     let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
     let image = build(&p, &d).unwrap_or_else(|e| panic!("{e:?}"));
-    (Session::start(&image, &d, &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None }).unwrap(), d)
+    (Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap(), d)
 }
 
 fn volts(s: &mut Session, d: &Design, net: &str) -> f64 {
@@ -81,6 +84,29 @@ fn a_shunt_in_the_supply() {
         let wanted = n / ohms * 10e-3;
         println!("{ohms} ohm: {:.4} uV, wanted {:.4} uV", (p - n) * 1e6, wanted * 1e6);
         assert!((p - n - wanted).abs() < 78e-9 + 1e-4 * wanted, "{ohms} ohm: {} V, wanted {wanted} V", p - n);
+    }
+}
+
+/// Four times 1 kohm, of which one bends by 1 mV/V, and 1 nF between the inputs of a converter that
+/// tells 27 nV apart (CS1237): by the formula of the bridge, in steps of 500 g and of 2 g of 1 kg.
+#[test]
+fn a_bridge_of_one_kilohm() {
+    let model = "resistor a VIN P ohms 1kohm; resistor b P G ohms drain; resistor c VIN N ohms 1kohm; resistor d N G ohms 1kohm; \
+                 capacitor f P N farads 1nF";
+    for fidelity in FIDELITIES {
+        let (mut s, d) = bench_at("27nV", model, fidelity);
+        let part = |path: &str| d.part_by_path(path).unwrap();
+        s.stimulus(None, part("supply"), "volts", 12.0, 5e-3).unwrap();
+        for grams in [500.0, 502.0, 500.0, 1000.0, 998.0, 0.0, 2.0] {
+            // 1 mV/V at 1 kg: one arm alone has to give four times what each of four would.
+            let ohms = 1e3 * (1.0 + 4e-3 * grams / 1e3);
+            s.stimulus(None, part("eye"), "drain", ohms, 0.0).unwrap();
+            s.run_until(s.now() + 0.05).unwrap();
+            let vin = volts(&mut s, &d, "VIN");
+            let (seen, wanted) = (volts(&mut s, &d, "P") - volts(&mut s, &d, "N"), vin * (ohms / (ohms + 1e3) - 0.5));
+            println!("{fidelity:?} {grams} g: {:.3} uV, {:.3} by the formula", seen * 1e6, wanted * 1e6);
+            assert!((seen - wanted).abs() < 27e-9, "{fidelity:?} {grams} g: {seen:e} V, not {wanted:e} V");
+        }
     }
 }
 

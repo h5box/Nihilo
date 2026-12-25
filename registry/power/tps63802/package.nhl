@@ -61,7 +61,7 @@ part Tps63802 {
         pad 8 rect 1.3mm x 0.25mm at 0.55mm 0mm
         pad 9 rect 0.9mm x 0.25mm at 0.75mm 0.5mm
         pad 10 rect 0.9mm x 0.25mm at 0.75mm 1mm
-        pin1 -1.5mm 1.3mm
+        pin1 -1.55mm 1.3mm
     }
     body 2mm x 3mm x 1mm color "#202020"
 }

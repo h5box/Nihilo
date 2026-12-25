@@ -7,6 +7,7 @@
 
 use super::bench::Room;
 use super::station;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::BTreeSet;
 
@@ -218,7 +219,7 @@ fn acted_on(d: &Design) -> BTreeSet<(PartId, &str)> {
     let actions = d.scenarios.iter().flat_map(|s| &s.steps).map(|s| &s.action);
     let stimuli = actions.filter_map(|a| match a {
         Action::Set { part, stimulus, .. } | Action::Pulse { part, stimulus, .. } => Some((*part, stimulus.as_str())),
-        Action::Send { .. } | Action::Ambient { .. } => None,
+        Action::Send { .. } | Action::Hang { .. } | Action::Ambient { .. } => None,
     });
     stimuli.collect()
 }
@@ -237,7 +238,7 @@ fn edges(d: &Design, part: PartId, e: &Element, param: &str, value: f64) -> Opti
         (ElementKind::Inductor, "dcr") => by(COIL_OHMS),
         // More voltage for the same current is less saturation current.
         (ElementKind::Diode, "is") if d.def(part).class == PartClass::Led => {
-            let at = |volts: f64| value * (-volts / (e.params.get("n").unwrap_or(&1.0) * THERMAL_VOLTS)).exp();
+            let at = |volts: f64| value * (-volts / (e.params.get("n").unwrap_or(&1.0) * THERMAL_VOLTS)).exp_();
             Some((at(LIGHT_VOLTS.1), at(-LIGHT_VOLTS.0)))
         }
         (ElementKind::Diode, "is") => Some((value / JUNCTION, value * JUNCTION)),

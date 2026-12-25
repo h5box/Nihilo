@@ -3,8 +3,9 @@
 # Absolute maximum junction is "Internally Limited"; the junction row is the operating range of the temperature table.
 # Theta-JA is the minimum copper value; note 2 says 130 C/W typical with large copper.
 # The package writes VDD+0.3 V as 7.3 V, that at the highest VDD.
+# No lowest absolute voltage is printed for VDD: -0.3 V is the estimate of the package.
 part,what,pin,low,high,page
-Mcp73831,absolute,VDD,,7.0V,3
+Mcp73831,absolute,VDD,-0.3V,7.0V,3
 Mcp73831,absolute,STAT,-0.3V,7.3V,3
 Mcp73831,absolute,VBAT,-0.3V,7.3V,3
 Mcp73831,absolute,PROG,-0.3V,7.3V,3
@@ -14,3 +15,8 @@ Mcp73831,theta-ja,,,230C/W,5
 Mcp73831,junction,,-40C,125C,5
 Mcp73831,ambient,,-40C,85C,5
 Mcp73831,esd-hbm,,,4kV,3
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Mcp73831,max,STAT,,25mA,4
+# ISINK maximum in the characteristics; source current 35 mA; VOL tested at 4 mA
+Mcp73831,operating,VBAT,0V,4.232V,3
+# regulated output of the 4.20 V option (-2), TA -5..55 C; other options: 4.317..4.383, 4.367..4.433, 4.466..4.534 V

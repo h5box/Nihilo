@@ -45,6 +45,9 @@ const LAYERS: &str = r#"    (32 "B.Adhes" user "B.Adhesive")
   )
 "#;
 
+/// In a line. KiCad opens no file with a line of more than a million characters.
+const POINTS: usize = 5;
+
 /// `l` holds only what makes sense, see [`sound`](crate::drc::sound::sound).
 pub fn board(d: &Design, l: &Layout) -> String {
     let mut b = Board { d, l, sheet: Sheet::of(&d.board), out: String::new() };
@@ -438,7 +441,8 @@ impl Board<'_> {
     }
 
     fn points(&self, ring: &[Point]) -> String {
-        ring.iter().map(|p| format!("(xy {})", self.sheet.xy(*p))).collect::<Vec<_>>().join(" ")
+        let some = |some: &[Point]| some.iter().map(|p| format!("(xy {})", self.sheet.xy(*p))).collect::<Vec<_>>().join(" ");
+        ring.chunks(POINTS).map(some).collect::<Vec<_>>().join("\n      ")
     }
 
     /// A hole for a screw, and the room for its head on both sides.

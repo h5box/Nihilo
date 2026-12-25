@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "The world around the hand warmer: a hand on its warm side, the glove and the cold on the other"
+
+// In the simulator every part has the temperature of the room; what the heater gives off reaches no sensor.
+// This part closes that loop: it measures the electrical power of the heater, computes how warm the plate gets,
+// and shows that to the two thermistors by a resistance beside each. It stands in the harness and is never made.
+//
+// All numbers of heat are estimates from mass, area and thickness (see glove.c). Nobody has measured one.
+part Glove {
+    class harness
+    brief "Hand, glove and cold air"
+
+    pin 1 HOT input vih 1.5V vil 0.8V
+    pin 2 COLD input vih 1.5V vil 0.8V
+    pin 3 VS analog
+    pin 4 PLATE analog
+    pin 5 GUARD analog
+    pin 6 GND ground
+
+    param heater resistance
+
+    stimulus hand 5 1.5..80 "K/W between plate and hand: 1.5 pressed on, 5 loose, 80 nobody there"
+    stimulus skin 30 5..37 "how warm the hand is, C"
+    stimulus back 28 15..60 "K/W between the cell and the air outside: case and glove"
+    stimulus start -100 -100..60 "how warm the device is when the story begins, C; -100: as the air"
+
+    model {
+        resistor warm1 VS PLATE ohms 1e9
+        resistor warm2 VS GUARD ohms 1e9
+    }
+    behavior "glove.c" { symbol glove }
+}

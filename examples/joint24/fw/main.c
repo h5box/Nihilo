@@ -34,7 +34,11 @@
 
 #define CAN_HERTZ 1000000
 #define CAN_FAST_HERTZ 5000000
-#define FIRST_NODE 1
+// Its number on the bus until somebody stores another one. A machine gives each joint its own.
+#ifndef NUMBER
+#define NUMBER 1
+#endif
+#define FIRST_NODE NUMBER
 
 static const joint_config CONFIG = {
     .hertz = PWM_HERTZ,
@@ -312,7 +316,7 @@ int main(void) {
         .inputs = 3,
         .current = {BOARD_AMPS_U, BOARD_AMPS_V, BOARD_AMPS_W},
         .input = {BOARD_SUPPLY, BOARD_BOARD_NTC, BOARD_MOTOR_NTC},
-        .trip = BOARD_FAULT,
+        .trip = BOARD_TRIP,
         .trip_high = false,
     };
     int wrong = hal_spi_init(BOARD_ENC, 10000000, 1);

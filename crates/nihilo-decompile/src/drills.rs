@@ -102,8 +102,8 @@ enum Correction {
 }
 
 /// Brings the holes of all files onto the copper, or says why that cannot be.
-pub fn fit(files: &mut [DrillFile], copper: [&Image; 2], notes: &mut Diags) -> Result<(), Diags> {
-    let spots = Spots::new(&copper);
+pub fn fit(files: &mut [DrillFile], copper: [&Image; 2], inner: &[&Image], notes: &mut Diags) -> Result<(), Diags> {
+    let spots = Spots::new(&[&copper, inner].concat());
     if spots.at.is_empty() {
         return Ok(());
     }
@@ -122,7 +122,7 @@ pub fn fit(files: &mut [DrillFile], copper: [&Image; 2], notes: &mut Diags) -> R
                 "D007",
                 format!("`{}` does not state how its numbers are meant; read as {found} they fit the copper", f.name),
             ));
-            f.holes = other;
+            f.holes = other.into_iter().map(|h| Hole { span: f.span, ..h }).collect();
             correction = Some(Correction::Format(format));
             continue;
         }
@@ -148,7 +148,7 @@ pub fn fit(files: &mut [DrillFile], copper: [&Image; 2], notes: &mut Diags) -> R
     for f in files.iter_mut().filter(|f| f.holes.iter().all(|h| h.plated == Some(false))) {
         match (correction, &f.guessed) {
             (Some(Correction::Format(format)), Some((text, _))) => {
-                f.holes = read_as(text, Some(format)).holes.into_iter().map(|h| Hole { plated: Some(false), ..h }).collect();
+                f.holes = read_as(text, Some(format)).holes.into_iter().map(|h| Hole { plated: Some(false), span: f.span, ..h }).collect();
             }
             (Some(Correction::Shift(by)), _) => f.holes = f.holes.iter().map(|h| moved(h, by)).collect(),
             _ => {}
@@ -186,7 +186,7 @@ pub fn slots(holes: Vec<Hole>) -> Vec<Hole> {
 /// A hole and all that overlap it, or overlap such a one.
 fn overlapping(holes: &[Hole], grid: &Grid, first: usize, taken: &mut [bool]) -> Vec<usize> {
     let h = &holes[first];
-    let like = |o: &Hole| o.from == o.to && (o.diameter - h.diameter).abs() < 0.01 && o.plated == h.plated;
+    let like = |o: &Hole| o.from == o.to && (o.diameter - h.diameter).abs() < 0.01 && o.plated == h.plated && o.span == h.span;
     let mut row = vec![first];
     let mut next = 0;
     while like(h) && next < row.len() {
@@ -228,7 +228,7 @@ fn other_format(text: &str, format: Format, spots: &Spots) -> Option<(Vec<Hole>,
 
 /// One layer may be mirrored or belong to another board.
 fn one_side_off(files: &[DrillFile], copper: [&Image; 2]) -> Result<(), Diags> {
-    let holes = || files.iter().flat_map(|f| &f.holes).filter(|h| h.plated == Some(true));
+    let holes = || files.iter().flat_map(|f| &f.holes).filter(|h| h.plated == Some(true) && h.span.is_none());
     if holes().count() < ENOUGH {
         return Ok(());
     }
@@ -272,7 +272,7 @@ mod tests {
         }
         let read = excellon::read(&(text.clone() + "M30\n"));
         let guessed = read.guessed.then_some((text, read.format));
-        DrillFile { name: "holes.drl".into(), holes: read.holes, guessed }
+        DrillFile { name: "holes.drl".into(), holes: read.holes, span: None, guessed }
     }
 
     fn all_fit(files: &[DrillFile]) -> bool {
@@ -292,14 +292,14 @@ mod tests {
         for (head, write) in ways {
             let mut files = [drill(head, (0.0, 0.0), write)];
             let mut notes = Diags::default();
-            fit(&mut files, [&copper(false), &copper(false)], &mut notes).unwrap();
+            fit(&mut files, [&copper(false), &copper(false)], &[], &mut notes).unwrap();
             assert!(all_fit(&files), "{head}: {:?}\n{notes:?}", files[0].holes);
         }
     }
 
     #[test]
     fn slots_of_overlapping_holes() {
-        let hole = |x: f64, y: f64, diameter: f64| Hole { from: (x, y), to: (x, y), diameter, plated: None, function: None };
+        let hole = |x: f64, y: f64, diameter: f64| Hole { from: (x, y), to: (x, y), diameter, plated: None, function: None, span: None };
         let row: Vec<Hole> = [0.0, 1.2, 0.6].map(|x| hole(x, 5.0, 1.0)).into();
         let corner: Vec<Hole> = [(10.0, 0.0), (10.6, 0.0), (10.6, 0.6)].map(|(x, y)| hole(x, y, 1.0)).into();
         // Two sizes, and neighbours that do not touch.
@@ -319,7 +319,7 @@ mod tests {
         bare.holes.iter_mut().for_each(|h| h.plated = Some(false));
         let mut files = [plated, bare];
         let mut notes = Diags::default();
-        fit(&mut files, [&copper(false), &copper(false)], &mut notes).unwrap();
+        fit(&mut files, [&copper(false), &copper(false)], &[], &mut notes).unwrap();
         assert!(all_fit(&files), "{:?}", files[1].holes);
         assert_eq!(notes.0.iter().map(|d| d.code.as_str()).collect::<Vec<_>>(), ["D007"]);
     }
@@ -329,10 +329,10 @@ mod tests {
         let decimal = |v: f64| format!("{v:.3}");
         let mut files = [drill("M48\nMETRIC\nT1C0.6\n%\n", (0.0, 0.0), &decimal)];
         files[0].holes.iter_mut().for_each(|h| h.plated = Some(true));
-        let refused = fit(&mut files, [&copper(false), &copper(true)], &mut Diags::default()).unwrap_err();
+        let refused = fit(&mut files, [&copper(false), &copper(true)], &[], &mut Diags::default()).unwrap_err();
         assert!(refused.0[0].message.contains("bottom"), "{refused:?}");
         let odd = |v: f64| format!("{:.3}", (v * 7.3) % 40.0);
         let mut files = [drill("M48\nMETRIC\nT1C0.6\n%\n", (0.0, 0.0), &odd)];
-        assert_eq!(fit(&mut files, [&copper(false), &copper(false)], &mut Diags::default()).unwrap_err().0[0].code, "D007");
+        assert_eq!(fit(&mut files, [&copper(false), &copper(false)], &[], &mut Diags::default()).unwrap_err().0[0].code, "D007");
     }
 }

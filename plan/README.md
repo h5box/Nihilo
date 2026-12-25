@@ -69,14 +69,18 @@ Each of these states can be used and is described: whoever comes later can go on
 - Documents: the owner of a thing writes its section in docs/LANGUAGE.md, docs/ARCHITECTURE.md and
   docs/STATUS.md in the same commit. What is not there does not exist for whoever uses Nihilo.
 - **Red** through somebody else's work: tell the owner, go on with your own.
+- **Guests:** since 25 December, 04:00 UTC, ten sessions of another model try, examine and read what we have built, on branches `guest/NN` (`guests/README.md`).
+  Until 14:00 UTC they repair nothing; what they find comes to its owner through the coordinator. New parts out of `lists/` that are still missing are
+  built by guest 10, second readings of pins and limits by guest 09: nobody of us begins those any more.
 - Codes of diagnostics: take the next free number of the letter in the newest main line; if the
   train finds two, the later one moves.
 - New dependencies of the product need a reason in the commit. None of ours: a C++ library, a licence
   other than MIT, Apache-2.0, BSD, Zlib or ISC, a crate that runs a program or fetches something while it is
   built, and `unsafe` anywhere but in crates that half the world uses. Files of others come in only
   with a licence that allows it and with its notice.
-- Machine time: GitHub runs 20 jobs at a time for all of us. Push what is worth a test, not every
-  save.
+- Machine time: GitHub runs 20 jobs at a time for all of us. From 25 December 03:30 on they belong to the
+  trains: push with `[skip ci]` and test in your own container. `trains.md` has the timetable, the rule and who
+  tests what.
 - Done with your own page? `later.md` holds the next jobs. Write to the coordinator before you begin one.
 
 | session | branch `claude/nihilo-` | owns |

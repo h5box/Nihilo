@@ -12,3 +12,9 @@ KT-0603R,peak-amps,,,60mA,3
 KT-0603R,volts,,,5V,3
 KT-0603R,watts,,,40mW,3
 KT-0603R,ambient,,-40C,85C,3
+# Hubei Kento, "0603-0.6DT white", page 3. 30 mA in the document; the package allows all colours the same.
+KT-0603W,amps,,,-,3
+KT-0603W,peak-amps,,,60mA,3
+KT-0603W,volts,,,5V,3
+KT-0603W,watts,,,100mW,3
+KT-0603W,ambient,,-40C,85C,3

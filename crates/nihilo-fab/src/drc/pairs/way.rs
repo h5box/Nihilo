@@ -3,6 +3,7 @@
 use super::super::scene::{Form, Scene, What};
 use nihilo_geom::Point;
 use nihilo_ir::NetId;
+use nihilo_ir::math::Exact as _;
 use std::collections::BTreeMap;
 
 /// Points of one track closer than this are one.
@@ -40,7 +41,7 @@ impl Ways {
             let tracks: Vec<_> =
                 mine.iter().filter_map(|(_, c)| if let What::Track(t) = c.what { Some(&s.l.tracks[t]) } else { None }).collect();
             for t in &tracks {
-                let length = (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1);
+                let length = (t.to.0 - t.from.0).hypot_(t.to.1 - t.from.1);
                 let at = |mm: f64| {
                     let part = if length > 0.0 { mm / length } else { 0.0 };
                     (t.from.0 + part * (t.to.0 - t.from.0), t.from.1 + part * (t.to.1 - t.from.1))
@@ -50,7 +51,7 @@ impl Ways {
                     let dot = (p.0 - t.from.0) * (t.to.0 - t.from.0) + (p.1 - t.from.1) * (t.to.1 - t.from.1);
                     if length > 0.0 { (dot / length).clamp(0.0, length) } else { 0.0 }
                 };
-                let apart = |p: Point, q: Point| (p.0 - q.0).hypot(p.1 - q.1);
+                let apart = |p: Point, q: Point| (p.0 - q.0).hypot_(p.1 - q.1);
                 let mut cuts = vec![0.0, length];
                 for end in tracks.iter().flat_map(|o| [o.from, o.to]) {
                     cuts.extend(Some(along(end)).filter(|mm| apart(at(*mm), end) < SAME_MM));

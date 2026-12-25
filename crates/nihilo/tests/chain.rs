@@ -169,6 +169,14 @@ fn a_machine_is_packed_with_all_its_devices() {
     let project = dir.0.join("lever");
     copy_source(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lever")), &project);
     replace(&project.join("hw/main.nhl"), "mass 12g\n", "mass 12g; set touch.pressed 0\n");
+    // Its only button, as if it stopped something.
+    replace(
+        &project.join("tip/hw/main.nhl"),
+        "mcu.in(touch) -- touch: Button -- GND",
+        "net KEY; KEY -- mcu.in(touch); KEY -- touch: Button -- GND",
+    );
+    let stop = "    stop held { press tip/touch; cuts tip/KEY ..0.1V; within 10ms }\n    limits {";
+    replace(&project.join("hw/main.nhl"), "    limits {", stop);
     assert_eq!(codes(&nihilo(&project, &["deploy"])), ["F040"]);
     let made = fine(nihilo(&project, &["fab"]));
     assert_eq!(made["result"]["pieces"][1], json!({ "device": "tip", "each": 1, "all": 1 }));
@@ -183,7 +191,11 @@ fn a_machine_is_packed_with_all_its_devices() {
     assert_eq!(read("firmware/hub.bin"), read("devices/hub/firmware/lever-hub.bin"));
     assert_ne!(read("firmware/tip.bin"), read("devices/tip/firmware/lever-tip.bin"));
     assert!(text("order.md").contains("| tip | `firmware/tip.bin` | NUMBER=7 |"), "{}", text("order.md"));
-    assert!(text("order.md").contains("- `touched` passed\n- `falls` passed\n"), "{}", text("order.md"));
+    let order = text("order.md");
+    assert!(order.contains("- `touched` passed\n  - held at 200ms cuts tip/KEY within 10ms  "), "{order}");
+    assert!(order.contains("V\n- `falls` passed\n"), "{order}");
+    let pressed = ["\n## The stops\n", "- after `held` tip/KEY has at most ", "mV, whatever the pins of all controllers do\n"];
+    assert!(pressed.iter().all(|x| text("order.md").contains(x)), "{}", text("order.md"));
     assert!(text("order.md").contains("- on `tip` set `touch` ("), "{}", text("order.md"));
     let cables = text("cables.csv");
     let wires: Vec<&str> = cables.lines().skip(1).collect();

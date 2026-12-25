@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "A clock of 40 MHz that needs nothing but its supply"
+
+// YXC, YSO110TR "Wide Voltage", pages 1 (levels, times, current) and 3 (package of 3.2 mm x 2.5 mm, land pattern).
+// 10 ppm off at 25 C, 20 ppm more from -40 C to 85 C and 3 ppm more in a year, says the shop of this number and the sheet.
+// The simulated one has none of these errors, starts after the longest time and tells its frequency to parts that can
+// hear one; for others it puts out every edge, and so it does in `--exact`, where 40 MHz take their time.
+part Oscillator40MHz {
+    class other
+    brief "Crystal oscillator, 40 MHz, CMOS output, 1.8 V to 3.3 V, 3.2 mm x 2.5 mm"
+    // Open or high: it runs. The output is open when it is low.
+    pin 1 OE input supply VDD vih 0.7 vil 0.3
+    pin 2 GND ground
+    // It takes 4 ns at most with 15 pF: 2.2 times R times C.
+    pin 3 OUT output supply VDD drive 121ohm
+    pin 4 VDD power-in operating 1.8V..3.3V
+    model {
+        // What holds OE when it is open; the sheet does not say how strong it is: an estimate.
+        resistor up VDD OE ohms 100kohm
+        // Page 1: the most at 3.3 V with 15 pF, from 1 MHz to 40 MHz.
+        load self VDD GND amps 5mA volts_min 1.8V
+    }
+    // "0.01 uF to 0.1 uF or higher between Vdd and GND is required", page 3.
+    need decoupling VDD 100nF within 3mm
+    rating { ambient -40C..85C }
+    behavior "oscillator.c" { symbol oscillator; supply VDD on 1.8V off 1.6V }
+    source {
+        maker "YXC Crystal Oscillators"; mpn "OT322540MJBA4SL"; lcsc "C2831396"
+        cpl 0deg; look-for "the dot of the marking at pad 1"
+        price 0.5827USD; price 0.4563USD from 10; price 0.4005USD from 30
+        price 0.3332USD from 100; price 0.2758USD from 500; price 0.2577USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b336a5b52993e15e0134a8f3d7decec7.pdf"
+    }
+    footprint "3225" {
+        pad 1 rect 1.3mm x 1.2mm at -1.05mm -0.95mm
+        pad 2 rect 1.3mm x 1.2mm at 1.05mm -0.95mm
+        pad 3 rect 1.3mm x 1.2mm at 1.05mm 0.95mm
+        pad 4 rect 1.3mm x 1.2mm at -1.05mm 0.95mm
+        pin1 -2.1mm -1.5mm
+    }
+    body 3.2mm x 2.5mm x 1.2mm color "#c8c8cc"
+}

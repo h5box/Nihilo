@@ -101,3 +101,40 @@ fn what_grows() {
     assert!(of("follower", 8.0).channel < 0.5);
     assert_eq!(watts(&d, &[run(&d, "low", 0.5)])[part(&d, "low")], 0.5);
 }
+
+/// A bridge in one chip: DRV8871, whose data sheet draws in figure 1 1.55 times the resistance at 125 C. A regulator
+/// carries as much, but its heat is that of volts that it takes away.
+#[test]
+fn a_chip_with_its_own_transistors() {
+    let d = design(
+        "use motor-driver/h-bridge\nuse power/ap2112k\nuse passive\n
+         device T { net V 12V; net GND ground; net A; net B; net LOW 3.3V
+            bridge: Drv8871; bridge.VM -- V; bridge.GND -- GND; bridge.PGND -- GND; bridge.PAD -- GND
+            bridge.OUT1 -- A; bridge.OUT2 -- B; bridge.IN1 -- V; bridge.IN2 -- GND; bridge.ILIM -- r: Res(47k) -- GND
+            ldo: Ap2112k33; ldo.VIN -- V; ldo.EN -- V; ldo.GND -- GND; ldo.VOUT -- LOW
+            board { size 60mm x 40mm } }",
+    );
+    let of = |name: &str, heat: f64| {
+        let mut r = quiet_run(&d, 1.0);
+        r.nodes[0].parts[part(&d, name)] = PartStress { avg_amps: 0.6, peak_amps: 1.2, avg_watts: heat, ..PartStress::default() };
+        growing(&d, &[r], false)[part(&d, name)]
+    };
+    // Its supply carries the current of the motor for half of the time, its transistors all the time.
+    assert_eq!(of("bridge", 1.44 * 0.565), Growing { channel: 1.44 * 0.565, wire: 0.0 });
+    assert_eq!(of("ldo", 0.5), Growing::default());
+
+    let mut l = Layout::default();
+    put(&d, &mut l, &[("bridge", 30.0, 20.0, 0.0)]);
+    l.pours.push(Pour { net: net(&d, "GND"), layer: Copper::TOP, polygons: vec![rectangle(5.0, 5.0, 50.0, 30.0)] });
+    let p = part(&d, "bridge");
+    let mut watts = vec![0.0; d.parts.len()];
+    watts[p] = 1.44 * 0.565;
+    let mut grows = vec![Growing::default(); d.parts.len()];
+    grows[p] = of("bridge", watts[p]);
+    let r = heat_with(&d, &l, &Heats { watts: &watts, growing: &grows, ..Heats::default() }, 40.0);
+    let warm = r.parts.iter().find(|x| x.part == p).unwrap();
+    // As a power of the absolute temperature between the two of the figure.
+    let theirs = ((warm.junction_c + 273.15) / 298.15).powf(f64::ln(1.55) / f64::ln(398.15 / 298.15));
+    println!("{:.1} C, {:.3} times, by the data sheet {theirs:.3}", warm.junction_c, warm.watts / watts[p]);
+    assert!((warm.watts / watts[p] / theirs - 1.0).abs() < 0.02);
+}

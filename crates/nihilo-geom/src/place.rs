@@ -49,6 +49,44 @@ pub fn rect(p: &Placement, r: &RectMm) -> Shape {
 /// number is known for screws, where Murata only says as far as possible.
 pub const BEND_MM: f64 = 5.0;
 
+/// So far a spark may run through copper from a contact to the part that takes it. An estimate:
+/// a track has about 1 nH per millimetre, and with 30 A within a nanosecond (IEC 61000-4-2, 8 kV)
+/// each of them adds 30 V, 300 V in all. The papers of the makers say as close as possible and name
+/// no number.
+pub const SPARK_MM: f64 = 10.0;
+
+/// A net on which sparks come in, with the plugs on it and the parts that take them.
+pub struct Struck {
+    pub net: NetId,
+    pub plugs: Vec<PartId>,
+    pub clamps: Vec<PartId>,
+}
+
+/// Every net that has both, in the order of the nets.
+pub fn struck(d: &Design) -> Vec<Struck> {
+    let one = |net: NetId| {
+        let of = |is: &dyn Fn(PartId) -> bool| {
+            let mut all: Vec<PartId> = d.pins_on(net).map(|(r, _)| r.part).filter(|p| d.def(*p).on_board() && is(*p)).collect();
+            all.sort_unstable();
+            all.dedup();
+            all
+        };
+        let plug = |p: PartId| d.def(p).class == PartClass::Connector;
+        Struck { net, plugs: of(&plug), clamps: of(&|p| !plug(p) && takes_sparks(d, p)) }
+    };
+    let signals = (0..d.nets.len()).filter(|n| d.nets[*n].kind != NetKind::Ground).map(one);
+    signals.filter(|s| !s.plugs.is_empty() && !s.clamps.is_empty()).collect()
+}
+
+/// A part to ground whose datasheet names the spark that it takes, or a diode for pulses alone:
+/// one that rectifies has a current for ever as well.
+fn takes_sparks(d: &Design, part: PartId) -> bool {
+    let def = d.def(part);
+    let pulses = def.class == PartClass::Diode && def.ratings.peak_amps.is_some() && def.ratings.amps.is_none();
+    let grounded = d.parts[part].pins.iter().flatten().any(|n| d.nets[*n].kind == NetKind::Ground);
+    grounded && (pulses || def.ratings.esd_contact_volts.is_some())
+}
+
 /// Whether a part cracks when the board bends: a capacitor of a ceramic that loses capacitance
 /// under voltage, as long as a 1206 or longer. Shorter ones bend with the board.
 pub fn is_brittle(d: &Design, part: PartId) -> bool {

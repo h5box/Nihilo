@@ -15,7 +15,7 @@ device Tmc2240Bench {
     net BRAKE
     net WIRE
 
-    quick: Tmc2240
+    quick: Tmc2240(high-ohms: 120mohm, low-ohms: 280mohm)
     quick.VS -- V24
     quick.VCC_IO -- V33
     quick.EP -- GND
@@ -31,7 +31,7 @@ device Tmc2240Bench {
     V33 -- rerror: Res(10k) -- ERROR -- quick.DIAG0
     V33 -- rbrake: Res(10k) -- BRAKE -- quick.OV
 
-    quiet: Tmc2240
+    quiet: Tmc2240(high-ohms: 120mohm, low-ohms: 280mohm)
     quiet.VS -- V24
     quiet.VCC_IO -- V33
     quiet.EP -- GND

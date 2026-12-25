@@ -7,12 +7,13 @@ use crate::intake::{File, Kind};
 use crate::lands::SCREW_MM;
 use crate::library::Library;
 use crate::outline::Outline;
-use crate::parts::Found;
+use crate::parts::{self, Found};
 use crate::silk::{self, Writing};
 use crate::source::{Look, ScrewHole, Text};
 use crate::wiring::Wiring;
 use nihilo_geom::Point;
-use nihilo_ir::{Diag, Diags, Face};
+use nihilo_ir::math::Exact as _;
+use nihilo_ir::{Cutout, Diag, Diags, Face};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// What is written on both sides.
@@ -91,12 +92,12 @@ fn quoted(texts: &[&str]) -> String {
 }
 
 /// Holes without copper that no part has: for screws, as far as the language knows
-/// their size.
-pub fn screw_holes(board: &Board, found: &Found, notes: &mut Diags) -> Vec<ScrewHole> {
+/// their size, and others, which are cut out.
+pub fn screw_holes(board: &Board, found: &Found, notes: &mut Diags) -> (Vec<ScrewHole>, Vec<Cutout>) {
     const SIZES: [(&str, f64); 3] = [("M2", 2.2), ("M2.5", 2.7), ("M3", 3.2)];
     let used: BTreeSet<usize> = found.parts.iter().flat_map(|p| p.fit.holes.iter().copied()).collect();
-    let mut out = Vec::new();
-    let Outline { min, .. } = board.outline;
+    let (mut out, mut cut) = (Vec::new(), Vec::new());
+    let min = board.outline.min;
     let bare = board.holes.iter().enumerate().filter(|(i, h)| !used.contains(i) && is_screw_hole(board, *i, h.plated));
     for h in bare.map(|(_, h)| h).chain(&board.outline.holes) {
         let at = crate::search::middle(h);
@@ -111,6 +112,19 @@ pub fn screw_holes(board: &Board, found: &Found, notes: &mut Diags) -> Vec<Screw
         }
         let nearest = SIZES.iter().min_by(|a, b| (a.1 - h.diameter).abs().total_cmp(&(b.1 - h.diameter).abs())).expect("three sizes");
         let off = (nearest.1 - h.diameter).abs();
+        if (distance(h.from, h.to) > 0.01 || off > 0.35) && h.plated != Some(true) && h.diameter >= Cutout::CUTTER_MM {
+            let (d, long) = ((h.to.0 - h.from.0, h.to.1 - h.from.1), distance(h.from, h.to));
+            let rot_deg = if long > 0.01 { d.1.atan2_(d.0).to_degrees().rem_euclid(180.0) } else { 0.0 };
+            cut.push(Cutout {
+                x_mm: at.0 - min.0,
+                y_mm: at.1 - min.1,
+                w_mm: h.diameter + if long > 0.01 { long } else { 0.0 },
+                h_mm: h.diameter,
+                corner_mm: h.diameter / 2.0,
+                rot_deg,
+            });
+            continue;
+        }
         if distance(h.from, h.to) > 0.01 || off > 0.35 {
             let size = if distance(h.from, h.to) > 0.01 {
                 format!("slot of {:.2} mm", h.diameter)
@@ -118,7 +132,7 @@ pub fn screw_holes(board: &Board, found: &Found, notes: &mut Diags) -> Vec<Screw
                 format!("hole of {:.2} mm", h.diameter)
             };
             let text = format!("the {size} at {shown} has no counterpart in the language and is left out");
-            notes.push(Diag::warning("D008", text).help("`hole` knows M2, M2.5 and M3"));
+            notes.push(Diag::warning("D008", text).help("`hole` knows M2, M2.5 and M3, and `cutout` begins at 1 mm"));
             continue;
         }
         if off > 0.06 {
@@ -127,24 +141,13 @@ pub fn screw_holes(board: &Board, found: &Found, notes: &mut Diags) -> Vec<Screw
         }
         out.push(ScrewHole { size: nearest.0, at });
     }
-    out
+    (out, cut)
 }
 
 /// Holes without plating in copper: whatever goes through them touches it, and may
 /// join nets that are to be kept apart.
 pub fn pierced(board: &Board, found: &Found, library: &Library, wiring: &Wiring, notes: &mut Diags) {
-    // Copper by its number, with a pin on it.
-    let mut pin_on: BTreeMap<usize, (usize, usize)> = BTreeMap::new();
-    for (p, part) in found.parts.iter().enumerate() {
-        let t = &library.types[part.ty];
-        for (pad, land) in t.footprint(part.footprint).pads.iter().zip(&part.fit.lands) {
-            let copper = land.and_then(|l| board.lands.pads[l].net);
-            let pin = t.def.pins.iter().position(|pin| pin.pads.contains(&pad.num));
-            if let (Some(copper), Some(pin)) = (copper, pin) {
-                pin_on.entry(copper).or_insert((p, pin));
-            }
-        }
-    }
+    let pin_on = parts::pin_on(board, found, library);
     let name = |(p, pin): (usize, usize)| {
         let net = wiring.of[p][pin].and_then(|n| wiring.nets[n].name.clone());
         net.unwrap_or_else(|| format!("{}.{}", found.parts[p].designator, library.types[found.parts[p].ty].def.pins[pin].name))
@@ -231,7 +234,15 @@ mod tests {
             [writing(&["5S", "U", "P", "P", "4", "0O"], 1.0), writing(&["5S", "P", "A", "R", "E"], 2.0), writing(&["R", "1"], 3.0)];
         let listed = Listed { designator: "P3".into(), value: "SUPP40".into(), ..Default::default() };
         let found = Found { parts: Vec::new(), list: vec![listed] };
-        let outline = Outline { min: (0.0, 0.0), width: 10.0, height: 10.0, corner: 0.0, holes: Vec::new() };
+        let outline = Outline {
+            min: (0.0, 0.0),
+            width: 10.0,
+            height: 10.0,
+            corner: 0.0,
+            corners: Vec::new(),
+            cutouts: Vec::new(),
+            holes: Vec::new(),
+        };
         let texts = texts(&outline, &written, &found, &mut Diags::default());
         assert_eq!(texts.iter().map(|t| t.text.as_str()).collect::<Vec<_>>(), ["5PARE"]);
     }

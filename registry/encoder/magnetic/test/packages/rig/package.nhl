@@ -41,6 +41,20 @@ part Reader {
     behavior "reader.c" { symbol reader_model; supply VCC on 2.5V off 2V }
 }
 
+part Master {
+    class harness
+    brief "Sends one word of 16 bits each time that it is told one, and prints what came back"
+    cell io { supply VCC; vih 0.7; vil 0.3; drive 50ohm }
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 CS output cell io
+    pin 4 CLK output cell io
+    pin 5 MOSI output cell io
+    pin 6 MISO input cell io
+    stimulus word -1 -1..65535 "to be sent; -1: nothing"
+    behavior "master.c" { symbol master_model; supply VCC on 2.5V off 2V }
+}
+
 part Scope {
     class harness
     brief "Counts pulses"

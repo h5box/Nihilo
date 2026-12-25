@@ -1,0 +1,93 @@
+// 12 V for a motor, cut when the program stops.
+use passive
+use block/watchdog
+use bench/beat
+use world/bench-load
+use world/bench-supply
+
+device WatchdogTest {
+    net VIN 12V
+    net V3V3 3.3V
+    net GND ground
+    net VOUT
+    x: Watchdog
+    x.vin -- VIN
+    x.gnd -- GND
+    x.vout -- VOUT
+    VOUT -- hold: Cap(10uF, volts: 50V) -- GND
+    VOUT -- drains: Res(10k) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        pin: Beat
+        pin.VCC -- V3V3
+        pin.GND -- GND
+        pin.PIN -- x.beat
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+// What any device behind it relies on; the exact figures are below.
+scenario works for 2.6s {
+    at 0s { set s.volts 12V; set s3.volts 3.3V; set pin.hertz 100Hz; set pin.stands 3; set load.amps 0.5A }
+    expect volts VOUT 10.5V..13.5V from 600ms to 1s
+    at 1s set pin.stands 0
+    expect volts VOUT -0.1V..0.1V from 1.5s to 1.7s
+    at 1.7s set pin.stands 3
+    expect volts VOUT 10.5V..13.5V from 2.2s
+}
+
+// Nobody drives the pin, then it stands high, then it lives, and it stops high, low and let go.
+scenario stops for 4s {
+    at 0s { set s.volts 12V; set s3.volts 3.3V; set pin.hertz 50Hz }
+    expect volts VOUT -0.1V..0.1V to 300ms
+    at 200ms set pin.stands 1
+    at 300ms set pin.stands 3
+    at 700ms set load.amps 2A
+    expect volts VOUT 11.8V..12.01V from 600ms to 1s
+    at 1s set pin.stands 1
+    expect volts VOUT 11.8V..12.01V from 1s to 1.1s
+    expect volts VOUT -0.1V..0.1V from 1.5s to 1.6s
+    at 1.6s set pin.stands 3
+    expect volts VOUT 11.8V..12.01V from 2s to 2.1s
+    at 2.1s set pin.stands 0
+    expect volts VOUT -0.1V..0.1V from 2.6s to 2.7s
+    at 2.7s set pin.stands 3
+    expect volts VOUT 11.8V..12.01V from 3.2s to 3.3s
+    at 3.3s set pin.stands 2
+    expect volts VOUT -0.1V..0.1V from 3.8s
+}
+
+// The slowest and the fastest pulses, the lowest ones of 3 V and the highest of 5 V, at both ends of the supply.
+scenario beats for 4s {
+    at 0s { set s.volts 2.8V; set s3.volts 3V; set pin.hertz 50Hz; set pin.stands 3 }
+    expect volts VOUT 2.7V..2.9V from 600ms to 1.5s
+    at 1.5s { set s.volts 23V over 10ms; set s3.volts 5V; set pin.hertz 20kHz }
+    expect volts VOUT 22.9V..23.1V from 2s to 2.5s
+    at 2.5s set pin.stands 0
+    expect volts VOUT -0.1V..0.1V from 3.4s
+}
+
+// A short breaks it, a second of rest closes it again.
+scenario short for 3s {
+    at 0s { set s.volts 12V; set s3.volts 3.3V; set pin.hertz 100Hz; set pin.stands 3 }
+    expect volts VOUT 11.6V..12.01V from 500ms to 600ms
+    // As a motor starts: 4 A for 5 ms are more than the limit and pass.
+    at 550ms set load.amps 4A
+    at 555ms set load.amps 0A
+    at 600ms set load.amps 5A
+    at 620ms set load.amps 0A
+    expect volts VOUT -0.1V..0.1V from 800ms to 2.2s
+    at 1s set pin.stands 0
+    at 2.2s set pin.stands 3
+    // It rises 12 V in 60 ms: 1000 uF behind it draw 0.2 A.
+    expect volts VOUT -0.1V..10V from 2.2s to 2.26s
+    expect volts VOUT 11.9V..12.01V from 2.7s
+}
