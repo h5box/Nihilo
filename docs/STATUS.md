@@ -332,7 +332,7 @@ the first and 3.4 for the second, with its own compiler; how much of the gap is 
 known, so take the M4 as up to a quarter slower here than on the table.
 
 **CH32V003.** Written from the manual, the datasheet and the example programs of WCH, its instructions compared with QEMU; never compared
-with a chip. In standby (`hal_sleep.h`) it takes the 9 uA of the datasheet, and 100 uA when an input hangs between the levels: S029 names the
+with a chip. In standby (`hal_sleep.h`) it takes the 9 uA of the datasheet, and 100 uA when an input hangs between the levels: S031 names the
 pin. That number is an estimate. WCH has none; the notes of the project ch32fun on standby say "Floating input pin will cause 100uA
 standby current", not at which voltage nor whether two pins take twice that, so here any number of them takes the same. Whether an input hangs is asked
 when the chip falls asleep and when a level changes, not when a net loses its hold without that; awake and in the light sleep of

@@ -362,7 +362,7 @@ fn hanging(d: &Design, runs: &[SimReport], out: &mut Diags) {
             r.scenario
         );
         out.push(
-            Diag::warning("S029", text)
+            Diag::warning("S031", text)
                 .at_opt(d.parts[part].origin.as_ref())
                 .about(d.parts[part].path.clone())
                 .help(format!("give {them} a pull before the chip sleeps: hal_pin_mode(.., HAL_IN_PULLDOWN); or HAL_ANALOG, which switches the input off"))

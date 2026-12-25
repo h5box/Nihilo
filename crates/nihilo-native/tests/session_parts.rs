@@ -262,7 +262,7 @@ fn an_input_that_hangs_while_the_chip_sleeps() {
     let calm = |more: &str, other: &str| assert_eq!(run(more, other, "9uA..15uA"), [""; 0], "{more} {other}");
     let hangs = |more: &str, other: &str, what: &str| {
         let found = run(more, other, "100uA..106uA");
-        let text = format!("S029: mcu.{what} between the levels while the chip is in deep sleep in `runs`");
+        let text = format!("S031: mcu.{what} between the levels while the chip is in deep sleep in `runs`");
         assert!(found.len() == 1 && found[0].starts_with(&text), "{more} {other}: {found:?}");
     };
     // Every pin has its pull, or its input is off, or it drives.

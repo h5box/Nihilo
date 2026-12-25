@@ -231,7 +231,7 @@ double nh_volts(nh_part *p, int pin);
 
 /* For an input of a chip that sleeps so deeply that the current through its input stage counts, and only then:
  * whether this input hangs between the levels as things stand now, because nothing holds its net (less than 20 Mohm
- * to anywhere), or because what holds it does so there. The report of the run names such a pin, S029. False as well
+ * to anywhere), or because what holds it does so there. The report of the run names such a pin, S031. False as well
  * where something is on the net of which nothing says what it does there. */
 bool nh_hangs(nh_part *p, int pin);
 

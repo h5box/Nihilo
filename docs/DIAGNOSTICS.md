@@ -1030,7 +1030,7 @@ that finely. But what the net has from a supply that moves, for example through 
 to the pin that follows the supply most alike: a bridge does not notice it. It counts the way
 through resistors and switches only and says nothing where a diode, a transistor or an amplifier is part of the net. `--exact` changes nothing about it.
 
-### S029 - An input hangs between the levels while the chip sleeps
+### S031 - An input hangs between the levels while the chip sleeps
 
 The input stage of a digital pin is two transistors, one towards each supply. A level near one of them closes the
 other; in between both conduct a little, and current flows as long as that lasts. While the core works nobody notices.
