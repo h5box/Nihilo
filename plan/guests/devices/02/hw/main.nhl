@@ -88,13 +88,14 @@ device CoopDoorController {
     mcu.i2c(bus) -- light.i2c
 
     // ------------------------------------------------------------ Motor H-bridge & current sense
-    // TI DRV8876 in PH/EN mode (PMODE=GND) with fixed off-time hardware current chopping (IMODE=GND).
+    // TI DRV8876 in PH/EN mode (PMODE=GND) with cycle-by-cycle current limiting (IMODE=20k to GND,
+    // TI SLVSDS7B Table 4). At 100% DC steady drive, hitting the hardware VREF current ceiling
+    // immediately cuts bridge current to 0 A and asserts nFAULT until EN toggles, preventing both
+    // hen crushing and stall overheating even if firmware hangs or goes mad.
     // R_ipropi = 3.0k gives 3.0 V/A at IPROPI (2x better ADC resolution on low downward current).
     // Hardware fail-safe diode interlock ties VREF directly to motor_dir (PH/IN2):
     //   UP   (motor_dir HIGH): d_vref_dn reverse-biased -> VREF = 3.3 * 27k/(10k+27k) = 2.41 V -> 0.80 A ceiling
-    //        (lifts ~2.5 kg vs 1 kg door; thermally safe <108 C even under infinite stall at +40 C!)
     //   DOWN (motor_dir LOW):  d_vref_dn conducts -> VREF ~ 0.94 V -> 0.31 A ceiling (~1.4 kg max on hen)
-    // Even if firmware crashes or goes mad, the door can NEVER push down >2 kg or burn the motor!
     net VREF_NET
     net IPROPI_RAW
     net IPROPI_FILT
@@ -107,7 +108,7 @@ device CoopDoorController {
     drv.PGND -- GND
     drv.PAD -- GND
     drv.PMODE -- GND
-    drv.IMODE -- GND
+    drv.IMODE -- r_imode: Res(20k) -- GND
     drv.CPH -- c_fly: Cap(100nF, volts: 50V) { near drv.CPH within 5mm } -- drv.CPL
     drv.VCP -- c_vcp: Cap(100nF, volts: 50V) { near drv.VCP within 5mm } -- V12
     V12 -- c_vm: Cap(100nF, volts: 50V) { near drv.VM within 4mm } -- GND

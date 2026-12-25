@@ -123,6 +123,7 @@ static uint32_t dn_base_sum;
 static uint16_t dn_base_cnt;
 static uint32_t over_ms;
 static uint32_t no_load_ms;
+static uint32_t fault_ms;
 static bool drv_awake;
 
 /* Non-blocking ambient light sensor state. */
@@ -376,6 +377,7 @@ static void begin_move(bool up, uint32_t now) {
     dn_base_cnt = 0u;
     over_ms = 0u;
     no_load_ms = 0u;
+    fault_ms = 0u;
     hal_uart_puts(BOARD_SERIAL, up ? "MOVING UP\n" : "MOVING DOWN\n");
 }
 
@@ -448,10 +450,40 @@ static void step_motor(uint32_t now, uint32_t dt_ms) {
         drv_awake = true;
     }
 
-    /* Check DRV8876 hardware fault pin (short circuit / overcurrent). */
+    uint32_t run_ms = elapsed - DRV_WAKE_MS;
+
+    /* In cycle-by-cycle mode (IMODE=20k), DRV8876 asserts nFAULT=LOW and brakes outputs to 0 A
+     * the instant hardware VREF current ceiling (0.31 A down / 0.80 A up) or a short is hit.
+     * During the 200 ms 2 kHz soft-start ramp, ignore brief single-cycle pulses (< 40 ms). */
     if (!hal_pin_read(BOARD_DRV_FAULT)) {
-        enter_fault("driver", now);
-        return;
+        fault_ms += dt_ms;
+        if (run_ms >= RAMP_MS || fault_ms >= 40u) {
+            if (!up) {
+                motor_brake();
+                retries++;
+                retract_after_obstacle = true;
+                state = ST_BRAKE_TO_OPEN;
+                state_since = now;
+                hal_uart_puts(BOARD_SERIAL, "OBSTACLE\n");
+            } else {
+                motor_sleep();
+                if (retract_after_obstacle) {
+                    enter_fault("jam", now);
+                    return;
+                }
+                retries++;
+                if (retries >= MAX_RETRIES) {
+                    enter_fault("jam", now);
+                } else {
+                    state = ST_WAIT_RETRY_UP;
+                    state_since = now;
+                    hal_uart_puts(BOARD_SERIAL, "STALL_RETRY\n");
+                }
+            }
+            return;
+        }
+    } else {
+        fault_ms = 0u;
     }
 
     /* Check 12 V supply overvoltage and brown-out. */
@@ -486,7 +518,6 @@ static void step_motor(uint32_t now, uint32_t dt_ms) {
     }
 
     /* Smooth PWM ramp over RAMP_MS to suppress inrush current spikes. */
-    uint32_t run_ms = elapsed - DRV_WAKE_MS;
     uint32_t dmin = up ? DUTY_UP_MIN : DUTY_DN_MIN;
     uint32_t dmax = up ? DUTY_UP_MAX : DUTY_DN_MAX;
     uint32_t duty = (run_ms >= RAMP_MS) ? dmax : (dmin + ((dmax - dmin) * run_ms) / RAMP_MS);
