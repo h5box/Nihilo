@@ -336,6 +336,18 @@ fn with_relays(c: &Case) -> Bench {
     b
 }
 
+/// The same with wires that may touch, one past the relay and one from the motor to ground. They ring at every edge, which
+/// takes long where each edge is calculated.
+fn with_wires(c: &Case) -> Bench {
+    let mut b = with_relays(c);
+    for (name, from, to) in [("past", "SHu", "Mu"), ("bare", "Mu", "GND")] {
+        let end = format!("{name}_end");
+        b.element(&format!("{name}_wire"), Inductor, &[from, &end], &[("henries", 0.5e-6)]);
+        b.element(name, Switch, &[&end, to], &[("ron", 5e-3), ("roff", 1e9), ("closed", 0.0)]);
+    }
+    b
+}
+
 #[test]
 fn a_motor_behind_contacts() {
     as_three_that_switch(with_relays);
@@ -356,7 +368,7 @@ fn a_motor_behind_contacts() {
     let mut plain = three_to(&c, ["Mu", "SHv", "Mw"]);
     plain.resistor("nou", "Mu", "SHu", 0.1);
     plain.resistor("now", "Mw", "SHw", 0.1);
-    for (got, want) in currents(&with_relays(&c)).into_iter().zip(currents(&plain)) {
+    for (got, want) in currents(&with_wires(&c)).into_iter().zip(currents(&plain)) {
         assert_eq!((got.0, want.0), (1.0, 1.0));
         close("A behind a contact", got.1, want.1, 1e-3 * want.1.abs() + 1e-3);
     }
@@ -367,7 +379,7 @@ fn a_motor_behind_contacts() {
 #[test]
 fn contacts_that_move() {
     let c = BASE;
-    let d = Device::of(&with_relays(&c));
+    let d = Device::of(&with_wires(&c));
     let pins = ARMS.map(|x| ["GH", "GL"].map(|n| d.pin(&format!("drv.{n}{x}"))));
     let set = |name: &str, closed: f64, at: f64| format!("{} param {} {closed:?} 0 0\n", ps(at), d.param(&format!("{name}.e.closed")));
     let all = |at: f64| pins.map(|[high, low]| format!("{} {}", ps(at), told(&c, high, low))).concat();
@@ -377,16 +389,17 @@ fn contacts_that_move() {
             text += &format!("0 param {} {:?} 0 0\n", d.param(&format!("drv.{name}{x}.amps")), c.down);
         }
     }
-    let steps = [set("nou", 0.0, 0.2e-3), set("welded", 1.0, 0.3e-3), set("ncw", 1.0, 0.4e-3), set("ncw", 0.0, 0.5e-3)];
+    let steps =
+        [set("nou", 0.0, 0.2e-3), set("welded", 1.0, 0.3e-3), set("ncw", 1.0, 0.4e-3), set("ncw", 0.0, 0.5e-3), set("bare", 1.0, 0.6e-3)];
     text += &all(0.1e-3);
     for (i, step) in steps.iter().enumerate() {
         text += step;
         text += &all((i + 2) as f64 * 0.1e-3 + 0.05e-3);
     }
-    let r = d.run(&(text + &format!("{} end\n", ps(0.6e-3))), &["fast"]);
+    let r = d.run(&(text + &format!("{} end\n", ps(0.7e-3))), &["fast"]);
     assert_eq!(r.error(), None);
     let said = pins.map(|[high, _]| r.answers("half", high).iter().map(|a| a.1[0]).collect::<Vec<_>>());
-    assert_eq!(said, [vec![1.0, 0.0, 1.0, 1.0, 1.0], vec![1.0, 1.0, 1.0, 0.0, 1.0], vec![1.0, 1.0, 1.0, 0.0, 1.0]]);
+    assert_eq!(said, [vec![1.0, 0.0, 1.0, 1.0, 1.0, 0.0], vec![1.0, 1.0, 1.0, 0.0, 1.0, 1.0], vec![1.0, 1.0, 1.0, 0.0, 1.0, 1.0]]);
 }
 
 fn as_three_that_switch(bench: fn(&Case) -> Bench) {
