@@ -807,7 +807,8 @@ register is written while its clock is off, and a converter is given its sequenc
 the encoder: its clock of 10.6 MHz where 10 are the most. Not certain: a master among the converters is started before its slave is ready, and the slave once more by itself, of which the manual only
 says that the master starts both; a timer is stopped and made centre-aligned by one and the same write, of
 which the manual does not say whether it counts as running, and the word of 0 bits at the gate driver, whose origin in the
-firmware we have not traced.
+firmware we have not traced. One more is ours: for a while the firmware runs without the caches of the
+flash, where the model counts four wait states instead of eight.
 
 FMAC cuts off what does not fit, product by product: with that it finds every reference value in ST's four
 examples for the STM32G431. `stm32_library.rs` runs two of them, and two for the checksum unit, if
