@@ -704,7 +704,7 @@ fn pads_run_counter_clockwise() {
 /// Every land pattern alone in the middle of a board that is large enough, through the rules of the
 /// factory: pads, holes, the web of the solder mask, the dot at pin 1. What no device could be made
 /// with is found here and not by the first who orders it.
-/// Pins with a highest voltage above their supply, and no lowest one in the document: package, part, pins (none for all of
+/// Pins with a highest voltage above their supply, and no fixed lowest one in the document: package, part, pins (none for all of
 /// them), and where it does not say so.
 const NO_FLOOR: &[(&str, &str, &[&str], &str)] = &[
     ("analog/timer", "Ne555", &[], "TI SLFS022K, page 4: the lowest input voltage is left blank"),
@@ -719,6 +719,11 @@ const NO_FLOOR: &[(&str, &str, &[&str], &str)] = &[
     ("monitor/cc6920", "Cc6920x5", &["VZCR"], "page 3 has VOUT alone"),
     ("sensor/tmp112", "Tmp112", &["ALERT"], "TI SBOS473L, table 5.1, page 5: the lowest voltage is left blank"),
     ("sensor/tmp112", "Tmp102", &["ALERT"], "TI SBOS397I, page 4: the lowest voltage is left blank"),
+    ("gate-driver/half-bridge", "Ir2104s", &["HO"], "the lowest is VS - 0.3 V, and no word counts from a pin that moves"),
+    ("gate-driver/half-bridge", "Fd6288q", &["HO1", "HO2", "HO3"], "the lowest is VS - 0.3 V, as above"),
+    ("gate-driver/half-bridge", "Eg2134", &["HO1", "HO2", "HO3"], "the lowest is VS - 0.3 V, as above"),
+    ("gate-driver/half-bridge", "Ucc27211a", &["HO"], "the lowest is counted from HS, as above"),
+    ("motor-driver/h-bridge", "Drv8876", &["VCP", "CPH"], "the lowest is VM - 0.3 V, and no word counts down from a supply"),
     ("imu/icm45686", "Icm45686", &["INT1/INT", "RESV/AUX1_SDO"], "page 26 does not name the pins"),
 ];
 
