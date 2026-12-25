@@ -15,7 +15,7 @@ gets it to files that one may order. It is reached when
 2. `examples/arm-driver`, `examples/joint24` and `examples/brain` bear every attack, and have a package that a person has looked through and a page
    for their first switch-on;
 3. an arm that is stopped, or loses its supply, comes down slowly instead of falling;
-4. the STM32G431 has answered `examples/truth` on a real board, once somebody has one;
+4. put off by the owner on 26 December, no board is bought for now: the STM32G431 answers `examples/truth` on a real board;
 5. of the seven boards on which the router fails most, laid out twice each, twelve of the fourteen runs are complete (six today);
 6. a second of `examples/arm6` takes a tenth of what it takes today, about 200 seconds of one processor.
 
