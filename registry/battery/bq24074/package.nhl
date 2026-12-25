@@ -22,12 +22,12 @@ part Bq24074 {
     pin 9 CHG open-drain vih 1.4V vil 0.4V drive 80ohm max 15mA absolute -0.3V..7V
     pin 10 11 OUT power-out operating 0V..4.5V absolute -0.3V..7V
     // 1.1 to 8 kohm; open it does not charge.
-    pin 12 ILIM analog absolute -0.3V..7V
+    pin 12 ILIM analog absolute -0.3V..7V required
     pin 13 IN power-in operating 4.35V..10.2V absolute -0.3V..28V
     // 18 to 72 kohm; open 0.5 and 5 h, at VSS no limit.
-    pin 14 TMR analog absolute -0.3V..7V
+    pin 14 TMR analog absolute -0.3V..7V optional
     // Up to 15 kohm; open a tenth of the current ends the charge.
-    pin 15 ITERM analog absolute -0.3V..7V
+    pin 15 ITERM analog absolute -0.3V..7V optional
     // 590 ohm to 8.9 kohm.
     pin 16 ISET analog absolute -0.3V..7V required
     need decoupling IN 1uF within 5mm
