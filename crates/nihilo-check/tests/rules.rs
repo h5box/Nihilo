@@ -1516,7 +1516,7 @@ fn a_warm_diode_against_a_resistor() {
         let base = BASE.replace("0C..50C", "0C..37.5C");
         let parts = format!("net S\nV3 -- r: Sense({ohms}) -- S\nd: Leaks\nd.K -- S\n{more}");
         let all = check(&format!("use checked\ndevice T {{ {base}\n{parts}\n}}"));
-        all.0.into_iter().filter(|d| d.code == "C070").map(|d| d.message).collect::<Vec<_>>()
+        all.0.into_iter().filter(|d| d.code == "C072").map(|d| d.message).collect::<Vec<_>>()
     };
     // 0.2 uA at 25 °C and 20 uA at 100 °C: ten times as much for 37.5 K, and it is reckoned with 25 K more than outside.
     let text = "at 62 °C some 2uA leak through d: that is 600mV at the 300kΩ of r, and S no longer gets as high as it should";

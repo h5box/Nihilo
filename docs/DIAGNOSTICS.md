@@ -713,25 +713,6 @@ The first is a warning. The second is a note with the voltage at which it begins
 regulator makes; for higher ones it does not matter. Reported where the package says what the converter
 compares with (`function adc in against VDDA`), and for dividers of two plain resistors.
 
-### C070 - A warm diode against a resistor
-
-A Schottky diode lets a few microamperes through backwards at 25 °C, and a hundred times as much at 100 °C. Beside a pull-up of
-100 kohm that is a level lost, or a time limit made of a resistor and a capacitor that ends too soon. Reckoned with is the typical
-curve of the datasheet (`leaks` in the package) at 25 K above the highest ambient, which is an estimate of how warm it is inside,
-and named from a tenth of the voltage on. A single piece may leak ten times as much: the tables of the makers allow it.
-The simulation does not play it: backwards its diodes carry the saturation current of their forward curve, whatever stands
-in `leaks`.
-
-### C071 - The ends of a CAN bus
-
-The wires of a CAN bus need 120 ohm between them at both ends of the line. Without any they hardly get back to rest after a bit,
-and what works with 20 cm on the table fails in the machine. A third one takes so much from the level that a driver need not reach
-it: it is made for 45 ohm and more. Everything between the two wires counts, resistors in a row and split ones too, and those of
-the harness; one behind a switch may be there or not. If the bus leaves the board through a connector and nobody ends it, that is only
-a note, for the ends may be elsewhere. Between the units of a machine J031 says it.
-
-## Static laws: purchase
-
 ### C040 - Discontinued, or about to be
 
 The maker no longer recommends or makes the part. Do not start a design with it.
@@ -777,6 +758,25 @@ nothing shows that until it fails. Its package says where it may be charged, `ra
 lies on the cell. Where a fixed resistor or ground stands in its place the charger goes on however cold it is, and some
 have no such input. Lay the thermistor there, or let the firmware switch the charger off, or narrow `ambient`. What the firmware does
 is not seen here: a scenario with the device in the cold shows it.
+
+### C071 - The ends of a CAN bus
+
+The wires of a CAN bus need 120 ohm between them at both ends of the line. Without any they hardly get back to rest after a bit,
+and what works with 20 cm on the table fails in the machine. A third one takes so much from the level that a driver need not reach
+it: it is made for 45 ohm and more. Everything between the two wires counts, resistors in a row and split ones too, and those of
+the harness; one behind a switch may be there or not. If the bus leaves the board through a connector and nobody ends it, that is only
+a note, for the ends may be elsewhere. Between the units of a machine J031 says it.
+
+## Static laws: purchase
+
+### C072 - A warm diode against a resistor
+
+A Schottky diode lets a few microamperes through backwards at 25 °C, and a hundred times as much at 100 °C. Beside a pull-up of
+100 kohm that is a level lost, or a time limit made of a resistor and a capacitor that ends too soon. Reckoned with is the typical
+curve of the datasheet (`leaks` in the package) at 25 K above the highest ambient, which is an estimate of how warm it is inside,
+and named from a tenth of the voltage on. A single piece may leak ten times as much: the tables of the makers allow it.
+The simulation does not play it: backwards its diodes carry the saturation current of their forward curve, whatever stands
+in `leaks`.
 
 ### C050 - Firmware and microcontroller do not match
 

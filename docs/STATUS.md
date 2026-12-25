@@ -267,7 +267,7 @@ point. Closed chains and a base that moves cannot be said.
   output is held at vee by its resistance. An `npn` or `pnp` has constant capacitances, no storage
   time and the same currents at every temperature.
 - A diode carries backwards the saturation current of its forward curve. What a warm Schottky diode really lets through, a
-  hundred times as much at 100 °C as at 25 °C, only `check` knows, from the typical curve and by a rule of thumb (C070).
+  hundred times as much at 100 °C as at 25 °C, only `check` knows, from the typical curve and by a rule of thumb (C072).
 - Supplies that vary (`net VIN 8V..25V`) are checked at both ends, all of them at the lower one together and at the upper one together:
   a mistake that needs one at its lower end and another at its upper is not seen. No scenario is run at the ends by itself.
 - Nets are solved to about 10 µV, and finer where a pin says how fine it reads (`resolution`,
