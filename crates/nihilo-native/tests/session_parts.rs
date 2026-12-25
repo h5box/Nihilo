@@ -615,6 +615,71 @@ scenario runs for 20ms { at 0ms set s.volts 3.3V }
     println!("{}", both[0]);
 }
 
+/// Two outputs of 40 ohm on one net, or two that let go before the other one drives.
+#[test]
+fn two_outputs_that_work_against_each_other() {
+    let source = "use mcu/ch32v003, passive, world/bench-supply
+device Both {
+    net V 3.3V
+    net LINE
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V
+    mcu.VSS -- GND
+    mcu.out(one) -- LINE
+    mcu.out(two) -- LINE
+    LINE -- load: Res(100kohm) -- GND
+    V -- c1: Cap(22uF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+}
+scenario runs for 20ms { at 0ms set s.volts 3.3V }
+";
+    let found = |body: &str| {
+        let mut p = fake::project(source);
+        p.manifest.device.firmware = vec!["main.c".into()];
+        let main = format!(
+            "#include \"board.h\"\n#include \"hal.h\"\n#define ONE(on) hal_pin_write(BOARD_ONE, on)\n#define TWO(on) hal_pin_write(BOARD_TWO, on)\n\
+             #define MODE(pin, mode) hal_pin_mode(BOARD_##pin, HAL_##mode)\nint main(void) {{\nhal_init();\n{body}\nfor (;;) {{}}\n}}\n"
+        );
+        p.overlay.insert("main.c".into(), main);
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        let line = d.nets.iter().position(|n| n.name == "LINE").unwrap();
+        let said = findings(&d, std::slice::from_ref(&r)).0.into_iter().filter(|x| x.code == "S037").map(|x| x.message);
+        (r.nodes[0].nets[line].fight, said.collect::<Vec<_>>())
+    };
+    let start = "ONE(1); TWO(0); MODE(ONE, OUT);";
+    // Half the supply between two equal stages, and 3.3 V over both.
+    let (fight, said) = found(&format!("{start} MODE(TWO, OUT); hal_delay_us(100); MODE(TWO, IN);"));
+    let f = fight.unwrap();
+    assert!(f.times == 1 && (100e-6..120e-6).contains(&f.seconds) && f.longest == f.seconds, "{f:?}");
+    assert!((f.volts - 1.65).abs() < 0.01 && (f.amps - 3.3 / 80.0).abs() < 0.3e-3, "{f:?}");
+    assert!(said.len() == 1 && said[0].contains("drives LINE high") && said[0].contains("41"), "{said:?}");
+    println!("{}", said[0]);
+    // One that never ends, too.
+    let (fight, said) = found(&format!("{start} MODE(TWO, OUT);"));
+    let f = fight.unwrap();
+    assert!(said.len() == 1 && (f.from + f.seconds - 20e-3).abs() < 1e-9, "{f:?} {said:?}");
+    // Short ones add up.
+    let often = "for (int i = 0; i < 100; i++) { MODE(TWO, OUT); MODE(TWO, IN); }";
+    let (fight, said) = found(&format!("{start} {often}"));
+    assert!(fight.unwrap().times == 100 && said.len() == 1, "{fight:?} {said:?}");
+    // Both to the same side, open drain, and one after the other.
+    for quiet in [
+        "ONE(1); TWO(1); MODE(ONE, OUT); MODE(TWO, OUT); hal_delay_us(100);",
+        "ONE(1); TWO(0); MODE(ONE, OUT_OPEN_DRAIN); MODE(TWO, OUT); hal_delay_us(100);",
+        "ONE(1); TWO(0); MODE(ONE, OUT); hal_delay_us(100); MODE(ONE, IN); MODE(TWO, OUT); hal_delay_us(100);",
+    ] {
+        assert_eq!(found(quiet), (None, Vec::new()), "{quiet}");
+    }
+}
+
 /// A Zener diode of 12 V holds 12 V and a little more. That is no overload, too much current through it is one.
 #[test]
 fn a_zener_diode_that_does_its_work() {

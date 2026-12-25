@@ -16,13 +16,13 @@ use transistor/mosfet
 // A plug that goes in live makes the cable swing with whatever stands behind the path, and a path is a diode, which keeps
 // the highest voltage of the swing. With 10 uF of ceramics alone 24 V end at 90 V. The hybrid capacitor damps that, at -40 C, too.
 module HigherOfTwo {
-    brief "The higher of two supplies feeds. Each may be missing, shorted, plugged in live, or reversed at up to 28 V for good. Each needs a limit of its own current or a fuse in front, up to 7 A. 5 A for good heat each transistor by 0.25 W: give vout 4 cm2 of copper. Whatever feeds back into vout, such as a motor that brakes, needs a brake or a clamp there: nothing goes back into the supplies. The supply that waits gives 0.13 mA"
-    port in_a 24V amps 5A
-    port in_b 24V amps 5A
+    brief "The higher of two supplies feeds. Each may be missing, shorted, plugged in live, or reversed at up to 28 V for good. Each needs a limit of its own current or a fuse in front, up to 7 A. 5 A for good heat each transistor by 0.25 W: give vout 4 cm2 of copper. Whatever feeds back into vout, such as a motor that brakes, needs a brake or a clamp there: nothing goes back into the supplies, and after a live plug 37 V stay there until a load takes them. The supply that waits gives 0.13 mA"
+    port in_a amps 5A
+    port in_b amps 5A
     port gnd ground
     // No more than 220 uF behind it: they are filled by the plug that goes in. It falls to 5 V for some
     // microseconds when an input is shorted.
-    port vout 24V amps 5A
+    port vout amps 5A
 
     diode_a: Lm74700
     fet_a: Csd19532q5b

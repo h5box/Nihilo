@@ -29,4 +29,5 @@ part Glove {
         resistor warm2 VS GUARD ohms 1e9
     }
     behavior "glove.c" { symbol glove }
+    tells temperature
 }

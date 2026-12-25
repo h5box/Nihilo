@@ -9,9 +9,9 @@ module CurrentBothWays {
     brief "Between in and out, whichever feeds: 40.96 mV over ohms in both directions, 20 A with 2 mohm, 4 A with 10 mohm, 40 A with 1 mohm, for good if 10 cm2 of copper carry it. 1.25 uV a step; the zero is up to 50 uV off, 25 mA with 2 mohm, the rest 1.3 %. Both sides 0 to 60 V, never below gnd: it stands behind what protects the plug. A short of out does not harm it; the fuse before it has to end that, and 100 uF as of capacitor/hybrid at in take what the cable holds when it ends. 0x40 on the I2C bus, one for each bus, which needs its pull-ups; driver ina237_drv.h with INA237_41MV: nanovolts over microohms are milliamperes, positive from in to out. too_much goes low by itself at what ina237_alert_above says, only from in to out; it wants a pull-up of 10 kohm. vcc 2.7 to 5.5 V"
     param ohms resistance 2mohm
     // Carries what is measured: say how much, `net MOTORS 24V amps 20A`.
-    port in 24V
-    port out 24V
-    port vcc 3.3V
+    port in
+    port out
+    port vcc
     port gnd ground
     port bus I2C { sda chip.SDA; scl chip.SCL }
     port too_much
@@ -35,10 +35,14 @@ module CurrentBothWays {
     chip.IN_P -- high
     chip.IN_N -- low
 
+    // Between the shunt and them flows next to nothing, so they stand where it is measured.
+    sense r_high.A at shunt.A
+    sense r_low.A at shunt.B
+
     layout {
         place chip near shunt within 10mm
         place c_in near chip.IN_P within 5mm
-        place r_high near chip.IN_P within 6mm
-        place r_low near chip.IN_N within 6mm
+        place r_high near shunt.A within 4mm
+        place r_low near shunt.B within 4mm
     }
 }

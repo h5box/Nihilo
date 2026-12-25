@@ -100,7 +100,7 @@ pub struct PlacedElement {
     /// A source of the harness that feeds the device: what it gives is what the device draws.
     pub feeds: bool,
     pub nodes: Vec<NodeId>,
-    /// `None` for one between grounded nodes, which carries no current.
+    /// `None` for one between grounded nodes, which carries no current unless it is a motor.
     pub cluster: Option<usize>,
     /// The one whose voltage is that of its part.
     pub measured: bool,
@@ -126,8 +126,8 @@ pub struct PlacedElement {
     pub pair: Option<usize>,
 }
 
-/// To one rail and to the other: more does nobody try at a time.
-pub const CONTACTS: usize = 2;
+/// To both rails and to both of the other phases. `NH_CONTACTS` in `rt/circuit_tables.h`.
+pub const CONTACTS: usize = 4;
 
 /// Two transistors between a supply and something, with a coil or a motor at their middle, whose
 /// gates one part drives. Elements are given by number.
@@ -141,7 +141,7 @@ pub struct Pair {
     pub resistors: [Option<usize>; 2],
     /// The resistor between the lower transistor and ground.
     pub shunt: Option<usize>,
-    /// Lead to further coils at the middle, such as wires that may touch it.
+    /// Lead from the middle to something else, such as a wire that may touch it.
     pub contacts: [Option<usize>; CONTACTS],
 }
 
@@ -252,6 +252,8 @@ pub enum MeterKind {
     /// Through an element that is steep, by number.
     Steep(usize),
     Volts(PartId),
+    /// Between gate and source, by number of the element.
+    Gate(usize),
     /// Current out of a supply node.
     Draw(NodeId),
 }
@@ -510,20 +512,27 @@ impl<'d> Plan<'d> {
         }
     }
 
-    /// The ripple is that of one coil. Others are allowed behind contacts that are open.
+    /// The ripple is that of one coil. Others are allowed behind contacts that are open, and so is anything that hangs
+    /// on a contact at the middle itself.
     fn contacts_at(&self, bridge: [NodeId; 3]) -> Option<[Option<usize>; CONTACTS]> {
         let behind = |(coil, end): (usize, usize)| {
             let e = &self.elements[coil];
             let far = (e.kind == ElementKind::Inductor).then(|| e.nodes[1 - end])?;
-            let mut there = (0..self.elements.len()).filter(|i| *i != coil && self.elements[*i].nodes.contains(&far));
+            // The losses of a wire are a resistor beside it.
+            let beside = |x: &PlacedElement| x.kind == ElementKind::Resistor && x.nodes.iter().all(|n| e.nodes.contains(n));
+            let ends_there = |x: &PlacedElement| x.nodes.contains(&far) && !beside(x);
+            let mut there = (0..self.elements.len()).filter(|i| *i != coil && ends_there(&self.elements[*i]));
             there.next().filter(|i| self.elements[*i].kind == ElementKind::Switch && there.next().is_none())
         };
-        let (coils, contacts): (Vec<_>, Vec<_>) = self.find_chokes(bridge).into_iter().partition(|c| behind(*c).is_none());
-        let fits = coils.len() == 1 && contacts.len() <= CONTACTS;
-        fits.then(|| std::array::from_fn(|i| contacts.get(i).and_then(|c| behind(*c))))
+        let chokes = self.find_chokes(bridge);
+        let coils = chokes.iter().filter(|c| behind(**c).is_none()).count();
+        let at_middle = |i: &usize| self.elements[*i].kind == ElementKind::Switch && self.elements[*i].nodes.contains(&bridge[1]);
+        let mut contacts: Vec<usize> = chokes.into_iter().filter_map(behind).chain((0..self.elements.len()).filter(at_middle)).collect();
+        contacts.sort();
+        contacts.dedup();
+        (coils == 1 && contacts.len() <= CONTACTS).then(|| std::array::from_fn(|i| contacts.get(i).copied()))
     }
 
-    /// What lies between the lower transistor and ground: nothing, one resistor, or something else.
     /// What may hold the gate of a transistor on the board. `None` for one that something holds always.
     fn loose_gate(&self, element: usize) -> Option<Gate> {
         use ElementKind::*;
@@ -622,6 +631,7 @@ impl<'d> Plan<'d> {
         out
     }
 
+    /// What lies between the lower transistor and ground: nothing, one resistor, or something else.
     fn shunt_of(&self, source: NodeId) -> Option<Option<usize>> {
         if source == self.ground {
             return Some(None);
@@ -898,15 +908,19 @@ impl<'d> Plan<'d> {
     }
 
     /// Free nodes on a path of transistors, diodes, coils and switches between two
-    /// supply nets, or at the gate of a transistor between two.
+    /// supply nets, or at the gate of a transistor between two. A resistor counts where it
+    /// ends at a supply net without a capacitor, as behind the diode that feeds a regulator:
+    /// what goes through it is the current of a supply, and not that of a pull-up.
     fn between_supplies(&self, supplies: &BTreeSet<NodeId>) -> Vec<NodeId> {
         use ElementKind::*;
         let free = |n: NodeId| n != self.ground && !supplies.contains(&n);
+        let bare = |n: NodeId| free(n) && self.design.nets.get(n).is_some_and(|n| n.kind != NetKind::Signal);
         let mut strong = Groups((0..self.names.len()).collect());
         let mut touches: Vec<(NodeId, NodeId)> = Vec::new();
         let mut found = Vec::new();
         for e in &self.elements {
-            if !matches!(e.kind, Nmos | Pmos | Npn | Pnp | Diode | Inductor | Switch | Bridge | Pmsm | Dcmotor | Battery) {
+            let strongly = matches!(e.kind, Nmos | Pmos | Npn | Pnp | Diode | Inductor | Switch | Bridge | Pmsm | Dcmotor | Battery);
+            if !strongly && !(e.kind == Resistor && e.nodes.iter().any(|n| bare(*n))) {
                 continue;
             }
             if self.is_cable(e) {
@@ -986,7 +1000,9 @@ impl<'d> Plan<'d> {
     }
 
     fn sort_elements(&mut self) {
-        let clusters: Vec<Option<usize>> = self.elements.iter().map(|e| self.cluster_of(e.carrying())).collect();
+        // A motor that is shorted to ground has a current all the same: its own turning drives it.
+        let turned = |e: &PlacedElement| matches!(e.kind, ElementKind::Pmsm | ElementKind::Dcmotor).then_some(0);
+        let clusters: Vec<Option<usize>> = self.elements.iter().map(|e| self.cluster_of(e.carrying()).or_else(|| turned(e))).collect();
         for (e, k) in self.elements.iter_mut().zip(clusters) {
             e.cluster = k;
         }
@@ -1346,6 +1362,9 @@ impl<'d> Plan<'d> {
                 }
                 if e.measured {
                     kinds.insert(MeterKind::Volts(e.part));
+                }
+                if matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos) && self.design.def(e.part).ratings.gate_volts.is_some() {
+                    kinds.insert(MeterKind::Gate(number));
                 }
                 if (0..e.nodes.len()).any(|t| self.is_supply_terminal(e, t)) {
                     kinds.insert(MeterKind::Amps(e.part));

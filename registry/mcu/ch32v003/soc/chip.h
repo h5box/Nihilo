@@ -124,7 +124,7 @@ enum {
 
 typedef struct timer {
     /* As written. chctlr holds CHCTLR2 in its upper half. */
-    uint32_t ctlr1, ctlr2, smcfgr, dier, chctlr, ccer, bdtr;
+    uint32_t ctlr1, ctlr2, smcfgr, dier, chctlr, ccer, bdtr, dmacfgr;
     uint32_t psc, arr, repeat, ccr[4];
     /* As in use, in what the manual calls shadow registers. */
     uint32_t psc_now, arr_now, repeat_left, ccr_now[4], chctlr_now, ccer_now;
@@ -163,6 +163,8 @@ typedef struct chip {
     uint8_t pull[PADS];
     uint32_t reset_flags; /* RCC_RSTSCKR 31:26 */
     uint32_t reset_wanted;
+    /* DATA0 and DATA1 of the debug module. That a reset of the chip leaves them is an assumption. */
+    uint32_t debug_data[2];
     double amps;
     nh_time lsi_tick; /* of the slow oscillator */
     bool powering_up; /* the reset pin is not looked at yet */
@@ -192,6 +194,7 @@ typedef struct chip {
     uint32_t open; /* units that take accesses, bit = number of the unit */
     uint32_t latency;
     uint32_t pwr_ctlr, awucsr, awuwr, awupsc;
+    uint32_t exten;  /* bits of EXTEN_CTR that differ from its value after a reset */
     bool low_supply; /* output of the voltage detector */
 
     /* Pins; index = port */
@@ -206,7 +209,7 @@ typedef struct chip {
     timer tim[2];
 
     struct {
-        uint32_t statr, ctlr1, ctlr2, ctlr3, brr;
+        uint32_t statr, ctlr1, ctlr2, ctlr3, brr, gpr;
         uint32_t tdr, rdr;
         uint32_t read_flags;    /* STATR as it was last read */
         uint32_t frame, halves; /* levels being sent, lowest bit first; length in half bits */

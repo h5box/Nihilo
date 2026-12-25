@@ -118,6 +118,12 @@ void nh_core_awaits_flash(nh_part *p) {
         restart(p, c->flash_until);
     c->flash_until = 0;
 }
+void nh_debugger_off(nh_part *p, int pin, bool off) {
+    (void)p, (void)pin, (void)off;
+}
+void nh_wears(nh_part *p, uint32_t at, uint32_t bytes, double cycles) {
+    (void)p, (void)at, (void)bytes, (void)cycles;
+}
 void nh_flash_waits(nh_part *p, nh_time until) {
     p->s->cpu.flash_until = until;
 }

@@ -225,6 +225,48 @@ fn levels_of_a_signal() {
     }
 }
 
+/// The rim of a slot passes a light barrier in twenty steps, up and down: the levels are where the net stays before and
+/// after, none of the steps on its way. One that is large and goes on through what no input can tell apart is an
+/// edge, and the level before that counts.
+#[test]
+fn a_slow_pass_has_no_levels_of_its_own() {
+    for (way, kind) in WAYS {
+        let mut b = Bench::new();
+        b.supply("V3V3", 3.3);
+        b.source("host", "V3V3", 3.3, 0.01);
+        b.capacitor("bulk", "V3V3", "GND", 1e-6);
+        b.source("light", "IN", 0.0, 1e3);
+        b.element("c", Capacitor, &["IN", "GND"], &[("farads", 1e-9), kind[0], kind[1]]);
+        let pins = [
+            (pin("VDD", PinKind::PowerIn), Some("V3V3")),
+            (pin("VSS", PinKind::Ground), Some("GND")),
+            (io("P", PinKind::Input), Some("IN")),
+        ];
+        b.chip("u", Some("VDD"), 2.0, 1.8, &pins);
+        let d = Device::of(&b);
+        let light = d.param("light.e.volts");
+        let mut s = Script::default();
+        for step in 1..=20 {
+            let (at, volts) = (f64::from(step) * 100e-6, f64::from(step) * 0.165);
+            s.at(at, at_once(light, volts)).at(5e-3 + at, at_once(light, 3.3 - volts));
+        }
+        for fidelity in BOTH {
+            let run = d.run(&measured(&s, 8e-3), &[fidelity]);
+            let (n, what) = (run.net(d.net("IN")), format!("{way} {fidelity}"));
+            assert_eq!((n.rises, n.falls), (1.0, 1.0), "{what}");
+            near(&what, n.lowest_high, 3.3, 5e-3);
+            near(&what, n.highest_low, 0.0, 5e-3);
+        }
+        // A lamp takes the high down to 2.6 V before somebody pulls it to ground.
+        let mut s = Script::default();
+        s.at(1e-3, at_once(light, 3.3)).at(2e-3, at_once(light, 2.6)).at(3e-3, at_once(light, 0.0));
+        for fidelity in BOTH {
+            let n = d.run(&measured(&s, 4e-3), &[fidelity]).net(d.net("IN"));
+            near(&format!("{way} {fidelity}"), n.lowest_high, 2.6, 5e-3);
+        }
+    }
+}
+
 /// An input is in doubt that went from a level that is sure into the band and came back: not one that has just got out
 /// of the band, or was in it when its part came on, or goes up behind its supply. One stays where it is while its
 /// supply changes: that one is.
@@ -900,6 +942,21 @@ fn a_supply_rests_while_its_load_changes() {
         // 30 mA through 10 milliohm are less than the band of one, and more than that of the other.
         let most = if fidelity == "fast" { 0.1 } else { 5.0 } * count as f64;
         assert!(run.time().solves < most, "{fidelity}: {} calls of a solver", run.time().solves);
+    }
+}
+
+/// A supply net between two others needs no capacitor to be solved together with them: one step
+/// takes as many rounds as where it has one, which is no more than two.
+#[test]
+fn a_supply_between_two_others() {
+    let solves = |farads: f64, fidelity: &str| {
+        let case = cases::supply_in_between(farads, 20e-6, 20e-3);
+        Device::of(&case.bench).run(&format!("{}{} end\n", case.script.text(), ps(case.seconds)), &[fidelity, "time"]).time().solves
+    };
+    for fidelity in BOTH {
+        let (bare, with) = (solves(0.0, fidelity), solves(100e-9, fidelity));
+        println!("{fidelity}: {bare} calls of a solver, with a capacitor {with}");
+        assert!(bare < 1.3 * with, "{fidelity}: {bare} calls of a solver, with a capacitor {with}");
     }
 }
 

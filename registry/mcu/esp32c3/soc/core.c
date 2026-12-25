@@ -155,12 +155,28 @@ static void set_clock(nh_part *p, chip *c, nh_time period) {
     supply_current(p, c);
 }
 
+/* The program jumped to where nothing can be executed. */
+static void rom_refuses(nh_part *p, uint32_t at) {
+    enum { ROM = 0x40000000, ROM_END = 0x40060000 }; /* TRM table 3-2, by the bus of instructions */
+    enum { NAMED = sizeof rom_names / sizeof rom_names[0], RADIO = 0x400015b0, RADIO_END = 0x40001b2c };
+    uint32_t n = (at - ROM_FIRST) / 4;
+    if (at < ROM || at >= ROM_END)
+        nh_fault(p, "the program ran to 0x%08x, where there is no code", (unsigned)at);
+    else if (at >= ROM_FIRST && at % 4 == 0 && n < NAMED && rom_names[n])
+        nh_fault(p, "%s() of the ROM, at 0x%08x, is not modelled", rom_names[n], (unsigned)at);
+    else if (at >= RADIO && at < RADIO_END)
+        nh_fault(p, "the program calls the ROM at 0x%08x, a function for the radio, which is not modelled",
+                 (unsigned)at);
+    else
+        nh_fault(p, "the program ran to 0x%08x in the ROM, where no function begins that ESP-IDF knows", (unsigned)at);
+}
+
 static void complain(nh_part *p, const chip *c, nh_cpu_event event, uint32_t arg) {
     unsigned pc = c->cpu.pc;
     if (event == NH_CPU_ILLEGAL)
         nh_fault(p, "illegal instruction 0x%08x at 0x%08x", (unsigned)arg, pc);
     else if (event == NH_CPU_BAD_FETCH)
-        nh_fault(p, "the program ran to 0x%08x, where there is no code", (unsigned)arg);
+        rom_refuses(p, arg);
     else if (event == NH_CPU_LOAD_MISALIGNED || event == NH_CPU_STORE_MISALIGNED)
         nh_fault(p, "access to 0x%08x, which is not aligned, at 0x%08x", (unsigned)arg, pc);
 }

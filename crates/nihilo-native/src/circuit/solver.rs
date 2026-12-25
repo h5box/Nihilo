@@ -145,6 +145,8 @@ struct Writer<'p, 'd> {
     declare: String,
     /// Holds when every piecewise element is still on the piece it was solved on.
     pieces: Vec<String>,
+    /// What must hold besides for a round to be the last one: it went all the way.
+    treads: Vec<String>,
     /// Holds when all bent elements are capacitors that happen to be constant.
     constant: Option<Vec<String>>,
     /// After the last round.
@@ -163,6 +165,7 @@ pub fn body(plan: &Plan, cluster: usize) -> String {
         evaluate: String::new(),
         declare: String::new(),
         pieces: Vec::new(),
+        treads: Vec::new(),
         constant: Some(Vec::new()),
         finish: String::new(),
         meters: BTreeMap::new(),
@@ -377,8 +380,9 @@ impl Writer<'_, '_> {
                 self.out += &typed(card);
                 let low = ends[2];
                 let guess = self.choke_amps(e);
-                let _ = writeln!(self.declare, "nh_twin p{i};\nnh_tread z{i} = {{{guess}, {{0, 0, 0}}, -1}};");
+                let _ = writeln!(self.declare, "nh_twin p{i};\nnh_tread z{i} = {{{guess}, {{0, 0, 0}}, -1, false}};");
                 let _ = writeln!(self.evaluate, "p{i} = {function}(e{i}, {}, {}, &z{i});", across(a, low), across(b, low));
+                self.treads.push(format!("!z{i}.cut"));
                 if e.pair.is_none() {
                     self.pieces.push(format!("nh_leg_zone(e{i}, {}, {}, &z{i}) == z{i}.zone", across(a, low), across(b, low)));
                 }
@@ -615,6 +619,8 @@ impl Writer<'_, '_> {
             self.flow(e, a, b, &format!("(g{i}{c} * {} + k{i}{c})", drop(ends[a], ends[b])));
         }
         self.stress(i, e, &through, &format!("d{i}"));
+        let first = self.this().elements.start;
+        self.measure(MeterKind::Gate(first + i), true, &drop(ends[1], ends[2]));
         self.measure(MeterKind::Heat(e.part), true, &format!("{through} * d{i}"));
     }
 
@@ -763,7 +769,10 @@ impl Writer<'_, '_> {
         if let Some(constant) = &self.constant {
             done.push(format!("({} && moved < 1e9)", constant.join(" && ")));
         }
-        let _ = write!(out, "if (way == 1 && ({})) {{\n{answers}break;\n}}\n", done.join(" || "));
+        // A bend moves a little with the voltage above it. A round from just before one to just behind it moves next to
+        // nothing, however far away the solution is.
+        let gone: String = self.treads.iter().map(|t| format!(" && {t}")).collect();
+        let _ = write!(out, "if (way == 1{gone} && ({})) {{\n{answers}break;\n}}\n", done.join(" || "));
         *out += "if (round >= NH_ROUNDS - 1) {\nif (s->swing) {\n";
         for i in linear..n {
             let _ = writeln!(out, "s->swing[(round - NH_ROUNDS + 1) * {n} + {i}] = v{i};");

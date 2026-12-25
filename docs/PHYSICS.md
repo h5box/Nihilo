@@ -196,6 +196,10 @@ a fan, the sun, neighbours of the device; heat that runs directly from the body 
 the air or, under it, into the board. All but the sun and the neighbours make
 the result too hot.
 
+In a scenario of less than a second something that happens once would look like a load: the capacitors behind the
+switch at the inlet take 0.09 J when the supply comes, which is 0.9 W on the average of 0.1 s. There the average of
+its second half counts, or all its heat spread over a whole second if that is more.
+
 The watts are averages over a scenario: a load that is on for a tenth of it counts with a tenth
 of its heat, which is too cool for a device that may stay on. So the same is solved once more
 with every part and the copper of every net as hot as in its worst second, as if that went on for
@@ -267,7 +271,9 @@ The currents are averages over one scenario, or over one of its busy seconds: th
 part, or all together, took clearly more than on average. They are what flowed at one time, so
 parts that take turns are not added up. Volts are lost at once, and a second with too few of
 them is an error like a whole scenario. The currents add up to zero in every net: what the parts
-take comes out of the regulator or the connector that feeds them. Of all these each net is
+take comes out of the regulator or the connector that feeds them. If more was measured to come, through a shunt or
+a switch, and something hangs on a cable whose current nobody measured, such as a servo with a model in C, the
+rest leaves there: by the contact that the source names, or by those of all connectors on the net, `assumed` to divide equally. Of all these each net is
 reported with the one in which it loses most. The pin that keeps least above its `operating`
 minimum, `tightest`, need not be the one that loses most, and the copper gets warmest perhaps in
 yet another scenario, with `dense_amps` in the net: both are looked for in all of them.

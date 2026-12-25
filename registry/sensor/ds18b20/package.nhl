@@ -38,5 +38,6 @@ part Ds18b20 {
         pad 3 tht oval 1.5mm x 1.5mm at 2.54mm 0mm drill 0.9mm
         pin1 -3.7mm 0mm
     }
+    // No opening: it has the temperature of the board, or of what its case or its leads touch; for the air of the room, take a part that has a `vent`.
     body 5.2mm x 4.2mm x 10mm at 0mm 0.35mm 0mm leads 3mm color "#202020"
 }

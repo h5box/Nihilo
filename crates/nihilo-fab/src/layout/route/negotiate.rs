@@ -14,8 +14,9 @@ use nihilo_geom::Shape;
 use nihilo_ir::math::Exact as _;
 use std::cmp::Reverse;
 
-/// Rounds of negotiation, and of improvement afterwards.
-const ROUNDS: usize = 40;
+/// Rounds of negotiation, and of improvement afterwards. Who has found no place of its own by then is
+/// helped one by one: on twelve crowded boards nine tenths of all steps went into later rounds.
+const ROUNDS: usize = 10;
 const PASSES: usize = 6;
 /// A way that took so many steps to look for, because it has to cross the room of a large current
 /// or most of the board, is not looked for again until it is laid anew: what others change in the
@@ -26,6 +27,11 @@ const NEVER: usize = usize::MAX;
 /// improvement, and the pressure under which the others then make room.
 const GROUND_ROUNDS: usize = 3;
 pub const PUSH: u32 = 200;
+/// The pressure grows no further: a way around all others would be the cheapest then.
+const DEAREST: u32 = 300;
+/// The same for whoever goes on together.
+const LONG: usize = 40;
+const HIGH: u32 = 4000;
 /// Price of a step over or under a track of another net: its slot in the area of
 /// ground parts the return path.
 const SLOT: u16 = 8;
@@ -39,6 +45,15 @@ const SPOT_TOLL: u16 = 1500;
 /// many, and so many for each node. Most boards need a small part of it.
 const EFFORT: u64 = 36_000_000;
 const EFFORT_PER_NODE: u64 = 24;
+
+/// How nets that got no way are helped. Neither is better on every board.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Way {
+    /// All fight for a short while, and then those that are missing are helped one after the other.
+    OneByOne,
+    /// All fight for long, at prices without mercy.
+    Together,
+}
 
 pub struct Router<'a> {
     pub scene: &'a Scene<'a>,
@@ -60,6 +75,7 @@ pub struct Router<'a> {
     pub patience: u64,
     /// What the pressure is divided by for the price of a place that was fought over.
     pub slowness: u32,
+    pub way: Way,
     stamps: Stamps,
     /// Where copper has come or gone, one after the other.
     changes: Vec<Field>,
@@ -114,6 +130,7 @@ impl<'a> Router<'a> {
             tolls,
             // Whatever is missing after this much more stays so.
             search: Search::new(&raster, 2 * patience),
+            way: Way::OneByOne,
             slowness: super::QUICK_TO_LEARN,
             stamps: Stamps::new(scene, &raster),
             changes: Vec::new(),
@@ -124,9 +141,16 @@ impl<'a> Router<'a> {
     /// Routes everything. `order` lists the nets by their place in `nets`.
     pub fn run(&mut self, order: &[usize]) {
         self.settle(order, 6);
+        if self.way == Way::OneByOne {
+            self.mend(order);
+        }
         self.improve_all(order);
         for _ in 0..GROUND_ROUNDS {
-            if !self.insist(order) & !self.join_ground(order) {
+            let gained = match self.way {
+                Way::OneByOne => self.mend(order),
+                Way::Together => self.insist(order),
+            };
+            if !gained & !self.join_ground(order) {
                 break;
             }
             self.improve_all(order);
@@ -177,7 +201,11 @@ impl<'a> Router<'a> {
     }
 
     fn negotiate(&mut self, order: &[usize], mut pressure: u32) {
-        for _ in 0..ROUNDS {
+        let (rounds, dearest) = match self.way {
+            Way::OneByOne => (ROUNDS, DEAREST),
+            Way::Together => (LONG, HIGH),
+        };
+        for _ in 0..rounds {
             let mut quiet = true;
             for &n in order {
                 let fought = self.conflicts(n);
@@ -198,7 +226,7 @@ impl<'a> Router<'a> {
             if quiet || self.search.effort > self.patience {
                 break;
             }
-            pressure = (pressure * 3 / 2).min(4000);
+            pressure = (pressure * 3 / 2).min(dearest);
         }
     }
 
@@ -221,7 +249,7 @@ impl<'a> Router<'a> {
 
     /// Chains, and after them links, of a net that are too close to somebody else,
     /// with the nodes where this is so.
-    fn conflicts(&self, n: usize) -> Vec<(usize, Vec<usize>)> {
+    pub fn conflicts(&self, n: usize) -> Vec<(usize, Vec<usize>)> {
         let (r, side) = (&self.raster, self.raster.side());
         let level = usize::from(r.levels[self.nets[n].id]);
         let shared = |p: &Path| -> Vec<usize> {
@@ -240,13 +268,13 @@ impl<'a> Router<'a> {
         all.filter(|(_, nodes)| !nodes.is_empty()).collect()
     }
 
-    fn learn(&mut self, fought: &[(usize, Vec<usize>)], pressure: u32) {
+    pub fn learn(&mut self, fought: &[(usize, Vec<usize>)], pressure: u32) {
         for node in fought.iter().flat_map(|(_, nodes)| nodes) {
             self.marks[*node] = (self.marks[*node] + 3 + (pressure / self.slowness) as u16).min(20_000);
         }
     }
 
-    fn give_up(&mut self, n: usize, fought: &[(usize, Vec<usize>)]) {
+    pub fn give_up(&mut self, n: usize, fought: &[(usize, Vec<usize>)]) {
         let net = &mut self.nets[n];
         let chains = net.chains.len();
         for (i, _) in fought.iter().rev() {
@@ -292,7 +320,7 @@ impl<'a> Router<'a> {
     }
 
     /// Finds ways between all pads of a net that are not connected yet.
-    fn connect(&mut self, n: usize, pressure: u32) {
+    pub fn connect(&mut self, n: usize, pressure: u32) {
         self.nets[n].tried = true;
         if self.nets[n].plane {
             return self.connect_to_plane(n, pressure);
