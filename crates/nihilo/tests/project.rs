@@ -1261,6 +1261,29 @@ fn a_directory_is_named_as_people_do() {
     assert!(said("./sub/").starts_with("sub already holds a project: "), "{}", said("./sub/"));
 }
 
+#[test]
+fn a_failed_init_leaves_no_half_project() {
+    let dir = Dir::new("half");
+    // A regular file where `fw/` has to be created makes init fail after writing nihilo.toml and hw/main.nhl.
+    std::fs::write(dir.0.join(".gitignore"), "local/\n").unwrap();
+    std::fs::write(dir.0.join("fw"), "blocks directory creation").unwrap();
+    let failed = nihilo(&dir.0, &["init", "--name", "lamp"]);
+    assert_eq!(codes(&failed), ["T001"], "{failed:#}");
+    assert!(!dir.0.join("nihilo.toml").exists(), "half-written nihilo.toml left behind");
+    assert!(!dir.0.join("hw").exists(), "half-written hw/ left behind");
+    // Pre-existing files must stay untouched.
+    assert_eq!(std::fs::read_to_string(dir.0.join(".gitignore")).unwrap(), "local/\n");
+    assert!(dir.0.join("fw").is_file());
+    // Removing the obstacle lets the next init succeed cleanly.
+    std::fs::remove_file(dir.0.join("fw")).unwrap();
+    assert_eq!(nihilo(&dir.0, &["init", "--name", "lamp"])["ok"], true);
+
+    // Invalid name must not leave a newly created empty directory behind.
+    let bad = nihilo(&dir.0, &["init", "123"]);
+    assert_eq!(codes(&bad), ["E002"], "{bad:#}");
+    assert!(!dir.0.join("123").exists(), "empty directory left behind after E002");
+}
+
 fn copy(from: &Path, to: &Path) {
     std::fs::create_dir_all(to).unwrap();
     for e in std::fs::read_dir(from).unwrap().map(Result::unwrap) {

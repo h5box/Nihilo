@@ -103,17 +103,22 @@ impl Init {
         let root: PathBuf = root.components().filter(|c| *c != Component::CurDir).collect();
         let root = if root.as_os_str().is_empty() { PathBuf::from(".") } else { root };
         let io = |what: &Path, e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", what.display()));
-        if let Err(e) = std::fs::create_dir_all(&root) {
+        let mut made_dirs = Vec::new();
+        let mut made_files = Vec::new();
+        if let Err(e) = ensure_dir(&root, &mut made_dirs) {
+            cleanup(&made_files, &made_dirs);
             return fail(io(&root, e));
         }
         let folder = std::fs::canonicalize(&root).ok().and_then(|p| Some(p.file_name()?.to_string_lossy().into_owned()));
         let name = slug(self.name.as_deref().or(folder.as_deref()).unwrap_or_default());
         if name.is_empty() {
+            cleanup(&made_files, &made_dirs);
             return fail(Diag::error("E002", "the device needs a name with at least one letter").help("give one with --name"));
         }
         let project = self.from.files();
         let shown = if root == Path::new(".") { "this directory".into() } else { root.display().to_string() };
         if let Some((taken, _)) = project.iter().find(|(f, _)| root.join(f).exists()) {
+            cleanup(&made_files, &made_dirs);
             return fail(Diag::error("E001", format!("{shown} already holds a project: {taken} exists")).help("choose an empty directory"));
         }
         let mut written = Vec::new();
@@ -129,8 +134,14 @@ impl Init {
                     text = text.replace(&format!("{kind} {device} "), &format!("{kind} {} ", type_name(&name)));
                 }
             }
-            let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, text));
+            let made = path.parent().map_or(Ok(()), |p| ensure_dir(p, &mut made_dirs)).and_then(|()| {
+                if path.symlink_metadata().is_err() {
+                    made_files.push(path.clone());
+                }
+                std::fs::write(&path, text)
+            });
             if let Err(e) = made {
+                cleanup(&made_files, &made_dirs);
                 return fail(io(&path, e));
             }
             written.push(*file);
@@ -138,6 +149,32 @@ impl Init {
         let text =
             format!("{name}: {}\n\nnext: `nihilo check`, `nihilo sim`, then make it yours; AGENTS.md says how\n", written.join(", "));
         Ok(Outcome { text, result: json!({ "name": name, "root": root, "files": written }), ..Outcome::default() })
+    }
+}
+
+/// Creates `dir` and any missing parents, recording only the directories this call created.
+fn ensure_dir(dir: &Path, made: &mut Vec<PathBuf>) -> std::io::Result<()> {
+    if dir.as_os_str().is_empty() || dir.is_dir() {
+        return Ok(());
+    }
+    if let Some(parent) = dir.parent() {
+        ensure_dir(parent, made)?;
+    }
+    if dir.is_dir() {
+        return Ok(());
+    }
+    std::fs::create_dir(dir)?;
+    made.push(dir.to_path_buf());
+    Ok(())
+}
+
+/// Removes only what this `init` created, leaving pre-existing files untouched.
+fn cleanup(files: &[PathBuf], dirs: &[PathBuf]) {
+    for f in files.iter().rev() {
+        let _ = std::fs::remove_file(f);
+    }
+    for d in dirs.iter().rev() {
+        let _ = std::fs::remove_dir(d);
     }
 }
 
