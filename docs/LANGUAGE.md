@@ -962,7 +962,7 @@ part Sht40 {
 ```
 
 `lines` in `behavior` says that the model does nothing with a text before the end of the line, so that a scenario
-which forgets it is told (S027).
+which forgets it is told (S030).
 
 **`class`** sets the letter of the designator and what the checks expect: `resistor`,
 `capacitor`, `inductor`, `fuse`, `diode`, `led`, `transistor`, `regulator`, `mcu`,
