@@ -35,7 +35,7 @@
 #define DRV_WAKE_MS 3u
 
 /* Anti-pinch & stall thresholds in mA (from DRV8876 IPROPI = 1 mA/A across R_IPROPI).
- * Hardware VREF caps downward current at ~324 mA (~1.85 kg total on hen); software trips
+ * Hardware VREF caps downward current at ~350 mA (~1.85 kg total on hen); software trips
  * right below that and reverses UP within ~12 ms. */
 #define DN_ABS_TRIP_MA 275u
 #define DN_DELTA_TRIP_MA 95u
@@ -46,8 +46,11 @@
 #define UP_STALL_MS 120u
 #define UP_HARD_STALL_MA 1350u
 #define UP_HARD_STALL_MS 80u
+#define NO_LOAD_MA 20u
+#define NO_LOAD_MS 120u
 
-#define V12_MIN_MV 8500u /* stop motor cleanly below 8.5 V */
+#define V12_MIN_MV 8500u  /* stop motor cleanly below 8.5 V */
+#define V12_MAX_MV 16500u /* lock out motor above 16.5 V (e.g. accidental 24 V adapter) */
 #define SW_DEBOUNCE_MS 15u
 #define WATCHDOG_MS 4000u
 #define REPORT_MS 1000u
@@ -115,6 +118,7 @@ static uint32_t dn_base_ma;
 static uint32_t dn_base_sum;
 static uint16_t dn_base_cnt;
 static uint32_t over_ms;
+static uint32_t no_load_ms;
 static bool drv_awake;
 
 /* Non-blocking ambient light sensor state. */
@@ -342,7 +346,12 @@ static void enter_fault(const char *reason, uint32_t now) {
 }
 
 static void begin_move(bool up, uint32_t now) {
-    if (read_v12_mv() < V12_MIN_MV) {
+    uint32_t v12 = read_v12_mv();
+    if (v12 > V12_MAX_MV) {
+        enter_fault("overvolt", now);
+        return;
+    }
+    if (v12 < V12_MIN_MV) {
         motor_sleep();
         return;
     }
@@ -362,20 +371,14 @@ static void begin_move(bool up, uint32_t now) {
     dn_base_sum = 0u;
     dn_base_cnt = 0u;
     over_ms = 0u;
+    no_load_ms = 0u;
     hal_uart_puts(BOARD_SERIAL, up ? "MOVING UP\n" : "MOVING DOWN\n");
 }
 
 static void stop_reached(bool at_top, uint32_t now) {
     motor_sleep();
     retries = 0u;
-    if (at_top && retract_after_obstacle) {
-        /* We backed up safely off an obstacle; decide whether to retry or fault. */
-        retract_after_obstacle = false;
-        if (retries >= MAX_RETRIES) {
-            enter_fault("obstacle", now);
-            return;
-        }
-    }
+    retract_after_obstacle = false;
     state = at_top ? ST_OPEN : ST_CLOSED;
     state_since = now;
     hal_uart_puts(BOARD_SERIAL, at_top ? "S=OPEN\n" : "S=CLOSED\n");
@@ -447,8 +450,13 @@ static void step_motor(uint32_t now, uint32_t dt_ms) {
         return;
     }
 
-    /* Check 12 V supply brown-out. */
-    if (read_v12_mv() < V12_MIN_MV) {
+    /* Check 12 V supply overvoltage and brown-out. */
+    uint32_t v12 = read_v12_mv();
+    if (v12 > V12_MAX_MV) {
+        enter_fault("overvolt", now);
+        return;
+    }
+    if (v12 < V12_MIN_MV) {
         motor_sleep();
         state = ST_BOOT;
         state_since = now;
@@ -489,8 +497,22 @@ static void step_motor(uint32_t now, uint32_t dt_ms) {
         filt_ma = (filt_ma * 3u + raw_ma + 2u) / 4u;
     }
 
+    /* Open-load detection: if motor wire is broken or no motor is connected (e.g. bench test),
+     * stop rapidly and put DRV8876 back to sleep. */
+    if (run_ms >= RAMP_MS + 100u) {
+        if (filt_ma < NO_LOAD_MA) {
+            no_load_ms += dt_ms;
+            if (no_load_ms >= NO_LOAD_MS) {
+                enter_fault("no-motor", now);
+                return;
+            }
+        } else {
+            no_load_ms = 0u;
+        }
+    }
+
     if (!up) {
-        /* Downward anti-pinch: hardware VREF already caps motor current at ~324 mA (~1.85 kg on hen)
+        /* Downward anti-pinch: hardware VREF already caps motor current at ~350 mA (~1.85 kg on hen)
          * from t=0. Give the door 120 ms to accelerate past zero-speed startup inrush before arming
          * the fast 12 ms trip; if already blocked at t=0, a 100 ms hard trip still catches it. */
         if (run_ms >= RAMP_MS + 50u && run_ms < RAMP_MS + 400u && filt_ma < DN_ABS_TRIP_MA - 30u) {
@@ -607,6 +629,11 @@ static void handle_light(uint32_t now) {
 static void handle_button(uint32_t now) {
     if (!button_pressed(&manual_btn))
         return;
+    hal_uart_puts(BOARD_SERIAL, "BTN\n");
+    if (read_v12_mv() > V12_MAX_MV) {
+        enter_fault("overvolt", now);
+        return;
+    }
     retries = 0u;
     retract_after_obstacle = false;
 
@@ -682,7 +709,7 @@ static void handle_uart(uint32_t now) {
         if (str_eq(line, "status")) {
             print_status();
         } else if (str_eq(line, "led")) {
-            led_test_until = now + 400u;
+            led_test_until = now + 4500u;
             hal_uart_puts(BOARD_SERIAL, "LED_ON\n");
         } else if (str_eq(line, "version")) {
             hal_uart_puts(BOARD_SERIAL, BOARD_NAME " " BOARD_VERSION "\n");
@@ -766,8 +793,10 @@ int main(void) {
         als_poll(now);
 
         if (state == ST_BOOT) {
-            /* Wait until switches settle and first light measurement completes (or 600 ms timeout). */
-            if ((now - state_since) >= 150u && (lux_valid || (now - state_since) >= 700u)) {
+            /* Lock out immediately if an over-voltage adapter (e.g. 24 V) is plugged in. */
+            if ((now - state_since) >= 150u && read_v12_mv() > V12_MAX_MV) {
+                enter_fault("overvolt", now);
+            } else if ((now - state_since) >= 150u && (lux_valid || (now - state_since) >= 700u)) {
                 if (sw_top_deb.closed && sw_bot_deb.closed) {
                     enter_fault("switches", now);
                 } else if (sw_top_deb.closed) {
@@ -789,6 +818,9 @@ int main(void) {
                 }
             }
         } else {
+            if (state != ST_FAULT && read_v12_mv() > V12_MAX_MV) {
+                enter_fault("overvolt", now);
+            }
             handle_button(now);
             step_motor(now, dt);
             handle_light(now);

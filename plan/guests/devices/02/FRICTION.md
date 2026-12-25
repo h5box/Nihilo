@@ -1,0 +1,38 @@
+# Nihilo Friction Log — Guest 02 (`coop-door`)
+
+Everything encountered while taking the hen-house door controller from the plain-text wish in `plan/guests/02.md` through `check`, `sim`, `redteam`, and `fab` on commit `39692895` (7th merge). Each item includes the shortest command that demonstrates it.
+
+## Weight A — Silent hardware defect / missing protection
+
+### 02-1: Registry ambient-light sensors have no enclosure `opening`
+- **What happened**: All four registry ambient-light sensors (`sensor/bh1750`, `sensor/ltr303`, `sensor/ltr329`, `sensor/veml7700`) declare a `body` but no `opening` (`window` or `light`). Adding `enclosure { ... }` generates a solid opaque lid directly over the photodiode with zero warnings from `check` or `fab --draft`.
+- **Shortest command**: `nihilo -C plan/guests/repro/02-1 fab --draft`
+- **Workaround used in `coop-door`**: Created a local package `packages/coop/light` (`Ltr303Window`) identical to `registry/sensor/ltr303` except adding `opening window 8mm x 8mm at 0mm 0mm 0.7mm` and `bench 50..1000` on `stimulus light`.
+- **Status**: Confirmed by owners (`plan/guests/answers.md`, 2026-12-25 04:55 UTC); `parts-io` auditing all optical/audio/touch parts.
+
+## Weight B — Hangs, severe slowdowns, or broken workflows
+
+### 02-3: `nihilo redteam first` (and `--list`) runs all long scenarios uncached before starting attacks
+- **What happened**: `nihilo redteam first` is documented as the quick initial pass (`docs/DIAGNOSTICS.md` R001: *"What is cheap, common and often deadly is made before everything else... `nihilo redteam first` makes only these"*). Instead, both `redteam first` and `redteam --list` simulate every scenario in the project uncached (`what takes power` and `bringing the device to the moments`), and `redteam first` includes attacks scheduled at the end of the longest scenario (`miswire ... 205s later`). On `coop-door` (three 205 s light-debounce scenarios), `redteam first` ran >600 s without reaching its first spark. On the 2-scenario minimal repro (1 s `boot` + 205 s `night-wait`), `redteam first` takes 36.5 s (15.4 s before attacks begin, including a 210 s `miswire ... 205s later`).
+- **Shortest command**: `nihilo -C plan/guests/repro/02-3 redteam first` (also visible with `nihilo -C plan/guests/repro/02-3 redteam --list`)
+- **Status**: Confirmed by owners (`plan/guests/answers.md`, 2026-12-25 04:55 UTC).
+
+### 02-4: `nihilo fab --draft` hangs indefinitely in `test plan: contacts and good boards` whenever `harness` uses `world/adapter`
+- **What happened**: `registry/world/bench-supply/package.nhl` lines 5–6 tell designers to power real devices from `Adapter` of `world/adapter` rather than `BenchSupply`. With `Adapter(12V, 2A)`, `nihilo sim` passes at 14x real time, but `nihilo fab --draft` hangs indefinitely (>60 s on a 4-part board with a 200 ms scenario; >270 s on `coop-door`) inside `test plan: contacts and good boards` at 99% CPU. Swapping `Adapter` to `BenchSupply` on the exact same board completes `fab --draft` (all 63 faulty boards) in 20.5 s. Root cause hypothesis: `test plan` disconnects all harness pins (`docs/ARCHITECTURE.md` line 1289) while leaving `Adapter`'s internal circuit (`ldo`, `capacitor 470uF`, `diode n=0.1`, `inductor 1uH`) and 200 us `adapter.c` `nh_tune()` loop running on floating, ungrounded nodes.
+- **Shortest command**: `nihilo -C plan/guests/repro/02-4 fab --draft`
+- **Status**: Reported in `plan/guests/results/02.md` with minimal repro `plan/guests/repro/02-4/`.
+
+## Weight C — Documentation mismatches and ergonomic friction
+
+### 02-2: `nihilo explain world` does not list `world/*` packages
+- **What happened**: `docs/LANGUAGE.md` line 366 promises `` `nihilo explain world` lists what else there is. `` Running it substring-searches `docs/LANGUAGE.md` for `"world"` and dumps unrelated snippets instead of listing `registry/world/*`.
+- **Shortest command**: `nihilo explain world`
+- **Status**: Confirmed by owners (`plan/guests/answers.md`, 2026-12-25 04:55 UTC); assigned to guest 01.
+
+### Minor friction notes (cost time during design)
+1. **BNF brackets in `docs/LANGUAGE.md` line 319 (`ears`)**: `ears 4.5mm [left right top bottom]` uses BNF optional brackets right below `evolve`'s literal list syntax `[4.7uF, 10uF]`, causing an `L010` error on `ears 4.2mm [left right]` before realizing the real syntax is `ears 4.2mm left right`.
+   - Shortest check: `rg -n "ears 4.5mm" docs/LANGUAGE.md`
+2. **Stale enclosure sentence in `docs/STATUS.md` line 213**: `docs/STATUS.md` still says an enclosure *"has no clear pane over a display or a lamp, no text, no feet, no hooks and no place for a magnet"*, even though `enclosure` now supports `text`, `magnet`, `door`, and `ears` (`docs/LANGUAGE.md` lines 319–331).
+   - Shortest check: `sed -n '213,215p' docs/STATUS.md`
+3. **`Drv8876` simulation speed when awake**: `registry/motor-driver/h-bridge/drv8876.c` uses `KIND.look = 10 * NH_US` (100,000 callbacks/s) and calls `nh_tune()` on every tick whenever `nSLEEP=1` (without `nh_pwm` averaging). Driving 20 kHz PWM ran at ~0.005x real time; switching firmware to a 200 ms 2 kHz soft-start ramp into 100% DC steady drive improved speed ~100x (~0.4–0.6x real time during motion).
+4. **Missing `esd-contact` rating on `diode/smbj` (`Smbj24ca`)**: Unlike `diode/tvs` and `diode/tvs-both` (`esd-contact 30kV`), `registry/diode/smbj/package.nhl` omits `esd-contact` from `Smbj24ca` and `Smbj14a`. Switched `coop-door` to `diode/tvs-both` (`TvsBoth33`), which is both cheaper and specifies `esd-contact 30kV`.

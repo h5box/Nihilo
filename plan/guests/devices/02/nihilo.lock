@@ -4,45 +4,41 @@
 version = "1.0.0"
 sha256 = "1680f06899fd82fa9a4739a5138a974160c272ca7e300830a39a3b4c85d05db6"
 
-[packages."connector/header"]
-version = "1.0.0"
-sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
-
 [packages."connector/screw-terminal"]
 version = "1.0.0"
-sha256 = "20631c732291a1a3193f18a4ee0f32253dd0bd9d095aa4dfa630b8e0ffc8d588"
+sha256 = "91e70496a24561c9b70d1425671a1f647db6d7135c31a5b8ea5ea0c336dceb51"
 
 [packages."coop/door"]
 version = "1.0.0"
-sha256 = "d5e9da69a690a3a26c73122ef09008da1ddb95eca4d9ea49afb82675cf73fd37"
+sha256 = "b7ef7338b460edec89dcefb6ca7b31694fd38aacb4d0d8b186c40ce44842d7e6"
 
 [packages."coop/light"]
 version = "1.0.0"
-sha256 = "74cf52dfb71f2a74ff7b490a0530f4aa6d4762c56ac83dcf1fe16d946f59c23f"
+sha256 = "b5f5b68d015506d804a38a9da59ee38d6e0e2b35faae1c7db6454add8ad1769a"
+
+[packages."diode/b5819w"]
+version = "1.0.0"
+sha256 = "4eda251c7cea6e5d71d81aa395cdc3a94f9cae6a195f9174af97474f1097ad61"
 
 [packages."diode/esd5z12"]
 version = "1.0.0"
-sha256 = "0554ee9d029dc48b923511703826e304e913350c5e929c0dfef8abcfe6007b61"
-
-[packages."diode/esd5z5v0"]
-version = "1.0.0"
-sha256 = "80b4acbe21a2baff02e7d5a23798e361f06c82a362746fe0b4eeb9b75cd71155"
+sha256 = "f725b8fc7faa991de6a1841e94728b100bc74501bc22db682c4472cb833d1d8c"
 
 [packages."diode/schottky"]
 version = "1.0.0"
 sha256 = "ee9cb6218e2451269172961a540d939b7edad12af4a99380e561c8cb60fac351"
 
-[packages."diode/smbj"]
-version = "1.0.0"
-sha256 = "4580b39d9fa4054b0b27ea8f2188c4c46b2dc22965e4019c94ce9d73a8cf7d51"
-
 [packages."diode/tvs"]
 version = "1.0.0"
 sha256 = "1d5984beb05072caa7144903d27e1630c8b8a89ea37419600af572ff608478fa"
 
-[packages."fuse/0451"]
+[packages."diode/tvs-both"]
 version = "1.0.0"
-sha256 = "3f9ad498e86f31e2038068ee241545056218d9ee6b9633da071ade948ea5f69f"
+sha256 = "25d9c1cb0a6f091de4b5e782ef679ebafaa4a5e6d442909673c1e9dc5aa1f712"
+
+[packages."fuse/0451"]
+version = "1.1.0"
+sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages."led/lamp-5mm"]
 version = "1.0.0"
@@ -50,7 +46,7 @@ sha256 = "a5257673dc47604031364db70fdbe11a8e8afb9b67ed9e998cbdf8b9131f32d0"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "db12b7b85d5986ac8ac231c0dd575c73428b4b30722f1d3d5754cc203688dd96"
+sha256 = "a04973049cbf2fae7bfed2229c641be24c4e4130b3b1e2b8ea145fc08971ae10"
 
 [packages."model/ignored"]
 version = "1.0.0"
@@ -62,15 +58,15 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."motor-driver/h-bridge"]
 version = "1.0.0"
-sha256 = "a866cce0c31b434bb5d07aef92a09e9c55a1a54b22529fb982c7e0a4f8cea41d"
+sha256 = "453fd7bccfb34542b59bc206cc08035e4fc4d4aa051850a17c8254567c3fc4b9"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "b22381cae9261af12dd204be0165efcb416cde4e6ef162ba8490f9e1c0e01b30"
+sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
 
-[packages."passive/electrolytic"]
+[packages."passive/hybrid"]
 version = "1.0.0"
-sha256 = "d1ea7774b5bf1c90e4fa6300ea50fb26db9e3263adcd20908eae5fd29e59a59a"
+sha256 = "94856cf9d183128bfbea551693fc81d961098ad8f21a2d5016ad2e15c832b48e"
 
 [packages."power/ht75xx"]
 version = "1.0.0"
@@ -86,7 +82,7 @@ sha256 = "d8ad4356c0cef85d71bb5a6d1318892685e68867629efbfbf88ec80b58024f99"
 
 [packages."world/terminal"]
 version = "1.0.0"
-sha256 = "2128dca370bc13033ec3b7139995f2a8cc42140e91de22dbb4b28d151e785dcc"
+sha256 = "a672d8fd9ac3e7080380f1e4041d1c0b60f656fa58a2a621d1a711191903eb77"
 
 [pins]
 "mcu.bus" = ["PC1", "PC2"]

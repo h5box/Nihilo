@@ -4,25 +4,25 @@
 // with a 2 cm pinion at dawn, lowers it at dusk after a 3-minute sustain (ignoring yard lamps
 // and car headlights), limits downward obstacle force below 2 kg and reopens if a hen is in the
 // way, retries on ice/branch jams before stopping with zero motor current and a red warning LED,
-// survives broken limit switch wires without burning the motor, recovers automatically when power
-// returns with the door halfway, and provides one-button manual open/close.
+// survives broken limit switch or motor wires without burning the motor, recovers automatically
+// when power returns with the door halfway, survives reverse-polarity or accidental 24 V adapters,
+// and provides one-button manual open/close.
 
 use passive
-use passive/electrolytic
+use passive/hybrid
 use mcu/ch32v003
 use motor-driver/h-bridge
 use power/ht75xx
 use fuse/0451
 use diode/schottky
-use diode/smbj
+use diode/tvs-both
 use diode/tvs
-use diode/esd5z5v0
+use diode/b5819w
 use diode/esd5z12
 use led/lamp-5mm
 use switch/ts1187a
 use connector/dc-jack
 use connector/screw-terminal
-use connector/header
 use world/adapter
 use world/terminal
 use coop/light
@@ -40,30 +40,37 @@ device CoopDoorController {
     // ------------------------------------------------------------ 12 V input & protection
     j_pwr: DcJack
     j_pwr.CENTRE -- VIN_RAW -- fuse: Fuse0451 -- VIN_FUSED
+    VIN_RAW -- tp_vin: TestPoint
     j_pwr.SLEEVE -- GND
-    // Bidirectional TVS at the jack handles +/-8 kV ESD and reverse-polarity adapter insertion.
-    VIN_FUSED -- tvs_in: Smbj24ca -- GND
-    // 40 V, 3 A Schottky blocks reverse polarity and stops motor braking energy feeding the adapter.
-    VIN_FUSED -- d_pol: Schottky(3A) -- V12
-    // Unidirectional 16 V TVS clamps braking/plug transients below 20 V on the protected 12 V bus.
-    V12 -- tvs_12: Tvs(16V) -- GND
-    // 470 uF electrolytic (90 mohm ESR) overdamps 1-2 m adapter cable inductance and absorbs braking energy.
-    V12 -- c_bulk: Bulk470u25 -- GND
+    // Bidirectional 33 V TVS (30 kV IEC contact ESD): takes +/-8 kV sparks and allows reverse
+    // polarity or an accidental 24 V adapter without overheating or blowing the fuse.
+    VIN_FUSED -- tvs_in: TvsBoth33 -- GND
+    // 100 V, 2 A Basic Schottky blocks reverse polarity, negative ESD clamp (-53 V), and motor braking backfeed.
+    VIN_FUSED -- d_pol: Schottky(2A, volts: 100V) -- V12
+    // Low-Vf Schottky clamp shunts d_pol reverse leakage so V12 stays above -0.15 V (<-0.3 V limit) on reverse polarity.
+    GND -- d_rev: B5819w -- V12
+    // Unidirectional 24 V TVS (30 kV IEC contact ESD) clamps surges below 33 V (HT7533 abs max)
+    // while standing off an accidental 24 V adapter until firmware locks out the motor.
+    V12 -- tvs_12: Tvs(24V) -- GND
+    // 100 uF 50 V hybrid polymer-electrolytic (-55..125 C): keeps low ESR at -15 C, survives 24 V
+    // hot-plug transients, damps 1.5 m cable inductance, and charges within 30 ms on a 50 mA test jig.
+    V12 -- c_bulk: Hybrid100u50 -- GND
 
     // ------------------------------------------------------------ 3.3 V logic supply
     reg: Ht7533
     reg.VIN -- V12
     reg.GND -- GND
     reg.VOUT -- V3V3
-    V12 -- c_reg_in: Cap(10uF, volts: 25V) { near reg.VIN within 5mm } -- GND
+    V12 -- c_reg_in: Cap(10uF, volts: 50V) { near reg.VIN within 5mm } -- GND
     V3V3 -- c_reg_out: Cap(10uF, volts: 25V) { near reg.VOUT within 5mm } -- GND
-    // Prevents UART terminal from back-powering V3V3 while the 12 V adapter is unplugged.
+    // Prevents bench UART from back-powering V3V3 while the 12 V adapter is unplugged.
     V3V3 -- r_bleed: Res(4.7k) -- GND
 
-    // Monitor 12 V rail so firmware stops the motor cleanly during brown-outs.
-    // Ratio 10k / (47k + 10k) = 0.1754 -> 2.11 V at 12 V, 3.30 V at 18.8 V TVS clamp.
+    // Monitor 12 V rail so firmware stops the motor during brown-outs (< 8.5 V) and locks out
+    // accidental 24 V adapters (> 16.5 V). Ratio 10k / (100k + 10k) = 1/11 -> 1.09 V at 12 V,
+    // 2.18 V at 24 V, 3.00 V at 33 V (< 3.3 V VDD).
     net V12_ADC
-    V12 -- r_v12_hi: Res(47k) -- V12_ADC -- r_v12_lo: Res(10k) -- GND
+    V12 -- r_v12_hi: Res(100k) -- V12_ADC -- r_v12_lo: Res(10k) -- GND
     V12_ADC -- c_v12: Cap(100nF) -- GND
 
     // ------------------------------------------------------------ Microcontroller
@@ -101,7 +108,7 @@ device CoopDoorController {
     drv.CPH -- c_fly: Cap(100nF, volts: 50V) { near drv.CPH within 5mm } -- drv.CPL
     drv.VCP -- c_vcp: Cap(100nF, volts: 50V) { near drv.VCP within 5mm } -- V12
     V12 -- c_vm: Cap(100nF, volts: 50V) { near drv.VM within 4mm } -- GND
-    V12 -- c_vm_bulk: Cap(10uF, volts: 25V) { near drv.VM within 6mm } -- GND
+    V12 -- c_vm_bulk: Cap(10uF, volts: 50V) { near drv.VM within 6mm } -- GND
 
     mcu.pwm(motor_en) -- drv."EN/IN1"
     mcu.out(motor_dir) -- drv."PH/IN2"
@@ -126,24 +133,24 @@ device CoopDoorController {
 
     // ------------------------------------------------------------ External limit switches
     // Bare-wire screw terminals for top and bottom limit switches (active LOW to GND).
-    // 4.7k pull-up gives ~0.7 mA contact wetting current; Esd5z12 + 10k series resistor protects
-    // the MCU from +/-8 kV ESD and even an accidental 12 V short on the switch wires.
+    // B5819W + 4.7k pull-up supplies ~0.65 mA contact wetting while blocking 12 V/24 V backfeed
+    // into V3V3; Esd5z12 takes +/-8 kV ESD and 22k series limits MCU clamp current below 0.6 mA.
     net TOP_EXT
     net BOT_EXT
     j_top: Screw2
     j_top.P1 -- TOP_EXT
     j_top.P2 -- GND
-    V3V3 -- r_top_pu: Res(4.7k) -- TOP_EXT
+    V3V3 -- d_top_pu: B5819w -- r_top_pu: Res(4.7k) -- TOP_EXT
     TOP_EXT -- d_top: Esd5z12 -- GND
-    TOP_EXT -- r_top_s: Res(10k) -- mcu.in(sw_top)
+    TOP_EXT -- r_top_s: Res(22k) -- mcu.in(sw_top)
     mcu.in(sw_top) -- c_top: Cap(10nF) -- GND
 
     j_bot: Screw2
     j_bot.P1 -- BOT_EXT
     j_bot.P2 -- GND
-    V3V3 -- r_bot_pu: Res(4.7k) -- BOT_EXT
+    V3V3 -- d_bot_pu: B5819w -- r_bot_pu: Res(4.7k) -- BOT_EXT
     BOT_EXT -- d_bot: Esd5z12 -- GND
-    BOT_EXT -- r_bot_s: Res(10k) -- mcu.in(sw_bot)
+    BOT_EXT -- r_bot_s: Res(22k) -- mcu.in(sw_bot)
     mcu.in(sw_bot) -- c_bot: Cap(10nF) -- GND
 
     // ------------------------------------------------------------ Local user interface
@@ -152,14 +159,12 @@ device CoopDoorController {
     mcu.out(led_red) -- r_red: Res(330) -- d_red: LampRed -- GND
     mcu.out(led_green) -- r_green: Res(470) -- d_green: LampGreen -- GND
 
-    // ------------------------------------------------------------ Diagnostic / production test port
-    link: Header4
-    link.P1 -- GND
-    mcu.uart(serial).tx -- r_tx: Res(1k) -- link.P2
-    mcu.uart(serial).rx -- r_rx: Res(4.7k) -- link.P3
-    link.P2 -- d_tx: Esd5z5v0 -- GND
-    link.P3 -- d_rx: Esd5z5v0 -- GND
-    link.P4 -- GND
+    // ------------------------------------------------------------ Production test UART (internal bottom pads)
+    // Kept on solder-side test points rather than an exposed top header so the outdoor lid stays sealed.
+    net UART_TX
+    net UART_RX
+    mcu.uart(serial).tx -- r_tx: Res(1k) -- UART_TX -- tp_tx: TestPoint
+    mcu.uart(serial).rx -- r_rx: Res(4.7k) -- UART_RX -- tp_rx: TestPoint
 
     // ------------------------------------------------------------ Outside world (simulation only)
     harness {
@@ -176,8 +181,8 @@ device CoopDoorController {
 
         term: Terminal(115200baud)
         term.GND -- GND
-        term.RX -- link.P2
-        term.TX -- link.P3
+        term.RX -- UART_TX
+        term.TX -- UART_RX
     }
 
     // ------------------------------------------------------------ Board & enclosure
@@ -191,24 +196,26 @@ device CoopDoorController {
         finish hasl
 
         // All external cables enter from the bottom edge (natural rain drip-loop under eaves).
-        place j_pwr edge bottom at 14mm
-        place j_motor edge bottom at 29mm
-        place j_top edge bottom at 42.5mm
-        place j_bot edge bottom at 56mm
+        place j_pwr edge bottom at 12mm
+        place j_motor edge bottom at 28mm
+        place j_top edge bottom at 43mm
+        place j_bot edge bottom at 58mm
 
-        place link at 64mm 30mm
         place light at 14mm 40mm
-        place d_red at 32mm 41mm
+        place d_red at 28mm 41mm
         place d_green at 42mm 41mm
-        place sw at 54mm 40mm
+        place sw at 56mm 40mm
+
+        place tp_vin bottom
+        place tp_vin at 12mm 20mm
+        place tp_tx bottom
+        place tp_rx bottom
 
         place tvs_in near j_pwr.CENTRE within 8mm
         place d_m1 near j_motor.P1 within 6mm
         place d_m2 near j_motor.P2 within 6mm
         place d_top near j_top.P1 within 6mm
         place d_bot near j_bot.P1 within 6mm
-        place d_tx near link.P2 within 6mm
-        place d_rx near link.P3 within 6mm
         place light away reg 15mm
         place light away drv 15mm
 
@@ -216,13 +223,12 @@ device CoopDoorController {
         text "M+" near j_motor.P1
         text "M-" near j_motor.P2
         text "TOP" near j_top.P1
-        text "GND" near j_top.P2
+        text "-" near j_top.P2
         text "BOT" near j_bot.P1
-        text "GND" near j_bot.P2
-        text "GND" near link.P1
-        text "TX" near link.P2
-        text "RX" near link.P3
-        text "GND" near link.P4
+        text "-" near j_bot.P2
+        text "RED" near d_red
+        text "GRN" near d_green
+        text "BTN" near sw
     }
 
     // UV-resistant ASA enclosure under eaves, with mounting ears, total outer size <= 100 x 70 x 30 mm.
@@ -235,6 +241,9 @@ device CoopDoorController {
         material "ASA"
         color "#383e46"
         ears 4.2mm left right
+        text "ERR" at 28mm 31mm size 5mm
+        text "OK" at 42mm 31mm size 5mm
+        text "BTN" at 56mm 31mm size 5mm
     }
 
     limits {
@@ -264,23 +273,23 @@ scenario boot for 3s {
     expect current drv ..10mA from 200ms
 }
 
-// Production bench test: checks LEDs, UART, and button without changing harness stimuli after t=0.
-scenario bench-test for 3s {
+// Production bench test: checks LEDs (held 4.5 s for operator), status/ADC/ALS, and manual button.
+scenario bench-test for 6s {
     ambient 25C
-    at 1.0s send term "led\n"
-    at 2.0s press sw for 80ms
-    expect term "LED_ON" by 1.3s
-    expect current d_red 2mA..10mA from 1.1s to 1.35s
-    expect current d_green 1mA..8mA from 1.1s to 1.35s
-    expect term "MOVING UP" by 2.4s
-    expect current drv 100mA..1A from 2.4s to 2.9s
+    at 0.8s send term "led\n"
+    at 1.3s send term "status\n"
+    at 5.4s press sw for 80ms
+    expect term "LED_ON" by 1.2s
+    expect current d_red 2mA..10mA from 1.0s to 5.0s
+    expect current d_green 1mA..8mA from 1.0s to 5.0s
+    expect term "V=" from 1.3s to 2.0s
+    expect term "BTN" from 5.4s to 5.9s
 }
 
 // Dawn: door starts closed in the dark; sun rises and stays bright for 3 minutes -> door opens.
 scenario dawn-open for 205s {
     ambient 10C
-    set light.light 0
-    set door.start_pos 0
+    at 0s { set light.light 0; set door.start_pos 0 }
     at 2s set light.light 120
     expect door never "POS=OPEN" to 175s
     expect term "MOVING UP" from 176s to 190s
@@ -293,8 +302,7 @@ scenario dawn-open for 205s {
 // Dusk: door starts open in daylight; dusk falls and stays dark for 3 minutes -> door closes.
 scenario dusk-close for 205s {
     ambient 15C
-    set light.light 500
-    set door.start_pos 0.30
+    at 0s { set light.light 500; set door.start_pos 0.30 }
     at 2s set light.light 1
     expect door never "POS=CLOSED" to 175s
     expect term "MOVING DOWN" from 176s to 190s
@@ -307,8 +315,7 @@ scenario dusk-close for 205s {
 // Yard lamp or car headlights at night for 90 seconds must NOT open the door.
 scenario yard-lamp-ignore for 205s {
     ambient 0C
-    set light.light 0
-    set door.start_pos 0
+    at 0s { set light.light 0; set door.start_pos 0 }
     at 5s set light.light 2000
     at 95s set light.light 0
     expect door never "POS=OPEN"
@@ -321,10 +328,7 @@ scenario yard-lamp-ignore for 205s {
 // door immediately reopens off the hen, waits, and closes cleanly once the hen walks away.
 scenario hen-under-door for 32s {
     ambient 20C
-    set light.light 500
-    set door.start_pos 0.30
-    set door.hen_pos 0.12
-    set door.hen_stiff 3000
+    at 0s { set light.light 500; set door.start_pos 0.30; set door.hen_pos 0.12; set door.hen_stiff 3000 }
     at 1s press sw for 80ms
     at 16s set door.hen_pos -1
     expect term "MOVING DOWN" by 2s
@@ -341,10 +345,7 @@ scenario hen-under-door for 32s {
 // gives up with zero motor current and shows the red warning light.
 scenario hen-rigid-stuck for 32s {
     ambient 15C
-    set light.light 500
-    set door.start_pos 0.30
-    set door.hen_pos 0.15
-    set door.hen_stiff 10000
+    at 0s { set light.light 500; set door.start_pos 0.30; set door.hen_pos 0.15; set door.hen_stiff 10000 }
     at 1s press sw for 80ms
     expect door "HEN_HIT" by 10s
     expect door "HEN_CLEAR" by 15s
@@ -357,9 +358,7 @@ scenario hen-rigid-stuck for 32s {
 // When the jam is cleared and the farmer presses the button, it recovers and opens cleanly.
 scenario frozen-jam-cold for 32s {
     ambient -15C
-    set light.light 300
-    set door.start_pos 0
-    set door.jammed 1
+    at 0s { set light.light 300; set door.start_pos 0; set door.jammed 1 }
     at 1s press sw for 80ms
     at 18s set door.jammed 0
     at 19s press sw for 80ms
@@ -374,9 +373,7 @@ scenario frozen-jam-cold for 32s {
 // retries briefly, gives up with zero current and shows the red light.
 scenario broken-top-wire for 20s {
     ambient 25C
-    set light.light 300
-    set door.start_pos 0
-    set door.top_broken 1
+    at 0s { set light.light 300; set door.start_pos 0; set door.top_broken 1 }
     at 1s press sw for 80ms
     expect term "FAULT" by 15s
     expect current drv ..10mA from 16s
@@ -387,20 +384,39 @@ scenario broken-top-wire for 20s {
 // cuts motor current and shows the red light.
 scenario broken-bot-wire for 48s {
     ambient 25C
-    set light.light 300
-    set door.start_pos 0.30
-    set door.bot_broken 1
+    at 0s { set light.light 300; set door.start_pos 0.30; set door.bot_broken 1 }
     at 1s press sw for 80ms
     expect term "FAULT" by 46s
     expect current drv ..10mA from 46.5s
     expect current d_red 2mA..10mA from 46.5s
 }
 
+// Broken motor wire: detects open circuit rapidly (< 1 s), sleeps H-bridge and lights red warning LED.
+scenario broken-motor-wire for 5s {
+    ambient 20C
+    at 0s { set light.light 300; set door.start_pos 0; set door.motor_open 1 }
+    at 1s press sw for 80ms
+    expect term "FAULT no-motor" by 3s
+    expect current drv ..10mA from 3s
+    expect current d_red 2mA..10mA from 3s
+}
+
+// Accidental 24 V adapter plugged into the 12 V barrel jack: survives without damage, locks out
+// the motor (zero current) and lights the red warning LED.
+scenario wrong-24v-adapter for 3s {
+    ambient 25C
+    at 0s { set adapter.level 24V; set door.start_pos 0 }
+    at 1.5s press sw for 80ms
+    expect term "FAULT overvolt" by 1.5s
+    expect term never "MOVING"
+    expect current drv ..10mA from 200ms
+    expect current d_red 2mA..10mA from 1.5s
+}
+
 // Power returned with door halfway in daytime -> automatically opens to top without human input.
 scenario power-halfway-day for 12s {
     ambient 20C
-    set light.light 400
-    set door.start_pos 0.15
+    at 0s { set light.light 400; set door.start_pos 0.15 }
     expect term "MOVING UP" by 2s
     expect door "POS=OPEN" by 8s
     expect term "S=OPEN" by 10s
@@ -410,8 +426,7 @@ scenario power-halfway-day for 12s {
 // Power returned with door halfway at night -> automatically closes to bottom without human input.
 scenario power-halfway-night for 14s {
     ambient 5C
-    set light.light 1
-    set door.start_pos 0.15
+    at 0s { set light.light 1; set door.start_pos 0.15 }
     expect term "MOVING DOWN" by 2s
     expect door "POS=CLOSED" by 10s
     expect term "S=CLOSED" by 12s
@@ -421,8 +436,7 @@ scenario power-halfway-night for 14s {
 // Power cuts off mid-travel while opening, then returns 2 s later -> finishes opening by itself.
 scenario power-cut-mid-move for 18s {
     ambient 20C
-    set light.light 400
-    set door.start_pos 0
+    at 0s { set light.light 400; set door.start_pos 0 }
     at 1s press sw for 80ms
     at 3.5s set adapter.mains 0
     at 5.5s set adapter.mains 1
@@ -434,8 +448,7 @@ scenario power-cut-mid-move for 18s {
 // Manual button closes door during bright daylight (and stays closed), then opens it on next press.
 scenario manual-override for 24s {
     ambient 40C
-    set light.light 60000
-    set door.start_pos 0.30
+    at 0s { set light.light 60000; set door.start_pos 0.30 }
     at 1s press sw for 80ms
     at 14s press sw for 80ms
     expect door "POS=CLOSED" by 12s

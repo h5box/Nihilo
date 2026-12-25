@@ -19,7 +19,7 @@ part Ltr303Window {
     need decoupling VDD 1uF within 5mm
 
     rating { ambient -30C..70C }
-    stimulus light 300 0..64000 "light on the sensor, in lux, of a cold white LED"
+    stimulus light 300 0..64000 bench 50..1000 "light on the sensor, in lux, of a cold white LED"
     stimulus deviation 0 -1..1 bench -1..1 "1: counts high by all the datasheet allows, 30 %"
     param start-up time 100ms
     // The sheet does not say from which voltage on it works; these are estimates.

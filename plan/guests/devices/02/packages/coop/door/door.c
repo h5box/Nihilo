@@ -44,6 +44,7 @@ typedef struct door_state {
     uint8_t pos_state;  /* 0 = mid, 1 = closed, 2 = open */
     bool sw_top_closed;
     bool sw_bot_closed;
+    bool sw_motor_closed;
     nh_time last_tell_t;
 } door_state;
 
@@ -55,6 +56,7 @@ static void emit(nh_part *p, const char *s) {
 static void update_switches(nh_part *p, door_state *s) {
     bool top_broken = nh_stimulus(p, STIM_TOP_BROKEN) >= 0.5;
     bool bot_broken = nh_stimulus(p, STIM_BOT_BROKEN) >= 0.5;
+    bool motor_closed = nh_stimulus(p, STIM_MOTOR_OPEN) < 0.5;
     bool top = !top_broken && (s->y >= TRAVEL_M - SW_MARGIN_M);
     bool bot = !bot_broken && (s->y <= SW_MARGIN_M);
     if (top != s->sw_top_closed) {
@@ -64,6 +66,10 @@ static void update_switches(nh_part *p, door_state *s) {
     if (bot != s->sw_bot_closed) {
         s->sw_bot_closed = bot;
         nh_tune(p, ELEM_SW_BOT_CLOSED, bot ? 1.0 : 0.0);
+    }
+    if (motor_closed != s->sw_motor_closed) {
+        s->sw_motor_closed = motor_closed;
+        nh_tune(p, ELEM_SW_MOTOR_CLOSED, motor_closed ? 1.0 : 0.0);
     }
 }
 
@@ -97,15 +103,18 @@ static void power(nh_part *p, void *state, bool on) {
         .pos_state = 255, /* force initial position log */
         .sw_top_closed = false,
         .sw_bot_closed = false,
+        .sw_motor_closed = true,
         .last_tell_t = nh_now(p),
     };
     /* Set initial switch state immediately at t=0. */
     bool top_broken = nh_stimulus(p, STIM_TOP_BROKEN) >= 0.5;
     bool bot_broken = nh_stimulus(p, STIM_BOT_BROKEN) >= 0.5;
+    s->sw_motor_closed = nh_stimulus(p, STIM_MOTOR_OPEN) < 0.5;
     s->sw_top_closed = !top_broken && (s->y >= TRAVEL_M - SW_MARGIN_M);
     s->sw_bot_closed = !bot_broken && (s->y <= SW_MARGIN_M);
     nh_tune(p, ELEM_SW_TOP_CLOSED, s->sw_top_closed ? 1.0 : 0.0);
     nh_tune(p, ELEM_SW_BOT_CLOSED, s->sw_bot_closed ? 1.0 : 0.0);
+    nh_tune(p, ELEM_SW_MOTOR_CLOSED, s->sw_motor_closed ? 1.0 : 0.0);
     nh_tune(p, ELEM_BACKEMF_VOLTS, 0.0);
     nh_tell(p, NH_TEMPERATURE, s->temp_c);
     report_position(p, s);
@@ -249,7 +258,7 @@ static void on_stimulus(nh_part *p, void *state, int index, double value) {
     door_state *s = state;
     if (!s->initialized)
         return;
-    if (index == STIM_START_POS && nh_now(p) == 0) {
+    if (index == STIM_START_POS && nh_now(p) <= 2 * NH_MS) {
         if (value < 0.0)
             value = 0.0;
         if (value > TRAVEL_M)
@@ -263,6 +272,8 @@ static void on_stimulus(nh_part *p, void *state, int index, double value) {
         s->had_hen_touch = false;
         s->hen_cleared_reported = false;
         s->hen_max_n = 0.0;
+    } else if (index == STIM_TOP_BROKEN || index == STIM_BOT_BROKEN || index == STIM_MOTOR_OPEN) {
+        update_switches(p, s);
     }
 }
 

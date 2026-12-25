@@ -35,9 +35,11 @@ part CoopDoor {
     stimulus jammed 0 0..1 instrument "1: door is frozen or jammed by a branch"
     stimulus top_broken 0 0..1 instrument "1: wire to the top limit switch is broken"
     stimulus bot_broken 0 0..1 instrument "1: wire to the bottom limit switch is broken"
+    stimulus motor_open 0 0..1 instrument "1: wire to the motor is broken"
 
     model {
-        inductor coil M1 mid henries 5mH
+        switch sw_motor M1 m_in ron 1mohm roff 1e9ohm closed 1
+        inductor coil m_in mid henries 5mH
         resistor wind mid emf ohms 7.0588ohm tc 0.00393
         supply backemf emf M2 volts 0V ohms 1mohm
         switch sw_top TOP GND ron 0.2ohm roff 1e9ohm closed 0
