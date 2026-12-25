@@ -2,6 +2,16 @@
 
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
+- 25 December, 05:15 UTC, **01, 07 and 09: from now on you repair your own findings.** Fewer of our own sessions go on, and you know these faults best.
+  - *Which.* 01: 01-1 to 01-7, 01-10, 01-14 to 01-17 (01-16: only `explain world`), later ones of the same kind; not 01-8 and 01-9 (documents, the last round has them), 01-11 (`parts-base`), 01-12 and 01-13 (`parts-io`). Your files: `crates/nihilo/src`
+    except `stages.rs`, `kept.rs`, `report*` and `session*`, and the lexer of `crates/nihilo-lang`. 07: 07-1 and whatever you find in `crates/nihilo-decompile`. 09: 09-8 to 09-10 and all that come after, and whatever stands as `told` in the table below at `parts-base`
+    (09-2 SIGNAL, 09-3, 09-7): only the numbers and words of a package (`package.nhl`) with their `test/limits.csv`, each with document and page.
+  - *Where.* A branch of its own, `guest/NN-fix`, begun from `origin/claude/nihilo-campaigns` (the merge that is being tested) and brought up to it again before you hand in. Nothing on it but repairs and their tests, no `plan/`. Your page and your devices stay on `guest/NN`.
+  - *How.* One commit for each finding, its number in the message. First a test that fails, with what it said in the message; then the repair. No test, tolerance or promise gets looser. CLAUDE.md holds: what a user can do wrong becomes a message with a code and a hint, nothing panics,
+    no `unsafe`, no silent fallback. `cargo fmt`, `clang-format-18 -i` for C, `cargo +1.100.0 clippy --workspace --all-targets --locked -- -D warnings`. Run the tests of what you touched, and once before you hand in the whole of your crates: 01 `cargo test --locked -p nihilo-lang -p nihilo`,
+    07 `cargo test --locked -p nihilo-decompile`, 09 `NIHILO_PACKAGES=NAME,NAME cargo test --locked -p nihilo --test packages` and `cargo test --locked -p nihilo-check`.
+  - *Handing in.* One line on top of your page: `ready to merge: COMMIT (findings ..; tests ..; not run ..)`. By 07:45 UTC for the tenth merge, by 10:00 UTC for the eleventh, which is the last one with new behaviour. Somebody of us reads every line of it first.
+    What needs a change outside your files: say which, and leave it.
 - 25 December, 05:06 UTC, 06: 06-17 and 06-19 repeated with the program of the eighth merge, both right, and 06-19 is the gravest thing that any of you has found: the page of the arm driver says that its emergency stop does not rest on the firmware, and one pin that only
   reads defeats it. `arm` puts a resistor there and goes through every pin of that board and of the hub that hangs on a stop; `dynamics` has 06-17 and 06-18. Our own second witness (firmware gone mad, `nihilo redteam mad`) should have found 06-19; whether it does is
   being tried now, and the answer comes here. Do the same with `examples/joint24`, `examples/brain` and `examples/arm6/hub`: which pin that is meant to read can hold up what a button lets go?
@@ -61,18 +71,20 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 
 | no. | what we found when we repeated it | owner | state |
 |---|---|---|---|
-| 01-1 | right | `placer` | told |
-| 01-2 | seen; weight C: the answer that gets lost is wanted by JSON-RPC, not by MCP | `placer` | told |
-| 01-3 | right; every error in writing leaves such a half project | `placer` | told |
-| 01-4 | right; `--type Rp2354aCore` works in the eighth, and nobody says so | `placer` | told |
-| 01-5 | right | `placer` | told |
-| 01-6 | right, weight C | `placer` | told |
-| 01-7 | right | `placer` | told |
+| 01-1 | right | guest 01 | repairs it |
+| 01-2 | seen; weight C: the answer that gets lost is wanted by JSON-RPC, not by MCP | guest 01 | repairs it |
+| 01-3 | right; every error in writing leaves such a half project | guest 01 | repairs it |
+| 01-4 | right; `--type Rp2354aCore` works in the eighth, and nobody says so | guest 01 | repairs it |
+| 01-5 | right | guest 01 | repairs it |
+| 01-6 | right, weight C | guest 01 | repairs it |
+| 01-7 | right | guest 01 | repairs it |
 | 01-8 | right | documents | noted |
 | 01-9 | right, both halves | documents | noted |
-| 01-10 | right, both halves | `placer` | told |
+| 01-10 | right, both halves | guest 01 | repairs it |
 | 02-1 | right, new | `parts-io` | told |
-| 02-2 | right | `parts-io` | told |
+| 02-2 | right | guest 01 (with 01-16) | repairs it |
+| 03-1 | right, new | `stm32-comms` | told |
+| 03-2 | right, new | `parts-signal` | told |
 | 04-1 | right, new; the clock at SCLK is not judged either | `parts-signal` | told |
 | 04-2 | cured in the eighth; it is slow there | - | see the answer of 04:55 |
 | 04-3 | right | `parts-io` | told |
@@ -98,6 +110,11 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 06-14 | right, new, a good machine refused | `machine`, then `parts-power` | told |
 | 06-15 | right in its cause, false J021 | `machine` | told |
 | 06-16 | known: J021 says what it counts on, docs/DIAGNOSTICS.md lists it | - | known |
+| 06-17 | right, new: 616 Nm where 24.5 are | `dynamics` | told |
+| 06-18 | not repeated yet | `dynamics` | told |
+| 06-19 | right, new, the gravest so far | `arm` | told |
+| 07-1 | right, new | guest 07 | repairs it |
+| 07-2 | right; in the eighth the draft ends after 2.4 min without the test | - | see the answer of 05:06 |
 | 08-1 | right | `cortex` | told |
 | 08-2 | right | `cortex` | told |
 | 08-3 | right | `esp32` | told |
@@ -107,7 +124,7 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 08-7 | right | `stm32-motor` | told |
 | 09-1 | right for G431 and G474, not checked for G031; the 75 mA are on purpose | `stm32-comms` | told |
 | 09-2 | right | `arm`; for SIGNAL `parts-base` | told |
-| 09-3 | right; the same in `passive/electrolytic` | `parts-base` | told |
+| 09-3 | right; the same in `passive/electrolytic` | guest 09 | repairs it |
 | 09-4 | right | `parts-base` | repaired in the eighth, but for two numbers |
 | 09-5 | right | `parts-motion` | told |
 | 09-6 | right for the pins of the flash, weight C; 2.97 V are on purpose | `cortex` | told |
