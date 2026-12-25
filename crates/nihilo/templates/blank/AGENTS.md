@@ -24,16 +24,24 @@ into the files a factory needs to build it. There is nothing to draw.
 4. **`nihilo check`** after every edit. It takes milliseconds. `nihilo explain
    C013` tells what a code means and what to do about it.
 5. **`nihilo sim`** runs the real firmware on the whole circuit, for every
-   scenario. `nihilo sim boot --wave V3V3 --frames` shows what happened.
+   scenario. `nihilo sim boot --wave V3V3 --frames` shows what happened. `--exact` takes the
+   finer steps that `redteam` and `fab` insist on; run it once before them.
 6. **`nihilo evolve`** tries the variants the `evolve` block allows and lists those
    that no other beats.
 7. **`nihilo redteam`** attacks the device: reversed and noisy supply, sparks, heat,
-   cold, cut power, garbage on the buses. Fix what breaks and run it again.
+   cold, cut power, garbage on the buses. Fix what breaks and run it again. A finding ends
+   with the command that repeats that one attack and writes its voltages to
+   `build/redteam/`: start with the first thing that goes beyond its limit there.
 8. **`nihilo fab`** lays out the board, builds the enclosure and the test jig, and
    writes everything to `build/fab/`. It refuses while anything above fails.
    `nihilo fab --draft` only lays out the board and shows it, with its size and cost,
    which is quick. `nihilo explain fab` tells what the factory makes and what it costs.
 9. **`nihilo deploy`** prepares the order. Ordering costs money: a person decides.
+
+`nihilo diff ../before` tells whoever has to approve a change what it means: promises that
+became LOOSER, stricter or are GONE, price, size, parts, connections, firmware. `../before` is
+the older state in a directory of its own, as `git worktree add ../before main` makes it.
+`--measured` also runs both and compares the numbers.
 
 `nihilo view` writes one page that shows the result to people. Every command takes
 `--json`. The same commands exist as MCP tools (`nihilo mcp`).

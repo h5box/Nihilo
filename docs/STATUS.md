@@ -506,6 +506,10 @@ and the motors of a machine move them, see "Machines".
   `tolerances.txt` allows. It has been tried on simulated chips whose tables were bent on purpose, and it reads a file:
   nothing fetches the record from a device yet. The core of the CH32V003 wakes up between two edges of the clock of its
   units, so a number of cycles that its program measures is one more or less from time to time, which a real chip does not do.
+- `nihilo diff` calls a promise looser or stricter only where that follows from the two texts alone: a range within the other,
+  a time within the other. A mean over another time, a colour and everything else is `different`. A part that changed its name
+  counts as one that went and one that came; of firmware it tells how many lines, not what they do, for which there is `--measured`.
+  It compares sources, not layouts: where parts and copper finally lie is not looked at.
 - `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
   machines. It believes the masses of the description, does not see limits of the torque, and its
   uncertainty is that of the scatter: what the model leaves out comes on top.

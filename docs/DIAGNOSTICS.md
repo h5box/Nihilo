@@ -1921,6 +1921,11 @@ The message carries the reason given by the operating system.
 runs one device or one machine at a time. The message says what is in the way: this computer has no pseudo
 terminals, or the scenario has several devices.
 
+### T003 - The two states cannot be compared
+
+`nihilo diff` compares what two sources mean, so both have to compile, and with `--measured` both have to run. The message
+says which of the two does not; repair it or name another state.
+
 ### T010 - clang is missing
 
 Nihilo compiles firmware and simulations with clang and lld, version 18 or later; older
