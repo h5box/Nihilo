@@ -126,7 +126,7 @@ fn kept_at(f: &Facts, id: NetId) -> Option<(PinRef, Range)> {
     let least = f.cell(id).map_or(made.min, |cell| made.min.max(cell.params["v0"]));
     // What starts at nothing is no promise: a switch passes on what it gets, a charger follows
     // its cell.
-    Some((one, Range { min: least, ..made })).filter(|_| least > 0.0)
+    (least > 0.0).then_some((one, Range { min: least, ..made }))
 }
 
 /// Many chips run without their own regulator when its output is wired to their supply: then it

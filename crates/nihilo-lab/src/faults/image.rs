@@ -183,7 +183,6 @@ fn end(name: String) -> PinDef {
         farads: None,
         draws_amps: None,
         resolution: None,
-        draws_amps: None,
         required: false,
     }
 }

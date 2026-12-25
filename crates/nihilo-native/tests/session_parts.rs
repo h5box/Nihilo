@@ -580,7 +580,7 @@ scenario pressed for 300ms {
         findings(&d, &[r])
             .0
             .into_iter()
-            .filter(|x| matches!(x.code.as_str(), "S001" | "S029"))
+            .filter(|x| matches!(x.code.as_str(), "S001" | "S027"))
             .map(|x| format!("{} {}", x.code, x.message))
             .collect::<Vec<_>>()
     };
@@ -589,7 +589,7 @@ scenario pressed for 300ms {
     assert!(bad.len() == 2 && bad[0].starts_with("S001"), "{bad:?}");
     assert_eq!(
         bad[1],
-        "S029 nothing holds G at the gate of q from 100ms of `pressed` on for 200ms, and it goes on conducting with 4.999V there"
+        "S027 nothing holds G at the gate of q from 100ms of `pressed` on for 200ms, and it goes on conducting with 4.999V there"
     );
     assert_eq!(found("G -- down: Res(100k) -- GND"), [""; 0]);
 }
