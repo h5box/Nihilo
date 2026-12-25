@@ -1,0 +1,50 @@
+// C004
+// TI SLVSF16B Table 7.1 p. 6 limits DRV8316C CPL to -0.3 V..VM + 0.3 V;
+// 15 V on CPL with VM = 12 V exceeds the 12.3 V ceiling.
+use motor-driver/three-phase
+use passive
+use world/bench-supply
+
+device CplOverVm {
+    net VM 12V
+    net V15 15V
+    net V3V3 3.3V
+    net FB 3.3V
+    net GND ground
+
+    drv: Drv8316c
+    drv.VM -- VM
+    drv.AGND -- GND
+    drv.PGND -- GND
+    drv.GND_BK -- GND
+    drv.PAD -- GND
+    drv.CPL -- V15
+    drv.CPH -- cfly: Cap(47nF, volts: 50V) -- V15
+    drv.CP -- ccp: Cap(1uF, volts: 16V) -- VM
+    drv.AVDD -- cavdd: Cap(1uF) -- GND
+    drv.SW_BK -- rbk: Res(22ohm) -- FB -- drv.FB_BK
+    FB -- cbk: Cap(22uF, volts: 16V) -- GND
+    drv."VREF/ILIM" -- drv.AVDD
+    drv.nFAULT -- rf: Res(10k) -- V3V3
+    drv.nSLEEP -- V3V3
+    drv.DRVOFF -- GND
+    drv.nSCS -- V3V3
+    drv.SCLK -- GND
+    drv.SDI -- GND
+
+    harness {
+        s12: BenchSupply
+        s12.P -- VM
+        s12.N -- GND
+        s15: BenchSupply
+        s15.P -- V15
+        s15.N -- GND
+        s33: BenchSupply
+        s33.P -- V3V3
+        s33.N -- GND
+    }
+    board {
+        rules { clearance 0.15mm }
+        test-points none
+    }
+}
