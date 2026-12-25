@@ -1,0 +1,18 @@
+use passive
+use motor/brushed
+use world/bench-supply
+device Board {
+    net V12 12V
+    net GND ground
+    net SH
+    harness {
+        s: BenchSupply
+        s.P -- V12
+        s.N -- GND
+    }
+    V12 -- r: Res(10k) -- GND
+    m: Pololu4743
+    m.M1 -- GND
+    m.M2 -- GND
+    m.SHAFT -- SH
+}

@@ -1,0 +1,30 @@
+use board
+
+machine M {
+    link base { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }
+    link arm {
+        mass 10g
+        inertia 10gcm2 10gcm2 10gcm2
+    }
+    joint j from base to arm {
+        hinge z
+        at 0mm 0mm 0mm
+        endless
+        drive b/m.SHAFT
+        torque 20Nm
+        speed 100rad/s
+        safe coast
+    }
+    b: Board { on base }
+}
+
+// Same 0.1 Nm x 0.5 ms impulse at t=0s vs t=1ms: J_tot = 0.012501 kg m2 => omega <= 0.00400 rad/s (0.229 deg/s).
+scenario push_at_0 for 5ms {
+    at 0s push arm 0N 1N 0N at 100mm 0mm 0mm for 0.5ms
+    expect speed j -1deg/s..1deg/s
+}
+
+scenario push_at_1ms for 5ms {
+    at 1ms push arm 0N 1N 0N at 100mm 0mm 0mm for 0.5ms
+    expect speed j -1deg/s..1deg/s
+}
