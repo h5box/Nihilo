@@ -17,6 +17,9 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
   talks to the monitor, nor broken parts beside bad firmware. Until 25 December a pin that was made an output held the stop.
 - The switch also opens by itself above 20 A, once the firmware has told the monitor to: with firmware that never does, only
   the fuse stops a short circuit.
+- **It does not start into a heavy load.** What already takes 6.6 A when the switch closes counts as a short circuit: the
+  servos stay off until somebody presses the button or a program clears it. With 6 A it starts. The same holds when
+  all cables were out for a moment. Servos without torque take far less.
 - It has one channel and belongs to no safety category. If the switching transistor dies with a short, or the two wires of
   the stop's cable touch, it stops nothing. The board notices the first and says so (reason 16), not the second. Press it before each use.
 - What voltage destroys a servo its maker does not publish. 12 V or 24 V on its data wire, or 24 V on its supply, are judged for this board
