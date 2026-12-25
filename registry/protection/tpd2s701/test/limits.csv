@@ -7,6 +7,8 @@ Tpd2s701,absolute,VDM,-0.3V,7.7V,4
 Tpd2s701,absolute,FLT,-0.3V,7.7V,4
 Tpd2s701,absolute,EN,-0.3V,7.7V,4
 Tpd2s701,absolute,MODE,-0.3V,7.7V,4
+Tpd2s701,absolute,DP DM,-0.3V,-,4
+Tpd2s701,over-supply,DP DM,,0.3V,4
 Tpd2s701,operating,VPWR,4.5V,7V,5
 Tpd2s701,operating,VREF,3V,3.6V,5
 Tpd2s701,ambient,,-40C,125C,4

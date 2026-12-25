@@ -1,0 +1,36 @@
+// C004
+// Internal USB data pins D+ and D- only survive -0.3 V..VREF + 0.3 V (TI SLLSEY0A Section 6.1 p. 4);
+// 3.8 V on DP/DM while VREF = 3.3 V exceeds the 3.6 V absolute ceiling without tripping the clamp diode.
+use protection/tpd2s701
+use world/bench-supply
+
+device DataOverVref {
+    net V5 5V
+    net V3V3 3.3V
+    net V3V8 3.8V
+    net GND ground
+
+    u: Tpd2s701
+    u.VPWR -- V5
+    u.VREF -- V3V3
+    u.GND -- GND
+    u.EN -- GND
+    u.MODE -- GND
+    u.VDP -- V3V3
+    u.VDM -- V3V3
+    u.DP -- V3V8
+    u.DM -- V3V8
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        s38: BenchSupply
+        s38.P -- V3V8
+        s38.N -- GND
+    }
+    board { test-points none }
+}
