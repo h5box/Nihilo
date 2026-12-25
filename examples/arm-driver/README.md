@@ -10,7 +10,8 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
   numbers, and 12 V are too much for it. The board asks every servo what it bears and opens the switch 0.3 s after the
   start if that is less. Do not try.
 - **The emergency stop lets the arm fall.** It takes the supply away, and nothing brakes. So do a short circuit, a supply
-  above 14 V and a reset of the board. Keep hands from below it.
+  above 14 V and a reset of the board. In the simulation, stopped on its way, a joint has fallen 10 degrees after 0.32 s, 30 after
+  0.51 s and 60 after 0.72 s. **Nobody may stand or reach below the arm**, and what it carries falls with it.
 - It has one channel and belongs to no safety category. If the switching transistor dies with a short, or the two wires of
   the stop's cable touch, it stops nothing. The board notices the first and says so (reason 16), not the second. Press it before each use.
 - The supply needs a limit of its own, 9 V to 12.6 V, 5 A or more. The fuse on the board, 15 A,

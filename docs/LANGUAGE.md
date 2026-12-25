@@ -41,6 +41,18 @@ only of its own functions. Two controllers may have a function of the same label
 one is `hub.led` wherever a scenario or a command names it, that of the other `radio.led`.
 In the simulator each runs its own program, all by the same clock.
 
+**A machine** has `[machine]` in place of `[device]`, with a name, a version and its source. Its devices lie in directories
+below it. Where one is that lies elsewhere, because it is a product of its own, stands in a table; the source and all
+that is written for the machine call it by the name on the left:
+
+```toml
+[machine]
+name = "arm"
+
+[machine.devices]
+joint = "../joint"
+```
+
 ## Statements
 
 There are three kinds of statement, separated by line ends or `;`.
@@ -590,6 +602,7 @@ scenario too-hot for 4s {
     expect term never "ALARM" to 1s                    // and not before
     expect term "T=" from 1s to 2s                     // once in between, whatever came earlier
     expect term never "ERR"
+    expect fault term "typed faster" by 2s             // the model of the part says so, which fails a scenario otherwise
     expect oled "500 g" by 1s                          // it stands on the display
 }
 ```
@@ -605,6 +618,7 @@ scenario too-hot for 4s {
 | `PART "text"` | what the model of a terminal shows with `nh_console`. The end of the text comes in the window; it may begin in an earlier line, as in `"ready\r\nT=2"` |
 | `DISPLAY "text"` | it stands on the display, looked at every 10 ms and at both ends of the window. The model names the letters of its driver, and they are found among the pixels in any size, place and two colours, also on a display that is turned. The text stands in one line and one size; the degree sign of `OLED_DEGREE` is a `°` here. `nihilo sim` lists what was read |
 | `PART never "text"` | it does not come in the window; of a display: at no look it stands there |
+| `fault PART "text"` | the model of the part reports a fault with this text in it for the first time in the window, or any fault without a text. Such a fault fails the scenario no more from the beginning of the window on; it stands in the report as a remark |
 
 The window is `from 1s to 2s`; without `from` it begins with the scenario and without `to` it
 ends with it. `by 2s` is for what has to happen once until then. `lit` and `color` without
@@ -621,6 +635,21 @@ nothing. A USB-C source that sees more than 0.8 V does not switch on, and the de
 dead. With 4.7 k in the line to the input and 3.3 k from the 3.3 V supply to ground, as in the
 `sentinel`, it starts. For a real start from nothing pull both cables,
 `at 1s set host.connected 0` and `at 1s set term.connected 0`.
+
+What several scenarios begin with is written once, beside them, and stands in each one that names it, as if it were written there.
+So its times count from the beginning of the scenario too:
+
+```
+before calibrated {
+    at 100ms press zero
+    at 3s set cell.load 500g
+    expect scale "calibrated" by 6s
+}
+scenario weighs for 8s {
+    before calibrated
+    at 6s set cell.load 200g
+}
+```
 
 For several devices at once, up to 64:
 
@@ -804,7 +833,8 @@ of one wire a byte is ten bits, and pauses between frames are not counted.
 **Stops** are chains of hardware: what is pressed, which nets that takes the power from, whatever
 the firmware does, and within what time. `nihilo check` proves the first part from the circuit, with
 every pin of a controller at its worst, and says on which contacts, transistors and wires that rests
-(J020, J021).
+(J021), that it is not so (J020), or that nobody can tell (J024). The range after `cuts` is that in which nothing moves any
+more, not that of an empty net: 24 V for motors that do nothing below 5 V are `0V..5V`, and then a leak is no finding.
 
 Scenarios of a machine know what those of a device do, with the unit in front, and what moves:
 
@@ -826,7 +856,7 @@ scenario reach for 3s {
 }
 ```
 
-`set`, `pulse`, `press`, `send` and `ambient` are those of a device. `block` holds a joint where it
+`set`, `pulse`, `press`, `send`, `ambient` and `before` are those of a device. `block` holds a joint where it
 is until `release`, or `for` some time. `push` acts on a point of a link, in directions of the base;
 without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
 `position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,
@@ -1051,6 +1081,8 @@ Parameters that the proof of a stop reads, or columns of these names; several se
 | `open-while-low text "VIN VOUT: ON"` | nothing flows between `VIN` and `VOUT` while `ON` is low, but through the diodes of its model |
 | `contacts text "COM NO: COIL1 COIL2"` | joins `COM` and `NO` only while there is a voltage between `COIL1` and `COIL2` |
 | `releases voltage 2.4V` | the voltage of the coil below which these contacts have surely opened; 0.1 V if nobody says |
+| `pumps text "VCP: VM CPL CPH"` | lifts `VCP` above `VM` by a pump of its own; the capacitors from `VCP` to `VM` and from `CPL` to `CPH` belong to it. Several outputs may stand before the colon: `VCAP GATE: VS` |
+| `pumps-by voltage 13.5V` | by how much at the most: the absolute maximum of `VCP` above `VM`. Without it `pumps` says nothing |
 
 | type | unit in the name |
 |---|---|

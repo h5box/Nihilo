@@ -96,7 +96,8 @@ There is no such package, or it is damaged. `nihilo add` without arguments lists
 packages. A project's own packages live in `packages/`: `use sensor/my-light` finds
 `packages/sensor/my-light/package.nhl`. A `package.nhl` right in `packages/` has no name to
 be used by. For `nihilo parts`: no part of the registry has a number by that name; the
-message lists those that there are.
+message lists those that there are. `nihilo explain` takes the whole name of a package, its last word
+or the name of a part, in small or large letters, and else names the three nearest.
 
 ### E012 - A package changed
 
@@ -664,7 +665,8 @@ passes a supply on needs two.
 A wire joins the ground of one board with something else on the other: compare the contacts of
 both connectors, one of them is probably turned round. Or a cable brings a supply and no ground,
 so that the current cannot come back. Two boards that only talk to each other get a warning when
-no cable joins their grounds.
+no cable joins their grounds. A net behind a fuse, a bead or a resistor of together no more than 30 ohm at ground
+counts as ground, for that is how a thin wire is kept from carrying the current of a thick one; one behind a capacitor or a diode does not.
 
 ### J003 - Two voltages on one wire
 
@@ -762,24 +764,40 @@ stands still. The links stand where the joints put them. A solid of a link is no
 place there; or the assembly has one that is made and in no link. Mostly `at` or `turn` of a joint is wrong. What is bought and only in the assembly,
 such as a pivot, is no mistake.
 
-### J020 - A stop that is not proved to cut
+### J020 - A stop that does not cut
 
-Something can still give a net a voltage that `cuts` does not allow, above it or below. Assumed is the worst:
+Something can still give a net a voltage that `cuts` does not allow, above it or below. There are three answers:
+
+| | what is left after the press | |
+|---|---|---|
+| J020 | a way through ordinary parts: wires, contacts that stay closed, resistors, coils in the line, transistors and regulators that the stop does not turn off, whatever level pins have | an error |
+| J024 | only small ways, see there | a warning, "not proved" |
+| J021 | none | what it rests on |
+
+Both kinds of ways are looked at with the worst that can be:
 
 - every pin of a controller or another chip has any voltage up to that of its supply, whatever the firmware is, unless it can
   only pull down; the supply has up to 1.1 times what `net V3V3 3.3V` says, where it says so;
 - every other contact is open or closed, and what a `stimulus` sets has the worst value of its range;
 - a transistor conducts unless its gate is proved to stay below a quarter of the threshold in its model, a regulator likewise with
   its enable pin, a bipolar transistor below 0.3 V; an N channel lifts its source no higher than its gate less that quarter;
-- a coil with a transistor or a pin at its end that switches has any voltage there, as in a step-up converter: that of a relay or
-  a motor too. One of a regulator has not;
-- a capacitor with an end that something moves, a pin, a contact or transistors that keep each other going, is a pump: with two
+- a coil with a transistor, a pin or a switch in a chip at its end has any voltage there, as in a step-up converter: that of a relay
+  or a motor too. One of a regulator has not, and one of which neither end has a voltage without it lifts nothing;
+- a regulator gives its voltage above its third pin, whatever that one has, and a battery of which only a program knows the cells
+  1.2 times what its net is named for;
+- a capacitor with an end that something moves, a pin, a contact, a converter or transistors that keep each other going, is a pump: with two
   diodes a pin that toggles holds a gate up for ever. Each end counts as lifted and lowered by the highest voltage there is.
-  Beside ground or a supply a capacitor does nothing, and what lives on one supply alone cannot lift that one;
+  Beside ground, a supply, a net that a few ohms join with one, or the output of a regulator that nothing switches a capacitor
+  does nothing; behind a diode nothing stands still, which is how a doubler works. What lives on one supply alone cannot lift
+  that one. What a pump inside a chip makes stands in its package (docs/LANGUAGE.md, "Parameters that the proof of a stop reads");
+- a motor or another coil between bridges, whose transistors have diodes to the supply and from ground, gives no more than that
+  supply. That it does not lift the supply itself is counted on, and J021 says so;
+- a chip looks at everything from its own ground pin: once a contact takes that away, what lifts it lifts all pins of the chip;
 - a diode lets back four times the current of its model, as on a board 20 degrees warmer: at 1 Mohm that of a Schottky diode opens a gate;
   a zener lets all through that is behind it, because microamperes come long before its voltage;
 - a pin has a diode to its supply, to each one of the chip if its package does not say which, and a regulator one from its output
-  to its input. These may be there or not: they lift a net, and never hold one down;
+  to its input, unless the pin bears more than one and a half times what the supply does. These may be there or not: they lift a
+  net, and never hold one down;
 - a passive pin of a chip that its package says nothing about is joined with the others of that kind;
 - boards whose grounds no wire joins may have any voltage against each other.
 
@@ -809,7 +827,8 @@ The other way round is an error in Nihilo.
 
 ### J021 - What a stop rests on
 
-The stop cuts its nets for good in the circuit as it is drawn, whatever its pins do. That is a statement about a drawing and
+The stop cuts its nets as long as its button is pressed, in the circuit as it is drawn and whatever its pins do. Whether the button
+stays pressed by itself is a matter of the button. That is a statement about a drawing and
 no certificate: somebody who knows safety still has to look at the machine. Never looked at are
 
 - how long it takes: capacitors keep their voltage for a while, and a motor that turns feeds back;
@@ -821,19 +840,64 @@ no certificate: somebody who knows safety still has to look at the machine. Neve
 - numbers in a package or a source that are wrong.
 
 The help lists all that keeps the net alive if it fails alone:
-contacts that stay closed, transistors, diodes and resistors that break or become a wire, chips ("and its supply": also if only that is
+contacts that stay closed, transistors, resistors that break, diodes and capacitors that become a wire, chips ("and its supply": also if only that is
 gone), wires and plugs of cables that open, and the insulation between two wires beside each other.
 
 "Counted is that ..." names what nobody can see in the source and was taken for granted: that a supply that somebody
 sets gives no more than a tenth above what its net is named for, that a switching regulator keeps its net, that the supply of a
 chip that holds something is there, that nothing is put into a plug or on a row of pins that is empty in this machine and joined
-with what is cut, and that the grounds of two boards differ by less than so much where one holds a gate of the other: 7 A in 10 m of
+with what is cut, that a resistor of at most 0.1 ohm to ground never bears more than a hundred times its power, and that the
+grounds of two boards differ by less than so much where one holds a gate of the other: 7 A in 10 m of
 0.75 mm2 are 1.6 V, and open a transistor.
+
+"X is either high enough for the chips on it or gone, whatever leaks into it" stands there where the stop takes the supply of a
+chip away that would hold the net: both cases are looked at, what lies between them is not. The proof takes it for granted only
+if after the stop no pin of a controller can tell the regulators and transistors on the way to X what to do, nor feed it through
+less than a few ohms. While X falls it is for some milliseconds in between, and a chip below the lowest supply of its datasheet
+does what it likes.
+
+The simulator is a second witness: J021 says which scenario presses the button, and there the nets are measured (J023).
 
 ### J022 - A stop that takes nothing away
 
 Whatever firmware does, the net stays within what `cuts` allows before the button is pressed, too. So finding it there afterwards
 proves nothing, and J021 does not come. Mostly another net is meant, or the supply that feeds it is missing in the machine.
+If the net is drawn with volts, `net OUT 12V`, the help says that nobody sees how they get there: then the supply is missing, or the
+proof does not understand it. `order.md` and the page of the machine begin with this warning as with J024, for nothing is proved.
+
+A source of the world outside, such as `world/adapter`, counts as there and as giving the volts of the net at its output and a tenth
+more, whatever switches and regulators its model has inside.
+
+### J023 - A stop that does not stop
+
+A scenario presses the button of a stop, and once `within` is over a net has a voltage that `cuts` does not allow: measured from
+then until the button is let go, the scenario changes a wire or a part, or it ends. This is an error whatever the scenario
+expects, and where J021 says that the net is cut do not trust it here. Mostly a capacitor holds the net for longer than `within`,
+of which the proof says nothing: give it a resistor, or the stop more time. If it is not that, either the proof or the simulator is
+wrong, which is an error in Nihilo.
+
+`nihilo sim` and `nihilo redteam` look whenever a scenario presses such a button. `nihilo fab` presses each one that no scenario
+presses once by itself, in the longest scenario, and order.md lists what it saw.
+
+### J024 - A stop that nobody has proved
+
+No way through ordinary parts leads to the net after the press, but a small one does that the proof cannot rule out:
+
+- what is inside of a chip: the protection diode from a pin to a supply, whether the datasheet shows one or not, and passive pins of
+  which the package does not say what is between them;
+- a capacitor or a coil that something moves, which is every kind of pump;
+- what a diode or a zener lets back;
+- a gate or an input that no resistor holds: it keeps what it had.
+- a way through ordinary parts of which only the bounds say that so much gets through. They count a pin, a transistor and a diode as
+  firm whatever hangs behind them. Where at most some dozen parts have a say, the circuit is solved as it is for every place of its
+  contacts, pins and supplies, each on or off, with the resistance that the package of a chip gives for its outputs. If the net stays
+  within `cuts` each time, nobody can say that the stop fails, and nobody has looked at what lies between on and off.
+
+The message names the source, the way and the highest voltage, the help what would end it. The net may well be dead, and often is:
+these are the worst numbers of parts that mostly do better. Nothing is stopped by it, and nothing is promised: `order.md` and the
+page of the machine begin with it. A resistor of some kilohms from the net or the gate to ground is often enough to get J021 instead.
+
+With J020 the help names at its end how high the net can come through both kinds of ways, if that is more.
 
 ### J030 - A pair the wrong way round
 
@@ -887,6 +951,7 @@ the wire is missing, or the program uses another pin than the device.
 
 The model of a part saw something its datasheet forbids: a bus clocked too fast, a
 command sent too early, a timing that was not kept. The real part may work, now and then.
+Where the scenario is about that fault, say so: `expect fault PART "text" by 2s`.
 
 ### S003 - Beyond a rating
 

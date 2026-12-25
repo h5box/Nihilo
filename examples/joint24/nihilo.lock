@@ -58,7 +58,7 @@ sha256 = "5df8712bb2d792b2d83bf217548bbcdbcbfbc20bf02b0c2ee421249506e2bdb8"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "9c09ca2647bcc8797c3a87ea0635819498a5ebed01a1a3624aa010516029e8eb"
+sha256 = "d98a2e3a9fb5da84cfde6eb60ddcd0759f9bc269b37ded00f544186fbe66cbbd"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -110,11 +110,11 @@ sha256 = "2dbce187d2e67411337786b3e9468ad589bcdae8c6839efaf2b0979fb845aad8"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "286e4a2a8153b7e9467d6fef045490157685bc34a0de87c5fd98a1944d56584a"
+sha256 = "2eea813726f03b69f8b671276f259d928901f0d5730c59dff057d0c318f7489e"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "2990be2dbe6b15fe869c4c033dc031ce49ed25d5a283916d145bdd38663c99f5"
+sha256 = "58f6081d6b66578d9ae9bb960f4f50ad18690777052cb360f836b0d4e8757848"
 
 [packages."power/tlv702"]
 version = "1.0.0"
@@ -148,10 +148,10 @@ sha256 = "6563e1c50ec0e2b8c07ab84af8171d2513ef430e2d25c842f88ad39e03c489de"
 "mcu.drive" = ["PA8", "PB13", "PA9", "PB14", "PA10", "PB15"]
 "mcu.enable" = ["PB2"]
 "mcu.enc" = ["PB3", "PB5", "PA6", "PB7"]
-"mcu.fault" = ["PB12"]
 "mcu.led" = ["PB6"]
 "mcu.motor_ntc" = ["PA5"]
 "mcu.net" = ["PA12", "PA11"]
 "mcu.permit" = ["PC13"]
 "mcu.supply" = ["PA3"]
+"mcu.trip" = ["PB12"]
 "mcu.zero" = ["PB1"]

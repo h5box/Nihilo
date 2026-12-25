@@ -197,9 +197,12 @@ pub struct MachineSection {
     pub version: String,
     #[serde(default = "default_hardware")]
     pub hardware: String,
+    /// Where devices are that do not lie below the machine: a name for `use`, and the directory seen from here.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub devices: BTreeMap<String, String>,
 }
 
-/// The project of a machine. Its devices are projects of their own in directories below it.
+/// The project of a machine. Its devices are projects of their own in directories below it, or where its manifest says.
 #[derive(Clone, Debug)]
 pub struct MachineProject {
     pub root: PathBuf,
@@ -209,6 +212,14 @@ pub struct MachineProject {
 }
 
 impl MachineProject {
+    /// The directory of a device that the source calls so. None for one outside that the manifest does not name.
+    pub fn device_dir(&self, place: &str) -> Option<PathBuf> {
+        match self.manifest.devices.get(place) {
+            Some(dir) => Some(self.root.join(dir)),
+            None => stays_inside(place).then(|| self.root.join(place)),
+        }
+    }
+
     pub fn source(&self, path: &str) -> Result<String, Diag> {
         match self.overlay.get(path) {
             Some(text) => Ok(text.clone()),
@@ -270,6 +281,13 @@ impl Found {
         if !stays_inside(&manifest.hardware) {
             let text = format!("`hardware` in {MANIFEST_FILE}: `{}` does not lie in the project", manifest.hardware);
             return fail(Diag::error("E002", text).help("copy it into the project"));
+        }
+        // Names are directories of what is written for the machine.
+        if let Some(name) =
+            manifest.devices.keys().find(|n| n.is_empty() || !Path::new(n).components().all(|c| matches!(c, Component::Normal(_))))
+        {
+            let text = format!("`devices` in {MANIFEST_FILE}: `{name}` is no name for a device");
+            return fail(Diag::error("E002", text).help("the name stands on the left, its directory on the right: joint = \"../joint\""));
         }
         Ok(Found::Machine(MachineProject { root, manifest, overlay: BTreeMap::new() }))
     }

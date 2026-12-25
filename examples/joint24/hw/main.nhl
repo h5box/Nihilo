@@ -223,12 +223,14 @@ device Joint24 {
     again.GND -- GND
     edge.Y -- again.A
     again.Y -- permitted.B
-    mcu.in(permit) -- permitted.B
+    // 10k: a pin that firmware makes an output cannot hold the gate against the line.
+    mcu.in(permit) -- rpermit: Res(10k) -- permitted.B
     permitted.Y -- drv.ENABLE
 
     V3V3 -- rfault: Res(10k) -- FAULT -- drv.nFAULT
     // The brake input of the timer.
-    mcu.in(fault, pin: PB12) -- FAULT
+    // 1k: nor can this one lift ENABLE through the diode below.
+    mcu.in(trip, pin: PB12) -- rbrake: Res(1k) -- FAULT
     // The driver wants its inputs low within 40 us of ENABLE, or a gate that was high floats and closes slowly.
     // So whatever takes ENABLE away also takes the outputs of the timer away.
     FAULT -- dbrake: Diode4148 -- permitted.Y
