@@ -1,8 +1,8 @@
 //! The rules for places, tried on parts of the registry.
 
-use nihilo_geom::place::{Clash, Footing, at_edge, clashes, fixed, misses, needs};
+use nihilo_geom::place::{Clash, Footing, at_edge, clashes, fixed, misses, needs, takes_yard};
 use nihilo_geom::{copper, plug, surface};
-use nihilo_ir::{Design, EnclosureSpec, Face, Layout, PIN1_DOT_MM, PartId, Placement, Side, Via};
+use nihilo_ir::{Cutout, Design, EnclosureSpec, Face, Layout, PIN1_DOT_MM, PartId, Placement, Side, Via};
 use nihilo_lang::{Project, compile};
 
 const PARTS: &str = "
@@ -114,6 +114,25 @@ fn what_stands_in_the_way() {
     // The socket may reach out, its solder joints may not.
     assert_eq!(alone(put(&d, "j", 25.0, 3.185, 0.0)), None);
     assert_eq!(alone(put(&d, "j", 25.0, 1.5, 0.0)), Some(Clash::Outline));
+}
+
+/// What has no part yet is judged like a flat part with the same courtyard, all over the board.
+#[test]
+fn a_yard_without_a_part() {
+    let mut d = device("");
+    d.board.cutouts.push(Cutout { x_mm: 30.0, y_mm: 20.0, w_mm: 8.0, h_mm: 3.0, corner_mm: 0.5, rot_deg: 30.0 });
+    let (mut free, mut shut) = (0, 0);
+    for i in 0..130 {
+        for k in 0..100 {
+            let (x, y) = (-1.0 + 0.401 * f64::from(i), -1.0 + 0.403 * f64::from(k));
+            let foot = Footing::new(&d, &put(&d, "c", x, y, 0.0));
+            let yard = &foot.floor(Face::Top)[0];
+            let fits = foot.clash_with_board(&d).is_none();
+            assert_eq!(takes_yard(&d, yard), fits, "at {x} {y}");
+            if fits { free += 1 } else { shut += 1 }
+        }
+    }
+    assert!(free > 5000 && shut > 1000, "{free} {shut}");
 }
 
 /// The buzzer may be 0.3 mm wider than its drawing says.

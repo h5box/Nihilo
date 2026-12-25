@@ -53,6 +53,39 @@ fn a_spot_is_on_its_net_and_in_nobodys_way() {
     assert_eq!(again.spots, l.spots);
 }
 
+/// A spot is a test point for whoever reads the files, and that has a courtyard: a screw may stand no
+/// nearer to a spot, and the edge of the board neither.
+#[test]
+fn a_spot_leaves_room_for_screws_and_edges() {
+    let d = sentinel();
+    let l = board(&d, 1, &[0.0, 90.0, 180.0, 270.0]);
+    let with = |d: &Design| {
+        let mut l = l.clone();
+        nihilo_fab::add_spots(d, &mut l);
+        l.spots
+    };
+    let stands = |d: &Design, s: &Spot| {
+        let yard = Shape::rect((s.x_mm, s.y_mm), (CONTACTS_APART_MM, CONTACTS_APART_MM), 0.0, 0.0);
+        nihilo_geom::place::takes_yard(d, &yard)
+    };
+    let mut moved = 0;
+    for s in with(&d) {
+        assert!(stands(&d, &s), "{s:?}");
+        let mut other = d.clone();
+        // Its copper is far enough from the screw, its courtyard is not.
+        other.board.holes.push(BoardHole { x_mm: s.x_mm + 2.0, y_mm: s.y_mm, thread_mm: 1.0, drill_mm: 1.0, keepout_mm: 2.0 });
+        assert!(!stands(&other, &s));
+        let new = with(&other);
+        assert!(new.iter().all(|s| stands(&other, s)), "{new:?}");
+        let mut narrow = d.clone();
+        narrow.board.width_mm = s.x_mm + 1.1;
+        assert!(!stands(&narrow, &s));
+        assert!(with(&narrow).iter().all(|s| stands(&narrow, s)));
+        moved += usize::from(!new.contains(&s));
+    }
+    assert!(moved > 0);
+}
+
 /// Who wants no test points gets no bare copper either.
 #[test]
 fn none_where_the_source_says_so() {
