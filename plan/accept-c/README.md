@@ -7,14 +7,14 @@ down so far, and the report below it is the tester's own text. `mine/`, `dl/`, `
 
 | | what is decided | whose | by |
 |---|---|---|---|
-| H1 | The first screen of the page says that the arm falls when it is stopped, how fast (4 m/s, 4 J at the last disc) and what not to have below it. `safe` says what happens and not `damp`. The program says so by itself where a promise of damping hangs on the supply that the stop takes away (J027) | page: `dynamics`; rule: `machine`; brake before ENABLE goes: `joint` | ninth, tenth |
+| H1 | The first screen of the page says that the arm falls when it is stopped, how fast (4 m/s, 4 J at the last disc) and what not to have below it. `safe` says what happens and not `damp`. The program says so by itself where a promise of damping hangs on the supply that the stop takes away (J027) | ~~page: `dynamics`~~; rule: `machine`; brake before ENABLE goes: `joint` | ninth, tenth |
 | H2 | A joint that is held is waited for; the elbow presses with no more than 3 Nm; no joint of this arm turns faster than 2.2 rad/s, also after it was let go, and that is a promise in the scenario `blocked` | hub: `arm`; limits, scenario: `dynamics`; `speed_max`: `joint` | tenth |
-| W1 | The stand is cut so that the shoulder reaches its range, or the range is what the bodies allow | `dynamics` | ninth |
+| ~~W1~~ | The stand is cut so that the shoulder reaches its range, or the range is what the bodies allow | `dynamics` | ninth |
 | W1 | `solids` turns every joint through its range by itself and names the first angle at which two bodies meet | `solids` | tenth |
-| W2, W4 | `do N 4 0` once for each joint; `ratio -15` and its firmware; the comparison with MuJoCo again | `dynamics` | ninth |
+| ~~W2, W4~~ | `do N 4 0` once for each joint; `ratio -15` and its firmware; the comparison with MuJoCo again | `dynamics` | ninth |
 | W3 | An order that can be followed with one joint on the bench; the hub names the button in every state | page: `dynamics`; hub: `arm` | tenth |
-| W5, W6 | The cables of the servos are parts of the machine; the thermistor of the motor stands on both lists | `dynamics`, `joint` | tenth |
-| F1..F3, F6..F8 | The page | `dynamics` | ninth, else tenth |
+| W5, ~~W6~~ | The cables of the servos are parts of the machine; ~~the thermistor of the motor stands on both lists~~ | `dynamics`, `joint` | tenth |
+| ~~F1..F3, F6..F8~~ | The page | `dynamics` | ninth, else tenth |
 | F4, F5 | The hub's page | `arm` | ninth |
 
 ## The report

@@ -147,6 +147,11 @@ static void twai_counted(nh_part *p, chip *c, bool warned, bool passive) {
         t->r[TW_MODE] |= TW_RESET;
         twai_leave(p, c);
         twai_raise(c, TW_EWI);
+        if (!t->noted)
+            nh_note(p, "the CAN controller has left the bus after more than 255 errors while sending: is its "
+                       "transceiver on, and "
+                       "do all nodes use one bit rate?");
+        t->noted = true;
         return;
     }
     if (twai_warns(t) != warned)

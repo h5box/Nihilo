@@ -70,6 +70,8 @@ pub struct Tested {
     pub plan: TestPlan,
     pub coverage: Coverage,
     pub jig: Vec<Solid>,
+    /// Why there is none, although the test needs one.
+    pub no_jig: Vec<Diag>,
 }
 
 impl Results {
@@ -92,7 +94,7 @@ impl Results {
             cost: k.cost.clone()?,
             attacks: k.attacks.clone()?,
             faults: k.faults.clone(),
-            test: test.map(|(plan, coverage)| Tested { plan, coverage, jig: k.jig.clone() }),
+            test: test.map(|(plan, coverage)| Tested { plan, coverage, jig: k.jig.clone(), no_jig: k.no_jig.clone() }),
         })
     }
 }
@@ -141,12 +143,15 @@ impl Fab {
             let done = tested(&s, &mut k, &mut ctx.watch()).is_some();
             touched = self::touched(&s, &source, &mut k.found)?;
             if done && !k.found.has_errors() {
-                return packed(s, k, &source);
+                let taken = s.taken.told();
+                let mut out = packed(s, k, &source)?;
+                out.text += &taken;
+                return Ok(out);
             }
             if early {
                 let help = "`nihilo fab` goes on where it was: all but the test is known";
                 k.found.push(Diag::note("F040", format!("build/fab holds the board, {NO_TEST}")).help(help));
-                let text = format!("build/fab: the board can be ordered, {NO_TEST}\n");
+                let text = format!("build/fab: the board can be ordered, {NO_TEST}\n{}", s.taken.told());
                 return Ok(Outcome { text, ..s.outcome(k.found) });
             }
         }
@@ -175,6 +180,7 @@ impl Fab {
                 result["attacked_first"] = json!({ "attacks": r.attacks.len(), "harmful": bad });
             }
         }
+        text += &s.taken.told();
         Ok(Outcome { text, result, ..s.outcome(k.found) })
     }
 }
@@ -273,10 +279,13 @@ fn tested(s: &Sound, k: &mut Known, w: &mut Watch) -> Option<()> {
     }
     let plan = &*k.plan.insert(plan);
     // The device can be made without a jig.
-    k.jig = jig(d, layout, plan).unwrap_or_else(|why| {
-        why.0.into_iter().for_each(|x| k.found.push(Diag { severity: Severity::Warning, ..x }));
-        Vec::new()
-    });
+    match jig(d, layout, plan) {
+        Ok(solids) => k.jig = solids,
+        Err(why) => {
+            k.no_jig = why.0.into_iter().map(|x| Diag { severity: Severity::Warning, ..x }).collect();
+            k.no_jig.iter().for_each(|x| k.found.push(x.clone()));
+        }
+    }
     k.coverage = Some(take(covered(s, image, layout, plan, firmware, w), &mut k.found)?);
     Some(())
 }
@@ -360,6 +369,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     if let Some(paths) = drawn {
         let _ = writeln!(text, "{paths}");
     }
+    text += &s.taken.told();
     Outcome { text, result: b, images, ..s.outcome(k.found) }
 }
 
@@ -412,7 +422,7 @@ fn board(d: &Design, l: &Layout, outside: Option<&Outside>, weight: Option<&Weig
     let size: [f64; 3] = outside.map_or_else(|| d.size_mm().into(), |o| o.mm);
     let size = size.map(um);
     json!({
-        "width_mm": d.board.width_mm, "height_mm": d.board.height_mm, "outer_mm": outer, "size_mm": size, "mass_g": weight.map(|w| w.grams.map(um)), "vias": l.vias.len(),
+        "width_mm": d.board.width_mm, "height_mm": d.board.height_mm, "outer_mm": outer, "size_mm": size, "plugged_mm": outside.and_then(|o| o.plugged.as_ref()).map(|p| p.0.map(um)), "mass_g": weight.map(|w| w.grams.map(um)), "vias": l.vias.len(),
         "tallest": d.tallest().map(|p| &d.parts[p].path),
         "windows_mm": d.windows_mm().into_iter().map(window).collect::<serde_json::Map<_, _>>(),
         "lights_mm": d.lights_mm().into_iter().map(light).collect::<serde_json::Map<_, _>>(),
@@ -456,6 +466,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         door_mm: r.enclosure.as_ref().and_then(|e| e.door_screws).map(|s| s.length_mm),
         screw_mm: r.enclosure.as_ref().map(|e| e.screws.length_mm),
         jig: r.test.as_ref().is_some_and(|t| !t.jig.is_empty()),
+        no_jig: r.test.iter().flat_map(|t| &t.no_jig).map(report::with_help).collect(),
         case: r.enclosure.iter().flat_map(Enclosure::printed).map(|s| s.name.clone()).collect(),
         solids: solids::bodies(&s.solids, &r.assembled),
         untested: r.test.is_none(),
@@ -503,8 +514,11 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     if let Some(t) = &r.test {
         let found = serde_json::to_vec_pretty(&json!(t.coverage)).unwrap_or_default();
         p.add("report/coverage.json", "which assembly mistakes the test finds", found);
-        let plan = serde_json::to_vec_pretty(&sheet(d, l, &t.plan, &t.coverage)).unwrap_or_default();
-        p.add("test/plan.json", "what the jig does", plan);
+        let mut plan = sheet(d, l, &t.plan, &t.coverage);
+        if !t.no_jig.is_empty() {
+            plan["no_jig"] = json!(t.no_jig.iter().map(|x| &x.message).collect::<Vec<_>>());
+        }
+        p.add("test/plan.json", "what the test does", serde_json::to_vec_pretty(&plan).unwrap_or_default());
         p.add("test/test.py", "leads the operator through the test", include_bytes!("../operator/test.py").to_vec());
         for solid in &t.jig {
             p.solid("test", "part of the jig, printed", solid);
@@ -512,6 +526,9 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         if !t.jig.is_empty() {
             let text = jig_sheet::sheet(d, l, &t.plan, &t.coverage, &t.jig);
             p.add("test/jig.md", "how the jig is printed, put together and wired", text.into_bytes());
+        } else if !t.no_jig.is_empty() {
+            let text = jig_sheet::without(d, l, &t.plan, &t.coverage, &t.no_jig);
+            p.add("test/jig.md", "why there is no jig, and how to test without one", text.into_bytes());
         }
     }
     p.add("order.md", "how to order", nihilo_fab::order_sheet_with(d, l, d.limits.quantity, &beside).into_bytes());

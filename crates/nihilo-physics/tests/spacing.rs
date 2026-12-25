@@ -61,6 +61,21 @@ fn tracks_side_by_side() {
     }
 }
 
+/// A gate driver has twenty pairs of nets with 34 V between them, and one `clearance` made all of them.
+#[test]
+fn many_pairs_are_one_warning() {
+    let (d, l) = board(0.2, Copper(0));
+    let near = found(&d, &l, (0.0, 48.0), (0.0, 0.0)).0[0];
+    let gnd = net(&d, "GND");
+    let closer = Spacing { nets: (near.nets.0, gnd), gap_mm: 0.15, ..near };
+    let broken = Spacing { nets: (near.nets.1, gnd), gap_mm: 0.1, ..near };
+    let said = findings(&d, &PhysicsReport { spacings: vec![near, closer, broken], ..PhysicsReport::default() }).0;
+    assert_eq!(said.iter().map(|x| x.severity).collect::<Vec<_>>(), [Severity::Error, Severity::Warning]);
+    assert_eq!(said[1].subject, ["HV", "GND"]);
+    assert!(said[1].message.contains("0.15 mm") && said[1].message.ends_with("; the same goes for HV and LV"), "{}", said[1].message);
+    assert_eq!(said[1].data["others"][0]["numbers"]["gap_mm"], near.gap_mm);
+}
+
 /// Both swing from 0 to 48 V: they may do so together or in turns, and nobody knows.
 #[test]
 fn what_is_possible_is_no_error() {

@@ -51,4 +51,6 @@ part Bh1750 {
         keepout 1.6mm x 2mm
     }
     body 1.6mm x 2.6mm x 0.75mm color "#d8dcd8"
+    // How wide is an estimate: a lid 5 mm above it leaves it 30 degrees to every side.
+    opening window 6mm x 6mm at 0mm 0mm 0.75mm
 }

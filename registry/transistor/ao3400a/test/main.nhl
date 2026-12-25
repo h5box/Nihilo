@@ -1,0 +1,29 @@
+// A switch at the 4.5 V of its datasheet: 5 mA meet 19 mohm, and nothing is said of the gate.
+use passive
+use transistor/ao3400a
+use world/bench-supply
+
+device Switches {
+    net VDD 5V
+    net GATE 4.5V
+    net GND ground
+    q: Ao3400a
+    q.S -- GND
+    q.G -- GATE
+    VDD -- load: Res(1k) -- q.D
+    harness {
+        main: BenchSupply
+        main.P -- VDD
+        main.N -- GND
+        gate: BenchSupply
+        gate.P -- GATE
+        gate.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario conducts for 80ms {
+    set main.volts 5V
+    set gate.volts 4.5V
+    expect volts q.D 0.05mV..0.12mV from 1ms
+}

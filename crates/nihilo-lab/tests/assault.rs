@@ -74,10 +74,16 @@ const nh_model brushed = {.name = "brushed", .state_size = sizeof(motor), .power
 
 /// `sulks`: whether the motor stays off once it was; `key`: ohms behind the button that has to stop it.
 fn attacked(name: &str, sulks: u8, key: &str, only: &[&str]) -> RedteamReport {
+    attacked_with(name, sulks, key, &[], only)
+}
+
+/// The same with some words of the machine or of its panel replaced.
+fn attacked_with(name: &str, sulks: u8, key: &str, changes: &[(&str, &str)], only: &[&str]) -> RedteamReport {
     let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("assault-{name}"));
     let write = |path: &str, text: &str| {
         let file = root.join(path);
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        let text = changes.iter().fold(text.to_string(), |text, (from, to)| text.replace(from, to));
         std::fs::write(file, text).unwrap();
     };
     write("nihilo.toml", "[machine]\nname = \"table\"\n");
@@ -190,4 +196,32 @@ fn a_stop_that_does_not_stop() {
     assert_eq!(verdict(&r, "stop halt in turns"), (Verdict::Damaged, vec!["R016".to_string()]));
     let said: Vec<&str> = r.attacks[0].findings.iter().map(|f| f.message.as_str()).collect();
     assert!(said.len() == 2 && said[0].starts_with("drive/M is not cut") && said[1].contains("works on after `halt`"), "{said:?}");
+}
+
+/// The stop is on another board than the drive. What it cuts goes to the drive through a cable, or not at all: then the
+/// motor is driven on, and nothing on the board of the drive has said so.
+#[test]
+fn a_stop_on_another_board() {
+    let of = |r: &RedteamReport| -> Vec<(bool, String)> {
+        r.attacks[0].findings.iter().filter(|f| f.code == "R016").map(|f| (f.is_error(), f.message.clone())).collect()
+    };
+    const HERE: (&str, &str) = ("cuts drive/M", "cuts panel/M");
+    // It takes the current from the drive through the cable.
+    let r = attacked_with("cable", 0, "1mohm", &[HERE], &["stop"]);
+    assert_eq!(verdict(&r, "stop halt in turns"), (Verdict::Unharmed, vec![]));
+    // It should, and does not.
+    let r = attacked_with("weak", 0, "5ohm", &[HERE], &["stop"]);
+    assert!(of(&r).iter().any(|(error, text)| *error && text.contains("the drive of turn works on")), "{:?}", of(&r));
+
+    // It switches off something else.
+    let lamp = ("key: Key\nM -- rk: Ohms(1mohm) -- key.A", "key: Key\nV -- la: Ohms(1kohm) -- LAMP\nLAMP -- key.A");
+    let changes = [("cuts drive/M", "cuts panel/LAMP"), ("net M\nnet GND ground\nout", "net M\nnet LAMP\nnet GND ground\nout"), lamp];
+    let r = attacked_with("lamp", 0, "1mohm", &changes, &["stop"]);
+    assert_eq!(verdict(&r, "stop halt in turns"), (Verdict::Damaged, vec!["R016".to_string()]));
+    assert!(matches!(&of(&r)[..], [(true, text)] if text.ends_with("no stop cuts anything at it")), "{:?}", of(&r));
+    // And the motor had no supply when somebody pressed it.
+    let still = ("set panel/bench.volts 12V\n    expect speed turn 20rpm.. from 1s", "set panel/bench.volts 0V");
+    let r = attacked_with("still", 0, "1mohm", &[&changes[..], &[still]].concat(), &["stop"]);
+    assert_eq!(verdict(&r, "stop halt in turns"), (Verdict::Unknown, vec!["R016".to_string()]));
+    assert!(matches!(&of(&r)[..], [(false, text)] if text.starts_with("not judged")), "{:?}", of(&r));
 }

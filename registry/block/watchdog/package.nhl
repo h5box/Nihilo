@@ -19,9 +19,9 @@ module Watchdog {
     brief "vout is vin, 2.7 to 23 V, while a program toggles beat, 3 to 5 V at 50 Hz to 20 kHz; 0.1 to 0.4 s after the last edge it is off, whether beat stays high, low or open, and it returns with the next pulses. Toggle it in the main loop, not from a timer. It also opens when more than 3334 V / limit flows for 8 ms or at a short: 1 kohm 3.3 A, 2.2 kohm 1.5 A, 680 ohm 4.9 A; to close it again rest beat for a second. No protection against a reversed vin. Up to 1000 uF behind vout. A motor behind it loses its supply and runs out, it is not braked; not a safety function by itself, for a fuse that fails closed is not noticed"
     // 3334 V / limit: 1 kohm 3.3 A, 2.2 kohm 1.5 A, 680 ohm 4.9 A.
     param limit resistance 1k
-    port vin 12V
+    port vin
     port gnd ground
-    port vout 12V
+    port vout
     // From a pin with pulses of 3 V to 5 V, 50 Hz to 20 kHz.
     port beat
 

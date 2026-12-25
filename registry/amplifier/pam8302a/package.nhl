@@ -46,5 +46,6 @@ part Pam8302a {
         dual 8 pitch 0.65mm span 3.95mm pad 1.35mm x 0.45mm
         pin1 -2.3mm 1.6mm
     }
+    // No opening: what sounds is the loudspeaker that it drives.
     body 3mm x 3mm x 1.1mm color "#202020"
 }

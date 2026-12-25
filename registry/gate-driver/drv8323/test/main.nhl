@@ -66,6 +66,22 @@ scenario runs for 7ms {
     expect current stage.motor 1.5A..2.4A from 5.5ms
 }
 
+// An emergency stop: ENABLE falls, and 10 us later the inputs. A wire that touches ground afterwards finds a phase that nobody
+// drives any more: nothing but what the motor has left flows, where a bridge at work would give amperes.
+scenario stops-while-it-runs for 7ms {
+    set stage.bench.volts 24V
+    set stage.logic.volts 3.3V
+    set stage.cmd.enable 1
+    at 2ms set stage.cmd.run 1
+    at 2ms set stage.cmd.duty-a 55%
+    at 2ms set stage.cmd.duty-b 45%
+    at 5.8ms set stage.cmd.enable 0
+    at 5.81ms set stage.cmd.run 0
+    at 6.2ms set stage.short.closed 1
+    expect current stage.motor 1.5A..2.4A from 5.5ms to 5.8ms
+    expect current stage.short ..100mA from 6.3ms
+}
+
 // The levels at the gates, and what the amplifiers say at rest: half of VREF.
 scenario holds for 3ms {
     set stage.bench.volts 24V
@@ -135,6 +151,30 @@ scenario sleeps for 5ms {
     set stage.cmd.enable 1
     at 2ms set stage.cmd.enable 0
     expect current stage.u 10mA..14mA from 1.2ms to 2ms
+    expect current stage.u ..100uA from 4.5ms
+}
+
+// Whoever takes ENABLE away while the bridge switches has an open bridge 50 us later: a phase that touches the supply then
+// finds no way through the motor. Were the mean of the last pulses still there, 10 A would flow.
+scenario lets-go for 7ms {
+    set stage.bench.volts 24V
+    set stage.cmd.enable 1
+    at 2ms set stage.cmd.run 1
+    at 2ms set stage.cmd.duty-a 55%
+    at 2ms set stage.cmd.duty-b 45%
+    expect current stage.motor 1.5A..2.4A from 5.5ms to 5.95ms
+    at 6ms { set stage.cmd.run 0; set stage.cmd.enable 0 }
+    at 6.2ms set stage.source.closed 1
+    expect current stage.motor ..10mA from 6.3ms
+}
+
+// ENABLE falls and VREF with it, as when a controller loses its supply: the amplifiers do not stand above VREF.
+scenario logic-fails for 5ms {
+    set stage.bench.volts 24V
+    set stage.logic.volts 3.3V
+    set stage.cmd.enable 1
+    at 2ms set stage.cmd.enable 0
+    at 2ms set stage.logic.volts 0V over 1ms
     expect current stage.u ..100uA from 4.5ms
 }
 

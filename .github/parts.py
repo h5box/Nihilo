@@ -23,6 +23,9 @@ PARTS = {
 }
 # Test programs of the program: `chain` plays whole devices from source to factory.
 CHAIN = ["chain", "operator"]
+# Tests of half an hour, which are ignored elsewhere: a motor calibrated by the tool and the firmware of its maker, and a
+# whole arm beside MuJoCo.
+LONG = {"foreign firmware": "moteus", "whole arm": "arm6"}
 # Test programs of the simulator with the most to do, about half of its time: the drivers and libraries of whole chips.
 CHIPS = ["drivers", "models", "krc", "machine_bus", "stm32_library"]
 PACKAGES = "packages"
@@ -65,8 +68,10 @@ def everything():
     include.append({"part": "simulator", "run": both([of_program(quick, " --lib --bins", "nihilo-native"), doc])})
     include.append({"part": "simulator, chips", "run": of_program(chips, crate="nihilo-native")})
     chain = [t for t in programs() if t in CHAIN]
-    rest = [t for t in programs() if t not in CHAIN and t != PACKAGES]
+    rest = [t for t in programs() if t not in CHAIN + [LONG["foreign firmware"], PACKAGES]]
     include.append({"part": "whole chain", "run": of_program(chain)})
+    for name, test in LONG.items():
+        include.append({"part": name, "run": f"{TEST} --release -p nihilo --test {test}{SAY} --include-ignored"})
     include.append({"part": "program", "run": both([of_program(rest, " --lib --bins"), f"{TEST} -p nihilo --doc{SAY}"])})
     if PACKAGES in programs():
         for i, some in enumerate(shares(), 1):
