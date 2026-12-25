@@ -70,8 +70,10 @@ Tmc2209,esd-hbm,,,1kV,72
 # Tmc2208: ordering table "temperature range"; the operational range p68 calls -40 to 125 C junction temperature
 # Tmc2208: "logic input voltage"; relative to VCC_IO; pins not named
 Tmc2208,ambient,,-40C,125C,79
+Tmc2208,absolute,CLK DIAG DIR ENN INDEX MS1 MS2 PDN_UART STEP,-0.5V,,68
 Tmc2208,over-supply,CLK DIAG DIR ENN INDEX MS1 MS2 PDN_UART STEP,,0.5V,68
 # Tmc2209: ordering table "temperature range"; the operational range p72 calls -40 to 125 C junction temperature
 # Tmc2209: "logic input voltage"; relative to VCC_IO; pins not named
 Tmc2209,ambient,,-40C,125C,81
+Tmc2209,absolute,CLK DIAG DIR ENN INDEX MS1_AD0 MS2_AD1 PDN_UART SPREAD STDBY STEP,-0.5V,,72
 Tmc2209,over-supply,CLK DIAG DIR ENN INDEX MS1_AD0 MS2_AD1 PDN_UART SPREAD STDBY STEP,,0.5V,72

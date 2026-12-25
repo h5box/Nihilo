@@ -9,8 +9,8 @@ use model/ignored
 part Tmc2208 {
     class other
     brief "Trinamic TMC2208, silent driver for a stepping motor, 1.2 A rms at 36 V, one-wire port, QFN-28"
-    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V; max 10mA }
-    cell out { supply VCC_IO; drive 100ohm; max 10mA; over-supply 0.5V }
+    cell logic { supply VCC_IO; vih 0.7; vil 0.3; absolute -0.5V..; over-supply 0.5V; max 10mA }
+    cell out { supply VCC_IO; drive 100ohm; max 10mA; absolute -0.5V..; over-supply 0.5V }
     pin 1 OB2 passive
     pin 2 ENN input cell logic rests high required
     pin 3 18 GND ground
@@ -130,8 +130,8 @@ part Tmc2208 {
 part Tmc2209 {
     class other
     brief "Trinamic TMC2209, silent driver for a stepping motor, 1.4 A rms at 29 V, one-wire port, QFN-28"
-    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V; max 10mA }
-    cell out { supply VCC_IO; drive 100ohm; max 10mA; over-supply 0.5V }
+    cell logic { supply VCC_IO; vih 0.7; vil 0.3; absolute -0.5V..; over-supply 0.5V; max 10mA }
+    cell out { supply VCC_IO; drive 100ohm; max 10mA; absolute -0.5V..; over-supply 0.5V }
     pin 1 OB2 passive
     pin 2 ENN input cell logic rests high required
     pin 3 18 GND ground
