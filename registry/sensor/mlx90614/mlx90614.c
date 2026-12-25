@@ -112,8 +112,9 @@ static uint16_t kelvin(double celsius) {
 static void measure(nh_part *p, chip *c) {
     double own = knob(p, STIM_TEMPERATURE, -40, 125), e = knob(p, STIM_EMISSIVITY, 0, 1);
     double width = knob(p, STIM_WIDTH, 0, 1e4), length = knob(p, STIM_LENGTH, 0, 1e4);
-    double target = covered(width, length, knob(p, STIM_DISTANCE, 1, 1e4));
-    if (!c->told && width >= 1e4 && length >= 1e4)
+    bool all = width >= 1e4 && length >= 1e4;
+    double target = all ? 1 : covered(width, length, knob(p, STIM_DISTANCE, 1, 1e4));
+    if (!c->told && all)
         nh_note(
             p,
             "no scenario says how large the target is, so it fills the whole view: set `width`, `length`, `distance`");
