@@ -230,6 +230,8 @@ overshoots.
   through a resistor of its own, ends the pulses. When the line has been open for 4 ms the firmware looks whether the
   other way has worked, and does not start again otherwise (fault 15). So open the line now and then: a stop that is
   never used does not tell that half of it is broken;
+  Each joint loads the line with 18 kohm. Whoever drives it pulls it down with 2 kohm or less as well: then no broken
+  joint can hold up a line that is open for the others.
   It is a single line all the same: a machine that can hurt somebody needs a switch in its supply as well.
 
 The lamp, in each second:

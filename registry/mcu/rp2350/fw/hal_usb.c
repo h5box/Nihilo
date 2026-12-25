@@ -39,6 +39,7 @@
 #define PULLUP_EN BIT(16)
 #define EP0_INT_1BUF BIT(29)
 #define SIE_STATUS USB(0x50)
+#define LINE_STATE (3u << 2)
 #define SUSPENDED BIT(4)
 #define SETUP_REC BIT(17)
 #define BUS_RESET BIT(19)
@@ -53,7 +54,8 @@
 #define VBUS_DETECT BIT(2)
 #define VBUS_DETECT_OVERRIDE_EN BIT(3)
 #define INTE USB(0x90)
-enum { INT_BUFF_STATUS = 1 << 4, INT_BUS_RESET = 1 << 12, INT_SETUP_REQ = 1 << 16 };
+#define INTS USB(0x98)
+enum { INT_BUFF_STATUS = 1 << 4, INT_BUS_RESET = 1 << 12, INT_DEV_SUSPEND = 1 << 14, INT_SETUP_REQ = 1 << 16 };
 enum { IRQ_USBCTRL = 14 };
 
 /* An endpoint and its direction, in the order of BUFF_STATUS. The last is part of the class and never says anything. */
@@ -62,6 +64,7 @@ enum { PACKET = 64, NOTIFY_PACKET = 8 };
 static const uint16_t buffer[ENDPOINTS] = {0x100, 0x100, 0x180, 0x1c0, 0x200};
 
 #define PATIENCE_US 20000u
+#define GIVEN_UP_MS 1000u /* between two attempts of a computer it is quiet for less */
 
 typedef struct {
     uint8_t bytes[512]; /* a power of two */
@@ -72,11 +75,13 @@ static uint32_t going; /* bytes of to_host that lie in the buffer of the endpoin
 static bool sending;   /* there is a packet in it, if only an empty one */
 /* The other endpoint has its buffer, or has filled it and nobody has looked yet: AVAILABLE goes out before that. */
 static bool receiving;
-static bool last_was_full; /* the last packet was: an empty one has to end the text */
-static volatile bool open; /* configured by the computer */
-static bool deaf;          /* the computer did not fetch in time */
-static uint32_t odd;       /* a bit for each endpoint whose next packet is a DATA1 */
-static uint32_t halted;    /* and for each that the computer has stopped */
+static bool last_was_full;           /* the last packet was: an empty one has to end the text */
+static volatile bool open;           /* configured by the computer */
+static volatile bool tried;          /* it has begun with the device and not come to its end */
+static volatile uint32_t quiet_from; /* ms: since it reset the device, sent it to sleep or woke it */
+static bool deaf;                    /* the computer did not fetch in time */
+static uint32_t odd;                 /* a bit for each endpoint whose next packet is a DATA1 */
+static uint32_t halted;              /* and for each that the computer has stopped */
 
 static struct {
     const uint8_t *data;
@@ -270,6 +275,7 @@ static void configure(uint32_t value) {
     odd &= BIT(ANSWER) | BIT(REQUEST); /* the answer to this very request is still to come */
     halted = 0;
     open = value;
+    tried = tried && !value;
 }
 
 /* Which of them the computer means, or ENDPOINTS */
@@ -437,6 +443,12 @@ void USBCTRL_IRQ_IRQHandler(void) {
     if (why & BUS_RESET) {
         io_put(SIE_STATUS, BUS_RESET);
         bus_reset();
+        tried = true;
+        quiet_from = hal_millis();
+    }
+    if (io_get(INTS) & INT_DEV_SUSPEND) {
+        io_put(SIE_STATUS, SUSPENDED); /* ends the interrupt; the bit itself follows the bus */
+        quiet_from = hal_millis();
     }
     if (why & SETUP_REC) {
         io_put(SIE_STATUS, SETUP_REC); /* first: if another one comes it is read next time */
@@ -457,7 +469,7 @@ void hal_usb_init(hal_usb port) {
     (void)port;
     to_host.head = to_host.tail = from_host.head = from_host.tail = 0;
     going = odd = halted = 0;
-    last_was_full = sending = receiving = open = deaf = false;
+    last_was_full = sending = receiving = open = deaf = tried = false;
     io_set(RESETS_RESET, BIT(RESET_USBCTRL));
     block_on(RESET_USBCTRL);
     for (uint32_t at = 0; at < 0x100; at += 4)
@@ -465,14 +477,24 @@ void hal_usb_init(hal_usb port) {
     io_put(USB_MUXING, TO_PHY | SOFTCON);
     io_put(USB_PWR, VBUS_DETECT | VBUS_DETECT_OVERRIDE_EN); /* no pin looks after it */
     io_put(MAIN_CTRL, CONTROLLER_EN);                       /* and the pins let go of the state that they had */
-    io_put(INTE, INT_BUFF_STATUS | INT_BUS_RESET | INT_SETUP_REQ);
+    io_put(INTE, INT_BUFF_STATUS | INT_BUS_RESET | INT_DEV_SUSPEND | INT_SETUP_REQ);
     irq_enable(IRQ_USBCTRL, FIRST_BUSES);
     io_put(SIE_CTRL, EP0_INT_1BUF | PULLUP_EN);
+}
+
+bool hal_usb_given_up(hal_usb port) {
+    (void)port;
+    uint32_t old = io_irq_off(), now = io_get(SIE_STATUS);
+    /* A shorted wire keeps both low, as a reset does, but none lasts so long. That is no sleep for this chip. */
+    bool alone = tried && (now & SUSPENDED || !(now & LINE_STATE)) && hal_millis() - quiet_from > GIVEN_UP_MS;
+    io_irq_restore(old);
+    return alone;
 }
 
 void hal_usb_replug(hal_usb port) {
     (void)port;
     io_clear(SIE_CTRL, PULLUP_EN); /* by which the computer sees the device */
+    tried = false;
     hal_delay_us(10000);
     io_set(SIE_CTRL, PULLUP_EN);
 }
