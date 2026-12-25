@@ -262,6 +262,9 @@ enum ValveKind {
     HighInput,
 }
 
+/// Two nodes that something joins while these valves are open.
+type Joint = ([usize; 2], Vec<usize>);
+
 struct Resistor {
     ends: [usize; 2],
     ohms: f64,
@@ -339,7 +342,7 @@ struct Circuit {
     /// What something moves without end.
     moving: BTreeSet<usize>,
     /// For the gates of P channels whose sources move, by gate and source: what joins them with a capacitor, and through which valves.
-    slow: BTreeMap<(usize, usize), Vec<([usize; 2], Vec<usize>)>>,
+    slow: BTreeMap<(usize, usize), Vec<Joint>>,
     /// Supplies that somebody can join with ground by hand. They have too little then for the chips that live on them, and
     /// yet some.
     shorted: BTreeSet<usize>,
@@ -2407,7 +2410,7 @@ impl Circuit {
         ends.into_iter().any(|ends| ends.iter().any(|n| round.contains(n)))
     }
 
-    fn slow(&self) -> BTreeMap<(usize, usize), Vec<([usize; 2], Vec<usize>)>> {
+    fn slow(&self) -> BTreeMap<(usize, usize), Vec<Joint>> {
         let mut slow = BTreeMap::new();
         let below = self.valves.iter().filter(|v| v.kind == ValveKind::Below && self.moving.contains(&v.source)).collect::<Vec<_>>();
         if below.is_empty() {
