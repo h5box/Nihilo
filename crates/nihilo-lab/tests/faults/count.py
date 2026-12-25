@@ -1,10 +1,21 @@
-"""Counts the single faults of a device: from `check --netlist --json` and the packages.
+"""Counts what can break in a device, one thing at a time: the referee of `src/faults/list.rs`, whose rules it follows without its code.
 
-The rules are those of section 3 of spec.md. Not a netlister: what the netlist names is taken as it is.
+It reads the netlist as `check` prints it, and the packages as text. A device of this directory and its list in `names/`:
 
-    python3 -I count.py [--list] netlist.json DIRECTORY..     packages, and the source for parts of its own
+    nihilo -C DEVICE check --netlist --json > netlist.json
+    python3 -I count.py --list netlist.json ../../../../registry DEVICE > names/DEVICE.txt
 
-`--list` prints every fault by its name, and `= NAME` behind those that make a circuit that is in the list already.
+`--list` prints every fault by its name, and `= NAME` behind those that make a circuit that is in the list already. Without it: how many of each
+kind. When the two disagree, neither is right by itself: look which of them breaks a rule.
+
+- An element fails in the ways of MODES. The name says which one only where a part has several.
+- The gate or base of a transistor comes off. So does each pin of a chip that has more than three, and it touches ground or the chip's supply.
+- Neighbouring pads of a part with three pins or more touch: closer than 1.4 mm, and no third pad is closer to both.
+- Each contact of a connector opens, and the plug comes out. The wires of one thing outside touch, any two of up to four, of more only neighbours; one
+  that arrives at no connector breaks. A source outside does neither.
+- A controller hangs, stands still, restarts, runs at half or twice its clock. A sensor keeps its value, is silent, or wrong to either side.
+- A part beside the board breaks only as its package says: `fails lost at 1 ".."`.
+- Two faults that join the same nets are one circuit.
 """
 import json, os, re, sys, math
 from collections import Counter, defaultdict
@@ -65,8 +76,7 @@ def parts_of(files):
             d["pins"] = pins
             model = inner(body, "model")
             d["elements"] = [(k, n) for k, n in re.findall(r"(?:^|[;\n{])\s*(" + "|".join(KINDS) + r")\s+(\w+)\b", model)]
-            d["behavior"] = bool(re.search(r"(?m)^\s*behavior\b", body))
-            d["rated"] = bool(re.search(r"theta-ja", body))
+            d["stuck"] = re.findall(r'(?:^|[;\n])\s*fails\s+([\w\-]+)\s+at\s+([\w.+\-%]+)', body)
             pads = []
             foot = inner(body, "footprint")
             for m in re.finditer(r"pad\s+(\w+)\s+(?:(tht)\s+)?(\w+)\s+([\d.]+)mm(?:\s*x\s*([\d.]+)mm)?\s+at\s+(-?[\d.]+)mm\s+(-?[\d.]+)mm", foot):
@@ -153,6 +163,8 @@ def count(defs, parts, nets, functions, cables):
         path = p["path"]
         if d is None:
             print("  no definition:", p["type"]); continue
+        for what, value in d["stuck"]:
+            add("as its package says", path, ("stuck", path, what, value), f"{path} {what} at {value}", False)
         if path in outside:
             plugs = lambda w: {x.rsplit(".", 1)[0] for x in net_of[path + "." + w]["pins"] if classes.get(x.rsplit(".", 1)[0]) in ("connector", "cable")}
             ends = [w for w in outside[path] if around(net_of[path + "." + w]) - {"harness", "test-point", None}]
@@ -233,6 +245,7 @@ if __name__ == "__main__":
     if "--list" in sys.argv:
         for name, same in count.names:
             print(name + (" = " + same if same else ""))
+        sys.exit()
     print(netfile.split("/")[-1], "real parts", len(real), "nets", len(n["nets"]))
     for k, v in sorted(rows.items()):
         print("  %5d  %s" % (v, k))
