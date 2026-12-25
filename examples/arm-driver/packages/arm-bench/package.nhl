@@ -33,6 +33,7 @@ part Leader {
     stimulus connected 1 0..1 "cable plugged in"
     stimulus open 1 0..1 "a program has opened the serial port and reads it"
     stimulus restart 0 0..1 "RTS without DTR, with which programs that load firmware reset the device"
+    stimulus loader 0 0..1 "a program that loads firmware holds the device in its loader, and restarts it at the end"
     stimulus program 1 0..1 "0: the serial port is for whoever sits at the terminal"
     stimulus go 0 0..1 "1 while it moves the arm: from where it is up and back again in 2 s"
     stimulus tell 0 0..1 "1 while it says every goal, in steps from 0 to 4095"
