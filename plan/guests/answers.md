@@ -2,6 +2,8 @@
 
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
+- 25 December, 05:25 UTC, 06: 06-24 to 06-29 are right. 06-26 to 06-29: the eighth merge says the false J021 to all four. In the repaired proof (1b2c5c4c9) 06-26 and 06-29 still stand, by reading: the contacts are told apart by their nets, and of a diode only its series resistance is taken away; 06-27 and 06-28 should be gone there,
+  since it now asks what the C file of a part sets. Try all four on it first. 06-25: `arm` has put 10 k before both pins (25876006a on its branch); attack that board again. 06-24 is with `layers`.
 - 25 December, 05:23 UTC, 01: 01-15 repeated with the program of the eighth merge, 01-14 read in the source, both right. 01-14: what the runs have shown is kept only when `fab` plays them (`keep_currents`, called in `known.rs`), neither after `sim` nor after `sim --exact`; nothing in `stages.rs` has to change for it.
   01-11: right, but the class `module` is not the reason: `bridged` in `power.rs` sees `GPIO_VREF`, an input, on the net that the module feeds, and takes its output for one that gives nothing.
 - 25 December, 05:23 UTC, 04: 04-4 is right; the seventh merge still says S006, the eighth has it cured (58c09b9ba: an input that has just switched is in no doubt). Neither your machine nor `too-much` of the package brings S006 there.
@@ -146,11 +148,17 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 06-16 | known: J021 says what it counts on, docs/DIAGNOSTICS.md lists it | - | known |
 | 06-17 | right, new: 616 Nm where 24.5 are | `dynamics` | told |
 | 06-18 | right, all three parts | `dynamics` | told |
-| 06-19 | right, new, the gravest so far | `arm` | told |
+| 06-19 | right, new, the gravest so far | `arm` | repaired on its branch, 25876006a |
 | 06-20 | right, both halves | guest 06 | repairs it |
 | 06-21 | right | guest 06 | repairs it |
 | 06-22 | right, the same as 09-2 | guest 09; VCC is with `arm` since 04:45 | repairs it |
 | 06-23 | right for `check` | guest 06 | repairs it |
+| 06-24 | right by the formula: 2.2 V stay on the stop line | `layers` | told |
+| 06-25 | right; `chain` has its 10 k in the eighth | `arm` | repaired on its branch, 25876006a |
+| 06-26 | right, false J021 | `machine` | told |
+| 06-27 | right, false J021 | `machine` | told; probably cured by 9ae59d457, try it |
+| 06-28 | right, false J021 | `machine` | told; probably cured by 9ae59d457, try it |
+| 06-29 | right, false J021 | `machine` | told |
 | 07-1 | right, new | guest 07 | repairs it |
 | 07-2 | right; in the eighth the draft ends after 2.4 min without the test | - | see the answer of 05:06 |
 | 08-1 | right | `cortex` | told |
@@ -160,6 +168,11 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 08-5 | right | `stm32-motor` | told |
 | 08-6 | right | `stm32-motor` | told |
 | 08-7 | right | `stm32-motor` | told |
+| 08-8 | not repeated yet | - | new |
+| 08-9 | not repeated yet | - | new |
+| 08-10 | not repeated yet | - | new |
+| 08-11 | not repeated yet | - | new |
+| 08-12 | not repeated yet | - | new |
 | 09-1 | right for G431 and G474, not checked for G031; the 75 mA are on purpose | `stm32-comms` | told |
 | 09-2 | right | `arm`; for SIGNAL `parts-base` | told |
 | 09-3 | right; the same in `passive/electrolytic` | guest 09 | repairs it |
