@@ -55,8 +55,8 @@ machine Arm {
 }
 ```
 
-Stretched out level and empty it asks 2.9 Nm of the shoulder and 0.4 Nm of the elbow; the motor can give 3.7 Nm for
-long and 8 Nm for a short while.
+Stretched out level and empty it asks 2.9 Nm of the shoulder and 0.4 Nm of the elbow; with 10 A in its motor, for long,
+a drive gives 3.0 Nm, and 6.1 Nm for a short while with 20 A, if its gear loses 22 % as `examples/arm6` takes it.
 
 The drive turns its output the other way round than its motor, 15 to 1: `drive .. ratio -15`, and the firmware has to know it, too.
 

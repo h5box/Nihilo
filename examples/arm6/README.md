@@ -7,15 +7,16 @@ The simulation runs the firmware of all four boards, each on its own chip in its
 **Before anybody orders or connects anything**
 
 - **Nobody has built it.** Every number here is computed.
-- **It falls when it is stopped.** The button takes the force from all six joints, and there is no brake. Stopped on its way the
-  shoulder fell from 9 to 62 degrees in 0.4 s, faster and faster. So do a missing supply and a broken cable. Hold the arm or let it rest on something
-  before you press the button to work at it, and keep hands and faces out of its reach: a drive weighs 1.6 kg.
+- **It falls when it is stopped, and it hits hard.** The button takes the force from all six joints, and nothing brakes them: there is no brake, and a motor without its bridge turns
+  freely. Pressed on the way of the scenario `stop`, the hand comes down on the table 0.55 s later with 4 m/s and 3.8 J, as much as 0.4 kg dropped from a metre; let go at rest 10 degrees beside upright
+  with nearly as much, stretched out level after 0.18 s with 2.4 m/s and 1.3 J. **No hand and no face below it or beside it, ever, and least of all when you press.** So do a missing supply and a
+  broken cable. Hold the arm or let it rest on something before you press the button to work at it.
 - **What the button does and what nobody knows about it.** `nihilo check` looks for a way on which the gate drivers of the three big joints could stay on while the button is
   pressed, through every part and every pin whatever the firmware does with it, and finds none (J021). It lists what the stop rests on: a contact that welds or one of these parts
   that breaks, and it stops nothing. The three servos of the wrist are not in that proof; the simulation shows that they let go. The button has one channel and belongs to no safety category. What else goes wrong with it
   stands in `hub/README.md`.
 - **It does not feel you.** A joint gives up to 8 Nm, 67 N at the end of a link of 120 mm. When something held the elbow, the hub gave up after 110 ms; until then it
-  pushed, and the blow that stops the rotor was three times as strong for a moment.
+  pushed. How hard the blow is that stops the rotor nobody has computed: `sim` takes the gears as rigid and says that its number for that is none (J027).
 - **It does not know its place after the supply was gone.** Somebody has to put it into a known pose and tell it. A wrong `here` is a wrong arm.
 - Nothing keeps the links from running into each other or into the table. `nihilo sim` lets them pass through each other and says so afterwards (J026); of the table it knows nothing.
 
@@ -60,10 +61,12 @@ gears of a real arm are those of the source: both sides read them from there.
 | aside | ±80° | 1.2 rad/s | a third of 3 Nm | 0.04 Nm |
 | roll | ±150° | 1.2 rad/s | a third of 3 Nm | - |
 
-`nihilo -C examples/arm6 motion` computes the last column and writes the bodies for MuJoCo and as URDF. The motor of a drive gives 3.7 Nm for long and 8 Nm for a
-short while (`registry/link/arm-mj5208/README.md`). That leaves about 0.24 kg at the last disc for long, stretched out, and 0.5 kg for moments.
+`nihilo -C examples/arm6 motion` computes the last column and writes the bodies for MuJoCo and as URDF. 8 Nm are what the motor makes, times 15; the gears are
+taken to lose 22 % of it. With 10 A, which the board bears for long, 3.0 Nm come out of a gear. **Stretched out level the arm lifts itself for long and nothing else: 0.03 kg at the last disc.** With 20 A, for
+seconds, it is 6.1 Nm, and 0.5 kg leave something to speed up with. Standing still is easier, for then the friction of the gears helps.
 
-`hub/fw/hub.c` allows the shoulder ±100° and the elbow ±150°: in this arm the elbow meets a wrist that is turned aside beyond 100°. Nobody stops it there but you.
+`hub/fw/hub.c` allows more than the bodies do: the elbow 150° instead of 100°, where it meets a wrist that is turned aside, nod 100° instead of 90°, aside 100° instead of 80° and roll 170° instead of 150°.
+Nobody stops them there but you.
 
 ## What is not modelled
 
@@ -80,20 +83,21 @@ short while (`registry/link/arm-mj5208/README.md`). That leaves about 0.24 kg at
 
 The four boards as `nihilo fab` packs them in `hub` and in `examples/joint24`:
 
-| Board | Size | Parts for one, bought for five |
+| Board | Size | Parts on one, bought for five |
 |---|---|---|
-| hub | 90 x 60 mm, 4 layers, 150 parts | 205 USD |
-| joint, three times | 76 mm round, 4 layers, 117 parts | 103 USD |
+| hub | 90 x 60 mm, 4 layers | 20 USD |
+| joint, three times | 76 mm round, 4 layers | 29 USD each |
 
 `nihilo fab --draft` lays out both with every connection, and KiCad's own rule check finds nothing in either (25 December 2026, `--effort 1`). What the tests of the finished boards find has not
-been counted. Beside the boards:
+been counted. `nihilo check` in `hub` says 205 USD and in `examples/joint24` 103 USD: they count the button and three servos, and the motor, which stand here:
 
 | Pieces | What | Price |
 |---:|---|---|
 | 3 | motor mj5208, mjbots | 74 USD each, 24 December 2026 |
 | 3 | servo STS3215-C018, 12 V, with a disc on both ends | 29 USD each |
 | 1 | supply 24 V, 10 A, with a limit of its own | |
-| 1 | emergency stop with a contact that opens | |
+| 1 | emergency stop with a contact that opens | 97 USD |
+| 3 | thermistor 10 kΩ at 25 °C, B 3988 K, with two wires, for the motor, which has none: without it a board reports fault 8 and its motor does not run | |
 | 3 | magnet 6 mm x 2.5 mm, magnetized across | |
 | | bearings, pins, inserts, screws | `build/solids/machine.md` counts them |
 
@@ -108,13 +112,16 @@ twisted. They have to go around the axes with a loop: the lengths are estimates,
 ## The first time
 
 1. The hub alone: `hub/README.md`, "First switch-on".
-2. One joint at a time, motor on the bench without gear and arm, supply limited to 1 A. Give its program its number: `NUMBER` 1, 2, 3 in `examples/joint24/hw/main.nhl`; two with the
-   same number answer at once and neither is understood.
-3. Its calibration, while the rotor turns freely by two turns and a little: `do 1 2 0`. It takes five seconds and is kept. `get 1 64` to `get 1 69` tell it.
+2. One joint at a time, motor on the bench without gear and arm, supply limited to 1 A. Glue the thermistor to the motor and put its two wires into the board. The bus goes from the hub to this board alone: all
+   boards are number 1 as they come, and two with the same number answer at once and neither is understood. In lines to the hub, here for the shoulder, number 2:
+   `set 1 14 1`, the gear turns the other way round than the motor; `set 1 4 400ccccd`, no push above 2.2 rad/s; `set 1 1 2`, its number from now on; `do 2 5 0`, keep all that. The base stays number 1 and needs
+   `do 1 5 0`, the elbow becomes 3. In the simulation `hw/main.nhl` says the same with `NUMBER`, `REVERSED` and `SPEED_MAX`.
+3. Its calibration, while the rotor turns freely by two turns and a little: `do 2 2 0`. It takes five seconds and is kept. `get 2 64` to `get 2 69` tell it.
 4. The button, before there is an arm: press it while a motor turns. The hub has to say `stopped: the stop is pressed`, and the motor has to run out freely.
 5. Now the bodies. Screw the foot to the table: stretched out, the arm can tip it.
-6. Lay the arm where nothing can fall, upright or on a support. `here 0 0 0` tells the three drives that all axes are at 0: the
-   arm stands upright. `where` has to agree with what you see, also after you have moved each joint by hand: the signs as well.
+6. Stand the arm upright, all axes at 0, and let somebody or something hold it. **Once**, after it was put together: `do 1 4 0`, `do 2 4 0`, `do 3 4 0`. The boards keep how the magnets sit, which are glued at any angle; without
+   that all that follows is wrong by up to 12 degrees, each joint by its own. After every power-up, upright: `here 0 0 0`; it has to be right within 10 degrees, the encoder knows the rest. `where` has to agree with what
+   you see, also after you have moved each joint by hand, the signs as well. A joint with the wrong sign: `set N 14 0`, `do N 5 0`, and this step again.
 7. `start` holds it. Then small steps: `go 2 0 0 0 0 0`, one joint after the other, a hand at the button.
 8. `watch 200` makes the arm rest when the computer says nothing for 200 ms.
 
