@@ -44,6 +44,10 @@ blinds the barrier: 47.7 °C after eight seconds, and 0.8 K more each second. Ne
 What was changed after the verdict, by us and not by a judge: 220 kohm in that line, 100 nF at the pin for the converter, and `safety { temperature glove ..46.5C }`, which lets `nihilo -C
 examples/blind/hand-warmer redteam mad` try every way in which firmware can go mad against the hottest that the second barrier may let the plate get. Without the resistor that finds 47.55 °C, with
 100 kohm 46.89 °C, and with 220 kohm it holds; the 10 kohm first thought of here were too few. One warning stays: with all pins held high the plate passes the 44 °C that sound
-firmware keeps. The firmware got one line, `button_counts_start(&key)`: it switches its own supply on through the button, and the button's driver no longer counts one that is down when it starts.
+firmware keeps.
+
+The same `safety` lets `nihilo faults` break every part once, and that found one more way: when the two pins of the controller beside each other, for the heater and for the look at its cold end, are shorted to the
+supply inside of the chip and the firmware has switched the device off, the heater's own voltage kept the thermostat's supply so low that it saw nothing and its switch stayed on: 51.6 °C. 100 kohm instead of 10 at the
+second pin cure it. The firmware got one line, `button_counts_start(&key)`: it switches its own supply on through the button, and the button's driver no longer counts one that is down when it starts.
 
 A lithium cell in a glove is not harmless, whatever a simulation says.

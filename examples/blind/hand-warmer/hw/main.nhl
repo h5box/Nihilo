@@ -198,7 +198,8 @@ device Handwarmer {
     mcu.in(charging) -- chg.CHRG
     mcu.in(full) -- chg.STDBY
     mcu.out(heat) -- rdrive: Res(100) -- GATE
-    mcu.in(sense, pin: PC6) -- rsense: Res(10k) -- COLD
+    // 100k: with 10k the heater itself keeps VSYS half alive through two shorted pins, and the thermostat then sees nothing.
+    mcu.in(sense, pin: PC6) -- rsense: Res(100k) -- COLD
     net PLATE
     VSYS -- tp: Ntc10k -- PLATE -- rp: Res(5.1k) -- GND
     mcu.adc(plate) -- PLATE
@@ -270,6 +271,7 @@ device Handwarmer {
     safety {
         temperature glove ..46.5C
         accidents second-thermostat     // there the first barrier is off already, by command: only the second is left
+        exclude glove.VS open "a wire of the simulated hand: the device has none"
     }
 
     limits {
