@@ -735,6 +735,39 @@ fn add_names_the_module_that_feeds_a_chip() {
     assert!(wires.contains(&"brain.mcu.out(disk_cs) -- disk.CS".to_string()), "{card:#}");
 }
 
+/// Whatever is added, the device compiles afterwards, or nobody could add the next part.
+#[test]
+fn add_leaves_open_what_only_a_person_knows() {
+    let dir = two_supplies("asked");
+    nihilo(&dir.0, &["add", "mcu/ch32v003", "--name", "mcu"]);
+    let y = nihilo(&dir.0, &["add", "crystal/yxc-3225", "--name", "y"]);
+    assert_eq!(first_added(&y, "wrote"), [""; 0], "{y:#}");
+    assert_eq!(first_added(&y, "open"), ["y: Crystal3225(hertz: ..)"]);
+    let clamp = nihilo(&dir.0, &["add", "diode/bus-clamp"]);
+    let open = first_added(&clamp, "open");
+    assert_eq!(first_added(&clamp, "wrote"), [""; 0], "{clamp:#}");
+    assert!(open[0].starts_with("busclamp: BusClamp(\"") && open[0].contains("PESD2CAN"), "{open:?}");
+}
+
+/// The pins of a part tell what goes where, more than their ranges and the names of a port do.
+#[test]
+fn add_reads_the_pins_of_a_part() {
+    let dir = two_supplies("pins");
+    nihilo(&dir.0, &["add", "mcu/ch32v003", "--name", "mcu"]);
+    // The lower supply of this switch may be ground, and here there is no other.
+    let switch = nihilo(&dir.0, &["add", "analog/multiplexer", "--type", "Mux4051", "--name", "choose"]);
+    assert_eq!(switch["ok"], true, "{switch:#}");
+    assert!(first_added(&switch, "wrote").contains(&"GND -- choose.VEE".to_string()), "{switch:#}");
+    // It makes 3.3 V by itself, which it cannot do from 3.3 V.
+    let hub = nihilo(&dir.0, &["add", "comms/usb-hub", "--name", "hub"]);
+    assert!(first_added(&hub, "wrote").contains(&"VBUS -- hub.V5".to_string()), "{hub:#}");
+    // It names its pins as a controller does: what one sends the other hears.
+    let node = nihilo(&dir.0, &["add", "world/serial-node", "--type", "SerialNode", "--name", "far"]);
+    let wires = first_added(&node, "wrote").join("\n");
+    assert!(wires.contains("mcu.uart(far).tx -- far.RX\nmcu.uart(far).rx -- far.TX"), "{node:#}");
+    assert!(!news(&node).iter().any(|f| f.contains("C007")), "{node:#}");
+}
+
 /// Two that change the source at the same time take turns, and neither loses the other's part.
 #[test]
 fn two_adds_at_once_both_count() {

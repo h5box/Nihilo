@@ -168,6 +168,15 @@ impl Add {
             return Ok(added);
         }
 
+        if let What::Part(p) = what
+            && let Some(asked) = left_to_say(p)
+        {
+            // Without it the device would not compile any more, and nothing could be added to it.
+            let name = source.free_name(self.name.as_deref(), &default_name(&what));
+            added.open.push(format!("{name}: {chosen}({asked})"));
+            return Ok(added);
+        }
+
         let compiled = nihilo_lang::compile(project);
         let Some(d) = compiled.design else {
             let mut diags = compiled.diags;
@@ -199,6 +208,17 @@ impl Add {
         added.r#type = Some(chosen.to_string());
         Ok(added)
     }
+}
+
+/// What a part cannot be placed without, as it stands between the parentheses.
+fn left_to_say(p: &PartInfo) -> Option<String> {
+    let missing: Vec<String> = p.params.iter().filter(|x| x.default.is_none()).map(|x| format!("{}: ..", x.name)).collect();
+    if !missing.is_empty() {
+        return Some(missing.join(", "));
+    }
+    // A family: every row of its catalog is a part of its own, and nothing chooses among them.
+    let each: Vec<String> = p.rows.iter().map(|(_, s)| format!("\"{}\"", s.mpn)).collect();
+    (p.params.is_empty() && each.len() > 1).then(|| each.join(" or "))
 }
 
 fn one(d: Diag) -> Diags {
@@ -249,8 +269,10 @@ impl Plan<'_> {
                     let net = if def.class == PartClass::Regulator {
                         self.highest(pin.operating)
                     } else {
-                        self.supply(pin.operating, pin.absolute)
+                        self.supply(pin.operating, pin.absolute, makes_volts(def))
                     };
+                    // The lower end of an amplifier or a switch that may have a negative supply.
+                    let net = net.or_else(|| pin.operating.filter(|r| r.min < 0.0 && r.contains(0.0)).map(|_| self.ground()));
                     let net = net.ok_or_else(|| one(self.no_supply(&p.def.name, pin, info)))?;
                     self.lines.push(format!("{net} -- {at}"));
                 }
@@ -265,7 +287,7 @@ impl Plan<'_> {
             }
         }
         for port in &def.ports {
-            self.port(&port.name, port.interface);
+            self.port_of(def, port);
             self.select(port, def);
         }
         Ok(())
@@ -280,7 +302,7 @@ impl Plan<'_> {
                     self.lines.push(format!("{at} -- {ground}"));
                 }
                 (Some(NetKind::Power), Some(v)) => {
-                    let net = self.supply(Some(Range::new(v * 0.98, v * 1.02)), None).unwrap_or_else(|| {
+                    let net = self.supply(Some(Range::new(v * 0.98, v * 1.02)), None, 0.0).unwrap_or_else(|| {
                         let name = self.source.free_name(None, &p.name.to_uppercase());
                         self.nets.push(format!("net {name} {}", format_si(v, Unit::Volt)));
                         name
@@ -295,6 +317,32 @@ impl Plan<'_> {
                 }
             }
         }
+    }
+
+    /// A port of a part, whose pins tell more than its interface does.
+    fn port_of(&mut self, def: &PartDef, port: &PortDef) {
+        if port.interface == Interface::Uart {
+            let pin = |role: &str| port.roles.iter().find(|(r, _)| r == role).map(|(_, i)| &def.pins[*i]);
+            let taken = self.lines.iter().any(|l| l.contains(".uart("));
+            // A node behind its own transceiver is met at the bus.
+            let behind = def.is_virtual() && def.ports.iter().any(|x| x.interface.is_between_parts());
+            if taken || behind {
+                self.open.push(format!("{}.{} -- ..  (uart)", self.name, port.name));
+                return;
+            }
+            // One that names its pins as a controller does is wired crosswise.
+            if let (Some(tx), Some(rx), Some(mcu)) = (pin("tx"), pin("rx"), self.mcu())
+                && tx.kind == PinKind::Output
+                && rx.kind == PinKind::Input
+            {
+                let link = format!("{mcu}.uart({})", self.free_label(self.name));
+                let (tx, rx) = (written(&tx.name), written(&rx.name));
+                self.lines.push(format!("{link}.tx -- {}.{rx}", self.name));
+                self.lines.push(format!("{link}.rx -- {}.{tx}", self.name));
+                return;
+            }
+        }
+        self.port(&port.name, port.interface);
     }
 
     /// The one controller, inside of a module or not. With several, whoever adds a part has to say
@@ -362,8 +410,9 @@ impl Plan<'_> {
 
     /// The supply to use for something that takes `range`: one that stays within it by what its
     /// maker promises, if there is one, and never beyond what destroys it where another will do. Of those the one the microcontroller runs on, so that their
-    /// signals match, or one that a regulator keeps.
-    fn supply(&self, range: Option<Range>, absolute: Option<Range>) -> Option<String> {
+    /// signals match, or one that a regulator keeps. What the part makes of it by a regulator of its
+    /// own, `makes_volts`, has to be less.
+    fn supply(&self, range: Option<Range>, absolute: Option<Range>, makes_volts: f64) -> Option<String> {
         let powers_mcu = |n: &&Net| {
             let is_supply = |r: &PinRef| self.d.is_mcu(r.part) && self.d.def(r.part).pins[r.pin].kind == PinKind::PowerIn;
             n.pins.iter().any(is_supply)
@@ -374,7 +423,13 @@ impl Plan<'_> {
             let kept = promised.map(|(kept, _)| kept).into_iter().flat_map(|k| [k.min, k.max]).chain(n.class.varies_to_volts);
             let kept: Vec<f64> = kept.collect();
             let strays = |limit: Option<Range>| limit.is_some_and(|r| kept.iter().any(|v| !r.contains(*v)));
-            (strays(absolute), strays(range), !powers_mcu(n), !promised.is_some_and(|(_, regulated)| regulated))
+            (
+                strays(absolute),
+                n.volts.is_some_and(|v| v <= makes_volts),
+                strays(range),
+                !powers_mcu(n),
+                !promised.is_some_and(|(_, regulated)| regulated),
+            )
         };
         self.fitting(range).min_by_key(rank).map(|n| n.name.clone())
     }
@@ -382,7 +437,7 @@ impl Plan<'_> {
     fn no_supply(&self, ty: &str, pin: &PinDef, info: &PackageInfo) -> Diag {
         let needs = pin.operating.map(|r| r.show(Unit::Volt)).unwrap_or_else(|| "a supply".into());
         let have: Vec<String> = (self.d.nets.iter())
-            .filter(|n| n.kind == NetKind::Power)
+            .filter(|n| n.kind == NetKind::Power && !n.name.contains('.'))
             .map(|n| format!("{} ({})", n.name, n.volts.map_or("?".into(), |v| format_si(v, Unit::Volt))))
             .collect();
         let have = if have.is_empty() { "none".to_string() } else { have.join(", ") };
@@ -393,6 +448,12 @@ impl Plan<'_> {
             },
         )
     }
+}
+
+/// The highest voltage that a part makes by itself; 0 if none.
+fn makes_volts(def: &PartDef) -> f64 {
+    let made = def.pins.iter().filter(|p| p.kind == PinKind::PowerOut).filter_map(|p| p.operating);
+    made.map(|r| (r.min + r.max) / 2.0).fold(0.0, f64::max)
 }
 
 /// The name of a pin as it stands behind a dot.
