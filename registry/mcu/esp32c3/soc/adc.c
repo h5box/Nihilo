@@ -140,13 +140,15 @@ static uint32_t adc_code(nh_part *p, const chip *c, int pad) {
 }
 
 /* Of the clock that shifts the bits out. `CLK_SEL`: ESP-IDF and the TRM do not agree about 1 and
- * 2; both mean the 80 MHz with 2 here, as in ESP-IDF. */
+ * 2; both mean the 80 MHz with 2 here, as in ESP-IDF. For the fractional divider, ESP-IDF
+ * (`adc_ll.h`) sets `DIV_NUM = 15, DIV_B = 1, DIV_A = 0` (exact integer division when `DIV_A = 0`)
+ * and `ADC_LL_DIGI_SAR_CLK_DIV_DEFAULT = 1`. */
 static nh_time adc_tick(nh_part *p, const chip *c) {
     uint32_t clkm = c->adc[ADC_CLKM], divider = (clkm & 0xff) + 1, by = c->adc[ADC_CTRL] >> 7 & 0xff;
-    if (clkm >> 21 != 2 || !(clkm & ADC_CLK_EN) || clkm >> 8 & 0xfff)
+    if (clkm >> 21 != 2 || !(clkm & ADC_CLK_EN) || clkm >> 14 & 0x3f)
         refuse(p, "an ADC clock other than APB_CLK by a whole number (APB_SARADC_CLK_SEL)");
-    if (by < 2)
-        nh_fault(p, "APB_SARADC_SAR_CLK_DIV is %u and has to be 2 at least (TRM 34.2.3)", (unsigned)by);
+    if (!by)
+        nh_fault(p, "APB_SARADC_SAR_CLK_DIV is 0 (TRM 34.2.3)");
     return apb_period(c) * divider * (by ? by : 1);
 }
 

@@ -601,3 +601,46 @@ int main(void) {
         assert!(ours.contains(want), "missing {want:?} in {ours}\n{log:#?}");
     }
 }
+
+/// 08-21: ESP-IDF (adc_ll.h:51-55) and esp-hal (dig_ctrl.rs) configure APB_SARADC_CLKM_CONF_REG
+/// with DIV_NUM = 15, DIV_B = 1, DIV_A = 0 (integer divider: DIV_NUM + DIV_A/DIV_B + 1 = 16) and
+/// APB_SARADC_CTRL_REG.SAR_CLK_DIV = 1; genuine fractional dividers (DIV_A != 0) and SAR_CLK_DIV = 0
+/// still fault.
+#[test]
+fn saradc_accepts_integer_div_b_and_sar_clk_div_1() {
+    let board = include_str!("../../../registry/mcu/esp32c3/test/main.nhl");
+    let device = &board[..board.find("\nscenario ").unwrap()];
+    let scenario = "\nscenario talks for 400ms {\n    expect term \"done\" by 350ms\n}\n";
+    let program = r#"
+#include "board.h"
+#include "hal.h"
+#include <stdint.h>
+
+#define SARADC_CTRL      (*(volatile uint32_t *)0x60040000u)
+#define SARADC_CLKM_CONF (*(volatile uint32_t *)0x60040054u)
+
+int main(void) {
+    hal_uart_init(BOARD_SERIAL, 115200);
+    (void)hal_adc_mv(BOARD_LEVEL);
+    /* Exact ESP-IDF / esp-hal defaults: CLK_SEL=2 (APB), CLK_EN=1, DIV_A=0, DIV_B=1, DIV_NUM=15, SAR_CLK_DIV=1 */
+    SARADC_CLKM_CONF = (2u << 21) | (1u << 20) | (0u << 14) | (1u << 8) | 15u;
+    SARADC_CTRL = (SARADC_CTRL & ~(0xffu << 7)) | (1u << 7);
+    int mv = hal_adc_mv(BOARD_LEVEL);
+    if (mv >= 0)
+        hal_uart_puts(BOARD_SERIAL, "adc ok\r\ndone\r\n");
+    for (;;) hal_idle();
+}
+"#;
+    let (ours, log, _) = simulated("adc-08-21", &format!("{device}{scenario}"), program);
+    assert!(ours.contains("adc ok\r\n"), "{ours}\n{log:#?}");
+
+    /* Real fractional divider (DIV_A != 0) is still refused. */
+    let frac = format!("#define CARELESS\n{}", program.replace("(0u << 14) | (1u << 8)", "(2u << 14) | (1u << 8)"));
+    let (_, log, _) = simulated("adc-08-21-frac", &format!("{device}{scenario}"), &frac);
+    assert!(log.iter().any(|l| l.contains("APB_SARADC_CLK_SEL")), "{log:#?}");
+
+    /* SAR_CLK_DIV = 0 still faults. */
+    let zero = format!("#define CARELESS\n{}", program.replace("(1u << 7)", "(0u << 7)"));
+    let (_, log, _) = simulated("adc-08-21-zero", &format!("{device}{scenario}"), &zero);
+    assert!(log.iter().any(|l| l.contains("APB_SARADC_SAR_CLK_DIV")), "{log:#?}");
+}
