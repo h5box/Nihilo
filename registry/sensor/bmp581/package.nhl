@@ -7,16 +7,16 @@ part Bmp581 {
     class sensor
     brief "Bosch BMP581, 0.3 hPa, a noise of a few centimetres of height, I2C"
     pin 1 VDDIO power-in operating 1.08V..3.6V absolute -0.3V..4.3V
-    pin 2 SCK input supply VDDIO vih 0.7 vil 0.3 over-supply 0.3V
+    pin 2 SCK input supply VDDIO vih 0.7 vil 0.3 absolute -0.3V.. over-supply 0.3V
     pin 3 VSS ground
     // 0.2 VDDIO with 5 mA at 1.8 V and the strength that it starts with, table 21.
-    pin 4 SDI open-drain supply VDDIO vih 0.7 vil 0.3 drive 72ohm max 5mA over-supply 0.3V
+    pin 4 SDI open-drain supply VDDIO vih 0.7 vil 0.3 drive 72ohm max 5mA absolute -0.3V.. over-supply 0.3V
     // Tied to ground: with another level it has another address than the one below.
-    pin 5 SDO input supply VDDIO vih 0.7 vil 0.3 over-supply 0.3V
+    pin 5 SDO input supply VDDIO vih 0.7 vil 0.3 absolute -0.3V.. over-supply 0.3V
     // High from the beginning, or it speaks SPI until its supply is gone.
-    pin 6 CSB input supply VDDIO vih 0.7 vil 0.3 over-supply 0.3V
+    pin 6 CSB input supply VDDIO vih 0.7 vil 0.3 absolute -0.3V.. over-supply 0.3V
     // Off until firmware turns it on; the datasheet wants it tied to ground if nobody does.
-    pin 7 INT bidir supply VDDIO over-supply 0.3V drive 72ohm max 5mA
+    pin 7 INT bidir supply VDDIO absolute -0.3V.. over-supply 0.3V drive 72ohm max 5mA
     pin 8 VSS2 ground
     pin 9 VSS3 ground
     pin 10 VDD power-in operating 1.71V..3.6V absolute -0.3V..4.3V

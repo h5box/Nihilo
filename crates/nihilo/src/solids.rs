@@ -1,7 +1,7 @@
 //! `nihilo solids`: the parts of the source that carry load.
 
 use crate::check::checked;
-use crate::stages::{currents_of, laid_out};
+use crate::stages::{currents_of, laid_out, unplayed};
 use crate::{Context, Done, Outcome, frame, pieces};
 use nihilo_fab::{LayoutOptions, OwnSolid};
 use nihilo_ir::assembly::{AssemblySpec, Step};
@@ -461,7 +461,7 @@ impl Written {
     }
 
     fn put(&mut self, name: &str, bytes: Vec<u8>) -> Result<(), Diag> {
-        std::fs::write(self.dir.join(name), bytes).map_err(|e| self.failed(&e))?;
+        nihilo_lang::replace_file(&self.dir.join(name), bytes).map_err(|e| self.failed(&e))?;
         self.names.push(format!("build/solids/{name}"));
         Ok(())
     }
@@ -532,11 +532,11 @@ impl Solids {
         let (mut together, wrong) = pieces::assembled(&compiled.assemblies, &all, compiled.design.as_ref(), None);
         diags.extend(wrong);
         let mut reach = Vec::new();
-        let mut guessed = false;
+        let mut guessed = None;
         if let Some(d) = compiled.design.as_ref().filter(|_| pieces::has_device(&compiled.assemblies) && !diags.has_errors()) {
             // As `fab` lays it out unless it is told otherwise.
             let shown = currents_of(&project);
-            guessed = shown.is_none() && !d.scenarios.is_empty();
+            guessed = unplayed(&project, d);
             match laid_out(
                 &project,
                 d,
@@ -564,9 +564,8 @@ impl Solids {
             let to = |r: &[f64; 2]| format!("{} to {}", r[0], r[1]);
             let _ = writeln!(text, "  {piece} of the device: x {}, y {}, z {} mm", to(x), to(y), to(z));
         }
-        if guessed {
-            text +=
-                "  no scenario of this source has run yet: with the currents that the runs show, `nihilo fab` may place parts otherwise\n";
+        if let Some(why) = guessed {
+            let _ = writeln!(text, "  {why}: with the currents that the runs show, `nihilo fab` may place parts otherwise");
         }
         if compiled.solids.is_empty() && !diags.has_errors() {
             text = "the source has no `solid`; `nihilo explain language` says how to write one\n".into();

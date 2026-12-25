@@ -1,0 +1,44 @@
+// S002
+// 2.2 ohm join the pins between which the capacitor of the charge pump belongs. The bridge is asked for current and stays open.
+use passive
+use motor-driver/h-bridge
+use world/bench-supply
+
+device Wrong {
+    net VM 24V
+    net V33 3.3V
+    net GND ground
+    ic: Drv8876
+    ic.VM -- VM
+    ic.GND -- GND
+    ic.PGND -- GND
+    ic.PAD -- GND
+    ic.CPH -- bridge: Res(2.2ohm) -- ic.CPL
+    ic.VCP -- c1: Cap(100nF, volts: 16V) -- VM
+    VM -- c2: Cap(100nF) -- GND
+    ic.nSLEEP -- V33
+    ic."EN/IN1" -- V33
+    ic."PH/IN2" -- GND
+    ic.PMODE -- GND
+    ic.IMODE -- GND
+    ic.VREF -- V33
+    ic.IPROPI -- r1: Res(1k) -- GND
+    ic.OUT1 -- load: Res(10k) -- ic.OUT2
+    V33 -- r2: Res(10k) -- ic.nFAULT
+    harness {
+        supply: BenchSupply
+        supply.P -- VM
+        supply.N -- GND
+        logic: BenchSupply
+        logic.P -- V33
+        logic.N -- GND
+    }
+    board { test-points none; rules { clearance 0.15mm } }
+}
+
+scenario it-shows for 4ms {
+    set supply.volts 24V
+    set logic.volts 3.3V
+    expect volts ic.OUT1 ..16V from 2ms
+    expect volts ic.nFAULT ..0.4V from 2ms
+}

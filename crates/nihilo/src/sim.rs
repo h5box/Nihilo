@@ -4,7 +4,7 @@ use crate::check::checked_machine;
 use crate::dressed::Wardrobe;
 use crate::hits::Hits;
 use crate::live::{self, Lived, live};
-use crate::stages::{Played, Sound, building, built, by_name, played, running, write_all};
+use crate::stages::{Played, Sound, building, built, by_name, keep_currents, played, running, write_all};
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep, REST_SPEED};
@@ -75,7 +75,7 @@ pub struct Sim {
     /// port: write `press sw` or `set env.temperature 45C over 2s` into it, as a scenario says it,
     /// and it answers `ok` or why not. `list` tells what can be set, `watch PART` shows what a part
     /// reports, `help` the rest
-    #[arg(long, value_name = "SECONDS", num_args = 0..=1, require_equals = true, conflicts_with_all = ["wave", "frames"])]
+    #[arg(long, value_name = "SECONDS", value_parser = live::length, num_args = 0..=1, require_equals = true, conflicts_with_all = ["wave", "frames"])]
     #[serde(skip)]
     live: Option<Option<f64>>,
 }
@@ -175,6 +175,10 @@ impl Sim {
             options.waves.extend(waves.iter().filter(|w| !options.waves.contains(w)).copied().collect::<Vec<_>>());
         }
         let Played { mut runs, kept } = played(&s, &image, &scenarios, fidelity, &options, &mut found, &mut ctx.watch());
+        // With another clock it is another device.
+        if usual.is_none() && self.scenarios.is_empty() {
+            keep_currents(&s, fidelity, &runs);
+        }
         for n in runs.iter_mut().flat_map(|r| &mut r.nodes) {
             n.waves.retain(|w| waves.contains(&w.net));
             n.waves.sort_by_key(|w| waves.iter().position(|net| *net == w.net));

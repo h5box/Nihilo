@@ -326,11 +326,12 @@ static bool copies(const nh_firmware *f, uint32_t at, uint32_t head) {
 }
 
 /* One block, DS 5.9.1. Returns the word that leads to the next one, or false if it is none. */
-static bool block_read(nh_part *p, const nh_firmware *f, uint32_t at, uint32_t *next, bool *image) {
+static bool block_read(nh_part *p, const nh_firmware *f, uint32_t at, uint32_t *next, uint32_t *image) {
     uint32_t item = at + 4, first = flash_word(f, item);
     if (flash_word(f, at) != BLOCK_START)
         return false;
     bool runs = false, other = false;
+    uint32_t vectors = FLASH_BASE; /* DS 5.9.3.3: where the image begins, if the block says nothing else */
     for (uint32_t head = first; (head & 0x7f) != ITEM_LAST; head = flash_word(f, item)) {
         uint32_t type = head & 0x7f, words = head & 0x80 ? head >> 8 & 0xffff : head >> 8 & 0xff;
         if (!words || item + 4 * words > at + BLOCK_MOST)
@@ -340,24 +341,28 @@ static bool block_read(nh_part *p, const nh_firmware *f, uint32_t at, uint32_t *
             runs = item == at + 4 && (flags & 15) == 1 && (flags >> 4 & 3) != 1 && !(flags >> 8 & 7) &&
                    (flags >> 12 & 7) == 1;
         }
-        other |= (type == ITEM_VECTORS && flash_word(f, item + 4) != FLASH_BASE) || type == ITEM_ENTRY ||
-                 (type == ITEM_WINDOW && flash_word(f, item + 4)) || (type == ITEM_LOAD_MAP && copies(f, item, head));
+        if (type == ITEM_VECTORS)
+            vectors = flash_word(f, item + 4);
+        other |= type == ITEM_ENTRY || (type == ITEM_WINDOW && flash_word(f, item + 4)) ||
+                 (type == ITEM_LOAD_MAP && copies(f, item, head));
         item += 4 * words;
     }
     if (flash_word(f, item + 8) != BLOCK_END)
         return false;
     *next = at + flash_word(f, item + 4);
     if (runs && other)
-        refuse(p, "an image that does not start with the vector table at 0x10000000, or that the ROM copies to RAM");
-    *image |= runs;
+        refuse(p, "an image that names its entry, or that the ROM copies to RAM or shows at another address,");
+    if (runs)
+        *image = vectors;
     return true;
 }
 
-/* DS 5.1.13: the ROM looks through the first 4 KiB of the flash for a loop of blocks that names an image. */
-static bool rom_finds(nh_part *p, const nh_firmware *f) {
+/* DS 5.1.13: the ROM looks through the first 4 KiB of the flash for a loop of blocks that names an image.
+ * Returns the address of its vector table, or 0. */
+static uint32_t rom_finds(nh_part *p, const nh_firmware *f) {
     for (uint32_t at = 0; at < SCANNED; at += 4) {
         uint32_t next = 0, here = at;
-        bool image = false;
+        uint32_t image = 0;
         if (flash_word(f, at) != BLOCK_START)
             continue;
         for (int blocks_ = 0; blocks_ < 32; blocks_++) {
@@ -365,13 +370,13 @@ static bool rom_finds(nh_part *p, const nh_firmware *f) {
                 break;
             if (next == at) {
                 if (image)
-                    return true;
+                    return image;
                 break;
             }
             here = next;
         }
     }
-    return false;
+    return 0;
 }
 
 static void start_due(nh_part *p, chip *c, int n) {
@@ -379,17 +384,27 @@ static void start_due(nh_part *p, chip *c, int n) {
     const nh_firmware *f = nh_firmware_of(p);
     if (!f)
         return;
-    if (!rom_finds(p, f)) {
+    uint32_t vectors = rom_finds(p, f);
+    if (!vectors) {
         nh_fault(p, "the ROM finds no image in the first 4 KiB of the flash: there is no loop of blocks with an "
                     "IMAGE_DEF for the Arm cores of an RP2350 (DS 5.9), so it waits as a USB drive");
         return;
     }
+    if (vectors & 127 || vectors - FLASH_BASE > f->flash_size - 8) {
+        nh_fault(p,
+                 "its block names a vector table at 0x%08x, but it has to lie in the program, at a multiple of 128 "
+                 "bytes (DS 5.9.3.3 and 3.7.5)",
+                 (unsigned)vectors);
+        return;
+    }
     rom_leaves(p, c);
     c->held = false;
+    nh_cortex_chip arm = rp2350_arm;
+    arm.vectors = vectors;
     if (c->powered)
-        nh_cortex_reset(p, &rp2350_arm, c, 0);
+        nh_cortex_reset(p, &arm, c, 0);
     else
-        nh_cortex_power(p, &rp2350_arm, c, 0);
+        nh_cortex_power(p, &arm, c, 0);
     c->core.cpacr = 3u << 2 * REDUNDANCY_PORT; /* the ROM uses it, and leaves it on */
     c->powered = true;
     supply_current(p, c);

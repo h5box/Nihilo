@@ -7,8 +7,10 @@
 # Bc847c: Zhuhai Hongjiacheng (R+O) BC846 THRU BC848, Rev 2.0, no date
 # Mmbt5551: Jiangsu Changjiang (JCST) MMBT5551, "C,Mar,2013"
 # No ESD rating and no ambient range in any of these documents; all ratings at 25 C ambient.
+# gate: the base against the emitter, backwards
 part,what,pin,low,high,page
 Mmbt3904,volts,,,40V,1
+Mmbt3904,gate,,,6V,1
 # Mmbt3904: NPN; volts is VCEO; VCBO 60 V, VEBO 6 V, page 1
 Mmbt3904,amps,,,200mA,1
 # Mmbt3904: no peak current stated
@@ -21,6 +23,7 @@ Mmbt3904,junction,,-55C,150C,1
 # Mmbt3904: fT min 300 MHz at VCE 20 V, IC 10 mA, f 100 MHz; Cob only as a curve on page 2, page 1
 # Mmbt3904: td 35 ns, tr 35 ns, ts 200 ns, tf 50 ns, all max, page 1
 Mmbt3906,volts,,,40V,1
+Mmbt3906,gate,,,5V,1
 # Mmbt3906: PNP, the document writes voltages and currents negative; volts is VCEO; VCBO 40 V, VEBO 5 V, page 1
 Mmbt3906,amps,,,200mA,1
 # Mmbt3906: no peak current stated
@@ -34,6 +37,7 @@ Mmbt3906,junction,,-55C,150C,1
 # Mmbt3906: td 35 ns, tr 35 ns, ts 225 ns, tf 75 ns, all max, page 1
 # Mmbt3906: theta-ja is called typical
 Ss8050,volts,,,25V,1
+Ss8050,gate,,,5V,1
 # Ss8050: NPN; volts is VCEO; VCBO 40 V, VEBO 5 V, page 1
 Ss8050,amps,,,1.5A,1
 # Ss8050: no peak current stated
@@ -47,6 +51,7 @@ Ss8050,junction,,-55C,150C,1
 # Ss8050: the hFE ranks H (200-350) and J (300-400) overlap, page 1
 # Ss8050: ICEO is given with the condition "IE=0" (VCE=20V), presumably IB=0, page 1
 Ss8550,volts,,,25V,1
+Ss8550,gate,,,5V,1
 # Ss8550: PNP, the document writes voltages and currents negative; volts is VCEO; VCBO 40 V, VEBO 5 V, page 1
 Ss8550,amps,,,1.5A,1
 # Ss8550: no peak current stated
@@ -59,6 +64,7 @@ Ss8550,theta-ja,,,417C/W,1
 # Ss8550: junction has only the upper value; storage -55 to 150 C
 # Ss8550: the hFE ranks H (200-350) and J (300-400) overlap, page 1
 Bc847c,volts,,,45V,1
+Bc847c,gate,,,6V,1
 # Bc847c: NPN; volts is VCEO; VCBO 50 V, VEBO 6 V, page 1
 Bc847c,amps,,,100mA,1
 # Bc847c: no peak current stated
@@ -70,6 +76,7 @@ Bc847c,junction,,-55C,150C,1
 # Bc847c: fT min 100 MHz at VCE 5 V, IC 10 mA, f 100 MHz, page 2; Cob only as a curve, page 3
 # Bc847c: theta-ja is called typical
 Mmbt5551,volts,,,160V,1
+Mmbt5551,gate,,,6V,1
 # Mmbt5551: NPN; volts is VCEO; VCBO 180 V, VEBO 6 V, page 1
 Mmbt5551,amps,,,600mA,1
 # Mmbt5551: no peak current stated

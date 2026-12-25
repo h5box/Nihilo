@@ -126,7 +126,7 @@ part Esp32c3Mini1 {
         // Page 3 of the datasheet: not recommended for new designs. Its successor ESP32-C3-MINI-1-N4X has the same
         // pins, pads and limits, with revision 1.1 of the chip, which nothing here has been compared with.
         maker "Espressif Systems"; mpn "ESP32-C3-MINI-1-N4"; lcsc "C2838502"
-        cpl 0deg
+        lifecycle not-recommended; cpl 0deg
         price 3.11USD; price 2.75USD from 10; price 2.2USD from 100
         look-for "the antenna has to look over the edge of the board"
         as-of "2026-12-24"; datasheet "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf"

@@ -8,9 +8,9 @@ part Mpu6050 {
     class sensor
     brief "InvenSense MPU-6050, 16 g and 2000 degrees/s, the one on most hobby boards, I2C, QFN-24"
 
-    cell io { supply VLOGIC; vih 0.7; vil 0.3; over-supply 0.5V }
+    cell io { supply VLOGIC; vih 0.7; vil 0.3; over-supply 0.5V; absolute -0.5V.. }
     // Table 6.4 tells 0.1 V at 0.3 mA.
-    cell out { supply VLOGIC; drive 330ohm; over-supply 0.5V }
+    cell out { supply VLOGIC; drive 330ohm; over-supply 0.5V; absolute -0.5V.. }
     // To ground without a clock from outside, which the model does not know.
     pin 1 CLKIN input cell io required
     pin 2 3 4 5 14 15 16 17 NC no-connect
@@ -18,7 +18,7 @@ part Mpu6050 {
     pin 6 AUX_DA bidir cell io pull 100k
     pin 7 AUX_CL bidir cell io pull 100k
     // Never above VDD, and never before it.
-    pin 8 VLOGIC power-in operating 1.71V..3.46V absolute -0.5V..6V
+    pin 8 VLOGIC power-in operating 1.71V..3.46V absolute -0.5V..6V supply VDD over-supply 0.5V
     // It chooses the lowest bit of the address: on ground for the one below.
     pin 9 AD0 input cell io required
     pin 10 REGOUT power-out absolute -0.5V..2V required
@@ -54,6 +54,7 @@ part Mpu6050 {
     rating { ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "InvenSense"; mpn "MPU-6050"; lcsc "C24112"
+        lifecycle not-recommended // TDK's product center calls it obsolete and names the ICM-42670-P. Read in an excerpt of that page only, so it is marked with the milder word.
         cpl 0deg
         price 22.2879USD; price 19.9173USD from 10; price 19.0565USD from 30; price 17.348USD from 100
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/bba2ae92bee94263bbad2d14bc8967f1.pdf"

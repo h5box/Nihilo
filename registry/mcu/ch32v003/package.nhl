@@ -8,7 +8,7 @@ part Ch32v003 {
 
     // Guaranteed levels: 0.22 * (VDD - 2.7) + 1.55 and 0.19 * (VDD - 2.7) + 0.65.
     cell io {
-        supply VDD; vih 0.22 0.956V; vil 0.19 0.137V; over-supply 0.3V
+        supply VDD; vih 0.22 0.956V; vil 0.19 0.137V; absolute -0.3V..; over-supply 0.3V
         drive 40ohm; pull 45k; max 20mA; clamp-max 4mA; leakage 1uA; capacitance 5pF
     }
     // Four pins accept 5 V whatever the supply.
@@ -17,7 +17,7 @@ part Ch32v003 {
         drive 40ohm; pull 45k; max 20mA; clamp-max 4mA; leakage 3uA; capacitance 5pF
     }
     cell reset {
-        supply VDD; vih 0.41 0.562V; vil 0.28 0.096V; over-supply 0.3V
+        supply VDD; vih 0.41 0.562V; vil 0.28 0.096V; absolute -0.3V..; over-supply 0.3V
         drive 40ohm; pull 45k; max 20mA; clamp-max 4mA; leakage 1uA; capacitance 5pF
     }
 

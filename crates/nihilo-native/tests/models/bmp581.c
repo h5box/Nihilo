@@ -83,6 +83,7 @@ static void starts_as_the_map_says(void) {
 static void measures_once(void) {
     bench *b = supplied();
     bench_stimulus(b, STIM_TEMPERATURE, -12.25);
+    put(b, SOURCE, 1);
     put(b, OSR, 0x60); /* 16 and 1: 3 + 1 + 10.4 ms, or 4 from deep standby */
     put(b, ODR, 0x72);
     CHECK(get(b, ODR) == 0x72);
@@ -92,9 +93,11 @@ static void measures_once(void) {
     CHECK(get(b, ODR) == 0x70 && get(b, INT_STATUS) == 0x11);
     CHECK_NEAR(celsius(b), -12.25, 1e-4);
     CHECK_NEAR(pascals(b), 100000, 0.02);
-    put(b, OSR, 0); /* without pressure */
+    put(b, SOURCE, 0); /* what is not enabled is not told, and has measured all the same */
+    put(b, OSR, 0);    /* without pressure */
     put(b, ODR, 0x72);
     wait_ms(b, 5.2);
+    CHECK(get(b, INT_STATUS) == 0);
     CHECK_NEAR(celsius(b), -12.25, 1e-4);
     CHECK(pascals(b) == 0x7f7f7f / 64.0);
     bench_free(b);
@@ -123,6 +126,7 @@ static void keeps_its_rates(void) {
                 {0x60, CONTINUOUS, 87}};
     for (int i = 0; i < 6; i++) {
         bench *b = supplied();
+        put(b, SOURCE, 1);
         put(b, OSR, ROWS[i].osr);
         put(b, ODR, ROWS[i].odr);
         wait_ms(b, 20);
@@ -151,6 +155,7 @@ static void says_which_rate_is_too_fast(void) {
 
 static void changes_modes_by_standby(void) {
     bench *b = supplied();
+    put(b, SOURCE, 1);
     put(b, OSR, 0x40);
     put(b, ODR, 0x70 | NORMAL);
     put(b, ODR, 0x70 | CONTINUOUS);
@@ -191,7 +196,7 @@ static void watches_the_pressure(void) {
     static const uint8_t window[] = {OOR, 0x7e, 0x7b, 0x32, 0x41}; /* three times */
     bench *b = supplied();
     CHECK(bench_i2c_write(b, PORT_I2C, window, 5, true) == 5);
-    put(b, SOURCE, 8);
+    put(b, SOURCE, 9);
     put(b, OSR, 0x40);
     bench_stimulus(b, STIM_PRESSURE, 97199);
     for (int i = 0; i < 9; i++) {

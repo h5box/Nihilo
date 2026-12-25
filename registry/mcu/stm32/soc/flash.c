@@ -233,13 +233,14 @@ static void flash_control(nh_part *p, chip *c, uint32_t value) {
         nh_fault(p, "FLASH_CR is written while it is locked (" CITE("5.3.5", "3.3.6") ")");
     } else if (value & F_FSTPG) {
         refuse(p, "fast programming of the flash (FSTPG in FLASH_CR)");
-    } else if (value & (BIT(17) | BIT(27) | BIT(28)) || (~value & F_OPTLOCK)) {
+    } else if (value & (BIT(17) | BIT(27) | BIT(28))) {
         refuse(p, "writing option bytes and a securable area of the flash (FLASH_CR)");
     } else if (FLASH_BANKS > 1 && value & (F_BKER | F_MER2)) {
         refuse(p, "the second bank of the flash (BKER and MER2 in FLASH_CR)");
     } else {
         /* RDERRIE is of no use: no area is protected against reading. */
-        c->flash.cr = value & (F_LOCK | F_OPTLOCK | F_EOPIE | F_ERRIE | BIT(26) | 0x3ff);
+        /* OPTLOCK is only ever set here; its keys are refused, so it stays. */
+        c->flash.cr = F_OPTLOCK | (value & (F_LOCK | F_EOPIE | F_ERRIE | BIT(26) | 0x3ff));
         if (!(value & F_PG))
             c->flash.half = false;
         if (value & F_STRT)

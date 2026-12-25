@@ -2,7 +2,7 @@
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "76abc8330b13392e02bb052dde74d6d05a6db6fd6d4c3d4c69fd5d77628453aa"
+sha256 = "098d083e46ec0456df4139a4339bcda217b34f2c0a5f856e6fb317adc83d62d8"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -14,7 +14,7 @@ sha256 = "14459e3db67a517c561378db6179e0e5a45a68bac610e9d78fea496d02b414ca"
 
 [packages."crystal/smd3225"]
 version = "1.0.0"
-sha256 = "8b725ab818c71c50058a562e5777bbca0d3a128ece1e0fc81a326c76adb7ea16"
+sha256 = "5a36345a2251ce52b22c1c527770076d0bc256d74f549f5bae53eb56cf9ee924"
 
 [packages."diode/1n4148w"]
 version = "1.0.0"
@@ -30,7 +30,7 @@ sha256 = "1eb8b5d072cdfcaa02940d292a02eef6f92534b372dd3a550e1781efe4920b42"
 
 [packages."diode/smbj33a"]
 version = "1.0.0"
-sha256 = "9760cf7e957663854704c2f274dbd18e38f56181d67a642f8221a9b9c8917604"
+sha256 = "17a17f6105dc325161a079c427953bb91a7c676b0890f84ab332f5b13fa9f176"
 
 [packages."diode/tvs-both"]
 version = "1.0.0"
@@ -42,7 +42,7 @@ sha256 = "7a20b0ee05ffb87954529b008be216c22ed153d97ae4e7311de1d4084461b7c7"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "6bef34c425e0552ffa702e07c0fa9b4c9d3fa7fbe77b7d8ede9c844a5d8385a9"
+sha256 = "902d83cb77b0e8479fd6b7badf31096c0e67b2a07c6c460ef5a5b92c4f2280f6"
 
 [packages."firmware/foc"]
 version = "1.0.0"
@@ -54,7 +54,7 @@ sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "0e8f166318658aa3901b9e22e1ec7151bd2f998790dbe3f3c7e5df134daf17ee"
+sha256 = "4e83b62c066ac54e87406fe13258e2f2f165fe1fe3e8b5261d2c52891ba2eb79"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -70,7 +70,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "be0d652302b51bdd036de33ea17e33df4dc6a90d1bbb9442a9cd8baf4f9f233e"
+sha256 = "7219279d14fb45f47a7609540dce75a1c3dd04321e985d9b67acbafeb54f73db"
 
 [packages."model/contact"]
 version = "1.0.0"
@@ -79,6 +79,10 @@ sha256 = "fd6ae9f3b0e67f3fa12c7e9da64c198decd0fc9120a8bcd72a00b5ce6c7df452"
 [packages."model/converter"]
 version = "1.0.0"
 sha256 = "391a00df0da285d3518b3e21bdbee6955de8a410f578e8d740c4b8ace507d327"
+
+[packages."model/flying"]
+version = "1.0.0"
+sha256 = "7b8088cb22b6fd3a0d70c3881fb961b1982a38bdda42caeab818858a6fd50c0d"
 
 [packages."model/ignored"]
 version = "1.0.0"

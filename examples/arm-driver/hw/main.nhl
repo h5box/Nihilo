@@ -454,6 +454,16 @@ scenario blocked for 4s {
     expect current elbow ..1A from 3700ms
 }
 
+// The board that starts soonest, 0.05 s before the usual one: the hand is then elsewhere on its way.
+scenario blocked-early for 4s {
+    set watch.delay 149ms
+    at 0s set elbow.low 80
+    at 0s set supply.volts 12V
+    at 1s set pc.go 1
+    expect pc "servo 3 is blocked" by 3500ms
+    expect current elbow ..1A from 3700ms
+}
+
 // All six at once ask for more than the supply was bought for.
 scenario all-blocked for 4s {
     at 0s set pan.high 5
@@ -509,7 +519,8 @@ scenario hot for 2s {
     expect pc "board holding: servo 2 is hot" by 1900ms
 }
 
-// In a worn cable the data touches the 12 V beside it while the arm moves. The arm stands, nothing breaks, and once
+// Whether the servos outlive this nobody can say: their maker does not publish what the data wire bears. This judges the board.
+// In a worn cable the data touches the 12 V beside it while the arm moves. The arm stands, nothing on the board breaks, and once
 // the cable is whole again it goes on.
 scenario worn-cable for 4s {
     at 0s set supply.volts 12V

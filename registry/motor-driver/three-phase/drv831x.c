@@ -8,6 +8,7 @@
  * chosen; the errors of the amplifiers; in the DRV8316C the rectification that EN_ASR and EN_AAR
  * switch on and the delay compensation (a note says so when firmware does), the ripple of the buck
  * regulator, which gives its mean voltage here, and its feeding of AVDD, which always comes from VM. */
+#include "model/flying/flying.h"
 #include "phases.h"
 #include <math.h>
 
@@ -74,6 +75,7 @@ typedef struct drv {
     bool stopped;       /* after a fault */
     nh_time retry_at;   /* or NH_NEVER */
     bool pump_low, too_high;
+    flying flying;
     uint8_t high; /* the INHx, one bit each */
     uint8_t limited, whole;
     double shown[PHASES]; /* at SOx */
@@ -144,7 +146,11 @@ static uint8_t level(nh_part *p, int pin) {
 static void rails(nh_part *p, drv *d, bool on) {
     nh_load(p, PIN_VM, on ? AMPERES_AWAKE : AMPERES_ASLEEP);
     nh_tune(p, ELEM_ON_VOLTS, on ? 5 : 0);
-    nh_tune(p, ELEM_PUMP_VOLTS, on ? (BY_SPI ? 4.7 : 5) : 0);
+    nh_tune(p, ELEM_PUMP_VOLTS, 0);
+    if (on)
+        flying_begin(p, &d->flying, ELEM_LIFT_VOLTS);
+    else
+        flying_end(p, &d->flying, ELEM_LIFT_VOLTS);
     for (int k = 0; k < PHASES; k++) {
         nh_tune(p, SENSED[k], 0);
         d->shown[k] = 0;
@@ -364,11 +370,16 @@ static nh_time ignores(nh_part *p, drv *d) {
 }
 
 static void go_on(nh_part *p, drv *d) {
-    nh_time now = nh_now(p), next = NH_NEVER;
+    nh_time now = nh_now(p), next = NH_NEVER, looks = NH_NEVER;
     if (d->mode != ASLEEP && d->low_at != NH_NEVER && now >= d->low_at + SLEEPS)
         sleep(p, d);
     if (d->mode == ASLEEP && d->low_at == NH_NEVER)
         wake_up(p, d);
+    if (d->mode != ASLEEP && d->flying.at != FLYING_DONE) {
+        looks = flying_look(p, &d->flying, ELEM_LIFT_VOLTS, PIN_CPL, "CPH and CPL");
+        if (d->flying.good)
+            nh_tune(p, ELEM_PUMP_VOLTS, BY_SPI ? 4.7 : 5);
+    }
     if (d->mode == WAKING && now >= d->until) {
 #if !BY_SPI
         d->reg[CTRL5] = level(p, PIN_GAIN);
@@ -398,7 +409,7 @@ static void go_on(nh_part *p, drv *d) {
 #endif
     if (d->mode != ASLEEP && d->low_at != NH_NEVER)
         next = earlier(next, d->low_at + SLEEPS);
-    nh_wake_at(p, earlier(next, ignores(p, d)));
+    nh_wake_at(p, earlier(earlier(next, looks), ignores(p, d)));
 }
 
 /* ------------------------------------------------------------------------ SPI, [8.5] */

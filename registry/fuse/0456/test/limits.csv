@@ -1,0 +1,6 @@
+# Littelfuse, 456 series, 27 April 2016. Read by somebody who had not seen the package.
+# 125 V is for alternating current: the highest voltage of direct current that it is said to break is 72 V, with 500 A.
+part,what,pin,low,high,page
+Fuse0456030,amps,,,30A,1
+Fuse0456030,volts,,,72V,1
+Fuse0456030,ambient,,-55C,125C,3

@@ -8,7 +8,7 @@ part LevelShift {
     pin 1 NC no-connect
     pin 2 A input vih 2.11V vil 0.8V absolute -0.5V..7V clamp-max 20mA capacitance 2pF leakage 1uA
     pin 3 GND ground max 50mA
-    pin 4 Y output supply VCC over-supply 0.5V drive 50ohm max 8mA clamp-max 20mA
+    pin 4 Y output supply VCC over-supply 0.5V absolute -0.5V.. drive 50ohm max 8mA clamp-max 20mA
     pin 5 VCC power-in draws 1.5mA operating 1.6V..5.5V absolute -0.5V..7V max 50mA  // draws: p7, input at 3.4V while VCC is 5.5V, no load
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 278C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }

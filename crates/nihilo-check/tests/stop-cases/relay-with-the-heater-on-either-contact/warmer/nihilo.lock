@@ -2,7 +2,7 @@
 
 [packages."model/relay"]
 version = "1.0.0"
-sha256 = "441ce7acb9525acde90968764dbb847f89906eb82b81e74070add90c77c871f8"
+sha256 = "aec64b913b18b446956abf4f2c8b16a9215eed6350970065ee9f8b029ab6ea71"
 
 [packages.passive]
 version = "1.0.0"
@@ -14,7 +14,7 @@ sha256 = "2f2ff734840027da45164b09699e414f8db6459d112a2a918b297d1926013c33"
 
 [packages."switch/np2-bs542"]
 version = "1.0.0"
-sha256 = "f4aa7a84a0bbc005995eafebba65317c2056d0d7143efdc70cbc5d6c8af9c37d"
+sha256 = "b93266151f7e4b0a864a77611b05588886762c609ac2e0af953c4763bd5c878a"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"

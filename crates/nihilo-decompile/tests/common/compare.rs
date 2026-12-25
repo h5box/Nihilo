@@ -3,7 +3,7 @@
 use super::layout::real;
 use nihilo_decompile::Recovered;
 use nihilo_geom::edge;
-use nihilo_ir::{Design, Diags, Face, Footprint, Layout, Pad, PadKind, Placement, PlacementHint, Severity, TextPlace};
+use nihilo_ir::{Design, Diags, Face, Footprint, Layout, Pad, PadKind, PartClass, Placement, PlacementHint, Severity, TextPlace};
 use nihilo_lang::{Compiled, Package, Project, compile};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -115,8 +115,9 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
     if let Some(p) = new.parts.iter().find(|p| p.inferred.is_some()) {
         return Some(format!("{} was added", p.path));
     }
-    if ours.len() != theirs.len() {
-        return Some(format!("{} parts became {}", ours.len(), theirs.len()));
+    // Bare copper for a jig is a test point to whoever reads the files.
+    if ours.len() + layout.spots.len() != theirs.len() {
+        return Some(format!("{} parts and {} spots became {}", ours.len(), layout.spots.len(), theirs.len()));
     }
     let mut twin: BTreeMap<usize, usize> = BTreeMap::new();
     for part in ours {
@@ -151,13 +152,27 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
         }
         twin.insert(part, q);
     }
-    let wires = |d: &Design, name: &dyn Fn(usize) -> Option<usize>| {
+    let mut spots: BTreeMap<usize, BTreeSet<(usize, String)>> = BTreeMap::new();
+    for s in &layout.spots {
+        let is = |q: &&usize| {
+            new.def(**q).class == PartClass::TestPoint
+                && place(new, **q).is_some_and(|(x, y, _, face)| (x - s.x_mm).abs() < 0.01 && (y - s.y_mm).abs() < 0.01 && face == s.face)
+        };
+        let Some(q) = theirs.iter().find(is) else { return Some(format!("no test point at {s:?}")) };
+        let pad = new.def(*q).pins[0].pads.first().cloned().unwrap_or_default();
+        spots.entry(s.net).or_default().insert((*q, pad));
+    }
+    let wires = |d: &Design, name: &dyn Fn(usize) -> Option<usize>, more: &BTreeMap<usize, BTreeSet<(usize, String)>>| {
         // By their pads, for one product may be two parts that count their pins differently.
         let pad = |r: &nihilo_ir::PinRef| d.def(r.part).pins[r.pin].pads.first().cloned();
-        let own = d.nets.iter().map(|n| n.pins.iter().filter_map(|r| Some((name(r.part)?, pad(r)?))).collect::<BTreeSet<_>>());
+        let own = d.nets.iter().enumerate().map(|(i, n)| {
+            let pins = n.pins.iter().filter_map(|r| Some((name(r.part)?, pad(r)?)));
+            pins.chain(more.get(&i).into_iter().flatten().cloned()).collect::<BTreeSet<_>>()
+        });
         own.filter(|s| s.len() > 1).collect::<BTreeSet<_>>()
     };
-    let (a, b) = (wires(old, &|p| twin.get(&p).copied()), wires(new, &|p| twin.values().any(|q| *q == p).then_some(p)));
+    let known: BTreeSet<usize> = twin.values().copied().chain(spots.values().flatten().map(|(q, _)| *q)).collect();
+    let (a, b) = (wires(old, &|p| twin.get(&p).copied(), &spots), wires(new, &|p| known.contains(&p).then_some(p), &BTreeMap::new()));
     if let Some(net) = a.symmetric_difference(&b).next() {
         let pins: Vec<String> = net.iter().map(|(p, pad)| format!("{}, pad {pad}", new.parts[*p].path)).collect();
         return Some(format!("the wire {} is on one side only", pins.join(" ")));

@@ -2,7 +2,11 @@
 
 [packages."gate-driver/drv8701"]
 version = "1.0.0"
-sha256 = "917a4950ea996359e814bb5bcaa4c40ffd896fae56c27ab94f3e913fcdd1edb9"
+sha256 = "b68513ab9cf68e1cfe605ce5a3ffdac53c86c87782dc0e6332d711e14085d759"
+
+[packages."model/flying"]
+version = "1.0.0"
+sha256 = "7b8088cb22b6fd3a0d70c3881fb961b1982a38bdda42caeab818858a6fd50c0d"
 
 [packages."model/ignored"]
 version = "1.0.0"
@@ -14,7 +18,7 @@ sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."switch/np2-bs542"]
 version = "1.0.0"
-sha256 = "f4aa7a84a0bbc005995eafebba65317c2056d0d7143efdc70cbc5d6c8af9c37d"
+sha256 = "b93266151f7e4b0a864a77611b05588886762c609ac2e0af953c4763bd5c878a"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"

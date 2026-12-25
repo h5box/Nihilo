@@ -2,7 +2,7 @@
 
 use nihilo_geom::place::{Clash, Footing, at_edge, clashes, fixed, misses, needs};
 use nihilo_geom::{copper, plug, surface};
-use nihilo_ir::{Design, EnclosureSpec, Face, Layout, PIN1_DOT_MM, PartId, Placement, Side};
+use nihilo_ir::{Design, EnclosureSpec, Face, Layout, PIN1_DOT_MM, PartId, Placement, Side, Via};
 use nihilo_lang::{Project, compile};
 
 const PARTS: &str = "
@@ -193,6 +193,46 @@ fn the_dot_moves_away_from_larger_openings() {
             assert!((dot.0 - was.0).hypot(dot.1 - was.1) <= margin * 1.5 + 1e-5, "{}", d.parts[part].path);
         }
     }
+}
+
+/// A dot over a tented hole is printed on a dent, or not at all: it makes way, stays clear of what is open, and still
+/// stands at pin 1.
+#[test]
+fn the_dot_makes_way_for_a_via() {
+    let d = device("");
+    let parts: Vec<PartId> = d.real_parts().map(|p| p.0).filter(|p| d.footprint(*p).pin1_mark.is_some()).collect();
+    let mut moved = 0;
+    for &part in &parts {
+        for (face, rot_deg) in [(Face::Top, 0.0), (Face::Top, 90.0), (Face::Bottom, 180.0)] {
+            let at = Placement { part, x_mm: 25.0, y_mm: 19.0, rot_deg, face };
+            let dot = |l: &Layout| {
+                let dots = surface::ink(&d, l, face).into_iter().filter(|i| i.mark == surface::Mark::Pin1(part));
+                dots.map(|i| i.from).next().unwrap()
+            };
+            let mut l = Layout { placements: vec![at], ..Layout::default() };
+            let was = dot(&l);
+            let via = |x_mm: f64, y_mm: f64| Via { net: 0, x_mm, y_mm, drill_mm: 0.3, diameter_mm: 0.5 };
+            // Beside it nothing changes.
+            l.vias = vec![via(was.0 + 0.46, was.1)];
+            assert_eq!(dot(&l), was);
+            l.vias = vec![via(was.0 + 0.1, was.1)];
+            let is = dot(&l);
+            if is == was {
+                continue;
+            }
+            moved += 1;
+            let hole = (is.0 - was.0 - 0.1).hypot(is.1 - was.1) - 0.15 - PIN1_DOT_MM / 2.0;
+            assert!(hole > 0.1 - 1e-6, "{}: {hole}", d.parts[part].path);
+            let open = surface::unprintable(&d, &l, face).into_iter().map(|o| o.shape.distance_to(is)).fold(f64::INFINITY, f64::min);
+            assert!(open - PIN1_DOT_MM / 2.0 > surface::INK_GAP_MM - 1e-6, "{}: {open}", d.parts[part].path);
+            let closest = |p: (f64, f64)| {
+                let pads = d.footprint(part).pads.iter().enumerate();
+                pads.map(|(i, pad)| (nihilo_geom::place::pad(&at, pad).distance_to(p), i)).min_by(|a, b| a.0.total_cmp(&b.0)).unwrap().1
+            };
+            assert_eq!(closest(is), closest(was), "{}", d.parts[part].path);
+        }
+    }
+    assert!(moved > 2 * parts.len(), "{moved} of {}", 3 * parts.len());
 }
 
 #[test]

@@ -43,7 +43,7 @@ enum { SCLKDIV = 0x10, LPMEN = 8, OSCDIS = 4, PLLEN = 1, XSTBYEN = 0x40 };
 #define NACKERR 0x00040000u
 #define NBIT1ERR 0x00020000u
 
-enum { CLOCKED, CHANGED, LOOPED, REJOINED, PAUSED, TURNED, MISSED, EVENT_COUNT };
+enum { CLOCKED, LOCKED, CHANGED, LOOPED, REJOINED, PAUSED, TURNED, MISSED, EVENT_COUNT };
 
 typedef struct fifo {
     uint32_t con;
@@ -74,8 +74,9 @@ typedef struct chip {
     uint8_t stale;   /* frames on the wire from before a reset */
     bool fed;        /* a clock comes in at OSC1 */
     bool ready, off; /* the clock runs; bus off */
+    bool locked;     /* the PLL, if it is on */
     bool noted;      /* that it went off */
-    bool told_clock, told_speed, told_left, told_stamp;
+    bool told_clock, told_speed, told_left, told_stamp, told_early;
     /* a transfer */
     uint8_t command, in, out, bits;
     uint8_t word[4];
@@ -86,8 +87,9 @@ static void send(nh_part *p, chip *c);
 
 /* ------------------------------------------------------------------- time */
 
+/* A PLL that has not locked is no clock yet: nobody says what comes out of it. */
 static double source(const chip *c) {
-    return c->ready ? c->hertz * (c->osc & PLLEN ? 10 : 1) : 0;
+    return !c->ready ? 0 : !(c->osc & PLLEN) ? c->hertz : c->locked ? 10 * c->hertz : 0;
 }
 static double system_clock(const chip *c) {
     return source(c) / (c->osc & SCLKDIV ? 2 : 1);
@@ -356,8 +358,8 @@ static void enter(nh_part *p, chip *c, uint8_t mode) {
     }
     if (mode == SLEEP) {
         c->osc |= OSCDIS;
-        c->ready = false;
-        c->due[CLOCKED] = NH_NEVER;
+        c->ready = c->locked = false;
+        c->due[CLOCKED] = c->due[LOCKED] = NH_NEVER;
     }
     if ((before == SLEEP ? CONFIG : before) != (mode == SLEEP ? CONFIG : mode))
         c->flags |= MOD;
@@ -396,9 +398,23 @@ static void request(nh_part *p, chip *c) {
     settle(p, c);
 }
 
+/* The document gives no time of its own to the PLL, only the 3 ms from the supply "to final frequency"
+ * (table 7-3, TOSCSTAB): that this is also its longest time to lock is an estimate. A crystal that has just
+ * started has used these 3 ms for both. */
+static void lock(nh_part *p, chip *c, bool at_once) {
+    if (!c->ready || !(c->osc & PLLEN)) {
+        c->locked = false;
+        c->due[LOCKED] = NH_NEVER;
+    } else if (at_once) {
+        c->locked = true;
+    } else if (!c->locked && c->due[LOCKED] == NH_NEVER) {
+        at(p, c, LOCKED, 3 * NH_MS);
+    }
+}
+
 static void start_clock(nh_part *p, chip *c, bool crystal) {
-    c->ready = false;
-    c->due[CLOCKED] = NH_NEVER;
+    c->ready = c->locked = false;
+    c->due[CLOCKED] = c->due[LOCKED] = NH_NEVER;
     /* The longest time of a crystal; no typical one is given. */
     if (c->hertz > 0)
         at(p, c, CLOCKED, crystal ? 3 * NH_MS : 1);
@@ -434,6 +450,7 @@ static void defaults(chip *c) {
 
 static void reset(nh_part *p, chip *c) {
     defaults(c);
+    c->locked = false;
     listen(p, c);
     ask(p, c);
     feed(p, c);
@@ -782,8 +799,7 @@ static uint32_t read_register(nh_part *p, const chip *c, uint16_t a) {
     case TEFUA:
         return c->f[EVENTS].start + (uint32_t)c->f[EVENTS].tail * c->f[EVENTS].size;
     case OSC:
-        return c->osc | (c->ready ? 0x400u : 0) | (c->ready && c->osc & PLLEN ? 0x100u : 0) |
-               (c->osc & SCLKDIV ? 0x1000u : 0);
+        return c->osc | (c->ready ? 0x400u : 0) | (c->locked ? 0x100u : 0) | (c->osc & SCLKDIV ? 0x1000u : 0);
     case IOCON:
         return c->iocon | (nh_level(p, PIN_INT1) ? 0x20000u : 0) | (nh_level(p, PIN_INT0) ? 0x10000u : 0);
     case CRC:
@@ -938,6 +954,7 @@ static void write_byte(nh_part *p, chip *c, uint16_t address, uint8_t byte) {
         }
         stop_counting(p, c);
         change(&c->osc, fixed & (SCLKDIV | PLLEN), v);
+        lock(p, c, false);
         count_on(p, c);
         feed(p, c);
         break;
@@ -978,9 +995,21 @@ static uint8_t head_length(const chip *c) {
     return c->command == READ_CRC || c->command == WRITE_CRC ? 3 : 2;
 }
 
+/* The memory runs on the system clock, and SCK may have 0.85 of half of it (table 7-6, note 3). */
+static bool too_early(nh_part *p, chip *c) {
+    if (!c->ready || !(c->osc & PLLEN) || c->locked)
+        return false;
+    if (!c->told_early)
+        nh_fault(p, "the memory is used before the PLL has locked: wait until PLLRDY is set in OSC, not only OSCRDY");
+    c->told_early = true;
+    return true;
+}
+
 static uint8_t fetch(nh_part *p, chip *c) {
     uint16_t a = c->address;
     c->address = follower(a);
+    if (in_ram(a) && too_early(p, c))
+        return 0;
     uint32_t w = in_ram(a) ? c->ram[(a - RAM) / 4] : read_register(p, c, a & 0xffc);
     return (uint8_t)(w >> (8 * (a & 3)));
 }
@@ -995,7 +1024,7 @@ static void put(nh_part *p, chip *c, uint8_t v) {
         return;
     }
     c->word[a & 3] = v;
-    if ((a & 3) == 3)
+    if ((a & 3) == 3 && !too_early(p, c))
         c->ram[(a - RAM) / 4] =
             c->word[0] | (uint32_t)c->word[1] << 8 | (uint32_t)c->word[2] << 16 | (uint32_t)c->word[3] << 24;
 }
@@ -1191,6 +1220,15 @@ static void wake(nh_part *p, void *state) {
         case CLOCKED:
             stop_counting(p, c);
             c->ready = true;
+            lock(p, c, !c->fed);
+            count_on(p, c);
+            feed(p, c);
+            settle(p, c);
+            listen(p, c);
+            break;
+        case LOCKED:
+            stop_counting(p, c);
+            c->locked = true;
             count_on(p, c);
             feed(p, c);
             settle(p, c);

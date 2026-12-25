@@ -243,6 +243,30 @@ fn gives_way(name: &str, package: &str, model: &str) {
     }
 }
 
+/// A hand pushes from the first moment on, before the model has said how heavy its rotor is. Whoever pushes with M for the time t gives
+/// what stood still no more speed than M t / J, and no more energy than J of that.
+#[test]
+fn a_push_at_the_very_beginning() {
+    let package = PACKAGE.replace(ELEMENT.0, ELEMENT.1).replace("    param inertia number 2e-6\n", "");
+    let light = MACHINE
+        .replace("mass 200g", "mass 100mg")
+        .replace("friction 0.02Nm;  damping 0.01Nms/rad", "friction 0Nm;  damping 0Nms/rad")
+        .replace("    pose pivot 170deg\n", "")
+        .replace("    at 50ms set drive/bench.volts 6V\n", "");
+    let made = swing("pushed", &light, &package, &WEIGHS.replace("nh_param(p, PARAM_INERTIA)", "2e-6"));
+    let (push, hold) = (0.1, 0.5e-3);
+    let sc = made.with("swings", &[(0.0, MachineAction::Load { joint: 0, torque: push, hold: Some(hold) })]);
+    let inertia = ROTOR * RATIO * RATIO + 1e-4 * LENGTH * LENGTH / 3.0;
+    for f in [Fidelity::Fast, Fidelity::Exact] {
+        let p = made.play(&sc, f, &[]);
+        let track = &p.motion.links[made.stand.moving.joints[0]];
+        let fastest = track.speed.iter().fold(0.0f64, |m, s| m.max(s.abs()));
+        let most = push * hold / inertia;
+        println!("{f:?}: {fastest} rad/s of {most}");
+        assert!(fastest < 1.01 * most && fastest > 0.9 * most, "{f:?}: {fastest} rad/s, {most} at most");
+    }
+}
+
 #[test]
 fn a_hand_that_pushes_back() {
     let load = MachineAction::Load { joint: 0, torque: -0.5, hold: Some(0.1) };

@@ -3,7 +3,6 @@
 # Tmc2240: TMC2240 (Maxim/Analog Devices), Rev 0, 02/22, marked PRELIMINARY; TQFN32
 #
 # What the words in brackets below mean:
-# end: one end alone is a fixed voltage, the other follows another pin or is not given
 # ground: between the ground pins of the part
 # sum: the simulation adds the currents of all transistors of a chip, so its rating cannot be compared
 part,what,pin,low,high,page
@@ -14,10 +13,10 @@ Tmc2240,absolute,IREF,-0.3V,2.2V,8
 Tmc2240,absolute,AIN,-0.3V,2.2V,8
 Tmc2240,absolute,OV,-0.3V,6V,8
 # not in the package (ground): Tmc2240,absolute,AGND,-0.3V,0.3V,8
-# not in the package (end): Tmc2240,absolute,OUT1A,-0.3V,,8
-# not in the package (end): Tmc2240,absolute,OUT2A,-0.3V,,8
-# not in the package (end): Tmc2240,absolute,OUT1B,-0.3V,,8
-# not in the package (end): Tmc2240,absolute,OUT2B,-0.3V,,8
+Tmc2240,absolute,OUT1A,-0.3V,,8
+Tmc2240,absolute,OUT2A,-0.3V,,8
+Tmc2240,absolute,OUT1B,-0.3V,,8
+Tmc2240,absolute,OUT2B,-0.3V,,8
 Tmc2240,absolute,CPI,-0.3V,41V,8
 Tmc2240,absolute,SLEEPN,-0.3V,-,8
 # Tmc2240: VDD1V8 not above VS + 0.3 V; IREF, AIN not above VDD + 0.3 V; OUTxx and SLEEPN high VS + 0.3 V; CPI not above VS + 0.3 V; VCP and CPO from VS - 0.3 V, not above VS + 6 V; logic pins high VCC_IO + 0.3 V.
@@ -40,3 +39,8 @@ Tmc2240,max,DIAG0 DIAG1_SW OV SDO_NAO,,5mA,9
 Tmc2240,max,VDD1V8,,20mA,9
 Tmc2240,over-supply,CLK CSN_AD2 DIAG0 DIAG1_SW DIR DRV_ENN ENCA ENCB ENCN SCK_AD1 SDI_AD0 SDO_NAO STEP UART_EN,,0.3V,8
 Tmc2240,absolute,VCP CPO,-,44V,8
+# Tmc2240: absolute maxima that count from another pin: IREF and AIN from VDD, which the package calls VDD1V8, the others from VS
+Tmc2240,over-supply,IREF AIN,,0.3V,8
+Tmc2240,over-supply,VDD1V8 CPI SLEEPN OUT1A OUT2A OUT1B OUT2B,,0.3V,8
+Tmc2240,over-supply,VCP CPO,,6V,8
+Tmc2240,absolute,CLK CSN_AD2 DIAG0 DIAG1_SW DIR DRV_ENN ENCA ENCB ENCN SCK_AD1 SDI_AD0 SDO_NAO STEP UART_EN,-0.3V,,8

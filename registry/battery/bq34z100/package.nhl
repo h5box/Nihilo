@@ -14,9 +14,9 @@ use passive
 part Bq34z100 {
     class sensor
     brief "BQ34Z100PWR-R2, TSSOP-14"
-    pin 1 P2 output supply REG25 drive 500ohm
+    pin 1 P2 output supply REG25 over-supply 0.3V drive 500ohm absolute -0.3V..2.8V
     pin 2 VEN open-drain vih 1V vil 1V drive 133ohm max 3mA absolute -0.3V..5.5V
-    pin 3 P1 output supply REG25 drive 500ohm
+    pin 3 P1 output supply REG25 over-supply 0.3V drive 500ohm absolute -0.3V..2.8V
     pin 4 BAT analog absolute -0.3V..5.5V required
     // The datasheet gives CE no levels: those are of the other inputs.
     pin 5 CE input vih 1.2V vil 0.6V absolute -0.3V..5.5V required
@@ -24,9 +24,9 @@ part Bq34z100 {
     pin 7 REG25 power-out operating 2.3V..2.7V absolute -0.3V..2.75V
     pin 8 VSS ground
     // 15 bits of -125 mV to 125 mV.
-    pin 9 SRP analog resolution 7.6uV absolute -0.3V..2.8V required
-    pin 10 SRN analog resolution 7.6uV absolute -0.3V..2.8V required
-    pin 11 P6_TS analog optional
+    pin 9 SRP analog supply REG25 over-supply 0.3V resolution 7.6uV absolute -0.3V..2.8V required
+    pin 10 SRN analog supply REG25 over-supply 0.3V resolution 7.6uV absolute -0.3V..2.8V required
+    pin 11 P6_TS analog operating -0.05V..1V optional
     pin 12 P5_HDQ bidir vih 1.2V vil 0.6V drive 133ohm max 3mA absolute -0.3V..5.5V
     pin 13 P4_SCL input vih 1.2V vil 0.6V absolute -0.3V..5.5V
     pin 14 P3_SDA bidir vih 1.2V vil 0.6V drive 133ohm max 3mA absolute -0.3V..5.5V

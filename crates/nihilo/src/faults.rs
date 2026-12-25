@@ -24,6 +24,7 @@ pub struct Faults {
     /// Stop after the first moment (1), all moments (2) or second faults (3); what is excluded comes last
     #[arg(long, default_value_t = ROUNDS as u8, value_parser = clap::value_parser!(u8).range(1..=ROUNDS as i64))]
     #[serde(default = "rounds")]
+    #[schemars(range(min = 1, max = ROUNDS))]
     rounds: u8,
 }
 

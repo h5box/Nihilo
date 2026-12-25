@@ -14,6 +14,9 @@ part Stm32g431cb {
     param hse frequency 0Hz
     // The crystal breaks at this time of a simulation; 0s: never. For a try of what the device does then.
     param hse-lasts time 0s
+    // The one of 32.768 kHz at PC14 and PC15, for the calendar and what else is to run from it; the drivers of this
+    // package do without. 0Hz without one.
+    param lse frequency 0Hz
 
     // DS12589 Rev 6, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
     // chip has its supply: without one a pin stands 4 V. The output resistance is what the
@@ -36,6 +39,11 @@ part Stm32g431cb {
     cell slow {
         supply VDD_24; vih 0.7; vil 0.3; absolute -0.3V..5.5V
         drive 130ohm; pull 40k; max 3mA; leakage 100nA; capacitance 5pF
+    }
+    // More than 4 V only without a resistor of their own, and after each reset PA13, PA14 and PA15 have one (table 12; table 14, note 4).
+    cell pulled {
+        supply VDD_24; vih 0.7; vil 0.3; absolute -0.3V..4V
+        drive 50ohm; pull 40k; max 20mA; leakage 100nA; capacitance 5pF
     }
     // At every reset the chip itself discharges the capacitor here that its maker recommends, through
     // an output that no table describes: assumed as strong as others, and 3.6 V are 72 mA then.
@@ -85,9 +93,9 @@ part Stm32g431cb {
     pin 34 PA12 bidir cell ft
     pin 35 VSS_35 ground
     pin 36 VDD_36 power-in cell supply
-    pin 37 PA13 bidir cell ft
-    pin 38 PA14 bidir cell ft
-    pin 39 PA15 bidir cell ft
+    pin 37 PA13 bidir cell pulled
+    pin 38 PA14 bidir cell pulled
+    pin 39 PA15 bidir cell pulled
     pin 40 PB3 bidir cell ft
     pin 41 PB4 bidir cell cc
     pin 42 PB5 bidir cell ft
@@ -209,6 +217,7 @@ part Stm32g431cb {
     // Reset, with its own pull-up resistor; the capacitor keeps sparks from resetting the chip.
     need decoupling PG10 100nF within 8mm
     need crystal PF0 PF1 hse
+    need crystal PC14 PC15 lse
     // As shipped, a high level here at reset starts the loader of the maker instead of the
     // program, so the pin is kept for that and never assigned.
     need pull-down PB8 10k
@@ -333,6 +342,9 @@ part Stm32g474rb {
     param hse frequency 0Hz
     // The crystal breaks at this time of a simulation; 0s: never. For a try of what the device does then.
     param hse-lasts time 0s
+    // The one of 32.768 kHz at PC14 and PC15, for the calendar and what else is to run from it; the drivers of this
+    // package do without. 0Hz without one.
+    param lse frequency 0Hz
 
     // DS12288 Rev 6, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
     // chip has its supply: without one a pin stands 4 V. The output resistance is what the
@@ -355,6 +367,11 @@ part Stm32g474rb {
     cell slow {
         supply VDD_16; vih 0.7; vil 0.3; absolute -0.3V..5.5V
         drive 130ohm; pull 40k; max 3mA; leakage 100nA; capacitance 5pF
+    }
+    // More than 4 V only without a resistor of their own, and after each reset PA13, PA14 and PA15 have one (table 12; table 14, note 4).
+    cell pulled {
+        supply VDD_16; vih 0.7; vil 0.3; absolute -0.3V..4V
+        drive 50ohm; pull 40k; max 20mA; leakage 100nA; capacitance 5pF
     }
     // At every reset the chip itself discharges the capacitor here that its maker recommends, through
     // an output that no table describes: assumed as strong as others, and 3.6 V are 72 mA then.
@@ -416,9 +433,9 @@ part Stm32g474rb {
     pin 46 PA12 bidir cell ft
     pin 47 VSS_47 ground
     pin 48 VDD_48 power-in cell supply
-    pin 49 PA13 bidir cell ft
-    pin 50 PA14 bidir cell ft
-    pin 51 PA15 bidir cell ft
+    pin 49 PA13 bidir cell pulled
+    pin 50 PA14 bidir cell pulled
+    pin 51 PA15 bidir cell pulled
     pin 52 PC10 bidir cell ft
     pin 53 PC11 bidir cell ft
     pin 54 PC12 bidir cell ft
@@ -575,6 +592,7 @@ part Stm32g474rb {
     // Reset, with its own pull-up resistor; the capacitor keeps sparks from resetting the chip.
     need decoupling PG10 100nF within 8mm
     need crystal PF0 PF1 hse
+    need crystal PC14 PC15 lse
     // As shipped, a high level here at reset starts the loader of the maker instead of the
     // program, so the pin is kept for that and never assigned.
     need pull-down PB8 10k
@@ -712,6 +730,9 @@ part Stm32g474rb {
 part Stm32g031g8 {
     class mcu
     brief "STM32G031G8U6: Cortex-M0+, 64 MHz, 64 KiB flash, 8 KiB RAM, UFQFPN-28"
+    // The one of 32.768 kHz at PC14 and PC15, for the calendar and what else is to run from it; the drivers of this
+    // package do without. 0Hz without one.
+    param lse frequency 0Hz
 
     // DS12992 Rev 4, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
     // chip has its supply: without one a pin stands 4 V. The output resistance is what the
@@ -725,6 +746,11 @@ part Stm32g031g8 {
     cell slow {
         supply VDD; vih 0.7; vil 0.3; absolute -0.3V..5.5V
         drive 130ohm; pull 40k; max 3mA; leakage 70nA; capacitance 5pF
+    }
+    // More than 4 V only without a resistor of their own, and after each reset PA13 and PA14 have one (tables 12 and 18).
+    cell pulled {
+        supply VDD; vih 0.7; vil 0.3; absolute -0.3V..4V
+        drive 50ohm; pull 40k; max 15mA; leakage 70nA; capacitance 5pF
     }
     // At every reset the chip itself discharges the capacitor here that its maker recommends, through
     // an output that no table describes: assumed as strong as others, and 3.6 V are 72 mA then.
@@ -755,8 +781,8 @@ part Stm32g031g8 {
     pin 17 PC6 bidir cell ft
     pin 18 PA11 bidir cell ft
     pin 19 PA12 bidir cell ft
-    pin 20 PA13 bidir cell ft
-    pin 21 PA14 bidir cell ft
+    pin 20 PA13 bidir cell pulled
+    pin 21 PA14 bidir cell pulled
     pin 22 PA15 bidir cell ft
     pin 23 PB3 bidir cell ft
     pin 24 PB4 bidir cell ft
@@ -838,6 +864,7 @@ part Stm32g031g8 {
     need decoupling VDD 4.7uF within 10mm
     // Reset, with its own pull-up resistor; the capacitor keeps sparks from resetting the chip.
     need decoupling PF2 100nF within 8mm
+    need crystal PC14 PC15 lse
     need access PA13
     need access PA14
     need access PF2

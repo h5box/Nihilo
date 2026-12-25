@@ -208,6 +208,16 @@ fn a_receiver_that_comes_late() {
     }
 }
 
+/// A receiver that is switched off within a character that comes bit by bit drops it, and the next edge finds nobody.
+#[test]
+fn a_receiver_that_goes_early() {
+    for (bits, whole) in [(4.3, ""), (9.2, ""), (9.8, "heard 55")] {
+        let own = format!("100000baud, own: 100000baud, until: {}us", 1000.0 + 10.0 * bits);
+        let harness = format!("a: BitTerminal(100000baud)\na.GND -- GND\nb: Serial({own})\nb.GND -- GND\na.TX -- b.RX\n");
+        assert_eq!(of(&play("", &harness, "at 1ms send a \"UU\""), "b").join(", "), whole, "{bits}");
+    }
+}
+
 const BUS: &str = "
         a: OneWire(1000000baud)
         b: OneWire(1000000baud)

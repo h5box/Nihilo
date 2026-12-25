@@ -1,6 +1,6 @@
 # Parts: motion (`parts-motion`)
 
-Read `plan/parts.md`, then your list, `plan/lists/parts-motion.txt`. You own `registry/transistor`,
+Read docs/PARTS.md. You own `registry/transistor`,
 `registry/gate-driver`, `registry/motor-driver`, `registry/encoder`, `registry/imu`, `registry/load-cell`.
 
 First what machine B needs: DRV8323RS and DRV8323H with their buck converter, sense amplifiers, dead time and

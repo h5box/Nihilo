@@ -1,0 +1,29 @@
+// C004 C008 C050
+// P1, a port of 2.5 V that drives, is wired to the 3.3 V of the processor. The firmware of this directory finds no processor here, hence C050.
+use passive
+use battery/bq34z100
+use world/bench-supply
+
+device Wrong {
+    net V3 3.3V
+    net GND ground
+    net V25
+    net SENSE
+    d: Bq34z100
+    d.REGIN -- V3 -- c1: Cap(100nF) -- GND
+    d.CE -- V3
+    d.REG25 -- V25 -- c2: Cap(1uF) -- GND
+    d.VSS -- GND
+    d.SRP -- GND
+    d.SRN -- GND
+    d.P1 -- V3
+    d.P4_SCL -- r3: Res(4.7k) -- V3
+    d.P3_SDA -- r4: Res(4.7k) -- V3
+    V3 -- r1: Res(100k) -- SENSE -- r2: Res(22k) -- GND
+    d.BAT -- SENSE
+    harness {
+        main: BenchSupply
+        main.P -- V3
+        main.N -- GND
+    }
+}
