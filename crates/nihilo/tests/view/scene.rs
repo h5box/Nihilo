@@ -34,6 +34,7 @@ impl Show {
             around: &[],
             unseen: &[],
             size_mm: None,
+            plugged: None,
             runs: &self.runs,
             physics: self.physics.as_ref(),
             cost: self.cost.as_ref(),
@@ -665,7 +666,17 @@ pub fn attacks(d: &Design) -> RedteamReport {
     let mut attacks = Vec::new();
     let mut add = |category: &str, name: String, verdict, tolerated, findings: Vec<Diag>| {
         let reproduce = format!("nihilo redteam '{name}'");
-        attacks.push(AttackResult { name, category: category.into(), verdict, tolerated, findings, at: 0.0, reproduce, waves: Vec::new() });
+        attacks.push(AttackResult {
+            name,
+            category: category.into(),
+            verdict,
+            tolerated,
+            judged_by: None,
+            findings,
+            at: 0.0,
+            reproduce,
+            waves: Vec::new(),
+        });
     };
     use Verdict::*;
     add("supply", "supply reversed on VBUS".into(), Recovered, Recovered, vec![]);

@@ -2,7 +2,7 @@
 //! it, with the solver that a device alone has.
 
 use crate::known::physics;
-use crate::stages::laid_out;
+use crate::stages::{Taken, laid_out};
 use nihilo_fab::{LayoutOptions, Shown};
 use nihilo_ir::machine::{Machine, MachineAction, MachineExpectation, MachineScenario, UnitId};
 use nihilo_ir::*;
@@ -30,7 +30,7 @@ impl<'a> Boards<'a> {
     fn layout(&mut self, unit: UnitId, w: &mut Watch) -> Result<&Layout, &Diags> {
         let (design, used) = (self.m.units[unit].design, &self.c.devices[self.m.units[unit].design]);
         // By the source alone: a temperature may not depend on what somebody has run before.
-        let lay = || laid_out(&used.project, self.m.design(unit), &Shown::default(), &LayoutOptions::default(), w);
+        let lay = || laid_out(&used.project, self.m.design(unit), &Shown::default(), &LayoutOptions::default(), &Taken::default(), w);
         self.layouts.entry(design).or_insert_with(lay).as_ref()
     }
 

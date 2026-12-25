@@ -1,5 +1,5 @@
 //! A device whose firmware is written with the drivers that packages bring: eight
-//! lamps at 5 V on a chip at 3.3 V, a button, a sounder, and a console besides.
+//! lamps at 4.2 V on a chip at 3.3 V, a button, a sounder, and a console besides.
 
 mod fake;
 
@@ -13,9 +13,9 @@ const WHEEL: [[u8; 3]; 8] =
 const BRIGHTEST: f64 = 100.0;
 
 /// The share of its supply that a lamp reads as a high level. 3.3 V are enough for the one
-/// in the registry. For one that wants more Nihilo adds a level shifter.
+/// in the registry. For one that wants more, 3.36 V of 4.2 V, Nihilo adds a level shifter.
 const THIS_LAMP: &str = "vih 0.55";
-const ANOTHER: &str = "vih 0.7";
+const ANOTHER: &str = "vih 0.8";
 
 fn device(vih: &str) -> (Design, Image) {
     static ONE: Mutex<()> = Mutex::new(());
@@ -86,4 +86,23 @@ fn at_the_limits() {
             assert_eq!(fake::log(&nodes[0]), [""; 0], "{vih}, {volts} V, {error}");
         }
     }
+}
+
+/// A lamp is dark before anybody tells it something.
+#[test]
+fn dark_by_then() {
+    let (mut d, image) = device(THIS_LAMP);
+    let i = d.scenarios.iter().position(|s| s.name == "colours").unwrap();
+    let warned = |d: &Design| {
+        let sc = &d.scenarios[i];
+        let mut s = Session::start(&image, d, &SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain }).unwrap();
+        let report = nihilo_native::run_scenario(&mut s, d, sc, &RunOptions::default()).unwrap();
+        nihilo_native::findings(d, &[report]).0.into_iter().filter(|x| x.code == "S033").map(|x| x.message).collect::<Vec<_>>()
+    };
+    assert_eq!(warned(&d), [""; 0]);
+    let first = &mut d.scenarios[i].expects[0];
+    let nihilo_ir::Expectation::Color { range, by: Some(_), .. } = &mut first.check else { panic!("{first:?}") };
+    range.min = nihilo_ir::Rgb::from_code(0);
+    range.max = range.min;
+    assert_eq!(warned(&d), ["`colours`: `color row1.a \"#640000\" by 400ms` was true from the beginning, so nothing has been shown"]);
 }

@@ -12,6 +12,7 @@ part Aw9523b {
     class logic
     brief "AW9523B, 16 pins or LEDs on I2C, 2.4 V to 5.5 V, QFN-24 of 4 mm"
     cell in { supply VCC; vih 1.4V; vil 0.4V; over-supply 0V; absolute -0.3V..; leakage 0.2uA }
+    cell says { supply VCC; over-supply 0V; absolute -0.3V..; leakage 0.2uA }
     // Typical at 20 mA and 3.6 V: 0.25 V below the supply when high, and 0.07 V when low; the model has one
     // resistance for both, the larger one.
     cell io { supply VCC; vih 1.4V; vil 0.4V; over-supply 0V; absolute -0.3V..; leakage 0.2uA; capacitance 3pF; drive 12.5ohm; max 20mA }
@@ -36,7 +37,7 @@ part Aw9523b {
     pin 19 SCL input cell in capacitance 3pF
     pin 20 SDA open-drain cell in drive 16.7ohm max 6mA capacitance 3pF
     pin 21 VCC power-in operating 2.4V..5.5V absolute -0.3V..6V
-    pin 22 INTN open-drain cell in drive 16.7ohm max 6mA
+    pin 22 INTN open-drain cell says drive 16.7ohm max 6mA
     pin 23 RSTN input cell in required
     pin 24 AD1 input cell in required
     port i2c I2C { sda SDA; scl SCL; address 0x5b; max 400kHz }

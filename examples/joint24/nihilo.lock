@@ -10,7 +10,7 @@ sha256 = "688182fc6d7927aeaefa2bc2c5fa94de77001f3189db6da416d4ef1fe3d7af7b"
 
 [packages."connector/jst-gh"]
 version = "1.0.0"
-sha256 = "8c20d36822b9c97d5beefdf6dd9c594357fbc406658913d2c9d322f8a77fecb4"
+sha256 = "14459e3db67a517c561378db6179e0e5a45a68bac610e9d78fea496d02b414ca"
 
 [packages."crystal/smd3225"]
 version = "1.0.0"
@@ -30,7 +30,7 @@ sha256 = "80b4acbe21a2baff02e7d5a23798e361f06c82a362746fe0b4eeb9b75cd71155"
 
 [packages."diode/schottky"]
 version = "1.0.0"
-sha256 = "ee9cb6218e2451269172961a540d939b7edad12af4a99380e561c8cb60fac351"
+sha256 = "1eb8b5d072cdfcaa02940d292a02eef6f92534b372dd3a550e1781efe4920b42"
 
 [packages."diode/smbj33a"]
 version = "1.0.0"
@@ -46,7 +46,7 @@ sha256 = "7a20b0ee05ffb87954529b008be216c22ed153d97ae4e7311de1d4084461b7c7"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "7480d614ccfae6de0187c0113720041a006471d0dbf456ff76f71696d602a4bd"
+sha256 = "80dd462a84b4a6ae1762f342ca865b2f2517bf435e0ab63633f045ea8c799b48"
 
 [packages."firmware/foc"]
 version = "1.0.0"
@@ -62,7 +62,7 @@ sha256 = "5df8712bb2d792b2d83bf217548bbcdbcbfbc20bf02b0c2ee421249506e2bdb8"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "08810bc603b70efa8db7d2d39aa1144f0b02749ef7a73b4f5477517816e70bad"
+sha256 = "100860924d388288bb811adb2633c57e09385b7bb037989b07e79ecbbf246f41"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -78,7 +78,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "a1bfb006ef369bd49677ef3c9b8d1278d13bb3683a4880b209ee9137d580c4a9"
+sha256 = "72535a5a00baaea85f6970ffe934c6727aec032f8e92c00a3f99d2a1836cf226"
 
 [packages."model/contact"]
 version = "1.0.0"
@@ -86,7 +86,7 @@ sha256 = "fd6ae9f3b0e67f3fa12c7e9da64c198decd0fc9120a8bcd72a00b5ce6c7df452"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "7cd6e8acda703cd8afe2adef2c170d4a3ae52b0274693fa00abb955f1debad0d"
+sha256 = "147edad2f965ee7f6a38add09c82101550d704cd9f7e77a52def000b0fc5373a"
 
 [packages."model/ignored"]
 version = "1.0.0"
@@ -98,15 +98,15 @@ sha256 = "96157823b25e9dde53789b6c93a04d04cdc3f3b1d274c4d362e8ae1545472c83"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."passive/hybrid"]
 version = "1.0.0"
-sha256 = "94856cf9d183128bfbea551693fc81d961098ad8f21a2d5016ad2e15c832b48e"
+sha256 = "466c231dea029e43dae20fdb030bc38fd4003adb44567b59679beabca60b44eb"
 
 [packages."passive/ntc"]
 version = "1.0.0"
-sha256 = "2e05186b7c2f153e91aaa07dd10261645015a960f3055a70f3b0927b7f57964e"
+sha256 = "c4e055b2dfb4c80bde62280c8a74eb6c932a9243cba008329d53808a258b4eff"
 
 [packages."passive/shunt"]
 version = "1.0.0"
@@ -114,7 +114,7 @@ sha256 = "2dbce187d2e67411337786b3e9468ad589bcdae8c6839efaf2b0979fb845aad8"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "d201d89bb48ab6578e7b6195df5b7792ef40ee92962c877332185bc32a75afe0"
+sha256 = "f44ea32d7329b58d3530af5d49f4cbd05ab28ccf1e1f3aba20f1e2e45d96303c"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
@@ -126,15 +126,19 @@ sha256 = "d847d022d26dc23aaaadd4e89f8e6c473c7000b8b81fbf4ad0bdefa0e4fc986a"
 
 [packages.rig]
 version = "1.0.0"
-sha256 = "0f544be08c5827b24bb49ff9b2d4a2c0fc44dd13e5dc69d6f3ea7afa865ee771"
+sha256 = "be71d0d246cb58a4bc6c2e98474f7f7f2b948a2430d1c5b71c054df5ec88fded"
 
 [packages."switch/msk12c02"]
 version = "1.0.0"
 sha256 = "035fb0721cbc75141a279a57d85e7d059097ca44a93deb3047a9421f0589799e"
 
+[packages."switch/sk12d07"]
+version = "1.0.0"
+sha256 = "5d67c55e1c7455eeb18e9d9fd78eb445a1feda401e2db856797a506fa8e85d63"
+
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
+sha256 = "af07b32c92dcc6341ddd1c5bf1b0268779e97530f111fbe8b88a8255a4b7bbfa"
 
 [packages."world/bench-supply"]
 version = "1.0.0"

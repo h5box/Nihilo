@@ -39,6 +39,14 @@
 #define NUMBER 1
 #endif
 #define FIRST_NODE NUMBER
+// What hangs behind the motor, where a machine says it: 1 if the gear turns the joint the other way round, and rad/s of
+// the joint above which it does not push.
+#ifndef REVERSED
+#define REVERSED 0
+#endif
+#ifndef SPEED_MAX
+#define SPEED_MAX 20
+#endif
 
 static const joint_config CONFIG = {
     .hertz = PWM_HERTZ,
@@ -67,8 +75,9 @@ static const joint_config CONFIG = {
     .encoder_age_s = 22e-6f,
     .encoder_hertz = 300,
     .ratio = 15,
+    .reversed = REVERSED,
     .torque_max = 8,
-    .speed_max = 20,
+    .speed_max = SPEED_MAX,
     .low = -3.1f,
     .high = 3.1f,
     .patience_s = 0.1f,
@@ -163,13 +172,17 @@ static void run_errand(void) {
 static void period(void *context, const hal_motor_sample *now) {
     static uint32_t rest = WAKE; /* periods until the gate driver can be used */
     static uint32_t open;        /* periods since the stop line opened */
-    static bool retried, on, unguarded;
+    static bool retried, on, unguarded, before;
     (void)context;
 
     /* The stop line takes the enable of the gate driver away by itself, and that pulls the trip input
      * down. The pulses end here as well, in case that something between the two is broken; and if it
      * is, nobody would ever know who does not look. */
     bool tripped = hal_motor_tripped(BOARD_DRIVE);
+    /* Either of the two may show an open line first. The timer has switched off by itself, so there is a period of
+     * time to see which it was, the line or the driver. */
+    bool driver = tripped && before;
+    before = tripped;
     if (hal_pin_read(BOARD_PERMIT)) {
         open = 0;
     } else {
@@ -190,7 +203,7 @@ static void period(void *context, const hal_motor_sample *now) {
 
     joint_sense in = {
         .bus = (float)now->input[0] / 65535.0f * BUS_FULL,
-        .tripped = tripped,
+        .tripped = driver,
         .asleep = rest > 0,
         .unguarded = unguarded,
         .encoder_ok = encoder.fine,

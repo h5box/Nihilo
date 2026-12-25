@@ -104,6 +104,7 @@ cases! {
     capacitor_to_a_moving_supply: coupling();
     warmer_and_colder: warming();
     sentinel_board: sentinel();
+    a_supply_in_between: supply_in_between(0.0, 20e-6, 2e-3);
 }
 
 /// A dozen as they come, and some in which something was wrong once.

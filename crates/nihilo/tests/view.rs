@@ -180,6 +180,7 @@ fn sentences_fit_a_small_device() {
         range: None,
         bench: None,
         passing: false,
+        differs: false,
         instrument: false,
         brief: "light on it, in lux".into(),
         ask: None,

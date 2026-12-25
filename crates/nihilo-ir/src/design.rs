@@ -396,7 +396,7 @@ pub enum NetKind {
 pub struct Net {
     pub name: String,
     pub kind: NetKind,
-    /// Declared nominal voltage of a supply net.
+    /// Declared nominal voltage of a supply net; the end nearer to ground of one that varies.
     pub volts: Option<f64>,
     /// What the source says about it for the copper.
     #[serde(default, skip_serializing_if = "NetClass::is_plain")]
@@ -414,6 +414,9 @@ pub struct NetClass {
     /// The highest voltage against ground that it reaches, where that is not its nominal one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub peak_volts: Option<f64>,
+    /// The other end of a supply that is not one voltage: a battery, a socket for several adapters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub varies_to_volts: Option<f64>,
 }
 
 impl NetClass {
@@ -1191,6 +1194,8 @@ pub enum PlacementHint {
     Near { part: PartId, pin: Option<usize>, within_mm: f64 },
     /// Gap between the courtyards, e.g. of a thermometer and a regulator.
     Away { part: PartId, at_least_mm: f64 },
+    /// No wish: this thermometer is there for the heat of that part, not for the room.
+    Feels { part: PartId },
     /// Mount on the solder side.
     Bottom,
 }
@@ -1426,6 +1431,10 @@ impl Net {
     pub fn is_supply(&self) -> bool {
         self.kind != NetKind::Signal
     }
+    /// The end of its voltage that is farther from ground.
+    pub fn most_volts(&self) -> Option<f64> {
+        self.class.varies_to_volts.or(self.volts)
+    }
     /// The highest voltage against ground that the source tells of.
     pub fn reaches_volts(&self) -> Option<f64> {
         self.class.peak_volts.or(self.volts)
@@ -1473,9 +1482,11 @@ impl PinDef {
             draws_amps: None,
             farads: None,
             resolution: None,
+            rests_high: None,
             required: false,
             optional: false,
             inside: false,
+            thermistor: None,
         }
     }
 }

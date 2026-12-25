@@ -69,6 +69,12 @@ const FEW: usize = 15;
 
 /// So often are so many more arrangements tried while copper gets too warm.
 const COOLER: usize = 3;
+/// First number of the attempts with more room between pins, beyond those of all others.
+const MORE: usize = 1 << 20;
+/// Of so many arrangements one is routed. To place parts is cheaper than to route them, and on a
+/// tight board the search knows quite well: with what it liked best 0 to 4 connections were
+/// missing, with the rest up to 30.
+const SIFTED: usize = 4;
 const BATCH: usize = 4;
 
 /// What somebody who waits is told.
@@ -102,6 +108,23 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, crew: &mut Crew) -> R
     // Parts that stand as close as the length of their wires wants may leave no way for them.
     // Where many are missing that is not the reason, and every attempt takes long.
     let pads = d.nets.iter().enumerate().filter(|(n, _)| *n != d.ground).map(|(_, n)| n.pins.len()).sum::<usize>();
+    if best.score.unrouted > 0 {
+        crew.say(&format!("{} connections are missing; trying more room between the pins of both sides", best.score.unrouted));
+        let (spread, few) = (placer.spread(), effort.div_ceil(2));
+        let mut found = crew.all(PLACING, SIFTED * few, |k| spread.search(seed(MORE + k)));
+        found.sort_by(|a, b| (a.clashes, a.missed).cmp(&(b.clashes, b.missed)).then(a.cost.total_cmp(&b.cost)));
+        found.truncate(few);
+        let mut other = spread;
+        if let Some(askew) = other.askew() {
+            found = crew.all(PLACING, few, |k| askew.improve(&found[k], seed(MORE + SIFTED * few + k)));
+            other = askew;
+        }
+        let before = best.score;
+        best = race(d, most, crew, Some(best), &found).expect("there is one already");
+        if best.score < before {
+            placer = other;
+        }
+    }
     for (k, times) in ROOMIER.into_iter().enumerate() {
         if best.score.unrouted == 0 || best.score.unrouted * FEW > pads {
             break;

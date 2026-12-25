@@ -61,7 +61,63 @@ pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage, jig: &[Solid
     steps.push("Push the contacts into the receptacles.".into());
     p.list(steps);
 
-    p.title(2, "Wire it");
+    wiring(&mut p, "Wire it", d, l, plan);
+
+    p.title(2, "Use it");
+    p.list(
+        [
+            "Lay the board into the pocket, component side up. Put the clamp over the four posts, press it down, and push the two keys through \
+             the posts from the front.",
+            "Does the clamp not go down? Then the board lies the wrong way round. Do not force it.",
+            "`python3 test.py` in this folder leads through the test and keeps the list of the boards.",
+        ]
+        .into_iter()
+        .chain((!plan.around.is_empty()).then_some(
+            "It first asks what there is beside the jig, and holds what the board measures against that. Let the boards lie in the same air \
+             for half an hour before, and keep the jig out of the sun and away from fans and heaters.",
+        ))
+        .map(String::from),
+    );
+
+    cables(&mut p, "The jig touches the board and not what is plugged into it.", d, c);
+    p.text()
+}
+
+/// The same where no jig can be made, for the reasons in `why`.
+pub fn without(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage, why: &[Diag]) -> String {
+    let mut p = Page::default();
+    p.title(1, &format!("There is no test jig for {} {}", d.name, d.version));
+    p.say("The device can be made and tested. But no jig that holds the board on its contacts could be made, so this folder has no parts to print:");
+    p.list(why.iter().map(|x| x.message.clone()));
+    p.say("Then one of two things.");
+    p.title(2, "Either change the board");
+    p.say("With this the next `nihilo fab` may make a jig. It is worth it for more than a handful of boards.");
+    p.list(why.iter().filter_map(|x| x.help.clone()));
+    p.title(2, "Or hold the contacts by hand");
+    p.list(
+        [
+            "Solder a thin wire to every place in the table below, or hold a probe there. Ground, the supply and the serial lines stay \
+             connected during the whole test, so solder those.",
+            "Lay the board on something that does not conduct, and see that no two wires touch.",
+            "`python3 test.py` in this folder leads through the test and keeps the list of the boards. Where it speaks of the jig, it means \
+             these wires.",
+            "Take the wires off a board that passed.",
+        ]
+        .map(String::from),
+    );
+    let with = instruments(d, plan);
+    if !with.is_empty() {
+        p.say("The test needs");
+        p.list(with);
+    }
+    wiring(&mut p, "Where the wires go", d, l, plan);
+    cables(&mut p, "The wires touch the board and not what is plugged into it.", d, c);
+    p.text()
+}
+
+/// Which contact touches what, and what it leads to.
+fn wiring(p: &mut Page, title: &str, d: &Design, l: &Layout, plan: &TestPlan) {
+    p.title(2, title);
     p.say("Places are counted from the lower left corner of the board, seen from the component side.");
     let mm = |v: f64| format!("{:.1}", v + 0.0);
     let row = |c: &Probe| {
@@ -80,27 +136,14 @@ pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage, jig: &[Solid
         p.table(["plug", "contact", "net", "leads to"], wires.map(|w| row(w).collect::<Vec<_>>().try_into().expect("four")));
         p.say("The other contacts of the plugs need a wire each, too: some steps ask for them.");
     }
+}
 
-    p.title(2, "Use it");
-    p.list(
-        [
-            "Lay the board into the pocket, component side up. Put the clamp over the four posts, press it down, and push the two keys through \
-             the posts from the front.",
-            "Does the clamp not go down? Then the board lies the wrong way round. Do not force it.",
-            "`python3 test.py` in this folder leads through the test and keeps the list of the boards.",
-        ]
-        .into_iter()
-        .chain((!plan.around.is_empty()).then_some(
-            "It first asks what there is beside the jig, and holds what the board measures against that. Let the boards lie in the same air \
-             for half an hour before, and keep the jig out of the sun and away from fans and heaters.",
-        ))
-        .map(String::from),
-    );
-
+/// What only a real plug shows.
+fn cables(p: &mut Page, why: &str, d: &Design, c: &Coverage) {
     let unfelt = unfelt(d, c);
     if !unfelt.is_empty() {
         p.title(2, "Then plug in a real cable");
-        p.say("A board passes although one of these contacts is not soldered:");
+        p.say(format!("{why} A board passes although one of these contacts is not soldered:"));
         p.list(unfelt.iter().map(|u| format!("{}: {}", u.plug, u.contacts.join(", "))));
         let turns: Vec<&str> = unfelt.iter().filter(|u| u.turns).map(|u| u.plug.as_str()).collect();
         let both = match &turns[..] {
@@ -111,7 +154,6 @@ pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage, jig: &[Solid
             "So plug a real cable into every one of them on every finished device, and see that the device works with it.{both}"
         ));
     }
-    p.text()
 }
 
 /// What stands beside the jig and is wired to it.

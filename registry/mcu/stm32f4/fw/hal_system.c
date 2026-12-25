@@ -11,6 +11,11 @@
 #define COUNTFLAG BIT(16)
 #define EXCEPTION_SYSTICK 15
 
+/* What hal_millis() says at the start. `nihilo sim --wrap` begins shortly before the count is full, which takes 49 days
+ * otherwise. */
+#ifndef HAL_BEGINS_MS
+#define HAL_BEGINS_MS 0u
+#endif
 static uint32_t milliseconds;
 
 /* Cycles since the counter was at 0 last */
@@ -223,6 +228,6 @@ void hal_init(void) {
     io_put8(SCB_SHPR(EXCEPTION_SYSTICK), FIRST_TIME << 4);
     io_put(SYST_RVR, PER_MS - 1);
     io_put(SYST_CVR, 0);
-    milliseconds = 0;
+    milliseconds = HAL_BEGINS_MS;
     io_put(SYST_CSR, TICK_ON);
 }

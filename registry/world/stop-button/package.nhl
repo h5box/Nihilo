@@ -1,0 +1,21 @@
+package "1.0.0"
+brief "The two contacts of a stop at the end of 5 m of cable"
+
+part StopButton {
+    class harness
+    brief "Two contacts that open when it is pressed; each can stick"
+    pin 1 A1 passive
+    pin 2 A2 passive
+    pin 3 B1 passive
+    pin 4 B2 passive
+    stimulus a 1 0..1 passing "whether the first contact is closed"
+    stimulus b 1 0..1 passing "whether the second contact is closed"
+    // 0.25 mm2: 0.07 ohm and 5 uH in all, 100 pF/m between wires.
+    model {
+        inductor there A1 X henries 5uH dcr 0.7ohm
+        switch s1 X A2 ron 50mohm roff 1Gohm closed a
+        inductor other B1 Y henries 5uH dcr 0.7ohm
+        switch s2 Y B2 ron 50mohm roff 1Gohm closed b
+        capacitor c A2 B2 farads 500pF
+    }
+}

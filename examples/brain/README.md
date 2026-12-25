@@ -9,7 +9,7 @@ Linux, and between it and the joints a board of one's own.
 | CAN FD bus `right` | SPI1, GPIO18 to 21, interrupt GPIO24 | the same |
 | Inertial sensor LSM6DSV16X | SPI3, GPIO4 to 7, interrupt GPIO22 | up to 10 MHz |
 | Supply | - | 24 V at `input`, a fuse of 5 A; it works from 15 to 33 V, opens at some 35 V, bears a reversed plug, and makes 5 V, 3 A |
-| Stop | GPIO23 reads the line, GPIO27 high pulls it down | the button in `halt` opens it without the module |
+| Stop | GPIO23 reads the line through a buffer, GPIO27 high pulls it down | the button in `halt` opens it without the module, also when GPIO23 is an output by mistake |
 | Console | GPIO14 and 15 | 3.3 V, 115200 baud |
 | USB 2.0 | USB_P, USB_N | for writing the module, and as a device of a computer beside it |
 
@@ -87,8 +87,6 @@ The warnings that stand are printed at each run; the ones that matter are below.
   that is ordered like this one.
 - Whether the data rate of 480 Mbit/s gets through: length, impedance and plane are as they should be, eyes are not
   calculated.
-- The oscillator of the CAN controllers. Its sheet says 1.8 V to 3.3 V and no more; the 3.3 V of the module may be
-  3.465 V. `check` warns of it (C003).
 - The radio of a module that has one. The board keeps copper from below the antenna, and nothing more.
 - The clamps on the bus and at the socket are those of their datasheets; a spark into ground needs a real device.
 - How warm the module gets with its cooler is an estimate, since the maker gives no thermal resistance: 82 C of 85 C
@@ -102,4 +100,6 @@ The warnings that stand are printed at each run; the ones that matter are below.
 - What a long cable does when it is plugged in under voltage. The fuse, the clamp and the switch behind the plug are there for it.
 - The test of the factory finds 22 % of the mistakes that assembly makes, for no program of ours runs on the board. Put a
   module on each one and let Linux speak to both buses and the sensor before it goes into a robot.
+- What Linux does with the other pins. `nihilo redteam mad` needs a firmware of ours and does not run on this board; the
+  scenario `overruled` drives the one pin that listens to the stop.
 - No joint listens to the stop of this board in a simulation: that takes the whole machine.

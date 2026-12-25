@@ -2,7 +2,8 @@
 
 use super::bench::{Bench, Leads, Line, Reading, Room, Stand};
 use super::draft::{ToolLines, Wires};
-use super::{faults, probes};
+use super::faults;
+use super::probes::{self, Places};
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, RunOptions, Session, SessionOptions, build_with, run_scenario};
@@ -37,15 +38,17 @@ fn joined(d: &Design, l: &Layout, f: &[Firmware], cable: Option<PartId>, notes: 
     let mut plugs = plugs(d, l);
     plugs.retain(|plug| Some(plug.part) != cable);
     let in_a_socket: Vec<NetId> = plugs.iter().flat_map(|plug| &plug.wires).map(|w| w.1).collect();
-    let (mut wanted, mut closed) = probes::reachable(d, l);
+    let mut places = Places::of(d, l);
+    let (mut wanted, _) = probes::reachable(d, &places);
     wanted.retain(|n| !in_a_socket.contains(n));
-    closed.retain(|c| !in_a_socket.contains(&c.0));
     // Without ground there is no test, without power no firmware, and nothing says more
     // about a board than what it sends.
     let supplies = wanted.iter().copied().filter(|n| d.nets[*n].kind != NetKind::Signal);
     let speaks = terminal(d).map(|part| lines(d, part)).unwrap_or_default();
     let first: Vec<NetId> = supplies.chain(programs(d, f)).chain(speaks.iter().map(|line| line.0)).collect();
-    let mut nets: Vec<NetId> = probes::probes(d, l, &wanted, &first).into_iter().map(|p| p.net).collect();
+    places.settle(d, l, &wanted, &first);
+    let (wanted, closed) = probes::reachable(d, &places);
+    let mut nets: Vec<NetId> = probes::probes(&places, &wanted, &first).into_iter().map(|p| p.net).collect();
     for net in wanted.iter().filter(|n| !nets.contains(n)) {
         let text = format!("no room for a contact on {}: it would stand less than 2.4 mm from another", d.nets[*net].name);
         notes.push(Diag::note("Q008", text).help("move its test point"));
@@ -67,7 +70,7 @@ fn joined(d: &Design, l: &Layout, f: &[Firmware], cable: Option<PartId>, notes: 
     let program = program(d, f, &nets, notes);
     let others = (0..d.nets.len()).filter(|n| !nets.contains(n) && !taken.contains(n) && connects(d, *n)).collect();
     let pairs = pairs(d, l);
-    Wires { nets, plugs, others, pairs, feeds: Vec::new(), limit: PLENTY, serial, usb, program, first }
+    Wires { nets, plugs, others, pairs, feeds: Vec::new(), limit: PLENTY, serial, usb, program, first, places }
 }
 
 /// Whether this net joins anything on the board. Another one ends at a contact of a connector.

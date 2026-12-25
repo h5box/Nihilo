@@ -105,6 +105,8 @@ static void flash_begins(nh_part *p, chip *c, uint32_t at, uint32_t bytes, bool 
     }
     c->flash.enabled = false;
     c->flash.at = at, c->flash.bytes = bytes, c->flash.erases = erases;
+    if (erases)
+        nh_wears(p, at, bytes, 100e3); /* DS 2.5 table 5-10 */
     memcpy(c->flash.data, flash_buffer(c, 0), sizeof c->flash.data);
     flash_changes(p, c, false);
     nh_time until = c->now + (erases ? ERASE_TIME : PROGRAM_TIME);

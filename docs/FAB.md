@@ -438,8 +438,12 @@ printed, put together, wired and used, and what to buy.
   to say what is possible in some room, so a sensor that is 10 K off passes, and the list
   of results says `not compared` for each of them.
 
+A contact with which no jig can be made is left out for another pad of its net, or its net stays
+untouched (Q008). Ground, the supplies and the lines of the tools and the terminal are not given up for a jig.
+
 What cannot be made is told with M002. The device can be made all the same, so the package is
-written, without a jig.
+written, without a jig. `fab`, `order.md` and `test.py` say so, and `test/jig.md` then tells how to hold
+the contacts by hand, and what to change for a jig.
 
 ## What nets ask of their copper
 

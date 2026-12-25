@@ -397,13 +397,48 @@ fn kicad_plots_the_board_without_a_complaint() {
     }
 }
 
-/// Area of what only one of two pours has. KiCad keeps a strip that is just as wide as the
-/// narrowest one allowed, the crude pour of these tests drops it, and both may.
-fn disputed(d: &Design, pieces: &[Polygon]) -> f64 {
-    let half = d.board.rules.track_mm / 2.0;
-    let inside = |p: &Polygon, by: f64| area(&grow(std::slice::from_ref(p), -by)) > 1e-9;
-    let sure = pieces.iter().filter(|p| !inside(p, 0.9 * half) || inside(p, 1.02 * half));
-    sure.map(|p| area(std::slice::from_ref(p))).sum()
+/// Area of what `one` pour has and the `other` lacks. KiCad keeps a strip that is just as wide as
+/// the narrowest one allowed, the crude pour of these tests drops it, and with it what hangs on the
+/// rest by such a strip alone. Both may. What was joined widely counts, and what hangs on nothing.
+fn disputed(track_mm: f64, one: &[Polygon], other: &[Polygon]) -> f64 {
+    let half = track_mm / 2.0;
+    let open = |p: &Polygon, by: f64| grow(&grow(std::slice::from_ref(p), -by), by);
+    let joined = |pieces: &[Polygon]| {
+        let wider = grow(pieces, 0.1 * half);
+        area(&wider) - area(&subtract(&wider, other)) > 1e-6
+    };
+    let may = |p: &Polygon| {
+        let strip = open(p, 0.9 * half);
+        joined(&strip) && !joined(&open(p, 1.02 * half))
+    };
+    subtract(one, other).iter().filter(|p| !may(p)).map(|p| area(std::slice::from_ref(p))).sum()
+}
+
+/// Area of what hangs on the largest piece by less than the narrowest strip allowed.
+fn behind_necks(track_mm: f64, all: &[Polygon]) -> f64 {
+    let by = track_mm / 2.0 - 0.002;
+    let mut pieces: Vec<f64> = grow(all, -by).iter().map(|p| area(&grow(std::slice::from_ref(p), by))).collect();
+    pieces.sort_by(f64::total_cmp);
+    pieces.pop();
+    pieces.iter().sum()
+}
+
+#[test]
+fn only_what_hangs_on_a_strip_is_disputed() {
+    let rect = |x0: f64, y0: f64, x1: f64, y1: f64| Polygon { outer: vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1)], holes: vec![] };
+    let whole = vec![rect(0.0, 0.0, 10.0, 10.0)];
+    let with = |more: &[Polygon]| union(&[&whole[..], more].concat(), &[]);
+    let pocket = rect(11.0, 4.0, 12.0, 5.0);
+    let found = |more: &[Polygon]| disputed(0.2, &with(more), &whole);
+    assert_eq!(found(&[rect(10.0, 4.0, 11.0, 4.2)]), 0.0, "a strip from side to side");
+    assert_eq!(found(&[rect(10.0, 4.0, 11.0, 4.2), pocket.clone()]), 0.0, "a pocket on a strip");
+    assert!((found(std::slice::from_ref(&pocket)) - 1.0).abs() < 1e-3, "an island");
+    assert!((found(&[rect(10.0, 4.0, 11.0, 4.3), pocket.clone()]) - 1.3).abs() < 1e-3, "a pocket on a wider strip");
+    assert!((found(&[rect(10.0, 4.0, 11.0, 4.1), pocket]) - 1.1).abs() < 0.2, "a pocket on what is too narrow");
+    assert!((found(&[rect(10.0, 4.0, 11.0, 5.0)]) - 1.0).abs() < 1e-3, "a piece of the edge");
+    let hanging = |wide: f64| behind_necks(0.2, &with(&[rect(10.0, 4.0, 11.0, 4.0 + wide), rect(11.0, 4.0, 12.0, 5.0)]));
+    assert_eq!(hanging(0.2), 0.0);
+    assert!((hanging(0.15) - 1.0).abs() < 0.02, "a neck");
 }
 
 #[test]
@@ -421,7 +456,7 @@ fn filling_the_areas_again_changes_hardly_anything() {
         for p in &l.pours {
             let name = &d.nets[p.net].name;
             let (a, b) = (filled(&d.board, &old, name, p.layer, &holes), filled(&d.board, &new, name, p.layer, &holes));
-            let (more, less) = (disputed(d, &subtract(&b, &a)), disputed(d, &subtract(&a, &b)));
+            let (more, less) = (disputed(d.board.rules.track_mm, &b, &a), disputed(d.board.rules.track_mm, &a, &b));
             println!("{name} on {:?}: {:.2} mm2, {more:.3} more, {less:.3} less", p.layer, area(&a));
             assert!(more + less < 1e-3 * area(&a), "{more} mm2 more and {less} less");
             // KiCad leaves out spokes that lead nowhere, which are smaller.

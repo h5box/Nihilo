@@ -250,10 +250,13 @@ fn a_brake_that_needs_power() {
 /// Told is not safe: the order needs the wire that is broken, and the servo goes on turning.
 #[test]
 fn a_servo_that_does_not_hear() {
-    // 1 Nm at rest takes 0.12 A to 1.03 A in the winding, for what rubs helps to hold and nobody knows how much of it.
-    // 0.84 A at 4.06 ohm out of 12 V, and 30 mA of the electronics.
-    let goes_on = Some((0.27, 0.02));
-    let rows = [("out.P3 open", Dangerous, goes_on), ("mcu.PD6 to GND", Dangerous, goes_on), ("out.P2 open", Noticed, None)];
+    // It has lifted 1 Nm and stands where the motor gives that and what rubs on the way: with the friction of the package,
+    // T = 1 + 0.149 + 0.155 + 0.0677 T^1.5 = 1.42 Nm. At 2.26 Nm/A that is 0.63 A at 4.16 ohm out of 12 V, and 30 mA
+    // of the electronics.
+    let goes_on = Some((0.166, 0.005));
+    // And 5 V over the 330 ohm in front of the line that is held at ground.
+    let and_shorted = Some((0.166 + 0.015, 0.005));
+    let rows = [("out.P3 open", Dangerous, goes_on), ("mcu.PD6 to GND", Dangerous, and_shorted), ("out.P2 open", Noticed, None)];
     let r = come_out("servo-bus-stuck", 2, &rows);
     assert!(row(&r, "out.P3 open").told.is_some());
 }

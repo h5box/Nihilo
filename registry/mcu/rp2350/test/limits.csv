@@ -1,0 +1,33 @@
+# RP2350 datasheet, build of 19 November 2026: tables 1670 (page 1324), 1674 to 1681 (1331 to 1335), 1683 (1336) and 1688 (1340)
+part,what,pin,low,high,page
+Rp2354a,absolute,IOVDD_* QSPI_IOVDD,-0.5V,3.63V,1335
+Rp2354a,absolute,DVDD_*,-0.5V,1.21V,1335
+# FT, with a supply of 3.3 V
+Rp2354a,absolute,GPIO0 GPIO1 GPIO2 GPIO3 GPIO4 GPIO5 GPIO6 GPIO7 GPIO8 GPIO9 GPIO10 GPIO11 GPIO12 GPIO13 GPIO14 GPIO15,-0.5V,5.5V,1335
+Rp2354a,absolute,GPIO16 GPIO17 GPIO18 GPIO19 GPIO20 GPIO21 GPIO22 GPIO23 GPIO24 GPIO25 SWCLK SWDIO RUN,-0.5V,5.5V,1335
+# Standard: 0.5 V above the supply, which is 3.63 V at most by itself; the table has no number of its own for the end in volts
+Rp2354a,absolute,GPIO26 GPIO27 GPIO28 GPIO29 QSPI_S*,-0.5V,-,1335
+Rp2354a,over-supply,GPIO26 GPIO27 GPIO28 GPIO29 QSPI_S*,,0.5V,1335
+# Neither table 1680 nor 1684 has a word for these.
+Rp2354a,absolute,USB_DM USB_DP XIN XOUT VREG_FB ADC_AVDD VREG_AVDD VREG_VIN USB_OTP_VDD,,,-
+# It begins at 1.62 V; the package has the levels of the pins for 3.3 V alone and therefore begins later.
+Rp2354a,operating,IOVDD_*,-,3.63V,1340
+Rp2354a,operating,QSPI_IOVDD,2.97V,3.63V,1340
+Rp2354a,operating,DVDD_*,1.05V,1.16V,1340
+Rp2354a,operating,VREG_VIN,2.7V,5.5V,1340
+Rp2354a,operating,VREG_AVDD USB_OTP_VDD,3.135V,3.63V,1340
+Rp2354a,operating,ADC_AVDD,1.62V,3.63V,1340
+Rp2354a,max,GPIO* QSPI_S* SWCLK SWDIO RUN,,12mA,1336
+Rp2354a,max,USB_DM USB_DP,,,-
+Rp2354a,junction,,-40C,125C,1335
+Rp2354a,ambient,,-40C,85C,1336
+Rp2354a,esd-hbm,,,2kV,1335
+# That of the RP2350A; the row of the RP2354A says TBD.
+Rp2354a,theta-ja,,,40.542C/W,1324
+# Abracon, AOTA-B201610S3R3-101-T, revision A of 13 September 2024
+Rp2350Coil,amps,,,2.1A,1
+Rp2350Coil,peak-amps,,,2.4A,1
+Rp2350Coil,volts,,,20V,1
+Rp2350Coil,ambient,,-40C,125C,1
+# Abracon, drawing 456603, revision B of 16 September 2024
+Rp2350Crystal,ambient,,-40C,85C,2

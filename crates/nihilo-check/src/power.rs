@@ -201,10 +201,22 @@ fn from_socket(f: &Facts, id: NetId) -> Option<(PinRef, Range)> {
     None
 }
 
+/// What filters a supply is no larger.
+const BRIDGE_OHMS: f64 = 10.0;
+
 /// Many chips run without their own regulator when its output is wired to their supply: then it
 /// delivers nothing.
 fn bridged(f: &Facts, net: &Net, r: &PinRef) -> bool {
-    net.pins.iter().any(|x| x.part == r.part && f.d.def(x.part).pins[x.pin].kind == PinKind::PowerIn)
+    let supply = |x: &PinRef| x.part == r.part && f.d.def(x.part).pins[x.pin].kind == PinKind::PowerIn;
+    // A bead or a small resistor in front of either pin changes nothing.
+    let near = |w: &Way| match w.element.kind {
+        ElementKind::Resistor => w.element.params["ohms"] <= BRIDGE_OHMS,
+        ElementKind::Inductor => true,
+        _ => false,
+    };
+    let own = f.d.parts[r.part].pins[r.pin];
+    net.pins.iter().any(supply)
+        || own.is_some_and(|n| f.ways(n).iter().filter(|w| near(w) && w.part != r.part).any(|w| f.d.nets[w.to].pins.iter().any(supply)))
 }
 
 /// Said once for the net, with the supply that it comes from if there is a way to one.
@@ -573,6 +585,11 @@ fn doubled(f: &Facts, out: &mut Diags) {
     let socket = |r: &&PinRef| delivers(r) && f.d.def(r.part).class == PartClass::Connector;
     for net in f.d.nets.iter().filter(|n| n.kind != NetKind::Ground) {
         let mut parts: BTreeSet<PartId> = net.pins.iter().filter(|r| delivers(r) && !bridged(f, net, r)).map(|r| r.part).collect();
+        // A holder gives what the cell in it gives: beside a cell it is no source of its own.
+        let has_cell = |p: &PartId| f.d.parts[*p].elements.iter().any(|e| e.kind == ElementKind::Battery);
+        if parts.iter().any(has_cell) {
+            parts.retain(|p| f.d.def(*p).class != PartClass::Battery || has_cell(p));
+        }
         // A diode keeps what is behind it from being fed, and not the one that lies on the net itself.
         if let [only] = Vec::from_iter(&parts).as_slice()
             && let Some((other, through)) = fed_through(f, net, **only)
@@ -631,7 +648,7 @@ fn fed_through(f: &Facts, net: &Net, own: PartId) -> Option<(PartId, PartId)> {
                 let usb = def.class == PartClass::Connector && def.ports.iter().any(|x| x.interface == Interface::Usb);
                 p.kind == PinKind::PowerOut || f.is_plus(r) || (usb && p.kind != PinKind::Ground)
             };
-            let source = f.d.pins_on(w.to).find(|(r, p)| r.part != own && reaches(w.to) && gives(*r, p));
+            let source = f.d.pins_on(w.to).find(|(r, p)| r.part != own && reaches(w.to) && gives(*r, p) && !bridged(f, &f.d.nets[w.to], r));
             if let Some((r, _)) = source {
                 return Some((r.part, through));
             }

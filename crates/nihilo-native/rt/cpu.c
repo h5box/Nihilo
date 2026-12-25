@@ -182,6 +182,7 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
 
 void nh_core_reset(nh_part *p) {
     chip x = ready_chip(p, "nh_core_reset");
+    nh_chip_begins(x.d, p->index);
     nh_core_goes_on(x.d, x.core);
 }
 

@@ -1,0 +1,361 @@
+// A module beside a busbar joint: reads its temperature from 2 to 3 cm away and tells it to a PLC over Modbus RTU.
+
+use passive
+use capacitor/x7r-100v
+use mcu/ch32v003
+use comms/rs485
+use power/ht75xx
+use transistor/ao3401a, transistor/mosfet
+use diode/m7, diode/smbj33a, diode/tvs, diode/b5819w
+use monitor/tps3823
+use led/indicator
+use my/bar-eye, my/cap-10u, my/dip-half, my/plug-3mm81, my/ptc-60v, my/cabinet
+use world/serial-node
+use world/bench-touch
+
+device BusbarTemp {
+    brief "Thermometer for a busbar joint, Modbus RTU"
+
+    net P24 24V                 // as it comes in, also the wrong way round
+    net VP 24V                  // behind the diode
+    net VR 24V                  // 8 to 25 V for the regulator
+    net V3V3 3.3V               // always there: regulator and supervisor
+    net GTALK
+    net VM 3.3V                 // switched by the supervisor: everything that can hang
+    net GND ground
+
+    // ---- supply: 20 to 28 V, reversed, surges
+    j: Plug4
+    j.GND -- GND
+    j.P24 -- P24 -- fuse: Ptc60v -- dpol: M7 -- VP
+    VP -- dsurge: Smbj33a -- GND
+    VP -- cin: Cap100v(1uF) -- GND
+    // 400 ohm and a second TVS, 26.7 to 29.5 V, hold a surge, 53 V behind dsurge, away from the regulator, which bears 33 V; and
+    // a regulator that dies as a short draws 70 mA at the most. While the module talks, 27 mA, VR falls to 8 V at 20 V
+    VP -- rs1: Res(100) -- rs2: Res(100) -- rs3: Res(100) -- rs4: Res(100) -- VR
+    VR -- dclamp: Tvs(mpn: "SMBJ24A") -- GND
+    ldo: Ht7533
+    ldo.VIN -- VR
+    ldo.VOUT -- V3V3
+    ldo.GND -- GND
+    VR -- cvr: Cap10uX7r -- GND                             // beside the regulator it is 87 C hot at worst, too much for X5R
+    V3V3 -- cv3: Cap10uX7r -- GND
+
+    // ---- supervisor: takes the supply from all that can hang for 0.2 s when nobody kicks it
+    dog: Tps3823_33
+    dog.VDD -- V3V3
+    dog.GND -- GND
+    dog.MR -- V3V3
+    // Open as long as the controller is empty or in reset, which switches this watchdog off: a new board can be programmed. The
+    // program drives it from its first lines on; if that hangs, the pin stands still and the watchdog bites
+    mcu.out(kick) -- dog.WDI
+    dog.RESET -- qinv.G
+    qinv: M2n7002
+    qinv.S -- GND
+    qinv.D -- rgate: Res(10k) -- qsw.G
+    qsw: Ao3401a
+    qsw.S -- V3V3
+    qsw.D -- VM
+    V3V3 -- roff: Res(100k) -- qsw.G
+    qsw.G -- cslow: Cap(100nF) -- VM                        // VM rises in a millisecond and does not pull V3V3 down
+    VM -- rbleed: Res(3.3k) -- GND                          // off is near 0 V: WDI feeds back 0.1 mA through the controller
+
+    // ---- controller
+    mcu: Ch32v003
+    mcu.VDD -- VM
+    mcu.VSS -- GND
+
+    // ---- eye. It hangs on VM too: if it falls silent the firmware lets the supervisor restart both
+    bar: Mlx90614Bcc
+    bar.VDD -- VM
+    bar.VSS -- GND
+    mcu.i2c(bus) -- bar.i2c
+    value bus.r_sda 2.2k                                    // its inputs leak 20 uA in the heat and want VDD - 0.1 V
+    value bus.r_scl 2.2k
+
+    // ---- line to the PLC. A module that is broken weighs on the pair with 94 ohm, not as a short
+    line: Thvd2450
+    line.VCC -- VM
+    line.GND -- GND
+    line.RE -- GND
+    mcu.uart(modbus) -- line.line
+    line.A -- ra: Res(47) -- j.A
+    line.B -- rb: Res(47) -- j.B
+    // The transmitter is on for 0.1 s at the most after an edge of `talk`, whatever the program does
+    mcu.out(talk) -- rtie: Res(1k) -- ctalk: Cap(470nF) -- GTALK
+    GTALK -- rtalk: Res(100k) -- VM
+    GTALK -- dtalk: B5819w -- VM
+    GTALK -- rslow: Res(10k) -- qtalk.G                     // edges of 10 us: the gate does not push DE below ground
+    qtalk: Ao3401a
+    qtalk.S -- VM
+    qtalk.D -- line.DE -- rde: Res(10k) -- GND
+
+    // ---- address and lights
+    addr: Dip6
+    mcu.in(a1) -- addr.A1
+    mcu.in(a2) -- addr.A2
+    mcu.in(a3) -- addr.A3
+    mcu.in(a4) -- addr.A4
+    mcu.in(a5) -- addr.A5
+    mcu.in(a6) -- addr.A6
+    addr.B1 -- GND
+    addr.B2 -- GND
+    addr.B3 -- GND
+    addr.B4 -- GND
+    addr.B5 -- GND
+    addr.B6 -- GND
+    mcu.out(good) -- rgood: Res(1k) -- dgood: Led(green) -- GND
+    mcu.out(bad) -- rbad: Res(1k) -- dbad: Led(red) -- GND
+
+    harness {
+        psu: Source
+        psu.P -- j.P24
+        psu.N -- GND
+        // A PLC that asks this module, address 1, and another one, address 2, by turns; 40 m of line; and somebody who
+        // hears the bytes of all and can say some of his own
+        plc: Plc
+        plc.A -- j.A
+        plc.B -- j.B
+        plc.GND -- GND
+        next: Neighbour
+        next.A -- j.A
+        next.B -- j.B
+        next.GND -- GND
+        rest: Rest
+        rest.A -- j.A
+        rest.B -- j.B
+        rest.GND -- GND
+        tap: PairNode(9600baud, hex: 1)
+        tap.A -- j.A
+        tap.B -- j.B
+        tap.GND -- GND
+    }
+
+    board {
+        size 38mm x 34mm
+        corner 2mm
+        hole "M2.5" at 34.5mm 3.5mm
+        hole "M2.5" at 34.5mm 30.5mm
+        place j edge left at 17mm
+        place bar bottom                                    // looks through the floor at the bar
+        place bar at 23mm 17mm
+        place ldo away bar 8mm                              // its 0.2 W stay out of the sensor
+        place cvr near ldo.VIN within 5mm
+        place cv3 near ldo.VOUT within 5mm
+        rules { clearance 0.25mm }                          // a surge puts 45 V between neighbours; the controller allows no more
+        place addr at 14.5mm 11.25mm rot 90deg              // lever 1 on the side of B, ON towards the plug
+        place dgood at 36mm 15mm rot 90deg                  // side by side they share a slot in the lid
+        place dbad at 36mm 19mm rot 90deg
+        text "24V" near j.P24
+        text "0V" near j.GND
+        text "A" near j.A
+        text "B" near j.B
+    }   // The jig tests the electronics and does not write the firmware: its contact at PD1 lies 0.1 mm too near to the sensor. `place tp.pd1 away bar 2mm` cures it
+
+    enclosure { wall 2mm; below 8.6mm; above 0.8mm; corner 3mm; material "ASA"; ears 4.5mm right }
+
+    limits {
+        quantity 60
+        cost 13USD
+        ambient -10C..70C       // 60 C in the cabinet and 10 K that a bar of 130 C adds by radiation, an estimate
+        supply-current 15mA
+        size 60mm x 40mm x 25mm
+    }
+}
+
+// "near 85" is what the PLC says of a reading within 3 K of 85 C, "off" what it says of one that is near none of the
+// temperatures that these stories use.
+
+// The everyday, and what the red team judges by
+scenario reads for 2s {
+    set bar.surface 85C
+    expect plc "1: 8" by 900ms
+    expect plc "near 85" from 1.6s to 2s
+    expect plc never "off"
+    expect plc never "1: silent" from 450ms
+    expect plc never "no temperature" from 950ms
+    expect plc never "garbled"
+    expect plc never "error"
+    expect plc never "2: silent"
+    expect plc "2: 40.0 near 40" from 1.6s to 2s
+    expect volts dog.RESET 3V..3.5V from 350ms          // the supply is right and the program alive
+    expect pulses good 3..8 from 1s to 2s
+}
+
+// The worst crash: the program holds the line, talks without end and feeds the inner watchdog (0xDEAD in register 240 does it
+// on purpose). The transmitter goes off by itself, the others are heard again, and the supervisor starts the module anew
+scenario crash for 5.5s {
+    set bar.surface 85C
+    at 1.55s set plc.drill 1
+    at 2s set plc.drill 0
+    expect plc "near 85" by 900ms
+    expect plc "1: silent" from 1.7s to 2s
+    expect plc never "2: silent" from 1.75s
+    expect plc never "2: garbled" from 1.75s
+    expect plc "2: 40.0" from 1.75s to 1.9s
+    expect volts VM ..800mV from 3.45s to 3.48s
+    expect plc "near 85" from 5s to 5.5s
+}
+
+// The sensor loses itself and stays so when the cause is gone: the PLC hears of it within 1.3 s and gets no old number, and the
+// supervisor starts both again
+scenario lost-eye for 8.5s {
+    set bar.surface 85C
+    at 1s set bar.hung 1
+    at 1.1s set bar.hung 0
+    expect plc "near 85" by 900ms
+    expect plc "1: no temperature, state 2" by 2.3s
+    expect plc never "near 85" from 2.3s to 4s
+    expect plc "near 85" from 7.7s to 8.5s
+    expect plc never "2: silent"
+}
+
+// 130 C in a cabinet of 60 C, whose module the bar has warmed to 75 C, at 20 V, with a line that has its two resistors: whatever
+// is wrong alone, the view, the tape, the sensor, stays within 3 K
+scenario hot for 4s {
+    ambient 60C
+    at 0s { set psu.volts 20V; set bar.surface 130C; set bar.temperature 75C }
+    at 1s set bar.distance 22.5
+    at 1.4s set bar.distance 32.5
+    at 1.8s { set bar.distance 27.5; set bar.emissivity 0.93 }
+    at 2.2s set bar.emissivity 0.97
+    at 2.6s { set bar.emissivity 0.95; set bar.deviation 1 }
+    at 3s set bar.deviation -1
+    at 3.4s { set bar.deviation 0; set bar.around -10 }
+    expect plc "near 130" by 1s
+    expect plc "near 130" from 3.6s to 4s
+    expect plc never "off"
+    expect plc never "no temperature" from 950ms
+    expect plc never "silent" from 450ms
+    expect volts V3V3 3.2V..3.5V from 20ms
+    expect volts VM 3.2V..3.5V from 350ms
+    expect volts bad ..400mV from 950ms
+}
+
+// View, tape and sensor against us at once, at 120 C and 28 V. The data sheet of the sensor allows 1 K up to 120 C and 2 K
+// above, so at 130 C, and with the cabinet 10 K colder than the module, the same sum is up to 5 K: HANDOVER.md says so
+scenario all-at-once for 2.4s {
+    ambient 60C
+    at 0s { set psu.volts 28V; set bar.surface 120C; set bar.temperature 75C }
+    at 0s { set bar.distance 32.5; set bar.emissivity 0.93; set bar.deviation -1; set bar.around 0 }
+    at 1.2s { set bar.distance 22.5; set bar.emissivity 0.97; set bar.deviation 1 }
+    expect plc "near 120" by 1s
+    expect plc "near 120" from 1.9s to 2.4s
+    expect plc never "off"
+    expect volts V3V3 3.2V..3.5V from 20ms
+    expect volts VM 3.2V..3.5V from 350ms
+}
+
+// The bytes themselves, against frames that stand in the literature: 01 04 00 00 00 01 31 CA, 01 83 02 C0 F1. Nonsense
+// before a request, without a pause, does not hide it
+scenario frames for 2.2s {
+    set plc.asking 0
+    set bar.surface 85C
+    at 1.05s send tap "01 03 00 00 00 02 C4 0B\n"
+    at 1.25s send tap "01 04 00 00 00 01 31 CA\n"
+    at 1.45s send tap "01 03 00 63 00 01 74 14\n"
+    at 1.65s send tap "01 10 00 00 00 01 02 00 05 66 53\n"
+    at 1.85s send tap "01 03 00 00 00 06 C5 C8\n"
+    at 2.05s send tap "00 FF 55 01 03 01 04 00 00 00 01 31 CA\n"
+    expect tap "01 03 04 03 5" from 1.05s to 1.1s
+    expect tap "01 04 02 03 5" from 1.25s to 1.3s
+    expect tap "01 83 02 C0 F1" from 1.45s to 1.5s
+    expect tap "01 90 01 8D C0" from 1.65s to 1.7s
+    expect tap "01 03 0C 03 5" from 1.85s to 1.9s
+    expect tap "01 04 02 03 5" from 2.05s to 2.12s
+}
+
+// Lever 1, 3 and 6: address 37, 0x25. It answers there and no more at 1
+scenario address for 1.5s {
+    set plc.asking 0
+    set addr.number 37
+    set bar.surface 85C
+    at 1.05s send tap "01 03 00 00 00 01 84 0A\n"
+    at 1.25s send tap "25 03 00 00 00 01 82 EE\n"
+    expect tap never "01 03 02" from 1.05s
+    expect tap "25 03 02 03 5" from 1.25s to 1.3s
+}
+
+// For the bench of the factory. Levers 1, 3, 5 and then 2, 4, 6: every lever, the sensor (state 0), the line both ways
+scenario bench for 2.8s {
+    set plc.asking 0
+    at 1.03s set addr.number 21
+    at 1.55s send tap "15 03 00 01 00 01 D6 DE\n"
+    at 1.63s set addr.number 42
+    at 2.55s send tap "2A 03 00 01 00 01 D3 D1\n"
+    expect tap "15 03 02 00 00 88 47" from 1.55s to 1.6s
+    expect tap "2A 03 02 00 00 9C 42" from 2.55s to 2.6s
+}
+
+// All levers off: no address. It keeps quiet and its red light says why
+scenario no-address for 1.5s {
+    set addr.number 0
+    expect plc never "1: 2"
+    expect plc never "2: silent"
+    expect frequency bad 4.5Hz..5.5Hz from 500ms to 1.5s
+}
+
+// A module without supply is not there for the others
+scenario dead for 3s {
+    set bar.surface 85C
+    at 1s set psu.plugged 0
+    at 2s set psu.plugged 1
+    expect plc "1: silent" from 1.3s to 2s
+    expect plc never "2: silent"
+    expect plc never "garbled"
+    expect plc "near 85" from 2.7s to 3s
+}
+
+// The transceiver of another module has died as a short: its 94 ohm weigh on the line, together with both resistors at the ends
+scenario neighbour-shorted for 1.5s {
+    set bar.surface 85C
+    set rest.shorted 1
+    expect plc "near 85" from 1s to 1.5s
+    expect plc never "1: silent" from 450ms
+    expect plc never "2: silent"
+    expect plc never "garbled"
+}
+
+// It dies otherwise: one of the transistors that drive B is a short to 3.3 V. The pair rests the wrong way then, which gives a
+// wrong character behind every frame, and whoever talks has to be stronger
+scenario neighbour-leg for 1.5s {
+    set bar.surface 85C
+    set rest.leg 1
+    expect plc "near 85" from 1s to 1.5s
+    expect plc never "1: silent" from 450ms
+    expect plc never "2: silent"
+    expect plc never "garbled"
+}
+
+// Connected the wrong way round, at the highest voltage, and right again
+scenario reversed for 2.2s {
+    set bar.surface 85C
+    at 0s set psu.volts -28V
+    at 1s set psu.volts 28V
+    expect volts V3V3 -100mV..100mV to 1s
+    expect current fuse ..100uA from 10ms to 1s
+    expect plc never "2: silent"
+    expect plc "near 85" from 1.9s to 2.2s
+}
+
+// What a contactor does: the supply sags for 5 ms, jumps to 45 V, is away for a tenth of a second, and there is nonsense on the line
+scenario contactor for 3s {
+    set bar.surface 85C
+    at 1.05s pulse psu.volts 10V for 5ms
+    at 1.25s pulse psu.volts 45V for 1ms
+    at 1.45s send tap "00 FF 55 01 03\n"
+    at 1.65s pulse psu.volts 0V for 100ms
+    expect plc never "2: silent"
+    expect plc "near 85" from 1.2s to 1.65s
+    expect plc never "1: silent" from 450ms to 1.65s
+    expect plc never "1: garbled"
+    expect plc "near 85" from 2.7s to 3s
+}
+
+// Hotter than anything it is meant for, and colder: a number, not a fault
+scenario glowing for 2.4s {
+    set bar.surface 200C
+    at 1.2s set bar.surface -40C
+    expect plc "1: 20" by 1s
+    expect plc "1: -4" from 1.8s to 2.4s
+}

@@ -370,6 +370,27 @@ fn a_light_without_a_chip() {
     t.no_false_alarms(20);
 }
 
+/// What is not in the jig costs nothing there: a power brick has a converter of its own, and it is not on the board.
+#[test]
+fn a_brick_that_stays_at_home() {
+    let work = |supply: &str| {
+        let text = format!(
+            "use passive\nuse connector/header\nuse world/adapter\nuse world/bench-supply\ndevice D {{\n net V12 12V\n net GND ground\n j: Header4\n \
+             j.P1 -- V12\n j.P2 -- GND\n V12 -- c: Cap(10uF, volts: 25V) -- GND\n harness {{\n a: {supply}\n a.P -- j.P1\n a.N -- j.P2\n }}\n}}\n"
+        );
+        let mut p = Project::detached();
+        p.overlay.insert(p.manifest.device.hardware.clone(), text);
+        let compiled = nihilo_lang::compile(&p);
+        let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
+        let stand = bench::Stand::new(&p, &d, None, &[]).unwrap();
+        let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
+        b.idle(0.2);
+        b.pace().unwrap()
+    };
+    let (ideal, brick) = (work("BenchSupply"), work("Adapter(12V, 2A)"));
+    assert!(brick <= 1.1 * ideal, "{brick} steps a second with a brick, {ideal} with an ideal supply");
+}
+
 #[test]
 fn two_supplies() {
     let t = tested("valve");

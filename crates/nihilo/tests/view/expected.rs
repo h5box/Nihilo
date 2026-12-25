@@ -241,7 +241,7 @@ fn tiles(s: &Show) -> Value {
             format!("limit {}", usd(d.limits.cost_usd.unwrap())),
             format!("{} for {} devices", usd(c.total_usd * f64::from(c.quantity)), count(c.quantity)),
         ],
-        "Outer size": [mm([long(0), long(1), long(2)]), format!("limit {}", mm([x, y, z]))],
+        "Outer size": [mm([long(0), long(1), long(2)]), format!("limit {}", mm([x, y, z])), "without what is plugged into usb.j"],
         "Supply current": [
             most(|n| n.supply.avg_amps),
             format!("limit {}", si(d.limits.supply_amps.unwrap(), "A")),

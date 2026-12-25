@@ -71,5 +71,6 @@ part Lsm6dsv16x {
         pad 14 rect 0.25mm x 0.475mm at -0.5mm 0.9125mm
         pin1 -1.75mm 0.75mm
     }
+    // No opening: it feels how the case moves.
     body 3mm x 2.5mm x 0.86mm color "#202020"
 }
