@@ -1,4 +1,5 @@
-//! `nihilo faults`, by devices whose answer is known: plan/faults.md, section 6.
+//! `nihilo faults`, by small devices whose answer is known: by hand, or played with the fault built into a copy of the
+//! source.
 
 use nihilo_ir::{Design, Diag};
 use nihilo_lab::Watch;
@@ -21,7 +22,7 @@ fn device(name: &str) -> (Project, Design) {
     (p, d)
 }
 
-/// Names and merging as `plan/faults/count.py --list` prints them, which reads netlist and packages by
+/// Names and merging as `faults/count.py --list` prints them, which reads netlist and packages by
 /// itself. The order is another one, so what is the same as what is compared, not which name comes first.
 #[test]
 fn every_fault_by_its_name() {
@@ -47,7 +48,7 @@ fn a_whole_robot_arm() {
     let c = compile(&p);
     let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
     let all = list::faults(&d);
-    // Three that a review of this board found by hand, plan/reviews/arm-driver.md, 5.
+    // Three that somebody found by hand: with any of them the stop button of this board stops nothing.
     for name in ["qswitch always-on", "both.Y to V3V3", "stop.P1 to stop.P2"] {
         assert_eq!(list::named(&d, &all, name).unwrap().len(), 1, "{name}");
     }
@@ -106,12 +107,12 @@ fn come_out(device: &str, rounds: usize, rows: &[Wanted]) -> FaultsReport {
     r
 }
 
-/// The mat when nothing switches it off. In 30 s it comes to 80 C, plan/faults.md, section 6, played there by
-/// hand with a fault built into a copy of the source; here it is watched until it gets no hotter:
+/// The mat when nothing switches it off. In 30 s it comes to 80 C, as a copy of the source with the fault built
+/// into it says; here it is watched until it gets no hotter:
 /// 25 C + (12 V)^2 / 9.6 ohm x 5 K/W = 100 C, less what cables and transistor take.
 const ALL_THE_WAY: Option<(f64, f64)> = Some((98.5, 1.0));
 
-/// plan/faults.md, section 6.
+/// One transistor heats and one thermistor measures: whichever fails the wrong way lets the mat go on.
 #[test]
 fn one_switch_and_one_sensor() {
     let rows = [
@@ -187,7 +188,7 @@ fn a_stop_that_is_soldered_on() {
     come_out("stop-on-wires", 2, &rows);
 }
 
-/// Category 3: one fault does not. By hand, plan/faults.md found none that is dangerous; there are two, because
+/// Category 3: one fault does not. Nobody had found a dangerous one by hand; there are two, because
 /// more than one thing hangs on them. `upper through` joins the 12 V of the motor with a gate, and behind
 /// 100 ohm that feeds the controller through its protection. `rsee_top short` does the same to the pin that looks at the
 /// motor, and where this pin dies as a wire to ground it goes around both transistors.

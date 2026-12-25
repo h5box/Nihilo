@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "What the board of the KRC actuator needs beyond the registry"
+use model/flying
 use model/ignored
 
 // The board carries the DRV8323RS: this chip and a buck converter. drv8323.c is that of the registry; the test
@@ -57,6 +58,8 @@ part Drv8323s {
         supply on enabled AGND volts 0V ohms 1k
         ldo logic_rail VM DVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 60mA en_volts 2V out_ohms 0.5ohm soft_start 100us
         ldo low_rail VM vgls PGND enabled volts 11V dropout_ohms 0.5ohm limit 4A dropout_volts 1V en_volts 2V soft_start 100us
+        supply lift CPH PGND volts 0V ohms 10ohm
+        resistor hold CPL PGND ohms 2.2kohm
         supply pump VCP VM volts 0V ohms 100ohm
         load ha_up VCP GHA amps 0 volts_min 0.1V
         load ha_down GHA SHA amps 0 volts_min 0.1V

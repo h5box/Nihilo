@@ -141,7 +141,7 @@ fn a_board_refuses_what_is_wrong() {
     assert!(wrong.is_empty(), "{wrong:#?}\n{said}");
 }
 
-/// docs/STATUS.md: what the simulator cannot do it says.
+/// docs/LIMITS.md: what the simulator cannot do it says.
 #[test]
 fn another_program_is_received_and_no_more() {
     let bench = Bench::new("loader-other", "expect volts GATE 3V..3.4V from 12ms to 20ms");

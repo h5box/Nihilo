@@ -10,7 +10,6 @@ use comms/can
 use logic/gate
 use power/lmr16030
 use power/tlv702
-use passive/hybrid
 use passive/ntc
 use passive/shunt
 use power/lm74502
@@ -24,6 +23,7 @@ use diode/schottky
 use inductor/fxl0630
 use led/indicator
 use world/can-node
+use bulk
 use rig
 use switch/sk12d07
 use connector/amass
@@ -94,7 +94,7 @@ device Joint24 {
     power.PLUS -- VIN
     power.MINUS -- GND
     // A plug the wrong way round stays outside. The other way the capacitors fill slowly: 60 uA into 22 nF lift
-    // the gates by 2.7 V in a millisecond, which is 1 A into 360 uF. Once on, both let current flow either way,
+    // the gates by 2.7 V in a millisecond, which is 1.4 A into 510 uF. Once on, both let current flow either way,
     // so a braking motor can feed a battery.
     let_in: Lm74502
     let_in.VS -- VIN
@@ -125,13 +125,14 @@ device Joint24 {
     // less from 27 V on and nothing at 32 V; this is for the case that it does not stop. Whatever else hangs on the
     // same 24 V has to work up to 33 V.
     VBUS -- tvs: Smbj33a -- GND
-    // The bridge takes up to 4.6 A of ripple at 10 A: 1.6 A each at 125 C.
-    VBUS -- cb1: Hybrid100u50 -- GND
-    VBUS -- cb2: Hybrid100u50 -- GND
-    VBUS -- cb3: Hybrid100u50 -- GND
+    // The bridge takes up to 4.6 A of ripple at 10 A, and a supply with 2.4 V of ripple at 10 kHz drives 7 A through
+    // them: 3.5 A each at 125 C, 2.6 A of it at 10 kHz.
+    VBUS -- cb1: Hybrid150u63 -- GND
+    VBUS -- cb2: Hybrid150u63 -- GND
+    VBUS -- cb3: Hybrid150u63 -- GND
 
     // 5 V for the regulator of the chip, which would turn 3 W into heat at 24 V. 0.75 V x (1 + 47 / 8.3) = 5 V, and
-    // 42904 / 47^(1 / 1.088) = 526 kHz.
+    // (42904 / 47)^(1 / 1.088) = 526 kHz.
     buck: Lmr16030
     buck.VIN -- VBUS
     buck.EN -- VBUS
@@ -332,7 +333,7 @@ device Joint24 {
     enc.GND -- GND
     enc.Test -- GND
     mcu.spi(enc) -- enc.spi
-    // A wire that is cut then reads as ones, which the parity does not let pass.
+    // A wire that is cut then reads as ones, and one of them is the bit with which the chip reports an error.
     V3V3 -- rmiso: Res(10k) -- enc.MISO
 
     // ------------------------------------------------------------------- bus
@@ -429,7 +430,7 @@ device Joint24 {
     }
 
     board {
-        // Behind the motor, with the magnet of its axis 0.5 to 2.5 mm above the encoder in the middle: within
+        // Behind the motor, with the magnet of its axis 0.5 to 2 mm above the encoder in the middle: within
         // 0.5 mm of the axis its angle is right to 1.2 degrees (its datasheet, page 7).
         circle 76mm
         screws "M3" circle 68mm count 4 from 45deg

@@ -24,10 +24,21 @@ fn word(text: &str) -> &str {
     &text[..text.find(|c: char| !c.is_ascii_alphanumeric() && c != '-').unwrap_or(text.len())]
 }
 
+/// The first page leads to the one in English, also for whoever has unpacked an archive.
+#[test]
+fn an_archive_has_every_first_page() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let workflow = std::fs::read_to_string(root.join(".github/workflows/platform.yml")).unwrap();
+    let packed = workflow.lines().find(|l| l.trim().starts_with("cp README.md ")).expect("a line that copies the first page");
+    let there = std::fs::read_dir(&root).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap());
+    let left: Vec<String> = there.filter(|name| name.starts_with("README.") && !packed.split(' ').any(|p| p == name)).collect();
+    assert!(left.is_empty(), "{left:?} stay behind: {packed}");
+}
+
 #[test]
 fn commands_that_are_named_exist() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut files = vec![root.join("README.md")];
+    let mut files = vec![root.join("README.md"), root.join("README.en.md")];
     for dir in ["docs", "registry", "examples", "crates"] {
         texts(&root.join(dir), &mut files);
     }

@@ -47,7 +47,7 @@ fn from_nothing_to_an_order_and_back() {
     let out = out.output().unwrap();
     let [said, told] = [out.stderr, out.stdout].map(|b| String::from_utf8(b).unwrap());
     let at = |what: &str| said.find(what).unwrap_or_else(|| panic!("{what}: {said}"));
-    assert!(at("board-top.png") < at("a good board in the jig"), "{said}");
+    assert!(at("board-top.png").max(at(" USD")) < at("a good board in the jig"), "{said}");
     assert!(told.contains("assembly mistakes") || told.contains("and `nihilo fab` does it"), "{told}");
 
     // What the test finds takes longest, and the board does not depend on it: whoever has no patience

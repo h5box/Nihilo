@@ -17,7 +17,12 @@ fn templates_start_clean() {
         let found = nihilo(&project, &["check"]);
         assert_eq!(found["ok"], true, "{found:#}");
         // A cell behind a linear regulator is seen down to some 3.3 V, as is told; the firmware acts at 3.45 V.
-        let told: &[&str] = if from == "battery" { &["C069"] } else { &[] };
+        // The maker of the radio module no longer recommends it for new designs.
+        let told: &[&str] = match from {
+            "battery" => &["C069"],
+            "wifi" => &["C040"],
+            _ => &[],
+        };
         assert_eq!(codes(&found), told);
         // The first check wrote the lock file, the next one agrees with it.
         assert_eq!(nihilo(&project, &["check", "--locked"])["ok"], true);
@@ -1091,7 +1096,7 @@ fn mistakes_have_codes() {
     let text = std::fs::read_to_string(&main).unwrap();
     std::fs::write(&main, text.replace("for 3s", "for 3s 4s")).unwrap();
     assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["E021"]);
-    for known in ["language", "workflow", "C013", "Buzzer", "mcu/ch32v003"] {
+    for known in ["language", "packages", "workflow", "C013", "Buzzer", "mcu/ch32v003"] {
         assert_eq!(nihilo(&dir.0, &["explain", known])["ok"], true, "{known}");
         let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).args(["explain", known]).output().unwrap();
         assert!(out.stdout.ends_with(b"\n") && !out.stdout.ends_with(b"\n\n"), "{known}");
@@ -1783,6 +1788,11 @@ fn a_machine_is_attacked_as_a_whole() {
     assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec![]), "{v:#}");
     let verdict = |name: &str| attacks[names.iter().position(|n| *n == name).unwrap()]["verdict"].as_str().unwrap();
     assert_eq!([verdict("wire lead.P2 in touched"), verdict("loose lead in touched")], ["stuck", "unharmed"]);
+    // The list has the same and makes none of them.
+    let v = nihilo(&dir.0, &["redteam", "--list"]);
+    let listed = v["result"]["attacks"].as_array().unwrap();
+    assert_eq!(listed.iter().map(|a| a["name"].as_str().unwrap()).collect::<Vec<_>>(), names);
+    assert!(v["ok"] == true && listed.iter().all(|a| a["kind"].is_string() && a.get("verdict").is_none()), "{v:#}");
 
     let path = dir.0.join("hw/main.nhl");
     let source = std::fs::read_to_string(&path).unwrap();
@@ -1842,7 +1852,7 @@ fn a_machine_is_checked_as_a_whole() {
     assert_eq!((codes(&v), v["diagnostics"][0]["span"]["file"].as_str()), (vec!["E030"], Some("tip/hw/main.nhl")), "{v:#}");
 }
 
-/// The proof of a stop looks at what lasts. That a capacitor still holds the net when the time is up is seen in the
+/// The search behind a stop looks at what lasts. That a capacitor still holds the net when the time is up is seen in the
 /// simulation alone, and is an error whatever the scenario expects.
 #[test]
 fn a_stop_is_seen_to_stop() {
@@ -1878,7 +1888,7 @@ fn a_stop_is_seen_to_stop() {
     let v = nihilo(&dir.0, &["sim"]);
     assert_eq!((v["ok"].as_bool(), &v["result"]["runs"][0]["cut"][0]["passed"]), (Some(true), &serde_json::json!(true)), "{v:#}");
 
-    // The proof takes minutes for a large machine. Nobody waits for it again when a scenario or the place of a part is another.
+    // The search takes minutes for a large machine. Nobody waits for it again when a scenario or the place of a part is another.
     let cache = dir.0.join("cache");
     let check = || nihilo_with(&dir.0, &["check"], &[("NIHILO_CACHE", cache.to_str().unwrap())]);
     let kept = || std::fs::read_dir(std::fs::read_dir(cache.join("stops")).unwrap().next().unwrap().unwrap().path()).unwrap().count();
@@ -1926,8 +1936,12 @@ fn a_stop_is_seen_to_stop() {
     let said = v["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "J024").unwrap_or_else(|| panic!("{v:#}"));
     assert_eq!((v["ok"].as_bool(), said["severity"].as_str()), (Some(true), Some("warning")), "{v:#}");
     let page = std::fs::read_to_string(dir.0.join("build/view.html")).unwrap();
-    let doubt = page.find("A stop is not proved").unwrap();
-    assert!(doubt < page.find("At rest").unwrap_or(page.len()) && page.contains("not proved that halt cuts r/OUT"), "{}", &page[doubt..]);
+    let doubt = page.find("Nobody can tell whether a stop cuts").unwrap();
+    assert!(
+        doubt < page.find("At rest").unwrap_or(page.len()) && page.contains("nobody can tell whether halt cuts r/OUT"),
+        "{}",
+        &page[doubt..]
+    );
 }
 
 /// Whoever has to change the board anyway hears at once what destroys the circuit on it.

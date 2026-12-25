@@ -56,8 +56,7 @@ ones at about 1 A each, for a 12 V supply of 3 A.
    `watch 500` before its first `go` and then a line, such as `where`, at least every half second: without one the arm comes to rest.
 4. The emergency stop cuts 24 V and 12 V without the hub: that is up to the board. The hub sees the
    line, sends the stop once and says `stopped: the stop is pressed`. **Without power the arm falls, and
-   nobody may stand or reach below it.** How fast this one falls is not computed here. A smaller arm of six such servos has
-   fallen 10 degrees after 0.32 s, 30 after 0.51 s and 60 after 0.72 s (examples/arm-driver, in the simulation).
+   nobody may stand or reach below it.** Its hand hits the table with 4 m/s half a second later (`../README.md`).
    The button is named in every state: `stop: pressed` while the arm was not on, and `stop: released`.
 5. If a joint falls silent, is held or reports a fault, the others come to rest and are held, and
    `stopped: ...` says which one it was. A joint on CAN that falls 2° behind at once is waited for, 0.1 s long: let go before that,
@@ -123,8 +122,8 @@ stop for a small arm on a table, not a safety function of any standard.
   and that to the elbow 0.7 m. The hub's fuse of 15 A protects that copper, so the cables need no fuse of their own; thinner ones would. Never put a
   joint on a supply directly: nothing would protect its cable.
 - **Minus first.** Ground also runs through contact 4 of the thin bus cable. If the minus of a joint is loose in its XT30, the current
-  of its motor takes that way, until the resettable fuse in it on the joint's board trips at 1 A (docs/JOINT.md, "The board"): then the joint
-  has no ground and lets go. Pull on each wire before you use it.
+  of its motor looks for that way. The joint's board has 220 ohm in it (docs/JOINT.md, "The board"), so the joint gets too little supply and lets
+  go. Pull on each wire before you use it.
 - **The bus** goes from joint to joint, `CANH` and `CANL` twisted. The resistor of 120 ohm at its far end is switched on in the last joint
   only.
 - **24 V on a wire of the servos** the hub is built to outlive. Whether the servos do nobody can say, for their maker publishes no limit:

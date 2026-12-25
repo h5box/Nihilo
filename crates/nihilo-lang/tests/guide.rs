@@ -1,9 +1,10 @@
-//! `docs/LANGUAGE.md` is what an agent learns the language from. Its examples
-//! are put together and compiled here.
+//! `docs/LANGUAGE.md` and `docs/PACKAGES.md` are what an agent learns the language from. Their
+//! examples are put together and compiled here.
 
 use nihilo_lang::{Package, Project, compile, describe};
 
-const GUIDE: &str = include_str!("../../../docs/LANGUAGE.md");
+/// The page of whoever writes a device, and then that of whoever writes a part.
+const GUIDE: &str = concat!(include_str!("../../../docs/LANGUAGE.md"), "\n", include_str!("../../../docs/PACKAGES.md"));
 
 /// The first example that contains `mark`.
 fn example(mark: &str) -> &'static str {
@@ -109,6 +110,24 @@ fn the_guide_has_every_word_that_the_compiler_offers() {
         missing.extend(offered.into_iter().filter(|w| !words.contains(w)).map(str::to_string));
     }
     assert_eq!(missing, [""; 0]);
+}
+
+/// And the other way round: whoever mistypes an attribute of a pin looks for it in that list.
+#[test]
+fn every_attribute_of_a_pin_in_the_guide_is_offered() {
+    let pins = GUIDE.split("\n## ").find(|chapter| chapter.starts_with("Pins\n")).unwrap();
+    // `- `drive 40ohm`, `pull 45k`: what they say`
+    let named = pins.lines().filter_map(|l| l.strip_prefix("- ")?.split_once("`:")).flat_map(|(all, _)| all.split('`').skip(1).step_by(2));
+    let named: std::collections::BTreeSet<&str> = named.filter_map(|code| code.split(' ').next()).collect();
+    assert!(named.len() > 15, "{named:?}");
+    let mut project = Project::detached();
+    let source = "part P {\nclass logic\npin 1 A passive qqqqqqqq\n}\ndevice T {\nnet GND ground\n}\n";
+    project.overlay.insert("hw/main.nhl".into(), source.into());
+    let found = compile(&project).diags;
+    let list = found.0.iter().find_map(|d| d.help.as_deref()?.strip_prefix("known here: ")).unwrap_or_else(|| panic!("{found:?}"));
+    let offered: Vec<&str> = list.split(", ").collect();
+    let missing: Vec<&&str> = named.iter().filter(|w| !offered.contains(w)).collect();
+    assert!(missing.is_empty(), "{missing:?} of {list}");
 }
 
 fn package(path: &str, text: &str, files: &[&str]) -> Package {

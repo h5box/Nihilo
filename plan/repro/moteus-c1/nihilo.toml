@@ -1,4 +1,0 @@
-[device]
-name = "moteusc1"
-version = "0.1.0"
-hardware = "hw/main.nhl"

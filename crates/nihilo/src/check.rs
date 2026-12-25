@@ -183,7 +183,7 @@ pub fn checked_machine(project: &MachineProject, locked: bool, progress: &mut dy
     Ok((c, diags))
 }
 
-/// The proof of a stop, from an earlier run if nothing has changed that it reads.
+/// What the search says of a stop, from an earlier run if nothing has changed that it reads.
 fn proved(project: &MachineProject, m: &nihilo_ir::machine::Machine, progress: &mut dyn FnMut(&str)) -> Diags {
     let store = Kept::within(&project.root.join("build"), "stops");
     let name = kept::name(&[&kept::without_places(m)]);

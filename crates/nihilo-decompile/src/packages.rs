@@ -155,7 +155,7 @@ fn comment(out: &mut String, t: &Type, own: &Own) {
             "//\n// QUESTION: what does it do? A pin that is not known to be ground is `passive` for\n\
              // now, which no check minds. Take names and kinds from its datasheet (`power-in`,\n\
              // `input supply ..`, `output`) and add a `model` or a `behavior` if the simulation is\n\
-             // to know it: docs/LANGUAGE.md, \"Packages\".\n",
+             // to know it: `nihilo explain packages` says how.\n",
         );
     }
     out.push('\n');
