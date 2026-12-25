@@ -49,6 +49,8 @@ pub struct Known {
     pub faults: Option<FaultsReport>,
     pub plan: Option<TestPlan>,
     pub jig: Vec<Solid>,
+    /// Why there is none.
+    pub no_jig: Vec<Diag>,
     pub coverage: Option<Coverage>,
     /// What any stage had to say.
     pub found: Diags,
@@ -105,7 +107,7 @@ impl Known {
         };
         self.found.extend(unsaid(&s.design, &self.shown).map(Diags::from).unwrap_or_default());
         let d = &s.design;
-        self.layout = take(laid_out(&s.project, d, &self.shown, o, w), &mut self.found);
+        self.layout = take(laid_out(&s.project, d, &self.shown, o, &s.taken, w), &mut self.found);
         let layout = self.layout.as_ref();
         if let Some(l) = layout {
             w.say("checking the board");
@@ -144,6 +146,7 @@ impl Known {
             around: &self.around,
             unseen: &self.unseen,
             size_mm: self.outside.as_ref().map(|o| o.mm),
+            plugged: self.outside.as_ref().and_then(|o| o.plugged.as_ref()),
             runs: &self.runs,
             physics: self.physics.as_ref(),
             cost: self.cost.as_ref(),

@@ -4,8 +4,8 @@ use super::Heard;
 use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
-    BITES_TOLD, Design, ElementKind, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass, PartId,
-    PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Together, Warmth, Wave,
+    BITES_TOLD, Design, ElementKind, Fight, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass, PartId,
+    PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Together, Undebugged, Warmth, Wave, Wear,
 };
 use std::ops::Range;
 
@@ -69,6 +69,7 @@ impl Layout<'_> {
         for net in 0..self.numbers.net_count() {
             let stress = net_stress(r, span, origin)?;
             work.push(r.f64()?);
+            let stress = NetStress { fight: self.fight(r, seconds)?, ..stress };
             if net < self.d.nets.len() {
                 n.nets.push(stress);
             }
@@ -86,6 +87,21 @@ impl Layout<'_> {
             n.warmth.push(Warmth { part: r.u32()? as usize, now_c: r.f64()?, min_c: r.f64()?, max_c: r.f64()? });
         }
         while r.u32()? == 1 {
+            let (pin, after) = (r.u32()? as usize, r.u64()? as f64 / PICOSECOND);
+            let part = (0..self.d.parts.len()).rfind(|part| self.numbers.first_pin(*part) <= pin)?;
+            n.undebugged.push(Undebugged { pin: PinRef { part, pin: pin - self.numbers.first_pin(part) }, after });
+        }
+        while r.u32()? == 1 {
+            let (part, at, bytes, times, cycles) = (r.u32()? as usize, r.u32()?, r.u32()?, r.u64()?, r.f64()?);
+            let mut last = [0.0; 4];
+            for t in &mut last {
+                *t = seconds(r.u64()?);
+            }
+            n.worn.push(Wear { part, at, bytes, times, cycles, last });
+        }
+        n.undebugged.sort_by_key(|u| u.pin);
+        n.worn.sort_by_key(|w| (w.part, w.at, w.bytes));
+        while r.u32()? == 1 {
             n.firmware.push(firmware(r, mean, seconds)?);
         }
         while r.u32()? == 1 {
@@ -96,6 +112,18 @@ impl Layout<'_> {
             n.waves.push(wave(r, step, seconds)?);
         }
         Some((n, seen(Reader(r.text()?))?))
+    }
+
+    fn fight(&self, r: &mut Reader, moment: impl Fn(u64) -> f64) -> Option<Option<Fight>> {
+        let (times, seconds, longest, from) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?);
+        let (high, low, volts, amps) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?);
+        if times == 0.0 {
+            return Some(None);
+        }
+        let all = |part: PartId| (0..self.d.parts[part].pins.len()).map(move |pin| PinRef { part, pin });
+        let pin = |number: f64| (0..self.d.parts.len()).flat_map(all).nth(number as usize);
+        let (high, low, from) = (pin(high)?, pin(low)?, moment(from as u64));
+        Some(Some(Fight { times: times as u64, seconds, longest, from, high, low, volts, amps }))
     }
 
     /// The circuit that takes most of the work, if that is more than a processor does in the same time. All nets of
@@ -239,6 +267,7 @@ fn net_stress(r: &mut Reader, span: f64, origin: u64) -> Option<NetStress> {
         settled_min_volts,
         settled_max_volts,
         fastest: 0.0,
+        fight: None,
     })
 }
 

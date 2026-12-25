@@ -40,4 +40,5 @@ part Tcrt5000l {
         hole 1mm at -4.65mm -2.45mm
     }
     body 10.2mm x 5.8mm x 7mm leads 15mm color "#202020"
+    opening window 11mm x 6.6mm at 0mm 0mm 7mm
 }

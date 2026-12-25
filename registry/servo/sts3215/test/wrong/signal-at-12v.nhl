@@ -1,4 +1,5 @@
-// C003
+// C003 C050
+// C050 because the firmware of the test beside it finds no controller here.
 use passive
 use servo/sts3215
 use world/bench-supply

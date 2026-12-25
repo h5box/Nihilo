@@ -75,7 +75,7 @@ right ones pass `check` and `sim`. 32 of the 47 messages lead to the cause, 12 h
 | a clamp whose stand-off voltage lies below the full supply | the package has the 14 V only in a sentence, as a number the highest breakdown alone | `working 14V` as a rating of every clamp, and a rule in `check` that compares it with the highest voltage of the net: `parts-base` |
 | two sources feed one net, one of them through a diode | C016 does not count it | `parts-base` |
 | a motor of 16 A on a connector for 3 A | nobody judged the current of a contact in `sim`; it says P012 now, as `fab` does | done, `power-physics` |
-| **an encoder stops answering, the firmware waits for it for ever and feeds the watchdog meanwhile, and the motor goes on with its last command** | the attacks on a bus owe nothing while they last (`During::Nothing` in `redteam/lists.rs`): "recovered by itself" is all one reads. The dangerous one of the five | `power-physics`: while a bus is held, whatever `safety`, `limits` or the scenario says about something that moves or heats still has to hold, or the finding says for how long the motor went on blindly |
+| **an encoder stops answering, the firmware waits for it for ever and feeds the watchdog meanwhile, and the motor goes on with its last command** | the attacks on a bus owe nothing while they last (`During::Nothing` in `redteam/lists.rs`): "recovered by itself" is all one reads. The dangerous one of the five | R024 says who waits for ever and what goes on meanwhile; `safety` and `nihilo faults` hold it against the device: done, `power-physics`, `reader-sim` |
 | a pair of RS-485 that nothing holds at rest | the model says so in a remark, but a remark is no finding | J036 of `parts-base` is on its branch |
 
 And of the 35 that are rejected ten do not learn why. A device that does the wrong thing has a part that knows it, and that part has to say it in one line
@@ -119,9 +119,9 @@ has looked. **13 are caught (4 by `check`, 8 by `sim`, 1 by `redteam` alone), 3 
 | a sensor whose supply is off lives on through the pull-ups of I2C | hangs the bus, is damaged in the long run | `runtime` |
 | firmware turns the pin of the debugger into an output | the second programming fails | the chips: `cortex`, `stm32-comms`, `esp32` |
 | an EEPROM is written every 10 ms | worn out within hours | `parts-signal` |
-| firmware waits for ever for a sensor that says nothing | the device is dead with a green light | a bus that falls silent, `power-physics` |
+| firmware waits for ever for a sensor that says nothing | the device is dead with a green light | R024: done for I2C, `power-physics` |
 | `millis() >= next` | stands still after 49 days | `esp32`, `runtime` |
-| a text says 65531 instead of -5 degrees | no scenario is cold, and the attack called it unharmed | `power-physics` |
+| a text says 65531 instead of -5 degrees | no scenario is cold, and the attack called it unharmed; R023 says now how far the scenarios go | done, `power-physics` |
 | a GPS receiver at the wrong baud rate | nothing comes, nothing is said | `runtime` |
 
 Beside them: a CAN controller behind a transceiver that sleeps loses the bus after 256 errors and comes back by itself 3 ms later, as a real one does, but `sim` does not say

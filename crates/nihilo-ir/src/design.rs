@@ -1182,6 +1182,8 @@ pub enum PlacementHint {
     Near { part: PartId, pin: Option<usize>, within_mm: f64 },
     /// Gap between the courtyards, e.g. of a thermometer and a regulator.
     Away { part: PartId, at_least_mm: f64 },
+    /// No wish: this thermometer is there for the heat of that part, not for the room.
+    Feels { part: PartId },
     /// Mount on the solder side.
     Bottom,
 }
@@ -1472,6 +1474,7 @@ impl PinDef {
             required: false,
             optional: false,
             inside: false,
+            thermistor: None,
         }
     }
 }

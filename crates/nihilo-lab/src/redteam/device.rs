@@ -2,6 +2,7 @@
 
 use super::attack::CONNECTED;
 use super::cable::{self, Wire};
+use super::proof::FOLLOWS_AMBIENT;
 use nihilo_ir::*;
 use std::collections::BTreeSet;
 
@@ -30,9 +31,8 @@ pub struct Feed {
     /// The pin of the harness through which it comes, and the net of the device.
     pub pin: PinRef,
     pub net: NetId,
-    /// The source inside the harness part, and its stimulus for the voltage. A battery has none: its voltage
-    /// is that of its charge.
-    pub element: Option<String>,
+    /// The source inside the harness part, and its stimulus for the voltage.
+    pub element: String,
     pub knob: Option<String>,
     pub volts: f64,
     pub ohms: f64,
@@ -44,19 +44,26 @@ pub struct Feed {
     pub contact: Option<String>,
     /// Cells that a person puts in, one way round or the other.
     pub cells: bool,
+    /// Its voltage comes about inside a power brick, a charger or a battery, where nobody can turn it. For another voltage
+    /// its plug is pulled and a laboratory supply put on the net. `volts` is unknown until the device has run.
+    pub inside: bool,
+    /// The source stands between the two pins and nothing with it, so that turning it turns the feed.
+    pub bare: bool,
+    /// How full a battery is has a stimulus of its own, and it has neither tolerance nor ripple.
+    pub battery: bool,
+    /// Scenarios that plug it in or take it away while another feed keeps the processors at work, as the
+    /// charger of a device with a cell of its own.
+    pub goes: Vec<String>,
 }
 
 impl Feed {
     /// What the device has to work with.
     pub fn range(&self) -> Range {
         let around = |v: f64| Range::new(v * (1.0 - SUPPLY_TOLERANCE), v * (1.0 + SUPPLY_TOLERANCE));
-        if self.element.is_none() {
-            Range::new(self.volts, self.volts)
-        } else if self.usb && USB_VOLTS.contains(self.volts) {
-            USB_VOLTS
-        } else {
-            around(self.volts)
+        if self.battery {
+            return Range::new(self.volts, self.volts);
         }
+        if self.usb && USB_VOLTS.contains(self.volts) { USB_VOLTS } else { around(self.volts) }
     }
 }
 
@@ -107,6 +114,8 @@ pub struct Knob {
     pub default: f64,
     pub unit: Unit,
     pub range: Range,
+    /// Every piece has some value of the range for good.
+    pub differs: bool,
 }
 
 /// A parameter of the electrical model that differs from piece to piece.
@@ -264,6 +273,9 @@ fn sources(d: &Design) -> impl Iterator<Item = (PartId, &Part)> {
     d.parts.iter().enumerate().filter(|(id, _)| !d.def(*id).on_board() || d.def(*id).class == PartClass::Battery)
 }
 
+/// Of a laboratory supply that stands in for another source.
+const STAND_IN_OHMS: f64 = 0.05;
+
 fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
     let (mut out, mut fixed) = (Vec::new(), Vec::new());
     for (part, p) in sources(d) {
@@ -281,19 +293,12 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
             let direct = |e: &&Element| e.nodes.first() == Some(&Node::Pin(pin));
             // Something may lie between a source and the only pin that it can feed.
             let only = || sources().find(|e| outputs.len() == 1 && e.bind.contains_key("volts"));
-            let battery = p.elements.iter().find(|e| e.kind == ElementKind::Battery && outputs.len() == 1);
-            let source = only().or_else(|| sources().find(direct));
-            let knob = source.and_then(|e| e.bind.get("volts")).cloned();
-            // A model may give a battery another number of cells than stands in its circuit. The net knows.
-            let full = |e: &Element| d.nets[net].most_volts().unwrap_or(e.params["v100"]);
-            let (volts, ohms) = match (source, battery) {
-                (Some(e), _) => (knob.as_ref().map_or(e.params["volts"], |k| untouched(d, part, k)), e.params["ohms"]),
-                (None, Some(e)) => (full(e), e.params["ohms"]),
-                (None, None) => {
-                    fixed.push(name);
-                    continue;
-                }
-            };
+            let e = only().or_else(|| sources().find(direct));
+            if e.is_none() && outputs.len() != 1 {
+                fixed.push(name);
+                continue;
+            }
+            let knob = e.and_then(|e| e.bind.get("volts").cloned());
             let pin = PinRef { part, pin };
             let is_contact = |r: &PinRef| d.def(r.part).class == PartClass::Connector;
             let said = d.plugged(pin).find(is_contact);
@@ -305,14 +310,25 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
                 part,
                 pin,
                 net,
-                element: source.map(|e| e.name.clone()),
-                volts,
+                element: e.map_or(String::new(), |e| e.name.clone()),
+                volts: match (&knob, e) {
+                    (Some(k), _) => untouched(d, part, k),
+                    (None, Some(e)) => e.params["volts"],
+                    (None, None) => 0.0,
+                },
                 knob,
-                ohms,
+                ohms: e.map_or(STAND_IN_OHMS, |e| e.params["ohms"]),
                 plug: cable::plug(d, pin),
                 usb: is_usb(d, part),
                 contact,
                 cells,
+                inside: e.is_none(),
+                bare: e.is_some_and(|e| {
+                    let ground = |n: &Node| matches!(n, Node::Pin(p) if def.pins[*p].kind == PinKind::Ground);
+                    direct(&e) && e.nodes.get(1).is_some_and(ground)
+                }),
+                battery: p.elements.iter().any(|e| e.kind == ElementKind::Battery),
+                goes: Vec::new(),
             });
         }
     }
@@ -401,6 +417,19 @@ fn asked(d: &Design, part: PartId, stimulus: &str) -> Option<Range> {
     })
 }
 
+/// What the knobs of such a part say happens around it: heat, a finger, a cable, what pulls at a shaft, unless
+/// they say otherwise.
+pub fn is_told_by_the_world(class: PartClass) -> bool {
+    matches!(class, PartClass::Sensor | PartClass::Switch | PartClass::Harness | PartClass::Motor | PartClass::Servo)
+}
+
+/// The class of a part, by who has it in hands. A battery that is wired to the device is delivered with it, but is
+/// plugged, turned round, emptied and filled by people, like what the harness brings.
+pub fn handled(d: &Design, part: PartId) -> PartClass {
+    let def = d.def(part);
+    if def.class == PartClass::Battery && !def.on_board() { PartClass::Harness } else { def.class }
+}
+
 fn knobs(d: &Design) -> (Vec<Knob>, Vec<String>) {
     let (mut out, mut unasked) = (Vec::new(), Vec::new());
     for (part, p) in d.parts.iter().enumerate() {
@@ -412,13 +441,18 @@ fn knobs(d: &Design) -> (Vec<Knob>, Vec<String>) {
                 unasked.push(name);
                 continue;
             }
+            let range = asked.filter(|_| s.instrument).or(s.range).unwrap_or(Range::new(default, default));
+            // The air around what hangs at the device is that of the device, unless a scenario says otherwise.
+            let air = d.def(part).class == PartClass::Harness && s.name == FOLLOWS_AMBIENT && asked.is_none();
+            let (low, high) = (range.min.max(d.limits.ambient_c.min), range.max.min(d.limits.ambient_c.max));
             out.push(Knob {
                 name,
                 part,
                 stimulus: s.name.clone(),
                 default,
                 unit: s.default.unit,
-                range: asked.filter(|_| s.instrument).or(s.range).unwrap_or(Range::new(default, default)),
+                range: if air && low <= high { Range::new(low, high) } else { range },
+                differs: s.differs || !is_told_by_the_world(handled(d, part)),
             });
         }
     }
@@ -508,6 +542,30 @@ mod tests {
         let c = nihilo_lang::compile(&p);
         let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
         assert_eq!(super::feeds(&d).0.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), ["t.A"]);
+    }
+
+    /// A device for 0 to 40 C is not taken out into the frost, unless a scenario of its own does it. An instrument that stands
+    /// for a sensor of its own keeps the range of its package.
+    #[test]
+    fn the_air_around_the_harness() {
+        let mut p = nihilo_lang::Project::detached();
+        let oven = "package \"1.0.0\"\nbrief \"Oven\"\npart Oven {\n class harness\n brief \"Oven\"\n pin 1 A power-out\n pin 2 N ground\n \
+             stimulus temperature 25C -40C..125C \"air\"\n model { supply a A N volts 5V ohms 1ohm }\n}\n";
+        let files = [("package.nhl".to_string(), oven.as_bytes().into())].into();
+        p.registry.insert(nihilo_lang::Package { path: "lab/oven".into(), files });
+        let mut air = |step: &str| {
+            let device = format!(
+                "use lab/oven\ndevice X {{\n net HIGH 5V\n net GND ground\n harness {{ o: Oven; o.A -- HIGH; o.N -- GND }}\n \
+                 HIGH -- r: Res(10k) -- GND\n limits {{ ambient 0C..40C }}\n}}\n\
+                 scenario on for 1ms {{ {step} expect volts HIGH 4.9V..5.1V }}\n"
+            );
+            p.overlay.insert(p.manifest.device.hardware.clone(), device);
+            let c = nihilo_lang::compile(&p);
+            let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+            knobs(&d).0.into_iter().find(|k| k.name == "o.temperature").unwrap().range
+        };
+        assert_eq!(air(""), Range::new(0.0, 40.0));
+        assert_eq!(air("set o.temperature 90C;"), Range::new(-40.0, 125.0));
     }
 
     /// A regulator says between which voltages its output lies. A switch says what it may carry,

@@ -97,11 +97,11 @@ fn lacks(f: &Facts, id: PartId, turned: Option<PartId>, [anode, cathode]: [&str;
     let d = match turned {
         Some(part) => {
             let text = format!("{} is the wrong way round for {}", f.path(part), f.path(id));
-            f.about(Diag::error("C072", text).help(wire), part).about(f.path(id))
+            f.about(Diag::error("C074", text).help(wire), part).about(f.path(id))
         }
         None => {
             let text = format!("{} has no diode: while its switch is open the current of the coil has no way", f.path(id));
-            f.about(Diag::error("C072", text).help(format!("a Schottky diode such as `diode/schottky`: {wire}")), id)
+            f.about(Diag::error("C074", text).help(format!("a Schottky diode such as `diode/schottky`: {wire}")), id)
         }
     };
     out.push(d);
@@ -115,7 +115,7 @@ fn bears(f: &Facts, id: PartId, diodes: &BTreeSet<PartId>, volts: Option<f64>, o
             let text =
                 format!("{} has {} across it in every period of {}, and bears {}", f.path(*part), show(volts), f.path(id), show(max));
             out.push(
-                f.about(Diag::error("C072", text).help("take one for a higher voltage, with a third to spare for the ringing"), *part),
+                f.about(Diag::error("C074", text).help("take one for a higher voltage, with a third to spare for the ringing"), *part),
             );
         }
     }
@@ -128,6 +128,6 @@ fn carries(f: &Facts, id: PartId, diodes: &BTreeSet<PartId>, amps: f64, out: &mu
     if amps > max * (1.0 + 1e-9) {
         let show = |i| format_si(i, Unit::Ampere);
         let text = format!("{} carries {} on average behind {}, and is made for {}", f.path(*first), show(amps), f.path(id), show(max));
-        out.push(f.about(Diag::warning("C072", text).help("take a larger one, or say with `amps` at the output that less flows"), *first));
+        out.push(f.about(Diag::warning("C074", text).help("take a larger one, or say with `amps` at the output that less flows"), *first));
     }
 }

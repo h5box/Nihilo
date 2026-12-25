@@ -1,0 +1,48 @@
+package "1.0.0"
+brief "Humidity and temperature of the air, for little money"
+use passive
+
+part Aht20 {
+    class sensor
+    brief "Aosong AHT20, 2 % humidity, 0.3 C, I2C"
+    // Manual of July 2024. It wants no more than one measurement in a second, or it warms itself.
+    // VDD wants 330 to 390 ohm in series and 10 uF to ground, and nobody may
+    // speak to it, nor pull the bus up, in the first 5 ms after its supply came. The manual's own
+    // circuit pulls the bus up from the same supply.
+    pin 1 NC no-connect
+    pin 2 VDD power-in draws 600uA operating 2.2V..5.5V absolute -0.3V..5.5V // draws: page 2, while it measures
+    pin 3 SCL input supply VDD vih 0.7 vil 0.3 over-supply 0.3V absolute -0.3V..
+    // 0.4 V with 4 mA.
+    pin 4 SDA open-drain supply VDD vih 0.7 vil 0.3 over-supply 0.3V drive 100ohm max 4mA absolute -0.3V..
+    pin 5 GND ground
+    pin 6 NC2 no-connect
+    port i2c I2C { sda SDA; scl SCL; address 0x38; max 400kHz }
+    need decoupling VDD 10uF within 10mm
+
+    rating { ambient -40C..120C; esd-hbm 4kV }
+    stimulus temperature 25C -40C..120C "temperature of the air" ask "temperature of the air beside the jig" "治具旁的气温" within 2C
+    stimulus humidity 50% 0%..100% bench 10%..95% "relative humidity of the air" ask "humidity of the air beside the jig" "治具旁的湿度" within 8%
+    // What one sensor differs from another in.
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads high by the typical accuracy, 0.3 C and 2 % of humidity"
+    stimulus slowness 0 0..1 bench 0..1 "0: is done after 75 ms, 1: after 80 ms"
+    // From which voltage on it works is an estimate.
+    behavior "aht20.c" { symbol aht20; supply VDD on 2.1V off 2V }
+    driver "aht20_drv.c" "aht20_drv.h"
+    source {
+        maker "Aosong(Guangzhou) Electronics"; mpn "AHT20"; lcsc "C2757850"
+        cpl 0deg; look-for "turned by half a turn it covers its pads as well, only the triangle at pin 1 tells"
+        price 0.7975USD; price 0.68USD from 10; price 0.5956USD from 30
+        price 0.5262USD from 100; price 0.4467USD from 500; price 0.4335USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4041f814f74dc23f80e16d036fbdeb72.pdf"
+    }
+    // The manual gives no pattern for the board. Its pads are 0.55 x 0.4 mm and lie 0.2 mm inside
+    // of the edge of the case, 2.0 mm from middle to middle; these here reach 0.3 mm farther out.
+    footprint "DFN-6-3x3" {
+        dual 6 pitch 1mm span 2.2mm pad 0.95mm x 0.45mm
+        pin1 -2mm 1.6mm
+        // "Neither traces nor copper below the sensor."
+        keepout 1mm x 2.8mm
+    }
+    body 3mm x 3mm x 1mm color "#202020"
+    opening vent 6mm x 6mm at 0mm 0mm 1mm
+}

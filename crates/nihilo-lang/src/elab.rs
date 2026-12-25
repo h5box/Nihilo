@@ -160,6 +160,8 @@ pub struct Elab<'p> {
     /// Terminals of a pin and of the pin at which it takes its voltage.
     pub taps: Vec<([usize; 2], Span)>,
     pub requests: Vec<FunctionRequest>,
+    /// By the select line of an SPI function: the one part that it selects.
+    selected: BTreeMap<usize, usize>,
     /// Statements of the `device` block that need the finished netlist.
     pub deferred: Vec<Syntax>,
     pub scenarios: Vec<Syntax>,
@@ -213,6 +215,7 @@ impl<'p> Elab<'p> {
             pairs: Vec::new(),
             taps: Vec::new(),
             requests: Vec::new(),
+            selected: BTreeMap::new(),
             deferred: Vec::new(),
             scenarios: Vec::new(),
             beginnings: Vec::new(),
@@ -1000,14 +1003,17 @@ impl<'p> Elab<'p> {
                     "rx" if crossed => has(b, "tx"),
                     role => has(b, role),
                 };
-                let common: Vec<(usize, usize)> = a.roles.iter().filter_map(|(r, t)| Some((*t, there(r)?))).collect();
+                let common: Vec<(&str, usize, usize)> = a.roles.iter().filter_map(|(r, t)| Some((r.as_str(), *t, there(r)?))).collect();
                 if common.is_empty() {
                     let names = |x: &Bundle| x.roles.iter().map(|(r, _)| r.as_str()).collect::<Vec<_>>().join(", ");
                     return Err(
                         Diag::error("E042", format!("the two sides have nothing in common: {} and {}", names(a), names(b))).at(span)
                     );
                 }
-                for (t, u) in common {
+                for (role, t, u) in common {
+                    if (a.interface, role) == (Interface::Spi, "cs") && self.selects_another(t, u) {
+                        continue;
+                    }
                     self.connect(t, u, span);
                 }
             }
@@ -1031,6 +1037,17 @@ impl<'p> Elab<'p> {
             }
         }
         Ok(())
+    }
+
+    /// Whether this joins a part to the select line of a function that selects another part already.
+    /// Two with one line would answer at once, so that of a further part stays open for an `out`.
+    fn selects_another(&mut self, t: usize, u: usize) -> bool {
+        let (line, part) = match (&self.terminals[t], &self.terminals[u]) {
+            (Terminal::Role { .. }, Terminal::Pin { part, .. }) => (t, *part),
+            (Terminal::Pin { part, .. }, Terminal::Role { .. }) => (u, *part),
+            _ => return false,
+        };
+        *self.selected.entry(line).or_insert(part) != part
     }
 
     /// Whether these are functions of two different controllers.
@@ -1370,6 +1387,15 @@ impl<'p> Elab<'p> {
                     PlacementHint::Near { part: other, .. } | PlacementHint::Away { part: other, .. } if other == part => {
                         Err(Diag::error("E021", format!("{} cannot be placed by itself", self.parts[part].path)).at(&p.hint.head.span))
                     }
+                    PlacementHint::Feels { part: other }
+                        if other == part || self.parts[part].template.def.stimuli.iter().all(|s| s.default.unit != Unit::Celsius) =>
+                    {
+                        let path = &self.parts[part].path;
+                        let what = if other == part { "cannot be there for its own heat" } else { "does not measure a temperature" };
+                        Err(Diag::error("E021", format!("{path} {what}"))
+                            .at(&p.hint.head.span)
+                            .help("`place SENSOR feels PART` names a thermometer first, and then what it watches"))
+                    }
                     hint => Ok((part, hint)),
                 },
                 Some(_) => Err(Diag::error("E021", "expected a part, not a pin").at(&p.part.span)),
@@ -1433,6 +1459,7 @@ impl<'p> Elab<'p> {
                 let (part, _) = self.target(&mut a, prefix)?;
                 PlacementHint::Away { part, at_least_mm: a.size()? }
             }
+            "feels" => PlacementHint::Feels { part: self.target(&mut a, prefix)?.0 },
             "bottom" => PlacementHint::Bottom,
             _ => return Err(Diag::error("E021", format!("expected {HINTS}, found `{}`", n.head.text)).at(&n.head.span)),
         };
@@ -1671,7 +1698,7 @@ impl<'p> Elab<'p> {
     }
 }
 
-const HINTS: &str = "at, edge, near, away or bottom";
+const HINTS: &str = "at, edge, near, away, feels or bottom";
 
 fn test_points(n: &Syntax) -> Result<bool, Diag> {
     let mut a = Args::new(n);

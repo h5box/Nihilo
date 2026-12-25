@@ -8,6 +8,7 @@
 mod board;
 mod bus;
 mod catch;
+mod cell;
 mod commerce;
 mod currents;
 mod ends;
@@ -80,6 +81,7 @@ fn at_one_end(d: &Design) -> Diags {
     currents::check(&f, &mut out);
     catch::check(&f, &mut out);
     gates::check(&f, &mut out);
+    cell::check(&f, &mut out);
     board::check(&f, &mut out);
     labels::check(&f, &mut out);
     commerce::check(&f, &mut out);

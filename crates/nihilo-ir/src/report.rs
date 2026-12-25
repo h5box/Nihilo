@@ -88,6 +88,12 @@ pub struct NodeReport {
     /// Of the parts whose models say how warm they are, in the order of the parts.
     #[serde(default)]
     pub warmth: Vec<Warmth>,
+    /// Pins that firmware has taken away from the debugger, as it is at the end.
+    #[serde(default)]
+    pub undebugged: Vec<Undebugged>,
+    /// Memory that was erased or written, the places that were written last.
+    #[serde(default)]
+    pub worn: Vec<Wear>,
     /// One for each controller that has firmware, in the order of the parts.
     pub firmware: Vec<FirmwareUse>,
     pub waves: Vec<Wave>,
@@ -137,6 +143,9 @@ pub struct End {
     pub seconds: f64,
     /// Per part, as [`PartStress::avg_amps`].
     pub amps: Vec<f64>,
+    /// Per part, as [`PartStress::avg_watts`].
+    #[serde(default)]
+    pub watts: Vec<f64>,
     /// Per net.
     pub volts: Vec<f64>,
 }
@@ -159,6 +168,28 @@ pub struct Warmth {
     pub now_c: f64,
     pub min_c: f64,
     pub max_c: f64,
+}
+
+/// A pin that firmware has taken away from the debugger.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Undebugged {
+    pub pin: PinRef,
+    /// Seconds from the start of the chip.
+    pub after: f64,
+}
+
+/// A piece of memory that every erase or write of it wears.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Wear {
+    pub part: PartId,
+    /// Its first address, as the part counts them, and its size.
+    pub at: u32,
+    pub bytes: u32,
+    pub times: u64,
+    /// So many its datasheet promises.
+    pub cycles: f64,
+    /// The latest four times, in seconds of the scenario; those that there were not are the oldest.
+    pub last: [f64; 4],
 }
 
 /// Sum over the simulated power sources that feed the device, or over all if none leads to a supply of it.
@@ -194,6 +225,10 @@ pub struct PartStress {
     pub second_amps: f64,
     #[serde(default)]
     pub second_watts: f64,
+    /// Heat in the worst 20 ms or less than that, for parts that bear a surge: no shorter pulse gave more. 0 where
+    /// nobody looked.
+    #[serde(default, skip_serializing_if = "nothing")]
+    pub burst_joules: f64,
     /// Of an upper transistor: how it conducted together with the lower one below it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub together: Option<Together>,
@@ -277,6 +312,25 @@ pub struct NetStress {
     /// Of a shaft: its highest speed in either direction, rad/s. 0 for what does not turn.
     #[serde(default)]
     pub fastest: f64,
+    /// Outputs drove it against each other for longer than it takes them to take turns.
+    #[serde(default)]
+    pub fight: Option<Fight>,
+}
+
+/// One output drove a net high while another one drove it low.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Fight {
+    pub times: u64,
+    /// In all, seconds.
+    pub seconds: f64,
+    /// Of the longest time: its seconds, its beginning, the two outputs, and at its end the voltage of the
+    /// net and what flowed from one output to the other.
+    pub longest: f64,
+    pub from: f64,
+    pub high: PinRef,
+    pub low: PinRef,
+    pub volts: f64,
+    pub amps: f64,
 }
 
 /// Picture on a display.
@@ -998,6 +1052,9 @@ pub struct AttackResult {
     pub verdict: Verdict,
     /// Worst verdict that this attack may have without failing the run.
     pub tolerated: Verdict,
+    /// The scenario that judges it, where that is not the one that judges most.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub judged_by: Option<String>,
     /// What broke and by how much.
     pub findings: Vec<Diag>,
     /// When it begins, seconds after the supply came for the first time.

@@ -100,10 +100,13 @@ pub struct PlacedElement {
     /// A source of the harness that feeds the device: what it gives is what the device draws.
     pub feeds: bool,
     pub nodes: Vec<NodeId>,
-    /// `None` for one between grounded nodes, which carries no current.
+    /// `None` for one between grounded nodes, which carries no current unless it is a motor.
     pub cluster: Option<usize>,
-    /// The one its part is measured at.
+    /// The one whose voltage is that of its part.
     pub measured: bool,
+    /// Its current is one of those that make up that of its part, and whether it counts from its second terminal
+    /// to its first.
+    pub counted: Option<bool>,
     /// What keeps the current of a bridge flowing: a coil or a motor, by number. Of such a one:
     /// the first bridge that leads to it.
     pub choke: Option<usize>,
@@ -123,8 +126,8 @@ pub struct PlacedElement {
     pub pair: Option<usize>,
 }
 
-/// To one rail and to the other: more does nobody try at a time.
-pub const CONTACTS: usize = 2;
+/// To both rails and to both of the other phases. `NH_CONTACTS` in `rt/circuit_tables.h`.
+pub const CONTACTS: usize = 4;
 
 /// Two transistors between a supply and something, with a coil or a motor at their middle, whose
 /// gates one part drives. Elements are given by number.
@@ -138,7 +141,7 @@ pub struct Pair {
     pub resistors: [Option<usize>; 2],
     /// The resistor between the lower transistor and ground.
     pub shunt: Option<usize>,
-    /// Lead to further coils at the middle, such as wires that may touch it.
+    /// Lead from the middle to something else, such as a wire that may touch it.
     pub contacts: [Option<usize>; CONTACTS],
 }
 
@@ -233,7 +236,7 @@ pub struct Load {
 /// In the order in which the meters of a cluster stand.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum MeterKind {
-    /// Through the first element of a part, unless that is steep.
+    /// Through the elements of a part that count, unless they are steep.
     Through(PartId),
     /// Into its supply pin.
     Amps(PartId),
@@ -394,10 +397,33 @@ impl<'d> Plan<'d> {
         e.pair.is_none() && self.fed_at(e.part).is_some_and(|pin| self.definition(e).nodes[terminal] == Node::Pin(pin))
     }
 
+    /// The elements whose currents together are that of a part without a supply pin, see [`PlacedElement::counted`]: all
+    /// that hang at one end of a part with two ends, of others the first one.
+    fn counted(&self, part: PartId) -> Vec<Option<bool>> {
+        let elements = &self.design.parts[part].elements;
+        let mut out = vec![None; elements.len()];
+        if elements.is_empty() || self.fed_at(part).is_some() {
+            return out;
+        }
+        let ends: BTreeSet<usize> =
+            elements.iter().flat_map(|e| &e.nodes).filter_map(|n| if let Node::Pin(i) = n { Some(*i) } else { None }).collect();
+        let end = ends.first().map(|end| Node::Pin(*end)).filter(|_| ends.len() == 2);
+        let here = |e: &nihilo_ir::Element| end.as_ref().is_some_and(|end| e.nodes.contains(end));
+        if end.is_none() || elements.iter().any(|e| here(e) && e.nodes.len() != 2) {
+            out[0] = Some(false);
+            return out;
+        }
+        for (out, e) in out.iter_mut().zip(elements).filter(|(_, e)| here(e) && e.nodes[0] != e.nodes[1]) {
+            *out = Some(Some(&e.nodes[0]) != end.as_ref());
+        }
+        out
+    }
+
     fn place_elements(&mut self) {
         let feeders = super::feeders(self.design);
         for (part, p) in self.design.parts.iter().enumerate() {
             let mut inner: BTreeMap<&str, NodeId> = BTreeMap::new();
+            let counted = self.counted(part);
             for (index, e) in p.elements.iter().enumerate() {
                 let nodes = e
                     .nodes
@@ -412,7 +438,7 @@ impl<'d> Plan<'d> {
                     .collect();
                 let measured = index == 0 && self.fed_at(part).is_none();
                 let harness = !self.design.def(part).on_board();
-                let feeds = e.kind == ElementKind::Supply && feeders.contains(&part);
+                let feeds = matches!(e.kind, ElementKind::Supply | ElementKind::Battery) && feeders.contains(&part);
                 self.elements.push(PlacedElement {
                     part,
                     index,
@@ -422,6 +448,7 @@ impl<'d> Plan<'d> {
                     nodes,
                     cluster: None,
                     measured,
+                    counted: counted[index],
                     limited: e.kind == ElementKind::Switch && (e.params["limit"] != 0.0 || e.bind.contains_key("limit")),
                     choke: None,
                     choke_end: 0,
@@ -472,6 +499,7 @@ impl<'d> Plan<'d> {
                 nodes,
                 cluster: None,
                 measured: false,
+                counted: None,
                 limited: false,
                 choke: None,
                 choke_end: 0,
@@ -484,20 +512,27 @@ impl<'d> Plan<'d> {
         }
     }
 
-    /// The ripple is that of one coil. Others are allowed behind contacts that are open.
+    /// The ripple is that of one coil. Others are allowed behind contacts that are open, and so is anything that hangs
+    /// on a contact at the middle itself.
     fn contacts_at(&self, bridge: [NodeId; 3]) -> Option<[Option<usize>; CONTACTS]> {
         let behind = |(coil, end): (usize, usize)| {
             let e = &self.elements[coil];
             let far = (e.kind == ElementKind::Inductor).then(|| e.nodes[1 - end])?;
-            let mut there = (0..self.elements.len()).filter(|i| *i != coil && self.elements[*i].nodes.contains(&far));
+            // The losses of a wire are a resistor beside it.
+            let beside = |x: &PlacedElement| x.kind == ElementKind::Resistor && x.nodes.iter().all(|n| e.nodes.contains(n));
+            let ends_there = |x: &PlacedElement| x.nodes.contains(&far) && !beside(x);
+            let mut there = (0..self.elements.len()).filter(|i| *i != coil && ends_there(&self.elements[*i]));
             there.next().filter(|i| self.elements[*i].kind == ElementKind::Switch && there.next().is_none())
         };
-        let (coils, contacts): (Vec<_>, Vec<_>) = self.find_chokes(bridge).into_iter().partition(|c| behind(*c).is_none());
-        let fits = coils.len() == 1 && contacts.len() <= CONTACTS;
-        fits.then(|| std::array::from_fn(|i| contacts.get(i).and_then(|c| behind(*c))))
+        let chokes = self.find_chokes(bridge);
+        let coils = chokes.iter().filter(|c| behind(**c).is_none()).count();
+        let at_middle = |i: &usize| self.elements[*i].kind == ElementKind::Switch && self.elements[*i].nodes.contains(&bridge[1]);
+        let mut contacts: Vec<usize> = chokes.into_iter().filter_map(behind).chain((0..self.elements.len()).filter(at_middle)).collect();
+        contacts.sort();
+        contacts.dedup();
+        (coils == 1 && contacts.len() <= CONTACTS).then(|| std::array::from_fn(|i| contacts.get(i).copied()))
     }
 
-    /// What lies between the lower transistor and ground: nothing, one resistor, or something else.
     /// What may hold the gate of a transistor on the board. `None` for one that something holds always.
     fn loose_gate(&self, element: usize) -> Option<Gate> {
         use ElementKind::*;
@@ -596,6 +631,7 @@ impl<'d> Plan<'d> {
         out
     }
 
+    /// What lies between the lower transistor and ground: nothing, one resistor, or something else.
     fn shunt_of(&self, source: NodeId) -> Option<Option<usize>> {
         if source == self.ground {
             return Some(None);
@@ -872,15 +908,19 @@ impl<'d> Plan<'d> {
     }
 
     /// Free nodes on a path of transistors, diodes, coils and switches between two
-    /// supply nets, or at the gate of a transistor between two.
+    /// supply nets, or at the gate of a transistor between two. A resistor counts where it
+    /// ends at a supply net without a capacitor, as behind the diode that feeds a regulator:
+    /// what goes through it is the current of a supply, and not that of a pull-up.
     fn between_supplies(&self, supplies: &BTreeSet<NodeId>) -> Vec<NodeId> {
         use ElementKind::*;
         let free = |n: NodeId| n != self.ground && !supplies.contains(&n);
+        let bare = |n: NodeId| free(n) && self.design.nets.get(n).is_some_and(|n| n.kind != NetKind::Signal);
         let mut strong = Groups((0..self.names.len()).collect());
         let mut touches: Vec<(NodeId, NodeId)> = Vec::new();
         let mut found = Vec::new();
         for e in &self.elements {
-            if !matches!(e.kind, Nmos | Pmos | Npn | Pnp | Diode | Inductor | Switch | Bridge | Pmsm | Dcmotor | Battery) {
+            let strongly = matches!(e.kind, Nmos | Pmos | Npn | Pnp | Diode | Inductor | Switch | Bridge | Pmsm | Dcmotor | Battery);
+            if !strongly && !(e.kind == Resistor && e.nodes.iter().any(|n| bare(*n))) {
                 continue;
             }
             if self.is_cable(e) {
@@ -960,7 +1000,9 @@ impl<'d> Plan<'d> {
     }
 
     fn sort_elements(&mut self) {
-        let clusters: Vec<Option<usize>> = self.elements.iter().map(|e| self.cluster_of(e.carrying())).collect();
+        // A motor that is shorted to ground has a current all the same: its own turning drives it.
+        let turned = |e: &PlacedElement| matches!(e.kind, ElementKind::Pmsm | ElementKind::Dcmotor).then_some(0);
+        let clusters: Vec<Option<usize>> = self.elements.iter().map(|e| self.cluster_of(e.carrying()).or_else(|| turned(e))).collect();
         for (e, k) in self.elements.iter_mut().zip(clusters) {
             e.cluster = k;
         }
@@ -1315,7 +1357,7 @@ impl<'d> Plan<'d> {
                 }
                 if e.is_steep() {
                     kinds.insert(MeterKind::Steep(number));
-                } else if e.measured {
+                } else if e.counted.is_some() {
                     kinds.insert(MeterKind::Through(e.part));
                 }
                 if e.measured {

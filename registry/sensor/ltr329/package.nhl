@@ -40,4 +40,6 @@ part Ltr329 {
         pin1 -1.35mm -1mm
     }
     body 2mm x 2mm x 0.7mm color "#d8dcd8"
+    // How wide is an estimate: a lid 5 mm above it leaves it 30 degrees to every side.
+    opening window 6mm x 6mm at 0mm 0mm 0.7mm
 }

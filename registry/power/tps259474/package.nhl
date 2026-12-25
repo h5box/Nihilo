@@ -20,11 +20,11 @@ part Tps259474 {
     pin 3 PG open-drain vih 1V vil 1V drive 12ohm absolute -0.3V..6.5V
     pin 4 PGTH input vih 1.2V vil 1.09V absolute -0.3V..6.5V required
     pin 5 IN power-in operating 2.7V..23V absolute -15V..28V
-    pin 6 OUT power-out operating 0V..23V absolute -0.3V..28V
-    pin 7 DVDT analog
+    pin 6 OUT power-out operating 0V..23V absolute -0.3V..28V required
+    pin 7 DVDT analog optional
     pin 8 GND ground
     pin 9 ILM analog required
-    pin 10 ITIMER analog
+    pin 10 ITIMER analog optional
     need limit IN OUT by ILM 2967V..3634V
     need decoupling IN 100nF within 5mm
     stimulus share 1 0.89..1.09 "how this piece keeps the limit that the resistor asks for"

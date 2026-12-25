@@ -321,9 +321,19 @@ fn hottest(e: &Elab) -> f64 {
     e.deferred.iter().filter(|n| n.head.text == "limits").find_map(stated).unwrap_or(Limits::default().ambient_c.max)
 }
 
+/// The highest supply there is. A module that says what it can do with has what a supply of the device in that range gives, and
+/// all of its range only if there is none.
+fn highest_volts(g: &Groups) -> f64 {
+    let most = |n: &GroupNet| n.class.varies_to_volts.or(n.volts);
+    let there: Vec<f64> = g.nets.iter().filter(|n| !n.takes_range).filter_map(most).collect();
+    let bears = |n: &&GroupNet| n.takes_range && !there.iter().any(|v| n.volts.zip(most(n)).is_some_and(|(a, b)| a <= *v && *v <= b));
+    let alone = g.nets.iter().filter(bears).filter_map(most);
+    there.iter().copied().chain(alone).fold(0.0, f64::max)
+}
+
 /// Values each part would get if the design were finished now.
 pub fn resolve_parts(e: &mut Elab, g: &Groups) -> Vec<Option<Resolved>> {
-    let highest = g.nets.iter().filter_map(|n| n.class.varies_to_volts.or(n.volts)).fold(0.0, f64::max);
+    let highest = highest_volts(g);
     let hot = hottest(e) + BOARD_WARMS_K;
     let mut out = Vec::new();
     for i in 0..e.parts.len() {
@@ -392,6 +402,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
             .map(|h| match h {
                 PlacementHint::Near { part, pin, within_mm } => PlacementHint::Near { part: new_id[part], pin, within_mm },
                 PlacementHint::Away { part, at_least_mm } => PlacementHint::Away { part: new_id[part], at_least_mm },
+                PlacementHint::Feels { part } => PlacementHint::Feels { part: new_id[part] },
                 h => h,
             })
             .collect();

@@ -641,6 +641,9 @@ bool nh_circuit_event(nh_circuit *c, nh_event *e) {
 
 /* ----------------------------------------------------------------- changes */
 
+/* It keeps no copy of anything that somebody could have changed behind its back. */
+void nh_circuit_changed(void) {}
+
 void nh_circuit_drive(nh_circuit *c, nh_time t, int pin, nh_out out) {
     told_of(c)[pin] = (uint8_t)((told_of(c)[pin] & ~3) | out);
     later(c, t, DRIVE, pin, out, 0);
@@ -802,7 +805,15 @@ static void put_labels(nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *pa
                                  .fall = n + 11,
                                  .rises = n + 12,
                                  .falls = n + 13,
-                                 .work = n + 14};
+                                 .work = n + 14,
+                                 .fights = i ? n + 15 : 0,
+                                 .fought = n + 16,
+                                 .fight_seconds = n + 17,
+                                 .fight_from = n + 18,
+                                 .fight_high = i ? 1 : 0,
+                                 .fight_low = 0,
+                                 .fight_volts = n + 21,
+                                 .fight_amps = n + 22};
     }
 }
 

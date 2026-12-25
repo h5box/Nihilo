@@ -1,6 +1,8 @@
 //! What runs say about a device: promises it did not keep, faults its parts
 //! report, and loads no datasheet allows.
 
+use crate::circuit::fed_at;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,6 +14,11 @@ const FEEDS_AMPS: f64 = 1e-3;
 /// And that long. A supply that comes a little later than the signals of others is no news, nor is what a
 /// capacitor at a button holds.
 const FEEDS_SECONDS: f64 = 0.1;
+/// From there on the protection carries more than nothing: a supply that hangs on a signal lies so far below it. The
+/// diodes of the simulation have 0.65 V.
+const PASSES_VOLTS: f64 = 0.5;
+/// Below that no chip does anything.
+const DEAD_VOLTS: f64 = 1.0;
 /// By so much a signal is above the supply when the upper protection conducts, and not the lower one.
 const CONDUCTS_VOLTS: f64 = 0.2;
 /// Whoever complains about a voltage where none should be is told of such ways from there on.
@@ -41,6 +48,38 @@ impl Overload {
     fn excess(&self) -> f64 {
         (self.value / self.limit).abs()
     }
+}
+
+/// What a diode turns into heat at its junction alone, if it carries `amps` on average, and at least that: `I ln(I / Is)` curves
+/// upwards, so a current that changes makes more. A fifth is left out for a chip that is up to 90 K warmer than 25 C.
+pub fn junction_watts(d: &Design, part: PartId, amps: f64) -> f64 {
+    const LEFT: f64 = 0.8;
+    const THERMAL_VOLTS: f64 = 0.02569;
+    let volts = |e: &Element| Some(e.params.get("n")? * THERMAL_VOLTS * (amps / e.params.get("is")?).ln_1p_());
+    let mut diodes = d.parts[part].elements.iter().filter(|e| e.kind == ElementKind::Diode);
+    match (diodes.next(), diodes.next()) {
+        (Some(e), None) if amps > 0.0 => LEFT * amps * volts(e).unwrap_or(0.0),
+        _ => 0.0,
+    }
+}
+
+/// Whether a rectifier bears a peak above its rating because it is short enough. Its rating is that of half a
+/// sine wave of 8.3 ms. From 10 ms down to 0.1 ms makers state `I2t = I2√t x √t` ("I2√t for fusing", e.g. Vishay 93545):
+/// the shorter it is the less heat it takes, for less gets away from the junction, but the more current. Of what is
+/// shorter still nobody states more, so the peak of 0.1 ms is the highest of all.
+///
+/// A diode drops at least `rs x I`, so its heat divided by `rs` is no less than the integral of the square of its
+/// current. That with the peak says how long the pulse was at most.
+fn bears_surge(d: &Design, part: PartId, s: &PartStress) -> bool {
+    const SHORTEST: f64 = 1e-4;
+    let r = &d.def(part).ratings;
+    let (Some(rated), Some(seconds)) = (r.peak_amps, r.surge_seconds) else { return false };
+    let diodes = d.parts[part].elements.iter().filter(|e| e.kind == ElementKind::Diode);
+    let Some(ohms) = diodes.filter_map(|e| e.params.get("rs").copied()).reduce(f64::min).filter(|r| *r > 0.0) else { return false };
+    let highest = rated * (seconds / SHORTEST).max(1.0).powf_(0.25);
+    // Of half a sine wave the mean square is half the square of its peak.
+    let rated_squares = rated * rated * seconds / 2.0;
+    s.burst_joules > 0.0 && s.peak_amps <= highest && s.peak_amps.powi_(2) * s.burst_joules / ohms <= rated * rated * rated_squares
 }
 
 /// Everything beyond a rating in one device, protection of pins included. What
@@ -82,7 +121,7 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
         // A part has got hot within a second.
         let watts = s.avg_watts.max(s.second_watts);
         above("average current", s.avg_amps.max(s.second_amps), r.amps, Unit::Ampere);
-        above("peak current", s.peak_amps, r.peak_amps, Unit::Ampere);
+        above("peak current", s.peak_amps, r.peak_amps.filter(|_| !bears_surge(d, id, s)), Unit::Ampere);
         above("heat", watts, r.watts, Unit::Watt);
         if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
             let hot = d.limits.ambient_c.max + watts * theta;
@@ -114,6 +153,10 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
             }
             out.push(broken);
         }
+        let expects = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
+        let by = |e: &&Expect| matches!(e.check, Expectation::Lit { by: Some(_), .. } | Expectation::Color { by: Some(_), .. });
+        let texts: BTreeSet<&str> = expects.filter(by).map(|e| e.text.as_str()).collect();
+        out.0.extend(r.checks.iter().filter(|c| texts.contains(c.text.as_str())).filter_map(|c| from_the_start(r, c)));
         for (i, n) in r.nodes.iter().enumerate() {
             faults(d, r, i, n, &mut out);
             for o in overloads(d, n) {
@@ -125,24 +168,111 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
         }
     }
     out.0.extend(worst.into_values().map(|(r, o)| {
-        Diag::error("S003", format!("{} (in `{}`)", o.message(), r.scenario))
+        let help = if o.what == "peak current" { plugged_in(r, o.value) } else { None };
+        let mut said = Diag::error("S003", format!("{} (in `{}`)", o.message(), r.scenario))
             .at_opt(d.parts[o.part].origin.as_ref())
             .about(o.subject)
-            .data(serde_json::json!({ "what": o.what, "value": o.value, "limit": o.limit, "scenario": r.scenario }))
+            .data(serde_json::json!({ "what": o.what, "value": o.value, "limit": o.limit, "scenario": r.scenario }));
+        said.help = help;
+        said
     }));
     budget(d, runs, &mut out);
     empties(d, runs, &mut out);
     memory(runs, &mut out);
     doubts(d, runs, &mut out);
     fed_through_signals(d, runs, &mut out);
+    living_on_signals(d, runs, &mut out);
     floating(d, runs, &mut out);
     hanging(d, runs, &mut out);
     unwatched(d, runs, &mut out);
     too_fine(d, runs, &mut out);
     crossed(d, runs, &mut out);
+    fights(d, runs, &mut out);
     loose(d, runs, &mut out);
+    other_rates(d, runs, &mut out);
+    held_pairs(d, runs, &mut out);
     runs.iter().for_each(|r| bitten(d, r, &mut out));
+    undebugged(d, runs, &mut out);
+    worn(d, runs, &mut out);
     out
+}
+
+/// Where so many amperes come from, if they flow while the supply comes.
+fn plugged_in(r: &SimReport, amps: f64) -> Option<String> {
+    /// After that a supply with a ramp is still on its way.
+    const AT_ONCE: f64 = 1e-3;
+    let s = r.nodes.iter().map(|n| &n.supply).find(|s| s.peak_at < AT_ONCE && s.peak_amps > amps / 2.0)?;
+    Some(format!(
+        "these are the capacitors behind it, which take {} from a supply that is there at once, {} after the start. `BenchSupply` has neither \
+         cable nor ramp; if the real one has, say so with `Adapter` of `world/adapter`. A plug that goes in under voltage does the same: against \
+         that help smaller capacitors, a larger part, or a switch that turns on slowly",
+        format_si(s.peak_amps, Unit::Ampere),
+        format_si(s.peak_at, Unit::Second)
+    ))
+}
+
+/// A serial input set to another rate than what comes to it: nothing it hears is what was said, whether a scenario
+/// looks at that or not. The runtime, the chips that read levels, and the terminal say it, in these words.
+fn other_rates(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    const WORDS: [&str; 2] = [" baud, but what comes has ", ", this terminal listens at "];
+    let mut told = BTreeSet::new();
+    for r in runs {
+        for (i, n) in r.nodes.iter().enumerate() {
+            for l in n.log.iter().filter(|l| WORDS.iter().any(|w| l.text.contains(w))) {
+                if !told.insert(&l.part) {
+                    continue;
+                }
+                let text = format!("{}: {} at {}: {}", place(r, i), l.part, format_si(l.at, Unit::Second), l.text);
+                out.push(
+                    Diag::warning("S034", text)
+                        .at_opt(d.part_by_path(&l.part).and_then(|p| d.parts[p].origin.as_ref()))
+                        .about(&l.part)
+                        .help("set both ends to the same rate; the datasheet of the part tells its own")
+                        .data(serde_json::json!({ "scenario": r.scenario, "node": i, "at": l.at })),
+                );
+            }
+        }
+    }
+}
+
+/// Drivers of a pair of wires that firmware has switched on and that stay on while nothing is said any more.
+fn held_pairs(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// As much of its supply is high all the time.
+    const ALWAYS_HIGH: f64 = 0.95;
+    let driven = |n: &NodeReport, net: NetId| {
+        let by_chip = |s: &PinStress| s.held && d.def(s.pin.part).class == PartClass::Mcu;
+        n.pins.iter().any(|s| by_chip(s) && d.parts[s.pin.part].pins[s.pin.pin] == Some(net))
+    };
+    for (part, p) in d.parts.iter().enumerate().filter(|(part, _)| d.def(*part).on_board()) {
+        let def = d.def(part);
+        if !def.ports.iter().any(|x| x.interface == Interface::Rs485) {
+            continue;
+        }
+        let line = def.ports.iter().find(|x| x.interface == Interface::Uart).and_then(|x| x.roles.iter().find(|(role, _)| role == "tx"));
+        let (Some((_, says)), Some(on)) = (line, def.pins.iter().position(|x| x.name == "DE")) else { continue };
+        let supply = d.supply_net(PinRef { part, pin: on });
+        let (Some(says), Some(on), Some(supply)) = (p.pins[*says], p.pins[on], supply) else { continue };
+        let holds = |n: &&NodeReport| {
+            let Some(end) = &n.end else { return false };
+            let high = |net: NetId| end.volts[net] > ALWAYS_HIGH * end.volts[supply].max(DEAD_VOLTS);
+            high(on) && high(says) && n.nets[says].edges > 0 && driven(n, on)
+        };
+        let Some((r, n)) = runs.iter().find_map(|r| Some((r, r.nodes.iter().find(holds)?))) else { continue };
+        let seconds = n.end.as_ref().map_or(0.0, |e| e.seconds);
+        let text = format!(
+            "`{}` drives its pair to the end of `{}`, though its input rests over the last {}: nobody else can talk",
+            p.path,
+            r.scenario,
+            format_si(seconds, Unit::Second)
+        );
+        out.push(
+            Diag::warning("S032", text)
+                .at_opt(p.origin.as_ref())
+                .about(d.nets[on].name.clone())
+                .help(format!("let the firmware take {} low when the stop bit of the last character is out", d.nets[on].name))
+                .data(serde_json::json!({ "scenario": r.scenario, "seconds": seconds })),
+        );
+    }
 }
 
 /// `boot`, or `relay`, node 2.
@@ -205,6 +335,18 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
         .at_opt(c.span.as_ref())
         .help(help)
         .data(serde_json::json!({ "scenario": r.scenario, "node": c.node, "at": c.at }))
+}
+
+/// What shall come by some moment and was there when the scenario began would hold of a device that does nothing.
+pub fn from_the_start(r: &SimReport, c: &CheckResult) -> Option<Diag> {
+    let idle = c.passed && c.at == Some(0.0);
+    let wanted = c.text.strip_prefix("expect ").unwrap_or(&c.text);
+    idle.then(|| {
+        Diag::warning("S033", format!("{}: `{wanted}` was true from the beginning, so nothing has been shown", place(r, c.node)))
+            .at_opt(c.span.as_ref())
+            .help("take a range that the start lies outside of, or say `from .. to ..` if it shall stay as it is")
+            .data(serde_json::json!({ "scenario": r.scenario, "node": c.node }))
+    })
 }
 
 /// The nets from which what a promise is about could be reached up to the next controller, supplies left aside.
@@ -442,14 +584,21 @@ fn memory(runs: &[SimReport], out: &mut Diags) {
     );
 }
 
+/// Pins through which more than a little flows into the supply of their part, and how much.
+fn fed_pins(n: &NodeReport) -> impl Iterator<Item = (PinRef, f64)> {
+    n.pins.iter().filter_map(|s| {
+        let amps = s.clamp_sustained_amps;
+        let feeds = s.over_supply_volts > CONDUCTS_VOLTS && amps > FEEDS_AMPS && s.clamp_coulombs > amps * FEEDS_SECONDS;
+        feeds.then_some((s.pin, amps))
+    })
+}
+
 /// Parts that get current from a signal that is above their supply. A part that seems to be off may live on that.
 fn fed_through_signals(d: &Design, runs: &[SimReport], out: &mut Diags) {
     let mut worst: BTreeMap<PinRef, (f64, &SimReport)> = BTreeMap::new();
-    for (s, r) in runs.iter().flat_map(|r| r.nodes.iter().flat_map(move |n| n.pins.iter().map(move |s| (s, r)))) {
-        let amps = s.clamp_sustained_amps;
-        let feeds = s.over_supply_volts > CONDUCTS_VOLTS && amps > FEEDS_AMPS && s.clamp_coulombs > amps * FEEDS_SECONDS;
-        if feeds && worst.get(&s.pin).is_none_or(|w| amps > w.0) {
-            worst.insert(s.pin, (amps, r));
+    for (r, (pin, amps)) in runs.iter().flat_map(|r| r.nodes.iter().flat_map(fed_pins).map(move |x| (r, x))) {
+        if worst.get(&pin).is_none_or(|w| amps > w.0) {
+            worst.insert(pin, (amps, r));
         }
     }
     for (pin, (amps, r)) in worst {
@@ -467,6 +616,58 @@ fn fed_through_signals(d: &Design, runs: &[SimReport], out: &mut Diags) {
                 .help("without its supply the part may live on that, half awake: switch the signal off with the supply, or put a resistor in series")
                 .data(serde_json::json!({ "scenario": r.scenario, "amps": amps })),
         );
+    }
+}
+
+/// Parts whose supply is off at the end of a scenario and that go on all the same, because pull-ups or others hold their
+/// signals up. One that rests takes so little that this is no matter of current.
+fn living_on_signals(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let mut told: BTreeSet<PartId> = runs.iter().flat_map(|r| &r.nodes).flat_map(fed_pins).map(|(pin, _)| pin.part).collect();
+    for r in runs {
+        for (i, n) in r.nodes.iter().enumerate() {
+            let Some(end) = &n.end else { continue };
+            let mut above: BTreeMap<(PartId, NetId), Vec<PinRef>> = BTreeMap::new();
+            for s in n.pins.iter().filter(|s| s.over_supply_volts > CONDUCTS_VOLTS && s.clamp_coulombs > 0.0) {
+                let (Some(supply), Some(net)) = (d.supply_net(s.pin), d.parts[s.pin.part].pins[s.pin.pin]) else { continue };
+                if d.def(s.pin.part).on_board() && end.volts[net] > end.volts[supply] + PASSES_VOLTS {
+                    above.entry((s.pin.part, supply)).or_default().push(s.pin);
+                }
+            }
+            // Somebody else feeds what takes more than comes through its signals.
+            let given =
+                |net: NetId| n.pins.iter().filter(|s| d.supply_net(s.pin) == Some(net)).map(|s| s.clamp_sustained_amps).sum::<f64>();
+            let takes = |part: PartId, net: NetId| fed_at(d, part).is_some_and(|pin| d.parts[part].pins[pin] == Some(net));
+            let taken = |net: NetId| (0..d.parts.len()).filter(|p| takes(*p, net)).map(|p| end.amps[p]).sum::<f64>();
+            for ((part, supply), pins) in above {
+                if taken(supply) > 2.0 * given(supply) {
+                    continue;
+                }
+                let (has, net) = (end.volts[supply], &d.nets[supply]);
+                let Some(nominal) = net.volts.filter(|v| has > DEAD_VOLTS && has < 0.95 * v) else { continue };
+                if !told.insert(part) {
+                    continue;
+                }
+                let names: Vec<String> = pins.iter().map(|p| d.pin_path(*p)).collect();
+                let part = &d.parts[part];
+                let text = format!(
+                    "`{}` still has {} at the end of {}, though {} is made for {}: it lives on {}, which {} above that",
+                    part.path,
+                    format_si(has, Unit::Volt),
+                    place(r, i),
+                    net.name,
+                    format_si(nominal, Unit::Volt),
+                    names.join(" and "),
+                    if names.len() == 1 { "is" } else { "are" }
+                );
+                out.push(
+                    Diag::warning("S016", text)
+                        .at_opt(part.origin.as_ref())
+                        .about(&part.path)
+                        .help("its supply is off and it is not: it does not start anew when that comes back, and it may hold its bus. Put the pull-ups behind the switch of the supply, or drive the signals low before it goes")
+                        .data(serde_json::json!({ "scenario": r.scenario, "volts": has, "net": net.name })),
+                );
+            }
+        }
     }
 }
 
@@ -762,6 +963,51 @@ fn crossed(d: &Design, runs: &[SimReport], out: &mut Diags) {
     }
 }
 
+/// Outputs that drive a net against each other, in the run in which that takes longest.
+fn fights(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// Whoever does it for less in a whole run has only been slow to let go, s.
+    const SLOW: f64 = 5e-6;
+    let mut worst: BTreeMap<NetId, (Fight, &SimReport)> = BTreeMap::new();
+    for (r, n) in runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (r, n))) {
+        for (net, f) in n.nets.iter().enumerate().filter_map(|(i, n)| Some((i, n.fight?))) {
+            if f.seconds > SLOW && worst.get(&net).is_none_or(|(w, _)| f.seconds > w.seconds) {
+                worst.insert(net, (f, r));
+            }
+        }
+    }
+    for (net, (f, r)) in worst {
+        let name = |p: PinRef| format!("{}.{}", d.parts[p.part].path, d.def(p.part).pins[p.pin].name);
+        let (high, low, net) = (name(f.high), name(f.low), &d.nets[net].name);
+        let [seconds, longest, from] = [f.seconds, f.longest, f.from.max(0.0)].map(|s| format_si(s, Unit::Second));
+        let often = if f.times == 1 {
+            format!("for {seconds} from {from} on")
+        } else {
+            format!("{} times, {seconds} in all, the longest time for {longest} from {from} on", f.times)
+        };
+        out.push(
+            Diag::warning(
+                "S037",
+                format!(
+                    "{high} drives {net} high and {low} drives it low at the same time in `{}`: {often}; {} flow from one to the other and leave {} there",
+                    r.scenario,
+                    format_si(f.amps, Unit::Ampere),
+                    format_si(f.volts, Unit::Volt)
+                ),
+            )
+            .at_opt(d.parts[f.high.part].origin.as_ref())
+            .about(net.clone())
+            .help(
+                "only one output may drive a net at a time: let the others go first (chip select, output enable, direction of the pin), take \
+                 open-drain outputs with a resistor to the supply, or give each its own net",
+            )
+            .data(serde_json::json!({
+                "net": net, "high": high, "low": low, "times": f.times, "seconds": f.seconds, "longest": f.longest, "from": f.from,
+                "volts": f.volts, "amps": f.amps, "scenario": r.scenario
+            })),
+        );
+    }
+}
+
 /// Pins that tell less apart than the simulation knows of their nets. As long as the supply rests, it
 /// knows all of it.
 fn too_fine(d: &Design, runs: &[SimReport], out: &mut Diags) {
@@ -793,6 +1039,95 @@ fn too_fine(d: &Design, runs: &[SimReport], out: &mut Diags) {
     }
 }
 
+/// So long after its start a chip still lets a debugger in: programs and people get the probe through in this time, seconds.
+const TIME_TO_CONNECT: f64 = 1.0;
+
+/// Pins of the debugger that firmware needs for something else right after its start. The first program gets into the
+/// chip, the second does not.
+fn undebugged(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let mut soonest: BTreeMap<PinRef, (f64, &SimReport)> = BTreeMap::new();
+    for (u, r) in runs.iter().flat_map(|r| r.nodes.iter().flat_map(move |n| n.undebugged.iter().map(move |u| (u, r)))) {
+        let seen = soonest.entry(u.pin).or_insert((u.after, r));
+        if u.after < seen.0 {
+            *seen = (u.after, r);
+        }
+    }
+    for (pin, (after, r)) in soonest.into_iter().filter(|(_, (after, _))| *after < TIME_TO_CONNECT) {
+        let path = d.pin_path(pin);
+        let used = d.functions.iter().find(|f| f.part == pin.part && f.pins.iter().any(|(_, p)| *p == pin.pin));
+        let what = used.map_or(String::new(), |f| format!(" for `{}`", f.label));
+        let text = format!(
+            "the firmware takes {path} away from the debugger{what}, {} after its start: a second program will not get into the chip in the usual way",
+            format_si(after, Unit::Second)
+        );
+        let help = "use another pin, or let the firmware wait for a second before it takes this one; otherwise the probe has to hold the chip in reset while it connects, so its reset pin must be within reach";
+        out.push(
+            Diag::warning("S035", text)
+                .at_opt(used.and_then(|f| f.origin.as_ref()).or(d.parts[pin.part].origin.as_ref()))
+                .about(path)
+                .help(help)
+                .data(serde_json::json!({ "scenario": r.scenario, "after": after, "function": used.map(|f| &f.label) })),
+        );
+    }
+}
+
+const YEAR: f64 = 365.0 * 86400.0;
+
+/// How often the same memory is written, in seconds, if that goes on by itself: four times as evenly as a clock, the last of them
+/// a moment ago, and nothing has happened to the device since the first.
+fn rhythm(d: &Design, r: &SimReport, node: usize, w: &Wear) -> Option<f64> {
+    let gaps = [w.last[1] - w.last[0], w.last[2] - w.last[1], w.last[3] - w.last[2]];
+    let (least, most) = (gaps.iter().copied().fold(f64::INFINITY, f64::min), gaps.iter().copied().fold(0.0, f64::max));
+    let even = w.times >= 4 && least > 0.0 && most <= 1.5 * least && r.seconds - w.last[3] <= 1.5 * most;
+    let ends = |s: &Step| match s.action {
+        Action::Set { over, .. } | Action::Ambient { over, .. } => s.at + over,
+        Action::Pulse { hold, .. } => s.at + hold,
+        _ => s.at,
+    };
+    let steps = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.steps);
+    let touched = steps.filter(|s| s.node.is_none_or(|n| n == node)).any(|s| ends(s) > w.last[0]);
+    (even && !touched).then_some((w.last[3] - w.last[0]) / 3.0)
+}
+
+/// Memory that would not last for a year.
+fn worn(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let mut worst: BTreeMap<PartId, (f64, &Wear, &SimReport)> = BTreeMap::new();
+    for r in runs {
+        for (node, n) in r.nodes.iter().enumerate() {
+            for w in &n.worn {
+                let Some(every) = rhythm(d, r, node, w).filter(|every| every * w.cycles < YEAR) else { continue };
+                let seen = worst.entry(w.part).or_insert((every, w, r));
+                if every * w.cycles < seen.0 * seen.1.cycles {
+                    *seen = (every, w, r);
+                }
+            }
+        }
+    }
+    for (part, (every, w, r)) in worst {
+        let path = &d.parts[part].path;
+        let life = every * w.cycles;
+        let long = if life < 2.0 * 86400.0 { format!("{:.1} hours", life / 3600.0) } else { format!("{:.0} days", life / 86400.0) };
+        let place = if w.bytes == 1 { format!("0x{:x}", w.at) } else { format!("0x{:x} to 0x{:x}", w.at, w.at + (w.bytes - 1)) };
+        let text = format!(
+            "the memory of `{path}` at {place} is written every {} in `{}`, and that goes on: worn out after {long}, for its datasheet promises {} times",
+            format_si(every, Unit::Second),
+            r.scenario,
+            w.cycles
+        );
+        let help = format!(
+            "write only what has changed, and gather it; for a year it may be every {} at most, or each time at another place",
+            format_si(YEAR / w.cycles, Unit::Second)
+        );
+        out.push(
+            Diag::warning("S036", text)
+                .at_opt(d.parts[part].origin.as_ref())
+                .about(path)
+                .help(help)
+                .data(serde_json::json!({ "scenario": r.scenario, "at": w.at, "bytes": w.bytes, "every": every, "cycles": w.cycles, "seconds": life })),
+        );
+    }
+}
+
 /// Inputs whose level nothing guarantees. One that is tied to a supply of its own chip comes and goes with that.
 fn doubts(d: &Design, runs: &[SimReport], out: &mut Diags) {
     let mut worst: BTreeMap<PinRef, (u64, &SimReport)> = BTreeMap::new();
@@ -803,7 +1138,8 @@ fn doubts(d: &Design, runs: &[SimReport], out: &mut Diags) {
         }
     }
     let powers = |net: NetId, part: PartId| d.pins_on(net).any(|(r, def)| r.part == part && def.kind == PinKind::PowerIn);
-    worst.retain(|pin, _| !d.parts[pin.part].pins[pin.pin].is_some_and(|net| powers(net, pin.part)));
+    let looks = |pin: &PinRef| d.def(pin.part).listens(pin.pin);
+    worst.retain(|pin, _| looks(pin) && !d.parts[pin.part].pins[pin.pin].is_some_and(|net| powers(net, pin.part)));
     for (pin, (count, r)) in worst.into_iter().filter(|(_, (count, _))| *count > 0) {
         let path = d.pin_path(pin);
         let text = format!("{path} left the guaranteed level {count} times in `{}` without switching", r.scenario);
@@ -1001,6 +1337,67 @@ mod tests {
         assert_eq!(try_part("usb.ldo", &|s| s.avg_watts = hot * 1.01), ["S003 usb.ldo"]);
     }
 
+    /// A Zener diode of 12 V has more than that across it whenever it does its work, and a capacitor for 12 V never.
+    #[test]
+    fn a_clamp_is_no_capacitor() {
+        let mut d = sample();
+        let part = d.part_by_path("dled").unwrap();
+        d.parts[part].params.insert("volts".into(), Quantity { value: 12.0, unit: Unit::Volt });
+        let id = d.parts[part].def;
+        d.defs[id].ratings = Ratings::default();
+        let mut r = quiet(&d, "boot", 1);
+        r.nodes[0].parts[part].peak_volts = 12.2;
+        for (bv, found) in [(0.0, 1), (12.0, 0)] {
+            for e in &mut d.parts[part].elements {
+                e.params.insert("bv".into(), bv);
+            }
+            assert_eq!(codes(&d, std::slice::from_ref(&r)).len(), found);
+        }
+    }
+
+    /// The help tells where it comes from only when it comes with the supply.
+    #[test]
+    fn inrush_is_called_so() {
+        let mut d = sample();
+        let part = d.part_by_path("dled").unwrap();
+        let id = d.parts[part].def;
+        d.defs[id].ratings = Ratings { peak_amps: Some(20.0), ..Ratings::default() };
+        let help = |at: f64| {
+            let mut r = quiet(&d, "boot", 1);
+            r.nodes[0].parts[part].peak_amps = 42.0;
+            (r.nodes[0].supply.peak_amps, r.nodes[0].supply.peak_at) = (42.0, at);
+            findings(&d, &[r]).0.into_iter().find(|x| x.code == "S003").unwrap().help
+        };
+        assert!(help(1e-6).is_some_and(|h| h.contains("42A") && h.contains("Adapter")));
+        assert_eq!(help(0.1), None);
+    }
+
+    /// Half a sine wave as long as in the test, a shorter and a longer one, against `I2√t` by hand: 30 A for 8.3 ms are
+    /// 30 A x (8.3 / 0.5)^(1/4) = 60.6 A for 0.5 ms.
+    #[test]
+    fn short_surges_may_be_higher() {
+        let mut d = sample();
+        let part = d.part_by_path("dled").unwrap();
+        let id = d.parts[part].def;
+        d.defs[id].ratings = Ratings { peak_amps: Some(30.0), surge_seconds: Some(8.3e-3), ..Ratings::default() };
+        let rs = 0.073;
+        for e in &mut d.parts[part].elements {
+            e.params.insert("rs".into(), rs);
+        }
+        let broken = |amps: f64, seconds: f64| {
+            let mut r = quiet(&d, "boot", 1);
+            r.nodes[0].parts[part] =
+                PartStress { peak_amps: amps, burst_joules: rs * amps * amps * seconds / 2.0, ..PartStress::default() };
+            !codes(&d, &[r]).is_empty()
+        };
+        assert_eq!((broken(30.0, 8.3e-3), broken(30.1, 8.3e-3)), (false, true));
+        assert_eq!((broken(60.5, 0.5e-3), broken(60.7, 0.5e-3)), (false, true));
+        // 30 A x 83^(1/4) = 90.5 A at 0.1 ms, and no more however short it is.
+        assert_eq!((broken(90.4, 1e-6), broken(90.7, 1e-6)), (false, true));
+        // Nobody looked how long it was.
+        assert!(broken(31.0, 0.0));
+    }
+
     /// The same mistake in two runs is one finding, about the worse of them.
     #[test]
     fn worst_of_all_runs() {
@@ -1027,6 +1424,24 @@ mod tests {
         r.nodes[0].firmware[0].ram_bytes = 2052;
         pin(&d, &mut r, "env.SDA").doubtful = 3;
         assert_eq!(codes(&d, &[r]), ["S004 ", "S005 ", "S006 env.SDA"]);
+    }
+
+    /// A flag that only pulls down looks at nothing, so a slow supply behind its resistor is no doubt of its own.
+    #[test]
+    fn a_flag_that_only_pulls_down() {
+        let mut d = sample();
+        let id = d.part_by_path("env").unwrap();
+        let mut r = quiet(&d, "boot", 1);
+        pin(&d, &mut r, "env.SDA").doubtful = 3;
+        let def = d.parts[id].def;
+        d.defs[def].ports.clear();
+        for reads in [true, false] {
+            let sda = d.defs[def].pins.iter_mut().find(|p| p.name == "SDA").unwrap();
+            let level = |ratio| reads.then_some(Threshold { ratio, offset: 0.0 });
+            (sda.kind, sda.vih, sda.vil) = (PinKind::OpenDrain, level(0.7), level(0.3));
+            let told: &[&str] = if reads { &["S006 env.SDA"] } else { &[] };
+            assert_eq!(codes(&d, std::slice::from_ref(&r)), told);
+        }
     }
 
     /// Of its address pin, tied to its own supply, the sensor says nothing when both fall.

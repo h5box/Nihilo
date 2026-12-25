@@ -15,6 +15,7 @@ use crate::netlist::{Groups, group, resolve_parts};
 use crate::partdef::{ParamValue, PartTemplate, Resolved, Row};
 use crate::pins::function;
 use nihilo_ir::bus::{PIN_FARADS, TRACE_FARADS_PER_PIN, i2c_pullup_window};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -596,6 +597,41 @@ fn level_shift(e: &mut Elab, notes: &mut Vec<Diag>) {
     }
 }
 
+/// A connector, and where on it, mm, a lead stands.
+type Lead = (usize, f64, f64);
+
+/// Which of these nets a jig touches at the leads of connectors, from below. Leads that are
+/// closer together than two contacts can stand serve one net, and the other needs a point of its own.
+fn on_leads(e: &Elab, g: &Groups, nets: &[usize]) -> BTreeSet<usize> {
+    let nets: BTreeSet<usize> = nets.iter().copied().collect();
+    // Every net with its leads: the connector, and where on it.
+    let leads = |net: usize| {
+        let of_pin = |&(part, pin): &(usize, usize)| {
+            let def = &e.parts[part].template.def;
+            let of = def.footprints.first().filter(|_| def.class == PartClass::Connector);
+            // The slots of a metal shell are no round contact.
+            let round = |x: &&Pad| x.kind == PadKind::Tht && x.drill.is_some_and(|(a, b)| a == b);
+            let pads = of.into_iter().flat_map(|f| &f.pads).filter(round);
+            pads.filter(|x| def.pins[pin].pads.contains(&x.num)).map(|x| (part, x.x, x.y)).collect::<Vec<_>>()
+        };
+        g.nets[net].pins.iter().flat_map(of_pin).collect::<Vec<_>>()
+    };
+    let all: Vec<(usize, Vec<Lead>)> = nets.into_iter().map(|n| (n, leads(n))).collect();
+    let close = |a: &Lead, b: &Lead| a.0 == b.0 && (a.1 - b.1).hypot_(a.2 - b.2) < CONTACTS_APART_MM - 1e-9;
+    let mut taken: Vec<Lead> = Vec::new();
+    let mut served = BTreeSet::new();
+    for (net, own) in &all {
+        let free = own.iter().filter(|a| !taken.iter().any(|b| close(a, b)));
+        // One that is in nobody's way leaves the most to the others.
+        let rivals = |a: &Lead| all.iter().filter(|(n, theirs)| n != net && theirs.iter().any(|b| close(a, b))).count();
+        if let Some(lead) = free.min_by_key(|a| rivals(a)) {
+            taken.push(*lead);
+            served.insert(*net);
+        }
+    }
+    served
+}
+
 fn test_points(e: &mut Elab, notes: &mut Vec<Diag>) {
     if !e.wants_test_points {
         return;
@@ -626,21 +662,17 @@ fn test_points(e: &mut Elab, notes: &mut Vec<Diag>) {
             }
         }
     }
+    let net_of = |name: &str, terminal: usize| {
+        if terminal == usize::MAX { g.nets.iter().position(|n| n.name == name) } else { g.of[terminal] }
+    };
+    let nets: Vec<usize> = wanted.iter().filter_map(|(name, terminal, ..)| net_of(name, *terminal)).collect();
+    let leads = on_leads(e, &g, &nets);
     let mut served = BTreeSet::new();
     for (name, terminal, span, why) in wanted {
-        let net = if terminal == usize::MAX { g.nets.iter().position(|n| n.name == name) } else { g.of[terminal] };
-        // A through-hole contact can be probed from below already.
-        let reachable = net.is_some_and(|n| {
-            g.nets[n].pins.iter().any(|&(p, pin)| {
-                let def = &e.parts[p].template.def;
-                // A round contact, that is: the slots of a metal shell are not one.
-                let round = |x: &Pad| x.kind == PadKind::Tht && x.drill.is_some_and(|(a, b)| a == b);
-                let contact = |f: &Footprint| f.pads.iter().any(|x| round(x) && def.pins[pin].pads.contains(&x.num));
-                def.class == PartClass::TestPoint || (def.class == PartClass::Connector && def.footprints.first().is_some_and(contact))
-            })
-        });
+        let net = net_of(&name, terminal);
+        let has_point = |n: usize| g.nets[n].pins.iter().any(|(p, _)| e.parts[*p].template.def.class == PartClass::TestPoint);
         // One is enough, whoever else asks for the same net.
-        if reachable || !served.insert(net.ok_or(terminal)) {
+        if net.is_some_and(|n| has_point(n) || leads.contains(&n)) || !served.insert(net.ok_or(terminal)) {
             continue;
         }
         let path = free(e, format!("tp.{}", name.to_lowercase().replace('.', "_")));

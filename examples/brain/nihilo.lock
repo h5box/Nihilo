@@ -10,7 +10,7 @@ sha256 = "76abc8330b13392e02bb052dde74d6d05a6db6fd6d4c3d4c69fd5d77628453aa"
 
 [packages."comms/can-controller"]
 version = "1.0.0"
-sha256 = "ab9b768984d373db2f4244b47e02514b24b7efbd6d6516c48ed8df901e0548af"
+sha256 = "5e65d87a8902ad8c6da8c16c5982075753efa81963bb721a3afce08917b5d227"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -22,7 +22,7 @@ sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
 
 [packages."connector/jst-gh"]
 version = "1.0.0"
-sha256 = "8c20d36822b9c97d5beefdf6dd9c594357fbc406658913d2c9d322f8a77fecb4"
+sha256 = "14459e3db67a517c561378db6179e0e5a45a68bac610e9d78fea496d02b414ca"
 
 [packages."connector/jst-xh"]
 version = "1.0.0"
@@ -38,7 +38,7 @@ sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
 
 [packages."diode/b5819w"]
 version = "1.0.0"
-sha256 = "21f4a4789062dce3273365df1771b238a8f7297dd0d9c9fcdcad63635bd5d5fb"
+sha256 = "544c5a208bb2ec8f854a113469cade43762595490e75d82ef10b0224736e9ac2"
 
 [packages."diode/bus-clamp"]
 version = "1.0.0"
@@ -46,7 +46,7 @@ sha256 = "cc8fb6ed851e9697f814f5be2d9061dea11e65e643ccac23223e5ca9a61a8063"
 
 [packages."diode/schottky"]
 version = "1.0.0"
-sha256 = "2f5503d318ca897e8d0c4b012f52d8adc0da433d0ce93cb24dcc5bd5ec60b66c"
+sha256 = "1eb8b5d072cdfcaa02940d292a02eef6f92534b372dd3a550e1781efe4920b42"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
@@ -66,11 +66,11 @@ sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages."imu/lsm6dsv16x"]
 version = "1.0.0"
-sha256 = "6a012afcc9d5dd9d77c6dc9fd86c7b684fec4556d139a38af41657123298cf1d"
+sha256 = "f55bc66c72ad31b07a59e8fe102c5d8a7eff7abb996e391e1d8058641411c55f"
 
 [packages."imu/six-axis"]
 version = "1.0.0"
-sha256 = "39ad98a0ce118420fe85df1a1cf4747ee7c8e013af5569ee73ebfb15157902a2"
+sha256 = "c7a2afb4691173a7bfe11f3f120dd4f248f55b68e56cfb70854acc3f4c46f04b"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -82,7 +82,7 @@ sha256 = "d09865fda9733020b76eda9df16de8a37090dc0a52706c3fa974c48955df5fc6"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "7cd6e8acda703cd8afe2adef2c170d4a3ae52b0274693fa00abb955f1debad0d"
+sha256 = "147edad2f965ee7f6a38add09c82101550d704cd9f7e77a52def000b0fc5373a"
 
 [packages.module-pulls]
 version = "1.0.0"
@@ -90,7 +90,7 @@ sha256 = "7cd5d64dd09163d7b3a913df6b45a93a560e444c7efae490bd2f3cf81ede64ca"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
@@ -98,7 +98,7 @@ sha256 = "b4d39c5eb48c84113583f09d91cfc672ac1c4dfad8c30b563996c48ebd244f75"
 
 [packages."power/tps26600"]
 version = "1.0.0"
-sha256 = "6a33cbc674fdf648f87766cae199579409de8365007fd916b77a9cd73204dbe3"
+sha256 = "c8cf3f57d14bb0de1d068e0f345c5e7cae38a132c718c40f46240a23ca65c245"
 
 [packages.rail]
 version = "1.0.0"

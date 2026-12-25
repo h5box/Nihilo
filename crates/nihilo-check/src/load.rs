@@ -702,8 +702,9 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, un
     let highest = f.d.nets.iter().filter_map(|n| n.volts).fold(vi, f64::max);
     let budget = f.d.limits.supply_amps.map(|i| i * highest / vi);
     let load = if silent.is_empty() { known.min(budget.unwrap_or(f64::INFINITY)) } else { budget.unwrap_or(known) };
-    // A cell on the same net gives what its charger does not.
-    let stored = f.d.pins_on(output).any(|(r, p)| f.is_plus(r) || p.kind == PinKind::PowerOut && f.d.def(r.part).is_virtual());
+    // A cell gives what its charger does not, on the same net or behind its fuse and the transistor that guards it.
+    let stored = f.cell(output).is_some()
+        || f.d.pins_on(output).any(|(r, p)| f.is_plus(r) || p.kind == PinKind::PowerOut && f.d.def(r.part).is_virtual());
     let load = if stored { load.min(e.params["limit"]) } else { load };
     // With somebody who does not say what it draws there is reason to look, and none to warn.
     let mut guessed = Vec::new();

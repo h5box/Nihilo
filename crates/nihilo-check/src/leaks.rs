@@ -44,7 +44,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
                     f.path(by),
                 );
                 let help = "a smaller resistor, or a diode that leaks less, such as a silicon one";
-                out.push(f.about(Diag::warning("C070", text).help(help), id).about(name));
+                out.push(f.about(Diag::warning("C072", text).help(help), id).about(name));
             }
         }
     }

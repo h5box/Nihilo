@@ -35,6 +35,8 @@
 
 typedef struct nh_circuit nh_circuit;
 size_t nh_circuit_size(void);
+/* To be called by whoever writes the bytes of a circuit himself, such as those of a snapshot. */
+void nh_circuit_changed(void);
 
 /* NH_FINE: the tolerances of NH_EXACT and the mean bridges of NH_FAST. */
 typedef enum { NH_FAST, NH_EXACT, NH_FINE } nh_fidelity;
@@ -123,6 +125,10 @@ typedef struct nh_net_stats {
     double rise, fall;               /* slowest 30-70 %, seconds; 0: none */
     double rises, falls;             /* seen by the first input on the net */
     double work;                     /* of the circuit around it, that of all its nets, see nh_circuit_work() */
+    /* While one output drove it high and another one low: how often, seconds in all, and of the longest time its
+     * seconds, when it began, in ps, the two pins, the volts of the net at its end and what flowed from one to the
+     * other. */
+    double fights, fought, fight_seconds, fight_from, fight_high, fight_low, fight_volts, fight_amps;
 } nh_net_stats;
 
 typedef struct nh_pin_stats {

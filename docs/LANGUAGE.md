@@ -291,7 +291,8 @@ the cheaper assembly service. docs/FAB.md has the list, C060 says what does not 
 A part whose footprint has an `edge`, such as a socket, reaches through the edge it is
 placed at. Any other stands just inside, its longer side along the edge. `near` a pin is
 measured between the centres of the pads, `near` a part and `away` between the areas the
-parts need.
+parts need. `place ntc feels q` is no wish for a place: it says that this thermometer is there for the heat of `q`, not for
+that of the room, so nobody warns that it gets warm (P007).
 
 `color` is the solder mask: `green red yellow blue purple black white`. Green, with
 `finish hasl`, is the cheapest and allows the finest webs between pads. Further `rules`,
@@ -429,7 +430,7 @@ shortest line is drawn: two make a link or a slot, four a plate with round corne
 `left` and `right` (low and high x), `front` and `back` (low and high y). `at` has the two
 numbers that the side leaves open, so `x y` in the top and `y z` in the left; without it the hole is in
 the middle of the side. `through` goes as far as the form does, `depth 10mm` on into whatever lies
-behind. `head 10mm depth 4mm` sinks the head of a screw, `cone 6mm` one with a cone of 90 degrees.
+behind; a `through` that ends before something else is told (`M014`). `head 10mm depth 4mm` sinks the head of a screw, `cone 6mm` one with a cone of 90 degrees.
 `ring 6 across 48mm [start 30deg]` and `grid 2 x 3 by 31mm x 20mm` make a pattern around each place.
 
 **Edges** are named by the two sides that meet there: `round bend 3mm wall.right foot.top`, `bevel rim
@@ -625,7 +626,7 @@ scenario too-hot for 4s {
 | expected | what is measured |
 |---|---|
 | `volts NET 3V..4V` | the voltage against ground does not leave the range for a picosecond of the window, a supply not for 10 ps: what is shorter there, the tracks would swallow, and they are not in the circuit. A microvolt beside a limit is less than the simulation knows of any net, and still inside; beside one below 1 mV it is a thousandth of the limit |
-| `current PART ..10mA` | average over the window of what the part draws from its supply. Of a part with two ends it is what flows through it, both ways counted as positive: a capacitor that is charged and discharged does not average to nothing |
+| `current PART ..10mA` | average over the window of what the part draws from its supply. Of a part with two ends it is all that flows through it, whichever of its elements it takes, both ways counted as positive; of one with more ends and no supply pin, what flows through the first element of its model: a capacitor that is charged and discharged does not average to nothing |
 | `frequency NET 1kHz..2kHz` | half the number of edges in the window, divided by its length |
 | `pulses NET 3..5` | rising edges in the window. An input on the net tells high from low. While its part has no supply there are none, so `pulses NET 0` holds as well when the receiver is dead: expect its supply too, `volts V3V3 3.2V..3.4V` |
 | `lit PART 200..` | pixels that are not black, looked at every 10 ms. A light such as `led/ws2812b` has one |
@@ -681,7 +682,10 @@ scenario relay for 3s {
 ```
 
 The word `judge` in a scenario makes it the one by which `redteam` tells whether an attack did harm (`nihilo explain R008`
-says which one it is without that). Take one in which the device does what can become dangerous.
+says which one it is without that). Take one in which the device does what can become dangerous, and keep it short: every
+attack plays it from its beginning, and simulates between 1.3 and 2.5 times its seconds. Hundreds of attacks on a story of 1 s
+are through in a minute or a few; a story of 84 s that others judge just as well makes them wait for nothing. While
+`redteam` runs it tells what is left.
 
 A stimulus called `temperature` follows the ambient until it is set.
 
@@ -891,7 +895,8 @@ is until `release`, or `for` some time. `push` acts on a point of a link, in dir
 without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
 `position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,
 or `by` at some moment until then. `expect temperature` is read, but nothing judges it in a machine yet. `rest` means that from then on no joint, or not the one named, is
-faster than 1 mrad/s or 1 mm/s.
+faster than 1 mrad/s or 1 mm/s. What a joint says of its own `speed` and `torque` holds in every scenario without being asked for (J027). A joint that
+may run against something should say the `stiffness` of its gear: how hard a blow is hangs on nothing else so much.
 
 `nihilo check` looks at each device and then at the whole. `nihilo sim` plays the scenarios with the
 firmware of all units, their cables and what the motors move; nets and terminals have the name of
@@ -918,7 +923,7 @@ has at least half the value and is placed `near` that pin.
 | `I002` | I2C pull-ups, sized for the capacitance of the bus at 400 kHz, or 100 kHz where that is all it allows |
 | `I003` | pull resistors for pins that must not float |
 | `I004` | a level shifter where a driver's voltage does not suit an input |
-| `I005` | test points for supplies, programming and serial, unless a through-hole contact offers one |
+| `I005` | test points for supplies, programming and serial, unless the through-hole lead of a connector offers one; of leads less than 2.4 mm apart, such as those of a JST PH, the jig touches one |
 | `I006` | tracks and gaps of 0.15 mm and vias of 0.5 mm where a chip has pins 0.4 mm apart or closer and `rules` say nothing of them: they cost no more |
 
 Added parts have paths such as `env.c_vdd`, `bus.r_sda`, `mcu.c_pd7` and can be placed,
@@ -1005,6 +1010,7 @@ for good in `rating { amps 500mA }`.
 | `rests low`, `rests high` | of an `input` that switches a driver on, and that nothing in the part holds: the level at which it keeps still. C029 looks for a resistor that keeps it there until the firmware runs |
 | `required` | must be wired even though nothing drives it |
 | `optional` | may stay open: its maker says so. Then nobody complains of an open supply or input either. Not together with `required`, not at `ground` and `no-connect` |
+| `thermistor ".."` | here a charger looks for the thermistor of its cell; the text says what it does without one: `thermistor "on ground it charges however cold the cell is"` |
 | `inside` | of a connector: ends in its housing, behind a transformer or at a lamp, where no plug reaches it. `fab` sends no spark there and mixes up no wires |
 
 A converter or an amplifier that tells less than 100 µV apart says so with **`resolution`** on each input
@@ -1049,7 +1055,8 @@ part is called. A port may leave out roles in parentheses:
 | `shaft` | `shaft` | things that turn together |
 
 Several parts share one `spi`, `i2s` or `half` as they share an `i2c`: `mcu.spi(bus) -- flash.spi`,
-`mcu.spi(bus) -- imu.spi`, `mcu.out(imu_cs) -- imu.CS`. An output that lets go while its
+`mcu.spi(bus) -- imu.spi`, `mcu.out(imu_cs) -- imu.CS`. Where the function has a select line of its own, `BOARD_BUS_CS`,
+the part that is wired first gets it, and that of each further one stays open for an `out`. An output that lets go while its
 chip is not selected is `bidir`: two of kind `output` on one wire are an error. For I2C a port also states the
 `address`, the highest clock `max` and any `pull-up` the part brings along. A port of one role is wired like a
 pin: `port data PWM { out DIN }` takes `mcu.pwm(strip) -- lamp.data`, also through a resistor.
@@ -1194,7 +1201,7 @@ model {
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing] [instrument] "what it means" [ask "what" "the same in Chinese" within ERROR] [hand "what a person does" "the same in Chinese"]`**
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] [[passing] [instrument] | differs] "what it means" [ask "what" "the same in Chinese" within ERROR] [hand "what a person does" "the same in Chinese"]`**
 is what the world does to the part, or how one piece differs from the next. Scenarios set it,
 and the red team turns it to both ends of the range. A sensor it turns back after a while. On any
 other part the value stays from the first moment to the last, and the device has to keep all its
@@ -1207,6 +1214,13 @@ put back in, and nothing is asked of the device in between. So is every other on
 end of a cable, or holds a button there. Afterwards the device has to work again. An `off-board` battery is
 treated in the same way, for people plug, turn round, empty and fill it. One called `turned` on a cell says
 what comes out of it the wrong way round; without it the red team takes the full voltage for that, with the other sign.
+
+`differs` is for what a sensor or a part of the harness was made with: how wide the slots of a disc were cut, how strong
+a magnet is. Every piece has some value of the range, and keeps it. So all promises have to hold with each end from the
+first moment to the last, and the attacks of the kind `tolerance` mix it with what resistors and chips differ by. Without the word
+the red team takes a change for an event that comes and goes: while it lasts the device may say other numbers than
+its scenarios promise, and that is a note (`R014`) and no failure. So write `stimulus slot 0.5 0.4..0.6 differs "share of the disc that is cut out"`,
+but no `differs` for a temperature, a load or a hand. Other parts need no word: whatever can be set at a chip is taken this way.
 
 START is a number, or a `param` with a number of its own that stands above the stimulus: `stimulus level volts 0V..100V`
 begins at 24 V in `Adapter(24V)`, and at what `param volts voltage 12V` says where nothing is given.
@@ -1326,12 +1340,16 @@ the capacitor that is added bears twice what its nets have, and those of a charg
 from one says `crystal XI XO hse`, after `param hse frequency 0Hz`: with `hse: 8MHz` no function gets the two pins any
 more, and there has to be a crystal of that frequency between them.
 
-**`rating`** holds what the part survives: `watts volts amps peak-amps`, `theta-ja 180C/W`,
+**`rating`** holds what the part survives: `watts volts amps peak-amps`, `surge 8.3ms` (`peak-amps` is the surge current of a
+rectifier, tested with half a sine wave so long: a shorter pulse may be higher, see S003), `theta-ja 180C/W`,
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
-theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `esd-hbm 2kV` (a charged person touches a pin of
+theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `charge-ambient 0C..45C` (of a cell: where it may be charged), `esd-hbm 2kV` (a charged person touches a pin of
 the bare part) `standoff 5V` (of a surge clamp: the highest voltage at which it does nothing), `gate 20V`
-(how far the gate of a field-effect transistor may stand from its source, either way: C073, S003) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2),
-`leaks 0.22uA..40uA` (what a typical diode lets through backwards at some 5 V, at 25 °C and at 100 °C: C070).
+(how far the gate of a field-effect transistor may stand from its source, either way: C073, S003), `esd-contact 8kV` (a protected contact, IEC 61000-4-2) and
+`leaks 0.22uA..40uA` (what a typical diode lets through backwards at some 5 V, at 25 °C and at 100 °C: C072).
+A connector says with
+`wires 0.32mm2..2.1mm2` what copper its contacts hold, or those of the plug that belongs to it; `check` compares the cables of a
+machine with it (J001).
 
 **`source`** says where to buy it. `lifecycle` is `active`, `not-recommended` or `obsolete`.
 What the assembly line does with it: `basic` stands on the line already, `standard-only`
@@ -1416,8 +1434,11 @@ z]`, what the enclosure must leave open. Its middle is given like that of a pad,
 the surface that the part stands on. That of a `plug` is in the wall, H high and z its
 middle; all others are in the lid, seen from above, and z is the height of what lies below
 them. Holes for buttons, lights and sound are round, as wide as the smaller of W and H.
+A package of a sensor, a display, a lamp, a switch or a sounder without one says why in a line `// No opening: ..`; else the
+case would be closed over it without a word.
 Except below a `plug`, no other part may stand under the opening that is higher than its z:
-it would hide what looks out there. A wide opening therefore pushes even the capacitor of the
+it would hide what looks out there. `plugged 9.6mm` at the end of a `plug` says how far the plug that belongs there
+stands out from that middle when it is in, without its cable: `fab` then gives the size with it. A wide opening therefore pushes even the capacitor of the
 part itself away.
 
 **Modules** bundle parts, wiring and layout knowledge:

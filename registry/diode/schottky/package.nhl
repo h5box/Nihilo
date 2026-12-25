@@ -22,7 +22,7 @@ part Schottky {
     // B5819W: through the highest voltages of its table at 1 A and 3 A.
     // The rated current holds for a lead kept cool: 1 A to 5 A are more than a case bears in still air.
     // `watts` of those in SMA is what brings the junction from 25 C to its limit in still air.
-    rating { amps amps; peak-amps surge; volts volts; watts watts; theta-ja theta; junction junction; ambient junction; leaks leaks }
+    rating { amps amps; peak-amps surge; surge 8.3ms; volts volts; watts watts; theta-ja theta; junction junction; ambient junction; leaks leaks }
     source { cpl 0deg; as-of "2026-12-24" }
     // Page 3, "Suggested Pad Layout".
     footprint "SMA" {

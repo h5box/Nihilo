@@ -134,6 +134,14 @@ impl PartDef {
         self.ports.iter().any(|p| p.interface == Interface::Shaft && p.roles.iter().any(|(_, i)| *i == pin))
     }
 
+    /// Whether the part looks at the level of this pin. An open drain without input levels that no port reads, such as a flag,
+    /// only pulls down.
+    pub fn listens(&self, pin: usize) -> bool {
+        let p = &self.pins[pin];
+        let read = self.ports.iter().any(|x| x.roles.iter().any(|(_, i)| *i == pin));
+        p.kind.has_input() && (p.kind != PinKind::OpenDrain || p.vih.is_some() || p.vil.is_some() || read)
+    }
+
     pub fn pin(&self, name: &str) -> Option<usize> {
         self.pins.iter().position(|p| p.name == name)
     }
@@ -241,6 +249,9 @@ pub struct PinDef {
     pub optional: bool,
     /// Of a connector: ends inside its housing, behind a transformer or at a lamp, where no plug reaches it.
     pub inside: bool,
+    /// Here a charger looks for the thermistor of its cell. In words, what it does without one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thermistor: Option<String>,
 }
 
 /// A named bundle of pins that speaks a known interface.
@@ -578,6 +589,10 @@ pub struct Ratings {
     pub amps: Option<f64>,
     /// Peak (pulsed) current.
     pub peak_amps: Option<f64>,
+    /// `peak_amps` is that of half a sine wave so long, as rectifiers are tested, and a shorter pulse may be
+    /// higher. Without this no moment may have more.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surge_seconds: Option<f64>,
     /// Junction-to-ambient thermal resistance on a typical board, °C/W.
     pub theta_ja: Option<f64>,
     /// Junction to the copper below the pads, °C/W: theta-JB of a datasheet, or theta-JC of the side
@@ -586,10 +601,16 @@ pub struct Ratings {
     pub theta_jb: Option<f64>,
     pub junction_c: Option<Range>,
     pub ambient_c: Option<Range>,
+    /// Of a cell: where it may be charged, °C.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub charge_ambient_c: Option<Range>,
     /// Human-body-model ESD rating, volts.
     pub esd_hbm_volts: Option<f64>,
     /// Contact discharge after IEC 61000-4-2, for parts made to take it.
     pub esd_contact_volts: Option<f64>,
+    /// Of a connector: the wires that its contacts hold, or those of the plug that belongs to it, m2 of copper.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wires_m2: Option<Range>,
     /// The highest voltage at which a surge clamp does nothing. What it clamps goes far above.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub standoff_volts: Option<f64>,
@@ -614,6 +635,9 @@ pub struct StimulusDef {
     /// Somebody at the harness does it now and then, and undoes it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub passing: bool,
+    /// Every piece has some value of the range, for good, and the design may meet any of them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub differs: bool,
     /// What an instrument of the bench is told to do. It says nothing about the world but what
     /// scenarios make of it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -1044,6 +1068,9 @@ pub struct Opening {
     /// Width and height of the opening. Of a round one the smaller of both is the
     /// diameter.
     pub size_mm: (f64, f64),
+    /// How far a plug that is in stands beyond `at_mm`, away from the part, without its cable.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plugged_mm: Option<f64>,
 }
 
 impl Opening {

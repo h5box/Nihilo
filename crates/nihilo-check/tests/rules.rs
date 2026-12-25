@@ -1190,6 +1190,9 @@ fn a_cell_and_its_charger() {
     assert_eq!(found("Guarded", "Fills", second), ["C016 cell, fill and other both feed BAT"]);
     let second = "f2: Fills\nf2.IN -- VIN\nf2.OUT -- BAT\nf2.GND -- GND";
     assert_eq!(found("Guarded", "Fills", second), ["C016 f2 and fill both feed BAT"]);
+    // A holder is no cell, but it stands for one that nobody names.
+    let holder = "h: Holder3A\nh.PLUS -- BAT\nh.MINUS -- GND";
+    assert_eq!(found("Guarded", "Fills", holder), [""; 0]);
     // Nothing limits what comes out of this one.
     let said = "C063 nothing melts between cell and r2: a short behind it gets all that the supply has";
     assert_eq!(found("Bare", "Fills", ""), [said]);
@@ -1200,6 +1203,35 @@ fn a_cell_and_its_charger() {
         assert_eq!(wired(lead, "Guarded", "Fills", ""), [""; 0], "{lead}");
         assert_eq!(wired(lead, "Guarded", "Fills(4.5V)", ""), ["C024 fill delivers 4.5V, but a full cell has 4.2V"], "{lead}");
     }
+}
+
+/// A thermistor that a resistor or ground stands for tells the charger nothing of the cold.
+#[test]
+fn a_cell_that_is_charged_in_the_cold() {
+    let found = |ambient: &str, cell: &str, charger: &str, more: &str| {
+        let d = check(&format!(
+            "use checked\ndevice T {{ {}\nnet BAT 3.7V\ncell: {cell}\ncell.P -- BAT\ncell.N -- GND
+            fill: {charger}\nfill.IN -- VIN\nfill.OUT -- BAT\nfill.GND -- GND\n{more}\n}}",
+            BASE.replace("ambient 0C..50C", &format!("ambient {ambient}"))
+        ));
+        d.0.iter().filter(|x| x.code == "C070").map(|x| x.message.clone()).collect::<Vec<_>>()
+    };
+    let said =
+        |does: &str, lacks: &str| format!("fill charges cell, which may be charged at 0C..45C, and the device works at {does}: {lacks}");
+    let without = "fill.TS has no thermistor: on ground it charges at any temperature";
+    let feeling = |ambient: &str, more: &str| found(ambient, "Guarded", "FeelingCharger", more);
+    assert_eq!(feeling("0C..40C", "fill.TS -- GND"), [""; 0]);
+    assert_eq!(feeling("-10C..40C", "fill.TS -- GND"), [said("-10C..40C", without)]);
+    assert_eq!(feeling("0C..50C", "fill.TS -- GND"), [said("0C..50C", without)]);
+    // Neither does a resistor feel anything, and a thermistor behind a divider does.
+    assert_eq!(feeling("-10C..40C", "net TS\nfill.TS -- TS -- r: Res(10k) -- GND"), [said("-10C..40C", without)]);
+    assert_eq!(feeling("-10C..40C", "net TS\nfill.TS -- TS\nt: Feels\nt.A -- TS\nt.B -- GND"), [""; 0]);
+    let behind = "net TS\nnet FAR\nfill.TS -- TS -- r: Res(1k) -- FAR\nt: Feels\nt.A -- FAR\nt.B -- GND";
+    assert_eq!(feeling("-10C..40C", behind), [""; 0]);
+    // A charger without such an input, and a cell that says nothing.
+    let lacks = "it has no input for a thermistor";
+    assert_eq!(found("-10C..40C", "Guarded", "Fills", ""), [said("-10C..40C", lacks)]);
+    assert_eq!(found("-10C..40C", "Bare", "Fills", ""), [""; 0]);
 }
 
 #[test]
@@ -1375,41 +1407,41 @@ fn a_converter_and_its_diode() {
              l: Choke\nl.A -- SW\nl.B -- VO\n{diode}\n}}"
         ))
         .into_iter()
-        .filter(|c| c.starts_with("C072") || c.starts_with("C020"))
+        .filter(|c| c.starts_with("C074") || c.starts_with("C020"))
         .collect::<Vec<_>>()
     };
     let wheel = "d: Freewheel\nd.A -- GND\nd.K -- SW";
     assert_eq!(device("24V", "5V amps 2A", wheel), [""; 0]);
-    assert_eq!(device("24V", "5V amps 2A", ""), ["C072"]);
+    assert_eq!(device("24V", "5V amps 2A", ""), ["C074"]);
     assert_eq!(device("24V", "5V amps 2A", "d: Freewheel\nd.K -- GND\nd.A -- SW").len(), 1);
     // Behind a shunt it is one as well, and between other nets it is none.
     assert_eq!(device("24V", "5V amps 2A", "net S\nd: Freewheel\nd.A -- S\nd.K -- SW\nS -- r: Sense(100mohm) -- GND"), [""; 0]);
-    assert_eq!(device("24V", "5V amps 2A", "d: Freewheel\nd.A -- GND\nd.K -- VO"), ["C072"]);
+    assert_eq!(device("24V", "5V amps 2A", "d: Freewheel\nd.A -- GND\nd.K -- VO"), ["C074"]);
     // 2 A and 60 V are what it is made for. At 24 V it carries 19/24 of the current.
     assert_eq!(device("24V", "5V amps 2.5A", wheel), [""; 0]);
-    assert_eq!(device("24V", "5V amps 2.6A", wheel), ["C072?"]);
+    assert_eq!(device("24V", "5V amps 2.6A", wheel), ["C074?"]);
     assert_eq!(device("24V", "5V amps 2.6A", &format!("{wheel}\nd2: Freewheel\nd2.A -- GND\nd2.K -- SW")), [""; 0]);
-    assert_eq!(device("61V", "5V amps 1A", wheel), ["C072"]);
+    assert_eq!(device("61V", "5V amps 1A", wheel), ["C074"]);
     let varies = device("9V..61V", "5V amps 1A", wheel);
-    assert_eq!(varies, ["C072"]);
+    assert_eq!(varies, ["C074"]);
 
     let up = |out: &str, diode: &str| {
         severity(&format!(
             "use checked\ndevice T {{ {BASE}\nnet VO {out}\nnet SW\nu: Lifts\nu.VIN -- VIN\nu.GND -- GND\nu.SW -- SW\nl: Choke\nl.A -- VIN\nl.B -- SW\n{diode}\n}}"
         ))
         .into_iter()
-        .filter(|c| c.starts_with("C072") || c.starts_with("C020"))
+        .filter(|c| c.starts_with("C074") || c.starts_with("C020"))
         .collect::<Vec<_>>()
     };
     let to_out = "d: Freewheel\nd.A -- SW\nd.K -- VO";
     assert_eq!(up("24V amps 1A", to_out), [""; 0]);
-    assert_eq!(up("24V amps 1A", ""), ["C072"]);
+    assert_eq!(up("24V amps 1A", ""), ["C074"]);
     // From 24 V to 5 V it conducts for good, and that says enough.
     assert_eq!(up("24V amps 1A", "d: Freewheel\nd.K -- SW\nd.A -- VO"), ["C020"]);
     // A clamp at the switch is not the way out.
-    assert_eq!(up("24V amps 1A", "d: Freewheel\nd.K -- SW\nd.A -- GND"), ["C072"]);
-    assert_eq!(up("80V amps 1A", to_out), ["C072"]);
-    assert_eq!(up("24V amps 3A", to_out), ["C072?"]);
+    assert_eq!(up("24V amps 1A", "d: Freewheel\nd.K -- SW\nd.A -- GND"), ["C074"]);
+    assert_eq!(up("80V amps 1A", to_out), ["C074"]);
+    assert_eq!(up("24V amps 3A", to_out), ["C074?"]);
 }
 
 /// The gate of a P-channel transistor in a supply, and everything that keeps it from getting too far from its source.
@@ -1607,7 +1639,7 @@ fn a_warm_diode_against_a_resistor() {
         let base = BASE.replace("0C..50C", "0C..37.5C");
         let parts = format!("net S\nV3 -- r: Sense({ohms}) -- S\nd: Leaks\nd.K -- S\n{more}");
         let all = check(&format!("use checked\ndevice T {{ {base}\n{parts}\n}}"));
-        all.0.into_iter().filter(|d| d.code == "C070").map(|d| d.message).collect::<Vec<_>>()
+        all.0.into_iter().filter(|d| d.code == "C072").map(|d| d.message).collect::<Vec<_>>()
     };
     // 0.2 uA at 25 °C and 20 uA at 100 °C: ten times as much for 37.5 K, and it is reckoned with 25 K more than outside.
     let text = "at 62 °C some 2uA leak through d: that is 600mV at the 300kΩ of r, and S no longer gets as high as it should";
@@ -1693,6 +1725,9 @@ fn a_charger_carries_no_more_than_it_has() {
     };
     assert_eq!(found(""), ["c limits at 500mA, what is behind it may draw 2A"]);
     assert_eq!(found("h: Holder\nh.PLUS -- VB\nh.MINUS -- GND"), [""; 0]);
+    // Behind the transistor that guards it against the wrong polarity as well.
+    let guarded = "net CELL 4.2V\nh: Guarded\nh.P -- CELL\nh.N -- GND\nq1: High\nq1.D -- CELL\nq1.S -- VB\nq1.G -- GND";
+    assert_eq!(found(guarded), [""; 0]);
 }
 
 /// The two transistors of a half bridge are never on at once.
