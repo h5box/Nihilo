@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "SMBJ48D-M3/I of the old board"
+
+// Read back from factory files, which tell where the pads are and little more.
+// The lists say: value SMBJ48D-M3/I, footprint D_SMB.
+// QUESTION: pads 1, 2 had a shape that a footprint cannot have. Is the one below
+// good enough?
+//
+// QUESTION: what does it do? A pin that is not known to be ground is `passive` for
+// now, which no check minds. Take names and kinds from its datasheet (`power-in`,
+// `input supply ..`, `output`) and add a `model` or a `behavior` if the simulation is
+// to know it: docs/LANGUAGE.md, "Packages".
+
+part Smbj48dM3I {
+    class diode
+    brief "SMBJ48D-M3/I of the old board"
+
+    pin 1 A1 passive
+    pin 2 A2 passive
+    through A1 A2
+
+    footprint "D_SMB" {
+        pad 1 rect 2.5mm x 2.3mm at -2.15mm 0mm
+        pad 2 rect 2.5mm x 2.3mm at 2.15mm 0mm
+        courtyard 6.800mm x 2.300mm at 0mm 0mm
+    }
+    // QUESTION: how large is it? This is the area of its pads, 1 mm high.
+    body 6.500mm x 2.000mm x 1mm
+}

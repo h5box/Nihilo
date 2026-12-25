@@ -113,11 +113,10 @@ scenario replugged for 2s {
     expect pc "tick 13" by 1.6s
 }
 
-// After the watchdog the computer has to find the device anew, and that takes it half a second.
+// The watchdog leaves the port as it is, and the computer hears the program that has started anew.
 scenario hangs for 2s {
     at 700ms send pc "!"
-    expect pc never "hello, reset 2" to 1.3s
-    expect pc "hello, reset 2" by 1.6s
+    expect pc "hello, reset 2" from 800ms to 850ms
 }
 
 // What programs that load firmware do at their end. RTS stands for longer than the chip takes: it is the
@@ -136,4 +135,26 @@ scenario sleeps for 2s {
     expect pc "tick 5" by 700ms
     expect pc never "tick" from 710ms to 1.52s
     expect pc "tick 17" by 1.9s
+}
+
+// A program is loaded over the cable while a short watchdog runs. The device has to stay in its loader for as long as
+// the computer wants, here 3 s, and it runs again only when that has restarted it.
+scenario loaded for 6s {
+    at 600ms send pc "%"
+    at 1.5s set pc.loader 1
+    expect pc "tick 13" by 1.5s
+    expect pc never "hello" from 1.4s to 4.5s
+    at 4.5s set pc.loader 0
+    expect pc "hello, reset 1" by 4.6s
+    expect pc "tick 12" from 5s to 6s
+}
+
+// Measured with one chip of revision 0.4: 17.3 mA, 20.6 mA and 28.4 mA; docs/TRUTH.md. The lamp here takes 2 mA out of the chip for
+// half of the time.
+scenario draws for 1.2s {
+    at 600ms send pc "~"
+    expect current mcu 17mA..20mA from 450ms to 550ms
+    expect current mcu 20.5mA..23.5mA from 620ms to 840ms
+    expect current mcu 28mA..32mA from 860ms to 1.09s
+    expect current mcu 17mA..20mA from 1.13s
 }

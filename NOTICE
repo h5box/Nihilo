@@ -31,6 +31,15 @@ Changes:  so101.xml: meshes, materials and settings of the view taken out, the s
           arm.h: masses, centres, inertias, joints, limits and stops only, as a table in C.
 Neither of the two projects has a NOTICE file (looked at on 24 December 2026).
 
+The motor controller moteus c1
+------------------------------
+Files:    plan/repro/moteus-c1/hw and packages
+Origin:   https://github.com/mjbots/moteus, hw/, commit 5d9c6693123a68a71894b2b1acdaa12868313307
+Licence:  Apache License, Version 2.0; its text: plan/repro/moteus-c1/LICENSE
+Changes:  plotted by KiCad, read back by `nihilo decompile`, places dropped, footprints made smaller; the README.md
+          beside them lists all of it.
+The project has no NOTICE file (looked at on 24 December 2026).
+
 Pins and alternate functions of STM32
 -------------------------------------
 Files:    registry/mcu/stm32/package.nhl (its pins), registry/mcu/stm32/fw/af_g0.h, fw/af_g4.h,

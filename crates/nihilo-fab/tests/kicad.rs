@@ -529,6 +529,38 @@ fn courtyards_may_touch() {
     assert_eq!((ours, theirs.collect::<Vec<_>>()), (vec![0, 2, 0, 2, 0, 2], vec![0, 2, 0, 2, 0, 2]));
 }
 
+/// The room around the holes of a header with a pitch of 1.27 mm leaves small gaps between four of them, at any angle
+/// and on both sides. KiCad wants an outline that does not touch itself, and still knows what is in the way.
+#[test]
+fn a_courtyard_may_have_gaps() {
+    if !installed() {
+        return;
+    }
+    let scratch = Scratch::new("gaps");
+    let mut list = String::new();
+    for (i, (rot_deg, face)) in [(0.0, Face::Top), (37.0, Face::Top), (90.0, Face::Bottom), (211.3, Face::Bottom)].into_iter().enumerate() {
+        for near in [false, true] {
+            let mut b = bench::bench();
+            b.l.tracks.clear();
+            let pin = |k: usize| (1.27 * (k % 2) as f64, 1.27 * (k / 2) as f64);
+            b.comb(0).pads =
+                (0..8).map(|k| bench::pad(&(k + 1).to_string(), PadKind::Tht, pin(k), (1.0, 1.0), Some((0.65, 0.65)))).collect();
+            b.comb(0).courtyard = RectMm { x0: 0.0, y0: 0.0, x1: 0.1, y1: 0.1 };
+            let one = Placement { part: 0, x_mm: 20.0, y_mm: 15.0, rot_deg, face };
+            let (x_mm, y_mm) = one.apply((if near { 2.9 } else { 3.2 }, 0.0));
+            b.l.placements = vec![one, Placement { part: 1, x_mm, y_mm, ..one }];
+            assert_eq!(place::clashes(&b.d, &b.l.placements).len(), usize::from(near));
+            list += &format!("{}\n", scratch.export(&b.d, &b.l, &format!("{i}-{near}")).display());
+        }
+    }
+    let boards = scratch.dir.join("boards.txt");
+    std::fs::write(&boards, list).unwrap();
+    for (i, board) in script("check.py", &[&boards]).as_array().unwrap().iter().enumerate() {
+        let of = |kind: &str| board.as_array().unwrap().iter().filter(|x| x[0] == kind).count();
+        assert_eq!((of("malformed_courtyard"), of("courtyards_overlap")), (0, i % 2), "board {i}: {board}");
+    }
+}
+
 #[test]
 fn parts_lie_on_both_sides_and_at_any_angle() {
     if !installed() {

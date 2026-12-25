@@ -229,6 +229,9 @@ static void leader_hears(nh_part *p, void *state, uint8_t byte) {
 }
 
 static void cycle(nh_part *p, leader *l) {
+    /* The rest of an answer that is not there by the next question does not come any more: a servo that loses its
+     * supply in the middle of it would swallow up to 254 bytes of what others say. */
+    l->got = 0;
     bool go = nh_stimulus(p, STIM_GO) >= 0.5;
     if (l->going && l->cycle > l->round_from) {
         sum_up(p, l);

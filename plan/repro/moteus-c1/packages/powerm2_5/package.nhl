@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "POWER_M2.5 of the old board"
+
+// Read back from factory files, which tell where the pads are and little more.
+// The lists say: footprint POWER_M2.5.
+// QUESTION: pads 1 had a shape that a footprint cannot have. Is the one below
+// good enough?
+//
+// QUESTION: what does it do? A pin that is not known to be ground is `passive` for
+// now, which no check minds. Take names and kinds from its datasheet (`power-in`,
+// `input supply ..`, `output`) and add a `model` or a `behavior` if the simulation is
+// to know it: docs/LANGUAGE.md, "Packages".
+
+part PowerM2_5 {
+    class connector
+    brief "POWER_M2.5 of the old board"
+
+    pin 1 Pin_1 passive
+
+    footprint "POWER_M2.5" {
+        pad 1 tht circle 1.280mm x 1.280mm at -1.27mm 1.27mm drill 0.91mm
+        pad 1 tht circle 1.280mm x 1.280mm at -1.27mm -1.27mm drill 0.91mm
+        pad 1 tht circle 1.280mm x 1.280mm at 1.27mm 1.27mm drill 0.91mm
+        pad 1 tht circle 1.280mm x 1.280mm at 1.27mm -1.27mm drill 0.91mm
+        pad 1 tht rect 4.001mm x 4.001mm at 0mm 0mm drill 1.7mm
+        courtyard 4.002mm x 4.002mm at 0mm 0mm
+    }
+    // QUESTION: how large is it? This is the area of its pads, 1 mm high.
+    body 3.702mm x 3.702mm x 1mm leads 1mm
+}

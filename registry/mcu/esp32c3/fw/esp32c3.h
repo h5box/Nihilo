@@ -81,7 +81,14 @@ enum {
 
 /* Timer groups, chapter 11 */
 #define TIMG_WDTCONFIG0(n) REG(0x6001f048 + 0x1000 * (n))
+#define TIMG_WDT_EN BIT(31)
+#define TIMG_WDT_STG0_RESET (3u << 29) /* of the whole digital part */
 #define WDT_CONF_UPDATE_EN BIT(22)
+#define WDT_USE_XTAL BIT(21)
+#define TIMG_WDT_RESET_LENGTHS (7u << 18 | 7u << 15) /* 3.2 us */
+#define TIMG_WDTCONFIG1(n) REG(0x6001f04c + 0x1000 * (n))
+#define TIMG_WDTCONFIG2(n) REG(0x6001f050 + 0x1000 * (n))
+#define TIMG_WDTFEED(n) REG(0x6001f060 + 0x1000 * (n))
 #define TIMG_WDTWPROTECT(n) REG(0x6001f064 + 0x1000 * (n))
 #define TIMG_RTCCALICFG REG(0x6001f068)
 #define RTC_CALI_RDY BIT(15)

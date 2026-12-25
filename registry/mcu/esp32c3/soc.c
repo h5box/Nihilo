@@ -34,6 +34,7 @@ enum {
 static void units_reset(nh_part *p, chip *c);
 static void unit_values(chip *c, int n);
 static void watchdogs_silence(chip *c);
+static bool resets_rtc(uint32_t cause);
 
 static uint32_t assemble(const uint8_t *from, int bytes) {
     uint32_t v = 0;
@@ -147,6 +148,9 @@ static void happens(nh_part *p, chip *c, int what) {
         break;
     case WAIT_SPI2:
         spi_due(c);
+        break;
+    case WAIT_LINES:
+        lines_due(p, c);
         break;
     case WAIT_SPI1:
         spi1_due(p, c);
@@ -282,8 +286,8 @@ static void unit_reset(nh_part *p, chip *c, int n) {
 /* All but the RTC. The reset may cut a frame of a UART short, which is no fault. One that comes over USB
  * leaves the USB port as it is, or the computer would lose it, and so did one by software on a real chip. */
 static void units_reset(nh_part *p, chip *c) {
-    uint32_t stays =
-        BIT(U_RTC) | BIT(U_SYSTEM) | (c->cause == RESET_USB_UART || c->cause == RESET_SOFTWARE ? BIT(U_USB) : 0);
+    bool all = resets_rtc(c->cause);
+    uint32_t stays = BIT(U_RTC) | BIT(U_SYSTEM) | (all ? 0 : BIT(U_USB));
     for (int n = 0; n < 2; n++)
         uart_cut(p, c, n);
     memset(c->uarts, 0, sizeof c->uarts);
@@ -494,11 +498,10 @@ static void check_bus(nh_part *p, uint32_t addr, int bytes) {
                  bytes > 1 ? "s" : "", (unsigned)addr);
 }
 
-static void nowhere(nh_part *p, chip *c, uint32_t addr, uint32_t cause) {
+/* It is a mistake of the program. The chip goes on without a word: a real one raised no exception, read 0 and lost what
+ * was written (examples/truth/records/crash-revision-0.4.txt). */
+static void nowhere(nh_part *p, uint32_t addr) {
     nh_fault(p, "there is nothing at the address 0x%08x", (unsigned)addr);
-    c->bus_error = cause + 1;
-    c->bad_address = addr;
-    wait_for(c, WAIT_CORE, c->now);
 }
 
 static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
@@ -515,7 +518,7 @@ static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
             nh_flash_load(p, FLASH_CODE + at, there, (uint32_t)bytes);
         return assemble(there, bytes);
     }
-    nowhere(p, c, addr, 5);
+    nowhere(p, addr);
     return 0;
 }
 
@@ -527,7 +530,7 @@ static void bus_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int by
     check_bus(p, addr, bytes);
     uint8_t *to = memory(c, addr, bytes);
     if (!to)
-        nowhere(p, c, addr, 7);
+        nowhere(p, addr);
     for (int i = 0; to && i < bytes; i++)
         to[i] = value >> (8 * i) & 0xff;
 }

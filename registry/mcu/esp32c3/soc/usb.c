@@ -164,7 +164,7 @@ static bool descriptor(nh_part *p, usb_port *u, int kind, int index) {
 
 /* TRM tables 30.3-1 and 30.3-2. RTS alone resets the chip when it comes; a real one runs again while RTS
  * still stands. */
-static void usb_lines(nh_part *p, chip *c, uint32_t value) {
+static void usb_lines(chip *c, uint32_t value) {
     usb_port *u = &c->port;
     bool dtr = value & 1, rts = value & 2, stood = u->restarts;
     if (!rts)
@@ -172,8 +172,7 @@ static void usb_lines(nh_part *p, chip *c, uint32_t value) {
     u->restarts = rts && !dtr;
     if (!u->restarts || stood)
         return;
-    if (u->download)
-        refuse(p, "the download of a program over USB");
+    c->loads = u->download;
     ask_reset(c, RESET_USB_UART);
 }
 
@@ -218,7 +217,7 @@ static bool usb_request(nh_part *p, chip *c, const uint8_t *s) {
         usb_reply(u, line_coding, sizeof line_coding);
         return true;
     case 0x2122:
-        usb_lines(p, c, value);
+        usb_lines(c, value);
         return true;
     default:
         return false;

@@ -54,13 +54,35 @@ static void clocks_changed(nh_part *p, chip *c) {
     watchdogs_plan(c);
 }
 
+/* What a line of 32 bytes takes from the flash into the cache, besides what the core draws: LINE_CHARGE is measured
+ * with one chip of revision 0.4 in one board at room temperature (docs/TRUTH.md). It is spread over the millisecond
+ * after the one in which the lines came. */
+#define LINE_CHARGE 17.5e-9 /* As: 444 lines in a millisecond made 7.8 mA */
+#define LINES_SPREAD NH_MS
+
 /* DS table 5-8, all clocks of the peripherals on. What it takes from the crystal is an estimate.
  * Of the pins and of the radio, which stays off, nothing is in it. */
-static void supply_current(nh_part *p, const chip *c) {
+static void supply_current(nh_part *p, chip *c) {
     double amps = !c->enabled ? 1e-6 : c->sleep == IN_WFI ? 18e-3 : 22e-3;
     if (c->enabled && !from_pll(c))
         amps = c->sleep == IN_WFI ? 9e-3 : 12e-3;
+    if (c->enabled)
+        amps += c->line_amps;
+    if (c->sleep != IN_WFI && c->due[WAIT_LINES] == NEVER)
+        wait_for(c, WAIT_LINES, c->now + LINES_SPREAD);
     nh_load(p, PIN_3V3, amps);
+}
+
+static void lines_due(nh_part *p, chip *c) {
+    /* The cache gives up the line that came first, so its count goes on with each line that comes and not otherwise. */
+    double amps = (double)(c->cache.turn - c->lines_before) * LINE_CHARGE / (LINES_SPREAD / 1e12);
+    c->lines_before = c->cache.turn;
+    bool stands = amps == c->line_amps;
+    c->line_amps = amps;
+    if (!stands)
+        supply_current(p, c);
+    if (c->enabled && (c->sleep != IN_WFI || amps > 0))
+        wait_for(c, WAIT_LINES, c->now + LINES_SPREAD);
 }
 
 /* ----------------------------------------------------------------- resets */
@@ -94,7 +116,7 @@ static void digital_reset(nh_part *p, chip *c) {
     c->mstatus = MPP;
     c->mtvec = 1;
     c->mpcer = c->mpcmr = c->mpccr = 0;
-    c->bus_error = c->latched = c->lines = 0;
+    c->latched = c->lines = 0;
     c->sources = 0;
     units_reset(p, c);
     if (c->period)
@@ -103,6 +125,12 @@ static void digital_reset(nh_part *p, chip *c) {
     c->gpio_was = pads_seen(c);
     pads_changed(p, c);
     clocks_changed(p, c);
+}
+
+/* TRM 6.1: these reset the whole chip, all others leave the RTC as it is, with its watchdog, and the pins that say how
+ * to start are not read again. */
+static bool resets_rtc(uint32_t cause) {
+    return cause == RESET_CHIP || cause == RESET_RWDT || cause == RESET_SWD;
 }
 
 static void rtc_reset(chip *c) {
@@ -125,17 +153,23 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->cause = cause;
     c->cpu.bitten = cause == RESET_MWDT0 || cause == RESET_MWDT1 || cause == RESET_RWDT_CORE || cause == RESET_RWDT ||
                     cause == RESET_SWD;
-    if (cause == RESET_CHIP || cause == RESET_RWDT || cause == RESET_SWD)
+    if (resets_rtc(cause))
         rtc_reset(c);
     if (cause == RESET_SWD)
         c->rtc[RTC_SWD_CONF] |= SWD_FLAG;
-    /* TRM 12.2.2.4: both watchdogs run while it starts from the flash. */
-    c->rtc[RTC_WDTCONFIG0] = 0x13214;
-    c->rtc[RTC_WDTCONFIG1] = 200000;
-    c->rtc[RTC_WDTWPROTECT] = 0;
+    /* TRM 12.2.2.4: both watchdogs run while it starts from the flash. One of the RTC that the program had started goes
+     * on: on a real chip it bit 0.56 s after a reset by the computer. */
+    bool goes_on = c->rtc[RTC_WDTCONFIG0] & WDT_EN;
+    if (!goes_on) {
+        c->rtc[RTC_WDTCONFIG0] = 0x13214;
+        c->rtc[RTC_WDTCONFIG1] = 200000;
+        c->rtc[RTC_WDTWPROTECT] = 0;
+    }
     digital_reset(p, c);
-    watchdog_feed(c, &c->rwdt);
+    if (!goes_on)
+        watchdog_feed(c, &c->rwdt);
     memset(&c->cache, 0, sizeof c->cache);
+    c->lines_before = 0;
     c->boot = ROM_BEGINS;
     if (!c->enabled)
         for (int i = 0; i < WAITS; i++)
@@ -195,16 +229,14 @@ static void rom_speaks(nh_part *p, chip *c) {
     rom_puts(p, c, "),boot:");
     rom_hex(p, c, c->strapping);
     /* As the true ROM says it in Espressif's emulator */
-    rom_puts(p, c,
-             c->strapping & BIT(3) ? " (SPI_FAST_FLASH_BOOT)\r\n"
-                                   : " (DOWNLOAD(USB/UART0/1))\r\nwaiting for download\r\n");
+    rom_puts(p, c, c->strapping & BIT(3) ? " (SPI_FAST_FLASH_BOOT)\r\n" : " (DOWNLOAD(USB/UART0/1))\r\n");
     uart_irqs(c, 0);
 }
 
-/* A real chip says so after a reset over USB, and the true ROM in Espressif's emulator does not after one by software.
- * All of it is more than the FIFO holds, so this comes later. */
+/* A real chip says so after a reset over USB, by software and by the watchdog of a timer group. All of it is more than
+ * the FIFO holds, so this comes later. */
 static void rom_adds(nh_part *p, chip *c) {
-    if (c->cause != RESET_USB_UART)
+    if (resets_rtc(c->cause))
         return;
     rom_puts(p, c, "Saved PC:");
     rom_hex(p, c, c->saved_pc);
@@ -231,12 +263,30 @@ static void enter_flash(nh_part *p, chip *c) {
     nh_core_resume(p, 0);
 }
 
+/* The ROM stops the watchdogs of the start, but not one of the RTC that a program had started: a real chip was thrown
+ * out of its loader by it. */
+static void loader_waits(chip *c) {
+    c->boot = ROM_LOADS;
+    wait_for(c, WAIT_START, c->now + ROM_AFTER / 2);
+    watchdogs_silence(c);
+    if (c->rtc[RTC_WDTCONFIG0] & WDT_EN)
+        wait_for(c, WAIT_RWDT, rwdt_end(c));
+}
+
 static void start_due(nh_part *p, chip *c) {
     if (c->boot == ROM_BEGINS) {
-        /* TRM 7.1: only a chip reset reads the strapping pins. DS table 3-2 wants them to hold
+        /* TRM 7.1: only a reset of the whole chip reads the strapping pins. DS table 3-2 wants them to hold
          * their level for 3 ms after EN has risen, so they are read at the end of that. */
-        if (c->cause == RESET_CHIP)
-            c->strapping = (c->raw >> 8 & 1) << 2 | (c->raw >> 9 & 1) << 3;
+        if (resets_rtc(c->cause))
+            c->strapping = (c->raw >> 2 & 1) | (c->raw >> 8 & 1) << 2 | (c->raw >> 9 & 1) << 3;
+        if (c->cause == RESET_USB_UART && c->loads) {
+            nh_note(p, "the computer holds it in its loader, so it runs no program");
+            c->strapping &= ~BIT(3);
+            rom_speaks(p, c);
+            c->strapping |= BIT(3);
+            loader_waits(c);
+            return;
+        }
         if (!(c->strapping & BIT(3))) {
             /* Somebody holds a key, or the board is wrong; the chip cannot tell. No program runs in either case. */
             if (c->strapping & BIT(2)) {
@@ -245,12 +295,17 @@ static void start_due(nh_part *p, chip *c) {
             } else {
                 nh_fault(p, "IO8 and IO9 are low when the chip starts, which is not allowed");
             }
-            watchdogs_silence(c);
+            loader_waits(c);
             return;
         }
         rom_speaks(p, c);
         c->boot = ROM_SPOKE;
         wait_for(c, WAIT_START, c->now + ROM_AFTER / 2);
+        return;
+    }
+    if (c->boot == ROM_LOADS) {
+        rom_puts(p, c, "waiting for download\r\n"); /* with the rest it is more than the FIFO holds */
+        uart_irqs(c, 0);
         return;
     }
     if (c->boot == ROM_SPOKE) {
