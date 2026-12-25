@@ -27,6 +27,8 @@ const FILES: &[(&str, &str)] = &[
     ("firmware/sts-servo/sts_servo.c", include_str!("../../../registry/firmware/sts-servo/sts_servo.c")),
     ("sts.h", include_str!("../../../registry/servo/sts3215/sts.h")),
     ("motor.h", include_str!("../../../registry/servo/sts3215/motor.h")),
+    ("nh_math.h", include_str!("../rt/nh_math.h")),
+    ("nh_math.c", include_str!("../rt/nh_math.c")),
     ("bench.h", include_str!("joint/bench.h")),
     ("bench.c", include_str!("joint/bench.c")),
     ("hub/hub.h", include_str!("../../../examples/arm6/hub/fw/hub.h")),
