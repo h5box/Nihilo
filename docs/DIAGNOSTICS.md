@@ -2430,6 +2430,11 @@ runs one device or one machine at a time. On Windows it listens on a TCP port of
 says what is in the way: this computer has no pseudo terminals, something forbids to listen, or the scenario has
 several devices. At `build/live/control` it means an action that only a scenario can bring about.
 
+### T003 - The two states cannot be compared
+
+`nihilo diff` compares what two sources mean, so both have to compile, and with `--measured` both have to run. The message
+says which of the two does not; repair it or name another state.
+
 ### T010 - clang is missing
 
 Nihilo compiles firmware and simulations with clang and lld, version 18 or later; older

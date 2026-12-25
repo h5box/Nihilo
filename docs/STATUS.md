@@ -722,6 +722,10 @@ SO-101 make of a controller that was tuned on ideal joints has been
 - `nihilo firmware` writes the image for a board that is there already and the command of the package that flashes it. It does not run
   that command. Of these commands only that of the ESP32-C3 has ever flashed a real chip. The core of the CH32V003 wakes up between two edges of the clock of its
   units, so a number of cycles that its program measures is one more or less from time to time, which a real chip does not do.
+- `nihilo diff` calls a promise looser or stricter only where that follows from the two texts alone: a range within the other,
+  a time within the other. A mean over another time, a colour and everything else is `different`. A part that changed its name
+  counts as one that went and one that came; of firmware it tells how many lines, not what they do, for which there is `--measured`.
+  It compares sources, not layouts: where parts and copper finally lie is not looked at.
 - `nihilo fit` finds the joints of a robot from a record of commands and angles. It has only been tried on records of simulated
   machines, one of them with its board, its firmware and models of real servos. It believes the masses of the description, and its
   uncertainty is that of the scatter: what the model leaves out comes on top. That arm's servos set their voltage once in a

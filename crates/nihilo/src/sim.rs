@@ -28,7 +28,7 @@ const SHOWN: usize = 6;
 const LINES: usize = 40;
 const CHARS: usize = 200;
 
-#[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Debug, Default, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Sim {
     /// Scenarios to run; all of them when none is named

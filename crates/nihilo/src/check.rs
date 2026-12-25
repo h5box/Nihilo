@@ -199,7 +199,7 @@ fn machine_summary(m: &nihilo_ir::machine::Machine) -> String {
 }
 
 /// What the parts of a machine ask of each other, and what they bear.
-fn told(n: &nihilo_check::Numbers) -> String {
+pub fn told(n: &nihilo_check::Numbers) -> String {
     let mut s = String::new();
     for f in &n.feeds {
         let _ = write!(s, "  {} gives at most {} to {}", f.from, format_si(f.amps, Unit::Ampere), f.units.join(", "));
