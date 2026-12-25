@@ -601,6 +601,42 @@ fn add_prefers_regulated_3v3_over_vbus_for_first_mcu() {
     assert!(wrote.contains(&"V3V3 -- mcu.VDD"), "expected V3V3, got {wrote:?}");
 }
 
+#[test]
+fn add_avoids_c003_supply_warnings_and_honors_through_name() {
+    let dir = Dir::new("add-tol");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+
+    // `power/ch224a` needs 3.3V..30V; V3V3 is 3.25V..3.35V (warns C003), whereas VBUS (4.75V..5.5V) fits cleanly.
+    let pd = nihilo(&dir.0, &["add", "power/ch224a", "--name", "pd"]);
+    assert_eq!(pd["ok"], true, "{pd:#}");
+    let wrote: Vec<&str> = pd["result"]["added"][0]["wrote"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert!(wrote.contains(&"VBUS -- pd.VHV"), "expected VBUS without C003, got {wrote:?}");
+    let findings: Vec<&str> = pd["result"]["findings"].as_array().unwrap().iter().filter_map(|d| d["code"].as_str()).collect();
+    assert!(!findings.contains(&"C003"), "unexpected C003: {pd:#}");
+
+    // `led/ws2812b` has absolute max 5.3V, so on a USB-C board (VBUS up to 5.5V) it must NOT pick VBUS (C004).
+    let rgb = nihilo(&dir.0, &["add", "led/ws2812b", "--name", "rgb"]);
+    let rgb_findings: Vec<&str> = rgb["result"]["findings"].as_array().unwrap().iter().filter_map(|d| d["code"].as_str()).collect();
+    assert!(!rgb_findings.contains(&"C004"), "must not wire Ws2812b to 5.5V VBUS: {rgb:#}");
+
+    // On a board with a regulated 5 V rail (4.85V..5.15V) and 3.3 V (3.25V..3.35V), Ws2812b picks V5 without C003.
+    let dir5 = Dir::new("add-tol-5v");
+    nihilo(&dir5.0, &["init", "--name", "thing"]);
+    let with_v5 = "use power/k7805, power/ap2112k, mcu/ch32v003\ndevice Thing {\n    net VIN 12V\n    net V5 5V\n    net V3V3 3.3V\n    net GND ground\n    reg5: K7805\n    reg5.VIN -- VIN; reg5.GND -- GND; reg5.VOUT -- V5\n    ldo: Ap2112k33\n    ldo.VIN -- V5; ldo.EN -- V5; ldo.GND -- GND; ldo.VOUT -- V3V3\n    mcu: Ch32v003\n    mcu.VDD -- V3V3; mcu.VSS -- GND\n}\n";
+    std::fs::write(dir5.0.join("hw/main.nhl"), with_v5).unwrap();
+    let lamp = nihilo(&dir5.0, &["add", "led/ws2812b", "--name", "lamp"]);
+    assert_eq!(lamp["ok"], true, "{lamp:#}");
+    let lamp_wrote: Vec<&str> = lamp["result"]["added"][0]["wrote"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert!(lamp_wrote.contains(&"V5 -- lamp.VDD"), "expected regulated V5 without C003, got {lamp_wrote:?}");
+    let lamp_findings: Vec<&str> = lamp["result"]["findings"].as_array().unwrap().iter().filter_map(|d| d["code"].as_str()).collect();
+    assert!(!lamp_findings.contains(&"C003") && !lamp_findings.contains(&"C004"), "{lamp:#}");
+
+    // Through-part hint uses `--name` when given.
+    let btn = nihilo(&dir.0, &["add", "switch/ts1187a", "--name", "btn"]);
+    let open: Vec<&str> = btn["result"]["added"][0]["open"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert!(open.iter().any(|l| l.contains("btn: Button")), "expected --name btn in hint: {open:?}");
+}
+
 /// Whoever edits a package of the project knows that it changed.
 #[test]
 fn own_packages_change_without_a_word() {

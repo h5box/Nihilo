@@ -154,10 +154,12 @@ impl Add {
             && let Some((a, b)) = p.def.through
         {
             // A link in a chain has no place of its own.
+            let name = self.name.as_deref().unwrap_or("x");
             let args = if p.params.iter().any(|x| x.default.is_none()) { "(..)" } else { "" };
-            added
-                .open
-                .push(format!("a chain through it, from {} to {}: .. -- x: {chosen}{args} -- ..", p.def.pins[a].name, p.def.pins[b].name));
+            added.open.push(format!(
+                "a chain through it, from {} to {}: .. -- {name}: {chosen}{args} -- ..",
+                p.def.pins[a].name, p.def.pins[b].name
+            ));
             return Ok(added);
         }
 
@@ -233,7 +235,7 @@ impl Plan<'_> {
         let own_out: Vec<&str> = def.pins.iter().filter(|x| x.kind == PinKind::PowerOut).map(|x| x.name.as_str()).collect();
         let main_pin = def.behavior.as_ref().and_then(|b| b.supply);
         let main_volts = main_pin
-            .and_then(|idx| self.supply(def.pins[idx].operating))
+            .and_then(|idx| self.supply(def.pins[idx].operating, def.pins[idx].absolute))
             .and_then(|net| self.d.nets.iter().find(|n| n.name == net).and_then(|n| n.volts));
         let mut self_powered = false;
         for (i, pin) in def.pins.iter().enumerate() {
@@ -244,7 +246,11 @@ impl Plan<'_> {
                     self.lines.push(format!("{ground} -- {at}"));
                 }
                 PinKind::PowerIn => {
-                    let net = if def.class == PartClass::Regulator { self.highest(pin.operating) } else { self.supply(pin.operating) };
+                    let net = if def.class == PartClass::Regulator {
+                        self.highest(pin.operating, pin.absolute)
+                    } else {
+                        self.supply(pin.operating, pin.absolute)
+                    };
                     match net {
                         Some(net) => self.lines.push(format!("{net} -- {at}")),
                         None if !own_out.is_empty()
@@ -287,7 +293,7 @@ impl Plan<'_> {
                     self.lines.push(format!("{at} -- {ground}"));
                 }
                 (Some(NetKind::Power), Some(v)) => {
-                    let net = self.supply(Some(Range::new(v * 0.98, v * 1.02))).unwrap_or_else(|| {
+                    let net = self.supply(Some(Range::new(v * 0.98, v * 1.02)), None).unwrap_or_else(|| {
                         let name = self.source.free_name(None, &p.name.to_uppercase());
                         self.nets.push(format!("net {name} {}", format_si(v, Unit::Volt)));
                         name
@@ -357,8 +363,13 @@ impl Plan<'_> {
     }
 
     /// The one with the most to spare, for a part that makes a lower one of it.
-    fn highest(&self, range: Option<Range>) -> Option<String> {
-        self.fitting(range).max_by(|a, b| a.volts.unwrap_or(0.0).total_cmp(&b.volts.unwrap_or(0.0))).map(|n| n.name.clone())
+    fn highest(&self, range: Option<Range>, absolute: Option<Range>) -> Option<String> {
+        let rank = |a: &&Net, b: &&Net| {
+            self.fits_limits(a, range, absolute)
+                .cmp(&self.fits_limits(b, range, absolute))
+                .then_with(|| a.volts.unwrap_or(0.0).total_cmp(&b.volts.unwrap_or(0.0)))
+        };
+        self.fitting(range).max_by(rank).map(|n| n.name.clone())
     }
 
     /// Whether a real regulator/power-out pin feeds this net (as against an unregulated connector).
@@ -367,16 +378,67 @@ impl Plan<'_> {
         n.pins.iter().any(|r| self.d.def(r.part).pins[r.pin].kind == PinKind::PowerOut && !self.d.def(r.part).is_virtual() && !bridged(r))
     }
 
-    /// The supply to use for something that takes `range`: the one the
-    /// microcontroller runs on if possible, otherwise a regulated lower-voltage rail.
-    fn supply(&self, range: Option<Range>) -> Option<String> {
+    fn works_at(&self, r: PinRef) -> Option<Range> {
+        let (p, pin) = (&self.d.parts[r.part], &self.d.def(r.part).pins[r.pin]);
+        let times = pin.per.as_ref().and_then(|name| p.params.get(name)).map_or(1.0, |q| q.value);
+        pin.operating.map(|range| Range::new(range.min * times, range.max * times))
+    }
+
+    /// The voltage range a power net's source promises, if any (regulator or socket).
+    fn made_range(&self, n: &Net) -> Option<Range> {
+        let volts = n.volts?;
+        let bridged = |r: &PinRef| n.pins.iter().any(|x| x.part == r.part && self.d.def(x.part).pins[x.pin].kind == PinKind::PowerIn);
+        let makes = |r: &&PinRef| self.d.def(r.part).pins[r.pin].kind == PinKind::PowerOut && !bridged(r);
+        let mut own = n.pins.iter().filter(makes).filter(|r| !self.d.def(r.part).is_virtual());
+        if let (Some(one), None) = (own.next(), own.next()) {
+            return self.works_at(*one).filter(|m| m.min > 0.0);
+        }
+        let mut seen = BTreeSet::new();
+        let mut next = std::collections::VecDeque::new();
+        if let Some(id) = self.d.nets.iter().position(|x| std::ptr::eq(x, n)) {
+            seen.insert(id);
+            next.push_back(id);
+        }
+        while let Some(net) = next.pop_front() {
+            for r in &self.d.nets[net].pins {
+                let (p, def) = (&self.d.parts[r.part], self.d.def(r.part));
+                match def.class {
+                    PartClass::Connector => {
+                        if let Some(range) = def.pins[r.pin].operating.filter(|r| r.contains(volts)) {
+                            return Some(range);
+                        }
+                    }
+                    PartClass::Fuse | PartClass::Inductor if def.pins.len() == 2 => {
+                        next.extend(p.pins.iter().flatten().filter(|id| seen.insert(**id)));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let mut makers = n.pins.iter().filter(makes);
+        let one = *makers.next().filter(|_| makers.next().is_none())?;
+        self.works_at(one).filter(|m| m.min > 0.0)
+    }
+
+    /// `(survives_absolute, within_operating)` for the net's source range (avoiding C004 and C003).
+    fn fits_limits(&self, n: &Net, range: Option<Range>, absolute: Option<Range>) -> (bool, bool) {
+        let made = self.made_range(n);
+        let safe = made.is_none_or(|m| absolute.is_none_or(|a| a.contains(m.min) && a.contains(m.max)));
+        let clean = made.is_none_or(|m| range.is_none_or(|r| r.contains(m.min) && r.contains(m.max)));
+        (safe, clean)
+    }
+
+    /// The supply to use for something that takes `range`: one whose source range fits
+    /// without C004/C003, preferring the microcontroller's rail or a regulated lower rail.
+    fn supply(&self, range: Option<Range>, absolute: Option<Range>) -> Option<String> {
         let powers_mcu = |n: &Net| {
             let is_supply = |r: &PinRef| self.d.is_mcu(r.part) && self.d.def(r.part).pins[r.pin].kind == PinKind::PowerIn;
             n.pins.iter().any(is_supply)
         };
         let rank = |a: &&Net, b: &&Net| {
-            powers_mcu(a)
-                .cmp(&powers_mcu(b))
+            self.fits_limits(a, range, absolute)
+                .cmp(&self.fits_limits(b, range, absolute))
+                .then_with(|| powers_mcu(a).cmp(&powers_mcu(b)))
                 .then_with(|| self.is_regulated(a).cmp(&self.is_regulated(b)))
                 .then_with(|| b.volts.unwrap_or(f64::INFINITY).total_cmp(&a.volts.unwrap_or(f64::INFINITY)))
         };
