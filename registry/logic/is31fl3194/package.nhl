@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "Lumissil IS31FL3194, 3-channel I2C constant-current RGB LED sink driver (10..40 mA/ch, 256 steps, WLCSP-8)"
+use passive
+
+// After Lumissil Microsystems IS31FL3194 Datasheet Rev. C (03/27/2024), WLCSP-8 (0.99 x 1.59 mm, 0.40 mm pitch).
+// Fixed 7-bit I2C address 0x53 (p. 6, no address pin), max 400 kHz, Product ID 0x00 = 0xCE.
+// Three constant-current sinks (OUT1..OUT3, 150 mV typical headroom at 20 mA) with four per-channel
+// current bands (10/20/30/40 mA in 0x03) and 8-bit current-level registers at non-contiguous addresses
+// 0x10 (OUT1), 0x21 (OUT2), 0x32 (OUT3) latched simultaneously by writing 0xC5 to Color Update (0x40).
+// Left out: autonomous multi-color breathing Pattern Mode (P1..P3 timers and gamma tables).
+
+part Is31fl3194 {
+    class logic
+    brief "Lumissil IS31FL3194-CLS2-TR, 3-channel I2C RGB LED constant-current sink driver, 0x53, WLCSP-8"
+
+    // Pinout p. 2 & Electrical Characteristics p. 4 (WLCSP-8 Top View through package).
+    cell io { supply VCC; vih 1.4V; vil 0.4V; over-supply 0.3V; absolute -0.3V..6V }
+
+    pin A1 SDB input cell io required
+    pin A2 VCC power-in draws 800uA operating 2.7V..5.5V absolute -0.3V..6V
+    pin B1 SDA open-drain cell io drive 67ohm max 6mA
+    pin B2 OUT1 analog supply VCC over-supply 0.3V absolute -0.3V..6V max 40mA optional
+    pin C1 SCL input cell io
+    pin C2 OUT2 analog supply VCC over-supply 0.3V absolute -0.3V..6V max 40mA optional
+    pin D1 GND ground
+    pin D2 OUT3 analog supply VCC over-supply 0.3V absolute -0.3V..6V max 40mA optional
+
+    // p. 6: constant 7-bit I2C slave address 101_0011b = 0x53, up to 400 kHz.
+    port i2c I2C { sda SDA; scl SCL; address 0x53; max 400kHz }
+    need decoupling VCC 1uF within 5mm
+
+    model {
+        // Constant-current sinks to GND with 150 mV typical headroom at 20 mA (p. 4).
+        load sink1 OUT1 GND amps 0A volts_min 0.15V
+        load sink2 OUT2 GND amps 0A volts_min 0.15V
+        load sink3 OUT3 GND amps 0A volts_min 0.15V
+    }
+    behavior "is31fl3194.c" { symbol is31fl3194_model; supply VCC on 2.5V off 2.3V }
+    driver "is31fl3194_drv.c" "is31fl3194_drv.h"
+
+    // p. 4: RthetaJA 79.34 C/W (JEDEC 2s2p), TJMAX 150 C, TA -40..85 C, HBM 2 kV.
+    rating { theta-ja 79.34C/W; junction ..150C; ambient -40C..85C; esd-hbm 2kV }
+
+    source {
+        maker "Lumissil Microsystems"; mpn "IS31FL3194-CLS2-TR"; supplier "DigiKey"
+        cpl 0deg
+        price 0.82USD
+        as-of "2026-12-25"
+        datasheet "https://www.lumissil.com/assets/pdf/core/IS31FL3194_DS.pdf"
+    }
+
+    // WLCSP-8 PCB land pattern (p. 2 & p. 21): 2x4 array, 0.40 mm pitch, 0.25 mm round pads, Top View.
+    footprint "WLCSP-8" {
+        pad A1 circle 0.25mm x 0.25mm at -0.2mm 0.6mm
+        pad B1 circle 0.25mm x 0.25mm at -0.2mm 0.2mm
+        pad C1 circle 0.25mm x 0.25mm at -0.2mm -0.2mm
+        pad D1 circle 0.25mm x 0.25mm at -0.2mm -0.6mm
+        pad A2 circle 0.25mm x 0.25mm at 0.2mm 0.6mm
+        pad B2 circle 0.25mm x 0.25mm at 0.2mm 0.2mm
+        pad C2 circle 0.25mm x 0.25mm at 0.2mm -0.2mm
+        pad D2 circle 0.25mm x 0.25mm at 0.2mm -0.6mm
+        pin1 -0.65mm 0.85mm
+    }
+    body 0.99mm x 1.59mm x 0.39mm color "#202020"
+}

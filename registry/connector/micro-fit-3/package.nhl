@@ -1,0 +1,48 @@
+package "1.0.0"
+brief "Molex Micro-Fit 3.0 (0430450400) 4-circuit right-angle locking PCB header, 3.0 mm pitch, 8.5 A, 600 V"
+
+// Molex Sales Drawing SD-43045-001 Rev. H (2024-06-05) and Product Specification PS-43045.
+// Part 0430450400 (43045-0400): 4 circuits (2x2 dual-row), 3.00 mm x 3.00 mm pitch, right-angle
+// through-hole header with snap-in plastic retention peg, reflowed matte tin over nickel, black
+// glass-filled LCP UL94V-0 housing (SMC / wave-solder compatible up to 260 C).
+// Mates with Micro-Fit 3.0 receptacle housing 43025-0400 (positive locking latch).
+// Ratings (PS-43045): 8.5 A max per contact, 600 V AC/DC max, -40 C to +105 C, 30 mating cycles.
+// Component-side PCB layout (SD-43045-001 sheet 1, 4 CKT HEADER, mating face toward bottom -Y):
+//   - Row 1 (front): Circuit 1 at (+1.50, 0.00), Circuit 2 at (-1.50, 0.00), PTH drill 1.02 mm.
+//   - Row 2 (back):  Circuit 3 at (+1.50, +3.00), Circuit 4 at (-1.50, +3.00), PTH drill 1.02 mm.
+//   - Retention peg: single centered NPTH drill 3.00 mm at (0.00, -4.32) for 2-6 circuit headers.
+part MicroFit4 {
+    class connector
+    brief "Molex 0430450400, Micro-Fit 3.0 right-angle 4-ckt dual-row locking header, 8.5 A, 600 V"
+    plug "43025-0400"
+    pin 1 P1 passive max 8.5A
+    pin 2 P2 passive max 8.5A
+    pin 3 P3 passive max 8.5A
+    pin 4 P4 passive max 8.5A
+    rating { amps 8.5A; volts 600V; ambient -40C..105C }
+    mass 0.833g
+    source {
+        maker "Molex"
+        mpn "0430450400"
+        supplier "DigiKey"
+        cpl 0deg
+        price 1.45USD
+        as-of "2026-12-25"
+        datasheet "https://static.chipdip.ru/lib/583/DOC048583525.pdf"
+    }
+    // SD-43045-001 Rev. H sheet 1 (4 CKT HEADER, component side, mating edge toward -Y).
+    // Note 7: place front edge within 10.16 mm max from rear row; housing extends 9.91 mm front-to-back.
+    footprint "Micro-Fit-3.0-4RA" {
+        pad 1 tht rect 2mm x 2mm at 1.5mm 0mm drill 1.02mm
+        pad 2 tht circle 2mm x 2mm at -1.5mm 0mm drill 1.02mm
+        pad 3 tht circle 2mm x 2mm at 1.5mm 3mm drill 1.02mm
+        pad 4 tht circle 2mm x 2mm at -1.5mm 3mm drill 1.02mm
+        hole 3mm at 0mm -4.32mm
+        edge bottom 8.92mm
+        pin1 3mm 0mm
+    }
+    // Housing A = 9.65 mm wide, 9.91 mm deep, 7.37 mm tall, solder tails 3.18 mm below board.
+    body 9.65mm x 9.91mm x 7.37mm at 0mm -3.96mm 0mm leads 3.18mm color "#202020"
+    // Clearance window for mated 43025-0400 plug with top latch (10.29 mm mated height).
+    opening plug 11.2mm x 9.6mm at 0mm -8.92mm 4.8mm
+}

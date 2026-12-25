@@ -1,0 +1,41 @@
+package "1.0.0"
+brief "Addressable 5050 RGB LED with 1.2 kHz PWM driver"
+use passive
+
+part Sk6812 {
+    class led
+    brief "OPSCO SK6812, 24-bit GRB single-wire chainable 5050 RGB LED"
+    // Pin numbers follow pages 2-3 (Mechanical Size, Pin Map, and Pin Function table):
+    // 1=VSS (chamfered corner), 2=DIN, 3=VDD, 4=DOUT. Note that the page 7 schematic
+    // shows WS2812B pin numbers, though the physical corners are identical.
+    pin 1 VSS ground
+    // Page 3 lists VI = -0.5..VDD+5.5 V (datasheet typo for VDD+0.5 V); page 4 gives VIH = 3.4 V, VIL = 1.6 V at VDD = 5.0 V.
+    pin 2 DIN input supply VDD vih 3.4V vil 1.6V over-supply 0.5V
+    // Page 4 gives VDD = 4.5..5.5 V, quiescent IDD = 1 mA typ; ~16 mA per R/G/B LED channel (estimate, 49 mA max total).
+    pin 3 VDD power-in draws 50mA operating 4.5V..5.5V absolute -0.5V..5.5V
+    pin 4 DOUT output supply VDD drive 100ohm
+    port data PWM { out DIN }
+    need decoupling VDD 100nF within 5mm
+    rating { ambient -40C..85C; esd-hbm 4kV }
+    behavior "pixel.c" { symbol sk6812; supply VDD on 4.2V off 3.8V }
+    driver "sk6812.c" "sk6812.h"
+    source {
+        maker "OPSCO"; mpn "SK6812-B"; lcsc "C5380881"
+        cpl 0deg; look-for "chamfered corner is pin 1 (VSS) at lower right"
+        standard-only; bake
+        price 0.0901USD from 5; price 0.0710USD from 50; price 0.0620USD from 150
+        price 0.0467USD from 2000; price 0.0440USD from 5000
+        as-of "2026-12-25"; datasheet "https://cdn-shop.adafruit.com/product-files/1138/SK6812+LED+datasheet+.pdf"
+    }
+    // Page 2 PCB solder pad drawing: 1.5 mm wide, 3.4 mm inner X gap (center +/-2.45 mm),
+    // 5.0 mm outer Y span with 1.4 mm pad height (center +/-1.8 mm).
+    footprint "SK6812-5050" {
+        pad 1 rect 1.5mm x 1.4mm at 2.45mm -1.8mm
+        pad 2 rect 1.5mm x 1.4mm at 2.45mm 1.8mm
+        pad 3 rect 1.5mm x 1.4mm at -2.45mm 1.8mm
+        pad 4 rect 1.5mm x 1.4mm at -2.45mm -1.8mm
+        pin1 3.6mm -2.2mm
+    }
+    body 5mm x 5mm x 1.6mm color "#f2f2ee"
+    opening light 5mm x 5mm at 0mm 0mm 1.6mm
+}

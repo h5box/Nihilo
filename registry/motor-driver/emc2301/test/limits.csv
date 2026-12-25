@@ -1,0 +1,12 @@
+# Microchip DS20006532A (2021), Sec. 1.1-1.3 pp. 3-4 (EMC2301 MSOP-8).
+part,what,pin,low,high,page
+Emc2301,operating,VDD,3V,3.6V,4
+Emc2301,absolute,VDD,-0.3V,4V,3
+Emc2301,absolute,SMDATA SMCLK PWM TACH ALERT,-0.3V,5.5V,3
+Emc2301,absolute,CLK,-0.3V,3.9V,3
+Emc2301,over-supply,CLK,,0.3V,3
+Emc2301,max,SMDATA,,4mA,4
+Emc2301,max,PWM ALERT,,8mA,4
+Emc2301,theta-ja,,,141C/W,3
+Emc2301,ambient,,-40C,125C,3
+Emc2301,esd-hbm,,,2kV,3

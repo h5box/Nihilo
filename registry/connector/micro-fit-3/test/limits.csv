@@ -1,0 +1,6 @@
+# Molex 0430450400 Micro-Fit 3.0 Product Specification PS-43045 & SD-43045-001 Rev H.
+part,what,pin,low,high,page
+MicroFit4,amps,,,8.5A,1
+MicroFit4,volts,,,600V,1
+MicroFit4,ambient,,-40C,105C,1
+MicroFit4,max,P1 P2 P3 P4,,8.5A,1

@@ -1,0 +1,12 @@
+# Lumissil Microsystems IS31FL3194 Rev C (03/27/2024), Absolute Maximum Ratings & Electrical Characteristics p. 4.
+part,what,pin,low,high,page
+Is31fl3194,operating,VCC,2.7V,5.5V,4
+Is31fl3194,absolute,VCC,-0.3V,6V,4
+Is31fl3194,absolute,SDB SDA SCL OUT1 OUT2 OUT3,-0.3V,6V,4
+Is31fl3194,over-supply,SDB SDA SCL OUT1 OUT2 OUT3,,0.3V,4
+Is31fl3194,max,SDA,,6mA,5
+Is31fl3194,max,OUT1 OUT2 OUT3,,40mA,4
+Is31fl3194,theta-ja,,,79.34C/W,4
+Is31fl3194,junction,,,150C,4
+Is31fl3194,ambient,,-40C,85C,4
+Is31fl3194,esd-hbm,,,2kV,4

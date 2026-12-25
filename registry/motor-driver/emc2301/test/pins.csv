@@ -1,0 +1,10 @@
+# Microchip DS20006532A (2021), MSOP-8 pin diagram p. 1.
+pad,name,kind
+1,SMDATA,open-drain
+2,SMCLK,input
+3,VDD,power-in
+4,GND,ground
+5,PWM,open-drain
+6,TACH,input
+7,CLK,bidir
+8,ALERT,open-drain

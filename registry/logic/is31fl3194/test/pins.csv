@@ -1,0 +1,10 @@
+# Lumissil Microsystems IS31FL3194 Rev C (03/27/2024), WLCSP-8 Top View p. 2.
+pad,name,kind
+A1,SDB,input
+A2,VCC,power-in
+B1,SDA,open-drain
+B2,OUT1,analog
+C1,SCL,input
+C2,OUT2,analog
+D1,GND,ground
+D2,OUT3,analog

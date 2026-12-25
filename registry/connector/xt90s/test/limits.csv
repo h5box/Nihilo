@@ -1,0 +1,7 @@
+# Changzhou Amass Electronics, XT90S-F Product Specification (V1.2) and 2026 Catalog pp. 23-24.
+part,what,pin,low,high,page
+Xt90sSocket,amps,,,45A,1
+Xt90sSocket,peak-amps,,,60A,1
+Xt90sSocket,volts,,,500V,1
+Xt90sSocket,ambient,,-20C,120C,1
+Xt90sSocket,max,PLUS MINUS,,45A,1

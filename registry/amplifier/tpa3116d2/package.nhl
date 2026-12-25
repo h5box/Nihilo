@@ -1,0 +1,102 @@
+package "1.0.0"
+brief "TI TPA3116D2, 4.5..26 V stereo 2x50 W Class-D audio power amplifier, PowerPAD-Up HTSSOP-32"
+use passive
+
+// After Texas Instruments SLOS708G (TPA3116D2, Rev. G, December 2017), DAD0032A PowerPAD-Up HTSSOP-32.
+// Stereo BTL Class-D amplifier with internal 6.9 V GVDD regulator, resistor-selected gain (20/26/32/36 dB
+// via GAIN/SLV divider per Table 1 p. 14), active-low shutdown (SDZ), active-high fast mute (MUTE), and
+// open-drain FAULTZ signaling on > 7.5 A overcurrent or > 150 C thermal shutdown.
+// PowerPAD (pin 33) is on the TOP side of the DAD package for an external heatsink, NOT on the PCB land
+// pattern (Sec. 6.4 Note 4 & DAD0032A p. 40: RthetaJA = 14 C/W assumes the EVM heatsink).
+// Left out: switching-edge PWM ripple / AM-avoidance carrier spectrum, PBTL mono strapping, PLIMIT soft
+// clipping curve, and DC-detect fault timing.
+// No opening: class-D audio amplifier driving external loudspeakers.
+
+part Tpa3116d2 {
+    class sounder
+    brief "TI TPA3116D2DADR, 4.5..26 V stereo 2x50 W Class-D speaker amplifier, PowerPAD-Up HTSSOP-32"
+
+    // Sec. 6.1 & 6.3 p. 5: logic inputs compliant up to PVCC + 0.3 V, VIH = 2.0 V, VIL = 0.8 V.
+    cell ctrl { supply PVCC; vih 2V; vil 0.8V; over-supply 0.3V; absolute -0.3V..30.3V }
+    // Sec. 6.1 p. 5: differential audio inputs biased internally at 3.0 V DC, abs max -0.3..6.3 V.
+    cell audio { absolute -0.3V..6.3V }
+
+    // Table 5-1 pp. 3-4 (DAD0032A 32-pin HTSSOP Top View CCW; top-side PowerPAD has no bottom PCB pad).
+    pin 1 MODSEL input cell ctrl required
+    pin 2 SDZ input cell ctrl required
+    // Sec. 6.3 p. 5: open-drain fault indicator (VOL <= 0.8 V with 100k pull-up to 26 V).
+    pin 3 FAULTZ open-drain drive 400ohm absolute -0.3V..30V optional
+    pin 4 RINP analog cell audio optional
+    pin 5 RINN analog cell audio optional
+    pin 6 PLIMIT analog absolute -0.3V..7.6V required
+    // Sec. 6.5 & 7.3.5: internal 6.9 V typ (6.5..7.3 V) gate-drive bias; decouple with 1 uF X7R to GND.
+    pin 7 GVDD power-out operating 6.5V..7.3V absolute -0.3V..7.5V required
+    pin 8 "GAIN/SLV" analog absolute -0.3V..7.6V required
+    pin 9 22 25 28 GND ground
+    pin 10 LINP analog cell audio optional
+    pin 11 LINN analog cell audio optional
+    pin 12 MUTE input cell ctrl required
+    pin 13 AM2 input cell ctrl required
+    pin 14 AM1 input cell ctrl required
+    pin 15 AM0 input cell ctrl required
+    pin 16 SYNC bidir supply GVDD vih 2V vil 0.8V drive 200ohm absolute -0.3V..7.6V optional
+    // Sec. 6.1 & 6.3 p. 5: AVCC and PVCC operating 4.5..26 V, abs max -0.3..30 V; ICC 32 mA typ at 24 V.
+    pin 17 AVCC power-in operating 4.5V..26V absolute -0.3V..30V
+    pin 18 19 31 32 PVCC power-in draws 32mA operating 4.5V..26V absolute -0.3V..30V
+    pin 20 BSNL passive supply OUTNL over-supply 7.5V required
+    pin 21 OUTNL power-out optional
+    pin 23 OUTPL power-out optional
+    pin 24 BSPL passive supply OUTPL over-supply 7.5V required
+    pin 26 BSNR passive supply OUTNR over-supply 7.5V required
+    pin 27 OUTNR power-out optional
+    pin 29 OUTPR power-out optional
+    pin 30 BSPR passive supply OUTPR over-supply 7.5V required
+
+    // Sec. 5 & 9.2: decoupling on PVCC, AVCC, GVDD, plus four 220 nF bootstrap capacitors.
+    need decoupling PVCC 10uF within 8mm
+    need decoupling AVCC 1uF within 5mm
+    need decoupling GVDD 1uF within 5mm
+    need decoupling BSPL to OUTPL 220nF within 5mm
+    need decoupling BSNL to OUTNL 220nF within 5mm
+    need decoupling BSPR to OUTPR 220nF within 5mm
+    need decoupling BSNR to OUTNR 220nF within 5mm
+
+    model {
+        // Internal 6.9 V GVDD regulator (Sec. 6.5 p. 6).
+        ldo gvdd AVCC GVDD GND AVCC volts 6.9V dropout_ohms 50ohm limit 15mA iq 0A en_volts 4.2V
+        // Input stage biased to 3.0 V DC (Sec. 7.3.2 p. 15); 60 kohm nominal at 20 dB gain.
+        supply bias MID GND volts 3V ohms 10ohm
+        resistor rilp LINP MID ohms 60k
+        resistor riln LINN MID ohms 60k
+        resistor rirp RINP MID ohms 60k
+        resistor rirn RINN MID ohms 60k
+        // Averaged stereo BTL half-bridge outputs (rDS(on) = 120 mohm typ, Sec. 6.5 p. 6).
+        supply drv_pl XPL GND volts 0V ohms 120mohm
+        supply drv_nl XNL GND volts 0V ohms 120mohm
+        supply drv_pr XPR GND volts 0V ohms 120mohm
+        supply drv_nr XNR GND volts 0V ohms 120mohm
+        switch en_pl XPL OUTPL ron 10mohm roff 10Mohm closed 0
+        switch en_nl XNL OUTNL ron 10mohm roff 10Mohm closed 0
+        switch en_pr XPR OUTPR ron 10mohm roff 10Mohm closed 0
+        switch en_nr XNR OUTNR ron 10mohm roff 10Mohm closed 0
+    }
+    behavior "tpa3116d2.c" { symbol tpa3116d2; supply PVCC on 4.4V off 4.2V }
+
+    // Sec. 6.1, 6.2, 6.4 pp. 5-6 (RthetaJA 14 C/W with EVM top heatsink per Note 4).
+    rating { theta-ja 14C/W; junction -40C..150C; ambient -40C..85C; esd-hbm 2kV }
+
+    source {
+        maker "Texas Instruments"; mpn "TPA3116D2DADR"; lcsc "C50144"; supplier "DigiKey"
+        cpl 0deg
+        price 3.19USD
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/tpa3116d2.pdf"
+    }
+
+    // DAD0032A p. 40 Recommended Land Pattern: 32 leads, 0.65 mm pitch, 7.50 mm span, 1.50 x 0.45 mm pads,
+    // PowerPAD is on the TOP surface so there is NO bottom exposed thermal pad on the PCB.
+    footprint "HTSSOP-32-DAD" {
+        dual 32 pitch 0.65mm span 7.5mm pad 1.5mm x 0.45mm rect
+        pin1 -4.9mm 5.5mm
+    }
+    body 6.1mm x 11mm x 1.15mm color "#202020"
+}

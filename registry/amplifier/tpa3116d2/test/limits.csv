@@ -1,0 +1,16 @@
+# Texas Instruments SLOS708G Rev G (December 2017), Sec. 6.1-6.5 pp. 5-6 (TPA3116D2DADR).
+part,what,pin,low,high,page
+Tpa3116d2,operating,PVCC AVCC,4.5V,26V,5
+Tpa3116d2,operating,GVDD,6.5V,7.3V,6
+Tpa3116d2,absolute,PVCC AVCC,-0.3V,30V,5
+Tpa3116d2,absolute,FAULTZ,-0.3V,30V,5
+Tpa3116d2,absolute,GVDD,-0.3V,7.5V,6
+Tpa3116d2,absolute,RINP RINN LINP LINN,-0.3V,6.3V,5
+Tpa3116d2,absolute,MODSEL SDZ MUTE AM2 AM1 AM0,-0.3V,30.3V,5
+Tpa3116d2,over-supply,MODSEL SDZ MUTE AM2 AM1 AM0,,0.3V,5
+Tpa3116d2,absolute,PLIMIT GAIN/SLV SYNC,-0.3V,7.6V,5
+Tpa3116d2,over-supply,BSPL BSNL BSPR BSNR,,7.5V,6
+Tpa3116d2,theta-ja,,,14C/W,6
+Tpa3116d2,junction,,-40C,150C,5
+Tpa3116d2,ambient,,-40C,85C,5
+Tpa3116d2,esd-hbm,,,2kV,5

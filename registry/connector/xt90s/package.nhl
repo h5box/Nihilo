@@ -1,0 +1,27 @@
+package "1.0.0"
+brief "Amass XT90S-F.G.Y anti-spark cable-mount 45 A battery connector with 5.6 ohm pre-charge resistor"
+
+// Changzhou Amass Electronics, XT90S-F Product Specification (V1.2) and 2026 Product Catalog pp. 23-24.
+// Anti-spark female socket intended for the battery side (shrouded contacts prevent accidental shorts).
+// Ratings: 500 V DC, 30 A UL1977 (12 AWG) / 45 A continuous max (10 AWG, temperature rise < 85 C),
+// 60 A instantaneous peak (1 min), contact resistance <= 0.40 mohm, -20 C to 120 C, 100 mating cycles.
+// Integrated 5.6 ohm pre-charge resistor sits in the leading tip of the flat/square PLUS contact
+// (chamfered side is MINUS) to limit bus-capacitor inrush current during live battery hot-plug.
+// Cable-mount (soldered to 10 AWG leads, not mounted on a PCB), therefore `off-board`.
+part Xt90sSocket {
+    class connector
+    off-board
+    brief "Amass XT90S-F.G.Y, cable-mount anti-spark female battery socket, 45 A (10 AWG), 60 A peak, 500 V DC"
+    pin PLUS PLUS passive max 45A
+    pin MINUS MINUS passive max 45A
+    rating { amps 45A; peak-amps 60A; volts 500V; ambient -20C..120C }
+    mass 9g
+    source {
+        maker "Changzhou Amass Electronics"
+        mpn "XT90S-F.G.Y"
+        supplier "mjbots"
+        price 4USD; price 3.2USD from 10; price 2.8USD from 50; price 2USD from 100
+        as-of "2026-12-25"
+        datasheet "https://www.laskakit.cz/user/related_files/amass-xt90s-datasheet.pdf"
+    }
+}

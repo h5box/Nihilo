@@ -1,0 +1,8 @@
+# Changzhou Amass Electronics, MR60-M / MR60-F Product Specifications (V1.2), 3 in-line contacts at 5.50 mm pitch.
+part,pad,name,kind
+Mr60Plug,1,P1,passive
+Mr60Plug,2,P2,passive
+Mr60Plug,3,P3,passive
+Mr60Socket,1,P1,passive
+Mr60Socket,2,P2,passive
+Mr60Socket,3,P3,passive

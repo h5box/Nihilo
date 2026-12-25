@@ -1,0 +1,35 @@
+// C004
+// Feeding 7 V onto IS31FL3194 VCC (6.0 V abs max, Rev C p. 4) exceeds its absolute rating.
+use passive
+use mcu/ch32v003
+use logic/is31fl3194
+use world/bench-supply
+
+device Wrong {
+    net V7 7V
+    net V3 3.3V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- cmcu: Cap(100nF) -- GND
+    V3 -- rsda: Res(4.7k) -- mcu.i2c(bus).sda
+    V3 -- rscl: Res(4.7k) -- mcu.i2c(bus).scl
+
+    led: Is31fl3194
+    led.VCC -- V7
+    led.GND -- GND
+    led.SDB -- V3
+    led.i2c -- mcu.i2c(bus)
+
+    harness {
+        s7: BenchSupply
+        s7.P -- V7
+        s7.N -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+    }
+    board { test-points none }
+}

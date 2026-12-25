@@ -1,0 +1,53 @@
+package "1.0.0"
+brief "Amass MR60-M.G.Y / MR60-F.G.Y 3-pin in-line cable-mount 35 A brushless motor-phase connectors"
+
+// Changzhou Amass Electronics, MR60-M / MR60-F Product Specifications (V1.2) and 2026 Catalog p. 18.
+// Three 3.5 mm gold-plated brass pins arranged IN-LINE at 5.50 mm pitch (11.0 mm outer span) inside
+// a keyed PA66 UL94V-0 yellow housing with snap-on solder cover (21.6 x 20.2 x 9.8 mm).
+// Ratings: 500 V DC, 20 A UL1977 (16 AWG) / 35 A continuous max (12 AWG, temperature rise < 85 C),
+// 40 A instantaneous peak (1 min), contact resistance <= 0.60 mohm, -20 C to 120 C, 100 mating cycles.
+// Male plug (MR60-M.G.Y) goes on the motor leads; shrouded female socket (MR60-F.G.Y) goes on the
+// inverter/controller output leads so live phases cannot short when unplugged.
+// Cable-mount (soldered to 12 AWG phase leads, not mounted on a PCB), therefore `off-board`.
+
+part Mr60Plug {
+    class connector
+    off-board
+    brief "Amass MR60-M.G.Y, cable-mount 3-pin in-line male plug for motor phases, 35 A (12 AWG), 500 V DC"
+    pin 1 P1 passive max 35A
+    pin 2 P2 passive max 35A
+    pin 3 P3 passive max 35A
+    rating { amps 35A; peak-amps 40A; volts 500V; ambient -20C..120C }
+    // Estimate: MR60-M housing + 3x 3.5 mm brass pins + cover ~8.5 g (datasheet omits mass).
+    mass 8.5g
+    source {
+        maker "Changzhou Amass Electronics"
+        mpn "MR60-M.G.Y"
+        lcsc "C3040680"
+        supplier "LCSC"
+        price 0.5183USD
+        as-of "2026-12-25"
+        datasheet "https://sparks.gogo.co.nz/assets/_site_/downloads/amass-mr60-spec.pdf"
+    }
+}
+
+part Mr60Socket {
+    class connector
+    off-board
+    brief "Amass MR60-F.G.Y, cable-mount 3-pin in-line shrouded female socket for inverter phases, 35 A (12 AWG), 500 V DC"
+    pin 1 P1 passive max 35A
+    pin 2 P2 passive max 35A
+    pin 3 P3 passive max 35A
+    rating { amps 35A; peak-amps 40A; volts 500V; ambient -20C..120C }
+    // Estimate: MR60-F housing + 3x 3.5 mm brass sockets + cover ~8.5 g (datasheet omits mass).
+    mass 8.5g
+    source {
+        maker "Changzhou Amass Electronics"
+        mpn "MR60-F.G.Y"
+        lcsc "C3040681"
+        supplier "LCSC"
+        price 0.4897USD
+        as-of "2026-12-25"
+        datasheet "https://sparks.gogo.co.nz/assets/_site_/downloads/amass-mr60-spec.pdf"
+    }
+}

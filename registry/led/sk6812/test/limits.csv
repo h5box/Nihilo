@@ -1,0 +1,16 @@
+# OPSCO, SK6812, SPC/SK6812 Rev. 01
+part,what,pin,low,high,page
+# Page 3 gives VIN = +5 V; page 4 header gives VDD = 4.5..5.5 V.
+Sk6812,absolute,VDD,-0.5V,5.5V,3
+Sk6812,operating,VDD,4.5V,5.5V,4
+# Page 3 lists VI = -0.5..VDD+5.5 V (datasheet typo for VDD+0.5 V).
+Sk6812,over-supply,DIN,,0.5V,3
+Sk6812,amps,,,,-
+Sk6812,peak-amps,,,,-
+Sk6812,volts,,,,-
+Sk6812,watts,,,,-
+Sk6812,theta-ja,,,,-
+Sk6812,junction,,,,-
+Sk6812,ambient,,-40C,85C,3
+Sk6812,esd-hbm,,,4kV,3
+Sk6812,esd-contact,,,,-

@@ -1,0 +1,4 @@
+[device]
+name = "sk6812-test"
+hardware = "main.nhl"
+firmware = ["main.c"]

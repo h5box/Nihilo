@@ -1,0 +1,12 @@
+package "1.0.0"
+brief "Bench 4-wire PWM cooling fan emitting 2-pulse/rev open-drain tachometer pulses"
+
+part BenchFan {
+    class harness
+    brief "4-wire cooling fan bench model (6000 RPM at 100% PWM, 2 pulses/rev open-drain TACH)"
+    pin 1 PWM input vih 1.8V vil 0.8V
+    pin 2 TACH open-drain drive 20ohm
+    pin 3 GND ground
+    stimulus stalled 0 0..1 "1: rotor locked (no TACH pulses)"
+    behavior "fan.c" { symbol bench_fan }
+}

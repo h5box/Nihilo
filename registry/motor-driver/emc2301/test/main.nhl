@@ -1,0 +1,55 @@
+// CH32V003 controlling a 4-wire cooling fan through Microchip EMC2301 over I2C (PWM, RPM tach, stall alert).
+use passive
+use mcu/ch32v003
+use motor-driver/emc2301
+use bench
+use world/bench-supply
+use world/terminal
+
+device Emc2301Test {
+    net V3 3.3V
+    net GND ground
+    net FAN_PWM
+    net FAN_TACH
+    net FAN_ALERT
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- cmcu: Cap(100nF) -- GND
+    V3 -- rsda: Res(4.7k) -- mcu.i2c(bus).sda
+    V3 -- rscl: Res(4.7k) -- mcu.i2c(bus).scl
+
+    ctl: Emc2301
+    ctl.VDD -- V3
+    ctl.GND -- GND
+    ctl.i2c -- mcu.i2c(bus)
+    V3 -- rpwm: Res(1k) -- FAN_PWM -- ctl.PWM
+    V3 -- rtach: Res(10k) -- FAN_TACH -- ctl.TACH
+    V3 -- ralt: Res(10k) -- FAN_ALERT -- ctl.ALERT
+    mcu.in(alert) -- FAN_ALERT
+
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        fan: BenchFan
+        fan.PWM -- FAN_PWM
+        fan.TACH -- FAN_TACH
+        fan.GND -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}
+
+scenario speed-and-stall for 220ms {
+    set s.volts 3.3V
+    set fan.stalled 0
+    // At 50% PWM (128/255), BenchFan runs at ~3012 RPM; then locking rotor at 100 ms trips stall + ALERT.
+    at 100ms set fan.stalled 1
+    expect term "rpm=OK" by 90ms
+    expect term "stall=OK" by 210ms
+    expect term never "ERR"
+}

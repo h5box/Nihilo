@@ -1,0 +1,52 @@
+// Amass MR60-M.G.Y and MR60-F.G.Y 3-pin motor-phase connector pair carrying 30 A on a 48 V bus.
+use connector/mr60
+
+device Mr60Test {
+    net GND ground
+    net PH_A 48V
+    net PH_B 24V
+    m: Mr60Plug
+    f: Mr60Socket
+    PH_A -- m.P1 -- f.P1
+    PH_B -- m.P2 -- f.P2
+    GND -- m.P3 -- f.P3
+
+    harness {
+        s1: Supply48
+        s1.P -- PH_A
+        s1.N -- GND
+        s2: Supply24
+        s2.P -- PH_B
+        s2.N -- GND
+        l1: Drain30
+        l1.P -- PH_A
+        l1.N -- GND
+    }
+    board { test-points none }
+}
+
+part Supply48 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { supply s P N volts 48V ohms 0.05ohm }
+}
+
+part Supply24 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { supply s P N volts 24V ohms 0.05ohm }
+}
+
+part Drain30 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 30 }
+}
+
+scenario rated-phase-load for 40ms {
+    expect volts PH_A 45V..48V from 10ms
+    expect volts PH_B 23.5V..24.5V from 10ms
+}

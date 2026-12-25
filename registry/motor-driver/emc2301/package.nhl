@@ -1,0 +1,55 @@
+package "1.0.0"
+brief "Microchip EMC2301, single-channel I2C/SMBus 26 kHz PWM fan controller with 13-bit tachometer and stall alert (MSOP-8)"
+use passive
+
+// After Microchip DS20006532A (EMC2301/2/3/5, 2021), MSOP-8 (EMC2301-1-ACZL-TR).
+// Fixed 7-bit SMBus/I2C address 0x2F (Sec. 5.2 p. 21), max 400 kHz. Drives 26 kHz (or 19.5/4.88/2.44 kHz
+// divided) open-drain or push-pull PWM from 0..255 (Fan 1 Setting 0x30), measures 2-pole fan tachometer
+// periods into a 13-bit count (0x3E high / 0x3F low, Eq. 4-3 p. 17: RPM = 3,932,160 * m / COUNT), and
+// asserts open-drain active-low ALERT on fan stall when enabled in 0x29 and unmasked in 0x20.
+// Left out: closed-loop RPM PID drive algorithm (FSC/ENAG1), spin-up kick ramp, aging-fan drive fail,
+// external 32.768 kHz CLK oscillator input, and SMBus watchdog timeout.
+
+part Emc2301 {
+    class other
+    brief "Microchip EMC2301-1-ACZL-TR, I2C 26 kHz PWM cooling-fan controller with tachometer & stall alert, MSOP-8"
+
+    // Pin diagram p. 1 & Sec. 1.1-1.3 pp. 3-4 (MSOP-8 Top View CCW).
+    // 5 V tolerant pins (SMDATA, SMCLK, TACH, ALERT): -0.3..5.5 V abs max.
+    pin 1 SMDATA open-drain vih 2V vil 0.8V drive 100ohm max 4mA absolute -0.3V..5.5V
+    pin 2 SMCLK input vih 2V vil 0.8V absolute -0.3V..5.5V
+    // Sec. 1.1 & 1.2 pp. 3-4: VDD operating 3.0..3.6 V, abs max -0.3..4 V, IDD max 475 uA (350 uA typ).
+    pin 3 VDD power-in draws 475uA operating 3V..3.6V absolute -0.3V..4V
+    pin 4 GND ground
+    // Sec. 1.2 p. 4: PWM output VOL <= 0.4 V / VOH >= VDD - 0.4 V at 8 mA (50 ohm); open-drain POR default.
+    pin 5 PWM open-drain drive 50ohm max 8mA absolute -0.3V..5.5V optional
+    pin 6 TACH input vih 2V vil 0.8V absolute -0.3V..5.5V optional
+    // Non-5V-tolerant pin CLK: -0.3..VDD+0.3 V abs max (p. 3).
+    pin 7 CLK bidir supply VDD vih 2V vil 0.8V drive 50ohm over-supply 0.3V absolute -0.3V..3.9V optional
+    pin 8 ALERT open-drain drive 50ohm max 8mA absolute -0.3V..5.5V optional
+
+    // Sec. 5.2 p. 21: fixed 7-bit SMBus address 0101_111b = 0x2F.
+    port i2c I2C { sda SMDATA; scl SMCLK; address 0x2F; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+
+    behavior "emc2301.c" { symbol emc2301_model; supply VDD on 2.8V off 2.6V }
+    driver "emc2301_drv.c" "emc2301_drv.h"
+
+    // Sec. 1.1 p. 3: RthetaJA 141 C/W (MSOP-8), TA -40..125 C, HBM 2 kV.
+    rating { theta-ja 141C/W; ambient -40C..125C; esd-hbm 2kV }
+
+    source {
+        maker "Microchip"; mpn "EMC2301-1-ACZL-TR"; supplier "DigiKey"
+        cpl 0deg
+        price 1.23USD
+        as-of "2026-12-25"
+        datasheet "https://ww1.microchip.com/downloads/aemDocuments/documents/MSLD/ProductDocuments/DataSheets/EMC2301-2-3-5-Data-Sheet-DS20006532A.pdf"
+    }
+
+    // Microchip MSOP-8 (8-lead, 0.65 mm pitch, 4.40 mm pad spacing, 1.45 x 0.45 mm pads, 3x3 mm body).
+    footprint "MSOP-8" {
+        dual 8 pitch 0.65mm span 4.4mm pad 1.45mm x 0.45mm rect
+        pin1 -2.8mm 1.7mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

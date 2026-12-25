@@ -1,0 +1,6 @@
+# Molex Sales Drawing SD-43045-001 Rev H (2024-06-05), sheet 1, 4 CKT HEADER component-side PCB layout.
+pad,name,kind
+1,P1,passive
+2,P2,passive
+3,P3,passive
+4,P4,passive

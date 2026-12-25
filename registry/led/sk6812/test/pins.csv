@@ -1,0 +1,7 @@
+# OPSCO SK6812 (SPC/SK6812 Rev. 01, pages 2-3). Top view with chamfered corner at lower right:
+# 1 lower right (at chamfer), 2 upper right, 3 upper left, 4 lower left.
+pad,name,kind
+1,VSS,ground
+2,DIN,input
+3,VDD,power-in
+4,DOUT,output

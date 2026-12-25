@@ -1,0 +1,45 @@
+// Molex Micro-Fit 3.0 4-circuit right-angle locking header carrying 48 V / 8 A power + dual return.
+use connector/micro-fit-3
+
+device MicroFitTest {
+    net GND ground
+    net V48 48V
+
+    j: MicroFit4
+    V48 -- j.P1
+    V48 -- j.P2
+    GND -- j.P3
+    GND -- j.P4
+
+    harness {
+        supply: Supply48
+        supply.P -- V48
+        supply.N -- GND
+        load: Drain8
+        load.P -- V48
+        load.N -- GND
+    }
+    board {
+        size 30mm x 25mm
+        place j edge bottom
+        test-points none
+    }
+}
+
+part Supply48 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { supply s P N volts 48V ohms 0.05ohm }
+}
+
+part Drain8 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 8 }
+}
+
+scenario rated-power for 40ms {
+    expect volts V48 47V..48.1V from 10ms
+}

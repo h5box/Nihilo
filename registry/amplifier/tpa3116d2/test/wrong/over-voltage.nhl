@@ -1,0 +1,64 @@
+// C004
+// Feeding 10 V onto LINP (6.3 V abs max, SLOS708G Sec. 6.1 p. 5) exceeds the audio input rating.
+use passive
+use mcu/ch32v003
+use amplifier/tpa3116d2
+use world/bench-supply
+
+device Wrong {
+    net V12 12V
+    net V3 3.3V
+    net OVER 10V
+    net GND ground
+    net GVDD_N
+    net BSPL_N
+    net BSNL_N
+    net BSPR_N
+    net BSNR_N
+    net OUTPL_N
+    net OUTNL_N
+    net OUTPR_N
+    net OUTNR_N
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- cmcu: Cap(100nF) -- GND
+    mcu.pwm(whistle) -- rpwm: Res(10k) -- GND
+    mcu.out(sdz) -- amp.SDZ
+    mcu.out(mute) -- amp.MUTE
+
+    amp: Tpa3116d2
+    amp.PVCC -- V12
+    amp.AVCC -- V12
+    amp.GND -- GND
+    amp.GVDD -- GVDD_N
+    amp.PLIMIT -- GVDD_N
+    amp."GAIN/SLV" -- rgain: Res(5.6k) -- GND
+    amp.LINP -- OVER
+    amp.MODSEL -- GND
+    amp.AM0 -- GND
+    amp.AM1 -- GND
+    amp.AM2 -- GND
+    amp.BSPL -- BSPL_N
+    amp.BSNL -- BSNL_N
+    amp.BSPR -- BSPR_N
+    amp.BSNR -- BSNR_N
+    amp.OUTPL -- OUTPL_N
+    amp.OUTNL -- OUTNL_N
+    amp.OUTPR -- OUTPR_N
+    amp.OUTNR -- OUTNR_N
+
+    harness {
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+        s10: BenchSupply
+        s10.P -- OVER
+        s10.N -- GND
+    }
+    board { test-points none }
+}

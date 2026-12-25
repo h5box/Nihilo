@@ -1,0 +1,37 @@
+// C004
+// Supplying 6.5 V to SK6812 VDD exceeds its 5.5 V absolute maximum rating.
+use mcu/ch32v003
+use led/sk6812
+use passive
+use world/bench-supply
+use world/terminal
+
+device Sk6812OverVoltage {
+    net V5 5V
+    net V65 6.5V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+    V5 -- cmcu: Cap(100nF) -- GND
+
+    led1: Sk6812
+    led1.VDD -- V65
+    led1.VSS -- GND
+
+    mcu.pwm(strip) -- led1.DIN
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s65: BenchSupply
+        s65.P -- V65
+        s65.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}

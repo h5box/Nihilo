@@ -1,0 +1,12 @@
+# Changzhou Amass Electronics, MR60-M / MR60-F Product Specifications (V1.2) and 2026 Catalog p. 18.
+part,what,pin,low,high,page
+Mr60Plug,amps,,,35A,1
+Mr60Plug,peak-amps,,,40A,1
+Mr60Plug,volts,,,500V,1
+Mr60Plug,ambient,,-20C,120C,1
+Mr60Plug,max,P1 P2 P3,,35A,1
+Mr60Socket,amps,,,35A,1
+Mr60Socket,peak-amps,,,40A,1
+Mr60Socket,volts,,,500V,1
+Mr60Socket,ambient,,-20C,120C,1
+Mr60Socket,max,P1 P2 P3,,35A,1

@@ -1,0 +1,35 @@
+// C004
+// Feeding 5 V onto EMC2301 VDD (4.0 V abs max, DS20006532A Sec. 1.1 p. 3) exceeds its supply rating.
+use passive
+use mcu/ch32v003
+use motor-driver/emc2301
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net V3 3.3V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- cmcu: Cap(100nF) -- GND
+    V3 -- rsda: Res(4.7k) -- mcu.i2c(bus).sda
+    V3 -- rscl: Res(4.7k) -- mcu.i2c(bus).scl
+    V3 -- ralt: Res(10k) -- mcu.in(alert)
+
+    ctl: Emc2301
+    ctl.VDD -- V5
+    ctl.GND -- GND
+    ctl.i2c -- mcu.i2c(bus)
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+    }
+    board { test-points none }
+}

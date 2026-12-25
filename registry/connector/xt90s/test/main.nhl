@@ -1,0 +1,38 @@
+// Amass XT90S-F.G.Y anti-spark battery connector carrying 40 A on a 48 V bus.
+use connector/xt90s
+
+device Xt90sTest {
+    net GND ground
+    net V48 48V
+    j: Xt90sSocket
+    V48 -- j.PLUS
+    j.MINUS -- GND
+
+    harness {
+        supply: Supply48
+        supply.P -- V48
+        supply.N -- GND
+        load: Drain40
+        load.P -- V48
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+part Supply48 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { supply s P N volts 48V ohms 0.05ohm }
+}
+
+part Drain40 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 40 }
+}
+
+scenario rated-load for 40ms {
+    expect volts V48 45V..48V from 10ms
+}

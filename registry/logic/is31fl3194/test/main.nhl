@@ -1,0 +1,51 @@
+// CH32V003 programming Lumissil IS31FL3194 constant-current LED sinks over I2C (address 0x53).
+use passive
+use mcu/ch32v003
+use logic/is31fl3194
+use world/bench-supply
+use world/terminal
+
+device Is31fl3194Test {
+    net V3 3.3V
+    net GND ground
+    net OUT1_N
+    net OUT2_N
+    net OUT3_N
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- cmcu: Cap(100nF) -- GND
+    V3 -- rsda: Res(4.7k) -- mcu.i2c(bus).sda
+    V3 -- rscl: Res(4.7k) -- mcu.i2c(bus).scl
+
+    led: Is31fl3194
+    led.VCC -- V3
+    led.GND -- GND
+    led.SDB -- V3
+    led.i2c -- mcu.i2c(bus)
+    // 100 ohm sense resistors convert sink currents (10 mA, 19.9 mA, 5 mA) into voltage drops below 3.3 V.
+    V3 -- r1: Res(100) -- OUT1_N -- led.OUT1
+    V3 -- r2: Res(100) -- OUT2_N -- led.OUT2
+    V3 -- r3: Res(100) -- OUT3_N -- led.OUT3
+
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}
+
+scenario rgb-sink-currents for 60ms {
+    set s.volts 3.3V
+    // After 0x40 = 0xC5 latch at 20 mA band: OUT1=128 (10 mA -> 2.30 V), OUT2=255 (19.9 mA -> 1.31 V), OUT3=64 (5 mA -> 2.80 V).
+    expect term "rgb=OK" by 30ms
+    expect volts OUT1_N 2.25V..2.35V from 35ms
+    expect volts OUT2_N 1.25V..1.37V from 35ms
+    expect volts OUT3_N 2.75V..2.85V from 35ms
+    expect term never "ERR"
+}

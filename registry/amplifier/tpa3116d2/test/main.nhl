@@ -1,0 +1,86 @@
+// CH32V003 driving 1 kHz / 2 kHz audio tones through a 12 V TI TPA3116D2 Class-D amplifier into a loudspeaker.
+use passive
+use mcu/ch32v003
+use amplifier/tpa3116d2
+use world/bench-supply
+use world/speaker
+
+device Tpa3116d2Test {
+    net V12 12V
+    net V3 3.3V
+    net GND ground
+    net TONE
+    net GVDD_N
+    net GAIN_N
+    net FAULT_N
+    net BSPL_N
+    net BSNL_N
+    net BSPR_N
+    net BSNR_N
+    net OUTPL_N
+    net OUTNL_N
+    net OUTPR_N
+    net OUTNR_N
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- cmcu: Cap(100nF) -- GND
+
+    // Attenuate 3.3 V PWM to ~0.3 Vpp AC-coupled into Left channel (20 dB = 10x -> ~3 Vpp BTL).
+    mcu.pwm(whistle) -- r1: Res(10k) -- TONE -- r2: Res(1k) -- GND
+    TONE -- cflt: Cap(100nF) -- GND
+    TONE -- cilp: Cap(1uF) -- amp.LINP
+    amp.LINN -- ciln: Cap(1uF) -- GND
+    amp.RINP -- cirp: Cap(1uF) -- GND
+    amp.RINN -- cirn: Cap(1uF) -- GND
+
+    amp: Tpa3116d2
+    amp.PVCC -- V12
+    amp.AVCC -- V12
+    amp.GND -- GND
+    amp.GVDD -- GVDD_N
+    amp.PLIMIT -- GVDD_N
+    // Master 20 dB gain per Table 1 p. 14: 5.6k to GND, open to GVDD.
+    amp."GAIN/SLV" -- GAIN_N -- rgain: Res(5.6k) -- GND
+    amp.MODSEL -- GND
+    amp.AM0 -- GND
+    amp.AM1 -- GND
+    amp.AM2 -- GND
+    mcu.out(sdz) -- amp.SDZ
+    amp.SDZ -- rsd: Res(100k) -- GND
+    mcu.out(mute) -- amp.MUTE
+    amp.MUTE -- rmt: Res(100k) -- GND
+    V3 -- rflt: Res(10k) -- FAULT_N -- amp.FAULTZ
+    amp.BSPL -- BSPL_N
+    amp.BSNL -- BSNL_N
+    amp.BSPR -- BSPR_N
+    amp.BSNR -- BSNR_N
+    amp.OUTPL -- OUTPL_N
+    amp.OUTNL -- OUTNL_N
+    amp.OUTPR -- OUTPR_N
+    amp.OUTNR -- OUTNR_N
+
+    harness {
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+        ls: Speaker
+        ls.P -- OUTPL_N
+        ls.N -- OUTNL_N
+    }
+    board { test-points none }
+}
+
+scenario tones-and-mute for 1.3s {
+    set s12.volts 12V
+    set s3.volts 3.3V
+    expect volts GVDD_N 6.5V..7.3V from 5ms
+    expect volts FAULT_N 3.0V..3.4V from 5ms
+    expect ls "tone 1000 Hz" by 450ms
+    expect ls "tone 2000 Hz" by 850ms
+    expect ls "silence" from 850ms to 1.25s
+}
