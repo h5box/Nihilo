@@ -1,0 +1,76 @@
+use battery/cells
+use battery/tp4056
+use connector/screw-terminal
+use connector/usb-c
+use fuse/0451
+use passive
+use transistor/ao3401a
+use world/appliance
+use world/usb-host
+
+device BurnFused {
+    brief "Fuse and PMOS reverse-polarity guard with charger: FUSED carries 2.2 A on a 0.15 mm trace"
+    net VBUS 5V
+    net CELL 4.2V
+    net FUSED 4.2V
+    net BAT 4.2V
+    net GND ground
+
+    cell: Inr18650P30b
+    j: Screw2
+    j.P1 -- CELL
+    j.P2 -- GND
+    cell.PLUS -- j.P1
+    cell.MINUS -- j.P2
+
+    CELL -- fuse: Fuse2410(amps: 3A) -- FUSED
+    guard: Ao3401a
+    guard.D -- FUSED
+    guard.S -- BAT
+    guard.G -- rguard: Res(10k) -- GND
+
+    usb: UsbC
+    usb.VBUS -- VBUS
+    usb.GND -- GND
+    usb.SHELL -- GND
+    usb.CC1 -- rcc1: Res(5.1k) -- GND
+    usb.CC2 -- rcc2: Res(5.1k) -- GND
+
+    charger: Tp4056
+    charger.VCC -- VBUS
+    charger.GND -- GND
+    charger.EP -- GND
+    charger.CE -- VBUS
+    charger.TEMP -- GND
+    charger.PROG -- rprog: Res(10k) -- GND
+    charger.BAT -- BAT
+
+    load_out: Screw2
+    load_out.P1 -- BAT
+    load_out.P2 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.usb
+        load: Appliance(1.8ohm)
+        load.P -- load_out.P1
+        load.N -- load_out.P2
+    }
+
+    board {
+        size 60mm x 40mm
+        screws "M3" inset 4mm
+        place j edge left
+        place fuse at 12mm 20mm
+        place guard at 48mm 20mm
+        place load_out edge right
+        place usb edge bottom
+        rules { track 0.15mm; power-track 0.15mm }
+    }
+}
+
+scenario load for 2s {
+    set host.connected 0
+    expect current fuse 1.5A..2.5A from 500ms
+    expect current guard 1.5A..2.5A from 500ms
+}
