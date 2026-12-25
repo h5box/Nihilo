@@ -73,7 +73,8 @@ part Ip2326 {
         switch lower VBATM VBAT_GND ron 2ohm roff 1e9ohm
     }
     behavior "ip2326.c" { symbol ip2326; supply VIN on 4V off 3.7V }
-    rating { amps 1.5A; theta-ja 60C/W; junction -40C..150C; esd-hbm 4kV }
+    // The sheet does not say how the heat gets to the pad below: 10 C/W is an estimate.
+    rating { amps 1.5A; theta-ja 60C/W; theta-jb 10C/W; junction -40C..150C; esd-hbm 4kV }
     source {
         maker "Injoinic"; mpn "IP2326"; lcsc "C2832094"
         cpl 90deg

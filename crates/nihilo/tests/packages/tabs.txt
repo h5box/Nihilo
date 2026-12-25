@@ -2,10 +2,7 @@ battery/ip5306
 battery/tp4056
 gate-driver/half-bridge
 logic/led-expander
-monitor/tps3839
 motor-driver/h-bridge
 motor-driver/stepper
 power/husb238
-power/stusb4500
 protection/tpd2s701
-sensor/max31865

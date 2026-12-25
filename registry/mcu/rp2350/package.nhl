@@ -174,8 +174,9 @@ part Rp2354a {
     // Low during a reset: the chip takes a new program over USB.
     need access QSPI_SS
 
-    // Table 1670 has the thermal resistance of the RP2350A; that of the RP2354A is still to come.
-    rating { theta-ja 40.5C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    // Table 1670 has the thermal resistance of the RP2350A; that of the RP2354A is still to come. It names
+    // 12.6 C/W to the board and 14.3 C/W to the case, without the side: the higher one.
+    rating { theta-ja 40.5C/W; theta-jb 14.3C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
 
     // The model of the chip sets the first two: what the regulator makes, and what it takes for that. RUN and the
     // pins of the debugger have pull-up resistors that nothing switches off (table 1677).
