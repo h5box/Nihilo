@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Steps 24 V down to 5 V or 12 V at 3 A, with an enable that a stop line can hold off"
+use capacitor/hybrid
 use inductor/fxl0630
 use passive
 use power/lmr33630
@@ -52,8 +53,8 @@ module Buck3a {
     vin -- c_in2: Cap(10uF, volts: 50V) -- gnd
     vout -- c_out: Cap(22uF, volts: 25V) -- gnd
     vout -- c_out2: Cap(22uF, volts: 25V) -- gnd
-    vout -- c_out3: Cap(22uF, volts: 25V) -- gnd
-    vout -- c_out4: Cap(22uF, volts: 25V) -- gnd
+    // At 12 V the ceramic ones have 4 uF left each, too little for a regulator that answers this fast.
+    vout -- c_bulk: Hybrid(56uF) -- gnd
 
     layout {
         place c_fast near chip.VIN within 4mm
@@ -69,7 +70,7 @@ module Buck3a {
 }
 
 module Buck5 {
-    brief "5.0 V, 3 A, from 7 V on, 89 % of 24 V; as Buck3a. A step of 2 A moves it by 5 %"
+    brief "5.0 V, 3 A, from 7 V on, 89 % of 24 V; as Buck3a. A step of 2 A moves it by 3 %"
     port vin 24V amps 3A
     port gnd ground
     port vout 5V amps 4A
@@ -84,7 +85,7 @@ module Buck5 {
 }
 
 module Buck12 {
-    brief "12.0 V, 3 A, from 18 V on; as Buck3a. A step of 2 A moves it by 8 %"
+    brief "12.0 V, 3 A, from 18 V on; as Buck3a. A step of 2 A moves it by 3 %"
     port vin 24V amps 3A
     port gnd ground
     port vout 12V amps 4A
