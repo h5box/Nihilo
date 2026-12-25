@@ -202,8 +202,11 @@ driver is the hottest part with 76 C inside, and the board at its thermistor is 
 two of the six transistors and the shunts 0.4 W, switching, dead time, output capacitances and gates 1.8 W, the 5 V and what
 hangs on it 0.6 W, together 2.7 W; a disc of 76 mm loses about 0.1 W per kelvin from both faces, which makes 27 K. Both hold for a board
 in the open, without the warmth of the motor beside it, which nobody has calculated.
-The busiest second of any scenario would bring the driver to 79 C if it lasted ten minutes. 20 A are played for less than a tenth of
-a second only: how long the board bears them has not been calculated.
+The busiest second of any scenario would bring the driver to 79 C if it lasted ten minutes. At 20 A at stall, played for
+two seconds, the board makes 4.0 W where 10 A make 2.2 W. The bare disc of glass and copper holds 16 J/K: even if no heat left it, two minutes pass
+from 40 C to the 70 C at which the firmware begins to take the current back. That is by hand, of the board as a whole;
+how warm the spot below one transistor gets in that time has not been calculated. For good it would be 49 K at the
+thermistor, so 20 A do not last. The motor turns 27 W into heat meanwhile, and its winding has a limit of its own.
 
 Of 252 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, 220 leave the joint as it was
 and after 32 it works again, some of them after its supply was off and on. None does damage.
