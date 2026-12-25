@@ -454,6 +454,16 @@ scenario blocked for 4s {
     expect current elbow ..1A from 3700ms
 }
 
+// The board that starts soonest, 0.05 s before the usual one: the hand is then elsewhere on its way.
+scenario blocked-early for 4s {
+    set watch.delay 149ms
+    at 0s set elbow.low 80
+    at 0s set supply.volts 12V
+    at 1s set pc.go 1
+    expect pc "servo 3 is blocked" by 3500ms
+    expect current elbow ..1A from 3700ms
+}
+
 // All six at once ask for more than the supply was bought for.
 scenario all-blocked for 4s {
     at 0s set pan.high 5
