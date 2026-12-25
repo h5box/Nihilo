@@ -17,3 +17,4 @@ Bno055,esd-hbm,,,2000V,17
 # Read later, by another reader who did not see the package either.
 # Bno055: any logic (non-supply) pin; relative to VDDIO; crystal pins not named separately
 Bno055,over-supply,BL_IND COM0 COM1 COM2 COM3 INT PS0 PS1 XIN32 XOUT32 nBOOT_LOAD_PIN nRESET,,0.3V,17
+Bno055,absolute,BL_IND COM0 COM1 COM2 COM3 INT PS0 PS1 XIN32 XOUT32 nBOOT_LOAD_PIN nRESET,-0.3V,,17

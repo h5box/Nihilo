@@ -11,8 +11,8 @@ use motor-driver/trinamic
 part Tmc5160a {
     class other
     brief "Trinamic TMC5160A, ramps, silent chopper and gate drivers for eight transistors, 10 V to 55 V, TQFP-48"
-    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V }
-    cell report { supply VCC_IO; vih 0.7; vil 0.3; drive 100ohm; over-supply 0.5V }
+    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V; absolute -0.5V.. }
+    cell report { supply VCC_IO; vih 0.7; vil 0.3; drive 100ohm; over-supply 0.5V; absolute -0.5V.. }
     pin 1 HB1 passive
     // Between each Cxx and its BMxx 470 nF, or 220 nF for transistors of less than 20 nC.
     pin 2 CB1 passive absolute -0.5V..76V

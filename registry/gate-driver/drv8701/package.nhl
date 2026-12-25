@@ -12,9 +12,9 @@ part Drv8701e {
     brief "TI DRV8701E, phase and enable, one shunt amplifier, current regulation, VQFN-24"
     cell logic { vih 1.5V; vil 0.8V; absolute -0.3V..5.75V }
     pin 1 VM power-in draws 9.5mA operating 5.9V..45V absolute -0.3V..47V  // draws: p7, nSLEEP high, VM 24V
-    pin 2 VCP power-out operating 0V..54.5V absolute -0.3V..59V required
-    pin 3 CPH passive required
-    pin 4 CPL passive required
+    pin 2 VCP power-out operating 0V..54.5V absolute -0.3V..59V supply VM over-supply 12V required
+    pin 3 CPH passive absolute -0.3V.. supply VM over-supply 12V required
+    pin 4 CPL passive absolute -0.3V.. supply VM over-supply 0V required
     pin 5 16 EP GND ground
     // The current stops rising where the voltage at SP, times 20 and plus 50 mV, reaches this one.
     // Tied to AVDD, it never does.
@@ -33,14 +33,14 @@ part Drv8701e {
     pin 14 EN input cell logic pull 115k operating 0V..5.5V
     pin 15 PH input cell logic pull 115k operating 0V..5.5V
     // At the outputs the document allows 1.2 V over VM, and 12 V over it at the high gates.
-    pin 17 GH1 passive absolute -0.3V..59V
-    pin 18 SH1 analog absolute -1.2V..48.2V
+    pin 17 GH1 passive absolute -0.3V..59V supply VM over-supply 12V
+    pin 18 SH1 analog absolute -1.2V..48.2V supply VM over-supply 1.2V
     pin 19 GL1 passive absolute -0.3V..12V
     pin 20 SN analog absolute -0.5V..1V required
     pin 21 SP analog absolute -0.5V..1V required
     pin 22 GL2 passive absolute -0.3V..12V
-    pin 23 SH2 analog absolute -1.2V..48.2V
-    pin 24 GH2 passive absolute -0.3V..59V
+    pin 23 SH2 analog absolute -1.2V..48.2V supply VM over-supply 1.2V
+    pin 24 GH2 passive absolute -0.3V..59V supply VM over-supply 12V
     need decoupling VM 100nF within 4mm
     need decoupling VM 10uF within 15mm
     need decoupling AVDD 1uF within 4mm
