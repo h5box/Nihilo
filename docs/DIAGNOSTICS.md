@@ -865,6 +865,11 @@ the wire is missing, or the program uses another pin than the device.
 The model of a part saw something its datasheet forbids: a bus clocked too fast, a
 command sent too early, a timing that was not kept. The real part may work, now and then.
 
+A fault of firmware ends with the function it happened in, `illegal instruction 0xdefe at 0x08000c62 in hal_adc_read()`; a
+finished image tells no names. That instruction, `0xdefe` on an Arm core and `0x0000` or `0xc0001073` on a RISC-V, is
+`__builtin_trap()`: the program itself gave up there. A driver does so when a unit of the chip does not answer, most often
+because `main()` and an interrupt both use it (see `hal_every()` in `hal_timer.h`).
+
 ### S003 - Beyond a rating
 
 During a run a pin or a part was driven beyond the absolute maximum of its datasheet:

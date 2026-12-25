@@ -345,7 +345,7 @@ fn impostor(name: &str, script: &str) -> Image {
     let exe = fake::own_file(name);
     std::fs::write(&exe, format!("#!/bin/sh\n{script}\n")).unwrap();
     std::fs::set_permissions(&exe, PermissionsExt::from_mode(0o755)).unwrap();
-    Image { exe, hash: name.into() }
+    Image { exe, hash: name.into(), functions: Default::default() }
 }
 
 #[test]
@@ -354,8 +354,16 @@ fn programs_that_are_no_image() {
     let brief = Tweaks { silence: SHORT, ..Tweaks::default() };
     let start = |image: &Image| refused(Session::start_with(image, &d, &ALONE, &brief));
     let is = |e: Diag, code: &str, text: &str| assert!(e.code == code && e.message.contains(text), "{e:?}");
-    is(start(&Image { exe: "/no/such/file".into(), hash: String::new() }), "S021", "cannot start `/no/such/file`");
-    is(start(&Image { exe: "/etc/passwd".into(), hash: String::new() }), "S021", "cannot start `/etc/passwd`");
+    is(
+        start(&Image { exe: "/no/such/file".into(), hash: String::new(), functions: Default::default() }),
+        "S021",
+        "cannot start `/no/such/file`",
+    );
+    is(
+        start(&Image { exe: "/etc/passwd".into(), hash: String::new(), functions: Default::default() }),
+        "S021",
+        "cannot start `/etc/passwd`",
+    );
     is(start(&impostor("gone", "exit 3")), "S021", "the simulation died (exit code 3)");
     is(start(&impostor("sorry", "echo 'no library here' >&2; exit 1")), "S021", "the simulation died: no library here");
     is(start(&impostor("silent", "exec sleep 100")), "S021", "the simulation has said nothing for 2 s");
