@@ -979,7 +979,8 @@ attacked and not built. `hub.c` has also moved three joints with their own firmw
 ## Numbers nobody has published
 
 They are assumptions, chosen on the careful side where there is one, and marked as such in
-the package.
+the package. `nihilo explain` of a package or part ends with its row of this table; `nihilo check --json`
+and the `report.md` of a package have the rows about the parts of the device.
 
 | part | assumed |
 |---|---|

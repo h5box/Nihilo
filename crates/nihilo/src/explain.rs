@@ -1,6 +1,6 @@
 //! `nihilo explain`: everything an agent has to look up, without a browser.
 
-use crate::{Context, Done, Outcome, card, check, fail};
+use crate::{Context, Done, Outcome, assumed, card, check, fail};
 use nihilo_ir::{Diag, Diags};
 use nihilo_lang::{Found, Project, brief, describe};
 use serde_json::json;
@@ -159,8 +159,11 @@ impl Explain {
             return fail(Diag::error("E010", format!("nothing is known about `{what}`")).help(help));
         };
         let info = describe(&project, &path)?;
-        let text = card::package(&info, &project.registry);
-        Ok(Outcome { text, result: json!(info), ..Outcome::default() })
+        let assumed = assumed::about(&info);
+        let text = card::package(&info, &project.registry) + &assumed;
+        let mut result = json!(info);
+        result["assumed"] = assumed.trim().into();
+        Ok(Outcome { text, result, ..Outcome::default() })
     }
 }
 
@@ -262,7 +265,7 @@ impl Topic {
 }
 
 /// A text with commands in place of files that only the repository of Nihilo has.
-fn readable(text: &str) -> String {
+pub fn readable(text: &str) -> String {
     let mut text = text.to_string();
     for t in TOPICS.iter().filter(|t| t.name != "workflow") {
         let (file, command) = (t.file.rsplit('/').next().unwrap_or(t.file), format!("`nihilo explain {}`", t.name));

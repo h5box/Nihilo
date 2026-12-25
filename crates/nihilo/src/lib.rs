@@ -3,6 +3,7 @@
 #![deny(clippy::disallowed_methods)]
 
 mod add;
+mod assumed;
 mod board_picture;
 mod card;
 mod check;
