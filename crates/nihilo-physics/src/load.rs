@@ -261,15 +261,32 @@ struct Between {
     forward: Option<bool>,
     /// What to believe if nothing else tells.
     usual: bool,
+    /// A diode carries next to nothing the other way.
+    one_way: bool,
 }
 
-/// Which way current runs in all of them: to where nothing else feeds a net.
-fn directed(d: &Design, mut all: Vec<Between>) -> Vec<(PinRef, PinRef, f64)> {
+/// Which way current runs in all of them: to where nothing else feeds a net. Where both ends are fed, out of the one that
+/// has got more than the others take, as between a fuse and a transistor in a row. `taken` is what all others take from a net.
+fn directed(d: &Design, mut all: Vec<Between>, taken: &[f64]) -> Vec<(PinRef, PinRef, f64)> {
     let from_outside = |net: NetId| d.pins_on(net).any(|(r, p)| !d.def(r.part).on_board() && p.kind == PinKind::PowerOut);
     let passes = |part: PartId| all.iter().any(|b| b.pins[0].part == part);
     let battery = |net: NetId| d.pins_on(net).any(|(r, p)| p.kind == PinKind::PowerOut && !passes(r.part));
     let mut fed: Vec<bool> = (0..d.nets.len()).map(|n| from_outside(n) || battery(n)).collect();
+    // Nothing on such a net brings any but these parts, so what comes by one of them has to go on.
+    let passed_on: Vec<bool> = fed.iter().map(|fed| !fed).collect();
     loop {
+        let mut kept: Vec<f64> = taken.iter().map(|a| -a).collect();
+        for b in &all {
+            if let Some(forward) = b.forward {
+                kept[b.nets[usize::from(forward)]] += b.amps.abs();
+                kept[b.nets[usize::from(!forward)]] -= b.amps.abs();
+            }
+        }
+        let overfull = |b: &Between| {
+            let full = |net: NetId| passed_on[net] && kept[net] > ALIKE * b.amps.abs();
+            let sides = b.nets.map(full);
+            (b.forward.is_none() && !b.one_way && b.amps != 0.0 && sides[0] != sides[1]).then_some(sides[0])
+        };
         for b in &all {
             if let Some(forward) = b.forward {
                 fed[b.nets[usize::from(forward)]] = true;
@@ -278,9 +295,12 @@ fn directed(d: &Design, mut all: Vec<Between>) -> Vec<(PinRef, PinRef, f64)> {
         let open = |b: &&mut Between| b.forward.is_none();
         match all.iter_mut().filter(open).find(|b| fed[b.nets[0]] != fed[b.nets[1]]) {
             Some(b) => b.forward = Some(fed[b.nets[0]]),
-            None => match all.iter_mut().find(|b| b.forward.is_none()) {
-                Some(b) => b.forward = Some(b.usual),
-                None => break,
+            None => match all.iter().enumerate().find_map(|(i, b)| Some((i, overfull(b)?))) {
+                Some((i, forward)) => all[i].forward = Some(forward),
+                None => match all.iter_mut().find(|b| b.forward.is_none()) {
+                    Some(b) => b.forward = Some(b.usual),
+                    None => break,
+                },
             },
         }
     }
@@ -373,6 +393,7 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
                     amps: amps(part),
                     forward,
                     usual: !matches!(e.kind, ElementKind::Pmos | ElementKind::Pnp),
+                    one_way: e.kind == ElementKind::Diode,
                 });
             }
             (Some(n), None) => ends_here(0, pin(a), n),
@@ -380,9 +401,13 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
             (None, None) => {}
         }
     }
-    for (from, to, amps) in directed(d, between) {
-        add(from, amps);
-        add(to, -amps);
+    let taken: Vec<f64> = (0..d.nets.len()).map(|n| nets.get(&n).map_or(0.0, |pins| pins.values().sum())).collect();
+    for (from, to, amps) in directed(d, between, &taken) {
+        for (pin, amps) in [(from, amps), (to, -amps)] {
+            if let Some(net) = rail(pin).filter(|_| amps != 0.0) {
+                *nets.entry(net).or_default().entry(pin).or_default() += amps;
+            }
+        }
     }
 
     // A socket through which the outside world feeds a supply also takes back
@@ -726,6 +751,42 @@ mod tests {
         assert_eq!(behind(&format!("{switch}\n two.D -- VLED")), ["two.D"]);
         assert_eq!(behind("one: Res(22)\n two: Smf5v0a\n one.A -- VBUS\n one.B -- two.A\n two.K -- VLED"), ["two.K"]);
         assert_eq!(behind("one: Smf5v0a\n two: Res(22)\n one.A -- VBUS\n one.K -- two.A\n two.B -- VLED"), ["two.B"]);
+    }
+
+    /// A cell at one end of a row and its charger at the other: what one part of the row carries the other does, too, whoever feeds
+    /// whom. Kirchhoff says so of every net that nothing else hangs on.
+    #[test]
+    fn a_row_between_two_feeds() {
+        let between = |row: &str, own: &str, amps: f64| {
+            let mut p = Project::detached();
+            let source = format!(
+                "use battery/cells, battery/tp4056, connector/jst-ph, connector/usb-c, fuse/0451, transistor/ao3401a, world/usb-host, passive\n\
+                 device T {{\n net VBUS 5V\n net CELL 4.2V\n net FUSED 4.2V\n net BAT 4.2V\n net GND ground\n\
+                 cell: Lp503035\n j: PhSide2\n j.P1 -- CELL\n j.P2 -- GND\n cell.PLUS -- j.P1\n cell.MINUS -- j.P2\n\
+                 usb: UsbC\n usb.VBUS -- VBUS\n usb.GND -- GND\n usb.SHELL -- GND\n\
+                 usb.CC1 -- r1: Res(5.1k) -- GND\n usb.CC2 -- r2: Res(5.1k) -- GND\n\
+                 charger: Tp4056\n charger.VCC -- VBUS\n charger.GND -- GND\n charger.EP -- GND\n charger.CE -- VBUS\n charger.TEMP -- GND\n\
+                 charger.PROG -- r3: Res(1.2k) -- GND\n charger.BAT -- BAT\n\
+                 guard: Ao3401a\n guard.G -- GND\n {row}\n BAT -- load: Res(10) -- GND\n {own}\n\
+                 harness {{ host: UsbHost\n host.VBUS -- VBUS\n host.GND -- GND }}\n board {{ size 50mm x 38mm }}\n}}\n"
+            );
+            p.overlay.insert("hw/main.nhl".into(), source);
+            let c = compile(&p);
+            let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+            let all = [("fuse", 2.2), ("guard", 2.2 - amps), ("load", 2.2 - amps), ("own", amps)];
+            let known: Vec<(&str, f64)> = all.into_iter().filter(|(path, _)| d.part_by_path(path).is_some()).collect();
+            let nets = balanced(&d, &averages(&one(&d, &known)));
+            let of = &nets[&d.net_by_name("FUSED").unwrap()].0;
+            assert!(of.values().sum::<f64>().abs() < 1e-12, "{of:?}");
+            of.values().map(|a| a.max(0.0)).sum::<f64>()
+        };
+        for fuse in ["CELL -- fuse: Fuse2410(amps: 3A) -- FUSED", "FUSED -- fuse: Fuse2410(amps: 3A) -- CELL"] {
+            for guard in ["guard.D -- FUSED\n guard.S -- BAT", "guard.S -- FUSED\n guard.D -- BAT"] {
+                assert_eq!(between(&format!("{fuse}\n {guard}"), "", 0.0), 2.2, "{fuse}, {guard}");
+                // What takes some of it in between.
+                assert_eq!(between(&format!("{fuse}\n {guard}"), "FUSED -- own: Res(10) -- GND", 0.4), 2.2, "{fuse}, {guard}");
+            }
+        }
     }
 
     /// A divider that measures a supply is no way into it, though it leads to a net without a name

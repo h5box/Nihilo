@@ -244,7 +244,7 @@ part Tcan1044v {
         resistor in_l m CANL ohms 32kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.2V off 4V }
-    rating { theta-ja 128.1C/W; junction ..150C; ambient -40C..125C; esd-hbm 3kV; esd-bus 8kV }
+    rating { theta-ja 128.1C/W; junction ..150C; ambient -40C..125C; esd-hbm 3kV }
     source {
         maker "Texas Instruments"; mpn "TCAN1044VDRQ1"; lcsc "C1852061"; cpl 270deg
         price 0.672USD from 1; price 0.5455USD from 10; price 0.4814USD from 30

@@ -102,6 +102,17 @@ fn beyond_its_range(d: &Design, a: &Attack) -> Option<String> {
 pub fn nobody_knows(facts: &Facts, o: &Overload) -> Diag {
     let volts = |v: f64| format_si(format!("{v:.2e}").parse().unwrap_or(v), Unit::Volt);
     let (value, limit) = (volts(o.value), volts(o.limit));
+    if o.what == harm::BACKWARDS {
+        let text = format!(
+            "{} gets to {value}, and its package does not say how far below ground it may: whether it survives that nobody has told",
+            o.subject
+        );
+        return Diag::warning("R028", text)
+            .at_opt(facts.d.parts[o.part].origin.as_ref())
+            .about(&o.subject)
+            .help("a diode or a transistor against wrong polarity in front of it; or, if the datasheet has a lower limit, say it: `absolute -0.3V..`")
+            .data(json!({ "volts": o.value }));
+    }
     let text = format!(
         "{} has {value} across it while a spark strikes, and is made for {limit}: whether it survives that nobody has told",
         o.subject

@@ -107,8 +107,31 @@ pub const SPARK_ACROSS: &str = "voltage across a part while a spark strikes";
 
 pub const SPARK_UNTOLD: &str = "voltage at a pin without a limit while a spark strikes";
 
+pub const BACKWARDS: &str = "voltage below ground at a supply without a lower limit";
+
 pub fn is_unknown(o: &Overload) -> bool {
-    [SPARK_ACROSS, SPARK_UNTOLD].contains(&o.what)
+    [SPARK_ACROSS, SPARK_UNTOLD, BACKWARDS].contains(&o.what)
+}
+
+/// Supplies below ground of which the package does not say how far they may go. Nearly every document that says it names 0.3 V:
+/// somewhat further down the chip itself becomes a diode, and what that bears depends on who feeds it.
+pub fn backwards(d: &Design, n: &NodeReport) -> Vec<Overload> {
+    const USUAL: f64 = -0.3;
+    let below = |s: &PinStress| {
+        let def = d.def(s.pin.part);
+        let pin = &def.pins[s.pin.pin];
+        let told = pin.absolute.is_some_and(|r| r.min.is_finite());
+        let (part, subject) = (s.pin.part, d.pin_path(s.pin));
+        (pin.kind == PinKind::PowerIn && !told && !def.is_virtual() && s.min_volts < USUAL).then_some(Overload {
+            part,
+            subject,
+            what: BACKWARDS,
+            value: s.min_volts,
+            limit: USUAL,
+            unit: Unit::Volt,
+        })
+    };
+    n.pins.iter().filter_map(below).collect()
 }
 
 /// Resistors and capacitors with more volts across them than any datasheet speaks of, and pins that go higher than anything the

@@ -941,6 +941,29 @@ fn a_guard_in_the_way_back() {
     assert_eq!(verdict(&r, "supply power reversed"), Verdict::Recovered, "{}", tell(&bad(&r)));
 }
 
+/// Many a document has an upper limit for a supply and no lower one. That the device works again proves nothing then.
+#[test]
+fn turned_round_without_a_word() {
+    const DIODE: &str = "plug.P2 -- rin: Res(22) -- din: Diode4148 -- VIN";
+    // Beside the regulator of the lamp, whose package has a lower limit.
+    const BESIDE: (&str, &str) = (
+        "    ldo: Ap2112k33",
+        "    net V1V8 1.8V\n    more: UmwAms1117_18\n    more.VIN -- VIN\n    more.GROUND -- GND\n    more.VOUT -- V1V8\n    \
+         V1V8 -- c18: Cap(22uF) -- GND\n    ldo: Ap2112k33",
+    );
+    let other = [("use passive\n", "use passive\nuse power/ams1117-umw\n"), BESIDE];
+    let turned =
+        |changes: &[(&'static str, &'static str)]| lamp(Box::leak(changes.into())).attacked(&["supply power reversed"]).attacks.remove(0);
+    let untold = |a: &AttackResult| a.findings.iter().filter(|f| f.code == "R028" && f.subject == ["more.VIN"]).count();
+    let bare = turned(&[&other[..], &[(DIODE, "plug.P2 -- VIN")]].concat());
+    assert_eq!(untold(&bare), 1, "{}", tell(&[&bare]));
+    // Where the package has a limit it is harm, and not told twice.
+    let twice = bare.findings.iter().any(|f| f.code == "R028" && f.subject == ["ldo.VIN"]);
+    assert_eq!((bare.verdict, twice), (Verdict::Damaged, false), "{}", tell(&[&bare]));
+    let kept_away = turned(&other);
+    assert_eq!(untold(&kept_away), 0, "{}", tell(&[&kept_away]));
+}
+
 /// Why there are second blows at all: each of the two alone leaves this device unharmed.
 #[test]
 fn one_blow_does_not_show_it() {

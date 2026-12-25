@@ -134,8 +134,8 @@ input without a `supply` or thresholds in volts, plated holes without the length
 a part without `class`, a `stimulus` without its range or without words that say what it
 means, a file that does not begin with `package "1.0.0"`.
 
-A warning: the model of a part calls `nh_tell(p, NH_TEMPERATURE, ..)`, but its package lacks `tells temperature`, so neither `safety`
-nor `redteam` hears of it.
+A warning: the model of a part calls `nh_tell(p, NH_TEMPERATURE, ..)`, but its package has neither `tells temperature` nor a thermal
+resistance, so `safety` refuses a promise about its temperature and `redteam` does not hear of it.
 
 ### E023 - A package refers to a file that is missing or malformed
 
@@ -2344,7 +2344,9 @@ attack and shows its waves.
 
 What is cheap, common and often deadly is made before everything else: a spark of 8 kV into each
 contact, wires that slip to the contact beside, a supply the wrong way round. `nihilo redteam first`
-makes only these, and `nihilo redteam --list` names all that can be asked for. `nihilo fab` makes them even when the board has errors of its own, such as copper that
+makes only these, and `nihilo redteam --list` names all that can be asked for. It is no matter of seconds where scenarios are long: the
+undisturbed device plays each of them once to find the one that sees most, and a short between a serial line and the ground
+beside it is judged after a whole scenario. `nihilo fab` makes them even when the board has errors of its own, such as copper that
 gets too hot, so that whoever changes the board hears of all that has to change; the other attacks
 wait until the board has none.
 
@@ -2645,6 +2647,14 @@ An attack finds the device at work and does not switch it off: what a scenario d
 with a button may find that it was pressed long ago. A scenario that does not keep then what it keeps from power-up on, or from which such a step was left out and which finds
 nothing, is no witness of what the world does. These are named if nothing else shows it. Write a scenario that begins with a device at work and promises the
 same, or say `differs` if it is no event but how pieces differ: those are played as they are written.
+
+### R028 - A supply below ground, and nobody says what the part bears
+
+The attack takes a supply pin more than 0.3 V below ground, as a supply does that is put in the wrong way round, and the package
+names no lower limit (`absolute ..18V`), mostly because the document has none. Most chips are a diode in that direction and die of the
+current. That the device works again in the simulation is no proof then: the verdict stands beside this warning and says nothing
+about the part. A diode or a transistor against wrong polarity keeps it away; a lower limit in the package, from the datasheet,
+makes it a matter of R003.
 
 ## Records of real devices
 

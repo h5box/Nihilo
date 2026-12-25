@@ -566,7 +566,8 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             }
             Ok(true)
         });
-        if !t.def.tells_temperature && names(&program, "NH_TEMPERATURE") {
+        // `safety` knows a chip with a thermal resistance anyway, and one that tells how warm its die is heats nothing on purpose.
+        if !crate::safety::tells_warmth(&t.def) && names(&program, "NH_TEMPERATURE") {
             let text = format!("the model of {} tells how warm it is, but its package does not say so: nobody hears it", t.def.name);
             let help =
                 "write `tells temperature`; without it `safety` cannot ask for it, and `redteam` never tells that the part gets warm";

@@ -94,7 +94,6 @@ Tcan1044v,ambient,,-40C,125C,4
 Tcan1044v,theta-ja,,,128.1C/W,5
 # all pins; CANH and CANL 10 kV
 Tcan1044v,esd-hbm,,,3kV,4
-Tcan1044v,esd-bus,,,8kV,4
 # TCAN3413/TCAN3414, SLLSFS8A, November 2023. The document gives no ambient temperature, only TJ.
 Tcan3414,absolute,VCC,-0.3V,6V,4
 Tcan3414,absolute,TXD,-0.3V,6V,4
