@@ -51,22 +51,12 @@ fn attempt(files: &[File], registry: &Registry, others: &BTreeSet<String>, notes
     let mut library = Library::new(&base, notes);
     library.others.clone_from(others);
     let writings = extras::writings(&board);
-    let mut lists = tables::read(files, notes);
-    let before = notes.clone();
-    let mut found = parts::find(&board, lists.clone(), &writings, &mut library, notes);
+    let found = parts::find(&board, tables::read(files, notes), &writings, &mut library, notes);
     if found.parts.is_empty() {
         return Err(no_pads());
     }
     strangers(&found, &library, notes);
-    let mut wiring = wiring::wire(&board, &found, &library, notes);
-    if too_weak(&found, &library, &wiring, &mut lists) {
-        *notes = before;
-        // Its own notes are in those already.
-        library = Library::new(&base, &mut Diags::default());
-        found = parts::find(&board, lists, &writings, &mut library, notes);
-        strangers(&found, &library, notes);
-        wiring = wiring::wire(&board, &found, &library, notes);
-    }
+    let wiring = wiring::wire(&board, &found, &library, notes);
     extras::pierced(&board, &found, &library, &wiring, notes);
     own_grounds(&found, &mut library, &wiring);
     let image = firmware::find(files, notes);
@@ -118,34 +108,6 @@ fn attempt(files: &[File], registry: &Registry, others: &BTreeSet<String>, notes
         project.push((FIRMWARE.into(), i.data));
     }
     Ok((project, weak))
-}
-
-/// A list that says `22uF` leaves open for how many volts, and only the wires tell what stands across it. True if a
-/// product was taken that the compiler refuses there: it wants twice what stands across a capacitor, and
-/// takes a wire of which nobody knows for the highest supply.
-fn too_weak(found: &Found, library: &Library, wiring: &Wiring, lists: &mut tables::Lists) -> bool {
-    let known = |n: &wiring::Net| match n.kind {
-        wiring::Kind::Supply(volts) => volts,
-        wiring::Kind::Ground => Some(0.0),
-        wiring::Kind::Signal => None,
-    };
-    let highest = wiring.nets.iter().filter_map(known).fold(0.0, f64::max);
-    let volts = |n: Option<usize>| n.map_or(0.0, |n| known(&wiring.nets[n]).unwrap_or(highest));
-    let mut any = false;
-    for (part, nets) in found.parts.iter().zip(&wiring.of) {
-        let t = &library.types[part.ty];
-        let [a, b] = nets[..] else { continue };
-        if part.certain || part.rows.is_empty() || !t.params.iter().any(|p| p.name == "volts" && p.at_least) {
-            continue;
-        }
-        let wanted = 2.0 * (volts(a) - volts(b)).abs();
-        let bears = |r: &usize| nihilo_ir::Quantity::parse(t.rows[*r].get("volts")).map_or(true, |q| q.value >= wanted);
-        if let Some(l) = part.listed.and_then(|i| lists.parts.get_mut(i)).filter(|_| !part.rows.iter().any(bears)) {
-            l.bears = Some(wanted);
-            any = true;
-        }
-    }
-    any
 }
 
 /// The reader finds parts by their pads. Copper alone, such as an antenna, has none.
