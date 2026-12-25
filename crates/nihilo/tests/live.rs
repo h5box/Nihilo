@@ -298,3 +298,13 @@ fn what_cannot_run_live() {
         assert_eq!((v["ok"].as_bool(), cli::codes(&v).contains(&"T002")), (Some(false), true), "{v:#}");
     }
 }
+
+/// Seconds that no clock can show are refused before anything is built.
+#[test]
+fn seconds_that_are_none() {
+    let dir = Dir::new("live-seconds");
+    for seconds in ["NaN", "inf", "0", "-1", "4000001", "soon"] {
+        let v = cli::nihilo(&dir.0, &["sim", &format!("--live={seconds}")]);
+        assert_eq!((cli::codes(&v), v["ok"].as_bool()), (vec!["E004"], Some(false)), "{seconds}: {v:#}");
+    }
+}

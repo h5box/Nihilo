@@ -17,7 +17,7 @@ use nihilo_ir::*;
 use nihilo_lang::{MANIFEST_FILE, MachineProject, Project, Used, read_file};
 use nihilo_mech::enclosure;
 use nihilo_motion::machine::{Moving, rotor};
-use nihilo_native::build_firmware;
+use nihilo_native::{build_firmware, final_word};
 use serde_json::json;
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -70,6 +70,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         }
         complete &= ran.runs.len() == scenarios.len();
         shown = page(m, &ran, &doubts, true);
+        out.text += &ran.dressed.told();
         out.diags.extend(ran.diags);
         if !m.stops.is_empty() {
             let found;
@@ -325,7 +326,7 @@ fn costs(options: &Fab, m: &Machine, devices: &[Used], ctx: &mut Context) -> Res
             None => {
                 let mut k = Known::default();
                 if let Ok(s) = sound(&inner)? {
-                    k.simulate(&s, Fidelity::Exact, &mut inner.watch());
+                    k.simulate(&s, final_word(&s.design), &mut inner.watch());
                 }
                 shown_by(d, &k.runs)
             }

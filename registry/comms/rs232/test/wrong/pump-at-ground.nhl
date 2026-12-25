@@ -1,5 +1,5 @@
 // S002
-// The capacitor from C2P to C2N is forgotten: the charge pump makes nothing, and the line stays at 0 V.
+// C2N is taken for a pin of ground: the charge pump makes nothing, and the line stays at 0 V.
 use passive
 use mcu/ch32v003
 use comms/rs232
@@ -15,7 +15,7 @@ device Wrong {
     a: Sp3232e
     a.VCC -- V3V3
     a.GND -- GND
-    a.C1P -- c1: Cap(100nF) -- a.C1N
+    a.C2N -- GND
     mcu.uart(line) -- a.one
     a.T2IN -- V3V3
     a.R2IN -- GND

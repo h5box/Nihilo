@@ -12,7 +12,6 @@
 #
 # What the words in brackets below mean:
 # each: each transistor
-# end: one end alone is a fixed voltage, the other follows another pin or is not given
 # extended: nominal; the package has the extended range, in which the part works and its figures may be off
 # ground: between the ground pins of the part
 # mixed: its lower end is no limit but where it starts to work
@@ -39,8 +38,8 @@ Drv8870,absolute,IN1,-0.3V,7V,3
 Drv8870,absolute,IN2,-0.3V,7V,3
 Drv8870,absolute,VREF,-0.3V,6V,3
 Drv8870,absolute,ISEN,-0.5V,1V,3
-# not in the package (end): Drv8870,absolute,OUT1,-0.7V,,3
-# not in the package (end): Drv8870,absolute,OUT2,-0.7V,,3
+Drv8870,absolute,OUT1,-0.7V,,3
+Drv8870,absolute,OUT2,-0.7V,,3
 # Drv8870: OUT1, OUT2 absolute high is VM + 0.7 V. ISEN: transients of +-1 V for less than 25 ns are acceptable.
 Drv8870,operating,VM,6.5V,45V,4
 Drv8870,operating,VREF,0.3V,5V,4
@@ -55,8 +54,8 @@ Drv8870,esd-hbm,,,6000V,4
 Drv8871,absolute,VM,-0.3V,50V,3
 Drv8871,absolute,IN1,-0.3V,7V,3
 Drv8871,absolute,IN2,-0.3V,7V,3
-# not in the package (end): Drv8871,absolute,OUT1,-0.7V,,3
-# not in the package (end): Drv8871,absolute,OUT2,-0.7V,,3
+Drv8871,absolute,OUT1,-0.7V,,3
+Drv8871,absolute,OUT2,-0.7V,,3
 # Drv8871: OUT1, OUT2 absolute high is VM + 0.7 V. No absolute maximum for ILIM.
 Drv8871,operating,VM,6.5V,45V,4
 Drv8871,operating,IN1,0V,5.5V,4
@@ -110,10 +109,10 @@ Tb6612fng,absolute,BIN2,-0.2V,6V,3
 Tb6612fng,absolute,PWMA,-0.2V,6V,3
 Tb6612fng,absolute,PWMB,-0.2V,6V,3
 Tb6612fng,absolute,STBY,-0.2V,6V,3
-# not in the package (end): Tb6612fng,absolute,AO1,,15V,3
-# not in the package (end): Tb6612fng,absolute,AO2,,15V,3
-# not in the package (end): Tb6612fng,absolute,BO1,,15V,3
-# not in the package (end): Tb6612fng,absolute,BO2,,15V,3
+Tb6612fng,absolute,AO1,,15V,3
+Tb6612fng,absolute,AO2,,15V,3
+Tb6612fng,absolute,BO1,,15V,3
+Tb6612fng,absolute,BO2,,15V,3
 Tb6612fng,operating,VM1,2.5V,13.5V,3
 Tb6612fng,operating,VM2,2.5V,13.5V,3
 Tb6612fng,operating,VM3,2.5V,13.5V,3
@@ -143,11 +142,11 @@ Drv8876,absolute,PH/IN2,-0.3V,5.75V,4
 Drv8876,absolute,IMODE,-0.3V,5.75V,4
 Drv8876,absolute,PMODE,-0.3V,5.75V,4
 Drv8876,absolute,nFAULT,-0.3V,5.75V,4
-# not in the package (end): Drv8876,absolute,OUT1,-0.9V,,4
-# not in the package (end): Drv8876,absolute,OUT2,-0.9V,,4
+Drv8876,absolute,OUT1,-0.9V,,4
+Drv8876,absolute,OUT2,-0.9V,,4
 Drv8876,absolute,IPROPI,-0.3V,5.75V,4
 Drv8876,absolute,VREF,-0.3V,5.75V,4
-# not in the package (end): Drv8876,absolute,CPL,-0.3V,,4
+Drv8876,absolute,CPL,-0.3V,,4
 # not in the package (ground): Drv8876,absolute,PGND,-0.3V,0.3V,4
 # Drv8876: OUT1/OUT2 absolute high VVM + 0.9 V; CPH, VCP VVM - 0.3 V to VVM + 7 V; CPL high VVM + 0.3 V; IPROPI also not above VVM + 0.3 V; PGND is the difference between the ground pins.
 Drv8876,operating,VM,4.5V,37V,4
@@ -209,3 +208,9 @@ Tb6612fng,absolute,VM1 VM2 VM3,-,15V,3
 Tb6612fng,absolute,Vcc,-,6V,3
 A4950,absolute,VBB,-,40V,2
 A4950,junction,,-,150C,2
+# Absolute maxima that count from VM.
+Drv8870,over-supply,OUT1 OUT2,,0.7V,3
+Drv8871,over-supply,OUT1 OUT2,,0.7V,3
+Drv8876,over-supply,OUT1 OUT2,,0.9V,4
+Drv8876,over-supply,CPH VCP,,7V,4
+Drv8876,over-supply,CPL IPROPI,,0.3V,4

@@ -297,6 +297,29 @@ fn which_service() {
         assert_eq!(service(&d, &l, devices), want, "{mm} mm {color} {finish:?}, {devices} pieces");
     }
 
+    // Of four layers it takes green ones only. That block of the table begins again at 1 mm.
+    for (mm, color, finish, devices, cheap) in [
+        (1.6, "green", Hasl, 50, true),
+        (1.6, "green", Enig, 50, true),
+        (1.6, "green", Hasl, 51, false),
+        (1.6, "black", Hasl, 5, false),
+        (1.6, "blue", Hasl, 5, false),
+        (1.6, "red", LeadedHasl, 5, false),
+        (1.2, "green", Hasl, 50, true),
+        (1.2, "green", Hasl, 51, false),
+        (1.2, "black", Hasl, 5, false),
+        (1.2, "green", Enig, 5, false),
+        (1.0, "green", LeadedHasl, 30, true),
+        (1.0, "green", Hasl, 31, false),
+        (1.0, "black", Hasl, 5, false),
+        (0.8, "green", Hasl, 5, false),
+    ] {
+        let mut d = d.clone();
+        (d.board.layers, d.board.thickness_mm, d.board.color, d.board.finish) = (4, mm, color.into(), finish);
+        let want = if cheap { "Economic" } else { "Standard" };
+        assert_eq!(service(&d, &l, devices), want, "four layers, {mm} mm {color} {finish:?}, {devices} pieces");
+    }
+
     let with = |change: &dyn Fn(&mut Design, &mut Layout)| {
         let (mut d, mut l) = (d.clone(), l.clone());
         change(&mut d, &mut l);

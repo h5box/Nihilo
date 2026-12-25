@@ -112,6 +112,9 @@ fn how_hard_it_falls_is_what_the_page_says() {
         assert!(page.contains(words));
         assert!((seconds - after).abs() < 0.01 && (speed - fast).abs() < 0.06 && (bodies + rotors - joules).abs() < 0.06, "{words}: {v:#}");
     }
+    assert!(
+        page.contains("The shoulder then turns with 635 degrees/s") && (v["moving"]["joints"][0].as_f64().unwrap() - 635.0).abs() < 15.0
+    );
     assert!((told("upright")[1] - moving[1]).abs() < 0.2, "{v:#}");
 }
 

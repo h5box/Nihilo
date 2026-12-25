@@ -370,6 +370,51 @@ fn a_light_without_a_chip() {
     t.no_false_alarms(20);
 }
 
+/// 1880 uF at 5 V: 19 mA averaged over half a second, and with twice that, or the 50 mA below which no supply is set, they need
+/// 190 ms, of which the jig waits 100. A limit from the average alone turns every good board down.
+#[test]
+fn a_store_that_fills_at_once() {
+    let (p, d) = device("store");
+    let l = rows(&d);
+    let plan = watched(|w| test_plan(&p, &d, &l, &[], w)).unwrap_or_else(|e| panic!("{e:?}"));
+    let stand = bench::Stand::new(&p, &d, &plan, &[]).unwrap();
+    let start = |share: f64| {
+        let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
+        let mut power = plan.steps.iter().filter_map(|s| match s.action.clone() {
+            TestAction::Power { net, volts, limit_amps } => Some(TestAction::Power { net, volts, limit_amps: limit_amps * share }),
+            _ => None,
+        });
+        b.step(&power.next().expect("this board gets power"))
+    };
+    // As much to spare as for what a board takes all the time, and no more than a mark above that.
+    assert_eq!(start(0.5), bench::Reading::Done);
+    assert_ne!(start(0.15), bench::Reading::Done);
+}
+
+/// Nobody can tell a board anything that has no serial port on its USB, and the script says so at that step.
+#[test]
+fn a_port_that_does_not_appear() {
+    let t = tested("socket");
+    let socket = t.d.part_by_path("usb.j").unwrap();
+    let told = |d: &Design| {
+        let stand = bench::Stand::new(&t.p, d, &t.plan, &t.f).unwrap();
+        let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
+        for step in t.plan.steps.iter().filter(|s| matches!(s.action, TestAction::Power { .. } | TestAction::Flash { .. })) {
+            assert_eq!(b.step(&step.action), bench::Reading::Done, "{}", step.name);
+        }
+        b.step(&TestAction::Send { text: "test".into(), after_seconds: 0.0 })
+    };
+    assert_eq!(told(&t.d), bench::Reading::Done);
+    let mut deaf = t.d.clone();
+    for name in ["DP1", "DP2"] {
+        let pin = t.d.def(socket).pin(name).unwrap();
+        if let Some(net) = deaf.parts[socket].pins[pin].take() {
+            deaf.nets[net].pins.retain(|r| *r != PinRef { part: socket, pin });
+        }
+    }
+    assert_eq!(told(&deaf), bench::Reading::Refused("no serial port of the board has appeared".into()));
+}
+
 /// What is not in the jig costs nothing there: a power brick has a converter of its own, and it is not on the board.
 #[test]
 fn a_brick_that_stays_at_home() {

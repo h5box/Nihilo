@@ -87,10 +87,7 @@ impl Known {
             w.say(format!("nothing has changed for {} since an earlier run, so it was not repeated", kept.join(", ")));
         }
         self.runs = runs;
-        // Those of a package, to the last digit.
-        if fidelity == Fidelity::Exact && !self.runs.is_empty() {
-            keep_currents(&s.project, &shown_by(d, &self.runs));
-        }
+        keep_currents(s, fidelity, &self.runs);
         self.found.extend(nihilo_native::findings(d, &self.runs));
         if fidelity == Fidelity::Fine {
             self.found.extend(means(s, &image, &self.runs, w).unwrap_or_else(|why| why));

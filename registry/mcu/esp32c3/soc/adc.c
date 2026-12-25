@@ -139,15 +139,14 @@ static uint32_t adc_code(nh_part *p, const chip *c, int pad) {
     return code < 0 ? 0 : code > 4095 ? 4095 : (uint32_t)code;
 }
 
-/* Of the clock that shifts the bits out. `CLK_SEL`: ESP-IDF and the TRM do not agree about 1 and
- * 2; both mean the 80 MHz with 2 here, as in ESP-IDF. */
+/* Of the clock of the controller. `CLK_SEL`: ESP-IDF and the TRM do not agree about 1 and 2; both mean the 80 MHz with
+ * 2 here, as in ESP-IDF. Without DIV_A there is no fraction, and with one a real chip takes as long as with a whole
+ * period more, whether that says 1/4, 1/2, 3/4 or 1 (examples/truth/handover). */
 static nh_time adc_tick(nh_part *p, const chip *c) {
-    uint32_t clkm = c->adc[ADC_CLKM], divider = (clkm & 0xff) + 1, by = c->adc[ADC_CTRL] >> 7 & 0xff;
-    if (clkm >> 21 != 2 || !(clkm & ADC_CLK_EN) || clkm >> 8 & 0xfff)
-        refuse(p, "an ADC clock other than APB_CLK by a whole number (APB_SARADC_CLK_SEL)");
-    if (by < 2)
-        nh_fault(p, "APB_SARADC_SAR_CLK_DIV is %u and has to be 2 at least (TRM 34.2.3)", (unsigned)by);
-    return apb_period(c) * divider * (by ? by : 1);
+    uint32_t clkm = c->adc[ADC_CLKM], more = clkm >> 8 & 63 && clkm >> 14 & 63 ? 1 : 0;
+    if (clkm >> 21 != 2 || !(clkm & ADC_CLK_EN))
+        refuse(p, "an ADC clock other than APB_CLK (APB_SARADC_CLK_SEL)");
+    return apb_period(c) * ((clkm & 0xff) + 1 + more);
 }
 
 static void adc_start(nh_part *p, chip *c, uint32_t value) {
@@ -166,12 +165,15 @@ static void adc_start(nh_part *p, chip *c, uint32_t value) {
     if (c->mux[MUX_PAD + channel] & (FUN_WPU | FUN_WPD) || pad_drives(p, c, channel) != NH_Z)
         nh_note(p, "IO%d is measured while the chip itself drives or pulls it", channel);
     c->adc_code = adc_code(p, c, channel);
-    /* TRM 34.2.3.4: 25 clocks. Before them the controller waits, by its own clock, for the two times in
-     * APB_SARADC_FSM_WAIT and 9 clocks that no document mentions: on a real chip each of 100 readings took 1473 cycles
-     * of 80 MHz, and 1029 without this. */
-    uint32_t waits = c->adc[ADC_FSM_WAIT], before = (waits & 0xff) + (waits >> 8 & 0xff) + 9;
-    nh_time controller = apb_period(c) * ((c->adc[ADC_CLKM] & 0xff) + 1);
-    wait_for(c, WAIT_ADC, c->now + before * controller + 25 * adc_tick(p, c));
+    /* The controller waits, by its own clock, for the two times in APB_SARADC_FSM_WAIT and 19 clocks that no document
+     * mentions, and then takes 20 bits with that clock divided by SAR_CLK_DIV: so a real chip took 1196 cycles of 80
+     * MHz where the divider was 2, 876 with 1, 1516 with 3, and up to 150 more now and then, which are left out
+     * (examples/truth/handover). The TRM wants 2 at least in 34.2.3; ESP-IDF and others set 1, and it works. */
+    uint32_t waits = c->adc[ADC_FSM_WAIT], before = (waits & 0xff) + (waits >> 8 & 0xff) + 19;
+    uint32_t divider = c->adc[ADC_CTRL] >> 7 & 0xff;
+    if (!divider)
+        nh_fault(p, "APB_SARADC_SAR_CLK_DIV is 0, which no document allows");
+    wait_for(c, WAIT_ADC, c->now + (before + 20 * divider) * adc_tick(p, c));
 }
 
 static void adc_due(chip *c) {

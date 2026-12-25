@@ -7,7 +7,7 @@
  * ACT never says that a receiver is active, and what an error was is a guess, see can_error().
  *
  * Left out and refused: time stamps and the timeout counter, internal loop-back, restricted operation,
- * clock stop, pauses between frames, frames after the first draft of CAN FD (NISO). ESI is not carried:
+ * clock stop, frames after the first draft of CAN FD (NISO). ESI is not carried:
  * it is received as 0. TDCV shows the offset alone, without the delay of the transceiver. */
 
 enum {
@@ -57,7 +57,8 @@ enum {
 #define CAN_TESTS BIT(7)
 #define CAN_FDOE BIT(8)
 #define CAN_BRSE BIT(9)
-#define CAN_CCCR_REFUSED (BIT(2) | BIT(4) | BIT(14) | BIT(15)) /* ASM, CSR, TXP, NISO */
+#define CAN_TXP BIT(14)
+#define CAN_CCCR_REFUSED (BIT(2) | BIT(4) | BIT(15)) /* ASM, CSR, NISO */
 #define CAN_CCCR_BITS 0xf3f7u
 /* TEST */
 #define CAN_LBCK BIT(4)
@@ -309,7 +310,7 @@ static int can_next(const fdcan *f) {
 /* The next frame goes to the runtime, which waits until the bus is free. */
 static void can_send(nh_part *p, chip *c, int n) {
     fdcan *f = &c->comms.can[n];
-    if (f->on_wire || !f->joined || (f->cccr & CAN_MON))
+    if (f->on_wire || f->pauses || !f->joined || (f->cccr & CAN_MON))
         return;
     int next = can_next(f);
     if (next < 0)
@@ -405,6 +406,10 @@ static void can_sent(nh_part *p, chip *c, int n, const nh_msg *m, bool good) {
         can_release(f, i);
         if (can_loops(f))
             can_accept(f, m);
+        if (f->cccr & CAN_TXP) { /* RM 44.3.4: two bits of a quiet bus after the three that part all frames */
+            f->pauses = true;
+            wait_time(c, WAIT_CAN1 + n, c->now + 5 * (nh_time)can_slow(c, n));
+        }
     } else {
         /* What it sends does not come back: it reads recessive in its first bit. Else others have
          * raised an error flag. */
@@ -436,7 +441,7 @@ static void can_leave(nh_part *p, chip *c, int n) {
     if (f->on_wire)
         talk_cut(p, c, TALK_CAN + n);
     f->on_wire = 0;
-    f->joined = false;
+    f->joined = f->pauses = false;
     wait_time(c, WAIT_CAN1 + n, NH_NEVER);
 }
 
@@ -490,6 +495,11 @@ static void can_join(nh_part *p, chip *c, int n) {
 
 static void can_due(nh_part *p, chip *c, int n) {
     fdcan *f = &c->comms.can[n];
+    if (f->pauses) {
+        f->pauses = false;
+        can_send(p, c, n);
+        return;
+    }
     if (f->joined) {
         can_sent(p, c, n, NULL, false);
         return;
@@ -721,12 +731,13 @@ static void can_write_cccr(nh_part *p, chip *c, int n, uint32_t value) {
     fdcan *f = &c->comms.can[n];
     uint32_t old = f->cccr;
     if (value & CAN_CCCR_REFUSED)
-        refuse(p, "restricted operation, clock stop, transmit pause or the format before ISO (FDCAN_CCCR)");
+        refuse(p, "restricted operation, clock stop or the format before ISO (FDCAN_CCCR)");
     value &= CAN_CCCR_BITS & ~CAN_CCCR_REFUSED;
     if (!can_changeable(f)) {
         uint32_t set = value & ~old, changed = value ^ old;
-        if ((set & (CAN_MON | CAN_TESTS)) || (changed & (CAN_DAR | CAN_FDOE | CAN_BRSE | BIT(12) | BIT(13)))) {
-            nh_fault(p, "MON, TEST, DAR, FDOE, BRSE, PXHD and EFBI %s", only);
+        if ((set & (CAN_MON | CAN_TESTS)) ||
+            (changed & (CAN_DAR | CAN_FDOE | CAN_BRSE | BIT(12) | BIT(13) | CAN_TXP))) {
+            nh_fault(p, "MON, TEST, DAR, FDOE, BRSE, PXHD, EFBI and TXP %s", only);
             value = (value & (CAN_INIT | CAN_CCE)) | (old & ~(CAN_INIT | CAN_CCE));
         }
     }

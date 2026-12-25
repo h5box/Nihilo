@@ -24,3 +24,29 @@ Mcp3008,theta-ja,,,90C/W,5
 Mcp3008,esd-hbm,,,4kV,3
 # what the document does not say
 Mcp3008,junction,,,,-
+# MCP3204/3208, DS21298E, 2008. No junction temperature.
+Mcp3208,absolute,VDD,,7V,2
+Mcp3208,absolute,VREF,-0.6V,,2
+Mcp3208,over-supply,VREF,,0.6V,2
+Mcp3208,absolute,CH0 CH1 CH2 CH3 CH4 CH5 CH6 CH7,-0.6V,,2
+Mcp3208,over-supply,CH0 CH1 CH2 CH3 CH4 CH5 CH6 CH7,,0.6V,2
+Mcp3208,absolute,CS,-0.6V,,2
+Mcp3208,over-supply,CS,,0.6V,2
+Mcp3208,absolute,DIN,-0.6V,,2
+Mcp3208,over-supply,DIN,,0.6V,2
+Mcp3208,absolute,CLK,-0.6V,,2
+Mcp3208,over-supply,CLK,,0.6V,2
+Mcp3208,absolute,DOUT,-0.6V,,2
+Mcp3208,over-supply,DOUT,,0.6V,2
+Mcp3208,operating,VDD,2.7V,5.5V,3
+# "0.25 V to VDD"; VDD is 5.5 V at most
+Mcp3208,operating,VREF,0.25V,5.5V,2
+# no recommended current; test current of VOL and VOH, 1 mA, VDD = 4.5 V, page 3
+Mcp3208,max,DOUT,,1mA,3
+# page 1 and the electrical characteristics; the table on page 4 says 125 C
+Mcp3208,ambient,,-40C,85C,2
+Mcp3208,theta-ja,,,86.1C/W,4
+# without a word of the model
+Mcp3208,esd-hbm,,,4kV,2
+# what the document does not say
+Mcp3208,junction,,,,-

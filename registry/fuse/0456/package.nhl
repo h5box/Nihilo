@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Very fast fuse for the main current of a battery of 48 V, 30 A, 10 x 3 mm"
+
+// Littelfuse 456 series, 27 April 2016, pages 1 to 3.
+part Fuse0456030 {
+    class fuse
+    brief "0456030.ER, 30 A, very fast, breaks 500 A at 72 V"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // Cold. The simulated one does not blow: whatever is more than its rating is told. A real one carries 30 A for 4 hours
+    // at least and 60 A for 60 seconds at most; 81 A2s melt it: what the capacitors behind it take at the start has to
+    // stay well below. For long the maker wants no more than 22.5 A through it, less when it is hot.
+    model { resistor wire A B ohms 1.32mohm }
+    // 125 V is for alternating current. Direct current it breaks up to 72 V and 500 A, at 32 V 1000 A: a battery whose
+    // short circuit gives more needs another in front.
+    rating { amps 30A; volts 72V; ambient -55C..125C }
+    source {
+        maker "Littelfuse"; mpn "0456030.ER"; lcsc "C187558"
+        cpl 0deg
+        price 0.7399USD; price 0.5887USD from 10; price 0.5147USD from 30
+        price 0.4407USD from 100; price 0.3947USD from 500; price 0.3733USD from 1000
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3e32e42e137f1b474a0bdf2805510f1c.pdf"
+    }
+    // Page 3, "Recommended pad layout". The maker measures with tracks 10 mm wide of 100 um copper.
+    footprint "FUSE-10.1x3.1" {
+        pad 1 rect 3.25mm x 3.43mm at -4.675mm 0mm
+        pad 2 rect 3.25mm x 3.43mm at 4.675mm 0mm
+    }
+    body 10.08mm x 3.05mm x 3.05mm color "#e8e4d8"
+}

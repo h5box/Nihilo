@@ -18,6 +18,8 @@ part EmergencyStop {
     pin 1 A passive max 5.5A
     pin 2 B passive max 5.5A
     through A B
+    // Of a device or a machine with this part `check` asks what is dead once it is pressed.
+    param stops text "pressed"
     stimulus pressed 0 0..1 "somebody has hit it; it stays down until it is turned"
     // An estimate, as for push buttons.
     stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time the contact bounces"

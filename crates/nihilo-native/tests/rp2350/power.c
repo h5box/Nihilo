@@ -114,6 +114,36 @@ TEST(finds_a_loop_of_two_blocks) {
     expect_fault("the ROM finds no image");
 }
 
+/* DS 5.9.3.3: the block may say where the vector table lies. Programs with a header before it do so. */
+TEST(vector_table_elsewhere) {
+    enum { FIRST = 4 * RIG_VECTORS, TABLE = 0x800, STACK = 0x20040000, ENTRY = 0x10000a00 };
+    for (int kind = 0; kind < 4; kind++) {
+        rig_new();
+        uint8_t *flash = (uint8_t *)(uintptr_t)nh_firmware_of(NULL)->flash;
+        /* No table outside the memories, and none that VTOR cannot name */
+        const uint32_t at = 0x10000000 + (kind == 1 ? 0x840 : kind == 2 ? 0x10000000 : TABLE);
+        const uint32_t block[] = {0xffffded3, 0x10210142, 0x00000203, at, 0x000003ff, 0, 0xab123579};
+        const uint32_t table[] = {STACK, ENTRY | 1};
+        memset(flash, 0, FIRST); /* what stands at the beginning is no table */
+        memcpy(flash + FIRST, block, sizeof block);
+        memcpy(flash + TABLE, table, sizeof table);
+        bench_power(b, true);
+        run_for(20 * NH_MS);
+        if (kind == 1 || kind == 2) {
+            expect_fault("its block names a vector table at 0x");
+            continue;
+        }
+        no_fault();
+        CHECK(core()->vtor == at && core()->cpu.x[13] == STACK && core()->cpu.pc == ENTRY);
+        if (kind == 3) { /* The core starts anew by itself, and again from there. */
+            set(0xe000ed0c, 0x05fa0004);
+            run_for(20 * NH_MS);
+            no_fault();
+            CHECK(core()->vtor == at && core()->cpu.pc == ENTRY);
+        }
+    }
+}
+
 int main(void) {
     RUN(power_on);
     RUN(run_pin);
@@ -122,5 +152,6 @@ int main(void) {
     RUN(regulator_rests);
     RUN(needs_a_block);
     RUN(finds_a_loop_of_two_blocks);
+    RUN(vector_table_elsewhere);
     return verdict();
 }

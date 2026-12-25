@@ -1143,7 +1143,7 @@ fn param_value(arg: &Arg, unit: Option<Unit>) -> Result<ParamValue, Diag> {
 fn catalog(file: &str, text: &str) -> Result<Catalog, String> {
     // Spreadsheets like to put a byte order mark in front.
     let text = text.trim_start_matches('\u{feff}');
-    let mut lines = text.lines().enumerate().filter(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'));
+    let mut lines = nihilo_ir::lines(text).enumerate().filter(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'));
     let (_, header) = lines.next().ok_or("the catalog is empty")?;
     let mut c = Catalog { file: file.into(), columns: csv_fields(header)?, ..Default::default() };
     if let Some((_, name)) = c.columns.iter().enumerate().find(|(i, name)| c.columns[..*i].contains(name)) {
@@ -1521,6 +1521,7 @@ const RATING_WORDS: &[&str] = &[
     "standoff",
     "leaks",
     "gate",
+    "base",
     "wires",
 ];
 
@@ -1532,7 +1533,7 @@ fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
         "amps" => r.amps = Some(a.positive(Unit::Ampere)?),
         "leaks" => r.leaks_amps = Some(a.range(Unit::Ampere)?),
         "standoff" => r.standoff_volts = Some(a.positive(Unit::Volt)?),
-        "gate" => r.gate_volts = Some(a.positive(Unit::Volt)?),
+        "gate" | "base" => r.gate_volts = Some(a.positive(Unit::Volt)?),
         "peak-amps" => r.peak_amps = Some(a.positive(Unit::Ampere)?),
         "surge" => r.surge_seconds = Some(a.positive(Unit::Second)?),
         "theta-ja" => r.theta_ja = Some(a.positive(Unit::CelsiusPerWatt)?),

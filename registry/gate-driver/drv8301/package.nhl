@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Three-phase gate drivers for up to 60 V with bootstrap supplies and two current amplifiers"
+use model/flying
 use model/ignored
 use model/converter
 
@@ -8,6 +9,8 @@ use model/converter
 part Drv8301 {
     class other
     brief "TI DRV8301, three-phase gate driver for 6 V to 60 V with two current amplifiers, set over SPI, HTSSOP-56"
+    // One of a pair waits until the gate of the other is low, in both modes.
+    param keeps-apart text "GH_A GL_A; GH_B GL_B; GH_C GL_C"
     cell logic { vih 2V; vil 0.8V; absolute -0.3V..7V; max 1mA; pull 100k }
     // 2 mA are recommended.
     cell report { supply VDD_SPI; vih 2V; vil 0.8V; drive 100ohm; max 7mA }
@@ -70,7 +73,7 @@ part Drv8301 {
     // The supply of whoever listens to SDO.
     pin 49 VDD_SPI power-in operating 3V..5.5V absolute -0.3V..7V
     pin 50 51 PH power-out absolute -0.6V..65V
-    pin 52 BST_BK passive absolute -0.3V..73V
+    pin 52 BST_BK passive absolute -0.3V..73V supply PH over-supply 8V
     pin 53 54 PVDD2 power-in operating 3.5V..60V absolute -0.3V..65V
     // Open: the converter runs. It does not bear the supply.
     pin 55 EN_BUCK input vih 1.36V vil 1.11V pull 1Mohm absolute -0.3V..5V
@@ -98,6 +101,8 @@ part Drv8301 {
         supply on enabled AGND volts 0V ohms 1k
         ldo analog_rail PVDD1 AVDD AGND enabled volts 6.5V dropout_ohms 5ohm dropout_volts 0.2V limit 20mA en_volts 2V out_ohms 0.5ohm soft_start 100us
         ldo logic_rail AVDD DVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 10mA en_volts 2V out_ohms 0.5ohm soft_start 100us
+        supply lift CP1 GND volts 0V ohms 10ohm
+        resistor hold CP2 GND ohms 2.2kohm
         supply pump GVDD GND volts 0V ohms 15ohm
         supply dead DTC AGND volts 1V ohms 100k
         resistor half_ref REF AGND ohms 100k
@@ -174,6 +179,8 @@ part Drv8301 {
 part Drv8302 {
     class other
     brief "TI DRV8302, three-phase gate driver for 8 V to 60 V with two current amplifiers, set by pins, HTSSOP-56"
+    // One of a pair waits until the gate of the other is low, in both modes.
+    param keeps-apart text "GH_A GL_A; GH_B GL_B; GH_C GL_C"
     cell logic { vih 2V; vil 0.8V; absolute -0.3V..7V; max 1mA; pull 100k }
     cell report { vih 2V; vil 0.8V; drive 100ohm; max 2mA }
     // 1 to 4, 50 to 52, 55 and 56 belong to the buck converter: 1.5 A, 0.8 V at VSENSE, a Schottky diode from ground to
@@ -187,7 +194,7 @@ part Drv8302 {
     pin 5 nOCTW open-drain cell report
     pin 6 nFAULT open-drain cell report
     // To ground: 50 ns of dead time, and 3 ns more for each kiloohm, up to 150.
-    pin 7 DTC analog required
+    pin 7 DTC analog max 1mA required
     // Low: six inputs. High: INH_A, INH_B and INH_C alone.
     pin 8 M_PWM input cell logic
     // Low: a transistor with too much current is off until its next pulse. High: its phase stops until a reset.
@@ -240,7 +247,7 @@ part Drv8302 {
     // 1 megohm or 100 nF to ground.
     pin 49 BIAS analog required
     pin 50 51 PH power-out absolute -0.6V..65V
-    pin 52 BST_BK passive absolute -0.3V..73V
+    pin 52 BST_BK passive absolute -0.3V..73V supply PH over-supply 8V
     pin 53 54 PVDD2 power-in operating 3.5V..60V absolute -0.3V..65V
     // Open: the converter runs. It does not bear the supply.
     pin 55 EN_BUCK input vih 1.36V vil 1.11V pull 1Mohm absolute -0.3V..5V
@@ -265,6 +272,8 @@ part Drv8302 {
         supply on enabled AGND volts 0V ohms 1k
         ldo analog_rail PVDD1 AVDD AGND enabled volts 6.5V dropout_ohms 5ohm dropout_volts 0.2V limit 20mA en_volts 2V out_ohms 0.5ohm soft_start 100us
         ldo logic_rail AVDD DVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 10mA en_volts 2V out_ohms 0.5ohm soft_start 100us
+        supply lift CP1 GND volts 0V ohms 10ohm
+        resistor hold CP2 GND ohms 2.2kohm
         supply pump GVDD GND volts 0V ohms 15ohm
         supply dead DTC AGND volts 1V ohms 100k
         resistor half_ref REF AGND ohms 100k

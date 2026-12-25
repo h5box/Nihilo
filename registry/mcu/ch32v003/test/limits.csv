@@ -6,6 +6,7 @@ Ch32v003,operating,VDD,2.8V,5.5V,17
 # 5 V tolerant pins (FT in table 2-1).
 Ch32v003,absolute,PC1 PC2 PC5 PC6,-0.3V,5.5V,16
 # All other pins: VSS-0.3V to VDD+0.3V.
+Ch32v003,absolute,PD4 PD5 PD6 PD7 PA1 PA2 PD0 PC0 PC3 PC4 PC7 PD1 PD2 PD3,-0.3V,,16
 Ch32v003,over-supply,PD4 PD5 PD6 PD7 PA1 PA2 PD0 PC0 PC3 PC4 PC7 PD1 PD2 PD3,,0.3V,16
 # Sink 20 mA, source -20 mA, absolute maximum; 8 mA for which the logic levels are kept (p23).
 Ch32v003,max,PD4 PD5 PD6 PD7 PA1 PA2 PD0 PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7 PD1 PD2 PD3,,20mA,17

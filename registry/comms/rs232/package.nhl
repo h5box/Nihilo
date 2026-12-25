@@ -44,6 +44,8 @@ part Sp3232e {
     need decoupling VCC 100nF within 5mm
     need decoupling VP 100nF within 5mm
     need decoupling VN 100nF within 5mm
+    need decoupling C1P to C1N 100nF within 5mm
+    need decoupling C2P to C2N 100nF within 5mm
     // The second pair has no port, for it is often left alone.
     port one uart { tx T1IN; rx R1OUT }
     model {

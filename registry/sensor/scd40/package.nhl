@@ -15,8 +15,8 @@ part Scd40 {
     pin 6 GND ground
     pin 7 VDD power-in draws 205mA operating 2.4V..5.5V absolute -0.3V..6V  // draws: p4, peak, VDD 3.3V
     pin 8 DNC8 no-connect
-    pin 9 SCL input supply VDD vih 0.65 vil 0.3 over-supply 0.3V
-    pin 10 SDA open-drain supply VDD vih 0.65 vil 0.3 over-supply 0.3V drive 220ohm max 3mA
+    pin 9 SCL input supply VDD vih 0.65 vil 0.3 absolute -0.3V.. over-supply 0.3V
+    pin 10 SDA open-drain supply VDD vih 0.65 vil 0.3 absolute -0.3V.. over-supply 0.3V drive 220ohm max 3mA
     pin 11 DNC11 no-connect
     pin 12 DNC12 no-connect
     pin 13 DNC13 no-connect

@@ -188,6 +188,50 @@ TEST(crystals) {
     CHECK(strstr(bench_log(b), "no crystal"));
 }
 
+/* RM 26.3.6: a read of RTC_TR holds the calendar until RTC_DR is read. */
+static uint32_t seconds(void) {
+    enum { RTC = 0x40002800 };
+    uint32_t time = get(RTC);
+    get(RTC + 4);
+    return (time >> 4 & 7) * 10 + (time & 15);
+}
+
+/* DS table 33: up to 2 s until it runs. RM 7.1.3: a reset of the system leaves it alone, also while it starts;
+ * RM 26.3.1: 128 times 256 of its periods make a second. */
+TEST(slow_crystal) {
+    enum { SYSRESETREQ = 0x05fa0004, LSERDY = 2, FROM_LSE = 0x8101 }; /* RTCEN, RTCSEL and LSEON */
+    for (int early = 0; early < 2; early++) {
+        rig_new();
+        bench_param(b, PARAM_LSE, 32768);
+        rig_on();
+        set_bits(RCC_APB1ENR, BIT(28));
+        set_bits(PWR_CR, BIT(8));
+        set(RCC_BDCR, FROM_LSE);
+        run_for(NH_S);
+        CHECK(!(get(RCC_BDCR) & LSERDY));
+        if (early)
+            set(AIRCR, SYSRESETREQ);
+        run_for(NH_S + 50 * NH_MS);
+        CHECK(get(RCC_BDCR) == (FROM_LSE | LSERDY));
+        if (!early)
+            set(AIRCR, SYSRESETREQ);
+        run_for(NH_MS);
+        CHECK(get(RCC_BDCR) == (FROM_LSE | LSERDY));
+        /* It has begun at 2 s, so it is somewhere before the middle of its first second. */
+        CHECK(seconds() == 0);
+        run_for(7 * NH_S);
+        CHECK(seconds() == 7);
+        no_fault();
+    }
+    rig_start(); /* and without a crystal it never comes */
+    set_bits(RCC_APB1ENR, BIT(28));
+    set_bits(PWR_CR, BIT(8));
+    set(RCC_BDCR, 1);
+    run_for(3 * NH_S);
+    CHECK(!(get(RCC_BDCR) & LSERDY));
+    CHECK(strstr(bench_log(b), "LSE is switched on, but the board has no crystal"));
+}
+
 /* RM 7.3.4: a flag for each oscillator that is ready */
 TEST(interrupt) {
     rig_start();
@@ -365,6 +409,7 @@ int main(void) {
     RUN(too_fast_for_the_voltage);
     RUN(limits_of_the_pll);
     RUN(crystals);
+    RUN(slow_crystal);
     RUN(watched_crystal);
     RUN(crystal_that_nobody_watches);
     RUN(interrupt);

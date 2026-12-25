@@ -6,35 +6,39 @@ sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
 
 [packages."led/indicator"]
 version = "1.0.0"
-sha256 = "4f077223952c0b8e149126aa7cdd2e49492f607427277703699fe7034759b552"
+sha256 = "d09865fda9733020b76eda9df16de8a37090dc0a52706c3fa974c48955df5fc6"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "259a6db320dd3452b2add6a57ce0cec3cb46b8cc9a7338900141184d4636d427"
+sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "7b96f765ecb46025dea11018696ed79c1c62b8e1b11e4e5364d3acb05cdf769f"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."power/78l05"]
 version = "1.0.0"
-sha256 = "b8cbb96826bc23763f3e8b65391f08f9c26c6bb0073843d5131f9a17370470ee"
+sha256 = "1fe02bd0dfc56882fdef8201a485cd5fe9a434b5167fbf114249294754dcfe4f"
 
 [packages.rig]
 version = "1.0.0"
-sha256 = "fa5c9e898af384436f677ecf8db61d51a0e7ded6f51f73f7aee0d09bb2fda90f"
+sha256 = "71412fab786bab631632ed149dca71ddb1ffb10f8f0f3721340d5e95e1fc74e0"
 
 [packages."transistor/ao3400a"]
 version = "1.0.0"
-sha256 = "09567f59c6eb7195e1d6a9b03b7fb99ce4fe3b7b333f8dc679305e9f61ff63e2"
+sha256 = "34d28f59c2597eea8e0d17d6345a9ae530bfe8d14efc96174fa04c08997f41d7"
+
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
 
 [packages."world/bench-supply"]
 version = "1.0.0"
-sha256 = "901ec60d420d720bb1e837cb371735808e287f5ddf66898015f7f3788b3370ab"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
 
 [packages."world/terminal"]
 version = "1.0.0"
-sha256 = "39b716be2864011573320350f68a557e287aa44c8a8e3f6a09e5cd693dd43272"
+sha256 = "4cf9ec5b5dd85d5e0fc0fc49fe6c122b98627166c13b426b82cecf1f2aecc79f"
 
 [pins]
 "mcu.heat" = ["PC0"]

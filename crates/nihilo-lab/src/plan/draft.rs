@@ -111,7 +111,7 @@ pub fn candidates(
     let first = all.len();
     let b = Bench::new(good, &good.design, Room::USUAL)?;
     let (powered, amps) = powered(d, b, wires, f, relay, notes)?;
-    let limit = fitting(amps.max(states));
+    let limit = rising(good, &wires.feeds, fitting(amps.max(states)), wires.limit)?;
     for mut c in powered {
         c.after = c.after.map(|step| step + first);
         if let TestAction::Power { limit_amps, .. } = &mut c.step.action {
@@ -167,6 +167,32 @@ pub fn hungriest(d: &Design, good: &Stand, factors: &[Factor], wires: &Wires, f:
     };
     let amps = w.each(&boards, one, |_, _| None)?.into_iter().collect::<Result<Vec<f64>, Diag>>()?;
     Ok(amps.into_iter().fold(0.0, f64::max))
+}
+
+/// The same current, or as much more as every good board needs to come up. A charger whose cell is full takes next to nothing
+/// in the long run; but one that ends a little above the voltage of the cell first takes all that a small supply can give, which
+/// then stays below its voltage. The few boards of [`hungriest`] need not have that combination.
+pub fn comes_up(good: &Stand, factors: &[Factor], wires: &Wires, amps: f64, w: &mut Watch) -> Result<f64, Diags> {
+    let mut amps = amps;
+    let mut boards: Vec<usize> = (0..spread::runs(factors.len())).collect();
+    while !wires.feeds.is_empty() && fitting(amps) < wires.limit {
+        let rises = |run: &usize| {
+            let edge = |f: usize| if spread::at_high_edge(*run, f) { 1.0 } else { 0.0 };
+            let (board, room) = spread::board(&good.design, factors, false, edge);
+            let mut b = Bench::new(good, &board, room)?;
+            let power = |(net, volts): &(NetId, f64)| TestAction::Power { net: *net, volts: *volts, limit_amps: fitting(amps) };
+            Ok::<_, Diag>(wires.feeds.iter().all(|feed| b.step(&power(feed)) == Reading::Done))
+        };
+        let rise =
+            w.each_of_few("test plan: whether good boards come up", &boards, rises)?.into_iter().collect::<Result<Vec<bool>, Diag>>()?;
+        let mut rise = rise.into_iter();
+        boards.retain(|_| rise.next() == Some(false));
+        if boards.is_empty() {
+            break;
+        }
+        amps = fitting(amps);
+    }
+    Ok(amps)
 }
 
 /// What happens once the board has power, and the largest supply current of it.
@@ -256,12 +282,33 @@ pub fn spare(good: &Stand, steps: &mut [TestStep], states: f64) -> Result<(), Di
             b.idle(station::GAZE);
         }
     }
+    let set =
+        |s: &TestStep| if let TestAction::Power { net, volts, limit_amps } = s.action { Some(((net, volts), limit_amps)) } else { None };
+    let (feeds, limits): (Vec<_>, Vec<_>) = steps.iter().filter_map(set).unzip();
+    let limit = rising(good, &feeds, fitting(b.most_amps.max(states)), limits.into_iter().fold(0.0, f64::max))?;
     for s in steps {
         if let TestAction::Power { limit_amps, .. } = &mut s.action {
-            *limit_amps = fitting(b.most_amps.max(states));
+            *limit_amps = limit;
         }
     }
     Ok(())
+}
+
+/// From `limit` on the first setting of the supply of which [`HEADROOM`] is to spare while a good board gets its voltages, `most` at
+/// most: what fills capacitors or a cell for a moment hardly shows in an average.
+fn rising(good: &Stand, feeds: &[(NetId, f64)], mut limit: f64, most: f64) -> Result<f64, Diag> {
+    // A board that takes more than that all the time gets it.
+    let most = most.max(limit);
+    while limit < most {
+        let mut b = Bench::new(good, &good.design, Room::USUAL)?;
+        let mut on =
+            |&(net, volts): &(NetId, f64)| b.step(&TestAction::Power { net, volts, limit_amps: limit / HEADROOM }) == Reading::Done;
+        if feeds.iter().all(&mut on) {
+            return Ok(limit);
+        }
+        limit = fitting(limit * 1.01 / HEADROOM);
+    }
+    Ok(limit.min(most))
 }
 
 /// Setting of the supply for a board that takes `amps` at most, averaged over half a
@@ -412,4 +459,57 @@ pub fn value(measured: &str) -> f64 {
     let first = measured.split_whitespace().next().unwrap_or("").split("..").next().unwrap_or("");
     let plain = || text::number_length(first).and_then(|n| first[..n].parse().ok());
     Quantity::parse(first).ok().map(|q| q.value).or_else(plain).unwrap_or(0.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::{Project, compile};
+    use std::sync::atomic::AtomicBool;
+
+    /// A full cell is soldered to the board, and some chargers end above its voltage: 50 mA keep them busy.
+    #[test]
+    fn a_charger_with_a_full_cell_comes_up() {
+        let board = "use passive\nuse connector/header\nuse battery/tp4056\nuse my/cell\ndevice Board {\n net VBUS 5V\n net VCHG 5V\n net VBAT 4.2V\n \
+                     net GND ground\n plug: Header4\n plug.P1 -- VBUS\n plug.P2 -- GND\n plug.P3 -- VBAT\n plug.P4 -- GND\n \
+                     VBUS -- rin: PowerRes(560mΩ) -- VCHG\n VCHG -- cin: Cap(22uF, volts: 25V) -- GND\n chg: Tp4056\n chg.VCC -- VCHG\n \
+                     chg.CE -- VCHG\n chg.GND -- GND\n chg.EP -- GND\n chg.BAT -- VBAT\n VBAT -- cbat: Cap(10uF) -- GND\n \
+                     chg.PROG -- rprog: Res(3.3k) -- GND\n chg.TEMP -- GND\n cell: Lp803448\n cell.PLUS -- VBAT\n cell.MINUS -- GND\n}\n";
+        let mut p = Project::load(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/blind/hand-warmer")).unwrap();
+        p.overlay.insert(p.manifest.device.hardware.clone(), board.into());
+        let compiled = compile(&p);
+        let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
+        let good = Stand::new(&p, &d, None, &[]).unwrap();
+        let vbus = d.net_by_name("VBUS").unwrap();
+        let wires = Wires {
+            nets: Vec::new(),
+            plugs: Vec::new(),
+            others: Vec::new(),
+            pairs: Vec::new(),
+            feeds: vec![(vbus, 5.0)],
+            limit: 3.0,
+            serial: None,
+            usb: None,
+            program: Vec::new(),
+            first: Vec::new(),
+            places: Default::default(),
+        };
+        let factors = spread::factors(&d);
+        let stop = AtomicBool::new(false);
+        let mut quiet = |_: &str| {};
+        let mut w = Watch { progress: &mut quiet, cancel: &stop };
+        let up = |amps: f64| {
+            let runs = 0..spread::runs(factors.len());
+            let rises = |run: usize| {
+                let (board, room) = spread::board(&good.design, &factors, false, |f| f64::from(u8::from(spread::at_high_edge(run, f))));
+                let mut b = Bench::new(&good, &board, room).unwrap();
+                b.step(&TestAction::Power { net: vbus, volts: 5.0, limit_amps: fitting(amps) }) == Reading::Done
+            };
+            runs.clone().filter(|run| rises(*run)).count() == runs.len()
+        };
+        let long_run = hungriest(&d, &good, &factors, &wires, &[], &mut w).unwrap();
+        assert!(!up(long_run), "{long_run} A are enough: this board shows nothing");
+        let amps = comes_up(&good, &factors, &wires, long_run, &mut w).unwrap();
+        assert!(up(amps) && fitting(amps) < 1.0, "{amps} A");
+    }
 }

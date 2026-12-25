@@ -1,0 +1,5 @@
+# Lelon, series VZH, catalog 2025E3. Read by somebody who had not seen the package. Ripple current at 100 kHz and 105 C.
+part,what,pin,low,high,page
+VZH101M2ATR-1313,volts,,,100V,117
+VZH101M2ATR-1313,amps,,,450mA,117
+VZH101M2ATR-1313,ambient,,-55C,105C,115

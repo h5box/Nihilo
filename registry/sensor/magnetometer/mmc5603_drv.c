@@ -11,14 +11,14 @@ static int get(hal_i2c bus, uint8_t address, uint8_t reg, uint8_t *in, size_t n)
 
 int mmc5603_start(hal_i2c bus, uint8_t address) {
     uint8_t id;
-    hal_sleep_ms(5);
+    hal_sleep_ms(7); /* 5 ms; a sleep may be a little short */
     int e = get(bus, address, 0x39, &id, 1);
     if (!e && id != 0x10)
         e = HAL_EDATA;
     if (!e)
         e = set(bus, address, 0x1c, 0x80);
     if (!e)
-        hal_sleep_ms(20);
+        hal_sleep_ms(23); /* 20 ms after a reset */
     return e;
 }
 
@@ -26,9 +26,13 @@ int mmc5603_read(hal_i2c bus, uint8_t address, field_sample *out) {
     uint8_t in[9], status = 0;
     /* one measurement, set and reset around it */
     int e = set(bus, address, 0x1b, 0x21);
-    hal_sleep_ms(8);
-    if (!e)
+    /* 6.6 ms each way; the datasheet wants the status read until the measurement is done */
+    hal_sleep_ms(15);
+    for (int i = 0; !e && !(status & 0x40) && i < 6; i++) {
+        if (i)
+            hal_sleep_ms(2);
         e = get(bus, address, 0x18, &status, 1);
+    }
     if (!e && !(status & 0x40))
         e = HAL_ETIMEOUT;
     if (!e)

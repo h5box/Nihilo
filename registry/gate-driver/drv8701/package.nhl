@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Gate driver for one full bridge of 6 V to 45 V, for motors with brushes"
+use model/flying
 use model/ignored
 
 // After the datasheet SLVSCX5B of March 2015, revised in July 2015.
@@ -9,11 +10,13 @@ use model/ignored
 part Drv8701e {
     class other
     brief "TI DRV8701E, phase and enable, one shunt amplifier, current regulation, VQFN-24"
+    // One of a pair waits until the gate of the other is low, 7.3.7.
+    param keeps-apart text "GH1 GL1; GH2 GL2"
     cell logic { vih 1.5V; vil 0.8V; absolute -0.3V..5.75V }
     pin 1 VM power-in draws 9.5mA operating 5.9V..45V absolute -0.3V..47V  // draws: p7, nSLEEP high, VM 24V
-    pin 2 VCP power-out operating 0V..54.5V absolute -0.3V..59V required
-    pin 3 CPH passive required
-    pin 4 CPL passive required
+    pin 2 VCP power-out operating 0V..54.5V absolute -0.3V..59V supply VM over-supply 12V required
+    pin 3 CPH passive absolute -0.3V.. supply VM over-supply 12V required
+    pin 4 CPL passive absolute -0.3V.. supply VM over-supply 0V required
     pin 5 16 EP GND ground
     // The current stops rising where the voltage at SP, times 20 and plus 50 mV, reaches this one.
     // Tied to AVDD, it never does.
@@ -32,14 +35,14 @@ part Drv8701e {
     pin 14 EN input cell logic pull 115k operating 0V..5.5V
     pin 15 PH input cell logic pull 115k operating 0V..5.5V
     // At the outputs the document allows 1.2 V over VM, and 12 V over it at the high gates.
-    pin 17 GH1 passive absolute -0.3V..59V
-    pin 18 SH1 analog absolute -1.2V..48.2V
+    pin 17 GH1 passive absolute -0.3V..59V supply VM over-supply 12V
+    pin 18 SH1 analog absolute -1.2V..48.2V supply VM over-supply 1.2V
     pin 19 GL1 passive absolute -0.3V..12V
     pin 20 SN analog absolute -0.5V..1V required
     pin 21 SP analog absolute -0.5V..1V required
     pin 22 GL2 passive absolute -0.3V..12V
-    pin 23 SH2 analog absolute -1.2V..48.2V
-    pin 24 GH2 passive absolute -0.3V..59V
+    pin 23 SH2 analog absolute -1.2V..48.2V supply VM over-supply 1.2V
+    pin 24 GH2 passive absolute -0.3V..59V supply VM over-supply 12V
     need decoupling VM 100nF within 4mm
     need decoupling VM 10uF within 15mm
     need decoupling AVDD 1uF within 4mm
@@ -63,6 +66,8 @@ part Drv8701e {
         ldo low_rail VM vgls GND analog_enabled volts 9.3V dropout_ohms 0.5ohm limit 1A dropout_volts 1.6V en_volts 2V soft_start 100us
         capacitor low_store vgls GND farads 1nF
         resistor low_bleed vgls GND ohms 100k
+        supply lift CPH GND volts 0V ohms 10ohm
+        resistor hold CPL GND ohms 2.2kohm
         supply pump VCP VM volts 0V ohms 50ohm
         load h1_up VCP GH1 amps 0 volts_min 0.1V
         load h1_down GH1 SH1 amps 0 volts_min 0.1V

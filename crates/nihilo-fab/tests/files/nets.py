@@ -5,8 +5,6 @@ what was meant.
 
 Copper is followed on a picture of each side, and through every plated hole. Prints the
 pads by the piece of copper they lie on: [[[refdes, number, net as named], ..], ..]."""
-from scipy import ndimage
-
 from raster import *
 
 folder, step = sys.argv[1], float(sys.argv[2])

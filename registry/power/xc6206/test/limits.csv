@@ -1,7 +1,6 @@
 # XC6206, ETR0305_004b, no date printed
 # 200 mA is the minimum of the maximum output current (E-2) at 3.3 V; the absolute maximum is 500 mA. No theta-JA (250 mW for SOT-23), junction or ESD figures.
 # Limits that hang on another pin, or that the package has no word for:
-# Xc6206p332 absolute VOUT: -0.3V to VIN+0.3V, page 3
 # No lowest absolute voltage is printed for VIN: -0.3 V is the estimate of the package.
 part,what,pin,low,high,page
 Xc6206p332,absolute,VIN,-0.3V,7.0V,3
@@ -18,3 +17,4 @@ Xc6206p332,over-supply,VOUT,,0.3V,3
 Xc6206p332,theta-ja,,,,-
 Xc6206p332,watts,,,,-
 # depends on the case, at Ta = 25 C: SOT-23 0.25 W, SOT-89 0.5 W, TO-92 0.3 W, USP-6B 0.1 W
+Xc6206p332,absolute,VOUT,-0.3V,,3

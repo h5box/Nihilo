@@ -1,0 +1,122 @@
+# Read a second time from ST's datasheets alone, by somebody who had not seen the package.
+# Stm32g431cb: STM32G431CBT6, LQFP48, DS12589 Rev 6
+# Stm32g474rb: STM32G474RBT3, LQFP64, DS12288 Rev 6
+# Stm32g031g8: STM32G031G8U6, UFQFPN28, DS12992 Rev 4
+# The rows follow the absolute maximum ratings, but for the 3 mA of the backup domain and the ends that come from the
+# operating conditions: 5.5 V of the FT pins and 0.3 V above the supply. What the package has no place for: FT pins bear
+# the lowest supply + 4 V (operating: + 3.6 V), so 4 V without one; VREF+ stands at most 0.4 V above VDDA; ground pins
+# differ by 50 mV at most; each VDD or VSS pin carries 100 mA, all of them together 150 mA (G4).
+part,what,pin,low,high,page
+# --- STM32G431CBT6 ---
+Stm32g431cb,absolute,VDD_24 VDD_36 VDD_48 VDDA VBAT,-0.3V,4V,69
+Stm32g431cb,absolute,VREF,-0.3V,4V,69
+Stm32g431cb,operating,VDD_24 VDD_36 VDD_48,1.71V,3.6V,71
+# for the DAC; 0 V while no analog part is used, ADC or COMP: 1.62 V, OPAMP: 2.0 V, VREFBUF: 2.4 V.
+# Page 21 names 1.62 V to 3.6 V and advises to connect VDDA to VDD when it is not used.
+Stm32g431cb,operating,VDDA,1.71V,3.6V,71
+Stm32g431cb,operating,VBAT,1.55V,3.6V,71
+# as the input of the ADC's reference: equal to VDDA below VDDA = 2 V (least VDDA 1.62 V), else 2 V to VDDA; DAC: 1.71 V.
+# The document has no range for VREF+ while neither is used.
+# As the output of VREFBUF, which is off after reset, it gives at most 6.5 mA (page 140).
+Stm32g431cb,operating,VREF,1.62V,3.6V,118
+# FT, FT_a, FT_f, FT_fa, FT_fd, FT_da, FT_u (pages 51 to 60): the smaller one of VDD and VDDA + 4.0 V. Above 4 V only
+# without the internal pull-up or pull-down (note 4, page 70): after reset these pins have none.
+Stm32g431cb,absolute,PC13 PC14 PC15 PF0 PF1 PB11 PB12 PB15 PA8 PA9 PA10 PA11 PA12 PB3 PB5 PB7 PB8 PB9,-0.3V,5.5V,69 71
+# FT_f, but after reset with pull-up (PA13, PA15) or pull-down (PA14; note 5, page 60): then not above 4 V (note 4,
+# page 70). With the resistor switched off: min(VDD, VDDA) + 4.0 V as the other FT pins
+Stm32g431cb,absolute,PA13 PA14 PA15,-0.3V,4V,70
+# FT_c: 5.5 V, whatever the supply. PB4 has a pull-up after reset; the note on 4 V is not attached to this row
+Stm32g431cb,absolute,PB4 PB6,-0.3V,5.5V,69
+# TT_a: 4.0 V, whatever the supply
+Stm32g431cb,absolute,PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PB13 PB14,-0.3V,4V,69
+# TT: not above the supply by more than this, from the operating conditions
+Stm32g431cb,over-supply,PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PB13 PB14,,0.3V,71
+# PG10-NRST is the reset pin, "any other pin". It is FT only if the option bytes make it PG10, and not before they are
+# loaded (note 4, page 60)
+Stm32g431cb,absolute,PG10,-0.3V,4V,69
+# sunk or sourced by any I/O or control pin; all together 100 mA. 0.4 V are kept up to 8 mA (page 113)
+# 20 mA from outside like any pin; what the chip itself draws at a reset out of the capacitor here, no table says
+Stm32g431cb,max,PG10,,-,70
+Stm32g431cb,max,PF0 PF1 PA* PB0 PB1 PB2 PB3 PB5 PB7 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15,,20mA,70
+# FT_c: 20 mA by the same row; but the levels are only given for 2 mA (page 113)
+Stm32g431cb,max,PB4 PB6,,20mA,70
+# behind the power switch: sinks 3 mA, not to be used as a source (note 2). Table 15 would allow 20 mA
+Stm32g431cb,max,PC13 PC14 PC15,,3mA,60
+# suffix 6 at full dissipation; up to 105 C while the junction stays below 105 C
+Stm32g431cb,ambient,,-40C,85C,71
+# suffix 6; absolute maximum 150 C (page 70)
+Stm32g431cb,junction,,-40C,105C,71
+Stm32g431cb,esd-hbm,,,2kV,109
+# LQFP48, 7 x 7 mm
+Stm32g431cb,theta-ja,,,58.4C/W,190
+# --- STM32G474RBT3 ---
+Stm32g474rb,absolute,VDD_16 VDD_32 VDD_48 VDD_64 VDDA VBAT,-0.3V,4V,82
+Stm32g474rb,absolute,VREF,-0.3V,4V,82
+Stm32g474rb,operating,VDD_16 VDD_32 VDD_48 VDD_64,1.71V,3.6V,84
+# for the DAC; 0 V while no analog part is used, ADC or COMP: 1.62 V, OPAMP: 2.0 V, VREFBUF: 2.4 V
+Stm32g474rb,operating,VDDA,1.71V,3.6V,84
+Stm32g474rb,operating,VBAT,1.55V,3.6V,84
+# as the input of the ADC's reference: equal to VDDA below VDDA = 2 V (least VDDA 1.62 V), else 2 V to VDDA; DAC: 1.71 V.
+# The document has no range for VREF+ while neither is used.
+# As the output of VREFBUF, which is off after reset, it gives at most 6.5 mA (page 160).
+Stm32g474rb,operating,VREF,1.62V,3.6V,138
+# FT, FT_a, FT_f, FT_fa, FT_fda, FT_u (pages 57 to 71): the smaller one of VDD and VDDA + 4.0 V. Above 4 V only
+# without the internal pull-up or pull-down (note 4, page 83): after reset these pins have none.
+Stm32g474rb,absolute,PC13 PC14 PC15 PF0 PF1 PC0 PC2 PA2 PC4 PC6 PC7 PC8 PC9 PA8 PA9 PA10 PA11 PA12 PC10 PC11 PC12 PD2 PB3 PB5 PB7 PB8 PB9,-0.3V,5.5V,82 84
+# FT_f, but after reset with pull-up (PA13, PA15) or pull-down (PA14; note 5, page 72): then not above 4 V (note 4,
+# page 83). With the resistor switched off: min(VDD, VDDA) + 4.0 V as the other FT pins
+Stm32g474rb,absolute,PA13 PA14 PA15,-0.3V,4V,83
+# FT_c: 5.5 V, whatever the supply. PB4 has a pull-up after reset; the note on 4 V is not attached to this row
+Stm32g474rb,absolute,PB4 PB6,-0.3V,5.5V,82
+# TT_a: 4.0 V, whatever the supply. Not the same pins as on the STM32G431: PA2 is FT_a here, PB11, PB12, PB15 are TT_a
+Stm32g474rb,absolute,PC1 PC3 PA0 PA1 PA3 PA4 PA5 PA6 PA7 PC5 PB0 PB1 PB2 PB10 PB11 PB12 PB13 PB14 PB15,-0.3V,4V,82
+# TT: not above the supply by more than this, from the operating conditions
+Stm32g474rb,over-supply,PC1 PC3 PA0 PA1 PA3 PA4 PA5 PA6 PA7 PC5 PB0 PB1 PB2 PB10 PB11 PB12 PB13 PB14 PB15,,0.3V,84
+# PG10-NRST is the reset pin, "any other pin". It is FT only if the option bytes make it PG10, and not before they are
+# loaded (note 4, page 72)
+Stm32g474rb,absolute,PG10,-0.3V,4V,82
+# sunk or sourced by any I/O or control pin; all together 100 mA. 0.4 V are kept up to 8 mA (page 130)
+# 20 mA from outside like any pin; what the chip itself draws at a reset out of the capacitor here, no table says
+Stm32g474rb,max,PG10,,-,83
+Stm32g474rb,max,PF0 PF1 PA* PB0 PB1 PB2 PB3 PB5 PB7 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15 PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7 PC8 PC9 PC10 PC11 PC12 PD2,,20mA,83
+# FT_c: 20 mA by the same row; but the levels are only given for 2 mA (page 130)
+Stm32g474rb,max,PB4 PB6,,20mA,83
+# behind the power switch: sinks 3 mA, not to be used as a source (note 2). Table 15 would allow 20 mA
+Stm32g474rb,max,PC13 PC14 PC15,,3mA,72
+# suffix 3 at full dissipation
+Stm32g474rb,ambient,,-40C,125C,84
+# suffix 3; absolute maximum 150 C (page 83)
+Stm32g474rb,junction,,-40C,130C,84
+Stm32g474rb,esd-hbm,,,2kV,126
+# LQFP64, 10 x 10 mm
+Stm32g474rb,theta-ja,,,47.9C/W,228
+# --- STM32G031G8U6 --- (one pin VDD/VDDA; this package has neither VBAT nor VREF+)
+Stm32g031g8,absolute,VDD,-0.3V,4V,45
+# 1.7 V releases the reset, then it works down to the power-down reset (note 1, page 47); ADC: 1.62 V, VREFBUF: 2.4 V
+Stm32g031g8,operating,VDD,1.7V,3.6V,46
+# FT, FT_a, FT_ea, FT_f, FT_fa (pages 36 to 39): VDD + 4.0 V. Above 4 V only without the internal pull-up or pull-down
+# (note 2): after reset these pins have none. While the ADC uses an FT_a pin: 4 V (note 3). With the diode of an FT_ea
+# pin (PA1, PA3, PA5, PA6, PB0, PB1) switched on, 5 mA flow at 2 V above VDD at most (page 72)
+Stm32g031g8,absolute,PC14 PC15 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PA8 PC6 PA11 PA12 PA15 PB3 PB4 PB5 PB6 PB7 PB8,-0.3V,5.5V,45 46
+# FT_ea and FT_a, but after reset with pull-up (PA13) or pull-down (PA14; note 5, page 39): then not above 4 V (note 2).
+# With the resistor switched off: VDD + 4.0 V as the other FT pins
+Stm32g031g8,absolute,PA13 PA14,-0.3V,4V,45
+# PF2-NRST is the reset pin (RST) after reset, "any other pin"; as GPIO it is FT (note 3, page 39)
+Stm32g031g8,absolute,PF2,-0.3V,4V,45
+# RST: likewise
+Stm32g031g8,over-supply,PF2,,0.3V,46
+# sunk or sourced by any I/O or control pin; all together 80 mA. 0.4 V are kept up to 8 mA (page 74)
+# 15 mA from outside like any pin; what the chip itself draws at a reset out of the capacitor here, no table says
+Stm32g031g8,max,PF2,,-,45
+Stm32g031g8,max,PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PA8 PC6 PA13 PA14 PA15 PB3 PB4 PB5,,15mA,45
+# FT_f and FT_fa: 15 mA sourced, but 20 mA sunk; the smaller one holds in both directions
+Stm32g031g8,max,PA11 PA12 PB6 PB7 PB8,,15mA,45
+# behind the power switch: sinks 3 mA, not to be used as a source (note 1); page 74: sourced at most 3 mA together
+Stm32g031g8,max,PC14 PC15,,3mA,39
+# suffix 6 at full dissipation
+Stm32g031g8,ambient,,-40C,85C,46
+# suffix 6; absolute maximum 150 C (page 46)
+Stm32g031g8,junction,,-40C,105C,47
+Stm32g031g8,esd-hbm,,,2kV,69
+# UFQFPN28, 4 x 4 mm
+Stm32g031g8,theta-ja,,,83C/W,119

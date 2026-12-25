@@ -914,7 +914,8 @@ firmware of all units, their cables and what the motors move; nets and terminals
 their unit in front, as in `--wave tip/V5`. It writes what the joints did to
 `build/sim/SCENARIO/motion.csv`, with angles in radians, and an expectation that nothing can judge
 makes a scenario `NOT JUDGED`. `expect temperature` lays out the board of the part, and tells how hot
-the part gets if the scenario goes on for good. `nihilo view` shows every scenario as a film in `build/view.html`.
+the part gets if the scenario goes on for good. `nihilo view` shows every scenario as a film in `build/view.html`,
+with the links as the solids of their `body`; `nihilo sim --frames` writes the film of each to `build/sim/SCENARIO/film.html`.
 
 `nihilo redteam` plays every scenario again and cuts each cable and each wire, opens each cable for 10 ms, holds each joint that
 moves and presses each stop, always while a joint is at its fastest. No joint may be faster than its `speed` or get more than its
@@ -1011,7 +1012,7 @@ for good in `rating { amps 500mA }`.
 | `supply VDD` | the pin that powers this input/output cell |
 | `operating 3V..3.6V` | recommended voltage at the pin; for `power-out` the output voltage, for `output` and `bidir` what it gives. `operating 3V..4.2V per cells` multiplies it by a parameter of the part |
 | `absolute -0.3V..6V` | absolute maximum against ground |
-| `over-supply 0.3V` | absolute maximum above the cell's own supply; also means there are clamp diodes |
+| `over-supply 0.3V` | absolute maximum above the cell's own supply. Up to 1 V it also means that a diode leads from the pin to that supply; a pin that stands more above it, as that of a charge pump or a bootstrap, has none in the simulation |
 | `vih 0.7`, `vih 1.4V`, `vih 0.22 0.956V` | guaranteed-high level: share of the supply, fixed, or both added; `vil` alike |
 | `drive 40ohm`, `pull 45k` | output and internal pull resistance |
 | `max 20mA`, `leakage 1uA`, `capacitance 5pF` | current it may deliver, what flows into it at most, what it adds to its net. The gate of a transistor leaks nothing in the simulation: there the worst case is that it keeps its charge |
@@ -1135,9 +1136,11 @@ Parameters that the search behind a stop reads, or columns of these names; sever
 
 | parameter | what the part does |
 |---|---|
+| `stops text "pressed"` | it is there to stop what it belongs to, and this stimulus presses it: without a promise for that `check` says J039 |
 | `low-while-low text "Y: A B"` | holds its output `Y` low while `A` or `B` is low |
 | `inverts text "Y: A"` | `Y` is always the opposite of `A` |
 | `open-while-low text "VIN VOUT: ON"` | nothing flows between `VIN` and `VOUT` while `ON` is low, but through the diodes of its model |
+| `keeps-apart text "GHA GLA; GHB GLB: MODE DVDD"` | never opens the transistors at `GHA` and `GLA` together, whatever its inputs have; nor `GHB` and `GLB`, unless `MODE` is joined with `DVDD`. Only for a chip whose datasheet promises that: two drivers in one case do not |
 | `contacts text "COM NO: COIL1 COIL2"` | joins `COM` and `NO` only while there is a voltage between `COIL1` and `COIL2` |
 | `releases voltage 2.4V` | the voltage of the coil below which these contacts have surely opened; 0.1 V if nobody says |
 | `pumps text "VCP: VM CPL CPH"` | lifts `VCP` above `VM` by a pump of its own; the capacitors from `VCP` to `VM` and from `CPL` to `CPH` belong to it. Several outputs may stand before the colon: `VCAP GATE: VS` |
@@ -1203,7 +1206,7 @@ model {
 | `load` | plus minus | `amps`, `volts_min` (1) |
 | `bridge` | high mid low | `duty` (0), `hertz`, `ron_high`, `ron_low`, `vf` (0.8) of the body diodes at 1 A, `dead` (0) in seconds, `on` (1): with 0 both switches are open |
 | `pmsm` | u v w | `ohms`, `henries` from terminal to star point, `kt` in N m for each ampere of amplitude in the phases, `poles`: north and south, so twice the pairs |
-| `dcmotor` | a b | `ohms`, `henries`, `kt` in N m/A, which is also V s/rad. A motor turns the one pin of its part that has `port NAME shaft { shaft PIN }`; its model says with `nh_inertia` what that weighs |
+| `dcmotor` | a b | `ohms`, `henries`, `kt` in N m/A, which is also V s/rad. A motor turns the one pin of its part that has `port NAME shaft { shaft PIN }`; its model says with `nh_inertia` what that weighs, and `param inertia` at the shaft, or `param rotor` before `param gear`, says it to those who write files |
 | `npn`, `pnp` | collector base emitter | `is`, `bf`, `br` (1), `vaf` (0 = none), `rb` (0), `cbe` (0), `cbc` (0), `tc_v` (-2mV) |
 | `opamp` | plus minus out vcc vee | `gain` (1e5), `gbw`, `slew` (0 = no limit) in V/s, `vos` (0), `ib` (0), `ohms` (10) of the output, `low` and `high` (0): how far it stays from vee and vcc, `amps` (0 = what `ohms` allows), `iq` (0) |
 | `sense` | plus minus out ref vcc vee | the same with a `gain` that has to be given; `gbw` is its bandwidth times `gain`; `out` is measured from `ref` |
@@ -1361,7 +1364,8 @@ rectifier, tested with half a sine wave so long: a shorter pulse may be higher, 
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
 theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `charge-ambient 0C..45C` (of a cell: where it may be charged), `esd-hbm 2kV` (a charged person touches a pin of
 the bare part) `standoff 5V` (of a surge clamp: the highest voltage at which it does nothing), `gate 20V`
-(how far the gate of a field-effect transistor may stand from its source, either way: C073, S003), `esd-contact 8kV` (a protected contact, IEC 61000-4-2),
+(how far the gate of a field-effect transistor may stand from its source, either way: C073, S003), `base 6V` (how far the
+base of a bipolar transistor may be pulled backwards against its emitter: S003), `esd-contact 8kV` (a protected contact, IEC 61000-4-2),
 `esd-bus 12kV` (the same discharge into the pins of a transceiver for wires that lead outside, those that may go below -1 V: they bear it
 themselves and protect nothing beside them) and
 `leaks 0.22uA..40uA` (what a typical diode lets through backwards at some 5 V, at 25 °C and at 100 °C: C072).

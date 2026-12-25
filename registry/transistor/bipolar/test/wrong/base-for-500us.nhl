@@ -1,0 +1,31 @@
+// S003
+// The emitter of a BC847C, which bears 6 V, is lifted to 15 V for 0.5 ms while its base is on ground.
+use passive
+use transistor/bipolar
+use world/bench-supply
+
+device BaseFor500us {
+    net V5 5V
+    net GND ground
+    q: Bc847c
+    q.C -- load: Res(10k) -- V5
+    q.B -- GND
+    q.E -- down: Res(1k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- V5
+        main.N -- GND
+        spark: BenchSupply
+        spark.P -- q.E
+        spark.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario pulse for 30ms {
+    set main.volts 5V
+    set spark.volts 0V
+    at 12.2ms set spark.volts 15V
+    at 12.7ms set spark.volts 0V
+    expect volts V5 4.5V..5.5V from 5ms
+}

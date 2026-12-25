@@ -1,0 +1,23 @@
+# R+O (Zhuhai Hongjiacheng), SMBJ series, Rev 2.0, for SMBJ14A; Littelfuse SMBJ series for SMBJ24CA
+part,what,pin,low,high,page
+Smbj14a,amps,,,,-
+Smbj14a,peak-amps,,,25.86A,2
+Smbj14a,volts,,,,-
+Smbj14a,watts,,,,-
+Smbj14a,theta-ja,,,100C/W,1
+Smbj14a,junction,,-55C,150C,1
+Smbj14a,ambient,,,,-
+Smbj14a,esd-hbm,,,,-
+Smbj14a,esd-contact,,,30kV,1
+Smbj14a,standoff,,,14V,2
+Smbj24ca,amps,,,,-
+Smbj24ca,peak-amps,,,15.5A,2
+Smbj24ca,volts,,,,-
+Smbj24ca,watts,,,,-
+Smbj24ca,theta-ja,,,100C/W,1
+# Operating; -65 to 175 C in store.
+Smbj24ca,junction,,-65C,150C,1
+Smbj24ca,ambient,,,,-
+Smbj24ca,esd-hbm,,,,-
+Smbj24ca,esd-contact,,,30kV,1
+Smbj24ca,standoff,,,24V,2

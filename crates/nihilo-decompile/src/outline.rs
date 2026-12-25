@@ -141,22 +141,35 @@ pub fn find(image: Option<&Image>, copper: Rect, pads: &[Point], holes: &[Hole],
     let ring = &board.inside[0].outer;
     match rounded(ring, r) {
         Some(corner) => outline.corner = corner,
-        None => match edges::corners(ring) {
-            Some((min, mut spec)) => {
-                if edges::milled(&mut spec) {
-                    notes.push(Diag::note(
-                        "D008",
-                        "sharp inner corners of the outline get the radius of the cutter, as they had on the board",
-                    ));
+        None => {
+            match edges::corners(ring) {
+                Some((min, mut spec)) => {
+                    if edges::milled(&mut spec) {
+                        notes.push(Diag::note(
+                            "D008",
+                            "sharp inner corners of the outline get the radius of the cutter, as they had on the board",
+                        ));
+                    }
+                    let narrow = nihilo_geom::edge::unmilled(&spec);
+                    if !narrow.is_empty() {
+                        let at = narrow.iter().map(|i| format!("{}, {} mm", spec.outline[*i].x_mm, spec.outline[*i].y_mm));
+                        let text = format!(
+                            "the outline has inner corners with less room than the cutter of 1 mm needs: {}",
+                            at.collect::<Vec<_>>().join("; ")
+                        );
+                        notes.push(Diag::warning("D008", text).help(
+                            "the source has them as drawn, and `nihilo check` refuses them (C030): widen them, or leave a corner out",
+                        ));
+                    }
+                    (outline.min, outline.width, outline.height) = (min, spec.width_mm, spec.height_mm);
+                    outline.corners = spec.outline;
                 }
-                (outline.min, outline.width, outline.height) = (min, spec.width_mm, spec.height_mm);
-                outline.corners = spec.outline;
+                None => notes.push(
+                    Diag::warning("D008", "lines and arcs do not describe this outline; the source holds the rectangle around it")
+                        .help("change the outline in the files for the factory before you order, or accept the larger board"),
+                ),
             }
-            None => notes.push(
-                Diag::warning("D008", "lines and arcs do not describe this outline; the source holds the rectangle around it")
-                    .help("change the outline in the files for the factory before you order, or accept the larger board"),
-            ),
-        },
+        }
     }
     if board.parts > 1 {
         let text = format!("lines divide the outline into {} areas, as in a panel; the board is taken as a whole", board.parts);
@@ -407,6 +420,22 @@ mod tests {
         assert!(told(&open).1.contains("gaps"));
         let line = lines(&[(15.0, 0.0, None), (15.0, 30.0, None)]);
         assert!(told(&(square(0.0, 0.0, 30.0) + &line)).1.contains("2 areas"));
+    }
+
+    /// Two sides of a step meet at a slant that is shorter than the cutter needs: this corner stays as it was drawn
+    /// and is named, and the other ones become round all the same.
+    #[test]
+    fn one_corner_without_room() {
+        let points =
+            [(0.0, 0.0), (30.0, 0.0), (30.0, 10.0), (20.0, 10.0), (20.0, 20.0), (10.1, 20.0), (10.0, 20.1), (10.0, 30.0), (0.0, 30.0)];
+        let line: Vec<_> = points.iter().chain(&points[..1]).map(|p| (p.0, p.1, None)).collect();
+        let (outline, notes) = found(&lines(&line), &[(5.0, 5.0)]);
+        let o = outline.unwrap();
+        let radius = |x: f64, y: f64| o.corners.iter().find(|c| near(c.x_mm, x) && near(c.y_mm, y)).expect("a corner").r_mm;
+        assert_eq!((radius(20.0, 10.0), radius(30.0, 10.0)), (0.5, 0.0), "{:?}", o.corners);
+        let narrow: Vec<&nihilo_ir::Diag> = notes.0.iter().filter(|n| n.message.contains("less room")).collect();
+        assert!(narrow.len() == 1 && narrow[0].code == "D008" && narrow[0].message.contains("20"), "{notes:?}");
+        assert!(!narrow[0].message.contains("20, 10 mm"), "{notes:?}");
     }
 
     #[test]

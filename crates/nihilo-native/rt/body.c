@@ -124,8 +124,12 @@ static void begin_step(nh_device *d) {
 }
 
 static void due(nh_device *d) {
+    /* A rotor that has just told its weight asks for a new step, not for another look at the same moment. */
+    bool later = d->now != body_of(d)->since;
     end_step(d);
-    record(d);
+    if (later) {
+        record(d);
+    }
     begin_step(d);
 }
 

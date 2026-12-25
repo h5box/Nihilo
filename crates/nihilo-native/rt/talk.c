@@ -2400,6 +2400,7 @@ void nh_listen(nh_part *p, int port, const nh_msg *as) {
     t->set = as != NULL;
     if (!as) {
         t->taking = false;
+        talk_next(d);
         return;
     }
     t->as = *as;

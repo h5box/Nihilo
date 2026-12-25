@@ -32,7 +32,7 @@ soon as it is green, the first within ninety minutes.
 
 ## Then
 
-- Group 1 of the list, `plan/lists/parts-base.txt`.
+- Group 1 of the list of parts.
 - `check` learns what the new interfaces need: a select line that is defined while the chip sleeps, the
   two terminating resistors of CAN and the bias of RS-485, a pull-up on a half-duplex wire, a gate that is
   held off until its driver lives, bootstrap capacitors, load capacitors of a crystal, current through
