@@ -312,9 +312,12 @@ pub fn format_si(value: f64, unit: Unit) -> String {
         return format!("{}{unit_text}", trim(value));
     }
     let mag = value.abs();
-    // It may count something or name it, and four digits are not enough for a name.
+    // It may name something, and a name needs all its digits: 4617. Where `k` says the same and is no longer, it stays: 2k.
     if unit == Unit::One && (1e3..1e6).contains(&mag) && value.fract() == 0.0 {
-        return format!("{value}");
+        let (whole, short) = (format!("{value}"), trim(value / 1e3));
+        if short.len() >= whole.len() || format!("{short}e3").parse() != Ok(value) {
+            return whole;
+        }
     }
     let steps = [(1e9, "G"), (1e6, "M"), (1e3, "k"), (1.0, ""), (1e-3, "m"), (1e-6, "u"), (1e-9, "n"), (1e-12, "p")];
     for (scale, prefix) in steps {
@@ -406,6 +409,10 @@ mod tests {
     #[test]
     fn a_plain_number_that_may_be_a_name_keeps_its_digits() {
         for (value, text) in [(4617.0, "4617"), (22336.0, "22336"), (-65535.0, "-65535"), (999.0, "999")] {
+            assert_eq!(format_si(value, Unit::One), text);
+        }
+        // As attacks are called: `stimulus fork.gap at 2k`.
+        for (value, text) in [(2000.0, "2k"), (1500.0, "1.5k"), (-36e3, "-36k"), (100e3, "100k"), (36250.0, "36250")] {
             assert_eq!(format_si(value, Unit::One), text);
         }
         assert_eq!((&format_si(2.5e6, Unit::One)[..], &format_si(4617.0, Unit::Ohm)[..]), ("2.5M", "4.617k\u{3a9}"));
