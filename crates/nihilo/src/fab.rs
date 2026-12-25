@@ -310,7 +310,7 @@ fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Cove
     }
     // The board is no worse for it, and `nihilo fab` says it as an error.
     let first = |why: Diags| why.0.first().map_or(String::new(), |x| x.message.clone());
-    let (firmware, image) = crate::stages::built(s, found).map_err(first)?;
+    let (firmware, image) = crate::stages::built(s, found, w).map_err(first)?;
     let plan = planned(s, &image, l, &firmware, w).map_err(first)?;
     let c = covered(s, &image, l, &plan, &firmware, w).map_err(first)?;
     found.extend(Diags(plan.notes));

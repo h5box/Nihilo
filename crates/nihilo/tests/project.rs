@@ -1184,6 +1184,10 @@ fn currents_of_a_run_move_the_board_and_nothing_else() {
     let made = run(&["fab", "--effort", "1"]);
     assert_eq!(["redteam", "attacks"].map(kept), before);
     assert!(note(&made).is_some_and(|help| help.contains("`net VIN 12V amps 10A`")), "{made:#}");
+    // Nor is a scenario played twice, whichever of the two comes first.
+    let played = run(&["sim", "--exact"]);
+    let names = |v: &serde_json::Value, of: &str| v["result"][of].as_array().unwrap().len();
+    assert!(names(&played, "kept") > 0 && names(&played, "kept") == names(&played, "runs"), "{played:#}");
     let draft = run(&["fab", "--draft", "--effort", "1"]);
     assert!(note(&draft) == note(&made) && draft["result"]["currents_known"] == true, "{draft:#}");
     // Another source may be about other currents.

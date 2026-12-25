@@ -5,7 +5,7 @@
 //! has the list.
 
 use crate::Context;
-use crate::stages::{built, hex, sound};
+use crate::stages::{building, built, hex, sound};
 use nihilo_ir::machine::{Joint, JointKind, Machine};
 use nihilo_ir::{Design, Diag, Diags, Fidelity, NetId, PartId};
 use nihilo_lang::{Found, Project, compile_machine};
@@ -139,8 +139,7 @@ impl Server {
         let (design, session, stand) = match Found::load(&ctx.dir)? {
             Found::Device(_) => {
                 let s = sound(ctx)?.map_err(|o| o.diags)?;
-                ctx.watch().say("building the simulator");
-                let (_, image) = built(&s, &mut Diags::default())?;
+                let (_, image) = built(&s, &mut Diags::default(), &mut ctx.watch())?;
                 let options = SessionOptions { fidelity, nodes: 1, chain: None };
                 let session = Session::start(&image, &s.design, &options)?;
                 (s.design, session, None)
@@ -151,9 +150,8 @@ impl Server {
                     let of_devices = c.devices.into_iter().flat_map(|u| u.compiled.diags.0);
                     return Err(Diags(c.diags.0.into_iter().chain(of_devices).filter(|d| d.is_error()).collect()));
                 };
-                ctx.watch().say("building the simulator");
                 let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
-                let stand = Stand::build(&machine, &p.root, &projects)?;
+                let stand = building("building the simulator", &mut ctx.watch(), || Stand::build(&machine, &p.root, &projects))?;
                 let session = stand.start(fidelity)?;
                 (stand.whole.design.clone(), session, Some(stand))
             }

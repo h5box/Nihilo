@@ -10,7 +10,7 @@ use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lab::{RedteamOptions, Watch, coverage, play, redteam_kept, test_plan};
 use nihilo_lang::{Project, closest};
-use nihilo_native::{Firmware, Image, RunOptions, Window, build_firmware, build_with, windows};
+use nihilo_native::{Firmware, Image, RunOptions, Window, build_firmware, build_with, cc, windows};
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -97,13 +97,27 @@ impl Sound {
 }
 
 /// Firmware and simulator. What the compiler warns of goes to `found`.
-pub fn built(s: &Sound, found: &mut Diags) -> Result<(Vec<Firmware>, Image), Diags> {
-    let firmware = build_firmware(&s.project, &s.design)?;
+pub fn built(s: &Sound, found: &mut Diags, w: &mut Watch) -> Result<(Vec<Firmware>, Image), Diags> {
+    let (firmware, image) = building("building the simulator", w, || {
+        let firmware = build_firmware(&s.project, &s.design)?;
+        let image = build_with(&s.project, &s.design, &firmware);
+        Ok((firmware, image))
+    })?;
     for f in &firmware {
         found.extend(f.warnings.clone());
     }
-    let image = build_with(&s.project, &s.design, &firmware)?;
-    Ok((firmware, image))
+    Ok((firmware, image?))
+}
+
+/// Something that clang works on for a while the first time.
+pub fn building<R: Send>(what: &str, w: &mut Watch, f: impl Fn() -> Result<R, Diags> + Sync) -> Result<R, Diags> {
+    let before = cc::finished();
+    let far = || match cc::finished() - before {
+        0 => String::new(),
+        1 => ", 1 file compiled".into(),
+        n => format!(", {n} files compiled"),
+    };
+    w.during(what, f, far)?
 }
 
 /// What scenarios showed, and which of them did not have to run again.

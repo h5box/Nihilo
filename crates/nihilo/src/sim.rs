@@ -2,7 +2,7 @@
 
 use crate::check::checked_machine;
 use crate::live::{self, Lived, live};
-use crate::stages::{Played, built, by_name, played, sound, write_all};
+use crate::stages::{Played, building, built, by_name, played, sound, write_all};
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineScenario, MachineStep};
@@ -49,7 +49,8 @@ pub struct Sim {
     #[arg(long)]
     #[serde(default)]
     exact: bool,
-    /// Use the tolerances of `exact`, but the mean of such pulses: what `fab` and `redteam` do where there are any
+    /// Use the tolerances of `exact`, but the mean of such pulses: what `fab` and `redteam` do where there are any. `fab` does not
+    /// play again what has been played so, or with `exact` where a device has no such pulses, and has not changed since
     #[arg(long, conflicts_with = "exact")]
     #[serde(default)]
     fine: bool,
@@ -106,9 +107,8 @@ impl Sim {
         let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
         let waves = by_name("net", &self.wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
 
-        ctx.watch().say("building the simulator");
         let mut found = Diags::default();
-        let image = match built(&s, &mut found) {
+        let image = match built(&s, &mut found, &mut ctx.watch()) {
             Ok((_, image)) => image,
             // Errors in the firmware are findings like any other.
             Err(diags) => return Ok(s.outcome(diags)),
@@ -128,10 +128,20 @@ impl Sim {
             return Ok(crate::Outcome { text, result, ..s.outcome(found) });
         }
         let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &d.scenarios[i]).collect();
-        let options = RunOptions { waves, frames_every: self.frames.then_some(LOOK_EVERY) };
         let fidelity = self.fidelity();
+        let mut options = RunOptions { waves: waves.clone(), frames_every: self.frames.then_some(LOOK_EVERY) };
+        if fidelity != Fidelity::Fast {
+            // As `fab` plays them, which then need not do it again.
+            options = crate::view::recording(d);
+            options.waves.extend(waves.iter().filter(|w| !options.waves.contains(w)).copied().collect::<Vec<_>>());
+        }
         let Played { mut runs, kept } = played(&s, &image, &scenarios, fidelity, &options, &mut found, &mut ctx.watch());
         for n in runs.iter_mut().flat_map(|r| &mut r.nodes) {
+            n.waves.retain(|w| waves.contains(&w.net));
+            n.waves.sort_by_key(|w| waves.iter().position(|net| *net == w.net));
+            if !self.frames {
+                n.frames.clear();
+            }
             only_changes(&mut n.frames);
         }
 
@@ -472,9 +482,8 @@ pub fn told_from_here(c: &CompiledMachine, m: &Machine, whole: &Design, x: &mut 
 
 /// The simulator of a machine, or what is wrong with its firmware.
 pub fn stand(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -> Result<Stand, Diags> {
-    ctx.watch().say("building the simulator");
     let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
-    Stand::build(m, root, &projects).map_err(|mut wrong| {
+    building("building the simulator", &mut ctx.watch(), || Stand::build(m, root, &projects)).map_err(|mut wrong| {
         for d in &mut wrong.0 {
             let unit = d.subject.first().cloned().unwrap_or_default();
             from_here(c, m, &unit, &mut d.span);

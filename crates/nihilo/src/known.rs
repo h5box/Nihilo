@@ -67,8 +67,11 @@ impl Known {
         if d.scenarios.is_empty() {
             return;
         }
-        w.say("building firmware and simulator");
-        let made = built(s, &mut self.found);
+        let made = built(s, &mut self.found, w);
+        if fidelity != Fidelity::Fast {
+            let how = if fidelity == Fidelity::Fine { "--fine" } else { "--exact" };
+            w.say(format!("playing all scenarios with the finer tolerances of `sim {how}`, except those that this has played before"));
+        }
         let Some((firmware, image)) = take(made, &mut self.found) else { return };
         self.firmware = firmware;
         let all: Vec<&Scenario> = d.scenarios.iter().collect();
