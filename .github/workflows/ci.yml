@@ -36,8 +36,8 @@ jobs:
       - run: rustup toolchain install 1.89.0 --profile minimal
       - run: cargo +1.89.0 check --workspace --locked
 
-  # Many branches at a time share the machines, so each tests what it touched. The merge train
-  # tests everything, and nothing gets into the main line without it.
+  # Many branches at a time share the machines, so each tests what it touched. The main line, where they
+  # are merged, tests everything, and nothing gets into `main` without it.
   parts:
     if: ${{ !startsWith(github.event.head_commit.message, 'WIP') }}
     runs-on: ubuntu-24.04
@@ -54,10 +54,10 @@ jobs:
           BRANCH: ${{ github.event_name == 'pull_request' && 'main' || github.ref_name }}
         run: |
           matrix=$(python3 .github/parts.py "$BRANCH" origin/claude/trusting-ride-beymu0)
-          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=claude/nihilo-campaigns&status=success"
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=claude/trusting-ride-beymu0&status=success"
           for commit in $(git rev-list --no-walk HEAD HEAD^@); do
             if git diff --quiet "$commit" HEAD -- . ':!plan' && [ "$(gh api "$runs&head_sha=$commit" --jq .total_count)" -gt 0 ]; then
-              echo "The merge train has tested $commit, and nothing else has changed but the plan."
+              echo "The main line has tested $commit, and nothing else has changed but the plan."
               matrix='{"include": []}'
             fi
           done
@@ -99,8 +99,8 @@ jobs:
           sudo apt-get update
           # llvm-18 has the disassembler: without it nothing is compared with QEMU either.
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 \
-            ngspice atlc qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos gerbv poppler-utils \
-            libsdl2-2.0-0 libslirp0 libpixman-1-0
+            ngspice atlc qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos kicad-footprints gerbv \
+            poppler-utils libsdl2-2.0-0 libslirp0 libpixman-1-0
           sudo tools/qemu-esp.sh
           python3 -m venv .venv
           .venv/bin/pip install -r tools/python.txt
@@ -112,12 +112,12 @@ jobs:
       # Large, and only some parts ask them. Branches go without: there it is one part that has
       # another name.
       - uses: actions/cache@v5
-        if: ${{ startsWith(matrix.part, 'simulator') || matrix.part == 'program' }}
+        if: ${{ startsWith(matrix.part, 'simulator') || matrix.part == 'program' || matrix.part == 'whole arm' }}
         with:
           path: ~/lerobot
           key: lerobot-${{ hashFiles('tools/lerobot.txt') }}
       - name: LeRobot for the bus servo and the arm
-        if: ${{ startsWith(matrix.part, 'simulator') || matrix.part == 'program' }}
+        if: ${{ startsWith(matrix.part, 'simulator') || matrix.part == 'program' || matrix.part == 'whole arm' }}
         run: |
           python3 -m venv .venv-lerobot
           .venv-lerobot/bin/pip install --cache-dir ~/lerobot -r tools/lerobot.txt
@@ -149,7 +149,7 @@ jobs:
             command -v "$program"
           done
           /opt/nihilo-qemu-esp/bin/qemu-system-riscv32 --version
-          ls -d /usr/share/kicad/demos
+          ls -d /usr/share/kicad/demos /usr/share/kicad/footprints
           /usr/bin/python3 -c 'import pcbnew'
           .venv/bin/python -c 'import gerbonara, mujoco, networkx, numpy, OCP, PIL, scipy, skfem, trimesh'
           node -e "require('fs').accessSync(require('playwright').chromium.executablePath())"
@@ -168,7 +168,8 @@ jobs:
         if: ${{ !cancelled() && matrix.part != 'what it touched' }}
         shell: bash
         run: |
-          if grep -aE '^(skipped|not tried): |(is|are) not installed' tests.log | sort | uniq -c; then
+          if grep -aE '^(skipped|not tried|not compared): |(is|are) not installed|nothing (was )?(tested|compared|checked)|^no (gcc|ngspice|qemu|KiCad)' tests.log |
+            sort | uniq -c; then
             echo "::error::${{ matrix.part }}: tests went without what they compare with"
             exit 1
           fi

@@ -6,7 +6,7 @@ commit that settles it.
 
 In each part the dearest wrong answer comes first. "Run": seen with the program of the tenth train. "Read": seen in our code, or in the maker's document. "Not checked": we have not read that document.
 Where no place is named it is the `package.nhl` of the part. Line numbers are those of 25 December and may have moved.
-Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 05-19, 05-22, 06-42, 06-43, 06-48, 06-49, 10-15, 10-19 and parts of 05-24, 09-36, 10-14, 10-16 (first-train.md).
+Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 05-19, 05-22, 10-15, 10-19 and parts of 05-24, 09-36, 10-14, 10-16 (first-train.md).
 
 ## boards
 - 07-9: where a strong net goes down through a field of vias, webs of ground of 0.10 mm stay between them, and `fab` refuses its own board (F014): BSC014N06NS with tracks of 0.15 mm. `barriers` in crates/nihilo-fab/src/layout/pour.rs:197. Run. Nothing wrong is ordered.
@@ -18,13 +18,11 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 
 ## simulation
 - 05-25: the voltage limits of `passive` pins are judged in no run: 24 V at the gate pin of an FS8205A for 10 V, 24 V at CELL of a MAX17048 for 12 V, all green. crates/nihilo-native/src/session/report.rs:217. Run. A transistor with `gate` in its rating is judged.
-- Models of parts take `sin()`, `exp()`, `pow()`, `hypot()`, `log()`, `atan2()` and their like from the system, some 60 lines in 30 packages of `registry` and in `rt/nh_bodies.c`, where `rt/nh_math.h` has its own with the same bits everywhere. So `examples/arm6` moves differently on macOS (up to 0.003°, the blow on a gear 26.3 for 27.2 Nm) and three scenarios of `examples/arm-driver` on Windows. The comparison of the systems in `.github/workflows/platforms.yml` stays red until it is cured, and without it `release.yml` makes no release. Run on GitHub, 25 December. Tried by hand: with the functions of `nh_math.h` in `encoder/magnetic`, `motor/brushless`, `passive/ntc` and `servo/sts3215` the scenario `cable-cut` stays green and the joints stand up to 0.007° elsewhere, so last digits are enough to explain it.
 - 05-24: a pin that bears less than -1 V gets no clamp in the circuit and still counts as protected, so its lower limit is never looked at: -24 V at an input of the INA240 for -6 V, green. crates/nihilo-native/src/circuit/plan.rs:1477, judge.rs:116. Run. The red team's half waits for the first train.
 - 05-26: of a part with several elements only the first is judged for volts and amps: 48 V at the second transistor of an AO4606 for 30 V, green. plan.rs:439. Run. LIMITS.md says so.
 - 05-28: `max` of a supply output, a supply input, an analog or a ground pin is compared with nothing: 33 mA out of V3 of a CH343P for 10 mA, green. plan.rs:1420, judge.rs:117. Run.
 - 02-3: `redteam first` takes minutes where a scenario does, because `late` in crates/nihilo-lab/src/redteam/lists.rs:104 waits for the end of the longest one. Read. Costs time only.
 - The volts of a net are never held against what the source says of it: 4.33 V on `net V3V3 3.3V` pass `check` and `sim`.
-- The report of `sim` differs between Windows and Linux in the last digits for three of 23 scenarios of `examples/arm-driver` (average current from the ninth digit on); all files are the same. C models and rt/nh_bodies.c (lines 425, 467, 470: `hypot`) take their mathematics from the system. Cure: exact functions of our own for exp, log, pow, sin, cos, atan2 and hypot in the runtime.
 - In ten step-down converters whose diode is a part of its own the fast simulation gives the diode next to no heat and the chip not all of it: both together 21 to 47 % less than `--exact` at full load, 37 to 69 % less in a short circuit (TPS54331 at full load 0.53 W for 0.91 W). Run. Mean supply currents of the IP2326 and IP5306 differ much at small currents (-35 for -12 mA, 8.9 for 2.3 mA). Of 104 test devices none changed its verdict.
 - A scenario sets a quantity and an attack sets it again: whose word counts is not decided. `examples/blind/busbar-thermometer`: without the resistor at the end of its bus and with a neighbour that shorts it, both at once, no number arrives.
 - For 24 V the red team advises `diode/smbj`, a clamp for both directions, because `clamps` (crates/nihilo-lab/src/redteam/mod.rs:950) takes the strongest and reads only the first diode of a model. On a supply that never comes the wrong way round one for one direction is better: a negative spark ends at -1 V, not at -29 V. The package holds a clamp for 14 V as well, and the advice does not say which of the two is meant.
@@ -34,7 +32,6 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 - `--test chain`, `from_nothing`, was red once on 25 December and green three times after it: cause unknown.
 
 ## chips
-- On Windows no device with an Arm chip can be simulated: `rt/nh_thumb.h` calls `fmaf()`, which `rt/windows/math.h` does not declare. Seen in the results of run 51804645728, where `sim` of `examples/joint24` and `examples/arm6` ends with S010; the group was green all the same, for only the comparison of the systems looks at what came out. Number 11 of [first-train.md](first-train.md).
 All of these refuse programs of others that are right; none makes a false green. Read in our code; what the makers' manuals say is the guest's reading, and nobody of ours has run those programs.
 - 08-23, 08-24, 08-25: programs of ESP-IDF and esp-hal stop at their start on the ESP32-C3: eFuses beyond the calibration (registry/mcu/esp32c3/soc/adc.c:62), force bits taken out of two power registers (time.c:539), `rom_i2c_*` in the ROM (core.c:169).
 - 08-30: registers of the NVIC for interrupts that a chip does not have give a fault, where Arm lets them read as 0: Klipper clears them all at its start, on every Arm chip. crates/nihilo-native/rt/nh_cortex.c:1073 and 1100.
@@ -46,6 +43,9 @@ All of these refuse programs of others that are right; none makes a false green.
 - The USB firmware of the STM32G4 reports ST's vendor number 0483: nobody may sell a product with it.
 
 ## parts
+- `check` does not add up what holds a line high where one pulls it low through a resistor: with fourteen servos on the line of `examples/arm-driver` it ends with 0, and in `sim` nobody hears a word (see robots,
+  the first). All the numbers are there: `drive`, `pull` and `vil` of the pins, the resistors between them. P004 judges the levels that a run has
+  seen, but only `fab` asks it, and nobody runs `fab` on this device. Run; P004 read.
 - 05-27: B5819W and MMBT3906 let go in their model at the very 40 V of their rating, so S003 never says that they get too much: 90 V over 100 kohm, green. Run. `diode/schottky` takes 1.2 times the rating and says why.
 - 09-36, 10-4, 10-17: limits that count from another pin are missing: TPS55288 (nine pins against VCC, ISP and ISN against VOUT), BQ76930 and BQ76940 (TS2, CAP2, VC5B against VC5X, and the same at VC10X), BQ25895 (BTST 7 V over SW). Read in TI's documents: right.
 - 10-14, 10-16, 10-23, 10-33: the same at the TPS26600 (five pins against RTN, to which its pad belongs, too), LM74700 (CATHODE 75 V over ANODE), LM74502 (SRC not above VS), BQ76952 (CP1, BREG). Read in TI's documents: right.
@@ -73,7 +73,9 @@ All of these refuse programs of others that are right; none makes a false green.
 - `walk` in crates/nihilo-lang/build.rs embeds what tests leave below `registry/`: build from a clean `registry`.
 
 ## robots
-- 06-42, 06-43, 06-48, 06-49 wait for number 6 of the first train: until the new `joint-group` is in, an arm that has stopped goes on pressing on whoever is in its way, or swings back when the push ends.
+- `examples/walker` with 12 or 14 joints: no servo hears the board since the evening of 24 December, when its line got two resistors of 270 ohm. Against the pull-ups of fourteen servos (45 kohm each, an
+  estimate) low is 0.55 V, and a servo takes up to 0.45 V. Run: 2,100 answers of 2,100 missing; `walk.py` says `fell: null`, 0.00 m and ends with 0, and the board has nothing to complain of. The test looks at
+  ten joints only, which have 20 mV left. With twice 100 ohm both walk, 0.43 and 0.40 m in 8 s. More than eight servos need a line for each leg, or a driver that bears 12 V without the resistors.
 - 06-8: a right machine with one channel of `block/stop-two-channels` is refused with J020. Run. STATUS.md says so.
 - A right machine is refused with J020: a contact that opens lets a line rise, an inverter takes the gate away. [NEXT.md, 4; `stop/cases/right-line-that-rises`]
 - Of 2,384 places in random circuits that are cut, 73 are refused as alive, 29 of them for a part of zero ohms at a pin (`stop/left.md`). None of 10,548 that are alive is missed.

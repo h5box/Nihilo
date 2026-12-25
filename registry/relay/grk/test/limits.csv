@@ -1,0 +1,5 @@
+# QLRELAY GRK series, no date printed
+part,what,pin,low,high,page
+# At 14 V DC into a resistor.
+Grk112,amps,,,25A,1
+Grk112,ambient,,-40C,105C,1

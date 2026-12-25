@@ -6,6 +6,7 @@
 #ifndef STS_MOTOR_H
 #define STS_MOTOR_H
 
+#include "nh_math.h"
 #include <math.h>
 #include <stdbool.h>
 
@@ -58,11 +59,11 @@ static double motor_ohms(const motor_kind *k, const motor *m) {
 /* What dry friction holds at most: `motor` and `load` are the torques from both sides, positive in the same direction.
  */
 static double motor_friction(const motor_kind *k, double motor, double load, double speed) {
-    double most = k->friction + fabs(load * k->by_load - motor * k->by_motor) + k->gear * pow(fabs(motor), 1.5);
+    double most = k->friction + fabs(load * k->by_load - motor * k->by_motor) + k->gear * nh_pow(fabs(motor), 1.5);
     double still = k->still + fabs(load * k->still_by_load - motor * k->still_by_motor);
     if (motor * load < 0)
         still += fabs(load) < fabs(motor) ? k->still_by_load2 * load * load : k->still_by_motor2 * motor * motor;
-    return most + still * exp(-pow(fabs(speed) / k->slow, k->steep));
+    return most + still * nh_exp(-nh_pow(fabs(speed) / k->slow, k->steep));
 }
 
 static void motor_heat(const motor_kind *k, motor *m, double air, double dt) {

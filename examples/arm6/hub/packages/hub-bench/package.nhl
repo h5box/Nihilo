@@ -13,11 +13,13 @@ part Mains {
 
 part SimpleJoint {
     class harness
-    brief "Speaks as firmware/joint-can does and moves a wheel of 0.1 kg m2, without motor, losses or weight"
+    brief "Speaks as firmware/joint-can does and moves a wheel of 0.1 kg m2, without motor or losses"
     param node number 1
     param rate frequency 1MHz
     param fast frequency 5MHz
     param volts voltage 3.3V
+    // What hangs on it when it is level, Nm; upright at 0. One that lets go is caught by somebody.
+    param weight number 0
     pin 1 H analog
     pin 2 L analog
     pin 3 GND ground

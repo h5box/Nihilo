@@ -11,6 +11,7 @@
  * modes of the single sensors, the radii that a calibration finds, soft iron, how long it stretches the clock, the
  * tolerance of the clock, the lag of the filters. What a program would miss of it is reported. */
 #include "motion.h"
+#include "nh_math.h"
 
 /* Page 0 */
 enum { CHIP_ID = 0, PAGE_ID = 7, DATA = 8, FIELD_DATA = 0x0e, RATE_DATA = 0x14, EULER = 0x1a, QUATERNION = 0x20 };
@@ -126,12 +127,12 @@ static bool attitude(vec up, vec north, double q[4]) {
 
 /* Counter-clockwise from above, of x from the east. */
 static double yaw(const double q[4]) {
-    return atan2(2 * (q[1] * q[2] + q[0] * q[3]), 1 - 2 * (q[2] * q[2] + q[3] * q[3]));
+    return nh_atan2(2 * (q[1] * q[2] + q[0] * q[3]), 1 - 2 * (q[2] * q[2] + q[3] * q[3]));
 }
 
 /* Turns the world about its upright axis. */
 static void turn(double q[4], double by) {
-    double c = cos(by / 2), s = sin(by / 2);
+    double c = nh_cos(by / 2), s = nh_sin(by / 2);
     double w = q[0], x = q[1], y = q[2], z = q[3];
     q[0] = c * w - s * z;
     q[1] = c * x - s * y;
@@ -159,7 +160,7 @@ static void fuse(bno055 *b, int mode, double seconds, vec accel, vec gyro, vec f
         error = cross(scaled(accel, 1 / a), axis[2]);
     if (north && m > 1e-3) {
         vec unit = scaled(field, 1 / m);
-        double level = hypot(dot(unit, axis[0]), dot(unit, axis[1])), down = dot(unit, axis[2]);
+        double level = nh_hypot(dot(unit, axis[0]), dot(unit, axis[1])), down = dot(unit, axis[2]);
         vec wanted;
         for (int i = 0; i < 3; i++)
             wanted.x[i] = level * axis[1].x[i] + down * axis[2].x[i];
@@ -171,7 +172,7 @@ static void fuse(bno055 *b, int mode, double seconds, vec accel, vec gyro, vec f
     for (int i = 0; i < 3; i++)
         rate.x[i] = gyro.x[i] * DEGREE + PULL * error.x[i];
     double angle = length(rate) * seconds, w = b->q[0], x = b->q[1], y = b->q[2], z = b->q[3];
-    double c = cos(angle / 2), s = angle > 0 ? sin(angle / 2) / angle * seconds : 0;
+    double c = nh_cos(angle / 2), s = angle > 0 ? nh_sin(angle / 2) / angle * seconds : 0;
     double i = rate.x[0] * s, j = rate.x[1] * s, k = rate.x[2] * s;
     b->q[0] = w * c - x * i - y * j - z * k;
     b->q[1] = w * i + x * c + y * k - z * j;
@@ -305,10 +306,10 @@ static void publish(nh_part *p, bno055 *b, int mode, const vec seen[3]) {
      * is up: the way a right hand turns about y is an estimate. */
     double step = units & RADIANS ? 900 : 16 / DEGREE, round = 2 * PI;
     double heading = -yaw(b->q), lean = -axis[2].x[0];
-    double pitch = atan2(axis[2].x[1], axis[2].x[2]);
+    double pitch = nh_atan2(axis[2].x[1], axis[2].x[2]);
     heading = rint((heading < 0 ? heading + round : heading) * step);
     put(b, EULER, heading >= rint(round * step) ? 0 : heading);
-    put(b, EULER + 2, asin(lean > 1 ? 1 : lean < -1 ? -1 : lean) * step);
+    put(b, EULER + 2, nh_asin(lean > 1 ? 1 : lean < -1 ? -1 : lean) * step);
     put(b, EULER + 4, (units & ANDROID ? pitch : -pitch) * step);
 }
 

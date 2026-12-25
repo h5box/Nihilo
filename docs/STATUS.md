@@ -60,9 +60,9 @@ from one family of language models. What it misreads everywhere alike, none of t
 - **One computer with Windows 11.** `check` and `sim` of four examples, `motion` of a machine, `fab` and `view` of `sentinel` made the same files
   there as on Linux, byte for byte, those for the factory among them. What they say is the same but for the last digits in three of the 23 scenarios
   of `examples/arm-driver`, for `sin()`, `exp()`, `hypot()` and the like are those of the system. `sim --live`, folders with blanks and Chinese
-  letters in their names, and Ctrl+C in the middle of a run worked as well. None of these examples has an Arm chip, and with one `sim` ends on
-  Windows with S010, "call to undeclared library function 'fmaf'": the header that stands in for that of a C library there lacks this one. So
-  `sim`, `redteam` and `fab` of a device with an STM32 or an RP2350 do not work on Windows; `check` and `fab --draft` do.
+  letters in their names, and Ctrl+C in the middle of a run worked as well. None of these examples has an Arm chip. That the
+  firmware of every core compiles and links for Windows is tested on Linux (`nihilo-native --test host`); no device with an STM32 or an RP2350 has
+  been simulated on such a computer yet.
 - **Other systems.** The programs for macOS and for Linux on ARM have run on machines of GitHub only, and nearly all tests run on Linux with x86-64.
   On 25 December every example was played there. Both Linux systems made the same 664 files. macOS made 627 of 633 the same, those for the factory
   among them; the other six are the reports on `examples/arm6`, whose joints stood up to 0.003° elsewhere, for the reason above, and the blow on the

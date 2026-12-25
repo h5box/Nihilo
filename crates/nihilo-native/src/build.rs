@@ -63,10 +63,10 @@ pub fn build_with(p: &Project, d: &Design, firmware: &[Firmware]) -> Result<Imag
     build_driven(p, d, firmware, None)
 }
 
-/// Everything but the firmware, for another system: whether the models of a device compile and link there.
+/// For another system: whether the models of a device, and its firmware if there is some, compile and link there.
 #[doc(hidden)]
-pub fn build_for(host: Host, cc: &Cc, p: &Project, d: &Design) -> Result<PathBuf, Diags> {
-    let pieces = Pieces { circuit_files: circuit::FILES, circuit: circuit::source(d)?, code: translated(d, &[])?, bodies: None };
+pub fn build_for(host: Host, cc: &Cc, p: &Project, d: &Design, firmware: &[Firmware]) -> Result<PathBuf, Diags> {
+    let pieces = Pieces { circuit_files: circuit::FILES, circuit: circuit::source(d)?, code: translated(d, firmware)?, bodies: None };
     let units = units_for(host, p, d, &pieces, cc)?;
     let objects: Vec<PathBuf> = cc.objects(&units, Key::Path)?.into_iter().map(|b| b.path).collect();
     host.link(cc, &objects)

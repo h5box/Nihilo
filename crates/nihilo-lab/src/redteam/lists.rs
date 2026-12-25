@@ -71,7 +71,9 @@ pub struct Facts<'a> {
     pub unseen: Vec<Unseen>,
     /// Scenarios that look at how pieces of the world differ.
     pub lookers: Vec<String>,
-    /// Those in which nobody tried other pieces because they are long, and their seconds.
+    /// Scenarios that whole devices of other pieces are played through.
+    pub played: Vec<String>,
+    /// Those in which nobody tried other pieces, and their seconds.
     pub untried: Vec<(String, f64)>,
     pub seed: u64,
 }
@@ -563,7 +565,7 @@ impl Facts<'_> {
                 _ => bit(2),
             };
             let ends = corner == 0 || corner == 15;
-            let also = if ends { self.lookers.clone() } else { Vec::new() };
+            let also = if ends { self.played.clone() } else { Vec::new() };
             out.push(set(Attack { also, ..new(name).speaks(ends) }, Box::new(pick)));
         }
         // Two that both lie at one end may make up for each other.
@@ -577,7 +579,7 @@ impl Facts<'_> {
             out.push(Attack { moves: pieces.iter().map(set).collect(), ..a });
         }
         for i in 1..=DEVICES {
-            let also = if i <= WHOLE_DEVICES { self.lookers.clone() } else { Vec::new() };
+            let also = if i <= WHOLE_DEVICES { self.played.clone() } else { Vec::new() };
             let a = Attack { also, ..new(format!("device {i}")) };
             let mut r = self.random(&a.name);
             out.push(set(a, Box::new(move |_| r.share())));
@@ -705,7 +707,7 @@ const REST: f64 = 0.2e-3;
 const STARTS: usize = 16;
 /// Random devices.
 const DEVICES: usize = 24;
-/// So many of them are played through every scenario that looks at how pieces of the world differ.
+/// So many of them are played through all scenarios that are not long.
 const WHOLE_DEVICES: usize = 2;
 /// Degrees outside the limits that a device survives, even if it does not work.
 pub const BEYOND: f64 = 10.0;

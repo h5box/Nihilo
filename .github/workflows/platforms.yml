@@ -3,7 +3,7 @@
 name: Platforms
 on:
   push:
-    branches: ["claude/nihilo-solids"]
+    branches: [main]
   workflow_dispatch:
   # By release.yml
   workflow_call:

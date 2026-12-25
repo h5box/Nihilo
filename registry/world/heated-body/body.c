@@ -1,4 +1,5 @@
 /* A body with a heater and a thermistor: one heat capacity, one way out for the heat. */
+#include "nh_math.h"
 #include "nh_model.h"
 
 #include <math.h>
@@ -32,15 +33,15 @@ static void warm(nh_part *p, body *b, double watts) {
         return;
     double theta = nh_param(p, PARAM_KELVIN_PER_WATT) / nh_stimulus(p, STIM_DRAUGHT);
     double air = nh_stimulus(p, STIM_TEMPERATURE), end = air + watts * theta, was = b->body;
-    b->body = end + (was - end) * exp(-seconds / (theta * nh_param(p, PARAM_JOULES_PER_KELVIN)));
+    b->body = end + (was - end) * nh_exp(-seconds / (theta * nh_param(p, PARAM_JOULES_PER_KELVIN)));
     double touched = nh_stimulus(p, STIM_LOOSE) > 0.5 ? air : (was + b->body) / 2;
     double lag = nh_param(p, PARAM_LAG);
-    b->sensor = lag > 0 ? touched + (b->sensor - touched) * exp(-seconds / lag) : touched;
+    b->sensor = lag > 0 ? touched + (b->sensor - touched) * nh_exp(-seconds / lag) : touched;
 }
 
 static void show(nh_part *p, body *b) {
     double x = 1 / (b->sensor + KELVIN) - 1 / (NOMINAL_C + KELVIN);
-    nh_tune(p, ELEM_SENSOR_OHMS, nh_param(p, PARAM_SENSOR_OHMS) * exp(nh_param(p, PARAM_BETA) * x));
+    nh_tune(p, ELEM_SENSOR_OHMS, nh_param(p, PARAM_SENSOR_OHMS) * nh_exp(nh_param(p, PARAM_BETA) * x));
     nh_tune(p, ELEM_METER_VOLTS, b->body * VOLTS_PER_DEGREE);
     nh_tell(p, NH_TEMPERATURE, b->body);
     double bears = nh_param(p, PARAM_BEARS);

@@ -7,6 +7,7 @@
  * The datasheet does not tell how long a calibration takes, here it is six conversions, nor how
  * large the offset is that it takes away. */
 #include "model/filter/filter.h"
+#include "nh_math.h"
 #include "nh_model.h"
 #include "noise.h"
 #include <math.h>
@@ -125,7 +126,7 @@ static double measure(nh_part *p, nau7802 *a, bool shorted, bool through) {
     double x = (plus - minus + nh_stimulus(p, STIM_OFFSET) * 1e-6) * (1 << gain) / (reference / 2);
     if (through)
         x = filter_step(&a->filter, SETTLES, x);
-    double spread = 2 / exp2(bits(reference, gain)) * sqrt((double)NH_S / 10 / (double)period(a));
+    double spread = 2 / nh_pow(2, bits(reference, gain)) * sqrt((double)NH_S / 10 / (double)period(a));
     return x + spread * noise(&a->dice) * nh_stimulus(p, STIM_NOISE);
 }
 

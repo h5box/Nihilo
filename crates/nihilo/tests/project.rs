@@ -2041,6 +2041,68 @@ fn currents_of_a_run_move_the_board_and_nothing_else() {
     assert!(note(&run(&["fab", "--draft", "--effort", "1"])).is_none());
 }
 
+/// 24 V to 5 V and 2 A. Its converter is played by the mean of its pulses.
+const BUCK: &str =
+    "use passive, connector/header, power/lmr16030, diode/b5819w, diode/schottky, model/converter, world/bench-supply, world/bench-load
+part Coil {
+    class harness
+    pin 1 A passive
+    pin 2 B passive
+    model { inductor l A B henries 10uH dcr 20mohm }
+}
+device Buck {
+    net VIN 24V
+    net VOUT 5V
+    net SW
+    net BOOT
+    net FB
+    net RT
+    net GND ground
+    board { size 50mm x 50mm }
+    in: Header4
+    in.P1 -- VIN
+    in.P2 -- VOUT
+    in.P3 -- SW
+    in.P4 -- GND
+    u: Lmr16030; u.VIN -- VIN; u.GND -- GND; u.EP -- GND; u.SW -- SW; u.BOOT -- BOOT; u.FB -- FB; u.EN -- VIN; u.RT_SYNC -- RT
+    VIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c2: Cap(22uF, volts: 25V) -- GND
+    SW -- cb: Cap(100nF) -- BOOT
+    VOUT -- up: Res(100k) -- FB -- low: Res(18k) -- GND
+    RT -- rt: Res(49.9k) -- GND
+    catch: B5819w; catch.K -- SW; catch.A -- GND
+    harness {
+        psu: BenchSupply; psu.P -- VIN; psu.N -- GND
+        coil: Coil; coil.A -- SW; coil.B -- VOUT
+        load: BenchLoad; load.P -- VOUT; load.N -- GND
+    }
+}
+scenario works for 40ms {
+    set psu.volts 24V over 1ms
+    at 5ms set load.amps 2A over 1ms
+    expect volts VOUT 4.7V..5.1V from 10ms
+}
+";
+
+/// The mean has no current in the diode, and the pulses that are computed beside it have 1.6 A. What the runs of such
+/// a device have shown is known to a draft as well.
+#[test]
+fn a_diode_that_its_converter_burns_is_no_package() {
+    let dir = Dir::new("burnt");
+    with_hardware(&dir, BUCK);
+    let cache = dir.0.join("cache");
+    let run = |args: &[&str]| nihilo_with(&dir.0, args, &[("NIHILO_CACHE", cache.to_str().unwrap())]);
+    let made = run(&["fab", "--effort", "1"]);
+    let burnt: Vec<&str> =
+        (made["diagnostics"].as_array().unwrap().iter()).filter(|d| d["code"] == "S003").map(|d| d["message"].as_str().unwrap()).collect();
+    assert!(burnt.iter().any(|m| m.starts_with("catch: average current of 1.3")), "{made:#}");
+    assert!(burnt.iter().all(|m| m.starts_with("catch: ")), "{burnt:?}");
+    assert!(made["ok"] == false && !dir.0.join("build/fab").exists());
+    let draft = run(&["fab", "--draft", "--effort", "1"]);
+    assert_eq!(draft["result"]["currents_known"], true, "{draft:#}");
+}
+
 /// Names of small parts give way first, and whoever orders the board hears of it.
 #[test]
 fn names_without_room_are_told() {

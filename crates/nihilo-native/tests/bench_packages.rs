@@ -16,6 +16,9 @@ use std::process::Command;
 
 const BENCH: &[(&str, &str)] = &[("bench.h", include_str!("bench/bench.h")), ("bench.c", include_str!("bench/bench.c"))];
 
+/// Functions that models take from the runtime.
+const MATH: &[(&str, &str)] = &[("nh_math.h", include_str!("../rt/nh_math.h")), ("nh_math.c", include_str!("../rt/nh_math.c"))];
+
 /// Every program with the test device that it belongs to.
 fn programs(dir: &Path, found: &mut Vec<(PathBuf, PathBuf)>) {
     let mut entries: Vec<PathBuf> = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).collect();
@@ -53,7 +56,7 @@ fn run(cc: &Cc, device: &Path, program: &Path) -> Result<(), String> {
     let behavior = d.def(part).behavior.as_ref().ok_or("it has no model")?;
     let (package, model) = project.registry.file(&d.def(part).package, &behavior.file).ok_or("its model is missing")?;
 
-    let mut files: Vec<(String, String)> = HEADERS.iter().chain(BENCH).map(|(n, t)| (n.to_string(), t.to_string())).collect();
+    let mut files: Vec<(String, String)> = HEADERS.iter().chain(MATH).chain(BENCH).map(|(n, t)| (n.to_string(), t.to_string())).collect();
     // Its package, and what it includes of others by the names under which it does.
     let beside = package.files.keys().filter(|n| *n != "package.nhl" && !n.starts_with("test/"));
     files.extend(beside.map(|n| (n.clone(), package.text(n).unwrap().to_string())));
@@ -65,7 +68,7 @@ fn run(cc: &Cc, device: &Path, program: &Path) -> Result<(), String> {
 
     let dir = cc.directory(files.iter().map(|(n, t)| (n, t))).map_err(|e| format!("{e:?}"))?;
     let own = [format!("-I{}", dir.display()), "-include".into(), format!("{}/names.h", dir.display())];
-    let units = ["bench.c", "model.c", "program.c"];
+    let units = ["bench.c", "nh_math.c", "model.c", "program.c"];
     let flags: Vec<String> = HOST_FLAGS.iter().map(|s| s.to_string()).chain(own.clone()).collect();
     let built = cc.objects(&units.map(|f| (dir.join(f), flags.clone())), Key::Path).map_err(|e| format!("{e:?}"))?;
     if let Some(b) = built.iter().find(|b| !b.warnings.0.is_empty()) {

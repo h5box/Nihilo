@@ -6,6 +6,7 @@
  *
  * Not in here: a clock at CLK, writing to the OTP memory, CoolStep, the tuning of PWM_GRAD while the
  * motor runs, the temperature flags, the flags for an open load, the filter for uneven steps. */
+#include "nh_math.h"
 #include "tmc_chop.h"
 #include "tmc_wire.h"
 
@@ -94,7 +95,7 @@ static int place(nh_part *p, const chip *s) {
 }
 
 static double wave(int place, int which) {
-    return 248 * sin(2 * 3.14159265358979 * (place + 0.5 + (which ? 256 : 0)) / 1024);
+    return 248 * nh_sin(2 * 3.14159265358979 * (place + 0.5 + (which ? 256 : 0)) / 1024);
 }
 
 static uint32_t tstep(nh_part *p, const chip *s) {

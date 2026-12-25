@@ -46,6 +46,29 @@ int main(void) {
         soft_worst = fmax(soft_worst, u > -39 ? relative(s, log1pl(expl(u))) : 0);
         slope_worst = fmax(slope_worst, (double)fabsl(slope - 1 / (1 + expl(-(long double)u))));
     }
+    double sin_rad = 0, cos_rad = 0, pow_worst = 0, whole_worst = 0, hypot_worst = 0, angle_worst = 0, asin_worst = 0,
+           ten_worst = 0;
+    for (int i = 0; i < 1000000; i++) {
+        double x = uniform(-20, 20), a = exp(uniform(-15, 15)), b = uniform(-9, 9), y = uniform(-1, 1) * a,
+               n = floor(b);
+        sin_rad = fmax(sin_rad, (double)fabsl(nh_sin(x) - sinl(x)));
+        cos_rad = fmax(cos_rad, (double)fabsl(nh_cos(x) - cosl(x)));
+        pow_worst = fmax(pow_worst, relative(nh_pow(a, b), powl(a, b)));
+        whole_worst = fmax(whole_worst, relative(nh_pow(-a, n), powl(-a, n)));
+        hypot_worst = fmax(hypot_worst, relative(nh_hypot(x, y), hypotl(x, y)));
+        angle_worst = fmax(angle_worst, relative(nh_atan2(y, x), atan2l(y, x)));
+        double lean = uniform(-1, 1);
+        asin_worst = fmax(asin_worst, (double)fabsl(nh_asin(lean) - asinl(lean)));
+        ten_worst = fmax(ten_worst, (double)fmaxl(fabsl(nh_log10(a) - log10l(a)), fabsl(nh_log2(a) - log2l(a))));
+    }
+    report("sin of radians", sin_rad, 5e-15);
+    report("cos of radians", cos_rad, 5e-15);
+    report("pow, relative", pow_worst, 1e-13);
+    report("whole powers", whole_worst, 5e-15);
+    report("hypot, relative", hypot_worst, 5e-16);
+    report("atan2, relative", angle_worst, 1e-15);
+    report("asin, absolute", asin_worst, 1e-15);
+    report("log2 and log10", ten_worst, 1e-14);
     report("exp, relative", exp_worst, 3e-15);
     report("log, relative", log_worst, 1e-15);
     report("log near 1, absolute", near_worst, 1e-18);
@@ -57,6 +80,14 @@ int main(void) {
     /* The ends of the range. */
     bool ends = nh_exp(-1e6) == 0 && nh_exp(1e6) < 2e304 && nh_log(0) < -690 && nh_omega(-1e9) == 0 &&
                 nh_atan(1e300) < 1.6 && nh_exp(0) == 1 && nh_log(1) == 0;
+    const double pi = 3.14159265358979323846;
+    ends = ends && nh_atan2(0, 1) == 0 && nh_atan2(0, -1) == pi && nh_atan2(1, 0) == pi / 2 &&
+           nh_atan2(-1, 0) == -pi / 2 && nh_atan2(0, 0) == 0 && nh_asin(1) == pi / 2 && nh_asin(-1) == -pi / 2 &&
+           nh_cos(0) == 1 && nh_sin(0) == 0 && nh_pow(0, 0) == 1 && nh_pow(0, 0.5) == 0 && nh_pow(-2, 3) == -8 &&
+           nh_hypot(3, 4) == 5;
+    double thousand = 1, kibi = 1;
+    for (int i = 0; i < 16; i++, thousand *= 10, kibi *= 2)
+        ends = ends && nh_log10(thousand) == i && nh_log2(1 / kibi) == -i && nh_pow(10, i) == thousand;
     if (!ends)
         puts("wrong at the ends");
     return good && ends ? 0 : 1;

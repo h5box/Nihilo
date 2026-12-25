@@ -50,11 +50,11 @@ No factory has made a board from these files. The ten most important things, and
   on it complains. Promise it with `expect volts`.
 - **A lithium cell in the frost.** `check` sees whether a thermistor is there (C070), not whether it stops the charger, and no simulation says that a
   cell is charged below 0 °C.
-- **Between a cell and its charger** the net from a fuse to a transistor against wrong polarity may count as without current. P001 to P003 and F031 do
-  not look at it then: state its `amps`, as `nihilo init --from battery` does.
 - **Ripple.** Without `--exact` a converter and the bridge of a motor are the mean of their pulses, also in `fab`, `redteam` and `evolve`: without
-  ripple, peaks and the heat of both in capacitors, copper and supply. `S026` looks at stretches of 3000 pulses, of a device alone. Of 104 test
-  devices none gets another verdict with `--exact`.
+  ripple, peaks and the heat of both in capacitors, copper and supply. `fab` judges the pulses of two stretches of the scenario that takes most
+  from the supply, where the supplies come up and at the heaviest load; what only another scenario overloads, such as a diode at a short
+  output, it does not find. The heat of a second it takes as the least that it can be, up to a sixth less in a trial with 24 V and 2 A.
+  `S026` looks at stretches of 3000 pulses, of a device alone. Of 104 test devices none gets another verdict with `--exact`.
 - **A step-down converter whose diode is a part of its own** gets hotter than plain `sim` and `fab` say: the mean gives the diode next to no heat, and
   chip and diode together 21 to 47 % less than `--exact` at full load (a TPS54331 0.53 W, not 0.91 W), 37 to 69 % less in a short circuit. Whoever
   wants their heat runs `sim --exact`.
@@ -167,8 +167,8 @@ recommends it (C040); its successor, ESP32-C3-MINI-1-N4X, was not compared with 
   seconds. Nobody knows whether a real one does so.
 - **`firmware/foc`** has run on no real chip and with no motor. It has no field weakening, and an encoder that repeats one valid angle looks like a
   blocked rotor. **`firmware/motion`** plans joints, not a line in space, and knows no limit of place or torque. After a fault each joint of
-  **`firmware/joint-group`** brakes for itself, so an arm leaves its way. A servo of the wrist that a finger holds less than 11 degrees short of its
-  goal is told as `there`, and presses on.
+  **`firmware/joint-group`** brakes for itself, so an arm leaves its way. **`firmware/arm-weight`** knows links in a chain on a base that stands level, by
+  the numbers of a table that somebody types off the source: not what the hand carries, and nothing that speeding up takes.
 - **`nihilo fit`** finds its uncertainty too small, and the rotors of one simulated arm 14 to 20 % too light.
 - **Bodies** know no cables that pull, nothing soft and no air. The hardest pose is searched from 65 starts, and a worse one may remain.
 
@@ -195,15 +195,12 @@ How far each number can be trusted stands in [PHYSICS.md](PHYSICS.md).
   radio nearby, or age.
 - **Sparks** jump into the contacts of connectors only, not through the air, and not into buttons, screws, ground or the enclosure. A pin counts as
   damaged by the current and charge that its rating for handling (HBM) stands for. Latch-up and the field of a spark are not modelled.
-- **A positive spark into the gate of a transistor** is no harm here, however many volts the gate gets: +8 kV over 100 ohm into an AO3400A, which
-  bears 12 V, count as unharmed. Put a clamp from every contact that leads to a gate to ground.
-- **Tolerances.** Unless a stimulus says `differs`, resistors, capacitors and chips at the ends of their tolerance are judged by one scenario only:
-  the one with the word `judge`, or else the one whose promises are about most things. A capacitor too small for what another one promises counts as
-  unharmed. The report names the judge: let it promise what hangs on exact values.
+- **A spark across a capacitor or a resistor** is told (R020) but not judged: what they bear for nanoseconds hardly a maker says.
+- **Tolerances.** Two of the corners and two random devices are played through the scenarios of up to a minute, until that takes as long as all other
+  attacks; R026 names what was left out. The other corners and devices are judged by one scenario only: the one with the word `judge`, or
+  else the one whose promises are about most things.
 - **The device that is struck has nominal values.** Where no package says how much pieces differ, 20 % for capacitors and 5 % for supplies are
   assumed.
-- **A supply turned round** counts as `recovered` also at a pin whose datasheet names no lowest voltage, such as the input of an AMS1117 of UMW.
-  Nobody knows what it bears.
 - **One thing at a time**, or two out of heat, a supply away and back, a USB plug away and back, and a button. Cells are turned round all together.
 - **Few promises.** A device whose scenarios promise little survives nearly everything: R008, R022 and R023 say where nobody could tell.
 - **`clock wrap`** lets the clock begin again once. What a program adds up or runs out of over days is not looked for.
@@ -234,9 +231,9 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **Only what `cuts` names is looked at**: not what falls, what still turns, or another supply. In `examples/arm6` J021 is about the drives of base,
   shoulder and elbow alone. The arm falls, and the three servos of its wrist may go on pushing: the capacitors on the boards of the joints feed them.
   For how long nobody has computed.
-- **An arm that stops by itself does not let go of whoever is in its way.** Only the joint that noticed gives way. Somebody across shoulder and elbow
-  of `examples/arm6` is let go by the elbow, and the shoulder presses on with 7.8 Nm, 65 N at 120 mm, until somebody presses the button or types
-  `off`, and then the arm falls. `clear` does not let go. Nobody belongs within reach of an arm that is switched on.
+- **An arm that stops by itself stops pressing, and stays held.** It gives way only to whoever pushes a joint by more than 2 degrees against its spring:
+  some 4 Nm in `examples/arm6`, 35 N at 120 mm from the axis. Whoever is pinned and cannot push needs the button or `off`, and then the arm falls.
+  `clear` does not let go. Until the hub notices, a joint presses with all it may. Nobody belongs within reach of an arm that is switched on.
 - **J024 says that the search could not tell**, and it can meet a sound machine: a converter whose output net has no stated volts counts as one that
   may give any. Write the volts at that net and ask again.
 - **Not looked at**: contacts that weld, parts that age, two failures at once, water, solder where it does not belong. J021 lists all of it, each
