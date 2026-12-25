@@ -8,7 +8,7 @@ pub struct Bodies {
     pub solids: Vec<OwnSolid>,
 }
 
-/// A `solid` of the source.
+/// A `solid` of the source, or a screw that an assembly puts in.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OwnSolid {
     pub name: String,

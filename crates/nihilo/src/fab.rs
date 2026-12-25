@@ -432,6 +432,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         door_mm: r.enclosure.as_ref().and_then(|e| e.door_screws).map(|s| s.length_mm),
         screw_mm: r.enclosure.as_ref().map(|e| e.screws.length_mm),
         jig: r.test.as_ref().is_some_and(|t| !t.jig.is_empty()),
+        case: r.enclosure.iter().flat_map(Enclosure::printed).map(|s| s.name.clone()).collect(),
         solids: solids::bodies(&s.solids, &r.assembled),
         untested: r.test.is_none(),
         unfound: r.test.as_ref().map(|t| report::unfound(d, &t.coverage)).unwrap_or_default(),

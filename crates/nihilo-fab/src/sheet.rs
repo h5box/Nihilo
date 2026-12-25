@@ -26,6 +26,8 @@ pub struct Beside {
     pub door_mm: Option<f64>,
     /// `test/jig.md` tells about the jig.
     pub jig: bool,
+    /// The printed parts of the enclosure, by the names of their files in `mechanics/`.
+    pub case: Vec<String>,
     /// They lie in `mechanics/solids/`.
     pub solids: Vec<OwnSolid>,
     /// The test of finished boards is still worked out, and `test/` is not there.
@@ -149,7 +151,12 @@ impl<'a> Sheet<'a> {
             let own: Vec<&str> = own.iter().map(|(id, _)| d.parts[*id].refdes.as_str()).collect();
             rows.push(["left to you".into(), format!("{}, see [below](#what-you-buy-and-solder-yourself)", own.join(", "))]);
         }
-        rows.push(["bill".into(), format!("about {:.0} USD, without shipping, customs and taxes", self.bill().0)]);
+        let more: Vec<&str> = self.beside.case.iter().chain(self.beside.solids.iter().map(|b| &b.name)).map(String::as_str).collect();
+        let without = if more.is_empty() { "" } else { "what goes around the board, " };
+        if !more.is_empty() {
+            rows.push(["around the board".into(), format!("{}, see [below](#what-else-belongs-to-it)", more.join(", "))]);
+        }
+        rows.push(["bill".into(), format!("about {:.0} USD, without {without}shipping, customs and taxes", self.bill().0)]);
         p.table(["in short", ""], rows);
     }
 
@@ -748,18 +755,30 @@ impl<'a> Sheet<'a> {
         p.say(format!("That is for {}. None of it is soldered to the board.", many(self.o.devices, "device")));
     }
 
-    /// Brackets and the like, which no factory of boards makes.
+    /// The case, brackets and the like, which no factory of boards makes.
     fn solids(&self, p: &mut Page) {
-        let all = &self.beside.solids;
-        if all.is_empty() {
+        let (all, case) = (&self.beside.solids, &self.beside.case);
+        if all.is_empty() && case.is_empty() {
             return;
         }
         p.title(2, "What else belongs to it");
-        let row = |b: &OwnSolid| {
-            let files = if b.bought { "none: it is bought".into() } else { format!("`mechanics/solids/{0}.stl`, `.step`", b.name) };
-            [b.name.clone(), b.how.clone(), (b.count * self.o.devices).to_string(), files]
+        let files = |at: &str| format!("`mechanics/{at}.stl`, `.step`");
+        let price = |printed: bool, material: &str| match Plastic::named(material) {
+            Some(_) if printed => "only its plastic is known: ask",
+            _ => "no price: ask",
         };
-        p.table(["solid", "how", "pieces", "files"], all.iter().map(row).collect::<Vec<_>>());
+        let plastic = self.d.enclosure.as_ref().map_or("", |e| &e.material);
+        let mut rows: Vec<[String; 5]> = Vec::new();
+        for name in case {
+            let how = if plastic.is_empty() { "printed".into() } else { format!("printed, {plastic}") };
+            rows.push([name.clone(), how, self.o.devices.to_string(), files(name), price(true, plastic).into()]);
+        }
+        let row = |b: &OwnSolid| {
+            let files = if b.bought { "none: it is bought".into() } else { files(&format!("solids/{}", b.name)) };
+            [b.name.clone(), b.how.clone(), (b.count * self.o.devices).to_string(), files, price(b.printed, &b.material).into()]
+        };
+        rows.extend(all.iter().map(row));
+        p.table(["part", "how", "pieces", "files", "USD"], rows);
         p.say(format!(
             "That is for {}. An STL file is for a printer and lies as it is printed; a workshop takes the STEP file. Nobody has made \
              them yet: try one before you make them all.",

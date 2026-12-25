@@ -1008,7 +1008,7 @@ function gapsSection() {
     const path = `gaps.${i}`;
     const n = g.count != null && num(`${path}.count`, "count");
     const what = ["stage", "later"].includes(g.gap) ? say("gap_stage", { stage: el("span", null, say(`stage_${g.stage}`)) }) : say(`gap_${g.gap}`);
-    const text = g.gap === "prices" ? (g.as_of ? say("gap_prices_do", { day: num(`${path}.as_of`, "day") }) : say("gap_prices_undated"))
+    const text = g.gap === "unseen" ? say("gap_unseen_do", { names: g.names }) : g.gap === "prices" ? (g.as_of ? say("gap_prices_do", { day: num(`${path}.as_of`, "day") }) : say("gap_prices_undated"))
       : many(g.attacked === false ? "gap_situations_only" : `gap_${g.gap}_do`, g.count, { n });
     return el("li", null, el("strong", null, what), el("p", null, text));
   };

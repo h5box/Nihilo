@@ -580,6 +580,10 @@ those that are needed, because orders with a remark wait longer:
 - for the Standard service, which two edges may carry the rails, namely those over which
   no part reaches.
 
+What no factory of boards makes stands in a table of its own: the printed case, each `solid` and the screws of an
+`assembly`, with file, material and pieces. Nobody quotes a price for them; the cost has the plastic of printed ones
+and names the rest.
+
 It asks for "Confirm Parts Placement". Parts with a direction are listed by how sure
 their angle is, first those that nobody has seen in the preview, each with what to look
 for: where pin 1 or the opening of a socket has to be. At the end stands what nobody has
