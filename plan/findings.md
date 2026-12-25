@@ -92,3 +92,7 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 - examples/brain/README.md: its "22 %" is to be measured again.
 - `examples/blind/hand-warmer` has nothing against a cell that is soldered the wrong way round (R003, `supply cell reversed`), so `fab` writes no package.
 - `examples/blind/busbar-thermometer` does not find back to work after `rest.terminated` was 0 for a while (R004, `nihilo redteam "stimulus rest.terminated at 0"`), until its supply was gone.
+- `examples/arm-driver` starts into 6 A and not into 7.6 A. That is the circuit, not the firmware: with 12 A instead of 8 A in `CLOSING_MA` it does start, but
+  `qswitch` then carries 9.7 A while its 12.6 V fall to 0 within 4 ms (0.22 J), and its datasheet leaves no room for that when it is warm. More load at the start
+  needs a transistor made for it (a wider safe operating area at 10 ms) or less than 470 uF behind the switch. The two attacks that found it pass since the scenario
+  `loaded-at-the-start` promises that the board stays off: the promise is new, the board is the same. No check holds a transistor against that diagram.
