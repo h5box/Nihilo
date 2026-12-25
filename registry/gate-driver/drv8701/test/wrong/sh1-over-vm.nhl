@@ -1,0 +1,44 @@
+// C004
+// TI SLVSCX5B Table 6.1 p. 5 limits DRV8701 SH1/SH2 to -1.2 V..VM + 1.2 V;
+// 15 V on SH1 with VM = 12 V exceeds the 13.2 V ceiling (previously allowed up to 48.2 V).
+use gate-driver/drv8701
+use passive
+use world/bench-supply
+
+device Sh1OverVm {
+    net VM 12V
+    net V15 15V
+    net V3V3 3.3V
+    net GND ground
+
+    drv: Drv8701e
+    drv.VM -- VM
+    drv.GND -- GND
+    drv.VCP -- cvcp: Cap(1uF, volts: 16V) -- VM
+    drv.CPH -- cfly: Cap(100nF, volts: 50V) -- drv.CPL
+    drv.AVDD -- cavdd: Cap(1uF) -- GND
+    drv.DVDD -- cdvdd: Cap(1uF) -- GND
+    drv.VREF -- V3V3
+    drv.nSLEEP -- V3V3
+    drv.EN -- GND
+    drv.PH -- GND
+    drv.SP -- GND
+    drv.SN -- GND
+    drv.SH1 -- V15
+
+    harness {
+        s12: BenchSupply
+        s12.P -- VM
+        s12.N -- GND
+        s15: BenchSupply
+        s15.P -- V15
+        s15.N -- GND
+        s33: BenchSupply
+        s33.P -- V3V3
+        s33.N -- GND
+    }
+    board {
+        rules { clearance 0.15mm }
+        test-points none
+    }
+}

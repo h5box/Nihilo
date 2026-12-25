@@ -7,11 +7,12 @@
 # strong: the chip itself holds a gate down with 490 mA or 690 mA, so this is no limit to compare its currents with
 part,what,pin,low,high,page
 Drv8701e,absolute,VM,-0.3V,47V,5
-Drv8701e,absolute,VCP,-0.3V,-,5
-# not in the package (end): Drv8701e,absolute,CPH,-0.3V,,5
-# Drv8701e: absolute VCP, CPH: up to VM+12V, page 5
-# not in the package (end): Drv8701e,absolute,CPL,-0.3V,,5
-# Drv8701e: absolute CPL: up to VM, page 5
+Drv8701e,absolute,VCP,-0.3V,,5
+Drv8701e,over-supply,VCP,,12V,5
+Drv8701e,absolute,CPH,-0.3V,,5
+Drv8701e,over-supply,CPH,,12V,5
+Drv8701e,absolute,CPL,-0.3V,,5
+Drv8701e,over-supply,CPL,,0V,5
 Drv8701e,absolute,DVDD,-0.3V,3.8V,5
 Drv8701e,absolute,AVDD,-0.3V,5.75V,5
 Drv8701e,absolute,PH,-0.3V,5.75V,5
@@ -21,12 +22,15 @@ Drv8701e,absolute,nFAULT,-0.3V,5.75V,5
 Drv8701e,absolute,VREF,-0.3V,5.75V,5
 Drv8701e,absolute,IDRIVE,-0.3V,5.75V,5
 Drv8701e,absolute,SNSOUT,-0.3V,5.75V,5
-Drv8701e,absolute,GH1,-0.3V,-,5
-Drv8701e,absolute,GH2,-0.3V,-,5
-# Drv8701e: absolute GH1, GH2: up to VM+12V, page 5
-Drv8701e,absolute,SH1,-1.2V,-,5
-Drv8701e,absolute,SH2,-1.2V,-,5
-# Drv8701e: absolute SH1, SH2: continuous up to VM+1.2V; pulsed 10 us -2.0V to VM+2V, page 5
+Drv8701e,absolute,GH1,-0.3V,,5
+Drv8701e,over-supply,GH1,,12V,5
+Drv8701e,absolute,GH2,-0.3V,,5
+Drv8701e,over-supply,GH2,,12V,5
+Drv8701e,absolute,SH1,-1.2V,,5
+Drv8701e,over-supply,SH1,,1.2V,5
+Drv8701e,absolute,SH2,-1.2V,,5
+Drv8701e,over-supply,SH2,,1.2V,5
+# Drv8701e: absolute SH1, SH2: pulsed 10 us -2.0V to VM+2V, page 5
 Drv8701e,absolute,GL1,-0.3V,12V,5
 Drv8701e,absolute,GL2,-0.3V,12V,5
 Drv8701e,absolute,SP,-0.5V,1V,5
