@@ -8,9 +8,12 @@
 #define FULL_OVER 4.10 /* an estimate */
 #define MOST_AMPS 2.5  /* the middle of 1 to 4 A */
 #define AMPS_SPREAD 1.5
-#define SHORT_AMPS 10.0   /* an estimate */
-#define CHARGER_VOLTS 0.1 /* so far below the cell a charger pulls MINUS */
-#define CHARGE_AMPS 0.5   /* 1 C, "quick charge" */
+#define SHORT_AMPS 10.0    /* an estimate */
+#define CHARGER_VOLTS 0.1  /* so far below the cell a charger pulls MINUS */
+#define CHARGE_AMPS 0.5    /* 1 C, "quick charge" */
+#define COLDEST_CHARGE 0.0 /* C, and the next: where its maker allows a charge */
+#define WARMEST_CHARGE 45.0
+#define CHARGED_AMPS 0.01 /* less is leakage of what lies beside it; an estimate */
 /* What the package says of the two resistors that show the voltages. */
 #define SELF_OHMS 1e6
 #define SENSE_OHMS 100e6
@@ -19,8 +22,8 @@
 enum { FULL_LATE = 6000, EMPTY_LATE = 750, AMPS_LATE = 40, SHORT_LATE = 2, CHARGE_LATE = 500 };
 
 typedef struct guard {
-    bool full, empty, over, said;
-    uint16_t full_for, empty_for, over_for, short_for, charged_for;
+    bool full, empty, over, said, said_air;
+    uint16_t full_for, empty_for, over_for, short_for, charged_for, air_for;
 } guard;
 
 /* Counts how long `seen` lasts; true when that is long enough. */
@@ -78,6 +81,13 @@ static void wake(nh_part *p, void *state) {
     if (lasts(&g->charged_for, into > 1.05 * CHARGE_AMPS, CHARGE_LATE) && !g->said) {
         nh_fault(p, "%.2f A charge a cell that bears %.1f A: it swells", into, CHARGE_AMPS);
         g->said = true;
+    }
+    double air = nh_ambient(p);
+    bool wrong_air = air < COLDEST_CHARGE || air > WARMEST_CHARGE;
+    if (lasts(&g->air_for, into > CHARGED_AMPS && wrong_air, CHARGE_LATE) && !g->said_air) {
+        nh_fault(p, "charged with %.2f A at %.0f C, and its maker allows that from %.0f to %.0f C", into, air,
+                 COLDEST_CHARGE, WARMEST_CHARGE);
+        g->said_air = true;
     }
     nh_wake_at(p, nh_now(p) + STEP);
 }
