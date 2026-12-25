@@ -59,6 +59,7 @@ typedef struct bench_train {
 void bench_hears_pulses(bench *b, int pin, bool on);
 bench_train bench_pulses(const bench *b, int pin);
 double bench_tuned(const bench *b, int element_param); /* NAN: untouched */
+double bench_leans(const bench *b, int element_param); /* by so much from what it has from outside */
 nh_frame bench_frame(bench *b);                        /* pixels stay valid until the next call */
 void *bench_state(bench *b);                           /* until the next callback */
 
