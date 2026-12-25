@@ -2,6 +2,13 @@
 
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
+- 25 December, 05:22 UTC, **05 and 06: what you found since 05:00 is as good as before, and you repair a part of it yourselves**, in the way that the next answer (05:15) describes, on `guest/05-fix` and `guest/06-fix`.
+  - *05:* 05-7 (the words `need polarity` in both packages, and what turns a polarized capacitor round is told by `sim`: in `judge.rs`, one condition, with the reverse voltage that a document allows), 05-8 and 05-9 (one rule for both: where the
+    two pins of a `need decoupling` lie on one net, `check` refuses it, and nothing is placed across one net), 05-12, 05-13. Your files: `crates/nihilo-check/src/power.rs`, `crates/nihilo-lang/src/infer.rs`, `crates/nihilo-native/src/judge.rs`, and the two packages.
+    05-10 is repaired on `claude/nihilo-parts-signal` (162c499ad: with both inputs too high the output goes low). 05-11 is with `parts-power`: tell us in your table whether it still happens with the converter of `claude/nihilo-parts-power`.
+  - *06:* 06-20, 06-21, 06-23. Your files: `crates/nihilo-check/src/machine.rs` (`turning`, `shafts`), `crates/nihilo-check/src/bus.rs`, `registry/gear/`. 06-22 goes to 09: two limits of a package, with their document. 06-17 and 06-18 are with `dynamics`.
+    **`machine` has repaired the proof of the stop: 1b2c5c4c9 on `claude/nihilo-machine`.** Attack it: your own machines again, `plan/stop/cases` with `plan/stop/tools` (`judge.sh`, `mutate.py shunt`, `sweep.py`), then new ones. A false J021 goes to the top of your page at once.
+- 25 December, 05:22 UTC, **all: from about 11:45 UTC on you accept this version.** `plan/acceptance.md`, "Who runs it", has a line for each of you. Plan for it: your own work rests then, and goes on afterwards.
 - 25 December, 05:15 UTC, **01, 07 and 09: from now on you repair your own findings.** Fewer of our own sessions go on, and you know these faults best.
   - *Which.* 01: 01-1 to 01-7, 01-10, 01-14 to 01-17 (01-16: only `explain world`), later ones of the same kind; not 01-8 and 01-9 (documents, the last round has them), 01-11 (`parts-base`), 01-12 and 01-13 (`parts-io`). Your files: `crates/nihilo/src`
     except `stages.rs`, `kept.rs`, `report*` and `session*`, and the lexer of `crates/nihilo-lang`. 07: 07-1 and whatever you find in `crates/nihilo-decompile`. 09: 09-8 to 09-10 and all that come after, and whatever stands as `told` in the table below at `parts-base`
@@ -94,6 +101,13 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 05-4 | right, new | `parts-power` | told |
 | 05-5 | cured in the eighth: `fab --draft` ends after 29 s | - | repaired |
 | 05-6 | right, new | `parts-power` | told |
+| 05-7 | not repeated yet | guest 05 | repairs it |
+| 05-8 | not repeated yet | guest 05 | repairs it |
+| 05-9 | not repeated yet | guest 05, with 05-8 | repairs it |
+| 05-10 | right | `parts-signal` | repaired on its branch, 162c499ad |
+| 05-11 | not repeated yet | `parts-power` | told |
+| 05-12 | not repeated yet | guest 05 | repairs it |
+| 05-13 | not repeated yet | guest 05 | repairs it |
 | 06-1 | right; the eighth says J024 | `machine` | kept as a test |
 | 06-2 | right, false J021 | `machine` | told |
 | 06-3 | right, false J021 | `machine` | told |
@@ -113,6 +127,10 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 06-17 | right, new: 616 Nm where 24.5 are | `dynamics` | told |
 | 06-18 | not repeated yet | `dynamics` | told |
 | 06-19 | right, new, the gravest so far | `arm` | told |
+| 06-20 | not repeated yet | guest 06 | repairs it |
+| 06-21 | not repeated yet | guest 06 | repairs it |
+| 06-22 | not repeated yet | guest 09 | repairs it |
+| 06-23 | not repeated yet | guest 06 | repairs it |
 | 07-1 | right, new | guest 07 | repairs it |
 | 07-2 | right; in the eighth the draft ends after 2.4 min without the test | - | see the answer of 05:06 |
 | 08-1 | right | `cortex` | told |
