@@ -117,6 +117,10 @@ static uint64_t kernel_fs(const chip *c, int block) {
         uint32_t code = r >> (blocks[block].bit == 13 ? 28 : 30) & 3;
         return code == 1 ? pll_output(c, 'P') : code == 2 ? c->rcc.sysclk : 0;
     }
+    if (block == B_LPTIM1) {
+        uint32_t code = r >> 18 & 3;
+        return code == 0 ? bus : code == 1 ? lsi : code == 2 ? hsi : lse;
+    }
     if (block == B_IWDG)
         return lsi;
     return bus;

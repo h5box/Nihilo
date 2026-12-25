@@ -26,7 +26,7 @@ part Inverter {
     pin 2 A input cell in
     pin 3 GND ground
     pin 4 Y output cell out
-    pin 5 VCC power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 5 VCC power-in draws 10uA operating 1.65V..5.5V absolute -0.5V..6.5V  // draws: p6, static, 1.65V..5.5V, no load, input at a rail or 5.5V
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 357.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     behavior "gate.c" { symbol gate; supply VCC on 1.4V off 1.2V }
@@ -55,7 +55,7 @@ part SchmittInverter {
     pin 2 A input cell in
     pin 3 GND ground
     pin 4 Y output cell out
-    pin 5 VCC power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 5 VCC power-in draws 10uA operating 1.65V..5.5V absolute -0.5V..6.5V  // draws: p7, static, 1.65V..5.5V, no load, input at a rail or 5.5V
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 357.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     behavior "gate.c" { symbol gate; supply VCC on 1.4V off 1.2V }
@@ -85,7 +85,7 @@ part SchmittBuffer {
     pin 2 A input cell in
     pin 3 GND ground
     pin 4 Y output cell out
-    pin 5 VCC power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 5 VCC power-in draws 10uA operating 1.65V..5.5V absolute -0.5V..6.5V  // draws: p6, static, 1.65V..5.5V, no load, input at a rail or 5.5V
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 357.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     behavior "gate.c" { symbol gate; supply VCC on 1.4V off 1.2V }
@@ -114,7 +114,7 @@ part And2 {
     pin 2 B input cell in
     pin 3 GND ground
     pin 4 Y output cell out
-    pin 5 VCC power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 5 VCC power-in draws 10uA operating 1.65V..5.5V absolute -0.5V..6.5V  // draws: p6, static, 1.65V..5.5V, no load, inputs at a rail or 5.5V
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 357.1C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
     behavior "gate.c" { symbol gate; supply VCC on 1.4V off 1.2V }
@@ -141,7 +141,7 @@ part Buffer125 {
     pin 2 A input cell in
     pin 3 GND ground
     pin 4 Y output cell out
-    pin 5 VCC power-in operating 4.5V..5.5V absolute -0.5V..7V
+    pin 5 VCC power-in draws 1.5mA operating 4.5V..5.5V absolute -0.5V..7V  // draws: p5, input at 3.4V while VCC is 5.5V, no load
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 278C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 1kV }
     behavior "gate.c" { symbol gate; supply VCC on 3V off 2.5V }
@@ -171,7 +171,7 @@ part DualBuffer241 {
     pin 5 2A input cell in
     pin 6 1Y output cell out
     pin 7 2OE input cell in
-    pin 8 VCC power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 8 VCC power-in draws 10uA operating 1.65V..5.5V absolute -0.5V..6.5V  // draws: p5, static, 1.65V..5.5V, no load, inputs at a rail or 5.5V
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 227C/W; junction -40C..150C; ambient -40C..85C; esd-hbm 2kV }
     behavior "gate.c" { symbol gate; supply VCC on 1.4V off 1.2V }
@@ -204,7 +204,7 @@ part QuadBuffer125 {
     pin 11 4Y output cell out
     pin 12 4A input cell in
     pin 13 4OE input cell in
-    pin 14 VCC power-in operating 4.5V..5.5V absolute -0.5V..7V
+    pin 14 VCC power-in draws 6mA operating 4.5V..5.5V absolute -0.5V..7V  // draws: p6, four data inputs at 3.4V while VCC is 5.5V, no load
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 124.5C/W; junction -40C..150C; ambient -40C..85C }
     behavior "gate.c" { symbol gate; supply VCC on 3V off 2.5V }

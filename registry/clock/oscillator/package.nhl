@@ -9,17 +9,13 @@ part Oscillator40MHz {
     class other
     brief "Crystal oscillator, 40 MHz, CMOS output, 1.8 V to 3.3 V, 3.2 mm x 2.5 mm"
     // Open or high: it runs. The output is open when it is low.
-    pin 1 OE input supply VDD vih 0.7 vil 0.3
+    pin 1 OE input supply VDD vih 0.7 vil 0.3 optional
     pin 2 GND ground
     // It takes 4 ns at most with 15 pF: 2.2 times R times C.
     pin 3 OUT output supply VDD drive 121ohm
-    pin 4 VDD power-in operating 1.8V..3.3V
-    model {
-        // What holds OE when it is open; the sheet does not say how strong it is: an estimate.
-        resistor up VDD OE ohms 100kohm
-        // Page 1: the most at 3.3 V with 15 pF, from 1 MHz to 40 MHz.
-        load self VDD GND amps 5mA volts_min 1.8V
-    }
+    pin 4 VDD power-in draws 5mA operating 1.8V..3.3V  // draws: p1, 1 MHz to 40 MHz, 3.3 V, 15 pF, the most
+    // What holds OE when it is open; the sheet does not say how strong it is: an estimate.
+    model { resistor up VDD OE ohms 100kohm }
     // "0.01 uF to 0.1 uF or higher between Vdd and GND is required", page 3.
     need decoupling VDD 100nF within 3mm
     rating { ambient -40C..85C }

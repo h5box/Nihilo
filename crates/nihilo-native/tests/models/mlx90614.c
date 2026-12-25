@@ -17,6 +17,11 @@ static bench *sensor(double surface, double own) {
     bench_stimulus(b, STIM_SURFACE, surface);
     bench_stimulus(b, STIM_TEMPERATURE, own);
     bench_stimulus(b, STIM_EMISSIVITY, 1);
+    /* It fills the view, as whoever says nothing of its size gets it. */
+    bench_stimulus(b, STIM_WIDTH, 10000);
+    bench_stimulus(b, STIM_LENGTH, 10000);
+    bench_stimulus(b, STIM_DISTANCE, 25);
+    bench_stimulus(b, STIM_AROUND, 25);
     bench_stimulus(b, STIM_DEVIATION, 0);
     bench_power(b, true);
     bus_new(b, PORT_I2C, 0x5a);

@@ -1,5 +1,6 @@
-//! Currents that a run has shown, for nets of which the source says none.
+//! Currents and voltages that a run has shown, where the source tells of none or of less.
 
+use nihilo_geom::classes;
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use serde::{Deserialize, Serialize};
@@ -18,14 +19,18 @@ pub struct Most {
 pub struct Shown {
     pub nets: Vec<(NetId, f64)>,
     pub most: Vec<Most>,
+    /// The voltage farthest from ground, of nets that get high ones.
+    #[serde(default)]
+    pub volts: Vec<(NetId, f64)>,
 }
 
 impl Shown {
     /// From `nihilo_physics::demands`. The larger of a run and of what the source states counts, and
     /// where it states something, any part may take all of it: somebody has thought about more than
     /// was simulated. Ground is an area anyway.
-    pub fn by(d: &Design, demands: &[Demand]) -> Shown {
-        let mut s = Shown::default();
+    pub fn by(d: &Design, runs: &[SimReport]) -> Shown {
+        let mut s = Shown { volts: high_volts(d, runs), ..Shown::default() };
+        let demands = nihilo_physics::demands(d, runs);
         for x in demands.iter().filter(|x| x.net != d.ground) {
             let (amps_shown, said) = (amps(d, x.width_mm), d.nets[x.net].class.amps);
             if said.is_some_and(|said| said >= amps_shown) {
@@ -46,6 +51,14 @@ impl Shown {
         s
     }
 
+    /// What the board is laid out for: these voltages, too. The rules do not hold it to them, for
+    /// `nihilo_physics::spacings` does, and knows how far each net really goes.
+    pub fn laid_for(&self, d: &Design) -> Design {
+        let mut d = self.stated(d);
+        self.volts.iter().for_each(|(net, volts)| d.nets[*net].class.peak_volts = Some(*volts));
+        d
+    }
+
     /// The design as if the source had stated these currents.
     pub fn stated(&self, d: &Design) -> Design {
         let mut d = d.clone();
@@ -54,11 +67,58 @@ impl Shown {
     }
 }
 
-/// The most that goes from a net through a part: what its pins are made for (`max`), and what the
-/// runs have shown if they tell of this net.
+fn high_volts(d: &Design, runs: &[SimReport]) -> Vec<(NetId, f64)> {
+    let seen = |net: NetId| {
+        let all = runs.iter().flat_map(|r| &r.nodes).filter_map(|n| n.nets.get(net));
+        all.flat_map(|n| [n.min_volts, n.max_volts]).fold(0.0, |a: f64, b| if b.abs() > a.abs() { b } else { a })
+    };
+    let nets = (0..d.nets.len()).filter(|n| *n != d.ground).map(|n| (n, two_digits(seen(n).abs()).copysign(seen(n))));
+    let said = |n: NetId| d.nets[n].reaches_volts().unwrap_or(0.0).abs();
+    nets.filter(|(n, volts)| volts.abs() > classes::HIGH_VOLTS && volts.abs() > said(*n)).collect()
+}
+
+/// Pads of a part on one net with less copper mostly only listen, or belong to a small capacitor,
+/// square millimetres.
+const CONTACT_MM2: f64 = 1.5;
+
+/// Copper through which a large current gets from a part into a net: where there is much of it, and
+/// where the part is made for more than a track for supplies carries, however small its pads are.
+/// What is wired to the board, or stands beside it in a simulation, has none.
+pub fn contact_mm2(d: &Design, part: PartId, net: NetId) -> Option<f64> {
+    if !d.def(part).on_board() {
+        return None;
+    }
+    let pads = d.footprint(part).pads.iter().filter(|p| d.pad_net(part, p) == Some(net));
+    let much = |amps: f64| classes::is_solid(&d.board, &NetClass { amps: Some(amps), ..NetClass::default() });
+    let copper: f64 = pads.map(|p| p.w * p.h).sum();
+    Some(copper).filter(|mm2| *mm2 >= CONTACT_MM2 || *mm2 > 0.0 && rated_amps(d, part, net).is_some_and(much))
+}
+
+/// What a part says that it can pass between a net and another one: of all its pins there, or as a
+/// whole if a current for good flows through one of them.
+fn rated_amps(d: &Design, part: PartId, net: NetId) -> Option<f64> {
+    let (def, p) = (d.def(part), &d.parts[part]);
+    let pins = || (0..def.pins.len()).filter(|i| p.pins[*i] == Some(net));
+    if let Some(amps) = pins().filter_map(|i| def.pins[i].max_amps).reduce(|a, b| a + b) {
+        return Some(amps);
+    }
+    let ends = |e: &Element| e.kind.ways().iter().flat_map(|(a, b)| [e.nodes[*a].clone(), e.nodes[*b].clone()]).collect::<Vec<_>>();
+    let passes = |i: usize| match def.pins[i].kind {
+        PinKind::PowerIn | PinKind::PowerOut => true,
+        PinKind::Passive => p.elements.iter().flat_map(ends).any(|n| n == Node::Pin(i)),
+        _ => false,
+    };
+    let amps = p.params.get("amps").map(|q| q.value).or(def.ratings.amps);
+    amps.filter(|_| pins().any(passes))
+}
+
+/// The most that goes from a net through a part: what its pins are made for (`max`), or the part
+/// if its pads are small, and what the runs have shown if they tell of this net.
 pub fn takes(d: &Design, most: &[Most], net: NetId, part: PartId) -> f64 {
     let pins = d.def(part).pins.iter().zip(&d.parts[part].pins).filter(|(_, n)| **n == Some(net));
     let made_for = pins.map(|(pin, _)| pin.max_amps.unwrap_or(f64::INFINITY)).sum::<f64>();
+    let small = contact_mm2(d, part, net).filter(|mm2| *mm2 < CONTACT_MM2);
+    let made_for = small.and_then(|_| rated_amps(d, part, net)).map_or(made_for, |amps| amps.min(made_for));
     let shown = || most.iter().find(|m| (m.net, m.part) == (net, part)).map_or(0.0, |m| m.amps);
     if most.iter().any(|m| m.net == net) { made_for.min(shown()) } else { made_for }
 }
@@ -66,7 +126,14 @@ pub fn takes(d: &Design, most: &[Most], net: NetId, part: PartId) -> f64 {
 /// What a track of this width carries for good. A current of a second counts as the smaller one that
 /// asks for as much copper.
 fn amps(d: &Design, width_mm: f64) -> f64 {
-    let exact = nihilo_physics::lasting_amps(d, width_mm);
+    two_digits(nihilo_physics::lasting_amps(d, width_mm))
+}
+
+/// Rounded up. Nothing stays nothing.
+fn two_digits(exact: f64) -> f64 {
+    if exact == 0.0 {
+        return 0.0;
+    }
     let digit = 10f64.powi_(exact.log10_().floor() as i32 - 1);
     // What a run measures is off by some millionths. Whole numbers over whole numbers print as what
     // they are.

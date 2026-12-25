@@ -89,6 +89,21 @@ class Parts(unittest.TestCase):
 
     # ------------------------------------------------------------ the serial line
 
+    def test_bytes_on_a_bus(self):
+        """What is no text goes out and comes in as numbers, and nobody but who talks drives the bus."""
+        port = mock.Mock()
+        port.read.side_effect = [b"\x01\xff", b"\n\x00", OSError("gone")]
+        line = script.Listener(port, {"baud": 9600, "pair": True, "hex": True})
+        line.thread.join()
+        self.assertEqual(line.text, "01 FF 0A 00 ")
+        line.write("01 03 fF\n")
+        port.write.assert_called_once_with(b"\x01\x03\xff")
+        line.hold_low(True)
+        port.hold_low.assert_not_called()
+        text = script.Listener(mock.Mock(read=mock.Mock(side_effect=OSError("gone"))), {"baud": 9600})
+        text.hold_low(True)
+        text.port.hold_low.assert_called_once_with(True)
+
     def test_a_line_comes_in_pieces(self):
         whole = "T=22.5 V=3.30\r\n"
         for cut in range(1, len(whole)):

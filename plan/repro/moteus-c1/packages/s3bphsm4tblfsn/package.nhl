@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "S3B-PH-SM4-TB(LF)(SN) of the old board"
+
+// Read back from factory files, which tell where the pads are and little more.
+// The lists say: value S3B-PH-SM4-TB(LF)(SN), footprint JST_S3B-PH-SM4-TB(LF)(SN).
+//
+// QUESTION: what does it do? A pin that is not known to be ground is `passive` for
+// now, which no check minds. Take names and kinds from its datasheet (`power-in`,
+// `input supply ..`, `output`) and add a `model` or a `behavior` if the simulation is
+// to know it: docs/LANGUAGE.md, "Packages".
+
+part S3bPhSm4TbLfSn {
+    class other
+    brief "S3B-PH-SM4-TB(LF)(SN) of the old board"
+
+    pin 1  P1 passive
+    pin 2  P2 passive
+    pin 3  P3 passive
+    pin P1 PP1 passive
+    pin P2 PP2 passive
+
+    footprint "JST_S3B-PH-SM4-TB(LF)(SN)" {
+        pad 1 rect 1mm x 3.5mm at 2mm 0mm
+        pad 2 rect 1mm x 3.5mm at 0mm 0mm
+        pad 3 rect 1mm x 3.5mm at -2mm 0mm
+        pad P1 rect 1.5mm x 3.4mm at -4.35mm 5.75mm
+        pad P2 rect 1.5mm x 3.4mm at 4.35mm 5.75mm
+        courtyard 10.200mm x 9.200mm at 0mm 2.85mm
+    }
+    // QUESTION: how large is it? This is the area of its pads, 1 mm high.
+    body 9.900mm x 8.900mm x 1mm at 0mm 2.85mm 0mm
+}

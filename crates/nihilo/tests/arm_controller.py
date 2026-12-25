@@ -6,8 +6,8 @@ The loop runs at 50 Hz. It reads six angles in whole steps of the encoder, works
 joints where to go so that the fingers come nearer to a goal. `style` says what it adds its step to: `seen`, the angles that
 it has just read, or `told`, where it sent the joints last. Eight goals, 1.2 s for each.
 
-Arms: `menagerie`, MuJoCo with the actuators of its own model; `servos`, MuJoCo with the servo written down in
-`arm_referee.py`, a supply that never gives way and a bus that takes no time; `whole`, the board, its firmware, USB, bus, servos
+Arms: `menagerie`, MuJoCo with the actuators of its own model; `servos`, MuJoCo with the servo written down
+once more below after BAM (https://github.com/Rhoban/bam, model M6), a supply that never gives way and a bus that takes no time; `whole`, the board, its firmware, USB, bus, servos
 and supply in `nihilo step`, or `whole <volts>`; anything else is the name of a file with a model, such as `nihilo fit` writes.
 """
 import json
@@ -18,10 +18,11 @@ import time
 
 import mujoco
 import numpy as np
-from arm_referee import FINE, STEP, goal_moves
 from nihilo_gym import Simulation
 
 JOINTS = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper"]
+STEP = 2 * np.pi / 4096  # of the encoder
+FINE = 10  # steps of MuJoCo in one of the servo
 TICK = 0.02  # s
 LOOK = 0.005  # s between two looks at where the arm is in truth
 FOLDED = np.radians([0, -100, 96.8, 50, 0, 0])  # as in hw/main.nhl
@@ -74,6 +75,24 @@ class Simulated:
         return {}
 
 
+def goal_moves(goal, inner, speed, most, change):
+    """One millisecond of the profile: there in the shortest time, and not faster than `most`."""
+    left = goal - inner
+    n = np.floor(np.sqrt(0.25 + 2 * np.abs(left) / (change * 1e-3)) - 0.5)
+    want = np.minimum((np.abs(left) / (change * 1e-3) / (n + 1) + n / 2) * change, most)
+    return speed + np.clip(np.copysign(want, left) - speed, -change, change)
+
+
+def friction(servo, motor, load, speed):
+    """What the gears hold at most between the torques of motor and load, positive in the same direction."""
+    m, w = np.abs(motor), np.abs(load)
+    dry = servo["friction"] + np.abs(load * servo["by_load"] - motor * servo["by_motor"]) + servo["gear"] * m**1.5
+    still = servo["still"] + np.abs(load * servo["still_by_load"] - motor * servo["still_by_motor"])
+    squares = np.where(w < m, servo["still_by_load2"] * w**2, servo["still_by_motor2"] * m**2)
+    still += np.where(motor * load < 0, squares, 0)
+    return dry + still * np.exp(-((np.abs(speed) / servo["slow"]) ** servo["steep"]))
+
+
 class Servos(Simulated):
     def __init__(self, xml, servo):
         super().__init__(xml)
@@ -93,8 +112,8 @@ class Servos(Simulated):
             error = (np.floor(self.inner / STEP + 0.5) - np.floor(data.qpos / STEP + 0.5)) * STEP
             drive = servo["kt"] / servo["ohms"] * 11.97 * np.clip(error * GAIN_P * servo["gain"], -0.97, 0.97)
             for _ in range(FINE):
-                share = np.where(self.passed * data.qvel >= 0, servo["loss"] / (1 - servo["loss"]), servo["loss"])
-                model.dof_frictionloss[:] = servo["friction"] + np.abs(self.passed) * share
+                motor = drive - servo["kt"] ** 2 / servo["ohms"] * data.qvel
+                model.dof_frictionloss[:] = friction(servo, motor, -self.passed, data.qvel)
                 data.qfrc_applied[:] = drive
                 before = data.qvel.copy()
                 mujoco.mj_step(model, data)

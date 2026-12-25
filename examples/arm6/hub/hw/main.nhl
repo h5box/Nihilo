@@ -100,6 +100,9 @@ module Buck {
     layout {
         place d near u.SW within 8mm
         place l near u.SW within 10mm
+        place c1 near l.B within 8mm
+        place c2 near l.B within 8mm
+        place c3 near l.B within 10mm
     }
 }
 
@@ -116,6 +119,8 @@ device Arm6Hub {
     net FEED 24V
     net LOGIC 24V
     net V5 5V
+    net USB_DP
+    net USB_DM
     net V3V3 3.3V
     net VBUS 5V
     net GND ground
@@ -180,6 +185,7 @@ device Arm6Hub {
     mcu.adc(volts_in) -- cvin: Cap(4.7nF) -- GND
     VSERVO -- rvservo_top: Res(100k) -- mcu.adc(volts_servos) -- rvservo_low: Res(22k) -- GND
     mcu.adc(volts_servos) -- cvservo: Cap(4.7nF) -- GND
+    // One for each joint: a plug takes one cable.
     joints: Xt30Socket
     joints.PLUS -- V24
     joints.MINUS -- GND
@@ -231,7 +237,9 @@ device Arm6Hub {
     clean.VCC -- V3V3
     clean.GND -- GND
     clean.A -- cclean: Cap(10nF, volts: 50V) -- GND
-    clean.Y -- mcu.in(chain)
+    // 10k: a pin that firmware makes an output cannot hold the gate against the line. 1k: nor can it when the buffer has no supply.
+    clean.Y -- rchain: Res(10k) -- mcu.in(chain)
+    clean.Y -- rlow: Res(1k) -- GND
     clean.Y -- both.A
     // Two have to agree: the line, and firmware that runs.
     both: And2
@@ -351,8 +359,9 @@ device Arm6Hub {
     guard.MODE -- GND
     VBUS -- cguard_power: Cap(1uF, volts: 25V) -- GND
     V3V3 -- cguard_level: Cap(1uF) -- GND
-    guard.VDP -- usb.DP1 -- usb.DP2
-    guard.VDM -- usb.DN1 -- usb.DN2
+    pair USB_DP USB_DM 90ohm
+    guard.VDP -- usb.DP1 -- usb.DP2 -- USB_DP
+    guard.VDM -- usb.DN1 -- usb.DN2 -- USB_DM
     mcu.usbfs(computer).dp -- rdp: Res(22) -- guard.DP
     mcu.usbfs(computer).dm -- rdm: Res(22) -- guard.DM
     // When the clamp lets the plug in, the cable takes a part of the charge of the line that the chip has pulled up.
@@ -404,6 +413,9 @@ device Arm6Hub {
         corner 3mm
         screws "M3" inset 4mm
         layers 4
+        // 11 A go in here and out there, and not across the board.
+        place qswitch near supply within 25mm
+        place shunt near joints within 25mm
         place supply edge left at 18mm
         place joints edge left at 40mm
         place joints2 edge right at 18mm

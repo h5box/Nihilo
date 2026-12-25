@@ -5,7 +5,7 @@
 use super::Care;
 use super::raster::Raster;
 use super::scene::{CLEAR_OF_KEEPOUT, Kind, Role, Scene, Sheets};
-use crate::layout::demands::takes;
+use crate::layout::demands::{contact_mm2, takes};
 use nihilo_geom::{Point, Rect, Shape, classes, contains, grow, union};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Copper, Design, NetId, PartId, Polygon};
@@ -20,9 +20,6 @@ const MOST_PLACES: f64 = 1e5;
 const WIDEST_MM: f64 = 10.0;
 /// The room is wider than asked for by so much: its rim has steps.
 const SPARE: f64 = 1.1;
-/// Copper of a part that belongs to one net: with less than this it is no contact for much
-/// current, but one that listens, or a small capacitor.
-const CONTACT_MM2: f64 = 1.5;
 /// Going through the board costs as much as so many millimetres in full width.
 const THROUGH_MM: f64 = 5.0;
 /// Of the width that a way should have; from there on it needs no help from the other side.
@@ -82,7 +79,7 @@ pub fn rooms(d: &Design, s: &Scene, care: &Care) -> Vec<Room> {
     for (net, n) in d.nets.iter().enumerate().filter(|(net, _)| s.poured != Some(*net)) {
         let Some(amps) = n.class.amps else { continue };
         let width = classes::width_for_mm(&d.board, Copper::TOP, amps);
-        let contacts = contacts(s, net);
+        let contacts = contacts(d, s, net);
         if classes::is_solid(&d.board, &n.class) && contacts.len() > 1 {
             heavy.push((net, amps, width, contacts));
         }
@@ -104,7 +101,7 @@ pub fn rooms(d: &Design, s: &Scene, care: &Care) -> Vec<Room> {
 }
 
 /// Pads through which the current of a net gets into the board, by part.
-fn contacts(s: &Scene, net: NetId) -> Vec<Vec<usize>> {
+fn contacts(d: &Design, s: &Scene, net: NetId) -> Vec<Vec<usize>> {
     let mut by_part: Vec<(PartId, Vec<usize>)> = Vec::new();
     for (i, p) in s.pads.iter().enumerate().filter(|(_, p)| p.net == Some(net)) {
         match by_part.iter_mut().find(|(part, _)| *part == p.part) {
@@ -112,8 +109,7 @@ fn contacts(s: &Scene, net: NetId) -> Vec<Vec<usize>> {
             None => by_part.push((p.part, vec![i])),
         }
     }
-    let copper = |pads: &[usize]| pads.iter().map(|i| s.pads[*i].size.0 * s.pads[*i].size.1).sum::<f64>();
-    by_part.into_iter().map(|(_, pads)| pads).filter(|pads| copper(pads) >= CONTACT_MM2).collect()
+    by_part.into_iter().filter(|(part, _)| contact_mm2(d, *part, net).is_some()).map(|(_, pads)| pads).collect()
 }
 
 /// The most that can go through each way, one after the other as they were joined: what the

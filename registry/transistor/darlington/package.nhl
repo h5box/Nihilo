@@ -108,6 +108,7 @@ part Uln2003a {
     }
     footprint "SOIC-16" {
         dual 16 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
+        pin1 -3.9mm 4.9mm
     }
     body 3.9mm x 9.9mm x 1.75mm color "#202020"
 }
@@ -223,6 +224,7 @@ part Uln2803a {
     }
     footprint "SOP-18 300mil" {
         dual 18 pitch 1.27mm span 9.4mm pad 2mm x 0.6mm
+        pin1 -5mm 5.9mm
     }
     body 7.4mm x 11.6mm x 2.4mm color "#202020"
 }

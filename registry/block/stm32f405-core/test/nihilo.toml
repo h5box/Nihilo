@@ -1,0 +1,4 @@
+[device]
+name = "stm32f405-core"
+hardware = "main.nhl"
+firmware = ["main.c"]

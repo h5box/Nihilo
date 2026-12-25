@@ -161,6 +161,49 @@ static void serial(void) {
     }
 }
 
+/* What the other end does not expect is dropped and counted, and a frame is as long as its bits are. */
+static void frames(void) {
+    static const hal_uart left = HAL_UART(GPIO0, GPIO1, UART0), right = HAL_UART(GPIO6, GPIO7, UART1);
+    program_start();
+    watch(crossed);
+    bench_wire(b, PIN_GPIO1, NH_HIGH);
+    bench_wire(b, PIN_GPIO7, NH_HIGH);
+    CHECK(hal_uart_format(left, 'E', 1) == HAL_ERANGE);
+    hal_uart_init(left, 100000);
+    hal_uart_init(right, 100000);
+    CHECK(hal_uart_format(left, 'e', 1) == HAL_ERANGE && hal_uart_format(left, 'E', 3) == HAL_ERANGE);
+    static const struct {
+        char parity;
+        int stop_bits, bits;
+    } formats[] = {{'E', 1, 11}, {'O', 1, 11}, {'N', 2, 11}, {'E', 2, 12}, {'O', 2, 12}, {'N', 1, 10}};
+    for (int i = 0; i < 6; i++) {
+        CHECK(hal_uart_format(left, formats[i].parity, formats[i].stop_bits) == HAL_OK);
+        CHECK(hal_uart_format(right, formats[i].parity, formats[i].stop_bits) == HAL_OK);
+        nh_time from = bench_now(b);
+        hal_uart_puts(left, "0123456789");
+        CHECK(hal_uart_format(left, formats[i].parity, formats[i].stop_bits) == HAL_OK); /* waits for the end */
+        CHECK_NEAR((double)(bench_now(b) - from) * 1e-6, 100.0 * formats[i].bits, 15);
+        program_runs(NH_MS);
+        for (int k = 0; k < 10; k++)
+            CHECK(hal_uart_get(right) == '0' + k);
+        CHECK(hal_uart_get(right) == -1 && hal_uart_damaged(right) == 0);
+    }
+    CHECK(hal_uart_format(right, 'E', 1) == HAL_OK);
+    hal_uart_puts(left, "f"); /* four ones, and the stop bit stands where a 0 belongs */
+    program_runs(NH_MS);
+    CHECK(hal_uart_format(left, 'O', 1) == HAL_OK);
+    hal_uart_puts(left, "x");
+    program_runs(NH_MS);
+    CHECK(hal_uart_get(right) == -1 && hal_uart_damaged(right) == 2);
+    CHECK(hal_uart_format(left, 'E', 1) == HAL_OK);
+    hal_uart_puts(left, "y");
+    program_runs(NH_MS);
+    CHECK(hal_uart_get(right) == 'y' && hal_uart_damaged(right) == 2);
+    hal_uart_init(right, 100000);
+    CHECK(hal_uart_damaged(right) == 0);
+    rig_end();
+}
+
 static void waves(int pin, double hertz, double part, double error) {
     const bench_edge *edges;
     int n = bench_edges(b, &edges);
@@ -283,6 +326,7 @@ int main(void) {
     RUN(pins);
     RUN(no_glitch);
     RUN(serial);
+    RUN(frames);
     RUN(pwm);
     RUN(pwm_changes_between_periods);
     RUN(adc);
