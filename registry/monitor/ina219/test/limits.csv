@@ -19,5 +19,6 @@ Ina219,esd-hbm,,,4kV,4
 # From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
 Ina219,max,SDA,,10mA,4
 # absolute, open-drain digital output current; VOL tested at 3 mA
+Ina219,absolute,SCL,-0.3V,,4
 Ina219,over-supply,SCL,,0.3V,4
 # above VS; low end -0.3 V

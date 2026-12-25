@@ -23,5 +23,6 @@ Ina237,max,ALERT,,10mA,3
 # absolute, digital output current; VOL tested at 3 mA
 Ina237,max,SDA,,10mA,3
 # absolute, digital output current; VOL tested at 3 mA
+Ina237,absolute,ALERT,-0.3V,,3
 Ina237,over-supply,ALERT,,0.3V,3
 # above VS; low end -0.3 V

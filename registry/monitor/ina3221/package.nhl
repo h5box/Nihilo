@@ -17,7 +17,7 @@ part Ina3221 {
     pin 4 VS power-in operating 2.7V..5.5V absolute ..6V
     // Tied to ground: with another level it has another address than the one below.
     pin 5 A0 input supply VS vih 0.7 vil 0.3
-    pin 6 SCL input supply VS vih 0.7 vil 0.3 over-supply 0.3V
+    pin 6 SCL input supply VS vih 0.7 vil 0.3 absolute -0.3V.. over-supply 0.3V
     // 0.4 V at 3 mA at most, TC at 1.2 mA.
     pin 7 SDA bidir supply VS vih 0.7 vil 0.3 drive 133ohm max 10mA absolute -0.3V..6V
     pin 8 WARNING open-drain supply VS drive 133ohm max 10mA absolute ..6V

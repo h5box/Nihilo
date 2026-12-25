@@ -23,5 +23,6 @@ Ina226,max,ALERT,,10mA,4
 # absolute, open-drain digital output current; VOL tested at 3 mA
 Ina226,max,SDA,,10mA,4
 # absolute, open-drain digital output current; VOL tested at 3 mA
+Ina226,absolute,SCL,-0.3V,,4
 Ina226,over-supply,SCL,,0.3V,4
 # above VS; low end -0.3 V

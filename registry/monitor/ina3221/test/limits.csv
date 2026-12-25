@@ -17,6 +17,7 @@ Ina3221,absolute,WARNING,,6V,5
 Ina3221,absolute,PV,,6V,5
 Ina3221,absolute,TC,,26V,5
 Ina3221,absolute,SDA,-0.3V,6V,5
+Ina3221,absolute,SCL,-0.3V,,5
 Ina3221,over-supply,SCL,,0.3V,5
 Ina3221,max,SDA,,10mA,5
 Ina3221,max,CRITICAL,,10mA,5
