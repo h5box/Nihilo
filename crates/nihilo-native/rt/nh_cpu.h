@@ -220,6 +220,7 @@ typedef struct nh_firmware {
     uint32_t pages;               /* and so many NH_PAGE_BYTES of the others can */
     size_t data_cache;            /* the size of the second NH_CACHE, 0 if the chip has none */
     uint8_t *(*ram)(void *state); /* <soc>_ram() */
+    uint32_t stack_top;           /* where the stack begins; the RAM above is not the program's */
 } nh_firmware;
 #define NH_PAGE_BYTES 1024
 extern const nh_firmware nh_image;

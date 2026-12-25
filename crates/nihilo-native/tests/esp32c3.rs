@@ -294,18 +294,25 @@ fn asked(program: &str, scenario: &str) -> String {
 }
 
 fn asked_at(program: &str, scenario: &str, fidelity: Fidelity) -> String {
+    let text = std::fs::read_to_string(truth().join(program).join("main.c")).unwrap();
+    asked_as(program, scenario, fidelity, &text).0
+}
+
+/// With another text, and what the log has.
+fn asked_as(program: &str, scenario: &str, fidelity: Fidelity, text: &str) -> (String, Vec<String>) {
     let from = truth().join(program);
     let mut p = fake::project(&std::fs::read_to_string(from.join("main.nhl")).unwrap());
-    p.root = fake::own_file(&format!("{program}-{scenario}"));
+    p.root = fake::own_file(&format!("{program}-{scenario}-{fidelity:?}-{}", text.len()));
     std::fs::create_dir_all(&p.root).unwrap();
-    std::fs::copy(from.join("main.c"), p.root.join("main.c")).unwrap();
+    std::fs::write(p.root.join("main.c"), text).unwrap();
     p.manifest.device.firmware = vec!["main.c".into()];
     let d = fake::compile(&p);
     let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
     let sc = fake::scenario(&d, scenario);
     let mut session = Session::start(&image, &d, &SessionOptions { fidelity, ..fake::options(sc) }).unwrap();
     let report = run_scenario(&mut session, &d, sc, &RunOptions::default()).unwrap();
-    report.nodes[0].consoles["pc"].replace('\r', "")
+    let node = &report.nodes[0];
+    (node.consoles["pc"].replace('\r', ""), node.log.iter().map(|l| l.text.clone()).collect())
 }
 
 fn truth() -> std::path::PathBuf {
@@ -479,6 +486,35 @@ fn the_functions_of_the_rom_are_as_in_the_emulator() {
         let once = |said: &str| said.split_inclusive("done\r\n").next().unwrap().to_string();
         assert_eq!(once(&comparable(&ours)), once(&true_rom), "{part}");
     }
+}
+
+/// All that examples/truth/rom says there, over USB, and what each call took.
+#[test]
+fn the_functions_of_the_rom_are_as_in_a_real_chip() {
+    let from = |text: &str| -> Vec<String> {
+        // The second time: a computer may have missed the first.
+        let once = text.split("begin\n").nth(2).unwrap().split_inclusive("done\n").next().unwrap();
+        once.lines().filter(|l| !l.starts_with("reset ")).map(String::from).collect()
+    };
+    let (ours, chip) = (from(&asked("rom", "rom")), from(&recorded("rom-revision-0.4.txt")));
+    assert!(chip.len() > 200);
+    assert_eq!(ours.len(), chip.len(), "{ours:#?}");
+    for (ours, chip) in ours.iter().zip(&chip) {
+        let cycles = |l: &str| l.strip_prefix("cycles-")?.split_once(' ')?.1.parse::<i32>().ok();
+        match (cycles(ours), cycles(chip)) {
+            (Some(is), Some(was)) => assert!((is - was).abs() <= 2, "{ours}, and {chip} there"),
+            _ => assert_eq!(ours, chip),
+        }
+    }
+}
+
+/// While the ROM waits for a computer to fetch something it goes through a pointer at the end of the RAM.
+#[test]
+fn a_stack_over_the_variables_of_the_rom_is_told() {
+    let program = include_str!("../../../examples/truth/rom/main.c");
+    let (said, log) = asked_as("rom", "rom", Fidelity::Fast, &format!("#define STACK_AT_THE_END\n{program}"));
+    assert!(log.iter().any(|l| l.contains("0x3fcdfffc, where the program has written 0x00000000")), "{log:#?}");
+    assert!(!said.contains("done"), "{said}");
 }
 
 /// A text that waits for the port, copying and a delay go on where an interrupt left them that calls the ROM as well.

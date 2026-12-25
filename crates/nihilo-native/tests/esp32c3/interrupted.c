@@ -25,10 +25,8 @@ static void beat(void *context) {
         print("<%d>", 7);
 }
 
-static __attribute__((noinline, used)) void work(void) {
+int main(void) {
     *(volatile uint16_t *)0x3fcdffd0 = 0x100; /* to UART0 alone */
-    ROM(0x40000048, void, void)();
-    ROM(0x4000004c, void, void *)(0);
     ROM(0x40000588, void, uint32_t)(hal_cycles_hertz() / 1000000);
     for (uint32_t i = 0; i < 512; i++)
         from[i] = i * 0x01000193;
@@ -46,12 +44,6 @@ static __attribute__((noinline, used)) void work(void) {
     uint32_t took = hal_micros() - begins, seen = beats;
     print("\ndelay %s, beats %s, wrong %d\ndone\n", took >= 5000 && took < 5100 ? "right" : "wrong",
           seen > 500 ? "right" : "wrong", wrong);
-    for (;;)
-        ;
-}
-
-int main(void) {
-    __asm__("li t0, 0x2000\n sub sp, sp, t0\n call work"); /* below what the ROM keeps at the end of the RAM */
     for (;;)
         ;
 }

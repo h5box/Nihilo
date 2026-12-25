@@ -1,8 +1,9 @@
 /* rom.c - functions in the ROM that programs call instead of having their own.
  *
  * Nothing of the ROM is here. When the core arrives at the address of a function the model does what that function
- * does. What that is was tried out with the true ROM in Espressif's emulator: examples/truth/rom.
- * The cycles are an estimate, those of plain code for it.
+ * does. What that is was tried out with the true ROM in Espressif's emulator and in a chip: examples/truth/rom.
+ * The cycles that stand in examples/truth/records/rom-revision-0.4.txt are the chip's; those of the other functions are
+ * an estimate from them.
  *
  * What takes long is left for interrupts, as in the true one. The core then stands at the function's address + 2, where
  * no function begins, with what it needs to go on in the registers t0 to t2, which a function may change and an
@@ -10,7 +11,7 @@
 
 #define A(n) (c->cpu.x[10 + (n)])
 enum { RA = 1, SP = 2, T0 = 5, T1, T2 };
-enum { ROM_CYCLES = 8 /* to get in and out */, ROM_AT_ONCE = 64 /* longer than that an interrupt does not wait */ };
+enum { ROM_CYCLES = 6 /* to get in and out */, ROM_AT_ONCE = 64 /* longer than that an interrupt does not wait */ };
 
 /* Variables of the ROM in the RAM: the addresses of the first two are in ESP-IDF's esp32c3.rom.ld, the others were
  * found by calling the functions that set them. */
@@ -19,9 +20,10 @@ enum {
     ROM_PRINT_UART,
     ROM_PUTC1 = 0x3fcdf638,
     ROM_PUTC2 = 0x3fcdf63c,
-    ROM_TICKS = 0x3fcdf64c
+    ROM_TICKS = 0x3fcdf64c,
+    ROM_TABLE = 0x3fcdfffc /* ets_ops_table_ptr: through this the ROM calls its own ets_delay_us() */
 };
-enum { OWN_PUTC = 0x400481e2 };
+enum { OWN_PUTC = 0x400481e2, OWN_TABLE = 0x3ff1b788 /* read in a chip that waited for a program */ };
 
 /* As the ROM leaves them for the program */
 static void rom_variables(nh_part *p, chip *c) {
@@ -30,6 +32,7 @@ static void rom_variables(nh_part *p, chip *c) {
     bus_write(p, c, ROM_PUTC1, OWN_PUTC, 4);
     bus_write(p, c, ROM_PUTC2, 0, 4);
     bus_write(p, c, ROM_TICKS, (uint32_t)(NH_US / c->period), 4);
+    bus_write(p, c, ROM_TABLE, OWN_TABLE, 4);
 }
 
 static uint32_t rom_load(nh_part *p, chip *c, uint32_t at) {
@@ -106,7 +109,7 @@ static bool rom_goes_on(nh_part *p, chip *c, uint32_t at) {
 /* ------------------------------------------------------------------ memory and strings */
 
 /* The bytes from `from` to `to`, words where both allow it. */
-static uint64_t rom_copy(nh_part *p, chip *c, uint32_t to, uint32_t from, uint32_t n) {
+static void rom_copy(nh_part *p, chip *c, uint32_t to, uint32_t from, uint32_t n) {
     bool words = !((to | from) & 3), down = to - from < n;
     uint32_t whole = words ? n & ~3u : 0;
     for (uint32_t i = 0; i < n;) {
@@ -120,7 +123,6 @@ static uint64_t rom_copy(nh_part *p, chip *c, uint32_t to, uint32_t from, uint32
             i++;
         }
     }
-    return words ? 6 * (uint64_t)(n / 4 + n % 4) : 6 * (uint64_t)n;
 }
 
 static uint32_t rom_length(nh_part *p, chip *c, uint32_t s, uint32_t most) {
@@ -130,11 +132,11 @@ static uint32_t rom_length(nh_part *p, chip *c, uint32_t s, uint32_t most) {
     return n;
 }
 
-/* The first difference; at a zero they end if `text`. */
-static uint32_t rom_compare(nh_part *p, chip *c, uint32_t n, bool text, bool any_case, uint64_t *cycles) {
+/* The first difference; at a zero they end if `text`. `bytes` counts how far it looked. */
+static uint32_t rom_compare(nh_part *p, chip *c, uint32_t n, bool text, bool any_case, uint64_t *bytes) {
     for (uint32_t i = 0; i < n; i++) {
         uint32_t a = rom_load(p, c, A(0) + i), b = rom_load(p, c, A(1) + i);
-        *cycles += 6;
+        ++*bytes;
         if (any_case)
             a = lower(a), b = lower(b);
         if (a != b)
@@ -367,11 +369,10 @@ static uint32_t rom_printf(nh_part *p, chip *c, text *t) {
 static bool rom_sends(nh_part *p, chip *c, uint32_t at) {
     text t = {0};
     uint32_t result = 0;
-    if (at == 0x40000068) { /* uart_tx_one_char(): to USB if not to the serial port */
-        if (rom_load(p, c, ROM_PRINT_UART))
-            rom_out(p, c, &t, A(0) & 0xff, false);
-        else if (rom_load(p, c, ROM_PRINT_USB))
-            rom_out(p, c, &t, A(0) & 0xff, true);
+    if (at == 0x40000068) { /* uart_tx_one_char() */
+        for (int usb = 1; usb >= 0; usb--)
+            if (rom_load(p, c, usb ? ROM_PRINT_USB : ROM_PRINT_UART))
+                rom_out(p, c, &t, A(0) & 0xff, usb);
     } else if (at == 0x4000006c) { /* uart_tx_one_char2(), always */
         rom_out(p, c, &t, A(0) & 0xff, false);
     } else if (at == 0x40000084) { /* uart_tx_wait_idle() */
@@ -398,6 +399,17 @@ static bool rom_sends(nh_part *p, chip *c, uint32_t at) {
     }
     const uart *u = &c->uarts[0];
     nh_time soon = c->now + 10 * NH_US;
+    uint32_t table = bus_read(p, c, ROM_TABLE, 4);
+    if (t.usb && table != OWN_TABLE) {
+        nh_fault(
+            p,
+            "the ROM waits until the computer has fetched the last packet from USB, and calls its delay through the "
+            "word at 0x%08x, where the program has written 0x%08x over the 0x%08x of the ROM. A real chip jumps to "
+            "nowhere and hangs. The RAM from 0x3fcde710 on belongs to the ROM: a stack must not begin above that",
+            ROM_TABLE, (unsigned)table, OWN_TABLE);
+        rom_keeps(c, ROM_WAITS, NEVER);
+        return true;
+    }
     if (t.usb)
         soon = c->now + 10 * (bus_read(p, c, ROM_TICKS, 4) + USB_LOOK_CYCLES) * c->period;
     else if (u->sending && u->ends > c->now)
@@ -484,47 +496,49 @@ static bool rom_counts(nh_part *p, chip *c, uint32_t at, uint64_t *cycles) {
     double da = twice(a), db = twice(b);
     float fa = single(A(0)), fb = single(A(1));
     uint32_t x = A(0), y = A(1), n = A(2);
+    int longer = bits_before(y) - bits_before(x);
+    uint64_t by_bits = longer < 0 || !y ? 14 : 14 * (uint64_t)(longer + 1);
     /* clang-format off */
     switch (at) {
     /* single precision */
-    case 0x40000770: gives_single(c, fa + fb); break;
-    case 0x40000898: gives_single(c, fa - fb); break;
-    case 0x40000854: gives_single(c, fa * fb); break;
-    case 0x400007bc: gives_single(c, fa / fb); break;
+    case 0x40000770: gives_single(c, fa + fb); *cycles = 85; break;
+    case 0x40000898: gives_single(c, fa - fb); *cycles = 85; break;
+    case 0x40000854: gives_single(c, fa * fb); *cycles = 114; break;
+    case 0x400007bc: gives_single(c, fa / fb); *cycles = 189; break;
     case 0x40000870: A(0) = x ^ BIT(31); break;
-    case 0x400007c8: case 0x4000087c: A(0) = judged(fa, fb, 1) != 0; break;
-    case 0x4000081c: case 0x40000824: A(0) = (uint32_t)judged(fa, fb, -2); break;
-    case 0x4000082c: case 0x40000838: A(0) = (uint32_t)judged(fa, fb, 2); break;
+    case 0x400007c8: case 0x4000087c: A(0) = judged(fa, fb, 1) != 0; *cycles = 25; break;
+    case 0x4000081c: case 0x40000824: A(0) = (uint32_t)judged(fa, fb, -2); *cycles = 25; break;
+    case 0x4000082c: case 0x40000838: A(0) = (uint32_t)judged(fa, fb, 2); *cycles = 25; break;
     case 0x400008c8: A(0) = fa != fa || fb != fb; break;
     /* double */
-    case 0x4000076c: gives_double(c, da + db); break;
-    case 0x40000894: gives_double(c, da - db); break;
-    case 0x40000848: gives_double(c, da * db); break;
-    case 0x400007b0: gives_double(c, da / db); break;
+    case 0x4000076c: gives_double(c, da + db); *cycles = 108; break;
+    case 0x40000894: gives_double(c, da - db); *cycles = 108; break;
+    case 0x40000848: gives_double(c, da * db); *cycles = 213; break;
+    case 0x400007b0: gives_double(c, da / db); *cycles = 382; break;
     case 0x40000868: A(1) ^= BIT(31); break;
-    case 0x400007c4: case 0x40000864: A(0) = judged(da, db, 1) != 0; break;
-    case 0x40000818: case 0x40000820: A(0) = (uint32_t)judged(da, db, -2); break;
-    case 0x40000828: case 0x40000834: A(0) = (uint32_t)judged(da, db, 2); break;
+    case 0x400007c4: case 0x40000864: A(0) = judged(da, db, 1) != 0; *cycles = 30; break;
+    case 0x40000818: case 0x40000820: A(0) = (uint32_t)judged(da, db, -2); *cycles = 30; break;
+    case 0x40000828: case 0x40000834: A(0) = (uint32_t)judged(da, db, 2); *cycles = 30; break;
     case 0x400008c4: A(0) = da != da || db != db; break;
     /* from one to the other, and to integers */
-    case 0x400007cc: gives_pair(c, wider(x)); break;
-    case 0x400008a4: gives_single(c, (float)da); break;
-    case 0x400007e4: A(0) = (uint32_t)whole(twice(wider(x)), 32, true); break;
-    case 0x400007f0: A(0) = (uint32_t)whole(twice(wider(x)), 32, false); break;
-    case 0x400007e0: gives_pair(c, whole(twice(wider(x)), 64, true)); break;
-    case 0x400007ec: gives_pair(c, whole(twice(wider(x)), 64, false)); break;
-    case 0x400007dc: A(0) = (uint32_t)whole(da, 32, true); break;
-    case 0x400007e8: A(0) = (uint32_t)whole(da, 32, false); break;
-    case 0x400007d8: gives_pair(c, whole(da, 64, true)); break;
+    case 0x400007cc: gives_pair(c, wider(x)); *cycles = 40; break;
+    case 0x400008a4: gives_single(c, (float)da); *cycles = 50; break;
+    case 0x400007e4: A(0) = (uint32_t)whole(twice(wider(x)), 32, true); *cycles = 23; break;
+    case 0x400007f0: A(0) = (uint32_t)whole(twice(wider(x)), 32, false); *cycles = 23; break;
+    case 0x400007e0: gives_pair(c, whole(twice(wider(x)), 64, true)); *cycles = 40; break;
+    case 0x400007ec: gives_pair(c, whole(twice(wider(x)), 64, false)); *cycles = 40; break;
+    case 0x400007dc: A(0) = (uint32_t)whole(da, 32, true); *cycles = 30; break;
+    case 0x400007e8: A(0) = (uint32_t)whole(da, 32, false); *cycles = 30; break;
+    case 0x400007d8: gives_pair(c, whole(da, 64, true)); *cycles = 40; break;
     /* from integers */
-    case 0x40000800: gives_single(c, (float)(int32_t)x); break;
-    case 0x40000810: gives_single(c, (float)x); break;
-    case 0x400007f8: gives_single(c, (float)(int64_t)a); break;
-    case 0x40000808: gives_single(c, (float)a); break;
-    case 0x400007fc: gives_double(c, (int32_t)x); break;
-    case 0x4000080c: gives_double(c, x); break;
-    case 0x400007f4: gives_double(c, (double)(int64_t)a); break;
-    case 0x40000804: gives_double(c, (double)a); break;
+    case 0x40000800: gives_single(c, (float)(int32_t)x); *cycles = 52; break;
+    case 0x40000810: gives_single(c, (float)x); *cycles = 52; break;
+    case 0x400007f8: gives_single(c, (float)(int64_t)a); *cycles = 80; break;
+    case 0x40000808: gives_single(c, (float)a); *cycles = 80; break;
+    case 0x400007fc: gives_double(c, (int32_t)x); *cycles = 40; break;
+    case 0x4000080c: gives_double(c, x); *cycles = 40; break;
+    case 0x400007f4: gives_double(c, (double)(int64_t)a); *cycles = 80; break;
+    case 0x40000804: gives_double(c, (double)a); *cycles = 80; break;
     /* integers of 64 bits */
     case 0x400007b4: case 0x4000083c: case 0x400008ac: case 0x400008bc: case 0x400008b0:
         if (!b) {
@@ -538,7 +552,7 @@ static bool rom_counts(nh_part *p, chip *c, uint32_t at, uint64_t *cycles) {
             bus_write(p, c, to + 4, (uint32_t)(a % b >> 32), 4);
         }
         gives_pair(c, quotient(a, b, at < 0x40000840, at == 0x4000083c || at == 0x400008bc));
-        *cycles = 60;
+        *cycles = 133;
         break;
     case 0x4000084c: gives_pair(c, a * b); break;
     case 0x4000077c: gives_pair(c, a << (n & 63)); break;
@@ -553,7 +567,7 @@ static bool rom_counts(nh_part *p, chip *c, uint32_t at, uint64_t *cycles) {
     case 0x400007a4: A(0) = a ? (uint32_t)__builtin_ctzll(a) : 64; break;
     case 0x400007d0: A(0) = a ? (uint32_t)__builtin_ctzll(a) + 1 : 0; break;
     case 0x40000884: A(0) = (uint32_t)__builtin_popcountll(a); break;
-    /* of 32 bits; the core divides itself, TRM 1.1 */
+    /* of 32 bits; this library divides bit by bit, though the core can do it */
     case 0x40000788: A(0) = __builtin_bswap32(x); break;
     case 0x40000794: A(0) = (uint32_t)(bits_before(x >> 31 ? ~x : x) - 33); break;
     case 0x4000079c: A(0) = (uint32_t)bits_before(x) - 32; break;
@@ -562,10 +576,10 @@ static bool rom_counts(nh_part *p, chip *c, uint32_t at, uint64_t *cycles) {
     case 0x40000880: A(0) = (uint32_t)__builtin_popcount(x) & 1; break;
     case 0x40000888: A(0) = (uint32_t)__builtin_popcount(x); break;
     case 0x40000858: A(0) = x * y; break;
-    case 0x400008b4: A(0) = y ? x / y : ~0u; break;
-    case 0x400008c0: A(0) = y ? x % y : x; break;
-    case 0x400007c0: A(0) = y ? (uint32_t)((int64_t)(int32_t)x / (int32_t)y) : x >> 31 ? 1 : ~0u; break;
-    case 0x40000840: A(0) = y ? (uint32_t)((int64_t)(int32_t)x % (int32_t)y) : x; break;
+    case 0x400008b4: A(0) = y ? x / y : ~0u; *cycles = by_bits; break;
+    case 0x400008c0: A(0) = y ? x % y : x; *cycles = by_bits; break;
+    case 0x400007c0: A(0) = y ? (uint32_t)((int64_t)(int32_t)x / (int32_t)y) : x >> 31 ? 1 : ~0u; *cycles = by_bits; break;
+    case 0x40000840: A(0) = y ? (uint32_t)((int64_t)(int32_t)x % (int32_t)y) : x; *cycles = by_bits; break;
     /* powers of whole numbers */
     case 0x40000890:
     case 0x4000088c: {
@@ -578,7 +592,7 @@ static bool rom_counts(nh_part *p, chip *c, uint32_t at, uint64_t *cycles) {
             fa *= fa;
             d = left & 1 ? d * da : d;
             f = left & 1 ? f * fa : f;
-            *cycles += 80;
+            *cycles += fine ? 213 : 114;
         }
         fine ? gives_double(c, power >> 31 ? 1 / d : d) : gives_single(c, power >> 31 ? 1 / f : f);
         break;
@@ -587,7 +601,7 @@ static bool rom_counts(nh_part *p, chip *c, uint32_t at, uint64_t *cycles) {
     }
     /* clang-format on */
     if (!*cycles)
-        *cycles = 40;
+        *cycles = 15;
     return true;
 }
 
@@ -597,6 +611,8 @@ static bool rom_counts(nh_part *p, chip *c, uint32_t at, uint64_t *cycles) {
 static bool rom_strings(nh_part *p, chip *c, uint32_t at, uint64_t *cycles) {
     enum { UPPER = 1, LOWER = 2, DIGIT = 4, SPACE = 8, POINT = 0x10, CONTROL = 0x20, BLANK = 0x80 };
     uint32_t x = A(0), y = A(1), n = A(2), length, i;
+    uint64_t bytes = 0;
+    bool odd = (x | y) & 3;
     switch (at) {
     case 0x40000354: /* memset */
     case 0x4000037c: /* bzero */
@@ -604,29 +620,36 @@ static bool rom_strings(nh_part *p, chip *c, uint32_t at, uint64_t *cycles) {
         y = at == 0x4000037c ? 0 : y & 0xff;
         for (i = 0; i < n; i++)
             bus_write(p, c, x + i, y, 1);
-        *cycles = n;
+        *cycles = 34 + 33 * (uint64_t)n / 64;
         break;
     case 0x40000358: /* memcpy */
-    case 0x4000035c: /* memmove */
-        *cycles = rom_copy(p, c, x, y, n);
+    case 0x4000035c: /* memmove, byte by byte */
+        rom_copy(p, c, x, y, n);
+        *cycles = at == 0x4000035c ? 9 * (uint64_t)n + 7 : odd ? 8 * (uint64_t)n + 2 : 35 + 2 * (uint64_t)n / 3;
         break;
     case 0x40000360: /* memcmp */
     case 0x40000814: /* __gcc_bcmp */
-        A(0) = rom_compare(p, c, n, false, false, cycles);
+        A(0) = rom_compare(p, c, n, false, false, &bytes);
+        *cycles = odd ? 8 * bytes : bytes * 5 / 2 + 5;
         break;
     case 0x4000036c: /* strcmp */
     case 0x400003e8: /* strcoll */
-        A(0) = rom_compare(p, c, ~0u, true, false, cycles);
+        A(0) = rom_compare(p, c, ~0u, true, false, &bytes);
+        *cycles = odd ? 8 * bytes : 2 * bytes + 28;
         break;
     case 0x40000370: /* strncmp */
-        A(0) = rom_compare(p, c, n, true, false, cycles);
+        A(0) = rom_compare(p, c, n, true, false, &bytes);
+        *cycles = 8 * bytes;
         break;
     case 0x400003d0: /* strcasecmp */
     case 0x400003f8: /* strncasecmp */
-        A(0) = rom_compare(p, c, at == 0x400003d0 ? ~0u : n, true, true, cycles);
+        A(0) = rom_compare(p, c, at == 0x400003d0 ? ~0u : n, true, true, &bytes);
+        *cycles = 16 * bytes;
         break;
     case 0x40000364: /* strcpy */
-        *cycles = rom_copy(p, c, x, y, rom_length(p, c, y, ~0u) + 1);
+        length = rom_length(p, c, y, ~0u);
+        rom_copy(p, c, x, y, length + 1);
+        *cycles = odd ? 8 * (uint64_t)length : 7 * (uint64_t)length / 2 + 17;
         break;
     case 0x40000368: /* strncpy */
         length = rom_length(p, c, y, n);
@@ -658,7 +681,7 @@ static bool rom_strings(nh_part *p, chip *c, uint32_t at, uint64_t *cycles) {
     case 0x40000374: /* strlen */
     case 0x40000404: /* strnlen */
         A(0) = rom_length(p, c, x, at == 0x40000374 ? ~0u : y);
-        *cycles = 4 * (uint64_t)A(0);
+        *cycles = 5 * (uint64_t)A(0) / 2 + 25;
         break;
     case 0x40000378: /* strstr */
     case 0x400003d4: /* strcasestr */
@@ -802,7 +825,7 @@ static bool rom_called(nh_part *p, chip *c, uint32_t at) {
         break;
     case 0x40000050: /* ets_delay_us: until the cycles of the core have been counted, as many as it believes to be in 1
                         us */
-        rom_keeps(c, ROM_WAITS, c->now + (nh_time)A(0) * bus_read(p, c, ROM_TICKS, 4) * c->period);
+        rom_keeps(c, ROM_WAITS, c->now + ((nh_time)A(0) * bus_read(p, c, ROM_TICKS, 4) + 8) * c->period);
         return true;
     case 0x40000044: /* ets_install_putc1 */
         bus_write(p, c, ROM_PUTC1, A(0), 4);
@@ -839,17 +862,17 @@ static bool rom_called(nh_part *p, chip *c, uint32_t at) {
         break;
     case 0x40000628: /* crc32_le */
     case 0x4000062c: /* crc32_be */
-        cycles = 8 * (uint64_t)A(2);
+        cycles = 16 * (uint64_t)A(2) + 6;
         A(0) = at == 0x40000628 ? rom_crc(p, c, 32, 0xedb88320, true) : rom_crc(p, c, 32, 0x04c11db7, false);
         break;
     case 0x40000630: /* crc16_le */
     case 0x40000634: /* crc16_be */
-        cycles = 8 * (uint64_t)A(2);
+        cycles = 16 * (uint64_t)A(2) + 6;
         A(0) = at == 0x40000630 ? rom_crc(p, c, 16, 0x8408, true) : rom_crc(p, c, 16, 0x1021, false);
         break;
     case 0x40000638: /* crc8_le */
     case 0x4000063c: /* crc8_be */
-        cycles = 8 * (uint64_t)A(2);
+        cycles = 16 * (uint64_t)A(2) + 6;
         A(0) = at == 0x40000638 ? rom_crc(p, c, 8, 0xe0, true) : rom_crc(p, c, 8, 0x07, false);
         break;
     default:

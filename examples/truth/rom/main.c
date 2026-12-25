@@ -336,14 +336,12 @@ static __attribute__((unused)) void times(void) {
     CYCLES("delay-100-us", delay_us(100));
 }
 
-static uint32_t putc_before, ticks_before;
-
-/* The stack of hal.h begins where the ROM has its variables. So this goes on below them, and sets them anew. */
-static __attribute__((noinline, used)) void work(void) {
-    *(volatile uint16_t *)0x3fcdffd0 = 0x101; /* g_usb_print, g_uart_print */
-    ROM(0x40000048, void, void)();            /* ets_install_uart_printf */
-    ROM(0x4000004c, void, void *)(0);         /* ets_install_putc2 */
-    ROM(0x40000588, void, uint32_t)(80);      /* ets_update_cpu_frequency */
+int main(void) {
+    uint32_t putc_before = *(volatile uint32_t *)0x3fcdf638, ticks_before = *(volatile uint32_t *)0x3fcdf64c;
+#ifdef STACK_AT_THE_END /* as hal.h had it: a real chip hung, for the first word is a pointer of the ROM */
+    *(volatile uint32_t *)0x3fcdfffc = 0;
+#endif
+    ROM(0x40000588, void, uint32_t)(80); /* ets_update_cpu_frequency */
     for (;;) {
         print("begin\nreset %d, APB %d, core %d, crystal %d\n", ROM(0x40000018, int, int)(0),
               ROM(0x40000580, int, void)(), ROM(0x40000584, int, void)(), ROM(0x40000598, int, void)());
@@ -373,12 +371,4 @@ static __attribute__((noinline, used)) void work(void) {
         idle(0);
         hal_sleep_ms(3000);
     }
-}
-
-int main(void) {
-    putc_before = *(volatile uint32_t *)0x3fcdf638;
-    ticks_before = *(volatile uint32_t *)0x3fcdf64c;
-    __asm__("li t0, 0x2000\n sub sp, sp, t0\n call work");
-    for (;;)
-        ;
 }

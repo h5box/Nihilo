@@ -43,7 +43,7 @@ is what counts.
 | `store-many` | whether 80 blocks written one after the other are all kept | `store-*` |
 | `box` | what a black box keeps over a hung program, a watchdog and a reset, and what noting costs. `nihilo replay ../records/box-2-revision-0.4.txt` in `box` plays the chip's own record | `box-*` |
 | `box-flash` | whether a box that was put into the flash comes back whole after the watchdog, and how long that keeps the program. In `box-flash`, `nihilo replay` plays the chip's own record, without the times before its lines | `box-flash-*` |
-| `rom` | functions of the ROM: what they give, which Espressif's emulator has said as well, and how many cycles they take, which here is an estimate. It repeats itself every 3 s; `begin` to `done` is one round | none yet |
+| `rom` | functions of the ROM: what they give, which Espressif's emulator says as well, and how many cycles they take. It repeats itself every 3 s; `begin` to `done` is one round | `rom-*`, of a program that first wrote 0x3ff1b788 to 0x3fcdfffc, since the stack began there |
 | `speed` | every way to read the flash, and how fast it is. **The simulation refuses most of them**: it knows those that our own start-up code uses | `flash-reading-*` |
 | `stm32g4` | **an STM32G431**: cycles of instructions, the flash with and without its caches, a step of motor control from flash and from RAM, into an interrupt, the converter's scatter, the slow oscillator | none yet |
 | `soak` | hours of work: clock, beat, flash, settings, port; `PYTHONPATH=.. python soak.py LOG HOURS` listens | - |
