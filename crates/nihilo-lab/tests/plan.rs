@@ -370,6 +370,30 @@ fn a_light_without_a_chip() {
     t.no_false_alarms(20);
 }
 
+/// Nobody can tell a board anything that has no serial port on its USB, and the script says so at that step.
+#[test]
+fn a_port_that_does_not_appear() {
+    let t = tested("socket");
+    let socket = t.d.part_by_path("usb.j").unwrap();
+    let told = |d: &Design| {
+        let stand = bench::Stand::new(&t.p, d, &t.plan, &t.f).unwrap();
+        let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
+        for step in t.plan.steps.iter().filter(|s| matches!(s.action, TestAction::Power { .. } | TestAction::Flash { .. })) {
+            assert_eq!(b.step(&step.action), bench::Reading::Done, "{}", step.name);
+        }
+        b.step(&TestAction::Send { text: "test".into(), after_seconds: 0.0 })
+    };
+    assert_eq!(told(&t.d), bench::Reading::Done);
+    let mut deaf = t.d.clone();
+    for name in ["DP1", "DP2"] {
+        let pin = t.d.def(socket).pin(name).unwrap();
+        if let Some(net) = deaf.parts[socket].pins[pin].take() {
+            deaf.nets[net].pins.retain(|r| *r != PinRef { part: socket, pin });
+        }
+    }
+    assert_eq!(told(&deaf), bench::Reading::Refused("no serial port of the board has appeared".into()));
+}
+
 /// What is not in the jig costs nothing there: a power brick has a converter of its own, and it is not on the board.
 #[test]
 fn a_brick_that_stays_at_home() {
