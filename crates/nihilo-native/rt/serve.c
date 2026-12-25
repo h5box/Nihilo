@@ -222,6 +222,11 @@ static void put_stats(nh_device *d) {
         nh_die("out of memory");
     }
     nh_circuit_stats(nh_circuit_at(d), d->now, n, p, q, &s);
+    for (int i = 0; i < nh_board.parts; i++) {
+        /* What goes out through a shaft does not warm the part. No model gives more than it has taken. */
+        double heat = q[i].joules - nh_shaft_work(d, i);
+        q[i].joules = heat > 0 ? heat : 0;
+    }
     put(&s, sizeof s);
     put(q, parts * sizeof *q);
     for (int i = 0; i < nh_board.pins; i++) {

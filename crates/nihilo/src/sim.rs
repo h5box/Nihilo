@@ -243,10 +243,11 @@ impl Sim {
         let amps = |a: f64| format_si(rounded(a), Unit::Ampere);
         let _ = writeln!(
             out,
-            "  supply    {} on average, {} at most, at {}",
+            "  supply    {} on average, {} at most, at {}{}",
             amps(n.supply.avg_amps),
             amps(n.supply.peak_amps),
-            format_si(rounded(n.supply.peak_at), Unit::Second)
+            format_si(rounded(n.supply.peak_at), Unit::Second),
+            unsettled(d, n).map_or(String::new(), |name| format!(", before {name} has come up"))
         );
         for b in &n.batteries {
             let _ = write!(out, "  battery   {}: {} on average", d.parts[b.part].path, amps(b.amps));
@@ -330,6 +331,14 @@ pub struct Moved {
     /// What the nets had that a stop cuts, and whether it may be so.
     pub cut: Vec<(bool, String)>,
     joints: Vec<Travel>,
+}
+
+/// The supply that is the first to have come up after the highest current, and soon: it charged the capacitors there.
+fn unsettled<'a>(d: &'a Design, n: &NodeReport) -> Option<&'a str> {
+    let late = d.nets.iter().zip(&n.nets).filter(|(net, _)| net.kind == NetKind::Power);
+    let soon = |t: &f64| (0.0..10e-3).contains(&(t - n.supply.peak_at)) && *t > n.supply.peak_at;
+    let late = late.filter_map(|(net, s)| Some((s.settled_at.filter(soon)?, net.name.as_str())));
+    late.min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, name)| name)
 }
 
 /// How far a joint went, how fast, and what its gear gave at most.
@@ -901,7 +910,10 @@ mod tests {
             all.sort_by_key(|(part, _)| *part);
             all
         });
+        let mut nets = vec![NetStress::default(); d.nets.len()];
+        nets[rail].settled_at = Some(0.157);
         let node = NodeReport {
+            nets,
             consoles: [("term".to_string(), "sentinel\nT=23.0\n".to_string())].into(),
             supply: SupplyUse { avg_amps: 0.0123456, peak_amps: 0.05, peak_at: 0.155, joules: 0.1, ..SupplyUse::default() },
             waves: vec![Wave::new(rail, vec![(0.0, 0.0), (0.1, 3.3), (1.0, 3.3)])],
@@ -939,7 +951,7 @@ mod tests {
         for line in [
             "boot         FAILED   2.5 s simulated, 100 times real time",
             "  FAIL  lit oled 200..  1",
-            "  supply    12.35mA on average, 50mA at most",
+            "  supply    12.35mA on average, 50mA at most, at 155ms, before V3V3 has come up",
             "    | T=23.0",
             "  0V..3.3V  build/sim/boot/V3V3.csv  lowest at 0s, highest at 100ms",
             "  oled at 0.3 s  build/sim/boot/oled-0.3s.png",
@@ -948,6 +960,10 @@ mod tests {
         ] {
             assert!(text.contains(line), "{line}\n{text}");
         }
+        // A rail that is switched on much later has nothing to do with it.
+        let mut later = runs[0].clone();
+        later.nodes[0].nets[rail].settled_at = Some(0.4);
+        assert!(sim.text(&d, &[later], &[], true).contains("50mA at most, at 155ms\n"));
         let files = files(&d, &runs);
         assert_eq!(
             files.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(),
