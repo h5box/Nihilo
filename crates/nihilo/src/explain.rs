@@ -384,14 +384,13 @@ fn header(project: &Project, what: &str) -> Option<String> {
     let (of, name) = what.rsplit_once('/').unwrap_or(("", what));
     let mut found: Vec<Header> = headers(project).into_iter().filter(|h| h.name == name && (of.is_empty() || h.package == of)).collect();
     let all: Vec<String> = found.iter().map(|h| h.package.clone()).collect();
-    if found.iter().any(|h| h.is_own) {
-        found.retain(|h| h.is_own);
-    }
-    if found.len() > 1 {
-        let used = controllers(project);
-        if found.iter().any(|h| used.contains(&h.package)) {
-            found.retain(|h| used.contains(&h.package));
-        }
+    // Of several the project's own, or else that of its controller, for which its source has to be compiled.
+    let chips = if found.len() > 1 { controllers(project) } else { Vec::new() };
+    let is_own = |h: &Header| h.is_own;
+    let is_of_a_chip = |h: &Header| chips.contains(&h.package);
+    for is_meant in [&is_own as &dyn Fn(&Header) -> bool, &is_of_a_chip] {
+        let (meant, others): (Vec<Header>, Vec<Header>) = found.into_iter().partition(is_meant);
+        found = if meant.is_empty() { others } else { meant };
     }
     let texts: Vec<String> = found.iter().map(|h| format!("`{name}` of package {}:\n\n{}", h.package, h.text)).collect();
     let others: Vec<&str> = all.iter().filter(|p| texts.len() > 1 || found.iter().all(|h| h.package != **p)).map(String::as_str).collect();

@@ -1435,22 +1435,24 @@ fn a_directory_of_packages_is_explained_by_what_is_in_it() {
     assert_eq!(codes(&nihilo(&dir.0, &["explain", "worl"])), ["E010"]);
 }
 
+/// The text about something that is known.
+fn explained(from: &Path, what: &str) -> String {
+    let answer = nihilo(from, &["explain", what]);
+    let text = answer["result"]["text"].as_str().filter(|_| answer["ok"] == true);
+    text.unwrap_or_else(|| panic!("{what}: {answer:#}")).to_string()
+}
+
 /// Each controller has a header of this name: a project means its own, and the others can be asked for.
 #[test]
 fn a_header_of_several_controllers_is_the_one_of_the_project() {
     let outside = Dir::new("no-project");
     let chips = ["mcu/ch32v003", "mcu/esp32c3", "mcu/rp2350", "mcu/stm32", "mcu/stm32f4"];
     let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/esp32c3/test");
-    let text = |at: &Path, what: &str| {
-        let v = nihilo(at, &["explain", what]);
-        assert_eq!(v["ok"], true, "{what}: {v:#}");
-        v["result"]["text"].as_str().unwrap().to_string()
-    };
     let shown = |text: &str| chips.into_iter().filter(|c| text.contains(&format!("`hal_mcu.h` of package {c}:\n"))).collect::<Vec<_>>();
-    let own = text(&project, "hal_mcu.h");
+    let own = explained(&project, "hal_mcu.h");
     assert_eq!(shown(&own), ["mcu/esp32c3"], "{own}");
     // Nobody has to guess that there are more, here or without a project.
-    let elsewhere = text(&outside.0, "hal_mcu.h");
+    let elsewhere = explained(&outside.0, "hal_mcu.h");
     assert_eq!(shown(&elsewhere), chips, "{elsewhere}");
     for text in [&own, &elsewhere] {
         let head = text.split("\n\n").next().unwrap();
@@ -1460,7 +1462,7 @@ fn a_header_of_several_controllers_is_the_one_of_the_project() {
         );
     }
     for chip in chips {
-        assert_eq!(shown(&text(&project, &format!("{chip}/hal_mcu.h"))), [chip]);
+        assert_eq!(shown(&explained(&project, &format!("{chip}/hal_mcu.h"))), [chip]);
     }
     // What the drivers of a controller share among themselves is not for programs.
     let list = nihilo(&project, &["explain"]);
@@ -1567,11 +1569,7 @@ scenario works for 12ms {
 #[test]
 fn headers_are_explained_by_name() {
     let dir = Dir::new("headers");
-    let text = |what: &str| {
-        let v = nihilo(&dir.0, &["explain", what]);
-        assert_eq!(v["ok"], true, "{what}: {v:#}");
-        v["result"]["text"].as_str().unwrap().to_string()
-    };
+    let text = |what: &str| explained(&dir.0, what);
     for (header, package, holds) in [
         ("hal_mcu.h", "mcu/ch32v003", "HAL_UART_BUFFER"),
         ("ws2812b.h", "led/ws2812b", "ws2812b_show"),
