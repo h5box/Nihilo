@@ -57,7 +57,7 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 ## 5. Boards, chips, parts
 
 1. Of seven hard boards, laid out twice each, 6 of 14 come out complete, and 15 connections are missing.
-   [`cargo test --release -p nihilo-fab --test hard -- --ignored --nocapture`, 11 minutes; first-train.md, 7]
+   [`cargo test --release -p nihilo-fab --test hard -- --ignored --nocapture`, 11 minutes]
 2. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"]
 3. Limits that count from another pin than ground, such as those of a bootstrap pin over SW, are in few packages. [docs/LIMITS.md, "Power"; one that has them:
    `battery/bq25756`]

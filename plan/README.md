@@ -25,7 +25,7 @@ gets it to files that one may order. It is reached when
 | session | branch | owns | begins with |
 |---|---|---|---|
 | boards | `claude/nihilo-router` | `fab`, `geom`, `mech`, `solid`, `decompile`, the page of `view`, `explain`, `add` | hard boards, webs between vias, what the test of finished boards finds |
-| simulation | `claude/nihilo-power-physics` | `native` without the cores, `physics`, `lab` | numbers 1 and 2 of the first train; then speed |
+| simulation | `claude/nihilo-power-physics` | `native` without the cores, `physics`, `lab` | speed |
 | chips | `claude/nihilo-cortex` | `registry/mcu`, `registry/firmware`, `fw/`, the cores in `native`, `examples/truth`, `examples/brain`, `compare` | the six attacks that damage `examples/brain`; then what programs of others do at their start and our chips refuse |
 | parts | `claude/nihilo-parts-base` | the rest of `registry`, `ir/part.rs`, `lang/partdef.rs`, `check` without machines, the tests of packages | limits that count from another pin, whether a part is still made, taking over a part from KiCad and SPICE |
 | robots | `claude/nihilo-arm` | `ir/machine.rs`, the rest of `lang`, `check/{machine,stop}.rs`, `motion`, `python`, the machines in `examples` | item 3 above, the stop of the wrist |
@@ -44,5 +44,5 @@ gets it to files that one may order. It is reached when
 
 ## The first train of the week
 
-Eleven things wait for it. Seven were finished on 25 December and stayed out of that day's last state, most of them because they make promises of our
-own examples red. [first-train.md](first-train.md) says what each does, who brings it, in which order and what is to be run.
+Of the eleven things that waited for it eight were merged on the evening of 25 December. Three of the parts follow on 26 December: [first-train.md](first-train.md) says what
+each does, in which order, what is to be run, and what is left of the other eight.
