@@ -1064,6 +1064,19 @@ that counts J at the joint and turns with w winds the gear up to about w times t
 
 R015 is the same under an attack of `nihilo redteam`.
 
+### J028 - A range that no joint reaches
+
+`check`, `solids` and `fab` turn every joint of a machine from rest to both ends of its `range`, all others at rest, and look at the solids of
+`body`, or at the `box` and `cylinder` of a link without one, as J026 does. The error names the first angle at which two links stand in each
+other, how deep they get, and where they are free again, if they are. The hint has the widest range around rest that is free. A joint without a `range` is turned
+by 180° both ways. Links on both sides of one joint are compared here as well, but for solids that are in one another at rest, as a shaft in its hub, or hit each other within 1° or 1 mm of it,
+as two boxes that only show what turns. `check` and `solids` name those pairs, and links without a shape, as not looked at.
+
+As a note: two joints at the ends of what each can reach alone, all others at rest, and links stand in each other. No `range` prevents that.
+
+What is not looked at: three and more joints away from rest, and what lies between the ends of two. No point goes farther than 2 mm between two looks,
+and less than 0.1 mm counts as touching, so a gap that is too small for a screw head or a cable is not told.
+
 ### J030 - A pair the wrong way round
 
 A cable joins the first wire of a CAN or RS-485 pair with the second one of another board. Compare
@@ -1647,8 +1660,9 @@ The message names the place, the help says what to change and by how much. The r
 
 ### M002 - The test jig cannot be made
 
-The package is written all the same, without a jig: somebody has to hold the contacts in another
-way to follow the test plan. `P1`, `P2` and so on are the spring contacts of the test plan; the
+The package is written all the same, without a jig, and says so: in the words of `fab`, in `order.md` and in
+`test/jig.md`, which then tells how the contacts are held by hand. A single contact that is in the way costs no
+jig: its net gets another place, or is not touched, which Q008 tells. `P1`, `P2` and so on are the spring contacts of the test plan; the
 part named is the one whose pad a contact touches. The reasons:
 
 - A contact would come up under a part or right beside it, over the edge of the board, or
@@ -1780,6 +1794,19 @@ In an `assembly` a solid of metal, something bought, or a screw lies less than 1
 between them. Solder stands up, prints warp and screws pull a plate crooked: whoever touches both makes a short. Leave more air, or put a sheet of
 plastic between, as a `solid` of its own or as the case. The millimetre is an estimate. Looked at are the pads of the board, straight up
 from them, and the ends of leads; not the metal caps of the parts, which stand higher, nor whether paint or anodising would insulate.
+
+### M014 - A hole that is not through
+
+`through` in a `solid` goes as far as the form that the hole begins in, and here it does not come out: behind its end stands more of the solid, or
+it begins below something. No screw gets in. The hint has the depth that goes through all of it. If the hole is meant to end there,
+write that `depth` instead of `through`. Asked is what is left at the end, with all cuts that follow.
+
+### M015 - Nobody says where screws go
+
+A solid has a hole whose name begins with `screw` or `bolt`, or a part of the device brings screws along as an `accessory` with their size, or as
+something `bought`, and no `assembly` puts the solid anywhere. So nobody has looked whether they reach a thread, are too long or cannot be turned: write
+the `assembly`. Not said of holes of which `hold .. with` says what sits in them, of holes that a motor brings along, and of a solid
+that an `assembly` has; there `M010` and `M011` speak.
 
 ### P001 - Too hot
 
@@ -2626,7 +2653,8 @@ left out, see Q005.
 
 The net has a test point or a round hole, but no contact gets to it: it would stand less
 than 2.4 mm from the one of another net, and the usual spring contacts do not fit any closer;
-or something is in the way, a part beside it, a screw, the edge of the board. The net is not
+or something is in the way, a part beside it, a screw, the edge of the board; or with a contact there
+no jig can be made, because a wall of it gets too thin or a plug has no way. The net is not
 measured. Move the test point, or give the net another one.
 
 ### Q009 - Contacts on both sides

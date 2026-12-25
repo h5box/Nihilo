@@ -2,7 +2,7 @@
 
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
-use nihilo_mech::obstacle;
+use nihilo_mech::{jig, obstacle};
 
 /// A place that takes a contact.
 #[derive(Clone, Debug, PartialEq)]
@@ -19,35 +19,69 @@ struct Place {
     blocked: Option<(String, String)>,
 }
 
-/// Test points, and round plated holes from the side the part does not cover.
-fn places(d: &Design, l: &Layout) -> Vec<Place> {
-    let mut all = Vec::new();
-    for p in &l.placements {
-        let test_point = d.def(p.part).class == PartClass::TestPoint;
-        let lead_mm = if test_point { 0.0 } else { (d.body(p.part).leads_mm - d.board.thickness_mm).max(0.0) };
-        for pad in &d.footprint(p.part).pads {
-            let Some(net) = d.pad_net(p.part, pad) else { continue };
-            let round = pad.kind == PadKind::Tht && pad.drill.is_some_and(|(w, h)| w == h);
-            let on_top = p.face == Face::Top;
-            let below = match pad.kind {
-                PadKind::Smd if test_point => !on_top,
-                PadKind::Tht if round => on_top,
-                _ => continue,
+/// All places of a board.
+#[derive(Default)]
+pub struct Places(Vec<Place>);
+
+impl Places {
+    /// Test points, and round plated holes from the side the part does not cover.
+    pub fn of(d: &Design, l: &Layout) -> Places {
+        let mut all = Vec::new();
+        for p in &l.placements {
+            let test_point = d.def(p.part).class == PartClass::TestPoint;
+            let lead_mm = if test_point { 0.0 } else { (d.body(p.part).leads_mm - d.board.thickness_mm).max(0.0) };
+            for pad in &d.footprint(p.part).pads {
+                let Some(net) = d.pad_net(p.part, pad) else { continue };
+                let round = pad.kind == PadKind::Tht && pad.drill.is_some_and(|(w, h)| w == h);
+                let on_top = p.face == Face::Top;
+                let below = match pad.kind {
+                    PadKind::Smd if test_point => !on_top,
+                    PadKind::Tht if round => on_top,
+                    _ => continue,
+                };
+                let at_mm = p.apply((pad.x, pad.y));
+                let blocked = obstacle(d, l, &Probe { name: "the contact".into(), net, at_mm, from_below: below });
+                all.push(Place { net, at_mm, below, test_point, lead_mm, blocked });
+            }
+        }
+        Places(all)
+    }
+
+    /// Closes those with which no jig can be made, although nothing stands beside them: two walls meet there, or a plug passes. The
+    /// net gets a contact elsewhere, or none if it can do without. What is in `first` keeps its last place: a test without it is
+    /// worth less than one without a jig.
+    pub fn settle(&mut self, d: &Design, l: &Layout, nets: &[NetId], first: &[NetId]) {
+        let refused = |probes: Vec<Probe>| refused(d, l, probes);
+        let mut probes = probes(self, nets, first);
+        let mut why = refused(probes.clone());
+        while !why.is_empty() {
+            let spared = |p: &Probe| {
+                let mut open = self.0.iter().filter(|o| o.net == p.net && o.blocked.is_none());
+                !first.contains(&p.net) || open.nth(1).is_some()
             };
-            let at_mm = p.apply((pad.x, pad.y));
-            let blocked = obstacle(d, l, &Probe { name: "the contact".into(), net, at_mm, from_below: below });
-            all.push(Place { net, at_mm, below, test_point, lead_mm, blocked });
+            // The one without which least is wrong.
+            let without = |k: usize| probes.iter().enumerate().filter(|(i, _)| *i != k).map(|(_, p)| p.clone()).collect();
+            let trials = (0..probes.len()).filter(|k| spared(&probes[*k])).map(|k| (refused(without(k)).len(), k));
+            let Some((_, k)) = trials.min().filter(|(left, _)| *left < why.len()) else { return };
+            let (bad, text) = (&probes[k], why[0].message.clone());
+            let Some(place) = self.0.iter_mut().find(|o| (o.net, o.at_mm, o.below) == (bad.net, bad.at_mm, bad.from_below)) else { return };
+            place.blocked = Some((format!("with it no jig can be made: {text}"), "move its test point".into()));
+            probes = self::probes(self, nets, first);
+            why = refused(probes.clone());
         }
     }
-    all
+}
+
+/// Why no jig can be made for these contacts.
+fn refused(d: &Design, l: &Layout, probes: Vec<Probe>) -> Vec<Diag> {
+    jig(d, l, &TestPlan { probes, ..TestPlan::default() }).err().map_or(Vec::new(), |e| e.0)
 }
 
 /// One contact for each net that has a place for it, in the order of `nets`. All
 /// stand on one side if they can: below, unless only the upper side reaches
 /// them all. Where two are in each other's way the one named earlier in `first` wins.
-pub fn probes(d: &Design, l: &Layout, nets: &[NetId], first: &[NetId]) -> Vec<Probe> {
-    let mut places = places(d, l);
-    places.retain(|p| p.blocked.is_none());
+pub fn probes(all: &Places, nets: &[NetId], first: &[NetId]) -> Vec<Probe> {
+    let places: Vec<&Place> = all.0.iter().filter(|p| p.blocked.is_none()).collect();
     let from = |sides: &[bool]| {
         let mut chosen: Vec<Place> = Vec::new();
         let mut order: Vec<NetId> = nets.to_vec();
@@ -55,11 +89,11 @@ pub fn probes(d: &Design, l: &Layout, nets: &[NetId], first: &[NetId]) -> Vec<Pr
         let count = |n: &NetId| places.iter().filter(|p| p.net == *n && sides.contains(&p.below)).count();
         order.sort_by_key(|n| (count(n), first.iter().position(|f| f == n).unwrap_or(first.len())));
         for net in order {
-            let free = |p: &&Place| chosen.iter().all(|c| c.below != p.below || distance(c.at_mm, p.at_mm) >= CONTACTS_APART_MM);
+            let free = |p: &&&Place| chosen.iter().all(|c| c.below != p.below || distance(c.at_mm, p.at_mm) >= CONTACTS_APART_MM);
             let open = places.iter().filter(|p| p.net == net && sides.contains(&p.below)).filter(free);
             let rank = |p: &Place| (sides[0] == p.below, p.test_point);
             if let Some(best) = open.max_by(|a, b| rank(a).cmp(&rank(b)).then(b.lead_mm.total_cmp(&a.lead_mm))) {
-                chosen.push(best.clone());
+                chosen.push((*best).clone());
             }
         }
         chosen
@@ -74,9 +108,8 @@ pub fn probes(d: &Design, l: &Layout, nets: &[NetId], first: &[NetId]) -> Vec<Pr
 
 /// Nets that have a place for a contact, ground first, then supplies. For those where
 /// something is in the way everywhere, the others are what that is and what would help.
-pub fn reachable(d: &Design, l: &Layout) -> (Vec<NetId>, Vec<(NetId, String, String)>) {
-    let places = places(d, l);
-    let of = |net: NetId| places.iter().filter(move |p| p.net == net);
+pub fn reachable(d: &Design, all: &Places) -> (Vec<NetId>, Vec<(NetId, String, String)>) {
+    let of = |net: NetId| all.0.iter().filter(move |p| p.net == net);
     let mut nets: Vec<NetId> = (0..d.nets.len()).filter(|n| of(*n).next().is_some()).collect();
     nets.sort_by_key(|n| (d.nets[*n].kind as usize, *n));
     let (open, closed): (Vec<NetId>, Vec<NetId>) = nets.into_iter().partition(|n| of(*n).any(|p| p.blocked.is_none()));
@@ -86,14 +119,15 @@ pub fn reachable(d: &Design, l: &Layout) -> (Vec<NetId>, Vec<(NetId, String, Str
 
 /// The contacts for `used`, some of the `nets` that have one each when all of them
 /// are in use.
-pub fn some(d: &Design, l: &Layout, nets: &[NetId], used: &[NetId], first: &[NetId]) -> Vec<Probe> {
-    let own = probes(d, l, used, first);
-    if own.len() == used.len() {
+pub fn some(d: &Design, l: &Layout, all: &Places, nets: &[NetId], used: &[NetId], first: &[NetId]) -> Vec<Probe> {
+    let own = probes(all, used, first);
+    if own.len() == used.len() && refused(d, l, own.clone()).is_empty() {
         return own;
     }
-    // Where there is hardly room the search may do better with more to choose from.
-    let shared = probes(d, l, nets, first).into_iter().filter(|p| used.contains(&p.net)).enumerate();
-    shared.map(|(i, p)| Probe { name: format!("P{}", i + 1), ..p }).collect()
+    // Where there is hardly room the search may do better with more to choose from, and those places have been tried in a jig.
+    let shared = probes(all, nets, first).into_iter().filter(|p| used.contains(&p.net)).enumerate();
+    let shared: Vec<Probe> = shared.map(|(i, p)| Probe { name: format!("P{}", i + 1), ..p }).collect();
+    if shared.len() < own.len() { own } else { shared }
 }
 
 /// A jig that touches the board from above and from below is dearer and slower to
@@ -144,7 +178,7 @@ mod tests {
         let (d, l) = board(plug, tpa, tpb, points);
         let round = |v: f64| (v * 1000.0).round() / 1000.0;
         let one = |p: Probe| (d.nets[p.net].name.clone(), (round(p.at_mm.0), round(p.at_mm.1)), p.from_below);
-        probes(&d, &l, &reachable(&d, &l).0, &[]).into_iter().map(one).collect()
+        probes(&Places::of(&d, &l), &reachable(&d, &Places::of(&d, &l)).0, &[]).into_iter().map(one).collect()
     }
 
     /// Pins of the header stand 3.81, 1.27, -1.27 and -3.81 mm from its middle.
@@ -195,19 +229,54 @@ mod tests {
         // Whichever of them comes first.
         for placements in [vec![plug, oled], vec![oled, plug]] {
             let l = Layout { placements, ..Layout::default() };
-            let (nets, _) = reachable(&d, &l);
+            let (nets, _) = reachable(&d, &Places::of(&d, &l));
             let own = |p: &Probe, by: &Placement| d.footprint(by.part).pads.iter().any(|x| distance(by.apply((x.x, x.y)), p.at_mm) < 0.01);
-            let on: Vec<(&str, bool, bool)> =
-                probes(&d, &l, &nets, &[]).iter().map(|p| (d.nets[p.net].name.as_str(), own(p, &plug), own(p, &oled))).collect();
+            let on: Vec<(&str, bool, bool)> = probes(&Places::of(&d, &l), &nets, &[])
+                .iter()
+                .map(|p| (d.nets[p.net].name.as_str(), own(p, &plug), own(p, &oled)))
+                .collect();
             assert_eq!(on, [("GND", true, false), ("V", true, false), ("A", true, false), ("B", false, true)]);
         }
+    }
+
+    /// Nothing stands beside a contact at 12.5 mm 1 mm, and yet the wall between it and the gap at the edge cannot be printed.
+    #[test]
+    fn one_contact_does_not_cost_the_jig() {
+        let bad = (12.5, 1.0);
+        let of = |tpa, tpb, first: &[&str]| {
+            let (d, mut l) = board(Face::Top, tpa, tpb, Face::Bottom);
+            let r = Placement { part: d.part_by_path("r").unwrap(), x_mm: 33.0, y_mm: 15.0, rot_deg: 0.0, face: Face::Top };
+            l.placements.push(r);
+            l.placements.sort_by_key(|p| p.part);
+            let first: Vec<NetId> = first.iter().map(|n| d.net_by_name(n).unwrap()).collect();
+            let mut all = Places::of(&d, &l);
+            let nets = reachable(&d, &all).0;
+            assert!(!refused(&d, &l, probes(&all, &nets, &first)).is_empty(), "what is tried here has to be in the way");
+            all.settle(&d, &l, &nets, &first);
+            let (open, closed) = reachable(&d, &all);
+            let chosen = some(&d, &l, &all, &open, &open, &first);
+            let held = refused(&d, &l, chosen.clone()).is_empty();
+            let touched: Vec<String> = chosen.iter().map(|p| d.nets[p.net].name.clone()).collect();
+            let on = chosen.iter().find(|p| d.nets[p.net].name == "A").map(|p| (p.at_mm.0 * 100.0).round() / 100.0);
+            (held, touched, on, closed.into_iter().map(|c| c.1).collect::<Vec<_>>())
+        };
+        // A has a pin of the header as well.
+        let (held, touched, on, closed) = of(bad, (25.0, 5.0), &[]);
+        assert_eq!((held, touched.join(" "), on, closed), (true, "GND V A B".into(), Some(11.27), vec![]));
+        // B has nothing else: it is not touched, and that is told.
+        let (held, touched, _, closed) = of((20.0, 5.0), bad, &[]);
+        assert_eq!((held, touched.join(" ")), (true, "GND V A".into()));
+        assert!(closed.len() == 1 && closed[0].starts_with("with it no jig can be made: the jig-bed is thinner than"), "{closed:?}");
+        // Without what matters most the test is worth less than the jig.
+        let (held, touched, ..) = of((20.0, 5.0), bad, &["B"]);
+        assert_eq!((held, touched.join(" ")), (false, "GND V A B".into()));
     }
 
     #[test]
     fn a_jig_with_two_plates_is_mentioned() {
         let of = |plug: Face, points: Face| {
             let (d, l) = board(plug, (20.0, 5.0), (30.0, 5.0), points);
-            both_sides(&d, &l, &probes(&d, &l, &reachable(&d, &l).0, &[]))
+            both_sides(&d, &l, &probes(&Places::of(&d, &l), &reachable(&d, &Places::of(&d, &l)).0, &[]))
         };
         assert_eq!(of(Face::Top, Face::Bottom), None);
         assert_eq!(of(Face::Bottom, Face::Top), None);
@@ -240,7 +309,7 @@ mod tests {
         // Those that matter most come first.
         let (d, l) = board(Face::Top, (20.0, 5.0), (6.19, 8.0), Face::Bottom);
         let b = d.net_by_name("B").unwrap();
-        let of = |first: &[NetId]| probes(&d, &l, &reachable(&d, &l).0, first).iter().any(|p| p.net == b);
+        let of = |first: &[NetId]| probes(&Places::of(&d, &l), &reachable(&d, &Places::of(&d, &l)).0, first).iter().any(|p| p.net == b);
         assert!(!of(&[]) && of(&[b]));
     }
 }

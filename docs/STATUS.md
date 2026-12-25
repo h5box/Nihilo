@@ -234,8 +234,9 @@ The proof counts every single failure of a part, a wire and an insulation: with 
 four cores. The answer is kept until something changes that it reads.
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; whether the
 frames that `bus` lists are those the firmware sends, and whether the line is short enough for its rate; how warm a wire gets; tracks and contacts on the way of
-a supply, and parts in its ground. `sim` tells which links hit each other or a table that is a link, but does not look at cables, boards and cases on the links, what
-the arm carries, two links on one joint, and how far anything bends. The mass of a unit is that of a
+a supply, and parts in its ground. `check` turns each joint alone through its range (J027) and `sim` tells which links hit each other, or a table that
+is a link, on the way of a scenario. Neither looks at cables, boards and cases on the links, what the arm carries and how far anything bends, `check` not at more
+than two joints away from rest, and `sim` not at two links on one joint. The mass of a unit is that of a
 point. Closed chains and a base that moves cannot be said.
 
 ## What the source cannot say
@@ -1029,6 +1030,8 @@ that out: see on the first boards by how much.
   board of ours exists.
 - Nothing tells the worker what must be kept from a part while others are soldered by hand,
   such as flux and cleaner from a humidity sensor. Its data sheet does.
+- The size of a device, and the limit for it, are those without plugs. Beside them stands the size with the plugs in where a
+  package says how far they stand out; so far that is `connector/plug-3mm81`. The other sockets are named.
 - No one has printed an enclosure or a jig, or put a board into one. Gaps, and the holes for
   screws and contacts, come from data sheets and geometry. Print the base, the lid, a plunger
   and the bed of the jig once before you print more.

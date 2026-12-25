@@ -87,6 +87,10 @@ TEXT = {
     "length": ("{steps} steps, about {seconds:.0f} seconds for a good board.", "共 {steps} 步，合格的板子约需 {seconds:.0f} 秒。"),
     "need": ("On the table you need:", "工位上需要："),
     "need_jig": ("the jig", "测试治具"),
+    "need_no_jig": (
+        "wires soldered to the contacts, or somebody who holds them: there is no jig for this board, see jig.md",
+        "焊在各触点上的导线，或有人手持表笔：这块板没有测试治具，见 jig.md",
+    ),
     "need_supply": ("a power supply that gives {volts} and can limit its current to {amps}", "可调到 {volts}、可限流到 {amps} 的直流电源"),
     "need_meter": ("a multimeter", "万用表"),
     "need_low_ohms": (
@@ -1635,7 +1639,7 @@ def introduce(plan, practice):
     data = plan.data
     print("\n" + say("title", device=data["device"], version=data["version"]))
     print(say("length", steps=len(plan.steps), seconds=data["seconds"]))
-    things = [say("need_jig")]
+    things = [say("need_no_jig" if data.get("no_jig") else "need_jig")]
     things += [say("need_supply", volts=show(a["volts"], "V"), amps=show(a["limit_amps"], "A")) for a in plan.does("power")]
     if plan.does("measure_ohms"):
         things.append(say("need_low_ohms"))

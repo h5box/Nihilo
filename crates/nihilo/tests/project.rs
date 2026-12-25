@@ -116,6 +116,41 @@ fn solids_are_written() {
     assert!(files().is_empty());
 }
 
+/// A scale for honey, printed: two screws hold its disc to the bar, through a post that nobody drilled.
+#[test]
+fn screws_that_go_nowhere() {
+    let dir = Dir::new("tray");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let check = |text: &str| {
+        std::fs::write(&main, format!("{device}\n{text}")).unwrap();
+        nihilo(&dir.0, &["check"])
+    };
+    let tray = |hole: &str, deep: &str| {
+        format!(
+            "solid Tray {{ material \"PA12\"; cylinder disc 100mm x 4mm; box post 25mm x 12mm x 12.3mm at 0mm 0mm 3mm\n\
+             hole {hole} 4.4mm in disc.bottom {deep} grid 2 x 1 by 15mm x 1mm }}\n"
+        )
+    };
+    let bar = "solid Bar { bought \"bar\" 30g; box body 30mm x 12mm x 12mm; hole threads 3.3mm in body.bottom through grid 2 x 1 by 15mm x 1mm }\n";
+    let nut = "solid Screw { bought \"screw M4 x 20\" 2g; cylinder body 4mm x 20mm }\n";
+    let found = check(&tray("screws", "through"));
+    assert_eq!(codes(&found), ["M014", "M015"], "{found:#}");
+    let text = |i: usize| found["diagnostics"][i]["message"].as_str().unwrap().to_string();
+    assert!(text(0).contains("ends 4.0 mm deep: behind it lie 11.3 mm more, as far as post"), "{}", text(0));
+    assert!(text(1).contains("Tray") && text(1).contains("screws"), "{}", text(1));
+    assert_eq!(codes(&check(&tray("cable", "through"))), ["M014"]);
+    // Drilled through, and still nobody says what for.
+    assert_eq!(codes(&check(&tray("screws", "depth 15.3mm"))), ["M015"]);
+    // The screw is bought, whatever the hole is called.
+    let found = check(&(tray("eyes", "depth 15.3mm") + nut));
+    assert!(codes(&found) == ["M015"] && found["diagnostics"][0]["message"].as_str().unwrap().contains("\"screw M4 x 20\""), "{found:#}");
+    let whole = "assembly Scale { put Bar; put Tray at 0mm 0mm 27.3mm turn x 180deg; screws hold \"M4\" 25mm in Tray.screws }\n";
+    let found = check(&(tray("screws", "depth 15.3mm") + bar + whole));
+    assert_eq!(codes(&found), [""; 0], "{found:#}");
+}
+
 /// Computed once, told each time, beside the line where the load stands now.
 #[test]
 fn what_a_solid_holds() {
@@ -311,6 +346,32 @@ fn the_size_has_what_stands_out_of_the_case() {
     assert!(told.iter().zip(&size).all(|(a, b)| (a - b).abs() < 1e-3), "{told:?} {size:?}");
 }
 
+/// A module of 53 mm was 61.5 mm long with the plug in its socket. The drawing of this plug: 16.3 mm long, 6.7 mm of it go in.
+#[test]
+fn the_size_with_the_plug_in() {
+    let dir = Dir::new("plugged");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let device = device
+        .replacen("use led/indicator", "use led/indicator\nuse connector/plug-3mm81", 1)
+        .replacen("    harness {", "    j: Plug2\n    j.P1 -- V3V3\n    j.P2 -- GND\n\n    harness {", 1)
+        .replacen("place usb.j edge bottom", "place usb.j edge bottom\n        place j edge right", 1)
+        .replacen("enclosure { wall 2mm }", "", 1);
+    std::fs::write(&main, device).unwrap();
+    let v = nihilo(&dir.0, &["fab", "--draft"]);
+    let read = |key: &str| {
+        let all = v["result"][key].as_array().unwrap_or_else(|| panic!("{key} {v:#}"));
+        all.iter().map(|x| x.as_f64().unwrap()).collect::<Vec<_>>()
+    };
+    let (alone, with) = (read("size_mm"), read("plugged_mm"));
+    assert!((with[0] - alone[0] - (16.3 - 6.7)).abs() < 0.01 && with[1..] == alone[1..], "{alone:?} {with:?}");
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(["fab", "--draft"]).output().unwrap();
+    let said = String::from_utf8(out.stdout).unwrap();
+    assert!(said.contains("mm with the plugs in j, without their cables"), "{said}");
+    assert!(said.contains("without what is plugged into usb.j"), "{said}");
+}
+
 /// Whoever orders by the sheet has everything, and hears what the picture and the price lack.
 #[test]
 fn what_is_drawn_is_ordered() {
@@ -340,6 +401,33 @@ fn what_is_drawn_is_ordered() {
     assert!(cost.contains("the sum lacks these") && cost.contains("Bar (milled, 6061)") && cost.contains("screw M4 x 12"), "{cost}");
     let page = std::fs::read_to_string(dir.0.join("build/view.html")).unwrap();
     assert!(page.contains("{\"gap\":\"unseen\",\"names\":\"Bar, Cap\"}"));
+}
+
+/// Between two screw holes side by side the clamp has no wall. The test needs contacts all the same, and nobody should look for
+/// the parts to print.
+#[test]
+fn a_package_without_a_jig_says_so() {
+    let dir = Dir::new("no-jig");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let holes = "corner 2mm\n        hole \"M2.5\" at 8mm 15mm\n        hole \"M2.5\" at 11.2mm 15mm";
+    std::fs::write(&main, device.replacen("corner 2mm", holes, 1).replacen("enclosure { wall 2mm }", "", 1)).unwrap();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).arg("fab").output().unwrap();
+    let said = String::from_utf8(out.stdout).unwrap();
+    assert!(said.contains("THERE IS NO JIG"), "{said}{}", String::from_utf8_lossy(&out.stderr));
+    assert!(said.contains("without what is plugged into usb.j"), "{said}");
+    let read = |file: &str| std::fs::read_to_string(dir.0.join("build/fab").join(file)).unwrap();
+    assert!(read("order.md").contains("**There is no jig for this test.**"));
+    let sheet = read("test/jig.md");
+    for line in ["There is no test jig for", "Either change the board", "Or hold the contacts by hand", "| P1 |"] {
+        assert!(sheet.contains(line), "{line}\n{sheet}");
+    }
+    assert!(!dir.0.join("build/fab/test/jig-bed.stl").exists());
+    let plan: Value = serde_json::from_str(&read("test/plan.json")).unwrap();
+    assert!(plan["no_jig"].as_array().is_some_and(|why| !why.is_empty()));
+    let script = include_str!("../operator/test.py");
+    assert!(script.contains("need_no_jig") && read("test/test.py") == script);
 }
 
 /// Between two bounds, the lower of which is what can be worked out by hand.

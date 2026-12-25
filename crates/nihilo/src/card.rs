@@ -87,6 +87,9 @@ fn room(s: &mut String, d: &PartDef) {
         let (x, y, z) = o.at_mm;
         // From the middle of the footprint, as the part stands without being turned.
         let _ = writeln!(s, "  the enclosure opens for {what}: {w} x {h} mm in the {wall} {z} mm above the board, middle at {x} {y} mm");
+        if let Some(out) = o.plugged_mm {
+            let _ = writeln!(s, "  a plug that is in stands {out} mm out of there");
+        }
     }
 }
 
