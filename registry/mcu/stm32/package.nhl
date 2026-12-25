@@ -39,8 +39,9 @@ part Stm32g431cb {
     }
     // At every reset the chip itself discharges the capacitor here that its maker recommends, through
     // an output that no table describes: assumed as strong as others, and 3.6 V are 72 mA then.
+    // It bears 5 V only as a GPIO, once the option bytes are loaded (table 12, note 4).
     cell reset {
-        supply VDD_24; vih 0.7; vil 0.3; absolute -0.3V..5.5V
+        supply VDD_24; vih 0.7; vil 0.3; absolute -0.3V..4V
         drive 50ohm; pull 40k; max 75mA; leakage 100nA; capacitance 5pF
     }
     cell supply { operating 1.71V..3.6V; absolute -0.3V..4V }
@@ -357,8 +358,9 @@ part Stm32g474rb {
     }
     // At every reset the chip itself discharges the capacitor here that its maker recommends, through
     // an output that no table describes: assumed as strong as others, and 3.6 V are 72 mA then.
+    // It bears 5 V only as a GPIO, once the option bytes are loaded (table 12, note 4).
     cell reset {
-        supply VDD_16; vih 0.7; vil 0.3; absolute -0.3V..5.5V
+        supply VDD_16; vih 0.7; vil 0.3; absolute -0.3V..4V
         drive 50ohm; pull 40k; max 75mA; leakage 100nA; capacitance 5pF
     }
     cell supply { operating 1.71V..3.6V; absolute -0.3V..4V }
@@ -726,11 +728,12 @@ part Stm32g031g8 {
     }
     // At every reset the chip itself discharges the capacitor here that its maker recommends, through
     // an output that no table describes: assumed as strong as others, and 3.6 V are 72 mA then.
+    // It bears 5 V only as a GPIO, which the option bytes make of it (DS12992 tables 12, 18 and 21).
     cell reset {
-        supply VDD; vih 0.7; vil 0.3; absolute -0.3V..5.5V
+        supply VDD; vih 0.7; vil 0.3; absolute -0.3V..4V; over-supply 0.3V
         drive 50ohm; pull 40k; max 75mA; leakage 70nA; capacitance 5pF
     }
-    cell supply { operating 1.71V..3.6V; absolute -0.3V..4V }
+    cell supply { operating 1.7V..3.6V; absolute -0.3V..4V }
 
     // pins of Stm32g031g8: written by tools/stm32_pins.py
     pin 1 PC14 bidir cell slow

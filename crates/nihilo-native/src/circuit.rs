@@ -59,7 +59,8 @@ pub fn fed_at(d: &Design, part: PartId) -> Option<usize> {
 /// Parts of the harness with sources that feed the device: from their outputs a current reaches a supply of the board,
 /// through switches, cables and meters around it and through what stands in series at its inlet. A neighbour on a bus
 /// has a supply of its own, and a voltage that is put to an input is a signal; what those give the device does not
-/// draw. If nothing reaches a supply, all sources count.
+/// draw. Batteries count where no other source does: beside one they may be charged. If nothing reaches a supply, all
+/// sources count.
 pub fn feeders(d: &Design) -> BTreeSet<PartId> {
     use ElementKind::*;
     let on_board: Vec<bool> = d.nets.iter().map(|n| n.pins.iter().any(|p| d.def(p.part).on_board())).collect();
@@ -76,7 +77,7 @@ pub fn feeders(d: &Design) -> BTreeSet<PartId> {
         }
     };
     let feeds = |id: PartId| {
-        let sources = d.parts[id].elements.iter().filter(|e| e.kind == Supply);
+        let sources = d.parts[id].elements.iter().filter(|e| matches!(e.kind, Supply | Battery));
         let mut open: Vec<_> = sources.flat_map(|e| &e.nodes).filter_map(|n| node(id, &d.parts[id], n)).collect();
         let mut seen: BTreeSet<_> = open.iter().cloned().collect();
         while let Some(at) = open.pop() {
@@ -102,10 +103,13 @@ pub fn feeders(d: &Design) -> BTreeSet<PartId> {
         }
         false
     };
-    let sources: BTreeSet<PartId> =
-        (0..d.parts.len()).filter(|&i| !d.def(i).on_board() && d.parts[i].elements.iter().any(|e| e.kind == Supply)).collect();
-    let found: BTreeSet<PartId> = sources.iter().copied().filter(|&i| feeds(i)).collect();
-    if found.is_empty() { sources } else { found }
+    let with = |kind| -> BTreeSet<PartId> {
+        (0..d.parts.len()).filter(|&i| !d.def(i).on_board() && d.parts[i].elements.iter().any(|e| e.kind == kind)).collect()
+    };
+    let that_feed = |sources: &BTreeSet<PartId>| sources.iter().copied().filter(|&i| feeds(i)).collect::<BTreeSet<_>>();
+    let sources = with(Supply);
+    let found = [that_feed(&sources), that_feed(&with(Battery))];
+    found.into_iter().find(|f| !f.is_empty()).unwrap_or(sources)
 }
 
 /// Ohms up to which a resistor of the board counts as one in the line of a supply: a fuse, a shunt, a damper.

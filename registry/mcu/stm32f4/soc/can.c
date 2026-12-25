@@ -419,6 +419,11 @@ static void can_mode(nh_part *p, chip *c, int n) {
     bxcan *f = &c->can[n];
     if (f->off && f->joined) { /* it has just gone off */
         can_leave(p, c, n);
+        if (!f->noted)
+            nh_note(p, "the CAN controller has left the bus after more than 255 errors while sending: is its "
+                       "transceiver on, and "
+                       "do all nodes use one bit rate?");
+        f->noted = true;
         if ((f->mcr & CAN_ABOM) && !(f->mcr & (CAN_INRQ | CAN_SLEEP))) {
             f->recovers = CAN_RECOVERY;
             can_waits(c, n, CAN_RECOVERY * CAN_IDLE_BITS);

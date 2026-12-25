@@ -1,6 +1,6 @@
 //! `nihilo check`
 
-use crate::{Context, Done, Outcome, assumed, frame, pieces, solids};
+use crate::{Context, Done, Outcome, assumed, frame, hits, pieces, solids};
 use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lang::{Compiled, CompiledMachine, Found, MachineProject, Project, compile, compile_machine};
@@ -36,6 +36,7 @@ impl Check {
         diags.extend(found);
         let (solids, unmade) = solids::made(&compiled.solids, &project);
         diags.extend(unmade);
+        diags.extend(solids::loose_screws(&compiled.solids, &compiled.assemblies, Some(d)));
         let (gears, gear_numbers, weak) = solids::gears(&compiled.gears, &compiled.solids);
         diags.extend(weak);
         let (together, wrong) = pieces::assembled(&compiled.assemblies, &solids, Some(d), None);
@@ -121,8 +122,11 @@ impl Check {
             diags.extend(f.compared(m));
             f
         });
+        let (found, skipped) = hits::ranges(m, c.bodies.as_ref());
+        diags.extend(found);
         let mut text = machine_summary(m);
         text.push_str(&told(&numbers));
+        text.push_str(&skipped);
         if let Some((b, f)) = c.bodies.as_ref().zip(frame) {
             text.push_str(&frame::told(b, &f));
             result["solids"] = solids::numbers(&f.solids);

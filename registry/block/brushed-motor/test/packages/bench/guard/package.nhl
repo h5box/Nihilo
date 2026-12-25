@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "What a device puts behind its plug: a diode that is a transistor"
+use capacitor/x7r-100v
+use diode/tvs
+use passive
+use power/lm74700
+use transistor/mosfet
+
+// One path of `block/higher-of-two`, whose comments say why it is as it is, for 10 A.
+module Guard {
+    brief "Lets the current in, and nothing out: neither a plug the wrong way round nor what a motor feeds back"
+    port plug 24V amps 10A
+    port gnd ground
+    port vin 24V amps 10A
+    rules: Lm74700
+    keeps: Csd19532q5b
+    rules.ANODE -- plug
+    rules.EN -- plug
+    rules.GND -- gnd
+    rules.CATHODE -- vin
+    rules.VCAP -- pump: Cap(100nF) -- plug
+    rules.GATE -- keeps.G
+    keeps.S -- plug
+    keeps.D -- vin
+    plug -- c_plug: Cap100v(100nF) -- gnd
+    plug -- up: Tvs(58V) -- middle
+    gnd -- down: Tvs(26V) -- middle
+    net middle
+    layout {
+        place rules near keeps within 10mm
+        place pump near rules.VCAP within 6mm
+    }
+}

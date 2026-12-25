@@ -1,0 +1,12 @@
+package "1.0.0"
+brief "A transistor that has failed"
+
+// The bench's load takes 24 uA when it takes nothing: too much beside a transistor that is to be open.
+part Weld {
+    class harness
+    brief "A transistor that has failed closed"
+    pin 1 P passive
+    pin 2 N passive
+    stimulus closed 0 0..1 "whether it has failed"
+    model { switch s P N ron 5mohm roff 1Gohm closed closed }
+}

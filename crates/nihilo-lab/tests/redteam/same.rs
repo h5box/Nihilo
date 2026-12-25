@@ -2,7 +2,7 @@
 
 use crate::devices::{Case, HEALTHY, attack, tell};
 use nihilo_ir::{RedteamReport, Verdict};
-use nihilo_lab::kept::Kept;
+use nihilo_lab::kept::{Keep, Kept};
 use nihilo_lab::{RedteamOptions, Watch, redteam, redteam_kept};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -84,7 +84,10 @@ fn nobody_waits_for_an_attack_twice() {
         let (p, d) = case.compile();
         let options = RedteamOptions { seed: 1, only: only.iter().map(|s| s.to_string()).collect() };
         let mut w = Watch { progress: &mut |_| {}, cancel: &AtomicBool::new(false) };
-        let r = redteam_kept(&p, &d, &options, &Kept::new(&p, &kind), &mut w).unwrap();
+        let (store, kept) = (Kept::new(&p, &kind), stored.len());
+        let keep = Keep::new(&store, String::new());
+        let r = redteam_kept(&p, &d, &options, &keep, &mut w).unwrap();
+        assert_eq!(keep.taken(), ([0, SOME.len() - 4][kept], only.len()));
         let cache = std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), Into::into).join(&kind);
         let program = std::fs::read_dir(&cache).unwrap().next().unwrap().unwrap().path();
         stored.push(std::fs::read_dir(program).unwrap().count());

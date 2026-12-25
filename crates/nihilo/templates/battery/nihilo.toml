@@ -1,0 +1,4 @@
+[device]
+name = "{{name}}"
+version = "0.1.0"
+firmware = ["fw/main.c", "fw/screen.c"]

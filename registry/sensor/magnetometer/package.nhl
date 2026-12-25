@@ -59,6 +59,7 @@ part Lis2mdl {
         pad 12 rect 0.25mm x 0.275mm at -0.25mm 0.7625mm
         pin1 -1.3mm 0.75mm
     }
+    // No opening: a magnetic field goes through the case.
     body 2mm x 2mm x 0.7mm color "#202020"
 }
 

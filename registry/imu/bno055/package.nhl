@@ -108,5 +108,6 @@ part Bno055 {
         pin1 -2.7mm 2.1mm
         keepout 3.4mm x 1.8mm
     }
+    // No opening: it feels how the case moves.
     body 5.2mm x 3.8mm x 1.13mm color "#303030"
 }

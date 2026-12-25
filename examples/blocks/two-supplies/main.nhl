@@ -1,0 +1,97 @@
+// 5 V for something that must not stop: from the higher one of two supplies of 24 V, for as long as a program lives. Four
+// finished circuits of `registry/block`, two fuses and a controller.
+use block/buck-3a
+use block/higher-of-two
+use block/rail-3v3
+use block/watchdog
+use connector/screw-terminal
+use fuse/0451
+use mcu/ch32v003
+use passive
+use world/appliance
+use world/bench-touch
+
+device TwoSupplies {
+    brief "5 V, 1.5 A from the higher one of two supplies of 24 V, while a program lives"
+    net PLUG_A 24V amps 3A
+    net PLUG_B 24V amps 3A
+    net FED_A 24V amps 3A
+    net FED_B 24V amps 3A
+    net V24 24V amps 3A
+    net OUT amps 1.5A
+    net V5 5V amps 1.6A
+    net V3V3 3.3V
+    net GND ground amps 3A
+    net ALIVE
+
+    plug_a: Screw2
+    plug_a.P1 -- PLUG_A -- fuse_a: Fuse0451 -- FED_A
+    plug_a.P2 -- GND
+    plug_b: Screw2
+    plug_b.P1 -- PLUG_B -- fuse_b: Fuse0451 -- FED_B
+    plug_b.P2 -- GND
+    higher: HigherOfTwo
+    higher.in_a -- FED_A
+    higher.in_b -- FED_B
+    higher.gnd -- GND
+    higher.vout -- V24
+
+    five: Buck5
+    five.vin -- V24
+    five.gnd -- GND
+    five.enable -- V24
+    five.vout -- V5
+    rail: Rail3v3
+    rail.vin -- V5
+    rail.gnd -- GND
+    rail.v3v3 -- V3V3
+    rail.good -- ALIVE
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    mcu.PD7 -- ALIVE
+    dog: Watchdog(limit: 1.8k)
+    dog.vin -- V5
+    dog.gnd -- GND
+    dog.vout -- OUT
+    mcu.out(beat) -- dog.beat
+    out: Screw2
+    out.P1 -- OUT
+    out.P2 -- GND
+
+    harness {
+        a: Cable
+        a.P -- plug_a.P1
+        a.N -- plug_a.P2
+        b: Cable
+        b.P -- plug_b.P1
+        b.N -- plug_b.P2
+        computer: Appliance(4ohm)
+        computer.P -- out.P1
+        computer.N -- out.P2
+    }
+    board {
+        size 100mm x 80mm
+        place plug_a edge left
+        place plug_b edge left
+        place out edge right
+    }
+}
+
+scenario works for 1.2s {
+    at 0s { set a.volts 24V; set b.volts 23V }
+    expect volts V24 21V..27V from 300ms
+    expect volts OUT 4.6V..5.25V from 600ms
+    expect volts V5 4.75V..5.25V from 300ms
+    expect volts V3V3 3.2V..3.4V from 300ms
+}
+
+// The one that feeds goes, then the other one instead of it.
+scenario hand-over for 1.5s {
+    at 0s { set a.volts 28V; set b.volts 20V }
+    expect volts OUT 4.6V..5.25V from 600ms
+    at 900ms set a.plugged 0
+    at 1.1s set a.plugged 1
+    at 1.3s set b.plugged 0
+}

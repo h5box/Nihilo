@@ -1,0 +1,5 @@
+# The page shows two wires and names neither.
+pad,name,kind
+1,P,passive
+2,N,passive
+3,SHAFT,passive

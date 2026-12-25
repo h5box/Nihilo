@@ -11,9 +11,9 @@ use transistor/mosfet
 module StopTwoChannels {
     emergency-stop
     brief "vout is vin, 9 to 28 V and 10 A, while both contacts of a stop are closed and run is high: contact a_out to a_in opens the first transistor without any program within 1 ms, contact b_out to b_in is told to the program at closed, low while it is closed, which has to take run away. Both contacts open when pressed. Either way alone ends it, also with a contact that sticks, a transistor that has failed closed, a program that hangs, or a wire of the stop on up to 5 m of cable that touches 28 V. The program has to ask whether both work: before run goes high, with try high the first transistor is open, and once end is below half of vin, 0.5 s per 100 uF at vout without a load, middle must be below it too, for the diode in the second transistor holds middle up to end; then with try low middle is there and end must not rise within 30 ms; closed and middle must agree within 50 ms while try is low; anything else means run stays low until somebody has repaired it. A released stop must not start anything by itself, nor with a start button that is held or sticks. middle, end and before are vin, the voltage between the transistors and vout by 11, for a converter up to 3.3 V. run and try: 3 to 5 V, open is off. vout jumps to 4 V for 0.2 ms if vin is plugged in without a slope, and has voltage until the first trial if the second transistor has failed closed. It rises by 2.7 V/ms, for up to 470 uF, and loads above 1 A only then. No limit of the current: a fuse of up to 15 A belongs in front of vin, and a short at vout ends at it. A reversed vin passes through, so what protects the plug stands before it. Motors run out, they are not braked, and what they feed back goes through to vin. 10 cm2 of copper at the transistors for 10 A. Not certified: a machine that can hurt somebody needs a judgement of its own"
-    port vin 24V amps 11A
+    port vin amps 11A
     port gnd ground
-    port vout 24V amps 11A
+    port vout amps 11A
     port a_out
     port a_in
     port b_out

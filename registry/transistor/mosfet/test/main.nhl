@@ -2,6 +2,7 @@
 // then at the higher one, and at last backwards through its body diode. What is expected are the
 // typical figures of the datasheets, not what the models were fitted to be: 8 % either way for the
 // resistance, 5 % for the diode.
+use passive
 use transistor/mosfet
 use world/bench-supply
 use rig
@@ -36,7 +37,32 @@ device Transistors {
     pass.G -- V5
     V33 -- near: Res(4.7k) -- pass.S
     V33 -- far: Res(4.7k) -- pass.D
+    // Their gates rest between the lowest and the highest threshold, 1 V and 2.5 V, and yet every piece works: a source
+    // follower, and a source of current, where an amplifier moves the gate until 0.1 V stand at the resistor.
+    net MIDDLE
+    net OUT
+    follower: M2n7002
+    follower.D -- V5
+    follower.G -- MIDDLE
+    V5 -- up: Res(10k) -- MIDDLE -- down: Res(22k) -- GND
+    follower.S -- OUT
+    OUT -- load: Res(1k) -- GND
+
+    net WISH
+    net SENSE
+    net HOLD
+    V5 -- high: Res(47k) -- WISH -- low: Res(1k) -- GND
+    sink: M2n7002
+    HOLD -- rg: Res(100) -- sink.G
+    sink.S -- SENSE -- shunt: Res(100) -- GND
+    V5 -- lamp: Res(1k) -- sink.D
     harness {
+        amp: Amplifier
+        amp.P -- WISH
+        amp.N -- SENSE
+        amp.OUT -- HOLD
+        amp.VCC -- V5
+        amp.GND -- GND
         main: BenchSupply
         main.P -- V24
         main.N -- GND
@@ -374,4 +400,13 @@ scenario typical-figures for 30ms {
     expect volts tao4606n.X 135.6mV..159.2mV from 2ms to 5ms
     expect volts tao4606n.X 110.4mV..129.6mV from 7ms to 10ms
     expect volts tao4606n.X -966mV..-874mV from 29.3ms
+}
+
+// What the program says of a gate that rests between the thresholds comes after 40 ms.
+scenario source-moves-along for 200ms {
+    set main.volts 24V
+    set five.volts 5V
+    set three.volts 3.3V
+    expect volts OUT 1.55V..1.75V from 10ms
+    expect volts SENSE 99mV..109mV from 10ms
 }

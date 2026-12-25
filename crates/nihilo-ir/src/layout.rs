@@ -26,6 +26,9 @@ impl Face {
     }
 }
 
+/// So far apart, middle to middle, stand two spring contacts (P75) of a test jig on the same side.
+pub const CONTACTS_APART_MM: f64 = 2.4;
+
 /// A layer of copper, counted from the component side downwards. Which one is the last
 /// only the board knows: [`BoardSpec::copper`], [`BoardSpec::face`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]

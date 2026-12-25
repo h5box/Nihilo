@@ -4,10 +4,10 @@
 use super::alike::{Alike, alike};
 use super::cost::{BENT, CRAMPED, Cost, DEEP, HIDDEN, INSIDE, LOST, OVERHANG, SIDEWAYS, TIGHT, TOUCH_MM, unreadable};
 use super::lanes::Lanes;
-use super::manners::{Society, weight};
+use super::manners::{Society, is_dense, weight};
 use super::near::Set;
 use super::rings::rings;
-use super::room::{Block, blocks};
+use super::room::{Block, COARSE_MM, SLICE_MM, blocks, sliced};
 use super::support::{Shade, Supports};
 use crate::layout::letters::names_pin;
 use crate::layout::letters::spots::{self, Area, Spot};
@@ -74,6 +74,8 @@ pub struct Stance {
     pub ink: Vec<Block>,
     /// Of the solder mask, per layer.
     pub openings: [Vec<Block>; 2],
+    /// Pads that want a track.
+    pub wants: Vec<Point>,
     /// Pads and their nets, per layer, if any net of the board has a voltage that asks for more
     /// room than parts leave each other.
     pub live: [Vec<(Block, NetId)>; 2],
@@ -122,6 +124,8 @@ pub struct Item {
     pub freedom: Freedom,
     pub layer: Face,
     pub stances: Vec<Stance>,
+    /// How far its first stance is turned from the one of its package.
+    pub lean_deg: f64,
     /// Where it stands if that is fixed.
     pub home: Pose,
     /// Lower and upper face of the body.
@@ -257,8 +261,21 @@ struct Case {
     rim: f64,
 }
 
+/// What the search does about boards whose pins stand too close together for their tracks. It makes
+/// tracks longer and takes time, so only boards on which connections are missing get it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Manner {
+    Usual,
+    /// Pins of both sides together keep away from each other (`crowd.rs`).
+    Spread,
+    /// Beside that, chips with many fine pins stand on their corner: more tracks get away from
+    /// them than from one that is parallel to the board.
+    Askew,
+}
+
 pub struct Model<'a> {
     pub d: &'a Design,
+    pub manner: Manner,
     pub items: Vec<Item>,
     pub board: Board,
     pub nets: Vec<Net>,
@@ -293,9 +310,24 @@ impl<'a> Model<'a> {
         Model::of(d, &d.real_parts().map(|(part, _)| part).collect::<Vec<PartId>>())
     }
 
+    /// The same in another manner. What was given up stays so.
+    pub fn in_manner(&self, manner: Manner) -> Model<'a> {
+        let parts: Vec<PartId> = self.items.iter().filter_map(|i| i.part).collect();
+        let mut m = Model::with(self.d, &parts, manner);
+        // Letters of a turned part have costs of their own.
+        for (i, was) in m.items.iter_mut().zip(&self.items).filter(|(i, _)| i.part.is_some()) {
+            i.stances.iter_mut().zip(&was.stances).for_each(|(s, was)| s.cost = was.cost);
+        }
+        m
+    }
+
     /// With some of the parts only, as if the others did not exist.
     pub fn of(d: &'a Design, parts: &[PartId]) -> Model<'a> {
-        let mut items: Vec<Item> = parts.iter().map(|part| Item::of_part(d, *part)).collect();
+        Model::with(d, parts, Manner::Usual)
+    }
+
+    fn with(d: &'a Design, parts: &[PartId], manner: Manner) -> Model<'a> {
+        let mut items: Vec<Item> = parts.iter().map(|part| Item::of_part(d, *part, manner == Manner::Askew)).collect();
         let index = |part: PartId| items.iter().position(|i| i.part == Some(part));
         let ties = ties(d, parts, &index);
         let nets = nets(d, &index, &ties);
@@ -321,6 +353,7 @@ impl<'a> Model<'a> {
         }
         let mut m = Model {
             d,
+            manner,
             board: Board::new(d),
             nets,
             ends_of,
@@ -365,12 +398,8 @@ impl<'a> Model<'a> {
 
     /// The same with so many times the room for tracks around every part.
     pub fn with_room(&self, times: f64) -> Model<'a> {
-        let mut m = Model::new(self.d);
-        for (i, was) in m.items.iter_mut().zip(&self.items) {
-            i.apron *= times;
-            // What was given up stays so.
-            i.stances.iter_mut().zip(&was.stances).for_each(|(s, was)| s.cost = was.cost);
-        }
+        let mut m = self.in_manner(self.manner);
+        m.items.iter_mut().for_each(|i| i.apron *= times);
         m.tight = TIGHT * times;
         let parts: Vec<PartId> = m.items.iter().filter_map(|i| i.part).collect();
         m.relate(&parts);
@@ -379,7 +408,7 @@ impl<'a> Model<'a> {
 
     /// As if it did not matter which way displays stand; `None` if it does not anyway.
     pub fn with_any_picture(&self) -> Option<Model<'a>> {
-        let mut m = Model::new(self.d);
+        let mut m = self.in_manner(self.manner);
         let turnable = |i: &Item| i.part.is_some_and(|p| self.d.def(p).class == PartClass::Display) && matches!(i.freedom, Freedom::Free);
         let mut displays = m.items.iter_mut().filter(|i| turnable(i)).peekable();
         displays.peek()?;
@@ -495,16 +524,18 @@ impl<'a> Model<'a> {
 }
 
 impl Item {
-    fn of_part(d: &Design, part: PartId) -> Item {
+    fn of_part(d: &Design, part: PartId, is_askew: bool) -> Item {
         let (fp, needs) = (d.footprint(part), place::needs(d, part));
         let layer = place::face(d, part);
         let fixed = place::fixed(d, part);
         let freedom = if fixed.is_some() { Freedom::Fixed } else { Freedom::of(d, part) };
         let home = fixed.map_or(Pose { x: 0.0, y: 0.0, turn: 0 }, |p| Pose { x: p.x_mm, y: p.y_mm, turn: 0 });
+        let leans = is_askew && matches!(freedom, Freedom::Free) && is_dense(fp);
+        let lean_deg = if leans { 45.0 } else { 0.0 };
         let stance = |turn: usize| {
-            let at = at_origin(d, part, turn);
+            let at = at_origin(d, part, lean_deg, turn);
             let cost = if d.def(part).class == PartClass::Display && at.rot_deg != 0.0 { SIDEWAYS } else { 0.0 };
-            Stance { shade: Shade::of(d, &at), cost, ..Stance::of_part(d, &at, &needs) }
+            Stance { shade: Shade::of(d, &at), cost, ..Stance::of_part(d, &at, &needs, if leans { COARSE_MM } else { SLICE_MM }) }
         };
         let c = &fp.courtyard;
         let pads = fp.pads.len();
@@ -522,6 +553,7 @@ impl Item {
             freedom,
             layer,
             stances: [0, 1, 2, 3].map(stance).to_vec(),
+            lean_deg,
             home,
             body: needs.body.map_or((0.0, 0.0), |(_, low, top)| (low, top)),
             leads: d.body(part).leads_mm - d.board.thickness_mm,
@@ -563,8 +595,8 @@ impl Item {
 }
 
 /// A part at the origin of the board, after so many quarter turns.
-pub fn at_origin(d: &Design, part: PartId, turn: usize) -> Placement {
-    let base = place::fixed(d, part).map_or(0.0, |p| p.rot_deg);
+pub fn at_origin(d: &Design, part: PartId, lean_deg: f64, turn: usize) -> Placement {
+    let base = place::fixed(d, part).map_or(lean_deg, |p| p.rot_deg);
     Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: (base + 90.0 * turn as f64).rem_euclid(360.0), face: place::face(d, part) }
 }
 
@@ -600,7 +632,8 @@ impl Stance {
         self.yard.iter().copied().reduce(Block::around).expect("a part has a courtyard")
     }
 
-    fn of_part(d: &Design, at: &Placement, needs: &place::Needs) -> Stance {
+    fn of_part(d: &Design, at: &Placement, needs: &place::Needs, slice_mm: f64) -> Stance {
+        let blocks = |at: &Placement, c: &Claim| sliced(at, c, slice_mm);
         let fp = d.footprint(at.part);
         let sharp = |area: &RectMm| blocks(at, &Claim { area: *area, corner_mm: 0.0 });
         let claimed = |all: &[Claim]| all.iter().flat_map(|c| blocks(at, c)).collect::<Vec<Block>>();
@@ -635,6 +668,8 @@ impl Stance {
             let of_nets = seen.filter_map(|p| Some((p, d.pad_net(at.part, p)?)));
             of_nets.flat_map(|(p, n)| of(p).into_iter().map(move |b| (b, n))).collect::<Vec<_>>()
         };
+        let is_wired = |p: &&Pad| d.pad_net(at.part, p).is_some_and(|n| n != d.ground && d.nets[n].pins.len() > 1);
+        let wants = fp.pads.iter().filter(is_wired).map(|p| at.apply((p.x, p.y))).collect();
         let is_high = |n: &nihilo_ir::Net| spacing_mm(n.reaches_volts().unwrap_or(0.0).abs(), Between::Bare) > 0.0;
         let live = if d.nets.iter().any(is_high) { Face::ALL.map(live) } else { Default::default() };
         let hole = |o: &Opening| {
@@ -666,6 +701,7 @@ impl Stance {
             body,
             open,
             live,
+            wants,
             holes,
             plungers,
             ways: plug::ways(d, at).collect(),
@@ -706,6 +742,7 @@ fn letters(d: &Design, parts: &[Item], index: &dyn Fn(PartId) -> Option<usize>) 
             freedom,
             layer,
             stances,
+            lean_deg: 0.0,
             home,
             body: (0.0, 0.0),
             leads: 0.0,
@@ -805,7 +842,7 @@ fn names_of_pins(d: &Design, item: &Item, texts: &[PinName], layer: Face) -> Vec
         spots::beside(s.contacts[t.pads[0]].at, visible(s), size, LETTER_GAP_MM)
     };
     let ways = [0, 1, 2, 3].map(|turn| {
-        let at = at_origin(d, part, turn);
+        let at = at_origin(d, part, item.lean_deg, turn);
         let way = |t: &PinName| (beside(turn, t, t.size), names_pin(d, &at, layer, &t.pads, t.text, |size| beside(turn, t, size)));
         texts.iter().map(way).collect::<Vec<(Vec<Spot>, Vec<bool>)>>()
     });

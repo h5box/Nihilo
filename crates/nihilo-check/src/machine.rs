@@ -159,6 +159,20 @@ fn ends(m: &Machine, out: &mut Diags) {
                 let text = format!("cable {} brings a wire to {}, where the board has nothing", c.name, used.join(", "));
                 out.push(about(m, Diag::warning("J001", text), c).help("wire the contact on that board, or leave the wire out"));
             }
+            let Some(held) = def.ratings.wires_m2.map(|r| Range::new(r.min * 1e6, r.max * 1e6)) else { continue };
+            // As the sizes are written, not as they are counted in square metres.
+            let fits = |w: &f64| (held.min * (1.0 - 1e-9)..=held.max * (1.0 + 1e-9)).contains(w);
+            if let Some(size) = c.wires.iter().map(|w| w.section_mm2).find(|w| !fits(w)) {
+                let round = |v: f64| (v * 1000.0).round() / 1000.0;
+                let range = match (held.min.is_finite(), held.max.is_finite()) {
+                    (true, true) => format!("{} to {} mm2", round(held.min), round(held.max)),
+                    (true, false) => format!("no less than {} mm2", round(held.min)),
+                    _ => format!("no more than {} mm2", round(held.max)),
+                };
+                let text = format!("a wire of cable {} has {} mm2, and the contacts of {name} hold {range}", c.name, round(size));
+                let help = "take another wire, or another connector: one that is too thin slips out, one too thick does not go in";
+                out.push(about(m, Diag::warning("J001", text), c).help(help));
+            }
         }
     }
 }
@@ -843,7 +857,8 @@ fn shafts(m: &Machine, out: &mut Diags) {
 /// Whether each drive can hold what hangs on its joint, in the pose in which that is hardest.
 fn held(m: &Machine, out: &mut Diags) -> Vec<Hold> {
     let mut all = Vec::new();
-    let (Moving { bodies, .. }, _) = Moving::new(m, |d| rotor(m, d));
+    let (Moving { bodies, .. }, light) = Moving::new(m, |d| rotor(m, d));
+    out.extend(light);
     for mut h in bodies.hardest() {
         // What sines and cosines leave of nothing.
         if h.torque < 1e-9 {
