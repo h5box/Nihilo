@@ -1517,7 +1517,7 @@ In deep sleep it is many times what the rest of the chip takes, and a cell that 
 were digital inputs in deep sleep, and either nothing held their net, not even a pull of their own, or what
 held it did so between the two guaranteed levels. After a reset most pins of a controller are just that, also those without a wire: before it sleeps, give each
 of them `HAL_IN_PULLDOWN`, `HAL_IN_PULLUP`, `HAL_OUT` or `HAL_ANALOG`. How much
-current that is stands in no datasheet we know of; docs/STATUS.md says what the model of the chip takes for it. What stays unknown is not reported: pins of
+current that is stands in no datasheet we know of; docs/LIMITS.md says what the model of the chip takes for it. What stays unknown is not reported: pins of
 parts without a model, and circuits with amplifiers.
 
 ### S032 - What was held had not moved

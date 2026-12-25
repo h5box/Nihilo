@@ -46,7 +46,7 @@ behaves like the finished device, and the files a factory needs to build it.
   documents (`docs/DIAGNOSTICS.md`). Stages collect as many as they can instead
   of stopping at the first. Bad user input never panics.
 - **Nothing is claimed that was not computed.** Estimates carry their basis.
-  What a stage does not model is listed in [STATUS.md](STATUS.md).
+  What a stage does not model is listed in [LIMITS.md](LIMITS.md) and [STATUS.md](STATUS.md).
 - **Third-party EDA tools are referees, not parts.** ngspice, QEMU, KiCad, gerbv
   and OpenCASCADE appear only in tests. A test whose referee is not installed
   says so and passes (`cargo test -- --show-output` shows it); CI installs all of

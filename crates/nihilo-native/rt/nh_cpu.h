@@ -143,7 +143,7 @@ static inline uint64_t nh_access(uint32_t address, int bytes) {
  * + fill  behind a load from flash, for each line that is not there either; on a chip without a
  *         cache such a load costs what one from RAM costs
  *
- * What a chip has fetched ahead is not counted, which errs on the slow side: docs/STATUS.md,
+ * What a chip has fetched ahead is not counted, which errs on the slow side: docs/LIMITS.md,
  * "Processor", compares with a measurement.
  *
  * What a package may add for the zeros of a divisor, for an access that reaches into a second word and
